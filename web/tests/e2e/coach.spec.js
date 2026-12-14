@@ -49,7 +49,7 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await expect(infoExp).toHaveAttribute('aria-expanded', 'true');
 	const whyExp = page.locator('#why-exp');
 	await expect(whyExp).toBeVisible();
-	await expect(whyExp).toContainText('Warum fragen wir das?');
+	await expect(whyExp).toContainText('Wozu braucht die App das?');
 	await expect(whyExp).toContainText('schon zum Steuern taugt [ACSM 2009, Helms 2016]');
 	await expect(whyExp).not.toContainText('[2]');
 	await expect(whyExp.getByRole('link', { name: /ACSM 2009 · Leitlinie/ })).toHaveAttribute('href', /^https:\/\//);

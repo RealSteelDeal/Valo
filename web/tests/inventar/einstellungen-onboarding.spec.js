@@ -146,7 +146,7 @@ test('Onboarding Plan offline und Rahmen offen', async ({ page, context }) => {
 	await loginOnly(page);
 	await page.goto('/willkommen');
 	await page.waitForTimeout(1500);
-	await page.locator('main.ob details summary').filter({ hasText: 'Rahmen ändern' }).click().catch(() => {});
+	await page.locator('main.ob details summary').filter({ hasText: 'Tage und Minuten ändern' }).click().catch(() => {});
 	await snap(page, 'ob-plan-rahmen');
 	await context.setOffline(true);
 	await page.evaluate(() => dispatchEvent(new Event('offline')));

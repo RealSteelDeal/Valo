@@ -21,7 +21,7 @@ export function validGoalLog(log) {
 	if (!Array.isArray(log)) return [];
 	return log
 		.filter((e) => e && typeof e.from === 'string' && ISO.test(e.from) && num(e.kraft) && num(e.zone2))
-		.map((e) => ({ from: e.from, kraft: Math.round(e.kraft), zone2: Math.round(e.zone2) }))
+		.map((e) => ({ from: e.from, kraft: Math.round(e.kraft), zone2: Math.round(e.zone2), ...(e.auto === true ? { auto: true } : {}) }))
 		.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
 }
 
@@ -70,11 +70,17 @@ const compact = (log) => log.filter((e, i) => i === 0 || !sameGoal(log[i - 1], e
  * Neues Log mit `goal` ab der Woche von `now`: Einträge ab diesem Montag werden ersetzt; gleicht
  * das Soll dem Vorgänger, entsteht kein Eintrag (ein Eintrag dieser Woche fällt dann weg).
  */
-export function withGoal(log, goal, now = new Date()) {
+export function withGoal(log, goal, now = new Date(), { auto = false } = {}) {
 	const from = dayKey(weekStart(now));
 	const before = validGoalLog(log).filter((e) => e.from < from);
-	return sameGoal(before.at(-1), goal) ? before : [...before, { from, kraft: goal.kraft, zone2: goal.zone2 }];
+	return sameGoal(before.at(-1), goal) ? before : [...before, { from, kraft: goal.kraft, zone2: goal.zone2, ...(auto ? { auto: true } : {}) }];
 }
+
+/**
+ * Letzter Soll-Eintrag, den eine Planänderung geschrieben hat. `auto: true` = nur nachgerechnet (`adoptPlanGoal`, UX-Prüfung
+ * 14. 12. 2026): gilt als Soll, ist aber keine Änderung am Plan und setzt „Plan aktualisieren“ und Tipps nicht zurück.
+ */
+export const lastPlanGoal = (log) => (Array.isArray(log) ? [...log].reverse().find((e) => e && !e.auto) : undefined);
 
 /**
  * Soll aus dem Wochenplan: nur Einträge, die nicht Bonus sind. kraft = Anzahl der Tage mit einer
@@ -98,14 +104,14 @@ export function goalFromPlan(plan, list, { phaseKey = 'a', exercises = [] } = {}
  * Nach dem Speichern von Wochenplan oder Routine: Soll neu aus dem Plan berechnen und ab dieser
  * Woche festhalten, wenn es sich ändert. Liefert { goal, changed }.
  */
-export function refreshGoal({ plan = readNotify().plan, templates = cachedCatalog().templates, exercises = cachedCatalog().exercises, now = new Date() } = {}) {
+export function refreshGoal({ plan = readNotify().plan, templates = cachedCatalog().templates, exercises = cachedCatalog().exercises, now = new Date(), auto = false } = {}) {
 	const list = routines(templates);
 	if (!list.length) return { goal: null, changed: false }; // Katalog noch nicht geladen: kein Soll aus dem Nichts
 	const fallback = { templates, phaseLog: cachedPhaseLog() };
 	const goal = goalFromPlan(plan, list, { phaseKey: phaseAt(fallback.phaseLog, now), exercises });
 	const log = goalLog.get();
 	if (sameGoal(goalAt(log, now, fallback), goal)) return { goal, changed: false };
-	goalLog.set(withGoal(log, goal, now));
+	goalLog.set(withGoal(log, goal, now, { auto }));
 	return { goal, changed: true };
 }
 
@@ -121,7 +127,7 @@ export async function adoptPlanGoal(fresh, { now = new Date(), plan = readNotify
 	// Nur Soll-Einträge aus der Zeit vor „ein Topf“: ein später gespeichertes Soll bleibt, wie es ist
 	const g = goalEntryAt(goalLog.get(), now);
 	if (!g || g.from >= ONE_POT) return { goal: null, changed: false };
-	return refreshGoal({ plan, templates: fresh.templates, exercises: fresh.exercises, now });
+	return refreshGoal({ plan, templates: fresh.templates, exercises: fresh.exercises, now, auto: true });
 }
 
 /**

@@ -31,7 +31,7 @@ test('Körperprofil: Grundumsatz und Alltag nach FAO/Schofield, ungültige Werte
 	await page.getByText('Wie wird gerechnet?').click();
 	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('Körperfett wird gespeichert, fließt aber noch nicht ein');
 	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('nimmt die App den niedrigeren');
-	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('Diese Zuordnung ist eine Setzung der App.');
+	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('Diese Zuordnung ist von der App festgelegt.');
 });
 
 test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite und Auswertung zeigen kcal', async ({ page }) => {

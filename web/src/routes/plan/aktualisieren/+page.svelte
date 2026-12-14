@@ -284,7 +284,7 @@
 				{#if s14.length}
 					Gezählt werden Sätze je Muskelgruppe. Wo und warum, steht in der Karte „Woche“. Zusätzliche Sätze schlägt die App dafür nicht vor.
 				{:else if result.trainedWeeks < WINDOW}
-					Gezählt werden Sätze je Muskelgruppe. Ein festes Muster sieht die App noch nicht, dafür braucht es {WINDOW} Wochen mit Training.
+					Gezählt werden Sätze je Muskelgruppe. Ein festes Muster sieht die App noch nicht, dafür braucht es {WINDOW} Wochen mit Einheiten.
 				{:else}
 					Gezählt werden Sätze je Muskelgruppe. Ein Vorschlag je Muskelgruppe steht gerade nicht an; meist fehlt eher Zeit, oder Einheiten fallen aus.
 				{/if}
@@ -309,12 +309,12 @@
 	{#if empty}
 		<section class="card emptyc">
 			{#if wait.length}
-				<p class="big">Noch zu wenig Trainings seit der letzten Änderung.</p>
+				<p class="big">Noch zu wenig Einheiten seit der letzten Änderung.</p>
 				<ul class="waitl">
 					{#each wait as w (w.id)}<li>{w.name}: noch {w.missing} {w.missing === 1 ? 'Einheit' : 'Einheiten'}, dann vergleicht die App Dauer, Tausch und Weglassen.</li>{/each}
 				</ul>
 			{:else}
-				<p class="big">Nichts zu ändern – deine Routinen passen zu deinen Trainings.</p>
+				<p class="big">Nichts zu ändern – deine Routinen passen zu deinen Einheiten.</p>
 			{/if}
 			{#if result.holdOffer && !hold}
 				<button class="tl-textbtn tb" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1× Kraft zeigen</button>
@@ -369,7 +369,7 @@
 		{/if}
 		<Disclosure summary="Was die App ausgewertet hat">
 			<ul class="l2list">{#each dataLines(result) as l, i (i)}<li>{l}</li>{/each}</ul>
-			<p class="l2tx">Ausgewertet werden die letzten Wochen mit Einheiten, Trend statt Einzelwert. Schwellen wie „3 von 4“ sind Setzungen der App.</p>
+			<p class="l2tx">Ausgewertet werden die letzten Wochen mit Einheiten, Trend statt Einzelwert. Schwellen wie „3 von 4“ sind von der App festgelegt.</p>
 		</Disclosure>
 	</div>
 	{/if}

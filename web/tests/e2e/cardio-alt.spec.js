@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openPart } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openPart, actGroup } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -22,12 +22,12 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await card(page, 'Beinpresse').getByRole('button', { name: 'Alternative für Beinpresse' }).click();
 	// Tausch-Modus (V19 b): höchstens drei Vorschläge, erst die Alternativen der Übung, dann der Platz (Muster)
 	const sug = page.getByRole('dialog', { name: 'Statt Beinpresse' });
-	await expect(sug).toContainText('Passend zu deinem Plan und deinen Geräten');
+	await expect(sug).toContainText('Gleiche Bewegung, ohne Gemiedenes, mit deinen Geräten');
 	const rows = sug.getByRole('list', { name: 'Vorschläge' }).locator('li.prow');
 	await expect(rows).toHaveCount(3);
 	await expect(rows.nth(0)).toContainText('Goblet-Squat mit Kurzhantel');
 	await expect(rows.nth(1)).toContainText('Beinstrecker an der Maschine');
-	await expect(rows.nth(0)).toContainText('Letztes Mal: noch nie gemacht');
+	await expect(rows.nth(0)).toContainText('Neu für dich');
 	await expect(sug.getByRole('searchbox')).toHaveCount(0);
 	await expect(sug.getByRole('button', { name: 'Details zu Goblet-Squat mit Kurzhantel' })).toBeVisible();
 	// „Andere Übung suchen“: derselbe Dialog wird zum Katalog, Alternativen zuerst (Art „Kraft“ vorgewählt)
@@ -40,7 +40,7 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await expect(alts.locator('li.prow')).toHaveCount(2);
 	await expect(alts).toContainText('Goblet-Squat mit Kurzhantel');
 	await expect(alts).toContainText('Beinstrecker an der Maschine');
-	await expect(alts).toContainText('Letztes Mal: noch nie gemacht');
+	await expect(alts).toContainText('Neu für dich');
 	await expect(sheet.getByRole('group', { name: 'Art' }).getByRole('button', { name: 'Kraft' })).toHaveAttribute('aria-pressed', 'true');
 	await expect(sheet.locator('section.psec', { hasText: 'Alle A–Z' })).toContainText('Bizeps-Maschine');
 	await sheet.getByRole('button', { name: 'Zurück zu den Vorschlägen' }).click();
@@ -59,7 +59,7 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await expect(sug).toHaveCount(0);
 
 	await page.fill('[aria-label="Gewicht Goblet-Squat mit Kurzhantel"]', '16');
-	await gs.locator('[aria-label="Satz 1"]').click();
+	await gs.locator('.set[data-set$=":0"]').click();
 	await expect(gs.getByRole('button', { name: /Alternative für/ })).toHaveCount(0);
 
 	await endTraining(page);
@@ -87,19 +87,19 @@ test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegeng
 test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async ({ page }) => {
 	const db = await startKraft(page);
 	await endTraining(page);
-	// Teile zugeklappt (N19), ohne Gerät mit Markierung „Gerät wählen“
+	// Teile zugeklappt (N19); ein Teil ohne Minuten fragt nicht nach dem Gerät (UX-Prüfung E6)
 	await expect(page.locator('.fin details.part[open]')).toHaveCount(0);
-	await expect(page.locator('.fin details.part', { hasText: 'Aufwärmen' }).locator('summary')).toContainText('Gerät wählen');
+	await expect(page.locator('.fin details.part', { hasText: 'Aufwärmen' }).locator('summary')).not.toContainText('Gerät wählen');
 	await openPart(page, 'Aufwärmen');
 	await openPart(page, 'Ausdauer');
-	const z2 = page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' });
-	await expect(page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' })).toBeVisible();
+	const z2 = await actGroup(page, 'Ausdauer');
+	await expect(await actGroup(page, 'Aufwärmen')).toBeVisible();
 	await z2.getByRole('radio', { name: 'Laufband gehen' }).click();
 	await page.getByLabel('km/h Ausdauer').fill('5,5');
 	await page.getByLabel('Steigung % Ausdauer').fill('8');
 	await page.getByLabel('Ø Puls Ausdauer').fill('125');
 	await page.getByLabel('Ausdauer-Minuten').fill('30');
-	await page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' }).getByRole('radio', { name: 'Rad' }).click();
+	await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Rad' }).click();
 	await expect(page.getByLabel('Watt Aufwärmen')).toBeVisible();
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
 	await z2.getByRole('radio', { name: 'Rudern' }).click();
@@ -120,7 +120,7 @@ test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async 
 	await expect(page.locator('details.part').nth(0).locator('summary')).toContainText('Rad');
 	await expect(page.locator('details.part').nth(1).locator('summary')).toContainText('Laufband gehen');
 	await page.locator('details.part').nth(1).locator('summary').click();
-	await expect(page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' }).getByRole('radio', { name: 'Laufband gehen' })).toHaveAttribute('aria-checked', 'true');
+	await expect((await actGroup(page, 'Ausdauer')).getByRole('radio', { name: 'Laufband gehen' })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('Bearbeiten: Aktivität und Intensität nachträglich ändern', async ({ page }) => {

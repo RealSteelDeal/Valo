@@ -94,7 +94,7 @@ test('Meldungen: Fehler als alert, Status und OK als status, Warnbox nur für Sc
 	assert.match(msg, /kind === 'error' \? 'alert'/);
 	assert.match(msg, /kind === 'status' \|\| kind === 'ok' \? 'status'/);
 	const warn = files('src', '.svelte').filter((f) => /<Message[^>]*kind="warning"/.test(read(`src/${f}`)));
-	assert.deepEqual(warn.sort(), ['lib/BudgetSheet.svelte', 'lib/ExerciseForm.svelte']); // Konzept 11.4
+	assert.deepEqual(warn.sort(), ['lib/BudgetSheet.svelte', 'lib/ExerciseForm.svelte', 'routes/einheit/+page.svelte']); // Konzept 11.4; Einheit: weggelassene Vorbereitung (UX-Prüfung E20)
 	// Warnungen in der Warnrolle, nicht in der Fehlerfarbe
 	assert.doesNotMatch(read('src/lib/BudgetSheet.svelte'), /destructive/);
 });
@@ -365,10 +365,10 @@ test('Info-Knopf (N10): Punkt 22 px, Trefferfläche 44 × 44, Name „Warum: …
 	}
 	// Trainingsprofil und Einschränkung: Blase mit Quellnamen über CiteText (keine Sheets, Text über why(…))
 	const coach = read('src/routes/einstellungen/training/+page.svelte');
-	assert.match(coach, /<div class="tl-bubble why" id="why-\{key\}"><b>Warum fragen wir das\?<\/b> <CiteText \{text\} \/><\/div>/);
+	assert.match(coach, /<div class="tl-bubble why" id="why-\{key\}"><b>Wozu braucht die App das\?<\/b> <CiteText \{text\} \/><\/div>/);
 	assert.equal((coach.match(/\{@render info\('/g) || []).length, 9);
 	assert.equal((coach.match(/\{@render why\('/g) || []).length, 9);
-	assert.match(read('src/lib/RestrictionSheet.svelte'), /class="tl-bubble rwhy"[^>]*><b>Warum fragen wir das\?<\/b> <CiteText /);
+	assert.match(read('src/lib/RestrictionSheet.svelte'), /class="tl-bubble rwhy"[^>]*><b>Wozu braucht die App das\?<\/b> <CiteText /);
 	assert.match(read('src/routes/einstellungen/+page.svelte'), /Jeder Tipp nennt seine Quelle unter dem i-Knopf\./);
 });
 

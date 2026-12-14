@@ -93,7 +93,7 @@
 			<div class="fld">
 				<span class="fhead">Belastungen <InfoButton label="Warum: Belastungen" controls="{uid}-why" bind:open={whyOpen} /></span>
 				{#if whyOpen}
-					<div class="tl-bubble rwhy" id="{uid}-why"><b>Warum fragen wir das?</b> <CiteText text="Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin." /></div>
+					<div class="tl-bubble rwhy" id="{uid}-why"><b>Wozu braucht die App das?</b> <CiteText text="Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin." /></div>
 				{/if}
 				<p class="mute small">Meiden: kommt in Vorschlägen nicht vor und wird markiert. Hinweis: „mit dem Behandlungsteam klären“.</p>
 				{#each suggested as t (t.key)}{@render tagRow(t)}{/each}

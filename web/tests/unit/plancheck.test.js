@@ -258,7 +258,7 @@ test('planCheckTeaser (N21/N9): Anzahl, erster Hinweis ohne Meiden/Klären, Meid
 	const h = planCheckTeaser(items);
 	assert.equal(h.count, 4, 'Drücken : Ziehen ist nur eine Info (Prüfung 14. 12., G-W3)');
 	assert.equal(h.text, '4 Hinweise · zuerst: Rumpf nur an 1 Tag');
-	assert.equal(planCheckTeaser([items[4]]).text, 'Keine Hinweise');
+	assert.equal(planCheckTeaser([items[4]]).text, 'Keine Hinweise · 1 Info');
 	assert.deepEqual(h.flags, [{ text: '2 × Meiden', tone: 'avoid' }, { text: '3 × mit Behandlungsteam klären', tone: 'ask' }]);
 	// nur Meiden: kein „zuerst“, die Markierung trägt die Aussage
 	assert.equal(planCheckTeaser([items[0]]).text, '1 Hinweis');

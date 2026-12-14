@@ -165,7 +165,7 @@
 					<!-- Bestehende Einwilligung B als Stand, kein leeres Häkchen (es sähe nach Widerruf aus; Review F6) -->
 					<div class="cs-box" data-consent="b">
 						<b>Gesundheitsangaben: eingewilligt am {fmtDay(st.b.at)} – bleibt bestehen.</b>
-						<a class="cs-link" href="/einstellungen#datenschutz">Ändern unter Einstellungen → Datenschutz</a>
+						<a class="cs-link" href="/einstellungen#datenschutz">Einwilligungen ändern</a>
 					</div>
 				{/if}
 				<a class="cs-link" href="/datenschutz">Datenschutzerklärung lesen</a>

@@ -38,7 +38,7 @@
 		<SectionTitle icon={Scale} title="Lizenz" />
 		<div class="card text">
 			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen. Sie stehen unter <b>Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0</b> (CC BY-SA 4.0) und dürfen unter diesen Bedingungen geteilt und bearbeitet werden. Die App selbst steht nicht unter dieser Lizenz.</p>
-			<p>Für die App sind die Bilder bearbeitet: Linien in der Textfarbe der App (hell und dunkel), leerer Rand beschnitten, Pfade gerundet, Größenangaben entfernt. Was wir an den Bildern einer Quelle geändert haben, steht unter „Quellen“. Bearbeitete Bilder geben wir unter CC BY-SA 4.0 weiter.</p>
+			<p>Für die App sind die Bilder bearbeitet: Linien in der Textfarbe der App (hell und dunkel), leerer Rand beschnitten, Pfade gerundet, Größenangaben entfernt. Was für die App an den Bildern einer Quelle geändert ist, steht unter „Quellen“. Bearbeitete Bilder stehen weiter unter CC BY-SA 4.0.</p>
 			<p>Ohne Gewähr: Die Lizenzgeber schließen Gewährleistung und Haftung aus (Abschnitt 5 der Lizenz).</p>
 			<div class="links">
 				<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-SA 4.0 (Übersicht)<ExternalLink aria-hidden="true" /></a>
@@ -57,7 +57,7 @@
 					<b>{s.name}</b>
 					<span>{s.author}{id === 'oea' ? ' · KI-generierte Zeichnungen, einzeln geprüft (laut Quelle)' : ''}</span>
 					<span>Lizenz {s.license} · Stand {short(s.commit)}</span>
-					<span><b>Unsere Änderungen:</b> {plainChanges(s.changes)}</span>
+					<span><b>Änderungen für die App:</b> {plainChanges(s.changes)}</span>
 					{#if id === 'ek'}<span class="muted">opentraining und wger führen die Everkinetic-Bilder als CC BY-SA 3.0, das Repository als 4.0; Bearbeitungen von 3.0-Material dürfen unter 4.0 stehen.</span>{/if}
 					<a href={s.repo} target="_blank" rel="noopener">Quelle öffnen<ExternalLink aria-hidden="true" /></a>
 				</li>

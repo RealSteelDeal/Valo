@@ -192,7 +192,7 @@ test('fatigue: Rückgang bei 2 Übungen und Anstrengung + 2; Mindestdaten; vorge
 	assert.equal(t.title, 'Leichtere Woche erwägen?');
 	assert.equal(t.text, 'Bei 2 Übungen ging es zuletzt zurück, und die Einheiten fühlten sich schwerer an (Ø 8 statt 5). Eine Woche mit weniger Sätzen oder Gewicht kann helfen – geplant oder nach Bedarf.');
 	// Beinpresse und Latzug sind mehrgelenkig: Schlaf-Satz hinten an der Notiz, Quelle [59] ohne Doppelte (P56-1)
-	assert.equal(t.data.note, `Die Schwellen (2 Übungen, 2 Punkte mehr Anstrengung) sind eine Setzung der App. ${SLEEP_NOTE}`);
+	assert.equal(t.data.note, `Die Schwellen (2 Übungen, 2 Punkte mehr Anstrengung) sind von der App festgelegt. ${SLEEP_NOTE}`);
 	assert.deepEqual(t.sources, [14, 59]);
 	assert.equal(tip(ctxOf8(fatigueEntries({ prevRated: 1 })), 'fatigue', 'start'), null); // nur 1 Einheit mit Anstrengung davor
 	assert.equal(tip(ctxOf8(fatigueEntries({ lastRated: 1 })), 'fatigue', 'start'), null);
@@ -243,7 +243,7 @@ test('soll_missed: 70 % genau nein, darunter ja; nur Wochen nach der letzten Pla
 	assert.doesNotMatch(t2.text, /eventuell/);
 	// jede Woche das Kraft-Soll erreicht, nur zu wenige Sätze: der Tipp sagt das (Prüfung 14. 12., V4)
 	const kurz = tip(ctx(low, { goalLog: [{ from: '2000-01-03', kraft: 1, zone2: 0 }] }), 'soll_missed', 'auswertung');
-	assert.equal(kurz.title, 'Einheiten kürzer als geplant');
+	assert.equal(kurz.title, 'Weniger Sätze als geplant');
 	assert.match(kurz.text, /^Du warst jede Woche da/);
 	// goal_log-Eintrag vor 2 Wochen: zu wenige Wochen nach der Änderung
 	assert.equal(tip(ctx(low, { goalLog: [...GOAL, { from: '2026-11-16', kraft: 1, zone2: 0 }] }), 'soll_missed', 'auswertung'), null);

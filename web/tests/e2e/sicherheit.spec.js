@@ -474,7 +474,7 @@ test('Zurücksetzen auf einem gesperrten Gerät: zwei Fragen, Login-Passwort, da
 	const sheet = page.getByRole('dialog');
 	await expect(sheet.getByRole('heading', { name: 'Verschlüsselte Angaben zurücksetzen?' })).toBeVisible();
 	await expect(sheet).toContainText('Tipp-Einstellungen und ein Fortschrittsfoto');
-	await expect(sheet).toContainText('Trainings, Routinen, Wochenplan und Wochen-Soll bleiben.');
+	await expect(sheet).toContainText('Einheiten, Routinen, Wochenplan und Wochen-Soll bleiben.');
 	await expect(sheet).not.toContainText('Dieses Gerät ist entsperrt.');
 	await shot(page, 'zuruecksetzen-frage');
 	await sheet.getByRole('button', { name: 'Weiter' }).click();

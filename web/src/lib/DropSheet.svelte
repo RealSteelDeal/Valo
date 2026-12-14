@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import BottomSheet from './BottomSheet.svelte';
 	import NumStepper from './NumStepper.svelte';
-	import { validKg, validReps } from './edit.js';
+	import { LIMIT, validKg, validReps } from './edit.js';
 
 	/** view: { title, name, kg, reps, failure, assisted, step?, edit } (kg/reps als Text, step = kleinster Gewichtsschritt der Übung, sonst 2,5); onsave({ kg, reps, failure }). */
 	let { open = false, view = null, onsave, ondelete, onclose } = $props();
@@ -26,7 +26,8 @@
 	function save() {
 		const k = num(kg);
 		const r = Math.round(num(reps));
-		if (!validKg(k) || !validReps(r) || !(r > 0)) { err = 'Gewicht oder Wiederholungen prüfen'; return; }
+		if (!validKg(k)) { err = `Gewicht zwischen 0 und ${LIMIT.kg} kg eintragen.`; return; }
+		if (!validReps(r) || !(r > 0)) { err = `Wiederholungen zwischen 1 und ${LIMIT.reps} eintragen.`; return; }
 		onsave?.({ kg: k, reps: r, failure });
 	}
 </script>

@@ -107,8 +107,8 @@ export function easeWhy({ floor = '', cardio = '' } = {}) {
 			`Aus Gewicht und Größe ergibt sich ein BMI ab 30. Deshalb ${did}.`,
 			'Es fällt keine Übung weg, nur die Reihenfolge ändert sich.',
 			'Die Bewegungs-Arbeitsgruppe der EASO rät, das Training an Bedürfnisse, Vorlieben, Leistungsfähigkeit und Körperfülle anzupassen (Expertenmeinung).',
-			'Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle. Die Grenze 30 und die Auswahl sind eine Gestaltungsentscheidung.',
-			'Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um. Die Leitlinie nutzt dieses Verhältnis bis zu einem BMI von 35, darüber ist es eine Gestaltungsentscheidung.',
+			'Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle. Die Grenze 30 und die Auswahl sind von der App festgelegt.',
+			'Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um. Die Leitlinie nutzt dieses Verhältnis bis zu einem BMI von 35, darüber hat die App es festgelegt.',
 			'Gesundheitsnutzen gibt es bei jedem Gewicht.'
 		);
 		sources.push(61, 63, 70);

@@ -129,12 +129,12 @@ for (const [label, use] of [['iPhone 390 px', iphone12], ['Desktop 1280 px', { .
 			await sheet(page, 'Übersicht').locator('.ovrow', { hasText: 'Beinpresse' }).first().click();
 			await settled(page);
 			await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
-			const set1 = page.locator('article.it', { hasText: 'Beinpresse' }).first().locator('[aria-label="Satz 1"]');
+			const set1 = page.locator('article.it', { hasText: 'Beinpresse' }).first().locator('.set[data-set$=":0"]');
 			await set1.click();
 			const toast = page.locator('[data-undo-toast]');
-			await expect(toast).toContainText('Satz 1 erfasst');
+			await expect(toast).toContainText(/Satz 1( von \d| ·)/);
 			await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-			const menu = sheet(page, 'Training');
+			const menu = sheet(page, 'Einheit');
 			const s = await placed(menu);
 			await expect.poll(async () => (await box(toast)).b).toBeLessThanOrEqual(s.t);
 			const t = await box(toast);

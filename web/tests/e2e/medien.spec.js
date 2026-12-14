@@ -87,9 +87,9 @@ test('Bildnachweis klappt im Sheet auf, ohne Seitenwechsel; Nachweis-Seite mit A
 	await credits.locator('summary', { hasText: 'Bildnachweis' }).click();
 	await expect(credits).toContainText('„Close-Grip Lat Pulldown“ von Bryl Lim (Workout Guide), CC BY-SA 4.0.');
 	await expect(credits).toContainText('Nach der Everkinetic-Datei');
-	await expect(credits).toContainText('Unsere Änderungen: Farben geändert (weiße Linien in der Textfarbe der App)');
+	await expect(credits).toContainText('Änderungen für die App: Farben geändert (weiße Linien in der Textfarbe der App)');
 	await expect(credits).not.toContainText('currentColor');
-	await expect(credits).toContainText('Einstellungen → Über die App → Bildnachweise');
+	await expect(credits).toContainText('Alle Bildnachweise stehen in den Einstellungen unter „Über die App“.');
 	await expect(credits.getByRole('link', { name: 'Quelle' })).toHaveAttribute('href', /github\.com\/bryllim\/workout-guide\/blob\/[0-9a-f]{40}\//);
 	await expect(credits.getByRole('link', { name: 'Vorlage' })).toHaveAttribute('href', /github\.com\/everkinetic\/data\/blob\/[0-9a-f]{40}\//);
 	await expect(page).toHaveURL(/\/plan\/uebungen$/);
@@ -102,8 +102,8 @@ test('Bildnachweis klappt im Sheet auf, ohne Seitenwechsel; Nachweis-Seite mit A
 	await expect(card.getByRole('heading')).toContainText('Latzug am Kabelturm');
 	await expect(card).toContainText('Bild 1: „Close-Grip Lat Pulldown“ von Bryl Lim, CC BY-SA 4.0');
 	// Änderungsvermerk einmal je Quelle, nicht auf jeder Karte
-	await expect(card).not.toContainText('Unsere Änderungen:');
-	await expect(page.locator('ul.sources')).toContainText('Unsere Änderungen: Farben geändert (weiße Linien in der Textfarbe der App)');
+	await expect(card).not.toContainText('Änderungen für die App:');
+	await expect(page.locator('ul.sources')).toContainText('Änderungen für die App: Farben geändert (weiße Linien in der Textfarbe der App)');
 	await expect(card).toContainText('Änderungsvermerk der Vorlage (englisch): „Rasterized');
 	await expect(card).not.toContainText('currentColor');
 	await expect(card).not.toContainText('frame-1');

@@ -18,7 +18,7 @@ test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Au
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
-	await card(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
+	await card(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	const rpe = page.getByRole('radiogroup', { name: 'Anstrengung der Einheit' });
 	await expect(page.locator('.rv')).toHaveText('1 = sehr, sehr leicht · 10 = maximal');
@@ -34,13 +34,14 @@ test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Au
 	const row = page.locator('.recent li').first();
 	await expect(row).toContainText('Sätze 1/14');
 	await expect(row).toContainText('Ausdauer 28 min');
-	await expect(row).toContainText('Schulter 0'); // Zeile „Zuletzt“ (V12 b): Anstrengung steht in der Liste
+	await expect(row).not.toContainText('Schulter'); // Schulterwert nicht angegeben: keine „Schulter 0“ (Entscheidung 14. 12. 2026)
 	await expect(row).not.toContainText('Anstrengung');
 	await expect(row).not.toContainText(' kg');
 
 	await page.getByRole('link', { name: 'Alle Einheiten' }).click();
 	await expect(page.locator('.list li').first()).toContainText('Sätze 1/14 · Ausdauer 28 min');
-	await expect(page.locator('.list li').first()).toContainText('Anstrengung 7/10 · Schulter 0');
+	await expect(page.locator('.list li').first()).toContainText('Anstrengung 7/10');
+	await expect(page.locator('.list li').first()).not.toContainText('Schulter');
 });
 
 test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async ({ page }) => {

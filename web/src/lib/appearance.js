@@ -17,7 +17,7 @@ export const MODE_CHOICES = [
 ];
 // Theme-Karten (R4, Konzept 5.3): Name und Kurzbeschreibung; Reihenfolge = Standard zuerst (Studio, Konzept 18.2)
 export const THEME_CHOICES = [
-	{ key: 'studio', label: 'Studio', hint: 'Kraftvoll, breite Versal-Überschriften, eckig' },
+	{ key: 'studio', label: 'Studio', hint: 'Kraftvoll, große Überschriften in Großbuchstaben, eckig' },
 	{ key: 'puls', label: 'Puls', hint: 'Modern, rund, große Zahlen' },
 	{ key: 'klar', label: 'Klar', hint: 'Schlicht, ruhig, feine Linien' }
 ];

@@ -89,7 +89,7 @@ test.describe('normal', () => {
 		const bp = item(page, 'Beinpresse');
 		await fill(page, 'Beinpresse', '62,5');
 		await reset(page);
-		await bp.locator('[aria-label="Satz 1"]').click({ position: { x: 12, y: 12 } });
+		await bp.locator('.set[data-set$=":0"]').click({ position: { x: 12, y: 12 } });
 		const toast = page.locator('.toast');
 		await expect(toast).toContainText('Neuer Bestwert: 62,5 kg × 12');
 		await expect(toast).toHaveClass(/record/);
@@ -118,8 +118,8 @@ test.describe('normal', () => {
 
 		// Satz 2 ohne Bestwert: Füllkreis und Häkchen, das sich zeichnet; neutraler Hinweis, kein Gold
 		await reset(page);
-		await bp.locator('[aria-label="Satz 2"]').click();
-		await expect(toast).toContainText('Beinpresse: Satz 2 erfasst');
+		await bp.locator('.set[data-set$=":1"]').click();
+		await expect(toast).toContainText(/Beinpresse: Satz 2( von \d| ·)/);
 		await expect(toast).not.toHaveClass(/record/);
 		await expect.poll(async () => (await animsOn(page, 'tl-fill')).length).toBe(1);
 		await expect.poll(async () => (await get(page, '__anims')).some((a) => a.props.includes('strokeDashoffset') && a.fill === 'backwards' && a.ms === 250)).toBe(true);
@@ -139,11 +139,11 @@ test.describe('normal', () => {
 			await bp.locator(`[aria-label="Satz ${k}"]`).click();
 			await lz.locator(`[aria-label="Satz ${k}"]`).click();
 		}
-		await lz.locator('[aria-label="Satz 3"]').click();
+		await lz.locator('.set[data-set$=":2"]').click();
 		await fill(page, 'Beinpresse', '62,5');
 		await reset(page);
 		const before = (await get(page, '__haptics')).length;
-		await bp.locator('[aria-label="Satz 3"]').click();
+		await bp.locator('.set[data-set$=":2"]').click();
 		await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: /);
 		await expect.poll(() => get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'set', tone: 'record' }));
 		await page.waitForTimeout(1200); // ein Segment-Moment wäre jetzt vorbei
@@ -202,8 +202,8 @@ test.describe('normal', () => {
 		await startAt(page);
 		await fill(page, 'Beinpresse', 60);
 		await fill(page, 'Latzug', 40);
-		await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
-		await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+		await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+		await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 		const rest = page.locator('.rest.show');
 		await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2');
 		const bar = await rest.locator('.rb span').evaluate((el) => el.getAnimations().map((a) => ({ easing: a.effect.getTiming().easing, frames: a.effect.getKeyframes().map((k) => k.transform) })));
@@ -230,14 +230,14 @@ test.describe('normal', () => {
 		await open(page, withHistory([{ key: 'bp', kg: 60, reps: 12 }]));
 		await startAt(page);
 		await fill(page, 'Beinpresse', '62,5');
-		await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
+		await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 		await endTraining(page);
 		await reset(page);
 		await page.getByRole('button', { name: 'Einheit speichern' }).click();
 		await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
 		await expect(page.locator('.tiles .sr-only').first()).toBeAttached(); // zählt gerade: Endwert für Screenreader
 		await expect(page.locator('.tiles .sr-only')).toHaveCount(0); // danach nur noch der Endwert
-		await expect(page.locator('.tiles b').first()).toHaveText(/^\d+\s*min$/);
+		await expect(page.locator('.tiles b').first()).toHaveText(/^(<\s*1|\d+)\s*min$/);
 		const list = await get(page, '__anims');
 		const rows = list.filter((a) => a.ms === 250 && a.fill === 'backwards' && a.props.join() === 'opacity,transform');
 		expect(rows.length).toBeGreaterThan(4);
@@ -245,7 +245,7 @@ test.describe('normal', () => {
 		expect(rows.some((a) => /\b(go|card)\b/.test(String(a.target)))).toBe(false); // Karten und „Fertig“ stehen still
 		expect(list.filter((a) => String(a.target).includes('check') && a.ms === 300)).toEqual([expect.objectContaining({ props: ['transform'] })]);
 		expect(list.some((a) => a.target === 'path' && a.props.includes('strokeDashoffset'))).toBe(true);
-		await expect(page.locator('.recs li span')).toHaveText(/^vorher 60 kg \(\d{1,2}\.\d{1,2}\.(?:\d{4})?\) → heute 62,5 kg × 12$/);
+		await expect(page.locator('.recs li span')).toHaveText(/^62,5 kg × 12 – vorher 60 kg \(\d{1,2}\.\d{1,2}\.(?:\d{4})?\)$/);
 		await expect.poll(() => get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'recs', tone: 'record' }));
 		expect(await get(page, '__overlap')).toBe(0);
 	});
@@ -304,7 +304,7 @@ test.describe('Schalter und Sicherheit', () => {
 		const bp = item(page, 'Beinpresse');
 		await fill(page, 'Beinpresse', '62,5');
 		await reset(page);
-		await bp.locator('[aria-label="Satz 1"]').click();
+		await bp.locator('.set[data-set$=":0"]').click();
 		await expect(page.locator('.toast')).toContainText('Neuer Bestwert: 62,5 kg × 12');
 		await expect(page.locator('.toast')).not.toHaveClass(/record/);
 		await expect(bp.getByRole('button', { name: 'Satz 1, neuer Bestwert' })).toBeVisible();
@@ -333,7 +333,7 @@ test.describe('Schalter und Sicherheit', () => {
 		const lz = item(page, 'Latzug');
 		await fill(page, 'Latzug', '42,5');
 		await reset(page);
-		await lz.locator('[aria-label="Satz 1"]').click();
+		await lz.locator('.set[data-set$=":0"]').click();
 		await expect(page.locator('.toast')).toContainText('Neuer Bestwert: 42,5 kg × 12');
 		await expect(page.locator('.toast')).not.toHaveClass(/record/);
 		await expect(lz.getByRole('button', { name: 'Satz 1, neuer Bestwert' })).toBeVisible();
@@ -353,10 +353,10 @@ test.describe('reduziert', () => {
 		const bp = item(page, 'Beinpresse');
 		await fill(page, 'Beinpresse', '62,5');
 		await reset(page);
-		await bp.locator('[aria-label="Satz 1"]').click();
+		await bp.locator('.set[data-set$=":0"]').click();
 		await expect(page.locator('.toast')).toHaveClass(/record/); // Gold-Hinweis ist Zustand, keine Bewegung
 		await expect.poll(() => get(page, '__glows')).toEqual([{ what: 'set', tone: 'record', ms: '400ms' }]);
-		await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+		await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 		await expect(page.locator('.rest.show')).toBeVisible();
 		expect(await page.locator('.rest .rb span').evaluate((el) => [el.getAnimations().length, el.style.transform.startsWith('scaleX(')])).toEqual([0, true]);
 		await goToStep(page, 'Schulter-Vorbereitung');

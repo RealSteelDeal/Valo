@@ -80,7 +80,7 @@ test('Vorschläge je Routine und Woche, nur Sicherheit vorab angehakt, Warum? mi
 	const why = page.getByRole('dialog', { name: LZ });
 	await expect(why).toContainText('Im Trainingsprofil als fehlend markiert.');
 	await expect(why).toContainText('Routine: Ganzkörper · Krafttag · Kraft');
-	await expect(why).toContainText('Setzung der App, ohne Beleg');
+	await expect(why).toContainText('Von der App festgelegt, ohne Studie');
 	// Korrektur B2, B16: „Nicht jetzt“ (shadcn outline) wie .secondary ohne eigene Fläche, auch dunkel;
 	// „Nicht mehr vorschlagen“ als Textknopf
 	await page.emulateMedia({ colorScheme: 'dark' });
@@ -218,7 +218,7 @@ test('Leerzustand: zu wenig Daten, Link zum ganz neuen Plan öffnet den Vorschla
 	await mockApi(page, { preset: preset({ missing: [], sessions: false, plank: true }) });
 	await login(page);
 	await page.goto('/plan/aktualisieren');
-	await expect(page.getByText('Noch zu wenig Trainings seit der letzten Änderung.')).toBeVisible();
+	await expect(page.getByText('Noch zu wenig Einheiten seit der letzten Änderung.')).toBeVisible();
 	await expect(page.getByText('Ganzkörper · Krafttag: noch 3 Einheiten, dann vergleicht die App Dauer, Tausch und Weglassen.')).toBeVisible();
 	await expect(page.locator('.savebar')).toHaveCount(0);
 	await page.getByRole('link', { name: 'Ganz neuen Plan vorschlagen' }).click();
@@ -251,7 +251,7 @@ test('Leerzustand offline: kein toter Link; /plan?vorschlagen führt auch offlin
 	await mockApi(page, { preset: preset({ missing: [], sessions: false, plank: true }) });
 	await login(page);
 	await page.goto('/plan/aktualisieren');
-	await expect(page.getByText('Noch zu wenig Trainings seit der letzten Änderung.')).toBeVisible();
+	await expect(page.getByText('Noch zu wenig Einheiten seit der letzten Änderung.')).toBeVisible();
 	await page.context().setOffline(true);
 	await expect(page.getByRole('link', { name: 'Ganz neuen Plan vorschlagen' })).toHaveCount(0);
 	await expect(page.getByText('Nur mit Netz', { exact: true })).toBeVisible();

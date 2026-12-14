@@ -106,7 +106,7 @@ type Week struct {
 	Zone2     float64
 	Warm      float64 // nicht mehr gezählt (ein Topf seit 7. 12. 2026), bleibt 0
 	Soll      int     // Ausdauer in Minuten
-	Shoulder  float64 // Durchschnitt; -1 ohne Einheit
+	Shoulder  float64 // Durchschnitt der Einheiten mit Wert (ohne shoulder_none); -1 ohne solche
 	// NoShoulder: ohne „Schulter Ø“ im Text – Konten ab LegacyBefore (Freunde-Paket 5.5, D22), damit die Aussage der
 	// Datenschutzseite „keine Gesundheitsangaben in Mitteilungen“ für sie stimmt; Bestandskonten behalten den Text.
 	NoShoulder bool

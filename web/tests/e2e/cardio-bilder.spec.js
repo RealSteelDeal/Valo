@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, endTraining, goToStep, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, endTraining, goToStep, presetRoutines, actGroup } from '../helpers/mock-api.js';
 import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { iconOf } from '../../src/lib/activityIcons.js';
 
@@ -10,7 +10,6 @@ test.use({ ...iphone12 });
 const thumb = (page) => page.locator('section.step .thumb');
 // Titel der Aufwärm-Karte = Name der Katalogübung „warm“
 const WARM = 'Crosstrainer, Rad oder Laufband, locker';
-const warmGroup = (page) => page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' });
 
 async function startKraft(page) {
 	await mockApi(page);
@@ -38,7 +37,7 @@ for (const scheme of ['light', 'dark']) {
 	test(`Timer-Karte: Vorschaubild des gewählten Geräts in der Textfarbe, öffnet die Hilfe mit diesem Gerät (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: scheme });
 		await startKraft(page);
-		await warmGroup(page).getByRole('radio', { name: 'Rad' }).click();
+		await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Rad' }).click();
 		const t = thumb(page);
 		await expect(t).toHaveAttribute('data-state', 'bild');
 		await expect(t).toHaveAttribute('data-thumb', 'rad');
@@ -67,7 +66,7 @@ for (const scheme of ['light', 'dark']) {
 		expect(contrast(await rgbOf(tap), await rgbOf(tap, 'backgroundColor'))).toBeGreaterThanOrEqual(3);
 		await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 		// Wechsel des Geräts wechselt das Bild
-		await warmGroup(page).getByRole('radio', { name: 'Rudern' }).click();
+		await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Rudern' }).click();
 		await expect(t).toHaveAttribute('data-thumb', 'rudern');
 		await expect(t).toHaveAttribute('data-state', 'bild');
 		// Antippen: Übungshilfe mit großem Bild des gewählten Geräts und Nachweis
@@ -83,18 +82,18 @@ for (const scheme of ['light', 'dark']) {
 
 test('Aktivitätswahl: je Aktivität ein Piktogramm auf der Timer-Karte und im Abschluss, der Name bleibt der Name des Knopfs', async ({ page }) => {
 	await startKraft(page);
-	const radios = warmGroup(page).getByRole('radio');
+	const radios = (await actGroup(page, 'Aufwärmen')).getByRole('radio');
 	await expect(radios).toHaveCount(ACTIVITIES.length);
 	for (const a of ACTIVITIES) {
-		const r = warmGroup(page).getByRole('radio', { name: a.label, exact: true });
+		const r = (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: a.label, exact: true });
 		await expect(r).toHaveText(a.label);
 		await expect(r.locator('svg.act-ico')).toHaveAttribute('data-icon', iconOf(a.key));
 		await expect(r.locator('svg.act-ico')).toHaveAttribute('aria-hidden', 'true');
 	}
-	await warmGroup(page).getByRole('radio', { name: 'Crosstrainer' }).click();
+	await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Crosstrainer' }).click();
 	await endTraining(page);
 	await page.locator('details.part').first().locator('summary').click();
-	const fin = warmGroup(page);
+	const fin = await actGroup(page, 'Aufwärmen');
 	await expect(fin.getByRole('radio')).toHaveCount(ACTIVITIES.length);
 	await expect(fin.locator('svg.act-ico')).toHaveCount(ACTIVITIES.length);
 	await expect(fin.getByRole('radio', { name: 'Crosstrainer' })).toHaveAttribute('aria-checked', 'true');
@@ -103,7 +102,7 @@ test('Aktivitätswahl: je Aktivität ein Piktogramm auf der Timer-Karte und im A
 test('Ohne Netz: Piktogramm statt Bild, Hinweis im Namen der Fläche; wieder online kommt das Bild', async ({ page }) => {
 	await startKraft(page);
 	await page.route('**/media/**', (r) => r.abort('internetdisconnected'));
-	await warmGroup(page).getByRole('radio', { name: 'Stepper' }).click();
+	await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Stepper' }).click();
 	const t = thumb(page);
 	await expect(t).toHaveAttribute('data-state', 'offline');
 	await expect(t.locator('svg[data-icon=stepper]')).toBeVisible();
@@ -149,7 +148,7 @@ test('Draußen ohne Bild: Piktogramm ohne Knopf; Laufband aus dem Cache auch off
 test('Studio-Block mit gewähltem Draußen-Gerät: Piktogramm bleibt der Hilfe-Knopf, die Hilfe öffnet ohne Gerät', async ({ page }) => {
 	await startKraft(page);
 	for (const name of ['Gehen (draußen)', 'Laufen (draußen)']) {
-		await warmGroup(page).getByRole('radio', { name }).click();
+		await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name }).click();
 		const btn = page.getByRole('button', { name: `Hilfe zu ${WARM} – ${name}: Piktogramm` });
 		await expect(btn).toBeVisible();
 		await expect(btn).toHaveAttribute('data-state', 'piktogramm');

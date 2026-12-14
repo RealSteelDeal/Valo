@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, actGroup } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -33,12 +33,12 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 	await page.getByRole('button', { name: 'Dauer Ausdauer 1 Minute kürzer' }).click();
 	await expect(page.locator('.dur .dv')).toHaveText('39 min');
 	await expect(page.locator('.tm')).toHaveText('39:00');
-	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' }).getByRole('radio', { name: 'Crosstrainer' }).click();
+	await (await actGroup(page, 'Ausdauer')).getByRole('radio', { name: 'Crosstrainer' }).click();
 
 	await page.getByRole('button', { name: 'Weiteres Gerät' }).click();
 	await expect(h2(page)).toHaveText('Ausdauer · 2');
 	await expect(page.locator('.tot')).toHaveText('von 15 min');
-	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer · 2' }).getByRole('radio', { name: 'Rad' }).click();
+	await (await actGroup(page, 'Ausdauer · 2')).getByRole('radio', { name: 'Rad' }).click();
 	await page.reload();
 	await expect(h2(page)).toHaveText('Ausdauer · 2');
 
@@ -67,7 +67,7 @@ test('Weiteres Gerät im Abschluss nachtragen und wieder entfernen', async ({ pa
 	await page.getByRole('button', { name: 'Ausdauer · 2 entfernen' }).click();
 	await expect(page.getByLabel('Minuten Ausdauer · 2')).toHaveCount(0);
 	await page.locator('.fin').getByRole('button', { name: 'Weiteres Gerät' }).click();
-	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer · 2' }).getByRole('radio', { name: 'Rudern' }).click();
+	await (await actGroup(page, 'Ausdauer · 2')).getByRole('radio', { name: 'Rudern' }).click();
 	await page.getByLabel('Minuten Ausdauer · 2').fill('10');
 	await saveSession(page);
 	await expect.poll(() => db.cardio_logs.length).toBe(1);

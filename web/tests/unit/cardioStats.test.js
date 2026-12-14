@@ -84,7 +84,7 @@ test('Neue Bestwerte beim Speichern: nur gegen einen früheren Wert, nie „zum 
 	const recs = findCardioRecords(fresh, before);
 	assert.deepEqual(recs.map((r) => r.key), ['cardio:crosstrainer:spm', 'cardio:crosstrainer:distance', 'cardio:crosstrainer:steps']);
 	assert.deepEqual([recs[0].type, recs[0].name, recs[0].value, recs[0].prev], ['cardio', 'Crosstrainer', 152, 150]);
-	assert.equal(recordCompare(recs[0], new Date(day(16))), `vorher 150${NB}Schritte/min (9.11.) → heute 152${NB}Schritte/min`);
+	assert.equal(recordCompare(recs[0], new Date(day(16))), `152${NB}Schritte/min – vorher 150${NB}Schritte/min (9.11.)`);
 	// erstes Mal mit Werten bzw. neues Gerät: kein Bestwert
 	assert.deepEqual(findCardioRecords(partsOf([{ device: 'rudern', minutes: 20, watts: 120 }], day(16)), before), []);
 	assert.deepEqual(findCardioRecords(partsOf([cross({ level: 8, spm: 150 })], day(16)), before), []);

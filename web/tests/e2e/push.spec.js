@@ -80,6 +80,8 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	await expect(page.getByRole('heading', { name: 'Trainingsplan' })).toHaveCount(0);
 	const plan = structuredClone(db.user.notify.plan);
 	await openSetting(page, 'mitteilungen', { goto: false });
+	// nicht installiert: die Arten stehen vorab hinter „Arten vorab wählen“ (UX-Prüfung K10)
+	await page.getByText('Arten vorab wählen').click();
 	await page.getByRole('switch', { name: /Wochenrückblick/ }).uncheck();
 	await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
 	await expect.poll(() => db.user.notify?.weekly).toBe(false);
@@ -88,6 +90,7 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 
 	await page.reload();
 	await openSetting(page, 'mitteilungen', { goto: false });
+	await page.getByText('Arten vorab wählen').click();
 	await expect(page.getByRole('switch', { name: /Wochenrückblick/ })).not.toBeChecked();
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
@@ -106,8 +109,8 @@ test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wiede
 	await item(page, 'Crosstrainer, Rad').getByRole('button', { name: 'Start' }).click();
 	await item(page, 'Crosstrainer, Rad').getByRole('button', { name: 'Pause' }).click();
 	await goToStep(page, 'Beinpresse');
-	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
-	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await page.locator('.rest .skip').click();
 	const timerRef = `${startedAt}|timer|warm-warm-0`;
 	await expect.poll(kinds).toEqual([
@@ -135,8 +138,8 @@ test('Ohne angemeldetes Gerät wird nichts geplant', async ({ page }) => {
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
-	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible();
 	expect(db.push).toEqual([]);
 });
@@ -229,8 +232,8 @@ test('iPhone-App: Pause lokal geplant und storniert, Upload-Hinweis verschwindet
 	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
 	await expect.poll(refs).toContain(`upload|${startedAt}`);
 	await goToStep(page, 'Beinpresse');
-	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
-	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await expect.poll(refs).toContain(`${startedAt}|rest`);
 	expect(await page.evaluate(() => window.__tlHaptics)).toEqual(['light', 'light']);
 	await page.locator('.rest .skip').click();
@@ -249,8 +252,8 @@ test('±15 s an einer Satzpause plant die Mitteilung mit demselben Text neu (A21
 	await page.evaluate(() => localStorage.setItem('tl-push-device', 'https://push.example/geraet-1'));
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
-	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible();
 	await page.getByRole('button', { name: '+15 s: Pause länger' }).click();
 	const rests = () => db.push.filter((p) => p.body.kind === 'rest').map((p) => p.body.body);

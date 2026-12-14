@@ -56,6 +56,7 @@ export function weekDays({ entries = [], plan = [], list = [], now = new Date(),
 			kind: dayKind(entriesOn(entries, d)),
 			outside: activitiesOn(activities, d).length,
 			planned: entry ? routine?.kind || entry.kind : '',
+			bonus: !!entry && isOptional(entry),
 			plan: entry ? `${label}: ${routine?.name || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, ${entry.time}` : ''
 		};
 	});
@@ -81,9 +82,12 @@ export function weekLine(week) {
  * Kalendertagen (ohne Tage vor der Kontoerstellung). Ohne geplanten Tag ''.
  */
 export function plannedLine(days = []) {
-	const kraft = days.filter((d) => d.planned === 'kraft').length;
-	const aus = days.filter((d) => d.planned === 'ausdauer').length;
-	const parts = [kraft ? `${kraft}× Kraft` : '', aus ? `${aus}× Ausdauer` : ''].filter(Boolean);
+	// wie das Soll: Bonus-Tage zählen nicht mit, sie stehen extra (UX-Prüfung S12)
+	const soll = days.filter((d) => d.planned && !d.bonus);
+	const kraft = soll.filter((d) => d.planned === 'kraft').length;
+	const aus = soll.filter((d) => d.planned === 'ausdauer').length;
+	const bonus = days.filter((d) => d.planned && d.bonus).length;
+	const parts = [kraft ? `${kraft}× Kraft` : '', aus ? `${aus}× Ausdauer` : '', bonus ? `${bonus}× Bonus` : ''].filter(Boolean);
 	return parts.length ? `Diese Woche geplant: ${parts.join(' · ')}` : '';
 }
 
@@ -134,27 +138,63 @@ export const shortName = (name = '') => {
 
 const entryName = (entry, list) => routineFor(entry, list)?.name || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 
+// Vorlagennamen „… · Krafttag“/„… · Ausdauertag“ heißen im Satz wie in der Wortliste („Kraft“, „Ausdauer“)
+const TEMPLATE_SHORT = { Krafttag: 'Kraft', Ausdauertag: 'Ausdauer' };
+const sentenceName = (entry, list) => { const n = shortName(entryName(entry, list)); return TEMPLATE_SHORT[n] || n; };
+
 /**
- * Satz unter dem Kopf der Startseite aus dem Wochenplan, ohne Bonus-Tage (G): „Diese Woche: Beine am Dienstag,
- * Rücken am Freitag.“ Mehr als `SENTENCE_DAYS` Tage oder ein langer Name: nur die Anzahl und der nächste Tag
- * („Diese Woche: 4 Trainings geplant, das nächste am Dienstag.“). Ohne Trainingstag ''. Tage vor `since` zählen nicht.
+ * Satz unter dem Kopf aus dem Wochenplan, ohne Bonus-Tage (G). Plan-Tab (ohne `entries`): die Woche als Überblick,
+ * „Diese Woche: Beine am Dienstag, Rücken am Freitag.“; mehr als `SENTENCE_DAYS` Tage oder ein langer Name: nur die
+ * Anzahl und der nächste Tag. Start (mit `entries`, UX-Prüfung S4/G-W9): der Stand, der sich über die Woche ändert –
+ * „Heute ist Beine dran, danach noch 1 Einheit.“ · „Als Nächstes: Rücken am Freitag.“ · „Diese Woche ist alles
+ * erledigt.“ Ohne Trainingstag ''. Tage vor `since` zählen nicht.
  */
-export function planSentence({ plan = [], list = [], now = new Date(), since = null }) {
+/** Offene Plan-Tage dieser Woche als kurzer Satz („Diese Woche noch 2 Einheiten.“), für den Kopf neben der Karte „Als Nächstes“; '' ohne. */
+export function weekOpenSentence({ plan = [], list = [], now = new Date(), since = null, entries = [] }) {
+	const s = planSentence({ plan, list, now, since, entries });
+	if (!s.startsWith('Als Nächstes')) return s;
+	const m = s.match(/danach noch (\d+) Einheit/);
+	const n = 1 + (m ? Number(m[1]) : 0);
+	// nur der Rest dieser Woche: zeigt der Satz schon auf die nächste Woche, ist diese erledigt bzw. vorbei
+	const monday = weekStart(now);
+	const next = new Date(monday); next.setDate(next.getDate() + 7);
+	const thisWeek = WEEK_ORDER.some((_, i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return d > now && d < next && planOn(plan, d).some((e) => !isOptional(e)); });
+	return thisWeek ? `Diese Woche noch ${n === 1 ? '1 Einheit' : `${n} Einheiten`}.` : '';
+}
+
+export function planSentence({ plan = [], list = [], now = new Date(), since = null, entries = null }) {
 	// Tage vor der Kontoerstellung zählen nicht (wie im Kalender, `weekDays`)
 	const first = since instanceof Date && !Number.isNaN(+since) ? dayKey(since) : '';
 	const monday = weekStart(now);
 	const dateOf = (i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return d; };
-	const items = WEEK_ORDER.map((day, i) => ({ day, entry: first && dayKey(dateOf(i)) < first ? null : planOn(plan, dateOf(i))[0] }))
-		.filter((x) => x.entry && !isOptional(x.entry));
+	const items = WEEK_ORDER.map((day, i) => ({ day, i, entry: first && dayKey(dateOf(i)) < first ? null : planOn(plan, dateOf(i))[0] }))
+		.filter((x) => x.entry && !isOptional(x.entry))
+		.map((x) => ({ ...x, name: sentenceName(x.entry, list) }));
 	if (!items.length) return '';
-	const named = items.map((x) => ({ ...x, name: shortName(entryName(x.entry, list)) }));
-	if (named.length <= SENTENCE_DAYS && named.every((x) => x.name && x.name.length <= SENTENCE_NAME)) {
-		return `Diese Woche: ${named.map((x) => `${x.name} am ${DAY_LONG[x.day]}`).join(', ')}.`;
+	const ti = WEEK_ORDER.indexOf(now.getDay());
+	if (entries) {
+		const doneOn = (i) => entriesOn(entries, dateOf(i)).length > 0;
+		const open = items.filter((x) => x.i > ti || (x.i === ti && !doneOn(ti)));
+		if (!open.length) {
+			if (items.every((x) => doneOn(x.i))) return 'Diese Woche ist alles erledigt.';
+			// Rest der Woche verpasst: der Blick geht auf den nächsten geplanten Tag (meist Montag), nicht auf das Verpasste
+			for (let k = ti + 1; k < ti + 8; k++) {
+				const entry = planOn(plan, dateOf(k))[0];
+				if (entry && !isOptional(entry)) return `Als Nächstes: ${sentenceName(entry, list)} ${k === ti + 1 ? 'morgen' : `am ${DAY_LONG[dateOf(k).getDay()]}`}.`;
+			}
+			return 'Für diese Woche ist nichts mehr geplant.';
+		}
+		const [n1, ...more] = open;
+		const rest = more.length ? `, danach noch ${more.length === 1 ? '1 Einheit' : `${more.length} Einheiten`}` : '';
+		if (n1.i === ti) return `Heute ist ${n1.name} dran${rest}.`;
+		return `Als Nächstes: ${n1.name} ${n1.i === ti + 1 ? 'morgen' : `am ${DAY_LONG[n1.day]}`}${rest}.`;
 	}
-	const pos = (d) => WEEK_ORDER.indexOf(d);
-	const next = items.find((x) => pos(x.day) > pos(now.getDay()));
+	if (items.length <= SENTENCE_DAYS && items.every((x) => x.name && x.name.length <= SENTENCE_NAME)) {
+		return `Diese Woche: ${items.map((x) => `${x.name} am ${DAY_LONG[x.day]}`).join(', ')}.`;
+	}
+	const next = items.find((x) => x.i > ti);
 	const n = items.length;
-	return `Diese Woche: ${n} ${n === 1 ? 'Training' : 'Trainings'} geplant${next ? `, das nächste am ${DAY_LONG[next.day]}` : ''}.`;
+	return `Diese Woche: ${n} ${n === 1 ? 'Einheit' : 'Einheiten'} geplant${next ? `, die nächste am ${DAY_LONG[next.day]}` : ''}.`;
 }
 
 /**
@@ -203,7 +243,8 @@ export function weekStatus({ week, streak = 0, pausedTo = null, show = true, fal
 	const kSoll = week.kraftSoll || 0;
 	if (!show || !kSoll) return fallback;
 	const open = Math.max(0, kSoll - (week.kraft || 0));
-	const zOpen = Math.max(0, Math.ceil((week.soll || 0) - (week.zone2 || 0)));
+	// gerundet wie Ring, Wochenzeile und Wochenrückblick (Go `math.Round`), sonst sagt ein Satz „noch 1 min“ neben „40/40“
+	const zOpen = Math.max(0, Math.round(week.soll || 0) - Math.round(week.zone2 || 0));
 	const serie = weeks(Math.max(1, streak));
 	if (!open && !zOpen) return `Woche geschafft – ${serie} in Folge.`;
 	if (!open) return `Kraft-Soll geschafft, noch ${zOpen}\u00a0min Ausdauer – ${serie} in Folge.`;
@@ -252,12 +293,12 @@ export function catchUp({ entries = [], plan = [], list = [], now = new Date(), 
 			const dn = DAY_LONG[d.date.getDay()];
 			const nn = Number.isFinite(next) ? DAY_LONG[(next + 1) % 7] : '';
 			const pn = Number.isFinite(prev) ? DAY_LONG[(prev + 1) % 7] : '';
-			let text = 'Kein anderer Krafttag in der Nähe.';
-			if (gp === 1 && gn === 1) text = 'Zwischen zwei Krafttagen, ohne Pause.';
-			else if (gn === 1) text = `Am ${nn} folgt gleich der nächste Krafttag.`;
-			else if (gp === 1) text = `Direkt nach dem Krafttag am ${pn}.`;
+			let text = 'Keine Kraft-Einheit in der Nähe.';
+			if (gp === 1 && gn === 1) text = 'Zwischen zwei Kraft-Einheiten, ohne Pause.';
+			else if (gn === 1) text = `Am ${nn} ist gleich wieder Kraft.`;
+			else if (gp === 1) text = `Direkt nach Kraft am ${pn}.`;
 			else if (nn) text = `Bis ${nn} ${restDays(gn - 1)} Pause.`;
-			else if (pn) text = `Nach dem Krafttag am ${pn} ${restDays(gp - 1)} Pause.`;
+			else if (pn) text = `Nach Kraft am ${pn} ${restDays(gp - 1)} Pause.`;
 			const label = d.i === ti ? `Heute, ${dn}` : d.i === ti + 1 ? `Morgen, ${dn}` : dn;
 			const when = d.i === ti ? 'heute' : d.i === ti + 1 ? 'morgen' : `am ${dn}`;
 			return { date: d.date, key: d.key, day: d.date.getDay(), label, when, text, gap: Math.min(gp, gn) };

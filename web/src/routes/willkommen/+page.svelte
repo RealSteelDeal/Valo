@@ -316,7 +316,7 @@
 	const restrictionTitle = (r) => [areaLabel(r.area), RESTRICTION_KINDS.find((k) => k.key === r.kind)?.label.toLowerCase(), sideText(r.side)].filter(Boolean).join(' · ');
 	const tagList = (tags) => tags.map(stressShort).join(', ');
 
-	// „Rahmen ändern“ im Vorschlag schreibt sofort ins Trainingsprofil (Entscheidung 5)
+	// „Tage und Minuten ändern“ im Vorschlag schreibt sofort ins Trainingsprofil (Entscheidung 5)
 	function frame(k, v) {
 		form[k] = v;
 		saveAnswers();
@@ -527,7 +527,7 @@
 {/snippet}
 {#snippet why(text, key)}
 	{#if whyOpen[key]}
-		<div class="tl-bubble ob-bubble" id="why-{key}"><b>Warum fragen wir das?</b> <CiteText {text} /></div>
+		<div class="tl-bubble ob-bubble" id="why-{key}"><b>Wozu braucht die App das?</b> <CiteText {text} /></div>
 	{/if}
 {/snippet}
 
@@ -547,11 +547,11 @@
 
 		{#if step === 'willkommen'}
 			<section class="ob-body">
-				<p class="ob-lead">Ein paar freiwillige Fragen, dann schlägt dir die App einen Plan vor.</p>
+				<p class="ob-lead">Fragen zu Zeit, Zielen und Geräten, alle freiwillig. Danach schlägt die App Routinen und einen Wochenplan vor.</p>
 				<ol class="ob-stages" aria-label="Etappen">
 					{#each STAGES as s, i (s)}<li><span class="ob-num" aria-hidden="true">{i + 1}</span>{s}</li>{/each}
 				</ol>
-				<p class="ob-note">Alles lässt sich später ändern. Ohne Antworten gilt die Vorgabe.</p>
+				<p class="ob-note">Alles lässt sich später ändern. Überspringst du alles, startest du mit 2× Kraft und 1× Ausdauer pro Woche.</p>
 				<!-- Ohne Einwilligung A legt die App nichts an (F6, Server-Sperre): der Standardplan erst danach -->
 				{#if legacy || consentA === true}<button type="button" class="tl-textbtn ob-alt" disabled={busy} onclick={standard}>Ohne Fragen: Standardplan nehmen</button>{/if}
 				<button type="button" class="tl-textbtn ob-alt" onclick={later}>Später einrichten</button>
@@ -740,7 +740,7 @@
 			<section class="ob-body">
 				{#if result}
 					<PlanPreview {result} exercises={catalog.exercises} {list} {currentCheck} bind:counts onease={bodyOk ? easeNotNeeded : null} />
-					<Disclosure variant="info" summary="Rahmen ändern">
+					<Disclosure variant="info" summary="Tage und Minuten ändern">
 						<p class="ob-small">Ändert dein Trainingsprofil sofort; der Vorschlag rechnet neu.</p>
 						<div class="ob-row"><span class="ob-lbl">Kraft: Tage pro Woche</span><Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" onchange={(v) => frame('kraft', v)} /></div>
 						<div class="ob-row"><span class="ob-lbl">Ausdauer: Tage pro Woche</span><Stepper value={String(result.frame.ausdauer)} min={0} max={6} label="Ausdauer: Tage pro Woche" onchange={(v) => frame('ausdauer', v)} /></div>
@@ -771,7 +771,7 @@
 						<li class="rest restline" data-rest={rest.join(',')}><span aria-hidden="true">Ruhetage: {rest.map(dayShort).join(' · ')}</span><span class="sr-only">Ruhetage: {rest.map((d) => WEEKDAYS[d]).join(', ')}</span></li>
 					{/if}
 				</ul>
-				{#if !todayRoutine && nextTraining}<p class="ob-small">Nächstes Training: {nextTraining}</p>{/if}
+				{#if !todayRoutine && nextTraining}<p class="ob-small">Nächste Einheit: {nextTraining}</p>{/if}
 			</section>
 		{/if}
 

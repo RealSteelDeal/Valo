@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, endTraining, openPart, presetSessions } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, actGroup } from '../helpers/mock-api.js';
 
 // Cardio-Rückmeldung (9. 12. 2026): „Wieder geschafft“ bzw. „Besser als zuletzt“ in der Zusammenfassung, Anstoß
 // „Nächstes Mal“ und beim nächsten Mal „Ziel heute“ auf der Timer-Karte.
@@ -21,7 +21,7 @@ async function toMain(page) {
 	await page.getByRole('button', { name: 'Weglassen' }).click();
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
 	await expect(h2(page)).toHaveText('Ausdauer');
-	await page.getByRole('radiogroup', { name: 'Aktivität Ausdauer' }).getByRole('radio', { name: 'Crosstrainer' }).click();
+	await (await actGroup(page, 'Ausdauer')).getByRole('radio', { name: 'Crosstrainer' }).click();
 }
 async function finish(page, { minutes, level, spm }) {
 	await endTraining(page);

@@ -49,8 +49,8 @@
 	const TOGGLES = [
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder die Ausdauer vorbei ist – auch bei gesperrtem Bildschirm.'],
 		['reminder', 'Trainingserinnerung', 'Zur Uhrzeit im Wochenplan, wenn an dem Tag noch keine Einheit erfasst ist.'],
-		['catchup', 'Woche umplanen', 'Am Morgen nach einem ausgefallenen Krafttag, mit einem freien Tag als Vorschlag. Vorgabe: aus.'],
-		['upload', 'Upload-Hinweis', 'Wenn eine Einheit 12 Stunden nach dem Start noch nicht am Server ist.'],
+		['catchup', 'Woche umplanen', 'Am Morgen, nachdem eine geplante Kraft-Einheit ausgefallen ist, mit einem freien Tag als Vorschlag. Vorgabe: aus.'],
+		['upload', 'Hinweis aufs Hochladen', 'Wenn eine Einheit 12 Stunden nach dem Start noch nicht am Server ist.'],
 		['weekly', 'Wochenrückblick', weeklyHint(pb.authStore.record)]
 	];
 
@@ -348,7 +348,7 @@
 		refreshStatus();
 	}
 	const native = () => support === 'native';
-	const enable = () => run(native() ? enableLocal : enablePush, () => 'Aktiviert. Sende dir zum Prüfen eine Test-Meldung.');
+	const enable = () => run(native() ? enableLocal : enablePush, () => 'Aktiviert. Schick dir zum Prüfen eine Testmitteilung.');
 	const disable = () => run(native() ? disableLocal : disablePush, () => 'Auf diesem Gerät ausgeschaltet.');
 	const test = () => run(native() ? localTest : sendTest, (r) => (native() ? 'Kommt in 3 Sekunden – App dafür ruhig schließen.' : `Gesendet an ${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'}.`));
 
@@ -430,14 +430,18 @@
 	// Stands; Handlungsbedarf als Markierung im Teaser. Anker öffnen ihr Akkordeon (auch #pulsgurt/#health-puls im
 	// Akkordeon „Puls & Verbindungen“) und scrollen zum Ziel.
 	let acc = $state({ koerperprofil: false, puls: false, studio: false, tipps: false, mitteilungen: false, darstellung: false, anmeldung: false, freunde: false, datenschutz: false, daten: false, 'konto-loeschen': false });
-	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls', konto: 'anmeldung', export: 'daten', erfolge: 'tipps' };
+	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls', konto: 'anmeldung', export: 'daten', erfolge: 'tipps', scheiben: 'studio' };
 	async function openFromHash() {
 		const id = decodeURIComponent(location.hash.slice(1));
 		const key = HASH_ACC[id] || (id in acc ? id : null);
 		if (!key) return;
 		acc[key] = true;
 		await tick();
-		document.getElementById(id)?.scrollIntoView();
+		const el = document.getElementById(id);
+		// verschachteltes Akkordeon (z. B. #scheiben aus dem Scheibenrechner) mit aufklappen
+		const inner = el?.closest('details') ?? el?.querySelector?.('details');
+		if (inner && key !== id) inner.open = true;
+		el?.scrollIntoView();
 	}
 
 	// Hinweis unter Puls (Review E2): das Geburtsjahr steht im Akkordeon „Körperprofil“ – dorthin öffnen und das Feld fokussieren
@@ -478,7 +482,8 @@
 	const dataFlag = $derived(online ? [] : [{ text: 'Datei braucht Netz', tone: 'info' }]);
 	// Datenschutz (F6): Stand der Einwilligungen als Kurzfassung (Spiegel tl-consent, frisch über onConsent)
 	let consentV = $state(readConsent());
-	const consentTeaser = $derived(consentV ? `Gesundheitsangaben ${hasB(consentV) ? 'an' : 'aus'} · Einwilligungen und Erklärung` : 'Einwilligungen und Datenschutzerklärung');
+	// Bestandskonto ohne Entscheidung zu B: die Einschränkungen gelten weiter, „aus“ wäre falsch (UX-Prüfung K27)
+	const consentTeaser = $derived(consentV ? `Gesundheitsangaben ${hasB(consentV) ? 'an' : isLegacyAccount(authRec) && !consentV.b ? 'wie bisher' : 'aus'} · Einwilligungen und Erklärung` : 'Einwilligungen und Datenschutzerklärung');
 
 	let hri = $state({ show: false, exists: false, open: 0 });
 	const plural = (n, one, many) => `${n}\u00a0${n === 1 ? one : many}`;
@@ -506,9 +511,11 @@
 	}
 	const tipsAccTeaser = $derived(`Tipps ${tipsLocked ? 'gesperrt' : tipsOn(tipsV) ? `an${hiddenTips ? ` · ${hiddenTips} ausgeblendet` : ''}` : 'aus'} · Erfolge ${showOn ? 'an' : 'aus'}`);
 	const kindsOn = $derived(TOGGLES.filter(([k]) => n[k]).length);
+	// Ohne Mitteilungen auf diesem Gerät (nicht installiert, Browser ohne) wirken die Arten noch nicht: kein „4 von 5 an“ (UX-Prüfung K10)
+	const noPush = $derived(support === 'install' || support === 'none');
 	const notifyTeaser = $derived([
 		support === 'none' ? 'Browser ohne Mitteilungen' : support === 'install' || perm === 'denied' ? '' : enabled ? 'Aktiv auf diesem Gerät' : 'Auf diesem Gerät aus',
-		`${kindsOn} von ${TOGGLES.length} Arten an`
+		noPush ? '' : `${kindsOn} von ${TOGGLES.length} Arten an`
 	].filter(Boolean).join(' · '));
 	const notifyFlags = $derived([
 		support === 'install' ? { text: 'Erst installieren', tone: 'info' } : null,
@@ -552,15 +559,15 @@
 				</div>
 				<p class="save" aria-live="polite"><OkText text={profFrom === 'body' ? profText(profState) : ''} ok={profState === 'gespeichert'} saved /></p>
 				{#if need}
-					<p class="need" role="status"><span>Grundumsatz <b>≈ {fmtK(need.bmr)} kcal</b></span>{' · '}<span>Alltag ohne Training <b>{fmtK(need.low)}–{fmtK(need.high)} kcal</b></span></p>
+					<p class="need" role="status"><span>Grundumsatz <b>≈ {fmtK(need.bmr)} kcal</b></span>{' · '}<span>Alltag ohne Einheiten <b>{fmtK(need.low)}–{fmtK(need.high)} kcal</b></span></p>
 				{:else}
-					<p class="mute">Geschlecht, Geburtsjahr und Gewicht eintragen, dann rechnet die App Grundumsatz und Trainings-kcal.</p>
+					<p class="mute">Geschlecht, Geburtsjahr und Gewicht eintragen, dann rechnet die App Grundumsatz und die kcal deiner Einheiten.</p>
 				{/if}
 				<Disclosure summary="Wie wird gerechnet?">
 					<ul class="method">
 						<li><b>Grundumsatz</b> nach Schofield aus Geschlecht, Alter und Gewicht (FAO/WHO/UNU 2004, Tabelle 5.2), mit dem dort angegebenen Standardfehler{#if need}{' '}(± {need.see} kcal je Tag){/if}.</li>
-						<li><b>Alltag ohne Training:</b> Grundumsatz × 1,40–1,53 – Untergrenze „sitzend/leicht aktiv“ (Tabelle 5.3) bis zum FAO-Beispiel Büroarbeit (Tabelle 5.1). An Trainingstagen kommen die aktiven Trainings-kcal dazu.</li>
-						<li><b>Training:</b> MET-Werte des 2024 Adult Compendium je Aktivität und Intensität (Watt, km/h, Steigung). Angezeigt werden <b>aktive</b> kcal: Brutto minus dein Grundumsatz in derselben Zeit. Ohne Intensitätsangabe wird ein Bereich gezeigt. Liegt dein Tempo oder deine Wattzahl zwischen zwei Einträgen, nimmt die App den niedrigeren; Steigung auf dem Laufband rechnet sie wie Bergaufgehen. Diese Zuordnung ist eine Setzung der App.</li>
+						<li><b>Alltag ohne Einheiten:</b> Grundumsatz × 1,40–1,53 – Untergrenze „sitzend/leicht aktiv“ (Tabelle 5.3) bis zum FAO-Beispiel Büroarbeit (Tabelle 5.1). An Trainingstagen kommen die aktiven Trainings-kcal dazu.</li>
+						<li><b>Einheiten und Aktivitäten:</b> MET-Werte des 2024 Adult Compendium je Aktivität und Intensität (Watt, km/h, Steigung). Angezeigt werden <b>aktive</b> kcal: Brutto minus dein Grundumsatz in derselben Zeit. Ohne Intensitätsangabe wird ein Bereich gezeigt. Liegt dein Tempo oder deine Wattzahl zwischen zwei Einträgen, nimmt die App den niedrigeren; Steigung auf dem Laufband rechnet sie wie Bergaufgehen. Diese Zuordnung ist von der App festgelegt.</li>
 						<li><b>Körperfett</b> wird gespeichert, fließt aber noch nicht ein: Die dafür nötige Formel (fettfreie Masse) ist noch nicht am Original geprüft.</li>
 						<li>Alle Werte sind Schätzungen. Auch Sportuhren liegen in Vergleichsstudien oft deutlich daneben, meist zu hoch.</li>
 					</ul>
@@ -592,7 +599,7 @@
 						<li><b>HFmax</b> geschätzt nach Tanaka (2001): 208 − 0,7 × Alter. Einzelne Menschen weichen um etwa ±11 Schläge ab. Misst der Gurt in einer Einheit mehr (Mittel über 5 s, damit Ausreißer nicht zählen), gilt der gemessene Wert. Eine eigene Angabe, etwa aus einem Belastungstest, hat Vorrang.</li>
 						<li><b>Ausdauer-Puls</b> = moderater Bereich nach ACSM: mit Ruhepuls 40–59 % der Herzfrequenzreserve (Karvonen), sonst 64–76 % der HFmax. Diese Prozentwerte stammen aus Sekundärquellen und sind nicht am Original geprüft.</li>
 						<li><b>Ruhepuls</b> morgens nach dem Aufwachen messen – oder mit dem Gurt: 2 Minuten ruhig sitzen, die App nimmt das niedrigste 30-Sekunden-Mittel.</li>
-						<li><b>Sprechtest:</b> Im Ausdauer-Puls kannst du in ganzen Sätzen reden, aber nicht singen. Passt das nicht zum Bereich, gilt dein Gefühl.</li>
+						<li><b>Sprechtest:</b> Im Ausdauer-Puls kannst du in ganzen Sätzen sprechen, aber nicht singen. Passt das nicht zum Bereich, gilt dein Gefühl.</li>
 					</ul>
 				</Disclosure>
 				{/if}
@@ -740,12 +747,19 @@
 				{/if}
 				{#if msg}<Message class="msg" text={msg} />{/if}
 			</div>
-			<h4 class="tl-group-label kinds">Was soll sich melden?</h4>
-			<div class="list">
-				{#each TOGGLES as [key, label, hint] (key)}
-					<SettingRow title={label} help={hint} bind:checked={n[key]} onchange={changed} />
-				{/each}
-			</div>
+			{#snippet kinds()}
+				<div class="list">
+					{#each TOGGLES as [key, label, hint] (key)}
+						<SettingRow title={label} help={hint} bind:checked={n[key]} onchange={changed} />
+					{/each}
+				</div>
+			{/snippet}
+			{#if noPush}
+				<Disclosure summary="Arten vorab wählen">{@render kinds()}</Disclosure>
+			{:else}
+				<h4 class="tl-group-label kinds">Was soll sich melden?</h4>
+				{@render kinds()}
+			{/if}
 			<p class="save" class:err={saveState === 'fehler'} aria-live="polite">
 				<OkText text={saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? 'Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''} ok={saveState === 'gespeichert'} saved />
 			</p>

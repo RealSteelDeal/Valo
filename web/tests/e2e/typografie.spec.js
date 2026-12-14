@@ -378,13 +378,13 @@ for (const width of [360, 390]) {
 		// über den Tab „Plan“: Start zeigt „Starten“ nur am Trainingstag (sonst hinge der Test vom Wochentag ab)
 		await page.goto('/plan');
 		await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).first().click();
-		const title = page.locator('.bar .ttl b');
+		const title = page.locator('.bar .ttl .rn');
 		await expect(title).toHaveText('Ganzkörper · Krafttag');
 		await settle(page);
 		const clipped = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)]
 			.filter((el) => el.offsetParent && (el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5))
 			.map((el) => `${el.textContent.trim()} ${el.scrollWidth}/${el.clientWidth} ${el.scrollHeight}/${el.clientHeight}`), sel);
-		expect(await clipped('.bar .ttl b')).toEqual([]);
+		expect(await clipped('.bar .ttl .rn')).toEqual([]);
 		await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 		const ov = page.getByRole('dialog', { name: 'Übersicht' });
 		await expect(ov.locator('.ovtxt b', { hasText: ' + ' }).first()).toBeVisible();

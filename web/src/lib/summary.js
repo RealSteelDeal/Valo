@@ -43,10 +43,11 @@ export function recordCompare(r, now = new Date()) {
 	const plus = r.kg ? ` mit ${kg(r.kg)}` : '';
 	const day = shortDay(r.prevDate, now);
 	const when = day ? ` (${day})` : '';
-	if (r.type === 'cardio') return `vorher ${metricText(r.metric, r.prev)}${when} → heute ${metricText(r.metric, r.value)}`;
-	if (r.type === 'time') return `vorher ${r.prevSeconds}${NB}s${when} → heute ${r.seconds}${NB}s${plus}`;
-	if (r.type === 'kg' && r.prevKg) return `vorher ${kg(r.prevKg)}${when} → heute ${kg(r.kg)}${NB}×${NB}${r.reps}`;
-	if (r.type === 'reps') return `vorher ${r.prevReps}${NB}Wdh${when} → heute ${r.reps}${NB}Wdh${plus}`;
+	// Erst der neue Wert, dann der alte – ohne Pfeil (UX-Prüfung E30)
+	if (r.type === 'cardio') return `${metricText(r.metric, r.value)} – vorher ${metricText(r.metric, r.prev)}${when}`;
+	if (r.type === 'time') return `${r.seconds}${NB}s${plus} – vorher ${r.prevSeconds}${NB}s${when}`;
+	if (r.type === 'kg' && r.prevKg) return `${kg(r.kg)}${NB}×${NB}${r.reps} – vorher ${kg(r.prevKg)}${r.prevReps ? `${NB}×${NB}${r.prevReps}` : ''}${when}`;
+	if (r.type === 'reps') return `${r.reps}${NB}Wdh${plus} – vorher ${r.prevReps}${NB}Wdh${when}`;
 	return recordValue(r);
 }
 

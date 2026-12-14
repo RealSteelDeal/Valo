@@ -465,6 +465,8 @@ export function planCheckTeaser(items = []) {
 	const hints = items.filter((it) => it.id === 'ask_tag' || CHECK[it.id]?.cat !== 'info');
 	const n = hints.length;
 	const lead = hints.find((it) => it.id !== 'avoid_tag' && it.id !== 'ask_tag') || null;
-	const text = !n ? 'Keine Hinweise' : `${n} ${n === 1 ? 'Hinweis' : 'Hinweise'}${lead ? ` · zuerst: ${lead.title}` : ''}`;
+	// aufgeklappt stehen die Infos mit: der Teaser nennt sie, damit „Keine Hinweise“ nicht einer Liste widerspricht
+	const infos = items.length - n;
+	const text = !n ? `Keine Hinweise${infos ? ` · ${infos} ${infos === 1 ? 'Info' : 'Infos'}` : ''}` : `${n} ${n === 1 ? 'Hinweis' : 'Hinweise'}${lead ? ` · zuerst: ${lead.title}` : ''}`;
 	return { count: n, first: lead, flags, text };
 }

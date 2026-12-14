@@ -19,6 +19,8 @@ export function buildSteps(blocks) {
 			}
 		}
 	}
+	// Ein Buchstabe mit nur einer Übung ist kein Supersatz (UX-Prüfung E12/S13)
+	for (const st of steps) if (st.group && st.items.length < 2) st.group = '';
 	return steps;
 }
 

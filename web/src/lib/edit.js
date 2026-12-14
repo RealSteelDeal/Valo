@@ -168,15 +168,17 @@ export function validate(form, now = Date.now(), { backfill = false } = {}) {
 			if (!SET_TYPES.includes(s.type ?? '')) err[`type.${i}.${j}`] = 'Satzart ungültig';
 			const rpe = Number(s.rpe ?? 0);
 			if (!(rpe >= 0 && rpe <= 10)) err[`rpe.${i}.${j}`] = 'Reserve ungültig';
-			if (t !== 'bodyweight' && !validKg(t === 'time' ? num(s.kg) || 0 : num(s.kg))) err[`kg.${i}.${j}`] = 'kg ungültig';
+			// Leer heißt „fehlt“, nicht „außerhalb des Bereichs“ (UX-Prüfung E47)
+			const empty = (v) => v === '' || v == null;
+			if (t !== 'bodyweight' && !validKg(t === 'time' ? num(s.kg) || 0 : num(s.kg))) err[`kg.${i}.${j}`] = empty(s.kg) ? 'Gewicht fehlt' : `Gewicht 0–${LIMIT.kg}\u00a0kg`;
 			if (t === 'time') {
-				if (!validSeconds(num(s.seconds))) err[`sec.${i}.${j}`] = 'Sekunden ungültig';
-			} else if (!validReps(num(s.reps))) err[`reps.${i}.${j}`] = 'Wdh ungültig';
+				if (!validSeconds(num(s.seconds))) err[`sec.${i}.${j}`] = empty(s.seconds) ? 'Sekunden fehlen' : `Sekunden 1–${LIMIT.seconds}`;
+			} else if (!validReps(num(s.reps))) err[`reps.${i}.${j}`] = empty(s.reps) ? 'Wdh fehlen' : `Wdh: ganze Zahl 0–${LIMIT.reps}`;
 		})
 	);
 	form.cardio.forEach((c, i) => {
 		const m = num(c.minutes);
-		if (!(m > 0 && m <= LIMIT.minutes)) err[`minutes.${i}`] = 'Minuten ungültig';
+		if (!(m > 0 && m <= LIMIT.minutes)) err[`minutes.${i}`] = `1–${LIMIT.minutes} min`;
 	});
 	return err;
 }

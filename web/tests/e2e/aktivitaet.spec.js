@@ -398,7 +398,7 @@ test('Auswertung: Unterzeile, Tooltip „davon sonstige Aktivitäten“, Tabelle
 	expect(db.activityReads.every((f) => f && !f.split(',').includes('note'))).toBe(true);
 
 	// Export seit E2 unter Einstellungen → „Daten“
-	await page.getByRole('link', { name: 'Alle Einheiten als CSV: Einstellungen → Daten' }).click();
+	await page.getByRole('link', { name: 'CSV-Export in den Einstellungen' }).click();
 	const exp = page.locator('#daten');
 	await expect(exp).toContainText('0 Einheiten · 2 sonstige Aktivitäten · 2 Zeilen');
 	await expect(exp).toContainText('sonstiger Aktivität');

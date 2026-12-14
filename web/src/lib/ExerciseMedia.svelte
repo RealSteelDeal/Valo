@@ -114,9 +114,10 @@
 							<p>Nach der {credit.up.name}-Datei „{credit.up.file}“ von {credit.up.author}, {credit.up.license}.</p>
 							<a href={credit.up.url} target="_blank" rel="noopener">Vorlage<ExternalLink aria-hidden="true" /></a>
 						{/if}
-						<p><b>Unsere Änderungen:</b>{' '}{credit.changes}</p>
+						<p><b>Änderungen für die App:</b>{' '}{credit.changes}</p>
 						<a href={credit.licenseUrl} target="_blank" rel="noopener">Lizenz {credit.license}<ExternalLink aria-hidden="true" /></a>
-						<p class="all">Alle Bildnachweise: Einstellungen → Über die App → Bildnachweise.</p>
+						<!-- kein Link: das Sheet liegt oft über der Einheit, ein Seitenwechsel würde sie verlassen -->
+						<p class="all">Alle Bildnachweise stehen in den Einstellungen unter „Über die App“.</p>
 					</div>
 				</Disclosure>
 			{/if}

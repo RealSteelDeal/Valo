@@ -85,7 +85,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(page.getByRole('tab')).toHaveCount(5);
 
 	// Export seit E2 unter Einstellungen → „Daten“ (Konzept Einfach 3.0): hier ein Textlink, der das Akkordeon öffnet
-	await page.getByRole('link', { name: 'Alle Einheiten als CSV: Einstellungen → Daten' }).click();
+	await page.getByRole('link', { name: 'CSV-Export in den Einstellungen' }).click();
 	await expect(page).toHaveURL(/\/einstellungen#daten$/);
 	await expect(page.locator('#daten')).toHaveAttribute('open', '');
 	await expect(page.locator('#daten')).toContainText(/2\sEinheiten/);
@@ -111,14 +111,14 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '70');
-	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('[aria-label="Satz 1"]').click();
+	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	await page.locator('input[type=range]').fill('5');
 	await openPart(page, 'Ausdauer');
 	await page.getByLabel('Ausdauer-Minuten').fill('30');
 	failWrites = true;
 	await saveSession(page);
-	await expect(page.getByText('1 Einheit wartet auf Upload')).toBeVisible();
+	await expect(page.getByText('1 Einheit wartet aufs Hochladen')).toBeVisible();
 	expect(db.sessions).toHaveLength(2);
 
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
@@ -160,7 +160,7 @@ test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', as
 	await expect(page.locator('table')).toHaveCount(0);
 	// Leerzustand: ein Satz und eine Aktion – kein Link zu einem Export ohne Inhalt (Review E2)
 	await expect(page.getByRole('link', { name: /Einstellungen → Daten/ })).toHaveCount(0);
-	await page.getByRole('link', { name: 'Training starten' }).click();
+	await page.getByRole('link', { name: 'Einheit starten' }).click();
 	await expect(page).toHaveURL(/\/$/);
 });
 

@@ -1,12 +1,11 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, endTraining, openPart, presetSessions } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, actGroup } from '../helpers/mock-api.js';
 
 // Cardio-Werte (9. 12. 2026): Felder je Gerät, Vorschlag „Zuletzt …“ mit „Übernehmen“, Verlauf → „Ausdauer“.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
 
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().replace('T', ' ');
-const warmGroup = (page) => page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' });
 const cross = (over = {}) => ({ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 10, level: 8, incline_pct: 4, watts: 130, spm: 140, steps: 1400, distance_km: 1.6, ...over });
 const past = () => presetSessions([
 	{ started: daysAgo(14), cardio: [cross({ level: 6, watts: 110, distance_km: 1.4, avg_hr: 132 })] },
@@ -19,7 +18,7 @@ test('Timer-Karte: Felder des Crosstrainers, „Zuletzt …“ wird erst mit „
 	await login(page);
 	await startRoutine(page);
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Aufwärmen']);
-	await warmGroup(page).getByRole('radio', { name: 'Crosstrainer' }).click();
+	await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Crosstrainer' }).click();
 	const step = page.locator('section.step');
 	// vor dem Start nur die Einstellungen, keine Ergebnisse vom Display
 	await expect(step.getByRole('textbox', { name: /^Stufe / })).toHaveValue('');
@@ -54,7 +53,7 @@ test('Abschluss: Rad mit U/min und Distanz, Vorschlag auch dort', async ({ page 
 	await login(page);
 	await startRoutine(page);
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Aufwärmen']);
-	await warmGroup(page).getByRole('radio', { name: 'Rad' }).click();
+	await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Rad' }).click();
 	await endTraining(page);
 	const part = await openPart(page, 'Aufwärmen');
 	await expect(part.getByRole('textbox', { name: /^U\/min / })).toBeVisible();

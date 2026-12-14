@@ -38,7 +38,7 @@ test('Ansage: Vorgabe aus, Gerätedaten, Hook nur mit Schalter', () => {
 test('Ansage: Texte wie die Mitteilung', () => {
 	assert.equal(restSpeech({ body: 'Weiter mit Bankdrücken.' }), 'Weiter mit Bankdrücken.');
 	assert.equal(restSpeech({ next: 'Kniebeuge' }), 'Weiter mit Kniebeuge.');
-	assert.equal(restSpeech(null), 'Weiter geht’s.');
+	assert.equal(restSpeech(null), 'Zeit für den nächsten Satz.');
 	assert.equal(timerSpeech('Plank'), 'Plank: Zeit ist um.');
 	assert.equal(timerSpeech(''), 'Zeit ist um.');
 });

@@ -284,7 +284,7 @@ test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und 
 	await expect(page.getByTestId('week-line').filter({ hasText: '/' })).toHaveCount(0);
 	await expect(page.getByText(/56 min/)).toHaveCount(0);
 	// die globalen Standardvorlagen bleiben startbar (über den Tab „Plan“, Refresh 7. 12.)
-	await expect(page.getByTestId('other-routine')).toContainText('Training starten');
+	await expect(page.getByTestId('other-routine')).toContainText('Einheit starten');
 	await card.getByRole('link', { name: 'Plan einrichten' }).click();
 	await h1(page, 'Erfahrung und Zeit');
 	await page.goto('/');
@@ -345,7 +345,7 @@ test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag re
 	await next(page);
 	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
-	await page.getByText('Rahmen ändern').click();
+	await page.getByText('Tage und Minuten ändern').click();
 	await expect(page.getByRole('radiogroup', { name: 'Minuten je Kraft-Einheit' }).getByRole('radio', { checked: true })).toHaveText(minutes.trim());
 	await expect(page.locator('[data-head]')).toContainText(`ca. ${minutes.trim()} min`);
 	expect((await localCoach(page)).minutes).toBeUndefined();
@@ -419,7 +419,7 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	// B schon erteilt: Stand statt leerem Häkchen (Review F6)
 	await expect(page.locator('label[data-consent="b"]')).toHaveCount(0);
 	await expect(page.locator('[data-consent="b"]')).toContainText('Gesundheitsangaben: eingewilligt am 5.12.2026 – bleibt bestehen.');
-	await expect(page.locator('[data-consent="b"]').getByRole('link', { name: /Einstellungen → Datenschutz/ })).toHaveAttribute('href', '/einstellungen#datenschutz');
+	await expect(page.locator('[data-consent="b"]').getByRole('link', { name: 'Einwilligungen ändern' })).toHaveAttribute('href', '/einstellungen#datenschutz');
 	// Korrektur B2, B45: ein Häkchen, Grund ohne „erste Einwilligung“, Häkchen im ersten Blick über der Leiste (390 × 844)
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.evaluate(() => window.scrollTo(0, 0));

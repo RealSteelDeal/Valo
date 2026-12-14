@@ -8,7 +8,7 @@ export function routineFor(entry, list = []) {
 	return (entry.routine && active.find((r) => r.id === entry.routine)) || active.find((r) => r.kind === entry.kind) || null;
 }
 
-/** Bonus-Eintrag (zählt nicht ins Soll). Ohne Angabe wie früher: der Ausdauertag ist Bonus. */
+/** Bonus-Eintrag (zählt nicht zum Soll). Ohne Angabe wie früher: der Ausdauertag ist Bonus. */
 export const isOptional = (entry) => (typeof entry?.optional === 'boolean' ? entry.optional : entry?.kind === 'ausdauer');
 
 /** Erster Eintrag (früheste Uhrzeit) am Wochentag von `date`, sonst null. */

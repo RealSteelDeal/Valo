@@ -132,7 +132,7 @@ test('/plan mit Kraft-Routine und ohne Vorschläge: Karte führt zur Seite („P
 	await page.context().setOffline(false);
 	await card.click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
-	await expect(page.getByText('Noch zu wenig Trainings seit der letzten Änderung.')).toBeVisible();
+	await expect(page.getByText('Noch zu wenig Einheiten seit der letzten Änderung.')).toBeVisible();
 });
 
 test('Tipp „Plan prüfen“ auf der Startseite führt zu „Plan aktualisieren“', async ({ page }) => {
@@ -195,7 +195,7 @@ test('Trainingsprofil: Zeile „Plan“ verzweigt nach Routinen; ohne Kraft-Rout
 	// Seit E2 (Verschlanken N15) eine Link-Zeile unter „Plan und Daten“ mit Kurzfassung
 	const link = page.locator('a.planlink');
 	await expect(link.locator('.dc-title')).toHaveText('Plan aktualisieren');
-	await expect(link).toContainText('Routinen mit deinen Trainings und diesem Profil abgleichen');
+	await expect(link).toContainText('Routinen mit deinen Einheiten und diesem Profil abgleichen');
 	await link.click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
 	await expect(page.getByRole('heading', { name: 'Plan aktualisieren' })).toBeVisible();

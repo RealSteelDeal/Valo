@@ -15,6 +15,7 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 
 ## Geplant
 
+- [ ] **Prüfung „KI-Slop“ (14. 12. 2026), Mängelliste mit 196 Funden** (Protokoll `docs/protokoll/2026-12-14-ux-pruefung.md`, Katalog `docs/pruefkatalog.md`). Erledigt: U1 Zahlen, U2 Einheit, U3 Texte (Wortliste). Offen in dieser Reihenfolge: Datenschutz Fassung 14 (verständlicher, K4, K9), U3-Rest (Tipps S10, S12, lange Sätze; E31/E39 brauchen eine Antwort), U4 Lebendigkeit, U5 Gestaltung, U6 Barrierefreiheit, U7 Regeln als Tests. Reste der Gegenprüfung (P3) im Protokoll unter „Bewusst später“.
 - [x] **Cardio „Von Anfang bis heute“** (gebaut 9. 12. 2026, Protokoll `docs/protokoll/2026-12-09-cardio-anfang-bis-heute.md`): geschätzter Start, letzter Wert, Ziel in 12 Wochen je Gerät. Offen (Idee): Startwert von Hand korrigieren und ein eigenes Ziel festlegen (bräuchte ein Kontofeld und eine neue Datenschutz-Fassung).
 - [x] **Cardio-Werte und Cardio-Auswertung** (entschieden und gebaut 9. 12. 2026, Protokoll `docs/protokoll/2026-12-09-cardio-werte.md`). Offen: Skala des Crosstrainers (Anzahl Stufen) – bis dahin entscheidet nur „ab 150 Schritten/min“ über anstrengend (G), die Stufe geht nicht in die Kalorien ein.
 - [x] **Cardio: Lob und Anstoß** (vom Nutzer freigegeben und gebaut 9. 12. 2026, Protokoll `docs/protokoll/2026-12-09-cardio-lob.md`). Nachgezogen 9. 12. 2026: Fehlt der Auswertungsstand beim Start der Einheit, lädt sie ihn einmal nach.

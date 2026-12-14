@@ -4,8 +4,8 @@ import { mockApi, login, loginOnly, startRoutine, presetNewAccount } from '../he
 // Melden (Bug/Idee, entschieden 9. 12. 2026): Sprechblase rechts oben auf jeder Seite inkl. Einheit, Sheet mit
 // „Bug | Idee“, einem Textfeld und optionalem Bild; was automatisch mitgeht, lässt sich vor dem Senden aufklappen.
 
-const bubble = (page) => page.getByRole('button', { name: 'Bug oder Idee melden' });
-const sheet = (page) => page.getByRole('dialog', { name: 'Melden' });
+const bubble = (page) => page.getByRole('button', { name: 'Fehler oder Idee melden' });
+const sheet = (page) => page.getByRole('dialog', { name: 'Fehler oder Idee melden' });
 
 // 1 × 1 px PNG: das Gerät macht daraus ein JPEG ohne Metadaten
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGP8z8Dwn4EIwESMolGFAGEzAg8Q3yJ7AAAAAElFTkSuQmCC', 'base64');
@@ -55,11 +55,11 @@ test('Bug melden aus der Einheit: Text, Technik und Zustand gehen mit, keine Tra
 	await login(page);
 	await startRoutine(page);
 	// Einheit (Prüfung B6): Melden steht im Sheet „Training“ hinter der Uhr, nicht in der Kopfzeile
-	await page.getByRole('button', { name: /^Steuerung öffnen/ }).click();
-	await page.getByRole('dialog', { name: 'Training' }).getByRole('button', { name: 'Bug oder Idee melden' }).click();
+	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
+	await page.getByRole('dialog', { name: 'Einheit' }).getByRole('button', { name: 'Fehler oder Idee melden' }).click();
 	const s = sheet(page);
 	await expect(s).toBeVisible();
-	await expect(s.getByRole('radio', { name: 'Bug' })).toBeChecked();
+	await expect(s.getByRole('radio', { name: 'Fehler' })).toBeChecked();
 	await expect(s.getByText('Geht nur an den Betreiber von Valo.')).toBeVisible();
 	// leer senden: Hinweis am Feld, nichts gesendet
 	await s.getByRole('button', { name: 'Senden' }).click();

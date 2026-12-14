@@ -29,7 +29,7 @@
 	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekSentence } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf, adoptPlanGoal } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, nextPlanned, weekRings, weekStatus, catchUp } from '$lib/today';
+	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, weekOpenSentence, nextPlanned, weekRings, weekStatus, catchUp } from '$lib/today';
 	import { withOnce } from '$lib/schedule';
 	import { changePlan } from '$lib/planActions';
 	import { toaster } from '$lib/toast.svelte.js';
@@ -192,7 +192,7 @@
 	const runningToday = $derived(!!live.s && !!todayRoutine && (live.s.plan?.tplId ? live.s.plan.tplId === todayRoutine.id : live.s.tplKey === todayRoutine.key));
 	const hasToday = $derived(!!todayRoutine || todayState.done.length > 0);
 	// Kopf am Ruhetag (Refresh 7. 12. 2026): „Ruhetag“ und der Satz aus dem Wochenplan, dazu die Karte „Als Nächstes“.
-	const sentence = $derived(setup ? '' : planSentence({ plan, list: shown, now: today, since }));
+	const sentence = $derived(setup ? '' : planSentence({ plan, list: shown, now: today, since, entries }));
 	const restDay = $derived(!setup && !hasToday && !!sentence);
 	const nextUp = $derived(restDay ? nextPlanned({ plan, list: shown, now: today }) : null);
 	// Woche umplanen (Variante B, 8. 12. 2026): ein ausgefallener Krafttag dieser Woche als Zeile in der Wochenkarte,
@@ -208,6 +208,9 @@
 				? { routine: nextUp.routine, eyebrow: `Als Nächstes · ${nextUp.label}`, action: 'Heute vorziehen', catchUp: false }
 				: null
 	);
+	// Am Ruhetag nennt die Karte schon den nächsten Termin: der Kopf sagt dann nur, wie viel in der Woche noch offen ist
+	// (keine zwei „Als Nächstes“, Gegenprüfung 14. 12. 2026)
+	const sub = $derived(hero && !catchToday && sentence.startsWith('Als Nächstes') ? weekOpenSentence({ plan, list: shown, now: today, since, entries }) : sentence);
 	let moveOpen = $state(false);
 	let moveChoice = $state(0);
 	let moveBusy = $state(false);
@@ -601,14 +604,14 @@
 				<!-- nur der Upload-Stand: ob offline, sagt der Hinweis unten (keine Dublette, Einfach Regel 8) -->
 				<div class="sync wait" role="status">
 					<CloudUpload aria-hidden="true" />
-					<span class="mute">{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} auf Upload</span>
+					<span class="mute">{outbox.length} {outbox.length === 1 ? 'Einheit wartet' : 'Einheiten warten'} aufs Hochladen</span>
 				</div>
 			{:else}
 				<!-- D15 c: Wisch in --success-soft, bleibt bis zum Verlassen der Seite -->
 				<div class="sync upl" role="status" data-testid="uploaded-now"><CloudCheck aria-hidden="true" /><span>Alle Einheiten hochgeladen</span></div>
 			{/if}
 		{/snippet}
-		<PageHeader title={catchToday ? 'Nachholen?' : restDay ? 'Ruhetag' : greeting} sub={sentence || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
+		<PageHeader title={catchToday ? 'Nachholen?' : restDay ? 'Ruhetag' : greeting} sub={sub || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
 		<!-- offline: Hinweisleiste des Layouts unten über der Tab-Leiste (AppBanner, R7; vorher nur hier) -->
 
 		<!-- Desktop: links was jetzt zählt (Heute, Woche), rechts Schnellzugriff und Zuletzt (Mockup DeskStart) -->
@@ -632,7 +635,7 @@
 						</div>
 						<button type="button" class="setup-x" aria-label="Karte „Plan einrichten“ ausblenden" onclick={hideSetup}><X aria-hidden="true" /></button>
 					</div>
-					<p class="flow">Ein paar Fragen zu Zielen und Zeit, dann ein Plan, der zu dir passt. Jede Frage lässt sich überspringen.</p>
+					<p class="flow">Fragen zu Zeit, Zielen und Geräten, danach schlägt die App Routinen und einen Wochenplan vor. Jede Frage lässt sich überspringen.</p>
 					<Button href="/willkommen" size="lg" variant={live.s ? 'outline' : 'default'} class="{live.s ? '' : 'primary'} h-12">Plan einrichten</Button>
 				</Card.Content>
 			</Card.Root>
@@ -840,7 +843,7 @@
 						{:else}
 							<a class="qrow otherrow" href="/plan#routinen" data-testid="other-routine">
 								<Play class="ico" aria-hidden="true" />
-								<span class="txt"><b>{hasToday || nextUp ? 'Andere Routine starten' : 'Training starten'}</b><small>{shown.length} {shown.length === 1 ? 'Routine' : 'Routinen'} · im Tab „Plan“</small></span>
+								<span class="txt"><b>{hasToday || nextUp ? 'Andere Routine starten' : 'Einheit starten'}</b><small>{shown.length} {shown.length === 1 ? 'Routine' : 'Routinen'} · im Tab „Plan“</small></span>
 								<ChevronRight class="chev" aria-hidden="true" />
 							</a>
 						{/if}
@@ -918,6 +921,8 @@
 				<ChoiceCard title="Diese Woche auslassen" hint={moveView.skipText} checked={moveChoice === 'skip'} onclick={() => (moveChoice = 'skip')} />
 			</div>
 			<p class="mnote"><RotateCcw class="size-4" aria-hidden="true" />Gilt nur diese Woche. Dein Wochenplan bleibt, wie er ist.</p>
+			<!-- Doch trainiert, nur nicht erfasst: Nachtragen mit Routine und Zeit dieses Tags (UX-Prüfung G-W12) -->
+			<a class="tl-textbtn mlate" href="/einheiten/bearbeiten?neu&tag={dayKey(moveView.miss.date)}" onclick={() => (moveOpen = false)}>Doch trainiert? {moveView.miss.label} nachtragen</a>
 			{#if moveErr}<Message kind="error">{moveErr}</Message>{/if}
 			<div class="mbar">
 				{#if !online}<p class="mnote">Nur mit Netz.</p>{/if}
@@ -1026,6 +1031,7 @@
 	.mopts { display: grid; gap: 8px; }
 	.mtag { justify-self: start; margin-top: 4px; padding: 2px 6px; border-radius: var(--chip-radius); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 700; }
 	.mnote { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--mute); }
+	.mlate { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; }
 	.mnote :global(svg) { flex: none; margin-top: 1px; }
 	/* Hauptaktion fest unten im Sheet (Ebene 2), wie .pbar */
 	.mbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 8px; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }

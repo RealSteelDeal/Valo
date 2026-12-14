@@ -2,7 +2,7 @@
 	import { radioGroup } from './radioGroup.js';
 	// Wochenplan als Wochenleiste (Refresh 8. 12. 2026, Mockup „Plan“): sieben Tage wie der Kalender auf Start,
 	// Ruhetage leer. Ein Tipp wählt den Tag (aria-pressed), darunter steht er mit Routine, Uhrzeit, Soll und Dauer und
-	// „Ändern“ bzw. am Ruhetag „Trainingstag hinzufügen“; beides öffnet das Sheet des Tages. Jede Änderung geht sofort
+	// „Ändern“ bzw. am Ruhetag „Einheit hinzufügen“; beides öffnet das Sheet des Tages. Jede Änderung geht sofort
 	// an onchange(neuerPlan, text) – die Seite speichert und zeigt „Rückgängig“. Altdaten mit mehreren Einträgen je Tag:
 	// der Tag zeigt den ersten (+1). `minutes(r)` liefert „ca. X min“ der Routine (optional).
 	import BottomSheet from './BottomSheet.svelte';
@@ -31,7 +31,7 @@
 	const sel = $derived(all.find((x) => x.day === selDay));
 
 	let openDay = $state(null);
-	// `fromAdd`: Sheet aus „Trainingstag hinzufügen“ – „Ruhetag“ ist dort keine Auswahl (der Tag soll ja Trainingstag werden)
+	// `fromAdd`: Sheet aus „Einheit hinzufügen“ – „Ruhetag“ ist dort keine Auswahl (der Tag soll ja Trainingstag werden)
 	let fromAdd = $state(false);
 	const keep = holder();
 	const view = $derived(keep(openDay == null ? null : { ...all.find((x) => x.day === openDay), fromAdd }));
@@ -57,7 +57,7 @@
 	}
 	function setCounts(on) {
 		if (!view.e) return;
-		apply(planEntry(view.day, view.e.time, view.r, !on, view.e), on ? 'zählt zum Wochen-Soll' : 'Bonus');
+		apply(planEntry(view.day, view.e.time, view.r, !on, view.e), on ? 'zählt zum Soll' : 'Bonus');
 	}
 </script>
 
@@ -81,13 +81,13 @@
 					<small>{subOf(sel)}</small>
 				{:else}
 					<b>{WEEKDAYS[sel.day]} · Ruhetag</b>
-					<small>{rows.length ? 'Tippe einen anderen Tag an oder trag hier ein Training ein.' : 'Noch kein Trainingstag'}</small>
+					<small>{rows.length ? 'Tippe einen anderen Tag an oder plane hier eine Einheit ein.' : 'Noch kein Trainingstag'}</small>
 				{/if}
 			</span>
 			{#if sel.e}
 				<button class="secondary chg" onclick={openSel} aria-label="{WEEKDAYS[sel.day]} ändern">Ändern</button>
 			{:else}
-				<button class="secondary chg" onclick={openSel} aria-label="Trainingstag hinzufügen: {WEEKDAYS[sel.day]}"><Plus aria-hidden="true" />Training</button>
+				<button class="secondary chg" onclick={openSel} aria-label="Einheit hinzufügen: {WEEKDAYS[sel.day]}"><Plus aria-hidden="true" />Einheit</button>
 			{/if}
 		</div>
 	{/if}
@@ -117,7 +117,7 @@
 		{#if view.e}
 			<label class="trow">Uhrzeit <input type="time" value={view.e.time} onchange={(e) => setTime(e.currentTarget.value)} required /></label>
 			<label class="switchrow">
-				<span><b>Zählt zum Wochen-Soll</b><small>{isOptional(view.e) ? 'Bonus – zählt nicht ins Soll' : 'Kraft und Ausdauer dieser Routine zählen ins Soll'}</small></span>
+				<span><b>Zählt zum Soll</b><small>{isOptional(view.e) ? 'Bonus – zählt nicht zum Soll' : 'Kraft und Ausdauer dieser Routine zählen zum Soll'}</small></span>
 				<input type="checkbox" role="switch" checked={!isOptional(view.e)} class="switch" onchange={(e) => setCounts(e.currentTarget.checked)} />
 			</label>
 		{/if}

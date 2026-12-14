@@ -21,18 +21,18 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
 	await page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '35');
 	await page.fill('[aria-label="Wiederholungen Latzug, enger neutraler Griff"]', '13');
-	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
-	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible(); // Supersatz-Pause
 	await page.locator('.rest').getByRole('button', { name: 'Weiter' }).click();
 	await goToStep(page, 'Schulter-Vorbereitung');
-	await item(page, 'Kabel-Außenrotation').locator('[aria-label="Erledigt"]').click();
+	await item(page, 'Kabel-Außenrotation').getByRole('button', { name: /^Erledigt/ }).click();
 
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 2, name: 'Schulter-Vorbereitung' })).toBeVisible(); // Schritt bleibt
 	await goToStep(page, 'Beinpresse');
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('60');
-	await expect(item(page, 'Latzug').locator('[aria-label="Satz 1"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(item(page, 'Latzug').locator('.set[data-set$=":0"]')).toHaveAttribute('aria-pressed', 'true');
 
 	await endTraining(page);
 	await page.locator('.fin summary', { hasText: 'Notiz' }).click();
@@ -76,13 +76,13 @@ test('Offline gespeichert, später automatisch hochgeladen', async ({ page, cont
 	await context.setOffline(true);
 	await endTraining(page);
 	await saveSession(page);
-	await expect(page.getByText('1 Einheit wartet auf Upload')).toBeVisible();
+	await expect(page.getByText('1 Einheit wartet aufs Hochladen')).toBeVisible();
 	expect(db.sessions.length).toBe(0);
 
 	offline = false;
 	await context.setOffline(false);
 	await expect.poll(() => db.sessions.length).toBe(1);
-	await expect(page.getByText('wartet auf Upload')).toHaveCount(0);
+	await expect(page.getByText('wartet aufs Hochladen')).toHaveCount(0);
 	expect(db.sessions[0].kind).toBe('ausdauer');
 });
 
@@ -105,7 +105,7 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '62.5');
-	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	// Vorgeschichte im Cache der Auswertung: Beinpresse 60 kg × 15
 	const bp = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-catalog')).exercises.find((e) => e.key === 'bp').id);
@@ -113,10 +113,10 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
 	const recs = page.locator('.recs').first();
-	await expect(recs).toContainText('Neue Bestwerte');
+	await expect(recs).toContainText('Neuer Bestwert');
 	await expect(recs).toContainText('Beinpresse');
 	// Vorher/Nachher mit Datum des bisherigen Bestwerts (Erfolge D2, Animationen M2)
-	await expect(recs.locator('li span')).toHaveText(/^vorher 60\u00a0kg \(5\.1\.(?:2026)?\) → heute 62,5\u00a0kg\u00a0×\u00a015$/);
+	await expect(recs.locator('li span')).toHaveText(/^62,5\u00a0kg\u00a0×\u00a015 – vorher 60\u00a0kg \(5\.1\.(?:2026)?\)$/);
 	await expect.poll(() => db.sessions.length).toBe(1);
 	await expect(page.getByText('Hochgeladen', { exact: true })).toBeVisible();
 	await page.getByRole('link', { name: 'Fertig' }).click();

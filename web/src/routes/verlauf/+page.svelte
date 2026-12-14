@@ -189,11 +189,11 @@
 		const reached = withSoll.filter((r) => (r.ist || 0) >= r.soll).length;
 		return `Diese Woche ${reached} von ${withSoll.length} Gruppen auf Soll`;
 	});
-	// Leerzustand: das Wochenziel aus dem Wochenplan als eine Zeile (Einfach 3.5)
+	// Leerzustand: das Soll aus dem Wochenplan als eine Zeile (Einfach 3.5)
 	const goalLine = $derived.by(() => {
 		// geschützte Leerzeichen: Zahl und Einheit brechen nicht auseinander (360 px)
 		const parts = [now.kraftSoll ? `${now.kraftSoll}×\u00a0Kraft` : '', now.soll ? `${now.soll}\u00a0min Ausdauer` : ''].filter(Boolean);
-		return parts.length ? `Dein Wochenziel: ${parts.join(' · ')}` : '';
+		return parts.length ? `Dein Soll diese Woche: ${parts.join(' · ')}` : '';
 	});
 	// Frühere Wochen ab hier behalten ihr Soll; ohne Eintrag im Verlauf (Rückfall) kein Datum.
 	const since = $derived(goalSince(gLog, new Date()));
@@ -459,8 +459,8 @@
 					<!-- Ohne Netz und ohne geladenen Stand: kein „Noch keine Einheit“, das wüsste die App nicht (Korrektur A14) -->
 				{:else if !entries.length && !activities.length}
 					<!-- Leerzustand zuerst (Einfach 3.5): ein Satz, eine Aktion, dazu das Wochenziel statt Kacheln mit 0 -->
-					<EmptyState icon={ChartColumn} title="Noch keine Einheit" text="Nach deinem ersten Training siehst du hier, wie weit du mit deinem Wochenziel bist, die Ausdauer-Minuten und den Verlauf pro Übung." card class="vempty" data-empty="">
-						<a class="btn primary" href="/"><Play aria-hidden="true" />Training starten</a>
+					<EmptyState icon={ChartColumn} title="Noch keine Einheit" text="Die erste Einheit zählt sofort zum Soll. Danach stehen hier Woche, Ausdauer und jede Übung." card class="vempty" data-empty="">
+						<a class="btn primary" href="/"><Play aria-hidden="true" />Einheit starten</a>
 					</EmptyState>
 					{#if goalLine}<p class="goalline"><a class="tl-textbtn" href="/plan">{goalLine}</a></p>{/if}
 					<TipCard tip={sectionTips.woche} compact class="sec-tip" />
@@ -575,7 +575,7 @@
 						{#each volume.focusNotes as n (n)}<p class="focusnote">{n}</p>{/each}
 						<Disclosure class="info" variant="info" summary="Wie wird gezählt?">
 							<p class="mute small">
-								Gezählt werden erfasste Arbeitssätze. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das ist eine Setzung der App, keine Messung. Aufwärm- und Drop-Sätze zählen nicht.
+								Gezählt werden erfasste Arbeitssätze. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das hat die App festgelegt, gemessen ist es nicht. Aufwärm- und Drop-Sätze zählen nicht.
 								Muskelaufbau profitiert von etwa 10 oder mehr Sätzen je Muskelgruppe und Woche, über etwa 20 bringt es laut ACSM kaum mehr [ACSM 2026].
 								Für die Gesundheit reicht weniger: zwei Tage pro Woche mit allen großen Muskelgruppen [WHO 2020].
 							</p>
@@ -602,7 +602,7 @@
 						</Disclosure>
 					</Disclosure>
 
-					{#snippet kcalTeaser()}{#if weekEnergy?.active}≈ <b>{fmtNum(weekEnergy.active, 0)}</b> diese Woche{' · '}Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}{:else if weekEnergy}Diese Woche noch kein Training{:else if profLocked}Auf diesem Gerät gesperrt{:else}Braucht das Körperprofil{/if}{/snippet}
+					{#snippet kcalTeaser()}{#if weekEnergy?.active}≈ <b>{fmtNum(weekEnergy.active, 0)}</b> diese Woche{' · '}Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}{:else if weekEnergy}Diese Woche noch keine Einheit{:else if profLocked}Auf diesem Gerät gesperrt{:else}Braucht das Körperprofil{/if}{/snippet}
 					<Disclosure variant="teaser" class="kcal" id="kcal" icon={Flame} title="Aktive kcal" teaser={kcalTeaser}>
 						{#if weekEnergy}
 							<p class="mute small">Geschätzte aktive kcal dieser Woche aus Einheiten und sonstigen Aktivitäten, als Bereich. Wie gerechnet wird, steht in jeder Einheit beim Bearbeiten.</p>
@@ -792,7 +792,7 @@
 						</Disclosure>
 					{/if}
 				{:else}
-					<EmptyState icon={HeartPulse} size="small" text="Hier erscheint deine Ausdauer je Gerät: Verlauf, Bestwerte und Distanz. Die Werte trägst du in der Einheit am Timer oder im Abschluss ein." class="vempty" />
+					<EmptyState icon={HeartPulse} size="small" text="Noch keine Ausdauer-Werte. Trag Watt, Tempo oder Distanz in der Einheit am Timer oder im Abschluss ein." class="vempty" />
 				{/if}
 			{:else if tab === 'schulter'}
 				<TipCard tip={sectionTips.schulter} compact class="sec-tip" />
@@ -824,7 +824,7 @@
 						</div>
 					</Disclosure>
 				{:else}
-					<EmptyState icon={Activity} size="small" text={'Hier erscheint dein Schulterwert je Einheit (0\u00a0=\u00a0keine, 10\u00a0=\u00a0stark). Du gibst ihn am Ende jeder Einheit an.'} class="vempty" />
+					<EmptyState icon={Activity} size="small" text={'Noch kein Schulterwert. Du gibst ihn im Abschluss jeder Einheit an (0\u00a0=\u00a0keine, 10\u00a0=\u00a0stark).'} class="vempty" />
 				{/if}
 			{/if}
 		</div>
@@ -832,7 +832,7 @@
 		<YearSheet open={yearOpen} year={yearView.year} cards={yearView.cards} calm={yearView.calm} onclose={() => (yearOpen = false)} />
 		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} onclose={() => (milesOpen = false)} />
 		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} {onextend} {onend} onclose={() => (streakOpen = false)} />
-		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">Alle Einheiten als CSV: Einstellungen → Daten</a></p>{/if}
+		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">CSV-Export in den Einstellungen</a></p>{/if}
 	{/if}
 </main>
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />

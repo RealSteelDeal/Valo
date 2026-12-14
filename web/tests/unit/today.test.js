@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, planSentence, nextPlanned, shortName } from '../../src/lib/today.js';
+import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, planSentence, weekOpenSentence, nextPlanned, shortName } from '../../src/lib/today.js';
 import { buildEntries } from '../../src/lib/stats.js';
 import { recentUploads } from '../../src/lib/outbox.js';
 
@@ -117,7 +117,7 @@ test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute
 	assert.deepEqual(days.map((d) => d.label), ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']);
 	assert.deepEqual(days.map((d) => d.date), [30, 1, 2, 3, 4, 5, 6]);
 	const thu = days[3];
-	assert.deepEqual(thu, { label: 'Do', key: '2026-12-03', date: 3, today: true, before: false, kind: 'kraft', outside: 0, planned: 'kraft', plan: 'Do: Ganzkörper A, 16:00' });
+	assert.deepEqual(thu, { label: 'Do', key: '2026-12-03', date: 3, today: true, before: false, kind: 'kraft', outside: 0, planned: 'kraft', bonus: false, plan: 'Do: Ganzkörper A, 16:00' });
 	assert.equal(days.filter((d) => d.today).length, 1);
 	assert.equal(dayKind(entriesOn([e], NOW)), 'kraft');
 	assert.equal(dayKind([entry(NOW.toISOString(), { kind: 'ausdauer' })]), 'ausdauer');
@@ -188,8 +188,9 @@ test('weekDays mit since: Tage vor der Kontoerstellung neutral, ohne Plan; Schl�
 	// eine nachgetragene Einheit vor der Kontoerstellung zählt trotzdem als erledigt
 	const e = entry(new Date(2026, 10, 30, 16, 0).toISOString());
 	assert.equal(weekDays({ entries: [e], plan: p, list, now: NOW, since: new Date(2026, 11, 2) })[0].kind, 'kraft');
-	assert.equal(plannedLine(days), 'Diese Woche geplant: 1× Kraft · 1× Ausdauer');
-	assert.equal(plannedLine(weekDays({ plan: p, list, now: NOW })), 'Diese Woche geplant: 2× Kraft · 1× Ausdauer');
+	// Bonus zählt wie im Soll nicht als Ausdauer (UX-Prüfung S12)
+	assert.equal(plannedLine(days), 'Diese Woche geplant: 1× Kraft · 1× Bonus');
+	assert.equal(plannedLine(weekDays({ plan: p, list, now: NOW })), 'Diese Woche geplant: 2× Kraft · 1× Bonus');
 	assert.equal(plannedLine(weekDays({ plan: [], list, now: NOW })), '');
 });
 
@@ -230,10 +231,25 @@ test('Satz: ohne Trainingstag leer, nur Bonus zählt nicht', () => {
 
 test('Satz: mehr als drei Tage bzw. langer Name → Anzahl und nächster Tag', () => {
 	const many = [1, 2, 4, 5].map((day) => ({ day, time: '16:00', kind: 'kraft', routine: 'r_b', optional: false }));
-	assert.equal(planSentence({ plan: many, list: rlist, now: MON }), 'Diese Woche: 4 Trainings geplant, das nächste am Dienstag.');
+	assert.equal(planSentence({ plan: many, list: rlist, now: MON }), 'Diese Woche: 4 Einheiten geplant, die nächste am Dienstag.');
 	const long = [{ id: 'r_l', name: 'Oberkörper mit Schwerpunkt Rücken und Schultern', kind: 'kraft' }];
 	const p = [{ day: 1, time: '16:00', kind: 'kraft', routine: 'r_l', optional: false }];
-	assert.equal(planSentence({ plan: p, list: long, now: new Date(2026, 11, 13, 9) }), 'Diese Woche: 1 Training geplant.');
+	assert.equal(planSentence({ plan: p, list: long, now: new Date(2026, 11, 13, 9) }), 'Diese Woche: 1 Einheit geplant.');
+});
+
+test('Satz auf Start (mit Einheiten): Stand der Woche statt Wiederholung des Kalenders (S4)', () => {
+	const TUE = new Date(2026, 11, 8, 9);
+	assert.equal(planSentence({ plan: week, list: rlist, now: MON, entries: [] }), 'Als Nächstes: Beine morgen, danach noch 1 Einheit.');
+	assert.equal(planSentence({ plan: week, list: rlist, now: TUE, entries: [] }), 'Heute ist Beine dran, danach noch 1 Einheit.');
+	const done = [{ kind: 'kraft', date: new Date(2026, 11, 8, 17), started: '2026-12-08 16:00:00.000Z' }];
+	assert.equal(planSentence({ plan: week, list: rlist, now: new Date(2026, 11, 8, 20), entries: done }), 'Als Nächstes: Rücken am Freitag.');
+	const all = [...done, { kind: 'kraft', date: new Date(2026, 11, 11, 17), started: '2026-12-11 16:00:00.000Z' }];
+	assert.equal(planSentence({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9), entries: all }), 'Diese Woche ist alles erledigt.');
+	assert.equal(planSentence({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9), entries: done }), 'Als Nächstes: Beine am Dienstag.');
+	assert.equal(planSentence({ plan: week, list: rlist, now: new Date(2026, 11, 13, 9), entries: done }), 'Als Nächstes: Beine am Dienstag.');
+	// Vorlagenname „Ganzkörper · Krafttag“ heißt im Satz „Kraft“ (Wortliste)
+	const tpl = [{ id: 'r_k', name: 'Ganzkörper · Krafttag', kind: 'kraft' }];
+	assert.equal(planSentence({ plan: [{ day: 5, time: '16:00', kind: 'kraft', routine: 'r_k', optional: false }], list: tpl, now: MON }), 'Diese Woche: Kraft am Freitag.');
 });
 
 test('Als Nächstes: nächster Eintrag nach heute, auch Bonus und in der nächsten Woche', () => {
@@ -242,4 +258,12 @@ test('Als Nächstes: nächster Eintrag nach heute, auch Bonus und in der nächst
 	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 9, 9) }).label, 'Fr 16:00');
 	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9) }).label, 'Di 16:00');
 	assert.equal(nextPlanned({ plan: [], list: rlist, now: MON }), null);
+});
+
+test('Kopf neben der Karte „Als Nächstes“: nur der Rest der Woche, kein zweites „Als Nächstes“', () => {
+	assert.equal(weekOpenSentence({ plan: week, list: rlist, now: MON, entries: [] }), 'Diese Woche noch 2 Einheiten.');
+	const done = [{ kind: 'kraft', date: new Date(2026, 11, 8, 17), started: '2026-12-08 16:00:00.000Z' }];
+	assert.equal(weekOpenSentence({ plan: week, list: rlist, now: new Date(2026, 11, 9, 9), entries: done }), 'Diese Woche noch 1 Einheit.');
+	// Rest der Woche verpasst: der nächste Termin liegt in der nächsten Woche, die Karte nennt ihn
+	assert.equal(weekOpenSentence({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9), entries: done }), '');
 });

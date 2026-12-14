@@ -92,7 +92,7 @@
 		const days = routineDays(plan, r, list);
 		return [`ca. ${st.minutes} min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
 	};
-	const offlineMsg = 'Kein Netz – nur online möglich';
+	const offlineMsg = 'Geht nur mit Netz.';
 	const check = $derived(planCheck({ plan, list, exercises: catalog.exercises, coach: coachV, profile: profileV, phaseKey: phaseAt(cachedPhaseLog(), new Date()), hidden: hiddenOf(tipsV), now: new Date() }));
 
 	// „Zum Soll zählen“: Ausdauer-Tage aus dem Hinweis zählen zum Soll – über changePlan mit Rückgängig
@@ -235,7 +235,7 @@
 	const isAB = $derived(cStart === 'ab');
 	let moreStarts = $state(false);
 	const cErr = $derived(isAB ? '' : !cName.trim() || cName.trim().length > 60 ? '1–60 Zeichen' : '');
-	const noNet = 'Kein Netz – Routinen lassen sich nur online anlegen.';
+	const noNet = 'Routinen lassen sich nur mit Netz anlegen.';
 	function openCreate() {
 		cName = '';
 		// „Ganzkörper A/B (empfohlen)“ vorgewählt; gesperrtes Trainingsprofil: Kopie bzw. Leer (Einfach 3.9)
@@ -447,7 +447,7 @@
 			<WandSparkles class="ui" aria-hidden="true" />
 			<span class="uptx">
 				<b>Plan einrichten</b>
-				<small>Ein paar Fragen, dann ein Plan, der zu dir passt.{#if !online}{' · Nur mit Netz'}{/if}</small>
+				<small>Ein paar Fragen, dann Routinen und Wochenplan als Vorschlag.{#if !online}{' · Nur mit Netz'}{/if}</small>
 			</span>
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
@@ -614,14 +614,14 @@
 						<b class="abday">{dayShort(c.day)}</b>
 						<span class="abtx">
 							<span class="abline"><span class="abold">{routineName(c.before)}</span><ArrowRight aria-hidden="true" /><span>{c.after.name}</span></span>
-							<small>{c.time} · zählt zum Wochen-Soll</small>
+							<small>{c.time} · zählt zum Soll</small>
 						</span>
 					</li>
 				{/each}
 			</ul>
 			{#if abProposal.wednesday}
 				<label class="abswitch">
-					<span><b>Mittwoch: Ausdauer zählt zum Wochen-Soll</b><small>Für 150 min Ausdauer pro Woche (WHO)</small></span>
+					<span><b>Mittwoch: Ausdauer zählt zum Soll</b><small>Aus: Bonus-Tag, zählt nicht zum Soll</small></span>
 					<input type="checkbox" role="switch" class="switch" bind:checked={wedCounts} />
 				</label>
 			{/if}

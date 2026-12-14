@@ -7,7 +7,7 @@
 	let { open = false, view = 'menu', time = '', ended = false, running = false, progress = '', openNames = [], onview, onend, ondiscard, onresume, ontoggle, onclose } = $props();
 	// höchstens drei Namen, der Rest als Anzahl
 	const openList = (n) => (n.length <= 3 ? n.join(', ') : `${n.slice(0, 3).join(', ')} und ${n.length - 3} weitere`);
-	const title = $derived(view === 'end' ? 'Training beenden?' : view === 'discard' ? 'Einheit verwerfen?' : 'Training');
+	const title = $derived(view === 'end' ? 'Einheit beenden?' : view === 'discard' ? 'Einheit verwerfen?' : 'Einheit');
 </script>
 
 <BottomSheet {open} {onclose} {title} class="ctlsheet">
@@ -22,10 +22,10 @@
 	{:else}
 		<p class="big"><span class="num">{time}</span><span class="mute">{ended ? 'beendet' : running ? 'läuft' : 'pausiert'} · {progress}</span></p>
 		{#if ended}
-			<button class="primary" onclick={onresume}>Zurück zum Training</button>
+			<button class="primary" onclick={onresume}>Zurück zur Einheit</button>
 		{:else}
 			<button onclick={ontoggle}>{running ? 'Zeit pausieren' : 'Zeit fortsetzen'}</button>
-			<button class="primary" onclick={() => onview('end')}>Training beenden</button>
+			<button class="primary" onclick={() => onview('end')}>Einheit beenden</button>
 		{/if}
 		<button class="danger-out" onclick={() => onview('discard')}>Einheit verwerfen</button>
 		<!-- Melden hier statt in der engen Kopfzeile (Prüfung B6); erst das Sheet zu, nie zwei übereinander -->

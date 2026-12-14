@@ -83,7 +83,7 @@
 				Gelöscht werden am Server und auf diesem Gerät: {resetLostText(view.photos === undefined ? null : view.photos)}.
 			</p>
 			{#if view.photos === undefined}<p class="mute" aria-live="polite">Fortschrittsfotos werden gezählt …</p>{/if}
-			<p class="mute">Trainings, Routinen, Wochenplan und Wochen-Soll bleiben. Danach kannst du die Verschlüsselung neu einrichten.</p>
+			<p class="mute">Einheiten, Routinen, Wochenplan und Wochen-Soll bleiben. Danach kannst du die Verschlüsselung neu einrichten.</p>
 			<p class="mute">Das lässt sich nicht rückgängig machen – auch nicht durch den Betreiber.</p>
 			{#if view.unlocked}<button type="button" class="secondary" onclick={() => goto('/einstellungen#daten')}>Erst exportieren</button>{/if}
 			<button type="button" class="danger-out" disabled={!online} onclick={next}>Weiter</button>

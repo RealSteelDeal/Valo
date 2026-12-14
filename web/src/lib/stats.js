@@ -351,7 +351,7 @@ export function weekMet(w) {
 	const kSoll = Number(w.kraftSoll) || 0;
 	const zSoll = Number(w.soll) || 0;
 	if (kSoll <= 0 && zSoll <= 0) return false;
-	return (Number(w.kraft) || 0) >= kSoll && (Number(w.zone2) || 0) >= zSoll;
+	return (Number(w.kraft) || 0) >= kSoll && Math.round(Number(w.zone2) || 0) >= Math.round(zSoll); // gerundet wie die Anzeige
 }
 
 /**

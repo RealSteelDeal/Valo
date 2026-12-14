@@ -145,7 +145,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(page.locator('.list li')).toHaveCount(21);
 
 	// Körper-CSV seit E2 unter Einstellungen → „Daten“; auf Körper ein Textlink dorthin
-	await page.getByRole('link', { name: 'Körperdaten als CSV: Einstellungen → Daten' }).click();
+	await page.getByRole('link', { name: 'CSV-Export in den Einstellungen' }).click();
 	await expect(page).toHaveURL(/\/einstellungen#daten$/);
 	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Körperdaten als CSV' }).click()]);
 	expect(dl.suggestedFilename()).toBe(`koerper-${today()}.csv`);
@@ -308,7 +308,7 @@ test('Energie und Eiweiß (P56-1): Tagesbedarf, Training der letzten 7 Tage, Eiw
 	await expect(acc).toContainText('Energie und Eiweiß');
 	await expect(acc.locator('summary')).toContainText('Eiweiß 110–160');
 	await acc.locator('summary').first().click();
-	await expect(page.getByTestId('energy')).toContainText('Alltag ohne Training');
+	await expect(page.getByTestId('energy')).toContainText('Alltag ohne Einheiten');
 	await expect(page.getByTestId('energy-protein')).toContainText('110–160 g am Tag');
 	await expect(acc).toContainText('etwa 20–40 g je Portion');
 	await expect(acc).toContainText('mit dem Behandlungsteam klären');

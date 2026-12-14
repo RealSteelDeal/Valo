@@ -102,8 +102,8 @@ test('Einheit: genau eine Tipp-Zeile (erste Übung im Plan), während der Pause 
 	await expect(item(page, 'Latzug').locator('.tipline')).toHaveCount(0);
 	await expect.poll(() => db.user.tips?.seen?.['stagnation:bp']?.state).toBe('shown');
 
-	await item(page, 'Beinpresse').locator('[aria-label="Satz 1"]').click();
-	await item(page, 'Latzug').locator('[aria-label="Satz 1"]').click(); // Ende des Supersatzes: Pause
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click(); // Ende des Supersatzes: Pause
 	await expect(page.locator('.rest.show')).toBeVisible();
 	await expect(line).toHaveCount(0);
 	for (let i = 0; i < 6; i++) await page.getByRole('button', { name: '−15 s: Pause kürzer' }).click();

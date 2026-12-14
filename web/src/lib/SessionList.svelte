@@ -188,7 +188,7 @@
 		<Skeleton kind="list" label="Einheiten werden geladen …" testid="list-skeleton" class="slist-skel" />
 	{:else if !rows.length && !offline}
 		<!-- Leerzustand (Einfach 3.3, R7 EmptyState): Titel, ein Satz, eine Aktion -->
-		<EmptyState icon={ListChecks} title="Noch keine Einheiten" text="Hier erscheinen deine Trainings. Starte eins auf der Startseite – oder trag ein vergangenes nach." card class="slist-empty" data-empty="">
+		<EmptyState icon={ListChecks} title="Noch keine Einheiten" text="Starte deine erste Einheit auf der Startseite – oder trag eine vergangene nach." card class="slist-empty" data-empty="">
 			<a class="btn primary" href="/">Zur Startseite</a>
 		</EmptyState>
 	{:else}
@@ -205,7 +205,7 @@
 									<KindIcon kind={r.kind} size="sm" />
 									<span class="what">
 										<span class="top"><b>{r.name}</b><small class="when">{fmtDay(r.started)} · {fmtTime(r.started)}</small></span>
-										<small>{[`${r.duration} min`, ...r.line].join(' · ')}</small>
+										<small>{[r.duration < 1 ? '< 1 min' : `${r.duration} min`, ...r.line].join(' · ')}</small>
 										{#if metaOf(r) || r.hr}<small>{metaOf(r)}{#if r.hr}{#if metaOf(r)}{' · '}{/if}<Heart class="hi" aria-hidden="true" />Ø {r.hr}{/if}</small>{/if}
 										{#if r.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
 									</span>

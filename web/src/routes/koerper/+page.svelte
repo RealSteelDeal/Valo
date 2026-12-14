@@ -756,7 +756,7 @@
 				{/each}
 			</ul>
 			{#if days.length > 20 && !showAll}<button class="all" onclick={() => (showAll = true)}>Alle {days.length} Einträge anzeigen</button>{/if}
-			<p class="csvlink mute"><a href="/einstellungen#daten">Körperdaten als CSV: Einstellungen → Daten</a></p>
+			<p class="csvlink mute"><a href="/einstellungen#daten">CSV-Export in den Einstellungen</a></p>
 		</Disclosure>
 	{/if}
 
@@ -790,8 +790,8 @@
 			<Disclosure variant="teaser" id="energie" icon={Utensils} title="Energie und Eiweiß" teaser={energyTeaser}>
 				<dl class="erows" data-testid="energy">
 					{#if energy.need}
-						<div><dt>Alltag ohne Training</dt><dd>{kcal(energy.need.low)}–{kcal(energy.need.high)}{'\u00a0'}kcal am Tag</dd></div>
-						{#if energy.active}<div data-testid="energy-active"><dt>Training und Aktivitäten</dt><dd>im Schnitt +{kcal(energy.active.low)}–{kcal(energy.active.high)}{'\u00a0'}kcal am Tag <span class="mute">(letzte 7 Tage)</span></dd></div>{/if}
+						<div><dt>Alltag ohne Einheiten</dt><dd>{kcal(energy.need.low)}–{kcal(energy.need.high)}{'\u00a0'}kcal am Tag</dd></div>
+						{#if energy.active}<div data-testid="energy-active"><dt>Einheiten und Aktivitäten</dt><dd>im Schnitt +{kcal(energy.active.low)}–{kcal(energy.active.high)}{'\u00a0'}kcal am Tag <span class="mute">(letzte 7 Tage)</span></dd></div>{/if}
 					{/if}
 					{#if energy.protein?.perKg}
 						<div data-testid="energy-protein"><dt>Eiweiß</dt><dd>1,4–2,0{'\u00a0'}g je kg Körpergewicht</dd></div>
@@ -825,10 +825,10 @@
 			<li><b>Körperfett</b> trägst du aus deiner Waage oder Messung ein; die App rechnet damit noch nicht.</li>
 			<li><b>Eigene Messwerte</b> zeigt die App nur an, sie rechnet nichts daraus. Der Bereich beim Anlegen schützt vor Tippfehlern. Ausgeblendete Werte (auch Standardwerte wie die Taille) bleiben gespeichert und zählen weiter, z. B. die Taille für Taille/Größe.</li>
 			<li>Das neueste Gewicht gilt auch für Grundumsatz und Kalorien; Gewicht und Körperfett stehen danach auch im Körperprofil.</li>
-			<li><b>Energie, Alltag ohne Training:</b> Grundumsatz nach Schofield × 1,40–1,53 (FAO/WHO/UNU 2004), gleiche Zahl wie unter Einstellungen → Körperprofil.</li>
-			<li><b>Energie, Training und Aktivitäten:</b> aktive kcal aller Einheiten und sonstigen Aktivitäten der letzten 7 Tage (heute eingeschlossen) nach dem Compendium 2024, geteilt durch 7, auf 10 gerundet. Das Wochenmittel ist eine Setzung der App.</li>
+			<li><b>Energie, Alltag ohne Einheiten:</b> Grundumsatz nach Schofield × 1,40–1,53 (FAO/WHO/UNU 2004), gleiche Zahl wie im Körperprofil.</li>
+			<li><b>Energie, Einheiten und Aktivitäten:</b> aktive kcal aller Einheiten und sonstigen Aktivitäten der letzten 7 Tage (heute eingeschlossen) nach dem Compendium 2024, geteilt durch 7, auf 10 gerundet. Das Wochenmittel ist von der App festgelegt.</li>
 		</ul>
-		<CiteText text="Eiweiß: 1,4–2,0 g je kg Körpergewicht und Tag [58], auf 5 g gerundet; über etwa 1,6 g je kg kein weiterer Zuwachs an fettfreier Masse [57]. Ab einem BMI von 30 rechnet die App nicht in Gramm, weil die Quelle dazu nichts sagt (Setzung der App)." />
+		<CiteText text="Eiweiß: 1,4–2,0 g je kg Körpergewicht und Tag [58], auf 5 g gerundet; über etwa 1,6 g je kg kein weiterer Zuwachs an fettfreier Masse [57]. Ab einem BMI von 30 rechnet die App nicht in Gramm, weil die Quelle dazu nichts sagt (von der App festgelegt)." />
 	</Disclosure>
 	</div></div>
 </main>

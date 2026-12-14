@@ -414,3 +414,12 @@ test('Bearbeiten nach Status 0: zweiter Versuch gegen den frischen Stand, kein d
 		pb.collection = saved;
 	}
 });
+
+test('Satzfehler: leer heißt „fehlt“, außerhalb nennt den Bereich (UX-Prüfung E47)', () => {
+	const f = { started: '2026-11-27T10:00', duration_min: 30, exercises: [{ tracking: 'weight_reps', sets: [{ kg: '', reps: '' }, { kg: '2000', reps: '500' }] }], cardio: [] };
+	const e = validate(f, Date.UTC(2026, 10, 28));
+	assert.equal(e['kg.0.0'], 'Gewicht fehlt');
+	assert.equal(e['reps.0.0'], 'Wdh fehlen');
+	assert.equal(e['kg.0.1'], 'Gewicht 0–1000 kg');
+	assert.equal(e['reps.0.1'], 'Wdh: ganze Zahl 0–200');
+});

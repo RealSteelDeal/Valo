@@ -14,7 +14,7 @@
 	import { isWarmup, effortText } from '$lib/sets';
 	import { planSeconds } from '$lib/budget';
 	import { readNotify } from '$lib/notify';
-	import { routineFor, planForDay } from '$lib/schedule';
+	import { routineFor, planForDay, planOn } from '$lib/schedule';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { healthSupported, healthEnabled, writeSession } from '$lib/health';
 	import { holder } from '$lib/gesture';
@@ -113,7 +113,10 @@
 	// umgeschaltet, bleibt es so (sonst klappte es beim Wechsel der Aktivität oder beim Leeren eines Felds unter dem Finger zu)
 	const cdetOpen = new SvelteMap();
 	const hasDetail = (c) => DETAIL_FIELDS.some((f) => String(c[f] ?? '').trim() !== '' && Number(String(c[f]).replace(',', '.')) !== 0);
-	const exErr = (i) => Object.keys(errors).some((k) => /^(kg|reps|sec)\./.test(k) && k.split('.')[1] === String(i));
+	const exErrKeys = (i) => Object.keys(errors).filter((k) => /^(kg|reps|sec)\./.test(k) && k.split('.')[1] === String(i));
+	const exErr = (i) => exErrKeys(i).length > 0;
+	// Nennt die erlaubten Bereiche statt nur rot zu rahmen (UX-Prüfung E47)
+	const exErrText = (i) => [...new Set(exErrKeys(i).filter(show).map((k) => errors[k]))].join(' · ');
 	const isOpen = (ex, i) => mode !== 'new' || !!exOpen[ex.key] || (!!tried && exErr(i));
 	let pick = $state({ routineId: '', kind: 'kraft', started: '', duration: '' });
 	let pickTried = $state(false);
@@ -168,9 +171,19 @@
 		catalog = await loadCatalog();
 		if (q.has('neu')) {
 			mode = 'new';
-			const today = routineFor(planForDay(readNotify().plan, new Date()), routineList);
+			// ?neu&tag=YYYY-MM-DD (aus „Woche umplanen“): Routine und Planzeit des ausgefallenen Tags (UX-Prüfung G-W12)
+			const tag = /^\d{4}-\d{2}-\d{2}$/.test(q.get('tag') || '') ? new Date(`${q.get('tag')}T12:00:00`) : null;
+			const plan = readNotify().plan;
+			const entry = tag && !Number.isNaN(+tag) ? planOn(plan, tag).find((e) => e.kind === 'kraft') || planOn(plan, tag)[0] || null : planForDay(plan, new Date());
+			const today = routineFor(entry, routineList);
 			pick.routineId = today?.id || '';
 			pick.kind = today?.kind === 'ausdauer' ? 'ausdauer' : 'kraft';
+			if (tag && !Number.isNaN(+tag)) {
+				const [h, m] = /^\d{1,2}:\d{2}$/.test(entry?.time || '') ? entry.time.split(':').map(Number) : [17, 0];
+				tag.setHours(h, m, 0, 0);
+				pick.started = toLocalInput(tag.toISOString());
+				touched.started = true;
+			}
 			pickDefaults();
 			return;
 		}
@@ -607,6 +620,7 @@
 							<button class="rm" aria-label="{lb.long} {ex.name} löschen" onclick={() => removeSet(i, j)}><X /></button>
 						</div>
 					{/each}
+					{#if exErrKeys(i).some(show)}<p class="err exerr" id="exerr-{i}">{exErrText(i)}</p>{/if}
 					{#if ex.sets[0]?.type === 'drop'}<p class="mute hint">Ein Drop-Satz gehört hinter einen Arbeitssatz.</p>{/if}
 					<button class="add" onclick={() => addSet(ex)}><Plus aria-hidden="true" />Satz</button>
 					</div>
@@ -695,7 +709,7 @@
 				<!-- gleicher Satz und gleiche Form wie auf der Aktivitätsseite: Textknopf (N6, Korrektur B2, B28) -->
 				<p class="mute">Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
 				<!-- Beim Nachtragen kein Knopf aus dem Formular hinaus (Einfach 3.3): graue Zeile -->
-				{#if mode === 'new'}<p class="mute nolink">Eintragen unter Einstellungen → Körperprofil.</p>{:else}<a class="tl-textbtn proflink" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>{/if}
+				{#if mode === 'new'}<p class="mute nolink">Eintragen kannst du das im Körperprofil in den Einstellungen.</p>{:else}<a class="tl-textbtn proflink" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>{/if}
 			{/if}
 		</section>
 

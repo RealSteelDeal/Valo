@@ -1,6 +1,6 @@
 <script>
 	/** ex: Übung aus dem Katalog ({ name, hint, help, muscles, tracking, … }) oder null (geschlossen) */
-	let { ex: current = null, onclose } = $props();
+	let { ex: current = null, onclose, onswap = null } = $props();
 	import X from '@lucide/svelte/icons/x';
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
@@ -15,7 +15,7 @@
 	{#snippet head()}
 		<button class="close" aria-label="Hilfe schließen" onclick={() => onclose?.()}><X /></button>
 	{/snippet}
-	<ExerciseInfo {ex} />
+	<ExerciseInfo {ex} onswap={onswap && ex?.swapIt ? () => onswap(ex.swapIt) : null} />
 </BottomSheet>
 
 <style>

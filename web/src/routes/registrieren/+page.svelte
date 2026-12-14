@@ -135,7 +135,7 @@
 	<PageHeader title="Konto anlegen" back="/" backLabel="Zurück zur Anmeldung" sub={step === 'form' && invite ? `Einladung${invite.inviter ? ` von ${invite.inviter}` : ''} · gültig bis ${fmtDay(invite.expires)}` : 'Nur mit Einladungscode'} />
 
 	{#if authed}
-		<Message kind="info" text="Du bist schon angemeldet. Ein neues Konto legst du nach dem Abmelden an (Einstellungen → Konto)." />
+		<Message kind="info" text="Du bist schon angemeldet. Ein neues Konto legst du an, nachdem du dich abgemeldet hast (Einstellungen, Bereich „Konto“)." />
 		<a class="tl-textbtn" href="/">Zur Startseite</a>
 	{:else if step === 'code'}
 		<form class="rg" onsubmit={check} novalidate>
