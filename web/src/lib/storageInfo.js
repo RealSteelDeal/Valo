@@ -34,6 +34,7 @@ export const STORAGE = [
 	{ key: 'tl-activity-outbox', store: 'local', scope: 'konto', purpose: 'Warteschlange: sonstige Aktivitäten, die noch nicht am Server sind.', until: 'nach dem Hochladen; sonst ' + ACCOUNT_GONE },
 	{ key: 'tl-activity-done', store: 'local', scope: 'konto', purpose: 'Eben hochgeladene Aktivitäten (ohne Notiz, höchstens 10).', until: 'nach 2 Tagen' },
 	{ key: 'tl-live', store: 'local', scope: 'konto', purpose: 'Die laufende Einheit (Plan, erfasste Sätze, Zeiten), damit sie ein Neuladen übersteht.', until: 'beim Speichern oder Verwerfen der Einheit' },
+	{ key: 'tl-live-sync', store: 'local', scope: 'konto', purpose: 'Abgleich der laufenden Einheit mit deinen anderen Geräten (zuletzt gemeinsamer Stand, ob hier etwas noch nicht am Server ist).', until: 'beim Speichern oder Verwerfen der Einheit (Kennung bis zum nächsten Abgleich); sonst ' + ACCOUNT_GONE },
 	{ key: 'tl-last-summary', store: 'local', scope: 'konto', purpose: 'Zusammenfassung der zuletzt gespeicherten Einheit.', until: ACCOUNT_GONE },
 	{ key: 'tl-routine-draft:', prefix: true, store: 'local', scope: 'konto', purpose: 'Entwurf einer Routine im Editor, je Routine.', until: 'beim Speichern oder Verwerfen des Entwurfs' },
 	{ key: 'tl-stats', store: 'local', scope: 'konto', purpose: 'Zwischenspeicher für den Verlauf (Einheiten, Sätze, Ausdauer, Aktivitäten ohne Notiz), damit die App ohne Netz startet.', until: ACCOUNT_GONE },

@@ -59,7 +59,7 @@ func setup(t *testing.T) *env {
 		"DELETE FROM set_logs", "DELETE FROM cardio_logs", "DELETE FROM sessions", "DELETE FROM activities",
 		"DELETE FROM hr_imports", "DELETE FROM hr_keys", "DELETE FROM push_subscriptions", "DELETE FROM push_jobs",
 		"DELETE FROM templates WHERE [[user]] != ''", "DELETE FROM exercises WHERE [[user]] != ''",
-		"DELETE FROM consent_log", "DELETE FROM reports", "DELETE FROM passkeys", "DELETE FROM invites", "DELETE FROM inviters", "DELETE FROM users",
+		"DELETE FROM consent_log", "DELETE FROM reports", "DELETE FROM passkeys", "DELETE FROM live_sessions", "DELETE FROM invites", "DELETE FROM inviters", "DELETE FROM users",
 	} {
 		if _, err := testApp.DB().NewQuery(q).Execute(); err != nil {
 			t.Fatal(err)

@@ -1,0 +1,170 @@
+// Laufende Einheit geräteübergreifend (Konzept docs/konzepte/einheit-geraete.md, Entscheidung „Fließend mitnehmen“):
+// zwei Geräte (eigene Browser-Kontexte, gemeinsamer Mock-Server) setzen dieselbe Einheit fort.
+import { test, expect } from '@playwright/test';
+import { mockApi, login, loginOnly, startRoutine, goToStep, endTraining, saveSession } from '../helpers/mock-api.js';
+
+const IPAD = 'Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+
+const item = (page, name) => page.locator('section.step .it').filter({ has: page.locator('h3', { hasText: name }) });
+const setsIn = (db) => Object.values(db.live?.state?.sets || {}).reduce((a, l) => a + l.length, 0);
+const wake = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+async function device(browser, db, ua, flag = null) {
+	const ctx = await browser.newContext({ userAgent: ua, viewport: { width: 390, height: 844 } });
+	const page = await ctx.newPage();
+	await mockApi(page, { db, ...(flag ? { offline: () => flag.off } : {}) });
+	return { ctx, page };
+}
+
+test('Am iPad begonnen, am iPhone weiter eingetragen und gespeichert; das iPad folgt', async ({ browser }) => {
+	const ipad = await device(browser, null, IPAD);
+	const db = await mockApi(ipad.page);
+	db.user.notify = { plan: [] };
+	await login(ipad.page);
+	await startRoutine(ipad.page);
+	await goToStep(ipad.page, 'Beinpresse');
+	await ipad.page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await item(ipad.page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await expect.poll(() => setsIn(db)).toBe(1);
+	expect(db.live.device).toBe('iPad');
+
+	// iPhone ohne eigene Einheit: übernimmt die laufende beim Start
+	const iphone = await device(browser, db, IPHONE);
+	await loginOnly(iphone.page);
+	await iphone.page.getByRole('button', { name: 'Einheit fortsetzen' }).or(iphone.page.getByRole('link', { name: 'Einheit fortsetzen' })).first().click();
+	await expect(iphone.page).toHaveURL(/\/einheit$/);
+	await goToStep(iphone.page, 'Beinpresse');
+	await expect(item(iphone.page, 'Beinpresse').locator('.set[data-set$=":0"]')).toHaveAttribute('aria-pressed', 'true');
+	await iphone.page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '35');
+	await item(iphone.page, 'Latzug').locator('.set[data-set$=":0"]').click();
+	await expect.poll(() => setsIn(db)).toBe(2);
+	expect(db.live.device).toBe('iPhone');
+
+	// iPad wieder im Vordergrund: holt den Satz vom iPhone ohne Rückfrage
+	await wake(ipad.page);
+	await expect(item(ipad.page, 'Latzug').locator('.set[data-set$=":0"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(ipad.page.getByRole('dialog', { name: 'Auf zwei Geräten geändert' })).toHaveCount(0);
+
+	// Am iPhone speichern: eine Einheit am Server, das Ende kommt am iPad an
+	const sid = db.live.sid;
+	await endTraining(iphone.page);
+	await saveSession(iphone.page);
+	await expect.poll(() => db.live.ended.includes(sid) && db.live.state === null).toBe(true);
+	await expect.poll(() => db.sessions.length).toBe(1);
+	expect(db.set_logs.length).toBe(2);
+
+	await wake(ipad.page);
+	const gone = ipad.page.getByRole('dialog', { name: 'Einheit schon gespeichert' });
+	await expect(gone).toContainText('auf dem iPhone');
+	await gone.getByRole('button', { name: 'Zur Startseite' }).click();
+	await expect(ipad.page).toHaveURL(/\/$/);
+	await expect(ipad.page.getByText('Einheit fortsetzen')).toHaveCount(0);
+	expect(await ipad.page.evaluate(() => localStorage.getItem('tl-live'))).toBeNull();
+	await expect.poll(() => db.sessions.length).toBe(1);
+	await ipad.ctx.close();
+	await iphone.ctx.close();
+});
+
+test('Beide ohne Netz an derselben Übung: die App fragt; andere Übungen werden still zusammengeführt', async ({ browser }) => {
+	const ipad = await device(browser, null, IPAD);
+	const net = { off: false };
+	const db = await mockApi(ipad.page, { offline: () => net.off });
+	db.user.notify = { plan: [] };
+	await login(ipad.page);
+	await startRoutine(ipad.page);
+	await goToStep(ipad.page, 'Beinpresse');
+	await ipad.page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await item(ipad.page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await expect.poll(() => setsIn(db)).toBe(1);
+
+	const iphone = await device(browser, db, IPHONE, net);
+	await loginOnly(iphone.page);
+	await iphone.page.getByText('Einheit fortsetzen').first().click();
+	await goToStep(iphone.page, 'Beinpresse');
+
+	// Funkloch auf beiden Geräten
+	net.off = true;
+	await ipad.ctx.setOffline(true);
+	await iphone.ctx.setOffline(true);
+	await ipad.page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await item(ipad.page, 'Beinpresse').locator('.set[data-set$=":1"]').click();
+	await iphone.page.fill('[aria-label="Gewicht Beinpresse"]', '70');
+	await item(iphone.page, 'Beinpresse').locator('.set[data-set$=":1"]').click();
+	await iphone.page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '35');
+	await item(iphone.page, 'Latzug').locator('.set[data-set$=":0"]').click();
+
+	// Erst das iPad wieder online: kommt ohne Rückfrage hoch
+	net.off = false;
+	await ipad.ctx.setOffline(false);
+	await expect.poll(() => setsIn(db)).toBe(2);
+	// Dann das iPhone: Latzug zusammengeführt, Beinpresse strittig
+	await iphone.ctx.setOffline(false);
+	const sheet = iphone.page.getByRole('dialog', { name: 'Auf zwei Geräten geändert' });
+	await expect(sheet).toContainText('auch auf dem iPad');
+	await sheet.getByRole('button', { name: 'Stand vom iPad nehmen' }).click();
+	await expect(sheet).toHaveCount(0);
+	await expect.poll(() => setsIn(db)).toBe(3); // 2 Beinpresse (iPad) + 1 Latzug (iPhone)
+	const bp = Object.entries(db.live.state.sets).find(([, l]) => l.length === 2)[1];
+	expect(bp.map((x) => Number(x.kg))).toEqual([60, 60]);
+
+	await wake(ipad.page);
+	await expect(item(ipad.page, 'Latzug').locator('.set[data-set$=":0"]')).toHaveAttribute('aria-pressed', 'true');
+	await ipad.ctx.close();
+	await iphone.ctx.close();
+});
+
+test('Verwerfen meldet das Ende an die anderen Geräte', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.notify = { plan: [] };
+	await login(page);
+	await startRoutine(page);
+	await expect.poll(() => db.live?.rev || 0).toBeGreaterThan(0);
+	const sid = db.live.sid;
+	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
+	await page.getByRole('dialog', { name: 'Einheit' }).getByRole('button', { name: /verwerfen/i }).first().click();
+	const confirm = page.getByRole('dialog', { name: /verwerfen/i });
+	if (await confirm.count()) await confirm.getByRole('button', { name: /verwerfen/i }).last().click();
+	await expect(page).toHaveURL(/\/$/);
+	await expect.poll(() => db.live.ended.includes(sid)).toBe(true);
+	expect(db.live.state).toBeNull();
+});
+
+test('Zwei Einheiten: „Diese hier behalten“ lädt sie hoch, ohne erneut zu fragen; die andere endet auf dem iPad', async ({ browser }) => {
+	const net = { off: false };
+	const iphone = await device(browser, null, IPHONE);
+	const db = await mockApi(iphone.page, { offline: () => net.off });
+	db.user.notify = { plan: [] };
+	await login(iphone.page);
+	// iPhone startet ohne Netz eine eigene Einheit, während am iPad eine andere läuft (Plan-Tab vorher einmal mit Netz geladen)
+	await iphone.page.locator('nav a[href="/plan"]').first().click();
+	await expect(iphone.page.locator('#routinen')).toBeVisible();
+	net.off = true;
+	await iphone.ctx.setOffline(true);
+	await startRoutine(iphone.page);
+	await expect(iphone.page).toHaveURL(/\/einheit$/);
+	const mine = await iphone.page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).sid);
+
+	const ipad = await device(browser, db, IPAD);
+	await login(ipad.page);
+	await startRoutine(ipad.page);
+	await expect.poll(() => db.live?.state?.sid || '').not.toBe('');
+	const other = db.live.sid;
+	expect(other).not.toBe(mine);
+
+	net.off = false;
+	await iphone.ctx.setOffline(false);
+	const sheet = iphone.page.getByRole('dialog', { name: 'Zwei Einheiten laufen' });
+	await expect(sheet).toContainText('Auf dem iPad läuft seit');
+	await sheet.getByRole('button', { name: 'Diese hier behalten' }).click();
+	await expect.poll(() => db.live.sid).toBe(mine);
+	expect(db.live.ended).toContain(other);
+	await wake(iphone.page);
+	await iphone.page.waitForTimeout(500);
+	await expect(sheet).toHaveCount(0);
+
+	await wake(ipad.page);
+	await expect(ipad.page.getByRole('dialog', { name: 'Einheit schon gespeichert' })).toBeVisible();
+	await ipad.ctx.close();
+	await iphone.ctx.close();
+});

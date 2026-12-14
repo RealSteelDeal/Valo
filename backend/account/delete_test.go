@@ -124,6 +124,10 @@ func fillAccount(t *testing.T, u *core.Record, inviter *core.Record) fixture {
 	pkID, pkKey := fmt.Sprintf("pk-geheim-%d", n), fmt.Sprintf("oeffentlicher-schluessel-%d", n)
 	mk(t, testApp, "passkeys", map[string]any{"user": u.Id, "cred_id": pkID, "name": "iPhone", "data": map[string]any{"publicKey": pkKey}})
 	f.secrets = append(f.secrets, pkID, pkKey)
+	wid := fmt.Sprintf("wgeheim%d", n)
+	mk(t, testApp, "live_sessions", map[string]any{"user": u.Id, "sid": "20261201160000-abcd", "rev": 3, "device": "iPad", "wid": wid,
+		"state": map[string]any{"startedAt": "2026-12-01T16:00:00.000Z"}, "ended": []string{}})
+	f.secrets = append(f.secrets, wid)
 	keyHash := hex('d', 64)
 	mk(t, testApp, "hr_keys", map[string]any{"user": u.Id, "key_id": hex('e', 16), "hash": keyHash})
 	f.endpoint = fmt.Sprintf("https://push.example.com/geheimer-pfad-%d", n)
@@ -158,7 +162,7 @@ func owned(t *testing.T, uid string) map[string]int64 {
 	for c, field := range map[string]string{
 		"sessions": "user", "templates": "user", "exercises": "user", "activities": "user", "body_photos": "user", "hr_imports": "user",
 		"reports": "user", "hr_keys": "user", "push_subscriptions": "user", "push_jobs": "user", "consent_log": "user", "inviters": "user",
-		"invites": "created_by", "passkeys": "user",
+		"invites": "created_by", "passkeys": "user", "live_sessions": "user",
 	} {
 		n, err := testApp.CountRecords(c, dbx.HashExp{field: uid})
 		if err != nil {

@@ -22,6 +22,7 @@ import (
 	"valo/account"
 	"valo/admin"
 	"valo/hrimport"
+	"valo/live"
 	"valo/offsite"
 	"valo/passkey"
 	"valo/photos"
@@ -69,6 +70,7 @@ func main() {
 	vault.Register(app)
 	photos.Register(app)
 	report.Register(app, account.ConsentOK)
+	live.Register(app, account.ConsentOK)
 	passkey.Register(app)
 	admin.Register(app)
 	admin.RegisterCommands(app)

@@ -31,16 +31,16 @@ test('Mock wie Server: Protokoll nur über die Route, Einwilligung A nicht wider
 
 	for (const c of ['consent_log', 'invites', 'inviters']) expect((await call(`/api/collections/${c}/records`)).status).toBe(403);
 	const about = await call('/api/about');
-	expect(about.json).toMatchObject({ operator_ok: false, policy: 13, ip_header: true, host_backup_days: null });
+	expect(about.json).toMatchObject({ operator_ok: false, policy: 14, ip_header: true, host_backup_days: null });
 
 	expect((await call('/api/account/consent')).json.a).toMatchObject({ given: true, text: 'a1', source: 'register' });
-	expect((await call('/api/account/consent', 'POST', { kind: 'a', given: false, text: 'a1', policy: 13, source: 'settings' })).status).toBe(400);
-	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 13, source: 'onboarding' });
+	expect((await call('/api/account/consent', 'POST', { kind: 'a', given: false, text: 'a1', policy: 14, source: 'settings' })).status).toBe(400);
+	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 14, source: 'onboarding' });
 	expect(b.json.b).toMatchObject({ given: true, text: 'b1' });
-	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 13, source: 'settings' });
-	// Fassung 13 seit Passkeys (POLICY_VERSION in consent.js; 12 = Sicherung außerhalb, 11 = Melden, 10 = Monatsaufgabe, 9 = F8, 8 = ein Topf, 7 = EF-4,
-	// 6 = EF-3, 5 = EF-2, 4 = EF-1, 3 = F-E4): 0 und 14 ungültig, 12 veraltet
-	for (const [policy, code] of [[0, 'consent_policy'], [14, 'consent_policy'], [12, 'consent_policy_outdated']]) {
+	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 14, source: 'settings' });
+	// Fassung 14 seit der laufenden Einheit geräteübergreifend (POLICY_VERSION in consent.js; 13 = Passkeys, 12 = Sicherung außerhalb, 11 = Melden, 10 = Monatsaufgabe, 9 = F8, 8 = ein Topf, 7 = EF-4,
+	// 6 = EF-3, 5 = EF-2, 4 = EF-1, 3 = F-E4): 0 und 15 ungültig, 13 veraltet
+	for (const [policy, code] of [[0, 'consent_policy'], [15, 'consent_policy'], [13, 'consent_policy_outdated']]) {
 		const r = await call('/api/account/consent', 'POST', { kind: 'b', given: false, text: 'b1', policy, source: 'settings' });
 		expect(r.status).toBe(400);
 		expect(r.json.data.policy.code).toBe(code);

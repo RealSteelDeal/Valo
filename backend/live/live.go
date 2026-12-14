@@ -1,0 +1,313 @@
+// Package live legt den Stand der laufenden Einheit am Server ab, damit ein anderes Gerät sie fortsetzen kann
+// (Entscheidung Lukas 14. 12. 2026, „Fließend mitnehmen“; Konzept docs/konzepte/einheit-geraete.md). Collection
+// `live_sessions` ohne API-Regeln (Migration *_live_sessions.js), je Konto ein Datensatz.
+//
+//   - GET /api/live: aktueller Stand { sid, rev, state, ended, device, wid, updated } (ohne Datensatz rev 0).
+//   - PUT /api/live { sid, base, state, device, wid }: speichert nur, wenn `base` der Stand am Server ist (`rev`),
+//     sonst 409 `live_conflict` mit dem Stand am Server; ist `sid` schon beendet, 409 `live_ended`. Ersetzt eine
+//     andere laufende Einheit (das Gerät hat sie gesehen, sonst stimmte `base` nicht), landet deren `sid` in `ended`.
+//   - POST /api/live/end { sid, rev }: Einheit beendet (gespeichert oder verworfen); `sid` kommt nach `ended`, läuft sie
+//     gerade, wird `state` geleert. Abschließen gewinnt immer; war `rev` (Stand des beendenden Geräts) älter als der am
+//     Server, kommt `sid` zusätzlich nach `stale`: ein Gerät mit dem neueren Stand fragt dann, statt still zu verwerfen.
+//
+// Konten ab dem Stichtag ohne Einwilligung A speichern nichts (gleiche Prüfung wie backend/account). Logs nennen nur
+// Konto-ID und Status, nie Inhalte. Grenzen (G): 1200 Schreibvorgänge je Konto und Stunde, Stand bis 380 000 Byte.
+package live
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"regexp"
+	"slices"
+	"time"
+	"unicode/utf8"
+
+	"github.com/pocketbase/dbx"
+	"github.com/pocketbase/pocketbase/apis"
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/router"
+	"github.com/pocketbase/pocketbase/tools/types"
+
+	"valo/limit"
+)
+
+const (
+	Collection    = "live_sessions"
+	MaxStateBytes = 380000
+	MaxEnded      = 20
+	HourLimit     = 1200
+	bodyLimit     = MaxStateBytes + 4096
+)
+
+const (
+	msgConsent  = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
+	msgInvalid  = "Der Stand der Einheit ist ungültig."
+	msgTooLarge = "Die Einheit ist zu groß für den Abgleich mit anderen Geräten. Auf diesem Gerät läuft sie normal weiter."
+	msgRate     = "Zu viele Abgleiche – in einer Stunde noch einmal versuchen."
+	msgConflict = "Die Einheit wurde auf einem anderen Gerät geändert."
+	msgEnded    = "Die Einheit wurde auf einem anderen Gerät beendet."
+)
+
+var (
+	sidRe = regexp.MustCompile(`^[0-9A-Za-z-]{1,40}$`)
+	widRe = regexp.MustCompile(`^[0-9a-z]{1,20}$`)
+)
+
+// ConsentFunc: Das Konto darf Daten am Server ablegen (account.ConsentOK).
+type ConsentFunc func(app core.App, user *core.Record) (bool, error)
+
+type Service struct {
+	app     core.App
+	consent ConsentFunc
+	Now     func() time.Time
+	hits    *limit.Limiter
+}
+
+func New(app core.App, consent ConsentFunc) *Service {
+	return &Service{app: app, consent: consent, Now: time.Now, hits: limit.New(HourLimit, time.Hour)}
+}
+
+// Register hängt die Routen an die App.
+func Register(app core.App, consent ConsentFunc) *Service {
+	s := New(app, consent)
+	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
+		s.Bind(e.Router)
+		return e.Next()
+	})
+	return s
+}
+
+func (s *Service) Bind(r *router.Router[*core.RequestEvent]) {
+	r.GET("/api/live", s.handleGet).Bind(apis.RequireAuth("users"))
+	r.PUT("/api/live", s.handlePut).Bind(apis.RequireAuth("users"), apis.BodyLimit(bodyLimit))
+	r.POST("/api/live/end", s.handleEnd).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))
+}
+
+// Current ist der Stand am Server, wie ihn der Client sieht.
+type Current struct {
+	Sid     string          `json:"sid"`
+	Rev     int             `json:"rev"`
+	State   json.RawMessage `json:"state"`
+	Ended   []string        `json:"ended"`
+	Stale   []string        `json:"stale"`
+	Device  string          `json:"device"`
+	Wid     string          `json:"wid"`
+	Updated string          `json:"updated"`
+}
+
+func currentOf(r *core.Record) Current {
+	c := Current{State: json.RawMessage("null"), Ended: []string{}, Stale: []string{}}
+	if r == nil {
+		return c
+	}
+	c.Sid = r.GetString("sid")
+	c.Rev = r.GetInt("rev")
+	if raw, ok := r.GetRaw("state").(types.JSONRaw); ok && len(raw) > 0 {
+		c.State = json.RawMessage(raw)
+	}
+	c.Ended = listOf(r, "ended")
+	c.Stale = listOf(r, "stale")
+	c.Device = r.GetString("device")
+	c.Wid = r.GetString("wid")
+	c.Updated = r.GetDateTime("updated").String()
+	return c
+}
+
+func endedOf(r *core.Record) []string { return listOf(r, "ended") }
+
+func listOf(r *core.Record, field string) []string {
+	var list []string
+	if raw, ok := r.GetRaw(field).(types.JSONRaw); ok && len(raw) > 0 {
+		_ = json.Unmarshal(raw, &list)
+	}
+	if list == nil {
+		list = []string{}
+	}
+	return list
+}
+
+// addEnded hängt `sid` an (ohne Dublette) und behält die letzten MaxEnded.
+func addEnded(list []string, sid string) []string {
+	if sid == "" || slices.Contains(list, sid) {
+		return list
+	}
+	list = append(list, sid)
+	if len(list) > MaxEnded {
+		list = list[len(list)-MaxEnded:]
+	}
+	return list
+}
+
+func activeState(r *core.Record) bool {
+	raw, ok := r.GetRaw("state").(types.JSONRaw)
+	return ok && len(raw) > 0 && string(raw) != "null"
+}
+
+func find(app core.App, uid string) (*core.Record, error) {
+	r, err := app.FindFirstRecordByFilter(Collection, "user = {:u}", dbx.Params{"u": uid})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return r, nil
+}
+
+func (s *Service) handleGet(e *core.RequestEvent) error {
+	r, err := find(e.App, e.Auth.Id)
+	if err != nil {
+		return e.InternalServerError("", err)
+	}
+	e.Response.Header().Set("Cache-Control", "no-store")
+	return e.JSON(http.StatusOK, currentOf(r))
+}
+
+func (s *Service) allowed(e *core.RequestEvent) error {
+	ok, err := s.consent(e.App, e.Auth)
+	if err != nil {
+		return e.InternalServerError("", err)
+	}
+	if !ok {
+		return e.ForbiddenError(msgConsent, map[string]router.SafeErrorItem{"consent": fieldErr{"consent_required", msgConsent}})
+	}
+	if !s.hits.Allow(e.Auth.Id, s.Now()) {
+		return e.TooManyRequestsError(msgRate, nil)
+	}
+	return nil
+}
+
+type putBody struct {
+	Sid    string          `json:"sid"`
+	Base   int             `json:"base"`
+	State  json.RawMessage `json:"state"`
+	Device string          `json:"device"`
+	Wid    string          `json:"wid"`
+}
+
+type conflict struct {
+	Code    string  `json:"code"`
+	Message string  `json:"message"`
+	Current Current `json:"current"`
+}
+
+func (s *Service) handlePut(e *core.RequestEvent) error {
+	if err := s.allowed(e); err != nil {
+		return err
+	}
+	var b putBody
+	if err := json.NewDecoder(e.Request.Body).Decode(&b); err != nil {
+		return e.BadRequestError(msgInvalid, nil)
+	}
+	if len(b.State) > MaxStateBytes {
+		return e.BadRequestError(msgTooLarge, nil)
+	}
+	var obj map[string]json.RawMessage
+	if !sidRe.MatchString(b.Sid) || !widRe.MatchString(b.Wid) || b.Base < 0 || utf8.RuneCountInString(b.Device) > 20 ||
+		json.Unmarshal(b.State, &obj) != nil || obj == nil {
+		return e.BadRequestError(msgInvalid, nil)
+	}
+	var out *conflict
+	var rev int
+	err := e.App.RunInTransaction(func(tx core.App) error {
+		r, err := find(tx, e.Auth.Id)
+		if err != nil {
+			return err
+		}
+		if r == nil {
+			c, err := tx.FindCollectionByNameOrId(Collection)
+			if err != nil {
+				return err
+			}
+			r = core.NewRecord(c)
+			r.Set("user", e.Auth.Id)
+			r.Set("ended", []string{})
+		}
+		ended := endedOf(r)
+		switch {
+		case slices.Contains(ended, b.Sid):
+			out = &conflict{"live_ended", msgEnded, currentOf(r)}
+			return nil
+		case r.GetInt("rev") != b.Base:
+			out = &conflict{"live_conflict", msgConflict, currentOf(r)}
+			return nil
+		}
+		if old := r.GetString("sid"); old != "" && old != b.Sid && activeState(r) {
+			ended = addEnded(ended, old)
+		}
+		rev = r.GetInt("rev") + 1
+		r.Set("sid", b.Sid)
+		r.Set("state", types.JSONRaw(b.State))
+		r.Set("ended", ended)
+		r.Set("device", b.Device)
+		r.Set("wid", b.Wid)
+		r.Set("rev", rev)
+		return tx.Save(r)
+	})
+	if err != nil {
+		return e.InternalServerError("", err)
+	}
+	if out != nil {
+		return e.JSON(http.StatusConflict, out)
+	}
+	return e.JSON(http.StatusOK, map[string]int{"rev": rev})
+}
+
+type endBody struct {
+	Sid string `json:"sid"`
+	Rev *int   `json:"rev"`
+}
+
+func (s *Service) handleEnd(e *core.RequestEvent) error {
+	if err := s.allowed(e); err != nil {
+		return err
+	}
+	var b endBody
+	if err := json.NewDecoder(e.Request.Body).Decode(&b); err != nil || !sidRe.MatchString(b.Sid) {
+		return e.BadRequestError(msgInvalid, nil)
+	}
+	var rev int
+	err := e.App.RunInTransaction(func(tx core.App) error {
+		r, err := find(tx, e.Auth.Id)
+		if err != nil {
+			return err
+		}
+		if r == nil {
+			c, err := tx.FindCollectionByNameOrId(Collection)
+			if err != nil {
+				return err
+			}
+			r = core.NewRecord(c)
+			r.Set("user", e.Auth.Id)
+		}
+		ended := endedOf(r)
+		if slices.Contains(ended, b.Sid) {
+			rev = r.GetInt("rev")
+			return nil
+		}
+		if r.GetString("sid") == b.Sid {
+			if b.Rev != nil && *b.Rev < r.GetInt("rev") && activeState(r) {
+				r.Set("stale", addEnded(listOf(r, "stale"), b.Sid))
+			}
+			r.Set("state", nil)
+		}
+		rev = r.GetInt("rev") + 1
+		r.Set("ended", addEnded(ended, b.Sid))
+		r.Set("rev", rev)
+		return tx.Save(r)
+	})
+	if err != nil {
+		return e.InternalServerError("", err)
+	}
+	return e.JSON(http.StatusOK, map[string]int{"rev": rev})
+}
+
+type fieldErr struct{ code, msg string }
+
+func (f fieldErr) Code() string  { return f.code }
+func (f fieldErr) Error() string { return f.msg }
+func (f fieldErr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]string{"code": f.code, "message": f.msg})
+}

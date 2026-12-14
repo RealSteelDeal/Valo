@@ -128,6 +128,9 @@ jobs:
           # Die 401 oben wären auch ohne Tabellen grün: Collections positiv prüfen, hr_keys ohne API-Regeln
           HR_IMPORTS=$(curl -fs http://127.0.0.1:8090/api/collections/hr_imports -H "Authorization: $TOKEN" | jq -r .name)
           HR_KEYS_RULE=$(curl -fs http://127.0.0.1:8090/api/collections/hr_keys -H "Authorization: $TOKEN" | jq -r '[.listRule, .viewRule, .createRule, .updateRule, .deleteRule] | map(. == null) | all')
+          # Laufende Einheit geräteübergreifend: /api/live nur angemeldet, live_sessions vorhanden und ohne API-Regeln
+          LIVE_ANON=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/api/live)
+          LIVE_RULE=$(curl -fs http://127.0.0.1:8090/api/collections/live_sessions -H "Authorization: $TOKEN" | jq -r '[.listRule, .viewRule, .createRule, .updateRule, .deleteRule] | map(. == null) | all')
           # Aktivitäten außerhalb des Studios: Collection vorhanden, anonym anlegen abgewiesen (4xx)
           ACT_COL=$(curl -fs http://127.0.0.1:8090/api/collections/activities -H "Authorization: $TOKEN" | jq -r .name)
           ACT_ANON=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/collections/activities/records -H 'Content-Type: application/json' -d '{"started":"2026-12-03 16:30:00.000Z","duration_min":30,"type":"rad","intensity":"mittel"}')
@@ -237,7 +240,7 @@ jobs:
           START=$(curl -fs http://127.0.0.1:8090/ | grep -o '/_app/immutable/entry/start[^"]*\.js' | head -1)
           CC_IMM=$(cc "$START")
           CHUNK_GONE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/_app/immutable/nodes/alt.js)
-          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Einheit-umschreiben=$SESSION_MOVE/eigene:$SESSION_OWN/löschen:$SESSION_DEL Tresor=$VAULT_FIELDS/neu:$VAULT_NEW_PLAIN/$VAULT_ON/$VAULT_PLAIN/$VAULT_OFF/$VAULT_NOTIFY Einladen=$INVITE_ANON/$INVITE_LIST_ANON/ohne-Betreiber:$INVITE_CLOSED/$INVITE_LIST Registrierung=$REG_CHECK$REG_REDEEM Reset-falsch=$RESET_WRONG Pepper=$PEPPER Export/Löschen-anonym=$EXPORT_ANON/$DELETE_ANON Export=$EXPORT_USER Löschen=$EXISTS_BEFORE/$DELETE_WRONG/$DELETE_OK/$EXISTS_AFTER/Liste:$DELETED_LIST Fotos=$PHOTO_COL/anonym:$PHOTO_ANON/Klartext:$PHOTO_PLAIN/verschlüsselt:$PHOTO_ID/Name:$PHOTO_NAME/ohne-Token:$PHOTO_NOTOKEN/Besitzer:$PHOTO_OWN/nach-Löschen:$PHOTO_GONE Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
+          echo "Vorlagen=$T Übungen=$E Einheiten-anonym=$ANON Version=$V Push-Schlüssel=${#K} Zeichen Push-anonym=$PUSH_ANON Registrierung-anonym=$SIGNUP_ANON Puls-Import-ohne-Schlüssel=$HR_NOKEY/$HR_BADKEY/$HR_KEY_ANON Puls-Collections=$HR_IMPORTS/hr_keys-gesperrt:$HR_KEYS_RULE Laufende-Einheit=$LIVE_ANON/gesperrt:$LIVE_RULE Aktivitäten=$ACT_COL/anonym:$ACT_ANON Client-IP=$REAL_IP About=$ABOUT_IP/$ABOUT_VER Einwilligung-anonym=$CONSENT_ANON Neue-Collections-gesperrt=$NEW_COLS users=$USERS_HARD Rate-Limits=$RATE Selbst-löschen=$SELF_DELETE Einwilligung=$CONSENT_USER Einheit-umschreiben=$SESSION_MOVE/eigene:$SESSION_OWN/löschen:$SESSION_DEL Tresor=$VAULT_FIELDS/neu:$VAULT_NEW_PLAIN/$VAULT_ON/$VAULT_PLAIN/$VAULT_OFF/$VAULT_NOTIFY Einladen=$INVITE_ANON/$INVITE_LIST_ANON/ohne-Betreiber:$INVITE_CLOSED/$INVITE_LIST Registrierung=$REG_CHECK$REG_REDEEM Reset-falsch=$RESET_WRONG Pepper=$PEPPER Export/Löschen-anonym=$EXPORT_ANON/$DELETE_ANON Export=$EXPORT_USER Löschen=$EXISTS_BEFORE/$DELETE_WRONG/$DELETE_OK/$EXISTS_AFTER/Liste:$DELETED_LIST Fotos=$PHOTO_COL/anonym:$PHOTO_ANON/Klartext:$PHOTO_PLAIN/verschlüsselt:$PHOTO_ID/Name:$PHOTO_NAME/ohne-Token:$PHOTO_NOTOKEN/Besitzer:$PHOTO_OWN/nach-Löschen:$PHOTO_GONE Zwei-IPs=$XFF_ONE/$XFF_TWO Cache=$CC_INDEX/$CC_SPA/$CC_SW/$CC_VER/$CC_IMM Chunk-fehlt=$CHUNK_GONE"
           # 2 Vorlagen, 132 Übungen (12 im Standardplan + 14 Alternativen + Unterarmstütz, 4 Dehnungen + 7 aus dem Trainer-Paket + 94 aus Katalog 3)
           # Je Prüfung eine Zeile: unter bash -e bricht nur ein einfacher Befehl ab, nicht ein Glied einer &&-Kette
           test "$T" = 2
@@ -250,6 +253,8 @@ jobs:
           test "$HR_NOKEY" = 401
           test "$HR_BADKEY" = 401
           test "$HR_KEY_ANON" = 401
+          test "$LIVE_ANON" = 401
+          test "$LIVE_RULE" = true
           test "$REAL_IP" = 203.0.113.7
           test "$ABOUT_IP" = true
           test "$ABOUT_VER" = "${{ github.sha }}"
