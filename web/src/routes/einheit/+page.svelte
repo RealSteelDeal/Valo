@@ -2697,7 +2697,10 @@
 	:global(body:has(main.signal)), :global(body:has(main.signal) header.bar) { background: var(--primary); }
 	main.signal { color: var(--primary-foreground); }
 	main.signal .crumb, main.signal .bhint, main.signal :global(.crumb *) { color: var(--primary-foreground); }
-	main.signal :global(.card) { color: var(--ink); }
+	main.signal :global(.card), main.signal .it { color: var(--ink); }
+	/* Kopfzeile auf --primary: Titel, Zeile 2 und „Beenden“ in --primary-foreground (Kontrast in beiden Modi) */
+	:global(body:has(main.signal) header.bar) { color: var(--primary-foreground); }
+	:global(body:has(main.signal) header.bar .sub), :global(body:has(main.signal) header.bar .endhead) { color: var(--primary-foreground); border-color: currentColor; }
 	.err { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	/* L-E26 (mit L-V17, L-Z13): iPad quer und breite Fenster – Kopf, Schrittleiste, Pausen-Panel und Speicherleiste in
 	   der Spalte von main (760 px), mittig; der Hintergrund der Leisten bleibt randlos */
