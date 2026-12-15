@@ -51,7 +51,7 @@
 	const prepCut = $derived(cut ? cut.changes.filter((c) => c.kind === 'prep') : []);
 </script>
 
-<BottomSheet {open} {onclose} title="Wie viel Zeit hast du?" class="budgetsheet">
+<BottomSheet {open} {onclose} cancel title="Wie viel Zeit hast du?" class="budgetsheet">
 	{#if plan && cut}
 		<p class="sub">{plan.name} – geplant ca. {planned} min</p>
 		<div class="chips" role="radiogroup" use:radioGroup aria-label="Zeit">

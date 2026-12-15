@@ -59,7 +59,8 @@
 	}
 </script>
 
-<BottomSheet {open} {onclose} title={view?.step === 'confirm' ? 'Wirklich zurücksetzen?' : 'Verschlüsselte Angaben zurücksetzen?'}>
+<!-- Rückfrage (L-Z22, M-05): kein ×, „Abbrechen“ unten; im zweiten Schritt „Zurück“ zur ersten Frage -->
+<BottomSheet {open} {onclose} close={false} onback={view?.step === 'confirm' && !busy ? () => (step = 'ask') : undefined} title={view?.step === 'confirm' ? 'Wirklich zurücksetzen?' : 'Verschlüsselte Angaben zurücksetzen?'}>
 	{#if view?.step === 'confirm'}
 		<form class="rs" onsubmit={reset} novalidate data-reset-confirm>
 			<p>Die verschlüsselten Angaben werden am Server und auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.</p>
