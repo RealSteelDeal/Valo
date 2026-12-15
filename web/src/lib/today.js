@@ -247,7 +247,7 @@ export function weekStatus({ week, streak = 0, pausedTo = null, show = true, fal
 	const zOpen = Math.max(0, Math.round(week.soll || 0) - Math.round(week.zone2 || 0));
 	const serie = weeks(Math.max(1, streak));
 	if (!open && !zOpen) return `Woche geschafft – ${serie} in Folge.`;
-	if (!open) return `Kraft-Soll geschafft, noch ${zOpen}\u00a0min Ausdauer – ${serie} in Folge.`;
+	if (!open) return `Kraft-Soll geschafft, noch ${zOpen}\u00a0min Ausdauer${week.extra > 0 ? ' (zügig zählt doppelt)' : ''} – ${serie} in Folge.`;
 	return streak ? `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge.` : weekSentence(week);
 }
 

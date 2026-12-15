@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeLive, dataChanged, planSync, deviceLabel, fromDevice, onDevice, conflictText, same } from '../../src/lib/liveMerge.js';
+import { mergeLive, dataChanged, planSync, ADOPT_MAX_MS, deviceLabel, fromDevice, onDevice, conflictText, same } from '../../src/lib/liveMerge.js';
 
 const base = {
 	sid: 's1', startedAt: '2026-12-14T11:00:00.000Z', step: 1, rest: null, clock: { acc: 0, since: 1 },
@@ -67,11 +67,14 @@ test('dataChanged: nur Flüchtiges zählt nicht', () => {
 	assert.equal(dataChanged(null, null), false);
 });
 
+// Fester Zeitpunkt kurz nach dem Start von `base`: Übernehmen gilt nur bis ADOPT_MAX_MS nach dem Start.
+const NOW = Date.parse('2026-12-14T12:00:00.000Z');
 const meta = (x = {}) => ({ sid: 's1', rev: 3, base: clone(base), dirty: false, pending: null, ended: [], ...x });
 const server = (x = {}) => ({ sid: 's1', rev: 3, state: clone(base), ended: [], device: 'iPad', wid: 'w1', updated: '2026-12-14 11:30:00.000Z', ...x });
 
 test('planSync: ohne Einheit hier wird die laufende des anderen Geräts übernommen', () => {
-	assert.equal(planSync(null, meta({ sid: '', base: null }), server()).do, 'adopt');
+	assert.equal(planSync(null, meta({ sid: '', base: null }), server(), NOW).do, 'adopt');
+	assert.equal(planSync(null, meta({ sid: '', base: null }), server(), NOW + ADOPT_MAX_MS).do, 'none', 'zu alt');
 	assert.equal(planSync(null, meta(), server({ state: null })).do, 'none');
 	assert.equal(planSync(null, meta(), server({ ended: ['s1'] })).do, 'none');
 	assert.equal(planSync(null, meta({ ended: ['s1'] }), server()).do, 'none', 'hier beendet, Ende noch nicht am Server');

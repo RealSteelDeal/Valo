@@ -293,3 +293,11 @@ test('Datenschutz: Meilensteine nie in Mitteilungen, CSV, Health, Push oder Serv
 	const v = validProgress({ celebrated: { 'einheiten-10': '2026-12-09', 'x y': '2026-12-09', 'serie-4': { kg: 80 } } });
 	assert.deepEqual(v.celebrated, { 'einheiten-10': '2026-12-09' }, 'keine Werte außer Kennung und Tag');
 });
+
+test('syncCelebrated: Soll-Meilensteine vor „zügig zählt doppelt“ still eintragen, spätere bleiben neu (E4)', () => {
+	const m = (id, reachedAt) => ({ id, series: id.split('-')[0], reached: true, reachedAt, celebrated: false });
+	const st = [m('soll-1', '2026-11-30'), m('soll-5', '2026-12-20'), m('einheiten-10', '2026-12-01')];
+	const next = syncCelebrated({ celebrated: { 'einheiten-1': '2026-10-01' } }, st, { today: new Date('2026-12-20T12:00:00Z') });
+	assert.deepEqual(next.celebrated, { 'einheiten-1': '2026-10-01', 'soll-1': '2026-11-30' });
+	assert.equal(syncCelebrated(next, st), null, 'idempotent');
+});

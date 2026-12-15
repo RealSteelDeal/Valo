@@ -4,6 +4,8 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 15. 12. 2026
 
+- **Zügige Ausdauer zählt doppelt:** Nach der WHO wiegen 75 min zügig 150 min in mittlerem Tempo auf. Valo zählt deshalb zügige Minuten fürs Soll doppelt: 15 min am Laufband mit 9 km/h zählen als 30. Erkannt wird das an den Werten, die du am Gerät einträgst (Tempo, Steigung, Watt, Schritte/min, Schwelle je Gerät); sonstige Aktivitäten mit „anstrengend“ zählen ebenso doppelt. Im Verlauf steht „davon 15 min zügig ×2“ mit Info-Knopf unter der Kennzahl, im Diagramm ist der Zuschlag schraffiert; die Einheit zeigt die Marke „zügig ×2“, der Abschluss eine Zeile dazu, ohne Wert am Gerät ein Hinweis. Gilt auch für vergangene Wochen und den Wochenrückblick; Trainingszeit, CSV, Health und kcal bleiben bei den echten Minuten. Konzept `docs/konzepte/ausdauer-anstrengend.md`.
+- **Test repariert:** Ein Test zum Fortsetzen einer Einheit auf einem anderen Gerät schlug seit dem 15. 12. fehl, weil er mit der echten Uhrzeit rechnete und sein fester Startzeitpunkt älter als 24 h wurde; er rechnet jetzt mit festem Zeitpunkt und prüft die 24-h-Grenze eigens. Nichts Sichtbares.
 - **Mails nennen nie mehr „Trainingslog“:** Alle Mails tragen den Namen „Valo“ fest, auch wenn in den Einstellungen noch der alte Name steht (der wird beim Start auf „Valo“ gestellt). Englische Vorlagen älterer PocketBase-Versionen werden jetzt sicher ersetzt, die Warnung bei einer fehlgeschlagenen Sicherung kommt deutsch, die Fußzeile behauptet nicht mehr, dass niemand Antworten liest, und die Postfach-Vorschau zeigt den Inhalt statt „VALO Hallo,“. Protokoll `docs/protokoll/2026-12-14-mails.md` (Nachtrag 15. 12.).
 
 ## 14. 12. 2026

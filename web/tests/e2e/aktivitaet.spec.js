@@ -45,7 +45,7 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 	await expect(page.getByText('Zählt zur Ausdauer.')).toBeVisible();
 	// Info-Knopf erklärt die Regel als Blase
 	await page.getByRole('button', { name: 'Warum: Ausdauer' }).click();
-	await expect(page.locator('#who-why')).toHaveText('Zählt zur Ausdauer ab mittlerer Anstrengung (WHO); „Sonstiges“ ab „mittel“.');
+	await expect(page.locator('#who-why')).toHaveText('Zählt zur Ausdauer ab mittlerer Anstrengung (WHO); „Sonstiges“ ab „mittel“; „anstrengend“ zählt doppelt.');
 	await page.getByRole('button', { name: 'Warum: Ausdauer' }).click();
 	await expect(page.getByText('Die Auswertung rechnet Aktivitäten erst mit einem späteren Update mit.')).toHaveCount(0); // P4-2 rechnet sie mit
 	await expect(page.locator('.kcal')).toContainText(/ca\. \d+–\d+ kcal/);

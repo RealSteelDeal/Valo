@@ -10,6 +10,7 @@ import { findRecords } from './records.js';
 import { isWork } from './sets.js';
 import { dayKey } from './phase.js';
 import { CELEBRATED_MAX } from './progressField.js';
+import { briskExtra } from './brisk.js';
 
 /** Reihen und Schwellen (G, P3 3.7); die Serie wie zuvor der Tipp `streak` (4/8/12/26/52). */
 export const MILESTONES = [
@@ -101,8 +102,9 @@ export function countRecords(entries, tracking, { from } = {}) {
 function weekRows(entries, { goal, now, activities = [] }) {
 	const all = weekSummary(entries, { goal, now, weeks: Math.max(2, streakSpan(entries, now)), activities });
 	const events = [
-		...entries.map((e) => ({ started: e.started, kraft: e.kind === 'kraft', minutes: zone2Of(e) })),
-		...activities.filter((a) => a.counts).map((a) => ({ started: a.started, kraft: false, minutes: Number(a.duration) || 0 }))
+		// Soll-Erfüllung mit gezählten Minuten (zügig doppelt) wie `weekSummary`; die Reihe „min Ausdauer“ bleibt echt
+		...entries.map((e) => ({ started: e.started, kraft: e.kind === 'kraft', minutes: zone2Of(e) + (e.cardio || []).reduce((a, c) => a + briskExtra(c), 0) })),
+		...activities.filter((a) => a.counts).map((a) => ({ started: a.started, kraft: false, minutes: (Number(a.duration) || 0) * (a.brisk ? 2 : 1) }))
 	].sort((a, b) => parse(a.started) - parse(b.started));
 	let i = 0;
 	return all.map((w, idx) => {
@@ -211,6 +213,9 @@ export function milestoneSummary(state) {
 	return { reached: reached.length, fresh: freshOf(state), next };
 }
 
+/** Tag der Auslieferung von „zügig zählt doppelt“; davor erreichte Soll-Meilensteine gelten als gesehen. */
+export const BRISK_SINCE = '2026-12-16';
+
 /**
  * Erster Start (P3-A22) und Übernahme gezeigter Serien-Tipps (P3-A12), rein: Fehlt `celebrated`, gelten alle schon
  * erreichten Meilensteine still als gefeiert (mit ihrem Datum) – kein „Neu“ für Bestandsdaten. Jeder Schlüssel
@@ -222,6 +227,9 @@ export function syncCelebrated(prog, state, { seen = null, today = new Date() } 
 	const cur = has ? prog.celebrated : {};
 	const next = { ...cur };
 	if (!has) for (const m of state || []) if (m.reached && !next[m.id]) next[m.id] = m.reachedAt;
+	// Seit „zügig zählt doppelt“ (15. 12. 2026, rückwirkend) können alte Wochen das Soll nachträglich erfüllen: still
+	// eintragen, kein „Neu“ für Altes (Konzept ausdauer-anstrengend, E4)
+	for (const m of state || []) if (m.series === 'soll' && m.reached && !next[m.id] && m.reachedAt < BRISK_SINCE) next[m.id] = m.reachedAt;
 	for (const [k, e] of Object.entries(seen || {})) {
 		const n = /^streak:(\d+)$/.exec(k)?.[1];
 		const id = `serie-${n}`;

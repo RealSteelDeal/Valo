@@ -696,7 +696,10 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		// set_logs mit expand wie die echte API (loadLastValues liest Übung und Einheit daraus)
 		const exKey = (id) => [...seed.exercises, ...(db.exercises || [])].find((e) => e.id === id)?.key;
 		const withExpand = (x) => (c !== 'set_logs' || x.expand ? x : { ...x, expand: { exercise: { key: exKey(x.exercise) }, session: db.sessions.find((y) => y.id === x.session) } });
-		return route.fulfill({ json: list([...(db[c] || [])].reverse().map(withExpand)) });
+		// cardio_logs mit `fields` wie PocketBase: nur die genannten Felder (fehlt ein Feld, das die Regel „zügig“ braucht, fällt es auf)
+		const fields = c === 'cardio_logs' ? new URL(url).searchParams.get('fields')?.split(',') : null;
+		const pick = (x) => (fields ? Object.fromEntries(fields.filter((k) => k in x).map((k) => [k, x[k]])) : x);
+		return route.fulfill({ json: list([...(db[c] || [])].reverse().map(withExpand).map(pick)) });
 	});
 	return db;
 }
