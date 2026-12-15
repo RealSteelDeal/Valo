@@ -35,8 +35,9 @@ function timeRecord(key, now, prev) {
  */
 export function findRecords(sets, history, tracking = new Set()) {
 	const trackingOf = trackingFn(tracking);
-	sets = sets.filter(isWork);
-	history = history.filter(isWork);
+	// Auffällige Sätze ohne „Stimmt“ (set_logs.unsure, M-12) zählen weder als Bestwert noch als Vergleich
+	sets = sets.filter((s) => isWork(s) && !s.unsure);
+	history = history.filter((s) => isWork(s) && !s.unsure);
 	const out = [];
 	const keys = [...new Set(sets.map((s) => s.key))];
 	for (const key of keys) {

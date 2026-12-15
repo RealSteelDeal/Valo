@@ -53,7 +53,7 @@ export async function loadStatsData() {
 	try {
 		const [sessions, sets, cardio, fetched] = await Promise.all([
 			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,shoulder_none,rpe,sets_planned,prep_done,client_id,hr_avg,hr_max,plan_trace' }),
-			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds,type,failure,rpe' }),
+			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds,type,failure,rpe,unsure' }),
 			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,avg_hr,distance_km,level,rpm,spm,steps' }),
 			// Aktivitäten außerhalb (P4-2) ohne Notiz. Scheitert nur dieser Abruf, bleibt der letzte Stand statt alles offline.
 			pb.collection('activities').getFullList({ fields: ACTIVITY_FIELDS }).catch(() => undefined)
@@ -86,7 +86,7 @@ export function patchCachedActivity(id, fields) {
 export const cardioRole = (c) => (['warm', 'main', 'cool'].includes(c?.role) ? c.role : c?.phase === 'aufwaermen' ? 'warm' : 'main');
 const setRow = (key, x) => {
 	const { type, failure, rpe } = normalizeSet(x);
-	return { key, set_no: x.set_no, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0, seconds: Number(x.seconds) || 0, type, failure, rpe };
+	return { key, set_no: x.set_no, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0, seconds: Number(x.seconds) || 0, type, failure, rpe, ...(x.unsure ? { unsure: true } : {}) };
 };
 const cardioRow = (c) => ({
 	phase: c.phase, role: cardioRole(c), device: c.device || '', minutes: Number(c.minutes) || 0,
