@@ -333,6 +333,7 @@
 	.tl-kpi-top { grid-row: 1 / span 2; min-height: calc(var(--touch) - 24px); }
 	.tl-kpi-subs { display: grid; gap: 2px; align-content: start; min-width: 0; }
 	.tl-kpi-sub { color: var(--muted-foreground); font-size: var(--kpi-sub-size); line-height: 1.35; overflow-wrap: anywhere; }
+	.tl-kpi-sub--info { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 
 	/* Radio-Karte: gewählt = 2 px Akzentrand, getönte Fläche, circle-check */
 	.tl-choice {

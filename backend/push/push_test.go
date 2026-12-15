@@ -768,3 +768,58 @@ func TestWeeklyShoulderSkipsNotGiven(t *testing.T) {
 		t.Fatalf("ohne Angabe kein Schulterwert im Text: %+v / %s", none, WeeklyMessage(none).Body)
 	}
 }
+
+// Gemeinsame Testfälle mit web/tests/unit/brisk.test.js (testdata/weekly_brisk.json): zügige Ausdauer zählt doppelt
+// (Konzept docs/konzepte/ausdauer-anstrengend.md).
+func TestBriskShared(t *testing.T) {
+	raw, err := os.ReadFile("testdata/weekly_brisk.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var table struct {
+		Cardio []struct {
+			Name, Device, Role, Phase string
+			SpeedKmh                  float64 `json:"speed_kmh"`
+			InclinePct                float64 `json:"incline_pct"`
+			Watts, Spm                float64
+			Brisk                     bool
+		} `json:"cardio"`
+		Activities [][]any `json:"activities"`
+	}
+	if err := json.Unmarshal(raw, &table); err != nil {
+		t.Fatal(err)
+	}
+	if len(table.Cardio) < 30 || len(table.Activities) < 20 {
+		t.Fatalf("Tabelle unvollständig: %d/%d", len(table.Cardio), len(table.Activities))
+	}
+	for _, c := range table.Cardio {
+		if got := BriskCardio(c.Device, c.Role, c.Phase, c.SpeedKmh, c.InclinePct, c.Watts, c.Spm); got != c.Brisk {
+			t.Errorf("%s: %v, erwartet %v", c.Name, got, c.Brisk)
+		}
+	}
+	for _, a := range table.Activities {
+		if got := ActivityBrisk(a[0].(string), a[1].(string)); got != a[2].(bool) {
+			t.Errorf("%s/%s: %v", a[0], a[1], got)
+		}
+	}
+}
+
+// Wochenrückblick: ein zügiger Teil zählt doppelt, Aufwärmen mit gleichem Tempo nicht.
+func TestWeeklyBriskCardio(t *testing.T) {
+	sun19 := time.Date(2026, 11, 29, 19, 0, 0, 0, vienna)
+	s, _ := setup(t, sun19)
+	u := newUser(t, nil)
+	u.Set("goal_log", []map[string]any{{"from": "2026-11-23", "kraft": 2, "zone2": 60}})
+	testApp.Save(u)
+	x := save(t, "sessions", map[string]any{"user": u.Id, "kind": "kraft", "started": time.Date(2026, 11, 24, 17, 0, 0, 0, vienna).UTC(), "shoulder": 1})
+	save(t, "cardio_logs", map[string]any{"session": x.Id, "phase": "ausdauer", "role": "main", "device": "laufband_laufen", "minutes": 15, "speed_kmh": 9})
+	save(t, "cardio_logs", map[string]any{"session": x.Id, "phase": "aufwaermen", "role": "warm", "device": "laufband_laufen", "minutes": 10, "speed_kmh": 9})
+	save(t, "cardio_logs", map[string]any{"session": x.Id, "phase": "ausdauer", "role": "main", "device": "rad", "minutes": 20, "watts": 60})
+	w, err := s.SummarizeWeek(u, sun19)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.Zone2 != 60 {
+		t.Fatalf("Ausdauer gezählt: %v, erwartet 15×2 + 10 + 20 = 60", w.Zone2)
+	}
+}

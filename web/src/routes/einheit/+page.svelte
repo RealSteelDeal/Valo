@@ -1,4 +1,5 @@
 <script>
+	import { isBriskCardio, briskHintField, briskHint, BRISK_MEASURE } from '$lib/brisk';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -1327,6 +1328,7 @@
 			sets: sets.filter(isWork).length,
 			setsPlanned: entry.session.sets_planned,
 			zone2: cardio.reduce((a, c) => a + c.minutes, 0), // Ausdauer: alle Cardio-Teile (ein Topf)
+			brisk: cardio.filter(isBriskCardio).reduce((a, c) => a + c.minutes, 0), // zügig: zählt fürs Soll doppelt (brisk.js)
 			kcal: sessionEnergy({ kind: plan.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
 			hr: entry.session.hr_avg ? { avg: entry.session.hr_avg, max: entry.session.hr_max } : null,
 			records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before), tracking: tracking(r.key) })),
@@ -1743,6 +1745,8 @@
 											<label>{detailLabel(f, p.device)} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{detailLabel(f, p.device)} {label}" /></label>
 										{/each}
 									</div>
+									{@const hf = zone2Block(it) ? briskHintField(p.device) : null}
+									{#if hf && cf.includes(hf) && BRISK_MEASURE[p.device].every((f) => !Number(p[f]))}<p class="hintline" data-brisk-hint={it.id}>{briskHint(p.device)}</p>{/if}
 								{/if}
 							{/if}
 							{@const left = timerLeft(timer(it), now)}

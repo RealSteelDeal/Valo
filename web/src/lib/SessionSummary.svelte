@@ -249,6 +249,7 @@
 			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ <span use:countUp={count(Math.round(sum.kcal), 0, fmt)}>{fmt(sum.kcal)}</span><small>&nbsp;kcal</small></b></div>{/if}
 			{#if sum.hr && !hrBelow}<div><span class="k">Puls</span><b>{sum.hr.avg}<small>&nbsp;Ø · max {sum.hr.max}</small></b></div>{/if}
 		</section>
+		{#if sum.brisk}<p class="mute brisk" data-testid="brisk-line">{fmt(sum.brisk)}&nbsp;min zügig · zählen für dein Soll doppelt</p>{/if}
 		{#if sum.hr && hrBelow}<p class="mute hrline" data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</p>{/if}
 		{#if healthOk}
 			<HealthHrButton session={hrSession} onresult={hrResult} />
@@ -427,7 +428,7 @@
 	.up.wait { color: var(--info-ink); }
 	.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-top: 8px; }
 	.tiles div { background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); padding: 12px 8px; display: grid; gap: 4px; }
-	.hrline { margin: 6px 0 0; text-align: center; font-size: var(--fs-md); }
+	.hrline, .brisk { margin: 6px 0 0; text-align: center; font-size: var(--fs-md); }
 	.k { font-size: var(--fs-xs); font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
 	.tiles b { font: var(--num-weight) var(--num-md)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
 	.tiles small { font: 500 var(--fs-sm) var(--font-sans); color: var(--mute); }

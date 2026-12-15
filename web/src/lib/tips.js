@@ -651,7 +651,7 @@ export const TIPS = [
 			const names = devices.map((d) => activityLabel(d));
 			return {
 				title: 'Werte am Gerät eintragen',
-				text: `Trag bei ${names.join(' und ')} Werte wie ${detailsHint(devices[0])} ein. Dann siehst du im Verlauf unter „Ausdauer“ deinen Fortschritt und deine Bestwerte.`,
+				text: `Trag bei ${names.join(' und ')} Werte wie ${detailsHint(devices[0])} ein. Dann siehst du im Verlauf unter „Ausdauer“ deinen Fortschritt und deine Bestwerte, und zügige Minuten zählen doppelt.`,
 				link: { href: '/verlauf?tab=ausdauer', label: 'Ausdauer ansehen' },
 				data: { lines: [`${names.join(', ')}: in den letzten 4 Wochen mindestens 3 Teile ohne Werte`, 'Die Werte sind freiwillig; die App schlägt beim nächsten Mal die von zuletzt vor.'] }
 			};
@@ -672,7 +672,8 @@ export const TIPS = [
 	}
 ];
 
-const detailsHint = (device) => activityFields(device).slice(0, 2).map((f) => detailLabel(f, device)).join(' oder ');
+// Crosstrainer: Schritte/min statt Stufe oder Steigung, weil nur sie zügige Minuten erkennen (brisk.js)
+const detailsHint = (device) => (device === 'crosstrainer' ? detailLabel('spm') : activityFields(device).slice(0, 2).map((f) => detailLabel(f, device)).join(' oder '));
 
 /** Kategorien mit mindestens einer Regel (Einstellungen → Tipps zeigt nur diese). */
 export const ACTIVE_TIP_CATS = TIP_CATS.filter((c) => TIPS.some((t) => t.cat === c.key));

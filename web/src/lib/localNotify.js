@@ -198,7 +198,7 @@ async function weekData(monday) {
 	try {
 		const [sessions, cardio, fetched] = await Promise.all([
 			pb.collection('sessions').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: 'id,template,title,kind,phase,started,duration_min,shoulder,shoulder_none,rpe,client_id' }),
-			pb.collection('cardio_logs').getFullList({ filter: pb.filter('session.started >= {:d}', { d: since }), fields: 'session,phase,role,device,minutes' }),
+			pb.collection('cardio_logs').getFullList({ filter: pb.filter('session.started >= {:d}', { d: since }), fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,spm' }),
 			// Scheitert nur dieser Abruf, bleibt der zuletzt bekannte Stand derselben Woche (wie in `loadStatsData`).
 			pb.collection('activities').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: ACTIVITY_FIELDS }).catch(() => undefined)
 		]);

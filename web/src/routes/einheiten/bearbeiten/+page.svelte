@@ -24,6 +24,7 @@
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityLabel, activityFields, detailLabel, DETAIL_FIELDS } from '$lib/cardio';
+	import { isBriskCardio, briskValue } from '$lib/brisk';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import { rpeLabel } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
@@ -56,6 +57,10 @@
 	let hrClear = $state(false);
 	let hrBusy = $state(false);
 	const healthBtn = $derived(mode !== 'new' && !hrInfo && canFetchHealth());
+	// Ansicht: zügige Teile (brisk.js) mit Wert und Marke, darunter wie sie fürs Soll zählen
+	const cardioView = $derived(form ? form.cardio.map((c) => { const n = { ...c, minutes: num(c.minutes), speed_kmh: num(c.speed_kmh), incline_pct: num(c.incline_pct), watts: num(c.watts), spm: num(c.spm) }; return { ...n, brisk: isBriskCardio(n) }; }) : []);
+	const cardioMin = $derived(cardioView.reduce((a, c) => a + (c.minutes || 0), 0));
+	const briskMin = $derived(cardioView.reduce((a, c) => a + (c.brisk ? c.minutes || 0 : 0), 0));
 	const energy = $derived(form && valid ? sessionEnergy({ kind: form.kind, duration_min: Number(form.duration_min), cardio: form.cardio.map((c) => ({ ...c, minutes: num(c.minutes), speed_kmh: num(c.speed_kmh), incline_pct: num(c.incline_pct), watts: num(c.watts) })) }, profile) : null);
 	const fk = (v) => Math.round(v).toLocaleString('de-AT');
 
@@ -608,9 +613,10 @@
 		{#if form.cardio.length}
 			<SectionTitle icon={HeartPulse} title="Ausdauer" class="sec" />
 			<section class="card ex rvsets">
-				{#each form.cardio as c, i (i)}
-					<div class="rvex"><h3>{c.device ? activityLabel(c.device) : 'Ausdauer'}</h3><p>{c.minutes ? `${c.minutes}\u00a0min` : 'Dauer keine Angabe'}</p></div>
+				{#each cardioView as c, i (i)}
+					<div class="rvex"><h3>{c.device ? activityLabel(c.device) : 'Ausdauer'}</h3><p>{c.minutes ? `${c.minutes}\u00a0min` : 'Dauer keine Angabe'}{#if c.brisk}{` · ${briskValue(c)}`}<span class="brisk-mark">zügig ×2</span>{/if}</p></div>
 				{/each}
+				{#if briskMin}<p class="vol">Zählt für dein Soll als {cardioMin + briskMin}&nbsp;min: {briskMin}&nbsp;min zügig doppelt.</p>{/if}
 			</section>
 		{/if}
 		{:else}
@@ -928,6 +934,7 @@
 	.rvsets { display: grid; gap: 10px; }
 	.rvex h3 { margin: 0; font-size: var(--fs-base); }
 	.rvex p { margin: 2px 0 0; font-size: var(--fs-md); color: var(--mute); }
+	.brisk-mark { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; vertical-align: middle; background: var(--primary); color: var(--primary-foreground); }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);

@@ -286,9 +286,14 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 	if err != nil {
 		return w, err
 	}
-	// Ausdauer = alle Cardio-Teile (ein Topf seit 7. 12. 2026, wie weekSummary in stats.js)
+	// Ausdauer = alle Cardio-Teile (ein Topf seit 7. 12. 2026, wie weekSummary in stats.js); zügige zählen doppelt
+	// (seit 15. 12. 2026, BriskCardio)
 	for _, c := range cardio {
-		w.Zone2 += c.GetFloat("minutes")
+		m := c.GetFloat("minutes")
+		w.Zone2 += m
+		if BriskCardio(c.GetString("device"), c.GetString("role"), c.GetString("phase"), c.GetFloat("speed_kmh"), c.GetFloat("incline_pct"), c.GetFloat("watts"), c.GetFloat("spm")) {
+			w.Zone2 += m
+		}
 	}
 	outside, err := s.outsideMinutes(user.Id, from, to)
 	if err != nil {
@@ -337,9 +342,56 @@ func (s *Service) outsideMinutes(userID string, from, to time.Time) (float64, er
 	for _, r := range rows {
 		if ActivityCountsForWho(r.Kind, r.Intensity) {
 			sum += r.Minutes
+			if ActivityBrisk(r.Kind, r.Intensity) {
+				sum += r.Minutes
+			}
 		}
 	}
 	return sum, err
+}
+
+// ActivityBrisk entspricht isBriskActivity in web/src/lib/brisk.js: Eine zählende Aktivität zählt doppelt bei der
+// Stufe „anstrengend“ (relative Skala der WHO 2020, 7–8 von 10; 75 min anstrengend ≈ 150 min mittel).
+// Gemeinsame Testfälle: testdata/weekly_brisk.json.
+func ActivityBrisk(kind, intensity string) bool {
+	return intensity == "anstrengend" && ActivityCountsForWho(kind, intensity)
+}
+
+// BriskCardio entspricht isBriskCardio in web/src/lib/brisk.js: Ein Cardio-Teil mit Rolle Ausdauer zählt doppelt,
+// wenn sein eingetragener Gerätewert nach cardioMet (web/src/lib/energy.js, 2024 Adult Compendium) mindestens 6 MET
+// ergibt (WHO 2020: „vigorous“ ab 6 MET). Hier nur die daraus errechneten Schwellen je Gerät, mit derselben Rundung
+// (Tempo auf 0,1 km/h, Watt und Schritte/min ganz); Wert je Gerät und Rollenregel sind Setzungen der App (G).
+// Gemeinsame Testfälle: testdata/weekly_brisk.json.
+func BriskCardio(device, role, phase string, speed, incline, watts, spm float64) bool {
+	if role != "warm" && role != "main" && role != "cool" {
+		role = "main"
+		if phase == "aufwaermen" {
+			role = "warm"
+		}
+	}
+	if role != "main" {
+		return false
+	}
+	v := math.Round(speed*10) / 10
+	w := math.Round(watts)
+	switch device {
+	case "laufen", "laufband_laufen":
+		return speed > 0 && v >= 6.4 // 12028 · 6,5 MET ab 4,0 mph
+	case "laufband_gehen", "laufband":
+		if incline >= 1 { // Steigung ab 1 % überdeckt das Tempo: 17035 · 7,0 MET über 5 %
+			return incline > 5
+		}
+		return speed > 0 && v >= 7.2 // 17364 · 6,8 MET ab 4,5 mph
+	case "gehen":
+		return speed > 0 && v >= 7.2 // 17230 · 7,0 MET ab 4,5 mph
+	case "rad":
+		return watts > 0 && w >= 90 // 01220 · 6,0 MET
+	case "rudern":
+		return watts > 0 && w >= 100 // 02072 · 7,5 MET
+	case "crosstrainer":
+		return spm > 0 && math.Round(spm) >= 150 // 02049 · 9,0 MET „vigorous effort“ (Grenze selbst G)
+	}
+	return false
 }
 
 func (s *Service) weekly(user *core.Record, local time.Time) error {

@@ -168,6 +168,7 @@ down: Collection löschen
   - **anstrengend:** „deutlich anstrengend (etwa 7–8 von 10)“
 
   Die Kurzbeschreibungen vor der Klammer sind (G). Belegt sind nur die Zahlen.
+- **Revision 15. 12. 2026:** Anstrengende Minuten zählen jetzt doppelt (Wunsch des Nutzers; Konzept `ausdauer-anstrengend.md`). Der folgende Absatz ist der frühere Stand.
 - **Gewichtung 1 : 1** (G): WHO nennt „150–300 min of moderate intensity or 75–150 min of vigorous intensity, or an equivalent combination of MVPA“ [6] (am Original geprüft). Die App zählt anstrengende Minuten trotzdem einfach. So hält sie es schon heute beim Cardio im Studio, und ohne Puls ist die Stufe eine Selbsteinschätzung. Damit unterschätzt die App eher. Der Hinweis bleibt neutral, ohne Ampel.
 - **Nie Zone 2 und nie Wochen-Soll** (G, A4).
 - **kcal** wie `sessionEnergy` in `energy.js`: aktive kcal = MET × kg × h − eigener Grundumsatz im Zeitraum, als Bereich über den Standardfehler nach Schofield. Für „Sonstiges“ gibt es keine kcal. Die MET-Werte stammen aus dem **2024 Adult Compendium** (pacompendium.com, Kategorien Bicycling, Walking (enthält Hiking), Running, Water Activities; Codes, Werte und Beschreibungen am 4. 12. 2026 erneut am Original abgeglichen). In `energy.js` stehen sie als Konstante `OUTSIDE` mit Code (Beschreibungen wörtlich, Taylor-Kennungen weggelassen):
@@ -462,7 +463,7 @@ Grundlage: `freunde-e2e.md` (DEK je Konto, AES-GCM 256, `kid`, AAD bindet an Kon
 2. **Aktivitäten zählen nie zum Wochen-Soll und nie als Zone 2** – entschieden (Empfehlung), A4.
 3. **Aktivitäten zählen bei „Weitere Einheiten“ (Anzahl) und „Weiteres Cardio“/„gesamt“ (Minuten)** – entschieden (Empfehlung), wie im Musterbuch; ohne eigenes Diagramm-Segment (A8).
 4. **Kein Schalter „Zählt als Ausdauer“**, stattdessen eine berechnete Zeile nach WHO-Intensität (MET ≥ 3, bei „Sonstiges“ relative Skala) – entschieden (Empfehlung). Grund: Die Regel ist belegt [6], und ein Schalter wäre eine zusätzliche Frage ohne Nutzen (Einfach-Leitlinie). Abweichung vom Musterbuch, das den Schalter zeigt.
-5. **Anstrengende Minuten zählen 1 : 1** (G) – entschieden (Empfehlung), konservativ und gleich wie das Cardio im Studio.
+5. **Anstrengende Minuten zählen 1 : 1** (G) – entschieden (Empfehlung), konservativ und gleich wie das Cardio im Studio. **Revidiert 15. 12. 2026:** zählen doppelt, siehe `ausdauer-anstrengend.md`.
 6. **MET-Zuordnung je Art und Stufe** wie Tabelle 3.1.4, Strecke ohne Einfluss auf die kcal – entschieden (Empfehlung, G).
 7. **Keine Aktivitäten nach Apple Health, kein Puls und keine Trainingslast je Aktivität** – entschieden (Empfehlung), A5–A7.
 8. **Puls-Import aus Datei und HealthKit-Puls in der App verworfen** – entschieden (Empfehlung), P2/P3. Der Puls-Import ist damit durch #40 erledigt.

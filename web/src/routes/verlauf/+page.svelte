@@ -40,7 +40,10 @@
 	import { pickTips, tipContext, tipsState } from '$lib/tips';
 	import { VERLAUF_TABS } from '$lib/nav';
 	import { cardioParts, deviceTabs, inPeriod, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, pulseTrend, pulseTrendText, metricText, METRICS as CARDIO_METRICS, PERIODS } from '$lib/cardioStats';
-	import { detailsText, activityFields } from '$lib/cardio';
+	import { detailsText, activityFields, activityLabel as cardioLabel } from '$lib/cardio';
+	import { activityLabel as outsideLabel } from '$lib/activity';
+	import { isBriskCardio, briskValue, BRISK_FROM, briskWhy } from '$lib/brisk';
+	import WhySheet from '$lib/WhySheet.svelte';
 	import { cardioJourney, changeText, journeyWhy, goalWhy, metricParts, GOAL_WEEKS } from '$lib/cardioJourney';
 	import { bodyLog } from '$lib/body';
 	import InfoButton from '$lib/InfoButton.svelte';
@@ -172,11 +175,22 @@
 		}
 		return list.reduce((a, x) => ({ active: a.active + x.active, low: a.low + x.low, high: a.high + x.high }), { active: 0, low: 0, high: 0 });
 	});
+	// Zügig zählt doppelt (brisk.js): Info-Blatt mit den zügigen Teilen und anstrengenden Aktivitäten der Woche
+	let briskSheet = $state(null);
+	function briskOfWeek(k) {
+		const end = new Date(k.start);
+		end.setDate(end.getDate() + 7);
+		const inWeek = (v) => { const d = v instanceof Date ? v : new Date(String(v ?? '').replace(' ', 'T')); return d >= k.start && d < end; };
+		const parts = entries.filter((e) => inWeek(e.started)).flatMap((e) => e.cardio.filter(isBriskCardio))
+			.map((c) => ({ label: cardioLabel(c.device), minutes: c.minutes, value: briskValue(c), from: BRISK_FROM[c.device] }));
+		const acts = activities.filter((a) => inWeek(a.started) && a.counts && a.brisk).map((a) => ({ label: outsideLabel(a.type), minutes: a.duration }));
+		return briskWhy({ parts, acts });
+	}
 	// Kennzahlenzeile der Woche (V17 b): Kraft und Ausdauer (ein Topf seit 7. 12. 2026), ohne „–“; der Rest steht in den Akkordeons.
 	const weekKpis = $derived([
 		// Soll als Bezug darunter (N13): „120/40 min“ passte bei 360 px nicht in die Zelle
 		{ key: 'kraft', label: 'Kraft', value: String(now.kraft), lines: now.kraftSoll ? [`von ${now.kraftSoll}`] : [] },
-		{ key: 'zone2', label: 'Ausdauer', value: fmtNum(now.zone2, 0), unit: '\u00a0min', lines: [...(now.soll ? [`von ${now.soll}\u00a0min`] : []), ...(now.outside ? [`davon ${fmtNum(now.outside, 0)}\u00a0min sonstige Aktivitäten`] : [])] }
+		{ key: 'zone2', label: 'Ausdauer', value: fmtNum(now.zone2, 0), unit: '\u00a0min', lines: [...(now.soll ? [`von ${now.soll}\u00a0min`] : []), ...(now.extra ? [{ text: `davon ${fmtNum(now.extra, 0)}\u00a0min zügig ×2`, info: { label: 'Warum: zügig doppelt', onclick: () => (briskSheet = briskOfWeek(now)) } }] : []), ...(now.outside ? [`davon ${fmtNum(now.outside, 0)}\u00a0min sonstige Aktivitäten`] : [])] }
 	]);
 	// Teaser der Akkordeons: je ein Wert ohne Rechnen (N8)
 	const loadAvg = $derived(loadAverage(weeks, firstWeek));
@@ -660,7 +674,7 @@
 										<tr class:pending={k.pending}>
 											<td>{k.week}</td>
 											<td>{k.kraft}{k.kraftSoll ? `/${k.kraftSoll}` : ''}</td>
-											<td>{fmtNum(k.zone2, 0)}{k.soll ? `/${k.soll}` : ''}{#if k.outside}<small class="outs">davon {fmtNum(k.outside, 0)} sonstige</small>{/if}</td>
+											<td>{fmtNum(k.zone2, 0)}{k.soll ? `/${k.soll}` : ''}{#if k.extra}<small class="outs">davon {fmtNum(k.extra, 0)} zügig ×2</small>{/if}{#if k.outside}<small class="outs">davon {fmtNum(k.outside, 0)} sonstige</small>{/if}</td>
 											<td>{k.load ? fmtNum(k.load, 0) : '–'}</td>
 										</tr>
 									{/each}
@@ -671,7 +685,7 @@
 							<p class="mute small">
 								Soll aus deinem Wochenplan: {now.kraftSoll}× Kraft und {now.soll} min Ausdauer pro Woche (Tage mit „Bonus“ zählen nicht).
 								{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
-								Zur Ausdauer zählen alle Cardio-Minuten deiner Einheiten (auch Aufwärmen und Cool-down) und sonstige Aktivitäten ab mittlerer Anstrengung (WHO; „Sonstiges“ ab „mittel“). Sie zählen auch zum Soll; der WHO-Richtwert ist 150 min pro Woche.
+								Zur Ausdauer zählen alle Cardio-Minuten deiner Einheiten (auch Aufwärmen und Cool-down) und sonstige Aktivitäten ab mittlerer Anstrengung (WHO; „Sonstiges“ ab „mittel“). Zügige Minuten zählen doppelt: am Gerät mit eingetragenem Tempo, Watt, Schritten pro Minute oder Steigung über der Grenze, bei Aktivitäten „anstrengend“ (WHO: 75 min zügig entsprechen 150 min). Sie zählen auch zum Soll; der WHO-Richtwert ist 150 min pro Woche.
 							</p>
 						</Disclosure>
 					</Disclosure>
@@ -876,6 +890,7 @@
 		<MonthSheet open={monthOpen} row={monthRowV} offers={monthOffers} onchoose={chooseMonth} onclose={() => (monthOpen = false)} />
 		<YearSheet open={yearOpen} year={yearView.year} cards={yearView.cards} calm={yearView.calm} onclose={() => (yearOpen = false)} />
 		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} onclose={() => (milesOpen = false)} />
+		<WhySheet item={briskSheet} onclose={() => (briskSheet = null)} onok={() => (briskSheet = null)} />
 		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} {onextend} {onend} onclose={() => (streakOpen = false)} />
 		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">CSV-Export in den Einstellungen</a></p>{/if}
 	{/if}

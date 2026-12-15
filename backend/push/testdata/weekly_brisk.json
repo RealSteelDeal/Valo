@@ -1,0 +1,429 @@
+{
+	"_": "Gemeinsame Testfälle „zügig zählt doppelt“ (Konzept docs/konzepte/ausdauer-anstrengend.md): gelesen von web/tests/unit/brisk.test.js (brisk.js) und backend/push/push_test.go (BriskCardio, ActivityBrisk). Felder wie cardio_logs; fehlende Felder = 0 bzw. leer. brisk = Teil zählt doppelt.",
+	"cardio": [
+		{
+			"name": "laufband_laufen 9 km/h",
+			"device": "laufband_laufen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 9,
+			"brisk": true
+		},
+		{
+			"name": "laufband_laufen 6,4 km/h",
+			"device": "laufband_laufen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 6.4,
+			"brisk": true
+		},
+		{
+			"name": "laufband_laufen 6,3 km/h",
+			"device": "laufband_laufen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 6.3,
+			"brisk": false
+		},
+		{
+			"name": "laufband_laufen 6,35 km/h rundet auf 6,4",
+			"device": "laufband_laufen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 6.35,
+			"brisk": true
+		},
+		{
+			"name": "laufband_laufen ohne Tempo",
+			"device": "laufband_laufen",
+			"role": "main",
+			"minutes": 15,
+			"brisk": false
+		},
+		{
+			"name": "laufband_laufen nur Steigung",
+			"device": "laufband_laufen",
+			"role": "main",
+			"minutes": 15,
+			"incline_pct": 12,
+			"brisk": false
+		},
+		{
+			"name": "laufen 10 km/h",
+			"device": "laufen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 10,
+			"brisk": true
+		},
+		{
+			"name": "laufband_gehen 7,2 km/h",
+			"device": "laufband_gehen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 7.2,
+			"brisk": true
+		},
+		{
+			"name": "laufband_gehen 7,1 km/h",
+			"device": "laufband_gehen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 7.1,
+			"brisk": false
+		},
+		{
+			"name": "laufband_gehen 5 % Steigung",
+			"device": "laufband_gehen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 5,
+			"incline_pct": 5,
+			"brisk": false
+		},
+		{
+			"name": "laufband_gehen 5,1 % Steigung",
+			"device": "laufband_gehen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 5,
+			"incline_pct": 5.1,
+			"brisk": true
+		},
+		{
+			"name": "laufband_gehen 2 % mit 7,5 km/h: Steigung zählt",
+			"device": "laufband_gehen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 7.5,
+			"incline_pct": 2,
+			"brisk": false
+		},
+		{
+			"name": "laufband_gehen 0,5 % mit 7,5 km/h: Tempo zählt",
+			"device": "laufband_gehen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 7.5,
+			"incline_pct": 0.5,
+			"brisk": true
+		},
+		{
+			"name": "laufband_gehen nur Steigung 8 %",
+			"device": "laufband_gehen",
+			"role": "main",
+			"minutes": 15,
+			"incline_pct": 8,
+			"brisk": true
+		},
+		{
+			"name": "Altwert laufband 7,5 km/h",
+			"device": "laufband",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 7.5,
+			"brisk": true
+		},
+		{
+			"name": "Altwert laufband 6,5 km/h (Geh-Tabelle)",
+			"device": "laufband",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 6.5,
+			"brisk": false
+		},
+		{
+			"name": "gehen draußen 7,2 km/h",
+			"device": "gehen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 7.2,
+			"brisk": true
+		},
+		{
+			"name": "gehen draußen 7,1 km/h",
+			"device": "gehen",
+			"role": "main",
+			"minutes": 15,
+			"speed_kmh": 7.1,
+			"brisk": false
+		},
+		{
+			"name": "rad 90 W",
+			"device": "rad",
+			"role": "main",
+			"minutes": 15,
+			"watts": 90,
+			"brisk": true
+		},
+		{
+			"name": "rad 89 W",
+			"device": "rad",
+			"role": "main",
+			"minutes": 15,
+			"watts": 89,
+			"brisk": false
+		},
+		{
+			"name": "rad 89,6 W rundet auf 90",
+			"device": "rad",
+			"role": "main",
+			"minutes": 15,
+			"watts": 89.6,
+			"brisk": true
+		},
+		{
+			"name": "rad ohne Watt",
+			"device": "rad",
+			"role": "main",
+			"minutes": 15,
+			"rpm": 95,
+			"brisk": false
+		},
+		{
+			"name": "rudern 100 W",
+			"device": "rudern",
+			"role": "main",
+			"minutes": 15,
+			"watts": 100,
+			"brisk": true
+		},
+		{
+			"name": "rudern 99 W",
+			"device": "rudern",
+			"role": "main",
+			"minutes": 15,
+			"watts": 99,
+			"brisk": false
+		},
+		{
+			"name": "crosstrainer 150 Schritte/min",
+			"device": "crosstrainer",
+			"role": "main",
+			"minutes": 15,
+			"spm": 150,
+			"brisk": true
+		},
+		{
+			"name": "crosstrainer 149 Schritte/min",
+			"device": "crosstrainer",
+			"role": "main",
+			"minutes": 15,
+			"spm": 149,
+			"brisk": false
+		},
+		{
+			"name": "crosstrainer 149,5 rundet auf 150",
+			"device": "crosstrainer",
+			"role": "main",
+			"minutes": 15,
+			"spm": 149.5,
+			"brisk": true
+		},
+		{
+			"name": "crosstrainer nur Stufe und Watt",
+			"device": "crosstrainer",
+			"role": "main",
+			"minutes": 15,
+			"level": 15,
+			"watts": 250,
+			"brisk": false
+		},
+		{
+			"name": "stepper",
+			"device": "stepper",
+			"role": "main",
+			"minutes": 15,
+			"brisk": false
+		},
+		{
+			"name": "gemischt",
+			"device": "gemischt",
+			"role": "main",
+			"minutes": 15,
+			"brisk": false
+		},
+		{
+			"name": "leeres Gerät mit Watt",
+			"device": "",
+			"role": "main",
+			"minutes": 15,
+			"watts": 200,
+			"brisk": false
+		},
+		{
+			"name": "Aufwärmen 9 km/h",
+			"device": "laufband_laufen",
+			"role": "warm",
+			"minutes": 15,
+			"speed_kmh": 9,
+			"brisk": false
+		},
+		{
+			"name": "Cool-down 9 km/h",
+			"device": "laufband_laufen",
+			"role": "cool",
+			"minutes": 15,
+			"speed_kmh": 9,
+			"brisk": false
+		},
+		{
+			"name": "Altzeile phase aufwaermen 9 km/h",
+			"device": "laufband_laufen",
+			"phase": "aufwaermen",
+			"minutes": 10,
+			"speed_kmh": 9,
+			"brisk": false
+		},
+		{
+			"name": "Altzeile phase ausdauer 9 km/h",
+			"device": "laufband_laufen",
+			"phase": "ausdauer",
+			"minutes": 10,
+			"speed_kmh": 9,
+			"brisk": true
+		}
+	],
+	"activities": [
+		[
+			"gehen",
+			"leicht",
+			false
+		],
+		[
+			"gehen",
+			"mittel",
+			false
+		],
+		[
+			"gehen",
+			"anstrengend",
+			true
+		],
+		[
+			"gehen",
+			"",
+			false
+		],
+		[
+			"rad",
+			"leicht",
+			false
+		],
+		[
+			"rad",
+			"mittel",
+			false
+		],
+		[
+			"rad",
+			"anstrengend",
+			true
+		],
+		[
+			"rad",
+			"",
+			false
+		],
+		[
+			"laufen",
+			"leicht",
+			false
+		],
+		[
+			"laufen",
+			"mittel",
+			false
+		],
+		[
+			"laufen",
+			"anstrengend",
+			true
+		],
+		[
+			"laufen",
+			"",
+			false
+		],
+		[
+			"schwimmen",
+			"leicht",
+			false
+		],
+		[
+			"schwimmen",
+			"mittel",
+			false
+		],
+		[
+			"schwimmen",
+			"anstrengend",
+			true
+		],
+		[
+			"schwimmen",
+			"",
+			false
+		],
+		[
+			"wandern",
+			"leicht",
+			false
+		],
+		[
+			"wandern",
+			"mittel",
+			false
+		],
+		[
+			"wandern",
+			"anstrengend",
+			true
+		],
+		[
+			"wandern",
+			"",
+			false
+		],
+		[
+			"sonstiges",
+			"leicht",
+			false
+		],
+		[
+			"sonstiges",
+			"mittel",
+			false
+		],
+		[
+			"sonstiges",
+			"anstrengend",
+			true
+		],
+		[
+			"sonstiges",
+			"",
+			false
+		],
+		[
+			"unbekannt",
+			"leicht",
+			false
+		],
+		[
+			"unbekannt",
+			"mittel",
+			false
+		],
+		[
+			"unbekannt",
+			"anstrengend",
+			false
+		],
+		[
+			"unbekannt",
+			"",
+			false
+		]
+	]
+}

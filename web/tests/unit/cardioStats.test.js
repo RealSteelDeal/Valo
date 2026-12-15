@@ -115,7 +115,9 @@ test('„Zuletzt“ und Tipp: jüngster Teil mit Werten; Geräte mit 3 Teilen oh
 
 test('Datenschutz: Cardio-Werte nie in Mitteilungen, Push oder Apple Health', () => {
 	for (const f of ['push.js', 'localNotify.js', 'health.js']) {
-		const src = readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8');
+		// Ausnahme (15. 12. 2026): Der Wochenrückblick lädt Tempo, Steigung, Watt und Schritte/min nur, um zügige Minuten
+		// doppelt zu zählen (brisk.js); im Text stehen weiter nur Minuten (localNotify.test.js).
+		const src = readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8').replace("fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,spm'", '');
 		assert.ok(!/cardioStats|\bspm\b|\brpm\b|\bsteps\b|\blevel\b/.test(src), f);
 	}
 	assert.ok(Object.values(METRICS).every((m) => m.label && m.title));

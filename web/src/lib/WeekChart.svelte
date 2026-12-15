@@ -4,6 +4,9 @@
 
 	/** weeks: Ergebnis von weekSummary(), älteste zuerst; ein Balken Ausdauer je Woche (ein Topf seit 7. 12. 2026) */
 	let { weeks } = $props();
+	// Zuschlag für zügige Minuten (brisk.js): eigener, schraffierter Abschnitt oben auf dem Balken (Muster, nicht nur Farbe)
+	const anyExtra = $derived(weeks.some((k) => (k.extra || 0) > 0));
+	const uid = $props.id();
 
 	let w = $state(340);
 	let active = $state(null);
@@ -42,7 +45,8 @@
 		const last = weeks[weeks.length - 1];
 		if (!last) return '';
 		const avg = Math.round(weeks.reduce((n, k) => n + k.zone2, 0) / weeks.length);
-		return `: zuletzt ${last.zone2}${last.soll ? ` von ${last.soll}` : ''}\u00a0min, Ø ${avg}\u00a0min je Woche, WHO ${WHO_MINUTES}\u00a0min`;
+		const extra = last.extra ? `, davon ${last.extra}\u00a0min Zuschlag für zügige Minuten` : '';
+		return `: zuletzt ${last.zone2}${last.soll ? ` von ${last.soll}` : ''}\u00a0min${extra}, Ø ${avg}\u00a0min je Woche, WHO ${WHO_MINUTES}\u00a0min`;
 	});
 	// Breite nach Inhalt (gemessen), damit „Wert: n min“ nicht nach dem Doppelpunkt umbricht; am Rand der Fläche bleiben.
 	let tipW = $state(160);
@@ -53,6 +57,7 @@
 	<li><i class="sw z2"></i>Ausdauer</li>
 	<li><i class="ln"></i>Soll Ausdauer</li>
 	<li><i class="ln who"></i>WHO 150</li>
+	{#if anyExtra}<li><i class="sw hatch"></i>Zügig, zählt doppelt</li>{/if}
 </ul>
 <div class="chart" bind:clientWidth={w}>
 	<!-- Diagramm als Bild mit Tastatur (tabindex, keydown) und Zeigen per Finger/Maus -->
@@ -69,6 +74,9 @@
 		onkeydown={key}
 		onblur={() => (active = null)}
 	>
+		{#if anyExtra}
+			<defs><pattern id="hatch-{uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-bg" width="6" height="6" /><line class="hatch-ln" x1="0" y1="0" x2="0" y2="6" /></pattern></defs>
+		{/if}
 		{#each ticks as t (t)}
 			<line class="gridline" x1={P.l} x2={w - P.r} y1={y(t)} y2={y(t)} />
 			<text class="ax" x={P.l - 6} y={y(t) + 4} text-anchor="end">{t}</text>
@@ -76,8 +84,12 @@
 		{#each weeks as k, i (k.key)}
 			{@const z = hgt(k.zone2)}
 			{#if active === i}<rect class="hl" x={cx(i) - band / 2 + 2} y={P.t} width={Math.max(0, band - 4)} height={H - P.t - P.b} rx="6" />{/if}
-			{#if k.zone2 > 0}
-				<path class="z2" class:pending={k.pending} d={topRounded(cx(i) - bw / 2, y(k.zone2), bw, z)} />
+			{@const ex = Math.min(k.extra || 0, k.zone2)}
+			{#if k.zone2 - ex > 0}
+				<path class="z2" class:pending={k.pending} d={topRounded(cx(i) - bw / 2, y(k.zone2 - ex), bw, z - hgt(ex))} />
+			{/if}
+			{#if ex > 0}
+				<rect class:pending={k.pending} x={cx(i) - bw / 2} y={y(k.zone2)} width={bw} height={Math.max(0, hgt(ex) - 1.5)} rx="4" fill="url(#hatch-{uid})" />
 			{/if}
 			{#if weeks.length <= 5 || (weeks.length - 1 - i) % 2 === 0}
 				<text class="ax" x={cx(i)} y={H - 8} text-anchor="middle">KW {k.week}</text>
@@ -95,6 +107,7 @@
 		<div class="tip" style="left:{tipLeft}px" role="status" bind:offsetWidth={tipW}>
 			<b>KW {k.week} · ab {fmtShort(k.start)}</b>
 			<span>{k.soll ? `Ausdauer: ${k.zone2} von ${k.soll} min` : `Ausdauer: ${k.zone2} min`}</span>
+			{#if k.extra}<span class="outs">davon zügig doppelt gezählt:&nbsp;{k.extra}&nbsp;min</span>{/if}
 			{#if k.outside}<span class="outs">davon sonstige Aktivitäten:&nbsp;{k.outside}&nbsp;min</span>{/if}
 			{#if k.pending}<span class="pend">inkl. noch nicht hochgeladen</span>{/if}
 		</div>
@@ -106,6 +119,9 @@
 	.legend li { display: flex; align-items: center; gap: 6px; }
 	.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 	.sw.z2 { background: var(--c-z2); }
+	.sw.hatch { background: repeating-linear-gradient(135deg, var(--c-z2) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px var(--c-z2); }
+	.hatch-bg { fill: var(--c-z2); opacity: .28; }
+	.hatch-ln { stroke: var(--c-z2); stroke-width: 3; }
 	.ln { width: 16px; border-top: 2px solid var(--ink); display: inline-block; }
 	.ln.who { border-top: 1px solid var(--mute); }
 	.chart { position: relative; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
