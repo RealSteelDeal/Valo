@@ -284,9 +284,9 @@ test('Unterüberschriften in Karten unter einem Abschnittstitel sind Stufe 3 (Ei
 	const page = read('src/routes/einstellungen/+page.svelte');
 	assert.doesNotMatch(page, /class="tl-card-title"/);
 	// Seit E2 (V10 a) sind die Abschnitte Akkordeons (Titel Stufe 3): Unterüberschriften darin sind h4
-	for (const t of ['Hell oder dunkel', 'Pulsgurt', 'Apple Health', 'Scheiben-Übungen', 'Auf diesem Gerät', 'Was soll sich melden?']) assert.match(page, new RegExp(`<h4[^>]*class="tl-group-label[^"]*">${t.replace('?', '\\?')}</h4>`), t);
-	// „Verfügbare Scheiben“ ist der Titel eines aufklappbaren Bereichs (Ebene 3), keine Überschrift
-	assert.match(page, /<span id="plates-avail">Verfügbare Scheiben<\/span>/);
+	for (const t of ['Hell oder dunkel', 'Pulsgurt', 'Apple Health', 'Verfügbare Scheiben', 'Übungen', 'Auf diesem Gerät', 'Was soll sich melden?']) assert.match(page, new RegExp(`<h4[^>]*class="tl-group-label[^"]*">${t.replace('?', '\\?')}</h4>`), t);
+	// Seit L-Z01 eigenes Akkordeon „Scheiben und Gewichte“: „Verfügbare Scheiben“ und „Übungen“ sind Gruppen darin
+	assert.match(page, /title="Scheiben und Gewichte"/);
 	assert.doesNotMatch(page, /<h3/);
 });
 

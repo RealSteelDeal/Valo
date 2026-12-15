@@ -19,6 +19,8 @@ export function plateDefault(ex) {
 	if (keys.includes('langhantel')) return { ...DEFAULT_SETUP };
 	if (keys.includes('sz')) return { base: 10, sides: 2 };
 	if (keys.includes('kurzhantel') && !keys.includes('kettlebell')) return { base: 2, sides: 2 };
+	// (F) Faustregel, fachlich nicht geprüft (L-Z01): Maschine bzw. Schlitten ohne Leergewicht; der Nutzer ändert es
+	if (keys.includes('maschine')) return { base: 0, sides: 2 };
 	return { ...DEFAULT_SETUP };
 }
 const MAX_EX = 200;

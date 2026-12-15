@@ -22,7 +22,12 @@
 	import ThemePicker from '$lib/ThemePicker.svelte';
 	import ColorSettings from '$lib/ColorSettings.svelte';
 	import { soundEnabled, warnEnabled, setSound, setWarn, unlockAudio, beep, speechEnabled, setSpeech, speechSupported, say } from '$lib/sound';
-	import { plates, PLATE_CHOICES, setAvailable, setPlateSetup } from '$lib/plates';
+	import { plates, PLATE_CHOICES, setAvailable } from '$lib/plates';
+	import { loadSteps } from '$lib/loadsteps';
+	import { gearRows, gearTeaser } from '$lib/gearSetup';
+	import GearSheet from '$lib/GearSheet.svelte';
+	import ExercisePicker from '$lib/ExercisePicker.svelte';
+	import { trackingOf } from '$lib/exercises';
 	import { coach, coachSummary } from '$lib/coach';
 	import { toaster } from '$lib/toast.svelte.js';
 	import UndoToast from '$lib/UndoToast.svelte';
@@ -291,11 +296,17 @@
 		plateCfg = setAvailable(on ? plateCfg.avail.filter((x) => x !== p) : [...plateCfg.avail, p]);
 	}
 	const exName = (key) => catalog.exercises.find((e) => e.key === key)?.name || key;
-	const plateRows = $derived(Object.entries(plateCfg.ex).map(([key, v]) => ({ key, name: exName(key), ...v })).sort((a, b) => a.name.localeCompare(b.name, 'de')));
-	function removePlates(row) {
-		const prev = { base: row.base, sides: row.sides };
-		plateCfg = setPlateSetup(row.key, null);
-		toast.show(`${row.name} entfernt`, () => { plateCfg = setPlateSetup(row.key, prev); });
+	// Scheiben und Gewichte (L-Z01, Leitentscheidung G05 C): eingerichtete Übungen; Tipp öffnet das Sheet „Gewicht“,
+	// „Übung einrichten“ erst den Picker (Kraft-Übungen mit Gewicht), danach dasselbe Sheet
+	let stepCfg = $state(loadSteps.get());
+	const gearList = $derived(gearRows({ plates: plateCfg, steps: stepCfg }, exName));
+	let gearFor = $state(null);
+	let gearPick = $state(false);
+	const gearable = (e) => e.kind !== 'cardio' && ['weight_reps', 'assisted'].includes(trackingOf(e));
+	const gearEx = (key) => { const e = catalog.exercises.find((x) => x.key === key); return e ? { ...e, tracking: trackingOf(e) } : { key, name: key, tracking: 'weight_reps' }; };
+	function pickGear(keys) {
+		gearPick = false;
+		if (keys[0]) gearFor = gearEx(keys[0]);
 	}
 
 	// Tipps (am Konto, users.tips): Hauptschalter, Kategorien, Ausgeblendete zurücksetzen.
@@ -380,6 +391,8 @@
 		loadCatalog().then((c) => (catalog = c)).catch(() => {});
 		const unPlates = plates.on((v) => (plateCfg = v));
 		plates.sync();
+		const unSteps = loadSteps.on((v) => (stepCfg = v));
+		loadSteps.sync();
 		refreshVaultStatus().then(() => (vaultSt = vaultStatus()));
 		const unVault = onVaultChange(() => (vaultSt = vaultStatus()));
 		const unCoach = coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; });
@@ -393,7 +406,7 @@
 		window.addEventListener('tl-mode', onMode);
 		openFromHash();
 		window.addEventListener('hashchange', openFromHash);
-		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unCoach(); unTips(); unProg(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unCoach(); unTips(); unProg(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -404,6 +417,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
+	import Disc from '@lucide/svelte/icons/disc';
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 	import { progress as progressField } from '$lib/progressField';
 	import { listIn, listOut, listFlip } from '$lib/motion';
@@ -431,8 +445,8 @@
 	// Eine Seite mit vier Gruppen (Verschlanken N14, V10 a): je Zeile ein Link oder ein Akkordeon mit Kurzfassung des
 	// Stands; Handlungsbedarf als Markierung im Teaser. Anker öffnen ihr Akkordeon (auch #pulsgurt/#health-puls im
 	// Akkordeon „Puls & Verbindungen“) und scrollen zum Ziel.
-	let acc = $state({ koerperprofil: false, puls: false, studio: false, tipps: false, mitteilungen: false, darstellung: false, anmeldung: false, freunde: false, datenschutz: false, daten: false, 'konto-loeschen': false });
-	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls', konto: 'anmeldung', export: 'daten', erfolge: 'tipps', scheiben: 'studio' };
+	let acc = $state({ koerperprofil: false, puls: false, studio: false, scheiben: false, tipps: false, mitteilungen: false, darstellung: false, anmeldung: false, freunde: false, datenschutz: false, daten: false, 'konto-loeschen': false });
+	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls', konto: 'anmeldung', export: 'daten', erfolge: 'tipps' };
 	async function openFromHash() {
 		const id = decodeURIComponent(location.hash.slice(1));
 		const key = HASH_ACC[id] || (id in acc ? id : null);
@@ -488,7 +502,6 @@
 	const consentTeaser = $derived(consentV ? `Gesundheitsangaben ${hasB(consentV) ? 'an' : isLegacyAccount(authRec) && !consentV.b ? 'wie bisher' : 'aus'} · Einwilligungen und Erklärung` : 'Einwilligungen und Datenschutzerklärung');
 
 	let hri = $state({ show: false, exists: false, open: 0 });
-	const plural = (n, one, many) => `${n}\u00a0${n === 1 ? one : many}`;
 	const profTeaser = $derived(profLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : profileLine(prof, profErr) || 'Noch nicht ausgefüllt');
 	const profFlags = $derived(profState === 'ungültig' && profFrom === 'body' ? [{ text: 'Eingabe prüfen – nicht gespeichert', tone: 'error' }] : profState === 'lokal' ? [{ text: 'Noch nicht übertragen', tone: 'info' }] : []);
 	const pulsTeaser = $derived([
@@ -503,7 +516,8 @@
 		hri.open ? { text: hri.open === 1 ? '1 offener Puls-Import' : `${hri.open} offene Puls-Importe`, tone: 'info' } : null,
 		weightHint ? { text: 'Health: Gewicht zum Übernehmen', tone: 'info' } : null
 	].filter(Boolean));
-	const studioTeaser = $derived(`Ton ${soundOn ? 'an' : 'aus'} · Vorwarnung ${soundOn && warnOn ? 'an' : 'aus'}${canSpeak && speechOn ? ' · Ansage an' : ''} · ${plural(plateCfg.avail.length, 'Scheibe', 'Scheiben')}${plateRows.length ? ` · ${plural(plateRows.length, 'Scheiben-Übung', 'Scheiben-Übungen')}` : ''}`);
+	const studioTeaser = $derived(`Ton ${soundOn ? 'an' : 'aus'} · Vorwarnung ${soundOn && warnOn ? 'an' : 'aus'}${canSpeak && speechOn ? ' · Ansage an' : ''}`);
+	const gearAccTeaser = $derived(gearTeaser({ plates: plateCfg, steps: stepCfg }));
 	const catsOn = $derived(ACTIVE_TIP_CATS.filter((c) => catOn(tipsV, c.key)).length);
 	const catsText = $derived(catsOn === ACTIVE_TIP_CATS.length ? `alle ${ACTIVE_TIP_CATS.length} Arten` : `${catsOn} von ${ACTIVE_TIP_CATS.length} Arten`);
 	// Schalter „Erfolge zeigen“ (Erfolge K1): am Konto (`users.progress.show`), alle Geräte gleich, sofort gespeichert
@@ -680,28 +694,30 @@
 				<SettingRow title="Vorwarnung 3 Sekunden vorher" help="Ein kurzer, tieferer Ton kurz vor dem Ende." checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
 				{#if canSpeak}<SettingRow title="Ansage am Pausenende" help="Sagt die nächste Übung an, etwa über Kopfhörer, solange die Einheit offen ist." checked={speechOn} onchange={(e) => toggleSpeech(e.currentTarget.checked)} />{/if}
 			</div>
+		</Disclosure>
+
+		<Disclosure variant="teaser" id="scheiben" level={3} icon={Disc} title="Scheiben und Gewichte" teaser={gearAccTeaser} bind:open={acc.scheiben}>
 			<div class="plates">
-				<h4 class="tl-group-label">Scheiben-Übungen</h4>
-				{#if plateRows.length}
-					<ul class="prows">
-						{#each plateRows as r (r.key)}
-							<li in:listIn out:listOut animate:listFlip><span><b>{r.name}</b><small>Leergewicht {fmtKg(r.base)} kg · {r.sides === 1 ? 'eine Seite' : 'beide Seiten'}</small></span><button aria-label="Entfernen: Scheibenrechner für {r.name}" onclick={() => removePlates(r)}>Entfernen</button></li>
+				<h4 id="plates-avail" class="tl-group-label">Verfügbare Scheiben</h4>
+				<p class="mute">Für den Scheibenrechner: Antippen wählt ab oder dazu (kg je Scheibe).</p>
+				<div class="pchips" role="group" aria-labelledby="plates-avail">
+					{#each PLATE_CHOICES as p (p)}
+						{@const on = plateCfg.avail.includes(p)}
+						<Chip pressed={on} label="{fmtKg(p)} kg" aria-disabled={on && plateCfg.avail.length === 1 ? 'true' : undefined} onclick={() => togglePlate(p)}>{fmtKg(p)}</Chip>
+					{/each}
+				</div>
+				{#if plateHint}<Message class="msg" text={plateHint} />{/if}
+				<h4 class="tl-group-label">Übungen</h4>
+				{#if gearList.length}
+					<ul class="prows" data-gear-list>
+						{#each gearList as r (r.key)}
+							<li in:listIn out:listOut animate:listFlip><button type="button" class="gearrow" onclick={() => (gearFor = gearEx(r.key))}><span><b>{r.name}</b><small>{r.line}</small></span><ChevronRight aria-hidden="true" /></button></li>
 						{/each}
 					</ul>
 				{:else}
-					<p class="mute">Noch keine. Einrichten in der Einheit über das Menü einer Übung, „Scheibenrechner“.</p>
+					<p class="mute">Noch keine eingerichtet. Ohne Einrichtung steigert die App in Schritten zu 2,5&nbsp;kg.</p>
 				{/if}
-				<Disclosure id="scheiben" open={plateRows.length > 0}>
-					{#snippet summary()}<span id="plates-avail">Verfügbare Scheiben</span>{' · '}<span class="sumv">{plateCfg.avail.length} von {PLATE_CHOICES.length}</span>{/snippet}
-					<p class="mute">Für den Scheibenrechner: Antippen wählt ab oder dazu (kg je Scheibe).</p>
-					<div class="pchips" role="group" aria-labelledby="plates-avail">
-						{#each PLATE_CHOICES as p (p)}
-							{@const on = plateCfg.avail.includes(p)}
-							<Chip pressed={on} label="{fmtKg(p)} kg" aria-disabled={on && plateCfg.avail.length === 1 ? 'true' : undefined} onclick={() => togglePlate(p)}>{fmtKg(p)}</Chip>
-						{/each}
-					</div>
-					{#if plateHint}<Message class="msg" text={plateHint} />{/if}
-				</Disclosure>
+				<button type="button" class="secondary" onclick={() => (gearPick = true)}>Übung einrichten</button>
 			</div>
 		</Disclosure>
 
@@ -844,6 +860,9 @@
 	</div></div>
 </main>
 
+<GearSheet open={!!gearFor} ex={gearFor} onclose={() => (gearFor = null)} />
+<ExercisePicker open={gearPick} mode="replace" title="Übung einrichten" exercises={catalog.exercises.filter(gearable)} uid={pb.authStore.record?.id || ''} onpick={pickGear} onclose={() => (gearPick = false)} />
+
 <PasswordSheet open={pwOpen} {online} onclose={() => (pwOpen = false)} ondone={passwordDone} />
 <DeleteAccountSheet open={delOpen} {online} onclose={() => (delOpen = false)} onexport={toExport} />
 
@@ -907,7 +926,7 @@
 	.appearance { display: grid; gap: 10px; }
 	.appearance h4, .appearance p { margin: 0; }
 	.appearance p { font-size: var(--fs-md); }
-	.plates { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+	.plates { display: grid; gap: 8px; }
 	.plates h4 { margin: 0; }
 	.plates p { margin: 0; font-size: var(--fs-md); }
 	.sumv { font-weight: 400; color: var(--muted-foreground); }
@@ -920,5 +939,7 @@
 	.prows span { display: grid; min-width: 0; }
 	.prows b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 	.prows small { font-size: var(--fs-sm); color: var(--mute); }
-	.prows button { flex: none; background: transparent; color: var(--destructive-ink); }
+	.prows .gearrow { flex: 1; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0; border: 0; background: transparent; color: var(--foreground); text-align: left; font: inherit; }
+	.prows .gearrow :global(svg) { width: 18px; height: 18px; flex: none; color: var(--muted-foreground); }
+	.plates > .secondary { justify-self: start; }
 </style>

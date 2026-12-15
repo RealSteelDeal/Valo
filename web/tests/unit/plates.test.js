@@ -90,6 +90,6 @@ test('plateDefault: Vorbelegung beim Einschalten je Ausrüstung', async () => {
 	assert.deepEqual(plateDefault({ key: 'kh_bank', gear: ['kurzhantel', 'bank'] }), { base: 2, sides: 2 });
 	assert.deepEqual(plateDefault({ key: 'gs', gear: [['kurzhantel', 'kettlebell']] }), { base: 20, sides: 2 }, 'Kettlebell möglich: keine Griff-Vorgabe');
 	assert.deepEqual(plateDefault({ key: 'lh_landmine', gear: ['langhantel'] }), { base: 0, sides: 1 });
-	assert.deepEqual(plateDefault({ key: 'bp', gear: ['maschine'] }), { base: 20, sides: 2 });
+	assert.deepEqual(plateDefault({ key: 'bp', gear: ['maschine'] }), { base: 0, sides: 2 }, 'Maschine/Schlitten ohne Leergewicht (F, L-Z01)');
 	assert.deepEqual(plateDefault(undefined), { base: 20, sides: 2 });
 });
