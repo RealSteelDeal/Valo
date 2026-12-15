@@ -10,6 +10,7 @@ import (
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/mailer"
 )
 
 func newApp(t *testing.T) core.App {
@@ -121,6 +122,7 @@ func TestMails(t *testing.T) {
 	app := newApp(t)
 	su := superusers(t, app)
 	su.OTP.EmailTemplate = oldMails[0]
+	su.AuthAlert.EmailTemplate = v1AlertMail
 	if err := app.Save(su); err != nil {
 		t.Fatal(err)
 	}
@@ -130,6 +132,9 @@ func TestMails(t *testing.T) {
 	}
 	own := core.EmailTemplate{Subject: "Eigener Betreff", Body: "<p>eigen {TOKEN}</p>"}
 	users.ResetPasswordTemplate = own
+	// englische Vorgabe einer älteren Version mit eingesetztem altem Namen (so kam sie am 14. 12. 2026 an)
+	users.VerificationTemplate = core.EmailTemplate{Subject: "Verify your Trainingslog email",
+		Body: "<p>Hello,</p><p>Thank you for joining us at Trainingslog.</p><p><a href=\"{ACTION_URL}\">Verify</a></p>"}
 	if err := app.Save(users); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +148,8 @@ func TestMails(t *testing.T) {
 		"su otp": su.OTP.EmailTemplate, "su alert": su.AuthAlert.EmailTemplate,
 		"users verify": users.VerificationTemplate, "users otp": users.OTP.EmailTemplate, "users alert": users.AuthAlert.EmailTemplate,
 	} {
-		if !strings.Contains(tpl.Subject, "{APP_NAME}:") || strings.Contains(tpl.Body, "Hello") || !strings.Contains(tpl.Body, "Hallo,") {
+		if !strings.HasSuffix(strings.Fields(tpl.Subject)[1], "Valo:") || strings.Contains(tpl.Body, "Hello") || !strings.Contains(tpl.Body, "Hallo,") ||
+			strings.Contains(tpl.Subject+tpl.Body, "Trainingslog") || strings.Contains(tpl.Subject+tpl.Body, "{APP_NAME}") {
 			t.Fatalf("%s nicht deutsch: %q", name, tpl.Subject)
 		}
 	}
@@ -154,7 +160,51 @@ func TestMails(t *testing.T) {
 	if !same(users.ResetPasswordTemplate, own) {
 		t.Fatal("eigene Vorlage überschrieben")
 	}
+	if s := app.Settings().Meta; s.AppName != "Valo" || s.SenderName != "Valo" {
+		t.Fatalf("Namen nicht nachgezogen: %q, %q", s.AppName, s.SenderName)
+	}
 	if changed, err := Mails(app); err != nil || changed {
 		t.Fatal("zweiter Lauf hat geändert")
+	}
+}
+
+// Ein eigener Anwendungsname bleibt; nur Vorgabe und alter Name werden zu „Valo“.
+func TestMailsKeepOwnName(t *testing.T) {
+	app := newApp(t)
+	s := app.Settings()
+	s.Meta.AppName = "Mein Studio"
+	s.Meta.SenderName = "Trainingslog"
+	if err := app.Save(s); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Mails(app); err != nil {
+		t.Fatal(err)
+	}
+	if m := app.Settings().Meta; m.AppName != "Mein Studio" || m.SenderName != "Valo" {
+		t.Fatalf("%q, %q", m.AppName, m.SenderName)
+	}
+}
+
+// Die fest englische Systemwarnung (Sicherung fehlgeschlagen) geht deutsch im Stil der anderen Mails hinaus,
+// die Fehlerdetails bleiben; andere Mails bleiben unberührt.
+func TestSystemAlertGerman(t *testing.T) {
+	app := newApp(t)
+	run := func(m *mailer.Message) {
+		t.Helper()
+		if err := systemAlert(&core.MailerEvent{App: app, Message: m}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := &mailer.Message{Subject: "[Trainingslog system alert] Autobackup failure",
+		HTML: "<p>Trainingslog system alert occurred:</p><p class=\"alert\"><strong>Failed to create backup. Raw error:\ndisk &amp; full</strong></p>"}
+	run(m)
+	if m.Subject != "⚠️ Valo: Sicherung fehlgeschlagen" || !strings.Contains(m.HTML, "disk &amp; full") ||
+		strings.Contains(m.HTML, "Trainingslog") || !strings.Contains(m.HTML, "Hallo,") {
+		t.Fatalf("%q %q", m.Subject, m.HTML)
+	}
+	other := &mailer.Message{Subject: "✉️ Valo: E-Mail-Adresse bestätigen", HTML: "<p>x</p>"}
+	run(other)
+	if other.HTML != "<p>x</p>" {
+		t.Fatal("andere Mail verändert")
 	}
 }

@@ -37,7 +37,7 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 
 ## Später bzw. optional
 
-- [ ] Freunde F9: Mail-Abläufe (E-Mail ändern, Passwort per Mail), braucht SMTP.
+- [ ] Freunde F9: Mail-Abläufe (E-Mail ändern, Passwort per Mail), braucht SMTP Dabei eigene deutsche Bestätigungsseiten in der App statt der Dashboard-Seiten `/_/#/auth/…` (englisch), auf die die Mail-Knöpfe heute zeigen.
 - [ ] Verschlüsselung Stufe 2 (F-E6): weitere Felder wie Trainings und Notizen.
 - [ ] Pulsbasierte kcal und Körperfett in der Rechnung (nur mit am Original geprüfter Quelle).
 - [ ] Eigene Piktogramme für die Übungshilfe (Stufe 2 der Übungsmedien).
