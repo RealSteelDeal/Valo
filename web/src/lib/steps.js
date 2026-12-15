@@ -45,11 +45,18 @@ export function transitionSeconds(st, next) {
 	return next.blockId === st.blockId ? rest || TRANSITION_SEC : Math.max(rest, BLOCK_CHANGE_SEC);
 }
 
-/** Nächster Schritt mit offener Übung nach `i` (sonst der erste offene davor); -1, wenn alles erledigt ist. */
+/** Aufwärmen (Timer mit Rolle warm): kommt nach dem Ausdauer-Teil nicht wieder (L-E20). */
+const warmStep = (st) => st.kind === 'timer' && st.items.every((it) => (it.cardio?.role || (it.block === 'warm' ? 'warm' : 'main')) === 'warm');
+
+/**
+ * Nächster Schritt mit offener Übung nach `i` (sonst der erste offene davor); -1, wenn alles erledigt ist.
+ * Zurückgestellte Schritte („Später“, Muster M-09) kommen am Ende wieder; ein offenes Aufwärmen davor nicht, es gilt
+ * als „nicht gemacht“ (L-E20, Ausnahme nur für die Rolle Aufwärmen).
+ */
 export function nextOpenStep(steps, i, isDone) {
 	const open = (st) => st.items.some((it) => !isDone(it));
 	const after = steps.findIndex((st, j) => j > i && open(st));
-	return after >= 0 ? after : steps.findIndex((st, j) => j !== i && open(st));
+	return after >= 0 ? after : steps.findIndex((st, j) => j !== i && j < i && open(st) && !warmStep(st));
 }
 
 /**
