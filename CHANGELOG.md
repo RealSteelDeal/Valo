@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 15. 12. 2026
 
+- **Plan: zügige Ausdauer zählt doppelt (nur Doku):** Konzept, wie 15 min zügiges Laufen nach der WHO als 30 min fürs Soll zählen soll – aus den Werten, die du am Gerät schon einträgst (Tempo, Steigung, Watt, Schritte/min), mit Schwelle je Gerät, offenen Entscheidungen und allen betroffenen Stellen. Noch nichts gebaut. Konzept `docs/konzepte/ausdauer-anstrengend.md`.
 - **Mails nennen nie mehr „Trainingslog“:** Alle Mails tragen den Namen „Valo“ fest, auch wenn in den Einstellungen noch der alte Name steht (der wird beim Start auf „Valo“ gestellt). Englische Vorlagen älterer PocketBase-Versionen werden jetzt sicher ersetzt, die Warnung bei einer fehlgeschlagenen Sicherung kommt deutsch, die Fußzeile behauptet nicht mehr, dass niemand Antworten liest, und die Postfach-Vorschau zeigt den Inhalt statt „VALO Hallo,“. Protokoll `docs/protokoll/2026-12-14-mails.md` (Nachtrag 15. 12.).
 
 ## 14. 12. 2026
