@@ -56,7 +56,7 @@ const (
 	msgMeta    = "Das Bild enthält Metadaten."
 	msgStored  = "Es liegen schon 200 Meldungen von dir vor."
 	msgConsent = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
-	msgRate    = "Höchstens 10 Meldungen je Stunde – später noch einmal versuchen."
+	msgRate    = "Höchstens 10 Meldungen je Stunde – in einer Stunde noch einmal versuchen."
 )
 
 // ConsentFunc: Das Konto darf Daten am Server ablegen (account.ConsentOK).

@@ -426,7 +426,7 @@ test('F4 Datenexport: Fortschritt, Datei mit allen Kategorien und Wartendem, ohn
 	await page.reload();
 	const box2 = (await openSetting(page, 'daten', { goto: false })).locator('[data-json-export]');
 	await box2.getByRole('button', { name: 'Daten exportieren' }).click();
-	await expect(box2.getByRole('alert')).toHaveText('Höchstens 3 Exporte je Stunde – später noch einmal versuchen.');
+	await expect(box2.getByRole('alert')).toHaveText('Höchstens 3 Exporte je Stunde – in einer Stunde noch einmal versuchen.');
 	await expect(box2.getByRole('button', { name: 'Erneut versuchen' })).toBeVisible();
 	db.exportLimit = false;
 	db.exportCut = true;

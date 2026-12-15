@@ -146,7 +146,7 @@ test('Fehler der App stehen ohne Inhalte unter „Letzte Fehler“; Server-Fehle
 	await s.getByLabel('Was ist passiert?').fill('Speichern geht nicht');
 	db.reportFail = 503;
 	await s.getByRole('button', { name: 'Senden' }).click();
-	await expect(s.getByRole('alert')).toHaveText('Server gerade nicht erreichbar. Später noch einmal versuchen.');
+	await expect(s.getByRole('alert')).toHaveText('Server gerade nicht erreichbar. In ein paar Minuten noch einmal versuchen.');
 	await expect(s.getByLabel('Was ist passiert?')).toHaveValue('Speichern geht nicht');
 	db.reportFail = 0;
 	await s.getByRole('button', { name: 'Senden' }).click();

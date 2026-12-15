@@ -3,6 +3,7 @@
 	(`devicePending`). Geteilt von den Einstellungen und dem Pflichtbildschirm /einwilligung (F6: ohne Einwilligung A
 	wartet alles auf dem Gerät). `children` = zusätzlicher Hinweis (z. B. Verschlüsselung), `hint` = was vor dem Abmelden
 	hilft (Vorgabe: Hochladen abwarten; ohne Einwilligung A lädt die App nichts hoch, Review F6).
+	Rückfrage wie ConfirmSheet (L-Z22, M-05): kein ×, „Abbrechen“ als Rahmen neben der Aktion.
 -->
 <script>
 	import BottomSheet from './BottomSheet.svelte';
@@ -14,7 +15,7 @@
 	const view = $derived(keep(ask));
 </script>
 
-<BottomSheet open={!!ask} {onclose} title="Trotzdem abmelden?">
+<BottomSheet open={!!ask} {onclose} close={false} title="Trotzdem abmelden?">
 	{#if view}
 		<p>Auf diesem Gerät ist noch etwas, das nicht am Server liegt:</p>
 		<ul class="unsent">
@@ -27,7 +28,7 @@
 		{@render children?.(view)}
 		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen.{' '}{hint}</p>
 		<button class="danger" onclick={onconfirm} disabled={busy}>Abmelden und löschen</button>
-		<button onclick={onclose}>Abbrechen</button>
+		<button class="secondary" onclick={onclose}>Abbrechen</button>
 	{/if}
 </BottomSheet>
 

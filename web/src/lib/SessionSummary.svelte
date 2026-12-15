@@ -54,7 +54,7 @@
 	const hrSession = sum ? { started: sum.started, duration_min: sum.duration_min } : null;
 	let hrNote = $state('');
 	function hrResult(list) {
-		if (!list) { hrNote = 'Abholen hat nicht geklappt – später noch einmal versuchen.'; return; }
+		if (!list) { hrNote = 'Abholen hat nicht geklappt – in ein paar Minuten noch einmal versuchen.'; return; }
 		const mine = (state) => list.find((r) => r.target?.ref === sum.client_id && r.state === state);
 		const done = mine('applied');
 		hrNote = done ? `Puls aus Apple Health übernommen: Ø ${done.hr.avg} · max ${done.hr.max} – ${importInfo(done.info)}`

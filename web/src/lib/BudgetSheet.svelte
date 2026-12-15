@@ -89,7 +89,6 @@
 		{:else}
 			<button class="primary go" onclick={() => onstart?.(minutes)}>{cut.fits ? `Gekürzt starten · ca. ${after} min` : `Mit ca. ${after} min starten`}</button>
 		{/if}
-		<button onclick={() => onclose?.()}>Abbrechen</button>
 	{/if}
 </BottomSheet>
 

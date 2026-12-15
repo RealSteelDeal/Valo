@@ -107,7 +107,7 @@ test('Hinweisleiste: Upload fehlgeschlagen mit „Erneut versuchen“; danach le
 	const bar = page.getByTestId('banner-failed');
 	await expect(bar).toContainText('Hochladen hat nicht geklappt');
 	// Grund deutsch nach Status (503), nie der Text vom Server
-	await expect(bar).toContainText('Server gerade nicht erreichbar – später noch einmal versuchen.');
+	await expect(bar).toContainText('Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.');
 	await expect(bar).not.toContainText('Wartung');
 	await expect(page.getByTestId('tab-waiting')).toHaveText('1');
 	fail = false;

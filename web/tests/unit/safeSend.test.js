@@ -159,7 +159,7 @@ test('loginError: nur eine Ablehnung verdächtigt E-Mail und Passwort, Status 0 
 	assert.equal(loginError(wrong), 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.');
 	assert.equal(loginError({ status: 401 }), 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.');
 	assert.equal(loginError(wrong, false), net);
-	assert.equal(loginError(server), 'Anmeldung gerade nicht möglich – bitte später noch einmal versuchen.');
+	assert.equal(loginError(server), 'Anmeldung gerade nicht möglich – in ein paar Minuten noch einmal versuchen.');
 });
 
 test('actionError: deutsch statt „Something went wrong.“, abgerissene Antwort nach 2xx eigens', async () => {
