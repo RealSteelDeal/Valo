@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 15. 12. 2026
+
+- **Mails nennen nie mehr „Trainingslog“:** Alle Mails tragen den Namen „Valo“ fest, auch wenn in den Einstellungen noch der alte Name steht (der wird beim Start auf „Valo“ gestellt). Englische Vorlagen älterer PocketBase-Versionen werden jetzt sicher ersetzt, die Warnung bei einer fehlgeschlagenen Sicherung kommt deutsch, die Fußzeile behauptet nicht mehr, dass niemand Antworten liest, und die Postfach-Vorschau zeigt den Inhalt statt „VALO Hallo,“. Protokoll `docs/protokoll/2026-12-14-mails.md` (Nachtrag 15. 12.).
+
 ## 14. 12. 2026
 
 - **Bedienungsprüfung (nur Prüfung, keine App-Änderung):** Neuer Abschnitt „I Bedienung“ im Prüfkatalog (Weglänge, Erfassen im Moment, eindeutige Eingabe, Signale aus dem Augenwinkel, Unterbrechung, Tablet …) und Werkzeug, das Nutzerwege am iPhone 12 und iPad durchspielt und Tipps zählt (`playwright.bedienung.config.js`, `tests/inventar/bedienung-*.spec.js`). Ergebnis: Mängelliste mit 74 Mängeln (9 P1) in den Projektdateien `bedienung-2026-12-14/`. Zweiter Durchgang (15. 12.): Katalog I13–I16 (Kernaufgaben vollständig, Textmenge, Medien, Priorität nach Alltag), Element-Inventar je Bildschirm (`playwright.element.config.js`, `tests/inventar/element-*.spec.js`), Vergleich mit gängigen Trainings-Apps, Textmengen-Zählung und Alltags-Gegenprüfung (`bedienung-vergleich|text|gegen-alltag.spec.js`); Liste nach Wirkung in `maengel-nach-wirkung.md`. Dazu: Unit-Test A31 in `localNotify.test.js` plante mit festen Tagen ab 1.12.2026 und schlug ab 15.12. fehl (Termine in der Vergangenheit plant das Modul nicht), rechnet jetzt relativ zu heute.

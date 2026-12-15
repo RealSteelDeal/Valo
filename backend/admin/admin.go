@@ -25,6 +25,7 @@ func Register(app core.App) {
 		}
 		return e.Next()
 	})
+	app.OnMailerSend().BindFunc(systemAlert)
 	app.OnSettingsUpdateRequest().BindFunc(func(e *core.SettingsUpdateRequestEvent) error {
 		if !e.NewSettings.SMTP.Enabled && MFA(e.App) {
 			return e.BadRequestError(msgSMTPLocked, nil)
