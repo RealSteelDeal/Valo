@@ -292,3 +292,22 @@ export const fmtDate = (iso) => {
 	const [y, m, d] = String(iso).split('-').map(Number);
 	return `${d}.${m}.${y}`;
 };
+
+/** Adresse der Kontaktangabe des Betreibers, wenn sie eine E-Mail-Adresse ist (sonst ''). */
+export const contactMailOf = (contact) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(contact || '').trim()) ? String(contact).trim() : '');
+
+/**
+ * E-Mail-Adresse ändern, solange es kein SMTP gibt (L-N03): vorbereitete Mail an den Betreiber mit Betreff
+ * „E-Mail-Adresse ändern“. Im Text nur die bisherige Adresse, keine weiteren Kontodaten. '' ohne Mail-Kontakt.
+ */
+export function emailChangeHref(contact, email) {
+	const to = contactMailOf(contact);
+	if (!to) return '';
+	const body = `Hallo,\n\nbitte ändere die E-Mail-Adresse meines Valo-Kontos.\nBisherige Adresse: ${email || ''}\nNeue Adresse: \n`;
+	return `mailto:${to}?subject=${encodeURIComponent('E-Mail-Adresse ändern')}&body=${encodeURIComponent(body)}`;
+}
+
+/** Datenschutz in den Einstellungen (L-Z20): beschreibt den Schalter an Ort und Stelle. */
+export const REVOKE_HERE = 'Ausschalten widerruft. Deine Einschränkungen und ärztlichen Klärungen werden dann gelöscht.';
+/** Zustand aus (L-Z20): kein „gesperrt“ – das Wort gehört der Verschlüsselung. */
+export const BOFF_TEXT = 'Aus. Einschränkungen und ärztliche Klärung fragt die App erst nach deiner Einwilligung.';

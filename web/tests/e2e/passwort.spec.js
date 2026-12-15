@@ -58,6 +58,7 @@ test('F7 Code zum Zurücksetzen: Einladende erzeugt ihn, die Freundin setzt dami
 	// angemeldet wie nach „Anmelden“ (das Onboarding hat das andere Gerät schon begonnen: Start)
 	await expect(fs).toBeHidden();
 	await expect(fp.getByRole('button', { name: 'Anmelden', exact: true })).toHaveCount(0);
+	await expect(fp.getByText('Neues Passwort gespeichert. Andere Geräte sind abgemeldet.')).toBeVisible(); // L-Z12
 	await expect(fp.getByRole('heading', { level: 1 })).toBeVisible();
 	expect(shared.password).toBe('neues-passwort-1');
 	expect(await fp.evaluate(() => localStorage.getItem('tl-owner'))).toBe('u2');
@@ -76,7 +77,10 @@ test('F7 Passwort vergessen: abgelaufener Code sagt es, ohne Netz keine Anfrage'
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Passwort vergessen?' }).click();
 	const fs = page.getByRole('dialog', { name: 'Passwort vergessen?' });
-	await expect(fs.locator('[data-no-inviter]')).toContainText('Ohne einladende Person setzt der Betreiber'); // A26
+	// A26, L-Z12: Kontakt zum Betreiber im Sheet, ohne Seitenwechsel
+	await expect(fs.locator('[data-no-inviter]')).toHaveText('Ohne einladende Person: Betreiber kontaktieren');
+	await fs.locator('[data-no-inviter]').click();
+	await expect(fs.locator('[data-operator-contact]')).toBeVisible();
 	await fs.getByLabel('E-Mail').fill('freund@example.at');
 	await fs.getByLabel('Code').fill('7KQ4-M2XD');
 	await fs.getByLabel('Neues Passwort').fill('neues-passwort-1');

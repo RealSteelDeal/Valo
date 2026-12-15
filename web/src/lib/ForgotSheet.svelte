@@ -11,6 +11,9 @@
 	import { holder } from './gesture.js';
 	import { resetPassword, PASSWORD_MIN } from './accountApi.js';
 	import { normalizeCode, resetError } from './invite.js';
+	import { loadAbout, contactMailOf } from './privacy.js';
+	import InfoButton from './InfoButton.svelte';
+	import Skeleton from './Skeleton.svelte';
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 
@@ -23,12 +26,22 @@
 	let tried = $state(false);
 	let busy = $state(false);
 	let fail = $state(null); // { field, text } vom Server
+	// L-Z12: Kontakt zum Betreiber im Sheet aufklappen (kein Seitenwechsel, Eingaben bleiben); nur zur Laufzeit aus /api/about
+	let contactOpen = $state(false);
+	let contact = $state(undefined); // undefined = lädt, '' = keine Angabe
+	let encOpen = $state(false);
+	async function showContact() {
+		contactOpen = !contactOpen;
+		if (!contactOpen || contact !== undefined) return;
+		const a = await loadAbout();
+		contact = typeof a?.operator?.contact === 'string' ? a.operator.contact.trim() : '';
+	}
 	const keep = holder();
 	const view = $derived(keep(open ? {} : null));
 
 	$effect(() => {
 		if (open) { email = initial; }
-		else { code = ''; pw = ''; showPw = false; tried = false; fail = null; busy = false; }
+		else { code = ''; pw = ''; showPw = false; tried = false; fail = null; busy = false; contactOpen = false; encOpen = false; }
 	});
 
 	const errMail = $derived(tried && !email.trim() ? 'Bitte die E-Mail eingeben.' : '');
@@ -60,8 +73,16 @@
 	{#if view}
 		<form class="fg" onsubmit={submit} novalidate>
 			<p class="mute">Frag die Person, die dich eingeladen hat, nach einem Code zum Zurücksetzen. Er gilt 30 Minuten und nur einmal.</p>
-			<!-- Rückfall ohne einladende Person (Konzept freunde.md 3.5 Punkt 5, Korrektur A26) -->
-			<p class="mute" data-no-inviter>Ohne einladende Person setzt der Betreiber der App dein Passwort zurück – seine Kontaktangaben stehen unter „Datenschutz“.</p>
+			<!-- Rückfall ohne einladende Person (Konzept freunde.md 3.5 Punkt 5, Korrektur A26; L-Z12: Kontakt im Sheet) -->
+			<button type="button" class="tl-textbtn nobody" aria-expanded={contactOpen} aria-controls="fg-contact" data-no-inviter onclick={showContact}>Ohne einladende Person: Betreiber kontaktieren</button>
+			{#if contactOpen}
+				<div id="fg-contact" class="contact" data-operator-contact>
+					{#if contact === undefined}<Skeleton kind="lines" rows={1} label="Kontakt wird geladen …" testid="contact-skel" />
+					{:else if contactMailOf(contact)}<p>Der Betreiber setzt dein Passwort zurück.</p><a class="tl-textbtn" href="mailto:{contactMailOf(contact)}">{contactMailOf(contact)}</a>
+					{:else if contact}<p>Der Betreiber setzt dein Passwort zurück: {contact}</p>
+					{:else}<p class="mute">{online ? 'Keine Kontaktangabe hinterlegt. Frag die Person, die dir die App gezeigt hat.' : 'Die Kontaktangabe gibt es nur mit Netz.'}</p>{/if}
+				</div>
+			{/if}
 			<label>E-Mail
 				<input type="email" autocomplete="username" autocapitalize="off" spellcheck="false" bind:value={email} aria-invalid={!!errMail} />
 				{#if errMail}<small class="perr">{errMail}</small>{/if}
@@ -80,7 +101,11 @@
 				</div>
 				{#if errPw}<small id="fg-err" class="perr">{errPw}</small>{:else}<small id="fg-hint" class="mute">Mindestens {PASSWORD_MIN} Zeichen.</small>{/if}
 			</div>
-			<p class="mute">Andere Geräte werden abgemeldet. Verschlüsselte Angaben öffnest du weiter mit deiner Passphrase bzw. dem Wiederherstellungscode – das Passwort ändert daran nichts.</p>
+			<div class="encrow">
+				<p class="mute">Andere Geräte werden abgemeldet.</p>
+				<InfoButton small kind="info" title="Verschlüsselte Angaben?" controls="fg-enc" bind:open={encOpen} />
+			</div>
+			{#if encOpen}<p id="fg-enc" class="tl-bubble"><b class="tl-bubble-title">Verschlüsselte Angaben?</b>Verschlüsselte Angaben öffnest du weiter mit deiner Passphrase bzw. dem Wiederherstellungscode – das Passwort ändert daran nichts.</p>{/if}
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
 			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
 			<div class="fgbar"><button class="primary wide" disabled={busy || !online} aria-busy={busy}>{busy ? 'Setzt …' : 'Passwort setzen'}</button></div>
@@ -100,6 +125,9 @@
 	.eye :global(svg) { width: 20px; height: 20px; }
 	.fg p { margin: 0; font-size: var(--fs-md); }
 	.perr { color: var(--destructive-ink); }
+	.nobody { justify-self: start; margin-left: -4px; text-align: left; }
+	.contact { display: grid; gap: 4px; }
+	.encrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 	.fg input[aria-invalid='true'] { border: 2px solid var(--destructive); }
 	/* Hauptaktion fest unten im Sheet, wenn das Formular höher ist (Ebene 2, Korrektur B3), wie .pbar im Picker */
 	.fgbar {

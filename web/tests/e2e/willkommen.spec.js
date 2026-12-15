@@ -419,8 +419,10 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	await expect(page.getByText('Fassung 3', { exact: true })).toHaveCount(0);
 	// B schon erteilt: Stand statt leerem Häkchen (Review F6)
 	await expect(page.locator('label[data-consent="b"]')).toHaveCount(0);
-	await expect(page.locator('[data-consent="b"]')).toContainText('Gesundheitsangaben: eingewilligt am 5.12.2026 – bleibt bestehen.');
-	await expect(page.locator('[data-consent="b"]').getByRole('link', { name: 'Einwilligungen ändern' })).toHaveAttribute('href', '/einstellungen#datenschutz');
+	// L-Z07: Stand als Schalter auf derselben Seite statt Link in die Einstellungen (keine Sackgasse)
+	await expect(page.locator('[data-consent="b"]')).toContainText('Eingewilligt am 5.12.2026 – bleibt bestehen.');
+	await expect(page.locator('[data-consent="b"]').getByRole('switch', { name: /^Gesundheitsangaben/ }).or(page.locator('[data-consent="b"] input[type=checkbox]'))).toBeChecked();
+	await expect(page.getByText('Später änderst du das in den Einstellungen unter Datenschutz.')).toBeVisible();
 	// Korrektur B2, B45: ein Häkchen, Grund ohne „erste Einwilligung“, Häkchen im ersten Blick über der Leiste (390 × 844)
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.evaluate(() => window.scrollTo(0, 0));

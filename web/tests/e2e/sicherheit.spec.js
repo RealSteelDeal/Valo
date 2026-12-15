@@ -50,8 +50,8 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 	await expect(row(page).locator('.dc-icon')).toHaveAttribute('data-icon', 'shield-exclamation-point'); // Korrektur B2, B41
 	await page.getByRole('button', { name: 'Abmelden' }).click();
 	const sheet = page.getByRole('dialog');
-	await expect(sheet.getByRole('link', { name: 'Erst sichern: Verschlüsselung einrichten' })).toBeVisible();
-	await sheet.getByRole('link', { name: 'Erst sichern: Verschlüsselung einrichten' }).click();
+	await expect(sheet.getByRole('link', { name: 'Verschlüsselung einrichten' })).toBeVisible();
+	await sheet.getByRole('link', { name: 'Verschlüsselung einrichten' }).click();
 	await expect(page).toHaveURL(/\/einstellungen\/sicherheit$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Verschlüsselung' })).toBeVisible();
 	await expect(page.getByText('Noch nicht eingerichtet', { exact: true })).toBeVisible();
@@ -230,7 +230,7 @@ test('Gesperrt: Einstellungen, Start und Plan zeigen den Zustand statt leerer We
 	await expect(page.locator('a[href="/einstellungen/training"]')).toContainText('Verschlüsselt · auf diesem Gerät gesperrt');
 	await expect(page.locator('a[href="/einstellungen/training"]')).not.toContainText('Noch nicht ausgefüllt');
 	const puls = page.locator('#puls > summary');
-	await expect(puls).toContainText('Ausdauer-Puls gesperrt');
+	await expect(puls).toContainText('Ruhepuls gesperrt');
 	await expect(puls).not.toContainText('Health: Gewicht zum Übernehmen');
 	await openSetting(page, 'puls', { goto: false });
 	await expect(page.getByRole('button', { name: 'Ruhepuls messen' })).toBeDisabled();
