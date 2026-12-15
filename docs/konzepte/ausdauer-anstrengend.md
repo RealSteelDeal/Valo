@@ -1,6 +1,6 @@
 # Anstrengende Ausdauer-Minuten zählen doppelt (Konzept, 15. 12. 2026)
 
-> Stand: Plan, noch nicht gebaut. Auftrag des Nutzers vom 15. 12. 2026: „15 min am Laufband laufen zählen nach der WHO wie 30 min – soll die App das berücksichtigen und in der Auswertung klar zeigen?“ Antwort: „Ja planen.“ Offene Entscheidungen E1–E7 (Abschnitt 4) mit Empfehlung. Gegenprüfung durch einen unabhängigen Durchgang am 15. 12. 2026 eingearbeitet (Abschnitt 9).
+> Stand: Plan, noch nicht gebaut. **E1–E7 am 15. 12. 2026 vom Nutzer wie empfohlen entschieden** („Ja bitte“); als Nächstes Bild-Varianten zu E5. Auftrag des Nutzers vom 15. 12. 2026: „15 min am Laufband laufen zählen nach der WHO wie 30 min – soll die App das berücksichtigen und in der Auswertung klar zeigen?“ Antwort: „Ja planen.“ Entscheidungen E1–E7 in Abschnitt 4. Gegenprüfung durch einen unabhängigen Durchgang am 15. 12. 2026 eingearbeitet (Abschnitt 9).
 
 **Revision:** Dieses Konzept ersetzt die Festlegung „Gewichtung 1 : 1“ (G) aus [`koerper-p4.md`](koerper-p4.md) 3.1.4 und Entscheidung 5 dort, und es ergänzt den Satz „Jede Cardio-Minute zählt zur Ausdauer“ in [`docs/referenz/fachliches.md`](../referenz/fachliches.md) um die Gewichtung. Grund: Der Nutzer will, dass die App der WHO-Empfehlung folgt, und für die meisten Geräte lässt sich die Intensität aus Werten bestimmen, die er beim Cardio ohnehin einträgt (Tempo, Steigung, Watt, Schritte/min). Das Argument von damals („ohne Puls ist die Stufe eine Selbsteinschätzung“) gilt für diese Werte nicht.
 
@@ -40,7 +40,7 @@ Eigenheiten, die die Regel von `cardioMet` erbt und die beim Bau im Info-Text st
 
 **Gezählte Minuten** = echte Minuten + Minuten der doppelt zählenden Teile. Nichts davon wird gespeichert; alles wird aus vorhandenen Feldern berechnet (keine Migration, kein neues Feld).
 
-## 4. Entscheidungen (offen, mit Empfehlung)
+## 4. Entscheidungen (entschieden 15. 12. 2026: jeweils die Empfehlung)
 
 - **E1 Was zählt im Studio doppelt?** (a) nur mit eingetragenem Messwert ab 6 MET, nur Rolle Ausdauer – *empfohlen*: nachvollziehbar („weil 9 km/h“), unterschätzt eher. (b) auch ohne Wert nach der Spanne: „Laufband laufen“ (6,5–9,3 MET) und Stepper (9,3 MET) zählten immer doppelt, auch beim lockeren Traben.
 - **E2 Aktivitäten:** (a) nach der gewählten Stufe, nur „anstrengend“ – *empfohlen*. (b) nach MET ab 6: dann zählten schon „Rad mittel“ (7,0), „Laufen leicht“ (6,0), „Wandern anstrengend“ (6,0) und „Schwimmen anstrengend“ (8,0) doppelt, „Gehen anstrengend“ (4,8) dagegen nie; widerspricht der Stufe, die du gewählt hast.
