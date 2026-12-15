@@ -38,6 +38,7 @@ export function sessionProgress(steps, s = {}, now = Date.now()) {
 	let all = 0;
 	let got = 0;
 	const sets = { done: 0, total: 0 };
+	const mins = { done: 0, total: 0 };
 	const out = steps.map((st) => {
 		const skipped = !!s.skip?.[st.blockId];
 		if (skipped) return { id: st.id, weight: 0, frac: 0, done: false, skipped };
@@ -47,6 +48,10 @@ export function sessionProgress(steps, s = {}, now = Date.now()) {
 			const iw = itemWeight(it, s);
 			w += iw;
 			f += iw * itemFraction(it, s, now);
+			if (it.type === 'timer') {
+				mins.total += secOf(it, s) / 60;
+				mins.done += (secOf(it, s) * itemFraction(it, s, now)) / 60;
+			}
 			if (it.type === 'sets') {
 				sets.total += Math.max(1, n(it.sets));
 				sets.done += Math.min(Math.max(1, n(it.sets)), s.sets?.[it.id]?.length || 0);
@@ -58,11 +63,12 @@ export function sessionProgress(steps, s = {}, now = Date.now()) {
 		return { id: st.id, weight: w, frac, done: frac >= 1, skipped };
 	});
 	const active = out.filter((x) => !x.skipped);
-	return { pct: all ? got / all : 0, steps: out, sets, done: active.filter((x) => x.done).length, total: active.length };
+	return { pct: all ? got / all : 0, steps: out, sets, mins: { done: Math.floor(mins.done), total: Math.round(mins.total) }, done: active.filter((x) => x.done).length, total: active.length };
 }
 
-/** Kurzzeile für die Kopfzeile: „8/24 Sätze“, ohne Kraft „40 %“. */
+/** Kurzzeile für die Kopfzeile: „8/24 Sätze“, ohne Kraft „35 von 45 min“ (L-E33), ohne beides „40 %“. */
 export function progressText(p) {
 	if (p.sets.total) return `${p.sets.done}/${p.sets.total} Sätze`;
+	if (p.mins?.total) return `${p.mins.done} von ${p.mins.total}\u00a0min`;
 	return `${Math.round(p.pct * 100)} %`;
 }

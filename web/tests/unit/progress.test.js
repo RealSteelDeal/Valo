@@ -70,8 +70,9 @@ test('Weggelassene Blöcke fallen aus Zähler und Nenner, gekürzter Plan zählt
 	assert.equal(all.done, all.total);
 });
 
-test('Ohne Kraft: Prozent statt Sätze', () => {
+test('Ohne Kraft: Minuten statt Prozent (L-E33)', () => {
 	const cardio = buildSteps([blocks[3]]);
 	const p = sessionProgress(cardio, { timers: { c: { left: 720 } } }, NOW);
-	assert.equal(progressText(p), '40 %');
+	assert.equal(progressText(p), '8 von 20\u00a0min');
+	assert.equal(progressText({ sets: { total: 0 }, mins: { total: 0 }, pct: 0.4 }), '40 %');
 });
