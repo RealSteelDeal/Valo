@@ -15,7 +15,10 @@
 // (9. 12. 2026, Melden): Meldungen (Bug/Idee) als eigene Kategorie, unverschlüsselt am Server, nur für den Betreiber.
 // Fassung 12 (13. 12. 2026, docs/sicherung.md): verschlüsselte Sicherungen bei Cloudflare (EU-Speicher) als Empfänger;
 // keine neuen Daten, die Einwilligungstexte bleiben (Cloudflare bekommt nichts lesbar). Fassung 13 (13. 12. 2026,
-// Passkeys W2): öffentlicher Schlüssel, Name und letzte Benutzung je Passkey in der Kategorie Konto.
+// Passkeys W2): öffentlicher Schlüssel, Name und letzte Benutzung je Passkey in der Kategorie Konto. Fassung 16
+// (15. 12. 2026, Bedienung B4, Leitentscheidung G30 A): „Wo“ nennt die Grenze des Unverschlüsselten vollständig (L-T73),
+// „Einheiten“ statt „Trainings“ in den Kernpunkten (L-Z21), Weg zu den Passkeys als Satz (L-Z20); keine neuen Daten,
+// die Einwilligungstexte a1/b1 bleiben wortgleich.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -68,7 +71,7 @@ export const POLICY_CHANGES = {
 	],
 	13: [
 		'Neu: Anmelden mit Passkey (Face ID oder Touch ID). Legst du einen Passkey an, speichert der Server dazu einen öffentlichen Schlüssel, eine Kennung, einen Namen (etwa „iPhone“) und wann du ihn zuletzt benutzt hast. Gesicht oder Fingerabdruck verlassen dein Gerät nie.',
-		'Passkeys gehören zum Konto. Du entfernst sie unter Einstellungen → Konto → Anmeldung; mit dem Konto werden sie gelöscht. Im Datenexport stehen Name und Zeitpunkte, nicht der Schlüssel.'
+		'Passkeys gehören zum Konto. Du entfernst sie in den Einstellungen unter „Anmeldung“; mit dem Konto werden sie gelöscht. Im Datenexport stehen Name und Zeitpunkte, nicht der Schlüssel.'
 	],
 	14: [
 		'Neu: Eine laufende Einheit auf einem anderen Gerät fortsetzen. Solange eine Einheit läuft, liegt ihr Stand (Plan, eingetragene Sätze, Zeiten, Angaben zum Abschluss) auch am Server an deinem Konto, unverschlüsselt wie deine gespeicherten Einheiten. Dazu kommt die Art des Geräts, auf dem zuletzt eingetragen wurde (etwa „iPad“), damit die App bei zwei Ständen sagen kann, woher welcher kommt.',
@@ -77,11 +80,15 @@ export const POLICY_CHANGES = {
 	15: [
 		'Verständlicher formuliert, inhaltlich gleich: Die Kernpunkte sagen jetzt „Andere Konten sehen deine Daten nicht“ statt „nur du siehst sie“, weil der Betreiber unverschlüsselte Trainings technisch lesen kann. Wo eine Einstellung liegt, steht als Satz statt als Pfad.',
 		'Neue Konten sehen bei der Registrierung nur die Punkte, die für sie gelten, ohne die Regeln für ältere Konten.'
+	],
+	16: [
+		'Klarstellung, inhaltlich gleich: Unter „Wo“ steht jetzt vollständig, was unverschlüsselt am Server liegt, nämlich Einheiten mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten. Die Kernpunkte sagen „Einheiten“ statt „Trainings“.',
+		'Wo du Passkeys entfernst, steht jetzt als Satz: in den Einstellungen unter „Anmeldung“. Neue Daten werden nicht gespeichert.'
 	]
 };
 
 /** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (ab F6 fragt die App dann erneut, D9). */
-export const POLICY_DATE = '2026-12-14';
+export const POLICY_DATE = '2026-12-15';
 /**
  * Satz unter „Stand“: Seit F6 fragt die App bei einer neuen Fassung einmal nach (Bildschirm „Die Datenschutzerklärung
  * hat sich geändert“, /einwilligung; consentText.test.js).
@@ -110,7 +117,7 @@ export const PRIVACY_SUMMARY = 'Diese App speichert deine Trainings- und Körper
 export const CORE_POINTS = [
 	'Deine Trainings, Körper- und Pulsdaten liegen an deinem Konto. Andere Konten sehen sie nicht. Keine Werbung, keine Analyse, keine Weitergabe.',
 	'Angaben zu Körper und Gesundheit (Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest – für Konten ab dem 4.12.2026 vor dem ersten Hochladen, für ältere freiwillig. Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
-	'Trainings mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten liegen unverschlüsselt am Server, ebenso die Angaben älterer Konten ohne eingerichtete Verschlüsselung. Der Betreiber des Servers kann sie technisch lesen.'
+	'Einheiten mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten liegen unverschlüsselt am Server, ebenso die Angaben älterer Konten ohne eingerichtete Verschlüsselung. Der Betreiber des Servers kann sie technisch lesen.'
 ];
 
 /**
@@ -122,7 +129,7 @@ export const LEGACY_PLAIN_POINT = 'Deine Angaben liegen derzeit unverschlüsselt
  * Dritter Kernpunkt dazu: ohne den Halbsatz über ältere Konten und den Betreiber-Satz, die `LEGACY_PLAIN_POINT` schon
  * für diese Person sagt (keine Dublette auf einem Bildschirm, Ebene 1 (8); Review F6).
  */
-export const LEGACY_PLAIN_REST = 'Trainings mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten bleiben auch mit Verschlüsselung unverschlüsselt am Server.';
+export const LEGACY_PLAIN_REST = 'Einheiten mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten bleiben auch mit Verschlüsselung unverschlüsselt am Server.';
 /**
  * Kernpunkte für ein neues Konto (Registrierung, K36 der Prüfung 14. 12. 2026): ohne die Halbsätze über ältere Konten,
  * die für eine neue Person nicht gelten. Die Verschlüsselung ist für neue Konten Pflicht vor dem ersten Hochladen.
@@ -130,7 +137,7 @@ export const LEGACY_PLAIN_REST = 'Trainings mit Puls, Schulterwert und Notiz sow
 export const NEW_ACCOUNT_POINTS = [
 	CORE_POINTS[0],
 	'Angaben zu Körper und Gesundheit (Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, bevor sie hochgeladen werden. Dafür musst du die Verschlüsselung einrichten; bis dahin bleiben sie nur auf dem Gerät. Eingerichtet liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du.',
-	'Trainings mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten liegen unverschlüsselt am Server. Der Betreiber des Servers kann sie technisch lesen.'
+	'Einheiten mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten liegen unverschlüsselt am Server. Der Betreiber des Servers kann sie technisch lesen.'
 ];
 /** Kernpunkte für das angemeldete Konto (Bestandskonto ohne `e2e_on`: Variante mit `LEGACY_PLAIN_POINT`). */
 export const corePoints = (legacy, e2eOn) => (legacy && !e2eOn ? [CORE_POINTS[0], LEGACY_PLAIN_POINT, LEGACY_PLAIN_REST] : CORE_POINTS);
@@ -160,7 +167,7 @@ export const ENCRYPTION = [
  */
 export const ONBOARDING_FACTS = [
 	{ label: 'Was', text: 'Trainings (Einheiten, Sätze, Ausdauer, Schulterwert), Körperdaten (Geburtsjahr, Geschlecht, Gewicht, Größe, Maße) und Pulswerte. Einschränkungen fragt die App eigens.' },
-	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Körperdaten und Trainingsprofil liegen am Server nur verschlüsselt, sobald du die Verschlüsselung einrichtest (in den Einstellungen); bis dahin bleiben sie nur auf diesem Gerät. Trainings mit Puls und Schulterwert liegen unverschlüsselt am Server.' },
+	{ label: 'Wo', text: 'an deinem Konto, andere Konten sehen sie nicht. Körperdaten und Trainingsprofil liegen am Server nur verschlüsselt, sobald du die Verschlüsselung einrichtest; bis dahin bleiben sie nur auf diesem Gerät. Einheiten (mit Puls, Schulterwert und Notiz) und sonstige Aktivitäten liegen unverschlüsselt am Server.' },
 	{ label: 'Wofür', text: 'Einheiten erfassen und auswerten, Plan, Kalorien, Ausdauer-Puls und Tipps' },
 	{ label: 'Nie', text: 'Trainingsprofil und Körperdaten in Mitteilungstexten oder in Apple Health; keine deiner Angaben lesbar an andere Dienste. In eine CSV-Datei kommen Trainings und Körperdaten nur, wenn du sie selbst exportierst, nach Apple Health Trainings mit Puls nur, wenn du es in der iPhone-App verbindest.' }
 ];

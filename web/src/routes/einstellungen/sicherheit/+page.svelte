@@ -1,4 +1,5 @@
 <script>
+	import ReportButton from '$lib/ReportButton.svelte';
 	// Verschlüsselung (Freunde-Paket, Schnitte F-E4 und F-E5, Konzept freunde-e2e.md 5.2, 5.3, 7.2, 7.3, 7.7, 7.8;
 	// Verschlanken V10 a: eigene Unterseite aus Einstellungen → Konto). Einrichten (Passphrase zweimal, Code anzeigen,
 	// Häkchen und einen Block abtippen, dann ein Update am Server), Entsperren auf einem weiteren Gerät mit Passphrase oder
@@ -21,7 +22,7 @@
 	import {
 		canEncrypt, vaultStatus, refreshVaultStatus, onVaultChange, prepareSetup, commitSetup, unlockVault, setupErrorText,
 		unlockPausedUntil, prepareCryptChange, commitCryptChange, prepareKeyChange, commitKeyChange, passphraseErrors, codeErrors,
-		pickBlock
+		pickBlock, VAULT_PLAIN
 	} from '$lib/vaultSetup';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import Lock from '@lucide/svelte/icons/lock';
@@ -281,7 +282,7 @@
 		<form class="vform" onsubmit={submitCode} novalidate>
 			<RecoveryCode {code} {block} bind:noted bind:typed {tried} replaces={flow !== 'setup' && flow !== 'rekey'} />
 			{#if !online}<p class="mute" role="status">Speichern geht nur mit Netz.</p>{/if}
-			{#if fail}<Message kind="error" text={fail} />{/if}
+			{#if fail}<Message kind="error" text={fail} />{#if /Fehler oder Idee melden/.test(fail)}<ReportButton text />{/if}{/if}
 			<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? (flow === 'setup' ? 'Verschlüsselt …' : 'Speichert …') : COMMIT[flow]}</button>
 			<button type="button" class="tl-textbtn" onclick={cancel}>Abbrechen</button>
 		</form>
@@ -322,7 +323,7 @@
 			{/if}
 			{#if flow === 'pass' && viaCode}<p class="mute">Danach bekommst du auch einen neuen Code.</p>{/if}
 			{#if !online}<p class="mute" role="status">Geht nur mit Netz.</p>{/if}
-			{#if fail}<Message kind="error" text={fail} />{/if}
+			{#if fail}<Message kind="error" text={fail} />{#if /Fehler oder Idee melden/.test(fail)}<ReportButton text />{/if}{/if}
 			<button class="primary" disabled={busy || (flow !== 'setup' && !online)} aria-busy={busy}>
 				{busy ? (flow === 'setup' || flow === 'rekey' ? 'Schlüssel wird erzeugt …' : 'Prüft …') : flow === 'pass' && !viaCode ? 'Passphrase ändern' : 'Weiter'}
 			</button>
@@ -332,7 +333,8 @@
 		{#if notice}<Message kind="info" box text={notice} />{/if}
 		{#if done}<p class="donemsg" role="status"><OkText text={done} ok /></p>{:else if unlocked}<p class="donemsg" role="status"><OkText text="Entsperrt. Deine Angaben werden jetzt geladen." ok /></p>{/if}
 		{#if justSetup}
-			<p class="mute">Unter <a href="/einstellungen#daten">Daten</a> kannst du alles als Datei sichern. Das hilft, falls Passphrase und Code einmal verloren gehen.</p>
+			<!-- L-Z04: ein Weg, einmal angeboten, als Textknopf in eigener Zeile (kein Link im Satz) -->
+			<p class="mute">Unter Daten kannst du alles als Datei sichern. Das hilft, falls Passphrase und Code einmal verloren gehen.</p>
 			<a class="tl-textbtn" href="/einstellungen#daten">Zu den Daten</a>
 		{/if}
 		{#if !persistent}<Message kind="neutral" box text="Dieser Browser merkt sich den Schlüssel nicht. Nach dem Neuladen fragt die App noch einmal nach der Passphrase." />{/if}
@@ -411,10 +413,20 @@
 		{#if done}<p class="donemsg" role="status"><OkText text={done} ok /></p>{/if}
 		<section>
 			<SectionTitle icon={KeyRound} title="Was geschützt wird" />
-			<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und Fortschrittsfotos werden auf diesem Gerät verschlüsselt, bevor sie gespeichert werden. Den Schlüssel kennst nur du – auch der Betreiber der App kann sie nicht lesen.</p>
-			<p class="mute">Einheiten, Puls, Schulterwert und Notiz je Einheit sowie sonstige Aktivitäten liegen weiter unverschlüsselt am Server.</p>
-			<p class="mute">Vergisst du Passphrase <b>und</b> Code, sind die verschlüsselten Angaben weg; deine Einheiten bleiben. Ausschalten geht danach nur über Zurücksetzen, dabei gehen die verschlüsselten Angaben verloren.</p>
-			{#if legacy}<p class="mute">Ältere Fassungen der iPhone-App zeigen diese Angaben danach leer. Sicherungen des Servers enthalten den bisherigen Stand, bis sie überschrieben werden.</p>{/if}
+			<!-- L-T63 (M-03, M-10): sichtbar bleiben die vollständige Grenze des Unverschlüsselten und jede Einbahn-Folge;
+			     nur die Liste des Verschlüsselten und der Satz zu Sicherungen liegen in Disclosures (Ebene 2). -->
+			<p data-vault-key>Den Schlüssel kennst nur du, auch der Betreiber nicht.</p>
+			<Disclosure summary="Was wird verschlüsselt?" variant="info">
+				<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und Fortschrittsfotos werden auf diesem Gerät verschlüsselt, bevor sie gespeichert werden.</p>
+			</Disclosure>
+			<p class="mute" data-vault-plain>{VAULT_PLAIN}</p>
+			<p class="mute">Vergisst du Passphrase <b>und</b> Code, sind die verschlüsselten Angaben weg; deine Einheiten bleiben. Ausschalten nur über Zurücksetzen, dann sind die Angaben weg.</p>
+			{#if legacy}
+				<p class="mute">Ältere Fassungen der iPhone-App zeigen diese Angaben danach leer.</p>
+				<Disclosure summary="Was ist mit Sicherungen?" variant="info">
+					<p>Sicherungen des Servers enthalten den bisherigen Stand, bis sie überschrieben werden.</p>
+				</Disclosure>
+			{/if}
 		</section>
 		{#if !able}
 			<Message kind="error" box text="Verschlüsselung ist in diesem Browser nicht verfügbar." />
