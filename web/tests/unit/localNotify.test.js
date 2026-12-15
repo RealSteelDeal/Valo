@@ -424,13 +424,16 @@ test('Zurück im Vordergrund: an einem neuen Tag neu planen, am selben Tag nicht
 	globalThis.Capacitor = { isNativePlatform: () => true };
 	await enableLocal();
 	pb.authStore.record.notify = { plan: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, time: '23:59', kind: 'kraft' })) };
-	const day1 = new Date(2026, 11, 1, 9, 0);
-	await refreshLocalPlan(day1);
+	// Termine in der Vergangenheit plant das Modul nicht ein (`at > Date.now()`): Tage relativ zu heute
+	const pad = (n) => String(n).padStart(2, '0');
+	const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+	const at = (offset, hour) => { const d = new Date(); d.setDate(d.getDate() + offset); d.setHours(hour, 0, 0, 0); return d; };
+	await refreshLocalPlan(at(1, 9));
 	assert.ok(pending.size > 0);
 	pending.clear();
-	await refreshIfNewDay(new Date(2026, 11, 1, 20, 0));
+	await refreshIfNewDay(at(1, 20));
 	assert.equal(pending.size, 0, 'derselbe Tag: nichts');
-	await refreshIfNewDay(new Date(2026, 11, 9, 9, 0));
+	await refreshIfNewDay(at(9, 9));
 	const refs = [...pending.values()].map((n) => n.extra.ref);
-	assert.ok(refs.includes('reminder|2026-12-22|23:59'), 'Plan reicht wieder 14 Tage ab dem neuen Tag');
+	assert.ok(refs.includes(`reminder|${key(at(22, 9))}|23:59`), 'Plan reicht wieder 14 Tage ab dem neuen Tag');
 });
