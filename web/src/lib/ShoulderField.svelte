@@ -1,19 +1,25 @@
 <!--
 	Schulterwert 0–10 im Abschluss der Einheit und beim Bearbeiten: eine Beschriftung mit der Skala, direkt dahinter
 	der Info-Knopf (Verschlanken N10) mit einer Blase unter der Zeile (kurze Erklärung ohne Daten und Quelle). Gilt für
-	jedes Konto; die Listen zeigen weiter nur „Schulter 2“. Die Beschriftung zeigt per for auf den Regler, damit der
-	Knopf nicht im label steckt. Startet leer (null = nicht angegeben, UX-Prüfung E2): erst die erste Berührung des
-	Reglers setzt einen Wert, auch 0 ganz links.
+	jedes Konto; die Listen zeigen weiter nur „Schulter 2“. L-E16 (mit L-T16): Knopfraster wie bei der Anstrengung statt
+	Regler, Reihe 1 „0“–„5“, Reihe 2 „6“–„10“, je 44 px, Radiogruppe (nur ein Tipp auf einen anderen Wert ändert die
+	Wahl). Startet leer (null = nicht angegeben, UX-Prüfung E2); „Wert entfernen“ setzt wieder auf leer.
 -->
 <script>
 	import InfoButton from './InfoButton.svelte';
+	import { radioGroup } from './radioGroup.js';
+	import Check from '@lucide/svelte/icons/check';
 
 	let { value = $bindable(null), onchange, class: cls = '' } = $props();
 	const unset = $derived(value == null);
-	// Ein Tipp auf die Position des Startwerts löst kein input aus: dann gilt der Wert, auf dem der Regler steht.
-	function claim(e) {
-		if (value != null) return;
-		value = Number(e.currentTarget.value);
+	const VALUES = Array.from({ length: 11 }, (_, i) => i);
+	function pick(v) {
+		if (value === v) return;
+		value = v;
+		onchange?.();
+	}
+	function clear() {
+		value = null;
 		onchange?.();
 	}
 	const uid = $props.id();
@@ -23,28 +29,20 @@
 <div class="shoulder {cls}">
 	<div class="sh-row">
 		<span class="sh-head">
-			<label class="sh-lbl" for="{uid}-range">Schulter (0 = keine, 10 = stark)</label>
+			<span class="sh-lbl" id="{uid}-lbl">Schulter (0 = keine, 10 = stark)</span>
 			<InfoButton label="Warum: Schulter" controls="{uid}-why" bind:open={info} />
 		</span>
-		<b class="sv" class:unset aria-hidden="true">{unset ? '–' : value}</b>
 	</div>
 	{#if info}
 		<p class="tl-bubble sh-txt" id="{uid}-why">Der Wert zeigt Veränderungen über Wochen – im Verlauf unter „Schulter“ und als Hinweis, wenn er steigt. Keine Diagnose.</p>
 	{/if}
-	<input
-		id="{uid}-range"
-		type="range"
-		min="0"
-		max="10"
-		step="1"
-		class:unset
-		aria-valuetext={unset ? 'nicht angegeben' : undefined}
-		bind:value={() => value ?? 0, (v) => (value = Number(v))}
-		{onchange}
-		onpointerdown={claim}
-		onkeydown={claim}
-	/>
-	{#if unset}<small class="sh-hint">Noch nicht angegeben. Tipp auf die Skala.</small>{/if}
+	<div class="sh-grid" role="radiogroup" aria-labelledby="{uid}-lbl" use:radioGroup={{ follow: false }}>
+		{#each VALUES as v (v)}
+			<button type="button" role="radio" aria-checked={value === v} onclick={() => pick(v)}>{#if value === v}<Check aria-hidden="true" />{/if}{v}</button>
+		{/each}
+	</div>
+	{#if unset}<small class="sh-hint">Noch nicht angegeben. Tipp auf eine Zahl.</small>
+	{:else}<button type="button" class="tl-textbtn sh-clear" onclick={clear}>Wert entfernen</button>{/if}
 </div>
 
 <style>
@@ -52,9 +50,11 @@
 	.sh-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
 	.sh-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 	.sh-lbl { font-weight: 600; min-width: 0; }
-	.sv { flex: none; font: 700 var(--sv-size, 28px)/1 var(--disp); font-variant-numeric: tabular-nums; }
-	.sv.unset { color: var(--mute); }
 	.sh-hint { color: var(--mute); font-size: var(--fs-sm); }
-	input[type='range'].unset { opacity: 0.5; }
-	input[type='range'] { accent-color: var(--primary); padding: 0; width: 100%; height: 44px; border: 0; background: transparent; }
+	/* Reihe 1: 0–5, Reihe 2: 6–10 (sechs Spalten, die zweite Reihe lässt die letzte frei) */
+	.sh-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+	.sh-grid button { min-height: 44px; padding: 0; gap: 2px; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+	.sh-grid button :global(svg) { width: 14px; height: 14px; }
+	.sh-grid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); font-weight: 700; }
+	.sh-clear { justify-self: start; min-height: 44px; }
 </style>

@@ -59,7 +59,9 @@ test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss un
 	assert.match(field, /<InfoButton label="Warum: Schulter" controls=/);
 	assert.match(field, /class="tl-bubble[^"]*"/);
 	assert.doesNotMatch(field, /<Disclosure|>Warum\?</); // kein sichtbares „Warum?“ mehr
-	assert.match(field, /<label class="sh-lbl" for=/); // Knopf nicht im label
+	// L-E16: Knopfraster als Radiogruppe, benannt über die Beschriftung (Knopf nicht im Namen)
+	assert.match(field, /<span class="sh-lbl" id="\{uid\}-lbl">/);
+	assert.match(field, /role="radiogroup" aria-labelledby="\{uid\}-lbl" use:radioGroup/);
 	assert.match(field, /Keine Diagnose\./);
 	for (const [name, src] of [['Abschluss', einheit], ['Bearbeiten', edit]]) {
 		assert.match(src, /<ShoulderField bind:value=/, name);
