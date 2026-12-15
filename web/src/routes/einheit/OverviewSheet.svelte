@@ -30,7 +30,6 @@
 	</ol>
 	<div class="ovfoot">
 		<button onclick={onend}>Einheit beenden</button>
-		<button onclick={onclose}>Schließen</button>
 	</div>
 </BottomSheet>
 

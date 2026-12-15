@@ -24,7 +24,6 @@
 				<button class="secondary" onclick={() => onhistory('stepsec')}><Weight aria-hidden="true" />Kleinster Gewichtsschritt</button>
 			{/if}
 		</div>
-		<button class="tl-textbtn mclose" onclick={onclose}>Schließen</button>
 	{/if}
 </BottomSheet>
 
@@ -34,5 +33,4 @@
 	.morelist { display: grid; gap: 8px; }
 	.morelist button { justify-content: flex-start; gap: 10px; text-align: left; }
 	.morelist button :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
-	.mclose { justify-self: center; }
 </style>

@@ -277,7 +277,7 @@
 	{/if}
 </main>
 
-<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Aktivität löschen?" text="Die Aktivität wird gelöscht. Das lässt sich nicht rückgängig machen." confirmLabel="Ja, löschen" busy={saving} onconfirm={remove} class="delsheet" />
+<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Aktivität löschen?" text="Die Aktivität wird gelöscht. Das lässt sich nicht rückgängig machen." confirmLabel="Aktivität löschen" busy={saving} onconfirm={remove} class="delsheet" />
 <ConfirmSheet open={guard.open} title={mode === 'new' ? 'Eingaben verwerfen?' : 'Änderungen verwerfen?'} text={mode === 'new' ? 'Die Aktivität ist noch nicht gespeichert.' : 'Deine Änderungen an der Aktivität sind noch nicht gespeichert.'} onconfirm={guard.confirm} onclose={guard.close} />
 
 <style>

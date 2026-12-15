@@ -558,7 +558,7 @@
 		<div class="delask" role="group" aria-labelledby="delask-q">
 			<p id="delask-q">„{menu.name}“ löschen? Sie steht im Wochenplan ({delDays}); diese Tage werden dann Ruhetage.</p>
 			<div class="acts">
-				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Ja, löschen</button>
+				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Routine löschen</button>
 				<button use:focusNow onclick={() => (delAsk = false)}>Abbrechen</button>
 			</div>
 		</div>

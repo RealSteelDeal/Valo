@@ -875,7 +875,7 @@
 		{#if ev.confirm}
 			<div class="delask" role="group" aria-labelledby="delask-q">
 				<p id="delask-q">Eintrag vom {shortDay(ev.date)} löschen?</p>
-				<button class="danger" onclick={removeEdit}><Trash aria-hidden="true" />Ja, löschen</button>
+				<button class="danger" onclick={removeEdit}><Trash aria-hidden="true" />Eintrag löschen</button>
 				<button class="secondary" use:focusNow onclick={() => (edit.confirm = false)}>Abbrechen</button>
 			</div>
 		{:else}

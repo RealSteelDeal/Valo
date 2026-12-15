@@ -824,10 +824,10 @@
 
 <SetDetailSheet open={!!setFor} view={setView} set={setView && form?.exercises[setView.i]?.sets[setView.j]} onchange={changeSet} onclose={() => (setFor = null)} />
 
-<ConfirmSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" text="Ø, Max, Pulsverlauf und die daraus übernommenen Ø je Ausdauer-Eintrag werden von dieser Einheit entfernt; selbst eingetragene Werte bleiben. Danach lässt sich der Puls neu holen." confirmLabel="Ja, entfernen" busy={hrBusy} onconfirm={clearHr} class="delsheet" />
+<ConfirmSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" text="Ø, Max, Pulsverlauf und die daraus übernommenen Ø je Ausdauer-Eintrag werden von dieser Einheit entfernt; selbst eingetragene Werte bleiben. Danach lässt sich der Puls neu holen." confirmLabel="Puls entfernen" busy={hrBusy} onconfirm={clearHr} class="delsheet" />
 
 {#if shareOk}<ShareSheet open={!!shareData} data={shareData} onclose={() => (shareData = null)} />{/if}
-<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen." confirmLabel="Ja, löschen" busy={saving} onconfirm={remove} class="delsheet" />
+<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen." confirmLabel="Einheit löschen" busy={saving} onconfirm={remove} class="delsheet" />
 
 <style>
 	.errbox { margin-top: 20px; display: grid; gap: 10px; justify-items: start; }

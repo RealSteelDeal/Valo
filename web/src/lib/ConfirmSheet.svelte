@@ -2,7 +2,10 @@
 	Bestätigungsdialog (Redesign R7, Designkonzept 11.8 „Bestätigungsdialog“): ersetzt `window.confirm`. Titel als Frage
 	(„Änderungen verwerfen?“), ein Satz zur Folge, optional eine Liste, die Hauptaktion als Verb („Verwerfen“) und
 	„Abbrechen“. `danger` (Vorgabe): Hauptaktion im Gefahr-Stil, beim Öffnen steht der Fokus auf „Abbrechen“ (nie auf der
-	zerstörenden Aktion; keine Tastatur, weil kein Feld). Escape, Hintergrund und Ziehen schließen wie jedes Sheet.
+	zerstörenden Aktion; keine Tastatur, weil kein Feld). Escape, Hintergrund und Ziehen schließen wie jedes Sheet; kein ×
+	im Kopf (L-Z22: Rückfragen bleiben mit „Abbrechen“ neben der Aktion). Muster M-14: confirmLabel wiederholt Verb und
+	Objekt der Frage („Einheit löschen“), nie „Ja, …“; „OK“ nur bei reinen Hinweisen. Ungespeicherte Eingaben in einem
+	Sheet fragt BottomSheet selbst (dirty), nicht über ein ConfirmSheet darüber.
 	Der Inhalt bleibt beim Ausblenden stehen (`holder`), damit nichts wechselt, während das Sheet hinausgleitet.
 -->
 <script>
@@ -25,7 +28,7 @@
 	});
 </script>
 
-<BottomSheet {open} {onclose} title={view?.title || title} class="tl-confirm {cls}">
+<BottomSheet {open} {onclose} close={false} title={view?.title || title} class="tl-confirm {cls}">
 	{#if view}
 		{#if view.text}<p class="tl-confirm-text">{view.text}</p>{/if}
 		{#if view.items?.length}

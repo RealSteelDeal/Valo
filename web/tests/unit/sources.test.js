@@ -20,8 +20,8 @@ test('Jede verwendete Quellennummer steht in SOURCES, sonst eine benannte Grundl
 		if (typeof s === 'number') assert.ok(sourceOf(s), `${where}: Quelle ${s} fehlt`);
 		else assert.ok(BASIS.includes(s), `${where}: ${s}`);
 	}
-	const why = readFileSync(new URL('../../src/lib/WhySheet.svelte', import.meta.url), 'utf8');
-	for (const b of BASIS) assert.match(why, new RegExp(`\\b${b}:`), `WhySheet kennt ${b}`);
+	const why = readFileSync(new URL('../../src/lib/WhyContent.svelte', import.meta.url), 'utf8');
+	for (const b of BASIS) assert.match(why, new RegExp(`\\b${b}:`), `WhyContent kennt ${b}`);
 });
 
 // Exakte Liste (Entscheidung A19): 1–21, 24–59 aus dem Trainer-Bericht, 61–86 aus den Recherchen vom 4. 12. 2026
@@ -72,7 +72,7 @@ test('PAR-Q+ [5]: Vermerk „Original nicht geprüft“ in Alltagssprache, nie a
 });
 
 test('„Warum?“ und CiteText zeigen den Prüfstand der Quelle', () => {
-	for (const f of ['../../src/lib/WhySheet.svelte', '../../src/lib/CiteText.svelte']) {
+	for (const f of ['../../src/lib/WhyContent.svelte', '../../src/lib/CiteText.svelte']) {
 		const src = readFileSync(new URL(f, import.meta.url), 'utf8');
 		assert.match(src, /\.note\}/, f);
 	}

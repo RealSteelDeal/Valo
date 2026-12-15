@@ -56,7 +56,6 @@
 			</div>
 		{/if}
 		<p class="mute foot"><a href="/einstellungen#scheiben">Scheiben einstellen</a> – die Einheit läuft weiter.</p>
-		<button onclick={() => onclose?.()}>Schließen</button>
 	{/if}
 </BottomSheet>
 

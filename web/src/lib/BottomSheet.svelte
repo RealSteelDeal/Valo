@@ -2,18 +2,58 @@
 	import { untrack } from 'svelte';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { sheetDrag } from '$lib/gesture';
+	import X from '@lucide/svelte/icons/x';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 
 	// Bottom-Sheet für die Einhand-Bedienung: Titel benennt den Dialog. Schließen durch Ziehen nach
-	// unten (wenn der Inhalt oben steht), Tippen auf den Hintergrund, Escape oder onclose. Ein Tipp auf den
+	// unten (wenn der Inhalt oben steht), Tippen auf den Hintergrund, Escape, den ×-Knopf oder onclose. Ein Tipp auf den
 	// Rückgängig-Hinweis (UndoToast) liegt außerhalb, schließt das Sheet aber nicht.
-	// bind:scrollTop (optional): Scrollstand merken und beim erneuten Öffnen wiederherstellen, z. B. wenn das Sheet
-	// für ein „Warum?“-Sheet kurz schließt (keine gestapelten Sheets). Ohne Bindung startet jedes Öffnen oben.
-	let { open = false, onclose, title, head, class: cls = '', children, scrollTop = $bindable() } = $props();
+	// Kopf nach Muster M-05 (Leitentscheidung G37 A, 15. 12. 2026): rechts oben der Ausgang (× „Schließen“, 44 px;
+	// close={false} nur für Rückfragen, ConfirmSheet), links oben je nach Lage
+	// - onback: „Zurück“ im zweiten Schritt eines Sheets bzw. bei einer Begründung im selben Sheet (Eingaben bleiben);
+	// - cancel (true oder eigener Text): „Abbrechen“ für Sheets, die erst mit einem Knopf speichern (Speicherart a);
+	//   oncancel, sonst wie Schließen. Im Fuß steht dann nur die Hauptaktion, kein zweites „Abbrechen“.
+	// dirty: ungespeicherte Eingaben – jedes Schließen (×, Abbrechen, Escape, Hintergrund, Ziehen) fragt zuerst
+	// „Änderungen verwerfen?“ als Zustand im selben Sheet (Gefahr-Knopf „Änderungen verwerfen“, Textknopf „Weiter
+	// bearbeiten“), nie ein zweites Sheet darüber. Texte über discard = { title, text, label }. Auswahl-Chips, die nur eine
+	// Hauptaktion freischalten, sind keine Eingabe (dirty bleibt false).
+	// bind:scrollTop (optional): Scrollstand merken und beim erneuten Öffnen wiederherstellen. Ohne Bindung startet jedes
+	// Öffnen oben.
+	let {
+		open = false, onclose, title, head, class: cls = '', children, scrollTop = $bindable(),
+		close = true, cancel = false, oncancel, onback, dirty = false, discard = {}
+	} = $props();
 	let ref = $state(null);
+	let asking = $state(false);
+	const ask = $derived({ title: 'Änderungen verwerfen?', text: '', label: 'Änderungen verwerfen', ...discard });
+
+	$effect(() => {
+		if (!open) asking = false;
+	});
+
+	/** Schließen mit Rückfrage bei ungespeicherten Eingaben; true = darf sofort schließen. */
+	function mayClose() {
+		if (!dirty) return true;
+		asking = true;
+		return false;
+	}
+	function requestClose() {
+		if (mayClose()) onclose?.();
+	}
+	function cancelNow() {
+		if (!mayClose()) return;
+		if (oncancel) oncancel();
+		else onclose?.();
+	}
+	function confirmDiscard() {
+		asking = false;
+		if (oncancel) oncancel();
+		else onclose?.();
+	}
 
 	$effect(() => {
 		const el = ref;
-		if (el) return sheetDrag(el, () => onclose?.());
+		if (el) return sheetDrag(el, () => onclose?.(), () => untrack(mayClose));
 	});
 
 	$effect(() => {
@@ -24,6 +64,8 @@
 		el.addEventListener('scroll', save, { passive: true });
 		return () => el.removeEventListener('scroll', save);
 	});
+	const cancelText = $derived(typeof cancel === 'string' ? cancel : 'Abbrechen');
+	const lead = $derived(!asking && (onback || cancel));
 </script>
 
 <Sheet.Root {open} onOpenChange={(v) => { if (!v) onclose?.(); }}>
@@ -32,20 +74,54 @@
 		side="bottom"
 		showCloseButton={false}
 		onOpenAutoFocus={(e) => { e.preventDefault(); ref?.focus({ preventScroll: true }); }}
-		onInteractOutside={(e) => { if (e.target instanceof Element && e.target.closest('[data-undo-toast]')) e.preventDefault(); }}
+		onEscapeKeydown={(e) => { if (asking) { e.preventDefault(); asking = false; } else if (!mayClose()) e.preventDefault(); }}
+		onInteractOutside={(e) => {
+			if (e.target instanceof Element && e.target.closest('[data-undo-toast]')) e.preventDefault();
+			else if (!mayClose()) e.preventDefault();
+		}}
 		tabindex={-1}
 		class="bsheet {cls} max-h-[88dvh] gap-0 overflow-y-auto overscroll-contain border-0 bg-card px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-2xl outline-none"
 	>
 		<div class="bs-grip mx-auto mb-2 h-1.5 w-10 shrink-0 rounded-full bg-(--control-border)" aria-hidden="true"></div>
+		{#if lead}
+			<div class="bs-lead">
+				{#if onback}
+					<button type="button" class="tl-textbtn bs-back" onclick={() => onback()}><ChevronLeft aria-hidden="true" />Zurück</button>
+				{:else}
+					<button type="button" class="tl-textbtn bs-cancel" onclick={cancelNow}>{cancelText}</button>
+				{/if}
+			</div>
+		{/if}
 		<div class="flex shrink-0 items-start gap-3">
-			<Sheet.Title class="bs-title flex-1 text-balance">{title}</Sheet.Title>
-			{@render head?.()}
+			<Sheet.Title class="bs-title flex-1 text-balance">{asking ? ask.title : title}</Sheet.Title>
+			{#if !asking}{@render head?.()}{/if}
+			{#if close && !asking}
+				<button type="button" class="bs-close" aria-label="Schließen" onclick={requestClose} data-sheet-close><X aria-hidden="true" /></button>
+			{/if}
 		</div>
-		<div class="mt-2.5 grid gap-2.5">{@render children?.()}</div>
+		{#if asking}
+			<div class="bs-ask mt-2.5 grid gap-2.5" data-sheet-discard>
+				{#if ask.text}<p class="bs-ask-text">{ask.text}</p>{/if}
+				<button type="button" class="danger" onclick={confirmDiscard}>{ask.label}</button>
+				<button type="button" class="tl-textbtn bs-keep" onclick={() => (asking = false)}>Weiter bearbeiten</button>
+			</div>
+		{/if}
+		<div class="mt-2.5 grid gap-2.5" style:display={asking ? 'none' : undefined}>{@render children?.()}</div>
 	</Sheet.Content>
 </Sheet.Root>
 
 <style>
+	/* Kopf nach Muster M-05: × rechts oben (44 px, wie ein Rundknopf), Zurück/Abbrechen links über dem Titel */
+	.bs-close {
+		flex: none; width: 44px; height: 44px; margin: -6px -4px 0 0; padding: 0; display: grid; place-items: center;
+		border: 0; border-radius: 50%; background: var(--muted); color: var(--foreground);
+	}
+	.bs-close :global(svg) { width: 20px; height: 20px; }
+	.bs-lead { display: flex; margin: -6px 0 2px -4px; }
+	.bs-lead .tl-textbtn { min-height: 44px; padding: 0 4px; display: inline-flex; align-items: center; gap: 2px; }
+	.bs-back :global(svg) { width: 20px; height: 20px; margin-left: -4px; }
+	.bs-ask-text { margin: 0; font-size: var(--fs-lg); line-height: 1.45; }
+	.bs-keep { justify-self: center; }
 	/* bits-ui setzt data-starting-style/data-ending-style und wartet beim Schließen auf die Transition. */
 	:global(.bsheet[data-slot='sheet-content']) { transition: transform 500ms var(--ease-sheet); }
 	/* `border-0` verliert gegen data-[side=bottom]:border-t der shadcn-Komponente (spezifischer): sonst eine

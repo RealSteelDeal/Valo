@@ -32,9 +32,10 @@ export function sample(list, point) {
 
 /**
  * Bottom-Sheet nach unten ziehen zum Schließen. Startet nur, wenn der Inhalt oben steht,
- * damit Scrollen im Sheet unverändert funktioniert. Rückgabe: Aufräumfunktion.
+ * damit Scrollen im Sheet unverändert funktioniert. canDismiss() = false (ungespeicherte Eingaben, Muster M-05): das
+ * Sheet federt zurück, die Rückfrage stellt der Aufrufer im selben Sheet. Rückgabe: Aufräumfunktion.
  */
-export function sheetDrag(node, onDismiss) {
+export function sheetDrag(node, onDismiss, canDismiss = () => true) {
 	let g = null;
 	const overlay = () => {
 		const prev = node.previousElementSibling;
@@ -83,7 +84,7 @@ export function sheetDrag(node, onDismiss) {
 		g = null;
 		const h = node.offsetHeight;
 		const v = velocity(samples, 'y');
-		if (e.type === 'touchend' && commits(off, h, v, { ratio: 0.3 })) {
+		if (e.type === 'touchend' && commits(off, h, v, { ratio: 0.3 }) && canDismiss()) {
 			// Ab 640 px schwebt das Sheet über dem Rand: um diesen Abstand weiter, damit es ganz verschwindet.
 			const gap = Math.max(0, innerHeight - (node.getBoundingClientRect().bottom - off));
 			const ms = settleMs(h + gap - off, v, 140, 320);

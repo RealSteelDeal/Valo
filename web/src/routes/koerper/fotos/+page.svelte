@@ -631,7 +631,7 @@
 		{#if mode === 'delete'}
 			<p>Das Foto vom {shortDate(p.date, today())} wird {p.pending ? 'auf diesem Gerät' : 'am Konto und auf diesem Gerät'} gelöscht. Das lässt sich nicht rückgängig machen.</p>
 			{#if detailErr}<Message kind="error" text={detailErr} />{/if}
-			<button class="danger big" disabled={busy} onclick={remove}>Ja, löschen</button>
+			<button class="danger big" disabled={busy} onclick={remove}>Foto löschen</button>
 			<button class="big" bind:this={cancelBtn} onclick={() => (mode = 'view')}>Abbrechen</button>
 		{:else if mode === 'edit'}
 			<div class="editform" bind:this={editBox}>

@@ -13,11 +13,11 @@
 <BottomSheet {open} {onclose} {title} class="ctlsheet">
 	{#if view === 'end'}
 		<p>Die Zeit wird bei <b>{time}</b> angehalten. Danach kommen die Abschlussfragen.{#if openNames.length}{' '}Noch offen: {openList(openNames)}.{/if}</p>
-		<button class="primary" onclick={onend}>Ja, beenden</button>
+		<button class="primary" onclick={onend}>Einheit beenden</button>
 		<button onclick={onclose}>Abbrechen</button>
 	{:else if view === 'discard'}
 		<p>Alle Eingaben dieser Einheit gehen verloren. Das lässt sich nicht rückgängig machen.</p>
-		<button class="danger" onclick={ondiscard}>Ja, verwerfen</button>
+		<button class="danger" onclick={ondiscard}>Einheit verwerfen</button>
 		<button onclick={onclose}>Abbrechen</button>
 	{:else}
 		<p class="big"><span class="num">{time}</span><span class="mute">{ended ? 'beendet' : running ? 'läuft' : 'pausiert'} · {progress}</span></p>
@@ -30,7 +30,6 @@
 		<button class="danger-out" onclick={() => onview('discard')}>Einheit verwerfen</button>
 		<!-- Melden hier statt in der engen Kopfzeile (Prüfung B6); erst das Sheet zu, nie zwei übereinander -->
 		<ReportButton text before={onclose} />
-		<button onclick={onclose}>Schließen</button>
 	{/if}
 </BottomSheet>
 
