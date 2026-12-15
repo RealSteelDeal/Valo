@@ -130,7 +130,7 @@ test('Spur: vom Zeitbudget weggelassene Blöcke stehen getrennt von eigenem Wegl
 	const db = await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBudget(page, 'Mittwoch · Ausdauer');
-	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await sheet.getByRole('radio', { name: 'Eigene' }).click();
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
 	await expect(sheet.getByRole('status')).toContainText('Weggelassen: Aufwärmen (weglassbar)');
@@ -160,7 +160,7 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	const db = await mockApi(page, { preset: p });
 	await login(page);
 	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	// 60 min reichen ohne die Vorbereitung wegzulassen (realistische Schätzung ca. 75 min)
 	await sheet.getByRole('radio', { name: '60 min' }).click();
 	await sheet.getByRole('button', { name: /^Gekürzt starten · ca\. \d+ min$/ }).click();

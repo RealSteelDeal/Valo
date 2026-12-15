@@ -18,7 +18,7 @@ export const REPORT_TEXTS = {
 	bug: { label: 'Was ist passiert?', placeholder: 'Was hast du gemacht, was hast du erwartet, was kam stattdessen?' },
 	idea: { label: 'Was wünschst du dir?', placeholder: 'Was fehlt dir oder was ginge einfacher?' }
 };
-export const REPORT_NOTE = 'Geht nur an den Betreiber von Valo. Trainings-, Körper- und Gesundheitsdaten schickt die App nicht mit.';
+export const REPORT_NOTE = 'Geht nur an den Betreiber, ohne Daten zu Einheiten, Körper und Gesundheit.'; // L-T43
 export const REPORT_OFFLINE = 'Senden geht nur mit Netz. Dein Text bleibt stehen, solange die App offen ist.';
 export const REPORT_DONE = { bug: 'Danke, der Fehler ist gemeldet.', idea: 'Danke, die Idee ist angekommen.' };
 

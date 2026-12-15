@@ -241,7 +241,7 @@ test('offline eintragen und nachreichen; Tag löschen leert body_log und body_mo
 	await page.getByRole('button', { name: /: Eintrag bearbeiten$/ }).first().click();
 	const edit = page.getByRole('dialog');
 	await edit.getByRole('button', { name: 'Eintrag löschen' }).click();
-	await edit.getByRole('button', { name: 'Ja, löschen' }).click();
+	await edit.getByRole('button', { name: 'Eintrag löschen' }).click();
 	await expect.poll(() => db.user.body_log).toEqual([{ date: daysAgo(5), kg: 81 }]);
 	await expect.poll(() => db.user.body_more.log).toEqual([]);
 	await expect(page.locator('.list').getByText('Wade')).toHaveCount(0);

@@ -141,10 +141,10 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	expect([look.color, look.border]).toEqual([look.want, look.want]);
 	expect(look.gap).toBeGreaterThanOrEqual(6);
 	await del.click();
-	// V22: Rückfrage als Satz mit „Ja, löschen“/„Abbrechen“, Fokus auf „Abbrechen“
+	// V22: Rückfrage als Satz mit „Eintrag löschen“/„Abbrechen“, Fokus auf „Abbrechen“
 	await expect(page.getByRole('dialog')).toContainText(/Eintrag vom \d+\.\d+\. löschen\?/);
 	await expect(page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' })).toBeFocused();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, löschen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Eintrag löschen' }).click();
 	await expect(page.locator('.list li')).toHaveCount(20);
 	await expect.poll(() => db.user.body_log.length).toBe(21);
 	await expect.poll(() => db.user.profile.weight_kg).toBe(88); // Profil folgt wieder dem neuesten Eintrag
@@ -260,7 +260,9 @@ test('Info-Blase hinter einem Sheet: Escape schließt das Sheet, danach die Blas
 	await page.goto('/koerper#weitere-werte');
 	await page.getByRole('button', { name: 'Warum: BMI' }).click();
 	await expect(page.locator('#xi-bmi')).toBeVisible();
-	await page.getByRole('button', { name: 'Ziel festlegen' }).click();
+	// mit der Tastatur öffnen: ein Tipp daneben schlösse die Blase schon (L-T00)
+	await page.getByRole('button', { name: 'Ziel festlegen' }).focus();
+	await page.keyboard.press('Enter');
 	const sheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
 	await expect(sheet).toBeVisible();
 	await page.keyboard.press('Escape');

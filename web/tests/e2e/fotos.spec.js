@@ -224,7 +224,7 @@ test('Löschen mit Rückfrage im selben Sheet, Fokus auf „Abbrechen“; warten
 	await expect(ask).toContainText('am Konto und auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.');
 	await expect(ask.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
 	await expect(page.getByRole('dialog')).toHaveCount(1); // kein zweites Sheet
-	await ask.getByRole('button', { name: 'Ja, löschen' }).click();
+	await ask.getByRole('button', { name: 'Foto löschen' }).click();
 	await expect(page.getByText('Foto gelöscht.')).toBeVisible();
 	await expect(tiles(page)).toHaveCount(1);
 	expect(db.photos.map((p) => p.date)).toEqual(['2026-11-01']);
@@ -237,7 +237,7 @@ test('Löschen mit Rückfrage im selben Sheet, Fokus auf „Abbrechen“; warten
 	await page.getByRole('button', { name: /noch nicht hochgeladen/ }).click();
 	await page.getByRole('dialog', { name: 'Foto' }).getByRole('button', { name: 'Löschen' }).click();
 	await expect(page.getByRole('dialog', { name: 'Foto löschen?' })).toContainText('wird auf diesem Gerät gelöscht');
-	await page.getByRole('dialog', { name: 'Foto löschen?' }).getByRole('button', { name: 'Ja, löschen' }).click();
+	await page.getByRole('dialog', { name: 'Foto löschen?' }).getByRole('button', { name: 'Foto löschen' }).click();
 	await expect.poll(() => queueSize(page)).toBe(0);
 	await context.setOffline(false);
 });
@@ -364,7 +364,7 @@ test('Offline-Hinweis verschwindet nach dem Upload; „Foto gelöscht.“ blende
 	// Löschen: Hinweis blendet nach einigen Sekunden aus
 	await page.getByRole('button', { name: /Foto vom 1\. September 2026/ }).click();
 	await page.getByRole('dialog', { name: 'Foto' }).getByRole('button', { name: 'Löschen' }).click();
-	await page.getByRole('dialog', { name: 'Foto löschen?' }).getByRole('button', { name: 'Ja, löschen' }).click();
+	await page.getByRole('dialog', { name: 'Foto löschen?' }).getByRole('button', { name: 'Foto löschen' }).click();
 	await expect(page.getByText('Foto gelöscht.')).toBeVisible();
 	await expect(page.getByText('Foto gelöscht.')).toHaveCount(0, { timeout: 8000 });
 

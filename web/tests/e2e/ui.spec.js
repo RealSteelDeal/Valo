@@ -49,7 +49,7 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 	await expect(sheet.locator('figure.media details')).toContainText('Bryl Lim');
 	expect(await sheet.locator('a').evaluateAll((as) => as.filter((a) => a.target !== '_blank').map((a) => a.getAttribute('href')))).toEqual([]);
 	await expect(page).toHaveURL(/\/einheit$/);
-	await sheet.getByRole('button', { name: 'Hilfe schließen' }).click();
+	await sheet.getByRole('button', { name: 'Schließen', exact: true }).click();
 	await expect(sheet).toBeHidden();
 
 	await goToStep(page, 'Schulter-Vorbereitung');
@@ -609,7 +609,7 @@ test('Steuerung: Pause, Beenden mit Sicherheitsfrage, Abschlussfragen erst danac
 
 	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
 	await page.getByRole('dialog', { name: 'Einheit' }).getByRole('button', { name: 'Einheit beenden' }).click();
-	await page.getByRole('button', { name: 'Ja, beenden' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Einheit beenden', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Einheit abschließen' })).toBeVisible();
 	await expect(page.locator('.it')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Zeit pausieren' })).toHaveCount(0);
@@ -630,7 +630,7 @@ test('Verwerfen nur nach Sicherheitsfrage', async ({ page }) => {
 	await expect(page).toHaveURL(/\/einheit$/);
 	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
 	await page.getByRole('button', { name: 'Einheit verwerfen' }).click();
-	await page.getByRole('button', { name: 'Ja, verwerfen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Einheit verwerfen', exact: true }).click();
 	await expect(page).toHaveURL(/\/$/);
 	expect(await page.evaluate(() => localStorage.getItem('tl-live'))).toBeNull();
 });
@@ -715,7 +715,7 @@ for (const width of [390, 360]) {
 		await noScroll();
 		expect(await smallIn(page, 'main button, main a')).toEqual([]);
 		await openBudget(page, 'Mittwoch · Ausdauer');
-		const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+		const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 		await sheet.getByRole('radio', { name: 'Eigene' }).click();
 		await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
 		await expect(sheet.locator('.tl-msg--warning')).toBeVisible();

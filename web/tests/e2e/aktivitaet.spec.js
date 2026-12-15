@@ -169,7 +169,7 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 	await expect(sheet).toBeHidden();
 	expect(db.activities).toHaveLength(1);
 	await page.getByRole('button', { name: 'Aktivität löschen' }).click();
-	await page.getByRole('dialog', { name: 'Aktivität löschen?' }).getByRole('button', { name: 'Ja, löschen' }).click();
+	await page.getByRole('dialog', { name: 'Aktivität löschen?' }).getByRole('button', { name: 'Aktivität löschen' }).click();
 	await expect(page.getByText('Aktivität gelöscht.')).toBeVisible();
 	expect(db.activities).toHaveLength(0);
 	await expect(page.locator('.arow')).toHaveCount(0);

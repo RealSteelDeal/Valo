@@ -219,7 +219,7 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	// Steht im Wochenplan: Rückfrage im selben Sheet, Fokus auf „Abbrechen“ (S41)
 	await expect(sheet(page, 'Mittwoch · Ausdauer').getByText('Sie steht im Wochenplan (Mi)')).toBeVisible();
 	await expect(sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Abbrechen' })).toBeFocused();
-	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Ja, löschen' }).click();
+	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Routine löschen' }).click();
 	await expect(page.locator('.toast')).toContainText('Mittwoch · Ausdauer gelöscht');
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
@@ -430,7 +430,7 @@ test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft he
 	// Rückgängig-Hinweis steht über der Leiste
 	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
 	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
-	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Ja, löschen' }).click();
+	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Routine löschen' }).click();
 	await settled(page);
 	const t = await page.locator('.toast').boundingBox();
 	expect(t.y + t.height).toBeLessThanOrEqual(await top());

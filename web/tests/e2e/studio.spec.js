@@ -371,7 +371,7 @@ test('Wenig Zeit? Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = St
 	const db = await mockApi(page, { preset: p });
 	await login(page);
 	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await expect(sheet).toContainText('Ganzkörper · Krafttag – geplant ca. 75 min');
 	await expect(sheet.getByRole('radio', { name: '60 min' })).toHaveAttribute('aria-checked', 'true');
 	const preview = sheet.getByRole('status');
@@ -402,7 +402,7 @@ test('Wenig Zeit? Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, i
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBudget(page, 'Mittwoch · Ausdauer');
-	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await sheet.getByRole('radio', { name: 'Eigene' }).click();
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
 	const preview = sheet.getByRole('status');
@@ -426,7 +426,7 @@ test('Wenig Zeit? Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt
 	await mockApi(page, { preset: p });
 	await login(page);
 	await openBudget(page, 'Mittwoch · Ausdauer');
-	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await expect(sheet).toContainText('geplant ca. 47 min');
 	await sheet.getByRole('radio', { name: '30 min' }).click();
 	const preview = sheet.getByRole('status');
@@ -505,7 +505,9 @@ test('Kleinster Gewichtsschritt: am Kabel erst Wdh, mit 1,25 kg Schritt dann 16,
 	await hist.getByRole('button', { name: 'Schließen' }).click();
 
 	await expect(hint).toContainText('Steigern auf 16,25 kg');
-	await expect(hint.locator('.tl-bubble')).toContainText('+8 %'); // Blase bleibt offen, der Inhalt folgt dem neuen Schritt
+	// der Tipp auf das Kartenmenü hat die Blase geschlossen (L-T00); neu geöffnet folgt sie dem neuen Schritt
+	await hint.getByRole('button', { name: /^Warum: Steigern auf/ }).click();
+	await expect(hint.locator('.tl-bubble')).toContainText('+8 %');
 	// kg-Stepper im selben Raster
 	await page.fill('[aria-label="Gewicht Bizeps-Curls am Kabel"]', '15');
 	await bi.getByRole('button', { name: 'Gewicht Bizeps-Curls am Kabel mehr' }).click();

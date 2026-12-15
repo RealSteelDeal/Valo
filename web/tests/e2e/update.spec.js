@@ -70,7 +70,7 @@ test('In der laufenden Einheit wird nicht neu geladen, erst nach dem Verwerfen a
 	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
 	await page.getByRole('button', { name: 'Einheit verwerfen' }).click();
 	const load = page.waitForEvent('load');
-	await page.getByRole('button', { name: 'Ja, verwerfen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Einheit verwerfen', exact: true }).click();
 	await expect(page).toHaveURL(/\/$/);
 	await page.clock.fastForward(1500); // Sheet blendet aus
 	await load;
@@ -88,7 +88,7 @@ test('Offenes Sheet: kein Neuladen; der nächste Link wird ein vollständiger Se
 	const v = await versionMock(page);
 	await login(page);
 	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await expect(sheet).toBeVisible();
 	await mark(page);
 	v.on = true;

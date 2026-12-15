@@ -433,7 +433,11 @@ const lastKraftSets = (ctx) => ctx.kraft.slice(-3).flatMap((e) => (e.sets || [])
 /** Regel: { id, cat, surfaces, cooldownDays, sources, once?, minData(ctx, arg), when(ctx, arg) → null | { title, text, data, arg?, link? } } */
 // P56-1 (X6a): [59] „consecutive nights of sleep restriction could reduce the force output of multi-joint, but not
 // single-joint movements“ – nur im „Warum?“, nur bei Mehrgelenksübungen (`MULTI_JOINT`, Setzung G).
-export const SLEEP_NOTE = 'Was die App nicht sieht: Mehrere kurze Nächte hintereinander können die Kraft bei Mehrgelenksübungen senken.';
+const upperReps = (reps) => {
+	const parts = String(reps ?? '').split(/[–-]/).map((x) => Number(x.trim())).filter((x) => Number.isFinite(x) && x > 0);
+	return parts.length ? parts.at(-1) : 0;
+};
+export const SLEEP_NOTE = 'Was die App nicht sieht: Kurze Nächte senken die Kraft auch.'; // L-T10
 const multiJoint = (ex) => !!ex && MULTI_JOINT.includes(patternOf(ex));
 const withSleep = (note, on) => (on ? `${note} ${SLEEP_NOTE}` : note);
 
@@ -485,7 +489,8 @@ export const TIPS = [
 		}
 	},
 	{
-		id: 'soll_missed', cat: 'plan', surfaces: ['auswertung'], cooldownDays: 14, sources: [35, 'G'],
+		// L-T32: ohne Quellenzeile „Von der App festgelegt“ – die Notiz sagt es schon (70 % von der App festgelegt)
+		id: 'soll_missed', cat: 'plan', surfaces: ['auswertung'], cooldownDays: 14, sources: [35],
 		// Die 3 Wochen liegen nach der letzten Planänderung (goal_log, plan_applied) und haben Kraft-Soll > 0.
 		// Routinenänderungen ohne neuen goal_log-Eintrag erkennt die Regel nicht (G, bewusst hingenommen).
 		minData(ctx) {
@@ -583,12 +588,18 @@ export const TIPS = [
 			if (tracking !== 'weight_reps') return null; // Text spricht von Gewicht
 			const r = sinceBest(ctx.entries, key, tracking, ctx.now);
 			if (!r.since || r.n < 4 || daysBetween(r.since, ctx.now) < 21) return null;
+			// L-T10: Steigerungskriterium wie in Plan aktualisieren („in allen Sätzen 16 Wdh“ = obere Grenze + 1); die Zeile
+			// in der Einheit zeigt nur den ersten Satz (short), das Warum-Sheet den ganzen Text.
+			const top = upperReps(ctx.repsOf(key));
+			const first = top > 0 ? `Erst in allen Sätzen ${top + 1}\u00a0Wdh schaffen, dann 2–10\u00a0% mehr.` : 'Erst in allen Sätzen über die obere Grenze kommen, dann 2–10\u00a0% mehr.';
+			const sinceDay = `${r.since.getDate()}.${r.since.getMonth() + 1}.${r.since.getFullYear() !== ctx.now.getFullYear() ? r.since.getFullYear() : ''}`;
 			return {
 				arg: key,
 				title: `Seit ${r.n} Einheiten gleich`,
-				text: 'Erst 1–2 Wdh über der oberen Grenze ausreizen, dann 2–10\u00a0% mehr Gewicht. Die Übung nicht vorschnell wechseln.',
+				text: `${first} Die Übung nicht vorschnell wechseln.`,
+				short: first,
 				data: {
-					lines: [`${ctx.byKey[key]?.name || key}: letzter Bestwert am ${r.since.toLocaleDateString('de-AT')}`, `Einheiten seitdem ohne neuen Bestwert: ${r.n}`],
+					lines: [`${ctx.byKey[key]?.name || key}: letzter Bestwert am ${sinceDay}`, `Einheiten seitdem ohne neuen Bestwert: ${r.n}`],
 					...(multiJoint(ctx.byKey[key]) ? { note: SLEEP_NOTE } : {})
 				},
 				...(multiJoint(ctx.byKey[key]) ? { sources: [59] } : {})
@@ -715,7 +726,7 @@ export function pickTips(ctx, surface, { state = tipsState.get(), now = ctx?.now
 		const a = r.arg ?? arg;
 		const key = a != null && a !== '' ? `${tip.id}:${a}` : tip.id;
 		if (!seenAllows(state.seen?.[key], tip, now)) continue;
-		out.push({ id: tip.id, key, cat: tip.cat, title: r.title, text: r.text, data: r.data || {}, sources: [...new Set([...tip.sources, ...(r.sources || [])])], link: r.link || null, tip: true });
+		out.push({ id: tip.id, key, cat: tip.cat, title: r.title, text: r.text, ...(r.short ? { short: r.short } : {}), data: r.data || {}, sources: [...new Set([...tip.sources, ...(r.sources || [])])], link: r.link || null, tip: true });
 	}
 	return out;
 }

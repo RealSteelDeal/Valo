@@ -3,6 +3,7 @@
 	(Verschlanken N11), Glühbirne, Text, rechts der Info-Knopf (WhySheet, „Warum: <Titel>“). „Verstanden“ und „Nicht
 	mehr zeigen“ im Warum-Sheet. Nie modal, keine Haptik.
 	compact: Hinweiszeile der Übungskarte (Verschlanken N18): Text auf zwei Zeilen gekürzt, ganz im Warum-Sheet.
+	tip.short (L-T10): kürzere Fassung für die Zeile; der ganze Text steht dann oben im Warum-Sheet.
 -->
 <script>
 	import WhySheet from './WhySheet.svelte';
@@ -22,12 +23,12 @@
 {#if tip && visible}
 	<div class="tipline" class:compact data-tip={tip.id}>
 		<Lightbulb aria-hidden="true" />
-		<p><b>{tip.title}.</b> {tip.text}</p>
+		<p><b>{tip.title}.</b> {tip.short || tip.text}</p>
 		<InfoButton label="Warum: {tip.title}" open={why === tip} onclick={() => (why = tip)} />
 	</div>
 {/if}
 
-<WhySheet lead={compact} item={why} onclose={() => (why = null)} onok={(t) => { why = null; acknowledge(t.key); }} onnever={(t) => { why = null; never(t.key); }} />
+<WhySheet lead={compact || !!why?.short} item={why} onclose={() => (why = null)} onok={(t) => { why = null; acknowledge(t.key); }} onnever={(t) => { why = null; never(t.key); }} />
 
 <style>
 	.tipline {

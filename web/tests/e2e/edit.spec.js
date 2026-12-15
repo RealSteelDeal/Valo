@@ -87,8 +87,8 @@ test('Löschen nur nach Sicherheitsfrage, Sätze werden mitgelöscht', async ({ 
 	await page.getByRole('button', { name: 'Einheit löschen' }).click();
 	await page.getByRole('dialog', { name: 'Einheit löschen?' }).getByRole('button', { name: 'Abbrechen' }).click();
 	expect(db.sessions).toHaveLength(2);
-	await page.getByRole('button', { name: 'Einheit löschen' }).click();
-	await page.getByRole('button', { name: 'Ja, löschen' }).click();
+	await page.getByRole('main').getByRole('button', { name: 'Einheit löschen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Einheit löschen' }).click();
 	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&geloescht/);
 	await expect(page.getByRole('status')).toHaveText('Einheit gelöscht.');
 	expect(db.sessions.map((s) => s.id)).toEqual(['s2']);
@@ -173,8 +173,8 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	expect(db.sessions).toHaveLength(0);
 
 	await page.locator('a[href*="pending="]').click();
-	await page.getByRole('button', { name: 'Einheit löschen' }).click();
-	await page.getByRole('button', { name: 'Ja, löschen' }).click();
+	await page.getByRole('main').getByRole('button', { name: 'Einheit löschen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Einheit löschen' }).click();
 	await expect(page).toHaveURL(/geloescht/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')))).toEqual([]);
 	await expect(page.getByText(/^Starte deine erste Einheit/)).toBeVisible(); // Leerzustand (E3)

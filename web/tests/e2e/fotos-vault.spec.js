@@ -222,7 +222,7 @@ test('Nach dem Zurücksetzen: „Nicht mehr lesbar“ mit Löschen nach Rückfra
 	const ask = page.getByRole('dialog', { name: 'Foto löschen?' });
 	await expect(ask).toBeVisible();
 	expect(db.photos).toHaveLength(2); // erst nach der Rückfrage
-	await ask.getByRole('button', { name: 'Ja, löschen' }).click();
+	await ask.getByRole('button', { name: 'Foto löschen' }).click();
 	await expect.poll(() => db.photos.length).toBe(1);
 	await expect(page.getByText('Foto gelöscht.')).toBeVisible();
 });

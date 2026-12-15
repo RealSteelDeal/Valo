@@ -176,7 +176,7 @@
 			<div class="cs-bin">
 				{#if msg}<p class="cs-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
 				{:else if !online}<p class="cs-msg cs-off" role="status"><CloudOff aria-hidden="true" />Zustimmen geht nur mit Netz.</p>
-				{:else if !canAgree}<p class="cs-msg cs-off" role="status">{mode === 'offer' ? 'Erst ein Häkchen setzen – oder „Nicht jetzt“.' : 'Erst das Häkchen setzen – oder „Nicht jetzt“.'}</p>{/if}
+				{:else if !canAgree}<p class="cs-msg cs-off" role="status">{mode === 'offer' ? 'Erst ein Häkchen setzen oder „Nicht jetzt“.' : 'Erst das Häkchen setzen oder „Nicht jetzt“.'}</p>{/if}
 				<button type="button" class="primary" disabled={busy || !online || !canAgree} aria-busy={busy} onclick={agree}>{primaryLabel}</button>
 				{#if mode === 'required'}
 					<button type="button" class="tl-textbtn cs-out" disabled={loggingOut} onclick={() => logout()}><LogOut aria-hidden="true" />Abmelden</button>

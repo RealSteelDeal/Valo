@@ -60,7 +60,7 @@ test('Bug melden aus der Einheit: Text, Technik und Zustand gehen mit, keine Tra
 	const s = sheet(page);
 	await expect(s).toBeVisible();
 	await expect(s.getByRole('radio', { name: 'Fehler' })).toBeChecked();
-	await expect(s.getByText('Geht nur an den Betreiber von Valo.')).toBeVisible();
+	await expect(s.getByText('Geht nur an den Betreiber, ohne Daten zu Einheiten, Körper und Gesundheit.')).toBeVisible();
 	// leer senden: Hinweis am Feld, nichts gesendet
 	await s.getByRole('button', { name: 'Senden' }).click();
 	await expect(s.getByRole('alert')).toHaveText('Bitte kurz beschreiben, worum es geht.');

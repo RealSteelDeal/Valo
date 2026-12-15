@@ -424,7 +424,7 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	// Korrektur B2, B45: ein Häkchen, Grund ohne „erste Einwilligung“, Häkchen im ersten Blick über der Leiste (390 × 844)
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.evaluate(() => window.scrollTo(0, 0));
-	await expect(page.locator('.cs-bar')).toContainText('Erst das Häkchen setzen – oder „Nicht jetzt“.');
+	await expect(page.locator('.cs-bar')).toContainText('Erst das Häkchen setzen oder „Nicht jetzt“.');
 	const boxA = await page.locator('label[data-consent="a"] input').boundingBox();
 	const barTop = (await page.locator('.cs-bar').boundingBox()).y;
 	expect(boxA.y + boxA.height).toBeLessThanOrEqual(barTop);

@@ -139,7 +139,7 @@
 		<a class="tl-textbtn" href="/">Zur Startseite</a>
 	{:else if step === 'code'}
 		<form class="rg" onsubmit={check} novalidate>
-			<p class="lead">Gib den Code aus deiner Einladung ein – Groß- und Kleinschreibung, Leerzeichen und Bindestriche sind egal.</p>
+			<p class="lead">Code aus deiner Einladung eingeben.</p>
 			<label>Einladungscode
 				<input id="rg-code" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" bind:value={code} oninput={() => fail?.field === 'code' && (fail = null)} aria-invalid={!!errCode} />
 				{#if errCode}<small class="perr">{errCode}</small>{/if}

@@ -84,7 +84,7 @@ test('Dein Jahr: Zeile mit „Neu“, Karten zum Durchtippen, je Karte einmal 0,
 	// keine Körper-, Puls- oder Schulterwerte, keine Punkte oder Vergleiche
 	await expect(sheet.getByText(/kg|Puls|Schulter|kcal|Punkte|Rang|Platz/)).toHaveCount(0);
 	// die letzte Karte schließt
-	await sheet.getByRole('button', { name: 'Schließen' }).click();
+	await sheet.getByRole('button', { name: 'Rückblick schließen' }).click();
 	await expect(sheet).toBeHidden();
 	await expect(row).toContainText('Dein Jahr 2026');
 	await expect(row).not.toContainText('Neu');
@@ -191,7 +191,7 @@ for (const width of [390, 360]) {
 			const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 			expect(over).toBeLessThanOrEqual(0);
 			// der Knopf deckt die ganze Karte (Trefferfläche weit über 44 px)
-			const tap = await sheet.getByRole('button', { name: 'Schließen' }).boundingBox();
+			const tap = await sheet.getByRole('button', { name: 'Rückblick schließen' }).boundingBox();
 			expect(tap.height).toBeGreaterThan(200);
 		});
 	}

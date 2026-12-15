@@ -833,7 +833,7 @@ export async function openBudget(page, name) {
 export async function endTraining(page) {
 	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
 	await page.getByRole('dialog', { name: 'Einheit' }).getByRole('button', { name: 'Einheit beenden' }).click();
-	await page.getByRole('dialog', { name: 'Einheit beenden?' }).getByRole('button', { name: 'Ja, beenden' }).click();
+	await page.getByRole('dialog', { name: 'Einheit beenden?' }).getByRole('button', { name: 'Einheit beenden', exact: true }).click();
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 }
 

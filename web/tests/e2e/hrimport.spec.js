@@ -95,7 +95,7 @@ test('Server-Einheit ohne Puls: Import wird beim Start übernommen, Bearbeiten z
 	await expect(hr).toContainText(/3\s?600 Werte · Abstand 1 s/);
 
 	await hr.getByRole('button', { name: 'Puls entfernen' }).click();
-	await page.getByRole('dialog', { name: 'Puls entfernen?' }).getByRole('button', { name: 'Ja, entfernen' }).click();
+	await page.getByRole('dialog', { name: 'Puls entfernen?' }).getByRole('button', { name: 'Puls entfernen' }).click();
 	await expect(hr).toContainText('Puls entfernt.');
 	expect(db.sessions[0]).toMatchObject({ hr_avg: 0, hr_max: 0, hr_series: null, hr_source: '' });
 	expect(db.cardio_logs[0].avg_hr).toBe(0); // der importierte Ø je Cardio-Teil geht mit

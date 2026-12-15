@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const dir = new URL('../../../backend/pb_migrations/', import.meta.url);
-const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js', '1796745700_exercise_catalog.js', '1796918400_exercise_traits.js', '1796918500_exercise_catalog_2.js', '1797091200_exercise_catalog_3.js'];
+const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js', '1796745700_exercise_catalog.js', '1796918400_exercise_traits.js', '1796918500_exercise_catalog_2.js', '1797091200_exercise_catalog_3.js', '1798473600_texts_wortliste.js', '1798646400_texts_help_punct.js'];
 
 /** Datensatz wie in der JS-Migration von PocketBase; `d` ist die Zeile in `out`. */
 export class Record {
@@ -65,6 +65,9 @@ export function fakeApp(out) {
 			return wrap(c, row);
 		},
 		findRecordsByFilter: (c, filter, _sort, _limit, _offset, params) => rows(c).filter(matcher(filter, params)).map((row) => wrap(c, row)),
+		saveNoValidate: (r) => {
+			if (!(r instanceof Record) || !r.d.id) return; // vorhandene Zeile: Änderungen stehen schon in r.d
+		},
 		save: (r) => {
 			if (!(r instanceof Record) || r.d.id) return; // Collections und vorhandene Zeilen
 			r.d.id = `${r.c}_${rows(r.c).length}`;

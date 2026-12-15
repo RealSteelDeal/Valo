@@ -145,7 +145,7 @@ test('360 px hell und dunkel: Zeile, Sheet und Badge ohne Überlauf', async ({ p
 		await expect(sheet.getByRole('button', { name: 'Pause beenden' })).toBeVisible();
 		for (const r of await sheet.getByRole('radio').all()) expect((await r.boundingBox()).height).toBeGreaterThanOrEqual(44);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-		await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+		await sheet.getByRole('button', { name: 'Schließen', exact: true }).click();
 		await expect(sheet).toBeHidden();
 	}
 });
