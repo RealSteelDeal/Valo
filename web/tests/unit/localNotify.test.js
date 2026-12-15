@@ -424,10 +424,10 @@ test('Zurück im Vordergrund: an einem neuen Tag neu planen, am selben Tag nicht
 	globalThis.Capacitor = { isNativePlatform: () => true };
 	await enableLocal();
 	pb.authStore.record.notify = { plan: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, time: '23:59', kind: 'kraft' })) };
-	// Tage ab heute: Vergangenes plant die App nicht ein (fest gewählte Daten liefen am 15. 12. 2026 ab).
+	// Termine in der Vergangenheit plant das Modul nicht ein (`at > Date.now()`): Tage relativ zu heute
 	const pad = (n) => String(n).padStart(2, '0');
 	const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-	const at = (days, hour) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d; };
+	const at = (offset, hour) => { const d = new Date(); d.setDate(d.getDate() + offset); d.setHours(hour, 0, 0, 0); return d; };
 	await refreshLocalPlan(at(1, 9));
 	assert.ok(pending.size > 0);
 	pending.clear();
