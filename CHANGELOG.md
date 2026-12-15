@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 15. 12. 2026
 
+- **Bedienung B0 „Fundament“:** Sheets haben oben rechts ein × zum Schließen statt „Schließen“ unten; wer etwas eingegeben hat, wird vor dem Verwerfen im selben Sheet gefragt. Rückfragen-Knöpfe sagen, was passiert („Einheit löschen“ statt „Ja, löschen“). Info-Blasen tragen einen Titel, nur eine ist offen, ein Tipp daneben schließt sie. Rückgängig gilt nach Uhrzeit und ist nach der Rückkehr aus dem Hintergrund abgelaufen. Dazu Textkorrekturen (Monatsaufgabe mit konkreten Zahlen, „Wie viel Zeit hast du?“, Teilen, Melden, Passwort, Über die App mit Quellen zum Aufklappen) und Bausteine für die nächsten Pakete.
 - **Mails nennen nie mehr „Trainingslog“:** Alle Mails tragen den Namen „Valo“ fest, auch wenn in den Einstellungen noch der alte Name steht (der wird beim Start auf „Valo“ gestellt). Englische Vorlagen älterer PocketBase-Versionen werden jetzt sicher ersetzt, die Warnung bei einer fehlgeschlagenen Sicherung kommt deutsch, die Fußzeile behauptet nicht mehr, dass niemand Antworten liest, und die Postfach-Vorschau zeigt den Inhalt statt „VALO Hallo,“. Protokoll `docs/protokoll/2026-12-14-mails.md` (Nachtrag 15. 12.).
 
 ## 14. 12. 2026
