@@ -685,7 +685,7 @@
 							<p class="mute small">
 								Soll aus deinem Wochenplan: {now.kraftSoll}× Kraft und {now.soll} min Ausdauer pro Woche (Tage mit „Bonus“ zählen nicht).
 								{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
-								Zur Ausdauer zählen alle Cardio-Minuten deiner Einheiten (auch Aufwärmen und Cool-down) und sonstige Aktivitäten ab mittlerer Anstrengung (WHO; „Sonstiges“ ab „mittel“). Zügige Minuten zählen doppelt: am Gerät mit eingetragenem Tempo, Watt, Schritten pro Minute oder Steigung über der Grenze, bei Aktivitäten „anstrengend“ (WHO: 75 min zügig entsprechen 150 min). Sie zählen auch zum Soll; der WHO-Richtwert ist 150 min pro Woche.
+								Zur Ausdauer zählen alle Cardio-Minuten deiner Einheiten (auch Aufwärmen und Cool-down) und sonstige Aktivitäten ab mittlerer Anstrengung (WHO; „Sonstiges“ ab „mittel“). Zügige Minuten im Ausdauer-Teil zählen doppelt: am Gerät mit eingetragenem Tempo, Watt, Schritten pro Minute oder Steigung über der Grenze, bei Aktivitäten „anstrengend“ (WHO: 75&nbsp;min zügig entsprechen 150&nbsp;min in mittlerem Tempo). Sie zählen auch zum Soll; der WHO-Richtwert ist 150 min pro Woche.
 							</p>
 						</Disclosure>
 					</Disclosure>

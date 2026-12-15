@@ -424,10 +424,10 @@ function s6(c) {
 	const change = lastPlanChange(c);
 	const weeks = dataWeeks(c.weeks).filter((w) => (!change || w.start > change) && c.goalOfWeek(w.start).zone2 > 0);
 	if (weeks.length < HITS) return [];
-	// Ist gegen Soll und WHO mit gezählten Minuten (zügig doppelt, brisk.js), wie die Auswertung
+	// Ist gegen Soll und WHO mit gezählten Minuten (zügig doppelt, brisk.js); sonstige Aktivitäten bewusst nicht
+	// (sie ändern „Plan aktualisieren“ nie, fachliches.md)
 	const z2 = (w) => w.entries.reduce((a, e) => a + (e.cardio || []).reduce((b, x) => b + (Number(x.minutes) || 0) + briskExtra(x), 0), 0);
-	const all = z2;
-	const stats = weeks.map((w) => ({ w, soll: c.goalOfWeek(w.start).zone2, ist: z2(w), total: all(w) }));
+	const stats = weeks.map((w) => ({ w, soll: c.goalOfWeek(w.start).zone2, ist: z2(w), total: z2(w) }));
 	const low = stats.filter((x) => x.ist < ZONE2_RATIO * x.soll);
 	if (low.length < HITS) return [];
 	c.fired.add('S6');

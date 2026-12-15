@@ -28,7 +28,9 @@ export const BRISK_MEASURE = {
 export function isBriskCardio(c) {
 	if (!c || roleOf(c) !== 'main') return false;
 	const fields = BRISK_MEASURE[c.device];
-	if (!fields?.some((f) => Number(c[f]) > 0)) return false;
+	// gerundet wie `cardioMet` und Go: ein Wert, der auf 0 rundet, ist keiner
+	const rounded = (f) => (f === 'speed_kmh' || f === 'incline_pct' ? Math.round(Number(c[f]) * 10) / 10 : Math.round(Number(c[f])));
+	if (!fields?.some((f) => rounded(f) > 0)) return false;
 	return cardioMet(c).low >= BRISK_MET;
 }
 
@@ -48,8 +50,8 @@ export const briskHint = (device) => (BRISK_MEASURE[device] ? `Mit ${BRISK_MEASU
 export const BRISK_FROM = {
 	laufen: 'ab 6,4 km/h',
 	laufband_laufen: 'ab 6,4 km/h',
-	laufband_gehen: 'ab 7,2 km/h oder über 5 % Steigung',
-	laufband: 'ab 7,2 km/h oder über 5 % Steigung',
+	laufband_gehen: 'ab 7,2 km/h ohne Steigung, mit Steigung über 5 %',
+	laufband: 'ab 7,2 km/h ohne Steigung, mit Steigung über 5 %',
 	gehen: 'ab 7,2 km/h',
 	rad: 'ab 90 W',
 	rudern: 'ab 100 W',

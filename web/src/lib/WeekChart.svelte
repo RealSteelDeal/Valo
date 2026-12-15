@@ -45,7 +45,7 @@
 		const last = weeks[weeks.length - 1];
 		if (!last) return '';
 		const avg = Math.round(weeks.reduce((n, k) => n + k.zone2, 0) / weeks.length);
-		const extra = last.extra ? `, davon ${last.extra}\u00a0min Zuschlag für zügige Minuten` : '';
+		const extra = last.extra ? `, davon ${last.extra}\u00a0min zügig, doppelt gezählt` : '';
 		return `: zuletzt ${last.zone2}${last.soll ? ` von ${last.soll}` : ''}\u00a0min${extra}, Ø ${avg}\u00a0min je Woche, WHO ${WHO_MINUTES}\u00a0min`;
 	});
 	// Breite nach Inhalt (gemessen), damit „Wert: n min“ nicht nach dem Doppelpunkt umbricht; am Rand der Fläche bleiben.
@@ -107,7 +107,7 @@
 		<div class="tip" style="left:{tipLeft}px" role="status" bind:offsetWidth={tipW}>
 			<b>KW {k.week} · ab {fmtShort(k.start)}</b>
 			<span>{k.soll ? `Ausdauer: ${k.zone2} von ${k.soll} min` : `Ausdauer: ${k.zone2} min`}</span>
-			{#if k.extra}<span class="outs">davon zügig doppelt gezählt:&nbsp;{k.extra}&nbsp;min</span>{/if}
+			{#if k.extra}<span class="outs">davon {k.extra}&nbsp;min zügig ×2</span>{/if}
 			{#if k.outside}<span class="outs">davon sonstige Aktivitäten:&nbsp;{k.outside}&nbsp;min</span>{/if}
 			{#if k.pending}<span class="pend">inkl. noch nicht hochgeladen</span>{/if}
 		</div>

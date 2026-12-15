@@ -437,3 +437,13 @@ test('Zurück im Vordergrund: an einem neuen Tag neu planen, am selben Tag nicht
 	const refs = [...pending.values()].map((n) => n.extra.ref);
 	assert.ok(refs.includes(`reminder|${key(at(22, 9))}|23:59`), 'Plan reicht wieder 14 Tage ab dem neuen Tag');
 });
+
+test('Wochenrückblick: zügiger Ausdauer-Teil zählt doppelt (wie Go TestWeeklyBriskCardio)', () => {
+	const entries = [{ started: '2026-11-30T15:00:00', kind: 'ausdauer', shoulder: 0, rpe: 0, duration: 45, sets: [], cardio: [
+		{ phase: 'ausdauer', role: 'main', device: 'laufband_laufen', minutes: 15, speed_kmh: 9 },
+		{ phase: 'aufwaermen', role: 'warm', device: 'laufband_laufen', minutes: 10, speed_kmh: 9 },
+		{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 20, watts: 60 }
+	] }];
+	const w = currentWeek(entries, [{ from: '2026-11-30', kraft: 0, zone2: 50 }], new Date(2026, 11, 2, 12));
+	assert.equal(w.zone2, 60);
+});

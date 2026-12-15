@@ -282,6 +282,50 @@
 			"minutes": 10,
 			"speed_kmh": 9,
 			"brisk": true
+		},
+		{
+			"name": "laufband_gehen 7,5 km/h, Steigung 0,9 % (Tempo zählt)",
+			"device": "laufband_gehen",
+			"role": "main",
+			"minutes": 20,
+			"speed_kmh": 7.5,
+			"incline_pct": 0.9,
+			"brisk": true
+		},
+		{
+			"name": "laufband_gehen 7,5 km/h, Steigung 1 % (nur Steigung zählt, Falle)",
+			"device": "laufband_gehen",
+			"role": "main",
+			"minutes": 20,
+			"speed_kmh": 7.5,
+			"incline_pct": 1,
+			"brisk": false
+		},
+		{
+			"name": "Altwert laufband, 3 km/h, Steigung 6 %",
+			"device": "laufband",
+			"phase": "ausdauer",
+			"minutes": 20,
+			"speed_kmh": 3,
+			"incline_pct": 6,
+			"brisk": true
+		},
+		{
+			"name": "unbekannte Rolle, phase ausdauer, laufen 9 km/h (gilt als Ausdauer)",
+			"device": "laufen",
+			"role": "xyz",
+			"phase": "ausdauer",
+			"minutes": 20,
+			"speed_kmh": 9,
+			"brisk": true
+		},
+		{
+			"name": "laufen mit Tempo, das auf 0,0 rundet",
+			"device": "laufen",
+			"role": "main",
+			"minutes": 20,
+			"speed_kmh": 0.04,
+			"brisk": false
 		}
 	],
 	"activities": [
