@@ -101,9 +101,46 @@ export const sendTest = () => pb.send('/api/push/test', { method: 'POST' });
 // keepalive: Die Anfrage überlebt auch, wenn iOS die App direkt danach in den Hintergrund schickt.
 const keepalive = (url, opts) => fetch(url, { ...opts, keepalive: true });
 
+/** true = angekommen, 'net' = kein Netz (Warteschlange), false = anderer Fehler (still). */
 function post(path, body) {
-	return pb.send(path, { method: 'POST', body, requestKey: null, fetch: keepalive }).catch(() => {});
+	return pb.send(path, { method: 'POST', body, requestKey: null, fetch: keepalive }).then(() => true, (e) => (e?.status ? false : 'net'));
 }
+
+// Warteschlange für Pausen- und Timer-Mitteilungen ohne Netz (L-E02, wie die Outbox): je ref ein Auftrag, ein neuer
+// ersetzt den alten, ein Abbruch storniert. Bei Netz nachholen, wenn das Ende noch in der Zukunft liegt, sonst verwerfen.
+// Kontodaten (beim Abmelden weg), damit kein Auftrag unter einem anderen Konto ankommt.
+export const PUSH_QUEUE = 'tl-push-queue';
+const readQueue = () => {
+	try { const q = JSON.parse(localStorage.getItem(PUSH_QUEUE)); return q && typeof q === 'object' && !Array.isArray(q) ? q : {}; } catch { return {}; }
+};
+const writeQueue = (q) => {
+	try { if (Object.keys(q).length) localStorage.setItem(PUSH_QUEUE, JSON.stringify(q)); else localStorage.removeItem(PUSH_QUEUE); } catch { /* voll */ }
+};
+/** Auftrag merken (`job.op` 'schedule' | 'cancel'); ein Abbruch mit `prefix` entfernt alle passenden. */
+export function queuePush(job) {
+	const q = readQueue();
+	if (job.op === 'cancel') for (const k of Object.keys(q)) if (job.prefix ? k.startsWith(job.ref) : k === job.ref) delete q[k];
+	q[job.ref] = job;
+	writeQueue(q);
+}
+const dequeue = (ref, prefix = false) => {
+	const q = readQueue();
+	for (const k of Object.keys(q)) if (prefix ? k.startsWith(ref) : k === ref) delete q[k];
+	writeQueue(q);
+};
+/** Wartende Aufträge senden: Mitteilungen nur, wenn ihr Ende noch kommt; ohne Netz bleiben sie. */
+export async function flushPushQueue(now = Date.now()) {
+	const q = readQueue();
+	if (!Object.keys(q).length || !deviceEnabled() || !pb.authStore.isValid) return;
+	for (const [ref, job] of Object.entries(q)) {
+		if (job.op === 'schedule' && !(Date.parse(job.fireAt) > now)) { dequeue(ref); continue; }
+		const r = job.op === 'cancel' ? await post('/api/push/cancel', { ref, prefix: !!job.prefix }) : await post('/api/push/schedule', { kind: job.kind, ref, fireAt: job.fireAt, title: job.title, body: job.body, url: job.url });
+		if (r === 'net') return;
+		const cur = readQueue();
+		if (cur[ref] && JSON.stringify(cur[ref]) === JSON.stringify(job)) dequeue(ref);
+	}
+}
+if (typeof window !== 'undefined') window.addEventListener('online', () => flushPushQueue());
 
 /** kind: 'rest' | 'timer' | 'upload'; gleiche ref ersetzt einen offenen Job. */
 export function schedulePush(kind, ref, fireAt, { title, body = '', url = '/' }) {
@@ -112,13 +149,16 @@ export function schedulePush(kind, ref, fireAt, { title, body = '', url = '/' })
 	// iPhone-App: lokal am Gerät, ohne Server.
 	if (isNative()) return localSchedule(ref, new Date(fireAt).getTime(), { title, body, url }).catch(() => {});
 	if (!deviceEnabled() || !pb.authStore.isValid) return;
-	return post('/api/push/schedule', { kind, ref, fireAt: new Date(fireAt).toISOString(), title, body, url });
+	const job = { op: 'schedule', kind, ref, fireAt: new Date(fireAt).toISOString(), title, body, url };
+	dequeue(ref);
+	return post('/api/push/schedule', { kind, ref, fireAt: job.fireAt, title, body, url }).then((r) => { if (r === 'net' && kind !== 'upload') queuePush(job); });
 }
 
 export function cancelPush(ref, prefix = false) {
 	if (isNative()) return localCancel(ref, prefix).catch(() => {});
 	if (!deviceEnabled() || !pb.authStore.isValid) return;
-	return post('/api/push/cancel', { ref, prefix });
+	dequeue(ref, prefix);
+	return post('/api/push/cancel', { ref, prefix }).then((r) => { if (r === 'net') queuePush({ op: 'cancel', ref, prefix }); });
 }
 
 const HOUR = 3600 * 1000;
