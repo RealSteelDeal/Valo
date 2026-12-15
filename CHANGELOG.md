@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 15. 12. 2026
+
+- **Mails nennen nie mehr „Trainingslog“:** Alle Mails tragen den Namen „Valo“ fest, auch wenn in den Einstellungen noch der alte Name steht (der wird beim Start auf „Valo“ gestellt). Englische Vorlagen älterer PocketBase-Versionen werden jetzt sicher ersetzt, die Warnung bei einer fehlgeschlagenen Sicherung kommt deutsch, die Fußzeile behauptet nicht mehr, dass niemand Antworten liest, und die Postfach-Vorschau zeigt den Inhalt statt „VALO Hallo,“. Protokoll `docs/protokoll/2026-12-14-mails.md` (Nachtrag 15. 12.).
+
 ## 14. 12. 2026
 
 - **Prüfung „KI-Slop“, U5–U7 und Datenschutz Fassung 15:** Die Datenschutzerklärung ist verständlicher, inhaltlich gleich (Fassung 15; jeder sieht einmal „Die Datenschutzerklärung hat sich geändert“): „Andere Konten sehen deine Daten nicht“ statt „nur du siehst sie“, Wege als Satz statt als Pfad, neue Konten sehen beim Registrieren nur, was für sie gilt. Gestaltung: weniger Dubletten (Verlauf, Körper, Plan aktualisieren, Onboarding), Energie beim Bearbeiten nur als Ergebnis mit „Wie wird gerechnet?“, Übungen ohne Treffer bieten „als eigene Übung anlegen“, Löschen eines Körper-Eintrags fragt im Sheet, Schrift überall über die Skala, Knöpfe sagen, was sie tun („Weiter zum Löschen“, „Code prüfen“, „Verschlüsselung einrichten“). Barrierefreiheit: Knopfnamen beginnen mit dem sichtbaren Text, Seitentitel „… · Valo“, Tage im Wochenplan und die Leiste im Verlauf gehen per Pfeiltaste, Diagramme haben eine Kurzfassung für Screenreader, auf Unterseiten leuchtet der passende Tab. Neue Regeltests (`regeln.test.js`) prüfen Schriftgrößen, Pfeilketten, Wortliste, Floskeln, geschützte Leerzeichen und Knopfnamen in allen Komponenten. Protokoll `docs/protokoll/2026-12-14-u5-u7.md`.
