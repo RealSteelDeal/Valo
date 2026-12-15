@@ -1,3 +1,4 @@
+import { routineLabel } from './routineName.js';
 import { dayKey } from './phase.js';
 import { planOn, routineFor, isOptional, WEEK_ORDER } from './schedule.js';
 import { countsAsSet } from './sets.js';
@@ -138,9 +139,8 @@ export const shortName = (name = '') => {
 
 const entryName = (entry, list) => routineFor(entry, list)?.name || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 
-// Vorlagennamen „… · Krafttag“/„… · Ausdauertag“ heißen im Satz wie in der Wortliste („Kraft“, „Ausdauer“)
-const TEMPLATE_SHORT = { Krafttag: 'Kraft', Ausdauertag: 'Ausdauer' };
-const sentenceName = (entry, list) => { const n = shortName(entryName(entry, list)); return TEMPLATE_SHORT[n] || n; };
+// Vorlagennamen „… · Krafttag“/„… · Ausdauertag“ heißen im Satz wie in der Wortliste („Kraft“, „Ausdauer“), Muster M-13
+const sentenceName = (entry, list) => routineLabel(shortName(entryName(entry, list)));
 
 /**
  * Satz unter dem Kopf aus dem Wochenplan, ohne Bonus-Tage (G). Plan-Tab (ohne `entries`): die Woche als Überblick,

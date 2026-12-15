@@ -343,7 +343,7 @@ test('Bausteine: Zahlen mit Endwert für Screenreader, Leuchten nur über Deckkr
 
 test('einmalige Animationen enden im natürlichen Zustand ohne „fill both/forwards“ (bleiben sonst in getAnimations() hängen)', () => {
 	// Erlaubt: Bilder der View Transition (verschwinden mit ihr) und die Restzeit am Rückgängig-Hinweis (endet mit ihm, E9 b)
-	const allowed = [/undo-left 5s linear both/];
+	const allowed = [/undo-left var\(--undo-ms, 5s\) linear var\(--undo-delay, 0ms\) both/]; // Frist nach Uhrzeit (M-01)
 	const bad = [];
 	for (const { p, src } of sources) {
 		for (const m of src.matchAll(/animation:[^;{}]*\b(both|forwards)\b[^;{}]*;/g)) {

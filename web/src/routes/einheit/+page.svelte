@@ -1,6 +1,7 @@
 <script>
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, tick } from 'svelte';
+	import { toaster } from '$lib/toast.svelte.js';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad, routines } from '$lib/data';
 	import { nextPlanned, weekDays } from '$lib/today';
@@ -121,7 +122,9 @@
 	let recent = $state([]);
 	let overview = $state(false);
 	let editSet = $state(null);
-	let toast = $state(null);
+	// Hinweis unten mit Frist nach Uhrzeit (Muster M-01, toaster() in toast.svelte.js)
+	const toasts = toaster();
+	const toast = $derived(toasts.current);
 	let openParts = $state({});
 	let notes = $state(exNotes.get());
 	let histFor = $state(null); // { key, name, note, list }
@@ -189,7 +192,6 @@
 		else histFor = null;
 	}
 	let summary = $state(null); // nach dem Speichern: Zusammenfassung statt Einheit
-	let toastTimer;
 	let toastTop = $state(null); // Hinweis oben statt unten (px ab Bildschirmrand), siehe placeToast
 	const TOAST_BOTTOM = 84; // Abstand des Hinweises über dem unteren Rand (über der Schrittnavigation)
 	const TOAST_H = 60; // Höhe des Hinweises mit Knopf
@@ -720,7 +722,7 @@
 		if (s.clock.since) toggleClock();
 		for (const it of items) if (it.type === 'timer') haltTimer(it);
 		s.rest = null;
-		toast = null;
+		toasts.clear();
 		s.ended = new Date().toISOString();
 		initParts();
 		openParts = {}; // alle Teile zugeklappt (N19), ein Teil ohne Gerät trägt „Gerät wählen“
@@ -846,10 +848,8 @@
 		return validKg(num(v.kg)) && validReps(reps) ? { kg: num(v.kg), reps } : null;
 	}
 	function showToast(text, undo, action = null, tone = undefined) {
-		clearTimeout(toastTimer);
 		toastTop = null;
-		toast = { text, undo, action, tone };
-		toastTimer = setTimeout(() => (toast = null), 5000);
+		toasts.show(text, undo, { action, tone });
 	}
 	// Liegt der nächste Satz („antippen“) dort, wo der Hinweis unten erscheint (kompakte Karte: Satzraster der zweiten
 	// Übung am unteren Rand), steht der Hinweis oben unter der Kopfzeile statt über dem Satz (Review E8, G).
@@ -873,12 +873,10 @@
 	}
 	// Ein neues Sheet mit eigener Aktion unten: der Hinweis des letzten Satzes läge sonst über „Erfassen“/„Übernehmen“
 	function closeToast() {
-		clearTimeout(toastTimer);
-		toast = null;
+		toasts.clear();
 	}
 	function undoToast() {
-		toast?.undo();
-		toast = null;
+		toasts.undo();
 		persist();
 	}
 
@@ -1502,7 +1500,7 @@
 		const onScroll = () => { if (!compact && scrollY > 64) compact = true; else if (compact && scrollY < 8) compact = false; };
 		addEventListener('scroll', onScroll, { passive: true });
 		const releaseWake = keepAwake();
-		return () => { navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); unSteps(); releaseWake(); unHr(); clearTimeout(toastTimer); };
+		return () => { navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); unSteps(); releaseWake(); unHr(); toasts.clear(); };
 	});
 </script>
 
@@ -1950,7 +1948,6 @@
 					<p class="mute">Steckgewicht oder Hantelsprung am Gerät. Danach richtet sich der Steigerungsvorschlag.</p>
 				{/if}
 				{#if !histView.locked}<button class="primary" onclick={saveNote}>Notiz speichern</button>{/if}
-				<button onclick={closeHist}>Schließen</button>
 			
 		{/if}
 	</BottomSheet>
@@ -2046,7 +2043,6 @@
 	<BottomSheet open={beltOpen} onclose={() => (beltOpen = false)} title="Pulsgurt" class="beltsheet">
 		{#if hrm.savedDevice()}<p class="mute">{hrm.savedDevice().name}</p>{/if}
 		<BeltStatus status={hr.state} bpm={liveBpm} zone={liveZone ? ZONE_LABEL[liveZone] : ''} error={hrError?.text} relink={hrError?.relink} onrestart={() => startBelt(true)} />
-		<button onclick={() => (beltOpen = false)}>Schließen</button>
 	</BottomSheet>
 
 	<ControlSheet open={!!menu} view={menuView} time={fmt(elapsed)} ended={!!s.ended} running={!!s.clock.since} progress={progressText(prog)} openNames={menu ? openNames() : []} onview={(v) => (menu = v)} onend={endTraining} ondiscard={discard} onresume={resumeTraining} ontoggle={toggleClock} onclose={() => (menu = null)} />
