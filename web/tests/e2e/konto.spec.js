@@ -19,8 +19,40 @@ test('Profil: Ruhepuls ändern lässt den Gewichtsverlauf in Ruhe, eine neue Gew
 	await expect(page.locator('#puls p.save', { hasText: /^Gespeichert$/ })).toBeVisible();
 	expect(db.patches.some((p) => 'body_log' in p)).toBe(false);
 	await openSetting(page, 'koerperprofil', { goto: false });
-	await page.getByLabel('Gewicht (kg)').fill('89');
-	await expect.poll(() => db.user.body_log).toEqual([{ date: '2026-10-01', kg: 91 }, { date: today(), kg: 89 }]);
+	// L-Z02: Gewicht nur als Anzeige, eingetragen wird im Tab Körper
+	await expect(page.getByLabel('Gewicht (kg)')).toHaveCount(0);
+	await expect(page.locator('[data-weight-shown]')).toContainText('91\u00a0kg · eingetragen am 1.10.');
+	await page.getByLabel('Körperfett (%)').fill('20');
+	await expect.poll(() => db.user.body_log).toEqual([{ date: '2026-10-01', kg: 91 }, { date: today(), fat: 20 }]);
+	await page.getByRole('button', { name: 'Neues Gewicht eintragen' }).click();
+	await expect(page).toHaveURL(/\/koerper$/);
+});
+
+test('L-Z03: ein ungültiges Feld hält nur sich selbst zurück; Verlassen fragt mit „Korrigieren“', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90, height_cm: 180 };
+	await login(page);
+	await openSetting(page, 'koerperprofil');
+	await page.getByLabel('Größe (cm)').fill('181');
+	await page.getByLabel('Geburtsjahr').fill('80');
+	await expect.poll(() => db.user.profile.height_cm).toBe(181);
+	expect(db.user.profile.birth_year).toBe(1985);
+	// rot erst nach dem Verlassen des Felds; der Teaser zeigt den gespeicherten Stand
+	await expect(page.locator('#koerperprofil small.perr')).toHaveCount(0);
+	await page.getByLabel('Größe (cm)').focus();
+	await expect(page.locator('#koerperprofil small.perr')).toHaveCount(1);
+	await expect(page.locator('#koerperprofil > summary')).toContainText('Jahrgang 1985');
+	await expect(page.locator('#koerperprofil > summary')).toContainText('Eingabe prüfen');
+	await page.getByRole('link', { name: 'Start' }).click();
+	const ask = page.getByRole('dialog', { name: 'Geburtsjahr ist nicht gespeichert. Verwerfen?' });
+	await expect(ask).toBeVisible();
+	await ask.getByRole('button', { name: 'Korrigieren' }).click();
+	await expect(page.getByRole('textbox', { name: 'Geburtsjahr' })).toBeFocused();
+	await expect(page).toHaveURL(/\/einstellungen/);
+	await page.getByRole('link', { name: 'Start' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Eingabe verwerfen' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	expect(db.user.profile.birth_year).toBe(1985);
 });
 
 test('Gewicht offline eingetragen: Profil rechnet sofort damit, Upload sobald wieder online', async ({ page }) => {
@@ -34,7 +66,7 @@ test('Gewicht offline eingetragen: Profil rechnet sofort damit, Upload sobald wi
 	await page.getByRole('button', { name: 'Eintragen' }).click();
 	await page.getByRole('link', { name: 'Einstellungen' }).click();
 	await expect(page.locator('#koerperprofil > summary')).toContainText('88,6 kg');
-	await expect(page.getByLabel('Gewicht (kg)')).toHaveValue('88.6');
+	await expect(page.locator('[data-weight-shown]')).toContainText('88,6');
 	expect(db.user.profile.weight_kg).toBe(90);
 	offline = false;
 	await page.evaluate(() => dispatchEvent(new Event('online')));
@@ -215,7 +247,7 @@ test('Review E2: Hinweis unter Puls führt zum Geburtsjahr im Körperprofil', as
 	await expect(puls).toContainText('Für den Ausdauer-Puls fehlt dein Geburtsjahr.');
 	await puls.getByRole('button', { name: 'Geburtsjahr im Körperprofil eintragen' }).click();
 	await expect(page.locator('#koerperprofil')).toHaveAttribute('open', '');
-	await expect(page.getByLabel('Geburtsjahr')).toBeFocused();
+	await expect(page.getByRole('textbox', { name: 'Geburtsjahr' })).toBeFocused();
 	await expect(page.getByLabel('Geburtsjahr')).toBeInViewport();
 });
 

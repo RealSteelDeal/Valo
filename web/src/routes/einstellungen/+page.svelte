@@ -8,11 +8,13 @@
 	import { readNotify, saveNotify, weeklyHint } from '$lib/notify';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
-	import { readProfile, saveProfile, validateProfile, profileValues, profileField, profileLine } from '$lib/profile';
+	import { readProfile, saveProfile, validateProfile, profileValues, profileField, profileLine, profileSavable, unsavedFieldsText, weightShown } from '$lib/profile';
+	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
+	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import { signOut, refreshAuthOrLeave } from '$lib/accountApi';
 	import LogoutSheet from '$lib/LogoutSheet.svelte';
 	import { dailyNeed } from '$lib/energy';
-	import { saveEntry } from '$lib/body';
+	import { saveEntry, bodyLog } from '$lib/body';
 	import { cachedCatalog, loadCatalog } from '$lib/data';
 	import { hrSupported, scan, connect, disconnect, listen, savedDevice, saveDevice, seenMax, rememberSeenMax, hrZones, restingFrom, knownState } from '$lib/hr';
 	import BeltStatus from '$lib/BeltStatus.svelte';
@@ -75,6 +77,12 @@
 	let profState = $state(''); // 'speichert'/'ungültig' = noch nicht lokal gespeichert: kein Neuladen für ein Update (data-unsaved)
 	let profTimer;
 	const profErr = $derived(validateProfile(prof));
+	// L-Z03: Teaser aus dem gespeicherten Stand; Fehler rot erst nach dem Verlassen des Felds (touched)
+	let savedProf = $state(readProfile());
+	let touched = $state({});
+	const showErr = (k) => (touched[k] ? profErr[k] : '');
+	let bodyV = $state([]);
+	const weightNow = $derived(weightShown(savedProf, bodyV));
 	const need = $derived(Object.keys(profErr).length ? null : dailyNeed(profileValues(prof)));
 	const fmtK = (v) => Math.round(v).toLocaleString('de-AT');
 	const profText = (st) => (st === 'speichert' ? 'Speichert …' : st === 'gespeichert' ? 'Gespeichert' : st === 'lokal' ? 'Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.' : '');
@@ -84,7 +92,8 @@
 	let savedBody = bodyOf(prof);
 	// false: Das Körperprofil ist inzwischen gesperrt (F-E4) – nichts gespeichert, statt eines unbehandelten LockedError.
 	function saveProfNow() {
-		const snap = $state.snapshot(prof);
+		const raw = $state.snapshot(prof);
+		const snap = profileSavable(raw, validateProfile(raw), savedProf);
 		try {
 			saveProfile(snap);
 		} catch (e) {
@@ -100,6 +109,7 @@
 			try { saveEntry(new Date(), changed); } catch (e) { if (!(e instanceof LockedError)) throw e; }
 		}
 		savedBody = now;
+		savedProf = readProfile();
 		return true;
 	}
 	let profGen = 0; // nur die letzte Änderung setzt den Status (ältere Uploads können später fertig werden)
@@ -108,14 +118,39 @@
 		clearTimeout(profTimer);
 		profTimer = null;
 		const gen = ++profGen;
-		if (Object.keys(validateProfile(prof)).length) { profState = 'ungültig'; return; }
+		// Feld für Feld (L-Z03): gültige Felder speichern, ein ungültiges hält nur sich selbst zurück
+		const bad = Object.keys(validateProfile(prof)).length > 0;
 		profState = 'speichert';
 		profTimer = setTimeout(async () => {
 			profTimer = null;
 			if (!saveProfNow()) return;
 			await profileField.sync();
-			if (gen === profGen && profState === 'speichert') profState = profileField.pending() ? 'lokal' : 'gespeichert';
+			if (gen === profGen && profState === 'speichert') profState = bad ? 'ungültig' : profileField.pending() ? 'lokal' : 'gespeichert';
 		}, 600);
+	}
+	// Verlassen des Felds: Fehler zeigen und sofort speichern, was gültig ist
+	function profBlur(k) {
+		touched[k] = true;
+		if (profTimer) {
+			clearTimeout(profTimer);
+			profTimer = null;
+			const bad = Object.keys(validateProfile(prof)).length > 0;
+			const gen = profGen;
+			if (saveProfNow()) profileField.sync().then(() => { if (gen === profGen && profState === 'speichert') profState = bad ? 'ungültig' : profileField.pending() ? 'lokal' : 'gespeichert'; });
+		}
+	}
+	// Verlassen der Seite mit ungültigem Feld (L-Z03, M-14): „Korrigieren“ springt ins Feld, „Eingabe verwerfen“ geht
+	const PROF_INPUT = { birth_year: 'birth-year', body_fat_pct: 'body-fat', height_cm: 'height-cm', hr_rest: 'hr-rest', hr_max: 'hr-max' };
+	const profGuard = leaveGuard(() => !profLocked && Object.keys(validateProfile(prof)).length > 0);
+	async function fixProfile() {
+		profGuard.close();
+		const k = Object.keys(profErr)[0];
+		if (!k) return;
+		for (const f of Object.keys(profErr)) touched[f] = true;
+		const hr = k === 'hr_rest' || k === 'hr_max';
+		if (hr) acc.puls = true; else acc.koerperprofil = true;
+		await tick();
+		document.getElementById(PROF_INPUT[k])?.focus();
 	}
 
 	let logoutAsk = $state(null);
@@ -370,7 +405,8 @@
 		if (online) loadInvites().then((l) => { inviteList = l; }).catch(() => {});
 		const sync = () => {
 			if (saveState !== 'speichert') n = readNotify();
-			if (profState !== 'speichert' && profState !== 'ungültig') { prof = readProfile(); savedBody = bodyOf(prof); }
+			if (!profTimer && profState !== 'speichert' && profState !== 'ungültig') { prof = readProfile(); savedBody = bodyOf(prof); }
+			savedProf = readProfile();
 		};
 		const un = pb.authStore.onChange(() => { authRec = pb.authStore.record; sync(); });
 		const goOnline = () => (online = true);
@@ -392,6 +428,8 @@
 		const unPlates = plates.on((v) => (plateCfg = v));
 		plates.sync();
 		const unSteps = loadSteps.on((v) => (stepCfg = v));
+		const unBody = bodyLog.on((v, st) => (bodyV = st?.locked ? [] : v));
+		if (!bodyLog.locked?.()) bodyV = bodyLog.get();
 		loadSteps.sync();
 		refreshVaultStatus().then(() => (vaultSt = vaultStatus()));
 		const unVault = onVaultChange(() => (vaultSt = vaultStatus()));
@@ -406,7 +444,7 @@
 		window.addEventListener('tl-mode', onMode);
 		openFromHash();
 		window.addEventListener('hashchange', openFromHash);
-		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unCoach(); unTips(); unProg(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -502,8 +540,10 @@
 	const consentTeaser = $derived(consentV ? `Gesundheitsangaben ${hasB(consentV) ? 'an' : isLegacyAccount(authRec) && !consentV.b ? 'wie bisher' : 'aus'} · Einwilligungen und Erklärung` : 'Einwilligungen und Datenschutzerklärung');
 
 	let hri = $state({ show: false, exists: false, open: 0 });
-	const profTeaser = $derived(profLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : profileLine(prof, profErr) || 'Noch nicht ausgefüllt');
-	const profFlags = $derived(profState === 'ungültig' && profFrom === 'body' ? [{ text: 'Eingabe prüfen – nicht gespeichert', tone: 'error' }] : profState === 'lokal' ? [{ text: 'Noch nicht übertragen', tone: 'info' }] : []);
+	const profTeaser = $derived(profLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : profileLine(savedProf) || 'Noch nicht ausgefüllt');
+	const BODY_KEYS = ['birth_year', 'weight_kg', 'body_fat_pct', 'height_cm'];
+	const bodyBad = $derived(BODY_KEYS.some((k) => profErr[k] && touched[k]) || (profState === 'ungültig' && profFrom === 'body'));
+	const profFlags = $derived(bodyBad ? [{ text: 'Eingabe prüfen', tone: 'error' }] : profState === 'lokal' ? [{ text: 'Noch nicht übertragen', tone: 'info' }] : []);
 	const pulsTeaser = $derived([
 		profLocked ? 'Ausdauer-Puls gesperrt' : zones ? `Ausdauer-Puls ${zones.z2[0]}–${zones.z2[1]} /min` : 'Ausdauer-Puls noch offen',
 		hrOk ? (hrDev ? `Gurt ${hrDev.name}` : 'kein Gurt') : '',
@@ -512,7 +552,7 @@
 		healthOk ? (healthOn ? 'Health verbunden' : 'Health nicht verbunden') : ''
 	].filter(Boolean).join(' · '));
 	const pulsFlags = $derived([
-		profState === 'ungültig' && profFrom === 'hr' ? { text: 'Eingabe prüfen – nicht gespeichert', tone: 'error' } : null,
+		(profErr.hr_rest && touched.hr_rest) || (profErr.hr_max && touched.hr_max) || (profState === 'ungültig' && profFrom === 'hr') ? { text: 'Eingabe prüfen', tone: 'error' } : null,
 		hri.open ? { text: hri.open === 1 ? '1 offener Puls-Import' : `${hri.open} offene Puls-Importe`, tone: 'info' } : null,
 		weightHint ? { text: 'Health: Gewicht zum Übernehmen', tone: 'info' } : null
 	].filter(Boolean));
@@ -579,10 +619,15 @@
 					<Segment options={SEX} value={prof.sex || ''} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />
 				</div>
 				<div class="pgrid">
-					<label>Geburtsjahr <input id="birth-year" inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} aria-invalid={!!profErr.birth_year} placeholder="z. B. 1985" />{#if profErr.birth_year}<small class="perr">{profErr.birth_year}</small>{/if}</label>
-					<label>Gewicht (kg) <input inputmode="decimal" bind:value={prof.weight_kg} oninput={() => profChanged()} aria-invalid={!!profErr.weight_kg} />{#if profErr.weight_kg}<small class="perr">{profErr.weight_kg}</small>{/if}</label>
-					<label>Körperfett (%) <input inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} aria-invalid={!!profErr.body_fat_pct} placeholder="optional" />{#if profErr.body_fat_pct}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
-					<label>Größe (cm) <input inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} aria-invalid={!!profErr.height_cm} placeholder="optional" />{#if profErr.height_cm}<small class="perr">{profErr.height_cm}</small>{/if}</label>
+					<label>Geburtsjahr <input id="birth-year" inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} onblur={() => profBlur('birth_year')} aria-invalid={!!showErr('birth_year')} placeholder="z. B. 1985" />{#if showErr('birth_year')}<small class="perr">{profErr.birth_year}</small>{/if}</label>
+					<label>Körperfett (%) <input id="body-fat" inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} onblur={() => profBlur('body_fat_pct')} aria-invalid={!!showErr('body_fat_pct')} placeholder="optional" />{#if showErr('body_fat_pct')}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
+					<label>Größe (cm) <input id="height-cm" inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} onblur={() => profBlur('height_cm')} aria-invalid={!!showErr('height_cm')} placeholder="optional" />{#if showErr('height_cm')}<small class="perr">{profErr.height_cm}</small>{/if}</label>
+				</div>
+				<!-- L-Z02: Gewicht hat einen Ort zum Eintragen (Tab Körper); hier nur der Wert -->
+				<div class="wshow" data-weight-shown>
+					<span>Gewicht</span>
+					<b>{weightNow || 'Noch nicht eingetragen'}</b>
+					<button type="button" class="tl-textbtn" onclick={() => goto('/koerper')}>Neues Gewicht eintragen</button>
 				</div>
 				<p class="save" aria-live="polite"><OkText text={profFrom === 'body' ? profText(profState) : ''} ok={profState === 'gespeichert'} saved /></p>
 				{#if need}
@@ -611,8 +656,8 @@
 					{#if profLockMsg && profFrom === 'hr'}<Message kind="error" text={profLockMsg} />{/if}
 				{:else}
 				<div class="pgrid two">
-					<label>Ruhepuls (/min) <input inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_rest} placeholder="optional" />{#if profErr.hr_rest}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
-					<label>Maximalpuls (HFmax, /min) <input inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} aria-invalid={!!profErr.hr_max} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if profErr.hr_max}<small class="perr">{profErr.hr_max}</small>{/if}</label>
+					<label>Ruhepuls (/min) <input id="hr-rest" inputmode="numeric" bind:value={prof.hr_rest} oninput={() => profChanged('hr')} onblur={() => profBlur('hr_rest')} aria-invalid={!!showErr('hr_rest')} placeholder="optional" />{#if showErr('hr_rest')}<small class="perr">{profErr.hr_rest}</small>{/if}</label>
+					<label>Maximalpuls (HFmax, /min) <input id="hr-max" inputmode="numeric" bind:value={prof.hr_max} oninput={() => profChanged('hr')} onblur={() => profBlur('hr_max')} aria-invalid={!!showErr('hr_max')} placeholder={zones && !prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if showErr('hr_max')}<small class="perr">{profErr.hr_max}</small>{/if}</label>
 				</div>
 				<p class="save" aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} saved /></p>
 				{#if zones}
@@ -860,6 +905,8 @@
 	</div></div>
 </main>
 
+<ConfirmSheet open={profGuard.open} title="{unsavedFieldsText(profErr)} Verwerfen?" confirmLabel="Eingabe verwerfen" cancelLabel="Korrigieren" onconfirm={profGuard.confirm} onclose={fixProfile} />
+
 <GearSheet open={!!gearFor} ex={gearFor} onclose={() => (gearFor = null)} />
 <ExercisePicker open={gearPick} mode="replace" title="Übung einrichten" exercises={catalog.exercises.filter(gearable)} uid={pb.authStore.record?.id || ''} onpick={pickGear} onclose={() => (gearPick = false)} />
 
@@ -914,6 +961,9 @@
 	.found button { width: 100%; min-height: 48px; text-align: left; }
 	.pgrid label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); align-content: start; }
 	.pgrid input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
+	.wshow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); color: var(--mute); }
+	.wshow b { color: var(--ink); font-size: var(--fs-base); }
+	.wshow .tl-textbtn { margin-left: auto; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.perr { color: var(--destructive-ink); font-size: var(--fs-xs); }
 	.profile .save { margin: 0; min-height: 0; }

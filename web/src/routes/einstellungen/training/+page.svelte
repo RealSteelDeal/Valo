@@ -13,7 +13,7 @@
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import { planEntry } from '$lib/planentry';
 	import {
-		coach, EXPERIENCE, ACTIVITY, WORK, MINUTES, EQUIPMENT, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, SPLIT,
+		coach, EXPERIENCE, ACTIVITY, WORK, MINUTES, EQUIPMENT, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, MED_QUESTION, MED_EXAMPLES, SPLIT,
 		SIDES, RESTRICTION_KINDS, MAX_RESTRICTIONS, LEGACY_SHOULDER, areaLabel, stressShort, defaultKraftDays, toCoachForm,
 		validateCoachForm, saveCoach, setRestrictions, restrictionsState, restoreRestrictions, clearCoach, clearRestrictions, showLegacyCard,
 		restrictionsDecided, setEase, easeState, hasCoach, coachTeasers, changedQuestions, QUESTION_FIELDS, legacyAccount
@@ -112,8 +112,12 @@
 	const autoKeys = $derived(['floor', 'impact'].filter((k) => ease[k] === 'auto'));
 	const kraftView = $derived(form.kraft === '' ? String(defaultKraftDays({ experience: form.experience })) : String(form.kraft));
 	// Teaser je Frage aus dem Formularstand, „geändert“ gegen den gespeicherten Stand (N15)
-	const teasers = $derived(coachTeasers(form, { kraftDefault: defaultKraftDays({ experience: form.experience }) }));
-	const changed = $derived(new Set(changedQuestions(form, JSON.parse(saved))));
+	// Teaser zeigen den gespeicherten Stand (L-Z03); offene Änderungen sagt die Markierung „geändert“
+	const savedForm = $derived(JSON.parse(saved));
+	const teasers = $derived(coachTeasers(savedForm, { kraftDefault: defaultKraftDays({ experience: savedForm.experience }) }));
+	const changed = $derived(new Set(changedQuestions(form, savedForm)));
+	// Die Speicherleiste nennt ihren Umfang (L-Z02): nur die Fragen, nicht die sofort gespeicherten Einschränkungen
+	const answersText = (n) => (n === 1 ? '1 Antwort' : `${n} Antworten`);
 	// Ein Prüffehler im zugeklappten Akkordeon bleibt sichtbar: Markierung „Eingabe prüfen“ vor „geändert“
 	const ORDER = ['exp', 'time', 'goal', 'med', 'day', 'focus', 'eq', 'pref'];
 	const errQs = $derived(ORDER.filter((q) => QUESTION_FIELDS[q].some((k) => err[k])));
@@ -204,9 +208,12 @@
 	}
 	let okTimer;
 	function discard() {
+		const n = changed.size;
+		const prev = $state.snapshot(form);
 		form = JSON.parse(saved);
 		gearMemo = {};
 		focusMsg = '';
+		toast.show(`${n ? answersText(n) : 'Änderungen'} verworfen. Einschränkungen sind schon gespeichert.`, () => (form = prev));
 	}
 
 	// Plan aktualisieren bzw. neu vorschlagen: bei offenen Änderungen erst fragen (Konzept 3.7), keine zweite Rückfrage
@@ -395,7 +402,8 @@
 
 		<Disclosure variant="teaser" id="q-med" bind:open={accOpen.med} level={3} icon={CARD_ICONS.med} title="Gesundheit" teaser={bOk ? teasers.med || 'Noch offen' : 'Gesperrt'} flags={bOk ? flagsOf('med', form.medical_clearance === 'ja' ? [{ text: 'Ärztlich klären', tone: 'ask' }] : []) : [{ text: 'Einwilligung fehlt', tone: 'info' }]}>
 			{#if bOk}
-				<div class="qhead"><p class="q">Gibt es gesundheitliche Gründe (z.&nbsp;B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</p>{@render info('med', 'Gesundheit')}</div>
+				<div class="qhead"><p class="q">{MED_QUESTION}</p>{@render info('med', 'Gesundheit')}</div>
+				<p class="mute hint" data-med-examples>{MED_EXAMPLES}</p>
 				{@render why('Grundlage des ACSM-Screenings sind drei Punkte: aktuelle Aktivität, Beschwerden oder bekannte Erkrankung und die gewünschte Intensität [4]. Ausführlicher ist der PAR-Q+ [5].', 'med')}
 				{@render seg(CLEARANCE, form.medical_clearance, (k) => (form.medical_clearance = k), 'Ärztlich zu klären')}
 			{:else}
@@ -405,10 +413,17 @@
 	</div>
 
 	<section class="card rescard" aria-labelledby="c-res">
-		<SectionTitle icon={CARD_ICONS.res} title="Einschrän­kungen" id="c-res" class="ct">
-			{#snippet action()}{@render info('res', 'Einschränkungen')}{/snippet}
+		<SectionTitle icon={CARD_ICONS.res} title="Einschrän­kungen" suffix={bOk ? 'speichert sofort' : undefined} id="c-res" class="ct">
+			{#snippet action()}<InfoButton kind="info" title="Wer sieht das?" controls="why-res" bind:open={whyOpen.res} />{/snippet}
 		</SectionTitle>
-		{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}
+		{#if whyOpen.res}
+			<div class="tl-bubble why" id="why-res" data-res-who>
+				<b class="tl-bubble-title">Wer sieht das?</b>
+				Andere Konten sehen deine Einschränkungen nicht. Sie gehen nie in Mitteilungen, CSV oder Apple Health.
+				{#if showLegacyCard(coachV)}{' '}Der Vorschlag stammt aus den bisherigen Schulterregeln der App.{/if}
+				<CiteText text=" Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin." />
+			</div>
+		{/if}
 		{#if !bOk}
 			<div class="block" data-b-locked="res">
 				<p class="small">Gesperrt: Für Einschränkungen und die ärztliche Klärung braucht die App deine Einwilligung zu Gesundheitsangaben.</p>
@@ -418,13 +433,12 @@
 				{#if bMsg}<p class="err" role="alert">{bMsg}</p>{/if}
 			</div>
 		{:else}
-			<p class="mute hint">Speichert sofort. Geht nie in Mitteilungen, CSV oder Apple Health.</p>
 			{#if showLegacyCard(coachV)}
 				<div class="rest legacy">
-					<span class="badge">Vorschlag</span>
+					<span class="badge">Vorschlag der App</span>
 					<b>Schulter · operiert</b>
 					<p class="tags">Meiden: {tagList(LEGACY_SHOULDER.avoid)} · Nur Hinweis: {tagList(LEGACY_SHOULDER.ask)}</p>
-					<p class="mute small">Aus den bisherigen Schulterregeln der App. Was erlaubt ist, entscheidet dein Behandlungsteam.</p>
+					<p class="mute small">Was erlaubt ist, entscheidet dein Behandlungsteam.</p>
 					<div class="racts">
 						<button type="button" onclick={adoptLegacy}>Übernehmen</button>
 						<button type="button" onclick={declineLegacy}>Nicht übernehmen</button>
@@ -451,14 +465,38 @@
 			{/if}
 		{/if}
 	</section>
+	<div class="tl-acc easeacc">
+		<Disclosure variant="teaser" id="q-ease" level={3} icon={CARD_ICONS.ease} title="Was fällt schwer?" teaser={easeTeaser}>
+			<div class="ease" data-ease>
+				<div class="qhead"><p class="q" id="ease-h">Speichert sofort. Der Vorschlag ändert nur die Reihenfolge, es fällt nichts weg.</p>{@render info('ease', 'Was fällt schwer?')}</div>
+				{@render why('Ab einem BMI von 30 ist die Reihenfolge ohne eigene Angabe automatisch an. Die Bewegungs-Arbeitsgruppe der EASO rät, das Training an Bedürfnisse, Vorlieben, Leistungsfähigkeit und Körperfülle anzupassen (Expertenmeinung) [61]. Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle; die Grenze 30 und die Auswahl sind von der App festgelegt. Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um [63]. Rad statt Laufband laufen ist bei Schmerzen belegt [66]. Gesundheitsnutzen gibt es bei jedem Gewicht [70].', 'ease')}
+				<SettingRow class="swrow" title="Am Boden" help="Hinlegen, Aufstehen, Stütz auf den Händen" checked={easeOn('floor')} data-ease-key="floor" onchange={(e) => toggleEase('floor', e.currentTarget.checked)} />
+				<SettingRow
+					class="swrow"
+					title="Stoßbelastung"
+					help={ease.impact === 'restriction' ? 'z. B. Laufen · an wegen deiner Einschränkung, Rad ist vorbelegt' : 'z. B. Laufen'}
+					checked={easeOn('impact')}
+					disabled={ease.impact === 'restriction'}
+					data-ease-key="impact"
+					onchange={(e) => toggleEase('impact', e.currentTarget.checked)}
+				/>
+				{#if autoKeys.length && ease.open.length}
+					<div class="autoline" data-ease-auto>
+						<p>{autoKeys.map((k) => EASE_LABEL[k]).join(' und ')}: automatisch an (BMI&nbsp;≥&nbsp;30)</p>
+						<button type="button" class="textbtn" onclick={easeNotNeeded}>Nicht nötig</button>
+					</div>
+				{/if}
+			</div>
+		</Disclosure>
+	</div>
 
 	<h2 class="tl-group-label">Genauer</h2>
 	<div class="tl-acc">
 		<Disclosure variant="teaser" id="q-day" bind:open={accOpen.day} level={3} icon={CARD_ICONS.day} title="Alltag" teaser={teasers.day || 'Noch offen'} flags={flagsOf('day')}>
 			<div class="qhead"><p class="q">Wie viel bewegst du dich im Alltag?</p>{@render info('day', 'Alltag')}</div>
 			{@render why('Wer viel sitzt, soll Sitzphasen öfter unterbrechen; jede Bewegung statt Sitzen nützt [6][3].', 'day')}
-			<p class="lbl">Bewegung außerhalb des Trainings</p>
-			{@render seg(ACTIVITY, form.activity, (k) => (form.activity = k), 'Bewegung außerhalb des Trainings')}
+			<p class="lbl">Bewegung außerhalb der Einheiten</p>
+			{@render seg(ACTIVITY, form.activity, (k) => (form.activity = k), 'Bewegung außerhalb der Einheiten')}
 			<p class="lbl">Arbeit</p>
 			{@render seg(WORK, form.work, (k) => (form.work = k), 'Arbeit', 2)}
 			{#if form.work === 'sitzend'}
@@ -512,28 +550,6 @@
 			</div>
 		</Disclosure>
 
-		<Disclosure variant="teaser" id="q-ease" level={3} icon={CARD_ICONS.ease} title="Was fällt schwer?" teaser={easeTeaser}>
-			<div class="ease" data-ease>
-				<div class="qhead"><p class="q" id="ease-h">Speichert sofort. Der Vorschlag ändert nur die Reihenfolge, es fällt nichts weg.</p>{@render info('ease', 'Was fällt schwer?')}</div>
-				{@render why('Ab einem BMI von 30 ist die Reihenfolge ohne eigene Angabe automatisch an. Die Bewegungs-Arbeitsgruppe der EASO rät, das Training an Bedürfnisse, Vorlieben, Leistungsfähigkeit und Körperfülle anzupassen (Expertenmeinung) [61]. Eine BMI-Grenze oder eine Übungsliste nennt keine Quelle; die Grenze 30 und die Auswahl sind von der App festgelegt. Ist deine Taille eingetragen und kleiner als die Hälfte deiner Größe, sortiert die App nicht um [63]. Rad statt Laufband laufen ist bei Schmerzen belegt [66]. Gesundheitsnutzen gibt es bei jedem Gewicht [70].', 'ease')}
-				<SettingRow class="swrow" title="Am Boden" help="Hinlegen, Aufstehen, Stütz auf den Händen" checked={easeOn('floor')} data-ease-key="floor" onchange={(e) => toggleEase('floor', e.currentTarget.checked)} />
-				<SettingRow
-					class="swrow"
-					title="Stoßbelastung"
-					help={ease.impact === 'restriction' ? 'z. B. Laufen · an wegen deiner Einschränkung, Rad ist vorbelegt' : 'z. B. Laufen'}
-					checked={easeOn('impact')}
-					disabled={ease.impact === 'restriction'}
-					data-ease-key="impact"
-					onchange={(e) => toggleEase('impact', e.currentTarget.checked)}
-				/>
-				{#if autoKeys.length && ease.open.length}
-					<div class="autoline" data-ease-auto>
-						<p>{autoKeys.map((k) => EASE_LABEL[k]).join(' und ')}: automatisch an (BMI&nbsp;≥&nbsp;30)</p>
-						<button type="button" class="textbtn" onclick={easeNotNeeded}>Nicht nötig</button>
-					</div>
-				{/if}
-			</div>
-		</Disclosure>
 	</div>
 
 	<h2 class="tl-group-label">Plan und Löschen</h2>
@@ -563,7 +579,7 @@
 	{/if}
 </main>
 
-<ConfirmSheet open={guard.open} title="Änderungen verwerfen?" text="Deine Änderungen am Trainingsprofil sind noch nicht gespeichert." onconfirm={guard.confirm} onclose={guard.close} />
+<ConfirmSheet open={guard.open} title="Änderungen verwerfen?" text="Deine Änderungen am Trainingsprofil sind noch nicht gespeichert." confirmLabel="Änderungen verwerfen" onconfirm={guard.confirm} onclose={guard.close} />
 
 {#if barShown && !coachLocked}
 	<div class="savebar">
@@ -572,7 +588,7 @@
 				{#if hasErr}<p class="sbhint" role="status">Bitte das markierte Feld prüfen.</p>{/if}
 				<div class="sbacts">
 					<button type="button" onclick={discard}>Verwerfen</button>
-					<button type="button" class="primary" onclick={save}>Speichern</button>
+					<button type="button" class="primary" onclick={save} data-save-count={changed.size}>{changed.size ? `${answersText(changed.size)} speichern` : 'Speichern'}</button>
 				</div>
 			{:else if okText}
 				<p class="okmsg" role="status">

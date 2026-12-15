@@ -23,7 +23,7 @@ import { GEAR_KEYS, HOME_GEAR } from './gear.js';
 // fest eingebaute Schulterregel der App. Neuere Konten starten ohne Einschränkungen.
 
 export const EXPERIENCE = [
-	{ key: 'none', label: 'Neu oder seit Jahren kein Krafttraining' },
+	{ key: 'none', label: 'Neu oder seit Jahren nicht mit Gewichten trainiert' },
 	{ key: 'lt6m', label: 'Weniger als 6 Monate' },
 	{ key: '6m_2y', label: '6 Monate bis 2 Jahre' },
 	{ key: 'gt2y', label: 'Mehr als 2 Jahre' }
@@ -39,6 +39,9 @@ export const GOALS = [
 export const GOAL_WEIGHTS = [{ key: 0, label: '–' }, { key: 1, label: 'wichtig' }, { key: 2, label: 'sehr wichtig' }, { key: 3, label: 'am wichtigsten' }];
 export const FOCUS_GROUPS = MUSCLE_GROUPS.filter((g) => g.key !== 'ganzkoerper').map(({ key, label }) => ({ key, label }));
 export const MAX_FOCUS = 3; // (G) mehr als 3 ist kein Schwerpunkt mehr
+// Frage zur ärztlichen Klärung (L-T71): ohne Klammer, die Beispiele als Unterzeile sichtbar (nie verstecken)
+export const MED_QUESTION = 'Muss vor anstrengenden Einheiten etwas ärztlich geklärt werden?';
+export const MED_EXAMPLES = 'z.\u00a0B. Herz, Blutdruck, Stoffwechsel, Beschwerden.';
 export const CLEARANCE = [{ key: 'nein', label: 'Nein' }, { key: 'ja', label: 'Ja' }, { key: 'geklaert', label: 'Ja, ist geklärt' }];
 // \u200b: Umbruch nach „/“ im schmalen Segment des Trainingsprofils (sonst läuft der Text in den Nachbarknopf)
 export const SPLIT = [{ key: 'ganzkoerper', label: 'Ganzkörper' }, { key: 'ober_unter', label: 'Ober-/\u200bUnterkörper' }, { key: 'egal', label: 'Egal' }];
