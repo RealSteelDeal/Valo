@@ -20,7 +20,8 @@ const write = (k, v) => {
 };
 
 export const soundEnabled = () => read(ON, true) === true;
-export const warnEnabled = () => read(WARN, false) === true;
+// Vorwarnung 3 s vor dem Ende ab Werk an (L-E01, Pausen ab 60 s und Timer); der Schalter in den Einstellungen bleibt.
+export const warnEnabled = () => read(WARN, true) === true;
 export const setSound = (on) => write(ON, on);
 export const setWarn = (on) => write(WARN, on);
 export const speechEnabled = () => read(SPEECH, false) === true;
@@ -33,8 +34,9 @@ export const TONES = {
 	warn: [{ f: 660, at: 0, ms: 100, gain: 0.2 }]
 };
 
-/** Vorwarnung fällig: nur bei Pausen/Timern ab 10 s und mit einem Rest in (2 s, 3 s]. */
-export const warnDue = (leftSec, totalSec) => totalSec >= 10 && leftSec > 2 && leftSec <= 3;
+/** Vorwarnung fällig: nur bei Pausen/Timern ab 60 s (L-E01, G) und mit einem Rest in (2 s, 3 s]. */
+export const WARN_MIN_SEC = 60;
+export const warnDue = (leftSec, totalSec) => totalSec >= WARN_MIN_SEC && leftSec > 2 && leftSec <= 3;
 
 /**
  * Ende gerade erst erreicht (weniger als 2 s her)? Das Intervall der Seite tickt alle 500 ms; ein älteres Ende

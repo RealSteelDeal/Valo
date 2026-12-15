@@ -8,13 +8,14 @@ beforeEach(() => {
 	delete globalThis.__tlSound;
 });
 
-test('Schalter: Ton an, Vorwarnung aus als Vorgabe', () => {
+test('Schalter: Ton an, Vorwarnung an als Vorgabe (L-E01)', () => {
 	assert.equal(soundEnabled(), true);
-	assert.equal(warnEnabled(), false);
-	setSound(false);
-	setWarn(true);
-	assert.equal(soundEnabled(), false);
 	assert.equal(warnEnabled(), true);
+	setSound(false);
+	setWarn(false);
+	assert.equal(soundEnabled(), false);
+	assert.equal(warnEnabled(), false);
+	setWarn(true);
 	assert.equal(localStorage.getItem('tl-sound'), 'false');
 	localStorage.setItem('tl-sound', 'kaputt');
 	assert.equal(soundEnabled(), true);
@@ -24,6 +25,7 @@ test('beep ruft den Test-Hook nur bei passendem Schalter', () => {
 	const calls = [];
 	globalThis.__tlSound = (k) => calls.push(k);
 	beep('end');
+	setWarn(false);
 	beep('warn'); // Vorwarnung aus
 	setWarn(true);
 	beep('warn');
@@ -33,9 +35,10 @@ test('beep ruft den Test-Hook nur bei passendem Schalter', () => {
 	assert.deepEqual(calls, ['end', 'warn']);
 });
 
-test('Vorwarnung fällig: Rest in (2 s, 3 s], nur ab 10 s Gesamtdauer', () => {
+test('Vorwarnung fällig: Rest in (2 s, 3 s], nur ab 60 s Gesamtdauer (L-E01)', () => {
 	assert.equal(warnDue(3, 60), true);
-	assert.equal(warnDue(2.5, 10), true);
+	assert.equal(warnDue(2.5, 90), true);
+	assert.equal(warnDue(2.5, 45), false);
 	assert.equal(warnDue(2, 60), false);
 	assert.equal(warnDue(3.1, 60), false);
 	assert.equal(warnDue(3, 9), false);
