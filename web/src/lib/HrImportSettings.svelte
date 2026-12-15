@@ -5,7 +5,7 @@
 	import OkText from './OkText.svelte';
 	import HrShortcutGuide from './HrShortcutGuide.svelte';
 	import { isNative, apiBase } from './platform.js';
-	import { readKeyStatus, refreshKeyStatus, createKey, revokeKey, syncHrImports, openImports, discardImport, importInfo, shortcutUrl } from './hrImport.js';
+	import { readKeyStatus, refreshKeyStatus, createKey, revokeKey, syncHrImports, openImports, discardImport, importInfo, shortcutUrl, shortcutShareUrl } from './hrImport.js';
 	import { actionError } from './safeSend.js';
 	import Copy from '@lucide/svelte/icons/copy';
 
@@ -13,6 +13,8 @@
 	// den Kurzbefehl erzeugen, kopieren, ersetzen, widerrufen; offene Importe ansehen und verwerfen. Einrichten ist eine
 	// Nebenaktion (Rahmenknopf). In der iPhone-App misst der Gurt selbst – dort erscheint der Teil nur, solange noch ein
 	// Schlüssel besteht (zum Widerrufen). onstate({ show, exists, open }) meldet den Stand für den Teaser des Akkordeons.
+	// L-Z05: drei nummerierte Schritte (Schlüssel, Kurzbefehl hinzufügen, einmal ausführen); die lange Anleitung ist
+	// Ebene 3 („Kurzbefehl selbst bauen“). Ohne fertigen iCloud-Link steht Schritt 2 als Verweis auf diese Anleitung.
 	let { onstate } = $props();
 	let status = $state(readKeyStatus());
 	let online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
@@ -25,6 +27,7 @@
 	let open = $state([]);
 	const native = isNative();
 	const show = $derived(!native || status.exists);
+	const shareUrl = shortcutShareUrl();
 	const endpoint = `${native ? apiBase() : typeof location === 'undefined' ? '' : location.origin}/api/hr/import`.replace(/([^:])\/\//, '$1/');
 
 	const REASON = {
@@ -35,6 +38,7 @@
 	};
 	const fmtDate = (v) => (v ? new Date(String(v).replace(' ', 'T')).toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
 	const fmtTime = (v) => new Date(String(v).replace(' ', 'T')).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+	const fmtShort = (v) => { const d = new Date(String(v).replace(' ', 'T')); return `${d.getDate()}.${d.getMonth() + 1}.`; };
 	const fmtDay = (v) => new Date(String(v).replace(' ', 'T')).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
 
 	async function loadOpen() {
@@ -85,23 +89,55 @@
 {#if show}
 	<div class="hri" id="health-puls">
 		<h4 class="tl-group-label">Puls aus Apple Health</h4>
-		{#if newKey}
-			<p><b>Dein Import-Schlüssel</b> – wird nur jetzt angezeigt:</p>
-			<input id="hr-key" class="key" readonly value={newKey} aria-label="Import-Schlüssel" onfocus={(e) => e.currentTarget.select()} />
-			<button onclick={copy}><Copy aria-hidden="true" />{copied ? 'Kopiert' : 'Kopieren'}</button>
-			<p class="mute">Nur in deinen Kurzbefehl einfügen. Teile den Kurzbefehl nie mit eingetragenem Schlüssel.</p>
-		{:else if status.exists}
-			<p class="on"><span class="dot" aria-hidden="true"></span>Eingerichtet{status.created ? ` am ${fmtDate(status.created)}` : ''}{status.last_used ? `, zuletzt benutzt ${fmtDate(status.last_used)}` : ', noch nie benutzt'}</p>
-		{:else}
+		{#if !status.exists && !newKey}
 			<p>Polar Flow schreibt deine Pulswerte nach Apple Health. Ein Kurzbefehl schickt sie an Valo, die App ordnet sie der Einheit zu.</p>
-			<button class="wide" disabled={busy || !online} onclick={generate}>Import-Schlüssel erzeugen</button>
 		{/if}
-		{#if status.exists}
-			<div class="row-btns">
-				<button disabled={busy || !online} onclick={() => (ask = 'renew')}>Neuen Schlüssel erzeugen</button>
-				<button class="danger-text" disabled={busy || !online} onclick={() => (ask = 'revoke')}>Schlüssel widerrufen</button>
-			</div>
-		{/if}
+		<ol class="steps">
+			<li class="step" data-step="1">
+				<span class="sn" aria-hidden="true">1</span>
+				<div class="sb">
+					<b>Schlüssel erzeugen</b>
+					{#if newKey}
+						<p>Dein Import-Schlüssel – wird nur jetzt angezeigt:</p>
+						<input id="hr-key" class="key" readonly value={newKey} aria-label="Import-Schlüssel" onfocus={(e) => e.currentTarget.select()} />
+						<button onclick={copy}><Copy aria-hidden="true" />{copied ? 'Kopiert' : 'Kopieren'}</button>
+						<p class="mute">Nur in deinen Kurzbefehl einfügen. Teile den Kurzbefehl nie mit eingetragenem Schlüssel.</p>
+					{:else if status.exists}
+						<p class="on"><span class="dot" aria-hidden="true"></span>Eingerichtet{status.created ? ` am ${fmtDate(status.created)}` : ''}</p>
+					{/if}
+					{#if status.exists}
+						<div class="row-btns">
+							<button disabled={busy || !online} onclick={() => (ask = 'renew')}>Neuen Schlüssel erzeugen</button>
+							<button class="danger-text" disabled={busy || !online} onclick={() => (ask = 'revoke')}>Schlüssel widerrufen</button>
+						</div>
+					{:else if !newKey}
+						<button class="wide" disabled={busy || !online} onclick={generate}>Import-Schlüssel erzeugen</button>
+					{/if}
+				</div>
+			</li>
+			{#if !native}
+				<li class="step" data-step="2">
+					<span class="sn" aria-hidden="true">2</span>
+					<div class="sb">
+						<b>Kurzbefehl hinzufügen</b>
+						{#if shareUrl}
+							<a class="btn secondary wide" href={shareUrl} data-shortcut-add>Kurzbefehl hinzufügen</a>
+							<p class="mute">Die Kurzbefehle-App fragt nach dem Schlüssel aus Schritt 1.</p>
+						{:else}
+							<p class="mute" data-shortcut-self>Den fertigen Kurzbefehl gibt es noch nicht. Bau ihn mit „Kurzbefehl selbst bauen“ unten.</p>
+						{/if}
+					</div>
+				</li>
+				<li class="step" data-step="3">
+					<span class="sn" aria-hidden="true">3</span>
+					<div class="sb">
+						<b>Einmal ausführen</b>
+						<p class="mute" data-last-import>{status.last_used ? `Letzter Import: ${fmtShort(status.last_used)}` : 'Noch kein Import'}</p>
+						{#if status.exists}<a class="btn test" href={shortcutUrl(null)}>Kurzbefehl jetzt starten (letzte 6 h)</a>{/if}
+					</div>
+				</li>
+			{/if}
+		</ol>
 		{#if !online}<p class="mute">Nur mit Netz.</p>{/if}
 		{#if msg}<p class="msg" role="status"><OkText text={msg} {ok} saved /></p>{/if}
 
@@ -121,9 +157,8 @@
 		{/if}
 
 		{#if !native}
-			<Disclosure summary="So richtest du den Kurzbefehl ein">
+			<Disclosure summary="Kurzbefehl selbst bauen">
 				<HrShortcutGuide {endpoint} />
-				{#if status.exists}<a class="btn test" href={shortcutUrl(null)}>Kurzbefehl jetzt starten (letzte 6 h)</a>{/if}
 			</Disclosure>
 		{/if}
 	</div>
@@ -163,5 +198,10 @@
 	.openimp span { display: grid; min-width: 0; }
 	.openimp small { font-size: var(--fs-sm); color: var(--mute); }
 	.openimp li button { flex: none; background: transparent; color: var(--destructive-ink); }
-	.test { width: 100%; margin-top: 10px; text-decoration: none; }
+	.test { width: 100%; text-decoration: none; }
+	.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+	.step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
+	.sn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--muted); color: var(--ink); font-weight: 700; font-size: var(--fs-md); }
+	.sb { display: grid; gap: 8px; min-width: 0; }
+	.sb > b { font-size: var(--fs-base); line-height: 28px; }
 </style>

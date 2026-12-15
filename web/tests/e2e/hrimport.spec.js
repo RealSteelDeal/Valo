@@ -29,7 +29,8 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	await login(page);
 	await page.goto('/einstellungen');
 	// Seit E2 im Akkordeon „Puls & Verbindungen“; der Teaser nennt den Stand des Schlüssels
-	await expect(page.locator('#puls > summary')).not.toContainText('Apple Health'); // kein Status ohne Handlungsbedarf (K24)
+	await expect(page.locator('#puls > summary')).toContainText('Puls aus Health'); // L-Z05: Bereich im Teaser
+	await expect(page.locator('#puls > summary')).not.toContainText('eingerichtet');
 	await openSetting(page, 'health-puls');
 	const sec = page.locator('#health-puls');
 	await expect(sec.getByRole('heading', { name: 'Puls aus Apple Health' })).toBeVisible();
@@ -42,7 +43,11 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	expect(await page.evaluate(() => Object.values(localStorage).some((v) => v.includes('tlhr_')))).toBe(false);
 
 	// Anleitung: ungetestete Schritte gekennzeichnet, Selbsttest, Adresse dieses Servers
-	await sec.getByText('So richtest du den Kurzbefehl ein').click();
+	// L-Z05: drei Schritte; ohne fertigen iCloud-Link verweist Schritt 2 auf „Kurzbefehl selbst bauen“
+	await expect(sec.locator('[data-step]')).toHaveCount(3);
+	await expect(sec.locator('[data-shortcut-self]')).toBeVisible();
+	await expect(sec.locator('[data-last-import]')).toHaveText('Noch kein Import');
+	await sec.getByText('Kurzbefehl selbst bauen', { exact: true }).click();
 	await expect(sec).toContainText('Noch nicht am iPhone getestet');
 	await expect(sec).toContainText('Selbsttest beim ersten Lauf');
 	await expect(sec.locator('code.url')).toHaveText(new URL('/api/hr/import', page.url()).href);
@@ -50,9 +55,10 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 
 	await page.reload();
 	await expect(page.locator('#puls')).toHaveAttribute('open', ''); // Anker bleibt beim Neuladen
-	await expect(page.locator('#puls > summary')).toContainText('Apple Health eingerichtet');
+	await expect(page.locator('#puls > summary')).toContainText('Puls aus Health eingerichtet');
 	await expect(sec.getByLabel('Import-Schlüssel')).toHaveCount(0);
-	await expect(sec).toContainText(/Eingerichtet am .*noch nie benutzt/);
+	await expect(sec).toContainText(/Eingerichtet am /);
+	await expect(sec.locator('[data-last-import]')).toHaveText('Noch kein Import');
 
 	await sec.getByRole('button', { name: 'Schlüssel widerrufen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Schlüssel widerrufen?' });

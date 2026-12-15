@@ -66,8 +66,8 @@ test('Einstellungen: Gurt koppeln, Ausdauer-Puls aus Alter und Ruhepuls', async 
 	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
 	await login(page);
 	await page.goto('/einstellungen');
-	// Seit E2 im Akkordeon „Puls & Verbindungen“; zugeklappt nennt der Teaser den Ausdauer-Puls und den Gurt
-	await expect(page.locator('#puls > summary')).toContainText('Ausdauer-Puls 115–137 /min · kein Gurt');
+	// Seit E2 im Akkordeon „Puls & Verbindungen“; zugeklappt nennt der Teaser die Bereiche (L-Z05)
+	await expect(page.locator('#puls > summary')).toContainText('Ruhepuls offen · Pulsgurt');
 	await openSetting(page, 'puls', { goto: false });
 	const z = page.locator('.need', { hasText: 'Ausdauer-Puls' });
 	await expect(z).toContainText('115–137 /min');
@@ -81,7 +81,7 @@ test('Einstellungen: Gurt koppeln, Ausdauer-Puls aus Alter und Ruhepuls', async 
 	await page.getByRole('button', { name: 'Polar H10 ABCD1234' }).click();
 	await expect(page.locator('.belt .on')).toHaveText('Polar H10 ABCD1234');
 	await expect(page.getByRole('button', { name: 'Ruhepuls messen' })).toBeEnabled();
-	await expect(page.locator('#puls > summary')).toContainText('Gurt Polar H10 ABCD1234');
+	await expect(page.locator('#puls > summary')).toContainText('Pulsgurt Polar H10 ABCD1234');
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-hr-device')))).toEqual({ id: 'H10-1', name: 'Polar H10 ABCD1234' });
 	await page.getByRole('button', { name: 'Gurt entfernen' }).click();
 	await expect(page.getByRole('button', { name: 'Pulsgurt koppeln' })).toBeVisible();
