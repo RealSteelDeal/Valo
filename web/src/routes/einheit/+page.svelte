@@ -4,7 +4,7 @@
 	import { toaster } from '$lib/toast.svelte.js';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad, routines } from '$lib/data';
-	import { nextPlanned, weekDays } from '$lib/today';
+	import { nextPlanned, nextLine, weekDays } from '$lib/today';
 	import { parsePbDate } from '$lib/legacy.js';
 	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
@@ -819,7 +819,7 @@
 			const prev = before.filter((e) => e.template && e.template === plan.tplId && new Date(e.started) < new Date(entry.session.started)).at(-1);
 			if (prev && entry.session.kind === 'kraft') out.prevSets = prev.sets.filter(isWork).length;
 			const nx = nextPlanned({ plan: readNotify().plan, list: routines(catalog.templates), now: new Date(entry.session.started) });
-			if (nx) out.next = `${nx.label} · ${nx.routine.name}`;
+			if (nx) out.next = nextLine(nx); // L-T83: „Mi 8:00 · Ausdauer“, Tag nur einmal
 		} catch { /* nur Zusatz: ohne Daten keine Zeile */ }
 		return out;
 	}

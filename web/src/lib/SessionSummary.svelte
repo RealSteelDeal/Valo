@@ -1,6 +1,7 @@
 <script>
 	import { onMount, tick } from 'svelte';
 	import { readOutbox, onOutbox } from './outbox.js';
+	import { routineLabel } from './routineName.js';
 	import { recordText, recordCompare, summaryKpis } from './summary.js';
 	import TipCard from './TipCard.svelte';
 	import ReportButton from './ReportButton.svelte';
@@ -234,7 +235,7 @@
 		<div class="tl-cols"><div class="tl-col sumhead">
 		<div class="check" aria-hidden="true" bind:this={checkEl}><Check strokeWidth={3} /></div>
 		<h1>Einheit gespeichert</h1>
-		<p class="mute sub">{sum.name} · {date}</p>
+		<p class="mute sub">{routineLabel(sum.name)} · {date}</p>
 		<!-- Ein Wort zur Leistung und der nächste Plantag statt nur der Systemmeldung (UX-Prüfung E22) -->
 		{#if verdict}<p class="verdict" data-testid="verdict">{verdict}</p>{/if}
 		{#if sum.next}<p class="mute sub nextup">Als Nächstes: {sum.next}</p>{/if}
