@@ -48,7 +48,7 @@ var (
 	weeklySome    = text{"📈 Starke Woche, KW {kw}", "{z}. Da geht nächste Woche noch was."}
 	weeklyNone    = text{"👊 Dran geblieben, KW {kw}", "{z}. Jede Einheit zählt."}
 	weeklyNeutral = text{"📊 Deine Woche, KW {kw}", "{z}. Schau dir die Details an."}
-	testText      = text{"👋 Valo meldet sich", "Läuft! So klingt es, wenn dein Training ruft."}
+	testText      = text{"👋 Valo meldet sich", "Läuft! So klingt es, wenn deine Einheit ruft."}
 )
 
 // WeeklyCalmShoulder: ab diesem Schulter-Durchschnitt lobt der Wochenrückblick nicht (Prinzip 12). Nur für Konten, deren
@@ -86,6 +86,13 @@ func ReminderMessage(kind, name string, optional bool, day time.Time) Message {
 		name = fallback
 	}
 	return pick(list, dayIndex(day)).message("/", "{name}", name)
+}
+
+// WithPlanTime stellt der Erinnerung mit Vorlauf die Uhrzeit voran (L-N04), damit klar ist, dass es noch nicht so
+// weit ist: „Heute um 16:00. Die Hanteln warten schon. …“ (wie withPlanTime in notifyText.js).
+func WithPlanTime(m Message, hm string) Message {
+	m.Body = "Heute um " + hm + ". " + m.Body
+	return m
 }
 
 // CatchUpMessage ist der Text der Mitteilung „Woche umplanen“ am Morgen `day`.

@@ -37,9 +37,12 @@ func (s *Service) RunScheduled(now time.Time) error {
 		local := now.In(set.Location())
 		hm := local.Format("15:04")
 		if set.Reminder {
+			// Vorlauf (L-N04): die Erinnerung kommt `remind_lead` Minuten vor der Planzeit; geprüft wird der Plantag.
+			lead := RemindLead(user)
+			at := local.Add(time.Duration(lead) * time.Minute)
 			for _, p := range set.Plan {
-				if day, ok := p.DayIn(local); ok && day == int(local.Weekday()) && p.Time == hm {
-					errs = append(errs, s.remind(user, p, local))
+				if day, ok := p.DayIn(at); ok && day == int(at.Weekday()) && p.Time == at.Format("15:04") {
+					errs = append(errs, s.remind(user, p, at, lead))
 				}
 			}
 		}
@@ -77,17 +80,59 @@ func (s *Service) routineName(userID, id string) string {
 	return r.GetString("name")
 }
 
-func (s *Service) remind(user *core.Record, p PlanDay, local time.Time) error {
-	ref := "reminder|" + local.Format("2006-01-02") + "|" + p.Time
+// RemindLead ist der Vorlauf der Erinnerung in Minuten (users.remind_lead, L-N04): 0, 30 oder 60, sonst 0.
+func RemindLead(user *core.Record) int {
+	switch v := user.GetInt("remind_lead"); v {
+	case 30, 60:
+		return v
+	}
+	return 0
+}
+
+// LiveFresh ist das Alter, bis zu dem eine laufende Einheit eine Erinnerung ersetzt ((G) wie L-G01: 3 h).
+const LiveFresh = 3 * time.Hour
+
+// liveRunning: Für das Konto läuft eine Einheit (live_sessions, L-G02), zuletzt geändert vor höchstens LiveFresh.
+// Gelesen werden nur Kennung, beendete Kennungen und `updated`, nie der Inhalt der Einheit (`state`).
+func (s *Service) liveRunning(userID string, now time.Time) bool {
+	r, err := s.app.FindFirstRecordByFilter("live_sessions", "user = {:u}", dbx.Params{"u": userID})
+	if err != nil || r == nil {
+		return false
+	}
+	sid := r.GetString("sid")
+	if sid == "" {
+		return false
+	}
+	var ended []string
+	_ = json.Unmarshal([]byte(r.GetString("ended")), &ended)
+	for _, e := range ended {
+		if e == sid {
+			return false
+		}
+	}
+	return now.Sub(r.GetDateTime("updated").Time()) <= LiveFresh
+}
+
+// remind plant die Erinnerung für den Termin um `at` (Planzeit); mit Vorlauf geht sie sofort hinaus und nennt die Uhrzeit.
+func (s *Service) remind(user *core.Record, p PlanDay, at time.Time, lead int) error {
+	ref := "reminder|" + at.Format("2006-01-02") + "|" + p.Time
 	if exists, err := s.jobExists(user.Id, ref); err != nil || exists {
 		return err
 	}
-	from := dayStart(local)
+	from := dayStart(at)
 	n, err := s.countSessions(user.Id, from, from.AddDate(0, 0, 1))
 	if err != nil || n > 0 {
 		return err
 	}
-	_, err = s.Schedule(user.Id, "reminder", ref, local, ReminderMessage(p.Kind, s.routineName(user.Id, p.Routine), p.Optional, local))
+	now := at.Add(-time.Duration(lead) * time.Minute)
+	if s.liveRunning(user.Id, now) {
+		return nil
+	}
+	m := ReminderMessage(p.Kind, s.routineName(user.Id, p.Routine), p.Optional, at)
+	if lead > 0 {
+		m = WithPlanTime(m, p.Time)
+	}
+	_, err = s.Schedule(user.Id, "reminder", ref, now, m)
 	return err
 }
 

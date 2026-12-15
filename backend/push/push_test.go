@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -766,5 +767,87 @@ func TestWeeklyShoulderSkipsNotGiven(t *testing.T) {
 	none := week(newUser(t, nil), map[string]any{"shoulder": 0, "shoulder_none": true})
 	if !none.NoShoulder || strings.Contains(WeeklyMessage(none).Body, "Schulter") {
 		t.Fatalf("ohne Angabe kein Schulterwert im Text: %+v / %s", none, WeeklyMessage(none).Body)
+	}
+}
+
+// L-N04: Vorlauf 30 min kommt um 15:30 mit Uhrzeit im Text, nicht noch einmal um 16:00; ohne Vorlauf wie bisher.
+func TestReminderLead(t *testing.T) {
+	mon1530 := time.Date(2026, 11, 30, 15, 30, 0, 0, vienna)
+	s, f := setup(t, mon1530)
+	early := newUser(t, nil, "e")
+	early.Set("remind_lead", 30)
+	if err := testApp.Save(early); err != nil {
+		t.Fatal(err)
+	}
+	newUser(t, nil, "z")
+	odd := newUser(t, nil, "o")
+	odd.Set("remind_lead", 45) // unbekannter Wert gilt als 0
+	if err := testApp.Save(odd); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RunScheduled(mon1530); err != nil {
+		t.Fatal(err)
+	}
+	s.RunDue(context.Background())
+	if len(f.out) != 1 || f.out[0].endpoint != "https://push.example/e" {
+		t.Fatalf("15:30 nur mit Vorlauf: %+v", f.out)
+	}
+	body := f.out[0].payload["notification"].(map[string]any)["body"].(string)
+	if !strings.HasPrefix(body, "Heute um 16:00. ") {
+		t.Fatalf("Uhrzeit fehlt: %q", body)
+	}
+	f.out = nil
+	mon16 := mon1530.Add(30 * time.Minute)
+	s.Now = func() time.Time { return mon16 }
+	s.RunScheduled(mon16)
+	s.RunDue(context.Background())
+	got := []string{}
+	for _, o := range f.out {
+		got = append(got, o.endpoint)
+		if strings.HasPrefix(o.payload["notification"].(map[string]any)["body"].(string), "Heute um") {
+			t.Fatalf("ohne Vorlauf keine Uhrzeit: %+v", o)
+		}
+	}
+	sort.Strings(got)
+	if strings.Join(got, ",") != "https://push.example/o,https://push.example/z" {
+		t.Fatalf("16:00 nur ohne Vorlauf: %v", got)
+	}
+}
+
+// L-G02: Läuft eine Einheit (live_sessions, höchstens 3 h alt), keine Erinnerung; eine 4 h alte zählt nicht.
+// Gelesen werden nur sid, ended und updated.
+func TestReminderSkipsLiveSession(t *testing.T) {
+	mon16 := time.Date(2026, 11, 30, 16, 0, 0, 0, vienna)
+	s, f := setup(t, mon16)
+	if _, err := testApp.DB().NewQuery("DELETE FROM live_sessions").Execute(); err != nil {
+		t.Fatal(err)
+	}
+	live := func(u *core.Record, sid string, ended []string, updated time.Time) {
+		r := save(t, "live_sessions", map[string]any{"user": u.Id, "sid": sid, "rev": 1, "ended": ended, "state": map[string]any{"x": 1}})
+		if _, err := testApp.DB().NewQuery("UPDATE live_sessions SET updated = {:u} WHERE id = {:id}").
+			Bind(dbx.Params{"u": updated.UTC().Format("2006-01-02 15:04:05.000Z"), "id": r.Id}).Execute(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fresh := newUser(t, nil, "fresh")
+	old := newUser(t, nil, "old")
+	done := newUser(t, nil, "done")
+	live(fresh, "s1", []string{}, mon16.Add(-20*time.Minute))
+	live(old, "s2", []string{}, mon16.Add(-4*time.Hour))
+	live(done, "s3", []string{"s3"}, mon16.Add(-10*time.Minute))
+	if err := s.RunScheduled(mon16); err != nil {
+		t.Fatal(err)
+	}
+	s.RunDue(context.Background())
+	got := []string{}
+	for _, o := range f.out {
+		got = append(got, o.endpoint)
+	}
+	sort.Strings(got)
+	if strings.Join(got, ",") != "https://push.example/done,https://push.example/old" {
+		t.Fatalf("laufende Einheit ohne Erinnerung: %v", got)
+	}
+	if !s.liveRunning(fresh.Id, mon16) || s.liveRunning(old.Id, mon16) || s.liveRunning(done.Id, mon16) {
+		t.Fatal("liveRunning")
 	}
 }
