@@ -370,9 +370,11 @@
 			</section>
 		{/if}
 
-		<a class="btn primary go" href="/">Fertig</a>
 		<a class="btn go" href="/verlauf?tab=einheiten">Alle Einheiten</a>
+		<!-- L-E17: „Fertig“ als feste Leiste unten (wie .finbar der Einheit), Karten scrollen darüber -->
+		<div class="sumspace" aria-hidden="true"></div>
 		</div></div>
+		<div class="sumbar"><a class="btn primary go" href="/">Fertig</a></div>
 	</main>
 	{#if shareOk}<ShareSheet open={shareOpen} data={sum} onclose={() => (shareOpen = false)} />{/if}
 {/if}
@@ -455,7 +457,13 @@
 	.first :global(.ti) { width: 18px; height: 18px; color: var(--mute); }
 	.go { width: 100%; min-height: 52px; font-size: var(--fs-xl); }
 	.hrnote { margin: 0; font-size: var(--fs-md); text-align: left; }
-	.go.primary { margin-top: 8px; }
+	.go.primary { margin-top: 0; }
+	.sumbar {
+		position: fixed; inset: auto 0 0 0; z-index: 4; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+		border-top: 1px solid var(--line);
+	}
+	.sumspace { height: calc(76px + env(safe-area-inset-bottom)); }
 	.feier-slot { display: grid; }
 	.feier { text-align: left; display: grid; gap: 4px; }
 	.feier.pending { visibility: hidden; }
