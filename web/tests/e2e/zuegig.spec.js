@@ -49,9 +49,10 @@ test('Einheit-Ansicht: Wert, Marke „zügig ×2“ und Satz, wie es fürs Soll 
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	const view = page.getByTestId('session-view');
 	await expect(view).toBeVisible();
-	const run = page.locator('.rvex', { hasText: 'Laufband laufen' }).first();
+	// Aufwärmen am selben Gerät steht davor und zählt einfach
+	const run = page.locator('.rvex', { hasText: '15\u00a0min' });
 	await expect(run).toContainText('15 min · 9 km/h');
 	await expect(run.locator('.brisk-mark')).toHaveText('zügig ×2');
-	await expect(page.locator('.rvex', { hasText: 'Rad' }).locator('.brisk-mark')).toHaveCount(0);
+	await expect(page.locator('.brisk-mark')).toHaveCount(1);
 	await expect(page.getByText('Zählt für dein Soll als 45 min: 15 min zügig doppelt.')).toBeVisible();
 });
