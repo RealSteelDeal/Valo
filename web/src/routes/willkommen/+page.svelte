@@ -786,7 +786,7 @@
 						</div>
 						{#if result.frame.kraft === 2}
 							<span class="ob-lbl" id="ob-split">Aufteilung</span>
-							<Segment options={[{ key: 'ganzkoerper', label: 'Ganzkörper A/B' }, { key: 'ober_unter', label: 'Ober/Unter' }]} value={result.frame.split} labelledby="ob-split" size="sm" onchange={(k) => frame('split', k)} />
+							<Segment options={[{ key: 'ganzkoerper', label: 'Ganzkörper' }, { key: 'ober_unter', label: 'Ober-/Unterkörper' }]} value={result.frame.split} labelledby="ob-split" size="sm" onchange={(k) => frame('split', k)} />
 						{/if}
 						<button type="button" class="tl-textbtn" onclick={() => (picker = true)}>Übung gibt es in deinem Studio nicht?</button>
 					</Disclosure>
@@ -809,7 +809,10 @@
 					{/if}
 				</ul>
 				{#if !todayRoutine && nextTraining}<p class="ob-small">Nächste Einheit: {nextTraining}</p>{/if}
-				{#if remindLink}<p class="ob-small">Zu diesen Uhrzeiten kann dich die App erinnern. <a href="/einstellungen#mitteilungen">Mitteilungen einschalten</a></p>{/if}
+				{#if remindLink}
+					<p class="ob-small">Zu diesen Uhrzeiten kann dich die App erinnern.</p>
+					<a class="tl-textbtn" href="/einstellungen#mitteilungen">Mitteilungen einschalten</a>
+				{/if}
 			</section>
 		{/if}
 

@@ -45,7 +45,7 @@
 	import InviteSettings from '$lib/InviteSettings.svelte';
 	import { loadInvites, showInvites, inviteTeaser } from '$lib/invite';
 	import { isLegacyAccount } from '$lib/legacy';
-	import { loadAbout } from '$lib/privacy';
+	import { loadAbout, emailChangeHref } from '$lib/privacy';
 	import Users from '@lucide/svelte/icons/users';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { LockedError } from '$lib/userField';
@@ -56,13 +56,21 @@
 
 	const TOGGLES = [
 		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder die Ausdauer vorbei ist – auch bei gesperrtem Bildschirm.'],
-		['reminder', 'Trainingserinnerung', 'Zur Uhrzeit im Wochenplan, wenn an dem Tag noch keine Einheit erfasst ist.'],
+		['reminder', 'Erinnerung an die Einheit', ''],
 		['catchup', 'Woche umplanen', 'Am Morgen, nachdem eine geplante Kraft-Einheit ausgefallen ist, mit einem freien Tag als Vorschlag. Vorgabe: aus.'],
 		['upload', 'Hinweis aufs Hochladen', 'Wenn eine Einheit 12 Stunden nach dem Start noch nicht am Server ist.'],
 		['weekly', 'Wochenrückblick', weeklyHint(pb.authStore.record)]
 	];
 
 	let n = $state(readNotify());
+	// Vorlauf der Erinnerung (L-N04): eigenes Kontofeld, wirkt sofort, Rückgängig über das Segment
+	let leadV = $state(String(remindLead.get()));
+	function pickLead(v) {
+		leadV = v;
+		remindLead.set(validLead(v));
+		doneArea('mitteilungen');
+		refreshPush();
+	}
 	let support = $state('ok');
 	let perm = $state('default');
 	let enabled = $state(false);
@@ -372,10 +380,14 @@
 			saveState = 'gespeichert';
 			refreshPush();
 		} catch {
+			// L-Z18: der Schalter zeigt nie einen Stand, den der Server nicht hat – zurück auf den gespeicherten
+			n = readNotify();
 			saveState = 'fehler';
 		}
 	}
 	function changed() {
+		doneArea('mitteilungen');
+		devTick++;
 		clearTimeout(timer);
 		saveState = 'speichert';
 		timer = setTimeout(persist, 500);
@@ -440,11 +452,13 @@
 		tipsState.sync();
 		const unProg = progressField.on((v) => (showOn = showAchievements(v)));
 		progressField.sync();
+		const unLead = remindLead.on((v) => (leadV = String(v)));
+		remindLead.sync();
 		const onMode = () => { modeV = modePref(); modeNow = resolvedMode(); };
 		window.addEventListener('tl-mode', onMode);
 		openFromHash();
 		window.addEventListener('hashchange', openFromHash);
-		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unLead(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -455,6 +469,11 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
+	import Share from '@lucide/svelte/icons/share';
+	import MessageCircle from '@lucide/svelte/icons/message-circle';
+	import { openReport } from '$lib/report.svelte.js';
+	import NetOnly from '$lib/NetOnly.svelte';
+	import { openAreas, doneArea, DEVICE_SETUP_FLAG } from '$lib/deviceSetup';
 	import Disc from '@lucide/svelte/icons/disc';
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 	import { progress as progressField } from '$lib/progressField';
@@ -464,6 +483,7 @@
 	import Info from '@lucide/svelte/icons/info';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Segment from '$lib/Segment.svelte';
+	import { remindLead, validLead, LEAD_CHOICES, reminderHint } from '$lib/remindLead';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import Message from '$lib/Message.svelte';
@@ -485,10 +505,14 @@
 	// Akkordeon „Puls & Verbindungen“) und scrollen zum Ziel.
 	let acc = $state({ koerperprofil: false, puls: false, studio: false, scheiben: false, tipps: false, mitteilungen: false, darstellung: false, anmeldung: false, freunde: false, datenschutz: false, daten: false, 'konto-loeschen': false });
 	const HASH_ACC = { pulsgurt: 'puls', 'health-puls': 'puls', konto: 'anmeldung', export: 'daten', erfolge: 'tipps' };
+	// L-Z11: Ein Anker schließt das zuvor per Anker geöffnete Akkordeon (von Hand geöffnete bleiben offen)
+	let anchorOpened = null;
 	async function openFromHash() {
 		const id = decodeURIComponent(location.hash.slice(1));
 		const key = HASH_ACC[id] || (id in acc ? id : null);
 		if (!key) return;
+		if (anchorOpened && anchorOpened !== key) acc[anchorOpened] = false;
+		anchorOpened = key;
 		acc[key] = true;
 		await tick();
 		const el = document.getElementById(id);
@@ -544,14 +568,15 @@
 	const BODY_KEYS = ['birth_year', 'weight_kg', 'body_fat_pct', 'height_cm'];
 	const bodyBad = $derived(BODY_KEYS.some((k) => profErr[k] && touched[k]) || (profState === 'ungültig' && profFrom === 'body'));
 	const profFlags = $derived(bodyBad ? [{ text: 'Eingabe prüfen', tone: 'error' }] : profState === 'lokal' ? [{ text: 'Noch nicht übertragen', tone: 'info' }] : []);
+	// L-Z05: der Teaser nennt die Bereiche (Ruhepuls, Pulsgurt, Puls aus Health) und je Bereich den Stand
 	const pulsTeaser = $derived([
-		profLocked ? 'Ausdauer-Puls gesperrt' : zones ? `Ausdauer-Puls ${zones.z2[0]}–${zones.z2[1]} /min` : 'Ausdauer-Puls noch offen',
-		hrOk ? (hrDev ? `Gurt ${hrDev.name}` : 'kein Gurt') : '',
-		// nur eingerichtet nennen, „kein Schlüssel“ ist ein Status ohne Handlungsbedarf (K24)
-		hri.show && !isNative() && hri.exists ? 'Apple Health eingerichtet' : '',
+		profLocked ? 'Ruhepuls gesperrt' : savedProf.hr_rest ? `Ruhepuls ${savedProf.hr_rest}` : 'Ruhepuls offen',
+		hrOk ? (hrDev ? `Pulsgurt ${hrDev.name}` : 'Pulsgurt') : '',
+		hri.show && !isNative() ? (hri.exists ? 'Puls aus Health eingerichtet' : 'Puls aus Health') : '',
 		healthOk ? (healthOn ? 'Health verbunden' : 'Health nicht verbunden') : ''
 	].filter(Boolean).join(' · '));
 	const pulsFlags = $derived([
+		...devFlag('puls'),
 		(profErr.hr_rest && touched.hr_rest) || (profErr.hr_max && touched.hr_max) || (profState === 'ungültig' && profFrom === 'hr') ? { text: 'Eingabe prüfen', tone: 'error' } : null,
 		hri.open ? { text: hri.open === 1 ? '1 offener Puls-Import' : `${hri.open} offene Puls-Importe`, tone: 'info' } : null,
 		weightHint ? { text: 'Health: Gewicht zum Übernehmen', tone: 'info' } : null
@@ -584,7 +609,15 @@
 		support === 'none' ? 'Browser ohne Mitteilungen' : support === 'install' || perm === 'denied' ? '' : enabled ? 'Aktiv auf diesem Gerät' : 'Auf diesem Gerät aus',
 		noPush ? '' : `${kindsOn} von ${TOGGLES.length} Arten an`
 	].filter(Boolean).join(' · '));
+	// L-Z16: neues Gerät – Bereiche ohne Gerätewert tragen „Auf diesem Gerät einrichten“, bis dort etwas gesetzt ist
+	let devTick = $state(0);
+	const devOpen = $derived.by(() => {
+		void [devTick, soundOn, warnOn, speechOn, hrDev, healthOn, enabled];
+		return openAreas({ pushOn: !!enabled });
+	});
+	const devFlag = (area) => (devOpen.includes(area) ? [{ text: DEVICE_SETUP_FLAG, tone: 'info' }] : []);
 	const notifyFlags = $derived([
+		...devFlag('mitteilungen'),
 		support === 'install' ? { text: 'Erst installieren', tone: 'info' } : null,
 		support !== 'install' && support !== 'none' && perm === 'denied' ? { text: 'Blockiert', tone: 'error' } : null,
 		saveState === 'fehler' ? { text: 'Nicht gespeichert', tone: 'error' } : null
@@ -638,7 +671,7 @@
 				<Disclosure summary="Wie wird gerechnet?">
 					<ul class="method">
 						<li><b>Grundumsatz</b> nach Schofield aus Geschlecht, Alter und Gewicht (FAO/WHO/UNU 2004, Tabelle 5.2), mit dem dort angegebenen Standardfehler{#if need}{' '}(± {need.see} kcal je Tag){/if}.</li>
-						<li><b>Alltag ohne Einheiten:</b> Grundumsatz × 1,40–1,53 – Untergrenze „sitzend/leicht aktiv“ (Tabelle 5.3) bis zum FAO-Beispiel Büroarbeit (Tabelle 5.1). An Trainingstagen kommen die aktiven Trainings-kcal dazu.</li>
+						<li><b>Alltag ohne Einheiten:</b> Grundumsatz × 1,40–1,53 – Untergrenze „sitzend/leicht aktiv“ (Tabelle 5.3) bis zum FAO-Beispiel Büroarbeit (Tabelle 5.1). An Tagen mit Einheit kommen die aktiven kcal der Einheit dazu.</li>
 						<li><b>Einheiten und Aktivitäten:</b> MET-Werte des 2024 Adult Compendium je Aktivität und Intensität (Watt, km/h, Steigung). Angezeigt werden <b>aktive</b> kcal: Brutto minus dein Grundumsatz in derselben Zeit. Ohne Intensitätsangabe wird ein Bereich gezeigt. Liegt dein Tempo oder deine Wattzahl zwischen zwei Einträgen, nimmt die App den niedrigeren; Steigung auf dem Laufband rechnet sie wie Bergaufgehen. Diese Zuordnung ist von der App festgelegt.</li>
 						<li><b>Körperfett</b> wird gespeichert, fließt aber noch nicht ein: Die dafür nötige Formel (fettfreie Masse) ist noch nicht am Original geprüft.</li>
 						<li>Alle Werte sind Schätzungen. Auch Sportuhren liegen in Vergleichsstudien oft deutlich daneben, meist zu hoch.</li>
@@ -733,7 +766,7 @@
 	</div><div class="tl-col">
 	<h2 class="tl-group-label">In der App</h2>
 	<div class="tl-acc">
-		<Disclosure variant="teaser" id="studio" level={3} icon={Volume2} title="Im Studio" teaser={studioTeaser} bind:open={acc.studio}>
+		<Disclosure variant="teaser" id="studio" level={3} icon={Volume2} title="Im Studio" teaser={studioTeaser} flags={devFlag('studio')} bind:open={acc.studio}>
 			<div class="list">
 				<SettingRow title="Ton bei Pausen- und Timer-Ende" help="Kurzer Piepton, solange die Einheit offen ist. Im Hintergrund meldet sich die Mitteilung. Der Stummschalter am iPhone schaltet den Ton aus." checked={soundOn} onchange={(e) => toggleSound(e.currentTarget.checked)} />
 				<SettingRow title="Vorwarnung 3 Sekunden vorher" help="Ein kurzer, tieferer Ton kurz vor dem Ende." checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
@@ -798,12 +831,12 @@
 				{#if support === 'install'}
 					<p><b>Erst installieren.</b> Auf dem iPhone kommen Mitteilungen nur bei der installierten App an:</p>
 					<ol>
-						<li>In Safari unten auf <b>Teilen</b> tippen.</li>
+						<li>In Safari auf <b class="shr"><Share aria-hidden="true" />Teilen</b> tippen (je nach iOS unten in der Leiste oder im Menü „⋯“).</li>
 						<li><b>Zum Home-Bildschirm</b> wählen.</li>
 						<li>Die App vom Home-Bildschirm öffnen und hier aktivieren.</li>
 					</ol>
 				{:else if support === 'none'}
-					<p>Dieser Browser unterstützt keine Mitteilungen.</p>
+					<p data-no-push>Dieser Browser kann keine Mitteilungen. Am Handy geht es in Safari (iPhone) bzw. Chrome (Android).</p>
 				{:else if perm === 'denied'}
 					<!-- Web-App: iOS führt sie unter dem Namen vom Hinzufügen zum Home-Bildschirm; vor R6 installiert noch unter dem alten Namen -->
 					<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → {isNative() ? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm (meist „${APP_NAME}“)`}, dann hier erneut aktivieren.</p>
@@ -822,9 +855,16 @@
 				{#if msg}<Message class="msg" text={msg} />{/if}
 			</div>
 			{#snippet kinds()}
+				<NetOnly verb="Mitteilungen ändern" />
 				<div class="list">
 					{#each TOGGLES as [key, label, hint] (key)}
-						<SettingRow title={label} help={hint} bind:checked={n[key]} onchange={changed} />
+						<SettingRow title={label} help={key === 'reminder' ? reminderHint(leadV) : hint} bind:checked={n[key]} disabled={!online} onchange={changed} />
+						{#if key === 'reminder' && n.reminder}
+							<div class="leadrow" data-remind-lead>
+								<span class="leadlabel" id="lead-label">Wann</span>
+								<Segment options={LEAD_CHOICES} value={leadV} labelledby="lead-label" size="sm" onchange={pickLead} />
+							</div>
+						{/if}
 					{/each}
 				</div>
 			{/snippet}
@@ -835,7 +875,7 @@
 				{@render kinds()}
 			{/if}
 			<p class="save" class:err={saveState === 'fehler'} aria-live="polite">
-				<OkText text={saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? 'Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert – kein Netz? Änderung später wiederholen.' : ''} ok={saveState === 'gespeichert'} saved />
+				<OkText text={saveState === 'speichert' ? 'Speichert …' : saveState === 'gespeichert' ? 'Gespeichert' : saveState === 'fehler' ? 'Nicht gespeichert. Noch einmal umschalten.' : ''} ok={saveState === 'gespeichert'} saved />
 			</p>
 		</Disclosure>
 
@@ -861,7 +901,12 @@
 			<div class="acct">
 				<p class="mail"><span class="mute">E-Mail</span><b>{email}</b></p>
 				{#if contact}
-					<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber. Schreib an {#if contactMail}<a href="mailto:{contact}">{contact}</a>{:else}{contact}{/if}.</p>
+					<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber. Bis dahin gilt die bisherige.</p>
+					{#if contactMail}
+						<a class="btn secondary" href={emailChangeHref(contact, email)} data-mail-change>Änderung beim Betreiber anfragen</a>
+					{:else}
+						<p class="mute">Kontakt: {contact}</p>
+					{/if}
 				{:else}
 					<p class="mute">Die E-Mail-Adresse lässt sich hier noch nicht ändern.</p>
 				{/if}
@@ -888,6 +933,12 @@
 			<JsonExport />
 			<DataExport active={acc.daten} />
 		</Disclosure>
+		<!-- L-Z10: Melden auch als Zeile, öffnet dasselbe Sheet wie das Symbol oben -->
+		<button type="button" class="tl-acc-link reportrow" aria-haspopup="dialog" data-report-row onclick={openReport}>
+			<span class="dc-icon" aria-hidden="true"><MessageCircle /></span>
+			<span class="dc-body"><span class="dc-title">Fehler oder Idee melden</span><span class="dc-teaser">Mit Bildschirmfoto, an den Betreiber</span></span>
+			<ChevronRight class="dc-chev" aria-hidden="true" />
+		</button>
 		<a class="tl-acc-link" href="/ueber">
 			<span class="dc-icon" aria-hidden="true"><Info /></span>
 			<span class="dc-body"><span class="dc-title">Über die App</span><span class="dc-teaser">Stand, Datenschutz, Lizenzen, Bildnachweise</span></span>
@@ -919,7 +970,8 @@
 	{#snippet children(view)}
 		{#if view.unsent && vaultSt !== 'off' && vaultSt !== 'open'}
 			<!-- F-E4, Konzept 7.10: verschlüsselte Angaben gehen erst nach Einrichten bzw. Entsperren an den Server -->
-			<p>{vaultSt === 'needed' ? 'Deine Angaben zu Körper und Gesundheit sind nur auf diesem Gerät gespeichert, bis du die Verschlüsselung einrichtest.' : 'Geänderte verschlüsselte Angaben lädt die App erst hoch, wenn dieses Gerät entsperrt ist.'}{' '}<a href="/einstellungen/sicherheit">{vaultSt === 'needed' ? 'Erst sichern: Verschlüsselung einrichten' : 'Erst entsperren'}</a></p>
+			<p>{vaultSt === 'needed' ? 'Deine Angaben zu Körper und Gesundheit sind nur auf diesem Gerät gespeichert, bis du die Verschlüsselung einrichtest.' : 'Geänderte verschlüsselte Angaben lädt die App erst hoch, wenn dieses Gerät entsperrt ist.'}</p>
+			<a class="tl-textbtn" href="/einstellungen/sicherheit">{vaultSt === 'needed' ? 'Verschlüsselung einrichten' : 'Gerät entsperren'}</a>
 		{/if}
 	{/snippet}
 </LogoutSheet>
@@ -943,6 +995,8 @@
 	.device p, .device ol { font-size: var(--fs-md); }
 	.device ol { padding-left: 22px; display: grid; gap: 4px; }
 	.kinds { margin: 4px 0 0; }
+	.leadrow { display: grid; gap: 6px; padding: 0 0 10px; }
+	.leadlabel { font-size: var(--fs-md); color: var(--mute); }
 	.on { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 	.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -961,6 +1015,9 @@
 	.found button { width: 100%; min-height: 48px; text-align: left; }
 	.pgrid label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); align-content: start; }
 	.pgrid input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
+	.reportrow { width: 100%; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; text-align: left; justify-content: flex-start; font: inherit; }
+	.shr { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+	.shr :global(svg) { width: 16px; height: 16px; }
 	.wshow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); color: var(--mute); }
 	.wshow b { color: var(--ink); font-size: var(--fs-base); }
 	.wshow .tl-textbtn { margin-left: auto; }

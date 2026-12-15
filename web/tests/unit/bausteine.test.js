@@ -366,8 +366,11 @@ test('Info-Knopf (N10): Punkt 22 px, Trefferfläche 44 × 44, Name „Warum: …
 	// Trainingsprofil und Einschränkung: Blase mit Quellnamen über CiteText (keine Sheets, Text über why(…))
 	const coach = read('src/routes/einstellungen/training/+page.svelte');
 	assert.match(coach, /<div class="tl-bubble why" id="why-\{key\}"><b>Wozu braucht die App das\?<\/b> <CiteText \{text\} \/><\/div>/);
-	assert.equal((coach.match(/\{@render info\('/g) || []).length, 9);
-	assert.equal((coach.match(/\{@render why\('/g) || []).length, 9);
+	assert.equal((coach.match(/\{@render info\('/g) || []).length, 8);
+	assert.equal((coach.match(/\{@render why\('/g) || []).length, 8);
+	// L-T54: Einschränkungen mit eigenem Info-Knopf „Wer sieht das?“, Quelle [51] bleibt in der Blase
+	assert.match(coach, /<InfoButton kind="info" title="Wer sieht das\?" controls="why-res"/);
+	assert.match(coach, /Behandlungsteam \[51\]/);
 	assert.match(read('src/lib/RestrictionSheet.svelte'), /class="tl-bubble rwhy"[^>]*><b>Wozu braucht die App das\?<\/b> <CiteText /);
 	assert.match(read('src/routes/einstellungen/+page.svelte'), /Jeder Tipp nennt seine Quelle unter dem i-Knopf\./);
 });

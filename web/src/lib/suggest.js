@@ -106,10 +106,10 @@ export const DAY_TEMPLATES = {
 export const SPLITS = {
 	1: { label: 'Ganzkörper', templates: ['full_a'], seq: [0] },
 	2: { label: 'Ganzkörper A/B', templates: ['full_a', 'full_b'], seq: [0, 1] },
-	'2u': { label: 'Ober/Unter', templates: ['upper_a', 'lower_a'], seq: [0, 1] },
+	'2u': { label: 'Ober-/Unterkörper', templates: ['upper_a', 'lower_a'], seq: [0, 1] },
 	3: { label: 'Ganzkörper A/B/A', templates: ['full_a', 'full_b'], seq: [0, 1, 0] },
-	4: { label: 'Ober/Unter × 2', templates: ['upper_a', 'lower_a', 'upper_b', 'lower_b'], seq: [0, 1, 2, 3] },
-	5: { label: 'Drücken/Ziehen/Beine + Ober/Unter', templates: ['push', 'pull', 'legs', 'upper_a', 'lower_a'], seq: [0, 1, 2, 3, 4] },
+	4: { label: 'Ober-/Unterkörper × 2', templates: ['upper_a', 'lower_a', 'upper_b', 'lower_b'], seq: [0, 1, 2, 3] },
+	5: { label: 'Drücken/Ziehen/Beine + Ober-/Unterkörper', templates: ['push', 'pull', 'legs', 'upper_a', 'lower_a'], seq: [0, 1, 2, 3, 4] },
 	6: { label: 'Drücken/Ziehen/Beine × 2', templates: ['push', 'pull', 'legs'], seq: [0, 1, 2, 0, 1, 2] }
 };
 
@@ -573,7 +573,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 		splitKey = '2u';
 		warn({ id: 'split_once', text: 'Jede Gruppe nur 1× pro Woche – unter der ACSM-Empfehlung, für genau dieses Schema gibt es keine direkte Studie', sources: [3, 30, 31] });
 	} else if (frame.split === 'ober_unter' && (k === 1 || k === 3))
-		notes.push({ id: 'split_ignored', text: `Ober/Unter passt nicht zu ${k}× Kraft pro Woche – der Vorschlag nimmt Ganzkörper.`, sources: ['G'] });
+		notes.push({ id: 'split_ignored', text: `Ober-/Unterkörper passt nicht zu ${k}× Kraft pro Woche – der Vorschlag nimmt Ganzkörper.`, sources: ['G'] });
 	if (k === 1) warn({ id: 'one_day', text: 'Nur 1× Kraft – Leitlinien nennen mindestens 2 Tage pro Woche.', sources: [3, 35] });
 	const split = SPLITS[splitKey];
 
