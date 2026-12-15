@@ -74,7 +74,7 @@ test('Menü ⋯: Hilfe, Verlauf und Notiz und Gewichtsschritt; „+“ mit Aufw�
 
 	// „+“: vor dem ersten Satz unter 20 kg geht nichts – kein Sheet ohne Handlung, sondern der Grund als Blase
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '10');
-	const plusBtn = bp.getByRole('button', { name: 'Aufwärm- oder Drop-Satz zu Beinpresse' });
+	const plusBtn = bp.getByRole('button', { name: 'Aufwärm-/Drop-Satz zu Beinpresse' });
 	await expect(plusBtn).toHaveAttribute('aria-disabled', 'true');
 	// aria-disabled: Playwright klickt nur mit force, am Gerät ist der Knopf antippbar
 	await plusBtn.click({ force: true });

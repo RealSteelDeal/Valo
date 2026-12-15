@@ -54,7 +54,7 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await expect(page.getByRole('button', { name: 'Einheit löschen' })).toHaveCount(0);
 
 	await page.getByLabel('Gewicht Beinpresse Satz 1').fill('62,5');
-	await page.locator('input[type=range]').fill('2');
+	await page.locator('.shoulder').getByRole('radio', { name: '2', exact: true }).click();
 	await page.getByRole('radio', { name: /^6 – / }).click();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 

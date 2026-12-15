@@ -32,7 +32,8 @@ test('Ton bei Pausenende, zusammen mit der Haptik', async ({ page }) => {
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click(); // Ende des Supersatzes: Pause
 	await expect(page.locator('.rest.show')).toBeVisible();
 	for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '−15 s: Pause kürzer' }).click();
-	await expect(page.locator('.rest.show')).toHaveCount(0);
+	// M-02 (B1): das Ende bleibt als „Los: …“ stehen, bis zur nächsten Handlung
+	await expect(page.locator('.rest.show')).toHaveAttribute('data-mode', 'over');
 	expect(await sounds(page)).toEqual(['end']); // Pause unter 10 s: keine Vorwarnung
 	expect(await haptics(page)).toContain('success');
 });
@@ -62,7 +63,7 @@ test('Vorwarnung 3 s vorher nur mit Schalter, Ton aus = still', async ({ page })
 	await restIn(3000);
 	await page.reload();
 	await expect(page.locator('.rest.show')).toBeVisible();
-	await expect(page.locator('.rest.show')).toHaveCount(0, { timeout: 8000 });
+	await expect(page.locator('.rest.show')).toHaveAttribute('data-mode', 'over', { timeout: 8000 });
 	await page.waitForTimeout(600);
 	expect(await sounds(page)).toEqual([]);
 	expect(await haptics(page)).toContain('success');
@@ -83,8 +84,9 @@ test('Kein nachträglicher Ton: Pause und Timer, die während Sperre oder vor de
 		return id;
 	});
 	await page.reload();
-	const live = () => page.evaluate((id) => { const s = JSON.parse(localStorage.getItem('tl-live')); return { rest: s.rest, since: s.timers[id].since, left: s.timers[id].left }; }, warm);
-	await expect.poll(live).toEqual({ rest: null, since: null, left: 0 });
+	const live = () => page.evaluate((id) => { const s = JSON.parse(localStorage.getItem('tl-live')); return { rang: !!s.rest?.rang, since: s.timers[id].since, left: s.timers[id].left }; }, warm);
+	// M-02 (B1): die abgelaufene Pause bleibt als „vorbei“ stehen, aber still
+	await expect.poll(live).toEqual({ rang: true, since: null, left: 0 });
 	await page.waitForTimeout(1200);
 	expect(await sounds(page)).toEqual([]);
 	expect(await haptics(page)).not.toContain('success');
@@ -616,6 +618,6 @@ test('Ansage am Pausenende (W1): nur mit Schalter, sagt die nächste Übung an',
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click(); // Ende des Supersatzes: Pause
 	await expect(page.locator('.rest.show')).toBeVisible();
 	for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '−15 s: Pause kürzer' }).click();
-	await expect(page.locator('.rest.show')).toHaveCount(0);
+	await expect(page.locator('.rest.show')).toHaveAttribute('data-mode', 'over'); // M-02 (B1)
 	await expect.poll(() => page.evaluate(() => window.__said)).toEqual([expect.stringMatching(/^Weiter (mit .+\.|geht’s\.)$/)]);
 });

@@ -579,7 +579,7 @@ test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }
 	await expect(bar).not.toContainText(/Schritt \d/);
 	await expect(page.getByRole('button', { name: /^\d+\/\d+ Übersicht: Schritt \d+ von \d+$/ })).toBeVisible();
 	const tall = (await bar.boundingBox()).height;
-	expect(tall).toBeLessThan(90);
+	expect(tall).toBeLessThan(100); // L-E23: „Beenden“ neben der Uhr, der Titel darf zweizeilig werden
 	await page.mouse.wheel(0, 1500);
 	await expect(bar).toHaveClass(/compact/);
 	const box = await bar.boundingBox();
@@ -588,7 +588,7 @@ test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }
 	await expect(page.getByRole('button', { name: /Steuerung öffnen/ })).toBeVisible();
 });
 
-test('Steuerung: Pause, Beenden mit Sicherheitsfrage, Abschlussfragen erst danach', async ({ page }) => {
+test('Steuerung: Pause über die Uhr, Beenden über den Kopfknopf (L-E23, M-04), Abschlussfragen erst danach', async ({ page }) => {
 	await startKraft(page);
 	await expect(page.getByRole('heading', { name: 'Einheit abschließen' })).toHaveCount(0);
 	await expect(page.getByText('Einheit speichern')).toHaveCount(0);
@@ -600,16 +600,29 @@ test('Steuerung: Pause, Beenden mit Sicherheitsfrage, Abschlussfragen erst danac
 	await expect(sheet).not.toContainText(/\d+\/\d+ erledigt/);
 	await sheet.getByRole('button', { name: 'Zeit pausieren' }).click();
 	await expect(sheet).toContainText('pausiert');
-	await sheet.getByRole('button', { name: 'Einheit beenden' }).click();
+	// Die Uhr beendet nichts: Beenden und Verwerfen stehen nur hinter „Beenden“
+	await expect(sheet.getByRole('button', { name: /beenden|verwerfen/i })).toHaveCount(0);
+	await sheet.getByRole('button', { name: 'Schließen' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+
+	// Ohne Satz: Zustand 2 (Rückfrage zum Verwerfen), Gefahr-Knopf nicht in --primary, „Trotzdem speichern“
+	const head = page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true });
+	await head.click();
+	const ask = page.getByRole('dialog', { name: 'Einheit verwerfen?' });
+	await expect(ask).toContainText('Noch kein Satz erfasst. Ohne Sätze zählt die Einheit nicht.');
+	await expect(ask.locator('button.primary')).toHaveCount(0);
+	await ask.getByRole('button', { name: 'Schließen' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+
+	// Mit Satz: Zustand 1 nennt offene Schritte und was danach kommt
+	await goToStep(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await page.locator('article.it', { hasText: 'Beinpresse' }).first().locator('.set[data-set$=":0"]').click();
+	await head.click();
 	const confirm = page.getByRole('dialog', { name: 'Einheit beenden?' });
 	await expect(confirm).toContainText(/Noch offen: [^.]+, [^.]+, [^.]+ und \d+ weitere\./); // Namen statt Item-Zahl (UX-Prüfung E10)
-	await confirm.getByRole('button', { name: 'Abbrechen' }).click();
-	await expect(page.getByRole('dialog')).toBeHidden();
-	await expect(page.locator('.it').first()).toBeVisible();
-
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('dialog', { name: 'Einheit' }).getByRole('button', { name: 'Einheit beenden' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Einheit beenden', exact: true }).click();
+	await expect(confirm).toContainText(/Zeit stoppt bei \d+:\d\d, danach kurze Abschlussfragen\./);
+	await confirm.getByRole('button', { name: 'Einheit beenden', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Einheit abschließen' })).toBeVisible();
 	await expect(page.locator('.it')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Zeit pausieren' })).toHaveCount(0);
@@ -623,13 +636,12 @@ test('Steuerung: Pause, Beenden mit Sicherheitsfrage, Abschlussfragen erst danac
 
 test('Verwerfen nur nach Sicherheitsfrage', async ({ page }) => {
 	await startKraft(page);
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('button', { name: 'Einheit verwerfen' }).click();
+	const head = page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true });
+	await head.click();
 	const confirm = page.getByRole('dialog', { name: 'Einheit verwerfen?' });
-	await confirm.getByRole('button', { name: 'Abbrechen' }).click();
+	await confirm.getByRole('button', { name: 'Schließen' }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('button', { name: 'Einheit verwerfen' }).click();
+	await head.click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Einheit verwerfen', exact: true }).click();
 	await expect(page).toHaveURL(/\/$/);
 	expect(await page.evaluate(() => localStorage.getItem('tl-live'))).toBeNull();
@@ -734,7 +746,7 @@ for (const width of [390, 360]) {
 		await bp.locator('.warm button.wset').first().click();
 		await bp.locator('.set[data-set$=":0"]').click();
 		await expect(bp.locator('.rir')).toBeVisible();
-		await expect(bp.getByRole('button', { name: 'Aufwärm- oder Drop-Satz zu Beinpresse' })).toBeVisible();
+		await expect(bp.getByRole('button', { name: 'Aufwärm-/Drop-Satz zu Beinpresse' })).toBeVisible();
 		await noScroll();
 		expect(await smallIn(page, 'main button, main input:not([type=range]), main select, main a, header a, header button')).toEqual([]);
 		// RIR-Knöpfe gleich breit in einer Zeile

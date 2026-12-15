@@ -20,7 +20,7 @@ test('Ton und Vorwarnung: gespeichert auf dem Gerät, Vorwarnung nur mit Ton, bl
 	const sound = page.getByRole('switch', { name: /Ton bei Pausen- und Timer-Ende/ });
 	const warn = page.getByRole('switch', { name: /Vorwarnung 3 Sekunden vorher/ });
 	await expect(sound).toBeChecked(); // Vorgabe an
-	await expect(warn).not.toBeChecked(); // Vorgabe aus
+	await expect(warn).toBeChecked(); // Vorgabe an (B1, L-E01)
 	await expect(warn).toBeEnabled();
 
 	await sound.uncheck();
@@ -29,6 +29,8 @@ test('Ton und Vorwarnung: gespeichert auf dem Gerät, Vorwarnung nur mit Ton, bl
 	await sound.check();
 	expect(await stored(page, 'tl-sound')).toBe('true');
 	expect(await page.evaluate(() => window.__sounds)).toEqual(['end']); // Hörprobe beim Einschalten
+	await warn.uncheck();
+	expect(await stored(page, 'tl-sound-warn')).toBe('false');
 	await warn.check();
 	expect(await stored(page, 'tl-sound-warn')).toBe('true');
 

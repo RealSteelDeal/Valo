@@ -107,6 +107,9 @@ test('Einheit: genau eine Tipp-Zeile (erste Übung im Plan), während der Pause 
 	await expect(page.locator('.rest.show')).toBeVisible();
 	await expect(line).toHaveCount(0);
 	for (let i = 0; i < 6; i++) await page.getByRole('button', { name: '−15 s: Pause kürzer' }).click();
+	// M-02 (B1): „vorbei“ endet mit der nächsten Handlung
+	await expect(page.locator('.rest.show')).toHaveAttribute('data-mode', 'over');
+	await page.locator('section.step h2').click();
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	await expect(line).toHaveCount(1);
 

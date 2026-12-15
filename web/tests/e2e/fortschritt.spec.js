@@ -154,13 +154,15 @@ test('Timer läuft über die Sollzeit weiter (Überzeit), der Abschluss fragt �
 	await expect(page.getByRole('timer')).toHaveText(/^\+0:0\d$/);
 	await expect(page.getByRole('timer')).toHaveAttribute('aria-label', /^Überzeit/);
 	await expect(page.locator('button.go')).toHaveText(/Pause/);
-	await expect(page.locator('.overline')).toHaveText(/^Sollzeit erreicht/);
+	// L-E01: „Zeit um“ über dem Ring, Hinweis darunter ohne Strich (L-E31: Klasse overnote statt overline)
+	await expect(page.locator('.timeup')).toHaveText(/^Zeit um · weiter mit .+ · seit 0:0\d$/);
+	await expect(page.locator('.overnote')).toHaveCSS('text-decoration-line', 'none');
 	await page.clock.fastForward('05:00');
 	await page.clock.runFor(1000);
 	await expect(page.getByRole('timer')).toHaveText(/^\+5:0\d$/);
 	await expect(page.locator('.tot')).toHaveText('von 10 min');
 	await page.locator('button.go').click();
-	await expect(page.locator('.overline')).toHaveText('15 statt 10 min – im Abschluss kannst du das bestätigen.');
+	await expect(page.locator('.overnote')).toHaveText('15 statt 10 min – im Abschluss kannst du das bestätigen.');
 	// „Weiter“ zählt in der Überzeit weiter, statt die Dauer zu verdoppeln
 	await page.locator('button.go').click();
 	await page.clock.fastForward('01:00');

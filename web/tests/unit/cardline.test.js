@@ -115,10 +115,11 @@ test('Blockhinweis: „<Übung>: 30 s je Seite.“ gehört an die Übung, der Re
 
 test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Drop-Satz“ auf der Karte, Stepper mit Einheit im Feld', () => {
 	assert.match(page, /aria-label="Mehr zu \{it\.name\}"/);
-	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /aria-label="Hilfe zur Übung: \{view\.name\}" onclick=\{onhelp\}/);
+	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /aria-label="Hilfe zur Übung: \{view\.name\}" onclick=\{\(\) => leave\(onhelp\)\}/);
 	assert.match(page, /onhelp=\{\(\) => moreHelp\(moreView\)\}/);
 	assert.doesNotMatch(page, /class="warmbtn"|class="dropbtn"/);
-	assert.match(page, /aria-label="Aufwärm- oder Drop-Satz zu \{it\.name\}"/);
+	// L-E10: Textknopf „Aufwärm-/Drop-Satz“ neben „+ Satz“ statt gestricheltem „+“ im Raster
+	assert.match(page, /aria-label="Aufwärm-\/Drop-Satz zu \{it\.name\}"/);
 	assert.match(page, /<RirPicker compact reveal/);
 	assert.match(page, /\.it \.st, \.it \.fld \{ min-height: 0; height: 44px; \}/);
 	assert.match(page, /<span class="unit" aria-hidden="true">\{UNIT\.reps\}<\/span>/);
@@ -127,7 +128,7 @@ test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Dr
 	// Wischen bleibt auf Satzraster und „+“ aus
 	assert.match(page, /closest\?\.\('input, textarea, select, \.sets, \.setrow'\)/);
 	// Satz 1 ohne Gewicht: „Ändern“ im Hinweis selbst (der Satz liegt dann oft unter Pausen-Panel und Hinweis)
-	assert.match(page, /showToast\('Satz 1 ohne Gewicht erfasst', undo, \{ label: 'Ändern', run: \(\) => tapSet\(it, 0\) \}\)/);
+	assert.match(page, /showToast\('Satz 1 ohne Gewicht erfasst', undo, \{ label: 'Ändern', run: \(\) => tapSet\(it, 0\) \}, undefined, UNDO_SET_MS\)/);
 	// Hinweis oben, wenn er unten den nächsten Satz verdecken würde
 	assert.match(page, /top=\{toastTop\}/);
 	assert.match(read('src/lib/UndoToast.svelte'), /\.toast\.attop \{ bottom: auto; top: var\(--toast-top\); \}/);

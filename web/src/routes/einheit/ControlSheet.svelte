@@ -1,33 +1,53 @@
 <script>
-	// Steuerung der laufenden Einheit: Zeit, Beenden, Verwerfen, Melden (aus +page.svelte gelöst, Prüfung B4)
+	// Steuerung der laufenden Einheit (aus +page.svelte gelöst, Prüfung B4) und Beenden-Sheet mit Zuständen (Muster M-04,
+	// L-E23, Texte L-T15): 'menu' Uhr (Zeit pausieren, Melden), 'end' offene Schritte, 'discard' Rückfrage zum Verwerfen
+	// bzw. Einheit ohne zählenden Satz, 'forgot' vergessene Einheit (L-G01). Zustand 3 „alles erledigt“ hat kein Sheet:
+	// „Einheit beenden“ steht dann im Panel „Geschafft“.
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import ReportButton from '$lib/ReportButton.svelte';
+	import { LIVE_END, WORD_KEEP_GOING } from '$lib/words.js';
+	import { NBSP } from '$lib/format.js';
 
-	/** view: 'menu' | 'end' | 'discard' (bleibt beim Ausblenden stehen) */
-	let { open = false, view = 'menu', time = '', ended = false, running = false, progress = '', openNames = [], onview, onend, ondiscard, onresume, ontoggle, onclose } = $props();
-	// höchstens drei Namen, der Rest als Anzahl
-	const openList = (n) => (n.length <= 3 ? n.join(', ') : `${n.slice(0, 3).join(', ')} und ${n.length - 3} weitere`);
-	const title = $derived(view === 'end' ? 'Einheit beenden?' : view === 'discard' ? 'Einheit verwerfen?' : 'Einheit');
+	/**
+	 * view: 'menu' | 'end' | 'discard' | 'forgot' (bleibt beim Ausblenden stehen)
+	 * empty: noch kein zählender Satz und unter EMPTY_MIN Ausdauer; cardioMin: Ausdauer-Minuten bisher
+	 * lastAt: Zeit der letzten Eingabe (Text, z. B. „18:42“), lastDay: „gestern“ | „heute“ | Datum
+	 */
+	let { open = false, view = 'menu', time = '', ended = false, running = false, progress = '', openNames = [], empty = false, cardioMin = 0, lastAt = '', lastDay = '', onview, onend, onendlast, ondiscard, onresume, ontoggle, onclose } = $props();
+	// Schulter-Vorbereitung steht immer im sichtbaren Teil (nie verstecken), danach höchstens drei weitere Namen
+	const sorted = $derived([...openNames].sort((a, b) => Number(/schulter/i.test(b)) - Number(/schulter/i.test(a))));
+	let allOpen = $state(false);
+	const shown = $derived(allOpen || sorted.length <= 3 ? sorted : sorted.slice(0, 3));
+	const title = $derived(view === 'end' ? 'Einheit beenden?' : view === 'discard' ? 'Einheit verwerfen?' : view === 'forgot' ? `Einheit von ${lastDay} noch offen` : 'Einheit');
 </script>
 
 <BottomSheet {open} {onclose} {title} class="ctlsheet">
 	{#if view === 'end'}
-		<p>Die Zeit wird bei <b>{time}</b> angehalten. Danach kommen die Abschlussfragen.{#if openNames.length}{' '}Noch offen: {openList(openNames)}.{/if}</p>
-		<button class="primary" onclick={onend}>Einheit beenden</button>
-		<button onclick={onclose}>Abbrechen</button>
+		{#if sorted.length}<p>Noch offen: {shown.join(', ')}{#if !allOpen && sorted.length > 3}{' '}<button class="tl-textbtn more" onclick={() => (allOpen = true)}>und {sorted.length - 3} weitere</button>{/if}.</p>{/if}
+		<p>Zeit stoppt bei <b>{time}</b>, danach kurze Abschlussfragen.</p>
+		<button class="primary" onclick={onend}>{LIVE_END}</button>
+		<button class="tl-textbtn gap danger-text" onclick={() => onview('discard')}>Einheit verwerfen</button>
 	{:else if view === 'discard'}
-		<p>Alle Eingaben dieser Einheit gehen verloren. Das lässt sich nicht rückgängig machen.</p>
+		{#if empty}
+			<p>{cardioMin > 0 ? `Noch kein Satz, ${cardioMin}${NBSP}min Ausdauer. Einen Termin erledigt das erst ab 10${NBSP}min.` : 'Noch kein Satz erfasst. Ohne Sätze zählt die Einheit nicht.'}</p>
+		{:else}
+			<p>Alle erfassten Sätze gehen verloren. Das lässt sich nicht rückgängig machen.</p>
+		{/if}
 		<button class="danger" onclick={ondiscard}>Einheit verwerfen</button>
-		<button onclick={onclose}>Abbrechen</button>
+		{#if empty && !ended}<button class="tl-textbtn" onclick={onend}>Trotzdem speichern</button>
+		{:else}<button class="tl-textbtn" onclick={ended ? onclose : () => onview('end')}>{WORD_KEEP_GOING}</button>{/if}
+	{:else if view === 'forgot'}
+		<p>Letzte Eingabe {lastAt}. Beenden setzt das Ende auf diese Zeit; im Abschluss lässt es sich ändern.</p>
+		<button class="primary" onclick={onendlast}>{LIVE_END}</button>
+		<button onclick={onclose}>Fortsetzen</button>
 	{:else}
 		<p class="big"><span class="num">{time}</span><span class="mute">{ended ? 'beendet' : running ? 'läuft' : 'pausiert'} · {progress}</span></p>
 		{#if ended}
 			<button class="primary" onclick={onresume}>Zurück zur Einheit</button>
+			<button class="danger-out" onclick={() => onview('discard')}>Einheit verwerfen</button>
 		{:else}
 			<button onclick={ontoggle}>{running ? 'Zeit pausieren' : 'Zeit fortsetzen'}</button>
-			<button class="primary" onclick={() => onview('end')}>Einheit beenden</button>
 		{/if}
-		<button class="danger-out" onclick={() => onview('discard')}>Einheit verwerfen</button>
 		<!-- Melden hier statt in der engen Kopfzeile (Prüfung B6); erst das Sheet zu, nie zwei übereinander -->
 		<ReportButton text before={onclose} />
 	{/if}
@@ -36,6 +56,10 @@
 <style>
 	:global(.ctlsheet) p { margin: 0 0 6px; }
 	:global(.ctlsheet) button { min-height: 52px; font-size: var(--fs-xl); }
+	:global(.ctlsheet) button.more { min-height: 44px; font-size: inherit; padding: 0; display: inline; }
+	/* Verwerfen mit Abstand unter der Hauptaktion (L-E23: 24 px), rot als Textknopf */
+	.gap { margin-top: 24px; }
+	.danger-text { color: var(--destructive-ink); }
 	.big { display: grid; }
 	.big .num { font: var(--num-weight) calc(var(--num-xl) - 4px)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
 </style>

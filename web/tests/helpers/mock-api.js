@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test';
 // Simuliert die PocketBase-API im Browser-Test. Gibt das In-Memory-„db“ zurück.
 import { loadSeed, fakeApp, runMigration } from './seed.js';
 
@@ -830,10 +831,29 @@ export async function openBudget(page, name) {
 }
 
 /** Training über die Steuerung (Uhr) beenden und die Sicherheitsfrage bestätigen. */
+/** Einheit verwerfen (M-04): „Beenden“ → „Einheit verwerfen“ → Rückfrage „Einheit verwerfen“. */
+export async function discardTraining(page) {
+	await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).click();
+	const end = page.getByRole('dialog', { name: 'Einheit beenden?' });
+	const ask = page.getByRole('dialog', { name: 'Einheit verwerfen?' });
+	await expect(end.or(ask).first()).toBeVisible();
+	if (await end.isVisible()) await end.getByRole('button', { name: 'Einheit verwerfen' }).click();
+	await ask.getByRole('button', { name: 'Einheit verwerfen', exact: true }).click();
+}
+
 export async function endTraining(page) {
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('dialog', { name: 'Einheit' }).getByRole('button', { name: 'Einheit beenden' }).click();
-	await page.getByRole('dialog', { name: 'Einheit beenden?' }).getByRole('button', { name: 'Einheit beenden', exact: true }).click();
+	// L-E23: „Beenden“ in der Kopfzeile; alles erledigt → „Einheit beenden“ im Panel „Geschafft“ (L-E01);
+	// ohne zählenden Satz fragt das Sheet zuerst nach dem Verwerfen (M-04 Zustand 2) → „Trotzdem speichern“
+	const head = page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true });
+	const panel = page.locator('.rest.show').getByRole('button', { name: 'Einheit beenden' });
+	await expect(head.or(panel).first()).toBeVisible();
+	if (await panel.isVisible()) await panel.click();
+	else {
+		await head.click();
+		const end = page.getByRole('dialog', { name: 'Einheit beenden?' }).getByRole('button', { name: 'Einheit beenden', exact: true });
+		const keep = page.getByRole('dialog', { name: 'Einheit verwerfen?' }).getByRole('button', { name: 'Trotzdem speichern' });
+		await end.or(keep).first().click();
+	}
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 }
 
@@ -870,13 +890,13 @@ export async function actGroup(page, label) {
 
 /** „+“ am Satzraster: option = „Aufwärmsätze“ oder „Drop-Satz“. */
 export async function plusMenu(page, name, option) {
-	await page.getByRole('button', { name: `Aufwärm- oder Drop-Satz zu ${name}` }).first().click();
+	await page.getByRole('button', { name: `Aufwärm-/Drop-Satz zu ${name}` }).first().click();
 	await page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' }).getByRole('button', { name: new RegExp(`^${option}`) }).click();
 }
 
 /** „+“ am Satzraster: was gerade geht → { warm, drop } (true = antippbar; ohne „+“ beides false). Schließt das Sheet wieder. */
 export async function plusOffers(page, name) {
-	const btn = page.getByRole('button', { name: `Aufwärm- oder Drop-Satz zu ${name}` });
+	const btn = page.getByRole('button', { name: `Aufwärm-/Drop-Satz zu ${name}` });
 	if (!(await btn.count())) return { warm: false, drop: false };
 	// geht gerade nichts, öffnet „+“ kein Sheet (nur eine Blase mit dem Grund)
 	if ((await btn.first().getAttribute('aria-disabled')) === 'true') return { warm: false, drop: false };

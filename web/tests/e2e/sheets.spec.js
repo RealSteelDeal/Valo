@@ -146,7 +146,7 @@ for (const [label, use] of [['iPhone 390 px', iphone12], ['Desktop 1280 px', { .
 			await toast.getByRole('button', { name: 'Rückgängig' }).click();
 			await expect(set1).toHaveAttribute('aria-pressed', 'false');
 			await expect(menu).toBeVisible();
-			await expect(menu.getByRole('button', { name: 'Einheit verwerfen' })).toBeVisible();
+			await expect(menu.getByRole('button', { name: 'Zeit pausieren' })).toBeVisible();
 		});
 	});
 }

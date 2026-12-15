@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, startRoutine, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, presetRoutines, discardTraining } from '../helpers/mock-api.js';
 
 // Updates der Web-App (appUpdate.js): neue Version über /_app/version.json erkennen und neu laden, sobald es
 // sicher ist. Die Prüfung ist auf einmal je Minute gedrosselt; die Uhr wird deshalb vorgestellt.
@@ -67,10 +67,8 @@ test('In der laufenden Einheit wird nicht neu geladen, erst nach dem Verwerfen a
 	await expect(page).toHaveURL(/\/einheit$/);
 
 	// Nach dem Verwerfen ist die Startseite der nächste sichere Moment.
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('button', { name: 'Einheit verwerfen' }).click();
 	const load = page.waitForEvent('load');
-	await page.getByRole('dialog').getByRole('button', { name: 'Einheit verwerfen', exact: true }).click();
+	await discardTraining(page);
 	await expect(page).toHaveURL(/\/$/);
 	await page.clock.fastForward(1500); // Sheet blendet aus
 	await load;

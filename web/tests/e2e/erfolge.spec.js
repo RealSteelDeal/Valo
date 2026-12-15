@@ -40,7 +40,7 @@ async function finish(page, { shoulder } = {}) {
 	await startRoutine(page);
 	await logSet(page); // ohne Arbeitssatz zählt die Einheit nicht als Kraft (Entscheidung 14. 12. 2026)
 	await endTraining(page);
-	if (shoulder != null) await page.getByLabel('Schulter (0 = keine, 10 = stark)').fill(String(shoulder));
+	if (shoulder != null) await page.locator('.shoulder').getByRole('radio', { name: String(shoulder), exact: true }).click();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
 }

@@ -269,7 +269,7 @@ test('Einheit: Gurt-Status im Puls-Sheet – jeder Status zeigt Text und Aktion,
 	await sheet.getByRole('button', { name: 'Schließen' }).click();
 	await expect(pill).toHaveText('120');
 	await expect(pill).not.toHaveClass(/problem/);
-	await expect(pill).toHaveAccessibleName(/^Puls 120/);
+	await expect(pill).toHaveAccessibleName(/^120 – Puls vom Gurt/);
 });
 
 test('Einheit: Fehler beim Start der Aufzeichnung bleibt sichtbar, „Erneut versuchen“ startet neu', async ({ page }) => {

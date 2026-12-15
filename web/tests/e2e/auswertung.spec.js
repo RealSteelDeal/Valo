@@ -113,7 +113,7 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '70');
 	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
-	await page.locator('input[type=range]').fill('5');
+	await page.locator('.shoulder').getByRole('radio', { name: '5', exact: true }).click();
 	await openPart(page, 'Ausdauer');
 	await page.getByLabel('Ausdauer-Minuten').fill('30');
 	failWrites = true;
@@ -173,7 +173,9 @@ test('Übungsverlauf und Notiz in der Einheit', async ({ page }) => {
 	const sheet = page.getByRole('dialog', { name: 'Beinpresse' });
 	await expect(sheet).toContainText('Noch keine früheren Sätze.');
 	await sheet.getByRole('textbox').fill('Sitz Stufe 4');
-	await sheet.getByRole('button', { name: 'Notiz speichern' }).click();
+	// L-E25: kein eigener Speichern-Knopf mehr, die Notiz sichert beim Schließen mit Hinweis
+	await page.keyboard.press('Escape');
+	await expect(page.locator('[data-undo-toast]')).toContainText('Notiz gespeichert');
 	// Notiz unter „zuletzt …“ in der Hinweiszeile der Übungskarte (N18)
 	await expect(page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('.hl .note')).toHaveText('Sitz Stufe 4');
 	await expect.poll(() => db.user.ex_notes).toEqual({ bp: 'Sitz Stufe 4' });

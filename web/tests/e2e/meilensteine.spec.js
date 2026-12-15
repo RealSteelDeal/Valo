@@ -29,7 +29,7 @@ const successes = (page) => page.evaluate(() => (window.__tlHaptics || []).filte
 async function finish(page, { shoulder } = {}) {
 	await startRoutine(page);
 	await endTraining(page);
-	if (shoulder != null) await page.getByLabel('Schulter (0 = keine, 10 = stark)').fill(String(shoulder));
+	if (shoulder != null) await page.locator('.shoulder').getByRole('radio', { name: String(shoulder), exact: true }).click();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
 }
