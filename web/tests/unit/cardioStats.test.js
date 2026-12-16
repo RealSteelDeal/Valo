@@ -122,3 +122,10 @@ test('Datenschutz: Cardio-Werte nie in Mitteilungen, Push oder Apple Health', ()
 	}
 	assert.ok(Object.values(METRICS).every((m) => m.label && m.title));
 });
+
+test('Aufwärmen und Cool-down zählen nicht zu Dauer-Bestwerten (L-E19)', () => {
+	const d = new Date('2026-12-01');
+	const parts = [{ device: 'crosstrainer', role: 'warm', minutes: 25, date: d }, { device: 'crosstrainer', role: 'main', minutes: 20, date: d }];
+	const best = cardioBests(parts, 'crosstrainer').find((b) => b.key === 'minutes');
+	assert.equal(best.value, 20);
+});

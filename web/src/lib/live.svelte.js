@@ -31,9 +31,12 @@ export function onLive({ change = null, end = null } = {}) {
 	hooks.end = end;
 }
 
-export function persist() {
+/** `touch: false` nur für Sicherungen ohne Eingabe (Seite verlassen, Pausen-Ton): sonst gälte eine vergessene Einheit als frisch. */
+export function persist({ touch = true } = {}) {
 	// Laufende Einheit eines älteren Stands bekommt ihre Kennung beim ersten Speichern (vor dem Schreiben, sonst neu je Laden)
 	if (live.s && !live.s.sid) live.s.sid = newSid(live.s.startedAt);
+	// Zeit der letzten Eingabe (liveGate.lastInput, L-G01): eine seit 3 h unberührte Einheit gilt als vergessen
+	if (live.s && touch) live.s.touched = Date.now();
 	save();
 	if (live.s) hooks.change?.();
 }

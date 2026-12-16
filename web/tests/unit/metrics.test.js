@@ -27,7 +27,7 @@ test('Kurzzeile: Sätze x/y nur mit Plan, Ausdauer nur wenn vorhanden', () => {
 	assert.deepEqual(summaryParts({ kind: 'ausdauer', sets: undefined, zone2: 30 }), ['Ausdauer\u00a030\u00a0min']);
 	const cardio = [{ phase: 'aufwaermen', minutes: 10 }, { phase: 'ausdauer', minutes: 30 }];
 	assert.deepEqual(pendingStats({ sets: [{}, {}], cardio }), { sets: 2, cardio, zone2: 40 });
-	assert.deepEqual(summaryParts({ kind: 'kraft', sets: 14, setsPlanned: 14, zone2: 28, kcal: 412.6 }), ['Sätze 14/14', 'Ausdauer\u00a028\u00a0min', '≈ 413 kcal aktiv']);
+	assert.deepEqual(summaryParts({ kind: 'kraft', sets: 14, setsPlanned: 14, zone2: 28, kcal: 412.6 }), ['Sätze 14/14', 'Ausdauer\u00a028\u00a0min', '≈\u00a0413\u00a0kcal\u00a0aktiv']);
 });
 
 test('Wochenübersicht: Trainingslast und Ø Anstrengung nur aus bewerteten Einheiten', () => {

@@ -148,7 +148,6 @@
 <BottomSheet open={reportUi.open} onclose={close} title="Fehler oder Idee melden" class="report-sheet">
 	{#if done}
 		<p class="rp-done"><OkText ok text={done} saved /></p>
-		<button type="button" class="secondary" onclick={close}>Schließen</button>
 	{:else}
 		<form class="rp" onsubmit={submit} novalidate>
 			<Segment label="Art der Meldung" options={REPORT_KINDS.map((k) => ({ value: k.key, label: k.label }))} bind:value={reportUi.kind} />

@@ -42,7 +42,7 @@ test('Fassung, Kennungen und Herkunft wie im Go-Paket', () => {
 	// der eine Topf Kraft/Ausdauer auf 8 („sonstige Aktivitäten“, Ausdauer im Wochenrückblick; 7. 12. 2026), die
 	// Registrierung mit Einladung auf 9 (Freunde F8: Name, wer eingeladen hat, Reset durch die einladende Person), die
 	// Monatsaufgabe auf 10 (Erfolge EF-5: gewählte Aufgabe am Konto), Melden auf 11 (Meldungen als eigene Kategorie), die Sicherung außerhalb des Servers auf 12 (Cloudflare als Empfänger), Passkeys auf 13 (Schlüssel, Name, letzte Benutzung am Konto), die laufende Einheit auf 14, verständlichere Texte auf 15 (Prüfung 14. 12. 2026).
-	assert.equal(POLICY_VERSION, 15);
+	assert.equal(POLICY_VERSION, 16);
 	// Der E2E-Mock meldet dieselbe Fassung wie /api/about.
 	const mock = readFileSync(new URL('../helpers/mock-api.js', import.meta.url), 'utf8');
 	assert.match(mock, new RegExp(`server_location: '', policy: ${POLICY_VERSION},`));

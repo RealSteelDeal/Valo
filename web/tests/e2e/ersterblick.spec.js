@@ -30,9 +30,11 @@ const STATES = { neu: () => presetNewAccount({ standard: true }), aktiv: active 
 // 3.3/3.5), mit Daten ohne; Körper mit heutigem Eintrag ohne (V14 a, eigener Test unten).
 const PAGES = [
 	{ url: '/', ready: 'Diese Woche' },
-	{ url: '/verlauf?tab=einheiten', exactFor: 'neu', noneFor: 'aktiv' },
+	// L-V24: leer nur Outline „Einheit starten“ (im Verlauf ist sonst nichts zu tun, Regel 1 „höchstens eine“)
+	{ url: '/verlauf?tab=einheiten', none: true },
 	{ url: '/koerper', exact: true },
-	{ url: '/verlauf', exactFor: 'neu', noneFor: 'aktiv' },
+	// L-V24/L-V27: Leerzustand mit Outline-Knopf „Einheit starten“ statt Primär – im Verlauf ist sonst nichts zu tun
+	{ url: '/verlauf', none: true },
 	// E2 (Verschlanken N14/N15): ohne Handlungsbedarf keine gefüllte Fläche; das Trainingsprofil erst mit einer Änderung
 	{ url: '/einstellungen', none: true, ready: 'Über dich' },
 	{ url: '/einstellungen/training', none: true, ready: 'Einschränkungen' },
@@ -187,13 +189,15 @@ test('Erster Blick (neu): Einheit, erster Schritt – eine Hauptaktion, Zähler 
 });
 
 // Verschlanken S2 (V4 b, N6/N7): am Trainingstag genau eine Hauptaktion „Starten“ (gefüllt, versal, ganz sichtbar),
-// „Eintragen“ und „Wenig Zeit?“ als Rahmen in Satzschrift, der erledigte Tag getönt statt gefüllt.
+// „Eintragen“ und „Kürzer“ als Rahmen in Satzschrift, der erledigte Tag getönt statt gefüllt.
 for (const width of [390, 360]) {
 	test(`Erster Blick (Trainingstag, ${width} px): Start mit genau einer Hauptaktion, Gewählt getönt`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		const p = active();
 		p.user.notify = { ...(p.user.notify || {}), plan: [{ day: weekdayIn(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
-		p.sessions[0].started = daysAgo(1);
+		// Termin-Modell (L-S02): eine Einheit früher in dieser Woche zöge den heutigen Termin vor (dann kein STARTEN);
+		// deshalb nur Einheiten aus den Vorwochen (älter als 8 Tage: unabhängig von der Zeitzone des Testrechners)
+		p.sessions = p.sessions.filter((x) => new Date(x.started) < Date.now() - 8 * 86400e3);
 		await mockApi(page, { preset: p });
 		await login(page);
 		await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
@@ -205,7 +209,7 @@ for (const width of [390, 360]) {
 		expect(v.primaries[0].text).toBe('Starten: Ganzkörper · Krafttag');
 		const look = (l) => l.evaluate((el) => { const c = getComputedStyle(el); return { tt: c.textTransform, h: el.getBoundingClientRect().height, bg: c.backgroundColor }; });
 		expect((await look(start)).tt).toBe('uppercase');
-		for (const l of [page.getByRole('button', { name: 'Eintragen' }), page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' })]) {
+		for (const l of [page.getByRole('button', { name: 'Eintragen' }), page.locator('.today-card').getByRole('button', { name: /^Kürzer:/ })]) {
 			const x = await look(l);
 			expect(x.tt).toBe('none');
 			expect(x.h).toBeGreaterThanOrEqual(44);

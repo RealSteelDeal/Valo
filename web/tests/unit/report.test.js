@@ -184,7 +184,7 @@ test('reportErrorText: deutscher Text, nie der rohe SDK-Text', () => {
 	assert.match(reportErrorText({ status: 413 }), /Bild ist zu groß/);
 	assert.equal(reportErrorText({ status: 400, response: { data: { image: { code: 'report_image_meta', message: 'Das Bild enthält Metadaten.' } } } }), 'Das Bild enthält Metadaten.');
 	assert.match(reportErrorText({ status: 403, response: { data: { consent: { code: 'consent_required', message: 'Ohne deine Einwilligung speichert die App nichts.' } } } }), /Einwilligung/);
-	assert.equal(reportErrorText({ status: 400, message: 'Something went wrong.', response: { data: {} } }), 'Nicht gesendet: Der Server hat die Meldung nicht angenommen. Später noch einmal versuchen.');
+	assert.equal(reportErrorText({ status: 400, message: 'Something went wrong.', response: { data: {} } }), 'Nicht gesendet: Der Server hat die Meldung nicht angenommen. In ein paar Minuten noch einmal senden.');
 });
 
 test('Die Meldung liest nie Trainings-, Körper- oder Profildaten', () => {
@@ -198,7 +198,7 @@ test('Die Meldung liest nie Trainings-, Körper- oder Profildaten', () => {
 	// von der laufenden Einheit nur Art, Dauer, Zustand und Anzahl der Blöcke
 	const liveLine = /live: s \? \{([^}]*)\}/.exec(sheet)[1];
 	assert.deepEqual([...liveLine.matchAll(/(\w+):/g)].map((m) => m[1]), ['kind', 'minutes', 'paused', 'ended', 'resting', 'blocks', 'budget']);
-	assert.match(REPORT_NOTE, /Trainings-, Körper- und Gesundheitsdaten schickt die App nicht mit/);
+	assert.equal(REPORT_NOTE, 'Geht nur an den Betreiber, ohne Daten zu Einheiten, Körper und Gesundheit.'); // L-T43: nichts weniger zugesagt als vorher
 });
 
 test('Sprechblase auf jeder Seite: PageHeader, Einheit, Routineneditor, Zusammenfassung, Fehlerseite; Sheet einmal im Layout', () => {

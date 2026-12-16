@@ -363,7 +363,7 @@ test('Fehlertexte für Passwort ändern und Konto löschen: am Feld bzw. allgeme
 	assert.equal(accountError({ status: 0 }).field, null);
 	assert.match(accountError({ status: 0 }).text, /Keine Verbindung/);
 	assert.match(accountError({ status: 429, response: {} }).text, /Zu viele Versuche/);
-	assert.match(accountError({ status: 500, response: {} }).text, /später/);
+	assert.match(accountError({ status: 500, response: {} }).text, /in ein paar Minuten/);
 	assert.equal(hasPending({ waiting: 0, activities: 0, photos: 0, running: false, unsent: true }), true);
 	assert.equal(hasPending(null), false);
 });

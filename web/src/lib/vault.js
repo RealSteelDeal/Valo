@@ -64,8 +64,9 @@ const TEXTS = {
 	bad_code: 'Der Code hat 24 Zeichen aus Ziffern und Buchstaben.',
 	weak: `Die Passphrase braucht mindestens ${MIN_PASSPHRASE} Zeichen.`,
 	kid: 'Auf diesem Gerät ist ein älterer Schlüssel. Bitte neu entsperren.',
-	corrupt: 'Die Angaben ließen sich nicht entschlüsseln.',
-	form: 'Die gespeicherten Angaben haben ein unbekanntes Format.',
+	// Nächster Schritt (L-Z19): ein Fehler der App, den nur eine Meldung behebt
+	corrupt: 'Die Angaben ließen sich nicht entschlüsseln. Bitte über „Fehler oder Idee melden“ Bescheid geben.',
+	form: 'Die gespeicherten Angaben haben ein unbekanntes Format. Bitte über „Fehler oder Idee melden“ Bescheid geben.',
 	too_large: 'Die Angaben sind zu groß zum Speichern.'
 };
 /** Deutscher Text zu einem Fehler aus diesem Modul (sonst der allgemeine Text). */

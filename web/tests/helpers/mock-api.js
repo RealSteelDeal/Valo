@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test';
 // Simuliert die PocketBase-API im Browser-Test. Gibt das In-Memory-„db“ zurück.
 import { loadSeed, fakeApp, runMigration } from './seed.js';
 
@@ -245,7 +246,7 @@ function consentBlocked(db) {
 	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
 }
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 15, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 16, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -514,7 +515,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			const image = img == null ? null : Buffer.from(img, 'latin1');
 			if (image && !(image[0] === 0xff && image[1] === 0xd8)) return bad('image', 'report_image', 'Nur ein JPEG-Bild bis 1,5 MB.');
 			db.reports = [...(db.reports || []), { kind, text, context, image }];
-			if (db.reports.length > 10) { db.reports.pop(); return route.fulfill({ status: 429, json: { status: 429, message: 'Höchstens 10 Meldungen je Stunde – später noch einmal versuchen.', data: {} } }); }
+			if (db.reports.length > 10) { db.reports.pop(); return route.fulfill({ status: 429, json: { status: 429, message: 'Höchstens 10 Meldungen je Stunde – in einer Stunde noch einmal versuchen.', data: {} } }); }
 			return route.fulfill({ json: { id: `rep${db.reports.length}`, created: pbNow() } });
 		}
 		// Freunde-Paket (backend/account): öffentliche Angaben und Einwilligungsprotokoll
@@ -775,7 +776,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 15, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 16, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 
@@ -822,21 +823,40 @@ export async function startRoutine(page, name = 'Ganzkörper · Krafttag') {
 	await here.or(page.getByTestId('other-routine')).first().waitFor();
 	if (await here.isVisible()) return here.click();
 	await page.locator('nav a[href="/plan"]').first().click();
-	await page.locator('#routinen').getByRole('button', { name: `${name} starten`, exact: true }).click();
+	await page.locator('#routinen').getByRole('button', { name: `Starten: ${name}`, exact: true }).click();
 }
 
-/** „Wenig Zeit?“ einer Routine, die nicht heute dran ist: im Tab „Plan“ über das Menü „⋯“ (Refresh 7. 12.). */
+/** „Kürzer“ einer Routine, die nicht heute dran ist: im Tab „Plan“ über das Menü „⋯“ (Refresh 7. 12.). */
 export async function openBudget(page, name) {
 	await page.locator('nav a[href="/plan"]').first().click();
 	await page.getByRole('button', { name: `Mehr zu ${name}`, exact: true }).click();
-	await page.getByRole('dialog', { name }).getByRole('button', { name: 'Wenig Zeit? Gekürzt starten' }).click();
+	await page.getByRole('dialog', { name }).getByRole('button', { name: 'Kürzer: Einheit kürzen' }).click();
 }
 
 /** Training über die Steuerung (Uhr) beenden und die Sicherheitsfrage bestätigen. */
+/** Einheit verwerfen (M-04): „Beenden“ → „Einheit verwerfen“ → Rückfrage „Einheit verwerfen“. */
+export async function discardTraining(page) {
+	await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).click();
+	const end = page.getByRole('dialog', { name: 'Einheit beenden?' });
+	const ask = page.getByRole('dialog', { name: 'Einheit verwerfen?' });
+	await expect(end.or(ask).first()).toBeVisible();
+	if (await end.isVisible()) await end.getByRole('button', { name: 'Einheit verwerfen' }).click();
+	await ask.getByRole('button', { name: 'Einheit verwerfen', exact: true }).click();
+}
+
 export async function endTraining(page) {
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('dialog', { name: 'Einheit' }).getByRole('button', { name: 'Einheit beenden' }).click();
-	await page.getByRole('dialog', { name: 'Einheit beenden?' }).getByRole('button', { name: 'Ja, beenden' }).click();
+	// L-E23: „Beenden“ in der Kopfzeile; alles erledigt → „Einheit beenden“ im Panel „Geschafft“ (L-E01);
+	// ohne zählenden Satz fragt das Sheet zuerst nach dem Verwerfen (M-04 Zustand 2) → „Trotzdem speichern“
+	const head = page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true });
+	const panel = page.locator('.rest.show').getByRole('button', { name: 'Einheit beenden' });
+	await expect(head.or(panel).first()).toBeVisible();
+	if (await panel.isVisible()) await panel.click();
+	else {
+		await head.click();
+		const end = page.getByRole('dialog', { name: 'Einheit beenden?' }).getByRole('button', { name: 'Einheit beenden', exact: true });
+		const keep = page.getByRole('dialog', { name: 'Einheit verwerfen?' }).getByRole('button', { name: 'Trotzdem speichern' });
+		await end.or(keep).first().click();
+	}
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 }
 
@@ -873,13 +893,13 @@ export async function actGroup(page, label) {
 
 /** „+“ am Satzraster: option = „Aufwärmsätze“ oder „Drop-Satz“. */
 export async function plusMenu(page, name, option) {
-	await page.getByRole('button', { name: `Aufwärm- oder Drop-Satz zu ${name}` }).first().click();
+	await page.getByRole('button', { name: `Aufwärm-/Drop-Satz zu ${name}` }).first().click();
 	await page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' }).getByRole('button', { name: new RegExp(`^${option}`) }).click();
 }
 
 /** „+“ am Satzraster: was gerade geht → { warm, drop } (true = antippbar; ohne „+“ beides false). Schließt das Sheet wieder. */
 export async function plusOffers(page, name) {
-	const btn = page.getByRole('button', { name: `Aufwärm- oder Drop-Satz zu ${name}` });
+	const btn = page.getByRole('button', { name: `Aufwärm-/Drop-Satz zu ${name}` });
 	if (!(await btn.count())) return { warm: false, drop: false };
 	// geht gerade nichts, öffnet „+“ kein Sheet (nur eine Blase mit dem Grund)
 	if ((await btn.first().getAttribute('aria-disabled')) === 'true') return { warm: false, drop: false };

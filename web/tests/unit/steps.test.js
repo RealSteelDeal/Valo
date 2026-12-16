@@ -144,3 +144,17 @@ test('Checkliste: Dosis des Hinweises nur einmal, „je Seite“ an die Planzeil
 	assert.deepEqual(dosedHint('1 × 15', '1 × 150 Kabel'), { side: false, hint: '1 × 150 Kabel' }, 'nur ganze Zahl');
 	assert.deepEqual(dosedHint('1 × 15', 'Seil auf Stirnhöhe'), { side: false, hint: 'Seil auf Stirnhöhe' });
 });
+
+test('nextOpenStep: zurückgestellte Kraftübung kommt am Ende wieder, offenes Aufwärmen nicht (L-E20)', () => {
+	const st = buildSteps([
+		{ id: 'warm', items: [{ id: 'w', type: 'timer', block: 'warm', cardio: { role: 'warm' } }] },
+		{ id: 'kraft', items: [{ id: 'a', type: 'sets', sets: 3 }, { id: 'b', type: 'sets', sets: 3 }] },
+		{ id: 'cardio', items: [{ id: 'c', type: 'timer', block: 'cardio', cardio: { role: 'main', zone2: true } }] }
+	]);
+	const open = new Set(['w', 'a']);
+	const isDone = (it) => !open.has(it.id);
+	assert.equal(nextOpenStep(st, 3, isDone), 1, 'Kraftübung „Später“ kommt wieder');
+	open.delete('a');
+	assert.equal(nextOpenStep(st, 3, isDone), -1, 'Aufwärmen gilt als nicht gemacht');
+	assert.equal(nextOpenStep(st, 0, () => false), 1, 'nach vorne unverändert');
+});

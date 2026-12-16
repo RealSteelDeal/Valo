@@ -143,14 +143,15 @@ test('Teilfehler: andere Routinen bleiben übernommen, „Erneut versuchen“ nu
 	await page.getByRole('button', { name: '2 Änderungen übernehmen' }).click();
 	const res = page.getByRole('region', { name: 'Ergebnis' });
 	await expect(res).toContainText('Ganzkörper · Krafttag: übernommen');
-	await expect(res).toContainText('Kraft B: Nicht gespeichert. Server gerade nicht erreichbar – später noch einmal versuchen.');
+	await expect(res).toContainText('Kraft B: Nicht gespeichert. Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.');
 	await expect(page.locator('[data-undo-toast]')).toContainText('1 Änderung übernommen, 1 Teil nicht');
 	expect(lzOf(db.templates.find((x) => x.id === 'own_gk')).exercise).toBe('lzk');
 	expect(lzOf(db.templates.find((x) => x.id === 'own_b')).exercise).toBe('lz');
 	await expect(res.getByRole('button', { name: 'Erneut versuchen' })).toHaveCount(1);
 	// Der Vorschlag für Kraft B steht noch da (nicht verloren), aber nicht wieder angehakt: ein Weg, „Erneut versuchen“
 	await expect(box(card(page, 'Kraft B'), LZ)).toHaveAttribute('aria-checked', 'false');
-	await expect(page.getByRole('button', { name: 'Nichts ausgewählt' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Änderungen übernehmen' })).toBeDisabled();
+	await expect(page.getByTestId('pick-hint')).toHaveText('Hake an, was du übernehmen willst.'); // L-S14
 
 	fail = false;
 	await res.getByRole('button', { name: 'Erneut versuchen' }).click();

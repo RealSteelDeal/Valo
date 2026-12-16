@@ -12,6 +12,7 @@
 	import Chip from './Chip.svelte';
 	import SettingRow from './SettingRow.svelte';
 	import Message from './Message.svelte';
+	import InfoButton from './InfoButton.svelte';
 	import { holder } from './gesture.js';
 	import { shareContent, shareableRecords, altText, fileName, layout, drawCard, CARD_W, CARD_H, SHARE_DEFAULTS } from './shareCard.js';
 	import { fileOutMode, giveFile } from './fileOut.js';
@@ -19,6 +20,7 @@
 	import Download from '@lucide/svelte/icons/download';
 
 	let { open = false, data = null, onclose } = $props();
+	let whereOpen = $state(false);
 	const keep = holder();
 	const view = $derived(keep(open && data ? data : null));
 
@@ -118,7 +120,9 @@
 					{#if recs.length}<SettingRow title="Bestwert" bind:checked={opts.record} />{/if}
 				</div>
 			{/if}
-			<p class="mute note">Ohne Puls, Körperdaten und Profil. Das Bild entsteht auf diesem Gerät.</p>
+			<!-- L-T31: die Grenze bleibt sichtbar (Folge der Handlung), wo das Bild entsteht, hinter dem Info-Knopf (L-T00) -->
+			<p class="mute note noteline">Ohne Puls, Körperdaten und Profil.<InfoButton small kind="info" title="Wo entsteht das Bild?" controls="share-where" bind:open={whereOpen} /></p>
+			{#if whereOpen}<div class="tl-bubble" id="share-where"><b class="tl-bubble-title">Wo entsteht das Bild?</b>Das Bild entsteht auf diesem Gerät.</div>{/if}
 			{#if fail}
 				<Message kind="error" text={fail} />
 				<button type="button" class="tl-textbtn" onclick={save}>Bild sichern</button>
@@ -139,6 +143,7 @@
 	.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 	.rows { display: grid; }
 	.note { margin: 0; font-size: var(--fs-md); }
+	.noteline { display: flex; align-items: center; gap: 2px; }
 	.shbar {
 		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
 		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));

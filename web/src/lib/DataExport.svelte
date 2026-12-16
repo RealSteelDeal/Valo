@@ -76,18 +76,27 @@
 		<p>Eine Zeile pro Satz, Cardio-Teil und sonstiger Aktivität, mit Datum in jeder Zeile.</p>
 		{#if data}
 			{#if data.offline}<p class="mute offl" role="status" data-export-offline><CloudOff aria-hidden="true" />{data.at ? `Stand vom ${fmtWhen(data.at)}` : 'Ohne Netz noch keine Einheiten geladen'}</p>{/if}
+			{#if !rows && !data.offline}
+				<!-- L-Z15: leerer Zustand als Satz statt Nullen und gesperrtem Knopf -->
+				<p class="mute" data-export-empty>Noch keine Einheiten. Die CSV gibt es nach deiner ersten Einheit.</p>
+			{:else}
 			<p class="mute counts">{plural(entries.length, 'Einheit', 'Einheiten')}{#if activities.length}{' · '}{plural(activities.length, 'sonstige Aktivität', 'sonstige Aktivitäten')}{/if} · {plural(rows, 'Zeile', 'Zeilen')}{#if span}{' · '}{fmtDate(span[0])} bis {fmtDate(span[1])}{/if}</p>
 			{#if pending}<p class="mute">Noch nicht Hochgeladenes ist enthalten und in der Spalte „Status“ markiert.</p>{/if}
+			{/if}
 		{:else}
 			<Skeleton kind="lines" rows={2} label="Daten werden geladen …" testid="export-skeleton" />
 		{/if}
-		<button disabled={!rows} onclick={sessionsCsv}><Download aria-hidden="true" />Einheiten als CSV</button>
+		{#if !data || rows || data.offline}<button disabled={!rows} onclick={sessionsCsv}><Download aria-hidden="true" />Einheiten als CSV</button>{/if}
 	</div>
 	<div class="part">
 		<h5>Körperdaten</h5>
 		<p>Gewicht, Körperfett, Umfänge und eigene Messwerte, ein Eintrag je Tag.</p>
-		<p class="mute counts">{plural(log.length, 'Eintrag', 'Einträge')}</p>
-		<button disabled={!log.length} onclick={bodyCsvFile}><Download aria-hidden="true" />Körperdaten als CSV</button>
+		{#if log.length}
+			<p class="mute counts">{plural(log.length, 'Eintrag', 'Einträge')}</p>
+			<button onclick={bodyCsvFile}><Download aria-hidden="true" />Körperdaten als CSV</button>
+		{:else}
+			<p class="mute" data-body-empty>Noch keine Körperdaten.</p>
+		{/if}
 	</div>
 </div>
 

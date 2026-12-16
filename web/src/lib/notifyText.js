@@ -36,7 +36,7 @@ export const TEXTS = Object.freeze({
 	weeklySome: { title: '📈 Starke Woche, KW {kw}', body: '{z}. Da geht nächste Woche noch was.' },
 	weeklyNone: { title: '👊 Dran geblieben, KW {kw}', body: '{z}. Jede Einheit zählt.' },
 	weeklyNeutral: { title: '📊 Deine Woche, KW {kw}', body: '{z}. Schau dir die Details an.' },
-	test: { title: '👋 Valo meldet sich', body: 'Läuft! So klingt es, wenn dein Training ruft.' },
+	test: { title: '👋 Valo meldet sich', body: 'Läuft! So klingt es, wenn deine Einheit ruft.' },
 	// nur am Gerät geplant (Einheit, Upload)
 	rest: ['⏱️ Pause vorbei', '🔔 Und weiter!', '💥 Nächster Satz', '👊 Ran an die Stange'],
 	timer: [
@@ -68,6 +68,9 @@ export function reminderMessage(kind, name = '', optional = true, day = new Date
 	const list = ausdauer ? (optional ? TEXTS.bonus : TEXTS.ausdauer) : TEXTS.kraft;
 	return fill(pick(list, dayIndex(day)), '/', { name: name || (ausdauer ? 'Ausdauer' : 'Kraft') });
 }
+
+/** Erinnerung mit Vorlauf (L-N04): Uhrzeit vorangestellt, wie WithPlanTime in Go. */
+export const withPlanTime = (m, hm) => ({ ...m, body: `Heute um ${hm}. ${m.body}` });
 
 /** Wochenrückblick: die Zahlen der Woche mit einem Satz je nach Stand (wie WeeklyMessage in Go). */
 export function weeklyMessage(w) {

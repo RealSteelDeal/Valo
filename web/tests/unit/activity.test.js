@@ -415,7 +415,10 @@ test('Mitteilungen neu planen: Layout bei jeder Änderung der Warteschlange, Sei
 	const page = src('koerper/aktivitaet/+page.svelte');
 	assert.match(page, /function serverChanged\(fields\) \{\s*patchCachedActivity\(ref, fields\);\s*updateUploadedActivity\(ref, fields\);\s*refreshPush\(\)/);
 	assert.match(page, /collection\('activities'\)\.update\(ref, fields\);[\s\S]*?serverChanged\(fields\);\s*done\('gespeichert'\)/);
-	assert.match(page, /collection\('activities'\)\.delete\(ref\);[\s\S]*?serverChanged\(null\);/);
+	// Löschen mit Rückgängig (L-W05): erst nach 5 s am Server, danach Caches und Mitteilungen in deleteWait.js
+	assert.match(page, /scheduleDelete\('activity', ref\)/);
+	const wait = readFileSync(new URL('../../src/lib/deleteWait.js', import.meta.url), 'utf8');
+	assert.match(wait, /collection\('activities'\)\.delete\(id\)[\s\S]*?patchCachedActivity\(id, null\);\s*updateUploadedActivity\(id, null\);[\s\S]*?refreshPush\(\)/);
 	// Start und Verlauf lesen die gemerkten Uploads (neu geöffnete Seite, offline)
 	for (const p of ['+page.svelte', 'verlauf/+page.svelte']) {
 		assert.match(src(p), /let actUploaded = \$state\(readUploadedActivities\(\)\);/, p);

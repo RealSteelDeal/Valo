@@ -159,7 +159,7 @@ test('loginError: nur eine Ablehnung verdächtigt E-Mail und Passwort, Status 0 
 	assert.equal(loginError(wrong), 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.');
 	assert.equal(loginError({ status: 401 }), 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.');
 	assert.equal(loginError(wrong, false), net);
-	assert.equal(loginError(server), 'Anmeldung gerade nicht möglich – bitte später noch einmal versuchen.');
+	assert.equal(loginError(server), 'Anmeldung gerade nicht möglich – in ein paar Minuten noch einmal versuchen.');
 });
 
 test('actionError: deutsch statt „Something went wrong.“, abgerissene Antwort nach 2xx eigens', async () => {
@@ -197,6 +197,11 @@ test('Meldungen: englische SDK- und PocketBase-Texte nie, eigene deutsche Texte 
 	assert.equal(failReason(Object.assign(new Error('The user aborted a request.'), { name: 'AbortError' })), 'Keine Verbindung zum Server – mit Netz noch einmal versuchen.');
 	assert.match(failReason(new TypeError("Cannot read properties of undefined (reading 'x')")), /^Unerwarteter Fehler/);
 	assert.match(failReason(null), /^Unerwarteter Fehler/);
+	// L-S03: englische Fehler der Laufzeit nie im Text („Nichts geändert: Failed to execute 'structuredClone' …“)
+	const clone = Object.assign(new Error("Failed to execute 'structuredClone' on 'Window': #<Object> could not be cloned."), { name: 'DataCloneError' });
+	assert.match(failReason(clone), /^Unerwarteter Fehler/);
+	assert.match(failReason(new RangeError('Invalid array length')), /^Unerwarteter Fehler/);
+	if (typeof DOMException !== 'undefined') assert.match(failReason(new DOMException('x could not be cloned.', 'DataCloneError')), /^Unerwarteter Fehler/);
 	for (const e of [bad, forbidden]) assert.doesNotMatch(`${failReason(e)} ${actionError(e)}`, /Failed|superusers|Something/);
 	// Quelltext: keine Server- bzw. SDK-Meldung mehr direkt in einer sichtbaren Meldung
 	const { readFileSync, readdirSync, statSync } = await import('node:fs');

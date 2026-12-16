@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { catchUp, weekDays, todayPlan, nextPlanned, planSentence } from '../../src/lib/today.js';
+import { catchUp, weekDays, todayPlan, nextPlanned } from '../../src/lib/today.js';
 import { planOn, onceFor, withOnce, sourceEntry, mondayKey } from '../../src/lib/schedule.js';
 import { readNotify } from '../../src/lib/notify.js';
 
@@ -62,7 +62,6 @@ test('verschoben: Kalender, Heute-Karte und Satz folgen, der Wochenplan bleibt',
 	assert.equal(days[1].planned, 'kraft');
 	assert.match(days[1].plan, /^Di: Ganzkörper · Beine, 16:00$/);
 	assert.equal(todayPlan({ plan: next, list, now: at(8) }).next.routine, A);
-	assert.equal(planSentence({ plan: next, list, now: at(8) }), 'Diese Woche: Beine am Dienstag, Rücken am Freitag.');
 	assert.equal(catchUp({ plan: next, list, now: at(8) }), null);
 	// nächste Woche gilt wieder der Montag
 	assert.equal(planOn(next, at(14)).length, 1);

@@ -104,3 +104,24 @@ Was sich als Regel fassen lässt, wird zum Test, damit es nicht wieder einschlei
 | G1 aria-label | Knöpfe, Links und `summary` mit festem Text: das `aria-label` beginnt damit, wo beide statisch feststehen |
 
 Weiter maschinell: Leerraum an Blockgrenzen (`whitespace.test.js`), Datum und frühere Wortliste (`einfach.test.js`), Bausteine und Titeltreppe (`bausteine.test.js`), Name „Valo“ (`brand.test.js`), Radiogruppen G6 (`radioGroup.test.js`), Touch-Ziele E1 und Querscrollen E3 (`ui.spec.js`), Ebene 1 A2/A5 (`ersterblick.spec.js`). Inhaltliche Kriterien (A1, A3, B1, B3, B4, C, D1, D5, F) bleiben Prüfung von Hand.
+
+### I Bedienung (Nutzerwege, ab 14. 12. 2026)
+
+Für Prüfungen der Bedienung: Nicht der Bildschirm ist die Stelle, sondern die Aufgabe. Je Aufgabe aus dem Wege-Inventar wird der kürzeste Weg durchgespielt (Playwright gegen den Mock, iPhone 12 und iPad), mit Tipp- und Bildschirmzahl, und jeder Schritt gegen I1–I12 geprüft.
+
+- **I1 Weglänge:** Tipps und Bildschirme je Aufgabe gezählt. Richtwert im Studio: Satz erfassen 1 Tipp, Gewicht ändern höchstens 2, jede häufige Aufgabe höchstens 3 und ohne Sheet-Kette; seltene Aufgaben dürfen länger sein, aber nicht über Umwege.
+- **I2 Erfassen im Moment:** Ein Wert wird dort eingetragen, wo er entsteht (Puls am Cardio-Teil, Gerätewerte am Gerät, Notiz an der Übung), nicht erst im Abschluss oder auf einer anderen Seite.
+- **I3 Eindeutige Eingabe:** Jedes Feld sagt, was gemeint ist: Einheit, Bezug (je Hand, je Seite oder gesamt; Zusatzgewicht oder Gesamt), Spanne; die Anzeige danach nutzt denselben Bezug.
+- **I4 Signale aus dem Augenwinkel:** Was den Nutzer zum Handeln auffordert (Pausenende, Timer-Ende, Sollzeit, Fehler), ist auf Armlänge und ohne Hinsehen wahrnehmbar: Fläche, Farbe, Bewegung, Ton, Haptik, Mitteilung bei gesperrtem Bildschirm; mit `prefers-reduced-motion` gleich deutlich über Farbe und Text.
+- **I5 Auffindbarkeit:** Eine Funktion ist dort, wo man sie sucht, mit sichtbarem Einstieg; kein Wissen um versteckte Gesten, Antippen von Text oder Umwege über andere Tabs nötig.
+- **I6 Gleiche Bedienung:** Gleiche Aufgaben werden überall gleich bedient (Stepper, Sheets, Speichern sofort oder per Knopf, Löschen, Rückgängig); Abweichungen sind begründet.
+- **I7 Fehlertoleranz:** Vertippen wird abgefangen (Bereich, Komma, Einheit), Zerstörendes fragt nach oder lässt sich zurücknehmen, ein falscher Tipp kostet höchstens einen Tipp zur Korrektur.
+- **I8 Unterbrechung:** App-Wechsel, Sperre, Neuladen, Netzverlust, zweites Gerät mitten im Weg: Stand und Eingaben bleiben, der Wiedereinstieg zeigt, wo man war.
+- **I9 Vorbelegung:** Sinnvolle Vorgaben (letztes Mal, Plan, Tageszeit), keine Doppeleingabe desselben Werts, nichts still eingetragen.
+- **I10 Modus und Ort:** Immer klar, wo man ist und in welchem Modus (Einheit läuft, Lesen oder Bearbeiten, Entwurf ungespeichert); Rückweg führt dorthin, wo man herkam.
+- **I11 Studio-Bedingungen:** Einhand, Daumen, verschwitzte Finger, Pausen von 1–3 min, wechselnder Empfang: Ziele groß und unten, keine Präzisionsgesten, kein Tippen auf Kleingedrucktes.
+- **I12 Tablet:** Auf dem iPad (Hoch- und Querformat) nutzt das Layout die Breite sinnvoll, nichts ist gestreckt oder verloren, die Bedienung bleibt gleich.
+- **I13 Kernaufgaben vollständig:** Das Inventar entsteht nicht nur aus dem, was die App hat, sondern auch aus einem Vergleich mit verbreiteten Trainings-Apps und aus dem Alltag (Wochen mit Ausfall, Urlaub, Krankheit, Gerät besetzt). Fehlt eine Aufgabe ganz oder geht sie nur auf Umwegen, ist das ein Mangel, mindestens P1, wenn sie wöchentlich vorkommt.
+- **I14 Textmenge:** Je Bildschirm und Sheet werden die Wörter im ersten Blick gezählt und jeder Satz eingeordnet: nötig zum Handeln (bleibt), kürzbar, Erklärung (hinter ein Info-Symbol), Dublette (weg). Richtwert erster Blick bis 40 Wörter Fließtext ohne Daten; Ausnahmen begründet (Datenschutz, Rückfragen zum Löschen).
+- **I15 Medien:** Bilder zeigen die Bewegung ohne eigenes Zutun (Bildfolge läuft selbst, bei reduzierter Bewegung Einzelbilder); jede Lücke zählt als Mangel, auch wenn sie dokumentiert ist.
+- **I16 Priorität nach Alltag:** Die Priorität richtet sich nach Häufigkeit × Schaden im Alltag (täglich im Studio, wöchentlich, selten), nicht nach dem einzelnen Bildschirm. Der Bericht ordnet nach Wirkung, nicht nach Anzahl, und nennt ausdrücklich, was nicht geprüft wurde. Bei einer Prüfung der Bedienung gelten alle Abschnitte A–I, nicht nur I.

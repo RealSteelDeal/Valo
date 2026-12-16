@@ -283,7 +283,7 @@ test('applyPlanUpdate: je Routine und Woche speichern, Teilfehler halten nichts 
 	const res = await applyPlanUpdate({ groups: [{ id: 'ra', changes: [s17('ra'), rest] }, { id: 'rb', changes: [s17('rb')] }, { id: 'gone', name: 'Weg', changes: [s17('gone')] }], week, list: tpls, templates: tpls, exercises: seed.exercises, now });
 	assert.deepEqual(res.routines.map((o) => [o.id, o.ok, o.reason]), [['ra', true, undefined], ['rb', false, 'error'], ['gone', false, 'changed']]);
 	assert.equal(res.routines[1].net, false);
-	assert.equal(res.routines[1].message, 'Server gerade nicht erreichbar – später noch einmal versuchen', 'deutsch nach dem Status (A42)');
+	assert.equal(res.routines[1].message, 'Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen', 'deutsch nach dem Status (A42)');
 	assert.equal(res.week.ok, true);
 	assert.equal(res.applied, 2);
 	assert.equal(res.failed, 2);
@@ -346,7 +346,7 @@ test('planEntry ohne Routine behält Art und Verweis des bisherigen Eintrags', a
 	// mit Routine wie bisher
 	assert.equal(entryOf(3, '08:00', { id: 'r1', kind: 'kraft' }, false, old).kind, 'kraft');
 	assert.equal(entryOf(3, '08:00', { id: 'r1', kind: 'kraft' }, false, old).routine, 'r1');
-	const src = (await import('node:fs')).readFileSync(new URL('../../src/lib/WeekPlan.svelte', import.meta.url), 'utf8');
-	assert.match(src, /planEntry\(view\.day, time, view\.r, isOptional\(view\.e\), view\.e\)/);
-	assert.match(src, /planEntry\(view\.day, view\.e\.time, view\.r, !on, view\.e\)/);
+	// Tag-Sheet (L-S04): ohne Routine bleibt der bisherige Eintrag die Vorlage (Art und Verweis)
+	const src = (await import('node:fs')).readFileSync(new URL('../../src/lib/DaySheet.svelte', import.meta.url), 'utf8');
+	assert.match(src, /planEntry\(wd, form\.time, null, !form\.counts, base\)/);
 });

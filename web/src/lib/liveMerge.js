@@ -7,14 +7,17 @@
 // neuere Stand (G), bei allem anderen (Sätze, Häkchen, Eingaben, Abschluss …) fragt die App (Entscheidung Lukas
 // 14. 12. 2026: „Nur wenn beide ohne Netz geändert haben, fragt die App, welcher Stand gilt“).
 
-/** Teile, die sich beim Bedienen von selbst ändern; bei Streit gilt der neuere Stand ohne Rückfrage (G). */
-export const VOLATILE = new Set(['step', 'rest', 'clock', 'timers']);
+/** Teile, die sich beim Bedienen von selbst ändern; bei Streit gilt der neuere Stand ohne Rückfrage (G). `touched` = Zeit der
+ * letzten Änderung (liveGate.lastInput), `home` = Schalter „Heute ohne Studio“ im Tausch-Sheet (L-E39). */
+export const VOLATILE = new Set(['step', 'rest', 'clock', 'timers', 'touched', 'home']);
 /** Gerätegebunden (Pulsgurt-Aufzeichnung): geht nie an den Server, jedes Gerät behält seinen Wert. */
 export const DEVICE_ONLY = new Set(['hr']);
 /** Höchstalter einer laufenden Einheit, die ein anderes Gerät still übernimmt (G: länger dauert keine Einheit). */
 export const ADOPT_MAX_MS = 24 * 3600 * 1000;
 /** Sammlungen, die je Schlüssel (Übung bzw. Feld) zusammengeführt werden. */
-export const MAP_KEYS = new Set(['sets', 'warm', 'inputs', 'checks', 'timers', 'skip', 'swaps', 'fin', 'dur']);
+// more: weitere Arbeitssätze je Item (L-E10), added: hinzugefügte Übungen je Item-ID (L-E09), pairs: spontaner Wechsel je
+// Item (L-E13), restSel: gewählte Pause je Item (L-E12).
+export const MAP_KEYS = new Set(['sets', 'warm', 'inputs', 'checks', 'timers', 'skip', 'swaps', 'fin', 'dur', 'more', 'added', 'pairs', 'restSel']);
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 

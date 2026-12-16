@@ -8,6 +8,7 @@
 	import { pb } from '$lib/pb';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
 	import { operatorLines, serverLocation, shortVersion, loadAbout, appBuild, aboutState } from '$lib/privacy';
 	import Info from '@lucide/svelte/icons/info';
 	import UserRound from '@lucide/svelte/icons/user-round';
@@ -65,12 +66,16 @@
 
 	<section>
 		<SectionTitle icon={Calculator} title="Grundlagen der Rechnungen" />
-		<ul class="plain">
-			<li><b>Kalorien:</b> Grundumsatz nach Schofield (FAO/WHO/UNU 2004), Aktivitäten mit den MET-Werten des 2024 Adult Compendium of Physical Activities; angezeigt als Bereich.</li>
-			<li><b>Körper:</b> BMI nach WHO, eingeordnet nach NICE NG246; Taille zu Größe nach NICE NG246.</li>
-			<li><b>Puls:</b> HFmax nach Tanaka, Ausdauer-Puls über die Herzfrequenzreserve (Karvonen) bzw. HFmax; nur zur Orientierung, der Sprechtest entscheidet.</li>
-			<li><b>Training:</b> Hinweise, Tipps und Planvorschläge nennen ihre Quellen jeweils unter dem i-Knopf. Die Hilfetexte zu den Übungen sind allgemeines Trainingswissen, nicht fachlich geprüft.</li>
-		</ul>
+		<p>Die Hilfetexte zu den Übungen sind allgemeines Trainingswissen, nicht fachlich geprüft.</p>
+		<!-- L-T56: Quellenliste mit mehreren Absätzen als Disclosure (Ebene 2), nicht als Info-Blase -->
+		<Disclosure summary="Quellen" class="srcs">
+			<ul class="plain">
+				<li><b>Kalorien:</b> Grundumsatz nach Schofield (FAO/WHO/UNU 2004), Aktivitäten mit den MET-Werten des 2024 Adult Compendium of Physical Activities; angezeigt als Bereich.</li>
+				<li><b>Körper:</b> BMI nach WHO, eingeordnet nach NICE NG246; Taille zu Größe nach NICE NG246.</li>
+				<li><b>Puls:</b> HFmax nach Tanaka, Ausdauer-Puls über die Herzfrequenzreserve (Karvonen) bzw. HFmax; nur zur Orientierung, der Sprechtest entscheidet.</li>
+				<li><b>Training:</b> Hinweise, Tipps und Planvorschläge nennen ihre Quellen jeweils unter dem i-Knopf.</li>
+			</ul>
+		</Disclosure>
 	</section>
 </main>
 
@@ -80,7 +85,8 @@
 	.doc p { margin: 8px 0 0; }
 	.doc p.muted { color: var(--mute); font-size: var(--fs-base); }
 	section { margin-top: var(--section-gap); }
-	.plain { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+	.plain { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+	.doc :global(.srcs) { margin-top: 12px; }
 	.facts { margin: 0; display: grid; gap: 8px; }
 	.facts div { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 8px; }
 	.facts dt { color: var(--mute); }

@@ -42,7 +42,7 @@ export function workoutPayload(entry, profile) {
 	const s = entry.session;
 	const start = Date.parse(s.started);
 	const end = Date.parse(s.ended) || start + (Number(s.duration_min) || 0) * 60000;
-	const kcal = sessionEnergy({ kind: s.kind, duration_min: s.duration_min, cardio: entry.cardio }, profile)?.active || 0;
+	const kcal = sessionEnergy({ kind: s.kind, duration_min: s.duration_min, prep_done: s.prep_done, cardio: entry.cardio }, profile)?.active || 0;
 	const hr = s.hr_series?.bpm?.length ? s.hr_series : null;
 	return { id: entry.client_id, kind: s.kind, start, end, kcal, hrStart: start, hrStep: hr?.step || 5, hr: hr?.bpm || [] };
 }

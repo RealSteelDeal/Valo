@@ -49,7 +49,7 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 	await expect(sheet.locator('figure.media details')).toContainText('Bryl Lim');
 	expect(await sheet.locator('a').evaluateAll((as) => as.filter((a) => a.target !== '_blank').map((a) => a.getAttribute('href')))).toEqual([]);
 	await expect(page).toHaveURL(/\/einheit$/);
-	await sheet.getByRole('button', { name: 'Hilfe schließen' }).click();
+	await sheet.getByRole('button', { name: 'Schließen', exact: true }).click();
 	await expect(sheet).toBeHidden();
 
 	await goToStep(page, 'Schulter-Vorbereitung');
@@ -472,7 +472,7 @@ for (const width of [390, 360]) {
 
 		await page.goto('/plan/routine?id=own_gk');
 		await page.locator('button.volbtn').click();
-		const vol = page.getByRole('dialog', { name: /^Sätze je Gruppe – / });
+		const vol = page.getByRole('dialog', { name: /^Sätze je Gruppe: / });
 		await expect(vol).toContainText('Mit dem Behandlungsteam klären');
 		await still(vol);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -579,7 +579,7 @@ test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }
 	await expect(bar).not.toContainText(/Schritt \d/);
 	await expect(page.getByRole('button', { name: /^\d+\/\d+ Übersicht: Schritt \d+ von \d+$/ })).toBeVisible();
 	const tall = (await bar.boundingBox()).height;
-	expect(tall).toBeLessThan(90);
+	expect(tall).toBeLessThan(100); // L-E23: „Beenden“ neben der Uhr, der Titel darf zweizeilig werden
 	await page.mouse.wheel(0, 1500);
 	await expect(bar).toHaveClass(/compact/);
 	const box = await bar.boundingBox();
@@ -588,7 +588,7 @@ test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }
 	await expect(page.getByRole('button', { name: /Steuerung öffnen/ })).toBeVisible();
 });
 
-test('Steuerung: Pause, Beenden mit Sicherheitsfrage, Abschlussfragen erst danach', async ({ page }) => {
+test('Steuerung: Pause über die Uhr, Beenden über den Kopfknopf (L-E23, M-04), Abschlussfragen erst danach', async ({ page }) => {
 	await startKraft(page);
 	await expect(page.getByRole('heading', { name: 'Einheit abschließen' })).toHaveCount(0);
 	await expect(page.getByText('Einheit speichern')).toHaveCount(0);
@@ -600,16 +600,29 @@ test('Steuerung: Pause, Beenden mit Sicherheitsfrage, Abschlussfragen erst danac
 	await expect(sheet).not.toContainText(/\d+\/\d+ erledigt/);
 	await sheet.getByRole('button', { name: 'Zeit pausieren' }).click();
 	await expect(sheet).toContainText('pausiert');
-	await sheet.getByRole('button', { name: 'Einheit beenden' }).click();
+	// Die Uhr beendet nichts: Beenden und Verwerfen stehen nur hinter „Beenden“
+	await expect(sheet.getByRole('button', { name: /beenden|verwerfen/i })).toHaveCount(0);
+	await sheet.getByRole('button', { name: 'Schließen' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+
+	// Ohne Satz: Zustand 2 (Rückfrage zum Verwerfen), Gefahr-Knopf nicht in --primary, „Trotzdem speichern“
+	const head = page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true });
+	await head.click();
+	const ask = page.getByRole('dialog', { name: 'Einheit verwerfen?' });
+	await expect(ask).toContainText('Noch kein Satz erfasst. Ohne Sätze zählt die Einheit nicht.');
+	await expect(ask.locator('button.primary')).toHaveCount(0);
+	await ask.getByRole('button', { name: 'Schließen' }).click();
+	await expect(page.getByRole('dialog')).toBeHidden();
+
+	// Mit Satz: Zustand 1 nennt offene Schritte und was danach kommt
+	await goToStep(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await page.locator('article.it', { hasText: 'Beinpresse' }).first().locator('.set[data-set$=":0"]').click();
+	await head.click();
 	const confirm = page.getByRole('dialog', { name: 'Einheit beenden?' });
 	await expect(confirm).toContainText(/Noch offen: [^.]+, [^.]+, [^.]+ und \d+ weitere\./); // Namen statt Item-Zahl (UX-Prüfung E10)
-	await confirm.getByRole('button', { name: 'Abbrechen' }).click();
-	await expect(page.getByRole('dialog')).toBeHidden();
-	await expect(page.locator('.it').first()).toBeVisible();
-
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('dialog', { name: 'Einheit' }).getByRole('button', { name: 'Einheit beenden' }).click();
-	await page.getByRole('button', { name: 'Ja, beenden' }).click();
+	await expect(confirm).toContainText(/Zeit stoppt bei \d+:\d\d, danach kurze Abschlussfragen\./);
+	await confirm.getByRole('button', { name: 'Einheit beenden', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Einheit abschließen' })).toBeVisible();
 	await expect(page.locator('.it')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Zeit pausieren' })).toHaveCount(0);
@@ -623,14 +636,13 @@ test('Steuerung: Pause, Beenden mit Sicherheitsfrage, Abschlussfragen erst danac
 
 test('Verwerfen nur nach Sicherheitsfrage', async ({ page }) => {
 	await startKraft(page);
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('button', { name: 'Einheit verwerfen' }).click();
+	const head = page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true });
+	await head.click();
 	const confirm = page.getByRole('dialog', { name: 'Einheit verwerfen?' });
-	await confirm.getByRole('button', { name: 'Abbrechen' }).click();
+	await confirm.getByRole('button', { name: 'Schließen' }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('button', { name: 'Einheit verwerfen' }).click();
-	await page.getByRole('button', { name: 'Ja, verwerfen' }).click();
+	await head.click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Einheit verwerfen', exact: true }).click();
 	await expect(page).toHaveURL(/\/$/);
 	expect(await page.evaluate(() => localStorage.getItem('tl-live'))).toBeNull();
 });
@@ -715,7 +727,7 @@ for (const width of [390, 360]) {
 		await noScroll();
 		expect(await smallIn(page, 'main button, main a')).toEqual([]);
 		await openBudget(page, 'Mittwoch · Ausdauer');
-		const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+		const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 		await sheet.getByRole('radio', { name: 'Eigene' }).click();
 		await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
 		await expect(sheet.locator('.tl-msg--warning')).toBeVisible();
@@ -734,7 +746,7 @@ for (const width of [390, 360]) {
 		await bp.locator('.warm button.wset').first().click();
 		await bp.locator('.set[data-set$=":0"]').click();
 		await expect(bp.locator('.rir')).toBeVisible();
-		await expect(bp.getByRole('button', { name: 'Aufwärm- oder Drop-Satz zu Beinpresse' })).toBeVisible();
+		await expect(bp.getByRole('button', { name: 'Aufwärm-/Drop-Satz zu Beinpresse' })).toBeVisible();
 		await noScroll();
 		expect(await smallIn(page, 'main button, main input:not([type=range]), main select, main a, header a, header button')).toEqual([]);
 		// RIR-Knöpfe gleich breit in einer Zeile
@@ -773,7 +785,7 @@ for (const width of [390, 360]) {
 		await expect(bp).toHaveAttribute('aria-expanded', 'true');
 		await noScroll();
 		expect(await smallIn(page, targets)).toEqual([]);
-		await page.getByRole('button', { name: 'Satz 1 Beinpresse: Art und Reserve' }).click();
+		await page.getByRole('button', { name: /^Satz 1( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ }).click();
 		const sheet = page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' });
 		await expect(sheet.getByRole('radiogroup', { name: /Wiederholungen in Reserve/ })).toBeVisible();
 		await noScroll();
@@ -797,7 +809,7 @@ for (const width of [390, 360]) {
 		await sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' }).click();
 		await expect(sec.getByLabel('Import-Schlüssel')).toBeVisible();
 		await expect(sec.locator('.openimp')).toContainText('keine passende Einheit');
-		await sec.getByText('So richtest du den Kurzbefehl ein').click();
+		await sec.getByText('Kurzbefehl selbst bauen', { exact: true }).click();
 		await noScroll();
 		expect(await smallIn(page, '#health-puls button, #health-puls a.btn, #health-puls input, #health-puls summary')).toEqual([]);
 		expect(await sec.getByLabel('Import-Schlüssel').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
@@ -906,6 +918,11 @@ for (const width of [390, 360]) {
 			await noScroll();
 			expect(await small()).toEqual([]);
 			await page.getByRole('radio', { name: 'Vergleich' }).click();
+			await noScroll();
+			expect(await small()).toEqual([]); // Plätze Vorher/Nachher ohne Auswahl (L-V23)
+			const pick = page.getByRole('list', { name: 'Auswahl für den Vergleich' });
+			await pick.getByRole('button').first().click();
+			await pick.getByRole('button').last().click();
 			await expect(page.locator('.stage img.layer')).toHaveCount(2);
 			await noScroll();
 			expect(await small()).toEqual([]);
@@ -1006,16 +1023,13 @@ test('U6: Segmente in Verlauf und Tage im Wochenplan mit Pfeiltasten, Eltern-Tab
 	await expect(tabs.getByRole('tab', { name: 'Überblick' })).toHaveAttribute('aria-selected', 'true');
 	await expect(tabs.getByRole('tab', { name: 'Überblick' })).toBeFocused();
 
-	// S32: Tage als Radiogruppe (genau ein Tag gewählt), Pfeiltasten wählen den nächsten Tag
+	// S32 abgelöst durch L-S01: die Tage sind Knöpfe, jeder öffnet das Tag-Sheet (keine Wahl ohne Wirkung)
 	await page.goto('/plan');
-	const days = page.getByRole('radiogroup', { name: 'Wochenplan' });
-	await expect(days.getByRole('radio')).toHaveCount(7);
-	await expect(days.locator('[aria-checked="true"]')).toHaveCount(1);
-	await days.getByRole('radio', { name: /– Montag:/ }).click();
-	await page.keyboard.press('ArrowRight');
-	await expect(days.getByRole('radio', { name: /– Dienstag:/ })).toHaveAttribute('aria-checked', 'true');
-	await expect(days.getByRole('radio', { name: /– Dienstag:/ })).toBeFocused();
-	await expect(page.locator('[data-detail="2"]')).toBeVisible();
+	await expect(page.locator('.week .dday')).toHaveCount(7);
+	await page.locator('.dday[aria-label*="– Dienstag:"]').focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByTestId('day-sheet')).toBeVisible();
+	await page.keyboard.press('Escape');
 
 	// S20/V39: Unterseite direkt geöffnet → Eltern-Tab, nicht „Start“
 	for (const [url, tab, title] of [['/plan/uebungen', 'Plan', 'Übungen · Valo'], ['/koerper/fotos', 'Körper', 'Fotos · Valo']]) {
@@ -1032,4 +1046,34 @@ test('U6: Segmente in Verlauf und Tage im Wochenplan mit Pfeiltasten, Eltern-Tab
 	await expect(page.getByRole('heading', { level: 1, name: 'Ganzkörper · Krafttag' })).toBeVisible();
 	await expect(page.locator('h1')).toHaveCount(1);
 	await expect(page).toHaveTitle('Ganzkörper · Krafttag · Valo');
+});
+
+test('L-Z04: Links außerhalb langer Lesetexte sind Knöpfe oder Zeilen ≥ 44 px, Fließtext-Links in der Akzentfarbe', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	for (const url of ['/einstellungen', '/einstellungen/sicherheit', '/einstellungen/training']) {
+		await page.goto(url);
+		await expect(page.locator('h1')).toBeVisible();
+		await page.evaluate(() => document.querySelectorAll('main details').forEach((d) => (d.open = true)));
+		const small = await page.evaluate(() =>
+			[...document.querySelectorAll('main a')]
+				.filter((el) => el.offsetParent && !el.closest('.prose, .tl-bubble, .cite'))
+				.map((el) => { const r = el.getBoundingClientRect(); return { l: el.textContent.trim(), h: r.height }; })
+				.filter((r) => r.h < 44)
+		);
+		expect(small, url).toEqual([]);
+	}
+	// Fließtext-Link ohne eigene Klasse: Akzentfarbe statt Browser-Blau
+	await page.goto('/einstellungen');
+	await expect(page.locator('main h1')).toBeVisible();
+	const color = await page.evaluate(() => {
+		const p = document.createElement('p');
+		const a = document.createElement('a');
+		a.href = '#';
+		a.textContent = 'x';
+		p.append(a);
+		document.querySelector('main').append(p);
+		return getComputedStyle(a).color;
+	});
+	expect(color).not.toBe('rgb(0, 0, 238)');
 });

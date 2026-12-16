@@ -219,11 +219,11 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	// Steht im Wochenplan: Rückfrage im selben Sheet, Fokus auf „Abbrechen“ (S41)
 	await expect(sheet(page, 'Mittwoch · Ausdauer').getByText('Sie steht im Wochenplan (Mi)')).toBeVisible();
 	await expect(sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Abbrechen' })).toBeFocused();
-	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Ja, löschen' }).click();
+	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Routine löschen' }).click();
 	await expect(page.locator('.toast')).toContainText('Mittwoch · Ausdauer gelöscht');
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
-	await expect(page.getByRole('radio', { name: 'Mi Ruhe – Mittwoch: Ruhetag' })).toHaveCount(1);
+	await expect(page.locator('.dday[aria-label*="– Mittwoch: frei"]')).toHaveCount(1);
 	await expect(page.locator('.sortbtn')).toHaveCount(0);
 	await expect(page.locator('.sorthint')).toHaveCount(0);
 	await expect(page.locator('ul.sortlist[data-sorting]')).toHaveCount(0);
@@ -251,9 +251,8 @@ for (const width of [390, 360]) {
 		await page.goto('/plan');
 		await page.locator('.rcard').first().waitFor();
 		await check('main');
-		await page.getByRole('radio', { name: /– Montag:/ }).click();
-		await page.getByRole('button', { name: 'Ändern: Montag' }).click(); // Wochenleiste: erst den Tag wählen
-		await sheet(page, 'Montag').waitFor();
+		await page.locator('.dday[aria-label*="– Montag:"]').click(); // Tag-Sheet (L-S01)
+		await page.getByTestId('day-sheet').waitFor();
 		await check('[role=dialog]');
 		await page.keyboard.press('Escape');
 		await settled(page);
@@ -338,9 +337,10 @@ test('Neue Routine „Leer“: Editor mit leerem Zustand, am Server erst mit dem
 	await page.goto('/plan');
 	await page.getByRole('button', { name: 'Neue Routine' }).click();
 	const neu = sheet(page, 'Neue Routine');
-	// Einfach 3.9: „Ganzkörper A/B (empfohlen)“ vorgewählt, darunter die Kopie der Kraft-Routine und „Leer“
-	await expect(neu.getByRole('radio', { name: /^Ganzkörper A\/B \(empfohlen\)/ })).toHaveAttribute('aria-checked', 'true');
-	await expect(neu.locator('.starts > [role=radio]')).toHaveText([/^\s*Ganzkörper A\/B \(empfohlen\)/, 'Kopie von Ganzkörper · Krafttag', 'Leer']);
+	// L-S09: Name zuerst, darunter „Beginnen mit“: „Leer“ (mit eigener Kraft-Routine vorgewählt), Kopie, Vorschlag A/B
+	await expect(neu.getByLabel('Name')).toBeFocused();
+	await expect(neu.getByRole('radio', { name: 'Leer' })).toHaveAttribute('aria-checked', 'true');
+	await expect(neu.locator('.starts > [role=radio]')).toHaveText(['Leer', 'Kopie von Ganzkörper · Krafttag', /^\s*Vorschlag: Ganzkörper A\/B \(2 Routinen\)/]);
 	await expect(neu.getByRole('radio', { name: /Standard Ausdauer/ })).toBeHidden();
 	await neu.getByRole('radio', { name: 'Leer' }).click();
 	await neu.getByLabel('Name').fill('Kraft C');
@@ -430,7 +430,7 @@ test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft he
 	// Rückgängig-Hinweis steht über der Leiste
 	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
 	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
-	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Ja, löschen' }).click();
+	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Routine löschen' }).click();
 	await settled(page);
 	const t = await page.locator('.toast').boundingBox();
 	expect(t.y + t.height).toBeLessThanOrEqual(await top());

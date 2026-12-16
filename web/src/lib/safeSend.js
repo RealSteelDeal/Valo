@@ -86,7 +86,7 @@ export function guardSend(client) {
 export function loginError(e, online = true) {
 	if (noConnection(e) || online === false) return 'Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz noch einmal versuchen.';
 	if ([400, 401, 403].includes(e?.status)) return 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.';
-	return 'Anmeldung gerade nicht möglich – bitte später noch einmal versuchen.';
+	return 'Anmeldung gerade nicht möglich – in ein paar Minuten noch einmal versuchen.';
 }
 
 /**
@@ -122,7 +122,7 @@ export function serverReason(e) {
 	if (s === 403) return 'Für dein Konto nicht erlaubt.';
 	if (s === 404) return 'Nicht mehr vorhanden – bitte neu laden.';
 	if (s === 429) return 'Gerade zu viele Anfragen – gleich noch einmal versuchen.';
-	if (s >= 500) return 'Server gerade nicht erreichbar – später noch einmal versuchen.';
+	if (s >= 500) return 'Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.';
 	return 'Der Server hat die Eingabe nicht angenommen.';
 }
 
@@ -132,6 +132,11 @@ export const networkError = (e) => noConnection(e) || e?.name === 'AbortError' |
 export const NO_CONNECTION = 'Keine Verbindung zum Server – mit Netz noch einmal versuchen.';
 const UNKNOWN = 'Unerwarteter Fehler – bitte noch einmal versuchen.';
 
+// Fehler der Laufzeit (Browser, SDK) haben englische Texte („Failed to execute 'structuredClone' …“, L-S03): eigene
+// Fehler der App und der nativen Module sind schlichte `Error` mit deutschem Text.
+const RUNTIME_ERRORS = ['TypeError', 'ClientResponseError', 'RangeError', 'ReferenceError', 'SyntaxError', 'DataCloneError', 'InvalidStateError', 'NotSupportedError', 'SecurityError', 'QuotaExceededError'];
+const ownError = (e) => !!e?.message && !RUNTIME_ERRORS.includes(e.name) && !(typeof DOMException !== 'undefined' && e instanceof DOMException);
+
 /**
  * Grund für eine Fehlermeldung (Prüfung A3, 13. 12. 2026): Antworten des Servers über `serverReason`, Netzfehler als
  * „Keine Verbindung“, eigene Fehler der App und der nativen Module mit ihrem (deutschen) Text. Nie ein roher,
@@ -140,8 +145,8 @@ const UNKNOWN = 'Unerwarteter Fehler – bitte noch einmal versuchen.';
 export const failReason = (e) => {
 	if (Number(e?.status) >= 400) return serverReason(e);
 	if (networkError(e)) return NO_CONNECTION;
-	if (e?.name === 'TypeError' || e?.name === 'ClientResponseError') return UNKNOWN;
-	return e?.message || UNKNOWN;
+	if (!ownError(e)) return UNKNOWN;
+	return e.message;
 };
 
 /**

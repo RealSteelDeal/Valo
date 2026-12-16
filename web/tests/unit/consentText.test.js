@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '14.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '15.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -348,7 +348,7 @@ test('Onboarding „Deine Daten“: verspricht nicht mehr als die Kernpunkte (E7
 	const legacyPoints = corePoints(true, false).join(' ');
 	assert.equal(legacyPoints.match(/Betreiber des Servers kann sie technisch lesen/g).length, 1);
 	assert.doesNotMatch(legacyPoints, /älterer Konten/);
-	assert.match(LEGACY_PLAIN_REST, /Trainings mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten/);
+	assert.match(LEGACY_PLAIN_REST, /Einheiten mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten/);
 	assert.deepEqual(corePoints(true, true), CORE_POINTS);
 	assert.deepEqual(corePoints(false, false), CORE_POINTS);
 	assert.ok(welcomePage.includes('ONBOARDING_FACTS'), '/willkommen nimmt die Texte aus privacy.js');
@@ -413,7 +413,7 @@ test('Fassung 13 (13. 12. 2026, Passkeys W2): Schlüssel, Name und letzte Benutz
 	const c = POLICY_CHANGES[13].join(' ');
 	assert.match(c, /^Neu: Anmelden mit Passkey/);
 	assert.match(c, /Gesicht oder Fingerabdruck verlassen dein Gerät nie/);
-	assert.match(c, /Einstellungen → Konto → Anmeldung/);
+	assert.match(c, /in den Einstellungen unter „Anmeldung“/);
 	assert.match(c, /nicht der Schlüssel/);
 	const konto = DATA_CATEGORIES.find((d) => d.title === 'Konto').text;
 	assert.match(konto, /je Passkey ein öffentlicher Schlüssel, eine Kennung, ein Name und wann er zuletzt benutzt wurde/);
@@ -443,8 +443,7 @@ test('Fassung 14 (14. 12. 2026, laufende Einheit geräteübergreifend): Stand am
 });
 
 test('Fassung 15 (14. 12. 2026, verständlichere Texte, Prüfung K4/K9/K36): gleicher Inhalt, kein „nur du“, keine Pfeilketten, Kernpunkte für neue Konten', () => {
-	assert.equal(POLICY_VERSION, 15);
-	assert.equal(POLICY_DATE, '2026-12-14');
+	assert.ok(POLICY_VERSION >= 15);
 	assert.match(POLICY_CHANGES[15].join(' '), /^Verständlicher formuliert, inhaltlich gleich/);
 	// „nur du siehst sie“ widersprach dem Satz, dass der Betreiber unverschlüsselte Trainings lesen kann (K4)
 	assert.doesNotMatch(CORE_POINTS[0], /nur du/);
@@ -460,4 +459,32 @@ test('Fassung 15 (14. 12. 2026, verständlichere Texte, Prüfung K4/K9/K36): gle
 	assert.match(fresh, /unverschlüsselt am Server/);
 	assert.match(fresh, /Betreiber des Servers kann sie technisch lesen/);
 	assert.match(readFileSync(new URL('../../src/routes/registrieren/+page.svelte', import.meta.url), 'utf8'), /NEW_ACCOUNT_POINTS/);
+});
+
+test('Fassung 16 (15. 12. 2026, Bedienung B4, G30 A): „Wo“ vollständig, Einheiten statt Trainings, Passkey-Weg als Satz', () => {
+	assert.equal(POLICY_VERSION, 16);
+	assert.equal(POLICY_DATE, '2026-12-15');
+	assert.match(POLICY_CHANGES[16].join(' '), /^Klarstellung, inhaltlich gleich/);
+	assert.match(POLICY_CHANGES[16].join(' '), /Neue Daten werden nicht gespeichert/);
+	// L-T73: „Wo“ nennt alles Unverschlüsselte (Einheiten mit Puls, Schulterwert und Notiz, sonstige Aktivitäten)
+	const wo = ONBOARDING_FACTS.find((f) => f.label === 'Wo').text;
+	for (const w of ['Einheiten', 'Puls', 'Schulterwert', 'Notiz', 'sonstige Aktivitäten', 'unverschlüsselt am Server', 'sobald du die Verschlüsselung einrichtest', 'Trainingsprofil', 'nur auf diesem Gerät']) assert.ok(wo.includes(w), w);
+	// L-Z21: Kurzpunkte sagen „Einheiten mit Puls“
+	for (const p of [CORE_POINTS[2], NEW_ACCOUNT_POINTS[2], LEGACY_PLAIN_REST]) assert.match(p, /^Einheiten mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten/);
+	// L-Z20: kein Pfad mit Pfeilen in der Änderungsliste der Fassung 13
+	assert.doesNotMatch(POLICY_CHANGES[13].join(' '), /→/);
+	// Go hält dieselbe Fassung
+	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
+	assert.match(go, /const PolicyVersion = 16\b/);
+});
+
+test('Seite Verschlüsselung (L-T63): Grenze des Unverschlüsselten vollständig und sichtbar, nur die Liste in einer Disclosure', async () => {
+	const { VAULT_PLAIN } = await import('../../src/lib/vaultSetup.js');
+	for (const w of ['Einheiten', 'Puls', 'Schulterwert', 'Notiz', 'sonstige Aktivitäten', 'unverschlüsselt']) assert.ok(VAULT_PLAIN.includes(w), w);
+	const vaultPage = readFileSync(new URL('../../src/routes/einstellungen/sicherheit/+page.svelte', import.meta.url), 'utf8');
+	assert.match(vaultPage, /data-vault-plain>\{VAULT_PLAIN\}/);
+	// Einbahn-Folge und alte iPhone-App bleiben sichtbar vor dem Knopf (M-03)
+	assert.match(vaultPage, /Ausschalten nur über Zurücksetzen, dann sind die Angaben weg\./);
+	assert.match(vaultPage, /Ältere Fassungen der iPhone-App zeigen diese Angaben danach leer\.<\/p>/);
+	assert.match(vaultPage, /<Disclosure summary="Was wird verschlüsselt\?"/);
 });

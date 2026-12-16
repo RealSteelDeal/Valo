@@ -2,9 +2,14 @@
 	import { isBriskCardio, briskHintField, briskHint, BRISK_MEASURE } from '$lib/brisk';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, tick } from 'svelte';
+	import { toaster, UNDO_SET_MS } from '$lib/toast.svelte.js';
+	import { net } from '$lib/net.svelte.js';
+	import { sinceText, LIVE_END } from '$lib/words.js';
+	import { liveState, lastInput } from '$lib/liveGate.js';
+	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad, routines } from '$lib/data';
-	import { nextPlanned, weekDays } from '$lib/today';
+	import { nextPlanned, nextLine, weekDays } from '$lib/today';
 	import { parsePbDate } from '$lib/legacy.js';
 	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
@@ -18,7 +23,7 @@
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
-	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
+	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush, pushSupport, deviceEnabled, permission, enablePush } from '$lib/push';
 	import { restTitle, timerMessage } from '$lib/notifyText.js';
 	import Message from '$lib/Message.svelte';
 	import { activitiesFor, activityFields, cardFields, cardioDetails, detailLabel, lastSuggestion, applySuggestion, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
@@ -36,14 +41,14 @@
 	import { saveSummary, readSummary, recordValue } from '$lib/summary';
 	import { beep, warnDue, endFresh, unlockAudio, say, soundEnabled, restSpeech, timerSpeech as timerSpeechText } from '$lib/sound';
 	import { keepAwake } from '$lib/wakeLock';
-	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, plateDefault } from '$lib/plates';
-	import { loadSteps, loadStep, setLoadStep, nextLoad, STEP_CHOICES, DEFAULT_STEP } from '$lib/loadsteps';
+	import { plates, plateSetup, loadFor, perSideText, snapDown } from '$lib/plates';
+	import { loadSteps, loadStep, nextLoad, DEFAULT_STEP } from '$lib/loadsteps';
 	import RirPicker from '$lib/RirPicker.svelte';
 	import ShoulderField from '$lib/ShoulderField.svelte';
 	import WarmupRow from '$lib/WarmupRow.svelte';
 	import DropSheet from '$lib/DropSheet.svelte';
 	import PlateSheet from '$lib/PlateSheet.svelte';
-	import NumStepper from '$lib/NumStepper.svelte';
+	import GearSheet from '$lib/GearSheet.svelte';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import TrendingDown from '@lucide/svelte/icons/trending-down';
 	import Trophy from '@lucide/svelte/icons/trophy';
@@ -60,6 +65,8 @@
 	import { cardLine, nextSet, lastLabel, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
 	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions } from '$lib/swap.js';
+	import { loadLabel, loadUnit, defaultStepFor, loadRefOf } from '$lib/loadRef.js';
+	import { suspiciousSet } from '$lib/suspicious.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
 	import BottomSheet from '$lib/BottomSheet.svelte';
@@ -82,6 +89,7 @@
 	import Disclosure from '$lib/Disclosure.svelte';
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
 	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Play from '@lucide/svelte/icons/play';
 	import Pause from '@lucide/svelte/icons/pause';
@@ -100,10 +108,7 @@
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
 	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, timerRan, timerOver, overQuestion, migrateParts, skippable, partPrefill, partWindows, phaseOf, roleOf, CARDIO_BLOCK } from '$lib/sections';
-	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
-	import SettingRow from '$lib/SettingRow.svelte';
-	const SIDES_OPTS = [{ key: 2, label: 'Beide Seiten' }, { key: 1, label: 'Eine Seite' }];
 
 	const catalog = cachedCatalog();
 	// Laufende Einheit eines älteren App-Stands: Plan einmal aus Vorlage und Phase von damals kopieren.
@@ -112,6 +117,7 @@
 	let now = $state(Date.now());
 	const TIMER_ENDING_SEC = 10, TIMER_PULSE_SEC = 5; // Ring-Ende (G)
 	let compact = $state(false);
+	let netOpen = $state(false); // Blase an „Kein Netz“ (L-E02)
 	let menu = $state(null); // null | 'menu' | 'end' | 'discard'
 	let saving = $state(false);
 	// Ablegen gescheitert (Speicher voll, A5): Meldung an der Leiste
@@ -122,7 +128,9 @@
 	let recent = $state([]);
 	let overview = $state(false);
 	let editSet = $state(null);
-	let toast = $state(null);
+	// Hinweis unten mit Frist nach Uhrzeit (Muster M-01, toaster() in toast.svelte.js)
+	const toasts = toaster();
+	const toast = $derived(toasts.current);
 	let openParts = $state({});
 	let notes = $state(exNotes.get());
 	let histFor = $state(null); // { key, name, note, list }
@@ -172,7 +180,8 @@
 			pause: j >= 0 ? `${steps[j].blockId !== st.blockId ? 'Wechsel' : 'Pause'} · ${pauseLabel(transitionSeconds(st, steps[j]))}` : ''
 		};
 	}));
-	// anchor: Abschnitt im Sheet („platesec“, „stepsec“), wenn es aus dem Menü ⋯ kommt
+	let gearFor = $state(null); // Sheet „Gewicht: <Übung>“ (L-Z01)
+	// anchor: Abschnitt im Sheet, wenn es aus dem Menü ⋯ kommt
 	function openHistory(it, anchor = '') {
 		const entries = knownEntries(cachedStatsData(), catalog);
 		moreFor = null; // keine gestapelten Sheets
@@ -181,8 +190,15 @@
 	}
 	function saveNote() {
 		if (exNotes.locked()) { histFor = null; return; } // verschlüsselt und gesperrt (F-E4): nichts überschreiben
-		notes = setNote(histFor.key, histFor.note);
+		keepNote(histFor.key, histFor.note);
 		histFor = null;
+	}
+	/** L-E25: Notiz speichert beim Schließen, mit „Notiz gespeichert · Rückgängig“ (M-01, 5 s). */
+	function keepNote(key, text) {
+		if (exNotes.locked() || text === (notes[key] || '')) return;
+		const before = notes[key] || '';
+		notes = setNote(key, text);
+		showToast('Notiz gespeichert', () => { notes = setNote(key, before); });
 	}
 	// Wegwischen oder „Schließen“ speichert eine geänderte Notiz mit, statt sie still zu verwerfen (UX-Prüfung E18)
 	function closeHist() {
@@ -190,7 +206,6 @@
 		else histFor = null;
 	}
 	let summary = $state(null); // nach dem Speichern: Zusammenfassung statt Einheit
-	let toastTimer;
 	let toastTop = $state(null); // Hinweis oben statt unten (px ab Bildschirmrand), siehe placeToast
 	const TOAST_BOTTOM = 84; // Abstand des Hinweises über dem unteren Rand (über der Schrittnavigation)
 	const TOAST_H = 60; // Höhe des Hinweises mit Knopf
@@ -275,6 +290,27 @@
 		for (const it of items) if (it.type === 'sets') ensureInput(it.key, it.reps, it.tracking);
 	}
 	if (s && plan) initInputs();
+	// Vergessene Einheit (L-G01, 3 h (G)): vor dem ersten persist() prüfen, das `touched` neu setzt
+	const forgotAt = live.s && !live.s.ended && liveState(live.s) === 'forgotten' ? lastInput(live.s) : null;
+	const dayText = (t) => { const d = new Date(t), n = new Date(); const y = new Date(n); y.setDate(n.getDate() - 1); return d.toDateString() === n.toDateString() ? 'heute' : d.toDateString() === y.toDateString() ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.`; };
+	const clockText = (t) => new Date(t).toLocaleTimeString('de-AT', { hour: 'numeric', minute: '2-digit' });
+	// Beenden-Sheet (M-04): ohne zählenden Satz und unter 10 min Ausdauer gleich die Rückfrage zum Verwerfen (L-S02, (G))
+	const EMPTY_MIN = 10;
+	const cardioMin = $derived(prog?.mins?.done ?? 0);
+	const emptySession = $derived(!!s && !items.some((it) => setsOf(it).some(isWork)) && cardioMin < EMPTY_MIN);
+	// L-E02 (3): Pausenende auch bei gesperrtem Handy – nur wo das Gerät es direkt einschalten kann, einmal je Gerät
+	const PUSH_OFFER = 'tl-push-offer';
+	const pushOffered = () => { try { return !!localStorage.getItem(PUSH_OFFER); } catch { return true; } };
+	function offerPush() {
+		if (s.ended || pushSupport() !== 'ok' || deviceEnabled() || permission() === 'denied' || pushOffered()) return;
+		try { localStorage.setItem(PUSH_OFFER, '1'); } catch { /* ohne Speicher kommt das Angebot wieder */ }
+		toasts.show('Pausenende auch bei gesperrtem Handy melden?', null, { ms: 15000, action: { label: 'Einschalten', run: () => enablePush().then(() => refreshPush()).catch(() => {}) } });
+	}
+	// Im Abschluss: wo es nicht direkt geht (Safari ohne Home-Bildschirm), führt ein Textknopf zur Anleitung (L-Z08)
+	const pushSetup = $derived(!!s?.ended && pushSupport() === 'install');
+	function askEnd() {
+		menu = emptySession ? 'discard' : 'end';
+	}
 	const input = (it) => s.inputs[it.key] || { kg: '', reps: '', sec: '' };
 	const setsOf = (it) => s.sets[it.id] || [];
 	const secOf = (it) => s.dur?.[it.id] ?? it.seconds;
@@ -461,14 +497,25 @@
 	};
 	const STEP = { kg: DEFAULT_STEP, reps: 1, sec: 5 };
 	// kg-Schritt je Übung: Scheiben bzw. „Kleinster Gewichtsschritt“ aus dem Verlauf-Sheet ($state-Spiegel, wirkt sofort)
-	const stepOf = (key) => loadStep(key, { plates: plateCfg, steps: stepCfg });
+	// Eigener Schritt bzw. Scheiben gehen vor, sonst der Standardschritt je Gewichtsbezug (L-E06, G)
+	const stepOf = (key) => (setupOf(key) || stepCfg?.[key] ? loadStep(key, { plates: plateCfg, steps: stepCfg }) : defaultStepFor(exByKey[key]));
 	const stepFor = (key, field) => (field === 'kg' ? stepOf(key) : STEP[field]);
 	const fmtKg = (v) => String(v).replace('.', ',');
 	// Ein Hinweis je Karte: erst Steigerung (letztes Mal), sonst Rückstufung (letzte zwei Einheiten).
-	const hintFor = (it) =>
-		it.type === 'sets'
-			? loadHint(last[it.key], recentOf(it.key), it.reps, { tracking: it.tracking, step: stepOf(it.key), next: (from, min) => nextLoad(from, min, { key: it.key, plates: plateCfg, steps: stepCfg }) })
-			: null;
+	// L-E38 (F) Faustregel, fachlich nicht geprüft: liegt die letzte Einheit der Übung über 14 Tage zurück, statt der
+	// Steigerung „Nach 3 Wochen Pause: erst mit 60 kg“ (letztes Gewicht). Ob zurückgestuft wird, entscheidet Lukas mit Quelle.
+	const LONG_BREAK_DAYS = 14; // (F)
+	const breakDays = (key) => {
+		const d = exerciseHistory(pastEntries, key, 1)[0]?.date;
+		return d ? Math.floor((Date.now() - d.getTime()) / 86400000) : 0;
+	};
+	const hintFor = (it) => {
+		if (it.type !== 'sets') return null;
+		const h = loadHint(last[it.key], recentOf(it.key), it.reps, { tracking: it.tracking, step: stepOf(it.key), next: (from, min) => nextLoad(from, min, { key: it.key, plates: plateCfg, steps: stepCfg }) });
+		const days = breakDays(it.key);
+		if (h && !h.type && !h.assisted && days > LONG_BREAK_DAYS) return { ...h, type: 'hold', kg: h.from, weeks: Math.round(days / 7) };
+		return h;
+	};
 	function applyHint(it, h) {
 		const inp = s.inputs[it.key];
 		if (h.type === 'time') inp.sec = String(h.seconds);
@@ -496,10 +543,12 @@
 		h.type === 'down' ? [h.assisted ? 'Mehr Unterstützung:' : 'Leichter:', `${fmtKg(h.kg)}\u00a0kg`]
 		: h.type === 'time' ? ['Länger halten:', `${h.seconds}\u00a0s`]
 		: h.type === 'reps' ? [h.why === 'step' ? 'Erst mehr Wdh:' : 'Mehr Wdh:', `Ziel ${h.reps}`]
+		: h.type === 'hold' ? [`Nach ${h.weeks > 1 ? `${h.weeks} Wochen` : '2 Wochen'} Pause: erst mit`, `${fmtKg(h.kg)}\u00a0kg`]
 		: [h.assisted ? 'Weniger Unterstützung:' : 'Steigern auf', `${fmtKg(h.kg)}\u00a0kg`];
 	// ACSM 2009: +2–10 % Last, wenn 1–2 Wdh über der gewünschten Zahl gehen
 	const hintWhy = (h) =>
-		h.type === 'down' ? `Zweimal in Folge meist unter ${h.bottom}\u00a0Wdh`
+		h.type === 'hold' ? 'Nach längerer Pause erst mit dem letzten Gewicht wieder einsteigen, nicht gleich steigern (allgemeines Trainingswissen, nicht fachlich geprüft).'
+		: h.type === 'down' ? `Zweimal in Folge meist unter ${h.bottom}\u00a0Wdh`
 		: h.type === 'time' ? `Letztes Mal alle Sätze mindestens ${h.top}\u00a0s gehalten`
 		: h.type === 'reps' ? (h.why === 'step' ? `Der kleinste Schritt (${fmtKg(h.step)}\u00a0kg) wäre +${h.pct}\u00a0% – erst Wdh steigern` : `Letztes Mal alle Sätze mit ${h.top}\u00a0Wdh geschafft`)
 		: h.assisted ? `Letztes Mal alle Sätze mit mindestens ${h.threshold}\u00a0Wdh`
@@ -575,11 +624,36 @@
 	// Ohne Live-Wert: Warten (Verbinde …) bleibt grau „–“, ein Problem steht rot als „Gurt?“ da (Antippen → Sheet).
 	const beltProblem = $derived(!liveBpm && (!!hrError || hrm.beltStatus(hr.state).tone === 'problem'));
 	const restLeft = $derived(s?.rest ? Math.max(0, (s.rest.until - now) / 1000) : 0);
+	// Muster M-02 (L-E01, L-E28): Nach dem Ende bleibt die Pause als Zustand „vorbei“ stehen, bis zur nächsten Handlung
+	// (Tipp irgendwo in der Einheit, siehe onTapCapture). Kein Selbstsprung zur nächsten Übung.
+	const restOver = $derived(!!s?.rest && !s.ended && now >= s.rest.until);
+	// Vorlauf: letzte 10 s (Fläche --primary-soft); die Anzeige rundet auf und zeigt nie „0:00“, solange Zeit übrig ist
+	const REST_PRE_SEC = 10;
+	const REMIND_MS = 30000; // zweiter Ton im Zustand „vorbei“ (G)
+	const restPre = $derived(restLeft > 0 && restLeft <= REST_PRE_SEC);
+	// Alles erledigt (L-E01, L-E23 Zustand 3): Panel „Geschafft“ mit der einzigen Hauptaktion „Einheit beenden“
+	const allDone = $derived(!!s && !s.ended && steps.length > 0 && steps.every(stepDone) && steps.some((st) => st.items.some((it) => !skipped(it.block))));
+	const restMode = $derived(!s || s.ended ? null : restLeft > 0 ? (restPre ? 'pre' : 'run') : allDone ? 'done' : restOver ? 'over' : null);
+	const restShown = $derived(!!restMode);
 	// Übergangs-Pause nach einem fertigen Schritt läuft (Panel mit „Gleich: …“)
-	const inTransition = $derived(restLeft > 0 && !!s?.rest?.step);
-	// Genau eine gefüllte Hauptaktion je Moment (N6, Korrektur B1): läuft eine Pause, ist „Weiter“ im Panel die eine;
+	const inTransition = $derived(restShown && restMode !== 'done' && !!s?.rest?.step);
+	// Genau eine gefüllte Hauptaktion je Moment (N6, Korrektur B1): steht das Pausen-Panel, ist seine Aktion die eine;
 	// sonst der Timer, solange er offen ist, und erst danach „Weiter“ bzw. „Beenden“ unten.
-	const restOn = $derived(restLeft > 0);
+	const restOn = $derived(restShown);
+	// Name des nächsten Schritts beim Anzeigen aus dem aktuellen Plan (nach einem Tausch steht der neue Name, L-E28)
+	const restStep = $derived(s?.rest?.step ? steps.find((st) => st.id === s.rest.step) ?? null : null);
+	const restNextName = $derived.by(() => {
+		if (!s?.rest) return '';
+		if (restStep) return titleOf(restStep);
+		const it = s.rest.from ? items.find((x) => x.id === s.rest.from) : null;
+		if (it) return `${shortName(it.name)} · Satz ${setsOf(it).length + 1}`;
+		return s.rest.next || '';
+	});
+	const restSince = $derived(restOver ? Math.max(0, (now - s.rest.until) / 1000) : 0);
+	// Anzeige der Restzeit: aufrunden, nie „0:00“ solange Zeit übrig ist (L-E01)
+	const restClock = (sec) => fmt(Math.max(1, Math.ceil(sec)));
+	// Ansage für Screenreader nur bei Start, „noch 10 s“ und Ende (L-E34), nicht jede Sekunde
+	const restSay = $derived(restMode === 'run' ? `Pause ${restClock(s.rest.total)} läuft` : restMode === 'pre' ? 'Pause: noch 10\u00a0s' : restMode === 'over' ? `Pause vorbei, los: ${restNextName || 'nächster Satz'}` : restMode === 'done' ? 'Alles erledigt' : '');
 	// „Danach“ unter dem Schritt: dasselbe Ziel wie der Übergang (nächster offene, nicht weggelassene Schritt); entfällt,
 	// solange das Pausen-Panel genau diesen Schritt schon als „Gleich: …“ zeigt (keine Dublette)
 	const thenIdx = $derived(s && cur ? nextOpenStep(steps, stepIdx, isDone) : -1);
@@ -625,7 +699,7 @@
 		swapFor = it;
 	}
 	const swapBase = (it) => (it.swappedFrom ? { name: it.swappedFrom.name, alternatives: it.alternatives } : { name: it.name, alternatives: it.alternatives });
-	const dropText = (d, tracking) => formatSet(d, tracking).replace(' kg ×', ' ×');
+	const dropText = (d, tracking) => formatSet(d, tracking).replace(/[\s\u00a0]kg(?=[\s\u00a0]×)/, '');
 	// Arbeitssätze und Drops, ohne Reserve: die Zeile bleibt kurz.
 	const lastLine = (key, tracking) => last[key].filter((x) => !isWarmup(x)).map((x) => (isDrop(x) ? `+ Drop ${dropText(x, tracking)}` : formatSet(x, tracking))).join(' · ');
 	const lastText = (key) => (last[key]?.length ? lastLine(key, trackingOf(exByKey[key])) : '');
@@ -642,6 +716,13 @@
 	const presetOf = (blockId) => blocks.find((b) => b.id === blockId)?.cardio?.activity || '';
 	const outdoorItem = (it) => it.type === 'timer' && isOutdoor(it.cardio?.activity);
 	const cardName = (it) => (outdoorItem(it) ? activityLabel(s.fin.parts?.[it.id]?.device || it.cardio.activity) : it.name);
+	// L-E30: Steht der Titel schon am Anfang des Kartennamens, zeigt die Karte nur den Zusatz („enger neutraler Griff“)
+	function cardSuffix(it) {
+		const n = cardName(it), t = cur && !cur.group ? titleOf(cur) : '';
+		if (!t || n === t || !n.startsWith(t)) return '';
+		const rest = n.slice(t.length);
+		return /^[,\s–(-]/.test(rest) ? rest.replace(/^[,\s–-]+/, '') : '';
+	}
 	const titleOf = (st) => (st.kind === 'timer' && st.items[0].extra ? sectionLabel(st.items[0].id) : stepTitle(st));
 	// Übungshilfe; aus der Timer-Karte mit dem gewählten Gerät (Bild vorausgewählt); tauschen nur vor dem ersten Satz wie an der Karte
 	function openHelp(it, ex, device = '') {
@@ -716,13 +797,15 @@
 		cancelPush(restRef());
 	}
 
-	function endTraining() {
+	/** `at`: Ende (ms); bei einer vergessenen Einheit die letzte Eingabe (L-G01), sonst jetzt. */
+	function endTraining(at = Date.now()) {
 		cancelPush(`${s.startedAt}|`, true);
-		if (s.clock.since) toggleClock();
-		for (const it of items) if (it.type === 'timer') haltTimer(it);
+		const c = s.clock;
+		if (c.since) { c.acc += Math.max(0, (Math.max(at, c.since) - c.since) / 1000); c.since = null; }
+		for (const it of items) if (it.type === 'timer') haltTimer(it, Math.min(at, Date.now()));
 		s.rest = null;
-		toast = null;
-		s.ended = new Date().toISOString();
+		toasts.clear();
+		s.ended = new Date(at).toISOString();
 		initParts();
 		openParts = {}; // alle Teile zugeklappt (N19), ein Teil ohne Gerät trägt „Gerät wählen“
 		// Ausnahme: Lief ein Timer länger als geplant, steht die Rückfrage „20 statt 15 min?“ offen da.
@@ -733,6 +816,16 @@
 		scrollTo({ top: 0 });
 	}
 
+	const localInput = (t) => { const d = new Date(t - new Date(t).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+	/** Ende ändern (L-G01): zwischen Beginn und jetzt; die Dauer wandert mit. */
+	function setEnd(v) {
+		const t = Date.parse(v);
+		if (!Number.isFinite(t)) return;
+		const to = Math.min(Date.now(), Math.max(Date.parse(s.startedAt), t));
+		s.clock.acc = Math.max(0, s.clock.acc + (to - Date.parse(s.ended)) / 1000);
+		s.ended = new Date(to).toISOString();
+		persist();
+	}
 	function resumeTraining() {
 		s.ended = null;
 		if (!s.clock.since) toggleClock();
@@ -772,23 +865,73 @@
 		loadStatsData().then((d) => { if (!d.offline && d.at) statsData = d; }).catch(() => {});
 	}
 
-	function tapSet(it, i, e) {
+	// L-E08: Tipp auf einen späteren als den nächsten Satz fragt erst nach (Variante A, Bestätigungs-Sheet)
+	let skipAsk = $state(null); // { it, i, from, text }
+	const keepSkip = holder();
+	const skipView = $derived(keepSkip(skipAsk));
+	// Satzraster: geplante Sätze plus mit „+ Satz“ angehängte (L-E10, s.more je Item; sets_planned bleibt der Plan)
+	const setCount = (it) => Math.max(it.sets + (Number(s.more?.[it.id]) || 0), setsOf(it).length);
+	function addSet(it) {
+		if (!s.more) s.more = {};
+		s.more[it.id] = (Number(s.more[it.id]) || 0) + 1;
+		persist();
+	}
+	function removeAdded(it) {
+		if (!(Number(s.more?.[it.id]) > 0) || setCount(it) <= setsOf(it).length) return;
+		s.more[it.id] -= 1;
+		persist();
+	}
+	// L-E07/L-E41 (M-12): letztes Arbeitsgewicht (in dieser Einheit, sonst vom letzten Mal) und bisher meiste Wdh
+	function suspectOf(it, rec) {
+		const here = sessionSets(it.key).map((x) => x.set).filter((x) => isWork(x) && !x.check);
+		const lastKg = Number(here.at(-1)?.kg) || Number((last[it.key] || []).filter(isWork).at(-1)?.kg) || 0;
+		const maxReps = Math.max(0, ...history.filter((x) => x.key === it.key && isWork(x)).map((x) => Number(x.reps) || 0));
+		const why = suspiciousSet(rec, { lastKg, maxReps, range: it.reps, loadRef: loadRefOf(exByKey[it.key] ?? it, it.tracking), tracking: it.tracking });
+		return why ? { ...why, lastKg } : null;
+	}
+	function checkQuestion(it, x) {
+		const unit = loadUnit(exByKey[it.key] ?? it, it.tracking);
+		const k = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+		if (x.check === 'nokg') return 'Satz ohne Gewicht erfasst. Stimmt das?';
+		if (x.check === 'reps') return `${x.reps} Wdh, deutlich mehr als bisher. Stimmt das?`;
+		const f = Number(x.checkLast) > 0 ? x.kg / x.checkLast : 0;
+		const how = f >= 1.9 && f <= 2.1 ? 'doppelt so viel wie' : x.check === 'down' ? 'deutlich weniger als' : 'deutlich mehr als';
+		return `${k(x.kg)}\u00a0${unit}, ${how} zuletzt (${k(x.checkLast)}). Stimmt das?`;
+	}
+	/** „Stimmt“: Satz gilt wie jeder andere (dann auch als Bestwert). */
+	function confirmSet(it, i) {
+		const x = s.sets[it.id]?.[i];
+		if (!x) return;
+		delete x.check;
+		delete x.checkLast;
+		persist();
+	}
+	const checkList = $derived(s ? items.filter((it) => it.type === 'sets').flatMap((it) => setsOf(it).map((x, i) => ({ it, i, x })).filter((y) => y.x.check)) : []);
+
+	function tapSet(it, i, e, sure = false) {
 		if (!s.sets[it.id]) s.sets[it.id] = [];
 		const list = s.sets[it.id]; // erst nach der Zuweisung lesen, sonst rohes Array statt Proxy
 		if (i < list.length) {
-			editSet = { it, i, kind: 'work', kg: kgIn(list[i].kg), reps: String(list[i].reps), sec: String(list[i].seconds || ''), rpe: Number(list[i].rpe) || 0, failure: !!list[i].failure, err: '' };
+			editSet = { it, i, kind: 'work', kg: kgIn(list[i].kg), reps: String(list[i].reps), sec: String(list[i].seconds || ''), rpe: Number(list[i].rpe) || 0, failure: !!list[i].failure, err: '', check: list[i].check ? checkQuestion(it, list[i]) : '' };
 			return;
 		} else {
 			if (it.tracking === 'time' && s.inputs[it.key]?.watch) toggleWatch(it);
 			const rec = setFrom(it, input(it));
 			if (!rec) return showToast(implausible(it), null);
+			if (i > list.length && !sure) {
+				skipAsk = { it, i, from: list.length, rec, text: formatSet(rec, it.tracking) };
+				return;
+			}
+			const why = it.tracking === 'time' ? null : suspectOf(it, rec);
 			// Bestwert gegen Verlauf und die früheren Sätze dieser Einheit; „zum ersten Mal“ gilt live nicht.
-			const record = liveRecord(it.key, rec, sessionSets(it.key).map((x) => x.set), history, trackingFn);
+			// Ein auffälliger Satz wird nicht gefeiert, bis „Stimmt“ (M-12).
+			const record = why ? null : liveRecord(it.key, rec, sessionSets(it.key).map((x) => x.set).filter((x) => !x.check), history, trackingFn);
 			const before = list.length;
 			// Satz 1 ohne Gewicht (leeres Feld) ist meist ein Versehen: sagen, wie man es ändert (E8, G)
 			const noKg = it.tracking === 'weight_reps' && before === 0 && i === 0 && String(input(it).kg ?? '').trim() === '';
 			const was = isDone(it); // ein Satz über die geplante Zahl hinaus beginnt keinen neuen Übergang
-			while (list.length <= i) list.push({ ...rec });
+			// `at`: Zeit der Eingabe (vergessene Einheit, L-G01); der Upload übernimmt nur die bekannten Felder
+			while (list.length <= i) list.push({ ...rec, at: Date.now(), ...(why ? { check: why.kind, checkLast: why.lastKg } : {}) });
 			const feier = !!record && liveFeier({ show: showAchievements(progV), known: statsKnown, shoulderRise: riseBefore, locked: feierLocked(), avoid: avoidedKeys([it.key], catalog.exercises, coachV).size > 0 });
 			// Haptik einmal: Bestwert (nur gefeiert, J3) bzw. Schritt fertig `success`, sonst `light`
 			haptic(feier || (isDone(it) && stepDone(cur)) ? 'success' : 'light');
@@ -799,15 +942,20 @@
 				clearRest();
 			};
 			// ohne Gewicht: „Ändern“ im Hinweis selbst, der Satz liegt dann oft unter Pausen-Panel und Hinweis (Review E8)
-			if (noKg) showToast('Satz 1 ohne Gewicht erfasst', undo, { label: 'Ändern', run: () => tapSet(it, 0) });
-			else showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : setLine(it, i, rec), undo, null, feier ? 'record' : undefined);
+			// M-01 (L-E29): Rückgängig steht nach einem Satz bis zur nächsten Handlung, höchstens 30 s nach Uhrzeit
+			const many = list.length - before;
+			if (noKg) showToast('Satz 1 ohne Gewicht erfasst', undo, { label: 'Ändern', run: () => tapSet(it, 0) }, undefined, UNDO_SET_MS);
+			else if (why) showToast(checkQuestion(it, list[i]), undo, { label: 'Ändern', run: () => tapSet(it, i) }, undefined, UNDO_SET_MS);
+			else if (many > 1) showToast(`${shortName(it.name)}: Sätze ${before + 1}–${i + 1} erfasst`, undo, null, undefined, UNDO_SET_MS);
+			else showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : setLine(it, i, rec), undo, null, feier ? 'record' : undefined, UNDO_SET_MS);
+			setToastAt = toasts.current?.at ?? null;
 			placeToast();
 			setFx(it, i, e, feier);
 			if (restDue(items.filter((x) => !skipped(x.block)), it, list.length, isDone)) {
 				const next = nextAfterRest(items, it, isDone);
 				// Text der Mitteilung gemerkt: ±15 s plant sie mit demselben Text neu (Korrektur A21)
 				const body = next ? `Weiter mit ${shortName(next.name)}.` : 'Zeit für den nächsten Satz.';
-				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, body, title: restTitle(restCount++), ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}` } : {}) };
+				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, body, title: restTitle(restCount++), ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}`, from: next.id } : {}) };
 				schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title, body, url: '/einheit' });
 			} else if (isDone(it)) startTransition(stepIndexOf(it), was, feier);
 		}
@@ -820,7 +968,7 @@
 			const prev = before.filter((e) => e.template && e.template === plan.tplId && new Date(e.started) < new Date(entry.session.started)).at(-1);
 			if (prev && entry.session.kind === 'kraft') out.prevSets = prev.sets.filter(isWork).length;
 			const nx = nextPlanned({ plan: readNotify().plan, list: routines(catalog.templates), now: new Date(entry.session.started) });
-			if (nx) out.next = `${nx.label} · ${nx.routine.name}`;
+			if (nx) out.next = nextLine(nx); // L-T83: „Mi 8:00 · Ausdauer“, Tag nur einmal
 		} catch { /* nur Zusatz: ohne Daten keine Zeile */ }
 		return out;
 	}
@@ -846,11 +994,26 @@
 		if (it.tracking === 'bodyweight') return validReps(reps) ? { kg: 0, reps } : null;
 		return validKg(num(v.kg)) && validReps(reps) ? { kg: num(v.kg), reps } : null;
 	}
-	function showToast(text, undo, action = null, tone = undefined) {
-		clearTimeout(toastTimer);
+	function showToast(text, undo, action = null, tone = undefined, ms = undefined) {
 		toastTop = null;
-		toast = { text, undo, action, tone };
-		toastTimer = setTimeout(() => (toast = null), 5000);
+		toasts.show(text, undo, { action, tone, ms });
+	}
+	// Hinweis nach einem erfassten Satz (M-01): die nächste Handlung schließt ihn
+	let setToastAt = null;
+	/**
+	 * Jeder Tipp in der Einheit ist „die nächste Handlung“ (Capture, vor dem Knopf): beendet den Zustand „vorbei“ der
+	 * Pause (M-02) und schließt den Satz-Hinweis (M-01). Ohne Nebenwirkung: der Tipp erreicht seinen Knopf trotzdem.
+	 * Ausgenommen sind Tipps im Hinweis selbst (Rückgängig) und im Pausen-Panel (eigene Knöpfe).
+	 */
+	function onTapCapture(e) {
+		if (!s || s.ended || summary) return;
+		const t = e.target;
+		if (t?.closest?.('[data-undo-toast]')) return;
+		// Nur Nachsehen (Sheet öffnen, im Sheet tippen) und die Pause stellen sind keine Handlung am Satz: Rückgängig bleibt
+		// sichtbar (nie verstecken)
+		const look = t?.closest?.('[aria-haspopup="dialog"], [role="dialog"], [data-slot="sheet-content"], .rest');
+		if (!look && toasts.current && setToastAt != null && toasts.current.at === setToastAt) { toasts.dismiss(); setToastAt = null; }
+		if (restOver && !t?.closest?.('.rest button')) { s.rest = null; persist(); }
 	}
 	// Liegt der nächste Satz („antippen“) dort, wo der Hinweis unten erscheint (kompakte Karte: Satzraster der zweiten
 	// Übung am unteren Rand), steht der Hinweis oben unter der Kopfzeile statt über dem Satz (Review E8, G).
@@ -874,12 +1037,10 @@
 	}
 	// Ein neues Sheet mit eigener Aktion unten: der Hinweis des letzten Satzes läge sonst über „Erfassen“/„Übernehmen“
 	function closeToast() {
-		clearTimeout(toastTimer);
-		toast = null;
+		toasts.clear();
 	}
 	function undoToast() {
-		toast?.undo();
-		toast = null;
+		toasts.undo();
 		persist();
 	}
 
@@ -925,7 +1086,8 @@
 		for (const key of new Set(items.filter((x) => x.type === 'sets').map((x) => x.key))) {
 			const list = sessionSets(key);
 			if (!list.length) continue;
-			const idx = recordSetIndex(key, list.map((x) => x.set), history, trackingFn);
+			// Auffällige Sätze ohne „Stimmt“ zählen nicht als Bestwert (M-12); Index bleibt erhalten
+			const idx = recordSetIndex(key, list.map((x) => (x.set.check ? { ...x.set, kg: 0, reps: 0, seconds: 0 } : x.set)), history, trackingFn);
 			if (idx >= 0) out[`${list[idx].itemId}:${list[idx].i}`] = true;
 		}
 		return out;
@@ -1041,22 +1203,6 @@
 		persist();
 		plateFor = null;
 	}
-	function togglePlates(key, on) {
-		plateCfg = setPlateSetup(key, on ? plateDefault(exByKey[key]) : null);
-	}
-	function setPlateBase(key, v) {
-		const base = Math.min(300, Math.max(0, num(v)));
-		plateCfg = setPlateSetup(key, { ...setupOf(key), base });
-	}
-	const setPlateSides = (key, sides) => (plateCfg = setPlateSetup(key, { ...setupOf(key), sides }));
-	const pickStep = (key, kg) => (stepCfg = setLoadStep(key, kg));
-	/** „2,5 kg (2 × 1,25)“ */
-	const plateStepText = (key) => {
-		const setup = setupOf(key);
-		const min = Math.min(...plateCfg.avail);
-		return `${fmtKg(stepOf(key))} kg${setup.sides === 2 ? ` (2 × ${fmtKg(min)})` : ''}`;
-	};
-
 	/** Pause verlängern oder kürzen (±15 s); Mitteilung wird neu geplant. */
 	function adjustRest(sec) {
 		if (!s.rest) return;
@@ -1201,7 +1347,10 @@
 
 	function timerMinutes(it) {
 		if (!it) return 0;
-		return Math.round((s.timers[it.id] ? ranSec(it) : s.checks[it.id] ? secOf(it) : 0) / 60);
+		let sec = s.timers[it.id] ? ranSec(it) : s.checks[it.id] ? secOf(it) : 0;
+		// L-E19: Überzeit unter 1 min zählt beim Aufwärmen nicht mit (G); die Sollzeit gilt
+		if (roleOf(it) === 'warm' && sec > secOf(it) && sec - secOf(it) < 60) sec = secOf(it);
+		return Math.round(sec / 60);
 	}
 	const loggedSets = $derived(s ? Object.values(s.sets).reduce((a, l) => a + l.length, 0) : 0);
 	// Abschluss (N19): Kennzahlenzeile „64 min · 21/21 Sätze · Ausdauer 20 min“, Notiz als Akkordeon, feste Leiste
@@ -1237,7 +1386,7 @@
 		const sets = [];
 		for (const it of items.filter((x) => x.type === 'sets')) {
 			const n = {};
-			const add = (key, x, type) => sets.push({ key, set_no: (n[key] = (n[key] || 0) + 1), kg: x.kg, reps: x.reps, ...(x.seconds ? { seconds: x.seconds } : {}), type, failure: type !== 'warmup' && !!x.failure, rpe: type ? 0 : Number(x.rpe) || 0 });
+			const add = (key, x, type) => sets.push({ key, set_no: (n[key] = (n[key] || 0) + 1), kg: x.kg, reps: x.reps, ...(x.seconds ? { seconds: x.seconds } : {}), type, failure: type !== 'warmup' && !!x.failure, rpe: type ? 0 : Number(x.rpe) || 0, ...(!type && x.check ? { unsure: true } : {}) });
 			// Aufwärmsätze an einer vorher getauschten Übung („Gerät besetzt?“ nach dem Aufwärmen) bleiben bei ihr.
 			for (const [id, list] of Object.entries(s.warm || {})) {
 				const key = id === it.id ? (it.swappedFrom ?? it).key : id.startsWith(`${it.id}|`) ? id.slice(it.id.length + 1) : null;
@@ -1411,7 +1560,10 @@
 		initParts();
 		fetchStatsIfMissing();
 		if (s.step == null) { s.step = firstOpenStep(steps, isDone); persist(); }
+		// L-G01: Start bietet „Einheit beenden“ über /einheit?ende=letzte an, sonst fragt die Einheit selbst
+		if (forgotAt) { if (new URLSearchParams(location.search).get('ende') === 'letzte') endTraining(forgotAt); else menu = 'forgot'; }
 		refreshPush(); // App: heutige Erinnerung entfällt, sobald eine Einheit läuft
+		offerPush();
 		let unHr = () => {};
 		if (hrm.hrSupported() && hrm.savedDevice()) {
 			const resume = !!s.hr;
@@ -1453,7 +1605,9 @@
 		const iv = setInterval(() => {
 			now = Date.now();
 			if (s?.rest) warn('rest', s.rest.until, s.rest.total);
-			if (s?.rest && now >= s.rest.until) { const end = s.rest.until, text = restSpeech(s.rest); s.rest = null; persist(); ended(end, text); }
+			// M-02: Ende einmal melden, Pause bleibt als „vorbei“ stehen; nach 30 s ein zweiter Ton, danach keiner mehr (G)
+			if (s?.rest && !s.ended && !s.rest.rang && now >= s.rest.until) { const end = s.rest.until, text = restSpeech({ ...s.rest, next: restNextName || s.rest.next }); s.rest.rang = true; persist({ touch: false }); ended(end, text); }
+			if (s?.rest?.rang && !s.rest.rang2 && now >= s.rest.until + REMIND_MS) { s.rest.rang2 = true; persist({ touch: false }); if (endFresh((now - s.rest.until - REMIND_MS) / 1000) && fg()) beep('end'); }
 			for (const it of items) {
 				const t = s?.timers[it.id];
 				if (t?.since) warn(it.id, t.since + t.left * 1000, secOf(it));
@@ -1480,6 +1634,18 @@
 		}, 500);
 		// iOS gibt Web Audio erst nach einer Berührung frei: bei jedem Tipp entsperren (kostet nichts, wenn er schon läuft).
 		addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
+		addEventListener('click', onTapCapture, { capture: true });
+		// L-E22: Eingetipptes sofort sichern – gedrosselt beim Tippen, sofort beim Verlassen der Seite
+		let typing = 0;
+		const onInput = (e) => {
+			if (!s || summary || !e.target?.matches?.('input, textarea')) return;
+			clearTimeout(typing);
+			typing = setTimeout(() => { typing = 0; if (s) persist(); }, 400);
+		};
+		const onHide = (e) => { if ((e.type === 'pagehide' || document.visibilityState === 'hidden') && s && !summary && typing) { clearTimeout(typing); typing = 0; persist(); } };
+		addEventListener('input', onInput, true);
+		addEventListener('pagehide', onHide);
+		document.addEventListener('visibilitychange', onHide);
 		// iOS/WebKit: Ändert sich die Seitenhöhe, während gescrollt ist (Gerätewahl klappt zu, Panel, Knöpfe), bleibt die feste
 		// Schrittleiste manchmal an der alten Stelle mitten im Bild stehen (Rückmeldung 9. 12. 2026). Danach die Scrollposition
 		// auf das neue Maximum setzen und die Leiste einmal neu anordnen lassen.
@@ -1504,7 +1670,7 @@
 		const onScroll = () => { if (!compact && scrollY > 64) compact = true; else if (compact && scrollY < 8) compact = false; };
 		addEventListener('scroll', onScroll, { passive: true });
 		const releaseWake = keepAwake();
-		return () => { navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); unPlates(); unSteps(); releaseWake(); unHr(); clearTimeout(toastTimer); };
+		return () => { navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); removeEventListener('click', onTapCapture, { capture: true }); removeEventListener('input', onInput, true); removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); clearTimeout(typing); unPlates(); unSteps(); releaseWake(); unHr(); toasts.clear(); };
 	});
 </script>
 
@@ -1517,12 +1683,17 @@
 		<a class="icon" href="/" aria-label="Zur Startseite, die Einheit läuft weiter"><ChevronLeft /></a>
 		<div class="ttl">
 			<h1 class="rn">{plan.name}</h1>
-			<span class="sub"><span class="stepinfo">{s.ended ? 'beendet' : progressText(prog)}</span>{#if s.hr}<button class="hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={beltProblem} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `Puls ${liveBpm}${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''} – Pulsgurt` : `Kein Puls: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text} – Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{liveBpm}{:else}<HeartOff class="hr-off" aria-hidden="true" />{beltProblem ? 'Gurt?' : '–'}{/if}</button>{/if}</span>
+			<!-- Zeile 2 (L-E23): „Kein Netz“ (L-E02), Fortschritt (L-E33), „gekürzt auf …“ (L-E32); bei Platzmangel weicht zuerst „auf … min“ -->
+			<span class="sub">{#if !net.online}<button class="netoff" aria-expanded={netOpen} aria-controls="netbub" onclick={() => (netOpen = !netOpen)}><WifiOff aria-hidden="true" />Kein Netz</button>{/if}<span class="stepinfo">{s.ended ? 'beendet' : progressText(prog)}</span>{#if plan.budget && !s.ended}<span class="cut">gekürzt<span class="cutto">{' '}auf {plan.budget.to}{'\u00a0'}min</span></span>{/if}{#if s.hr}<button class="hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={beltProblem} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `${liveBpm} – Puls vom Gurt${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : beltProblem ? `Gurt? – Pulsgurt verbinden: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text}` : `– Kein Puls: ${hrm.beltStatus(hr.state).text}, Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{liveBpm}{:else}<HeartOff class="hr-off" aria-hidden="true" />{beltProblem ? 'Gurt?' : '–'}{/if}</button>{/if}</span>
 		</div>
-		<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="{fmt(elapsed)}{!s.clock.since && !s.ended ? ' pausiert' : ''} – Steuerung öffnen">
-			<span class="num">{fmt(elapsed)}</span>
-			<Ellipsis class="ic" aria-hidden="true" />
-		</button>
+		<div class="hbtns">
+			<button class="clock" class:paused={!s.clock.since && !s.ended} onclick={() => (menu = 'menu')} aria-haspopup="dialog" aria-label="{fmt(elapsed)}{!s.clock.since && !s.ended ? ' pausiert' : ''} – Steuerung öffnen">
+				<span class="num">{fmt(elapsed)}</span>
+				<Ellipsis class="ic" aria-hidden="true" />
+			</button>
+			{#if !s.ended && restMode !== 'done'}<button class="endhead" onclick={askEnd} aria-haspopup="dialog">Beenden</button>{/if}
+		</div>
+		{#if netOpen && !net.online}<p class="tl-bubble netbub" id="netbub">Sätze sind sicher gespeichert. Das Pausenende meldet sich nur bei offener App, andere Geräte sehen den Stand später.</p>{/if}
 		<div class="prog" role="progressbar" aria-label="Fortschritt der Einheit" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(prog.pct * 100)} aria-valuetext="{Math.round(prog.pct * 100)} %, {progressText(prog)}, {prog.done} von {prog.total} Schritten erledigt">
 			{#each prog.steps as p, i (p.id)}
 				{#if !p.skipped}<span class="seg" data-seg={p.id} class:cur={i === stepIdx && !s.ended} class:full={p.done} style:flex-grow={p.weight}><i style:transform="scaleX({p.frac})"></i></span>{/if}
@@ -1530,7 +1701,7 @@
 		</div>
 	</header>
 
-	<main bind:this={mainEl} class:focus={!s.ended} class:finmain={!!s.ended} class:resting={restLeft > 0}>
+	<main bind:this={mainEl} class:focus={!s.ended} class:finmain={!!s.ended} class:resting={restShown} class:signal={restMode === 'over' || restMode === 'done'}>
 		{#if !s.ended}
 		{#if cur}
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
@@ -1541,7 +1712,7 @@
 				<p class="crumb"><span class="cl"><span>{[crumbName(cur, titleOf(cur)), cur.group ? `${cur.items.length} Übungen im Wechsel` : ''].filter(Boolean).join(' · ')}</span>{#if bh}<InfoButton small class={firstOfBlock(stepIdx) ? 'bhinfo first' : 'bhinfo'} label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span><em>{stepMinutes(cur)} min</em></p>
 				<!-- Supersatz: kurzer Titel, die Namen stehen auf den Karten darunter (sonst vier Zeilen, das zweite Raster
 				     rutscht unter die Leiste; UX-Prüfung E1) -->
-				<h2 id="step-title">{cur.group ? `Supersatz ${cur.group}` : titleOf(cur)}</h2>
+				<h2 id="step-title" class:long={(cur.group ? 12 : titleOf(cur).length) >= 14}>{cur.group ? `Supersatz ${cur.group}` : titleOf(cur)}</h2>
 				{#if bh && bhOpen[cur.id]}<p class="tl-bubble bhbub" id="bhint-{cur.id}">{bh}</p>
 				{:else if bh && firstOfBlock(stepIdx)}<p class="bhint">{bh}</p>{/if}
 				{#if skippable(blocks.find((b) => b.id === cur.blockId), plan.kind) && (skipped(cur.blockId) || !begun(cur.blockId))}
@@ -1564,7 +1735,7 @@
 							{#if it.group && cur.group}<span class="tag"><span class="sr-only">Supersatz{' '}</span>{it.group}</span>{/if}
 							<div class="ttl2">
 								<!-- Einzelübung: der Name steht schon als Titel darüber, auf der Karte nur für Screenreader (E12) -->
-								<h3 class:sr-only={!cur.group && cur.items.length === 1 && cardName(it) === titleOf(cur)}>{cardName(it)}</h3>
+								<h3 class:sr-only={!cur.group && cur.items.length === 1 && cardName(it) === titleOf(cur)}>{#if cardSuffix(it)}<span class="sr-only">{titleOf(cur)}{', '}</span>{cardSuffix(it)}{:else}{cardName(it)}{/if}</h3>
 								{#if it.swappedFrom}<p class="swapped"><ArrowLeftRight aria-hidden="true" /> statt {it.swappedFrom.name}</p>{/if}
 								{#if isSets}
 									<p class="plan">{#if it.tracking === 'assisted'}Gegengewicht{' · '}{/if}{targetText(it.sets, it.reps, it.tracking)}{#if hintParts.sides.has(it.name)}{' je Seite'}{/if}{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {pauseLabel(it.rest).replace(" ", " ")} Pause{/if}{#if flag}{' '}<!-- Meiden/Klären als Markierung unter dem Namen, nie in der Hinweiszeile (N18): die Reserve-Frage verdrängt sie nie.
@@ -1617,7 +1788,7 @@
 										{#if taken}
 											<span class="ok-mark"><Check aria-hidden="true" />übernommen</span>
 										{:else}
-											<button class="secondary" onclick={() => applyHint(it, h)} aria-label="Übernehmen: {h.type === 'down' ? 'Rückstufung' : 'Steigerung'} für {it.name}, {hintValue(h)}">Übernehmen</button>
+											<button class="secondary" onclick={() => applyHint(it, h)} aria-label="Übernehmen: {h.type === 'down' ? 'Rückstufung' : h.type === 'hold' ? 'Wiedereinstieg' : 'Steigerung'} für {it.name}, {hintValue(h)}">Übernehmen</button>
 										{/if}
 									</div>
 								{:else if line === 'tip'}
@@ -1659,11 +1830,14 @@
 										<button class="addkg" onclick={() => addKg(it)}><Plus aria-hidden="true" />Gewicht</button>
 									{/if}
 								{:else}
+									<!-- Gewichtsbezug über der Zeile (L-E05, Variante B): „Gewicht je Hantel“ -->
+									{@const wl = it.tracking === 'bodyweight' ? '' : loadLabel(exByKey[it.key] ?? it, it.tracking)}
+									{#if wl}<p class="loadlbl" id="ll-{it.id}">{wl}</p>{/if}
 									<div class="steppers" class:one={it.tracking === 'bodyweight'}>
 										{#if it.tracking !== 'bodyweight'}
 											<div class="row">
 												<button class="st" aria-label="Gewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}><Minus /></button>
-												<label class="fld"><input inputmode="decimal" placeholder="0" bind:value={inp.kg} onchange={persist} aria-label="Gewicht {it.name}" /><span class="unit" aria-hidden="true">{UNIT.kg}</span></label>
+												<label class="fld"><input inputmode="decimal" placeholder="0" bind:value={inp.kg} onchange={persist} aria-label="Gewicht {it.name}" aria-describedby={wl ? `ll-${it.id}` : undefined} /><span class="unit" aria-hidden="true">{UNIT.kg}</span></label>
 												<button class="st" aria-label="Gewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}><Plus /></button>
 											</div>
 										{/if}
@@ -1682,25 +1856,38 @@
 								<WarmupRow list={warmOf(it)} name={it.name} ontap={(i) => tapWarm(it, i)} onremove={() => removeWarmups(it)} />
 							{/if}
 							{@const plus = plusOf(it)}
-							<div class="setrow" class:plus={!!plus}>
-								<div class="sets" style="--n:{Math.min(it.sets, 4)}">
-									{#each Array(it.sets) as _, i (i)}
+							{@const more = setsOf(it).filter(Boolean).length >= it.sets}
+							<div class="setrow" class:plus={plus && !more}>
+								<div class="sets" style="--n:{Math.min(setCount(it), 4)}">
+									{#each Array(setCount(it)) as _, i (i)}
 										{@const x = setsOf(it)[i]}
 										{@const best = !!x && !!recordMarks[`${it.id}:${i}`]}
 										{@const up = !x && nextUp?.id === it.id && nextUp.index === i}
-										<button class="set" class:best class:next={up} aria-pressed={!!x} data-set="{it.id}:{i}" aria-label={setAria(it, i, x, best)} onclick={(e) => tapSet(it, i, e)}>
-											<span>{#if best}<Trophy class="setok" aria-hidden="true" />{:else if x}<Check class="setok" aria-hidden="true" />{/if}Satz {i + 1}</span>
-											{#if x}
-												<small>{formatSet(x, it.tracking)}</small>
-												{#if effortText(x)}<small class="eff">{effortText(x)}</small>{/if}
-												{#if x.drops?.length}<small class="eff">{dropLine(x, it.tracking)}</small>{/if}
-											{:else if up}<small>antippen</small>{/if}
-										</button>
+										{@const added = !x && i >= it.sets && i === setCount(it) - 1}
+										<div class="setcell">
+											<button class="set" class:best class:next={up} class:later={!x && !up} class:check={!!x?.check} aria-pressed={!!x} data-set="{it.id}:{i}" aria-label={setAria(it, i, x, best) + (x?.check ? ', prüfen' : '')} onclick={(e) => tapSet(it, i, e)}>
+												<span>{#if best}<Trophy class="setok" aria-hidden="true" />{:else if x}<Check class="setok" aria-hidden="true" />{/if}Satz {i + 1}</span>
+												{#if x}
+													<small>{formatSet(x, it.tracking)}</small>
+													{#if x.check}<small class="chk">{x.check === 'nokg' ? 'ohne Gewicht · prüfen' : 'prüfen'}</small>
+													{:else if effortText(x)}<small class="eff">{effortText(x)}</small>{/if}
+													{#if x.drops?.length}<small class="eff">{dropLine(x, it.tracking)}</small>{/if}
+												{:else if up}<small>antippen</small>{/if}
+											</button>
+											{#if added}<button class="unadd" aria-label="Satz {i + 1} entfernen" onclick={() => removeAdded(it)}><X aria-hidden="true" /></button>{/if}
+										</div>
 									{/each}
 								</div>
-								{#if plus}
-									<!-- Geht gerade nichts, öffnet „+“ kein Sheet ohne Handlung, sondern sagt in einer Blase, ab wann es geht -->
-									<button class="plusbtn" class:none={plus.none} aria-haspopup={plus.none ? undefined : 'dialog'} aria-disabled={plus.none ? 'true' : undefined} aria-expanded={plus.none ? plusWhyOpen === it.id : undefined} aria-controls={plus.none && plusWhyOpen === it.id ? `plus-${it.id}` : undefined} aria-label="Aufwärm- oder Drop-Satz zu {it.name}" onclick={() => openPlus(it)}><Plus /></button>
+								{#if more}
+									<!-- L-E10: „+ Satz“ unter dem Raster, sobald die geplanten Sätze stehen (vorher hielte die Zeile im Supersatz die Partnerkarte unter der Leiste, N18) -->
+									<div class="addrow">
+										<button class="addset" onclick={() => addSet(it)} aria-label="Satz: weiteren Satz zu {it.name} anlegen"><Plus aria-hidden="true" />Satz</button>
+										{#if plus}
+											<button class="tl-textbtn plusbtn" class:none={plus.none} aria-haspopup={plus.none ? undefined : 'dialog'} aria-disabled={plus.none ? 'true' : undefined} aria-expanded={plus.none ? plusWhyOpen === it.id : undefined} aria-controls={plus.none && plusWhyOpen === it.id ? `plus-${it.id}` : undefined} aria-label="Aufwärm-/Drop-Satz zu {it.name}" onclick={() => openPlus(it)}>Aufwärm-/Drop-Satz</button>
+										{/if}
+									</div>
+								{:else if plus}
+									<button class="pluscol" class:none={plus.none} aria-haspopup={plus.none ? undefined : 'dialog'} aria-disabled={plus.none ? 'true' : undefined} aria-expanded={plus.none ? plusWhyOpen === it.id : undefined} aria-controls={plus.none && plusWhyOpen === it.id ? `plus-${it.id}` : undefined} aria-label="Aufwärm-/Drop-Satz zu {it.name}" onclick={() => openPlus(it)}><Plus aria-hidden="true" /></button>
 								{/if}
 							</div>
 							{#if plus?.none && plusWhyOpen === it.id}<p class="tl-bubble" id="plus-{it.id}">{plusWhy(plus)}</p>{/if}
@@ -1735,6 +1922,13 @@
 								{@const cf = cardFields(p.device, p, ranTimer(it))}
 								{@const goal = s.checks[it.id] ? '' : goalFor(it, p)}
 								{#if goal}<p class="goalline" data-goal={it.id}><Target aria-hidden="true" /><span>Ziel heute: {goal}</span></p>{/if}
+								<!-- L-E03: Ø Puls gleich am Gerät, ab Start des Timers; bei „Zeit um“ hervorgehoben -->
+								{#if ranTimer(it)}
+									<div class="hrfield" class:due={overSec(it) >= 1 || !!s.checks[it.id]}>
+										{#if overSec(it) >= 1}<p class="hintline">Jetzt Werte vom Gerät ablesen</p>{/if}
+										<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="vom Gerät" /><span class="mute">/min</span></label>
+									</div>
+								{/if}
 								{#if cf.length}
 									{@const sug = timer(it).since ? null : suggestionFor(p, cf)}
 									{#if sug}
@@ -1753,6 +1947,8 @@
 							{@const mins = Math.round(secOf(it) / 60)}
 							{@const over = overSec(it)}
 							{@const atMax = !timer(it).since && left <= 0 && ranSec(it) >= MAX_SECONDS}
+							<!-- M-02 beim Timer: „Zeit um“ steht über dem Ring (L-E01), bleibt bis zur nächsten Handlung am Timer -->
+							{#if over >= 1 && !atMax && timer(it).since}<p class="timeup" data-over={it.id} role="status">Zeit um{#if thenIdx >= 0}{' · '}weiter mit {titleOf(steps[thenIdx])}{/if}{' · '}{sinceText(over)}</p>{/if}
 							<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since} class:ending={!!timer(it).since && left > 0 && left <= TIMER_ENDING_SEC}>
 								<div class="dial">
 									<svg viewBox="0 0 120 120" aria-hidden="true">
@@ -1769,8 +1965,8 @@
 									<button class="box" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt: {it.name}" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 								</div>
 							</div>
-							{#if over >= 1 && !atMax && timer(it).since}<p class="hintline overline" data-over={it.id}>Sollzeit erreicht – die Zeit zählt weiter, bis du pausierst oder weitergehst.</p>
-							{:else if over >= 60 && !atMax}<p class="hintline overline" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins} min – im Abschluss kannst du das bestätigen.</p>{/if}
+							{#if over >= 1 && !atMax && timer(it).since}<p class="hintline overnote">Die Zeit zählt weiter, bis du pausierst oder weitergehst.</p>
+							{:else if over >= 60 && !atMax}<p class="hintline overnote" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins} min – im Abschluss kannst du das bestätigen.</p>{/if}
 							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60} min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“.{/if}</p>{/if}
 							{#if durOpen[it.id]}
 								<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
@@ -1809,7 +2005,7 @@
 			{#if nextStep}
 				<button class="nav next" data-mode={nextMode} class:primary={nextMode === 'next' && !restOn} onclick={() => { previewFrom = nextMode === 'preview' ? cur.id : null; go(stepIdx + 1); }} aria-label="{NEXT_LABELS[nextMode]}: nächster Schritt">{#if nextMode === 'preview'}<Eye aria-hidden="true" />{/if}{#if !(restOn && nextMode === 'next')}{NEXT_LABELS[nextMode]}{/if}{#if nextMode !== 'preview'}<ChevronRight aria-hidden="true" />{/if}</button>
 			{:else}
-				<button class="nav next endbtn" class:primary={stepDone(cur) && !restOn} onclick={() => (menu = 'end')}>Beenden</button>
+				{#if restMode !== 'done'}<button class="nav next endbtn" class:primary={stepDone(cur) && !restOn} onclick={askEnd}>Beenden</button>{/if}
 			{/if}
 		</nav>
 		{:else}
@@ -1818,7 +2014,14 @@
 			<!-- Kennzahlenzeile (N19): Dauer · Sätze x/y · Ausdauer -->
 			<p class="kpis">{#each finKpis as k, i (k)}{#if i}{' · '}{/if}<span>{k}</span>{/each}</p>
 			{#if plan.kind === 'kraft' && !loggedSets}<p class="nokraft" role="note">Kein Satz erfasst: Die Einheit zählt nicht als Kraft.</p>{/if}
+			<!-- M-12: auffällige Sätze stehen sichtbar im Abschluss; erst „Stimmt“ macht sie zum Bestwert -->
+			{#each checkList as c (`${c.it.id}:${c.i}`)}
+				<div class="checkq" role="note"><p>{shortName(c.it.name)}, Satz {c.i + 1}: {c.x.check === 'nokg' ? 'ohne Gewicht · prüfen' : `${formatSet(c.x, c.it.tracking)} prüfen`}</p><button onclick={() => confirmSet(c.it, c.i)}>Stimmt</button><button onclick={() => tapSet(c.it, c.i)}>Ändern</button></div>
+			{/each}
 			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to} min</p>{/if}
+			<!-- L-G01: Ende einer vergessenen Einheit steht auf der letzten Eingabe und lässt sich ändern -->
+			{#if forgotAt}<p class="endline">Ende {clockText(Date.parse(s.ended))}{' · '}<label class="tl-textbtn">Ändern<input class="endin" type="datetime-local" min={localInput(Date.parse(s.startedAt))} max={localInput(Date.now())} value={localInput(Date.parse(s.ended))} onchange={(e) => setEnd(e.currentTarget.value)} aria-label="Ändern: Ende der Einheit" /></label></p>{/if}
+			{#if pushSetup}<p class="mute">Pausenende auch bei gesperrtem Handy melden? <a class="tl-textbtn" href="/einstellungen#mitteilungen">Mitteilungen einrichten</a></p>{/if}
 			{#if hrSum}
 				<p class="hrsum" role="status"><Heart aria-hidden="true" />Puls Ø {hrSum.avg} · max {hrSum.max}{' '}/min{zones ? ` · ${hrSum.zones.z2} min im Ausdauer-Puls, ${hrSum.zones.above} min darüber` : ''}</p>
 			{/if}
@@ -1893,24 +2096,36 @@
 	</main>
 
 	<!-- Über Leiste bzw. Pausen-Panel; bei offenem Sheet (Übersicht, Steuerung …) stellt sich UndoToast selbst über dessen Oberkante -->
-	<UndoToast {toast} up={restLeft > 0 && !overview} bottom={TOAST_BOTTOM + Math.max(0, restH - REST_BASE_H)} top={toastTop} onundo={undoToast} onaction={actToast} />
+	<UndoToast {toast} up={restShown && !overview} bottom={TOAST_BOTTOM + Math.max(0, restH - REST_BASE_H)} top={toastTop} onundo={undoToast} onaction={actToast} />
 
-	<div class="rest" class:show={restLeft > 0} class:ending={restEnding && restLeft > 0} bind:this={restPanel} bind:clientHeight={restH} inert={!(restLeft > 0)} aria-hidden={!(restLeft > 0)}>
-		{#if s.rest?.done}<p class="rdone"><Check aria-hidden="true" />Geschafft: {s.rest.done}</p>{/if}
-		<div class="rtop">
-			<span class="num" aria-live="polite">Pause {fmt(restLeft)}</span>
-			<div class="rb"><span bind:this={rbEl} style:transform="scaleX({s.rest ? Math.min(1, restLeft / s.rest.total) : 0})"></span></div>
-		</div>
-		{#if restEnding && restLeft > 0}<p class="rnext">{#if s.rest?.next}Weiter mit <b>{s.rest.next}</b>{:else}Gleich vorbei.{/if}</p>
-		{:else if s.rest?.next}<p class="rnext">Gleich: <b>{s.rest.next}</b></p>{/if}
-		<div class="rbtns">
-			<button onclick={() => adjustRest(-15)} aria-label="−15 s: Pause kürzer">−15 s</button>
-			<button onclick={() => adjustRest(15)} aria-label="+15 s: Pause länger">+15 s</button>
-			<button class="skip primary" onclick={skipRest} aria-label={s.rest?.step ? `Weiter zu ${s.rest.next}` : undefined}>Weiter</button>
-		</div>
+	<!-- Ansage nur bei Start, 10 s vor Ende und Ende (L-E34); die Ziffern selbst sind nicht live -->
+	<p class="sr-only" aria-live="polite">{restSay}</p>
+	<div class="rest" data-mode={restMode} class:show={restShown} class:ending={restEnding && restLeft > 0} class:over={restMode === 'over' || restMode === 'done'} bind:this={restPanel} bind:clientHeight={restH} inert={!restShown} aria-hidden={!restShown}>
+		{#if restMode === 'done'}
+			<p class="rlos">Geschafft: {s.rest?.done || titleOf(steps[steps.length - 1])}</p>
+			<button class="skip primary" onclick={() => endTraining()}>{LIVE_END}</button>
+		{:else if restMode === 'over'}
+			<p class="rlos">Los: {restNextName || 'nächster Satz'}</p>
+			<p class="rsince">{sinceText(restSince)}</p>
+			{#if restStep}<button class="skip primary" onclick={skipRest} aria-label="Zu {titleOf(restStep)}: nächster Schritt">Zu {titleOf(restStep)}</button>
+			{:else}<button class="skip primary" onclick={clearRest}>Weiter</button>{/if}
+		{:else}
+			{#if s.rest?.done}<p class="rdone"><Check aria-hidden="true" />Geschafft: {s.rest.done}</p>{/if}
+			<div class="rtop">
+				<span class="num">Pause {restClock(restLeft)}</span>
+				<div class="rb"><span bind:this={rbEl} style:transform="scaleX({s.rest ? Math.min(1, restLeft / s.rest.total) : 0})"></span></div>
+			</div>
+			{#if restMode === 'pre' && restNextName}<p class="rnext">Weiter mit <b>{restNextName}</b></p>
+			{:else if restNextName}<p class="rnext">Gleich: <b>{restNextName}</b></p>{/if}
+			<div class="rbtns">
+				<button onclick={() => adjustRest(-15)} aria-label="−15 s: Pause kürzer">−15 s</button>
+				<button onclick={() => adjustRest(15)} aria-label="+15 s: Pause länger">+15 s</button>
+				<button class="skip primary" onclick={skipRest} aria-label={restStep ? `Weiter zu ${titleOf(restStep)}` : undefined}>Weiter</button>
+			</div>
+		{/if}
 	</div>
 
-	<OverviewSheet open={overview} budget={plan.budget} rows={ovRows} onpick={(i) => { go(i); overview = false; }} onend={() => { overview = false; menu = 'end'; }} onclose={() => (overview = false)} />
+	<OverviewSheet open={overview} budget={plan.budget} rows={ovRows} onpick={(i) => { go(i); overview = false; }} onend={() => { overview = false; askEnd(); }} onclose={() => (overview = false)} />
 
 	<BottomSheet open={!!histFor} onclose={closeHist} title={histView?.name ?? ''}>
 		{#if histView}
@@ -1932,41 +2147,31 @@
 					<textarea rows="2" maxlength="300" bind:value={histView.note} placeholder="z.&nbsp;B. Sitz Stufe&nbsp;4, Griff weit"></textarea>
 				</label>
 				{/if}
-				{#if histView.tracking === 'weight_reps'}
-					{@const setup = setupOf(histView.key)}
-					<h3 class="sec tl-card-title" id="platesec">Scheibenrechner</h3>
-					<SettingRow class="tgl" title="Mit Scheiben beladen" checked={!!setup} onchange={(e) => togglePlates(histView.key, e.currentTarget.checked)} />
-					{#if setup}
-						<NumStepper value={kgIn(setup.base)} step={2.5} max={300} label="Leergewicht (kg)" name="Leergewicht {histView.name}" onchange={(v) => setPlateBase(histView.key, v)} />
-						<p class="mute">Stange oder Schlitten; zählst du ihn nicht mit, 0.</p>
-						<Segment options={SIDES_OPTS} value={setup.sides} label="Beladen" onchange={(n) => setPlateSides(histView.key, n)} />
-						<p class="mute">Schritt aus den Scheiben: {plateStepText(histView.key)}</p>
-					{/if}
-				{/if}
-				{#if (histView.tracking === 'weight_reps' && !setupOf(histView.key)) || histView.tracking === 'assisted'}
-					{@const cur = stepOf(histView.key)}
-					<h3 class="sec tl-card-title" id="stepsec">Kleinster Gewichtsschritt</h3>
-					<div class="stepchips" role="radiogroup" use:radioGroup aria-labelledby="stepsec">
-						{#each STEP_CHOICES as c (c)}
-							<Chip glow={false} checked={cur === c} label="{fmtKg(c)} kg{c === DEFAULT_STEP ? ' (Standard)' : ''}" onclick={() => pickStep(histView.key, c)}>{fmtKg(c)}</Chip>
-						{/each}
-					</div>
-					<p class="mute">Steckgewicht oder Hantelsprung am Gerät. Danach richtet sich der Steigerungsvorschlag.</p>
-				{/if}
-				{#if !histView.locked}<button class="primary" onclick={saveNote}>Notiz speichern</button>{/if}
-				<button onclick={closeHist}>Schließen</button>
-			
 		{/if}
 	</BottomSheet>
 
-	<MoreSheet open={!!moreFor} view={moreView} note={moreView ? notes[moreView.key] : ''} plates={moreView?.tracking === 'weight_reps'} step={!!moreView && ((moreView.tracking === 'weight_reps' && !setupOf(moreView.key)) || moreView.tracking === 'assisted')} onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} onclose={() => (moreFor = null)} />
+	<MoreSheet open={!!moreFor} view={moreView} note={moreView ? notes[moreView.key] : ''} noteLocked={exNotes.locked()} onnote={(t) => moreView && keepNote(moreView.key, t)} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'} onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} ongear={() => { gearFor = moreView; moreFor = null; }} onclose={() => (moreFor = null)} />
+	<!-- L-Z01: Scheiben und Gewichtsschritt im selben Sheet wie in den Einstellungen (GearSheet), eine Ebene ab ⋯ -->
+	<GearSheet open={!!gearFor} ex={gearFor} onclose={() => (gearFor = null)} />
 
 	<PlusSheet open={!!plusFor} view={plusView} onwarm={plusWarm} ondrop={plusDrop} onclose={() => (plusFor = null)} />
+
+	<!-- L-E08: Fehltipp auf einen späteren Satz abfangen (Variante A) -->
+	<BottomSheet open={!!skipAsk} onclose={() => (skipAsk = null)} title={skipView ? `Sätze ${skipView.from + 1} bis ${skipView.i + 1} mit ${skipView.text} erfassen?` : ''}>
+		{#if skipView}
+			<button class="primary" onclick={() => { const { it, i } = skipAsk; skipAsk = null; tapSet(it, i, null, true); }}>{skipView.i - skipView.from + 1} Sätze erfassen</button>
+			<button onclick={() => { const { it, from } = skipAsk; skipAsk = null; tapSet(it, from, null, true); }}>Nur Satz {skipView.from + 1}</button>
+		{/if}
+	</BottomSheet>
 
 	<BottomSheet open={!!editSet} onclose={() => (editSet = null)} title={editView ? `${editView.kind === 'warm' ? 'Aufwärmsatz' : 'Satz'} ${editView.i + 1} ändern` : ''}>
 		{#if editView}
 				{@const t = editView.it.tracking}
 				<p class="mute">{editView.it.name}</p>
+				{#if editView.check}
+					<!-- M-12: Frage zum auffälligen Satz oben, „Stimmt“ bestätigt ohne Änderung -->
+					<div class="checkq" role="note"><p>{editView.check}</p><button onclick={() => { confirmSet(editView.it, editView.i); editSet = null; }}>Stimmt</button></div>
+				{/if}
 				<div class="steppers">
 					{#if t === 'time'}
 						<div class="stepper">
@@ -2050,15 +2255,14 @@
 	<BottomSheet open={beltOpen} onclose={() => (beltOpen = false)} title="Pulsgurt" class="beltsheet">
 		{#if hrm.savedDevice()}<p class="mute">{hrm.savedDevice().name}</p>{/if}
 		<BeltStatus status={hr.state} bpm={liveBpm} zone={liveZone ? ZONE_LABEL[liveZone] : ''} error={hrError?.text} relink={hrError?.relink} onrestart={() => startBelt(true)} />
-		<button onclick={() => (beltOpen = false)}>Schließen</button>
 	</BottomSheet>
 
-	<ControlSheet open={!!menu} view={menuView} time={fmt(elapsed)} ended={!!s.ended} running={!!s.clock.since} progress={progressText(prog)} openNames={menu ? openNames() : []} onview={(v) => (menu = v)} onend={endTraining} ondiscard={discard} onresume={resumeTraining} ontoggle={toggleClock} onclose={() => (menu = null)} />
+	<ControlSheet open={!!menu} view={menuView} time={fmt(elapsed)} ended={!!s.ended} running={!!s.clock.since} progress={progressText(prog)} openNames={menu ? openNames() : []} empty={emptySession} {cardioMin} lastAt={forgotAt ? clockText(forgotAt) : ''} lastDay={forgotAt ? dayText(forgotAt) : ''} onview={(v) => (menu = v)} onend={() => endTraining()} onendlast={() => endTraining(forgotAt)} ondiscard={discard} onresume={resumeTraining} ontoggle={toggleClock} onclose={() => (menu = null)} />
 {/if}
 
 <style>
 	.bar {
-		position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+		position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px 10px; align-items: center;
 		padding: calc(8px + env(safe-area-inset-top)) 16px 10px; margin-top: calc(-1 * env(safe-area-inset-top));
 		background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 		border-bottom: 1px solid var(--line);
@@ -2070,12 +2274,32 @@
 	/* Routinenname Inter 700 16 px, höchstens 2 Zeilen statt abgeschnitten (design.md Einheit-Kopfleiste, Korrektur B5) */
 	.ttl .rn { margin: 0; font: 700 var(--fs-lg)/1.2 var(--font-sans); text-transform: none; letter-spacing: normal; color: inherit; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 	.ttl .sub { display: flex; gap: 6px; align-items: baseline; font-size: var(--fs-sm); color: var(--mute); }
-	.ttl .stepinfo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.ttl .stepinfo { white-space: nowrap; }
+	.ttl .sub { flex-wrap: nowrap; min-width: 0; overflow: hidden; }
+	.cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+	@media (max-width: 380px) {
+		.cutto { display: none; }
+		/* 360 px: „Beenden“ neben der Uhr ließe dem Titel unter 70 px; Uhr ohne ⋯, engere Abstände */
+		.bar { padding-inline: 12px; column-gap: 6px; }
+		.hbtns { gap: 4px; }
+		.clock { padding: 0 8px; }
+		.clock :global(.ic) { display: none; }
+		.endhead { padding: 0 6px; }
+		.ttl .rn { font-size: var(--fs-base); }
+	}
+	.netoff { display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 32px; padding: 0 6px; margin: -6px 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; }
+	.netoff::after { content: ''; position: absolute; inset: -6px 0; }
+	.netoff { position: relative; }
+	.netoff :global(svg) { width: 14px; height: 14px; }
+	.netbub { grid-column: 1 / -1; margin: 0; }
+	.hbtns { display: flex; gap: 6px; align-items: center; }
+	/* L-E23: „Beenden“ als Outline-Textknopf neben der Uhr (Satzschrift, 44 px) */
+	.endhead { min-height: 44px; padding: 0 10px; background: transparent; color: var(--ink); border: 1px solid var(--control-border); border-radius: var(--radius-control); font-size: var(--fs-md); font-weight: 600; }
 	.pp { width: 44px; padding: 0; border-radius: 50%; font-size: var(--fs-sm); color: var(--primary-ink); background: var(--soft); border: 1px solid var(--control-border); }
 	.pp.paused { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 	.bar.compact { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 6px; }
 	.bar.compact .ttl .rn { font-size: var(--fs-base); }
-	.bar.compact .ttl .stepinfo { display: none; }
+	.bar.compact .ttl .stepinfo, .bar.compact .ttl .cut { display: none; }
 	.bar.compact .clock { min-height: 44px; }
 	.bar.compact .clock .num { font-size: 22px; }
 	.hrv :global(svg) { width: 13px; height: 13px; margin-right: 2px; fill: currentColor; }
@@ -2111,7 +2335,9 @@
 		.crumb :global(.bhinfo.first) { display: inline-grid; }
 		.bhint { display: none; }
 	}
-	.step h2 { font: 700 30px/1.1 var(--disp); margin: 4px 0 0; overflow-wrap: anywhere; }
+	.step h2 { font: 700 30px/1.1 var(--disp); margin: 4px 0 0; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+	/* L-E30: ab 14 Zeichen eine Stufe kleiner (Titeltreppe), Silbentrennung über lang="de" */
+	.step h2.long { font-size: 24px; }
 	/* Vorschau auf den nächsten Schritt (9. 12. 2026): flache Karte, Antippen springt hin */
 	.then { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: var(--row-min-sub); margin-top: 16px; padding: var(--card-pad); text-align: left; background: var(--card); color: var(--foreground); border: var(--card-border-width, 1px) solid var(--border); border-radius: var(--card-radius); font: inherit; }
 	.then .ti { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-control); background: var(--icon-soft); color: var(--icon); }
@@ -2221,6 +2447,17 @@
 	.acts button span { min-width: 0; line-height: 1.15; text-wrap: balance; }
 	.acts button[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.hintline { margin: 0; font-size: var(--fs-sm); color: var(--mute); }
+	.hrfield { display: grid; gap: 4px; margin: 6px 0; }
+	.hrfield label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); }
+	.hrfield input { width: 6em; min-height: var(--control-h); }
+	.hrfield.due input { border-color: var(--primary); border-width: 2px; }
+	.loadlbl { margin: 0 0 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--mute); }
+	.endline { margin: 0; }
+	.endline label { position: relative; display: inline-flex; align-items: center; min-height: 44px; }
+	.endin { position: absolute; inset: 0; opacity: 0; }
+	/* L-E01 Timer „Zeit um“: Fläche --primary über dem Ring, Text in seiner Schrift (Zustand, keine Animation) */
+	.timeup { margin: 0 0 8px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font-weight: 700; font-size: var(--fs-lg); }
+	.timeup::first-line { text-transform: uppercase; }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
 	.lastline { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 0; font-size: var(--fs-sm); color: var(--mute); }
 	.lastline span { min-width: 0; }
@@ -2272,13 +2509,26 @@
 	.row .st:active { transform: none; background: color-mix(in oklch, var(--soft), var(--ink) 12%); }
 	.tap { margin: 12px 0 0; }
 	.setrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 6px; }
+	.setcell { position: relative; display: grid; min-width: 0; }
+	/* L-E08: spätere Sätze sichtbar schwächer (gestrichelt), der nächste trägt „antippen“ und den orangen Rand */
+	.set.later { border-style: dashed; }
+	/* M-12: auffälliger Satz mit Text „prüfen“, nicht nur Farbe */
+	.set.check { border-color: var(--warning); }
+	.chk { color: var(--warning-ink, var(--ink)); font-weight: 600; }
+	.unadd { position: absolute; top: -10px; right: -10px; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; background: transparent; border: 0; color: var(--mute); }
+	.unadd :global(svg) { width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); }
 	.setrow.plus { grid-template-columns: minmax(0, 1fr) 44px; }
+	.pluscol { min-height: 56px; padding: 0; background: transparent; border-style: dashed; }
+	.pluscol :global(svg) { width: 20px; height: 20px; }
+	.pluscol.none { border-color: var(--border); color: var(--mute); }
+	.addrow { display: flex; gap: 12px; align-items: center; }
+	.addset { flex: 1; min-height: 44px; background: transparent; }
+	.addset :global(svg) { width: 18px; height: 18px; }
 	.sets { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
 	/* Nächster Satz in Supersatz-Reihenfolge: betonter Rahmen, keine Fläche (gewählt ist nie eine Aktionsfläche, N7) */
 	.set.next { border-color: var(--primary); }
-	.plusbtn { min-height: 56px; padding: 0; background: transparent; border-style: dashed; }
-	.plusbtn :global(svg) { width: 20px; height: 20px; }
-	.plusbtn.none { border-color: var(--border); color: var(--mute); }
+	.plusbtn { min-height: 44px; flex: none; }
+	.plusbtn.none { color: var(--mute); }
 	.set { min-height: 56px; flex-direction: column; gap: 0; padding: 4px; font-size: var(--fs-lg); border-width: 2px; scroll-margin-bottom: var(--reveal-bottom, 120px); }
 	.set small { font: 500 var(--fs-xs) var(--font-sans); opacity: .9; overflow-wrap: anywhere; }
 	.set[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
@@ -2293,8 +2543,6 @@
 	.platebtn { width: 100%; justify-content: flex-start; background: var(--soft); border-color: transparent; font-variant-numeric: tabular-nums; }
 	.platebtn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.platebtn :global(svg) { width: 18px; height: 18px; flex: none; }
-	.stepchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-	.stepchips :global(.tl-chip) { padding: 0; font-variant-numeric: tabular-nums; }
 	.drops { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.drops li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--soft); border-radius: var(--radius-control); font-size: var(--fs-base); }
 	.drops li span { flex: 1; min-width: 0; }
@@ -2347,6 +2595,9 @@
 	.kpis { margin: -8px 0 0; font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; }
 	.kpis span { white-space: nowrap; }
 	.nokraft { margin: 0; color: var(--mute); font-size: var(--fs-md); }
+	.checkq { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--warning); border-radius: var(--radius-control); }
+	.checkq p { margin: 0; flex: 1 1 100%; font-size: var(--fs-md); }
+	.checkq button { min-height: 44px; }
 	.fin label { display: grid; gap: 6px; font-size: var(--fs-base); }
 	.fin p { margin: 0; }
 	.fin :global(.fin-sh) { --sv-size: 34px; }
@@ -2397,7 +2648,30 @@
 	.rest.ending .skip { border: 2px solid currentColor; }
 	.rest.ending .rb span { background: var(--primary-foreground); }
 	.rest button { background: transparent; color: var(--bg); border-color: currentColor; min-height: 48px; }
+	/* M-02 Vorlauf (letzte 10 s): Fläche --primary-soft statt --primary, Restzeit groß */
+	.rest[data-mode='pre']:not(.ending) { background: var(--primary-soft); color: var(--ink); outline: 3px solid var(--primary); }
+	.rest[data-mode='pre']:not(.ending) button { color: var(--ink); }
+	.rest[data-mode='pre']:not(.ending) .rb span { background: var(--primary); }
+	/* M-02 vorbei (Variante B, Gruppe G01): ganzer Hintergrund in --primary, Text in seiner Schrift; Zustand statt Animation */
+	.rest.over { background: var(--primary); color: var(--primary-foreground); border: 2px solid var(--primary-foreground); }
+	.rest.over button { background: transparent; color: var(--primary-foreground); border-color: currentColor; }
+	.rest.over .skip { border: 2px solid currentColor; }
+	.rlos { margin: 0; font: 800 var(--fs-3xl)/1.15 var(--font-display, inherit); text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+	.rsince { margin: 0; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+	:global(body:has(main.signal)), :global(body:has(main.signal) header.bar) { background: var(--primary); }
+	main.signal { color: var(--primary-foreground); }
+	main.signal .crumb, main.signal .bhint, main.signal :global(.crumb *) { color: var(--primary-foreground); }
+	main.signal :global(.card), main.signal .it { color: var(--ink); }
+	/* Kopfzeile auf --primary: Titel, Zeile 2 und „Beenden“ in --primary-foreground (Kontrast in beiden Modi) */
+	:global(body:has(main.signal) header.bar) { color: var(--primary-foreground); }
+	:global(body:has(main.signal) header.bar .sub), :global(body:has(main.signal) header.bar .endhead) { color: var(--primary-foreground); border-color: currentColor; }
 	.err { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
+	/* L-E26 (mit L-V17, L-Z13): iPad quer und breite Fenster – Kopf, Schrittleiste, Pausen-Panel und Speicherleiste in
+	   der Spalte von main (760 px), mittig; der Hintergrund der Leisten bleibt randlos */
+	@media (min-width: 800px) {
+		.bar, .stepnav, .finbar { padding-inline: max(16px, calc(50% - 364px)); }
+		.rest { left: max(12px, calc(50% - 368px)); right: max(12px, calc(50% - 368px)); }
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.rest, .rest.show, .prog .seg i, .it, .timer:not(.running) .dial .fill { transition: none; }
 		.save:not(:disabled):active, .stepnav .nav:not(:disabled):active { transform: none; }

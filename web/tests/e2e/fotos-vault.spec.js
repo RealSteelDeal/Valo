@@ -188,6 +188,7 @@ test('Nach dem Zurücksetzen: „Nicht mehr lesbar“ mit Löschen nach Rückfra
 	await addPhoto(page);
 	await expect.poll(() => db.photos.length).toBe(2);
 	await page.getByRole('radio', { name: 'Vergleich' }).click();
+	for (const b of await page.getByRole('list', { name: 'Auswahl für den Vergleich' }).getByRole('button').all()) await b.click();
 	await expect(page.locator('.stage')).toBeVisible();
 
 	// Zurückgesetzt und neu eingerichtet (F-E5): der alte Schlüssel ist weg, die Fotos lassen sich nicht mehr öffnen
@@ -222,7 +223,7 @@ test('Nach dem Zurücksetzen: „Nicht mehr lesbar“ mit Löschen nach Rückfra
 	const ask = page.getByRole('dialog', { name: 'Foto löschen?' });
 	await expect(ask).toBeVisible();
 	expect(db.photos).toHaveLength(2); // erst nach der Rückfrage
-	await ask.getByRole('button', { name: 'Ja, löschen' }).click();
+	await ask.getByRole('button', { name: 'Foto löschen' }).click();
 	await expect.poll(() => db.photos.length).toBe(1);
 	await expect(page.getByText('Foto gelöscht.')).toBeVisible();
 });

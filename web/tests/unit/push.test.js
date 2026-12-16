@@ -3,7 +3,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { readNotify, saveNotify, sortPlan, nextFreeDay, planEntry, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
-import { schedulePush, cancelPush, scheduleUploadCheck } from '../../src/lib/push.js';
+import { schedulePush, cancelPush, scheduleUploadCheck, flushPushQueue, PUSH_QUEUE } from '../../src/lib/push.js';
 
 let calls;
 beforeEach(() => {
@@ -136,4 +136,27 @@ test('Push-Abo schickt keinen User-Agent mit (A38)', async () => {
 	const body = src.slice(src.indexOf('async function register'), src.indexOf('/** Muss aus einem Tipp'));
 	assert.ok(body.includes('/api/push/subscribe'));
 	assert.equal(/userAgent|\bua\s*:/.test(body), false);
+});
+
+test('Ohne Netz: Pausen-Mitteilung wartet, ein Abbruch storniert, bei Netz nur noch Kommendes (L-E02)', async () => {
+	localStorage.setItem('tl-push-device', 'x');
+	const now = Date.UTC(2026, 11, 15, 16);
+	pb.send = async () => { throw Object.assign(new Error('fetch'), { status: 0 }); };
+	await schedulePush('rest', 'S|rest', now + 60000, { title: 'Pause vorbei', body: 'Weiter mit Latzug.' });
+	await schedulePush('timer', 'S|timer|w', now - 1000, { title: 'Zeit um' });
+	await schedulePush('upload', 'upload|S', now + 3600000, { title: 'Hochladen' });
+	let q = JSON.parse(localStorage.getItem(PUSH_QUEUE));
+	assert.deepEqual(Object.keys(q).sort(), ['S|rest', 'S|timer|w'], 'Hochladen-Hinweis plant der nächste Start neu');
+	await schedulePush('rest', 'S|rest', now + 90000, { title: 'Pause vorbei', body: 'Weiter mit Brustpresse.' });
+	q = JSON.parse(localStorage.getItem(PUSH_QUEUE));
+	assert.equal(q['S|rest'].body, 'Weiter mit Brustpresse.', 'neuer Auftrag ersetzt den alten');
+	pb.send = async (path, opts) => { calls.push({ path, body: opts.body }); return {}; };
+	await flushPushQueue(now);
+	assert.deepEqual(calls.map((c) => [c.path, c.body.ref]), [['/api/push/schedule', 'S|rest']], 'abgelaufener Timer verworfen');
+	assert.equal(localStorage.getItem(PUSH_QUEUE), null);
+	pb.send = async () => { throw Object.assign(new Error('fetch'), { status: 0 }); };
+	await schedulePush('rest', 'S|rest', now + 60000, { title: 'Pause vorbei' });
+	await cancelPush('S|', true);
+	q = JSON.parse(localStorage.getItem(PUSH_QUEUE));
+	assert.deepEqual(Object.values(q).map((j) => j.op), ['cancel']);
 });

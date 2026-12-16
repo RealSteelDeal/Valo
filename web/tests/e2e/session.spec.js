@@ -38,8 +38,11 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await page.locator('.fin summary', { hasText: 'Notiz' }).click();
 	await page.getByLabel('Notiz zur Einheit').fill('Test-Notiz');
 	// Schulterwert: Skala in der Beschriftung, Info-Knopf mit Blase unter der Zeile (Verschlanken N10)
-	const shoulder = page.getByLabel('Schulter (0 = keine, 10 = stark)');
-	await expect(shoulder).toHaveAttribute('type', 'range');
+	// L-E16: Knopfraster 0–10 als Radiogruppe statt Regler, leer bis zum ersten Tipp
+	const shoulder = page.getByRole('radiogroup', { name: 'Schulter (0 = keine, 10 = stark)' });
+	await expect(shoulder.getByRole('radio')).toHaveCount(11);
+	await expect(shoulder.locator('[aria-checked=true]')).toHaveCount(0);
+	await expect(page.locator('.shoulder')).toContainText('Noch nicht angegeben. Tipp auf eine Zahl.');
 	await expect(page.getByText('0 keine Beschwerden')).toHaveCount(0);
 	const info = page.locator('.shoulder').getByRole('button', { name: 'Warum: Schulter' });
 	await expect(info).toHaveAttribute('aria-expanded', 'false');
@@ -50,8 +53,9 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await page.keyboard.press('Escape'); // schließt die Blase, Fokus zurück auf den Knopf
 	await expect(page.locator('.shoulder .tl-bubble')).toHaveCount(0);
 	await expect(info).toBeFocused();
-	await shoulder.fill('3');
-	await expect(page.locator('.shoulder .sv')).toHaveText('3');
+	await shoulder.getByRole('radio', { name: '3', exact: true }).click();
+	await expect(page.locator('.shoulder').getByRole('button', { name: 'Wert entfernen' })).toBeVisible();
+	await expect(page.locator('.shoulder [role=radio][aria-checked=true]')).toHaveText('3');
 	await saveSession(page);
 	await expect(page).toHaveURL(/\/$/);
 	await expect.poll(() => db.set_logs.length).toBe(2);
@@ -130,7 +134,7 @@ test('Spur: vom Zeitbudget weggelassene Blöcke stehen getrennt von eigenem Wegl
 	const db = await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBudget(page, 'Mittwoch · Ausdauer');
-	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await sheet.getByRole('radio', { name: 'Eigene' }).click();
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
 	await expect(sheet.getByRole('status')).toContainText('Weggelassen: Aufwärmen (weglassbar)');
@@ -159,8 +163,8 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	p.user.notify = { ...(p.user.notify || {}), plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
 	const db = await mockApi(page, { preset: p });
 	await login(page);
-	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	await page.locator('.today-card').getByRole('button', { name: /^Kürzer:/ }).click();
+	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	// 60 min reichen ohne die Vorbereitung wegzulassen (realistische Schätzung ca. 75 min)
 	await sheet.getByRole('radio', { name: '60 min' }).click();
 	await sheet.getByRole('button', { name: /^Gekürzt starten · ca\. \d+ min$/ }).click();

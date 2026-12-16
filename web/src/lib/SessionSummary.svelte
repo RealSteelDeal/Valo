@@ -1,6 +1,7 @@
 <script>
 	import { onMount, tick } from 'svelte';
 	import { readOutbox, onOutbox } from './outbox.js';
+	import { routineLabel } from './routineName.js';
 	import { recordText, recordCompare, summaryKpis } from './summary.js';
 	import TipCard from './TipCard.svelte';
 	import ReportButton from './ReportButton.svelte';
@@ -54,7 +55,7 @@
 	const hrSession = sum ? { started: sum.started, duration_min: sum.duration_min } : null;
 	let hrNote = $state('');
 	function hrResult(list) {
-		if (!list) { hrNote = 'Abholen hat nicht geklappt – später noch einmal versuchen.'; return; }
+		if (!list) { hrNote = 'Abholen hat nicht geklappt – in ein paar Minuten noch einmal versuchen.'; return; }
 		const mine = (state) => list.find((r) => r.target?.ref === sum.client_id && r.state === state);
 		const done = mine('applied');
 		hrNote = done ? `Puls aus Apple Health übernommen: Ø ${done.hr.avg} · max ${done.hr.max} – ${importInfo(done.info)}`
@@ -234,7 +235,7 @@
 		<div class="tl-cols"><div class="tl-col sumhead">
 		<div class="check" aria-hidden="true" bind:this={checkEl}><Check strokeWidth={3} /></div>
 		<h1>Einheit gespeichert</h1>
-		<p class="mute sub">{sum.name} · {date}</p>
+		<p class="mute sub">{routineLabel(sum.name)} · {date}</p>
 		<!-- Ein Wort zur Leistung und der nächste Plantag statt nur der Systemmeldung (UX-Prüfung E22) -->
 		{#if verdict}<p class="verdict" data-testid="verdict">{verdict}</p>{/if}
 		{#if sum.next}<p class="mute sub nextup">Als Nächstes: {sum.next}</p>{/if}
@@ -371,9 +372,11 @@
 			</section>
 		{/if}
 
-		<a class="btn primary go" href="/">Fertig</a>
 		<a class="btn go" href="/verlauf?tab=einheiten">Alle Einheiten</a>
+		<!-- L-E17: „Fertig“ als feste Leiste unten (wie .finbar der Einheit), Karten scrollen darüber -->
+		<div class="sumspace" aria-hidden="true"></div>
 		</div></div>
+		<div class="sumbar"><a class="btn primary go" href="/">Fertig</a></div>
 	</main>
 	{#if shareOk}<ShareSheet open={shareOpen} data={sum} onclose={() => (shareOpen = false)} />{/if}
 {/if}
@@ -456,7 +459,13 @@
 	.first :global(.ti) { width: 18px; height: 18px; color: var(--mute); }
 	.go { width: 100%; min-height: 52px; font-size: var(--fs-xl); }
 	.hrnote { margin: 0; font-size: var(--fs-md); text-align: left; }
-	.go.primary { margin-top: 8px; }
+	.go.primary { margin-top: 0; }
+	.sumbar {
+		position: fixed; inset: auto 0 0 0; z-index: 4; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+		border-top: 1px solid var(--line);
+	}
+	.sumspace { height: calc(76px + env(safe-area-inset-bottom)); }
 	.feier-slot { display: grid; }
 	.feier { text-align: left; display: grid; gap: 4px; }
 	.feier.pending { visibility: hidden; }

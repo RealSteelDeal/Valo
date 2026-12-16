@@ -2,7 +2,9 @@
 	Einschränkung anlegen oder ändern (Trainingsprofil): Bereich, Seite, Art und je Belastung „– | Hinweis | Meiden“.
 	Neu beginnt ohne Bereich und ohne Art (Konzept Einfach 3.7): Seite, Art und Belastungen erscheinen erst nach der Wahl
 	des Bereichs, dann sind die zum Bereich vorgeschlagenen Belastungen vorgewählt (G); die übrigen unter „Weitere
-	Belastungen“. „Übernehmen“ steht fest unten im Sheet und bleibt bis zur Wahl des Bereichs gesperrt.
+	Belastungen“. „Übernehmen“ steht fest unten im Sheet und bleibt bis zur Wahl des Bereichs gesperrt; es nennt die Zahl der
+	Belastungen, die übernommen werden, und ein Satz unter dem Bereich die Vorbelegung (L-Z09). Speicherart a (M-05):
+	„Abbrechen“ links oben, ungespeicherte Änderungen fragen beim Schließen nach.
 	value: vorhandene Einschränkung oder null (neu); onsave(restriction) übernimmt, das Speichern macht die Seite.
 -->
 <script>
@@ -25,6 +27,7 @@
 	let note = $state('');
 	let level = $state({}); // { tag: '' | 'ask' | 'avoid' } – Objekt, damit Svelte jede Änderung sieht
 	let wasOpen = false;
+	let start = $state('');
 	let whyOpen = $state(false);
 	const uid = $props.id();
 
@@ -41,13 +44,19 @@
 			kind = value?.kind || '';
 			note = value?.note || '';
 			level = value ? Object.fromEntries(STRESS_TAGS.map((t) => [t.key, value.avoid.includes(t.key) ? 'avoid' : value.ask.includes(t.key) ? 'ask' : ''])) : preset(area);
+			start = snap();
 		}
 		wasOpen = open;
 	});
 
+	const snap = () => JSON.stringify({ side, kind, note: note.trim(), level: STRESS_TAGS.map((t) => level[t.key] || '') });
+
 	function setArea(a) {
 		area = a;
-		if (!value) level = preset(a); // neu: Vorschläge des Bereichs; beim Ändern bleiben die Werte
+		if (!value) {
+			level = preset(a); // neu: Vorschläge des Bereichs; beim Ändern bleiben die Werte
+			start = snap(); // die Wahl des Bereichs allein ist keine Eingabe (Vorbelegung)
+		}
 	}
 
 	const keep = holder();
@@ -55,6 +64,18 @@
 	const def = $derived(AREAS.find((x) => x.key === area) || { avoid: [], ask: [] });
 	const suggested = $derived(STRESS_TAGS.filter((t) => def.avoid.includes(t.key) || def.ask.includes(t.key)));
 	const others = $derived(STRESS_TAGS.filter((t) => !suggested.includes(t)));
+
+	const counts = $derived({
+		avoid: STRESS_TAGS.filter((t) => level[t.key] === 'avoid').length,
+		ask: STRESS_TAGS.filter((t) => level[t.key] === 'ask').length
+	});
+	const total = $derived(counts.avoid + counts.ask);
+	const areaLabel = $derived(def.label || '');
+	const countLine = $derived([counts.avoid && `${counts.avoid}× Meiden`, counts.ask && `${counts.ask}× Nur Hinweis`].filter(Boolean).join(', '));
+	const presetLine = $derived(
+		!area ? '' : !total ? `Für ${areaLabel} ist nichts gewählt. Antippen ändert.` : `${value ? 'Gewählt' : 'Vorbelegt'} für ${areaLabel}: ${countLine}. Antippen ändert.`
+	);
+	const dirty = $derived(open && (value ? (area !== (value.area || '') || snap() !== start) : !!area && snap() !== start));
 
 	function save() {
 		if (!area) return;
@@ -70,7 +91,7 @@
 	</div>
 {/snippet}
 
-<BottomSheet {open} onclose={() => onclose?.()} title="Einschränkung">
+<BottomSheet {open} onclose={() => onclose?.()} title="Einschränkung" cancel {dirty} discard={{ title: 'Einschränkung verwerfen?', label: 'Eingabe verwerfen' }}>
 	{#if view}
 		<div class="rs">
 			<div class="fld">
@@ -80,6 +101,7 @@
 						<Chip checked={area === a.key} onclick={() => setArea(a.key)}>{a.label}</Chip>
 					{/each}
 				</div>
+				{#if area}<p class="mute small" data-preset aria-live="polite">{presetLine}</p>{/if}
 			</div>
 			{#if area}
 			<div class="fld">
@@ -91,7 +113,7 @@
 				<Segment options={RESTRICTION_KINDS} value={kind} labelledby="rs-kind" size="sm" deselect onchange={(k) => (kind = k)} />
 			</div>
 			<div class="fld">
-				<span class="fhead">Belastungen <InfoButton label="Warum: Belastungen" controls="{uid}-why" bind:open={whyOpen} /></span>
+				<span class="fhead">Belastungen <InfoButton kind="why" title="Belastungen" controls="{uid}-why" bind:open={whyOpen} /></span>
 				{#if whyOpen}
 					<div class="tl-bubble rwhy" id="{uid}-why"><b>Wozu braucht die App das?</b> <CiteText text="Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin." /></div>
 				{/if}
@@ -109,12 +131,11 @@
 				</label>
 			</Disclosure>
 			{:else}
-				<p class="mute small">Erst den Bereich wählen – dann folgen Seite, Art und die passenden Belastungen.</p>
+				<p class="mute small">Erst den Bereich wählen.</p>
 			{/if}
 			<div class="pbar">
 				<div class="acts">
-					<button type="button" onclick={() => onclose?.()}>Abbrechen</button>
-					<button type="button" class="primary" disabled={!area} onclick={save}>Übernehmen</button>
+					<button type="button" class="primary" disabled={!area} onclick={save} data-take>{area && total ? `${total} übernehmen` : 'Übernehmen'}</button>
 				</div>
 			</div>
 		</div>
@@ -140,7 +161,7 @@
 		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
 		background: var(--card); border-top: 1px solid var(--line);
 	}
-	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	.acts { display: grid; gap: 8px; }
 	.acts button { min-height: var(--control-h-lg); }
 	@media (min-width: 480px) {
 		.trow { grid-template-columns: minmax(0, 1fr) 220px; align-items: center; }

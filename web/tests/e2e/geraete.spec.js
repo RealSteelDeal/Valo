@@ -1,7 +1,7 @@
 // Laufende Einheit geräteübergreifend (Konzept docs/konzepte/einheit-geraete.md, Entscheidung „Fließend mitnehmen“):
 // zwei Geräte (eigene Browser-Kontexte, gemeinsamer Mock-Server) setzen dieselbe Einheit fort.
 import { test, expect } from '@playwright/test';
-import { mockApi, login, loginOnly, startRoutine, goToStep, endTraining, saveSession } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, startRoutine, goToStep, endTraining, saveSession, discardTraining } from '../helpers/mock-api.js';
 
 const IPAD = 'Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
@@ -121,10 +121,7 @@ test('Verwerfen meldet das Ende an die anderen Geräte', async ({ page }) => {
 	await startRoutine(page);
 	await expect.poll(() => db.live?.rev || 0).toBeGreaterThan(0);
 	const sid = db.live.sid;
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('dialog', { name: 'Einheit' }).getByRole('button', { name: /verwerfen/i }).first().click();
-	const confirm = page.getByRole('dialog', { name: /verwerfen/i });
-	if (await confirm.count()) await confirm.getByRole('button', { name: /verwerfen/i }).last().click();
+	await discardTraining(page);
 	await expect(page).toHaveURL(/\/$/);
 	await expect.poll(() => db.live.ended.includes(sid)).toBe(true);
 	expect(db.live.state).toBeNull();

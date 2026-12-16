@@ -41,7 +41,7 @@ async function open(page, when, preset, setup) {
 	setup?.(db);
 	await login(page);
 	await page.goto('/verlauf');
-	await page.getByTestId('week-sentence').waitFor();
+	await page.locator('section.now').waitFor(); // L-T26: der Satz „Noch offen …“ entfällt
 	return db;
 }
 
@@ -84,7 +84,7 @@ test('Dein Jahr: Zeile mit „Neu“, Karten zum Durchtippen, je Karte einmal 0,
 	// keine Körper-, Puls- oder Schulterwerte, keine Punkte oder Vergleiche
 	await expect(sheet.getByText(/kg|Puls|Schulter|kcal|Punkte|Rang|Platz/)).toHaveCount(0);
 	// die letzte Karte schließt
-	await sheet.getByRole('button', { name: 'Schließen' }).click();
+	await sheet.getByRole('button', { name: 'Rückblick schließen' }).click();
 	await expect(sheet).toBeHidden();
 	await expect(row).toContainText('Dein Jahr 2026');
 	await expect(row).not.toContainText('Neu');
@@ -148,7 +148,7 @@ test('unter 10 Einheiten im Jahr keine Zeile', async ({ page }) => {
 test('Schalter „Erfolge zeigen“ aus: keine Zeile', async ({ page }) => {
 	await open(page, '2026-12-20T10:00:00Z', presetSessions(year()), (db) => (db.user.progress = { v: 1, pauses: [], show: false }));
 	// ohne Erfolge auch keine Serie- und Meilenstein-Zeile; die Woche steht
-	await expect(page.getByTestId('week-sentence')).toBeVisible();
+	await expect(page.locator('section.now')).toBeVisible(); // L-T26: „Noch offen …“ steht in den Kacheln, kein Satz
 	await expect(page.getByTestId('year-row')).toHaveCount(0);
 });
 
@@ -191,7 +191,7 @@ for (const width of [390, 360]) {
 			const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 			expect(over).toBeLessThanOrEqual(0);
 			// der Knopf deckt die ganze Karte (Trefferfläche weit über 44 px)
-			const tap = await sheet.getByRole('button', { name: 'Schließen' }).boundingBox();
+			const tap = await sheet.getByRole('button', { name: 'Rückblick schließen' }).boundingBox();
 			expect(tap.height).toBeGreaterThan(200);
 		});
 	}

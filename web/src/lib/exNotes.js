@@ -46,7 +46,7 @@ export function historyLine(sets, tracking = 'weight_reps') {
 	for (const s of sets) {
 		if (isWarmup(s)) continue;
 		if (isDrop(s)) {
-			parts.push(`+ Drop ${formatSet(s, tracking).replace(' kg ×', ' ×')}${s.failure ? ' (Versagen)' : ''}`);
+			parts.push(`+ Drop ${formatSet(s, tracking).replace(/\u00a0kg(?=\u00a0×)/, '')}${s.failure ? ' (Versagen)' : ''}`);
 			continue;
 		}
 		const effort = effortText(s);

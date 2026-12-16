@@ -238,7 +238,7 @@ test('soll_missed: 70 % genau nein, darunter ja; nur Wochen nach der letzten Pla
 	const t2 = tip(ctx(low), 'soll_missed', 'auswertung');
 	assert.equal(t2.title, 'Weniger Sätze als geplant');
 	assert.equal(tip(ctx(low), 'soll_missed', 'start'), null, 'nur im Verlauf, nicht zusätzlich auf Start (Prüfung 14. 12., A4)');
-	assert.match(t2.text, /^In 3 Wochen 20 von 30 geplanten Sätzen\. Ist die Zeit knapp, kürzt „Wenig Zeit\?“ beim Start die Routine\.$/);
+	assert.match(t2.text, /^In 3 Wochen 20 von 30 geplanten Sätzen\. Ist die Zeit knapp, kürzt „Kürzer“ beim Start die Routine\.$/);
 	assert.match(t2.data.lines.at(-1), /Ältere brauchen eher zwei\.$/, 'Altersfaustregel auf Ebene 2, nicht im Tipptext');
 	assert.doesNotMatch(t2.text, /eventuell/);
 	// jede Woche das Kraft-Soll erreicht, nur zu wenige Sätze: der Tipp sagt das (Prüfung 14. 12., V4)
@@ -341,7 +341,10 @@ test('stagnation: Bestwert seit 4 Einheiten und 21 Tagen gleich, je Übung (arg)
 	const t = tip(ctxOf(list), 'stagnation', 'einheit', { arg: 'bp' });
 	assert.equal(t.key, 'stagnation:bp');
 	assert.equal(t.title, 'Seit 4 Einheiten gleich');
-	assert.equal(t.text, 'Erst 1–2 Wdh über der oberen Grenze ausreizen, dann 2–10\u00a0% mehr Gewicht. Die Übung nicht vorschnell wechseln.');
+	// L-T10: Kriterium mit der Zahl aus der Routine (obere Grenze + 1), Zeile ohne „nicht vorschnell wechseln“, Datum ohne Jahr
+	assert.match(t.text, /^Erst in allen Sätzen \d+\u00a0Wdh schaffen, dann 2–10\u00a0% mehr\. Die Übung nicht vorschnell wechseln\.$/);
+	assert.equal(t.short, t.text.replace(' Die Übung nicht vorschnell wechseln.', ''));
+	assert.match(t.data.lines[0], /letzter Bestwert am \d{1,2}\.\d{1,2}\.(\d{4})?$/);
 	// Beinpresse ist mehrgelenkig: Schlaf-Satz im „Warum?“ und Quelle [59] (P56-1)
 	assert.deepEqual(t.sources, [2, 12, 59]);
 	assert.equal(t.data.note, SLEEP_NOTE);
@@ -542,7 +545,7 @@ test('Schlaf-Satz [59] nur bei Mehrgelenksübungen (P56-1)', () => {
 	assert.ok(t);
 	assert.deepEqual(t.sources, [2, 12]);
 	assert.equal(t.data.note, undefined);
-	assert.match(SLEEP_NOTE, /^Was die App nicht sieht: Mehrere kurze Nächte/);
+	assert.equal(SLEEP_NOTE, 'Was die App nicht sieht: Kurze Nächte senken die Kraft auch.');
 });
 
 test('Cardio-Werte: Tipp erst ab 3 Teilen ohne Werte in 4 Wochen, nicht mehr mit einem Wert', () => {

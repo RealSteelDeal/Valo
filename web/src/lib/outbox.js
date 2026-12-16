@@ -241,7 +241,7 @@ async function doFlush() {
 					save();
 				}
 				// Einträge älterer Stände ohne Satztyp/Reserve: Arbeitssatz ohne Angabe. Sätze ohne bekannte Übung entfallen.
-				const sets = it.sets.map((s) => (exId[s.key] ? { session: it.sessionId, exercise: exId[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0, rpe: Number(s.rpe) || 0, type: s.type || '', failure: !!s.failure } : null));
+				const sets = it.sets.map((s) => (exId[s.key] ? { session: it.sessionId, exercise: exId[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0, rpe: Number(s.rpe) || 0, type: s.type || '', failure: !!s.failure, unsure: !!s.unsure } : null));
 				while (it.doneSets < it.sets.length) {
 					if (sets[it.doneSets]) await created(it, 'set_logs', sets, it.doneSets, save);
 					it.doneSets++;

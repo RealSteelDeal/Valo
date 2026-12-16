@@ -77,7 +77,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	// Fehler am Feld: Meldung darunter, Rahmen sichtbar markiert; unter „Eintragen“ nur der Hinweis
 	await expect(page.getByLabel('Taille (cm)')).toHaveAttribute('aria-invalid', 'true');
-	await expect(page.locator('.fld', { has: page.getByLabel('Taille (cm)') }).getByRole('alert')).toHaveText('Bitte 40–200 cm.');
+	await expect(page.locator('.fld', { has: page.getByLabel('Taille (cm)') }).getByRole('alert')).toHaveText('Taille 40–200 cm');
 	// Fehlertext wächst nur nach unten: Felder einer Zeile bleiben auf gleicher Höhe (N12)
 	// beide im selben Frame messen (die Seite scrollt nach dem Fehler noch zum Feld)
 	await expect.poll(() => page.evaluate(() => {
@@ -110,7 +110,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect(page.getByText(/^Linie = Ø 7 Tage, Punkte = Einträge\./)).toBeVisible();
 	await expect(page.locator('main')).not.toContainText('Trend');
 	await page.getByRole('radiogroup', { name: 'Wert' }).getByRole('radio', { name: 'Taille' }).click(); // Chips statt Auswahlfeld
-	await expect(page.getByText('Ab zwei Einträgen erscheint hier der Verlauf (Taille).')).toBeVisible();
+	await expect(page.getByText('Ab zwei Einträgen erscheint hier der Verlauf für Taille.')).toBeVisible();
 
 	// Heute eingetragen: Zeile statt Formular, ohne Hauptaktion (V14 a)
 	await expect(page.locator('.todayrow')).toContainText('Heute 87,9 kg');
@@ -141,10 +141,10 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	expect([look.color, look.border]).toEqual([look.want, look.want]);
 	expect(look.gap).toBeGreaterThanOrEqual(6);
 	await del.click();
-	// V22: Rückfrage als Satz mit „Ja, löschen“/„Abbrechen“, Fokus auf „Abbrechen“
+	// V22: Rückfrage als Satz mit „Eintrag löschen“/„Abbrechen“, Fokus auf „Abbrechen“
 	await expect(page.getByRole('dialog')).toContainText(/Eintrag vom \d+\.\d+\. löschen\?/);
 	await expect(page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' })).toBeFocused();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, löschen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Eintrag löschen' }).click();
 	await expect(page.locator('.list li')).toHaveCount(20);
 	await expect.poll(() => db.user.body_log.length).toBe(21);
 	await expect.poll(() => db.user.profile.weight_kg).toBe(88); // Profil folgt wieder dem neuesten Eintrag
@@ -220,8 +220,9 @@ test('Kein Eintrag in der Zukunft; Taille/Größe ab BMI 35 ohne Einordnung', as
 	await expect(page.locator('.method')).toContainText('auch bei viel Muskelmasse. Bei deinem BMI gilt diese Einordnung laut Leitlinie nicht.');
 	await page.getByLabel('Tag').fill(daysAgo(-1));
 	await page.getByLabel('Gewicht in kg').fill('104');
-	await page.getByRole('button', { name: /^Eintragen$/i }).click();
-	await expect(page.getByRole('status')).toContainText('Bitte ein Datum bis heute wählen.');
+	// L-V10: Grund steht über dem Knopf, der Knopf ist gesperrt
+	await expect(page.getByTestId('form-block')).toHaveText('Datum liegt in der Zukunft');
+	await expect(page.getByRole('button', { name: /^Eintragen$/i })).toBeDisabled();
 	expect(db.user.body_log).toEqual([{ date: daysAgo(1), kg: 105, waist: 110 }]);
 });
 
@@ -260,7 +261,9 @@ test('Info-Blase hinter einem Sheet: Escape schließt das Sheet, danach die Blas
 	await page.goto('/koerper#weitere-werte');
 	await page.getByRole('button', { name: 'Warum: BMI' }).click();
 	await expect(page.locator('#xi-bmi')).toBeVisible();
-	await page.getByRole('button', { name: 'Ziel festlegen' }).click();
+	// mit der Tastatur öffnen: ein Tipp daneben schlösse die Blase schon (L-T00)
+	await page.getByRole('button', { name: 'Ziel festlegen' }).focus();
+	await page.keyboard.press('Enter');
 	const sheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
 	await expect(sheet).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -297,7 +300,7 @@ test('Körper ohne Einträge: kein Zeitraum-Segment ohne Wirkung; mit Verlauf is
 	db.user.body_log = [];
 	await login(page);
 	await page.goto('/koerper');
-	await expect(page.getByText('Ab zwei Einträgen erscheint hier der Verlauf (Gewicht).')).toBeVisible();
+	await expect(page.getByText('Ab zwei Einträgen erscheint hier der Gewichtsverlauf.')).toBeVisible();
 	await expect(page.getByRole('radiogroup', { name: 'Zeitraum' })).toHaveCount(0);
 	db.user.body_log = [{ date: daysAgo(2), kg: 80 }, { date: daysAgo(1), kg: 79.8 }];
 	await page.reload();
@@ -329,5 +332,5 @@ test('Energie und Eiweiß (P56-1): Tagesbedarf, Training der letzten 7 Tage, Eiw
 	await expect(page.getByTestId('energy-protein')).toContainText('1,4–2,0 g je kg');
 	await expect(page.getByTestId('energy-bmi')).toBeVisible();
 	await expect(page.locator('details#energie')).toContainText('Für die Rechnung braucht die App Geschlecht, Jahrgang und Gewicht.');
-	await expect(page.getByRole('link', { name: 'Profil ausfüllen' })).toBeVisible();
+	await expect(page.locator('details#energie').getByRole('link', { name: 'Ergänzen' })).toBeVisible();
 });

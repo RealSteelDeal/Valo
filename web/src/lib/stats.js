@@ -1,6 +1,8 @@
 import { pb } from './pb.js';
 import { csvCell } from './csv.js';
 import { activityLabel } from './cardio.js';
+import { hiddenIds } from './deleteHidden.js';
+import { unit, times } from './format.js';
 import { sessionLoad } from './metrics.js';
 import { planTemplates, fromLegacy } from './data.js';
 import { isWork, countsToVolume, normalizeSet, rirLabel } from './sets.js';
@@ -54,7 +56,7 @@ export async function loadStatsData() {
 	try {
 		const [sessions, sets, cardio, fetched] = await Promise.all([
 			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,shoulder_none,rpe,sets_planned,prep_done,client_id,hr_avg,hr_max,plan_trace' }),
-			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds,type,failure,rpe' }),
+			pb.collection('set_logs').getFullList({ fields: 'session,exercise,set_no,kg,reps,seconds,type,failure,rpe,unsure' }),
 			pb.collection('cardio_logs').getFullList({ fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,avg_hr,distance_km,level,rpm,spm,steps' }),
 			// Aktivitäten außerhalb (P4-2) ohne Notiz. Scheitert nur dieser Abruf, bleibt der letzte Stand statt alles offline.
 			pb.collection('activities').getFullList({ fields: ACTIVITY_FIELDS }).catch(() => undefined)
@@ -83,11 +85,20 @@ export function patchCachedActivity(id, fields) {
 	try { localStorage.setItem(KEY, JSON.stringify({ ...cached, activities })); } catch { /* voll oder gesperrt */ }
 }
 
+/** Einheit im Auswertungs-Cache entfernen, nachdem sie am Server gelöscht ist (L-W05). */
+export function dropCachedSession(id) {
+	const cached = readCache();
+	if (!cached || !Array.isArray(cached.sessions) || !cached.sessions.some((x) => x?.id === id)) return;
+	const keep = (x) => x?.session !== id;
+	const next = { ...cached, sessions: cached.sessions.filter((x) => x?.id !== id), sets: (cached.sets || []).filter(keep), cardio: (cached.cardio || []).filter(keep) };
+	try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* voll oder gesperrt */ }
+}
+
 // Altzeilen ohne Rolle: Aufwärmen → warm, `ausdauer` → main. `phase` hieß seit den Routinen „Zone 2 ja/nein“ (Merkmal bleibt für alte Clients).
 export const cardioRole = (c) => (['warm', 'main', 'cool'].includes(c?.role) ? c.role : c?.phase === 'aufwaermen' ? 'warm' : 'main');
 const setRow = (key, x) => {
 	const { type, failure, rpe } = normalizeSet(x);
-	return { key, set_no: x.set_no, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0, seconds: Number(x.seconds) || 0, type, failure, rpe };
+	return { key, set_no: x.set_no, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0, seconds: Number(x.seconds) || 0, type, failure, rpe, ...(x.unsure ? { unsure: true } : {}) };
 };
 const cardioRow = (c) => ({
 	phase: c.phase, role: cardioRole(c), device: c.device || '', minutes: Number(c.minutes) || 0,
@@ -111,18 +122,19 @@ export function buildEntries(data, outbox, catalog) {
 	const pendingIds = new Set(outbox.map((o) => o.client_id));
 
 	const setsBy = {};
-	for (const l of data.sets) {
+	// Ein unvollständiger Cache (`tl-stats` ohne Listen, z. B. nach dem Löschen anderswo) darf Start nicht anhalten
+	for (const l of data.sets || []) {
 		if (!exKey[l.exercise]) continue;
 		if (!setsBy[l.session]) setsBy[l.session] = [];
 		setsBy[l.session].push(setRow(exKey[l.exercise], l));
 	}
 	const cardioBy = {};
-	for (const c of data.cardio) {
+	for (const c of data.cardio || []) {
 		if (!cardioBy[c.session]) cardioBy[c.session] = [];
 		cardioBy[c.session].push(cardioRow(c));
 	}
 
-	const server = data.sessions
+	const server = (data.sessions || [])
 		.filter((s) => !s.client_id || !pendingIds.has(s.client_id))
 		.map((s) => ({
 			id: s.id,
@@ -138,13 +150,15 @@ export function buildEntries(data, outbox, catalog) {
 			template: s.template || '',
 			setsPlanned: Number(s.sets_planned) || 0,
 			prepDone: Array.isArray(s.prep_done) ? s.prep_done : [],
+			prepKnown: Array.isArray(s.prep_done),
 			planTrace: readPlanTrace(s.plan_trace),
 			pending: false,
 			sets: (setsBy[s.id] || []).sort((a, b) => a.set_no - b.set_no),
 			cardio: cardioBy[s.id] || []
 		}));
 	// Gerade hochgeladene (recentUploads) zählen wie Server-Einheiten: Link und Anzeige ohne „wartet“.
-	const pending = outbox.map((o) => ({
+	// Einträge ohne `session` (fremder oder beschädigter Stand vor der Rückfrage beim Kontowechsel) überspringen
+	const pending = outbox.filter((o) => o?.session).map((o) => ({
 		id: o.uploadedAt && o.sessionId ? o.sessionId : o.client_id,
 		started: o.session.started,
 		name: o.session.title || tplById[o.tplId]?.name || tplByKey[o.tplKey]?.name || o.tplKey || fallbackName(o.session.kind),
@@ -158,6 +172,7 @@ export function buildEntries(data, outbox, catalog) {
 		template: (o.tplId && tplById[o.tplId] ? o.tplId : tplByKey[o.tplKey]?.id) || '',
 		setsPlanned: Number(o.session.sets_planned) || 0,
 		prepDone: Array.isArray(o.session.prep_done) ? o.session.prep_done : [],
+		prepKnown: Array.isArray(o.session.prep_done),
 		planTrace: readPlanTrace(o.session.plan_trace),
 		pending: !(o.uploadedAt && o.sessionId),
 		sets: o.sets.map((x) => setRow(x.key, x)),
@@ -173,8 +188,9 @@ export function buildEntries(data, outbox, catalog) {
  * (`recentUploads`). Gleich auf Start, in der Einheit (Bestwert live, Rückstufung, Verlauf), im Verlauf und in den
  * lokalen Mitteilungen, damit ein älterer Cache bzw. ein gescheiterter Abruf nach dem Upload nichts vergisst (A18).
  */
-export function knownEntries(data, catalog, { outbox = readOutbox(), uploaded = readUploaded(), now = Date.now() } = {}) {
-	return buildEntries(data, [...outbox, ...recentUploads(uploaded, data?.at || '', now)], catalog);
+export function knownEntries(data, catalog, { outbox = readOutbox(), uploaded = readUploaded(), now = Date.now(), hidden = hiddenIds() } = {}) {
+	// Einheiten, die gerade auf das Löschen warten (L-W05), sind schon weg
+	return buildEntries(data, [...outbox, ...recentUploads(uploaded, data?.at || '', now)], catalog).filter((e) => !hidden.has(e.id));
 }
 
 const parseDate = (v) => new Date(String(v ?? '').replace(' ', 'T'));
@@ -187,7 +203,7 @@ const parseDate = (v) => new Date(String(v ?? '').replace(' ', 'T'));
  * `brisk` = zählt doppelt (Stufe „anstrengend“, brisk.js).
  * → [{ id, client_id, started, duration, type, intensity, km, counts, brisk, pending }], nach Start sortiert.
  */
-export function buildActivities(data, queue = [], uploaded = []) {
+export function buildActivities(data, queue = [], uploaded = [], hidden = hiddenIds()) {
 	const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
 	const waiting = new Set(list(queue).map((a) => a.client_id).filter(Boolean));
 	const seen = new Set();
@@ -210,6 +226,7 @@ export function buildActivities(data, queue = [], uploaded = []) {
 		pending
 	});
 	return [...server.map((a) => row(a, false)), ...list(queue).map((a) => row(a, true))]
+		.filter((a) => !hidden.has(a.id))
 		.filter((a) => !Number.isNaN(parseDate(a.started).getTime()))
 		.sort((a, b) => parseDate(a.started) - parseDate(b.started));
 }
@@ -375,14 +392,14 @@ export function weekSentence(week) {
 	const zSoll = week.soll || 0;
 	const kOpen = Math.max(0, kSoll - (week.kraft || 0));
 	const zOpen = Math.max(0, Math.ceil(zSoll - (week.zone2 || 0)));
-	const days = (n) => `${n}× Kraft`;
+	const days = (n) => times(n, 'Kraft');
 	// Zuschlag in der Woche (brisk.js): offene Minuten sind gezählte Minuten, der Zusatz sagt warum es schneller geht
-	const z = (n) => `${n} min Ausdauer${week.extra > 0 ? ' (zügig zählt doppelt)' : ''}`;
+	const z = (n) => `${unit(n, 'min')} Ausdauer${week.extra > 0 ? ' (zügig zählt doppelt)' : ''}`;
 	if (!kSoll && !zSoll) return 'Für diese Woche ist kein Soll geplant.';
 	if (!zSoll) return kOpen ? `Noch offen: ${days(kOpen)}.` : 'Kraft-Soll erreicht.';
 	if (!kSoll) return zOpen ? `Noch offen: ${z(zOpen)}.` : 'Ausdauer-Soll erreicht.';
 	if (!kOpen && !zOpen) return 'Kraft-Soll erreicht, Ausdauer auch.';
-	if (!kOpen) return `Kraft-Soll erreicht, Ausdauer noch ${zOpen} min offen${week.extra > 0 ? ' (zügig zählt doppelt)' : ''}.`;
+	if (!kOpen) return `Kraft-Soll erreicht, Ausdauer noch ${unit(zOpen, 'min')} offen${week.extra > 0 ? ' (zügig zählt doppelt)' : ''}.`;
 	if (!zOpen) return `Ausdauer-Soll erreicht, noch ${days(kOpen)} offen.`;
 	return `Noch offen: ${days(kOpen)} und ${z(zOpen)}.`;
 }

@@ -35,8 +35,9 @@ function timeRecord(key, now, prev) {
  */
 export function findRecords(sets, history, tracking = new Set()) {
 	const trackingOf = trackingFn(tracking);
-	sets = sets.filter(isWork);
-	history = history.filter(isWork);
+	// Auffällige Sätze ohne „Stimmt“ (set_logs.unsure, M-12) zählen weder als Bestwert noch als Vergleich
+	sets = sets.filter((s) => isWork(s) && !s.unsure);
+	history = history.filter((s) => isWork(s) && !s.unsure);
 	const out = [];
 	const keys = [...new Set(sets.map((s) => s.key))];
 	for (const key of keys) {
@@ -194,4 +195,19 @@ export function recordsAt(entry, entries = [], tracking = new Set()) {
 	const id = entry.id || entry.client_id;
 	const before = entries.filter((e) => e !== entry && (e.id || e.client_id) !== id && new Date(e.started).getTime() < t0);
 	return findRecords(entry.sets || [], before.flatMap((e) => e.sets || []), tracking);
+}
+
+/**
+ * Letzte Bestwerte über alle Übungen (L-W02): je Einheit die neuen Bestwerte gegen alle früher begonnenen,
+ * ohne „zum ersten Mal“. Neueste zuerst. → [{ key, type, kg, reps, seconds?, date }]
+ */
+export function recentRecords(entries = [], tracking = new Set()) {
+	const sorted = [...entries].sort((a, b) => new Date(a.started) - new Date(b.started));
+	const history = [];
+	const out = [];
+	for (const e of sorted) {
+		for (const r of findRecords(e.sets || [], history, tracking)) if (r.type !== 'first') out.push({ ...r, date: new Date(e.started) });
+		history.push(...(e.sets || []));
+	}
+	return out.reverse();
 }

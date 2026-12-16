@@ -1,5 +1,6 @@
+import { routineLabel } from './routineName.js';
 import { dayKey } from './phase.js';
-import { planOn, routineFor, isOptional, WEEK_ORDER } from './schedule.js';
+import { planOn, routineFor, isOptional } from './schedule.js';
 import { countsAsSet } from './sets.js';
 import { summaryParts } from './metrics.js';
 import { weekStart, weekSentence } from './stats.js';
@@ -17,6 +18,24 @@ export function entriesOn(entries = [], date = new Date()) {
 /** Art eines Tages im Kalender: Kraft geht vor, sonst Ausdauer, ohne Einheit ''. */
 export const dayKind = (list = []) => (list.some((e) => e.kind === 'kraft') ? 'kraft' : list.length ? 'ausdauer' : '');
 
+/** (G) Ab so vielen Minuten Ausdauer erledigt eine Einheit ohne Arbeitssatz einen Termin (L-S02, von der App festgelegt). */
+export const COUNT_MIN = 10;
+
+/**
+ * Zählt die Einheit für einen Termin (L-S02)? Nicht, wenn sie erkennbar leer ist: kein Arbeitssatz, weniger als
+ * `COUNT_MIN` Minuten Cardio und eine bekannte Dauer unter `COUNT_MIN` Minuten (versehentlich gestartet). Ohne Dauer
+ * (Altdaten) bzw. mit längerer Dauer zählt sie nach ihrer Art, damit Sätze, die der Katalog noch nicht kennt, nichts
+ * zurücknehmen. → 'kraft' | 'ausdauer' | null
+ */
+export function countsFor(e) {
+	if (!e) return null;
+	const sets = (e.sets || []).filter(countsAsSet).length;
+	const cardio = (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0);
+	const short = e.duration > 0 && e.duration < COUNT_MIN; // 0 = unbekannt (Outbox ohne Ende), wie Go `weekSessions`
+	if (!sets && cardio < COUNT_MIN && short) return null;
+	return e.kind === 'kraft' || e.kind === 'ausdauer' ? e.kind : null;
+}
+
 const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /**
@@ -31,33 +50,88 @@ export function activitiesOn(activities = [], date = new Date()) {
 /** Text für den Art-Punkt im Kalender (Bildschirmleser, `title`): „1 sonstige Aktivität“. */
 export const outsideText = (n) => (n ? `${n} ${n === 1 ? 'sonstige Aktivität' : 'sonstige Aktivitäten'}` : '');
 
+const DAY_INDEX = (d) => (d.getDay() + 6) % 7;
+
 /**
- * Wochenkalender Mo–So der Woche von `now`: erledigte Art, geplante Art und Titel je Tag; `outside` = Anzahl der
- * sonstigen Aktivitäten an dem Tag (ändert `kind` nie). `since` (Kontoerstellung, `users.created`): Tage davor sind
- * neutral (`before`, nichts geplant), damit ein neues Konto keine „verpassten“ Tage sieht (Einfach 3.1). Nicht
- * `goal_log[0].from` – `adoptStandardPlan` schreibt dort ein Datum aus dem Jahr 2000.
+ * Termin-Modell (L-S02, alles (G)): „Ein Termin ist erledigt, wenn an ihm oder für ihn eine Einheit der gleichen Art
+ * gemacht wurde, die zählt.“ Für die Woche von `now` je Tag die Termine (`planOn`, nach Umplanen) und welche Einheit sie
+ * erledigt. Jede zählende Einheit (`countsFor`) erledigt genau einen Termin: zuerst einen am selben Tag (geplante
+ * Routine vor gleicher Art), sonst den frühesten verpassten Termin gleicher Art dieser Woche (nachgeholt), sonst den
+ * nächsten kommenden (vorgezogen). Bonus-Termine erledigt nur eine Einheit am selben Tag. Tage vor `since` haben keine
+ * Termine. Dieselbe Regel rechnet `slotDone` in Go (backend/push) für die Erinnerung.
+ * → [{ i, date, key, before, entries (zählende Einheiten des Tags), slots: [{ entry, routine, kind, bonus, i, done, doneOn }] }]
  */
-export function weekDays({ entries = [], plan = [], list = [], now = new Date(), activities = [], since = null }) {
+export function weekSlots({ entries = [], plan = [], list = [], now = new Date(), since = null }) {
 	const monday = weekStart(now);
 	const first = since instanceof Date && !Number.isNaN(+since) ? dayKey(since) : '';
-	return DAYS.map((label, i) => {
-		const d = new Date(monday);
-		d.setDate(d.getDate() + i);
-		const key = dayKey(d);
+	const days = DAYS.map((_, i) => {
+		const date = new Date(monday);
+		date.setDate(date.getDate() + i);
+		const key = dayKey(date);
 		const before = !!first && key < first;
-		const entry = before ? null : planOn(plan, d)[0] || null;
-		const routine = routineFor(entry, list);
+		const slots = (before ? [] : planOn(plan, date)).map((entry) => {
+			const routine = routineFor(entry, list);
+			return { entry, routine, kind: routine?.kind || entry.kind, bonus: isOptional(entry), i, done: null, doneOn: null };
+		});
+		return { i, date, key, before, slots, entries: entriesOn(entries, date).filter((e) => countsFor(e)) };
+	});
+	const all = days.flatMap((d) => d.slots);
+	const open = (ok) => all.find((s) => !s.done && ok(s));
+	// Regel für Regel über alle Einheiten der Woche: erst belegt jede Einheit den Termin ihres eigenen Tags, erst danach
+	// holt eine Einheit einen verpassten Termin nach bzw. zieht einen späteren vor (sonst nähme die Einheit von gestern
+	// den Termin von heute, und die von heute stünde ohne Termin da)
+	const rules = [
+		(s, d, e) => s.i === d.i && !!s.routine && e.template === s.routine.id,
+		(s, d, e, kind) => s.i === d.i && s.kind === kind,
+		(s, d, e, kind) => s.i < d.i && !s.bonus && s.kind === kind,
+		(s, d, e, kind) => s.i > d.i && !s.bonus && s.kind === kind
+	];
+	const used = new Set();
+	for (const rule of rules) {
+		for (const d of days) {
+			for (const e of d.entries) {
+				if (used.has(e)) continue;
+				const kind = countsFor(e);
+				const slot = open((s) => rule(s, d, e, kind));
+				if (!slot) continue;
+				slot.done = e;
+				slot.doneOn = d.i;
+				used.add(e);
+			}
+		}
+	}
+	return days;
+}
+
+/**
+ * Wochenkalender Mo–So der Woche von `now`: erledigte Art (nur zählende Einheiten, L-S02), geplante Art und Titel je
+ * Tag; `outside` = Anzahl der sonstigen Aktivitäten an dem Tag (ändert `kind` nie). `since` (Kontoerstellung,
+ * `users.created`): Tage davor sind neutral (`before`, nichts geplant), damit ein neues Konto keine „verpassten“ Tage
+ * sieht (Einfach 3.1). Nicht `goal_log[0].from` – `adoptStandardPlan` schreibt dort ein Datum aus dem Jahr 2000.
+ * Termin-Modell: `early` = Kurzname des Tags, an dem der Termin dieses Tags schon erledigt wurde (heller Kreis mit
+ * Haken), `moved` = Kurzname des ursprünglichen Tags eines verschobenen Termins, `slot` = erster Termin des Tags.
+ */
+export function weekDays({ entries = [], plan = [], list = [], now = new Date(), activities = [], since = null }) {
+	return weekSlots({ entries, plan, list, now, since }).map((d) => {
+		const label = DAYS[d.i];
+		const slot = d.slots[0] || null;
+		const entry = slot?.entry || null;
+		const routine = slot?.routine || null;
+		const early = slot?.done && slot.doneOn !== d.i ? DAYS[slot.doneOn] : '';
 		return {
 			label,
-			key,
-			date: d.getDate(),
-			today: key === dayKey(now),
-			before,
-			kind: dayKind(entriesOn(entries, d)),
-			outside: activitiesOn(activities, d).length,
-			planned: entry ? routine?.kind || entry.kind : '',
-			bonus: !!entry && isOptional(entry),
-			plan: entry ? `${label}: ${routine?.name || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, ${entry.time}` : ''
+			key: d.key,
+			date: d.date.getDate(),
+			today: d.key === dayKey(now),
+			before: d.before,
+			kind: dayKind(d.entries),
+			outside: activitiesOn(activities, d.date).length,
+			planned: entry ? slot.kind : '',
+			bonus: !!entry && slot.bonus,
+			plan: entry ? `${label}: ${routine?.name || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, ${entry.time}` : '',
+			early,
+			moved: entry && Number.isInteger(entry.movedFrom) ? DAY_SHORT[entry.movedFrom] : '',
+			slot
 		};
 	});
 }
@@ -92,25 +166,21 @@ export function plannedLine(days = []) {
 }
 
 /**
- * Heute geplant und erledigt. Jeder Plan-Eintrag des Tags (Altdaten: mehrere, Bonus zählt genauso) bekommt
- * höchstens eine Einheit des Tags: zuerst eine der geplanten Routine, dann eine gleicher Art („zählt als“ der
- * Routine, sonst Art des Eintrags). Jede Einheit erledigt nur einen Eintrag (G).
- * → { slots: [{ entry, routine, kind, done }], next (erster offener Eintrag oder null), done (erledigte Einträge) }
+ * Heute geplant und erledigt, nach dem Termin-Modell (`weekSlots`, L-S02). Jeder Plan-Eintrag des Tags (Altdaten:
+ * mehrere, Bonus zählt genauso) bekommt höchstens eine Einheit: am Tag selbst zuerst eine der geplanten Routine, dann
+ * eine gleicher Art; ohne sie kann eine Einheit eines anderen Tags dieser Woche ihn schon erledigt haben (`early`,
+ * z. B. am Donnerstag vorgezogen). → { slots, next (erster offener Eintrag oder null), done (heute erledigt),
+ *   early (an einem anderen Tag erledigt; `doneOn` = Tag 0–6 ab Montag) }
  */
-export function todayPlan({ entries = [], plan = [], list = [], now = new Date() }) {
-	const slots = planOn(plan, now).map((entry) => {
-		const routine = routineFor(entry, list);
-		return { entry, routine, kind: routine?.kind || entry.kind, done: null };
-	});
-	const free = entriesOn(entries, now);
-	const take = (slot, ok) => {
-		if (slot.done) return;
-		const i = free.findIndex(ok);
-		if (i >= 0) slot.done = free.splice(i, 1)[0];
+export function todayPlan({ entries = [], plan = [], list = [], now = new Date(), since = null }) {
+	const ti = DAY_INDEX(now);
+	const slots = weekSlots({ entries, plan, list, now, since })[ti].slots;
+	return {
+		slots,
+		next: slots.find((s) => !s.done) || null,
+		done: slots.filter((s) => s.done && s.doneOn === ti),
+		early: slots.filter((s) => s.done && s.doneOn !== ti)
 	};
-	for (const s of slots) if (s.routine) take(s, (e) => e.template === s.routine.id);
-	for (const s of slots) take(s, (e) => e.kind === s.kind);
-	return { slots, next: slots.find((s) => !s.done) || null, done: slots.filter((s) => s.done) };
 }
 
 /** Teile der Kurzzeile einer erledigten Einheit wie in den Listen: Dauer, „Sätze 21/21“, „Ausdauer 20 min“. */
@@ -122,79 +192,47 @@ export function doneParts(e) {
 export const doneLine = (e) => doneParts(e).join(' · ');
 
 /** Ziel des Links zur Einheit: wartende in der Outbox, sonst die Server-Einheit. */
-export const entryHref = (e) => `/einheiten/bearbeiten?${e.pending ? 'pending' : 'id'}=${encodeURIComponent(e.id)}`;
+/** Link zur Einheit; `von` nennt die Herkunft für den Zurück-Knopf (L-V03). */
+export const entryHref = (e, von = '') => `/einheiten/bearbeiten?${e.pending ? 'pending' : 'id'}=${encodeURIComponent(e.id)}${von ? `&von=${von}` : ''}`;
 
 const DAY_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const DAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-/** Höchstens so viele Trainingstage und Zeichen je Kurzname, sonst nennt der Satz nur die Anzahl (G). */
-export const SENTENCE_DAYS = 3;
-export const SENTENCE_NAME = 20;
-
-/** Kurzname einer Routine für den Satz: Teil nach dem letzten „ · “ („Ganzkörper · Beine“ → „Beine“), sonst der Name. */
+/** Kurzname einer Routine: Teil nach dem letzten „ · “ („Ganzkörper · Beine“ → „Beine“), sonst der Name. */
 export const shortName = (name = '') => {
 	const i = name.lastIndexOf(' · ');
 	return (i >= 0 ? name.slice(i + 3) : name).trim();
 };
 
-const entryName = (entry, list) => routineFor(entry, list)?.name || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer');
-
-// Vorlagennamen „… · Krafttag“/„… · Ausdauertag“ heißen im Satz wie in der Wortliste („Kraft“, „Ausdauer“)
-const TEMPLATE_SHORT = { Krafttag: 'Kraft', Ausdauertag: 'Ausdauer' };
-const sentenceName = (entry, list) => { const n = shortName(entryName(entry, list)); return TEMPLATE_SHORT[n] || n; };
-
 /**
- * Satz unter dem Kopf aus dem Wochenplan, ohne Bonus-Tage (G). Plan-Tab (ohne `entries`): die Woche als Überblick,
- * „Diese Woche: Beine am Dienstag, Rücken am Freitag.“; mehr als `SENTENCE_DAYS` Tage oder ein langer Name: nur die
- * Anzahl und der nächste Tag. Start (mit `entries`, UX-Prüfung S4/G-W9): der Stand, der sich über die Woche ändert –
- * „Heute ist Beine dran, danach noch 1 Einheit.“ · „Als Nächstes: Rücken am Freitag.“ · „Diese Woche ist alles
- * erledigt.“ Ohne Trainingstag ''. Tage vor `since` zählen nicht.
+ * Ein Termin in einem Satz, überall im selben Format (L-T17/L-T18, Gegenprüfung GP-20): „Fr 16:00 · Ganzkörper ·
+ * Kraft“ = „<Tag> <Uhrzeit> · <Routine> · <Art>“; Routinenname ohne Vorlagen-Endung (Muster M-13), ohne Routine nur die
+ * Art. `date` = Kalendertag des Termins.
  */
-/** Offene Plan-Tage dieser Woche als kurzer Satz („Diese Woche noch 2 Einheiten.“), für den Kopf neben der Karte „Als Nächstes“; '' ohne. */
-export function weekOpenSentence({ plan = [], list = [], now = new Date(), since = null, entries = [] }) {
-	const s = planSentence({ plan, list, now, since, entries });
-	if (!s.startsWith('Als Nächstes')) return s;
-	const m = s.match(/danach noch (\d+) Einheit/);
-	const n = 1 + (m ? Number(m[1]) : 0);
-	// nur der Rest dieser Woche: zeigt der Satz schon auf die nächste Woche, ist diese erledigt bzw. vorbei
-	const monday = weekStart(now);
-	const next = new Date(monday); next.setDate(next.getDate() + 7);
-	const thisWeek = WEEK_ORDER.some((_, i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return d > now && d < next && planOn(plan, d).some((e) => !isOptional(e)); });
-	return thisWeek ? `Diese Woche noch ${n === 1 ? '1 Einheit' : `${n} Einheiten`}.` : '';
+export function slotText(slot, date) {
+	if (!slot) return '';
+	const kind = KIND_WORD[slot.kind] || 'Kraft';
+	const name = slot.routine ? routineLabel(slot.routine.name, { kind: false }) : '';
+	return [`${DAY_SHORT[date.getDay()]} ${slot.entry.time}`, name && name !== kind ? name : '', kind].filter(Boolean).join(' · ');
 }
 
-export function planSentence({ plan = [], list = [], now = new Date(), since = null, entries = null }) {
-	// Tage vor der Kontoerstellung zählen nicht (wie im Kalender, `weekDays`)
-	const first = since instanceof Date && !Number.isNaN(+since) ? dayKey(since) : '';
-	const monday = weekStart(now);
-	const dateOf = (i) => { const d = new Date(monday); d.setDate(d.getDate() + i); return d; };
-	const items = WEEK_ORDER.map((day, i) => ({ day, i, entry: first && dayKey(dateOf(i)) < first ? null : planOn(plan, dateOf(i))[0] }))
-		.filter((x) => x.entry && !isOptional(x.entry))
-		.map((x) => ({ ...x, name: sentenceName(x.entry, list) }));
-	if (!items.length) return '';
-	const ti = WEEK_ORDER.indexOf(now.getDay());
-	if (entries) {
-		const doneOn = (i) => entriesOn(entries, dateOf(i)).length > 0;
-		const open = items.filter((x) => x.i > ti || (x.i === ti && !doneOn(ti)));
-		if (!open.length) {
-			if (items.every((x) => doneOn(x.i))) return 'Diese Woche ist alles erledigt.';
-			// Rest der Woche verpasst: der Blick geht auf den nächsten geplanten Tag (meist Montag), nicht auf das Verpasste
-			for (let k = ti + 1; k < ti + 8; k++) {
-				const entry = planOn(plan, dateOf(k))[0];
-				if (entry && !isOptional(entry)) return `Als Nächstes: ${sentenceName(entry, list)} ${k === ti + 1 ? 'morgen' : `am ${DAY_LONG[dateOf(k).getDay()]}`}.`;
-			}
-			return 'Für diese Woche ist nichts mehr geplant.';
-		}
-		const [n1, ...more] = open;
-		const rest = more.length ? `, danach noch ${more.length === 1 ? '1 Einheit' : `${more.length} Einheiten`}` : '';
-		if (n1.i === ti) return `Heute ist ${n1.name} dran${rest}.`;
-		return `Als Nächstes: ${n1.name} ${n1.i === ti + 1 ? 'morgen' : `am ${DAY_LONG[n1.day]}`}${rest}.`;
-	}
-	if (items.length <= SENTENCE_DAYS && items.every((x) => x.name && x.name.length <= SENTENCE_NAME)) {
-		return `Diese Woche: ${items.map((x) => `${x.name} am ${DAY_LONG[x.day]}`).join(', ')}.`;
-	}
-	const next = items.find((x) => x.i > ti);
-	const n = items.length;
-	return `Diese Woche: ${n} ${n === 1 ? 'Einheit' : 'Einheiten'} geplant${next ? `, die nächste am ${DAY_LONG[next.day]}` : ''}.`;
+/**
+ * Satz unter dem Kopf auf Start (L-T18/L-T19/L-T75/L-T20, L-S02 Punkt 5; Gegenprüfung G-26): nie ein Rest mit Zahlen
+ * (Soll und Rest stehen nur in den Ringen), sondern „Diese Woche ist alles erledigt.“, wenn Kraft- und Ausdauer-Soll
+ * erfüllt sind (ohne jedes Soll: alle Termine erledigt), sonst der nächste offene Termin dieser Woche nach heute,
+ * „Danach: Fr 16:00 · Ganzkörper · Kraft“ (`lead` 'Danach', Vorgabe) bzw. „Als Nächstes: …“. `skip` = so viele offene
+ * Termine überspringen (die Karte „Als Nächstes“ nennt den ersten schon). Ohne weiteren Termin ''.
+ */
+export function headLine({ entries = [], plan = [], list = [], now = new Date(), since = null, week = null, lead = 'Danach', skip = 0 }) {
+	const days = weekSlots({ entries, plan, list, now, since });
+	const all = days.flatMap((d) => d.slots).filter((x) => !x.bonus);
+	if (!all.length) return '';
+	const kSoll = week?.kraftSoll || 0;
+	const zSoll = week?.soll || 0;
+	const met = kSoll || zSoll ? (week.kraft || 0) >= kSoll && Math.round(week.zone2 || 0) >= zSoll : all.every((x) => x.done);
+	if (met) return 'Diese Woche ist alles erledigt.';
+	const ti = DAY_INDEX(now);
+	const open = all.filter((x) => x.i > ti && !x.done)[skip];
+	return open ? `${lead}: ${slotText(open, days[open.i].date)}` : '';
 }
 
 /**
@@ -210,6 +248,20 @@ export function nextPlanned({ plan = [], list = [], now = new Date() }) {
 		if (routine) return { entry, routine, label: `${i === 1 ? 'Morgen' : DAY_SHORT[d.getDay()]} ${entry.time}` };
 	}
 	return null;
+}
+
+/**
+ * Zeile „Als Nächstes“ nach dem Speichern (L-T17/L-T83, M-13): Tag einmal als Kurzform bzw. „morgen“, Uhrzeit ohne
+ * führende Null, dann der Anzeigename – „Mi 8:00 · Ausdauer“, „morgen 8:00 · Ganzkörper · Kraft“, ohne Uhrzeit „Mi · …“.
+ * Ein Routinenname, der mit dem Wochentag beginnt („Mittwoch · Ausdauertag“), nennt den Tag nicht ein zweites Mal.
+ */
+export function nextLine(nx) {
+	if (!nx?.routine) return '';
+	const head = String(nx.label || '').split(' ')[0];
+	const day = head === 'Morgen' ? 'morgen' : DAY_SHORT.includes(head) ? head : '';
+	const time = String(nx.entry?.time || '').replace(/^0(\d)/, '$1');
+	const parts = routineLabel(nx.routine.name).split(' · ').filter((p) => p && !DAY_LONG.includes(p.trim()));
+	return [[day, time].filter(Boolean).join(' '), parts.join(' · ')].filter(Boolean).join(' · ');
 }
 
 /**
@@ -253,69 +305,81 @@ export function weekStatus({ week, streak = 0, pausedTo = null, show = true, fal
 
 const NUM = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];
 const restDays = (n) => (n === 1 ? 'bleibt ein Tag' : `bleiben ${NUM[n] || n} Tage`);
-const isKraftEntry = (e, list) => !isOptional(e) && (routineFor(e, list)?.kind || e.kind) === 'kraft';
+const KIND_WORD = { kraft: 'Kraft', ausdauer: 'Ausdauer' };
 
 /**
- * Woche umplanen (Variante B, 8. 12. 2026, alles (G)): ein ausgefallener Krafttag dieser Woche, der zum Soll zählt, und
- * freie Tage ab heute, an denen er noch Platz hätte. Ausgefallen = Tag vor heute mit geplantem Krafttag ohne
- * Kraft-Einheit; eine Kraft-Einheit an einem Tag ohne Kraft-Plan (bis heute) holt ihn schon nach. Frei = ohne
- * Plan-Eintrag und ohne Einheit. Vorschlag = erster freier Tag mit einem Tag Pause zu jedem anderen Krafttag, sonst der
- * mit dem größten Abstand. Sonntags, ohne freien Tag und vor der Kontoerstellung nichts.
- * → { miss: { date, label „Montag“, entry, routine, name }, options: [{ date, key, day, label, when, text, pick }],
- *     pick (Index), week (Montag), missed (Tage YYYY-MM-DD aller ausgefallenen Krafttage), skipText } | null
+ * Tage dieser Woche als Ziel für einen Termin (Tag-Sheet L-S01, Woche umplanen; alles (G)): je Tag Mo–So `ok` bzw. der
+ * Grund im Namen (`why`: „vorbei“, „schon Kraft“, „hier geplant“), dazu bei Kraft der Abstand zum nächsten bzw. vorigen
+ * Krafttag als Satz (`text`) und genau ein Vorschlag (`pick`: erster Tag mit einem Tag Pause zu jedem anderen Krafttag,
+ * sonst der mit dem größten Abstand). Frei = ab heute, ohne Termin und ohne zählende Einheit. `days` aus `weekSlots`.
  */
-export function catchUp({ entries = [], plan = [], list = [], now = new Date(), since = null }) {
-	if (now.getDay() === 0) return null;
-	const monday = weekStart(now);
-	const first = since instanceof Date && !Number.isNaN(+since) ? dayKey(since) : '';
-	const ti = (now.getDay() + 6) % 7;
-	const days = DAYS.map((_, i) => {
-		const date = new Date(monday);
-		date.setDate(date.getDate() + i);
-		const key = dayKey(date);
-		const before = !!first && key < first;
-		const planned = before ? [] : planOn(plan, date);
-		const done = entriesOn(entries, date);
-		return { i, date, key, planned, kraft: planned.filter((e) => isKraftEntry(e, list)), done, doneKraft: done.some((e) => e.kind === 'kraft') };
+export function moveChoices(days, slot, now = new Date()) {
+	const ti = DAY_INDEX(now);
+	const kraftAt = days.filter((d) => d.entries.some((e) => e.kind === 'kraft') || (d.i >= ti && d.slots.some((x) => x !== slot && x.kind === 'kraft' && !x.bonus && !x.done))).map((d) => d.i);
+	const out = days.map((d) => {
+		const dn = DAY_LONG[d.date.getDay()];
+		const base = { i: d.i, key: d.key, date: d.date, day: d.date.getDay(), short: DAYS[d.i], long: dn, label: d.i === ti ? `Heute, ${dn}` : d.i === ti + 1 ? `Morgen, ${dn}` : dn, when: d.i === ti ? 'heute' : d.i === ti + 1 ? 'morgen' : `am ${dn}` };
+		if (slot && d.slots.includes(slot)) return { ...base, ok: false, why: 'hier geplant' };
+		if (d.i < ti || d.before) return { ...base, ok: false, why: 'vorbei' };
+		const other = d.slots.find((x) => x !== slot) || null;
+		if (other) return { ...base, ok: false, why: `schon ${KIND_WORD[other.kind] || 'geplant'}` };
+		if (d.entries.length) return { ...base, ok: false, why: `schon ${KIND_WORD[dayKind(d.entries)]}` };
+		if (slot?.kind !== 'kraft') return { ...base, ok: true, why: '', text: '', gap: 7 };
+		const prev = Math.max(-Infinity, ...kraftAt.filter((k) => k < d.i));
+		const next = Math.min(Infinity, ...kraftAt.filter((k) => k > d.i));
+		const gp = d.i - prev;
+		const gn = next - d.i;
+		const nn = Number.isFinite(next) ? DAY_LONG[(next + 1) % 7] : '';
+		const pn = Number.isFinite(prev) ? DAY_LONG[(prev + 1) % 7] : '';
+		let text = 'Keine Kraft-Einheit in der Nähe.';
+		if (gp === 1 && gn === 1) text = 'Zwischen zwei Kraft-Einheiten, ohne Pause.';
+		else if (gn === 1) text = `Am ${nn} ist gleich wieder Kraft.`;
+		else if (gp === 1) text = `Direkt nach Kraft am ${pn}.`;
+		else if (nn) text = `Bis ${nn} ${restDays(gn - 1)} Pause.`;
+		else if (pn) text = `Nach Kraft am ${pn} ${restDays(gp - 1)} Pause.`;
+		return { ...base, ok: true, why: '', text, gap: Math.min(gp, gn) };
 	});
-	const missed = days.filter((d) => d.i < ti && d.kraft.length && !d.doneKraft);
-	const extra = days.filter((d) => d.i <= ti && d.doneKraft && !d.kraft.length).length;
-	const miss = missed[extra];
-	if (!miss) return null;
-	const kraftAt = days.filter((d) => d !== miss && (d.doneKraft || (d.i >= ti && d.kraft.length))).map((d) => d.i);
-	const options = days
-		.filter((d) => d.i >= ti && !d.planned.length && !d.done.length && d.key >= first)
-		.map((d) => {
-			const prev = Math.max(-Infinity, ...kraftAt.filter((k) => k < d.i));
-			const next = Math.min(Infinity, ...kraftAt.filter((k) => k > d.i));
-			const gp = d.i - prev;
-			const gn = next - d.i;
-			const dn = DAY_LONG[d.date.getDay()];
-			const nn = Number.isFinite(next) ? DAY_LONG[(next + 1) % 7] : '';
-			const pn = Number.isFinite(prev) ? DAY_LONG[(prev + 1) % 7] : '';
-			let text = 'Keine Kraft-Einheit in der Nähe.';
-			if (gp === 1 && gn === 1) text = 'Zwischen zwei Kraft-Einheiten, ohne Pause.';
-			else if (gn === 1) text = `Am ${nn} ist gleich wieder Kraft.`;
-			else if (gp === 1) text = `Direkt nach Kraft am ${pn}.`;
-			else if (nn) text = `Bis ${nn} ${restDays(gn - 1)} Pause.`;
-			else if (pn) text = `Nach Kraft am ${pn} ${restDays(gp - 1)} Pause.`;
-			const label = d.i === ti ? `Heute, ${dn}` : d.i === ti + 1 ? `Morgen, ${dn}` : dn;
-			const when = d.i === ti ? 'heute' : d.i === ti + 1 ? 'morgen' : `am ${dn}`;
-			return { date: d.date, key: d.key, day: d.date.getDay(), label, when, text, gap: Math.min(gp, gn) };
-		});
+	const free = out.filter((o) => o.ok);
+	let pick = free.find((o) => o.gap >= 2) || free.reduce((b, o) => (!b || o.gap > b.gap ? o : b), null);
+	return out.map((o) => ({ ...o, pick: o === pick }));
+}
+
+/** „Diese Woche dann 1× Kraft statt 2×.“ – Folge des Auslassens eines Termins (G). */
+export function skipText(days, slot) {
+	const kind = slot?.kind;
+	const total = days.reduce((n, d) => n + d.slots.filter((x) => !x.bonus && x.kind === kind).length, 0);
+	const word = KIND_WORD[kind] || 'Kraft';
+	if (slot?.bonus) return 'Der Bonus-Tag zählt nicht zum Soll.';
+	return total > 1 ? `Diese Woche dann ${total - 1}× ${word} statt ${total}×.` : `Diese Woche dann ohne ${word}.`;
+}
+
+/**
+ * Woche umplanen (Variante B, 8. 12. 2026, erweitert mit dem Termin-Modell L-S02; alles (G)): ein ausgefallener
+ * Termin dieser Woche, der zum Soll zählt (Tag vor heute, von keiner Einheit erledigt), und freie Tage ab heute, an
+ * denen er noch Platz hätte (`moveChoices`). Ohne `endurance` nur Krafttage (Mitteilung am Morgen, gleich wie Go
+ * `FindCatchUp`); Start fragt mit `endurance: true` auch nach Ausdauer, die zum Soll zählt (L-S01). Sonntags, ohne
+ * freien Tag und vor der Kontoerstellung nichts.
+ * → { miss: { date, label „Montag“, entry, routine, name, slot }, options: [{ date, key, day, label, when, text, pick }],
+ *     pick (Index), week (Montag), missed (Tage YYYY-MM-DD aller ausgefallenen Termine), skipText } | null
+ */
+export function catchUp({ entries = [], plan = [], list = [], now = new Date(), since = null, endurance = false }) {
+	if (now.getDay() === 0) return null;
+	const ti = DAY_INDEX(now);
+	const days = weekSlots({ entries, plan, list, now, since });
+	const missed = days.flatMap((d) => d.slots).filter((x) => x.i < ti && !x.bonus && !x.done && (x.kind === 'kraft' || (endurance && x.kind === 'ausdauer')));
+	const slot = missed[0];
+	if (!slot) return null;
+	const options = moveChoices(days, slot, now).filter((o) => o.ok);
 	if (!options.length) return null;
-	let pick = options.findIndex((o) => o.gap >= 2);
-	if (pick < 0) pick = options.reduce((b, o, i) => (o.gap > options[b].gap ? i : b), 0);
-	const entry = miss.kraft[0];
-	const routine = routineFor(entry, list);
-	const total = days.reduce((n, d) => n + d.kraft.length, 0);
+	const pick = Math.max(0, options.findIndex((o) => o.pick));
+	const date = days[slot.i].date;
 	return {
-		miss: { date: miss.date, label: DAY_LONG[miss.date.getDay()], entry, routine, name: routine?.name || 'Kraft' },
-		options: options.map((o, i) => ({ ...o, pick: i === pick })),
+		miss: { date, label: DAY_LONG[date.getDay()], entry: slot.entry, routine: slot.routine, name: slot.routine?.name || KIND_WORD[slot.kind], slot },
+		options: options.map(({ date: d, key, day, label, when, text }, i) => ({ date: d, key, day, label, when, text, pick: i === pick })),
 		pick,
-		week: dayKey(monday),
-		missed: missed.map((d) => d.key),
-		skipText: total > 1 ? `Diese Woche dann ${total - 1}× Kraft statt ${total}×.` : 'Diese Woche dann ohne Kraft.'
+		week: dayKey(days[0].date),
+		missed: [...new Set(missed.map((x) => days[x.i].key))],
+		skipText: skipText(days, slot)
 	};
 }
 
@@ -324,19 +388,12 @@ export const LATE_AFTER_MIN = 120;
 
 /**
  * Heute geplant, aber die Planzeit ist lange vorbei (G-W23): Start soll am Abend nicht aussehen wie am Morgen.
- * → null oder { eyebrow, note }. Den Satz „umplanen“ nur, wenn Start morgen wirklich die Zeile „ausgefallen“ zeigt
- * (`catchUp` für morgen nennt diesen Tag); sonst ohne Versprechen.
+ * → null oder { eyebrow, note }; unter dem Satz „Heute nicht mehr?“ öffnet „Anderer Tag“ das Tag-Sheet für heute (L-S01).
  */
-export function lateToday({ entry, entries = [], plan = [], list = [], now = new Date(), since = null }) {
+export function lateToday({ entry, now = new Date() }) {
 	const m = /^(\d{1,2}):(\d{2})$/.exec(entry?.time || '');
 	if (!m) return null;
 	const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +m[1], +m[2]);
 	if (now - at < LATE_AFTER_MIN * 60000) return null;
-	const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9);
-	const next = weekStart(tomorrow).getTime() === weekStart(now).getTime() ? catchUp({ entries, plan, list, now: tomorrow, since }) : null;
-	const movable = next?.miss && dayKey(next.miss.date) === dayKey(now);
-	return {
-		eyebrow: `Heute · geplant ${entry.time}`,
-		note: movable ? 'Schaffst du es heute noch? Sonst kannst du die Einheit morgen auf einen anderen Tag legen.' : 'Schaffst du es heute noch? Sonst geht es beim nächsten Termin weiter.'
-	};
+	return { eyebrow: `Heute · geplant ${entry.time}`, note: 'Heute nicht mehr?' };
 }

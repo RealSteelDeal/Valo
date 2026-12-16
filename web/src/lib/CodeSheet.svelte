@@ -9,7 +9,7 @@
 	import OkText from './OkText.svelte';
 	import Message from './Message.svelte';
 	import { holder } from './gesture.js';
-	import { formatCode, spellCode, validText, shareText, inviteLink } from './invite.js';
+	import { formatCode, spellCode, validText, shareText, inviteLink, COPY_FAIL } from './invite.js';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Share from '@lucide/svelte/icons/share';
 
@@ -20,7 +20,8 @@
 	const view = $derived(keep(show ? { mode: 'code', ...show } : confirm ? { mode: 'confirm', ...confirm } : null));
 	const open = $derived(!!(show || confirm));
 	let copied = $state(false);
-	$effect(() => { if (!open) copied = false; });
+	let copyFail = $state(false);
+	$effect(() => { if (!open) { copied = false; copyFail = false; } });
 
 	const title = $derived(view?.mode === 'confirm' ? view.title : view?.kind === 'reset' ? 'Code zum Zurücksetzen' : 'Einladung');
 	const canShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -30,8 +31,11 @@
 		try {
 			await navigator.clipboard.writeText(text);
 			copied = true;
+			copyFail = false;
 		} catch {
-			copied = false; // ohne Zwischenablage bleibt der Code zum Abschreiben stehen
+			// ohne Zwischenablage bleibt der Code zum Abschreiben stehen; die Zeile sagt den nächsten Schritt (L-Z19)
+			copied = false;
+			copyFail = true;
 		}
 	}
 	async function share() {
@@ -39,7 +43,8 @@
 	}
 </script>
 
-<BottomSheet {open} {onclose} {title}>
+<!-- Kopf nach M-05: Code = nur Anzeige (×), Rückfrage vor dem Widerrufen wie ConfirmSheet (kein ×, „Abbrechen“ im Fuß) -->
+<BottomSheet {open} {onclose} {title} close={view?.mode !== 'confirm'}>
 	{#if view?.mode === 'code'}
 		<div class="code-sheet">
 			{#if view.kind === 'reset'}
@@ -55,6 +60,7 @@
 				{#if canShare()}<button class="secondary" onclick={share}><Share aria-hidden="true" />Teilen</button>{/if}
 			</div>
 			{#if copied}<p class="mute" role="status"><OkText text="Kopiert" ok /></p>{/if}
+			{#if copyFail}<p class="mute" role="status" data-copy-fail>{COPY_FAIL[view.kind === 'reset' ? 'reset' : 'invite']}</p>{/if}
 		</div>
 	{:else if view?.mode === 'confirm'}
 		<div class="code-sheet">

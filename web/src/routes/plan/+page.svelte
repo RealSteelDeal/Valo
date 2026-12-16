@@ -8,12 +8,13 @@
 	import { pb } from '$lib/pb';
 	import { failReason, failedText, networkError } from '$lib/safeSend';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
+	import { parsePbDate } from '$lib/legacy';
 	import { cachedCatalog, loadCatalog, fetchCatalog, routines, baseKey, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
 	import { routineDays, abPlan, dayShort, AB_WEEKDAYS, routineFor } from '$lib/schedule';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { goalLog, goalFromPlan, goalSince, adoptPlanGoal } from '$lib/goal';
-	import { routineStats, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
+	import { routineStats, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, archiveRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { starterAB, DAY_TEMPLATES } from '$lib/suggest';
 	import { knownEntries, cachedStatsData, whoNote } from '$lib/stats';
 	import { move } from '$lib/reorder';
@@ -24,7 +25,7 @@
 	import { readCardioLast } from '$lib/sections';
 	import { profileField } from '$lib/profile';
 	import { bodyLog } from '$lib/body';
-	import { tipsState, hide, hiddenOf } from '$lib/tips';
+	import { tipsState, hide, unhide, hiddenOf } from '$lib/tips';
 	import { planUpdate } from '$lib/planupdate';
 	import { planEntry, updateCount, NEW_PLAN_PATH } from '$lib/planentry';
 	import { onboarding, showSetupCard } from '$lib/onboarding';
@@ -34,7 +35,10 @@
 	import { toaster, takeToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import WeekPlan from '$lib/WeekPlan.svelte';
-	import { planSentence } from '$lib/today';
+	import InfoButton from '$lib/InfoButton.svelte';
+	import PauseSheet from '$lib/PauseSheet.svelte';
+	import CalendarOff from '@lucide/svelte/icons/calendar-off';
+	import { LIVE_BLOCKED } from '$lib/words.js';
 	import { listIn, listOut, listFlip } from '$lib/motion';
 	import SortList from '$lib/SortList.svelte';
 	import { live, startSession } from '$lib/live.svelte.js';
@@ -103,7 +107,12 @@
 		const names = days.map(dayName);
 		changePlan($state.snapshot(next), `${names.join(', ')} ${names.length === 1 ? 'zählt' : 'zählen'} jetzt zum Soll`);
 	}
-	const checkHide = (it) => hide(hideKeysOf(it));
+	// Ausblenden mit Rückgängig (L-S15); dauerhaft zurück über Einstellungen „Tipps & Erfolge“
+	function checkHide(it) {
+		const keys = hideKeysOf(it);
+		hide(keys);
+		toast.show('Hinweis ausgeblendet. Zurückholen unter Einstellungen', () => unhide(keys));
+	}
 
 	// „Plan aktualisieren“ (U5): mit eigener Kraft-Routine immer eine Karte (Verzweigung des Konzepts, auch ohne
 	// Vorschläge erreichbar), mit Anzahl und der ersten Zeile (mit Routinennamen, weil außerhalb der Routinenkarte).
@@ -140,6 +149,24 @@
 			}
 		);
 	}
+
+	// Tag-Sheet (L-S01/L-S04): wartet auf das Speichern, damit ein Fehler im Sheet steht (dort „Erneut versuchen“)
+	async function savePlanAsync(next, text) {
+		const prev = notify.plan;
+		const { saved } = await savePlanChange($state.snapshot(next), { prev, templates: catalog.templates, exercises: catalog.exercises });
+		notify = { ...notify, plan: saved.plan };
+		gLog = goalLog.get();
+		planChanged = true;
+		toast.show(text, () => changePlan(prev, 'Wochenplan zurückgesetzt', false));
+	}
+	// Termin-Modell der Woche: Einheiten aus dem Auswertungsstand und der Outbox, Tage vor der Kontoerstellung ohne Termin
+	const weekEntries = $derived(knownEntries(cachedStatsData(), catalog));
+	const accountSince = $derived.by(() => {
+		const t = parsePbDate(pb.authStore.record?.created);
+		return Number.isFinite(t) ? new Date(t) : null;
+	});
+	let whoOpen = $state(false);
+	let pauseOpen = $state(false);
 
 	// ---------- Routinen ----------
 	let menuFor = $state(null);
@@ -180,11 +207,25 @@
 			toast.show(failedText('nichts geändert', e));
 		}
 	}
+	// Kopieren (L-S03): Kopie direkt unter dem Original, Hinweis mit „Umbenennen“ und „Rückgängig“ (archiviert die Kopie)
 	const copy = () =>
 		act(async (r) => {
-			await copyRoutine(r, own, catalog.exercises);
+			const rec = await copyRoutine($state.snapshot(r), own, catalog.exercises);
+			const i = own.findIndex((x) => x.id === r.id);
 			await reload();
-			toast.show(`${r.name} kopiert`);
+			const copied = own.find((x) => x.id === rec.id);
+			if (copied && i >= 0) {
+				const from = own.indexOf(copied);
+				if (from > i + 1) await reorder(from, i + 1);
+			}
+			toast.show('Kopie angelegt', async () => {
+				try {
+					await archiveRoutine(rec);
+				} catch (e) {
+					toast.show(failedText('Kopie nicht entfernt', e));
+				}
+				await reload();
+			}, { action: { label: 'Umbenennen', withUndo: true, run: () => { const c = own.find((x) => x.id === rec.id); if (c) { toast.clear(); renaming = c; newName = c.name; } } } });
 		});
 	const moveBy = (d) =>
 		act(async (r) => {
@@ -198,6 +239,8 @@
 	const delDays = $derived(menu ? routineDays(plan, menu, list) : '');
 	$effect(() => { if (!menuFor) delAsk = false; });
 	const focusNow = (node) => { node.focus(); };
+	// Name zuerst (L-S09); nach dem Einblenden des Sheets, damit iOS die Tastatur öffnet, ohne dass der Inhalt springt
+	const focusName = (node) => { if (!isAB) setTimeout(() => node.focus({ preventScroll: true }), 300); };
 	const askRemove = () => (delDays ? (delAsk = true) : remove());
 	const remove = () =>
 		act(async (r) => {
@@ -246,8 +289,9 @@
 	const noNet = 'Routinen lassen sich nur mit Netz anlegen.';
 	function openCreate() {
 		cName = '';
-		// „Ganzkörper A/B (empfohlen)“ vorgewählt; gesperrtes Trainingsprofil: Kopie bzw. Leer (Einfach 3.9)
-		cStart = coachLocked ? (starters.find((o) => !o.more && o.key !== 'ab')?.key || 'empty') : 'ab';
+		// gesperrtes Trainingsprofil: Kopie bzw. Leer (Einfach 3.9)
+		// A/B nur vorwählen, solange es keine eigene Kraft-Routine gibt; sonst „Leer“ (L-S09)
+		cStart = coachLocked || own.some((r) => r.kind === 'kraft') ? (starters.find((o) => o.key === 'empty') ? 'empty' : starters.find((o) => !o.more && o.key !== 'ab')?.key || 'empty') : 'ab';
 		moreStarts = false;
 		cTried = false;
 		cMsg = '';
@@ -303,7 +347,7 @@
 		scheduleUploadCheck(live.s.startedAt);
 		goto('/einheit');
 	}
-	// „Wenig Zeit?“ für eine Routine außerhalb des Tagesplans aus dem Menü „⋯“; erst schließt das Menü (keine gestapelten Sheets)
+	// „Kürzer“ für eine Routine außerhalb des Tagesplans aus dem Menü „⋯“; erst schließt das Menü (keine gestapelten Sheets)
 	let budgetFor = $state(null);
 	const keepBudget = holder();
 	const budgetView = $derived(keepBudget(budgetFor));
@@ -433,21 +477,26 @@
 </script>
 
 <main class="planpage">
-	<PageHeader title="Plan" sub={planSentence({ plan, list }) || 'Wochenplan und Routinen'} class="phead" />
+	<!-- ohne Satz unter dem Titel: die Woche steht gleich darunter (L-T30, keine Dublette) -->
+	<PageHeader title="Plan" class="phead" />
 
 	<!-- Desktop: Woche links, Plan-Check, Plan aktualisieren und Routinen rechts (Mockup DeskP) -->
 	<div class="tl-cols"><div class="tl-col">
 	<section aria-labelledby="week-h">
-		<SectionTitle icon={CalendarDays} title="Woche" id="week-h" />
-		<WeekPlan {plan} {list} reminder={notify.reminder} onchange={changePlan} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
+		<SectionTitle icon={CalendarDays} title="Diese Woche" id="week-h" />
+		<WeekPlan {plan} {list} entries={weekEntries} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onstart={(r) => startRoutine(r)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
-				Soll: {goal.kraft}× Kraft · Ausdauer {goal.zone2}&nbsp;min{#if planChanged}. {sinceText}{/if}<br /><small class="who">{whoNote(goal.zone2)}</small>
+				<!-- WHO-Satz als Blase hinter „i“ (L-S01/Ebene 1 (4)): die Zeile nennt nur das Soll -->
+				<span class="goalrow">Soll: {goal.kraft}× Kraft · Ausdauer {goal.zone2}&nbsp;min{#if planChanged}. {sinceText}{/if}<InfoButton small title="{goal.zone2}&nbsp;min Ausdauer" controls="who-bubble" bind:open={whoOpen} /></span>
+				{#if whoOpen}<span class="tl-bubble" id="who-bubble"><b class="tl-bubble-title">Warum {goal.zone2}&nbsp;min Ausdauer?</b>{whoNote(goal.zone2)}</span>{/if}
 			{:else}
 				<!-- „Noch kein Trainingstag“ steht schon in der Karte; hier nur die Folge (keine Dublette, Ebene 1 (8)) -->
 				Ohne Trainingstag keine Erinnerungen und kein Wochen-Soll.
 			{/if}
 		</p>
+		<!-- Urlaub oder krank (L-S07): nur hier, nicht im Tag-Sheet -->
+		<button type="button" class="tl-textbtn pausebtn" onclick={() => (pauseOpen = true)}><CalendarOff aria-hidden="true" />Pause einlegen</button>
 	</section>
 
 	{#if setup}
@@ -502,9 +551,12 @@
 	<section id="routinen" aria-labelledby="routines-h">
 		<SectionTitle icon={Dumbbell} title="Routinen" id="routines-h">
 			{#snippet action()}
+				<!-- „Neu“ und „Übungen“ oben im Kopf statt unter der Liste (L-S16): unten lagen sie hinter der Tab-Leiste -->
 				{#if own.length > 1}
 					<button class="tl-textbtn sortbtn" onclick={() => (sorting = !sorting)}>{sorting ? 'Fertig' : 'Sortieren'}</button>
 				{/if}
+				<a class="tl-textbtn headbtn" href="/plan/uebungen">Übungen</a>
+				<button class="tl-textbtn headbtn" onclick={openCreate} aria-label="Neu: Routine anlegen"><Plus aria-hidden="true" />Neu</button>
 			{/snippet}
 		</SectionTitle>
 		{#if sorting}<p class="sorthint mute">Ziehen am Griff ändert die Reihenfolge.</p>{/if}
@@ -522,7 +574,7 @@
 								<small>{meta(r)}{#if hasDraft(r.id)}<span class="draft">Entwurf</span>{/if}</small>
 							</span>
 						</a>
-						{#if grip}<button {...grip}><GripVertical aria-hidden="true" /></button>{:else}<button class="go" disabled={!!live.s} aria-label="{r.name} starten" onclick={() => startRoutine(r)}><Play aria-hidden="true" /></button>{/if}
+						{#if grip}<button {...grip}><GripVertical aria-hidden="true" /></button>{:else}{@render goBtn(r)}{/if}
 						<button class="more" aria-label="Mehr zu {r.name}" onclick={() => (menuFor = r)}><Ellipsis aria-hidden="true" /></button>
 					</div>
 				{/snippet}
@@ -536,12 +588,13 @@
 								<KindIcon kind={r.kind} />
 								<span class="rtx"><b>{r.name}</b><small>{meta(r)}</small></span>
 							</a>
-							<button class="go" disabled={!!live.s} aria-label="{r.name} starten" onclick={() => startRoutine(r)}><Play aria-hidden="true" /></button>
+							{@render goBtn(r)}
 						</div>
 					</li>
 				{/each}
 			</ul>
 		{/if}
+		{#if live.s}<p class="blocked mute" data-testid="live-blocked">{LIVE_BLOCKED}.</p>{/if}
 		<button class="newr" onclick={openCreate}><Plus aria-hidden="true" />Neue Routine</button>
 	</section>
 
@@ -549,7 +602,9 @@
 	</div></div>
 </main>
 
-<UndoToast toast={toast.current} onundo={() => toast.undo()} />
+<UndoToast toast={toast.current} onundo={() => toast.undo()} onaction={() => toast.current?.action?.run?.()} />
+
+<PauseSheet open={pauseOpen} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
 
@@ -558,13 +613,14 @@
 		<div class="delask" role="group" aria-labelledby="delask-q">
 			<p id="delask-q">„{menu.name}“ löschen? Sie steht im Wochenplan ({delDays}); diese Tage werden dann Ruhetage.</p>
 			<div class="acts">
-				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Ja, löschen</button>
+				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Routine löschen</button>
 				<button use:focusNow onclick={() => (delAsk = false)}>Abbrechen</button>
 			</div>
 		</div>
 	{:else if menu}
 		<div class="acts">
-			<button onclick={openBudget} disabled={!!live.s}><Timer aria-hidden="true" />Wenig Zeit? Gekürzt starten</button>
+			<button onclick={openBudget} disabled={!!live.s} aria-label={live.s ? `Kürzer: Einheit kürzen – ${LIVE_BLOCKED}` : 'Kürzer: Einheit kürzen'}><Timer aria-hidden="true" />Kürzer</button>
+			{#if live.s}<p class="mute blockedm">{LIVE_BLOCKED}.</p>{/if}
 			<button onclick={startRename}><Pencil aria-hidden="true" />Umbenennen</button>
 			<button onclick={copy}><Copy aria-hidden="true" />Kopieren</button>
 			<button onclick={() => moveBy(-1)} disabled={own[0]?.id === menu.id}><ArrowUp aria-hidden="true" />Nach oben</button>
@@ -584,6 +640,11 @@
 	{/if}
 </BottomSheet>
 
+{#snippet goBtn(r)}
+	<!-- Starten mit Wort statt nur ▷ (L-S13); gesperrt bei laufender Einheit mit Satz unter der Liste (L-S05, M-11) -->
+	<button class="go tl-textbtn" disabled={!!live.s} aria-label={live.s ? `Starten: ${r.name} – ${LIVE_BLOCKED}` : `Starten: ${r.name}`} onclick={() => startRoutine(r)}><Play aria-hidden="true" />Starten</button>
+{/snippet}
+
 {#snippet starterCard(o)}
 	{@const abLocked = o.key === 'ab' && coachLocked}
 	<ChoiceCard class="scard" title={o.label} hint={o.hint} checked={cStart === o.key} disabled={abLocked} onclick={() => (cStart = o.key)}>
@@ -592,9 +653,14 @@
 {/snippet}
 
 <BottomSheet open={creating} onclose={() => (creating = false)} title="Neue Routine">
+	<!-- L-S09: erst der Name (Fokus), darunter „Beginnen mit“; der Knopf sagt, was angelegt wird -->
 	<form class="rform" onsubmit={(e) => { e.preventDefault(); create(); }}>
-		<div class="starts" role="radiogroup" use:radioGroup aria-label="Starten mit">
-			<span class="lbl">Starten mit</span>
+		<div class="cname">
+			<p class="abnames" class:off={!isAB} inert={!isAB}>Legt „{abNames[0]}“ und „{abNames[1]}“ an.</p>
+			<label class:off={isAB} inert={isAB}>Name <input use:focusName bind:value={cName} maxlength="60" placeholder="z. B. Kraft B" enterkeyhint="done" autocomplete="off" aria-invalid={cTried && !!cErr} />{#if !isAB && cTried && cErr}<small class="perr">{cErr}</small>{/if}</label>
+		</div>
+		<div class="starts" role="radiogroup" use:radioGroup aria-label="Beginnen mit">
+			<span class="lbl">Beginnen mit</span>
 			{#each starters.filter((o) => !o.more) as o (o.key)}
 				{@render starterCard(o)}
 			{/each}
@@ -607,12 +673,6 @@
 					</div>
 				</Disclosure>
 			{/if}
-		</div>
-		<!-- Erst die Entscheidung „Starten mit“ (Ebene 2), darunter Name bzw. A/B-Namen. Beide liegen übereinander in einer
-		     Zelle, der nicht gewählte unsichtbar: Die Höhe bleibt beim Wechsel gleich, nichts springt unter dem Finger (Review E9) -->
-		<div class="cname">
-			<p class="abnames" class:off={!isAB} inert={!isAB}>Legt „{abNames[0]}“ und „{abNames[1]}“ an. Umbenennen kannst du sie später.</p>
-			<label class:off={isAB} inert={isAB}>Name <input bind:value={cName} maxlength="60" placeholder="z. B. Kraft B" enterkeyhint="done" autocomplete="off" aria-invalid={cTried && !!cErr} />{#if !isAB && cTried && cErr}<small class="perr">{cErr}</small>{/if}</label>
 		</div>
 		{#if cMsg}<p class="perr" role="alert">{cMsg}</p>{/if}
 		<button class="primary big" disabled={cBusy} aria-busy={cBusy}>{cBusy ? 'Legt an …' : isAB ? '2 Routinen anlegen' : 'Routine anlegen'}</button>
@@ -651,6 +711,9 @@
 <style>
 	section { margin-top: var(--section-gap); }
 	.goalnote { margin: 8px 2px 0; font-size: var(--fs-md); color: var(--mute); }
+	.pausebtn { gap: 6px; margin-top: 4px; }
+	.pausebtn :global(svg) { width: 18px; height: 18px; }
+	.goalrow { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
 	:global(.rlist) { gap: 8px; }
 	.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.rcard { display: flex; align-items: center; gap: 2px; min-height: 72px; padding: 0 4px 0 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); }
@@ -661,7 +724,7 @@
 	.rtx small { font-size: var(--fs-sm); color: var(--mute); }
 	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 600; }
 	/* Starten: Rahmen in --control-border, Symbol in --primary-ink, nie gefüllt (wie früher auf Start, V13 b) */
-	.go { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; margin-right: 4px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); color: var(--primary-ink); }
+	.go { flex: none; min-height: 44px; padding: 0 8px; gap: 4px; margin-right: 2px; color: var(--primary-ink); }
 	.go :global(svg) { width: 18px; height: 18px; }
 	.more { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--mute); }
 	.more :global(svg) { width: 22px; height: 22px; }
@@ -677,7 +740,9 @@
 	.suggest.row { display: flex; align-items: center; min-height: 52px; margin-top: 10px; padding: 6px 14px; gap: 10px; border: var(--btn-secondary-border) solid var(--btn-secondary-line); border-radius: var(--radius-control); color: var(--btn-secondary-fg); text-decoration: none; font-size: var(--fs-lg); }
 	.suggest.row:active { background: var(--soft); }
 	a.suggest.tl-textbtn { margin-top: 4px; }
-	.sortbtn { margin: -8px -4px -8px 0; }
+	.sortbtn, .headbtn { margin: -8px -4px -8px 0; gap: 2px; }
+	.sortbtn :global(svg), .headbtn :global(svg) { width: 18px; height: 18px; }
+	.blocked, .blockedm { margin: 8px 2px 0; font-size: var(--fs-md); }
 	.sorthint { margin: -2px 2px 8px; font-size: var(--fs-md); }
 	button.suggest { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 10px; padding: 6px 14px; background: transparent; font-family: inherit; }
 	.suggest :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }

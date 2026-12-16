@@ -23,12 +23,21 @@ test('F8 Link mit Code: Code aus der Adresse entfernt, Fehler erst nach dem Vers
 	expect(page.url()).not.toContain('7KQ4');
 	await expect(page.getByText(/Einladung von Lena · gültig bis/)).toBeVisible();
 	await expect(page.locator('nav.tabbar')).toHaveCount(0);
-	// keine Fehlerfarbe vor dem Versuch; „Konto anlegen“ gesperrt ohne Einwilligung, mit Grund
+	// keine Fehlerfarbe vor dem Versuch; L-Z06: „Konto anlegen“ bleibt tippbar und führt zum Häkchen
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
 	const submit = page.getByRole('button', { name: 'Konto anlegen' });
-	await expect(submit).toBeDisabled();
-	await expect(page.getByText('Ohne Einwilligung kann die App nichts speichern.')).toBeVisible();
+	await expect(submit).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Zur Einwilligung' })).toBeVisible();
+	await page.getByLabel('E-Mail').fill('sam@example.at');
+	await page.locator('#rg-pw').fill('geheim-12345');
+	await submit.click();
+	await expect(page.locator('label[data-consent=a] input')).toBeFocused();
+	await expect(page.getByText('Bitte zustimmen, um das Konto anzulegen.')).toBeVisible();
+	expect(db.regCalls).toBe(1);
+	await page.getByLabel('E-Mail').fill('');
+	await page.locator('#rg-pw').fill('');
 	await page.locator('label[data-consent=a]').click();
+	await expect(page.getByText('Bitte zustimmen, um das Konto anzulegen.')).toHaveCount(0);
 	await submit.click();
 	await expect(page.getByText('Bitte eine gültige E-Mail eingeben.')).toBeVisible();
 	await expect(page.getByText('Mindestens 10 Zeichen.').first()).toBeVisible();
@@ -53,7 +62,7 @@ test('F8 Link mit Code: Code aus der Adresse entfernt, Fehler erst nach dem Vers
 test('F8 Login: Zeile „Mit Einladungscode registrieren“, Code abtippen, falscher und abgelaufener Code, E-Mail vergeben', async ({ page }) => {
 	const db = await open(page, { emailTaken: 'Test@Example.at' });
 	await page.goto('/');
-	await expect(page.getByText('Noch kein Konto? Das gibt es nur mit Einladung', { exact: false })).toBeVisible();
+	await expect(page.getByText('Noch kein Konto? Den Code bekommst du von jemandem, der Valo nutzt.')).toBeVisible(); // L-T58/L-T59 (B2)
 	await page.getByRole('link', { name: 'Mit Einladungscode registrieren' }).click();
 	await expect(page).toHaveURL(/\/registrieren$/);
 	const code = page.getByLabel('Einladungscode');
@@ -94,7 +103,7 @@ test('F8 ohne Netz gesperrt; ohne Betreiberangaben nicht möglich', async ({ pag
 	db.about = { ...db.about, operator_ok: false };
 	await page.getByLabel('Einladungscode').fill('7KQ4-M2XD');
 	await page.getByRole('button', { name: 'Code prüfen' }).click();
-	await expect(page.getByText('Die Registrierung ist gerade nicht möglich – bitte später noch einmal versuchen.')).toBeVisible();
+	await expect(page.getByText('Die Registrierung ist gerade nicht möglich. Frag die Person, die dich eingeladen hat.')).toBeVisible();
 	await expect(page.locator('main.reg')).toHaveAttribute('data-step', 'code');
 });
 

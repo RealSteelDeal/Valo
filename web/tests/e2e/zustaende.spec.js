@@ -107,7 +107,7 @@ test('Hinweisleiste: Upload fehlgeschlagen mit „Erneut versuchen“; danach le
 	const bar = page.getByTestId('banner-failed');
 	await expect(bar).toContainText('Hochladen hat nicht geklappt');
 	// Grund deutsch nach Status (503), nie der Text vom Server
-	await expect(bar).toContainText('Server gerade nicht erreichbar – später noch einmal versuchen.');
+	await expect(bar).toContainText('Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.');
 	await expect(bar).not.toContainText('Wartung');
 	await expect(page.getByTestId('tab-waiting')).toHaveText('1');
 	fail = false;
@@ -187,7 +187,9 @@ for (const width of [390, 360]) {
 			await expect(empty.getByRole('heading', { name: 'Noch keine Einheiten' })).toBeVisible();
 			await expect(empty.locator('.tl-empty-icon svg')).toBeVisible();
 			const v = await firstView(page);
-			expect(v.primaries.map((p) => p.text)).toEqual(['Zur Startseite']);
+			// L-V24: ein Satz und Outline „Einheit starten“ (Routinenwahl im Tab „Plan“)
+			expect(v.primaries).toEqual([]);
+			await expect(empty.getByRole('link', { name: 'Einheit starten' })).toHaveAttribute('href', '/plan#routinen');
 			expect(await noScroll(page)).toBe(true);
 			await page.goto('/gibt-es-nicht');
 			await expect(page.getByRole('heading', { level: 1, name: 'Seite nicht gefunden' })).toBeVisible();
@@ -208,7 +210,7 @@ test('Verlauf → Einheiten: offline kein Leerzustand; nach dem Upload bleibt di
 	await expect(page.getByText('Ohne Netz noch keine Daten geladen')).toBeVisible();
 	await expect(page.locator('[data-empty]')).toHaveCount(0);
 	await page.goto('/verlauf?tab=einheiten');
-	await expect(page.getByText('Ohne Netz steht hier nur, was noch nicht hochgeladen ist.')).toBeVisible();
+	await expect(page.getByText('Kein Netz · hier steht nur, was noch nicht hochgeladen ist.')).toBeVisible();
 	await expect(page.locator('[data-empty]')).toHaveCount(0);
 	await expect(page.getByText('Noch keine Einheiten')).toHaveCount(0);
 
@@ -223,13 +225,13 @@ test('Verlauf → Einheiten: offline kein Leerzustand; nach dem Upload bleibt di
 	}, started);
 	await page.reload();
 	const row = page.locator('.sessions .list a').filter({ hasText: 'Krafttag A14' });
-	await expect(row).toHaveAttribute('href', '/einheiten/bearbeiten?pending=a14-1');
+	await expect(row).toHaveAttribute('href', '/einheiten/bearbeiten?pending=a14-1&von=verlauf');
 	// Erst hochladen, wenn die Liste ihren (leeren) Stand schon hat
 	await expect(page.locator('.sessions .list a')).toHaveCount(1);
 	blocked = false;
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect.poll(() => db.sessions.length).toBe(1);
-	await expect(row).toHaveAttribute('href', `/einheiten/bearbeiten?id=${db.sessions[0].id}`);
+	await expect(row).toHaveAttribute('href', `/einheiten/bearbeiten?id=${db.sessions[0].id}&von=verlauf`);
 	await expect(row).not.toContainText('noch nicht hochgeladen');
 	await expect(page.locator('[data-empty]')).toHaveCount(0);
 });

@@ -124,7 +124,7 @@ test('Bearbeiten: Übung über den Picker hinzufügen, Sekunden statt Wiederholu
 	await expect(page.getByRole('alert')).toContainText('Bitte prüfen: Unterarmstütz (Plank) Satz 1.');
 	await page.getByLabel('Sekunden Unterarmstütz (Plank) Satz 1').fill('30');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page).toHaveURL(/gespeichert/);
+	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	const created = db.batches[0].filter((r) => /set_logs/.test(r.url)).map((r) => r.body);
 	expect(created).toEqual([
 		expect.objectContaining({ exercise: 'own_plank2', set_no: 1, kg: 0, reps: 0, seconds: 45 }),

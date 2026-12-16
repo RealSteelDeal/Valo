@@ -64,7 +64,7 @@ test('EF-5 Schalter „Erfolge zeigen“ aus: keine Zeile', async ({ page }) => 
 	db.user.progress = { v: 1, pauses: [], show: false };
 	await login(page);
 	await page.goto('/verlauf');
-	await expect(page.getByTestId('week-sentence')).toBeVisible();
+	await expect(page.locator('section.now')).toBeVisible(); // L-T26: „Noch offen …“ steht in den Kacheln, kein Satz
 	await expect(page.getByTestId('month-row')).toHaveCount(0);
 });
 

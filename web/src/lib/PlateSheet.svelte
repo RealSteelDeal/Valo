@@ -4,12 +4,26 @@
 	import { untrack } from 'svelte';
 	import BottomSheet from './BottomSheet.svelte';
 	import NumStepper from './NumStepper.svelte';
-	import { loadFor, perSideText } from './plates.js';
+	import Chip from './Chip.svelte';
+	import Message from './Message.svelte';
+	import { loadFor, perSideText, PLATE_CHOICES, setAvailable } from './plates.js';
 
 	/** view: { name, kg (Eingabe als Text), setup: { base, sides } }; avail: verfügbare Scheiben; onapply(kg). */
 	let { open = false, view = null, avail = [], onapply, onclose } = $props();
 
 	let target = $state('');
+	// „Scheiben ändern“ (L-Z01 Punkt 4): zweite Ansicht im selben Sheet mit „Zurück“, die Einheit wird nie verlassen
+	let editing = $state(false);
+	let own = $state(null); // gewählte Scheiben, bis der Aufrufer über plates.on nachzieht
+	let hint = $state('');
+	const list = $derived(own ?? avail);
+	$effect(() => { if (!open) { editing = false; own = null; hint = ''; } });
+	function toggle(p) {
+		const on = list.includes(p);
+		if (on && list.length === 1) { hint = 'Mindestens eine Scheibe bleibt ausgewählt.'; return; }
+		hint = '';
+		own = setAvailable(on ? list.filter((x) => x !== p) : [...list, p]).avail;
+	}
 	$effect.pre(() => {
 		const v = view;
 		untrack(() => { if (v) target = v.kg || String(v.setup?.base ?? ''); });
@@ -17,7 +31,7 @@
 	const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
 	const kgText = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
 	const t = $derived(num(target));
-	const r = $derived(view && Number.isFinite(t) ? loadFor(t, view.setup, avail) : null);
+	const r = $derived(view && Number.isFinite(t) ? loadFor(t, view.setup, list) : null);
 	const sides = $derived(view?.setup?.sides === 1 ? 1 : 2);
 	const lead = (perSide) => (!perSide.length ? 'Ohne Scheiben' : sides === 2 ? `Je Seite: ${perSideText(perSide)}` : `Scheiben: ${perSideText(perSide)}`);
 	const same = $derived(view && Number.isFinite(t) && Math.abs(num(view.kg) - t) < 0.001);
@@ -26,8 +40,17 @@
 	const shortName = (name) => String(name || '').split(',')[0];
 </script>
 
-<BottomSheet {open} {onclose} title={view ? `Scheiben – ${shortName(view.name)}` : ''}>
-	{#if view}
+<BottomSheet {open} {onclose} title={editing ? 'Verfügbare Scheiben' : view ? `Scheiben – ${shortName(view.name)}` : ''} onback={editing ? () => (editing = false) : undefined}>
+	{#if view && editing}
+		<p class="mute">Antippen wählt ab oder dazu (kg je Scheibe). Gilt für alle Übungen mit Scheiben.</p>
+		<div class="pchips" role="group" aria-label="Verfügbare Scheiben">
+			{#each PLATE_CHOICES as p (p)}
+				{@const on = list.includes(p)}
+				<Chip pressed={on} label={`${kgText(p)}\u00a0kg`} aria-disabled={on && list.length === 1 ? 'true' : undefined} onclick={() => toggle(p)}>{kgText(p)}</Chip>
+			{/each}
+		</div>
+		{#if hint}<Message text={hint} />{/if}
+	{:else if view}
 		<NumStepper bind:value={target} step={2.5} max={1000} label="Zielgewicht (kg)" name="Zielgewicht" />
 		{#if r?.exact}
 			<div class="res" role="status">
@@ -55,8 +78,7 @@
 				{/each}
 			</div>
 		{/if}
-		<p class="mute foot"><a href="/einstellungen#scheiben">Scheiben einstellen</a> – die Einheit läuft weiter.</p>
-		<button onclick={() => onclose?.()}>Schließen</button>
+		<button type="button" class="secondary" onclick={() => (editing = true)}>Scheiben ändern</button>
 	{/if}
 </BottomSheet>
 
@@ -74,5 +96,7 @@
 	.alt { min-height: 60px; flex-direction: column; gap: 2px; padding: 8px 12px; text-align: center; }
 	.alt b { font-size: var(--fs-base); }
 	.alt small { font-size: var(--fs-xs); color: var(--mute); font-weight: 500; overflow-wrap: anywhere; }
-	.foot { font-size: var(--fs-sm); }
+	.pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
+	.pchips :global(.tl-chip) { padding: 0 2px; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+	.pchips :global(.tl-chip[aria-disabled='true']) { opacity: .7; }
 </style>

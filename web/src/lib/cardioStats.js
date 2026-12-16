@@ -123,7 +123,9 @@ export function cardioTotals(parts, device) {
 }
 
 const better = (m, a, b) => (m.lower ? a < b : a > b);
-const counts = (m, p) => !m.rate || p.minutes >= RECORD_MIN_MINUTES;
+// L-E19: Aufwärmen und Cool-down zählen nie zu Dauer-Bestwerten (die Dauer gibt der Plan vor)
+const SIDE_ROLES = new Set(['warm', 'cool']);
+const counts = (m, p) => (!m.rate || p.minutes >= RECORD_MIN_MINUTES) && !(m === METRICS.minutes && SIDE_ROLES.has(p.role));
 /** Bester Teil je Kennzahl (über alle Zeit): [{ key, label, value, text, date }]. Bei Gleichstand der frühere. */
 export function cardioBests(parts, device) {
 	const own = parts.filter((p) => p.device === device);

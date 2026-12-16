@@ -7,6 +7,7 @@
 	import { radioGroup } from './radioGroup.js';
 	import BottomSheet from './BottomSheet.svelte';
 	import ChoiceCard from './ChoiceCard.svelte';
+	import InfoButton from './InfoButton.svelte';
 	import { holder } from './gesture.js';
 	import Check from '@lucide/svelte/icons/check';
 
@@ -14,6 +15,7 @@
 	const keep = holder();
 	const view = $derived(keep(open && row ? { row, offers } : null));
 	let picking = $state(false);
+	let whyOpen = $state(false);
 	let pick = $state('');
 	// ohne Wahl immer die Vorschläge; mit Wahl erst nach „Andere Aufgabe wählen“
 	const choosing = $derived(!!view && (picking || view.row.state === 'choose'));
@@ -31,7 +33,9 @@
 	{#if view}
 		<div class="mt" data-month-sheet>
 			{#if choosing}
-				<p class="lead">Eine Aufgabe für den {view.row.name}, ganz aus deinem Wochenplan. Schaffst du sie, feiert die App einmal; sonst endet sie mit dem Monat, ohne Folgen.</p>
+				<!-- L-T37: der erste Satz stand schon im Teaser der Zeile; die Herleitung der Zahlen hinter dem Info-Knopf -->
+				<p class="lead leadline">Ohne Folgen, wenn du sie nicht schaffst.<InfoButton small kind="info" title="Woher kommen die Zahlen?" controls="month-why" bind:open={whyOpen} /></p>
+				{#if whyOpen}<div class="tl-bubble" id="month-why"><b class="tl-bubble-title">Woher kommen die Zahlen?</b>So viele wie dein Wochenplan in diesem Monat vorsieht.</div>{/if}
 				<div class="cards" role="radiogroup" use:radioGroup aria-label="Aufgabe">
 					{#each view.offers as t (t.id)}
 						<ChoiceCard checked={pick === t.id} title={t.title} hint={t.hint} onclick={() => (pick = t.id)} data-task={t.id} />
@@ -62,6 +66,7 @@
 <style>
 	.mt { display: grid; gap: 12px; }
 	.lead { margin: 0; font-size: var(--fs-base); line-height: 1.45; }
+	.leadline { display: flex; align-items: center; gap: 2px; }
 	.cards { display: grid; gap: 8px; }
 	.cur { display: grid; gap: 4px; }
 	.cur b { font-size: var(--fs-xl); }

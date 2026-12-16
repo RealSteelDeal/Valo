@@ -113,7 +113,7 @@ test('Vorschau: angehakte Änderungen auf Routinen und Woche, ohne die Eingaben 
 });
 
 test('Texte: Knopf, Ergebnis je Routine, Teilfehler, Rückgängig-Hinweis', () => {
-	assert.equal(applyLabel(0), 'Nichts ausgewählt');
+	assert.equal(applyLabel(0), 'Änderungen übernehmen', 'L-S14: Handlung statt Zustand, gesperrt');
 	assert.equal(applyLabel(1), '1 Änderung übernehmen');
 	assert.equal(applyLabel(3), '3 Änderungen übernehmen');
 	assert.deepEqual(outcomeLine({ name: 'Kraft A', ok: true, stale: [], rejected: [] }), { ok: true, text: 'Kraft A: übernommen', retry: false, recheck: false });

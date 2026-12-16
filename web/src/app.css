@@ -103,6 +103,9 @@
 	/* Druck: Studio 2 px nach unten ohne Skalierung (--press-shift/--press-scale) */
 	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: translateY(var(--press-shift)) scale(var(--press-scale)); transition-duration: 60ms; }
 	.mute { color: var(--mute); font-size: var(--fs-md); }
+	/* Links im Fließtext (L-Z04): Akzentfarbe, unterstrichen, nie Browser-Blau. Links mit eigener Klasse (Knöpfe,
+	   Zeilen, Tabs) gestalten sich selbst; Handlungen stehen als .tl-textbtn in eigener Zeile. */
+	:where(p, li, small, label, dd, td) a:not([class]) { color: var(--primary-ink); text-decoration: underline; text-underline-offset: 2px; }
 	/* Knopf-Varianten (Konzept 11.3, Verschlanken N6): Standard = Rahmen; Primär, Sekundär (Kontur), Gefahr, Gefahr-Kontur,
 	   Link; .wide, .big. Die Grundform trägt auch Chips, Satzraster und Listenzeilen und bleibt in Satzschrift.
 	   Großschrift (--btn-case) und 48 px nur an der Hauptaktion (gefüllt: .primary, .danger in der Rückfrage, shadcn
@@ -274,7 +277,8 @@
 	.tl-info-dot svg { width: 100%; height: 100%; }
 	.tl-info[aria-expanded='true'] .tl-info-dot, .tl-info[data-open] .tl-info-dot { background: var(--info); border-color: var(--info); color: var(--on-info); }
 	/* Blase unter der Zeile: kurze Erklärung ohne Daten und Quelle (bzw. im Trainingsprofil mit Quellnamen), ohne Pfeil (G) */
-	.tl-bubble { margin: 6px 0 0; padding: 10px 12px; border-radius: var(--card-radius); background: var(--muted); color: var(--foreground); font: 400 14px/1.5 var(--font-sans); }
+	.tl-bubble { margin: 6px 0 0; padding: 10px 12px; border-radius: var(--card-radius); background: var(--muted); color: var(--foreground); font: 400 var(--fs-md)/1.5 var(--font-sans); }
+	.tl-bubble-title { display: block; margin-bottom: 2px; font-weight: 700; }
 	.tl-bubble > :first-child { margin-top: 0; }
 	.tl-bubble > :last-child { margin-bottom: 0; }
 

@@ -1,6 +1,6 @@
 <script>
 	import { radioGroup } from './radioGroup.js';
-	// „Wenig Zeit?“: Routine vor dem Start auf eine Dauer kürzen. Die Vorschau rechnet mit derselben reinen
+	// „Kürzer“: Routine vor dem Start auf eine Dauer kürzen. Die Vorschau rechnet mit derselben reinen
 	// Funktion (cutPlan) und denselben Eingaben wie startSession, zeigt also genau das, was startet.
 	import { untrack } from 'svelte';
 	import BottomSheet from './BottomSheet.svelte';
@@ -51,7 +51,7 @@
 	const prepCut = $derived(cut ? cut.changes.filter((c) => c.kind === 'prep') : []);
 </script>
 
-<BottomSheet {open} {onclose} title="Wenig Zeit?" class="budgetsheet">
+<BottomSheet {open} {onclose} cancel title="Wie viel Zeit hast du?" class="budgetsheet">
 	{#if plan && cut}
 		<p class="sub">{plan.name} – geplant ca. {planned} min</p>
 		<div class="chips" role="radiogroup" use:radioGroup aria-label="Zeit">
@@ -89,7 +89,6 @@
 		{:else}
 			<button class="primary go" onclick={() => onstart?.(minutes)}>{cut.fits ? `Gekürzt starten · ca. ${after} min` : `Mit ca. ${after} min starten`}</button>
 		{/if}
-		<button onclick={() => onclose?.()}>Abbrechen</button>
 	{/if}
 </BottomSheet>
 

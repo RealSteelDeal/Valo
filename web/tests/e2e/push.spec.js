@@ -94,7 +94,7 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	await expect(page.getByRole('switch', { name: /Wochenrückblick/ })).not.toBeChecked();
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
-	await expect(page.getByRole('radio', { name: /– Montag: Ganzkörper · Krafttag/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /Ganzkörper.* – Montag: Kraft/ })).toBeVisible(); // Wochenleiste seit B2 mit Tag-Sheet
 });
 
 test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wieder', async ({ page }) => {
@@ -155,7 +155,8 @@ for (const width of [390, 360]) {
 		// Alle Akkordeons offen (Verschlanken N14), damit jedes Ziel darin geprüft wird
 		for (const sum of await page.locator('main details[data-variant="teaser"] > summary').all()) await sum.click();
 		await expect(page.locator('main details[data-variant="teaser"]:not([open])')).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'Einheiten als CSV' })).toBeVisible();
+		// L-Z15: ohne Einheiten steht ein Satz statt des gesperrten Knopfs
+		await expect(page.locator('[data-export-empty]')).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		const small = await page.evaluate(() =>
 			[...document.querySelectorAll('main button, main select, main input:not([type=checkbox]), main a, main label')]
@@ -198,8 +199,8 @@ test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt We
 	await page.getByRole('button', { name: 'Test senden' }).click();
 	await expect.poll(async () => (await refs()).some((r) => r.startsWith('test|'))).toBe(true);
 
-	// Schalter „Trainingserinnerung“ aus: Erinnerungen verschwinden, Rückblick bleibt
-	await page.getByText('Trainingserinnerung', { exact: true }).click();
+	// Schalter „Erinnerung an die Einheit“ aus: Erinnerungen verschwinden, Rückblick bleibt
+	await page.getByText('Erinnerung an die Einheit', { exact: true }).click();
 	await expect.poll(async () => (await refs()).filter((r) => r.startsWith('reminder|')).length).toBe(0);
 
 	await page.getByRole('button', { name: 'Ausschalten' }).click();
@@ -258,4 +259,23 @@ test('±15 s an einer Satzpause plant die Mitteilung mit demselben Text neu (A21
 	await page.getByRole('button', { name: '+15 s: Pause länger' }).click();
 	const rests = () => db.push.filter((p) => p.body.kind === 'rest').map((p) => p.body.body);
 	await expect.poll(rests).toEqual(['Weiter mit Beinpresse.', 'Weiter mit Beinpresse.']);
+});
+
+// L-N04: Vorlauf der Erinnerung als eigenes Kontofeld; die Beschreibung folgt der Wahl, ohne Erinnerung kein „Wann“.
+test('Erinnerung an die Einheit: „Wann“ 30 min vorher speichert remind_lead, Beschreibung folgt', async ({ page }) => {
+	await fakeInstalledPush(page);
+	const db = await mockApi(page);
+	await login(page);
+	const acc = await openSetting(page, 'mitteilungen');
+	await page.getByRole('button', { name: 'Mitteilungen aktivieren' }).click();
+	await expect(page.getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
+	const when = acc.locator('[data-remind-lead]');
+	await expect(when.getByRole('radio', { name: 'Zur Uhrzeit' })).toHaveAttribute('aria-checked', 'true');
+	await expect(acc.getByText('Zur Uhrzeit im Wochenplan, solange der Termin nicht erledigt ist.')).toBeVisible();
+	await when.getByRole('radio', { name: '30\u00a0min vorher' }).click();
+	await expect(acc.getByText('30 min vor der Uhrzeit im Wochenplan, solange der Termin nicht erledigt ist.')).toBeVisible();
+	await expect.poll(() => db.patches.some((p) => p.remind_lead === 30)).toBe(true);
+	await page.reload();
+	await openSetting(page, 'mitteilungen', { goto: false });
+	await expect(page.locator('[data-remind-lead]').getByRole('radio', { name: '30\u00a0min vorher' })).toHaveAttribute('aria-checked', 'true');
 });

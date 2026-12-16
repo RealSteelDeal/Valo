@@ -18,7 +18,7 @@ export const REPORT_TEXTS = {
 	bug: { label: 'Was ist passiert?', placeholder: 'Was hast du gemacht, was hast du erwartet, was kam stattdessen?' },
 	idea: { label: 'Was wünschst du dir?', placeholder: 'Was fehlt dir oder was ginge einfacher?' }
 };
-export const REPORT_NOTE = 'Geht nur an den Betreiber von Valo. Trainings-, Körper- und Gesundheitsdaten schickt die App nicht mit.';
+export const REPORT_NOTE = 'Geht nur an den Betreiber, ohne Daten zu Einheiten, Körper und Gesundheit.'; // L-T43
 export const REPORT_OFFLINE = 'Senden geht nur mit Netz. Dein Text bleibt stehen, solange die App offen ist.';
 export const REPORT_DONE = { bug: 'Danke, der Fehler ist gemeldet.', idea: 'Danke, die Idee ist angekommen.' };
 
@@ -227,8 +227,8 @@ export function reportErrorText(e) {
 	if (status === 401) return 'Nicht gesendet: Bitte neu anmelden.';
 	if (status === 413) return 'Nicht gesendet: Das Bild ist zu groß.';
 	if (status === 429) return 'Höchstens 10 Meldungen je Stunde – in einer Stunde noch einmal versuchen.';
-	if (status >= 500) return 'Server gerade nicht erreichbar. Später noch einmal versuchen.';
-	return 'Nicht gesendet: Der Server hat die Meldung nicht angenommen. Später noch einmal versuchen.';
+	if (status >= 500) return 'Server gerade nicht erreichbar. In ein paar Minuten noch einmal versuchen.';
+	return 'Nicht gesendet: Der Server hat die Meldung nicht angenommen. In ein paar Minuten noch einmal senden.';
 }
 
 export const sendReport = (report, { client = pb } = {}) => client.send('/api/report', { method: 'POST', body: reportForm(report) });

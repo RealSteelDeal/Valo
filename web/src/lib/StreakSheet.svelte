@@ -29,7 +29,6 @@
 		if (!open) return;
 		pick = st.mode === 'paused' ? st.extend[0]?.weeks ?? 0 : 1;
 	});
-	const hasMain = $derived(st.mode === 'free' || (st.mode === 'paused' && st.extend.length > 0));
 	const choice = $derived(st.mode === 'free' ? st.options.find((o) => o.weeks === pick) : st.mode === 'paused' ? st.extend.find((o) => o.weeks === pick) : null);
 </script>
 
@@ -74,8 +73,7 @@
 		</div>
 		{#if choice}<button type="button" class="primary go" onclick={() => onpause?.(choice.weeks)}>Pausieren bis {weekdayDay(choice.to)}</button>{/if}
 	{/if}
-	<!-- ohne Hauptaktion ist „Schließen“ ein Rahmenknopf, neben einer Hauptaktion ein Textknopf (N6) -->
-	<button type="button" class="close" class:secondary={!hasMain} class:tl-textbtn={hasMain} onclick={() => onclose?.()}>{hasMain ? 'Abbrechen' : 'Schließen'}</button>
+	<!-- Ausgang nur das × im Kopf (Muster M-05): die Wochen-Chips schalten nur die Hauptaktion frei, sind keine Eingabe -->
 </BottomSheet>
 
 <style>
@@ -99,5 +97,4 @@
 	.hint { font-size: var(--fs-sm); color: var(--muted-foreground); margin-top: -4px; }
 	.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
 	.chips :global(.tl-chip) { padding: 0 4px; white-space: nowrap; }
-	.close.tl-textbtn { justify-self: center; }
 </style>

@@ -11,7 +11,7 @@ const edit = read('src/routes/einheiten/bearbeiten/+page.svelte');
 
 test('Wortliste: „2 in Reserve“ auf Satzknöpfen und im Verlauf, die CSV-Spalte „RIR“ bleibt bei rirLabel', () => {
 	assert.equal(effortText({ rpe: 8 }), '2 in Reserve');
-	assert.equal(historyLine([{ kg: 60, reps: 12, rpe: 6 }]), '60 kg × 12 (4+ in Reserve)');
+	assert.equal(historyLine([{ kg: 60, reps: 12, rpe: 6 }]), '60\u00a0kg\u00a0×\u00a012 (4+ in Reserve)');
 	assert.equal(rirLabel(8), '2');
 	assert.match(read('src/lib/stats.js'), /rirLabel\(s\.rpe\)/);
 	// Erklärung nur auf Ebene 2, mit Quelle [13] Helms 2016
@@ -59,7 +59,9 @@ test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss un
 	assert.match(field, /<InfoButton label="Warum: Schulter" controls=/);
 	assert.match(field, /class="tl-bubble[^"]*"/);
 	assert.doesNotMatch(field, /<Disclosure|>Warum\?</); // kein sichtbares „Warum?“ mehr
-	assert.match(field, /<label class="sh-lbl" for=/); // Knopf nicht im label
+	// L-E16: Knopfraster als Radiogruppe, benannt über die Beschriftung (Knopf nicht im Namen)
+	assert.match(field, /<span class="sh-lbl" id="\{uid\}-lbl">/);
+	assert.match(field, /role="radiogroup" aria-labelledby="\{uid\}-lbl" use:radioGroup/);
 	assert.match(field, /Keine Diagnose\./);
 	for (const [name, src] of [['Abschluss', einheit], ['Bearbeiten', edit]]) {
 		assert.match(src, /<ShoulderField bind:value=/, name);
@@ -133,4 +135,43 @@ test('Datum: Tag und Monat ohne führende Null und ohne Leerzeichen (B19)', asyn
 		// feste Daten in Texten ebenso („4.12.2026“, nicht „4. 12. 2026“)
 		assert.doesNotMatch(src, /\b\d{1,2}\. \d{1,2}\. \d{4}\b/, f);
 	}
+});
+
+test('L-Z21: ein Wort für eine Sache in Profil, Onboarding und Mitteilungen', () => {
+	const files = ['src/routes/einstellungen/+page.svelte', 'src/routes/einstellungen/training/+page.svelte', 'src/routes/willkommen/+page.svelte', 'src/lib/coach.js', 'src/lib/suggest.js', 'src/lib/notifyText.js', '../backend/push/texts.go'];
+	for (const f of files) {
+		const src = read(f).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+		assert.doesNotMatch(src, /Trainingserinnerung|Trainings-kcal|An Trainingstagen|außerhalb des Trainings|'Ober\/Unter|dein Training ruft|vor intensivem Training/, f);
+	}
+	assert.match(read('src/lib/coach.js'), /label: 'Ober-\/\\u200bUnterkörper'/);
+	assert.match(read('src/routes/willkommen/+page.svelte'), /label: 'Ober-\/Unterkörper'/);
+	assert.match(read('src/routes/einstellungen/+page.svelte'), /'Erinnerung an die Einheit'/);
+});
+
+test('L-T17/L-T83: Zeile „Als Nächstes“ mit Tag einmal, Uhrzeit ohne führende Null, Titel ohne „Krafttag“', async () => {
+	const { nextLine } = await import('../../src/lib/today.js');
+	assert.equal(nextLine({ entry: { time: '08:00' }, routine: { name: 'Mittwoch · Ausdauertag' }, label: 'Mi 08:00' }), 'Mi 8:00 · Ausdauer');
+	assert.equal(nextLine({ entry: { time: '16:00' }, routine: { name: 'Ganzkörper · Krafttag' }, label: 'Morgen 16:00' }), 'morgen 16:00 · Ganzkörper · Kraft');
+	assert.equal(nextLine({ entry: {}, routine: { name: 'Ausdauertag' }, label: 'Mi ' }), 'Mi · Ausdauer');
+	assert.match(read('src/lib/SessionSummary.svelte'), /\{routineLabel\(sum\.name\)\} · \{date\}/);
+});
+
+test('L-G03: Zurückkommen frischt die Anmeldung auf und lädt hoch; abgelaufen mit wartenden Einheiten ein Satz', async () => {
+	const layout = read('src/routes/+layout.svelte');
+	assert.match(layout, /const r = await refreshAuth\(\);/);
+	assert.match(layout, /if \(r === 'ok'\) flush\(\);/);
+	assert.match(layout, /r === 'expired' && !live\.s/);
+	const start = read('src/routes/+page.svelte');
+	assert.match(start, /title=\{expiredTitle\(outbox\.length\)\} text="Neu anmelden, dann lädt die App sie hoch\."/);
+	const { expiredTitle } = await import('../../src/lib/account.js');
+	assert.equal(expiredTitle(1), 'Anmeldung abgelaufen · 1 Einheit wartet');
+	assert.equal(expiredTitle(2), 'Anmeldung abgelaufen · 2 Einheiten warten');
+});
+
+test('L-N04: Vorlauf als eigenes Kontofeld, Segment „Wann“ unter der Erinnerung', () => {
+	assert.match(read('src/routes/+layout.svelte'), /import '\$lib\/remindLead';/);
+	const s = read('src/routes/einstellungen/+page.svelte');
+	assert.match(s, /<span class="leadlabel" id="lead-label">Wann<\/span>/);
+	assert.match(s, /help=\{key === 'reminder' \? reminderHint\(leadV\) : hint\}/);
+	assert.match(read('src/lib/storageInfo.js'), /'tl-remind_lead'/);
 });

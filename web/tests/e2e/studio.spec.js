@@ -32,7 +32,8 @@ test('Ton bei Pausenende, zusammen mit der Haptik', async ({ page }) => {
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click(); // Ende des Supersatzes: Pause
 	await expect(page.locator('.rest.show')).toBeVisible();
 	for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '−15 s: Pause kürzer' }).click();
-	await expect(page.locator('.rest.show')).toHaveCount(0);
+	// M-02 (B1): das Ende bleibt als „Los: …“ stehen, bis zur nächsten Handlung
+	await expect(page.locator('.rest.show')).toHaveAttribute('data-mode', 'over');
 	expect(await sounds(page)).toEqual(['end']); // Pause unter 10 s: keine Vorwarnung
 	expect(await haptics(page)).toContain('success');
 });
@@ -62,7 +63,7 @@ test('Vorwarnung 3 s vorher nur mit Schalter, Ton aus = still', async ({ page })
 	await restIn(3000);
 	await page.reload();
 	await expect(page.locator('.rest.show')).toBeVisible();
-	await expect(page.locator('.rest.show')).toHaveCount(0, { timeout: 8000 });
+	await expect(page.locator('.rest.show')).toHaveAttribute('data-mode', 'over', { timeout: 8000 });
 	await page.waitForTimeout(600);
 	expect(await sounds(page)).toEqual([]);
 	expect(await haptics(page)).toContain('success');
@@ -83,8 +84,9 @@ test('Kein nachträglicher Ton: Pause und Timer, die während Sperre oder vor de
 		return id;
 	});
 	await page.reload();
-	const live = () => page.evaluate((id) => { const s = JSON.parse(localStorage.getItem('tl-live')); return { rest: s.rest, since: s.timers[id].since, left: s.timers[id].left }; }, warm);
-	await expect.poll(live).toEqual({ rest: null, since: null, left: 0 });
+	const live = () => page.evaluate((id) => { const s = JSON.parse(localStorage.getItem('tl-live')); return { rang: !!s.rest?.rang, since: s.timers[id].since, left: s.timers[id].left }; }, warm);
+	// M-02 (B1): die abgelaufene Pause bleibt als „vorbei“ stehen, aber still
+	await expect.poll(live).toEqual({ rang: true, since: null, left: 0 });
 	await page.waitForTimeout(1200);
 	expect(await sounds(page)).toEqual([]);
 	expect(await haptics(page)).not.toContain('success');
@@ -330,14 +332,15 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	const bp = item(page, 'Beinpresse');
 	await expect(bp.locator('.platebtn')).toHaveCount(0); // nicht eingerichtet: Karte bleibt ruhig
 
-	await cardMenu(page, 'Beinpresse', 'Verlauf und Notiz');
-	const hist = page.getByRole('dialog', { name: 'Beinpresse' });
-	await hist.getByRole('switch', { name: 'Mit Scheiben beladen' }).check();
+	// L-Z01 (B4): Sheet „Gewicht: <Übung>“ aus dem ⋯-Menü
+	await cardMenu(page, 'Beinpresse', 'Scheiben und Gewicht');
+	const gear = page.getByRole('dialog', { name: 'Gewicht: Beinpresse' });
+	await gear.getByRole('radio', { name: 'Scheiben' }).click();
 	await expect.poll(() => db.patches.some((p) => p.plates?.ex?.bp)).toBe(true);
-	await hist.getByRole('textbox', { name: 'Leergewicht Beinpresse' }).fill('0');
-	await hist.getByRole('textbox', { name: 'Leergewicht Beinpresse' }).press('Enter');
+	await gear.getByRole('textbox', { name: 'Leergewicht Beinpresse' }).fill('0');
+	await gear.getByRole('textbox', { name: 'Leergewicht Beinpresse' }).press('Enter');
 	await expect.poll(() => db.user.plates?.ex?.bp?.base).toBe(0);
-	await hist.getByRole('button', { name: 'Schließen' }).click();
+	await gear.getByRole('button', { name: 'Schließen' }).click();
 
 	await expect(bp.locator('.platebtn')).toHaveText('Je Seite 25 + 5');
 	await bp.locator('.platebtn').click();
@@ -354,9 +357,9 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	offline = true;
 	await context.setOffline(true);
 	const lz = item(page, 'Latzug');
-	await cardMenu(page, 'Latzug', 'Verlauf und Notiz');
-	await page.getByRole('dialog', { name: /Latzug/ }).getByRole('switch', { name: 'Mit Scheiben beladen' }).check();
-	await page.getByRole('dialog', { name: /Latzug/ }).getByRole('button', { name: 'Schließen' }).click();
+	await cardMenu(page, 'Latzug', 'Scheiben und Gewicht');
+	await page.getByRole('dialog', { name: /^Gewicht: Latzug/ }).getByRole('radio', { name: 'Scheiben' }).click();
+	await page.getByRole('dialog', { name: /^Gewicht: Latzug/ }).getByRole('button', { name: 'Schließen' }).click();
 	await expect(lz.locator('.platebtn')).toBeVisible();
 	expect(db.user.plates.ex.lz).toBeUndefined();
 	offline = false;
@@ -365,13 +368,13 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	expect(db.user.plates.ex.bp).toEqual({ base: 0, sides: 2 });
 });
 
-test('Wenig Zeit? Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = Start, gekürzter Plan, sets_planned gekürzt', async ({ page }) => {
+test('Kürzer: Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = Start, gekürzter Plan, sets_planned gekürzt', async ({ page }) => {
 	const p = kraft3();
 	p.user.notify = { ...(p.user.notify || {}), plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
 	const db = await mockApi(page, { preset: p });
 	await login(page);
-	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	await page.locator('.today-card').getByRole('button', { name: /^Kürzer:/ }).click();
+	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await expect(sheet).toContainText('Ganzkörper · Krafttag – geplant ca. 75 min');
 	await expect(sheet.getByRole('radio', { name: '60 min' })).toHaveAttribute('aria-checked', 'true');
 	const preview = sheet.getByRole('status');
@@ -398,11 +401,11 @@ test('Wenig Zeit? Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = St
 	expect(db.sessions[0].sets_planned).toBe(14);
 });
 
-test('Wenig Zeit? Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, in der Einheit „Doch machen“', async ({ page }) => {
+test('Kürzer: Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, in der Einheit „Doch machen“', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBudget(page, 'Mittwoch · Ausdauer');
-	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await sheet.getByRole('radio', { name: 'Eigene' }).click();
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
 	const preview = sheet.getByRole('status');
@@ -416,7 +419,7 @@ test('Wenig Zeit? Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, i
 	await expect(page.getByRole('button', { name: 'Doch machen' })).toBeVisible();
 });
 
-test('Wenig Zeit? Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt“ und startet ungekürzt', async ({ page }) => {
+test('Kürzer: Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt“ und startet ungekürzt', async ({ page }) => {
 	const p = presetRoutines();
 	// Ausdauertag mit Aufwärmen 5 min (+ 90 s Wechsel) (schon an der Untergrenze) und 40 min Cardio ohne Zone 2: nichts lässt sich kürzen
 	const mi = p.templates.find((t) => t.id === 'own_mi');
@@ -426,7 +429,7 @@ test('Wenig Zeit? Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt
 	await mockApi(page, { preset: p });
 	await login(page);
 	await openBudget(page, 'Mittwoch · Ausdauer');
-	const sheet = page.getByRole('dialog', { name: 'Wenig Zeit?' });
+	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await expect(sheet).toContainText('geplant ca. 47 min');
 	await sheet.getByRole('radio', { name: '30 min' }).click();
 	const preview = sheet.getByRole('status');
@@ -494,27 +497,30 @@ test('Kleinster Gewichtsschritt: am Kabel erst Wdh, mit 1,25 kg Schritt dann 16,
 	await hint.getByRole('button', { name: /^Warum: Erst mehr Wdh/ }).click();
 	await expect(hint.locator('.tl-bubble')).toHaveText('Der kleinste Schritt (2,5 kg) wäre +17 % – erst Wdh steigern');
 
-	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Verlauf und Notiz');
-	const hist = page.getByRole('dialog', { name: 'Bizeps-Curls am Kabel' });
+	// L-Z01 (B4): Sheet „Gewicht: <Übung>“ aus dem ⋯-Menü
+	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Scheiben und Gewicht');
+	const hist = page.getByRole('dialog', { name: 'Gewicht: Bizeps-Curls am Kabel' });
 	const chips = hist.getByRole('radiogroup', { name: 'Kleinster Gewichtsschritt' });
 	await expect(chips.getByRole('radio', { name: '2,5 kg (Standard)' })).toHaveAttribute('aria-checked', 'true');
-	await expect(hist).toContainText('Steckgewicht oder Hantelsprung am Gerät. Danach richtet sich der Steigerungsvorschlag.');
+	await expect(hist).toContainText('Steckgewicht oder Hantelsprung am Gerät.');
 	await chips.getByRole('radio', { name: '1,25 kg' }).click();
 	await expect(chips.getByRole('radio', { name: '1,25 kg' })).toHaveAttribute('aria-checked', 'true');
 	await expect.poll(() => db.patches.some((p) => p.load_steps?.bi === 1.25)).toBe(true);
 	await hist.getByRole('button', { name: 'Schließen' }).click();
 
 	await expect(hint).toContainText('Steigern auf 16,25 kg');
-	await expect(hint.locator('.tl-bubble')).toContainText('+8 %'); // Blase bleibt offen, der Inhalt folgt dem neuen Schritt
+	// der Tipp auf das Kartenmenü hat die Blase geschlossen (L-T00); neu geöffnet folgt sie dem neuen Schritt
+	await hint.getByRole('button', { name: /^Warum: Steigern auf/ }).click();
+	await expect(hint.locator('.tl-bubble')).toContainText('+8 %');
 	// kg-Stepper im selben Raster
 	await page.fill('[aria-label="Gewicht Bizeps-Curls am Kabel"]', '15');
 	await bi.getByRole('button', { name: 'Gewicht Bizeps-Curls am Kabel mehr' }).click();
 	await expect(page.locator('[aria-label="Gewicht Bizeps-Curls am Kabel"]')).toHaveValue('16,25');
 
 	// Mit Scheiben: Text statt Auswahl
-	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Verlauf und Notiz');
-	await hist.getByRole('switch', { name: 'Mit Scheiben beladen' }).check();
-	await expect(hist).toContainText('Schritt aus den Scheiben: 2,5 kg (2 × 1,25)');
+	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Scheiben und Gewicht');
+	await hist.getByRole('radio', { name: 'Scheiben' }).click();
+	await expect(hist.locator('[data-gear-step]')).toContainText('Kleinster Schritt: 2,5');
 	await expect(hist.getByRole('radiogroup', { name: 'Kleinster Gewichtsschritt' })).toHaveCount(0);
 });
 
@@ -523,8 +529,8 @@ test('Drop-Satz im kleinsten Gewichtsschritt der Übung: eigener Schritt 7 kg �
 	await login(page);
 	await startAt(page, 'Bizeps-Curls am Kabel');
 	const bi = item(page, 'Bizeps-Curls am Kabel');
-	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Verlauf und Notiz');
-	const hist = page.getByRole('dialog', { name: 'Bizeps-Curls am Kabel' });
+	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Scheiben und Gewicht');
+	const hist = page.getByRole('dialog', { name: 'Gewicht: Bizeps-Curls am Kabel' });
 	await hist.getByRole('radiogroup', { name: 'Kleinster Gewichtsschritt' }).getByRole('radio', { name: '7 kg' }).click();
 	await expect.poll(() => db.patches.some((p) => p.load_steps?.bi === 7)).toBe(true);
 	await hist.getByRole('button', { name: 'Schließen' }).click();
@@ -614,6 +620,6 @@ test('Ansage am Pausenende (W1): nur mit Schalter, sagt die nächste Übung an',
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click(); // Ende des Supersatzes: Pause
 	await expect(page.locator('.rest.show')).toBeVisible();
 	for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '−15 s: Pause kürzer' }).click();
-	await expect(page.locator('.rest.show')).toHaveCount(0);
+	await expect(page.locator('.rest.show')).toHaveAttribute('data-mode', 'over'); // M-02 (B1)
 	await expect.poll(() => page.evaluate(() => window.__said)).toEqual([expect.stringMatching(/^Weiter (mit .+\.|geht’s\.)$/)]);
 });

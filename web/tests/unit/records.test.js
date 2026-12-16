@@ -211,3 +211,9 @@ test('Vorher/Nachher: Zeit nur gegen Sätze mit mindestens dem Zusatzgewicht, Ei
 	assert.deepEqual([reps.type, reps.prevReps], ['reps', 8]);
 	assert.equal(prevBestDate(reps, pu), '2026-10-01T16:00:00Z');
 });
+
+test('Auffälliger Satz ohne „Stimmt“ ist kein Bestwert (L-E07, set_logs.unsure)', () => {
+	const history = [{ key: 'bp', kg: 16, reps: 10 }];
+	assert.equal(findRecords([{ key: 'bp', kg: 32, reps: 10, unsure: true }], history).length, 0);
+	assert.ok(findRecords([{ key: 'bp', kg: 18, reps: 10 }], [...history, { key: 'bp', kg: 40, reps: 10, unsure: true }]).length > 0);
+});

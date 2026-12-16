@@ -84,9 +84,9 @@ test('Übungsverlauf mit Satzart und Reserve: Zeile mit Reserve, Drops und Anzah
 		{ key: 'bp', set_no: 1, kg: 30, reps: 10, type: 'warmup', rpe: 0, failure: false }
 	] }], 'bp');
 	assert.deepEqual(h.sets, [{ kg: 30, reps: 10, type: 'warmup' }, { kg: 60, reps: 14, rpe: 8 }, { kg: 60, reps: 12, rpe: 10, failure: true }, { kg: 45, reps: 8, type: 'drop' }]);
-	assert.equal(historyLine(h.sets), '60 kg × 14 (2 in Reserve) · 60 kg × 12 (Versagen) · + Drop 45 × 8 · 1 Aufwärmsatz');
-	assert.equal(historyLine([{ kg: 60, reps: 12 }, { kg: 20, reps: 10, type: 'warmup' }, { kg: 30, reps: 10, type: 'warmup' }]), '60 kg × 12 · 2 Aufwärmsätze');
-	assert.equal(historyLine([{ kg: 0, reps: 0, seconds: 45 }], 'time'), '45 s');
+	assert.equal(historyLine(h.sets), '60\u00a0kg\u00a0×\u00a014 (2 in Reserve) · 60\u00a0kg\u00a0×\u00a012 (Versagen) · + Drop 45\u00a0×\u00a08 · 1 Aufwärmsatz');
+	assert.equal(historyLine([{ kg: 60, reps: 12 }, { kg: 20, reps: 10, type: 'warmup' }, { kg: 30, reps: 10, type: 'warmup' }]), '60\u00a0kg\u00a0×\u00a012 · 2 Aufwärmsätze');
+	assert.equal(historyLine([{ kg: 0, reps: 0, seconds: 45 }], 'time'), '45\u00a0s');
 });
 
 test('Während des Hochladens geändert: die neue Fassung geht gleich hinterher', async () => {

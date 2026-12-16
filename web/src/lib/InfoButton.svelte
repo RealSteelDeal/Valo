@@ -1,19 +1,51 @@
 <!--
 	Info-Knopf „i“ statt eines sichtbaren „Warum?“ (Verschlanken N10, G). Sichtbar ein Punkt (22 px, small: 20 px)
 	in --info-soft mit Rand --control-border und eigenem „i“ (Strich 3) in --info-ink, offen gefüllt --info/--on-info;
-	Trefferfläche 44 × 44 (Klasse tl-info in app.css). label = zugänglicher Name („Warum?“ bzw. „Warum: <Titel>“).
+	Trefferfläche 44 × 44 (Klasse tl-info in app.css). Zugänglicher Name (Muster L-T00/M-03): title = Kurztitel, kind
+	'why' (Begründung, „Warum: <Titel>“, Vorgabe) bzw. 'info' (Erklärung oder Datenschutz-Detail, „Info: <Titel>“);
+	label setzt den Namen weiter direkt (ältere Aufrufer).
 	Zwei Wege, eine Regel:
 	- Blase (kurze Erklärung ohne Daten und Quelle, im Trainingsprofil mit Quellnamen): controls = id der Blase
 	  (div.tl-bubble direkt unter der Zeile, nur gerendert, solange open), bind:open; der Knopf schaltet selbst um,
 	  Escape schließt und gibt den Fokus zurück (steht die Blase in einem Sheet, bleibt es offen; liegt sie hinter
-	  einem Sheet, schließt Escape das Sheet).
+	  einem Sheet, schließt Escape das Sheet). Tippen außerhalb von Knopf und Blase schließt sie (iOS-Popover), Scrollen
+	  nicht; öffnet sich eine andere Blase, schließt die erste. Erste Zeile der Blase: <b class="tl-bubble-title"> mit
+	  dem Kurztitel als Frage, darunter 1–2 Sätze (bis etwa 25 Wörter, ohne Daten und Quelle).
+	- In einem Sheet nur Blasen; eine Begründung mit Daten oder Quelle ersetzt den Inhalt des Sheets (WhyContent,
+	  BottomSheet onback „Zurück“), nie ein zweites Sheet darüber.
 	- WhySheet (Begründung mit Daten oder Quelle): onclick öffnet es, open zeigt den gefüllten Zustand, solange es offen ist.
 -->
+<script module>
+	// Höchstens eine Blase offen: die zuletzt geöffnete schließt die vorige.
+	let closeOpen = null;
+</script>
+
 <script>
 	// open ohne Vorgabe: bind:open an einen noch leeren Zustand (z. B. whyOpen[key]) ist erlaubt, undefined = zu
-	let { label = 'Warum?', open = $bindable(), controls, onclick, small = false, class: cls = '', ...rest } = $props();
+	let { label: given = '', title = '', kind = 'why', open = $bindable(), controls, onclick, small = false, class: cls = '', ...rest } = $props();
+	const label = $derived(given || (title ? `${kind === 'info' ? 'Info' : 'Warum'}: ${title}` : kind === 'info' ? 'Info' : 'Warum?'));
 
 	let btn = $state();
+	const close = () => (open = false);
+
+	$effect(() => {
+		if (!controls || !open) return;
+		if (closeOpen && closeOpen !== close) closeOpen();
+		closeOpen = close;
+		// Tippen außerhalb schließt; über click (Bubble-Phase), damit der Tipp auf eine Aktion daneben erst wirkt und die
+		// Blase danach zugeht (pointerdown verschöbe den Inhalt unter dem Finger). Der Knopf selbst schaltet um.
+		const outside = (e) => {
+			const t = e.target;
+			if (e.detail === 0) return; // Tastatur (Enter/Leertaste) ist kein Tipp daneben; dort schließt Escape
+			if (!(t instanceof Node) || btn?.contains(t) || document.getElementById(controls)?.contains(t)) return;
+			open = false;
+		};
+		document.addEventListener('click', outside);
+		return () => {
+			document.removeEventListener('click', outside);
+			if (closeOpen === close) closeOpen = null;
+		};
+	});
 
 	function toggle(e) {
 		if (onclick) onclick(e);

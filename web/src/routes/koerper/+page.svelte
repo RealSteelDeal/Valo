@@ -18,7 +18,7 @@
 		weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, profileFromLog, milestoneState, milestoneView, chartMilestones, weeksUntil
 	} from '$lib/body';
 	import {
-		bodyMore, syncGoalStart, markSeen, ownDefs, ownValues, formMeasures, hiddenMeasures, usedDefs, activeCount, fieldLabel, unitSuffix, unitLabel, moreValue,
+		bodyMore, syncGoalStart, markSeen, ownDefs, ownValues, formMeasures, hiddenMeasures, usedDefs, activeCount, fieldLabel, unitSuffix, unitLabel, moreValue, rangeFor,
 		moreSeries, moreLatest, checkDef, addDef, hideMeasure, showMeasure, saveMoreEntry, updateMore, deleteDay,
 		MORE_UNITS, MORE_ACTIVE_MAX, MORE_LABEL_MAX
 	} from '$lib/bodyMore';
@@ -26,7 +26,8 @@
 	import Chip from '$lib/Chip.svelte';
 	import { lastText } from '$lib/quick';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import { toaster } from '$lib/toast.svelte.js';
+	import { toaster, showHandoff } from '$lib/toast.svelte.js';
+	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import Eye from '@lucide/svelte/icons/eye';
 	import Flag from '@lucide/svelte/icons/flag';
@@ -58,6 +59,7 @@
 	import { knownEntries, cachedStatsData, buildActivities } from '$lib/stats';
 	import { cachedCatalog } from '$lib/data';
 	import Images from '@lucide/svelte/icons/images';
+	import Camera from '@lucide/svelte/icons/camera';
 	import { photosAvailable, countServerPhotos, waitingText } from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
 
@@ -84,6 +86,9 @@
 	let form = $state(emptyForm());
 	// Eingetippt, aber noch nicht gespeichert: Ein Update lädt dann nicht neu (appUpdate.js).
 	const formDirty = $derived(Object.values(form).some((v) => String(v ?? '').trim()));
+	// L-V10/L-V20 (Mischregel C, G08): eine einzige fehlende Angabe sperrt „Eintragen“, der Grund steht darüber
+	const fFuture = $derived(!!fDate && fDate > today());
+	const formBlock = $derived(fFuture ? 'Datum liegt in der Zukunft' : !formDirty ? 'Gewicht eingeben' : '');
 	let formMsg = $state(null);
 	let formErr = $state(null); // { key, text }: Feld mit dem Fehler der letzten Prüfung, Text steht am Feld
 	// „Körperfett, Umfänge und mehr“: Textknopf statt Disclosure (Verschlanken N12, V8 b), Feldfehler öffnen ihn
@@ -250,7 +255,9 @@
 		yest.setDate(yest.getDate() - 1);
 		if (key === today()) return `Heute, ${dm}`;
 		if (key === dayKey(yest)) return `Gestern, ${dm}`;
-		return `${d.toLocaleDateString('de-AT', { weekday: 'short' }).replace(/\.$/, '')}, ${dm}`;
+		// L-V20: „Mi., 1.1.2031“, das Jahr nur bei einem anderen Jahr
+		const wd = d.toLocaleDateString('de-AT', { weekday: 'short' }).replace(/\.?$/, '.');
+		return `${wd}, ${dm}${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() : ''}`;
 	}
 	function openPicker(e) {
 		try { e.currentTarget.showPicker?.(); } catch { /* ohne showPicker öffnet der Browser selbst */ }
@@ -306,6 +313,19 @@
 	 * Eingaben prüfen: { std, own } (Standardwerte für body_log, eigene für body_more) oder { error: { key, text } } (Text
 	 * steht am Feld). `list` = die Felder; leere: `keepEmpty` = als '' mitgeben (löschen).
 	 */
+	/** L-V19: Fehlertext mit Feldname und Bereich („Körpergewicht 30–250 kg“). */
+	const rangeText = (x) => `${x.key === 'kg' && !x.own ? 'Körpergewicht' : x.label} ${fmt(x.min, 1)}–${fmt(x.max, 1)}${unitSuffix(x.unit)}`;
+	/** Prüfen beim Verlassen des Felds (L-V19), nie während des Tippens; ein korrigiertes Feld verliert den Fehler. */
+	function checkField(x) {
+		const r = collect(form, false, [x]);
+		if (r.error) formErr = r.error;
+		else if (formErr?.key === x.key) formErr = null;
+	}
+	// Ein behobener Fehler verschwindet schon beim Tippen: verschwände er erst beim Verlassen, rückte der Knopf darunter
+	// zwischen Drücken und Loslassen weg und der Tipp ginge ins Leere.
+	function recheck(x) {
+		if (formErr?.key === x.key && !collect(form, false, [x]).error) formErr = null;
+	}
 	function collect(values, keepEmpty, list) {
 		const std = {}, own = {};
 		for (const x of list) {
@@ -313,7 +333,7 @@
 			const into = x.own ? own : std;
 			if (!raw) { if (keepEmpty) into[x.key] = ''; continue; }
 			if ((x.own ? moreValue(x, raw) : measureValue(x.key, raw)) == null) {
-				return { error: { key: x.key, text: `Bitte ${fmt(x.min, 1)}–${fmt(x.max, 1)}${unitSuffix(x.unit)}.` } };
+				return { error: { key: x.key, text: rangeText(x) } };
 			}
 			into[x.key] = raw;
 		}
@@ -336,7 +356,7 @@
 	}
 
 	function save() {
-		if (!fDate || fDate > today()) { formErr = null; formMsg = { text: 'Bitte ein Datum bis heute wählen.', ok: false }; return; }
+		if (!fDate || fDate > today()) { formErr = null; return; }
 		const r = collect(form, false, [MEASURE.kg, ...fields]);
 		formErr = r.error ?? null;
 		if (r.error) {
@@ -393,12 +413,22 @@
 	const ac = $derived(keepCheck(add ? checkDef(more, add) : null) ?? { errors: {}, revive: null });
 	const addErr = $derived(av?.tried ? ac.errors : {});
 	function openAdd() {
-		add = { label: '', unit: 'cm', min: '', max: '', tried: false };
+		add = { label: '', unit: 'cm', min: '10', max: '200', tried: false };
+		rangeOpen = false;
 	}
+	// L-V16: Bereich aus der Einheit (G), zugeklappt und änderbar
+	let rangeOpen = $state(false);
+	function pickUnit(u) {
+		add.unit = u;
+		const [lo, hi] = rangeFor(u);
+		add.min = String(lo);
+		add.max = String(hi);
+	}
+	const rangeSummary = (v) => `Erlaubter Bereich: ${fmt(Number(String(v.min).replace(',', '.')))}–${fmt(Number(String(v.max).replace(',', '.')))}${unitSuffix(v.unit)}`;
 	function saveAdd() {
 		add.tried = true;
 		const r = addDef(more, $state.snapshot(add));
-		if (r.errors) return;
+		if (r.errors) { if (r.errors.min || r.errors.max) rangeOpen = true; return; }
 		// Name vor dem Speichern lesen: danach ist der Messwert nicht mehr ausgeblendet und die Prüfung ohne `revive`.
 		const name = r.revived ? ac.revive.label : add.label.trim();
 		more = updateMore(() => r.more);
@@ -450,12 +480,32 @@
 	}
 	function saveGoal() {
 		if (goalErr.height_cm || goalErr.goal_kg) return;
+		const prevGoal = { goal_kg: prof.goal_kg, start: bodyMore.get().goal ?? null };
 		prof = { ...readProfile(), height_cm: goalEdit.height_cm, goal_kg: goalEdit.goal_kg };
 		saveProfile(prof);
 		// Neues Ziel = neuer Start der Zwischenziele (aktuelles Ø 7 Tage); dasselbe Ziel behält seinen Start.
 		const v = profileValues(prof);
+		const hadGoal = prevGoal.goal_kg != null && prevGoal.goal_kg !== '';
 		syncGoalStart({ goalKg: v.goal_kg, log: $state.snapshot(log), profileKg: v.weight_kg });
 		goalEdit = null;
+		// Leeres Feld = kein Ziel, mit dem gleichen Rückgängig wie „Ziel entfernen“ (L-V15)
+		if (hadGoal && v.goal_kg == null) goalUndo(prevGoal);
+	}
+	// L-V15: eigener Knopf „Ziel entfernen“ mit Rückgängig; stellt Ziel und Start der Zwischenziele wieder her
+	function removeGoal() {
+		const before = { goal_kg: prof.goal_kg, start: bodyMore.get().goal ?? null };
+		prof = { ...readProfile(), goal_kg: '' };
+		saveProfile(prof);
+		syncGoalStart({ goalKg: null, log: $state.snapshot(log), profileKg: profileValues(prof).weight_kg });
+		goalEdit = null;
+		goalUndo(before);
+	}
+	function goalUndo(before) {
+		toast.show('Ziel entfernt.', () => {
+			prof = { ...readProfile(), goal_kg: before.goal_kg };
+			saveProfile(prof);
+			if (before.start && !bodyMore.locked()) bodyMore.set({ ...bodyMore.get(), goal: before.start });
+		});
 	}
 
 	// Sonstige Aktivitäten (außerhalb des Studios, Ebene 2): die letzten 3 aus Server und Warteschlange; wartende gehen vor.
@@ -466,13 +516,15 @@
 	let actQueue = $state(readActivityQueue());
 	// Eben hochgeladen: bleibt sichtbar, auch wenn ein gleichzeitig laufender Abruf ihn noch nicht kannte.
 	let actUploaded = $state([]);
+	// Gerade gelöscht und noch zurückholbar (L-W05)
+	let hiddenActs = $state(hiddenIds());
 	const activities = $derived.by(() => {
 		const waiting = new Set(actQueue.map((a) => a.client_id));
 		const known = new Set((actServer || []).map((a) => a.id));
 		const server = actServer ? [...actServer, ...actUploaded.filter((a) => !known.has(a.id))] : null;
 		return [
-			...actQueue.map((a) => ({ ...a, pending: true, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}` })),
-			...(server || []).filter((a) => !waiting.has(a.client_id)).map((a) => ({ ...a, href: `/koerper/aktivitaet?id=${encodeURIComponent(a.id)}` }))
+			...actQueue.map((a) => ({ ...a, pending: true, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}&von=koerper` })),
+			...(server || []).filter((a) => !waiting.has(a.client_id) && !hiddenActs.has(a.id)).map((a) => ({ ...a, href: `/koerper/aktivitaet?id=${encodeURIComponent(a.id)}&von=koerper` }))
 		]
 			.sort((x, y) => new Date(String(y.started).replace(' ', 'T')) - new Date(String(x.started).replace(' ', 'T')))
 			.slice(0, 3);
@@ -515,6 +567,7 @@
 	}
 
 	onMount(() => {
+		showHandoff(toast);
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		const offPhotos = onPhotoQueue(() => { if (photosOn) loadPhotoCount(); });
 		const offPhotoAuth = pb.authStore.onChange(() => {
@@ -539,7 +592,8 @@
 		Promise.all([bodyLog.sync(), profileField.sync(), bodyMore.sync()]).finally(() => (ready = true));
 		loadActivities();
 		flushActivitiesIfWaiting(); // nach einem gescheiterten Upload nicht erst beim nächsten Kaltstart
-		return () => { offBody(); offProf(); offMore(); offAct(); offPhotos(); offPhotoAuth(); };
+		const offWait = onDeleteWait(() => (hiddenActs = hiddenIds()));
+		return () => { offBody(); offProf(); offMore(); offAct(); offPhotos(); offPhotoAuth(); offWait(); };
 	});
 </script>
 
@@ -586,17 +640,18 @@
 		<form novalidate data-unsaved={formDirty ? '' : undefined} onfocusin={() => (formOpen = true)} onsubmit={(e) => { e.preventDefault(); save(); }}>
 			<div class="ehead">
 				<span class="wlab"><label class="wlabel" for="f-kg">Gewicht</label><small class="wlast">{lastText(lastKg, 'kg')}</small></span>
-				<span class="datechip">
+				<span class="datechip" class:future={fFuture}>
 					<CalendarDays aria-hidden="true" /><span>{chipDay(fDate)}</span><ChevronDown aria-hidden="true" />
 					<input type="date" class="dateinput" bind:value={fDate} max={today()} aria-label="Tag" onclick={openPicker} />
 				</span>
 			</div>
+			{#if formBlock}<p class="fblock" id="fblock" class:bad={fFuture} data-testid="form-block">{formBlock}</p>{/if}
 			<div class="wrow">
 				<span class="kgfield">
-					<input id="f-kg" inputmode="decimal" bind:value={form.kg} placeholder={lastKg ? fmt(lastKg.value) : 'z. B. 75,5'} aria-label="Gewicht in kg" aria-invalid={formErr?.key === 'kg' || undefined} aria-describedby={formErr?.key === 'kg' ? 'ferr' : undefined} />
+					<input id="f-kg" inputmode="decimal" bind:value={form.kg} placeholder="Gewicht" aria-label="Gewicht in kg" aria-invalid={formErr?.key === 'kg' || undefined} aria-describedby={formErr?.key === 'kg' ? 'ferr' : formBlock ? 'fblock' : undefined} oninput={() => recheck(MEASURE.kg)} onblur={() => checkField(MEASURE.kg)} />
 					<span class="kgunit" aria-hidden="true">kg</span>
 				</span>
-				<button class="primary">Eintragen</button>
+				<button class="primary" disabled={!!formBlock} aria-describedby={formBlock ? 'fblock' : undefined}>Eintragen</button>
 			</div>
 			{#if formErr?.key === 'kg'}<small id="ferr" class="perr" role="alert">{formErr.text}</small>{/if}
 			<button type="button" class="tl-textbtn moretoggle" aria-expanded={moreOpen} aria-controls="more-fields" onclick={() => (moreOpen = !moreOpen)}>
@@ -612,17 +667,19 @@
 								<div class="fhead">
 									<span class="fname">
 										<label for="f-{x.key}">{fieldLabel(x)}</label>
+										{#if x.key === 'waist' && !x.own}<InfoButton small kind="info" title="So misst du die Taille" controls="waist-how" bind:open={infoOpen.waist} />{/if}
 										{#if x.own}<Badge variant="secondary" class="h-6 w-fit">Eigener</Badge>{/if}
 									</span>
 									{#if adjusting && !moreLocked}<button type="button" class="rm" aria-label="{x.label} ausblenden" onclick={() => hideField(x)}><EyeOff aria-hidden="true" /></button>{/if}
 								</div>
-								<input id="f-{x.key}" inputmode="decimal" bind:value={form[x.key]} placeholder={prev ? `zuletzt ${fmt(prev.value)}` : 'optional'} aria-invalid={formErr?.key === x.key || undefined} aria-describedby={formErr?.key === x.key ? 'ferr' : undefined} />
+								<input id="f-{x.key}" inputmode="decimal" bind:value={form[x.key]} placeholder="optional" aria-invalid={formErr?.key === x.key || undefined} aria-describedby={formErr?.key === x.key ? 'ferr' : undefined} oninput={() => recheck(x)} onblur={() => checkField(x)} />
+								{#if prev}<small class="flast">zuletzt {fmt(prev.value)}{unitSuffix(x.unit)}</small>{/if}
 								{#if formErr?.key === x.key}<small id="ferr" class="perr" role="alert">{formErr.text}</small>{/if}
+								{#if x.key === 'waist' && !x.own && infoOpen.waist}<p class="tl-bubble" id="waist-how"><b class="tl-bubble-title">So misst du die Taille</b>Mitte zwischen unterster Rippe und Beckenkamm, knapp über dem Bauchnabel. Normal ausatmen, dann messen. Alle Umfänge immer an derselben Stelle und zur gleichen Tageszeit.</p>{/if}
 							</div>
 						{/each}
 					</div>
 				{/if}
-				{#if fields.some((x) => !x.own)}<p class="mute small">Taille: Mitte zwischen unterster Rippe und Beckenkamm (knapp über dem Bauchnabel), normal ausatmen, dann messen. Alle Umfänge immer an derselben Stelle und zur gleichen Tageszeit.</p>{/if}
 				{#if moreLocked}
 					<p class="mute small">Eigene Messwerte sind verschlüsselt – erst auf diesem Gerät entsperren. Bis dahin lässt sich auch nichts ausblenden.</p>
 				{:else}
@@ -649,6 +706,12 @@
 		</form>
 	</section>
 	{/if}
+
+	<!-- L-V09 A: Aktivität und Fotos als beschriftete Knöpfe direkt unter der Eingabe -->
+	<div class="kbtns" data-testid="body-actions">
+		<a class="btn" href="/koerper/aktivitaet?neu&von=koerper"><Footprints aria-hidden="true" />Aktivität eintragen</a>
+		{#if photosOn}<a class="btn" href="/koerper/fotos"><Camera aria-hidden="true" />Fotos</a>{/if}
+	</div>
 
 	{#if kpis.length}
 		<section aria-label="Kennzahlen">
@@ -724,7 +787,7 @@
 				<p class="mute small">Linie = Ø 7 Tage, Punkte = Einträge.{#if rate != null}{' '}Tempo der letzten 4 Wochen: <b>{signed(rate, 'kg')}/Woche</b>.{/if}</p>
 			{/if}
 		{:else}
-			<p class="mute empty">{chart.older ? 'In diesem Zeitraum gibt es weniger als zwei Einträge – längeren Zeitraum wählen.' : `Ab zwei Einträgen erscheint hier der Verlauf (${m.label}).`}</p>
+			<p class="mute empty">{chart.older ? 'In diesem Zeitraum gibt es weniger als zwei Einträge – längeren Zeitraum wählen.' : (m.key === 'kg' ? 'Ab zwei Einträgen erscheint hier der Gewichtsverlauf.' : `Ab zwei Einträgen erscheint hier der Verlauf für ${m.label}.`)}</p>
 		{/if}
 	</section>
 
@@ -787,7 +850,9 @@
 	{/if}
 
 	<section aria-labelledby="act-title">
-		<SectionTitle icon={Footprints} title="Sonstige Aktivitäten" id="act-title" />
+		<div class="acthead"><SectionTitle icon={Footprints} title="Sonstige Aktivitäten" id="act-title" />{#if activities.length}<InfoButton small kind="info" title="Sonstige Aktivitäten" controls="act-why" bind:open={infoOpen.act} />{/if}</div>
+		<!-- L-T21/L-T79: leer steht die Erklärung sichtbar, danach hinter dem Info-Knopf -->
+		{#if activities.length && infoOpen.act}<p class="tl-bubble" id="act-why"><b class="tl-bubble-title">Sonstige Aktivitäten</b>Bewegung außerhalb des Studios, z.&nbsp;B. Radfahren oder Wandern.</p>{/if}
 		{#if activities.length}
 			<ul class="list acts">
 				{#each activities as a (a.href)}<li><ActivityRow {a} href={a.href} tag={false} /></li>{/each}
@@ -796,7 +861,7 @@
 			<p class="mute small">Bewegung außerhalb des Studios, z. B. Radfahren oder Wandern.</p>
 		{/if}
 		{#if actOffline}<p class="mute small actoff">Hochgeladene Aktivitäten erscheinen mit Netz.</p>{/if}
-		<a class="btn all" href="/koerper/aktivitaet?neu"><Plus aria-hidden="true" />Aktivität eintragen</a>
+		{#if logLocked}<a class="btn all" href="/koerper/aktivitaet?neu&von=koerper"><Plus aria-hidden="true" />Aktivität eintragen</a>{/if}
 		{#if activities.length}<a class="alllink" href="/verlauf?tab=einheiten">Alle im Verlauf</a>{/if}
 	</section>
 
@@ -824,14 +889,15 @@
 					{/if}
 				</dl>
 				{#if energy.missingProfile}
-					<p class="mute small">Für die Rechnung braucht die App Geschlecht, Jahrgang und Gewicht. <a class="tl-textbtn" href="/einstellungen#koerperprofil">Profil ausfüllen</a></p>
+					<p class="mute small">Für die Rechnung braucht die App Geschlecht, Jahrgang und Gewicht. <a class="tl-textbtn" href="/einstellungen#koerperprofil">Ergänzen</a></p>
 				{/if}
 				{#if !energy.protein}
 					<p class="mute small">Trag dein Gewicht ein, dann steht hier die Eiweißmenge. <a class="tl-textbtn" href="#f-kg">Gewicht eintragen</a></p>
 				{:else if energy.protein.perKg}
 					<p class="mute small" data-testid="energy-bmi">Bei einem BMI ab 30 rechnet die App hier nicht in Gramm, weil die Quelle dazu nichts sagt. Die passende Menge klärst du am besten mit einer Ernährungsfachkraft.</p>
 				{:else}
-					<p class="mute small">Wer zum Krafttraining Eiweiß ergänzte, legte in Studien über etwa 1,6{'\u00a0'}g je kg hinaus nicht weiter an fettfreier Masse zu. Am besten über den Tag verteilt, etwa {PROTEIN_PORTION_G[0]}–{PROTEIN_PORTION_G[1]}{'\u00a0'}g je Portion.</p>
+					<!-- L-T24: die Grenze von 1,6 g steht unter „Wie wird gerechnet?“ (Dublette entfernt) -->
+					<p class="mute small">Am besten über den Tag verteilt, etwa {PROTEIN_PORTION_G[0]}–{PROTEIN_PORTION_G[1]}{'\u00a0'}g je Portion.</p>
 				{/if}
 				<p class="mute small">Gilt laut Quelle für die meisten gesunden, trainierenden Menschen. Bei einer Erkrankung oder einer verordneten Ernährung mit dem Behandlungsteam klären.</p>
 			</Disclosure>
@@ -875,7 +941,7 @@
 		{#if ev.confirm}
 			<div class="delask" role="group" aria-labelledby="delask-q">
 				<p id="delask-q">Eintrag vom {shortDay(ev.date)} löschen?</p>
-				<button class="danger" onclick={removeEdit}><Trash aria-hidden="true" />Ja, löschen</button>
+				<button class="danger" onclick={removeEdit}><Trash aria-hidden="true" />Eintrag löschen</button>
 				<button class="secondary" use:focusNow onclick={() => (edit.confirm = false)}>Abbrechen</button>
 			</div>
 		{:else}
@@ -894,16 +960,18 @@
 				<div class="unitf">
 					<span id="unit-l" class="ulabel">Einheit</span>
 					<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="unit-l">
-						{#each MORE_UNITS as u (u)}<Chip checked={av.unit === u} onclick={() => (av.unit = u)}>{unitLabel(u)}</Chip>{/each}
+						{#each MORE_UNITS as u (u)}<Chip checked={av.unit === u} onclick={() => pickUnit(u)}>{unitLabel(u)}</Chip>{/each}
 					</div>
 				</div>
-				<div class="unitf" role="group" aria-labelledby="range-l">
-					<span id="range-l" class="ulabel">Möglicher Bereich</span>
-					<div class="grid2">
-						<label>{fieldLabel({ label: 'Von', unit: av.unit })} <input inputmode="decimal" bind:value={av.min} placeholder="z. B. 20" aria-invalid={!!addErr.min} />{#if addErr.min}<small class="perr" role="alert">{addErr.min}</small>{/if}</label>
-						<label>{fieldLabel({ label: 'Bis', unit: av.unit })} <input inputmode="decimal" bind:value={av.max} placeholder="z. B. 80" aria-invalid={!!addErr.max} />{#if addErr.max}<small class="perr" role="alert">{addErr.max}</small>{/if}</label>
+				<Disclosure summary={rangeSummary(av)} bind:open={rangeOpen} class="rangedc" style="--dc-size: var(--fs-md)">
+					<div class="unitf" role="group" aria-labelledby="range-l">
+						<span id="range-l" class="ulabel">Möglicher Bereich</span>
+						<div class="grid2">
+							<label>{fieldLabel({ label: 'Von', unit: av.unit })} <input inputmode="decimal" bind:value={av.min} aria-invalid={!!addErr.min} />{#if addErr.min}<small class="perr" role="alert">{addErr.min}</small>{/if}</label>
+							<label>{fieldLabel({ label: 'Bis', unit: av.unit })} <input inputmode="decimal" bind:value={av.max} aria-invalid={!!addErr.max} />{#if addErr.max}<small class="perr" role="alert">{addErr.max}</small>{/if}</label>
+						</div>
 					</div>
-				</div>
+				</Disclosure>
 				<p class="mute small">Der Bereich schützt vor Tippfehlern. Eigene Messwerte zeigt die App nur an, sie rechnet nichts daraus.</p>
 			{/if}
 			<button class="primary wide">{ac.revive ? 'Wieder zeigen' : 'Hinzufügen'}</button>
@@ -920,7 +988,8 @@
 			<label>Zielgewicht (kg) <input inputmode="decimal" bind:value={gv.goal_kg} aria-invalid={!!goalErr.goal_kg} placeholder="optional" />{#if goalErr.goal_kg}<small class="perr">{goalErr.goal_kg}</small>{/if}</label>
 			<button class="primary wide" disabled={!!(goalErr.height_cm || goalErr.goal_kg)}>Speichern</button>
 		</form>
-		<p class="mute small">Die Größe braucht der BMI und Taille/Größe. Leeres Zielgewicht = kein Ziel.</p>
+		<p class="mute small">Die Größe braucht der BMI und Taille/Größe.</p>
+		{#if prof.goal_kg != null && prof.goal_kg !== ''}<button type="button" class="tl-textbtn danger goalrm" onclick={removeGoal}>Ziel entfernen</button>{/if}
 	{/if}
 </BottomSheet>
 
@@ -928,6 +997,11 @@
 	section { margin-top: var(--section-gap); }
 
 	.entry form { display: grid; gap: 12px; }
+	.goalrm { color: var(--destructive-ink, var(--destructive)); min-height: 44px; }
+	.fblock { margin: 0; font-size: var(--fs-md); color: var(--foreground); }
+	.fblock.bad { color: var(--destructive-ink, var(--destructive)); }
+	.datechip.future { color: var(--destructive-ink, var(--destructive)); border-color: currentColor; }
+	.flast { font-size: var(--fs-xs); color: var(--muted-foreground); }
 	label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); min-width: 0; }
 	label input { width: 100%; min-width: 0; font-weight: 600; color: var(--ink); }
 	.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
@@ -1019,6 +1093,10 @@
 	.txt span { color: var(--mute); font-size: var(--fs-md); overflow-wrap: anywhere; }
 	.list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.all { width: 100%; margin-top: 10px; gap: 8px; }
+	.acthead { display: flex; align-items: center; gap: 4px; }
+	.kbtns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+	.kbtns .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control-h); }
+	.kbtns :global(svg) { width: 18px; height: 18px; }
 	.csvlink { margin: 8px 0 0; font-size: var(--fs-md); }
 	.csvlink a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); }
 	.all :global(svg), button :global(svg) { width: 18px; height: 18px; }

@@ -1,6 +1,7 @@
 <script>
 	// Routineneditor: Blöcke als Karten, Cardio und Übungen in Sheets, Umsortieren am Griff. Jede
 	// Änderung landet nach 300 ms als lokaler Entwurf; gespeichert wird nur online über „Speichern“.
+	import { routineLabel } from '$lib/routineName.js';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { APP_NAME } from '$lib/brand.js';
 	import { onMount, tick } from 'svelte';
@@ -577,7 +578,7 @@
 
 <UndoToast toast={toast.current} bottom={dirty ? 104 : 24} onundo={() => toast.undo()} />
 
-<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title={`Sätze je Gruppe\u00a0– ${(form?.name || 'Routine').replace(/ · /g, '\u00a0· ')}`}>
+<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title={`Sätze je Gruppe: ${routineLabel(form?.name || 'Routine', { kind: false }).replace(/ · /g, '\u00a0· ')}`}>
 	{#if vol || volChecks.length}
 		<div class="volsheet">
 			{#if vol}<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Gruppe', soll: 'Diese Routine' }} />{/if}

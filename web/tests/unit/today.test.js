@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entriesOn, dayKind, weekDays, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, planSentence, weekOpenSentence, nextPlanned, shortName, lateToday } from '../../src/lib/today.js';
+import { entriesOn, dayKind, weekDays, weekSlots, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, nextPlanned, shortName, lateToday, countsFor, headLine, slotText, moveChoices, skipText } from '../../src/lib/today.js';
 import { buildEntries } from '../../src/lib/stats.js';
 import { recentUploads } from '../../src/lib/outbox.js';
 
@@ -24,11 +24,64 @@ test('heute erledigt: Einheit der geplanten Routine am selben Kalendertag', () =
 	assert.equal(t.done[0].routine, gk);
 });
 
-test('gestern erledigt zählt heute nicht', () => {
+test('Termin-Modell (L-S02): gestern ohne Termin trainiert = heute vorgezogen erledigt, nicht „heute erledigt“', () => {
 	const e = entry(new Date(2026, 11, 2, 16, 5).toISOString(), { template: 'r_gk' });
 	const t = todayPlan({ entries: [e], plan, list, now: NOW });
 	assert.equal(t.done.length, 0);
-	assert.equal(t.next.routine, gk);
+	assert.equal(t.next, null);
+	assert.equal(t.early[0].done, e);
+	assert.equal(t.early[0].doneOn, 2, 'Mittwoch');
+	// mit eigenem Termin am Vortag erledigt sie den, heute bleibt offen
+	const both = [{ day: 3, time: '16:00', kind: 'kraft', routine: 'r_gk' }, ...plan];
+	assert.equal(todayPlan({ entries: [e], plan: both, list, now: NOW }).next.routine, gk);
+});
+
+test('Termin-Modell: die Einheit von heute belegt den Termin von heute, auch wenn gestern eine vorziehen könnte', () => {
+	const yesterday = entry(new Date(2026, 11, 2, 16, 5).toISOString(), { template: 'r_gk' });
+	const today = entry(new Date(2026, 11, 3, 16, 5).toISOString(), { template: 'r_gk' });
+	const t = todayPlan({ entries: [yesterday, today], plan, list, now: NOW });
+	assert.equal(t.done.length, 1);
+	assert.equal(t.done[0].done, today);
+	assert.equal(t.early.length, 0);
+});
+
+test('Termin-Modell: nachgeholt vor vorgezogen; leere Einheit erledigt nichts; Bonus nur am Tag selbst', () => {
+	const mo = { day: 1, time: '16:00', kind: 'kraft', routine: 'r_gk', optional: false };
+	const fr = { day: 5, time: '16:00', kind: 'kraft', routine: 'r_gkb', optional: false };
+	const sa = { day: 6, time: '10:00', kind: 'ausdauer', routine: 'r_aus', optional: true };
+	const p = [mo, fr, sa];
+	// Montag ausgefallen, Mittwoch trainiert: holt Montag nach, Freitag bleibt offen
+	const wed = entry(new Date(2026, 11, 2, 17).toISOString());
+	const d = weekSlots({ entries: [wed], plan: p, list, now: NOW });
+	assert.equal(d[0].slots[0].done, wed);
+	assert.equal(d[4].slots[0].done, null);
+	// zwei Einheiten: die zweite zieht den Freitag vor
+	const thu = entry(new Date(2026, 11, 3, 9).toISOString());
+	const d2 = weekSlots({ entries: [wed, thu], plan: p, list, now: NOW });
+	assert.equal(d2[4].slots[0].done, thu);
+	assert.equal(d2[4].slots[0].doneOn, 3);
+	// Ausdauer-Einheit zieht den Bonus-Samstag nicht vor
+	const aus2 = entry(new Date(2026, 11, 3, 8).toISOString(), { kind: 'ausdauer', cardio: [{ minutes: 30 }] });
+	assert.equal(weekSlots({ entries: [aus2], plan: p, list, now: NOW })[5].slots[0].done, null);
+	// versehentlich gestartet: unter 10 min, kein Satz, keine Ausdauer → zählt nicht, auch nicht im Kalender
+	const empty = entry(new Date(2026, 11, 3, 9).toISOString(), { duration: 3 });
+	assert.equal(countsFor(empty), null);
+	assert.equal(countsFor({ ...empty, sets: [{ type: '' }] }), 'kraft');
+	assert.equal(countsFor({ ...empty, kind: 'ausdauer', cardio: [{ minutes: 10 }] }), 'ausdauer');
+	assert.equal(countsFor({ ...empty, duration: undefined }), 'kraft', 'ohne Dauer (Altdaten) nach Art');
+	assert.equal(countsFor({ ...empty, duration: 0 }), 'kraft', '0 = Dauer unbekannt (Outbox ohne Ende)');
+	assert.equal(weekDays({ entries: [empty], plan, list, now: NOW })[3].kind, '');
+	assert.equal(todayPlan({ entries: [empty], plan, list, now: NOW }).next.routine, gk);
+});
+
+test('Kalender zeigt den Haken am Trainingstag und am Termin-Tag „early“ (L-S02 Punkt 3)', () => {
+	const fr = [{ day: 5, time: '16:00', kind: 'kraft', routine: 'r_gk', optional: false }];
+	const thu = entry(new Date(2026, 11, 3, 9).toISOString());
+	const days = weekDays({ entries: [thu], plan: fr, list, now: NOW });
+	assert.equal(days[3].kind, 'kraft');
+	assert.equal(days[4].kind, '');
+	assert.equal(days[4].early, 'Do');
+	assert.equal(days[4].planned, 'kraft');
 });
 
 test('andere Routine gleicher Art erledigt den Tag, andere Art nicht', () => {
@@ -117,7 +170,9 @@ test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute
 	assert.deepEqual(days.map((d) => d.label), ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']);
 	assert.deepEqual(days.map((d) => d.date), [30, 1, 2, 3, 4, 5, 6]);
 	const thu = days[3];
-	assert.deepEqual(thu, { label: 'Do', key: '2026-12-03', date: 3, today: true, before: false, kind: 'kraft', outside: 0, planned: 'kraft', bonus: false, plan: 'Do: Ganzkörper A, 16:00' });
+	const { slot, ...rest } = thu;
+	assert.deepEqual(rest, { label: 'Do', key: '2026-12-03', date: 3, today: true, before: false, kind: 'kraft', outside: 0, planned: 'kraft', bonus: false, plan: 'Do: Ganzkörper A, 16:00', early: '', moved: '' });
+	assert.equal(slot.done, e);
 	assert.equal(days.filter((d) => d.today).length, 1);
 	assert.equal(dayKind(entriesOn([e], NOW)), 'kraft');
 	assert.equal(dayKind([entry(NOW.toISOString(), { kind: 'ausdauer' })]), 'ausdauer');
@@ -216,40 +271,39 @@ const week = [
 ];
 const MON = new Date(2026, 11, 7, 9, 0);
 
-test('Satz: Kurznamen der Trainingstage, ohne Bonus', () => {
+test('Kurzname und Termin im gemeinsamen Format „<Tag> <Uhrzeit> · <Routine> · <Art>“ (L-T18, M-13)', () => {
 	assert.equal(shortName('Ganzkörper · Beine'), 'Beine');
 	assert.equal(shortName('Push'), 'Push');
-	assert.equal(planSentence({ plan: week, list: rlist, now: MON }), 'Diese Woche: Beine am Dienstag, Rücken am Freitag.');
+	const fr = new Date(2026, 11, 11);
+	assert.equal(slotText({ entry: week[2], routine: ruecken, kind: 'kraft' }, fr), 'Fr 16:00 · Ganzkörper · Rücken · Kraft');
+	assert.equal(slotText({ entry: week[2], routine: { name: 'Ganzkörper · Krafttag' }, kind: 'kraft' }, fr), 'Fr 16:00 · Ganzkörper · Kraft');
+	assert.equal(slotText({ entry: week[2], routine: null, kind: 'kraft' }, fr), 'Fr 16:00 · Kraft');
+	assert.equal(slotText({ entry: week[1], routine: { name: 'Ausdauer' }, kind: 'ausdauer' }, new Date(2026, 11, 9)), 'Mi 08:00 · Ausdauer');
 });
 
-test('Satz: ohne Trainingstag leer, nur Bonus zählt nicht', () => {
-	assert.equal(planSentence({ plan: [], list: rlist, now: MON }), '');
-	assert.equal(planSentence({ plan: [week[1]], list: rlist, now: MON }), '');
-	// Konto seit Mittwoch: Dienstag zählt nicht
-	assert.equal(planSentence({ plan: week, list: rlist, now: new Date(2026, 11, 10, 9), since: new Date(2026, 11, 9, 12) }), 'Diese Woche: Rücken am Freitag.');
-});
-
-test('Satz: mehr als drei Tage bzw. langer Name → Anzahl und nächster Tag', () => {
-	const many = [1, 2, 4, 5].map((day) => ({ day, time: '16:00', kind: 'kraft', routine: 'r_b', optional: false }));
-	assert.equal(planSentence({ plan: many, list: rlist, now: MON }), 'Diese Woche: 4 Einheiten geplant, die nächste am Dienstag.');
-	const long = [{ id: 'r_l', name: 'Oberkörper mit Schwerpunkt Rücken und Schultern', kind: 'kraft' }];
-	const p = [{ day: 1, time: '16:00', kind: 'kraft', routine: 'r_l', optional: false }];
-	assert.equal(planSentence({ plan: p, list: long, now: new Date(2026, 11, 13, 9) }), 'Diese Woche: 1 Einheit geplant.');
-});
-
-test('Satz auf Start (mit Einheiten): Stand der Woche statt Wiederholung des Kalenders (S4)', () => {
+test('Kopf auf Start: nächster Termin ohne Zahlen, „alles erledigt“ nur mit erfülltem Soll (L-T18, L-S02)', () => {
 	const TUE = new Date(2026, 11, 8, 9);
-	assert.equal(planSentence({ plan: week, list: rlist, now: MON, entries: [] }), 'Als Nächstes: Beine morgen, danach noch 1 Einheit.');
-	assert.equal(planSentence({ plan: week, list: rlist, now: TUE, entries: [] }), 'Heute ist Beine dran, danach noch 1 Einheit.');
-	const done = [{ kind: 'kraft', date: new Date(2026, 11, 8, 17), started: '2026-12-08 16:00:00.000Z' }];
-	assert.equal(planSentence({ plan: week, list: rlist, now: new Date(2026, 11, 8, 20), entries: done }), 'Als Nächstes: Rücken am Freitag.');
-	const all = [...done, { kind: 'kraft', date: new Date(2026, 11, 11, 17), started: '2026-12-11 16:00:00.000Z' }];
-	assert.equal(planSentence({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9), entries: all }), 'Diese Woche ist alles erledigt.');
-	assert.equal(planSentence({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9), entries: done }), 'Als Nächstes: Beine am Dienstag.');
-	assert.equal(planSentence({ plan: week, list: rlist, now: new Date(2026, 11, 13, 9), entries: done }), 'Als Nächstes: Beine am Dienstag.');
-	// Vorlagenname „Ganzkörper · Krafttag“ heißt im Satz „Kraft“ (Wortliste)
-	const tpl = [{ id: 'r_k', name: 'Ganzkörper · Krafttag', kind: 'kraft' }];
-	assert.equal(planSentence({ plan: [{ day: 5, time: '16:00', kind: 'kraft', routine: 'r_k', optional: false }], list: tpl, now: MON }), 'Diese Woche: Kraft am Freitag.');
+	const open = { kraft: 0, kraftSoll: 2, zone2: 0, soll: 40 };
+	assert.equal(headLine({ plan: week, list: rlist, now: TUE, week: open }), 'Danach: Fr 16:00 · Ganzkörper · Rücken · Kraft');
+	assert.equal(headLine({ plan: week, list: rlist, now: MON, week: open, lead: 'Als Nächstes' }), 'Als Nächstes: Di 16:00 · Ganzkörper · Beine · Kraft');
+	assert.equal(headLine({ plan: week, list: rlist, now: MON, week: open, skip: 1 }), 'Danach: Fr 16:00 · Ganzkörper · Rücken · Kraft');
+	// ohne weiteren Termin diese Woche keine Zeile
+	assert.equal(headLine({ plan: week, list: rlist, now: new Date(2026, 11, 11, 9), week: open }), '');
+	// Kraft erfüllt, Ausdauer offen: nicht „alles erledigt“
+	const k = [{ kind: 'kraft', started: '2026-12-08 16:00:00.000Z' }, { kind: 'kraft', started: '2026-12-11 16:00:00.000Z' }];
+	assert.equal(headLine({ entries: k, plan: week, list: rlist, now: new Date(2026, 11, 12, 9), week: { kraft: 2, kraftSoll: 2, zone2: 10, soll: 40 } }), '');
+	assert.equal(headLine({ entries: k, plan: week, list: rlist, now: new Date(2026, 11, 12, 9), week: { kraft: 2, kraftSoll: 2, zone2: 40, soll: 40 } }), 'Diese Woche ist alles erledigt.');
+	assert.equal(headLine({ plan: [], list: rlist, now: MON, week: open }), '');
+});
+
+test('Tag-Sheet: Zieltage mit Grund, Vorschlag und Folge des Auslassens (L-S01)', () => {
+	const days = weekSlots({ plan: week, list: rlist, now: new Date(2026, 11, 8, 9) });
+	const ch = moveChoices(days, days[4].slots[0], new Date(2026, 11, 8, 9));
+	assert.deepEqual(ch.map((c) => c.ok ? c.short : `${c.short}:${c.why}`), ['Mo:vorbei', 'Di:schon Kraft', 'Mi:schon Ausdauer', 'Do', 'Fr:hier geplant', 'Sa', 'So']);
+	assert.deepEqual(ch.filter((c) => c.pick).map((c) => c.short), ['Do']);
+	assert.equal(ch[3].text, 'Nach Kraft am Dienstag bleibt ein Tag Pause.');
+	assert.equal(skipText(days, days[4].slots[0]), 'Diese Woche dann 1× Kraft statt 2×.');
+	assert.equal(skipText(days, days[2].slots[0]), 'Der Bonus-Tag zählt nicht zum Soll.');
 });
 
 test('Als Nächstes: nächster Eintrag nach heute, auch Bonus und in der nächsten Woche', () => {
@@ -260,25 +314,9 @@ test('Als Nächstes: nächster Eintrag nach heute, auch Bonus und in der nächst
 	assert.equal(nextPlanned({ plan: [], list: rlist, now: MON }), null);
 });
 
-test('Kopf neben der Karte „Als Nächstes“: nur der Rest der Woche, kein zweites „Als Nächstes“', () => {
-	assert.equal(weekOpenSentence({ plan: week, list: rlist, now: MON, entries: [] }), 'Diese Woche noch 2 Einheiten.');
-	const done = [{ kind: 'kraft', date: new Date(2026, 11, 8, 17), started: '2026-12-08 16:00:00.000Z' }];
-	assert.equal(weekOpenSentence({ plan: week, list: rlist, now: new Date(2026, 11, 9, 9), entries: done }), 'Diese Woche noch 1 Einheit.');
-	// Rest der Woche verpasst: der nächste Termin liegt in der nächsten Woche, die Karte nennt ihn
-	assert.equal(weekOpenSentence({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9), entries: done }), '');
-});
-
-test('lateToday: erst 2 h nach der Planzeit, umplanen nur, wenn Start es morgen anbietet (G-W23)', () => {
+test('lateToday: erst 2 h nach der Planzeit, dann „Heute nicht mehr?“ (Knopf „Anderer Tag“, L-S01)', () => {
 	const e = plan[0];
-	assert.equal(lateToday({ entry: e, plan, list, now: new Date(2026, 11, 3, 17, 59) }), null);
-	assert.deepEqual(lateToday({ entry: e, plan, list, now: NOW }), {
-		eyebrow: 'Heute · geplant 16:00',
-		note: 'Schaffst du es heute noch? Sonst kannst du die Einheit morgen auf einen anderen Tag legen.'
-	});
-	// Ausdauer bietet Start nicht zum Umplanen an, Sonntag ist das Ende der Woche
-	const ausPlan = [{ day: 4, time: '08:00', kind: 'ausdauer', routine: 'r_aus' }];
-	assert.equal(lateToday({ entry: ausPlan[0], plan: ausPlan, list, now: NOW }).note, 'Schaffst du es heute noch? Sonst geht es beim nächsten Termin weiter.');
-	const sunPlan = [{ day: 0, time: '10:00', kind: 'kraft', routine: 'r_gk' }];
-	assert.equal(lateToday({ entry: sunPlan[0], plan: sunPlan, list, now: new Date(2026, 11, 6, 20, 30) }).note, 'Schaffst du es heute noch? Sonst geht es beim nächsten Termin weiter.');
-	assert.equal(lateToday({ entry: { time: '' }, plan, list, now: NOW }), null);
+	assert.equal(lateToday({ entry: e, now: new Date(2026, 11, 3, 17, 59) }), null);
+	assert.deepEqual(lateToday({ entry: e, now: NOW }), { eyebrow: 'Heute · geplant 16:00', note: 'Heute nicht mehr?' });
+	assert.equal(lateToday({ entry: { time: '' }, now: NOW }), null);
 });

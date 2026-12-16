@@ -109,7 +109,7 @@ export function inviteError(e) {
 	if (noConnection(e)) return 'Keine Verbindung – mit Netz noch einmal versuchen.';
 	const data = e?.response?.data || {};
 	const code = Object.values(data)[0]?.code;
-	if (e?.status === 429) return e?.response?.message || 'Zu viele Codes – später noch einmal versuchen.';
+	if (e?.status === 429) return e?.response?.message || 'Zu viele Codes – in einer Stunde noch einmal versuchen.';
 	if (code === 'invite_quota') return 'Keine Einladung mehr frei.';
 	if (code === 'invite_closed' || code === 'invite_operator' || code === 'invite_forbidden') return e.response.message;
 	if (code === 'reset_forbidden') return 'Dieses Konto kann keine Codes zum Zurücksetzen erzeugen.';
@@ -165,7 +165,7 @@ export function registerError(e) {
 	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – zum Anlegen brauchst du Netz.' };
 	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten noch einmal versuchen.' };
 	const data = e?.response?.data || {};
-	if (data.invite) return { field: null, text: 'Die Registrierung ist gerade nicht möglich – bitte später noch einmal versuchen.', closed: true };
+	if (data.invite) return { field: null, text: 'Die Registrierung ist gerade nicht möglich. Frag die Person, die dich eingeladen hat.', closed: true };
 	if (data.code?.code === 'invite_expired') return { field: 'code', text: 'Der Code ist abgelaufen – frag nach einem neuen.' };
 	if (data.code) return { field: 'code', text: 'Code nicht gefunden oder schon verwendet.' };
 	if (data.email?.code === 'email_taken') return { field: 'email', text: 'Mit dieser E-Mail gibt es schon ein Konto.', taken: true };
@@ -176,3 +176,9 @@ export function registerError(e) {
 	if (data.consent) return { field: 'consent', text: 'Ohne Einwilligung kann die App nichts speichern.' };
 	return { field: null, text: `Hat nicht geklappt: ${failReason(e)}` };
 }
+
+/** Kopieren schlägt fehl (z. B. ohne Freigabe der Zwischenablage): nächster Schritt statt Stille (L-Z19). */
+export const COPY_FAIL = {
+	invite: 'Kopieren ging nicht. Bitte den Link teilen oder den Code abschreiben.',
+	reset: 'Kopieren ging nicht. Bitte den Code teilen oder abschreiben.'
+};

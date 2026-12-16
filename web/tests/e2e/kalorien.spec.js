@@ -11,21 +11,25 @@ const nbsp = (s) => s.replace(/ | /g, ' ');
 
 test('Körperprofil: Grundumsatz und Alltag nach FAO/Schofield, ungültige Werte nicht gespeichert', async ({ page }) => {
 	const db = await mockApi(page);
+	// Seit L-Z03 (B4) steht das Gewicht im Körperprofil nur als Anzeige aus „Körper“; hier ist es schon eingetragen
+	db.user.profile = { weight_kg: 90 };
 	await login(page);
 	await page.goto('/einstellungen');
-	await expect(page.locator('#koerperprofil > summary')).toContainText('Noch nicht ausgefüllt');
 	await openSetting(page, 'koerperprofil', { goto: false });
 	await expect(page.getByText(/Geschlecht, Geburtsjahr und Gewicht eintragen/)).toBeVisible();
+	await expect(page.locator('[data-weight-shown]')).toContainText('90 kg');
 	await page.getByRole('radio', { name: 'Mann' }).click();
 	await page.getByLabel('Geburtsjahr').fill('1985');
-	await page.getByLabel('Gewicht (kg)').fill('20');
-	await expect(page.getByText('30–250 kg')).toBeVisible();
-	await page.getByLabel('Gewicht (kg)').fill('90');
+	await page.getByLabel('Körperfett (%)').fill('80');
+	await page.getByLabel('Körperfett (%)').press('Tab');
+	await expect(page.getByText(/3–60\s%/)).toBeVisible();
+	await page.getByLabel('Körperfett (%)').fill('');
+	await page.getByLabel('Körperfett (%)').press('Tab');
 	await expect(page.locator('.need', { hasText: 'Grundumsatz' })).toBeVisible();
 	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('≈ 1 906 kcal');
 	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('2 668–2 916 kcal');
 	await expect.poll(() => db.user.profile).toEqual({ sex: 'm', birth_year: 1985, weight_kg: 90, body_fat_pct: null, hr_rest: null, hr_max: null, height_cm: null, goal_kg: null });
-	expect(db.patches.some((p) => p.profile?.weight_kg === 20)).toBe(false);
+	expect(db.patches.some((p) => p.profile?.body_fat_pct === 80)).toBe(false);
 	// Teaser: Kurzfassung ohne ungültige Werte (Verschlanken N14)
 	await expect(page.locator('#koerperprofil > summary')).toContainText('90 kg · Jahrgang 1985');
 	await page.getByText('Wie wird gerechnet?').click();
@@ -74,10 +78,9 @@ test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	await startEditing(page);
-	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toBeVisible();
-	// ein Satz und eine Form wie auf der Aktivitätsseite: Textknopf (Korrektur B2, B28)
-	await expect(page.getByText('Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toHaveClass(/tl-textbtn/);
+	// L-V11 Zustand 1: nennt, was fehlt, mit Textknopf „Ergänzen“ (fragt mit Eingaben erst nach)
+	await expect(page.locator('section.energy')).toContainText(/Für kcal fehlen .+ und .+\./);
+	await expect(page.locator('section.energy').getByRole('button', { name: 'Ergänzen' })).toHaveClass(/tl-textbtn/);
 	await page.goto('/koerper/aktivitaet?neu');
 	await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Gehen' }).click();
 	await expect(page.getByText('Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).')).toBeVisible();
@@ -85,7 +88,7 @@ test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {
 	await page.goto('/verlauf');
 	await expect(page.locator('#kcal > summary')).toContainText('Braucht das Körperprofil');
 	await page.locator('#kcal > summary').click();
-	await expect(page.getByRole('link', { name: 'Profil ausfüllen' })).toBeVisible();
+	await expect(page.locator('#kcal').getByRole('link', { name: 'Ergänzen' })).toBeVisible();
 });
 
 test('Laufband gehen: Codes wie im Compendium, Grenze nach der km/h-Angabe des Originals', async ({ page }) => {

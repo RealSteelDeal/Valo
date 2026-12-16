@@ -7,8 +7,8 @@
 	import { dayKey } from '$lib/phase';
 	import {
 		POSES, poseLabel, PhotoError, PHOTO_ERRORS, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, VAULT_PATH, VAULT_READY,
-		photosAvailable, photoMode, photoView, photoTexts, compareText, backupDoneText, accountKid, onPhotoAccess, onConversion, conversionProgress, conversionRejected,
-		preparePhoto, jpegBlob, validPhotoDate, mergePhotos, photoSummary, shortDate, defaultPair, pickPair, orderPair,
+		photosAvailable, photoMode, photoView, photoTexts, compareText, togglePick, PHOTO_TIP, backupDoneText, accountKid, onPhotoAccess, onConversion, conversionProgress, conversionRejected,
+		preparePhoto, jpegBlob, validPhotoDate, mergePhotos, photoSummary, shortDate, orderPair,
 		photoFileNames, groupsOf, loadServerPhotos, photoImage, updateServerPhoto, removeServerPhoto, enqueuePhoto,
 		changePendingPhoto, retryPendingPhoto, flushPhotos, flushPhotosIfWaiting, uploadingPhotos, shareFiles, photoLimitReached, waitingText
 	} from '$lib/photos';
@@ -195,13 +195,29 @@
 		try {
 			const r = await preparePhoto(file);
 			draftTried = false;
-			draft = { ...r, date: today(), pose, url: toUrl(jpegBlob(r.file)) };
+			draft = { ...r, date: keepDate || today(), pose, url: toUrl(jpegBlob(r.file)) };
+			keepDate = '';
+			overlay = false;
 			draftOpen = true;
 		} catch (err) {
 			pickErr = err instanceof PhotoError ? err.message : PHOTO_ERRORS.size;
 		} finally {
 			picking = false;
 		}
+	}
+	// L-W03: letztes lesbares Foto derselben Ansicht zum Ausrichten; ohne lesbares fehlt der Teil ohne Hinweis
+	let overlay = $state(false);
+	let ovlOpacity = $state(50);
+	let keepDate = '';
+	const prevShot = $derived(draft ? all.filter((p) => p.pose === draft.pose && viewable(p) && p.date <= draft.date).at(-1) || null : null);
+	async function toggleOverlay() {
+		overlay = !overlay;
+		if (overlay && prevShot) { try { await loadFull(prevShot); } catch { overlay = false; } }
+	}
+	function pickAgain() {
+		keepDate = draft?.date || '';
+		draftOpen = false;
+		pick();
 	}
 	async function saveDraft() {
 		draftTried = true;
@@ -345,10 +361,12 @@
 	let pairs = $state({}); // pose → [key, key]
 	let pos = $state(50);
 	let cmpErr = $state('');
-	const pair = $derived(shownCmp.length >= 2 ? (pairs[pose]?.every((k) => shownCmp.some((p) => p.key === k)) ? pairs[pose] : defaultPair(shownCmp)) : null);
-	const cmp = $derived(pair ? orderPair(pair, shownCmp) : null);
+	// L-V23: feste Plätze „Vorher“/„Nachher“, nichts vorgewählt (fachliches.md: vergleicht nicht automatisch)
+	const pair = $derived((pairs[pose] || []).filter((k) => shownCmp.some((p) => p.key === k)));
+	const cmp = $derived(pair.length === 2 ? orderPair(pair, shownCmp) : null);
+	const slotOf = (key) => (cmp ? (cmp[0].key === key ? 'Vorher' : cmp[1].key === key ? 'Nachher' : '') : pair.includes(key) ? 'gewählt' : '');
 	function choose(p) {
-		pairs[pose] = pickPair(pair, p.key);
+		pairs[pose] = togglePick(pair, p.key);
 	}
 	// Schieber: Ziehen über die ganze Bildfläche (Pointer); der Range-Regler bleibt für Tastatur und Screenreader.
 	// iOS lässt einen nativen Regler nur am Daumen ziehen, Tippen auf die Spur bewegt ihn nicht. Senkrecht scrollt
@@ -519,7 +537,7 @@
 		{:else if !all.length}
 			<!-- Ohne Serverstand ist „Noch keine Fotos“ nicht sicher: dann nur die Aktion -->
 			<EmptyState icon={Images} title={server !== null ? 'Noch keine Fotos' : ''} text={server !== null ? PHOTO_EMPTY : ''} class="empty" level={2}>
-				<button class="primary first" disabled={picking} onclick={pick}><Camera aria-hidden="true" />{server !== null ? 'Erstes Foto' : 'Foto hinzufügen'}</button>
+				<button class="primary first" disabled={picking} onclick={pick}><Camera aria-hidden="true" />Foto hinzufügen</button>
 			</EmptyState>
 		{:else}
 			<div class="ctl">
@@ -550,29 +568,40 @@
 					{/each}
 				</ul>
 				{#if !shown.length}<p class="mute status">Noch keine Fotos „{poseLabel(pose)}“.</p>{/if}
-			{:else if !cmp}
+			{:else if shownCmp.length < 2}
 				<p class="mute status" data-testid="compare-none">{compareText(shown.map(viewOf))}</p>
 			{:else}
 				<section class="cmp" aria-label="Vergleich">
+					<div class="slots" data-testid="compare-slots">
+						{#each ['Vorher', 'Nachher'] as label, i (label)}
+							{@const sp = cmp ? cmp[i] : null}
+							<div class="slot" class:filled={!!sp}>
+								<span class="slab">{label}</span>
+								{#if sp}<span class="sdate">{shortDate(sp.date, today())}</span>{:else}<span class="mute">Foto wählen</span>{/if}
+							</div>
+						{/each}
+					</div>
+					{#if cmp}
 					<!-- Ziehen ist nur eine Abkürzung: bedienbar ist der Vergleich über den Schieberegler darin -->
 					<!-- svelte-ignore a11y_no_static_element_interactions -->
 					<div class="stage" style:--pos="{pos}%" bind:this={stageEl} onpointerdown={pdown} onpointermove={pmove} onpointerup={pup} onpointercancel={() => (drag = null)}>
 						{#each cmp as p, i (p.key)}
 							{#if fulls[tid(p)]}<img class="layer" class:top={i === 1} src={fulls[tid(p)].url} alt="Foto vom {longDate(p.date)}" draggable="false" />{/if}
 						{/each}
-						<span class="lbl l">{shortDate(cmp[0].date, today())}</span>
-						<span class="lbl r">{shortDate(cmp[1].date, today())}</span>
+						<span class="lbl l">Vorher · {shortDate(cmp[0].date, today())}</span>
+						<span class="lbl r">Nachher · {shortDate(cmp[1].date, today())}</span>
 						<span class="line" aria-hidden="true"><span class="grip"></span></span>
 						<input class="slider" type="range" min="0" max="100" step="1" bind:value={pos} aria-label="Vergleich verschieben" aria-valuetext="{pos} % neueres Foto verdeckt" />
 					</div>
+					{/if}
 					{#if cmpErr}<Message kind="error" text={cmpErr} />{/if}
-					<p class="mute hint">Zwei Fotos wählen – links das ältere, rechts das neuere.</p>
+					{#if pair.length < 2}<p class="mute hint">Zwei Fotos wählen – die App stellt das ältere links als „Vorher“.</p>{/if}
 					<ul class="grid pickgrid" aria-label="Auswahl für den Vergleich">
 						{#each shownCmp as p (p.key)}
 							<li>
-								<button class="tile" use:lazy={p} aria-pressed={pair.includes(p.key)} onclick={() => choose(p)} aria-label="{shortDate(p.date, today())}: Foto vom {longDate(p.date)}">
+								<button class="tile" use:lazy={p} aria-pressed={pair.includes(p.key)} onclick={() => choose(p)} aria-label="{shortDate(p.date, today())}: Foto vom {longDate(p.date)}{slotOf(p.key) ? `, ${slotOf(p.key)}` : ''}">
 									{#if thumbs[tid(p)]}<img src={thumbs[tid(p)]} alt="" />{/if}
-									{#if pair.includes(p.key)}<span class="mark"><Check aria-hidden="true" /></span>{/if}
+									{#if pair.includes(p.key)}<span class="mark"><Check aria-hidden="true" /></span>{#if cmp}<span class="slotlab">{slotOf(p.key)}</span>{/if}{/if}
 									<span class="date">{shortDate(p.date, today())}</span>
 								</button>
 							</li>
@@ -602,7 +631,7 @@
 
 		<div class="private">
 			<Lock class="lock" aria-hidden="true" />
-			<p><b>{texts.private.title}</b>{' – '}{texts.private.text}</p>
+			<p><b>{texts.private.title}{texts.private.text ? '' : '.'}</b>{#if texts.private.text}{' – '}{texts.private.text}{/if}</p>
 		</div>
 		<Disclosure class="info" summary="Wie werden Fotos gespeichert?" style="--dc-size: 15px">
 			<p class="method">{texts.storage}</p>
@@ -612,7 +641,8 @@
 
 <BottomSheet open={draftOpen} onclose={() => (draftOpen = false)} title="Foto speichern" class="photosheet">
 	{#if draft}
-		<div class="sheetimg draftimg"><img src={draft.url} alt="Vorschau des neuen Fotos" /></div>
+		<div class="sheetimg draftimg"><img src={draft.url} alt="Vorschau des neuen Fotos" />{#if overlay && prevShot && fulls[tid(prevShot)]}<img class="ovl" src={fulls[tid(prevShot)].url} alt="" style:opacity={ovlOpacity / 100} />{/if}</div>
+		{#if overlay && prevShot}<label class="fld">Deckkraft des alten Fotos <input type="range" min="0" max="100" step="5" bind:value={ovlOpacity} aria-valuetext="{ovlOpacity} %" /></label>{/if}
 		<label class="fld">Datum
 			<input type="date" max={today()} bind:value={draft.date} aria-invalid={draftTried && !draftDateOk ? 'true' : undefined} />
 			{#if draftTried && !draftDateOk}<small class="err">Datum bis heute wählen.</small>{/if}
@@ -621,6 +651,15 @@
 			<span id="draft-pose">Ansicht</span>
 			<Segment options={POSE_OPTS} bind:value={draft.pose} labelledby="draft-pose" />
 		</div>
+		{#if prevShot}
+			<!-- L-W03: letztes Foto derselben Ansicht, nur auf dem Gerät entschlüsselt -->
+			<div class="prev" data-testid="draft-prev">
+				<span class="mute small">Zuletzt · {shortDate(prevShot.date, today())}</span>
+				<button type="button" class="tl-textbtn" aria-pressed={overlay} onclick={toggleOverlay}>Übereinanderlegen</button>
+				<button type="button" class="tl-textbtn" onclick={pickAgain}>Anderes Foto wählen</button>
+			</div>
+		{/if}
+		<p class="mute small tip">{PHOTO_TIP}</p>
 		<div class="pbar"><button class="primary" disabled={saving} onclick={saveDraft}>{saving ? 'Speichert …' : 'Speichern'}</button></div>
 	{/if}
 </BottomSheet>
@@ -631,7 +670,7 @@
 		{#if mode === 'delete'}
 			<p>Das Foto vom {shortDate(p.date, today())} wird {p.pending ? 'auf diesem Gerät' : 'am Konto und auf diesem Gerät'} gelöscht. Das lässt sich nicht rückgängig machen.</p>
 			{#if detailErr}<Message kind="error" text={detailErr} />{/if}
-			<button class="danger big" disabled={busy} onclick={remove}>Ja, löschen</button>
+			<button class="danger big" disabled={busy} onclick={remove}>Foto löschen</button>
 			<button class="big" bind:this={cancelBtn} onclick={() => (mode = 'view')}>Abbrechen</button>
 		{:else if mode === 'edit'}
 			<div class="editform" bind:this={editBox}>
@@ -703,6 +742,16 @@
 	.state.err { color: var(--destructive-ink); }
 	.state :global(svg) { width: 14px; height: 14px; flex: none; }
 	.cmp { margin-top: 14px; display: grid; gap: 10px; }
+	.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	.slot { display: grid; gap: 2px; padding: 8px 10px; border: 1px dashed var(--border); border-radius: var(--radius-control); font-size: var(--fs-md); }
+	.slot.filled { border-style: solid; }
+	.slab { font-weight: 600; }
+	.sdate { color: var(--muted-foreground); }
+	.slotlab { position: absolute; left: 4px; top: 4px; padding: 1px 6px; border-radius: 999px; background: var(--card); color: var(--foreground); font-size: var(--fs-xs); font-weight: 600; }
+	.draftimg { position: relative; }
+	.draftimg .ovl { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+	.prev { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; }
+	.tip { margin: 8px 0 0; }
 	/* höchstens 44 % der Höhe, damit die erste Auswahlreihe am iPhone 12 (390 × 844) über der TabBar steht (G); bleibt 3 : 4.
 	   -webkit-touch-callout/user-drag: kein Kontextmenü bzw. Ziehen des Bilds statt des Schiebers. */
 	.stage { position: relative; width: min(100%, calc(44svh * 3 / 4)); -webkit-touch-callout: none; justify-self: center; aspect-ratio: 3 / 4; background: var(--muted); border-radius: var(--card-radius); overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; }

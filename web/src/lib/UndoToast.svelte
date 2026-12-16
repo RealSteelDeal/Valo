@@ -1,6 +1,7 @@
 <script>
 	// Hinweis unten am Bildschirm, optional mit „Rückgängig“. Statt Rückfragen: erst handeln, dann
-	// 5 s die Möglichkeit, es zurückzunehmen. Ein neuer Hinweis ersetzt den alten (toaster()).
+	// eine Frist, es zurückzunehmen (Muster M-01: 5 s, nach dem Erfassen eines Satzes bis zur nächsten Handlung, höchstens
+	// 30 s; nach Uhrzeit, toaster() in toast.svelte.js). Der Restzeit-Balken läuft über toast.ms und beginnt bei toast.at.
 	// Ist ein Sheet offen, steht der Hinweis über dessen Oberkante, damit er keinen Knopf im Sheet verdeckt
 	// (z. B. „Einheit verwerfen“ in der Steuerung); „Rückgängig“ bleibt dabei bedienbar.
 	import { fly, fade } from 'svelte/transition';
@@ -8,11 +9,16 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import Trophy from '@lucide/svelte/icons/trophy';
 
-	/** toast: { text, undo?, action?: { label }, tone?: 'record' } | null (action ersetzt „Rückgängig“ durch einen eigenen Knopf, onaction;
+	/** toast: { text, undo?, action?: { label, withUndo? }, tone?: 'record' } | null (action ersetzt „Rückgängig“ durch einen eigenen Knopf, onaction;
+	 *  mit withUndo stehen beide, z. B. „Kopie angelegt · Umbenennen · Rückgängig“ (L-S03);
 	 *  tone 'record' = Bestwert (Erfolge D2, Animationen M2): Fläche --record mit Schrift --on-record und Pokal);
 	 *  up: über ein Panel am unteren Rand angehoben; bottom: Abstand in px über dem Safe-Area-Rand;
 	 *  top: px ab oberem Rand – der Hinweis steht oben, z. B. wenn er unten den nächsten Knopf verdecken würde. */
 	let { toast = null, up = false, bottom = 84, top = null, onundo, onaction } = $props();
+
+	// Restzeit-Balken: Dauer der Frist und bereits verstrichene Zeit (beim Zurückkommen aus dem Hintergrund)
+	const undoMs = $derived(Number(toast?.ms) > 0 ? toast.ms : 5000);
+	const undoDelay = $derived(toast?.at ? -Math.min(undoMs, Math.max(0, Date.now() - toast.at)) : 0);
 
 	let lift = $state(null); // Abstand vom unteren Rand bis über das offene Sheet, sonst null
 	let height = $state(0);
@@ -33,13 +39,13 @@
 
 {#if toast}
 	{@const atTop = top != null && lift == null}
-	<div class="toast" class:record={toast.tone === 'record'} class:up={up && lift == null && !atTop} class:over={lift != null} class:attop={atTop} role="status" data-undo-toast bind:offsetHeight={height} style:--toast-bottom="{bottom}px" style:--toast-top={atTop ? `${top}px` : undefined} style:--toast-lift={lift != null ? `${lift}px` : undefined} style:--toast-h="{height}px" in:fly={{ y: atTop ? -16 : 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}>
+	<div class="toast" class:record={toast.tone === 'record'} class:up={up && lift == null && !atTop} class:over={lift != null} class:attop={atTop} role="status" data-undo-toast bind:offsetHeight={height} style:--toast-bottom="{bottom}px" style:--toast-top={atTop ? `${top}px` : undefined} style:--toast-lift={lift != null ? `${lift}px` : undefined} style:--toast-h="{height}px" style:--undo-ms="{undoMs}ms" style:--undo-delay="{undoDelay}ms" in:fly={{ y: atTop ? -16 : 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}>
 		{#if toast.tone === 'record'}<Trophy class="trophy" size={18} aria-hidden="true" />{/if}
 		<span>{toast.text}</span>
-		<!-- E9 b: Restzeit für „Rückgängig“ (5 s, linear, scaleX); ein neuer Hinweis beginnt von vorn -->
+		<!-- E9 b: Restzeit für „Rückgängig“ (Frist des Hinweises, linear, scaleX); ein neuer Hinweis beginnt von vorn -->
 		{#if toast.undo || toast.action}{#key toast}<i class="left" aria-hidden="true"></i>{/key}{/if}
-		{#if toast.action}<button onclick={() => onaction?.()}>{toast.action.label}</button>
-		{:else if toast.undo}<button onclick={() => onundo?.()}>Rückgängig</button>{/if}
+		{#if toast.action}<button onclick={() => onaction?.()}>{toast.action.label}</button>{/if}
+		{#if toast.undo && (!toast.action || toast.action.withUndo)}<button onclick={() => onundo?.()}>Rückgängig</button>{/if}
 	</div>
 {/if}
 
@@ -61,7 +67,7 @@
 	.toast span { flex: 1; min-width: 0; }
 	/* Gegenfarbe des Hinweises statt --primary: Orange hat auf der Umkehrfläche nur etwa 2,5 : 1 (themeColor.test.js) */
 	.toast { overflow: hidden; }
-	.left { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--background); transform-origin: left center; animation: undo-left 5s linear both; }
+	.left { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--background); transform-origin: left center; animation: undo-left var(--undo-ms, 5s) linear var(--undo-delay, 0ms) both; }
 	@keyframes undo-left { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 	.toast button { flex: none; background: transparent; color: var(--bg); border: 0; font-weight: 700; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 	/* Bestwert: Goldfläche mit eigener Schriftfarbe (Vierer-Rolle --record); Restzeit und Knopf in derselben Schrift */

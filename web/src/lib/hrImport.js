@@ -11,6 +11,13 @@ import { isNative } from './platform.js';
 // Rein bis auf die Lade- und Schreibfunktionen unten.
 
 export const SHORTCUT_NAME = 'Valo Puls';
+/**
+ * Fertiger Kurzbefehl als iCloud-Link (L-Z05): Lukas erstellt ihn am iPhone, mit Importfrage nach dem Schlüssel (der
+ * geteilte Kurzbefehl enthält nie einen Schlüssel). Leer, solange es ihn nicht gibt – dann bleibt nur „selbst bauen“.
+ * Nur https://www.icloud.com/shortcuts/… ist erlaubt (reine Navigation, lädt nichts in die App).
+ */
+export const SHORTCUT_ICLOUD_URL = '';
+export const shortcutShareUrl = (url = SHORTCUT_ICLOUD_URL) => (/^https:\/\/www\.icloud\.com\/shortcuts\/[A-Za-z0-9]+$/.test(url) ? url : '');
 export const MIN_BPM = 25;
 export const MAX_BPM = 240;
 /** Mindestüberlappung von Import und Einheit (G). */

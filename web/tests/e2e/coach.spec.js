@@ -7,8 +7,8 @@ test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const coachPatches = (db) => db.patches.filter((p) => 'coach' in p).map((p) => p.coach);
 // Einwilligungen im Mock-Protokoll (Freunde F6)
-const A = { kind: 'a', given: true, text: 'a1', policy: 15, source: 'register', at: '2026-12-04T10:00:00Z' };
-const B = (given = true, at = '2026-12-04T10:01:00Z') => ({ kind: 'b', given, text: 'b1', policy: 15, source: 'settings', at });
+const A = { kind: 'a', given: true, text: 'a1', policy: 16, source: 'register', at: '2026-12-04T10:00:00Z' };
+const B = (given = true, at = '2026-12-04T10:01:00Z') => ({ kind: 'b', given, text: 'b1', policy: 16, source: 'settings', at });
 const SHOULDER = { area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'], note: '' };
 const legacy = (page) => page.locator('.rest.legacy');
 
@@ -19,7 +19,8 @@ async function question(page, id) {
 	await expect(d).toHaveAttribute('open', '');
 	return d;
 }
-const saveBtn = (page) => page.getByRole('button', { name: 'Speichern', exact: true });
+// L-Z02: die Leiste nennt ihren Umfang („2 Antworten speichern“)
+const saveBtn = (page) => page.getByRole('button', { name: /^(Speichern|\d+ Antwort(en)? speichern)$/ });
 
 async function openProfile(page) {
 	await page.goto('/einstellungen');
@@ -63,7 +64,9 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await infoGoal.click();
 
 	await page.getByRole('radio', { name: '6 Monate bis 2 Jahre' }).click();
-	await expect(page.locator('#q-exp > summary')).toContainText('6 Monate bis 2 Jahre');
+	// L-Z03: der Teaser zeigt den gespeicherten Stand, „geändert“ die offene Änderung
+	await expect(page.locator('#q-exp > summary')).toContainText('Noch offen');
+	await expect(saveBtn(page)).toHaveText('1 Antwort speichern');
 	await expect(page.locator('#q-exp > summary')).toContainText('geändert');
 	await expect(saveBtn(page)).toBeVisible();
 	await question(page, 'time');
@@ -98,7 +101,7 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await card.getByRole('button', { name: 'Bearbeiten' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Einschränkung' });
 	await sheet.getByRole('radio', { name: /^Meiden: Arm über Schulterhöhe/ }).click();
-	await sheet.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+	await sheet.locator('[data-take]').click();
 	await expect.poll(() => coachPatches(db).at(-1).restrictions[0].avoid).toContain('overhead');
 	expect(coachPatches(db).at(-1).restrictions[0].ask).not.toContain('overhead');
 
@@ -133,9 +136,12 @@ test('Neue Einschränkung: Vorschläge des Bereichs vorgewählt, Notiz', async (
 	await expect(sheet.getByRole('radio', { name: 'Schulter', exact: true })).toHaveAttribute('aria-checked', 'false');
 	await expect(sheet.getByRole('radio', { name: 'Links' })).toHaveCount(0);
 	await expect(sheet.getByText('Erst den Bereich wählen')).toBeVisible();
-	await expect(sheet.getByRole('button', { name: 'Übernehmen', exact: true })).toBeDisabled();
+	await expect(sheet.locator('[data-take]')).toBeDisabled();
 	await sheet.getByRole('radio', { name: 'Knie' }).click();
-	await expect(sheet.getByRole('button', { name: 'Übernehmen', exact: true })).toBeEnabled();
+	await expect(sheet.locator('[data-take]')).toBeEnabled();
+	// L-Z09: Vorbelegung und Menge stehen vor dem Tipp
+	await expect(sheet.locator('[data-preset]')).toHaveText('Vorbelegt für Knie: 2× Nur Hinweis. Antippen ändert.');
+	await expect(sheet.locator('[data-take]')).toHaveText('2 übernehmen');
 	await expect(sheet.getByRole('radio', { name: 'Chronisch' })).toHaveAttribute('aria-checked', 'false');
 	await expect(sheet.getByRole('radio', { name: /^Hinweis: Tiefe Kniebeugung unter Last$/ })).toHaveAttribute('aria-checked', 'true');
 	await sheet.getByRole('radio', { name: 'Links' }).click();
@@ -145,8 +151,8 @@ test('Neue Einschränkung: Vorschläge des Bereichs vorgewählt, Notiz', async (
 	// Fußzeile fest unten im Sheet
 	const foot = sheet.locator('.pbar');
 	await expect(foot).toHaveCSS('position', 'sticky');
-	await expect(foot.getByRole('button', { name: 'Übernehmen', exact: true })).toBeInViewport();
-	await sheet.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+	await expect(foot.locator('[data-take]')).toBeInViewport();
+	await sheet.locator('[data-take]').click();
 	await expect.poll(() => coachPatches(db).at(-1)?.restrictions).toEqual([
 		{ area: 'knie', side: 'l', kind: 'chronisch', avoid: [], ask: ['deep_knee', 'impact'], note: 'Notiz-Probe' }
 	]);
@@ -254,7 +260,7 @@ test('Neues Konto (nach dem Stichtag angelegt): keine Vorschlagskarte, kein Meid
 	await page.getByRole('button', { name: 'Einschränkung hinzufügen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Einschränkung' });
 	await sheet.getByRole('radio', { name: 'Schulter', exact: true }).click();
-	await sheet.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+	await sheet.locator('[data-take]').click();
 	await expect(page.locator('.rest').filter({ hasText: 'Schulter' })).toContainText(/Meiden: .*Dips/);
 	row = await openPicker();
 	await expect(row).toContainText('Meiden (Schulter)');
@@ -307,7 +313,7 @@ test('Trainingsprofil in drei Stufen: jede Frage ein Akkordeon mit Icon, Einschr
 	await openProfile(page);
 	await expect(page.locator('main h2.tl-group-label')).toHaveText(['Das Wichtigste', 'Genauer', 'Vorlieben', 'Plan und Löschen']);
 	const qs = page.locator('details[id^="q-"]');
-	await expect(qs.locator(':scope > summary .dc-title')).toHaveText(['Erfahrung', 'Tage und Zeit', 'Ziele', 'Gesundheit', 'Alltag', 'Schwerpunkt', 'Geräte', 'Aufteilung und Übungen', 'Was fällt schwer?', 'Löschen']);
+	await expect(qs.locator(':scope > summary .dc-title')).toHaveText(['Erfahrung', 'Tage und Zeit', 'Ziele', 'Gesundheit', 'Was fällt schwer?', 'Alltag', 'Schwerpunkt', 'Geräte', 'Aufteilung und Übungen', 'Löschen']);
 	for (const d of await qs.all()) {
 		await expect(d).not.toHaveAttribute('open', '');
 		const icon = d.locator(':scope > summary .dc-icon svg');
@@ -317,6 +323,7 @@ test('Trainingsprofil in drei Stufen: jede Frage ein Akkordeon mit Icon, Einschr
 	// Einschränkungen stehen zwischen „Das Wichtigste“ und „Genauer“, immer offen, mit Icon im Abschnittstitel
 	const res = page.locator('section.card h2');
 	await expect(res).toHaveText(['Einschränkungen']);
+	await expect(page.locator('section.card [data-suffix]')).toHaveText('speichert sofort'); // L-Z02/L-T54: Speicherart an der Überschrift
 	await expect(res.locator('svg[aria-hidden="true"]')).toHaveCount(1);
 	const y = async (l) => (await l.boundingBox()).y;
 	expect(await y(res)).toBeGreaterThan(await y(page.locator('#q-med')));
@@ -484,8 +491,9 @@ test('Ziele: Chips mit Häkchen, Gewichten aufklappbar, Zielgewicht-Zeile, Tease
 	await expect(goal.getByRole('radio', { name: 'sehr wichtig: Kraft' })).toHaveAttribute('aria-checked', 'true');
 	await expect(goal.getByRole('radio', { name: 'keine Angabe: Kraft' })).toHaveCount(0);
 	await goal.getByRole('radio', { name: 'am wichtigsten: Gewicht' }).click();
-	await expect(page.locator('#q-goal > summary')).toContainText('Gewicht · Kraft');
+	await expect(page.locator('#q-goal > summary')).toContainText('geändert');
 	await saveBtn(page).click();
+	await expect(page.locator('#q-goal > summary')).toContainText('Gewicht · Kraft'); // L-Z03: nach dem Speichern
 	await expect.poll(() => coachPatches(db).at(-1)?.goals).toEqual([{ key: 'kraft', weight: 2 }, { key: 'gewicht', weight: 3 }]);
 	// Abwählen entfernt das Ziel
 	await kraft.click();

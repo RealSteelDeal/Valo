@@ -71,3 +71,38 @@ export function profileLine(p, err = {}) {
 	const ok = (k) => v[k] && !err[k];
 	return [ok('weight_kg') ? `${de(v.weight_kg)} kg` : '', ok('height_cm') ? `${de(v.height_cm)} cm` : '', ok('birth_year') ? `Jahrgang ${v.birth_year}` : ''].filter(Boolean).join(' · ');
 }
+
+/** Feldnamen für Texte („Geburtsjahr ist nicht gespeichert.“), L-Z03. */
+export const PROFILE_LABELS = {
+	birth_year: 'Geburtsjahr', weight_kg: 'Gewicht', body_fat_pct: 'Körperfett', height_cm: 'Größe', hr_rest: 'Ruhepuls', hr_max: 'Maximalpuls', goal_kg: 'Zielgewicht'
+};
+
+/**
+ * Feld für Feld speichern (L-Z03): gültige Felder aus `p`, ungültige behalten den gespeicherten Wert aus `saved`.
+ * So hält ein falsches Geburtsjahr nur sich selbst zurück, nicht das richtig eingetragene Gewicht.
+ */
+export function profileSavable(p, err = validateProfile(p), saved = readProfile()) {
+	const out = { ...p };
+	for (const k of Object.keys(err)) out[k] = saved[k] ?? '';
+	return out;
+}
+
+/** Rückfrage beim Verlassen mit ungültigen Feldern: „Geburtsjahr ist nicht gespeichert.“ bzw. „Geburtsjahr und Größe sind …“ */
+export function unsavedFieldsText(err = {}) {
+	const names = Object.keys(err).map((k) => PROFILE_LABELS[k]).filter(Boolean);
+	if (!names.length) return '';
+	const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} und ${names.at(-1)}`;
+	return `${list} ${names.length === 1 ? 'ist' : 'sind'} nicht gespeichert.`;
+}
+
+/** Gewicht als Anzeige im Körperprofil (L-Z02): „92,1 kg · eingetragen am 14.12.“; Datum aus dem neuesten Eintrag. */
+export function weightShown(profile = {}, log = []) {
+	const list = (Array.isArray(log) ? log : []).filter((e) => e && typeof e.date === 'string' && Number.isFinite(Number(e.kg)) && e.kg !== null && e.kg !== '');
+	const last = list.reduce((a, e) => (!a || e.date > a.date ? e : a), null);
+	const kg = last ? Number(last.kg) : Number(profile?.weight_kg) || null;
+	if (!kg) return '';
+	const de = String(kg).replace('.', ',');
+	if (!last) return `${de} kg`;
+	const [, m, d] = last.date.split('-').map(Number);
+	return `${de} kg · eingetragen am ${d}.${m}.`;
+}

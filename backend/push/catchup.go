@@ -119,6 +119,9 @@ func (s *Service) catchUp(user *core.Record, set Settings, local time.Time) erro
 	if exists, err := s.jobExists(user.Id, ref); err != nil || exists {
 		return err
 	}
+	if s.liveRunning(user.Id, local) {
+		return nil // L-G02: wer gerade trainiert, wird nicht ans Nachholen erinnert
+	}
 	monday := WeekStart(local)
 	list, err := s.app.FindRecordsByFilter("sessions", "user = {:u} && started >= {:a} && started < {:b}", "", 0, 0,
 		dbx.Params{"u": user.Id, "a": dt(monday), "b": dt(monday.AddDate(0, 0, 7))})

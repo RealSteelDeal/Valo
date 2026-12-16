@@ -46,6 +46,34 @@ test('Plan: Erinnerungen der nächsten 14 Tage laut Trainingsplan, nicht an Tage
 	assert.deepEqual(refs, ['reminder|2026-12-07|16:00', 'reminder|2026-12-09|08:00', 'reminder|2026-12-11|16:00', 'reminder|2026-12-14|16:00']);
 });
 
+test('Plan mit Vorlauf (L-N04): 30 min vor der Planzeit, Uhrzeit im Text; unbekannter Vorlauf gilt als 0', () => {
+	const now = new Date(2026, 11, 2, 9, 0);
+	const plain = planNotifications({ notify: { ...DEFAULT_NOTIFY, weekly: false }, sessionDays: new Set(), now });
+	const early = planNotifications({ notify: { ...DEFAULT_NOTIFY, weekly: false }, sessionDays: new Set(), now, lead: 30 });
+	const mon = (l) => l.find((n) => n.ref === 'reminder|2026-12-07|16:00');
+	assert.equal(mon(early).at, new Date(2026, 11, 7, 15, 30).getTime());
+	assert.equal(mon(plain).at, new Date(2026, 11, 7, 16, 0).getTime());
+	assert.ok(mon(early).body.startsWith('Heute um 16:00. '));
+	assert.ok(!mon(plain).body.startsWith('Heute um'));
+	const odd = planNotifications({ notify: { ...DEFAULT_NOTIFY, weekly: false }, sessionDays: new Set(), now, lead: 45 });
+	assert.equal(mon(odd).at, mon(plain).at);
+	// 8:30 am Mittwoch: die Erinnerung für 8:00 ist vorbei, mit 1 h Vorlauf auch die für 9:00 nicht mehr möglich
+	const hour = planNotifications({ notify: { ...DEFAULT_NOTIFY, weekly: false }, sessionDays: new Set(), now: new Date(2026, 11, 9, 7, 30), lead: 60 });
+	assert.ok(!hour.some((n) => n.ref === 'reminder|2026-12-09|08:00'), '7:30 ist nach 7:00');
+});
+
+test('Vorlauf: Beschreibung des Schalters folgt der Wahl, Werte wie RemindLead in Go', async () => {
+	const { validLead, reminderHint, LEAD_CHOICES } = await import('../../src/lib/remindLead.js');
+	assert.deepEqual(LEAD_CHOICES.map((c) => c.label), ['Zur Uhrzeit', '30\u00a0min vorher', '1\u00a0h vorher']);
+	assert.equal(validLead(30), 30);
+	assert.equal(validLead('60'), 60);
+	assert.equal(validLead(45), 0);
+	assert.equal(validLead(null), 0);
+	assert.equal(reminderHint(0), 'Zur Uhrzeit im Wochenplan, solange der Termin nicht erledigt ist.');
+	assert.equal(reminderHint(30), '30\u00a0min vor der Uhrzeit im Wochenplan, solange der Termin nicht erledigt ist.');
+	assert.equal(reminderHint(60), '1\u00a0h vor der Uhrzeit im Wochenplan, solange der Termin nicht erledigt ist.');
+});
+
 test('Plan: Wochenrückblick am Sonntag 19:00, Schalter werden beachtet', () => {
 	const now = new Date(2026, 11, 2, 9, 0);
 	const week = { key: '2026-W49', week: 49, sessions: 2, kraft: 1, kraftSoll: 2, zone2: 28, warm: 20, soll: 56, shoulder: 1.5 };
@@ -436,6 +464,17 @@ test('Zurück im Vordergrund: an einem neuen Tag neu planen, am selben Tag nicht
 	await refreshIfNewDay(at(9, 9));
 	const refs = [...pending.values()].map((n) => n.extra.ref);
 	assert.ok(refs.includes(`reminder|${key(at(22, 9))}|23:59`), 'Plan reicht wieder 14 Tage ab dem neuen Tag');
+});
+
+test('Erinnerung nur für offene Termine (L-T46) und nicht in der Pause (L-S07)', () => {
+	const now = new Date(2026, 11, 7, 7, 0); // Mo
+	const notify = { ...DEFAULT_NOTIFY, weekly: false, plan: [{ day: 1, time: '16:00', kind: 'kraft', optional: false }, { day: 5, time: '16:00', kind: 'kraft', optional: false }] };
+	const refs = (opts) => planNotifications({ notify, sessionDays: new Set(), now, ...opts }).map((n) => n.ref).filter((r) => r.startsWith('reminder|2026-12-'));
+	// Montag früh schon eine Kraft-Einheit (vor der Planzeit): Mo erledigt; Freitag bleibt offen
+	const entries = [{ id: 'a', kind: 'kraft', started: new Date(2026, 11, 7, 6, 0).toISOString(), duration: 40, sets: [], cardio: [] }];
+	assert.deepEqual(refs({ entries }), ['reminder|2026-12-11|16:00', 'reminder|2026-12-14|16:00', 'reminder|2026-12-18|16:00']);
+	// diese Woche pausiert: erst nächste Woche wieder
+	assert.deepEqual(refs({ paused: (monday) => monday.getDate() === 7 }), ['reminder|2026-12-14|16:00', 'reminder|2026-12-18|16:00']);
 });
 
 test('Wochenrückblick: zügiger Ausdauer-Teil zählt doppelt (wie Go TestWeeklyBriskCardio)', () => {

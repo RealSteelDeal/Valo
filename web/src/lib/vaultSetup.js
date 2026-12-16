@@ -529,3 +529,9 @@ export function onVaultChange(f) {
 	const b = pb.authStore.onChange(() => f());
 	return () => { a(); b(); };
 }
+
+/**
+ * Grenze des Unverschlüsselten auf der Seite Verschlüsselung (L-T63, M-10): nennt jede unverschlüsselte Art
+ * (Einheiten mit Puls, Schulterwert und Notiz, sonstige Aktivitäten) und steht nie hinter Info (consentText.test.js).
+ */
+export const VAULT_PLAIN = 'Einheiten mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten bleiben unverschlüsselt.';

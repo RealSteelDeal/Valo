@@ -301,6 +301,7 @@ const PHRASES = [
 	[/\b(nahtlos|mühelos|Entdecke|optimal)/i, 'Werbesprache (B2)'],
 	[/Hier kannst du|Diese Seite zeigt|Hier erscheinen/, 'erklärt, was man sieht (B2, T3)'],
 	[/später erneut|versuche es später/i, '„noch einmal versuchen“ (Fehlertexte A3)'],
+	[/später noch einmal versuchen/i, '„später noch einmal“ ohne Grund und Weg: Netz, Frist oder Handlung nennen (L-Z19)'],
 	[/\bWeiter geht’s\.?$/, 'Rückfall-Floskel (G-T19)'],
 	[/noch nicht getestet/i, 'interner Vermerk im Nutzertext (G-T10)'],
 	[/nicht nur\b.*\bsondern auch/, '„nicht nur …, sondern auch“ (B2)'],
@@ -325,6 +326,8 @@ test('Floskeln: keine Platzhalter, Werbesprache, Füllsätze und Fehler ohne nä
 	assert.ok(!phraseRule({ text: 'Teilen hat nicht geklappt – bitte noch einmal versuchen.' }));
 	assert.ok(!phraseRule({ text: 'Suche hat nicht geklappt: ⟨x⟩' }));
 	assert.ok(phraseRule({ text: 'Bitte versuche es später erneut.' }));
+	assert.ok(phraseRule({ text: 'Passkey gerade nicht möglich – später noch einmal versuchen.' }));
+	assert.ok(!phraseRule({ text: 'Passkey hat nicht geklappt. Mit Netz noch einmal versuchen.' }));
 	assert.ok(!phraseRule({ text: 'Hinweis: Beinpresse', where: 'attr:label' }));
 	assert.deepEqual(check(phraseRule, PHRASE_ALLOW), []);
 });

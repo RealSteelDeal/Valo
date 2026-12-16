@@ -29,7 +29,8 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	await login(page);
 	await page.goto('/einstellungen');
 	// Seit E2 im Akkordeon „Puls & Verbindungen“; der Teaser nennt den Stand des Schlüssels
-	await expect(page.locator('#puls > summary')).not.toContainText('Apple Health'); // kein Status ohne Handlungsbedarf (K24)
+	await expect(page.locator('#puls > summary')).toContainText('Puls aus Health'); // L-Z05: Bereich im Teaser
+	await expect(page.locator('#puls > summary')).not.toContainText('eingerichtet');
 	await openSetting(page, 'health-puls');
 	const sec = page.locator('#health-puls');
 	await expect(sec.getByRole('heading', { name: 'Puls aus Apple Health' })).toBeVisible();
@@ -42,7 +43,11 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	expect(await page.evaluate(() => Object.values(localStorage).some((v) => v.includes('tlhr_')))).toBe(false);
 
 	// Anleitung: ungetestete Schritte gekennzeichnet, Selbsttest, Adresse dieses Servers
-	await sec.getByText('So richtest du den Kurzbefehl ein').click();
+	// L-Z05: drei Schritte; ohne fertigen iCloud-Link verweist Schritt 2 auf „Kurzbefehl selbst bauen“
+	await expect(sec.locator('[data-step]')).toHaveCount(3);
+	await expect(sec.locator('[data-shortcut-self]')).toBeVisible();
+	await expect(sec.locator('[data-last-import]')).toHaveText('Noch kein Import');
+	await sec.getByText('Kurzbefehl selbst bauen', { exact: true }).click();
 	await expect(sec).toContainText('Noch nicht am iPhone getestet');
 	await expect(sec).toContainText('Selbsttest beim ersten Lauf');
 	await expect(sec.locator('code.url')).toHaveText(new URL('/api/hr/import', page.url()).href);
@@ -50,9 +55,10 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 
 	await page.reload();
 	await expect(page.locator('#puls')).toHaveAttribute('open', ''); // Anker bleibt beim Neuladen
-	await expect(page.locator('#puls > summary')).toContainText('Apple Health eingerichtet');
+	await expect(page.locator('#puls > summary')).toContainText('Puls aus Health eingerichtet');
 	await expect(sec.getByLabel('Import-Schlüssel')).toHaveCount(0);
-	await expect(sec).toContainText(/Eingerichtet am .*noch nie benutzt/);
+	await expect(sec).toContainText(/Eingerichtet am /);
+	await expect(sec.locator('[data-last-import]')).toHaveText('Noch kein Import');
 
 	await sec.getByRole('button', { name: 'Schlüssel widerrufen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Schlüssel widerrufen?' });
@@ -95,7 +101,7 @@ test('Server-Einheit ohne Puls: Import wird beim Start übernommen, Bearbeiten z
 	await expect(hr).toContainText(/3\s?600 Werte · Abstand 1 s/);
 
 	await hr.getByRole('button', { name: 'Puls entfernen' }).click();
-	await page.getByRole('dialog', { name: 'Puls entfernen?' }).getByRole('button', { name: 'Ja, entfernen' }).click();
+	await page.getByRole('dialog', { name: 'Puls entfernen?' }).getByRole('button', { name: 'Puls entfernen' }).click();
 	await expect(hr).toContainText('Puls entfernt.');
 	expect(db.sessions[0]).toMatchObject({ hr_avg: 0, hr_max: 0, hr_series: null, hr_source: '' });
 	expect(db.cardio_logs[0].avg_hr).toBe(0); // der importierte Ø je Cardio-Teil geht mit
@@ -127,7 +133,7 @@ test('Import bei offener Bearbeiten-Seite: Ø je Cardio-Teil steht im Formular u
 	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeVisible();
 	await page.getByLabel('Minuten Eintrag 1').fill('25');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&gespeichert/);
+	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	expect(db.cardio_logs[0]).toMatchObject({ minutes: 25, avg_hr: 120 });
 });
 
@@ -153,7 +159,7 @@ test('Wartende Einheit bei offener Bearbeiten-Seite: importierter Ø je Cardio-T
 	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('120');
 	await page.getByRole('radio', { name: /^7 – / }).click();
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&gespeichert/);
+	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
 	expect(entry.session).toMatchObject({ rpe: 7, hr_avg: 120, hr_source: 'health' });
 	expect(entry.cardio[0].avg_hr).toBe(120);

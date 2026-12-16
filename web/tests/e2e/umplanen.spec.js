@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
 
-// Woche umplanen (Variante B, 8. 12. 2026): Montag fiel aus, Dienstag 10 Uhr in Wien. Zeile in der Wochenkarte,
-// Sheet verschiebt nur diese Woche (`once` im Plan-Eintrag) bzw. lässt den Tag aus; Rückgängig 5 s.
+// Woche umplanen (Variante B, 8. 12. 2026; seit L-S01 im Tag-Sheet): Montag fiel aus, Dienstag 10 Uhr in Wien. Hinweis
+// auf Start, Sheet verschiebt nur diese Woche (`once` im Plan-Eintrag) bzw. lässt den Tag aus; Rückgängig 5 s.
 test.use({ timezoneId: 'Europe/Vienna' });
 const TUE = '2026-12-08T09:00:00Z';
 const preset = () => {
@@ -26,26 +26,38 @@ const monday = (db) => db.user.notify.plan.find((e) => e.day === 1);
 // ins Sheet ist dort „Anderer Tag oder auslassen“ (sonst die Zeile in der Wochenkarte).
 const entry = (page) => page.getByTestId('catch-up').or(page.getByRole('button', { name: 'Anderer Tag oder auslassen' }));
 
-test('Montag ausgefallen: Vorschlag heute, übernehmen verschiebt nur diese Woche, Rückgängig', async ({ page }) => {
+// Seit L-S01/L-T23 ist „Woche umplanen“ Teil des Tag-Sheets („Montag, 7.12.“, Abschnitt „Nur diese Woche“).
+const daySheet = (page) => page.getByTestId('day-sheet');
+
+test('Montag ausgefallen: Vorschlag heute, verschiebt nur diese Woche, Rückgängig', async ({ page }) => {
 	const db = await open(page);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nachholen?');
 	await expect(page.locator('main')).toContainText('Ausgefallen · Montag');
 	await expect(page.getByRole('button', { name: 'Heute nachholen: Ganzkörper · Krafttag' })).toBeVisible();
 	await entry(page).click();
-	const sheet = page.getByRole('dialog', { name: 'Woche umplanen' });
-	await expect(sheet).toContainText('Montag ist ausgefallen.');
-	const opts = sheet.getByRole('radio');
-	await expect(opts).toHaveText([/Heute, Dienstag.*Bis Freitag bleiben zwei Tage Pause\..*Vorschlag/, /Donnerstag.*Am Freitag ist gleich wieder Kraft/, /Samstag/, /Sonntag/, /Diese Woche auslassen.*1× Kraft statt 2×/]);
-	await expect(opts.first()).toHaveAttribute('aria-checked', 'true');
-	await expect(sheet.locator('.mstrip li[data-moved]')).toHaveCount(1);
-	await expect(sheet.locator('.mstrip li').nth(1)).toHaveAttribute('data-moved', '');
-	await expect(sheet).toContainText('Gilt nur diese Woche. Dein Wochenplan bleibt, wie er ist.');
-	// Vorschau folgt der Wahl
-	await opts.nth(1).click();
-	await expect(sheet.locator('.mstrip li').nth(3)).toHaveAttribute('data-moved', '');
-	await opts.first().click();
-	await sheet.getByRole('button', { name: 'Nur diese Woche übernehmen' }).click();
+	const sheet = daySheet(page);
+	await expect(page.getByRole('dialog', { name: 'Montag, 7.12.' })).toBeVisible();
+	await expect(sheet).toContainText('Montag ist ausgefallen. Wann passt „Ganzkörper“ noch?');
+	const chips = sheet.locator('.dchips').getByRole('radio');
+	await expect(chips).toHaveCount(7);
+	await expect(chips.nth(0)).toBeDisabled(); // Mo: hier geplant
+	await expect(chips.nth(0)).toHaveAccessibleName('Mo 7., hier geplant');
+	await expect(chips.nth(1)).toHaveAccessibleName('Di 8., Vorschlag');
+	await expect(chips.nth(2)).toHaveAccessibleName('Mi 9., schon Ausdauer');
+	await expect(chips.nth(4)).toHaveAccessibleName('Fr 11., schon Kraft');
+	// vorgewählt ist nichts; der Vorschlag steht als Satz
+	await expect(sheet.locator('.dchip[aria-checked="true"]')).toHaveCount(0);
+	await expect(sheet.getByRole('button', { name: 'Nur diese Woche verschieben' })).toBeDisabled();
+	await expect(sheet).toContainText('Wähle einen Tag.');
+	await chips.nth(3).click();
+	await expect(sheet).toContainText('Am Freitag ist gleich wieder Kraft. Gilt nur diese Woche.');
+	await chips.nth(1).click();
+	await expect(sheet).toContainText('Gilt nur diese Woche.');
+	await expect(sheet).not.toContainText('Dein Wochenplan bleibt'); // Dublette gestrichen (L-T23)
+	await expect(sheet.getByRole('link', { name: 'Doch trainiert? Montag nachtragen' })).toHaveAttribute('href', /^\/einheiten\/bearbeiten\?neu&tag=2026-12-07&von=start$/);
+	await sheet.getByRole('button', { name: 'Nur diese Woche verschieben' }).click();
 	await expect(sheet).toBeHidden();
+	await expect(page.locator('.toast')).toContainText('Ganzkörper auf Dienstag verschoben, nur diese Woche');
 	await expect.poll(() => monday(db).once).toEqual({ week: '2026-12-07', day: 2 });
 	expect(monday(db).day).toBe(1);
 	await expect(entry(page)).toHaveCount(0);
@@ -58,25 +70,42 @@ test('Montag ausgefallen: Vorschlag heute, übernehmen verschiebt nur diese Woch
 	await expect(entry(page)).toBeVisible();
 });
 
-test('auslassen: Tag fällt diese Woche weg, keine Zeile mehr; ohne Netz gesperrt', async ({ page }) => {
+test('auslassen: Tag fällt diese Woche weg; ohne Netz gesperrt', async ({ page }) => {
 	let off = false;
 	const db = await open(page, { offline: () => off });
 	await entry(page).click();
-	const sheet = page.getByRole('dialog', { name: 'Woche umplanen' });
-	await sheet.getByRole('radio', { name: /Diese Woche auslassen/ }).click();
-	await expect(sheet.locator('.mstrip li[data-moved]')).toHaveCount(0);
+	const sheet = daySheet(page);
+	const skip = sheet.getByRole('button', { name: /^Diese Woche auslassen/ });
+	await expect(skip).toContainText('Diese Woche dann 1× Kraft statt 2×.');
 	off = true;
 	await page.context().setOffline(true);
 	await page.evaluate(() => window.dispatchEvent(new Event('offline')));
-	await expect(sheet.getByRole('button', { name: 'Nur diese Woche übernehmen' })).toBeDisabled();
-	await expect(sheet).toContainText('Nur mit Netz.');
+	await expect(skip).toBeDisabled();
+	await expect(sheet).toContainText('Verschieben geht nur mit Netz.');
 	off = false;
 	await page.context().setOffline(false);
 	await page.evaluate(() => window.dispatchEvent(new Event('online')));
-	await sheet.getByRole('button', { name: 'Nur diese Woche übernehmen' }).click();
+	await skip.click();
 	await expect.poll(() => monday(db).once).toEqual({ week: '2026-12-07', skip: true });
+	await expect(page.locator('.toast')).toContainText('Ganzkörper am Montag ausgelassen, nur diese Woche');
 	await expect(entry(page)).toHaveCount(0);
 	await expect(page.locator('ol.days li').first()).toHaveAttribute('data-planned', '');
+});
+
+// Tipp auf einen Tag der Woche öffnet das Tag-Sheet; ein künftiger Termin lässt sich „Hierher holen“ (L-S01)
+test('Tag der Woche: freier Tag holt einen Termin her, heute „Starten“ bleibt Hauptaktion', async ({ page }) => {
+	const db = await open(page);
+	await page.locator('ol.days li').nth(5).getByRole('button').click(); // Sa
+	const sheet = daySheet(page);
+	await expect(page.getByRole('dialog', { name: 'Samstag, 12.12. · frei' })).toBeVisible();
+	await sheet.getByRole('button', { name: /Freitag · Ganzkörper/ }).click();
+	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 5).once).toEqual({ week: '2026-12-07', day: 6 });
+	await expect(page.locator('ol.days li').nth(5)).toHaveAttribute('data-planned', 'kraft');
+	// zurück über das Tag-Sheet des neuen Tags
+	await page.locator('ol.days li').nth(5).getByRole('button').click();
+	await expect(sheet).toContainText('verschoben von Fr');
+	await sheet.getByRole('button', { name: 'Zurück auf Freitag' }).first().click();
+	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 5).once).toBeUndefined();
 });
 
 for (const scheme of ['light', 'dark']) {
@@ -88,11 +117,11 @@ for (const scheme of ['light', 'dark']) {
 			const row = entry(page);
 			expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(44);
 			await row.click();
-			const sheet = page.getByRole('dialog', { name: 'Woche umplanen' });
-			const main = sheet.getByRole('button', { name: 'Nur diese Woche übernehmen' });
+			const sheet = daySheet(page);
+			const main = sheet.getByRole('button', { name: 'Nur diese Woche verschieben' });
 			await expect(main).toBeInViewport({ ratio: 1 });
 			expect((await main.boundingBox()).height).toBeGreaterThanOrEqual(48);
-			for (const r of await sheet.getByRole('radio').all()) expect((await r.boundingBox()).height).toBeGreaterThanOrEqual(44);
+			for (const r of await sheet.getByRole('radio').all()) { const b = await r.boundingBox(); expect(b.height).toBeGreaterThanOrEqual(44); expect(b.width).toBeGreaterThanOrEqual(40); }
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		});
 	}
@@ -103,7 +132,7 @@ for (const scheme of ['light', 'dark']) {
 test('Mitteilung „Woche umplanen“: /?umplanen öffnet das Sheet, Schalter speichert', async ({ page }) => {
 	const db = await open(page);
 	await page.goto('/?umplanen');
-	const sheet = page.getByRole('dialog', { name: 'Woche umplanen' });
+	const sheet = page.getByRole('dialog', { name: 'Montag, 7.12.' });
 	await expect(sheet).toBeVisible();
 	await expect(page).toHaveURL(/\/$/);
 	await page.keyboard.press('Escape');

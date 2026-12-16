@@ -19,8 +19,40 @@ test('Profil: Ruhepuls ändern lässt den Gewichtsverlauf in Ruhe, eine neue Gew
 	await expect(page.locator('#puls p.save', { hasText: /^Gespeichert$/ })).toBeVisible();
 	expect(db.patches.some((p) => 'body_log' in p)).toBe(false);
 	await openSetting(page, 'koerperprofil', { goto: false });
-	await page.getByLabel('Gewicht (kg)').fill('89');
-	await expect.poll(() => db.user.body_log).toEqual([{ date: '2026-10-01', kg: 91 }, { date: today(), kg: 89 }]);
+	// L-Z02: Gewicht nur als Anzeige, eingetragen wird im Tab Körper
+	await expect(page.getByLabel('Gewicht (kg)')).toHaveCount(0);
+	await expect(page.locator('[data-weight-shown]')).toContainText('91\u00a0kg · eingetragen am 1.10.');
+	await page.getByLabel('Körperfett (%)').fill('20');
+	await expect.poll(() => db.user.body_log).toEqual([{ date: '2026-10-01', kg: 91 }, { date: today(), fat: 20 }]);
+	await page.getByRole('button', { name: 'Neues Gewicht eintragen' }).click();
+	await expect(page).toHaveURL(/\/koerper$/);
+});
+
+test('L-Z03: ein ungültiges Feld hält nur sich selbst zurück; Verlassen fragt mit „Korrigieren“', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90, height_cm: 180 };
+	await login(page);
+	await openSetting(page, 'koerperprofil');
+	await page.getByLabel('Größe (cm)').fill('181');
+	await page.getByLabel('Geburtsjahr').fill('80');
+	await expect.poll(() => db.user.profile.height_cm).toBe(181);
+	expect(db.user.profile.birth_year).toBe(1985);
+	// rot erst nach dem Verlassen des Felds; der Teaser zeigt den gespeicherten Stand
+	await expect(page.locator('#koerperprofil small.perr')).toHaveCount(0);
+	await page.getByLabel('Größe (cm)').focus();
+	await expect(page.locator('#koerperprofil small.perr')).toHaveCount(1);
+	await expect(page.locator('#koerperprofil > summary')).toContainText('Jahrgang 1985');
+	await expect(page.locator('#koerperprofil > summary')).toContainText('Eingabe prüfen');
+	await page.getByRole('link', { name: 'Start' }).click();
+	const ask = page.getByRole('dialog', { name: 'Geburtsjahr ist nicht gespeichert. Verwerfen?' });
+	await expect(ask).toBeVisible();
+	await ask.getByRole('button', { name: 'Korrigieren' }).click();
+	await expect(page.getByRole('textbox', { name: 'Geburtsjahr' })).toBeFocused();
+	await expect(page).toHaveURL(/\/einstellungen/);
+	await page.getByRole('link', { name: 'Start' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Eingabe verwerfen' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	expect(db.user.profile.birth_year).toBe(1985);
 });
 
 test('Gewicht offline eingetragen: Profil rechnet sofort damit, Upload sobald wieder online', async ({ page }) => {
@@ -34,7 +66,7 @@ test('Gewicht offline eingetragen: Profil rechnet sofort damit, Upload sobald wi
 	await page.getByRole('button', { name: 'Eintragen' }).click();
 	await page.getByRole('link', { name: 'Einstellungen' }).click();
 	await expect(page.locator('#koerperprofil > summary')).toContainText('88,6 kg');
-	await expect(page.getByLabel('Gewicht (kg)')).toHaveValue('88.6');
+	await expect(page.locator('[data-weight-shown]')).toContainText('88,6');
 	expect(db.user.profile.weight_kg).toBe(90);
 	offline = false;
 	await page.evaluate(() => dispatchEvent(new Event('online')));
@@ -64,7 +96,7 @@ test('Abmelden mit nicht hochgeladener Einheit fragt nach und löscht dann die D
 	await page.getByRole('dialog', { name: 'Trotzdem abmelden?' }).getByRole('button', { name: 'Abmelden und löschen' }).click();
 	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tl-')).sort());
-	expect(keys).toEqual(['tl-hr-device', 'tl-owner']); // Besitzer bleibt: spät zurückgeschriebene Daten gehören weiter dem alten Konto
+	expect(keys).toEqual(['tl-device-setup', 'tl-hr-device', 'tl-owner']); // Besitzer bleibt: spät zurückgeschriebene Daten gehören weiter dem alten Konto
 });
 
 test('Anmelden mit einem anderen Konto: lokale Daten des vorigen Kontos verschwinden (nach Rückfrage, F4)', async ({ page }) => {
@@ -215,7 +247,7 @@ test('Review E2: Hinweis unter Puls führt zum Geburtsjahr im Körperprofil', as
 	await expect(puls).toContainText('Für den Ausdauer-Puls fehlt dein Geburtsjahr.');
 	await puls.getByRole('button', { name: 'Geburtsjahr im Körperprofil eintragen' }).click();
 	await expect(page.locator('#koerperprofil')).toHaveAttribute('open', '');
-	await expect(page.getByLabel('Geburtsjahr')).toBeFocused();
+	await expect(page.getByRole('textbox', { name: 'Geburtsjahr' })).toBeFocused();
 	await expect(page.getByLabel('Geburtsjahr')).toBeInViewport();
 });
 
@@ -230,7 +262,8 @@ test('Review E2: Export ohne Netz nennt den Stand und lädt bei „online“ neu
 	offline = false;
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect(daten.locator('[data-export-offline]')).toHaveCount(0);
-	await expect(daten).toContainText(/\d+\sEinheit/);
+	// L-Z15: ohne Einheiten ein Satz statt „0 Einheiten“
+	await expect(daten.locator('[data-export-empty]')).toHaveText('Noch keine Einheiten. Die CSV gibt es nach deiner ersten Einheit.');
 });
 
 // ——— Freunde-Paket F4 (Konzept freunde.md 3.3, 3.4, 3.8, 3.9): Konto in den Einstellungen ———
@@ -336,7 +369,7 @@ test('F4 Konto löschen: zweimal fragen, Passwort, Gerät leer (tl-vault, tl-pho
 	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	await expect(page.locator('.gone')).toContainText('Dein Konto ist gelöscht.');
 	expect(db.deleted).toBe(true);
-	expect(await tlKeys(page)).toEqual(['tl-hr-device', 'tl-owner']); // Besitzer bleibt wie beim Abmelden (spät Zurückgeschriebenes)
+	expect(await tlKeys(page)).toEqual(['tl-device-setup', 'tl-hr-device', 'tl-owner']); // Besitzer bleibt wie beim Abmelden (spät Zurückgeschriebenes)
 	await expect.poll(() => idbNames(page)).toEqual([]);
 	expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
 	await expect(page).toHaveURL(/\/$/); // Hinweis nur einmal: der Parameter ist weg
@@ -372,7 +405,7 @@ test('F4 Review: Konto anderswo gelöscht, Seite offen → Wechsel in die Einste
 	}, ACT);
 	await page.goto('/');
 	await expect(page.locator('.gone')).toContainText('Dieses Konto wurde gelöscht.');
-	expect(await tlKeys(page)).toEqual(['tl-owner']);
+	expect(await tlKeys(page)).toEqual(['tl-device-setup', 'tl-owner']);
 });
 
 test('F4 Konto löschen und Passwort ändern ohne Netz: gesperrt mit „Braucht Netz“, „Erst exportieren“ führt zum Export', async ({ page }) => {
@@ -426,7 +459,7 @@ test('F4 Datenexport: Fortschritt, Datei mit allen Kategorien und Wartendem, ohn
 	await page.reload();
 	const box2 = (await openSetting(page, 'daten', { goto: false })).locator('[data-json-export]');
 	await box2.getByRole('button', { name: 'Daten exportieren' }).click();
-	await expect(box2.getByRole('alert')).toHaveText('Höchstens 3 Exporte je Stunde – später noch einmal versuchen.');
+	await expect(box2.getByRole('alert')).toHaveText('Höchstens 3 Exporte je Stunde – in einer Stunde noch einmal versuchen.');
 	await expect(box2.getByRole('button', { name: 'Erneut versuchen' })).toBeVisible();
 	db.exportLimit = false;
 	db.exportCut = true;
@@ -527,4 +560,55 @@ test('Kontowechsel in einem anderen Tab: dieser Tab lädt neu, ein aufgefrischte
 	});
 	await expect.poll(() => marked().catch(() => false)).toBe(false);
 	await other.close();
+});
+
+// L-G03: Zurück in die App mit abgelaufener Anmeldung: Start mit Anmeldung und dem Hinweis auf wartende Einheiten;
+// nach dem Anmelden ist die Outbox leer. Gültige Anmeldung: auffrischen und ohne Hinweis hochladen.
+const waiting = (start) => {
+	localStorage.setItem('tl-outbox', JSON.stringify([{
+		client_id: 'wartet-auth', tplKey: 'gk',
+		session: { kind: 'kraft', phase: '', started: new Date(start).toISOString(), ended: new Date(start + 3600000).toISOString(), duration_min: 60, volume_kg: 0, shoulder: 0, rpe: 0, note: '', prep_done: [], hr_avg: 0, hr_max: 0 },
+		sets: [], cardio: [], sessionId: null, doneSets: 0, doneCardio: 0, error: ''
+	}]));
+};
+const outboxLen = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox') || '[]').length);
+const comeBack = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+test('L-G03: abgelaufene Anmeldung meldet wartende Einheiten, nach dem Anmelden lädt die App hoch', async ({ page }) => {
+	let fail = true;
+	const db = await mockApi(page, { failWrites: () => fail });
+	await login(page);
+	await page.evaluate(waiting, Date.now() - 3 * 3600000);
+	await page.goto('/verlauf');
+	await expect(page.locator('main h1')).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	db.tokenVersion = 1; // Anmeldung gilt am Server nicht mehr
+	fail = false;
+	await comeBack(page);
+	await expect(page).toHaveURL(/\/$/);
+	await expect(page.locator('.expired')).toContainText('Anmeldung abgelaufen · 1 Einheit wartet');
+	await expect(page.locator('.expired')).toContainText('Neu anmelden, dann lädt die App sie hoch.');
+	expect(await outboxLen(page)).toBe(1);
+	await page.fill('input[type=email]', 'test@example.at');
+	await page.fill('input[type=password]', 'x');
+	await page.click('button:text-is("Anmelden")');
+	await expect.poll(() => outboxLen(page)).toBe(0);
+	expect(db.sessions.some((s) => s.client_id === 'wartet-auth')).toBe(true);
+});
+
+test('L-G03: gültige Anmeldung – zurück in der App frischt sie auf und lädt ohne Hinweis hoch', async ({ page }) => {
+	let fail = true;
+	const db = await mockApi(page, { failWrites: () => fail });
+	await login(page);
+	await page.evaluate(waiting, Date.now() - 3 * 3600000);
+	await page.goto('/verlauf');
+	await expect(page.locator('main h1')).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	fail = false;
+	const refreshed = page.waitForRequest(/auth-refresh/);
+	await comeBack(page);
+	await refreshed;
+	await expect.poll(() => outboxLen(page)).toBe(0);
+	await expect(page).toHaveURL(/\/verlauf/);
+	expect(db.sessions.some((s) => s.client_id === 'wartet-auth')).toBe(true);
 });

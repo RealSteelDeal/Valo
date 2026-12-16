@@ -39,11 +39,15 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	await expect(sheet.getByRole('radio', { name: 'cm' })).toHaveAttribute('aria-checked', 'true');
 	await sheet.getByRole('button', { name: 'Hinzufügen' }).click();
 	await expect(sheet.getByText('Bitte einen Namen eingeben.')).toBeVisible();
-	// leere Bereichsfelder sagen, dass ein Wert fehlt; die Gruppe heißt „Möglicher Bereich“
-	await expect(sheet.getByRole('group', { name: 'Möglicher Bereich' }).getByText('Bitte einen Wert eingeben (0–10 000).')).toHaveCount(2);
+	// L-V16: Bereich nach der Einheit vorbelegt, zugeklappt mit Kurzfassung; die Gruppe heißt „Möglicher Bereich“
+	await expect(sheet.getByText('Erlaubter Bereich: 10–200 cm')).toBeVisible();
+	await expect(sheet.getByLabel('Von (cm)')).toBeHidden();
 	await sheet.getByLabel('Name').fill('taille');
 	await expect(sheet.getByText('„taille“ gibt es schon.')).toBeVisible();
 	await sheet.getByLabel('Name').fill('Wade');
+	await sheet.getByText('Erlaubter Bereich: 10–200 cm').click();
+	await expect(sheet.getByRole('group', { name: 'Möglicher Bereich' })).toBeVisible();
+	await expect(sheet.getByLabel('Von (cm)')).toHaveValue('10');
 	await sheet.getByLabel('Von (cm)').fill('60');
 	await sheet.getByLabel('Bis (cm)').fill('20');
 	await expect(sheet.getByText('Muss größer sein als „Von“.')).toBeVisible();
@@ -61,7 +65,7 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	await expect(page.locator('.fld', { has: wade }).getByText('Eigener')).toBeVisible();
 	await wade.fill('90');
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
-	await expect(page.locator('.fld', { has: wade }).getByRole('alert')).toHaveText('Bitte 20–60 cm.');
+	await expect(page.locator('.fld', { has: wade }).getByRole('alert')).toHaveText('Wade 20–60 cm');
 	await expect(wade).toHaveAttribute('aria-invalid', 'true');
 	await expect(wade).toHaveCSS('border-top-width', '2px');
 	await wade.fill('38,5');
@@ -77,7 +81,7 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	// Feldfehler im Sheet am Feld
 	await edit.getByLabel('Wade (cm)').fill('999');
 	await edit.getByRole('button', { name: 'Speichern' }).click();
-	await expect(edit.locator('.fld', { has: page.getByRole('textbox', { name: 'Wade (cm)' }) }).getByRole('alert')).toHaveText('Bitte 20–60 cm.');
+	await expect(edit.locator('.fld', { has: page.getByRole('textbox', { name: 'Wade (cm)' }) }).getByRole('alert')).toHaveText('Wade 20–60 cm');
 	await expect(edit.getByLabel('Wade (cm)')).toHaveAttribute('aria-invalid', 'true');
 	await edit.getByLabel('Wade (cm)').fill('37');
 	await edit.getByRole('button', { name: 'Speichern' }).click();
@@ -241,7 +245,7 @@ test('offline eintragen und nachreichen; Tag löschen leert body_log und body_mo
 	await page.getByRole('button', { name: /: Eintrag bearbeiten$/ }).first().click();
 	const edit = page.getByRole('dialog');
 	await edit.getByRole('button', { name: 'Eintrag löschen' }).click();
-	await edit.getByRole('button', { name: 'Ja, löschen' }).click();
+	await edit.getByRole('button', { name: 'Eintrag löschen' }).click();
 	await expect.poll(() => db.user.body_log).toEqual([{ date: daysAgo(5), kg: 81 }]);
 	await expect.poll(() => db.user.body_more.log).toEqual([]);
 	await expect(page.locator('.list').getByText('Wade')).toHaveCount(0);
@@ -265,6 +269,7 @@ test('Konto mit Verschlüsselung: eigene Messwerte gehen nur als enc_body_more h
 	await page.getByRole('button', { name: 'Messwert hinzufügen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Messwert' });
 	await sheet.getByLabel('Name').fill('Wade');
+	await sheet.getByText(/^Erlaubter Bereich/).click();
 	await sheet.getByLabel('Von (cm)').fill('20');
 	await sheet.getByLabel('Bis (cm)').fill('60');
 	await sheet.getByRole('button', { name: 'Hinzufügen' }).click();

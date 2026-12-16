@@ -10,7 +10,7 @@ import { clearPhotoQueue } from './photoQueue.js';
 
 const OWNER = 'tl-owner';
 // Gerätedaten: bleiben beim Abmelden und Kontowechsel (Pulsgurt, Schalter, Ton, Darstellung samt Farb-Cache ab R5).
-export const DEVICE_KEYS = new Set([OWNER, 'tl-hr-device', 'tl-health', 'tl-local-notify', 'tl-sound', 'tl-sound-warn', 'tl-speech', 'tl-appearance', 'tl-appearance-css']);
+export const DEVICE_KEYS = new Set([OWNER, 'tl-hr-device', 'tl-health', 'tl-local-notify', 'tl-sound', 'tl-sound-warn', 'tl-push-offer', 'tl-speech', 'tl-appearance', 'tl-appearance-css', 'tl-list-view', 'tl-device-setup']);
 
 function storage() {
 	try { return globalThis.localStorage ?? null; } catch { return null; }
@@ -117,3 +117,6 @@ export async function leaveOldAccount({ stopHr, release }) {
 	await Promise.resolve().then(stopHr).catch(() => {});
 	await Promise.resolve().then(release).catch(() => {});
 }
+
+/** L-G03: Titel auf der Anmeldeseite, wenn die Anmeldung abgelaufen ist und Einheiten warten. */
+export const expiredTitle = (n) => `Anmeldung abgelaufen · ${n} ${n === 1 ? 'Einheit wartet' : 'Einheiten warten'}`;

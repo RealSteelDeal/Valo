@@ -41,9 +41,9 @@ export function uploadErrorText(status) {
 	const s = Number(status) || 0;
 	if (s === 401) return 'Anmeldung abgelaufen – bitte neu anmelden.';
 	if (s === 429) return 'Gerade zu viele Anfragen – gleich noch einmal versuchen.';
-	if (s >= 500) return 'Server gerade nicht erreichbar – später noch einmal versuchen.';
+	if (s >= 500) return 'Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.';
 	if (s >= 400) return 'Der Server hat die Einheit nicht angenommen. Im Verlauf öffnen und neu speichern.';
-	return 'Bitte später noch einmal versuchen.';
+	return 'Mit Netz noch einmal versuchen.';
 }
 
 /**

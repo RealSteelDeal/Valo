@@ -8,7 +8,8 @@
 	import Message from './Message.svelte';
 	import { holder } from './gesture.js';
 	import { pb } from './pb.js';
-	import { changePassword, accountError, PASSWORD_MIN } from './accountApi.js';
+	import { changePassword, accountError, PASSWORD_MIN, devicePending } from './accountApi.js';
+	import { netOnly } from './words.js';
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 
@@ -28,8 +29,11 @@
 	const errOld = $derived(tried && !oldPw ? 'Bitte das aktuelle Passwort eingeben.' : fail?.field === 'old' ? fail.text : '');
 	const errNew = $derived(tried && newPw.length < PASSWORD_MIN ? `Mindestens ${PASSWORD_MIN} Zeichen.` : fail?.field === 'new' ? fail.text : '');
 
+	// L-T53: der Satz zum Hochladen steht nur, wenn auf dem Gerät etwas wartet (einblenden nach Bedarf)
+	let waiting = $state(false);
 	$effect(() => {
-		if (!open) { oldPw = ''; newPw = ''; showNew = false; tried = false; fail = null; busy = false; }
+		if (!open) { oldPw = ''; newPw = ''; showNew = false; tried = false; fail = null; busy = false; waiting = false; return; }
+		devicePending().then((p) => (waiting = !!(p.waiting || p.activities || p.photos || p.unsent))).catch(() => {});
 	});
 
 	async function submit(e) {
@@ -66,9 +70,9 @@
 				{#if errNew}<small id="pw-err" class="perr">{errNew}</small>{:else}<small id="pw-hint" class="mute">Mindestens {PASSWORD_MIN} Zeichen.</small>{/if}
 			</div>
 			{#if view.e2e}<p class="mute">Deine Passphrase für verschlüsselte Angaben bleibt gleich.</p>{/if}
-			<p class="mute">Andere Geräte werden danach abgemeldet. Was hier noch nicht hochgeladen ist, lädt die App vorher hoch.</p>
+			<p class="mute">Andere Geräte werden danach abgemeldet.{#if waiting}{' '}Was hier noch nicht hochgeladen ist, lädt die App vorher hoch.{/if}</p>
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
-			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
+			{#if !online}<p class="mute" role="status">{netOnly('Passwort ändern')}</p>{/if}
 			<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Ändert …' : 'Passwort ändern'}</button>
 		</form>
 	{/if}

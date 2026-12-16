@@ -20,7 +20,7 @@ test('Ton und Vorwarnung: gespeichert auf dem Gerät, Vorwarnung nur mit Ton, bl
 	const sound = page.getByRole('switch', { name: /Ton bei Pausen- und Timer-Ende/ });
 	const warn = page.getByRole('switch', { name: /Vorwarnung 3 Sekunden vorher/ });
 	await expect(sound).toBeChecked(); // Vorgabe an
-	await expect(warn).not.toBeChecked(); // Vorgabe aus
+	await expect(warn).toBeChecked(); // Vorgabe an (B1, L-E01)
 	await expect(warn).toBeEnabled();
 
 	await sound.uncheck();
@@ -29,6 +29,8 @@ test('Ton und Vorwarnung: gespeichert auf dem Gerät, Vorwarnung nur mit Ton, bl
 	await sound.check();
 	expect(await stored(page, 'tl-sound')).toBe('true');
 	expect(await page.evaluate(() => window.__sounds)).toEqual(['end']); // Hörprobe beim Einschalten
+	await warn.uncheck();
+	expect(await stored(page, 'tl-sound-warn')).toBe('false');
 	await warn.check();
 	expect(await stored(page, 'tl-sound-warn')).toBe('true');
 
@@ -54,11 +56,12 @@ test('Scheiben: 1,25 abwählen ändert den Rechner, Scheiben-Übung entfernen (m
 	p.user.plates = { avail: [25, 20, 15, 10, 5, 2.5, 1.25], ex: { bp: { base: 20, sides: 2 } } };
 	const db = await mockApi(page, { preset: p });
 	await login(page);
-	await page.goto('/einstellungen#studio');
+	// L-Z01: eigenes Akkordeon „Scheiben und Gewichte“, je Übung eine Zeile, die das Sheet „Gewicht“ öffnet
+	await page.goto('/einstellungen#scheiben');
 	const rows = page.locator('.prows li');
 	await expect(rows).toHaveCount(1);
 	await expect(rows.first()).toContainText('Beinpresse');
-	await expect(rows.first()).toContainText('Leergewicht 20 kg · beide Seiten');
+	await expect(rows.first()).toContainText('Scheiben, Leergewicht 20\u00a0kg');
 	const chip = page.getByRole('button', { name: '1,25 kg', exact: true });
 	await expect(chip).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByRole('button', { name: '50 kg', exact: true })).toHaveAttribute('aria-pressed', 'false');
@@ -78,15 +81,18 @@ test('Scheiben: 1,25 abwählen ändert den Rechner, Scheiben-Übung entfernen (m
 	await expect(sheet.getByRole('button', { name: /^65 kg übernehmen/ })).toBeVisible();
 	await page.keyboard.press('Escape');
 
-	await page.goto('/einstellungen#studio');
-	await page.getByRole('button', { name: 'Entfernen: Scheibenrechner für Beinpresse' }).click();
-	await expect(rows).toHaveCount(0);
-	await expect(page.getByText('Noch keine. Einrichten in der Einheit über das Menü einer Übung, „Scheibenrechner“.')).toBeVisible();
-	await page.getByRole('status').filter({ hasText: 'Beinpresse entfernt' }).getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(rows).toHaveCount(1);
-	await expect.poll(() => db.user.plates.ex.bp).toEqual({ base: 20, sides: 2 });
-	await page.getByRole('button', { name: 'Entfernen: Scheibenrechner für Beinpresse' }).click();
+	await page.goto('/einstellungen#scheiben');
+	await rows.first().getByRole('button').click();
+	const gear = page.getByRole('dialog', { name: /^Gewicht: Beinpresse/ });
+	await gear.getByRole('button', { name: 'Einrichtung entfernen' }).click();
 	await expect.poll(() => db.user.plates.ex.bp).toBeUndefined();
+	await page.getByRole('status').filter({ hasText: 'Einrichtung entfernt' }).getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => db.user.plates.ex.bp).toEqual({ base: 20, sides: 2 });
+	await gear.getByRole('button', { name: 'Einrichtung entfernen' }).click();
+	await expect.poll(() => db.user.plates.ex.bp).toBeUndefined();
+	await page.keyboard.press('Escape');
+	await expect(rows).toHaveCount(0);
+	await expect(page.getByText('Noch keine eingerichtet. Ohne Einrichtung steigert die App in Schritten zu 2,5\u00a0kg.')).toBeVisible();
 
 	await page.goto('/einheit');
 	await goToStep(page, 'Beinpresse');

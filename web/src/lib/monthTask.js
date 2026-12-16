@@ -10,13 +10,40 @@ import { dayKey } from './phase.js';
 import { validMonth, MONTH_TASK_IDS } from './progressField.js';
 import { isOptional } from './schedule.js';
 
+// Hinweise mit der Zahl aus dem Wochenplan des Monats (L-T37 mit L-V25): ohne Plan-Zahlen die allgemeine Fassung.
 export const MONTH_TASKS = [
-	{ id: 'kraft', title: 'Jede Woche das Kraft-Soll', hint: 'Jede Woche des Monats so viele Krafttrainings wie im Wochenplan.' },
-	{ id: 'ausdauer', title: 'Jede Woche das Ausdauer-Soll', hint: 'Jede Woche des Monats die Ausdauer-Minuten aus dem Wochenplan.' },
-	{ id: 'anstrengung', title: 'Bei jeder Einheit die Anstrengung eintragen', hint: 'Im Abschluss die Anstrengung 1–10 angeben – bei so vielen Einheiten, wie der Wochenplan im Monat vorsieht.' },
-	{ id: 'reserve', title: 'Bei jedem Arbeitssatz die Reserve notieren', hint: 'Nach jedem Arbeitssatz kurz „Wdh in Reserve?“ beantworten – bei so vielen Krafttrainings, wie der Wochenplan im Monat vorsieht.' },
-	{ id: 'neu', title: 'Eine neue Übung ausprobieren', hint: 'Einmal im Monat eine Übung, die du noch nie gemacht hast – zum Beispiel über „Tauschen“.' }
+	{ id: 'kraft', title: 'Jede Woche das Kraft-Soll', hint: 'Jede Woche das Kraft-Soll wie im Plan.' },
+	{ id: 'ausdauer', title: 'Jede Woche das Ausdauer-Soll', hint: 'Jede Woche das Ausdauer-Soll wie im Plan.' },
+	{ id: 'anstrengung', title: 'Bei jeder Einheit die Anstrengung eintragen', hint: 'Bei jeder Einheit im Abschluss die Anstrengung angeben.' },
+	{ id: 'reserve', title: 'Bei jedem Arbeitssatz die Reserve notieren', hint: 'Nach jedem Arbeitssatz „Wdh in Reserve?“ beantworten.' },
+	{ id: 'neu', title: 'Eine neue Übung ausprobieren', hint: 'Eine neue Übung ausprobieren, z.\u00a0B. über „Tauschen“.' }
 ];
+const NB = '\u00a0';
+const most = (list) => {
+	const n = {};
+	for (const v of list) n[v] = (n[v] || 0) + 1;
+	return Number(Object.keys(n).sort((a, b) => n[b] - n[a] || b - a)[0]) || 0;
+};
+
+/** Zahlen des Monats aus dem Plan: Kraft je Woche, Ausdauer-Minuten je Woche, Einheiten und Kraft im Monat. */
+export function monthNumbers(m, ctx) {
+	const weeks = monthWeekRows(m, ctx);
+	return {
+		kraft: most(weeks.map((w) => w.kraftSoll || 0).filter((x) => x > 0)),
+		ausdauer: Math.round(most(weeks.map((w) => w.soll || 0).filter((x) => x > 0))),
+		einheiten: (ctx.planDays || 0) * weeks.length,
+		kraftTotal: weeks.reduce((a, w) => a + (w.kraftSoll || 0), 0)
+	};
+}
+
+/** Hinweis einer Aufgabe mit konkreter Zahl („Jede Woche 2× Kraft wie im Plan.“). */
+export function taskHint(id, n = {}) {
+	if (id === 'kraft' && n.kraft > 0) return `Jede Woche ${n.kraft}×${NB}Kraft wie im Plan.`;
+	if (id === 'ausdauer' && n.ausdauer > 0) return `Jede Woche ${n.ausdauer}${NB}min Ausdauer wie im Plan.`;
+	if (id === 'anstrengung' && n.einheiten > 0) return `Bei ${n.einheiten} Einheiten im Abschluss die Anstrengung angeben.`;
+	if (id === 'reserve' && n.kraftTotal > 0) return `Bei ${n.kraftTotal}×${NB}Kraft nach jedem Arbeitssatz „Wdh in Reserve?“ beantworten.`;
+	return taskOf(id)?.hint || '';
+}
 export const TASK_IDS = MONTH_TASK_IDS;
 export const taskOf = (id) => MONTH_TASKS.find((t) => t.id === id) || null;
 
@@ -104,7 +131,7 @@ export function taskProgress(task, m, ctx, now = new Date()) {
 		const sessions = mine.map((e) => (e.sets || []).filter((s) => isWork(s) && tracking(s.key) !== 'time')).filter((l) => l.length);
 		const ok = sessions.filter((l) => l.every(rated)).length;
 		const over = ok < sessions.length;
-		return { value: ok, target, done: target > 0 && !over && ok >= target, over, text: `${Math.min(ok, target)} von ${target} Krafttrainings` };
+		return { value: ok, target, done: target > 0 && !over && ok >= target, over, text: `Kraft ${Math.min(ok, target)} von ${target}` };
 	}
 	if (task === 'neu') {
 		const start = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1);
@@ -121,7 +148,8 @@ export function offerTasks(m, ctx) {
 	const kraft = weeks.some((w) => w.kraftSoll > 0);
 	const ausdauer = weeks.some((w) => w.soll > 0);
 	const ok = { kraft, ausdauer, anstrengung: (ctx.planDays || 0) > 0 && weeks.length > 0, reserve: kraft, neu: kraft };
-	return MONTH_TASKS.filter((t) => ok[t.id]);
+	const n = monthNumbers(m, ctx);
+	return MONTH_TASKS.filter((t) => ok[t.id]).map((t) => ({ ...t, hint: taskHint(t.id, n) }));
 }
 
 /**
@@ -137,7 +165,8 @@ export function monthRow(prog, ctx, now = new Date()) {
 		return { state: 'choose', m, name: monthName(m), again: !!before };
 	}
 	const p = taskProgress(choice.task, m, ctx, now);
-	return { state: p?.done ? 'done' : 'open', m, name: monthName(m), task: taskOf(choice.task), progress: p };
+	const t = taskOf(choice.task);
+	return { state: p?.done ? 'done' : 'open', m, name: monthName(m), task: t && { ...t, hint: taskHint(t.id, monthNumbers(m, ctx)) }, progress: p };
 }
 
 /**

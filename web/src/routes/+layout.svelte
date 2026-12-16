@@ -1,5 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
+	import { resumeDeletes, runDueDeletes } from '$lib/deleteWait.js';
 	import { APP_NAME } from '$lib/brand';
 	import { goto, beforeNavigate, afterNavigate, onNavigate } from '$app/navigation';
 	import { flush, onOutbox, uploading } from '$lib/outbox';
@@ -20,6 +21,7 @@
 	import '$lib/exNotes';
 	import '$lib/plates';
 	import '$lib/loadsteps';
+	import '$lib/remindLead';
 	import '$lib/coach';
 	import '$lib/tips';
 	import '$lib/progressField';
@@ -155,6 +157,9 @@
 	// (laufende Einheit, Warteschlangen) unter dem neuen speichert; nach dem Laden räumt `claimDevice` wie gewohnt auf.
 	onOtherTabAccount(() => location.reload());
 
+	// L-G03: beim Zurückkommen höchstens einmal je Minute auffrischen (G)
+	const AUTH_RECHECK_MS = 60_000;
+
 	onMount(() => {
 		// E3 c: Schalter leuchten beim Einschalten einmal (ein Listener für alle input.switch)
 		const unSwitch = installSwitchGlow();
@@ -176,6 +181,8 @@
 				if ((await leaveIfGone()) === 'deleted' && !document.querySelector('[data-unsaved]')) { location.replace(GONE_URL); return; }
 			}
 			refreshConsent();
+			// Löschen mit Rückgängig (L-W05): liegengebliebene Löschen nachholen
+			if (pb.authStore.isValid) resumeDeletes();
 			if (pb.authStore.isValid) persistStorage();
 			const uploaded = introTrack(INTRO_STEP.sync, flush());
 			introBooted();
@@ -189,13 +196,24 @@
 			Promise.resolve(uploaded).finally(hrStart);
 		})();
 		// Wie beim Start erst hochladen, dann zuordnen (sonst träfe der Abgleich wartende Einheiten mitten im Upload).
-		const online = () => { refreshConsent(); syncUserFields(); wakeLive(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
+		const online = () => { runDueDeletes(); refreshConsent(); syncUserFields(); wakeLive(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
 		addEventListener('online', online);
 		updater.run();
 		// Zurück im Vordergrund (PWA bleibt oft tagelang im Speicher, ohne „online“-Ereignis): Wartendes hochladen.
 		const visible = () => {
-			if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); wakeLive(); if (isNative()) refreshIfNewDay(); }
+			if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); wakeLive(); if (isNative()) refreshIfNewDay(); backAgain(); }
 			else flushLiveNow();
+		};
+		// L-G03: Zurück nach Stunden oder Tagen: Anmeldung auffrischen wie beim Kaltstart, dann die Outbox hochladen.
+		// Abgelaufen → Start mit Anmeldung und dem Hinweis auf wartende Einheiten (nicht mitten in einer Einheit).
+		let lastAuth = 0;
+		const backAgain = async () => {
+			if (!navigator.onLine || !pb.authStore.token || Date.now() - lastAuth < AUTH_RECHECK_MS) return;
+			lastAuth = Date.now();
+			const r = await refreshAuth();
+			if (r === 'deleted') { location.replace(GONE_URL); return; }
+			if (r === 'ok') flush();
+			else if (r === 'expired' && !live.s && page.url.pathname !== '/') goto('/');
 		};
 		// Während einer laufenden Einheit im Vordergrund den Stand anderer Geräte holen (Gerätewechsel ohne Neustart).
 		const poll = setInterval(() => { if (live.s && document.visibilityState === 'visible') syncLive(); }, POLL_MS);

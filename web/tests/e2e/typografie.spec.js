@@ -276,7 +276,10 @@ test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben 
 	await expect(page.locator('.now .tl-kpi-item', { hasText: 'Ausdauer' }).locator('.tl-kpi-value')).toHaveText('60\u00a0min');
 	// Wert und Einheit in einer Zeile (verschiedene Schriftgrößen: Höhe statt Zeilenzählung)
 	expect((await page.locator('.now .tl-kpi-item', { hasText: 'Ausdauer' }).locator('.tl-kpi-value').boundingBox()).height).toBeLessThan(30);
-	expect(await linesOf(page, '.now .wmore', 'Die WHO empfiehlt 150 min.')).toBe(1);
+	// L-T26: WHO-Hinweis in der Info-Blase; „Warum N min?“ und der Satz darin brechen nicht zwischen Zahl und Einheit
+	expect(await linesOf(page, '.now .wmore', 'min?')).toBe(1);
+	await page.locator('.now .wmore button').click();
+	expect(await linesOf(page, '#who-why', 'Die WHO empfiehlt 150 min.')).toBe(1);
 
 	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list li').first()).toContainText('Ausdauer 30 min');
@@ -380,7 +383,7 @@ for (const width of [360, 390]) {
 		await login(page);
 		// über den Tab „Plan“: Start zeigt „Starten“ nur am Trainingstag (sonst hinge der Test vom Wochentag ab)
 		await page.goto('/plan');
-		await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).first().click();
+		await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).first().click();
 		const title = page.locator('.bar .ttl .rn');
 		await expect(title).toHaveText('Ganzkörper · Krafttag');
 		await settle(page);
