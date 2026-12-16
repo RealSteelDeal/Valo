@@ -62,6 +62,7 @@
 	import MoreSheet from './MoreSheet.svelte';
 	import PlusSheet from './PlusSheet.svelte';
 	import RemoveSheet from './RemoveSheet.svelte';
+	import RoutineTakeSheet from '$lib/RoutineTakeSheet.svelte';
 	import { isOwnRoutine } from '$lib/planentry.js';
 	import { saveRoutineChanges } from '$lib/planActions.js';
 	import { readConsent, bAllowed } from '$lib/consent.js';
@@ -71,7 +72,7 @@
 	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions } from '$lib/swap.js';
 	import { homeAvailable } from '$lib/gear.js';
-	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate } from '$lib/liveEdit.js';
+	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, editsLine } from '$lib/liveEdit.js';
 	import { loadLabel, loadUnit, defaultStepFor, loadRefOf } from '$lib/loadRef.js';
 	import { suspiciousSet } from '$lib/suspicious.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
@@ -96,6 +97,7 @@
 	import Disclosure from '$lib/Disclosure.svelte';
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
 	import Plus from '@lucide/svelte/icons/plus';
+	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import X from '@lucide/svelte/icons/x';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Play from '@lucide/svelte/icons/play';
@@ -620,6 +622,16 @@
 		persist();
 	}
 	// L-E11: „Nicht mehr in meinen Routinen“ – entfernen bzw. ersetzen in allen eigenen Routinen (nur mit Netz, M-06)
+	// L-E12: Abweichungen der beendeten Einheit in die eigene Routine übernehmen (Vorschau im RoutineTakeSheet)
+	const takeRoutine = $derived(s?.ended && plan?.tplId ? routines(catalog.templates).find((t) => t.id === plan.tplId && isOwnRoutine(t)) || null : null);
+	let takeTick = $state(0); // der Katalog ist nicht reaktiv: nach dem Übernehmen neu prüfen
+	const takeEdits = $derived(takeTick >= 0 && takeRoutine ? openEdits(takeRoutine, traceEdits(planTrace($state.snapshot(s)), plan.blocks, (k) => exByKey[k]?.name || k), catalog.exercises).edits : []);
+	let takeOpen = $state(false);
+	function tookRoutine({ kind, name, undo }) {
+		takeOpen = false;
+		takeTick++;
+		showToast(kind === 'copy' ? `Neue Routine „${name}“ angelegt` : `In „${name}“ übernommen`, undo ? () => undo().then(() => takeTick++, () => {}) : undefined);
+	}
 	let removeFor = $state(null); // { it, name, routines, suggestions, dislike, disliked }
 	const keepRemove = holder();
 	const removeView = $derived(keepRemove(removeFor));
@@ -2219,6 +2231,13 @@
 				<div class="checkq" role="note"><p>{shortName(c.it.name)}, Satz {c.i + 1}: {c.x.check === 'nokg' ? 'ohne Gewicht · prüfen' : `${formatSet(c.x, c.it.tracking)} prüfen`}</p><button onclick={() => confirmSet(c.it, c.i)}>Stimmt</button><button onclick={() => tapSet(c.it, c.i)}>Ändern</button></div>
 			{/each}
 			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to} min</p>{/if}
+			{#if takeEdits.length}
+				<div class="takeline" data-testid="heute-anders">
+					<p>Heute anders: {editsLine(takeEdits)}</p>
+					<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (takeOpen = true)}>In die Routine übernehmen</button>
+					{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{/if}
+				</div>
+			{/if}
 			<!-- L-G01: Ende einer vergessenen Einheit steht auf der letzten Eingabe und lässt sich ändern -->
 			{#if forgotAt}<p class="endline">Ende {clockText(Date.parse(s.ended))}{' · '}<label class="tl-textbtn">Ändern<input class="endin" type="datetime-local" min={localInput(Date.parse(s.startedAt))} max={localInput(Date.now())} value={localInput(Date.parse(s.ended))} onchange={(e) => setEnd(e.currentTarget.value)} aria-label="Ändern: Ende der Einheit" /></label></p>{/if}
 			{#if pushSetup}<p class="mute">Pausenende auch bei gesperrtem Handy melden? <a class="tl-textbtn" href="/einstellungen#mitteilungen">Mitteilungen einrichten</a></p>{/if}
@@ -2353,6 +2372,7 @@
 	<MoreSheet open={!!moreFor} view={moreView} note={moreView ? notes[moreView.key] : ''} noteLocked={exNotes.locked()} onnote={(t) => moreView && keepNote(moreView.key, t)} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'}
 		pairName={moreView && !s.ended ? pairCandidate(items, moreView)?.name || '' : ''} paired={!!(moreView?.paired || moreView?.pairedWith)} canDrop={!!moreView && canDrop(moreView)} prepWarn={moreView && prepItem(moreView) ? prepWarnText(moreView) : ''}
 		onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} ongear={() => { gearFor = moreView; moreFor = null; }} onpair={() => pairNext(moreView)} onunpair={() => unpair(moreView)} ondrop={() => dropItem(moreView)} onremove={moreView && (moreView.swappedFrom ?? moreView).key && !moreView.added ? () => openRemove(moreView) : undefined} onclose={() => (moreFor = null)} />
+	<RoutineTakeSheet open={takeOpen} routine={takeRoutine} edits={takeEdits} templates={catalog.templates} exercises={catalog.exercises} ondone={tookRoutine} onclose={() => (takeOpen = false)} />
 	<RemoveSheet open={!!removeFor} view={removeView} busy={removeBusy} error={removeErr} onsave={saveRemove} onclose={() => (removeFor = null)} />
 	<!-- L-E09: Tausch nach dem ersten Satz – erfasste Sätze bleiben bei der alten Übung -->
 	<BottomSheet open={!!swapAsk} onclose={() => (swapAsk = null)} title={swapAskView ? `Rest mit ${shortName(exByKey[swapAskView.key]?.name || '')}?` : ''}>
@@ -2837,6 +2857,10 @@
 	.overq p { margin: 0; font-size: var(--fs-md); }
 	.overopts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.addpart { justify-self: start; gap: 6px; }
+	.takeline { display: grid; gap: 2px; justify-items: start; margin: 8px 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
+	.takeline p { margin: 0; font-size: var(--fs-md); }
+	.takeline .tl-netonly { display: flex; align-items: center; gap: 6px; color: var(--mute); }
+	.takeline .tl-netonly :global(svg) { width: 16px; height: 16px; flex: none; }
 	.addex { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; }
 	.addex :global(svg) { width: 18px; height: 18px; flex: none; }
 	.it.dropped h3 { text-decoration: line-through; color: var(--mute); }

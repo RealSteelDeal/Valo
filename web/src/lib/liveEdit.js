@@ -10,6 +10,7 @@
 // s.restSel[itemId] = Sekunden (mit −15/+15 s gewählte Pause)
 
 import { trackingOf, defaultTarget, swapReps, newId } from './exercises.js';
+import { applyChanges } from './planupdate.js';
 
 export const ADD_SETS = 3; // (G) Sätze einer hinzugefügten Übung
 export const ADD_REST = 90; // (G) Pause einer hinzugefügten Übung, wie eine neue Zeile im Editor
@@ -174,3 +175,19 @@ export function editsLine(edits, max = 3) {
  * nach den vorigen, so findet „im Wechsel“ die eben hinzugefügte Übung; eine veraltete hält die übrigen nicht auf.
  */
 export const takeChanges = (routineId, edits) => edits.map(({ text: _t, ...e }, i) => ({ key: `take:${routineId}:${i}`, routineId, edits: [e] }));
+
+/**
+ * Was davon in `routine` noch offen ist (applyChanges je Änderung: schon übernommen oder veraltet fällt weg),
+ * dazu die Routine danach für die Vorschau. → { edits, routine | null, marks: { itemId: [text] } }
+ */
+export function openEdits(routine, edits, exercises = []) {
+	if (!routine || !edits?.length) return { edits: [], routine: null, marks: {} };
+	const res = applyChanges(routine, takeChanges(routine.id, edits), exercises);
+	const keep = edits.filter((_, i) => res.applied.includes(`take:${routine.id}:${i}`));
+	const marks = {};
+	for (const e of keep) {
+		const id = e.type === 'add' ? e.item.id : e.itemId;
+		(marks[id] ||= []).push(e.type === 'add' ? 'neu' : e.text);
+	}
+	return { edits: keep, routine: res.ok && keep.length ? res.routine : null, marks };
+}

@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	ADD_SETS, ADD_REST, addedId, addEntry, splitEntry, withAdded, withPairs, restOf, pairCandidate, traceEdits, editsLine, takeChanges
+	ADD_SETS, ADD_REST, addedId, openEdits, addEntry, splitEntry, withAdded, withPairs, restOf, pairCandidate, traceEdits, editsLine, takeChanges
 } from '../../src/lib/liveEdit.js';
 import { planTrace } from '../../src/lib/plantrace.js';
 import { applyChanges } from '../../src/lib/planupdate.js';
@@ -186,6 +186,13 @@ test('L-E12: Spur der Einheit → Änderungen → applyChanges übernimmt sie in
 	assert.equal(String(kraft.find((x) => x.id === 'kraft-lz-1').rest), '105');
 	// weggelassen (heute) ist keine Änderung der Routine
 	assert.ok(kraft.some((x) => x.id === 'kraft-bi-4'));
+	// Vorschau: alles offen, markiert je Item; nach dem Übernehmen nichts mehr
+	const pv = openEdits(r, edits, exercises);
+	assert.equal(pv.edits.length, 4);
+	assert.deepEqual(pv.marks.iaddlz1, ['neu']);
+	assert.deepEqual(pv.marks['kraft-lz-1'], ['Pause 1:45 statt 1:15']);
+	assert.deepEqual(openEdits(done.routine, edits, exercises).edits, []);
+	assert.equal(openEdits(null, edits).routine, null);
 	// zweites Mal: schon übernommen
 	const again = applyChanges(done.routine, changes, exercises);
 	assert.deepEqual(again.applied, []);

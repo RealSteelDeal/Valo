@@ -1,7 +1,7 @@
 // Paket C1 „Einheit-Ablauf“ (16. 12. 2026): Übung hinzufügen und nach Satz 1 tauschen (L-E09), im Wechsel (L-E13),
 // heute weglassen und aus Routinen entfernen (L-E11), „Heute ohne Studio“ (L-E39), Übersicht mit Kürzung (L-E32).
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, presetRoutines, startRoutine, openBudget } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, presetRoutines, startRoutine, openBudget, endTraining, saveSession } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -116,4 +116,58 @@ test('L-E32: Übersicht zeigt zuerst die Schritte, die Kürzung zugeklappt darun
 	// Schritte vor der Kürzung
 	const [a, b] = await Promise.all([list.boundingBox(), cut.boundingBox()]);
 	expect(a.y).toBeLessThan(b.y);
+});
+
+async function addAndRest(page) {
+	await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+	const picker = page.getByRole('dialog', { name: 'Übung hinzufügen' });
+	await picker.getByRole('searchbox', { name: 'Übung suchen' }).fill('Beinbeuger');
+	await picker.locator('button.pick', { hasText: 'Beinbeuger-Maschine' }).click();
+	await page.fill('input[aria-label="Gewicht Beinbeuger-Maschine, sitzend"]', '30');
+	await card(page, 'Beinbeuger-Maschine').locator('.set').first().click();
+	await page.getByRole('button', { name: '+15 s: Pause länger' }).click();
+}
+
+test('L-E12: „Heute anders“ im Abschluss, Vorschau mit Markierung, In die Routine übernehmen; ohne Netz gesperrt', async ({ page, context }) => {
+	const db = await start(page);
+	await addAndRest(page);
+	await endTraining(page);
+	const line = page.getByTestId('heute-anders');
+	await expect(line).toContainText('Heute anders: Beinbeuger-Maschine dazu, Pause 1:45 statt 1:30');
+	await context.setOffline(true);
+	await expect(line.getByRole('button', { name: 'In die Routine übernehmen' })).toBeDisabled();
+	await expect(line).toContainText('Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.');
+	await context.setOffline(false);
+	await line.getByRole('button', { name: 'In die Routine übernehmen' }).click();
+	const sheet = page.getByRole('dialog', { name: /^In „Ganzkörper/ });
+	await expect(sheet.locator('[data-changed]')).toHaveCount(1);
+	await expect(sheet.locator('[data-changed]')).toContainText('Pause 1:45 statt 1:30');
+	await sheet.getByRole('button', { name: 'In Routine speichern' }).click();
+	await expect(page.locator('[data-undo-toast]')).toContainText('übernommen');
+	const kraft = db.templates.find((t) => t.name === 'Ganzkörper · Krafttag').blocks.find((b) => b.id === 'kraft').items;
+	expect(kraft.at(-1).exercise).toBe('bbm');
+	expect(String(kraft.at(-1).rest)).toBe('105');
+	// danach ist nichts mehr offen
+	await expect(line).toHaveCount(0);
+});
+
+test('L-E12: Leseansicht im Verlauf – „Anders als die Routine“ und „Als neue Routine speichern“ mit Namen „(Kopie)“', async ({ page }) => {
+	const db = await start(page);
+	await addAndRest(page);
+	await endTraining(page);
+	await saveSession(page);
+	await expect.poll(() => db.sessions.length).toBe(1);
+	expect(db.sessions[0].plan_trace.add).toHaveLength(1);
+	await page.goto(`/einheiten/bearbeiten?id=${db.sessions[0].id}`);
+	const line = page.getByTestId('anders-als-routine');
+	await expect(line).toContainText('Anders als die Routine: Beinbeuger-Maschine dazu');
+	await line.getByRole('button', { name: 'Als neue Routine speichern' }).click();
+	const sheet = page.getByRole('dialog', { name: /^In „Ganzkörper/ });
+	await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('Ganzkörper · Krafttag (Kopie)');
+	const n = db.templates.length;
+	await sheet.getByRole('button', { name: 'Als neue Routine speichern' }).click();
+	await expect.poll(() => db.templates.length).toBe(n + 1);
+	const copy = db.templates.at(-1);
+	expect(copy.name).toBe('Ganzkörper · Krafttag (Kopie)');
+	expect(copy.blocks.find((b) => b.id === 'kraft' || b.type === 'sets').items.some((x) => x.exercise === 'bbm')).toBe(true);
 });
