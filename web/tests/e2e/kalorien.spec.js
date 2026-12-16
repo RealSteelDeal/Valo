@@ -74,10 +74,9 @@ test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	await startEditing(page);
-	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toBeVisible();
-	// ein Satz und eine Form wie auf der Aktivitätsseite: Textknopf (Korrektur B2, B28)
-	await expect(page.getByText('Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toHaveClass(/tl-textbtn/);
+	// L-V11 Zustand 1: nennt, was fehlt, mit Textknopf „Ergänzen“ (fragt mit Eingaben erst nach)
+	await expect(page.locator('section.energy')).toContainText(/Für kcal fehlen .+ und .+\./);
+	await expect(page.locator('section.energy').getByRole('button', { name: 'Ergänzen' })).toHaveClass(/tl-textbtn/);
 	await page.goto('/koerper/aktivitaet?neu');
 	await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Gehen' }).click();
 	await expect(page.getByText('Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).')).toBeVisible();
@@ -85,7 +84,7 @@ test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {
 	await page.goto('/verlauf');
 	await expect(page.locator('#kcal > summary')).toContainText('Braucht das Körperprofil');
 	await page.locator('#kcal > summary').click();
-	await expect(page.getByRole('link', { name: 'Profil ausfüllen' })).toBeVisible();
+	await expect(page.locator('#kcal').getByRole('link', { name: 'Ergänzen' })).toBeVisible();
 });
 
 test('Laufband gehen: Codes wie im Compendium, Grenze nach der km/h-Angabe des Originals', async ({ page }) => {

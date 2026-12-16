@@ -41,7 +41,7 @@ async function open(page, when, preset, setup) {
 	setup?.(db);
 	await login(page);
 	await page.goto('/verlauf');
-	await page.getByTestId('week-sentence').waitFor();
+	await page.locator('section.now').waitFor(); // L-T26: der Satz „Noch offen …“ entfällt
 	return db;
 }
 
@@ -148,7 +148,7 @@ test('unter 10 Einheiten im Jahr keine Zeile', async ({ page }) => {
 test('Schalter „Erfolge zeigen“ aus: keine Zeile', async ({ page }) => {
 	await open(page, '2026-12-20T10:00:00Z', presetSessions(year()), (db) => (db.user.progress = { v: 1, pauses: [], show: false }));
 	// ohne Erfolge auch keine Serie- und Meilenstein-Zeile; die Woche steht
-	await expect(page.getByTestId('week-sentence')).toBeVisible();
+	await expect(page.locator('section.now')).toBeVisible(); // L-T26: „Noch offen …“ steht in den Kacheln, kein Satz
 	await expect(page.getByTestId('year-row')).toHaveCount(0);
 });
 

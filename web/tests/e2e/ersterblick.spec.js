@@ -30,9 +30,11 @@ const STATES = { neu: () => presetNewAccount({ standard: true }), aktiv: active 
 // 3.3/3.5), mit Daten ohne; Körper mit heutigem Eintrag ohne (V14 a, eigener Test unten).
 const PAGES = [
 	{ url: '/', ready: 'Diese Woche' },
-	{ url: '/verlauf?tab=einheiten', exactFor: 'neu', noneFor: 'aktiv' },
+	// L-V24: leer nur Outline „Einheit starten“ (im Verlauf ist sonst nichts zu tun, Regel 1 „höchstens eine“)
+	{ url: '/verlauf?tab=einheiten', none: true },
 	{ url: '/koerper', exact: true },
-	{ url: '/verlauf', exactFor: 'neu', noneFor: 'aktiv' },
+	// L-V24/L-V27: Leerzustand mit Outline-Knopf „Einheit starten“ statt Primär – im Verlauf ist sonst nichts zu tun
+	{ url: '/verlauf', none: true },
 	// E2 (Verschlanken N14/N15): ohne Handlungsbedarf keine gefüllte Fläche; das Trainingsprofil erst mit einer Änderung
 	{ url: '/einstellungen', none: true, ready: 'Über dich' },
 	{ url: '/einstellungen/training', none: true, ready: 'Einschränkungen' },

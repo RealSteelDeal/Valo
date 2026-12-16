@@ -41,11 +41,15 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 
 	await expect(page.locator('.now .tl-kpi-label')).toHaveText(['Kraft', 'Ausdauer']);
 	await expect(page.locator('.now')).toContainText('von 76 min'); // Ausdauer inkl. Aufwärmen
-	await expect(page.getByTestId('week-sentence')).not.toBeEmpty(); // Satz vor den Zahlen (V17 b)
+	// L-T26: „Noch offen …“ steht schon in den Kacheln; ein anderer Satz steht vor den Zahlen (V17 b)
+	await expect(page.locator('section.now')).toBeVisible();
 	// Alle Cardio-Minuten sind eine Zahl „Ausdauer“: kein „Weiteres Cardio“, keine „Weitere Einheiten“; WHO-Hinweis immer
 	await expect(page.locator('.now')).not.toContainText('Weiteres Cardio');
 	await expect(page.locator('.now')).not.toContainText('Weitere Einheiten');
-	await expect(page.locator('.now .wmore')).toContainText('Die WHO empfiehlt 150\u00a0min.');
+	// L-T26: WHO-Hinweis als Info-Knopf statt Satz unter den Kacheln
+	await expect(page.locator('.now .wmore')).toContainText(/^Warum \d+\smin\?$/);
+	await page.locator('.now .wmore button').click();
+	await expect(page.locator('#who-why')).toContainText('Die WHO empfiehlt 150\u00a0min.');
 	await page.locator('#ausdauer > summary').click(); // Diagramm im Akkordeon (Verlauf-Umbau 8. 12. 2026)
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
 	// Wortliste (Konzept Einfach): eine Sache, ein Wort – Diagramm und Tabelle heißen wie die Kacheln
@@ -161,7 +165,7 @@ test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', as
 	// Leerzustand: ein Satz und eine Aktion – kein Link zu einem Export ohne Inhalt (Review E2)
 	await expect(page.getByRole('link', { name: /Einstellungen → Daten/ })).toHaveCount(0);
 	await page.getByRole('link', { name: 'Einheit starten' }).click();
-	await expect(page).toHaveURL(/\/$/);
+	await expect(page).toHaveURL(/\/(\?starten)?$/);
 });
 
 test('Übungsverlauf und Notiz in der Einheit', async ({ page }) => {
@@ -224,7 +228,7 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 	const sec = page.locator('section.reprec');
 	await expect(sec.getByRole('heading', { name: 'Meiste Wdh je Gewicht' })).toBeVisible();
 	const table = sec.locator('table.reps').first();
-	await expect(table.locator('thead th')).toHaveText(['Gewicht', 'Wdh', 'Datum']);
+	await expect(table.locator('thead th')).toHaveText(['Gewicht', 'Meiste Wdh', 'Zuerst am']);
 	const rows = table.locator('tbody tr');
 	await expect(rows).toHaveCount(10);
 	// schwerstes zuerst, Aufwärmsatz (80 kg) nie; Pokal an der jüngsten nicht übertroffenen Zeile
@@ -236,7 +240,8 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 	await expect(rows.nth(2)).toContainText('50 kg');
 	await expect(rows.nth(2).locator('.beat')).toHaveText('übertroffen');
 	await expect(rows.nth(2)).toHaveClass(/beaten/);
-	await expect(sec.locator('.cup')).toHaveCount(1);
+	await expect(sec.locator('table.reps .cup')).toHaveCount(1); // dazu die Legende „Pokal: aktueller Bestwert“ (L-T27)
+	await expect(sec.locator('.legend')).toContainText('Pokal: aktueller Bestwert');
 	await expect(sec).not.toContainText('80 kg');
 	await expect(rows.nth(0).locator('td').nth(2)).toHaveText(/^\d{2}\.\d{2}\.\d{4}$/);
 	await sec.getByText('Alle Gewichte (2 weitere)').click();
