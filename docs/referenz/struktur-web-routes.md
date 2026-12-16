@@ -49,3 +49,13 @@ web/src/routes/einstellungen/training/ Trainingsprofil (ohne TabBar; E2, Verschl
 - **/ (Start):** unter „Einheit fortsetzen“ „Zuletzt am iPhone · 16:03 · 2 Sätze“ (L-E21); Kopfzeile „Hochgeladen“ nur noch nach dem Hochladen, solange etwas wartet steht nur die Leiste (L-S20).
 - **/plan/uebungen:** Suche über alle Arten (L-S06).
 
+
+## Stand C2 „Einheit-Karten und Übungsbilder“ (16. 12. 2026, Protokoll `docs/protokoll/2026-12-16-bedienung-c2.md`)
+
+- **/einheit, Ausdauer-Karte (L-E18):** Gerät vorbelegt (Blockvorgabe, Gerät derselben Rolle aus der letzten Einheit dieser Routine, zuletzt gewählt, zuletzt genutzt), nach der Wahl klappt die Liste zu auf „<Gerät> · Ändern“; nach dem Start nur die zwei wichtigsten Werte offen, der Rest hinter „Weitere Werte (n)“.
+- **/einheit, Abschluss (L-E03 Rest):** je Ausdauer-Teil eine offene Zeile „Ø Puls“ (Platzhalter „vom Gerät“, „/min“) unter dem Teil, nicht mehr im Akkordeon; der Teaser nennt keinen Puls mehr.
+- **/einheit, Dehnen (L-E27):** Halte-Timer „30 s“ vor dem Haken (je Seite bzw. Runde, Ton und Haptik, nach der letzten Runde Haken gesetzt); nach dem ersten Haken eines Blocks „Rest weglassen“ statt „Heute weglassen“, danach „Rest heute weggelassen.“ mit „Doch machen“; weggelassene Items als „nicht gemacht“ in Planzeile und Übersicht (`live.s.omit`).
+- **/einheit, Kurzhantel (L-E06):** Volumen ×2 bei „kg je Hantel“, Scheibenrechner „Scheiben je Hantel“ mit „An jedem Ende“; Hinweis nach langer Pause „Nach n Wochen Pause: erst mit …“ (L-E38, nur Text).
+- **/verlauf:** Volumen-Verlauf einer Kurzhantel-Übung mit Info-Knopf „So wird das Volumen gerechnet“ und einmaligem Hinweis „Volumen zählt jetzt beide Hanteln.“ (`tl-vol-dumbbell`, Gerät).
+- **/koerper/aktivitaet (L-E40):** optionales Feld „Ø Puls (/min)“, Prüfung beim Verlassen; Liste „· Ø Puls 142“.
+- **Übungshilfe (alle Seiten):** Bildfolge spielt von selbst (L-E36), „Alle Bildnachweise“ als Link außerhalb der Einheit (L-E35).

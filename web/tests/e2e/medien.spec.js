@@ -56,16 +56,18 @@ for (const scheme of ['light', 'dark']) {
 		if (scheme === 'light') expect(lum).toBeLessThan(0.1);
 		else expect(lum).toBeGreaterThan(0.6);
 
-		// Bildfolge von Hand, ohne automatisches Weiterschalten
+		// L-E36: die Bildfolge läuft von selbst (1 s je Stellung); eine Ziffer zeigt die Stellung und hält an
 		const frames = sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' });
 		await expect(frames.getByRole('radio')).toHaveCount(3);
-		await page.waitForTimeout(1500);
-		await expect(sheet.getByRole('img', { name: /Bild 1 von 3/ })).toBeVisible();
+		await expect(sheet.getByRole('button', { name: 'Anhalten: Bildfolge' })).toBeVisible();
+		await expect(sheet.getByRole('img', { name: /Bild 2 von 3/ })).toBeVisible({ timeout: 4000 });
+		// Kurz-Nachweis der Folge wechselt nicht je Bild
+		await expect(sheet.locator('.credit')).toHaveText('Bild: Bryl Lim (Workout Guide), Bild 1 nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert');
 		await frames.getByRole('radio', { name: 'Bild 2 von 3' }).click();
+		await expect(sheet.getByRole('button', { name: 'Abspielen: Bildfolge' })).toBeVisible();
+		await page.waitForTimeout(1500);
 		await expect(sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 2 von 3' }).locator('svg')).toBeVisible();
-		await expect(sheet.locator('.credit')).toHaveText('Bild: Bryl Lim (Workout Guide) · CC BY-SA 4.0 · Farben geändert');
-		await frames.getByRole('radio', { name: 'Bild 1 von 3' }).click();
-		await expect(sheet.locator('.credit')).toHaveText('Bild: Bryl Lim (Workout Guide), nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert');
+		await expect(frames.getByRole('radio', { name: 'Bild 2 von 3' })).toHaveAttribute('aria-checked', 'true');
 
 		// Nur vom eigenen Server, mit Prüfsumme im Query
 		const media = requests.filter((u) => u.includes('/media/'));
@@ -80,23 +82,24 @@ test('Bildnachweis klappt im Sheet auf, ohne Seitenwechsel; Nachweis-Seite mit A
 	await login(page);
 	const sheet = await openHelp(page, 'latzug am kabelturm', 'Latzug am Kabelturm');
 	await expect(sheet.locator('.stage svg')).toBeVisible();
-	// Kein Link aus dem Sheet heraus auf eine andere Seite der App (Einheit, Nachtragen, Trainingsprofil)
-	const internal = await sheet.locator('figure.media a').evaluateAll((as) => as.filter((a) => !/^https:\/\//.test(a.getAttribute('href')) || a.target !== '_blank').length);
-	expect(internal).toBe(0);
+	// L-E35: außerhalb der Einheit genau ein Link in der App – „Alle Bildnachweise“ zur Karte der Übung
+	const internal = await sheet.locator('figure.media a').evaluateAll((as) => as.filter((a) => !/^https:\/\//.test(a.getAttribute('href')) || a.target !== '_blank').map((a) => a.getAttribute('href')));
+	expect(internal).toEqual(['/einstellungen/bildnachweise#m-lz']);
 	const credits = sheet.locator('figure.media details');
 	await credits.locator('summary', { hasText: 'Bildnachweis' }).click();
 	await expect(credits).toContainText('„Close-Grip Lat Pulldown“ von Bryl Lim (Workout Guide), CC BY-SA 4.0.');
 	await expect(credits).toContainText('Nach der Everkinetic-Datei');
 	await expect(credits).toContainText('Änderungen für die App: Farben geändert (weiße Linien in der Textfarbe der App)');
 	await expect(credits).not.toContainText('currentColor');
-	await expect(credits).toContainText('Alle Bildnachweise stehen in den Einstellungen unter „Über die App“.');
+	await expect(credits.getByRole('link', { name: 'Alle Bildnachweise' })).toBeVisible();
 	await expect(credits.getByRole('link', { name: 'Quelle' })).toHaveAttribute('href', /github\.com\/bryllim\/workout-guide\/blob\/[0-9a-f]{40}\//);
 	await expect(credits.getByRole('link', { name: 'Vorlage' })).toHaveAttribute('href', /github\.com\/everkinetic\/data\/blob\/[0-9a-f]{40}\//);
 	await expect(page).toHaveURL(/\/plan\/uebungen$/);
 	await expect(sheet).toBeVisible();
 
-	await page.keyboard.press('Escape');
-	await page.goto('/einstellungen/bildnachweise#m-lz');
+	// 1 Tipp führt zur richtigen Stelle der Seite Bildnachweise
+	await credits.getByRole('link', { name: 'Alle Bildnachweise' }).click();
+	await expect(page).toHaveURL(/\/einstellungen\/bildnachweise#m-lz$/);
 	const card = page.locator('#m-lz');
 	await expect(card).toBeInViewport();
 	await expect(card.getByRole('heading')).toContainText('Latzug am Kabelturm');
@@ -220,4 +223,25 @@ test('Übungsbild ohne Netz und ohne Cache: Hinweis statt leerer Fläche', async
 	await page.evaluate(() => window.dispatchEvent(new Event('online')));
 	await expect(sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 1 von 3' }).locator('svg')).toBeVisible();
 	await expect(sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' })).toBeVisible();
+});
+
+test('L-E36: bei „Bewegung reduzieren“ steht Bild 1 mit „Abspielen“; Tipp auf das Bild hält an', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await mockApi(page);
+	await login(page);
+	const sheet = await openHelp(page, 'beinpresse', 'Beinpresse');
+	const play = sheet.getByRole('button', { name: 'Abspielen: Bildfolge' });
+	await expect(play).toBeVisible();
+	const box = await play.boundingBox();
+	expect(box.height).toBeGreaterThanOrEqual(44);
+	await page.waitForTimeout(1500);
+	await expect(sheet.getByRole('img', { name: /Bild 1 von 3/ })).toBeVisible();
+	// von Hand starten, dann mit einem Tipp auf das Bild anhalten
+	await play.click();
+	await expect(sheet.getByRole('img', { name: /Bild 2 von 3/ })).toBeVisible({ timeout: 4000 });
+	await sheet.locator('.stage').click();
+	await expect(sheet.getByRole('button', { name: 'Abspielen: Bildfolge' })).toBeVisible();
+	const shown = await sheet.locator('.stage').getAttribute('aria-label');
+	await page.waitForTimeout(1500);
+	await expect(sheet.locator('.stage')).toHaveAttribute('aria-label', shown);
 });

@@ -46,7 +46,7 @@ var exportFields = map[string][]string{
 		"created", "updated"},
 	"exercises": {"id", "key", "name", "kind", "hint", "muscles", "primary", "pattern", "stress", "tracking", "gear",
 		"archived", "help", "alternatives", "load_ref", "created", "updated"},
-	"activities":         {"id", "client_id", "started", "duration_min", "type", "intensity", "km", "note", "created", "updated"},
+	"activities":         {"id", "client_id", "started", "duration_min", "type", "intensity", "km", "avg_hr", "note", "created", "updated"},
 	"body_photos":        {"id", "date", "pose", "width", "height", "created", "updated"},
 	"hr_imports":         {"id", "from", "to", "n", "source", "samples", "created", "updated"},
 	"push_subscriptions": {"id", "origin", "ua", "failures", "created", "updated"},

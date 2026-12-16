@@ -16,8 +16,9 @@ export const DEVICE_ONLY = new Set(['hr']);
 export const ADOPT_MAX_MS = 24 * 3600 * 1000;
 /** Sammlungen, die je Schlüssel (Übung bzw. Feld) zusammengeführt werden. */
 // more: weitere Arbeitssätze je Item (L-E10), added: hinzugefügte Übungen je Item-ID (L-E09), pairs: spontaner Wechsel je
-// Item (L-E13), restSel: gewählte Pause je Item (L-E12), switched: Teil nach „Gerät wechseln“ → vorheriger Teil (L-E20).
-export const MAP_KEYS = new Set(['sets', 'warm', 'inputs', 'checks', 'timers', 'skip', 'swaps', 'fin', 'dur', 'more', 'added', 'pairs', 'restSel', 'switched']);
+// Item (L-E13), restSel: gewählte Pause je Item (L-E12), switched: Teil nach „Gerät wechseln“ → vorheriger Teil (L-E20),
+// omit: weggelassene Haken eines Dehn-Blocks (L-E27).
+export const MAP_KEYS = new Set(['sets', 'warm', 'inputs', 'checks', 'timers', 'skip', 'swaps', 'fin', 'dur', 'more', 'added', 'pairs', 'restSel', 'switched', 'omit']);
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 

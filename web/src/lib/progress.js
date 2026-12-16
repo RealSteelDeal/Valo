@@ -32,7 +32,7 @@ export function itemFraction(it, s = {}, now = Date.now()) {
 }
 
 /**
- * Fortschritt je Schritt und gesamt. s = laufende Einheit (sets, checks, timers, dur, skip).
+ * Fortschritt je Schritt und gesamt. s = laufende Einheit (sets, checks, timers, dur, skip, omit).
  * → { pct 0–1, steps: [{ id, weight, frac, done, skipped }], sets: { done, total }, done (Schritte), total (Schritte ohne weggelassene) }
  */
 export function sessionProgress(steps, s = {}, now = Date.now()) {
@@ -48,6 +48,8 @@ export function sessionProgress(steps, s = {}, now = Date.now()) {
 		let f = 0;
 		for (const it of st.items) {
 			if (s.skip?.[it.id]) continue;
+			// L-E27: weggelassener Rest eines Dehn-Blocks zählt nicht mehr mit (wie ein weggelassener Block)
+			if (it.type === 'check' && s.omit?.[it.id] && !s.checks?.[it.id]) continue;
 			const iw = itemWeight(it, s);
 			w += iw;
 			f += iw * itemFraction(it, s, now);

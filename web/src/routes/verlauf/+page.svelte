@@ -16,6 +16,7 @@
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
+	import { loadRefOf, volumeFactor } from '$lib/loadRef.js';
 	import { repRecords, recentRecords } from '$lib/records';
 	import { progress, pausedOf, pauseState, changePauses, revertPauses, startPause, extendPause, endPause, weekdayDay } from '$lib/progressField';
 	import { showAchievements, startCalm, feierLocked, avoidedKeys } from '$lib/achieve';
@@ -50,6 +51,7 @@
 	import { cardioJourney, changeText, journeyWhy, goalWhy, metricParts, GOAL_WEEKS } from '$lib/cardioJourney';
 	import { bodyLog } from '$lib/body';
 	import InfoButton from '$lib/InfoButton.svelte';
+	import Message from '$lib/Message.svelte';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import SessionList from '$lib/SessionList.svelte';
@@ -60,6 +62,7 @@
 	// Einheiten; /auswertung und /einheiten leiten hierher weiter (`legacyTarget`). Der Export liegt seit E2 unter
 	// Einstellungen → Daten (Konzept Einfach 3.0); `?tab=export` leitet dorthin.
 	const TABS = VERLAUF_TABS;
+	const VOL_NOTE_KEY = 'tl-vol-dumbbell';
 	// Hinweise nach dem Speichern bzw. Löschen (Segment „Einheiten“) gelten einmal, nicht nach einem Segmentwechsel
 	const NOTICE_PARAMS = ['gespeichert', 'geloescht', 'nachgetragen', 'aktivitaet'];
 	// Kennzahlen je Erfassungsart: [Feld, Knopf, Einheit, Überschrift]
@@ -240,7 +243,19 @@
 	// Auswahl (L-V01): nur trainierte; eine über den Link gewählte, noch nicht trainierte bleibt wählbar
 	const pickList = $derived(trainedEx.some((e) => e.key === exKey) ? trainedEx : [kraftEx.find((e) => e.key === exKey), ...trainedEx].filter(Boolean));
 	const exTracking = $derived(trackingOf(catalog.exercises.find((e) => e.key === exKey)));
-	const series = $derived(exerciseSeries(entries, exKey, exTracking));
+	// L-E06: bei Kurzhanteln zählt das Volumen beide Hanteln (G); einmal je Gerät der Hinweis auf die geänderte Rechnung
+	const exDumbbell = $derived(loadRefOf(catalog.exercises.find((e) => e.key === exKey)) === 'per_dumbbell');
+	const series = $derived(exerciseSeries(entries, exKey, exTracking, volumeFactor(exDumbbell ? 'per_dumbbell' : '')));
+	let volHelp = $state(false);
+	let volNote = $state(false);
+	$effect(() => {
+		if (!exDumbbell || !series.length || volNote) return;
+		try {
+			if (localStorage.getItem(VOL_NOTE_KEY)) return;
+			localStorage.setItem(VOL_NOTE_KEY, '1');
+		} catch { return; }
+		volNote = true;
+	});
 	const metrics = $derived(METRICS[exTracking] || METRICS.weight_reps);
 	// Meiste Wdh je Gewicht: höchstens 10 Zeilen sichtbar, der Rest aufklappbar
 	const repRows = $derived(repRecords(entries, exKey, exTracking));
@@ -757,7 +772,13 @@
 				<TipCard tip={exTip} compact class="sec-tip" />
 				{#if series.length}
 					<section>
-						<h3>{metricDef[3]}</h3>
+						{#if metricDef[0] === 'volume' && exDumbbell}
+							<div class="sthelp"><h3>{metricDef[3]}</h3><InfoButton small kind="info" title="So wird das Volumen gerechnet" controls="vol-help" bind:open={volHelp} /></div>
+							{#if volHelp}<p class="tl-bubble" id="vol-help"><b class="tl-bubble-title">So wird das Volumen gerechnet</b>Bei Kurzhanteln zählen beide Hanteln: kg je Hantel × 2 × Wiederholungen, ohne Aufwärmsätze. Von der App festgelegt.</p>{/if}
+							{#if volNote}<Message kind="info" text="Volumen zählt jetzt beide Hanteln." />{/if}
+						{:else}
+							<h3>{metricDef[3]}</h3>
+						{/if}
 						<LineChart
 							points={series.map((p) => ({ date: p.date, value: p[metricDef[0]], pending: p.pending }))}
 							label="{kraftEx.find((e) => e.key === exKey)?.name}: {metricDef[1]} über {series.length} Einheiten"

@@ -31,16 +31,16 @@ test('Mock wie Server: Protokoll nur über die Route, Einwilligung A nicht wider
 
 	for (const c of ['consent_log', 'invites', 'inviters']) expect((await call(`/api/collections/${c}/records`)).status).toBe(403);
 	const about = await call('/api/about');
-	expect(about.json).toMatchObject({ operator_ok: false, policy: 16, ip_header: true, host_backup_days: null });
+	expect(about.json).toMatchObject({ operator_ok: false, policy: 17, ip_header: true, host_backup_days: null });
 
 	expect((await call('/api/account/consent')).json.a).toMatchObject({ given: true, text: 'a1', source: 'register' });
-	expect((await call('/api/account/consent', 'POST', { kind: 'a', given: false, text: 'a1', policy: 16, source: 'settings' })).status).toBe(400);
-	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 16, source: 'onboarding' });
+	expect((await call('/api/account/consent', 'POST', { kind: 'a', given: false, text: 'a1', policy: 17, source: 'settings' })).status).toBe(400);
+	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 17, source: 'onboarding' });
 	expect(b.json.b).toMatchObject({ given: true, text: 'b1' });
-	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 16, source: 'settings' });
-	// Fassung 16 seit der Klarstellung „Wo“ (15. 12. 2026), 15 = verständlichere Texte (POLICY_VERSION in consent.js; 14 = laufende Einheit, 13 = Passkeys, 12 = Sicherung außerhalb, 11 = Melden, 10 = Monatsaufgabe, 9 = F8, 8 = ein Topf, 7 = EF-4,
+	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 17, source: 'settings' });
+	// Fassung 17 seit Ø Puls bei Aktivitäten (16. 12. 2026), 16 = Klarstellung „Wo“, 15 = verständlichere Texte (POLICY_VERSION in consent.js; 14 = laufende Einheit, 13 = Passkeys, 12 = Sicherung außerhalb, 11 = Melden, 10 = Monatsaufgabe, 9 = F8, 8 = ein Topf, 7 = EF-4,
 	// 6 = EF-3, 5 = EF-2, 4 = EF-1, 3 = F-E4): 0 und 17 ungültig, 15 veraltet
-	for (const [policy, code] of [[0, 'consent_policy'], [17, 'consent_policy'], [15, 'consent_policy_outdated']]) {
+	for (const [policy, code] of [[0, 'consent_policy'], [18, 'consent_policy'], [16, 'consent_policy_outdated']]) {
 		const r = await call('/api/account/consent', 'POST', { kind: 'b', given: false, text: 'b1', policy, source: 'settings' });
 		expect(r.status).toBe(400);
 		expect(r.json.data.policy.code).toBe(code);

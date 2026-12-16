@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '15.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '16.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -462,8 +462,7 @@ test('Fassung 15 (14. 12. 2026, verständlichere Texte, Prüfung K4/K9/K36): gle
 });
 
 test('Fassung 16 (15. 12. 2026, Bedienung B4, G30 A): „Wo“ vollständig, Einheiten statt Trainings, Passkey-Weg als Satz', () => {
-	assert.equal(POLICY_VERSION, 16);
-	assert.equal(POLICY_DATE, '2026-12-15');
+	assert.ok(POLICY_VERSION >= 16);
 	assert.match(POLICY_CHANGES[16].join(' '), /^Klarstellung, inhaltlich gleich/);
 	assert.match(POLICY_CHANGES[16].join(' '), /Neue Daten werden nicht gespeichert/);
 	// L-T73: „Wo“ nennt alles Unverschlüsselte (Einheiten mit Puls, Schulterwert und Notiz, sonstige Aktivitäten)
@@ -473,9 +472,21 @@ test('Fassung 16 (15. 12. 2026, Bedienung B4, G30 A): „Wo“ vollständig, Ein
 	for (const p of [CORE_POINTS[2], NEW_ACCOUNT_POINTS[2], LEGACY_PLAIN_REST]) assert.match(p, /^Einheiten mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten/);
 	// L-Z20: kein Pfad mit Pfeilen in der Änderungsliste der Fassung 13
 	assert.doesNotMatch(POLICY_CHANGES[13].join(' '), /→/);
+});
+
+test('Fassung 17 (16. 12. 2026, Bedienung C2, L-E40): Ø Puls bei sonstigen Aktivitäten benannt, nie in Mitteilungen oder Health', () => {
+	assert.equal(POLICY_VERSION, 17);
+	assert.equal(POLICY_DATE, '2026-12-16');
+	const ch = POLICY_CHANGES[17].join(' ');
+	assert.match(ch, /^Neu: Ø Puls bei sonstigen Aktivitäten/);
+	assert.match(ch, /unverschlüsselt am Server/);
+	assert.match(ch, /nie in Mitteilungen, in den Wochenrückblick oder nach Apple Health/);
+	// Kategorie und Speicherort nennen den Puls der Aktivität
+	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Körper und Puls').text, /bei einer sonstigen Aktivität selbst einträgst/);
+	assert.ok(ENCRYPTION.some((t) => t.includes('sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans) mit Puls und Notiz')));
 	// Go hält dieselbe Fassung
 	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
-	assert.match(go, /const PolicyVersion = 16\b/);
+	assert.match(go, /const PolicyVersion = 17\b/);
 });
 
 test('Seite Verschlüsselung (L-T63): Grenze des Unverschlüsselten vollständig und sichtbar, nur die Liste in einer Disclosure', async () => {

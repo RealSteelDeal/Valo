@@ -167,13 +167,16 @@ test('Cardio-Teile im Abschluss als Akkordeon (N19): Piktogramm, Teaser, „Ger�
 	await expect(part.locator('summary')).toContainText('Gerät wählen');
 	await part.locator('summary').click();
 	await part.getByRole('radio', { name: 'Rad', exact: true }).click();
-	await part.getByLabel(/^Ø Puls /).fill('128');
-	await part.getByLabel(/^Ø Puls /).blur();
 	await part.locator('summary').click();
 	await expect(part).not.toHaveAttribute('open', '');
 	await expect(part.locator('summary')).not.toContainText('Gerät wählen');
+	// L-E03: Ø Puls als offene Zeile unter dem Teil, nicht im Akkordeon; der Teaser nennt ihn nicht (keine Dublette)
+	const hr = page.getByLabel('Ø Puls Aufwärmen', { exact: true });
+	await expect(hr).toBeVisible();
+	await hr.fill('128');
+	await hr.blur();
 	// Trenner mit Leerzeichen auf beiden Seiten (Svelte kürzt Leerraum am Anfang eines {#if})
-	await expect(part.locator('summary .dc-teaser')).toHaveText(/^Rad · \d+ min · Ø Puls 128$/);
+	await expect(part.locator('summary .dc-teaser')).toHaveText(/^Rad · \d+ min$/);
 	await expect(part.locator('summary')).not.toContainText('♥');
 });
 

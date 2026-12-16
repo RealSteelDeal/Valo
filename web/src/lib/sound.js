@@ -31,7 +31,9 @@ export const speechSupported = () => !!globalThis.speechSynthesis && typeof glob
 /** Ende: zwei kurze hohe Töne; Vorwarnung: ein tieferer. `at`/`ms` in Millisekunden. */
 export const TONES = {
 	end: [{ f: 880, at: 0, ms: 150, gain: 0.3 }, { f: 880, at: 250, ms: 150, gain: 0.3 }],
-	warn: [{ f: 660, at: 0, ms: 100, gain: 0.2 }]
+	warn: [{ f: 660, at: 0, ms: 100, gain: 0.2 }],
+	// L-E27: Ende einer Halterunde beim Dehnen, das Signal vom Pausenende in klein (ein kurzer, leiser Ton)
+	hold: [{ f: 880, at: 0, ms: 120, gain: 0.15 }]
 };
 
 /** Vorwarnung fällig: nur bei Pausen/Timern ab 60 s (L-E01, G) und mit einem Rest in (2 s, 3 s]. */

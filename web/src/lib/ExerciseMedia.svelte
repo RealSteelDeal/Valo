@@ -1,18 +1,24 @@
 <script>
 	import { radioGroup } from './radioGroup.js';
 	// Übungsbild in der Übungshilfe (Hilfe-Sheet, Picker-Details): Strichzeichnung in der Textfarbe der App (SVG inline,
-	// currentColor), Bildfolge über „1 · 2 · 3“ durchschaltbar (kein automatisches Abspielen), bei Cardio-Übungen je
-	// Gerät (Chips unter dem Bild mit sichtbarer Beschriftung „Gerät im Bild“). Darunter Hinweis bei ähnlicher
-	// Ausführung, Kurz-Nachweis und der Nachweis des Bilds zum Aufklappen – ohne Seitenwechsel, weil das Bild nur in
-	// Sheets steht (Einheit, Nachtragen, Trainingsprofil); die Sammelseite liegt unter Einstellungen → „Über die App“.
+	// currentColor). Bildfolgen laufen von selbst in Schleife, 1 s je Stellung, harter Wechsel wie ein GIF (L-E36,
+	// Nutzerentscheidung 16. 12. 2026; vorher nur von Hand). Anhalten mit 1 Tipp auf Bild, Knopf oder Ziffer; bei
+	// „Bewegung reduzieren“ steht Bild 1 mit „Abspielen“; im Hintergrund bzw. außer Sicht ruht die Schleife (WCAG 2.2.2).
+	// Bei Cardio-Übungen je Gerät (Chips unter dem Bild mit sichtbarer Beschriftung „Gerät im Bild“). Darunter Hinweis
+	// bei ähnlicher Ausführung, Kurz-Nachweis der Folge (wechselt nicht je Bild) und der Nachweis zum Aufklappen. In der
+	// Einheit ohne Link (ein Seitenwechsel würde sie verlassen), sonst Link „Alle Bildnachweise“ zur Karte der Übung (L-E35).
 	// Ohne Bild bei globalen Übungen ein neutraler Platzhalter mit dem Symbol des Musters; eigene Übungen ohne Fläche.
 	import { onMount } from 'svelte';
-	import { mediaChoices, initialChoice, mediaUrl, creditLine, frameCredit, altText, loadSvg, cachedSvg, loadProblem } from './media.js';
+	import { mediaChoices, initialChoice, mediaUrl, sequenceCreditLine, frameCredit, altText, loadSvg, cachedSvg, loadProblem, FRAME_MS, nextFrame } from './media.js';
+	import { reducedMotion } from './motion.js';
 	import { patternOf } from './exercises.js';
 	import Segment from './Segment.svelte';
+	import { Button } from './components/ui/button';
 	import Chip from './Chip.svelte';
 	import Disclosure from './Disclosure.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Pause from '@lucide/svelte/icons/pause';
+	import Play from '@lucide/svelte/icons/play';
 	import ImageOff from '@lucide/svelte/icons/image-off';
 	import Footprints from '@lucide/svelte/icons/footprints';
 	import PersonStanding from '@lucide/svelte/icons/person-standing';
@@ -64,33 +70,87 @@
 		if (!svg) loadSvg(u).then((t) => { if (alive) svg = t; }).catch((e) => { if (alive) failed = loadProblem(e); });
 		return () => { alive = false; };
 	});
-	// Wieder Netz: ein fehlendes Bild gleich neu laden, ohne das Sheet zu schließen.
+	// Bildfolge (L-E36): alle Bilder der Folge beim Öffnen laden (wie beim Durchtippen, kein Vorab-Cache), erst dann
+	// läuft die Schleife, damit kein Wechsel auf ein noch leeres Bild fällt.
+	const frameCount = $derived(item ? item.frames.length : 0);
+	let ready = $state(false);
+	$effect(() => {
+		const urls = item ? item.frames.map(mediaUrl) : [];
+		attempt;
+		let alive = true;
+		ready = urls.length > 1 && urls.every((u) => cachedSvg(u));
+		if (urls.length > 1 && !ready) Promise.all(urls.map((u) => loadSvg(u))).then(() => { if (alive) ready = true; }).catch(() => {});
+		return () => { alive = false; };
+	});
+	let playing = $state(false);
+	let shown = $state(true); // Seite sichtbar und Bild im Blick
+	let pageVisible = true;
+	let inView = true;
+	let fig = $state();
+	let credOpen = $state(false);
+	const looping = $derived(playing && shown && ready && !failed && frameCount > 1);
+	$effect(() => {
+		if (!looping) return;
+		const n = frameCount;
+		const id = setInterval(() => { frameKey = nextFrame(frameKey, n); }, FRAME_MS);
+		return () => clearInterval(id);
+	});
+	// Nachweis aufgeklappt: anhalten, damit die Angaben zum gezeigten Bild stehen bleiben
+	$effect(() => { if (credOpen) playing = false; });
+	let linkAll = $state(false);
 	onMount(() => {
+		playing = !reducedMotion();
+		linkAll = location.pathname.replace(/\/+$/, '') !== '/einheit';
+		const update = () => { shown = pageVisible && inView; };
+		const onVis = () => { pageVisible = document.visibilityState !== 'hidden'; update(); };
+		document.addEventListener('visibilitychange', onVis);
+		let io;
+		if (fig && typeof IntersectionObserver === 'function') {
+			io = new IntersectionObserver((entries) => { inView = entries.some((e) => e.isIntersecting); update(); });
+			io.observe(fig);
+		}
+		// Wieder Netz: ein fehlendes Bild gleich neu laden, ohne das Sheet zu schließen.
 		const retry = () => { if (failed === 'offline') attempt++; };
 		window.addEventListener('online', retry);
-		return () => window.removeEventListener('online', retry);
+		return () => {
+			document.removeEventListener('visibilitychange', onVis);
+			io?.disconnect();
+			window.removeEventListener('online', retry);
+		};
 	});
 	function pickChoice(id) {
 		picked = id;
 		frameKey = 0;
 	}
+	const pause = () => { playing = false; };
+	function toggle() {
+		if (!playing) credOpen = false;
+		playing = !playing;
+	}
 </script>
 
 {#if item && frame}
-	<figure class="media" data-media={choice.dir}>
+	<figure class="media" data-media={choice.dir} bind:this={fig}>
 		<!-- Ohne Bild keine Rolle img: Sonst läse ein Screenreader die Zeichnung vor und nicht den Hinweis. -->
 		{#if failed}
 			<div class="stage off">
 				<p><ImageOff aria-hidden="true" />{failed === 'offline' ? 'Bild noch nicht geladen – es braucht einmal Netz.' : 'Bild gerade nicht verfügbar.'}</p>
 			</div>
 		{:else}
-			<div class="stage" role="img" aria-label={altText(choice.id === 'own' ? ex.name : choice.label, item, frame)} aria-busy={!svg}>
+			<!-- Tipp auf das Bild hält an (L-E36); per Tastatur über den Knopf „Anhalten“ daneben -->
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+			<div class="stage" role="img" aria-label={altText(choice.id === 'own' ? ex.name : choice.label, item, frame)} aria-busy={!svg} onclick={pause}>
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -- eigene SVG-Datei, über safeSvg (media.js) geprüft -->
 				{#if svg}{@html svg}{/if}
 			</div>
 		{/if}
 		{#if frameOptions.length > 1 && !failed}
-			<Segment class="frames" size="sm" label="Bild der Bildfolge" options={frameOptions} optionLabel={(o) => o.aria} bind:value={frameKey} />
+			<div class="seq">
+				<Segment class="frames" size="sm" label="Bild der Bildfolge" options={frameOptions} optionLabel={(o) => o.aria} bind:value={frameKey} onchange={pause} />
+				<Button variant="outline" class="playbtn" aria-label={playing ? 'Anhalten: Bildfolge' : 'Abspielen: Bildfolge'} onclick={toggle}>
+					{#if playing}<Pause aria-hidden="true" />Anhalten{:else}<Play aria-hidden="true" />Abspielen{/if}
+				</Button>
+			</div>
 		{/if}
 		{#if choices.length > 1}
 			<div class="devices">
@@ -104,9 +164,9 @@
 		{/if}
 		<figcaption>
 			{#if choice.note}<p class="similar">{choice.note}</p>{/if}
-			<p class="credit">{creditLine(item, frame)}</p>
+			<p class="credit">{sequenceCreditLine(item)}</p>
 			{#if credit}
-				<Disclosure summary="Bildnachweis" variant="info" class="credits">
+				<Disclosure summary="Bildnachweis" variant="info" class="credits" bind:open={credOpen}>
 					<div class="credbody">
 						<p>„{credit.title}“{credit.original ? ` (${credit.original})` : ''} von {credit.author} ({credit.source}){credit.ai ? ', KI-generiert' : ''}, {credit.license}.</p>
 						<a href={credit.url} target="_blank" rel="noopener">Quelle<ExternalLink aria-hidden="true" /></a>
@@ -116,8 +176,12 @@
 						{/if}
 						<p><b>Änderungen für die App:</b>{' '}{credit.changes}</p>
 						<a href={credit.licenseUrl} target="_blank" rel="noopener">Lizenz {credit.license}<ExternalLink aria-hidden="true" /></a>
-						<!-- kein Link: das Sheet liegt oft über der Einheit, ein Seitenwechsel würde sie verlassen -->
-						<p class="all">Alle Bildnachweise stehen in den Einstellungen unter „Über die App“.</p>
+						{#if linkAll}
+							<a class="all" href="/einstellungen/bildnachweise#m-{choice.dir}">Alle Bildnachweise</a>
+						{:else}
+							<!-- kein Link in der Einheit: ein Seitenwechsel würde sie verlassen (L-E35) -->
+							<p class="all">Alle Bildnachweise: Einstellungen, Über die App</p>
+						{/if}
 					</div>
 				</Disclosure>
 			{/if}
@@ -138,6 +202,10 @@
 	.stage.off { height: auto; min-height: 96px; }
 	.off p { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); text-align: center; }
 	.off :global(svg) { width: 24px; height: 24px; }
+	.stage { cursor: pointer; }
+	.seq { display: flex; gap: 8px; align-items: stretch; }
+	.seq :global(.frames) { flex: 1 1 auto; min-width: 0; }
+	.seq :global(.playbtn) { flex: none; min-height: var(--touch); height: auto; padding: 0 12px; }
 	.devices { display: grid; gap: 4px; }
 	.devlabel { font-size: var(--fs-md); color: var(--mute); }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -148,7 +216,7 @@
 	.credbody { display: grid; gap: 2px; padding-bottom: 4px; font-size: var(--fs-md); overflow-wrap: anywhere; }
 	.credbody a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; font-weight: 600; color: var(--info-ink); }
 	.credbody a :global(svg) { width: 16px; height: 16px; flex: none; }
-	.all { color: var(--mute); }
+	p.all { color: var(--mute); }
 	.empty { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 96px; background: var(--muted); color: var(--mute); border-radius: var(--radius-control); font-size: var(--fs-md); }
 	.empty :global(svg) { width: 28px; height: 28px; }
 </style>

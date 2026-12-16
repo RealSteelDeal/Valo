@@ -57,9 +57,11 @@
 	const errors = $derived(form ? validateActivity(form, Date.now()) : {});
 	const dirty = $derived(!!form && JSON.stringify(form) !== JSON.stringify(original));
 	const show = (k) => tried && errors[k];
+	let hrLeft = $state(false);
+	const showHr = $derived((tried || hrLeft) && !!errors.avg_hr);
 	// Aus den Fehlern abgeleitet: Sind alle behoben, verschwindet auch die Meldung in der Leiste (keine Fehlerfarbe ohne Fehler).
 	// Nennt die Felder (V16), in der Reihenfolge der Seite
-	const FIELD_NAMES = { started: 'Datum und Startzeit', duration_min: 'Dauer', type: 'Art', km: 'Strecke', intensity: 'Anstrengung', note: 'Notiz' };
+	const FIELD_NAMES = { started: 'Datum und Startzeit', duration_min: 'Dauer', type: 'Art', km: 'Strecke', avg_hr: 'Ø Puls', intensity: 'Anstrengung', note: 'Notiz' };
 	const invalidMsg = $derived(tried && Object.keys(errors).length ? `Bitte prüfen: ${Object.keys(FIELD_NAMES).filter((k) => errors[k]).map((k) => FIELD_NAMES[k]).join(', ')}.` : '');
 	const minutes = $derived(form ? parseNumber(form.duration_min) : null);
 	const energy = $derived(form && Number.isInteger(minutes) && minutes > 0 ? activityEnergy({ type: form.type, intensity: form.intensity, duration_min: minutes }, profile) : null);
@@ -227,6 +229,13 @@
 			</div>
 			{#if show('duration_min')}<small class="err">{errors.duration_min}</small>{/if}
 			{#if show('km')}<small class="err">{errors.km}</small>{/if}
+			<!-- L-E40: Ø Puls von der Uhr, optional; geprüft wie in der Einheit (30–230 /min) beim Verlassen und beim Speichern -->
+			<div class="two">
+				<label>Ø Puls (/min)
+					<input inputmode="numeric" bind:value={form.avg_hr} placeholder="optional" onblur={() => (hrLeft = true)} aria-invalid={showHr ? 'true' : undefined} />
+				</label>
+			</div>
+			{#if showHr}<small class="err">{errors.avg_hr}</small>{/if}
 
 			<div class="field">
 				<span id="aint-label">Anstrengung</span>

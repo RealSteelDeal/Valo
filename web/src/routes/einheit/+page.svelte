@@ -8,7 +8,7 @@
 	import { liveState, lastInput } from '$lib/liveGate.js';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { goto } from '$app/navigation';
-	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad, routines } from '$lib/data';
+	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, breakHold, warmupSets, dropLoad, routines } from '$lib/data';
 	import { nextPlanned, nextLine, weekDays } from '$lib/today';
 	import { parsePbDate } from '$lib/legacy.js';
 	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT } from '$lib/outbox';
@@ -26,7 +26,7 @@
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush, pushSupport, deviceEnabled, permission, enablePush } from '$lib/push';
 	import { restTitle, timerMessage } from '$lib/notifyText.js';
 	import Message from '$lib/Message.svelte';
-	import { activitiesFor, activityFields, cardFields, cardioDetails, detailLabel, lastSuggestion, applySuggestion, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
+	import { activitiesFor, activityFields, cardFields, splitFields, cardioDetails, detailLabel, lastSuggestion, applySuggestion, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
 	import { cardioParts, partsOf, findCardioRecords, lastCardioValues } from '$lib/cardioStats';
 	import { cardioFeedback, todayNudge } from '$lib/cardioFeedback';
 	import { rpeLabel } from '$lib/metrics';
@@ -48,6 +48,7 @@
 	import WarmupRow from '$lib/WarmupRow.svelte';
 	import DropSheet from '$lib/DropSheet.svelte';
 	import PlateSheet from '$lib/PlateSheet.svelte';
+	import HoldTimer from '$lib/HoldTimer.svelte';
 	import GearSheet from '$lib/GearSheet.svelte';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import TrendingDown from '@lucide/svelte/icons/trending-down';
@@ -73,7 +74,7 @@
 	import { swapSuggestions } from '$lib/swap.js';
 	import { homeAvailable } from '$lib/gear.js';
 	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, editsLine } from '$lib/liveEdit.js';
-	import { loadLabel, loadUnit, defaultStepFor, loadRefOf } from '$lib/loadRef.js';
+	import { loadLabel, loadUnit, defaultStepFor, loadRefOf, volumeFactor } from '$lib/loadRef.js';
 	import { suspiciousSet } from '$lib/suspicious.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
@@ -116,7 +117,7 @@
 	import { celebrationAllowed, play, moments, glowOnce, fillFrom, drawIcon, pressWave, recordShine, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
-	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, timerRan, timerOver, overQuestion, migrateParts, skippable, partPrefill, partWindows, phaseOf, roleOf, CARDIO_BLOCK } from '$lib/sections';
+	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, timerRan, timerOver, overQuestion, migrateParts, skippable, partPrefill, prefillDevice, partWindows, phaseOf, roleOf, CARDIO_BLOCK } from '$lib/sections';
 	import Chip from '$lib/Chip.svelte';
 
 	const catalog = cachedCatalog();
@@ -156,6 +157,7 @@
 	let plusWhyOpen = $state(null); // Item-ID: Blase „+“, solange dort nichts geht
 	// Timer-Karte (E8): Aktivität und Dauer erst nach „Ändern“ bzw. „Anpassen“
 	let actsOpen = $state({});
+	let moreOpen = $state({}); // L-E18: „Weitere Werte“ je Cardio-Teil aufgeklappt
 	let durOpen = $state({});
 	// Spiegel der Kontofelder (nicht reaktiv): Markierung Meiden/Klären am Namen, Sichtbarkeit der Tipp-Zeile
 	let coachV = $state(coach.get());
@@ -179,7 +181,8 @@
 		const pr = prog.steps[i];
 		const live = sets.filter((x) => !dropped(x));
 		const off = st.items.length - st.items.filter((x) => !dropped(x)).length;
-		const sub = [crumbName(st, titleOf(st)), live.length ? `${live.reduce((a, x) => a + setsOf(x).length, 0)}/${live.reduce((a, x) => a + x.sets, 0)} Sätze` : '', pr.skipped ? 'weggelassen' : off ? `${off} weggelassen` : '', !pr.skipped && stepDone(st) ? 'erledigt' : ''].filter(Boolean).join(' · ');
+		const left = st.items.filter(omitted);
+		const sub = [crumbName(st, titleOf(st)), live.length ? `${live.reduce((a, x) => a + setsOf(x).length, 0)}/${live.reduce((a, x) => a + x.sets, 0)} Sätze` : '', pr.skipped ? 'weggelassen' : off ? `${off} weggelassen` : '', !pr.skipped && left.length ? `${left.map((x) => x.name).join(', ')} nicht gemacht` : '', !pr.skipped && !left.length && stepDone(st) ? 'erledigt' : ''].filter(Boolean).join(' · ');
 		const j = pr.skipped ? -1 : prog.steps.findIndex((x, k) => k > i && !x.skipped);
 		return {
 			id: st.id,
@@ -229,10 +232,14 @@
 	// Cardio-Werte: Vorschlag „Zuletzt …“ aus dem letzten Teil am selben Gerät (nichts wird still übernommen)
 	const pastCardio = $derived(cardioParts(pastEntries));
 	const lastCardio = $derived.by(() => (pastCardio, new Map()));
+	function lastValuesOf(device) {
+		if (!device) return null;
+		if (!lastCardio.has(device)) lastCardio.set(device, lastCardioValues(pastCardio, device));
+		return lastCardio.get(device);
+	}
 	function suggestionFor(p, fields) {
 		if (!p?.device) return null;
-		if (!lastCardio.has(p.device)) lastCardio.set(p.device, lastCardioValues(pastCardio, p.device));
-		return lastSuggestion(p.device, p, lastCardio.get(p.device), fields);
+		return lastSuggestion(p.device, p, lastValuesOf(p.device), fields);
 	}
 	// Anstoß „Ziel heute“ am Hauptteil: aus dem letzten Mal am selben Gerät (G); nicht ohne „Erfolge zeigen“, bei
 	// gesperrtem Trainingsprofil oder offener ärztlicher Klärung
@@ -350,7 +357,9 @@
 	// L-E11: einzelne Übung „Heute weglassen“ (s.skip je Item-ID, nur solange kein Arbeitssatz erfasst ist)
 	const dropped = (it) => !!s?.skip?.[it.id];
 	const isDone = (it) =>
-		skipped(it.block) || dropped(it) ? true : it.type === 'sets' ? setsOf(it).length >= it.sets : it.type === 'check' ? !!s.checks[it.id] : !!s.checks[it.id] || timerLeft(timer(it), now) <= 0;
+		skipped(it.block) || dropped(it) ? true : it.type === 'sets' ? setsOf(it).length >= it.sets : it.type === 'check' ? !!s.checks[it.id] || omitted(it) : !!s.checks[it.id] || timerLeft(timer(it), now) <= 0;
+	// L-E27: „Rest weglassen“ lässt Erledigtes stehen und nur die offenen Haken weg (`s.omit[itemId]`, nicht gemacht)
+	const omitted = (it) => !!s?.omit?.[it.id] && !s.checks[it.id];
 	const stepDone = (st) => !!st && st.items.every(isDone);
 	// Offene Schritte beim Beenden beim Namen nennen statt Items zu zählen (Haken und Timer sind keine Übungen; UX-Prüfung E10)
 	// Name beginnt mit dem sichtbaren „Satz n“ und nennt danach, was auf dem Knopf steht (WCAG 2.5.3)
@@ -518,7 +527,6 @@
 	// Ein Hinweis je Karte: erst Steigerung (letztes Mal), sonst Rückstufung (letzte zwei Einheiten).
 	// L-E38 (F) Faustregel, fachlich nicht geprüft: liegt die letzte Einheit der Übung über 14 Tage zurück, statt der
 	// Steigerung „Nach 3 Wochen Pause: erst mit 60 kg“ (letztes Gewicht). Ob zurückgestuft wird, entscheidet Lukas mit Quelle.
-	const LONG_BREAK_DAYS = 14; // (F)
 	const breakDays = (key) => {
 		const d = exerciseHistory(pastEntries, key, 1)[0]?.date;
 		return d ? Math.floor((Date.now() - d.getTime()) / 86400000) : 0;
@@ -526,9 +534,7 @@
 	const hintFor = (it) => {
 		if (it.type !== 'sets') return null;
 		const h = loadHint(last[it.key], recentOf(it.key), it.reps, { tracking: it.tracking, step: stepOf(it.key), next: (from, min) => nextLoad(from, min, { key: it.key, plates: plateCfg, steps: stepCfg }) });
-		const days = breakDays(it.key);
-		if (h && !h.type && !h.assisted && days > LONG_BREAK_DAYS) return { ...h, type: 'hold', kg: h.from, weeks: Math.round(days / 7) };
-		return h;
+		return breakHold(h, breakDays(it.key));
 	};
 	function applyHint(it, h) {
 		const inp = s.inputs[it.key];
@@ -557,7 +563,7 @@
 		h.type === 'down' ? [h.assisted ? 'Mehr Unterstützung:' : 'Leichter:', `${fmtKg(h.kg)}\u00a0kg`]
 		: h.type === 'time' ? ['Länger halten:', `${h.seconds}\u00a0s`]
 		: h.type === 'reps' ? [h.why === 'step' ? 'Erst mehr Wdh:' : 'Mehr Wdh:', `Ziel ${h.reps}`]
-		: h.type === 'hold' ? [`Nach ${h.weeks > 1 ? `${h.weeks} Wochen` : '2 Wochen'} Pause: erst mit`, `${fmtKg(h.kg)}\u00a0kg`]
+		: h.type === 'hold' ? [`Nach ${h.weeks} Wochen Pause: erst mit`, `${fmtKg(h.kg)}\u00a0kg`]
 		: [h.assisted ? 'Weniger Unterstützung:' : 'Steigern auf', `${fmtKg(h.kg)}\u00a0kg`];
 	// ACSM 2009: +2–10 % Last, wenn 1–2 Wdh über der gewünschten Zahl gehen
 	const hintWhy = (h) =>
@@ -937,12 +943,14 @@
 		if (sections.every((x) => s.fin.parts[x.id])) return;
 		let lastDev = {};
 		try { lastDev = JSON.parse(localStorage.getItem(CARDIO_LAST)) || {}; } catch { /* leer */ }
-		// Reihenfolge: Vorgabe des Blocks, sonst zuletzt gewählt (tl-cardio-last), sonst leer.
+		// Reihenfolge (L-E18, wie beim Nachtragen): Vorgabe des Blocks, Gerät derselben Rolle aus der letzten Einheit dieser
+		// Routine, zuletzt gewählt (tl-cardio-last), zuletzt genutzt in dieser Rolle, sonst leer.
 		// s.fin.device/s.fin.cardio stammen aus sehr alten laufenden Einheiten.
 		for (const x of sections) {
 			if (s.fin.parts[x.id]) continue;
 			const first = !sections.some((y) => y.phase === x.phase && sections.indexOf(y) < sections.indexOf(x));
 			const pre = partPrefill(itemOf(x.id), lastDev);
+			pre.device = prefillDevice(itemOf(x.id), { routineId: plan.tplId, history: pastEntries, last: lastDev }).device;
 			if (x.role === 'main' && first && s.fin.device && !itemOf(x.id)?.cardio?.activity) pre.device = s.fin.device;
 			s.fin.parts[x.id] = { ...pre, minutes: x.phase === 'ausdauer' && first ? s.fin.cardio ?? '' : '', avg_hr: '' };
 		}
@@ -1018,6 +1026,23 @@
 	// Schon erfasste Arbeitssätze zählen und werden gespeichert: ein Block damit lässt sich nicht mehr weglassen, sonst
 	// widersprächen sich Sätze x/y, `sets_planned` und die Plan-Spur (Korrektur A20).
 	const begun = (blockId) => items.some((x) => x.block === blockId && (s.sets[x.id]?.length || 0) > 0);
+	const checkedIn = (blockId) => items.some((x) => x.block === blockId && x.type === 'check' && s.checks[x.id]);
+	const omittedIn = (blockId) => items.some((x) => x.block === blockId && x.type === 'check' && omitted(x));
+	/** Nach dem ersten Haken: nur die offenen Haken des Blocks weglassen bzw. „Doch machen“ (M-09, L-E27). */
+	function toggleOmit(blockId) {
+		const open = items.filter((x) => x.block === blockId && x.type === 'check' && !s.checks[x.id]);
+		const on = !omittedIn(blockId);
+		if (!s.omit) s.omit = {};
+		for (const x of open) {
+			if (on) s.omit[x.id] = true;
+			else delete s.omit[x.id];
+		}
+		if (on) {
+			const i = steps.findIndex((st) => st.blockId === blockId && st.items.some((x) => open.includes(x)));
+			if (i >= 0) startTransition(i);
+		}
+		persist();
+	}
 	function toggleSkip(blockId) {
 		if (!s.skip?.[blockId] && begun(blockId)) return;
 		if (!s.skip) s.skip = {};
@@ -1027,7 +1052,8 @@
 	}
 	function pick(id, device) {
 		s.fin.parts[id].device = s.fin.parts[id].device === device ? '' : device;
-		actsOpen[id] = true; // die Auswahl bleibt unter dem Finger stehen, statt nach dem Tipp zuzuklappen
+		// L-E18: nach der Wahl klappt die Liste zu auf „Crosstrainer · Ändern“, Start steht wieder im ersten Blick
+		actsOpen[id] = !s.fin.parts[id].device;
 		persist();
 	}
 
@@ -1435,11 +1461,14 @@
 		const r = loadFor(kg, setup, plateCfg.avail);
 		if (!r.exact) return `${kgIn(kg)} kg nicht genau – Scheiben`;
 		if (!r.perSide.length) return 'Ohne Scheiben';
+		if (perDumbbell(it)) return `An jedem Ende ${perSideText(r.perSide)}`;
 		return `${setup.sides === 1 ? 'Scheiben' : 'Je Seite'} ${perSideText(r.perSide)}`;
 	}
+	// L-E06: bei Kurzhanteln rechnet der Scheibenrechner je Hantel („an jedem Ende“, Griff statt Stange)
+	const perDumbbell = (it) => loadRefOf(exByKey[it.key] ?? it, it.tracking) === 'per_dumbbell';
 	function openPlates(it) {
 		closeToast();
-		plateFor = { it, name: it.name, kg: s.inputs[it.key].kg, setup: setupOf(it.key) };
+		plateFor = { it, name: it.name, kg: s.inputs[it.key].kg, setup: setupOf(it.key), dumbbell: perDumbbell(it) };
 	}
 	function applyPlates(kg) {
 		s.inputs[plateFor.it.key].kg = kgIn(kg);
@@ -1645,7 +1674,8 @@
 				for (const d of x.drops || []) add(it.key, d, 'drop');
 			}
 		}
-		const volume = sets.filter(countsToVolume).reduce((a, x) => a + x.kg * x.reps, 0);
+		// L-E06: bei Kurzhanteln zählen beide Hanteln
+		const volume = sets.filter(countsToVolume).reduce((a, x) => a + x.kg * x.reps * volumeFactor(loadRefOf(exByKey[x.key] ?? {})), 0);
 		initParts();
 		const cardio = [];
 		const lastDev = {};
@@ -1964,9 +1994,16 @@
 				{:else if bh && firstOfBlock(stepIdx)}<p class="bhint">{bh}</p>{/if}
 				{#if skippable(blocks.find((b) => b.id === cur.blockId), plan.kind) && (skipped(cur.blockId) || !begun(cur.blockId))}
 					{@const sb = blocks.find((b) => b.id === cur.blockId)}
-					<div class="skip" class:on={skipped(cur.blockId)}>
-						<span>{skipped(cur.blockId) ? 'Heute weggelassen.' : 'Heute knapp?'}</span>
-						<button onclick={() => toggleSkip(cur.blockId)}>{skipped(cur.blockId) ? 'Doch machen' : 'Weglassen'}</button>
+					{@const partly = !skipped(cur.blockId) && (checkedIn(cur.blockId) || omittedIn(cur.blockId))}
+					<div class="skip" class:on={skipped(cur.blockId) || omittedIn(cur.blockId)}>
+						{#if partly}
+							<!-- L-E27: nach dem ersten Haken bleibt Erledigtes stehen, nur der Rest wird weggelassen (M-09) -->
+							<span>{omittedIn(cur.blockId) ? 'Rest heute weggelassen.' : 'Heute knapp?'}</span>
+							<button onclick={() => toggleOmit(cur.blockId)}>{omittedIn(cur.blockId) ? 'Doch machen' : 'Rest weglassen'}</button>
+						{:else}
+							<span>{skipped(cur.blockId) ? 'Heute weggelassen.' : 'Heute knapp?'}</span>
+							<button onclick={() => toggleSkip(cur.blockId)}>{skipped(cur.blockId) ? 'Doch machen' : 'Weglassen'}</button>
+						{/if}
 					</div>
 					<!-- Vorbereitung weggelassen: sichtbar warnen wie „Wenig Zeit?“ (Nie verstecken; UX-Prüfung E20) -->
 					{#if skipped(cur.blockId) && sb?.type === 'check'}<Message kind="warning" box class="prepwarn" text="{sb.name} fällt heute weg. Sie steht in deinem Plan, weil sie dich auf die Übungen vorbereitet – wenn es zeitlich geht, lieber kurz machen." />{/if}
@@ -1990,7 +2027,9 @@
 									<!-- mit nächstem Schritt: tauschen, solange noch kein Satz erfasst ist (UX-Prüfung E24) -->
 									{#if flag && flagOpen[it.id]}<div class="tl-bubble flagbub" id="flag-{it.id}"><p>{flag.tone === 'avoid' ? `${flag.text}: steht in deinem Trainingsprofil.` : flag.title}</p>{#if !setsOf(it).length}<button class="tl-textbtn" onclick={() => { flagOpen[it.id] = false; openSwap(it); }}>Alternative wählen</button>{/if}</div>{/if}
 								{:else if it.type === 'check' && (it.hold || it.reps)}
-									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold} s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}${dh.side ? ' je Seite' : ''}`}</p>
+									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold} s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}${dh.side ? ' je Seite' : ''}`}{#if omitted(it)}{' · '}<b class="omit">nicht gemacht</b>{/if}</p>
+								{:else if omitted(it)}
+									<p class="plan"><b class="omit">nicht gemacht</b></p>
 								{/if}
 							</div>
 							{#if it.type === 'timer' && s.fin.parts?.[it.id]?.device}
@@ -2010,6 +2049,7 @@
 								<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {it.name}" onclick={() => openMore(it)}><Ellipsis /></button>
 							{/if}
 							{#if it.type === 'check' && !dropped(it)}
+								{#if it.hold}<HoldTimer {it} done={!!s.checks[it.id] || omitted(it)} ondone={() => { if (!s.checks[it.id]) toggleCheck(it); }} />{/if}
 								<button class="box chk" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt: {it.name}" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 							{/if}
 						</div>
@@ -2188,11 +2228,17 @@
 									{#if sug}
 										<p class="lastline" data-last={it.id}><span>Zuletzt: {sug.text}</span><button class="tl-textbtn" aria-label="Übernehmen: Werte von zuletzt, {label}" onclick={() => takeSuggestion(p, sug)}>Übernehmen</button></p>
 									{/if}
-									<div class="nums">
-										{#each cf as f (f)}
+									<!-- L-E18: nach dem Start Ø Puls und die zwei zuletzt genutzten Werte, der Rest hinter „Weitere Werte (n)“ -->
+									{@const split = ranTimer(it) ? splitFields(cf, p, lastValuesOf(p.device)) : { shown: cf, more: [] }}
+									{@const showMore = !!moreOpen[it.id] || !split.more.length}
+									<div class="nums" id="nums-{it.id}">
+										{#each showMore ? cf : split.shown as f (f)}
 											<label>{detailLabel(f, p.device)} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{detailLabel(f, p.device)} {label}" /></label>
 										{/each}
 									</div>
+									{#if split.more.length && !moreOpen[it.id]}
+										<button class="tl-textbtn morevals" aria-expanded="false" aria-controls="nums-{it.id}" aria-label="Weitere Werte ({split.more.length}): {label}" onclick={() => (moreOpen[it.id] = true)}>Weitere Werte ({split.more.length})</button>
+									{/if}
 									{@const hf = zone2Block(it) ? briskHintField(p.device) : null}
 									{#if hf && cf.includes(hf) && BRISK_MEASURE[p.device].every((f) => !Number(p[f]))}<p class="hintline" data-brisk-hint={it.id}>{briskHint(p.device)}</p>{/if}
 								{/if}
@@ -2320,7 +2366,7 @@
 							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device || !(partMinutes(id) > 0) ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(plannedOnly(id) ? [{ text: 'Minuten prüfen', tone: 'info' }] : []), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan} min?`, tone: 'info' }] : [])]}>
 								{#snippet lead()}<ActivityIcon key={p.device || 'gemischt'} />{/snippet}
 								<!-- Nicht gemacht (0 min) ohne Handlungsaufforderung: gespeichert werden nur Teile mit Minuten (UX-Prüfung E21) -->
-								{#snippet teaser()}{#if !(partMinutes(id) > 0) && !p.device}nicht gemacht{:else}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{/if}{#if plannedOnly(id)}{' '}(geplant, Timer lief nicht){/if}{#if p.avg_hr}{' · '}Ø Puls {p.avg_hr}{/if}{/snippet}
+								{#snippet teaser()}{#if !(partMinutes(id) > 0) && !p.device}nicht gemacht{:else}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{/if}{#if plannedOnly(id)}{' '}(geplant, Timer lief nicht){/if}{/snippet}
 								<div class="partbody">
 									{#if oq}
 										<div class="overq" data-overq={id}>
@@ -2342,7 +2388,6 @@
 										{#each activityFields(p.device) as f (f)}
 											<label>{detailLabel(f, p.device)} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{detailLabel(f, p.device)} {label}" /></label>
 										{/each}
-										<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="optional" /></label>
 									</div>
 									{#each [suggestionFor(p)].filter(Boolean) as fsug (fsug.text)}
 										<p class="lastline" data-last={id}><span>Zuletzt: {fsug.text}</span><button class="tl-textbtn" aria-label="Übernehmen: Werte von zuletzt, {label}" onclick={() => takeSuggestion(p, fsug)}>Übernehmen</button></p>
@@ -2350,6 +2395,12 @@
 									{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="Gerät entfernen: {label}">Gerät entfernen</button>{/if}
 								</div>
 							</Disclosure>
+							<!-- L-E03: Puls je Teil offen unter der Zeile (nicht im Akkordeon): gespeicherter Wert bzw. leeres Feld -->
+							{#if partMinutes(id) > 0 || p.device}
+								<div class="parthr" data-parthr={id}>
+									<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="vom Gerät" /><span class="mute">/min</span></label>
+								</div>
+							{/if}
 						{/if}
 					{/each}
 				{/if}
@@ -2754,7 +2805,7 @@
 	.hintline { margin: 0; font-size: var(--fs-sm); color: var(--mute); }
 	.hrfield { display: grid; gap: 4px; margin: 6px 0; }
 	.hrfield label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); }
-	.hrfield input { width: 6em; min-height: var(--control-h); }
+	.hrfield input { width: 8em; /* Platzhalter „vom Gerät“ ganz lesbar */ min-height: var(--control-h); }
 	.hrfield.due input { border-color: var(--primary); border-width: 2px; }
 	.loadlbl { margin: 0 0 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--mute); }
 	.endline { margin: 0; }
@@ -2879,6 +2930,7 @@
 	.st :global(svg) { width: 20px; height: 20px; }
 	.box { width: 52px; height: 52px; padding: 0; font: 700 22px var(--disp); border-width: 2px; }
 	.box.chk { width: 44px; height: 44px; flex: none; }
+	.omit { color: var(--mute); font-weight: 600; }
 	.box[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
 	.dur { display: grid; grid-template-columns: 52px 52px minmax(0, 1fr) 52px 52px; gap: 6px; align-items: center; margin-top: 10px; }
 	.dur button { min-height: 44px; padding: 0; font-variant-numeric: tabular-nums; }
@@ -2908,6 +2960,11 @@
 	.fin :global(.fin-sh) { --sv-size: 34px; }
 	.finacc :global(.act-ico) { width: 22px; height: 22px; }
 	.partbody { display: grid; gap: 10px; }
+	.parthr { padding: 0 14px 10px 58px; }
+	.parthr label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--mute); }
+	.parthr input { width: 8em; min-height: var(--control-h); text-align: center; font-weight: 600; color: var(--ink); }
+	.finacc > .parthr + :global(.disclosure) { border-top: 1px solid var(--border); }
+	.morevals { justify-self: start; margin-top: 2px; }
 	.overq { display: grid; gap: 8px; }
 	.overq p { margin: 0; font-size: var(--fs-md); }
 	.overopts { display: flex; flex-wrap: wrap; gap: 8px; }

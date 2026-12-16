@@ -37,3 +37,12 @@ export function defaultStepFor(ex, tracking) {
 	if (g.includes('kettlebell') && !g.includes('kurzhantel')) return 4;
 	return 2.5;
 }
+
+/**
+ * Volumen je Bezug (L-E06, (G) von der App festgelegt, fachlich nicht geprüft): bei „je Hantel“ zählen beide Hanteln,
+ * also ×2; sonst die eingetragenen kg. Gilt überall, wo Volumen erscheint (Einheit, Bearbeiten, Verlauf je Übung).
+ */
+export const volumeFactor = (ref) => (ref === 'per_dumbbell' ? 2 : 1);
+
+/** Volumen (Σ kg × Wdh × Faktor) einer schon gefilterten Satzliste; Sätze ohne Werte zählen nicht. */
+export const setsVolume = (sets, factor = 1) => sets.reduce((a, s) => a + (Number.isFinite(s.kg * s.reps) ? s.kg * s.reps * factor : 0), 0);
