@@ -23,7 +23,11 @@
 	import ActivityRow from '$lib/ActivityRow.svelte';
 	import MonthCalendar from '$lib/MonthCalendar.svelte';
 	import Segment from '$lib/Segment.svelte';
-	import { readListView, writeListView } from '$lib/monthCalendar.js';
+	import { readListView, writeListView, readListRoutine, writeListRoutine, routineChoices, filterRows, lastLine } from '$lib/monthCalendar.js';
+	import BottomSheet from '$lib/BottomSheet.svelte';
+	import Chip from '$lib/Chip.svelte';
+	import { radioGroup } from '$lib/radioGroup.js';
+	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
 	// `cache`: Server-Stand je Seitenaufruf von /verlauf (Abrufe als Promises), damit ein Segmentwechsel nicht neu lädt
@@ -52,6 +56,9 @@
 	let staleAt = $state('');
 	// „Liste | Kalender“ (L-W01, G38 A): Vorgabe Liste, Wahl je Gerät
 	let view = $state(readListView());
+	// Filter nach Routine (L-W01, GP-30): über Liste und Kalender, Wahl je Gerät; der Knopf heißt wie die Wahl
+	let routineV = $state(readListRoutine());
+	let filterOpen = $state(false);
 
 	/** Server-Einheiten und ihre Kennzahlen aus dem Auswertungs-Cache (ohne Netz). */
 	function fromCache() {
@@ -70,6 +77,8 @@
 	const metaOf = (r) => [r.rpe ? `Anstrengung ${r.rpe}/10` : '', r.shoulder != null ? `Schulter ${r.shoulder}` : ''].filter(Boolean).join(' · ');
 	const fallbackName = (kind) => (kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 	const tplName = (s) => s.title || catalog.templates.find((t) => t.id === s.template)?.name || fallbackName(s.kind);
+	/** Routine einer wartenden bzw. eben hochgeladenen Einheit: ID, sonst über den Schlüssel der Vorlage. */
+	const tplIdOf = (x) => x.tplId || (x.tplKey && catalog.templates.find((t) => t.key === x.tplKey)?.id) || '';
 
 	const flat = $derived.by(() => {
 		const pendingIds = new Set(outbox.map((o) => o.client_id));
@@ -78,6 +87,7 @@
 				href: `/einheiten/bearbeiten?id=${encodeURIComponent(s.id)}&von=verlauf`,
 				started: new Date(s.started.replace(' ', 'T')),
 				name: tplName(s),
+				routine: s.template || '',
 				duration: s.duration_min,
 				line: summaryParts({ kind: s.kind, sets: stats[s.id]?.sets, setsPlanned: s.sets_planned, zone2: stats[s.id]?.zone2, kcal: stats[s.id] && kcalOf(s.kind, s.duration_min, stats[s.id].cardio, s.prep_done) }),
 				rpe: s.rpe,
@@ -93,6 +103,7 @@
 					href: `/einheiten/bearbeiten?id=${encodeURIComponent(u.sessionId)}&von=verlauf`,
 					started: new Date(u.session.started),
 					name: u.session.title || catalog.templates.find((t) => (u.tplId ? t.id === u.tplId : t.key === u.tplKey))?.name || fallbackName(u.session.kind),
+					routine: tplIdOf(u),
 					duration: u.session.duration_min,
 					line: summaryParts({ kind: u.session.kind, ...pendingStats(u), setsPlanned: u.session.sets_planned, kcal: kcalOf(u.session.kind, u.session.duration_min, u.cardio, u.session.prep_done) }),
 					rpe: u.session.rpe,
@@ -106,6 +117,7 @@
 				href: `/einheiten/bearbeiten?pending=${encodeURIComponent(o.client_id)}&von=verlauf`,
 				started: new Date(o.session.started),
 				name: o.session.title || catalog.templates.find((t) => (o.tplId ? t.id === o.tplId : t.key === o.tplKey))?.name || o.tplKey || fallbackName(o.session.kind),
+				routine: tplIdOf(o),
 				duration: o.session.duration_min,
 				line: summaryParts({ kind: o.session.kind, ...pendingStats(o), setsPlanned: o.session.sets_planned, kcal: kcalOf(o.session.kind, o.session.duration_min, o.cardio, o.session.prep_done) }),
 				rpe: o.session.rpe,
@@ -124,9 +136,18 @@
 		].sort((a, b) => b.started - a.started);
 		return list;
 	});
+	const choices = $derived(routineChoices(flat, Object.fromEntries(catalog.templates.map((t) => [t.id, t.name]))));
+	// Eine gemerkte Routine ohne Einheiten (z. B. alle gelöscht) gilt als „Alle Routinen“
+	const picked = $derived(choices.find((c) => c.key === routineV) ?? null);
+	const shown = $derived(picked ? filterRows(flat, picked.key) : flat);
+	function pickRoutine(key) {
+		routineV = key;
+		writeListRoutine(key);
+		filterOpen = false;
+	}
 	const rows = $derived.by(() => {
 		const months = [];
-		for (const r of flat) {
+		for (const r of shown) {
 			const label = r.started.toLocaleDateString('de-AT', { month: 'long', year: 'numeric' });
 			if (months.at(-1)?.label !== label) months.push({ label, rows: [] });
 			months.at(-1).rows.push(r);
@@ -228,8 +249,14 @@
 		<StartEmpty icon={ListChecks} title="Noch keine Einheiten" text="Starte deine erste Einheit oder trag eine vergangene nach." size="large" card class="slist-empty" data-empty="" />
 	{:else}
 		<Segment options={[{ key: 'liste', label: 'Liste' }, { key: 'kalender', label: 'Kalender' }]} bind:value={view} label="Ansicht" size="sm" class="lview" onchange={writeListView} />
+		{#if choices.length > 1}
+			<div class="filter" data-routine-filter>
+				<button type="button" class="fbtn" class:on={!!picked} aria-haspopup="dialog" onclick={() => (filterOpen = true)}><ListFilter aria-hidden="true" />{picked ? picked.label : 'Alle Routinen'}</button>
+				{#if picked}<small class="flast">{lastLine(picked.last)}</small>{/if}
+			</div>
+		{/if}
 		{#if view === 'kalender'}
-			<MonthCalendar rows={flat} />
+			<MonthCalendar rows={shown} />
 		{:else}
 		{#each rows as m (m.label)}
 			<section>
@@ -260,12 +287,29 @@
 	{/if}
 </div>
 
+<BottomSheet open={filterOpen} onclose={() => (filterOpen = false)} cancel title="Routine wählen">
+	<div class="fchoices" role="radiogroup" aria-label="Routine" use:radioGroup={{ follow: false }}>
+		<Chip checked={!picked} glow={false} onclick={() => pickRoutine('')}>Alle Routinen</Chip>
+		{#each choices as c (c.key)}
+			<Chip checked={picked?.key === c.key} glow={false} onclick={() => pickRoutine(c.key)}>{c.label}</Chip>
+		{/each}
+	</div>
+	<p class="mute fhint">Gilt für Liste und Kalender. Sonstige Aktivitäten stehen nur unter „Alle Routinen“.</p>
+</BottomSheet>
+
 <style>
 	:global(.notice) { margin-top: 14px; font-weight: 600; }
 	:global(.slist-skel), :global(.slist-empty) { margin-top: var(--section-gap); }
 	section { margin-top: var(--section-gap); }
 	.sessions :global(.lview) { margin-top: var(--section-gap); }
 	.month { margin: 0 0 8px; }
+	.filter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 10px; }
+	.fbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+	.fbtn.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+	.fbtn :global(svg) { width: 18px; height: 18px; flex: none; }
+	.flast { font-size: var(--fs-sm); color: var(--mute); }
+	.fchoices { display: flex; flex-wrap: wrap; gap: 8px; }
+	.fhint { margin: 12px 0 0; font-size: var(--fs-md); }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
 	.list a { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); color: var(--ink); text-decoration: none; }

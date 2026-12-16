@@ -26,7 +26,12 @@ async function removeActivity(id) {
 	// Mitteilungen neu planen (lokaler Wochenrückblick der iPhone-App), wie nach dem Ändern am Server
 	refreshPush().catch(() => {});
 }
-const RUN = { session: removeSession, activity: removeActivity };
+// Fortschrittsfoto (C4): Datei und Gegenstück erst nach den 5 s; photos.js erst hier laden (Verschlüsselung, IndexedDB)
+async function removePhoto(id) {
+	const { removeServerPhotoById } = await import('./photos.js');
+	await removeServerPhotoById(id).catch((e) => { if (!reachedServer(e)) throw e; });
+}
+const RUN = { session: removeSession, activity: removeActivity, photo: removePhoto };
 
 function settle(id) {
 	const v = readWait();

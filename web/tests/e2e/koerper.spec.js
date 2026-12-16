@@ -45,7 +45,10 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	const setGoal = page.locator('.tl-kpi-cell', { hasText: 'Ziel festlegen' });
 	await expect(setGoal.locator('.tl-kpi-label')).toHaveCount(0);
 	const pad = async (cell, sel) => (await cell.locator(sel).boundingBox()).x - (await cell.boundingBox()).x;
-	expect(Math.abs((await pad(setGoal, '.tl-kpi-action')) - (await pad(kpi(page, 'Gewicht'), '.tl-kpi-label')))).toBeLessThan(1);
+	expect(Math.abs((await pad(setGoal, '.tl-kpi-action')) - (await pad(kpi(page, '30 Tage'), '.tl-kpi-label')))).toBeLessThan(1);
+	// L-V09: ohne Ziel keine Ziel-Karte; die Kennzahlenzeile nennt Ø 7 Tage und 30 Tage, kein zweites „Gewicht“
+	await expect(page.getByTestId('goal-card')).toHaveCount(0);
+	await expect(kpi(page, 'Gewicht')).toHaveCount(0);
 	await expect(row(page, 'BMI')).toContainText('Größe eintragen');
 
 	await setGoal.click();
@@ -59,16 +62,21 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect.poll(() => [db.user.profile.height_cm, db.user.profile.goal_kg]).toEqual([182, 85]);
 	await expect(row(page, 'BMI')).toContainText('26,6');
 	await expect(row(page, 'BMI')).toContainText('Übergewicht');
-	await expect(kpi(page, 'Ziel')).toContainText('−3');
-	// Kennzahlenzeile (N13): Knopf- und Wertzellen fluchten links und sind gleich hoch; „kg“ bleibt bei der Zahl
-	const cells = ['Gewicht', '30 Tage', 'Ziel'].map((n) => kpi(page, n));
+	// L-V09: eine Ziel-Karte mit „Ändern“, Ring und Abstand zum nächsten Zwischenziel; keine Ziel-Kachel mehr
+	const card = page.getByTestId('goal-card');
+	await expect(card.getByRole('heading', { name: 'Ziel 85\u00a0kg' })).toBeVisible();
+	await expect(card).toContainText(/Nächstes Zwischenziel\s*\d+\s*kg\s*noch \d+(,\d)?\s*kg · ca\. \d+\s*Woche/);
+	await expect(kpi(page, 'Ziel')).toHaveCount(0);
+	// Kennzahlenzeile (N13): Wertzellen fluchten links und sind gleich hoch; „kg“ bleibt bei der Zahl
+	const cells = ['Ø 7 Tage', '30 Tage'].map((n) => kpi(page, n));
 	const pads = await Promise.all(cells.map((c) => pad(c, '.tl-kpi-label')));
 	expect(Math.max(...pads) - Math.min(...pads)).toBeLessThan(1);
 	const hs = await Promise.all(cells.map(async (c) => (await c.boundingBox()).height));
 	expect(Math.max(...hs) - Math.min(...hs)).toBeLessThan(1);
-	// V9: Ø 7 Tage steht im Ring des Zwischenziels, die Kachel nennt dann nur das Datum
-	await expect(page.getByTestId('mile-ring')).toContainText(/Ø 7 Tage 88,\d\skg/);
-	await expect.poll(() => kpi(page, 'Gewicht').locator('.tl-kpi-sub').evaluate((e) => e.textContent)).toMatch(/^\d{1,2}\.\d{1,2}\.\d{4}$/);
+	// L-V09: Ø 7 Tage nur in der Kachel, nicht noch einmal in der Ziel-Karte
+	await expect(kpi(page, 'Ø 7 Tage')).toContainText(/88,\d\s*kg/);
+	await expect(kpi(page, 'Ø 7 Tage').locator('.tl-kpi-sub')).toHaveText('Stand gestern');
+	await expect(card).not.toContainText('Ø 7 Tage');
 	await expect(row(page, 'Prognose')).toContainText('−0,7 kg/Woche');
 
 	await page.getByLabel('Gewicht in kg').fill('87,9');
@@ -93,7 +101,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect.poll(() => db.user.profile.weight_kg).toBe(87.9);
 	await expect(row(page, 'Taille/Größe')).toContainText('0,52');
 	await expect(row(page, 'Taille/Größe')).toContainText('erhöhtes Gesundheitsrisiko');
-	await expect(kpi(page, 'Ziel')).toContainText('−2,9');
+	await expect(kpi(page, 'Ø 7 Tage').locator('.tl-kpi-sub')).toHaveText('Stand heute');
 
 	const chart = page.getByRole('img', { name: 'Gewicht im Verlauf' });
 	await expect(chart).toBeVisible();
@@ -106,7 +114,7 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 		return trend > kids.findLastIndex((el) => el.matches('circle.dot'));
 	})).toBe(true);
 	expect(await chart.locator('text.end').evaluate((t) => getComputedStyle(t).paintOrder)).toMatch(/^stroke/);
-	await expect(page.getByTestId('mile-ring')).toContainText(/Ø 7 Tage 88,\d\skg/);
+	await expect(kpi(page, 'Ø 7 Tage')).toContainText(/88,\d\s*kg/);
 	await expect(page.getByText(/^Linie = Ø 7 Tage, Punkte = Einträge\./)).toBeVisible();
 	await expect(page.locator('main')).not.toContainText('Trend');
 	await page.getByRole('radiogroup', { name: 'Wert' }).getByRole('radio', { name: 'Taille' }).click(); // Chips statt Auswahlfeld
@@ -234,16 +242,16 @@ test('Startseite nach dem Anmelden: heute eingetragenes Gewicht steht da statt d
 	await expect(page.getByLabel('Gewicht heute in kg')).toHaveCount(0);
 });
 
-test('Ziel ohne Gewicht im Verlauf: Zelle „Ziel“ bleibt der Einstieg zu „Größe und Ziel“', async ({ page }) => {
+test('Ziel ohne Gewicht im Verlauf: die Ziel-Karte bleibt der Einstieg zu „Größe und Ziel“', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.profile = { sex: 'm', birth_year: 1985, height_cm: 182, goal_kg: 80 };
 	db.user.body_log = [{ date: daysAgo(3), waist: 90 }];
 	await login(page);
 	await page.goto('/koerper');
-	const goal = kpi(page, 'Ziel');
-	await expect(goal).toContainText('80');
-	await expect(goal).toContainText('erst Gewicht eintragen');
-	await goal.click();
+	const goal = page.getByTestId('goal-card');
+	await expect(goal).toContainText('Ziel 80\u00a0kg');
+	await expect(goal).toContainText('Erst Gewicht eintragen');
+	await goal.getByRole('button', { name: 'Ändern: Größe und Ziel' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
 	await expect(sheet.getByLabel('Zielgewicht (kg)')).toHaveValue('80');
 	await sheet.getByLabel('Zielgewicht (kg)').fill('');

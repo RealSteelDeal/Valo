@@ -789,7 +789,7 @@ for (const width of [390, 360]) {
 		await noScroll();
 		expect(await smallIn(page, targets)).toEqual([]);
 		await page.getByRole('button', { name: /^Satz 1( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ }).click();
-		const sheet = page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' });
+		const sheet = page.getByRole('dialog', { name: 'Satz 1 ändern' }); // seit L-E24 wie in der Einheit
 		await expect(sheet.getByRole('radiogroup', { name: /Wiederholungen in Reserve/ })).toBeVisible();
 		await noScroll();
 		expect(await smallIn(page, '[role=dialog] button')).toEqual([]);

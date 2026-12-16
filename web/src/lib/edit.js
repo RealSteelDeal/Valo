@@ -285,7 +285,9 @@ export function buildChanges(sessionId, original, form, exIdByKey) {
 		}
 		const o = oldSets[s.id];
 		const data = { ...withSeconds({ set_no: s.set_no, kg: s.kg, reps: s.reps }, s.seconds || o.seconds), ...kindFields(s) };
-		const moved = o.set_no !== s.set_no || o.kg !== s.kg || o.reps !== s.reps || o.seconds !== s.seconds;
+		// Übung getauscht (L-E24): der Satz bleibt derselbe Datensatz und wechselt nur die Übung
+		if (o.key !== s.key) data.exercise = exIdByKey[s.key];
+		const moved = o.set_no !== s.set_no || o.kg !== s.kg || o.reps !== s.reps || o.seconds !== s.seconds || o.key !== s.key;
 		if (moved || o.type !== s.type || o.failure !== s.failure || o.rpe !== s.rpe) ops.push({ col: 'set_logs', op: 'update', id: s.id, data });
 	}
 
@@ -347,6 +349,51 @@ export function applyToPending(entry, form) {
 		sets: setsOf(form).map(({ key, set_no, kg, reps, seconds, type, failure, rpe }) => ({ ...withSeconds({ key, set_no, kg, reps }, seconds), type, failure, rpe })),
 		cardio: form.cardio.map((c) => ({ phase: c.phase, role: c.role, device: c.device, minutes: num(c.minutes), ...cardioDetails(c.device, c) }))
 	};
+}
+
+// ---------- Satz ändern und Übung tauschen (L-E24) ----------
+
+/** Text einer Satzkachel wie in der Einheit („62,5 kg × 9“, „45 s + 5 kg“, „12 Wdh“); ohne Werte „offen“. */
+export function setTileText(s, tracking) {
+	if (!setFilled(s, tracking)) return 'offen';
+	return formatSet({ kg: String(s.kg).replace(',', '.'), reps: s.reps, seconds: s.seconds }, tracking);
+}
+
+/**
+ * Prüft die Werte aus dem Sheet „Satz ändern“: Fehlertexte je Feld mit Feldname und Bereich (L-V19/L-E04:
+ * „Satzgewicht 0–1000 kg“, nie nur „Gewicht“). Leer = in Ordnung.
+ */
+export function setErrors(v, tracking) {
+	const err = {};
+	const empty = (x) => x === '' || x == null;
+	if (tracking !== 'bodyweight' && !validKg(tracking === 'time' && empty(v.kg) ? 0 : num(v.kg))) err.kg = `Satzgewicht 0–${LIMIT.kg}\u00a0kg`;
+	if (tracking === 'time') {
+		if (!validSeconds(num(v.seconds))) err.seconds = `Sekunden 1–${LIMIT.seconds}`;
+	} else if (!validReps(num(v.reps))) err.reps = `Wdh 0–${LIMIT.reps}`;
+	return err;
+}
+
+/**
+ * Übung `i` im Formular gegen `next` (Katalog-Übung) tauschen; die Sätze bleiben mit allen Werten. Steht `next` schon in der
+ * Einheit, hängen die Sätze dort an (eine Übung je Einheit). Die Erfassungsart richtet sich nach den gespeicherten Werten,
+ * damit nichts verloren geht. → Index der Übung mit den Sätzen danach, -1 ohne Tausch.
+ */
+export function swapExercise(form, i, next) {
+	const ex = form.exercises[i];
+	if (!ex || !next?.key || next.key === ex.key) return -1;
+	const raw = ex.sets.map((s) => ({ kg: num(s.kg), reps: num(s.reps), seconds: num(s.seconds) }));
+	const at = form.exercises.findIndex((x) => x.key === next.key);
+	if (at >= 0) {
+		const target = form.exercises[at];
+		target.sets.push(...ex.sets.map((s) => ({ ...s })));
+		target.tracking = recordedTracking(target.tracking, target.sets.map((s) => ({ kg: num(s.kg), reps: num(s.reps), seconds: num(s.seconds) })));
+		form.exercises.splice(i, 1);
+		return at > i ? at - 1 : at;
+	}
+	ex.key = next.key;
+	ex.name = next.name || next.key;
+	ex.tracking = recordedTracking(trackingOf(next), raw);
+	return i;
 }
 
 // ---------- Einheit nachtragen ----------

@@ -49,6 +49,8 @@ var (
 	weeklyNone    = text{"👊 Dran geblieben, KW {kw}", "{z}. Jede Einheit zählt."}
 	weeklyNeutral = text{"📊 Deine Woche, KW {kw}", "{z}. Schau dir die Details an."}
 	testText      = text{"👋 Valo meldet sich", "Läuft! So klingt es, wenn deine Einheit ruft."}
+	// Erinnerung ans Wiegen (L-W04): ohne Zahl, ohne Ziel, ohne Namen eines Werts.
+	weighText = text{"⚖️ Kurz auf die Waage?", "Eintragen dauert ein paar Sekunden."}
 )
 
 // WeeklyCalmShoulder: ab diesem Schulter-Durchschnitt lobt der Wochenrückblick nicht (Prinzip 12). Nur für Konten, deren
@@ -86,6 +88,11 @@ func ReminderMessage(kind, name string, optional bool, day time.Time) Message {
 		name = fallback
 	}
 	return pick(list, dayIndex(day)).message("/", "{name}", name)
+}
+
+// WeighMessage ist der Text der Erinnerung ans Wiegen; der Tipp öffnet Körper mit dem Gewichtsfeld.
+func WeighMessage() Message {
+	return weighText.message("/koerper?wiegen")
 }
 
 // WithPlanTime stellt der Erinnerung mit Vorlauf die Uhrzeit voran (L-N04), damit klar ist, dass es noch nicht so

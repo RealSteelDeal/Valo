@@ -34,6 +34,8 @@
 	import StartEmpty from '$lib/StartEmpty.svelte';
 	import { loadCompare, strengthTrend, setShort } from '$lib/strengthTrend.js';
 	import { loadUnit } from '$lib/loadRef.js';
+	import LoadRefReview from '$lib/LoadRefReview.svelte';
+	import { reviewCandidates } from '$lib/loadRefReview.js';
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -256,6 +258,15 @@
 		} catch { return; }
 		volNote = true;
 	});
+	// L-E05: alte Einträge dieser Übung mit geändertem Bezug prüfen (Sheet „Alte Einträge prüfen“)
+	const reviewHere = $derived(reviewCandidates(entries, catalog.exercises.filter((e) => e.key === exKey)).length > 0);
+	let reviewKey = $state('');
+	function reviewSaved(res) {
+		reviewKey = '';
+		if (!res) return;
+		load();
+		toast.show(res.text, async () => { await res.undo(); load(); });
+	}
 	const metrics = $derived(METRICS[exTracking] || METRICS.weight_reps);
 	// Meiste Wdh je Gewicht: höchstens 10 Zeilen sichtbar, der Rest aufklappbar
 	const repRows = $derived(repRecords(entries, exKey, exTracking));
@@ -769,6 +780,7 @@
 					</label>
 					{#if series.length}<Segment options={metrics.map(([key, label]) => ({ key, label }))} value={metricDef[0]} label="Kennzahl" size="sm" onchange={(v) => (metric = { ex: exKey, key: v })} />{/if}
 				</section>
+				{#if reviewHere}<p class="mute small review" data-review="">Gewichte von vor dem 17.12.: <button type="button" class="tl-textbtn inl" onclick={() => (reviewKey = exKey)}>Alte Einträge prüfen</button></p>{/if}
 				<TipCard tip={exTip} compact class="sec-tip" />
 				{#if series.length}
 					<section>
@@ -975,6 +987,7 @@
 	{/if}
 </main>
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />
+<LoadRefReview exKey={reviewKey} {catalog} {entries} von="verlauf" onsaved={reviewSaved} onclose={() => (reviewKey = '')} />
 
 <style>
 	/* Klebt unter der Titelleiste (F2 b, --mini-bar-h), sonst verdeckte die Leiste die Reiter */
@@ -1077,6 +1090,7 @@
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
 	:global(.vempty), :global(.vskel) { margin-top: 16px; }
 	.small { font-size: var(--fs-sm); margin: 8px 0 0; }
+	.review { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
 	.ctl { display: grid; gap: 12px; }
 	.cctl { display: grid; gap: 10px; margin-top: var(--section-gap, 20px); }
 	.cchips { display: flex; flex-wrap: wrap; gap: 8px; }

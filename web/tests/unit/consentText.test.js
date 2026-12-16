@@ -306,9 +306,9 @@ test('Fotos (P4-7): Texte zur Verschlüsselung nur bei Konten, deren Fotos nur v
 	assert.equal(photoTexts(legacy).wait, '');
 	// Neues Konto ohne Einrichten: nichts geht unverschlüsselt zum Server (backend/photos, vault.MustEncrypt)
 	assert.match(photoTexts(fresh).storage, /erst nach dem Einrichten der Verschlüsselung, dann nur verschlüsselt/);
-	assert.equal(photoTexts(fresh).wait, 'Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.');
-	// ohne Einrichten liegen Fotos noch nicht am Konto: der Kasten sagt „auf diesem Gerät“ (Review P4-7)
-	assert.match(photoTexts(fresh).private.text, /vorerst auf diesem Gerät/);
+	assert.equal(photoTexts(fresh).wait, 'Bis du die Verschlüsselung einrichtest, bleiben Fotos nur auf diesem Gerät.');
+	// ohne Einrichten liegen Fotos noch nicht am Konto: das sagt der Satz über dem Raster (Review P4-7, L-T80)
+	assert.match(photoTexts(fresh).wait, /nur auf diesem Gerät/);
 	assert.equal(photoTexts(legacy).private, PHOTO_PRIVATE);
 	assert.match(photoTexts({ ...legacy, e2e_on: true }).storage, /Am Server von Valo liegen sie nur verschlüsselt; lesbar sind Datum, Ansicht/);
 	// was im Klartext bleibt, steht vollständig dabei (3.5: date, pose, width/height, Dateigröße, Anzahl; Review P4-7);

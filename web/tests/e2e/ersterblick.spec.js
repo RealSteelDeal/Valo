@@ -111,11 +111,11 @@ test('Erster Blick (aktiv): Einheit bearbeiten – eine Hauptaktion, keine Fehle
 	await page.goto('/einheiten/bearbeiten?id=ps0');
 	await startEditing(page);
 	await expect(page.getByRole('heading', { name: 'Einheit bearbeiten' })).toBeVisible();
-	await expect(page.getByLabel('Gewicht Beinpresse Satz 1')).toHaveValue('60');
+	await expect(page.getByRole('button', { name: /^Satz 1 · 60\s*kg × \d+( · [^:]+)?: ändern, Beinpresse$/ })).toBeVisible();
 	await settle(page);
 	// ohne Änderung ist „Keine Änderungen“ gesperrt und neutral; mit Änderung genau eine Hauptaktion in der Leiste
 	checkView(await firstView(page), { name: 'Bearbeiten' });
-	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('13');
+	await page.getByLabel('Notiz').fill('geändert');
 	await settle(page);
 	checkView(await firstView(page), { name: 'Bearbeiten geändert', exact: true });
 });

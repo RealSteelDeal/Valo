@@ -93,8 +93,9 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	// B15: Bearbeiten zeigt das Gewicht mit Komma wie die übrigen Eingaben
 	await page.goto(`/einheiten/bearbeiten?id=${s.id}`);
 	await startEditing(page);
-	await expect(page.getByLabel('Gewicht Beinpresse Satz 1')).toHaveValue('62,5');
-	await expect(page.getByLabel('Gewicht Beinpresse Satz 2')).toHaveValue('20');
+	// seit L-E24 als Satz-Kachel wie in der Einheit
+	await expect(page.getByRole('button', { name: /^Satz 1 · 62,5\s*kg\b.*: ändern, Beinpresse$/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Satz 2 · 20\s*kg\b.*: ändern, Beinpresse$/ })).toBeVisible();
 });
 
 test('Doppeltipp auf „Einheit speichern“ legt die Einheit nur einmal an', async ({ page, context }) => {
@@ -287,18 +288,20 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await expect(toggles).toHaveCount(7);
 });
 
-test('Ausdauer: „Anstrengung und Puls“ zugeklappt, offen mit Wert; ohne Körperprofil nennt es die fehlenden Angaben, „Ergänzen“ fragt erst', async ({ page }) => {
+test('Ausdauer: Ø Puls in der Hauptzeile, „Gerätewerte“ zugeklappt; ohne Körperprofil nennt es die fehlenden Angaben, „Ergänzen“ fragt erst', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBackfill(page);
 	await expect(page.locator('a.tl-choice', { hasText: 'Sonstige Aktivität' })).toBeVisible();
 	await page.getByLabel('Routine').selectOption({ label: 'Mittwoch · Ausdauer' });
 	await page.getByRole('button', { name: 'Weiter' }).click();
+	// L-E03/L-V14: Puls steht ohne Aufklappen in der Zeile, der Rest heißt „Gerätewerte“ (erst mit gewähltem Gerät)
+	await page.getByLabel('Ø Puls Eintrag 1').fill('120');
+	await expect(page.locator('.cardio details.cdet')).toHaveCount(0);
+	await page.getByLabel('Aktivität Eintrag 1').selectOption({ label: 'Rad' });
 	const det = page.locator('.cardio details.cdet').first();
 	await expect(det).not.toHaveAttribute('open', '');
-	await det.locator('summary').click();
-	await page.getByLabel('Ø Puls Eintrag 1').fill('120');
-	await expect(det.locator('summary')).toHaveText('Anstrengung und Puls');
+	await expect(det.locator('summary')).toHaveText('Gerätewerte');
 	// L-V11: nennt, was fehlt; „Ergänzen“ mit Eingaben fragt „Erst speichern?“
 	await expect(page.getByText('Für kcal fehlen Geschlecht, Jahrgang und Gewicht.')).toBeVisible();
 	await page.getByRole('button', { name: 'Ergänzen' }).click();

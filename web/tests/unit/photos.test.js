@@ -7,7 +7,7 @@ import {
 	stripMetadata, hasMetadata, fitSize, thumbCrop, MAX_EDGE, THUMB_W, THUMB_H, MAX_FILE_BYTES, MAX_THUMB_BYTES, ENCODE_FILE_BYTES, ENCODE_THUMB_BYTES, GCM_TAG_BYTES, conversionRejected, PHOTO_LIMIT, POSES,
 	canUploadPlain, photosAvailable, mergePhotos, photoSummary, shortDate, defaultPair, pickPair, orderPair, photoFileNames, groupsOf,
 	validPhotoDate, enqueuePhoto, flushPhotos, flushPhotosIfWaiting, changePendingPhoto, retryPendingPhoto, transientError, SEALED_RESET_TEXT, photoLimitReached, waitingText, photoForm, rejectText, fetchPhotoBlob, fileToken,
-	forgetFileToken, shareFiles, PhotoError, PHOTO_ERRORS, PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY,
+	forgetFileToken, shareFiles, PhotoError, PHOTO_ERRORS, PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_TIP,
 	photoMode, photoView, photoTexts, photoImage, photoViewOf, PHOTO_VAULT, convertPhotos, conversionProgress, onConversion, convertedId,
 	uploadingPhotos, preparePhotoKeyChange, rewrapPhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine,
 	VAULT_READY, PHOTO_LATER, compareText, backupDoneText, removeServerPhoto, photosIdle
@@ -482,7 +482,7 @@ test('Texte ehrlich nach Stufe 0 und Datenschutz: Fotos nie in Mitteilungen, CSV
 	// L-T36: der Satz steht unter „Wie werden Fotos gespeichert?“, der Kasten sagt nur „Nur für dich sichtbar.“
 	assert.match(PHOTO_STORAGE, /Nie in Mitteilungen, CSV oder Apple Health/);
 	assert.equal(PHOTO_PRIVATE.text, '');
-	assert.doesNotMatch(PHOTO_EMPTY, /Wochen|empfohlen/, 'keine unbelegte Empfehlung zum Abstand');
+	assert.doesNotMatch(PHOTO_EMPTY + PHOTO_TIP, /Wochen|empfohlen/, 'keine unbelegte Empfehlung zum Abstand');
 	const lib = new URL('../../src/lib/', import.meta.url);
 	for (const f of ['push.js', 'localNotify.js', 'stats.js', 'health.js', 'tips.js', 'notify.js', 'body.js', 'bodyMore.js']) {
 		const src = readFileSync(new URL(f, lib), 'utf8');
@@ -614,12 +614,13 @@ test('Weg und Anzeige je Konto: unverschlüsselt, „Später“, verschlüsselt,
 	assert.equal(photoView(PV.enc, { ...on, crypt: { kid: 'ffffffffffffffff' } }, null), 'unreadable', 'anderer Schlüssel am Konto');
 
 	assert.deepEqual(photoTexts(legacy), { storage: PHOTO_STORAGE, wait: '', private: PHOTO_PRIVATE });
-	assert.deepEqual(photoTexts(fresh), { storage: PHOTO_VAULT.setupStorage, wait: 'Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.', private: PHOTO_VAULT.setupPrivate });
+	assert.deepEqual(photoTexts(fresh), { storage: PHOTO_VAULT.setupStorage, wait: 'Bis du die Verschlüsselung einrichtest, bleiben Fotos nur auf diesem Gerät.', private: PHOTO_VAULT.setupPrivate });
 	assert.equal(photoTexts(on).storage, PHOTO_VAULT.storage);
 	assert.equal(photoTexts(on).private, PHOTO_PRIVATE);
 	// „Später“: Fotos liegen noch nicht am Konto; „sichern“ bleibt dem Weitergeben als JPEG (Einfach 5)
-	assert.match(PHOTO_VAULT.setupPrivate.text, /auf diesem Gerät/);
-	assert.doesNotMatch(PHOTO_VAULT.setupPrivate.text, /an deinem Konto/);
+	// L-T80: der Satz über dem Raster sagt „nur auf diesem Gerät“, der Kasten nur noch „Nur für dich sichtbar.“
+	assert.match(PHOTO_VAULT.setup, /nur auf diesem Gerät/);
+	assert.equal(PHOTO_VAULT.setupPrivate.text, '');
 	assert.doesNotMatch(PHOTO_VAULT.setup, /sicher/);
 	// Vergleich: Text nach dem Grund (Review P4-7)
 	assert.equal(compareText(['open', 'locked']), 'Erst auf diesem Gerät entsperren.');
