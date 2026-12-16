@@ -138,8 +138,10 @@ export const PREP_MIN = 4;
 const cardioLabel = (c) => (c.role === 'cool' ? 'Cool-down' : c.role === 'warm' || (!c.role && c.phase === 'aufwaermen') ? 'Aufwärmen' : 'Ausdauer');
 
 /**
- * Aktive kcal einer Einheit. session: { kind, duration_min, cardio: [{ phase, role?, device, minutes, … }] }.
+ * Aktive kcal einer Einheit. session: { kind, duration_min, prep_done?, cardio: [{ phase, role?, device, minutes, … }] }.
  * Kraft = Dauer − Cardio − Vorbereitung; bei Ausdauer-Einheiten zählt der Rest als leichte Aktivität.
+ * Schulter-Vorbereitung (L-V18): nur, wenn `prep_done` Einträge hat; leer = weggelassen; fehlt das Feld (alte
+ * Einheiten), zählt sie weiter und trägt `assumed` („angenommen“).
  */
 export function sessionEnergy(session, profile, now = new Date()) {
 	const base = bmr(profile, now);
@@ -155,8 +157,9 @@ export function sessionEnergy(session, profile, now = new Date()) {
 	}
 	const rest = Math.max(0, (Number(session.duration_min) || 0) - cardioMin);
 	if (session.kind === 'kraft') {
-		const prep = Math.min(PREP_MIN, rest);
-		if (prep) parts.push({ label: 'Schulter-Vorbereitung', minutes: prep, ...LIGHT });
+		const known = Array.isArray(session.prep_done);
+		const prep = known && !session.prep_done.length ? 0 : Math.min(PREP_MIN, rest);
+		if (prep) parts.push({ label: 'Schulter-Vorbereitung', minutes: prep, ...LIGHT, ...(known ? {} : { assumed: true }) });
 		if (rest - prep > 0) parts.push({ label: 'Kraft', minutes: rest - prep, ...STRENGTH });
 	} else if (rest > 0) {
 		parts.push({ label: 'Vorbereitung und Übergänge', minutes: rest, ...LIGHT });

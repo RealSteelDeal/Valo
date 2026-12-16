@@ -626,7 +626,7 @@
 		swapFor = it;
 	}
 	const swapBase = (it) => (it.swappedFrom ? { name: it.swappedFrom.name, alternatives: it.alternatives } : { name: it.name, alternatives: it.alternatives });
-	const dropText = (d, tracking) => formatSet(d, tracking).replace(' kg ×', ' ×');
+	const dropText = (d, tracking) => formatSet(d, tracking).replace(/[\s\u00a0]kg(?=[\s\u00a0]×)/, '');
 	// Arbeitssätze und Drops, ohne Reserve: die Zeile bleibt kurz.
 	const lastLine = (key, tracking) => last[key].filter((x) => !isWarmup(x)).map((x) => (isDrop(x) ? `+ Drop ${dropText(x, tracking)}` : formatSet(x, tracking))).join(' · ');
 	const lastText = (key) => (last[key]?.length ? lastLine(key, trackingOf(exByKey[key])) : '');

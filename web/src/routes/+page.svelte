@@ -32,7 +32,8 @@
 	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, weekOpenSentence, nextPlanned, weekRings, weekStatus, catchUp, lateToday } from '$lib/today';
 	import { withOnce } from '$lib/schedule';
 	import { changePlan } from '$lib/planActions';
-	import { toaster } from '$lib/toast.svelte.js';
+	import { toaster, showHandoff } from '$lib/toast.svelte.js';
+	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import ChoiceCard from '$lib/ChoiceCard.svelte';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
@@ -147,7 +148,9 @@
 	}
 	let statsData = $state(cachedStatsData()); // letzter Stand sofort, damit die Woche nicht erst bei 0 steht
 	// Gerade hochgeladene zählen, bis der Auswertungsstand sie enthält (sonst springt „erledigt“ kurz zurück).
-	const entries = $derived(statsData ? buildEntries(statsData, [...outbox, ...recentUploads(uploaded, statsData.at)], catalog) : []);
+	// Gerade gelöscht und noch zurückholbar (L-W05) steht nicht mehr da
+	let hidden = $state(hiddenIds());
+	const entries = $derived(statsData ? buildEntries(statsData, [...outbox, ...recentUploads(uploaded, statsData.at)], catalog).filter((e) => !hidden.has(e.id)) : []);
 	// Aktivitäten außerhalb (P4-2): Server + Warteschlange + eben hochgeladene (bis der Auswertungsstand sie kennt).
 	let actQueue = $state(readActivityQueue());
 	let actUploaded = $state(readUploadedActivities());
@@ -551,6 +554,8 @@
 	};
 
 	onMount(() => {
+		showHandoff(moveToast);
+		const offWait = onDeleteWait(() => (hidden = hiddenIds()));
 		const k = new URLSearchParams(location.search).get('konto');
 		if (k && !pb.authStore.isValid) gone = k === 'geloescht' ? 'Dein Konto ist gelöscht. Die Daten auf diesem Gerät wurden entfernt.' : k === 'entfernt' ? 'Dieses Konto wurde gelöscht. Die Daten auf diesem Gerät wurden entfernt.' : '';
 		if (k) history.replaceState(history.state, '', location.pathname);
@@ -573,7 +578,7 @@
 		document.addEventListener('visibilitychange', wake);
 		pickStartTip();
 		introTrack(INTRO_STEP.plan, load());
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unOnb(); document.removeEventListener('visibilitychange', wake); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unOnb(); offWait(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 
@@ -654,7 +659,7 @@
 						{#each todayState.done as slot (slot.done.id)}
 							{@const e = slot.done}
 							<li data-done={doneId(e)}>
-								<a href={entryHref(e)}>
+								<a href={entryHref(e, 'start')}>
 									<KindIcon kind={e.kind} size="sm" />
 									<span class="dtx">
 										<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
@@ -877,7 +882,7 @@
 			{#if !lastOnCard}
 			<ul class="rowbox recent">
 				<li class:tl-stagger={firstLoad} style:--stagger={firstLoad ? `${staggerDelay(0)}ms` : null}>
-					<a href={entryHref(last)} aria-label="Zuletzt: {fmtDate(last.started)} · {last.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} – Einheit öffnen">
+					<a href={entryHref(last, 'start')} aria-label="Zuletzt: {fmtDate(last.started)} · {last.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} – Einheit öffnen">
 						<History class="ico" aria-hidden="true" />
 						<span class="txt">
 							<b>Zuletzt: {fmtDate(last.started)} · {last.kind === 'kraft' ? 'Kraft' : 'Ausdauer'}</b>
@@ -927,7 +932,7 @@
 			</div>
 			<p class="mnote"><RotateCcw class="size-4" aria-hidden="true" />Gilt nur diese Woche. Dein Wochenplan bleibt, wie er ist.</p>
 			<!-- Doch trainiert, nur nicht erfasst: Nachtragen mit Routine und Zeit dieses Tags (UX-Prüfung G-W12) -->
-			<a class="tl-textbtn mlate" href="/einheiten/bearbeiten?neu&tag={dayKey(moveView.miss.date)}" onclick={() => (moveOpen = false)}>Doch trainiert? {moveView.miss.label} nachtragen</a>
+			<a class="tl-textbtn mlate" href="/einheiten/bearbeiten?neu&tag={dayKey(moveView.miss.date)}&von=start" onclick={() => (moveOpen = false)}>Doch trainiert? {moveView.miss.label} nachtragen</a>
 			{#if moveErr}<Message kind="error">{moveErr}</Message>{/if}
 			<div class="mbar">
 				{#if !online}<p class="mnote">Nur mit Netz.</p>{/if}

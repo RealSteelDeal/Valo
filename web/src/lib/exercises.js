@@ -41,13 +41,14 @@ export function exerciseMetaParts(e) {
 	return [muscleSummary(e.muscles), gearShortText(e), tracking].filter(Boolean);
 }
 
-const kgText = (v) => `${String(Math.round(Number(v) * 100) / 100).replace('.', ',')} kg`;
+// Zahl und Einheit bzw. „× Wdh“ mit geschütztem Leerzeichen (L-V21)
+const kgText = (v) => `${String(Math.round(Number(v) * 100) / 100).replace('.', ',')}\u00a0kg`;
 
 /** Ein Satz als Kurztext je Erfassungsart: „60 kg × 12“, „12 Wdh“, „45 s“ bzw. „45 s + 10 kg“. */
 export function formatSet(x, tracking = 'weight_reps') {
-	if (tracking === 'time') return `${Number(x.seconds) || 0} s${Number(x.kg) > 0 ? ` + ${kgText(x.kg)}` : ''}`;
-	if (tracking === 'bodyweight') return `${Number(x.reps) || 0} Wdh`;
-	return `${kgText(Number(x.kg) || 0)} × ${Number(x.reps) || 0}`;
+	if (tracking === 'time') return `${Number(x.seconds) || 0}\u00a0s${Number(x.kg) > 0 ? ` + ${kgText(x.kg)}` : ''}`;
+	if (tracking === 'bodyweight') return `${Number(x.reps) || 0}\u00a0Wdh`;
+	return `${kgText(Number(x.kg) || 0)}\u00a0×\u00a0${Number(x.reps) || 0}`;
 }
 
 /** Kurzbeschreibung der Vorgabe: „3 × 12–15 Wdh“ bzw. „3 × 30–45 s halten“. */

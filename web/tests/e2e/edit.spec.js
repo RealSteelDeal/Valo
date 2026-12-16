@@ -56,9 +56,11 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	await expect(page.locator('.shoulder').getByRole('button', { name: 'Warum: Schulter' })).toHaveAttribute('aria-expanded', 'false');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 
-	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&gespeichert/);
-	await expect(page.getByRole('status')).toHaveText('Änderungen gespeichert.');
-	await expect(page.locator('.list li').first()).toContainText('Schulter 4'); // Liste unverändert ohne Skala
+	// L-V03: nach dem Speichern bleibt die Leseansicht offen
+	await expect(page.getByTestId('session-view')).toBeVisible();
+	await expect(page).toHaveURL(/bearbeiten\?id=s1/);
+	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
+	await expect(page.getByTestId('session-view')).toContainText('4 von 10');
 	expect(db.batches).toHaveLength(1);
 	const ops = db.batches[0].map((r) => `${r.method} ${r.url.replace('/api/collections/', '')}`);
 	expect(ops).toEqual(['PATCH sessions/records/s1', 'DELETE set_logs/records/l3', 'PATCH set_logs/records/l2', 'POST set_logs/records', 'PATCH cardio_logs/records/c2']);
@@ -89,11 +91,28 @@ test('Löschen nur nach Sicherheitsfrage, Sätze werden mitgelöscht', async ({ 
 	expect(db.sessions).toHaveLength(2);
 	await page.getByRole('main').getByRole('button', { name: 'Einheit löschen' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Einheit löschen' }).click();
-	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&geloescht/);
-	await expect(page.getByRole('status')).toHaveText('Einheit gelöscht.');
-	expect(db.sessions.map((s) => s.id)).toEqual(['s2']);
-	expect(db.set_logs.map((s) => s.id)).toEqual(['l9']);
+	// L-W05: zurück zur Herkunft, sofort weg, 5 s „Rückgängig“; am Server erst danach gelöscht
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten$/);
+	await expect(page.getByText('Einheit gelöscht.')).toBeVisible();
 	await expect(page.locator('a[href*="id=s1"]')).toHaveCount(0);
+	expect(db.sessions).toHaveLength(2);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.locator('a[href*="id=s1"]')).toHaveCount(1);
+	await page.waitForTimeout(5500);
+	expect(db.sessions).toHaveLength(2);
+	// noch einmal, ohne Rückgängig
+	await page.locator('a[href*="id=s1"]').click();
+	await page.getByRole('main').getByRole('button', { name: 'Einheit löschen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Einheit löschen' }).click();
+	await expect(page.locator('a[href*="id=s1"]')).toHaveCount(0);
+	await expect.poll(() => db.sessions.map((s) => s.id), { timeout: 9000 }).toEqual(['s2']);
+	expect(db.set_logs.map((s) => s.id)).toEqual(['l9']);
+	// L-V26: auf diesem Gerät gelöscht = „wurde gelöscht“, sonst „gibt es nicht (mehr)“
+	await page.goto('/einheiten/bearbeiten?id=s1');
+	await expect(page.getByText('Diese Einheit wurde gelöscht.')).toBeVisible();
+	await page.goto('/einheiten/bearbeiten?id=sx');
+	await expect(page.getByText('Diese Einheit gibt es nicht (mehr).')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Zu deinen Einheiten' })).toBeVisible();
 });
 
 test('Ungespeicherte Änderungen: Nachfrage beim Verlassen', async ({ page }) => {
@@ -102,13 +121,13 @@ test('Ungespeicherte Änderungen: Nachfrage beim Verlassen', async ({ page }) =>
 	await page.getByLabel('Notiz').fill('geändert');
 	// Rückfrage als Sheet (R7, statt window.confirm): erst „Abbrechen“, dann „Verwerfen“
 	const ask = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
-	await page.getByRole('link', { name: 'Zurück zur Liste' }).click();
+	await page.getByRole('link', { name: 'Verlauf: zurück' }).click();
 	await expect(ask).toBeVisible();
 	await ask.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(ask).toHaveCount(0);
 	await expect(page).toHaveURL(/bearbeiten\?id=s1/);
 	await expect(page.getByLabel('Notiz')).toHaveValue('geändert');
-	await page.getByRole('link', { name: 'Zurück zur Liste' }).click();
+	await page.getByRole('link', { name: 'Verlauf: zurück' }).click();
 	await ask.getByRole('button', { name: 'Verwerfen' }).click();
 	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten$/);
 	// Zurück-Geste (popstate): ebenso gefragt, „Verwerfen“ geht den Schritt zurück
@@ -127,7 +146,7 @@ test('Zurück-Geste bei offenem Sheet: erst schließt das Sheet, dann genau eine
 	await mockApi(page, { preset: preset() });
 	await openEdit(page);
 	await page.getByLabel('Notiz').fill('geändert');
-	await page.getByRole('button', { name: 'Satz 1 Beinpresse: Art und Reserve' }).click();
+	await page.getByRole('button', { name: /^Satz 1( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ }).click();
 	const set = page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' });
 	await expect(set).toBeVisible();
 	// keine gestapelten Sheets: das Satz-Sheet schließt, die Rückfrage folgt allein
@@ -166,16 +185,15 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await startEditing(page);
 	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('13');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page).toHaveURL(/gespeichert/);
+	await expect(page.getByTestId('session-view')).toBeVisible();
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
 	expect(entry.sets).toEqual([{ key: 'bp', set_no: 1, kg: 60, reps: 13, type: '', failure: false, rpe: 0 }]);
 	expect(entry.session.volume_kg).toBe(780);
 	expect(db.sessions).toHaveLength(0);
 
-	await page.locator('a[href*="pending="]').click();
 	await page.getByRole('main').getByRole('button', { name: 'Einheit löschen' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Einheit löschen' }).click();
-	await expect(page).toHaveURL(/geloescht/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten$/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox')))).toEqual([]);
 	await expect(page.getByText(/^Starte deine erste Einheit/)).toBeVisible(); // Leerzustand (E3)
 });
@@ -188,7 +206,7 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	const vol = page.locator('.vol');
 	await expect(vol).toHaveText(/^Volumen: 2.985 kg$/); // 60 × (15 + 14 + 12) + 35 × 15; Kontrollzeile am Ende der Sätze (Einfach 3.3)
 	const openSet = async (label, title) => {
-		await page.getByRole('button', { name: `${label} Beinpresse: Art und Reserve` }).click();
+		await page.getByRole('button', { name: new RegExp(`^${label}( · [^:]+)?: Art und Reserve ändern, (\\S+ \\d, )?Beinpresse$`) }).click();
 		const sheet = page.getByRole('dialog', { name: title });
 		await expect(sheet).toBeVisible();
 		return sheet;
@@ -203,13 +221,13 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	await expect(sheet.getByRole('radio', { name: 'Arbeitssatz' })).toHaveAttribute('aria-checked', 'true');
 	await sheet.getByRole('radio', { name: '1 in Reserve' }).click();
 	await done(sheet);
-	await expect(page.getByRole('button', { name: 'Satz 2 Beinpresse: Art und Reserve' })).toContainText('1 in Reserve');
+	await expect(page.getByRole('button', { name: /^Satz 2( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ })).toContainText('1 in Reserve');
 
 	sheet = await openSet('Satz 3', 'Satz 3 · Beinpresse');
 	await sheet.getByRole('switch', { name: 'Bis Muskelversagen' }).check();
 	await expect(sheet.getByRole('radio', { name: '0 in Reserve' })).toHaveAttribute('aria-checked', 'false'); // Versagen statt RIR
 	await done(sheet);
-	await expect(page.getByRole('button', { name: 'Satz 3 Beinpresse: Art und Reserve' })).toContainText('Versagen');
+	await expect(page.getByRole('button', { name: /^Satz 3( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ })).toContainText('Versagen');
 
 	sheet = await openSet('Satz 1', 'Satz 1 · Beinpresse');
 	await sheet.getByRole('radio', { name: 'Aufwärmen' }).click();
@@ -222,7 +240,7 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	await expect(vol).toHaveText(/^Volumen: 2.085 kg$/);
 
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&gespeichert/);
+	await expect(page.getByTestId('session-view')).toBeVisible(); // L-V03: bleibt in der Leseansicht
 	expect(db.batches).toHaveLength(1);
 	expect(db.batches[0].map((r) => `${r.method} ${r.url.replace('/api/collections/', '')}`)).toEqual(['PATCH sessions/records/s1', 'PATCH set_logs/records/l1', 'PATCH set_logs/records/l2', 'PATCH set_logs/records/l4']);
 	expect(db.batches[0][0].body).toEqual({ volume_kg: 2085 });
@@ -245,16 +263,16 @@ test('Noch nicht hochgeladene Einheit: Satzart aus dem Satz-Sheet landet im Outb
 	await page.goto('/einheiten/bearbeiten?pending=p1');
 	await startEditing(page);
 	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
-	await page.getByRole('button', { name: 'Satz 2 Beinpresse: Art und Reserve' }).click();
+	await page.getByRole('button', { name: /^Satz 2( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ }).click();
 	const sheet = page.getByRole('dialog', { name: 'Satz 2 · Beinpresse' });
 	await sheet.getByRole('radio', { name: 'Drop' }).click();
 	await expect(sheet.getByRole('radiogroup', { name: /Wiederholungen in Reserve/ })).toHaveCount(0); // Drop: kein RIR
 	await sheet.getByRole('switch', { name: 'Bis Muskelversagen' }).check();
 	await sheet.getByRole('button', { name: 'Fertig' }).click();
-	await expect(page.getByRole('button', { name: 'Drop 1 Beinpresse: Art und Reserve' })).toContainText('Versagen');
+	await expect(page.getByRole('button', { name: /^Drop( · [^:]+)?: Art und Reserve ändern, Drop 1, Beinpresse$/ })).toContainText('Versagen');
 	await expect(page.getByText('Ein Drop-Satz gehört hinter einen Arbeitssatz.')).toHaveCount(0); // Drop hinter dem Arbeitssatz: kein Hinweis
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page).toHaveURL(/gespeichert/);
+	await expect(page.getByTestId('session-view')).toBeVisible(); // L-V03
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
 	expect(entry.sets).toEqual([
 		{ key: 'bp', set_no: 1, kg: 60, reps: 12, type: '', failure: false, rpe: 0 },
@@ -266,7 +284,7 @@ test('Noch nicht hochgeladene Einheit: Satzart aus dem Satz-Sheet landet im Outb
 test('Hinweis, wenn ein Drop-Satz als erste Zeile steht', async ({ page }) => {
 	await mockApi(page, { preset: preset() });
 	await openEdit(page);
-	await page.getByRole('button', { name: 'Satz 1 Beinpresse: Art und Reserve' }).click();
+	await page.getByRole('button', { name: /^Satz 1( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ }).click();
 	await page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' }).getByRole('radio', { name: 'Drop' }).click();
 	await page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' }).getByRole('button', { name: 'Fertig' }).click();
 	await expect(page.getByText('Ein Drop-Satz gehört hinter einen Arbeitssatz.')).toBeVisible();
@@ -310,7 +328,7 @@ test('Wartende Einheit, die während des Bearbeitens hochgeladen wird: Speichern
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect.poll(() => db.set_logs.length).toBe(1);
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page).toHaveURL(/gespeichert/);
+	await expect(page.getByTestId('session-view')).toBeVisible(); // L-V03
 	expect(db.sessions).toHaveLength(1);
 	expect(db.set_logs.map((l) => l.reps)).toEqual([13]);
 	await expect(page.getByText(/missing/)).toHaveCount(0);
@@ -335,4 +353,82 @@ test('Alte Einheit öffnet als Leseansicht, erst „Bearbeiten“ zeigt das Form
 	await expect(page.getByRole('heading', { level: 1, name: 'Einheit bearbeiten' })).toBeFocused();
 	await expect(page.locator('.tl-page-sub')).toContainText(/Mo\., 23\.11\.(2026)?, 17:05/);
 	expect(db.sessions.find((s) => s.id === 's1').duration_min).toBe(63);
+});
+
+test('Leseansicht (L-V02/L-V04): Satzliste mit Aufwärm- und Drop-Satz, Ausdauer in zwei Zeilen, Zeile öffnet das Bearbeiten an der Stelle', async ({ page }) => {
+	const p = preset();
+	p.set_logs.unshift({ id: 'l0', session: 's1', exercise: exId('bp'), set_no: 0, kg: 40, reps: 10, type: 'warmup' });
+	p.set_logs.push({ id: 'l5', session: 's1', exercise: exId('bp'), set_no: 3, kg: 45, reps: 8, type: 'drop' });
+	p.cardio_logs[1] = { ...p.cardio_logs[1], role: 'main', watts: 125, avg_hr: 119 };
+	await mockApi(page, { preset: p });
+	await login(page);
+	await page.goto('/einheiten/bearbeiten?id=s1&von=start');
+	const view = page.getByTestId('session-view');
+	await expect(view).toBeVisible();
+	// L-V03: Ziel als Text am Zurück-Knopf
+	await expect(page.getByRole('link', { name: 'Start: zurück' })).toHaveAttribute('href', '/');
+	const bp = page.getByRole('button', { name: 'Beinpresse: bearbeiten' });
+	await expect(bp).toContainText('2 Sätze');
+	await expect(bp.locator('.rvrow')).toHaveText(['Aufwärmen 40 kg × 10', '60 kg × 15', '60 kg × 14', '+ Drop 45 kg × 8']);
+	await expect(page.getByRole('button', { name: 'Latzug, enger neutraler Griff: bearbeiten' })).toContainText('35 kg × 15');
+	await expect(page.getByRole('button', { name: 'Rad · Ausdauer · 28 min: bearbeiten' })).toContainText('125 W · Ø Puls 119 /min');
+	await expect(page.getByRole('button', { name: 'Aufwärmen · 10 min: bearbeiten' })).toContainText('Keine Werte eingetragen');
+	await expect(page.getByText('Schulter').first()).toBeVisible();
+	await expect(page.locator('.rvlist')).toContainText('2 von 10');
+	// Zeile antippen: Bearbeiten an dieser Übung, Fokus im ersten Gewichtsfeld
+	await page.getByRole('button', { name: 'Latzug, enger neutraler Griff: bearbeiten' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Einheit bearbeiten' })).toBeVisible();
+	await expect(page.getByLabel('Gewicht Latzug, enger neutraler Griff Satz 1')).toBeFocused();
+	// „Abbrechen“ ohne Änderungen: zurück zur Leseansicht
+	await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
+	await expect(view).toBeVisible();
+	// mit Änderung: erst nachfragen
+	await page.getByRole('button', { name: 'Beinpresse: bearbeiten' }).click();
+	await page.getByLabel('Notiz').fill('anders');
+	await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Änderungen verwerfen?' }).getByRole('button', { name: 'Änderungen verwerfen' }).click();
+	await expect(view).toBeVisible();
+	await expect(page.locator('.rvnote')).toContainText('gut');
+});
+
+test('Entwurf (L-V05): Änderungen überstehen ein Neuladen, „Weiter bearbeiten“ bzw. „Änderungen verwerfen“ mit Rückgängig', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await openEdit(page);
+	await page.getByLabel('Notiz').fill('Entwurf');
+	await page.waitForTimeout(500);
+	await page.evaluate(() => addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true));
+	await page.reload();
+	const box = page.locator('[data-draft]');
+	await expect(box).toContainText(/^Nicht gespeicherte Änderungen von \d{1,2}:\d{2}/);
+	await box.getByRole('button', { name: 'Änderungen verwerfen' }).click();
+	await expect(box).toHaveCount(0);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await box.getByRole('button', { name: 'Weiter bearbeiten' }).click();
+	await expect(page.getByLabel('Notiz')).toHaveValue('Entwurf');
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page.getByTestId('session-view')).toBeVisible();
+	expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tl-edit-draft:')))).toEqual([]);
+});
+
+test('Ohne Netz (L-V13/L-V05): Liste aus dem letzten Stand, Leseansicht aus dem Zwischenspeicher, Bearbeiten gesperrt', async ({ page, context }) => {
+	let offline = false;
+	await mockApi(page, { offline: () => offline, preset: preset() });
+	await login(page);
+	// Seite einmal mit Netz laden (ohne Service Worker im Test liegt sie sonst nicht vor)
+	await page.goto('/einheiten/bearbeiten?id=s2');
+	await expect(page.getByTestId('session-view')).toBeVisible();
+	await page.getByRole('link', { name: 'Verlauf: zurück' }).click();
+	await page.waitForTimeout(500);
+	offline = true;
+	await context.setOffline(true);
+	// neuer Seitenaufbau ohne Netz (der Verlauf merkt sich seine Abrufe je Aufruf)
+	await page.locator('nav').getByRole('link', { name: 'Start' }).click();
+	await page.locator('nav').getByRole('link', { name: 'Verlauf' }).click();
+	await page.getByRole('tab', { name: 'Einheiten' }).click();
+	await expect(page.locator('[data-offline]')).toContainText(/^Kein Netz · Stand vom /);
+	await expect(page.locator('[data-offline]')).toContainText('Hochgeladene Einheiten ändern und löschen geht nur mit Netz.');
+	await page.locator('a[href*="id=s1"]').click();
+	await expect(page.getByTestId('session-view')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Bearbeiten', exact: true })).toBeDisabled();
+	await expect(page.getByText('Bearbeiten geht nur mit Netz.')).toBeVisible();
 });

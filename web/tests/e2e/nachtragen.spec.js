@@ -17,14 +17,19 @@ async function openBackfill(page) {
 	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
 }
 
-test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox hochgeladen und in der Woche gezählt', async ({ page, context }) => {
+test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, leere Übungen weggelassen, über die Outbox hochgeladen und in der Woche gezählt', async ({ page, context }) => {
 	await page.clock.setFixedTime(new Date('2026-12-02T11:00:00Z')); // Mittwoch 12:00, gestern liegt in dieser Woche
 	let offline = false;
 	const db = await mockApi(page, { offline: () => offline, preset: { ...presetRoutines(), ...earlier('2026-11-24T16:00:00.000Z') } });
 	await login(page);
 	await expect(page.getByTestId('week-line')).toContainText('Kraft 0/2');
 	await openBackfill(page);
-	await expect(page.getByLabel('Routine')).toHaveValue('own_mi'); // Wochenplan: heute Mittwoch · Ausdauer
+	// L-V07: Tag als Chips; „Heute“ wählt die Routine des Tages (Wochenplan: Mittwoch · Ausdauer)
+	const days = page.getByRole('radiogroup', { name: 'Tag' });
+	await expect(days.getByRole('radio', { name: 'Gestern' })).toBeVisible();
+	await days.getByRole('radio', { name: 'Heute' }).click();
+	await expect(days.getByRole('radio', { name: 'Heute' })).toHaveAttribute('aria-checked', 'true');
+	await expect(page.getByLabel('Routine')).toHaveValue('own_mi');
 	await expect(page.getByText('Art: Ausdauer')).toBeVisible();
 
 	offline = true;
@@ -39,18 +44,23 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await expect(page.locator('.routinesub')).toHaveText('Ganzkörper · Krafttag · Ändern');
 	await expect(page.getByRole('button', { name: 'Ändern: Routine' })).toHaveText('Ändern');
 	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-12-01T17:00');
-	// Kurzzeilen: vorbelegte Übungen zugeklappt mit ihren Werten
+	// L-V06: keine grauen Vorwerte – Sätze leer, darüber „geplant …“, „Wie geplant“ füllt die Werte von zuletzt
 	const toggles = page.locator('section.ex .extoggle');
 	await expect(toggles).toHaveCount(7);
-	await expect(toggles.first()).toHaveAttribute('aria-expanded', 'false');
-	await expect(toggles.first()).toHaveText(/^Beinpresse\s*2 × 20 kg × 12\s*$/);
-	await expect(page.getByRole('button', { name: /^Satz \d .*: Art und Reserve$/ })).toHaveCount(0);
-	await toggles.first().click();
 	await expect(toggles.first()).toHaveAttribute('aria-expanded', 'true');
-	await expect(page.getByRole('button', { name: /^Satz \d Beinpresse: Art und Reserve$/ })).toHaveCount(2);
+	await expect(page.getByLabel('Gewicht Beinpresse Satz 2')).toHaveValue('');
+	await expect(page.locator('section.ex').first().locator('.planned')).toContainText('geplant: 2 Sätze · 20 kg × 12');
+	await page.getByRole('button', { name: 'Wie geplant: Beinpresse' }).click();
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 2')).toHaveValue('20');
+	await expect(page.getByRole('button', { name: /^Satz \d( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ })).toHaveCount(2);
 	await expect(page.getByRole('radiogroup', { name: 'Art Eintrag 2' }).getByRole('radio', { name: 'Ausdauer' })).toHaveAttribute('aria-checked', 'true');
-	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveValue('28');
+	// L-V08: Minuten nur als Platzhalter
+	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveValue('');
+	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveAttribute('placeholder', 'geplant 28');
+	await page.getByLabel('Minuten Eintrag 2').fill('28');
+	// leere Übungen werden angekündigt und weggelassen (G20 A)
+	await expect(page.locator('[data-dropped]')).toContainText('7 Einträge ohne Werte werden weggelassen');
+	await expect(toggles.nth(1)).toContainText('wird weggelassen');
 	await expect(page.getByRole('button', { name: 'Einheit löschen' })).toHaveCount(0);
 
 	await page.getByLabel('Gewicht Beinpresse Satz 1').fill('62,5');
@@ -59,9 +69,9 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 
 	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&nachgetragen/);
-	await expect(page.getByRole('tabpanel', { name: 'Einheiten' }).getByRole('status')).toHaveText('Einheit nachgetragen.');
+	await expect(page.getByRole('tabpanel', { name: 'Einheiten' }).getByRole('status')).toHaveText('Einheit nachgetragen.'); // ohne Netz: Liste
 	await expect(page.locator('.list').getByText('noch nicht hochgeladen')).toBeVisible();
-	await expect(page.locator('.list')).toContainText('Ganzkörper · Krafttag');
+	await expect(page.locator('.list').first()).toContainText('Ganzkörper · Krafttag');
 	expect(db.sessions).toHaveLength(1); // nur die frühere Einheit
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
 	expect(entry.session).toMatchObject({ title: 'Ganzkörper · Krafttag', kind: 'kraft', started: '2026-12-01T16:00:00.000Z', duration_min: 60, shoulder: 2, rpe: 6, sets_planned: 14 });
@@ -77,7 +87,7 @@ test('Offline nachtragen: Routine, gestern 17:00, vorbelegt, über die Outbox ho
 	const s = db.sessions.find((x) => x.client_id === entry.client_id);
 	expect(s.started).toBe('2026-12-01T16:00:00.000Z');
 	expect(s.template).toBe('own_gk');
-	await expect.poll(() => db.set_logs.filter((x) => x.session === s.id).length).toBe(14);
+	await expect.poll(() => db.set_logs.filter((x) => x.session === s.id).length).toBe(2); // nur Beinpresse, leere weggelassen
 	await expect(page.getByTestId('week-line')).toContainText('Kraft 1/2');
 	await expect(page.getByRole('listitem', { name: 'Di 1.: Kraft erledigt' })).toBeVisible();
 	// B15: Bearbeiten zeigt das Gewicht mit Komma wie die übrigen Eingaben
@@ -133,13 +143,14 @@ test('Ohne Routine: Ausdauer mit einem Cardio-Eintrag, Titel leer', async ({ pag
 	await expect(page.getByRole('radio', { name: /^6 – / }).locator('.rck')).toHaveCount(1);
 	await page.getByLabel('Minuten Eintrag 1').fill('30');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await expect(page).toHaveURL(/nachgetragen/);
+	// L-V03: schon am Server → Leseansicht der neuen Einheit
+	await expect(page.getByTestId('session-view')).toBeVisible();
+	await expect(page.getByText('Einheit nachgetragen.')).toBeVisible();
 	await expect.poll(() => db.sessions.length).toBe(1);
 	expect(db.sessions[0]).toMatchObject({ kind: 'ausdauer', title: '', template: '', sets_planned: 0, duration_min: 30 });
 	expect(db.sessions[0]).not.toHaveProperty('plan_trace'); // nachgetragen: Abweichungen vom Plan unbekannt
 	await expect.poll(() => db.cardio_logs.length).toBe(1);
 	expect(db.cardio_logs[0]).toMatchObject({ phase: 'ausdauer', role: 'main', minutes: 30 });
-	await expect(page.locator('.list')).toContainText('Ausdauer');
 });
 
 test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch bzw. nach Verlassen rot', async ({ page }) => {
@@ -161,18 +172,23 @@ test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch 
 	await expect(dur).toHaveAttribute('aria-invalid', 'true');
 	await dur.fill(was);
 	await expect(dur).toHaveAttribute('aria-invalid', 'false');
-	// Verlassen eines Feldes markiert nur dieses
+	// Leere Übungen werden weggelassen, nicht rot (L-V06); eine angefangene wird geprüft, Verlassen markiert nur das Feld
 	await kg.focus();
 	await page.getByLabel('Wiederholungen Beinpresse Satz 1').focus();
-	await expect(kg).toHaveAttribute('aria-invalid', 'true');
+	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
+	await kg.fill('40');
+	const reps = page.getByLabel('Wiederholungen Beinpresse Satz 1');
+	await reps.focus();
+	await kg.focus();
+	await expect(reps).toHaveAttribute('aria-invalid', 'true');
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(1);
-	// Speicherversuch markiert alle und zeigt das erste markierte Feld (vorher ist nichts rot), nichts landet in der Outbox
+	// Speicherversuch (G08 C): „Bitte 2 Sätze prüfen“, Sprung zum ersten Fehler, nichts landet in der Outbox
 	await page.evaluate(() => scrollTo(0, 0));
-	await expect(kg).not.toBeInViewport();
+	await expect(reps).not.toBeInViewport();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await expect(page.getByRole('alert').filter({ hasText: 'Bitte prüfen' })).toHaveText(/^Bitte prüfen: .+ Satz \d.*\.$/); // nennt die Stellen (V16)
-	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(28);
-	await expect(kg).toBeInViewport();
+	await expect(page.locator('.savebar .msg')).toHaveText('Bitte 2 Sätze prüfen.');
+	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(3);
+	await expect(reps).toBeInViewport();
 	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();
 });
 
@@ -211,8 +227,8 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	const toggles = page.locator('section.ex .extoggle');
 	await expect(toggles).toHaveCount(7);
-	// Volumen als Kontrollzeile am Ende der Sätze (7 Übungen × 2 × 20 kg × 12)
-	await expect(page.locator('p.vol')).toHaveText(/^Volumen: 3.360 kg$/);
+	// ohne Werte kein Volumen; „Wie geplant“ füllt eine Übung (2 × 20 kg × 12)
+	await expect(page.locator('p.vol')).toHaveCount(0);
 
 	const bp = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Beinpresse' }) });
 	await bp.getByRole('button', { name: 'Nicht gemacht' }).click();
@@ -224,7 +240,6 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 
 	// letzte Satzzeile löschen: die Übung verschwindet nicht still
 	const lz = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Latzug' }) });
-	await lz.locator('.extoggle').click();
 	await lz.getByRole('button', { name: /^Satz 2 Latzug.* löschen$/ }).click();
 	await lz.getByRole('button', { name: /^Satz 1 Latzug.* löschen$/ }).click();
 	await expect(toggles).toHaveCount(6);
@@ -243,19 +258,20 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await expect(plk.locator('.extoggle')).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.getByLabel(/^Sekunden Unterarmstütz.* Satz 1$/)).toBeVisible();
 	await plk.locator('.extoggle').click();
-	await expect(plk.locator('.exline')).toHaveText('Noch keine Werte');
+	await expect(plk.locator('.dropmark')).toHaveText('wird weggelassen');
 	await plk.getByRole('button', { name: 'Nicht gemacht' }).click();
 	await expect(toggles).toHaveCount(7);
 
 	// Fehler in einer zugeklappten Übung: der Speicherversuch klappt sie auf
 	const ru = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Rudern' }) });
-	await ru.locator('.extoggle').click();
+	await ru.getByRole('button', { name: /^Wie geplant: Rudern/ }).click();
+	await expect(page.locator('p.vol')).toHaveText(/^Volumen: 480 kg$/);
 	const ruReps = page.getByLabel(/^Wiederholungen Rudern.* Satz 1$/);
 	await ruReps.fill('');
 	await ru.locator('.extoggle').click();
 	await expect(ru.locator('.extoggle')).toHaveAttribute('aria-expanded', 'false');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await expect(page.getByRole('alert').filter({ hasText: 'Bitte prüfen' })).toHaveText(/^Bitte prüfen: Rudern.* Satz 1\.$/);
+	await expect(page.locator('.savebar .msg')).toHaveText('Bitte 1 Satz prüfen.');
 	await expect(ru.locator('.extoggle')).toHaveAttribute('aria-expanded', 'true');
 	await expect(ruReps).toHaveAttribute('aria-invalid', 'true');
 	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();
@@ -271,7 +287,7 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await expect(toggles).toHaveCount(7);
 });
 
-test('Ausdauer: „Intensität und Puls“ zugeklappt, offen mit Wert; ohne Körperprofil graue Zeile statt Link aus dem Formular', async ({ page }) => {
+test('Ausdauer: „Anstrengung und Puls“ zugeklappt, offen mit Wert; ohne Körperprofil nennt es die fehlenden Angaben, „Ergänzen“ fragt erst', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBackfill(page);
@@ -282,8 +298,14 @@ test('Ausdauer: „Intensität und Puls“ zugeklappt, offen mit Wert; ohne Kör
 	await expect(det).not.toHaveAttribute('open', '');
 	await det.locator('summary').click();
 	await page.getByLabel('Ø Puls Eintrag 1').fill('120');
-	await expect(page.getByText('Eintragen kannst du das im Körperprofil in den Einstellungen.')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toHaveCount(0);
+	await expect(det.locator('summary')).toHaveText('Anstrengung und Puls');
+	// L-V11: nennt, was fehlt; „Ergänzen“ mit Eingaben fragt „Erst speichern?“
+	await expect(page.getByText('Für kcal fehlen Geschlecht, Jahrgang und Gewicht.')).toBeVisible();
+	await page.getByRole('button', { name: 'Ergänzen' }).click();
+	const ask = page.getByRole('dialog', { name: 'Erst speichern?' });
+	await expect(ask.getByRole('button', { name: 'Speichern und weiter' })).toBeVisible();
+	await ask.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page).toHaveURL(/neu/);
 });
 
 async function fakeHealth(page) {
@@ -316,7 +338,7 @@ test('Apple Health: Häkchen an trägt genau einmal ein, aus gar nicht', async (
 		await expect(box).toBeChecked(); // Vorgabe an, wenn verbunden
 		if (!on) await box.uncheck();
 		await page.getByRole('button', { name: 'Einheit speichern' }).click();
-		await expect(page).toHaveURL(/nachgetragen/);
+		await expect(page).toHaveURL(/nachgetragen|bearbeiten\?id=/);
 		await page.waitForTimeout(300); // Health schreibt im Hintergrund
 	}
 	const workouts = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('workouts') || '[]'));
@@ -359,12 +381,13 @@ test('iPhone-App: nach dem Nachtragen für heute entfällt die heutige Erinnerun
 	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
 	await openBackfill(page); // App-Start plant die Erinnerungen
 	await expect.poll(async () => (await refs()).some((r) => r.startsWith('reminder|2026-11-30|'))).toBe(true);
+	await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Heute' }).click();
 	await expect(page.getByLabel('Routine')).toHaveValue('own_gk');
 	await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
 	await page.getByLabel('Datum und Startzeit').fill('2026-11-30T08:00');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await expect(page).toHaveURL(/nachgetragen/);
+	await expect(page).toHaveURL(/nachgetragen|bearbeiten\?id=/);
 	await expect.poll(async () => (await refs()).some((r) => r.startsWith('reminder|2026-11-30|'))).toBe(false);
 	expect((await refs()).some((r) => r.startsWith('reminder|2026-12-02|'))).toBe(true); // andere Tage bleiben
 });

@@ -9,7 +9,8 @@
 	// Aktion, sonst über der Ecke des Kopfs; Titel und Überzeile halten dafür rechts Platz frei (`--report`).
 	// `bar`: Text der Titelleiste beim Scrollen (Vorgabe der Titel; Start nennt „Start“ statt des Grußes), false = keine.
 	// `docTitle`: Titel des Browser-Tabs, Vorgabe „<Titel> · Valo“ (K39); false = die Seite setzt ihn selbst bzw. Start bleibt „Valo“.
-	let { title, docTitle = undefined, sub = undefined, eyebrow = undefined, back = undefined, backLabel = 'Zurück', long = false, action = undefined, extra = undefined, bar = undefined, class: cls = '' } = $props();
+	// `backText` (L-V03): Ziel als sichtbarer Text neben dem Pfeil („‹ Start“); der Name beginnt dann mit ihm.
+	let { title, docTitle = undefined, sub = undefined, eyebrow = undefined, back = undefined, backLabel = 'Zurück', backText = '', long = false, action = undefined, extra = undefined, bar = undefined, class: cls = '' } = $props();
 	const barText = $derived(bar === false ? '' : (bar ?? title));
 	const doc = $derived(docTitle === false ? '' : (docTitle ?? `${title} · ${APP_NAME}`));
 
@@ -33,7 +34,11 @@
 <header class="tl-page-head {cls}" class:tl-page-head--sub={!!back} class:tl-page-head--action={!!action && !back}>
 	{#if back}
 		{#if typeof back === 'string'}
-			<a class="back" href={back} aria-label={backLabel}><ChevronLeft /></a>
+			{#if backText}
+				<a class="back back--text" href={back} aria-label="{backText}: {backLabel}"><ChevronLeft /><span>{backText}</span></a>
+			{:else}
+				<a class="back" href={back} aria-label={backLabel}><ChevronLeft /></a>
+			{/if}
 		{:else}
 			<button type="button" class="back" aria-label={backLabel} onclick={back}><ChevronLeft /></button>
 		{/if}
@@ -45,3 +50,9 @@
 	{#if sub}<p class="tl-page-sub sub">{sub}</p>{/if}
 	{#if extra}<div class="tl-page-extra">{@render extra()}</div>{/if}
 </header>
+
+<style>
+	/* Zurück mit Ziel als Text (L-V03): Pille statt Kreis, Mindesthöhe bleibt 44 px */
+	.back--text { width: auto; display: inline-flex; gap: 2px; padding: 0 12px 0 6px; border-radius: 22px; font-size: var(--fs-md); font-weight: 600; }
+	.back--text span { white-space: nowrap; }
+</style>
