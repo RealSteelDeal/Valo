@@ -93,8 +93,9 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	// B15: Bearbeiten zeigt das Gewicht mit Komma wie die übrigen Eingaben
 	await page.goto(`/einheiten/bearbeiten?id=${s.id}`);
 	await startEditing(page);
-	await expect(page.getByLabel('Gewicht Beinpresse Satz 1')).toHaveValue('62,5');
-	await expect(page.getByLabel('Gewicht Beinpresse Satz 2')).toHaveValue('20');
+	// seit L-E24 als Satz-Kachel wie in der Einheit
+	await expect(page.getByRole('button', { name: /^Satz 1 · 62,5\s*kg\b.*: ändern, Beinpresse$/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Satz 2 · 20\s*kg\b.*: ändern, Beinpresse$/ })).toBeVisible();
 });
 
 test('Doppeltipp auf „Einheit speichern“ legt die Einheit nur einmal an', async ({ page, context }) => {
@@ -294,10 +295,11 @@ test('Ausdauer: Ø Puls in der Hauptzeile, „Gerätewerte“ zugeklappt; ohne K
 	await expect(page.locator('a.tl-choice', { hasText: 'Sonstige Aktivität' })).toBeVisible();
 	await page.getByLabel('Routine').selectOption({ label: 'Mittwoch · Ausdauer' });
 	await page.getByRole('button', { name: 'Weiter' }).click();
-	const det = page.locator('.cardio details.cdet').first();
-	await expect(det).not.toHaveAttribute('open', '');
-	// L-E03/L-V14: Puls steht ohne Aufklappen in der Zeile, der Rest heißt „Gerätewerte“
+	// L-E03/L-V14: Puls steht ohne Aufklappen in der Zeile, der Rest heißt „Gerätewerte“ (erst mit gewähltem Gerät)
 	await page.getByLabel('Ø Puls Eintrag 1').fill('120');
+	await expect(page.locator('.cardio details.cdet')).toHaveCount(0);
+	await page.getByLabel('Aktivität Eintrag 1').selectOption({ label: 'Rad' });
+	const det = page.locator('.cardio details.cdet').first();
 	await expect(det).not.toHaveAttribute('open', '');
 	await expect(det.locator('summary')).toHaveText('Gerätewerte');
 	// L-V11: nennt, was fehlt; „Ergänzen“ mit Eingaben fragt „Erst speichern?“
