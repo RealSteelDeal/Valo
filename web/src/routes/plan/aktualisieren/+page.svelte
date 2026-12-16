@@ -358,13 +358,13 @@
 	<div class="lvl2">
 		{#if !empty}
 			<Disclosure summary="Plan-Check vorher/nachher">
-				<p class="l2tx">Aktuell {cmp.before} {cmp.before === 1 ? 'Hinweis' : 'Hinweise'} · mit Auswahl {cmp.after} {cmp.after === 1 ? 'Hinweis' : 'Hinweise'}</p>
+				<p class="l2tx">Jetzt {cmp.before} {cmp.before === 1 ? 'Hinweis' : 'Hinweise'} · mit Auswahl {cmp.after} {cmp.after === 1 ? 'Hinweis' : 'Hinweise'}</p>
 				{#if cmp.lines.length}
 					<ul class="l2list">{#each cmp.lines as l, i (i)}<li>{l.text}</li>{/each}</ul>
 				{/if}
 			</Disclosure>
-			<Disclosure summary="Sätze je Muskelgruppe: Aktuell | Auswahl">
-				<VolumeTable rows={volRows} cols={['cur', 'new']} labels={{ name: 'Gruppe', cur: 'Aktuell', new: 'Auswahl' }} />
+			<Disclosure summary="Sätze je Muskelgruppe: Jetzt | Mit Auswahl">
+				<VolumeTable rows={volRows} cols={['cur', 'new']} labels={{ name: 'Muskelgruppe', cur: 'Jetzt', new: 'Mit Auswahl' }} />
 			</Disclosure>
 		{/if}
 		<Disclosure summary="Was die App ausgewertet hat">

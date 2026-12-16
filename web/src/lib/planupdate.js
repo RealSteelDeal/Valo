@@ -919,7 +919,7 @@ function s25(c) {
 			const why = gap.group ? ['Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche.'] : [];
 			const plus = Math.max(1, Math.round(runSeconds([item], { last: false, tracking: c.mctx.est.tracking }) / 60));
 			raised.push({ name: ex.name, groups: fx.groups });
-			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name}: ${dose(cand.sets, cand.reps, time, cand.perSide)}`, ...withEase(cand, reason, [...sources, 'G']),
+			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name} ergänzen (${dose(cand.sets, cand.reps, time, cand.perSide)})`, ...withEase(cand, reason, [...sources, 'G']),
 				lines: [...why, `Routine: ${orig.name} · ${block.name}`, ...lines, `Wie im Planvorschlag; die Einheit wird etwa ${plus} min länger.`],
 				note: `Übernommen wird nur diese eine Übung${cand.perSide ? ' (mit „je Seite“ im Hinweis des Blocks)' : ''}; alles andere in der Routine bleibt.`,
 				edits: [{ type: 'add', blockId: block.id, item, before, ...(cand.perSide ? { note: sideNote(ex, cand.reps) } : {}) }] }));
