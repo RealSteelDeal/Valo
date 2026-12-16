@@ -479,7 +479,9 @@ test('IndexedDB fehlt: Warteschlange leer, kein Absturz', async () => {
 test('Texte ehrlich nach Stufe 0 und Datenschutz: Fotos nie in Mitteilungen, CSV, Health, Tipps', () => {
 	assert.match(PHOTO_STORAGE, /unverschlüsselt am Server/);
 	assert.doesNotMatch(PHOTO_STORAGE.replace(/unverschlüsselt/g, ''), /verschlüsselt/);
-	assert.match(PHOTO_PRIVATE.text, /Nie in Mitteilungen, CSV oder Apple Health/);
+	// L-T36: der Satz steht unter „Wie werden Fotos gespeichert?“, der Kasten sagt nur „Nur für dich sichtbar.“
+	assert.match(PHOTO_STORAGE, /Nie in Mitteilungen, CSV oder Apple Health/);
+	assert.equal(PHOTO_PRIVATE.text, '');
 	assert.doesNotMatch(PHOTO_EMPTY, /Wochen|empfohlen/, 'keine unbelegte Empfehlung zum Abstand');
 	const lib = new URL('../../src/lib/', import.meta.url);
 	for (const f of ['push.js', 'localNotify.js', 'stats.js', 'health.js', 'tips.js', 'notify.js', 'body.js', 'bodyMore.js']) {

@@ -269,7 +269,7 @@ test.describe('normal', () => {
 	test('D6 c: in der Segment-Steuerung gleitet die gewählte Fläche 320 ms, der Wert gilt sofort', async ({ page }) => {
 		await open(page, kraft3());
 		await page.goto('/koerper/aktivitaet?neu');
-		const seg = page.getByRole('radiogroup', { name: /Intensität/ });
+		const seg = page.getByRole('radiogroup', { name: /Anstrengung/ });
 		await expect(seg.getByRole('radio', { name: /^mittel/ })).toHaveAttribute('aria-checked', 'true');
 		await reset(page);
 		await seg.getByRole('radio', { name: /^leicht/ }).click();

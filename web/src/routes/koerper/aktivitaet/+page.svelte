@@ -9,12 +9,15 @@
 	import { noConnection, reachedServer, failReason } from '$lib/safeSend';
 	import {
 		ACTIVITY_TYPES, INTENSITIES, ACTIVITY_LIMIT, activityLabel, intensityOf, activityMet, whoLine, WHO_WHY, metCodes, validateActivity,
-		activityFromForm, activityToForm, newActivityForm, defaultStart, parseNumber, toLocalInput
+		activityFromForm, activityToForm, newActivityForm, defaultStart, parseNumber, toLocalInput, recentTypes
 	} from '$lib/activity';
 	import { activityEnergy } from '$lib/energy';
 	import { enqueueActivity, flushActivities, changePendingActivity, readActivityQueue, updateUploadedActivity } from '$lib/activityOutbox';
 	import { FULL_TEXT } from '$lib/outbox';
-	import { patchCachedActivity } from '$lib/stats';
+	import { patchCachedActivity, cachedStatsData } from '$lib/stats';
+	import { scheduleDelete, deleteWaitingActivity } from '$lib/deleteWait';
+	import { passToast } from '$lib/toast.svelte.js';
+	import { WORD_KEEP_EDITING } from '$lib/words';
 	import { refreshPush } from '$lib/push';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { ACTIVITY_ICONS } from '$lib/activityTypeIcons';
@@ -56,7 +59,7 @@
 	const show = (k) => tried && errors[k];
 	// Aus den Fehlern abgeleitet: Sind alle behoben, verschwindet auch die Meldung in der Leiste (keine Fehlerfarbe ohne Fehler).
 	// Nennt die Felder (V16), in der Reihenfolge der Seite
-	const FIELD_NAMES = { started: 'Datum und Startzeit', duration_min: 'Dauer', type: 'Art', km: 'Strecke', intensity: 'Intensität', note: 'Notiz' };
+	const FIELD_NAMES = { started: 'Datum und Startzeit', duration_min: 'Dauer', type: 'Art', km: 'Strecke', intensity: 'Anstrengung', note: 'Notiz' };
 	const invalidMsg = $derived(tried && Object.keys(errors).length ? `Bitte prüfen: ${Object.keys(FIELD_NAMES).filter((k) => errors[k]).map((k) => FIELD_NAMES[k]).join(', ')}.` : '');
 	const minutes = $derived(form ? parseNumber(form.duration_min) : null);
 	const energy = $derived(form && Number.isInteger(minutes) && minutes > 0 ? activityEnergy({ type: form.type, intensity: form.intensity, duration_min: minutes }, profile) : null);
@@ -66,16 +69,20 @@
 	const fk = (v) => Math.round(v).toLocaleString('de-AT');
 	const fm = (v) => fmtNum(v, 1);
 	const title = $derived(mode === 'new' ? 'Aktivität eintragen' : 'Aktivität bearbeiten');
+	// L-V14: die drei zuletzt genutzten Arten vorn, neu die letzte vorgewählt mit Zusatz „zuletzt“
+	let recent = $state([]);
+	const typeList = $derived([...recent.map((k) => ACTIVITY_TYPES.find((t) => t.key === k)).filter(Boolean), ...ACTIVITY_TYPES.filter((t) => !recent.includes(t.key))]);
 
 	// Verlassen mit Änderungen: Rückfrage als Sheet (R7, statt window.confirm)
 	const guard = leaveGuard(() => dirty && !leaving);
 
 	async function load() {
 		const q = new URLSearchParams(location.search);
-		back = q.get('von') === 'einheiten' ? '/verlauf?tab=einheiten' : '/koerper'; // Segment „Einheiten“ in „Verlauf“ (V20 b)
+		back = ['einheiten', 'verlauf'].includes(q.get('von')) ? '/verlauf?tab=einheiten' : '/koerper'; // Segment „Einheiten“ in „Verlauf“ (V20 b)
+		recent = recentTypes([...readActivityQueue(), ...(cachedStatsData().activities || [])]);
 		if (q.has('neu')) {
 			mode = 'new';
-			form = newActivityForm();
+			form = { ...newActivityForm(), type: recent[0] || '' };
 		} else if (q.get('pending')) {
 			mode = 'pending';
 			ref = q.get('pending');
@@ -98,7 +105,7 @@
 		} else {
 			// ohne Angabe: gleich eine neue eintragen statt eines technischen Fehlers (V14)
 			mode = 'new';
-			form = newActivityForm();
+			form = { ...newActivityForm(), type: recent[0] || '' };
 		}
 		original = structuredClone($state.snapshot(form));
 	}
@@ -160,27 +167,18 @@
 		}
 	}
 
-	async function remove() {
-		saving = true;
+	// Löschen mit Rückgängig (L-W05, G03 A): erst nach 5 s am Server, bis dahin in keiner Liste
+	function remove() {
 		msg = '';
 		try {
-			if (mode === 'server') {
-				try {
-					await pb.collection('activities').delete(ref);
-				} catch (e) {
-					if (!reachedServer(e)) throw e;
-				}
-				serverChanged(null);
-			} else {
-				changePendingActivity(ref, null);
-			}
+			const undo = mode === 'server' ? scheduleDelete('activity', ref) : deleteWaitingActivity(ref);
 			confirm = false;
-			done('geloescht');
+			passToast('Aktivität gelöscht.', undo);
+			leaving = true;
+			goto(back);
 		} catch (e) {
 			confirm = false;
 			msg = e?.code === 'full' ? FULL_TEXT : e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal versuchen.' : e?.message === 'missing' ? 'Diese Aktivität ist inzwischen hochgeladen – bitte in der Liste neu öffnen.' : failText(e).replace('nichts gespeichert', 'nichts gelöscht');
-		} finally {
-			saving = false;
 		}
 	}
 
@@ -204,10 +202,11 @@
 			<div class="field">
 				<span id="atype-label">Art</span>
 				<div class="types" role="radiogroup" use:radioGroup aria-labelledby="atype-label" aria-invalid={show('type') ? 'true' : undefined}>
-					{#each ACTIVITY_TYPES as t (t.key)}
+					{#each typeList as t (t.key)}
 						{@const Icon = ACTIVITY_ICONS[t.key]}
 						<ChoiceCard class="atype" title={t.label} checked={form.type === t.key} onclick={() => (form.type = t.key)}>
 							{#snippet lead()}<Icon class="aico" aria-hidden="true" />{/snippet}
+							{#if mode === 'new' && t.key === recent[0]}<small class="alast">zuletzt</small>{/if}
 						</ChoiceCard>
 					{/each}
 				</div>
@@ -230,7 +229,7 @@
 			{#if show('km')}<small class="err">{errors.km}</small>{/if}
 
 			<div class="field">
-				<span id="aint-label">Intensität</span>
+				<span id="aint-label">Anstrengung</span>
 				<Segment class="aint" options={INT_OPTS} bind:value={form.intensity} labelledby="aint-label" />
 				{#if anchor}<small class="anchor">{anchor}</small>{/if}
 			</div>
@@ -272,13 +271,13 @@
 
 		<div class="savebar">
 			{#if msg || invalidMsg}<p class="msg" role="alert">{msg || invalidMsg}</p>{/if}
-			<button class="primary" disabled={saving || (mode !== 'new' && !dirty)} onclick={save}>{saving ? 'Speichert …' : mode === 'new' || dirty ? 'Speichern' : 'Keine Änderungen'}</button>
+			<button class="primary" disabled={saving || (mode !== 'new' && !dirty)} onclick={save}>{saving ? 'Speichert …' : mode === 'new' ? 'Aktivität speichern' : dirty ? 'Änderungen speichern' : 'Keine Änderungen'}</button>
 		</div>
 	{/if}
 </main>
 
-<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Aktivität löschen?" text="Die Aktivität wird gelöscht. Das lässt sich nicht rückgängig machen." confirmLabel="Aktivität löschen" busy={saving} onconfirm={remove} class="delsheet" />
-<ConfirmSheet open={guard.open} title={mode === 'new' ? 'Eingaben verwerfen?' : 'Änderungen verwerfen?'} text={mode === 'new' ? 'Die Aktivität ist noch nicht gespeichert.' : 'Deine Änderungen an der Aktivität sind noch nicht gespeichert.'} onconfirm={guard.confirm} onclose={guard.close} />
+<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Aktivität löschen?" text="Die Aktivität wird gelöscht. Danach kannst du es noch kurz rückgängig machen." confirmLabel="Aktivität löschen" busy={saving} onconfirm={remove} class="delsheet" />
+<ConfirmSheet open={guard.open} cancelLabel={WORD_KEEP_EDITING} confirmLabel={mode === 'new' ? 'Eingaben verwerfen' : 'Änderungen verwerfen'} title={mode === 'new' ? 'Eingaben verwerfen?' : 'Änderungen verwerfen?'} text={mode === 'new' ? 'Die Aktivität ist noch nicht gespeichert.' : 'Deine Änderungen an der Aktivität sind noch nicht gespeichert.'} onconfirm={guard.confirm} onclose={guard.close} />
 
 <style>
 	:global(.loaderr) { margin-top: 20px; }
@@ -301,6 +300,7 @@
 	.types :global(.atype .tl-choice-mark svg) { width: 18px; height: 18px; }
 	.types :global(.aico) { width: 24px; height: 24px; color: var(--icon); }
 	.anchor { font-size: var(--fs-sm); color: var(--mute); }
+	.alast { font-size: var(--fs-xs); color: var(--mute); }
 	.calc { display: grid; gap: 6px; }
 	.whorow { display: flex; align-items: center; gap: 4px; }
 	.whorow > :global(:first-child) { flex: 1; min-width: 0; }

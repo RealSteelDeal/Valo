@@ -141,3 +141,16 @@ export function activityWhen(started) {
 	const d = started instanceof Date ? started : new Date(String(started).replace(' ', 'T'));
 	return `${d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}`;
 }
+
+/**
+ * Zuletzt genutzte Arten (L-V14), neueste zuerst, ohne Doppelte. items: Aktivitäten mit `type` und `started`.
+ * Die Seite stellt sie im Raster nach vorn und wählt die erste vor (Zusatz „zuletzt“ am Chip).
+ */
+export function recentTypes(items = [], max = 3) {
+	const out = [];
+	for (const a of [...items].sort((x, y) => String(y.started).localeCompare(String(x.started)))) {
+		if (a?.type && ACTIVITY_TYPES.some((t) => t.key === a.type) && !out.includes(a.type)) out.push(a.type);
+		if (out.length >= max) break;
+	}
+	return out;
+}

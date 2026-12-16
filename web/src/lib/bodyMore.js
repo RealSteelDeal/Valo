@@ -34,6 +34,9 @@ export function validGoal(g) {
 /** Einheiten eigener Messwerte; '' = „ohne“. Kein „/min“ (M4: Ruhepuls gehört ins Körperprofil). */
 export const MORE_UNITS = ['cm', 'mm', 'kg', '%', ''];
 export const unitLabel = (u) => u || 'ohne';
+/** (G) Erlaubter Bereich je Einheit (L-V16): beim Anlegen vorbelegt, änderbar. */
+export const UNIT_RANGE = { cm: [10, 200], mm: [1, 2000], kg: [1, 300], '%': [1, 70], '': [0, 10000] };
+export const rangeFor = (u) => UNIT_RANGE[u] ?? UNIT_RANGE[''];
 /** (G) Höchstens 8 eigene Messwerte im Formular, 20 insgesamt (auch ausgeblendete). */
 export const MORE_ACTIVE_MAX = 8;
 export const MORE_DEFS_MAX = 20;
