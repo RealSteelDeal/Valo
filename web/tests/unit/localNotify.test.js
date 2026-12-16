@@ -476,3 +476,13 @@ test('Erinnerung nur für offene Termine (L-T46) und nicht in der Pause (L-S07)'
 	// diese Woche pausiert: erst nächste Woche wieder
 	assert.deepEqual(refs({ paused: (monday) => monday.getDate() === 7 }), ['reminder|2026-12-14|16:00', 'reminder|2026-12-18|16:00']);
 });
+
+test('Wochenrückblick: zügiger Ausdauer-Teil zählt doppelt (wie Go TestWeeklyBriskCardio)', () => {
+	const entries = [{ started: '2026-11-30T15:00:00', kind: 'ausdauer', shoulder: 0, rpe: 0, duration: 45, sets: [], cardio: [
+		{ phase: 'ausdauer', role: 'main', device: 'laufband_laufen', minutes: 15, speed_kmh: 9 },
+		{ phase: 'aufwaermen', role: 'warm', device: 'laufband_laufen', minutes: 10, speed_kmh: 9 },
+		{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 20, watts: 60 }
+	] }];
+	const w = currentWeek(entries, [{ from: '2026-11-30', kraft: 0, zone2: 50 }], new Date(2026, 11, 2, 12));
+	assert.equal(w.zone2, 60);
+});

@@ -57,6 +57,7 @@ test('Satz unter den Ringen', () => {
 	assert.equal(weekStatus({ week: w(2), streak: 1 }), 'Woche geschafft – 1 Woche in Folge.');
 	// „Woche geschafft“ nur mit Kraft und Ausdauer (Entscheidung 14. 12., G-W2)
 	assert.equal(weekStatus({ week: w(2, 2, 14), streak: 4 }), 'Kraft-Soll geschafft, noch 16\u00a0min Ausdauer – 4\u00a0Wochen in Folge.');
+	assert.equal(weekStatus({ week: { ...w(2, 2, 14), extra: 6 }, streak: 4 }), 'Kraft-Soll geschafft, noch 16\u00a0min Ausdauer (zügig zählt doppelt) – 4\u00a0Wochen in Folge.');
 	assert.equal(weekStatus({ week: w(0), streak: 3, pausedTo: '13.12.' }), 'Serie: 3 Wochen · pausiert bis 13.12.');
 	assert.equal(weekStatus({ week: w(0), streak: 0, pausedTo: '13.12.' }), 'Serie: pausiert bis 13.12.');
 	assert.equal(weekStatus({ week: w(0), streak: 5, show: false, fallback: 'X' }), 'X', 'Erfolge aus: neutral');

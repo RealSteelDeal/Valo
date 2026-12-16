@@ -3,12 +3,15 @@
 	Überschriftenschrift, darunter optional ein Bezug (Soll, Zeitraum, Ø), ohne Icons. Leere Werte gehören nicht
 	hierher: Der Aufrufer lässt sie weg bzw. bietet sie als Handlung an (nie „–“); weitere Werte stehen im Akkordeon
 	„Weitere Werte“.
-	items: [{ key?, label, value, unit?, lines?: [Text | { text, class }], onclick?, title? }] – mit onclick ist die
+	items: [{ key?, label, value, unit?, lines?: [Text | { text, class, info? }], onclick?, title? }] – info = { label, onclick }:
+	Info-Knopf am Ende der Zeile (nur in Zellen ohne onclick, sonst stünde ein Knopf im Knopf). – mit onclick ist die
 	Zelle ein Knopf (zugänglicher Name aus title bzw. Beschriftung und Wert). Ein leerer Wert als Handlung:
 	{ label, action: 'Ziel festlegen', onclick } (Text in --primary-ink statt eines Werts; nennt die Handlung die
 	Beschriftung schon, entfällt diese).
 -->
 <script>
+	import InfoButton from './InfoButton.svelte';
+
 	let { items = [], class: cls = '', ...rest } = $props();
 
 	const shown = $derived(items.filter((it) => it && ((it.value != null && it.value !== '') || (it.action && it.onclick))).slice(0, 4));
@@ -30,7 +33,11 @@
 	{/if}
 	<span class="tl-kpi-subs">
 		{#each (it.lines || []).map(lineOf).filter((l) => l.text) as l, i (i)}
-			<span class="tl-kpi-sub {l.class || ''}">{l.text}</span>
+			{#if l.info && !it.onclick}
+				<span class="tl-kpi-sub tl-kpi-sub--info {l.class || ''}"><span>{l.text}</span><InfoButton small label={l.info.label} onclick={l.info.onclick} /></span>
+			{:else}
+				<span class="tl-kpi-sub {l.class || ''}">{l.text}</span>
+			{/if}
 		{/each}
 	</span>
 {/snippet}

@@ -555,7 +555,8 @@ test('Cardio-Werte: Tipp erst ab 3 Teilen ohne Werte in 4 Wochen, nicht mehr mit
 	const [tip] = pick([part(20), part(24), part(27)]);
 	assert.equal(tip.id, 'cardio_values');
 	assert.match(tip.text, /Crosstrainer/);
-	assert.match(tip.text, /Stufe oder Steigung/);
+	assert.match(tip.text, /Werte wie Schritte\/min ein/, 'Crosstrainer: Schritte/min erkennen zügige Minuten');
+	assert.match(tip.text, /zügige Minuten zählen doppelt/);
 	assert.equal(tip.link.href, '/verlauf?tab=ausdauer');
 	assert.equal(pick([part(20), part(24), part(27, { level: 8 })]).length, 0);
 });

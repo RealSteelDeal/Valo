@@ -24,6 +24,7 @@
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityLabel, activityFields, detailLabel, DETAIL_FIELDS } from '$lib/cardio';
+	import { isBriskCardio } from '$lib/brisk';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import { rpeLabel } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
@@ -68,6 +69,10 @@
 	let hrClear = $state(false);
 	let hrBusy = $state(false);
 	const healthBtn = $derived(mode !== 'new' && !hrInfo && canFetchHealth());
+	// Ansicht: zügige Teile (brisk.js) mit Wert und Marke, darunter wie sie fürs Soll zählen
+	const cardioView = $derived(form ? form.cardio.map((c) => { const n = { ...c, minutes: num(c.minutes), speed_kmh: num(c.speed_kmh), incline_pct: num(c.incline_pct), watts: num(c.watts), spm: num(c.spm) }; return { ...n, brisk: isBriskCardio(n) }; }) : []);
+	const cardioMin = $derived(cardioView.reduce((a, c) => a + (c.minutes || 0), 0));
+	const briskMin = $derived(cardioView.reduce((a, c) => a + (c.brisk ? c.minutes || 0 : 0), 0));
 	const energy = $derived(form && valid ? sessionEnergy({ kind: form.kind, duration_min: Number(form.duration_min), ...(Array.isArray(form.prepDone) ? { prep_done: form.prepDone } : {}), cardio: form.cardio.map((c) => ({ ...c, minutes: num(c.minutes), speed_kmh: num(c.speed_kmh), incline_pct: num(c.incline_pct), watts: num(c.watts) })) }, profile) : null);
 	const fk = (v) => Math.round(v).toLocaleString('de-AT');
 	// L-V11: Profil fehlt (nennt die fehlenden Angaben) bzw. Dauer ungültig (letzte gültige Zahl grau)
@@ -832,14 +837,16 @@
 			<section class="card ex rvsets">
 				{#each form.cardio as c, i (i)}
 					{@const cr = cardioRead(c)}
+					{@const cv = cardioView[i]}
 					<button type="button" class="rvex rvbtn" data-view="cardio:{i}" aria-label="{cr.title}: bearbeiten" disabled={!!offlineAt} onclick={() => startEdit(`cardio:${i}`)}>
 						<span class="rvbody">
 							<span class="rvhead"><b>{cr.title}</b></span>
-							<span class="rvline" class:mute={!cr.values}>{cr.values || 'Keine Werte eingetragen'}</span>
+							<span class="rvline" class:mute={!cr.values}>{cr.values || 'Keine Werte eingetragen'}{#if cv?.brisk}<span class="brisk-mark">zügig ×2</span>{/if}</span>
 						</span>
 						{#if !offlineAt}<ChevronRight class="rvchev" aria-hidden="true" />{/if}
 					</button>
 				{/each}
+				{#if briskMin}<p class="vol">Zählt für dein Soll als {cardioMin + briskMin}&nbsp;min: {briskMin}&nbsp;min zügig doppelt.</p>{/if}
 			</section>
 		{/if}
 		{:else}
@@ -1202,6 +1209,7 @@
 	.netonly, .dropnote { margin: 0; font-size: var(--fs-md); }
 	.inl { min-height: 44px; padding: 0 4px; font-size: inherit; }
 	.editbtns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+	.brisk-mark { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; vertical-align: middle; background: var(--primary-soft); color: var(--primary-ink); }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);

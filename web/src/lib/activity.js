@@ -46,8 +46,10 @@ export function countsForWho({ type, intensity } = {}) {
 export const WHO_YES = 'Zählt zur Ausdauer.';
 export const WHO_NO = 'Zählt nicht zur Ausdauer: erst ab mittlerer Anstrengung.';
 /** Erklärung im Info-Knopf an der Zeile (seit 7. 12. 2026 zählen diese Minuten auch zum Ausdauer-Soll). */
-export const WHO_WHY = 'Zählt zur Ausdauer ab mittlerer Anstrengung (WHO); „Sonstiges“ ab „mittel“.';
-export const whoLine = (a) => (countsForWho(a) ? WHO_YES : WHO_NO);
+export const WHO_DOUBLE = 'Zählt doppelt zur Ausdauer.';
+export const WHO_WHY = 'Zählt zur Ausdauer ab mittlerer Anstrengung (WHO); „Sonstiges“ ab „mittel“; „anstrengend“ zählt doppelt.';
+/** „anstrengend“ zählt seit 15. 12. 2026 doppelt zum Soll (gleiche Regel wie `isBriskActivity` in brisk.js). */
+export const whoLine = (a) => (!countsForWho(a) ? WHO_NO : a.intensity === 'anstrengend' ? WHO_DOUBLE : WHO_YES);
 
 /** Compendium-Codes für „Wie wird gerechnet?“: aufsteigend; zwei Einträge sind zwei Werte, kein Bereich dazwischen. */
 export const metCodes = (codes = []) => {

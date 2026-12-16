@@ -8,6 +8,7 @@ import { planTemplates, fromLegacy } from './data.js';
 import { isWork, countsToVolume, normalizeSet, rirLabel } from './sets.js';
 import { readPlanTrace } from './plantrace.js';
 import { countsForWho, activityLabel as outsideLabel, intensityOf } from './activity.js';
+import { briskExtra, isBriskActivity } from './brisk.js';
 import { weekStreak } from './records.js';
 import { readOutbox, readUploaded, recentUploads } from './outbox.js';
 
@@ -197,7 +198,8 @@ const parseDate = (v) => new Date(String(v ?? '').replace(' ', 'T'));
  * der Warteschlange (`tl-activity-outbox`) und eben hochgeladenen Datensätzen (`uploaded`, bis der nächste Abruf sie
  * bringt). Bei gleicher client_id gewinnt der wartende Eintrag. `counts` = zählt zu den 150 min der WHO
  * (`countsForWho`). Getrennt von `buildEntries`: Aktivitäten sind keine Einheiten (Konzept koerper-p4.md 6.1).
- * → [{ id, client_id, started, duration, type, intensity, km, counts, pending }], nach Start sortiert.
+ * `brisk` = zählt doppelt (Stufe „anstrengend“, brisk.js).
+ * → [{ id, client_id, started, duration, type, intensity, km, counts, brisk, pending }], nach Start sortiert.
  */
 export function buildActivities(data, queue = [], uploaded = [], hidden = hiddenIds()) {
 	const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
@@ -218,6 +220,7 @@ export function buildActivities(data, queue = [], uploaded = [], hidden = hidden
 		intensity: a.intensity || '',
 		km: Number(a.km) || 0,
 		counts: countsForWho(a),
+		brisk: isBriskActivity(a),
 		pending
 	});
 	return [...server.map((a) => row(a, false)), ...list(queue).map((a) => row(a, true))]
@@ -294,9 +297,11 @@ export function legacyZone2Soll(templates, phaseKey) {
  * Die letzten `weeks` Wochen bis einschließlich der aktuellen, älteste zuerst.
  * `goal`: { kraft, zone2 } oder (Wochenstart) => { kraft, zone2 } – das Soll, das in der Woche galt.
  * Ausdauer (`zone2`, ein Topf seit 7. 12. 2026) = alle Cardio-Teile der Einheiten plus die Minuten zählender sonstiger
- * Aktivitäten (WHO ab mittlerer Intensität); `warm` ist 0, `total` = `zone2`.
+ * Aktivitäten (WHO ab mittlerer Intensität), seit 15. 12. 2026 gezählt: zügige Minuten doppelt (brisk.js, Konzept
+ * ausdauer-anstrengend.md). `real` = echte Minuten, `extra` = Zuschlag, `zone2` = `real` + `extra` (gegen Soll und WHO);
+ * `warm` ist 0, `total` = `zone2`.
  * `activities` (aus `buildActivities`, P4-2): jede Aktivität zählt in `bonus`, die Minuten der zählenden in `zone2`;
- * dazu `outside` (diese Minuten) und `outsideCount` (Anzahl). Nie Kraft oder Trainingslast. Ohne die Option bleibt das
+ * dazu `outside` (diese Minuten, echt) und `outsideCount` (Anzahl). Nie Kraft oder Trainingslast. Ohne die Option bleibt das
  * Ergebnis ohne `outside`/`outsideCount`.
  */
 export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, now = new Date(), weeks = 8, activities } = {}) {
@@ -311,7 +316,10 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 		const studio = inWeek.reduce((a, e) => a + e.cardio.reduce((b, c) => b + c.minutes, 0), 0);
 		const acts = activities ? activities.filter((a) => { const d = parseDate(a.started); return d >= start && d < end; }) : [];
 		const outside = acts.filter((a) => a.counts).reduce((x, a) => x + a.duration, 0);
-		const zone2 = studio + outside;
+		const extra = inWeek.reduce((a, e) => a + e.cardio.reduce((b, c) => b + briskExtra(c), 0), 0)
+			+ acts.filter((a) => a.counts && a.brisk).reduce((x, a) => x + a.duration, 0);
+		const real = studio + outside;
+		const zone2 = real + extra;
 		const rated = inWeek.filter((e) => e.rpe >= 1);
 		const g = typeof goal === 'function' ? goal(start) : goal;
 		const { year, week } = isoWeek(start);
@@ -323,6 +331,8 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 			kraftSoll: Number.isFinite(g?.kraft) ? g.kraft : KRAFT_SOLL,
 			bonus: inWeek.filter((e) => e.kind !== 'kraft').length + acts.length,
 			zone2,
+			real,
+			extra,
 			warm: 0,
 			total: zone2,
 			load: inWeek.reduce((a, e) => a + sessionLoad(e.rpe, e.duration), 0),
@@ -381,13 +391,15 @@ export function weekSentence(week) {
 	const kOpen = Math.max(0, kSoll - (week.kraft || 0));
 	const zOpen = Math.max(0, Math.ceil(zSoll - (week.zone2 || 0)));
 	const days = (n) => times(n, 'Kraft');
+	// Zuschlag in der Woche (brisk.js): offene Minuten sind gezählte Minuten, der Zusatz sagt warum es schneller geht
+	const z = (n) => `${unit(n, 'min')} Ausdauer${week.extra > 0 ? ' (zügig zählt doppelt)' : ''}`;
 	if (!kSoll && !zSoll) return 'Für diese Woche ist kein Soll geplant.';
 	if (!zSoll) return kOpen ? `Noch offen: ${days(kOpen)}.` : 'Kraft-Soll erreicht.';
-	if (!kSoll) return zOpen ? `Noch offen: ${unit(zOpen, 'min')} Ausdauer.` : 'Ausdauer-Soll erreicht.';
+	if (!kSoll) return zOpen ? `Noch offen: ${z(zOpen)}.` : 'Ausdauer-Soll erreicht.';
 	if (!kOpen && !zOpen) return 'Kraft-Soll erreicht, Ausdauer auch.';
-	if (!kOpen) return `Kraft-Soll erreicht, Ausdauer noch ${unit(zOpen, 'min')} offen.`;
+	if (!kOpen) return `Kraft-Soll erreicht, Ausdauer noch ${unit(zOpen, 'min')} offen${week.extra > 0 ? ' (zügig zählt doppelt)' : ''}.`;
 	if (!zOpen) return `Ausdauer-Soll erreicht, noch ${days(kOpen)} offen.`;
-	return `Noch offen: ${days(kOpen)} und ${unit(zOpen, 'min')} Ausdauer.`;
+	return `Noch offen: ${days(kOpen)} und ${z(zOpen)}.`;
 }
 
 /**

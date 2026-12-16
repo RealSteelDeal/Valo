@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import {
-	ACTIVITY_TYPES, INTENSITIES, activityMet, countsForWho, whoLine, WHO_YES, WHO_NO, metCodes, validateActivity, activityFromForm,
+	ACTIVITY_TYPES, INTENSITIES, activityMet, countsForWho, whoLine, WHO_YES, WHO_NO, WHO_DOUBLE, metCodes, validateActivity, activityFromForm,
 	activityToForm, activityLine, activityWhen, newActivityForm, defaultStart, kmRange, parseNumber
 } from '../../src/lib/activity.js';
 import { OUTSIDE, COMPENDIUM, activityEnergy } from '../../src/lib/energy.js';
@@ -62,7 +62,7 @@ test('WHO-Zählung: nur Gehen leicht und Sonstiges leicht zählen nicht', () => 
 		for (const { key: intensity } of INTENSITIES) {
 			const no = (type === 'gehen' || type === 'sonstiges') && intensity === 'leicht';
 			assert.equal(countsForWho({ type, intensity }), !no, `${type} ${intensity}`);
-			assert.equal(whoLine({ type, intensity }), no ? WHO_NO : WHO_YES);
+			assert.equal(whoLine({ type, intensity }), no ? WHO_NO : intensity === 'anstrengend' ? WHO_DOUBLE : WHO_YES);
 		}
 	}
 	assert.equal(countsForWho({ type: 'rad' }), false);
