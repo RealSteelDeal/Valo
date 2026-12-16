@@ -192,7 +192,8 @@ export function doneParts(e) {
 export const doneLine = (e) => doneParts(e).join(' · ');
 
 /** Ziel des Links zur Einheit: wartende in der Outbox, sonst die Server-Einheit. */
-export const entryHref = (e) => `/einheiten/bearbeiten?${e.pending ? 'pending' : 'id'}=${encodeURIComponent(e.id)}`;
+/** Link zur Einheit; `von` nennt die Herkunft für den Zurück-Knopf (L-V03). */
+export const entryHref = (e, von = '') => `/einheiten/bearbeiten?${e.pending ? 'pending' : 'id'}=${encodeURIComponent(e.id)}${von ? `&von=${von}` : ''}`;
 
 const DAY_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const DAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];

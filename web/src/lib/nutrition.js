@@ -38,7 +38,7 @@ export function activeKcalPerDay(entries = [], activities = [], profile = {}, no
 	const from = windowStart(now, days);
 	const inside = (iso) => { const d = parse(iso); return d >= from && d <= now; };
 	const list = [];
-	for (const e of entries) if (inside(e.started)) list.push(sessionEnergy({ kind: e.kind, duration_min: e.duration, cardio: e.cardio }, profile, now));
+	for (const e of entries) if (inside(e.started)) list.push(sessionEnergy({ kind: e.kind, duration_min: e.duration, cardio: e.cardio, ...(e.prepKnown ? { prep_done: e.prepDone } : {}) }, profile, now));
 	if (list.some((x) => x === null)) return null;
 	let any = list.length > 0;
 	for (const a of activities) if (inside(a.started)) {

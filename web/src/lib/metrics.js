@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { unit } from './format.js';
 import { countsAsSet } from './sets.js';
 
 // Kennzahlen einer Einheit: erledigte/geplante Sätze, Ausdauer-Minuten (alle Cardio-Teile, seit 7. 12. 2026), Anstrengung
@@ -54,6 +55,6 @@ export function summaryParts({ kind, sets, setsPlanned, zone2, kcal }) {
 	if (sets == null) { if (kind === 'kraft') parts.push(`Sätze –${setsPlanned ? `/${setsPlanned}` : ''}`); }
 	else if (kind === 'kraft' || sets) parts.push(`Sätze ${sets}${setsPlanned ? `/${setsPlanned}` : ''}`);
 	if (zone2) parts.push(`Ausdauer\u00a0${Math.round(zone2)}\u00a0min`);
-	if (kcal) parts.push(`≈ ${Math.round(kcal).toLocaleString('de-AT')} kcal aktiv`);
+	if (kcal) parts.push(unit(Math.round(kcal), 'kcal aktiv', { approx: true }));
 	return parts;
 }

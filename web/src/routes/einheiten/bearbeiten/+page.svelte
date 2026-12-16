@@ -9,12 +9,12 @@
 	import { pb } from '$lib/pb';
 	import { reachedServer, noConnection, failReason } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
-	import { readOutbox, changePending, deletePending, flush, enqueue, newClientId, updateUploaded, FULL_TEXT } from '$lib/outbox';
+	import { readOutbox, changePending, flush, enqueue, newClientId, updateUploaded, FULL_TEXT } from '$lib/outbox';
 	import { loadServerForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, prefilled, setsLine, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
 	import { isWarmup, effortText } from '$lib/sets';
 	import { planSeconds } from '$lib/budget';
 	import { readNotify } from '$lib/notify';
-	import { routineFor, planForDay, planOn } from '$lib/schedule';
+	import { routineFor, planOn } from '$lib/schedule';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { healthSupported, healthEnabled, writeSession } from '$lib/health';
 	import { holder } from '$lib/gesture';
@@ -37,8 +37,20 @@
 	import { fileOutMode } from '$lib/fileOut';
 	import { shareDataOf, checkText } from '$lib/edit';
 	import Share2 from '@lucide/svelte/icons/share-2';
-	import { toaster } from '$lib/toast.svelte.js';
+	import { toaster, passToast, showHandoff } from '$lib/toast.svelte.js';
+	import { backOf } from '$lib/backTarget.js';
+	import { readDraft, clearDraft, draftWriter, draftText, pruneDrafts } from '$lib/editDraft.js';
+	import { scheduleDelete, deleteWaitingSession } from '$lib/deleteWait.js';
+	import { deletedHere } from '$lib/deleteHidden.js';
+	import { setRows, cardioRead, plannedLine, fillPlanned, withoutEmpty, droppedText, exEmpty, cardioEmpty, lastMissedDay, dayChoices, dayKey } from '$lib/edit';
+	import { unit } from '$lib/format.js';
+	import { net } from '$lib/net.svelte.js';
+	import { netOnly, WORD_KEEP_EDITING, WORD_CANCEL } from '$lib/words.js';
+	import InfoButton from '$lib/InfoButton.svelte';
+	import { readUploaded } from '$lib/outbox';
 	const toast = toaster();
+	// Herkunft (L-V03): Zurück, nach dem Löschen und nach dem Nachtragen geht es dorthin, nie über history.back()
+	let backTo = $state(backOf(typeof location !== 'undefined' ? location.search : ''));
 	// Teilen (P56-2): gespeicherter Stand; mit ungespeicherten Änderungen gesperrt (E21), ohne Weg zum Weitergeben kein Einstieg
 	const shareOk = typeof File !== 'undefined' && !!fileOutMode(new File([''], 'x.png', { type: 'image/png' }));
 	let shareData = $state(null);
@@ -56,8 +68,25 @@
 	let hrClear = $state(false);
 	let hrBusy = $state(false);
 	const healthBtn = $derived(mode !== 'new' && !hrInfo && canFetchHealth());
-	const energy = $derived(form && valid ? sessionEnergy({ kind: form.kind, duration_min: Number(form.duration_min), cardio: form.cardio.map((c) => ({ ...c, minutes: num(c.minutes), speed_kmh: num(c.speed_kmh), incline_pct: num(c.incline_pct), watts: num(c.watts) })) }, profile) : null);
+	const energy = $derived(form && valid ? sessionEnergy({ kind: form.kind, duration_min: Number(form.duration_min), ...(Array.isArray(form.prepDone) ? { prep_done: form.prepDone } : {}), cardio: form.cardio.map((c) => ({ ...c, minutes: num(c.minutes), speed_kmh: num(c.speed_kmh), incline_pct: num(c.incline_pct), watts: num(c.watts) })) }, profile) : null);
 	const fk = (v) => Math.round(v).toLocaleString('de-AT');
+	// L-V11: Profil fehlt (nennt die fehlenden Angaben) bzw. Dauer ungültig (letzte gültige Zahl grau)
+	const PROFILE_NAMES = { sex: 'Geschlecht', birth_year: 'Jahrgang', weight_kg: 'Gewicht' };
+	const missingList = Object.keys(PROFILE_NAMES).filter((k) => !profile?.[k]).map((k) => PROFILE_NAMES[k]);
+	const profileReady = missingList.length === 0;
+	const missingProfile = missingList.length > 1 ? `${missingList.slice(0, -1).join(', ')} und ${missingList.at(-1)}` : missingList[0] || '';
+	let lastEnergy = $state(null);
+	$effect(() => { if (energy?.parts.length) lastEnergy = energy; });
+	let askProfile = $state(false);
+	function toProfile() {
+		if (dirty || mode === 'new') { askProfile = true; return; }
+		goto('/einstellungen#koerperprofil');
+	}
+	async function saveThenProfile() {
+		askProfile = false;
+		await save();
+		if (!msg) { leaving = true; goto('/einstellungen#koerperprofil'); }
+	}
 
 	const deviceOptions = (current) => [['', 'Gerät wählen'], ...ACTIVITIES.map((a) => [a.key, a.label]), ...(current && !ACTIVITIES.some((a) => a.key === current) ? [[current, activityLabel(current)]] : [])];
 
@@ -74,14 +103,76 @@
 		const year = d.getFullYear() === new Date().getFullYear() ? '' : String(d.getFullYear());
 		return `${WD[d.getDay()]}., ${d.getDate()}.${d.getMonth() + 1}.${year}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 	}
-	async function startEdit() {
+	// Zeile der Leseansicht, von der aus bearbeitet wird (L-V04): „Abbrechen“ kehrt dorthin zurück
+	let editFrom = '';
+	/** In den Bearbeiten-Modus; `target` = data-edit der angetippten Zeile (Übung `ex:<key>`, Ausdauer `cardio:<i>`). */
+	async function startEdit(target = '') {
+		if (offlineAt) return;
+		editFrom = target;
 		editing = true;
 		await tick();
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const el = target ? document.querySelector(`main [data-edit="${target}"]`) : null;
+		if (el) {
+			el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+			// erstes Gewichtsfeld der Übung (bzw. Minuten des Ausdauer-Teils)
+			el.querySelector('input')?.focus({ preventScroll: true });
+			return;
+		}
 		scrollTo({ top: 0 });
 		// der Knopf verschwindet, der Fokus bliebe sonst am body: an den Titel (kein Feld, sonst öffnet iOS die Tastatur)
 		const h = document.querySelector('main h1');
 		h?.setAttribute('tabindex', '-1');
 		h?.focus({ preventScroll: true });
+	}
+	/** „Abbrechen“ im Bearbeiten-Modus: zurück zur Leseansicht an derselben Stelle; mit Änderungen erst nachfragen. */
+	let askCancel = $state(false);
+	let shoulderWhy = $state(false);
+	async function cancelEdit(force = false) {
+		if (dirty && !force) { askCancel = true; return; }
+		askCancel = false;
+		form = structuredClone($state.snapshot(original));
+		clearDraft(ref);
+		editing = false;
+		left = {};
+		tried = false;
+		msg = '';
+		await tick();
+		const el = editFrom ? document.querySelector(`main [data-view="${editFrom}"]`) : null;
+		el?.scrollIntoView({ block: 'center' });
+		el?.focus({ preventScroll: true });
+	}
+
+	// ---------- Entwurf (L-V05): 300 ms nach jeder Änderung lokal, beim Öffnen „Weiter bearbeiten“ ----------
+	let draft = $state(null); // gefundener Entwurf { at, form, pick?, step? }
+	let writer = null;
+	$effect(() => {
+		if (!form || !original || !writer || draft) return;
+		const snap = $state.snapshot(form);
+		const step = mode === 'new' ? { pick: $state.snapshot(pick), routineId: newRoutine?.id || '' } : {};
+		if (JSON.stringify(snap) === JSON.stringify(original)) { writer.cancel(); clearDraft(draftRef()); return; }
+		writer.schedule({ form: snap, orig: $state.snapshot(original), ...step });
+	});
+	const draftRef = () => (mode === 'new' ? '' : ref);
+	function resumeDraft() {
+		const d = draft;
+		draft = null;
+		if (mode === 'new') {
+			if (d.pick) Object.assign(pick, d.pick);
+			newRoutine = routineList.find((t) => t.id === d.routineId) || null;
+			newPlan = planOf(newRoutine, new Date(d.pick?.started || Date.now()));
+			original = d.orig || structuredClone(d.form);
+			exOpen = Object.fromEntries(d.form.exercises.map((x) => [x.key, true]));
+		}
+		form = d.form;
+		editing = true;
+	}
+	function dropDraft() {
+		const d = draft;
+		const key = draftRef();
+		draft = null;
+		clearDraft(key);
+		toast.show('Änderungen verworfen.', () => { draft = d; });
 	}
 	let ref = $state('');
 	let form = $state(null);
@@ -130,7 +221,7 @@
 	// ---------- Nachtragen (?neu): Schritt 1 Routine, Zeit, Dauer; Schritt 2 dasselbe Formular wie beim Bearbeiten ----------
 	// Nachtragen: welche Übung aufgeklappt ist (Key → bool); mit Fehler nach dem Speicherversuch immer offen
 	let exOpen = $state({});
-	// „Intensität und Puls“ je Ausdauer-Eintrag: offen, sobald ein Wert gesetzt ist; einmal offen bzw. von Hand
+	// „Anstrengung und Puls“ je Ausdauer-Eintrag: offen, sobald ein Wert gesetzt ist; einmal offen bzw. von Hand
 	// umgeschaltet, bleibt es so (sonst klappte es beim Wechsel der Aktivität oder beim Leeren eines Felds unter dem Finger zu)
 	const cdetOpen = new SvelteMap();
 	const hasDetail = (c) => DETAIL_FIELDS.some((f) => String(c[f] ?? '').trim() !== '' && Number(String(c[f]).replace(',', '.')) !== 0);
@@ -153,11 +244,33 @@
 	const estimate = (r) => (r ? Math.max(1, Math.round(planSeconds(planOf(r, new Date()).blocks) / 60)) : 60);
 	const pickErrors = $derived(validate({ started: pick.started, duration_min: pick.duration, exercises: [], cardio: [] }, Date.now(), { backfill: true }));
 	// Vorgabe: Dauer aus der Routine, Start = jetzt minus Dauer, auf 5 min abgerundet (solange nicht selbst geändert).
+	// Tag-Chips (L-V07): Heute · Gestern · letzter ausgefallener Plantag; Routine und Uhrzeit folgen dem Tag
+	let days = $state([]);
+	const pickDay = $derived(pick.started ? dayKey(new Date(pick.started)) : '');
+	function chooseDay(date) {
+		const plan = readNotify().plan;
+		const entry = planOn(plan, date).find((e) => e.kind === 'kraft') || planOn(plan, date)[0] || null;
+		const r = routineFor(entry, routineList);
+		if (r) {
+			pick.routineId = r.id;
+			pick.kind = r.kind === 'ausdauer' ? 'ausdauer' : 'kraft';
+		}
+		const d = new Date(date);
+		const [h, m] = /^\d{1,2}:\d{2}$/.test(entry?.time || '') ? entry.time.split(':').map(Number) : [17, 0];
+		d.setHours(h, m, 0, 0);
+		// heute nie in der Zukunft: jetzt minus Dauer (pickDefaults)
+		touched.started = d.getTime() <= Date.now() - 60000 * Math.max(1, num(pick.duration) || estimate(picked));
+		if (touched.started) pick.started = toLocalInput(d.toISOString());
+		pickDefaults();
+	}
 	function pickDefaults() {
 		const dur = estimate(picked);
 		if (!touched.duration) pick.duration = String(dur);
 		const d = num(pick.duration) > 0 ? num(pick.duration) : dur;
 		if (!touched.started) pick.started = toLocalInput(new Date(Math.floor((Date.now() - d * 60000) / 300000) * 300000).toISOString());
+	}
+	function safeHistory() {
+		try { return knownEntries(cachedStatsData(), catalog); } catch { return []; }
 	}
 	function readCardioLast() {
 		try { return JSON.parse(localStorage.getItem('tl-cardio-last')) || {}; } catch { return {}; }
@@ -168,7 +281,7 @@
 		const date = new Date(pick.started);
 		newRoutine = picked;
 		newPlan = planOf(picked, date);
-		form = backfillForm({ routine: newRoutine, plan: newPlan, kind: pick.kind, started: date, duration_min: Math.round(num(pick.duration)), last: cachedLastValues(), cardioLast: readCardioLast(), exercises: catalog.exercises });
+		form = backfillForm({ routine: newRoutine, plan: newPlan, kind: pick.kind, started: date, duration_min: Math.round(num(pick.duration)), last: cachedLastValues(), cardioLast: readCardioLast(), exercises: catalog.exercises, history: safeHistory() });
 		original = structuredClone($state.snapshot(form));
 		// Kurzzeilen (Einfach 3.3): vorbelegte Übungen zugeklappt, ohne Vorwert offen
 		exOpen = Object.fromEntries(form.exercises.map((x) => [x.key, !prefilled(x)]));
@@ -187,31 +300,44 @@
 		scrollTo({ top: 0 });
 	}
 
+	/** Ohne Netz (L-V05/L-V13): Leseansicht aus dem Auswertungs-Cache, Bearbeiten geht erst mit Netz. */
+	function cachedForm(id) {
+		const data = cachedStatsData();
+		const e = knownEntries(data, catalog).find((x) => x.id === id && !x.pending);
+		const raw = (data.sessions || []).find((x) => x.id === id);
+		if (!e || !raw) return null;
+		const entry = { tplId: raw.template, tplKey: '', session: { ...raw, title: raw.title || '' }, sets: e.sets, cardio: e.cardio };
+		return { form: pendingToForm(entry, catalog), at: data.at };
+	}
+	let offlineAt = $state('');
+	const offlineText = (at) => {
+		const d = new Date(at);
+		return `Stand vom ${d.getDate()}.${d.getMonth() + 1}., ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+	};
+
 	async function load() {
 		const q = new URLSearchParams(location.search);
+		backTo = backOf(location.search);
 		catalog = await loadCatalog();
+		pruneDrafts();
 		if (q.has('neu')) {
 			mode = 'new';
-			// ?neu&tag=YYYY-MM-DD (aus „Woche umplanen“): Routine und Planzeit des ausgefallenen Tags (UX-Prüfung G-W12)
+			writer = draftWriter('');
+			const d = readDraft('');
+			if (d) draft = d;
+			// ?neu&tag=YYYY-MM-DD (aus „Woche umplanen“, Kalender): Routine und Planzeit dieses Tags (UX-Prüfung G-W12).
+			// Sonst (L-V07) der letzte ausgefallene Plantag, ohne ihn Gestern.
 			const tag = /^\d{4}-\d{2}-\d{2}$/.test(q.get('tag') || '') ? new Date(`${q.get('tag')}T12:00:00`) : null;
-			const plan = readNotify().plan;
-			const entry = tag && !Number.isNaN(+tag) ? planOn(plan, tag).find((e) => e.kind === 'kraft') || planOn(plan, tag)[0] || null : planForDay(plan, new Date());
-			const today = routineFor(entry, routineList);
-			pick.routineId = today?.id || '';
-			pick.kind = today?.kind === 'ausdauer' ? 'ausdauer' : 'kraft';
-			if (tag && !Number.isNaN(+tag)) {
-				const [h, m] = /^\d{1,2}:\d{2}$/.test(entry?.time || '') ? entry.time.split(':').map(Number) : [17, 0];
-				tag.setHours(h, m, 0, 0);
-				pick.started = toLocalInput(tag.toISOString());
-				touched.started = true;
-			}
-			pickDefaults();
+			const missed = lastMissedDay(readNotify().plan, safeHistory(), planOn);
+			const day = tag && !Number.isNaN(+tag) ? tag : missed || dayChoices()[1].date;
+			days = dayChoices(new Date(), day);
+			chooseDay(day);
 			return;
 		}
 		if (q.get('pending')) {
 			ref = q.get('pending');
 			const entry = readOutbox().find((o) => o.client_id === ref);
-			if (!entry) { loadError = 'Diese Einheit wurde inzwischen hochgeladen oder gelöscht.'; return; }
+			if (!entry) { loadError = deletedHere(ref) ? 'Diese Einheit wurde gelöscht.' : 'Diese Einheit wurde inzwischen hochgeladen oder gelöscht.'; return; }
 			mode = 'pending';
 			form = pendingToForm(entry, catalog);
 			hrInfo = hrOf(entry.session);
@@ -225,14 +351,27 @@
 				hrSession = loaded.session;
 				form = loaded.form;
 			} catch (e) {
-				loadRetry = e?.status !== 404;
-				loadError = e?.status === 404 ? 'Diese Einheit wurde gelöscht.'
-					: noConnection(e) || !navigator.onLine ? 'Ohne Netz lässt sich die Einheit nicht laden. Mit Netz noch einmal versuchen.'
-					: `Die Einheit lädt gerade nicht. ${failReason(e)}`;
-				return;
+				const cached = e?.status !== 404 && (noConnection(e) || !navigator.onLine) ? cachedForm(ref) : null;
+				if (cached) {
+					mode = 'server';
+					form = cached.form;
+					offlineAt = cached.at;
+				} else {
+					loadRetry = e?.status !== 404;
+					// L-V26: „gelöscht“ nur, wenn es auf diesem Gerät gelöscht wurde
+					loadError = e?.status === 404 ? (deletedHere(ref) ? 'Diese Einheit wurde gelöscht.' : 'Diese Einheit gibt es nicht (mehr).')
+						: noConnection(e) || !navigator.onLine ? 'Ohne Netz lässt sich die Einheit nicht laden. Mit Netz noch einmal versuchen.'
+						: `Die Einheit lädt gerade nicht. ${failReason(e)}`;
+					return;
+				}
 			}
 		}
 		original = structuredClone($state.snapshot(form));
+		if (!offlineAt) {
+			writer = draftWriter(ref);
+			const d = readDraft(ref);
+			if (d && JSON.stringify(d.form) !== JSON.stringify(original)) draft = d;
+		}
 	}
 
 	function addSet(ex) {
@@ -262,6 +401,22 @@
 		// Letzte Satzzeile: die Übung verschwindet – nicht still, sondern mit 5 s Rückgängig (Einfach 3.3)
 		dropExercise(i, `${ex.name} entfernt`);
 	}
+	const dropped = $derived(mode === 'new' && form ? withoutEmpty(form).dropped : []);
+	function showDropped() {
+		const el = document.querySelector('main .dropping, main [data-edit^="cardio:"].dropping');
+		el?.scrollIntoView({ block: 'center' });
+	}
+	/** „Wie geplant“ (L-V06): Sätze mit dem Vorwert füllen, 5 s Rückgängig. */
+	function usePlanned(i) {
+		const ex = form.exercises[i];
+		const before = $state.snapshot(ex.sets);
+		const owner = form;
+		if (!fillPlanned(ex)) return;
+		toast.show(`${ex.name}: wie geplant`, () => {
+			if (form !== owner || !form.exercises[i]) return;
+			form.exercises[i].sets = before;
+		});
+	}
 	/** „Nicht gemacht“ bzw. letzte Satzzeile gelöscht: Übung aus dem Formular, 5 s Rückgängig. */
 	function dropExercise(i, text) {
 		left = {};
@@ -289,14 +444,19 @@
 
 	/** Nach einem erfolglosen Speicherversuch das erste markierte Feld zeigen: vorher ist nichts rot, die Meldung allein hilft nicht. */
 	async function showFirstError() {
-		msg = checkText(errors, form) || 'Bitte die markierten Felder prüfen.';
+		// Nachtragen (L-V06, G08 C): Anzahl der zu prüfenden Sätze, Sprung zum ersten Fehler
+		const setKeys = new Set(Object.keys(errors).filter((k) => /^(kg|reps|sec)\./.test(k)).map((k) => k.split('.').slice(1).join('.')));
+		const onlySets = setKeys.size && Object.keys(errors).every((k) => /^(kg|reps|sec|type|rpe)\./.test(k));
+		msg = mode === 'new' && onlySets ? `Bitte ${setKeys.size === 1 ? '1 Satz' : `${setKeys.size} Sätze`} prüfen.` : checkText(errors, form) || 'Bitte die markierten Felder prüfen.';
 		await tick();
 		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		document.querySelector('main [aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+		const first = document.querySelector('main [aria-invalid="true"]');
+		first?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+		first?.focus?.({ preventScroll: true });
 	}
 
 	/** Nachgetragene Einheit wie eine gespeicherte über die Outbox (offline zuerst). */
-	function saveNew() {
+	async function saveNew() {
 		// Doppeltipp: Bis goto() die Seite ersetzt, bleibt der Knopf bedienbar. Ein zweiter Eintrag hätte eine
 		// neue client_id und ergäbe eine zweite Einheit und ein zweites Health-Workout.
 		if (saving || leaving) return;
@@ -322,9 +482,25 @@
 		scheduleUploadCheck(started);
 		if (healthOn && toHealth) writeSession(entry, profile).catch(() => {});
 		leaving = true;
+		writer?.cancel();
+		clearDraft('');
 		refreshPush();
-		flush();
-		goto('/verlauf?tab=einheiten&nachgetragen');
+		// L-V03: schon am Server → Leseansicht der neuen Einheit, sonst die Liste
+		await Promise.race([flush().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+		const up = readUploaded().find((u) => u.client_id === entry.client_id);
+		if (!up?.sessionId) { goto('/verlauf?tab=einheiten&nachgetragen'); return; }
+		// gleiche Seite, andere Adresse: SvelteKit baut sie nicht neu auf, also selbst neu laden
+		await goto(`/einheiten/bearbeiten?id=${encodeURIComponent(up.sessionId)}&von=${backTo.key}`, { replaceState: true });
+		mode = null;
+		form = null;
+		original = null;
+		editing = false;
+		tried = false;
+		left = {};
+		saving = false;
+		leaving = false;
+		await load();
+		toast.show('Einheit nachgetragen.', null, { kind: 'info' });
 	}
 
 	/** Server-ID einer inzwischen hochgeladenen wartenden Einheit (über die client_id); null, wenn es sie nicht gibt. */
@@ -376,42 +552,55 @@
 				}
 				flush();
 			}
-			leaving = true;
 			refreshPush();
-			goto('/verlauf?tab=einheiten&gespeichert');
+			// L-V03: nach dem Speichern in der Leseansicht bleiben
+			writer?.cancel();
+			clearDraft(ref);
+			original = structuredClone(f);
+			editing = false;
+			tried = false;
+			left = {};
+			toast.show('Änderungen gespeichert.', null, { kind: 'info' });
+			await tick();
+			scrollTo({ top: 0 });
 		} catch (e) {
 			fail(e);
 		}
 		saving = false;
 	}
 
+	/** Löschen mit Rückgängig (L-W05, G03 A): nach der Rückfrage weg, 5 s zurückholbar, am Server danach. */
 	async function remove() {
 		saving = true;
 		msg = '';
+		let undo = null;
 		try {
 			if (mode === 'server') {
-				await pb.collection('sessions').delete(ref).catch((e) => { if (!reachedServer(e)) throw e; });
-				updateUploaded(ref, null);
+				undo = scheduleDelete('session', ref);
 			} else {
 				const removeServer = async (id) => {
 					await pb.collection('sessions').delete(id).catch((e) => { if (!reachedServer(e) && e?.status !== 404) throw e; });
 					updateUploaded(id, null);
 				};
-				if (readOutbox().some((o) => o.client_id === ref)) {
-					// Schon teilweise am Server: die Einheit dort mit löschen (A4); während eines Uploads 'busy', ohne sie anzufassen
-					const entry = await deletePending(ref, removeServer);
-					if (entry.session?.started) cancelPush(uploadRef(entry.session.started));
+				const pending = readOutbox().find((o) => o.client_id === ref);
+				if (pending) {
+					// Schon teilweise am Server: die Einheit dort mit löschen (A4, ohne Rückgängig); während eines Uploads 'busy'
+					if (pending.session?.started) cancelPush(uploadRef(pending.session.started));
+					undo = await deleteWaitingSession(ref, removeServer);
 				} else {
 					// Während der Bearbeitung hochgeladen (A13)
 					const serverId = await uploadedId(ref);
 					if (!serverId) throw new Error('missing');
-					await removeServer(serverId);
+					undo = scheduleDelete('session', serverId);
 				}
 			}
 			confirm = false;
 			leaving = true;
+			writer?.cancel();
+			clearDraft(ref);
 			refreshPush();
-			goto('/verlauf?tab=einheiten&geloescht');
+			passToast('Einheit gelöscht.', undo ? () => { undo(); refreshPush(); } : null);
+			goto(backTo.href);
 		} catch (e) {
 			confirm = false;
 			fail(e);
@@ -508,6 +697,7 @@
 
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
+		showHandoff(toast);
 		load().then(() => { if (mode === 'server' || mode === 'pending') syncHrImports().then(hrResultQuiet).catch(() => {}); });
 		// Auch ein Abgleich von anderswo (Layout bei „online“) kann diese Einheit bedienen.
 		return onHrImports((list) => { if (list.some((r) => r.state === 'applied' && isMine(r))) reloadHr(); });
@@ -543,12 +733,23 @@
 {/snippet}
 
 <main onfocusout={leave}>
-	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back="/verlauf?tab=einheiten" backLabel="Zurück zur Liste" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
+	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back={backTo.href} backText={backTo.text} backLabel="zurück" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}${offlineAt ? ` · ${offlineText(offlineAt)}` : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
+
+	{#if draft && !loadError}
+		<!-- Entwurf gefunden (L-V05): weiter oder verwerfen (5 s Rückgängig) -->
+		<div class="card draftbox" role="status" data-draft="">
+			<p>{draftText(draft.at)}</p>
+			<div class="row-btns">
+				<button class="secondary" onclick={resumeDraft}>{WORD_KEEP_EDITING}</button>
+				<button class="tl-textbtn" onclick={dropDraft}>Änderungen verwerfen</button>
+			</div>
+		</div>
+	{/if}
 
 	{#if loadError}
 		<div class="card errbox" role="alert">
 			<p>{loadError}</p>
-			{#if loadRetry}<button class="secondary" onclick={() => { loadError = ''; load(); }}>Erneut versuchen</button>{:else}<a class="tl-textbtn" href="/verlauf?tab=einheiten">Zur Liste</a>{/if}
+			{#if loadRetry}<button class="secondary" onclick={() => { loadError = ''; load(); }}>Erneut versuchen</button>{:else}<a class="btn" href="/verlauf?tab=einheiten">Zu deinen Einheiten</a>{/if}
 		</div>
 	{:else if mode === 'new' && !form}
 		<section class="card fields">
@@ -571,6 +772,14 @@
 					<Segment options={COUNTS_AS} value={pick.kind} label="Art" onchange={(k) => (pick.kind = k)} />
 				</div>
 			{/if}
+			<div class="field">
+				<span id="day-q">Tag</span>
+				<div class="daychips" role="radiogroup" aria-labelledby="day-q" use:radioGroup>
+					{#each days as c (c.key)}
+						<button type="button" role="radio" aria-checked={pickDay === c.key} onclick={() => chooseDay(c.date)}>{c.label}</button>
+					{/each}
+				</div>
+			</div>
 			<label>Datum und Startzeit
 				<input type="datetime-local" max={nowInput()} bind:value={pick.started} oninput={() => (touched.started = true)} aria-invalid={pickTried && !!pickErrors.started} />
 				{#if pickTried && pickErrors.started}<small class="err">{pickErrors.started}</small>{/if}
@@ -589,27 +798,47 @@
 			<dl class="rvlist">
 				<div><dt>Datum und Startzeit</dt><dd>{whenText(form.started)}</dd></div>
 				<div><dt>Dauer</dt><dd>{form.duration_min === '' || form.duration_min == null ? 'keine Angabe' : `${form.duration_min}\u00a0min`}</dd></div>
-				<div><dt>Schulter</dt><dd>{form.shoulder === '' || form.shoulder == null ? 'nicht angegeben' : form.shoulder}</dd></div>
+				<div class="rvshoulder"><dt>Schulter<InfoButton title="Schulter" controls="rv-why" bind:open={shoulderWhy} /></dt><dd>{form.shoulder === '' || form.shoulder == null ? 'nicht angegeben' : `${form.shoulder} von 10`}</dd></div>
 				<div><dt>Anstrengung</dt><dd>{form.rpe ? `${form.rpe}/10 · ${rpeLabel(form.rpe)}` : 'keine Angabe'}</dd></div>
 				{#if String(form.note || '').trim()}<div class="rvnote"><dt>Notiz</dt><dd>{form.note}</dd></div>{/if}
 			</dl>
+			{#if shoulderWhy}<p class="tl-bubble rvwhy" id="rv-why"><b class="tl-bubble-title">Schulter</b>Der Wert (0 = keine, 10 = stark) zeigt Veränderungen über Wochen – im Verlauf unter „Schulter“ und als Hinweis, wenn er steigt. Keine Diagnose.</p>{/if}
 		</section>
 		{#if form.exercises.length || form.kind === 'kraft'}
 			<SectionTitle icon={Dumbbell} title="Sätze" class="sec" />
 			<section class="card ex rvsets">
 				{#each form.exercises as ex (ex.key)}
-					<div class="rvex"><h3>{ex.name}</h3><p>{setsLine(ex)}</p></div>
+					{@const r = setRows(ex)}
+					<!-- L-V04: ganze Zeile öffnet das Bearbeiten an dieser Übung -->
+					<button type="button" class="rvex rvbtn" data-view="ex:{ex.key}" aria-label="{ex.name}: bearbeiten" disabled={!!offlineAt} onclick={() => startEdit(`ex:${ex.key}`)}>
+						<span class="rvbody">
+							<span class="rvhead"><b>{ex.name}</b><small>{r.head}</small></span>
+							{#if r.rows}
+								<span class="rvrows">{#each r.rows as row, k (k)}<span class="rvrow {row.kind}">{row.text}</span>{/each}</span>
+							{:else}
+								<span class="rvline">{r.line}</span>
+							{/if}
+						</span>
+						{#if !offlineAt}<ChevronRight class="rvchev" aria-hidden="true" />{/if}
+					</button>
 				{:else}
 					<p class="mute none">Keine Übung erfasst.</p>
 				{/each}
-				{#if volumeOf(form) > 0}<p class="vol">Volumen: {volumeOf(form).toLocaleString('de-AT')}&nbsp;kg</p>{/if}
+				{#if volumeOf(form) > 0}<p class="vol">Volumen: {unit(volumeOf(form).toLocaleString('de-AT'), 'kg')}</p>{/if}
 			</section>
 		{/if}
 		{#if form.cardio.length}
 			<SectionTitle icon={HeartPulse} title="Ausdauer" class="sec" />
 			<section class="card ex rvsets">
 				{#each form.cardio as c, i (i)}
-					<div class="rvex"><h3>{c.device ? activityLabel(c.device) : 'Ausdauer'}</h3><p>{c.minutes ? `${c.minutes}\u00a0min` : 'Dauer keine Angabe'}</p></div>
+					{@const cr = cardioRead(c)}
+					<button type="button" class="rvex rvbtn" data-view="cardio:{i}" aria-label="{cr.title}: bearbeiten" disabled={!!offlineAt} onclick={() => startEdit(`cardio:${i}`)}>
+						<span class="rvbody">
+							<span class="rvhead"><b>{cr.title}</b></span>
+							<span class="rvline" class:mute={!cr.values}>{cr.values || 'Keine Werte eingetragen'}</span>
+						</span>
+						{#if !offlineAt}<ChevronRight class="rvchev" aria-hidden="true" />{/if}
+					</button>
 				{/each}
 			</section>
 		{/if}
@@ -642,12 +871,12 @@
 			{#each form.exercises as ex, i (ex.key)}
 				{@const labels = rowLabels(ex.sets)}
 				{@const opened = isOpen(ex, i)}
-				<section class="card ex" data-ex={ex.key}>
+				<section class="card ex" data-ex={ex.key} data-edit="ex:{ex.key}" class:dropping={mode === 'new' && exEmpty(ex)}>
 					{#if mode === 'new'}
 						<!-- Kurzzeile (Einfach 3.3): Knopf mit aria-expanded blendet die Satzzeilen ein (N12) -->
 						<div class="exhead">
 							<button class="extoggle" aria-expanded={opened} aria-controls="ex-{i}" onclick={() => (exOpen[ex.key] = !opened)}>
-								<span class="extx"><b>{ex.name}</b>{#if !opened}<small class="exline">{setsLine(ex)}</small>{/if}</span>
+								<span class="extx"><b>{ex.name}</b>{#if exEmpty(ex)}<small class="dropmark">wird weggelassen</small>{:else if !opened}<small class="exline">{setsLine(ex)}</small>{/if}</span>
 								<ChevronDown class="exchev" aria-hidden="true" />
 							</button>
 							<button class="tl-textbtn notdone" onclick={() => dropExercise(i, `${ex.name}: nicht gemacht`)}>Nicht gemacht</button>
@@ -657,11 +886,15 @@
 					{/if}
 					{#if opened}
 					<div class="exsets" id="ex-{i}">
+					{#if mode === 'new' && ex.planned}
+						<!-- L-V06: Plan als Zeile statt grauer Vorwerte; „Wie geplant“ füllt die Werte von zuletzt (5 s Rückgängig) -->
+						<p class="planned"><span>{plannedLine(ex)}</span>{#if ex.planned.set}<button type="button" class="tl-textbtn" aria-label="Wie geplant: {ex.name}" onclick={() => usePlanned(i)}>Wie geplant</button>{/if}</p>
+					{/if}
 					{#each ex.sets as s, j (j)}
 						{@const lb = labels[j]}
 						{@const effort = effortText(s)}
 						<div class="set" class:timed={ex.tracking === 'time'}>
-							<button class="no" class:typed={!!s.type} aria-label="{lb.long.startsWith(lb.short) ? '' : `${lb.short}: `}{lb.long} {ex.name}: Art und Reserve" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}<ChevronRight class="nochev" aria-hidden="true" /></span>{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}</button>
+							<button class="no" class:typed={!!s.type} aria-label="{lb.short}{effort ? ` · ${effort}` : ''}: Art und Reserve ändern, {lb.long === lb.short ? '' : `${lb.long}, `}{ex.name}" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}<ChevronRight class="nochev" aria-hidden="true" /></span>{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}</button>
 							{#if ex.tracking === 'time'}
 								<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} {lb.long}" data-field={`sec.${i}.${j}`} aria-invalid={!!show(`sec.${i}.${j}`)} />
 								<span class="unit">s +</span>
@@ -697,7 +930,7 @@
 			{#each form.cardio as c, i (i)}
 				{@const type = cardioType(c)}
 				{@const fields = [...activityFields(c.device), 'avg_hr']}
-				<div class="cardio">
+				<div class="cardio" data-edit="cardio:{i}" class:dropping={mode === 'new' && cardioEmpty(c)}>
 					<Segment class="seg4" size="sm" cols={3} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
 					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => { left = {}; form.cardio.splice(i, 1); }}><X /></button>
 					<!-- Natives Auswahlfeld (kompakt, 8 Werte plus Altwerte); das Piktogramm der gewählten Aktivität steht davor -->
@@ -707,9 +940,10 @@
 							{#each deviceOptions(c.device) as [v, l] (v)}<option value={v}>{l}</option>{/each}
 						</select>
 					</span>
-					<label class="min"><input inputmode="decimal" bind:value={c.minutes} aria-label="Minuten Eintrag {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
-					<!-- „Intensität und Puls“ (Einfach 3.3): meist leer, deshalb zu; offen, sobald ein Wert gesetzt ist -->
-					<Disclosure class="cdet" summary="Intensität und Puls" bind:open={() => (cdetOpen.has(c) ? cdetOpen.get(c) : hasDetail(c)), (v) => cdetOpen.set(c, v)}>
+					{#if c.from && c.device}<small class="from mute">wie am {new Date(c.from).getDate()}.{new Date(c.from).getMonth() + 1}.</small>{/if}
+					<label class="min"><input inputmode="decimal" bind:value={c.minutes} placeholder={c.plannedMin ? `geplant ${c.plannedMin}` : undefined} aria-label="Minuten Eintrag {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
+					<!-- „Anstrengung und Puls“ (Einfach 3.3, L-V14): meist leer, deshalb zu; offen, sobald ein Wert gesetzt ist -->
+					<Disclosure class="cdet" summary="Anstrengung und Puls" bind:open={() => (cdetOpen.has(c) ? cdetOpen.get(c) : hasDetail(c)), (v) => cdetOpen.set(c, v)}>
 						<div class="details">
 							{#each fields as f (f)}
 								<label>{detailLabel(f, c.device)}<input inputmode="decimal" bind:value={c[f]} aria-label="{detailLabel(f, c.device)} Eintrag {i + 1}" placeholder="–" /></label>
@@ -754,24 +988,28 @@
 
 		<SectionTitle icon={Flame} title="Energie" class="sec" />
 		<section class="card energy">
-			{#if energy && !energy.parts.length}
-				<p class="mute">Trag die Dauer ein, dann rechnet die App die Kalorien.</p>
+			{#if !profileReady}
+				<!-- L-V11 Zustand 1: Profil fehlt – nennt, was fehlt, mit „Ergänzen“ (mit Eingaben erst nachfragen) -->
+				<p class="mute">Für kcal fehlen {missingProfile}.</p>
+				<button type="button" class="tl-textbtn proflink" onclick={toProfile}>Ergänzen</button>
+			{:else if !energy || !energy.parts.length}
+				<!-- L-V11 Zustand 2: Dauer leer oder ungültig; mit ungültiger Eingabe die letzte gültige Zahl grau -->
+				{#if lastEnergy}
+					<p class="big stale"><b>{unit(fk(lastEnergy.active), 'kcal aktiv', { approx: true })}</b><small>rechnet nach gültiger Eingabe</small></p>
+				{:else}
+					<p class="mute">kcal erscheinen, sobald die Dauer stimmt.</p>
+				{/if}
 			{:else if energy}
-				<p class="big"><b>≈ {fk(energy.active)} kcal aktiv</b><small>Bereich {fk(energy.low)}–{fk(energy.high)} kcal</small></p>
+				<p class="big"><b>{unit(fk(energy.active), 'kcal aktiv', { approx: true })}</b><small>Bereich {fk(energy.low)}–{unit(fk(energy.high), 'kcal')}</small></p>
 				<!-- Teile, MET und Quellen auf Ebene 2 (V13; Ebene-1-Regel 4) -->
 				<Disclosure class="ecalc" summary="Wie wird gerechnet?">
 					<ul class="eparts">
 						{#each energy.parts as p, i (i)}
-							<li><span>{p.label}{' · '}<span class="nobr">{fk(p.minutes)} min</span>{' · '}<span class="nobr">{String(p.met).replace('.', ',')} MET</span>{#if p.low !== p.high}{' '}<span class="nobr">({String(p.low).replace('.', ',')}–{String(p.high).replace('.', ',')})</span>{/if}</span><b>{fk(p.active)} kcal</b></li>
+							<li><span>{p.label}{#if p.assumed}{' (angenommen)'}{/if}{' · '}<span class="nobr">{fk(p.minutes)} min</span>{' · '}<span class="nobr">{String(p.met).replace('.', ',')} MET</span>{#if p.low !== p.high}{' '}<span class="nobr">({String(p.low).replace('.', ',')}–{String(p.high).replace('.', ',')})</span>{/if}</span><b>{fk(p.active)} kcal</b></li>
 						{/each}
 					</ul>
 					<p class="mute src">Aktiv = MET-Wert × Gewicht × Dauer minus Grundumsatz in dieser Zeit; mit Grundumsatz ≈ {fk(energy.gross)}&nbsp;kcal. MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
 				</Disclosure>
-			{:else}
-				<!-- gleicher Satz und gleiche Form wie auf der Aktivitätsseite: Textknopf (N6, Korrektur B2, B28) -->
-				<p class="mute">Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
-				<!-- Beim Nachtragen kein Knopf aus dem Formular hinaus (Einfach 3.3): graue Zeile -->
-				{#if mode === 'new'}<p class="mute nolink">Eintragen kannst du das im Körperprofil in den Einstellungen.</p>{:else}<a class="tl-textbtn proflink" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>{/if}
 			{/if}
 		</section>
 
@@ -792,17 +1030,27 @@
 		<div class="savebar">
 			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
 			{#if viewing}
-				<button class="primary" onclick={startEdit}><Pencil class="size-5" aria-hidden="true" />Bearbeiten</button>
+				{#if offlineAt || !net.online}<p class="mute netonly">{netOnly('Bearbeiten')}</p>{/if}
+				<button class="primary" disabled={!!offlineAt} onclick={() => startEdit()}><Pencil class="size-5" aria-hidden="true" />Bearbeiten</button>
 			{:else if mode === 'new'}
+				{#if dropped.length}
+					<!-- L-V06 (G20 A): leere Übungen fallen weg, angekündigt, mit „Ansehen“ -->
+					<p class="mute dropnote" data-dropped="">{droppedText(dropped.length)}{' · '}<button type="button" class="tl-textbtn inl" onclick={showDropped}>Ansehen</button></p>
+				{/if}
 				<button class="primary" disabled={saving} onclick={save}>Einheit speichern</button>
 			{:else}
-				<button class="primary" disabled={saving || !dirty} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : 'Keine Änderungen'}</button>
+				<div class="editbtns">
+					<button type="button" class="secondary" onclick={() => cancelEdit()}>{WORD_CANCEL}</button>
+					<button class="primary" disabled={saving || !dirty} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : 'Keine Änderungen'}</button>
+				</div>
 			{/if}
 		</div>
 	{/if}
 </main>
 
 <ConfirmSheet open={guard.open} title={discardText()} text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} onconfirm={guard.confirm} onclose={guard.close} />
+<ConfirmSheet open={askCancel} title="Änderungen verwerfen?" text="Deine Änderungen an der Einheit sind noch nicht gespeichert." confirmLabel="Änderungen verwerfen" onconfirm={() => cancelEdit(true)} onclose={() => (askCancel = false)} />
+<ConfirmSheet open={askProfile} title="Erst speichern?" text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} confirmLabel="Speichern und weiter" onconfirm={saveThenProfile} onclose={() => (askProfile = false)} />
 <ConfirmSheet open={askOther} title="Eingaben verwerfen?" text="Mit einer anderen Routine beginnt das Formular neu." onconfirm={() => otherRoutine(true)} onclose={() => (askOther = false)} />
 
 <UndoToast toast={toast.current} bottom={96} onundo={() => toast.undo()} />
@@ -824,10 +1072,10 @@
 
 <SetDetailSheet open={!!setFor} view={setView} set={setView && form?.exercises[setView.i]?.sets[setView.j]} onchange={changeSet} onclose={() => (setFor = null)} />
 
-<ConfirmSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" text="Ø, Max, Pulsverlauf und die daraus übernommenen Ø je Ausdauer-Eintrag werden von dieser Einheit entfernt; selbst eingetragene Werte bleiben. Danach lässt sich der Puls neu holen." confirmLabel="Puls entfernen" busy={hrBusy} onconfirm={clearHr} class="delsheet" />
+<ConfirmSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" text="Der geholte Puls verschwindet aus dieser Einheit. Selbst eingetragene Werte bleiben, und du kannst den Puls neu holen." confirmLabel="Puls entfernen" busy={hrBusy} onconfirm={clearHr} class="delsheet" />
 
 {#if shareOk}<ShareSheet open={!!shareData} data={shareData} onclose={() => (shareData = null)} />{/if}
-<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht. Das lässt sich nicht rückgängig machen." confirmLabel="Einheit löschen" busy={saving} onconfirm={remove} class="delsheet" />
+<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht." confirmLabel="Einheit löschen" busy={saving} onconfirm={remove} class="delsheet" />
 
 <style>
 	.errbox { margin-top: 20px; display: grid; gap: 10px; justify-items: start; }
@@ -872,6 +1120,9 @@
 	.no small { font-size: var(--fs-xs); max-width: 100%; }
 	.hint { margin: 0; font-size: var(--fs-sm); }
 	.what { margin: 0; }
+	.daychips { display: flex; flex-wrap: wrap; gap: 8px; }
+	.daychips button { min-height: 44px; padding: 0 14px; border-radius: 22px; font-size: var(--fs-base); }
+	.daychips button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
 	.counts { margin: -6px 0 0; font-size: var(--fs-md); }
 	.outside { text-decoration: none; color: inherit; min-height: 56px; }
 	.outside :global(svg) { width: 22px; height: 22px; flex: none; color: var(--icon); }
@@ -925,9 +1176,32 @@
 	.rvlist dd { margin: 0; text-align: end; font-weight: 600; }
 	.rvlist .rvnote { display: grid; gap: 2px; }
 	.rvlist .rvnote dd { text-align: start; font-weight: 400; white-space: pre-wrap; }
-	.rvsets { display: grid; gap: 10px; }
-	.rvex h3 { margin: 0; font-size: var(--fs-base); }
-	.rvex p { margin: 2px 0 0; font-size: var(--fs-md); color: var(--mute); }
+	.rvsets { display: grid; gap: 4px; }
+	.rvbtn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: inherit; text-align: left; scroll-margin-top: 80px; }
+	.rvbtn:last-of-type { border-bottom: 0; }
+	.rvbtn:disabled { opacity: 1; }
+	.rvbody { display: grid; gap: 2px; min-width: 0; }
+	.rvhead { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+	.rvhead b { font-size: var(--fs-base); overflow-wrap: anywhere; }
+	.rvhead small, .rvline { font-size: var(--fs-md); color: var(--mute); }
+	.rvline:not(.mute) { color: var(--ink); }
+	.rvrows { display: grid; gap: 1px; font-size: var(--fs-md); }
+	.rvrow.warmup { color: var(--mute); }
+	.rvrow.drop { padding-left: 14px; }
+	.rvbtn :global(.rvchev) { flex: none; width: 20px; height: 20px; color: var(--mute); }
+	.rvwhy { margin: 0; }
+	.rvshoulder dt { display: inline-flex; align-items: center; gap: 2px; }
+	[data-edit] { scroll-margin-top: 80px; }
+	.draftbox { margin-top: 14px; display: grid; gap: 10px; }
+	.draftbox p { margin: 0; font-weight: 600; }
+	.planned { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: var(--fs-md); color: var(--mute); }
+	.dropmark { font-size: var(--fs-md); color: var(--mute); font-style: italic; }
+	.dropping { opacity: 0.75; }
+	.from { grid-column: 1 / -1; font-size: var(--fs-sm); margin-top: -4px; }
+	.stale b { color: var(--mute); }
+	.netonly, .dropnote { margin: 0; font-size: var(--fs-md); }
+	.inl { min-height: 44px; padding: 0 4px; font-size: inherit; }
+	.editbtns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
 		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);

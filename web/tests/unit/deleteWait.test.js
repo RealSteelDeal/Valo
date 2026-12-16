@@ -1,0 +1,57 @@
+import '../helpers/env.js';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readWait, hiddenIds, deletedHere, pendingDeletes, WAIT_KEY } from '../../src/lib/deleteHidden.js';
+import { scheduleDelete } from '../../src/lib/deleteWait.js';
+import { buildActivities, knownEntries } from '../../src/lib/stats.js';
+import { readDraft, writeDraft, clearDraft, pruneDrafts, draftText, DRAFT_MAX_AGE } from '../../src/lib/editDraft.js';
+import { backOf, withFrom, START_SHEET_HREF } from '../../src/lib/backTarget.js';
+import { STORAGE } from '../../src/lib/storageInfo.js';
+
+beforeEach(() => localStorage.clear());
+
+test('Löschen mit Rückgängig (L-W05): vorgemerkt ist sofort ausgeblendet, Rückgängig holt es zurück', () => {
+	const undo = scheduleDelete('session', 's1', 60_000);
+	assert.ok(hiddenIds().has('s1'));
+	assert.equal(pendingDeletes(), 1);
+	assert.ok(deletedHere('s1'));
+	const data = { at: '2026-12-01T00:00:00Z', sessions: [{ id: 's1', kind: 'kraft', started: '2026-11-30T16:00:00Z', duration_min: 60 }, { id: 's2', kind: 'kraft', started: '2026-11-29T16:00:00Z', duration_min: 60 }], sets: [], cardio: [], activities: [{ id: 'a1', started: '2026-11-28T10:00:00Z', duration_min: 30, type: 'gehen' }] };
+	const catalog = { exercises: [], templates: [] };
+	assert.deepEqual(knownEntries(data, catalog, { outbox: [], uploaded: [] }).map((e) => e.id), ['s2']);
+	assert.equal(undo(), true);
+	assert.equal(hiddenIds().size, 0);
+	assert.equal(localStorage.getItem(WAIT_KEY), null, 'leere Liste = kein Schlüssel');
+	assert.equal(undo(), false, 'zweimal nichts');
+	scheduleDelete('activity', 'a1', 60_000);
+	assert.deepEqual(buildActivities(data, [], []).map((a) => a.id), []);
+	assert.deepEqual(readWait().wait.map((x) => x.kind), ['activity']);
+});
+
+test('Entwurf (L-V05): höchstens 7 Tage, je Einheit, Text mit Uhrzeit', () => {
+	const now = Date.UTC(2026, 11, 14, 8, 12);
+	writeDraft('s1', { form: { note: 'x' } }, now);
+	assert.equal(readDraft('s1', now + 1000).form.note, 'x');
+	assert.equal(readDraft('s1', now + DRAFT_MAX_AGE + 1), null);
+	assert.equal(localStorage.getItem('tl-edit-draft:s1'), null, 'zu alt = gelöscht');
+	writeDraft('', { form: {} }, now);
+	assert.ok(readDraft('', now));
+	clearDraft('');
+	assert.equal(readDraft('', now), null);
+	writeDraft('a', { form: {} }, now - DRAFT_MAX_AGE - 10);
+	pruneDrafts(now);
+	assert.equal(localStorage.getItem('tl-edit-draft:a'), null);
+	const at = new Date(2026, 11, 14, 9, 5);
+	assert.equal(draftText(at, new Date(2026, 11, 14, 12)), 'Nicht gespeicherte Änderungen von 9:05');
+	assert.equal(draftText(at, new Date(2026, 11, 15, 12)), 'Nicht gespeicherte Änderungen vom 14.12., 9:05');
+});
+
+test('Herkunft (L-V03): von= nennt Ziel und Text, sonst Verlauf; Speicherorte stehen auf der Datenschutzseite', () => {
+	assert.deepEqual(backOf('?id=1&von=start'), { key: 'start', href: '/', text: 'Start' });
+	assert.deepEqual(backOf('?von=koerper'), { key: 'koerper', href: '/koerper', text: 'Körper' });
+	assert.equal(backOf('?von=boese').href, '/verlauf?tab=einheiten');
+	assert.equal(withFrom('/einheiten/bearbeiten?id=1', 'plan'), '/einheiten/bearbeiten?id=1&von=plan');
+	assert.equal(withFrom('/x', 'unbekannt'), '/x');
+	assert.equal(START_SHEET_HREF, '/?starten');
+	const keys = STORAGE.map((i) => i.key);
+	assert.ok(keys.includes('tl-edit-draft:') && keys.includes('tl-delete-wait'));
+});

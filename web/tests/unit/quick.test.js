@@ -52,7 +52,7 @@ test('Satz unter den Ringen', () => {
 	const w = (kraft, kraftSoll = 2, zone2 = 30) => ({ kraft, kraftSoll, zone2, soll: 30 });
 	assert.equal(weekStatus({ week: w(0), streak: 5 }), 'Noch 2× Kraft – dann 6 Wochen in Folge.');
 	// ohne Serie derselbe Satz wie im Verlauf (Prüfung 14. 12., V40)
-	assert.equal(weekStatus({ week: w(1, 2, 10), streak: 0 }), 'Noch offen: 1× Kraft und 20 min Ausdauer.');
+	assert.equal(weekStatus({ week: w(1, 2, 10), streak: 0 }), 'Noch offen: 1×\u00a0Kraft und 20\u00a0min Ausdauer.');
 	assert.equal(weekStatus({ week: w(2), streak: 6 }), 'Woche geschafft – 6 Wochen in Folge.');
 	assert.equal(weekStatus({ week: w(2), streak: 1 }), 'Woche geschafft – 1 Woche in Folge.');
 	// „Woche geschafft“ nur mit Kraft und Ausdauer (Entscheidung 14. 12., G-W2)

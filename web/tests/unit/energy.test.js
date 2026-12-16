@@ -278,3 +278,13 @@ test('Aktivitäten außerhalb: jeder Code der Tabelle OUTSIDE ist geprüft, Bere
 		}
 	}
 });
+
+test('Schulter-Vorbereitung nur, wenn gemacht (L-V18): leer = weggelassen, ohne Feld angenommen', async () => {
+	const { sessionEnergy } = await import('../../src/lib/energy.js');
+	const p = { sex: 'm', birth_year: 1985, weight_kg: 85 };
+	const now = new Date('2026-12-01T12:00:00Z');
+	const labels = (e) => e.parts.map((x) => `${x.label}${x.assumed ? '?' : ''}:${x.minutes}`);
+	assert.deepEqual(labels(sessionEnergy({ kind: 'kraft', duration_min: 60, prep_done: ['ex1'], cardio: [] }, p, now)), ['Schulter-Vorbereitung:4', 'Kraft:56']);
+	assert.deepEqual(labels(sessionEnergy({ kind: 'kraft', duration_min: 60, prep_done: [], cardio: [] }, p, now)), ['Kraft:60']);
+	assert.deepEqual(labels(sessionEnergy({ kind: 'kraft', duration_min: 60, cardio: [] }, p, now)), ['Schulter-Vorbereitung?:4', 'Kraft:56']);
+});

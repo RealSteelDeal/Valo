@@ -1,6 +1,8 @@
 import { pb } from './pb.js';
 import { csvCell } from './csv.js';
 import { activityLabel } from './cardio.js';
+import { hiddenIds } from './deleteHidden.js';
+import { unit, times } from './format.js';
 import { sessionLoad } from './metrics.js';
 import { planTemplates, fromLegacy } from './data.js';
 import { isWork, countsToVolume, normalizeSet, rirLabel } from './sets.js';
@@ -82,6 +84,15 @@ export function patchCachedActivity(id, fields) {
 	try { localStorage.setItem(KEY, JSON.stringify({ ...cached, activities })); } catch { /* voll oder gesperrt */ }
 }
 
+/** Einheit im Auswertungs-Cache entfernen, nachdem sie am Server gelöscht ist (L-W05). */
+export function dropCachedSession(id) {
+	const cached = readCache();
+	if (!cached || !Array.isArray(cached.sessions) || !cached.sessions.some((x) => x?.id === id)) return;
+	const keep = (x) => x?.session !== id;
+	const next = { ...cached, sessions: cached.sessions.filter((x) => x?.id !== id), sets: (cached.sets || []).filter(keep), cardio: (cached.cardio || []).filter(keep) };
+	try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* voll oder gesperrt */ }
+}
+
 // Altzeilen ohne Rolle: Aufwärmen → warm, `ausdauer` → main. `phase` hieß seit den Routinen „Zone 2 ja/nein“ (Merkmal bleibt für alte Clients).
 export const cardioRole = (c) => (['warm', 'main', 'cool'].includes(c?.role) ? c.role : c?.phase === 'aufwaermen' ? 'warm' : 'main');
 const setRow = (key, x) => {
@@ -137,6 +148,7 @@ export function buildEntries(data, outbox, catalog) {
 			template: s.template || '',
 			setsPlanned: Number(s.sets_planned) || 0,
 			prepDone: Array.isArray(s.prep_done) ? s.prep_done : [],
+			prepKnown: Array.isArray(s.prep_done),
 			planTrace: readPlanTrace(s.plan_trace),
 			pending: false,
 			sets: (setsBy[s.id] || []).sort((a, b) => a.set_no - b.set_no),
@@ -157,6 +169,7 @@ export function buildEntries(data, outbox, catalog) {
 		template: (o.tplId && tplById[o.tplId] ? o.tplId : tplByKey[o.tplKey]?.id) || '',
 		setsPlanned: Number(o.session.sets_planned) || 0,
 		prepDone: Array.isArray(o.session.prep_done) ? o.session.prep_done : [],
+		prepKnown: Array.isArray(o.session.prep_done),
 		planTrace: readPlanTrace(o.session.plan_trace),
 		pending: !(o.uploadedAt && o.sessionId),
 		sets: o.sets.map((x) => setRow(x.key, x)),
@@ -172,8 +185,9 @@ export function buildEntries(data, outbox, catalog) {
  * (`recentUploads`). Gleich auf Start, in der Einheit (Bestwert live, Rückstufung, Verlauf), im Verlauf und in den
  * lokalen Mitteilungen, damit ein älterer Cache bzw. ein gescheiterter Abruf nach dem Upload nichts vergisst (A18).
  */
-export function knownEntries(data, catalog, { outbox = readOutbox(), uploaded = readUploaded(), now = Date.now() } = {}) {
-	return buildEntries(data, [...outbox, ...recentUploads(uploaded, data?.at || '', now)], catalog);
+export function knownEntries(data, catalog, { outbox = readOutbox(), uploaded = readUploaded(), now = Date.now(), hidden = hiddenIds() } = {}) {
+	// Einheiten, die gerade auf das Löschen warten (L-W05), sind schon weg
+	return buildEntries(data, [...outbox, ...recentUploads(uploaded, data?.at || '', now)], catalog).filter((e) => !hidden.has(e.id));
 }
 
 const parseDate = (v) => new Date(String(v ?? '').replace(' ', 'T'));
@@ -185,7 +199,7 @@ const parseDate = (v) => new Date(String(v ?? '').replace(' ', 'T'));
  * (`countsForWho`). Getrennt von `buildEntries`: Aktivitäten sind keine Einheiten (Konzept koerper-p4.md 6.1).
  * → [{ id, client_id, started, duration, type, intensity, km, counts, pending }], nach Start sortiert.
  */
-export function buildActivities(data, queue = [], uploaded = []) {
+export function buildActivities(data, queue = [], uploaded = [], hidden = hiddenIds()) {
 	const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
 	const waiting = new Set(list(queue).map((a) => a.client_id).filter(Boolean));
 	const seen = new Set();
@@ -207,6 +221,7 @@ export function buildActivities(data, queue = [], uploaded = []) {
 		pending
 	});
 	return [...server.map((a) => row(a, false)), ...list(queue).map((a) => row(a, true))]
+		.filter((a) => !hidden.has(a.id))
 		.filter((a) => !Number.isNaN(parseDate(a.started).getTime()))
 		.sort((a, b) => parseDate(a.started) - parseDate(b.started));
 }
@@ -365,14 +380,14 @@ export function weekSentence(week) {
 	const zSoll = week.soll || 0;
 	const kOpen = Math.max(0, kSoll - (week.kraft || 0));
 	const zOpen = Math.max(0, Math.ceil(zSoll - (week.zone2 || 0)));
-	const days = (n) => `${n}× Kraft`;
+	const days = (n) => times(n, 'Kraft');
 	if (!kSoll && !zSoll) return 'Für diese Woche ist kein Soll geplant.';
 	if (!zSoll) return kOpen ? `Noch offen: ${days(kOpen)}.` : 'Kraft-Soll erreicht.';
-	if (!kSoll) return zOpen ? `Noch offen: ${zOpen} min Ausdauer.` : 'Ausdauer-Soll erreicht.';
+	if (!kSoll) return zOpen ? `Noch offen: ${unit(zOpen, 'min')} Ausdauer.` : 'Ausdauer-Soll erreicht.';
 	if (!kOpen && !zOpen) return 'Kraft-Soll erreicht, Ausdauer auch.';
-	if (!kOpen) return `Kraft-Soll erreicht, Ausdauer noch ${zOpen} min offen.`;
+	if (!kOpen) return `Kraft-Soll erreicht, Ausdauer noch ${unit(zOpen, 'min')} offen.`;
 	if (!zOpen) return `Ausdauer-Soll erreicht, noch ${days(kOpen)} offen.`;
-	return `Noch offen: ${days(kOpen)} und ${zOpen} min Ausdauer.`;
+	return `Noch offen: ${days(kOpen)} und ${unit(zOpen, 'min')} Ausdauer.`;
 }
 
 /**

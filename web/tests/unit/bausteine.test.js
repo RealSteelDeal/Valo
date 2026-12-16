@@ -403,7 +403,7 @@ test('Gleiche Feldhöhe (N12): Eingaben über --control-h, Datumsfelder ohne Web
 	assert.match(k, /\.kgfield input \{[^}]*height: var\(--control-h-lg\)/);
 	assert.match(k, /\.wrow \.primary \{[^}]*height: var\(--control-h-lg\); min-height: var\(--control-h-lg\)/);
 	assert.match(k, /<span class="kgunit" aria-hidden="true">kg<\/span>/);
-	assert.match(k, /<button class="primary">Eintragen<\/button>/);
+	assert.match(k, /<button class="primary"[^>]*>Eintragen<\/button>/);
 	// „Körperfett, Umfänge und mehr“ als Textknopf mit aria-expanded (Ausnahme von der Disclosure-Regel, N12)
 	assert.match(k, /class="tl-textbtn moretoggle" aria-expanded=\{moreOpen\} aria-controls="more-fields"/);
 });

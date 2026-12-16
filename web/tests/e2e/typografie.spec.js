@@ -276,7 +276,10 @@ test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben 
 	await expect(page.locator('.now .tl-kpi-item', { hasText: 'Ausdauer' }).locator('.tl-kpi-value')).toHaveText('60\u00a0min');
 	// Wert und Einheit in einer Zeile (verschiedene Schriftgrößen: Höhe statt Zeilenzählung)
 	expect((await page.locator('.now .tl-kpi-item', { hasText: 'Ausdauer' }).locator('.tl-kpi-value').boundingBox()).height).toBeLessThan(30);
-	expect(await linesOf(page, '.now .wmore', 'Die WHO empfiehlt 150 min.')).toBe(1);
+	// L-T26: WHO-Hinweis in der Info-Blase; „Warum N min?“ und der Satz darin brechen nicht zwischen Zahl und Einheit
+	expect(await linesOf(page, '.now .wmore', 'min?')).toBe(1);
+	await page.locator('.now .wmore button').click();
+	expect(await linesOf(page, '#who-why', 'Die WHO empfiehlt 150 min.')).toBe(1);
 
 	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list li').first()).toContainText('Ausdauer 30 min');

@@ -76,8 +76,9 @@ for (const width of [390, 360]) {
 		await expect(dev.getByRole('radio', { name: 'Crosstrainer' })).toBeChecked();
 		await expect(dev.getByRole('radio', { name: 'Rad' })).toBeVisible();
 		await expect(page.getByTestId('cardio-chart')).toBeVisible();
-		await expect(page.getByTestId('cardio-bests')).toContainText('Stufe 8');
-		await expect(page.getByTestId('cardio-bests').locator('.cup')).not.toHaveCount(0);
+		// L-V12: Crosstrainer nur als Aufwärmen – Verlauf ja, Bestwerte nein
+		await expect(page.getByTestId('cardio-warm')).toContainText('zählt nicht für Bestwerte und Ziele.');
+		await expect(page.getByTestId('cardio-bests')).toHaveCount(0);
 		await expect(page.getByTestId('cardio-pulse')).toBeVisible();
 		await expect(page.getByTestId('cardio-novalues')).toHaveCount(0);
 		await dev.getByRole('radio', { name: 'Rad' }).click();

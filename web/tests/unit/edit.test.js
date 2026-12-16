@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { serverToForm, loadServerForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf, validKg, validReps, cardioType, setCardioType, CARDIO_TYPES, formExercise, emptySet, recordedTracking, backfillForm, buildBackfillEntry, plannedSets } from '../../src/lib/edit.js';
+import { serverToForm, loadServerForm, pendingToForm, validate, buildChanges, applyToPending, toLocalInput, volumeOf, validKg, validReps, cardioType, setCardioType, CARDIO_TYPES, formExercise, emptySet, recordedTracking, backfillForm, buildBackfillEntry, plannedSets, plannedLine, fillPlanned, withoutEmpty, droppedText, setRows, cardioRead } from '../../src/lib/edit.js';
 import { sessionPlan } from '../../src/lib/data.js';
 import { changePending, readOutbox, enqueue } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
@@ -268,7 +268,7 @@ test('Prüfung: unbekannte Satzart und Reserve außerhalb 0–10', () => {
 
 const gkPlan = sessionPlan(gk, catalog.exercises, 'a');
 
-test('Nachtragen mit Routine: Übungen mit geplanten Sätzen, Vorwerte aus dem letzten Arbeitssatz, Cardio mit Rolle', () => {
+test('Nachtragen mit Routine (L-V06/L-V08): geplante Sätze leer, „geplant …“ mit Vorwert, Cardio mit Rolle und Gerät', () => {
 	const last = { bp: [{ kg: 60, reps: 14 }, { kg: 45, reps: 8, type: 'drop' }], plk: [{ kg: 0, reps: 0, seconds: 40 }] };
 	const f = backfillForm({ routine: gk, plan: gkPlan, started: '2026-11-30T16:00:00.000Z', duration_min: 60, last, cardioLast: { cardio: 'rad', warm: 'crosstrainer' }, exercises: catalog.exercises });
 	assert.equal(f.kind, 'kraft');
@@ -276,10 +276,17 @@ test('Nachtragen mit Routine: Übungen mit geplanten Sätzen, Vorwerte aus dem l
 	assert.equal(f.started, '2026-11-30T17:00');
 	assert.equal(f.duration_min, '60');
 	assert.deepEqual(f.exercises.map((e) => [e.key, e.sets.length]), [['bp', 2], ['lz', 2], ['br', 2], ['ru', 2], ['bi', 2], ['tr', 2], ['hy', 2]]);
-	assert.deepEqual(f.exercises[0].sets.map((x) => [x.kg, x.reps, x.type]), [['60', '14', ''], ['60', '14', '']]);
-	assert.deepEqual(f.exercises[1].sets[0], emptySet('weight_reps'));
-	assert.deepEqual(f.cardio.map((c) => [c.role, c.phase, c.device, c.minutes]), [['warm', 'aufwaermen', 'crosstrainer', '10'], ['main', 'ausdauer', 'rad', '28']]);
-	assert.deepEqual(f.exercises.flatMap((e) => e.sets).filter((x) => x.kg === ''), f.exercises.slice(1).flatMap((e) => e.sets), 'ohne Vorwerte leer');
+	assert.deepEqual(f.exercises[0].sets.map((x) => [x.kg, x.reps, x.type]), [['', '', ''], ['', '', '']], 'keine grauen Vorwerte');
+	assert.equal(plannedLine(f.exercises[0]), 'geplant: 2 Sätze · 60\u00a0kg\u00a0×\u00a014');
+	assert.equal(plannedLine(f.exercises[1]), 'geplant: 2 Sätze');
+	assert.ok(fillPlanned(f.exercises[0]));
+	assert.deepEqual(f.exercises[0].sets.map((x) => [x.kg, x.reps]), [['60', '14'], ['60', '14']]);
+	assert.equal(fillPlanned(f.exercises[1]), false, 'ohne Vorwert nichts zu füllen');
+	assert.deepEqual(f.cardio.map((c) => [c.role, c.phase, c.device, c.minutes, c.plannedMin, c.watts]), [['warm', 'aufwaermen', 'crosstrainer', '', 10, ''], ['main', 'ausdauer', 'rad', '', 28, '']]);
+	// Gerät aus der letzten Einheit derselben Routine und Rolle vor tl-cardio-last, mit Datum für „wie am …“
+	const hist = [{ template: gk.id, started: '2026-11-20T16:00:00Z', cardio: [{ role: 'main', device: 'laufband_gehen' }] }, { template: 'x', started: '2026-11-25T16:00:00Z', cardio: [{ role: 'main', device: 'rudern' }] }];
+	const h = backfillForm({ routine: gk, plan: gkPlan, started: '2026-11-30T16:00:00.000Z', duration_min: 60, cardioLast: { cardio: 'rad' }, exercises: catalog.exercises, history: hist });
+	assert.deepEqual(h.cardio.map((c) => [c.device, c.from]), [['', ''], ['laufband_gehen', '2026-11-20T16:00:00Z']]);
 	assert.equal(plannedSets(gkPlan), 14);
 });
 
@@ -293,6 +300,7 @@ test('Vorbelegung mit Komma wie die übrigen Eingaben (B15): Bearbeiten, Nachtra
 	assert.deepEqual([f.cardio[1].speed_kmh, f.cardio[1].incline_pct], ['5,5', '2,5']);
 	assert.deepEqual(buildChanges('s1', f, clone(f), exIdByKey), [], 'Komma ergibt beim Speichern denselben Wert');
 	const b = backfillForm({ routine: gk, plan: gkPlan, started: '2026-11-30T16:00:00.000Z', duration_min: 60, last: { bp: [{ kg: 62.5, reps: 12 }] }, exercises: catalog.exercises });
+	fillPlanned(b.exercises[0]);
 	assert.deepEqual(b.exercises[0].sets.map((x) => x.kg), ['62,5', '62,5']);
 	assert.equal(serverToForm(server, catalog).exercises[0].sets[0].kg, '60', 'ganze Zahlen ohne Komma');
 });
@@ -304,9 +312,15 @@ test('Nachtragen ohne Routine: leeres Formular, Art aus dem Segment', () => {
 
 test('Nachtragen speichern: Outbox-Eintrag wie aus dem Studio', () => {
 	const f = backfillForm({ routine: gk, plan: gkPlan, started: '2026-11-30T16:00:00.000Z', duration_min: 60, last: { bp: [{ kg: 60, reps: 14 }] }, exercises: catalog.exercises });
-	f.exercises = f.exercises.slice(0, 1);
+	fillPlanned(f.exercises[0]);
+	f.cardio[1].minutes = '28';
+	f.cardio[1].device = '';
+	// ganz leere Übungen und Ausdauer-Einträge fallen weg (L-V06, G20 A) und werden genannt
+	const w = withoutEmpty(f);
+	assert.equal(w.dropped.length, 7);
+	assert.equal(droppedText(w.dropped.length), '7 Einträge ohne Werte werden weggelassen');
+	assert.deepEqual(validate(f, Date.UTC(2026, 11, 3), { backfill: true }), {}, 'leere Übungen werden nicht geprüft');
 	f.exercises[0].sets.unshift({ ...emptySet('weight_reps'), kg: '30', reps: '10', type: 'warmup' });
-	f.cardio = f.cardio.slice(1);
 	f.shoulder = 2;
 	f.rpe = 6;
 	const e = buildBackfillEntry(f, { routine: gk, plan: gkPlan, clientId: 'c-nach' });
@@ -363,15 +377,15 @@ test('plan_trace bleibt beim Bearbeiten erhalten: Server nur geänderte Felder, 
 test('Nachtragen-Kurzzeile (Einfach 3.3): gleiche Sätze zusammengefasst, je Erfassungsart; vorbelegt nur mit allen Werten', async () => {
 	const { setsLine, prefilled } = await import('../../src/lib/edit.js');
 	const w = (kg, reps) => ({ kg, reps, seconds: '', type: '' });
-	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('42,5', '12'), w('42.5', '12'), w('42,5', '12')] }), '3 × 42,5 kg × 12');
-	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('40', '12'), w('40', '12'), w('35', '10')] }), '2 × 40 kg × 12 · 35 kg × 10');
-	assert.equal(setsLine({ tracking: 'bodyweight', sets: [w('0', '15'), w('0', '15')] }), '2 × 15 Wdh');
-	assert.equal(setsLine({ tracking: 'time', sets: [{ seconds: '45', kg: '0' }, { seconds: '30', kg: '5' }] }), '45 s · 30 s + 5 kg');
+	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('42,5', '12'), w('42.5', '12'), w('42,5', '12')] }), '3 × 42,5\u00a0kg\u00a0×\u00a012');
+	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('40', '12'), w('40', '12'), w('35', '10')] }), '2 × 40\u00a0kg\u00a0×\u00a012 · 35\u00a0kg\u00a0×\u00a010');
+	assert.equal(setsLine({ tracking: 'bodyweight', sets: [w('0', '15'), w('0', '15')] }), '2 × 15\u00a0Wdh');
+	assert.equal(setsLine({ tracking: 'time', sets: [{ seconds: '45', kg: '0' }, { seconds: '30', kg: '5' }] }), '45\u00a0s · 30\u00a0s + 5\u00a0kg');
 	// ohne Werte nie „0 kg × 0“ (sähe vorbelegt aus): „Noch keine Werte“ bzw. je Satz „offen“
 	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('', '')] }), 'Noch keine Werte');
 	assert.equal(setsLine({ tracking: 'bodyweight', sets: [w('', ''), w('', '')] }), 'Noch keine Werte');
 	assert.equal(setsLine({ tracking: 'time', sets: [{ seconds: '', kg: '' }] }), 'Noch keine Werte');
-	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('40', '12'), w('', '12'), w('', '')] }), '40 kg × 12 · 2 × offen');
+	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('40', '12'), w('', '12'), w('', '')] }), '40\u00a0kg\u00a0×\u00a012 · 2 × offen');
 	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('42,5', '12'), w('42,5', '12')] }), true);
 	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('', '')] }), false, 'ohne Vorwert offen');
 	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('40', '12'), w('', '12')] }), false);
@@ -419,7 +433,23 @@ test('Satzfehler: leer heißt „fehlt“, außerhalb nennt den Bereich (UX-Prü
 	const f = { started: '2026-11-27T10:00', duration_min: 30, exercises: [{ tracking: 'weight_reps', sets: [{ kg: '', reps: '' }, { kg: '2000', reps: '500' }] }], cardio: [] };
 	const e = validate(f, Date.UTC(2026, 10, 28));
 	assert.equal(e['kg.0.0'], 'Gewicht fehlt');
-	assert.equal(e['reps.0.0'], 'Wdh fehlen');
+	assert.equal(e['reps.0.0'], 'Wdh fehlt');
 	assert.equal(e['kg.0.1'], 'Gewicht 0–1000 kg');
 	assert.equal(e['reps.0.1'], 'Wdh: ganze Zahl 0–200');
+});
+
+test('Leseansicht (L-V02): Kopf zählt Arbeitssätze, Liste nur mit Aufwärm- oder Drop-Sätzen, Ausdauer in zwei Zeilen', () => {
+	const w = (kg, reps, type = '', rpe = 0) => ({ kg, reps, seconds: '', type, rpe, failure: false });
+	const plain = setRows({ tracking: 'weight_reps', sets: [w('60', '12'), w('60', '12'), w('60', '10')] });
+	assert.deepEqual([plain.head, plain.rows], ['3 Sätze', null]);
+	assert.equal(plain.line, '2 × 60 kg × 12 · 60 kg × 10');
+	const mixed = setRows({ tracking: 'weight_reps', sets: [w('40', '10', 'warmup'), w('60', '12', '', 8), w('45', '8', 'drop')] });
+	assert.equal(mixed.head, '1 Satz');
+	assert.deepEqual(mixed.rows, [
+		{ kind: 'warmup', text: 'Aufwärmen 40 kg × 10' },
+		{ kind: 'work', text: '60 kg × 12 · 2 in Reserve' },
+		{ kind: 'drop', text: '+ Drop 45 kg × 8' }
+	]);
+	assert.deepEqual(cardioRead({ role: 'warm', phase: 'aufwaermen', device: 'rad', minutes: '8', watts: '125', avg_hr: '119' }), { title: 'Rad · Aufwärmen · 8 min', values: '125 W · Ø Puls 119 /min' });
+	assert.equal(cardioRead({ role: 'main', device: 'rad', minutes: '28' }).values, null, 'ohne Werte: „Keine Werte eingetragen“');
 });

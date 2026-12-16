@@ -14,16 +14,22 @@
 	import { loadSessionStats, pendingStats, summaryParts } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
-	import { shoulderOf } from '$lib/stats';
+	import { shoulderOf, cachedStatsData } from '$lib/stats';
+	import { countsAsSet } from '$lib/sets';
+	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
+	import StartEmpty from '$lib/StartEmpty.svelte';
+	import { netOnly } from '$lib/words';
 	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting } from '$lib/activityOutbox';
 	import ActivityRow from '$lib/ActivityRow.svelte';
+	import MonthCalendar from '$lib/MonthCalendar.svelte';
+	import Segment from '$lib/Segment.svelte';
+	import { readListView, writeListView } from '$lib/monthCalendar.js';
 	import Skeleton from '$lib/Skeleton.svelte';
-	import EmptyState from '$lib/EmptyState.svelte';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
 	// `cache`: Server-Stand je Seitenaufruf von /verlauf (Abrufe als Promises), damit ein Segmentwechsel nicht neu lädt
 	let { cache = null } = $props();
 	const profile = profileValues(readProfile());
-	const kcalOf = (kind, duration_min, cardio) => sessionEnergy({ kind, duration_min, cardio }, profile)?.active;
+	const kcalOf = (kind, duration_min, cardio, prep_done) => sessionEnergy({ kind, duration_min, cardio, prep_done }, profile)?.active;
 
 	let catalog = $state(cachedCatalog());
 	let server = $state(null);
@@ -40,61 +46,87 @@
 	let actsUploaded = $state([]);
 	const acts = $derived([...actsServer, ...actsUploaded.filter((a) => !actsServer.some((x) => x.id === a.id))]);
 	let actQueue = $state(readActivityQueue());
+	// Gerade gelöscht und noch zurückholbar (L-W05): steht in keiner Zeile mehr
+	let hidden = $state(hiddenIds());
+	// Ohne Netz (L-V13): Stand aus tl-stats statt nur der wartenden Einheiten
+	let staleAt = $state('');
+	// „Liste | Kalender“ (L-W01, G38 A): Vorgabe Liste, Wahl je Gerät
+	let view = $state(readListView());
+
+	/** Server-Einheiten und ihre Kennzahlen aus dem Auswertungs-Cache (ohne Netz). */
+	function fromCache() {
+		const c = cachedStatsData();
+		if (!c?.at || !Array.isArray(c.sessions)) return null;
+		const st = Object.fromEntries(c.sessions.map((x) => [x.id, { sets: 0, zone2: 0, cardio: [] }]));
+		for (const x of c.sets || []) if (st[x.session] && countsAsSet(x)) st[x.session].sets++;
+		for (const x of c.cardio || []) if (st[x.session]) { st[x.session].cardio.push(x); st[x.session].zone2 += Number(x.minutes) || 0; }
+		return { list: [...c.sessions].sort((a, b) => String(b.started).localeCompare(String(a.started))), stats: st, acts: Array.isArray(c.activities) ? c.activities : [], at: c.at };
+	}
+	const staleText = (at) => {
+		const d = new Date(at);
+		return `Kein Netz · Stand vom ${d.getDate()}.${d.getMonth() + 1}., ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+	};
 
 	const metaOf = (r) => [r.rpe ? `Anstrengung ${r.rpe}/10` : '', r.shoulder != null ? `Schulter ${r.shoulder}` : ''].filter(Boolean).join(' · ');
 	const fallbackName = (kind) => (kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 	const tplName = (s) => s.title || catalog.templates.find((t) => t.id === s.template)?.name || fallbackName(s.kind);
 
-	const rows = $derived.by(() => {
+	const flat = $derived.by(() => {
 		const pendingIds = new Set(outbox.map((o) => o.client_id));
 		const list = [
-			...(server || []).filter((s) => !s.client_id || !pendingIds.has(s.client_id)).map((s) => ({
-				href: `/einheiten/bearbeiten?id=${encodeURIComponent(s.id)}`,
+			...(server || []).filter((s) => (!s.client_id || !pendingIds.has(s.client_id)) && !hidden.has(s.id)).map((s) => ({
+				href: `/einheiten/bearbeiten?id=${encodeURIComponent(s.id)}&von=verlauf`,
 				started: new Date(s.started.replace(' ', 'T')),
 				name: tplName(s),
 				duration: s.duration_min,
-				line: summaryParts({ kind: s.kind, sets: stats[s.id]?.sets, setsPlanned: s.sets_planned, zone2: stats[s.id]?.zone2, kcal: stats[s.id] && kcalOf(s.kind, s.duration_min, stats[s.id].cardio) }),
+				line: summaryParts({ kind: s.kind, sets: stats[s.id]?.sets, setsPlanned: s.sets_planned, zone2: stats[s.id]?.zone2, kcal: stats[s.id] && kcalOf(s.kind, s.duration_min, stats[s.id].cardio, s.prep_done) }),
 				rpe: s.rpe,
 				shoulder: shoulderOf(s),
 				hr: s.hr_avg,
 				kind: s.kind,
+				z2: stats[s.id]?.zone2,
 				pending: false
 			})),
 			...recentUploads(uploaded, offline ? '' : serverAt)
-				.filter((u) => !pendingIds.has(u.client_id) && !(server || []).some((s) => s.id === u.sessionId || (u.client_id && s.client_id === u.client_id)))
+				.filter((u) => !pendingIds.has(u.client_id) && !hidden.has(u.sessionId) && !(server || []).some((s) => s.id === u.sessionId || (u.client_id && s.client_id === u.client_id)))
 				.map((u) => ({
-					href: `/einheiten/bearbeiten?id=${encodeURIComponent(u.sessionId)}`,
+					href: `/einheiten/bearbeiten?id=${encodeURIComponent(u.sessionId)}&von=verlauf`,
 					started: new Date(u.session.started),
 					name: u.session.title || catalog.templates.find((t) => (u.tplId ? t.id === u.tplId : t.key === u.tplKey))?.name || fallbackName(u.session.kind),
 					duration: u.session.duration_min,
-					line: summaryParts({ kind: u.session.kind, ...pendingStats(u), setsPlanned: u.session.sets_planned, kcal: kcalOf(u.session.kind, u.session.duration_min, u.cardio) }),
+					line: summaryParts({ kind: u.session.kind, ...pendingStats(u), setsPlanned: u.session.sets_planned, kcal: kcalOf(u.session.kind, u.session.duration_min, u.cardio, u.session.prep_done) }),
 					rpe: u.session.rpe,
 					shoulder: shoulderOf(u.session),
 					hr: u.session.hr_avg,
 					kind: u.session.kind,
+					z2: pendingStats(u).zone2,
 					pending: false
 				})),
 			...outbox.map((o) => ({
-				href: `/einheiten/bearbeiten?pending=${encodeURIComponent(o.client_id)}`,
+				href: `/einheiten/bearbeiten?pending=${encodeURIComponent(o.client_id)}&von=verlauf`,
 				started: new Date(o.session.started),
 				name: o.session.title || catalog.templates.find((t) => (o.tplId ? t.id === o.tplId : t.key === o.tplKey))?.name || o.tplKey || fallbackName(o.session.kind),
 				duration: o.session.duration_min,
-				line: summaryParts({ kind: o.session.kind, ...pendingStats(o), setsPlanned: o.session.sets_planned, kcal: kcalOf(o.session.kind, o.session.duration_min, o.cardio) }),
+				line: summaryParts({ kind: o.session.kind, ...pendingStats(o), setsPlanned: o.session.sets_planned, kcal: kcalOf(o.session.kind, o.session.duration_min, o.cardio, o.session.prep_done) }),
 				rpe: o.session.rpe,
 				shoulder: shoulderOf(o.session),
 				hr: o.session.hr_avg,
 				kind: o.session.kind,
+				z2: pendingStats(o).zone2,
 				pending: true
 			})),
-			...actQueue.map((a) => ({ act: a, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}&von=einheiten`, started: new Date(a.started) })),
-			...acts.filter((a) => !a.client_id || !actQueue.some((q) => q.client_id === a.client_id)).map((a) => ({
+			...actQueue.filter((a) => !hidden.has(a.client_id)).map((a) => ({ act: a, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}&von=einheiten`, started: new Date(a.started) })),
+			...acts.filter((a) => (!a.client_id || !actQueue.some((q) => q.client_id === a.client_id)) && !hidden.has(a.id)).map((a) => ({
 				act: a,
 				href: `/koerper/aktivitaet?id=${encodeURIComponent(a.id)}&von=einheiten`,
 				started: new Date(String(a.started).replace(' ', 'T'))
 			}))
 		].sort((a, b) => b.started - a.started);
+		return list;
+	});
+	const rows = $derived.by(() => {
 		const months = [];
-		for (const r of list) {
+		for (const r of flat) {
 			const label = r.started.toLocaleDateString('de-AT', { month: 'long', year: 'numeric' });
 			if (months.at(-1)?.label !== label) months.push({ label, rows: [] });
 			months.at(-1).rows.push(r);
@@ -109,7 +141,7 @@
 	function fetchList() {
 		const at = new Date().toISOString();
 		const sessions = pb.collection('sessions')
-			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,shoulder_none,rpe,sets_planned,client_id,hr_avg' })
+			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,shoulder_none,rpe,sets_planned,prep_done,client_id,hr_avg' })
 			.then((list) => ({ list, offline: false, at }), () => ({ list: [], offline: true, at: '' }));
 		const stats = sessions.then((r) => (r.offline ? null : loadSessionStats(r.list.map((x) => x.id))));
 		const acts = pb.collection('activities')
@@ -141,8 +173,11 @@
 				}
 				// Ein erneuter Abruf ohne Netz ersetzt keinen bekannten Serverstand
 				if (r.offline && server && !offline) return;
-				server = r.list;
+				const cached = r.offline ? fromCache() : null;
+				server = cached ? cached.list : r.list;
+				if (cached) { stats = cached.stats; actsServer = cached.acts; }
 				offline = r.offline;
+				staleAt = cached ? cached.at : '';
 				serverAt = r.at;
 			});
 			src.stats.then((st) => alive && latest === src && st && (stats = st));
@@ -166,10 +201,11 @@
 			uploaded = readUploaded();
 			if (gone) refetch();
 		});
+		const offWait = onDeleteWait(() => (hidden = hiddenIds()));
 		const online = () => offline && refetch();
 		window.addEventListener('online', online);
 		flushActivitiesIfWaiting();
-		return () => { alive = false; offAct(); offOut(); window.removeEventListener('online', online); };
+		return () => { alive = false; offAct(); offOut(); offWait(); window.removeEventListener('online', online); };
 	});
 	import KindIcon from '$lib/KindIcon.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -181,17 +217,20 @@
 
 <div class="sessions">
 	{#if notice}<Message class="notice" kind={notice[0]} box text={notice[1]} />{/if}
-	{#if offline}<p class="mute">Ohne Netz steht hier nur, was noch nicht hochgeladen ist.</p>{/if}
+	{#if offline}<p class="mute offline" data-offline="">{#if staleAt}{staleText(staleAt)}<br />{netOnly('Hochgeladene Einheiten ändern und löschen')}{:else}Kein Netz · hier steht nur, was noch nicht hochgeladen ist.{/if}</p>{/if}
 
 	{#if server === null}
 		<!-- A4 c: Gerüst statt Text, sichtbar erst nach 300 ms (kürzere Ladezeiten blitzen nicht) -->
 		<Skeleton kind="list" label="Einheiten werden geladen …" testid="list-skeleton" class="slist-skel" />
 	{:else if !rows.length && !offline}
 		<!-- Leerzustand (Einfach 3.3, R7 EmptyState): Titel, ein Satz, eine Aktion -->
-		<EmptyState icon={ListChecks} title="Noch keine Einheiten" text="Starte deine erste Einheit auf der Startseite – oder trag eine vergangene nach." card class="slist-empty" data-empty="">
-			<a class="btn primary" href="/">Zur Startseite</a>
-		</EmptyState>
+		<!-- L-V24/L-T77: ein Satz, Outline „Einheit starten“; läuft eine Einheit, „Einheit fortsetzen“ (L-V27) -->
+		<StartEmpty icon={ListChecks} title="Noch keine Einheiten" text="Starte deine erste Einheit oder trag eine vergangene nach." size="large" card class="slist-empty" data-empty="" />
 	{:else}
+		<Segment options={[{ key: 'liste', label: 'Liste' }, { key: 'kalender', label: 'Kalender' }]} bind:value={view} label="Ansicht" size="sm" class="lview" onchange={writeListView} />
+		{#if view === 'kalender'}
+			<MonthCalendar rows={flat} />
+		{:else}
 		{#each rows as m (m.label)}
 			<section>
 				<h2 class="tl-eyebrow month">{m.label}</h2>
@@ -217,6 +256,7 @@
 				</ul>
 			</section>
 		{/each}
+		{/if}
 	{/if}
 </div>
 
@@ -224,6 +264,7 @@
 	:global(.notice) { margin-top: 14px; font-weight: 600; }
 	:global(.slist-skel), :global(.slist-empty) { margin-top: var(--section-gap); }
 	section { margin-top: var(--section-gap); }
+	.sessions :global(.lview) { margin-top: var(--section-gap); }
 	.month { margin: 0 0 8px; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }

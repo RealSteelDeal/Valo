@@ -23,7 +23,7 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 	const db = await setup(page);
 	await page.goto('/koerper');
 	await expect(actSection(page)).toContainText('Bewegung außerhalb des Studios');
-	await actSection(page).getByRole('link', { name: 'Aktivität eintragen' }).click();
+	await page.getByTestId('body-actions').getByRole('link', { name: 'Aktivität eintragen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität eintragen' })).toBeVisible();
 	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-12-02T11:30');
 	await expect(page.getByLabel('Dauer (Minuten)')).toHaveValue('30');
@@ -41,7 +41,7 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 	await page.getByLabel('Dauer (Minuten)').fill('45');
 	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-12-02T11:15'); // Start folgt der Dauer
 	await page.getByLabel('Strecke (km)').fill('14,5');
-	await expect(page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'mittel' })).toHaveAttribute('aria-checked', 'true');
+	await expect(page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: 'mittel' })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByText('Zählt zur Ausdauer.')).toBeVisible();
 	// Info-Knopf erklärt die Regel als Blase
 	await page.getByRole('button', { name: 'Warum: Ausdauer' }).click();
@@ -51,14 +51,14 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 	await expect(page.locator('.kcal')).toContainText(/ca\. \d+–\d+ kcal/);
 	// „Gehen leicht“ liegt unter 3 MET und zählt nicht
 	await types(page).getByRole('radio', { name: 'Gehen' }).click();
-	await page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'leicht' }).click();
+	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: 'leicht' }).click();
 	await expect(page.getByText('Zählt nicht zur Ausdauer: erst ab mittlerer Anstrengung.')).toBeVisible();
 	await expect(page.locator('.notyet')).toHaveCount(0);
 	// „Sonstiges“ ohne kcal
 	await types(page).getByRole('radio', { name: 'Sonstiges' }).click();
 	await expect(page.getByText('Für „Sonstiges“ rechnet die App keine kcal.')).toBeVisible();
 	await types(page).getByRole('radio', { name: 'Radfahren' }).click();
-	await page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'mittel' }).click();
+	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: 'mittel' }).click();
 	await page.getByLabel('Notiz').fill('Donauradweg');
 
 	await page.getByRole('button', { name: 'Speichern' }).click();
@@ -79,7 +79,7 @@ test('Offline eintragen: wartet, „noch nicht hochgeladen“, ändern, mit Netz
 	const db = await setup(page, { offline: () => offline });
 	await page.goto('/koerper');
 	await expect(actSection(page)).toBeVisible();
-	await actSection(page).getByRole('link', { name: 'Aktivität eintragen' }).click();
+	await page.getByTestId('body-actions').getByRole('link', { name: 'Aktivität eintragen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität eintragen' })).toBeVisible();
 	offline = true;
 	await context.setOffline(true);
@@ -147,11 +147,11 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeDisabled();
 	await page.getByLabel('Dauer (Minuten)').fill('90');
 
-	// Zurück mit Änderungen fragt nach (ConfirmSheet, R7); „Abbrechen“ bleibt auf der Seite
+	// Zurück mit Änderungen fragt nach (ConfirmSheet, R7); „Weiter bearbeiten“ bleibt auf der Seite
 	await page.getByRole('link', { name: 'Zurück' }).click();
 	const ask = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
-	await expect(ask.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
-	await ask.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(ask.getByRole('button', { name: 'Weiter bearbeiten' })).toBeFocused();
+	await ask.getByRole('button', { name: 'Weiter bearbeiten' }).click();
 	await expect(ask).toHaveCount(0);
 	await expect(page).toHaveURL(/\/koerper\/aktivitaet/);
 	await expect(page.getByLabel('Dauer (Minuten)')).toHaveValue('90');
@@ -170,9 +170,20 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 	expect(db.activities).toHaveLength(1);
 	await page.getByRole('button', { name: 'Aktivität löschen' }).click();
 	await page.getByRole('dialog', { name: 'Aktivität löschen?' }).getByRole('button', { name: 'Aktivität löschen' }).click();
+	// L-W05: sofort aus der Liste, am Server erst nach 5 s; „Rückgängig“ holt sie zurück
 	await expect(page.getByText('Aktivität gelöscht.')).toBeVisible();
-	expect(db.activities).toHaveLength(0);
 	await expect(page.locator('.arow')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.locator('.arow', { hasText: 'Wandern' })).toHaveCount(1);
+	await page.waitForTimeout(5500);
+	expect(db.activities).toHaveLength(1);
+	await page.locator('.arow', { hasText: 'Wandern' }).click();
+	await page.getByRole('button', { name: 'Aktivität löschen' }).click();
+	await page.getByRole('dialog', { name: 'Aktivität löschen?' }).getByRole('button', { name: 'Aktivität löschen' }).click();
+	await expect(page.locator('.arow')).toHaveCount(0);
+	// Frist läuft nach Uhrzeit (Date.now()); die Uhr steht in diesem Test fest, also vorstellen
+	await page.clock.setFixedTime(new Date(new Date(NOW).getTime() + 6000));
+	await expect.poll(() => db.activities.length, { timeout: 10000 }).toBe(0);
 });
 
 test('Nachtragen: Abzweig „Sonstige Aktivität“ führt ins Formular und zurück zur Liste', async ({ page }) => {
@@ -211,9 +222,9 @@ for (const width of [390, 360]) {
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 			const names = await types(page).getByRole('radio').evaluateAll((els) => els.map((b) => ({ t: b.textContent.trim(), over: b.scrollWidth > b.clientWidth })));
 			for (const n of names) expect(n.over, n.t).toBe(false);
-			// Intensität: jedes Wort mit mindestens 4 px Abstand zum Rand seines Felds (gewählt mit Rahmen)
-			await page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'anstrengend' }).click();
-			const gaps = await page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio').evaluateAll((els) => els.map((b) => {
+			// Anstrengung: jedes Wort mit mindestens 4 px Abstand zum Rand seines Felds (gewählt mit Rahmen)
+			await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: 'anstrengend' }).click();
+			const gaps = await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio').evaluateAll((els) => els.map((b) => {
 				const range = document.createRange();
 				range.selectNodeContents(b);
 				const t = range.getBoundingClientRect();
@@ -319,7 +330,7 @@ test('Ohne Körperprofil: Link „Körperprofil ausfüllen“ im Akzent der App,
 	expect(color).toBe(ink);
 	expect(h).toBeGreaterThanOrEqual(44);
 	await types(page).getByRole('radio', { name: 'Schwimmen' }).click();
-	await page.getByRole('radiogroup', { name: 'Intensität' }).getByRole('radio', { name: 'anstrengend' }).click();
+	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: 'anstrengend' }).click();
 	await page.getByText('Wie wird gerechnet?').click();
 	await expect(page.locator('.method')).toContainText('Codes 18230 und 18290');
 });
@@ -347,7 +358,7 @@ test('Startseite: Art-Punkt am Tag, Ausdauer zählt Aktivitäten, ein geplanter 
 	expect(db.activityReads.every((f) => f && !f.split(',').includes('note'))).toBe(true);
 	// Neue Aktivität offline: zählt sofort mit
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Körper' }).click();
-	await actSection(page).getByRole('link', { name: 'Aktivität eintragen' }).click();
+	await page.getByTestId('body-actions').getByRole('link', { name: 'Aktivität eintragen' }).click();
 	await types(page).getByRole('radio', { name: 'Laufen' }).click();
 	await page.context().setOffline(true);
 	await page.getByRole('button', { name: 'Speichern' }).click();

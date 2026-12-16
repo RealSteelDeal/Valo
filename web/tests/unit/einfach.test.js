@@ -11,7 +11,7 @@ const edit = read('src/routes/einheiten/bearbeiten/+page.svelte');
 
 test('Wortliste: „2 in Reserve“ auf Satzknöpfen und im Verlauf, die CSV-Spalte „RIR“ bleibt bei rirLabel', () => {
 	assert.equal(effortText({ rpe: 8 }), '2 in Reserve');
-	assert.equal(historyLine([{ kg: 60, reps: 12, rpe: 6 }]), '60 kg × 12 (4+ in Reserve)');
+	assert.equal(historyLine([{ kg: 60, reps: 12, rpe: 6 }]), '60\u00a0kg\u00a0×\u00a012 (4+ in Reserve)');
 	assert.equal(rirLabel(8), '2');
 	assert.match(read('src/lib/stats.js'), /rirLabel\(s\.rpe\)/);
 	// Erklärung nur auf Ebene 2, mit Quelle [13] Helms 2016

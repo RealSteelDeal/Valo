@@ -1,7 +1,8 @@
 import { pb } from './pb.js';
-import { cardioDetails, DETAIL_FIELDS } from './cardio.js';
+import { cardioDetails, DETAIL_FIELDS, detailsText, activityLabel } from './cardio.js';
 import { trackingOf, formatSet } from './exercises.js';
-import { SET_TYPES, countsToVolume, normalizeSet, isWork } from './sets.js';
+import { SET_TYPES, countsToVolume, normalizeSet, isWork, isWarmup, isDrop, effortText } from './sets.js';
+import { unit } from './format.js';
 import { partPrefill, phaseOf, roleOf as itemRole } from './sections.js';
 import { recordsAt } from './records.js';
 import { shoulderOf } from './stats.js';
@@ -125,6 +126,7 @@ export function serverToForm({ session, sets, cardio }, catalog) {
 		shoulder: shoulderOf(session),
 		rpe: Number(session.rpe) || 0,
 		note: session.note || '',
+		prepDone: Array.isArray(session.prep_done) ? session.prep_done : null,
 		exercises: groupSets(sets.filter((s) => exKey[s.exercise]).map((s) => ({ ...s, key: exKey[s.exercise] })), catalog.exercises, tpl),
 		cardio: sortCardio(cardio.map((c) => cardioForm(c, c.id)))
 	};
@@ -143,6 +145,7 @@ export function pendingToForm(entry, catalog) {
 		shoulder: shoulderOf(s),
 		rpe: Number(s.rpe) || 0,
 		note: s.note || '',
+		prepDone: Array.isArray(s.prep_done) ? s.prep_done : null,
 		exercises: groupSets(entry.sets, catalog.exercises, tpl),
 		// src: Index im Outbox-Eintrag, damit die Seite einen nachträglich importierten Ø Puls der richtigen Zeile zuordnet.
 		cardio: sortCardio(entry.cardio.map((c, i) => ({ ...cardioForm(c, null), src: i })))
@@ -163,7 +166,8 @@ export function validate(form, now = Date.now(), { backfill = false } = {}) {
 	else if (backfill && Number.isFinite(dur) && started + dur * 60000 > now + 5 * 60000) err.started = 'Endet in der Zukunft.';
 	if (!Number.isInteger(dur) || dur < minDur || dur > LIMIT.minutes) err.duration_min = `Ganze Minuten zwischen ${minDur} und ${LIMIT.minutes}.`;
 	form.exercises.forEach((ex, i) =>
-		ex.sets.forEach((s, j) => {
+		// Nachtragen (L-V06, G20 A): ganz leere Übungen werden beim Speichern weggelassen, nicht geprüft
+		(backfill && exEmpty(ex) ? [] : ex.sets).forEach((s, j) => {
 			const t = ex.tracking;
 			if (!SET_TYPES.includes(s.type ?? '')) err[`type.${i}.${j}`] = 'Satzart wählen';
 			const rpe = Number(s.rpe ?? 0);
@@ -173,10 +177,11 @@ export function validate(form, now = Date.now(), { backfill = false } = {}) {
 			if (t !== 'bodyweight' && !validKg(t === 'time' ? num(s.kg) || 0 : num(s.kg))) err[`kg.${i}.${j}`] = empty(s.kg) ? 'Gewicht fehlt' : `Gewicht 0–${LIMIT.kg}\u00a0kg`;
 			if (t === 'time') {
 				if (!validSeconds(num(s.seconds))) err[`sec.${i}.${j}`] = empty(s.seconds) ? 'Sekunden fehlen' : `Sekunden 1–${LIMIT.seconds}`;
-			} else if (!validReps(num(s.reps))) err[`reps.${i}.${j}`] = empty(s.reps) ? 'Wdh fehlen' : `Wdh: ganze Zahl 0–${LIMIT.reps}`;
+			} else if (!validReps(num(s.reps))) err[`reps.${i}.${j}`] = empty(s.reps) ? 'Wdh fehlt' : `Wdh: ganze Zahl 0–${LIMIT.reps}`;
 		})
 	);
 	form.cardio.forEach((c, i) => {
+		if (backfill && cardioEmpty(c)) return;
 		const m = num(c.minutes);
 		if (!(m > 0 && m <= LIMIT.minutes)) err[`minutes.${i}`] = `1–${LIMIT.minutes} min`;
 	});
@@ -231,7 +236,8 @@ export function shareDataOf(form, entries = []) {
 }
 
 /** Volumen ohne Aufwärmsätze (Drop-Sätze zählen mit). */
-export const volumeOf = (form) => Math.round(setsOf(form).filter(countsToVolume).reduce((a, s) => a + s.kg * s.reps, 0));
+// Sätze ohne Werte (Nachtragen, L-V06) zählen nicht mit
+export const volumeOf = (form) => Math.round(setsOf(form).filter(countsToVolume).reduce((a, s) => a + (Number.isFinite(s.kg * s.reps) ? s.kg * s.reps : 0), 0));
 
 // Nur diese Felder ändert das Bearbeiten. Alles andere (plan_trace, sets_planned, prep_done, template, hr_*)
 // bleibt unverändert: Server-Einheiten bekommen nur geänderte Felder (buildChanges), wartende Einträge
@@ -356,7 +362,7 @@ function lastAsSet(list, tracking) {
  * Arbeitssätze wie geplant (Vorwerte aus `last`), je Cardio-Item ein Eintrag mit Rolle, Zone 2, Dauer und
  * Aktivität aus der Vorgabe bzw. `cardioLast` (tl-cardio-last). Checklisten und Dehnen werden nicht erfasst.
  */
-export function backfillForm({ routine = null, plan = null, kind = 'kraft', started, duration_min, last = {}, cardioLast = {}, exercises = [] }) {
+export function backfillForm({ routine = null, plan = null, kind = 'kraft', started, duration_min, last = {}, cardioLast = {}, exercises = [], history = [] }) {
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
 	const blocks = plan?.blocks || [];
 	const formKind = routine ? (routine.kind === 'ausdauer' ? 'ausdauer' : 'kraft') : kind === 'ausdauer' ? 'ausdauer' : 'kraft';
@@ -369,13 +375,21 @@ export function backfillForm({ routine = null, plan = null, kind = 'kraft', star
 			ex = { ...formExercise(byKey[it.key] || { key: it.key, name: it.name }, it.key), name: byKey[it.key]?.name || it.name || it.key, tracking };
 			list.push(ex);
 		}
-		for (let i = 0; i < (Number(it.sets) || 1); i++) ex.sets.push(lastAsSet(last[it.key], ex.tracking));
+		// Ohne graue Vorwerte (L-V06): Sätze leer, „geplant …“ darüber, „Wie geplant“ füllt die Werte von zuletzt
+		const n = Number(it.sets) || 1;
+		for (let i = 0; i < n; i++) ex.sets.push(emptySet(ex.tracking));
+		const ref = lastAsSet(last[it.key], ex.tracking);
+		ex.planned = { n: ex.sets.length, set: setFilled(ref, ex.tracking) ? ref : null };
 	}
 	const cardio = blocks.flatMap((b) => b.items).filter((it) => it.type === 'timer').map((it) => {
 		const pre = partPrefill(it, cardioLast);
 		const role = itemRole(it);
 		const sec = Number(it.seconds) || 0;
-		return { id: null, phase: phaseOf(it), role, device: pre.device, minutes: sec ? String(Math.max(1, Math.round(sec / 60))) : '', ...Object.fromEntries(DETAILS.map((f) => [f, ''])), speed_kmh: numIn(pre.speed_kmh), incline_pct: numIn(pre.incline_pct), watts: pre.watts };
+		// Gerät (L-V08): erst aus der letzten Einheit dieser Routine mit derselben Rolle, sonst tl-cardio-last.
+		// Minuten nur als Platzhalter „geplant …“, Watt und Puls nie vorbelegt.
+		const prev = lastDeviceOf(history, routine?.id, role);
+		const device = prev?.device || pre.device;
+		return { id: null, phase: phaseOf(it), role, device, minutes: '', plannedMin: sec ? Math.max(1, Math.round(sec / 60)) : 0, from: prev && device === prev.device ? prev.started : '', ...Object.fromEntries(DETAILS.map((f) => [f, ''])), speed_kmh: numIn(pre.speed_kmh), incline_pct: numIn(pre.incline_pct) };
 	});
 	return {
 		kind: formKind,
@@ -386,9 +400,83 @@ export function backfillForm({ routine = null, plan = null, kind = 'kraft', star
 		shoulder: null,
 		rpe: 0,
 		note: '',
+		prepDone: [],
 		exercises: list,
 		cardio: sortCardio(cardio)
 	};
+}
+
+/** Letztes Gerät einer Rolle in Einheiten derselben Routine (Einträge aus tl-stats, neueste zuerst gesucht). */
+function lastDeviceOf(history, routineId, role) {
+	if (!routineId) return null;
+	const list = [...history].filter((e) => e.template === routineId).sort((a, b) => Date.parse(b.started) - Date.parse(a.started));
+	for (const e of list) {
+		const c = (e.cardio || []).find((x) => x.role === role && x.device);
+		if (c) return { device: c.device, started: e.started };
+	}
+	return null;
+}
+
+/** „geplant: 3 Sätze · 40 kg × 12“ (L-V06); ohne Vorwert nur die Anzahl. */
+export function plannedLine(ex) {
+	const p = ex?.planned;
+	if (!p) return '';
+	const n = p.n === 1 ? '1 Satz' : `${p.n} Sätze`;
+	return `geplant: ${n}${p.set ? ` · ${formatSet({ kg: String(p.set.kg).replace(',', '.'), reps: p.set.reps, seconds: p.set.seconds }, ex.tracking)}` : ''}`;
+}
+/** „Wie geplant“: alle Sätze mit dem Vorwert füllen (nur mit Vorwert). */
+export function fillPlanned(ex) {
+	if (!ex?.planned?.set) return false;
+	ex.sets = ex.sets.map((s) => ({ ...s, kg: ex.planned.set.kg, reps: ex.planned.set.reps, seconds: ex.planned.set.seconds }));
+	return true;
+}
+// Ein Satz ohne jede eigene Eingabe (Eigengewicht/Zeit tragen 0 kg als Vorgabe)
+const setUntouched = (s, t) => (t === 'time' ? !filled(s.seconds) && !(num(s.kg) > 0) : t === 'bodyweight' ? !filled(s.reps) : !filled(s.kg) && !filled(s.reps));
+/** Übung ohne jede Eingabe (wird beim Nachtragen weggelassen). */
+export const exEmpty = (ex) => (ex?.sets || []).every((s) => setUntouched(s, ex.tracking));
+/** Ausdauer-Eintrag ohne Minuten und Werte (wird beim Nachtragen weggelassen). */
+export const cardioEmpty = (c) => !filled(c.minutes) && !DETAILS.some((f) => num(c[f]) > 0);
+/** Formular ohne leere Übungen und Ausdauer-Einträge; `dropped` nennt die Weggelassenen (G20 A, angekündigt). */
+export function withoutEmpty(form) {
+	const ex = form.exercises.filter((x) => !exEmpty(x));
+	const cardio = form.cardio.filter((c) => !cardioEmpty(c));
+	const dropped = [...form.exercises.filter(exEmpty).map((x) => x.name), ...form.cardio.filter(cardioEmpty).map((c) => (c.device ? activityLabel(c.device) : 'Ausdauer'))];
+	return { form: { ...form, exercises: ex, cardio }, dropped };
+}
+/** „6 Übungen ohne Werte werden weggelassen“ (Speicherleiste beim Nachtragen). */
+export function droppedText(n) {
+	if (!n) return '';
+	return n === 1 ? '1 Eintrag ohne Werte wird weggelassen' : `${n} Einträge ohne Werte werden weggelassen`;
+}
+
+// ---------- Leseansicht (L-V02) ----------
+
+/**
+ * Sätze einer Übung für die Leseansicht: Kopf „3 Sätze“ (nur Arbeitssätze); mit Aufwärm- oder Drop-Sätzen eine Zeile je
+ * Satz („Aufwärmen 40 kg × 10“, „+ Drop 45 kg × 8“, Reserve bzw. Versagen angehängt), sonst die Kurzzeile.
+ */
+export function setRows(ex) {
+	const sets = (ex?.sets || []).filter((s) => setFilled(s, ex.tracking));
+	const work = sets.filter(isWork).length;
+	const head = work === 1 ? '1 Satz' : `${work} Sätze`;
+	if (!sets.some((s) => !isWork(s))) return { head, rows: null, line: setsLine(ex) };
+	const rows = sets.map((s) => {
+		const v = formatSet({ kg: String(s.kg).replace(',', '.'), reps: s.reps, seconds: s.seconds }, ex.tracking);
+		const effort = effortText(s);
+		const kind = isWarmup(s) ? 'warmup' : isDrop(s) ? 'drop' : 'work';
+		return { kind, text: `${kind === 'warmup' ? 'Aufwärmen ' : kind === 'drop' ? '+ Drop ' : ''}${v}${effort ? ` · ${effort}` : ''}` };
+	});
+	return { head, rows, line: '' };
+}
+
+/** Ausdauer-Teil in zwei Zeilen: „Rad · Aufwärmen · 8 min“ / „125 W · Ø Puls 119 /min“ (Puls zuletzt; leer = null). */
+export function cardioRead(c) {
+	const label = CARDIO_TYPES.find((t) => t.key === cardioType(c))?.label || 'Ausdauer';
+	const m = num(c.minutes);
+	const title = [c.device ? activityLabel(c.device) || c.device : '', label, m > 0 ? unit(m, 'min') : ''].filter(Boolean).join(' · ');
+	const values = Object.fromEntries(DETAILS.filter((f) => f !== 'avg_hr').map((f) => [f, num(c[f]) || 0]));
+	const parts = [detailsText(c.device, values), num(c.avg_hr) > 0 ? `Ø Puls ${unit(num(c.avg_hr), '/min')}` : ''].filter(Boolean);
+	return { title, values: parts.length ? parts.join(' · ') : null };
 }
 
 /** Geplante Arbeitssätze eines Plans (für sets_planned). */
@@ -407,7 +495,7 @@ export function buildBackfillEntry(form, { routine = null, plan = null, clientId
 		sets: [],
 		cardio: []
 	};
-	const out = applyToPending(entry, form);
+	const out = applyToPending(entry, withoutEmpty(form).form);
 	// Ohne Arbeitssatz keine Kraft (wie in der Einheit, UX-Prüfung E5/G-W11)
 	if (out.session.kind === 'kraft' && !out.sets.some(isWork)) out.session.kind = 'ausdauer';
 	return out;
@@ -440,3 +528,31 @@ export function setsLine(ex) {
 	}
 	return parts.map((p) => (p.n > 1 ? `${p.n} × ${p.text}` : p.text)).join(' · ');
 }
+
+// ---------- Nachtragen: Tag wählen (L-V07) ----------
+
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const WD_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+/**
+ * Letzter ausgefallener Plantag der letzten 7 Tage (ohne heute): ein Tag mit fester Plan-Einheit und ohne Einheit.
+ * `planOn(plan, date)` aus schedule.js; `entries` aus knownEntries. → Date (12:00) oder null.
+ */
+export function lastMissedDay(plan, entries, planOn, now = new Date()) {
+	const done = new Set((entries || []).map((e) => dayKey(new Date(e.started))));
+	for (let i = 1; i <= 7; i++) {
+		const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12);
+		if (done.has(dayKey(d))) continue;
+		if (planOn(plan, d).some((e) => !e.optional)) return d;
+	}
+	return null;
+}
+
+/** Chips „Heute · Gestern · Sa., 12.12.“; `missed` kommt dazu, wenn es älter als gestern ist. → [{ key, label, date }] */
+export function dayChoices(now = new Date(), missed = null) {
+	const at = (i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12);
+	const list = [{ key: dayKey(at(0)), label: 'Heute', date: at(0) }, { key: dayKey(at(1)), label: 'Gestern', date: at(1) }];
+	if (missed && !list.some((c) => c.key === dayKey(missed))) list.push({ key: dayKey(missed), label: `${WD_SHORT[missed.getDay()]}., ${missed.getDate()}.${missed.getMonth() + 1}.`, date: missed });
+	return list;
+}
+export { dayKey };

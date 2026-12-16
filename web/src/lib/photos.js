@@ -71,11 +71,14 @@ export class PhotoError extends Error {
  * (Bestandskonto ohne `e2e_on`); die Texte zur Verschlüsselung stehen in PHOTO_VAULT und erscheinen nur über
  * `photoTexts` bei Konten, die nur verschlüsselt speichern (consentText.test.js).
  */
-export const PHOTO_PRIVATE = { title: 'Nur für dich sichtbar', text: 'Fotos liegen an deinem Konto, ohne Freigabe für andere. Nie in Mitteilungen, CSV oder Apple Health.' };
+// L-T36: kurz „Nur für dich sichtbar.“; Konto und „Nie in Mitteilungen …“ stehen unter „Wie werden Fotos gespeichert?“
+export const PHOTO_PRIVATE = { title: 'Nur für dich sichtbar', text: '' };
 /** Rückfall für `photosAvailable(record, false)`; seit F-E4 (`VAULT_READY`) erscheint er nicht mehr (Review P4-7). */
 export const PHOTO_LATER = 'Fortschrittsfotos kommen für dein Konto zusammen mit der Verschlüsselung auf dem Gerät.';
-export const PHOTO_STORAGE = 'Fotos liegen verkleinert und ohne Standort- und Kameradaten unverschlüsselt am Server von Valo, nur dein Konto kann sie abrufen. Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird. Wer den Server betreibt, hat technisch Zugriff auf den Speicher.';
-export const PHOTO_EMPTY = 'Gleiches Licht, gleiche Haltung und gleicher Abstand machen Fotos vergleichbar. Vergleichen geht ab zwei Fotos.';
+export const PHOTO_STORAGE = 'Fotos liegen verkleinert und ohne Standort- und Kameradaten unverschlüsselt am Server von Valo, nur dein Konto kann sie abrufen. Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird. Wer den Server betreibt, hat technisch Zugriff auf den Speicher. Ohne Freigabe für andere. Nie in Mitteilungen, CSV oder Apple Health.';
+export const PHOTO_EMPTY = 'Vergleichen geht ab zwei Fotos.';
+/** L-T36: der Aufnahme-Tipp steht im Sheet „Foto speichern“, wo er hilft. */
+export const PHOTO_TIP = 'Gleiches Licht, gleiche Haltung und gleicher Abstand machen Fotos vergleichbar.';
 export const PHOTO_OFFLINE = 'Ohne Netz siehst du nur Fotos, die noch auf diesem Gerät warten.';
 
 /**
@@ -85,11 +88,11 @@ export const PHOTO_OFFLINE = 'Ohne Netz siehst du nur Fotos, die noch auf diesem
 export const PHOTO_READABLE = 'Datum, Ansicht, Bildmaße, Dateigröße, Anzahl und Zeitpunkt des Hochladens';
 /** Texte für Konten mit Verschlüsselung bzw. ohne eingerichtete Verschlüsselung (3.5, 4). */
 export const PHOTO_VAULT = {
-	storage: `Fotos werden auf deinem Gerät verkleinert, ohne Standort- und Kameradaten gespeichert und verschlüsselt. Am Server von Valo liegen sie nur verschlüsselt; lesbar sind ${PHOTO_READABLE}.`,
-	setupStorage: `Fotos werden auf deinem Gerät verkleinert und ohne Standort- und Kameradaten gespeichert. Zum Server gehen sie erst nach dem Einrichten der Verschlüsselung, dann nur verschlüsselt; lesbar bleiben ${PHOTO_READABLE}.`,
+	storage: `Fotos werden auf deinem Gerät verkleinert, ohne Standort- und Kameradaten gespeichert und verschlüsselt. Am Server von Valo liegen sie nur verschlüsselt; lesbar sind ${PHOTO_READABLE}. Nie in Mitteilungen, CSV oder Apple Health.`,
+	setupStorage: `Fotos werden auf deinem Gerät verkleinert und ohne Standort- und Kameradaten gespeichert. Zum Server gehen sie erst nach dem Einrichten der Verschlüsselung, dann nur verschlüsselt; lesbar bleiben ${PHOTO_READABLE}. Nie in Mitteilungen, CSV oder Apple Health.`,
 	// „hochgeladen“ statt „gesichert“: „Alle Fotos sichern“ meint das Weitergeben als JPEG (Einfach 5)
 	setup: 'Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.',
-	setupPrivate: { title: 'Nur für dich sichtbar', text: 'Fotos bleiben vorerst auf diesem Gerät, ohne Freigabe für andere. Nie in Mitteilungen, CSV oder Apple Health.' },
+	setupPrivate: { title: 'Nur für dich sichtbar', text: 'Fotos bleiben vorerst auf diesem Gerät.' },
 	setupAction: 'Verschlüsselung einrichten',
 	locked: 'Deine Fotos sind verschlüsselt. Entsperre dieses Gerät, um sie zu sehen und neue hochzuladen.',
 	lockedTile: 'Entsperren',
@@ -396,6 +399,14 @@ export function shortDate(iso, today) {
 export function defaultPair(list) {
 	if (list.length < 2) return null;
 	return [list.at(-1).key, list[0].key];
+}
+/**
+ * Vergleich ohne Vorauswahl (L-V23): erneuter Tipp hebt die Wahl auf, bis zwei kommen dazu, ein drittes ersetzt das
+ * zuerst gewählte. Die Reihenfolge (Vorher links) ordnet `orderPair` nach Datum.
+ */
+export function togglePick(pair = [], key) {
+	if (pair.includes(key)) return pair.filter((k) => k !== key);
+	return pair.length < 2 ? [...pair, key] : [pair[1], key];
 }
 /** Auswahl ändern: genau zwei bleiben markiert, ein neues ersetzt das zuerst gewählte. */
 export function pickPair(pair, key) {

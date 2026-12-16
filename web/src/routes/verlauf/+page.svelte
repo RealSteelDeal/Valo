@@ -16,9 +16,9 @@
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
-	import { repRecords } from '$lib/records';
+	import { repRecords, recentRecords } from '$lib/records';
 	import { progress, pausedOf, pauseState, changePauses, revertPauses, startPause, extendPause, endPause, weekdayDay } from '$lib/progressField';
-	import { showAchievements, startCalm, feierLocked } from '$lib/achieve';
+	import { showAchievements, startCalm, feierLocked, avoidedKeys } from '$lib/achieve';
 	import YearSheet from '$lib/YearSheet.svelte';
 	import { yearOffer, yearReview, yearCards, markYearSeen, endText } from '$lib/yearReview';
 	import StreakSheet from '$lib/StreakSheet.svelte';
@@ -29,7 +29,9 @@
 	import { weekRings } from '$lib/today';
 	import WeekRings from '$lib/WeekRings.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import { toaster } from '$lib/toast.svelte.js';
+	import { toaster, showHandoff } from '$lib/toast.svelte.js';
+	import StartEmpty from '$lib/StartEmpty.svelte';
+	import { loadCompare, strengthTrend, setShort } from '$lib/strengthTrend.js';
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -58,7 +60,7 @@
 	const NOTICE_PARAMS = ['gespeichert', 'geloescht', 'nachgetragen', 'aktivitaet'];
 	// Kennzahlen je Erfassungsart: [Feld, Knopf, Einheit, Überschrift]
 	const METRICS = {
-		weight_reps: [['kg', 'Gewicht', 'kg', 'Schwerster Satz'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen pro Satz'], ['volume', 'Volumen', 'kg', 'Volumen (kg × Wdh)']],
+		weight_reps: [['kg', 'Gewicht', 'kg', 'Bester Satz'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen pro Satz'], ['volume', 'Volumen', 'kg', 'Volumen (kg × Wdh)']],
 		assisted: [['kg', 'Gegengewicht', 'kg', 'Geringstes Gegengewicht'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen pro Satz']],
 		bodyweight: [['maxReps', 'Meiste Wdh', 'Wdh', 'Meiste Wiederholungen'], ['reps', 'Ø Wdh', 'Wdh', 'Ø Wiederholungen pro Satz']],
 		time: [['seconds', 'Haltezeit', 's', 'Längste Haltezeit (s)'], ['kg', 'Zusatzgewicht', 'kg', 'Zusatzgewicht']]
@@ -163,7 +165,7 @@
 		const end = new Date(now.start);
 		end.setDate(end.getDate() + 7);
 		const inWeek = (iso) => { const d = new Date(String(iso).replace(' ', 'T')); return d >= now.start && d < end; };
-		const list = entries.filter((e) => inWeek(e.started)).map((e) => sessionEnergy({ kind: e.kind, duration_min: e.duration, cardio: e.cardio }, profile));
+		const list = entries.filter((e) => inWeek(e.started)).map((e) => sessionEnergy({ kind: e.kind, duration_min: e.duration, cardio: e.cardio, ...(e.prepKnown ? { prep_done: e.prepDone } : {}) }, profile));
 		if (list.some((x) => x === null) || !bmr(profile)) return null;
 		// Sonstige Aktivitäten mit ihren kcal; „Sonstiges“ hat keinen MET-Wert und trägt nichts bei (G).
 		for (const a of activities) if (inWeek(a.started)) {
@@ -173,6 +175,9 @@
 		return list.reduce((a, x) => ({ active: a.active + x.active, low: a.low + x.low, high: a.high + x.high }), { active: 0, low: 0, high: 0 });
 	});
 	// Kennzahlenzeile der Woche (V17 b): Kraft und Ausdauer (ein Topf seit 7. 12. 2026), ohne „–“; der Rest steht in den Akkordeons.
+	let whoOpen = $state(false);
+	let repHelp = $state(false);
+	let bestHelp = $state(false);
 	const weekKpis = $derived([
 		// Soll als Bezug darunter (N13): „120/40 min“ passte bei 360 px nicht in die Zelle
 		{ key: 'kraft', label: 'Kraft', value: String(now.kraft), lines: now.kraftSoll ? [`von ${now.kraftSoll}`] : [] },
@@ -217,7 +222,8 @@
 	const exKey = $derived(exPick || trainedKeys.find((k) => catalog.exercises.some((e) => e.key === k && e.kind === 'kraft')) || 'bp');
 	const kraftEx = $derived(catalog.exercises.filter((e) => e.kind === 'kraft' && (!e.archived || e.key === exKey)).sort((a, b) => a.name.localeCompare(b.name, 'de')));
 	const trainedEx = $derived(trainedKeys.map((k) => kraftEx.find((e) => e.key === k)).filter(Boolean));
-	const untrainedEx = $derived(kraftEx.filter((e) => !trainedKeys.includes(e.key)));
+	// Auswahl (L-V01): nur trainierte; eine über den Link gewählte, noch nicht trainierte bleibt wählbar
+	const pickList = $derived(trainedEx.some((e) => e.key === exKey) ? trainedEx : [kraftEx.find((e) => e.key === exKey), ...trainedEx].filter(Boolean));
 	const exTracking = $derived(trackingOf(catalog.exercises.find((e) => e.key === exKey)));
 	const series = $derived(exerciseSeries(entries, exKey, exTracking));
 	const metrics = $derived(METRICS[exTracking] || METRICS.weight_reps);
@@ -226,26 +232,43 @@
 	const REP_LIMIT = 10;
 	const metricDef = $derived((metric.ex === exKey && metrics.find((m) => m[0] === metric.key)) || metrics[0]);
 	const shoulder = $derived(shoulderSeries(entries));
+	// Kraft · letzte 4 Wochen (L-V01): gedämpft bei Schulter zuletzt ≥ 4 oder offener ärztlicher Freigabe (wie in der Einheit)
+	const trend = $derived(strengthTrend(entries, catalog.exercises, { damped: (shoulder.at(-1)?.value ?? 0) >= 4 || coachV?.medical_clearance === 'ja' }));
+	function openTrend(key) { exPick = key || ''; setTab('uebung'); }
+	// Letzte Bestwerte im Sheet „Meilensteine“ (L-W02): fehlen gedämpft wie die übrige Feier
+	const recDamped = $derived((shoulder.at(-1)?.value ?? 0) >= 4 || feierLocked());
+	const recs = $derived(milesOpen && !recDamped ? recentRecords(entries, (k) => trackingOf(byKey[k])) : []);
+	const recAvoided = $derived(new Set(avoidedKeys([...new Set(recs.map((r) => r.key))], catalog.exercises, coachV)));
+	const recNames = $derived(Object.fromEntries(catalog.exercises.map((e) => [e.key, e.name])));
 	// Segment „Ausdauer“ (9. 12. 2026): Cardio-Teile je Gerät wie die Übungen bei Kraft. Geräte nach Nutzung, Zeitraum
 	// filtert Verlauf, Summen und Tabelle; Bestwerte und der Puls-Vergleich gelten über alle Zeit.
 	let cDev = $state('');
 	let cPeriod = $state('');
 	let cMetric = $state('');
-	const cParts = $derived(cardioParts(entries));
-	const cTabs = $derived(deviceTabs(cParts));
+	const cAll = $derived(cardioParts(entries));
+	const cTabs = $derived(deviceTabs(cAll));
 	const cDevice = $derived(cTabs.some((t) => t.key === cDev) ? cDev : cTabs[0]?.key || '');
+	// L-V12: Aufwärmen (und Cool-down) getrennt vom Hauptteil; Auswahl nur, wenn das Gerät in beiden Rollen vorkommt
+	let cRolePick = $state('main');
+	const roleOf = (p) => (p.role === 'warm' || p.role === 'cool' ? 'warm' : 'main');
+	const cDevParts = $derived(cAll.filter((p) => p.device === cDevice));
+	const cBoth = $derived(cDevParts.some((p) => roleOf(p) === 'warm') && cDevParts.some((p) => roleOf(p) === 'main'));
+	const cRole = $derived(cBoth ? cRolePick : cDevParts.some((p) => roleOf(p) === 'main') ? 'main' : 'warm');
+	const cWarmLabel = $derived(cDevParts.some((p) => p.role === 'cool') ? 'Aufwärmen und Cool-down' : 'Aufwärmen');
+	const cParts = $derived(cAll.filter((p) => p.device !== cDevice || roleOf(p) === cRole));
+	const cShortMax = $derived(cRole === 'main' && cDevParts.length && cDevParts.filter((p) => roleOf(p) === 'main').every((p) => p.minutes < 10) ? Math.max(...cDevParts.filter((p) => roleOf(p) === 'main').map((p) => p.minutes)) : 0);
 	const cShown = $derived(inPeriod(cParts, cPeriod, new Date()));
 	const cMetrics = $derived(metricsFor(cDevice, cShown));
 	const cKey = $derived(cMetrics.includes(cMetric) ? cMetric : cMetrics[0] || 'minutes');
 	const cSeries = $derived(cardioSeries(cShown, cDevice, cKey));
 	const cTotals = $derived(cardioTotals(cShown, cDevice));
-	const cBests = $derived(cardioBests(cParts, cDevice));
+	const cBests = $derived(cRole === 'main' ? cardioBests(cParts, cDevice) : []);
 	const cTrend = $derived(pulseTrendText(pulseTrend(cParts, cDevice), fmtDay));
 	// Gerät mit eigenen Feldern, aber noch ohne Hauptwert: Hinweis, wo die Werte eingetragen werden
 	const cNoValues = $derived(!!cDevice && activityFields(cDevice).length > 0 && !mainMetric(cDevice, cParts) && !cParts.some((p) => p.device === cDevice && p.distance_km > 0));
 	const cRows = $derived(cShown.filter((p) => p.device === cDevice).reverse());
 	// „Von Anfang bis heute“: Start (gemessen oder zurückgerechnet), heute, Ziel; über alle Zeit, nie gespeichert
-	const cJourney = $derived(cDevice ? cardioJourney(cParts, cDevice, { body: bodyV, now: new Date() }) : null);
+	const cJourney = $derived(cDevice && cRole === 'main' ? cardioJourney(cParts, cDevice, { body: bodyV, now: new Date() }) : null);
 	let jOpen = $state({});
 	const fmtShort = (d) => d.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' });
 	const journeyKpis = (r) => [
@@ -406,6 +429,7 @@
 	});
 
 	onMount(() => {
+		showHandoff(toast);
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		const offGoal = goalLog.on((v) => (gLog = v));
 		const offCoach = coach.on((v) => (coachV = v));
@@ -432,7 +456,6 @@
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import SectionTitle from '$lib/SectionTitle.svelte';
-	import Play from '@lucide/svelte/icons/play';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '$lib/components/ui/button';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
@@ -445,7 +468,7 @@
 {#snippet repTable(rows)}
 	<div class="tablewrap">
 		<table class="reps">
-			<thead><tr><th>{exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'}</th><th>Wdh</th><th>Datum</th></tr></thead>
+			<thead><tr><th>{exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'}</th><th>Meiste Wdh</th><th>Zuerst am</th></tr></thead>
 			<tbody>
 				{#each rows as r (r.kg)}
 					<tr class:beaten={r.beaten}>
@@ -461,7 +484,7 @@
 
 <main>
 	<PageHeader title="Verlauf">
-		{#snippet action()}<Button variant="outline" href="/einheiten/bearbeiten?neu" aria-label="Nachtragen: Einheit"><Plus aria-hidden="true" />Nachtragen</Button>{/snippet}
+		{#snippet action()}<Button variant="outline" href="/einheiten/bearbeiten?neu&von=verlauf" aria-label="Nachtragen: Einheit"><Plus aria-hidden="true" />Nachtragen</Button>{/snippet}
 	</PageHeader>
 
 	<div class="tabs" role="tablist" aria-label="Bereich">
@@ -489,9 +512,8 @@
 					<!-- Ohne Netz und ohne geladenen Stand: kein „Noch keine Einheit“, das wüsste die App nicht (Korrektur A14) -->
 				{:else if !entries.length && !activities.length}
 					<!-- Leerzustand zuerst (Einfach 3.5): ein Satz, eine Aktion, dazu das Wochenziel statt Kacheln mit 0 -->
-					<EmptyState icon={ChartColumn} title="Noch keine Einheit" text="Die erste Einheit zählt sofort zum Soll. Danach stehen hier Woche, Ausdauer und jede Übung." card class="vempty" data-empty="">
-						<a class="btn primary" href="/"><Play aria-hidden="true" />Einheit starten</a>
-					</EmptyState>
+					<!-- L-V24/L-T76: ein Satz, Outline „Einheit starten“ (Start-Sheet); läuft eine Einheit, „fortsetzen“ (L-V27) -->
+					<StartEmpty icon={ChartColumn} title="Noch keine Einheit" text="Die erste Einheit zählt sofort zum Soll." size="large" card class="vempty" data-empty="" />
 					{#if goalLine}<p class="goalline"><a class="tl-textbtn" href="/plan">{goalLine}</a></p>{/if}
 					<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 				{:else}
@@ -538,12 +560,33 @@
 						<WeekRings rings={weekRings(now) || { kraft: 0, ausdauer: 0, met: false }} show={false} />
 						<div class="ntext">
 							<h2>Diese Woche <span class="sub">KW {now.week}</span></h2>
-							<p class="sentence" data-testid="week-sentence">{weekSentence(now)}</p>
+							<!-- L-T26: „Noch offen …“ steht schon in den Kacheln („von 2“, „von 76 min“) -->
+							{#if !weekSentence(now).startsWith('Noch offen')}<p class="sentence" data-testid="week-sentence">{weekSentence(now)}</p>{/if}
 						</div>
 					</div>
 					<KpiRow items={weekKpis} class="wkpis" />
-					<p class="wmore">{whoNote(now.soll)}</p>
+					<!-- L-T26: WHO und Bonus als Info statt Satz unter den Kacheln -->
+					<p class="wmore"><span>{now.soll ? `Warum ${now.soll}\u00a0min?` : 'Warum Ausdauer?'}</span><InfoButton small title={now.soll ? `${now.soll} min` : 'Ausdauer'} controls="who-why" bind:open={whoOpen} /></p>
+					{#if whoOpen}<p class="tl-bubble whob" id="who-why"><b class="tl-bubble-title">{now.soll ? `Warum ${now.soll}\u00a0min?` : 'Warum Ausdauer?'}</b>{whoNote(now.soll)}</p>{/if}
 				</section>
+
+				{#if trend.rows.length}
+					<!-- L-V01: Kraftverlauf der Hauptübungen; Tipp auf eine Zeile öffnet die Übung -->
+					<section class="card strend" data-testid="strength-trend" data-damped={trend.damped || undefined}>
+						<h2 class="sthead">Kraft · letzte 4 Wochen</h2>
+						<p class="stline">{trend.headline}</p>
+						<ul class="strows">
+							{#each trend.rows as r (r.key)}
+								<li><button type="button" class="strow" aria-label="{r.name}: {setShort(r.now)}, vorher {setShort(r.then)}" onclick={() => openTrend(r.key)}>
+									<span class="stname">{r.name}</span>
+									<span class="stval">{setShort(r.now)}{#if !trend.damped && r.dir > 0}{' '}<span class="up" aria-hidden="true">↑</span>{/if}</span>
+									<ChevronRight class="schev" aria-hidden="true" />
+								</button></li>
+							{/each}
+						</ul>
+						<button type="button" class="tl-textbtn stall" onclick={() => openTrend('')}>Alle Übungen ansehen</button>
+					</section>
+				{/if}
 
 				{#if noSeries}{@render seriesCard()}{/if}
 
@@ -619,7 +662,8 @@
 					</Disclosure>
 
 					<!-- Ohne Last in dieser Woche (z. B. Montag) der Schnitt statt einer Aufforderung, die längst erfüllt ist (Prüfung 14. 12. 2026, V3) -->
-					{#snippet loadTeaser()}{#if now.load}Diese Woche <b>{fmtNum(now.load, 0)}</b>{#if loadAvg.n}{' · '}Ø {loadAvg.n} Wochen <b>{fmtNum(loadAvg.avg, 0)}</b>{/if}{:else if loadAvg.n}Ø {loadAvg.n} Wochen <b>{fmtNum(loadAvg.avg, 0)}</b>{' · '}diese Woche noch keine{:else}Anstrengung im Abschluss angeben{/if}{/snippet}
+					<!-- L-X04: Vergleich als Wort mit Pfeil (±15 %, G), der Schnitt steht aufgeklappt -->
+					{#snippet loadTeaser()}{#if now.load}Diese Woche <b>{fmtNum(now.load, 0)}</b>{#if loadAvg.n}{' · '}{loadCompare(now.load, loadAvg.avg)}{/if}{:else if loadAvg.n}Ø {loadAvg.n} Wochen <b>{fmtNum(loadAvg.avg, 0)}</b>{' · '}diese Woche noch keine{:else}Anstrengung im Abschluss angeben{/if}{/snippet}
 					<Disclosure variant="teaser" class="load" id="trainingslast" icon={Gauge} title="Trainingslast" teaser={loadTeaser}>
 						{#if shownWeeks.some((k) => k.load)}
 							<!-- erst ab der Woche der ersten Einheit (wie die Tabelle), Achse in Kalenderwochen wie „Ausdauer je Woche“ (Korrektur B2, B35) -->
@@ -630,6 +674,7 @@
 								xLabel={(p) => `KW ${p.week}`}
 							/>
 							{#if now.rated}<p class="mute small">Diese Woche Ø Anstrengung {fmtNum(now.rpeAvg)} × Minuten.</p>{/if}
+							{#if loadAvg.n}<p class="mute small">Ø {loadAvg.n} Wochen: {fmtNum(loadAvg.avg, 0)}</p>{/if}
 						{:else}
 							<p class="mute small">Gib im Abschluss die Anstrengung an, dann erscheint hier der Verlauf.</p>
 						{/if}
@@ -638,15 +683,16 @@
 						</Disclosure>
 					</Disclosure>
 
-					{#snippet kcalTeaser()}{#if weekEnergy?.active}≈ <b>{fmtNum(weekEnergy.active, 0)}</b> diese Woche{' · '}Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}{:else if weekEnergy}Diese Woche noch keine Einheit{:else if profLocked}Auf diesem Gerät gesperrt{:else}Braucht das Körperprofil{/if}{/snippet}
+					{#snippet kcalTeaser()}{#if weekEnergy?.active}≈&nbsp;<b>{fmtNum(weekEnergy.active, 0)}</b>&nbsp;kcal diese Woche{:else if weekEnergy}Diese Woche noch keine Einheit{:else if profLocked}Auf diesem Gerät gesperrt{:else}Braucht das Körperprofil{/if}{/snippet}
 					<Disclosure variant="teaser" class="kcal" id="kcal" icon={Flame} title="Aktive kcal" teaser={kcalTeaser}>
 						{#if weekEnergy}
+							<p class="kcalrange">Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}&nbsp;kcal</p>
 							<p class="mute small">Geschätzte aktive kcal dieser Woche aus Einheiten und sonstigen Aktivitäten, als Bereich. Wie gerechnet wird, steht in jeder Einheit beim Bearbeiten.</p>
 						{:else if profLocked}
 							<LockedNote text="Für die Schätzung braucht die App dein Körperprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 						{:else}
-							<p class="mute small">Für die Schätzung braucht die App Geschlecht, Geburtsjahr und Gewicht.</p>
-							<a class="tl-textbtn" href="/einstellungen#koerperprofil">Profil ausfüllen</a>
+							<p class="mute small">Für die Schätzung fehlen Geschlecht, Jahrgang und Gewicht.</p>
+							<a class="tl-textbtn" href="/einstellungen#koerperprofil">Ergänzen</a>
 						{/if}
 					</Disclosure>
 
@@ -678,16 +724,15 @@
 				</div>
 				</div></div>
 				{/if}
+			{:else if tab === 'uebung' && !trainedEx.length && !exPick}
+				<!-- L-V24: Auswahl erst mit der ersten trainierten Übung -->
+				<StartEmpty icon={Dumbbell} text="Nach deiner ersten Einheit siehst du hier, wie sich jede Übung entwickelt." class="vempty" data-empty="" />
 			{:else if tab === 'uebung'}
 				<section class="ctl">
 					<label class="field">Übung
 						<select value={exKey} onchange={(ev) => { exPick = ev.currentTarget.value; syncUrl(); }}>
-							{#if trainedEx.length}
-								<optgroup label="Trainiert">{#each trainedEx as e (e.key)}<option value={e.key}>{e.name}</option>{/each}</optgroup>
-								<optgroup label="Alle Übungen">{#each untrainedEx as e (e.key)}<option value={e.key}>{e.name}</option>{/each}</optgroup>
-							{:else}
-								{#each kraftEx as e (e.key)}<option value={e.key}>{e.name}</option>{/each}
-							{/if}
+							<!-- L-V01: nur trainierte Übungen -->
+							{#each pickList as e (e.key)}<option value={e.key}>{e.name}</option>{/each}
 						</select>
 					</label>
 					{#if series.length}<Segment options={metrics.map(([key, label]) => ({ key, label }))} value={metricDef[0]} label="Kennzahl" size="sm" onchange={(v) => (metric = { ex: exKey, key: v })} />{/if}
@@ -731,8 +776,10 @@
 					</Disclosure>
 					{#if exTracking === 'weight_reps' || exTracking === 'assisted'}
 						<section class="reprec">
-							<SectionTitle icon={Trophy} level={3} title="Meiste Wdh je Gewicht" intro={repRows.length ? 'Je Gewicht die meisten Wiederholungen in einem Arbeitssatz und der Tag, an dem du sie zuerst geschafft hast. Der Pokal steht beim jüngsten Wert, der nicht übertroffen ist.' : undefined} />
+							<div class="sthelp"><SectionTitle icon={Trophy} level={3} title="Meiste Wdh je Gewicht" />{#if repRows.length}<InfoButton small kind="info" title="So liest du die Tabelle" controls="rep-help" bind:open={repHelp} />{/if}</div>
+							{#if repHelp}<p class="tl-bubble" id="rep-help"><b class="tl-bubble-title">So liest du die Tabelle</b>Je Gewicht die meisten Wiederholungen in einem Arbeitssatz und der Tag, an dem du sie zuerst geschafft hast. Der Pokal steht beim jüngsten Wert, der nicht übertroffen ist.</p>{/if}
 							{#if repRows.length}
+								<p class="mute small legend"><Trophy class="cup" aria-hidden="true" />Pokal: aktueller Bestwert</p>
 								{@render repTable(repRows.slice(0, REP_LIMIT))}
 								{#if repRows.length > REP_LIMIT}
 									<Disclosure summary="Alle {exTracking === 'assisted' ? 'Gegengewichte' : 'Gewichte'} ({repRows.length - REP_LIMIT} weitere)">{@render repTable(repRows.slice(REP_LIMIT))}</Disclosure>
@@ -750,9 +797,12 @@
 				{#if cTabs.length}
 					<section class="ctl">
 						<div class="cchips" role="radiogroup" use:radioGroup aria-label="Gerät">
-							{#each cTabs as t (t.key)}<Chip checked={cDevice === t.key} onclick={() => { cDev = t.key; syncUrl(); }}><ActivityIcon key={t.key} />{t.label}</Chip>{/each}
+							{#each cTabs as t (t.key)}<Chip checked={cDevice === t.key} onclick={() => { cDev = t.key; cRolePick = 'main'; syncUrl(); }}><ActivityIcon key={t.key} />{t.label}</Chip>{/each}
 						</div>
+						{#if cBoth}<Segment options={[{ key: 'main', label: 'Hauptteil' }, { key: 'warm', label: cWarmLabel }]} value={cRole} label="Teil" size="sm" class="crole" onchange={(v) => (cRolePick = v)} />{/if}
 					</section>
+					{#if cRole === 'warm'}<p class="mute cnote" data-testid="cardio-warm">{cWarmLabel} zählt nicht für Bestwerte und Ziele.</p>{/if}
+					{#if cShortMax && !cBests.length}<p class="mute cnote" data-testid="cardio-short">Bestwerte ab 10&nbsp;min · deine Teile dauern {fmtNum(cShortMax, 0)}&nbsp;min</p>{/if}
 					{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, Stufe, Tempo oder Distanz ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
 					{#if cJourney}
 						<section class="cjourney" data-testid="cardio-journey">
@@ -809,7 +859,8 @@
 					{#if cTrend}<p class="ctrend" data-testid="cardio-pulse"><HeartPulse aria-hidden="true" /><span>{cTrend}</span></p>{/if}
 					{#if cBests.length}
 						<section class="cbest" data-testid="cardio-bests">
-							<SectionTitle icon={Trophy} level={3} title="Bestwerte" intro={'Bester Teil je Wert über die ganze Zeit. Watt, Tempo, Stufe und Schritte pro Minute zählen ab 10\u00a0min.'} />
+							<div class="sthelp"><SectionTitle icon={Trophy} level={3} title="Bestwerte" /><InfoButton small kind="info" title="Wie zählen Bestwerte?" controls="best-help" bind:open={bestHelp} /></div>
+							{#if bestHelp}<p class="tl-bubble" id="best-help"><b class="tl-bubble-title">Wie zählen Bestwerte?</b>Bester Teil je Wert über die ganze Zeit. Watt, Tempo, Stufe und Schritte pro Minute zählen ab 10&nbsp;min.</p>{/if}
 							<div class="tablewrap">
 								<table class="reps">
 									<thead><tr><th>Wert</th><th>Bestwert</th><th>Datum</th></tr></thead>
@@ -836,6 +887,8 @@
 							</div>
 						</Disclosure>
 					{/if}
+				{:else if !entries.some((e) => e.cardio?.length)}
+					<StartEmpty icon={HeartPulse} text="Nach deiner ersten Einheit siehst du hier, wie sich deine Ausdauer entwickelt." class="vempty" data-empty="" />
 				{:else}
 					<EmptyState icon={HeartPulse} size="small" text="Noch keine Ausdauer-Werte. Trag Watt, Tempo oder Distanz in der Einheit am Timer oder im Abschluss ein." class="vempty" />
 				{/if}
@@ -868,6 +921,8 @@
 							</table>
 						</div>
 					</Disclosure>
+				{:else if !entries.length}
+					<StartEmpty icon={Activity} text="Nach deiner ersten Einheit siehst du hier, wie sich deine Schulter entwickelt." class="vempty" data-empty="" />
 				{:else}
 					<EmptyState icon={Activity} size="small" text={'Noch kein Schulterwert. Du gibst ihn im Abschluss jeder Einheit an (0\u00a0=\u00a0keine, 10\u00a0=\u00a0stark).'} class="vempty" />
 				{/if}
@@ -875,7 +930,7 @@
 		</div>
 		<MonthSheet open={monthOpen} row={monthRowV} offers={monthOffers} onchoose={chooseMonth} onclose={() => (monthOpen = false)} />
 		<YearSheet open={yearOpen} year={yearView.year} cards={yearView.cards} calm={yearView.calm} onclose={() => (yearOpen = false)} />
-		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} onclose={() => (milesOpen = false)} />
+		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} records={recs} avoided={recAvoided} names={recNames} onrecord={(k) => { milesOpen = false; openTrend(k); }} onclose={() => (milesOpen = false)} />
 		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} {onextend} {onend} onclose={() => (streakOpen = false)} />
 		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">CSV-Export in den Einstellungen</a></p>{/if}
 	{/if}
@@ -901,7 +956,23 @@
 	h2 .sub, h3 .sub { font: 500 var(--fs-md) var(--font-sans); color: var(--mute); }
 	/* Kopf der Woche (V17 b): Satz, Kennzahlenzeile, Zeile mit dem WHO-Richtwert */
 	.sentence { margin: 6px 0 12px; font-size: var(--fs-xl); font-weight: 600; line-height: 1.35; color: var(--foreground); }
-	.wmore { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }
+	.wmore { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground);  display: flex; align-items: center; gap: 4px; }
+	.whob { margin-top: 8px; }
+	.sthelp { display: flex; align-items: center; gap: 4px; }
+	.legend { display: flex; align-items: center; gap: 6px; }
+	.legend :global(.cup) { width: 16px; height: 16px; color: var(--record-ink); }
+	.kcalrange { margin: 0 0 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
+	/* L-V01: Kraft · letzte 4 Wochen */
+	.sthead { margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--muted-foreground); }
+	.stline { margin: 4px 0 8px; font-size: var(--fs-xl); font-weight: 600; color: var(--foreground); }
+	.strows { list-style: none; margin: 0 calc(-1 * var(--card-pad)); padding: 0; }
+	.strow { display: flex; width: 100%; align-items: center; gap: 8px; min-height: 44px; padding: 6px var(--card-pad); border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--foreground); font: inherit; text-align: left; }
+	.strow:focus-visible { outline-offset: -3px; }
+	.stname { flex: 1; min-width: 0; font-size: var(--fs-base); }
+	.stval { font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.stval .up { color: var(--record-ink); }
+	.strow :global(.schev) { flex: none; width: 18px; height: 18px; color: var(--info-ink); }
+	.stall { margin-top: 4px; }
 	/* Zeile „Serie“ im Look einer Akkordeon-Zeile (.tl-acc-link), unten in der Wochenkarte */
 	.streakrow {
 		display: flex; width: calc(100% + 2 * var(--card-pad)); margin: 12px calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); gap: 12px;
@@ -959,13 +1030,12 @@
 	.more { margin-top: var(--section-gap); }
 	.volsub { margin: 0 0 8px; }
 	.goalline { margin: 12px 0 0; }
+	.ctl :global(.crole) { margin-top: 8px; }
 	.focusnote { margin: 8px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--mute); }
 	h3 { font-size: var(--fs-xl); margin: 0 0 10px; }
 	.now h2 { font-size: var(--card-title-size); }
 	.k { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--mute); }
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
-	:global(.vempty) .btn { gap: 8px; }
-	:global(.vempty) .btn :global(svg) { width: 20px; height: 20px; }
 	:global(.vempty), :global(.vskel) { margin-top: 16px; }
 	.small { font-size: var(--fs-sm); margin: 8px 0 0; }
 	.ctl { display: grid; gap: 12px; }

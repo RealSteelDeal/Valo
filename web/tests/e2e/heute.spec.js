@@ -66,7 +66,7 @@ for (const scheme of ['light', 'dark']) {
 		expect(timer.border).toBe(again.border);
 		expect(timer.icon).toBe(20);
 		await card.getByRole('link', { name: /Erledigt/ }).click();
-		await expect(page).toHaveURL(/\/einheiten\/bearbeiten\?id=ps0$/);
+		await expect(page).toHaveURL(/\/einheiten\/bearbeiten\?id=ps0(&von=\w+)?$/);
 	});
 
 	test(`Wartende Outbox-Einheit zählt als erledigt, nach dem Upload ohne Rücksprung (${scheme})`, async ({ page }) => {
@@ -92,7 +92,7 @@ for (const scheme of ['light', 'dark']) {
 		await expect(card).not.toContainText('noch nicht hochgeladen');
 		await expect(page.locator('.today-card')).toHaveCount(0);
 		await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
-		await expect(card.getByRole('link', { name: /Erledigt/ })).toHaveAttribute('href', '/einheiten/bearbeiten?pending=heute-1');
+		await expect(card.getByRole('link', { name: /Erledigt/ })).toHaveAttribute('href', '/einheiten/bearbeiten?pending=heute-1&von=start'); // L-V02: Zurück führt zum Start
 		await layoutOk(page, 390);
 		await layoutOk(page, 360);
 
@@ -111,7 +111,7 @@ for (const scheme of ['light', 'dark']) {
 		expect(await page.locator('.today-card').count()).toBe(0); // sofort, ohne Warten
 		expect(statsDone).toBe(false); // Auswertungsstand noch nicht neu geladen
 		await expect(card).toContainText('47 min · Sätze 1/14');
-		await expect(card.getByRole('link', { name: /Erledigt/ })).toHaveAttribute('href', `/einheiten/bearbeiten?id=${db.sessions[0].id}`);
+		await expect(card.getByRole('link', { name: /Erledigt/ })).toHaveAttribute('href', `/einheiten/bearbeiten?id=${db.sessions[0].id}&von=start`);
 		await expect.poll(() => statsDone).toBe(true);
 		await expect(page.locator('.today-card')).toHaveCount(0);
 	});
@@ -259,7 +259,7 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	await expect(page).toHaveURL(/\/verlauf$/);
 	await page.goBack();
 	await last.getByRole('link').click();
-	await expect(page).toHaveURL(/\/einheiten\/bearbeiten\?id=ps0$/);
+	await expect(page).toHaveURL(/\/einheiten\/bearbeiten\?id=ps0(&von=\w+)?$/);
 });
 
 test('Leere Woche (neues Konto): Plan als Satz im Kopf statt Zahlen, Tage vor der Kontoerstellung neutral, ohne „Zuletzt“', async ({ page }) => {
@@ -315,7 +315,7 @@ test('Wochenkarte mit Ringen und Satz; Schnellzugriff anpassen und Taille eintra
 	const card = page.locator('[data-slot=card].week');
 	await expect(card.locator('.wring > svg')).toBeVisible();
 	await expect(card.getByTestId('week-line')).toContainText('Kraft 1/2');
-	await expect(card.getByTestId('week-status')).toHaveText(/1× Kraft/);
+	await expect(card.getByTestId('week-status')).toHaveText(/1×\sKraft/);
 	// Ring außen halb gefüllt (1/2)
 	await expect.poll(async () => Number(await card.locator('.wring circle.arc.k').evaluate((el) => getComputedStyle(el).strokeDashoffset.replace('px', '')))).toBeCloseTo(0.5, 2);
 
