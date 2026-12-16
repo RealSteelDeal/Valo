@@ -164,9 +164,9 @@ test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	const bar = page.getByTestId('offline-bar');
 	await expect(bar).toBeVisible();
-	// „Offline“ steht nur einmal: oben nur der Upload-Stand, unten der Hinweis (keine Dublette, Einfach Regel 8)
-	await expect(page.locator('.sync')).toContainText('1 Einheit wartet aufs Hochladen');
-	await expect(page.locator('.sync')).not.toContainText('Kein Netz');
+	// „Offline“ steht nur einmal: die Leiste „Hochladen“ (L-S20) über dem Hinweis „Kein Netz“ (keine Dublette, Einfach Regel 8)
+	await expect(page.getByTestId('upload-bar')).toContainText('1 Einheit wartet aufs Hochladen');
+	await expect(page.getByTestId('upload-bar')).not.toContainText('Kein Netz');
 	await expect(page.getByText(/Kein Netz/)).toHaveCount(1);
 	await expect(bar).toHaveText('Kein Netz');
 	await page.waitForTimeout(300); // Einblenden (200 ms) vorbei

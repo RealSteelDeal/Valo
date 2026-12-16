@@ -58,7 +58,7 @@ var exportFields = map[string][]string{
 	"consent_log":   {"id", "kind", "given", "text", "policy", "source", "at", "created"},
 	"reports":       {"id", "kind", "text", "context", "created"},
 	"passkeys":      {"id", "name", "last_used", "created", "updated"},
-	"live_sessions": {"id", "sid", "rev", "state", "ended", "stale", "device", "created", "updated"},
+	"live_sessions": {"id", "sid", "rev", "state", "ended", "stale", "device", "last_end", "created", "updated"},
 }
 
 // exportOmitted: bewusst nicht im Export, mit Grund.

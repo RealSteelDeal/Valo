@@ -62,6 +62,15 @@ export function gearAvailable(coach) {
 	return null;
 }
 
+/**
+ * „Heute ohne Studio“ in der Einheit (L-E39, G): zuhause die Geräte aus dem Profil, sonst alle Geräte für daheim
+ * (ohne Kabelzug und Maschinen). Das Profil bleibt unverändert.
+ */
+export function homeAvailable(coach) {
+	if (coach?.equipment === 'zuhause') return gearAvailable(coach);
+	return new Set(HOME_GEAR);
+}
+
 /** Gilt eine eigene Ausrüstungsangabe (Kleines Studio oder Zuhause)? Steuert den Filter „Meine Geräte“. */
 export const ownGear = (coach) => coach?.equipment === 'zuhause' || coach?.equipment === 'studio_klein';
 

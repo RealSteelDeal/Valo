@@ -93,7 +93,7 @@ test('Hinweisleiste auf jeder Tab-Seite: offline über der Tab-Leiste, „Wieder
 	await context.setOffline(false);
 });
 
-test('Hinweisleiste: Upload fehlgeschlagen mit „Erneut versuchen“; danach leer', async ({ page }) => {
+test('Leiste „Hochladen“ (L-S20): fehlgeschlagen mit Grund und „Erneut versuchen“; danach „Hochgeladen“', async ({ page }) => {
 	let fail = false;
 	const db = await mockApi(page, { failWrites: () => fail });
 	await login(page);
@@ -104,15 +104,19 @@ test('Hinweisleiste: Upload fehlgeschlagen mit „Erneut versuchen“; danach le
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await page.getByRole('button', { name: /speichern/i }).click();
 	await expect(page).toHaveURL(/\/verlauf/);
-	const bar = page.getByTestId('banner-failed');
-	await expect(bar).toContainText('Hochladen hat nicht geklappt');
+	const bar = page.getByTestId('upload-bar');
+	await expect(bar).toContainText('1 Einheit wartet aufs Hochladen');
 	// Grund deutsch nach Status (503), nie der Text vom Server
 	await expect(bar).toContainText('Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.');
 	await expect(bar).not.toContainText('Wartung');
 	await expect(page.getByTestId('tab-waiting')).toHaveText('1');
+	// erneuter Versuch scheitert: „Noch nicht geklappt, HH:MM“
+	await bar.getByRole('button', { name: 'Erneut versuchen' }).click();
+	await expect(bar).toContainText(/Noch nicht geklappt, \d{1,2}:\d\d/);
 	fail = false;
 	await bar.getByRole('button', { name: 'Erneut versuchen' }).click();
 	await expect(bar).toHaveCount(0);
+	await expect(page.getByTestId('upload-done')).toHaveText('Hochgeladen');
 	await expect(page.getByTestId('tab-waiting')).toHaveCount(0);
 	expect(db.sessions.length).toBeGreaterThan(0);
 });
@@ -127,7 +131,7 @@ test('Hinweisleiste: englische Meldung des SDK bei 400 erscheint deutsch', async
 	await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await page.getByRole('button', { name: /speichern/i }).click();
-	const bar = page.getByTestId('banner-failed');
+	const bar = page.getByTestId('upload-bar');
 	await expect(bar).toContainText('Der Server hat die Einheit nicht angenommen.');
 	await expect(bar).not.toContainText('Something went wrong');
 });

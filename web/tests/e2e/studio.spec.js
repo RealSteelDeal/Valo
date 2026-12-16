@@ -386,7 +386,7 @@ test('Kürzer: Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = Start
 	await expect(page).toHaveURL(/\/einheit$/);
 	await expect(page.locator('.timer .tot')).toHaveText('von 5 min');
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
-	await expect(page.getByRole('dialog', { name: 'Übersicht' })).toContainText('Gekürzt auf 58 min (geplant ca. 75 min)');
+	await expect(page.getByRole('dialog', { name: 'Übersicht' }).locator('details.budget')).toContainText('auf 58 min, geplant ca. 75 min'); // L-E32: zugeklappt unter den Schritten
 	await page.getByRole('dialog', { name: 'Übersicht' }).getByRole('button', { name: 'Schließen' }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await goToStep(page, 'Hyperextension');

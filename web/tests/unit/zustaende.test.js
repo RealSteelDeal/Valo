@@ -50,7 +50,7 @@ test('Hinweisleiste: Upload-Fehler deutsch nach Status, nie der rohe (englische)
 	assert.equal(uploadErrorText(0), 'Mit Netz noch einmal versuchen.');
 	const banner = code(readFileSync(join(SRC, 'lib/AppBanner.svelte'), 'utf8'));
 	assert.doesNotMatch(banner, /failedItem\??\.error\}/, 'AppBanner zeigt den Fehlertext des Outbox-Eintrags nicht roh');
-	assert.match(banner, /uploadErrorText\(failedItem\?\.errorStatus\)/);
+	assert.match(banner, /status: failedItem\?\.errorStatus/, 'der Status geht an uploadBar und uploadErrorText');
 });
 
 test('„Neu laden“ von Hand: wartet auf Speichern und Eingaben, nicht auf Sheet, Fokus oder Rückgängig', () => {

@@ -39,6 +39,8 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 	await expect(h2(page)).toHaveText('Ausdauer · 2');
 	await expect(page.locator('.tot')).toHaveText('von 15 min');
 	await (await actGroup(page, 'Ausdauer · 2')).getByRole('radio', { name: 'Rad' }).click();
+	// L-E20: ein Zusatzteil, der nie lief, verschwindet beim Beenden; dieser läuft
+	await page.getByRole('button', { name: 'Start' }).click();
 	await page.reload();
 	await expect(h2(page)).toHaveText('Ausdauer · 2');
 

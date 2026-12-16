@@ -9,7 +9,7 @@ import { STRESS_KEYS, restrictionsOf, stressLabel, areaLabel } from './coach.js'
 
 export const KIND_LABELS = { kraft: 'Kraft', schulter: 'Mobilität & Vorbereitung', dehnen: 'Dehnen', cardio: 'Cardio' };
 export const KIND_FILTERS = [
-	{ key: '', label: 'Alle' },
+	{ key: '', label: 'Alle Arten' },
 	{ key: 'kraft', label: 'Kraft' },
 	{ key: 'schulter', label: 'Mobilität' },
 	{ key: 'dehnen', label: 'Dehnen' },
@@ -138,21 +138,40 @@ export function recentKeys(entries, limit = 6) {
 }
 
 /**
- * Abschnitte des Pickers: Alternativen (nur beim Tauschen) → Zuletzt genutzt → Eigene → Alle A–Z.
+ * Abschnitte des Pickers: Alternativen (nur beim Tauschen) → Zuletzt genutzt → Eigene → Alle A–Z; mit Suchtext und
+ * Art: Alternativen → „Passt zum Block“ (die Art) → „Weitere Übungen“ (alle anderen Arten, L-S06).
  * Jede Übung erscheint nur im ersten passenden Abschnitt, archivierte nie, `exclude` (z. B. die
  * gerade eingesetzte Übung) gar nicht; leere Abschnitte entfallen.
  */
-export function pickerSections(exercises, { query = '', kind = '', group = '', gear = '', avail = null, uid = '', recent = [], swap = null, exclude = [] } = {}) {
-	const found = searchExercises(exercises, { query, kind, group, gear, avail });
+export function pickerSections(exercises, { query = '', kind = '', group = '', gear = '', avail = null, uid = '', recent = [], swap = null, exclude = [], fitTitle = 'Passt zum Block' } = {}) {
+	// L-S06: Mit Suchtext sucht die Auswahl über alle Arten; die Art grenzt nur ein, was oben „Passt zum Block“ steht
+	const typed = !!String(query).trim();
+	const found = searchExercises(exercises, { query, kind: typed ? '' : kind, group, gear, avail });
 	const byKey = Object.fromEntries(found.map((e) => [e.key, e]));
 	const used = new Set(exclude);
 	const take = (list) => list.filter((e) => e && !used.has(e.key) && used.add(e.key));
 	const sections = [];
 	if (swap) sections.push({ key: 'alt', title: `Alternativen zu ${swap.name}`, items: take((swap.alternatives || []).map((k) => byKey[k])) });
+	if (typed && kind) {
+		sections.push({ key: 'fit', title: fitTitle, items: take(found.filter((e) => e.kind === kind)) });
+		sections.push({ key: 'more', title: 'Weitere Übungen', items: take(found) });
+		return sections.filter((s) => s.items.length);
+	}
 	sections.push({ key: 'recent', title: 'Zuletzt genutzt', items: take(recent.map((k) => byKey[k])) });
 	sections.push({ key: 'own', title: 'Eigene Übungen', items: take(found.filter((e) => isOwn(e, uid))) });
 	sections.push({ key: 'all', title: 'Alle A–Z', items: take(found) });
 	return sections.filter((s) => s.items.length);
+}
+
+/**
+ * Leerzustand einer Suche (L-S06): nennt die aktiven Filter (Muskelgruppe, Gerät), sonst die Schreibweise.
+ * filters: Namen der aktiven Filter außer der Art (die Suche geht mit Suchtext ohnehin über alle Arten).
+ */
+export function noMatchText(query, filters = []) {
+	const q = String(query || '').trim();
+	const f = filters.filter(Boolean);
+	if (!q) return 'Keine Übung mit diesen Filtern.';
+	return f.length ? `Keine Übung zu „${q}“ mit Filter ${f.join(' · ')}.` : `Keine Übung zu „${q}“. Prüfe die Schreibweise.`;
 }
 
 const SHOULDER = /dips|nacken|überkopf|ueberkopf|butterfly/i;

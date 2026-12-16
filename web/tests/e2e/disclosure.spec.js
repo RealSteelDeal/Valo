@@ -153,6 +153,8 @@ test('Cardio-Teile im Abschluss als Akkordeon (N19): Piktogramm, Teaser, „Ger�
 	await login(page);
 	await startRoutine(page);
 	await endTraining(page);
+	// mehrere offene Ausdauer-Teile stehen als eine Zeile „Ausdauer: nicht gemacht“ (L-E20)
+	await page.getByRole('button', { name: 'Doch eintragen: Ausdauer' }).click();
 	const part = page.locator('details.part').first();
 	await expect(part.locator('summary svg.dc-chev')).toHaveCount(1);
 	expectOk(await disclosures(page), []);

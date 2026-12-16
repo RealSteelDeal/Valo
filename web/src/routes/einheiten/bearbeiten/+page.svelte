@@ -48,6 +48,10 @@
 	import { net } from '$lib/net.svelte.js';
 	import { netOnly, WORD_KEEP_EDITING, WORD_CANCEL } from '$lib/words.js';
 	import InfoButton from '$lib/InfoButton.svelte';
+	import RoutineTakeSheet from '$lib/RoutineTakeSheet.svelte';
+	import { readPlanTrace } from '$lib/plantrace.js';
+	import { traceEdits, openEdits, editsLine } from '$lib/liveEdit.js';
+	import { isOwnRoutine } from '$lib/planentry.js';
 	import { readUploaded } from '$lib/outbox';
 	const toast = toaster();
 	// Herkunft (L-V03): Zurück, nach dem Löschen und nach dem Nachtragen geht es dorthin, nie über history.back()
@@ -315,6 +319,11 @@
 		return { form: pendingToForm(entry, catalog), at: data.at };
 	}
 	let offlineAt = $state('');
+	// L-E12: „Anders als die Routine“ – Abweichungen der Einheit (plan_trace) später in die eigene Routine übernehmen
+	let takeSrc = $state(null); // { tpl, trace }
+	let take = $state(null); // { asCopy }
+	const takeRoutine = $derived(takeSrc?.tpl && catalog ? catalog.templates.find((t) => t.id === takeSrc.tpl && t.user && !t.archived && isOwnRoutine(t)) || null : null);
+	const takeEdits = $derived(takeRoutine ? openEdits(takeRoutine, traceEdits(takeSrc.trace, takeRoutine.blocks, (k) => catalog.exercises.find((e) => e.key === k)?.name || k), catalog.exercises).edits : []);
 	const offlineText = (at) => {
 		const d = new Date(at);
 		return `Stand vom ${d.getDate()}.${d.getMonth() + 1}., ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -345,6 +354,7 @@
 			if (!entry) { loadError = deletedHere(ref) ? 'Diese Einheit wurde gelöscht.' : 'Diese Einheit wurde inzwischen hochgeladen oder gelöscht.'; return; }
 			mode = 'pending';
 			form = pendingToForm(entry, catalog);
+			takeSrc = { tpl: entry.tplId || entry.session?.template || '', trace: readPlanTrace(entry.session?.plan_trace) };
 			hrInfo = hrOf(entry.session);
 			hrSession = entry.session;
 		} else {
@@ -354,6 +364,7 @@
 				mode = 'server';
 				hrInfo = hrOf(loaded.session);
 				hrSession = loaded.session;
+				takeSrc = { tpl: loaded.session.template || '', trace: readPlanTrace(loaded.session.plan_trace) };
 				form = loaded.form;
 			} catch (e) {
 				const cached = e?.status !== 404 && (noConnection(e) || !navigator.onLine) ? cachedForm(ref) : null;
@@ -808,6 +819,16 @@
 				{#if String(form.note || '').trim()}<div class="rvnote"><dt>Notiz</dt><dd>{form.note}</dd></div>{/if}
 			</dl>
 			{#if shoulderWhy}<p class="tl-bubble rvwhy" id="rv-why"><b class="tl-bubble-title">Schulter</b>Der Wert (0 = keine, 10 = stark) zeigt Veränderungen über Wochen – im Verlauf unter „Schulter“ und als Hinweis, wenn er steigt. Keine Diagnose.</p>{/if}
+					{#if takeEdits.length && !offlineAt}
+				<div class="takeline" data-testid="anders-als-routine">
+					<p>Anders als die Routine: {editsLine(takeEdits)}</p>
+					<span class="takebtns">
+						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (take = { asCopy: false })}>In die Routine übernehmen</button>
+						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (take = { asCopy: true })}>Als neue Routine speichern</button>
+					</span>
+					{#if !net.online}<p class="mute">{netOnly('Routinen ändern')}</p>{/if}
+				</div>
+			{/if}
 		</section>
 		{#if form.exercises.length || form.kind === 'kraft'}
 			<SectionTitle icon={Dumbbell} title="Sätze" class="sec" />
@@ -1081,6 +1102,7 @@
 
 <ConfirmSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" text="Der geholte Puls verschwindet aus dieser Einheit. Selbst eingetragene Werte bleiben, und du kannst den Puls neu holen." confirmLabel="Puls entfernen" busy={hrBusy} onconfirm={clearHr} class="delsheet" />
 
+{#if takeRoutine}<RoutineTakeSheet open={!!take} asCopy={!!take?.asCopy} routine={takeRoutine} edits={takeEdits} templates={catalog.templates} exercises={catalog.exercises} ondone={({ kind, name, undo }) => { take = null; toast.show(kind === 'copy' ? `Neue Routine „${name}“ angelegt` : `In „${name}“ übernommen`, undo ? () => undo().catch(() => {}) : null); }} onclose={() => (take = null)} />{/if}
 {#if shareOk}<ShareSheet open={!!shareData} data={shareData} onclose={() => (shareData = null)} />{/if}
 <ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht." confirmLabel="Einheit löschen" busy={saving} onconfirm={remove} class="delsheet" />
 
@@ -1095,6 +1117,9 @@
 	.rq { font-weight: 600; }
 	.rv { color: var(--mute); font-size: var(--fs-base); margin: 0; }
 	.rv b { color: var(--ink); }
+	.takeline { display: grid; gap: 2px; justify-items: start; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
+	.takeline p { margin: 0; font-size: var(--fs-md); }
+	.takebtns { display: flex; flex-wrap: wrap; column-gap: 16px; }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 var(--fs-2xl) var(--disp); gap: 2px; }
 	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }

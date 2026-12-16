@@ -60,7 +60,8 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 
 	await page.fill('[aria-label="Gewicht Goblet-Squat mit Kurzhantel"]', '16');
 	await gs.locator('.set[data-set$=":0"]').click();
-	await expect(gs.getByRole('button', { name: /Alternative für/ })).toHaveCount(0);
+	// L-E09: nach dem ersten Satz bleibt Tauschen möglich, es fragt „Rest mit …?“ (der erfasste Satz bleibt)
+	await expect(gs.getByRole('button', { name: /Alternative für/ })).toHaveCount(1);
 
 	await endTraining(page);
 	await saveSession(page);
@@ -89,6 +90,9 @@ test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async 
 	await endTraining(page);
 	// Teile zugeklappt (N19); ein Teil ohne Minuten fragt nicht nach dem Gerät (UX-Prüfung E6)
 	await expect(page.locator('.fin details.part[open]')).toHaveCount(0);
+	// L-E20: mehrere nicht gemachte Teile stehen als eine Zeile; „Doch eintragen“ zeigt sie einzeln
+	await expect(page.getByTestId('ausdauer-nicht-gemacht')).toHaveText(/Ausdauer: nicht gemacht/);
+	await page.getByRole('button', { name: 'Doch eintragen: Ausdauer' }).click();
 	await expect(page.locator('.fin details.part', { hasText: 'Aufwärmen' }).locator('summary')).not.toContainText('Gerät wählen');
 	await openPart(page, 'Aufwärmen');
 	await openPart(page, 'Ausdauer');

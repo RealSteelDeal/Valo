@@ -87,8 +87,8 @@ for (const scheme of ['light', 'dark']) {
 		await page.reload();
 		const card = page.locator('.today-done');
 		await expect(card).toContainText('47 min · Sätze 1/14');
-		// Wartet: das sagt die Kopfzeile, die Karte trägt keinen eigenen Chip (G-W21)
-		await expect(page.locator('.sync.wait')).toContainText('1 Einheit wartet aufs Hochladen');
+		// Wartet: das sagt die Leiste „Hochladen“ (L-S20, vorher die Kopfzeile), die Karte trägt keinen eigenen Chip (G-W21)
+		await expect(page.getByTestId('upload-bar')).toContainText('1 Einheit wartet aufs Hochladen');
 		await expect(card).not.toContainText('noch nicht hochgeladen');
 		await expect(page.locator('.today-card')).toHaveCount(0);
 		await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
@@ -107,7 +107,7 @@ for (const scheme of ['light', 'dark']) {
 		blocked = false;
 		await page.evaluate(() => dispatchEvent(new Event('online')));
 		await expect.poll(() => db.sessions.length).toBe(1);
-		await expect(page.locator('.sync.wait')).toHaveCount(0);
+		await expect(page.getByTestId('upload-bar')).toHaveCount(0);
 		expect(await page.locator('.today-card').count()).toBe(0); // sofort, ohne Warten
 		expect(statsDone).toBe(false); // Auswertungsstand noch nicht neu geladen
 		await expect(card).toContainText('47 min · Sätze 1/14');
