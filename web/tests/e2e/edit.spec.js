@@ -27,6 +27,22 @@ const preset = () => ({
 	]
 });
 
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Satzkachel antippen (L-E24) → Sheet „Satz n ändern“. */
+async function openSet(page, ex, label) {
+	await page.getByRole('button', { name: new RegExp(`^${esc(label)} · [^:]+: ändern, ${esc(ex)}$`) }).click();
+	const sheet = page.getByRole('dialog', { name: `${label} ändern` });
+	await expect(sheet).toBeVisible();
+	return sheet;
+}
+async function changeSet(page, ex, label, { kg, reps } = {}) {
+	const sheet = await openSet(page, ex, label);
+	if (kg != null) await sheet.getByLabel(`Gewicht ${label} ändern`, { exact: true }).fill(kg);
+	if (reps != null) await sheet.getByLabel(`Wiederholungen ${label} ändern`, { exact: true }).fill(reps);
+	await sheet.getByRole('button', { name: 'Fertig' }).click();
+	await expect(sheet).toHaveCount(0);
+}
+
 async function openEdit(page) {
 	await login(page);
 	await page.getByRole('link', { name: 'Alle Einheiten' }).click();
@@ -44,11 +60,15 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-11-23T17:05');
 	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeDisabled();
 
-	await page.getByLabel('Gewicht Beinpresse Satz 2').fill('62,5');
-	await page.getByRole('button', { name: 'Satz 1 Latzug, enger neutraler Griff löschen' }).click();
+	// L-E24: Satz antippen öffnet „Satz ändern“ wie in der Einheit
+	await changeSet(page, 'Beinpresse', 'Satz 2', { kg: '62,5' });
+	const lz = await openSet(page, 'Latzug, enger neutraler Griff', 'Satz 1');
+	await lz.getByRole('button', { name: 'Satz löschen' }).click();
 	await page.locator('section', { has: page.getByRole('heading', { name: 'Beinpresse' }) }).getByRole('button', { name: 'Satz', exact: true }).click();
-	await expect(page.getByLabel('Gewicht Beinpresse Satz 3')).toHaveValue('62,5');
-	await page.getByLabel('Wiederholungen Beinpresse Satz 3').fill('12');
+	const third = page.getByRole('dialog', { name: 'Satz 3 ändern' });
+	await expect(third.getByLabel('Gewicht Satz 3 ändern', { exact: true })).toHaveValue('62,5');
+	await third.getByLabel('Wiederholungen Satz 3 ändern', { exact: true }).fill('12');
+	await third.getByRole('button', { name: 'Fertig' }).click();
 	await page.getByLabel('Minuten Eintrag 2').fill('30');
 	// Schulterwert mit Skala in der Beschriftung und Info-Knopf wie im Abschluss
 	await expect(page.locator('.shoulder [role=radio][aria-checked=true]')).toHaveText('2');
@@ -70,17 +90,90 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	expect(db.sessions[0].plan_trace).toEqual(TRACE); // Bearbeiten schickt nur Geändertes, die Spur bleibt
 });
 
-test('Ungültige Werte werden markiert und nicht gespeichert', async ({ page }) => {
+test('Ungültige Werte: „Satz ändern“ nennt Feld und Bereich, alte ungültige Sätze werden markiert und nicht gespeichert', async ({ page }) => {
+	const p = preset();
+	p.set_logs[1].reps = 250; // gespeicherter Altwert außerhalb des Bereichs
+	const db = await mockApi(page, { preset: p });
+	await openEdit(page);
+	const sheet = await openSet(page, 'Beinpresse', 'Satz 1');
+	await sheet.getByLabel('Wiederholungen Satz 1 ändern', { exact: true }).fill('abc');
+	await sheet.getByLabel('Gewicht Satz 1 ändern', { exact: true }).fill('1200');
+	await sheet.getByRole('button', { name: 'Fertig' }).click();
+	// L-V19/L-E04: Fehler mit Feldname und Bereich, das Sheet bleibt offen, der Wert bleibt stehen
+	await expect(sheet.getByText('Satzgewicht 0–1000\u00a0kg')).toBeVisible();
+	await expect(sheet.getByText('Wdh 0–200')).toBeVisible();
+	await expect(sheet.getByLabel('Gewicht Satz 1 ändern', { exact: true })).toHaveValue('1200');
+	await sheet.getByLabel('Gewicht Satz 1 ändern', { exact: true }).fill('60');
+	await sheet.getByLabel('Wiederholungen Satz 1 ändern', { exact: true }).fill('15');
+	await sheet.getByRole('button', { name: 'Fertig' }).click();
+	await expect(sheet).toHaveCount(0);
+	await page.getByLabel('Notiz').fill('x');
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page.getByRole('alert').filter({ hasText: 'Bitte prüfen' })).toHaveText('Bitte prüfen: Beinpresse Satz 2.'); // nennt die Stelle (V16)
+	await expect(page.locator('button.tile[data-invalid]')).toHaveCount(1);
+	expect(db.batches).toHaveLength(0);
+});
+
+test('L-E24: Satz löschen und Ausdauer-Teil löschen mit Rückgängig', async ({ page }) => {
 	const db = await mockApi(page, { preset: preset() });
 	await openEdit(page);
-	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('abc');
-	// Fehler erst nach Verlassen des Feldes (bzw. nach dem Speicherversuch), nicht schon beim Tippen
-	await expect(page.getByLabel('Wiederholungen Beinpresse Satz 1')).toHaveAttribute('aria-invalid', 'false');
-	await page.getByLabel('Wiederholungen Beinpresse Satz 1').press('Tab');
-	await expect(page.getByLabel('Wiederholungen Beinpresse Satz 1')).toHaveAttribute('aria-invalid', 'true');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page.getByRole('alert').filter({ hasText: 'Bitte prüfen' })).toHaveText('Bitte prüfen: Beinpresse Satz 1.'); // nennt die Stelle (V16)
+	const sheet = await openSet(page, 'Beinpresse', 'Satz 2');
+	await sheet.getByRole('button', { name: 'Satz löschen' }).click();
+	await expect(page.getByText('Satz 2 gelöscht')).toBeVisible();
+	await expect(page.locator('section[data-ex="bp"] button.tile')).toHaveCount(1);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.locator('section[data-ex="bp"] button.tile')).toHaveCount(2);
+	await page.getByRole('button', { name: 'Ausdauer-Eintrag 2 löschen' }).click();
+	await expect(page.getByText('Ausdauer-Teil gelöscht')).toBeVisible();
+	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveValue('28');
+	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeDisabled();
 	expect(db.batches).toHaveLength(0);
+});
+
+test('L-E24: Übung einer gespeicherten Einheit tauschen – Sätze bleiben, nur die Übung wechselt', async ({ page }) => {
+	const db = await mockApi(page, { preset: preset() });
+	await openEdit(page);
+	await page.getByRole('button', { name: 'Tauschen: Latzug, enger neutraler Griff' }).click();
+	const picker = page.getByRole('dialog', { name: 'Statt Latzug, enger neutraler Griff' });
+	await picker.getByRole('searchbox').fill('Bankdrücken');
+	await picker.getByRole('button', { name: /^Bankdrücken \(Langhantel\)/ }).first().click();
+	await expect(page.getByText('Getauscht: Bankdrücken (Langhantel) statt Latzug, enger neutraler Griff')).toBeVisible();
+	await expect(page.locator('section[data-ex="lz"]')).toHaveCount(0);
+	// Bezug sichtbar (M-08): Langhantel heißt „mit Stange“, Kachel und Sheet zeigen ihn
+	await expect(page.locator('section[data-ex="lh_bank"] .loadref')).toHaveText('Gewicht mit Stange');
+	const sh = await openSet(page, 'Bankdrücken (Langhantel)', 'Satz 1');
+	await expect(sh.getByText('Gewicht (kg mit Stange)')).toBeVisible();
+	await sh.getByRole('button', { name: 'Fertig' }).click();
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
+	expect(db.batches).toHaveLength(1);
+	const upd = db.batches[0].find((r) => r.url.endsWith('set_logs/records/l3'));
+	expect(upd.method).toBe('PATCH');
+	expect(upd.body.exercise).toBe(exId('lh_bank'));
+	expect(upd.body).toMatchObject({ set_no: 1, kg: 35, reps: 15 });
+	expect(db.set_logs.find((x) => x.id === 'l3').exercise).toBe(upd.body.exercise);
+});
+
+test('L-E24: Tausch auf eine Übung, die schon in der Einheit steht, hängt die Sätze an; Rückgängig stellt alles zurück', async ({ page }) => {
+	const db = await mockApi(page, { preset: preset() });
+	await openEdit(page);
+	await page.getByRole('button', { name: 'Tauschen: Latzug, enger neutraler Griff' }).click();
+	const picker = page.getByRole('dialog', { name: 'Statt Latzug, enger neutraler Griff' });
+	await picker.getByRole('searchbox').fill('Beinpresse');
+	await picker.getByRole('button', { name: /^Beinpresse/ }).first().click();
+	await expect(page.locator('section[data-ex="bp"] button.tile')).toHaveCount(3);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.locator('section[data-ex="bp"] button.tile')).toHaveCount(2);
+	await expect(page.locator('section[data-ex="lz"] button.tile')).toHaveCount(1);
+	await page.getByRole('button', { name: 'Tauschen: Latzug, enger neutraler Griff' }).click();
+	await picker.getByRole('searchbox').fill('Beinpresse');
+	await picker.getByRole('button', { name: /^Beinpresse/ }).first().click();
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
+	const upd = db.batches[0].find((r) => r.url.endsWith('set_logs/records/l3'));
+	expect(upd.body).toMatchObject({ exercise: exId('bp'), set_no: 3, kg: 35, reps: 15 });
 });
 
 test('Löschen nur nach Sicherheitsfrage, Sätze werden mitgelöscht', async ({ page }) => {
@@ -146,9 +239,7 @@ test('Zurück-Geste bei offenem Sheet: erst schließt das Sheet, dann genau eine
 	await mockApi(page, { preset: preset() });
 	await openEdit(page);
 	await page.getByLabel('Notiz').fill('geändert');
-	await page.getByRole('button', { name: /^Satz 1( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ }).click();
-	const set = page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' });
-	await expect(set).toBeVisible();
+	const set = await openSet(page, 'Beinpresse', 'Satz 1');
 	// keine gestapelten Sheets: das Satz-Sheet schließt, die Rückfrage folgt allein
 	await page.goBack();
 	const ask = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
@@ -183,7 +274,7 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await page.locator('a[href*="pending="]').click();
 	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
 	await startEditing(page);
-	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('13');
+	await changeSet(page, 'Beinpresse', 'Satz 1', { reps: '13' });
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByTestId('session-view')).toBeVisible();
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
@@ -205,37 +296,32 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	await openEdit(page);
 	const vol = page.locator('.vol');
 	await expect(vol).toHaveText(/^Volumen: 2.985 kg$/); // 60 × (15 + 14 + 12) + 35 × 15; Kontrollzeile am Ende der Sätze (Einfach 3.3)
-	const openSet = async (label, title) => {
-		await page.getByRole('button', { name: new RegExp(`^${label}( · [^:]+)?: Art und Reserve ändern, (\\S+ \\d, )?Beinpresse$`) }).click();
-		const sheet = page.getByRole('dialog', { name: title });
-		await expect(sheet).toBeVisible();
-		return sheet;
-	};
+	const open = (label) => openSet(page, 'Beinpresse', label);
 	const done = async (sheet) => {
 		await sheet.getByRole('button', { name: 'Fertig' }).click();
 		await expect(sheet).toBeHidden();
 		await page.waitForFunction(() => !document.body.style.overflow);
 	};
 
-	let sheet = await openSet('Satz 2', 'Satz 2 · Beinpresse');
+	let sheet = await open('Satz 2');
 	await expect(sheet.getByRole('radio', { name: 'Arbeitssatz' })).toHaveAttribute('aria-checked', 'true');
 	await sheet.getByRole('radio', { name: '1 in Reserve' }).click();
 	await done(sheet);
-	await expect(page.getByRole('button', { name: /^Satz 2( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ })).toContainText('1 in Reserve');
+	await expect(page.getByRole('button', { name: /^Satz 2 · [^:]+: ändern, Beinpresse$/ })).toContainText('1 in Reserve');
 
-	sheet = await openSet('Satz 3', 'Satz 3 · Beinpresse');
+	sheet = await open('Satz 3');
 	await sheet.getByRole('switch', { name: 'Bis Muskelversagen' }).check();
 	await expect(sheet.getByRole('radio', { name: '0 in Reserve' })).toHaveAttribute('aria-checked', 'false'); // Versagen statt RIR
 	await done(sheet);
-	await expect(page.getByRole('button', { name: /^Satz 3( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ })).toContainText('Versagen');
+	await expect(page.getByRole('button', { name: /^Satz 3 · [^:]+: ändern, Beinpresse$/ })).toContainText('Versagen');
 
-	sheet = await openSet('Satz 1', 'Satz 1 · Beinpresse');
+	sheet = await open('Satz 1');
 	await sheet.getByRole('radio', { name: 'Aufwärmen' }).click();
 	await expect(sheet.getByRole('switch', { name: 'Bis Muskelversagen' })).toHaveCount(0);
 	await expect(sheet.getByRole('radiogroup', { name: /Wiederholungen in Reserve/ })).toHaveCount(0);
 	await done(sheet);
 	// Beschriftung zählt nur Arbeitssätze
-	const labels = page.locator('section.ex', { has: page.getByRole('heading', { name: 'Beinpresse' }) }).locator('button.no > span');
+	const labels = page.locator('section.ex', { has: page.getByRole('heading', { name: 'Beinpresse' }) }).locator('button.tile > b');
 	await expect(labels).toHaveText(['Aufw. 1', 'Satz 1', 'Satz 2']);
 	await expect(vol).toHaveText(/^Volumen: 2.085 kg$/);
 
@@ -263,13 +349,12 @@ test('Noch nicht hochgeladene Einheit: Satzart aus dem Satz-Sheet landet im Outb
 	await page.goto('/einheiten/bearbeiten?pending=p1');
 	await startEditing(page);
 	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
-	await page.getByRole('button', { name: /^Satz 2( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ }).click();
-	const sheet = page.getByRole('dialog', { name: 'Satz 2 · Beinpresse' });
+	const sheet = await openSet(page, 'Beinpresse', 'Satz 2');
 	await sheet.getByRole('radio', { name: 'Drop' }).click();
 	await expect(sheet.getByRole('radiogroup', { name: /Wiederholungen in Reserve/ })).toHaveCount(0); // Drop: kein RIR
 	await sheet.getByRole('switch', { name: 'Bis Muskelversagen' }).check();
 	await sheet.getByRole('button', { name: 'Fertig' }).click();
-	await expect(page.getByRole('button', { name: /^Drop( · [^:]+)?: Art und Reserve ändern, Drop 1, Beinpresse$/ })).toContainText('Versagen');
+	await expect(page.getByRole('button', { name: /^Drop · [^:]+: ändern, Beinpresse$/ })).toContainText('Versagen');
 	await expect(page.getByText('Ein Drop-Satz gehört hinter einen Arbeitssatz.')).toHaveCount(0); // Drop hinter dem Arbeitssatz: kein Hinweis
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByTestId('session-view')).toBeVisible(); // L-V03
@@ -284,9 +369,9 @@ test('Noch nicht hochgeladene Einheit: Satzart aus dem Satz-Sheet landet im Outb
 test('Hinweis, wenn ein Drop-Satz als erste Zeile steht', async ({ page }) => {
 	await mockApi(page, { preset: preset() });
 	await openEdit(page);
-	await page.getByRole('button', { name: /^Satz 1( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ }).click();
-	await page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' }).getByRole('radio', { name: 'Drop' }).click();
-	await page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' }).getByRole('button', { name: 'Fertig' }).click();
+	const sheet = await openSet(page, 'Beinpresse', 'Satz 1');
+	await sheet.getByRole('radio', { name: 'Drop' }).click();
+	await sheet.getByRole('button', { name: 'Fertig' }).click();
 	await expect(page.getByText('Ein Drop-Satz gehört hinter einen Arbeitssatz.')).toBeVisible();
 });
 
@@ -323,7 +408,7 @@ test('Wartende Einheit, die während des Bearbeitens hochgeladen wird: Speichern
 	await page.goto('/einheiten/bearbeiten?pending=p13');
 	await startEditing(page);
 	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
-	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('13');
+	await changeSet(page, 'Beinpresse', 'Satz 1', { reps: '13' });
 	blocked = false;
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect.poll(() => db.set_logs.length).toBe(1);
@@ -378,7 +463,7 @@ test('Leseansicht (L-V02/L-V04): Satzliste mit Aufwärm- und Drop-Satz, Ausdauer
 	// Zeile antippen: Bearbeiten an dieser Übung, Fokus im ersten Gewichtsfeld
 	await page.getByRole('button', { name: 'Latzug, enger neutraler Griff: bearbeiten' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Einheit bearbeiten' })).toBeVisible();
-	await expect(page.getByLabel('Gewicht Latzug, enger neutraler Griff Satz 1')).toBeFocused();
+	await expect(page.getByRole('button', { name: /^Satz 1 · [^:]+: ändern, Latzug, enger neutraler Griff$/ })).toBeFocused();
 	// „Abbrechen“ ohne Änderungen: zurück zur Leseansicht
 	await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
 	await expect(view).toBeVisible();

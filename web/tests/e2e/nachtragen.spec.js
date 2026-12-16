@@ -287,7 +287,7 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await expect(toggles).toHaveCount(7);
 });
 
-test('Ausdauer: „Anstrengung und Puls“ zugeklappt, offen mit Wert; ohne Körperprofil nennt es die fehlenden Angaben, „Ergänzen“ fragt erst', async ({ page }) => {
+test('Ausdauer: Ø Puls in der Hauptzeile, „Gerätewerte“ zugeklappt; ohne Körperprofil nennt es die fehlenden Angaben, „Ergänzen“ fragt erst', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBackfill(page);
@@ -296,9 +296,10 @@ test('Ausdauer: „Anstrengung und Puls“ zugeklappt, offen mit Wert; ohne Kör
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	const det = page.locator('.cardio details.cdet').first();
 	await expect(det).not.toHaveAttribute('open', '');
-	await det.locator('summary').click();
+	// L-E03/L-V14: Puls steht ohne Aufklappen in der Zeile, der Rest heißt „Gerätewerte“
 	await page.getByLabel('Ø Puls Eintrag 1').fill('120');
-	await expect(det.locator('summary')).toHaveText('Anstrengung und Puls');
+	await expect(det).not.toHaveAttribute('open', '');
+	await expect(det.locator('summary')).toHaveText('Gerätewerte');
 	// L-V11: nennt, was fehlt; „Ergänzen“ mit Eingaben fragt „Erst speichern?“
 	await expect(page.getByText('Für kcal fehlen Geschlecht, Jahrgang und Gewicht.')).toBeVisible();
 	await page.getByRole('button', { name: 'Ergänzen' }).click();
