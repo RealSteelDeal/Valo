@@ -78,3 +78,10 @@ export function takeToast() {
 	handoff = null;
 	return h;
 }
+
+/** Übergebenen Hinweis (passToast) in `toast` zeigen: mit Rückgängig als „undo“, sonst als Info (L-W05). */
+export function showHandoff(toast) {
+	const h = takeToast();
+	if (h) toast.show(h.text, h.undo || null, h.undo ? {} : { kind: 'info' });
+	return !!h;
+}

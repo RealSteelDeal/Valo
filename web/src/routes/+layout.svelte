@@ -1,5 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
+	import { resumeDeletes, runDueDeletes } from '$lib/deleteWait.js';
 	import { APP_NAME } from '$lib/brand';
 	import { goto, beforeNavigate, afterNavigate, onNavigate } from '$app/navigation';
 	import { flush, onOutbox, uploading } from '$lib/outbox';
@@ -176,6 +177,8 @@
 				if ((await leaveIfGone()) === 'deleted' && !document.querySelector('[data-unsaved]')) { location.replace(GONE_URL); return; }
 			}
 			refreshConsent();
+			// Löschen mit Rückgängig (L-W05): liegengebliebene Löschen nachholen
+			if (pb.authStore.isValid) resumeDeletes();
 			if (pb.authStore.isValid) persistStorage();
 			const uploaded = introTrack(INTRO_STEP.sync, flush());
 			introBooted();
@@ -189,7 +192,7 @@
 			Promise.resolve(uploaded).finally(hrStart);
 		})();
 		// Wie beim Start erst hochladen, dann zuordnen (sonst träfe der Abgleich wartende Einheiten mitten im Upload).
-		const online = () => { refreshConsent(); syncUserFields(); wakeLive(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
+		const online = () => { runDueDeletes(); refreshConsent(); syncUserFields(); wakeLive(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
 		addEventListener('online', online);
 		updater.run();
 		// Zurück im Vordergrund (PWA bleibt oft tagelang im Speicher, ohne „online“-Ereignis): Wartendes hochladen.
