@@ -1,7 +1,7 @@
 {
-	"hinweis": "gzip-Budgets in kB für scripts/bundle-size.mjs; Stand 13. 12. 2026 plus rund 10 % Luft; Skripte gesamt am 16. 12. 2026 auf 800 angehoben (Bedienung B0–B4, nachgeladene Seiten, Erstaufruf unverändert im Budget). Anheben nur bewusst (CHANGELOG).",
+	"hinweis": "gzip-Budgets in kB für scripts/bundle-size.mjs; Stand 13. 12. 2026 plus rund 10 % Luft; Skripte gesamt am 16. 12. 2026 auf 800 angehoben (Bedienung B0–B4, nachgeladene Seiten, Erstaufruf unverändert im Budget). Ebenfalls 16. 12. 2026 (Zusammenführen C1–C4): Erstaufruf 390 → 395 (Leisten „Einheit läuft“/„Hochladen“, Wiege-Erinnerung als Kontofeld, Plan-Spur; StartSheet schon nachgeladen), Stile 78 → 80, größte Datei 68 → 80 (Rollup legt die schon vorher im Erstaufruf geladenen stats/outbox/energy/records in den gemeinsamen Chunk, kein neuer Code). Anheben nur bewusst (CHANGELOG).",
 	"jsTotalKb": 800,
-	"cssTotalKb": 78,
-	"initialKb": 390,
-	"largestJsKb": 68
+	"cssTotalKb": 80,
+	"initialKb": 395,
+	"largestJsKb": 80
 }

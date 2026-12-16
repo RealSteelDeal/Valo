@@ -36,7 +36,6 @@
 	import { goalLog, goalOf, adoptPlanGoal } from '$lib/goal';
 	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, catchUp, lateToday, countsFor } from '$lib/today';
 	import DaySheet from '$lib/DaySheet.svelte';
-	import StartSheet from '$lib/StartSheet.svelte';
 	import { APP_NAME } from '$lib/brand.js';
 	import { LIVE_BLOCKED } from '$lib/words.js';
 	import { startHints } from '$lib/priority.js';
@@ -250,7 +249,7 @@
 	afterNavigate(() => {
 		const q = new URLSearchParams(location.search);
 		if (q.has('starten')) {
-			startOpen = true;
+			openStart();
 			history.replaceState(history.state, '', location.pathname);
 			return;
 		}
@@ -571,6 +570,12 @@
 
 	// Sheet „Einheit starten“ (L-S08): Routinen und „Ohne Routine starten“; `/?starten` öffnet es (Leerzustände im Verlauf)
 	let startOpen = $state(false);
+	// Erst beim ersten Öffnen laden (Erstaufruf von Start, Bundle-Budget); der Service Worker hält den Chunk auch ohne Netz bereit
+	let StartSheet = $state(null);
+	function openStart() {
+		if (StartSheet) { startOpen = true; return; }
+		import('$lib/StartSheet.svelte').then((m) => { StartSheet = m.default; startOpen = true; }, () => {});
+	}
 	function startFreeNow() {
 		unlockAudio();
 		startOpen = false;
@@ -971,7 +976,7 @@
 							<Skeleton kind="list" rows={1} label="Routinen werden geladen …" testid="routines-skeleton" />
 						{:else}
 							<!-- L-S08: öffnet das Sheet „Einheit starten“ (Routinen und ohne Routine), Start bleibt der Tab -->
-							<button type="button" class="qrow otherrow" aria-haspopup="dialog" onclick={() => (startOpen = true)} data-testid="other-routine">
+							<button type="button" class="qrow otherrow" aria-haspopup="dialog" onclick={openStart} data-testid="other-routine">
 								<Play class="ico" aria-hidden="true" />
 								<span class="txt"><b>{hasToday || nextUp ? 'Andere Routine starten' : 'Einheit starten'}</b><small>{shown.length} {shown.length === 1 ? 'Routine' : 'Routinen'} oder ohne Routine</small></span>
 								<ChevronRight class="chev" aria-hidden="true" />
@@ -1031,7 +1036,7 @@
 </main>
 
 <DaySheet von="start" open={dayOpen != null} onclose={() => (dayOpen = null)} day={dayOpen} {entries} {plan} list={shown} now={today} {since} running={!!live.s} reminder={readNotify(user?.notify).reminder} onstart={(r) => { dayOpen = null; start(r); }} onsave={saveDayPlan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} />
-<StartSheet open={startOpen} list={shown} {plan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} onstart={(r) => start(r)} onfree={startFreeNow} onclose={() => (startOpen = false)} />
+{#if StartSheet}<StartSheet open={startOpen} list={shown} {plan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} onstart={(r) => start(r)} onfree={startFreeNow} onclose={() => (startOpen = false)} />{/if}
 <UndoToast toast={moveToast.current} onundo={() => moveToast.undo()} />
 
 <BottomSheet open={quickOpen} onclose={() => (quickOpen = false)} title="Schnellzugriff anpassen">
