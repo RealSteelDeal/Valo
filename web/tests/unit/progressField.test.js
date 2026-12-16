@@ -254,7 +254,11 @@ test('Datenschutz: Kontodatum, Seiteneffekt-Import im Layout, nie in Mitteilunge
 	clearAccountData();
 	assert.equal(localStorage.getItem('tl-progress'), null);
 	assert.match(await src('routes/+layout.svelte'), /import '\$lib\/progressField';/);
-	for (const f of ['lib/push.js', 'lib/localNotify.js', 'lib/health.js', 'lib/stats.js', 'lib/csv.js', 'lib/body.js', 'service-worker.js']) {
+	// Erinnerungen fallen in der Pause weg (L-S07): localNotify liest nur `pausedWeek` als Filter, nie in einen Text
+	const ln = await src('lib/localNotify.js');
+	assert.equal([...ln.matchAll(/pausedWeek\(/g)].length, 1, 'nur als Filter beim Planen');
+	for (const word of ['pausedOf', 'pauseState', 'pauses']) assert.equal(ln.includes(word), false, `localNotify.js enthält ${word}`);
+	for (const f of ['lib/push.js', 'lib/health.js', 'lib/stats.js', 'lib/csv.js', 'lib/body.js', 'service-worker.js']) {
 		const s = await src(f);
 		for (const word of ['progressField', 'progress', 'pausedOf', 'pausedWeek', 'pauseState']) assert.equal(s.includes(word), false, `${f} enthält ${word}`);
 	}

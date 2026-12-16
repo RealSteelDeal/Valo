@@ -39,7 +39,7 @@ func (s *Service) RunScheduled(now time.Time) error {
 		if set.Reminder {
 			for _, p := range set.Plan {
 				if day, ok := p.DayIn(local); ok && day == int(local.Weekday()) && p.Time == hm {
-					errs = append(errs, s.remind(user, p, local))
+					errs = append(errs, s.remind(user, set.Plan, p, local))
 				}
 			}
 		}
@@ -77,24 +77,18 @@ func (s *Service) routineName(userID, id string) string {
 	return r.GetString("name")
 }
 
-func (s *Service) remind(user *core.Record, p PlanDay, local time.Time) error {
+// remind plant die Erinnerung an den Termin `p` heute, außer in einer Pause oder wenn der Termin schon erledigt ist
+// (am Tag, nachgeholt oder vorgezogen; Termin-Modell L-S02, `slotOpen`).
+func (s *Service) remind(user *core.Record, plan []PlanDay, p PlanDay, local time.Time) error {
 	ref := "reminder|" + local.Format("2006-01-02") + "|" + p.Time
 	if exists, err := s.jobExists(user.Id, ref); err != nil || exists {
 		return err
 	}
-	from := dayStart(local)
-	n, err := s.countSessions(user.Id, from, from.AddDate(0, 0, 1))
-	if err != nil || n > 0 {
+	if open, err := s.slotOpen(user, plan, p, local); err != nil || !open {
 		return err
 	}
-	_, err = s.Schedule(user.Id, "reminder", ref, local, ReminderMessage(p.Kind, s.routineName(user.Id, p.Routine), p.Optional, local))
+	_, err := s.Schedule(user.Id, "reminder", ref, local, ReminderMessage(p.Kind, s.routineName(user.Id, p.Routine), p.Optional, local))
 	return err
-}
-
-func (s *Service) countSessions(userID string, from, to time.Time) (int, error) {
-	list, err := s.app.FindRecordsByFilter("sessions", "user = {:u} && started >= {:a} && started < {:b}", "", 0, 0,
-		dbx.Params{"u": userID, "a": dt(from), "b": dt(to)})
-	return len(list), err
 }
 
 // Week fasst eine Trainingswoche für den Wochenrückblick zusammen.
