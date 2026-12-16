@@ -111,7 +111,7 @@ test('Erster Blick (aktiv): Einheit bearbeiten – eine Hauptaktion, keine Fehle
 	await page.goto('/einheiten/bearbeiten?id=ps0');
 	await startEditing(page);
 	await expect(page.getByRole('heading', { name: 'Einheit bearbeiten' })).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Satz 1 · 60\s*kg × \d+: ändern, Beinpresse$/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Satz 1 · 60\s*kg × \d+( · [^:]+)?: ändern, Beinpresse$/ })).toBeVisible();
 	await settle(page);
 	// ohne Änderung ist „Keine Änderungen“ gesperrt und neutral; mit Änderung genau eine Hauptaktion in der Leiste
 	checkView(await firstView(page), { name: 'Bearbeiten' });
