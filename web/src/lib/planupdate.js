@@ -47,7 +47,7 @@ export const MIN_SETS = 2; // [1] mindestens 2 Sätze je Übung
 export const FOCUS_SETS = 10; // [1][9] etwa 10 Sätze je Schwerpunkt
 export const FOCUS_ITEM_MAX = 3; // +1 Satz bis 3 je Übung wie die Schwerpunkt-Schleife im Planvorschlag
 export const OVER_SETS = 20; // [1] über etwa 20 Sätze je Muskel
-export const GROUP_MIN = 4; // [11] mindestens 4 Sätze je Gruppe und Woche
+export const GROUP_MIN = 4; // [11] mindestens 4 Sätze je Muskelgruppe und Woche
 export const STAG_SESSIONS = 4; // wie Tipp stagnation
 export const STAG_DAYS = 21;
 export const STAG_ITEM_MAX = 4; // +1 Satz höchstens bis 4 (G)
@@ -723,7 +723,7 @@ function s14(c) {
 	hits.length = 0;
 	hits.push(...open);
 	if (!hits.length) return [];
-	const note = `Gezählt werden Arbeitssätze, Hauptmuskel 1, weitere Muskeln 0,5. Als Mindestmaß gelten ${GROUP_MIN} Sätze je Gruppe und Woche, bei einem Schwerpunkt ${FOCUS_SETS}.`;
+	const note = `Gezählt werden Arbeitssätze, Hauptmuskel 1, weitere Muskeln 0,5. Als Mindestmaß gelten ${GROUP_MIN} Sätze je Muskelgruppe und Woche, bei einem Schwerpunkt ${FOCUS_SETS}.`;
 	const sources = [11, 1, 9, 'G'];
 	if (hits.length === 1) {
 		const { g, plan, vals, low, min } = hits[0];

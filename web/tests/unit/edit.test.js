@@ -456,6 +456,7 @@ test('Leseansicht (L-V02): Kopf zählt Arbeitssätze, Liste nur mit Aufwärm- od
 
 // ---------- L-E24: Satz ändern und Übung tauschen ----------
 import { swapExercise, setErrors, setTileText } from '../../src/lib/edit.js';
+import { loadRefOf, volumeFactor } from '../../src/lib/loadRef.js';
 
 test('L-E24: Übung tauschen ändert nur die Übung der Sätze (ein Update je Satz, gleiche IDs, alte Clients unberührt)', () => {
 	const original = serverToForm(server, catalog);
@@ -484,6 +485,20 @@ test('L-E24: Tausch auf eine Übung der Einheit hängt die Sätze an, set_no lä
 	const ops = buildChanges('s1', serverToForm(server, catalog), form, exIdByKey).filter((o) => o.id === 'l3');
 	assert.equal(ops[0].data.exercise, exId('bp'));
 	assert.equal(ops[0].data.set_no, n + 1);
+});
+
+test('Gegenprüfung F3: Tausch übernimmt den Gewichtsbezug der neuen Übung (Volumen mit ihrem Faktor)', () => {
+	const form = serverToForm(server, catalog);
+	const i = form.exercises.findIndex((e) => e.key === 'lz');
+	const db = catalog.exercises.find((e) => loadRefOf(e) === 'per_dumbbell' && !form.exercises.some((x) => x.key === e.key));
+	assert.ok(db, 'Kurzhantel-Übung im Katalog');
+	const before = form.exercises[i].ref;
+	assert.notEqual(before, 'per_dumbbell');
+	const vol = (f) => volumeOf({ ...f, exercises: [f.exercises[i]] });
+	const v0 = vol(form);
+	swapExercise(form, i, db);
+	assert.equal(form.exercises[i].ref, 'per_dumbbell');
+	assert.equal(vol(form), Math.round((v0 / volumeFactor(before)) * volumeFactor('per_dumbbell')));
 });
 
 test('L-E24: Tausch auf eine Zeit-Übung behält Gewicht und Wdh (Erfassung nach den gespeicherten Werten)', () => {

@@ -5,6 +5,7 @@ import { readWait, hiddenIds, deletedHere, pendingDeletes, WAIT_KEY } from '../.
 import { scheduleDelete } from '../../src/lib/deleteWait.js';
 import { buildActivities, knownEntries } from '../../src/lib/stats.js';
 import { readDraft, writeDraft, clearDraft, pruneDrafts, draftText, DRAFT_MAX_AGE } from '../../src/lib/editDraft.js';
+import { readFileSync } from 'node:fs';
 import { backOf, withFrom, START_SHEET_HREF } from '../../src/lib/backTarget.js';
 import { STORAGE } from '../../src/lib/storageInfo.js';
 
@@ -51,6 +52,9 @@ test('Herkunft (L-V03): von= nennt Ziel und Text, sonst Verlauf; Speicherorte st
 	assert.equal(backOf('?von=boese').href, '/verlauf?tab=einheiten');
 	assert.equal(withFrom('/einheiten/bearbeiten?id=1', 'plan'), '/einheiten/bearbeiten?id=1&von=plan');
 	assert.equal(withFrom('/x', 'unbekannt'), '/x');
+	// Gegenprüfung F10: „Alte Einträge prüfen“ in den Einstellungen führt dorthin zurück, Akkordeon offen über den Anker
+	assert.deepEqual(backOf('?id=1&von=einstellungen'), { key: 'einstellungen', href: '/einstellungen#scheiben', text: 'Einstellungen' });
+	assert.match(readFileSync(new URL('../../src/routes/einstellungen/+page.svelte', import.meta.url), 'utf8'), /<LoadRefReview [^>]*von="einstellungen"/);
 	assert.equal(START_SHEET_HREF, '/?starten');
 	const keys = STORAGE.map((i) => i.key);
 	assert.ok(keys.includes('tl-edit-draft:') && keys.includes('tl-delete-wait'));

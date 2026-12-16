@@ -185,7 +185,7 @@ export function validate(form, now = Date.now(), { backfill = false } = {}) {
 		if (backfill && cardioEmpty(c)) return;
 		const m = num(c.minutes);
 		// L-E40: Minuten nie aus dem Plan vorbelegt; fehlen sie, fragt das Feld nach der echten Dauer
-		if (!(m > 0 && m <= LIMIT.minutes)) err[`minutes.${i}`] = String(c.minutes ?? '').trim() === '' && c.plannedMin ? `Wie viele Minuten warst du unterwegs? Geplant waren ${c.plannedMin}.` : `1–${LIMIT.minutes} min`;
+		if (!(m > 0 && m <= LIMIT.minutes)) err[`minutes.${i}`] = String(c.minutes ?? '').trim() === '' && c.plannedMin ? `Wie viele Minuten warst du unterwegs? Geplant waren ${c.plannedMin}\u00a0min.` : `1–${LIMIT.minutes} min`;
 	});
 	return err;
 }
@@ -385,6 +385,7 @@ export function swapExercise(form, i, next) {
 	const at = form.exercises.findIndex((x) => x.key === next.key);
 	if (at >= 0) {
 		const target = form.exercises[at];
+		if (!target.ref) target.ref = loadRefOf(next);
 		target.sets.push(...ex.sets.map((s) => ({ ...s })));
 		target.tracking = recordedTracking(target.tracking, target.sets.map((s) => ({ kg: num(s.kg), reps: num(s.reps), seconds: num(s.seconds) })));
 		form.exercises.splice(i, 1);
@@ -393,6 +394,7 @@ export function swapExercise(form, i, next) {
 	ex.key = next.key;
 	ex.name = next.name || next.key;
 	ex.tracking = recordedTracking(trackingOf(next), raw);
+	ex.ref = loadRefOf(next); // Gewichtsbezug der neuen Übung (Volumen, Feldbeschriftung)
 	return i;
 }
 

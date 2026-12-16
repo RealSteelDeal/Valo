@@ -95,7 +95,7 @@
 
 <BottomSheet open={!!exKey} {onclose} {dirty} title="Alte Einträge prüfen" class="lrsheet">
 	{#if ex && choices}
-		<p class="lead"><b>{ex.name}</b>: Seit dem 16.12. steht am Feld „{unitWord}“. Wie hast du die Gewichte davor gemeint?</p>
+		<p class="lead"><b>{ex.name}</b>: Bis zum 16.12. stand am Feld nur „kg“, jetzt „{unitWord}“. Wie hast du die Gewichte bis dahin gemeint?</p>
 		{#if rows.length}
 			<ul class="rows">
 				{#each rows as r (r.id)}

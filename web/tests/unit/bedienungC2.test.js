@@ -100,7 +100,7 @@ test('L-E18: Gerät vorbelegt wie beim Nachtragen (Routine und Rolle, tl-cardio-
 test('L-E40: Minuten beim Nachtragen leer, Speichern ohne Minuten fragt am Feld', () => {
 	const form = { started: '2026-12-10T10:00', duration_min: '40', exercises: [], cardio: [{ device: 'laufen', minutes: '', plannedMin: 40, avg_hr: '142' }] };
 	const err = validate(form, Date.parse('2026-12-10T12:00:00Z'), { backfill: true });
-	assert.equal(err['minutes.0'], 'Wie viele Minuten warst du unterwegs? Geplant waren 40.');
+	assert.equal(err['minutes.0'], 'Wie viele Minuten warst du unterwegs? Geplant waren 40\u00a0min.');
 });
 
 test('L-E40: Ø Puls bei sonstigen Aktivitäten (30–230 /min), 0 = keine Angabe', () => {
@@ -159,4 +159,16 @@ test('L-E38: nach über 14 Tagen Pause nicht steigern, erst mit dem letzten Gewi
 	assert.equal(breakHold({ ...h, assisted: true }, 30).type, undefined);
 	assert.match(src('routes/einheit/+page.svelte'), /Nach \$\{h\.weeks\} Wochen Pause: erst mit/);
 	assert.match(src('routes/einheit/+page.svelte'), /allgemeines Trainingswissen, nicht fachlich geprüft/);
+});
+
+test('Wortliste (Gegenprüfung F11): „Sätze je Muskelgruppe“, nie „Sätze je Gruppe“ in Texten der App', async () => {
+	const { readdirSync, readFileSync: read } = await import('node:fs');
+	const root = new URL('../../src/', import.meta.url);
+	const files = readdirSync(root, { recursive: true }).filter((f) => /\.(js|svelte)$/.test(f));
+	const hits = [];
+	for (const f of files) {
+		const lines = read(new URL(f, root), 'utf8').split('\n');
+		lines.forEach((l, i) => { if (/je Gruppe und Woche|pro Woche je Gruppe|['"`>]Sätze je Gruppe/.test(l) && !/^\s*(\/\/|\*|<!--)/.test(l)) hits.push(`${f}:${i + 1}`); });
+	}
+	assert.deepEqual(hits, []);
 });

@@ -3,14 +3,14 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	ADD_SETS, ADD_REST, addedId, openEdits, addEntry, splitEntry, withAdded, withPairs, restOf, pairCandidate, traceEdits, editsLine, takeChanges
+	ADD_SETS, ADD_REST, addedId, openEdits, addEntry, splitEntry, withAdded, withPairs, restOf, pairCandidate, traceEdits, editsLine, takeChanges, planWithAdded, stripAdded, takeLine, removeText
 } from '../../src/lib/liveEdit.js';
 import { planTrace } from '../../src/lib/plantrace.js';
 import { applyChanges } from '../../src/lib/planupdate.js';
 import { sessionProgress } from '../../src/lib/progress.js';
 import { homeAvailable, HOME_GEAR, gearAvailable } from '../../src/lib/gear.js';
 import { swapSuggestions } from '../../src/lib/swap.js';
-import { MAP_KEYS } from '../../src/lib/liveMerge.js';
+import { MAP_KEYS, mergeLive } from '../../src/lib/liveMerge.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 
 // Spontane Änderungen in der laufenden Einheit (Paket C1: L-E09, L-E11, L-E12, L-E13, L-E39)
@@ -226,4 +226,74 @@ test('L-E21: Zeile unter „Einheit fortsetzen“ und Text zum Ende anderswo', a
 	assert.equal(endedText({ device: 'iPhone', own: 'iPad', at: '16:41', saved: true }), 'Auf deinem iPhone um 16:41 gespeichert.');
 	assert.equal(endedText({ device: 'iPad', own: 'iPad', at: '16:41', saved: false }), 'Auf deinem anderen iPad um 16:41 verworfen.');
 	assert.equal(endedText({}), 'Auf einem anderen Gerät gespeichert oder verworfen.');
+});
+
+// Gegenprüfung F2: Ein älterer App-Stand übernimmt die laufende Einheit (liveSync), kennt `s.added` nicht und speichert
+// nur über die Plan-Kopie (`s.plan.blocks` und `s.sets[itemId]`). Hinzugefügte und nach Satz 1 getauschte Übungen stehen
+// deshalb auch dort, ohne dass die App sie doppelt zeigt.
+test('planWithAdded: älterer Stand speichert über die Plan-Kopie alle Sätze, die App zeigt nichts doppelt', () => {
+	const set = (kg) => ({ kg, reps: 10 });
+	const s = {
+		plan: { name: 'A', blocks: blocks() },
+		added: {
+			ia: { key: 'bi', block: 'kraft', after: 'k1', sets: 3, reps: '10–12', rest: 90, at: 1 },
+			// Tausch nach Satz 1: k2 behält 1 Satz, die neue Übung übernimmt die offenen 2
+			ib: { ...splitEntry(blocks()[1].items[1], byKey.ru, 1, { at: 2 }) }
+		},
+		sets: { k1: [set(50), set(50)], k2: [set(30)], ia: [set(10), set(10)], ib: [set(40), set(40)] }
+	};
+	s.plan = planWithAdded(s.plan, s.added, byKey);
+	// so speichert ein älterer Stand: je Item der Plan-Kopie die erfassten Sätze
+	const oldSave = s.plan.blocks.flatMap((b) => b.items).filter((it) => it.type === 'sets').flatMap((it) => (s.sets[it.id] || []).map((x) => ({ key: it.key, ...x })));
+	const all = Object.values(s.sets).reduce((a, l) => a + l.length, 0);
+	assert.equal(oldSave.length, all);
+	assert.deepEqual(oldSave.filter((x) => x.key === 'bi').length, 2);
+	assert.deepEqual(oldSave.filter((x) => x.key === 'ru').length, 2);
+	// das alte Item behält in der Plan-Kopie seine geplanten Sätze (Rückgängig stellt nichts wieder her)
+	assert.equal(s.plan.blocks[1].items.find((x) => x.id === 'k2').sets, 3);
+	// die App: Plan-Kopie ohne die hinzugefügten Items, `s.added` darüber – jede Übung einmal, Tausch kürzt k2
+	const shown = withAdded(s.plan.blocks, s.added, byKey)[1].items;
+	assert.deepEqual(shown.map((x) => x.id), ['k1', 'ia', 'k2', 'ib', 'k3']);
+	assert.equal(shown.find((x) => x.id === 'k2').sets, 1);
+	// Rückgängig: aus `s.added` und der Plan-Kopie weg
+	delete s.added.ia;
+	s.plan = planWithAdded(s.plan, s.added, byKey);
+	assert.deepEqual(s.plan.blocks[1].items.map((x) => x.id), ['k1', 'k2', 'ib', 'k3']);
+	assert.deepEqual(stripAdded(s.plan.blocks)[1].items.map((x) => x.id), ['k1', 'k2', 'k3']);
+	// die Spur zählt Items der Plan-Kopie mit `added` nicht als Plan (kein Tausch eines hinzugefügten Items als Plan-Tausch)
+	const tr = planTrace({ ...s, swaps: { ib: 'bp' } });
+	assert.deepEqual(tr.swaps, [{ item: 'k2', from: 'lz', to: 'ru' }]);
+});
+
+test('mergeLive: beide Geräte fügen ohne Netz je eine Übung hinzu → keine Rückfrage, beide in der Plan-Kopie', () => {
+	const base = { plan: { name: 'A', blocks: blocks() }, added: {} };
+	const a = { key: 'bi', block: 'kraft', after: 'k1', sets: 3, reps: '10–12', rest: 90, at: 1 };
+	const b = { key: 'tr', block: 'kraft', after: 'k3', sets: 3, reps: '10–12', rest: 90, at: 2 };
+	const local = { added: { ia: a }, plan: planWithAdded(base.plan, { ia: a }, byKey) };
+	const remote = { added: { ib: b }, plan: planWithAdded(base.plan, { ib: b }, byKey) };
+	const m = mergeLive(base, local, remote);
+	assert.deepEqual(m.conflicts, []);
+	assert.deepEqual(Object.keys(m.state.added).sort(), ['ia', 'ib']);
+	assert.deepEqual(m.state.plan.blocks[1].items.map((x) => x.id), ['k1', 'ia', 'k2', 'k3', 'ib']);
+	assert.deepEqual(m.state.plan, planWithAdded(base.plan, m.state.added, byKey));
+	// anderes am Plan geändert (z. B. Name) bleibt eine echte Frage
+	const m2 = mergeLive(base, { ...local, plan: { ...local.plan, name: 'B' } }, { ...remote, plan: { ...remote.plan, name: 'C' } });
+	assert.deepEqual(m2.conflicts, ['plan']);
+});
+
+test('takeLine (Gegenprüfung F4): Vorschau mit Wiederholungen, Zeit-Übungen mit s, Pause m:ss', () => {
+	const time = exercises.find((e) => e.tracking === 'time');
+	assert.equal(takeLine({ exercise: 'lz', sets: 3, reps: '10–12', rest: 90 }, byKey.lz), `${byKey.lz.name} · 3\u00a0×\u00a010–12 · Pause 1:30`);
+	assert.equal(takeLine({ exercise: time.key, sets: 2, reps: '30–45', rest: 0 }, time), `${time.name} · 2\u00a0×\u00a030–45\u00a0s`);
+	assert.equal(takeLine({ exercise: 'weg', sets: 3, reps: '', rest: 60 }, undefined), 'weg · 3\u00a0Sätze · Pause 1:00');
+});
+
+test('removeText (Gegenprüfung F8): geänderte Routinen werden genannt, nie „Aus 0 Routinen“', () => {
+	assert.equal(removeText({ mode: 'remove', n: 2 }), 'Aus 2 Routinen entfernt');
+	assert.equal(removeText({ mode: 'replace', n: 1 }), 'Aus 1 Routine ersetzt');
+	assert.equal(removeText({ mode: 'remove', n: 0, changed: ['Kraft A'] }), '„Kraft A“ hat sich inzwischen geändert – nichts entfernt');
+	assert.equal(removeText({ mode: 'remove', n: 1, changed: ['Kraft A', 'Kraft B'] }), 'Aus 1 Routine entfernt; 2 Routinen haben sich inzwischen geändert');
+	assert.equal(removeText({ mode: 'replace', n: 0 }), 'In keiner Routine ersetzt');
+	assert.equal(removeText({ mode: 'none', n: 0 }), 'Steht unter „Lieber nicht“');
+	for (const n of [0, 1, 2]) assert.doesNotMatch(removeText({ mode: 'remove', n, changed: ['X'] }), /Aus 0/);
 });

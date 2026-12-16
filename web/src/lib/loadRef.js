@@ -30,6 +30,9 @@ export function loadLabel(ex, tracking) {
 	return { per_dumbbell: 'Gewicht je Hantel', total: 'Gewicht mit Stange', added: 'Zusatzgewicht', assist: 'Gegengewicht' }[ref] || '';
 }
 
+/** Beschriftung des Gewichtsfelds eines Drop-Satzes (DropForm): „Gewicht je Hantel (kg)“, „Gegengewicht (kg)“, sonst „Gewicht (kg)“. */
+export const dropLabel = (ex, tracking) => `${loadLabel(ex, tracking) || 'Gewicht'} (kg)`;
+
 /** Standardschritt je Bezug (G, von der App festgelegt): je Hantel 2 kg, Kettlebell 4 kg, sonst 2,5 kg. */
 export function defaultStepFor(ex, tracking) {
 	if (loadRefOf(ex, tracking) === 'per_dumbbell') return 2;

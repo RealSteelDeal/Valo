@@ -11,7 +11,7 @@
 	import { holder } from './gesture.js';
 	import { live } from './live.svelte.js';
 	import { liveSync, resolveConflict, snoozeConflict, ownDevice } from './liveSync.svelte.js';
-	import { conflictText, clockOf, endedText } from './liveMerge.js';
+	import { conflictText, clockOf, endedText, endedTitle } from './liveMerge.js';
 
 	let busy = $state(false);
 	const keep = holder();
@@ -50,7 +50,7 @@
 	{/if}
 </BottomSheet>
 
-<BottomSheet open={!!gone && !c} onclose={leave} title={gone?.saved === false ? 'Einheit schon verworfen' : 'Einheit schon gespeichert'} class="tl-confirm">
+<BottomSheet open={!!gone && !c} onclose={leave} title={endedTitle(gone?.saved)} class="tl-confirm">
 	{#if goneView}
 		<p class="text">{goneView.text}</p>
 		<button class="primary" onclick={leave}>Zur Startseite</button>

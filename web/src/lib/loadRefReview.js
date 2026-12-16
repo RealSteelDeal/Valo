@@ -1,5 +1,5 @@
-// „Alte Einträge prüfen“ (L-E05, Muster M-08): Seit dem 16. 12. 2026 steht der Gewichtsbezug am Feld („kg je Hantel“,
-// „kg mit Stange“). Davor eingetragene Gewichte können anders gemeint gewesen sein (z. B. beide Kurzhanteln zusammen).
+// „Alte Einträge prüfen“ (L-E05, Muster M-08): Seit dem Ausrollen am 16. 12. 2026 steht der Gewichtsbezug am Feld („kg je
+// Hantel“, „kg mit Stange“). Bis einschließlich 16. 12. eingetragene Gewichte können anders gemeint gewesen sein (z. B. beide Kurzhanteln zusammen).
 // Keine Datenmigration (sie trüge Werte eines Kontos ins Repo und passt nicht zu mehreren Konten): Die App zeigt die
 // alten Einträge je Übung, der Nutzer entscheidet je Tag, korrigiert wird über den Bearbeiten-Weg (edit.js).
 // Rein bis auf nichts: kein Zugriff auf Netz oder Speicher.
@@ -9,7 +9,7 @@ import { isWork } from './sets.js';
 import { num, numIn } from './edit.js';
 import { plateDefault } from './plates.js';
 
-/** Ab diesem Tag (Ortszeit) stand der Bezug am Feld; ältere Einträge gelten als „alt“. */
+/** Einträge vor diesem Zeitpunkt (17. 12. 2026, 0 Uhr Ortszeit), also bis einschließlich 16. 12. (Tag des Ausrollens), gelten als „alt“. */
 export const REVIEW_BEFORE = new Date(2026, 11, 17).getTime();
 /** Bezüge, deren Wort sich geändert hat (vorher nur „kg“). */
 export const REVIEW_REFS = ['per_dumbbell', 'total'];

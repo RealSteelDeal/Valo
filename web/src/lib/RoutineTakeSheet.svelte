@@ -6,7 +6,7 @@
 	import NetOnly from './NetOnly.svelte';
 	import PencilLine from '@lucide/svelte/icons/pencil-line';
 	import { net } from './net.svelte.js';
-	import { openEdits, takeChanges } from './liveEdit.js';
+	import { openEdits, takeChanges, takeLine } from './liveEdit.js';
 	import { saveRoutineChanges } from './planActions.js';
 	import { createRoutine } from './routine.js';
 	import { failReason } from './safeSend.js';
@@ -18,7 +18,7 @@
 	 */
 	let { open = false, routine = null, edits = [], asCopy = false, templates = [], exercises = [], ondone, onclose } = $props();
 
-	const exName = $derived(Object.fromEntries(exercises.map((e) => [e.key, e.name])));
+	const exByKey = $derived(Object.fromEntries(exercises.map((e) => [e.key, e])));
 	const view = $derived(open && routine ? openEdits(routine, edits, exercises) : { edits: [], routine: null, marks: {} });
 	let copy = $state(false);
 	let name = $state('');
@@ -73,7 +73,7 @@
 								{#each b.items as it (it.id)}
 									{@const m = view.marks[it.id]}
 									<li class="pi" class:chg={!!m} data-changed={m ? '' : undefined}>
-										<span>{#if it.group}<span class="grp">{it.group}</span>{/if}{exName[it.exercise] || it.exercise}{' · '}{it.sets}{' '}×{#if Number(it.rest)}{' · '}Pause {Math.floor(it.rest / 60)}:{String(it.rest % 60).padStart(2, '0')}{/if}</span>
+										<span>{#if it.group}<span class="grp">{it.group}</span>{/if}{takeLine(it, exByKey[it.exercise])}</span>
 										{#if m}<small><PencilLine aria-hidden="true" />{m.join(', ')}</small>{/if}
 									</li>
 								{/each}

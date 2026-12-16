@@ -74,8 +74,8 @@
 	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions } from '$lib/swap.js';
 	import { homeAvailable } from '$lib/gear.js';
-	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, editsLine } from '$lib/liveEdit.js';
-	import { loadLabel, loadUnit, defaultStepFor, loadRefOf, volumeFactor } from '$lib/loadRef.js';
+	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, editsLine, planWithAdded, stripAdded, removeText } from '$lib/liveEdit.js';
+	import { loadLabel, loadUnit, defaultStepFor, loadRefOf, volumeFactor, dropLabel } from '$lib/loadRef.js';
 	import { suspiciousSet } from '$lib/suspicious.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
@@ -147,7 +147,7 @@
 	let histFor = $state(null); // { key, name, note, list }
 	// Sheets blenden animiert aus: Inhalt bis zum Ende mit dem letzten Wert zeigen.
 	const keepEdit = holder(), keepHist = holder(), keepSwap = holder(), keepMenu = holder(), keepDrop = holder(), keepPlate = holder(), keepMore = holder(), keepPlus = holder();
-	let dropFor = $state(null); // Drop-Satz erfassen/ändern: { it, i (Arbeitssatz), j?, title, name, kg, reps, failure, assisted, edit }
+	let dropFor = $state(null); // Drop-Satz erfassen/ändern: { it, i (Arbeitssatz), j?, title, name, kg, reps, failure, label, step, edit }
 	let plateFor = $state(null); // Scheiben-Sheet: { it, name, kg, setup }
 	// Übungskarte (Verschlanken N18): ⋯ „Mehr zu …“ (Hilfe, Verlauf und Notiz, Scheiben, Gewichtsschritt) und „+“ am Satzraster
 	let moreFor = $state(null); // Item
@@ -602,7 +602,7 @@
 	function plusDrop() {
 		const it = plusFor.it;
 		const d = dropStart(it);
-		plusFor = { ...plusFor, drop: { kg: d.kg, reps: d.reps, assisted: d.assisted, step: d.step }, i: d.i };
+		plusFor = { ...plusFor, drop: { kg: d.kg, reps: d.reps, label: dropLabel(exByKey[it.key] ?? it, it.tracking), step: d.step }, i: d.i };
 	}
 	function plusSaveDrop(v) {
 		const { it, i } = plusFor;
@@ -639,7 +639,7 @@
 	// L-E12: Abweichungen der beendeten Einheit in die eigene Routine übernehmen (Vorschau im RoutineTakeSheet)
 	const takeRoutine = $derived(s?.ended && plan?.tplId ? routines(catalog.templates).find((t) => t.id === plan.tplId && isOwnRoutine(t)) || null : null);
 	let takeTick = $state(0); // der Katalog ist nicht reaktiv: nach dem Übernehmen neu prüfen
-	const takeEdits = $derived(takeTick >= 0 && takeRoutine ? openEdits(takeRoutine, traceEdits(planTrace($state.snapshot(s)), plan.blocks, (k) => exByKey[k]?.name || k), catalog.exercises).edits : []);
+	const takeEdits = $derived(takeTick >= 0 && takeRoutine ? openEdits(takeRoutine, traceEdits(planTrace($state.snapshot(s)), stripAdded(plan.blocks), (k) => exByKey[k]?.name || k), catalog.exercises).edits : []);
 	let takeOpen = $state(false);
 	function tookRoutine({ kind, name, undo }) {
 		takeOpen = false;
@@ -665,6 +665,7 @@
 		removeBusy = true;
 		removeErr = '';
 		const undos = [];
+		const changed = []; // Routine hat sich inzwischen geändert (schon ohne die Übung): nichts übernommen
 		try {
 			for (const { r, hits } of ownWith(key)) {
 				const edits = hits.map((h) => (mode === 'replace' ? { type: 'swap', blockId: h.blockId, itemId: h.itemId, from: key, to } : { type: 'remove', blockId: h.blockId, itemId: h.itemId, from: key }));
@@ -673,6 +674,7 @@
 				if (res.ok) undos.push(res.undo);
 				else if (res.reason === 'draft') throw new Error(`„${r.name}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`);
 				else if (res.reason === 'invalid') throw new Error(`„${r.name}“ wäre danach leer – die Routine im Plan bearbeiten.`);
+				else changed.push(r.name);
 			}
 			if (dislike) {
 				const before = $state.snapshot(coachV) || {};
@@ -693,7 +695,7 @@
 		if (today === 'swap') swap(it, to);
 		else if (today === 'drop') { if (!s.skip) s.skip = {}; s.skip[it.id] = true; persist(); }
 		const n = undos.length - (dislike ? 1 : 0);
-		showToast(mode === 'none' ? 'Steht unter „Lieber nicht“' : `${n === 1 ? 'Aus 1 Routine' : `Aus ${n} Routinen`} ${mode === 'replace' ? 'ersetzt' : 'entfernt'}`, async () => {
+		showToast(removeText({ mode, n, changed }), async () => {
 			if (today === 'swap') swap(it, null);
 			else if (today === 'drop') undrop(it);
 			for (const u of undos.reverse()) await u().catch(() => {});
@@ -829,6 +831,11 @@
 		persist();
 		if (swapFor) swapList = suggestFor(swapFor);
 	}
+	// Hinzugefügte Übungen zusätzlich in die Plan-Kopie (liveEdit.js planWithAdded): Ein älterer App-Stand, der die laufende
+	// Einheit übernimmt, kennt `s.added` nicht und speichert sonst ihre Sätze nicht mit.
+	function syncAdded() {
+		s.plan = planWithAdded($state.snapshot(s.plan), $state.snapshot(s.added) || {}, exByKey);
+	}
 	// Tausch nach dem ersten Satz (L-E09): Rückfrage im Sheet, dann neue Übung für die offenen Sätze direkt dahinter
 	let swapAsk = $state(null); // { it, key, n }
 	const keepSwapAsk = holder();
@@ -841,12 +848,13 @@
 		if (!s.added) s.added = {};
 		const id = addedId(s.added);
 		s.added[id] = splitEntry(it, ex, n);
+		syncAdded();
 		const ni = items.find((x) => x.id === id);
 		if (ni) ensureInput(ni.key, ni.reps, ni.tracking);
 		persist();
 		const i = steps.findIndex((st) => st.items.some((x) => x.id === id));
 		if (i >= 0 && i !== stepIdx) go(i);
-		showToast(`Weiter mit ${shortName(ex.name)}`, () => { delete s.added[id]; persist(); });
+		showToast(`Weiter mit ${shortName(ex.name)}`, () => { delete s.added[id]; syncAdded(); persist(); });
 	}
 	// L-E09: Übung hinzufügen – als neuer Schritt nach dem aktuellen, im aktuellen bzw. nächsten Kraft-Block
 	let addOpen = $state(false);
@@ -882,6 +890,7 @@
 		if (!s.added) s.added = {};
 		const id = addedId(s.added);
 		s.added[id] = addEntry(ex, t);
+		syncAdded();
 		const ni = items.find((x) => x.id === id);
 		if (ni) ensureInput(ni.key, ni.reps, ni.tracking);
 		persist();
@@ -889,6 +898,7 @@
 		if (i >= 0) go(i);
 		showToast(`${shortName(ex.name)} hinzugefügt`, () => {
 			delete s.added[id];
+			syncAdded();
 			if (s.sets[id]) delete s.sets[id];
 			s.step = Math.min(stepIdx, steps.length - 1);
 			persist();
@@ -1456,7 +1466,7 @@
 	function editDrop(it, i, j) {
 		const d = s.sets[it.id][i].drops[j];
 		editSet = null;
-		dropFor = { it, i, j, title: `Drop-Satz ${j + 1} ändern`, name: it.name, kg: kgIn(d.kg), reps: String(d.reps), failure: !!d.failure, assisted: it.tracking === 'assisted', step: stepOf(it.key), edit: true };
+		dropFor = { it, i, j, title: `Drop-Satz ${j + 1} ändern`, name: it.name, kg: kgIn(d.kg), reps: String(d.reps), failure: !!d.failure, label: dropLabel(exByKey[it.key] ?? it, it.tracking), step: stepOf(it.key), edit: true };
 	}
 	function saveDrop(v) {
 		const { it, i, j, edit } = dropFor;

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
@@ -21,6 +22,14 @@ test('L-E05: nur Einträge vor dem Stichtag, neueste zuerst, Gewichte der Arbeit
 	assert.equal(rows[0].text, '32 kg · 30 kg (3 Sätze)');
 	assert.equal(rows[1].pending, true);
 	assert.ok(REVIEW_BEFORE > Date.parse('2026-12-16T22:00:00Z') && REVIEW_BEFORE <= Date.parse('2026-12-16T23:00:00Z'));
+	// Gegenprüfung F7: Grenze und Texte nennen denselben Tag – der 16.12. (Ausrollen) zählt noch als alt
+	const d = new Date(REVIEW_BEFORE - 1);
+	assert.equal(`${d.getDate()}.${d.getMonth() + 1}.`, '16.12.');
+	for (const f of ['../../src/lib/LoadRefReview.svelte', '../../src/routes/einstellungen/+page.svelte']) {
+		const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+		assert.match(src, /Bis zum 16\.12\. stand am/);
+		assert.doesNotMatch(src, /Seit dem 16\.12\./);
+	}
 });
 
 test('L-E05: Wahl je Bezug, Wortliste (je Hantel, mit Stange, nie „je Hand“)', () => {

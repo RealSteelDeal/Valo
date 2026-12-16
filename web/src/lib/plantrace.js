@@ -57,8 +57,9 @@ const int = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
  * nach Zeitbudget (plan.budget.skip) und eigener Wahl; Tausch nur, wenn die Übung tatsächlich eine andere ist.
  */
 export function planTrace(s) {
-	const plan = s?.plan;
-	if (!plan || !Array.isArray(plan.blocks)) return null;
+	if (!s?.plan || !Array.isArray(s.plan.blocks)) return null;
+	// hinzugefügte Übungen stehen für ältere App-Stände auch in der Plan-Kopie (`added: true`, liveEdit.js): kein Plan
+	const plan = { ...s.plan, blocks: s.plan.blocks.map((b) => ({ ...b, items: (b.items || []).filter((x) => !x?.added) })) };
 	const trace = { v: PLAN_TRACE_VERSION };
 	if (okId(plan.rv)) trace.rv = plan.rv;
 	const blockIds = new Set(plan.blocks.map((b) => b.id));

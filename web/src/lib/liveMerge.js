@@ -34,6 +34,28 @@ export function same(a, b) {
 	return ka.length === kb.length && ka.every((k) => same(a[k], b[k]));
 }
 
+/**
+ * Plan-Kopie ohne die hinzugefügten Übungen (L-E09, `added: true`): Sie stehen dort nur für ältere App-Stände, die
+ * `s.added` nicht kennen; Quelle bleibt `s.added` (liveEdit.js).
+ */
+export const stripAdded = (blocks) => (Array.isArray(blocks) ? blocks.map((b) => (b?.items?.some((x) => x?.added) ? { ...b, items: b.items.filter((x) => !x?.added) } : b)) : blocks);
+const planCore = (p) => (isObj(p) && Array.isArray(p.blocks) ? { ...p, blocks: stripAdded(p.blocks) } : p);
+
+/** Hinzugefügte Items (aus beiden Ständen) wieder in die Plan-Kopie legen: hinter `after` bzw. ans Ende ihres Blocks. */
+function withAddedItems(plan, items) {
+	if (!items.length) return plan;
+	const blocks = plan.blocks.map((b) => ({ ...b, items: [...(b.items || [])] }));
+	for (const it of items) {
+		const b = blocks.find((x) => x.id === it.block) || blocks.at(-1);
+		if (!b) continue;
+		let i = it.after ? b.items.findIndex((x) => x.id === it.after) : -1;
+		if (it.after && i < 0) i = b.items.length - 1;
+		while (b.items[i + 1]?.added && b.items[i + 1].after === it.after) i++;
+		b.items.splice(i + 1, 0, it);
+	}
+	return { ...plan, blocks };
+}
+
 function pick3(base, local, remote) {
 	if (same(local, base)) return { v: remote };
 	if (same(remote, base) || same(local, remote)) return { v: local };
@@ -60,6 +82,19 @@ export function mergeLive(base, local, remote, { prefer = null, remoteNewer = tr
 	for (const k of keys) {
 		const l = local?.[k], r = remote?.[k], o = b[k];
 		if (DEVICE_ONLY.has(k)) { if (l !== undefined) out[k] = l; continue; }
+		// Plan-Kopie: ohne die hinzugefügten Übungen vergleichen (die führt `added` je Item zusammen), sonst fragte die
+		// App, wenn beide Geräte ohne Netz je eine Übung hinzufügen; sie kommen unten wieder hinein.
+		if (k === 'plan') {
+			const lc = planCore(l), rc = planCore(r);
+			const one = pick3(planCore(o), lc, rc);
+			if (!one.clash) {
+				if (one.v !== undefined) out.plan = one.v;
+				continue;
+			}
+			const v = take(k, false, lc, rc);
+			if (v !== undefined) out.plan = v;
+			continue;
+		}
 		const top = pick3(o, l, r);
 		if (!top.clash) { if (top.v !== undefined) out[k] = top.v; continue; }
 		if (MAP_KEYS.has(k) && (isObj(l) || l == null) && (isObj(r) || r == null)) {
@@ -75,6 +110,14 @@ export function mergeLive(base, local, remote, { prefer = null, remoteNewer = tr
 		}
 		const v = take(k, VOLATILE.has(k), l, r);
 		if (v !== undefined) out[k] = v;
+	}
+	if (isObj(out.plan) && Array.isArray(out.plan.blocks)) {
+		const seen = new Set();
+		const extra = [local?.plan, remote?.plan]
+			.flatMap((p) => (Array.isArray(p?.blocks) ? p.blocks.flatMap((b) => (b?.items || []).filter((x) => x?.added).map((x) => ({ ...x, block: x.block || b.id }))) : []))
+			.filter((x) => isObj(out.added) && out.added[x.id] && !seen.has(x.id) && seen.add(x.id))
+			.sort((a, b) => (Number(out.added[a.id]?.at) || 0) - (Number(out.added[b.id]?.at) || 0));
+		out.plan = withAddedItems(out.plan, extra);
 	}
 	return { state: out, conflicts };
 }
@@ -147,15 +190,28 @@ export function fromLine(from, s, { own = '', now = Date.now() } = {}) {
 	return { line, more: quiet ? `${More} ist vielleicht mehr eingetragen.` : '' };
 }
 
+/** Titel, wenn die Einheit anderswo endete: nach `saved` (unbekannt = „gespeichert“, wie bisher). */
+export const endedTitle = (saved) => (saved === false ? 'Einheit schon verworfen' : 'Einheit schon gespeichert');
+
 /** Texte des Konflikt-Sheets je Art (`both` | `ended` | `other`). */
 export function conflictText(kind, { device = '', own = '', at = '', name = '', saved = null } = {}) {
 	const from = fromDevice(device, own);
 	const on = onDevice(device, own);
 	const when = at ? ` (${at})` : '';
 	if (kind === 'ended') {
+		const first = saved == null ? `Diese Einheit wurde ${on}${when} gespeichert oder verworfen.` : endedText({ device, own, at, saved });
+		// dort verworfen: Es gibt keine gespeicherte Einheit, der etwas fehlen könnte, und keine zweite
+		if (saved === false) {
+			return {
+				title: endedTitle(saved),
+				text: `${first} Behältst du sie hier, speicherst du sie mit allen Sätzen von hier.`,
+				primary: 'Hier verwerfen',
+				secondary: 'Hier behalten'
+			};
+		}
 		return {
-			title: 'Einheit schon gespeichert',
-			text: `${saved == null ? `Diese Einheit wurde ${on}${when} gespeichert oder verworfen.` : endedText({ device, own, at, saved })} Was du hier seither eingetragen hast, fehlt dort. Behältst du sie hier, entsteht eine zweite Einheit mit allen Sätzen von hier.`,
+			title: endedTitle(saved),
+			text: `${first} Was du hier seither eingetragen hast, fehlt dort. Behältst du sie hier, entsteht eine zweite Einheit mit allen Sätzen von hier.`,
 			primary: 'Hier verwerfen',
 			secondary: 'Als zweite Einheit behalten'
 		};

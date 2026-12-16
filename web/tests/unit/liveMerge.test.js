@@ -164,3 +164,18 @@ test('mergeLive: Pulsgurt (hr) bleibt gerätegebunden', () => {
 	assert.deepEqual(r.conflicts, []);
 	assert.equal(dataChanged(base, local), false);
 });
+
+test('conflictText ended (Gegenprüfung F5): Titel und Text nach `saved`, wie das Sheet „schon beendet“', async () => {
+	const { endedTitle } = await import('../../src/lib/liveMerge.js');
+	const saved = conflictText('ended', { device: 'iPad', own: 'iPhone', at: '16:41', saved: true });
+	assert.equal(saved.title, 'Einheit schon gespeichert');
+	assert.match(saved.text, /^Auf deinem iPad um 16:41 gespeichert\. Was du hier seither eingetragen hast, fehlt dort\./);
+	assert.equal(saved.secondary, 'Als zweite Einheit behalten');
+	const gone = conflictText('ended', { device: 'iPad', own: 'iPhone', at: '16:41', saved: false });
+	assert.equal(gone.title, 'Einheit schon verworfen');
+	assert.match(gone.text, /^Auf deinem iPad um 16:41 verworfen\. Behältst du sie hier, speicherst du sie mit allen Sätzen von hier\.$/);
+	assert.doesNotMatch(gone.text, /gespeichert\.|zweite/);
+	assert.equal(gone.secondary, 'Hier behalten');
+	assert.equal(conflictText('ended', { device: 'iPad', own: 'iPhone' }).title, 'Einheit schon gespeichert');
+	for (const v of [true, false, null]) assert.equal(conflictText('ended', { saved: v }).title, endedTitle(v));
+});

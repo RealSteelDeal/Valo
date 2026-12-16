@@ -808,7 +808,7 @@
 				{#if reviewList.length}
 					<!-- L-E05: seit dem 16.12. steht der Bezug am Feld; ältere Gewichte je Übung prüfen und in der App korrigieren -->
 					<h4 class="tl-group-label">Alte Einträge prüfen</h4>
-					<p class="mute">Seit dem 16.12. steht am Gewicht, ob es je Hantel oder mit Stange gilt. Prüf, wie du es davor gemeint hast.</p>
+					<p class="mute">Bis zum 16.12. stand am Gewicht nur „kg“, jetzt auch, ob es je Hantel oder mit Stange gilt. Prüf, wie du es bis dahin gemeint hast.</p>
 					<ul class="prows" data-review-list>
 						{#each reviewList as r (r.key)}
 							<li><button type="button" class="gearrow" onclick={() => (reviewKey = r.key)}><span><b>{r.name}</b><small>{r.n === 1 ? '1 Tag' : `${r.n} Tage`} vor dem 17.12.</small></span><ChevronRight aria-hidden="true" /></button></li>
@@ -1012,7 +1012,7 @@
 <ConfirmSheet open={profGuard.open} title="{unsavedFieldsText(profErr)} Verwerfen?" confirmLabel="Eingabe verwerfen" cancelLabel="Korrigieren" onconfirm={profGuard.confirm} onclose={fixProfile} />
 
 <GearSheet open={!!gearFor} ex={gearFor} onclose={() => (gearFor = null)} />
-<LoadRefReview exKey={reviewKey} {catalog} entries={reviewEntries} von="verlauf" onsaved={reviewSaved} onclose={() => (reviewKey = '')} />
+<LoadRefReview exKey={reviewKey} {catalog} entries={reviewEntries} von="einstellungen" onsaved={reviewSaved} onclose={() => (reviewKey = '')} />
 <ExercisePicker open={gearPick} mode="replace" title="Übung einrichten" exercises={catalog.exercises.filter(gearable)} uid={pb.authStore.record?.id || ''} onpick={pickGear} onclose={() => (gearPick = false)} />
 
 <PasswordSheet open={pwOpen} {online} onclose={() => (pwOpen = false)} ondone={passwordDone} />

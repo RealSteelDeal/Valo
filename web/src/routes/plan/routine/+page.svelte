@@ -536,7 +536,7 @@
 	</header>
 	{#if errs.name}<p class="ferr top">Name: {errs.name}</p>{/if}
 	{#if vol || canSort}
-		<!-- Werkzeugzeile unter dem Kopf: „Sätze je Gruppe ›“ (Einfach 3.9; Zahlen, Tabelle und Hinweise im Sheet, ein
+		<!-- Werkzeugzeile unter dem Kopf: „Sätze je Muskelgruppe ›“ (Einfach 3.9; Zahlen, Tabelle und Hinweise im Sheet, ein
 		     Meiden-Hinweis bleibt als Schild sichtbar) und rechts „Sortieren“/„Fertig“ (N22) – im Kopf ließ er bei 360 px
 		     vom Namen nur „Ganzkörpe“ übrig -->
 		<div class="etools">
