@@ -414,7 +414,7 @@ test('U6 S8: Auslöser mit dem Ausdauer-Ziel statt 150 min; Abnehmen mit Zusatzz
 	assert.match(lose.reason, /von 250 min pro Woche/);
 	assert.deepEqual(lose.sources, [6, 71, 61, 'G']);
 	assert.ok(lose.data.lines.includes('Ausdauer-Ziel aus deinen Zielen: 250 min pro Woche'));
-	assert.ok(lose.data.lines.includes('Mehr Ausdauer, Krafttraining bleibt, um Muskelmasse zu halten.'));
+	assert.ok(lose.data.lines.includes('Mehr Ausdauer, Kraft bleibt, um Muskelmasse zu halten.'));
 	assert.ok(lose.data.lines.includes('Ausdauer: 70 von 250 min pro Woche – mehr geht mit weiteren Ausdauer-Einheiten oder einer längeren Ausdauer-Routine'), lose.data.lines.join(' | '));
 	assert.ok(!lose.data.lines.some((l) => /erreichbar/.test(l)));
 	assert.ok(!JSON.stringify(lose).includes('95'));

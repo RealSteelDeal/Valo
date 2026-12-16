@@ -23,7 +23,7 @@ import { goalWeights, currentWeight, enduranceGapText, DAY_MIN } from './coachGo
 import { makeCtx, ranking, suggestPlan, slotOf, defaultTarget as slotTarget } from './suggest.js';
 import { easeOf, easeLine, easeWhy, floorReason, NO_EASE } from './ease.js';
 import { cutPlan, planSeconds } from './budget.js';
-import { planCheck } from './plancheck.js';
+import { planCheck, groupGapTitle } from './plancheck.js';
 import { toForm, fromForm, validateRoutine, assignBlockIds, legacyId, linkNext, normalizeGroups, runs, blockSeconds, runSeconds, zone2Minutes } from './routine.js';
 import { routineFingerprint } from './plantrace.js';
 import { isOwnRoutine } from './planentry.js';
@@ -545,7 +545,7 @@ function s8(c, r) {
 	const lose = c.gw.direction === 'lose';
 	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration} min`).join(', ')} (Median ${Math.round(med)} min)`, `Schätzung der Routine: ${Math.round(est)} min`];
 	if (c.gw.endurance) lines.push(`Ausdauer-Ziel aus deinen Zielen: ${c.gw.endurance} min pro Woche`);
-	if (lose) lines.push('Mehr Ausdauer, Krafttraining bleibt, um Muskelmasse zu halten.');
+	if (lose) lines.push('Mehr Ausdauer, Kraft bleibt, um Muskelmasse zu halten.');
 	if (c.gw.endurance && afterWeek < need) {
 		// „Ein weiterer Ausdauertag“ = die Zone 2 der eigenen Ausdauer-Routine, sonst die übliche Länge (G)
 		const aus = c.own.find((x) => x.kind === 'ausdauer' && c.planned.has(x.id)) || c.own.find((x) => x.kind === 'ausdauer');
@@ -567,9 +567,9 @@ function s9(c, r) {
 	for (const e of with_) counts[e.planTrace.budget.minutes] = (counts[e.planTrace.budget.minutes] || 0) + 1;
 	const minutes = Number(Object.entries(counts).sort((a, b) => b[1] - a[1] || Number(b[0]) - Number(a[0]))[0][0]);
 	const cut = cutPlan(r.blocks.map((b) => ({ ...b, items: (b.items || []).map((it) => ({ ...it, name: exName(c, it.exercise) })) })), minutes, { minSets: MIN_SETS, tracking: c.mctx.est.tracking, zone2First: c.gw.zone2First });
-	const reason = `„Wenig Zeit?“ in ${with_.length} von ${recent.length} Einheiten genutzt, meist ${minutes} min.`;
+	const reason = `„Kürzer“ in ${with_.length} von ${recent.length} Einheiten genutzt, meist ${minutes} min.`;
 	const lines = [`Routine dauerhaft auf etwa ${minutes} min (Schätzung jetzt ${Math.round(cut.before / 60)} min)`];
-	const note = `Gekürzt in derselben Reihenfolge wie „Wenig Zeit?“, aber nie unter ${MIN_SETS} Sätze je Übung; die Schulter-Vorbereitung bleibt.`;
+	const note = `Gekürzt in derselben Reihenfolge wie „Kürzer“, aber nie unter ${MIN_SETS} Sätze je Übung; die Schulter-Vorbereitung bleibt.`;
 	const out = [];
 	for (const ch of cut.changes) {
 		const b = r.blocks.find((x) => x.id === ch.blockId);
@@ -705,7 +705,7 @@ function s14(c) {
 	if (weeks.length < WINDOW) return [];
 	const ist = weeks.map((w) => entriesVolume(w.entries, c.exercises, { from: w.start, to: w.end }));
 	const causes = ['S4', 'S9', 'S12'].filter((s) => c.fired.has(s));
-	const causeText = causes.length ? ` Ursache eher: ${causes.map((s) => ({ S4: 'Kraft ausgefallen', S9: 'oft „Wenig Zeit?“', S12: 'Blöcke weggelassen' })[s]).join(', ')}.` : ' Ursache eher Zeit oder Ausfälle, keine zusätzlichen Sätze.';
+	const causeText = causes.length ? ` Ursache eher: ${causes.map((s) => ({ S4: 'Kraft ausgefallen', S9: 'oft „Kürzer“', S12: 'Blöcke weggelassen' })[s]).join(', ')}.` : ' Ursache eher Zeit oder Ausfälle, keine zusätzlichen Sätze.';
 	const hits = [];
 	const check = (g, plan, value, min) => {
 		const vals = ist.map(value);
@@ -807,7 +807,8 @@ function gapsOf(c, list) {
 	return {
 		miss: fired.has('leg_pull_push') ? Object.keys(PATTERN_NEEDS).filter((l) => !PATTERN_NEEDS[l].some((p) => patterns.has(p))) : [],
 		groups: res.items.find((x) => x.id === 'major_twice')?.data.groups || [],
-		days: (g) => res.volume.groups[g]?.days || 0
+		days: (g) => res.volume.groups[g]?.days || 0,
+		title: (g) => groupGapTitle(res.volume, g)
 	};
 }
 
@@ -911,11 +912,13 @@ function s25(c) {
 			const sources = [...new Set([...(fx.miss.length || gap.miss ? [11] : []), ...(fx.groups.length || gap.group ? [3, 6] : [])])];
 			const reason = gap.miss
 				? `Plan-Check: Im Wochenplan fehlt eine ${gap.miss}übung. Minimum ist je eine Bein-, Zug- und Druckübung.`
-				: `Plan-Check: ${groupLabel(gap.group)} an ${start.days(gap.group)} von 2 Tagen. Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche.`;
+				: `Plan-Check: ${start.title(gap.group)}.`;
+			// L-T38/L-T39: die Begründung steht nur im Warum-Sheet (erste Zeile dort), die Seite zeigt den Befund
+			const why = gap.group ? ['Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche.'] : [];
 			const plus = Math.max(1, Math.round(runSeconds([item], { last: false, tracking: c.mctx.est.tracking }) / 60));
 			raised.push({ name: ex.name, groups: fx.groups });
 			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name}: ${dose(cand.sets, cand.reps, time, cand.perSide)}`, ...withEase(cand, reason, [...sources, 'G']),
-				lines: [`Routine: ${orig.name} · ${block.name}`, ...lines, `Übung und Sätze wie im Planvorschlag (Einschränkungen, Geräte, Vorlieben, Verlauf); die Einheit wird etwa ${plus} min länger`],
+				lines: [...why, `Routine: ${orig.name} · ${block.name}`, ...lines, `Wie im Planvorschlag; die Einheit wird etwa ${plus} min länger.`],
 				note: `Übernommen wird nur diese eine Übung${cand.perSide ? ' (mit „je Seite“ im Hinweis des Blocks)' : ''}; alles andere in der Routine bleibt.`,
 				edits: [{ type: 'add', blockId: block.id, item, before, ...(cand.perSide ? { note: sideNote(ex, cand.reps) } : {}) }] }));
 			return true;

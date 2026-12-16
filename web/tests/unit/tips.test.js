@@ -238,7 +238,7 @@ test('soll_missed: 70 % genau nein, darunter ja; nur Wochen nach der letzten Pla
 	const t2 = tip(ctx(low), 'soll_missed', 'auswertung');
 	assert.equal(t2.title, 'Weniger Sätze als geplant');
 	assert.equal(tip(ctx(low), 'soll_missed', 'start'), null, 'nur im Verlauf, nicht zusätzlich auf Start (Prüfung 14. 12., A4)');
-	assert.match(t2.text, /^In 3 Wochen 20 von 30 geplanten Sätzen\. Ist die Zeit knapp, kürzt „Wenig Zeit\?“ beim Start die Routine\.$/);
+	assert.match(t2.text, /^In 3 Wochen 20 von 30 geplanten Sätzen\. Ist die Zeit knapp, kürzt „Kürzer“ beim Start die Routine\.$/);
 	assert.match(t2.data.lines.at(-1), /Ältere brauchen eher zwei\.$/, 'Altersfaustregel auf Ebene 2, nicht im Tipptext');
 	assert.doesNotMatch(t2.text, /eventuell/);
 	// jede Woche das Kraft-Soll erreicht, nur zu wenige Sätze: der Tipp sagt das (Prüfung 14. 12., V4)

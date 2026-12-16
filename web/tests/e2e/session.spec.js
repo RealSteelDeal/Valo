@@ -163,7 +163,7 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	p.user.notify = { ...(p.user.notify || {}), plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
 	const db = await mockApi(page, { preset: p });
 	await login(page);
-	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
+	await page.locator('.today-card').getByRole('button', { name: /^Kürzer:/ }).click();
 	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	// 60 min reichen ohne die Vorbereitung wegzulassen (realistische Schätzung ca. 75 min)
 	await sheet.getByRole('radio', { name: '60 min' }).click();

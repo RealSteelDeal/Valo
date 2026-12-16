@@ -820,14 +820,14 @@ export async function startRoutine(page, name = 'Ganzkörper · Krafttag') {
 	await here.or(page.getByTestId('other-routine')).first().waitFor();
 	if (await here.isVisible()) return here.click();
 	await page.locator('nav a[href="/plan"]').first().click();
-	await page.locator('#routinen').getByRole('button', { name: `${name} starten`, exact: true }).click();
+	await page.locator('#routinen').getByRole('button', { name: `Starten: ${name}`, exact: true }).click();
 }
 
-/** „Wenig Zeit?“ einer Routine, die nicht heute dran ist: im Tab „Plan“ über das Menü „⋯“ (Refresh 7. 12.). */
+/** „Kürzer“ einer Routine, die nicht heute dran ist: im Tab „Plan“ über das Menü „⋯“ (Refresh 7. 12.). */
 export async function openBudget(page, name) {
 	await page.locator('nav a[href="/plan"]').first().click();
 	await page.getByRole('button', { name: `Mehr zu ${name}`, exact: true }).click();
-	await page.getByRole('dialog', { name }).getByRole('button', { name: 'Wenig Zeit? Gekürzt starten' }).click();
+	await page.getByRole('dialog', { name }).getByRole('button', { name: 'Kürzer: Einheit kürzen' }).click();
 }
 
 /** Training über die Steuerung (Uhr) beenden und die Sicherheitsfrage bestätigen. */

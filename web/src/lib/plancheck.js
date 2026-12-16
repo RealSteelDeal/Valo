@@ -278,6 +278,22 @@ function perDay(volume, key) {
 	return WEEK_ORDER.filter((d) => byDay.has(d)).map((d) => `${dayName(d)} ${fmtSets(byDay.get(d))}`).join(', ');
 }
 
+const DAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+/**
+ * Befund einer großen Gruppe unter 2 Tagen, überall gleich benannt (L-S11, L-T38/L-T39): für Rumpf „Keine
+ * Rumpf-Übung (Bauch, Stütz) am Mo und Fr“ (die Kraft-Tage ohne Rumpf-Übung; gezählt wie die Tage), sonst
+ * „Brust an 1 von 2 Tagen“.
+ */
+export function groupGapTitle(volume, key) {
+	if (key === 'rumpf') {
+		const byDay = new Map();
+		for (const d of volume.days) byDay.set(d.day, (byDay.get(d.day) || 0) + coreSets(d.volume));
+		const without = WEEK_ORDER.filter((d) => byDay.has(d) && !byDay.get(d)).map((d) => DAY_SHORT[d]);
+		if (without.length) return `Keine Rumpf-Übung (Bauch, Stütz) am ${joinAnd(without)}`;
+	}
+	return `${groupLabel(key)} an ${volume.groups[key]?.days || 0} von 2 Tagen`;
+}
+
 function weekFindings(ctx, volume, cardio, byKey) {
 	const { list = [], coach = {}, profile = {}, now = new Date(), exercises = [], phaseKey } = ctx;
 	const out = [];
@@ -287,7 +303,7 @@ function weekFindings(ctx, volume, cardio, byKey) {
 
 	const hasExerciseRoutine = list.some((r) => !r.archived && (fromLegacy(r, phaseKey, exercises).blocks || []).some((b) => b?.type === 'sets'));
 	if (kd === 0 && hasExerciseRoutine)
-		out.push(item('no_kraft', { title: 'Keine Kraft geplant', text: 'Leitlinien empfehlen Krafttraining an mindestens 2 Tagen pro Woche.', data: { lines: ['Kraft im Wochenplan (ohne Bonus): 0×'] } }));
+		out.push(item('no_kraft', { title: 'Keine Kraft geplant', text: 'Leitlinien empfehlen Kraft an mindestens 2 Tagen pro Woche.', data: { lines: ['Kraft im Wochenplan (ohne Bonus): 0×'] } }));
 	if (kd === 1)
 		out.push(
 			item('one_day', {
@@ -302,7 +318,7 @@ function weekFindings(ctx, volume, cardio, byKey) {
 			const labels = short.map(groupLabel);
 			out.push(
 				item('major_twice', {
-					title: short.length === 1 ? `${labels[0]} an ${volume.groups[short[0]]?.days || 0} von 2 Tagen` : `${labels.join(', ')} an weniger als 2 Tagen`,
+					title: short.length === 1 ? groupGapTitle(volume, short[0]) : `${labels.join(', ')} an weniger als 2 Tagen`,
 					text: 'Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche. ‚Große Gruppen‘ ist hier Brust, Rücken, Beine & Gesäß, Rumpf, Schultern. Für Rumpf zählt ein Tag nur mit einer Rumpf-Übung.',
 					data: { lines: short.map((g) => `${groupLabel(g)}: ${perDay(volume, g)} Sätze`), groups: short }
 				})

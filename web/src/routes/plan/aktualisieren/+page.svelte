@@ -341,7 +341,7 @@
 				<h2 class="rch tl-card-title">{r.name}<small><span class="sr-only">{' · '}</span>{routineCount(r.changes)}</small></h2>
 				<ChangeList rows={r.changes} {picks} onpick={pick} onwhy={openWhy} {editorHref} />
 				{#if r.planned && r.data.traced < r.data.needed}
-					<p class="note">Für Dauer, Tausch und Weglassen noch {r.data.needed - r.data.traced} {r.data.needed - r.data.traced === 1 ? 'Einheit' : 'Einheiten'} seit der letzten Änderung nötig.</p>
+					<p class="note">Dauer, Tausch, Weglassen: erst nach {r.data.needed - r.data.traced} {r.data.needed - r.data.traced === 1 ? 'weiteren Einheit' : 'weiteren Einheiten'}.</p>
 				{/if}
 			</section>
 		{/each}
@@ -352,7 +352,7 @@
 		{#if quiet.length}
 			<p class="note">Ohne Vorschläge: {quiet.map((r) => r.name).join(', ')}</p>
 		{/if}
-		<p class="note">Vorab angehakt sind nur Änderungen für die Sicherheit. Gespeichert wird erst mit „Übernehmen“.</p>
+		<p class="note">Vorab angehakt sind nur Änderungen für die Sicherheit. Erst „Änderungen übernehmen“ speichert.</p>
 	{/if}
 
 	<div class="lvl2">
@@ -379,6 +379,7 @@
 	<div class="savebar">
 		<div class="sbin" bind:clientHeight={barIn}>
 			{#if !online}<p class="offlbar"><CloudOff aria-hidden="true" />Übernehmen nur mit Netz</p>{/if}
+			{#if online && !chosen.length && !busy}<p class="pickhint" data-testid="pick-hint">Hake an, was du übernehmen willst.</p>{/if}
 			<button class="primary" disabled={!online || busy || !chosen.length} onclick={applySelected}>{busy ? 'Speichert …' : applyLabel(chosen.length)}</button>
 		</div>
 	</div>
@@ -441,4 +442,5 @@
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
 	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
 	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
+	.pickhint { margin: 0; text-align: center; font-size: var(--fs-md); color: var(--muted-foreground); }
 </style>

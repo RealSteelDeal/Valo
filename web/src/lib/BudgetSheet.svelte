@@ -1,6 +1,6 @@
 <script>
 	import { radioGroup } from './radioGroup.js';
-	// „Wenig Zeit?“: Routine vor dem Start auf eine Dauer kürzen. Die Vorschau rechnet mit derselben reinen
+	// „Kürzer“: Routine vor dem Start auf eine Dauer kürzen. Die Vorschau rechnet mit derselben reinen
 	// Funktion (cutPlan) und denselben Eingaben wie startSession, zeigt also genau das, was startet.
 	import { untrack } from 'svelte';
 	import BottomSheet from './BottomSheet.svelte';

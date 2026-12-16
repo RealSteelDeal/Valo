@@ -485,7 +485,7 @@
 
 	const primaryLabel = $derived(
 		{
-			willkommen: 'Los geht’s', daten: 'Einverstanden', gesundheitsangaben: 'Einverstanden', plan: busy ? 'Legt an …' : 'Plan übernehmen',
+			willkommen: 'Los geht’s', daten: 'Einverstanden', gesundheitsangaben: 'Einverstanden', plan: busy ? 'Legt an …' : mode === 'restart' ? 'Wochenplan ersetzen' : 'Plan übernehmen',
 			fertig: todayRoutine ? 'Erste Einheit starten' : 'Zur Startseite'
 		}[step] || 'Weiter'
 	);
@@ -809,6 +809,7 @@
 			<div class="ob-bin">
 				{#if msg}<p class="ob-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
 				{:else if step === 'plan' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Anlegen nur mit Netz – deine Antworten sind gespeichert.</p>{/if}
+				{#if step === 'plan' && mode === 'restart' && !msg}<p class="ob-small ob-replace" data-testid="replace-note">Ersetzt deinen Wochenplan. Deine Routinen bleiben im Tab Plan.</p>{/if}
 				{#if step === 'daten' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Zustimmen geht nur mit Netz.</p>{/if}
 				{#if step === 'gesundheitsangaben' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Braucht Netz – du kannst die Gesundheitsfragen später im Trainingsprofil beantworten.</p>{/if}
 				<button type="button" class="primary" disabled={busy || ((step === 'daten' || step === 'gesundheitsangaben') && !online)} aria-busy={busy} onclick={primary}>{#if step === 'fertig' && !todayRoutine}<Check aria-hidden="true" />{/if}{primaryLabel}</button>

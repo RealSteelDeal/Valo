@@ -132,6 +132,11 @@ export const networkError = (e) => noConnection(e) || e?.name === 'AbortError' |
 export const NO_CONNECTION = 'Keine Verbindung zum Server – mit Netz noch einmal versuchen.';
 const UNKNOWN = 'Unerwarteter Fehler – bitte noch einmal versuchen.';
 
+// Fehler der Laufzeit (Browser, SDK) haben englische Texte („Failed to execute 'structuredClone' …“, L-S03): eigene
+// Fehler der App und der nativen Module sind schlichte `Error` mit deutschem Text.
+const RUNTIME_ERRORS = ['TypeError', 'ClientResponseError', 'RangeError', 'ReferenceError', 'SyntaxError', 'DataCloneError', 'InvalidStateError', 'NotSupportedError', 'SecurityError', 'QuotaExceededError'];
+const ownError = (e) => !!e?.message && !RUNTIME_ERRORS.includes(e.name) && !(typeof DOMException !== 'undefined' && e instanceof DOMException);
+
 /**
  * Grund für eine Fehlermeldung (Prüfung A3, 13. 12. 2026): Antworten des Servers über `serverReason`, Netzfehler als
  * „Keine Verbindung“, eigene Fehler der App und der nativen Module mit ihrem (deutschen) Text. Nie ein roher,
@@ -140,8 +145,8 @@ const UNKNOWN = 'Unerwarteter Fehler – bitte noch einmal versuchen.';
 export const failReason = (e) => {
 	if (Number(e?.status) >= 400) return serverReason(e);
 	if (networkError(e)) return NO_CONNECTION;
-	if (e?.name === 'TypeError' || e?.name === 'ClientResponseError') return UNKNOWN;
-	return e?.message || UNKNOWN;
+	if (!ownError(e)) return UNKNOWN;
+	return e.message;
 };
 
 /**

@@ -9,7 +9,8 @@ import { readActivityQueue, readUploadedActivities, recentActivityUploads } from
 import { goalLog, goalAt } from './goal.js';
 import { routineFor, isOptional, planOn } from './schedule.js';
 import { isLegacyAccount, parsePbDate } from './legacy.js';
-import { catchUp } from './today.js';
+import { catchUp, weekSlots } from './today.js';
+import { progress, pausedWeek } from './progressField.js';
 import { reminderMessage, weeklyMessage, catchUpMessage, testMessage } from './notifyText.js';
 
 // Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
@@ -137,17 +138,24 @@ function catchUpNotifications({ notify, entries, routines: list, now, since, tod
  * dem Namen der Routine aus `routines`) und der nächste Wochenrückblick (So 19:00).
  * Liefert [{ ref, at, title, body, url }].
  */
-export function planNotifications({ notify, sessionDays, week, routines: list = [], now = new Date(), entries = [], since = null }) {
+export function planNotifications({ notify, sessionDays, week, routines: list = [], now = new Date(), entries = [], since = null, paused = () => false, liveDay = '' }) {
 	const out = [];
 	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 	if (notify.reminder) {
+		// Termin-Modell (L-S02/L-T46): in dieser Woche nur offene Termine (auch nachgeholt oder vorgezogen erledigt zählt),
+		// in einer Pause (L-S07) keine; wie `slotOpen` in Go. Ohne `entries` (ältere Aufrufer) gilt der Tag mit Einheit.
+		const slots = entries.length ? weekSlots({ entries, plan: notify.plan, list, now, since }) : null;
+		const thisWeek = dayKey(weekStart(now));
 		for (let d = 0; d < DAYS_AHEAD; d++) {
 			const day = new Date(today);
 			day.setDate(day.getDate() + d);
+			if (paused(weekStart(day))) continue;
+			const inWeek = slots && dayKey(weekStart(day)) === thisWeek ? slots.find((x) => x.key === dayKey(day)) : null;
 			for (const p of planOn(notify.plan, day)) {
 				const [h, m] = p.time.split(':').map(Number);
 				const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
-				if (at <= now || sessionDays.has(dayKey(day))) continue;
+				if (at <= now) continue;
+				if (liveDay === dayKey(day) || (inWeek ? inWeek.slots.some((x) => x.entry.time === p.time && x.done) : !slots && sessionDays.has(dayKey(day)))) continue;
 				out.push({ ref: `reminder|${dayKey(day)}|${p.time}`, at: at.getTime(), ...reminderMessage(p.kind, routineFor(p, list)?.name || '', isOptional(p), day) });
 			}
 		}
@@ -267,5 +275,5 @@ async function doRefresh(now) {
 	await localCancel('catchup|', true);
 	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);
 	const list = routines(catalog.templates);
-	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record) })) await localSchedule(n.ref, n.at, n);
+	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: (monday) => pausedWeek(progress.get(), monday), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '' })) await localSchedule(n.ref, n.at, n);
 }

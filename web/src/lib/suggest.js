@@ -601,7 +601,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 		if (seconds(r) <= target) continue;
 		const res = cutPlan(r.blocks, minutes + 5, { minSets: 2, later: isFocusItem, tracking: ctx.est.tracking, zone2First: gw.zone2First });
 		r.blocks = res.blocks.filter((b) => !res.skip[b.id]);
-		for (const c of res.changes) if (c.kind === 'sets') for (const id of c.itemIds) (r.reasons[id] ||= []).push(reason(`gekürzt wegen ${minutes} min, Reihenfolge wie ‚Wenig Zeit?‘ (von der App festgelegt)`, ['G']));
+		for (const c of res.changes) if (c.kind === 'sets') for (const id of c.itemIds) (r.reasons[id] ||= []).push(reason(`gekürzt wegen ${minutes} min, Reihenfolge wie ‚Kürzer‘ (von der App festgelegt)`, ['G']));
 		if (res.fits) continue;
 		r.blocks = r.blocks.filter((b) => !(b.type === 'cardio' && b.cardio?.zone2));
 		warn({ id: 'zone2_dropped', text: `Ausdauer passt nicht in ${minutes} min – Ausdauer dann an eigenen Tagen`, sources: ['G'] });

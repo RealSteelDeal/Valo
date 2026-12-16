@@ -85,7 +85,7 @@ test('Offenes Sheet: kein Neuladen; der nächste Link wird ein vollständiger Se
 	await mockApi(page, { preset: p });
 	const v = await versionMock(page);
 	await login(page);
-	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
+	await page.locator('.today-card').getByRole('button', { name: /^Kürzer:/ }).click();
 	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await expect(sheet).toBeVisible();
 	await mark(page);
@@ -184,17 +184,18 @@ test('Laufender Schreibzugriff am Server: der nächste Link bleibt eine SvelteKi
 	let release;
 	const held = new Promise((r) => { release = r; });
 	let holding = false;
-	await page.route('**/api/collections/users/records/u1', async (route) => {
+	await page.route('**/api/collections/templates/records/own_gk', async (route) => {
 		if (holding && route.request().method() === 'PATCH') await held;
 		return route.fallback();
 	});
 	await login(page);
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 	await expect(page).toHaveURL(/\/plan\/?$/);
-	// Leerer Wochenplan: Montag ist Ruhetag, in der Wochenleiste gewählt, dann „Einheit hinzufügen“
-	await page.getByRole('radio', { name: 'Mo Ruhe – Montag: Ruhetag' }).click();
-	await page.getByRole('button', { name: 'Einheit hinzufügen: Montag' }).click();
-	const mo = page.getByRole('dialog', { name: 'Montag' });
+	// Ein offenes Sheet (Umbenennen einer Routine) hält das Neuladen auf; das Speichern am Server hängt danach
+	// (schlechter Empfang). Seit dem Tag-Sheet (L-S04) wartet der Wochenplan im Sheet aufs Speichern, deshalb hier die Routine.
+	await page.getByRole('button', { name: 'Mehr zu Ganzkörper · Krafttag', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Ganzkörper · Krafttag' }).getByRole('button', { name: 'Umbenennen' }).click();
+	const mo = page.getByRole('dialog', { name: 'Umbenennen' });
 	await expect(mo).toBeVisible();
 	// Update erkannt, aber das Sheet ist offen: kein Neuladen.
 	await mark(page);
@@ -202,10 +203,9 @@ test('Laufender Schreibzugriff am Server: der nächste Link bleibt eine SvelteKi
 	await backToForeground(page);
 	await expect.poll(() => v.hits).toBeGreaterThan(0);
 
-	// Wochenplan ändern, das Speichern am Server hängt (schlechter Empfang).
 	holding = true;
-	await mo.getByRole('radio', { name: 'Ganzkörper · Krafttag' }).click();
-	await page.keyboard.press('Escape');
+	await mo.getByLabel('Name').fill('Kraft X');
+	await mo.getByRole('button', { name: 'Speichern' }).click();
 	await expect(mo).toBeHidden();
 	await page.clock.fastForward('00:06'); // Rückgängig-Hinweis ist weg
 	await expect(page.locator('[data-undo-toast]')).toHaveCount(0);
@@ -214,6 +214,6 @@ test('Laufender Schreibzugriff am Server: der nächste Link bleibt eine SvelteKi
 	await page.clock.fastForward(1500);
 	expect(await marked(page)).toBe(true); // kein vollständiger Seitenaufruf, der die Anfrage abbräche
 	release();
-	await expect.poll(() => db.user.notify?.plan?.[0]?.routine).toBe('own_gk');
+	await expect.poll(() => db.templates.find((t) => t.id === 'own_gk')?.name).toBe('Kraft X');
 	v.on = false;
 });

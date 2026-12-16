@@ -472,7 +472,7 @@ for (const width of [390, 360]) {
 
 		await page.goto('/plan/routine?id=own_gk');
 		await page.locator('button.volbtn').click();
-		const vol = page.getByRole('dialog', { name: /^Sätze je Gruppe – / });
+		const vol = page.getByRole('dialog', { name: /^Sätze je Gruppe: / });
 		await expect(vol).toContainText('Mit dem Behandlungsteam klären');
 		await still(vol);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -1018,16 +1018,13 @@ test('U6: Segmente in Verlauf und Tage im Wochenplan mit Pfeiltasten, Eltern-Tab
 	await expect(tabs.getByRole('tab', { name: 'Überblick' })).toHaveAttribute('aria-selected', 'true');
 	await expect(tabs.getByRole('tab', { name: 'Überblick' })).toBeFocused();
 
-	// S32: Tage als Radiogruppe (genau ein Tag gewählt), Pfeiltasten wählen den nächsten Tag
+	// S32 abgelöst durch L-S01: die Tage sind Knöpfe, jeder öffnet das Tag-Sheet (keine Wahl ohne Wirkung)
 	await page.goto('/plan');
-	const days = page.getByRole('radiogroup', { name: 'Wochenplan' });
-	await expect(days.getByRole('radio')).toHaveCount(7);
-	await expect(days.locator('[aria-checked="true"]')).toHaveCount(1);
-	await days.getByRole('radio', { name: /– Montag:/ }).click();
-	await page.keyboard.press('ArrowRight');
-	await expect(days.getByRole('radio', { name: /– Dienstag:/ })).toHaveAttribute('aria-checked', 'true');
-	await expect(days.getByRole('radio', { name: /– Dienstag:/ })).toBeFocused();
-	await expect(page.locator('[data-detail="2"]')).toBeVisible();
+	await expect(page.locator('.week .dday')).toHaveCount(7);
+	await page.locator('.dday[aria-label*="– Dienstag:"]').focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByTestId('day-sheet')).toBeVisible();
+	await page.keyboard.press('Escape');
 
 	// S20/V39: Unterseite direkt geöffnet → Eltern-Tab, nicht „Start“
 	for (const [url, tab, title] of [['/plan/uebungen', 'Plan', 'Übungen · Valo'], ['/koerper/fotos', 'Körper', 'Fotos · Valo']]) {

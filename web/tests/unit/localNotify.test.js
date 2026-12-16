@@ -437,3 +437,14 @@ test('Zurück im Vordergrund: an einem neuen Tag neu planen, am selben Tag nicht
 	const refs = [...pending.values()].map((n) => n.extra.ref);
 	assert.ok(refs.includes(`reminder|${key(at(22, 9))}|23:59`), 'Plan reicht wieder 14 Tage ab dem neuen Tag');
 });
+
+test('Erinnerung nur für offene Termine (L-T46) und nicht in der Pause (L-S07)', () => {
+	const now = new Date(2026, 11, 7, 7, 0); // Mo
+	const notify = { ...DEFAULT_NOTIFY, weekly: false, plan: [{ day: 1, time: '16:00', kind: 'kraft', optional: false }, { day: 5, time: '16:00', kind: 'kraft', optional: false }] };
+	const refs = (opts) => planNotifications({ notify, sessionDays: new Set(), now, ...opts }).map((n) => n.ref).filter((r) => r.startsWith('reminder|2026-12-'));
+	// Montag früh schon eine Kraft-Einheit (vor der Planzeit): Mo erledigt; Freitag bleibt offen
+	const entries = [{ id: 'a', kind: 'kraft', started: new Date(2026, 11, 7, 6, 0).toISOString(), duration: 40, sets: [], cardio: [] }];
+	assert.deepEqual(refs({ entries }), ['reminder|2026-12-11|16:00', 'reminder|2026-12-14|16:00', 'reminder|2026-12-18|16:00']);
+	// diese Woche pausiert: erst nächste Woche wieder
+	assert.deepEqual(refs({ paused: (monday) => monday.getDate() === 7 }), ['reminder|2026-12-14|16:00', 'reminder|2026-12-18|16:00']);
+});

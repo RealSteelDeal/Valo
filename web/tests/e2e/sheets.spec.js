@@ -30,9 +30,8 @@ async function eachSheet(page, check) {
 	await settled(page);
 
 	await page.goto('/plan');
-	await page.getByRole('radio', { name: /– Montag:/ }).click();
-		await page.getByRole('button', { name: 'Ändern: Montag' }).click(); // Wochenleiste: erst den Tag wählen
-	await check(sheet(page, 'Montag'));
+	await page.locator('.dday[aria-label*="– Montag:"]').click(); // Tag-Sheet (L-S01)
+	await check(page.getByRole('dialog', { name: /^Montag, / }));
 	await page.keyboard.press('Escape');
 	await settled(page);
 
@@ -97,12 +96,12 @@ for (const [label, use] of [['iPad 1024 px', { ...desktop, hasTouch: true, viewp
 			await mockApi(page, { preset: presetRoutines() });
 			await login(page);
 			await page.goto('/plan');
-			await page.getByRole('radio', { name: /– Montag:/ }).click();
-		await page.getByRole('button', { name: 'Ändern: Montag' }).click(); // Wochenleiste: erst den Tag wählen
-			const loc = sheet(page, 'Montag');
+			await page.locator('.dday[aria-label*="– Montag:"]').click(); // Tag-Sheet (L-S01)
+			const loc = page.getByRole('dialog', { name: /^Montag, / });
 			const b = await placed(loc);
 			const frames = record(page);
-			await touchDrag(page, { x: (b.l + b.r) / 2, y: b.t + 20, dy: 200, steps: 8, ms: 240 });
+			// Tag-Sheet ist höher als das frühere Sheet „Montag“: 260 px liegen über 30 % seiner Höhe (Schwelle in gesture.js)
+			await touchDrag(page, { x: (b.l + b.r) / 2, y: b.t + 20, dy: 260, steps: 8, ms: 240 });
 			const rec = await frames;
 			await expect(loc).toHaveCount(0);
 			const ending = rec.filter((f) => f.end);
@@ -124,7 +123,7 @@ for (const [label, use] of [['iPhone 390 px', iphone12], ['Desktop 1280 px', { .
 			await mockApi(page, { preset: presetRoutines() });
 			await login(page);
 			await page.goto('/plan'); // „Starten“ auf Start nur am Trainingstag: über den Tab „Plan“, unabhängig vom Wochentag
-			await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).first().click();
+			await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).first().click();
 			await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 			await sheet(page, 'Übersicht').locator('.ovrow', { hasText: 'Beinpresse' }).first().click();
 			await settled(page);

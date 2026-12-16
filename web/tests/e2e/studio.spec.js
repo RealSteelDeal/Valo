@@ -367,12 +367,12 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	expect(db.user.plates.ex.bp).toEqual({ base: 0, sides: 2 });
 });
 
-test('Wenig Zeit? Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = Start, gekürzter Plan, sets_planned gekürzt', async ({ page }) => {
+test('Kürzer: Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = Start, gekürzter Plan, sets_planned gekürzt', async ({ page }) => {
 	const p = kraft3();
 	p.user.notify = { ...(p.user.notify || {}), plan: [{ day: new Date().getDay(), time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
 	const db = await mockApi(page, { preset: p });
 	await login(page);
-	await page.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).click();
+	await page.locator('.today-card').getByRole('button', { name: /^Kürzer:/ }).click();
 	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await expect(sheet).toContainText('Ganzkörper · Krafttag – geplant ca. 75 min');
 	await expect(sheet.getByRole('radio', { name: '60 min' })).toHaveAttribute('aria-checked', 'true');
@@ -400,7 +400,7 @@ test('Wenig Zeit? Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = St
 	expect(db.sessions[0].sets_planned).toBe(14);
 });
 
-test('Wenig Zeit? Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, in der Einheit „Doch machen“', async ({ page }) => {
+test('Kürzer: Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, in der Einheit „Doch machen“', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await openBudget(page, 'Mittwoch · Ausdauer');
@@ -418,7 +418,7 @@ test('Wenig Zeit? Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, i
 	await expect(page.getByRole('button', { name: 'Doch machen' })).toBeVisible();
 });
 
-test('Wenig Zeit? Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt“ und startet ungekürzt', async ({ page }) => {
+test('Kürzer: Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt“ und startet ungekürzt', async ({ page }) => {
 	const p = presetRoutines();
 	// Ausdauertag mit Aufwärmen 5 min (+ 90 s Wechsel) (schon an der Untergrenze) und 40 min Cardio ohne Zone 2: nichts lässt sich kürzen
 	const mi = p.templates.find((t) => t.id === 'own_mi');

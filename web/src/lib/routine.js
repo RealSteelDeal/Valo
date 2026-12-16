@@ -449,12 +449,12 @@ export function starterOptions(templates, own = []) {
 	const ph = (k) => (gk?.phases || []).find((p) => p.key === k);
 	// Ausdauer = alle Cardio-Blöcke der Kopie (ein Topf, 7. 12. 2026): Aufwärmen + Zone 2 der Phase
 	const label = (title, p) => (p ? `${title} (${p.sets} Sätze, Ausdauer ${Math.round(cardioMinutes(fromLegacy(gk, p.key, [])))} min)` : title);
-	// Einfach 3.9 (G): oben „Ganzkörper A/B (empfohlen)“, die Kopie der ersten eigenen Kraft-Routine und „Leer“,
+	// L-S09 (G): oben „Leer“, die Kopie der ersten eigenen Kraft-Routine und der Vorschlag A/B (zwei Routinen),
 	// alles Übrige unter „Weitere Startpunkte“ (`more`). A/B kommt aus dem Planvorschlag (suggest.js: starterAB).
 	const kraftCopy = own.find((r) => r.kind === 'kraft');
-	const out = [{ key: 'ab', label: 'Ganzkörper A/B (empfohlen)', hint: 'Zwei verschiedene Kraft-Einheiten, jeder Muskel 2× pro Woche' }];
+	const out = [{ key: 'empty', label: 'Leer' }];
 	if (kraftCopy) out.push({ key: `copy:${kraftCopy.id}`, label: `Kopie von ${kraftCopy.name}` });
-	out.push({ key: 'empty', label: 'Leer' });
+	out.push({ key: 'ab', label: 'Vorschlag: Ganzkörper A/B (2 Routinen)', hint: 'Zwei verschiedene Kraft-Einheiten, jeder Muskel 2× pro Woche' });
 	if (gk) out.push({ key: 'einstieg', label: label('Standard Kraft – Einstieg', ph('a')), more: true }, { key: 'aufbau', label: label('Standard Kraft – Aufbau', ph('b')), more: true });
 	if (globalTpl(templates, 'mi')) out.push({ key: 'ausdauer', label: 'Standard Ausdauer', more: true });
 	for (const r of own) if (r !== kraftCopy) out.push({ key: `copy:${r.id}`, label: `Kopie von ${r.name}`, more: true });
@@ -463,7 +463,7 @@ export function starterOptions(templates, own = []) {
 
 /** { kind, blocks } für einen Startpunkt aus starterOptions. */
 export function starterRoutine(start, templates, exercises) {
-	const from = (t, phase) => ({ kind: t.kind, blocks: structuredClone(fromLegacy(t, phase, exercises).blocks) });
+	const from = (t, phase) => ({ kind: t.kind, blocks: plainClone(fromLegacy(t, phase, exercises).blocks) });
 	if (start === 'einstieg' || start === 'aufbau') return from(globalTpl(templates, 'gk'), start === 'einstieg' ? 'a' : 'b');
 	if (start === 'ausdauer') return from(globalTpl(templates, 'mi'), 'a');
 	if (start?.startsWith('copy:')) {
@@ -525,7 +525,10 @@ export function saveRoutine(routine, form, own = [], exercises = null) {
 	return createRoutine(data, own);
 }
 
-export const copyRoutine = (r, own = [], exercises = []) => createRoutine({ name: `${r.name} (Kopie)`, kind: r.kind, blocks: structuredClone(fromLegacy(r, 'a', exercises).blocks) }, own);
+// Tiefe Kopie über JSON statt structuredClone: Routinen aus `$state` sind Proxys, die structuredClone ablehnt
+// („DataCloneError“, L-S03). Blöcke sind reines JSON.
+const plainClone = (v) => JSON.parse(JSON.stringify(v));
+export const copyRoutine = (r, own = [], exercises = []) => createRoutine({ name: `${r.name} (Kopie)`, kind: r.kind, blocks: plainClone(fromLegacy(r, 'a', exercises).blocks) }, own);
 export const archiveRoutine = (r) => pb.collection('templates').update(r.id, { archived: true, format: ROUTINE_FORMAT });
 export const restoreRoutine = (r) => pb.collection('templates').update(r.id, { archived: false, format: ROUTINE_FORMAT });
 export const renameRoutine = (r, name) => pb.collection('templates').update(r.id, { name: name.trim().slice(0, 60), format: ROUTINE_FORMAT });
