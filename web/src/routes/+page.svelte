@@ -638,7 +638,8 @@
 			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
 		</div>
 	{:else}
-		<!-- Upload-Status nur, solange Einheiten warten (Einfach 3.1, N16); offline steht der Hinweis unten (F6 c) -->
+		<!-- Upload-Status nur, solange Einheiten warten (Einfach 3.1, N16); seit L-S20 (16. 12. 2026) steht er als Leiste
+		     „Hochladen“ unten (AppBanner, M-07), die Kopfzeile zeigt nur noch „Alle Einheiten hochgeladen“ -->
 		{#snippet syncState()}
 			{#if outbox.length}
 				<!-- nur der Upload-Stand: ob offline, sagt der Hinweis unten (keine Dublette, Einfach Regel 8) -->
@@ -652,7 +653,7 @@
 				<div class="sync upl" role="status" data-testid="uploaded-now"><CloudCheck aria-hidden="true" /><span>Alle Einheiten hochgeladen</span></div>
 			{/if}
 		{/snippet}
-		<PageHeader docTitle={false} title={catchToday ? 'Nachholen?' : restDay ? 'Ruhetag' : greeting} sub={sub || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={outbox.length || uploadedNow ? syncState : undefined} />
+		<PageHeader docTitle={false} title={catchToday ? 'Nachholen?' : restDay ? 'Ruhetag' : greeting} sub={sub || undefined} eyebrow={dateLabel} bar="Start" class="top" extra={!outbox.length && uploadedNow ? syncState : undefined} />
 		<!-- offline: Hinweisleiste des Layouts unten über der Tab-Leiste (AppBanner, R7; vorher nur hier) -->
 
 		<!-- Desktop: links was jetzt zählt (Heute, Woche), rechts Schnellzugriff und Zuletzt (Mockup DeskStart) -->

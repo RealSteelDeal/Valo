@@ -210,3 +210,56 @@ test('L-E20: „Gerät wechseln“ schließt den gelaufenen Teil ab, der neue be
 	await expect(page.locator('details.part', { hasText: 'Ausdauer · 2' })).toHaveCount(0);
 	expect((await live(page)).extra || []).toEqual([]);
 });
+
+test('L-S05: Leiste „Einheit läuft“ auf anderen Tabs, Pause und „Pause vorbei · seit“ (M-02), ein Tipp zurück; nicht auf Start', async ({ page }) => {
+	await page.clock.install();
+	await start(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '40');
+	await card(page, 'Beinpresse').locator('.set').first().click();
+	await card(page, 'Latzug').locator('.set').first().click();
+	await page.goto('/verlauf');
+	const bar = page.getByTestId('live-bar');
+	await expect(bar).toContainText('Einheit läuft · Ganzkörper');
+	await expect(bar).toHaveAttribute('data-mode', 'rest');
+	await expect(bar).toContainText(/Pause \d+:\d\d/);
+	expect((await bar.boundingBox()).height).toBeGreaterThanOrEqual(48);
+	const tabs = await page.locator('nav.tabbar').boundingBox();
+	const b = await bar.boundingBox();
+	expect(b.y + b.height).toBeLessThanOrEqual(tabs.y);
+	await page.clock.runFor(200000);
+	await expect(bar).toHaveAttribute('data-mode', 'over');
+	await expect(bar).toContainText(/Pause vorbei/);
+	await expect(bar).toContainText(/seit \d+:\d\d/);
+	await bar.click();
+	await expect(page).toHaveURL(/\/einheit$/);
+	// Start: die Karte „Einheit fortsetzen“ führt zurück, keine Leiste (keine Dublette)
+	await page.goto('/');
+	await expect(page.getByRole('link', { name: /Einheit fortsetzen/ })).toBeVisible();
+	await expect(page.getByTestId('live-bar')).toHaveCount(0);
+});
+
+test('L-S20/M-07: laufende Einheit und wartende Einheit – Start höchstens zwei Leisten, „Hochladen“ statt Kopfzeile', async ({ page, context }) => {
+	await start(page, 'Beinpresse');
+	// Start und Verlauf einmal mit Netz im selben Dokument laden (ohne Netz fehlte sonst der Code der Seiten)
+	await page.goto('/');
+	await page.locator('nav.tabbar a[href="/verlauf"]').click();
+	await expect(page).toHaveURL(/\/verlauf$/);
+	await context.setOffline(true);
+	await page.evaluate(() => {
+		const started = new Date(Date.now() - 86400000).toISOString();
+		localStorage.setItem('tl-outbox', JSON.stringify([{ client_id: 'c1-wait', tplId: 'own_gk', tplKey: 'gk.u.u1',
+			session: { kind: 'kraft', phase: '', title: 'Ganzkörper · Krafttag', started, ended: started, duration_min: 40, volume_kg: 0, shoulder: 0, note: '', prep_done: [], sets_planned: 14 },
+			sets: [{ key: 'bp', set_no: 1, kg: 40, reps: 12 }], cardio: [], sessionId: null, doneSets: 0, doneCardio: 0, error: '' }]));
+	});
+	await page.locator('nav.tabbar a[href="/"]').click();
+	const up = page.getByTestId('upload-bar');
+	await expect(up).toContainText('1 Einheit wartet aufs Hochladen');
+	await expect(up).toContainText('Lädt mit Netz von selbst.');
+	await expect(page.locator('.sync.wait')).toHaveCount(0);
+	await expect(page.locator('.tl-bars > .tl-banner')).toHaveCount(2);
+	await expect(page.getByTestId('live-bar')).toHaveCount(0);
+	// andere Tabs: Hochladen, Einheit läuft, Kein Netz (von oben nach unten)
+	await page.locator('nav.tabbar a[href="/verlauf"]').click();
+	await expect.poll(() => page.locator('.tl-bars > .tl-banner').evaluateAll((l) => l.map((x) => x.dataset.testid))).toEqual(['upload-bar', 'live-bar', 'offline-bar']);
+});

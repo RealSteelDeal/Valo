@@ -32,7 +32,7 @@
 	function save() {
 		const k = num(kg);
 		const r = Math.round(num(reps));
-		if (!validKg(k)) { err = `Gewicht zwischen 0 und ${LIMIT.kg} kg eintragen.`; return; }
+		if (!validKg(k)) { err = `Gewicht zwischen 0 und ${LIMIT.kg}\u00a0kg eintragen.`; return; }
 		if (!validReps(r) || !(r > 0)) { err = `Wiederholungen zwischen 1 und ${LIMIT.reps} eintragen.`; return; }
 		onsavedrop?.({ kg: k, reps: r, failure });
 	}

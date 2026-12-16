@@ -108,7 +108,7 @@
 	.tgl small { font-size: var(--fs-sm); color: var(--mute); }
 	.nm { display: grid; gap: 4px; }
 	.nm span { font-size: var(--fs-md); color: var(--mute); }
-	.nm input { font-size: 16px; min-height: var(--control-h); }
+	.nm input { font-size: var(--fs-lg); min-height: var(--control-h); }
 	.err { margin: 0; color: var(--destructive-ink); font-size: var(--fs-md); }
 	.mute { margin: 0; color: var(--mute); font-size: var(--fs-md); }
 </style>

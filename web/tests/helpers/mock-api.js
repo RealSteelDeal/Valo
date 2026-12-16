@@ -877,6 +877,10 @@ export async function cardMenu(page, name, action) {
 export async function openPart(page, title) {
 	const esc = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	const details = page.locator('.fin details.part').filter({ has: page.locator('summary .dc-title', { hasText: new RegExp(`^${esc}$`) }) }).first();
+	// L-E20: mehrere nicht gemachte Teile stehen als eine Zeile; „Doch eintragen“ zeigt sie einzeln
+	const none = page.getByRole('button', { name: 'Doch eintragen: Ausdauer' });
+	await details.or(none).first().waitFor();
+	if (await none.isVisible()) await none.click();
 	if (!(await details.evaluate((d) => d.open))) await details.locator('summary').click();
 	return details;
 }

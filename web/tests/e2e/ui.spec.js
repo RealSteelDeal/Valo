@@ -53,10 +53,11 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 	await expect(sheet).toBeHidden();
 
 	await goToStep(page, 'Schulter-Vorbereitung');
-	await item(page, 'Face Pulls').getByRole('button', { name: /Hilfe zu/ }).click();
-	await expect(page.getByRole('dialog', { name: 'Face Pulls am Kabel' })).toContainText('Schulterhöhe');
+	await item(page, 'Face Pulls').getByRole('button', { name: /^Mehr zu Face Pulls/ }).click();
+	await page.getByRole('button', { name: /^Hilfe zur Übung/ }).click();
+	await expect(page.locator('[role=dialog][data-state=open]', { hasText: 'Schulterhöhe' })).toContainText('Schulterhöhe');
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(page.locator('[role=dialog][data-state=open]')).toHaveCount(0);
 });
 
 for (const width of [390, 360]) {

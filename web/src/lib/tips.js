@@ -667,7 +667,8 @@ export const TIPS = [
 			return {
 				title: 'Werte am Gerät eintragen',
 				text: `Trag bei ${names.join(' und ')} Werte wie ${detailsHint(devices[0])} ein. Dann siehst du im Verlauf unter „Ausdauer“ deinen Fortschritt und deine Bestwerte, und zügige Minuten zählen doppelt.`,
-				link: { href: '/verlauf?tab=ausdauer', label: 'Ausdauer ansehen' },
+				// L-S05: während einer laufenden Einheit führt der Tipp in die Einheit (dort trägt man die Werte ein)
+				link: ctx.running ? { href: '/einheit', label: 'Zur Einheit' } : { href: '/verlauf?tab=ausdauer', label: 'Ausdauer ansehen' },
 				data: { lines: [`${names.join(', ')}: in den letzten 4 Wochen mindestens 3 Teile ohne Werte`, 'Die Werte sind freiwillig; die App schlägt beim nächsten Mal die von zuletzt vor.'] }
 			};
 		}

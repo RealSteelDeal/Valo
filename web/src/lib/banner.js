@@ -1,8 +1,9 @@
 // Hinweisleiste der App (Redesign R7, Designkonzept 11.4 „Offline-Banner“ und 11.9 „Update-Hinweis“; rein): eine Leiste
 // unten über der Tab-Leiste (F6 c, `offlinePlacement`), immer nur ein Zustand, nie blockierend, `role=status`.
 // Vorrang: offline > wieder online (2 s) > Upload fehlgeschlagen (mit „Erneut versuchen“) > neue Version (mit „Neu laden“).
-// Upload läuft bzw. wartet steht nicht hier: das zeigen der Zähler am Tab „Verlauf“ und der Upload-Stand auf Start
-// (keine Dublette, Einfach Regel 8).
+// Seit C1 (16. 12. 2026) trägt die Komponente alle unteren Leisten nach Muster M-07 (`bottomBars` in priority.js):
+// „Hochladen“ (L-S20, `uploadBar`: solange Einheiten warten, ersetzt dann die Kopfzeile auf Start und den Zustand
+// „Upload fehlgeschlagen“ dieser Leiste) und „Einheit läuft“ (L-S05, `liveBar`, nicht auf Start).
 
 /** „Wieder online“ steht so lange und verschwindet dann von selbst (Designkonzept 11.4). */
 export const BACK_ONLINE_MS = 2000;
@@ -55,4 +56,48 @@ export function reloadWait(blocker) {
 	if (blocker === 'unsaved') return 'Erst die Eingabe speichern oder verwerfen.';
 	if (blocker === 'running') return 'Nach der Einheit.';
 	return '';
+}
+
+const clock = (sec) => {
+	sec = Math.max(0, Math.floor(sec));
+	const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
+	return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`;
+};
+const hhmm = (t) => new Date(t).toLocaleTimeString('de-AT', { hour: 'numeric', minute: '2-digit' });
+
+/**
+ * Leiste „Einheit läuft“ (L-S05) aus `live.s`: { text, time, mode: 'run' | 'rest' | 'over' | 'ended', kind }.
+ * Pause läuft: „Pause 0:45“ statt der Gesamtzeit; Pause vorbei (M-02): „Pause vorbei · seit 0:12“, bis die Einheit
+ * offen ist. Beendet, aber nicht gespeichert: „Einheit abschließen“.
+ */
+export function liveBar(s, now = Date.now()) {
+	if (!s) return null;
+	const name = String(s.plan?.name || '').split(' · ')[0];
+	const kind = s.plan?.kind === 'ausdauer' ? 'ausdauer' : 'kraft';
+	if (s.ended) return { text: `Einheit abschließen${name ? ` · ${name}` : ''}`, time: '', mode: 'ended', kind };
+	const text = `Einheit läuft${name ? ` · ${name}` : ''}`;
+	const until = Number(s.rest?.until);
+	if (until > 0) {
+		if (until > now) return { text, time: `Pause ${clock((until - now) / 1000)}`, mode: 'rest', kind };
+		return { text: 'Pause vorbei', time: `seit ${clock((now - until) / 1000)}`, mode: 'over', kind };
+	}
+	const c = s.clock || { acc: 0, since: null };
+	const sec = (Number(c.acc) || 0) + (c.since ? (now - c.since) / 1000 : 0);
+	return { text, time: clock(sec), mode: 'run', kind };
+}
+
+/**
+ * Leiste „Hochladen“ (L-S20), solange Einheiten warten: { text, sub, action: 'retry' | 'relogin', busy }.
+ * count = wartende Einheiten, status = HTTP-Status des Fehlers (`errorStatus`), trying = Versuch läuft,
+ * failedAt = Zeitpunkt des letzten erfolglosen Versuchs von Hand.
+ */
+export function uploadBar({ count = 0, online = true, status = 0, failed = false, trying = false, failedAt = 0 } = {}) {
+	if (!count) return null;
+	const n = count === 1 ? '1 Einheit wartet' : `${count} Einheiten warten`;
+	if (status === 401) return { text: `Anmeldung abgelaufen · ${n}`, sub: '', action: 'relogin', busy: false };
+	if (trying) return { text: `${n} aufs Hochladen`, sub: '', action: 'retry', busy: true };
+	if (!online) return { text: `${n} aufs Hochladen`, sub: 'Lädt mit Netz von selbst.', action: null, busy: false };
+	if (failedAt) return { text: `Noch nicht geklappt, ${hhmm(failedAt)}`, sub: `${n} · ${uploadErrorText(status)}`, action: 'retry', busy: false };
+	if (failed) return { text: `${n} aufs Hochladen`, sub: uploadErrorText(status), action: 'retry', busy: false };
+	return { text: `${n} aufs Hochladen`, sub: '', action: 'retry', busy: false };
 }
