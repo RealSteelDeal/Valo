@@ -55,3 +55,14 @@ test('Herkunft (L-V03): von= nennt Ziel und Text, sonst Verlauf; Speicherorte st
 	const keys = STORAGE.map((i) => i.key);
 	assert.ok(keys.includes('tl-edit-draft:') && keys.includes('tl-delete-wait'));
 });
+
+test('Fotos löschen mit Rückgängig (C4): gleiche Warteliste, Datei erst nach Ablauf über removeServerPhotoById', async () => {
+	const undo = scheduleDelete('photo', 'p1', 60_000);
+	assert.ok(hiddenIds().has('p1'));
+	assert.deepEqual(readWait().wait.map((x) => x.kind), ['photo']);
+	assert.equal(undo(), true);
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/lib/deleteWait.js', import.meta.url), 'utf8');
+	assert.match(src, /photo: removePhoto/);
+	assert.match(src, /await import\('\.\/photos\.js'\)/, 'photos.js erst beim Ausführen laden');
+});

@@ -9,10 +9,14 @@
 		POSES, poseLabel, PhotoError, PHOTO_ERRORS, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, VAULT_PATH, VAULT_READY,
 		photosAvailable, photoMode, photoView, photoTexts, compareText, togglePick, PHOTO_TIP, backupDoneText, accountKid, onPhotoAccess, onConversion, conversionProgress, conversionRejected,
 		preparePhoto, jpegBlob, validPhotoDate, mergePhotos, photoSummary, shortDate, orderPair,
-		photoFileNames, groupsOf, loadServerPhotos, photoImage, updateServerPhoto, removeServerPhoto, enqueuePhoto,
+		photoFileNames, groupsOf, loadServerPhotos, photoImage, updateServerPhoto, enqueuePhoto, holdPhoto, releasePhoto, deletePendingPhotoUndoable,
 		changePendingPhoto, retryPendingPhoto, flushPhotos, flushPhotosIfWaiting, uploadingPhotos, shareFiles, photoLimitReached, waitingText
 	} from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
+	import { scheduleDelete } from '$lib/deleteWait';
+	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
+	import UndoToast from '$lib/UndoToast.svelte';
+	import { toaster } from '$lib/toast.svelte.js';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import Message from '$lib/Message.svelte';
@@ -69,7 +73,10 @@
 	let pickErr = $state('');
 	let fileInput = $state();
 
-	const all = $derived(mergePhotos(server || [], queue));
+	// Gerade gelöscht und noch zurückholbar (Löschen mit Rückgängig wie L-W05): in keiner Ansicht
+	let hidden = $state(hiddenIds());
+	const toast = toaster();
+	const all = $derived(mergePhotos(server || [], queue).filter((p) => !hidden.has(p.id)));
 	const shown = $derived(all.filter((p) => p.pose === pose));
 	// Vergleichen und Sichern nur mit Fotos, die sich auf diesem Gerät öffnen lassen
 	const shownCmp = $derived(shown.filter(viewable));
@@ -315,21 +322,25 @@
 		await tick();
 		cancelBtn?.focus();
 	}
+	// Löschen mit Rückgängig (C4, wie L-W05): Rückfrage bleibt, das Foto verschwindet sofort; am Server gelöscht
+	// (Datei samt Gegenstück) erst nach 5 s bzw. beim nächsten Start, wartende Fotos kommen beim Rückgängig zurück.
 	async function remove() {
 		if (busy) return;
 		busy = true;
 		detailErr = '';
 		try {
+			let undo;
 			if (cur.pending) {
-				await changePendingPhoto(cur.client_id, null);
+				undo = await deletePendingPhotoUndoable(cur.client_id);
 				await loadQueue();
 			} else {
-				// samt Gegenstück aus dem Umladen (Original bzw. `<alt>-e`), sonst käme das Foto wieder
-				const ids = await removeServerPhoto(cur.rec);
-				server = (server || []).filter((x) => !ids.includes(x.id));
+				const id = cur.id;
+				holdPhoto(id);
+				const back = scheduleDelete('photo', id);
+				undo = () => { if (!back()) return false; releasePhoto(id); return true; };
 			}
 			detailOpen = false;
-			say('ok', 'Foto gelöscht.');
+			toast.show('Foto gelöscht.', undo ? async () => { await undo(); await loadQueue(); } : null);
 		} catch (e) {
 			detailErr = failText(e, 'gelöscht');
 		} finally {
@@ -479,6 +490,7 @@
 		};
 		const offAccess = onPhotoAccess(access);
 		const offAuth = pb.authStore.onChange(() => { if (pb.authStore.record?.id === account?.id) access(); });
+		const offWait = onDeleteWait(() => (hidden = hiddenIds()));
 		const offConv = onConversion((p) => {
 			converting = p;
 			notConverted = conversionRejected();
@@ -498,6 +510,7 @@
 			offAccess();
 			offAuth();
 			offConv();
+			offWait();
 			removeEventListener('online', online);
 			removeEventListener('offline', gone);
 			document.removeEventListener('visibilitychange', visible);
@@ -536,7 +549,7 @@
 			<Skeleton kind="card" rows={2} label="Fotos werden geladen …" testid="photos-skeleton" />
 		{:else if !all.length}
 			<!-- Ohne Serverstand ist „Noch keine Fotos“ nicht sicher: dann nur die Aktion -->
-			<EmptyState icon={Images} title={server !== null ? 'Noch keine Fotos' : ''} text={server !== null ? PHOTO_EMPTY : ''} class="empty" level={2}>
+			<EmptyState icon={Images} title={server !== null ? 'Noch keine Fotos' : ''} text={server !== null ? PHOTO_TIP : ''} class="empty" level={2}>
 				<button class="primary first" disabled={picking} onclick={pick}><Camera aria-hidden="true" />Foto hinzufügen</button>
 			</EmptyState>
 		{:else}
@@ -567,7 +580,7 @@
 						</li>
 					{/each}
 				</ul>
-				{#if !shown.length}<p class="mute status">Noch keine Fotos „{poseLabel(pose)}“.</p>{/if}
+				{#if !shown.length}<p class="mute status">Noch keine Fotos „{poseLabel(pose)}“.</p>{:else if all.length === 1}<p class="mute status">{PHOTO_EMPTY}</p>{/if}
 			{:else if shownCmp.length < 2}
 				<p class="mute status" data-testid="compare-none">{compareText(shown.map(viewOf))}</p>
 			{:else}
@@ -638,6 +651,7 @@
 		</Disclosure>
 	{/if}
 </main>
+<UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
 <BottomSheet open={draftOpen} onclose={() => (draftOpen = false)} title="Foto speichern" class="photosheet">
 	{#if draft}
@@ -668,7 +682,7 @@
 	{@const p = cur}
 	{#if p}
 		{#if mode === 'delete'}
-			<p>Das Foto vom {shortDate(p.date, today())} wird {p.pending ? 'auf diesem Gerät' : 'am Konto und auf diesem Gerät'} gelöscht. Das lässt sich nicht rückgängig machen.</p>
+			<p>Das Foto vom {shortDate(p.date, today())} wird {p.pending ? 'auf diesem Gerät' : 'am Konto und auf diesem Gerät'} gelöscht. Danach kannst du es noch kurz rückgängig machen.</p>
 			{#if detailErr}<Message kind="error" text={detailErr} />{/if}
 			<button class="danger big" disabled={busy} onclick={remove}>Foto löschen</button>
 			<button class="big" bind:this={cancelBtn} onclick={() => (mode = 'view')}>Abbrechen</button>

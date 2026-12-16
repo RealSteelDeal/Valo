@@ -123,7 +123,7 @@ test('„Später“: neues Konto ohne Verschlüsselung – Foto wartet auf dem G
 	await expect(page.getByTestId('photos-link')).toBeVisible();
 	await page.goto('/koerper/fotos');
 	const hint = page.getByTestId('photos-vault');
-	await expect(hint).toContainText('Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.');
+	await expect(hint).toContainText('Bis du die Verschlüsselung einrichtest, bleiben Fotos nur auf diesem Gerät.');
 	await expect(hint.getByRole('link', { name: 'Verschlüsselung einrichten' })).toHaveAttribute('href', '/einstellungen/sicherheit');
 	// Link als eigene Zeile, nicht im Fließtext (Korrektur B2, B34)
 	expect(await hint.getByRole('link', { name: 'Verschlüsselung einrichten' }).evaluate((a) => a.closest('p'))).toBeNull();
@@ -224,8 +224,9 @@ test('Nach dem Zurücksetzen: „Nicht mehr lesbar“ mit Löschen nach Rückfra
 	await expect(ask).toBeVisible();
 	expect(db.photos).toHaveLength(2); // erst nach der Rückfrage
 	await ask.getByRole('button', { name: 'Foto löschen' }).click();
-	await expect.poll(() => db.photos.length).toBe(1);
 	await expect(page.getByText('Foto gelöscht.')).toBeVisible();
+	await expect(tiles(page)).toHaveCount(1);
+	await expect.poll(() => db.photos.length, { timeout: 8000 }).toBe(1); // am Server erst nach 5 s (Rückgängig)
 });
 
 for (const [w, h] of [[390, 844], [360, 640]]) {
