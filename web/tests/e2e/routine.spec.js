@@ -290,12 +290,17 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	await expect(form.getByText('Achtung Schulter: Bei einer Schulter-Einschränkung diese Art Übung vorher mit dem Behandlungsteam klären.')).toBeVisible();
 	await form.getByLabel('Name').fill('Plank 2');
 	await expect(form.getByText(/Achtung Schulter/)).toHaveCount(0);
-	await form.getByRole('button', { name: 'Bauch' }).click();
 	await form.getByRole('radio', { name: /^Zeit/ }).click();
-	await form.getByRole('button', { name: 'Übung anlegen' }).click();
-	await expect(form.getByText('Muster wählen')).toBeVisible(); // Kraft braucht ein Muster
-	await form.getByRole('radio', { name: 'Rumpf', exact: true }).click();
-	await form.getByRole('button', { name: 'Übung anlegen' }).click();
+	await form.getByRole('button', { name: 'Anlegen' }).click();
+	// L-S10: Sprung zum ersten fehlenden Feld, im Fuß die Anzahl; „Bewegung“ statt „Muster“
+	await expect(form.getByText('Mindestens eine Muskelgruppe')).toBeVisible();
+	await expect(form.getByText('Bewegung wählen')).toBeVisible();
+	await expect(form.locator('.acts')).toContainText('2 Angaben fehlen');
+	await expect(form.getByRole('group', { name: /^Muskelgruppen/ }).getByRole('button', { name: 'Brust' })).toBeFocused();
+	await form.getByRole('button', { name: 'Bauch' }).click();
+	// aus der Muskelgruppe vorbelegt (G)
+	await expect(form.getByRole('radiogroup', { name: 'Bewegung (Pflicht)' }).getByRole('radio', { name: 'Rumpf', exact: true })).toHaveAttribute('aria-checked', 'true');
+	await form.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(picker.getByRole('button', { name: '1 Übung hinzufügen' })).toBeVisible();
 	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
 	await expect(row(page, 'Plank 2')).toContainText('s halten');

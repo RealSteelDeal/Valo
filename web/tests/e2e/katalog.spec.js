@@ -168,7 +168,7 @@ test('Picker: Chip-Zeile „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Ge
 	await openProfile(page);
 	const picker = await openPicker(page);
 	const row = picker.getByRole('group', { name: 'Gerät' });
-	await expect(row.getByRole('button')).toHaveText(['Meine Geräte', 'Ohne Gerät', 'Kurzhantel', 'Kettlebell', 'Band', 'Stange', 'Langhantel & SZ', 'Kabel', 'Maschine']);
+	await expect(row.getByRole('button')).toHaveText(['Meine Geräte', 'Ohne Gerät', 'Kurzhantel', 'Kettlebell', 'Band', 'Klimmzugstange', 'Langhantel & SZ', 'Kabelzug', 'Maschine']);
 	const names = picker.locator('.pick b');
 
 	await row.getByRole('button', { name: 'Ohne Gerät' }).click();

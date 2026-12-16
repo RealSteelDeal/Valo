@@ -60,7 +60,8 @@ export const STRESS_TAGS = [
 	{ key: 'deep_chest_stretch', label: 'Tiefe Dehnung der Brust (z. B. Butterfly weit geöffnet)', short: 'Tiefe Brustdehnung', source: 'regel' },
 	{ key: 'dips', label: 'Dips, Stütz am Barren', short: 'Dips', source: 'regel' },
 	// [53] gilt nur im Osteoporose-Kontext; wirkt nur über eine Rücken-Einschränkung (AREAS.ruecken.ask)
-	{ key: 'loaded_flexion', label: 'Rumpfbeugen unter Last (Beleg nur bei Osteoporose)', short: 'Rumpfbeugen unter Last', source: [53] },
+	// `plain`/`why` (L-S10): Alltagswort im Formular „Neue Übung“, Beleg und Osteoporose-Hinweis hinter dem Info-Knopf
+	{ key: 'loaded_flexion', label: 'Rumpfbeugen unter Last (Beleg nur bei Osteoporose)', short: 'Rumpfbeugen unter Last', plain: 'Rumpf unter Last beugen (z. B. Crunch mit Gewicht)', why: 'Der Beleg dazu gilt nur bei Osteoporose (Quelle 53). Die App beachtet es nur, wenn du im Trainingsprofil eine Rücken-Einschränkung angibst.', source: [53] },
 	{ key: 'hand_support', label: 'Stütz auf Händen oder Unterarmen', short: 'Stütz auf Händen', source: 'G' },
 	{ key: 'axial_load', label: 'Last auf der Wirbelsäule (Hantel auf den Schultern)', short: 'Last auf der Wirbelsäule', source: 'G' },
 	{ key: 'deep_knee', label: 'Tiefe Kniebeugung unter Last', short: 'Tiefe Kniebeugung', source: 'G' },

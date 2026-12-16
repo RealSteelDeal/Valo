@@ -201,6 +201,15 @@ export const MULTI_JOINT = ['knie', 'huefte', 'druck_h', 'druck_v', 'zug_h', 'zu
 export const patternLabel = (key) => PATTERNS.find((p) => p.key === key)?.label || '';
 const PATTERN_OF_KIND = { cardio: 'cardio', dehnen: 'dehnen', schulter: 'schulterpflege' };
 
+// Vorbelegung der Bewegung aus der (Haupt-)Muskelgruppe im Formular „Neue Übung“ (L-S10), von der App festgelegt (G);
+// Ganzkörper bleibt offen.
+const PATTERN_OF_MUSCLE = {
+	brust: 'druck_h', ruecken_lat: 'zug_v', ruecken_oben: 'zug_h', ruecken_unten: 'huefte', schultern: 'druck_v', rotatoren: 'arm',
+	bizeps: 'arm', trizeps: 'arm', bauch: 'rumpf', gesaess: 'huefte', hueftbeuger: 'rumpf', quadrizeps: 'knie', beinbeuger: 'bein_iso', waden: 'bein_iso'
+};
+/** Bewegung, die zur Muskelgruppe passt (G), sonst ''. */
+export const patternFromMuscle = (muscle) => PATTERN_OF_MUSCLE[muscle] || '';
+
 /** Muster: gesetztes Muster zuerst; sonst aus der Art (Cardio, Dehnen, Mobilität), bei Kraft leer. */
 export function patternOf(ex) {
 	if (PATTERN_KEYS.includes(ex?.pattern)) return ex.pattern;
@@ -255,7 +264,7 @@ export function validateExercise(form) {
 	if (!form.muscles.every((m) => MUSCLE_KEYS.includes(m))) err.muscles = 'Unbekannte Muskelgruppe';
 	else if (form.kind === 'kraft' && !form.muscles.length) err.muscles = 'Mindestens eine Muskelgruppe';
 	if (form.kind === 'kraft' && !err.muscles && form.muscles.length >= 2 && !form.muscles.includes(form.primary)) err.primary = 'Hauptmuskel wählen';
-	if (form.kind === 'kraft' && !KRAFT_PATTERNS.some((p) => p.key === form.pattern)) err.pattern = 'Muster wählen';
+	if (form.kind === 'kraft' && !KRAFT_PATTERNS.some((p) => p.key === form.pattern)) err.pattern = 'Bewegung wählen';
 	if (form.kind !== 'cardio' && !TRACKING_KEYS.includes(form.tracking)) err.tracking = 'Erfassung wählen';
 	if (form.gear != null && (!Array.isArray(form.gear) || !form.gear.every((k) => GEAR_KEYS.includes(k)))) err.gear = 'Unbekanntes Gerät';
 	if (form.hint.trim().length > 300) err.hint = 'Höchstens 300 Zeichen';
