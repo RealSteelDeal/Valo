@@ -349,12 +349,18 @@ test('Neue Routine „Leer“: Editor mit leerem Zustand, am Server erst mit dem
 	await expect(page).toHaveURL(/\/plan\/routine\?id=neu$/);
 	await expect(page.getByLabel('Name der Routine')).toHaveValue('Kraft C');
 	await expect(page.getByText('Diese Routine ist leer. Beginne zum Beispiel mit Aufwärmen.')).toBeVisible();
+	// L-S18: keine Dauer im Kopf, Hauptaktion „Block hinzufügen“, „Speichern“ nur als Outline mit „Noch leer“
+	await expect(page.locator('.etitle small')).toHaveText('Kraft');
+	await expect(page.locator('main .primary')).toHaveText('Block hinzufügen');
+	await expect(page.locator('.savebar')).toContainText('Noch leer');
+	await expect(page.locator('.savebar .primary')).toHaveCount(0);
 	expect(db.templates).toHaveLength(2);
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Füge mindestens einen Block hinzu.')).toBeVisible();
 	expect(db.templates).toHaveLength(2);
 
-	await page.getByRole('button', { name: /^Ausdauer/ }).click();
+	await page.locator('main').getByRole('button', { name: 'Block hinzufügen' }).click();
+	await sheet(page, 'Block hinzufügen').getByRole('button', { name: /^Ausdauer/ }).click();
 	await expect(block(page, 'Ausdauer')).toBeVisible();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText(/^Gespeichert · gilt ab der nächsten Einheit/)).toBeVisible();

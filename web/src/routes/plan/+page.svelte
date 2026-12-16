@@ -9,7 +9,10 @@
 	import { failReason, failedText, networkError } from '$lib/safeSend';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
 	import { parsePbDate } from '$lib/legacy';
-	import { cachedCatalog, loadCatalog, fetchCatalog, routines, baseKey, fromLegacy } from '$lib/data';
+	import { cachedCatalog, loadCatalog, fetchCatalog, routines, baseKey, fromLegacy, resolveRoutine } from '$lib/data';
+	import PlanShareSheet from '$lib/PlanShareSheet.svelte';
+	import { weekShare } from '$lib/planShare.js';
+	import Share from '@lucide/svelte/icons/share';
 	import { readNotify } from '$lib/notify';
 	import { routineDays, abPlan, dayShort, AB_WEEKDAYS, routineFor } from '$lib/schedule';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
@@ -18,7 +21,7 @@
 	import { starterAB, DAY_TEMPLATES } from '$lib/suggest';
 	import { knownEntries, cachedStatsData, whoNote } from '$lib/stats';
 	import { move } from '$lib/reorder';
-	import { changePlan as savePlanChange, removeRoutine } from '$lib/planActions';
+	import { changePlan as savePlanChange, removeRoutine, removeQuestion } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { planCheck, hideKeysOf, dayName } from '$lib/plancheck';
 	import { coach, legacyAccount } from '$lib/coach';
@@ -97,6 +100,8 @@
 		return [`ca. ${st.minutes} min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
 	};
 	const offlineMsg = 'Geht nur mit Netz.';
+	let shareOpen = $state(false);
+	const shareContent = $derived(shareOpen ? weekShare({ plan, list, goal, resolve: (r) => resolveRoutine(r, catalog.exercises, phaseAt(cachedPhaseLog(), new Date())), minutes: (r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes }) : null);
 	const check = $derived(planCheck({ plan, list, exercises: catalog.exercises, coach: coachV, profile: profileV, phaseKey: phaseAt(cachedPhaseLog(), new Date()), hidden: hiddenOf(tipsV), now: new Date() }));
 
 	// „Zum Soll zählen“: Ausdauer-Tage aus dem Hinweis zählen zum Soll – über changePlan mit Rückgängig
@@ -484,7 +489,12 @@
 
 <main class="planpage">
 	<!-- ohne Satz unter dem Titel: die Woche steht gleich darunter (L-T30, keine Dublette) -->
-	<PageHeader title="Plan" class="phead" />
+	<PageHeader title="Plan" class="phead">
+		{#snippet action()}
+			<!-- L-S22: Wochenplan teilen (Bild zuerst, Text als zweite Wahl), nie Gesundheitsangaben -->
+			{#if plan.length}<button class="tl-textbtn sharebtn" aria-haspopup="dialog" aria-label="Teilen: Wochenplan" onclick={() => (shareOpen = true)}><Share aria-hidden="true" />Teilen</button>{/if}
+		{/snippet}
+	</PageHeader>
 
 	<!-- Desktop: Woche links, Plan-Check, Plan aktualisieren und Routinen rechts (Mockup DeskP) -->
 	<div class="tl-cols"><div class="tl-col">
@@ -612,6 +622,8 @@
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} onaction={() => toast.current?.action?.run?.()} />
 
+<PlanShareSheet open={shareOpen} content={shareContent} onclose={() => (shareOpen = false)} />
+
 <PauseSheet open={pauseOpen} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
@@ -619,7 +631,7 @@
 <BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} title={menu?.name || ''}>
 	{#if menu && delAsk}
 		<div class="delask" role="group" aria-labelledby="delask-q">
-			<p id="delask-q">„{menu.name}“ löschen? Sie steht im Wochenplan ({delDays}); diese Tage werden dann Ruhetage.</p>
+			<p id="delask-q">{removeQuestion(menu.name, delDays)}</p>
 			<div class="acts">
 				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Routine löschen</button>
 				<button use:focusNow onclick={() => (delAsk = false)}>Abbrechen</button>
@@ -734,6 +746,8 @@
 	/* Starten: Rahmen in --control-border, Symbol in --primary-ink, nie gefüllt (wie früher auf Start, V13 b) */
 	.go { flex: none; min-height: 44px; padding: 0 8px; gap: 4px; margin-right: 2px; color: var(--primary-ink); }
 	.go :global(svg) { width: 18px; height: 18px; }
+	.sharebtn { min-height: 44px; gap: 6px; }
+	.sharebtn :global(svg) { width: 18px; height: 18px; }
 	.freestart { width: 100%; margin-top: 8px; gap: 12px; padding: 10px 12px; min-height: var(--row-min-sub); border-style: dashed; color: var(--ink); font: inherit; text-align: left; justify-content: flex-start; }
 	.freestart > :global(svg) { width: 20px; height: 20px; flex: none; color: var(--primary-ink); }
 	.freestart .rtx b { font-size: var(--fs-lg); }

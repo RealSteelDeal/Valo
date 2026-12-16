@@ -5,10 +5,10 @@
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { APP_NAME } from '$lib/brand.js';
 	import { onMount, tick } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { goto, replaceState } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { failReason, failedText, networkError } from '$lib/safeSend';
-	import { cachedCatalog, loadCatalog, routines, baseKey } from '$lib/data';
+	import { cachedCatalog, loadCatalog, routines, baseKey, resolveRoutine } from '$lib/data';
 	import {
 		fromLegacy, toForm, fromForm, validateRoutine, routineStats, moveItem, moveBlock, dissolvedGroups, linkNext, unlink,
 		normalizeGroups, NEW_BLOCKS, newBlock, newItem, newId, saveRoutine, createRoutine, readDraft, writeDraft, clearDraft, draftConflict,
@@ -19,7 +19,13 @@
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { refreshGoal } from '$lib/goal';
 	import { refreshPush } from '$lib/push';
-	import { removeRoutine } from '$lib/planActions';
+	import { removeRoutine, removeQuestion } from '$lib/planActions';
+	import { validView, fieldErrors, headText, alignGroupSets } from '$lib/routineView.js';
+	import PlanShareSheet from '$lib/PlanShareSheet.svelte';
+	import { routineShare } from '$lib/planShare.js';
+	import Share from '@lucide/svelte/icons/share';
+	import { routineDays } from '$lib/schedule.js';
+	import { readNotify } from '$lib/notify.js';
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { routineVolume, volumeRows, asWeek } from '$lib/volume';
 	import { routineCheck } from '$lib/plancheck';
@@ -92,11 +98,18 @@
 	const json = $derived(form ? JSON.stringify(form) : '');
 	const dirty = $derived(!!form && json !== saved);
 	// Unverändert: gespeicherte Minuten wie in der Liste und auf der Startseite; geändert: neu geschätzt
-	const stats = $derived(form ? (dirty || !routine ? routineStats(fromForm(form), catalog.exercises) : { ...routineStats(fromForm(form), catalog.exercises), minutes: routineStats(fromLegacy(routine, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises), catalog.exercises).minutes }) : null);
+	// L-S18: Kopf und Liste zeigen nur gültige Werte – ein ungültiges Feld nimmt den letzten fehlerfreien Stand
+	// (`good`, bewusst nicht reaktiv: wird nach jeder fehlerfreien Änderung nachgezogen)
+	let good = null;
+	$effect(() => {
+		if (form && !fieldErrors(errs).length) good = $state.snapshot(form);
+	});
+	const shown = $derived(form ? validView(form, errs, good) : null);
+	const stats = $derived(shown ? (dirty || !routine ? routineStats(fromForm(shown), catalog.exercises) : { ...routineStats(fromForm(shown), catalog.exercises), minutes: routineStats(fromLegacy(routine, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises), catalog.exercises).minutes }) : null);
 	// Geschätzte Minuten je Block (inkl. Pausen und Wechsel zum nächsten Block) für die Kopfzeile der Blockkarten;
 	// zusammen ergeben sie die Gesamtschätzung der Kopfzeile
-	const blockMin = $derived(form ? blockMinutesList(fromForm(form, catalog.exercises).blocks, { tracking: trackingLookup(catalog.exercises) }) : []);
-	const metaText = $derived(stats ? [form.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${stats.minutes} min`, stats.sets ? `${stats.sets} Sätze` : ''].filter(Boolean).join(' · ') : '');
+	const blockMin = $derived(shown ? blockMinutesList(fromForm(shown, catalog.exercises).blocks, { tracking: trackingLookup(catalog.exercises) }) : []);
+	const metaText = $derived(form ? headText(form.kind, stats) : '');
 	const exName = (key) => byKey[key]?.name || key;
 	// Sätze je Gruppe und Hinweise zur Routine, live aus dem Formular
 	const phaseKey = () => phaseAt(cachedPhaseLog(), new Date());
@@ -138,7 +151,9 @@
 		saved = JSON.stringify(f);
 		form = f;
 		const d = readDraft(r.id);
-		if (d && JSON.stringify(d.form) !== saved) offer = { draft: d, conflict: draftConflict(d, r) };
+		const back = new URLSearchParams(location.search).has('weiter'); // zurück aus „Dein Verlauf“ (L-N01)
+		if (d && JSON.stringify(d.form) !== saved && back && !draftConflict(d, r)) form = d.form;
+		else if (d && JSON.stringify(d.form) !== saved) offer = { draft: d, conflict: draftConflict(d, r) };
 		else if (d) clearDraft(r.id);
 	}
 	// Startpunkt „Leer“: Die Routine entsteht erst beim ersten Speichern (PocketBase nimmt keine ohne Block).
@@ -302,6 +317,25 @@
 		const items = snap(form.blocks[bi].items);
 		form.blocks[bi].items = on ? linkNext(items, ii) : unlink(items, ii);
 	}
+	// L-S22: Routine teilen (Stand des Editors, nur gültige Werte); erst schließt das Menü (keine gestapelten Sheets)
+	let share = $state(null);
+	function openShare() {
+		menu = false;
+		const r = { ...fromForm($state.snapshot(shown)), id: routineId || 'neu', key: routine?.key || '' };
+		share = routineShare(resolveRoutine(r, catalog.exercises), stats?.minutes || 0);
+	}
+	// L-S17: alle Übungen des Supersatzes auf dieselbe Satzzahl, mit Rückgängig
+	function align(bi, ii, n) {
+		setItems(bi, alignGroupSets(snap(form.blocks[bi].items), ii, n), `Supersatz auf ${n} Sätze angeglichen`);
+	}
+	// L-N01: Verlauf einer Übung (Cache plus Outbox, geht ohne Netz); vor dem Wechsel den Entwurf sichern und die
+	// Adresse markieren, damit „Zurück“ ihn ohne Rückfrage wieder aufnimmt
+	const pastEntries = () => knownEntries(cachedStatsData(), catalog);
+	function toHistory(href) {
+		flushDraft();
+		if (routineId) replaceState(`/plan/routine?id=${encodeURIComponent(routineId)}&weiter`, {});
+		goto(href);
+	}
 	function removeItem() {
 		const { bi, ii } = itemSel;
 		const name = exName(form.blocks[bi].items[ii].exercise);
@@ -381,6 +415,12 @@
 		scheduleUploadCheck(live.s.startedAt);
 		goto('/einheit');
 	}
+	// L-Z02 Teil 3: dieselbe Rückfrage wie im Plan, wenn die Routine im Wochenplan steht; sonst sofort mit Rückgängig
+	let delAsk = $state(false);
+	$effect(() => { if (!menu) delAsk = false; });
+	const delText = $derived(menu && routine?.id ? removeQuestion(routine.name, routineDays(readNotify().plan, routine, routines(catalog.templates))) : '');
+	const focusNow = (node) => { node.focus(); };
+	const askRemove = () => (delText ? (delAsk = true) : remove());
 	async function remove() {
 		menu = false;
 		if (!navigator.onLine) return toast.show('Löschen geht nur mit Netz.');
@@ -533,14 +573,15 @@
 		{/if}
 
 		{#if !form.blocks.length}
+			<!-- L-S18: leere Routine führt zum ersten Block (Hauptaktion), die Bausteine stehen im Sheet -->
 			<p class="emptyr">Diese Routine ist leer. Beginne zum Beispiel mit Aufwärmen.</p>
-			{@render tiles()}
+			<button class="primary addfirst" aria-haspopup="dialog" onclick={() => (adding = true)}><Plus aria-hidden="true" />Block hinzufügen</button>
 		{:else}
 			<SortList items={form.blocks} key={(b) => b.id} label={(b) => b.name || 'Block'} onmove={moveBlockAt} class="blocks" insetTop={110} insetBottom={100} {sorting}>
 				{#snippet row(b, bi, grip)}
 					<div id="block-{b.id}">
 						<BlockCard
-							block={b}
+							block={shown?.blocks[bi] ?? b}
 							{bi}
 							{grip}
 							{sorting}
@@ -568,7 +609,11 @@
 		<div class="sbin">
 			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
 			{#if ok}<p class="okmsg" role="status"><OkText text={ok} ok /></p>{/if}
-			{#if dirty}
+			{#if dirty && !form.blocks.length}
+				<!-- L-S18: nur der Name – „Speichern“ als Outline, die Hauptaktion bleibt „Block hinzufügen“ -->
+				<p class="offl" id="empty-note">Noch leer</p>
+				<button class="secondary" aria-describedby="empty-note" onclick={save}>Speichern</button>
+			{:else if dirty}
 				{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Kein Netz – der Entwurf bleibt auf diesem Gerät</p>{/if}
 				<button class="primary" disabled={!online || saving} onclick={save}>{saving ? 'Speichert …' : 'Speichern'}</button>
 			{/if}
@@ -591,8 +636,18 @@
 
 <WhySheet item={why} onclose={() => (why = null)} />
 
+<PlanShareSheet open={!!share} content={share} onclose={() => (share = null)} />
+
 <BottomSheet open={menu} onclose={() => (menu = false)} title={form?.name || 'Routine'}>
-	{#if form}
+	{#if form && delAsk}
+		<div class="delask" role="group" aria-labelledby="edelask-q">
+			<p id="edelask-q">{delText}</p>
+			<div class="acts">
+				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Routine löschen</button>
+				<button use:focusNow onclick={() => (delAsk = false)}>Abbrechen</button>
+			</div>
+		</div>
+	{:else if form}
 		<div class="sheetform">
 			<div class="fld">
 				<span class="lbl" id="kind-l">Art</span>
@@ -601,8 +656,9 @@
 			<div class="acts">
 				{#if routine?.id}<button onclick={start} disabled={dirty || !!live.s}><Play aria-hidden="true" />Starten</button>{/if}
 				<button onclick={copy}><Copy aria-hidden="true" />Kopieren</button>
+				{#if form.blocks.length}<button onclick={openShare} aria-haspopup="dialog"><Share aria-hidden="true" />Teilen</button>{/if}
 				<button onclick={discard} disabled={!dirty}><RotateCcw aria-hidden="true" />Änderungen verwerfen</button>
-				{#if routine?.user}<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Löschen</button>{/if}
+				{#if routine?.user}<button class="danger-text" onclick={askRemove}><Trash aria-hidden="true" />Löschen</button>{/if}
 			</div>
 			{#if routine?.id && dirty}<p class="mute">Starten geht nach dem Speichern.</p>{/if}
 			{#if !online}<p class="mute">Kopieren und Löschen gehen nur mit Netz.</p>{/if}
@@ -654,6 +710,9 @@
 			itemSel = null;
 			openPicker('replace', s.bi, s.ii);
 		}}
+		history={pastEntries}
+		onnav={toHistory}
+		onalign={(n) => align(itemSel.bi, itemSel.ii, n)}
 		onhelp={(ex) => (help = ex)}
 		onmove={moveItemBy}
 		onremove={removeItem}
@@ -678,7 +737,7 @@
 	{@render tiles()}
 </BottomSheet>
 
-<ExerciseHelp ex={help} onclose={() => (help = null)} />
+<ExerciseHelp ex={help} history={pastEntries} onnav={toHistory} onclose={() => (help = null)} />
 
 <style>
 	.editor { padding-top: 0; }
@@ -734,6 +793,9 @@
 	.addblock { width: 100%; min-height: 52px; margin-top: 12px; gap: 8px; border-style: dashed; background: transparent; font-size: var(--fs-lg); }
 	.addblock :global(svg) { width: 20px; height: 20px; }
 	.emptyr { margin: 18px 2px 12px; color: var(--mute); }
+	.addfirst { width: 100%; gap: 8px; }
+	.addfirst :global(svg) { width: 20px; height: 20px; }
+	.delask p { margin: 0 0 12px; }
 	.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.tile { min-height: 88px; display: grid; justify-content: stretch; justify-items: start; align-content: center; gap: 2px; padding: 10px 12px; text-align: left; font-weight: 400; }
 	.tile :global(svg) { width: 20px; height: 20px; color: var(--icon); }
