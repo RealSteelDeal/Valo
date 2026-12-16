@@ -542,7 +542,7 @@
 		<div class="etools">
 			{#if vol}
 				<button class="volbtn" onclick={() => (volOpen = true)}>
-					<span class="vtx">Sätze je Gruppe</span>
+					<span class="vtx">Sätze je Muskelgruppe</span>
 					<ChevronRight class="vchev" aria-hidden="true" />
 				</button>
 			{/if}
@@ -623,10 +623,10 @@
 
 <UndoToast toast={toast.current} bottom={dirty ? 104 : 24} onundo={() => toast.undo()} />
 
-<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title={`Sätze je Gruppe: ${routineLabel(form?.name || 'Routine', { kind: false }).replace(/ · /g, '\u00a0· ')}`}>
+<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title={`Sätze je Muskelgruppe: ${routineLabel(form?.name || 'Routine', { kind: false }).replace(/ · /g, '\u00a0· ')}`}>
 	{#if vol || volChecks.length}
 		<div class="volsheet">
-			{#if vol}<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Gruppe', soll: 'Diese Routine' }} />{/if}
+			{#if vol}<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Muskelgruppe', soll: 'Diese Routine' }} />{/if}
 			{#if coachLocked}<LockedNote text="Hinweise zu deinen Einschränkungen (Meiden, mit dem Behandlungsteam klären) fehlen: Dein Trainingsprofil ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 			{#if volChecks.length}<CheckItems items={volChecks} onwhy={openWhy} />{/if}
 			<p class="mute">Für die ganze Woche: Plan-Check im Tab „Plan“.</p>

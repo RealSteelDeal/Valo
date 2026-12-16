@@ -109,7 +109,7 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	await expect.poll(async () => (await localCoach(page)).plan_applied).toBeUndefined();
 	expect(db.user.onboarding.state).toBe('started');
 	// ohne Plan-Spalte „Aktuell“ voller Nullen (kein eigener Plan)
-	await page.locator('[data-plan-preview]').getByText('Sätze je Gruppe').click();
+	await page.locator('[data-plan-preview]').getByText('Sätze je Muskelgruppe').click();
 	await expect(page.locator('[data-plan-preview]').getByText('Aktuell', { exact: true })).toHaveCount(0);
 	// ohne eigenen Plan und ohne Hinweis kein „Plan-Check: 0 Hinweise“ (Korrektur B2, B43)
 	await expect(page.locator('[data-plan-preview]').getByText(/Plan-Check: 0 Hinweise/)).toHaveCount(0);

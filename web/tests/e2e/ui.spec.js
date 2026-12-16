@@ -450,7 +450,7 @@ for (const width of [390, 360]) {
 }
 
 for (const width of [390, 360]) {
-	test(`Plan-Check als Akkordeon und Editor-Sheet „Sätze je Gruppe“ bei ${width} px`, async ({ page }) => {
+	test(`Plan-Check als Akkordeon und Editor-Sheet „Sätze je Muskelgruppe“ bei ${width} px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		const preset = presetRoutines({ phase: 'b' });
 		preset.user.coach = { v: 1, restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'] }] };
@@ -472,7 +472,7 @@ for (const width of [390, 360]) {
 
 		await page.goto('/plan/routine?id=own_gk');
 		await page.locator('button.volbtn').click();
-		const vol = page.getByRole('dialog', { name: /^Sätze je Gruppe: / });
+		const vol = page.getByRole('dialog', { name: /^Sätze je Muskelgruppe: / });
 		await expect(vol).toContainText('Mit dem Behandlungsteam klären');
 		await still(vol);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

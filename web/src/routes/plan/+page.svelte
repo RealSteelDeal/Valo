@@ -133,6 +133,11 @@
 		return { count, top: top ? rowTitle(top, list.length > 1 ? Object.fromEntries(list.map((r) => [r.id, r.name])) : {}) : '' };
 	});
 
+	// L-S11: Gibt „Plan aktualisieren“ Vorschläge, verweisen Befunde zu Gruppen und Bein/Zug/Druck dorthin, statt den
+	// Vorschlag im Plan-Check zu wiederholen
+	const LINKED = ['major_twice', 'leg_pull_push'];
+	const checkShown = $derived(update?.count ? { ...check, items: check.items.map((it) => (LINKED.includes(it.id) && !it.link ? { ...it, link: { href: entry.href, label: 'Vorschlag dazu in Plan aktualisieren' } } : it)) } : check);
+
 	// ---------- Wochenplan ----------
 	// Zusatzsatz zur Soll-Zeile („Gilt ab Mo …, frühere Wochen bleiben“) erst nach einer Änderung (Einfach 3.8)
 	let planChanged = $state(false);
@@ -530,7 +535,7 @@
 	{#if coachLocked}
 		<LockedNote text="Plan-Check, „Plan aktualisieren“ und „Plan vorschlagen“ brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else if !setup}
-		<PlanCheck result={check} onaction={checkAction} onhide={checkHide} />
+		<PlanCheck result={checkShown} onaction={checkAction} onhide={checkHide} />
 	{/if}
 	{#if update && !coachLocked}
 		<a class="updcard card" href={entry.href} data-entry="update">
@@ -611,7 +616,7 @@
 			</ul>
 		{/if}
 		<!-- L-S08: Einheit ohne Routine, Übungen unterwegs wählen; geht ohne Netz -->
-		<button class="freestart rcard" data-testid="plan-free" disabled={!!live.s} aria-label={live.s ? `Ohne Routine starten – ${LIVE_BLOCKED}` : 'Ohne Routine starten'} onclick={startFreeNow}><Play aria-hidden="true" /><span class="rtx"><b>Ohne Routine starten</b><small>Übungen unterwegs wählen</small></span></button>
+		<button class="freestart" data-testid="plan-free" disabled={!!live.s} aria-label={live.s ? `Ohne Routine starten – ${LIVE_BLOCKED}` : 'Ohne Routine starten'} onclick={startFreeNow}><Play aria-hidden="true" /><span class="rtx"><b>Ohne Routine starten</b><small>Übungen unterwegs wählen</small></span></button>
 		{#if live.s}<p class="blocked mute" data-testid="live-blocked">{LIVE_BLOCKED}.</p>{/if}
 		<button class="newr" onclick={openCreate}><Plus aria-hidden="true" />Neue Routine</button>
 	</section>
@@ -748,7 +753,7 @@
 	.go :global(svg) { width: 18px; height: 18px; }
 	.sharebtn { min-height: 44px; gap: 6px; }
 	.sharebtn :global(svg) { width: 18px; height: 18px; }
-	.freestart { width: 100%; margin-top: 8px; gap: 12px; padding: 10px 12px; min-height: var(--row-min-sub); border-style: dashed; color: var(--ink); font: inherit; text-align: left; justify-content: flex-start; }
+	.freestart { display: flex; align-items: center; width: 100%; margin-top: 8px; gap: 12px; padding: 10px 12px; min-height: var(--row-min-sub); background: var(--card); border: 1px dashed var(--line); border-radius: var(--card-radius); color: var(--ink); font: inherit; text-align: left; justify-content: flex-start; }
 	.freestart > :global(svg) { width: 20px; height: 20px; flex: none; color: var(--primary-ink); }
 	.freestart .rtx b { font-size: var(--fs-lg); }
 	.freestart:disabled { opacity: 0.55; }

@@ -363,7 +363,7 @@
 					<ul class="l2list">{#each cmp.lines as l, i (i)}<li>{l.text}</li>{/each}</ul>
 				{/if}
 			</Disclosure>
-			<Disclosure summary="Sätze je Gruppe: Aktuell | Auswahl">
+			<Disclosure summary="Sätze je Muskelgruppe: Aktuell | Auswahl">
 				<VolumeTable rows={volRows} cols={['cur', 'new']} labels={{ name: 'Gruppe', cur: 'Aktuell', new: 'Auswahl' }} />
 			</Disclosure>
 		{/if}

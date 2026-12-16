@@ -140,7 +140,7 @@
 	{#if showPrimary}
 		<div class="field" data-field="primary">
 			<span id="xf-primary">Hauptmuskel</span>
-			<small class="help">zählt bei „Sätze je Gruppe“ ganz, die anderen halb</small>
+			<small class="help">zählt bei „Sätze je Muskelgruppe“ ganz, die anderen halb</small>
 			<div class="mchips" role="radiogroup" use:radioGroup aria-labelledby="xf-primary">
 				{#each form.muscles as m (m)}
 					<Chip class="mchip" checked={form.primary === m} onclick={() => setPrimary(m)}>{muscleLabel(m)}</Chip>

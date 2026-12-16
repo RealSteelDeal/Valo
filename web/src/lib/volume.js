@@ -88,6 +88,7 @@ function tally(items, byKey) {
 	const units = Object.fromEntries(Object.entries(FOCUS_UNITS).map(([g, u]) => [g, u.map(() => 0)]));
 	let total = 0;
 	let core = false;
+	let coreSets = 0;
 	for (const { key, sets } of items) {
 		if (!(sets > 0)) continue;
 		total += sets;
@@ -96,9 +97,12 @@ function tally(items, byKey) {
 		addTo(muscles, creditByMuscle(ex, sets));
 		addTo(groups, creditByGroup(ex, sets));
 		for (const [g, list] of Object.entries(creditByFocus(ex, sets))) list.forEach((n, i) => (units[g][i] += n));
-		if (isCoreExercise(ex)) core = true;
+		if (isCoreExercise(ex)) {
+			core = true;
+			coreSets += sets;
+		}
 	}
-	return { muscles, groups, units, core, total };
+	return { muscles, groups, units, core, coreSets, total };
 }
 
 const byKeyOf = (exercises = []) => Object.fromEntries(exercises.map((e) => [e.key, e]));
@@ -116,6 +120,7 @@ export function routineVolume(routine, exercises, { phaseKey }) {
 	return {
 		muscles: t.muscles,
 		groups: t.groups,
+		core: t.coreSets,
 		total: t.total,
 		items: items.map((it) => ({ ...it, primary: primaryOf(byKey[it.key]), pattern: patternOf(byKey[it.key]) }))
 	};
@@ -129,6 +134,7 @@ function weekFrom(dayItems, byKey) {
 	const unitSums = Object.fromEntries(Object.entries(FOCUS_UNITS).map(([g, u]) => [g, u.map(() => 0)]));
 	let total = 0;
 	let kraftDays = 0;
+	const core = { sets: 0, days: 0 };
 	const bump = (acc, k, n, day) => {
 		acc[k] ||= { sets: 0, days: 0 };
 		acc[k].sets += n;
@@ -137,6 +143,8 @@ function weekFrom(dayItems, byKey) {
 	for (const t of tallies) {
 		total += t.total;
 		if (t.total > 0) kraftDays++;
+		core.sets += t.coreSets;
+		if (t.coreSets > 0) core.days++;
 		for (const [k, n] of Object.entries(t.muscles)) bump(muscles, k, n, n >= 1);
 		for (const [k, n] of Object.entries(t.groups)) bump(groups, k, n, n >= 1 && (k !== 'rumpf' || t.core));
 		for (const [g, list] of Object.entries(t.units)) list.forEach((n, i) => (unitSums[g][i] += n));
@@ -147,7 +155,7 @@ function weekFrom(dayItems, byKey) {
 		unitSums[g].forEach((n, i) => { if (n < unitSums[g][best]) best = i; });
 		focus[g] = { sets: unitSums[g][best], unit: units[best] };
 	}
-	return { muscles, groups, focus, total, kraftDays };
+	return { muscles, groups, core, focus, total, kraftDays };
 }
 
 /**
@@ -202,7 +210,7 @@ const scale = (acc, n) => Object.fromEntries(Object.entries(acc).map(([k, v]) =>
 export function avgVolume(entries, exercises, { now, weeks = 4 }) {
 	const cur = weekStart(now);
 	const times = (entries || []).map((e) => new Date(e.started).getTime()).filter((t) => !Number.isNaN(t));
-	if (!times.length) return { weeks: 0, muscles: {}, groups: {}, focus: {} };
+	if (!times.length) return { weeks: 0, muscles: {}, groups: {}, core: { sets: 0, days: 0 }, focus: {} };
 	const first = weekStart(new Date(Math.min(...times)));
 	let n = 0;
 	let from = cur;
@@ -213,10 +221,18 @@ export function avgVolume(entries, exercises, { now, weeks = 4 }) {
 		from = prev;
 		n++;
 	}
-	if (!n) return { weeks: 0, muscles: {}, groups: {}, focus: {} };
+	if (!n) return { weeks: 0, muscles: {}, groups: {}, core: { sets: 0, days: 0 }, focus: {} };
 	const v = entriesVolume(entries, exercises, { from, to: cur });
-	return { weeks: n, muscles: scale(v.muscles, n), groups: scale(v.groups, n), focus: scale(v.focus, n) };
+	return { weeks: n, muscles: scale(v.muscles, n), groups: scale(v.groups, n), core: scale({ c: v.core }, n).c, focus: scale(v.focus, n) };
 }
+
+// L-S11: Die Zeile „Rumpf“ zählt Sätze von Rumpf-Übungen (Muster rumpf oder Hauptmuskel Bauch bzw. unterer Rücken)
+// ganz, wie die Rumpf-Tage im Plan-Check; der untere Rücken steht als Muskel nur unter „Rücken“ (vorher zählten
+// Nebenmuskeln halb in „Rumpf“ mit, der Editor sagte „Rumpf 1“, der Plan-Check „Rumpf an 0 von 2 Tagen“).
+export const CORE_LABEL = 'Rumpf-Übungen (Bauch, Stütz)';
+const CORE_SHORT = 'Rumpf-Übungen';
+const coreOf = (vol) => (vol ? (typeof vol.core === 'number' ? vol.core : vol.core?.sets || 0) : null);
+const coreDays = (vol) => (vol ? vol.core?.days || 0 : null);
 
 /**
  * Tabellenzeilen je Gruppe (GROUPS-Reihenfolge) mit Unterzeilen je Muskel:
@@ -230,19 +246,21 @@ export function volumeRows({ soll = null, ist = null, avg = null } = {}) {
 	const days = (vol, k) => (vol ? vol.groups?.[k]?.days || 0 : null);
 	const label = Object.fromEntries(MUSCLES.map((m) => [m.key, m.label]));
 	const some = (r) => [r.soll, r.ist, r.avg].some((v) => v > 0);
-	return GROUPS.map((g) => ({
-		key: g.key,
-		label: g.label,
-		soll: get(soll, 'groups', g.key),
-		ist: get(ist, 'groups', g.key),
-		avg: get(avgOk, 'groups', g.key),
-		sollDays: days(soll, g.key),
-		istDays: days(ist, g.key),
-		muscles: g.muscles
-			.filter((m) => COUNTED.includes(m))
-			.map((m) => ({ key: m, label: label[m], soll: get(soll, 'muscles', m), ist: get(ist, 'muscles', m), avg: get(avgOk, 'muscles', m), sollDays: soll ? soll.muscles?.[m]?.days || 0 : null }))
-			.filter(some)
-	})).filter((r) => MAJOR_GROUPS.includes(r.key) || some(r));
+	const muscleRow = (m) => ({ key: m, label: label[m], soll: get(soll, 'muscles', m), ist: get(ist, 'muscles', m), avg: get(avgOk, 'muscles', m), sollDays: soll ? soll.muscles?.[m]?.days || 0 : null });
+	return GROUPS.map((g) =>
+		g.key === 'rumpf'
+			? { key: g.key, label: CORE_LABEL, soll: coreOf(soll), ist: coreOf(ist), avg: coreOf(avgOk), sollDays: coreDays(soll), istDays: coreDays(ist), muscles: [] }
+			: {
+				key: g.key,
+				label: g.label,
+				soll: get(soll, 'groups', g.key),
+				ist: get(ist, 'groups', g.key),
+				avg: get(avgOk, 'groups', g.key),
+				sollDays: days(soll, g.key),
+				istDays: days(ist, g.key),
+				muscles: g.muscles.filter((m) => COUNTED.includes(m)).map(muscleRow).filter(some)
+			}
+	).filter((r) => MAJOR_GROUPS.includes(r.key) || some(r));
 }
 
 /** „4,5“ bzw. „4“ (eine Nachkommastelle, Dezimalkomma). */
@@ -251,14 +269,19 @@ export const fmtSets = (n) => String(Math.round((Number(n) || 0) * 10) / 10).rep
 // Reihenfolge der Kurzzeile „Sätze je Woche“ (Plan-Check, Routineneditor)
 export const LINE_ORDER = ['brust', 'ruecken', 'beine', 'rumpf', 'arme', 'schultern'];
 
-/** Kurzzeile „Brust 6 · Rücken 15 · …“ aus groups ({ key: n } oder { key: { sets } }), alle sechs Gruppen. */
-export function volumeLine(groups = {}) {
-	const n = (v) => (typeof v === 'number' ? v : v?.sets || 0);
-	return LINE_ORDER.map((k) => `${GROUPS.find((g) => g.key === k).label} ${fmtSets(n(groups[k]))}`).join(' · ');
+const setsIn = (v) => (typeof v === 'number' ? v : v?.sets || 0);
+
+/** Zeilen „Sätze je Woche“ (Plan-Check, L-S11: je Zeile ein Wert) aus einem Volumen ({ groups, core }), alle sechs Gruppen. */
+export function volumeLines(vol = {}) {
+	return LINE_ORDER.map((k) => ({ key: k, label: k === 'rumpf' ? CORE_SHORT : GROUPS.find((g) => g.key === k).label, sets: k === 'rumpf' ? coreOf(vol) || 0 : setsIn(vol?.groups?.[k]) }));
 }
+
+/** Kurzzeile „Brust 6 · Rücken 15 · …“ aus einem Volumen ({ groups, core }), alle sechs Gruppen. */
+export const volumeLine = (vol = {}) => volumeLines(vol).map((r) => `${r.label} ${fmtSets(r.sets)}`).join(' · ');
 
 /** routineVolume in der Form von planVolume (für volumeRows): { muscles: { k: { sets } }, groups: { k: { sets } } }. */
 export const asWeek = (v) => ({
+	core: { sets: v?.core || 0, days: v?.core ? 1 : 0 },
 	muscles: Object.fromEntries(Object.entries(v?.muscles || {}).map(([k, n]) => [k, { sets: n }])),
 	groups: Object.fromEntries(Object.entries(v?.groups || {}).map(([k, n]) => [k, { sets: n }]))
 });

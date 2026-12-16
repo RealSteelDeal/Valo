@@ -2,7 +2,7 @@
 	Vorschau eines Planvorschlags (suggestPlan) für das Onboarding und seinen Neustart (Einfach E7, Konzept 3.8; früher die
 	Vorschau im Sheet „Plan vorschlagen“, A17). Ebene 1: Kopfzeile, Ziel- und BMI-Zeile mit Info-Knopf (N10), Warnungen,
 	Woche mit dem Schalter „Ausdauer zählt zum Soll“. Ebene 2: je Routine zugeklappt („ca. 62 min · 8 Übungen“) mit
-	„Warum?“ je Übung, Hinweise, „So trainierst du mit diesem Plan“, Sätze je Gruppe und Plan-Check vorher/nachher.
+	„Warum?“ je Übung, Hinweise, „So trainierst du mit diesem Plan“, Sätze je Muskelgruppe und Plan-Check vorher/nachher.
 	Ändert nichts; das „Warum?“-Sheet ist das einzige Sheet (nichts gestapelt).
 -->
 <script>
@@ -176,7 +176,7 @@
 				</ul>
 			</Disclosure>
 		{/if}
-		<Disclosure variant="info" summary="Sätze je Gruppe">
+		<Disclosure variant="info" summary="Sätze je Muskelgruppe">
 			<!-- Ohne eigenen Plan (erstes Onboarding) keine Spalte „Aktuell“ voller Nullen (Ebene 1 (7)) -->
 			<VolumeTable {rows} cols={currentCheck ? ['cur', 'new'] : ['new']} labels={{ name: 'Gruppe', cur: 'Aktuell', new: 'Vorschlag' }} />
 		</Disclosure>
