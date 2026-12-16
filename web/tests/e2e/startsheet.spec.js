@@ -64,3 +64,36 @@ test('Start-Sheet bei laufender Einheit: Fortsetzen, Zeilen gesperrt; Leerzustan
 	await page.goto('/plan');
 	await expect(page.getByTestId('plan-free')).toBeDisabled();
 });
+
+// Zusammenführen C1/C3: „Übung hinzufügen“ hat in der freien Einheit denselben Weg wie in einer Routine (ein Picker,
+// Hinweis mit Rückgängig); die Übungen stehen in der Plan-Kopie (`withFreeItems`), nicht in `s.added`.
+test('Freie Einheit: Übung hinzufügen über den gemeinsamen Weg, mit Rückgängig, ohne doppelten Knopf', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.notify = { plan: [] };
+	await login(page);
+	await page.getByTestId('other-routine').click();
+	await sheet(page).getByTestId('start-free').click();
+	await expect(page).toHaveURL(/\/einheit$/);
+
+	await page.getByTestId('free-empty').getByRole('button', { name: 'Übung hinzufügen' }).click();
+	let picker = page.getByRole('dialog', { name: 'Übungen hinzufügen' });
+	await picker.getByLabel('Übung suchen').fill('Beinpresse');
+	await picker.getByRole('button', { name: /^Beinpresse/ }).first().click();
+	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
+	await expect(page.getByText('Beinpresse hinzugefügt')).toBeVisible();
+	// nur die Zeile „Übung hinzufügen · Ausdauer hinzufügen“, nicht zusätzlich der Textknopf am Blockende (Dublette)
+	await expect(page.getByRole('button', { name: 'Übung hinzufügen' })).toHaveCount(1);
+	const live = () => page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')));
+	expect((await live()).added || {}).toEqual({});
+	expect((await live()).plan.blocks[0].items.map((x) => x.name)).toEqual([expect.stringMatching(/^Beinpresse/)]);
+
+	await page.locator('p.freeadd').getByRole('button', { name: 'Übung hinzufügen' }).click();
+	picker = page.getByRole('dialog', { name: 'Übungen hinzufügen' });
+	await picker.getByLabel('Übung suchen').fill('Latzug');
+	await picker.getByRole('button', { name: /^Latzug/ }).first().click();
+	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
+	await expect(page.getByText(/Latzug.* hinzugefügt/)).toBeVisible();
+	expect((await live()).plan.blocks[0].items).toHaveLength(2);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(async () => (await live()).plan.blocks[0].items.length).toBe(1);
+});

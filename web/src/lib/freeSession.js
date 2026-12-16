@@ -2,7 +2,9 @@
 // wie jede Einheit über die Outbox (gestartet über startFreeSession in live.svelte.js), nur ohne Vorlage (`template` leer, wie eine nachgetragene Einheit ohne Routine).
 // Die Übungen hängen als Zeilen am einen Block „Übungen“ der Plan-Kopie (`s.plan.blocks`); Ausdauer kommt über
 // „Weiteres Gerät“ (`s.extra`, sections.js) dazu. Vorgaben je Zeile wie im Routineneditor (newItem): 3 Sätze, 10–12 Wdh
-// bzw. 30–45 s, 90 s Pause (G).
+// bzw. 30–45 s, 90 s Pause (G). „Übung hinzufügen“ der Einheit führt hierher (`addExercises` in /einheit): mit Routine
+// legt sich eine Übung als `s.added` über die Plan-Kopie (C1), ohne Routine gehört sie in die Plan-Kopie selbst – so sieht
+// auch ein älterer App-Stand, der `s.added` nicht kennt, die Übungen und speichert ihre Sätze.
 
 import { trackingOf, defaultTarget, newId } from './exercises.js';
 

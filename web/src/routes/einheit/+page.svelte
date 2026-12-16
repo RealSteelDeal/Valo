@@ -866,6 +866,14 @@
 		overview = false;
 		addOpen = true;
 	}
+	// Ein Weg für „Übung hinzufügen“ (Picker, Hinweis mit Rückgängig, Sprung zur neuen Übung). Mit Routine legt sich die
+	// Übung als `s.added` über die Plan-Kopie (L-E09, „Heute anders“, In die Routine übernehmen). Ohne Routine (L-S08)
+	// gibt es keine Routine, von der die Einheit abweicht: die gewählten Übungen (Mehrfachauswahl) gehören dort in die
+	// Plan-Kopie selbst (`withFreeItems`), so sieht auch ein älterer App-Stand sie und speichert ihre Sätze.
+	function addExercises(keys) {
+		if (plan.free) addFree(keys);
+		else if (keys?.[0]) addExercise(keys[0]);
+	}
 	function addExercise(key) {
 		addOpen = false;
 		const ex = exByKey[key];
@@ -966,18 +974,26 @@
 		sections.find((y) => y.phase === 'ausdauer') === x ? 'Ausdauer-Minuten' : sections.find((y) => y.role === 'warm') === x ? 'Aufwärm-Minuten' : `Minuten ${x.label}`;
 
 	// Einheit ohne Routine (L-S08): gewählte Übungen hängen hinten am Block „Übungen“, die Einheit springt zur ersten neuen.
-	let freePick = $state(false);
 	function addFree(keys) {
-		freePick = false;
+		addOpen = false;
 		const picked = keys.map((k) => exByKey[k]).filter(Boolean);
 		if (!picked.length) return;
-		const before = items.length;
+		const before = new Set(items.map((x) => x.id));
 		s.plan = withFreeItems($state.snapshot(s.plan), picked);
 		initInputs();
 		persist();
-		const id = items[before]?.id;
-		const i = id ? steps.findIndex((st) => st.items.some((x) => x.id === id)) : -1;
+		const fresh = items.filter((x) => !before.has(x.id)).map((x) => x.id);
+		const i = fresh.length ? steps.findIndex((st) => st.items.some((x) => x.id === fresh[0])) : -1;
 		if (i >= 0) go(i);
+		// Rückgängig wie bei L-E09: nimmt nur die eben gewählten Übungen wieder heraus, solange daran nichts erfasst ist
+		showToast(picked.length === 1 ? `${shortName(picked[0].name)} hinzugefügt` : `${picked.length} Übungen hinzugefügt`, () => {
+			const gone = new Set(fresh.filter((id) => !s.sets[id]?.length));
+			if (!gone.size) return;
+			const snap = $state.snapshot(s.plan);
+			s.plan = { ...snap, blocks: snap.blocks.map((b) => ({ ...b, items: b.items.filter((x) => !gone.has(x.id)) })) };
+			s.step = Math.max(0, Math.min(stepIdx, steps.length - 1));
+			persist();
+		});
 	}
 
 	/** Weiteres Gerät (Zone 2) an einen Block anhängen; in der Einheit direkt dorthin springen. */
@@ -2307,8 +2323,8 @@
 						{/if}
 					</article>
 				{/each}
-				{#if lastOfSetsBlock}
-					<!-- L-E09: am Ende des Kraft-Blocks eine Übung dazunehmen -->
+				{#if lastOfSetsBlock && !plan.free}
+					<!-- L-E09: am Ende des Kraft-Blocks eine Übung dazunehmen (ohne Routine steht darunter „Übung hinzufügen · Ausdauer hinzufügen“) -->
 					<button class="tl-textbtn addex" onclick={openAdd} aria-haspopup="dialog"><Plus aria-hidden="true" />Übung hinzufügen</button>
 				{/if}
 				{#if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
@@ -2328,12 +2344,12 @@
 			<section class="card freeempty" data-testid="free-empty">
 				<h2>Was machst du zuerst?</h2>
 				<p class="mute">Wähle Übungen aus der Liste. Die Einheit läuft schon.</p>
-				<button class="primary" onclick={() => (freePick = true)} aria-haspopup="dialog">Übung hinzufügen</button>
+				<button class="primary" onclick={openAdd} aria-haspopup="dialog">Übung hinzufügen</button>
 				<button class="secondary" onclick={() => addSection()}>Ausdauer hinzufügen</button>
 			</section>
 		{/if}
 		{#if plan.free && cur}
-			<p class="freeadd"><button class="tl-textbtn" onclick={() => (freePick = true)} aria-haspopup="dialog">Übung hinzufügen</button>{' · '}<button class="tl-textbtn" onclick={() => addSection()}>Ausdauer hinzufügen</button></p>
+			<p class="freeadd"><button class="tl-textbtn" onclick={openAdd} aria-haspopup="dialog">Übung hinzufügen</button>{' · '}<button class="tl-textbtn" onclick={() => addSection()}>Ausdauer hinzufügen</button></p>
 		{/if}
 		{#if steps.length}
 		<nav class="stepnav" aria-label="Schritte">
@@ -2601,21 +2617,6 @@
 
 	<PlateSheet open={!!plateFor} view={plateView} avail={plateCfg.avail} onapply={applyPlates} onclose={() => (plateFor = null)} />
 
-	{#if plan.free}
-		<ExercisePicker
-			open={freePick}
-			mode="add"
-			exercises={catalog.exercises}
-			uid={pb.authStore.record?.id || ''}
-			{recent}
-			exclude={items.map((it) => it.key)}
-			kind="kraft"
-			{lastText}
-			onpick={addFree}
-			onclose={() => (freePick = false)}
-		/>
-	{/if}
-
 	<ExercisePicker
 		open={!!swapFor}
 		mode="swap"
@@ -2634,11 +2635,12 @@
 		onhome={setHome}
 		onclose={() => (swapFor = null)}
 	/>
-	<!-- L-E09: Übung hinzufügen (Suche über alle Arten, L-S06), als neuer Schritt nach dem aktuellen -->
+	<!-- L-E09: Übung hinzufügen (Suche über alle Arten, L-S06), als neuer Schritt nach dem aktuellen; ohne Routine (L-S08)
+	     mit Mehrfachauswahl, die Übungen kommen ans Ende des Blocks „Übungen“ -->
 	<ExercisePicker
 		open={addOpen}
-		mode="replace"
-		title="Übung hinzufügen"
+		mode={plan.free ? 'add' : 'replace'}
+		title={plan.free ? '' : 'Übung hinzufügen'}
 		exercises={catalog.exercises}
 		uid={pb.authStore.record?.id || ''}
 		{recent}
@@ -2648,7 +2650,7 @@
 		home={!!s.home}
 		{homeAvail}
 		onhome={setHome}
-		onpick={([key]) => addExercise(key)}
+		onpick={addExercises}
 		onclose={() => (addOpen = false)}
 	/>
 
