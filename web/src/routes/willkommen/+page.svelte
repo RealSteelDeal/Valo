@@ -556,7 +556,7 @@
 <svelte:head><title>Willkommen · Valo</title></svelte:head>
 
 {#snippet info(key, title)}
-	<InfoButton label="Warum: {title}" controls="why-{key}" bind:open={whyOpen[key]} />
+	<InfoButton kind="why" {title} controls="why-{key}" bind:open={whyOpen[key]} />
 {/snippet}
 {#snippet why(text, key)}
 	{#if whyOpen[key]}

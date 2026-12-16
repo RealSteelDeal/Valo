@@ -330,7 +330,7 @@
 
 <!-- „Warum fragen wir das?“ (Verschlanken N10): Info-Knopf an der Frage im Akkordeon, Blase mit Quellnamen und Links direkt darunter -->
 {#snippet info(key, title)}
-	<InfoButton label="Warum: {title}" controls="why-{key}" bind:open={whyOpen[key]} />
+	<InfoButton kind="why" {title} controls="why-{key}" bind:open={whyOpen[key]} />
 {/snippet}
 {#snippet why(text, key)}
 	{#if whyOpen[key]}

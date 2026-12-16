@@ -113,7 +113,7 @@
 				<Segment options={RESTRICTION_KINDS} value={kind} labelledby="rs-kind" size="sm" deselect onchange={(k) => (kind = k)} />
 			</div>
 			<div class="fld">
-				<span class="fhead">Belastungen <InfoButton label="Warum: Belastungen" controls="{uid}-why" bind:open={whyOpen} /></span>
+				<span class="fhead">Belastungen <InfoButton kind="why" title="Belastungen" controls="{uid}-why" bind:open={whyOpen} /></span>
 				{#if whyOpen}
 					<div class="tl-bubble rwhy" id="{uid}-why"><b>Wozu braucht die App das?</b> <CiteText text="Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin." /></div>
 				{/if}
