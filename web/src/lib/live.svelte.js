@@ -8,6 +8,7 @@
 import { sessionPlan, legacySessionPlan } from './data.js';
 import { cutPlan, changeText } from './budget.js';
 import { routineFingerprint } from './plantrace.js';
+import { freePlan } from './freeSession.js';
 
 const KEY = 'tl-live';
 
@@ -73,6 +74,26 @@ export function startSession(routine, catalog, phaseKey = 'a', { budget = null }
 		tplKey: routine.key,
 		plan,
 		skip,
+		startedAt,
+		clock: { acc: 0, since: Date.now() },
+		inputs: {},
+		sets: {},
+		checks: {},
+		timers: {},
+		rest: null,
+		fin: { shoulder: null, note: '', cardio: '', device: '' }
+	};
+	persist();
+}
+
+/** Einheit ohne Routine starten (L-S08): gleiche Form wie startSession, leerer Übungsblock, ohne Vorlage. */
+export function startFreeSession() {
+	const startedAt = new Date().toISOString();
+	live.s = {
+		sid: newSid(startedAt),
+		tplKey: '',
+		plan: freePlan(),
+		skip: {},
 		startedAt,
 		clock: { acc: 0, since: Date.now() },
 		inputs: {},

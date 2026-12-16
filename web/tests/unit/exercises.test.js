@@ -131,7 +131,7 @@ test('Erfassungsart: leer = Gewicht × Wdh, help.assisted = Gegengewicht', () =>
 
 test('Eigene Übung prüfen: Name, Muskeln bei Kraft, Erfassung, Länge', () => {
 	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Plank 2'), muscles: ['bauch'], pattern: 'rumpf', tracking: 'time' }), {});
-	assert.deepEqual(validateExercise(emptyExerciseForm('P')), { name: '2–60 Zeichen', muscles: 'Mindestens eine Muskelgruppe', pattern: 'Muster wählen' });
+	assert.deepEqual(validateExercise(emptyExerciseForm('P')), { name: '2–60 Zeichen', muscles: 'Mindestens eine Muskelgruppe', pattern: 'Bewegung wählen' });
 	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Dehnung', 'dehnen') }), {}, 'Dehnen ohne Muskeln erlaubt');
 	assert.equal(emptyExerciseForm('', 'dehnen').tracking, 'time');
 	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Rad', 'cardio'), tracking: '' }), {}, 'Cardio ohne Erfassung');
@@ -179,7 +179,7 @@ test('Eigene Übung: Hauptmuskel ab zwei Muskeln, Muster bei Kraft, sonst aus de
 	assert.deepEqual(validateExercise({ ...base, primary: 'bizeps' }), { primary: 'Hauptmuskel wählen' });
 	assert.deepEqual(validateExercise({ ...base, primary: 'trizeps' }), {});
 	assert.deepEqual(validateExercise({ ...base, primary: '', muscles: ['schultern'] }), {}, 'bei genau einem Muskel ist er der Hauptmuskel');
-	assert.deepEqual(validateExercise({ ...base, primary: 'schultern', pattern: 'cardio' }), { pattern: 'Muster wählen' });
+	assert.deepEqual(validateExercise({ ...base, primary: 'schultern', pattern: 'cardio' }), { pattern: 'Bewegung wählen' });
 	const d = exerciseFromForm({ ...base, primary: 'schultern', stress: ['overhead_press', 'overhead', 'quatsch', 'overhead'] });
 	assert.deepEqual([d.muscles, d.primary, d.pattern, d.stress], [['schultern', 'trizeps'], 'schultern', 'druck_v', ['overhead_press', 'overhead']]);
 	// Auswahlreihenfolge bestimmt die Vorgabe, gespeichert wird in Katalog-Reihenfolge
@@ -285,4 +285,15 @@ test('Eigene Übung: Ausrüstung im Formular – nichts gewählt fehlt, „Ohne 
 	assert.deepEqual(exerciseToForm(gs).gear, ['kurzhantel', 'kettlebell'], 'ODER wird im Formular flach');
 	assert.deepEqual(exerciseToForm(exercises.find((e) => e.key === 'lse')).gear, []);
 	assert.equal(trackingLabel('bodyweight'), 'Nur Wiederholungen');
+});
+
+test('patternFromMuscle: Bewegung aus der Muskelgruppe vorbelegt (L-S10, G)', async () => {
+	const { patternFromMuscle } = await import('../../src/lib/exercises.js');
+	assert.equal(patternFromMuscle('brust'), 'druck_h');
+	assert.equal(patternFromMuscle('ruecken_lat'), 'zug_v');
+	assert.equal(patternFromMuscle('schultern'), 'druck_v');
+	assert.equal(patternFromMuscle('bauch'), 'rumpf');
+	assert.equal(patternFromMuscle('quadrizeps'), 'knie');
+	assert.equal(patternFromMuscle('ganzkoerper'), '');
+	assert.equal(patternFromMuscle(''), '');
 });

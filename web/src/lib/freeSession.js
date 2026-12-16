@@ -1,0 +1,44 @@
+// Einheit ohne Routine (L-S08, Paket C3): startet leer, Übungen wählt man unterwegs. Geht ohne Netz, gespeichert wird
+// wie jede Einheit über die Outbox (gestartet über startFreeSession in live.svelte.js), nur ohne Vorlage (`template` leer, wie eine nachgetragene Einheit ohne Routine).
+// Die Übungen hängen als Zeilen am einen Block „Übungen“ der Plan-Kopie (`s.plan.blocks`); Ausdauer kommt über
+// „Weiteres Gerät“ (`s.extra`, sections.js) dazu. Vorgaben je Zeile wie im Routineneditor (newItem): 3 Sätze, 10–12 Wdh
+// bzw. 30–45 s, 90 s Pause (G).
+
+import { trackingOf, defaultTarget, newId } from './exercises.js';
+
+export const FREE_BLOCK = 'frei';
+export const FREE_NAME = 'Freie Einheit';
+const FREE_SETS = 3;
+const FREE_REST = 90;
+
+/** Plan-Kopie einer Einheit ohne Routine: ein leerer Übungsblock, Art Kraft (ohne Arbeitssatz speichert sie als Ausdauer). */
+export const freePlan = () => ({
+	tplId: '',
+	tplKey: '',
+	name: FREE_NAME,
+	kind: 'kraft',
+	free: true,
+	blocks: [{ id: FREE_BLOCK, name: 'Übungen', hint: '', type: 'sets', optional: false, cardio: null, minutes: 0, items: [] }]
+});
+
+/** Ist die laufende Einheit (bzw. ihr Plan) eine Einheit ohne Routine? */
+export const isFree = (plan) => !!plan?.free;
+
+/** Zeile der Plan-Kopie für eine unterwegs gewählte Übung (Form wie resolveRoutine). */
+export function freeItem(ex, id = newId('f', 6)) {
+	const tracking = trackingOf(ex);
+	const d = defaultTarget(tracking);
+	return {
+		id, block: FREE_BLOCK, key: ex.key, name: ex.name, hint: ex.hint || '', type: 'sets', group: '', sets: FREE_SETS, reps: `${d.from}–${d.to}`,
+		rest: FREE_REST, seconds: 0, tracking, hold: 0, side: false, cardio: null, optional: false
+	};
+}
+
+/** Übungen ans Ende des Blocks „Übungen“ hängen (rein); schon vorhandene Übungen kommen nicht doppelt. */
+export function withFreeItems(plan, exercises) {
+	const block = plan.blocks.find((b) => b.id === FREE_BLOCK);
+	if (!block) return plan;
+	const have = new Set(block.items.map((it) => it.key));
+	const add = exercises.filter((ex) => ex && !have.has(ex.key)).map((ex) => freeItem(ex));
+	return { ...plan, blocks: plan.blocks.map((b) => (b === block ? { ...b, items: [...b.items, ...add] } : b)) };
+}

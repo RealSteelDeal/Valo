@@ -4,13 +4,15 @@
 	Woche Wartezeit), kein Grund-Feld (wäre eine Gesundheitsangabe). Wirkung: keine Erinnerungen (Go `slotOpen`, lokal
 	`planNotifications`), Serie bleibt stehen. Nur im Tab Plan, nicht im Tag-Sheet. Speichert lokal zuerst (Kontofeld,
 	offline nachgereicht); die Seite zeigt den Hinweis mit Rückgängig (`ondone(text, undo)`).
+	Nachträglich (L-S07 Variante B, G15): `missed` = Kraft-Soll der Vorwoche nicht erreicht; dann bietet das Sheet einmal
+	zusätzlich den Chip „Letzte Woche“ (nur die Vorwoche, Wartezeit gilt, `lastWeekOption`).
 -->
 <script>
 	import BottomSheet from './BottomSheet.svelte';
 	import { radioGroup } from './radioGroup.js';
-	import { progress, pauseState, startPause, extendPause, endPause, changePauses, revertPauses, weekdayDay } from './progressField.js';
+	import { progress, pauseState, startPause, extendPause, endPause, changePauses, revertPauses, weekdayDay, lastWeekOption, pauseLastWeek } from './progressField.js';
 
-	let { open = false, onclose, ondone } = $props();
+	let { open = false, missed = false, onclose, ondone } = $props();
 
 	let prog = $state(progress.get());
 	$effect(() => progress.on((v) => (prog = v)));
@@ -19,8 +21,9 @@
 	$effect(() => {
 		if (open) weeks = null;
 	});
+	const last = $derived(st.mode === 'free' ? lastWeekOption(prog, missed, new Date()) : null);
 	const opts = $derived(st.mode === 'free' ? st.options : st.mode === 'paused' ? st.extend : []);
-	const picked = $derived(opts.find((o) => o.weeks === weeks) || null);
+	const picked = $derived(weeks === 'last' && last ? { weeks: 'last', to: last.to } : opts.find((o) => o.weeks === weeks) || null);
 
 	function save(fn, text) {
 		const at = new Date();
@@ -29,8 +32,12 @@
 		onclose?.();
 		ondone?.(text(pauseState(progress.get(), at)), () => revertPauses(change));
 	}
+	// Text vorher festhalten: nach dem Speichern bietet das Sheet „Letzte Woche“ nicht mehr an (`picked` wird null)
+	const lastText = (to) => () => `Letzte Woche pausiert, bis ${weekdayDay(to)}`;
 	const go = () =>
-		picked && (st.mode === 'free'
+		picked && (picked.weeks === 'last'
+			? save((p, at) => pauseLastWeek(p, missed, at), lastText(picked.to))
+			: st.mode === 'free'
 			? save((p, at) => startPause(p, picked.weeks, at), (s) => `Pause bis ${weekdayDay(s.current.to)}`)
 			: save((p, at) => extendPause(p, picked.weeks, at), (s) => `Pause verlängert bis ${weekdayDay(s.current.to)}`));
 	const end = () => save((p, at) => endPause(p, at), (s) => `Pause endet am ${weekdayDay(s.current.to)}`);
@@ -45,6 +52,11 @@
 			{#if opts.length}
 				<p class="tl-group-label" id="pause-until">Bis wann?</p>
 				<div class="pchips" role="radiogroup" aria-labelledby="pause-until" use:radioGroup>
+					{#if last}
+						<button type="button" role="radio" class="pchip" aria-checked={weeks === 'last'} onclick={() => (weeks = 'last')} data-testid="pause-last">
+							<b>Letzte Woche</b>{' '}<small>bis {weekdayDay(last.to)}</small>
+						</button>
+					{/if}
 					{#each opts as o (o.weeks)}
 						<button type="button" role="radio" class="pchip" aria-checked={weeks === o.weeks} aria-label="{o.weeks === 1 ? 'Diese Woche' : `${o.weeks} Wochen`}, bis {weekdayDay(o.to)}" onclick={() => (weeks = o.weeks)}>
 							<b>{o.weeks === 1 ? 'Diese Woche' : `${o.weeks} Wochen`}</b><small>bis {weekdayDay(o.to)}</small>
@@ -57,13 +69,14 @@
 				<li>Keine Erinnerungen</li>
 				<li>Serie bleibt stehen</li>
 			</ul>
+			{#if weeks === 'last'}<p class="pnote">Die verpasste Woche bricht deine Serie dann nicht. Danach kommt erst eine Woche ohne Pause.</p>{/if}
 			{#if st.mode === 'paused' && st.canEnd}
 				<button type="button" class="secondary" onclick={end}>Pause beenden</button>
 			{/if}
 			{#if opts.length}
 				<div class="pbar">
 					{#if !picked}<p class="pnote">Wähle, wie lange.</p>{/if}
-					<button type="button" class="primary" disabled={!picked} onclick={go}>{picked ? `Pause bis ${weekdayDay(picked.to)}` : 'Pause einlegen'}</button>
+					<button type="button" class="primary" disabled={!picked} onclick={go}>{picked?.weeks === 'last' ? 'Letzte Woche pausieren' : picked ? `Pause bis ${weekdayDay(picked.to)}` : 'Pause einlegen'}</button>
 				</div>
 			{/if}
 		{/if}

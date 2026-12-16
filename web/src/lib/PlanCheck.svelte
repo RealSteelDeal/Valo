@@ -10,7 +10,7 @@
 	import CheckItems from './CheckItems.svelte';
 	import WhySheet from './WhySheet.svelte';
 	import Disclosure from './Disclosure.svelte';
-	import { volumeRows, volumeLine } from './volume.js';
+	import { volumeRows, volumeLines, fmtSets } from './volume.js';
 	import { planCheckTeaser } from './plancheck.js';
 	import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
 	import Check from '@lucide/svelte/icons/check';
@@ -32,20 +32,24 @@
 		{:else}
 			<p class="pc-ok"><Check aria-hidden="true" />{allGood ? 'Keine Hinweise. Bein, Zug und Druck sind dabei, jede große Gruppe kommt an 2 Tagen dran.' : 'Keine Hinweise.'}</p>
 		{/if}
-		<button class="pc-vol" onclick={() => (volOpen = true)}>
-			<span class="pc-voltx"><b>Sätze je Woche</b><span>{volumeLine(result?.volume?.groups)}</span></span>
+		<!-- L-S11: „Sätze je Woche“ als Zeilenliste (Name links, Zahl rechts), Tabelle je Muskelgruppe im Sheet -->
+		<button class="pc-vol" aria-haspopup="dialog" onclick={() => (volOpen = true)}>
+			<b>Sätze je Woche</b>
 			<ChevronRight aria-hidden="true" />
 		</button>
+		<ul class="pc-lines" aria-label="Sätze je Woche">
+			{#each volumeLines(result?.volume) as l (l.key)}<li><span>{l.label}</span><b>{fmtSets(l.sets)}</b></li>{/each}
+		</ul>
 	</Disclosure>
 </section>
 
-<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title="Sätze je Gruppe">
+<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title="Sätze je Muskelgruppe">
 	<div class="pc-sheet">
 		<p class="mute">Soll pro Woche aus deinem Wochenplan (ohne Bonus-Tage).</p>
-		<VolumeTable {rows} cols={['soll', 'sollDays']} labels={{ name: 'Gruppe', soll: 'Sätze', sollDays: 'Tage' }} />
+		<VolumeTable {rows} cols={['soll', 'sollDays']} labels={{ name: 'Muskelgruppe', soll: 'Sätze', sollDays: 'Tage' }} />
 		<Disclosure class="info" variant="info" summary="Wie wird gezählt?">
 			<p class="mute small">
-				Gezählt werden die geplanten Sätze der Übungsblöcke. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das hat die App festgelegt, gemessen ist es nicht.
+				Gezählt werden die geplanten Sätze der Übungsblöcke. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das hat die App festgelegt, gemessen ist es nicht. Rumpf-Übungen (Bauch, Stütz) zählen ganz und getrennt vom unteren Rücken, wie die Rumpf-Tage im Plan-Check.
 				Muskelaufbau profitiert von etwa 10 oder mehr Sätzen je Muskelgruppe und Woche, über etwa 20 bringt es laut ACSM kaum mehr [ACSM 2026].
 				Für die Gesundheit reicht weniger: zwei Tage pro Woche mit allen großen Muskelgruppen [WHO 2020].
 			</p>
@@ -61,9 +65,10 @@
 	.pc :global(.pc-acc .dc-content) { display: grid; gap: 4px; padding: 0 14px 6px; }
 	.pc-vol { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row-min-sub); padding: 6px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; justify-content: space-between; }
 	.pc-vol :global(svg) { width: 20px; height: 20px; flex: none; color: var(--mute); }
-	.pc-voltx { display: grid; gap: 2px; min-width: 0; }
-	.pc-voltx b { font-size: var(--fs-base); }
-	.pc-voltx span { font-size: var(--fs-md); font-weight: 400; color: var(--mute); overflow-wrap: anywhere; }
+	.pc-vol b { font-size: var(--fs-base); }
+	.pc-lines { list-style: none; margin: 0 0 6px; padding: 0; display: grid; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+	.pc-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; color: var(--mute); }
+	.pc-lines b { color: var(--ink); font-weight: 600; }
 	.pc-ok { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 10px; font-size: var(--fs-base); line-height: 1.4; }
 	.pc-ok :global(svg) { width: 20px; height: 20px; flex: none; color: var(--success-ink); }
 	.pc-sheet { display: grid; gap: 10px; }

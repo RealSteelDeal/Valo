@@ -43,6 +43,12 @@ export async function removeRoutine(r, { templates, exercises }) {
 	};
 }
 
+/**
+ * Rückfrage vor dem Löschen einer Routine, die im Wochenplan steht (L-Z02 Teil 3: Plan und Editor gleich);
+ * `days` aus routineDays („Mo, Fr“). Leer = keine Rückfrage, sofort löschen mit Rückgängig.
+ */
+export const removeQuestion = (name, days) => (days ? `„${name}“ löschen? Sie steht im Wochenplan (${days}); diese Tage werden Ruhetage.` : '');
+
 let chain = Promise.resolve();
 
 /**

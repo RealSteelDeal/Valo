@@ -15,6 +15,7 @@
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import ExerciseForm from '$lib/ExerciseForm.svelte';
 	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
+	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -181,7 +182,7 @@
 	{/if}
 </BottomSheet>
 
-<ExerciseHelp ex={help} onclose={() => (help = null)} />
+<ExerciseHelp ex={help} history={() => knownEntries(cachedStatsData(), catalog)} onclose={() => (help = null)} />
 
 <style>
 	section { margin-top: var(--section-gap); display: grid; gap: 8px; }

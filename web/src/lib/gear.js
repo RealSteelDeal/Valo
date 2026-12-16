@@ -5,24 +5,28 @@
 // [] = ohne Gerät (Boden, Wand, Stuhl, Treppe und Tisch zählen nicht). Fehlt das Feld (eigene Übungen,
 // warm/z2), ist die Ausrüstung unbekannt und die Übung gilt als machbar.
 
+// `name` (L-S10, Paket C3): gemeinsamer Kurzname für Filter und Formular „Neue Übung“ (eine Quelle); `label` bleibt die
+// ausführliche Form im Trainingsprofil („Was hast du zuhause?“), `short` die Kurzform in Listenzeilen.
 export const GEAR = [
-	{ key: 'kurzhantel', label: 'Kurzhanteln', short: 'Kurzhantel', home: true },
-	{ key: 'kettlebell', label: 'Kettlebell', short: 'Kettlebell', home: true },
-	{ key: 'band', label: 'Widerstandsband', short: 'Band', home: true },
-	{ key: 'stange', label: 'Klimmzugstange', short: 'Stange', home: true },
-	{ key: 'bank', label: 'Hantelbank', short: 'Bank', home: true },
-	{ key: 'langhantel', label: 'Langhantel', short: 'Langhantel', home: true },
-	{ key: 'sz', label: 'SZ-Stange', short: 'SZ-Stange', home: true },
-	{ key: 'rack', label: 'Ständer (Rack)', short: 'Rack', home: true },
-	{ key: 'barren', label: 'Dip-Barren', short: 'Barren', home: true },
-	{ key: 'cardio', label: 'Cardiogerät', short: 'Cardiogerät', home: true },
-	{ key: 'kabel', label: 'Kabelzug', short: 'Kabel', home: false },
-	{ key: 'maschine', label: 'Maschinen', short: 'Maschine', home: false }
+	{ key: 'kurzhantel', label: 'Kurzhanteln', short: 'Kurzhantel', name: 'Kurzhantel', home: true },
+	{ key: 'kettlebell', label: 'Kettlebell', short: 'Kettlebell', name: 'Kettlebell', home: true },
+	{ key: 'band', label: 'Widerstandsband', short: 'Band', name: 'Band', home: true },
+	{ key: 'stange', label: 'Klimmzugstange', short: 'Stange', name: 'Klimmzugstange', home: true },
+	{ key: 'bank', label: 'Hantelbank', short: 'Bank', name: 'Hantelbank', home: true },
+	{ key: 'langhantel', label: 'Langhantel', short: 'Langhantel', name: 'Langhantel', home: true },
+	{ key: 'sz', label: 'SZ-Stange', short: 'SZ-Stange', name: 'SZ-Stange', home: true },
+	{ key: 'rack', label: 'Ständer (Rack)', short: 'Rack', name: 'Ständer (Rack)', home: true },
+	{ key: 'barren', label: 'Dip-Barren', short: 'Barren', name: 'Dip-Barren', home: true },
+	{ key: 'cardio', label: 'Cardiogerät', short: 'Cardiogerät', name: 'Cardiogerät', home: true },
+	{ key: 'kabel', label: 'Kabelzug', short: 'Kabel', name: 'Kabelzug', home: false },
+	{ key: 'maschine', label: 'Maschinen', short: 'Maschine', name: 'Maschine', home: false }
 ];
 export const GEAR_KEYS = GEAR.map((g) => g.key);
 export const HOME_GEAR = GEAR.filter((g) => g.home).map((g) => g.key);
 const BY = Object.fromEntries(GEAR.map((g) => [g.key, g]));
 export const gearLabel = (key) => BY[key]?.label || '';
+/** Gemeinsamer Kurzname für Filter und Formular (L-S10). */
+export const gearName = (key) => BY[key]?.name || '';
 const gearShort = (key) => BY[key]?.short || '';
 
 /** Gültige Ausrüstung: Keys bzw. ODER-Listen aus mindestens 2 Keys; Unbekanntes fällt weg; kein Array → null (unbekannt). */
@@ -95,16 +99,17 @@ export function gearShortText(ex) {
 export const gearKeys = (ex) => (gearOf(ex) || []).flat();
 
 // Filter im Picker: „Meine Geräte“, „Ohne Gerät“ und je Gerät (G).
+const one = (key) => ({ key, label: BY[key].name, keys: [key] });
 export const GEAR_FILTERS = [
 	{ key: 'mine', label: 'Meine Geräte' },
 	{ key: 'ohne', label: 'Ohne Gerät' },
-	{ key: 'kurzhantel', label: 'Kurzhantel', keys: ['kurzhantel'] },
-	{ key: 'kettlebell', label: 'Kettlebell', keys: ['kettlebell'] },
-	{ key: 'band', label: 'Band', keys: ['band'] },
-	{ key: 'stange', label: 'Stange', keys: ['stange'] },
+	one('kurzhantel'),
+	one('kettlebell'),
+	one('band'),
+	one('stange'),
 	{ key: 'langhantel', label: 'Langhantel & SZ', keys: ['langhantel', 'sz'] },
-	{ key: 'kabel', label: 'Kabel', keys: ['kabel'] },
-	{ key: 'maschine', label: 'Maschine', keys: ['maschine'] }
+	one('kabel'),
+	one('maschine')
 ];
 
 /**

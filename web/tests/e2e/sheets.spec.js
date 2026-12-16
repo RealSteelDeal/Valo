@@ -181,7 +181,7 @@ test.describe('Hauptaktion fest unten', () => {
 			await login(page);
 			await page.goto('/plan/uebungen');
 			await page.getByRole('button', { name: 'Neue Übung' }).click();
-			await inView(sheet(page, 'Neue Übung'), 'Übung anlegen');
+			await inView(sheet(page, 'Neue Übung'), 'Anlegen');
 		});
 	}
 });
