@@ -1,5 +1,6 @@
 import { isWork } from './sets.js';
 import { trackingOf } from './exercises.js';
+import { loadUnit } from './loadRef.js';
 
 /** Spanne, in der Anstrengung „etwa wie sonst“ gilt: ±15 % um den Schnitt (G). */
 export const LOAD_BAND = 0.15;
@@ -55,7 +56,7 @@ export function strengthTrend(entries, exercises, { now = Date.now(), damped = f
 			const assisted = trackingOf(ex) === 'assisted';
 			const b = bestSet(e, key, assisted);
 			if (!b) continue;
-			const row = byKey.get(key) || { key, name: ex.name, assisted, n: 0, now: null, then: null };
+			const row = byKey.get(key) || { key, name: ex.name, unit: loadUnit(ex, trackingOf(ex)), assisted, n: 0, now: null, then: null };
 			row.n += recent ? 1 : 0;
 			const slot = recent ? 'now' : 'then';
 			if (!row[slot] || compare(b, row[slot], assisted) > 0) row[slot] = b;
@@ -66,13 +67,13 @@ export function strengthTrend(entries, exercises, { now = Date.now(), damped = f
 		.filter((r) => r.now && r.then)
 		.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'de'))
 		.slice(0, max)
-		.map((r) => ({ key: r.key, name: r.name, now: r.now, then: r.then, dir: compare(r.now, r.then, r.assisted) }));
+		.map((r) => ({ key: r.key, name: r.name, unit: r.unit, now: r.now, then: r.then, dir: compare(r.now, r.then, r.assisted) }));
 	const up = rows.filter((r) => r.dir > 0).length;
 	const headline = !rows.length ? '' : damped ? 'Verlauf deiner Hauptübungen' : up ? `${up} von ${rows.length} Übungen stärker` : 'Gehalten – das zählt auch';
 	return { rows, up, headline, damped };
 }
 
-/** „40 kg × 8“ bzw. „× 12“ ohne Gewicht; geschützte Leerzeichen. */
-export function setShort(s) {
-	return s.kg ? `${String(s.kg).replace('.', ',')} kg × ${s.reps}` : `× ${s.reps}`;
+/** „40 kg × 8“ bzw. „× 12“ ohne Gewicht; `unit` nach dem Gewichtsbezug (M-08, z. B. „kg je Hantel“); geschützte Leerzeichen. */
+export function setShort(s, unit = 'kg') {
+	return s.kg ? `${String(s.kg).replace('.', ',')}\u00a0${unit}\u00a0×\u00a0${s.reps}` : `×\u00a0${s.reps}`;
 }

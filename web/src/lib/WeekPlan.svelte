@@ -43,7 +43,7 @@
 	</ul>
 </div>
 
-<DaySheet open={open != null} onclose={() => (open = null)} day={open} {entries} {plan} {list} {now} {since} {running} {reminder} {onstart} {onsave} {minutes} />
+<DaySheet von="plan" open={open != null} onclose={() => (open = null)} day={open} {entries} {plan} {list} {now} {since} {running} {reminder} {onstart} {onsave} {minutes} />
 
 <style>
 	.week { padding: 6px 4px; overflow: hidden; }

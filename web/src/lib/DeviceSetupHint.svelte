@@ -1,41 +1,35 @@
 <!--
 	Hinweiszeile auf Start nach der Anmeldung auf einem neuen Gerät (L-Z16): eine Zeile, keine Karte. „Einrichten“ führt
 	zu den Mitteilungen (die Markierungen in den Einstellungen bleiben), „Später“ beendet Hinweis und Markierungen.
-	Vorrang auf Start (M-07): Schlüssel 'new_device' in START_HINTS; die Seite blendet die Zeile nur ein, wenn kein
-	vorrangiger Hinweis steht.
+	Vorrang auf Start (M-07): Schlüssel 'new_device' in START_HINTS; die Seite fragt `showStartHint` und zeigt die Zeile im
+	Hinweisplatz nur, wenn kein vorrangiger Hinweis steht (sonst hinter „Noch n Hinweise“). `onclose`: Zeile ausblenden.
 -->
 <script>
-	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { showStartHint, hideStartHint, dismissDeviceSetup, NEW_DEVICE_TEXT } from './deviceSetup.js';
-	import { deviceEnabled } from './push.js';
+	import { hideStartHint, dismissDeviceSetup, NEW_DEVICE_TEXT } from './deviceSetup.js';
 	import { WORD_LATER } from './words.js';
 	import Smartphone from '@lucide/svelte/icons/smartphone';
 
-	let show = $state(false);
-	onMount(() => {
-		show = showStartHint({ pushOn: deviceEnabled() });
-	});
+	let { onclose } = $props();
 	function setup() {
 		hideStartHint();
+		onclose?.();
 		goto('/einstellungen#mitteilungen');
 	}
 	function later() {
 		dismissDeviceSetup();
-		show = false;
+		onclose?.();
 	}
 </script>
 
-{#if show}
-	<div class="devhint" role="status" data-device-setup>
-		<Smartphone aria-hidden="true" />
-		<span class="txt">{NEW_DEVICE_TEXT}</span>
-		<span class="acts">
-			<button type="button" class="tl-textbtn" onclick={setup}>Einrichten</button>
-			<button type="button" class="tl-textbtn" onclick={later}>{WORD_LATER}</button>
-		</span>
-	</div>
-{/if}
+<div class="devhint" role="status" data-device-setup data-hint="new_device">
+	<Smartphone aria-hidden="true" />
+	<span class="txt">{NEW_DEVICE_TEXT}</span>
+	<span class="acts">
+		<button type="button" class="tl-textbtn" onclick={setup}>Einrichten</button>
+		<button type="button" class="tl-textbtn" onclick={later}>{WORD_LATER}</button>
+	</span>
+</div>
 
 <style>
 	.devhint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 4px 0; font-size: var(--fs-md); color: var(--foreground); }

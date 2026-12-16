@@ -54,7 +54,7 @@ test('Montag ausgefallen: Vorschlag heute, verschiebt nur diese Woche, Rückgän
 	await chips.nth(1).click();
 	await expect(sheet).toContainText('Gilt nur diese Woche.');
 	await expect(sheet).not.toContainText('Dein Wochenplan bleibt'); // Dublette gestrichen (L-T23)
-	await expect(sheet.getByRole('link', { name: 'Doch trainiert? Montag nachtragen' })).toBeVisible();
+	await expect(sheet.getByRole('link', { name: 'Doch trainiert? Montag nachtragen' })).toHaveAttribute('href', /^\/einheiten\/bearbeiten\?neu&tag=2026-12-07&von=start$/);
 	await sheet.getByRole('button', { name: 'Nur diese Woche verschieben' }).click();
 	await expect(sheet).toBeHidden();
 	await expect(page.locator('.toast')).toContainText('Ganzkörper auf Dienstag verschoben, nur diese Woche');

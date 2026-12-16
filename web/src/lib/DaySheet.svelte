@@ -25,12 +25,13 @@
 	import Play from '@lucide/svelte/icons/play';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Moon from '@lucide/svelte/icons/moon';
+	import { withFrom } from './backTarget.js';
 	import Check from '@lucide/svelte/icons/check';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 
 	let {
 		open = false, onclose, day = null, entries = [], plan = [], list = [], now = new Date(), since = null,
-		running = false, reminder = true, onstart, onsave, minutes = null
+		running = false, reminder = true, onstart, onsave, minutes = null, von = ''
 	} = $props();
 
 	const keep = holder();
@@ -150,7 +151,7 @@
 						{/if}
 						<button type="button" class="tl-textbtn dskip" disabled={!net.online || busy} onclick={() => skip(slot)}>{WORD_SKIP_WEEK}<small>{skipText(days, slot)}</small></button>
 						{#if missed}
-							<a class="tl-textbtn" href="/einheiten/bearbeiten?neu&tag={dayKey(d.date)}" onclick={() => onclose?.()}>Doch trainiert? {dayLong(d)} nachtragen</a>
+							<a class="tl-textbtn" href={withFrom(`/einheiten/bearbeiten?neu&tag=${dayKey(d.date)}`, von)} onclick={() => onclose?.()}>Doch trainiert? {dayLong(d)} nachtragen</a>
 						{/if}
 					</section>
 				{/if}

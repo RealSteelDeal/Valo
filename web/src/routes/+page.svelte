@@ -17,7 +17,7 @@
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import ForgotSheet from '$lib/ForgotSheet.svelte';
 	import DeviceSetupHint from '$lib/DeviceSetupHint.svelte';
-	import { markIfNewDevice } from '$lib/deviceSetup';
+	import { markIfNewDevice, showStartHint } from '$lib/deviceSetup';
 	import { loadConsent, readConsent, consentGate } from '$lib/consent';
 	import { loginGate } from '$lib/loginGate.svelte.js';
 	import BottomSheet from '$lib/BottomSheet.svelte';
@@ -263,7 +263,10 @@
 		return last === lastSunday && !entries.some((e) => new Date(e.started) >= weekStart(today));
 	});
 	const startPlanCard = $derived(!setup && onbV?.state === 'standard' && !onbV?.hide);
-	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', startPlanCard && 'start_plan', welcomeBack && 'welcome_back'].filter(Boolean)));
+	// L-Z16: Zeile „Neues Gerät“ nach einer Anmeldung ohne Gerätedaten (B4), eingereiht nach Vorrang (M-07)
+	let newDevice = $state(false);
+	const checkNewDevice = () => (newDevice = showStartHint({ pushOn: deviceEnabled() }));
+	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', newDevice && 'new_device', startPlanCard && 'start_plan', welcomeBack && 'welcome_back'].filter(Boolean)));
 	let moreHints = $state(false);
 	const planCount = $derived.by(() => {
 		const k = plan.filter((e) => e && !(typeof e.optional === 'boolean' ? e.optional : e.kind === 'ausdauer') && e.kind === 'kraft').length;
@@ -470,6 +473,7 @@
 		// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
 		const fresh = await commit();
 		markIfNewDevice({ pushOn: deviceEnabled() }); // L-Z16: Gerät ohne Gerätedaten → „Auf diesem Gerät einrichten“
+		checkNewDevice();
 		if (fresh) { location.replace(reset ? '/?passwort=neu' : '/'); return; }
 		if (reset) moveToast.show(RESET_OK, null, { ms: 4000, kind: 'check' });
 		const to = await consentTarget();
@@ -600,6 +604,7 @@
 		const unOnb = onboarding.on((v) => (onbV = v));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
+		checkNewDevice();
 		pickStartTip();
 		introTrack(INTRO_STEP.plan, load());
 		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unOnb(); offWait(); document.removeEventListener('visibilitychange', wake); };
@@ -654,9 +659,12 @@
 				<span class="flex min-w-0 items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Einheit fortsetzen'}</span>
 				<ChevronRight class="size-6" />
 			</Button>
-			<!-- Muster M-11/L-G01: seit über 3 h ohne Eingabe gilt die Einheit als vergessen; beenden geht in der Einheit
-			     (Ende = letzte Eingabe baut B1), Start sagt es statt nur zu sperren -->
-			{#if liveNow === 'forgotten'}<p class="livenote forgotten" data-testid="live-forgotten">Seit über 3 Stunden keine Eingabe. Vergessen? In der Einheit kannst du sie beenden.</p>{/if}
+			<!-- Muster M-11/L-G01: seit über 3 h ohne Eingabe gilt die Einheit als vergessen; „Einheit beenden“ beendet sie
+			     in der Einheit mit Ende = letzte Eingabe (`/einheit?ende=letzte`, B1), Start sagt es statt nur zu sperren -->
+			{#if liveNow === 'forgotten'}
+				<p class="livenote forgotten" data-testid="live-forgotten">Seit über 3 Stunden keine Eingabe. Vergessen?</p>
+				<a class="tl-textbtn forgot-end" href="/einheit?ende=letzte" data-testid="live-forgotten-end">Einheit beenden</a>
+			{/if}
 		{/if}
 
 		{#if setup}
@@ -828,6 +836,8 @@
 					<span class="ctx"><b>Dein Startplan steht</b><small>{planCount ? `${planCount}. ` : ''}In 2 Minuten an dich anpassen.</small></span>
 					<Button href="/willkommen" variant="outline" class="secondary h-11">Plan anpassen</Button>
 				</div>
+			{:else if k === 'new_device'}
+				<DeviceSetupHint onclose={() => (newDevice = false)} />
 			{:else if k === 'welcome_back'}
 				<div class="hintrow card" data-hint="welcome_back"><span class="ctx"><b>Willkommen zurück</b><small>Die Pause ist vorbei.</small></span></div>
 			{/if}
@@ -881,7 +891,6 @@
 		<!-- Schnellzugriff (Variante C): höchstens drei Zeilen, die man selbst wählt (Sheet „Schnellzugriff anpassen“).
 		     Gruppenbeschriftung statt Abschnittstitel; gestrichelter Rand = die Gruppe ist anpassbar. Ohne Heute- und
 		     Nächstes-Karte steht „Training starten“ immer darin (der Weg zum Training). -->
-		<DeviceSetupHint />
 		<section class="qsec" aria-labelledby="quick-title">
 			<h2 id="quick-title" class="tl-group-label qhead"><Zap aria-hidden="true" />Schnellzugriff</h2>
 			{#if allRows.length}
@@ -993,7 +1002,7 @@
 	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 </main>
 
-<DaySheet open={dayOpen != null} onclose={() => (dayOpen = null)} day={dayOpen} {entries} {plan} list={shown} now={today} {since} running={!!live.s} reminder={readNotify(user?.notify).reminder} onstart={(r) => { dayOpen = null; start(r); }} onsave={saveDayPlan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} />
+<DaySheet von="start" open={dayOpen != null} onclose={() => (dayOpen = null)} day={dayOpen} {entries} {plan} list={shown} now={today} {since} running={!!live.s} reminder={readNotify(user?.notify).reminder} onstart={(r) => { dayOpen = null; start(r); }} onsave={saveDayPlan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} />
 <UndoToast toast={moveToast.current} onundo={() => moveToast.undo()} />
 
 <BottomSheet open={quickOpen} onclose={() => (quickOpen = false)} title="Schnellzugriff anpassen">
@@ -1121,6 +1130,7 @@
 	.exs li { font-size: var(--fs-sm); line-height: 1.3; padding: 4px 8px; border-radius: var(--chip-radius); background: var(--muted); color: var(--foreground); }
 	.livenote { margin: 0; font-size: var(--fs-base); color: var(--mute); }
 	.livenote.forgotten { margin-top: 8px; }
+	.forgot-end { display: inline-flex; align-items: center; min-height: 44px; }
 	/* Zeilen und Zeilengruppen (Gewicht, Weitere Routinen, Zuletzt) sind keine Karten (Ebene 1, Regel 3), sie sehen
 	   nur so begrenzt aus wie die Akkordeon-Gruppen der Einstellungen */
 	.rowbox { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }

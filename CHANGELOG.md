@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 16. 12. 2026
+
+- **Bedienung B0–B4 zusammengeführt:** Die fünf Pakete greifen jetzt ineinander: Erinnerungen kommen nur für offene Termine, nicht in einer Pause, nicht während einer laufenden Einheit und auf Wunsch früher; „Neues Gerät“ steht im Hinweisplatz von Start; eine vergessene Einheit lässt sich auf Start mit „Einheit beenden“ zur letzten Eingabe beenden; Kraft-Karte und letzte Bestwerte nennen den Gewichtsbezug („kg je Hantel“); Nachtragen aus dem Tag-Sheet führt zurück zu Start bzw. Plan; „Einheit starten“ in leeren Listen des Verlaufs führt zur Routinenwahl; im ⋯-Menü der Einheit stehen Notiz und „Scheiben und Gewicht“. Dazu „zügig zählt doppelt“ im offenen Rest der Woche und als Marke in der Leseansicht.
+
 ## 15. 12. 2026
 
 - **Bedienung B1 „Einheit“:** Das Ende einer Pause bleibt stehen („Los: Beinpresse · Satz 2“, „seit 0:40“, ganzer Hintergrund in der Signalfarbe), bis du etwas tust; nach 30 s kommt ein zweiter Ton. Rückgängig für Sätze steht 30 s. „Beenden“ steht in der Kopfzeile und fragt im Sheet nach, was noch offen ist; eine leere Einheit wird gleich zum Verwerfen angeboten, eine seit 3 h vergessene endet bei der letzten Eingabe. Ein Tipp auf einen späteren Satz fragt nach, „+ Satz“ legt einen weiteren Satz an, auffällige Gewichte werden erfasst, aber mit „prüfen“ markiert und zählen erst nach „Stimmt“ als Bestwert. Dazu „Kein Netz“ in der Kopfzeile, Gewichtsbezug über dem Feld, Schulterwert als Zahlenknöpfe, „Fertig“ der Zusammenfassung fest unten, Ø Puls an der Timer-Karte, Ausdauer-Fortschritt in Minuten und Notizen ohne eigenes Speichern. Protokoll `docs/protokoll/2026-12-15-bedienung-b1.md`.

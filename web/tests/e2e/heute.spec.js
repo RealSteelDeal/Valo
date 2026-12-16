@@ -414,5 +414,28 @@ test('Vergessene Einheit: Start nennt sie und wo man sie beendet', async ({ page
 		localStorage.setItem('tl-live', JSON.stringify(s));
 	});
 	await page.goto('/');
-	await expect(page.getByTestId('live-forgotten')).toHaveText('Seit über 3 Stunden keine Eingabe. Vergessen? In der Einheit kannst du sie beenden.');
+	await expect(page.getByTestId('live-forgotten')).toHaveText('Seit über 3 Stunden keine Eingabe. Vergessen?');
+	await expect(page.getByTestId('live-forgotten-end')).toHaveAttribute('href', '/einheit?ende=letzte');
+	// B1: der Link beendet die Einheit gleich (Ende = letzte Eingabe), ohne die Rückfrage der Einheit
+	await page.getByTestId('live-forgotten-end').click();
+	await expect(page.getByRole('heading', { name: 'Einheit abschließen' })).toBeVisible();
+});
+
+// L-Z16 (B4) im Hinweisplatz von Start (M-07, B2): „Neues Gerät“ als Hinweis, „Später“ beendet ihn
+test('Neues Gerät: Hinweis im Hinweisplatz, „Später“ blendet ihn aus', async ({ page }) => {
+	await page.addInitScript(() => {
+		if (!sessionStorage.getItem('seeded')) {
+			localStorage.setItem('tl-device-setup', JSON.stringify({ open: ['mitteilungen', 'studio', 'puls'], hint: true }));
+			sessionStorage.setItem('seeded', '1');
+		}
+	});
+	await mockApi(page, { preset: preset() });
+	await login(page);
+	const hints = page.getByTestId('start-hints');
+	await expect(hints).toHaveAttribute('data-first', 'new_device');
+	await expect(hints.locator('[data-device-setup]')).toContainText('Neues Gerät: Mitteilungen und Ton einrichten');
+	await hints.getByRole('button', { name: 'Später' }).click();
+	await expect(page.getByTestId('start-hints')).toHaveCount(0);
+	await page.reload();
+	await expect(page.locator('[data-device-setup]')).toHaveCount(0);
 });

@@ -14,11 +14,11 @@
 	import { milestoneGrid, milestoneTitle, restText, MILESTONE_WHY } from './milestones.js';
 
 	/** list: aus `milestoneState`; fresh: Kennungen, die beim Öffnen neu waren. */
-	/** records: letzte Bestwerte (L-W02), leer bei gedämpft; avoided: Meiden-Übungen ohne Gold; onrecord(key) öffnet die Übung. */
-	let { open = false, list = [], fresh = [], records = [], avoided = new Set(), names = {}, onrecord = undefined, onclose } = $props();
+	/** records: letzte Bestwerte (L-W02), leer bei gedämpft; units: Gewichtsbezug je Übung (M-08, „kg je Hantel“); avoided: Meiden-Übungen ohne Gold; onrecord(key) öffnet die Übung. */
+	let { open = false, list = [], fresh = [], records = [], avoided = new Set(), names = {}, units = {}, onrecord = undefined, onclose } = $props();
 	let allRecs = $state(false);
 	const REC_MAX = 5;
-	const recText = (r) => r.type === 'time' ? `${r.seconds}\u00a0s` : r.kg ? `${String(r.kg).replace('.', ',')}\u00a0kg\u00a0×\u00a0${r.reps}` : `${r.reps}\u00a0Wdh`;
+	const recText = (r) => r.type === 'time' ? `${r.seconds}\u00a0s` : r.kg ? `${String(r.kg).replace('.', ',')}\u00a0${units[r.key] || 'kg'}\u00a0×\u00a0${r.reps}` : `${r.reps}\u00a0Wdh`;
 	const recDay = (d) => `${d.toLocaleDateString('de-AT', { weekday: 'short' })}, ${d.getDate()}.${d.getMonth() + 1}.`;
 	const recMonths = $derived.by(() => {
 		const out = [];

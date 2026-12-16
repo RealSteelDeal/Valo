@@ -30,6 +30,17 @@ test('strengthTrend: bester Arbeitssatz der letzten 4 Wochen gegen die 4 davor (
 	assert.equal(t.rows.find((r) => r.key === 'row').dir, 0);
 	assert.equal(t.headline, '1 von 2 Übungen stärker');
 	assert.equal(setShort(bp.now), '42,5 kg × 8');
+	assert.equal(bp.unit, 'kg');
+});
+
+test('strengthTrend: Gewichtsbezug je Übung (M-08, load_ref aus B1)', () => {
+	const db = [{ key: 'kh', name: 'Kurzhantel-Bankdrücken', kind: 'kraft', gear: ['kurzhantel'] }, { key: 'lh', name: 'Kniebeuge', kind: 'kraft', load_ref: 'total' }];
+	const list = [e(3, [{ key: 'kh', kg: 22, reps: 10 }, { key: 'lh', kg: 60, reps: 5 }]), e(35, [{ key: 'kh', kg: 20, reps: 10 }, { key: 'lh', kg: 60, reps: 5 }])];
+	const rows = strengthTrend(list, db, { now }).rows;
+	const kh = rows.find((r) => r.key === 'kh');
+	assert.equal(kh.unit, 'kg je Hantel');
+	assert.equal(setShort(kh.now, kh.unit), '22\u00a0kg je Hantel\u00a0×\u00a010');
+	assert.equal(rows.find((r) => r.key === 'lh').unit, 'kg mit Stange');
 });
 
 test('strengthTrend: gedämpft neutral, ohne Vergleichsfenster leer, höchstens 4', () => {

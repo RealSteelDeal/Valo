@@ -32,6 +32,7 @@
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import StartEmpty from '$lib/StartEmpty.svelte';
 	import { loadCompare, strengthTrend, setShort } from '$lib/strengthTrend.js';
+	import { loadUnit } from '$lib/loadRef.js';
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -254,6 +255,8 @@
 	const recs = $derived(milesOpen && !recDamped ? recentRecords(entries, (k) => trackingOf(byKey[k])) : []);
 	const recAvoided = $derived(new Set(avoidedKeys([...new Set(recs.map((r) => r.key))], catalog.exercises, coachV)));
 	const recNames = $derived(Object.fromEntries(catalog.exercises.map((e) => [e.key, e.name])));
+	// M-08: Gewichtsbezug je Übung in den letzten Bestwerten (B1 `load_ref`)
+	const recUnits = $derived(Object.fromEntries(catalog.exercises.map((e) => [e.key, loadUnit(e, trackingOf(e))])));
 	// Segment „Ausdauer“ (9. 12. 2026): Cardio-Teile je Gerät wie die Übungen bei Kraft. Geräte nach Nutzung, Zeitraum
 	// filtert Verlauf, Summen und Tabelle; Bestwerte und der Puls-Vergleich gelten über alle Zeit.
 	let cDev = $state('');
@@ -591,9 +594,9 @@
 						<p class="stline">{trend.headline}</p>
 						<ul class="strows">
 							{#each trend.rows as r (r.key)}
-								<li><button type="button" class="strow" aria-label="{r.name}: {setShort(r.now)}, vorher {setShort(r.then)}" onclick={() => openTrend(r.key)}>
+								<li><button type="button" class="strow" aria-label="{r.name}: {setShort(r.now, r.unit)}, vorher {setShort(r.then, r.unit)}" onclick={() => openTrend(r.key)}>
 									<span class="stname">{r.name}</span>
-									<span class="stval">{setShort(r.now)}{#if !trend.damped && r.dir > 0}{' '}<span class="up" aria-hidden="true">↑</span>{/if}</span>
+									<span class="stval">{setShort(r.now, r.unit)}{#if !trend.damped && r.dir > 0}{' '}<span class="up" aria-hidden="true">↑</span>{/if}</span>
 									<ChevronRight class="schev" aria-hidden="true" />
 								</button></li>
 							{/each}
@@ -944,7 +947,7 @@
 		</div>
 		<MonthSheet open={monthOpen} row={monthRowV} offers={monthOffers} onchoose={chooseMonth} onclose={() => (monthOpen = false)} />
 		<YearSheet open={yearOpen} year={yearView.year} cards={yearView.cards} calm={yearView.calm} onclose={() => (yearOpen = false)} />
-		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} records={recs} avoided={recAvoided} names={recNames} onrecord={(k) => { milesOpen = false; openTrend(k); }} onclose={() => (milesOpen = false)} />
+		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} records={recs} avoided={recAvoided} names={recNames} units={recUnits} onrecord={(k) => { milesOpen = false; openTrend(k); }} onclose={() => (milesOpen = false)} />
 		<WhySheet item={briskSheet} onclose={() => (briskSheet = null)} onok={() => (briskSheet = null)} />
 		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} {onextend} {onend} onclose={() => (streakOpen = false)} />
 		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">CSV-Export in den Einstellungen</a></p>{/if}
