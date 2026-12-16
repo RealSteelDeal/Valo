@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 16. 12. 2026
 
+- **Bundle-Budget:** „Skripte gesamt“ bewusst von 740 auf 800 kB (gzip) angehoben; B0–B4 brachten 743,6 kB, fast alles in nachgeladenen Seiten. Erstaufruf (385,5 von 390 kB) und größte Datei bleiben im alten Budget.
 - **Bedienung B0–B4 zusammengeführt:** Die fünf Pakete greifen jetzt ineinander: Erinnerungen kommen nur für offene Termine, nicht in einer Pause, nicht während einer laufenden Einheit und auf Wunsch früher; „Neues Gerät“ steht im Hinweisplatz von Start; eine vergessene Einheit lässt sich auf Start mit „Einheit beenden“ zur letzten Eingabe beenden; Kraft-Karte und letzte Bestwerte nennen den Gewichtsbezug („kg je Hantel“); Nachtragen aus dem Tag-Sheet führt zurück zu Start bzw. Plan; „Einheit starten“ in leeren Listen des Verlaufs führt zur Routinenwahl; im ⋯-Menü der Einheit stehen Notiz und „Scheiben und Gewicht“. Dazu „zügig zählt doppelt“ im offenen Rest der Woche und als Marke in der Leseansicht. Behoben: Start stürzt bei einem unvollständigen Eintrag in Warteschlange oder Statistik-Zwischenspeicher nicht mehr ab; Vorleser lesen „2,5 kg“ in den Gewichts-Chips statt „\u00a0“.
 
 ## 15. 12. 2026
