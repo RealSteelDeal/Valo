@@ -3,7 +3,7 @@
 export const WAIT_KEY = 'tl-delete-wait';
 const GONE_MAX = 50;
 
-/** { wait: [{ kind: 'session'|'activity', id, due }], gone: [id] } */
+/** { wait: [{ kind: 'session'|'activity'|'photo', id, due }], gone: [id] } */
 export function readWait() {
 	try {
 		const v = JSON.parse(localStorage.getItem(WAIT_KEY) || 'null');
@@ -28,6 +28,11 @@ export function writeWait(v) {
 
 /** IDs, die gerade auf das Löschen warten (Listen blenden sie aus). */
 export const hiddenIds = () => new Set(readWait().wait.map((x) => x.id));
+/** Wartend oder schon gelöscht: für Listen, die ihren Serverstand nach dem Löschen nicht neu laden (Fotos). */
+export const removedIds = () => {
+	const v = readWait();
+	return new Set([...v.wait.map((x) => x.id), ...v.gone]);
+};
 /** Auf diesem Gerät gelöscht (L-V26: nur dann „wurde gelöscht“). */
 export const deletedHere = (id) => !!id && (readWait().gone.includes(id) || readWait().wait.some((x) => x.id === id));
 /** Löschen, die noch am Server ausstehen (zählen wie wartende Uploads). */

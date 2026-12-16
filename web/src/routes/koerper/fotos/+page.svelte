@@ -14,7 +14,7 @@
 	} from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
 	import { scheduleDelete } from '$lib/deleteWait';
-	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
+	import { removedIds, onDeleteWait } from '$lib/deleteHidden';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster } from '$lib/toast.svelte.js';
 	import PageHeader from '$lib/PageHeader.svelte';
@@ -73,8 +73,9 @@
 	let pickErr = $state('');
 	let fileInput = $state();
 
-	// Gerade gelöscht und noch zurückholbar (Löschen mit Rückgängig wie L-W05): in keiner Ansicht
-	let hidden = $state(hiddenIds());
+	// Gerade gelöscht und noch zurückholbar (Löschen mit Rückgängig wie L-W05) bzw. nach den 5 s am Server gelöscht
+	// (der Serverstand der Seite wird dann nicht neu geladen): in keiner Ansicht
+	let hidden = $state(removedIds());
 	const toast = toaster();
 	const all = $derived(mergePhotos(server || [], queue).filter((p) => !hidden.has(p.id)));
 	const shown = $derived(all.filter((p) => p.pose === pose));
@@ -490,7 +491,7 @@
 		};
 		const offAccess = onPhotoAccess(access);
 		const offAuth = pb.authStore.onChange(() => { if (pb.authStore.record?.id === account?.id) access(); });
-		const offWait = onDeleteWait(() => (hidden = hiddenIds()));
+		const offWait = onDeleteWait(() => (hidden = removedIds()));
 		const offConv = onConversion((p) => {
 			converting = p;
 			notConverted = conversionRejected();

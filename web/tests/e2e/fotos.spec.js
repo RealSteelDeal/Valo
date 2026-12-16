@@ -248,6 +248,11 @@ test('Löschen mit Rückfrage im selben Sheet, Fokus auf „Abbrechen“; warten
 	await expect(tiles(page)).toHaveCount(1);
 	await expect.poll(() => db.photos.map((p) => p.date), { timeout: 8000 }).toEqual(['2026-11-01']);
 	expect(Object.keys(db.photoFiles)).toHaveLength(2);
+	// nach den 5 s am Server gelöscht: kommt nicht zurück, obwohl die Seite ihren Serverstand nicht neu lädt
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-delete-wait') || '{}').wait?.length ?? 0)).toBe(0);
+	await page.waitForTimeout(500);
+	await expect(tiles(page)).toHaveCount(1);
+	await expect(page.getByRole('button', { name: /Foto vom 1\. Oktober 2026/ })).toHaveCount(0);
 
 	// Wartendes Foto: „auf diesem Gerät“
 	await context.setOffline(true);

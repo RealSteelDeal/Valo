@@ -18,6 +18,7 @@ import { noteVault } from './userField.js';
 import { loadVaultKey, onVaultKey, vaultPaused, onVaultResume } from './vaultKey.js';
 import { sealed, sealPhoto, openPhoto, wrapFor, addNextKey, promoteNext } from './photoCrypt.js';
 import { readPhotoQueue, pendingPhoto, putPendingPhoto, removePendingPhoto, notifyPhotoQueue } from './photoQueue.js';
+import { removedIds } from './deleteHidden.js';
 
 export const POSES = [
 	{ key: 'vorne', label: 'Vorne' },
@@ -551,6 +552,8 @@ export async function deleteServerPhoto(id) {
 
 // Von der Person gelöschte Datensätze (diese Seite): Das Umladen legt sie nicht verschlüsselt neu an.
 const removed = new Set();
+// … ebenso nach einem Neustart: zum Löschen vorgemerkt (Löschen mit Rückgängig, `tl-delete-wait`) bzw. dort schon gelöscht
+const isRemoved = (id) => removed.has(id) || removedIds().has(id);
 
 /** Datensatz mit dieser client_id bzw. null (404); wirft bei anderen Fehlern (z. B. ohne Netz). */
 async function lookupPhoto(clientId) {
@@ -925,7 +928,7 @@ async function doConvert() {
 			// 404) → nur dieses Foto auslassen, damit es die übrigen nicht blockiert.
 			if (held()) { later = true; break; }
 			try {
-				if (removed.has(r.id)) continue; // gerade gelöscht (Seite): nicht verschlüsselt neu anlegen
+				if (isRemoved(r.id)) continue; // gerade gelöscht (Seite): nicht verschlüsselt neu anlegen
 				const res = await convertFor(r, byCid, uid, key);
 				if (res === 'rejected') rejected++;
 				if (res === 'skip' || res === 'rejected') continue;
@@ -967,7 +970,7 @@ async function convertFor(r, byCid, uid, key) {
 		if (res === 'skip' || res === 'rejected') return res; // gelöscht bzw. abgewiesen: Original bleibt
 	}
 	await deleteIgnoringGone(r.id);
-	if (removed.has(r.id)) {
+	if (isRemoved(r.id)) {
 		const now = await lookupPhoto(target);
 		if (now) await deleteIgnoringGone(now.id);
 		if (res === 'queued') await removePendingPhoto(target);
@@ -990,7 +993,7 @@ async function deleteIgnoringGone(id) {
 async function convertOne(r, target, uid, key) {
 	const file = await toBytes(await fetchPhotoBlob(r, 'file'));
 	const thumb = await toBytes(await fetchPhotoBlob(r, 'thumb'));
-	if (removed.has(r.id)) return 'skip'; // während des Ladens gelöscht
+	if (isRemoved(r.id)) return 'skip'; // während des Ladens gelöscht
 	// älteres Foto knapp unter der Grenze: mit dem GCM-Tag zu groß, der Server nähme es nicht (A28)
 	if (file.length + GCM_TAG_BYTES > MAX_FILE_BYTES || thumb.length + GCM_TAG_BYTES > MAX_THUMB_BYTES) return 'rejected';
 	const it = { client_id: target, date: r.date, pose: r.pose, width: r.width, height: r.height };

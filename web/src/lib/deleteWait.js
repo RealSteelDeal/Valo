@@ -27,15 +27,17 @@ async function removeActivity(id) {
 	refreshPush().catch(() => {});
 }
 // Fortschrittsfoto (C4): Datei und Gegenstück erst nach den 5 s; photos.js erst hier laden (Verschlüsselung, IndexedDB)
+// Gibt die gelöschten IDs zurück (samt Gegenstück), damit Listen auch das Gegenstück ausblenden.
 async function removePhoto(id) {
 	const { removeServerPhotoById } = await import('./photos.js');
-	await removeServerPhotoById(id).catch((e) => { if (!reachedServer(e)) throw e; });
+	return removeServerPhotoById(id).catch((e) => { if (!reachedServer(e)) throw e; return [id]; });
 }
 const RUN = { session: removeSession, activity: removeActivity, photo: removePhoto };
 
-function settle(id) {
+function settle(id, more = []) {
 	const v = readWait();
-	writeWait({ wait: v.wait.filter((x) => x.id !== id), gone: [...v.gone.filter((g) => g !== id), id] });
+	const ids = [...new Set([id, ...(Array.isArray(more) ? more : [])])];
+	writeWait({ wait: v.wait.filter((x) => x.id !== id), gone: [...v.gone.filter((g) => !ids.includes(g)), ...ids] });
 }
 
 /** Fällige Löschen ausführen (force: alle, z. B. vor dem Hochladen beim Abmelden). Fehler bleiben für später stehen. */
@@ -43,8 +45,7 @@ export async function runDueDeletes({ force = false, now = Date.now() } = {}) {
 	for (const item of readWait().wait) {
 		if (!force && item.due > now) continue;
 		try {
-			await RUN[item.kind]?.(item.id);
-			settle(item.id);
+			settle(item.id, await RUN[item.kind]?.(item.id));
 		} catch { /* ohne Netz: beim nächsten Versuch */ }
 	}
 }

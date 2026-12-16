@@ -883,6 +883,34 @@ test('Umladen nach dem Einschalten: `<alt>-e` anlegen, Original löschen, wieder
 	assert.equal(st.forms.length, 2, 'einmal je Schlüssel');
 });
 
+test('Umladen nach einem Neustart (Gegenprüfung F6): zum Löschen vorgemerktes Foto wird nicht als `<alt>-e` neu angelegt', async () => {
+	const { writeWait, readWait } = await import('../../src/lib/deleteHidden.js');
+	const uid = 'alt000000000019';
+	await forgetVaultKey();
+	const st = vaultServer({ id: uid, created: LEGACY_AT });
+	for (let i = 0; i < 2; i++) {
+		const f = new FormData();
+		for (const [k, v] of Object.entries({ user: uid, client_id: `w${i}`, date: `2026-10-0${i + 1}`, pose: 'vorne', width: '1200', height: '1600' })) f.append(k, v);
+		f.append('file', new Blob([JPEG]));
+		f.append('thumb', new Blob([SMALL]));
+		await pb.collection('body_photos').create(f);
+	}
+	// Seite gelöscht (Rückgängig noch offen), dann Neustart: `removed` der Seite ist leer, die Warteliste nicht
+	const doomed = st.photos.find((p) => p.client_id === 'w0').id;
+	writeWait({ wait: [{ kind: 'photo', id: doomed, due: Date.now() + 60_000 }], gone: [] });
+	st.user.e2e_on = true;
+	st.user.crypt = CRYPT;
+	pb.authStore.save('token', { ...st.user });
+	st.forms = [];
+	await setVaultKey(uid, { kid: PV.kid, key: DEK });
+	await settle();
+	assert.deepEqual(st.forms.map((f) => f.get('client_id')), ['w1-e'], 'nur das nicht vorgemerkte');
+	assert.ok(st.photos.some((p) => p.id === doomed), 'Original bleibt bis zum Löschen nach den 5 s');
+	assert.ok(!st.photos.some((p) => p.client_id === 'w0-e'));
+	writeWait({ wait: [], gone: [] });
+	assert.equal(readWait().wait.length, 0);
+});
+
 test('Umladen an der Grenze von 500: verschlüsselte Fassung wartet auf dem Gerät, Original wird gelöscht', async () => {
 	const uid = 'alt000000000003';
 	await forgetVaultKey();
