@@ -13,7 +13,7 @@
 	import { failReason, failedText, networkError } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import {
-		coach, EXPERIENCE, WORK, MINUTES, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, LEGACY_SHOULDER, SIDES, RESTRICTION_KINDS,
+		coach, EXPERIENCE, WORK, MINUTES, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, MED_QUESTION, MED_EXAMPLES, LEGACY_SHOULDER, SIDES, RESTRICTION_KINDS,
 		MAX_RESTRICTIONS, areaLabel, stressShort, defaultKraftDays, toCoachForm, fromCoachForm, saveCoach, setRestrictions, restrictionsState,
 		restoreRestrictions, restrictionsDecided, showLegacyCard, setEase, easeState, hasCoach, legacyAccount
 	} from '$lib/coach';
@@ -41,6 +41,8 @@
 	import { onboarding, withOnboarding, stepsFor, nextStep, stageProgress, stagesIn, resumeStep, profileEmpty, TITLES } from '$lib/onboarding';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { toaster } from '$lib/toast.svelte.js';
+	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
+	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import PlanPreview from '$lib/PlanPreview.svelte';
@@ -95,6 +97,11 @@
 	let savedForm = JSON.stringify(toCoachForm(coach.get()));
 	let pform = $state({ ...readProfile(profileField.get()), waist: '' });
 	let savedP = JSON.stringify($state.snapshot(pform));
+	// Verlassen mit getippten, noch nicht gespeicherten Antworten fragt nach (B0: leaveGuard über dirty); „Später“,
+	// „Fertig“ und Weiterleitungen geben die Seite ausdrücklich frei
+	let leaving = false;
+	const unsaved = () => JSON.stringify($state.snapshot(form)) !== savedForm || JSON.stringify($state.snapshot(pform)) !== savedP;
+	const guard = leaveGuard(() => !leaving && unsaved());
 
 	const uid = () => pb.authStore.record?.id || '';
 	const own = $derived(catalog.templates.filter((t) => t.user === uid() && !t.archived && t.format === 2));
@@ -196,6 +203,7 @@
 	// sonst zeigten Start und /plan geplante Tage, ein Soll und Erinnerungen zu einem Plan, den niemand gewählt hat (G).
 	// Nur online; ein späterer Standardplan bzw. Vorschlag setzt die Woche wieder (standardWeek, changePlan).
 	async function later() {
+		leaving = true;
 		if (mode !== 'first') return leave();
 		onboarding.set(withOnboarding(onboarding.get(), { state: 'later', step }));
 		const n = readNotify();
@@ -476,6 +484,7 @@
 	});
 	function finish() {
 		toast.clear();
+		leaving = true;
 		if (todayRoutine) {
 			startSession(todayRoutine, $state.snapshot(catalog), phaseKey());
 			scheduleUploadCheck(live.s.startedAt);
@@ -547,7 +556,7 @@
 <svelte:head><title>Willkommen · Valo</title></svelte:head>
 
 {#snippet info(key, title)}
-	<InfoButton label="Warum: {title}" controls="why-{key}" bind:open={whyOpen[key]} />
+	<InfoButton kind="why" {title} controls="why-{key}" bind:open={whyOpen[key]} />
 {/snippet}
 {#snippet why(text, key)}
 	{#if whyOpen[key]}
@@ -671,7 +680,6 @@
 							<Chip check pressed={form.goals[g.key] > 0} onclick={() => goalToggle(g.key)}>{g.label}</Chip>
 						{/each}
 					</div>
-					<p class="ob-small">Ziele verschieben Vorgaben im Vorschlag, mehr nicht.</p>
 				</div>
 				{#if bodyOk && form.goals.gewicht > 0}
 					<label class="ob-field">Zielgewicht
@@ -730,15 +738,16 @@
 		{:else if step === 'gesundheit'}
 			<section class="ob-body">
 				<div class="ob-q" role="group" aria-labelledby="ob-med">
-					<p class="ob-qhead"><b id="ob-med">Gibt es gesundheitliche Gründe (z.&nbsp;B. Herz, Blutdruck, Stoffwechsel, Beschwerden in Ruhe oder bei Belastung), die vor intensivem Training ärztlich geklärt werden sollten?</b>{@render info('med', 'Gesundheit')}</p>
+					<p class="ob-qhead"><b id="ob-med">{MED_QUESTION}</b>{@render info('med', 'Gesundheit')}</p>
+					<p class="ob-small" data-med-examples>{MED_EXAMPLES}</p>
 					{@render why('Diese Punkte sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}
 					<Segment options={CLEARANCE} value={form.medical_clearance} label="Ärztlich zu klären" size="sm" deselect onchange={(k) => (form.medical_clearance = k)} />
-					{#if form.medical_clearance === 'ja'}<Message kind="info" text="Bitte vor intensivem Training ärztlich klären. Der Plan bleibt ein Vorschlag." />{/if}
+					{#if form.medical_clearance === 'ja'}<Message kind="info" text="Bitte vor anstrengenden Einheiten ärztlich klären. Der Plan bleibt ein Vorschlag." />{/if}
 				</div>
 				<div class="ob-q" role="group" aria-labelledby="ob-res">
 					<p class="ob-qhead"><b id="ob-res">Einschränkungen</b>{@render info('res', 'Einschränkungen')}</p>
 					{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}
-					<p class="ob-small">Einschränkungen speichert die App gleich – auch wenn du danach überspringst.</p>
+					<p class="ob-small">Einschränkungen speichert die App gleich, auch wenn du danach überspringst.</p>
 					{#if showLegacyCard(coachV)}
 						<div class="ob-rest">
 							<b>Vorschlag: Schulter · operiert</b>
@@ -777,7 +786,7 @@
 						</div>
 						{#if result.frame.kraft === 2}
 							<span class="ob-lbl" id="ob-split">Aufteilung</span>
-							<Segment options={[{ key: 'ganzkoerper', label: 'Ganzkörper A/B' }, { key: 'ober_unter', label: 'Ober/Unter' }]} value={result.frame.split} labelledby="ob-split" size="sm" onchange={(k) => frame('split', k)} />
+							<Segment options={[{ key: 'ganzkoerper', label: 'Ganzkörper' }, { key: 'ober_unter', label: 'Ober-/Unterkörper' }]} value={result.frame.split} labelledby="ob-split" size="sm" onchange={(k) => frame('split', k)} />
 						{/if}
 						<button type="button" class="tl-textbtn" onclick={() => (picker = true)}>Übung gibt es in deinem Studio nicht?</button>
 					</Disclosure>
@@ -800,7 +809,10 @@
 					{/if}
 				</ul>
 				{#if !todayRoutine && nextTraining}<p class="ob-small">Nächste Einheit: {nextTraining}</p>{/if}
-				{#if remindLink}<p class="ob-small">Zu diesen Uhrzeiten kann dich die App erinnern. <a href="/einstellungen#mitteilungen">Mitteilungen einschalten</a></p>{/if}
+				{#if remindLink}
+					<p class="ob-small">Zu diesen Uhrzeiten kann dich die App erinnern.</p>
+					<a class="tl-textbtn" href="/einstellungen#mitteilungen">Mitteilungen einschalten</a>
+				{/if}
 			</section>
 		{/if}
 
@@ -826,6 +838,7 @@
 </main>
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} bottom={step === 'fertig' ? 96 : 148} />
+<ConfirmSheet open={guard.open} title="Antworten verwerfen?" text="Deine Antworten auf diesem Bildschirm sind noch nicht gespeichert." confirmLabel="Antworten verwerfen" onconfirm={guard.confirm} onclose={guard.close} />
 
 <RestrictionSheet open={!!sheet} value={null} onsave={saveRestriction} onclose={() => (sheet = null)} />
 

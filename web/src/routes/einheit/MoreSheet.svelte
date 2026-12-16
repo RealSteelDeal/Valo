@@ -1,13 +1,12 @@
 <script>
-	// „Mehr“ zu einer Übung der Einheit: Hilfe, Verlauf, Scheiben, Gewichtsschritt (aus +page.svelte gelöst, Prüfung B4)
+	// „Mehr“ zu einer Übung der Einheit: Notiz, Hilfe, Verlauf, Scheiben und Gewicht (aus +page.svelte gelöst, Prüfung B4)
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import Info from '@lucide/svelte/icons/info';
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
 	import Disc from '@lucide/svelte/icons/disc';
-	import Weight from '@lucide/svelte/icons/weight';
 
-	/** view: Übung ({ key, name, hint }); plates/step: Einträge Scheibenrechner bzw. kleinster Gewichtsschritt */
-	let { open = false, view = null, note = '', noteLocked = false, plates = false, step = false, onhelp, onhistory, onnote, onclose } = $props();
+	/** view: Übung ({ key, name, hint }); gear: Eintrag „Scheiben und Gewicht“ (Sheet „Gewicht“, L-Z01) */
+	let { open = false, view = null, note = '', noteLocked = false, gear = false, onhelp, onhistory, ongear, onnote, onclose } = $props();
 	// L-E25: Notiz oben im Sheet, speichert beim Schließen (Ausnahme von „Änderungen verwerfen?“, M-05)
 	let draft = $state('');
 	let wasOpen = false;
@@ -33,11 +32,8 @@
 		<div class="morelist">
 			<button class="secondary" aria-label="Hilfe zur Übung: {view.name}" onclick={() => leave(onhelp)}><Info aria-hidden="true" />Hilfe zur Übung</button>
 			<button class="secondary" aria-label="Verlauf und Notiz zu {view.name}" onclick={() => leave(() => onhistory(''))}><NotebookPen aria-hidden="true" />Verlauf und Notiz</button>
-			{#if plates}
-				<button class="secondary" onclick={() => leave(() => onhistory('platesec'))}><Disc aria-hidden="true" />Scheibenrechner</button>
-			{/if}
-			{#if step}
-				<button class="secondary" onclick={() => leave(() => onhistory('stepsec'))}><Weight aria-hidden="true" />Kleinster Gewichtsschritt</button>
+			{#if gear}
+				<button class="secondary" onclick={() => leave(() => ongear?.())}><Disc aria-hidden="true" />Scheiben und Gewicht</button>
 			{/if}
 		</div>
 	{/if}

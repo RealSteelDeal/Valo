@@ -43,11 +43,11 @@ test('Hinweisleiste: Upload-Fehler deutsch nach Status, nie der rohe (englische)
 	assert.equal(uploadErrorText(404), 'Der Server hat die Einheit nicht angenommen. Im Verlauf öffnen und neu speichern.');
 	assert.equal(uploadErrorText(401), 'Anmeldung abgelaufen – bitte neu anmelden.');
 	assert.equal(uploadErrorText(429), 'Gerade zu viele Anfragen – gleich noch einmal versuchen.');
-	assert.equal(uploadErrorText(500), 'Server gerade nicht erreichbar – später noch einmal versuchen.');
-	assert.equal(uploadErrorText(503), 'Server gerade nicht erreichbar – später noch einmal versuchen.');
+	assert.equal(uploadErrorText(500), 'Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.');
+	assert.equal(uploadErrorText(503), 'Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.');
 	// Eintrag eines älteren Stands ohne Status bzw. Fehler ohne HTTP-Antwort
-	assert.equal(uploadErrorText(undefined), 'Bitte später noch einmal versuchen.');
-	assert.equal(uploadErrorText(0), 'Bitte später noch einmal versuchen.');
+	assert.equal(uploadErrorText(undefined), 'Mit Netz noch einmal versuchen.');
+	assert.equal(uploadErrorText(0), 'Mit Netz noch einmal versuchen.');
 	const banner = code(readFileSync(join(SRC, 'lib/AppBanner.svelte'), 'utf8'));
 	assert.doesNotMatch(banner, /failedItem\??\.error\}/, 'AppBanner zeigt den Fehlertext des Outbox-Eintrags nicht roh');
 	assert.match(banner, /uploadErrorText\(failedItem\?\.errorStatus\)/);

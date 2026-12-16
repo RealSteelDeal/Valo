@@ -123,10 +123,10 @@ export class ExportError extends Error {
 
 const ERRORS = {
 	offline: 'Keine Verbindung – mit Netz noch einmal versuchen.',
-	limit: 'Höchstens 3 Exporte je Stunde – später noch einmal versuchen.',
+	limit: 'Höchstens 3 Exporte je Stunde – in einer Stunde noch einmal versuchen.',
 	broken: 'Der Export kam nicht vollständig an. Noch einmal versuchen.',
 	auth: 'Anmeldung abgelaufen – bitte neu anmelden.',
-	server: 'Export gerade nicht möglich – bitte später noch einmal versuchen.'
+	server: 'Export gerade nicht möglich – in ein paar Minuten noch einmal versuchen.'
 };
 
 /**

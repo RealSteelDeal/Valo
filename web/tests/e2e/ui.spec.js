@@ -809,7 +809,7 @@ for (const width of [390, 360]) {
 		await sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' }).click();
 		await expect(sec.getByLabel('Import-Schlüssel')).toBeVisible();
 		await expect(sec.locator('.openimp')).toContainText('keine passende Einheit');
-		await sec.getByText('So richtest du den Kurzbefehl ein').click();
+		await sec.getByText('Kurzbefehl selbst bauen', { exact: true }).click();
 		await noScroll();
 		expect(await smallIn(page, '#health-puls button, #health-puls a.btn, #health-puls input, #health-puls summary')).toEqual([]);
 		expect(await sec.getByLabel('Import-Schlüssel').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
@@ -1046,4 +1046,34 @@ test('U6: Segmente in Verlauf und Tage im Wochenplan mit Pfeiltasten, Eltern-Tab
 	await expect(page.getByRole('heading', { level: 1, name: 'Ganzkörper · Krafttag' })).toBeVisible();
 	await expect(page.locator('h1')).toHaveCount(1);
 	await expect(page).toHaveTitle('Ganzkörper · Krafttag · Valo');
+});
+
+test('L-Z04: Links außerhalb langer Lesetexte sind Knöpfe oder Zeilen ≥ 44 px, Fließtext-Links in der Akzentfarbe', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	for (const url of ['/einstellungen', '/einstellungen/sicherheit', '/einstellungen/training']) {
+		await page.goto(url);
+		await expect(page.locator('h1')).toBeVisible();
+		await page.evaluate(() => document.querySelectorAll('main details').forEach((d) => (d.open = true)));
+		const small = await page.evaluate(() =>
+			[...document.querySelectorAll('main a')]
+				.filter((el) => el.offsetParent && !el.closest('.prose, .tl-bubble, .cite'))
+				.map((el) => { const r = el.getBoundingClientRect(); return { l: el.textContent.trim(), h: r.height }; })
+				.filter((r) => r.h < 44)
+		);
+		expect(small, url).toEqual([]);
+	}
+	// Fließtext-Link ohne eigene Klasse: Akzentfarbe statt Browser-Blau
+	await page.goto('/einstellungen');
+	await expect(page.locator('main h1')).toBeVisible();
+	const color = await page.evaluate(() => {
+		const p = document.createElement('p');
+		const a = document.createElement('a');
+		a.href = '#';
+		a.textContent = 'x';
+		p.append(a);
+		document.querySelector('main').append(p);
+		return getComputedStyle(a).color;
+	});
+	expect(color).not.toBe('rgb(0, 0, 238)');
 });

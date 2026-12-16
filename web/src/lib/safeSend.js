@@ -86,7 +86,7 @@ export function guardSend(client) {
 export function loginError(e, online = true) {
 	if (noConnection(e) || online === false) return 'Keine Verbindung – Anmeldung gerade nicht möglich. Mit Netz noch einmal versuchen.';
 	if ([400, 401, 403].includes(e?.status)) return 'Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.';
-	return 'Anmeldung gerade nicht möglich – bitte später noch einmal versuchen.';
+	return 'Anmeldung gerade nicht möglich – in ein paar Minuten noch einmal versuchen.';
 }
 
 /**
@@ -122,7 +122,7 @@ export function serverReason(e) {
 	if (s === 403) return 'Für dein Konto nicht erlaubt.';
 	if (s === 404) return 'Nicht mehr vorhanden – bitte neu laden.';
 	if (s === 429) return 'Gerade zu viele Anfragen – gleich noch einmal versuchen.';
-	if (s >= 500) return 'Server gerade nicht erreichbar – später noch einmal versuchen.';
+	if (s >= 500) return 'Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.';
 	return 'Der Server hat die Eingabe nicht angenommen.';
 }
 

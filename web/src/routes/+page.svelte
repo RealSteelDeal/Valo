@@ -12,16 +12,19 @@
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { signIn, signInWithPasskey } from '$lib/accountApi';
+	import { expiredTitle } from '$lib/account';
 	import { passkeySupported, passkeyError } from '$lib/passkey';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import ForgotSheet from '$lib/ForgotSheet.svelte';
+	import DeviceSetupHint from '$lib/DeviceSetupHint.svelte';
+	import { markIfNewDevice } from '$lib/deviceSetup';
 	import { loadConsent, readConsent, consentGate } from '$lib/consent';
 	import { loginGate } from '$lib/loginGate.svelte.js';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import Message from '$lib/Message.svelte';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { liveState } from '$lib/liveGate.js';
-	import { scheduleUploadCheck } from '$lib/push';
+	import { scheduleUploadCheck, deviceEnabled } from '$lib/push';
 	import { readProfile } from '$lib/profile';
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
 	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
@@ -458,12 +461,17 @@
 		const asked = Math.max(onboarding.get()?.privacy || 0, record?.onboarding?.privacy || 0);
 		return consentGate({ record, st, asked }) ? `/einwilligung?ziel=${encodeURIComponent('/')}` : '';
 	}
-	async function finishLogin(commit) {
+	// L-Z12: nach „Passwort vergessen?“ bestätigt ein Hinweis auf Start das neue Passwort (auch nach dem Neustart)
+	const RESET_OK = 'Neues Passwort gespeichert. Andere Geräte sind abgemeldet.';
+	async function finishLogin(commit, { reset = false } = {}) {
 		password = '';
 		signing = true;
 		loginGate.pending = true;
 		// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
-		if (await commit()) { location.replace('/'); return; }
+		const fresh = await commit();
+		markIfNewDevice({ pushOn: deviceEnabled() }); // L-Z16: Gerät ohne Gerätedaten → „Auf diesem Gerät einrichten“
+		if (fresh) { location.replace(reset ? '/?passwort=neu' : '/'); return; }
+		if (reset) moveToast.show(RESET_OK, null, { ms: 4000, kind: 'check' });
 		const to = await consentTarget();
 		if (to) await goto(to, { replaceState: true });
 		loginGate.pending = false;
@@ -514,7 +522,7 @@
 		forgotOpen = false;
 		password = '';
 		if (res.decision === 'ask') { switchAsk = { ...res, reset: true }; return; }
-		await finishLogin(res.commit);
+		await finishLogin(res.commit, { reset: true });
 	}
 	function resetSaved({ email: mail, text }) {
 		forgotOpen = false;
@@ -529,7 +537,7 @@
 	async function discardAndLogin() {
 		const res = switchAsk;
 		switchAsk = null;
-		await finishLogin(res.commit);
+		await finishLogin(res.commit, { reset: !!res.reset });
 	}
 
 	// „Kürzer“: Sheet mit Vorschau; der Inhalt bleibt beim Ausblenden stehen.
@@ -571,6 +579,10 @@
 		const k = new URLSearchParams(location.search).get('konto');
 		if (k && !pb.authStore.isValid) gone = k === 'geloescht' ? 'Dein Konto ist gelöscht. Die Daten auf diesem Gerät wurden entfernt.' : k === 'entfernt' ? 'Dieses Konto wurde gelöscht. Die Daten auf diesem Gerät wurden entfernt.' : '';
 		if (k) history.replaceState(history.state, '', location.pathname);
+		if (new URLSearchParams(location.search).get('passwort') === 'neu') {
+			history.replaceState(history.state, '', location.pathname);
+			if (pb.authStore.isValid) moveToast.show(RESET_OK, null, { ms: 4000, kind: 'check' });
+		}
 		online = navigator.onLine;
 		const on = () => { online = true; load(); };
 		const off = () => (online = false);
@@ -599,6 +611,8 @@
 		<div class="login-wrap">
 			<h1 class="brand"><Wordmark mark /></h1>
 			{#if gone}<Message kind="ok" box title="Konto gelöscht" text={gone} class="gone" />{/if}
+			<!-- L-G03: abgelaufene Anmeldung mit wartenden Einheiten – ein Satz, was zu tun ist; das Formular darunter meldet neu an -->
+			{#if !gone && outbox.length && !switchAsk}<Message kind="info" box title={expiredTitle(outbox.length)} text="Neu anmelden, dann lädt die App sie hoch." class="expired" />{/if}
 			<form class="card login" onsubmit={login} data-unsaved={email || password ? '' : undefined}>
 				<label>E-Mail <input type="email" bind:value={email} autocomplete="username" required /></label>
 				<label>Passwort <input type="password" bind:value={password} autocomplete="current-password" required /></label>
@@ -867,6 +881,7 @@
 		<!-- Schnellzugriff (Variante C): höchstens drei Zeilen, die man selbst wählt (Sheet „Schnellzugriff anpassen“).
 		     Gruppenbeschriftung statt Abschnittstitel; gestrichelter Rand = die Gruppe ist anpassbar. Ohne Heute- und
 		     Nächstes-Karte steht „Training starten“ immer darin (der Weg zum Training). -->
+		<DeviceSetupHint />
 		<section class="qsec" aria-labelledby="quick-title">
 			<h2 id="quick-title" class="tl-group-label qhead"><Zap aria-hidden="true" />Schnellzugriff</h2>
 			{#if allRows.length}

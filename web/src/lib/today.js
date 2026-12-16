@@ -251,6 +251,20 @@ export function nextPlanned({ plan = [], list = [], now = new Date() }) {
 }
 
 /**
+ * Zeile „Als Nächstes“ nach dem Speichern (L-T17/L-T83, M-13): Tag einmal als Kurzform bzw. „morgen“, Uhrzeit ohne
+ * führende Null, dann der Anzeigename – „Mi 8:00 · Ausdauer“, „morgen 8:00 · Ganzkörper · Kraft“, ohne Uhrzeit „Mi · …“.
+ * Ein Routinenname, der mit dem Wochentag beginnt („Mittwoch · Ausdauertag“), nennt den Tag nicht ein zweites Mal.
+ */
+export function nextLine(nx) {
+	if (!nx?.routine) return '';
+	const head = String(nx.label || '').split(' ')[0];
+	const day = head === 'Morgen' ? 'morgen' : DAY_SHORT.includes(head) ? head : '';
+	const time = String(nx.entry?.time || '').replace(/^0(\d)/, '$1');
+	const parts = routineLabel(nx.routine.name).split(' · ').filter((p) => p && !DAY_LONG.includes(p.trim()));
+	return [[day, time].filter(Boolean).join(' '), parts.join(' · ')].filter(Boolean).join(' · ');
+}
+
+/**
  * Ringe der Karte „Diese Woche“ (Start, Variante C): Anteil Kraft und Ausdauer am Soll (0–1). Ohne Soll bleibt der Ring
  * leer (nur die Spur), nie „voll ohne Ziel“. Ohne jedes Soll und ohne Wert null (dann keine Ringe).
  */

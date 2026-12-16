@@ -12,7 +12,7 @@
 	import { readConsent, loadConsent, onConsent, hasA, hasB, POLICY_VERSION, CONSENT_TEXTS } from './consent.js';
 	import { grantHealth, revokeHealth, undoRevoke, HealthLockedError } from './healthConsent.js';
 	import { isLegacyAccount } from './legacy.js';
-	import { REVOKE_B } from './privacy.js';
+	import { REVOKE_HERE, BOFF_TEXT } from './privacy.js';
 	import { actionError } from './safeSend.js';
 	import SettingRow from './SettingRow.svelte';
 	import LockedNote from './LockedNote.svelte';
@@ -78,7 +78,7 @@
 		{/if}
 		<SettingRow
 			title="Gesundheitsangaben"
-			help={bOn ? 'Einschränkungen und ärztliche Klärung im Trainingsprofil' : legacy && !st.b ? 'Noch nicht eingewilligt – deine Einschränkungen gelten wie bisher' : 'Aus – Einschränkungen und ärztliche Klärung sind gesperrt'}
+			help={bOn ? 'Einschränkungen und ärztliche Klärung im Trainingsprofil' : legacy && !st.b ? 'Noch nicht eingewilligt – deine Einschränkungen gelten wie bisher' : BOFF_TEXT}
 			checked={bOn}
 			disabled={!online || busy || (!aOn && !legacy)}
 			label="Gesundheitsangaben (Einwilligung)"
@@ -88,7 +88,8 @@
 		{#if !online}<p class="mute">Ändern braucht Netz.</p>{/if}
 		{#if locked}<LockedNote text="Widerrufen löscht die Einschränkungen in deinem Trainingsprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 		{#if msg}<p class="err" role="alert">{msg}</p>{/if}
-		<p class="mute small">{bOn ? REVOKE_B : CONSENT_TEXTS.b1.text}</p>
+		<!-- L-Z20: der Satz beschreibt diese Stelle, nicht den Weg hierher (REVOKE_B bleibt in Onboarding und Einwilligung) -->
+		<p class="mute small">{bOn ? REVOKE_HERE : CONSENT_TEXTS.b1.text}</p>
 	{/if}
 	<a class="tl-textbtn go" href="/datenschutz">Datenschutzerklärung<ChevronRight aria-hidden="true" /></a>
 </div>

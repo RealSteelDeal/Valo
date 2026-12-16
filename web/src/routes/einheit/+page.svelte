@@ -8,7 +8,7 @@
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, warmupSets, dropLoad, routines } from '$lib/data';
-	import { nextPlanned, weekDays } from '$lib/today';
+	import { nextPlanned, nextLine, weekDays } from '$lib/today';
 	import { parsePbDate } from '$lib/legacy.js';
 	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
@@ -40,14 +40,14 @@
 	import { saveSummary, readSummary, recordValue } from '$lib/summary';
 	import { beep, warnDue, endFresh, unlockAudio, say, soundEnabled, restSpeech, timerSpeech as timerSpeechText } from '$lib/sound';
 	import { keepAwake } from '$lib/wakeLock';
-	import { plates, plateSetup, setPlateSetup, loadFor, perSideText, snapDown, plateDefault } from '$lib/plates';
-	import { loadSteps, loadStep, setLoadStep, nextLoad, STEP_CHOICES, DEFAULT_STEP } from '$lib/loadsteps';
+	import { plates, plateSetup, loadFor, perSideText, snapDown } from '$lib/plates';
+	import { loadSteps, loadStep, nextLoad, DEFAULT_STEP } from '$lib/loadsteps';
 	import RirPicker from '$lib/RirPicker.svelte';
 	import ShoulderField from '$lib/ShoulderField.svelte';
 	import WarmupRow from '$lib/WarmupRow.svelte';
 	import DropSheet from '$lib/DropSheet.svelte';
 	import PlateSheet from '$lib/PlateSheet.svelte';
-	import NumStepper from '$lib/NumStepper.svelte';
+	import GearSheet from '$lib/GearSheet.svelte';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import TrendingDown from '@lucide/svelte/icons/trending-down';
 	import Trophy from '@lucide/svelte/icons/trophy';
@@ -107,10 +107,7 @@
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
 	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, timerRan, timerOver, overQuestion, migrateParts, skippable, partPrefill, partWindows, phaseOf, roleOf, CARDIO_BLOCK } from '$lib/sections';
-	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
-	import SettingRow from '$lib/SettingRow.svelte';
-	const SIDES_OPTS = [{ key: 2, label: 'Beide Seiten' }, { key: 1, label: 'Eine Seite' }];
 
 	const catalog = cachedCatalog();
 	// Laufende Einheit eines älteren App-Stands: Plan einmal aus Vorlage und Phase von damals kopieren.
@@ -182,7 +179,8 @@
 			pause: j >= 0 ? `${steps[j].blockId !== st.blockId ? 'Wechsel' : 'Pause'} · ${pauseLabel(transitionSeconds(st, steps[j]))}` : ''
 		};
 	}));
-	// anchor: Abschnitt im Sheet („platesec“, „stepsec“), wenn es aus dem Menü ⋯ kommt
+	let gearFor = $state(null); // Sheet „Gewicht: <Übung>“ (L-Z01)
+	// anchor: Abschnitt im Sheet, wenn es aus dem Menü ⋯ kommt
 	function openHistory(it, anchor = '') {
 		const entries = knownEntries(cachedStatsData(), catalog);
 		moreFor = null; // keine gestapelten Sheets
@@ -969,7 +967,7 @@
 			const prev = before.filter((e) => e.template && e.template === plan.tplId && new Date(e.started) < new Date(entry.session.started)).at(-1);
 			if (prev && entry.session.kind === 'kraft') out.prevSets = prev.sets.filter(isWork).length;
 			const nx = nextPlanned({ plan: readNotify().plan, list: routines(catalog.templates), now: new Date(entry.session.started) });
-			if (nx) out.next = `${nx.label} · ${nx.routine.name}`;
+			if (nx) out.next = nextLine(nx); // L-T83: „Mi 8:00 · Ausdauer“, Tag nur einmal
 		} catch { /* nur Zusatz: ohne Daten keine Zeile */ }
 		return out;
 	}
@@ -1204,22 +1202,6 @@
 		persist();
 		plateFor = null;
 	}
-	function togglePlates(key, on) {
-		plateCfg = setPlateSetup(key, on ? plateDefault(exByKey[key]) : null);
-	}
-	function setPlateBase(key, v) {
-		const base = Math.min(300, Math.max(0, num(v)));
-		plateCfg = setPlateSetup(key, { ...setupOf(key), base });
-	}
-	const setPlateSides = (key, sides) => (plateCfg = setPlateSetup(key, { ...setupOf(key), sides }));
-	const pickStep = (key, kg) => (stepCfg = setLoadStep(key, kg));
-	/** „2,5 kg (2 × 1,25)“ */
-	const plateStepText = (key) => {
-		const setup = setupOf(key);
-		const min = Math.min(...plateCfg.avail);
-		return `${fmtKg(stepOf(key))} kg${setup.sides === 2 ? ` (2 × ${fmtKg(min)})` : ''}`;
-	};
-
 	/** Pause verlängern oder kürzen (±15 s); Mitteilung wird neu geplant. */
 	function adjustRest(sec) {
 		if (!s.rest) return;
@@ -2161,32 +2143,12 @@
 					<textarea rows="2" maxlength="300" bind:value={histView.note} placeholder="z.&nbsp;B. Sitz Stufe&nbsp;4, Griff weit"></textarea>
 				</label>
 				{/if}
-				{#if histView.tracking === 'weight_reps'}
-					{@const setup = setupOf(histView.key)}
-					<h3 class="sec tl-card-title" id="platesec">Scheibenrechner</h3>
-					<SettingRow class="tgl" title="Mit Scheiben beladen" checked={!!setup} onchange={(e) => togglePlates(histView.key, e.currentTarget.checked)} />
-					{#if setup}
-						<NumStepper value={kgIn(setup.base)} step={2.5} max={300} label="Leergewicht (kg)" name="Leergewicht {histView.name}" onchange={(v) => setPlateBase(histView.key, v)} />
-						<p class="mute">Stange oder Schlitten; zählst du ihn nicht mit, 0.</p>
-						<Segment options={SIDES_OPTS} value={setup.sides} label="Beladen" onchange={(n) => setPlateSides(histView.key, n)} />
-						<p class="mute">Schritt aus den Scheiben: {plateStepText(histView.key)}</p>
-					{/if}
-				{/if}
-				{#if (histView.tracking === 'weight_reps' && !setupOf(histView.key)) || histView.tracking === 'assisted'}
-					{@const cur = stepOf(histView.key)}
-					<h3 class="sec tl-card-title" id="stepsec">Kleinster Gewichtsschritt</h3>
-					<div class="stepchips" role="radiogroup" use:radioGroup aria-labelledby="stepsec">
-						{#each STEP_CHOICES as c (c)}
-							<Chip glow={false} checked={cur === c} label="{fmtKg(c)} kg{c === DEFAULT_STEP ? ' (Standard)' : ''}" onclick={() => pickStep(histView.key, c)}>{fmtKg(c)}</Chip>
-						{/each}
-					</div>
-					<p class="mute">Steckgewicht oder Hantelsprung am Gerät. Danach richtet sich der Steigerungsvorschlag.</p>
-				{/if}
-			
 		{/if}
 	</BottomSheet>
 
-	<MoreSheet open={!!moreFor} view={moreView} note={moreView ? notes[moreView.key] : ''} noteLocked={exNotes.locked()} onnote={(t) => moreView && keepNote(moreView.key, t)} plates={moreView?.tracking === 'weight_reps'} step={!!moreView && ((moreView.tracking === 'weight_reps' && !setupOf(moreView.key)) || moreView.tracking === 'assisted')} onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} onclose={() => (moreFor = null)} />
+	<MoreSheet open={!!moreFor} view={moreView} note={moreView ? notes[moreView.key] : ''} noteLocked={exNotes.locked()} onnote={(t) => moreView && keepNote(moreView.key, t)} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'} onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} ongear={() => { gearFor = moreView; moreFor = null; }} onclose={() => (moreFor = null)} />
+	<!-- L-Z01: Scheiben und Gewichtsschritt im selben Sheet wie in den Einstellungen (GearSheet), eine Ebene ab ⋯ -->
+	<GearSheet open={!!gearFor} ex={gearFor} onclose={() => (gearFor = null)} />
 
 	<PlusSheet open={!!plusFor} view={plusView} onwarm={plusWarm} ondrop={plusDrop} onclose={() => (plusFor = null)} />
 
@@ -2577,8 +2539,6 @@
 	.platebtn { width: 100%; justify-content: flex-start; background: var(--soft); border-color: transparent; font-variant-numeric: tabular-nums; }
 	.platebtn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.platebtn :global(svg) { width: 18px; height: 18px; flex: none; }
-	.stepchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-	.stepchips :global(.tl-chip) { padding: 0; font-variant-numeric: tabular-nums; }
 	.drops { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.drops li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: var(--soft); border-radius: var(--radius-control); font-size: var(--fs-base); }
 	.drops li span { flex: 1; min-width: 0; }

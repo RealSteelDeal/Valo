@@ -4,7 +4,7 @@ import { mockApi, login, loginOnly, startRoutine, presetNewAccount } from '../he
 // Melden (Bug/Idee, entschieden 9. 12. 2026): Sprechblase rechts oben auf jeder Seite inkl. Einheit, Sheet mit
 // „Bug | Idee“, einem Textfeld und optionalem Bild; was automatisch mitgeht, lässt sich vor dem Senden aufklappen.
 
-const bubble = (page) => page.getByRole('button', { name: 'Fehler oder Idee melden' });
+const bubble = (page) => page.getByRole('button', { name: 'Fehler oder Idee melden', exact: true });
 const sheet = (page) => page.getByRole('dialog', { name: 'Fehler oder Idee melden' });
 
 // 1 × 1 px PNG: das Gerät macht daraus ein JPEG ohne Metadaten
@@ -146,7 +146,7 @@ test('Fehler der App stehen ohne Inhalte unter „Letzte Fehler“; Server-Fehle
 	await s.getByLabel('Was ist passiert?').fill('Speichern geht nicht');
 	db.reportFail = 503;
 	await s.getByRole('button', { name: 'Senden' }).click();
-	await expect(s.getByRole('alert')).toHaveText('Server gerade nicht erreichbar. Später noch einmal versuchen.');
+	await expect(s.getByRole('alert')).toHaveText('Server gerade nicht erreichbar. In ein paar Minuten noch einmal versuchen.');
 	await expect(s.getByLabel('Was ist passiert?')).toHaveValue('Speichern geht nicht');
 	db.reportFail = 0;
 	await s.getByRole('button', { name: 'Senden' }).click();

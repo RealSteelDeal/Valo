@@ -112,7 +112,7 @@ export function weightReason(gw) {
 	if (!gw?.w.gewicht) return null;
 	switch (gw.direction) {
 		case 'lose':
-			return { text: `Ziel Gewicht: mehr Ausdauer (Ziel ${LOSE_BY_WEIGHT[gw.w.gewicht]} min pro Woche), Krafttraining bleibt, um Muskelmasse zu halten. Training allein bringt im Mittel höchstens 2–3\u00a0kg.`, sources: [71, 61, 'G'] };
+			return { text: `Ziel Gewicht: mehr Ausdauer (Ziel ${LOSE_BY_WEIGHT[gw.w.gewicht]} min pro Woche), Kraft bleibt, um Muskelmasse zu halten. Einheiten allein bringen im Mittel höchstens 2–3\u00a0kg.`, sources: [71, 61, 'G'] };
 		case 'reached':
 			return { text: 'Zielgewicht erreicht – das Ziel Gewicht bringt nur das Gesundheits-Minimum ein (150\u00a0min Ausdauer pro Woche).', sources: [6, 'G'] };
 		case 'gain':

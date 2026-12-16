@@ -73,7 +73,8 @@
 	}
 </script>
 
-<BottomSheet {open} {onclose} title={view?.step === 'confirm' ? 'Wirklich löschen?' : 'Konto löschen?'}>
+<!-- Rückfrage (L-Z22, M-05): kein ×, „Abbrechen“ unten; im zweiten Schritt „Zurück“ zur ersten Frage -->
+<BottomSheet {open} {onclose} close={false} onback={view?.step === 'confirm' && !busy ? () => (step = 'ask') : undefined} title={view?.step === 'confirm' ? 'Wirklich löschen?' : 'Konto löschen?'}>
 	{#if view?.step === 'confirm'}
 		<form class="del" onsubmit={remove} novalidate data-delete-confirm>
 			<p>Das Konto und alles darin wird am Server und auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.</p>

@@ -17,6 +17,10 @@
 	import { isLegacyAccount } from '$lib/legacy';
 	import { signOut } from '$lib/accountApi';
 	import { actionError } from '$lib/safeSend';
+	import { revokeHealth, grantHealth, HealthLockedError } from '$lib/healthConsent';
+	import SettingRow from '$lib/SettingRow.svelte';
+	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
+	import LockedNote from '$lib/LockedNote.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import LogoutSheet from '$lib/LogoutSheet.svelte';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
@@ -39,6 +43,49 @@
 	const points = corePoints(legacy, !!record?.e2e_on);
 	const changes = $derived(mode === 'policy' && st?.a ? changesSince(st.a.policy, POLICY_CHANGES) : []);
 	const bWasGiven = $derived(hasB(st));
+	// L-Z07: Gesundheitsangaben dort ändern, wo gefragt wird – Schalter mit Rückfrage beim Widerruf, Wiedereinschalten
+	// mit dem Einwilligungstext b1 (wie bei neuen Konten). Beides nur über /api/account/consent, nur mit Netz.
+	let bShown = $state(false); // Kasten bleibt nach dem Widerruf stehen
+	let revokeAsk = $state(false);
+	let regrant = $state(false);
+	let bBusy = $state(false);
+	let bMsg = $state('');
+	let bLocked = $state(false);
+	$effect(() => { if (bWasGiven) bShown = true; });
+	function bToggle(e) {
+		const el = e.currentTarget;
+		bMsg = '';
+		if (!el.checked) { el.checked = true; revokeAsk = true; return; }
+		el.checked = false;
+		regrant = true;
+	}
+	async function bRevoke() {
+		bBusy = true;
+		bLocked = false;
+		try {
+			await revokeHealth();
+			st = readConsent();
+			revokeAsk = false;
+		} catch (err) {
+			revokeAsk = false;
+			if (err instanceof HealthLockedError) bLocked = true;
+			else bMsg = actionError(err);
+		} finally {
+			bBusy = false;
+		}
+	}
+	async function bGrant() {
+		bBusy = true;
+		try {
+			await grantHealth('policy');
+			st = readConsent();
+			regrant = false;
+		} catch (err) {
+			bMsg = actionError(err);
+		} finally {
+			bBusy = false;
+		}
+	}
 	const fmtDay = (iso) => new Date(iso).toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' });
 
 	// Ziel nach dem Bildschirm: nur eigene Pfade (kein offener Weiterleiter)
@@ -161,12 +208,28 @@
 						</label>
 						<p class="cs-small">{REVOKE_B}</p>
 					</div>
-				{:else if bWasGiven}
-					<!-- Bestehende Einwilligung B als Stand, kein leeres Häkchen (es sähe nach Widerruf aus; Review F6) -->
+				{:else if bShown}
+					<!-- Bestehende Einwilligung B als Stand mit Schalter (L-Z07), kein leeres Häkchen (Review F6) -->
 					<div class="cs-box" data-consent="b">
-						<b>Gesundheitsangaben: eingewilligt am {fmtDay(st.b.at)} – bleibt bestehen.</b>
-						<a class="cs-link" href="/einstellungen#datenschutz">Einwilligungen ändern</a>
+						<SettingRow
+							title="Gesundheitsangaben"
+							help={bWasGiven ? `Eingewilligt am ${fmtDay(st.b.at)} – bleibt bestehen.` : 'Widerrufen'}
+							checked={bWasGiven}
+							disabled={!online || bBusy}
+							label="Gesundheitsangaben (Einwilligung)"
+							onchange={bToggle}
+							data-consent-b={bWasGiven ? 'on' : 'off'}
+						/>
+						{#if !online}<p class="cs-small">Ändern geht nur mit Netz.</p>{/if}
+						{#if regrant}
+							<p class="cs-text">{CONSENT_TEXTS.b1.text}</p>
+							<p class="cs-small">{REVOKE_B}</p>
+							<button type="button" class="secondary" disabled={bBusy || !online} onclick={bGrant}>Einwilligen</button>
+						{/if}
+						{#if bLocked}<LockedNote text="Widerrufen löscht die Einschränkungen in deinem Trainingsprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
+						{#if bMsg}<p class="cs-small" role="alert">{bMsg}</p>{/if}
 					</div>
+					<p class="cs-small">Später änderst du das in den Einstellungen unter Datenschutz.</p>
 				{/if}
 				<a class="cs-link" href="/datenschutz">Datenschutzerklärung lesen</a>
 			</section>
@@ -187,6 +250,8 @@
 		</div>
 	{/if}
 </main>
+
+<ConfirmSheet open={revokeAsk} title="Einwilligung für Gesundheitsangaben widerrufen?" text="Deine Einschränkungen und ärztlichen Klärungen werden dann gelöscht." confirmLabel="Einwilligung widerrufen" busy={bBusy} onconfirm={bRevoke} onclose={() => (revokeAsk = false)} />
 
 <LogoutSheet ask={logoutAsk} busy={loggingOut} onconfirm={() => logout(true)} onclose={() => (logoutAsk = null)} hint="Ohne deine Einwilligung lädt die App nichts hoch: erst einwilligen, dann lädt sie es von selbst hoch." />
 

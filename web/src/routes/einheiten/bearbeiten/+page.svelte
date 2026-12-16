@@ -654,7 +654,7 @@
 	const isMine = (r) => (mode === 'server' ? r.target?.session?.id === ref : r.target?.ref === ref);
 	async function hrResult(list) {
 		hrMsg = '';
-		if (!list) { hrMsg = 'Abholen hat nicht geklappt – später noch einmal versuchen.'; return; }
+		if (!list) { hrMsg = 'Abholen hat nicht geklappt – in ein paar Minuten noch einmal versuchen.'; return; }
 		await reloadHr();
 		const ask = list.find((r) => r.state === 'ask' && isMine(r));
 		hrAsk = ask ? { ...ask, avg: buildHr(ask.imp, sessionWindow(ask.target.session))?.avg } : null;

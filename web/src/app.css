@@ -103,6 +103,9 @@
 	/* Druck: Studio 2 px nach unten ohne Skalierung (--press-shift/--press-scale) */
 	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: translateY(var(--press-shift)) scale(var(--press-scale)); transition-duration: 60ms; }
 	.mute { color: var(--mute); font-size: var(--fs-md); }
+	/* Links im Fließtext (L-Z04): Akzentfarbe, unterstrichen, nie Browser-Blau. Links mit eigener Klasse (Knöpfe,
+	   Zeilen, Tabs) gestalten sich selbst; Handlungen stehen als .tl-textbtn in eigener Zeile. */
+	:where(p, li, small, label, dd, td) a:not([class]) { color: var(--primary-ink); text-decoration: underline; text-underline-offset: 2px; }
 	/* Knopf-Varianten (Konzept 11.3, Verschlanken N6): Standard = Rahmen; Primär, Sekundär (Kontur), Gefahr, Gefahr-Kontur,
 	   Link; .wide, .big. Die Grundform trägt auch Chips, Satzraster und Listenzeilen und bleibt in Satzschrift.
 	   Großschrift (--btn-case) und 48 px nur an der Hauptaktion (gefüllt: .primary, .danger in der Rückfrage, shadcn

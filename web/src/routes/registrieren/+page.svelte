@@ -4,7 +4,7 @@
 	// Formular mit Name (optional), E-Mail, Passwort und Einwilligung A; „Konto anlegen“ erst mit Häkchen. Vor dem
 	// Anlegen fragt die Seite, wenn auf dem Gerät noch Daten eines anderen Kontos warten (D24). Danach angemeldet und
 	// ins Onboarding (/willkommen). Entwurf ohne Passwort im sessionStorage (`regDraft.js`). Nur mit Netz.
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { checkInvite, normalizeCode, formatCode, fmtDay, registerError, codeFromHash } from '$lib/invite';
@@ -18,6 +18,7 @@
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 
 	const authed = pb.authStore.isValid;
 	let step = $state('code'); // 'code' | 'form'
@@ -81,10 +82,23 @@
 		busy = false;
 	}
 
+	// L-Z06: „Konto anlegen“ bleibt tippbar; fehlt das Häkchen, führt der Tipp hin (Fehler erst nach dem Versuch)
+	let agreeTried = $state(false);
+	let agreeBox = $state();
+	async function toConsent() {
+		agreeTried = true;
+		await tick();
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		agreeBox?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+		agreeBox?.focus({ preventScroll: true });
+	}
+
 	async function submit(e) {
 		e?.preventDefault();
 		tried = true;
 		fail = null;
+		if (!agreeA && !errMail && !errPw && !errName) { toConsent(); return; }
+		if (!agreeA) agreeTried = true;
 		if (errMail || errPw || errName || !agreeA || busy) return;
 		if (!online) { fail = { field: null, text: 'Keine Verbindung – zum Anlegen brauchst du Netz.' }; return; }
 		busy = true;
@@ -178,17 +192,18 @@
 				<ul class="facts">{#each NEW_ACCOUNT_POINTS as p (p)}<li>{p}</li>{/each}</ul>
 				<a class="lnk" href="/datenschutz">Datenschutzerklärung lesen</a>
 				<label class="check" data-consent="a">
-					<input type="checkbox" bind:checked={agreeA} />
+					<input type="checkbox" bind:checked={agreeA} bind:this={agreeBox} aria-invalid={agreeTried && !agreeA ? 'true' : undefined} aria-describedby={agreeTried && !agreeA ? 'rg-agree-err' : undefined} />
 					<span>{CONSENT_TEXTS.a1.text}</span>
 				</label>
+				{#if agreeTried && !agreeA}<small id="rg-agree-err" class="perr" role="alert">Bitte zustimmen, um das Konto anzulegen.</small>{/if}
 				<p class="small">{REVOKE_A} Konto ab 14 Jahren.</p>
 			</section>
 
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
 			<div class="rgbar">
 				{#if !online}<p class="off" role="status"><CloudOff aria-hidden="true" />Zum Anlegen brauchst du Netz.</p>
-				{:else if !agreeA}<p class="off" role="status">Ohne Einwilligung kann die App nichts speichern.</p>{/if}
-				<button class="primary" disabled={busy || !online || !agreeA} aria-busy={busy}>{busy ? 'Legt an …' : 'Konto anlegen'}</button>
+				{:else if !agreeA}<button type="button" class="tl-textbtn" data-to-consent onclick={toConsent}><ArrowDown aria-hidden="true" />Zur Einwilligung</button>{/if}
+				<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Legt an …' : 'Konto anlegen'}</button>
 				<button type="button" class="tl-textbtn" onclick={backToCode}>Anderen Code eingeben</button>
 			</div>
 		</form>

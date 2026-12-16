@@ -9,7 +9,8 @@
 	ohne Gesundheitsbezug („1 offener Puls-Import“, N14), 'error' für eine Eingabe, die nicht gespeichert ist, 'changed' für „geändert“ (N15). Mehrere dürfen offen sein.
 	danger: Zeile einer endgültigen Aktion (Konto löschen): Icon und Titel in --destructive-ink.
 	Ein Anker auf die id (#id beim Laden oder später) und ein Feldfehler (invalid) im Inhalt öffnen den Bereich.
-	Nie darin: Hauptaktion, Fehler, Rückfragen, Upload-Status. A3 b: Beim Öffnen von Hand blendet der Inhalt mit 10 px Weg
+	Nie darin: Hauptaktion, Fehler, Rückfragen, Upload-Status. L-Z11: Steht nach dem Öffnen von Hand zu wenig vom
+	Inhalt im Blick, scrollt die Seite den Kopf nach oben. A3 b: Beim Öffnen von Hand blendet der Inhalt mit 10 px Weg
 	ein (220 ms), die Höhe springt; Schließen sofort. Reduziert, beim Laden offen, per Anker und Feldfehler: sofort.
 -->
 <script>
@@ -37,10 +38,28 @@
 	function toggled() {
 		const run = tapped;
 		tapped = false;
-		if (!run || !el?.open || reducedMotion()) return;
+		if (!run || !el?.open) return;
+		inView();
+		if (reducedMotion()) return;
 		for (const c of el.children) {
 			if (c.tagName !== 'SUMMARY') play(c, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE_OUT });
 		}
+	}
+	// L-Z11: Nach dem Öffnen von Hand soll der neue Inhalt im Blick stehen. Liegen weniger als SEEN_PX davon über der
+	// Tab-Leiste, scrollt die Seite, bis der Kopf oben unter der Mini-Leiste steht (reduziert: sofort). (G)
+	const SEEN_PX = 120;
+	const TOP_PX = 64;
+	function inView() {
+		const sum = el.querySelector(':scope > summary');
+		if (!sum) return;
+		const bar = document.querySelector('nav.tabbar')?.getBoundingClientRect().top ?? innerHeight;
+		const bottom = Math.min(innerHeight, bar);
+		const contentTop = sum.getBoundingClientRect().bottom;
+		const contentEnd = el.getBoundingClientRect().bottom;
+		const seen = Math.min(bottom, contentEnd) - contentTop;
+		if (seen >= SEEN_PX || seen >= contentEnd - contentTop) return;
+		const by = sum.getBoundingClientRect().top - TOP_PX;
+		if (by > 0) scrollBy({ top: by, behavior: reducedMotion() ? 'instant' : 'smooth' });
 	}
 
 	onMount(() => {

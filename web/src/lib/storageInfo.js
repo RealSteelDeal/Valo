@@ -51,6 +51,7 @@ export const STORAGE = [
 	{ key: 'tl-goal_log', store: 'local', scope: 'konto', purpose: 'Wochen-Soll im Verlauf.', until: ACCOUNT_GONE },
 	{ key: 'tl-plates', store: 'local', scope: 'konto', purpose: 'Verfügbare Scheiben und Scheiben-Übungen.', until: ACCOUNT_GONE },
 	{ key: 'tl-load_steps', store: 'local', scope: 'konto', purpose: 'Kleinster Gewichtsschritt je Übung.', until: ACCOUNT_GONE },
+	{ key: 'tl-remind_lead', store: 'local', scope: 'konto', purpose: 'Wie früh die Erinnerung an die Einheit kommt.', until: ACCOUNT_GONE },
 	{ key: 'tl-progress', store: 'local', scope: 'konto', purpose: 'Pausen deiner Wochenserie (nur Datum), welche Meilensteine dir schon gezeigt wurden (Kennung und Datum), ob dir Erfolge gezeigt werden, wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum) und welche Monatsaufgabe du gewählt hast.', until: ACCOUNT_GONE },
 	{ key: 'tl-quick', store: 'local', scope: 'konto', purpose: 'Welche Zeilen der Schnellzugriff auf der Startseite zeigt (höchstens drei Kennungen, keine Werte).', until: ACCOUNT_GONE },
 	{ key: 'tl-moments', store: 'local', scope: 'konto', purpose: 'Welche Rückmeldungen der Startseite schon liefen (Soll, geplanter Tag, Erledigt, Gewicht eingetragen): nur Kalendertage, Wochen und Startzeitpunkte, damit nichts zweimal aufleuchtet.', until: ACCOUNT_GONE },
@@ -76,6 +77,7 @@ export const STORAGE = [
 	{ key: 'tl-sound-warn', store: 'local', scope: 'geraet', purpose: 'Schalter „Vorwarnung“.', until: DEVICE_STAYS },
 	{ key: 'tl-push-offer', store: 'local', scope: 'geraet', purpose: 'Merkt, dass das Angebot „Pausenende auch bei gesperrtem Handy melden?“ schon einmal kam.', until: DEVICE_STAYS },
 	{ key: 'tl-speech', store: 'local', scope: 'geraet', purpose: 'Schalter „Ansage am Pausenende“.', until: DEVICE_STAYS },
+	{ key: 'tl-device-setup', store: 'local', scope: 'geraet', purpose: 'Merkt nach der Anmeldung auf einem neuen Gerät, was hier noch einzurichten ist (Mitteilungen, Ton, Puls).', until: 'sobald alles eingerichtet ist bzw. nach „Später“' },
 	{ key: 'tl-appearance', store: 'local', scope: 'geraet', purpose: 'Darstellung: Theme (Studio, Puls oder Klar), hell, dunkel oder automatisch und eigene Farben je Theme.', until: DEVICE_STAYS },
 	{ key: 'tl-appearance-css', store: 'local', scope: 'geraet', purpose: 'Eigene Farben der Darstellung als fertige Farbwerte für hell und dunkel, damit die App ohne Rechnen in deinen Farben startet; leer ohne eigene Farben.', until: DEVICE_STAYS },
 

@@ -11,7 +11,8 @@ import { routineFor, isOptional, planOn } from './schedule.js';
 import { isLegacyAccount, parsePbDate } from './legacy.js';
 import { catchUp, weekSlots } from './today.js';
 import { progress, pausedWeek } from './progressField.js';
-import { reminderMessage, weeklyMessage, catchUpMessage, testMessage } from './notifyText.js';
+import { reminderMessage, weeklyMessage, catchUpMessage, testMessage, withPlanTime } from './notifyText.js';
+import { remindLead, validLead } from './remindLead.js';
 
 // Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
 // Upload-Meldungen plant die Einheit direkt (über push.js). Trainingserinnerungen und den
@@ -135,10 +136,12 @@ function catchUpNotifications({ notify, entries, routines: list, now, since, tod
 
 /**
  * Plan der nächsten 14 Tage: Erinnerungen laut Trainingsplan (nicht an Tagen mit Einheit, Titel mit
- * dem Namen der Routine aus `routines`) und der nächste Wochenrückblick (So 19:00).
+ * dem Namen der Routine aus `routines`; mit Vorlauf `lead` Minuten früher und mit Uhrzeit im Text, L-N04) und der
+ * nächste Wochenrückblick (So 19:00).
  * Liefert [{ ref, at, title, body, url }].
  */
-export function planNotifications({ notify, sessionDays, week, routines: list = [], now = new Date(), entries = [], since = null, paused = () => false, liveDay = '' }) {
+export function planNotifications({ notify, sessionDays, week, routines: list = [], now = new Date(), entries = [], since = null, paused = () => false, liveDay = '', lead = 0 }) {
+	const early = validLead(lead);
 	const out = [];
 	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 	if (notify.reminder) {
@@ -153,10 +156,11 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 			const inWeek = slots && dayKey(weekStart(day)) === thisWeek ? slots.find((x) => x.key === dayKey(day)) : null;
 			for (const p of planOn(notify.plan, day)) {
 				const [h, m] = p.time.split(':').map(Number);
-				const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
+				const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m - early);
 				if (at <= now) continue;
 				if (liveDay === dayKey(day) || (inWeek ? inWeek.slots.some((x) => x.entry.time === p.time && x.done) : !slots && sessionDays.has(dayKey(day)))) continue;
-				out.push({ ref: `reminder|${dayKey(day)}|${p.time}`, at: at.getTime(), ...reminderMessage(p.kind, routineFor(p, list)?.name || '', isOptional(p), day) });
+				const msg = reminderMessage(p.kind, routineFor(p, list)?.name || '', isOptional(p), day);
+				out.push({ ref: `reminder|${dayKey(day)}|${p.time}`, at: at.getTime(), ...(early ? withPlanTime(msg, p.time) : msg) });
 			}
 		}
 	}
@@ -275,5 +279,5 @@ async function doRefresh(now) {
 	await localCancel('catchup|', true);
 	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);
 	const list = routines(catalog.templates);
-	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: (monday) => pausedWeek(progress.get(), monday), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '' })) await localSchedule(n.ref, n.at, n);
+	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: (monday) => pausedWeek(progress.get(), monday), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '', lead: remindLead.get() })) await localSchedule(n.ref, n.at, n);
 }

@@ -384,3 +384,11 @@ test('openImports: offene Importe für die Einstellungen, je Import eine Zeile, 
 	assert.deepEqual(openImports([{ imp: a, state: 'ambiguous', info: 'x' }, { imp: a, state: 'unmatched', info: 'x' }]).map((r) => r.state), ['ambiguous']);
 	assert.deepEqual(openImports(), []);
 });
+
+test('L-Z05: geteilter Kurzbefehl nur als iCloud-Link, nie mit Schlüssel', async () => {
+	const { shortcutShareUrl, SHORTCUT_ICLOUD_URL } = await import('../../src/lib/hrImport.js');
+	assert.equal(shortcutShareUrl('https://www.icloud.com/shortcuts/abc123DEF'), 'https://www.icloud.com/shortcuts/abc123DEF');
+	assert.equal(shortcutShareUrl('https://example.org/shortcuts/abc'), '');
+	assert.equal(shortcutShareUrl('https://www.icloud.com/shortcuts/abc?key=tlhr_x'), '');
+	assert.doesNotMatch(SHORTCUT_ICLOUD_URL, /tlhr_/);
+});

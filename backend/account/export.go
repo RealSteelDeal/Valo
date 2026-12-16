@@ -34,7 +34,7 @@ const (
 // entschlüsselt wird im Client. `crypt` enthält nur den eingepackten Schlüssel, nie die Passphrase.
 var exportFields = map[string][]string{
 	"users": {"id", "email", "name", "emailVisibility", "verified", "created", "updated",
-		"notify", "goal_log", "phase_log", "plates", "load_steps", "profile", "body_log", "body_more", "coach", "tips", "ex_notes", "progress", "onboarding",
+		"notify", "goal_log", "phase_log", "plates", "load_steps", "profile", "body_log", "body_more", "coach", "tips", "ex_notes", "progress", "onboarding", "remind_lead",
 		"e2e_on", "crypt", "enc_coach", "enc_profile", "enc_body_log", "enc_body_more", "enc_ex_notes", "enc_tips"},
 	"sessions": {"id", "template", "title", "kind", "phase", "started", "ended", "duration_min", "volume_kg",
 		"shoulder", "shoulder_none", "rpe", "sets_planned", "note", "prep_done", "client_id", "hr_avg", "hr_max", "hr_series",
@@ -200,7 +200,7 @@ func (s *Service) handleExport(e *core.RequestEvent) error {
 	now := s.Now()
 	if e.Request.URL.Query().Get("count") == "1" {
 		if !s.countHits.Allow(uid, now) {
-			return e.TooManyRequestsError("Zu viele Anfragen – später noch einmal versuchen.", nil)
+			return e.TooManyRequestsError("Zu viele Anfragen – in ein paar Minuten noch einmal versuchen.", nil)
 		}
 		n, err := s.app.CountRecords("sessions", dbx.HashExp{"user": uid})
 		if err != nil {
@@ -209,7 +209,7 @@ func (s *Service) handleExport(e *core.RequestEvent) error {
 		return e.JSON(http.StatusOK, map[string]int64{"sessions": n})
 	}
 	if !s.exportHits.Allow(uid, now) {
-		return e.TooManyRequestsError("Höchstens 3 Exporte je Stunde – später noch einmal versuchen.", nil)
+		return e.TooManyRequestsError("Höchstens 3 Exporte je Stunde – in einer Stunde noch einmal versuchen.", nil)
 	}
 
 	// Alles außer den Einheiten vorab lesen: Ein Fehler hier ergibt noch eine richtige Fehlerantwort.
