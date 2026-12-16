@@ -144,6 +144,41 @@ export function partPrefill(item, last = {}) {
 	return { device: device || '', speed_kmh: '', incline_pct: '', watts: '' };
 }
 
+/** Letztes Gerät einer Rolle in Einheiten derselben Routine (Einträge aus tl-stats, neueste zuerst gesucht). */
+export function lastDeviceOf(history, routineId, role) {
+	if (!routineId) return null;
+	const list = [...history].filter((e) => e.template === routineId).sort((a, b) => Date.parse(b.started) - Date.parse(a.started));
+	for (const e of list) {
+		const c = (e.cardio || []).find((x) => x.role === role && x.device);
+		if (c) return { device: c.device, started: e.started };
+	}
+	return null;
+}
+
+/** Zuletzt genutztes Gerät einer Rolle in irgendeiner Einheit (cardio_logs über tl-stats); '' ohne. */
+export function lastRoleDevice(history, role) {
+	const list = [...history].sort((a, b) => Date.parse(b.started) - Date.parse(a.started));
+	for (const e of list) {
+		const c = (e.cardio || []).find((x) => x.role === role && x.device);
+		if (c) return c.device;
+	}
+	return '';
+}
+
+/**
+ * Gerät eines neuen Cardio-Teils (L-E18, gleiche Reihenfolge wie beim Nachtragen, L-V08): Vorgabe des Blocks, dann
+ * das Gerät derselben Rolle aus der letzten Einheit dieser Routine, dann `tl-cardio-last`, sonst das zuletzt genutzte
+ * Gerät dieser Rolle. → { device, from } (`from` = Beginn der Einheit, aus der das Gerät stammt, sonst '').
+ */
+export function prefillDevice(item, { routineId = '', history = [], last = {} } = {}) {
+	const pre = partPrefill(item, last);
+	if (item?.cardio?.activity) return { device: pre.device, from: '' };
+	const role = roleOf(item);
+	const prev = lastDeviceOf(history, routineId, role);
+	if (prev) return { device: prev.device, from: prev.started };
+	return { device: pre.device || lastRoleDevice(history, role), from: '' };
+}
+
 /** Ältere laufende Einheiten hatten Teile je Block ('warm', 'cardio'): auf den ersten Teil der Phase übertragen. */
 export function migrateParts(parts, sections) {
 	if (!parts || !('warm' in parts || 'cardio' in parts)) return parts;

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openPart, actGroup, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openPart, actGroup, chooseAct, startEditing } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -99,7 +99,7 @@ test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async 
 	await page.getByLabel('Steigung % Ausdauer').fill('8');
 	await page.getByLabel('Ø Puls Ausdauer').fill('125');
 	await page.getByLabel('Ausdauer-Minuten').fill('30');
-	await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Rad' }).click();
+	await chooseAct(page, 'Aufwärmen', 'Rad');
 	await expect(page.getByLabel('Watt Aufwärmen')).toBeVisible();
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
 	await z2.getByRole('radio', { name: 'Rudern' }).click();

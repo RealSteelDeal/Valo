@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, actGroup } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, chooseAct } from '../helpers/mock-api.js';
 
 // Cardio-Werte (9. 12. 2026): Felder je Gerät, Vorschlag „Zuletzt …“ mit „Übernehmen“, Verlauf → „Ausdauer“.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -18,7 +18,7 @@ test('Timer-Karte: Felder des Crosstrainers, „Zuletzt …“ wird erst mit „
 	await login(page);
 	await startRoutine(page);
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Aufwärmen']);
-	await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Crosstrainer' }).click();
+	await chooseAct(page, 'Aufwärmen', 'Crosstrainer');
 	const step = page.locator('section.step');
 	// vor dem Start nur die Einstellungen, keine Ergebnisse vom Display
 	await expect(step.getByRole('textbox', { name: /^Stufe / })).toHaveValue('');
@@ -35,6 +35,10 @@ test('Timer-Karte: Felder des Crosstrainers, „Zuletzt …“ wird erst mit „
 	await expect(last).toHaveCount(0);
 	// nach dem Start fragt die Karte auch die Ergebnisse
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	// L-E18: nach dem Start Ø Puls und die zuletzt genutzten Werte offen, der Rest hinter „Weitere Werte (n)“
+	await expect(step.getByRole('textbox', { name: /^Ø Puls / })).toBeVisible();
+	const more = step.getByRole('button', { name: /^Weitere Werte \(\d+\): / });
+	if (await more.count()) await more.click();
 	await expect(step.getByRole('textbox', { name: /^Distanz / })).toBeVisible();
 	await step.getByRole('textbox', { name: /^Distanz / }).fill('1,8');
 	await step.getByRole('textbox', { name: /^Schritte / }).fill('1500');
@@ -53,7 +57,7 @@ test('Abschluss: Rad mit U/min und Distanz, Vorschlag auch dort', async ({ page 
 	await login(page);
 	await startRoutine(page);
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Aufwärmen']);
-	await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Rad' }).click();
+	await chooseAct(page, 'Aufwärmen', 'Rad');
 	await endTraining(page);
 	const part = await openPart(page, 'Aufwärmen');
 	await expect(part.getByRole('textbox', { name: /^U\/min / })).toBeVisible();

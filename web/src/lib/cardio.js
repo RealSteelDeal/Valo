@@ -46,6 +46,21 @@ export function cardFields(device, part = {}, ran = false) {
 	return activityFields(device).filter((f) => ran || !RESULT_FIELDS.includes(f) || String(part[f] ?? '').trim() !== '');
 }
 
+/**
+ * L-E18: Felder der Timer-Karte nach dem Start aufteilen. Sichtbar bleiben Felder mit Wert und die (höchstens) `n`
+ * zuletzt am Gerät genutzten (`last` = letzter Teil am selben Gerät), aufgefüllt in Feldreihenfolge; der Rest steht
+ * hinter „Weitere Werte (n)“. → { shown, more } in Feldreihenfolge.
+ */
+export function splitFields(fields, part = {}, last = null, n = 2) {
+	const has = (f) => String(part?.[f] ?? '').trim() !== '';
+	const used = fields.filter((f) => Number(last?.[f]) > 0).slice(0, n);
+	const pick = new Set([...fields.filter(has), ...used]);
+	for (const f of fields) if (pick.size < Math.max(n, used.length) && !pick.has(f)) pick.add(f);
+	// Lohnt kein Aufklappen für ein einzelnes Feld: dann alles zeigen
+	if (fields.length - pick.size <= 1) return { shown: [...fields], more: [] };
+	return { shown: fields.filter((f) => pick.has(f)), more: fields.filter((f) => !pick.has(f)) };
+}
+
 export const ROWING_HINT = 'Rudern nur, wenn die Schulter es zulässt – nicht mit den Armen reißen.';
 
 const num = (v) => {

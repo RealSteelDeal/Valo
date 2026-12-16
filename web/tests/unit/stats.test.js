@@ -141,25 +141,25 @@ test('CSV: Langformat, Semikolon, Dezimalkomma, Escaping', () => {
 	const e = [...entries.slice(1, 3), { ...entries[3], name: 'Mittwoch; "lang"' }];
 	const lines = toCsv(e, catalog.exercises).split('\r\n');
 	assert.equal(lines[0], CSV_HEADER.join(';'));
-	assert.equal(lines[1], '19.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;62,5;15;;1;;;;;;;;;;Arbeitssatz;;;;;;;;');
-	assert.equal(lines[3], '19.11.2026;Ganzkörper · Krafttag;a;Ausdauer;Rad;;;;25;1;;;;;;;;;;;;;;;;;;');
-	assert.equal(lines[4], '23.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;67,5;14;;4;nicht hochgeladen;;;;;;;;;Arbeitssatz;;;;;;;;');
-	assert.equal(lines[5], '23.11.2026;Ganzkörper · Krafttag;a;Aufwärmen;;;;;10;4;nicht hochgeladen;;;;;;;;;;;;;;;;;');
-	assert.equal(lines[7], '25.11.2026;"Mittwoch; ""lang""";;Aufwärmen;;;;;10;0;nicht hochgeladen;;;;;;;;;;;;;;;;;');
+	assert.equal(lines[1], '19.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;62,5;15;;1;;;;;;;;;;Arbeitssatz;;;;;;;;;kg');
+	assert.equal(lines[3], '19.11.2026;Ganzkörper · Krafttag;a;Ausdauer;Rad;;;;25;1;;;;;;;;;;;;;;;;;;;');
+	assert.equal(lines[4], '23.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;67,5;14;;4;nicht hochgeladen;;;;;;;;;Arbeitssatz;;;;;;;;;kg');
+	assert.equal(lines[5], '23.11.2026;Ganzkörper · Krafttag;a;Aufwärmen;;;;;10;4;nicht hochgeladen;;;;;;;;;;;;;;;;;;');
+	assert.equal(lines[7], '25.11.2026;"Mittwoch; ""lang""";;Aufwärmen;;;;;10;0;nicht hochgeladen;;;;;;;;;;;;;;;;;;');
 	assert.equal(lines.length, 10); // Kopf + 8 Zeilen + abschließendes CRLF
 });
 
 test('CSV: Aktivität als Name, Intensität und Puls in eigenen Spalten', () => {
 	const e = [{ started: '2026-11-25T08:00:00Z', name: 'Mittwoch · Ausdauer', phase: '', shoulder: 0, pending: false, sets: [],
 		cardio: [{ phase: 'ausdauer', device: 'laufband_gehen', minutes: 45, speed_kmh: 5.5, incline_pct: 8, watts: 0, avg_hr: 122 }] }];
-	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Mittwoch · Ausdauer;;Ausdauer;Laufband gehen;;;;45;0;;5,5;8;;122;;;;;;;;;;;;;');
+	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Mittwoch · Ausdauer;;Ausdauer;Laufband gehen;;;;45;0;;5,5;8;;122;;;;;;;;;;;;;;');
 	e[0].hrAvg = 131;
 	e[0].hrMax = 168;
-	assert.ok(toCsv(e, catalog.exercises).split('\r\n')[1].endsWith(';122;;131;168;;;;;;;;;;'));
+	assert.ok(toCsv(e, catalog.exercises).split('\r\n')[1].endsWith(';122;;131;168;;;;;;;;;;;'));
 });
 
 test('CSV: Sekunden bei Halteübungen, Cardio-Art aus der Rolle', () => {
-	assert.deepEqual(CSV_HEADER.slice(-10, -6), ['Sekunden', 'Satzart', 'RIR', 'Versagen']);
+	assert.deepEqual(CSV_HEADER.slice(-11, -7), ['Sekunden', 'Satzart', 'RIR', 'Versagen']);
 	assert.deepEqual(
 		[{ role: 'warm', phase: 'aufwaermen' }, { role: 'main', phase: 'ausdauer' }, { role: 'main', phase: 'aufwaermen' }, { role: 'cool', phase: 'aufwaermen' }, { phase: 'aufwaermen' }, { phase: 'ausdauer' }].map(cardioType),
 		['Aufwärmen', 'Ausdauer', 'Ausdauer', 'Cool-down', 'Aufwärmen', 'Ausdauer']
@@ -167,8 +167,8 @@ test('CSV: Sekunden bei Halteübungen, Cardio-Art aus der Rolle', () => {
 	const e = [{ started: '2026-12-01T17:00:00Z', name: 'Kraft A', phase: '', shoulder: 0, pending: false,
 		sets: [{ key: 'plk', set_no: 1, kg: 0, reps: 0, seconds: 45 }], cardio: [{ phase: 'aufwaermen', role: 'cool', device: '', minutes: 5 }] }];
 	const lines = toCsv(e, catalog.exercises).split('\r\n');
-	assert.equal(lines[1], '01.12.2026;Kraft A;;Satz;Unterarmstütz (Plank);1;0;0;;0;;;;;;;;;45;Arbeitssatz;;;;;;;;');
-	assert.equal(lines[2], '01.12.2026;Kraft A;;Cool-down;;;;;5;0;;;;;;;;;;;;;;;;;;');
+	assert.equal(lines[1], '01.12.2026;Kraft A;;Satz;Unterarmstütz (Plank);1;0;0;;0;;;;;;;;;45;Arbeitssatz;;;;;;;;;kg extra');
+	assert.equal(lines[2], '01.12.2026;Kraft A;;Cool-down;;;;;5;0;;;;;;;;;;;;;;;;;;;');
 });
 
 test('CSV: unverändert bei gesetztem Trainingsprofil und Tipp-Zustand (keine Profilangaben)', async () => {
@@ -265,8 +265,10 @@ test('CSV: Satzart, RIR und Versagen hinten; Cardio-Zeilen leer', () => {
 			{ key: 'bp', set_no: 4, kg: 60, reps: 11, seconds: 0, type: '', failure: false, rpe: 9 }
 		], cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 20 }] }];
 	const lines = toCsv(e, catalog.exercises).split('\r\n');
-	assert.deepEqual(lines.slice(1, 6).map((l) => l.split(';').slice(-9, -6)), [['Aufwärmen', '', ''], ['Arbeitssatz', '4+', ''], ['Drop', '0', 'ja'], ['Arbeitssatz', '1', ''], ['', '', '']]);
-	assert.ok(lines.slice(1, 6).every((l) => l.endsWith(';;;;;;')), 'Strecke, Intensität und Cardio-Werte leer');
+	assert.deepEqual(lines.slice(1, 6).map((l) => l.split(';').slice(-10, -7)), [['Aufwärmen', '', ''], ['Arbeitssatz', '4+', ''], ['Drop', '0', 'ja'], ['Arbeitssatz', '1', ''], ['', '', '']]);
+	assert.ok(lines.slice(1, 6).every((l) => l.split(';').slice(-7, -1).every((x) => x === '')), 'Strecke, Intensität und Cardio-Werte leer');
+	// L-E06: letzte Spalte „Bezug“ der kg je Satz (hier nur „kg“), bei Cardio leer
+	assert.deepEqual(lines.slice(1, 6).map((l) => l.split(';').at(-1)), ['kg', 'kg', 'kg', 'kg', '']);
 	assert.ok(lines.slice(1, 6).every((l) => l.split(';').length === CSV_HEADER.length));
 });
 
@@ -352,17 +354,17 @@ test('P4-2: Wochenübersicht mit Aktivitäten – zählende Minuten gehen in die
 });
 
 test('P4-2: CSV – Aktivität als Zeile „Sonstige Aktivität“, Strecke und Intensität hinten, ohne Notiz', () => {
-	assert.deepEqual(CSV_HEADER.slice(-6), ['Strecke km', 'Intensität', 'Stufe', 'U/min', 'Schritte/min', 'Schritte']);
+	assert.deepEqual(CSV_HEADER.slice(-7), ['Strecke km', 'Intensität', 'Stufe', 'U/min', 'Schritte/min', 'Schritte', 'Bezug']);
 	assert.deepEqual(CSV_HEADER.slice(0, 22), ['Datum', 'Einheit', 'Phase', 'Typ', 'Übung / Gerät', 'Satz', 'kg', 'Wdh', 'Minuten', 'Schulter', 'Status', 'km/h', 'Steigung %', 'Watt', 'Ø Puls', 'Anstrengung', 'Puls Ø Einheit', 'Puls max Einheit', 'Sekunden', 'Satzart', 'RIR', 'Versagen']);
-	const acts = buildActivities({ activities: [{ id: 'r1', client_id: 'a1', started: '2026-11-24T17:00:00Z', duration_min: 45, type: 'rad', intensity: 'mittel', km: 14.5, note: 'Notiz-Probe' }] },
+	const acts = buildActivities({ activities: [{ id: 'r1', client_id: 'a1', started: '2026-11-24T17:00:00Z', duration_min: 45, type: 'rad', intensity: 'mittel', km: 14.5, avg_hr: 142, note: 'Notiz-Probe' }] },
 		[{ client_id: 'a2', started: '2026-11-30T07:00:00Z', duration_min: 30, type: 'schwimmen', intensity: 'leicht', km: 0.75, note: 'Notiz-Probe' }]);
 	const lines = toCsv(entries.slice(1, 3), catalog.exercises, acts).split('\r\n');
 	assert.equal(lines[0], CSV_HEADER.join(';'));
 	assert.ok(lines.slice(1, -1).every((l) => l.split(';').length === CSV_HEADER.length));
 	const out = lines.filter((l) => l.includes(';Sonstige Aktivität;'));
 	assert.deepEqual(out, [
-		'24.11.2026;;;Sonstige Aktivität;Radfahren;;;;45;;;;;;;;;;;;;;14,5;mittel;;;;',
-		'30.11.2026;;;Sonstige Aktivität;Schwimmen;;;;30;;nicht hochgeladen;;;;;;;;;;;;0,75;leicht;;;;'
+		'24.11.2026;;;Sonstige Aktivität;Radfahren;;;;45;;;;;;142;;;;;;;;14,5;mittel;;;;;',
+		'30.11.2026;;;Sonstige Aktivität;Schwimmen;;;;30;;nicht hochgeladen;;;;;;;;;;;;0,75;leicht;;;;;'
 	]);
 	// chronologisch zwischen den Einheiten (19.11., 23.11., dann 24.11., 30.11.)
 	assert.deepEqual(lines.slice(1, -1).map((l) => l.slice(0, 10)), ['19.11.2026', '19.11.2026', '19.11.2026', '23.11.2026', '23.11.2026', '23.11.2026', '24.11.2026', '30.11.2026']);
@@ -377,7 +379,7 @@ test('P4-2: Auswertungs-Daten laden Aktivitäten ohne Notiz; Fehler nur dort lä
 	pb.collection = (c) => ({ getFullList: async (o) => { asked[c] = o.fields.split(','); return c === 'activities' ? [{ id: 'r1', started: '2026-11-24T17:00:00Z', duration_min: 45, type: 'rad', intensity: 'mittel' }] : []; } });
 	const d = await loadStatsData();
 	assert.ok(!asked.activities.includes('note'));
-	assert.deepEqual(asked.activities, ['id', 'started', 'duration_min', 'type', 'intensity', 'km', 'client_id']);
+	assert.deepEqual(asked.activities, ['id', 'started', 'duration_min', 'type', 'intensity', 'km', 'avg_hr', 'client_id']);
 	assert.equal(d.activities.length, 1);
 	assert.equal(cachedStatsData().activities.length, 1);
 	pb.collection = (c) => ({ getFullList: async () => { if (c === 'activities') throw new Error('nur hier'); return []; } });

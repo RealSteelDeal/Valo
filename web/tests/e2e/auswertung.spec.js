@@ -98,8 +98,8 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv.charCodeAt(0)).toBe(0xfeff);
 	const lines = csv.slice(1).trim().split('\r\n');
-	expect(lines[0]).toBe('Datum;Einheit;Phase;Typ;Übung / Gerät;Satz;kg;Wdh;Minuten;Schulter;Status;km/h;Steigung %;Watt;Ø Puls;Anstrengung;Puls Ø Einheit;Puls max Einheit;Sekunden;Satzart;RIR;Versagen;Strecke km;Intensität;Stufe;U/min;Schritte/min;Schritte'); // P4-2 und Cardio-Werte: Spalten am Ende
-	expect(lines.every((l) => l.split(';').length === 28)).toBe(true);
+	expect(lines[0]).toBe('Datum;Einheit;Phase;Typ;Übung / Gerät;Satz;kg;Wdh;Minuten;Schulter;Status;km/h;Steigung %;Watt;Ø Puls;Anstrengung;Puls Ø Einheit;Puls max Einheit;Sekunden;Satzart;RIR;Versagen;Strecke km;Intensität;Stufe;U/min;Schritte/min;Schritte;Bezug'); // P4-2, Cardio-Werte und Gewichtsbezug (L-E06): Spalten am Ende
+	expect(lines.every((l) => l.split(';').length === 29)).toBe(true);
 	expect(lines.some((l) => l.includes(';Außerhalb;'))).toBe(false); // ohne Aktivitäten keine Zeile „Außerhalb“
 	expect(lines.filter((l) => /^[^;]*;[^;]*;[^;]*;Satz;/.test(l))).toHaveLength(4);
 	expect(lines.filter((l) => l.includes(';Aufwärmen;'))).toHaveLength(1);
@@ -153,7 +153,8 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Einheiten als CSV' }).click()]);
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv).toContain(';Satz;Beinpresse;1;70;15;;5;nicht hochgeladen');
-	expect(csv).toContain(';Ausdauer;;;;;30;5;nicht hochgeladen');
+	// L-E18: Gerät vorbelegt aus der letzten Einheit dieser Routine
+	expect(csv).toContain(';Ausdauer;Rad;;;;30;5;nicht hochgeladen');
 });
 
 test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', async ({ page }) => {

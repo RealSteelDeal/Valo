@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, openBudget, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu, actGroup, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, openBudget, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu, actGroup, chooseAct, startEditing } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
@@ -63,13 +63,15 @@ for (const width of [390, 360]) {
 	test(`Timer-Karte mit Vorschaubild und Piktogrammen bei ${width} px: Touch-Ziele ≥ 44 px, kein Überlauf`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		await startKraft(page);
-		const acts = await actGroup(page, 'Aufwärmen');
-		await acts.getByRole('radio', { name: 'Laufen (draußen)' }).click();
+		await chooseAct(page, 'Aufwärmen', 'Laufen (draußen)');
 		await expect(page.locator('section.step .thumb')).toHaveAttribute('data-state', 'piktogramm');
-		await acts.getByRole('radio', { name: 'Crosstrainer' }).click();
+		await chooseAct(page, 'Aufwärmen', 'Crosstrainer');
 		await expect(page.locator('section.step .thumb')).toHaveAttribute('data-state', 'bild');
 		expect(await smallIn(page, 'section.step button')).toEqual([]);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		// L-E18: nach der Wahl zugeklappt; „Ändern“ öffnet die Liste wieder
+		const acts = await actGroup(page, 'Aufwärmen');
+		expect(await smallIn(page, 'section.step button')).toEqual([]);
 		// Namen brechen höchstens in den Knopf um, ragen nie hinaus; die Knöpfe bleiben niedrig
 		const boxes = await acts.getByRole('radio').evaluateAll((els) => els.map((b) => ({ t: b.textContent, over: b.scrollWidth > b.clientWidth, h: b.getBoundingClientRect().height })));
 		for (const b of boxes) {
@@ -331,7 +333,7 @@ test('Cardio-Art direkt am Gerät wählen, im Abschluss schon gesetzt; Wischen w
 	await touchDrag(page, { x: 200, y: 500, dx: 30, dy: -200, ms: 200 });
 	await expect(h).toHaveText('Aufwärmen');
 	await goToStep(page, 'Ausdauer');
-	await (await actGroup(page, 'Ausdauer')).getByRole('radio', { name: 'Laufband gehen' }).click();
+	await chooseAct(page, 'Ausdauer', 'Laufband gehen');
 	await page.getByLabel('km/h Ausdauer').fill('5,5');
 	await endTraining(page);
 	await expect(page.locator('details.part').first().locator('summary')).toContainText('Rad · 0 min');
