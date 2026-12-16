@@ -1,6 +1,6 @@
 import { blockSeconds, estimateMinutes, runs, routineSeconds } from './routine.js';
 
-// Zeitbudget beim Start („Wenig Zeit?“): den aufgelösten Plan (sessionPlan().blocks) auf eine Dauer
+// Zeitbudget beim Start („Kürzer“): den aufgelösten Plan (sessionPlan().blocks) auf eine Dauer
 // kürzen. Feste Reihenfolge, jeder Schritt kürzt nur, bis es reicht, innerhalb eines Schritts von hinten
 // nach vorne. Pausen werden nie verkürzt, nicht weglassbare Blöcke nie weggelassen. Weggelassen wird
 // über s.skip (in der Einheit mit „Doch machen“ umkehrbar), gekürzt in der Plan-Kopie.

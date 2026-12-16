@@ -41,10 +41,10 @@ const run = (ctx) => planCheck({ plan: STANDARD, list: own, exercises, coach: {}
 const ids = (r) => r.items.map((i) => i.id);
 const find = (r, id) => r.items.find((i) => i.id === id);
 
-test('Standardplan ohne Profil: Rumpf an 0 von 2 Tagen, Mittwoch als Bonus, Drücken : Ziehen', () => {
+test('Standardplan ohne Profil: keine Rumpf-Übung (L-S11), Mittwoch als Bonus, Drücken : Ziehen', () => {
 	const r = run();
 	assert.deepEqual(ids(r), ['major_twice', 'endurance', 'push_pull']);
-	assert.equal(find(r, 'major_twice').title, 'Rumpf an 0 von 2 Tagen'); // Hyperextension macht keinen Rumpf-Tag
+	assert.equal(find(r, 'major_twice').title, 'Keine Rumpf-Übung (Bauch, Stütz) am Mo und Fr'); // Hyperextension macht keinen Rumpf-Tag
 	assert.deepEqual(find(r, 'major_twice').data.lines, ['Rumpf: Montag 0, Freitag 0 Sätze']);
 	const e = find(r, 'endurance');
 	assert.equal(e.cat, 'plan');
@@ -267,4 +267,9 @@ test('planCheckTeaser (N21/N9): Anzahl, erster Hinweis ohne Meiden/Klären, Meid
 	const real = planCheckTeaser(pc.items);
 	assert.equal(real.count, pc.items.filter((it) => it.id === 'ask_tag' || CHECKS.find((c) => c.id === it.id)?.cat !== 'info').length);
 	for (const f of real.flags) assert.match(f.text, /^\d+ × /);
+});
+
+test('Wortliste: Plan-Check und Plan aktualisieren sagen „Kraft“, nie „Krafttraining“ (B0-API, B2)', async () => {
+	const { readFileSync } = await import('node:fs');
+	for (const f of ['plancheck.js', 'planupdate.js']) assert.doesNotMatch(readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8'), /Krafttraining|Wenig Zeit/);
 });

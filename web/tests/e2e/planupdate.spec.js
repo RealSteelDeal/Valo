@@ -150,7 +150,8 @@ test('Teilfehler: andere Routinen bleiben übernommen, „Erneut versuchen“ nu
 	await expect(res.getByRole('button', { name: 'Erneut versuchen' })).toHaveCount(1);
 	// Der Vorschlag für Kraft B steht noch da (nicht verloren), aber nicht wieder angehakt: ein Weg, „Erneut versuchen“
 	await expect(box(card(page, 'Kraft B'), LZ)).toHaveAttribute('aria-checked', 'false');
-	await expect(page.getByRole('button', { name: 'Nichts ausgewählt' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Änderungen übernehmen' })).toBeDisabled();
+	await expect(page.getByTestId('pick-hint')).toHaveText('Hake an, was du übernehmen willst.'); // L-S14
 
 	fail = false;
 	await res.getByRole('button', { name: 'Erneut versuchen' }).click();

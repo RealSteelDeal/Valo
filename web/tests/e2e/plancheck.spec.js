@@ -6,7 +6,7 @@ const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const sheet = (page, name) => page.getByRole('dialog', { name, exact: true });
-const dayRow = (page, name) => page.getByRole('radio', { name: new RegExp(`– ${name}:`) });
+const dayRow = (page, name) => page.locator(`.dday.dayrow[aria-label*="– ${name}:"]`); // Tag-Knöpfe in „Diese Woche“ (L-S01)
 const settled = (page) => page.waitForFunction(() => !document.body.style.overflow && !document.querySelector('[role=dialog]'));
 
 // Wochenplan wie nach der Migration, der Mittwoch-Eintrag aber ohne Feld `optional` (älterer Stand: Ausdauer = Bonus)
@@ -29,7 +29,7 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	await expect(page.locator('#plan-check')).not.toHaveAttribute('open', '');
 	await head.click();
 	await expect(card).toContainText('Brust 6 · Rücken 15 · Beine & Gesäß 12 · Rumpf 3 · Arme 21 · Schultern 3');
-	await expect(card).toContainText('Rumpf an 0 von 2 Tagen');
+	await expect(card).toContainText(/Keine Rumpf-Übung \(Bauch, Stütz\) am \w\w und \w\w/); // L-S11
 	await expect(card).toContainText('Mittwoch zählt als Bonus');
 	await expect(card).toContainText('Drücken 6 : Ziehen 12 Sätze');
 	await expect(card.getByText('Mit dem Behandlungsteam klären')).toHaveCount(0); // ohne Entscheidung im Profil
@@ -79,7 +79,7 @@ test('Editor: Sätze je Gruppe live, Hinweise zur Routine', async ({ page }) => 
 	// Einfach 3.9: Knopf „Sätze je Gruppe ›“, die Zahlen stehen im Sheet
 	await expect(btn).toHaveText('Sätze je Gruppe');
 	await btn.click();
-	const s = sheet(page, 'Sätze je Gruppe – Ganzkörper · Krafttag');
+	const s = sheet(page, 'Sätze je Gruppe: Ganzkörper');
 	await expect(s).toContainText('Diese Routine');
 	await expect(s.getByRole('button', { name: /Brust/ }).locator('.vt-num')).toHaveText('3');
 	await expect(s.getByRole('button', { name: /Rücken/ }).locator('.vt-num')).toHaveText('7,5');
@@ -91,7 +91,7 @@ test('Editor: Sätze je Gruppe live, Hinweise zur Routine', async ({ page }) => 
 	await sheet(page, 'Brustpresse Maschine, neutraler Griff').getByRole('button', { name: 'Entfernen' }).click();
 	await btn.click();
 	// ohne Brust-Übung ist die Zeile nicht mehr aufklappbar (kein Knopf)
-	await expect(sheet(page, 'Sätze je Gruppe – Ganzkörper · Krafttag').locator('.vt-grp', { hasText: 'Brust' }).locator('.vt-num')).toHaveText('0');
+	await expect(sheet(page, 'Sätze je Gruppe: Ganzkörper').locator('.vt-grp', { hasText: 'Brust' }).locator('.vt-num')).toHaveText('0');
 });
 
 test('Picker: Meiden ohne Profil, „klären“ erst nach „Übernehmen“ der Vorschlagskarte', async ({ page }) => {
@@ -151,6 +151,6 @@ test('Plan-Check zugeklappt (N9/N21): Meiden und Klären stehen mit Anzahl im Te
 	await expect(page.locator('.ibtn', { hasText: 'Dips' }).locator('.iflag')).toHaveText('Meiden');
 	await expect(page.locator('.ibtn .iflag.tl-flag--ask').first()).toHaveText('Mit Behandlungsteam klären');
 	await flags.click();
-	await expect(sheet(page, 'Sätze je Gruppe – Ganzkörper · Krafttag')).toContainText('Dips');
+	await expect(sheet(page, 'Sätze je Gruppe: Ganzkörper')).toContainText('Dips');
 });
 

@@ -3,7 +3,7 @@ import { footFrames } from '../helpers/footFrames.js';
 import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
 
 // Planvorschlag seit E7 (A17) als Neustart des Onboardings: /plan → „Ganz neuen Plan vorschlagen“ → /willkommen?neustart=neu,
-// Vorschau über PlanPreview, „Plan übernehmen“ legt Routinen und Wochenplan in einem Schritt an (5 s Rückgängig).
+// Vorschau über PlanPreview, „Wochenplan ersetzen“ (Neustart, L-S09) legt Routinen und Wochenplan in einem Schritt an (5 s Rückgängig).
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
@@ -15,7 +15,7 @@ const PLAN = [
 const SHOULDER = { area: 'schulter', side: '', kind: 'op', avoid: ['dips', 'behind_neck', 'deep_chest_stretch', 'wide_press', 'overhead_press'], ask: ['overhead', 'abd_er'], note: '' };
 const COACH = { v: 1, experience: '6m_2y', days: { kraft: 2, ausdauer: 1 }, minutes: 60, focus: ['ruecken'], restrictions: [SHOULDER], prefs: { split: 'ganzkoerper', supersets: true, likes: [], dislikes: [] } };
 const byDay = (plan = []) => [...plan].sort((a, b) => a.day - b.day);
-const dayRow = (page, name) => page.getByRole('radio', { name: new RegExp(`– ${name}:`) });
+const dayRow = (page, name) => page.locator(`.dday.dayrow[aria-label*="– ${name}:"]`); // Tag-Knöpfe in „Diese Woche“ (L-S01)
 const bar = (page) => page.locator('.ob-bar');
 const preview = (page) => page.locator('[data-plan-preview]');
 const routine = (page, name) => preview(page).locator('details', { has: page.locator('summary', { hasText: name }) });
@@ -55,7 +55,7 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	await expect(b.locator('summary')).toContainText('ca. 64 min');
 	await expect(b.locator('.pp-item').first()).toContainText('Goblet-Squat');
 	await expect(s).toContainText('Aktuell 2 Hinweise · Vorschlag 0 Hinweise');
-	await expect(s).toContainText('Erledigt: Rumpf an 0 von 2 Tagen');
+	await expect(s).toContainText(/Erledigt: Keine Rumpf-Übung \(Bauch, Stütz\) am /);
 	// Trainingstage je eine Zeile, die Ruhetage zusammen in einer (N25, Korrektur B14)
 	const week = s.locator('[data-week-preview] li[data-day]');
 	await expect(week).toHaveCount(3);
@@ -79,7 +79,8 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	// Bestehende Routinen bleiben, nur der Vorschlag kommt dazu; kein „Standardplan“ bei eigenen Routinen
 	await expect(bar(page).getByRole('button', { name: 'Lieber den Standardplan' })).toHaveCount(0);
 	expect(db.templates).toHaveLength(2);
-	await bar(page).getByRole('button', { name: 'Plan übernehmen' }).click();
+	await expect(page.getByTestId('replace-note')).toHaveText('Ersetzt deinen Wochenplan. Deine Routinen bleiben im Tab Plan.'); // L-S09
+	await bar(page).getByRole('button', { name: 'Wochenplan ersetzen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan steht' })).toBeVisible();
 	expect(db.templates.slice(2).map((t) => [t.name, t.kind, t.format])).toEqual([['Ganzkörper · Beine', 'kraft', 2], ['Ganzkörper · Rücken', 'kraft', 2]]);
 	expect(db.templates[2].blocks.map((x) => x.id)).toEqual(['warm', 'prep', 'kraft', 'cardio']);
@@ -98,7 +99,7 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	await expect.poll(() => db.user.coach?.plan_applied).toBeUndefined();
 	expect(db.templates.slice(2).every((t) => t.archived)).toBe(true);
 	await page.goto('/plan');
-	await expect(dayRow(page, 'Montag')).toHaveAccessibleName('Mo 16:00 – Montag: Ganzkörper · Krafttag');
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Krafttag 16:00 – Montag: \w+, zählt zum Soll/);
 });
 
 test('Plan vorschlagen: zusätzliche Kraft-Einheit Di wird Ruhetag; Zählen abwählen; zweiter Durchlauf mit eindeutigen Namen', async ({ page }) => {
@@ -109,7 +110,7 @@ test('Plan vorschlagen: zusätzliche Kraft-Einheit Di wird Ruhetag; Zählen abw�
 	await expect(s.locator('[data-week-preview] li').nth(1)).toContainText('Ganzkörper · Krafttag → wird Ruhetag');
 	await s.getByRole('switch', { name: /Ausdauer zählt zum Soll/ }).click();
 	await expect(s.locator('[data-week-preview] li').nth(2)).toContainText('(Bonus)');
-	await bar(page).getByRole('button', { name: 'Plan übernehmen' }).click();
+	await bar(page).getByRole('button', { name: 'Wochenplan ersetzen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan steht' })).toBeVisible();
 	const [ga, gb] = [db.templates[2].id, db.templates[3].id];
 	await expect.poll(() => byDay(db.user.notify?.plan)).toEqual([
@@ -136,7 +137,7 @@ test('Plan vorschlagen: offline nur Vorschau, Anlegen mit Hinweis „Anlegen nur
 	await openPreview(page);
 	await context.setOffline(true);
 	await expect(bar(page)).toContainText('Anlegen nur mit Netz');
-	await bar(page).getByRole('button', { name: 'Plan übernehmen' }).click();
+	await bar(page).getByRole('button', { name: 'Wochenplan ersetzen' }).click();
 	await expect(bar(page).getByRole('alert')).toContainText('Zum Anlegen brauchst du Netz');
 	await context.setOffline(false);
 	expect(db.templates).toHaveLength(2);

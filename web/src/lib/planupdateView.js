@@ -74,9 +74,10 @@ export function previewOf({ list = [], plan = [], exercises = [] }, rows = []) {
 	return { list: next, plan: week.length ? applyPlanChanges(plan, week, next).plan : plan };
 }
 
+// L-S14: immer eine Handlung, ohne Auswahl gesperrt (darüber „Hake an, was du übernehmen willst.“)
 export function applyLabel(n) {
-	if (!n) return 'Nichts ausgewählt';
-	return `${n} ${n === 1 ? 'Änderung' : 'Änderungen'} übernehmen`;
+	if (n === 1) return '1 Änderung übernehmen';
+	return n ? `${n} Änderungen übernehmen` : 'Änderungen übernehmen';
 }
 
 const n_ = (n, one, many) => `${n} ${n === 1 ? one : many}`;
