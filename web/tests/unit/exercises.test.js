@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
-	searchExercises, normalizeText, pickerSections, recentKeys, trackingOf, validateExercise, exerciseFromForm, exerciseToForm,
+	searchExercises, normalizeText, pickerSections, noMatchText, recentKeys, trackingOf, validateExercise, exerciseFromForm, exerciseToForm,
 	emptyExerciseForm, saveExercise, archiveExercise, shoulderWarning, SHOULDER_WARNING, KIND_LABELS, newId, swapReps, defaultTarget,
 	patternOf, stressOf, stressWarning, PATTERNS, KRAFT_PATTERNS, MULTI_JOINT, trackingLabel
 } from '../../src/lib/exercises.js';
@@ -88,6 +88,27 @@ test('Picker-Abschnitte: Alternativen → Zuletzt → Eigene → Alle, ohne Dopp
 	assert.equal(keys.length, exercises.filter((e) => e.kind === 'kraft').length, 'alle Kraftübungen außer der eingesetzten, plus die eigene');
 	// Ohne Tauschen keine Alternativen, leere Abschnitte entfallen.
 	assert.deepEqual(pickerSections(all, { uid: 'u1', query: 'plank' }).map((x) => [x.key, x.items.length]), [['own', 1], ['all', 1]]);
+});
+
+test('L-S06: Suche mit Vorauswahl der Art sucht über alle Arten, passende Treffer oben', () => {
+	const bi = all.filter((e) => !e.archived && e.kind === 'kraft' && /bizeps/i.test(e.name));
+	assert.ok(bi.length > 0, 'Testdaten haben Bizeps-Übungen');
+	const s = pickerSections(all, { uid: 'u1', query: 'bizeps', kind: 'schulter' });
+	assert.deepEqual(s.map((x) => x.key), ['more'], 'keine Mobilitätsübung passt, die Kraftübungen stehen unter „Weitere Übungen“');
+	assert.equal(s[0].title, 'Weitere Übungen');
+	assert.ok(bi.every((e) => s[0].items.some((x) => x.key === e.key)));
+	const d = pickerSections(all, { uid: 'u1', query: 'dehnung', kind: 'dehnen', fitTitle: 'Passt zum Block' });
+	assert.equal(d[0].key, 'fit');
+	assert.equal(d[0].title, 'Passt zum Block');
+	assert.ok(d[0].items.every((e) => e.kind === 'dehnen'));
+	// Ohne Suchtext bleibt die Vorauswahl ein Filter
+	assert.ok(pickerSections(all, { uid: 'u1', kind: 'dehnen' }).flatMap((x) => x.items).every((e) => e.kind === 'dehnen'));
+});
+
+test('L-S06: Leerzustand nennt Schreibweise bzw. aktive Filter', () => {
+	assert.equal(noMatchText('Bizepz'), 'Keine Übung zu „Bizepz“. Prüfe die Schreibweise.');
+	assert.equal(noMatchText('Bizepz', ['Arme', 'Kabel']), 'Keine Übung zu „Bizepz“ mit Filter Arme · Kabel.');
+	assert.equal(noMatchText(' ', []), 'Keine Übung mit diesen Filtern.');
 });
 
 test('Zuletzt genutzt: neueste Einheit zuerst, höchstens 6', () => {

@@ -6,7 +6,7 @@
 	import { pb } from '$lib/pb';
 	import { failedText } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, routines, fromLegacy } from '$lib/data';
-	import { searchExercises, isOwn, KIND_FILTERS, archiveExercise, exerciseMetaParts } from '$lib/exercises';
+	import { searchExercises, isOwn, KIND_FILTERS, archiveExercise, exerciseMetaParts, noMatchText } from '$lib/exercises';
 	import { coach, exerciseFlag } from '$lib/coach';
 	import { MUSCLE_GROUPS } from '$lib/muscles';
 	import { toaster } from '$lib/toast.svelte.js';
@@ -37,7 +37,11 @@
 	let query = $state('');
 	let kind = $state('');
 	let group = $state('');
-	const found = $derived(searchExercises(catalog.exercises.filter((e) => !e.user), { query, kind, group }));
+	// L-S06: mit Suchtext über alle Arten; Treffer der gewählten Art zuerst, die übrigen unter „Weitere Übungen“
+	const typed = $derived(!!query.trim());
+	const hits = $derived(searchExercises(catalog.exercises.filter((e) => !e.user), { query, kind: typed ? '' : kind, group }));
+	const found = $derived(typed && kind ? hits.filter((e) => e.kind === kind) : hits);
+	const others = $derived(typed && kind ? hits.filter((e) => e.kind !== kind) : []);
 	// Meta-Zeile und Markierung wie im Picker (Korrektur B8): Muskeln · Gerät · Erfassung, „Meiden“/„Klären“ nie verstecken
 	let coachV = $state(coach.get());
 	$effect(() => coach.on((v) => (coachV = v)));
@@ -139,8 +143,8 @@
 				<Chip class="chip" pressed={group === g.key} onclick={() => (group = group === g.key ? '' : g.key)}>{g.label}</Chip>
 			{/each}
 		</div>
-		{#if found.length}<ul class="list card">
-			{#each found as e (e.id || e.key)}
+		{#snippet catRows(list)}
+			{#each list as e (e.id || e.key)}
 				{@const fl = flagOf(e)}
 				<li>
 					<button class="crow" onclick={() => (help = e)} aria-label="{e.name}: Hilfe{fl ? ` – ${fl.text}` : ''}">
@@ -149,13 +153,18 @@
 					</button>
 				</li>
 			{/each}
-		</ul>{:else}
+		{/snippet}
+		{#if found.length || others.length}{#if found.length}<ul class="list card">
+			{@render catRows(found)}
+		</ul>{/if}
+		{#if others.length}<h3 class="more-h">Weitere Übungen</h3><ul class="list card" data-testid="uebungen-weitere">
+			{@render catRows(others)}
+		</ul>{/if}{:else}
 			<!-- Leerzustand klein wie in der Übungsauswahl (S22): Satz und Aktion -->
-			<EmptyState icon={SearchX} size="small" text={query.trim() ? `Keine Übung zu „${query.trim()}“.` : 'Keine Übung mit diesen Filtern.'} class="none" data-testid="uebungen-leer">
+			<EmptyState icon={SearchX} size="small" text={noMatchText(query, [MUSCLE_GROUPS.find((g) => g.key === group)?.label])} class="none" data-testid="uebungen-leer">
+				{#if !query.trim() || group}<button class="secondary" onclick={() => { kind = ''; group = ''; }}>Filter zurücksetzen</button>{/if}
 				{#if query.trim()}
 					<button class="secondary" onclick={() => (editing = { exercise: null, name: query.trim(), kind: kind || 'kraft' })}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>
-				{:else}
-					<button class="secondary" onclick={() => { kind = ''; group = ''; }}>Filter zurücksetzen</button>
 				{/if}
 			</EmptyState>
 		{/if}
@@ -179,6 +188,7 @@
 	section > :global(.tl-section-head) { margin-bottom: 4px; }
 	.list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--line); }
+	.more-h { margin: 16px 0 6px; font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); }
 	.orow { display: flex; align-items: center; gap: 4px; min-height: var(--row-min-sub); padding: 6px 6px 6px 14px; }
 	.txt { flex: 1; display: grid; min-width: 0; line-height: 1.3; }
 	.txt b { font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
