@@ -217,6 +217,30 @@ export function startPause(prog, weeks, now = new Date()) {
 	return opt ? withPause(prog, { from: st.from, to: opt.to, at: stamp(now) }) : null;
 }
 
+/**
+ * Vorwoche nachträglich pausieren (L-S07 Variante B, G15; von der App festgelegt, G): nur in der Woche nach einer
+ * verpassten Woche (`missed`: Kraft-Soll der Vorwoche nicht erreicht), nur die Vorwoche (genau eine Woche) und nur,
+ * solange keine Pause die Vorwoche oder spätere Tage deckt (also einmal); die Wartezeit gilt wie sonst (die Vorwoche
+ * beginnt frühestens eine volle Woche nach dem Ende der letzten Pause). → { from, to } bzw. null.
+ */
+export function lastWeekOption(prog, missed, now = new Date()) {
+	if (!missed) return null;
+	const monday = mondayOf(now);
+	const from = dayKey(addDays(monday, -7));
+	const to = dayKey(addDays(monday, -1));
+	const pauses = validProgress(prog).pauses;
+	if (pauses.some((p) => p.to >= from)) return null;
+	const last = pauses.at(-1);
+	if (last && ord(from) - ord(last.to) < 8) return null;
+	return { from, to };
+}
+
+/** Vorwoche pausieren (rein); null, wenn `lastWeekOption` es nicht anbietet. */
+export function pauseLastWeek(prog, missed, now = new Date()) {
+	const opt = lastWeekOption(prog, missed, now);
+	return opt ? withPause(prog, { ...opt, at: stamp(now) }) : null;
+}
+
 /** Laufende Pause auf insgesamt `weeks` Wochen ab ihrem Beginn verlängern (rein); null, wenn nicht erlaubt. */
 export function extendPause(prog, weeks, now = new Date()) {
 	const st = pauseState(prog, now);

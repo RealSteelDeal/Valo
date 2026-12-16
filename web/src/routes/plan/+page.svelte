@@ -16,10 +16,10 @@
 	import { readNotify } from '$lib/notify';
 	import { routineDays, abPlan, dayShort, AB_WEEKDAYS, routineFor } from '$lib/schedule';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
-	import { goalLog, goalFromPlan, goalSince, adoptPlanGoal } from '$lib/goal';
+	import { goalLog, goalFromPlan, goalSince, adoptPlanGoal, goalOf } from '$lib/goal';
 	import { routineStats, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, archiveRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { starterAB, DAY_TEMPLATES } from '$lib/suggest';
-	import { knownEntries, cachedStatsData, whoNote } from '$lib/stats';
+	import { knownEntries, cachedStatsData, whoNote, weekSummary } from '$lib/stats';
 	import { move } from '$lib/reorder';
 	import { changePlan as savePlanChange, removeRoutine, removeQuestion } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
@@ -171,6 +171,12 @@
 	}
 	// Termin-Modell der Woche: Einheiten aus dem Auswertungsstand und der Outbox, Tage vor der Kontoerstellung ohne Termin
 	const weekEntries = $derived(knownEntries(cachedStatsData(), catalog));
+	// L-S07 B: Vorwoche verpasst (Kraft-Soll nicht erreicht) → „Pause einlegen“ bietet einmal „Letzte Woche“
+	const lastMissed = $derived.by(() => {
+		if (!pauseOpen) return false;
+		const w = weekSummary(weekEntries, { goal: goalOf(gLog, catalog.templates), now: new Date(), weeks: 2 })[0];
+		return !!w && w.kraftSoll > 0 && w.kraft < w.kraftSoll;
+	});
 	const accountSince = $derived.by(() => {
 		const t = parsePbDate(pb.authStore.record?.created);
 		return Number.isFinite(t) ? new Date(t) : null;
@@ -629,7 +635,7 @@
 
 <PlanShareSheet open={shareOpen} content={shareContent} onclose={() => (shareOpen = false)} />
 
-<PauseSheet open={pauseOpen} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
+<PauseSheet open={pauseOpen} missed={lastMissed} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
 
