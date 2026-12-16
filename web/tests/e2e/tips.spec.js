@@ -28,7 +28,7 @@ test('Startseite: Schulter-Tipp unter „Heute“, „Warum?“ mit Quelle, „V
 	const card = page.locator('article.tipcard');
 	await expect(card).toContainText('Schulter: zuletzt 5');
 	await expect(card).toContainText('Sonst meist um 1. Was war anders?');
-	const below = await page.evaluate(() => !!(document.querySelector('.today-card').compareDocumentPosition(document.querySelector('article.tipcard')) & Node.DOCUMENT_POSITION_FOLLOWING));
+	const below = await page.evaluate(() => !!(document.querySelector('.today-card, .early-card').compareDocumentPosition(document.querySelector('article.tipcard')) & Node.DOCUMENT_POSITION_FOLLOWING));
 	expect(below).toBe(true);
 	await expect.poll(() => db.user.tips?.seen?.shoulder_rise?.state).toBe('shown');
 

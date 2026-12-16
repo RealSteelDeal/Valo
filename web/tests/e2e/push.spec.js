@@ -94,7 +94,7 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	await expect(page.getByRole('switch', { name: /Wochenrückblick/ })).not.toBeChecked();
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
-	await expect(page.getByRole('radio', { name: /– Montag: Ganzkörper · Krafttag/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /Ganzkörper.* – Montag: Kraft/ })).toBeVisible(); // Wochenleiste seit B2 mit Tag-Sheet
 });
 
 test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wieder', async ({ page }) => {

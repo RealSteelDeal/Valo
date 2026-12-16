@@ -46,7 +46,7 @@
 		<div class="pchips" role="group" aria-label="Verfügbare Scheiben">
 			{#each PLATE_CHOICES as p (p)}
 				{@const on = list.includes(p)}
-				<Chip pressed={on} label="{kgText(p)}\u00a0kg" aria-disabled={on && list.length === 1 ? 'true' : undefined} onclick={() => toggle(p)}>{kgText(p)}</Chip>
+				<Chip pressed={on} label={`${kgText(p)}\u00a0kg`} aria-disabled={on && list.length === 1 ? 'true' : undefined} onclick={() => toggle(p)}>{kgText(p)}</Chip>
 			{/each}
 		</div>
 		{#if hint}<Message text={hint} />{/if}

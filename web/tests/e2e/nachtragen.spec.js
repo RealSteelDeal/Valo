@@ -89,7 +89,7 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	expect(s.template).toBe('own_gk');
 	await expect.poll(() => db.set_logs.filter((x) => x.session === s.id).length).toBe(2); // nur Beinpresse, leere weggelassen
 	await expect(page.getByTestId('week-line')).toContainText('Kraft 1/2');
-	await expect(page.getByRole('listitem', { name: 'Di 1.: Kraft erledigt' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Di 1\.: Kraft erledigt/ })).toBeVisible();
 	// B15: Bearbeiten zeigt das Gewicht mit Komma wie die übrigen Eingaben
 	await page.goto(`/einheiten/bearbeiten?id=${s.id}`);
 	await startEditing(page);
@@ -383,9 +383,15 @@ test('iPhone-App: nach dem Nachtragen für heute entfällt die heutige Erinnerun
 	await expect.poll(async () => (await refs()).some((r) => r.startsWith('reminder|2026-11-30|'))).toBe(true);
 	await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Heute' }).click();
 	await expect(page.getByLabel('Routine')).toHaveValue('own_gk');
-	await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
 	await page.getByLabel('Datum und Startzeit').fill('2026-11-30T08:00');
 	await page.getByRole('button', { name: 'Weiter' }).click();
+	// Termin-Modell (B2, L-S02): nur eine zählende Kraft-Einheit (mit Arbeitssatz) erledigt den Kraft-Termin des Tages
+	await page.getByLabel('Gewicht Beinpresse Satz 1').fill('60');
+	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('12');
+	await page.getByLabel('Gewicht Beinpresse Satz 2').fill('60');
+	await page.getByLabel('Wiederholungen Beinpresse Satz 2').fill('12');
+	await page.locator('.shoulder').getByRole('radio', { name: '2', exact: true }).click();
+	await page.getByRole('radio', { name: /^6 – / }).click();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await expect(page).toHaveURL(/nachgetragen|bearbeiten\?id=/);
 	await expect.poll(async () => (await refs()).some((r) => r.startsWith('reminder|2026-11-30|'))).toBe(false);

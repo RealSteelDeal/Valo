@@ -122,18 +122,19 @@ export function buildEntries(data, outbox, catalog) {
 	const pendingIds = new Set(outbox.map((o) => o.client_id));
 
 	const setsBy = {};
-	for (const l of data.sets) {
+	// Ein unvollständiger Cache (`tl-stats` ohne Listen, z. B. nach dem Löschen anderswo) darf Start nicht anhalten
+	for (const l of data.sets || []) {
 		if (!exKey[l.exercise]) continue;
 		if (!setsBy[l.session]) setsBy[l.session] = [];
 		setsBy[l.session].push(setRow(exKey[l.exercise], l));
 	}
 	const cardioBy = {};
-	for (const c of data.cardio) {
+	for (const c of data.cardio || []) {
 		if (!cardioBy[c.session]) cardioBy[c.session] = [];
 		cardioBy[c.session].push(cardioRow(c));
 	}
 
-	const server = data.sessions
+	const server = (data.sessions || [])
 		.filter((s) => !s.client_id || !pendingIds.has(s.client_id))
 		.map((s) => ({
 			id: s.id,
@@ -156,7 +157,8 @@ export function buildEntries(data, outbox, catalog) {
 			cardio: cardioBy[s.id] || []
 		}));
 	// Gerade hochgeladene (recentUploads) zählen wie Server-Einheiten: Link und Anzeige ohne „wartet“.
-	const pending = outbox.map((o) => ({
+	// Einträge ohne `session` (fremder oder beschädigter Stand vor der Rückfrage beim Kontowechsel) überspringen
+	const pending = outbox.filter((o) => o?.session).map((o) => ({
 		id: o.uploadedAt && o.sessionId ? o.sessionId : o.client_id,
 		started: o.session.started,
 		name: o.session.title || tplById[o.tplId]?.name || tplByKey[o.tplKey]?.name || o.tplKey || fallbackName(o.session.kind),

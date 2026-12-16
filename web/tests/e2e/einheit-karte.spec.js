@@ -55,7 +55,7 @@ for (const width of [390, 360]) {
 	});
 }
 
-test('Menü ⋯: Hilfe, Verlauf und Notiz und Gewichtsschritt; „+“ mit Aufwärm- und Drop-Satz', async ({ page }) => {
+test('Menü ⋯: Hilfe, Verlauf und Notiz, Scheiben und Gewicht; „+“ mit Aufwärm- und Drop-Satz', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	await startRoutine(page);
@@ -66,10 +66,11 @@ test('Menü ⋯: Hilfe, Verlauf und Notiz und Gewichtsschritt; „+“ mit Aufw�
 	await cardMenu(page, 'Beinpresse', 'Hilfe zur Übung: Beinpresse');
 	await expect(page.getByRole('dialog', { name: 'Beinpresse' }).getByRole('heading', { name: "So geht's" })).toBeVisible();
 	await page.keyboard.press('Escape');
-	await cardMenu(page, 'Beinpresse', 'Kleinster Gewichtsschritt');
-	const hist = page.getByRole('dialog', { name: 'Beinpresse' });
-	await expect(hist.getByRole('heading', { name: 'Kleinster Gewichtsschritt' })).toBeInViewport();
-	await hist.getByRole('button', { name: 'Schließen' }).click();
+	// L-Z01 (B4): Scheiben und Gewichtsschritt im eigenen Sheet „Gewicht: <Übung>“
+	await cardMenu(page, 'Beinpresse', 'Scheiben und Gewicht');
+	const gear = page.getByRole('dialog', { name: 'Gewicht: Beinpresse' });
+	await expect(gear.getByText('Kleinster Gewichtsschritt')).toBeInViewport();
+	await gear.getByRole('button', { name: 'Schließen' }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 
 	// „+“: vor dem ersten Satz unter 20 kg geht nichts – kein Sheet ohne Handlung, sondern der Grund als Blase

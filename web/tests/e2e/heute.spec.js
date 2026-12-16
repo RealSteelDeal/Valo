@@ -410,6 +410,7 @@ test('Vergessene Einheit: Start nennt sie und wo man sie beendet', async ({ page
 	await page.evaluate(() => {
 		const s = JSON.parse(localStorage.getItem('tl-live'));
 		s.startedAt = new Date(Date.now() - 5 * 3600e3).toISOString();
+		s.touched = new Date(Date.now() - 5 * 3600e3 + 60e3).toISOString(); // letzte Eingabe (B1, liveGate)
 		s.plan = { ...(s.plan || {}), minutes: 60 };
 		localStorage.setItem('tl-live', JSON.stringify(s));
 	});

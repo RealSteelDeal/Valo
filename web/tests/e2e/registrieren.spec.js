@@ -62,7 +62,7 @@ test('F8 Link mit Code: Code aus der Adresse entfernt, Fehler erst nach dem Vers
 test('F8 Login: Zeile „Mit Einladungscode registrieren“, Code abtippen, falscher und abgelaufener Code, E-Mail vergeben', async ({ page }) => {
 	const db = await open(page, { emailTaken: 'Test@Example.at' });
 	await page.goto('/');
-	await expect(page.getByText('Noch kein Konto? Das gibt es nur mit Einladung', { exact: false })).toBeVisible();
+	await expect(page.getByText('Noch kein Konto? Den Code bekommst du von jemandem, der Valo nutzt.')).toBeVisible(); // L-T58/L-T59 (B2)
 	await page.getByRole('link', { name: 'Mit Einladungscode registrieren' }).click();
 	await expect(page).toHaveURL(/\/registrieren$/);
 	const code = page.getByLabel('Einladungscode');

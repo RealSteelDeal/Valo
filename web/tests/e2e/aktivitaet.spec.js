@@ -345,7 +345,7 @@ const ACTS = [
 test('Startseite: Art-Punkt am Tag, Ausdauer zählt Aktivitäten, ein geplanter Tag bleibt offen', async ({ page }) => {
 	const db = await setup(page, { preset: { activities: structuredClone(ACTS) } });
 	const days = page.locator('ol.days li');
-	await expect(days.nth(0)).toHaveAttribute('aria-label', /Mo 30\..*1 sonstige Aktivität/);
+	await expect(days.nth(0).locator('.dbtn')).toHaveAttribute('aria-label', /Mo 30\..*1 sonstige Aktivität/);
 	await expect(days.nth(0).locator('.tl-art-dot')).toBeVisible();
 	await expect(days.nth(0)).toHaveAttribute('data-kind', ''); // geplanter Krafttag gilt nicht als erledigt
 	await expect(days.nth(0).locator('.dm')).toHaveText('30');
@@ -365,7 +365,7 @@ test('Startseite: Art-Punkt am Tag, Ausdauer zählt Aktivitäten, ein geplanter 
 	await expect(page).toHaveURL(/\/koerper/);
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Start' }).click();
 	await expect(wline).toContainText('Ausdauer 75/'); // Laufen mittel 30 min zählt
-	await expect(days.nth(2)).toHaveAttribute('aria-label', /1 sonstige Aktivität/);
+	await expect(days.nth(2).locator('.dbtn')).toHaveAttribute('aria-label', /1 sonstige Aktivität/);
 	await page.context().setOffline(false);
 });
 

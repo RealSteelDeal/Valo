@@ -39,8 +39,8 @@ test('Mock wie Server: Protokoll nur über die Route, Einwilligung A nicht wider
 	expect(b.json.b).toMatchObject({ given: true, text: 'b1' });
 	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 16, source: 'settings' });
 	// Fassung 16 seit der Klarstellung „Wo“ (15. 12. 2026), 15 = verständlichere Texte (POLICY_VERSION in consent.js; 14 = laufende Einheit, 13 = Passkeys, 12 = Sicherung außerhalb, 11 = Melden, 10 = Monatsaufgabe, 9 = F8, 8 = ein Topf, 7 = EF-4,
-	// 6 = EF-3, 5 = EF-2, 4 = EF-1, 3 = F-E4): 0 und 16 ungültig, 14 veraltet
-	for (const [policy, code] of [[0, 'consent_policy'], [16, 'consent_policy'], [14, 'consent_policy_outdated']]) {
+	// 6 = EF-3, 5 = EF-2, 4 = EF-1, 3 = F-E4): 0 und 17 ungültig, 15 veraltet
+	for (const [policy, code] of [[0, 'consent_policy'], [17, 'consent_policy'], [15, 'consent_policy_outdated']]) {
 		const r = await call('/api/account/consent', 'POST', { kind: 'b', given: false, text: 'b1', policy, source: 'settings' });
 		expect(r.status).toBe(400);
 		expect(r.json.data.policy.code).toBe(code);

@@ -98,7 +98,7 @@
 				{#if why}<p id="gear-why" class="tl-bubble"><b class="tl-bubble-title">Wozu?</b>Danach richtet sich der Steigerungsvorschlag.</p>{/if}
 				<div class="stepchips" role="radiogroup" use:radioGroup={{ follow: false }} aria-labelledby="gear-step">
 					{#each STEP_CHOICES as c (c)}
-						<Chip glow={false} checked={step === c} label="{fmtKg(c)}\u00a0kg{c === DEFAULT_STEP ? ' (Standard)' : ''}" onclick={() => pickStep(c)}>{fmtKg(c)}</Chip>
+						<Chip glow={false} checked={step === c} label={`${fmtKg(c)}\u00a0kg${c === DEFAULT_STEP ? ' (Standard)' : ''}`} onclick={() => pickStep(c)}>{fmtKg(c)}</Chip>
 					{/each}
 				</div>
 				<p class="mute">Steckgewicht oder Hantelsprung am Gerät.</p>

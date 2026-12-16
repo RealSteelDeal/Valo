@@ -332,14 +332,15 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	const bp = item(page, 'Beinpresse');
 	await expect(bp.locator('.platebtn')).toHaveCount(0); // nicht eingerichtet: Karte bleibt ruhig
 
-	await cardMenu(page, 'Beinpresse', 'Verlauf und Notiz');
-	const hist = page.getByRole('dialog', { name: 'Beinpresse' });
-	await hist.getByRole('switch', { name: 'Mit Scheiben beladen' }).check();
+	// L-Z01 (B4): Sheet „Gewicht: <Übung>“ aus dem ⋯-Menü
+	await cardMenu(page, 'Beinpresse', 'Scheiben und Gewicht');
+	const gear = page.getByRole('dialog', { name: 'Gewicht: Beinpresse' });
+	await gear.getByRole('radio', { name: 'Scheiben' }).click();
 	await expect.poll(() => db.patches.some((p) => p.plates?.ex?.bp)).toBe(true);
-	await hist.getByRole('textbox', { name: 'Leergewicht Beinpresse' }).fill('0');
-	await hist.getByRole('textbox', { name: 'Leergewicht Beinpresse' }).press('Enter');
+	await gear.getByRole('textbox', { name: 'Leergewicht Beinpresse' }).fill('0');
+	await gear.getByRole('textbox', { name: 'Leergewicht Beinpresse' }).press('Enter');
 	await expect.poll(() => db.user.plates?.ex?.bp?.base).toBe(0);
-	await hist.getByRole('button', { name: 'Schließen' }).click();
+	await gear.getByRole('button', { name: 'Schließen' }).click();
 
 	await expect(bp.locator('.platebtn')).toHaveText('Je Seite 25 + 5');
 	await bp.locator('.platebtn').click();
@@ -356,9 +357,9 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	offline = true;
 	await context.setOffline(true);
 	const lz = item(page, 'Latzug');
-	await cardMenu(page, 'Latzug', 'Verlauf und Notiz');
-	await page.getByRole('dialog', { name: /Latzug/ }).getByRole('switch', { name: 'Mit Scheiben beladen' }).check();
-	await page.getByRole('dialog', { name: /Latzug/ }).getByRole('button', { name: 'Schließen' }).click();
+	await cardMenu(page, 'Latzug', 'Scheiben und Gewicht');
+	await page.getByRole('dialog', { name: /^Gewicht: Latzug/ }).getByRole('radio', { name: 'Scheiben' }).click();
+	await page.getByRole('dialog', { name: /^Gewicht: Latzug/ }).getByRole('button', { name: 'Schließen' }).click();
 	await expect(lz.locator('.platebtn')).toBeVisible();
 	expect(db.user.plates.ex.lz).toBeUndefined();
 	offline = false;
@@ -496,11 +497,12 @@ test('Kleinster Gewichtsschritt: am Kabel erst Wdh, mit 1,25 kg Schritt dann 16,
 	await hint.getByRole('button', { name: /^Warum: Erst mehr Wdh/ }).click();
 	await expect(hint.locator('.tl-bubble')).toHaveText('Der kleinste Schritt (2,5 kg) wäre +17 % – erst Wdh steigern');
 
-	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Verlauf und Notiz');
-	const hist = page.getByRole('dialog', { name: 'Bizeps-Curls am Kabel' });
+	// L-Z01 (B4): Sheet „Gewicht: <Übung>“ aus dem ⋯-Menü
+	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Scheiben und Gewicht');
+	const hist = page.getByRole('dialog', { name: 'Gewicht: Bizeps-Curls am Kabel' });
 	const chips = hist.getByRole('radiogroup', { name: 'Kleinster Gewichtsschritt' });
 	await expect(chips.getByRole('radio', { name: '2,5 kg (Standard)' })).toHaveAttribute('aria-checked', 'true');
-	await expect(hist).toContainText('Steckgewicht oder Hantelsprung am Gerät. Danach richtet sich der Steigerungsvorschlag.');
+	await expect(hist).toContainText('Steckgewicht oder Hantelsprung am Gerät.');
 	await chips.getByRole('radio', { name: '1,25 kg' }).click();
 	await expect(chips.getByRole('radio', { name: '1,25 kg' })).toHaveAttribute('aria-checked', 'true');
 	await expect.poll(() => db.patches.some((p) => p.load_steps?.bi === 1.25)).toBe(true);
@@ -516,9 +518,9 @@ test('Kleinster Gewichtsschritt: am Kabel erst Wdh, mit 1,25 kg Schritt dann 16,
 	await expect(page.locator('[aria-label="Gewicht Bizeps-Curls am Kabel"]')).toHaveValue('16,25');
 
 	// Mit Scheiben: Text statt Auswahl
-	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Verlauf und Notiz');
-	await hist.getByRole('switch', { name: 'Mit Scheiben beladen' }).check();
-	await expect(hist).toContainText('Schritt aus den Scheiben: 2,5 kg (2 × 1,25)');
+	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Scheiben und Gewicht');
+	await hist.getByRole('radio', { name: 'Scheiben' }).click();
+	await expect(hist.locator('[data-gear-step]')).toContainText('Kleinster Schritt: 2,5');
 	await expect(hist.getByRole('radiogroup', { name: 'Kleinster Gewichtsschritt' })).toHaveCount(0);
 });
 
@@ -527,8 +529,8 @@ test('Drop-Satz im kleinsten Gewichtsschritt der Übung: eigener Schritt 7 kg �
 	await login(page);
 	await startAt(page, 'Bizeps-Curls am Kabel');
 	const bi = item(page, 'Bizeps-Curls am Kabel');
-	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Verlauf und Notiz');
-	const hist = page.getByRole('dialog', { name: 'Bizeps-Curls am Kabel' });
+	await cardMenu(page, 'Bizeps-Curls am Kabel', 'Scheiben und Gewicht');
+	const hist = page.getByRole('dialog', { name: 'Gewicht: Bizeps-Curls am Kabel' });
 	await hist.getByRole('radiogroup', { name: 'Kleinster Gewichtsschritt' }).getByRole('radio', { name: '7 kg' }).click();
 	await expect.poll(() => db.patches.some((p) => p.load_steps?.bi === 7)).toBe(true);
 	await hist.getByRole('button', { name: 'Schließen' }).click();

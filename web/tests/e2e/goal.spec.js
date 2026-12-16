@@ -46,6 +46,7 @@ test('Startseite: genau die heute geplante Routine ist markiert, Wochentage trag
 	const marked = page.locator('.today-card');
 	await expect(marked).toHaveCount(1);
 	await expect(marked).toContainText('Mittwoch · Ausdauer');
-	await expect(page.locator('.days li.today')).toHaveAttribute('title', /: Mittwoch · Ausdauer, 07:30$/);
-	await expect(page.locator('.days li[title]')).toHaveCount(1);
+	// Seit dem Tag-Sheet (B2, L-S01) trägt der Knopf des Tages den Plan im Namen (kein title am Tag mehr)
+	await expect(page.locator('.days li.today .dbtn')).toHaveAttribute('aria-label', /geplant Mittwoch · Ausdauer, 07:30$/);
+	await expect(page.locator('.days li .dbtn[aria-label*="geplant"]')).toHaveCount(1);
 });

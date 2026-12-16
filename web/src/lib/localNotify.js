@@ -263,7 +263,7 @@ async function doRefresh(now) {
 	// Outbox erst nach dem Abruf lesen: Ein währenddessen fertiger Upload storniert seinen Hinweis gleich (A17)
 	const outbox = readOutbox();
 	const live = store.get('tl-live', null);
-	const waiting = new Set(outbox.map((o) => `upload|${o.session.started}`));
+	const waiting = new Set(outbox.filter((o) => o?.session).map((o) => `upload|${o.session.started}`));
 	if (live?.startedAt) waiting.add(`upload|${live.startedAt}`); // laufende Einheit: Hinweis bleibt
 	const reg = store.get(REGISTRY, {});
 	for (const r of Object.keys(reg).filter((r) => r.startsWith('upload|') && !waiting.has(r))) await localCancel(r);
