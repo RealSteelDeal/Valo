@@ -2,7 +2,8 @@
 // Abschluss eines Schritts. Jeder Schritt wiegt so viel wie seine geschätzte Arbeitszeit (G), damit 20 min
 // Ausdauer mehr zählen als eine Checkliste. Innerhalb eines Schritts zählen erfasste Arbeitssätze (Aufwärm- und
 // Drop-Sätze nie, sie liegen nicht in s.sets), Häkchen und die gelaufene Zeit eines Timers.
-// Weggelassene Blöcke (s.skip) fallen aus Zähler und Nenner, ein gekürzter Plan zählt mit seinen Werten.
+// Weggelassene Blöcke und Übungen (s.skip je Block- bzw. Item-ID) fallen aus Zähler und Nenner, ein gekürzter Plan
+// zählt mit seinen Werten.
 
 import { setSeconds } from './routine.js';
 
@@ -40,11 +41,13 @@ export function sessionProgress(steps, s = {}, now = Date.now()) {
 	const sets = { done: 0, total: 0 };
 	const mins = { done: 0, total: 0 };
 	const out = steps.map((st) => {
-		const skipped = !!s.skip?.[st.blockId];
+		// Block weggelassen oder jede Übung des Schritts „Heute weglassen“ (L-E11, s.skip[itemId])
+		const skipped = !!s.skip?.[st.blockId] || (st.items.length > 0 && st.items.every((it) => s.skip?.[it.id]));
 		if (skipped) return { id: st.id, weight: 0, frac: 0, done: false, skipped };
 		let w = 0;
 		let f = 0;
 		for (const it of st.items) {
+			if (s.skip?.[it.id]) continue;
 			const iw = itemWeight(it, s);
 			w += iw;
 			f += iw * itemFraction(it, s, now);

@@ -64,7 +64,7 @@ export function startSession(routine, catalog, phaseKey = 'a', { budget = null }
 	if (budget > 0) {
 		const cut = cutPlan(plan.blocks, budget);
 		plan.blocks = cut.blocks;
-		plan.budget = { minutes: budget, from: Math.round(cut.before / 60), to: Math.round(cut.after / 60), changes: cut.changes.map(changeText), skip: Object.keys(cut.skip) };
+		plan.budget = { minutes: budget, from: Math.round(cut.before / 60), to: Math.round(cut.after / 60), changes: cut.changes.map(changeText), cut: new Set(cut.changes.flatMap((c) => c.itemIds || [])).size, skip: Object.keys(cut.skip) };
 		skip = cut.skip;
 	}
 	const startedAt = new Date().toISOString();

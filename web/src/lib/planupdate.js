@@ -1162,6 +1162,8 @@ function editState(form, e) {
 	if (i < 0) return 'stale';
 	const it = b.items[i];
 	if (e.type === 'sets') return same(it.sets, e.to) ? 'to' : same(it.sets, e.from) ? 'from' : 'stale';
+	// gewählte Pause aus der Einheit (L-E12)
+	if (e.type === 'rest') return same(it.rest, e.to) ? 'to' : same(it.rest || 0, e.from) ? 'from' : 'stale';
 	if (e.type === 'swap') return it.exercise === e.to ? 'to' : it.exercise === e.from ? 'from' : 'stale';
 	if (e.type === 'link') {
 		const n = b.items[i + 1];
@@ -1198,6 +1200,7 @@ function doEdit(form, e) {
 		const i = b.items.findIndex((it) => it.id === e.itemId);
 		const it = b.items[i];
 		if (e.type === 'sets') it.sets = String(e.to);
+		else if (e.type === 'rest') it.rest = String(e.to);
 		else if (e.type === 'swap') {
 			it.exercise = e.to;
 			if (e.reps) Object.assign(it, { repsFrom: e.reps.from, repsTo: e.reps.to });

@@ -61,10 +61,17 @@
 	import ControlSheet from './ControlSheet.svelte';
 	import MoreSheet from './MoreSheet.svelte';
 	import PlusSheet from './PlusSheet.svelte';
+	import RemoveSheet from './RemoveSheet.svelte';
+	import { isOwnRoutine } from '$lib/planentry.js';
+	import { saveRoutineChanges } from '$lib/planActions.js';
+	import { readConsent, bAllowed } from '$lib/consent.js';
+	import { failReason } from '$lib/safeSend.js';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
 	import { cardLine, nextSet, lastLabel, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
 	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions } from '$lib/swap.js';
+	import { homeAvailable } from '$lib/gear.js';
+	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate } from '$lib/liveEdit.js';
 	import { loadLabel, loadUnit, defaultStepFor, loadRefOf } from '$lib/loadRef.js';
 	import { suspiciousSet } from '$lib/suspicious.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
@@ -168,7 +175,9 @@
 	const ovRows = $derived(steps.map((st, i) => {
 		const sets = st.items.filter((x) => x.type === 'sets');
 		const pr = prog.steps[i];
-		const sub = [crumbName(st, titleOf(st)), sets.length ? `${sets.reduce((a, x) => a + setsOf(x).length, 0)}/${sets.reduce((a, x) => a + x.sets, 0)} Sätze` : '', pr.skipped ? 'weggelassen' : stepDone(st) ? 'erledigt' : ''].filter(Boolean).join(' · ');
+		const live = sets.filter((x) => !dropped(x));
+		const off = st.items.length - st.items.filter((x) => !dropped(x)).length;
+		const sub = [crumbName(st, titleOf(st)), live.length ? `${live.reduce((a, x) => a + setsOf(x).length, 0)}/${live.reduce((a, x) => a + x.sets, 0)} Sätze` : '', pr.skipped ? 'weggelassen' : off ? `${off} weggelassen` : '', !pr.skipped && stepDone(st) ? 'erledigt' : ''].filter(Boolean).join(' · ');
 		const j = pr.skipped ? -1 : prog.steps.findIndex((x, k) => k > i && !x.skipped);
 		return {
 			id: st.id,
@@ -258,7 +267,8 @@
 		const tracking = trackingOf(alt);
 		return { ...it, key: alt.key, name: alt.name, hint: alt.hint || '', tracking, reps: swapReps(it, tracking), alternatives, swappedFrom: { key: it.key, name: it.name, reps: it.reps, tracking: it.tracking } };
 	}
-	const blocks = $derived(plan ? withExtras(plan.blocks, s.extra || []).map((b) => ({ ...b, items: b.items.map(applySwap) })) : []);
+	// Hinzugefügte Übungen (L-E09) und spontaner Wechsel (L-E13) liegen über der Plan-Kopie (liveEdit.js)
+	const blocks = $derived(plan ? withPairs(withAdded(withExtras(plan.blocks, s.extra || []), s.added, exByKey), s.pairs).map((b) => ({ ...b, items: b.items.map(applySwap) })) : []);
 	const items = $derived(blocks.flatMap((b) => b.items));
 	const steps = $derived(buildSteps(blocks));
 	const stepIdx = $derived(s ? Math.min(Math.max(0, s.step ?? 0), Math.max(0, steps.length - 1)) : 0);
@@ -335,8 +345,10 @@
 		closeRun(t, at);
 	}
 	const skipped = (blockId) => !!s?.skip?.[blockId];
+	// L-E11: einzelne Übung „Heute weglassen“ (s.skip je Item-ID, nur solange kein Arbeitssatz erfasst ist)
+	const dropped = (it) => !!s?.skip?.[it.id];
 	const isDone = (it) =>
-		skipped(it.block) ? true : it.type === 'sets' ? setsOf(it).length >= it.sets : it.type === 'check' ? !!s.checks[it.id] : !!s.checks[it.id] || timerLeft(timer(it), now) <= 0;
+		skipped(it.block) || dropped(it) ? true : it.type === 'sets' ? setsOf(it).length >= it.sets : it.type === 'check' ? !!s.checks[it.id] : !!s.checks[it.id] || timerLeft(timer(it), now) <= 0;
 	const stepDone = (st) => !!st && st.items.every(isDone);
 	// Offene Schritte beim Beenden beim Namen nennen statt Items zu zählen (Haken und Timer sind keine Übungen; UX-Prüfung E10)
 	// Name beginnt mit dem sichtbaren „Satz n“ und nennt danach, was auf dem Knopf steht (WCAG 2.5.3)
@@ -560,7 +572,7 @@
 	const lineOf = (it) => cardLine({ ask: askable(it), hint: hintFor(it), tip: tipOn(it) });
 	const flagOf = (it) => (exByKey[it.key] ? exerciseFlag(exByKey[it.key], coachV) : null);
 	// Nur der nächste Satz in Supersatz-Reihenfolge trägt „antippen“ und den betonten Rahmen
-	const nextUp = $derived(s && cur ? nextSet(cur.items.filter((x) => x.type === 'sets' && !skipped(x.block)), (x) => setsOf(x).length) : null);
+	const nextUp = $derived(s && cur ? nextSet(cur.items.filter((x) => x.type === 'sets' && !skipped(x.block) && !dropped(x)), (x) => setsOf(x).length) : null);
 	const UNIT = { kg: 'kg', reps: 'Wdh', sec: 's' };
 	const plusOf = (it) => plusOptions({ tracking: it.tracking, warm: s.inputs[it.key] ? warmPlan(it, s.inputs[it.key]) : [], kg: num(s.inputs[it.key]?.kg), work: setsOf(it).length, warmed: warmOf(it).length });
 	function openPlus(it) {
@@ -586,12 +598,88 @@
 		closeToast();
 		moreFor = it;
 	}
+	// L-E11: „Heute weglassen“ (nur ohne Arbeitssatz); Vorbereitung zeigt vorher dieselbe Warnung wie am Block
+	const prepItem = (it) => blocks.find((b) => b.id === it.block)?.type === 'check';
+	const prepWarnText = (it) => `${blocks.find((b) => b.id === it.block)?.name || it.name} fällt heute weg. Sie steht in deinem Plan, weil sie dich auf die Übungen vorbereitet – wenn es zeitlich geht, lieber kurz machen.`;
+	const canDrop = (it) => !dropped(it) && !setsOf(it).some(isWork) && !s.checks[it.id];
+	function dropItem(it) {
+		moreFor = null;
+		if (!canDrop(it)) return;
+		const i = stepIndexOf(it);
+		const was = stepDone(steps[i]);
+		if (!s.skip) s.skip = {};
+		s.skip[it.id] = true;
+		persist();
+		showToast(`${shortName(it.name)} heute weggelassen`, () => undrop(it));
+		startTransition(i, was);
+	}
+	function undrop(it) {
+		if (!s.skip?.[it.id]) return;
+		delete s.skip[it.id];
+		celebrated.delete(steps[stepIndexOf(it)]?.id);
+		persist();
+	}
+	// L-E11: „Nicht mehr in meinen Routinen“ – entfernen bzw. ersetzen in allen eigenen Routinen (nur mit Netz, M-06)
+	let removeFor = $state(null); // { it, name, routines, suggestions, dislike, disliked }
+	const keepRemove = holder();
+	const removeView = $derived(keepRemove(removeFor));
+	let removeBusy = $state(false);
+	let removeErr = $state('');
+	const ownWith = (key) => routines(catalog.templates).filter(isOwnRoutine).map((r) => ({ r, hits: r.blocks.flatMap((b) => (b.items || []).filter((x) => x.exercise === key).map((x) => ({ blockId: b.id, itemId: x.id }))) })).filter((x) => x.hits.length);
+	function openRemove(it) {
+		moreFor = null;
+		const key = (it.swappedFrom ?? it).key;
+		const sug = suggestFor(it.swappedFrom ? { ...it, key } : it).list.map((x) => ({ key: x.ex.key, name: x.ex.name }));
+		const dislike = coach.locked() ? 'locked' : bAllowed(readConsent(), legacyAccount()) ? 'ok' : 'consent';
+		removeErr = '';
+		removeFor = { it, key, name: shortName(exByKey[key]?.name || it.name), routines: ownWith(key).map((x) => ({ name: x.r.name })), suggestions: sug, dislike, disliked: !!coachV?.prefs?.dislikes?.includes(key) };
+	}
+	async function saveRemove({ mode, to, dislike }) {
+		const { it, key } = removeFor;
+		removeBusy = true;
+		removeErr = '';
+		const undos = [];
+		try {
+			for (const { r, hits } of ownWith(key)) {
+				const edits = hits.map((h) => (mode === 'replace' ? { type: 'swap', blockId: h.blockId, itemId: h.itemId, from: key, to } : { type: 'remove', blockId: h.blockId, itemId: h.itemId, from: key }));
+				// Stand am Server zählt (die Änderungen prüfen ihren Ausgangswert), nicht das `updated` des Katalogs im Gerät
+				const res = await saveRoutineChanges({ ...r, updated: '' }, [{ key: `out:${r.id}`, routineId: r.id, edits }], { templates: catalog.templates, exercises: catalog.exercises });
+				if (res.ok) undos.push(res.undo);
+				else if (res.reason === 'draft') throw new Error(`„${r.name}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`);
+				else if (res.reason === 'invalid') throw new Error(`„${r.name}“ wäre danach leer – die Routine im Plan bearbeiten.`);
+			}
+			if (dislike) {
+				const before = $state.snapshot(coachV) || {};
+				const c = { ...before, prefs: { ...(before.prefs || {}), dislikes: [...new Set([...(before.prefs?.dislikes || []), key])] } };
+				coach.set(c);
+				undos.push(async () => coach.set(before));
+			}
+		} catch (e) {
+			removeBusy = false;
+			removeErr = failReason(e);
+			for (const u of undos.reverse()) await u().catch(() => {});
+			return;
+		}
+		removeBusy = false;
+		removeFor = null;
+		// Heute gleich mit (G): ersetzen tauscht ohne erfassten Satz, sonst „Heute weglassen“
+		const today = mode === 'replace' && to && !setsOf(it).length ? 'swap' : mode !== 'none' && canDrop(it) ? 'drop' : '';
+		if (today === 'swap') swap(it, to);
+		else if (today === 'drop') { if (!s.skip) s.skip = {}; s.skip[it.id] = true; persist(); }
+		const n = undos.length - (dislike ? 1 : 0);
+		showToast(mode === 'none' ? 'Steht unter „Lieber nicht“' : `${n === 1 ? 'Aus 1 Routine' : `Aus ${n} Routinen`} ${mode === 'replace' ? 'ersetzt' : 'entfernt'}`, async () => {
+			if (today === 'swap') swap(it, null);
+			else if (today === 'drop') undrop(it);
+			for (const u of undos.reverse()) await u().catch(() => {});
+		});
+	}
 	function moreHelp(it) {
 		moreFor = null;
 		openHelp(it, exByKey[it.key]);
 	}
 	// Der Hinweis eines Blocks (z. B. die Supersatz-Erklärung) als Text nur im ersten Schritt des Blocks (E8), in späteren
 	// Schritten (und unter 390 px) über den Info-Knopf an der Zeile darüber; „<Übung>: 30 s je Seite.“ steht an der Übung.
+	const lastOfSetsBlock = $derived(!!cur && cur.kind === 'sets' && !skipped(cur.blockId) && steps[stepIdx + 1]?.blockId !== cur.blockId);
 	const firstOfBlock = (i) => i === 0 || steps[i - 1]?.blockId !== steps[i]?.blockId;
 	const blockNames = (id) => steps.filter((x) => x.blockId === id).flatMap((x) => x.items.flatMap((i) => [i.name, i.swappedFrom?.name]));
 	const hintParts = $derived(cur ? blockHintParts(cur.hint, blockNames(cur.blockId)) : { rest: '', sides: new Set() });
@@ -632,7 +720,7 @@
 	const REMIND_MS = 30000; // zweiter Ton im Zustand „vorbei“ (G)
 	const restPre = $derived(restLeft > 0 && restLeft <= REST_PRE_SEC);
 	// Alles erledigt (L-E01, L-E23 Zustand 3): Panel „Geschafft“ mit der einzigen Hauptaktion „Einheit beenden“
-	const allDone = $derived(!!s && !s.ended && steps.length > 0 && steps.every(stepDone) && steps.some((st) => st.items.some((it) => !skipped(it.block))));
+	const allDone = $derived(!!s && !s.ended && steps.length > 0 && steps.every(stepDone) && steps.some((st) => st.items.some((it) => !skipped(it.block) && !dropped(it))));
 	const restMode = $derived(!s || s.ended ? null : restLeft > 0 ? (restPre ? 'pre' : 'run') : allDone ? 'done' : restOver ? 'over' : null);
 	const restShown = $derived(!!restMode);
 	// Übergangs-Pause nach einem fertigen Schritt läuft (Panel mit „Gleich: …“)
@@ -673,9 +761,16 @@
 	// Nach der Pause geht es in der eigenen Supersatz-Gruppe weiter, sonst mit der nächsten offenen Übung.
 
 
-	/** key = beliebige Katalogübung oder (null) zurück zur Übung aus dem Plan. Nur ohne erfasste Sätze. */
+	/**
+	 * key = beliebige Katalogübung oder (null) zurück zur Übung aus dem Plan. Mit erfassten Sätzen (L-E09) fragt das
+	 * Sheet erst: die Sätze bleiben bei der alten Übung, die neue übernimmt die offenen (`s.added` mit `from`).
+	 */
 	function swap(it, key) {
-		if (setsOf(it).length) return;
+		if (setsOf(it).length) {
+			if (key && exByKey[key]) swapAsk = { it, key, n: setsOf(it).length };
+			swapFor = null;
+			return;
+		}
 		if (!s.swaps) s.swaps = {};
 		const plan = it.swappedFrom ?? it;
 		if (key && key !== plan.key) {
@@ -689,14 +784,102 @@
 		persist();
 		swapFor = null;
 	}
-	function openSwap(it) {
+	// L-E39: „Heute ohne Studio“ gilt bis zum Ende der Einheit (s.home, flüchtig), das Profil bleibt unverändert
+	const homeAvail = $derived(homeAvailable(coachV));
+	function suggestFor(it) {
 		const entries = knownEntries(cachedStatsData(), catalog);
-		recent = recentKeys(entries);
 		const plan = it.swappedFrom ?? it;
 		// Alle Übungen der Einheit (auch die laufende, schon getauschte) fallen heraus (G); gesperrtes Profil: keine Vorschläge
 		const inSession = items.map((x) => x.key).filter(Boolean);
-		swapList = swapSuggestions(exByKey[plan.key], { exercises: catalog.exercises, coach: coachV, entries, now: new Date(), legacy: legacyAccount(), exclude: inSession, locked: coach.locked() });
+		return swapSuggestions(exByKey[plan.key], { exercises: catalog.exercises, coach: coachV, entries, now: new Date(), legacy: legacyAccount(), exclude: inSession, locked: coach.locked(), ...(s.home ? { avail: homeAvail } : {}) });
+	}
+	function openSwap(it) {
+		recent = recentKeys(knownEntries(cachedStatsData(), catalog));
+		swapList = suggestFor(it);
 		swapFor = it;
+	}
+	function setHome(on) {
+		s.home = on;
+		persist();
+		if (swapFor) swapList = suggestFor(swapFor);
+	}
+	// Tausch nach dem ersten Satz (L-E09): Rückfrage im Sheet, dann neue Übung für die offenen Sätze direkt dahinter
+	let swapAsk = $state(null); // { it, key, n }
+	const keepSwapAsk = holder();
+	const swapAskView = $derived(keepSwapAsk(swapAsk));
+	function swapRest() {
+		const { it, key, n } = swapAsk;
+		swapAsk = null;
+		const ex = exByKey[key];
+		if (!ex) return;
+		if (!s.added) s.added = {};
+		const id = addedId(s.added);
+		s.added[id] = splitEntry(it, ex, n);
+		const ni = items.find((x) => x.id === id);
+		if (ni) ensureInput(ni.key, ni.reps, ni.tracking);
+		persist();
+		const i = steps.findIndex((st) => st.items.some((x) => x.id === id));
+		if (i >= 0 && i !== stepIdx) go(i);
+		showToast(`Weiter mit ${shortName(ex.name)}`, () => { delete s.added[id]; persist(); });
+	}
+	// L-E09: Übung hinzufügen – als neuer Schritt nach dem aktuellen, im aktuellen bzw. nächsten Kraft-Block
+	let addOpen = $state(false);
+	function addTarget() {
+		const isSetsBlock = (b) => b?.type === 'sets' || (!b?.type && b?.items.some((x) => x.type === 'sets'));
+		const cb = blocks.find((b) => b.id === cur?.blockId);
+		if (cur && isSetsBlock(cb)) return { block: cb.id, after: cur.items.at(-1).id };
+		const at = blocks.indexOf(cb);
+		const next = blocks.find((b, i) => i > at && isSetsBlock(b));
+		if (next) return { block: next.id, after: '' };
+		const prev = [...blocks].reverse().find(isSetsBlock);
+		if (prev) return { block: prev.id, after: prev.items.at(-1)?.id || '' };
+		return cb ? { block: cb.id, after: cur.items.at(-1).id } : null;
+	}
+	function openAdd() {
+		recent = recentKeys(knownEntries(cachedStatsData(), catalog));
+		overview = false;
+		addOpen = true;
+	}
+	function addExercise(key) {
+		addOpen = false;
+		const ex = exByKey[key];
+		const t = addTarget();
+		if (!ex || !t) return;
+		if (!s.added) s.added = {};
+		const id = addedId(s.added);
+		s.added[id] = addEntry(ex, t);
+		const ni = items.find((x) => x.id === id);
+		if (ni) ensureInput(ni.key, ni.reps, ni.tracking);
+		persist();
+		const i = steps.findIndex((st) => st.items.some((x) => x.id === id));
+		if (i >= 0) go(i);
+		showToast(`${shortName(ex.name)} hinzugefügt`, () => {
+			delete s.added[id];
+			if (s.sets[id]) delete s.sets[id];
+			s.step = Math.min(stepIdx, steps.length - 1);
+			persist();
+		});
+	}
+	// L-E13: mit der nächsten Übung im Wechsel (nur diese Einheit), Pausen wie im Supersatz
+	function pairNext(it) {
+		const n = pairCandidate(items, it);
+		moreFor = null;
+		if (!n) return;
+		if (!s.pairs) s.pairs = {};
+		s.pairs[it.id] = n.id;
+		persist();
+		const i = steps.findIndex((st) => st.items.some((x) => x.id === it.id));
+		if (i >= 0 && i !== stepIdx) go(i);
+		showToast(`${shortName(it.name)} und ${shortName(n.name)} im Wechsel`, () => { delete s.pairs[it.id]; persist(); });
+	}
+	function unpair(it) {
+		moreFor = null;
+		const a = it.paired ? it.id : it.pairedWith;
+		if (!a || !s.pairs?.[a]) return;
+		const was = s.pairs[a];
+		delete s.pairs[a];
+		persist();
+		showToast('Wechsel aufgehoben', () => { s.pairs[a] = was; persist(); });
 	}
 	const swapBase = (it) => (it.swappedFrom ? { name: it.swappedFrom.name, alternatives: it.alternatives } : { name: it.name, alternatives: it.alternatives });
 	const dropText = (d, tracking) => formatSet(d, tracking).replace(/[\s\u00a0]kg(?=[\s\u00a0]×)/, '');
@@ -951,11 +1134,13 @@
 			setToastAt = toasts.current?.at ?? null;
 			placeToast();
 			setFx(it, i, e, feier);
-			if (restDue(items.filter((x) => !skipped(x.block)), it, list.length, isDone)) {
+			if (restDue(items.filter((x) => !skipped(x.block) && !dropped(x)), it, list.length, isDone)) {
 				const next = nextAfterRest(items, it, isDone);
 				// Text der Mitteilung gemerkt: ±15 s plant sie mit demselben Text neu (Korrektur A21)
 				const body = next ? `Weiter mit ${shortName(next.name)}.` : 'Zeit für den nächsten Satz.';
-				s.rest = { until: Date.now() + it.rest * 1000, total: it.rest, body, title: restTitle(restCount++), ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}`, from: next.id } : {}) };
+				// L-E12: mit −15/+15 s gewählte Pause gilt für die weiteren Sätze dieser Übung (`of`: Übung mit der Pause)
+				const sec = restOf(it, s.restSel);
+				s.rest = { until: Date.now() + sec * 1000, total: sec, of: it.id, body, title: restTitle(restCount++), ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}`, from: next.id } : {}) };
 				schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title, body, url: '/einheit' });
 			} else if (isDone(it)) startTransition(stepIndexOf(it), was, feier);
 		}
@@ -1208,6 +1393,10 @@
 		if (!s.rest) return;
 		s.rest.until = Math.max(Date.now() + 1000, s.rest.until + sec * 1000);
 		s.rest.total = Math.max(1, s.rest.total + sec);
+		if (s.rest.of && !s.rest.step) {
+			if (!s.restSel) s.restSel = {};
+			s.restSel[s.rest.of] = s.rest.total;
+		}
 		persist();
 		schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title || restTitle(), body: s.rest.body || (s.rest.step && s.rest.next ? `Weiter mit ${s.rest.next}.` : 'Zeit für den nächsten Satz.'), url: '/einheit' });
 	}
@@ -1354,7 +1543,7 @@
 	}
 	const loggedSets = $derived(s ? Object.values(s.sets).reduce((a, l) => a + l.length, 0) : 0);
 	// Abschluss (N19): Kennzahlenzeile „64 min · 21/21 Sätze · Ausdauer 20 min“, Notiz als Akkordeon, feste Leiste
-	const plannedSets = $derived(s ? items.filter((it) => it.type === 'sets' && !skipped(it.block)).reduce((a, it) => a + it.sets, 0) : 0);
+	const plannedSets = $derived(s ? items.filter((it) => it.type === 'sets' && !skipped(it.block) && !dropped(it)).reduce((a, it) => a + it.sets, 0) : 0);
 	const finKpis = $derived.by(() => {
 		if (!s?.ended) return [];
 		const z2 = Math.round(sections.filter((x) => !skipped(x.block)).reduce((a, x) => a + partMinutes(x.id), 0)); // Ausdauer: alle Cardio-Teile
@@ -1441,7 +1630,7 @@
 				duration_min: Math.min(LIMIT.minutes, Math.round(elapsed / 60)),
 				volume_kg: Math.round(volume),
 				rpe: Number(s.fin.rpe) || 0,
-				sets_planned: items.filter((it) => it.type === 'sets' && !skipped(it.block)).reduce((a, it) => a + it.sets, 0),
+				sets_planned: items.filter((it) => it.type === 'sets' && !skipped(it.block) && !dropped(it)).reduce((a, it) => a + it.sets, 0),
 				shoulder: s.fin.shoulder == null ? 0 : Math.round(num(s.fin.shoulder)),
 				shoulder_none: s.fin.shoulder == null,
 				note: String(s.fin.note).slice(0, 1000),
@@ -1730,7 +1919,7 @@
 					{@const isSets = it.type === 'sets'}
 					{@const flag = isSets ? flagOf(it) : null}
 					{@const dh = it.type === 'check' && !it.hold && it.reps ? dosedHint(`${it.sets} × ${it.reps}`, it.hint) : { side: false, hint: it.hint }}
-					<article class="it" class:ok={isDone(it)} class:sc={isSets} data-g={it.group} data-type={it.type}>
+					<article class="it" class:ok={isDone(it)} class:sc={isSets} class:dropped={dropped(it)} data-g={it.group} data-type={it.type}>
 						<div class="head">
 							{#if it.group && cur.group}<span class="tag"><span class="sr-only">Supersatz{' '}</span>{it.group}</span>{/if}
 							<div class="ttl2">
@@ -1753,18 +1942,24 @@
 								{@const dev = s.fin.parts[it.id].device}
 								{@const withImage = !!activityThumb(dev)}
 								<ActivityThumb key={dev} label={activityLabel(dev)} help="Hilfe zu {it.name}" onopen={withImage || !outdoorItem(it) ? () => openHelp(it, ex, withImage ? dev : '') : null} />
-							{:else if !isSets && !outdoorItem(it)}<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => openHelp(it, ex)}><Info /></button>{/if}
-							{#if isSets && !setsOf(it).length}
+							{:else if it.type === 'timer' && !outdoorItem(it)}<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => openHelp(it, ex)}><Info /></button>{/if}
+							<!-- L-E09: Tauschen bis zum letzten Satz; nach Satz 1 übernimmt die neue Übung die offenen Sätze -->
+							{#if isSets && !isDone(it)}
 								<button class="info swapbtn" aria-label="Alternative für {it.name}" onclick={() => openSwap(it)}><ArrowLeftRight /></button>
 							{/if}
-							{#if isSets}
-								<!-- Hilfe, Verlauf und Notiz, Scheiben, Gewichtsschritt einen Tipp tiefer (N18) -->
+							{#if isSets || it.type === 'check'}
+								<!-- Hilfe, Verlauf und Notiz, Scheiben, Gewichtsschritt, Wechsel, Weglassen einen Tipp tiefer (N18) -->
 								<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {it.name}" onclick={() => openMore(it)}><Ellipsis /></button>
 							{/if}
-							{#if it.type === 'check'}
+							{#if it.type === 'check' && !dropped(it)}
 								<button class="box chk" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt: {it.name}" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 							{/if}
 						</div>
+						{#if dropped(it)}
+							<!-- L-E11: heute weggelassen, durchgestrichen mit „Doch machen“; Vorbereitung warnt sichtbar (Nie verstecken) -->
+							<div class="skip on dropline"><span>Heute weggelassen.</span><button class="tl-textbtn" onclick={() => undrop(it)} aria-label="Doch machen: {it.name}">Doch machen</button></div>
+							{#if prepItem(it)}<Message kind="warning" box class="prepwarn" text={prepWarnText(it)} />{/if}
+						{:else}
 						{#if !isSets && !isDone(it)}
 							{#if dh.hint && !sameHint(shownHint, dh.hint)}<p class="hint">{dh.hint}</p>{/if}
 						{/if}
@@ -1984,8 +2179,13 @@
 								</div>
 							{/if}
 						{/if}
+						{/if}
 					</article>
 				{/each}
+				{#if lastOfSetsBlock}
+					<!-- L-E09: am Ende des Kraft-Blocks eine Übung dazunehmen -->
+					<button class="tl-textbtn addex" onclick={openAdd} aria-haspopup="dialog"><Plus aria-hidden="true" />Übung hinzufügen</button>
+				{/if}
 				{#if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
 					{@const nx = steps[thenIdx]}
 					{@const NxIcon = nx.kind === 'timer' ? HeartPulse : nx.kind === 'check' ? ListChecks : nx.kind === 'stretch' ? StretchHorizontal : Dumbbell}
@@ -2125,7 +2325,7 @@
 		{/if}
 	</div>
 
-	<OverviewSheet open={overview} budget={plan.budget} rows={ovRows} onpick={(i) => { go(i); overview = false; }} onend={() => { overview = false; askEnd(); }} onclose={() => (overview = false)} />
+	<OverviewSheet open={overview} budget={plan.budget} rows={ovRows} onadd={blocks.some((b) => b.items.some((x) => x.type === 'sets')) ? openAdd : null} onpick={(i) => { go(i); overview = false; }} onend={() => { overview = false; askEnd(); }} onclose={() => (overview = false)} />
 
 	<BottomSheet open={!!histFor} onclose={closeHist} title={histView?.name ?? ''}>
 		{#if histView}
@@ -2150,7 +2350,17 @@
 		{/if}
 	</BottomSheet>
 
-	<MoreSheet open={!!moreFor} view={moreView} note={moreView ? notes[moreView.key] : ''} noteLocked={exNotes.locked()} onnote={(t) => moreView && keepNote(moreView.key, t)} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'} onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} ongear={() => { gearFor = moreView; moreFor = null; }} onclose={() => (moreFor = null)} />
+	<MoreSheet open={!!moreFor} view={moreView} note={moreView ? notes[moreView.key] : ''} noteLocked={exNotes.locked()} onnote={(t) => moreView && keepNote(moreView.key, t)} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'}
+		pairName={moreView && !s.ended ? pairCandidate(items, moreView)?.name || '' : ''} paired={!!(moreView?.paired || moreView?.pairedWith)} canDrop={!!moreView && canDrop(moreView)} prepWarn={moreView && prepItem(moreView) ? prepWarnText(moreView) : ''}
+		onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} ongear={() => { gearFor = moreView; moreFor = null; }} onpair={() => pairNext(moreView)} onunpair={() => unpair(moreView)} ondrop={() => dropItem(moreView)} onremove={moreView && (moreView.swappedFrom ?? moreView).key && !moreView.added ? () => openRemove(moreView) : undefined} onclose={() => (moreFor = null)} />
+	<RemoveSheet open={!!removeFor} view={removeView} busy={removeBusy} error={removeErr} onsave={saveRemove} onclose={() => (removeFor = null)} />
+	<!-- L-E09: Tausch nach dem ersten Satz – erfasste Sätze bleiben bei der alten Übung -->
+	<BottomSheet open={!!swapAsk} onclose={() => (swapAsk = null)} title={swapAskView ? `Rest mit ${shortName(exByKey[swapAskView.key]?.name || '')}?` : ''}>
+		{#if swapAskView}
+			<p>{swapAskView.n === 1 ? 'Der bisherige Satz bleibt' : `Die bisherigen ${swapAskView.n} Sätze bleiben`} bei {shortName(swapAskView.it.name)}. {Math.max(1, swapAskView.it.sets - swapAskView.n) === 1 ? 'Den offenen Satz' : 'Die offenen Sätze'} machst du mit {shortName(exByKey[swapAskView.key]?.name || '')}.</p>
+			<button class="primary" onclick={swapRest}>Mit {shortName(exByKey[swapAskView.key]?.name || '')} weitermachen</button>
+		{/if}
+	</BottomSheet>
 	<!-- L-Z01: Scheiben und Gewichtsschritt im selben Sheet wie in den Einstellungen (GearSheet), eine Ebene ab ⋯ -->
 	<GearSheet open={!!gearFor} ex={gearFor} onclose={() => (gearFor = null)} />
 
@@ -2249,7 +2459,27 @@
 		{lastText}
 		back={swapView?.swappedFrom ? { name: swapView.swappedFrom.name, onclick: () => swap(swapView, null) } : null}
 		onpick={([key]) => swap(swapView, key)}
+		home={!!s.home}
+		{homeAvail}
+		onhome={setHome}
 		onclose={() => (swapFor = null)}
+	/>
+	<!-- L-E09: Übung hinzufügen (Suche über alle Arten, L-S06), als neuer Schritt nach dem aktuellen -->
+	<ExercisePicker
+		open={addOpen}
+		mode="replace"
+		title="Übung hinzufügen"
+		exercises={catalog.exercises}
+		uid={pb.authStore.record?.id || ''}
+		{recent}
+		exclude={items.map((x) => x.key)}
+		kind="kraft"
+		{lastText}
+		home={!!s.home}
+		{homeAvail}
+		onhome={setHome}
+		onpick={([key]) => addExercise(key)}
+		onclose={() => (addOpen = false)}
 	/>
 
 	<BottomSheet open={beltOpen} onclose={() => (beltOpen = false)} title="Pulsgurt" class="beltsheet">
@@ -2607,6 +2837,9 @@
 	.overq p { margin: 0; font-size: var(--fs-md); }
 	.overopts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.addpart { justify-self: start; gap: 6px; }
+	.addex { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; }
+	.addex :global(svg) { width: 18px; height: 18px; flex: none; }
+	.it.dropped h3 { text-decoration: line-through; color: var(--mute); }
 	/* Feste Leiste wie die Schrittnavigation: „Zurück“ als Rahmen, „Einheit speichern“ als einzige Hauptaktion */
 	main.finmain { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 	.finbar {

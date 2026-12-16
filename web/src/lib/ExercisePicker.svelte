@@ -48,7 +48,7 @@
 		title = '', // eigener Titel (Modus select)
 		confirmLabel = null, // Modus select: (n) => „Übernehmen (n)“
 		gearProfile = null, // { equipment, gear } aus einem offenen Formular (Trainingsprofil) statt des gespeicherten Stands
-		home = null, // Modus swap in der Einheit (L-E39): Schalter „Heute ohne Studio“ (bool), null = kein Schalter
+		home = null, // in der Einheit (L-E39): Schalter „Heute ohne Studio“ (bool), null = kein Schalter
 		homeAvail = null, // Ausrüstung für daheim (Set, gear.js homeAvailable), gilt bei `home`
 		onhome = null, // (an: bool) => void
 		onpick,
@@ -139,7 +139,7 @@
 </script>
 
 {#snippet homeSwitch()}
-	{#if view?.mode === 'swap' && home != null}
+	{#if home != null}
 		<label class="home"><House aria-hidden="true" /><span>Heute ohne Studio<small>{home ? 'Nur Übungen mit Geräten für daheim' : 'Alle Geräte'}</small></span><input type="checkbox" role="switch" class="switch" checked={home} onchange={(e) => onhome?.(e.currentTarget.checked)} /></label>
 	{/if}
 {/snippet}

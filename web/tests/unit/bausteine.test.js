@@ -94,7 +94,7 @@ test('Meldungen: Fehler als alert, Status und OK als status, Warnbox nur für Sc
 	assert.match(msg, /kind === 'error' \? 'alert'/);
 	assert.match(msg, /kind === 'status' \|\| kind === 'ok' \? 'status'/);
 	const warn = files('src', '.svelte').filter((f) => /<Message[^>]*kind="warning"/.test(read(`src/${f}`)));
-	assert.deepEqual(warn.sort(), ['lib/BudgetSheet.svelte', 'lib/ExerciseForm.svelte', 'routes/einheit/+page.svelte']); // Konzept 11.4; Einheit: weggelassene Vorbereitung (UX-Prüfung E20)
+	assert.deepEqual(warn.sort(), ['lib/BudgetSheet.svelte', 'lib/ExerciseForm.svelte', 'routes/einheit/+page.svelte', 'routes/einheit/MoreSheet.svelte']); // Konzept 11.4; Einheit: weggelassene Vorbereitung (UX-Prüfung E20, „Heute weglassen“ L-E11)
 	// Warnungen in der Warnrolle, nicht in der Fehlerfarbe
 	assert.doesNotMatch(read('src/lib/BudgetSheet.svelte'), /destructive/);
 });
