@@ -74,6 +74,15 @@
 		doneArea('mitteilungen');
 		refreshPush();
 	}
+	// Erinnerung ans Wiegen (L-W04): eigenes Kontofeld wie der Vorlauf, wirkt sofort, auch ohne Netz (Abgleich später)
+	let weighV = $state(weighRemind.get());
+	function setWeigh(patch) {
+		weighV = validWeigh({ ...$state.snapshot(weighV), ...patch });
+		weighRemind.set(weighV);
+		doneArea('mitteilungen');
+		refreshPush();
+	}
+	const toggleWeighDay = (d) => setWeigh({ days: weighV.days.includes(d) ? weighV.days.filter((x) => x !== d) : [...weighV.days, d] });
 	let support = $state('ok');
 	let perm = $state('default');
 	let enabled = $state(false);
@@ -457,11 +466,13 @@
 		progressField.sync();
 		const unLead = remindLead.on((v) => (leadV = String(v)));
 		remindLead.sync();
+		const unWeigh = weighRemind.on((v) => (weighV = v));
+		weighRemind.sync();
 		const onMode = () => { modeV = modePref(); modeNow = resolvedMode(); };
 		window.addEventListener('tl-mode', onMode);
 		openFromHash();
 		window.addEventListener('hashchange', openFromHash);
-		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unLead(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unLead(); unWeigh(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -487,6 +498,7 @@
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import { remindLead, validLead, LEAD_CHOICES, reminderHint } from '$lib/remindLead';
+	import { weighRemind, validWeigh, weighHint, WEIGH_DAYS } from '$lib/weighRemind';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import Message from '$lib/Message.svelte';
@@ -894,6 +906,20 @@
 						{/if}
 					{/each}
 				</div>
+				<div class="list weigh" data-weigh>
+					<SettingRow title="Ans Wiegen erinnern" help={weighHint(weighV)} checked={weighV.on} onchange={(e) => setWeigh({ on: e.currentTarget.checked })} />
+					{#if weighV.on}
+						<div class="leadrow">
+							<span class="leadlabel" id="weigh-days">Tage</span>
+							<div class="weighdays" role="group" aria-labelledby="weigh-days">
+								{#each WEIGH_DAYS as [d, short] (d)}
+									<Chip pressed={weighV.days.includes(d)} onclick={() => toggleWeighDay(d)}>{short}</Chip>
+								{/each}
+							</div>
+							<label class="leadlabel weightime">Uhrzeit <input type="time" lang="de-AT" value={weighV.time} onchange={(e) => e.currentTarget.value && setWeigh({ time: e.currentTarget.value })} /></label>
+						</div>
+					{/if}
+				</div>
 			{/snippet}
 			{#if noPush}
 				<Disclosure summary="Arten vorab wählen">{@render kinds()}</Disclosure>
@@ -1025,6 +1051,9 @@
 	.kinds { margin: 4px 0 0; }
 	.leadrow { display: grid; gap: 6px; padding: 0 0 10px; }
 	.leadlabel { font-size: var(--fs-md); color: var(--mute); }
+	.weighdays { display: flex; flex-wrap: wrap; gap: 6px; }
+	.weightime { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+	.weightime input { min-height: var(--control-h); width: 8.5em; }
 	.on { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 	.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

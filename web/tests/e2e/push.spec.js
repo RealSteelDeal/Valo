@@ -279,3 +279,26 @@ test('Erinnerung an die Einheit: „Wann“ 30 min vorher speichert remind_lead,
 	await openSetting(page, 'mitteilungen', { goto: false });
 	await expect(page.locator('[data-remind-lead]').getByRole('radio', { name: '30\u00a0min vorher' })).toHaveAttribute('aria-checked', 'true');
 });
+
+// L-W04: Erinnerung ans Wiegen als eigenes Kontofeld, Vorgabe aus; an: Tage Mo · Mi · Fr und 7:00, änderbar.
+test('Ans Wiegen erinnern: Schalter, Tage und Uhrzeit speichern weigh_remind, Mitteilung öffnet das Gewichtsfeld', async ({ page }) => {
+	await fakeInstalledPush(page);
+	const db = await mockApi(page);
+	await login(page);
+	const acc = await openSetting(page, 'mitteilungen');
+	const box = acc.locator('[data-weigh]');
+	const sw = box.getByRole('switch', { name: /Ans Wiegen erinnern/ });
+	await expect(sw).not.toBeChecked();
+	await expect(box.getByRole('button', { name: 'Mo' })).toHaveCount(0);
+	await sw.check();
+	await expect(box.getByText(/^Mo · Mi · Fr um 7:00\./)).toBeVisible();
+	await expect(box.getByRole('button', { name: 'Mi' })).toHaveAttribute('aria-pressed', 'true');
+	await box.getByRole('button', { name: 'Mi' }).click();
+	await box.getByRole('button', { name: 'So' }).click();
+	await box.getByLabel('Uhrzeit').fill('06:30');
+	await expect(box.getByText(/^Mo · Fr · So um 6:30\./)).toBeVisible();
+	await expect.poll(() => db.patches.some((p) => p.weigh_remind?.on === true && p.weigh_remind.time === '06:30' && [...p.weigh_remind.days].sort().join() === '0,1,5')).toBe(true);
+	await page.goto('/koerper?wiegen');
+	await expect(page.locator('#f-kg')).toBeFocused();
+	await expect(page).toHaveURL(/\/koerper$/);
+});

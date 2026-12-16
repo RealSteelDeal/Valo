@@ -558,7 +558,7 @@ func TestWeekHelpers(t *testing.T) {
 
 // Trainingsprofil und Tipps (users.coach, users.tips) gehören nie in Mitteilungstexte: der Zeitplan liest sie nicht.
 func TestScheduledIgnoresCoachAndTips(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -574,7 +574,7 @@ func TestScheduledIgnoresCoachAndTips(t *testing.T) {
 
 // Puls-Importe (hr_imports, hr_keys) sind Gesundheitsdaten und gehören nie in Mitteilungen: Push liest sie nicht.
 func TestPushIgnoresHrImports(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -591,7 +591,7 @@ func TestPushIgnoresHrImports(t *testing.T) {
 // Körperdaten (auch nicht body_more mit Start und Zwischenzielen, P4-4, und eigenen Messwerten, P4-3, und keine
 // Fortschrittsfotos body_photos, P4-5) noch diese Vorlieben, und kein Text nennt den BMI.
 func TestPushIgnoresBodyAndEase(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -608,7 +608,7 @@ func TestPushIgnoresBodyAndEase(t *testing.T) {
 // Verschlüsselte Gesundheitsangaben (Freunde F-E2, users.crypt und enc_*) liest der Zeitplan nie: Der Server hat keinen
 // Schlüssel, und Mitteilungen brauchen sie nicht (freunde-e2e.md 3). e2e_on darf er später lesen (Stufe 2, 10.2).
 func TestPushIgnoresVault(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -623,7 +623,7 @@ func TestPushIgnoresVault(t *testing.T) {
 
 // Abweichungen vom Plan (sessions.plan_trace) sind App-intern und gehören nie in Mitteilungen.
 func TestPushIgnoresPlanTrace(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -636,7 +636,7 @@ func TestPushIgnoresPlanTrace(t *testing.T) {
 
 // Einwilligungen und Einladungen (Freunde-Paket) gehören nie in Mitteilungen: Push liest sie nicht.
 func TestPushIgnoresConsentAndInvites(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -651,7 +651,7 @@ func TestPushIgnoresConsentAndInvites(t *testing.T) {
 
 // R6: Mitteilungen nennen die App „Valo“; der alte Name steht in keinem Text mehr.
 func TestPushTextsUseAppName(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "texts.go", "catchup.go"} {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "texts.go", "catchup.go", "weigh.go"} {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -904,5 +904,55 @@ func TestWeeklyBriskCardio(t *testing.T) {
 	}
 	if w.Zone2 != 60 {
 		t.Fatalf("Ausdauer gezählt: %v, erwartet 15×2 + 10 + 20 = 60", w.Zone2)
+	}
+}
+
+// L-W04: Die Erinnerung ans Wiegen kommt an den gewählten Tagen zur Uhrzeit, einmal je Tag, ohne Zahl im Text;
+// aus, an anderen Tagen und mit ungültigen Werten nicht bzw. mit der Vorgabe.
+func TestWeighReminder(t *testing.T) {
+	mon7 := time.Date(2026, 11, 30, 7, 0, 0, 0, vienna)
+	s, f := setup(t, mon7)
+	on := newUser(t, nil, "w")
+	on.Set("weigh_remind", map[string]any{"on": true, "days": []int{1, 4}, "time": "07:00"})
+	off := newUser(t, nil, "x")
+	off.Set("weigh_remind", map[string]any{"on": false, "days": []int{1}, "time": "07:00"})
+	other := newUser(t, nil, "y")
+	other.Set("weigh_remind", map[string]any{"on": true, "days": []int{2}, "time": "07:00"})
+	for _, u := range []*core.Record{on, off, other} {
+		if err := testApp.Save(u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	newUser(t, nil, "n") // ohne Feld: aus
+	for i := 0; i < 2; i++ {
+		if err := s.RunScheduled(mon7); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.RunDue(context.Background())
+	if len(f.out) != 1 || f.out[0].endpoint != "https://push.example/w" {
+		t.Fatalf("nur das eingeschaltete Konto am Montag, einmal: %+v", f.out)
+	}
+	n := f.out[0].payload["notification"].(map[string]any)
+	if n["title"] != "⚖️ Kurz auf die Waage?" || n["body"] != "Eintragen dauert ein paar Sekunden." || strings.ContainsAny(n["body"].(string), "0123456789") {
+		t.Fatalf("Text: %+v", n)
+	}
+	if u, _ := n["navigate"].(string); !strings.HasSuffix(u, "/koerper?wiegen") {
+		t.Fatalf("URL: %+v", f.out[0].payload)
+	}
+}
+
+func TestParseWeigh(t *testing.T) {
+	for raw, want := range map[string]string{
+		``:            "false [1 3 5] 07:00",
+		`{"on":true}`: "true [1 3 5] 07:00",
+		`{"on":"ja","days":[0,6,6,7,"1",1.5],"time":"7:00"}`: "false [0 6] 07:00",
+		`{"on":true,"days":[],"time":"21:30"}`:               "true [] 21:30",
+		`[1,2]`:                                              "false [1 3 5] 07:00",
+	} {
+		w := ParseWeigh([]byte(raw))
+		if got := fmt.Sprint(w.On, " ", w.Days, " ", w.Time); got != want {
+			t.Errorf("%s: %s, erwartet %s", raw, got, want)
+		}
 	}
 }

@@ -589,7 +589,13 @@
 			actQueue = items;
 			if (uploaded) actUploaded = [...actUploaded.filter((a) => a.id !== uploaded.id), uploaded];
 		});
-		Promise.all([bodyLog.sync(), profileField.sync(), bodyMore.sync()]).finally(() => (ready = true));
+		// Mitteilung „Kurz auf die Waage?“ (L-W04) öffnet /koerper?wiegen: Formular für heute mit dem Gewichtsfeld im Fokus
+		const weighNow = new URLSearchParams(location.search).has('wiegen');
+		if (weighNow) history.replaceState(history.state, '', location.pathname);
+		Promise.all([bodyLog.sync(), profileField.sync(), bodyMore.sync()]).finally(() => {
+			ready = true;
+			if (weighNow && !logLocked) openForm(today());
+		});
 		loadActivities();
 		flushActivitiesIfWaiting(); // nach einem gescheiterten Upload nicht erst beim nächsten Kaltstart
 		const offWait = onDeleteWait(() => (hiddenActs = hiddenIds()));

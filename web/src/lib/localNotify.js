@@ -11,8 +11,9 @@ import { routineFor, isOptional, planOn } from './schedule.js';
 import { isLegacyAccount, parsePbDate } from './legacy.js';
 import { catchUp, weekSlots } from './today.js';
 import { progress, pausedWeek } from './progressField.js';
-import { reminderMessage, weeklyMessage, catchUpMessage, testMessage, withPlanTime } from './notifyText.js';
+import { reminderMessage, weeklyMessage, catchUpMessage, testMessage, withPlanTime, weighMessage } from './notifyText.js';
 import { remindLead, validLead } from './remindLead.js';
+import { weighRemind, weighNotifications, weighedDays, onWeighChange } from './weighRemind.js';
 
 // Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
 // Upload-Meldungen plant die Einheit direkt (über push.js). Trainingserinnerungen und den
@@ -277,7 +278,13 @@ async function doRefresh(now) {
 	await localCancel('reminder|', true);
 	await localCancel('weekly|', true);
 	await localCancel('catchup|', true);
+	await localCancel('weigh|', true);
 	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);
 	const list = routines(catalog.templates);
 	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: (monday) => pausedWeek(progress.get(), monday), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '', lead: remindLead.get() })) await localSchedule(n.ref, n.at, n);
+	// Wiegen (L-W04): an Tagen mit Eintrag nicht; die Körperdaten bleiben auf dem Gerät. Gesperrt (verschlüsselt, ohne
+	// Schlüssel) zählt als „kein Eintrag“: dann kommt die Erinnerung wie im Web.
+	for (const n of weighNotifications(weighRemind.get(), { now, days: DAYS_AHEAD, weighed: weighedDays(), message: weighMessage })) await localSchedule(n.ref, n.at, n);
 }
+
+onWeighChange(() => { if (localEnabled()) refreshLocalPlan(); });

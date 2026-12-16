@@ -22,6 +22,7 @@
 	import '$lib/plates';
 	import '$lib/loadsteps';
 	import '$lib/remindLead';
+	import '$lib/weighRemind';
 	import '$lib/coach';
 	import '$lib/tips';
 	import '$lib/progressField';

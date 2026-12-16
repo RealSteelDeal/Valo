@@ -98,6 +98,10 @@
 		"title": "👋 Valo meldet sich",
 		"body": "Läuft! So klingt es, wenn deine Einheit ruft."
 	},
+	"weigh": {
+		"title": "⚖️ Kurz auf die Waage?",
+		"body": "Eintragen dauert ein paar Sekunden."
+	},
 	"rest": [
 		"⏱️ Pause vorbei",
 		"🔔 Und weiter!",

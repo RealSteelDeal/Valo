@@ -16,8 +16,8 @@ func TestTextsMatchSharedTable(t *testing.T) {
 		t.Fatal(err)
 	}
 	var table struct {
-		Kraft, Ausdauer, Bonus, Catchup, WeeklyEmpty           []text
-		WeeklyAll, WeeklySome, WeeklyNone, WeeklyNeutral, Test text
+		Kraft, Ausdauer, Bonus, Catchup, WeeklyEmpty                  []text
+		WeeklyAll, WeeklySome, WeeklyNone, WeeklyNeutral, Test, Weigh text
 	}
 	if err := json.Unmarshal(raw, &table); err != nil {
 		t.Fatal(err)
@@ -26,7 +26,7 @@ func TestTextsMatchSharedTable(t *testing.T) {
 		"kraft": {table.Kraft, kraftTexts}, "ausdauer": {table.Ausdauer, ausdauerTexts}, "bonus": {table.Bonus, bonusTexts},
 		"catchup": {table.Catchup, catchUpTexts}, "weeklyEmpty": {table.WeeklyEmpty, weeklyEmptyTexts},
 		"weeklyAll": {table.WeeklyAll, weeklyAll}, "weeklySome": {table.WeeklySome, weeklySome},
-		"weeklyNone": {table.WeeklyNone, weeklyNone}, "weeklyNeutral": {table.WeeklyNeutral, weeklyNeutral}, "test": {table.Test, testText},
+		"weeklyNone": {table.WeeklyNone, weeklyNone}, "weeklyNeutral": {table.WeeklyNeutral, weeklyNeutral}, "test": {table.Test, testText}, "weigh": {table.Weigh, weighText},
 	} {
 		if !reflect.DeepEqual(pair[0], pair[1]) {
 			t.Errorf("%s weicht von messages.json ab", name)
