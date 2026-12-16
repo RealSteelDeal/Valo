@@ -20,3 +20,9 @@ test('L-Z01: Teaser „7 Scheiben · 4 Übungen eingerichtet“', () => {
 	assert.equal(gearTeaser(cfg), `7${NB}Scheiben · 4${NB}Übungen eingerichtet`);
 	assert.equal(gearTeaser({ plates: { avail: [20], ex: {} }, steps: {} }), `1${NB}Scheibe · noch keine Übung eingerichtet`);
 });
+
+test('M-08: Schritt und Standard mit Bezug („2 kg je Hantel“)', () => {
+	const NB = ' ';
+	assert.equal(gearLine('kh', { plates: { ex: {} }, steps: { kh: 2 } }, 'kg je Hantel'), `Schritt 2${NB}kg je Hantel`);
+	assert.equal(gearSummary('x', { plates: { ex: {} }, steps: {} }, { unit: 'kg je Hantel', def: 2 }), `Standard: Schritt 2${NB}kg je Hantel`);
+});

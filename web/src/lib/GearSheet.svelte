@@ -22,6 +22,8 @@
 	import { plates, plateSetup, setPlateSetup, plateDefault } from './plates.js';
 	import { loadSteps, loadStep, setLoadStep, STEP_CHOICES, DEFAULT_STEP } from './loadsteps.js';
 	import { gearSummary } from './gearSetup.js';
+	import { loadUnit, loadRefOf, defaultStepFor } from './loadRef.js';
+	import { trackingOf } from './exercises.js';
 
 	/** ex: Übung aus dem Katalog ({ key, name, tracking, … }); tracking 'assisted' kennt nur den festen Schritt. */
 	let { open = false, ex = null, onclose } = $props();
@@ -50,7 +52,12 @@
 	const canPlates = $derived(view?.tracking !== 'assisted');
 	const setup = $derived(view ? plateSetup(view.key, plateCfg) : null);
 	const mode = $derived(setup ? 'plates' : 'step');
-	const step = $derived(view ? loadStep(view.key, { plates: plateCfg, steps: stepCfg }) : DEFAULT_STEP);
+	// Bezug (M-08): Schritt und Standard gelten wie am Feld der Einheit, z. B. „2 kg je Hantel“ (defaultStepFor, G)
+	const unit = $derived(view ? loadUnit(view, trackingOf(view)) : 'kg');
+	const REF_TEXT = { per_dumbbell: 'Das Gewicht gilt je Hantel („kg je Hantel“).', total: 'Das Gewicht zählt mit Stange („kg mit Stange“).', added: 'Eingetragen wird nur das Zusatzgewicht („kg extra“).', assist: 'Eingetragen wird das Gegengewicht („kg Gegengewicht“).' };
+	const refText = $derived(view ? REF_TEXT[loadRefOf(view, trackingOf(view))] || '' : '');
+	const def = $derived(view ? defaultStepFor(view, trackingOf(view)) : DEFAULT_STEP);
+	const step = $derived(view ? (plateSetup(view.key, plateCfg) || view.key in stepCfg ? loadStep(view.key, { plates: plateCfg, steps: stepCfg }) : def) : DEFAULT_STEP);
 	const custom = $derived(!!view && (!!setup || view.key in stepCfg));
 
 	function pickMode(m) {
@@ -59,7 +66,7 @@
 	}
 	const setBase = (v) => (plateCfg = setPlateSetup(view.key, { ...setup, base: Math.min(300, Math.max(0, num(v))) }));
 	const setSides = (n) => (plateCfg = setPlateSetup(view.key, { ...setup, sides: n }));
-	const pickStep = (kg) => (stepCfg = setLoadStep(view.key, kg));
+	const pickStep = (kg) => (stepCfg = setLoadStep(view.key, kg, def));
 
 	function remove() {
 		const key = view.key;
@@ -77,7 +84,8 @@
 
 <BottomSheet {open} {onclose} title={view ? `Gewicht: ${shortName(view.name)}` : ''} class="gearsheet">
 	{#if view}
-		<p class="mute now" data-gear-summary>{gearSummary(view.key, { plates: plateCfg, steps: stepCfg })}</p>
+		<p class="mute now" data-gear-summary>{gearSummary(view.key, { plates: plateCfg, steps: stepCfg }, { unit, def })}</p>
+		{#if refText}<p class="mute" data-gear-ref>{refText}</p>{/if}
 		{#if canPlates}
 			<div class="fld">
 				<span class="lbl" id="gear-mode">Wie wird beladen?</span>
@@ -91,14 +99,14 @@
 				<span class="lbl" id="gear-sides">Beladen</span>
 				<Segment options={SIDES} value={setup.sides} labelledby="gear-sides" onchange={setSides} />
 			</div>
-			<p class="mute" data-gear-step>Kleinster Schritt: {fmtKg(step)}&nbsp;kg (aus deinen Scheiben)</p>
+			<p class="mute" data-gear-step>Kleinster Schritt: {fmtKg(step)}&nbsp;{unit} (aus deinen Scheiben)</p>
 		{:else}
 			<div class="fld">
-				<span class="lblrow"><span class="lbl" id="gear-step">Kleinster Gewichtsschritt</span><InfoButton small kind="info" title="Wozu?" controls="gear-why" bind:open={why} /></span>
+				<span class="lblrow"><span class="lbl" id="gear-step">Kleinster Gewichtsschritt ({unit})</span><InfoButton small kind="info" title="Wozu?" controls="gear-why" bind:open={why} /></span>
 				{#if why}<p id="gear-why" class="tl-bubble"><b class="tl-bubble-title">Wozu?</b>Danach richtet sich der Steigerungsvorschlag.</p>{/if}
 				<div class="stepchips" role="radiogroup" use:radioGroup={{ follow: false }} aria-labelledby="gear-step">
 					{#each STEP_CHOICES as c (c)}
-						<Chip glow={false} checked={step === c} label={`${fmtKg(c)}\u00a0kg${c === DEFAULT_STEP ? ' (Standard)' : ''}`} onclick={() => pickStep(c)}>{fmtKg(c)}</Chip>
+						<Chip glow={false} checked={step === c} label={`${fmtKg(c)}\u00a0${unit}${c === def ? ' (Standard)' : ''}`} onclick={() => pickStep(c)}>{fmtKg(c)}</Chip>
 					{/each}
 				</div>
 				<p class="mute">Steckgewicht oder Hantelsprung am Gerät.</p>

@@ -6,16 +6,19 @@ import { DEFAULT_STEP } from './loadsteps.js';
 const fmtKg = (v) => String(Math.round(Number(v) * 100) / 100).replace('.', ',');
 const NB = ' ';
 
-/** Kurzfassung einer Einrichtung: „Scheiben, Leergewicht 20 kg“ (eine Seite angehängt) bzw. „Schritt 2,5 kg“; null = Standard. */
-export function gearLine(key, { plates, steps }) {
+/**
+ * Kurzfassung einer Einrichtung: „Scheiben, Leergewicht 20 kg“ (eine Seite angehängt) bzw. „Schritt 2 kg je Hantel“
+ * (Bezug M-08 als `unit`, Vorgabe „kg“); null = Standard.
+ */
+export function gearLine(key, { plates, steps }, unit = 'kg') {
 	const setup = plates?.ex?.[key];
 	if (setup) return `Scheiben, Leergewicht ${fmtKg(setup.base)}${NB}kg${setup.sides === 1 ? ', eine Seite' : ''}`;
-	if (steps && key in steps) return `Schritt ${fmtKg(steps[key])}${NB}kg`;
+	if (steps && key in steps) return `Schritt ${fmtKg(steps[key])}${NB}${unit}`;
 	return null;
 }
 
-/** Zeile über dem Sheet: wie die Liste, ohne Einrichtung „Standard: Schritt 2,5 kg“. */
-export const gearSummary = (key, cfg) => gearLine(key, cfg) || `Standard: Schritt ${fmtKg(DEFAULT_STEP)}${NB}kg`;
+/** Zeile über dem Sheet: wie die Liste, ohne Einrichtung „Standard: Schritt 2,5 kg“ bzw. der Standard je Bezug (`def`). */
+export const gearSummary = (key, cfg, { unit = 'kg', def = DEFAULT_STEP } = {}) => gearLine(key, cfg, unit) || `Standard: Schritt ${fmtKg(def)}${NB}${unit}`;
 
 /** Eingerichtete Übungen, nach Namen sortiert: [{ key, name, line }]. */
 export function gearRows({ plates, steps }, nameOf = (k) => k) {

@@ -31,10 +31,10 @@ export function loadStep(key, { plates = platesField.get(), steps = loadSteps.ge
 	return steps?.[key] || DEFAULT_STEP;
 }
 
-/** Schritt setzen (kg aus STEP_CHOICES) oder mit null auf den Standard zurück. */
-export function setLoadStep(key, kg) {
+/** Schritt setzen (kg aus STEP_CHOICES) oder mit null auf den Standard zurück; `def` = Standard der Übung (M-08, defaultStepFor). */
+export function setLoadStep(key, kg, def = DEFAULT_STEP) {
 	const v = { ...loadSteps.get() };
-	if (kg == null || Number(kg) === DEFAULT_STEP) delete v[key];
+	if (kg == null || Number(kg) === def) delete v[key];
 	else v[key] = Number(kg);
 	return loadSteps.set(v);
 }
