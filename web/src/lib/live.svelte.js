@@ -25,7 +25,7 @@ function save() {
 }
 
 const hooks = { change: null, end: null };
-/** Empfänger für Änderungen (`change()`) und das Ende einer Einheit (`end(sid)`); liveSync.svelte.js trägt sich ein. */
+/** Empfänger für Änderungen (`change()`) und das Ende einer Einheit (`end(sid, { saved, at })`); liveSync.svelte.js trägt sich ein. */
 export function onLive({ change = null, end = null } = {}) {
 	hooks.change = change;
 	hooks.end = end;
@@ -96,11 +96,12 @@ export function ensurePlan(s, catalog) {
 	return true;
 }
 
-export function discardSession() {
+/** Einheit beenden: `saved` = gespeichert (sonst verworfen); liveSync meldet es mit Gerät und Zeit (L-E21). */
+export function discardSession({ saved = false } = {}) {
 	const sid = live.s?.sid || '';
 	live.s = null;
 	save();
-	hooks.end?.(sid);
+	hooks.end?.(sid, { saved, at: new Date().toISOString() });
 }
 
 export const elapsedSec = (clock, now) => Math.round(clock.acc + (clock.since ? (now - clock.since) / 1000 : 0));

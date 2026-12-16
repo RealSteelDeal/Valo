@@ -315,3 +315,39 @@ func TestStaleEnd(t *testing.T) {
 		t.Fatalf("nicht stale: %v", g)
 	}
 }
+
+// L-E21: das Ende nennt Gerät, gespeichert/verworfen und Zeitpunkt; ältere Clients ohne Gerät lassen es leer.
+func TestLastEnd(t *testing.T) {
+	e := setup(t)
+	now := time.Date(2026, 12, 16, 15, 41, 0, 0, time.UTC)
+	e.s.Now = func() time.Time { return now }
+	u := newUser(t, true, false)
+	sid := "20261216150000-le01"
+	e.do("PUT", "/api/live", put(sid, 0, "w1", map[string]any{"step": 1}), u)
+	e.do("POST", "/api/live/end", map[string]any{"sid": sid}, u)
+	if g := e.do("GET", "/api/live", nil, u).json(t); g["lastEnd"] != nil {
+		t.Fatalf("ohne Gerät kein lastEnd: %v", g["lastEnd"])
+	}
+	sid2 := "20261216150000-le02"
+	e.do("PUT", "/api/live", put(sid2, 2, "w2", map[string]any{"step": 1}), u)
+	r := e.do("POST", "/api/live/end", map[string]any{"sid": sid2, "device": "iPhone", "saved": true, "at": "2026-12-16T15:30:00Z"}, u)
+	if r.code != 200 {
+		t.Fatalf("Ende: %d %s", r.code, r.body)
+	}
+	le := e.do("GET", "/api/live", nil, u).json(t)["lastEnd"].(map[string]any)
+	if le["sid"] != sid2 || le["device"] != "iPhone" || le["saved"] != true || le["at"] != "2026-12-16T15:30:00Z" {
+		t.Fatalf("lastEnd: %v", le)
+	}
+	// Zeitpunkt in der Zukunft bzw. zu alt: jetzt
+	for _, at := range []string{"2026-12-17T10:00:00Z", "2026-11-01T10:00:00Z", "kaputt"} {
+		sid3 := "20261216150000-x" + fmt.Sprint(len(at))
+		e.do("POST", "/api/live/end", map[string]any{"sid": sid3, "device": "iPad", "at": at}, u)
+		le := e.do("GET", "/api/live", nil, u).json(t)["lastEnd"].(map[string]any)
+		if le["at"] != "2026-12-16T15:41:00Z" || le["saved"] != false {
+			t.Fatalf("%s: %v", at, le)
+		}
+	}
+	if r := e.do("POST", "/api/live/end", map[string]any{"sid": sid, "device": strings.Repeat("x", 21)}, u); r.code != 400 {
+		t.Fatalf("Gerät zu lang: %d", r.code)
+	}
+}

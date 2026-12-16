@@ -210,3 +210,20 @@ test('L-E12: Tausch nach Satz 1 steht als Tausch in der Spur, nicht als neue Üb
 	assert.deepEqual(t.swaps, [{ item: 'kraft-bp-0', from: 'bp', to: 'br' }]);
 	assert.deepEqual(traceEdits(null), []);
 });
+
+test('L-E21: Zeile unter „Einheit fortsetzen“ und Text zum Ende anderswo', async () => {
+	const { fromLine, endedText, QUIET_MS } = await import('../../src/lib/liveMerge.js');
+	const s = { sid: 'a', sets: { x: [{}, {}] }, clock: { since: 1 } };
+	const at = '2026-12-16 15:03:00.000Z';
+	const now = Date.parse('2026-12-16T15:04:00Z');
+	const r = fromLine({ sid: 'a', device: 'iPhone', at, mine: false }, s, { own: 'iPad', now });
+	assert.match(r.line, /^Zuletzt am iPhone · \d{1,2}:03 · 2 Sätze$/);
+	assert.equal(r.more, '');
+	assert.equal(fromLine({ sid: 'a', device: 'iPhone', at, mine: false }, s, { own: 'iPad', now: now + QUIET_MS }).more, 'Am iPhone ist vielleicht mehr eingetragen.');
+	assert.match(fromLine({ sid: 'a', device: 'iPhone', at }, s, { own: 'iPhone', now }).line, /^Zuletzt am anderen iPhone/);
+	assert.equal(fromLine({ sid: 'a', device: 'iPhone', at, mine: true }, s, { now }), null);
+	assert.equal(fromLine({ sid: 'b', device: 'iPhone', at }, s, { now }), null);
+	assert.equal(endedText({ device: 'iPhone', own: 'iPad', at: '16:41', saved: true }), 'Auf deinem iPhone um 16:41 gespeichert.');
+	assert.equal(endedText({ device: 'iPad', own: 'iPad', at: '16:41', saved: false }), 'Auf deinem anderen iPad um 16:41 verworfen.');
+	assert.equal(endedText({}), 'Auf einem anderen Gerät gespeichert oder verworfen.');
+});

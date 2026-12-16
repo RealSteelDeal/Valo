@@ -1739,7 +1739,7 @@
 		rememberLastValues(sets);
 		scheduleUploadCheck(s.startedAt);
 		summary = readSummary();
-		discardSession();
+		discardSession({ saved: true });
 		flush();
 		scrollTo({ top: 0 });
 	}

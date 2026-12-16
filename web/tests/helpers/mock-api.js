@@ -452,7 +452,9 @@ function liveRoute(db, req, url) {
 	if (/\/api\/live\/end/.test(url)) {
 		if (c.ended.includes(b.sid)) return { json: { rev: c.rev } };
 		const ended = [...c.ended, b.sid].slice(-20);
-		db.live = { ...c, ended, state: c.sid === b.sid ? null : c.state, rev: c.rev + 1, updated: pbNow() };
+		// L-E21: Gerät, gespeichert/verworfen und Zeitpunkt des Endes (ältere Clients ohne Gerät: kein lastEnd)
+		const lastEnd = b.device ? { sid: b.sid, device: b.device, saved: !!b.saved, at: b.at && Date.parse(b.at) <= Date.now() ? new Date(b.at).toISOString().replace(/\.\d{3}Z$/, 'Z') : new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') } : c.lastEnd;
+		db.live = { ...c, ended, state: c.sid === b.sid ? null : c.state, rev: c.rev + 1, updated: pbNow(), ...(lastEnd ? { lastEnd } : {}) };
 		return { json: { rev: db.live.rev } };
 	}
 	if (c.ended.includes(b.sid)) return { status: 409, json: { code: 'live_ended', message: 'Die Einheit wurde auf einem anderen Gerät beendet.', current: c } };

@@ -23,6 +23,8 @@
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import Message from '$lib/Message.svelte';
 	import { live, startSession } from '$lib/live.svelte.js';
+	import { liveSync, ownDevice } from '$lib/liveSync.svelte.js';
+	import { fromLine } from '$lib/liveMerge.js';
 	import { liveState } from '$lib/liveGate.js';
 	import { scheduleUploadCheck, deviceEnabled } from '$lib/push';
 	import { readProfile } from '$lib/profile';
@@ -201,6 +203,7 @@
 	const againRoutine = $derived(todayState.next ? null : todayState.done.map((s) => shown.find((t) => t.id === s.done.template)).filter(Boolean).at(-1) || null);
 	// vergessene Einheit (liveGate, M-11): Uhr aus `today` (aktualisiert sich mit der Seite)
 	const liveNow = $derived(liveState(live.s, today));
+	const resumeFrom = $derived(fromLine(liveSync.from, live.s, { own: ownDevice(), now: today instanceof Date ? today.getTime() : Date.now() }));
 	const runningToday = $derived(!!live.s && !!todayRoutine && (live.s.plan?.tplId ? live.s.plan.tplId === todayRoutine.id : live.s.tplKey === todayRoutine.key));
 	const hasToday = $derived(!!todayRoutine || todayState.done.length > 0);
 	// Termin-Modell (L-S02): Der heutige Termin ist schon an einem anderen Tag erledigt (vorgezogen) – „Schon erledigt (Do)“
@@ -659,6 +662,11 @@
 				<span class="flex min-w-0 items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Einheit fortsetzen'}</span>
 				<ChevronRight class="size-6" />
 			</Button>
+			<!-- L-E21: wer zuletzt eingetragen hat, wenn es ein anderes Gerät war -->
+			{#if resumeFrom}
+				<p class="livenote fromline" data-testid="live-from">{resumeFrom.line}</p>
+				{#if resumeFrom.more}<p class="livenote" data-testid="live-from-more">{resumeFrom.more}</p>{/if}
+			{/if}
 			<!-- Muster M-11/L-G01: seit über 3 h ohne Eingabe gilt die Einheit als vergessen; „Einheit beenden“ beendet sie
 			     in der Einheit mit Ende = letzte Eingabe (`/einheit?ende=letzte`, B1), Start sagt es statt nur zu sperren -->
 			{#if liveNow === 'forgotten'}
@@ -1130,6 +1138,7 @@
 	.exs li { font-size: var(--fs-sm); line-height: 1.3; padding: 4px 8px; border-radius: var(--chip-radius); background: var(--muted); color: var(--foreground); }
 	.livenote { margin: 0; font-size: var(--fs-base); color: var(--mute); }
 	.livenote.forgotten { margin-top: 8px; }
+	.livenote.fromline { margin-top: 8px; }
 	.forgot-end { display: inline-flex; align-items: center; min-height: 44px; }
 	/* Zeilen und Zeilengruppen (Gewicht, Weitere Routinen, Zuletzt) sind keine Karten (Ebene 1, Regel 3), sie sehen
 	   nur so begrenzt aus wie die Akkordeon-Gruppen der Einstellungen */

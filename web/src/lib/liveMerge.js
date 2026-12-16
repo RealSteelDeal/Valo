@@ -117,15 +117,44 @@ export function clockOf(at) {
 	return new Date(t).toLocaleTimeString('de-AT', { hour: 'numeric', minute: '2-digit' });
 }
 
+/**
+ * Wo und wann eine Einheit anderswo endete (L-E21): „Auf deinem iPhone um 16:41 gespeichert.“; `saved` null =
+ * unbekannt (älteres Gerät): „gespeichert oder verworfen“.
+ */
+export function endedText({ device = '', own = '', at = '', saved = null } = {}) {
+	const where = !device ? 'Auf einem anderen Gerät' : device === own ? `Auf deinem anderen ${device}` : `Auf deinem ${device}`;
+	const what = saved === true ? 'gespeichert' : saved === false ? 'verworfen' : 'gespeichert oder verworfen';
+	return `${where}${at ? ` um ${at}` : ''} ${what}.`;
+}
+
+/** Unter „Einheit fortsetzen“ ab dieser Zeit ohne Abgleich: das andere Gerät hat vielleicht mehr (G, L-E21). */
+export const QUIET_MS = 2 * 60 * 1000;
+
+/**
+ * Zeile unter „Einheit fortsetzen“ (L-E21), nur wenn ein anderes Gerät den Stand zuletzt geschrieben hat:
+ * { line: „Zuletzt am iPhone · 16:03 · 2 Sätze“, more: „Am iPhone ist vielleicht mehr eingetragen.“ | '' }.
+ * `more` nur, wenn seit über 2 min nichts kam und die Einheit läuft (das andere Gerät ist dann vielleicht ohne Netz).
+ */
+export function fromLine(from, s, { own = '', now = Date.now() } = {}) {
+	if (!from || from.mine || !s || s.ended || from.sid !== s.sid) return null;
+	const at = Date.parse(String(from.at || '').replace(' ', 'T'));
+	const where = !from.device ? 'auf einem anderen Gerät' : from.device === own ? `am anderen ${from.device}` : `am ${from.device}`;
+	const n = Object.values(s.sets || {}).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0);
+	const line = [`Zuletzt ${where}`, clockOf(from.at), n ? `${n} ${n === 1 ? 'Satz' : 'Sätze'}` : ''].filter(Boolean).join(' · ');
+	const quiet = Number.isFinite(at) && now - at > QUIET_MS && !!s.clock?.since;
+	const More = where[0].toUpperCase() + where.slice(1);
+	return { line, more: quiet ? `${More} ist vielleicht mehr eingetragen.` : '' };
+}
+
 /** Texte des Konflikt-Sheets je Art (`both` | `ended` | `other`). */
-export function conflictText(kind, { device = '', own = '', at = '', name = '' } = {}) {
+export function conflictText(kind, { device = '', own = '', at = '', name = '', saved = null } = {}) {
 	const from = fromDevice(device, own);
 	const on = onDevice(device, own);
 	const when = at ? ` (${at})` : '';
 	if (kind === 'ended') {
 		return {
 			title: 'Einheit schon gespeichert',
-			text: `Diese Einheit wurde ${on}${when} gespeichert oder verworfen. Was du hier seither eingetragen hast, fehlt dort. Behältst du sie hier, entsteht eine zweite Einheit mit allen Sätzen von hier.`,
+			text: `${saved == null ? `Diese Einheit wurde ${on}${when} gespeichert oder verworfen.` : endedText({ device, own, at, saved })} Was du hier seither eingetragen hast, fehlt dort. Behältst du sie hier, entsteht eine zweite Einheit mit allen Sätzen von hier.`,
 			primary: 'Hier verwerfen',
 			secondary: 'Als zweite Einheit behalten'
 		};
