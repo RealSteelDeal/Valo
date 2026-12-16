@@ -481,6 +481,8 @@ test('Fassung 17 (16. 12. 2026, Bedienung C2, L-E40): Ø Puls bei sonstigen Akti
 	assert.match(ch, /^Neu: Ø Puls bei sonstigen Aktivitäten/);
 	assert.match(ch, /unverschlüsselt am Server/);
 	assert.match(ch, /nie in Mitteilungen, in den Wochenrückblick oder nach Apple Health/);
+	// Gegenprüfung F14: auch der selbst eingetragene Ø Puls je Ausdauer-Teil (cardio_logs.avg_hr)
+	assert.match(ch, /Neu: Ø Puls je Ausdauer-Teil einer Einheit .*unverschlüsselt am Server .*nie in Mitteilungen, in den Wochenrückblick oder nach Apple Health/);
 	// Kategorie und Speicherort nennen den Puls der Aktivität
 	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Körper und Puls').text, /bei einer sonstigen Aktivität selbst einträgst/);
 	assert.ok(ENCRYPTION.some((t) => t.includes('sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans) mit Puls und Notiz')));

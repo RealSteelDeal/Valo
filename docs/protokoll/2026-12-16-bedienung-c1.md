@@ -67,3 +67,13 @@ iOS: gleich. Der gleiche Build läuft im WKWebView; die Leisten liegen unten üb
 ## Screenshots
 
 `/home/user/bundle/bau/c1/` mit `vorher-…`/`nachher-…` je Ansicht (Ende des Blocks, Mehr-Sheet, Tauschen mit Suche, Übersicht gekürzt, Verlauf mit laufender Einheit, Abschluss „Heute anders“ (nur nachher), Drop-Satz), jeweils 390/360 px, hell und dunkel.
+
+## Gegenprüfung (16. 12. 2026, PR 183)
+
+Funde der Gegenprüfung über C1–C4, alle behoben:
+
+- **F1 (P1) Fotos:** Ein gelöschtes Foto kam nach 5 s zurück, weil die Seite nur die Warteliste ausblendete und ihren Serverstand nach dem Löschen nicht neu lädt. Jetzt blendet sie auch schon Gelöschtes aus (`removedIds`, `gone` in `tl-delete-wait`), samt Gegenstück aus dem Umladen. E2E in `fotos.spec.js` (Kachelzahl nach dem Löschen am Server; ohne die Korrektur rot).
+- **F2 (P1) Ältere App-Stände:** Das Risiko oben („Sätze dieser Übungen können dann fehlen“) ist behoben: Hinzugefügte und nach Satz 1 getauschte Übungen stehen zusätzlich als Items mit `added: true` in der Plan-Kopie (`planWithAdded`); ein älterer Stand zeigt und speichert sie über `items`. Die App nimmt sie dort heraus (`stripAdded`) und legt `s.added` darüber, die Spur (`planTrace`) zählt sie nicht als Plan. `mergeLive` vergleicht die Plan-Kopie ohne diese Items, damit zwei Geräte, die ohne Netz je eine Übung hinzufügen, nicht gefragt werden. Beim Tausch nach Satz 1 behält das alte Item in der Plan-Kopie seine geplanten Sätze (ein älterer Stand zeigt mehr offene Sätze, verliert aber keinen).
+- F3 Volumen nach Tausch im Bearbeiten mit dem Gewichtsbezug der neuen Übung; F4 Vorschau „In die Routine übernehmen“ mit Wiederholungen (`takeLine`); F5 Rückfrage „Einheit schon verworfen“ nach `saved` (`endedTitle`); F6 Umladen lässt zum Löschen vorgemerkte Fotos auch nach einem Neustart aus; F7 „Alte Einträge prüfen“: Grenze 17. 12. 0 Uhr, Text „Bis zum 16.12. …“; F8 `removeText` statt „Aus 0 Routinen entfernt“; F9 „Geplant waren 30 min.“; F10 Rückweg `von=einstellungen` → `/einstellungen#scheiben`; F11 „Sätze je Muskelgruppe“; F12 `DropForm.svelte` für Plus-Sheet und DropSheet, Feld mit `dropLabel`; F13 Doku (`plan_trace` add/sets/link/rest, Migrationen `1798819201`, `1798819501`); F14 Datenschutz Fassung 17 nennt den Ø Puls je Ausdauer-Teil.
+
+iOS: nichts Natives; die Plan-Kopie mit den hinzugefügten Übungen hilft gerade der alten iPhone-App bis zum TestFlight-Update, wenn sie eine laufende Einheit übernimmt.

@@ -19,7 +19,8 @@
 // (15. 12. 2026, Bedienung B4, Leitentscheidung G30 A): „Wo“ nennt die Grenze des Unverschlüsselten vollständig (L-T73),
 // „Einheiten“ statt „Trainings“ in den Kernpunkten (L-Z21), Weg zu den Passkeys als Satz (L-Z20); keine neuen Daten,
 // die Einwilligungstexte a1/b1 bleiben wortgleich. Fassung 17 (16. 12. 2026, Bedienung C2, L-E40, M-10): Ø Puls bei
-// sonstigen Aktivitäten (`activities.avg_hr`), Klartext wie die Aktivität; a1/b1 bleiben wortgleich.
+// sonstigen Aktivitäten (`activities.avg_hr`) und je Ausdauer-Teil einer Einheit (`cardio_logs.avg_hr`, selbst eingetragen),
+// Klartext wie die Aktivität bzw. Einheit; a1/b1 bleiben wortgleich.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -89,6 +90,7 @@ export const POLICY_CHANGES = {
 	17: [
 		'Neu: Ø Puls bei sonstigen Aktivitäten (etwa von deiner Uhr). Trägst du ihn ein, liegt er wie die übrigen Angaben der Aktivität unverschlüsselt am Server an deinem Konto, steht im CSV und im Datenexport und wird mit der Aktivität bzw. dem Konto gelöscht.',
 		'Er geht nie in Mitteilungen, in den Wochenrückblick oder nach Apple Health.',
+		'Neu: Ø Puls je Ausdauer-Teil einer Einheit (etwa vom Gerät oder deiner Uhr), wenn du ihn beim Abschluss oder Bearbeiten selbst einträgst. Er liegt wie die übrigen Angaben der Einheit unverschlüsselt am Server an deinem Konto, steht im CSV und im Datenexport, wird mit der Einheit bzw. dem Konto gelöscht und geht ebenso nie in Mitteilungen, in den Wochenrückblick oder nach Apple Health.',
 		'Neu: Wo deine letzte Einheit endete. Nach dem Speichern oder Verwerfen einer laufenden Einheit merkt sich der Server bis zum nächsten Ende, auf welcher Art von Gerät (etwa „iPhone“) und wann sie endete und ob sie gespeichert oder verworfen wurde, damit dein anderes Gerät das anzeigen kann. Das steht im Datenexport und wird mit dem Konto gelöscht.',
 		'Neu: Erinnerung ans Wiegen. Schaltest du sie ein, liegen an deinem Konto nur die gewählten Tage und die Uhrzeit, kein Gewicht. Die Mitteilung nennt keine Werte.',
 		'Löschst du ein Fortschrittsfoto, löscht die App es am Server erst, wenn die Zeit zum Rückgängigmachen um ist (5 Sekunden), ohne Netz sobald wieder Netz da ist.'
