@@ -58,6 +58,7 @@
 	import TipLine from '$lib/TipLine.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
 	import OverviewSheet from './OverviewSheet.svelte';
+	import { withFreeItems } from '$lib/freeSession.js';
 	import ControlSheet from './ControlSheet.svelte';
 	import MoreSheet from './MoreSheet.svelte';
 	import PlusSheet from './PlusSheet.svelte';
@@ -753,6 +754,21 @@
 	// Erster Zone-2-Teil „Ausdauer-Minuten“, erstes Aufwärmen „Aufwärm-Minuten“, sonst nach dem Teil.
 	const minLabel = (x) =>
 		sections.find((y) => y.phase === 'ausdauer') === x ? 'Ausdauer-Minuten' : sections.find((y) => y.role === 'warm') === x ? 'Aufwärm-Minuten' : `Minuten ${x.label}`;
+
+	// Einheit ohne Routine (L-S08): gewählte Übungen hängen hinten am Block „Übungen“, die Einheit springt zur ersten neuen.
+	let freePick = $state(false);
+	function addFree(keys) {
+		freePick = false;
+		const picked = keys.map((k) => exByKey[k]).filter(Boolean);
+		if (!picked.length) return;
+		const before = items.length;
+		s.plan = withFreeItems($state.snapshot(s.plan), picked);
+		initInputs();
+		persist();
+		const id = items[before]?.id;
+		const i = id ? steps.findIndex((st) => st.items.some((x) => x.id === id)) : -1;
+		if (i >= 0) go(i);
+	}
 
 	/** Weiteres Gerät (Zone 2) an einen Block anhängen; in der Einheit direkt dorthin springen. */
 	function addSection(blockId = lastZone2Block) {
@@ -1998,7 +2014,19 @@
 					</button>
 				{/if}
 			</section>
+		{:else if plan.free}
+			<!-- L-S08: Einheit ohne Routine startet leer; Übungen kommen unterwegs dazu -->
+			<section class="card freeempty" data-testid="free-empty">
+				<h2>Was machst du zuerst?</h2>
+				<p class="mute">Wähle Übungen aus der Liste. Die Einheit läuft schon.</p>
+				<button class="primary" onclick={() => (freePick = true)} aria-haspopup="dialog">Übung hinzufügen</button>
+				<button class="secondary" onclick={() => addSection()}>Ausdauer hinzufügen</button>
+			</section>
 		{/if}
+		{#if plan.free && cur}
+			<p class="freeadd"><button class="tl-textbtn" onclick={() => (freePick = true)} aria-haspopup="dialog">Übung hinzufügen</button>{' · '}<button class="tl-textbtn" onclick={() => addSection()}>Ausdauer hinzufügen</button></p>
+		{/if}
+		{#if steps.length}
 		<nav class="stepnav" aria-label="Schritte">
 			<button class="nav prev" disabled={stepIdx === 0} onclick={() => go(stepIdx - 1)} aria-label="Vorheriger Schritt"><ChevronLeft /></button>
 			<button class="nav ov" onclick={() => (overview = true)} aria-haspopup="dialog" aria-label="{stepIdx + 1}/{steps.length} Übersicht: Schritt {stepIdx + 1} von {steps.length}"><b>{stepIdx + 1}/{steps.length}</b><span>Übersicht</span></button>
@@ -2008,6 +2036,7 @@
 				{#if restMode !== 'done'}<button class="nav next endbtn" class:primary={stepDone(cur) && !restOn} onclick={askEnd}>Beenden</button>{/if}
 			{/if}
 		</nav>
+		{/if}
 		{:else}
 		<section class="card fin" aria-labelledby="fin-title">
 			<h2 id="fin-title">Einheit abschließen</h2>
@@ -2235,6 +2264,21 @@
 	<DropSheet open={!!dropFor} view={dropView} onsave={saveDrop} ondelete={() => deleteDrop(dropView.it, dropView.i, dropView.j)} onclose={() => (dropFor = null)} />
 
 	<PlateSheet open={!!plateFor} view={plateView} avail={plateCfg.avail} onapply={applyPlates} onclose={() => (plateFor = null)} />
+
+	{#if plan.free}
+		<ExercisePicker
+			open={freePick}
+			mode="add"
+			exercises={catalog.exercises}
+			uid={pb.authStore.record?.id || ''}
+			{recent}
+			exclude={items.map((it) => it.key)}
+			kind="kraft"
+			{lastText}
+			onpick={addFree}
+			onclose={() => (freePick = false)}
+		/>
+	{/if}
 
 	<ExercisePicker
 		open={!!swapFor}
@@ -2591,6 +2635,10 @@
 	.skip.on { border-style: solid; }
 
 	.fin { margin-top: 16px; display: grid; gap: 16px; }
+	.freeempty { display: grid; gap: 12px; }
+	.freeempty h2 { margin: 0; font-size: var(--fs-xl); }
+	.freeempty p { margin: 0; }
+	.freeadd { margin: 12px 0 0; text-align: center; }
 	.fin h2 { font: var(--page-title-weight, 700) var(--sheet-title-size)/1.15 var(--font-heading); margin: 0; }
 	.kpis { margin: -8px 0 0; font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; }
 	.kpis span { white-space: nowrap; }

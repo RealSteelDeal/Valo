@@ -41,7 +41,7 @@
 	import { LIVE_BLOCKED } from '$lib/words.js';
 	import { listIn, listOut, listFlip } from '$lib/motion';
 	import SortList from '$lib/SortList.svelte';
-	import { live, startSession } from '$lib/live.svelte.js';
+	import { live, startSession, startFreeSession as startFree } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck } from '$lib/push';
 	import { unlockAudio } from '$lib/sound';
 	import Play from '@lucide/svelte/icons/play';
@@ -347,6 +347,12 @@
 		scheduleUploadCheck(live.s.startedAt);
 		goto('/einheit');
 	}
+	function startFreeNow() {
+		unlockAudio();
+		startFree();
+		scheduleUploadCheck(live.s.startedAt);
+		goto('/einheit');
+	}
 	// „Kürzer“ für eine Routine außerhalb des Tagesplans aus dem Menü „⋯“; erst schließt das Menü (keine gestapelten Sheets)
 	let budgetFor = $state(null);
 	const keepBudget = holder();
@@ -594,6 +600,8 @@
 				{/each}
 			</ul>
 		{/if}
+		<!-- L-S08: Einheit ohne Routine, Übungen unterwegs wählen; geht ohne Netz -->
+		<button class="freestart rcard" data-testid="plan-free" disabled={!!live.s} aria-label={live.s ? `Ohne Routine starten – ${LIVE_BLOCKED}` : 'Ohne Routine starten'} onclick={startFreeNow}><Play aria-hidden="true" /><span class="rtx"><b>Ohne Routine starten</b><small>Übungen unterwegs wählen</small></span></button>
 		{#if live.s}<p class="blocked mute" data-testid="live-blocked">{LIVE_BLOCKED}.</p>{/if}
 		<button class="newr" onclick={openCreate}><Plus aria-hidden="true" />Neue Routine</button>
 	</section>
@@ -726,6 +734,10 @@
 	/* Starten: Rahmen in --control-border, Symbol in --primary-ink, nie gefüllt (wie früher auf Start, V13 b) */
 	.go { flex: none; min-height: 44px; padding: 0 8px; gap: 4px; margin-right: 2px; color: var(--primary-ink); }
 	.go :global(svg) { width: 18px; height: 18px; }
+	.freestart { width: 100%; margin-top: 8px; gap: 12px; padding: 10px 12px; min-height: var(--row-min-sub); border-style: dashed; color: var(--ink); font: inherit; text-align: left; justify-content: flex-start; }
+	.freestart > :global(svg) { width: 20px; height: 20px; flex: none; color: var(--primary-ink); }
+	.freestart .rtx b { font-size: var(--fs-lg); }
+	.freestart:disabled { opacity: 0.55; }
 	.more { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--mute); }
 	.more :global(svg) { width: 22px; height: 22px; }
 	.updcard { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); margin-top: 10px; padding: 10px 12px 10px 14px; color: var(--ink); text-decoration: none; }

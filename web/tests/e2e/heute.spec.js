@@ -165,10 +165,8 @@ test('Ohne Routine nachgetragen: kein „Nochmal starten“; die Plan-Routine st
 	await expect(card.getByRole('button')).toHaveCount(0); // „Nochmal“ verspräche eine Wiederholung des Gezeigten
 	await expect(page.getByRole('button', { name: `Nochmal starten: ${NAME}` })).toHaveCount(0);
 	const other = page.getByTestId('other-routine');
-	await expect(other).toHaveAttribute('href', '/plan#routinen');
-	await expect(other).toContainText(/\d+ Routinen · im Tab „Plan“/);
-	await other.click();
-	await expect(page).toHaveURL(/\/plan#routinen$/);
+	await expect(other).toContainText(/\d+ Routinen oder ohne Routine/);
+	await page.goto('/plan#routinen');
 	const go = page.locator('#routinen').getByRole('button', { name: `Starten: ${NAME}`, exact: true });
 	for (const width of [390, 360]) {
 		await page.setViewportSize({ width, height: 844 });

@@ -165,7 +165,9 @@ test('Ohne Einheiten: freundlicher Leerzustand statt Tabellen voller Nullen', as
 	// Leerzustand: ein Satz und eine Aktion – kein Link zu einem Export ohne Inhalt (Review E2)
 	await expect(page.getByRole('link', { name: /Einstellungen → Daten/ })).toHaveCount(0);
 	await page.getByRole('link', { name: 'Einheit starten' }).click();
-	await expect(page).toHaveURL(/\/plan#routinen$/);
+	// L-S08: das Start-Sheet geht auf Start auf, der Parameter verschwindet aus der Adresse
+	await expect(page.getByRole('dialog', { name: 'Einheit starten' })).toBeVisible();
+	await expect(page).toHaveURL(/\/$/);
 });
 
 test('Übungsverlauf und Notiz in der Einheit', async ({ page }) => {

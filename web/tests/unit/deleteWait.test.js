@@ -51,7 +51,7 @@ test('Herkunft (L-V03): von= nennt Ziel und Text, sonst Verlauf; Speicherorte st
 	assert.equal(backOf('?von=boese').href, '/verlauf?tab=einheiten');
 	assert.equal(withFrom('/einheiten/bearbeiten?id=1', 'plan'), '/einheiten/bearbeiten?id=1&von=plan');
 	assert.equal(withFrom('/x', 'unbekannt'), '/x');
-	assert.equal(START_SHEET_HREF, '/plan#routinen');
+	assert.equal(START_SHEET_HREF, '/?starten');
 	const keys = STORAGE.map((i) => i.key);
 	assert.ok(keys.includes('tl-edit-draft:') && keys.includes('tl-delete-wait'));
 });

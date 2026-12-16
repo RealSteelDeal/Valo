@@ -21,6 +21,6 @@ export function withFrom(href, von) {
 	return `${href}${href.includes('?') ? '&' : '?'}von=${von}`;
 }
 
-// Leerzustände im Verlauf (L-V24): „Einheit starten“ führt zur Routinenwahl im Tab „Plan“, wie die Zeile „Einheit
-// starten“ auf Start. Ein eigenes Start-Sheet (L-S08) ist noch nicht gebaut (Backlog); kommt es, zeigt der Link dorthin.
-export const START_SHEET_HREF = '/plan#routinen';
+// Leerzustände im Verlauf (L-V24): „Einheit starten“ öffnet das Sheet „Einheit starten“ auf Start (L-S08, Routinen und
+// „Ohne Routine starten“), wie die Zeile „Andere Routine starten“ dort.
+export const START_SHEET_HREF = '/?starten';
