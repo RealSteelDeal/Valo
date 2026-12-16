@@ -1,4 +1,5 @@
 import { outsideMet } from './energy.js';
+import { rangeError } from './fieldCheck.js';
 
 // Sonstige Aktivitäten außerhalb des Studios (Paket 4, P4-1; Konzept koerper-p4.md 3.1): Arten, Intensität, Prüfung,
 // WHO-Zählung und Texte. Rein, ohne Server und Speicher.
@@ -80,7 +81,7 @@ export function defaultStart(minutes, now = Date.now()) {
 
 /** Neues Formular: Dauer 30 min, Start über `defaultStart`. */
 export function newActivityForm(now = Date.now()) {
-	return { type: '', started: defaultStart(DEFAULT_MINUTES, now), duration_min: String(DEFAULT_MINUTES), km: '', intensity: DEFAULT_INTENSITY, note: '' };
+	return { type: '', started: defaultStart(DEFAULT_MINUTES, now), duration_min: String(DEFAULT_MINUTES), km: '', avg_hr: '', intensity: DEFAULT_INTENSITY, note: '' };
 }
 
 const fmtKm = (km) => (km ? String(Math.round(km * 100) / 100).replace('.', ',') : '');
@@ -91,13 +92,15 @@ export const activityToForm = (a) => ({
 	started: toLocalInput(a.started),
 	duration_min: String(a.duration_min ?? ''),
 	km: fmtKm(Number(a.km) || 0),
+	avg_hr: Number(a.avg_hr) > 0 ? String(a.avg_hr) : '',
 	intensity: a.intensity || DEFAULT_INTENSITY,
 	note: a.note || ''
 });
 
 /**
  * Fehler je Feld ({} = gültig). Wie beim Nachtragen: Start nicht in der Zukunft, Ende höchstens 5 min nach jetzt,
- * Dauer ganze 1–600 min. Strecke optional mit höchstens zwei Nachkommastellen, Notiz bis 500 Zeichen.
+ * Dauer ganze 1–600 min. Strecke optional mit höchstens zwei Nachkommastellen, Ø Puls optional 30–230 /min (wie in der
+ * Einheit, L-E04/L-E40), Notiz bis 500 Zeichen.
  */
 export function validateActivity(form, now = Date.now()) {
 	const err = {};
@@ -116,11 +119,13 @@ export function validateActivity(form, now = Date.now()) {
 		const twoPlaces = /^\d+([.,]\d{1,2})?$/.test(String(form.km).trim());
 		if (Number.isNaN(km) || !twoPlaces || km < lo || km > hi) err.km = `Strecke ${fmt(lo)}–${fmt(hi)} km, höchstens zwei Nachkommastellen.`;
 	}
+	const hr = rangeError(form.avg_hr, 'pulse');
+	if (hr) err.avg_hr = hr;
 	if (String(form.note ?? '').length > ACTIVITY_LIMIT.note) err.note = `Höchstens ${ACTIVITY_LIMIT.note} Zeichen.`;
 	return err;
 }
 
-/** Formular → Felder für Server und Warteschlange (Start als ISO, Strecke 0 = keine Angabe). */
+/** Formular → Felder für Server und Warteschlange (Start als ISO, Strecke und Puls 0 = keine Angabe). */
 export function activityFromForm(form) {
 	return {
 		started: new Date(form.started).toISOString(),
@@ -128,14 +133,16 @@ export function activityFromForm(form) {
 		type: form.type,
 		intensity: form.intensity,
 		km: parseNumber(form.km) ?? 0,
+		avg_hr: Math.round(parseNumber(form.avg_hr) ?? 0),
 		note: String(form.note ?? '').trim()
 	};
 }
 
-/** Kurzzeile für Listen: „45 min · mittel · 14,5 km“. */
+/** Kurzzeile für Listen: „45 min · mittel · 14,5 km · Ø Puls 142“. */
 export function activityLine(a) {
 	const km = Number(a.km) || 0;
-	return [`${a.duration_min} min`, intensityOf(a.intensity)?.label, km ? `${fmtKm(km)} km` : ''].filter(Boolean).join(' · ');
+	const hr = Number(a.avg_hr) || 0;
+	return [`${a.duration_min} min`, intensityOf(a.intensity)?.label, km ? `${fmtKm(km)} km` : '', hr ? `Ø Puls ${hr}` : ''].filter(Boolean).join(' · ');
 }
 
 /** Tag und Uhrzeit wie bei den Einheiten in /einheiten: „Do., 3.12. · 17:30“. */

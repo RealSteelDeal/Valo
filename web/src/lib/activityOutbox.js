@@ -11,7 +11,7 @@ import { ACTIVITY_FIELDS } from './stats.js';
 // Einheiten-Code und Einträge älterer Stände unberührt bleiben.
 
 export const ACTIVITY_QUEUE_KEY = 'tl-activity-outbox';
-const FIELDS = ['client_id', 'started', 'duration_min', 'type', 'intensity', 'km', 'note'];
+const FIELDS = ['client_id', 'started', 'duration_min', 'type', 'intensity', 'km', 'avg_hr', 'note'];
 const listeners = new Set();
 
 export function readActivityQueue() {

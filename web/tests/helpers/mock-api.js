@@ -246,7 +246,7 @@ function consentBlocked(db) {
 	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
 }
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 16, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 17, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -776,7 +776,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 16, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 17, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 
@@ -885,10 +885,19 @@ export async function openPart(page, title) {
  */
 export async function actGroup(page, label) {
 	const group = page.getByRole('radiogroup', { name: `Aktivität ${label}`, exact: true });
-	const open = page.getByRole('button', { name: `Gerät wählen: ${label}`, exact: true });
+	const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	// L-E18: mit vorbelegtem Gerät steht die Wahl zugeklappt als „Ändern“ da
+	const open = page.getByRole('button', { name: `Gerät wählen: ${label}`, exact: true })
+		.or(page.getByRole('button', { name: new RegExp(`^(Aktivität ändern|Ändern): Aktivität ${esc}, `) }));
 	await group.or(open).first().waitFor();
-	if (await open.isVisible()) await open.click();
+	if (await open.first().isVisible()) await open.first().click();
 	return group;
+}
+
+/** Gerät wählen (L-E18): ist es schon vorbelegt, bleibt es gewählt (ein zweiter Tipp würde die Wahl aufheben). */
+export async function chooseAct(page, label, name) {
+	const r = (await actGroup(page, label)).getByRole('radio', { name });
+	if ((await r.getAttribute('aria-checked')) !== 'true') await r.click();
 }
 
 /** „+“ am Satzraster: option = „Aufwärmsätze“ oder „Drop-Satz“. */
