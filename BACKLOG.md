@@ -59,7 +59,7 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 - [ ] Freunde F9: Mail-Abläufe (E-Mail ändern, Passwort per Mail), braucht SMTP Dabei eigene deutsche Bestätigungsseiten in der App statt der Dashboard-Seiten `/_/#/auth/…` (englisch), auf die die Mail-Knöpfe heute zeigen.
 - [ ] Verschlüsselung Stufe 2 (F-E6): weitere Felder wie Trainings und Notizen.
 - [ ] Pulsbasierte kcal und Körperfett in der Rechnung (nur mit am Original geprüfter Quelle).
-- [ ] Eigene Piktogramme für die Übungshilfe (Stufe 2 der Übungsmedien).
+- [ ] Eigene Piktogramme für die Übungshilfe (Stufe 2 der Übungsmedien) für die 7 verbliebenen Lücken (Brustpresse am Kabelturm, Gesäß-Dehnung in Rückenlage, Reverse Fly an der Maschine, Trizepsstrecken an der Tischkante, Superman, Turkish Get-up, Brustdrücken (Band)); erledigt 16. 12. 2026: Bilder für Brustpresse Maschine, Rückenstrecker-Maschine, Beinbeuger-Dehnung im Sitzen und Crunch (Maschine) aus den bisherigen Quellen (`docs/konzepte/medien.md`, „Lücken geschlossen“).
 - [ ] „Konto & Daten“ als eigene Unterseite der Einstellungen.
 - [ ] **SvelteKit 3 und Capacitor 9:** bis 31. 3. 2027 (Ablauf der Ausnahmen in `web/audit-allow.json`) umsteigen oder die Ausnahmen neu bewerten; Capacitor 9 mit der iOS-Phase.
 - [ ] **Erstaufruf verkleinern:** Die Startseite lädt 354 kB gzip vor (102 Module, Budget 390 in `web/bundle-budget.json`).

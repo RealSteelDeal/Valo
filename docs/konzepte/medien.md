@@ -18,7 +18,7 @@ Alle Kandidaten wurden frisch von der Quelle geladen, selbst gerendert und sicht
 
 **Ergebnis Teil 1:** 38 bisherige Übungen und 6 Cardio-Geräte. Workout Guide 35 Einträge, Everkinetic 2, Open Exercise Art 1, wger 0; ohne Bild 6 (Brustpresse Maschine, Brustpresse am Kabelturm, Rückenstrecker-Maschine, Beinbeuger-Dehnung im Sitzen, Gesäß-Dehnung in Rückenlage, Reverse Fly an der Maschine). Gleiche Bilder liegen nur einmal ab (Aufwärmen = Crosstrainer, Latzug am Kabelturm = Latzug eng). Insgesamt 36 Ordner mit 98 Bildern, rund 1,9 MB.
 
-**Ergebnis Teil 2:** siehe Abschnitt „Teil 2: Katalog 3“. Zusammen 132 globale Übungen und 6 Cardio-Geräte in 119 Ordnern mit 329 Bildern (rund 5,5 MB), 11 Lücken.
+**Ergebnis Teil 2:** siehe Abschnitt „Teil 2: Katalog 3“. Zusammen 132 globale Übungen und 6 Cardio-Geräte in 119 Ordnern mit 329 Bildern (rund 5,5 MB), 11 Lücken. Seit der Lückensuche vom 16. 12. 2026 (Abschnitt „Lücken geschlossen“) 123 Ordner mit 334 Bildern (rund 5,7 MB), 7 Lücken.
 
 ## Quellen und Lizenzlage
 
@@ -87,7 +87,7 @@ Eigene Videos bzw. Piktogramme bleiben eine spätere Stufe.
 **Verworfene Kandidaten** (Auswahl): für Crunch am Boden die Crunch-Bilder aller drei Quellen (Hände hinter dem Kopf, der Hilfetext sagt „Hände vor der Brust oder an den Schläfen“; statt dessen Crunch mit Gewichtsscheibe als „ähnlich“), für Superman alle Superman-Bilder der drei Quellen (Arme über Kopf, der Hilfetext sagt „Arme neben dem Körper“) und die Endstellung von „Reverse Snow Angel“ (Blick von oben, schräg und ohne Boden: weder Bauchlage noch Anheben erkennbar; nach der Prüfung verworfen), Rudern auf der Schrägbank von Workout Guide (zeigt eine T-Bar-Maschine; Open Exercise Art zeigt die Kurzhanteln), Crunch (Maschine) (nur knieender Kabel-Crunch), Gehen und Laufen draußen (Workout Guide zeigt ein Laufband).
 
 **Lücken Teil 2** (Platzhalter mit dem Symbol des Musters):
-- Crunch (Maschine) (`ma_bauch`): keine Zeichnung der sitzenden Bauchmaschine; der knieende Kabel-Crunch ist eine andere Übung mit eigenem Bild (`kb_crunch`).
+- ~~Crunch (Maschine) (`ma_bauch`)~~: seit 16. 12. 2026 mit Bild (Everkinetic 0288, ähnlich; Abschnitt „Lücken geschlossen“).
 - Trizepsstrecken an der Tischkante (`eg_trizeps`): keine Zeichnung in den Quellen; Diamant-Liegestütz und Dips sind andere Bewegungen.
 - Turkish Get-up (`kt_getup`): keine Zeichnung in den Quellen.
 - Superman (Rückenstrecken am Boden) (`eg_superman`): kein Bild zeigt Bauchlage mit Armen neben dem Körper und das Anheben von Brust und Beinen (siehe verworfene Kandidaten).
@@ -145,7 +145,7 @@ Eigene Videos bzw. Piktogramme bleiben eine spätere Stufe.
 | Kniebeuge (Multipresse) | Workout Guide „Smith Machine Squat“, Bild 1–3 | genau |
 | Bankdrücken (Multipresse) | Workout Guide „Smith Machine Bench Press“, Bild 1–3 | genau |
 | Dips (Maschine) | Workout Guide „Assisted Dip“, Bild 1–3 | genau |
-| Crunch (Maschine) | – | Lücke |
+| Crunch (Maschine) | Everkinetic „Seated Ab Crunch with Cable“, beide Bilder (seit 16. 12. 2026) | ähnlich: Abgebildet sitzend am Kabelzug statt an der Bauchmaschine. |
 | Dips (Barren) | Workout Guide „Dip“, Bild 1–3 | genau |
 | Dips an Bank oder Stuhl | Workout Guide „Chair Dip“, Bild 1–3 | ähnlich: Abgebildet mit gestreckten Beinen; mit angewinkelten Beinen ist es leichter. |
 | Klimmzüge | Workout Guide „Chin-up“, Bild 1, 2 | genau |
@@ -205,7 +205,20 @@ Wunsch: bei den Cardio-Übungen Icons bzw. Vorschaubilder. Kein eigenes Konzept;
 - **Bearbeiten/Nachtragen** behält das native Auswahlfeld (kompakt, Bedienung über das System); das Piktogramm der gewählten Aktivität steht davor, das Feld hat dafür eine eigene Zeile (lange Namen passten bei 360 px schon vorher nicht ganz).
 - Piktogramme sind dekorativ (`aria-hidden`), der Name der Aktivität bleibt der Name des Knopfs; Alt-Texte deutsch.
 
+## Lücken geschlossen (16. 12. 2026)
+
+Zweite Suche in den drei Quellen nach Bildern für die 11 Lücken (Kandidaten mit Prüfhinweis, Auswahl durch den Nutzer: alle vier vorgeschlagenen einbauen). Jedes Bild gegen Hilfetext, Schulter-Hinweis und Fehlerliste geprüft.
+
+| Übung | Bild | Passung |
+|---|---|---|
+| Brustpresse Maschine, neutraler Griff (`br`) | Open Exercise Art „Machine Chest Press“, Einzelbild (byte-genau, Prüfsumme in der Auswahl) | genau: senkrechte Griffe auf Brusthöhe, Hände etwa auf der Körperlinie; die Ellbogen stehen eher 60° als 45° ab, bleiben aber deutlich unter Schulterhöhe. |
+| Rückenstrecker-Maschine (`rsm`) | Open Exercise Art „Back Extension“, Einzelbild | ähnlich: Abgebildet an der Rückenstrecker-Bank (45°) statt an der sitzenden Maschine. Arme vor der Brust verschränkt (Schulter-Hinweis), Endstellung ohne Hohlkreuz. |
+| Beinbeuger-Dehnung im Sitzen (`dh_bb`) | Workout Guide „Seated Forward Fold“, nur Bild 3 | ähnlich: Abgebildet mit beiden Beinen gestreckt; das Bild zeigt nur den aufrechten Sitz vor dem Neigen. Bild 1–2 weggelassen (runder Rücken, Hände ziehen an den Füßen). |
+| Crunch (Maschine) (`ma_bauch`) | Everkinetic „Seated Ab Crunch with Cable“, beide Bilder | ähnlich: Abgebildet sitzend am Kabelzug statt an der Bauchmaschine. Die Hände halten nur, der Rumpf rollt ein. |
+
+Weiter ohne Bild (7): Brustpresse am Kabelturm (`bpk`), Gesäß-Dehnung in Rückenlage (`dh_ge`), Reverse Fly an der Maschine (`rf`, alle Zeichnungen mit Griffen auf Schulterhöhe), Trizepsstrecken an der Tischkante (`eg_trizeps`), Superman (`eg_superman`), Turkish Get-up (`kt_getup`), Brustdrücken (Band) (`ba_druck`).
+
 ## Nächste Schritte
 
-- Die 11 Lücken später mit eigenen Piktogrammen je Gerät (Stufe 2), nicht mit fremden Fotos.
+- Die 7 Lücken später mit eigenen Piktogrammen je Gerät (Stufe 2), nicht mit fremden Fotos.
 - Neue globale Übungen bekommen ihr Bild im selben Paket (Unit-Test: jede globale Übung hat ein Bild oder ist als Lücke eingetragen).

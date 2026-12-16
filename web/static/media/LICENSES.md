@@ -938,3 +938,28 @@ Verwendet für: Übung `ba_monster`
 - `ba_monster/1.svg` (Bild 1 von 3): „Banded Lateral Walk“, frame-1, von Bryl Lim (https://bryllim.com), https://github.com/bryllim/workout-guide/blob/aac599224bb9780305239607ef98540b7e0ce389/packages/workout-guide/assets/banded-lateral-walk/frame-1.svg, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Unsere Änderungen: Farben geändert (weiße Linien in der Textfarbe der App, currentColor), leeren Rand beschnitten, Pfade auf eine Nachkommastelle gerundet, Größenangaben entfernt, Nachweis als Metadaten ergänzt.
 - `ba_monster/2.svg` (Bild 2 von 3): „Banded Lateral Walk“, frame-2, von Bryl Lim (https://bryllim.com), https://github.com/bryllim/workout-guide/blob/aac599224bb9780305239607ef98540b7e0ce389/packages/workout-guide/assets/banded-lateral-walk/frame-2.svg, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Unsere Änderungen: Farben geändert (weiße Linien in der Textfarbe der App, currentColor), leeren Rand beschnitten, Pfade auf eine Nachkommastelle gerundet, Größenangaben entfernt, Nachweis als Metadaten ergänzt.
 - `ba_monster/3.svg` (Bild 3 von 3): „Banded Lateral Walk“, frame-3, von Bryl Lim (https://bryllim.com), https://github.com/bryllim/workout-guide/blob/aac599224bb9780305239607ef98540b7e0ce389/packages/workout-guide/assets/banded-lateral-walk/frame-3.svg, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Unsere Änderungen: Farben geändert (weiße Linien in der Textfarbe der App, currentColor), leeren Rand beschnitten, Pfade auf eine Nachkommastelle gerundet, Größenangaben entfernt, Nachweis als Metadaten ergänzt.
+
+### br – „Machine Chest Press“ (Open Exercise Art)
+
+Verwendet für: Übung `br`
+
+- `br/1.svg` (Einzelbild): „Machine Chest Press“, machine-chest-press, von Open Exercise Art / Alex Mollard, https://github.com/AlexMollard/Open-Exercise-Art/blob/0f11ea4680746970e58b83448cdcdb64e4fc2793/svg/machine-chest-press.svg, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). KI-generiert laut Quelle. Vorlage: PROVENANCE.md von Everkinetic (Greg Priday), Workout Guide (Bryl Lim), https://github.com/AlexMollard/Open-Exercise-Art/blob/0f11ea4680746970e58b83448cdcdb64e4fc2793/PROVENANCE.md, CC BY-SA 4.0; frühere Änderungen: KI-generiert und einzeln geprüft (laut PROVENANCE.md); Posen und Geräte der Vorlagen dienten als Referenz.. Unsere Änderungen: Datei unverändert; die App zeigt sie in ihrer Textfarbe (currentColor ist in der Datei schon gesetzt).
+
+### rsm – „Back Extension“ (Open Exercise Art)
+
+Verwendet für: Übung `rsm`
+
+- `rsm/1.svg` (Einzelbild): „Back Extension“, back-extension, von Open Exercise Art / Alex Mollard, https://github.com/AlexMollard/Open-Exercise-Art/blob/0f11ea4680746970e58b83448cdcdb64e4fc2793/svg/back-extension.svg, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). KI-generiert laut Quelle. Vorlage: PROVENANCE.md von Everkinetic (Greg Priday), Workout Guide (Bryl Lim), https://github.com/AlexMollard/Open-Exercise-Art/blob/0f11ea4680746970e58b83448cdcdb64e4fc2793/PROVENANCE.md, CC BY-SA 4.0; frühere Änderungen: KI-generiert und einzeln geprüft (laut PROVENANCE.md); Posen und Geräte der Vorlagen dienten als Referenz.. Unsere Änderungen: Datei unverändert; die App zeigt sie in ihrer Textfarbe (currentColor ist in der Datei schon gesetzt).
+
+### dh_bb – „Seated Forward Fold“ (Workout Guide)
+
+Verwendet für: Übung `dh_bb`
+
+- `dh_bb/1.svg` (Einzelbild): „Seated Forward Fold“, frame-3, von Bryl Lim (https://bryllim.com), https://github.com/bryllim/workout-guide/blob/aac599224bb9780305239607ef98540b7e0ce389/packages/workout-guide/assets/seated-forward-fold-stretch/frame-3.svg, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Unsere Änderungen: Farben geändert (weiße Linien in der Textfarbe der App, currentColor), leeren Rand beschnitten, Pfade auf eine Nachkommastelle gerundet, Größenangaben entfernt, Nachweis als Metadaten ergänzt.
+
+### ma_bauch – „Seated Ab Crunch with Cable“ (Everkinetic)
+
+Verwendet für: Übung `ma_bauch`
+
+- `ma_bauch/1.svg` (Ausgangsstellung): „Seated Ab Crunch with Cable“, 0288-relaxation, von Greg Priday, https://github.com/everkinetic/data/blob/446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6/dist/svg/0288-relaxation.svg, CC BY-SA 3.0/4.0 (https://creativecommons.org/licenses/by-sa/3.0/). Unsere Änderungen: Farben geändert (weiße Flächen entfernt, dunkle Linien in der Textfarbe der App, currentColor), leeren Rand beschnitten, Pfade auf eine Nachkommastelle gerundet, Größenangaben entfernt, Nachweis als Metadaten ergänzt.
+- `ma_bauch/2.svg` (Endstellung): „Seated Ab Crunch with Cable“, 0288-tension, von Greg Priday, https://github.com/everkinetic/data/blob/446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6/dist/svg/0288-tension.svg, CC BY-SA 3.0/4.0 (https://creativecommons.org/licenses/by-sa/3.0/). Unsere Änderungen: Farben geändert (weiße Flächen entfernt, dunkle Linien in der Textfarbe der App, currentColor), leeren Rand beschnitten, Pfade auf eine Nachkommastelle gerundet, Größenangaben entfernt, Nachweis als Metadaten ergänzt.
