@@ -591,10 +591,17 @@
 		plusFor = null;
 		addWarmups(it);
 	}
+	// L-E25: Drop-Satz klappt im PlusSheet auf (Werte wie openDrop), Speichern über saveDrop
 	function plusDrop() {
 		const it = plusFor.it;
+		const d = dropStart(it);
+		plusFor = { ...plusFor, drop: { kg: d.kg, reps: d.reps, assisted: d.assisted, step: d.step }, i: d.i };
+	}
+	function plusSaveDrop(v) {
+		const { it, i } = plusFor;
 		plusFor = null;
-		openDrop(it);
+		dropFor = { it, i, edit: false };
+		saveDrop(v);
 	}
 	function openMore(it) {
 		closeToast();
@@ -1338,7 +1345,7 @@
 	}
 
 	// Drop-Satz: hängt am letzten Arbeitssatz (s.sets[id][i].drops), zählt nur zum Volumen, keine Pause.
-	function openDrop(it) {
+	function dropStart(it) {
 		const i = setsOf(it).length - 1;
 		const w = setsOf(it)[i];
 		const assisted = it.tracking === 'assisted';
@@ -1346,8 +1353,7 @@
 		// Scheiben nur bei Gewicht × Wdh: nächstes erreichbares Gewicht darunter; sonst relativ im Schritt der Übung (dropLoad)
 		const setup = assisted ? null : setupOf(it.key);
 		const snap = setup ? (kg) => snapDown(kg, setup, plateCfg.avail) : null;
-		closeToast();
-		dropFor = { it, i, title: `Drop-Satz nach Satz ${i + 1}`, name: it.name, kg: kgIn(dropLoad(w.kg, { assisted, step, snap })), reps: String(w.reps), failure: false, assisted, step, edit: false };
+		return { i, kg: kgIn(dropLoad(w.kg, { assisted, step, snap })), reps: String(w.reps), assisted, step };
 	}
 	function editDrop(it, i, j) {
 		const d = s.sets[it.id][i].drops[j];
@@ -2384,7 +2390,7 @@
 	<!-- L-Z01: Scheiben und Gewichtsschritt im selben Sheet wie in den Einstellungen (GearSheet), eine Ebene ab ⋯ -->
 	<GearSheet open={!!gearFor} ex={gearFor} onclose={() => (gearFor = null)} />
 
-	<PlusSheet open={!!plusFor} view={plusView} onwarm={plusWarm} ondrop={plusDrop} onclose={() => (plusFor = null)} />
+	<PlusSheet open={!!plusFor} view={plusView} onwarm={plusWarm} ondrop={plusDrop} onsavedrop={plusSaveDrop} onclose={() => (plusFor = null)} />
 
 	<!-- L-E08: Fehltipp auf einen späteren Satz abfangen (Variante A) -->
 	<BottomSheet open={!!skipAsk} onclose={() => (skipAsk = null)} title={skipView ? `Sätze ${skipView.from + 1} bis ${skipView.i + 1} mit ${skipView.text} erfassen?` : ''}>

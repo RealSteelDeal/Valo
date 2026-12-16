@@ -171,3 +171,19 @@ test('L-E12: Leseansicht im Verlauf – „Anders als die Routine“ und „Als 
 	expect(copy.name).toBe('Ganzkörper · Krafttag (Kopie)');
 	expect(copy.blocks.find((b) => b.id === 'kraft' || b.type === 'sets').items.some((x) => x.exercise === 'bbm')).toBe(true);
 });
+
+test('L-E25: Drop-Satz klappt im selben Sheet auf, Gewicht vorbelegt, „Drop-Satz erfassen“', async ({ page }) => {
+	await start(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await card(page, 'Beinpresse').locator('.set').first().click();
+	await page.getByRole('button', { name: 'Aufwärm-/Drop-Satz zu Beinpresse' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' });
+	await sheet.getByRole('button', { name: /^Drop-Satz/ }).click();
+	const drop = page.getByRole('dialog', { name: 'Drop-Satz nach Satz 1' });
+	await expect(drop.getByRole('textbox', { name: /Gewicht Drop-Satz/ }).or(drop.locator('input[aria-label^="Gewicht Drop-Satz"]')).first()).not.toHaveValue('60');
+	await expect(page.getByRole('dialog')).toHaveCount(1);
+	await drop.getByRole('button', { name: 'Drop-Satz erfassen' }).click();
+	await expect(page.locator('[data-undo-toast]')).toContainText('Drop-Satz erfasst');
+	const s = await live(page);
+	expect(s.sets['kraft-bp-0'][0].drops).toHaveLength(1);
+});
