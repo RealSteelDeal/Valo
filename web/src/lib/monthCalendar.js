@@ -11,6 +11,42 @@ export function writeListView(v) {
 	try { if (v === 'kalender') localStorage.setItem(CAL_KEY, v); else localStorage.removeItem(CAL_KEY); } catch { /* Speicher voll oder gesperrt: Wahl gilt nur jetzt */ }
 }
 
+/** Filter nach Routine über Liste und Kalender (L-W01, GP-30), je Gerät; '' = alle Routinen. */
+export const ROUTINE_KEY = 'tl-list-routine';
+/** Schlüssel für Einheiten ohne Routine (nachgetragen ohne Routine, alte Einheiten ohne Vorlage). */
+export const NO_ROUTINE = '-';
+
+export function readListRoutine() {
+	try { return localStorage.getItem(ROUTINE_KEY) || ''; } catch { return ''; }
+}
+export function writeListRoutine(v) {
+	try { if (v) localStorage.setItem(ROUTINE_KEY, v); else localStorage.removeItem(ROUTINE_KEY); } catch { /* Wahl gilt nur jetzt */ }
+}
+
+/**
+ * Wahlmöglichkeiten des Filters aus den Zeilen (nur Einheiten, keine Aktivitäten): je Routine Name und letzte Einheit,
+ * nach Name; „Ohne Routine“ am Ende. `names`: Routinen-ID → aktueller Name (sonst der Name der letzten Einheit).
+ */
+export function routineChoices(rows, names = {}) {
+	const by = new Map();
+	for (const r of rows) {
+		if (r.act) continue;
+		const key = r.routine || NO_ROUTINE;
+		const cur = by.get(key);
+		if (!cur || r.started > cur.last) by.set(key, { key, label: key === NO_ROUTINE ? 'Ohne Routine' : names[key] || r.name, last: r.started });
+	}
+	return [...by.values()].sort((a, b) => (a.key === NO_ROUTINE) - (b.key === NO_ROUTINE) || a.label.localeCompare(b.label, 'de'));
+}
+
+/** Zeilen einer Routine; ohne Wahl alle (auch Aktivitäten). */
+export const filterRows = (rows, key) => (key ? rows.filter((r) => !r.act && (r.routine || NO_ROUTINE) === key) : rows);
+
+/** „Zuletzt: Do., 3.12.“ (Datum der letzten Einheit, de-AT ohne führende Null). */
+export function lastLine(d) {
+	if (!d) return '';
+	return `Zuletzt: ${d.toLocaleDateString('de-AT', { weekday: 'short' }).replace(/\.?$/, '.')}, ${d.getDate()}.${d.getMonth() + 1}.`;
+}
+
 const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const monthName = (y, m) => new Date(y, m, 1).toLocaleDateString('de-AT', { month: 'long' });

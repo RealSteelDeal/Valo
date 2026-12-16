@@ -25,3 +25,20 @@ test('dayMarks und monthLine: Art je Tag, Zeile in Wörtern der Wortliste', () =
 	assert.equal(monthLine(rows, 2026, 9), 'Oktober: keine Einheit');
 	assert.match(dayLabel(new Date(2026, 11, 3), d3), /^3\.12\., .+: Kraft, Ausdauer, noch nicht hochgeladen$/);
 });
+
+test('Filter nach Routine (L-W01, GP-30): Wahl aus den Zeilen, „Ohne Routine“ am Ende, Aktivitäten nur ohne Filter', async () => {
+	const { routineChoices, filterRows, lastLine, NO_ROUTINE } = await import('../../src/lib/monthCalendar.js');
+	const rows = [
+		{ started: new Date(2026, 11, 3, 9), name: 'Rücken alt', routine: 'r1', href: 'a' },
+		{ started: new Date(2026, 11, 1, 9), name: 'Beine', routine: 'r2', href: 'b' },
+		{ started: new Date(2026, 10, 28, 9), name: 'Rücken', routine: 'r1', href: 'c' },
+		{ started: new Date(2026, 10, 20, 9), name: 'Kraft', routine: '', href: 'd' },
+		{ started: new Date(2026, 11, 5, 9), act: { type: 'rad' }, href: 'e' }
+	];
+	const c = routineChoices(rows, { r1: 'Rücken' });
+	assert.deepEqual(c.map((x) => [x.key, x.label]), [['r2', 'Beine'], ['r1', 'Rücken'], [NO_ROUTINE, 'Ohne Routine']]);
+	assert.equal(lastLine(c[1].last), 'Zuletzt: Do., 3.12.');
+	assert.deepEqual(filterRows(rows, 'r1').map((r) => r.href), ['a', 'c']);
+	assert.deepEqual(filterRows(rows, NO_ROUTINE).map((r) => r.href), ['d']);
+	assert.equal(filterRows(rows, '').length, 5);
+});
