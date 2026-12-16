@@ -40,6 +40,7 @@
 	import Minus from '@lucide/svelte/icons/minus';
 	import Trash from '@lucide/svelte/icons/trash';
 	import PencilLine from '@lucide/svelte/icons/pencil-line';
+	import Pencil from '@lucide/svelte/icons/pencil';
 	import ChartLine from '@lucide/svelte/icons/chart-line';
 	import List from '@lucide/svelte/icons/list';
 	import PageHeader from '$lib/PageHeader.svelte';
@@ -263,18 +264,28 @@
 		try { e.currentTarget.showPicker?.(); } catch { /* ohne showPicker öffnet der Browser selbst */ }
 	}
 
-	// Kennzahlenzeile (N13): Gewicht, 30 Tage, Ziel; leere Werte fallen weg, „Ziel festlegen“ nur als Handlung.
+	// Kennzahlenzeile (N13, L-V09): nur Ø 7 Tage und 30 Tage. Das letzte Gewicht steht schon in der Eingabe („zuletzt …“)
+	// bzw. in der Zeile „Heute …“, das Ziel in der Ziel-Karte; ohne Ziel bleibt „Ziel festlegen“ als Handlung.
 	const kpis = $derived([
-		// Ohne Dublette (V9, G-W13): keine Kachel, wenn die Zeile „Heute …“ denselben Wert zeigt; Ø 7 Tage nur, wenn der Ring ihn nicht zeigt
-		lastKg && !(compact && lastKg.date === today() && todayDay?.std?.kg != null) && { key: 'kg', label: 'Gewicht', value: fmt(lastKg.value), unit: 'kg', lines: [avg.length > 1 && !ring ? `Ø 7 Tage ${fmt(avg.at(-1).value)}\u00a0kg` : fmtDay(lastKg.date)] },
+		avg.length > 1 && { key: 'avg', label: 'Ø 7 Tage', value: fmt(avg.at(-1).value), unit: 'kg', lines: [`Stand ${lastLabel(avg.at(-1).date)}`] },
 		change && { key: 'change', label: '30 Tage', value: signed(change.diff), unit: 'kg', lines: [`seit ${fmtDay(change.from.date, { day: 'numeric', month: 'numeric' })}`] },
-		goal
-			? { key: 'goal', label: 'Ziel', value: goal.reached ? 'erreicht' : signed(goal.rest), unit: goal.reached ? '' : 'kg', lines: [`${goal.reached ? 'Ziel' : 'bis'} ${fmt(pv.goal_kg)}\u00a0kg`], onclick: openGoal }
-			: pv.goal_kg
-				// Ziel ohne Gewicht im Verlauf (noch keins bzw. alle gelöscht): die Zelle bleibt der Einstieg ins Sheet
-				? { key: 'goal', label: 'Ziel', value: fmt(pv.goal_kg), unit: 'kg', lines: ['erst Gewicht eintragen'], onclick: openGoal, title: `Ziel ${fmt(pv.goal_kg)} kg, erst Gewicht eintragen – Größe und Ziel ändern` }
-				: { key: 'goal', label: 'Ziel', action: 'Ziel festlegen', onclick: openGoal }
+		pv.goal_kg == null && { key: 'goal', label: 'Ziel', action: 'Ziel festlegen', onclick: openGoal }
 	].filter(Boolean));
+	// Ziel-Karte (L-V09): Ziel mit „Ändern“, Ring zum nächsten Zwischenziel und wie weit es noch ist, am Ø 7 Tage.
+	const goalLine = $derived.by(() => {
+		if (pv.goal_kg == null) return null;
+		// erreicht am letzten Eintrag (wie bisher die Ziel-Kachel); die Zwischenziele messen weiter am Ø 7 Tage
+		if (goal?.reached) return { eyebrow: '', value: 'Erreicht', sub: ['am letzten Eintrag'], ok: true };
+		if (ring) {
+			const rest = Math.round(Math.abs(ring.current - ring.next.kg) * 10) / 10;
+			const when = ring.next.date ? weeksUntil(ring.next.date) : '';
+			return ring.next.goal
+				? { eyebrow: 'Bis zum Ziel', value: `noch ${fmt(rest)}\u00a0kg`, sub: [when].filter(Boolean) }
+				: { eyebrow: 'Nächstes Zwischenziel', value: `${fmt(ring.next.kg)}\u00a0kg`, sub: [`noch ${fmt(rest)}\u00a0kg`, when].filter(Boolean) };
+		}
+		if (!goal) return { eyebrow: '', value: '', sub: ['Erst Gewicht eintragen, dann zeigt die Karte den Weg zum Ziel.'] };
+		return { eyebrow: 'Bis zum Ziel', value: `noch ${fmt(Math.abs(goal.rest))}\u00a0kg`, sub: [] };
+	});
 
 	// „Weitere Werte“ (N13): BMI, Taille/Größe, Körperfett mit Einordnung, Prognose und nächstes Zwischenziel;
 	// was fehlt, steht nur als Handlung da („Größe eintragen“, „Taille messen“), nie als „–“.
@@ -589,7 +600,13 @@
 			actQueue = items;
 			if (uploaded) actUploaded = [...actUploaded.filter((a) => a.id !== uploaded.id), uploaded];
 		});
-		Promise.all([bodyLog.sync(), profileField.sync(), bodyMore.sync()]).finally(() => (ready = true));
+		// Mitteilung „Kurz auf die Waage?“ (L-W04) öffnet /koerper?wiegen: Formular für heute mit dem Gewichtsfeld im Fokus
+		const weighNow = new URLSearchParams(location.search).has('wiegen');
+		if (weighNow) history.replaceState(history.state, '', location.pathname);
+		Promise.all([bodyLog.sync(), profileField.sync(), bodyMore.sync()]).finally(() => {
+			ready = true;
+			if (weighNow && !logLocked) openForm(today());
+		});
 		loadActivities();
 		flushActivitiesIfWaiting(); // nach einem gescheiterten Upload nicht erst beim nächsten Kaltstart
 		const offWait = onDeleteWait(() => (hiddenActs = hiddenIds()));
@@ -600,31 +617,13 @@
 <main>
 	<PageHeader title="Körper" />
 	{#if actNotice}<Message class="actnotice" kind={actNotice[0]} box text={actNotice[1]} />{/if}
-	{#if mileMsg}<p class="milemsg" role="status" bind:this={msgEl}><OkText text={mileMsg} ok /></p>{/if}
+	{#if mileMsg && !(goalLine && !logLocked)}<p class="milemsg" role="status" bind:this={msgEl}><OkText text={mileMsg} ok /></p>{/if}
 
 	<!-- Desktop: Zwischenziel und Eintragen links, Verlauf und Zeilen rechts (Mockup DeskK) -->
 	<div class="tl-cols"><div class="tl-col">
 	{#if logLocked}
 		<LockedNote text="Deine Körperdaten sind verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else}
-	{#if ring && !logLocked}
-		<section class="card milering" data-testid="mile-ring" aria-label="Nächstes Zwischenziel" bind:this={ringEl}>
-			<div class="mrtop">
-				<svg class="mr" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
-					<circle class="mrtrk" cx="28" cy="28" r="23" />
-					<circle class="mrarc" class:zero={!ring.frac} cx="28" cy="28" r="23" pathLength="1" style:stroke-dashoffset={1 - ring.frac} />
-				</svg>
-				<span class="mrtx">
-					<span class="tl-eyebrow">{ring.next.goal ? 'Dein Ziel' : 'Nächstes Zwischenziel'}</span>
-					<b class="mrval">{fmt(ring.next.kg)}&nbsp;kg</b>
-					<span class="mrsub"><span class="nw">{avg.length > 1 ? 'Ø 7 Tage' : 'Aktuell'} {fmt(ring.current)}&nbsp;kg</span>{#if ring.next.date}{' '}<span class="nw">· {weeksUntil(ring.next.date)}</span>{/if}</span>
-				</span>
-			</div>
-			{#if ring.done.length}
-				<p class="mrdone"><span>Geschafft:</span>{#each ring.done as kg (kg)}<span class="mrchip">{fmt(kg)}</span>{/each}{#if !ring.next.goal && pv.goal_kg != null}<span class="mrgoal">Ziel {fmt(pv.goal_kg)}&nbsp;kg</span>{/if}</p>
-			{/if}
-		</section>
-	{/if}
 	{#if compact}
 		<section class="card entry todayrow" class:flash={entryFx} data-entered="">
 			<PencilLine class="tico" aria-hidden="true" />
@@ -712,6 +711,33 @@
 		<a class="btn" href="/koerper/aktivitaet?neu&von=koerper"><Footprints aria-hidden="true" />Aktivität eintragen</a>
 		{#if photosOn}<a class="btn" href="/koerper/fotos"><Camera aria-hidden="true" />Fotos</a>{/if}
 	</div>
+
+	{#if goalLine && !logLocked}
+		<!-- L-V09: eine Ziel-Karte statt Banner, Ring-Karte und Ziel-Kachel -->
+		<section class="card goalcard" data-testid="goal-card" aria-labelledby="goal-title" bind:this={ringEl}>
+			{#if mileMsg}<p class="milemsg" role="status" bind:this={msgEl}><OkText text={mileMsg} ok /></p>{/if}
+			<div class="ghead">
+				<h2 class="gtitle" id="goal-title"><Target aria-hidden="true" />Ziel {fmt(pv.goal_kg)}&nbsp;kg</h2>
+				<button type="button" class="tl-textbtn gedit" onclick={openGoal} aria-label="Ändern: Größe und Ziel"><Pencil aria-hidden="true" />Ändern</button>
+			</div>
+			<div class="mrtop" data-testid={ring && !goal?.reached ? 'mile-ring' : undefined}>
+				{#if ring && !goal?.reached}
+					<svg class="mr" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+						<circle class="mrtrk" cx="28" cy="28" r="23" />
+						<circle class="mrarc" class:zero={!ring.frac} cx="28" cy="28" r="23" pathLength="1" style:stroke-dashoffset={1 - ring.frac} />
+					</svg>
+				{/if}
+				<span class="mrtx">
+					{#if goalLine.eyebrow}<span class="tl-eyebrow">{goalLine.eyebrow}</span>{/if}
+					{#if goalLine.value}<b class="mrval" class:ok={goalLine.ok}>{goalLine.value}</b>{/if}
+					{#if goalLine.sub.length}<span class="mrsub">{#each goalLine.sub as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</span>{/if}
+				</span>
+			</div>
+			{#if ring?.done.length}
+				<p class="mrdone"><span>Geschafft:</span>{#each ring.done as kg (kg)}<span class="mrchip">{fmt(kg)}&nbsp;kg</span>{/each}</p>
+			{/if}
+		</section>
+	{/if}
 
 	{#if kpis.length}
 		<section aria-label="Kennzahlen">
@@ -1068,7 +1094,13 @@
 	.wlab { display: grid; gap: 2px; min-width: 0; }
 	.wlast { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	/* Zwischenziel-Ring: Bogen in --primary auf --primary-soft, dazu Wert und Prognose */
-	.milering { margin-top: 12px; }
+	.goalcard { margin-top: 12px; display: grid; gap: 10px; }
+	.goalcard .milemsg { margin: 0; }
+	.ghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: -6px 0; }
+	.gtitle { display: flex; align-items: center; gap: 8px; margin: 0; font: 700 var(--fs-xl)/1.2 var(--font-heading); color: var(--foreground); }
+	.gtitle :global(svg) { width: 20px; height: 20px; color: var(--primary-ink); }
+	.gedit { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+	.mrval.ok { color: var(--success-ink); }
 	.mrtop { display: flex; align-items: center; gap: 14px; }
 	.mr { flex: none; overflow: visible; }
 	.mr circle { fill: none; stroke-width: 6; }
@@ -1079,9 +1111,8 @@
 	.mrval { font: var(--num-weight) var(--num-md) / 1.1 var(--num-font); color: var(--foreground); }
 	.mrsub { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.mrsub .nw { white-space: nowrap; }
-	.mrdone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.mrdone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.mrchip { padding: 2px 8px; border-radius: var(--chip-radius); background: var(--success-soft); color: var(--success-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-	.mrgoal { margin-left: auto; }
 	.field { font-size: var(--fs-md); }
 
 	.empty { margin: 8px 0 0; }

@@ -2,7 +2,8 @@
 // Rein, ohne Abhängigkeiten. Nur App-intern: nie CSV, Apple Health, Push oder lokale Mitteilungen.
 //
 // { v: 1, rv?: Fingerabdruck der Routinen-Blöcke beim Start (routineFingerprint), budget?: { minutes, from, to, skip?: [Block-ID] }, skip?: [Block-ID],
-//   swaps?: [{ item: Item-ID, from: Übungs-Key im Plan, to: Übungs-Key in der Einheit }] }
+//   swaps?: [{ item: Item-ID, from: Übungs-Key im Plan, to: Übungs-Key in der Einheit }],
+//   add?, sets?, link?, rest? (spontane Änderungen der Einheit, L-E12, siehe liveChanges) }
 //
 // `skip` = selbst weggelassen, `budget.skip` = vom Zeitbudget weggelassen (cutPlan), beide nur, was beim
 // Speichern noch weggelassen ist. So verwechseln spätere Vorschläge knappe Zeit nicht mit einer Entscheidung.
@@ -56,8 +57,9 @@ const int = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
  * nach Zeitbudget (plan.budget.skip) und eigener Wahl; Tausch nur, wenn die Übung tatsächlich eine andere ist.
  */
 export function planTrace(s) {
-	const plan = s?.plan;
-	if (!plan || !Array.isArray(plan.blocks)) return null;
+	if (!s?.plan || !Array.isArray(s.plan.blocks)) return null;
+	// hinzugefügte Übungen stehen für ältere App-Stände auch in der Plan-Kopie (`added: true`, liveEdit.js): kein Plan
+	const plan = { ...s.plan, blocks: s.plan.blocks.map((b) => ({ ...b, items: (b.items || []).filter((x) => !x?.added) })) };
 	const trace = { v: PLAN_TRACE_VERSION };
 	if (okId(plan.rv)) trace.rv = plan.rv;
 	const blockIds = new Set(plan.blocks.map((b) => b.id));
@@ -76,8 +78,48 @@ export function planTrace(s) {
 		.filter(([item, to]) => okId(item) && okId(to) && okId(planKey[item]) && planKey[item] !== to)
 		.slice(0, TRACE_MAX_LIST)
 		.map(([item, to]) => ({ item, from: planKey[item], to }));
+	// Tausch nach dem ersten Satz (L-E09): das Item behält die erfassten Sätze, die neue Übung die offenen
+	const added = Object.entries(s.added || {}).filter(([id, e]) => okId(id) && e && okId(e.key));
+	for (const [, e] of added) if (e.from && okId(planKey[e.from]) && planKey[e.from] !== e.key && swaps.length < TRACE_MAX_LIST && !swaps.some((x) => x.item === e.from)) swaps.push({ item: e.from, from: planKey[e.from], to: e.key });
 	if (swaps.length) trace.swaps = swaps;
+	Object.assign(trace, liveChanges(s, plan, planKey, added));
 	return trace;
+}
+
+/**
+ * Spontane Änderungen der Einheit (L-E12) für „In die Routine übernehmen“, auch später aus dem Verlauf:
+ * add [{ id, block, key, sets, reps, rest, before? }] (hinzugefügt, nicht der Tausch nach Satz 1), sets [{ item, from, to }]
+ * (mehr Arbeitssätze als geplant), link [{ item, next }] (im Wechsel), rest [{ item, from, to }] (gewählte Pause).
+ */
+function liveChanges(s, plan, planKey, added) {
+	const out = {};
+	const items = Object.fromEntries(plan.blocks.flatMap((b) => (b.items || []).map((it, i) => [it.id, { ...it, block: b.id, next: (b.items || [])[i + 1]?.id || '' }])));
+	const logged = (id) => (Array.isArray(s.sets?.[id]) ? s.sets[id].length : 0);
+	const add = added
+		.filter(([, e]) => !e.from && okId(e.block))
+		.sort((a, b) => (Number(a[1].at) || 0) - (Number(b[1].at) || 0))
+		.slice(0, TRACE_MAX_LIST)
+		.map(([id, e]) => {
+			const first = plan.blocks.find((x) => x.id === e.block)?.items?.[0]?.id || '';
+			const before = !e.after ? first : items[e.after]?.block === e.block ? items[e.after].next : '';
+			const key = okId(s.swaps?.[id]) ? s.swaps[id] : e.key;
+			return { id, block: e.block, key, sets: Math.max(int(e.sets) || 1, logged(id)), reps: String(e.reps || '').slice(0, 20), rest: int(e.rest), ...(okId(before) ? { before } : {}) };
+		});
+	if (add.length) out.add = add;
+	const sets = Object.keys(s.more || {})
+		.filter((id) => okId(id) && items[id] && !s.skip?.[items[id].block] && logged(id) > int(items[id].sets))
+		.slice(0, TRACE_MAX_LIST)
+		.map((id) => ({ item: id, from: int(items[id].sets), to: logged(id) }));
+	if (sets.length) out.sets = sets;
+	const link = Object.entries(s.pairs || {}).filter(([a, b]) => okId(a) && okId(b)).slice(0, TRACE_MAX_LIST).map(([item, next]) => ({ item, next }));
+	if (link.length) out.link = link;
+	const planRest = (id) => (items[id] ? int(items[id].rest) : int(s.added?.[id]?.rest));
+	const rest = Object.entries(s.restSel || {})
+		.filter(([id, v]) => okId(id) && int(v) > 0 && int(v) !== planRest(id) && (items[id] || s.added?.[id]))
+		.slice(0, TRACE_MAX_LIST)
+		.map(([item, v]) => ({ item, from: planRest(item), to: int(v) }));
+	if (rest.length) out.rest = rest;
+	return out;
 }
 
 /** Spur eines Datensatzes bzw. Outbox-Eintrags lesen; fehlend oder unbekannte Version = null. */

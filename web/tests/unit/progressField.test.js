@@ -266,3 +266,21 @@ test('Datenschutz: Kontodatum, Seiteneffekt-Import im Layout, nie in Mitteilunge
 	// kein Grund-Feld in Modul und Sheet (ein Grund wie „Krank“ wäre ein Gesundheitsdatum)
 	for (const f of ['lib/progressField.js', 'lib/StreakSheet.svelte']) assert.equal(/grund|reason|krank|urlaub/i.test((await src(f)).replace(/\/\/.*|<!--[\s\S]*?-->/g, '')), false, f);
 });
+
+test('L-S07 B: Vorwoche nachträglich pausieren – nur nach einer verpassten Woche, einmal, Wartezeit gilt', async () => {
+	const { lastWeekOption, pauseLastWeek } = await import('../../src/lib/progressField.js');
+	// Mi 9.12.2026: Vorwoche Mo 30.11. bis So 6.12.
+	assert.deepEqual(lastWeekOption({}, true, WED), { from: '2026-11-30', to: '2026-12-06' });
+	assert.equal(lastWeekOption({}, false, WED), null); // Woche nicht verpasst
+	const next = pauseLastWeek({}, true, WED);
+	assert.deepEqual(next.pauses.map((p) => [p.from, p.to]), [['2026-11-30', '2026-12-06']]);
+	assert.ok(pausedWeek(next, '2026-11-30'));
+	assert.equal(lastWeekOption(next, true, WED), null); // einmal
+	// diese Woche schon pausiert: keine Vorwoche dazu
+	assert.equal(lastWeekOption({ pauses: [P('2026-12-07', '2026-12-13')] }, true, WED), null);
+	// Wartezeit: letzte Pause endete am So 29.11. (direkt davor) bzw. 22.11. (eine Woche Abstand reicht)
+	assert.equal(lastWeekOption({ pauses: [P('2026-11-23', '2026-11-29')] }, true, WED), null);
+	assert.deepEqual(lastWeekOption({ pauses: [P('2026-11-16', '2026-11-22')] }, true, WED), { from: '2026-11-30', to: '2026-12-06' });
+	// danach gilt die Wartezeit für eine neue Pause ab dieser Woche
+	assert.equal(pauseState(next, WED).mode, 'wait');
+});

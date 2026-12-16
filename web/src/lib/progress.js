@@ -2,7 +2,8 @@
 // Abschluss eines Schritts. Jeder Schritt wiegt so viel wie seine geschätzte Arbeitszeit (G), damit 20 min
 // Ausdauer mehr zählen als eine Checkliste. Innerhalb eines Schritts zählen erfasste Arbeitssätze (Aufwärm- und
 // Drop-Sätze nie, sie liegen nicht in s.sets), Häkchen und die gelaufene Zeit eines Timers.
-// Weggelassene Blöcke (s.skip) fallen aus Zähler und Nenner, ein gekürzter Plan zählt mit seinen Werten.
+// Weggelassene Blöcke und Übungen (s.skip je Block- bzw. Item-ID) fallen aus Zähler und Nenner, ein gekürzter Plan
+// zählt mit seinen Werten.
 
 import { setSeconds } from './routine.js';
 
@@ -31,7 +32,7 @@ export function itemFraction(it, s = {}, now = Date.now()) {
 }
 
 /**
- * Fortschritt je Schritt und gesamt. s = laufende Einheit (sets, checks, timers, dur, skip).
+ * Fortschritt je Schritt und gesamt. s = laufende Einheit (sets, checks, timers, dur, skip, omit).
  * → { pct 0–1, steps: [{ id, weight, frac, done, skipped }], sets: { done, total }, done (Schritte), total (Schritte ohne weggelassene) }
  */
 export function sessionProgress(steps, s = {}, now = Date.now()) {
@@ -40,11 +41,15 @@ export function sessionProgress(steps, s = {}, now = Date.now()) {
 	const sets = { done: 0, total: 0 };
 	const mins = { done: 0, total: 0 };
 	const out = steps.map((st) => {
-		const skipped = !!s.skip?.[st.blockId];
+		// Block weggelassen oder jede Übung des Schritts „Heute weglassen“ (L-E11, s.skip[itemId])
+		const skipped = !!s.skip?.[st.blockId] || (st.items.length > 0 && st.items.every((it) => s.skip?.[it.id]));
 		if (skipped) return { id: st.id, weight: 0, frac: 0, done: false, skipped };
 		let w = 0;
 		let f = 0;
 		for (const it of st.items) {
+			if (s.skip?.[it.id]) continue;
+			// L-E27: weggelassener Rest eines Dehn-Blocks zählt nicht mehr mit (wie ein weggelassener Block)
+			if (it.type === 'check' && s.omit?.[it.id] && !s.checks?.[it.id]) continue;
 			const iw = itemWeight(it, s);
 			w += iw;
 			f += iw * itemFraction(it, s, now);

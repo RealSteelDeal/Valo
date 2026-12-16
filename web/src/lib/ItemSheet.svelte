@@ -12,8 +12,10 @@
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import Chip from '$lib/Chip.svelte';
+	import ExerciseLastLine from './ExerciseLastLine.svelte';
+	import { groupMismatch } from './routineView.js';
 
-	let { open = false, block = null, bi = 0, ii = 0, byKey = {}, errs = {}, onset, onlink, onreplace, onhelp, onmove, onremove, onclose } = $props();
+	let { open = false, block = null, bi = 0, ii = 0, byKey = {}, errs = {}, history = null, onnav = null, onset, onlink, onalign, onreplace, onhelp, onmove, onremove, onclose } = $props();
 
 	const keep = holder();
 	const v = $derived(keep(open && block?.items?.[ii] ? { block, ii, it: block.items[ii] } : null));
@@ -25,15 +27,25 @@
 	const inGroup = $derived(!!v?.it.group);
 	const lastOfGroup = $derived(inGroup && !isLinked);
 	const RESTS = [0, 60, 90, 120];
+	// L-S17: Supersatz mit ungleicher Satzzahl – „Latzug hat 2 Sätze“ und „Auf 3 angleichen“
+	const mismatch = $derived(v && v.block.type === 'sets' ? groupMismatch(v.block.items, v.ii) : null);
+	const setsWord = (n) => (Number(n) === 1 ? 'Satz' : 'Sätze');
 </script>
 
 <BottomSheet {open} {onclose} title={ex?.name || v?.it.exercise || 'Übung'}>
 	{#if v}
 		<div class="iform">
+			{#if history && ex}<ExerciseLastLine {ex} {history} {onnav} />{/if}
 			<div class="fld">
 				<span class="lbl">Sätze</span>
 				<Stepper value={v.it.sets} min={1} max={10} label="Sätze" invalid={!!err('sets')} onchange={(x) => onset?.({ sets: x })} />
 				{#if err('sets')}<small class="ferr">{err('sets')}</small>{/if}
+				{#if mismatch}
+					<p class="align" data-testid="sets-align">
+						<span>{mismatch.others.map((o) => `${byKey[o.exercise]?.name || 'Die andere Übung'} hat ${o.sets} ${setsWord(o.sets)}`).join(' · ')}</span>
+						<button class="tl-textbtn" onclick={() => onalign?.(mismatch.target)}>Auf {mismatch.target} angleichen</button>
+					</p>
+				{/if}
 			</div>
 
 			{#if v.block.type === 'stretch'}
@@ -101,6 +113,8 @@
 	.pair input { width: 100%; text-align: center; font-size: var(--fs-2xl); font-weight: 600; height: 48px; }
 	.rchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 	.rchips :global(.chip) { padding: 0 6px; }
+	.align { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; margin: 0; font-size: var(--fs-md); color: var(--mute); }
+	.align button { min-height: 44px; }
 	.note { margin: 0; font-size: var(--fs-md); color: var(--mute); }
 	.ferr { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }

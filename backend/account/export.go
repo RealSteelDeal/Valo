@@ -34,7 +34,7 @@ const (
 // entschlüsselt wird im Client. `crypt` enthält nur den eingepackten Schlüssel, nie die Passphrase.
 var exportFields = map[string][]string{
 	"users": {"id", "email", "name", "emailVisibility", "verified", "created", "updated",
-		"notify", "goal_log", "phase_log", "plates", "load_steps", "profile", "body_log", "body_more", "coach", "tips", "ex_notes", "progress", "onboarding", "remind_lead",
+		"notify", "goal_log", "phase_log", "plates", "load_steps", "profile", "body_log", "body_more", "coach", "tips", "ex_notes", "progress", "onboarding", "remind_lead", "weigh_remind",
 		"e2e_on", "crypt", "enc_coach", "enc_profile", "enc_body_log", "enc_body_more", "enc_ex_notes", "enc_tips"},
 	"sessions": {"id", "template", "title", "kind", "phase", "started", "ended", "duration_min", "volume_kg",
 		"shoulder", "shoulder_none", "rpe", "sets_planned", "note", "prep_done", "client_id", "hr_avg", "hr_max", "hr_series",
@@ -46,7 +46,7 @@ var exportFields = map[string][]string{
 		"created", "updated"},
 	"exercises": {"id", "key", "name", "kind", "hint", "muscles", "primary", "pattern", "stress", "tracking", "gear",
 		"archived", "help", "alternatives", "load_ref", "created", "updated"},
-	"activities":         {"id", "client_id", "started", "duration_min", "type", "intensity", "km", "note", "created", "updated"},
+	"activities":         {"id", "client_id", "started", "duration_min", "type", "intensity", "km", "avg_hr", "note", "created", "updated"},
 	"body_photos":        {"id", "date", "pose", "width", "height", "created", "updated"},
 	"hr_imports":         {"id", "from", "to", "n", "source", "samples", "created", "updated"},
 	"push_subscriptions": {"id", "origin", "ua", "failures", "created", "updated"},
@@ -58,7 +58,7 @@ var exportFields = map[string][]string{
 	"consent_log":   {"id", "kind", "given", "text", "policy", "source", "at", "created"},
 	"reports":       {"id", "kind", "text", "context", "created"},
 	"passkeys":      {"id", "name", "last_used", "created", "updated"},
-	"live_sessions": {"id", "sid", "rev", "state", "ended", "stale", "device", "created", "updated"},
+	"live_sessions": {"id", "sid", "rev", "state", "ended", "stale", "device", "last_end", "created", "updated"},
 }
 
 // exportOmitted: bewusst nicht im Export, mit Grund.

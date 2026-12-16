@@ -6,9 +6,11 @@
 //   - PUT /api/live { sid, base, state, device, wid }: speichert nur, wenn `base` der Stand am Server ist (`rev`),
 //     sonst 409 `live_conflict` mit dem Stand am Server; ist `sid` schon beendet, 409 `live_ended`. Ersetzt eine
 //     andere laufende Einheit (das Gerät hat sie gesehen, sonst stimmte `base` nicht), landet deren `sid` in `ended`.
-//   - POST /api/live/end { sid, rev }: Einheit beendet (gespeichert oder verworfen); `sid` kommt nach `ended`, läuft sie
-//     gerade, wird `state` geleert. Abschließen gewinnt immer; war `rev` (Stand des beendenden Geräts) älter als der am
-//     Server, kommt `sid` zusätzlich nach `stale`: ein Gerät mit dem neueren Stand fragt dann, statt still zu verwerfen.
+//   - POST /api/live/end { sid, rev, device?, saved?, at? }: Einheit beendet (gespeichert oder verworfen); `sid` kommt
+//     nach `ended`, läuft sie gerade, wird `state` geleert. Abschließen gewinnt immer; war `rev` (Stand des beendenden
+//     Geräts) älter als der am Server, kommt `sid` zusätzlich nach `stale`: ein Gerät mit dem neueren Stand fragt dann,
+//     statt still zu verwerfen. Mit `device` (L-E21) merkt sich der Server Gerät, gespeichert/verworfen und Zeitpunkt
+//     (`at` des Geräts, nie in der Zukunft und höchstens 7 Tage zurück, sonst jetzt) in `last_end`.
 //
 // Konten ab dem Stichtag ohne Einwilligung A speichern nichts (gleiche Prüfung wie backend/account). Logs nennen nur
 // Konto-ID und Status, nie Inhalte. Grenzen (G): 1200 Schreibvorgänge je Konto und Stunde, Stand bis 380 000 Byte.
@@ -95,7 +97,19 @@ type Current struct {
 	Device  string          `json:"device"`
 	Wid     string          `json:"wid"`
 	Updated string          `json:"updated"`
+	LastEnd *LastEnd        `json:"lastEnd"`
 }
+
+// LastEnd: wo und wann die zuletzt beendete Einheit gespeichert bzw. verworfen wurde (L-E21).
+type LastEnd struct {
+	Sid    string `json:"sid"`
+	Device string `json:"device"`
+	Saved  bool   `json:"saved"`
+	At     string `json:"at"`
+}
+
+// MaxEndAge: so weit zurück darf der Zeitpunkt eines nachgereichten Endes liegen (G, Gerät eine Woche ohne Netz).
+const MaxEndAge = 7 * 24 * time.Hour
 
 func currentOf(r *core.Record) Current {
 	c := Current{State: json.RawMessage("null"), Ended: []string{}, Stale: []string{}}
@@ -112,6 +126,12 @@ func currentOf(r *core.Record) Current {
 	c.Device = r.GetString("device")
 	c.Wid = r.GetString("wid")
 	c.Updated = r.GetDateTime("updated").String()
+	if raw, ok := r.GetRaw("last_end").(types.JSONRaw); ok && len(raw) > 0 && string(raw) != "null" {
+		var le LastEnd
+		if json.Unmarshal(raw, &le) == nil && le.Sid != "" {
+			c.LastEnd = &le
+		}
+	}
 	return c
 }
 
@@ -256,8 +276,23 @@ func (s *Service) handlePut(e *core.RequestEvent) error {
 }
 
 type endBody struct {
-	Sid string `json:"sid"`
-	Rev *int   `json:"rev"`
+	Sid    string `json:"sid"`
+	Rev    *int   `json:"rev"`
+	Device string `json:"device"`
+	Saved  bool   `json:"saved"`
+	At     string `json:"at"`
+}
+
+// endAt: Zeitpunkt des Geräts, wenn er plausibel ist (nicht in der Zukunft, höchstens MaxEndAge alt), sonst jetzt.
+func endAt(at string, now time.Time) time.Time {
+	t, err := time.Parse(time.RFC3339Nano, at)
+	if err != nil || t.After(now.Add(time.Minute)) || now.Sub(t) > MaxEndAge {
+		return now
+	}
+	if t.After(now) {
+		return now
+	}
+	return t
 }
 
 func (s *Service) handleEnd(e *core.RequestEvent) error {
@@ -265,9 +300,10 @@ func (s *Service) handleEnd(e *core.RequestEvent) error {
 		return err
 	}
 	var b endBody
-	if err := json.NewDecoder(e.Request.Body).Decode(&b); err != nil || !sidRe.MatchString(b.Sid) {
+	if err := json.NewDecoder(e.Request.Body).Decode(&b); err != nil || !sidRe.MatchString(b.Sid) || utf8.RuneCountInString(b.Device) > 20 {
 		return e.BadRequestError(msgInvalid, nil)
 	}
+	now := s.Now()
 	var rev int
 	err := e.App.RunInTransaction(func(tx core.App) error {
 		r, err := find(tx, e.Auth.Id)
@@ -296,6 +332,9 @@ func (s *Service) handleEnd(e *core.RequestEvent) error {
 		rev = r.GetInt("rev") + 1
 		r.Set("ended", addEnded(ended, b.Sid))
 		r.Set("rev", rev)
+		if b.Device != "" {
+			r.Set("last_end", LastEnd{Sid: b.Sid, Device: b.Device, Saved: b.Saved, At: endAt(b.At, now).UTC().Format(time.RFC3339)})
+		}
 		return tx.Save(r)
 	})
 	if err != nil {

@@ -16,7 +16,7 @@ import PocketBase, { BaseAuthStore } from 'pocketbase';
 
 const now = new Date(2026, 11, 5, 12, 0).getTime();
 const adult = { sex: 'm', birth_year: 1979, weight_kg: 80 };
-const form = (x = {}) => ({ type: 'rad', started: '2026-12-05T10:00', duration_min: '45', km: '', intensity: 'mittel', note: '', ...x });
+const form = (x = {}) => ({ type: 'rad', started: '2026-12-05T10:00', duration_min: '45', km: '', avg_hr: '', intensity: 'mittel', note: '', ...x });
 
 test('Arten und Intensitäten wie im Konzept (3.1.1, 3.1.4)', () => {
 	assert.deepEqual(ACTIVITY_TYPES.map((t) => t.key), ['gehen', 'rad', 'laufen', 'schwimmen', 'wandern', 'sonstiges']);
@@ -100,7 +100,7 @@ test('Formular ↔ Datensatz, Vorgaben und Texte', () => {
 	assert.equal(defaultStart(NaN, now), '2026-12-05T11:30');
 	assert.equal(defaultStart(null, now), '2026-12-05T11:30');
 	const rec = activityFromForm(form({ km: '14,5', note: '  Donauinsel ' }));
-	assert.deepEqual({ ...rec, started: undefined }, { started: undefined, duration_min: 45, type: 'rad', intensity: 'mittel', km: 14.5, note: 'Donauinsel' });
+	assert.deepEqual({ ...rec, started: undefined }, { started: undefined, duration_min: 45, type: 'rad', intensity: 'mittel', km: 14.5, avg_hr: 0, note: 'Donauinsel' });
 	assert.equal(rec.started, new Date('2026-12-05T10:00').toISOString());
 	assert.equal(activityFromForm(form()).km, 0);
 	assert.deepEqual(activityToForm({ ...rec, started: rec.started.replace('T', ' ') }), form({ km: '14,5', note: 'Donauinsel' }));

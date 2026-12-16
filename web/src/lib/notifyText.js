@@ -37,6 +37,8 @@ export const TEXTS = Object.freeze({
 	weeklyNone: { title: '👊 Dran geblieben, KW {kw}', body: '{z}. Jede Einheit zählt.' },
 	weeklyNeutral: { title: '📊 Deine Woche, KW {kw}', body: '{z}. Schau dir die Details an.' },
 	test: { title: '👋 Valo meldet sich', body: 'Läuft! So klingt es, wenn deine Einheit ruft.' },
+	// Erinnerung ans Wiegen (L-W04): ohne Zahl, ohne Ziel, ohne Namen eines Werts
+	weigh: { title: '⚖️ Kurz auf die Waage?', body: 'Eintragen dauert ein paar Sekunden.' },
 	// nur am Gerät geplant (Einheit, Upload)
 	rest: ['⏱️ Pause vorbei', '🔔 Und weiter!', '💥 Nächster Satz', '👊 Ran an die Stange'],
 	timer: [
@@ -97,3 +99,5 @@ export const restTitle = (n = 0) => pick(TEXTS.rest, n);
 export const timerMessage = (name, n = 0) => fill(pick(TEXTS.timer, n), '/einheit', { name });
 export const uploadMessage = () => fill(TEXTS.upload, '/');
 export const testMessage = () => fill(TEXTS.test, '/einstellungen');
+/** Erinnerung ans Wiegen; der Tipp öffnet Körper mit dem Gewichtsfeld (wie WeighMessage in Go). */
+export const weighMessage = () => fill(TEXTS.weigh, '/koerper?wiegen');

@@ -863,8 +863,8 @@ test('S25: Titel mit Zeit bei Halteübungen', () => {
 	const plan = [planEntry(1, '16:00', r, false), planEntry(5, '16:00', r, false)];
 	const [zug, rumpf] = rows(run([], { list: [r], plan, goalLog: [] }), 'S25');
 	// ohne doppeltes „hinzu“ (das Wort steht im Label), Dosis ohne Umbruch: geschützte Leerzeichen, Wortverbinder nach „–“
-	assert.equal(zug.title, 'Latzug, enger neutraler Griff: 2\u00a0×\u00a010–\u206012');
-	assert.equal(rumpf.title, 'Unterarmstütz (Plank): 2\u00a0×\u00a030–\u206045\u00a0s');
+	assert.equal(zug.title, 'Latzug, enger neutraler Griff ergänzen (2\u00a0×\u00a010–\u206012)');
+	assert.equal(rumpf.title, 'Unterarmstütz (Plank) ergänzen (2\u00a0×\u00a030–\u206045\u00a0s)');
 	assert.ok(!/hinzu/i.test(zug.title));
 	assert.equal(rumpf.edits[0].item.reps, '30–45');
 });
@@ -919,7 +919,7 @@ test('S25: einseitige Rumpfübung mit „je Seite“ im Titel und im Hinweis des
 	assert.ok(rumpf);
 	const ex = byKey[rumpf.edits[0].item.exercise];
 	assert.ok(['db', 'bd', 'pp'].includes(ex.key), ex.key);
-	assert.match(rumpf.title, /\u00a0je\u00a0Seite$/);
+	assert.match(rumpf.title, /\u00a0je\u00a0Seite\)$/);
 	assert.equal(rumpf.edits[0].note, `${ex.name}: ${rumpf.edits[0].item.reps} je Seite.`);
 	const ap = applyChanges(r, [rumpf], exercises);
 	assert.ok(ap.ok);

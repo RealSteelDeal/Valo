@@ -289,6 +289,17 @@ export function regressionHint(sessions, reps, { tracking = '', step = REGRESSIO
 	return { type: 'down', from, kg, reps: bottom, bottom, assisted };
 }
 
+/** L-E38 (F) Faustregel, fachlich nicht geprüft: ab so vielen Tagen ohne die Übung nicht steigern. */
+export const LONG_BREAK_DAYS = 14;
+/**
+ * Nach längerer Pause (über `LONG_BREAK_DAYS`) wird aus einer Steigerung „erst mit dem letzten Gewicht“
+ * ({ type: 'hold', kg, weeks }, volle Wochen). Zurückgestuft wird nicht: dafür fehlt eine geprüfte Quelle.
+ */
+export function breakHold(h, days) {
+	if (!h || h.type || h.assisted || !(days > LONG_BREAK_DAYS)) return h;
+	return { ...h, type: 'hold', kg: h.from, weeks: Math.floor(days / 7) };
+}
+
 /** Ein Hinweis je Karte: erst Steigerung (tl-last), sonst Rückstufung (Verlauf). */
 export function loadHint(lastSets, recentSessions, reps, opts = {}) {
 	return progressionHint(lastSets, reps, opts) || regressionHint(recentSessions, reps, opts);

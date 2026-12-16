@@ -453,3 +453,67 @@ test('Leseansicht (L-V02): Kopf zählt Arbeitssätze, Liste nur mit Aufwärm- od
 	assert.deepEqual(cardioRead({ role: 'warm', phase: 'aufwaermen', device: 'rad', minutes: '8', watts: '125', avg_hr: '119' }), { title: 'Rad · Aufwärmen · 8 min', values: '125 W · Ø Puls 119 /min' });
 	assert.equal(cardioRead({ role: 'main', device: 'rad', minutes: '28' }).values, null, 'ohne Werte: „Keine Werte eingetragen“');
 });
+
+// ---------- L-E24: Satz ändern und Übung tauschen ----------
+import { swapExercise, setErrors, setTileText } from '../../src/lib/edit.js';
+import { loadRefOf, volumeFactor } from '../../src/lib/loadRef.js';
+
+test('L-E24: Übung tauschen ändert nur die Übung der Sätze (ein Update je Satz, gleiche IDs, alte Clients unberührt)', () => {
+	const original = serverToForm(server, catalog);
+	const form = structuredClone(original);
+	const i = form.exercises.findIndex((e) => e.key === 'lz');
+	const bank = catalog.exercises.find((e) => e.key === 'lh_bank');
+	assert.equal(swapExercise(form, i, bank), i);
+	assert.equal(form.exercises[i].key, 'lh_bank');
+	assert.equal(form.exercises[i].name, 'Bankdrücken (Langhantel)');
+	const ops = buildChanges('s1', original, form, exIdByKey).filter((o) => o.col === 'set_logs');
+	assert.deepEqual(ops, [{ col: 'set_logs', op: 'update', id: 'l3', data: { set_no: 1, kg: 35, reps: 15, type: '', failure: false, rpe: 0, exercise: exId('lh_bank') } }]);
+	// wartender Eintrag: Schlüssel wechselt, set_no bleibt fortlaufend
+	const pending = applyToPending({ client_id: 'x', session: {}, sets: [], cardio: [] }, form);
+	assert.ok(pending.sets.some((s) => s.key === 'lh_bank' && s.set_no === 1 && s.kg === 35));
+});
+
+test('L-E24: Tausch auf eine Übung der Einheit hängt die Sätze an, set_no läuft weiter; gleicher Schlüssel tauscht nicht', () => {
+	const form = serverToForm(server, catalog);
+	const n = form.exercises.find((e) => e.key === 'bp').sets.length;
+	const i = form.exercises.findIndex((e) => e.key === 'lz');
+	const at = swapExercise(form, i, catalog.exercises.find((e) => e.key === 'bp'));
+	assert.equal(form.exercises.filter((e) => e.key === 'bp').length, 1);
+	assert.equal(form.exercises[at].sets.length, n + 1);
+	assert.equal(form.exercises.some((e) => e.key === 'lz'), false);
+	assert.equal(swapExercise(form, at, catalog.exercises.find((e) => e.key === 'bp')), -1);
+	const ops = buildChanges('s1', serverToForm(server, catalog), form, exIdByKey).filter((o) => o.id === 'l3');
+	assert.equal(ops[0].data.exercise, exId('bp'));
+	assert.equal(ops[0].data.set_no, n + 1);
+});
+
+test('Gegenprüfung F3: Tausch übernimmt den Gewichtsbezug der neuen Übung (Volumen mit ihrem Faktor)', () => {
+	const form = serverToForm(server, catalog);
+	const i = form.exercises.findIndex((e) => e.key === 'lz');
+	const db = catalog.exercises.find((e) => loadRefOf(e) === 'per_dumbbell' && !form.exercises.some((x) => x.key === e.key));
+	assert.ok(db, 'Kurzhantel-Übung im Katalog');
+	const before = form.exercises[i].ref;
+	assert.notEqual(before, 'per_dumbbell');
+	const vol = (f) => volumeOf({ ...f, exercises: [f.exercises[i]] });
+	const v0 = vol(form);
+	swapExercise(form, i, db);
+	assert.equal(form.exercises[i].ref, 'per_dumbbell');
+	assert.equal(vol(form), Math.round((v0 / volumeFactor(before)) * volumeFactor('per_dumbbell')));
+});
+
+test('L-E24: Tausch auf eine Zeit-Übung behält Gewicht und Wdh (Erfassung nach den gespeicherten Werten)', () => {
+	const form = serverToForm(server, catalog);
+	const i = form.exercises.findIndex((e) => e.key === 'lz');
+	const plank = catalog.exercises.find((e) => e.tracking === 'time');
+	swapExercise(form, i, plank);
+	assert.equal(form.exercises[i].tracking, 'weight_reps');
+});
+
+test('L-E24/L-V19: „Satz ändern“ nennt Feld und Bereich, Kachel zeigt den Satz kurz', () => {
+	assert.deepEqual(setErrors({ kg: '62,5', reps: '9' }, 'weight_reps'), {});
+	assert.deepEqual(setErrors({ kg: '1200', reps: 'abc' }, 'weight_reps'), { kg: 'Satzgewicht 0–1000 kg', reps: 'Wdh 0–200' });
+	assert.deepEqual(setErrors({ kg: '', reps: '0', seconds: '0' }, 'time'), { seconds: 'Sekunden 1–3600' });
+	assert.deepEqual(setErrors({ kg: '', reps: '12' }, 'bodyweight'), {});
+	assert.equal(setTileText({ kg: '62,5', reps: '9' }, 'weight_reps'), '62,5 kg × 9');
+	assert.equal(setTileText({ kg: '', reps: '' }, 'weight_reps'), 'offen');
+});

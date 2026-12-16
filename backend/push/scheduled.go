@@ -15,7 +15,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 )
 
-// RunScheduled läuft jede Minute: Trainingserinnerungen laut Plan und Wochenrückblick.
+// RunScheduled läuft jede Minute: Trainingserinnerungen laut Plan, Nachholen, Wochenrückblick und Wiegen (L-W04).
 func (s *Service) RunScheduled(now time.Time) error {
 	subs, err := s.app.FindAllRecords("push_subscriptions")
 	if err != nil {
@@ -51,6 +51,9 @@ func (s *Service) RunScheduled(now time.Time) error {
 		}
 		if set.Weekly && local.Weekday() == WeeklyDay && hm == WeeklyTime {
 			errs = append(errs, s.weekly(user, local))
+		}
+		if ParseWeigh([]byte(user.GetString("weigh_remind"))).Due(local) {
+			errs = append(errs, s.weigh(user, local))
 		}
 	}
 	return errors.Join(errs...)

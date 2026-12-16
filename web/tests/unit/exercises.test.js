@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
-	searchExercises, normalizeText, pickerSections, recentKeys, trackingOf, validateExercise, exerciseFromForm, exerciseToForm,
+	searchExercises, normalizeText, pickerSections, noMatchText, recentKeys, trackingOf, validateExercise, exerciseFromForm, exerciseToForm,
 	emptyExerciseForm, saveExercise, archiveExercise, shoulderWarning, SHOULDER_WARNING, KIND_LABELS, newId, swapReps, defaultTarget,
 	patternOf, stressOf, stressWarning, PATTERNS, KRAFT_PATTERNS, MULTI_JOINT, trackingLabel
 } from '../../src/lib/exercises.js';
@@ -90,6 +90,27 @@ test('Picker-Abschnitte: Alternativen → Zuletzt → Eigene → Alle, ohne Dopp
 	assert.deepEqual(pickerSections(all, { uid: 'u1', query: 'plank' }).map((x) => [x.key, x.items.length]), [['own', 1], ['all', 1]]);
 });
 
+test('L-S06: Suche mit Vorauswahl der Art sucht über alle Arten, passende Treffer oben', () => {
+	const bi = all.filter((e) => !e.archived && e.kind === 'kraft' && /bizeps/i.test(e.name));
+	assert.ok(bi.length > 0, 'Testdaten haben Bizeps-Übungen');
+	const s = pickerSections(all, { uid: 'u1', query: 'bizeps', kind: 'schulter' });
+	assert.deepEqual(s.map((x) => x.key), ['more'], 'keine Mobilitätsübung passt, die Kraftübungen stehen unter „Weitere Übungen“');
+	assert.equal(s[0].title, 'Weitere Übungen');
+	assert.ok(bi.every((e) => s[0].items.some((x) => x.key === e.key)));
+	const d = pickerSections(all, { uid: 'u1', query: 'dehnung', kind: 'dehnen', fitTitle: 'Passt zum Block' });
+	assert.equal(d[0].key, 'fit');
+	assert.equal(d[0].title, 'Passt zum Block');
+	assert.ok(d[0].items.every((e) => e.kind === 'dehnen'));
+	// Ohne Suchtext bleibt die Vorauswahl ein Filter
+	assert.ok(pickerSections(all, { uid: 'u1', kind: 'dehnen' }).flatMap((x) => x.items).every((e) => e.kind === 'dehnen'));
+});
+
+test('L-S06: Leerzustand nennt Schreibweise bzw. aktive Filter', () => {
+	assert.equal(noMatchText('Bizepz'), 'Keine Übung zu „Bizepz“. Prüfe die Schreibweise.');
+	assert.equal(noMatchText('Bizepz', ['Arme', 'Kabel']), 'Keine Übung zu „Bizepz“ mit Filter Arme · Kabel.');
+	assert.equal(noMatchText(' ', []), 'Keine Übung mit diesen Filtern.');
+});
+
 test('Zuletzt genutzt: neueste Einheit zuerst, höchstens 6', () => {
 	const e = (started, ...keys) => ({ started, sets: keys.map((key) => ({ key })) });
 	const entries = [e('2026-11-01T10:00:00Z', 'bp', 'lz'), e('2026-11-20T10:00:00Z', 'br', 'bp', 'ru', 'bi', 'tr', 'hy', 'bd')];
@@ -110,7 +131,7 @@ test('Erfassungsart: leer = Gewicht × Wdh, help.assisted = Gegengewicht', () =>
 
 test('Eigene Übung prüfen: Name, Muskeln bei Kraft, Erfassung, Länge', () => {
 	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Plank 2'), muscles: ['bauch'], pattern: 'rumpf', tracking: 'time' }), {});
-	assert.deepEqual(validateExercise(emptyExerciseForm('P')), { name: '2–60 Zeichen', muscles: 'Mindestens eine Muskelgruppe', pattern: 'Muster wählen' });
+	assert.deepEqual(validateExercise(emptyExerciseForm('P')), { name: '2–60 Zeichen', muscles: 'Mindestens eine Muskelgruppe', pattern: 'Bewegung wählen' });
 	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Dehnung', 'dehnen') }), {}, 'Dehnen ohne Muskeln erlaubt');
 	assert.equal(emptyExerciseForm('', 'dehnen').tracking, 'time');
 	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Rad', 'cardio'), tracking: '' }), {}, 'Cardio ohne Erfassung');
@@ -158,7 +179,7 @@ test('Eigene Übung: Hauptmuskel ab zwei Muskeln, Muster bei Kraft, sonst aus de
 	assert.deepEqual(validateExercise({ ...base, primary: 'bizeps' }), { primary: 'Hauptmuskel wählen' });
 	assert.deepEqual(validateExercise({ ...base, primary: 'trizeps' }), {});
 	assert.deepEqual(validateExercise({ ...base, primary: '', muscles: ['schultern'] }), {}, 'bei genau einem Muskel ist er der Hauptmuskel');
-	assert.deepEqual(validateExercise({ ...base, primary: 'schultern', pattern: 'cardio' }), { pattern: 'Muster wählen' });
+	assert.deepEqual(validateExercise({ ...base, primary: 'schultern', pattern: 'cardio' }), { pattern: 'Bewegung wählen' });
 	const d = exerciseFromForm({ ...base, primary: 'schultern', stress: ['overhead_press', 'overhead', 'quatsch', 'overhead'] });
 	assert.deepEqual([d.muscles, d.primary, d.pattern, d.stress], [['schultern', 'trizeps'], 'schultern', 'druck_v', ['overhead_press', 'overhead']]);
 	// Auswahlreihenfolge bestimmt die Vorgabe, gespeichert wird in Katalog-Reihenfolge
@@ -264,4 +285,15 @@ test('Eigene Übung: Ausrüstung im Formular – nichts gewählt fehlt, „Ohne 
 	assert.deepEqual(exerciseToForm(gs).gear, ['kurzhantel', 'kettlebell'], 'ODER wird im Formular flach');
 	assert.deepEqual(exerciseToForm(exercises.find((e) => e.key === 'lse')).gear, []);
 	assert.equal(trackingLabel('bodyweight'), 'Nur Wiederholungen');
+});
+
+test('patternFromMuscle: Bewegung aus der Muskelgruppe vorbelegt (L-S10, G)', async () => {
+	const { patternFromMuscle } = await import('../../src/lib/exercises.js');
+	assert.equal(patternFromMuscle('brust'), 'druck_h');
+	assert.equal(patternFromMuscle('ruecken_lat'), 'zug_v');
+	assert.equal(patternFromMuscle('schultern'), 'druck_v');
+	assert.equal(patternFromMuscle('bauch'), 'rumpf');
+	assert.equal(patternFromMuscle('quadrizeps'), 'knie');
+	assert.equal(patternFromMuscle('ganzkoerper'), '');
+	assert.equal(patternFromMuscle(''), '');
 });

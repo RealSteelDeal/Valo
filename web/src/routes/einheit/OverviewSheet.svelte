@@ -1,19 +1,20 @@
 <script>
 	// Übersicht der Schritte einer laufenden Einheit (aus +page.svelte gelöst, Prüfung B4)
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
 	import Check from '@lucide/svelte/icons/check';
+	import Plus from '@lucide/svelte/icons/plus';
 
-	/** rows: [{ id, title, sub, state: 'done'|'cur'|'open', current, frac, pause }] */
-	let { open = false, budget = null, rows = [], onpick, onend, onclose } = $props();
+	/**
+	 * rows: [{ id, title, sub, state: 'done'|'cur'|'open', current, frac, pause }]
+	 * L-E32: zuerst die Schritte, die Kürzung darunter zugeklappt; budget.cut = Anzahl gekürzter Übungen.
+	 * L-E09: onadd öffnet „Übung hinzufügen“ (fehlt es, kein Knopf).
+	 */
+	let { open = false, budget = null, rows = [], onpick, onadd = null, onend, onclose } = $props();
+	const cutTitle = $derived(budget ? (budget.cut ? `${budget.cut} ${budget.cut === 1 ? 'Übung' : 'Übungen'} gekürzt` : `Gekürzt auf ${budget.to}\u00a0min`) : '');
 </script>
 
 <BottomSheet {open} {onclose} title="Übersicht" class="ovsheet">
-	{#if budget}
-		<div class="budget">
-			<p><b>Gekürzt auf {budget.to} min</b> (geplant ca. {budget.from} min)</p>
-			{#if budget.changes.length}<ul>{#each budget.changes as c, i (i)}<li>{c.replace(/ → /g, ' → ')}</li>{/each}</ul>{/if}
-		</div>
-	{/if}
 	<ol class="ovlist">
 		{#each rows as r, i (r.id)}
 			<li>
@@ -28,15 +29,21 @@
 			</li>
 		{/each}
 	</ol>
+	{#if onadd}<button class="tl-textbtn ovadd" onclick={onadd} aria-haspopup="dialog"><Plus aria-hidden="true" />Übung hinzufügen</button>{/if}
+	{#if budget}
+		<Disclosure title={cutTitle} teaser={`auf ${budget.to}\u00a0min, geplant ca. ${budget.from}\u00a0min`} variant="teaser" class="budget">
+			{#if budget.changes.length}<ul>{#each budget.changes as c, i (i)}<li>{c.replace(/ → /g, ' → ')}</li>{/each}</ul>{/if}
+		</Disclosure>
+	{/if}
 	<div class="ovfoot">
 		<button onclick={onend}>Einheit beenden</button>
 	</div>
 </BottomSheet>
 
 <style>
-	.budget { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); font-size: var(--fs-md); }
-	.budget p { margin: 0; }
-	.budget ul { margin: 0; padding-left: 18px; color: var(--mute); }
+	:global(.ovsheet .budget) ul { margin: 0; padding-left: 18px; color: var(--mute); font-size: var(--fs-md); }
+	.ovadd { display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
+	.ovadd :global(svg) { width: 18px; height: 18px; flex: none; }
 	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 58vh; overflow-y: auto; }
 	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 10px; min-height: 56px; background: transparent; border-color: transparent; }
 	.ovrow[aria-current='step'] { background: var(--soft); border-color: var(--line); }

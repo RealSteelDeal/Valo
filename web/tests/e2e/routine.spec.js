@@ -290,12 +290,17 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	await expect(form.getByText('Achtung Schulter: Bei einer Schulter-Einschränkung diese Art Übung vorher mit dem Behandlungsteam klären.')).toBeVisible();
 	await form.getByLabel('Name').fill('Plank 2');
 	await expect(form.getByText(/Achtung Schulter/)).toHaveCount(0);
-	await form.getByRole('button', { name: 'Bauch' }).click();
 	await form.getByRole('radio', { name: /^Zeit/ }).click();
-	await form.getByRole('button', { name: 'Übung anlegen' }).click();
-	await expect(form.getByText('Muster wählen')).toBeVisible(); // Kraft braucht ein Muster
-	await form.getByRole('radio', { name: 'Rumpf', exact: true }).click();
-	await form.getByRole('button', { name: 'Übung anlegen' }).click();
+	await form.getByRole('button', { name: 'Anlegen' }).click();
+	// L-S10: Sprung zum ersten fehlenden Feld, im Fuß die Anzahl; „Bewegung“ statt „Muster“
+	await expect(form.getByText('Mindestens eine Muskelgruppe')).toBeVisible();
+	await expect(form.getByText('Bewegung wählen')).toBeVisible();
+	await expect(form.locator('.acts')).toContainText('2 Angaben fehlen');
+	await expect(form.getByRole('group', { name: /^Muskelgruppen/ }).getByRole('button', { name: 'Brust' })).toBeFocused();
+	await form.getByRole('button', { name: 'Bauch' }).click();
+	// aus der Muskelgruppe vorbelegt (G)
+	await expect(form.getByRole('radiogroup', { name: 'Bewegung (Pflicht)' }).getByRole('radio', { name: 'Rumpf', exact: true })).toHaveAttribute('aria-checked', 'true');
+	await form.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(picker.getByRole('button', { name: '1 Übung hinzufügen' })).toBeVisible();
 	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
 	await expect(row(page, 'Plank 2')).toContainText('s halten');
@@ -349,12 +354,18 @@ test('Neue Routine „Leer“: Editor mit leerem Zustand, am Server erst mit dem
 	await expect(page).toHaveURL(/\/plan\/routine\?id=neu$/);
 	await expect(page.getByLabel('Name der Routine')).toHaveValue('Kraft C');
 	await expect(page.getByText('Diese Routine ist leer. Beginne zum Beispiel mit Aufwärmen.')).toBeVisible();
+	// L-S18: keine Dauer im Kopf, Hauptaktion „Block hinzufügen“, „Speichern“ nur als Outline mit „Noch leer“
+	await expect(page.locator('.etitle small')).toHaveText('Kraft');
+	await expect(page.locator('main .primary')).toHaveText('Block hinzufügen');
+	await expect(page.locator('.savebar')).toContainText('Noch leer');
+	await expect(page.locator('.savebar .primary')).toHaveCount(0);
 	expect(db.templates).toHaveLength(2);
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Füge mindestens einen Block hinzu.')).toBeVisible();
 	expect(db.templates).toHaveLength(2);
 
-	await page.getByRole('button', { name: /^Ausdauer/ }).click();
+	await page.locator('main').getByRole('button', { name: 'Block hinzufügen' }).click();
+	await sheet(page, 'Block hinzufügen').getByRole('button', { name: /^Ausdauer/ }).click();
 	await expect(block(page, 'Ausdauer')).toBeVisible();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText(/^Gespeichert · gilt ab der nächsten Einheit/)).toBeVisible();

@@ -1,9 +1,10 @@
 import { pb } from './pb.js';
 import { cardioDetails, DETAIL_FIELDS, detailsText, activityLabel } from './cardio.js';
 import { trackingOf, formatSet } from './exercises.js';
+import { loadRefOf, volumeFactor, setsVolume } from './loadRef.js';
 import { SET_TYPES, countsToVolume, normalizeSet, isWork, isWarmup, isDrop, effortText } from './sets.js';
 import { unit } from './format.js';
-import { partPrefill, phaseOf, roleOf as itemRole } from './sections.js';
+import { partPrefill, phaseOf, roleOf as itemRole, prefillDevice } from './sections.js';
 import { recordsAt } from './records.js';
 import { shoulderOf } from './stats.js';
 
@@ -72,7 +73,7 @@ function exerciseOrder(tpl, _exercises) {
 }
 
 /** Eine Übung im Formular mit ihrer Erfassungsart (Gewicht × Wdh, Gegengewicht, Eigengewicht, Zeit). */
-export const formExercise = (ex, key = ex?.key) => ({ key, name: ex?.name || key, tracking: trackingOf(ex), sets: [] });
+export const formExercise = (ex, key = ex?.key) => ({ key, name: ex?.name || key, tracking: trackingOf(ex), ref: loadRefOf(ex), sets: [] });
 export const emptySet = (tracking, prev = null) => ({ id: null, kg: prev?.kg ?? (tracking === 'bodyweight' || tracking === 'time' ? '0' : ''), reps: prev?.reps ?? (tracking === 'time' ? '0' : ''), seconds: prev?.seconds ?? '', type: '', failure: false, rpe: 0 });
 
 /**
@@ -183,7 +184,8 @@ export function validate(form, now = Date.now(), { backfill = false } = {}) {
 	form.cardio.forEach((c, i) => {
 		if (backfill && cardioEmpty(c)) return;
 		const m = num(c.minutes);
-		if (!(m > 0 && m <= LIMIT.minutes)) err[`minutes.${i}`] = `1–${LIMIT.minutes} min`;
+		// L-E40: Minuten nie aus dem Plan vorbelegt; fehlen sie, fragt das Feld nach der echten Dauer
+		if (!(m > 0 && m <= LIMIT.minutes)) err[`minutes.${i}`] = String(c.minutes ?? '').trim() === '' && c.plannedMin ? `Wie viele Minuten warst du unterwegs? Geplant waren ${c.plannedMin}\u00a0min.` : `1–${LIMIT.minutes} min`;
 	});
 	return err;
 }
@@ -235,9 +237,10 @@ export function shareDataOf(form, entries = []) {
 	};
 }
 
-/** Volumen ohne Aufwärmsätze (Drop-Sätze zählen mit). */
+/** Volumen ohne Aufwärmsätze (Drop-Sätze zählen mit), bei Kurzhanteln beide Hanteln (`ref`, L-E06). */
 // Sätze ohne Werte (Nachtragen, L-V06) zählen nicht mit
-export const volumeOf = (form) => Math.round(setsOf(form).filter(countsToVolume).reduce((a, s) => a + (Number.isFinite(s.kg * s.reps) ? s.kg * s.reps : 0), 0));
+export const volumeOf = (form) =>
+	Math.round(form.exercises.reduce((a, ex) => a + setsVolume(setsOf({ exercises: [ex] }).filter(countsToVolume), volumeFactor(ex.ref)), 0));
 
 // Nur diese Felder ändert das Bearbeiten. Alles andere (plan_trace, sets_planned, prep_done, template, hr_*)
 // bleibt unverändert: Server-Einheiten bekommen nur geänderte Felder (buildChanges), wartende Einträge
@@ -282,7 +285,9 @@ export function buildChanges(sessionId, original, form, exIdByKey) {
 		}
 		const o = oldSets[s.id];
 		const data = { ...withSeconds({ set_no: s.set_no, kg: s.kg, reps: s.reps }, s.seconds || o.seconds), ...kindFields(s) };
-		const moved = o.set_no !== s.set_no || o.kg !== s.kg || o.reps !== s.reps || o.seconds !== s.seconds;
+		// Übung getauscht (L-E24): der Satz bleibt derselbe Datensatz und wechselt nur die Übung
+		if (o.key !== s.key) data.exercise = exIdByKey[s.key];
+		const moved = o.set_no !== s.set_no || o.kg !== s.kg || o.reps !== s.reps || o.seconds !== s.seconds || o.key !== s.key;
 		if (moved || o.type !== s.type || o.failure !== s.failure || o.rpe !== s.rpe) ops.push({ col: 'set_logs', op: 'update', id: s.id, data });
 	}
 
@@ -346,6 +351,53 @@ export function applyToPending(entry, form) {
 	};
 }
 
+// ---------- Satz ändern und Übung tauschen (L-E24) ----------
+
+/** Text einer Satzkachel wie in der Einheit („62,5 kg × 9“, „45 s + 5 kg“, „12 Wdh“); ohne Werte „offen“. */
+export function setTileText(s, tracking) {
+	if (!setFilled(s, tracking)) return 'offen';
+	return formatSet({ kg: String(s.kg).replace(',', '.'), reps: s.reps, seconds: s.seconds }, tracking);
+}
+
+/**
+ * Prüft die Werte aus dem Sheet „Satz ändern“: Fehlertexte je Feld mit Feldname und Bereich (L-V19/L-E04:
+ * „Satzgewicht 0–1000 kg“, nie nur „Gewicht“). Leer = in Ordnung.
+ */
+export function setErrors(v, tracking) {
+	const err = {};
+	const empty = (x) => x === '' || x == null;
+	if (tracking !== 'bodyweight' && !validKg(tracking === 'time' && empty(v.kg) ? 0 : num(v.kg))) err.kg = `Satzgewicht 0–${LIMIT.kg}\u00a0kg`;
+	if (tracking === 'time') {
+		if (!validSeconds(num(v.seconds))) err.seconds = `Sekunden 1–${LIMIT.seconds}`;
+	} else if (!validReps(num(v.reps))) err.reps = `Wdh 0–${LIMIT.reps}`;
+	return err;
+}
+
+/**
+ * Übung `i` im Formular gegen `next` (Katalog-Übung) tauschen; die Sätze bleiben mit allen Werten. Steht `next` schon in der
+ * Einheit, hängen die Sätze dort an (eine Übung je Einheit). Die Erfassungsart richtet sich nach den gespeicherten Werten,
+ * damit nichts verloren geht. → Index der Übung mit den Sätzen danach, -1 ohne Tausch.
+ */
+export function swapExercise(form, i, next) {
+	const ex = form.exercises[i];
+	if (!ex || !next?.key || next.key === ex.key) return -1;
+	const raw = ex.sets.map((s) => ({ kg: num(s.kg), reps: num(s.reps), seconds: num(s.seconds) }));
+	const at = form.exercises.findIndex((x) => x.key === next.key);
+	if (at >= 0) {
+		const target = form.exercises[at];
+		if (!target.ref) target.ref = loadRefOf(next);
+		target.sets.push(...ex.sets.map((s) => ({ ...s })));
+		target.tracking = recordedTracking(target.tracking, target.sets.map((s) => ({ kg: num(s.kg), reps: num(s.reps), seconds: num(s.seconds) })));
+		form.exercises.splice(i, 1);
+		return at > i ? at - 1 : at;
+	}
+	ex.key = next.key;
+	ex.name = next.name || next.key;
+	ex.tracking = recordedTracking(trackingOf(next), raw);
+	ex.ref = loadRefOf(next); // Gewichtsbezug der neuen Übung (Volumen, Feldbeschriftung)
+	return i;
+}
+
 // ---------- Einheit nachtragen ----------
 
 /** Vorwerte aus tl-last (letzter Arbeitssatz) als Formularsatz, passend zur Erfassungsart. */
@@ -385,11 +437,11 @@ export function backfillForm({ routine = null, plan = null, kind = 'kraft', star
 		const pre = partPrefill(it, cardioLast);
 		const role = itemRole(it);
 		const sec = Number(it.seconds) || 0;
-		// Gerät (L-V08): erst aus der letzten Einheit dieser Routine mit derselben Rolle, sonst tl-cardio-last.
-		// Minuten nur als Platzhalter „geplant …“, Watt und Puls nie vorbelegt.
-		const prev = lastDeviceOf(history, routine?.id, role);
-		const device = prev?.device || pre.device;
-		return { id: null, phase: phaseOf(it), role, device, minutes: '', plannedMin: sec ? Math.max(1, Math.round(sec / 60)) : 0, from: prev && device === prev.device ? prev.started : '', ...Object.fromEntries(DETAILS.map((f) => [f, ''])), speed_kmh: numIn(pre.speed_kmh), incline_pct: numIn(pre.incline_pct) };
+		// Gerät (L-V08, L-E18): erst aus der letzten Einheit dieser Routine mit derselben Rolle, sonst tl-cardio-last,
+		// sonst das zuletzt genutzte Gerät dieser Rolle. Minuten nur als Platzhalter „geplant …“, Watt und Puls nie vorbelegt.
+		// Eine Vorgabe des Blocks (Gerät in der Routine) geht vor, wie in der Einheit.
+		const { device, from } = prefillDevice(it, { routineId: routine?.id, history, last: cardioLast });
+		return { id: null, phase: phaseOf(it), role, device, minutes: '', plannedMin: sec ? Math.max(1, Math.round(sec / 60)) : 0, from, ...Object.fromEntries(DETAILS.map((f) => [f, ''])), speed_kmh: numIn(pre.speed_kmh), incline_pct: numIn(pre.incline_pct) };
 	});
 	return {
 		kind: formKind,
@@ -404,17 +456,6 @@ export function backfillForm({ routine = null, plan = null, kind = 'kraft', star
 		exercises: list,
 		cardio: sortCardio(cardio)
 	};
-}
-
-/** Letztes Gerät einer Rolle in Einheiten derselben Routine (Einträge aus tl-stats, neueste zuerst gesucht). */
-function lastDeviceOf(history, routineId, role) {
-	if (!routineId) return null;
-	const list = [...history].filter((e) => e.template === routineId).sort((a, b) => Date.parse(b.started) - Date.parse(a.started));
-	for (const e of list) {
-		const c = (e.cardio || []).find((x) => x.role === role && x.device);
-		if (c) return { device: c.device, started: e.started };
-	}
-	return null;
 }
 
 /** „geplant: 3 Sätze · 40 kg × 12“ (L-V06); ohne Vorwert nur die Anzahl. */

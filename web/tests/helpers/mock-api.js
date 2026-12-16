@@ -246,7 +246,7 @@ function consentBlocked(db) {
 	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
 }
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 16, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 17, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
 const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
@@ -452,7 +452,9 @@ function liveRoute(db, req, url) {
 	if (/\/api\/live\/end/.test(url)) {
 		if (c.ended.includes(b.sid)) return { json: { rev: c.rev } };
 		const ended = [...c.ended, b.sid].slice(-20);
-		db.live = { ...c, ended, state: c.sid === b.sid ? null : c.state, rev: c.rev + 1, updated: pbNow() };
+		// L-E21: Gerät, gespeichert/verworfen und Zeitpunkt des Endes (ältere Clients ohne Gerät: kein lastEnd)
+		const lastEnd = b.device ? { sid: b.sid, device: b.device, saved: !!b.saved, at: b.at && Date.parse(b.at) <= Date.now() ? new Date(b.at).toISOString().replace(/\.\d{3}Z$/, 'Z') : new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') } : c.lastEnd;
+		db.live = { ...c, ended, state: c.sid === b.sid ? null : c.state, rev: c.rev + 1, updated: pbNow(), ...(lastEnd ? { lastEnd } : {}) };
 		return { json: { rev: db.live.rev } };
 	}
 	if (c.ended.includes(b.sid)) return { status: 409, json: { code: 'live_ended', message: 'Die Einheit wurde auf einem anderen Gerät beendet.', current: c } };
@@ -776,7 +778,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 16, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a1', policy: 17, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 
@@ -875,6 +877,10 @@ export async function cardMenu(page, name, action) {
 export async function openPart(page, title) {
 	const esc = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	const details = page.locator('.fin details.part').filter({ has: page.locator('summary .dc-title', { hasText: new RegExp(`^${esc}$`) }) }).first();
+	// L-E20: mehrere nicht gemachte Teile stehen als eine Zeile; „Doch eintragen“ zeigt sie einzeln
+	const none = page.getByRole('button', { name: 'Doch eintragen: Ausdauer' });
+	await details.or(none).first().waitFor();
+	if (await none.isVisible()) await none.click();
 	if (!(await details.evaluate((d) => d.open))) await details.locator('summary').click();
 	return details;
 }
@@ -885,10 +891,19 @@ export async function openPart(page, title) {
  */
 export async function actGroup(page, label) {
 	const group = page.getByRole('radiogroup', { name: `Aktivität ${label}`, exact: true });
-	const open = page.getByRole('button', { name: `Gerät wählen: ${label}`, exact: true });
+	const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	// L-E18: mit vorbelegtem Gerät steht die Wahl zugeklappt als „Ändern“ da
+	const open = page.getByRole('button', { name: `Gerät wählen: ${label}`, exact: true })
+		.or(page.getByRole('button', { name: new RegExp(`^(Aktivität ändern|Ändern): Aktivität ${esc}, `) }));
 	await group.or(open).first().waitFor();
-	if (await open.isVisible()) await open.click();
+	if (await open.first().isVisible()) await open.first().click();
 	return group;
+}
+
+/** Gerät wählen (L-E18): ist es schon vorbelegt, bleibt es gewählt (ein zweiter Tipp würde die Wahl aufheben). */
+export async function chooseAct(page, label, name) {
+	const r = (await actGroup(page, label)).getByRole('radio', { name });
+	if ((await r.getAttribute('aria-checked')) !== 'true') await r.click();
 }
 
 /** „+“ am Satzraster: option = „Aufwärmsätze“ oder „Drop-Satz“. */

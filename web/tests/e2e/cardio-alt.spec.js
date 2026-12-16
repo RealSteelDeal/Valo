@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openPart, actGroup, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openPart, actGroup, chooseAct, startEditing } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -60,7 +60,8 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 
 	await page.fill('[aria-label="Gewicht Goblet-Squat mit Kurzhantel"]', '16');
 	await gs.locator('.set[data-set$=":0"]').click();
-	await expect(gs.getByRole('button', { name: /Alternative für/ })).toHaveCount(0);
+	// L-E09: nach dem ersten Satz bleibt Tauschen möglich, es fragt „Rest mit …?“ (der erfasste Satz bleibt)
+	await expect(gs.getByRole('button', { name: /Alternative für/ })).toHaveCount(1);
 
 	await endTraining(page);
 	await saveSession(page);
@@ -89,6 +90,9 @@ test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async 
 	await endTraining(page);
 	// Teile zugeklappt (N19); ein Teil ohne Minuten fragt nicht nach dem Gerät (UX-Prüfung E6)
 	await expect(page.locator('.fin details.part[open]')).toHaveCount(0);
+	// L-E20: mehrere nicht gemachte Teile stehen als eine Zeile; „Doch eintragen“ zeigt sie einzeln
+	await expect(page.getByTestId('ausdauer-nicht-gemacht')).toHaveText(/Ausdauer: nicht gemacht/);
+	await page.getByRole('button', { name: 'Doch eintragen: Ausdauer' }).click();
 	await expect(page.locator('.fin details.part', { hasText: 'Aufwärmen' }).locator('summary')).not.toContainText('Gerät wählen');
 	await openPart(page, 'Aufwärmen');
 	await openPart(page, 'Ausdauer');
@@ -99,7 +103,7 @@ test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async 
 	await page.getByLabel('Steigung % Ausdauer').fill('8');
 	await page.getByLabel('Ø Puls Ausdauer').fill('125');
 	await page.getByLabel('Ausdauer-Minuten').fill('30');
-	await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Rad' }).click();
+	await chooseAct(page, 'Aufwärmen', 'Rad');
 	await expect(page.getByLabel('Watt Aufwärmen')).toBeVisible();
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
 	await z2.getByRole('radio', { name: 'Rudern' }).click();

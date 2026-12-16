@@ -19,12 +19,14 @@ export const SWAP_LIMIT = 3; // (G)
  * Vorschläge zum Tauschen.
  * @param {object} ex Übung aus dem Plan (Katalog-Eintrag mit `alternatives`)
  * @param {object} o { exercises, coach, entries, now, legacy, exclude: Keys, die nicht in Frage kommen (alle Übungen der
- *   Einheit), locked: Trainingsprofil auf diesem Gerät gesperrt, limit }
+ *   Einheit), locked: Trainingsprofil auf diesem Gerät gesperrt, limit, avail: Ausrüstung statt des Profils (Set, L-E39) }
  * @returns {{ list: Array<{ ex, flag }>, more: boolean }} `flag` = Markierung „Mit Behandlungsteam klären: …“ oder null
  */
-export function swapSuggestions(ex, { exercises = [], coach = {}, entries = [], now = new Date(), legacy = false, exclude = [], locked = false, limit = SWAP_LIMIT } = {}) {
+export function swapSuggestions(ex, { exercises = [], coach = {}, entries = [], now = new Date(), legacy = false, exclude = [], locked = false, limit = SWAP_LIMIT, avail = undefined } = {}) {
 	if (!ex || locked) return { list: [], more: false };
 	const ctx = makeCtx({ coach, exercises, entries, now, legacy });
+	// „Heute ohne Studio“ (L-E39): Ausrüstung für daheim statt des Profils
+	if (avail !== undefined) ctx.avail = avail;
 	const skip = new Set([ex.key, ...exclude]);
 	const fits = (x) =>
 		x && !x.archived && !skip.has(x.key) &&

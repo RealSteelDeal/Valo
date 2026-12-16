@@ -11,9 +11,9 @@
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
 	import ExerciseForm from './ExerciseForm.svelte';
-	import { pickerSections, KIND_FILTERS, isOwn, exerciseMetaParts } from './exercises.js';
+	import { pickerSections, KIND_FILTERS, isOwn, exerciseMetaParts, noMatchText } from './exercises.js';
 	import { MUSCLE_GROUPS } from './muscles.js';
-	import { GEAR_FILTERS, gearAvailable, ownGear } from './gear.js';
+	import { GEAR_FILTERS, gearAvailable, ownGear, gearOk } from './gear.js';
 	import { holder } from './gesture.js';
 	import Lock from '@lucide/svelte/icons/lock';
 	import { coach, exerciseFlag } from './coach.js';
@@ -27,6 +27,8 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Search from '@lucide/svelte/icons/search';
 	import Chip from '$lib/Chip.svelte';
+	import X from '@lucide/svelte/icons/x';
+	import House from '@lucide/svelte/icons/house';
 
 	let {
 		open = false,
@@ -46,6 +48,9 @@
 		title = '', // eigener Titel (Modus select)
 		confirmLabel = null, // Modus select: (n) => „Übernehmen (n)“
 		gearProfile = null, // { equipment, gear } aus einem offenen Formular (Trainingsprofil) statt des gespeicherten Stands
+		home = null, // in der Einheit (L-E39): Schalter „Heute ohne Studio“ (bool), null = kein Schalter
+		homeAvail = null, // Ausrüstung für daheim (Set, gear.js homeAvailable), gilt bei `home`
+		onhome = null, // (an: bool) => void
 		onpick,
 		onclose
 	} = $props();
@@ -95,7 +100,13 @@
 	const gearCoach = $derived(gearProfile ? { ...coachV, ...gearProfile } : coachV);
 	const gearFilters = $derived(GEAR_FILTERS.filter((f) => f.key !== 'mine' || ownGear(gearCoach)));
 	const avail = $derived(gearAvailable(gearCoach));
-	const sections = $derived(pickerSections(exercises, { query, kind, group, gear, avail, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude }));
+	// L-E39: „Heute ohne Studio“ zeigt Vorschläge und Suche nur mit Ausrüstung für daheim
+	const pool = $derived(home && homeAvail ? exercises.filter((e) => gearOk(e, homeAvail)) : exercises);
+	// L-S06: Mit Suchtext über alle Arten; die vorgewählte Art steht oben als „Passt zum Block“
+	const kindLabel = (k) => KIND_FILTERS.find((f) => f.key === k)?.label || '';
+	const sections = $derived(pickerSections(pool, { query, kind, group, gear, avail, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude, fitTitle: kind && kind === startKind ? 'Passt zum Block' : kindLabel(kind) }));
+	const activeFilters = $derived([MUSCLE_GROUPS.find((g) => g.key === group)?.label, gearFilters.find((f) => f.key === gear)?.label].filter(Boolean));
+	const hasFilter = $derived(!!(group || gear));
 	const flagsOf = (e) => {
 		const f = exerciseFlag(e, coachV);
 		return f && { avoid: f.tone === 'avoid', text: f.text, title: f.title };
@@ -127,6 +138,12 @@
 	const confirmText = (n) => (confirmLabel ? confirmLabel(n) : `Übernehmen (${n})`);
 </script>
 
+{#snippet homeSwitch()}
+	{#if home != null}
+		<label class="home"><House aria-hidden="true" /><span>Heute ohne Studio<small>{home ? 'Nur Übungen mit Geräten für daheim' : 'Alle Geräte'}</small></span><input type="checkbox" role="switch" class="switch" checked={home} onchange={(e) => onhome?.(e.currentTarget.checked)} /></label>
+	{/if}
+{/snippet}
+
 <BottomSheet {open} onclose={() => onclose?.()} title={sheetTitle} class="pickersheet">
 	{#if view}
 		{#if editing}
@@ -150,6 +167,7 @@
 				</div>
 			{/key}
 		{:else if suggesting}
+			{@render homeSwitch()}
 			<div class="suggest" data-swap-suggest>
 				<p class="ssub">Gleiche Bewegung, ohne Gemiedenes, mit deinen Geräten</p>
 				{#if view.back}
@@ -178,10 +196,13 @@
 			{:else if noSuggestion}
 				<p class="ssub nosug" data-swap-none>Kein gleichwertiger Ersatz passend zu deinem Plan und deinen Geräten – such dir eine Übung aus.</p>
 			{/if}
+			{@render homeSwitch()}
 			<div class="top">
 				<input type="search" bind:value={query} placeholder="Übung suchen" aria-label="Übung suchen" enterkeyhint="search" autocomplete="off" />
+				<!-- L-S06: die vorgewählte Art steht vorn mit ×, daneben „Alle Arten“; ein Tipp löst sie -->
 				<div class="chips" role="group" aria-label="Art">
-					{#each KIND_FILTERS as f (f.key)}
+					{#if kind}<Chip class="chip kindon" pressed onclick={() => (kind = '')} label="{kindLabel(kind)} – Filter Art entfernen">{kindLabel(kind)}<X class="chipx" aria-hidden="true" /></Chip>{/if}
+					{#each KIND_FILTERS.filter((f) => f.key !== kind) as f (f.key)}
 						<Chip class="chip" pressed={kind === f.key} onclick={() => (kind = f.key)}>{f.label}</Chip>
 					{/each}
 				</div>
@@ -226,7 +247,8 @@
 				</section>
 			{:else}
 				<!-- Leerzustand klein (R7): Icon, Satz, Aktion -->
-				<EmptyState icon={SearchX} size="small" text={query.trim() ? `Keine Übung zu „${query.trim()}“.` : 'Keine Übung mit diesen Filtern.'} class="none">
+				<EmptyState icon={SearchX} size="small" text={noMatchText(query, activeFilters)} class="none" data-testid="picker-leer">
+					{#if hasFilter || (!query.trim() && kind)}<button class="secondary" onclick={() => { group = ''; gear = ''; if (!query.trim()) kind = ''; }}>Filter zurücksetzen</button>{/if}
 					{#if oncreated && !selecting && query.trim()}<button class="create first" onclick={newExercise}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>{/if}
 				</EmptyState>
 			{/each}
@@ -252,6 +274,11 @@
 
 <style>
 	.suggest { display: grid; gap: 4px; }
+	.home { display: flex; align-items: center; gap: 10px; min-height: 52px; font-size: var(--fs-lg); font-weight: 600; cursor: pointer; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+	.home > :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
+	.home span { flex: 1; display: grid; min-width: 0; }
+	.home small { font-size: var(--fs-sm); font-weight: 400; color: var(--mute); }
+	.chips :global(.chipx) { width: 14px; height: 14px; margin-left: 4px; }
 	.ssub { margin: 0 0 4px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.nosug { margin: 0 0 8px; line-height: 1.4; }
 	.flag:not(.avoid) :global(svg) { color: var(--info-ink); }

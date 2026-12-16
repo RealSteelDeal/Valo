@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, actGroup } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, chooseAct } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -33,12 +33,14 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 	await page.getByRole('button', { name: '−1: Dauer Ausdauer 1 Minute kürzer' }).click();
 	await expect(page.locator('.dur .dv')).toHaveText('39 min');
 	await expect(page.locator('.tm')).toHaveText('39:00');
-	await (await actGroup(page, 'Ausdauer')).getByRole('radio', { name: 'Crosstrainer' }).click();
+	await chooseAct(page, 'Ausdauer', 'Crosstrainer');
 
 	await page.getByRole('button', { name: 'Weiteres Gerät' }).click();
 	await expect(h2(page)).toHaveText('Ausdauer · 2');
 	await expect(page.locator('.tot')).toHaveText('von 15 min');
-	await (await actGroup(page, 'Ausdauer · 2')).getByRole('radio', { name: 'Rad' }).click();
+	await chooseAct(page, 'Ausdauer · 2', 'Rad');
+	// L-E20: ein Zusatzteil, der nie lief, verschwindet beim Beenden; dieser läuft
+	await page.getByRole('button', { name: 'Start' }).click();
 	await page.reload();
 	await expect(h2(page)).toHaveText('Ausdauer · 2');
 
@@ -67,7 +69,7 @@ test('Weiteres Gerät im Abschluss nachtragen und wieder entfernen', async ({ pa
 	await page.getByRole('button', { name: 'Gerät entfernen: Ausdauer · 2' }).click();
 	await expect(page.getByLabel('Minuten Ausdauer · 2')).toHaveCount(0);
 	await page.locator('.fin').getByRole('button', { name: 'Weiteres Gerät' }).click();
-	await (await actGroup(page, 'Ausdauer · 2')).getByRole('radio', { name: 'Rudern' }).click();
+	await chooseAct(page, 'Ausdauer · 2', 'Rudern');
 	await page.getByLabel('Minuten Ausdauer · 2').fill('10');
 	await saveSession(page);
 	await expect.poll(() => db.cardio_logs.length).toBe(1);

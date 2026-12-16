@@ -11,16 +11,21 @@
 	import { holder } from './gesture.js';
 	import { live } from './live.svelte.js';
 	import { liveSync, resolveConflict, snoozeConflict, ownDevice } from './liveSync.svelte.js';
-	import { conflictText, clockOf, onDevice } from './liveMerge.js';
+	import { conflictText, clockOf, endedText, endedTitle } from './liveMerge.js';
 
 	let busy = $state(false);
 	const keep = holder();
 	const keepGone = holder();
 	const c = $derived(liveSync.conflict && !liveSync.snoozed ? liveSync.conflict : null);
-	const view = $derived(keep(c ? conflictText(c.kind, { device: c.cur?.device, own: ownDevice(), at: clockOf(c.cur?.updated), name: c.cur?.state?.plan?.name || '' }) : null));
+	// L-E21: beim Ende Gerät, gespeichert/verworfen und Zeit des beendenden Geräts (lastEnd), sonst der letzte Stand
+	const endOf = (c) => (c.kind === 'ended' && c.cur?.lastEnd && c.cur.lastEnd.sid === live.s?.sid ? c.cur.lastEnd : null);
+	const view = $derived(keep(c ? (() => {
+		const le = endOf(c);
+		return conflictText(c.kind, { device: le ? le.device : c.cur?.device, own: ownDevice(), at: clockOf(le ? le.at : c.cur?.updated), name: c.cur?.state?.plan?.name || '', saved: le ? !!le.saved : null });
+	})() : null));
 	// Nur auf der Einheit-Seite: dort verschwindet die Einheit unter den Fingern; anderswo genügt die Startseite.
 	const gone = $derived(liveSync.endedElsewhere && page.url.pathname.startsWith('/einheit') ? liveSync.endedElsewhere : null);
-	const goneView = $derived(keepGone(gone ? { text: `Diese Einheit wurde ${onDevice(gone.device, ownDevice())}${gone.at ? ` um ${gone.at}` : ''} gespeichert oder verworfen.` } : null));
+	const goneView = $derived(keepGone(gone ? { text: endedText({ device: gone.device, own: ownDevice(), at: gone.at, saved: gone.saved ?? null }) } : null));
 
 	async function choose(choice) {
 		busy = true;
@@ -45,7 +50,7 @@
 	{/if}
 </BottomSheet>
 
-<BottomSheet open={!!gone && !c} onclose={leave} title="Einheit schon gespeichert" class="tl-confirm">
+<BottomSheet open={!!gone && !c} onclose={leave} title={endedTitle(gone?.saved)} class="tl-confirm">
 	{#if goneView}
 		<p class="text">{goneView.text}</p>
 		<button class="primary" onclick={leave}>Zur Startseite</button>

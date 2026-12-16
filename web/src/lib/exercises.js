@@ -9,7 +9,7 @@ import { STRESS_KEYS, restrictionsOf, stressLabel, areaLabel } from './coach.js'
 
 export const KIND_LABELS = { kraft: 'Kraft', schulter: 'Mobilität & Vorbereitung', dehnen: 'Dehnen', cardio: 'Cardio' };
 export const KIND_FILTERS = [
-	{ key: '', label: 'Alle' },
+	{ key: '', label: 'Alle Arten' },
 	{ key: 'kraft', label: 'Kraft' },
 	{ key: 'schulter', label: 'Mobilität' },
 	{ key: 'dehnen', label: 'Dehnen' },
@@ -138,21 +138,40 @@ export function recentKeys(entries, limit = 6) {
 }
 
 /**
- * Abschnitte des Pickers: Alternativen (nur beim Tauschen) → Zuletzt genutzt → Eigene → Alle A–Z.
+ * Abschnitte des Pickers: Alternativen (nur beim Tauschen) → Zuletzt genutzt → Eigene → Alle A–Z; mit Suchtext und
+ * Art: Alternativen → „Passt zum Block“ (die Art) → „Weitere Übungen“ (alle anderen Arten, L-S06).
  * Jede Übung erscheint nur im ersten passenden Abschnitt, archivierte nie, `exclude` (z. B. die
  * gerade eingesetzte Übung) gar nicht; leere Abschnitte entfallen.
  */
-export function pickerSections(exercises, { query = '', kind = '', group = '', gear = '', avail = null, uid = '', recent = [], swap = null, exclude = [] } = {}) {
-	const found = searchExercises(exercises, { query, kind, group, gear, avail });
+export function pickerSections(exercises, { query = '', kind = '', group = '', gear = '', avail = null, uid = '', recent = [], swap = null, exclude = [], fitTitle = 'Passt zum Block' } = {}) {
+	// L-S06: Mit Suchtext sucht die Auswahl über alle Arten; die Art grenzt nur ein, was oben „Passt zum Block“ steht
+	const typed = !!String(query).trim();
+	const found = searchExercises(exercises, { query, kind: typed ? '' : kind, group, gear, avail });
 	const byKey = Object.fromEntries(found.map((e) => [e.key, e]));
 	const used = new Set(exclude);
 	const take = (list) => list.filter((e) => e && !used.has(e.key) && used.add(e.key));
 	const sections = [];
 	if (swap) sections.push({ key: 'alt', title: `Alternativen zu ${swap.name}`, items: take((swap.alternatives || []).map((k) => byKey[k])) });
+	if (typed && kind) {
+		sections.push({ key: 'fit', title: fitTitle, items: take(found.filter((e) => e.kind === kind)) });
+		sections.push({ key: 'more', title: 'Weitere Übungen', items: take(found) });
+		return sections.filter((s) => s.items.length);
+	}
 	sections.push({ key: 'recent', title: 'Zuletzt genutzt', items: take(recent.map((k) => byKey[k])) });
 	sections.push({ key: 'own', title: 'Eigene Übungen', items: take(found.filter((e) => isOwn(e, uid))) });
 	sections.push({ key: 'all', title: 'Alle A–Z', items: take(found) });
 	return sections.filter((s) => s.items.length);
+}
+
+/**
+ * Leerzustand einer Suche (L-S06): nennt die aktiven Filter (Muskelgruppe, Gerät), sonst die Schreibweise.
+ * filters: Namen der aktiven Filter außer der Art (die Suche geht mit Suchtext ohnehin über alle Arten).
+ */
+export function noMatchText(query, filters = []) {
+	const q = String(query || '').trim();
+	const f = filters.filter(Boolean);
+	if (!q) return 'Keine Übung mit diesen Filtern.';
+	return f.length ? `Keine Übung zu „${q}“ mit Filter ${f.join(' · ')}.` : `Keine Übung zu „${q}“. Prüfe die Schreibweise.`;
 }
 
 const SHOULDER = /dips|nacken|überkopf|ueberkopf|butterfly/i;
@@ -200,6 +219,15 @@ export const KRAFT_PATTERNS = PATTERNS.filter((p) => !['schulterpflege', 'cardio
 export const MULTI_JOINT = ['knie', 'huefte', 'druck_h', 'druck_v', 'zug_h', 'zug_v'];
 export const patternLabel = (key) => PATTERNS.find((p) => p.key === key)?.label || '';
 const PATTERN_OF_KIND = { cardio: 'cardio', dehnen: 'dehnen', schulter: 'schulterpflege' };
+
+// Vorbelegung der Bewegung aus der (Haupt-)Muskelgruppe im Formular „Neue Übung“ (L-S10), von der App festgelegt (G);
+// Ganzkörper bleibt offen.
+const PATTERN_OF_MUSCLE = {
+	brust: 'druck_h', ruecken_lat: 'zug_v', ruecken_oben: 'zug_h', ruecken_unten: 'huefte', schultern: 'druck_v', rotatoren: 'arm',
+	bizeps: 'arm', trizeps: 'arm', bauch: 'rumpf', gesaess: 'huefte', hueftbeuger: 'rumpf', quadrizeps: 'knie', beinbeuger: 'bein_iso', waden: 'bein_iso'
+};
+/** Bewegung, die zur Muskelgruppe passt (G), sonst ''. */
+export const patternFromMuscle = (muscle) => PATTERN_OF_MUSCLE[muscle] || '';
 
 /** Muster: gesetztes Muster zuerst; sonst aus der Art (Cardio, Dehnen, Mobilität), bei Kraft leer. */
 export function patternOf(ex) {
@@ -255,7 +283,7 @@ export function validateExercise(form) {
 	if (!form.muscles.every((m) => MUSCLE_KEYS.includes(m))) err.muscles = 'Unbekannte Muskelgruppe';
 	else if (form.kind === 'kraft' && !form.muscles.length) err.muscles = 'Mindestens eine Muskelgruppe';
 	if (form.kind === 'kraft' && !err.muscles && form.muscles.length >= 2 && !form.muscles.includes(form.primary)) err.primary = 'Hauptmuskel wählen';
-	if (form.kind === 'kraft' && !KRAFT_PATTERNS.some((p) => p.key === form.pattern)) err.pattern = 'Muster wählen';
+	if (form.kind === 'kraft' && !KRAFT_PATTERNS.some((p) => p.key === form.pattern)) err.pattern = 'Bewegung wählen';
 	if (form.kind !== 'cardio' && !TRACKING_KEYS.includes(form.tracking)) err.tracking = 'Erfassung wählen';
 	if (form.gear != null && (!Array.isArray(form.gear) || !form.gear.every((k) => GEAR_KEYS.includes(k)))) err.gear = 'Unbekanntes Gerät';
 	if (form.hint.trim().length > 300) err.hint = 'Höchstens 300 Zeichen';

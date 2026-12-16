@@ -9,13 +9,12 @@ test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
 const daysAgo = (n) => { const d = new Date(today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
-const kpi = (page, name) => page.locator('.tl-kpi-cell', { has: page.locator('.tl-kpi-label', { hasText: new RegExp(`^${name}$`) }) });
 const row = (page, name) => page.locator('.xrow', { has: page.locator('.xk', { hasText: new RegExp(`^${name}$`) }) });
 const shortDay = (key) => new Date(key + 'T12:00:00Z').toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', timeZone: 'UTC' });
 // 28 Tage gleichmäßig −0,1 kg/Tag bis gestern: 84,0 → 81,3 kg, Ø 7 Tage zuletzt 81,6 kg
 const falling = () => Array.from({ length: 28 }, (_, i) => ({ date: daysAgo(28 - i), kg: Math.round((84 - 0.1 * i) * 10) / 10 }));
 
-test('Ziel setzen: Start aus Ø 7 Tage, Liste, Linien im Diagramm und Unterzeile der Ziel-Kachel', async ({ page }) => {
+test('Ziel setzen: Start aus Ø 7 Tage, Liste, Linien im Diagramm und Unterzeile zum nächsten Zwischenziel', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 81.3 };
 	db.user.body_log = falling();
@@ -50,7 +49,7 @@ test('Ziel setzen: Start aus Ø 7 Tage, Liste, Linien im Diagramm und Unterzeile
 
 	// Dasselbe Ziel noch einmal speichern behält den Start.
 	const patches = db.patches.length;
-	await kpi(page, 'Ziel').click();
+	await page.getByRole('button', { name: 'Ändern: Größe und Ziel' }).click();
 	await sheet.getByLabel('Größe (cm)').fill('180');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
 	await expect.poll(() => db.user.profile.height_cm).toBe(180);
@@ -72,6 +71,7 @@ test('Erreicht über Ø 7 Tage: Hinweis einmal, nicht nach Neuladen, bleibt in L
 	const msg = page.locator('.milemsg');
 	await expect(msg).toHaveText(/^Zwischenziel 80\skg erreicht – noch \d+(,\d)?\skg bis 78\skg\.$/); // Erfolgsmoment mit dem nächsten Schritt (V45)
 	await expect(page.getByTestId('mile-ring')).toBeVisible();
+	await expect(page.getByTestId('goal-card').locator('.milemsg')).toHaveCount(1); // grüne Zeile oben in der Ziel-Karte (L-V09)
 	await expect(msg).toHaveAttribute('role', 'status');
 	await expect.poll(() => db.user.body_more.goal.seen).toEqual([80]);
 	const steps = page.locator('ol.steps li');
@@ -110,7 +110,7 @@ test('Ziel anderswo geändert (älterer Client, anderes Gerät): beim Öffnen ne
 	await expect(page.locator('.milemsg')).toHaveCount(0);
 
 	// Ziel gelöscht: goal entfällt, Liste und Linien verschwinden.
-	await kpi(page, 'Ziel').click();
+	await page.getByRole('button', { name: 'Ändern: Größe und Ziel' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Größe und Ziel' });
 	await sheet.getByLabel('Zielgewicht (kg)').fill('');
 	await sheet.getByRole('button', { name: 'Speichern' }).click();
@@ -206,7 +206,7 @@ test('Ziel laut Kachel erreicht (letzter Eintrag), Ø noch darüber: keine Unter
 	db.user.body_more = { v: 1, defs: [], hide: [], log: [], goal: { kg: 76, start: 82.4, from: daysAgo(20), seen: [80] } };
 	await login(page);
 	await page.goto('/koerper');
-	await expect(kpi(page, 'Ziel')).toContainText('erreicht');
+	await expect(page.getByTestId('goal-card')).toContainText('Erreicht');
 	await expect(page.locator('ol.steps li.next')).toContainText('78');
 	await expect(page.locator('.nextmile')).toHaveCount(0);
 	await page.locator('#zwischenziele > summary').click(); // Akkordeon (V9)

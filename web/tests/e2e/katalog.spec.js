@@ -168,7 +168,7 @@ test('Picker: Chip-Zeile „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Ge
 	await openProfile(page);
 	const picker = await openPicker(page);
 	const row = picker.getByRole('group', { name: 'Gerät' });
-	await expect(row.getByRole('button')).toHaveText(['Meine Geräte', 'Ohne Gerät', 'Kurzhantel', 'Kettlebell', 'Band', 'Stange', 'Langhantel & SZ', 'Kabel', 'Maschine']);
+	await expect(row.getByRole('button')).toHaveText(['Meine Geräte', 'Ohne Gerät', 'Kurzhantel', 'Kettlebell', 'Band', 'Klimmzugstange', 'Langhantel & SZ', 'Kabelzug', 'Maschine']);
 	const names = picker.locator('.pick b');
 
 	await row.getByRole('button', { name: 'Ohne Gerät' }).click();
@@ -204,7 +204,7 @@ test('Picker im Studio ohne „Meine Geräte“; Bestandskonto: Meiden bei Bankd
 test('Picker, neues Konto ohne Einschränkung: keine Markierung an Pike Push-up', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.created = '2026-12-10 09:00:00.000Z';
-	db.consent.push({ kind: 'a', given: true, text: 'a1', policy: 16, source: 'register', at: '2026-12-10T09:00:00Z' }); // seit F6 Pflicht
+	db.consent.push({ kind: 'a', given: true, text: 'a1', policy: 17, source: 'register', at: '2026-12-10T09:00:00Z' }); // seit F6 Pflicht
 	await login(page);
 	await openProfile(page);
 	const picker = await openPicker(page);

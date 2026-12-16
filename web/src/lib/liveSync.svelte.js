@@ -10,7 +10,9 @@
 // Gerätegebunden bleibt `hr` (Pulsgurt-Aufzeichnung): geht nie an den Server, jedes Gerät behält seinen Wert.
 //
 // `tl-live-sync` (Kontodaten): { sid, rev, base (Stand bei rev, ohne `hr`), dirty, pending ({ wid, state } im Flug),
-// ended (Kennungen, deren Ende noch an den Server muss), endRev ({ sid: rev } beim Beenden), gone (zuletzt hier
+// ended (Kennungen, deren Ende noch an den Server muss), endRev ({ sid: rev } beim Beenden), endInfo ({ sid: { saved, at } },
+// L-E21: gespeichert oder verworfen und wann; der Server merkt es sich mit dem Gerät in `lastEnd`), from ({ sid, device, at,
+// mine }: wer den Stand zuletzt geschrieben hat, für „Zuletzt am iPhone · 16:03“ auf Start), gone (zuletzt hier
 // beendete, höchstens 20), blocked (sid, die der Server als zu groß abgewiesen hat) }. Ohne Einwilligung A
 // (uploadsHeld) und unter einem anderen Konto als `tl-owner` geht nichts an den Server.
 import { pb } from './pb.js';
@@ -26,14 +28,15 @@ export const PUSH_DELAY_MS = 1500;
 export const POLL_MS = 15000;
 const GONE_MAX = 20;
 
-const empty = () => ({ sid: '', rev: 0, base: null, dirty: false, pending: null, ended: [], endRev: {}, gone: [], blocked: '' });
+const empty = () => ({ sid: '', rev: 0, base: null, dirty: false, pending: null, ended: [], endRev: {}, endInfo: {}, gone: [], blocked: '' });
 
 function readMeta() {
 	try {
 		const m = JSON.parse(localStorage.getItem(SYNC_KEY));
 		if (!m || typeof m !== 'object') return empty();
 		const list = (x) => (Array.isArray(x) ? x : []);
-		return { ...empty(), ...m, ended: list(m.ended), gone: list(m.gone), endRev: m.endRev && typeof m.endRev === 'object' ? m.endRev : {} };
+		const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+		return { ...empty(), ...m, ended: list(m.ended), gone: list(m.gone), endRev: obj(m.endRev), endInfo: obj(m.endInfo) };
 	} catch { return empty(); }
 }
 function writeMeta(m) {
@@ -42,7 +45,13 @@ function writeMeta(m) {
 const patchMeta = (p) => writeMeta({ ...readMeta(), ...p });
 
 /** Zustand für die Oberfläche: offener Konflikt (Sheet) bzw. Hinweis, dass die Einheit anderswo gespeichert wurde. */
-export const liveSync = $state({ conflict: null, endedElsewhere: null, snoozed: false });
+export const liveSync = $state({ conflict: null, endedElsewhere: null, snoozed: false, from: null });
+try { liveSync.from = readMeta().from || null; } catch { /* ohne Speicher */ }
+/** Wer den Stand zuletzt geschrieben hat (L-E21); `mine` = dieses Gerät. */
+function setFrom(from) {
+	liveSync.from = from;
+	patchMeta({ from });
+}
 
 export const ownDevice = () => (typeof navigator === 'undefined' ? '' : deviceLabel(navigator.userAgent, navigator.maxTouchPoints || 0));
 
@@ -100,11 +109,12 @@ function changed() {
 	timer = setTimeout(() => syncLive(), PUSH_DELAY_MS);
 }
 
-function ended(sid) {
+function ended(sid, info = null) {
 	const m = readMeta();
 	if (sid && !m.ended.includes(sid)) {
 		m.ended.push(sid);
 		if (m.sid === sid && m.rev) m.endRev[sid] = m.rev;
+		if (info) m.endInfo[sid] = { saved: !!info.saved, at: String(info.at || '') };
 		m.gone = [...m.gone.filter((x) => x !== sid), sid].slice(-GONE_MAX);
 	}
 	if (!sid || m.sid === sid) Object.assign(m, { sid: '', base: null, dirty: false, pending: null });
@@ -130,14 +140,16 @@ const keepalive = (url, opts) => fetch(url, { ...opts, keepalive: true });
 async function sendEnds() {
 	for (const sid of [...readMeta().ended]) {
 		const rev = readMeta().endRev[sid];
+		const info = readMeta().endInfo[sid];
 		try {
-			await api('POST', '/api/live/end', { sid, ...(rev ? { rev } : {}) });
+			await api('POST', '/api/live/end', { sid, ...(rev ? { rev } : {}), ...(info ? { device: ownDevice(), saved: info.saved, at: info.at } : {}) });
 		} catch (e) {
 			if (transientError(e)) return false;
 		}
 		const m = readMeta();
 		m.ended = m.ended.filter((x) => x !== sid);
 		delete m.endRev[sid];
+		delete m.endInfo[sid];
 		writeMeta(m);
 	}
 	return true;
@@ -154,6 +166,7 @@ async function doSync() {
 function adopt(cur) {
 	apply(cur.state);
 	patchMeta({ sid: cur.sid, rev: cur.rev, base: snap(cur.state), dirty: false, pending: null });
+	setFrom(cur.state ? { sid: cur.sid, device: cur.device || '', at: cur.updated || '', mine: false } : null);
 }
 
 /** Stand am Server (`cur`) mit dem Gerät abgleichen; `depth` begrenzt Versuche nach einem 409. */
@@ -168,16 +181,21 @@ async function reconcile(cur, depth) {
 		case 'adopt':
 			adopt(cur);
 			return;
-		case 'drop':
+		case 'drop': {
+			const sid = live.s?.sid || '';
 			apply(null);
 			patchMeta({ sid: '', base: null, dirty: false, pending: null });
-			liveSync.endedElsewhere = { device: cur.device, at: clockOf(cur.updated) };
+			// L-E21: Gerät, gespeichert/verworfen und Zeit vom beendenden Gerät, sonst der letzte Stand
+			const le = cur.lastEnd && cur.lastEnd.sid === sid ? cur.lastEnd : null;
+			liveSync.endedElsewhere = le ? { device: le.device, at: clockOf(le.at), saved: !!le.saved } : { device: cur.device, at: clockOf(cur.updated), saved: null };
 			return;
+		}
 		case 'conflict':
 			liveSync.conflict = { kind: plan.kind, cur };
 			return;
 		case 'merged':
 			apply(plan.state);
+			setFrom({ sid: cur.sid, device: cur.device || '', at: cur.updated || '', mine: false });
 			if (plan.meta.dirty) await push(cur.rev, depth);
 			return;
 		case 'push':
@@ -198,6 +216,7 @@ async function push(rev, depth, leaving = false) {
 		const opts = leaving && JSON.stringify(body).length <= KEEPALIVE_MAX ? { fetch: keepalive } : {};
 		const res = await api('PUT', '/api/live', body, opts);
 		patchMeta({ sid: state.sid, rev: res.rev, base: state, pending: null, dirty: no !== changeNo });
+		setFrom({ sid: state.sid, device: ownDevice(), at: new Date().toISOString(), mine: true });
 		if (no !== changeNo) { clearTimeout(timer); timer = setTimeout(() => syncLive(), PUSH_DELAY_MS); }
 	} catch (e) {
 		if (e?.status === 409) {

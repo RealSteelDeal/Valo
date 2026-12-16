@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, endTraining, goToStep, presetRoutines, actGroup, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, endTraining, goToStep, presetRoutines, actGroup, chooseAct, startEditing } from '../helpers/mock-api.js';
 import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { iconOf } from '../../src/lib/activityIcons.js';
 
@@ -37,7 +37,7 @@ for (const scheme of ['light', 'dark']) {
 	test(`Timer-Karte: Vorschaubild des gewählten Geräts in der Textfarbe, öffnet die Hilfe mit diesem Gerät (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: scheme });
 		await startKraft(page);
-		await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Rad' }).click();
+		await chooseAct(page, 'Aufwärmen', 'Rad');
 		const t = thumb(page);
 		await expect(t).toHaveAttribute('data-state', 'bild');
 		await expect(t).toHaveAttribute('data-thumb', 'rad');
@@ -66,7 +66,7 @@ for (const scheme of ['light', 'dark']) {
 		expect(contrast(await rgbOf(tap), await rgbOf(tap, 'backgroundColor'))).toBeGreaterThanOrEqual(3);
 		await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 		// Wechsel des Geräts wechselt das Bild
-		await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Rudern' }).click();
+		await chooseAct(page, 'Aufwärmen', 'Rudern');
 		await expect(t).toHaveAttribute('data-thumb', 'rudern');
 		await expect(t).toHaveAttribute('data-state', 'bild');
 		// Antippen: Übungshilfe mit großem Bild des gewählten Geräts und Nachweis
@@ -90,7 +90,7 @@ test('Aktivitätswahl: je Aktivität ein Piktogramm auf der Timer-Karte und im A
 		await expect(r.locator('svg.act-ico')).toHaveAttribute('data-icon', iconOf(a.key));
 		await expect(r.locator('svg.act-ico')).toHaveAttribute('aria-hidden', 'true');
 	}
-	await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Crosstrainer' }).click();
+	await chooseAct(page, 'Aufwärmen', 'Crosstrainer');
 	await endTraining(page);
 	await page.locator('details.part').first().locator('summary').click();
 	const fin = await actGroup(page, 'Aufwärmen');
@@ -102,7 +102,7 @@ test('Aktivitätswahl: je Aktivität ein Piktogramm auf der Timer-Karte und im A
 test('Ohne Netz: Piktogramm statt Bild, Hinweis im Namen der Fläche; wieder online kommt das Bild', async ({ page }) => {
 	await startKraft(page);
 	await page.route('**/media/**', (r) => r.abort('internetdisconnected'));
-	await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Stepper' }).click();
+	await chooseAct(page, 'Aufwärmen', 'Stepper');
 	const t = thumb(page);
 	await expect(t).toHaveAttribute('data-state', 'offline');
 	await expect(t.locator('svg[data-icon=stepper]')).toBeVisible();
@@ -133,15 +133,19 @@ test('Draußen ohne Bild: Piktogramm ohne Knopf; Laufband aus dem Cache auch off
 	await expect(pict.locator('.tap')).toHaveCount(0);
 	// Gerät aus der Vorgabe gesetzt: eine Zeile mit „Ändern“ statt der Auswahl (E8)
 	await expect(step.getByRole('radiogroup', { name: /^Aktivität/ })).toHaveCount(0);
+	// L-E18: nach jeder Wahl klappt die Liste zu, „Ändern“ öffnet sie wieder
+	const change = () => step.getByRole('button', { name: /^(Aktivität ändern|Ändern): Aktivität / }).click();
+	const choose = async (name) => { await change(); await step.getByRole('radio', { name }).click(); };
 	await step.getByRole('button', { name: /^(Aktivität ändern|Ändern): Aktivität .*, Gehen \(draußen\)$/ }).click();
 	await step.getByRole('radio', { name: 'Laufen (draußen)' }).click();
+	await expect(step.getByRole('radiogroup', { name: /^Aktivität/ })).toHaveCount(0);
 	await expect(step.getByRole('img', { name: 'Laufen (draußen): Piktogramm' }).locator('svg')).toHaveAttribute('data-icon', 'laufen');
 	// Ein Studiogerät auf derselben Karte zeigt sein Bild; einmal geladen, bleibt es in der Sitzung ohne Netz
-	await step.getByRole('radio', { name: 'Laufband gehen' }).click();
+	await choose('Laufband gehen');
 	await expect(thumb(page)).toHaveAttribute('data-state', 'bild');
-	await step.getByRole('radio', { name: 'Gehen (draußen)' }).click();
+	await choose('Gehen (draußen)');
 	await page.route('**/media/**', (r) => r.abort('internetdisconnected'));
-	await step.getByRole('radio', { name: 'Laufband gehen' }).click();
+	await choose('Laufband gehen');
 	await expect(thumb(page)).toHaveAttribute('data-state', 'bild');
 });
 

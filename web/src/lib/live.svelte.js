@@ -8,6 +8,7 @@
 import { sessionPlan, legacySessionPlan } from './data.js';
 import { cutPlan, changeText } from './budget.js';
 import { routineFingerprint } from './plantrace.js';
+import { freePlan } from './freeSession.js';
 
 const KEY = 'tl-live';
 
@@ -25,7 +26,7 @@ function save() {
 }
 
 const hooks = { change: null, end: null };
-/** Empfänger für Änderungen (`change()`) und das Ende einer Einheit (`end(sid)`); liveSync.svelte.js trägt sich ein. */
+/** Empfänger für Änderungen (`change()`) und das Ende einer Einheit (`end(sid, { saved, at })`); liveSync.svelte.js trägt sich ein. */
 export function onLive({ change = null, end = null } = {}) {
 	hooks.change = change;
 	hooks.end = end;
@@ -64,7 +65,7 @@ export function startSession(routine, catalog, phaseKey = 'a', { budget = null }
 	if (budget > 0) {
 		const cut = cutPlan(plan.blocks, budget);
 		plan.blocks = cut.blocks;
-		plan.budget = { minutes: budget, from: Math.round(cut.before / 60), to: Math.round(cut.after / 60), changes: cut.changes.map(changeText), skip: Object.keys(cut.skip) };
+		plan.budget = { minutes: budget, from: Math.round(cut.before / 60), to: Math.round(cut.after / 60), changes: cut.changes.map(changeText), cut: new Set(cut.changes.flatMap((c) => c.itemIds || [])).size, skip: Object.keys(cut.skip) };
 		skip = cut.skip;
 	}
 	const startedAt = new Date().toISOString();
@@ -73,6 +74,26 @@ export function startSession(routine, catalog, phaseKey = 'a', { budget = null }
 		tplKey: routine.key,
 		plan,
 		skip,
+		startedAt,
+		clock: { acc: 0, since: Date.now() },
+		inputs: {},
+		sets: {},
+		checks: {},
+		timers: {},
+		rest: null,
+		fin: { shoulder: null, note: '', cardio: '', device: '' }
+	};
+	persist();
+}
+
+/** Einheit ohne Routine starten (L-S08): gleiche Form wie startSession, leerer Übungsblock, ohne Vorlage. */
+export function startFreeSession() {
+	const startedAt = new Date().toISOString();
+	live.s = {
+		sid: newSid(startedAt),
+		tplKey: '',
+		plan: freePlan(),
+		skip: {},
 		startedAt,
 		clock: { acc: 0, since: Date.now() },
 		inputs: {},
@@ -96,11 +117,12 @@ export function ensurePlan(s, catalog) {
 	return true;
 }
 
-export function discardSession() {
+/** Einheit beenden: `saved` = gespeichert (sonst verworfen); liveSync meldet es mit Gerät und Zeit (L-E21). */
+export function discardSession({ saved = false } = {}) {
 	const sid = live.s?.sid || '';
 	live.s = null;
 	save();
-	hooks.end?.(sid);
+	hooks.end?.(sid, { saved, at: new Date().toISOString() });
 }
 
 export const elapsedSec = (clock, now) => Math.round(clock.acc + (clock.since ? (now - clock.since) / 1000 : 0));

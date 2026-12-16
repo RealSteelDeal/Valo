@@ -88,6 +88,27 @@ export function creditLine(item, frame) {
 }
 
 /**
+ * Kurz-Nachweis einer ganzen Bildfolge (L-E36): bleibt beim Abspielen stehen, statt je Bild zu wechseln. Stammen nur
+ * einzelne Bilder aus einer Vorlage, nennt die Zeile deren Nummern („Bild 1 nach Everkinetic …“).
+ */
+export function sequenceCreditLine(item) {
+	const frames = item?.frames || [];
+	const ups = frames.map((f, i) => (f.up ? i + 1 : 0)).filter(Boolean);
+	if (!ups.length || ups.length === frames.length) return creditLine(item, frames[0]);
+	const src = MEDIA_SOURCES[item.src];
+	const nums = ups.length === 1 ? String(ups[0]) : `${ups.slice(0, -1).join(', ')} und ${ups.at(-1)}`;
+	let who = `Bild: ${src.author} (${src.name}), Bild ${nums} nach ${src.upstream.name} (${src.upstream.author})`;
+	if (item.ai) who += ', KI-generiert';
+	return [who, 'CC BY-SA 4.0', item.src === 'oea' ? 'unverändert' : 'Farben geändert'].join(' · ');
+}
+
+/** Bildfolgen laufen von selbst, so lange steht jede Stellung (G, L-E36: harter Wechsel wie ein GIF). */
+export const FRAME_MS = 1000;
+
+/** Nächste Stellung der Schleife; nach dem letzten Bild wieder das erste. */
+export const nextFrame = (i, count) => (count > 1 ? (i + 1) % count : 0);
+
+/**
  * Unsere Änderungen in Alltagssprache: ohne den technischen Begriff „currentColor“ (in `LICENSES.md` und den
  * Metadaten der Dateien bleibt er stehen).
  */

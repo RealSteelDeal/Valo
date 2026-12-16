@@ -22,6 +22,7 @@
 	import '$lib/plates';
 	import '$lib/loadsteps';
 	import '$lib/remindLead';
+	import '$lib/weighRemind';
 	import '$lib/coach';
 	import '$lib/tips';
 	import '$lib/progressField';
@@ -236,4 +237,4 @@
 
 {@render children()}
 {#if authed}<ReportSheet update={updated.current} /><LiveSyncSheet />{/if}
-{#if showTabs}<AppBanner update={updated.current} blockState={updateState} quiet={!!page.error} /><TabBar />{/if}
+{#if showTabs}<AppBanner update={updated.current} blockState={updateState} quiet={!!page.error} path={page.url.pathname} /><TabBar />{/if}

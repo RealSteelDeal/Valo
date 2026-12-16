@@ -20,7 +20,7 @@
 	const pattern = $derived(ex?.kind === 'kraft' ? patternLabel(patternOf(ex)) : '');
 	const stress = $derived(stressOf(ex).map(stressLabel).filter(Boolean));
 	const gear = $derived(gearText(ex));
-	const meta = $derived([KIND_LABELS[ex?.kind], ex?.kind === 'cardio' ? '' : `Erfassung: ${trackingLabel(trackingOf(ex))}`, pattern ? `Muster: ${pattern}` : ''].filter(Boolean).join(' · '));
+	const meta = $derived([KIND_LABELS[ex?.kind], ex?.kind === 'cardio' ? '' : `Erfassung: ${trackingLabel(trackingOf(ex))}`, pattern ? `Bewegung: ${pattern}` : ''].filter(Boolean).join(' · '));
 	const steps = $derived(ex?.help?.ausfuehrung || []);
 </script>
 

@@ -703,7 +703,7 @@
 					</Disclosure>
 				{/if}
 				<Disclosure variant="info" summary="Etwas besonders trainieren?">
-					<p class="ob-small">Höchstens {MAX_FOCUS}. Etwa 10 Sätze pro Woche je Gruppe.</p>
+					<p class="ob-small">Höchstens {MAX_FOCUS}. Etwa 10 Sätze pro Woche je Muskelgruppe.</p>
 					<div class="ob-chips ob-wrap">
 						{#each FOCUS_GROUPS as g (g.key)}
 							<Chip check pressed={form.focus.includes(g.key)} onclick={() => toggleFocus(g.key)}>{g.label}</Chip>

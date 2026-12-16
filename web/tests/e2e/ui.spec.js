@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, openBudget, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu, actGroup, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, openBudget, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu, actGroup, chooseAct, startEditing } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
@@ -53,23 +53,26 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 	await expect(sheet).toBeHidden();
 
 	await goToStep(page, 'Schulter-Vorbereitung');
-	await item(page, 'Face Pulls').getByRole('button', { name: /Hilfe zu/ }).click();
-	await expect(page.getByRole('dialog', { name: 'Face Pulls am Kabel' })).toContainText('Schulterhöhe');
+	await item(page, 'Face Pulls').getByRole('button', { name: /^Mehr zu Face Pulls/ }).click();
+	await page.getByRole('button', { name: /^Hilfe zur Übung/ }).click();
+	await expect(page.locator('[role=dialog][data-state=open]', { hasText: 'Schulterhöhe' })).toContainText('Schulterhöhe');
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(page.locator('[role=dialog][data-state=open]')).toHaveCount(0);
 });
 
 for (const width of [390, 360]) {
 	test(`Timer-Karte mit Vorschaubild und Piktogrammen bei ${width} px: Touch-Ziele ≥ 44 px, kein Überlauf`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		await startKraft(page);
-		const acts = await actGroup(page, 'Aufwärmen');
-		await acts.getByRole('radio', { name: 'Laufen (draußen)' }).click();
+		await chooseAct(page, 'Aufwärmen', 'Laufen (draußen)');
 		await expect(page.locator('section.step .thumb')).toHaveAttribute('data-state', 'piktogramm');
-		await acts.getByRole('radio', { name: 'Crosstrainer' }).click();
+		await chooseAct(page, 'Aufwärmen', 'Crosstrainer');
 		await expect(page.locator('section.step .thumb')).toHaveAttribute('data-state', 'bild');
 		expect(await smallIn(page, 'section.step button')).toEqual([]);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		// L-E18: nach der Wahl zugeklappt; „Ändern“ öffnet die Liste wieder
+		const acts = await actGroup(page, 'Aufwärmen');
+		expect(await smallIn(page, 'section.step button')).toEqual([]);
 		// Namen brechen höchstens in den Knopf um, ragen nie hinaus; die Knöpfe bleiben niedrig
 		const boxes = await acts.getByRole('radio').evaluateAll((els) => els.map((b) => ({ t: b.textContent, over: b.scrollWidth > b.clientWidth, h: b.getBoundingClientRect().height })));
 		for (const b of boxes) {
@@ -331,7 +334,7 @@ test('Cardio-Art direkt am Gerät wählen, im Abschluss schon gesetzt; Wischen w
 	await touchDrag(page, { x: 200, y: 500, dx: 30, dy: -200, ms: 200 });
 	await expect(h).toHaveText('Aufwärmen');
 	await goToStep(page, 'Ausdauer');
-	await (await actGroup(page, 'Ausdauer')).getByRole('radio', { name: 'Laufband gehen' }).click();
+	await chooseAct(page, 'Ausdauer', 'Laufband gehen');
 	await page.getByLabel('km/h Ausdauer').fill('5,5');
 	await endTraining(page);
 	await expect(page.locator('details.part').first().locator('summary')).toContainText('Rad · 0 min');
@@ -450,7 +453,7 @@ for (const width of [390, 360]) {
 }
 
 for (const width of [390, 360]) {
-	test(`Plan-Check als Akkordeon und Editor-Sheet „Sätze je Gruppe“ bei ${width} px`, async ({ page }) => {
+	test(`Plan-Check als Akkordeon und Editor-Sheet „Sätze je Muskelgruppe“ bei ${width} px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		const preset = presetRoutines({ phase: 'b' });
 		preset.user.coach = { v: 1, restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'] }] };
@@ -472,7 +475,7 @@ for (const width of [390, 360]) {
 
 		await page.goto('/plan/routine?id=own_gk');
 		await page.locator('button.volbtn').click();
-		const vol = page.getByRole('dialog', { name: /^Sätze je Gruppe: / });
+		const vol = page.getByRole('dialog', { name: /^Sätze je Muskelgruppe: / });
 		await expect(vol).toContainText('Mit dem Behandlungsteam klären');
 		await still(vol);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -786,7 +789,7 @@ for (const width of [390, 360]) {
 		await noScroll();
 		expect(await smallIn(page, targets)).toEqual([]);
 		await page.getByRole('button', { name: /^Satz 1( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ }).click();
-		const sheet = page.getByRole('dialog', { name: 'Satz 1 · Beinpresse' });
+		const sheet = page.getByRole('dialog', { name: 'Satz 1 ändern' }); // seit L-E24 wie in der Einheit
 		await expect(sheet.getByRole('radiogroup', { name: /Wiederholungen in Reserve/ })).toBeVisible();
 		await noScroll();
 		expect(await smallIn(page, '[role=dialog] button')).toEqual([]);

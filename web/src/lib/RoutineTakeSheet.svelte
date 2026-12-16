@@ -1,0 +1,114 @@
+<script>
+	// „In die Routine übernehmen“ (L-E12): Vorschau der Routine mit den markierten Abweichungen der Einheit, Speichern
+	// nur mit Netz (Muster M-06, kein Vormerken). „Als neue Routine speichern“ legt eine Kopie mit den Änderungen an
+	// (Name vorbelegt „<Routine> (Kopie)“). Aus dem Abschluss der Einheit und aus der Leseansicht im Verlauf.
+	import BottomSheet from './BottomSheet.svelte';
+	import NetOnly from './NetOnly.svelte';
+	import PencilLine from '@lucide/svelte/icons/pencil-line';
+	import { net } from './net.svelte.js';
+	import { openEdits, takeChanges, takeLine } from './liveEdit.js';
+	import { saveRoutineChanges } from './planActions.js';
+	import { createRoutine } from './routine.js';
+	import { failReason } from './safeSend.js';
+
+	/**
+	 * routine: eigene Routine der Einheit (Katalog, isOwnRoutine), edits: traceEdits(…), templates/exercises: Katalog.
+	 * asCopy: gleich „Als neue Routine speichern“ (Leseansicht).
+	 * ondone({ kind: 'saved' | 'copy', name, undo }) nach dem Speichern; die Seite zeigt den Hinweis mit Rückgängig.
+	 */
+	let { open = false, routine = null, edits = [], asCopy = false, templates = [], exercises = [], ondone, onclose } = $props();
+
+	const exByKey = $derived(Object.fromEntries(exercises.map((e) => [e.key, e])));
+	const view = $derived(open && routine ? openEdits(routine, edits, exercises) : { edits: [], routine: null, marks: {} });
+	let copy = $state(false);
+	let name = $state('');
+	let busy = $state(false);
+	let error = $state('');
+	let wasOpen = false;
+	$effect(() => {
+		if (open && !wasOpen) { copy = asCopy; name = `${routine?.name || 'Routine'} (Kopie)`.slice(0, 60); error = ''; busy = false; }
+		wasOpen = open;
+	});
+	const blockName = (b) => b.name || { sets: 'Kraft', cardio: 'Ausdauer', check: 'Vorbereitung', stretch: 'Dehnen' }[b.type] || 'Block';
+	const canSave = $derived(net.online && !busy && !!view.routine && (!copy || name.trim().length > 0));
+
+	async function save() {
+		busy = true;
+		error = '';
+		try {
+			if (copy) {
+				const rec = await createRoutine({ name, kind: routine.kind, blocks: $state.snapshot(view.routine.blocks) }, templates.filter((t) => t.user && !t.archived));
+				templates.push(rec);
+				ondone?.({ kind: 'copy', name: rec.name, undo: null });
+			} else {
+				// Stand am Server zählt: jede Änderung prüft ihren Ausgangswert (schon übernommen = nichts zu tun)
+				const res = await saveRoutineChanges({ ...routine, updated: '' }, takeChanges(routine.id, $state.snapshot(view.edits)), { templates, exercises });
+				if (!res.ok) {
+					error = res.reason === 'draft'
+						? `„${routine.name}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`
+						: res.reason === 'invalid' ? 'Die Routine wäre so nicht gültig – im Plan bearbeiten.' : 'Die Routine hat sich inzwischen geändert – nichts mehr zu übernehmen.';
+					busy = false;
+					return;
+				}
+				ondone?.({ kind: 'saved', name: routine.name, undo: res.undo });
+			}
+		} catch (e) {
+			error = failReason(e);
+		}
+		busy = false;
+	}
+</script>
+
+<BottomSheet {open} {onclose} title={routine ? `In „${routine.name}“ übernehmen` : ''} class="takesheet">
+	{#if routine}
+		{#if !view.routine}
+			<p class="mute">Schon in der Routine, nichts mehr zu übernehmen.</p>
+		{:else}
+			<p class="what">Heute anders: {view.edits.map((e) => e.text).join(', ')}</p>
+			<ol class="pv" aria-label="Vorschau der Routine">
+				{#each view.routine.blocks as b (b.id)}
+					<li class="pb"><b>{blockName(b)}</b>
+						{#if b.type === 'sets'}
+							<ul>
+								{#each b.items as it (it.id)}
+									{@const m = view.marks[it.id]}
+									<li class="pi" class:chg={!!m} data-changed={m ? '' : undefined}>
+										<span>{#if it.group}<span class="grp">{it.group}</span>{/if}{takeLine(it, exByKey[it.exercise])}</span>
+										{#if m}<small><PencilLine aria-hidden="true" />{m.join(', ')}</small>{/if}
+									</li>
+								{/each}
+							</ul>
+						{/if}
+					</li>
+				{/each}
+			</ol>
+			<label class="tgl"><span>Als neue Routine speichern<small>{routine.name} bleibt, wie sie ist</small></span><input type="checkbox" role="switch" class="switch" bind:checked={copy} /></label>
+			{#if copy}
+				<label class="nm"><span>Name</span><input type="text" bind:value={name} maxlength="60" autocomplete="off" /></label>
+			{/if}
+			<NetOnly verb="Routinen ändern" />
+			{#if error}<p class="err" role="alert">{error}</p>{/if}
+			<button class="primary" disabled={!canSave} onclick={save}>{busy ? 'Speichert …' : copy ? 'Als neue Routine speichern' : 'In Routine speichern'}</button>
+		{/if}
+	{/if}
+</BottomSheet>
+
+<style>
+	.what { margin: 0; font-size: var(--fs-base); }
+	.pv { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 42vh; overflow-y: auto; }
+	.pb > b { font-size: var(--fs-md); color: var(--mute); }
+	.pb ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+	.pi { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--radius-control); font-size: var(--fs-base); }
+	.pi.chg { background: var(--soft); border-left: 3px solid var(--primary); }
+	.pb small { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--primary-ink); }
+	.pb small :global(svg) { width: 14px; height: 14px; flex: none; }
+	.grp { display: inline-block; min-width: 20px; margin-right: 6px; font-weight: 700; color: var(--mute); }
+	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+	.tgl span { display: grid; gap: 2px; }
+	.tgl small { font-size: var(--fs-sm); color: var(--mute); }
+	.nm { display: grid; gap: 4px; }
+	.nm span { font-size: var(--fs-md); color: var(--mute); }
+	.nm input { font-size: var(--fs-lg); min-height: var(--control-h); }
+	.err { margin: 0; color: var(--destructive-ink); font-size: var(--fs-md); }
+	.mute { margin: 0; color: var(--mute); font-size: var(--fs-md); }
+</style>

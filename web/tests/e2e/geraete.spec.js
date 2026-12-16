@@ -32,6 +32,9 @@ test('Am iPad begonnen, am iPhone weiter eingetragen und gespeichert; das iPad f
 	// iPhone ohne eigene Einheit: übernimmt die laufende beim Start
 	const iphone = await device(browser, db, IPHONE);
 	await loginOnly(iphone.page);
+	// L-E21: unter „Einheit fortsetzen“ steht, wo zuletzt eingetragen wurde
+	await expect(iphone.page.getByTestId('live-from')).toHaveText(/^Zuletzt am iPad · \d{1,2}:\d\d · 1 Satz$/);
+	await expect(iphone.page.getByTestId('live-from-more')).toHaveCount(0);
 	await iphone.page.getByRole('button', { name: 'Einheit fortsetzen' }).or(iphone.page.getByRole('link', { name: 'Einheit fortsetzen' })).first().click();
 	await expect(iphone.page).toHaveURL(/\/einheit$/);
 	await goToStep(iphone.page, 'Beinpresse');
@@ -56,7 +59,9 @@ test('Am iPad begonnen, am iPhone weiter eingetragen und gespeichert; das iPad f
 
 	await wake(ipad.page);
 	const gone = ipad.page.getByRole('dialog', { name: 'Einheit schon gespeichert' });
-	await expect(gone).toContainText('auf dem iPhone');
+	// L-E21: Gerät, gespeichert und Uhrzeit vom beendenden Gerät
+	await expect(gone).toContainText(/Auf deinem iPhone um \d{1,2}:\d\d gespeichert\./);
+	expect(db.live.lastEnd).toMatchObject({ sid, device: 'iPhone', saved: true });
 	await gone.getByRole('button', { name: 'Zur Startseite' }).click();
 	await expect(ipad.page).toHaveURL(/\/$/);
 	await expect(ipad.page.getByText('Einheit fortsetzen')).toHaveCount(0);

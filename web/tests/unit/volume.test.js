@@ -63,7 +63,7 @@ test('routineVolume: migrierte Standardroutine Phase b', () => {
 	assert.deepEqual(routineVolume(seed.templates.find((t) => t.key === 'gk'), exercises, opts).groups, v.groups);
 	// Unbekannte Übung zählt nur in total
 	assert.deepEqual(routineVolume(routine('x', [['gibtsnicht', 2], ['bi', 3]]), exercises, opts), {
-		muscles: { bizeps: 3 }, groups: { arme: 3 }, total: 5,
+		muscles: { bizeps: 3 }, groups: { arme: 3 }, core: 0, total: 5,
 		items: [{ key: 'gibtsnicht', sets: 2, primary: '', pattern: '' }, { key: 'bi', sets: 3, primary: 'bizeps', pattern: 'arm' }]
 	});
 });
@@ -183,9 +183,10 @@ test('fmtSets: eine Nachkommastelle mit Komma', () => {
 
 test('volumeLine und asWeek: Kurzzeile für Plan-Check und Editor', () => {
 	const v = routineVolume(kraft, exercises, opts);
-	assert.equal(volumeLine(v.groups), 'Brust 3 · Rücken 7,5 · Beine & Gesäß 6 · Rumpf 1,5 · Arme 10,5 · Schultern 1,5');
-	assert.equal(volumeLine(planVolume(PLAN, own, exercises, opts).groups), 'Brust 6 · Rücken 15 · Beine & Gesäß 12 · Rumpf 3 · Arme 21 · Schultern 3');
-	assert.equal(volumeLine({}), 'Brust 0 · Rücken 0 · Beine & Gesäß 0 · Rumpf 0 · Arme 0 · Schultern 0');
+	// L-S11: Rumpf zählt nur Rumpf-Übungen (ganz), nicht den unteren Rücken als Nebenmuskel der Hyperextension
+	assert.equal(volumeLine(v), 'Brust 3 · Rücken 7,5 · Beine & Gesäß 6 · Rumpf-Übungen 0 · Arme 10,5 · Schultern 1,5');
+	assert.equal(volumeLine(planVolume(PLAN, own, exercises, opts)), 'Brust 6 · Rücken 15 · Beine & Gesäß 12 · Rumpf-Übungen 0 · Arme 21 · Schultern 3');
+	assert.equal(volumeLine({}), 'Brust 0 · Rücken 0 · Beine & Gesäß 0 · Rumpf-Übungen 0 · Arme 0 · Schultern 0');
 	const rows = volumeRows({ soll: asWeek(v) });
 	assert.equal(rows.find((r) => r.key === 'brust').soll, 3);
 	assert.equal(rows.find((r) => r.key === 'brust').muscles[0].sollDays, 0);
@@ -200,4 +201,20 @@ test('Katalog 3: Burpee zählt nirgends, Mountain Climber für Bauch 1, Kreuzheb
 	assert.ok(Object.entries(mc).every(([k, v]) => k === 'bauch' || v === 0.5));
 	const kh = creditByGroup(ex('lh_kreuz'), 2);
 	assert.ok(kh.beine > 0 && kh.ruecken > 0, JSON.stringify(kh));
+});
+
+test('L-S11: Rumpf-Übungen getrennt vom unteren Rücken, gleich gezählt wie die Rumpf-Tage', () => {
+	const core = Object.values(Object.fromEntries(exercises.map((e) => [e.key, e]))).find((e) => e.pattern === 'rumpf' && e.kind === 'kraft');
+	assert.ok(core, 'Rumpf-Übung im Katalog');
+	const r = routine('c', [[core.key, 2], ['bp', 3]]);
+	const v = routineVolume(r, exercises, opts);
+	assert.equal(v.core, 2);
+	const rows = volumeRows({ soll: asWeek(v) });
+	const rumpf = rows.find((x) => x.key === 'rumpf');
+	assert.equal(rumpf.label, 'Rumpf-Übungen (Bauch, Stütz)');
+	assert.equal(rumpf.soll, 2);
+	assert.deepEqual(rumpf.muscles, []);
+	const plan = planVolume([{ day: 1, kind: 'kraft', routine: 'c', optional: false }, { day: 5, kind: 'kraft', routine: 'c', optional: false }], [{ ...r, id: 'c' }], exercises, opts);
+	assert.deepEqual(plan.core, { sets: 4, days: 2 });
+	assert.equal(volumeRows({ soll: plan }).find((x) => x.key === 'rumpf').sollDays, 2);
 });

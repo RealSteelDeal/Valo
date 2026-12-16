@@ -43,11 +43,19 @@
 	import { readDraft, clearDraft, draftWriter, draftText, pruneDrafts } from '$lib/editDraft.js';
 	import { scheduleDelete, deleteWaitingSession } from '$lib/deleteWait.js';
 	import { deletedHere } from '$lib/deleteHidden.js';
-	import { setRows, cardioRead, plannedLine, fillPlanned, withoutEmpty, droppedText, exEmpty, cardioEmpty, lastMissedDay, dayChoices, dayKey } from '$lib/edit';
+	import { setRows, cardioRead, plannedLine, fillPlanned, withoutEmpty, droppedText, exEmpty, cardioEmpty, lastMissedDay, dayChoices, dayKey, setTileText, swapExercise } from '$lib/edit';
+	import { loadLabel, loadUnit, defaultStepFor } from '$lib/loadRef.js';
+	import { loadStep, loadSteps } from '$lib/loadsteps.js';
+	import { plates as platesField, plateSetup } from '$lib/plates.js';
+	import { trackingOf } from '$lib/exercises';
 	import { unit } from '$lib/format.js';
 	import { net } from '$lib/net.svelte.js';
 	import { netOnly, WORD_KEEP_EDITING, WORD_CANCEL } from '$lib/words.js';
 	import InfoButton from '$lib/InfoButton.svelte';
+	import RoutineTakeSheet from '$lib/RoutineTakeSheet.svelte';
+	import { readPlanTrace } from '$lib/plantrace.js';
+	import { traceEdits, openEdits, editsLine } from '$lib/liveEdit.js';
+	import { isOwnRoutine } from '$lib/planentry.js';
 	import { readUploaded } from '$lib/outbox';
 	const toast = toaster();
 	// Herkunft (L-V03): Zurück, nach dem Löschen und nach dem Nachtragen geht es dorthin, nie über history.back()
@@ -121,7 +129,7 @@
 		if (el) {
 			el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
 			// erstes Gewichtsfeld der Übung (bzw. Minuten des Ausdauer-Teils)
-			el.querySelector('input')?.focus({ preventScroll: true });
+			el.querySelector('button.tile, input')?.focus({ preventScroll: true });
 			return;
 		}
 		scrollTo({ top: 0 });
@@ -214,13 +222,57 @@
 		let work = 0, warm = 0, drop = 0;
 		return sets.map((x) => (x.type === 'warmup' ? { short: `Aufw. ${++warm}`, long: `Aufwärmen ${warm}` } : x.type === 'drop' ? { short: 'Drop', long: `Drop ${++drop}` } : { short: `Satz ${++work}`, long: `Satz ${work}` }));
 	}
-	let setFor = $state(null); // { i, j, title, name, tracking }
+	// „Satz ändern“ (L-E24): dasselbe Sheet wie in der Einheit, Bezug (M-08) und Schritt der Übung
+	let setFor = $state(null); // { i, j, title, name, tracking, unit, step }
 	const keepSet = holder();
 	const setView = $derived(keepSet(setFor));
-	const openSet = (ex, i, j, label) => (setFor = { i, j, title: `${label} · ${ex.name}`, name: ex.name, tracking: ex.tracking });
+	const catEx = (key) => catalog?.exercises.find((x) => x.key === key) || null;
+	function kgStep(key) {
+		const ex = catEx(key);
+		return plateSetup(key, platesField.get()) || loadSteps.get()?.[key] ? loadStep(key) : defaultStepFor(ex, ex ? trackingOf(ex) : undefined);
+	}
+	const unitOf = (ex) => loadUnit(catEx(ex.key) || { key: ex.key }, ex.tracking);
+	const openSet = (ex, i, j, label) => (setFor = { i, j, title: `${label} ändern`, name: ex.name, tracking: ex.tracking, unit: unitOf(ex), step: kgStep(ex.key) });
 	function changeSet(v) {
 		const x = form?.exercises[setFor?.i]?.sets[setFor?.j];
 		if (x) Object.assign(x, v);
+	}
+	function saveSet(v) {
+		changeSet(v);
+		setFor = null;
+	}
+	function deleteFromSheet() {
+		const { i, j } = setFor;
+		setFor = null;
+		removeSet(i, j);
+	}
+	/** Neuer Satz (Werte vom letzten) öffnet gleich „Satz ändern“. */
+	function addSetAndOpen(ex, i) {
+		addSet(ex);
+		const j = ex.sets.length - 1;
+		openSet(ex, i, j, rowLabels(ex.sets)[j].short);
+	}
+
+	// ---------- Übung tauschen (L-E24, L-E05): Sätze bleiben, nur die Übung wechselt ----------
+	let swapFor = $state(null); // { i, name, key }
+	function openSwap(ex, i) {
+		try { recent = recentKeys(knownEntries(cachedStatsData(), catalog)); } catch { recent = []; }
+		swapFor = { i, name: ex.name, key: ex.key };
+	}
+	function doSwap(keys) {
+		const at = swapFor;
+		swapFor = null;
+		const next = catEx(keys?.[0]);
+		if (!at || !next || !form) return;
+		left = {};
+		const before = $state.snapshot(form.exercises);
+		const owner = form;
+		if (swapExercise(form, at.i, next) < 0) return;
+		toast.show(`Getauscht: ${next.name} statt ${at.name}`, () => {
+			if (form !== owner) return;
+			form.exercises = before;
+			left = {};
+		});
 	}
 
 	// ---------- Nachtragen (?neu): Schritt 1 Routine, Zeit, Dauer; Schritt 2 dasselbe Formular wie beim Bearbeiten ----------
@@ -229,7 +281,7 @@
 	// „Anstrengung und Puls“ je Ausdauer-Eintrag: offen, sobald ein Wert gesetzt ist; einmal offen bzw. von Hand
 	// umgeschaltet, bleibt es so (sonst klappte es beim Wechsel der Aktivität oder beim Leeren eines Felds unter dem Finger zu)
 	const cdetOpen = new SvelteMap();
-	const hasDetail = (c) => DETAIL_FIELDS.some((f) => String(c[f] ?? '').trim() !== '' && Number(String(c[f]).replace(',', '.')) !== 0);
+	const hasDetail = (c) => DETAIL_FIELDS.some((f) => f !== 'avg_hr' && String(c[f] ?? '').trim() !== '' && Number(String(c[f]).replace(',', '.')) !== 0);
 	const exErrKeys = (i) => Object.keys(errors).filter((k) => /^(kg|reps|sec)\./.test(k) && k.split('.')[1] === String(i));
 	const exErr = (i) => exErrKeys(i).length > 0;
 	// Nennt die erlaubten Bereiche statt nur rot zu rahmen (UX-Prüfung E47)
@@ -315,6 +367,11 @@
 		return { form: pendingToForm(entry, catalog), at: data.at };
 	}
 	let offlineAt = $state('');
+	// L-E12: „Anders als die Routine“ – Abweichungen der Einheit (plan_trace) später in die eigene Routine übernehmen
+	let takeSrc = $state(null); // { tpl, trace }
+	let take = $state(null); // { asCopy }
+	const takeRoutine = $derived(takeSrc?.tpl && catalog ? catalog.templates.find((t) => t.id === takeSrc.tpl && t.user && !t.archived && isOwnRoutine(t)) || null : null);
+	const takeEdits = $derived(takeRoutine ? openEdits(takeRoutine, traceEdits(takeSrc.trace, takeRoutine.blocks, (k) => catalog.exercises.find((e) => e.key === k)?.name || k), catalog.exercises).edits : []);
 	const offlineText = (at) => {
 		const d = new Date(at);
 		return `Stand vom ${d.getDate()}.${d.getMonth() + 1}., ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -345,6 +402,7 @@
 			if (!entry) { loadError = deletedHere(ref) ? 'Diese Einheit wurde gelöscht.' : 'Diese Einheit wurde inzwischen hochgeladen oder gelöscht.'; return; }
 			mode = 'pending';
 			form = pendingToForm(entry, catalog);
+			takeSrc = { tpl: entry.tplId || entry.session?.template || '', trace: readPlanTrace(entry.session?.plan_trace) };
 			hrInfo = hrOf(entry.session);
 			hrSession = entry.session;
 		} else {
@@ -354,6 +412,7 @@
 				mode = 'server';
 				hrInfo = hrOf(loaded.session);
 				hrSession = loaded.session;
+				takeSrc = { tpl: loaded.session.template || '', trace: readPlanTrace(loaded.session.plan_trace) };
 				form = loaded.form;
 			} catch (e) {
 				const cached = e?.status !== 404 && (noConnection(e) || !navigator.onLine) ? cachedForm(ref) : null;
@@ -402,7 +461,20 @@
 	function removeSet(i, j) {
 		left = {}; // Feldschlüssel hängen am Index; nach dem Entfernen gelten sie nicht mehr
 		const ex = form.exercises[i];
-		if (ex.sets.length > 1) return ex.sets.splice(j, 1);
+		if (ex.sets.length > 1) {
+			// Jedes Löschen mit 5 s Rückgängig (L-E24, M-01)
+			const label = rowLabels(ex.sets)[j].long;
+			const [gone] = ex.sets.splice(j, 1);
+			const owner = form;
+			const key = ex.key;
+			toast.show(`${label} gelöscht`, () => {
+				const back = form === owner && form.exercises.find((x) => x.key === key);
+				if (!back) return;
+				back.sets.splice(Math.min(j, back.sets.length), 0, gone);
+				left = {};
+			});
+			return;
+		}
 		// Letzte Satzzeile: die Übung verschwindet – nicht still, sondern mit 5 s Rückgängig (Einfach 3.3)
 		dropExercise(i, `${ex.name} entfernt`);
 	}
@@ -434,6 +506,17 @@
 			left = {};
 		});
 	}
+	/** Ausdauer-Teil löschen, 5 s Rückgängig (L-E24). */
+	function removeCardio(i) {
+		left = {};
+		const owner = form;
+		const [gone] = form.cardio.splice(i, 1);
+		toast.show('Ausdauer-Teil gelöscht', () => {
+			if (form !== owner) return;
+			form.cardio.splice(Math.min(i, form.cardio.length), 0, gone);
+			left = {};
+		});
+	}
 	const addCardio = () => form.cardio.push({ id: null, role: 'main', phase: 'ausdauer', device: '', minutes: '', ...Object.fromEntries(DETAIL_FIELDS.map((f) => [f, ''])) });
 
 	function fail(e) {
@@ -455,7 +538,7 @@
 		msg = mode === 'new' && onlySets ? `Bitte ${setKeys.size === 1 ? '1 Satz' : `${setKeys.size} Sätze`} prüfen.` : checkText(errors, form) || 'Bitte die markierten Felder prüfen.';
 		await tick();
 		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const first = document.querySelector('main [aria-invalid="true"]');
+		const first = document.querySelector('main [aria-invalid="true"], main [data-invalid]');
 		first?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
 		first?.focus?.({ preventScroll: true });
 	}
@@ -808,6 +891,16 @@
 				{#if String(form.note || '').trim()}<div class="rvnote"><dt>Notiz</dt><dd>{form.note}</dd></div>{/if}
 			</dl>
 			{#if shoulderWhy}<p class="tl-bubble rvwhy" id="rv-why"><b class="tl-bubble-title">Schulter</b>Der Wert (0 = keine, 10 = stark) zeigt Veränderungen über Wochen – im Verlauf unter „Schulter“ und als Hinweis, wenn er steigt. Keine Diagnose.</p>{/if}
+					{#if takeEdits.length && !offlineAt}
+				<div class="takeline" data-testid="anders-als-routine">
+					<p>Anders als die Routine: {editsLine(takeEdits)}</p>
+					<span class="takebtns">
+						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (take = { asCopy: false })}>In die Routine übernehmen</button>
+						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (take = { asCopy: true })}>Als neue Routine speichern</button>
+					</span>
+					{#if !net.online}<p class="mute">{netOnly('Routinen ändern')}</p>{/if}
+				</div>
+			{/if}
 		</section>
 		{#if form.exercises.length || form.kind === 'kraft'}
 			<SectionTitle icon={Dumbbell} title="Sätze" class="sec" />
@@ -889,9 +982,31 @@
 							<button class="tl-textbtn notdone" onclick={() => dropExercise(i, `${ex.name}: nicht gemacht`)}>Nicht gemacht</button>
 						</div>
 					{:else}
-						<h3>{ex.name}</h3>
+						<!-- L-E24/L-E05: Bezug der Übung (M-08) unter dem Namen, „Tauschen“ bucht die Sätze auf eine andere Übung um -->
+						{@const ref = loadLabel(catEx(ex.key) || { key: ex.key }, ex.tracking)}
+						<div class="exhead edithead">
+							<div class="extx"><h3>{ex.name}</h3>{#if ref}<small class="loadref">{ref}</small>{/if}</div>
+							<button type="button" class="tl-textbtn swapbtn" aria-label="Tauschen: {ex.name}" onclick={() => openSwap(ex, i)}>Tauschen</button>
+						</div>
 					{/if}
-					{#if opened}
+					{#if opened && mode !== 'new'}
+					<!-- L-E24: Sätze als Kacheln wie in der Einheit; Tipp öffnet „Satz ändern“ -->
+					<div class="exsets tiles" id="ex-{i}">
+						{#each ex.sets as s, j (j)}
+							{@const lb = labels[j]}
+							{@const effort = effortText(s)}
+							{@const bad = ['kg', 'reps', 'sec'].some((f) => show(`${f}.${i}.${j}`))}
+							<button type="button" class="tile" class:typed={!!s.type} class:warm={s.type === 'warmup'} data-invalid={bad ? '' : undefined} aria-label="{lb.short} · {setTileText(s, ex.tracking)}{effort ? ` · ${effort}` : ''}: ändern, {ex.name}" onclick={() => openSet(ex, i, j, lb.short)}>
+								<b>{lb.short}</b>
+								<span class="tv">{setTileText(s, ex.tracking)}</span>
+								{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}
+							</button>
+						{/each}
+					</div>
+					{#if exErrKeys(i).some(show)}<p class="err exerr" id="exerr-{i}">{exErrText(i)}</p>{/if}
+					{#if ex.sets[0]?.type === 'drop'}<p class="mute hint">Ein Drop-Satz gehört hinter einen Arbeitssatz.</p>{/if}
+					<button class="add" onclick={() => addSetAndOpen(ex, i)}><Plus aria-hidden="true" />Satz</button>
+					{:else if opened}
 					<div class="exsets" id="ex-{i}">
 					{#if mode === 'new' && ex.planned}
 						<!-- L-V06: Plan als Zeile statt grauer Vorwerte; „Wie geplant“ füllt die Werte von zuletzt (5 s Rückgängig) -->
@@ -936,10 +1051,9 @@
 		<section class="card ex">
 			{#each form.cardio as c, i (i)}
 				{@const type = cardioType(c)}
-				{@const fields = [...activityFields(c.device), 'avg_hr']}
+				{@const fields = activityFields(c.device).filter((f) => f !== 'avg_hr')}
 				<div class="cardio" data-edit="cardio:{i}" class:dropping={mode === 'new' && cardioEmpty(c)}>
 					<Segment class="seg4" size="sm" cols={3} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
-					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => { left = {}; form.cardio.splice(i, 1); }}><X /></button>
 					<!-- Natives Auswahlfeld (kompakt, 8 Werte plus Altwerte); das Piktogramm der gewählten Aktivität steht davor -->
 					<span class="dsel" data-device={c.device}>
 						{#if c.device}<ActivityIcon key={c.device} />{/if}
@@ -947,16 +1061,22 @@
 							{#each deviceOptions(c.device) as [v, l] (v)}<option value={v}>{l}</option>{/each}
 						</select>
 					</span>
+					<!-- × am Zeilenende, weg vom Segment (L-E24); Löschen mit Rückgängig -->
+					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => removeCardio(i)}><X /></button>
 					{#if c.from && c.device}<small class="from mute">wie am {new Date(c.from).getDate()}.{new Date(c.from).getMonth() + 1}.</small>{/if}
 					<label class="min"><input inputmode="decimal" bind:value={c.minutes} placeholder={c.plannedMin ? `geplant ${c.plannedMin}` : undefined} aria-label="Minuten Eintrag {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
-					<!-- „Anstrengung und Puls“ (Einfach 3.3, L-V14): meist leer, deshalb zu; offen, sobald ein Wert gesetzt ist -->
-					<Disclosure class="cdet" summary="Anstrengung und Puls" bind:open={() => (cdetOpen.has(c) ? cdetOpen.get(c) : hasDetail(c)), (v) => cdetOpen.set(c, v)}>
+					<!-- Ø Puls in der Hauptzeile wie auf der Timer-Karte (L-E03), daneben die Minuten -->
+					<label class="min hr"><input inputmode="numeric" bind:value={c.avg_hr} placeholder="Ø Puls" aria-label="Ø Puls Eintrag {i + 1}" />/min</label>
+					<!-- „Gerätewerte“ (L-V14, seit der Puls in der Hauptzeile steht): meist leer, deshalb zu; offen, sobald ein Wert gesetzt ist -->
+					{#if fields.length}
+					<Disclosure class="cdet" summary="Gerätewerte" bind:open={() => (cdetOpen.has(c) ? cdetOpen.get(c) : hasDetail(c)), (v) => cdetOpen.set(c, v)}>
 						<div class="details">
 							{#each fields as f (f)}
 								<label>{detailLabel(f, c.device)}<input inputmode="decimal" bind:value={c[f]} aria-label="{detailLabel(f, c.device)} Eintrag {i + 1}" placeholder="–" /></label>
 							{/each}
 						</div>
 					</Disclosure>
+					{/if}
 				</div>
 			{:else}
 				<p class="mute none">Kein Ausdauer-Eintrag.</p>
@@ -1075,12 +1195,27 @@
 		onpick={(keys) => addExercises(keys)}
 		onclose={() => (picking = false)}
 	/>
+	<!-- Übung tauschen (L-E24): die Sätze bleiben und gehören danach zur gewählten Übung -->
+	<ExercisePicker
+		open={!!swapFor}
+		mode="replace"
+		title={swapFor ? `Statt ${swapFor.name}` : ''}
+		exercises={catalog.exercises}
+		uid={pb.authStore.record?.id || ''}
+		{recent}
+		kind="kraft"
+		exclude={swapFor ? [swapFor.key] : []}
+		oncreated={async () => { catalog = await loadCatalog(); }}
+		onpick={(keys) => doSwap(keys)}
+		onclose={() => (swapFor = null)}
+	/>
 {/if}
 
-<SetDetailSheet open={!!setFor} view={setView} set={setView && form?.exercises[setView.i]?.sets[setView.j]} onchange={changeSet} onclose={() => (setFor = null)} />
+<SetDetailSheet open={!!setFor} view={setView} set={setView && form?.exercises[setView.i]?.sets[setView.j]} onsave={saveSet} ondelete={deleteFromSheet} onclose={() => (setFor = null)} />
 
 <ConfirmSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" text="Der geholte Puls verschwindet aus dieser Einheit. Selbst eingetragene Werte bleiben, und du kannst den Puls neu holen." confirmLabel="Puls entfernen" busy={hrBusy} onconfirm={clearHr} class="delsheet" />
 
+{#if takeRoutine}<RoutineTakeSheet open={!!take} asCopy={!!take?.asCopy} routine={takeRoutine} edits={takeEdits} templates={catalog.templates} exercises={catalog.exercises} ondone={({ kind, name, undo }) => { take = null; toast.show(kind === 'copy' ? `Neue Routine „${name}“ angelegt` : `In „${name}“ übernommen`, undo ? () => undo().catch(() => {}) : null); }} onclose={() => (take = null)} />{/if}
 {#if shareOk}<ShareSheet open={!!shareData} data={shareData} onclose={() => (shareData = null)} />{/if}
 <ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht." confirmLabel="Einheit löschen" busy={saving} onconfirm={remove} class="delsheet" />
 
@@ -1095,6 +1230,9 @@
 	.rq { font-weight: 600; }
 	.rv { color: var(--mute); font-size: var(--fs-base); margin: 0; }
 	.rv b { color: var(--ink); }
+	.takeline { display: grid; gap: 2px; justify-items: start; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
+	.takeline p { margin: 0; font-size: var(--fs-md); }
+	.takebtns { display: flex; flex-wrap: wrap; column-gap: 16px; }
 	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 	.rpegrid button { min-height: 44px; padding: 0; font: 700 var(--fs-2xl) var(--disp); gap: 2px; }
 	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
@@ -1146,15 +1284,28 @@
 	.set input.wide { grid-column: 2 / 4; }
 	.set.timed { grid-template-columns: 70px minmax(0, 1fr) auto minmax(0, 1fr) auto 44px; }
 	.cardio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-	.cardio :global(.seg4) { grid-column: 1 / 3; }
+	.cardio :global(.seg4) { grid-column: 1 / -1; }
 	/* zwei Zeilen à zwei Feldern: „Aufwärmen“ passt in vier Spalten bei 360–390 px nicht ohne Trennung (Konzept 7) */
 	/* Aktivität in einer eigenen Zeile: Mit Piktogramm passen lange Namen („Laufen (draußen)“) bei 360 px sonst nicht */
-	.dsel { position: relative; display: block; min-width: 0; grid-column: 1 / -1; }
+	.dsel { position: relative; display: block; min-width: 0; grid-column: 1 / 3; }
 	.dsel select { width: 100%; }
 	.dsel select.withicon { padding-left: 38px; }
 	.dsel :global(.act-ico) { position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 20px; height: 20px; pointer-events: none; color: var(--ink); }
-	.min { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); grid-column: 1 / -1; }
-	.min input { width: 50%; text-align: center; font-weight: 600; }
+	.min { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); grid-column: 1; min-width: 0; }
+	.min.hr { grid-column: 2 / -1; }
+	.min input { flex: 1; min-width: 0; text-align: center; font-weight: 600; }
+	/* Satzkacheln wie in der Einheit (L-E24) */
+	.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+	.tile { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 56px; padding: 6px 4px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); color: var(--ink); line-height: 1.2; text-align: center; min-width: 0; }
+	.tile b { font-size: var(--fs-md); font-weight: 600; }
+	.tile .tv { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+	.tile small { font-size: var(--fs-xs); color: var(--mute); }
+	.tile.warm b, .tile.warm .tv { color: var(--mute); }
+	.tile[data-invalid] { border: 2px solid var(--destructive); }
+	.edithead { justify-content: space-between; }
+	.edithead h3 { margin: 0; }
+	.loadref { font-size: var(--fs-sm); color: var(--mute); }
+	.swapbtn { flex: none; }
 	.details { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
 	.details label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); }
 	.details input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }

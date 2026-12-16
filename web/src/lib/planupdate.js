@@ -47,7 +47,7 @@ export const MIN_SETS = 2; // [1] mindestens 2 Sätze je Übung
 export const FOCUS_SETS = 10; // [1][9] etwa 10 Sätze je Schwerpunkt
 export const FOCUS_ITEM_MAX = 3; // +1 Satz bis 3 je Übung wie die Schwerpunkt-Schleife im Planvorschlag
 export const OVER_SETS = 20; // [1] über etwa 20 Sätze je Muskel
-export const GROUP_MIN = 4; // [11] mindestens 4 Sätze je Gruppe und Woche
+export const GROUP_MIN = 4; // [11] mindestens 4 Sätze je Muskelgruppe und Woche
 export const STAG_SESSIONS = 4; // wie Tipp stagnation
 export const STAG_DAYS = 21;
 export const STAG_ITEM_MAX = 4; // +1 Satz höchstens bis 4 (G)
@@ -723,7 +723,7 @@ function s14(c) {
 	hits.length = 0;
 	hits.push(...open);
 	if (!hits.length) return [];
-	const note = `Gezählt werden Arbeitssätze, Hauptmuskel 1, weitere Muskeln 0,5. Als Mindestmaß gelten ${GROUP_MIN} Sätze je Gruppe und Woche, bei einem Schwerpunkt ${FOCUS_SETS}.`;
+	const note = `Gezählt werden Arbeitssätze, Hauptmuskel 1, weitere Muskeln 0,5. Als Mindestmaß gelten ${GROUP_MIN} Sätze je Muskelgruppe und Woche, bei einem Schwerpunkt ${FOCUS_SETS}.`;
 	const sources = [11, 1, 9, 'G'];
 	if (hits.length === 1) {
 		const { g, plan, vals, low, min } = hits[0];
@@ -919,7 +919,7 @@ function s25(c) {
 			const why = gap.group ? ['Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche.'] : [];
 			const plus = Math.max(1, Math.round(runSeconds([item], { last: false, tracking: c.mctx.est.tracking }) / 60));
 			raised.push({ name: ex.name, groups: fx.groups });
-			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name}: ${dose(cand.sets, cand.reps, time, cand.perSide)}`, ...withEase(cand, reason, [...sources, 'G']),
+			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name} ergänzen (${dose(cand.sets, cand.reps, time, cand.perSide)})`, ...withEase(cand, reason, [...sources, 'G']),
 				lines: [...why, `Routine: ${orig.name} · ${block.name}`, ...lines, `Wie im Planvorschlag; die Einheit wird etwa ${plus} min länger.`],
 				note: `Übernommen wird nur diese eine Übung${cand.perSide ? ' (mit „je Seite“ im Hinweis des Blocks)' : ''}; alles andere in der Routine bleibt.`,
 				edits: [{ type: 'add', blockId: block.id, item, before, ...(cand.perSide ? { note: sideNote(ex, cand.reps) } : {}) }] }));
@@ -1162,6 +1162,8 @@ function editState(form, e) {
 	if (i < 0) return 'stale';
 	const it = b.items[i];
 	if (e.type === 'sets') return same(it.sets, e.to) ? 'to' : same(it.sets, e.from) ? 'from' : 'stale';
+	// gewählte Pause aus der Einheit (L-E12)
+	if (e.type === 'rest') return same(it.rest, e.to) ? 'to' : same(it.rest || 0, e.from) ? 'from' : 'stale';
 	if (e.type === 'swap') return it.exercise === e.to ? 'to' : it.exercise === e.from ? 'from' : 'stale';
 	if (e.type === 'link') {
 		const n = b.items[i + 1];
@@ -1198,6 +1200,7 @@ function doEdit(form, e) {
 		const i = b.items.findIndex((it) => it.id === e.itemId);
 		const it = b.items[i];
 		if (e.type === 'sets') it.sets = String(e.to);
+		else if (e.type === 'rest') it.rest = String(e.to);
 		else if (e.type === 'swap') {
 			it.exercise = e.to;
 			if (e.reps) Object.assign(it, { repsFrom: e.reps.from, repsTo: e.reps.to });

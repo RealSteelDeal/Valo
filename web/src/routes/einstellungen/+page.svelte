@@ -28,6 +28,9 @@
 	import { loadSteps } from '$lib/loadsteps';
 	import { gearRows, gearTeaser } from '$lib/gearSetup';
 	import GearSheet from '$lib/GearSheet.svelte';
+	import LoadRefReview from '$lib/LoadRefReview.svelte';
+	import { reviewCandidates, readChecked } from '$lib/loadRefReview.js';
+	import { cachedStatsData, knownEntries, loadStatsData } from '$lib/stats';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import { trackingOf } from '$lib/exercises';
 	import { coach, coachSummary } from '$lib/coach';
@@ -71,6 +74,15 @@
 		doneArea('mitteilungen');
 		refreshPush();
 	}
+	// Erinnerung ans Wiegen (L-W04): eigenes Kontofeld wie der Vorlauf, wirkt sofort, auch ohne Netz (Abgleich später)
+	let weighV = $state(weighRemind.get());
+	function setWeigh(patch) {
+		weighV = validWeigh({ ...$state.snapshot(weighV), ...patch });
+		weighRemind.set(weighV);
+		doneArea('mitteilungen');
+		refreshPush();
+	}
+	const toggleWeighDay = (d) => setWeigh({ days: weighV.days.includes(d) ? weighV.days.filter((x) => x !== d) : [...weighV.days, d] });
 	let support = $state('ok');
 	let perm = $state('default');
 	let enabled = $state(false);
@@ -454,11 +466,13 @@
 		progressField.sync();
 		const unLead = remindLead.on((v) => (leadV = String(v)));
 		remindLead.sync();
+		const unWeigh = weighRemind.on((v) => (weighV = v));
+		weighRemind.sync();
 		const onMode = () => { modeV = modePref(); modeNow = resolvedMode(); };
 		window.addEventListener('tl-mode', onMode);
 		openFromHash();
 		window.addEventListener('hashchange', openFromHash);
-		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unLead(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unLead(); unWeigh(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -484,6 +498,7 @@
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import { remindLead, validLead, LEAD_CHOICES, reminderHint } from '$lib/remindLead';
+	import { weighRemind, validWeigh, weighHint, WEIGH_DAYS } from '$lib/weighRemind';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import Message from '$lib/Message.svelte';
@@ -583,6 +598,20 @@
 	].filter(Boolean));
 	const studioTeaser = $derived(`Ton ${soundOn ? 'an' : 'aus'} · Vorwarnung ${soundOn && warnOn ? 'an' : 'aus'}${canSpeak && speechOn ? ' · Ansage an' : ''}`);
 	const gearAccTeaser = $derived(gearTeaser({ plates: plateCfg, steps: stepCfg }));
+	// L-E05: Hinweis „Alte Einträge prüfen“, bis jede Übung mit geändertem Bezug einmal angesehen ist
+	let checked = $state(typeof localStorage !== 'undefined' ? readChecked() : {});
+	let statsTick = $state(0);
+	const reviewEntries = $derived.by(() => { void statsTick; try { return catalog ? knownEntries(cachedStatsData(), catalog) : []; } catch { return []; } });
+	const reviewList = $derived(catalog ? reviewCandidates(reviewEntries, catalog.exercises, undefined, checked) : []);
+	const gearFlags = $derived(reviewList.length ? [{ text: 'Alte Einträge prüfen', tone: 'info' }] : []);
+	let reviewKey = $state('');
+	function reviewSaved(res) {
+		reviewKey = '';
+		checked = readChecked();
+		if (!res) return;
+		loadStatsData().then(() => statsTick++).catch(() => {});
+		toast.show(res.text, async () => { await res.undo(); await loadStatsData().catch(() => {}); statsTick++; });
+	}
 	const catsOn = $derived(ACTIVE_TIP_CATS.filter((c) => catOn(tipsV, c.key)).length);
 	const catsText = $derived(catsOn === ACTIVE_TIP_CATS.length ? `alle ${ACTIVE_TIP_CATS.length} Arten` : `${catsOn} von ${ACTIVE_TIP_CATS.length} Arten`);
 	// Schalter „Erfolge zeigen“ (Erfolge K1): am Konto (`users.progress.show`), alle Geräte gleich, sofort gespeichert
@@ -774,8 +803,18 @@
 			</div>
 		</Disclosure>
 
-		<Disclosure variant="teaser" id="scheiben" level={3} icon={Disc} title="Scheiben und Gewichte" teaser={gearAccTeaser} bind:open={acc.scheiben}>
+		<Disclosure variant="teaser" id="scheiben" level={3} icon={Disc} title="Scheiben und Gewichte" teaser={gearAccTeaser} flags={gearFlags} bind:open={acc.scheiben}>
 			<div class="plates">
+				{#if reviewList.length}
+					<!-- L-E05: seit dem 16.12. steht der Bezug am Feld; ältere Gewichte je Übung prüfen und in der App korrigieren -->
+					<h4 class="tl-group-label">Alte Einträge prüfen</h4>
+					<p class="mute">Bis zum 16.12. stand am Gewicht nur „kg“, jetzt auch, ob es je Hantel oder mit Stange gilt. Prüf, wie du es bis dahin gemeint hast.</p>
+					<ul class="prows" data-review-list>
+						{#each reviewList as r (r.key)}
+							<li><button type="button" class="gearrow" onclick={() => (reviewKey = r.key)}><span><b>{r.name}</b><small>{r.n === 1 ? '1 Tag' : `${r.n} Tage`} vor dem 17.12.</small></span><ChevronRight aria-hidden="true" /></button></li>
+						{/each}
+					</ul>
+				{/if}
 				<h4 id="plates-avail" class="tl-group-label">Verfügbare Scheiben</h4>
 				<p class="mute">Für den Scheibenrechner: Antippen wählt ab oder dazu (kg je Scheibe).</p>
 				<div class="pchips" role="group" aria-labelledby="plates-avail">
@@ -866,6 +905,20 @@
 							</div>
 						{/if}
 					{/each}
+				</div>
+				<div class="list weigh" data-weigh>
+					<SettingRow title="Ans Wiegen erinnern" help={weighHint(weighV)} checked={weighV.on} onchange={(e) => setWeigh({ on: e.currentTarget.checked })} />
+					{#if weighV.on}
+						<div class="leadrow">
+							<span class="leadlabel" id="weigh-days">Tage</span>
+							<div class="weighdays" role="group" aria-labelledby="weigh-days">
+								{#each WEIGH_DAYS as [d, short] (d)}
+									<Chip pressed={weighV.days.includes(d)} onclick={() => toggleWeighDay(d)}>{short}</Chip>
+								{/each}
+							</div>
+							<label class="leadlabel weightime">Uhrzeit <input type="time" lang="de-AT" value={weighV.time} onchange={(e) => e.currentTarget.value && setWeigh({ time: e.currentTarget.value })} /></label>
+						</div>
+					{/if}
 				</div>
 			{/snippet}
 			{#if noPush}
@@ -959,6 +1012,7 @@
 <ConfirmSheet open={profGuard.open} title="{unsavedFieldsText(profErr)} Verwerfen?" confirmLabel="Eingabe verwerfen" cancelLabel="Korrigieren" onconfirm={profGuard.confirm} onclose={fixProfile} />
 
 <GearSheet open={!!gearFor} ex={gearFor} onclose={() => (gearFor = null)} />
+<LoadRefReview exKey={reviewKey} {catalog} entries={reviewEntries} von="einstellungen" onsaved={reviewSaved} onclose={() => (reviewKey = '')} />
 <ExercisePicker open={gearPick} mode="replace" title="Übung einrichten" exercises={catalog.exercises.filter(gearable)} uid={pb.authStore.record?.id || ''} onpick={pickGear} onclose={() => (gearPick = false)} />
 
 <PasswordSheet open={pwOpen} {online} onclose={() => (pwOpen = false)} ondone={passwordDone} />
@@ -997,6 +1051,9 @@
 	.kinds { margin: 4px 0 0; }
 	.leadrow { display: grid; gap: 6px; padding: 0 0 10px; }
 	.leadlabel { font-size: var(--fs-md); color: var(--mute); }
+	.weighdays { display: flex; flex-wrap: wrap; gap: 6px; }
+	.weightime { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+	.weightime input { min-height: var(--control-h); width: 8.5em; }
 	.on { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 	.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

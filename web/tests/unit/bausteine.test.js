@@ -94,7 +94,7 @@ test('Meldungen: Fehler als alert, Status und OK als status, Warnbox nur für Sc
 	assert.match(msg, /kind === 'error' \? 'alert'/);
 	assert.match(msg, /kind === 'status' \|\| kind === 'ok' \? 'status'/);
 	const warn = files('src', '.svelte').filter((f) => /<Message[^>]*kind="warning"/.test(read(`src/${f}`)));
-	assert.deepEqual(warn.sort(), ['lib/BudgetSheet.svelte', 'lib/ExerciseForm.svelte', 'routes/einheit/+page.svelte']); // Konzept 11.4; Einheit: weggelassene Vorbereitung (UX-Prüfung E20)
+	assert.deepEqual(warn.sort(), ['lib/BudgetSheet.svelte', 'lib/ExerciseForm.svelte', 'routes/einheit/+page.svelte', 'routes/einheit/MoreSheet.svelte']); // Konzept 11.4; Einheit: weggelassene Vorbereitung (UX-Prüfung E20, „Heute weglassen“ L-E11)
 	// Warnungen in der Warnrolle, nicht in der Fehlerfarbe
 	assert.doesNotMatch(read('src/lib/BudgetSheet.svelte'), /destructive/);
 });
@@ -427,8 +427,9 @@ test('Kennzahlenzeile (N13): ohne Icons, nie „–“, Wert 20 px in der Übers
 	assert.doesNotMatch(body, /'–'|>–</);
 	for (const a of ['Größe eintragen', 'Taille messen', 'Körperfett eintragen']) assert.match(body, new RegExp(`class="tl-textbtn xact"[^\\n]*>${a}</button>`), a);
 	assert.match(k, /action: 'Ziel festlegen'/);
-	// Ziel ohne Gewicht: Zelle bleibt Einstieg ins Sheet; „kg“ in Unterzeilen nie allein in einer Zeile
-	assert.match(k, /lines: \['erst Gewicht eintragen'\], onclick: openGoal/);
+	// Ziel ohne Gewicht (L-V09): die Ziel-Karte bleibt mit „Ändern“ Einstieg ins Sheet; „kg“ in Unterzeilen nie allein in einer Zeile
+	assert.match(body, /onclick=\{openGoal\} aria-label="Ändern: Größe und Ziel"/);
+	assert.match(k, /Erst Gewicht eintragen/);
 	assert.doesNotMatch(k.slice(k.indexOf('const kpis'), k.indexOf('].filter(Boolean)', k.indexOf('const kpis'))), / kg`/);
 	assert.match(app, /\.tl-kpi-cell \{[^}]*justify-content: start;[^}]*height: 100%/);
 	// Einordnungen (BMI, Taille/Größe) nur im Akkordeon mit Info-Knopf

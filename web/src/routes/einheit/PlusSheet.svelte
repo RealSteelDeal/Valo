@@ -1,14 +1,24 @@
 <script>
 	// Aufwärm- oder Drop-Satz zu einer Übung hinzufügen (aus +page.svelte gelöst, Prüfung B4)
+	// L-E25: „Drop-Satz“ klappt im selben Sheet auf (keine gestapelten Sheets), Gewicht vorbelegt (dropLoad, G),
+	// Hauptaktion „Drop-Satz erfassen“; Ändern eines erfassten Drop-Satzes bleibt im DropSheet.
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import DropForm from '$lib/DropForm.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 
-	/** view: { it, opts: plusOptions(…), warm: Text der Aufwärmsätze, after: Satznummer } */
-	let { open = false, view = null, onwarm, ondrop, onclose } = $props();
+	/**
+	 * view: { it, opts: plusOptions(…), warm: Text der Aufwärmsätze, after: Satznummer,
+	 *   drop?: { kg, reps, label, step } (aufgeklappt, siehe DropForm) }; onsavedrop({ kg, reps, failure })
+	 */
+	let { open = false, view = null, onwarm, ondrop, onsavedrop, onclose } = $props();
 </script>
 
-<BottomSheet {open} {onclose} title="Aufwärm- oder Drop-Satz">
-	{#if view}
+<BottomSheet {open} {onclose} title={view?.drop ? `Drop-Satz nach Satz ${view.after}` : 'Aufwärm- oder Drop-Satz'}>
+	{#if view?.drop}
+		<p class="mute">{view.it.name}</p>
+		<DropForm view={view.drop} saveText="Drop-Satz erfassen" onsave={onsavedrop} />
+		<button class="tl-textbtn mclose" onclick={onclose}>Abbrechen</button>
+	{:else if view}
 		{@const o = view.opts}
 		<p class="mute">{view.it.name}</p>
 		<div class="morelist">

@@ -16,6 +16,7 @@
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
+	import { loadRefOf, volumeFactor } from '$lib/loadRef.js';
 	import { repRecords, recentRecords } from '$lib/records';
 	import { progress, pausedOf, pauseState, changePauses, revertPauses, startPause, extendPause, endPause, weekdayDay } from '$lib/progressField';
 	import { showAchievements, startCalm, feierLocked, avoidedKeys } from '$lib/achieve';
@@ -33,6 +34,8 @@
 	import StartEmpty from '$lib/StartEmpty.svelte';
 	import { loadCompare, strengthTrend, setShort } from '$lib/strengthTrend.js';
 	import { loadUnit } from '$lib/loadRef.js';
+	import LoadRefReview from '$lib/LoadRefReview.svelte';
+	import { reviewCandidates } from '$lib/loadRefReview.js';
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -50,6 +53,7 @@
 	import { cardioJourney, changeText, journeyWhy, goalWhy, metricParts, GOAL_WEEKS } from '$lib/cardioJourney';
 	import { bodyLog } from '$lib/body';
 	import InfoButton from '$lib/InfoButton.svelte';
+	import Message from '$lib/Message.svelte';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import SessionList from '$lib/SessionList.svelte';
@@ -60,6 +64,7 @@
 	// Einheiten; /auswertung und /einheiten leiten hierher weiter (`legacyTarget`). Der Export liegt seit E2 unter
 	// Einstellungen → Daten (Konzept Einfach 3.0); `?tab=export` leitet dorthin.
 	const TABS = VERLAUF_TABS;
+	const VOL_NOTE_KEY = 'tl-vol-dumbbell';
 	// Hinweise nach dem Speichern bzw. Löschen (Segment „Einheiten“) gelten einmal, nicht nach einem Segmentwechsel
 	const NOTICE_PARAMS = ['gespeichert', 'geloescht', 'nachgetragen', 'aktivitaet'];
 	// Kennzahlen je Erfassungsart: [Feld, Knopf, Einheit, Überschrift]
@@ -240,7 +245,28 @@
 	// Auswahl (L-V01): nur trainierte; eine über den Link gewählte, noch nicht trainierte bleibt wählbar
 	const pickList = $derived(trainedEx.some((e) => e.key === exKey) ? trainedEx : [kraftEx.find((e) => e.key === exKey), ...trainedEx].filter(Boolean));
 	const exTracking = $derived(trackingOf(catalog.exercises.find((e) => e.key === exKey)));
-	const series = $derived(exerciseSeries(entries, exKey, exTracking));
+	// L-E06: bei Kurzhanteln zählt das Volumen beide Hanteln (G); einmal je Gerät der Hinweis auf die geänderte Rechnung
+	const exDumbbell = $derived(loadRefOf(catalog.exercises.find((e) => e.key === exKey)) === 'per_dumbbell');
+	const series = $derived(exerciseSeries(entries, exKey, exTracking, volumeFactor(exDumbbell ? 'per_dumbbell' : '')));
+	let volHelp = $state(false);
+	let volNote = $state(false);
+	$effect(() => {
+		if (!exDumbbell || !series.length || volNote) return;
+		try {
+			if (localStorage.getItem(VOL_NOTE_KEY)) return;
+			localStorage.setItem(VOL_NOTE_KEY, '1');
+		} catch { return; }
+		volNote = true;
+	});
+	// L-E05: alte Einträge dieser Übung mit geändertem Bezug prüfen (Sheet „Alte Einträge prüfen“)
+	const reviewHere = $derived(reviewCandidates(entries, catalog.exercises.filter((e) => e.key === exKey)).length > 0);
+	let reviewKey = $state('');
+	function reviewSaved(res) {
+		reviewKey = '';
+		if (!res) return;
+		load();
+		toast.show(res.text, async () => { await res.undo(); load(); });
+	}
 	const metrics = $derived(METRICS[exTracking] || METRICS.weight_reps);
 	// Meiste Wdh je Gewicht: höchstens 10 Zeilen sichtbar, der Rest aufklappbar
 	const repRows = $derived(repRecords(entries, exKey, exTracking));
@@ -754,10 +780,17 @@
 					</label>
 					{#if series.length}<Segment options={metrics.map(([key, label]) => ({ key, label }))} value={metricDef[0]} label="Kennzahl" size="sm" onchange={(v) => (metric = { ex: exKey, key: v })} />{/if}
 				</section>
+				{#if reviewHere}<p class="mute small review" data-review="">Gewichte von vor dem 17.12.: <button type="button" class="tl-textbtn inl" onclick={() => (reviewKey = exKey)}>Alte Einträge prüfen</button></p>{/if}
 				<TipCard tip={exTip} compact class="sec-tip" />
 				{#if series.length}
 					<section>
-						<h3>{metricDef[3]}</h3>
+						{#if metricDef[0] === 'volume' && exDumbbell}
+							<div class="sthelp"><h3>{metricDef[3]}</h3><InfoButton small kind="info" title="So wird das Volumen gerechnet" controls="vol-help" bind:open={volHelp} /></div>
+							{#if volHelp}<p class="tl-bubble" id="vol-help"><b class="tl-bubble-title">So wird das Volumen gerechnet</b>Bei Kurzhanteln zählen beide Hanteln: kg je Hantel × 2 × Wiederholungen, ohne Aufwärmsätze. Von der App festgelegt.</p>{/if}
+							{#if volNote}<Message kind="info" text="Volumen zählt jetzt beide Hanteln." />{/if}
+						{:else}
+							<h3>{metricDef[3]}</h3>
+						{/if}
 						<LineChart
 							points={series.map((p) => ({ date: p.date, value: p[metricDef[0]], pending: p.pending }))}
 							label="{kraftEx.find((e) => e.key === exKey)?.name}: {metricDef[1]} über {series.length} Einheiten"
@@ -954,6 +987,7 @@
 	{/if}
 </main>
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />
+<LoadRefReview exKey={reviewKey} {catalog} {entries} von="verlauf" onsaved={reviewSaved} onclose={() => (reviewKey = '')} />
 
 <style>
 	/* Klebt unter der Titelleiste (F2 b, --mini-bar-h), sonst verdeckte die Leiste die Reiter */
@@ -1056,6 +1090,7 @@
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
 	:global(.vempty), :global(.vskel) { margin-top: 16px; }
 	.small { font-size: var(--fs-sm); margin: 8px 0 0; }
+	.review { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
 	.ctl { display: grid; gap: 12px; }
 	.cctl { display: grid; gap: 10px; margin-top: var(--section-gap, 20px); }
 	.cchips { display: flex; flex-wrap: wrap; gap: 8px; }

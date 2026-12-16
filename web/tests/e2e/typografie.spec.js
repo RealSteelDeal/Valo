@@ -288,11 +288,12 @@ test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben 
 
 	await page.goto('/einheiten/bearbeiten?id=ps0');
 	await startEditing(page);
-	const no = page.locator('.set .no');
+	// seit L-E24 Satz-Kacheln wie in der Einheit
+	const no = page.locator('.tiles .tile');
 	await expect(no.first()).toContainText('4+ in Reserve');
 	await settle(page);
-	expect(await overflowing(page, '.set .no, .set .no small')).toEqual([]);
-	expect(await linesOf(page, '.set .no small', 'in Reserve')).toBe(1);
+	expect(await overflowing(page, '.tiles .tile, .tiles .tile small')).toEqual([]);
+	expect(await linesOf(page, '.tiles .tile small', 'in Reserve')).toBe(1);
 	// alle Satzknöpfe mit Reserve oder Versagen gleich hoch
 	const hs = await no.evaluateAll((els) => els.filter((el) => el.querySelector('small')).map((el) => Math.round(el.getBoundingClientRect().height)));
 	expect(new Set(hs).size, hs.join('/')).toBe(1);

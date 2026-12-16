@@ -230,14 +230,29 @@ test('Löschen mit Rückfrage im selben Sheet, Fokus auf „Abbrechen“; warten
 	expect(new Set(weights).size).toBe(1);
 	await detail.getByRole('button', { name: 'Löschen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Foto löschen?' });
-	await expect(ask).toContainText('am Konto und auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.');
+	await expect(ask).toContainText('am Konto und auf diesem Gerät gelöscht. Danach kannst du es noch kurz rückgängig machen.');
 	await expect(ask.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
 	await expect(page.getByRole('dialog')).toHaveCount(1); // kein zweites Sheet
 	await ask.getByRole('button', { name: 'Foto löschen' }).click();
+	// Löschen mit Rückgängig (C4): sofort weg, am Server erst nach 5 s; Rückgängig holt es zurück
 	await expect(page.getByText('Foto gelöscht.')).toBeVisible();
 	await expect(tiles(page)).toHaveCount(1);
-	expect(db.photos.map((p) => p.date)).toEqual(['2026-11-01']);
+	expect(db.photos).toHaveLength(2);
+	await page.getByRole('button', { name: /Rückgängig/ }).click();
+	await expect(tiles(page)).toHaveCount(2);
+	await page.waitForTimeout(5500);
+	expect(db.photos).toHaveLength(2);
+	await page.getByRole('button', { name: /Foto vom 1\. Oktober 2026/ }).click();
+	await page.getByRole('dialog', { name: 'Foto' }).getByRole('button', { name: 'Löschen' }).click();
+	await page.getByRole('dialog', { name: 'Foto löschen?' }).getByRole('button', { name: 'Foto löschen' }).click();
+	await expect(tiles(page)).toHaveCount(1);
+	await expect.poll(() => db.photos.map((p) => p.date), { timeout: 8000 }).toEqual(['2026-11-01']);
 	expect(Object.keys(db.photoFiles)).toHaveLength(2);
+	// nach den 5 s am Server gelöscht: kommt nicht zurück, obwohl die Seite ihren Serverstand nicht neu lädt
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-delete-wait') || '{}').wait?.length ?? 0)).toBe(0);
+	await page.waitForTimeout(500);
+	await expect(tiles(page)).toHaveCount(1);
+	await expect(page.getByRole('button', { name: /Foto vom 1\. Oktober 2026/ })).toHaveCount(0);
 
 	// Wartendes Foto: „auf diesem Gerät“
 	await context.setOffline(true);
@@ -246,6 +261,13 @@ test('Löschen mit Rückfrage im selben Sheet, Fokus auf „Abbrechen“; warten
 	await page.getByRole('button', { name: /noch nicht hochgeladen/ }).click();
 	await page.getByRole('dialog', { name: 'Foto' }).getByRole('button', { name: 'Löschen' }).click();
 	await expect(page.getByRole('dialog', { name: 'Foto löschen?' })).toContainText('wird auf diesem Gerät gelöscht');
+	await page.getByRole('dialog', { name: 'Foto löschen?' }).getByRole('button', { name: 'Foto löschen' }).click();
+	await expect.poll(() => queueSize(page)).toBe(0);
+	// wartendes Foto kommt mit Rückgängig samt Bild zurück in die Warteschlange
+	await page.getByRole('button', { name: /Rückgängig/ }).click();
+	await expect.poll(() => queueSize(page)).toBe(1);
+	await page.getByRole('button', { name: /noch nicht hochgeladen/ }).click();
+	await page.getByRole('dialog', { name: 'Foto' }).getByRole('button', { name: 'Löschen' }).click();
 	await page.getByRole('dialog', { name: 'Foto löschen?' }).getByRole('button', { name: 'Foto löschen' }).click();
 	await expect.poll(() => queueSize(page)).toBe(0);
 	await context.setOffline(false);
@@ -309,20 +331,21 @@ test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hi
 	await page.goto('/koerper/fotos');
 	await expect(page.getByText('Fortschrittsfotos kommen für dein Konto zusammen mit der Verschlüsselung auf dem Gerät.')).toHaveCount(0);
 	const hint = page.getByTestId('photos-vault');
-	await expect(hint).toContainText('Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.');
+	await expect(hint).toContainText('Bis du die Verschlüsselung einrichtest, bleiben Fotos nur auf diesem Gerät.');
 	await expect(hint.getByRole('link', { name: 'Verschlüsselung einrichten' })).toHaveAttribute('href', '/einstellungen/sicherheit');
 	await expect(page.locator('input[type=file]')).toHaveCount(1);
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 16: Änderungsliste nennt die Klarstellung; laufende Einheit, Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
+test('Datenschutz Fassung 17: Änderungsliste nennt den Ø Puls bei Aktivitäten; laufende Einheit, Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
-	// Die Seite zeigt die Liste der Fassung 16 (Klarstellung „Wo“, B4); die älteren Fassungen 2–15
+	// Die Seite zeigt die Liste der Fassung 17 (Ø Puls bei sonstigen Aktivitäten, L-E40); die älteren Fassungen 2–16
 	// (u. a. Fotos, Verschlüsselung, Erfolge, „sonstige Aktivitäten“, Monatsaufgabe, Passkeys, laufende Einheit) prüft consentText.test.js
-	await page.getByText('Neu in Fassung 16').click();
+	await page.getByText('Neu in Fassung 17').click();
 	const list = page.getByTestId('policy-changes');
-	await expect(list).toContainText('Klarstellung, inhaltlich gleich');
+	await expect(list).toContainText('Ø Puls bei sonstigen Aktivitäten');
+	await expect(list).toContainText('nie in Mitteilungen');
 	await expect(page.getByText(/Andere Konten sehen sie nicht\./).first()).toBeVisible();
 	await expect(page.getByText(/→/)).toHaveCount(0); // keine Pfeilketten mehr im Text (Wortliste)
 	await expect(page.getByText(/die laufende Einheit, solange sie läuft, mit der Art des Geräts/)).toBeVisible();

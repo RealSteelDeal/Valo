@@ -119,8 +119,8 @@ test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen übe
 	await expect(today.locator('.tl-eyebrow')).toHaveText('Heute · 23:30'); // Uhrzeit als Überzeile, Titel nur der Name
 	await expect(today.getByRole('heading', { level: 3 })).toHaveText('Kraft B');
 	await expect(page.locator('.today-card')).toHaveCount(1);
-	// die anderen startet der Tab „Plan“ (Refresh 7. 12.): auf Start nur die Zeile dorthin
-	await expect(page.getByTestId('other-routine')).toContainText('3 Routinen · im Tab „Plan“');
+	// die anderen startet das Sheet „Einheit starten“ (L-S08): auf Start nur die Zeile dorthin
+	await expect(page.getByTestId('other-routine')).toContainText('3 Routinen oder ohne Routine');
 	await expect(page.getByRole('button', { name: 'Starten: Kraft B' })).toHaveCount(1);
 	await expect(page.locator('.days li.today .dbtn')).toHaveAttribute('aria-label', /geplant Kraft B, 23:30$/);
 

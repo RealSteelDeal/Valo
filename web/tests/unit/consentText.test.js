@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '15.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '16.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -306,9 +306,9 @@ test('Fotos (P4-7): Texte zur Verschlüsselung nur bei Konten, deren Fotos nur v
 	assert.equal(photoTexts(legacy).wait, '');
 	// Neues Konto ohne Einrichten: nichts geht unverschlüsselt zum Server (backend/photos, vault.MustEncrypt)
 	assert.match(photoTexts(fresh).storage, /erst nach dem Einrichten der Verschlüsselung, dann nur verschlüsselt/);
-	assert.equal(photoTexts(fresh).wait, 'Fotos werden erst nach dem Einrichten der Verschlüsselung hochgeladen.');
-	// ohne Einrichten liegen Fotos noch nicht am Konto: der Kasten sagt „auf diesem Gerät“ (Review P4-7)
-	assert.match(photoTexts(fresh).private.text, /vorerst auf diesem Gerät/);
+	assert.equal(photoTexts(fresh).wait, 'Bis du die Verschlüsselung einrichtest, bleiben Fotos nur auf diesem Gerät.');
+	// ohne Einrichten liegen Fotos noch nicht am Konto: das sagt der Satz über dem Raster (Review P4-7, L-T80)
+	assert.match(photoTexts(fresh).wait, /nur auf diesem Gerät/);
 	assert.equal(photoTexts(legacy).private, PHOTO_PRIVATE);
 	assert.match(photoTexts({ ...legacy, e2e_on: true }).storage, /Am Server von Valo liegen sie nur verschlüsselt; lesbar sind Datum, Ansicht/);
 	// was im Klartext bleibt, steht vollständig dabei (3.5: date, pose, width/height, Dateigröße, Anzahl; Review P4-7);
@@ -462,8 +462,7 @@ test('Fassung 15 (14. 12. 2026, verständlichere Texte, Prüfung K4/K9/K36): gle
 });
 
 test('Fassung 16 (15. 12. 2026, Bedienung B4, G30 A): „Wo“ vollständig, Einheiten statt Trainings, Passkey-Weg als Satz', () => {
-	assert.equal(POLICY_VERSION, 16);
-	assert.equal(POLICY_DATE, '2026-12-15');
+	assert.ok(POLICY_VERSION >= 16);
 	assert.match(POLICY_CHANGES[16].join(' '), /^Klarstellung, inhaltlich gleich/);
 	assert.match(POLICY_CHANGES[16].join(' '), /Neue Daten werden nicht gespeichert/);
 	// L-T73: „Wo“ nennt alles Unverschlüsselte (Einheiten mit Puls, Schulterwert und Notiz, sonstige Aktivitäten)
@@ -473,9 +472,45 @@ test('Fassung 16 (15. 12. 2026, Bedienung B4, G30 A): „Wo“ vollständig, Ein
 	for (const p of [CORE_POINTS[2], NEW_ACCOUNT_POINTS[2], LEGACY_PLAIN_REST]) assert.match(p, /^Einheiten mit Puls, Schulterwert und Notiz sowie sonstige Aktivitäten/);
 	// L-Z20: kein Pfad mit Pfeilen in der Änderungsliste der Fassung 13
 	assert.doesNotMatch(POLICY_CHANGES[13].join(' '), /→/);
+});
+
+test('Fassung 17 (16. 12. 2026, Bedienung C2, L-E40): Ø Puls bei sonstigen Aktivitäten benannt, nie in Mitteilungen oder Health', () => {
+	assert.equal(POLICY_VERSION, 17);
+	assert.equal(POLICY_DATE, '2026-12-16');
+	const ch = POLICY_CHANGES[17].join(' ');
+	assert.match(ch, /^Neu: Ø Puls bei sonstigen Aktivitäten/);
+	assert.match(ch, /unverschlüsselt am Server/);
+	assert.match(ch, /nie in Mitteilungen, in den Wochenrückblick oder nach Apple Health/);
+	// Gegenprüfung F14: auch der selbst eingetragene Ø Puls je Ausdauer-Teil (cardio_logs.avg_hr)
+	assert.match(ch, /Neu: Ø Puls je Ausdauer-Teil einer Einheit .*unverschlüsselt am Server .*nie in Mitteilungen, in den Wochenrückblick oder nach Apple Health/);
+	// Kategorie und Speicherort nennen den Puls der Aktivität
+	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Körper und Puls').text, /bei einer sonstigen Aktivität selbst einträgst/);
+	assert.ok(ENCRYPTION.some((t) => t.includes('sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans) mit Puls und Notiz')));
 	// Go hält dieselbe Fassung
 	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
-	assert.match(go, /const PolicyVersion = 16\b/);
+	assert.match(go, /const PolicyVersion = 17\b/);
+});
+
+test('Fassung 17 auch für C1 und C4 (Zusammenführen 16. 12. 2026): Ende der laufenden Einheit, Erinnerung ans Wiegen, Foto-Löschen', () => {
+	const ch = POLICY_CHANGES[17].join(' ');
+	// C1 (L-E21): live_sessions.last_end – Geräteart, Zeit, gespeichert/verworfen bis zum nächsten Ende
+	assert.match(ch, /Wo deine letzte Einheit endete/);
+	assert.match(ch, /Art von Gerät .*gespeichert oder verworfen/);
+	assert.match(ch, /im Datenexport und wird mit dem Konto gelöscht/);
+	assert.match(DATA_CATEGORIES.find((d) => d.title === 'Trainings').text, /bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete/);
+	assert.ok(RETENTION.some((r) => /^Wo deine letzte laufende Einheit endete/.test(r) && /bis zum nächsten Ende/.test(r)));
+	assert.match(ENCRYPTION.join(' '), /danach bis zum nächsten Ende nur, auf welcher Art von Gerät und wann sie endete/);
+	const live = readFileSync(new URL('../../../backend/live/live.go', import.meta.url), 'utf8');
+	assert.match(live, /r\.Set\("last_end", LastEnd\{Sid: b\.Sid, Device: b\.Device, Saved: b\.Saved, At:/, 'genau diese Angaben');
+	const go = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
+	assert.match(/"live_sessions":\s*\{[^}]*\}/.exec(go)[0], /"last_end"/);
+	// C4 (L-W04): nur Tage und Uhrzeit, keine Werte
+	assert.match(ch, /Erinnerung ans Wiegen\..*nur die gewählten Tage und die Uhrzeit, kein Gewicht\..*keine Werte/);
+	assert.match(DATA_CATEGORIES.find((d) => d.title === 'Mitteilungen').text, /ans Wiegen erinnert \(ohne Werte\)/);
+	assert.match(go, /"weigh_remind"/);
+	// C4 (Fotos löschen mit Rückgängig): am Server erst nach den 5 s bzw. mit Netz
+	assert.match(ch, /Fortschrittsfoto.*erst, wenn die Zeit zum Rückgängigmachen um ist \(5 Sekunden\), ohne Netz sobald wieder Netz da ist/);
+	assert.match(RETENTION.find((r) => r.startsWith('Fortschrittsfotos')), /nach den 5 Sekunden zum Rückgängigmachen/);
 });
 
 test('Seite Verschlüsselung (L-T63): Grenze des Unverschlüsselten vollständig und sichtbar, nur die Liste in einer Disclosure', async () => {
