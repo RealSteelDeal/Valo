@@ -38,7 +38,7 @@ export const STORAGE = [
 	{ key: 'tl-last-summary', store: 'local', scope: 'konto', purpose: 'Zusammenfassung der zuletzt gespeicherten Einheit.', until: ACCOUNT_GONE },
 	{ key: 'tl-edit-draft:', prefix: true, store: 'local', scope: 'konto', purpose: 'Entwurf beim Bearbeiten oder Nachtragen einer Einheit, je Einheit, damit ein Neuladen nichts verliert.', until: 'beim Speichern oder Verwerfen, sonst nach 7 Tagen' },
 	{ key: 'tl-loadref-checked', store: 'local', scope: 'konto', purpose: 'Übungen, deren alte Einträge du unter „Alte Einträge prüfen“ schon angesehen hast (nur Übung und Tag, keine Gewichte), damit der Hinweis in den Einstellungen verschwindet.', until: ACCOUNT_GONE },
-	{ key: 'tl-delete-wait', store: 'local', scope: 'konto', purpose: 'Gelöschte Einheiten und Aktivitäten, die noch 5 Sekunden zurückgeholt werden können, und ob das Löschen am Server noch aussteht.', until: 'sobald am Server gelöscht' },
+	{ key: 'tl-delete-wait', store: 'local', scope: 'konto', purpose: 'Gelöschte Einheiten, Aktivitäten und Fortschrittsfotos (nur ihre Kennung), die noch 5 Sekunden zurückgeholt werden können, und ob das Löschen am Server noch aussteht.', until: 'sobald am Server gelöscht' },
 	{ key: 'tl-routine-draft:', prefix: true, store: 'local', scope: 'konto', purpose: 'Entwurf einer Routine im Editor, je Routine.', until: 'beim Speichern oder Verwerfen des Entwurfs' },
 	{ key: 'tl-stats', store: 'local', scope: 'konto', purpose: 'Zwischenspeicher für den Verlauf (Einheiten, Sätze, Ausdauer, Aktivitäten ohne Notiz), damit die App ohne Netz startet.', until: ACCOUNT_GONE },
 	{ key: 'tl-catalog', store: 'local', scope: 'konto', purpose: 'Zwischenspeicher der Übungen und Routinen.', until: ACCOUNT_GONE },

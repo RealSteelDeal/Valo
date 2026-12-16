@@ -489,6 +489,28 @@ test('Fassung 17 (16. 12. 2026, Bedienung C2, L-E40): Ø Puls bei sonstigen Akti
 	assert.match(go, /const PolicyVersion = 17\b/);
 });
 
+test('Fassung 17 auch für C1 und C4 (Zusammenführen 16. 12. 2026): Ende der laufenden Einheit, Erinnerung ans Wiegen, Foto-Löschen', () => {
+	const ch = POLICY_CHANGES[17].join(' ');
+	// C1 (L-E21): live_sessions.last_end – Geräteart, Zeit, gespeichert/verworfen bis zum nächsten Ende
+	assert.match(ch, /Wo deine letzte Einheit endete/);
+	assert.match(ch, /Art von Gerät .*gespeichert oder verworfen/);
+	assert.match(ch, /im Datenexport und wird mit dem Konto gelöscht/);
+	assert.match(DATA_CATEGORIES.find((d) => d.title === 'Trainings').text, /bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete/);
+	assert.ok(RETENTION.some((r) => /^Wo deine letzte laufende Einheit endete/.test(r) && /bis zum nächsten Ende/.test(r)));
+	assert.match(ENCRYPTION.join(' '), /danach bis zum nächsten Ende nur, auf welcher Art von Gerät und wann sie endete/);
+	const live = readFileSync(new URL('../../../backend/live/live.go', import.meta.url), 'utf8');
+	assert.match(live, /r\.Set\("last_end", LastEnd\{Sid: b\.Sid, Device: b\.Device, Saved: b\.Saved, At:/, 'genau diese Angaben');
+	const go = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
+	assert.match(/"live_sessions":\s*\{[^}]*\}/.exec(go)[0], /"last_end"/);
+	// C4 (L-W04): nur Tage und Uhrzeit, keine Werte
+	assert.match(ch, /Erinnerung ans Wiegen\..*nur die gewählten Tage und die Uhrzeit, kein Gewicht\..*keine Werte/);
+	assert.match(DATA_CATEGORIES.find((d) => d.title === 'Mitteilungen').text, /ans Wiegen erinnert \(ohne Werte\)/);
+	assert.match(go, /"weigh_remind"/);
+	// C4 (Fotos löschen mit Rückgängig): am Server erst nach den 5 s bzw. mit Netz
+	assert.match(ch, /Fortschrittsfoto.*erst, wenn die Zeit zum Rückgängigmachen um ist \(5 Sekunden\), ohne Netz sobald wieder Netz da ist/);
+	assert.match(RETENTION.find((r) => r.startsWith('Fortschrittsfotos')), /nach den 5 Sekunden zum Rückgängigmachen/);
+});
+
 test('Seite Verschlüsselung (L-T63): Grenze des Unverschlüsselten vollständig und sichtbar, nur die Liste in einer Disclosure', async () => {
 	const { VAULT_PLAIN } = await import('../../src/lib/vaultSetup.js');
 	for (const w of ['Einheiten', 'Puls', 'Schulterwert', 'Notiz', 'sonstige Aktivitäten', 'unverschlüsselt']) assert.ok(VAULT_PLAIN.includes(w), w);
