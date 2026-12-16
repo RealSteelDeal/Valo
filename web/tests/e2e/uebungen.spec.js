@@ -117,12 +117,22 @@ test('Bearbeiten: Übung über den Picker hinzufügen, Sekunden statt Wiederholu
 	await sheet.getByRole('button', { name: '2 Übungen hinzufügen' }).click();
 	await expect(sheet).toHaveCount(0);
 
-	await page.getByLabel('Sekunden Plank 2 Satz 1').fill('45');
-	await expect(page.getByLabel('Wiederholungen Plank 2 Satz 1')).toHaveCount(0);
-	await page.getByLabel('Sekunden Unterarmstütz (Plank) Satz 1').fill('0');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
-	await expect(page.getByRole('alert')).toContainText('Bitte prüfen: Unterarmstütz (Plank) Satz 1.');
-	await page.getByLabel('Sekunden Unterarmstütz (Plank) Satz 1').fill('30');
+	// L-E24 (C4): Sätze als Kacheln, Werte im Sheet „Satz 1 ändern“ – bei Zeit-Übungen Sekunden statt Wiederholungen
+	const setSheet = async (name, sec) => {
+		await page.getByRole('button', { name: new RegExp(`^Satz 1 · [^:]+: ändern, ${name.replace(/[()]/g, '\\$&')}$`) }).click();
+		const d = page.getByRole('dialog', { name: 'Satz 1 ändern' });
+		await expect(d.getByLabel('Wiederholungen Satz 1 ändern', { exact: true })).toHaveCount(0);
+		await d.getByLabel('Sekunden Satz 1 ändern', { exact: true }).fill(sec);
+		await d.getByRole('button', { name: 'Fertig' }).click();
+		return d;
+	};
+	await expect(await setSheet('Plank 2', '45')).toHaveCount(0);
+	// 0 s weist das Sheet mit Feld und Bereich ab und bleibt offen (früher erst „Bitte prüfen“ beim Speichern)
+	const d = await setSheet('Unterarmstütz (Plank)', '0');
+	await expect(d.getByText('Sekunden 1–')).toBeVisible();
+	await d.getByLabel('Sekunden Satz 1 ändern', { exact: true }).fill('30');
+	await d.getByRole('button', { name: 'Fertig' }).click();
+	await expect(d).toHaveCount(0);
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	const created = db.batches[0].filter((r) => /set_logs/.test(r.url)).map((r) => r.body);
