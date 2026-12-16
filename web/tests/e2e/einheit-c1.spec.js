@@ -187,3 +187,26 @@ test('L-E25: Drop-Satz klappt im selben Sheet auf, Gewicht vorbelegt, „Drop-Sa
 	const s = await live(page);
 	expect(s.sets['kraft-bp-0'][0].drops).toHaveLength(1);
 });
+
+test('L-E20: „Gerät wechseln“ schließt den gelaufenen Teil ab, der neue bekommt die Restzeit; nie gelaufene Teile verschwinden still', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await startRoutine(page, 'Mittwoch · Ausdauer');
+	await goToStep(page, 'Ausdauer');
+	await expect(page.getByRole('button', { name: 'Gerät wechseln' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.clock.runFor(10 * 60 * 1000);
+	await page.getByRole('button', { name: 'Gerät wechseln' }).click();
+	await expect(page.locator('section.step h2')).toHaveText('Ausdauer · 2');
+	await expect(page.locator('.switchline')).toHaveText(/für die restlichen \d+ min$/);
+	const s = await live(page);
+	const [id] = Object.keys(s.switched);
+	expect(s.dur[s.switched[id]]).toBeGreaterThanOrEqual(600);
+	expect(s.dur[s.switched[id]]).toBeLessThan(660);
+	expect(s.checks[s.switched[id]]).toBe(true);
+	// der neue Teil läuft nie: beim Beenden fällt er still weg
+	await endTraining(page);
+	await expect(page.locator('details.part', { hasText: 'Ausdauer · 2' })).toHaveCount(0);
+	expect((await live(page)).extra || []).toEqual([]);
+});

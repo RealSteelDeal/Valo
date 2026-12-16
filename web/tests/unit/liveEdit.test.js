@@ -131,7 +131,7 @@ test('L-E39: homeAvailable – zuhause die Geräte aus dem Profil, sonst alle f�
 });
 
 test('liveMerge: neue Sammlungen der Einheit werden je Übung zusammengeführt', () => {
-	for (const k of ['added', 'pairs', 'restSel', 'skip']) assert.ok(MAP_KEYS.has(k), k);
+	for (const k of ['added', 'pairs', 'restSel', 'skip', 'switched']) assert.ok(MAP_KEYS.has(k), k);
 });
 
 function migratedKraft() {

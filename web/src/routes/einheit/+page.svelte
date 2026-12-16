@@ -961,21 +961,59 @@
 		const id = nextExtraId(s.extra || [], blockId);
 		s.extra = [...(s.extra || []), id];
 		initParts();
-		if (s.ended) openParts[id] = true;
+		if (s.ended) { openParts[id] = true; showNone = true; }
 		else {
 			const i = steps.findIndex((st) => st.items.some((x) => x.id === id));
 			if (i >= 0) go(i);
 		}
 		persist();
 	}
+	// L-E20: „Gerät wechseln“ an einem gelaufenen Ausdauer-Teil – der Teil endet mit der gelaufenen Zeit, der neue
+	// bekommt die Restzeit (s.switched[neu] = alt, nur für den Untertitel „Rad für die restlichen 20 min“)
+	const switchable = (it) => zone2Block(it) && !s.checks[it.id] && ranSec(it) >= 60 && timerLeft(timer(it), now) >= 60;
+	function switchDevice(it) {
+		const at = Date.now();
+		const before = { dur: s.dur?.[it.id], left: s.timers[it.id]?.left, check: !!s.checks[it.id] };
+		haltTimer(it, at);
+		const total = secOf(it);
+		const ran = Math.round(timerRan(s.timers[it.id], total, at));
+		const left = total - ran;
+		if (!s.dur) s.dur = {};
+		s.dur[it.id] = ran;
+		s.timers[it.id].left = 0;
+		s.checks[it.id] = true;
+		const id = nextExtraId(s.extra || [], it.block);
+		s.extra = [...(s.extra || []), id];
+		s.dur[id] = clampSeconds(Math.round(left / 60) * 60);
+		if (!s.switched) s.switched = {};
+		s.switched[id] = it.id;
+		initParts();
+		const i = steps.findIndex((st) => st.items.some((x) => x.id === id));
+		if (i >= 0) go(i);
+		persist();
+		showToast(`${sectionLabel(it.id)}: ${Math.round(ran / 60)}\u00a0min`, () => {
+			removeSection(id);
+			delete s.switched?.[id];
+			if (before.dur == null) delete s.dur[it.id]; else s.dur[it.id] = before.dur;
+			if (s.timers[it.id] && before.left != null) s.timers[it.id].left = before.left;
+			s.checks[it.id] = before.check;
+			const k = steps.findIndex((st) => st.items.some((x) => x.id === it.id));
+			if (k >= 0) go(k);
+			persist();
+		});
+	}
+	const switchLine = (it) => `${activityLabel(s.fin.parts?.[it.id]?.device || it.cardio?.activity || '') || 'Gerät nach Wahl'} für die restlichen ${Math.round(secOf(it) / 60)}\u00a0min`;
+	let showNone = $state(false);
+	const noneParts = $derived(s?.ended && s.fin.parts ? sections.filter((x) => s.fin.parts[x.id] && !skipped(x.block) && !(partMinutes(x.id) > 0) && !s.fin.parts[x.id].device).map((x) => x.id) : []);
 	const removable = (it) => !!it?.extra && !s.timers[it.id]?.runs?.length && !s.checks[it.id];
-	function removeSection(id) {
+	function removeSection(id, save = true) {
 		s.extra = (s.extra || []).filter((x) => x !== id);
-		delete s.fin.parts[id];
+		if (s.fin.parts) delete s.fin.parts[id];
 		delete s.timers[id];
 		if (s.dur) delete s.dur[id];
+		if (s.switched) delete s.switched[id];
 		if (!s.ended) s.step = Math.min(stepIdx, steps.length - 1);
-		persist();
+		if (save) persist();
 	}
 	// Schon erfasste Arbeitssätze zählen und werden gespeichert: ein Block damit lässt sich nicht mehr weglassen, sonst
 	// widersprächen sich Sätze x/y, `sets_planned` und die Plan-Spur (Korrektur A20).
@@ -1008,6 +1046,8 @@
 		s.rest = null;
 		toasts.clear();
 		s.ended = new Date(at).toISOString();
+		// L-E20: Zusatzteile, die nie liefen, verschwinden still
+		for (const id of [...(s.extra || [])]) if (removable(itemOf(id)) && !(num(s.fin.parts?.[id]?.minutes) > 0)) removeSection(id, false);
 		initParts();
 		openParts = {}; // alle Teile zugeklappt (N19), ein Teil ohne Gerät trägt „Gerät wählen“
 		// Ausnahme: Lief ein Timer länger als geplant, steht die Rückfrage „20 statt 15 min?“ offen da.
@@ -1978,6 +2018,7 @@
 							<div class="skip on dropline"><span>Heute weggelassen.</span><button class="tl-textbtn" onclick={() => undrop(it)} aria-label="Doch machen: {it.name}">Doch machen</button></div>
 							{#if prepItem(it)}<Message kind="warning" box class="prepwarn" text={prepWarnText(it)} />{/if}
 						{:else}
+						{#if s.switched?.[it.id] && !isDone(it)}<p class="hint switchline">{switchLine(it)}</p>{/if}
 						{#if !isSets && !isDone(it)}
 							{#if dh.hint && !sameHint(shownHint, dh.hint)}<p class="hint">{dh.hint}</p>{/if}
 						{/if}
@@ -2192,7 +2233,11 @@
 							{/if}
 							{#if zone2Block(it)}
 								<div class="secacts">
-									<button class="add" onclick={() => addSection(it.block)}><Plus aria-hidden="true" />Weiteres Gerät</button>
+									{#if switchable(it)}
+										<button class="add" onclick={() => switchDevice(it)}><ArrowLeftRight aria-hidden="true" />Gerät wechseln</button>
+									{:else}
+										<button class="add" onclick={() => addSection(it.block)}><Plus aria-hidden="true" />Weiteres Gerät</button>
+									{/if}
 									{#if removable(it)}<button class="rm" onclick={() => removeSection(it.id)} aria-label="Entfernen: {sectionLabel(it.id)}">Entfernen</button>{/if}
 								</div>
 							{/if}
@@ -2262,10 +2307,14 @@
 			<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />
 			<div class="tl-acc finacc">
 				{#if s.fin.parts}
+					{#if noneParts.length > 1 && !showNone}
+						<!-- L-E20: mehrere nicht gemachte Teile als eine Zeile; „Doch eintragen“ zeigt sie einzeln -->
+						<p class="nonepart" data-testid="ausdauer-nicht-gemacht"><span>Ausdauer: nicht gemacht</span><button class="tl-textbtn" onclick={() => (showNone = true)} aria-label="Doch eintragen: Ausdauer">Doch eintragen</button></p>
+					{/if}
 					{#each sections as x (x.id)}
 						{@const id = x.id}
 						{@const label = x.label}
-						{#if s.fin.parts[id] && !skipped(x.block)}
+						{#if s.fin.parts[id] && !skipped(x.block) && (showNone || noneParts.length < 2 || !noneParts.includes(id))}
 							{@const p = s.fin.parts[id]}
 							{@const oq = overOf(id)}
 							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device || !(partMinutes(id) > 0) ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(plannedOnly(id) ? [{ text: 'Minuten prüfen', tone: 'info' }] : []), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan} min?`, tone: 'info' }] : [])]}>
@@ -2863,6 +2912,7 @@
 	.overq p { margin: 0; font-size: var(--fs-md); }
 	.overopts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.addpart { justify-self: start; gap: 6px; }
+	.nonepart { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--row-min-sub); margin: 0; padding: 0 12px; font-size: var(--fs-lg); color: var(--mute); }
 	.takeline { display: grid; gap: 2px; justify-items: start; margin: 8px 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
 	.takeline p { margin: 0; font-size: var(--fs-md); }
 	.takeline .tl-netonly { display: flex; align-items: center; gap: 6px; color: var(--mute); }
