@@ -1985,16 +1985,78 @@
 					"fit": "genau"
 				}
 			]
+		},
+		{
+			"dir": "br",
+			"src": "oea",
+			"id": "machine-chest-press",
+			"frames": [
+				1
+			],
+			"keys": [
+				{
+					"key": "br",
+					"fit": "genau"
+				}
+			],
+			"sha256": [
+				"677d21e344fa2ab704126b26a010a7045a6f78839cbe38454b82b594ba4ed68b"
+			]
+		},
+		{
+			"dir": "rsm",
+			"src": "oea",
+			"id": "back-extension",
+			"frames": [
+				1
+			],
+			"keys": [
+				{
+					"key": "rsm",
+					"fit": "ähnlich",
+					"note": "Abgebildet an der Rückenstrecker-Bank (45°) statt an der sitzenden Maschine."
+				}
+			],
+			"sha256": [
+				"1801b5996086acd7e59a34177b87a74eb0a6eb0d1ba94168ed237c3b95d8539b"
+			]
+		},
+		{
+			"dir": "dh_bb",
+			"src": "wg",
+			"id": "seated-forward-fold-stretch",
+			"frames": [
+				3
+			],
+			"keys": [
+				{
+					"key": "dh_bb",
+					"fit": "ähnlich",
+					"note": "Abgebildet mit beiden Beinen gestreckt; das Bild zeigt nur den aufrechten Sitz vor dem Neigen."
+				}
+			]
+		},
+		{
+			"dir": "ma_bauch",
+			"src": "ek",
+			"id": "0288",
+			"frames": [
+				"relaxation",
+				"tension"
+			],
+			"keys": [
+				{
+					"key": "ma_bauch",
+					"fit": "ähnlich",
+					"note": "Abgebildet sitzend am Kabelzug statt an der Bauchmaschine."
+				}
+			]
 		}
 	],
 	"gaps": [
-		"br",
 		"bpk",
-		"rsm",
-		"dh_bb",
 		"dh_ge",
 		"rf",
-		"ma_bauch",
 		"eg_trizeps",
 		"eg_superman",
 		"kt_getup",

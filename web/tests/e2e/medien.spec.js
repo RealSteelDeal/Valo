@@ -129,7 +129,7 @@ test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abr
 	await expect(page).toHaveURL(/\/einstellungen\/bildnachweise$/);
 	await expect(page.getByRole('heading', { name: 'Bildnachweise' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'CC BY-SA 4.0 (Lizenztext)' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/legalcode.de');
-	await expect(page.locator('article.entry')).toHaveCount(119);
+	await expect(page.locator('article.entry')).toHaveCount(123);
 	// Sprungliste A–Z: führt zur ersten Karte des Buchstabens (alphabetisch sortiert)
 	const jump = page.getByRole('navigation', { name: 'Nach Anfangsbuchstabe springen' });
 	await jump.getByRole('link', { name: 'R', exact: true }).click();
@@ -137,7 +137,8 @@ test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abr
 	await expect(first).toBeInViewport();
 	await expect(first.getByRole('heading')).toHaveText(/^R/);
 	const gaps = page.getByText(/Noch ohne Bild/);
-	await expect(gaps).toContainText('Brustpresse');
+	await expect(gaps).toContainText('Brustpresse am Kabelturm');
+	await expect(gaps).not.toContainText('Brustpresse Maschine');
 	await expect(gaps).toContainText('Turkish Get-up (Kettlebell)');
 	await expect(gaps).toContainText('Superman (Rückenstrecken am Boden)');
 	await expect(gaps).not.toContainText('späteren Schritt');
@@ -166,7 +167,7 @@ test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', 
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
 
-	sheet = await openHelp(page, 'brustpresse', 'Brustpresse Maschine, neutraler Griff');
+	sheet = await openHelp(page, 'reverse fly an der maschine', 'Reverse Fly an der Maschine');
 	await expect(sheet.getByRole('img', { name: 'Noch kein Bild für diese Übung' })).toBeVisible();
 	await expect(sheet.locator('.stage')).toHaveCount(0);
 	await expect(sheet.locator('.credit')).toHaveCount(0);
@@ -192,6 +193,27 @@ test('Katalog 3: Everkinetic-Bildfolge, geteilter Ordner mit Hinweis, Lücke mit
 	sheet = await openHelp(page, 'turkish get-up', 'Turkish Get-up (Kettlebell)');
 	await expect(sheet.getByRole('img', { name: 'Noch kein Bild für diese Übung' })).toBeVisible();
 	await expect(sheet.locator('.stage')).toHaveCount(0);
+});
+
+test('Lücken geschlossen (16. 12. 2026): Brustpresse genau, Rückenstrecker, Beinbeuger-Dehnung und Bauchmaschine ähnlich mit Hinweis', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	const cases = [
+		['brustpresse maschine', 'Brustpresse Maschine, neutraler Griff', 'br', 'Einzelbild', null],
+		['rückenstrecker-maschine', 'Rückenstrecker-Maschine', 'rsm', 'Einzelbild', 'Abgebildet an der Rückenstrecker-Bank (45°) statt an der sitzenden Maschine.'],
+		['beinbeuger-dehnung', 'Beinbeuger-Dehnung im Sitzen', 'dh_bb', 'Einzelbild', 'Abgebildet mit beiden Beinen gestreckt; das Bild zeigt nur den aufrechten Sitz vor dem Neigen.'],
+		['crunch (maschine)', 'Crunch (Maschine)', 'ma_bauch', 'Ausgangsstellung', 'Abgebildet sitzend am Kabelzug statt an der Bauchmaschine.']
+	];
+	for (const [query, name, dir, label, note] of cases) {
+		const sheet = await openHelp(page, query, name);
+		await expect(sheet.locator('figure.media')).toHaveAttribute('data-media', dir);
+		await expect(sheet.getByRole('img', { name: `${name}: Strichzeichnung, ${label}` }).locator('svg')).toBeVisible();
+		await expect(sheet.locator('.credit')).toBeVisible();
+		if (note) await expect(sheet.locator('.similar')).toHaveText(note);
+		else await expect(sheet.locator('.similar')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog')).toBeHidden();
+	}
 });
 
 test('Bilder werden nicht vorab geladen: Startseite und Einheit-Liste ohne /media/-Anfragen', async ({ page }) => {

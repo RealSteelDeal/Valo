@@ -101,7 +101,7 @@ test('Medien: SVGs nur mit currentColor, viewBox, ohne Skript und ohne externe V
 	}
 	// Open Exercise Art bleibt byte-genau wie an der Quelle (Prüfsumme aus der Auswahl), jede Datei
 	const oea = SEL.media.filter((m) => m.src === 'oea');
-	assert.deepEqual(oea.map((m) => m.dir).sort(), ['ar', 'kh_rudern_sb']);
+	assert.deepEqual(oea.map((m) => m.dir).sort(), ['ar', 'br', 'kh_rudern_sb', 'rsm']);
 	for (const m of oea) {
 		assert.equal(m.sha256.length, m.frames.length, m.dir);
 		m.frames.forEach((_, i) => assert.equal(createHash('sha256').update(readFileSync(join(MEDIA, `${m.dir}/${i + 1}.svg`))).digest('hex'), m.sha256[i], m.dir));
@@ -117,10 +117,11 @@ test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lüc
 	for (const k of Object.keys(MEDIA_BY_KEY)) assert.ok(all.has(k), `unbekannte Übung ${k}`);
 	for (const k of MEDIA_GAPS) assert.ok(all.has(k) && !MEDIA_BY_KEY[k], `Lücke ${k}`);
 	assert.deepEqual([...Object.keys(MEDIA_BY_KEY), ...MEDIA_GAPS].sort(), [...all].sort());
-	// Teil 1 (die bisherigen 38) und Teil 2 (Katalog 3, 94 Übungen) mit ihren Lücken
-	assert.deepEqual(MEDIA_GAPS.filter((k) => old.includes(k)).sort(), ['bpk', 'br', 'dh_bb', 'dh_ge', 'rf', 'rsm']);
-	assert.deepEqual(MEDIA_GAPS.filter((k) => !old.includes(k)).sort(), ['ba_druck', 'eg_superman', 'eg_trizeps', 'kt_getup', 'ma_bauch']);
-	assert.equal(Object.keys(MEDIA_BY_KEY).filter((k) => !old.includes(k)).length, 89);
+	// Teil 1 (die bisherigen 38) und Teil 2 (Katalog 3, 94 Übungen) mit ihren Lücken; seit 16. 12. 2026 haben br, rsm, dh_bb und ma_bauch ein Bild
+	assert.deepEqual(MEDIA_GAPS.filter((k) => old.includes(k)).sort(), ['bpk', 'dh_ge', 'rf']);
+	assert.deepEqual(MEDIA_GAPS.filter((k) => !old.includes(k)).sort(), ['ba_druck', 'eg_superman', 'eg_trizeps', 'kt_getup']);
+	assert.equal(MEDIA_GAPS.length, 7);
+	assert.equal(Object.keys(MEDIA_BY_KEY).filter((k) => !old.includes(k)).length, 90);
 	for (const a of ACTIVITIES.filter((x) => !['gehen', 'laufen'].includes(x.key))) assert.ok(activityMediaOf(a.key), a.key);
 	// Draußen gehen/laufen bewusst ohne Bild: Workout Guide zeigt dafür ein Laufband
 	assert.equal(activityMediaOf('gehen'), null);
@@ -161,9 +162,18 @@ test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lüc
 	// Superman: kein Bild zeigt Bauchlage mit Armen neben dem Körper und das Anheben – Lücke statt Bild ohne Bewegung
 	assert.equal(mediaOf('eg_superman'), null);
 	assert.ok(isMediaGap('eg_superman'));
-	assert.equal(mediaOf('br'), null);
+	assert.equal(mediaOf('bpk'), null);
 	assert.equal(mediaOf('kt_getup'), null);
-	assert.ok(isMediaGap('br') && isMediaGap('kt_getup') && !isMediaGap('bp') && !isMediaGap('lh_bank'));
+	assert.ok(isMediaGap('bpk') && isMediaGap('kt_getup') && !isMediaGap('bp') && !isMediaGap('lh_bank'));
+	// Lücken geschlossen (16. 12. 2026): Brustpresse genau, die anderen drei ähnlich mit Hinweis
+	assert.equal(mediaOf('br').fit, 'genau');
+	assert.ok(!isMediaGap('br') && !isMediaGap('rsm') && !isMediaGap('dh_bb') && !isMediaGap('ma_bauch'));
+	for (const k of ['rsm', 'dh_bb', 'ma_bauch']) assert.equal(mediaOf(k).fit, 'ähnlich', k);
+	assert.match(mediaOf('rsm').note, /Bank.*statt.*Maschine/);
+	assert.match(mediaOf('dh_bb').note, /aufrechten Sitz/);
+	assert.match(mediaOf('ma_bauch').note, /Kabelzug statt.*Bauchmaschine/);
+	assert.deepEqual(MEDIA_ITEMS.dh_bb.frames.map((f) => f.frame), ['frame-3']);
+	assert.equal(MEDIA_ITEMS.ma_bauch.frames.length, 2);
 });
 
 test('Medien: Auswahl in der Hilfe – Cardio-Übung je Gerät ohne Doppel, Kraftübung nur ihr Bild', () => {
@@ -174,7 +184,8 @@ test('Medien: Auswahl in der Hilfe – Cardio-Übung je Gerät ohne Doppel, Kraf
 	assert.equal(z2[0].label, 'Laufband mit Steigung');
 	assert.equal(z2.length, 7);
 	assert.deepEqual(mediaChoices({ key: 'bp', kind: 'kraft', name: 'Beinpresse' }).map((c) => c.dir), ['bp']);
-	assert.deepEqual(mediaChoices({ key: 'br', kind: 'kraft' }), []);
+	assert.deepEqual(mediaChoices({ key: 'bpk', kind: 'kraft' }), []);
+	assert.deepEqual(mediaChoices({ key: 'br', kind: 'kraft' }).map((c) => c.dir), ['br']);
 	assert.deepEqual(mediaChoices({ key: 'x1.u.abc', kind: 'kraft', user: 'u' }), []);
 	assert.deepEqual(mediaChoices(null), []);
 });
