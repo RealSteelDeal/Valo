@@ -380,7 +380,7 @@ for (const width of [360, 390]) {
 		await login(page);
 		// über den Tab „Plan“: Start zeigt „Starten“ nur am Trainingstag (sonst hinge der Test vom Wochentag ab)
 		await page.goto('/plan');
-		await page.getByRole('button', { name: 'Ganzkörper · Krafttag starten', exact: true }).first().click();
+		await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).first().click();
 		const title = page.locator('.bar .ttl .rn');
 		await expect(title).toHaveText('Ganzkörper · Krafttag');
 		await settle(page);

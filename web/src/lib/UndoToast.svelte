@@ -9,7 +9,8 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import Trophy from '@lucide/svelte/icons/trophy';
 
-	/** toast: { text, undo?, action?: { label }, tone?: 'record' } | null (action ersetzt „Rückgängig“ durch einen eigenen Knopf, onaction;
+	/** toast: { text, undo?, action?: { label, withUndo? }, tone?: 'record' } | null (action ersetzt „Rückgängig“ durch einen eigenen Knopf, onaction;
+	 *  mit withUndo stehen beide, z. B. „Kopie angelegt · Umbenennen · Rückgängig“ (L-S03);
 	 *  tone 'record' = Bestwert (Erfolge D2, Animationen M2): Fläche --record mit Schrift --on-record und Pokal);
 	 *  up: über ein Panel am unteren Rand angehoben; bottom: Abstand in px über dem Safe-Area-Rand;
 	 *  top: px ab oberem Rand – der Hinweis steht oben, z. B. wenn er unten den nächsten Knopf verdecken würde. */
@@ -43,8 +44,8 @@
 		<span>{toast.text}</span>
 		<!-- E9 b: Restzeit für „Rückgängig“ (Frist des Hinweises, linear, scaleX); ein neuer Hinweis beginnt von vorn -->
 		{#if toast.undo || toast.action}{#key toast}<i class="left" aria-hidden="true"></i>{/key}{/if}
-		{#if toast.action}<button onclick={() => onaction?.()}>{toast.action.label}</button>
-		{:else if toast.undo}<button onclick={() => onundo?.()}>Rückgängig</button>{/if}
+		{#if toast.action}<button onclick={() => onaction?.()}>{toast.action.label}</button>{/if}
+		{#if toast.undo && (!toast.action || toast.action.withUndo)}<button onclick={() => onundo?.()}>Rückgängig</button>{/if}
 	</div>
 {/if}
 

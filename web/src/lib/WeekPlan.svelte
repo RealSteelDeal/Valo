@@ -1,168 +1,63 @@
 <script>
-	import { radioGroup } from './radioGroup.js';
-	// Wochenplan als Wochenleiste (Refresh 8. 12. 2026, Mockup „Plan“): sieben Tage wie der Kalender auf Start,
-	// Ruhetage leer. Ein Tipp wählt den Tag (Radiogruppe mit Pfeiltasten: genau ein Tag gewählt, die Wahl zeigt nur an, speichert nichts; Prüfung S32), darunter steht er mit Routine, Uhrzeit, Soll und Dauer und
-	// „Ändern“ bzw. am Ruhetag „Einheit hinzufügen“; beides öffnet das Sheet des Tages. Jede Änderung geht sofort
-	// an onchange(neuerPlan, text) – die Seite speichert und zeigt „Rückgängig“. Altdaten mit mehreren Einträgen je Tag:
-	// der Tag zeigt den ersten (+1). `minutes(r)` liefert „ca. X min“ der Routine (optional).
-	import BottomSheet from './BottomSheet.svelte';
+	// „Diese Woche“ im Tab Plan (L-S01/L-S04, Gruppe G15 Variante A): sieben Tage mit Datum wie der Kalender auf Start.
+	// Jeder Tag ist ein Knopf und öffnet das Tag-Sheet (DaySheet): dort „Nur diese Woche“ (verschieben, auslassen,
+	// hierher holen) und „Jede Woche“ (Routine, Uhrzeit, Soll – einmal speichern). Keine Auswahl ohne Wirkung mehr
+	// (vorher Radiogruppe mit Detailzeile). Verschobene Termine tragen einen Pfeil, erledigte einen Haken, schon an einem
+	// anderen Tag erledigte einen hellen Haken (Termin-Modell L-S02). Gespeichert wird über `onsave(plan, text)` (Promise).
+	import DaySheet from './DaySheet.svelte';
 	import KindIcon from './KindIcon.svelte';
-	import { WEEKDAYS, planEntry } from './notify.js';
-	import { WEEK_ORDER, dayShort, dayEntries, setDay, routineFor, isOptional } from './schedule.js';
-	import { holder } from './gesture.js';
+	import { WEEKDAYS } from './notify.js';
+	import { weekDays } from './today.js';
 	import Check from '@lucide/svelte/icons/check';
-	import Moon from '@lucide/svelte/icons/moon';
-	import Plus from '@lucide/svelte/icons/plus';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 
-	let { plan = [], list = [], reminder = true, onchange, minutes = null } = $props();
+	let { plan = [], list = [], entries = [], since = null, reminder = true, running = false, onstart, onsave, minutes = null, now = new Date() } = $props();
 
-	const all = $derived(
-		WEEK_ORDER.map((day) => {
-			const entries = dayEntries(plan, day);
-			const e = entries[0] || null;
-			const r = routineFor(e, list);
-			return { day, e, r, more: entries.length - 1, name: e ? r?.name || (e.kind === 'kraft' ? 'Kraft' : 'Ausdauer') : 'Ruhetag', kind: e ? r?.kind || e.kind : '' };
-		})
-	);
-	const rows = $derived(all.filter((x) => x.e));
-	const today = new Date().getDay();
-	// gewählter Tag: anfangs heute (wie der Kalender auf Start)
-	let selDay = $state(today);
-	const sel = $derived(all.find((x) => x.day === selDay));
+	const days = $derived(weekDays({ entries, plan, list, now, since }));
+	let open = $state(null);
 
-	let openDay = $state(null);
-	// `fromAdd`: Sheet aus „Einheit hinzufügen“ – „Ruhetag“ ist dort keine Auswahl (der Tag soll ja Trainingstag werden)
-	let fromAdd = $state(false);
-	const keep = holder();
-	const view = $derived(keep(openDay == null ? null : { ...all.find((x) => x.day === openDay), fromAdd }));
-	const close = () => { openDay = null; fromAdd = false; };
-	function openSel() {
-		fromAdd = !sel.e;
-		openDay = sel.day;
-	}
-	const subOf = (x) => [x.e.time, isOptional(x.e) ? 'Bonus' : 'zählt zum Soll', x.r && minutes ? `ca. ${minutes(x.r)}\u00a0min` : ''].filter(Boolean).join(' · ');
-
-	function apply(entry, text) {
-		const day = view.day;
-		onchange?.(setDay(plan, day, entry), `${WEEKDAYS[day]}: ${text}`);
-	}
-	function pick(r) {
-		if (!r) return apply(null, 'Ruhetag');
-		const time = view.e?.time || '16:00';
-		apply(planEntry(view.day, time, r, r.kind === 'ausdauer'), r.name);
-	}
-	function setTime(time) {
-		if (!view.e || !/^\d{2}:\d{2}$/.test(time) || time === view.e.time) return;
-		apply(planEntry(view.day, time, view.r, isOptional(view.e), view.e), time);
-	}
-	function setCounts(on) {
-		if (!view.e) return;
-		apply(planEntry(view.day, view.e.time, view.r, !on, view.e), on ? 'zählt zum Soll' : 'Bonus');
+	const nameOf = (x) => (x.slot?.routine?.name || (x.planned === 'kraft' ? 'Kraft' : 'Ausdauer'));
+	function aria(x, i) {
+		const wd = WEEKDAYS[(i + 1) % 7];
+		if (!x.slot) return `${x.label} ${x.date} – ${wd}: ${x.kind ? 'erledigt' : 'frei'}`;
+		const state = x.slot.done ? (x.early ? `, schon am ${x.early} erledigt` : ', erledigt') : '';
+		const moved = x.moved ? `, verschoben von ${x.moved}` : '';
+		return `${x.label} ${x.date}, ${nameOf(x)} ${x.slot.entry.time} – ${wd}: ${x.slot.kind === 'kraft' ? 'Kraft' : 'Ausdauer'}, ${x.bonus ? 'Bonus' : 'zählt zum Soll'}${moved}${state}`;
 	}
 </script>
 
 <div class="week card" data-week>
-	<ul class="strip" role="radiogroup" use:radioGroup aria-label="Wochenplan">
-		{#each all as x (x.day)}
-			<li role="none">
-				<button role="radio" class:dayrow={!!x.e} class="dday" class:today={x.day === today} aria-checked={x.day === selDay} data-day={x.day} data-kind={x.kind} onclick={() => (selDay = x.day)} aria-label="{dayShort(x.day)}{x.more > 0 ? ` +${x.more}` : ''} {x.e ? x.e.time : 'Ruhe'} – {WEEKDAYS[x.day]}: {x.e ? `${x.name}${isOptional(x.e) ? ', Bonus' : ''}` : 'Ruhetag'}">
-					<span class="dl">{dayShort(x.day)}</span>
-					<span class="dot" class:rest={!x.e}>{#if x.e}<KindIcon kind={x.kind} size="xs" />{/if}{#if x.more > 0}<span class="more">+{x.more}</span>{/if}</span>
-					<span class="dt">{x.e ? x.e.time : 'Ruhe'}</span>
+	<ul class="strip" aria-label="Diese Woche">
+		{#each days as x, i (x.key)}
+			<li>
+				<button type="button" class="dday" class:today={x.today} class:dayrow={!!x.slot} data-day={(i + 1) % 7} data-kind={x.slot?.kind || ''} data-done={x.slot?.done ? (x.early ? 'early' : 'yes') : null} aria-label={aria(x, i)} onclick={() => (open = i)}>
+					<span class="dl">{x.label} {x.date}</span>
+					<span class="dot" class:rest={!x.slot} class:done={!!x.slot?.done} class:early={!!x.early}>
+						{#if x.slot?.done}<Check aria-hidden="true" />{:else if x.slot}<KindIcon kind={x.slot.kind} size="xs" />{/if}
+						{#if x.moved}<span class="mv" aria-hidden="true"><ArrowRight /></span>{/if}
+					</span>
+					<span class="dt">{x.slot ? x.slot.entry.time : 'frei'}</span>
 				</button>
 			</li>
 		{/each}
 	</ul>
-	{#if sel}
-		<div class="detail" data-detail={sel.day}>
-			<span class="dtx">
-				{#if sel.e}
-					<b>{WEEKDAYS[sel.day]} · {sel.name}</b>
-					<small>{subOf(sel)}</small>
-				{:else}
-					<b>{WEEKDAYS[sel.day]} · Ruhetag</b>
-					<small>{rows.length ? 'Tippe einen anderen Tag an oder plane hier eine Einheit ein.' : 'Noch kein Trainingstag'}</small>
-				{/if}
-			</span>
-			{#if sel.e}
-				<button class="secondary chg" onclick={openSel} aria-label="Ändern: {WEEKDAYS[sel.day]}">Ändern</button>
-			{:else}
-				<button class="secondary chg" onclick={openSel} aria-label="Einheit hinzufügen: {WEEKDAYS[sel.day]}"><Plus aria-hidden="true" />Einheit</button>
-			{/if}
-		</div>
-	{/if}
 </div>
 
-<BottomSheet open={openDay != null} onclose={close} title={view ? WEEKDAYS[view.day] : ''}>
-	{#if view}
-		{#if view.fromAdd && !view.e}
-			<p class="mute addintro">Welche Routine am {WEEKDAYS[view.day]}? Danach Uhrzeit und Soll.</p>
-		{/if}
-		<div class="opts" role="radiogroup" use:radioGroup={{ follow: false }} aria-label="Routine am {WEEKDAYS[view.day]}">
-			{#each list as r (r.id)}
-				<button role="radio" class="opt" aria-checked={view.r?.id === r.id && !!view.e} onclick={() => pick(r)}>
-					<KindIcon kind={r.kind} size="sm" />
-					<span class="otx">{r.name}</span>
-					{#if view.r?.id === r.id && view.e}<Check class="ok" aria-hidden="true" />{/if}
-				</button>
-			{/each}
-			{#if view.e || !view.fromAdd}
-				<button role="radio" class="opt" aria-checked={!view.e} onclick={() => pick(null)}>
-					<span class="restico" aria-hidden="true"><Moon /></span>
-					<span class="otx">Ruhetag</span>
-					{#if !view.e}<Check class="ok" aria-hidden="true" />{/if}
-				</button>
-			{/if}
-		</div>
-		{#if view.e}
-			<label class="trow">Uhrzeit <input type="time" value={view.e.time} onchange={(e) => setTime(e.currentTarget.value)} required /></label>
-			<label class="switchrow">
-				<span><b>Zählt zum Soll</b><small>{isOptional(view.e) ? 'Bonus – zählt nicht zum Soll' : 'Kraft und Ausdauer dieser Routine zählen zum Soll'}</small></span>
-				<input type="checkbox" role="switch" checked={!isOptional(view.e)} class="switch" onchange={(e) => setCounts(e.currentTarget.checked)} />
-			</label>
-		{/if}
-		<p class="foot mute">
-			{#if reminder}Erinnerung nur, wenn an dem Tag noch keine Einheit erfasst ist.{:else}Erinnerungen sind aus – <a href="/einstellungen#mitteilungen">Einstellungen</a>{/if}
-		</p>
-	{/if}
-</BottomSheet>
+<DaySheet open={open != null} onclose={() => (open = null)} day={open} {entries} {plan} {list} {now} {since} {running} {reminder} {onstart} {onsave} {minutes} />
 
 <style>
-	.week { padding: 6px 4px 0; overflow: hidden; }
-	/* Wochenleiste: sieben gleich breite Tage, je ≥ 44 px breit bei 360 px (G) */
+	.week { padding: 6px 4px; overflow: hidden; }
+	/* sieben gleich breite Tage, je ≥ 44 px breit bei 360 px (G) */
 	.strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
 	.dday { width: 100%; min-height: 76px; display: grid; justify-items: center; align-content: center; gap: 5px; padding: 6px 0; border: 1px solid transparent; border-radius: var(--card-radius); background: transparent; font-weight: 400; }
-	/* gewählt getönt wie ChoiceCard (N7): 1 px Rand + 1 px inset, damit nichts springt */
-	.dday[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-	.dl { font-size: var(--fs-xs); font-weight: 600; color: var(--muted-foreground); }
+	.dl { font-size: var(--fs-xs); font-weight: 600; color: var(--muted-foreground); white-space: nowrap; }
 	.dday.today .dl { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
-	.dday[aria-checked='true'] .dl, .dday[aria-checked='true'] .dt { color: var(--primary-ink); }
 	.dot { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; }
 	.dot.rest { border: 1.5px dashed var(--control-border); }
+	.dot.done { background: var(--success-soft); color: var(--success-ink); }
+	.dot.early { background: transparent; border: 1.5px solid var(--success-ink); }
+	.dot :global(svg) { width: 18px; height: 18px; }
+	.mv { position: absolute; right: -6px; top: -4px; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; background: var(--muted); color: var(--foreground); }
+	.mv :global(svg) { width: 12px; height: 12px; }
 	.dt { font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-	.more { position: absolute; right: -6px; top: -4px; padding: 0 4px; border-radius: var(--radius-control); background: var(--muted); font-size: var(--fs-xs); color: var(--foreground); }
-	.detail { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); margin: 6px -4px 0; padding: 8px 12px; border-top: 1px solid var(--border); }
-	.dtx { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.3; }
-	.dtx b { font-size: var(--fs-base); font-weight: 600; }
-	.dtx small { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.chg { flex: none; gap: 4px; }
-	.chg :global(svg) { width: 18px; height: 18px; }
-	.restico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--soft); color: var(--mute); }
-	.restico :global(svg) { width: 18px; height: 18px; }
-	.dayrow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.addintro { margin: 0 0 8px; font-size: var(--fs-md); line-height: 1.4; }
-	.opts { display: grid; gap: 2px; }
-	.opt { justify-content: flex-start; gap: 12px; min-height: 52px; padding: 3px 7px; border: 1px solid transparent; background: transparent; text-align: left; font-weight: 500; font-size: var(--fs-lg); }
-	/* Gewählt getönt wie ChoiceCard (N7, Korrektur B2, B37): 1 px Rand + 1 px inset, damit nichts springt */
-	.opt[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-	.otx { flex: 1; min-width: 0; }
-	.opt :global(.ok) { width: 22px; height: 22px; color: var(--mute); flex: none; }
-	.opt[aria-checked='true'] :global(.ok) { color: var(--primary-ink); }
-	.trow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-weight: 600; }
-	.trow input { width: 140px; }
-	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
-	.switchrow b { display: block; font-size: var(--fs-lg); }
-	.switchrow small { display: block; font-size: var(--fs-sm); color: var(--mute); line-height: 1.4; }
-	.foot { margin: 4px 0 0; }
-	.foot a { color: var(--info-ink); display: inline-flex; min-height: 44px; align-items: center; }
 </style>

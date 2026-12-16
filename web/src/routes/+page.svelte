@@ -1,5 +1,4 @@
 <script>
-	import { radioGroup } from '$lib/radioGroup.js';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto, afterNavigate } from '$app/navigation';
@@ -21,6 +20,7 @@
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import Message from '$lib/Message.svelte';
 	import { live, startSession } from '$lib/live.svelte.js';
+	import { liveState } from '$lib/liveGate.js';
 	import { scheduleUploadCheck } from '$lib/push';
 	import { readProfile } from '$lib/profile';
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
@@ -29,14 +29,16 @@
 	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekSentence, weekStart } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf, adoptPlanGoal } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, planSentence, weekOpenSentence, nextPlanned, weekRings, weekStatus, catchUp, lateToday } from '$lib/today';
-	import { withOnce } from '$lib/schedule';
+	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, catchUp, lateToday, countsFor } from '$lib/today';
+	import DaySheet from '$lib/DaySheet.svelte';
+	import { APP_NAME } from '$lib/brand.js';
+	import { LIVE_BLOCKED } from '$lib/words.js';
+	import { startHints } from '$lib/priority.js';
+	import { routineLabel } from '$lib/routineName.js';
 	import { changePlan } from '$lib/planActions';
 	import { toaster } from '$lib/toast.svelte.js';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import ChoiceCard from '$lib/ChoiceCard.svelte';
-	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-	import { progress, pausedOf, pauseState, shortDay } from '$lib/progressField';
+	import { progress, pausedOf, pauseState, shortDay, weekdayDay, endPause, changePauses, revertPauses } from '$lib/progressField';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
@@ -176,7 +178,7 @@
 	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show, fallback: week && (week.kraftSoll || week.soll) ? weekSentence(week) : '' }));
 	// „Zuletzt“: die jüngste Einheit aus Server + Outbox (auch offline und wartend), eine Zeile (V12 b).
 	const last = $derived(entries.at(-1) || null);
-	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today }));
+	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today, since }));
 	const todayEntry = $derived(todayState.next?.entry || null);
 	const usedBefore = $derived(entries.some((e) => new Date(e.started) < weekStart(today)));
 	// Abends nach dem geplanten Termin (G-W23): Überzeile „geplant 16:00“ und ein Satz, was jetzt noch geht
@@ -191,57 +193,46 @@
 	// Alles Geplante erledigt: „Nochmal starten“ wiederholt die Routine der zuletzt erledigten Einheit. Ohne sie
 	// (ohne Routine nachgetragen, archiviert) kein „Nochmal“: Die Plan-Routine steht dann unter „Weitere Routinen“.
 	const againRoutine = $derived(todayState.next ? null : todayState.done.map((s) => shown.find((t) => t.id === s.done.template)).filter(Boolean).at(-1) || null);
+	// vergessene Einheit (liveGate, M-11): Uhr aus `today` (aktualisiert sich mit der Seite)
+	const liveNow = $derived(liveState(live.s, today));
 	const runningToday = $derived(!!live.s && !!todayRoutine && (live.s.plan?.tplId ? live.s.plan.tplId === todayRoutine.id : live.s.tplKey === todayRoutine.key));
 	const hasToday = $derived(!!todayRoutine || todayState.done.length > 0);
-	// Kopf am Ruhetag (Refresh 7. 12. 2026): „Ruhetag“ und der Satz aus dem Wochenplan, dazu die Karte „Als Nächstes“.
-	const sentence = $derived(setup ? '' : planSentence({ plan, list: shown, now: today, since, entries }));
-	const restDay = $derived(!setup && !hasToday && !!sentence);
+	// Termin-Modell (L-S02): Der heutige Termin ist schon an einem anderen Tag erledigt (vorgezogen) – „Schon erledigt (Do)“
+	// statt STARTEN, Outline „Trotzdem starten“; keine Zahl (die stehen nur in den Ringen).
+	const earlySlot = $derived(setup || todayState.next || todayState.done.length ? null : todayState.early[0] || null);
+	const DAY_SHORT_MO = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+	// Pause (L-S07): statt STARTEN die Karte „Pause bis …“ mit „Pause beenden“; starten bleibt über „Andere Routine starten“
+	const pauseNow = $derived.by(() => { const st = pauseState(prog, today); return st.mode === 'paused' ? st : null; });
+	const pausedHero = $derived(!!pauseNow && !live.s && !setup);
+	// Kopf am Ruhetag (Refresh 7. 12. 2026): „Ruhetag“, dazu die Karte „Als Nächstes“.
+	const restDay = $derived(!setup && !hasToday && !earlySlot && !pausedHero && plan.some(Boolean));
 	const nextUp = $derived(restDay ? nextPlanned({ plan, list: shown, now: today }) : null);
-	// Woche umplanen (Variante B, 8. 12. 2026): ein ausgefallener Krafttag dieser Woche als Zeile in der Wochenkarte,
-	// das Sheet verschiebt ihn nur für diese Woche bzw. lässt ihn aus (`once` im Plan-Eintrag, today.js/schedule.js).
-	const caught = $derived(setup || !statsData ? null : catchUp({ entries, plan, list: shown, now: today, since }));
-	// Ruhetag nach einem ausgefallenen Krafttag mit dem Vorschlag „heute“: eine Aussage statt drei (Kopf „Ruhetag“, Karte
-	// „vorziehen“, Zeile „nachholen“; Prüfung 14. 12. 2026, S2/G-W1). Die Karte bietet dann das Nachholen an.
-	const catchToday = $derived(!!caught?.miss.routine && !hasToday && caught.options[caught.pick]?.key === dayKey(today));
+	// Woche umplanen, jetzt im Tag-Sheet (L-S01/L-T23): ein ausgefallener Termin dieser Woche, der zum Soll zählt (Kraft
+	// und Ausdauer), als Hinweis; das Sheet verschiebt ihn nur für diese Woche bzw. lässt ihn aus (`once`).
+	const caught = $derived(setup || !statsData ? null : catchUp({ entries, plan, list: shown, now: today, since, endurance: true }));
+	// Ruhetag nach einem ausgefallenen Termin mit dem Vorschlag „heute“: eine Aussage statt drei (Prüfung 14. 12. 2026,
+	// S2/G-W1). Die Karte bietet dann das Nachholen an.
+	const catchToday = $derived(!!caught?.miss.routine && !hasToday && !earlySlot && !pausedHero && caught.options[caught.pick]?.key === dayKey(today));
 	const hero = $derived(
-		catchToday
-			? { routine: caught.miss.routine, eyebrow: `Ausgefallen · ${caught.miss.label}`, action: 'Heute nachholen', catchUp: true }
-			: nextUp
-				? { routine: nextUp.routine, eyebrow: `Als Nächstes · ${nextUp.label}`, action: 'Heute vorziehen', catchUp: false }
-				: null
+		pausedHero
+			? null
+			: catchToday
+				? { routine: caught.miss.routine, eyebrow: `Ausgefallen · ${caught.miss.label}`, action: 'Heute nachholen', catchUp: true }
+				: nextUp
+					? { routine: nextUp.routine, eyebrow: `Als Nächstes · ${nextUp.label}`, action: 'Heute machen', catchUp: false }
+					: null
 	);
-	// Am Ruhetag nennt die Karte schon den nächsten Termin: der Kopf sagt dann nur, wie viel in der Woche noch offen ist
-	// (keine zwei „Als Nächstes“, Gegenprüfung 14. 12. 2026)
-	const sub = $derived(hero && !catchToday && sentence.startsWith('Als Nächstes') ? weekOpenSentence({ plan, list: shown, now: today, since, entries }) : sentence);
-	let moveOpen = $state(false);
-	let moveChoice = $state(0);
-	let moveBusy = $state(false);
-	let moveErr = $state('');
-	const keepMove = holder();
-	const moveView = $derived(keepMove(moveOpen ? caught : null));
-	const moveChange = $derived(moveView ? (moveChoice === 'skip' ? { skip: true } : { day: moveView.options[moveChoice]?.day }) : null);
-	const moveDays = $derived(moveView && moveChange ? weekDays({ entries, plan: withOnce(plan, moveView.miss.entry, moveView.week, moveChange), list: shown, now: today, activities, since }) : []);
+	// Kopf (L-T18/L-T19/L-T20/L-T75): nie ein Rest mit Zahlen, nur der nächste Termin bzw. „Diese Woche ist alles erledigt.“;
+	// nennt die Karte „Als Nächstes“ den ersten schon, der Kopf den danach (keine zwei „Als Nächstes“).
+	const sub = $derived(setup ? '' : headLine({ entries, plan, list: shown, now: today, since, week, lead: hasToday || earlySlot || (hero && !hero.catchUp) ? 'Danach' : 'Als Nächstes', skip: hero && !hero.catchUp && !nextUp?.entry?.optional ? 1 : 0 }));
+	// Tag-Sheet (L-S01): Tipp auf einen Tag der Woche, „Umplanen“, „Anderer Tag“ und die Mitteilung „/?umplanen“
+	let dayOpen = $state(null);
+	const ti = $derived((today.getDay() + 6) % 7);
+	const openMove = () => (dayOpen = caught?.miss.slot.i ?? null);
 	const moveToast = toaster();
-	function openMove() {
-		moveChoice = caught?.pick ?? 0;
-		moveErr = '';
-		moveOpen = true;
-	}
-	async function applyMove() {
-		if (!moveView || !moveChange || moveBusy) return;
-		moveBusy = true;
-		moveErr = '';
-		const v = moveView;
-		const text = moveChoice === 'skip' ? `${v.miss.label} diese Woche ausgelassen.` : `${shortLabel(v.miss.name)} ${v.options[moveChoice].when}.`;
-		try {
-			const res = await changePlan(withOnce(plan, v.miss.entry, v.week, moveChange), { prev: plan, templates: catalog.templates, exercises: catalog.exercises });
-			moveOpen = false;
-			moveToast.show(text, () => res.undo().catch(() => {}));
-		} catch {
-			moveErr = online ? 'Speichern hat nicht geklappt. Bitte noch einmal versuchen.' : 'Ohne Netz lässt sich die Woche nicht umplanen.';
-		} finally {
-			moveBusy = false;
-		}
+	async function saveDayPlan(next, text) {
+		const res = await changePlan($state.snapshot(next), { prev: plan, templates: catalog.templates, exercises: catalog.exercises });
+		moveToast.show(text, () => res.undo().catch(() => {}));
 	}
 	// Variante C: Die Mitteilung „Woche umplanen“ öffnet „/?umplanen“. Sobald die Woche bekannt ist, öffnet sich das
 	// Sheet; ist nichts mehr umzuplanen (inzwischen trainiert), bleibt Start ohne Sheet. Der Parameter fällt weg.
@@ -254,9 +245,30 @@
 	$effect(() => {
 		if (!wantMove || !statsData) return;
 		wantMove = false;
-		if (caught && !moveOpen) untrack(openMove);
+		if (caught && dayOpen == null) untrack(openMove);
 	});
-	const shortLabel = (name = '') => { const i = name.lastIndexOf(' · '); return i >= 0 ? name.slice(i + 3) : name; };
+	// Hinweisplatz (L-S27, Muster M-07): nur der erste zutreffende als Karte bzw. Zeile, die übrigen hinter „Noch n Hinweise“
+	const emptyEntry = $derived(entries.find((e) => new Date(e.started) >= weekStart(today) && !countsFor(e)) || null);
+	const welcomeBack = $derived.by(() => {
+		const st = pauseState(prog, today);
+		if (st.mode !== 'wait' && st.mode !== 'free') return false;
+		const last = (prog?.pauses || []).map((p) => p.to).sort().at(-1);
+		const lastSunday = dayKey(new Date(weekStart(today).getTime() - 86400000));
+		return last === lastSunday && !entries.some((e) => new Date(e.started) >= weekStart(today));
+	});
+	const startPlanCard = $derived(!setup && onbV?.state === 'standard' && !onbV?.hide);
+	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', startPlanCard && 'start_plan', welcomeBack && 'welcome_back'].filter(Boolean)));
+	let moreHints = $state(false);
+	const planCount = $derived.by(() => {
+		const k = plan.filter((e) => e && !(typeof e.optional === 'boolean' ? e.optional : e.kind === 'ausdauer') && e.kind === 'kraft').length;
+		const a = plan.filter((e) => e && e.kind === 'ausdauer').length;
+		return [k ? `${k}× Kraft` : '', a ? `${a}× Ausdauer` : ''].filter(Boolean).join(', ');
+	});
+	function stopPause() {
+		const at = new Date();
+		const change = changePauses((p) => endPause(p, at));
+		if (change) moveToast.show(`Pause endet am ${weekdayDay(pauseState(progress.get(), at).current.to)}`, () => revertPauses(change));
+	}
 	let adopted = $state(false);
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
 	const dateLabel = $derived(today.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }));
@@ -517,7 +529,7 @@
 		await finishLogin(res.commit);
 	}
 
-	// „Wenig Zeit?“: Sheet mit Vorschau; der Inhalt bleibt beim Ausblenden stehen.
+	// „Kürzer“: Sheet mit Vorschau; der Inhalt bleibt beim Ausblenden stehen.
 	let budgetFor = $state(null);
 	const keepBudget = holder();
 	const budgetView = $derived(keepBudget(budgetFor));
@@ -582,7 +594,6 @@
 		<div class="login-wrap">
 			<h1 class="brand"><Wordmark mark /></h1>
 			{#if gone}<Message kind="ok" box title="Konto gelöscht" text={gone} class="gone" />{/if}
-			<p class="mute">Schön, dass du da bist. Melde dich an, dann geht’s los.</p>
 			<form class="card login" onsubmit={login} data-unsaved={email || password ? '' : undefined}>
 				<label>E-Mail <input type="email" bind:value={email} autocomplete="username" required /></label>
 				<label>Passwort <input type="password" bind:value={password} autocomplete="current-password" required /></label>
@@ -594,7 +605,7 @@
 			</form>
 			<!-- Registrierung nur mit Einladungscode (Freunde F8, Konzept 3.3) -->
 			<div class="invite-note">
-				<p class="mute">Noch kein Konto? Das gibt es nur mit Einladung – den Code bekommst du von jemandem, der die App schon nutzt.</p>
+				<p class="mute">Noch kein Konto? Den Code bekommst du von jemandem, der {APP_NAME} nutzt.</p>
 				<a class="tl-textbtn" href="/registrieren" data-register>Mit Einladungscode registrieren</a>
 			</div>
 			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
@@ -624,6 +635,9 @@
 				<span class="flex min-w-0 items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Einheit fortsetzen'}</span>
 				<ChevronRight class="size-6" />
 			</Button>
+			<!-- Muster M-11/L-G01: seit über 3 h ohne Eingabe gilt die Einheit als vergessen; beenden geht in der Einheit
+			     (Ende = letzte Eingabe baut B1), Start sagt es statt nur zu sperren -->
+			{#if liveNow === 'forgotten'}<p class="livenote forgotten" data-testid="live-forgotten">Seit über 3 Stunden keine Eingabe. Vergessen? In der Einheit kannst du sie beenden.</p>{/if}
 		{/if}
 
 		{#if setup}
@@ -646,7 +660,33 @@
 
 		<!-- Heute zuerst (Verschlanken V12 b, N16): Erledigt bzw. Heute-Karte direkt unter dem Gruß -->
 		<!-- Nur mit Inhalt: Svelte lässt in einem leeren Zweig Anker und Leerraum stehen, `:empty` griffe dann nie -->
-		{#if hasToday}
+		{#if pausedHero}
+			<!-- Pause (L-S07): statt STARTEN; die Woche bleibt sichtbar, starten geht über „Andere Routine starten“ -->
+			<section class="heute" data-today="paused">
+				<Card.Root class="tpl pause-card gap-3 pb-(--card-pad)" data-state="paused">
+					<Card.Content class="grid gap-2 px-(--card-pad)">
+						<p class="tl-eyebrow">Pause</p>
+						<h3>Pause bis {weekdayDay(pauseNow.current.to)}</h3>
+						<p class="flow">Keine Erinnerungen, die Serie bleibt stehen.</p>
+						{#if pauseNow.canEnd}<Button variant="outline" class="secondary h-11" onclick={stopPause}>Pause beenden</Button>{/if}
+					</Card.Content>
+				</Card.Root>
+			</section>
+		{/if}
+		{#if earlySlot && !pausedHero}
+			<!-- Termin-Modell (L-S02): heute schon an einem anderen Tag erledigt, ohne Zahl (die stehen in den Ringen) -->
+			<section class="heute" data-today="early">
+				<Card.Root class="tpl early-card gap-3 pb-(--card-pad)" data-state="early">
+					<Card.Content class="grid gap-2 px-(--card-pad)">
+						<p class="tl-eyebrow">Heute · {earlySlot.entry.time}</p>
+						<h3><OkText text="Schon erledigt ({DAY_SHORT_MO[earlySlot.doneOn]})" ok /></h3>
+						{#if earlySlot.routine}<p class="flow">{routineLabel(earlySlot.routine.name, { kind: false })}</p>{/if}
+						{#if earlySlot.routine && !live.s}<Button variant="outline" class="secondary h-11" aria-label="Trotzdem starten: {earlySlot.routine.name}" onclick={() => start(earlySlot.routine)}><Play class="size-5" />Trotzdem starten</Button>{/if}
+					</Card.Content>
+				</Card.Root>
+			</section>
+		{/if}
+		{#if hasToday && !(pausedHero && !todayState.done.length)}
 		<section class="heute" data-today={todayRoutine ? 'planned' : 'done'}>
 			{#if todayState.done.length}
 				<Card.Root class="today-done gap-0 py-0" data-state="done">
@@ -669,12 +709,12 @@
 					{#if againRoutine && !live.s}
 						<div class="again">
 							<Button variant="outline" class="h-11 flex-1 text-(length:--fs-base)" aria-label="Nochmal starten: {againRoutine.name}" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
-							<Button variant="outline" size="icon" aria-label="Wenig Zeit für {againRoutine.name}?" onclick={() => (budgetFor = againRoutine)}><Timer class="size-5" aria-hidden="true" /></Button>
+							<Button variant="outline" class="h-11" aria-label="Kürzer: {againRoutine.name} gekürzt starten" onclick={() => (budgetFor = againRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 						</div>
 					{/if}
 				</Card.Root>
 			{/if}
-			{#if todayRoutine}
+			{#if todayRoutine && !pausedHero}
 				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
 				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad)" data-state="planned">
 					<span class="hero-gloss" aria-hidden="true"><i></i></span>
@@ -688,14 +728,15 @@
 							</div>
 						</div>
 						<p class="flow">{flowText(r)}</p>
-						{#if late && !live.s}<p class="flow" data-testid="late-note">{late.note}</p>{/if}
+						{#if late && !live.s}<p class="flow late" data-testid="late-note">{late.note}{' '}<button type="button" class="tl-textbtn" aria-haspopup="dialog" onclick={() => (dayOpen = ti)}>Anderer Tag</button></p>{/if}
 						{#if live.s}
-							<!-- Läuft eine Einheit, ist „fortsetzen“ oben die einzige Hauptaktion: hier nur eine Textzeile (Einfach 3.1) -->
-							<p class="livenote" role="note">{runningToday ? 'Läuft gerade – oben fortsetzen.' : 'Andere Einheit läuft – erst abschließen, dann starten.'}</p>
+							<!-- Läuft eine Einheit, ist „fortsetzen“ oben die einzige Hauptaktion (M-11); läuft genau diese, kein Satz
+							     (Dublette, L-T20), sonst der gemeinsame Satz der Sperre -->
+							{#if !runningToday}<p class="livenote" role="note">{LIVE_BLOCKED}.</p>{/if}
 						{:else}
 							<div class="startrow">
 								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {todayRoutine.name}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
-								<Button variant="outline" class="short size-12 p-0" aria-label="Wenig Zeit?" title="Wenig Zeit?" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" /></Button>
+								<Button variant="outline" class="short h-12" aria-label="Kürzer: {todayRoutine.name} gekürzt starten" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 							</div>
 						{/if}
 					</Card.Content>
@@ -729,31 +770,64 @@
 						{#if !live.s}
 							<div class="startrow">
 								<Button variant="outline" class="secondary flex-1" aria-label="{hero.action}: {hero.routine.name}" onclick={() => start(hero.routine)}><Play class="size-5" />{hero.action}</Button>
-								<Button variant="outline" class="short size-11 p-0" aria-label="Wenig Zeit?" title="Wenig Zeit?" onclick={() => (budgetFor = hero.routine)}><Timer class="size-5" aria-hidden="true" /></Button>
+								<Button variant="outline" class="short h-11" aria-label="Kürzer: {hero.routine.name} gekürzt starten" onclick={() => (budgetFor = hero.routine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 							</div>
 						{/if}
 						{#if hero.catchUp}
 							<button type="button" class="tl-textbtn other-day" aria-haspopup="dialog" onclick={openMove}>Anderer Tag oder auslassen</button>
+						{:else}
+							<button type="button" class="tl-textbtn other-day" aria-haspopup="dialog" onclick={() => (dayOpen = ti)}>Anderer Tag</button>
 						{/if}
 					</Card.Content>
 				</Card.Root>
 			</section>
 		{/if}
 
-		<!-- Woche: Kalender und eine Satzzeile statt Kacheln; die ganze Karte führt zur Auswertung (V12 b, N16) -->
+		<!-- Hinweisplatz (L-S27, M-07): genau ein Hinweis, weitere hinter „Noch n Hinweise“ -->
+		{#if hints.first}
+			<div class="hints" data-testid="start-hints" data-first={hints.first}>
+				{@render hint(hints.first)}
+				{#if hints.rest.length}
+					<button type="button" class="tl-textbtn morehints" aria-expanded={moreHints} onclick={() => (moreHints = !moreHints)}>{moreHints ? 'Weniger Hinweise' : hints.moreText}</button>
+					{#if moreHints}{#each hints.rest as k (k)}{@render hint(k)}{/each}{/if}
+				{/if}
+			</div>
+		{/if}
+		{#snippet hint(k)}
+			{#if k === 'empty_session'}
+				<a class="hintrow card" href={entryHref(emptyEntry)} data-hint="empty_session">
+					<span class="ctx"><b>Einheit ohne Sätze vom {['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(emptyEntry.started).getDay()]}</b><small>Sie zählt für keinen Termin.</small></span>
+					<span class="cgo">Löschen</span><ChevronRight class="cchev" aria-hidden="true" />
+				</a>
+			{:else if k === 'missed'}
+				<button type="button" class="hintrow card" data-testid="catch-up" data-hint="missed" aria-haspopup="dialog" onclick={openMove}>
+					<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>„{routineLabel(caught.miss.name, { kind: false })}“ noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
+					<span class="cgo">Umplanen</span><ChevronRight class="cchev" aria-hidden="true" />
+				</button>
+			{:else if k === 'start_plan'}
+				<div class="hintrow card col" data-hint="start_plan">
+					<span class="ctx"><b>Dein Startplan steht</b><small>{planCount ? `${planCount}. ` : ''}In 2 Minuten an dich anpassen.</small></span>
+					<Button href="/willkommen" variant="outline" class="secondary h-11">Plan anpassen</Button>
+				</div>
+			{:else if k === 'welcome_back'}
+				<div class="hintrow card" data-hint="welcome_back"><span class="ctx"><b>Willkommen zurück</b><small>Die Pause ist vorbei.</small></span></div>
+			{/if}
+		{/snippet}
+
+		<!-- Woche: Kalender und eine Satzzeile statt Kacheln; der Titel führt in den Verlauf, die Tage ins Tag-Sheet (L-S01) -->
 		<Card.Root class="week gap-3 py-(--card-pad)" aria-labelledby="week-title" data-week={week?.key}>
 			<Card.Header class="whead px-(--card-pad)">
-				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/verlauf">Diese Woche<span class="sr-only">{' – Details'}</span></a></h2></Card.Title>
-				<Card.Action class="wact">
-					<ChevronRight class="wchev" aria-hidden="true" />
-				</Card.Action>
+				<!-- Titel führt in den Verlauf, die Tage öffnen das Tag-Sheet (L-S01): kein gestreckter Link mehr über die Karte -->
+				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/verlauf">Diese Woche<ChevronRight class="wchev" aria-hidden="true" /><span class="sr-only">{' – Verlauf'}</span></a></h2></Card.Title>
 			</Card.Header>
 			<Card.Content class="grid gap-3 px-(--card-pad)">
 				<ol class="days" aria-label="Trainingstage dieser Woche">
-					{#each days as d (d.label)}
-						<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-before={d.before ? '' : undefined} title={d.plan || undefined} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}{d.outside ? `, ${outsideText(d.outside)}` : ''}">
-							<span class="dl">{d.label}</span>
-							<span class="dm" aria-hidden="true">{#if d.kind}<Check class="size-4" strokeWidth={3} />{:else}{d.date}{/if}{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}</span>
+					{#each days as d, i (d.label)}
+						<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-before={d.before ? '' : undefined} data-early={d.early ? '' : undefined}>
+							<button type="button" class="dbtn" aria-haspopup="dialog" onclick={() => (dayOpen = i)} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} erledigt` : d.early ? `: schon am ${d.early} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}{d.moved ? `, verschoben von ${d.moved}` : ''}{d.outside ? `, ${outsideText(d.outside)}` : ''}">
+								<span class="dl">{d.label}</span>
+								<span class="dm" aria-hidden="true">{#if d.kind || d.early}<Check class="size-4" strokeWidth={3} />{:else}{d.date}{/if}{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}</span>
+							</button>
 						</li>
 					{/each}
 				</ol>
@@ -768,7 +842,7 @@
 				{/if}
 				{#if fresh}
 					<!-- steht der Plan schon als Satz im Kopf, nicht noch einmal (Ebene 1, Regel 8) -->
-					{#if pline && !sentence}<p class="wline" data-testid="week-line">{pline}</p>{/if}
+					{#if pline && !sub && !restDay}<p class="wline" data-testid="week-line">{pline}</p>{/if}
 				{:else if rings}
 					<!-- Ringe (Variante C): außen Kraft, innen Ausdauer, in der Mitte die Serie; daneben Werte und ein Satz -->
 					<div class="wrings">
@@ -780,13 +854,7 @@
 						</div>
 					</div>
 				{/if}
-				{#if caught && !catchToday}
-					<!-- Woche umplanen (Variante B): ein Vorschlag, keine Pflicht; über dem gestreckten Link der Karte -->
-					<button type="button" class="catchup" data-testid="catch-up" aria-haspopup="dialog" onclick={openMove}>
-						<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>{shortLabel(caught.miss.name)} noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
-						<span class="cgo">Umplanen</span><ChevronRight class="cchev" aria-hidden="true" />
-					</button>
-				{/if}
+
 			</Card.Content>
 		</Card.Root>
 
@@ -905,42 +973,12 @@
 	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 </main>
 
-<BottomSheet open={moveOpen} onclose={() => (moveOpen = false)} title="Woche umplanen">
-	{#if moveView}
-		<div class="msheet" data-testid="move-sheet">
-			<p class="mlead">{moveView.miss.label} ist ausgefallen. Wann passt „{moveView.miss.name.replace(/ · /g, '\u00a0· ')}“ noch?</p>
-			<ol class="days mstrip" aria-label="Diese Woche danach">
-				{#each moveDays as d (d.label)}
-					<li class:today={d.today} data-kind={d.kind} data-planned={d.planned} data-before={d.before ? '' : undefined} data-moved={moveChange?.day !== undefined && d.key === moveView.options[moveChoice]?.key ? '' : undefined} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}">
-						<span class="dl">{d.label}</span>
-						<span class="dm" aria-hidden="true">{#if d.kind}<Check class="size-4" strokeWidth={3} />{:else}{d.date}{/if}</span>
-					</li>
-				{/each}
-			</ol>
-			<div class="mopts" role="radiogroup" use:radioGroup aria-label="Wann nachholen?">
-				{#each moveView.options as o, i (o.key)}
-					<ChoiceCard title={o.label} hint={o.text} checked={moveChoice === i} onclick={() => (moveChoice = i)}>
-						{#if o.pick}<span class="mtag">Vorschlag</span>{/if}
-					</ChoiceCard>
-				{/each}
-				<ChoiceCard title="Diese Woche auslassen" hint={moveView.skipText} checked={moveChoice === 'skip'} onclick={() => (moveChoice = 'skip')} />
-			</div>
-			<p class="mnote"><RotateCcw class="size-4" aria-hidden="true" />Gilt nur diese Woche. Dein Wochenplan bleibt, wie er ist.</p>
-			<!-- Doch trainiert, nur nicht erfasst: Nachtragen mit Routine und Zeit dieses Tags (UX-Prüfung G-W12) -->
-			<a class="tl-textbtn mlate" href="/einheiten/bearbeiten?neu&tag={dayKey(moveView.miss.date)}" onclick={() => (moveOpen = false)}>Doch trainiert? {moveView.miss.label} nachtragen</a>
-			{#if moveErr}<Message kind="error">{moveErr}</Message>{/if}
-			<div class="mbar">
-				{#if !online}<p class="mnote">Nur mit Netz.</p>{/if}
-				<button type="button" class="primary" disabled={!online || moveBusy} onclick={applyMove}>Nur diese Woche übernehmen</button>
-			</div>
-		</div>
-	{/if}
-</BottomSheet>
+<DaySheet open={dayOpen != null} onclose={() => (dayOpen = null)} day={dayOpen} {entries} {plan} list={shown} now={today} {since} running={!!live.s} reminder={readNotify(user?.notify).reminder} onstart={(r) => { dayOpen = null; start(r); }} onsave={saveDayPlan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} />
 <UndoToast toast={moveToast.current} onundo={() => moveToast.undo()} />
 
 <BottomSheet open={quickOpen} onclose={() => (quickOpen = false)} title="Schnellzugriff anpassen">
 	<div class="qsheet">
-		<p class="mute">Was auf der Startseite steht. Höchstens {QUICK_MAX === 3 ? 'drei' : QUICK_MAX}.</p>
+		<p class="mute">Höchstens {QUICK_MAX === 3 ? 'drei' : QUICK_MAX}.</p>
 		<div class="tl-acc qlist">
 			{#each qOptions as o (o.key)}
 				{@const on = quickSel.includes(o.key)}
@@ -984,15 +1022,20 @@
 	:global(.week) { margin-top: var(--section-gap); position: relative; }
 	/* Die ganze Karte ist der Link zur Auswertung (gestreckter Link über den Titel, V12 b) */
 	/* Trefferfläche des Links selbst ≥ 44 px, ohne die Kopfzeile zu vergrößern */
-	.wlink { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; color: inherit; text-decoration: none; }
-	.wlink::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
-	.wlink:focus-visible { outline: none; }
-	:global(.week:has(.wlink:focus-visible)) { outline: 3px solid var(--ring); outline-offset: 2px; }
-	:global(.week:has(.wlink:active)) { background: var(--soft); }
-	:global(.wact) { display: flex; align-items: center; gap: 4px; }
+	.wlink { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -12px 0; color: inherit; text-decoration: none; }
+	/* Tage als Knöpfe (L-S01): 44 px breit bei 360 px nicht möglich ohne Lücke, deshalb ganze Spalte als Fläche */
+	.dbtn { width: 100%; min-height: 56px; display: grid; gap: 6px; justify-items: center; align-content: center; padding: 2px 0; border: 0; background: transparent; color: inherit; font: inherit; }
+	.days li[data-early] .dm { background: transparent; border: 2px solid var(--success-ink); color: var(--success-ink); }
+	.hints { display: grid; gap: 8px; margin-top: 12px; }
+	.hintrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--foreground); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+	.hintrow.col { display: grid; cursor: default; }
+	.hintrow :global(.cchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.morehints { justify-self: start; min-height: 44px; }
+	.late .tl-textbtn { display: inline-flex; min-height: 44px; align-items: center; }
 	:global(.whead > [data-slot='card-title']) { min-width: max-content; white-space: nowrap; }
 	:global(.wchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+	/* Tage sind Knöpfe zum Tag-Sheet (L-S01): ohne Lücke und etwas in den Kartenrand, damit jeder auch bei 360 px ≥ 44 px breit ist */
+	.days { list-style: none; margin: 0 calc(-1 * min(12px, var(--card-pad))); padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; text-align: center; }
 	.days li { display: grid; gap: 6px; justify-items: center; }
 	.dlegend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: -4px 0 0; font-size: var(--fs-xs); color: var(--muted-foreground); }
 	.lg { display: inline-flex; align-items: center; gap: 5px; }
@@ -1022,25 +1065,11 @@
 	.wrings .wline [data-part='kraft'] { color: var(--primary-ink); }
 	.wrings .wline [data-part='zone2'] { color: var(--info-ink); }
 	.wstat { margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); }
-	.catchup { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; width: auto; min-height: var(--row-min-sub); margin: 0 calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); padding: 8px var(--card-pad); border: 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--card-radius) var(--card-radius); background: var(--muted); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
-	.catchup:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px; }
 	.ctx { flex: 1; display: grid; gap: 2px; min-width: 0; }
 	.ctx b { font-size: var(--fs-base); }
 	.ctx small { font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); }
 	.cgo { font-size: var(--fs-md); font-weight: 600; color: var(--primary-ink); }
-	.catchup :global(.cchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	.msheet { display: grid; gap: 14px; }
-	.mlead { margin: 0; font-size: var(--fs-base); line-height: 1.45; }
-	.mstrip { margin: 2px 0; }
-	.days.mstrip li[data-moved][data-planned] .dm { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
-	.mopts { display: grid; gap: 8px; }
-	.mtag { justify-self: start; margin-top: 4px; padding: 2px 6px; border-radius: var(--chip-radius); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 700; }
-	.mnote { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--mute); }
-	.mlate { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; }
-	.mnote :global(svg) { flex: none; margin-top: 1px; }
 	/* Hauptaktion fest unten im Sheet (Ebene 2), wie .pbar */
-	.mbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 8px; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
-	.mbar .primary { width: 100%; }
 	.nw { white-space: nowrap; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
 	.otherrow { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 8px var(--card-pad); color: var(--ink); text-decoration: none; }
@@ -1071,6 +1100,7 @@
 	.exs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 	.exs li { font-size: var(--fs-sm); line-height: 1.3; padding: 4px 8px; border-radius: var(--chip-radius); background: var(--muted); color: var(--foreground); }
 	.livenote { margin: 0; font-size: var(--fs-base); color: var(--mute); }
+	.livenote.forgotten { margin-top: 8px; }
 	/* Zeilen und Zeilengruppen (Gewicht, Weitere Routinen, Zuletzt) sind keine Karten (Ebene 1, Regel 3), sie sehen
 	   nur so begrenzt aus wie die Akkordeon-Gruppen der Einstellungen */
 	.rowbox { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }

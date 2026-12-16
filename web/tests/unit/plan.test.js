@@ -346,7 +346,7 @@ test('planEntry ohne Routine behält Art und Verweis des bisherigen Eintrags', a
 	// mit Routine wie bisher
 	assert.equal(entryOf(3, '08:00', { id: 'r1', kind: 'kraft' }, false, old).kind, 'kraft');
 	assert.equal(entryOf(3, '08:00', { id: 'r1', kind: 'kraft' }, false, old).routine, 'r1');
-	const src = (await import('node:fs')).readFileSync(new URL('../../src/lib/WeekPlan.svelte', import.meta.url), 'utf8');
-	assert.match(src, /planEntry\(view\.day, time, view\.r, isOptional\(view\.e\), view\.e\)/);
-	assert.match(src, /planEntry\(view\.day, view\.e\.time, view\.r, !on, view\.e\)/);
+	// Tag-Sheet (L-S04): ohne Routine bleibt der bisherige Eintrag die Vorlage (Art und Verweis)
+	const src = (await import('node:fs')).readFileSync(new URL('../../src/lib/DaySheet.svelte', import.meta.url), 'utf8');
+	assert.match(src, /planEntry\(wd, form\.time, null, !form\.counts, base\)/);
 });

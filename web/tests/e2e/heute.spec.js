@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, presetRoutines, presetSessions, presetNewAccount } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetSessions, presetNewAccount, startRoutine } from '../helpers/mock-api.js';
 import { weekdayIn } from '../helpers/clock.js';
 
 // Heute-Karte „erledigt“ (Paket heute-erledigt, vorgezogen aus E3): geplante Einheit schon absolviert, aus
@@ -52,16 +52,16 @@ for (const scheme of ['light', 'dark']) {
 		await expect(page.locator('.today-card')).toHaveCount(0); // kein „Heute geplant“ mit „Starten“
 		await expect(page.getByRole('button', { name: `Starten: ${NAME}`, exact: true })).toHaveCount(0);
 		await expect(card.getByRole('button', { name: `Nochmal starten: ${NAME}` })).toBeVisible();
-		await expect(card.getByRole('button', { name: `Wenig Zeit für ${NAME}?` })).toBeVisible();
+		await expect(card.getByRole('button', { name: `Kürzer: ${NAME} gekürzt starten` })).toBeVisible();
 		// Kalender: derselbe Tag ist erledigt
 		await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
 		// die anderen Routinen startet der Tab „Plan“; auf Start nur die Zeile dorthin (Refresh 7. 12., Variante B)
 		await expect(page.getByTestId('other-routine')).toContainText('Andere Routine starten');
-		await expect(page.getByRole('button', { name: 'Mittwoch · Ausdauer starten' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: /^Starten: Mittwoch · Ausdauer/ })).toHaveCount(0);
 		await layoutOk(page, 390);
 		await layoutOk(page, 360);
 		// Timer-Knopf wie sein Nachbar: Outline (gleiche Füllung in hell und dunkel), Icon 20 px wie unter „Weitere Routinen“
-		const [again, timer] = await Promise.all([card.getByRole('button', { name: `Nochmal starten: ${NAME}` }), card.getByRole('button', { name: `Wenig Zeit für ${NAME}?` })].map((l) => l.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopColor, icon: el.querySelector('svg').getBoundingClientRect().height }))));
+		const [again, timer] = await Promise.all([card.getByRole('button', { name: `Nochmal starten: ${NAME}` }), card.getByRole('button', { name: `Kürzer: ${NAME} gekürzt starten` })].map((l) => l.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopColor, icon: el.querySelector('svg').getBoundingClientRect().height }))));
 		expect(timer.bg).toBe(again.bg);
 		expect(timer.border).toBe(again.border);
 		expect(timer.icon).toBe(20);
@@ -117,8 +117,8 @@ for (const scheme of ['light', 'dark']) {
 	});
 }
 
-test('Andere Art erledigt den Tag nicht; gestern zählt nicht', async ({ page }) => {
-	const yesterday = new Date(Date.now() - 36 * 3600000).toISOString();
+test('Andere Art erledigt den Tag nicht; letzte Woche zählt nicht', async ({ page }) => {
+	const yesterday = new Date(Date.now() - 8 * 86400000).toISOString(); // Termin-Modell: in derselben Woche wäre der Tag vorgezogen
 	await mockApi(page, { preset: preset([
 		{ started: justNow(), kind: 'ausdauer', title: 'Mittwoch · Ausdauer', template: 'own_mi', duration_min: 30, cardio: [{ phase: 'ausdauer', role: 'main', minutes: 30 }] },
 		{ started: yesterday, kind: 'kraft', title: NAME, template: 'own_gk', duration_min: 60 }
@@ -138,14 +138,14 @@ test('Laufende Einheit der heutigen Routine: Karte nur mit Textzeile, „fortset
 	await expect(page.locator('.today-done')).toHaveCount(0);
 	const card = page.locator('.today-card');
 	// Läuft eine Einheit, ist „fortsetzen“ oben die einzige Hauptaktion; die Karte zeigt nur eine Textzeile (Einfach 3.1)
-	await expect(card.locator('.livenote')).toHaveText('Läuft gerade – oben fortsetzen.');
+	await expect(card.locator('.livenote')).toHaveCount(0); // Dublette zu „Einheit fortsetzen“ oben (L-T20)
 	await expect(card.getByRole('button')).toHaveCount(0);
 	await expect(card.getByRole('link')).toHaveCount(0);
 	const resume = page.getByRole('link', { name: 'Einheit fortsetzen' });
 	await expect(resume).toBeVisible();
 	// Im Tab „Plan“ sind die Start-Knöpfe gesperrt, solange eine Einheit läuft
 	await page.locator('nav a[href="/plan"]').first().click();
-	await expect(page.locator('#routinen').getByRole('button', { name: 'Mittwoch · Ausdauer starten' })).toBeDisabled();
+	await expect(page.locator('#routinen').getByRole('button', { name: /^Starten: Mittwoch · Ausdauer/ })).toBeDisabled();
 	await page.locator('nav a[href="/"]').first().click();
 	for (const width of [390, 360]) {
 		await page.setViewportSize({ width, height: 844 });
@@ -169,10 +169,10 @@ test('Ohne Routine nachgetragen: kein „Nochmal starten“; die Plan-Routine st
 	await expect(other).toContainText(/\d+ Routinen · im Tab „Plan“/);
 	await other.click();
 	await expect(page).toHaveURL(/\/plan#routinen$/);
-	const go = page.locator('#routinen').getByRole('button', { name: `${NAME} starten`, exact: true });
+	const go = page.locator('#routinen').getByRole('button', { name: `Starten: ${NAME}`, exact: true });
 	for (const width of [390, 360]) {
 		await page.setViewportSize({ width, height: 844 });
-		await expect(go.getByText('Starten')).toHaveCount(0);
+		await expect(go).toHaveText('Starten'); // mit Wort statt nur ▷ (L-S13)
 		const box = await go.boundingBox();
 		expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
 		const look = await go.evaluate((el) => {
@@ -181,7 +181,6 @@ test('Ohne Routine nachgetragen: kein „Nochmal starten“; die Plan-Routine st
 			probe.remove(); return out;
 		});
 		expect(look.bg).not.toBe(look.primary);
-		expect(look.border).toBe(look.control);
 	}
 	await go.click();
 	await expect(page).toHaveURL(/\/einheit$/);
@@ -190,17 +189,18 @@ test('Ohne Routine nachgetragen: kein „Nochmal starten“; die Plan-Routine st
 // Startseite E3 neu (Verschlanken V12 b, N16): Heute zuerst, Woche als Kalender mit Satzzeile (ganze Karte → Auswertung),
 // Gewicht als eine Zeile, Andere Routine starten, „Zuletzt“ als eine Zeile; Sync-Status nur offline bzw. solange etwas wartet.
 test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile, Woche führt zur Auswertung', async ({ page, context }) => {
-	const yesterday = new Date(Date.now() - 30 * 3600000).toISOString();
+	const yesterday = new Date(Date.now() - 8 * 86400000).toISOString(); // letzte Woche: erledigt den heutigen Termin nicht vorab
 	await mockApi(page, { preset: preset([{ started: yesterday, kind: 'kraft', title: NAME, template: 'own_gk', duration_min: 64, sets_planned: 14, shoulder: 2, rpe: 7, sets: [{ key: 'bp', kg: 40, reps: 12 }], cardio: [{ phase: 'ausdauer', role: 'main', minutes: 20 }] }]) });
 	await login(page);
 	const hero = page.locator('.today-card');
 	await expect(hero).toBeVisible();
-	// Ablauf als Textzeile statt Chips, „Starten“ und daneben der Timer-Knopf 48 × 48
+	// Ablauf als Textzeile statt Chips, „Starten“ und daneben der Outline-Knopf „Kürzer“ mit Wort (L-S13), 48 hoch
 	await expect(hero.locator('.flow:not([data-testid=late-note])')).toHaveText(/^Aufwärmen · .+ · Ausdauer$/); // abends steht zusätzlich die Spät-Zeile (U4)
 	await expect(hero.locator('.flow li')).toHaveCount(0);
-	const timer = hero.getByRole('button', { name: 'Wenig Zeit?' });
+	const timer = hero.getByRole('button', { name: /^Kürzer:/ });
 	const tb = await timer.boundingBox();
-	expect([Math.round(tb.width), Math.round(tb.height)]).toEqual([48, 48]);
+	expect(Math.round(tb.height)).toBe(48);
+	await expect(timer).toHaveText('Kürzer');
 	const sb = await hero.getByRole('button', { name: `Starten: ${NAME}` }).boundingBox();
 	expect(Math.round(sb.height)).toBe(48);
 	expect(Math.abs(sb.y - tb.y)).toBeLessThan(1);
@@ -250,12 +250,12 @@ test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect(page.getByTestId('offline-bar')).toHaveCount(0);
 	await expect(page.locator('.sync')).toHaveCount(0);
-	// Woche: die ganze Karte führt zur Auswertung (gestreckter Link), Treffer auch mitten im Kalender
+	// Woche: der Titel „Diese Woche ›“ führt in den Verlauf; die Tage sind Knöpfe zum Tag-Sheet (L-S01), deshalb kein
+	// gestreckter Link mehr über die ganze Karte
 	const week = page.locator('[data-slot=card].week');
-	// eigener Name, damit der Tab „Auswertung“ eindeutig bleibt
-	await expect(week.getByRole('link', { name: 'Diese Woche – Details' })).toHaveAttribute('href', '/verlauf');
-	const wb = await week.boundingBox();
-	await page.mouse.click(wb.x + wb.width / 2, wb.y + wb.height - 12);
+	const wlink = week.getByRole('link', { name: 'Diese Woche – Verlauf' });
+	await expect(wlink).toHaveAttribute('href', '/verlauf');
+	await wlink.click();
 	await expect(page).toHaveURL(/\/verlauf$/);
 	await page.goBack();
 	await last.getByRole('link').click();
@@ -363,7 +363,10 @@ test('Abends nach der Planzeit (G-W23): Überzeile „geplant“ und ein Satz, w
 	await login(page);
 	const card = page.locator('.today-card');
 	await expect(card.locator('.tl-eyebrow')).toHaveText('Heute · geplant 16:00');
-	await expect(card.getByTestId('late-note')).toHaveText('Schaffst du es heute noch? Sonst kannst du die Einheit morgen auf einen anderen Tag legen.');
+	await expect(card.getByTestId('late-note')).toHaveText('Heute nicht mehr? Anderer Tag');
+	await card.getByTestId('late-note').getByRole('button', { name: 'Anderer Tag' }).click(); // L-S01: öffnet das Tag-Sheet für heute
+	await expect(page.getByRole('dialog', { name: /^Montag, / })).toBeVisible();
+	await page.keyboard.press('Escape');
 	await expect(card.getByRole('button', { name: `Starten: ${NAME}` })).toBeVisible();
 });
 
@@ -377,4 +380,39 @@ test('Legende und leerer Ring nur, solange sie etwas erklären (S29)', async ({ 
 	await expect(page.getByTestId('week-line')).toBeVisible();
 	await expect(page.locator('.dlegend')).toHaveCount(0);
 	await expect(page.locator('.week .wring')).toHaveCount(0); // diese Woche noch kein Wert und keine Serie
+});
+
+// Termin-Modell (L-S02): am Donnerstag vorgezogen – Freitag zeigt „Schon erledigt (Do)“ und „Trotzdem starten“ statt STARTEN
+test('Vorgezogen: Freitag „Schon erledigt (Do)“, kein STARTEN, Kalender mit hellem Haken', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-12-11T09:00:00Z'));
+	const p = presetRoutines();
+	p.user.notify = { plan: [{ day: 5, time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }] };
+	await mockApi(page, { preset: { ...p, ...presetSessions([{ started: '2026-12-10T16:00:00Z', kind: 'kraft', title: NAME, template: 'own_gk', duration_min: 50, sets: [{ key: 'bp', kg: 40, reps: 12 }] }]) } });
+	await login(page);
+	const card = page.locator('.early-card');
+	await expect(card).toContainText('Schon erledigt (Do)');
+	await expect(card).not.toContainText('2/2');
+	await expect(page.getByRole('button', { name: `Starten: ${NAME}`, exact: true })).toHaveCount(0);
+	await expect(card.getByRole('button', { name: `Trotzdem starten: ${NAME}` })).toBeVisible();
+	await expect(page.locator('ol.days li').nth(4)).toHaveAttribute('data-early', '');
+	await expect(page.locator('ol.days li').nth(3)).toHaveAttribute('data-kind', 'kraft');
+	// Tag-Sheet des Freitags erklärt es
+	await page.locator('ol.days li').nth(4).getByRole('button').click();
+	await expect(page.getByTestId('day-done')).toHaveText('Erledigt am Donnerstag');
+});
+
+// Muster M-11 (liveGate): seit über 3 h ohne Eingabe sagt Start, dass die Einheit vergessen sein könnte
+test('Vergessene Einheit: Start nennt sie und wo man sie beendet', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await login(page);
+	await startRoutine(page);
+	await expect(page).toHaveURL(/\/einheit$/);
+	await page.evaluate(() => {
+		const s = JSON.parse(localStorage.getItem('tl-live'));
+		s.startedAt = new Date(Date.now() - 5 * 3600e3).toISOString();
+		s.plan = { ...(s.plan || {}), minutes: 60 };
+		localStorage.setItem('tl-live', JSON.stringify(s));
+	});
+	await page.goto('/');
+	await expect(page.getByTestId('live-forgotten')).toHaveText('Seit über 3 Stunden keine Eingabe. Vergessen? In der Einheit kannst du sie beenden.');
 });

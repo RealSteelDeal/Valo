@@ -190,9 +190,10 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	assert.ok(tinted(body(rir, ".rgrid button[aria-checked='true']")), 'RIR');
 	assert.ok(tinted(body(rir, ".fail[aria-pressed='true']"), 'destructive'), 'Versagen');
 	assert.ok(tinted(body(styleOf(read('src/routes/einheiten/bearbeiten/+page.svelte')), ".rpegrid button[aria-checked='true']")), 'Anstrengung beim Bearbeiten');
-	assert.ok(tinted(body(styleOf(read('src/lib/WeekPlan.svelte')), ".opt[aria-checked='true']")), 'Routine im Wochenplan-Sheet (B37)');
+	assert.ok(tinted(body(styleOf(read('src/lib/DaySheet.svelte')), ".opt[aria-checked='true']")), 'Routine im Tag-Sheet (B37)');
+	assert.ok(tinted(body(styleOf(read('src/lib/DaySheet.svelte')), ".dchip[aria-checked='true']")), 'Tageschip im Tag-Sheet');
 	// Häkchen bzw. Auswahlmarke: erledigte Tage und erfasste Sätze tragen ein Häkchen, Mehrfach-Chips ebenso
-	assert.match(read('src/routes/+page.svelte'), /\{#if d\.kind\}<Check /);
+	assert.match(read('src/routes/+page.svelte'), /\{#if d\.kind \|\| d\.early\}<Check /);
 	assert.match(read('src/routes/einheit/+page.svelte'), /\{:else if x\}<Check class="setok"/);
 	assert.match(read('src/lib/Chip.svelte'), /\{#if check && on\}<Check/);
 	// Prüfung S2: ein erledigter Tag bleibt durchgezogen, auch wenn er geplant war (geplant = gestrichelt)
