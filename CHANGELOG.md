@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 17. 12. 2026
+
+- **Kopf der Mails als Bild:** Zeichen und Wortmarke VALO stehen jetzt als ein Bild im Kopf der Mails, in der echten Schrift der Marke. Vorher stand „VALO“ als Text dort, und manche Postfächer setzten es in die Vorschauzeile („Dein Code gilt 3 Minuten. VALO Hallo, …“). Protokoll `docs/protokoll/2026-12-14-mails.md` (Nachtrag 17. 12.).
+
 ## 16. 12. 2026
 
 - **Übungsbilder für vier Lücken:** Brustpresse Maschine, Rückenstrecker-Maschine, Beinbeuger-Dehnung im Sitzen und Crunch (Maschine) zeigen in der Übungshilfe jetzt eine Strichzeichnung (Open Exercise Art, Workout Guide, Everkinetic; CC BY-SA 4.0). Die Brustpresse passt genau, die anderen drei stehen mit einem Hinweis zur Abweichung da (z. B. „Abgebildet sitzend am Kabelzug statt an der Bauchmaschine.“). Nachweise auf der Seite „Bildnachweise“ und in `LICENSES.md`; ohne Bild bleiben 7 Übungen.

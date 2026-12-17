@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { ICONS, APP_ICON_1024, SPLASH, splashFile, splashLinks, ICON_BG, APP_NAME as ASSET_NAME, MARK_BOX, inSafeZone } from '../../scripts/brand/assets.mjs';
+import { ICONS, APP_ICON_1024, SPLASH, splashFile, splashLinks, ICON_BG, APP_NAME as ASSET_NAME, MARK_BOX, inSafeZone, MAIL_HEAD } from '../../scripts/brand/assets.mjs';
 import { decodePng, encodePng, pixel, encodeIco } from '../../scripts/brand/png.mjs';
 import { APP_NAME, NATIVE_APP_NAME } from '../../src/lib/brand.js';
 import { precacheFiles } from '../../src/lib/swCache.js';
@@ -131,7 +131,15 @@ test('Startbilder: je Gerät ein Bild in Pixelgröße, Links in app.html, nicht 
 	const markW = right - left + 1, want = 0.3 * img.width;
 	assert.ok(Math.abs(markW - want) <= want * 0.12, `Zeichenbreite ${markW} statt etwa ${want}`);
 	assert.ok(Math.abs((left + right) / 2 - img.width / 2) <= 2, 'mittig');
-	assert.deepEqual(precacheFiles(['/icon-192.png', '/splash/splash-1170x2532.png', '/media/bp/1.svg', '/favicon.ico']), ['/icon-192.png', '/favicon.ico']);
+	assert.deepEqual(precacheFiles(['/icon-192.png', '/splash/splash-1170x2532.png', '/media/bp/1.svg', '/mail/kopf.png', '/favicon.ico']), ['/icon-192.png', '/favicon.ico']);
+});
+
+test('Kopf der Mails: Zeichen und Wortmarke als Bild, doppelt scharf, auf Studio dunkel, Größe wie in mails.go', () => {
+	const { width, height } = head(join('static', MAIL_HEAD.file));
+	assert.deepEqual([width, height], [MAIL_HEAD.w * 2, MAIL_HEAD.h * 2]);
+	const img = png(join('static', MAIL_HEAD.file));
+	assert.ok(near(pixel(img, 0, 0).slice(0, 3), rgb(ICON_BG)));
+	assert.ok(read('../backend/admin/mails.go').includes(`/${MAIL_HEAD.file}" width="${MAIL_HEAD.w}" height="${MAIL_HEAD.h}"`));
 });
 
 test('PNG-Werkzeug: kodieren und dekodieren ergibt dieselben Pixel', () => {

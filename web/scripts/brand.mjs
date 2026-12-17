@@ -1,5 +1,5 @@
 // Erzeugt die Bilder der Marke (R6, design.md 2.2) aus design/logo: PWA-Icons, maskable, apple-touch-icon,
-// Favicons (16/32 aus der kleinen Variante, dazu favicon.ico), Mitteilungs-Badge, Startbilder für das iPhone und
+// Favicons (16/32 aus der kleinen Variante, dazu favicon.ico), Mitteilungs-Badge, Kopf der Mails (Zeichen und Wortmarke), Startbilder für das iPhone und
 // das 1024er App-Icon für die iOS-Phase. Gerendert mit dem Chromium von Playwright (vorhandene Abhängigkeit),
 // danach ohne Alphakanal neu kodiert, wo das Bild deckend ist. Schreibt außerdem die Startbild-Links in app.html.
 //
@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSy
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { ICONS, APP_ICON_1024, SPLASH, splashFile, splashLinks, MARK_BOX, ICON_BG, inSafeZone } from './brand/assets.mjs';
+import { ICONS, APP_ICON_1024, SPLASH, splashFile, splashLinks, MARK_BOX, ICON_BG, MAIL_HEAD, inSafeZone } from './brand/assets.mjs';
 import { decodePng, encodePng, dropOpaqueAlpha, encodeIco } from './brand/png.mjs';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -55,6 +55,14 @@ for (const icon of ICONS) {
 }
 out(join(STATIC, 'favicon.ico'), encodeIco([16, 32].map((size) => ({ size, png: bySize[size] }))));
 out(join(LOGO, APP_ICON_1024.file), await render(page, svgOf(APP_ICON_1024.src), 1024, 1024));
+
+// Kopf der Mails (backend/admin/mails.go, 17. 12. 2026): Zeichen und Wortmarke als ein Bild auf Studio dunkel, doppelt
+// scharf; als Text las das Postfach „VALO“ in die Vorschauzeile.
+{
+	const w = 578, h = 160;
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><rect x="-8" y="-8" width="${w + 16}" height="${h + 16}" fill="${ICON_BG}"/>${inner(svgOf('wortmarke-a.svg'))}</svg>`;
+	out(join(STATIC, MAIL_HEAD.file), await render(page, svg, MAIL_HEAD.w * 2, MAIL_HEAD.h * 2, { color: '#f7f7f7' }));
+}
 
 rmSync(join(STATIC, 'splash'), { recursive: true, force: true });
 for (const d of SPLASH) out(join(STATIC, splashFile(d)), await render(page, splashSvg(d), d.w * d.dpr, d.h * d.dpr));

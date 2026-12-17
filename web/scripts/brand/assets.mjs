@@ -68,3 +68,6 @@ export function inSafeZone(box = MARK_BOX, size = 1024) {
 	const dy = Math.max(Math.abs(box.y - c), Math.abs(box.y + box.h - c));
 	return Math.hypot(dx, dy) <= SAFE_RADIUS * size;
 }
+
+/** Kopf der Mails: Zeichen und Wortmarke (design/logo/wortmarke-a.svg, 578 × 160), in der Mail 144 × 40 CSS-Pixel. */
+export const MAIL_HEAD = { file: 'mail/kopf.png', w: 144, h: 40 };
