@@ -123,6 +123,7 @@ func TestMails(t *testing.T) {
 	su := superusers(t, app)
 	su.OTP.EmailTemplate = oldMails[0]
 	su.AuthAlert.EmailTemplate = v1AlertMail
+	su.VerificationTemplate = v2VerifyMail
 	if err := app.Save(su); err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +150,8 @@ func TestMails(t *testing.T) {
 		"users verify": users.VerificationTemplate, "users otp": users.OTP.EmailTemplate, "users alert": users.AuthAlert.EmailTemplate,
 	} {
 		if !strings.HasSuffix(strings.Fields(tpl.Subject)[1], "Valo:") || strings.Contains(tpl.Body, "Hello") || !strings.Contains(tpl.Body, "Hallo,") ||
-			strings.Contains(tpl.Subject+tpl.Body, "Trainingslog") || strings.Contains(tpl.Subject+tpl.Body, "{APP_NAME}") {
+			strings.Contains(tpl.Subject+tpl.Body, "Trainingslog") || strings.Contains(tpl.Subject+tpl.Body, "{APP_NAME}") ||
+			strings.Contains(tpl.Body, ">VALO<") || !strings.Contains(tpl.Body, "/mail/kopf.png") {
 			t.Fatalf("%s nicht deutsch: %q", name, tpl.Subject)
 		}
 	}

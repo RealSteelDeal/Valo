@@ -13,8 +13,10 @@ export const isMediaPath = (path) => path.startsWith('/media/');
  * niemand – sie kämen sonst bei jedem Stand in den Vorab-Cache.
  */
 export const isSplashPath = (path) => path.startsWith('/splash/');
-/** Vorab-Cache eines Stands: alle statischen Dateien außer den Übungsbildern und Startbildern. */
-export const precacheFiles = (files) => files.filter((f) => !isMediaPath(f) && !isSplashPath(f));
+/** Bilder der Mails (/mail/): holt nur das Mailprogramm vom Server, die App braucht sie nie. */
+export const isMailPath = (path) => path.startsWith('/mail/');
+/** Vorab-Cache eines Stands: alle statischen Dateien außer Übungsbildern, Startbildern und Bildern der Mails. */
+export const precacheFiles = (files) => files.filter((f) => !isMediaPath(f) && !isSplashPath(f) && !isMailPath(f));
 
 const versionOf = (key) => Number(key.slice(PREFIX.length)) || 0;
 

@@ -21,13 +21,15 @@ func mail(subject, preview, body string) core.EmailTemplate {
 }
 
 // mailHead: Die versteckte Vorschauzeile füllt die Zeile unter dem Betreff in der Postfach-Liste (sonst stünde dort
-// „VALO Hallo,“); die unsichtbaren Füllzeichen danach halten den Rest der Mail aus der Vorschau.
+// „VALO Hallo,“); die unsichtbaren Füllzeichen danach halten den Rest der Mail aus der Vorschau. Zeichen und Wortmarke
+// stehen als ein Bild im Kopf (web/scripts/brand.mjs), nicht als Text: Manche Postfächer (MailCraft, 17. 12. 2026)
+// ignorieren die Füllzeichen und lasen „VALO“ in die Vorschau. Leerer Alt-Text, damit es auch ohne Bilder nicht dort steht.
 func mailHead(preview string) string {
 	return `<div style="display:none;max-height:0;overflow:hidden;opacity:0">` + preview + strings.Repeat("&#847;&zwnj;&nbsp;", 40) + `</div>` +
 		`<div style="margin:0;padding:24px 12px;background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#141413">` +
 		`<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden">` +
-		`<div style="background:#141413;padding:16px 24px"><img src="{APP_URL}/icon-192.png" width="40" height="40" alt="" style="display:inline-block;vertical-align:middle;border-radius:10px">` +
-		`<span style="display:inline-block;vertical-align:middle;margin-left:12px;color:#f7f7f7;font-size:20px;font-weight:700;letter-spacing:0.04em">VALO</span></div>` +
+		`<div style="background:#141413;padding:16px 24px"><img src="{APP_URL}/mail/kopf.png" width="144" height="40" alt="" style="display:block;border:0">` +
+		`</div>` +
 		`<div style="padding:24px;font-size:16px;line-height:1.5">`
 }
 
@@ -68,9 +70,10 @@ var (
 			note("Warst du es, musst du nichts tun."))
 )
 
-// Frühere Fassungen von Valo (PR 168, PR 173), damit sie ersetzt werden; im Dashboard Geändertes nicht.
+// Frühere Fassungen von Valo (PR 168, PR 173, PR 181), damit sie ersetzt werden; im Dashboard Geändertes nicht.
 var oldMails = []core.EmailTemplate{
 	v1VerifyMail, v1ResetMail, v1EmailChangeMail, v1OtpMail, v1AlertMail,
+	v2VerifyMail, v2ResetMail, v2EmailChangeMail, v2OtpMail, v2AlertMail,
 	{
 		Subject: "Valo: dein Anmeldecode",
 		Body: "<p>Hallo,</p>\n<p>dein Code für das Valo-Dashboard: <strong>{OTP}</strong></p>\n" +
