@@ -120,7 +120,14 @@
 	});
 	// Nach einer Navigation (z. B. weg von der Einheit): gleich bzw. nach dem Ausblenden eines Sheets (1 s, G).
 	let retry;
-	afterNavigate(() => {
+	// Tiefe und Bewegung (depth.js, 18. 12. 2026): Bühne, Eingang B und Scrollen 3 auf den Übersichtsseiten.
+	// Nachgeladen, nicht im Erstaufruf (Budget, bundle-budget.json); die Startanimation läuft ohnehin davor.
+	let detachDepth = () => {}, depthLoad, depthNav = 0;
+	afterNavigate(({ to }) => {
+		detachDepth();
+		detachDepth = () => {};
+		const nav = ++depthNav, path = to?.url.pathname ?? page.url.pathname;
+		(depthLoad ??= import('$lib/depth')).then((m) => { if (nav === depthNav) detachDepth = m.attachDepth(path); }, () => {});
 		clearTimeout(retry);
 		if (!updater.maybeReload() && updated.current) retry = setTimeout(updater.maybeReload, 1000);
 		checkGate();

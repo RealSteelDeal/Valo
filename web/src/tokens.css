@@ -64,8 +64,12 @@
 		--shadow-color: oklch(0.2 0.002 106.5 / 0.16);
 		--shadow-strong: oklch(0.2 0.002 106.5 / 0.28);
 		--sheet-shadow: 0 -12px 40px var(--shadow-color);
-		--card-shadow: none;
+		--card-shadow: 0 1px 2px oklch(0.2 0.002 106.5 / 0.06), 0 10px 26px -14px oklch(0.2 0.002 106.5 / 0.22);
 		--btn-shadow: 0 1px 6px oklch(0 0 0 / 0.2);
+		--card-sheen: none;
+		--page-light: none;
+		--hero-shadow: 0 18px 40px -20px oklch(0.2 0.002 106.5 / 0.4), 0 2px 4px oklch(0.2 0.002 106.5 / 0.1);
+		--stage-opacity: 0.3;
 	}
 	@media (prefers-color-scheme: dark) {
 		:root:not([data-mode='light']) {
@@ -129,8 +133,12 @@
 			--shadow-color: oklch(0 0 0 / 0.6);
 			--shadow-strong: oklch(0 0 0 / 0.7);
 			--sheet-shadow: 0 -12px 40px var(--shadow-color);
-			--card-shadow: none;
-			--btn-shadow: none;
+			--card-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.5), 0 14px 30px -14px oklch(0 0 0 / 0.85);
+			--btn-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3), 0 6px 14px -6px oklch(0 0 0 / 0.5);
+			--card-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.045), oklch(1 0 0 / 0) 70%);
+			--page-light: radial-gradient(130% 440px at 50% -80px, oklch(0.34 0.012 80 / 0.85), oklch(0.34 0.012 80 / 0) 70%);
+			--hero-shadow: 0 24px 48px -22px oklch(0 0 0 / 0.9), 0 2px 4px oklch(0 0 0 / 0.5);
+			--stage-opacity: 0.6;
 		}
 	}
 	:root[data-mode='dark'] {
@@ -194,8 +202,12 @@
 		--shadow-color: oklch(0 0 0 / 0.6);
 		--shadow-strong: oklch(0 0 0 / 0.7);
 		--sheet-shadow: 0 -12px 40px var(--shadow-color);
-		--card-shadow: none;
-		--btn-shadow: none;
+		--card-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.5), 0 14px 30px -14px oklch(0 0 0 / 0.85);
+		--btn-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3), 0 6px 14px -6px oklch(0 0 0 / 0.5);
+		--card-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.045), oklch(1 0 0 / 0) 70%);
+		--page-light: radial-gradient(130% 440px at 50% -80px, oklch(0.34 0.012 80 / 0.85), oklch(0.34 0.012 80 / 0) 70%);
+		--hero-shadow: 0 24px 48px -22px oklch(0 0 0 / 0.9), 0 2px 4px oklch(0 0 0 / 0.5);
+		--stage-opacity: 0.6;
 	}
 	:root {
 		--card-foreground: var(--foreground);
@@ -339,8 +351,8 @@
 		--hero-band-clip: polygon(0 0, 100% 0, 100% 4px, 0 100%);
 		--chip-radius: 0px;
 		--sheet-radius: 16px;
-		--tabbar-bg: var(--card);
-		--tabbar-blur: 0px;
+		--tabbar-bg: var(--glass);
+		--tabbar-blur: 20px;
 		--tabbar-border: 1px solid var(--border);
 		--tab-fg: var(--muted-foreground);
 		--tab-active-fg: var(--foreground);
@@ -548,8 +560,12 @@
 			--shadow-color: oklch(0 0 0 / 0.6);
 			--shadow-strong: oklch(0 0 0 / 0.7);
 			--sheet-shadow: 0 -12px 40px var(--shadow-color);
-			--card-shadow: none;
-			--btn-shadow: none;
+			--card-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.5), 0 14px 30px -14px oklch(0 0 0 / 0.85);
+			--btn-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3), 0 6px 14px -6px oklch(0 0 0 / 0.5);
+			--card-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.045), oklch(1 0 0 / 0) 70%);
+			--page-light: radial-gradient(130% 440px at 50% -80px, oklch(0.34 0.012 80 / 0.85), oklch(0.34 0.012 80 / 0) 70%);
+			--hero-shadow: 0 24px 48px -22px oklch(0 0 0 / 0.9), 0 2px 4px oklch(0 0 0 / 0.5);
+			--stage-opacity: 0.6;
 			--card-foreground: var(--foreground);
 			--popover: var(--surface-raised);
 			--popover-foreground: var(--foreground);
@@ -595,7 +611,7 @@
 			--acc-title-font: 600 16px/1.25 var(--font-sans);
 			--info-dot-surface: var(--info-soft);
 			--kpi-label-font: 600 12px/1.2 var(--font-sans);
-			--tabbar-bg: var(--card);
+			--tabbar-bg: var(--glass);
 			--tabbar-border: 1px solid var(--border);
 			--tab-fg: var(--muted-foreground);
 			--tab-active-fg: var(--foreground);
@@ -674,8 +690,12 @@
 		--shadow-color: oklch(0 0 0 / 0.6);
 		--shadow-strong: oklch(0 0 0 / 0.7);
 		--sheet-shadow: 0 -12px 40px var(--shadow-color);
-		--card-shadow: none;
-		--btn-shadow: none;
+		--card-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.5), 0 14px 30px -14px oklch(0 0 0 / 0.85);
+		--btn-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3), 0 6px 14px -6px oklch(0 0 0 / 0.5);
+		--card-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.045), oklch(1 0 0 / 0) 70%);
+		--page-light: radial-gradient(130% 440px at 50% -80px, oklch(0.34 0.012 80 / 0.85), oklch(0.34 0.012 80 / 0) 70%);
+		--hero-shadow: 0 24px 48px -22px oklch(0 0 0 / 0.9), 0 2px 4px oklch(0 0 0 / 0.5);
+		--stage-opacity: 0.6;
 		--card-foreground: var(--foreground);
 		--popover: var(--surface-raised);
 		--popover-foreground: var(--foreground);
@@ -721,7 +741,7 @@
 		--acc-title-font: 600 16px/1.25 var(--font-sans);
 		--info-dot-surface: var(--info-soft);
 		--kpi-label-font: 600 12px/1.2 var(--font-sans);
-		--tabbar-bg: var(--card);
+		--tabbar-bg: var(--glass);
 		--tabbar-border: 1px solid var(--border);
 		--tab-fg: var(--muted-foreground);
 		--tab-active-fg: var(--foreground);
@@ -802,6 +822,10 @@
 		--sheet-shadow: 0 -16px 48px var(--shadow-strong);
 		--card-shadow: 0 1px 2px var(--shadow-color), 0 8px 24px -10px var(--shadow-color);
 		--btn-shadow: 0 4px 14px -6px var(--shadow-strong);
+		--card-sheen: none;
+		--page-light: radial-gradient(130% 440px at 50% -80px, oklch(0.93 0.04 280 / 0.9), oklch(0.93 0.04 280 / 0) 70%);
+		--hero-shadow: 0 18px 40px -18px var(--shadow-strong);
+		--stage-opacity: 0.3;
 		--font-heading: 'Inter', system-ui, sans-serif;
 		--font-display: 'Inter', system-ui, sans-serif;
 		--heading-weight: 750;
@@ -838,7 +862,6 @@
 		--hero-band-clip: none;
 		--chip-radius: 999px;
 		--sheet-radius: 28px;
-		--tabbar-bg: var(--glass);
 		--tabbar-blur: 18px;
 		--tabbar-border: 0 solid transparent;
 		--tab-active-fg: var(--primary-ink);
@@ -922,7 +945,11 @@
 			--shadow-strong: oklch(0 0 0 / 0.7);
 			--sheet-shadow: 0 -16px 48px var(--shadow-strong);
 			--card-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 10px 28px -12px var(--shadow-color);
-			--btn-shadow: none;
+			--btn-shadow: inset 0 1px 0 oklch(1 0 0 / 0.25);
+			--card-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.04), oklch(1 0 0 / 0) 70%);
+			--page-light: radial-gradient(130% 440px at 50% -80px, oklch(0.32 0.06 285 / 0.8), oklch(0.32 0.06 285 / 0) 70%);
+			--hero-shadow: 0 24px 48px -20px oklch(0 0 0 / 0.85);
+			--stage-opacity: 0.55;
 		}
 	}
 	:root[data-theme='puls'][data-mode='dark'] {
@@ -987,7 +1014,11 @@
 		--shadow-strong: oklch(0 0 0 / 0.7);
 		--sheet-shadow: 0 -16px 48px var(--shadow-strong);
 		--card-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 10px 28px -12px var(--shadow-color);
-		--btn-shadow: none;
+		--btn-shadow: inset 0 1px 0 oklch(1 0 0 / 0.25);
+		--card-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.04), oklch(1 0 0 / 0) 70%);
+		--page-light: radial-gradient(130% 440px at 50% -80px, oklch(0.32 0.06 285 / 0.8), oklch(0.32 0.06 285 / 0) 70%);
+		--hero-shadow: 0 24px 48px -20px oklch(0 0 0 / 0.85);
+		--stage-opacity: 0.55;
 	}
 	/* Theme Klar: Farben je Modus und die Abweichungen in Schrift und Form */
 	:root[data-theme='klar'] {
@@ -1051,8 +1082,12 @@
 		--shadow-color: oklch(0.21 0.006 250 / 0.12);
 		--shadow-strong: oklch(0.21 0.006 250 / 0.24);
 		--sheet-shadow: 0 -8px 28px var(--shadow-color);
-		--card-shadow: none;
+		--card-shadow: 0 1px 2px oklch(0.21 0.006 250 / 0.05), 0 8px 20px -14px oklch(0.21 0.006 250 / 0.18);
 		--btn-shadow: none;
+		--card-sheen: none;
+		--page-light: none;
+		--hero-shadow: 0 14px 32px -18px var(--shadow-strong);
+		--stage-opacity: 0.25;
 		--font-heading: 'Inter', system-ui, sans-serif;
 		--font-display: 'Inter', system-ui, sans-serif;
 		--heading-weight: 650;
@@ -1086,7 +1121,6 @@
 		--hero-band-rise: 0%;
 		--hero-band-clip: none;
 		--chip-radius: 8px;
-		--tabbar-bg: var(--background);
 		--tab-active-icon: var(--foreground);
 		--tab-pill-radius: 10px;
 		--tab-bar-h: 0px;
@@ -1166,8 +1200,12 @@
 			--shadow-color: oklch(0 0 0 / 0.55);
 			--shadow-strong: oklch(0 0 0 / 0.65);
 			--sheet-shadow: 0 -8px 28px var(--shadow-color);
-			--card-shadow: none;
+			--card-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 12px 26px -14px oklch(0 0 0 / 0.85);
 			--btn-shadow: none;
+			--card-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.03), oklch(1 0 0 / 0) 70%);
+			--page-light: radial-gradient(130% 440px at 50% -80px, oklch(0.3 0.006 250 / 0.7), oklch(0.3 0.006 250 / 0) 70%);
+			--hero-shadow: 0 20px 40px -20px oklch(0 0 0 / 0.85);
+			--stage-opacity: 0.45;
 		}
 	}
 	:root[data-theme='klar'][data-mode='dark'] {
@@ -1231,7 +1269,11 @@
 		--shadow-color: oklch(0 0 0 / 0.55);
 		--shadow-strong: oklch(0 0 0 / 0.65);
 		--sheet-shadow: 0 -8px 28px var(--shadow-color);
-		--card-shadow: none;
+		--card-shadow: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 12px 26px -14px oklch(0 0 0 / 0.85);
 		--btn-shadow: none;
+		--card-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.03), oklch(1 0 0 / 0) 70%);
+		--page-light: radial-gradient(130% 440px at 50% -80px, oklch(0.3 0.006 250 / 0.7), oklch(0.3 0.006 250 / 0) 70%);
+		--hero-shadow: 0 20px 40px -20px oklch(0 0 0 / 0.85);
+		--stage-opacity: 0.45;
 	}
 }
