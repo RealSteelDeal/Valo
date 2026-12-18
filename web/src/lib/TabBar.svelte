@@ -71,7 +71,7 @@
 </script>
 
 <nav class="tabbar" class:measured={!!ind} aria-label="Hauptnavigation" bind:this={nav}>
-	<span class="brand" aria-hidden="true"><Wordmark /></span>
+	<span class="brand" aria-hidden="true"><Wordmark mark /></span>
 	{#if ind}<span class="ind" class:glide aria-hidden="true" style:width="{ind.w}px" style:transform="translateX({ind.x}px)"><span class="ind-pill"></span></span>{/if}
 	{#each TABS as t (t.href)}
 		{@const n = t.href === '/verlauf' ? waiting : 0}
@@ -138,7 +138,8 @@
 			padding: calc(28px + env(safe-area-inset-top)) 16px 16px; border-top: 0; border-right: 1px solid var(--border);
 			background: var(--background); backdrop-filter: none; -webkit-backdrop-filter: none;
 		}
-		.brand { display: block; font-size: 24px; padding: 0 10px 20px; }
+		/* Lockup mit Bildmarke (18. 12. 2026): 40 px hoch, die Schrift bleibt wie vorher 24 px (96 von 160 Einheiten) */
+		.brand { display: block; font-size: 40px; padding: 0 10px 12px; }
 		a {
 			display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-left: 3px solid transparent;
 			border-radius: var(--radius-control); font: 600 var(--fs-base)/1.2 var(--font-sans); letter-spacing: 0; color: var(--muted-foreground);
