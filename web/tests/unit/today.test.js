@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entriesOn, dayKind, weekDays, weekSlots, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, nextPlanned, shortName, lateToday, countsFor, headLine, slotText, moveChoices, skipText } from '../../src/lib/today.js';
+import { entriesOn, dayKind, weekDays, weekSlots, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, nextPlanned, shortName, lateToday, countsFor, headLine, slotText, moveChoices, skipText, stripState } from '../../src/lib/today.js';
 import { buildEntries } from '../../src/lib/stats.js';
 import { recentUploads } from '../../src/lib/outbox.js';
 
@@ -353,4 +353,17 @@ test('Lauf draußen erledigt den Ausdauer-Termin am selben Tag (18. 12. 2026), n
 	const ws = weekSlots({ entries: [], plan: withBonus, list, now: NOW, activities: [act(3, 7)] })[3].slots;
 	assert.equal(ws.find((x) => x.bonus).done, null);
 	assert.equal(ws.find((x) => !x.bonus).act, true);
+});
+
+test('stripState: mit Termin zählt der Termin, ohne Termin was gemacht wurde (Wochenleiste 18. 12. 2026)', () => {
+	const slot = (kind, done = null) => ({ kind, done, entry: { time: '16:00' } });
+	assert.deepEqual(stripState({ kind: '', slot: null }), { state: 'free', tone: '', also: '' });
+	assert.deepEqual(stripState({ kind: 'kraft', slot: null }), { state: 'done', tone: 'kraft', also: '' });
+	assert.deepEqual(stripState({ kind: 'kraft', slot: slot('kraft', {}) }), { state: 'done', tone: 'kraft', also: '' });
+	// durch eine sonstige Aktivität erledigt: kein d.kind, trotzdem erledigt
+	assert.deepEqual(stripState({ kind: '', slot: slot('ausdauer', {}) }), { state: 'done', tone: 'ausdauer', also: '' });
+	// Einheit der anderen Art am Tag mit offenem Termin: Termin bleibt offen, Marke daneben
+	assert.deepEqual(stripState({ kind: 'ausdauer', slot: slot('kraft') }), { state: 'planned', tone: 'kraft', also: 'ausdauer' });
+	// schon an einem anderen Tag erledigt, hier eine Einheit
+	assert.deepEqual(stripState({ kind: 'ausdauer', early: 'Di', slot: slot('kraft', {}) }), { state: 'early', tone: 'kraft', also: 'ausdauer' });
 });

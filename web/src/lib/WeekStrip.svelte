@@ -1,0 +1,63 @@
+<script>
+	// Eine Wochenleiste für Start und Plan (Lukas 18. 12. 2026, Variante A; vorher zwei eigene Leisten, die sich
+	// widersprachen: gestrichelt hieß auf Start „geplant“, im Plan „frei“). Oben „Mo 14“ (heute fett, unterstrichen),
+	// darunter der Kreis nach Zustand, darunter die Uhrzeit des Termins:
+	// erledigt = getönt mit Haken in der Farbe der Art (Kraft --primary, Ausdauer --info), schon an einem anderen Tag
+	// erledigt = Rand mit Haken, geplant = gestrichelt mit Symbol der Art, frei = leer (Zustand aus `stripState`: mit Termin
+	// zählt der Termin). Pfeil = verschoben, kleiner Haken = Einheit der anderen Art, Punkt = sonstige Aktivität. `days` aus `weekDays` (today.js), `label(d, i)` liefert den Namen je Seite, `onpick(i)` öffnet das Tag-Sheet.
+	import Check from '@lucide/svelte/icons/check';
+	import Dumbbell from '@lucide/svelte/icons/dumbbell';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+
+	let { days = [], label, onpick, ariaLabel = 'Diese Woche' } = $props();
+
+	import { stripState } from './today.js';
+</script>
+
+<ol class="days" aria-label={ariaLabel}>
+	{#each days as d, i (d.key)}
+		{@const st = stripState(d)}
+		<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-state={st.state} data-tone={st.tone} data-before={d.before ? '' : undefined} data-early={d.early ? '' : undefined}>
+			<button type="button" class="dbtn" class:dayrow={!!d.slot} data-done={d.slot?.done ? (d.early ? 'early' : 'yes') : null} aria-haspopup="dialog" aria-label={label(d, i)} onclick={() => onpick?.(i)}>
+				<span class="dl">{d.label} {d.date}</span>
+				<span class="dm" aria-hidden="true">
+					{#if st.state === 'done' || st.state === 'early'}<Check strokeWidth={3} />{:else if st.state === 'planned'}{#if d.slot.kind === 'kraft'}<Dumbbell />{:else}<HeartPulse />{/if}{/if}
+					{#if d.moved}<span class="mv"><ArrowRight /></span>{/if}
+					{#if st.also}<span class="also" data-tone={st.also}><Check strokeWidth={3} /></span>{/if}
+					{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}
+				</span>
+				<span class="dt">{d.slot ? d.slot.entry.time : ''}</span>
+			</button>
+		</li>
+	{/each}
+</ol>
+
+<style>
+	/* sieben gleich breite Spalten; die ganze Spalte ist der Knopf, damit jeder Tag auch bei 360 px ≥ 44 px breit ist */
+	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; text-align: center; }
+	.dbtn { width: 100%; min-height: 76px; display: grid; gap: 8px; justify-items: center; align-content: center; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; }
+	.dl { font-size: var(--fs-xs); font-weight: 600; color: var(--muted-foreground); white-space: nowrap; }
+	.today .dl { color: var(--foreground); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+	.dm { position: relative; box-sizing: border-box; width: var(--day-size); height: var(--day-size); border-radius: 50%; display: grid; place-items: center; border: 2px solid transparent; background: var(--soft); color: var(--foreground); }
+	.dm :global(svg) { width: 16px; height: 16px; }
+	.dt { min-height: 1.2em; font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+	/* heute ohne Termin: Rand in --ink, damit „heute“ auch ohne Farbe auffällt */
+	.today[data-state='free'] .dm { border-color: var(--ink); }
+	/* vor der Kontoerstellung: neutral, nichts wirkt verpasst (Einfach 3.1) */
+	[data-before][data-state='free'] .dm { background: transparent; }
+	[data-state='planned'] .dm { border-style: dashed; background: transparent; }
+	[data-state='early'] .dm { background: transparent; }
+	[data-tone='kraft']:not([data-state='free']) .dm { border-color: var(--primary); color: var(--primary-ink); }
+	[data-tone='ausdauer']:not([data-state='free']) .dm { border-color: var(--info); color: var(--info-ink); }
+	/* erledigt = getönt, nicht gefüllt (Verschlanken N7) */
+	[data-state='done'][data-tone='kraft'] .dm { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+	[data-state='done'][data-tone='ausdauer'] .dm { background: var(--info-soft); border-color: var(--info); color: var(--info-ink); }
+	/* Einheit der anderen Art an einem Tag mit offenem Termin: kleiner getönter Haken unten rechts */
+	.also { position: absolute; right: -5px; bottom: -4px; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; box-shadow: 0 0 0 2px var(--card); }
+	.also[data-tone='kraft'] { background: var(--primary-soft); color: var(--primary-ink); }
+	.also[data-tone='ausdauer'] { background: var(--info-soft); color: var(--info-ink); }
+	.also :global(svg) { width: 11px; height: 11px; }
+	.mv { position: absolute; right: -5px; top: -5px; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; background: var(--muted); color: var(--foreground); }
+	.mv :global(svg) { width: 12px; height: 12px; }
+</style>
