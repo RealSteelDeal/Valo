@@ -15,8 +15,9 @@ export default defineConfig({
 	testDir: 'tests/e2e',
 	timeout: 30_000,
 	retries: process.env.CI ? 1 : 0,
-	// CI-Runner haben 4 Kerne; die Tests warten meist (CPU lokal ~25 % ausgelastet), Standard wäre nur die Hälfte
-	workers: process.env.CI ? 4 : undefined,
+	// CI-Runner haben 4 Kerne. Mit 4 Workern je Teil liefen Zeit- und Animationstests ins Zeitlimit (PR 191, 18. 12. 2026);
+	// seit Lukas' Wahl 2 je Teil (Playwright-Standard, halbe Kerne) bei 3 Teilen parallel.
+	workers: process.env.CI ? 2 : undefined,
 	use: {
 		baseURL: 'http://127.0.0.1:4173',
 		serviceWorkers: 'block'
