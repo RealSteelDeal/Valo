@@ -39,3 +39,7 @@ Funde und Umgang: (1) Blöcke am Seitenende blieben blass → Steigstrecke je Bl
 - **Speicher:** keine neuen `tl-*`-Schlüssel (Besuche nur im Speicher der Sitzung).
 - **Doku:** `stack.md`, `struktur-web-lib.md`, `struktur-tests-und-rest.md`, `animationen.md` 17 und 14.2, `design.md` (Revision `--card-shadow`), CHANGELOG, BACKLOG.
 - iOS: gleicher Build in WKWebView; `backdrop-filter` mit `-webkit-`, Scroll-Ereignisse und Web Animations laufen dort; nichts Natives geändert (Auftrag „nur WebApp“). Am Gerät in der iOS-Phase prüfen (Backlog).
+
+## Nachtrag (18. 12., Wahl Lukas)
+
+Auf Frage nach Formular-Unterseiten gewählt: **Trainingsprofil und Sicherheit** bekommen Eingang und Scrollen (meist gelesen; Blöcke mit Feldern stehen weiter still, `depth.spec` prüft das). Alle übrigen Formular-Unterseiten bleiben bei Tiefe. Damit 13 Seiten mit Bewegung.

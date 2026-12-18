@@ -7,8 +7,8 @@ import {
 } from '../../src/lib/depth.js';
 
 test('Geltungsbereich: Tab-Seiten und Lesestellen ja, Einheit und Formulare nein (Entscheidung 18. 12. 2026)', () => {
-	for (const p of ['/', '/plan', '/verlauf', '/verlauf/', '/koerper', '/einstellungen', '/datenschutz', '/ueber']) assert.ok(depthOn(p), p);
-	for (const p of ['/einheit', '/einstellungen/training', '/koerper/aktivitaet', '/nachtragen', '/plan/routine', '/willkommen', '/registrieren']) assert.ok(!depthOn(p), p);
+	for (const p of ['/', '/plan', '/verlauf', '/verlauf/', '/koerper', '/einstellungen', '/datenschutz', '/ueber', '/einstellungen/training', '/einstellungen/sicherheit']) assert.ok(depthOn(p), p);
+	for (const p of ['/einheit', '/plan/routine', '/koerper/aktivitaet', '/nachtragen', '/plan/routine', '/willkommen', '/registrieren']) assert.ok(!depthOn(p), p);
 	assert.ok(drawOn('/verlauf'));
 	assert.ok(!drawOn('/'));
 });
