@@ -788,7 +788,7 @@ Entschieden am 5. 12. 2026 über die Auswahlseite, danach eine Prüfung mit Gege
 
 - Animiert werden nur `transform` und `opacity`; zum Zeichnen `stroke-dashoffset`, für den Theme-Kreis `clip-path` des View-Transition-Bilds. Einzige benannte Ausnahme: der Umriss eines gerade ungültigen Felds (`tl-invalid`, E5 c), einmal, an einem Element.
 - A3 b: Der Inhalt blendet ein, die Höhe springt (keine Höhen-Animation).
-- Keine Dauerbewegung (WCAG 2.2.2): nichts in Schleife; einzige Wiederholung ist der Lade-Schimmer, genau dreimal (≈ 5 s, A4 c).
+- Keine Dauerbewegung (WCAG 2.2.2): nichts in Schleife (an das Scrollen gekoppelte Bewegung ist seit 18. 12. 2026 auf den Seiten mit Tiefe erlaubt, Abschnitt 17); einzige Wiederholung ist der Lade-Schimmer, genau dreimal (≈ 5 s, A4 c).
 - „Bewegung reduzieren“ = keine Bewegung: Endzustand sofort; Leuchten höchstens als kurzer Schein (400 ms) ohne Lauflicht. Ausnahme mit Grund: die Restzeit am Rückgängig-Hinweis (E9 b) läuft weiter, weil sie Information ist.
 - Rückmeldung im selben Frame wie der Tipp; Stepper sofort (E2 a).
 - Höchstens ein Leuchten je Bildschirm und Moment (G). Treffen Momente zusammen, laufen sie nacheinander in der Reihenfolge **Bestwert > Wochenziel > Erledigt > Upload fertig > Gewicht** (`MOMENT_ORDER`, Warteschlange `createMoments`/`moments` in `motion.js`); was nicht an die Reihe kommt (Seitenwechsel), zeigt nur den Endzustand.
@@ -917,7 +917,21 @@ Wunsch: „verfeinern und professionalisieren, mit Schatten, Lichteffekten“, e
 - **Regeln unverändert (14.2):** Licht und Schatten sind feste Ebenen (radiale Verläufe, keine Filter), bewegt nur über `transform`, `opacity`, `stroke-dashoffset`; reduziert: Endbild, nur Ausblenden.
 - **Dauer:** 1,7 s statt 1,1 s (mehr Inhalt); die App lädt weiter darunter, Antippen überspringt.
 
-## 17 Nachtrag 18. 12. 2026: Countdown, Funken und Konfetti (Entscheidung des Nutzers)
+## 17 Nachtrag 18. 12. 2026: Tiefe, Eingang und Scrollen (Entscheidung des Nutzers)
+
+Wunsch Lukas: „mehr Tiefe, coole Eingangs- und Scroll-Animationen“, erst als Vorschau (abspielbare Seite mit Tiefe 0–3, Eingang 0/A/B/C, Scrollen 0–3). Gewählt: **Tiefe 3 „Glas und Bühne“, Eingang B „Heute zuerst“, Scrollen 3 „Mit dem Finger“**, in Verlauf zusätzlich Zeichnen und Zählen. Empfohlen war Tiefe 1 + Eingang B + Scrollen 2; die Regelbrüche waren genannt.
+
+- **Geltungsbereich (Lukas, 18. 12.):** Einheit, Sheets und Formulare nur Tiefe; alle anderen Seiten Tiefe, Eingang und Scrollen (`DEPTH_PATHS` in `depth.js`: Start inkl. Anmelden, Plan, Übungen, Verlauf, Körper, Fotos, Einstellungen, Bildnachweise, Datenschutz, Über, Lizenzen; Willkommen ist ein Formular in Schritten und bleibt draußen). Auf diesen Seiten bewegen sich nur Blöcke ohne Eingabefelder; Formulare und Karten mit Feldern stehen still, ein Block mit Fokus oder Anker steht ganz da. Nur Web-App, nichts Natives.
+- **Tiefe:** Karten mit Lichtkante oben und weichem Schatten (`--card-shadow`, alle Themes, revidiert die frühere Studio-Festlegung `none`), dunkel ein leichter Verlauf (`--card-sheen`, ≤ 4,5 % Weiß), Licht von oben auf der Seite (`--page-light`), Heute-Karte mit eigenem Schatten (`--hero-shadow`); Tab-Leiste und Mini-Titelleiste aus Milchglas (`--glass` + Unschärfe, Studio und Klar neu); hinter dem Kopf liegt das Foto der Heute-Karte bzw. des Anmeldens unscharf als „Bühne“ (`.tl-stage`, Deckkraft `--stage-opacity`). Die Desktop-Navigation links bleibt fest (darunter scrollt nichts).
+- **Eingang B:** nur beim ersten Öffnen einer Seite nach dem Start der App und erst nach der Startanimation; erst die Hauptkarte (blendet ein und steigt 16 px), ihr Inhalt steigt nacheinander, die Hauptaktion federt 8 px nach, der Rest blendet ein. Nichts wird verkleinert (Ziele bleiben 44 bzw. 48 px). Lädt die Seite länger als 0,9 s, kein Eingang (sonst blinkte sie).
+- **Scrollen 3:** Blöcke unter dem unteren Rand stehen bis 24 px tiefer und mit 40 % Deckkraft und steigen mit dem Finger herein; Foto der Heute-Karte gleitet mit 30 % (Parallaxe, höchstens 8 % der Höhe) und wächst so weit mit, dass keine Lücke entsteht; der große Kopf einer Tab-Seite blendet weg, sobald die Mini-Leiste kommt.
+- **Revision (18. 12., mit Grund):** In der Beratung war für die Blöcke „beginnen bei 96 %“ genannt. Gebaut wird **ohne Skalieren**, nur Steigen und Blenden: Ein verkleinerter Block hätte Knöpfe unter 44 px (WCAG 2.5.5; `ui.spec.js` misst die gerenderte Größe). Ebenso der Eingang: Heute-Karte und Hauptaktion steigen statt zu wachsen (`ersterblick.spec.js` misst die Hauptaktion ≥ 48 px auch mitten im Eingang). Willkommen bleibt als Formular in Schritten ohne Bewegung (vorher als „kann mit“ genannt).
+- **Zeichnen und Zählen (Verlauf):** Kennzahlen zählen hoch, Linien zeichnen sich, Balken wachsen von unten; einmal je Block, auch wenn ein Akkordeon mit Diagramm aufklappt.
+- **Bewusste Regelbrüche:** an das Scrollen gekoppelte Bewegung (bisher F2 c verworfen, WCAG 2.3.3 AAA) und eine große Fläche (Foto) skaliert; beides nur auf den Seiten mit Tiefe und nie bei „Bewegung reduzieren“.
+- **Grenzen unverändert:** nur `transform`, `opacity`, `stroke-dashoffset`; Eingang mit `backwards`; reduziert = keine Bewegung (Tiefe und Milchglas bleiben, Bühne bleibt still).
+- **iOS:** gleicher Build in WKWebView; `backdrop-filter` mit `-webkit-`-Präfix, Scroll-Ereignisse laufen in WKWebView auch beim Schwung (seit iOS 8); keine nativen Teile nötig.
+
+## 18 Nachtrag 18. 12. 2026: Countdown, Funken und Konfetti (Entscheidung des Nutzers)
 
 Wunsch: Countdown umfärben und gegen Ende pulsieren, Animation beim Abschluss eines Bereichs und der ganzen Einheit. Varianten als Abspiel-Vorschau (Stand heute, „Farbe und Puls“, drei Stile aus anderen UI-Kits; Bereich 1–3, Einheit 1–3); gewählt: Countdown „Farbe und Puls im Valo-Stil“, Bereich **3 Funken**, Einheit **2 Konfetti**.
 

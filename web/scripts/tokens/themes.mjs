@@ -90,20 +90,51 @@ export const COUNTDOWN = {
 	light: [[0.6, 0.19, 42], [0.76, 0.16, 85], [0.56, 0.15, 150]]
 };
 
-// Schatten je Modus (G); --btn-shadow nur hell (Primärknopf leicht abgehoben, Konzept 3.1). Puls trägt die Karten über
-// Schatten statt Rand (dunkel mit Lichtsaum oben), Klar bleibt flach (Konzept 8, Erhebung).
+// Schatten und Licht je Modus (G). Seit „Tiefe und Bewegung“ (Lukas 18. 12. 2026, Tiefe 3) tragen alle Themes Tiefe:
+// Karten mit Lichtkante oben und weichem Schatten (--card-shadow), dunkel ein Hauch Licht auf der Kartenfläche
+// (--card-sheen, ≤ 5 % Weiß, Kontraste unverändert), Licht von oben auf der Seite (--page-light), die Heute-Karte
+// am höchsten (--hero-shadow) und das unscharfe Foto hinter dem Kopf (--stage-opacity). Klar bleibt die leiseste Stufe.
+const SH_DARK = 'oklch(0 0 0 / 0.5)';
+const SH_DARK_FAR = 'oklch(0 0 0 / 0.85)';
 export const SHADOW = {
 	studio: {
-		light: { '--shadow-color': 'oklch(0.2 0.002 106.5 / 0.16)', '--shadow-strong': 'oklch(0.2 0.002 106.5 / 0.28)', '--sheet-shadow': '0 -12px 40px var(--shadow-color)', '--card-shadow': 'none', '--btn-shadow': '0 1px 6px oklch(0 0 0 / 0.2)' },
-		dark: { '--shadow-color': 'oklch(0 0 0 / 0.6)', '--shadow-strong': 'oklch(0 0 0 / 0.7)', '--sheet-shadow': '0 -12px 40px var(--shadow-color)', '--card-shadow': 'none', '--btn-shadow': 'none' }
+		light: {
+			'--shadow-color': 'oklch(0.2 0.002 106.5 / 0.16)', '--shadow-strong': 'oklch(0.2 0.002 106.5 / 0.28)', '--sheet-shadow': '0 -12px 40px var(--shadow-color)',
+			'--card-shadow': '0 1px 2px oklch(0.2 0.002 106.5 / 0.06), 0 10px 26px -14px oklch(0.2 0.002 106.5 / 0.22)', '--btn-shadow': '0 1px 6px oklch(0 0 0 / 0.2)',
+			'--card-sheen': 'none', '--page-light': 'none', '--hero-shadow': '0 18px 40px -20px oklch(0.2 0.002 106.5 / 0.4), 0 2px 4px oklch(0.2 0.002 106.5 / 0.1)', '--stage-opacity': '0.3'
+		},
+		dark: {
+			'--shadow-color': 'oklch(0 0 0 / 0.6)', '--shadow-strong': 'oklch(0 0 0 / 0.7)', '--sheet-shadow': '0 -12px 40px var(--shadow-color)',
+			'--card-shadow': `inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 2px ${SH_DARK}, 0 14px 30px -14px ${SH_DARK_FAR}`, '--btn-shadow': `inset 0 1px 0 oklch(1 0 0 / 0.3), 0 6px 14px -6px ${SH_DARK}`,
+			'--card-sheen': 'linear-gradient(180deg, oklch(1 0 0 / 0.045), oklch(1 0 0 / 0) 70%)', '--page-light': 'radial-gradient(130% 440px at 50% -80px, oklch(0.34 0.012 80 / 0.85), oklch(0.34 0.012 80 / 0) 70%)',
+			'--hero-shadow': `0 24px 48px -22px oklch(0 0 0 / 0.9), 0 2px 4px ${SH_DARK}`, '--stage-opacity': '0.6'
+		}
 	},
 	puls: {
-		light: { '--shadow-color': 'oklch(0.2 0.03 280 / 0.12)', '--shadow-strong': 'oklch(0.2 0.03 280 / 0.26)', '--sheet-shadow': '0 -16px 48px var(--shadow-strong)', '--card-shadow': '0 1px 2px var(--shadow-color), 0 8px 24px -10px var(--shadow-color)', '--btn-shadow': '0 4px 14px -6px var(--shadow-strong)' },
-		dark: { '--shadow-color': 'oklch(0 0 0 / 0.55)', '--shadow-strong': 'oklch(0 0 0 / 0.7)', '--sheet-shadow': '0 -16px 48px var(--shadow-strong)', '--card-shadow': 'inset 0 1px 0 oklch(1 0 0 / 0.06), 0 10px 28px -12px var(--shadow-color)', '--btn-shadow': 'none' }
+		light: {
+			'--shadow-color': 'oklch(0.2 0.03 280 / 0.12)', '--shadow-strong': 'oklch(0.2 0.03 280 / 0.26)', '--sheet-shadow': '0 -16px 48px var(--shadow-strong)',
+			'--card-shadow': '0 1px 2px var(--shadow-color), 0 8px 24px -10px var(--shadow-color)', '--btn-shadow': '0 4px 14px -6px var(--shadow-strong)',
+			'--card-sheen': 'none', '--page-light': 'radial-gradient(130% 440px at 50% -80px, oklch(0.93 0.04 280 / 0.9), oklch(0.93 0.04 280 / 0) 70%)', '--hero-shadow': '0 18px 40px -18px var(--shadow-strong)', '--stage-opacity': '0.3'
+		},
+		dark: {
+			'--shadow-color': 'oklch(0 0 0 / 0.55)', '--shadow-strong': 'oklch(0 0 0 / 0.7)', '--sheet-shadow': '0 -16px 48px var(--shadow-strong)',
+			'--card-shadow': 'inset 0 1px 0 oklch(1 0 0 / 0.06), 0 10px 28px -12px var(--shadow-color)', '--btn-shadow': 'inset 0 1px 0 oklch(1 0 0 / 0.25)',
+			'--card-sheen': 'linear-gradient(180deg, oklch(1 0 0 / 0.04), oklch(1 0 0 / 0) 70%)', '--page-light': 'radial-gradient(130% 440px at 50% -80px, oklch(0.32 0.06 285 / 0.8), oklch(0.32 0.06 285 / 0) 70%)',
+			'--hero-shadow': '0 24px 48px -20px oklch(0 0 0 / 0.85)', '--stage-opacity': '0.55'
+		}
 	},
 	klar: {
-		light: { '--shadow-color': 'oklch(0.21 0.006 250 / 0.12)', '--shadow-strong': 'oklch(0.21 0.006 250 / 0.24)', '--sheet-shadow': '0 -8px 28px var(--shadow-color)', '--card-shadow': 'none', '--btn-shadow': 'none' },
-		dark: { '--shadow-color': 'oklch(0 0 0 / 0.55)', '--shadow-strong': 'oklch(0 0 0 / 0.65)', '--sheet-shadow': '0 -8px 28px var(--shadow-color)', '--card-shadow': 'none', '--btn-shadow': 'none' }
+		light: {
+			'--shadow-color': 'oklch(0.21 0.006 250 / 0.12)', '--shadow-strong': 'oklch(0.21 0.006 250 / 0.24)', '--sheet-shadow': '0 -8px 28px var(--shadow-color)',
+			'--card-shadow': '0 1px 2px oklch(0.21 0.006 250 / 0.05), 0 8px 20px -14px oklch(0.21 0.006 250 / 0.18)', '--btn-shadow': 'none',
+			'--card-sheen': 'none', '--page-light': 'none', '--hero-shadow': '0 14px 32px -18px var(--shadow-strong)', '--stage-opacity': '0.25'
+		},
+		dark: {
+			'--shadow-color': 'oklch(0 0 0 / 0.55)', '--shadow-strong': 'oklch(0 0 0 / 0.65)', '--sheet-shadow': '0 -8px 28px var(--shadow-color)',
+			'--card-shadow': `inset 0 1px 0 oklch(1 0 0 / 0.06), 0 12px 26px -14px ${SH_DARK_FAR}`, '--btn-shadow': 'none',
+			'--card-sheen': 'linear-gradient(180deg, oklch(1 0 0 / 0.03), oklch(1 0 0 / 0) 70%)', '--page-light': 'radial-gradient(130% 440px at 50% -80px, oklch(0.3 0.006 250 / 0.7), oklch(0.3 0.006 250 / 0) 70%)',
+			'--hero-shadow': '0 20px 40px -20px oklch(0 0 0 / 0.85)', '--stage-opacity': '0.45'
+		}
 	}
 };
 
@@ -191,8 +222,8 @@ const STUDIO = {
 	'--hero-band-clip': 'polygon(0 0, 100% 0, 100% 4px, 0 100%)',
 	'--chip-radius': '0px',
 	'--sheet-radius': '16px',
-	'--tabbar-bg': 'var(--card)',
-	'--tabbar-blur': '0px',
+	'--tabbar-bg': 'var(--glass)',
+	'--tabbar-blur': '20px',
 	'--tabbar-border': '1px solid var(--border)',
 	'--tab-fg': 'var(--muted-foreground)',
 	'--tab-active-fg': 'var(--foreground)',
@@ -403,8 +434,8 @@ const KLAR = {
 	'--hero-band-clip': 'none',
 	'--chip-radius': '8px',
 	'--sheet-radius': '16px',
-	'--tabbar-bg': 'var(--background)',
-	'--tabbar-blur': '0px',
+	'--tabbar-bg': 'var(--glass)',
+	'--tabbar-blur': '20px',
 	'--tabbar-border': '1px solid var(--border)',
 	'--tab-fg': 'var(--muted-foreground)',
 	'--tab-active-fg': 'var(--foreground)',
