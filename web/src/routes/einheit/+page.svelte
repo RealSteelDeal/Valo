@@ -1026,7 +1026,12 @@
 		return /^[,\s–(-]/.test(rest) ? rest.replace(/^[,\s–-]+/, '') : '';
 	}
 	// „Danach“ nur mit dem Namen, die Ergänzung steht im nächsten Schritt unter dem Titel (Lukas 18. 12. 2026)
-	const shortTitle = (st) => (st.kind !== 'check' && st.kind !== 'timer' ? st.items.map((x) => splitTitle(x.name).main).join(' + ') : titleOf(st));
+	// „Danach“ nur mit dem Namen (Lukas 18. 12. 2026); hieße er wie die gezeigte Übung („Bankdrücken“ nach Bankdrücken (Langhantel)), ganz
+	const shortTitle = (st) => {
+		if (st.kind === 'check' || st.kind === 'timer') return titleOf(st);
+		const short = st.items.map((x) => splitTitle(x.name).main).join(' + ');
+		return short === headSplit.main ? st.items.map((x) => x.name).join(' + ') : short;
+	};
 	const titleOf = (st) => (st.kind === 'timer' && st.items[0].extra ? sectionLabel(st.items[0].id) : stepTitle(st));
 	// Übungshilfe; aus der Timer-Karte mit dem gewählten Gerät (Bild vorausgewählt); tauschen nur vor dem ersten Satz wie an der Karte
 	function openHelp(it, ex, device = '') {
@@ -3184,6 +3189,11 @@
 	.rest.show { transform: none; visibility: visible; transition: transform 300ms var(--ease-sheet), visibility 0s; }
 	.rtop { display: flex; gap: 14px; align-items: center; }
 	.rrir { margin: 2px 0 10px; }
+	/* Reserve-Frage auf der Umkehrfläche: Text und Knöpfe in --bg wie −15 s/+15 s, gewählt im Akzent der Fläche (Skizze komplett-07) */
+	.rrir :global(.rt) { color: var(--bg); font-size: var(--fs-base); }
+	.rrir :global(.rgrid button), .rrir :global(.fail span) { background: transparent; color: var(--bg); border-color: currentColor; }
+	.rrir :global(.rgrid button[aria-checked='true']) { background: var(--rest-accent); border-color: var(--rest-accent); color: var(--on-rest-accent); box-shadow: none; }
+	.rrir :global(.tl-info) { color: var(--bg); }
 	.rbtns { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
 	/* Akzent der Umkehrfläche statt --primary: ≥ 3 : 1 gegen --ink auch in Klar (Korrektur B4) */
 	/* Hauptaktion des Moments (B1): `.primary` bringt Schreibweise und Höhe der Hauptaktion (Korrektur B2, B22) */
