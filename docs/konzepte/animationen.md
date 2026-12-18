@@ -1,10 +1,21 @@
-# Animationen – Recherche, Konzept und Plan
+# Bewegung – Regeln und Bestand
 
-Stand 4. 12. 2026 (Code-Stand `2a1569a`, nur gelesen), Prüfrunden am 4. und 5. 12. 2026, **Entscheidung und Umsetzung am 5. 12. 2026 in Abschnitt 14**.
-Die Vorschauseite `vorschlaege.html`, ihre Filmstreifen unter `shots/`, frühere Stände (`konzept.vor-*.md`) und die Gamification-Vorschau (`../gamification/vorschau.html`) sind Arbeitsstände und liegen nicht im Repo; wo der Text darauf verweist, gilt für den Bau Abschnitt 14.
-Alle Zahlen und Namen in den Vorschlägen sind erfundene Beispiele.
-Gegenprüfung am 4. 12. 2026 (Code, Quellen, Regeln, Überschneidungen): Korrekturen sind eingearbeitet und in Abschnitt 9 aufgelistet. Stand vor der Prüfung nicht im Repo.
-Zweite Prüfrunde am 5. 12. 2026 (Sichtbarkeit, Regeln, Antwortvorlage): Abschnitt 12, Stand davor nicht im Repo. Wo Werte in den Abschnitten 1–11 vom ersten Stand abweichen, gilt die Seite; die Abschnitte nennen jetzt dieselben Werte.
+**Stand 18. 12. 2026.** Dieses Dokument gilt laufend für jede Bewegung in der App. Gültig sind der Abschnitt **„Auf einen Blick“** hier oben, die Entscheidung mit harten Grenzen und Zuordnung (**Abschnitt 14**) und die Nachträge (**Abschnitte 16–18**). Die Abschnitte 1–13 sind Recherche, Plan und Auswahlrunden vom 4. und 5. 12. 2026 (Archiv): Sie erklären, warum etwas so entschieden ist, und beschreiben die Varianten, auf die 14.1 verweist; Abschnitt 15 ist durch 18 ersetzt. Werte (Dauern, Kurven) stehen als Tokens in `web/scripts/tokens/themes.mjs`, der Überblick je Moment in [`design.md`](design.md) Kapitel 10.
+
+Die Vorschauseiten (`vorschlaege.html`, Filmstreifen, Gamification-Vorschau, Vorschauen zu Tiefe und Countdown) waren Arbeitsstände und liegen nicht im Repo. Alle Zahlen und Namen in Beispielen sind erfunden.
+
+## Auf einen Blick (gilt)
+
+- **Zweck:** Bewegung erklärt einen Zustandswechsel oder feiert einen seltenen Moment einmal kurz. Häufige Handgriffe in der Einheit bleiben sofort (Stepper, ±15 s, Reserve); Satz erfassen zeichnet nur ein Häkchen.
+- **Eigenschaften:** nur `transform`, `opacity` und `stroke-dashoffset`; Ausnahmen der Umriss eines gerade ungültigen Felds und `clip-path` des Theme-Kreises (14.2). Keine Höhen-Animation, alles unterbrechbar.
+- **Keine Dauerbewegung:** nichts in Schleife; begrenzte Wiederholungen nur beim Lade-Schimmer (genau dreimal) und bei den Countdown-Pulsen (je Marke einer, 18). Ans Scrollen gekoppelte Bewegung nur auf den Seiten mit Tiefe (17).
+- **Daten:** zeichnen und zählen einmal beim Erscheinen (Verlauf, Zusammenfassung), nie beim Zeitraumwechsel oder mit neuen Daten (14.3, 17).
+- **Leuchten und Feiern:** Leuchten einmalig, höchstens eines je Bildschirm und Moment, Reihenfolge über `MOMENT_ORDER` (`motion.js`). Feiern nur mit `celebrationAllowed` und „Erfolge zeigen“ an; Funken beim Abschluss eines Bereichs, Konfetti einmal bei „Einheit fertig“ (18), Medaille beim Meilenstein.
+- **Tiefe, Eingang, Scrollen** (17): Karten mit Lichtkante und Schatten, Milchglas; Eingang „Heute zuerst“ und Scrollen „Mit dem Finger“ nur auf Seiten in `DEPTH_PATHS` (`depth.js`), nie in Einheit, Sheets und Formularen; nichts wird verkleinert (Ziele bleiben ≥ 44 px).
+- **Startanimation „Glut“** (16): nur installierte Web-App, einmal je Start, 1,7 s, Antippen überspringt.
+- **Bewegung reduzieren** = keine Bewegung: Endzustand sofort, Leuchten höchstens als kurzer Schein; Tiefe, Milchglas, Farben und Text bleiben.
+- **iOS:** alles Web, gleicher Build im WKWebView; View Transitions erst ab iOS 18, darunter sofort; kein natives Gegenstück nötig.
+- **Bausteine und Tests:** `motion.js`, `fx.js`, `depth.js`, `countdown.js`, `intro.js`; Tests `motion.test.js`, `motion.spec.js`, `motion-einheit.spec.js`, `depth.spec.js`, `countdown.spec.js`, `intro.spec.js`, `erfolge.spec.js` (Übersicht in `docs/referenz/struktur-web-lib.md`).
 
 ---
 
@@ -142,7 +153,7 @@ Die ersten fünf gelten schon (`design.md` Kapitel 10), die übrigen sind neu.
 1. **Nur `transform` und `opacity`** (sowie `clip-path`/`stroke-dashoffset` für Zeichnen). Kein `width`, `height` oder `top`. Listen rücken über FLIP nach (`animate:flip` aus `svelte/animate`, das nur `transform` setzt), nicht über `slide`.
 2. **Unterbrechbar:** Transitions statt Keyframes, wo man mitten drin wieder umschalten kann. Keyframes nur für einmalige Feiern.
 3. **Häufige Handgriffe bleiben sofort:** Stepper ±, ±15 s, RIR, Tastatur, Tab-Wechsel. Rückmeldung über Zustand, Text, Ton, Haptik.
-4. **Keine Animation auf Daten:** Diagramme, Kurven und Tabellen springen nicht ein.
+4. **Keine Animation auf Daten:** Diagramme, Kurven und Tabellen springen nicht ein. *(Revision: Linie zeichnet sich einmal, E6 c, 14.3; seit 18. 12. 2026 zeichnen und zählen Verlauf-Blöcke einmal, 17.)*
 5. **Theme-Wechsel ohne Übergang.**
 6. **Tempo (G):** Oberfläche 150–250 ms, Unterseiten bis 300 ms, Sheets bis 500 ms, Feiern einmalig 500–800 ms. Nie länger als 1 s, nie in Schleife, nie länger als 5 s automatisch [WCAG 2.2.2].
 7. **Reduzierte Bewegung = sanfter, nicht null:** Überblendung statt Weg, kein Skalieren, kein Überschwingen, kein Konfetti, keine Funken. Die Information bleibt vollständig (Text, Zahl, Häkchen) [WCAG 2.3.3][MDN]. Geprüft wird jede Animation mit `page.emulateMedia({ reducedMotion: 'reduce' })`.
@@ -163,7 +174,7 @@ Je Gruppe 2–4 Optionen, „a“ ist meist der heutige Stand. **Fett** = Empfeh
 - a) **Nur Systemeinstellung „Bewegung reduzieren“** (`prefers-reduced-motion`), kein eigener Schalter.
 - b) Zusätzlich ein Schalter „Feier-Animationen“ in Einstellungen → „Im Studio“ (Gerätedaten wie `tl-sound`, in `DEVICE_KEYS`).
 
-Empfehlung **a**: Das passt zur Vereinfachung der Oberfläche (Einfach-Paket) und folgt dem empfohlenen Weg über die Systemeinstellung [WCAG Understanding 2.3.3]. (In der Vorschauseite hat A0 seit Abschnitt 13 einen eigenen Ablauf: erst ohne, dann mit Schalter.) **Überschneidung Gamification K:** Dort wird ein Schalter „Erfolge zeigen“ am Konto empfohlen (K1), der Serie, Meilensteine und Bestwert-Feier abschaltet. Wird K1 gewählt, ist b überflüssig (zwei Schalter für fast dasselbe) und entfällt; b ist nur sinnvoll, wenn K abgelehnt wird.
+Empfehlung **a**: Das passt zur Vereinfachung der Oberfläche (Einfach-Paket) und folgt dem empfohlenen Weg über die Systemeinstellung [WCAG Understanding 2.3.3]. **Überschneidung Gamification K:** Dort wird ein Schalter „Erfolge zeigen“ am Konto empfohlen (K1), der Serie, Meilensteine und Bestwert-Feier abschaltet. Wird K1 gewählt, ist b überflüssig (zwei Schalter für fast dasselbe) und entfällt; b ist nur sinnvoll, wenn K abgelehnt wird.
 
 ### Stufe A – Grundbewegungen
 
@@ -354,92 +365,17 @@ Empfehlung **b**. Abgelehnt ist eine dauerhaft flackernde Flamme (WCAG 2.2.2, le
 
 ## 8. Offene Punkte – Auswahl durch dich
 
-Bitte je Gruppe einen Buchstaben wählen (Empfehlung in Klammern). Ansehen: `vorschlaege.html` („Auslösen“, „In Zeitlupe auslösen“, „Reduziert“) oder die Filmstreifen in `shots/` (nur A1–C4, Stand 4. 12.).
-
-| Gruppe | Thema | Optionen | Empfehlung |
-|---|---|---|---|
-| A0 | Steuerung | a nur Systemeinstellung · b eigener Schalter „Feier-Animationen“ | a (b entfällt bei Gamification K1) |
-| A1 | Unterseite öffnen | a sofort · b Überblendung 220 ms mit 16 px · c iOS-Schieben 300 ms | b |
-| A2 | Löschen und Rückgängig | a sofort · b ausblenden und zuklappen · c nach links wegschieben | b |
-| A3 | Aufklappen | a nur Pfeil · b Inhalt blendet ein · c Höhe gleitet | b |
-| A4 | Skelett | a ruhig · b Schimmer endlos · c Schimmer höchstens 5 s | c |
-| B1 | Satz erfasst | a sofort · b Fläche hellt auf, Häkchen zeichnet sich · c Kreis von der Tippstelle | b (mit Frage 1) |
-| B2 | Bestwert live | a Pokal wächst · b plus Glanz · c plus Funken · d plus goldener Rand (Frage 4) | b (zusammen mit Gamification D) |
-| B3 | Pausenende | a heute · b linearer Balken plus Endmoment „Weiter mit …“ (600 ms) · c plus Hüpfen · d Panel strahlt (Frage 4) | b (nach Paket „Fortschritt“) |
-| C1 | Einheit gespeichert | a statisch · b gestaffelt · c plus Hochzählen · d plus Konfetti · e grüner Schein (Frage 4) | c (mit Frage 3), sonst b; seit 18. 12. 2026 c plus Konfetti (Abschnitt 17) |
-| C2 | Wochenziel erreicht | a statisch · b Tag, Zahl, Balken, Zeile · c plus Welle | b (zusammen mit Gamification B) |
-| C3 | Meilenstein | a P3-Stand · b Feder plus Strahlen · c Konfetti · d goldener Schein (Frage 4) | b |
-| C4 | Serie (nur als Teil von C2) | a heute · b Zahl rollt, Flamme und neues Feld einmal · c plus Schein (Frage 4) | b |
-| D1–D7 | Leuchten und Glanz | siehe Abschnitt 10 | D1c, D2b, D3b, D4b, D5b, D6c, D7a |
-| D8–D16, E1–E9, F1–F6 | weitere Leucht-Ideen, Mikrointeraktionen, Flächen | siehe Abschnitt 11.2–11.4 | je Gruppe dort |
-
-Dazu sechs Ja/Nein-Fragen. Jede zählt nur, wenn eine gewählte Variante sie braucht (blauer Punkt bzw. „braucht zudem Frage N“ in der Zeile „Regeln“); sonst steht in der Antwortzeile „entfällt“:
-1. B1b/B1c, E1b/E1c: Soll die Ausnahme „Häkchen zeichnet sich“ in die Bewegungsregeln von `design.md` aufgenommen werden?
-2. A4c: Soll die R7-Regel „Schimmer endlos“ auf „höchstens 3 Durchläufe“ geändert werden?
-3. C1c, C1d: Soll „Zahlen zählen im einmaligen Feier-Moment hoch“ als Ausnahme von „Keine Animation auf Daten“ in `design.md` stehen?
-4. Alle Leucht-Varianten mit blauem Punkt (B2d, B3d, C1e, C3d, C4c, D1c–D16a, E3c, E5c, E8c …): Leuchten – fester Schein auf eigener Ebene, nur Deckkraft bzw. Drehung, einmalig – als Ausnahme aufnehmen?
-5. E6 b/c: Diagramme beim Öffnen einmal einwachsen bzw. zeichnen lassen?
-6. F1 b/c: Regel „Theme-Wechsel ohne Übergang“ aufheben?
-
-Gemeinsam mit dem Gamification-Vorschlag entscheiden: A0 ↔ K, B2 ↔ D, C2/C4 ↔ B und F, Prinzip 12 ↔ J.
-
----
+Auswahlvorlage für den Nutzer (4. 12. 2026), beantwortet am 5. 12. 2026: Wahl und Antworten in Abschnitt 14.1. Archiv: Inhalt gekürzt am 18. 12. 2026 (Aufräumen der Doku); der volle Text steht in der Git-Geschichte.
 
 ## 9. Gegenprüfung (4. 12. 2026)
 
-Geprüft: alle Datei:Zeile-Angaben im Code-Stand `2a1569a`, die Zitate in den geklonten Quell-Repositories (`quellen/`), die Browser-Daten (BCD), die Projekt-Skills, die Konzepte P3, Einfach, Design und den Gamification-Vorschlag sowie den Arbeitsstand des Pakets „Fortschritt“. Die Websites selbst waren auch bei der Gegenprüfung nicht erreichbar.
-
-Korrigiert:
-1. Fortschrittsbalken hat einen Zweig für reduzierte Bewegung (`einheit/+page.svelte:1706`); „ohne Zweig“ war falsch.
-2. Pausenende heute: Das Panel gleitet sofort weg (`s.rest = null`), es „bleibt“ nicht (B3a); der Balken läuft im 500-ms-Takt, nicht je Sekunde.
-3. Die Wochenkarte hat Balken, keinen Ring (C2); Ringe wären Gamification B2.
-4. Haptik in der Zusammenfassung: Paket 3 plant sie nur für neue Meilensteine, nicht nach jeder Einheit; C1 ohne Haptik.
-5. Serie und Wochenziel ändern sich im selben Moment (`weekStreak`): C2 und C4 laufen als eine Folge.
-6. A2 nutzte `slide` (animiert Höhe) gegen Prinzip 1; jetzt `fade` + `animate:flip`.
-7. A1: Die Zurück-Wischgeste gibt es im Safari-Tab, in der installierten Web-App und der iPhone-App nach Code-Stand nicht; „Zurück“ ist oft `history.back()`. `popstate` deshalb nur im Safari-Tab ohne Übergang.
-8. A3: `@starting-style` am `details`-Inhalt ist in Safari ungeprüft und erst ab iOS 17.5; jetzt WAAPI am `toggle`-Ereignis.
-9. A4: WCAG 2.2.2 nimmt reine Lade-Animationen ohne Bedienung aus (Note zitiert); die Begründung ist entsprechend eingeschränkt.
-10. C3: Überschwingen geht auch mit `cubic-bezier` unter iOS 15.
-11. MDN-Performance-Seite: Die Aussage zur unterbrochenen Transition steht dort nicht; als Skill-Regel gekennzeichnet.
-12. Zahl der Gruppen: zwölf, nicht elf. C1b: 50 ms Versatz wie in der Vorschau.
-13. Neu: Prinzip 12 (keine Feier bei Schmerz, kein Glanz bei „Meiden“-Übungen) aus Gamification J/D2; Überschneidungen mit Gamification B, D, F, J, K und dem Paket „Fortschritt“ benannt.
-14. Neu: Gegenargumente aus den Projekt-Skills zu A1 (Routenwechsel), B1 (Häufigkeit) und C1c (Zahlen beim Erscheinen).
-
-Bestätigt: Tokens (`tokens.css:163–167`), Druck-Zustand und Schalter (`app.css`), Bottom-Sheet und Ziehen, Rückgängig-Hinweis, Disclosure- und Tab-Leisten-Bewegung, Schrittwechsel, Pausen-Panel-Kurven, Timer-Ring, iOS-Ziel 15.0 (`project.pbxproj`, `Package.swift`), Svelte 5.59.2 mit `prefersReducedMotion` seit 5.7.0, `onNavigate` (`client.js:2291`), alle WCAG-, MDN- und Material-Zitate wörtlich, BCD-Werte (Safari: `startViewTransition` 18, `@starting-style` 17.5, `linear()` 17.2, `interpolate-size` nur Preview, `navigator.vibrate` nicht unterstützt), P3-Konfetti-Ausschluss (`auswertung-p3.md:200`, `design.md:822`), E3/E8 (`einfach-onboarding.md:524/529`).
-
-Kein Verstoß gefunden bei: Datenschutz (keine neuen Anfragen, keine personenbezogenen Werte in Konzept und Vorschau; Beispielwerte gekennzeichnet), alten Clients (keine Daten- oder Schemaänderung), Offline zuerst, Tokens statt Hex in der App (die Vorschau bindet die erzeugten Tokens ein), Abhängigkeiten (keine neuen).
-
----
+Gegenprüfung des ersten Stands (Code, Quellen, Browser-Daten, Überschneidungen mit anderen Konzepten); die Korrekturen sind in die Abschnitte 1–7 eingearbeitet. Archiv: Inhalt gekürzt am 18. 12. 2026 (Aufräumen der Doku); der volle Text steht in der Git-Geschichte.
 
 ## 10. Stand 5. 12. 2026: Auslöser je Variante
 
-Anlass: In der Vorschau war oft nicht zu sehen, ob und wann eine Animation läuft, und Effekte wie Leuchten fehlten. Geändert hat sich nur die Vorschau (`vorschlaege.html`), nicht die Empfehlungen der Abschnitte 1–9. Ausnahmen sind die vergrößerten Werte unten und die neue Stufe D.
+Dieser Durchgang hat vor allem die Vorschauseite verbessert (Auslöser, Zeitlupe, Wiederholen; nicht im Repo) und die Stufe D1–D7 ergänzt. Archiv: Inhalt gekürzt am 18. 12. 2026 (Aufräumen der Doku); der volle Text steht in der Git-Geschichte.
 
-- **Auslöser:** Unter jedem Handy steht ein großer Knopf „Auslösen“. Jedes Tippen startet den Ablauf von vorn. Ein Balken im Knopf und oben im Handy zeigt den Fortschritt, die Insel im Handy den Stand (Vorher, Läuft mit Stichwort, Nachher). Seit Abschnitt 13 steht „Vorher“ schon vor dem Auslösen da, „Nochmal auslösen“ zeigt es erst 0,6 s lang wieder; die erste Bewegung kommt 350 ms nach dem Auslösen.
-- **Wiederholen:** Je Karte „Wiederholen: aus/an“ für eine Schleife, nur auf Wunsch, mit 1,8 s Pause zwischen den Läufen.
-- **Im Handy tippen:** Varianten, die auf eine Handlung reagieren (A1, A2, A3, B1, B2, C1, D1, D2, D5, D6, D7), lassen sich auch im Handy antippen. Ein gestrichelter Rahmen mit „hier tippen“ zeigt die Stelle. Der Ablauf beginnt dann im Moment des Tippens, bei D1c wächst der Kreis von der Tippstelle aus.
-- **Kein Autoplay:** Ohne Zutun läuft nichts. „Automatisch“ (seit Abschnitt 12 in der Steuerleiste oben) ist standardmäßig aus und spielt dann einmal je Eintritt ins Bild.
-- **Volle Bewegung als Vorgabe:** Die Vorschau zeigt die volle Bewegung auch dann, wenn das Gerät „Bewegung reduzieren“ meldet. Ein Hinweis nennt das, und der Schalter „Reduziert“ oben zeigt die reduzierte Fassung (seit Abschnitt 13 schaltet der Schalter im Handy bei A0 die Seite nicht mehr um, sondern ist Teil des A0-Ablaufs). Die Regel für die App (Abschnitt 4) bleibt unverändert.
-- **Steuerleiste oben:** Zeitlupe ×1/×4, Reduziert, Automatisch (seit Abschnitt 12) und Darstellung (Auto, Hell, Dunkel). Die Leiste bleibt beim Scrollen sichtbar; seit „Automatisch“ dazukam, hat sie bei 360 und 390 px zwei Zeilen.
-- **Vergleichen:** Je Gruppe „Im selben Handy vergleichen“, standardmäßig zugeklappt. Ein Buchstabe spielt die Variante sofort ab, die Empfehlung trägt einen Punkt. „a → b → c nacheinander“ spielt alle Varianten hintereinander.
-- **„Was du siehst“:** Je Variante ein Satz dazu, was passiert und wie lange es dauert.
-- **Größer und deutlicher:**
-  - Satzknöpfe 104 px hoch
-  - A1b 16 px statt 8 px, 220 ms
-  - A3b 10 px, 220 ms, Zuklappen 150 ms
-  - A4 mit 6 s Laden; der Schimmer ist kräftiger, A4c zählt die Durchläufe
-  - B2c zwölf Funken in 600 ms
-  - B3c 1,15×
-  - C2c 10 px plus Leuchten, 80 ms Versatz
-  - C4b Zahl rollt 350 ms, Flamme 1,35× (seit Abschnitt 12: 450 ms und Wochenreihe)
-  - A2 und C1 jetzt mit echtem Vorher → Nachher (Rückgängig bzw. „Speichern“)
-- **Neue Varianten mit Leuchten:**
-  - B2d: goldener Rand am Bestwert-Satz
-  - B3d: Pausen-Panel strahlt am Ende
-  - C1e: grüner Schein hinter dem Häkchen
-  - C3d: goldener Schein hinter der Medaille
-  - C4c: oranger Schein hinter der Flamme
-- **Stufe D · Effekte (neu, Frage 4):** Der Schein steht fest auf einer eigenen Ebene und wird nur über Deckkraft bzw. Drehung animiert. Er leuchtet einmalig, nie dauerhaft. Empfehlung je Gruppe in Klammern:
+- **Stufe D1–D7 · Effekte:** Der Schein steht fest auf einer eigenen Ebene und wird nur über Deckkraft bzw. Drehung animiert. Er leuchtet einmalig, nie dauerhaft. Empfehlung je Gruppe in Klammern (Wahl in 14.1):
   - D1 Hauptaktion drücken (c: Leuchtwelle beim Loslassen, nur Starten/Speichern)
   - D2 Knopf wird bereit (b: Schein 700 ms)
   - D3 Lichtlauf um die Heute-Karte (b: einmal 1 s, reduziert nur Schein)
@@ -449,48 +385,14 @@ Anlass: In der Vorschau war oft nicht zu sehen, ob und wann eine Animation läuf
   - D7 Tab-Leiste (a: wie heute)
 
   iOS: `conic-gradient` ab iOS 12.1, `@property` ab 16.4 (nicht nötig, die Drehung läuft über `transform`), alles andere über `transform`/`opacity` ab iOS 15. Kein natives Gegenstück nötig.
-- **Antwortvorlage:** Sie enthält D1–D7 und Frage 4. (Seit Abschnitt 12 hängt jede Frage an den gewählten Karten, nicht mehr an „überall a“.)
-- **Seitenvertrag:**
-  - Doctype
-  - Tokens auf `:root`, dunkel über `prefers-color-scheme` und `data-theme`
-  - Schriften Inter und Archivo eingebettet, keine externen Anfragen
-  - `localStorage` nur in `try/catch` (die Seite läuft auch ohne), kein Zugriff auf `top`
-  - läuft im Sandbox-iframe (`allow-scripts`)
-- **Prüfung (Playwright, 390 × 844 normal, mit `reducedMotion: 'reduce'`, im Sandbox-iframe sowie 360 px dunkel mit „Reduziert“ an):**
-  - Alle 59 Auslöser erreichen „Nachher“.
-  - Bei jedem unterscheidet sich das Handy zwischen Start und Mitte des Ablaufs, und die Bühne selbst ändert sich sichtbar.
-  - Tippen im Handy startet bei allen 36 Varianten mit „hier tippen“.
-  - Keine Fehler in der Konsole, keine externen Anfragen, kein waagrechtes Scrollen.
 
 ## 11. Stand 5. 12. 2026, zweiter Durchgang: mehr Leuchten, Mikrointeraktionen, Flächen
 
-Rückmeldung: Bei vielen Animationen war kaum ein Unterschied zu sehen, und es fehlten Ideen wie Leuchteffekte an Knöpfen, Rahmen und Hintergründen. Neu sind 24 Ideen mit je drei Varianten (D8–D16, E1–E9, F1–F6). A–C und D1–D7 hat dieser Durchgang nicht angefasst; die Prüfrunde danach (Abschnitt 12) hat sie vergrößert und ihnen dieselben Zeilen „Regeln“ und „iOS“ gegeben.
+Rückmeldung: Bei vielen Animationen war kaum ein Unterschied zu sehen, und es fehlten Ideen wie Leuchteffekte an Knöpfen, Rahmen und Hintergründen. Neu sind 24 Ideen mit je drei Varianten (D8–D16, E1–E9, F1–F6). A–C und D1–D7 hat dieser Durchgang nicht angefasst; die Prüfrunden danach haben die Vorschau deutlicher gemacht.
 
 ### 11.1 Aufbau und Technik
 
-- **Gleiche Bedienung wie bisher:**
-  - je Variante ein Handy, „Auslösen“, Zeitlupe ×4, „Reduziert“ und „Im selben Handy vergleichen“
-  - bei Eingaben tippst du auch direkt im Handy auf „hier tippen“
-  - Inhaltsverzeichnis oben; neue Gruppen sind orange umrandet
-- **Je Variante:**
-  - „Was du siehst“ mit Dauer
-  - Zeile „Regeln“ als Ampel in Textform: grün passt · blau passt, wenn die genannte Frage mit Ja beantwortet ist · gelb grenzwertig (mit Grund) · rot bricht (mit der Regel); rot nur, wenn der Text mit „bricht“ beginnt
-  - dazu Tut, Reduziert, Nervt, Aufwand und eine Zeile „iOS: …“
-- **Empfehlung:**
-  - jede Stufe endet mit einem Kasten „Empfehlung“
-  - empfohlene Varianten heißen auf der Karte „Empfehlung · <Name>“
-- **Leuchten:**
-  - Der Schein ist ein fester `box-shadow` auf einer eigenen Ebene (`.fx`), animiert wird nur deren Deckkraft.
-  - Ein Lichtlauf dreht einen `conic-gradient`; „Rand füllt sich“ (D10) nutzt `@property` (iOS ab 16.4, davor einfacher Schein).
-  - Kein `box-shadow` wird animiert, keine neuen Bibliotheken, nur CSS und Web Animations API.
-- **Gegenbeispiel D16:**
-  - b/c pulsieren ohne Ende und verstoßen gegen WCAG 2.2.2 (Bewegung über 5 s ohne Pause/Stopp) und „Bewusst ohne Bewegung“.
-  - Der Knopf „Stopp“ erscheint im Handy, nach 30 s halten sie von selbst an. Seit Abschnitt 13 steht „Stopp“ in einer eigenen Zeile unter dem Inhalt (überdeckt nichts), und die Schleifen halten auch an, sobald das Handy aus dem Bild gescrollt ist.
-  - Beides gibt es nur auf der Vorschauseite, nie in der App.
-- **Neue Fragen in der Antwortvorlage:**
-  - Frage 5 (E6 b/c): Diagramme einmal einwachsen lassen als Ausnahme von „Keine Animation auf Daten“?
-  - Frage 6 (F1 b/c): Regel „Theme-Wechsel ohne Übergang“ aufheben?
-  - Braucht keine gewählte Karte die Frage, steht „entfällt“ in der Zeile (gilt seit Abschnitt 12 für alle sechs Fragen).
+Aufbau der Vorschauseite (nicht im Repo). Archiv: Inhalt gekürzt am 18. 12. 2026 (Aufräumen der Doku); der volle Text steht in der Git-Geschichte.
 
 ### 11.2 Stufe D · weitere Leucht-Ideen (D8–D16)
 
@@ -552,212 +454,19 @@ Rückmeldung: Bei vielen Animationen war kaum ein Unterschied zu sehen, und es f
 
 ### 11.5 Was in die App käme (Vorschlag, wartet auf deine Auswahl)
 
-Nur einmalige Momente, je Bildschirm höchstens ein Leuchten (G). Fast alle Leucht-Ideen brauchen Frage 4; E1b braucht Frage 1, F1b Frage 6:
-
-| Datei | Ideen |
-|---|---|
-| `app.css` (Ebene `.fx` mit festem Schein in `--success-ink`, `--primary` bzw. `--destructive-ink`) | D8b, D9b, D12b, D14b, D15b, D16a, E5c |
-| `Card` | F5b |
-| `ChoiceCard.svelte` | E4b |
-| Checklisten-Schritt der Einheit | E1b, nach B1b |
-| `TabBar.svelte` | E8b, nur wenn ein Zähler erwünscht ist |
-| `UndoToast.svelte` | E9b |
-| Kopfzeile der Tab-Seiten | F2b |
-| Offline-Hinweis | F6b |
-| `appearance.js` mit View Transition | F1b, nur mit Frage 6 |
-
-D10c gehört zum Paket „Heute erledigt“ bzw. zur Startseite.
-
-Bleibt, wie es heute ist: Stepper, Schalter, Diagramme, Listen, Chips, Akzentband, Sheet-Hintergrund, Speichern-Fläche.
-
-**iOS:**
-- Alles läuft im WKWebView mit `transform`/`opacity`/`clip-path` ab iOS 15.
-- Ausnahmen: `@property` ab 16.4 (D10, mit Rückfall), View Transitions ab iOS 18 (F1, davor sofort wie heute).
-- Kein natives Gegenstück nötig; das Plugin `Appearance` bleibt unverändert.
+Vorschlag vor der Wahl; was gebaut ist, steht in 14.5. Archiv: Inhalt gekürzt am 18. 12. 2026 (Aufräumen der Doku); der volle Text steht in der Git-Geschichte.
 
 ### 11.6 Prüfung (Playwright, 72 neue Auslöser)
 
-Geprüft in vier Durchläufen:
-- 390 × 844 hell
-- 390 × 844 dunkel
-- im Sandbox-iframe (`allow-scripts`)
-- 360 × 780 dunkel mit „Reduziert“
-
-Ergebnisse:
-- **Auslöser:** Jeder erreicht „Nachher“. D16 b/c melden „pulsiert weiter · Stopp“; nach „Stopp“ steht die Bühne still.
-- **Bewegung:** Bei jedem Auslöser ändert sich die Bühne gegenüber dem Start sichtbar, zwischen gut 1 000 und 75 000 Pixeln.
-- **Varianten:**
-  - Die Varianten einer Idee wurden zu gleichen Zeitpunkten verglichen, alle 70 ms, Kleinteiliges zusätzlich in Zeitlupe ×4. Sie unterscheiden sich mindestens in einem Zeitpunkt sichtbar.
-  - Bei kleinen Bedienelementen bleibt der Unterschied klein: E3 b/c (Schalter), E4 a/b (Karte springt), E5 a/b (Schütteln). Dort hilft die Zeitlupe.
-  - Mit „Reduziert“ fallen die Varianten wie beabsichtigt auf dieselbe ruhige Form zusammen.
-- **Seite:**
-  - keine Fehler in der Konsole
-  - keine externen Anfragen
-  - kein waagrechtes Scrollen bei 360 und 390 px
-  - Schriften geladen
-- **Behobene Fehler:**
-  - `$$` in den neuen Demos ging beim Zusammenbauen verloren, weil `String.replace` `$$` als `$` deutete (E6, E7, D14).
-  - Drei Abläufe zeigten ihren Startzustand schon vor dem Auslösen (`fill: 'both'` mit Verzögerung: D10b Lichtpunkt, E3c gestreckter Knopf, E4b verkleinerte Karte).
+Prüfung der Vorschauseite. Archiv: Inhalt gekürzt am 18. 12. 2026 (Aufräumen der Doku); der volle Text steht in der Git-Geschichte.
 
 ## 12. Stand 5. 12. 2026, zweite Prüfrunde: sichtbar machen, Regeln für alle, Antwortvorlage
 
-Anlass: Ein unabhängiger Prüfer hat die Seite gemessen. Viele Varianten änderten zu wenig, in der Hälfte der Abläufe stand das Handy beim 40-%-Bild noch still, und Paare einer Gruppe sahen gleich aus. Dazu fehlten Regeln- und iOS-Zeilen bei den alten Gruppen, und die Antwortvorlage fragte Dinge ab, die keine gewählte Karte brauchte. Geändert sind nur die Vorschauseite und dieses Konzept; die Empfehlungen bleiben, die Werte in den Abschnitten 1–11 sind an die Seite angeglichen.
-
-### 12.1 Zeitablauf
-
-- Die erste Bewegung kommt jetzt nach 250 ms statt nach 450 ms Vorlauf plus Gruppenverzögerung. Der Finger erscheint 150 ms vorher, die Insel zeigt dann „Läuft“.
-- Gruppen, die auf ein Tippen reagieren, starten im Moment des Tippens.
-- Erwartet war, dass das 40-%-Bild damit bei allen Abläufen mitten in der Bewegung liegt (Ausnahme A4a). **Das stimmte nicht:** Die dritte Prüfrunde fand bei 50 von 131 Abläufen im 40-%-Bild noch den Startzustand. Ursache und Abhilfe: Abschnitt 13.1.
-
-### 12.2 Deutlicher
-
-- **Finger:** 44 px mit Kern in `--primary`.
-- **B1:**
-  - b hellt die Fläche einmal auf (320 ms, nur Deckkraft) und zeichnet das Häkchen in 250 ms.
-  - c lässt einen Kreis von der Tippstelle über die ganze Kachel wachsen (300 ms).
-- **B2b:** breiterer, hellerer Glanz (650 ms).
-- **C2b:** die Folge auf 1 s verdichtet.
-- **C3:** Medaille und Strahlen größer.
-- **C4 neu gebaut:**
-  - große Serienzahl mit Wochenreihe (vier volle Felder, das fünfte füllt sich)
-  - a sofort
-  - b Zahl rollt 450 ms, Flamme 1,35×, Feld springt mit Überschwingen voll
-  - c dazu Schein und glühendes Feld
-- **D3b:** Rand 6 px, Lichtlauf 1 s mit längerem Schweif.
-- **D5b:** breitere Kante, 700 ms.
-- **D6c:** 320 ms, langsam an und aus.
-- **D7b:** Balken und Icon-Fläche gleiten gemeinsam.
-- **D9:** Kacheln mit großer Zahl und Erfolgs-Tönung.
-- **D12:** Ring 164 px mit eigenem Lichtpunkt.
-- **D14, D15:** größere Zeilen mit Tönung im Endzustand.
-- **E1:**
-  - Zeile tönt sich grün
-  - c mit Pop, Strich und Blässe
-- **E3:**
-  - Schalter 92 × 52
-  - b federt (480 ms)
-  - c leuchtet (Frage 4)
-- **E5b:** schüttelt ±24 px.
-- **E8:**
-  - Zähler 38 px
-  - b springt 14 px hoch und wächst auf 170 %
-- **Lesbarkeit:** Weiß-Überlagerungen kräftiger (D2c-Glanz, Satz-Aufhellung).
-
-### 12.3 Regeln und iOS für alle 133 Varianten
-
-- **Zeile „Regeln“:** Auch A0–D7 haben sie jetzt, mit vier Farben:
-  - grün: passt
-  - blau: passt, wenn die genannte Frage mit Ja beantwortet ist
-  - gelb: grenzwertig
-  - rot: bricht eine Regel
-- **Rot:** nur, wenn der Text mit „bricht“ beginnt. Rot sind A3c, A4b, C1d, C3c, D11c, D16b/c, E2b/c, F2c, F4b, F5c.
-- **Geänderte Einstufungen:**
-  - F2c rot (an das Scrollen gekoppelt)
-  - F1c, F3b, F3c gelb
-  - E6 b/c, F1b und die Leucht-Varianten blau
-- **Zeile „iOS“:**
-  - Jede nennt Technik, die WebKit-Version und den Stand in der App (WKWebView, ab iOS 15).
-  - Keine Zeile ist mehr nur „läuft“.
-  - Die Texte kommen aus gemeinsamen Bausteinen (`skript/trigger/neu/ios.mjs`).
-- **Quellen der Zeilen:** Die alten Gruppen stehen in `skript/trigger/neu/alt.mjs`, die neuen in `neu/def.mjs`.
-
-### 12.4 Antwortvorlage
-
-- **Fragen hängen an den Karten:** Jede Karte trägt die Fragen, die sie braucht (aus „Frage N“ in ihrer Regeln-Zeile). Eine Frage zählt nur, wenn eine gewählte Karte sie braucht.
-- **Sonst:** Die Frage steht in der Vorlage als „entfällt“ und ist in der Liste grau mit „entfällt bei deiner Auswahl“. Das gilt für alle sechs Fragen, auch für 1 (bisher immer gefragt) und 3 (bisher nur bei C1c).
-- **Fragetexte:** Sie nennen jetzt die Varianten, um die es geht.
-
-### 12.5 Bedienung
-
-- „Automatisch“ steht in der festen Leiste oben. Die Leiste hat bei 360 und 390 px dadurch zwei Zeilen.
-- Mindestens 44 px groß sind jetzt:
-  - die Sprungmarken im Inhaltsverzeichnis
-  - Löschen in A2
-  - die Chips in D2
-- Beim Vergleichen im selben Handy steht „a → b → c nacheinander“ über dem Handy.
-
-### 12.6 Prüfung (Playwright)
-
-Fünf Durchläufe mit je 131 Auslösern (A0 hatte damals keinen; seit Abschnitt 13 sind es 133):
-- 390 × 844 hell
-- 390 × 844 dunkel
-- 360 × 740
-- mit `reducedMotion: 'reduce'`
-- im Sandbox-iframe
-
-Ergebnisse:
-- **Auslöser:** Alle erreichen „Nachher“.
-- **Seite:**
-  - keine Konsolenfehler
-  - keine externen Anfragen
-  - kein waagrechtes Scrollen
-  - Schriften geladen
-- **Zeilen:** Jede Karte hat eine Regeln- und eine iOS-Zeile.
-- **Größte Änderung je Variante** (Anteil der Handyfläche, 390 px hell): mindestens 2,7 %, im Mittel (Median) 18 %. **Berichtigt in 13.6:** Die 2,7 % galten nur mit dem eingeblendeten Finger; ohne Finger, Insel und Zeitleiste lag F5a bei 0 %, C4a, D1a, E8a und E2a unter 2 %.
-- **40-%-Bild:** Es zeigt bei allen Abläufen Bewegung außer bei A4a (absichtlich ruhig). **Falsch, siehe 13.1 und 13.6.**
-- **Paare im selben Handy, gleiche Zeitpunkte:**
-  - Alle 43 Gruppen bei ×1. Die knappen Gruppen (B1, C4, D1, D2, D3, D5, E3, E4, E5, E8, F5) zusätzlich in Zeitlupe ×4, weil Playwright bei ×1 nur alle 100–150 ms ein Bild macht und kurze Glanzläufe verpasst.
-  - Alle Paare liegen über 2 %. **Berichtigt in 13.6:** E2a/E2b lag bei etwa 2 % (hell 2,2 %, dunkel 1,95 %), E9b/E9c und E7b/E7c bei 360 px darunter.
-  - Die kleinsten Werte: E8a/E8b 2,1 %, E4b/E4c 2,3 %, C4a/C4b 2,4 %.
-- **Bewusst klein bleiben die „a“-Varianten,** die den heutigen Stand zeigen: C4a, E8a, F5a, D1a. Sie wechseln nur sofort oder zeigen nur den Finger.
+Zweite Prüfrunde der Vorschauseite (deutlichere Unterschiede, Regel- und iOS-Zeile je Variante, Antwortvorlage). Archiv: Inhalt gekürzt am 18. 12. 2026 (Aufräumen der Doku); der volle Text steht in der Git-Geschichte.
 
 ## 13. Stand 5. 12. 2026, dritte Prüfrunde
 
-Ein unabhängiger Prüfer hat die Seite mit Playwright nachgemessen (ohne Insel, Zeitleiste und Finger, nur die Handyfläche). Neun Befunde, alle an der Ursache behoben.
-
-### 13.1 Zeitablauf: das 40-%-Bild zeigt jetzt Bewegung
-
-- **Befund:** Bei 50 von 131 Abläufen zeigte das Bild bei 40 % der Dauer noch den Startzustand; Varianten-Paare sahen dort fast gleich aus. „Vorher“ war bei ×1 nur 100 ms zu sehen.
-- **Ursache:** Die Dauer eines Ablaufs zählte den eingeblendeten Finger und eine lange Haltezeit mit, ein Sprung ohne Bewegung (heutiger Stand) hatte gar keine Dauer. Bei kurzen Bewegungen lag 40 % deshalb vor dem ersten Schritt.
-- **Neues Zeitmodell** (`script.html`):
-  - erste Bewegung 350 ms nach dem Auslösen (`FIRST`; die Insel zeigt sofort „Läuft“, der Finger kommt in dieser Zeit),
-  - nach dem letzten Schritt 525 ms halten (`HOLD` = 1,5 × `FIRST`; dann liegt 40 % des Ablaufs bei jeder Länge der Bewegung bei 40 % der Bewegung),
-  - ein Sprung ohne Bewegung zählt mit 500 ms (`EVT`; das 40-%-Bild liegt dann 200 ms nach dem Sprung),
-  - der Finger ist nur Hinweis: Er zählt nicht zur Dauer und hält das Ende nicht auf.
-- **„Vorher“:** Steht im Ruhezustand schon da (Insel „Vorher“). „Nochmal auslösen“ zeigt es erst 0,6 s lang (`PRE`, zählt nicht zur Dauer), danach läuft der Ablauf.
-- **Gekürzte Vorgeschichte:** E3 schaltet nach 520 statt 700 ms, der Timer in E1/E4 beginnt bei 0:01 statt 0:03.
-- **Grenze:** Bei zweistufigen Abläufen (erst Satz, dann Pause; erst Eingabe, dann Rückmeldung) liegt das 40-%-Bild im ersten, gemeinsamen Schritt. Die Varianten unterscheiden sich dort erst im zweiten Schritt; im Vergleich „zeitgleich“ (13.6) sind sie deutlich verschieden.
-
-### 13.2 A0 hat einen Auslöser
-
-- A0a und A0b sind jetzt zwei Karten mit Handy, Knopf „Auslösen“, „Was du siehst“, Regeln- und iOS-Zeile.
-- Ablauf: erst ein Satz wie ohne Schalter (bei A0b mit Feiern), dann tippt der Finger auf „Bewegung reduzieren“ (A0a, iPhone-Einstellung) bzw. „Feiern“ (A0b, Schalter in der App), dann derselbe Satz mit Schalter.
-- Der Schalter im Handy steuert nicht mehr die ganze Seite; dafür bleibt „Reduziert“ in der festen Leiste.
-- Damit hat die Seite 133 Auslöser.
-
-### 13.3 Deutlichere Unterschiede
-
-- **E2:** Gewichtszahl im Stepper 64 px statt 40 px, damit Rollen (b) und Wechsel mit Schein (c) sichtbar auseinandergehen.
-- **E9:** Rückgängig-Balken 7 px hoch, Ring 30 px mit Strich 4.
-- **F5a (heute):** Neben dem Druck ohne Rückmeldung erscheint das Etikett „Heute: keine Rückmeldung“. Vorher änderte sich ohne Finger nichts (0 %).
-- **D8c:** Die Lichtkante läuft jetzt gleichmäßig (linear) statt mit langsamem Anfang und Ende; vorher war sie im Mittelbild schon vorbei und der Knopf noch orange (0 %).
-- **F1c:** Der Kreis wächst mit Ausklingen (ease-out) statt ease-in-out; vorher war er bei 40 % noch fast unsichtbar.
-
-### 13.4 E6b/E6c: Regeln-Zeile
-
-Die Zeile war blau („passt“), begann aber mit „bricht“. Jetzt: „passt, wenn du Frage 5 (Diagramme als Ausnahme) mit Ja beantwortest … Bei Nein fällt die Variante weg.“ Die Antwortvorlage hängt E6b/c weiter an Frage 5.
-
-### 13.5 D16: Schleifen
-
-- „Stopp“ steht in einer eigenen Zeile unter dem Inhalt und überdeckt „Diese Woche · 1/2“ nicht mehr.
-- Schleifen halten an, sobald ihr Handy aus dem Bild gescrollt ist (Insel „angehalten: aus dem Bild“), sonst nach 30 s.
-
-### 13.6 Prüfung (Playwright, nach den Änderungen)
-
-Gleiches Werkzeug wie der Prüfer (`run.cjs`: Insel, Zeitleiste und Finger ausgeblendet, Anteil geänderter Pixel der Handyfläche), 133 Karten je Durchlauf. Bei ×1 macht Playwright nur alle 120–300 ms ein Bild und misst die Zeit erst nach dem Bild; deshalb zählt die Zeitlupe ×4 als Beleg, ×1 als Gegenprobe.
-
-- **Auslöser:** Alle 133 Karten haben einen Knopf, alle erreichen „Nachher“; A0a und A0b ändern sich beim Tipp auf den Schalter um 10,6 bzw. 6,3 % (dunkel 30,7 bzw. 19,6 %).
-- **Seite:** keine Konsolenfehler, keine externen Anfragen, kein waagrechtes Scrollen bei 360, 390 und 1280 px, im Sandbox-iframe ebenso.
-- **40-%-Bild** (Änderung gegen das erste Bild unter 0,5 %): bei ×4 hell, dunkel und 360 px nur noch A4a (Skelett, absichtlich ruhig); bei ×1 hell ebenso nur A4a. Vorher 50 von 131. Bei ×1 dunkel bzw. 360 px treffen einzelne kurze Abläufe (A1b/c, E1a, F4b, E7a u. a.) zufällig kein Bild in der Bewegung; bei ×4 zeigen sie Bewegung.
-- **Größte Änderung je Variante** (ohne Finger): Median 15,5 % (hell), 20 % (dunkel). Unter 2 % bleiben nur die heutigen Stände C4a (1,35 %), D1a (1,39 %) und E8a (1,48 %): Sie wechseln nur eine Zahl bzw. einen Rand sofort, genau das zeigen sie. Bei ×1 liegt C4b einmal knapp darunter (1,9 %, Zahl rollt in einer kleinen Kachel).
-- **Varianten-Paare:**
-  - Zeitgleiche Bilder bei ×4 hell: alle 143 Paare über 2 %, das kleinste E2a/E2b mit 4,3 % (vorher etwa 2 %).
-  - Bei ×4 dunkel B3b/B3c 1,5 %, bei ×4 360 px E4a/E4b 1,6 % (die Karte in E4b springt nur um 8 %, das ändert wenige Pixel); alle anderen über 2 %.
-  - Gleiches 40-%-Bild (unter 1 %) haben 30 Paare bei 390 px hell, 31 bei 390 px dunkel, 24 bei 360 px, am Desktop 1 (Nachmessung 5. 12.). Bei kurzen Bewegungen (180–300 ms) zeigt das 40-%-Bild schon den Endstand; erst die Zeitlupe (×4, je Karte „In Zeitlupe auslösen“) macht den Unterschied sichtbar. Das sind zweistufige Abläufe, bei denen beide Varianten bei 40 % denselben ersten Schritt fertig haben oder denselben Endstand erreicht haben (A3, B1, B2, B3, D1a/D1c, D6a/D6c, D11a/D11b, E2, E9a/E9c, F1b/F1c u. a.). Zeitgleich verglichen unterscheiden sie sich um 4–48 %. Für diese Gruppen ist der Vergleich „a → b → c nacheinander“ im selben Handy gedacht, nicht das Standbild.
-- **D16:** Nach dem Ende laufen nur die Schleifen von D16b/D16c selbst, solange ihr Handy im Bild ist; „Stopp“ überdeckt nichts.
-- **Reduziert:** Alle Karten erreichen „Nachher“. Als Gegenbeispiel pulsieren D16b/D16c auch dort weiter (nur Deckkraft, ohne Skalieren), bis „Stopp“, 30 s oder bis das Handy aus dem Bild ist.
-
----
+Dritte Prüfrunde der Vorschauseite (Zeitablauf, A0-Auslöser, Schleifen bei D16). Archiv: Inhalt gekürzt am 18. 12. 2026 (Aufräumen der Doku); der volle Text steht in der Git-Geschichte.
 
 ## 14. Entscheidung 5. 12. 2026 und Umsetzung
 
@@ -792,7 +501,7 @@ Entschieden am 5. 12. 2026 über die Auswahlseite, danach eine Prüfung mit Gege
 - „Bewegung reduzieren“ = keine Bewegung: Endzustand sofort; Leuchten höchstens als kurzer Schein (400 ms) ohne Lauflicht. Ausnahme mit Grund: die Restzeit am Rückgängig-Hinweis (E9 b) läuft weiter, weil sie Information ist.
 - Rückmeldung im selben Frame wie der Tipp; Stepper sofort (E2 a).
 - Höchstens ein Leuchten je Bildschirm und Moment (G). Treffen Momente zusammen, laufen sie nacheinander in der Reihenfolge **Bestwert > Wochenziel > Erledigt > Upload fertig > Gewicht** (`MOMENT_ORDER`, Warteschlange `createMoments`/`moments` in `motion.js`); was nicht an die Reihe kommt (Seitenwechsel), zeigt nur den Endzustand.
-- Kein Konfetti. Haptik nur wie in diesem Konzept, sonst unverändert.
+- Kein Konfetti *(Revision 18. 12. 2026: einmal bei „Einheit fertig“, Abschnitt 18)*. Haptik nur wie in diesem Konzept, sonst unverändert.
 - Nur Tokens und Rollenfarben; Gold ausschließlich `--record`.
 - Ohne Unterstützung (Web Animations, View Transitions vor iOS 18) bleibt der heutige sofortige Wechsel (Feature-Test bzw. `@supports`).
 - Prinzip 12 (keine Feier bei Schulterwert ≥ 4 bzw. „Schulterwert steigt“, `celebrationAllowed`) gilt auch für B2 d, C2 c, C4 c und D10 b.
@@ -890,13 +599,13 @@ Gebaut am 6. 12. 2026 (Protokoll `docs/protokoll/2026-12-06-animationen-m2.md`).
 
 iOS: alles in der Web-App, gleicher Build im WKWebView; View Transitions ab iOS 18 (A1, F1), darunter sofort; Web Animations ab iOS 13.4; keine nativen Teile.
 
-## 15 Nachtrag 9. 12. 2026: Ring-Ende des Timers (Entscheidung des Nutzers)
+## 15 Nachtrag 9. 12. 2026: Ring-Ende des Timers (Entscheidung des Nutzers; ersetzt durch 18)
 
 - Ab 10 s vor dem Ende ein statischer Endzustand (Restzeit in `--primary-ink`, Ring dicker), keine Bewegung.
 - In den letzten 5 s pulsiert der Ring je Sekunde einmal (`scale` 1 → 1,04 → 1, 1 s, `ease-in-out`), genau so oft wie Sekunden übrig sind. Das ist neben dem Lade-Schimmer die zweite begrenzte Wiederholung; sie bleibt unter 5 s und erfüllt damit WCAG 2.2.2 (Abschnitt 2). Nur sichtbar, nur einmal je Lauf.
 - „Bewegung reduzieren“: nur der Endzustand, kein Puls. Bei 0 bleibt D12 b (grünes Leuchten 1 s).
 
-## 16 Nachtrag 13. 12. 2026: Startanimation „Puls“ (Entscheidung des Nutzers)
+## 16 Nachtrag 13. 12. 2026: Startanimation „Puls“, verfeinert zu „Glut“ (Entscheidung des Nutzers)
 
 Wunsch: ein animiertes Bild beim Start der Web-App. Drei Vorschläge als laufende Vorschau (A „Puls“ 1,1 s, B „Wiederholung“ mit Wortmarke 1,5 s, C „Öffnen“ mit gleitenden Hälften 0,9 s); gewählt: **A**.
 
