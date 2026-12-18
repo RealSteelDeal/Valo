@@ -41,7 +41,7 @@ export function monthCounts(entries, now = new Date(), n = CHART_MONTHS) {
 
 /**
  * Vormonat bis zum gleichen Tag (einschließlich): am 31.12. „bis 30.11.“ (letzter Tag des Vormonats). `day` als „18.11.“.
- * `known` false, wenn im Vormonat noch keine Einheit möglich war (erste Einheit danach): dann kein Vergleich.
+ * `known` false, wenn die erste Einheit nach dem Vergleichstag lag: dann kein Vergleich.
  */
 export function sameDayBefore(entries, now = new Date()) {
 	const [y, m] = shiftMonth(now.getFullYear(), now.getMonth(), -1);
@@ -49,7 +49,8 @@ export function sameDayBefore(entries, now = new Date()) {
 	const end = new Date(y, m, d + 1);
 	const list = valid(entries);
 	const first = list.length ? Math.min(...list.map((e) => +at(e))) : Infinity;
-	return { day: `${d}.${m + 1}.`, n: list.filter((e) => { const t = at(e); return inMonth(t, y, m) && t < end; }).length, known: first < new Date(y, m + 1, 1).getTime() };
+	// erst vergleichen, wenn die erste Einheit spätestens am Vergleichstag lag (sonst „keine“ gegen eine Zeit vor dem Start)
+	return { day: `${d}.${m + 1}.`, n: list.filter((e) => { const t = at(e); return inMonth(t, y, m) && t < end; }).length, known: first < end.getTime() };
 }
 
 /** „Bis 18.11. waren es 6.“ – der Vergleich in einer Zeile (Wortlaut des Nutzers 18. 12. 2026). */
@@ -73,14 +74,19 @@ export function weeklyAverage(entries, now = new Date()) {
 	return { avg: n / weeks, weeks };
 }
 
-/** Häufigste Wochentage der Einheiten (Mo = 0), höchstens drei, Gleichstand mit dem zweiten zählt mit. */
+/**
+ * Häufigste Wochentage der Einheiten (Mo = 0): die Tage mit der größten Zahl; liegen die zwei größten Zahlen gleichauf
+ * oder dicht (zweite ≥ 75 % der ersten, G), beide Ränge. Mehr als drei Tage sagen nichts: dann keiner.
+ */
 export function topDays(entries) {
 	const c = [0, 0, 0, 0, 0, 0, 0];
 	for (const e of valid(entries)) c[(at(e).getDay() + 6) % 7]++;
-	const s = c.map((n, i) => [n, i]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]);
-	if (!s.length) return [];
-	const cut = s[1] ? s[1][0] : s[0][0];
-	return s.filter(([n]) => n >= cut).slice(0, 3).map(([, i]) => i).sort((a, b) => a - b);
+	const max = Math.max(...c);
+	if (!max) return [];
+	const ranks = [...new Set(c.filter((n) => n > 0))].sort((a, b) => b - a);
+	const cut = ranks[1] && ranks[1] >= max * 0.75 ? ranks[1] : max;
+	const out = c.map((n, i) => [n, i]).filter(([n]) => n >= cut).map(([, i]) => i);
+	return out.length <= 3 ? out : [];
 }
 export const daysText = (idx) => (idx.length > 1 ? `${idx.slice(0, -1).map((i) => DAY_NAMES[i]).join(', ')} und ${DAY_NAMES[idx.at(-1)]}` : DAY_NAMES[idx[0]] || '');
 
@@ -101,8 +107,11 @@ export function aheadText(cur, cmp, now = new Date()) {
  * Alles für die Karte „Deine Zahlen“: `entries` aus `knownEntries`, `weeks` aus `weekSummary` (mit Soll; die laufende
  * Woche als letzte), `paused(w)` wie `pausedOf`. „Soll erreicht“ zählt abgeschlossene Wochen mit Soll ab der ersten Einheit (höchstens 12, `weekMet`).
  */
-export function monthStats(entries, { now = new Date(), weeks = [], firstWeek = null, paused = () => false } = {}) {
+export function monthStats(entries, { now = new Date(), weeks = [], paused = () => false } = {}) {
 	const list = valid(entries).filter((e) => at(e) <= now);
+	const since = list.length ? new Date(Math.min(...list.map((e) => +at(e)))) : null;
+	// ab der Woche der ersten Einheit (nicht der ersten sonstigen Aktivität)
+	const firstWeek = since ? weekStart(since) : null;
 	const y = now.getFullYear();
 	const m = now.getMonth();
 	const month = list.filter((e) => inMonth(at(e), y, m));
@@ -111,21 +120,25 @@ export function monthStats(entries, { now = new Date(), weeks = [], firstWeek = 
 	const done = weeks.slice(0, -1).filter((w) => (!firstWeek || w.start >= firstWeek) && !paused(w) && ((w.kraftSoll || 0) > 0 || (w.soll || 0) > 0)).slice(-AVG_WEEKS);
 	const cmp = sameDayBefore(list, now);
 	const months = monthCounts(list, now);
-	const full = months.filter((x) => !x.cur);
-	const since = list.length ? new Date(Math.min(...list.map((e) => +at(e)))) : null;
+	// Ø-Linie nur über ganze Monate: der Monat der ersten Einheit zählt nur, wenn sie am 1. lag
+	const full = months.filter((x) => !x.cur && !(since && x.y === since.getFullYear() && x.m === since.getMonth() && since.getDate() > 1));
+	const weekly = weeklyAverage(list, now);
+	const dayFrom = new Date(weekStart(now));
+	dayFrom.setDate(dayFrom.getDate() - (weekly?.weeks || 0) * 7);
 	return {
 		name: MONTH_NAMES[m],
 		cur: month.length,
 		compare: cmp,
 		months,
 		monthAvg: full.length >= 2 ? full.reduce((a, x) => a + x.n, 0) / full.length : null,
-		weekly: weeklyAverage(list, now),
+		weekly,
 		hours: minutes / 60,
 		duration: month.length ? minutes / month.length : 0,
 		soll: done.length >= AVG_MIN_WEEKS ? { met: done.filter(weekMet).length, of: done.length } : null,
 		sets: month.reduce((a, e) => a + (e.sets || []).filter(isWork).length, 0),
 		cardio: Math.round(month.reduce((a, e) => a + (e.cardio || []).reduce((b, c) => b + (Number(c.minutes) || 0), 0), 0)),
-		days: topDays(list.filter((e) => at(e) >= new Date(weekStart(now).getTime() - AVG_WEEKS * 7 * 864e5))),
+		// dieselben abgeschlossenen Wochen wie der Schnitt
+		days: weekly ? topDays(list.filter((e) => { const t = at(e); return t >= dayFrom && t < weekStart(now); })) : [],
 		total: list.length,
 		since
 	};
@@ -154,8 +167,12 @@ export function monthReview(entries, { now = new Date(), seenMonth = '' } = {}) 
 	const list = valid(entries);
 	const n = list.filter((e) => inMonth(at(e), y, m)).length;
 	if (!n) return null;
-	const before = monthCounts(list.filter((e) => at(e) < new Date(y, m + 1, 1)), new Date(new Date(y, m + 1, 1).getTime() - 1));
-	return { key, name: MONTH_NAMES[m], n, months: before, best: before.length > 1 && before.slice(0, -1).every((x) => x.n < n) };
+	const upto = list.filter((e) => at(e) < new Date(y, m + 1, 1));
+	const before = monthCounts(upto, new Date(new Date(y, m + 1, 1).getTime() - 1));
+	// „bisher“: gegen jeden früheren Monat seit der ersten Einheit, nicht nur die sechs im Bild
+	const per = new Map();
+	for (const e of upto) { const t = at(e); if (!inMonth(t, y, m)) { const k = t.getFullYear() * 12 + t.getMonth(); per.set(k, (per.get(k) || 0) + 1); } }
+	return { key, name: MONTH_NAMES[m], n, months: before, best: per.size > 0 && [...per.values()].every((v) => v < n) };
 }
 
 /** Trainersatz zum Hinweis (T1, Vorschau 18. 12. 2026): stärkster Monat, jede Woche dabei, sonst „Jede davon zählt.“ */

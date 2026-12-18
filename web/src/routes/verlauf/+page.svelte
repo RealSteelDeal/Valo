@@ -571,7 +571,8 @@
 				</section>
 
 				<!-- Statistik „Deine Zahlen“ (Wahl des Nutzers 18. 12. 2026, Variante B): unter „Diese Woche“ -->
-				<MonthStatsCard {entries} weeks={statWeeks} {firstWeek} {paused} show={showAchievements(prog)} />
+				<!-- nur mit Einheiten (sonstige Aktivitäten zählen nicht); Trainersatz nur bei „Erfolge zeigen“ und ungedämpft (Prinzip 12) -->
+				{#if entries.length}<MonthStatsCard {entries} weeks={statWeeks} {paused} show={showAchievements(prog) && !startCalm({ entries, week: now, locked: feierLocked() })} />{/if}
 
 				{#if trend.rows.length}
 					<!-- L-V01: Kraftverlauf der Hauptübungen; Tipp auf eine Zeile öffnet die Übung -->

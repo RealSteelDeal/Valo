@@ -47,7 +47,7 @@ test('Verlauf: Karte „Deine Zahlen“ mit Schnitt, Monaten, Vergleich und „M
 	await expect(card.getByRole('img')).toHaveAttribute('aria-label', 'Einheiten je Monat: Juli 8, August 9, September 9, Oktober 8, November 9, Dezember 5 (läuft)');
 	await expect(card.getByTestId('month-compare')).toHaveText('Bis 18.11. waren es 6.');
 	await expect(card.getByTestId('month-coach')).toHaveCount(0); // 5 gegen 6: kein Trainersatz
-	await expect(card.locator('.tl-kpi-label')).toHaveText(['Zeit gesamt', 'Ø Dauer', 'Soll erreicht']);
+	await expect(card.locator('.tl-kpi-label')).toHaveText(['Zeit gesamt', 'Ø Dauer', 'Woche geschafft']);
 	await expect(card.locator('.tl-kpi-value')).toHaveText(['5\u00a0h', '60\u00a0min', '12\u00a0von 12']);
 	await card.getByText('Mehr Zahlen').click();
 	await expect(card).toContainText('Seit Beginn');

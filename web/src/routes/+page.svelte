@@ -300,7 +300,8 @@
 	// Statistik, Moment 3 (18. 12. 2026): in der ersten Woche des Monats „11 Einheiten im November“, bis er angetippt wurde
 	let seenMonth = $state(readSeen().month);
 	const review = $derived(statsData?.at ? monthReview(entries, { now: today, seenMonth }) : null);
-	const reviewLine = $derived(review && show ? reviewText(review, everyWeekIn(entries, today)) : '');
+	// Trainersatz nur bei „Erfolge zeigen“ und ungedämpft (Prinzip 12), sonst nur die Zahl
+	const reviewLine = $derived(review && show && !startCalm({ entries, week, locked: feierLocked() }) ? reviewText(review, everyWeekIn(entries, today)) : '');
 	function openReview() {
 		writeSeen({ ...readSeen(), month: review.key });
 		seenMonth = review.key;
@@ -921,7 +922,7 @@
 				<div class="hintrow card" data-hint="welcome_back"><span class="ctx"><b>Willkommen zurück</b><small>Die Pause ist vorbei.</small></span></div>
 			{:else if k === 'month_review'}
 				<!-- kein Sheet, das sich selbst öffnet: der Hinweis führt in den Verlauf zu „Deine Zahlen“ (Wunsch 18. 12. 2026) -->
-				<a class="hintrow card" href="/verlauf#mehr-zahlen" data-hint="month_review" data-testid="month-review" onclick={openReview}>
+				<a class="hintrow card" href="/verlauf#deine-zahlen" data-hint="month_review" data-testid="month-review" onclick={openReview}>
 					<MonthBars values={review.months.map((x) => x.n)} grow />
 					<span class="ctx"><b>{einheiten(review.n)} im {review.name}</b>{#if reviewLine}<small>{reviewLine}</small>{/if}</span>
 					<ChevronRight class="cchev" aria-hidden="true" />
@@ -950,7 +951,7 @@
 					<!-- steht der Plan schon als Satz im Kopf, nicht noch einmal (Ebene 1, Regel 8) -->
 					{#if pline && !sub && !restDay}<p class="wline" data-testid="week-line">{pline}</p>{/if}
 				{:else if rings}
-					<!-- Ringe (Variante C): außen Kraft, innen Ausdauer, in der Mitte die Serie; daneben Werte und ein Satz -->
+					<!-- Ringe (Variante C): außen Kraft, innen Ausdauer; daneben Werte und Stand mit Serie als Zeilen (18. 12. 2026) -->
 					<div class="wrings">
 						<!-- leerer grauer Ring erst, wenn er etwas zeigt: ein Wert dieser Woche oder die Serie in der Mitte (S29) -->
 						<!-- Serie und Pause stehen seit 18. 12. 2026 als Zeile daneben, nicht mehr in der Ringmitte -->

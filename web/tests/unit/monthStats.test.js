@@ -24,6 +24,8 @@ test('sameDayBefore: bis zum gleichen Tag einschließlich, am Monatsende auf den
 	assert.deepEqual(sameDayBefore(list, NOW), { day: '18.11.', n: 2, known: true });
 	assert.deepEqual(sameDayBefore(list, new Date(2026, 11, 31, 9)), { day: '30.11.', n: 4, known: true });
 	assert.equal(sameDayBefore([e(2026, 11, 2)], NOW).known, false);
+	assert.equal(sameDayBefore([e(2026, 10, 25)], NOW).known, false, 'erste Einheit nach dem Vergleichstag: kein „keine“');
+	assert.equal(sameDayBefore([e(2026, 10, 18)], NOW).known, true);
 	assert.equal(sameDayBefore([e(2026, 1, 28)], new Date(2026, 2, 31)).day, '28.2.');
 });
 
@@ -46,7 +48,9 @@ test('weeklyAverage: erst ab 4 abgeschlossenen Wochen, höchstens 12, laufende W
 
 test('topDays und daysText', () => {
 	const list = [e(2026, 11, 14), e(2026, 11, 7), e(2026, 11, 10), e(2026, 11, 3), e(2026, 11, 17)]; // Mo, Mo, Do, Do, Do
-	assert.deepEqual(topDays(list), [0, 3]);
+	assert.deepEqual(topDays(list), [3], 'Mo 2 gegen Do 3: nur der größte Rang');
+	assert.deepEqual(topDays([...list, e(2026, 11, 21)]), [0, 3], 'Mo 3, Do 3');
+	assert.deepEqual(topDays([e(2026, 11, 14), e(2026, 11, 15), e(2026, 11, 16), e(2026, 11, 17)]), [], 'vier gleich: keine Aussage');
 	assert.equal(daysText([0, 3]), 'Mo und Do');
 	assert.equal(daysText([0, 2, 4]), 'Mo, Mi und Fr');
 	assert.equal(daysText([]), '');
@@ -68,7 +72,7 @@ test('monthStats: Monat, Zeit, Arbeitssätze, Ausdauer, Soll erreicht, Seit Begi
 		...Array.from({ length: 5 }, (_, i) => ({ start: new Date(2026, 10, 2 + i * 7), kraft: i % 2 ? 2 : 1, kraftSoll: 2, zone2: 150, soll: 150 })),
 		{ start: new Date(2026, 11, 14), kraft: 0, kraftSoll: 2, zone2: 0, soll: 150 }
 	];
-	const s = monthStats(list, { now: NOW, weeks, firstWeek: new Date(2026, 10, 2) });
+	const s = monthStats(list, { now: NOW, weeks });
 	assert.equal(s.name, 'Dezember');
 	assert.equal(s.cur, 2);
 	assert.equal(s.hours, 1.5);
@@ -78,7 +82,11 @@ test('monthStats: Monat, Zeit, Arbeitssätze, Ausdauer, Soll erreicht, Seit Begi
 	assert.deepEqual(s.soll, { met: 2, of: 5 });
 	assert.equal(s.total, 3);
 	assert.equal(s.monthAvg, null);
-	assert.equal(monthStats(list, { now: NOW, weeks: weeks.slice(2), firstWeek: null }).soll, null);
+	assert.equal(monthStats(list, { now: NOW, weeks: weeks.slice(2) }).soll, null);
+	// Ø-Linie nur über ganze Monate: Start am 2.10. lässt den Oktober weg
+	const avg = monthStats([e(2026, 9, 2), e(2026, 10, 3), e(2026, 10, 4), e(2026, 10, 5), e(2026, 9, 20), e(2026, 8, 1), e(2026, 8, 2)], { now: NOW });
+	assert.equal(avg.monthAvg, (2 + 2 + 3) / 3, 'erste Einheit am 1.9.: September zählt als ganzer Monat');
+	assert.equal(monthStats([e(2026, 9, 2), e(2026, 9, 3), e(2026, 10, 3)], { now: NOW }).monthAvg, null, 'Oktober angefangen: nur ein ganzer Monat');
 	assert.deepEqual(monthStats(list, { now: NOW, weeks: [weeks[0], ...weeks], paused: (w) => w === weeks[0] }).soll, { met: 2, of: 4 });
 });
 
@@ -94,6 +102,9 @@ test('monthReview: erste 7 Tage, Vormonat mit Einheiten, einmal je Monat, stärk
 	assert.equal(monthReview(list, { now: new Date(2026, 11, 2), seenMonth: '2026-12' }), null);
 	assert.equal(monthReview(list, { now: new Date(2027, 0, 2) }), null);
 	assert.equal(monthReview([e(2026, 10, 3)], { now: new Date(2026, 11, 2) }).best, false);
+	// „bisher“ gegen alle früheren Monate, auch vor den sechs im Bild
+	const old = [...Array.from({ length: 5 }, (_, i) => e(2025, 11, 1 + i)), ...list];
+	assert.equal(monthReview(old, { now: new Date(2026, 11, 2) }).best, false);
 });
 
 test('reviewText und everyWeekIn: Wochen mit Donnerstag im Vormonat', () => {

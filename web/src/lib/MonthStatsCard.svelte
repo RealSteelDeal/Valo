@@ -16,11 +16,12 @@
 	import { monthStats, compareText, aheadText, daysText, einheiten, MONTH_NAMES, MONTH_SHORT } from './monthStats.js';
 	import List from '@lucide/svelte/icons/list';
 
-	let { entries = [], weeks = [], firstWeek = null, paused = () => false, show = true, now = new Date(), class: cls = '' } = $props();
+	// `show` = Trainersatz erlaubt („Erfolge zeigen“ und nicht gedämpft, entscheidet der Aufrufer)
+	let { entries = [], weeks = [], paused = () => false, show = true, now = new Date(), class: cls = '' } = $props();
 
 	const NB = '\u00a0';
 	const dateText = (d) => (d ? `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}` : '');
-	const s = $derived(monthStats(entries, { now, weeks, firstWeek, paused }));
+	const s = $derived(monthStats(entries, { now, weeks, paused }));
 	const cmpLine = $derived(s.cur ? compareText(s.compare) : '');
 	const coachLine = $derived(show && s.weekly ? aheadText(s.cur, s.compare, now) : '');
 	const hero = $derived.by(() => {
@@ -39,14 +40,17 @@
 	const kpis = $derived([
 		s.cur && { key: 'zeit', label: 'Zeit gesamt', value: fmtNum(s.hours, 1), unit: `${NB}h`, lines: [s.name] },
 		s.cur && { key: 'dauer', label: 'Ø Dauer', value: fmtNum(s.duration, 0), unit: `${NB}min`, lines: ['je Einheit'] },
-		s.soll && { key: 'soll', label: 'Soll erreicht', value: String(s.soll.met), unit: `${NB}von ${s.soll.of}`, lines: ['Wochen'] }
+		// „Woche geschafft“ = Kraft und Ausdauer (wie Start und Feier), anders als die Serie (nur Kraft)
+		s.soll && { key: 'soll', label: 'Woche geschafft', value: String(s.soll.met), unit: `${NB}von ${s.soll.of}`, lines: ['Wochen'] }
 	].filter(Boolean));
 
 	const moreRows = $derived([
 		s.cur && { label: 'Arbeitssätze', sub: s.name, value: String(s.sets) },
-		s.cur && s.cardio > 0 && { label: 'Ausdauer', sub: `${s.name}, mit Aufwärmen und Cool-down`, value: `${s.cardio}${NB}min` },
+		// nur die Minuten der Einheiten, ohne sonstige Aktivitäten und ohne „zügig ×2“: deshalb nicht bloß „Ausdauer“
+		s.cur && s.cardio > 0 && { label: 'Ausdauer im Studio', sub: `${s.name}, mit Aufwärmen und Cool-down`, value: `${s.cardio}${NB}min` },
 		s.weekly && s.days.length && { label: 'Meist trainiert', sub: `letzte ${s.weekly.weeks}${NB}Wochen`, value: daysText(s.days) },
-		{ label: 'Seit Beginn', sub: `seit ${dateText(s.since)}`, value: einheiten(s.total), lead: true }
+		// steht dieselbe Zahl schon groß oben (erste Einheit im laufenden Monat), nicht noch einmal
+		s.total > s.cur && hero.value !== String(s.total) && { label: 'Seit Beginn', sub: `seit ${dateText(s.since)}`, value: einheiten(s.total) }
 	].filter(Boolean));
 
 	let root = $state();
@@ -54,6 +58,8 @@
 	let armed = $state(false);
 	let go = $state(false);
 	onMount(() => {
+		// Hinweis am Monatsanfang auf Start führt hierher (/verlauf#deine-zahlen): die Karte kommt erst mit den Daten
+		if (location.hash === '#deine-zahlen') root?.scrollIntoView({ block: 'start' });
 		if (reducedMotion() || typeof IntersectionObserver !== 'function') return;
 		armed = true;
 		let counting;
@@ -63,12 +69,13 @@
 			go = true;
 			if (heroEl) counting = countUp(heroEl, { to: hero.to, digits: hero.digits, format: (v) => fmtNum(v, hero.digits) });
 		}, { threshold: 0.35 });
-		io.observe(root);
+		if (root) io.observe(root);
 		return () => { io.disconnect(); counting?.destroy?.(); };
 	});
 </script>
 
-<section class="card mstats {cls}" class:armed class:go bind:this={root} aria-labelledby="mstats-title" data-testid="month-stats">
+{#if s.total}
+<section class="card mstats {cls}" class:armed class:go bind:this={root} id="deine-zahlen" aria-labelledby="mstats-title" data-testid="month-stats">
 	<h2 id="mstats-title">Deine Zahlen</h2>
 	<div class="hero">
 		{#key hero.value}<b class="hn" bind:this={heroEl} data-testid="month-hero">{hero.value}</b>{/key}
@@ -108,17 +115,19 @@
 	{#if kpis.length}<KpiRow items={kpis} class="mkpis" />{/if}
 
 	{#if moreRows.length > 1}
-		{@const lead = moreRows.find((r) => r.lead)}
+		<!-- Teaser: „Seit Beginn“, sonst die erste Zeile; sie steht dann nicht noch einmal im Inhalt -->
+		{@const lead = moreRows.at(-1)}
 		{#snippet moreTeaser()}{lead.label} <b>{lead.value}</b>{/snippet}
 		<Disclosure variant="teaser" class="mmore" id="mehr-zahlen" icon={List} title="Mehr Zahlen" teaser={moreTeaser}>
 			<ul class="rows">
-				{#each moreRows.filter((r) => !r.lead) as r (r.label)}
+				{#each moreRows.slice(0, -1) as r (r.label)}
 					<li><span class="rl">{r.label}<small>{r.sub}</small></span><span class="rv">{r.value}</span></li>
 				{/each}
 			</ul>
 		</Disclosure>
 	{/if}
 </section>
+{/if}
 
 <style>
 	.mstats h2 { margin: 0; font: var(--card-title-weight) var(--card-title-size) var(--card-title-font); text-transform: var(--card-title-case); letter-spacing: var(--card-title-tracking); }
