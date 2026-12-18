@@ -7,7 +7,7 @@ Stand 18. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitz
 1. Diese Datei.
 2. `BACKLOG.md` (offene Arbeit, Nutzerhandlungen, Ideen).
 3. `CHANGELOG.md` (letzte Änderungen, neueste zuerst).
-4. `CLAUDE.md` (seit 13. 12. 2026 nur der Kern, ca. 36 KB); Struktur, Datenmodell, Fachliches und der lange Stack stehen unter `docs/referenz/` und werden gezielt per Suche nach Dateiname oder Begriff gelesen (Tabelle „Referenz – wo steht was“ in `CLAUDE.md`).
+4. `CLAUDE.md` (seit 13. 12. 2026 nur der Kern, Stand 18. 12. 2026 rund 41 KB); Struktur, Datenmodell, Fachliches und der lange Stack stehen unter `docs/referenz/` und werden gezielt per Suche nach Dateiname oder Begriff gelesen (Tabelle „Referenz – wo steht was“ in `CLAUDE.md`).
 5. Zum Paket, an dem gearbeitet wird: das Konzept in `docs/konzepte/` (Index `docs/konzepte/README.md`) und der jüngste Eintrag in `docs/protokoll/`.
 
 ## 2 Stand jetzt
@@ -40,6 +40,7 @@ Reihenfolge und Umfang stehen in `BACKLOG.md` („Geplant“, oben = Vorschlag z
 - **CI:** E2E in drei Jobs (`--shard=1/3` … `3/3`) mit je 2 Workern (`workers` in `playwright.config.js`). Vor dem Push `npm run lint && npm run check` (jede Warnung bricht ab).
 - **Warten:** kein Vordergrund-`sleep`; Schleifen im Hintergrund (`until …; do sleep 30; done`).
 - **Commit-Ende:** die zwei Zeilen `Co-Authored-By` und `Claude-Session` aus der Systemvorgabe der Sitzung; PR-Text endet mit „🤖 Generated with [Claude Code](https://claude.com/claude-code)“ und der Sitzungs-URL.
+- **iPhone-Workflow:** `ios.yml` läuft seit 18. 12. 2026 nur von Hand („Run workflow“), bis die iOS-Phase beginnt; nach Änderungen an `web/ios/` oder Capacitor-Plugins selbst starten.
 - **Ausrollen:** Merge auf `main` → `image.yml` (Test, Image, Deploy über Secret `HOSTINGER_API_TOKEN`). Ohne Secret über den Hostinger-Connector (`vps_docker_update`, VM 1972658, Projekt `trainingslog`). Live prüfen über WebFetch auf `/version.json` und `/api/about`; `curl` auf die Live-Seite sperrt der Proxy der Cloud-Sitzung.
 
 ## 6 Bekannte Fallen

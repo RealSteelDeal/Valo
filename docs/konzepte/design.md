@@ -101,7 +101,7 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 |---|---|---|---|
 | Status | angelehnt an das Vorbild-Studio, belegt durch R0 | gebaut R4 (G) | gebaut R4 (G) |
 | Charakter | kraftvoll, kontrastreich, sportlich | modern, weich, lebendig | schlicht, ruhig, sachlich |
-| Überschriften | Archivo 800, VERSALIEN, breit (Seitentitel 125 %, Kartentitel 112,5 %, Abschnitt 100 %) | Inter 750, eng gesetzt (−0,025 em) | Inter 650, normal |
+| Überschriften | Archivo 800, VERSALIEN, breit (Seitentitel, Kartentitel und Abschnitt 112,5 %, Seitenkopf mit Zurück 100 %) | Inter 750, eng gesetzt (−0,025 em) | Inter 650, normal |
 | Fließtext | Inter 400–700 | Inter 400–650 | Inter 400–600 |
 | Zahlen | Archivo 700, tabellarisch · 52/32/22 px (Timer/Pause/Kennzahl, wie gebaut, R4) | Inter 800, tabellarisch, −0,03 em · 56/36/26 px (R4) | Inter 600, tabellarisch, −0,02 em · 50/32/22 px (R4) |
 | Kennzahlen | Zeile ohne Icons (Verschlanken N13, `KpiRow`): Beschriftung Inter 600 12 px, Wert 20 px in Archivo, Bezug 13 px; bis 3 Werte, ab 390 px 4; vorher Umkehrfläche mit Icon | Zeile wie Studio, Zellen auf `--muted` ohne Rand (R4; nicht auf `--primary-soft`, das heißt „gewählt“, N7) | Zeile wie Studio, Zellen auf `--card` mit 1-px-Rand (R4) |
@@ -130,7 +130,7 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 | Neutraltöne | Text `#4a4a49` (121×), dunkle Flächen `#4a4a49`/`#40403f`/`#2d2e2e`, Grautöne `#f5f5f5`, `#e0e0dd`; kaum Chroma (C ≤ 0,004, H ≈ 106) | hell: Grund `#fcfcfc`, Karte Weiß, Text `#4a4a49`, Linie `#e0e0dd`; dunkel: Grund `#141413`, Karte `#2e2e2d`, Linie `#4a4a49` (das Vorbild hat keinen Dunkelmodus, deshalb tiefer für OLED). Alle Neutraltöne auf H 106,5 |
 | Zweitfarbe | Magenta `#d8356e`, Verlauf Magenta → Orange | nur als Palettenfarbe *Magenta* wählbar; kein Verlauf (Verläufe nie unter Text, 3.3) |
 | Hinweise | – (Status nur in Formularen) | *Graphit* (`#4a4a49` hell, `#d1d1cf` dunkel): Orange bleibt die einzige Signalfarbe, Hinweise sind neutral (Regel aus CLAUDE.md) |
-| Überschriften | Annonce (kommerziell), sehr breit (Breite/Höhe 1,37), 700–900 versal, −0,01 bis −0,02 em, Zeilenhöhe 1,0–1,125 | **Archivo** 800 (OFL), versal, −0,01 em, Zeilenhöhe 1,0; Breite als Hierarchie: Seitentitel 125 % (lange Titel `tl-page-title--long` 112,5 %), Kartentitel 112,5 %, Abschnitt und Zahlen 100 %, Zahlenfelder 75 %; lange Komposita bekommen weiche Trennstellen (`&shy;`, z. B. „Benach&shy;richtigungen“), Titel brechen mit `overflow-wrap: break-word` nur im Notfall mitten im Wort |
+| Überschriften | Annonce (kommerziell), sehr breit (Breite/Höhe 1,37), 700–900 versal, −0,01 bis −0,02 em, Zeilenhöhe 1,0–1,125 | **Archivo** 800 (OFL), versal, −0,01 em, Zeilenhöhe 1,0; Breite: Seitentitel, Kartentitel und Abschnitt 112,5 % (`--heading-stretch`, `--title-stretch`, `--card-title-stretch`), Seitenkopf mit Zurück-Knopf und Zahlen 100 % (`--page-title-sub-stretch`); die Schriftdatei deckt 75–125 % ab, genutzt werden nur 100 und 112,5 %; lange Komposita bekommen weiche Trennstellen (`&shy;`, z. B. „Benach&shy;richtigungen“), Titel brechen mit `overflow-wrap: break-word` nur im Notfall mitten im Wort |
 | Knöpfe | Radius 0, flach Orange, Roboto 700 versal +1,4 px (≈ 0,085 em), 48–60 px, Druck `translateY(2px)`; Zweitknopf Umriss | Radius 0, Hauptaktion 48 px, Inter 700 15 px versal +0,04 em, mehrzeilig erlaubt (`text-wrap: balance`, „Gekürzt starten“ / „ca. 45 min“ zweizeilig), Druck `translateY(2px)`; Nebenaktion 44 px, 1-px-Umriss in Satzschrift (Verschlanken N6: nur eine versale Hauptaktion je Ansicht) |
 | Kacheln, Listen | quadratische randlose Farbflächen ohne Radius, weißes Linien-Icon; Listenbalken fast eckig | Abschnittskachel, KindIcon und Kennzahl-Kachel eckig (Radius 0), Icons Lucide (Linien, passt) |
 | Karten | Foto-Karten Radius 20 px, sonst Basis 4 px | Karten 4 px, nur die Hervorhebungskarte (Heute) 20 px; seit 18. 12. 2026 mit Stockfoto von Menschen beim Training (Revision von „keine Fotos“, Konzept [`fotos.md`](fotos.md)) |
@@ -220,6 +220,8 @@ Mindestwerte: Text ≥ 4,5 : 1 (SC 1.4.3). Schrift auf Farbflächen ≥ 4,5 : 1.
 ### 4.5 Tokens je Theme
 
 Werte im Format `oklch(L C H)`, dazu das sRGB-Hex. Hex-Werte sind nur für `theme-color`, App-Icon und Favicon sowie Swift (Live-Aktivität) gedacht. CSS nutzt OKLCH.
+
+Nicht in den Tabellen, weil sie aus anderen Tokens bzw. festen Werten abgeleitet werden (`web/src/lib/color.js`, `web/scripts/tokens.mjs`, `themes.mjs`): Countdown-Stufen `--count-1` … `--count-3` je mit `-ink` (Text, ≥ 4,5 : 1), `-bright` und `-on` sowie `--count-track` (Kapitel 10, `animationen.md` 18); Pausen-Akzent `--rest-accent`/`--on-rest-accent`; Schalter `--switch-track-on` (= `--primary`), `--switch-track-off` (= `--control-border`), `--switch-thumb` (immer weiß); Milchglas `--glass` (Karte mit 90 % Deckkraft, Tab- und Titelleiste); sonstige Aktivität `--kind-outside-bg`/`--kind-outside-fg` (Kapitel 9).
 
 
 #### Studio – Farb-Tokens (Vorgabe: Akzent orange, Hinweise graphit, Icons wie Akzent, Diagramme orange)
@@ -631,7 +633,7 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 | Schrift | Lizenz | Schnitte | Verwendung |
 |---|---|---|---|
 | **Inter 4.001** | SIL OFL 1.1 | variabel, **100–900** (bisher als 400–600 deklariert; die Datei enthält schon die ganze Achse) | Fließtext überall. Überschriften und Zahlen in Puls (750) und Klar (650) |
-| **Archivo 2.001** | SIL OFL 1.1 (ohne reservierten Namen) | Teil-Instanz: Gewicht 800, Breite 75–125 % | Studio: Überschriften, Kartentitel, Zahlen (Zahlenfelder 75 %) |
+| **Archivo 2.001** | SIL OFL 1.1 (ohne reservierten Namen) | Teil-Instanz: Gewicht 800, Breite 75–125 % | Studio: Überschriften, Kartentitel, Zahlen |
 
 **Eine neue Schrift, nur für Studio.** Puls und Klar brauchen nur stärkere Inter-Gewichte, die in der vorhandenen Datei stecken. Studio braucht nach R0 eine *breite*, schwere Versal-Grotesk: das Vorbild-Studio setzt Annonce (kommerzielle Monotype-Webschrift, sehr breit), keine schmale Schrift – Barlow Condensed ging genau in die Gegenrichtung. Ersatz mit offener Lizenz ist **Archivo** (Omnibus-Type, Google Fonts): in R0 gegen den Bildausschnitt verglichen, kommt sie Annonce in Breite, Strichstärke, flachen Rundungen und dem kräftigen Q am nächsten (H-Dickte 1,01 em bei 125 %, Annonce 0,957 em); Anybody war zu breit, Unbounded zu rund, Krona One und Syncopate zu dünn. Die Breitenachse ersetzt zugleich die schmale Fassung (Tabs 75 %), `tnum` ist dabei.
 
@@ -667,8 +669,8 @@ Vor dem Umbau war die Abschnittsüberschrift der Einstellungen eine 13-px-Versal
 
 | Ebene | Element / Komponente | Wirkung | Regel |
 |---|---|---|---|
-| 1 Seitentitel | `h1.tl-page-title` (`PageHeader.svelte`) | größte Schrift der Seite | genau einer je Seite, Studio 24 px fest; auf Unterseiten mit Zurück-Knopf und Unterzeile, dort ≥ 1,25 × Abschnittstitel (24/32/27 px) |
-| 2 Abschnitt | `h2.tl-section-title` (`SectionTitle.svelte`: `icon`, `title`, optional `intro`, `action`) | 18–25 px, **immer mit Icon**: Studio 18 px mit Icon 20 px frei in `--icon`, ohne Kachel, Linie und Balken (N4), Puls Icon 26 px frei in `--icon`, Klar Icon 22 px frei mit Haarlinie | gliedert Seiten und Einstellungen; immer mit Icon; Abstand oben 24 px (`--section-gap`), unten 8 px (`--section-head-gap`) |
+| 1 Seitentitel | `h1.tl-page-title` (`PageHeader.svelte`) | größte Schrift der Seite | genau einer je Seite, Studio 24 px fest; auf Unterseiten mit Zurück-Knopf und Unterzeile, dort ebenfalls 24 px (`--page-title-sub-size`, alle Themes) |
+| 2 Abschnitt | `h2.tl-section-title` (`SectionTitle.svelte`: `icon`, `title`, optional `intro`, `action`) | 18 px in allen Themes (`--section-title-size`), **immer mit Icon**, frei ohne Kachel, Linie und Balken (N4): Studio Icon 20 px in `--icon`, Puls 22 px in `--icon`, Klar 20 px in `--foreground` (`--section-title-tile`, `--section-title-tile-fg`) | gliedert Seiten und Einstellungen; immer mit Icon; Abstand oben 24 px (`--section-gap`), unten 8 px (`--section-head-gap`) |
 | 3 Kartentitel | `h3.tl-card-title` | 17–18 px, ohne Icon (Studio gleich groß wie der Abschnitt, Abgrenzung über die Lage in der Karte) | innerhalb von Karten und Sheets |
 | – Gruppenbeschriftung | `.tl-group-label` | 12 px VERSAL 700, `--muted-foreground` (Titeltreppe Stufe 3, N5) | nur über Listen, Zeilengruppen und Akkordeon-Gruppen; das Icon steht in der Zeile |
 | 4 Label | `.tl-label` | 14 px 600 | Felder, Kacheln, Einstellungszeilen |
@@ -705,9 +707,9 @@ Schatten nur über `--shadow-color`. Keine festen `rgba()`.
 - **Größen:** 16 (in Badges, Feldfehlern), 20 (Standard, Knöpfe, Listen), 22 (Tab-Leiste, Abschnittskachel), 24 (Zurück, KindIcon), 32 (Leerzustand klein), 48 (Leerzustand groß, Zusammenfassung).
 - **Strich:** 2 px. In Abschnittskacheln 2,25, im aktiven Tab 2,4 (zusätzliches Merkmal neben der Farbe).
 - **Farbe:** standardmäßig `currentColor`. Akzentuierte Icons nutzen `--icon` (≥ 3 : 1). Semantische Icons die `-ink`-Farbe ihrer Rolle.
-- **Bedeutungen (fest):** `circle-check` erledigt/OK · `triangle-alert` Warnung · `circle-alert` Fehler · `trash-2` Löschen · `undo-2` Rückgängig · `cloud-check/-upload/-off` Sync · `wifi-off` Kein Netz · `trophy` Bestwert · `flame` Serie · `lightbulb` Tipp · eigenes „i“ im `InfoButton` = „Warum?“ (Verschlanken N10, vorher `circle-help`; kein Lucide-Icon, weil der Strich den Punkt füllen soll) · `dumbbell` Kraft · `heart-pulse` Ausdauer/Puls · `shield-exclamation-point` Meiden · `shield-question-mark` klären · `timer` Zeitbudget/Pause · `grip-vertical` Griff.
-- **Weitere feste Bedeutungen (G):** `palette` Darstellung · `sun-moon` Modus · `swatch-book` Farben · `image`/`images`/`camera` Fotos · `share-2` Teilen · `key-round`/`lock`/`lock-open`/`fingerprint` Sicherheit und E2E · `mail`/`user-plus`/`qr-code` Einladung · `refresh-cw` Update · `map-pin` Studio-Erkennung (iOS-Phase) · `award`/`medal` Meilensteine · `activity` Belastung · `calendar-range` Zeitraum · `bike`/`footprints` sonstige Aktivität · `loader-circle` Laden · `file-down`/`upload` Export/Import · `cloud-alert` Upload-Fehler · `git-compare-arrows` Plan-Vergleich · `party-popper` Feier. Chat, Ernährungstagebuch und Schlaf-Logbuch sind verworfen (`extras-p56.md`), ihre Icons entfallen.
-- **KindIcon:** Kraft = `dumbbell` in `--icon` auf `--icon-soft`, Ausdauer = `heart-pulse` auf `--info-soft`, sonstige Aktivität = eigenes Piktogramm der Aktivität (`activityIcons.js`) auf `--muted` (`--kind-outside-bg`/`--kind-outside-fg`, G). Kachel 48 px (klein 36 px), Radius 0,9 × `--radius`. Studio als volle Kachel (Kraft `--icon-bg`/`--on-icon`, Ausdauer `--info`/`--on-info`, eckig). Klar ohne Kachel (Icon frei in `--foreground`).
+- **Bedeutungen (fest):** `circle-check` erledigt/OK · `triangle-alert` Warnung · `circle-exclamation-point` Fehler (Lucide 1.x, früher `circle-alert`) · `trash-2` Löschen · `undo-2` Rückgängig · `cloud-check/-upload/-off` Sync · `wifi-off` Kein Netz · `trophy` Bestwert · `flame` Serie · `lightbulb` Tipp · eigenes „i“ im `InfoButton` = „Warum?“ (Verschlanken N10, vorher `circle-help`; kein Lucide-Icon, weil der Strich den Punkt füllen soll) · `dumbbell` Kraft · `heart-pulse` Ausdauer/Puls · `shield-exclamation-point` Meiden · `shield-question-mark` klären · `timer` Zeitbudget/Pause · `grip-vertical` Griff.
+- **Weitere feste Bedeutungen (G):** `palette` Darstellung · `sun-moon` Modus · `swatch-book` Farben · `image`/`images`/`camera` Fotos · `share-2` Teilen · `key-round`/`lock`/`lock-open`/`fingerprint` Sicherheit und E2E · `mail`/`user-plus`/`qr-code` Einladung · `refresh-cw` Update · `map-pin` Studio-Erkennung (iOS-Phase) · `award`/`medal` Meilensteine · `activity` Belastung · `calendar-range` Zeitraum · `bike`/`footprints` sonstige Aktivität · `loader-circle` Laden · `file-down`/`upload` Export/Import · `cloud-exclamation-point` Upload-Fehler · `git-compare-arrows` Plan-Vergleich · `party-popper` Feier. Chat, Ernährungstagebuch und Schlaf-Logbuch sind verworfen (`extras-p56.md`), ihre Icons entfallen. Vorgemerkt, im Code noch nicht genutzt (Stand 18. 12. 2026): `swatch-book`, `image`, `fingerprint`, `mail`, `qr-code`, `map-pin`, `calendar-range`, `loader-circle`, `upload`, `git-compare-arrows`, `party-popper`.
+- **KindIcon:** Kraft = `dumbbell` in `--icon` auf `--icon-soft`, Ausdauer = `heart-pulse` auf `--info-soft`, sonstige Aktivität = eigenes Piktogramm der Aktivität (`activityIcons.js`) auf `--muted` (`--kind-outside-bg`/`--kind-outside-fg`, G). Kachel 48 px (klein 40 px), Radius 0,9 × `--radius`. Studio als volle Kachel (Kraft `--icon-bg`/`--on-icon`, Ausdauer `--info`/`--on-info`, eckig). Klar ohne Kachel (Icon frei in `--foreground`).
 - **Aktivitäts- und Geräte-Piktogramme:** eigene SVGs im Lucide-Stil in `activityIcons.js` (24er-Raster, 2 px Strich, runde Enden, `currentColor`, keine fremde Vorlage), damit sie neben Lucide nicht auffallen; jede Aktivität in `cardio.js` hat eines (Test). Übungsbilder sind Strichzeichnungen nach `medien.md`, Fotos von Menschen nach `fotos.md`.
 
 ---
@@ -732,7 +734,7 @@ Schatten nur über `--shadow-color`. Keine festen `rgba()`.
 | Tab-Leiste | Balken und Icon-Fläche gleiten 280 ms zum gewählten Tab, Inhalt sofort (D7 b; ersetzt „keine Wanderanimation“) | `--ease-in-out` | springt |
 | Bestwert-Moment (G) | Pokal `scale(.6→1)` 300 ms + Haptik `success` | `--ease-out` | nur Haptik + Text |
 | Timer-Ring, Countdown | ohne Transition, solange er läuft; gegen Ende feste Farbstufen Orange, Gelb, Grün nach Dauer und Art, Übergang 600 ms, je Marke ein Puls (`countdown.js`, `animationen.md` 18) | `--ease-in-out` | kein Puls, Farben bleiben |
-| Startanimation „Glut“ | nur installierte Web-App, einmal je Start, 1,7 s, Antippen überspringt (`intro.js`, `animationen.md` 16) | – | nur Ausblenden |
+| Startanimation „Glut“ | nur installierte Web-App, einmal je Start; bleibt, bis die App bereit ist (frühestens 1,35 s, spätestens 4 s, jeder Ladeschritt mindestens 0,5 s lesbar), Antippen überspringt (`intro.js`, `animationen.md` 16) | – | nur Ausblenden |
 | Eingang „Heute zuerst“ | erstes Öffnen einer Seite nach dem Start: Hauptkarte steigt 16 px und blendet ein, Inhalt nacheinander, Hauptaktion federt 8 px nach; nur Seiten in `DEPTH_PATHS` (`depth.js`, `animationen.md` 17) | `--ease-out`, `--ease-spring` | keine |
 | Scrollen „Mit dem Finger“ | Blöcke unter dem Rand steigen 24 px und blenden von 40 % herein, Foto der Heute-Karte mit 30 % Parallaxe; nur Seiten mit Tiefe, nie in Einheit, Sheets, Formularen | an den Finger gekoppelt | keine |
 | Zeichnen und Zählen | Linien zeichnen sich, Balken wachsen, Kennzahlen zählen hoch, einmal je Block (Verlauf; Zusammenfassung zählt ihre Zahlen) | `--dur-draw`, `--ease-out` | Endwert sofort |
@@ -761,7 +763,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Radien, Schatten, Raster, Safe Areas | Kapitel 8 | je Theme | 8 | Do: `env(safe-area-inset-*)` an Tab-Leiste, Sheet, Speicherleiste, Body oben |
 | Bewegung, Fokus | Kapitel 10; Fokus 3 px `--ring`, Abstand 2 px | `:focus-visible` | – | Don't: `outline: none` ohne Ersatz, `clip-path` an fokussierbaren Elementen |
 | Touch/Native-Feeling | `tap-highlight` aus, `user-select: none` an Steuerelementen, `touch-action: manipulation`, `:active` per `touchstart`-Noop | – | – | Do: Druck-Feedback sofort (60 ms) |
-| Icons, KindIcon | Kapitel 9 | Kraft, Ausdauer, sonstige Aktivität; groß/klein | 48/36 px | Don't: Icon ohne Text als einzige Bedeutung, außer mit `aria-label` |
+| Icons, KindIcon | Kapitel 9 | Kraft, Ausdauer, sonstige Aktivität; groß/klein | 48/40 px | Don't: Icon ohne Text als einzige Bedeutung, außer mit `aria-label` |
 
 ### 11.2 Navigation und Seitenrahmen
 
@@ -770,7 +772,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Tab-Leiste | 5 Tabs: Icon in Pille + Beschriftung; Studio Balken oben, Puls getönte Pille, Klar Punkt | aktiv (`aria-current="page"`), Unterseite (`aria-current="true"`, gleiche Optik), gedrückt, < 390 px (10 px) | 64 px + Safe Area, Ziel je Tab ≥ 54 × 54 px | Do: auf Tab-Seiten und /plan, /plan/uebungen. Don't: in Einheit, Bearbeiten, Editor, Trainingsprofil |
 | Seitenkopf Tab-Seite | `h1`, optional Aktion rechts („Nachtragen“) | mit/ohne Aktion | Titel nach 6.2, Aktion als `tl-btn` | Don't: Aktion als Icon ohne Text |
 | Seitenkopf Startseite | Überzeile Datum, Gruß- bzw. „Ruhetag“-`h1`, Satz aus dem Wochenplan, Upload-Stand nur solange Einheiten warten | ohne Netz, Einheiten warten | Zeile 24 px hoch | Do: Status nur mit Handlungsbedarf (Einfach Regel 6) |
-| Seitenkopf Unterseite | Zurück-Rundknopf (Chevron) + `h1` (24/32/27 px, ≥ 1,25 × Abschnitt) + Unterzeile | mit Unterzeile (Routinenname · „noch nicht hochgeladen“) | Zurück 44 px | Do: Zurück führt zum zuletzt besuchten Tab |
+| Seitenkopf Unterseite | Zurück-Rundknopf (Chevron) + `h1` (24 px) + Unterzeile | mit Unterzeile (Routinenname · „noch nicht hochgeladen“) | Zurück 44 px | Do: Zurück führt zum zuletzt besuchten Tab |
 | Editor-Kopf | Zurück, Name als Eingabe, Meta-Zeile, „Mehr“, Fehlerzeile, Knopf „Sätze je Muskelgruppe“ | Name ungültig, Entwurf, offline | Eingabe 16 px im Titel-Stil | Don't: Speichern im Kopf (gehört in die Speicherleiste) |
 | Einheit-Kopfleiste | Zurück zur Startseite, Routinenname (Inter 700 14–16 px fließend, höchstens 2 Zeilen, nicht versal), „Schritt n/m“, Live-Puls mit Zonenfarbe (`--zone-*`) + Herz-Icon, Uhr-Knopf, Fortschrittslinie | läuft, pausiert, beendet, ohne Gurt „–“, kompakt beim Scrollen | 56 px, kompakt 44 px; Linie 3 px | Do: Zone zusätzlich als Text („im Ausdauer-Puls“) für Screenreader. Aufbau im Einzelnen: `struktur-web-routes.md` (einheit) |
 | Schrittnavigation | Zurück (Chevron) · Übersicht „n/m“ · Weiter/Später (primär, sobald erledigt) / Beenden | Anfang (Zurück aus), erledigt, letzter Schritt | Leiste 72 px + Safe Area, Knöpfe ≥ 48 px | Do: Wischen und Knöpfe gleichwertig |
@@ -799,7 +801,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Tabs | `role=tablist`, Unterstrich bzw. Pille je Theme | Woche/Übung/Schulter/Export | 44 px | Don't: Tabs für Aktionen |
 | Chips | Label + Input (Radio/Checkbox) oder `aria-pressed` | Filter (einfach, abwählbar), Mehrfach, Radio (Minuten, Pausen 15–120 s, Gewichtsschritt), Scheiben-Chips (letzter gesperrt) | 44 px, Radius `--chip-radius` | Do: gewählt = getönt (`--primary-soft`, 2 px `--primary`, Schrift `--primary-ink`; Verschlanken N7, vorher Akzentfläche) **und** Häkchen bei Mehrfach; Radio- und Filter-Chips markiert der Rand (schmale Raster). Don't: gefüllte Akzentfläche für Gewählt, `.chip/.mchip/.sg-chip` getrennt |
 | Radio-Karten | Karte mit Titel, Hinweis, Auswahlmarke | Starten mit, Erfassungsart, Erfahrung, Aktivität, Routine je Tag, Ruhetag | ≥ 52 px (N1) | Do: gewählt = 2 px Akzentrand + `circle-check` |
-| Schalter | Titel + Hilfe links, `input role=switch` rechts | an (`--primary`, Knopf `--primary-foreground`), aus (`--control-border` ≥ 3 : 1), deaktiviert mit Grund | 52 × 32 px in 60-px-Zeile | Don't: `label.toggle` mit nacktem `role=switch` neben `input.switch` – eine Variante |
+| Schalter | Titel + Hilfe links, `input role=switch` rechts | an (Spur `--switch-track-on` = `--primary`), aus (`--switch-track-off` = `--control-border`, ≥ 3 : 1), Knopf immer weiß (`--switch-thumb`), deaktiviert mit Grund | 52 × 32 px in 60-px-Zeile | Don't: `label.toggle` mit nacktem `role=switch` neben `input.switch` – eine Variante |
 | Schieberegler | Schulter 0–10, Skala unter dem Regler | Wert, ohne Angabe | Daumen 28 px, Spur 6 px | Do: Wert als Zahl daneben |
 | Skalen-Raster | 1–10 als Radio-Raster, Ankertexte | gewählt (getönt, N7), abwählbar | 44 px je Feld, 5 × 2 bei 360 px | – |
 | RIR-Auswahl | „Satz n · Wdh in Reserve?“, 0 · 1 · 2 · 3 · 4+, „Versagen“ | eingeblendet nach Satz, ohne Versagen; gewählt getönt (N7), „Versagen“ getönt in `--destructive-soft` | Chips 44 px | Don't: als Pflicht darstellen |
@@ -836,7 +838,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 
 | Baustein | Anatomie | Varianten · Zustände | Maße | Do / Don't |
 |---|---|---|---|---|
-| Karte | Fläche `--card`, Rand/Schatten je Theme | Basis, hervorgehoben (2 px Akzent; Studio zusätzlich 20-px-Radius und Akzentband mit Schnittkante oben), flach, leer, Formular, Liste in Karte | Radius `--card-radius`, Innenabstand 16–18 | Don't: Karte in Karte |
+| Karte | Fläche `--card`, Rand/Schatten je Theme | Basis, hervorgehoben (2 px Akzent; Studio zusätzlich 20-px-Radius und Akzentband mit Schnittkante oben), flach, leer, Formular, Liste in Karte | Radius `--card-radius`, Innenabstand `--card-pad` (Studio 12, Puls 16, Klar 14 px) | Don't: Karte in Karte |
 | Abschnitt | `SectionTitle` + Intro + Inhalt | mit/ohne Intro, mit Aktion rechts | Abstand 24/32 | – |
 | Listenzeile Einheit | KindIcon, Titel, Datum/Uhrzeit, Kennzahlzeile, Anstrengung/Schulter/Puls, Badge, Chevron | wartend, ohne Routine | ≥ 72 px | – |
 | Listenzeile Routine | KindIcon, Name, Meta, Badge „Entwurf“, Mehr; Griff nur im Modus „Sortieren“ (N22) | gegriffen | ≥ 64 px | Don't: Griffe dauerhaft zeigen; Modus über Textknopf „Sortieren“/„Fertig“ |
@@ -867,7 +869,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 |---|---|---|---|---|
 | Liniendiagramm | Raster `--chart-grid`, Achsen, Linie `--chart-1` 2,5 px, Punkte, Ø-Linie gestrichelt `--chart-trend` + Beschriftung, Ziellinie, Endwert, Fadenkreuz + Tooltip, Tastatur | wartend (hohler Punkt), blass bei Trend, y-Grenzen | Höhe 200 px | Do: Werte auch als Tabelle |
 | Wochen-Säulen | Säulen gestapelt Ausdauer (`--chart-1`)/Aufwärmen (`--chart-2`), Soll-Treppe, WHO-150-Linie, Legende | Hervorhebung, Tooltip, wartend | Säule ≥ 16 px | Don't: Ampelfarben für WHO |
-| Timer-Ring | Spur `--muted`, Füllung in der Farbstufe des Countdowns (Kapitel 10), Restzeit `tl-num--xl`, „von X min“ | läuft, pausiert, Ausdauer, letzte Sekunden | 240 px, Strich 14 px | Do: ohne Transition, solange er läuft |
+| Timer-Ring | Spur `--muted`, Füllung in der Farbstufe des Countdowns (Kapitel 10), Restzeit `tl-num--xl`, „von X min“ | läuft, pausiert, Ausdauer, letzte Sekunden | 196 px, Strich 6 px (letzte Stufe 7,5 px) | Do: ohne Transition, solange er läuft |
 | Scheiben-Stapel | Scheiben als Rechtecke nach Gewicht hoch | je Seite | – | – |
 | Diagrammfarben | `--chart-1…5` | Reihe 1 wählbar | – | Do: Strichart/Punktform zusätzlich |
 | Zeitraum-Umschalter | Segment im Verlauf je Bereich (z. B. Ausdauer je Gerät) | – | 44 px | Woche/Monat/Jahr für den ganzen Verlauf offen (`auswertung-p3.md`) |
@@ -999,7 +1001,7 @@ Vor R1 erreichten `--acc` als Textfarbe (2,6–3,2 : 1), Weiß auf `--acc` (3,15
 - Tailwind: `@custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));`. Die `dark:`-Klassen in `components/ui` (shadcn) bleiben unverändert.
 - `color-scheme` je Modus ist Pflicht (native Datumsfelder, Scrollbalken, Farbwähler).
 - Beim Wechsel `data-theme-switching` für einen Frame (keine Übergänge).
-- Ebenen: `@layer theme, tokens, base, components, utilities;` Die Nutzerfarben stehen ohne Ebene in `<style id="tl-user-colors">` und gewinnen dadurch.
+- Ebenen: `@layer theme, tokens, base, components, utilities;` Die Nutzerfarben stehen ohne Ebene in `<style id="tl-colors">` und gewinnen dadurch.
 - **Tokens werden erzeugt** (G): `npm run tokens` (`web/scripts/tokens.mjs` mit den Werten aus `scripts/tokens/themes.mjs`) schreibt `web/src/tokens.css`; nie von Hand ändern. Ein Unit-Test prüft, dass die Datei dem Generator entspricht.
 
 ### 15.3 Kein Flackern, theme-color, iOS
