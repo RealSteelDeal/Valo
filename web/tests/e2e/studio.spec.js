@@ -394,7 +394,7 @@ test('Kürzer: Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = Start
 	await endTraining(page);
 	await expect(page.locator('.fin')).toContainText('Gekürzt auf 58 min');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
+	await expect(page.locator('main.done h1')).toBeVisible();
 	await expect(page.locator('main.done')).toContainText('Gekürzt auf 58 min (geplant ca. 75 min)');
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await expect.poll(() => db.sessions.length).toBe(1);
@@ -462,7 +462,7 @@ test('Übungsverlauf zeigt Reserve, Versagen, Drops und Aufwärmsätze; Zusammen
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await endTraining(page);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
+	await expect(page.locator('main.done h1')).toBeVisible();
 	await expect(page.locator('main.done')).not.toContainText('Gekürzt');
 });
 

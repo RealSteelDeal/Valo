@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, loginOnly, presetRoutines, presetSessions, presetNewAccount, startRoutine, goToStep, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, presetRoutines, presetSessions, presetNewAccount, startRoutine, goToStep, startEditing, doneLine } from '../helpers/mock-api.js';
 import { firstView } from '../helpers/firstview.js';
 import { openSetting } from '../helpers/settings.js';
 import { weekdayIn } from '../helpers/clock.js';
@@ -304,7 +304,7 @@ test('Erster Blick: Einheit – je Moment genau eine gefüllte Hauptaktion (B1)'
 	await one('Timer läuft', /^Pause$/i);
 	await page.clock.fastForward('09:58');
 	await page.clock.runFor(3000);
-	await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
+	await expect(page.locator('.rest.show .rdone')).toHaveText(doneLine('warm', 'Aufwärmen'));
 	await one('Übergangs-Pause nach dem Timer', /^Weiter zu /);
 	// „Weiter“ im Panel so hoch wie ±15 s daneben (≥ 48 px), nicht durch den Rand des Block-„.skip“ gestaucht
 	const hgt = async (name) => (await page.locator('.rest.show').getByRole('button', { name }).boundingBox()).height;
@@ -317,7 +317,7 @@ test('Erster Blick: Einheit – je Moment genau eine gefüllte Hauptaktion (B1)'
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Vorheriger Schritt' }).click();
 	const over = await page.getByRole('timer').textContent();
-	expect(over).toMatch(/^\+0:0\d$/); // Überzeit bis zum Schrittwechsel, danach steht der Timer
+	expect(over).toMatch(/^\+0:0\d Überzeit$/); // Überzeit bis zum Schrittwechsel, danach steht der Timer
 	await page.clock.runFor(3000);
 	await expect(page.getByRole('timer')).toHaveText(over);
 	await one('Timer erledigt, über „Zurück“ erneut geöffnet', /nächster Schritt$/);

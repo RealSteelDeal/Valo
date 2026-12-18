@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, goToStep, endTraining, presetRoutines, presetSessions } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, goToStep, endTraining, presetRoutines, presetSessions, doneLine } from '../helpers/mock-api.js';
 import { weekdayIn } from '../helpers/clock.js';
 
 // Bewegung, Schnitt M2 (docs/konzepte/animationen.md 14.5 „Nach E8“): Einheit und Abschluss. Je Variante der Auslöser,
@@ -83,7 +83,7 @@ async function fill(page, name, kg, reps = 12) {
 }
 
 test.describe('normal', () => {
-	test('B1 c und B2 d: Satz füllt sich vom Tipp-Punkt, Bestwert mit Pokal, Glanz und Gold-Leuchten, Hinweis in Gold, Haptik einmal', async ({ page }) => {
+	test('B1 c und B2 d: Satz füllt sich vom Tipp-Punkt, Bestwert mit Pokal, Funken und Gold-Leuchten, Hinweis in Gold, Haptik einmal', async ({ page }) => {
 		await open(page, withHistory([{ key: 'bp', kg: 60, reps: 12 }]));
 		await startAt(page);
 		const bp = item(page, 'Beinpresse');
@@ -101,7 +101,9 @@ test.describe('normal', () => {
 		expect(card).not.toBe(soft);
 		expect(await get(page, '__fillBg')).toBe(card);
 		await expect.poll(() => bp.locator('[aria-label^="Satz 1"]').evaluate((el) => [el.dataset.fx ?? null, getComputedStyle(el).backgroundColor])).toEqual([null, soft]);
-		await expect.poll(async () => (await animsOn(page, 'tl-sheen')).map((a) => a.ms)).toEqual([650]);
+		// Funken statt Glanz (Lukas 18. 12. 2026): 14 Funken je 620 ms, nur transform/opacity
+		await expect.poll(async () => (await animsOn(page, 'tl-spark')).map((a) => a.ms)).toEqual(Array(14).fill(620));
+		expect((await animsOn(page, 'tl-spark')).every((a) => a.fill === 'backwards' && a.props.join() === 'opacity,transform')).toBe(true);
 		await expect.poll(() => get(page, '__glows')).toContainEqual({ what: 'set', tone: 'record', ms: '700ms' });
 		expect(await get(page, '__haptics')).toEqual(['success']);
 		expect(await toast.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color])).toEqual(
@@ -144,7 +146,7 @@ test.describe('normal', () => {
 		await reset(page);
 		const before = (await get(page, '__haptics')).length;
 		await bp.locator('.set[data-set$=":2"]').click();
-		await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: /);
+		await expect(page.locator('.rest.show .rdone')).toHaveText(doneLine('kraft', 'Beinpresse + Latzug'));
 		await expect.poll(() => get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'set', tone: 'record' }));
 		await page.waitForTimeout(1200); // ein Segment-Moment wäre jetzt vorbei
 		expect((await get(page, '__glows')).map((g) => g.what)).toEqual(['set']);
@@ -152,7 +154,7 @@ test.describe('normal', () => {
 		expect(await get(page, '__overlap')).toBe(0);
 	});
 
-	test('D5 c und E1 b: Haken zeichnet sich; fertiges Segment leuchtet grün, danach das nächste in --primary, nie zugleich', async ({ page }) => {
+	test('D5 c und E1 b: Haken zeichnet sich; fertiger Bereich: Funken am Haken statt Segment-Leuchten (Lukas 18. 12. 2026)', async ({ page }) => {
 		await open(page, kraft3());
 		await startRoutine(page);
 		await goToStep(page, 'Schulter-Vorbereitung');
@@ -161,13 +163,16 @@ test.describe('normal', () => {
 		await boxes.nth(0).click();
 		await expect.poll(async () => (await get(page, '__anims')).some((a) => a.props.includes('strokeDashoffset') && a.fill === 'backwards')).toBe(true);
 		for (let k = 1; k < 3; k++) await boxes.nth(k).click();
-		await expect.poll(() => get(page, '__glows')).toEqual([{ what: 'seg', tone: 'ok', ms: '450ms' }, { what: 'seg', tone: 'primary', ms: '450ms' }]);
+		await expect.poll(async () => (await animsOn(page, 'tl-spark')).length).toBe(14);
+		await expect(page.locator('.rest.show .rdone')).toHaveText(doneLine('prep', 'Schulter-Vorbereitung'));
+		await expect(page.locator('.rest.show .rdone')).toHaveAttribute('data-praise', '');
+		expect(await get(page, '__glows')).toEqual([]);
 		expect(await get(page, '__overlap')).toBe(0);
 		// Füllstand über scaleX statt Breite (nur transform)
-		expect(await page.locator('.prog .seg.full i').first().evaluate((el) => getComputedStyle(el).transform)).toBe('matrix(1, 0, 0, 1, 0, 0)');
+		await expect.poll(() => page.locator('.prog .seg.full i').first().evaluate((el) => getComputedStyle(el).transform)).toBe('matrix(1, 0, 0, 1, 0, 0)');
 	});
 
-	test('D12 b: Timer-Ende – Ring leuchtet 1 s grün; schließt er den Schritt ab, leuchtet das Segment nicht', async ({ page }) => {
+	test('Timer-Ende: Funken aus dem Ring (statt D12 b); schließt er den Schritt ab, kein zweiter Moment am Segment', async ({ page }) => {
 		await page.clock.install();
 		await open(page, kraft3());
 		await startRoutine(page);
@@ -176,13 +181,14 @@ test.describe('normal', () => {
 		await page.getByRole('button', { name: 'Start', exact: true }).click();
 		await page.clock.fastForward('09:58');
 		await page.clock.runFor(3000);
-		await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
-		await expect.poll(() => get(page, '__glows')).toEqual([{ what: 'dial', tone: 'ok', ms: '1000ms' }]);
+		await expect(page.locator('.rest.show .rdone')).toHaveText(doneLine('warm', 'Aufwärmen'));
+		await expect.poll(async () => (await animsOn(page, 'tl-spark')).length).toBe(14);
 		await page.clock.runFor(2000);
-		expect((await get(page, '__glows')).map((g) => g.what)).toEqual(['dial']);
+		expect(await get(page, '__glows')).toEqual([]);
+		expect((await animsOn(page, 'tl-spark')).length).toBe(14);
 	});
 
-	test('D12 b, D5 c: läuft der Timer auf einem anderen Schritt ab, leuchtet das Segment statt des Rings', async ({ page }) => {
+	test('läuft der Timer auf einem anderen Schritt ab, springen die Funken am Segment statt am Ring', async ({ page }) => {
 		await page.clock.install();
 		await open(page, kraft3());
 		await startRoutine(page);
@@ -192,7 +198,7 @@ test.describe('normal', () => {
 		await reset(page);
 		await page.clock.fastForward('09:58');
 		await page.clock.runFor(3000);
-		await expect.poll(() => get(page, '__glows')).toEqual([{ what: 'seg', tone: 'ok', ms: '450ms' }, { what: 'seg', tone: 'primary', ms: '450ms' }]);
+		await expect.poll(async () => (await animsOn(page, 'tl-spark')).length).toBe(14);
 		expect(await get(page, '__overlap')).toBe(0);
 	});
 
@@ -206,7 +212,7 @@ test.describe('normal', () => {
 		await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 		const rest = page.locator('.rest.show');
 		await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2');
-		const bar = await rest.locator('.rb span').evaluate((el) => el.getAnimations().map((a) => ({ easing: a.effect.getTiming().easing, frames: a.effect.getKeyframes().map((k) => k.transform) })));
+		const bar = await rest.locator('.rb span').evaluate((el) => el.getAnimations().filter((a) => !(a instanceof CSSTransition)).map((a) => ({ easing: a.effect.getTiming().easing, frames: a.effect.getKeyframes().map((k) => k.transform) })));
 		expect(bar).toHaveLength(1);
 		expect(bar[0].easing).toBe('linear');
 		expect(bar[0].frames.at(-1)).toBe('scaleX(0)');
@@ -234,7 +240,7 @@ test.describe('normal', () => {
 		await endTraining(page);
 		await reset(page);
 		await page.getByRole('button', { name: 'Einheit speichern' }).click();
-		await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+		await page.locator('main.done h1').waitFor();
 		await expect(page.locator('.tiles .sr-only').first()).toBeAttached(); // zählt gerade: Endwert für Screenreader
 		await expect(page.locator('.tiles .sr-only')).toHaveCount(0); // danach nur noch der Endwert
 		await expect(page.locator('.tiles b').first()).toHaveText(/^(<\s*1|\d+)\s*min$/);
@@ -262,7 +268,7 @@ test.describe('normal', () => {
 		await endTraining(page);
 		await reset(page);
 		await page.getByRole('button', { name: 'Einheit speichern' }).click();
-		await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+		await page.locator('main.done h1').waitFor();
 		expect((await animsOn(page, 'tl-wave')).map((a) => a.ms)).toEqual([550]);
 	});
 
@@ -317,7 +323,7 @@ test.describe('Schalter und Sicherheit', () => {
 		await endTraining(page);
 		await reset(page);
 		await page.getByRole('button', { name: 'Einheit speichern' }).click();
-		await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+		await page.locator('main.done h1').waitFor();
 		await page.waitForTimeout(400);
 		await expect(page.locator('.tiles .sr-only')).toHaveCount(0);
 		const list = await get(page, '__anims');
@@ -378,7 +384,7 @@ test.describe('reduziert', () => {
 		await endTraining(page);
 		await reset(page);
 		await page.getByRole('button', { name: 'Einheit speichern' }).click();
-		await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+		await page.locator('main.done h1').waitFor();
 		await page.waitForTimeout(400);
 		await expect(page.locator('.tiles .sr-only')).toHaveCount(0);
 		expect((await get(page, '__anims')).filter((a) => a.target !== 'toast' && !String(a.target).includes('toast'))).toEqual([]);

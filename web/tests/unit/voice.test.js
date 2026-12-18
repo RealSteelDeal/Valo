@@ -85,3 +85,14 @@ test('Lage der Einheit: erste vor wieder da vor gekürzt vor Bestwert vor normal
 	assert.match(blockLine('kraft', 'b', { n: 12, k: 4 }), /\S/);
 	assert.ok(!blockLine('warm', 'b', {}).includes('{'), 'ohne Minuten die Fassung ohne Zahl');
 });
+
+test('Gegenprüfung: kein „1 Sätze“, „alles“ nur ohne Weggelassenes, Wdh-Bestwert ohne „mehr als je zuvor“', () => {
+	assert.equal(fill('{n} Sätze', { n: 1 }), null);
+	for (let i = 0; i < 20; i++) {
+		const t = blockLine('kraft', `w${i}`, { n: 9, k: 3, whole: false });
+		assert.ok(!/alles|stolz/.test(t), t);
+		assert.ok(!/Dehnungen/.test(blockLine('stretch', `w${i}`, { n: 1 }) || ''), 'mit 1 die Fassung ohne Zahl');
+		const r = sessionVoice('record', `w${i}`, { x: 'Rudern', kg: '40', w: 12 });
+		assert.ok(!r.line.includes('mehr als je zuvor'), r.line);
+	}
+});

@@ -57,7 +57,8 @@ export function fill(text, v = {}) {
 	let miss = false;
 	const out = text.replace(/\{(\w+)\}/g, (_, k) => {
 		const x = v[k];
-		if (x == null || x === '' || (typeof x === 'number' && !Number.isFinite(x))) { miss = true; return ''; }
+		// „1 Sätze“, „1 Minuten“: mit 1 kommt der Satz nicht, ein anderer aus dem Vorrat bzw. die Fassung ohne Zahl
+		if (x == null || x === '' || x === 1 || (typeof x === 'number' && !Number.isFinite(x))) { miss = true; return ''; }
 		return String(x);
 	});
 	return miss ? null : out;
@@ -137,8 +138,11 @@ export function countdownHint(spot, { sid, i: idx = 0, ...v }) {
 
 /** Satz bei „Bereich fertig“ (Block-Art warm|prep|kraft|cardio|cool|stretch); null ohne Vorrat. */
 export function blockLine(kind, sid, v = {}, n = 0) {
-	const pool = BLOCK[kind];
-	return pool ? pick(`bl-${kind}`, sid, filled(pool, v), n) : null;
+	let pool = BLOCK[kind];
+	if (!pool) return null;
+	// „alles“ nur, wenn nichts weggelassen wurde (Regel 8)
+	if (v.whole === false) pool = pool.filter((t) => !/\balles\b|^Alle |komplett|erledigt, darauf/i.test(t));
+	return pick(`bl-${kind}`, sid, filled(pool, v), n);
 }
 
 /** Lage der Einheit nach Regel 2. */
@@ -162,7 +166,8 @@ export function sessionVoice(lage, sid, v = {}) {
 		lines = lines.filter((t) => (t.includes('{d}') ? v.d > 0 : t.includes('so viele wie') ? !!v.same : t.startsWith('Alles') ? !!v.all : true));
 		if (!v.a) lines = lines.filter((t) => !t.includes('{a}'));
 	}
-	if (lage === 'record' && !v.w) lines = lines.filter((t) => !t.includes('{w}'));
+	// Wdh-Bestwert (w) sagt nie „mehr als je zuvor“ beim Gewicht; Gewichts-Bestwert ohne w nie die Wdh-Fassung
+	if (lage === 'record') lines = lines.filter((t) => (v.w ? !t.includes('mehr als je zuvor') : !t.includes('{w}')));
 	const pool = filled(lines, v);
 	return { title: pick(`se-${lage}`, sid, p.titles), line: pick(`se-${lage}-l`, sid, pool.length ? pool : filled(SESSION.normal.lines.slice(0, 1), v)) };
 }

@@ -94,7 +94,7 @@ test('Einheit: Kraft, Sheets, Cardio, Abschluss, Bestwert', async ({ page }) => 
 	await page.getByRole('radio', { name: /^7 / }).click();
 	await snap(page, 'e-abschluss-rpe');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(2200);
 	await snap(page, 'e-gespeichert-bestwert');
 });
@@ -113,7 +113,7 @@ test('Einheit: offline speichern', async ({ page }) => {
 	await snap(page, 'e-offline-satz');
 	await endTraining(page);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await snap(page, 'e-offline-gespeichert');
 	await page.context().setOffline(false);
 });

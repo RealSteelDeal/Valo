@@ -533,7 +533,7 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 	}
 
 	/* M2: Effekt-Ebene im Knopf (fxLayer in motion.js) unter dem Inhalt, auf die Form beschnitten. B1 c Füllkreis vom
-	   Tipp-Punkt (--primary-soft), D1 c Welle (Schrift-Ton der Hauptaktion), B2 d Glanz (--record). */
+	   Tipp-Punkt (--primary-soft), D1 c Welle (Schrift-Ton der Hauptaktion); B2 d seit 18. 12. 2026 Funken (.tl-sparks). */
 	.tl-fxhost { position: relative; isolation: isolate; }
 	.tl-fxclip { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
 	/* Funken und Konfetti (Lukas 18. 12. 2026): nur Weg und Ausblenden, Farben aus den Tokens */
@@ -546,7 +546,6 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 	.tl-fill, .tl-wave { position: absolute; border-radius: 50%; pointer-events: none; }
 	.tl-fill { background: var(--primary-soft); }
 	.tl-wave { background: color-mix(in oklab, var(--primary-foreground) 40%, transparent); }
-	.tl-sheen { position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%); background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--record) 55%, transparent) 50%, transparent 80%); }
 	/* D6 c: gleitende Fläche der Segment-Steuerung (Tönung wie das gewählte Feld) */
 	.tl-seg-glide { position: absolute; z-index: 0; pointer-events: none; box-sizing: border-box; border-radius: var(--radius-control); background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
 

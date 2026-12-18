@@ -61,7 +61,7 @@ test('Zusammenfassung: Teilen ohne Teilen-Blatt heißt „Bild sichern“ und l�
 	await startRoutine(page);
 	await endTraining(page);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await expect(page.getByRole('link', { name: 'Fertig' })).toBeVisible();
 	await page.getByRole('button', { name: 'Teilen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Teilen' });

@@ -48,7 +48,7 @@ test('Timer-Karte: Felder des Crosstrainers, „Zuletzt …“ wird erst mit „
 	await openPart(page, 'Aufwärmen');
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await expect.poll(() => db.cardio_logs.find((c) => c.device === 'crosstrainer' && c.steps === 1500)).toEqual(expect.objectContaining({ level: 8, incline_pct: 4, watts: 130, steps: 1500, distance_km: 1.8 }));
 });
 

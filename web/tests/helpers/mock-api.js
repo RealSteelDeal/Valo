@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 // Simuliert die PocketBase-API im Browser-Test. Gibt das In-Memory-„db“ zurück.
 import { loadSeed, fakeApp, runMigration } from './seed.js';
+import { BLOCK } from '../../src/lib/voice.js';
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 // Token des angemeldeten Kontos (u1 bzw. mit presetFriend() u2).
@@ -950,7 +951,7 @@ export async function logSet(page, name = 'Beinpresse') {
 /** Abschluss speichern, Zusammenfassung abwarten und mit „Fertig“ zur Startseite. */
 export async function saveSession(page) {
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await page.waitForURL(/\/$/);
 }
@@ -972,4 +973,13 @@ export async function touchDrag(page, { x, y, dx = 0, dy = 0, steps = 10, ms = 2
 export async function startEditing(page) {
 	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
 	await page.getByRole('heading', { level: 1, name: 'Einheit bearbeiten' }).waitFor();
+}
+
+/**
+ * Zeile im Pausen-Panel nach einem fertigen Schritt: „Geschafft: <Schritt>“ bzw. bei einem ganzen Bereich mit Feier ein
+ * Trainersatz der Art (`voice.js` BLOCK, Lukas 18. 12. 2026); Zahlen als \d+.
+ */
+export function doneLine(kind, name) {
+	const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{\w+\\\}/g, '\\d+');
+	return new RegExp(`^(Geschafft: ${esc(name)}|${(BLOCK[kind] || []).map(esc).join('|')})`);
 }

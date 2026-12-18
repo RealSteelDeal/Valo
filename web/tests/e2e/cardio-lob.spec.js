@@ -30,7 +30,7 @@ async function finish(page, { minutes, level, spm }) {
 	await part.getByRole('textbox', { name: /^Stufe / }).fill(String(level));
 	await part.getByRole('textbox', { name: /^Schritte\/min / }).fill(String(spm));
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 }
 
 for (const width of [390, 360]) {

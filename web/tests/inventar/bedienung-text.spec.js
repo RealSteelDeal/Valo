@@ -420,7 +420,7 @@ test('Einheit', async ({ page }) => {
 	await openAll(page);
 	await measure(page, 'Abschluss – alles aufgeklappt', { full: false });
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await measure(page, 'Einheit gespeichert');
 	await page.getByRole('button', { name: 'Teilen' }).first().click().catch(() => {});
 	await page.waitForTimeout(600);

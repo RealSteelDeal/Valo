@@ -162,7 +162,7 @@ async function explore(page, ctx) {
 	for (let k = 0; k < max; k++) {
 		if (ctx.ensure) await ctx.ensure().catch(() => {});
 		if (guard && !(await page.locator(guard).count())) { r.abbruch = `${state}: Zustand verlassen (${page.url()})`; break; }
-		if (screen === 'zusammenfassung' && !(await page.getByRole('heading', { name: 'Einheit gespeichert' }).count())) { r.abbruch = `${state}: Zusammenfassung verlassen`; break; }
+		if (screen === 'zusammenfassung' && !(await page.locator('main.done h1').count())) { r.abbruch = `${state}: Zusammenfassung verlassen`; break; }
 		const snap = await collect(page, scope);
 		if (scope === 'dialog' && !snap.dialog) { if (ctx.reopen) { await ctx.reopen().catch(() => {}); continue; } break; }
 		record(screen, state, snap);
@@ -413,7 +413,7 @@ test('A Krafttag mit Verlauf: alle Schritte, Sheets, Abschluss, Zusammenfassung'
 	await stateShot(page, 'abschluss', 'ausgefuellt');
 	await shot(page, 'abschluss--ausgefuellt--ganz', true);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(900);
 	await stateShot(page, 'zusammenfassung', 'mit-bestwerten');
 	await explore(page, { screen: 'zusammenfassung', state: 'mit-bestwerten', deny: [/^a\|Fertig/, /^a\|Alle Einheiten/, /Wochenplan ansehen/], max: 20 });
@@ -426,7 +426,7 @@ test('A Krafttag mit Verlauf: alle Schritte, Sheets, Abschluss, Zusammenfassung'
 		links.push(`${n} → ${new URL(page.url()).pathname}${new URL(page.url()).search}`);
 		await shot(page, `zusammenfassung--links--${slug(n)}`);
 		const key = `a|${n}`; const x = reg('zusammenfassung').els.get(key); if (x) { x.tapped = true; x.results.push(links.at(-1)); }
-		if (n !== 'Fertig') { await page.goBack(); await page.waitForTimeout(800); await shot(page, `zusammenfassung--links--${slug(n)}-zurueck`); links.push(`zurück → ${new URL(page.url()).pathname}, Zusammenfassung noch da: ${await page.getByRole('heading', { name: 'Einheit gespeichert' }).count() > 0}`); }
+		if (n !== 'Fertig') { await page.goBack(); await page.waitForTimeout(800); await shot(page, `zusammenfassung--links--${slug(n)}-zurueck`); links.push(`zurück → ${new URL(page.url()).pathname}, Zusammenfassung noch da: ${await page.locator('main.done h1').count() > 0}`); }
 	}
 	writeFileSync(`${dir()}/links-A.json`, JSON.stringify(links, null, 1));
 	flush('A');
@@ -540,7 +540,7 @@ test('C Neues Konto ohne Verlauf: Zeitbudget, gekürzt, Ausdauertag mit Überzei
 	await explore(page, { screen: 'abschluss', state: 'ausdauer-ueberzeit', ensure: toEnd, deny: [/Einheit speichern/, ...STD_DENY], max: 50 });
 	await toEnd();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(900);
 	await stateShot(page, 'zusammenfassung', 'ausdauer-neu');
 	await explore(page, { screen: 'zusammenfassung', state: 'ausdauer-neu', deny: [/^a\|/], max: 12 });
@@ -620,7 +620,7 @@ test('E Gezielt: Ausdauer-Minuten −5 im Abschluss, Überzeit-Zeile', async ({ 
 	out.teaser = (await det.locator('summary').innerText()).replace(/\s+/g, ' ');
 	await shot(page, 'pruefung--minuten-minus5');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(800);
 	out.zusammenfassung = (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 400);
 	await shot(page, 'pruefung--minuten-minus5-gespeichert', true);
@@ -661,7 +661,7 @@ test('F Dunkel und 360 px: Kernzustände', async ({ page }) => {
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 	qs.abschluss = await both('abschluss');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(800);
 	qs.zusammenfassung = await both('zusammenfassung');
 	writeFileSync(`${dir()}/pruefung-F-querscroll.json`, JSON.stringify(qs, null, 1));

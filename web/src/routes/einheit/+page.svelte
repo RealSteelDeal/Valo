@@ -383,9 +383,10 @@
 		const j = nextOpenStep(steps, i, isDone);
 		const done = steps[i]?.id;
 		const next = j >= 0 ? steps[j].id : null;
-		// Bereich fertig (Lukas 18. 12. 2026, Vorschlag 3): Funken am Haken, das Segment wechselt nur die Farbe; ohne Feier
+		// Bereich fertig (Lukas 18. 12. 2026, Vorschlag 3): Funken am Haken (ohne Haken im Bild, etwa nach dem letzten Satz oder
+		// dem Halte-Timer, am Segment), das Segment wechselt nur die Farbe; ohne Feier
 		// (Erfolge aus, gedämpft) leuchtet das Segment wie bei jedem Schritt
-		if (el && blockDone(steps[i]?.items[0]?.block) && voiceOn()) moments.add({ kind: 'bereich', play: () => (el.isConnected ? sparks(el) : 0), end: () => {} });
+		if (blockDone(steps[i]?.items[0]?.block) && voiceOn()) moments.add({ kind: 'bereich', play: () => { const a = el?.isConnected ? el : segOf(done); return a ? sparks(a) : 0; }, end: () => {} });
 		else moments.add({ kind: 'schritt', play: () => segmentGlow(segOf(done), segOf(next)), end: () => {} });
 	}
 	// Bereich (Block) fertig: alle seine Schritte erledigt
@@ -397,17 +398,21 @@
 		const b = blocks.find((x) => x.id === blockId);
 		if (!b || !voiceOn()) return null;
 		const its = b.items.filter((x) => !dropped(x));
+		const whole = its.length === b.items.length;
+		// je Art die wievielte fertige: zwei Blöcke gleicher Art sagen nicht denselben Satz (keine Wiederholung)
+		const nth = blocks.filter((x) => x.type === b.type && x.id !== blockId && blockDone(x.id)).length;
 		if (b.type === 'cardio') {
 			const role = b.cardio?.role === 'warm' ? 'warm' : b.cardio?.role === 'cool' ? 'cool' : 'cardio';
-			const n = items.filter((x) => x.block === blockId && x.type === 'timer').reduce((a, x) => a + timerMinutes(x), 0);
-			return blockLine(role, s.sid, { n: n || null });
+			const n = items.filter((x) => x.block === blockId && x.type === 'timer' && !dropped(x)).reduce((a, x) => a + timerMinutes(x), 0);
+			return n > 0 ? blockLine(role, s.sid, { n }, nth) : null;
 		}
 		if (b.type === 'sets') {
 			const withSets = its.filter((x) => setsOf(x).some(isWork));
-			return blockLine('kraft', s.sid, { n: withSets.reduce((a, x) => a + setsOf(x).filter(isWork).length, 0) || null, k: withSets.length || null });
+			if (!withSets.length) return null;
+			return blockLine('kraft', s.sid, { n: withSets.reduce((a, x) => a + setsOf(x).filter(isWork).length, 0), k: withSets.length, whole }, nth);
 		}
-		if (!its.length || !its.every((x) => s.checks[x.id])) return null;
-		return blockLine(b.type === 'stretch' ? 'stretch' : 'prep', s.sid, { n: its.length });
+		if (!its.length || !whole || !its.every((x) => s.checks[x.id])) return null;
+		return blockLine(b.type === 'stretch' ? 'stretch' : 'prep', s.sid, { n: its.length }, nth);
 	}
 	const stepIndexOf = (it) => steps.findIndex((st) => st.items.some((x) => x.id === it.id));
 	// Schritte, deren Abschluss schon einen Übergang ausgelöst hat (nur in der Seite): Haken weg und wieder dran
@@ -426,7 +431,8 @@
 		if (!st || s.ended || was || celebrated.has(st.id) || !stepDone(st)) return;
 		celebrated.add(st.id);
 		if (!quiet) stepMoment(i, el);
-		const praise = blockDone(st.items[0]?.block) ? blockPraise(st.items[0]?.block) : null;
+		// Endet der Schritt mit einem Ausdauer-Timer mit Hinweisen, spricht dort schon „Ziel geschafft“ (ein Satz je Bildschirm)
+		const praise = blockDone(st.items[0]?.block) && !st.items.some(hintTimer) ? blockPraise(st.items[0]?.block) : null;
 		if (i !== stepIdx && restLeft > 0) return;
 		const j = nextOpenStep(steps, i, isDone);
 		if (j < 0) return;
@@ -1613,6 +1619,7 @@
 			// Am Höchstwert bleibt es beim Ende (Knopf gesperrt mit Hinweis).
 			if (ranSec(it, Date.now()) >= MAX_SECONDS) return;
 			if (t.left <= 0) t.over = true; // das Ende ist schon gemeldet
+			durOpen[it.id] = false; // „Anpassen“ gibt es nur am stehenden Timer
 			t.since = Date.now();
 			t.runs = [...(t.runs || []), [t.since, null]];
 			if (t.left > 0) scheduleTimer(it);
@@ -1625,29 +1632,40 @@
 		const t = s.timers[it.id];
 		const name = timerName(it);
 		schedulePush('timer', timerRef(it), t.since + t.left * 1000, timerMessage(name, timerCount++));
-		// Hinweise auch bei gesperrtem Handy: je Marke eine Mitteilung, immer ohne Werte und ohne Puls (E6, Regel 11)
-		cancelPush(`${timerRef(it)}|h`, true);
+		// Hinweise auch bei gesperrtem Handy: je Marke eine Mitteilung, immer ohne Werte und ohne Puls (E6, Regel 11). Erst
+		// die alten stornieren, dann planen (sonst storniert ein spät ankommendes Storno die neuen); nur noch kommende Marken.
 		if (!hintTimer(it)) return;
-		const total = secOf(it);
-		for (const m of hintMarks(total)) {
-			if (!(m.at > 0) || !(t.left > m.at)) continue;
-			const h = cdText(it, m, { left: m.at, ran: total - m.at, plain: true });
-			schedulePush('timer', `${timerRef(it)}|h${Math.round(m.at)}`, t.since + (t.left - m.at) * 1000, { title: h.title, body: h.plainSub, url: '/einheit' });
-		}
+		const since = t.since;
+		Promise.resolve(cancelPush(`${timerRef(it)}|h`, true)).then(() => {
+			const cur = s?.timers?.[it.id];
+			if (!cur || cur.since !== since || !hintTimer(it)) return;
+			const total = secOf(it), rest = timerLeft(cur, Date.now());
+			for (const m of hintMarks(total)) {
+				if (!(m.at > 0) || !(rest > m.at)) continue;
+				const h = cdText(it, m, { left: m.at, ran: total - m.at, plain: true });
+				schedulePush('timer', `${timerRef(it)}|h${Math.round(m.at)}`, Date.now() + (rest - m.at) * 1000, { title: h.title, body: h.plainSub, url: '/einheit' });
+			}
+		});
 	}
 	function cancelTimerPush(it) {
 		cancelPush(timerRef(it));
-		cancelPush(`${timerRef(it)}|h`, true);
+		if (hintTimer(it)) cancelPush(`${timerRef(it)}|h`, true);
 	}
 	// Countdown-Hinweise (Lukas 18. 12. 2026): nur am Ausdauer-Timer ab 5 min und nur, wenn der Trainer spricht (Regel 1)
-	const hintTimer = (it) => zone2Block(it) && secOf(it) >= HINT_MIN_SEC && showAchievements(progV) && !feierLocked() && !riseBefore;
+	const hintTimer = (it) => zone2Block(it) && secOf(it) >= HINT_MIN_SEC && voiceOn();
 	// Nummer des Timers unter den Ausdauer-Timern: je Stelle kein Satz zweimal in einer Einheit (Wechselregel 6)
 	const hintOrdinal = (it) => Math.max(0, items.filter((x) => x.type === 'timer' && zone2Block(x)).findIndex((x) => x.id === it.id));
+	const midBefore = (it) => {
+		const list = items.filter((x) => x.type === 'timer' && zone2Block(x));
+		return list.slice(0, Math.max(0, list.findIndex((x) => x.id === it.id))).reduce((a, x) => a + hintMarks(secOf(x)).filter((m) => m.spot === 'mid').length, 0);
+	};
 	/** Text eines Hinweises; `plain`: ohne Werte (Mitteilung im Hintergrund, Werte stehen beim Planen noch nicht fest). */
 	function cdText(it, m, { left, ran, plain = false }) {
 		const p = s.fin.parts[it.id] || {};
 		const bpm = plain ? null : liveBpm, zone = bpm ? liveZone : null;
-		return countdownHint(m.spot, { sid: s.sid, i: hintOrdinal(it) + (m.k || 0), n: Math.round(left / 60), m: Math.round(ran / 60), t: Math.round(secOf(it) / 60), km: plain ? null : kmFromSpeed(p.speed_kmh, ran), bpm, zone });
+		// Zwischenstände zählen über alle Ausdauer-Timer der Einheit weiter, damit kein Satz zweimal kommt
+		const i = m.spot === 'mid' ? midBefore(it) + (m.k || 0) : hintOrdinal(it);
+		return countdownHint(m.spot, { sid: s.sid, i, n: Math.round(left / 60), m: Math.round(ran / 60), t: Math.round(secOf(it) / 60), km: plain ? null : kmFromSpeed(p.speed_kmh, ran), bpm, zone });
 	}
 	// Angezeigter Hinweis je Timer: { spot, big, title, sub, until, n }; „Letzte Minute“ bleibt bis 0, „Ziel geschafft“
 	// in der Überzeit (Lukas 18. 12. 2026), die anderen 4 s
@@ -1664,12 +1682,14 @@
 		const h = cdHint[it.id];
 		if (!h || !(now < h.until)) return null;
 		if (h.spot === 'done') return over >= 0 && left <= 0 && !!timer(it).since ? h : null;
-		if (h.spot === 'one') return left > 0 && left <= 60 ? h : null;
+		if (h.spot === 'one') return left > 0 && left <= 60 && !!timer(it).since ? h : null;
 		return left > 0 ? h : null;
 	};
 	// Stufe des Rings (countdown.js): 1 Orange, 2 Gelb, 3 Grün, 0 fertig
 	const stageOf = (it, left) => countStage(countPlan('timer', secOf(it)), left);
 
+	/** „Noch etwas dranhängen?“: 5 min ab jetzt (die Überzeit zählt schon zum neuen Soll), auf volle Minuten gerundet. */
+	const askMore = (it) => adjustDur(it, Math.ceil(Math.max(0, ranSec(it) - secOf(it)) / 60) + 5);
 	/** Dauer eines Timers frei ändern (±min); ein laufender Timer behält die bereits gelaufene Zeit. */
 	function adjustDur(it, min) {
 		const before = secOf(it);
@@ -2397,11 +2417,11 @@
 							     zählt seit 18. 12. 2026 klein im Ring („Geschafft“), am Ausdauer-Timer ab 5 min sagt es der Hinweis -->
 							{#if over >= 1 && !atMax && timer(it).since && !hint}<p class="timeup" data-over={it.id} role="status">Zeit um{#if thenIdx >= 0}{' · '}weiter mit {titleOf(steps[thenIdx])}{/if}</p>{/if}
 							<!-- Countdown-Hinweise (Lukas 18. 12. 2026): Platz reserviert, solange der Timer läuft, damit der Ring nicht springt -->
-							{#if hintTimer(it) && (timer(it).since || hint)}
-								<div class="cdslot" data-hints={it.id}>
+							{#if hintTimer(it)}
+								<div class="cdslot" data-hints={it.id} role="status">
 									{#if hint}
 										{#key hint.n}
-											<div class="cdhint" data-spot={hint.spot} role="status" style:--hb="var(--count-{stage || 3})" style:--hon="var(--count-{stage || 3}-on)">
+											<div class="cdhint" data-spot={hint.spot} style:--hb="var(--count-{stage || 3})" style:--hon="var(--count-{stage || 3}-on)">
 												<span class="big" aria-hidden="true">{#if hint.spot === 'done'}<Check strokeWidth={3} />{:else}{hint.big}{/if}</span>
 												<span class="htx"><b>{hint.title}</b>{#if hint.sub}<small>{hint.sub}</small>{/if}</span>
 											</div>
@@ -2410,14 +2430,14 @@
 								</div>
 							{/if}
 							<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since}>
-								<div class="dial" data-stage={stage} style:--rc={stage ? `var(--count-${stage})` : null}>
+								<div class="dial" data-stage={stage} style:--rc={stage ? `var(--count-${stage})` : left <= 0 ? 'var(--count-3)' : null}>
 									<svg viewBox="0 0 120 120" aria-hidden="true">
 										<circle class="track" cx="60" cy="60" r="54" />
 										<circle class="fill" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="{Math.min(100, (1 - left / secOf(it)) * 100)} 100" />
 									</svg>
 									{#if left <= 0}
 										<span class="donec"><Check strokeWidth={3} aria-hidden="true" />Geschafft</span>
-										{#if over >= 1}<span class="otc" role="timer" aria-label="Überzeit {clock(over)}">+{clock(over)} Überzeit</span>{:else}<span class="tot">{mins} min</span>{/if}
+										{#if over >= 1}<span class="otc" role="timer" aria-label="+{clock(over)} Überzeit">+{clock(over)} Überzeit</span>{:else}<span class="tot">{mins} min</span>{/if}
 									{:else}
 										<span class="tm" data-len={clock(left).length} role="timer" aria-label="Restzeit {clock(left)}" style:color={stage >= 2 ? `var(--count-${stage}-ink)` : null}>{clock(left)}</span>
 										<span class="tot">von {mins} min</span>
@@ -2434,7 +2454,7 @@
 							{#if over >= ASK_MORE_SEC && !atMax && timer(it).since}
 								<div class="askmore" data-ask={it.id} role="group" aria-labelledby="ask-{it.id}">
 									<p id="ask-{it.id}">Noch etwas dranhängen?</p>
-									<div><button class="primary" onclick={() => adjustDur(it, 5)}>+5&nbsp;min</button><button onclick={(e) => toggleCheck(it, e)}>Fertig</button></div>
+									<div><button onclick={() => askMore(it)}>+5&nbsp;min</button><button onclick={(e) => toggleCheck(it, e)}>Fertig</button></div>
 								</div>
 							{:else if over >= 1 && !atMax && timer(it).since}<p class="hintline overnote">Die Zeit zählt weiter, bis du pausierst oder weitergehst.</p>
 							{:else if over >= 60 && !atMax}<p class="hintline overnote" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins} min – im Abschluss kannst du das bestätigen.</p>{/if}
@@ -3238,5 +3258,7 @@
 	@media (prefers-reduced-motion: reduce) {
 		.rest, .rest.show, .prog .seg i, .it, .timer:not(.running) .dial .fill { transition: none; }
 		.save:not(:disabled):active, .stepnav .nav:not(:disabled):active { transform: none; }
+		.cdhint { animation: none; }
+		.rb span, .dial .fill, .tm { transition: none; }
 	}
 </style>

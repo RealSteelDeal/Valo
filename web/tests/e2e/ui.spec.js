@@ -264,11 +264,12 @@ test('Satz antippen ändert ihn, Rückgängig nimmt ihn zurück, Pause ±15 s', 
 test('Hinweis gleitet mit dem Pausen-Panel, laufender Timer-Ring ohne Dauer-Transition', async ({ page }) => {
 	await startKraft(page);
 	const fill = page.locator('.dial .fill');
-	const dur = () => fill.evaluate((el) => getComputedStyle(el).transitionDuration);
-	await expect.poll(dur).toBe('0.3s');
+	// Füllstand gleitet nur am stehenden Ring; Farbe und Stärke der Countdown-Stufen blenden immer über (600 ms)
+	const dur = () => fill.evaluate((el) => { const c = getComputedStyle(el); return c.transitionProperty.split(', ').map((p, i) => `${p} ${c.transitionDuration.split(', ')[i]}`).join(', '); });
+	await expect.poll(dur).toBe('stroke-dasharray 0.3s, stroke 0.6s, stroke-width 0.6s');
 	await page.locator('.timer').getByRole('button', { name: /Start/ }).click();
 	await expect(page.locator('.timer.running')).toHaveCount(1);
-	await expect.poll(dur).toBe('0s');
+	await expect.poll(dur).toBe('stroke 0.6s, stroke-width 0.6s');
 
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');

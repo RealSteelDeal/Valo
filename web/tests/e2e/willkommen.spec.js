@@ -498,7 +498,7 @@ test.describe('Mitteilungen nach der ersten Einheit', () => {
 		await startRoutine(page);
 		await endTraining(page);
 		await page.getByRole('button', { name: 'Einheit speichern' }).click();
-		await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
+		await expect(page.locator('main.done h1')).toBeVisible();
 		const offer = page.locator('section.offer[data-offer="ok"]');
 		await expect(offer).toBeVisible();
 		await expect.poll(() => db.user.onboarding?.offer).toBe('shown');
@@ -522,7 +522,7 @@ test.describe('Mitteilungen nach der ersten Einheit', () => {
 		await startRoutine(page);
 		await endTraining(page);
 		await page.getByRole('button', { name: 'Einheit speichern' }).click();
-		await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
+		await expect(page.locator('main.done h1')).toBeVisible();
 		await expect(page.locator('section.offer')).toHaveCount(0);
 	});
 });
