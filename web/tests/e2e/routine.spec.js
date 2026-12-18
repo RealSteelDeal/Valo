@@ -223,7 +223,7 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	await expect(page.locator('.toast')).toContainText('Mittwoch · Ausdauer gelöscht');
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
-	await expect(page.locator('.dday[aria-label*="– Mittwoch: frei"]')).toHaveCount(1);
+	await expect(page.locator('.dbtn[aria-label*="– Mittwoch: frei"]')).toHaveCount(1);
 	await expect(page.locator('.sortbtn')).toHaveCount(0);
 	await expect(page.locator('.sorthint')).toHaveCount(0);
 	await expect(page.locator('ul.sortlist[data-sorting]')).toHaveCount(0);
@@ -251,7 +251,7 @@ for (const width of [390, 360]) {
 		await page.goto('/plan');
 		await page.locator('.rcard').first().waitFor();
 		await check('main');
-		await page.locator('.dday[aria-label*="– Montag:"]').click(); // Tag-Sheet (L-S01)
+		await page.locator('.dbtn[aria-label*="– Montag:"]').click(); // Tag-Sheet (L-S01)
 		await page.getByTestId('day-sheet').waitFor();
 		await check('[role=dialog]');
 		await page.keyboard.press('Escape');

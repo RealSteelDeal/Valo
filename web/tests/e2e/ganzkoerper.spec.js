@@ -11,7 +11,7 @@ const PLAN = [
 ];
 const byDay = (plan = []) => [...plan].sort((a, b) => a.day - b.day);
 const sheet = (page, name) => page.getByRole('dialog', { name, exact: true });
-const dayRow = (page, name) => page.locator(`.dday.dayrow[aria-label*="– ${name}:"]`); // Tag-Knöpfe in „Diese Woche“ (L-S01)
+const dayRow = (page, name) => page.locator(`.dbtn.dayrow[aria-label*="– ${name}:"]`); // Tag-Knöpfe in „Diese Woche“ (L-S01)
 
 async function openAB(page) {
 	await page.goto('/plan');

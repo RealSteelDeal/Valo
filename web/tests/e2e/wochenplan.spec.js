@@ -16,14 +16,14 @@ function preset(plan) {
 // „Diese Woche“ (L-S01/L-S04): je Tag ein Knopf „<Kürzel> <Datum>, <Routine> <Uhrzeit> – <Tag>: <Art>, …“ bzw.
 // „<Kürzel> <Datum> – <Tag>: frei“; ein Tipp öffnet das Tag-Sheet, „Jede Woche“ führt zum Schritt „Jeden <Tag>“, der
 // Routine, Uhrzeit und Soll sammelt und einmal speichert.
-const dayRow = (page, name) => page.locator(`.dday.dayrow[aria-label*="– ${name}:"]`);
+const dayRow = (page, name) => page.locator(`.dbtn.dayrow[aria-label*="– ${name}:"]`);
 const sheet = (page, name) => page.getByRole('dialog', { name });
 async function openDay(page, name) {
-	await page.locator(`.dday[aria-label*="– ${name}:"]`).click();
+	await page.locator(`.dbtn[aria-label*="– ${name}:"]`).click();
 	await page.getByTestId('day-sheet').getByRole('button', { name: /^(Einheit einplanen|Im Wochenplan ändern)$/ }).click();
 	await expect(sheet(page, `Jeden ${name}`)).toBeVisible();
 }
-const expectRest = async (page, ...names) => { for (const n of names) await expect(page.locator(`.dday[aria-label*="– ${n}: frei"]`)).toHaveCount(1); };
+const expectRest = async (page, ...names) => { for (const n of names) await expect(page.locator(`.dbtn[aria-label*="– ${n}: frei"]`)).toHaveCount(1); };
 
 test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Montag, frühere Wochen bleiben', async ({ page }) => {
 	const old = new Date(Date.now() - 14 * 86400000).toISOString();
@@ -83,8 +83,8 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName(/^Mi \d+, Mittwoch · Ausdauer 16:00 – Mittwoch: Ausdauer, Bonus$/);
 	await expect(page.locator('.goalnote')).toContainText('Soll: 2× Kraft · Ausdauer 88 min. Gilt ab Mo');
 	await expect(page.locator('.dayrow')).toHaveCount(3);
-	for (const row of await page.locator('.dday').all()) { const b = await row.boundingBox(); expect(b.height).toBeGreaterThanOrEqual(56); expect(b.width).toBeGreaterThanOrEqual(44); }
-	await expect(page.locator('.dday .dt')).toHaveText(['17:30', 'frei', '16:00', 'frei', '16:00', 'frei', 'frei']);
+	for (const row of await page.locator('.dbtn').all()) { const b = await row.boundingBox(); expect(b.height).toBeGreaterThanOrEqual(56); expect(b.width).toBeGreaterThanOrEqual(44); }
+	await expect(page.locator('.dbtn .dt')).toHaveText(['17:30', '', '16:00', '', '16:00', '', '']);
 	await expectRest(page, 'Dienstag', 'Donnerstag', 'Samstag', 'Sonntag');
 	await expect(page.locator('.rcard', { hasText: 'Kraft B' })).toContainText('Fr');
 
@@ -180,4 +180,17 @@ test('Wochenplan: „Rückgängig“ im Hinweis nimmt die ganze Änderung zurüc
 	await expect.poll(() => db.user.notify?.plan?.length).toBe(0);
 	await expect(dayRow(page, 'Dienstag')).toHaveCount(0);
 	await expectRest(page, 'Dienstag');
+});
+
+// Eine Leiste (18. 12. 2026, Variante A): Start und Plan zeigen dieselben Tage mit demselben Zustand und derselben Uhrzeit
+test('Wochenleiste: Start und Plan gleich (Zustand, Beschriftung, Uhrzeit)', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	const read = () => page.locator('ol.days li').evaluateAll((ls) => ls.map((l) => [l.dataset.state, l.dataset.tone, l.querySelector('.dl').textContent, l.querySelector('.dt').textContent]));
+	await expect(page.locator('ol.days li')).toHaveCount(7);
+	const start = await read();
+	await page.goto('/plan');
+	await expect(page.locator('ol.days li')).toHaveCount(7);
+	expect(await read()).toEqual(start);
+	expect(start.some(([s]) => s === 'planned')).toBe(true);
 });
