@@ -645,7 +645,10 @@
 		document.addEventListener('visibilitychange', wake);
 		checkNewDevice();
 		pickStartTip();
-		introTrack(INTRO_STEP.plan, load());
+		// Erst nach dem onMount des Layouts melden: es läuft nach diesem, und auf langsamen Geräten stünde „Plan für heute
+		// laden“ sonst vor „Anmeldung prüfen“ in der Ladezeile
+		const planLoad = load();
+		queueMicrotask(() => introTrack(INTRO_STEP.plan, planLoad));
 		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unOnb(); offWait(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
