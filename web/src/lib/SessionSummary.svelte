@@ -22,7 +22,7 @@
 	import { moments, glowOnce, play, reducedMotion, EASE_OUT, POP_MS, staggerIn, drawIcon, countUp } from './motion.js';
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
-	import { monthDoneLine, monthDoneSentence } from './trainerLines.js';
+	import { monthDoneLine, monthDoneSentence } from './momentLines.js';
 	import { METRICS } from './cardioStats.js';
 	import { cachedCatalog } from './data.js';
 	import { outsideText } from './today.js';

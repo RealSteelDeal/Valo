@@ -7,7 +7,7 @@
 	import BottomSheet from './BottomSheet.svelte';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { moments, queuePop } from './motion.js';
-	import { yearLine } from './trainerLines.js';
+	import { yearLine } from './momentLines.js';
 
 	/** cards: aus `yearCards`; calm: Feier gedämpft (Prinzip 12). */
 	let { open = false, year, cards = [], calm = false, onclose } = $props();

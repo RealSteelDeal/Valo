@@ -3,6 +3,8 @@
 // Meilenstein, „Dein Jahr“ je Jahr; so steht in Zusammenfassung und auf Start derselbe Satz. Die Sätze in der Einheit
 // (Countdown, Bereich, Einheit fertig) wählt `voice.js` über `sid` ohne Wiederholung. Kein Ausrufezeichen, kein Emoji,
 // keine Gedankenstriche (sprechbar), höchstens 12 Wörter; schweigt der Trainer (E3), gilt die sachliche Fassung.
+// Hier nur, was Start beim Erstaufruf braucht; Monat, Jahr, Aktivität und Körper stehen in `momentLines.js`
+// (nachgeladene Seiten, Budget Erstaufruf).
 
 const NB = '\u00a0';
 const weeks = (n) => `${n}${NB}${n === 1 ? 'Woche' : 'Wochen'}`;
@@ -40,28 +42,3 @@ export function weekDoneLine({ key = '', streak = 0, kraft = 0, minutes = 0, kra
 	const vals = { streak, kraft: Math.round(kraft), minutes: Math.round(minutes), kraftSoll: kraftSoll > 0, both: kraftSoll > 0 && soll > 0 };
 	return pick(WEEK_DONE, `woche:${key}`, vals) || 'Woche geschafft.';
 }
-
-/** Monatsaufgabe geschafft, je Art ein Satz (wording.md „Start, Woche, Erfolge“). */
-const MONTH = {
-	kraft: 'jede Woche das Kraft-Soll, den ganzen Monat lang.',
-	ausdauer: 'jede Woche das Ausdauer-Soll, den ganzen Monat lang.',
-	anstrengung: 'bei jeder Einheit die Anstrengung eingetragen, keine ausgelassen.',
-	reserve: 'bei jedem Arbeitssatz die Reserve notiert, keinen ausgelassen.',
-	neu: 'eine neue Übung ausprobiert.'
-};
-export const monthDoneLine = (mt) => `Monatsaufgabe geschafft: ${MONTH[mt?.task] || `${mt?.title ?? ''}.`}`;
-/** Derselbe Satz ohne Vorspann, groß beginnend: unter der Überschrift „Monatsaufgabe geschafft.“ (Titel höchstens 5 Wörter). */
-export const monthDoneSentence = (mt) => {
-	const s = MONTH[mt?.task] || `${mt?.title ?? ''}.`;
-	return s.charAt(0).toUpperCase() + s.slice(1);
-};
-
-/** Letzte Karte von „Dein Jahr“: ein Satz zu den Zahlen (ohne Zahl, die stehen auf den Karten darüber). */
-export const yearLine = (year) => `Das alles hast du ${year} selbst geschafft.`;
-
-/** Sonstige Aktivität gespeichert: Minuten nennen, wenn sie zum Soll zählen; „anstrengend“ zählt doppelt (brisk.js). */
-export const activitySavedLine = (min, double = false) =>
-	min > 0 ? `Aktivität gespeichert, ${min}${NB}Minuten zählen${double ? ' doppelt' : ''} zum Soll.` : 'Aktivität gespeichert.';
-
-/** Körper: eigenes Ziel erreicht. Lob fürs Dranbleiben, nie für den Körper (Regel 4). */
-export const bodyGoalLine = (value, show = true) => (show ? `Ziel ${value} erreicht, du bist drangeblieben.` : `Ziel ${value} erreicht.`);

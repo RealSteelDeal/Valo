@@ -64,7 +64,7 @@
 	import Camera from '@lucide/svelte/icons/camera';
 	import { photosAvailable, countServerPhotos, waitingText } from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
-	import { bodyGoalLine, activitySavedLine } from '$lib/trainerLines.js';
+	import { bodyGoalLine, activitySavedLine } from '$lib/momentLines.js';
 
 	const RANGES = [['30', '30 T', 30], ['90', '90 T', 90], ['365', '1 J', 365], ['all', 'Alle', null]];
 	const RANGE_OPTS = RANGES.map(([key, label]) => ({ key, label }));

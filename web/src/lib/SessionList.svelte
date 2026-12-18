@@ -234,7 +234,7 @@
 	import Heart from '@lucide/svelte/icons/heart';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import Message from '$lib/Message.svelte';
-	import { activitySavedLine } from '$lib/trainerLines.js';
+	import { activitySavedLine } from '$lib/momentLines.js';
 </script>
 
 <div class="sessions">

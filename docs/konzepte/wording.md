@@ -222,7 +222,7 @@ iOS: Die Texte laufen im selben Build in der iPhone-App. Countdown-Hinweise im H
 
 ## Stand der Umsetzung und Abweichungen (18. 12. 2026)
 
-Gebaut in zwei Strängen: Countdown, Bereich fertig und Einheit fertig (WK1–WK3, `web/src/lib/voice.js`, Paket Countdown und Abschluss-Animationen) und alles außerhalb der Einheit (WK4, `web/src/lib/trainerLines.js`).
+Gebaut in zwei Strängen: Countdown, Bereich fertig und Einheit fertig (WK1–WK3, `web/src/lib/voice.js`, Paket Countdown und Abschluss-Animationen) und alles außerhalb der Einheit (WK4, `web/src/lib/trainerLines.js` für Start, `momentLines.js` für nachgeladene Seiten).
 
 | Stelle | Stand | Abweichung vom Entwurf |
 | --- | --- | --- |

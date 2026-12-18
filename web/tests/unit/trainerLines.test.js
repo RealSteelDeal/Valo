@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pick, pickIndex, weekDoneLine, WEEK_DONE, monthDoneLine, monthDoneSentence, yearLine, activitySavedLine, bodyGoalLine } from '../../src/lib/trainerLines.js';
+import { pick, pickIndex, weekDoneLine, WEEK_DONE } from '../../src/lib/trainerLines.js';
+import { monthDoneLine, monthDoneSentence, yearLine, activitySavedLine, bodyGoalLine } from '../../src/lib/momentLines.js';
 import { MONTH_TASKS } from '../../src/lib/monthTask.js';
 
 // Trainersätze außerhalb der Einheit (docs/konzepte/wording.md, WK4): fest je Zeitraum, sprechbar, ohne Ausrufezeichen.
