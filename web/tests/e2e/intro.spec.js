@@ -19,6 +19,14 @@ const watchFirst = () => {
 	};
 	requestAnimationFrame(tick);
 };
+// Jede Animation der Startfläche, die je lief: Puls und Name dauern unter 1 s und sind unter Last schon vorbei,
+// bevor der Test nachsieht (CI mit 4 Workern, WebKit); die Ereignisse kommen auch, wenn kein Frame dazwischen lag
+const watchAnims = () => {
+	window.__introSeen = [];
+	const seen = (e) => { if (e.animationName.startsWith('tl-intro') && !window.__introSeen.includes(e.animationName)) window.__introSeen.push(e.animationName); };
+	document.addEventListener('animationstart', seen, true);
+	document.addEventListener('animationend', seen, true);
+};
 // Alle Texte der Ladezeile mit Zeitpunkt (der schnelle Start aus dem Cache am iPhone zeigte nur „Bereit“, 14. 12. 2026)
 const watchTexts = () => {
 	window.__introTexts = [];
@@ -39,6 +47,7 @@ async function start(page, { install = true } = {}) {
 	if (install) await page.addInitScript(standalone);
 	await page.addInitScript(watchFirst);
 	await page.addInitScript(watchTexts);
+	await page.addInitScript(watchAnims);
 }
 
 test('installiert: beginnt im Startbild, Puls, Name und Ladezeile, danach weg; beim Neuladen nicht noch einmal', async ({ page }) => {
@@ -54,7 +63,7 @@ test('installiert: beginnt im Startbild, Puls, Name und Ladezeile, danach weg; b
 	expect(Math.abs(first.cx - vp.width / 2)).toBeLessThan(2);
 	expect(Math.abs(first.cy - vp.height / 2)).toBeLessThan(2);
 	expect(Math.abs(first.w - 0.3 * Math.min(vp.width, vp.height))).toBeLessThan(0.3 * vp.width * 0.08);
-	expect(await introAnimations(page)).toEqual(expect.arrayContaining(['tl-intro-run', 'tl-intro-up']));
+	await expect.poll(() => page.evaluate(() => window.__introSeen)).toEqual(expect.arrayContaining(['tl-intro-run', 'tl-intro-up']));
 	// Ausblenden erst, wenn die App bereit ist, nicht nach fester Zeit
 	expect(await introAnimations(page)).not.toContain('tl-intro-out');
 	// Wortmarke unter der Marke, Ladezeile darunter; meldet am Ende „Bereit“, wenn die App alles geladen hat
