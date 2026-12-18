@@ -1,3 +1,4 @@
+import { weekDoneLine } from '../../src/lib/trainerLines.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readQuick, writeQuick, toggleQuick, quickOptions, quickRows, lastText, validQuick, QUICK_DEFAULT, QUICK_MAX } from '../../src/lib/quick.js';
@@ -53,8 +54,10 @@ test('Satz unter den Ringen', () => {
 	assert.equal(weekStatus({ week: w(0), streak: 5 }), 'Noch 2× Kraft – dann 6 Wochen in Folge.');
 	// ohne Serie kein Satz (18. 12. 2026): „Noch offen: …“ wiederholte nur Ringe und Wochenzeile
 	assert.equal(weekStatus({ week: w(1, 2, 10), streak: 0 }), '');
-	assert.equal(weekStatus({ week: w(2), streak: 6 }), 'Woche geschafft – 6 Wochen in Folge.');
-	assert.equal(weekStatus({ week: w(2), streak: 1 }), 'Woche geschafft – 1 Woche in Folge.');
+	// Woche geschafft: Satz aus dem Vorrat, fest je Kalenderwoche (wording.md, WK4), gedämpft sachlich
+	assert.equal(weekStatus({ week: { ...w(2), key: '2026-W51' }, streak: 6 }), weekDoneLine({ key: '2026-W51', streak: 6, kraft: 2, minutes: 30, kraftSoll: 2, soll: 30 }));
+	assert.match(weekStatus({ week: w(2), streak: 1 }), /^(Woche geschafft|Soll erfüllt)/);
+	assert.equal(weekStatus({ week: w(2), streak: 6, calm: true }), 'Woche geschafft.');
 	// „Woche geschafft“ nur mit Kraft und Ausdauer (Entscheidung 14. 12., G-W2)
 	assert.equal(weekStatus({ week: w(2, 2, 14), streak: 4 }), 'Kraft-Soll geschafft, noch 16\u00a0min Ausdauer – 4\u00a0Wochen in Folge.');
 	assert.equal(weekStatus({ week: { ...w(2, 2, 14), extra: 6 }, streak: 4 }), 'Kraft-Soll geschafft, noch 16\u00a0min Ausdauer – 4\u00a0Wochen in Folge.', 'zügig steht hinter dem Info-Knopf');

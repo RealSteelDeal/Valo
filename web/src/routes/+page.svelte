@@ -36,7 +36,8 @@
 	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekStart } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf, adoptPlanGoal } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, stripState, catchUp, lateToday, countsFor } from '$lib/today';
+	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, stripState, catchUp, lateToday, countsFor, shortName } from '$lib/today';
+	import { backLine, BACK_DAYS } from '$lib/trainerLines.js';
 	import DaySheet from '$lib/DaySheet.svelte';
 	import { APP_NAME } from '$lib/brand.js';
 	import { LIVE_BLOCKED } from '$lib/words.js';
@@ -188,7 +189,7 @@
 	const pline = $derived(plannedLine(days));
 	// Ringe und Satz der Karte „Diese Woche“ (Variante C) statt Badge und Satzzeile
 	const rings = $derived(weekRings(week));
-	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show }));
+	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show, calm: startCalm({ entries, week, locked: feierLocked() }) }));
 	// „Zuletzt“: die jüngste Einheit aus Server + Outbox (auch offline und wartend), eine Zeile (V12 b).
 	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today, since, activities }));
@@ -280,9 +281,12 @@
 	const welcomeBack = $derived.by(() => {
 		const st = pauseState(prog, today);
 		if (st.mode !== 'wait' && st.mode !== 'free') return false;
+		if (entries.some((e) => new Date(e.started) >= weekStart(today))) return false;
 		const last = (prog?.pauses || []).map((p) => p.to).sort().at(-1);
-		const lastSunday = dayKey(new Date(weekStart(today).getTime() - 86400000));
-		return last === lastSunday && !entries.some((e) => new Date(e.started) >= weekStart(today));
+		if (last === dayKey(new Date(weekStart(today).getTime() - 86400000))) return true;
+		// ohne geplante Pause: letzte Einheit vor mehr als 14 Tagen, auch keine sonstige Aktivität seither (G)
+		const lastAt = Math.max(...entries.map((e) => +new Date(e.started)), ...activities.map((a) => +new Date(a.started)));
+		return entries.length > 0 && today - lastAt > BACK_DAYS * 86400000;
 	});
 	const startPlanCard = $derived(!setup && onbV?.state === 'standard' && !onbV?.hide);
 	// L-Z16: Zeile „Neues Gerät“ nach einer Anmeldung ohne Gerätedaten (B4), eingereiht nach Vorrang (M-07)
@@ -919,7 +923,8 @@
 			{:else if k === 'new_device'}
 				<DeviceSetupHint onclose={() => (newDevice = false)} />
 			{:else if k === 'welcome_back'}
-				<div class="hintrow card" data-hint="welcome_back"><span class="ctx"><b>Willkommen zurück</b><small>Die Pause ist vorbei.</small></span></div>
+				{@const back = backLine({ key: week?.key, routine: todayRoutine ? shortName(todayRoutine.name) : '', calm: !show || startCalm({ entries, week, locked: feierLocked() }) })}
+				<div class="hintrow card" data-hint="welcome_back"><span class="ctx"><b>{back.title}</b>{#if back.sub}<small>{back.sub}</small>{/if}</span></div>
 			{/if}
 		{/snippet}
 

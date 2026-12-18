@@ -126,7 +126,7 @@ test('Feier beim Speichern nur beim Übergang und nur einmal', () => {
 	const old = kraft(day(2026, 11, 20));
 	const fresh = kraft(day(2026, 12, 4), { sets: [{ key: 'kh_rudern', type: '', reps: 10 }] });
 	const c = monthCelebration({ prog, before: [old], after: [old, fresh], ctx: ctx([]), now });
-	assert.deepEqual(c, { m: '2026-12', title: 'Eine neue Übung ausprobieren' });
+	assert.deepEqual(c, { m: '2026-12', task: 'neu', title: 'Eine neue Übung ausprobieren' });
 	assert.equal(monthCelebration({ prog, before: [old, fresh], after: [old, fresh, kraft(day(2026, 12, 4, 19))], ctx: ctx([]), now }), null);
 	assert.equal(monthCelebration({ prog: markMonthDone(prog, '2026-12', now), before: [old], after: [old, fresh], ctx: ctx([]), now }), null);
 	assert.equal(monthCelebration({ prog: {}, before: [old], after: [old, fresh], ctx: ctx([]), now }), null);

@@ -52,7 +52,7 @@ test('Woche geschafft: Zeile in der Zusammenfassung mit einmal Haptik, danach Wo
 	const before = await successes(page);
 	await finish(page);
 	const line = page.getByTestId('week-reached');
-	await expect(line).toHaveText(/^(Kraft-Soll|Woche) geschafft – Serie jetzt 1\sWoche$/);
+	await expect(line).toHaveText(/^(Kraft-Soll geschafft\. Serie jetzt 1\sWoche\.|Woche geschafft|Soll erfüllt)/);
 	await expect(line).not.toHaveClass(/calm/);
 	await expect.poll(() => successes(page)).toBe(before + 1);
 	await expect(page.locator('.tipcard')).toHaveCount(0); // eine Erfolgszeile statt Tipp

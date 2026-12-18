@@ -69,7 +69,7 @@ test('Erreicht über Ø 7 Tage: Hinweis einmal, nicht nach Neuladen, bleibt in L
 	await page.goto('/koerper');
 
 	const msg = page.locator('.milemsg');
-	await expect(msg).toHaveText(/^Zwischenziel 80\skg erreicht – noch \d+(,\d)?\skg bis 78\skg\.$/); // Erfolgsmoment mit dem nächsten Schritt (V45)
+	await expect(msg).toHaveText(/^Zwischenziel 80\skg erreicht\. Noch \d+(,\d)?\skg bis 78\skg\.$/); // Erfolgsmoment mit dem nächsten Schritt (V45)
 	await expect(page.getByTestId('mile-ring')).toBeVisible();
 	await expect(page.getByTestId('goal-card').locator('.milemsg')).toHaveCount(1); // grüne Zeile oben in der Ziel-Karte (L-V09)
 	await expect(msg).toHaveAttribute('role', 'status');

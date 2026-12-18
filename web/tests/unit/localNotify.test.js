@@ -91,7 +91,7 @@ test('Texte wie im Go-Backend', () => {
 	const mon = new Date(2026, 10, 30, 16); // Montag 30. 11. 2026: Kraft-Variante 3, Ausdauer 3, Bonus 1 (wie push_test.go)
 	assert.equal(reminderMessage('kraft', '', false, mon).title, '⚡ Heute wird’s stark: Kraft');
 	assert.equal(reminderMessage('ausdauer', '', false, mon).title, '🌤️ Runde drehen? Ausdauer');
-	assert.deepEqual(reminderMessage('kraft', 'Kraft A', false, mon), { title: '⚡ Heute wird’s stark: Kraft A', body: 'Der schwerste Satz ist der Weg ins Studio. Der Rest läuft.', url: '/' });
+	assert.deepEqual(reminderMessage('kraft', 'Kraft A', false, mon), { title: '⚡ Heute wird’s stark: Kraft A', body: 'Einmal anfangen, dein Plan führt dich durch.', url: '/' });
 	assert.equal(reminderMessage('ausdauer', 'Rad lang', true, mon).body, 'Rad lang zählt heute als Bonus. Nur wenn du Lust hast.');
 	// Ausdauertag, der zum Soll zählt: ohne Bonus-Fassung, wie ReminderMessage in texts.go (A30)
 	assert.doesNotMatch(reminderMessage('ausdauer', '', false, mon).body, /Bonus/);

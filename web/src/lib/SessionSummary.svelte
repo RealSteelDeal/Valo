@@ -22,6 +22,7 @@
 	import { moments, glowOnce, play, reducedMotion, EASE_OUT, POP_MS, staggerIn, drawIcon, countUp } from './motion.js';
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
+	import { monthDoneLine, monthDoneSentence } from './momentLines.js';
 	import { METRICS } from './cardioStats.js';
 	import { cachedCatalog } from './data.js';
 	import { outsideText } from './today.js';
@@ -106,8 +107,8 @@
 	const feierOf = (ms, mt) => {
 		const base = celebrationText(ms);
 		if (!mt) return base;
-		const line = `Monatsaufgabe geschafft: ${mt.title}`;
-		return base ? { ...base, more: [base.more, line].filter(Boolean).join(' · ') } : { title: line, more: '' };
+		// allein steht die Monatsaufgabe als Überschrift (höchstens 5 Wörter, wording.md) mit dem Satz darunter
+		return base ? { ...base, more: [base.more, monthDoneLine(mt)].filter(Boolean).join(' · ') } : { title: 'Monatsaufgabe geschafft.', more: monthDoneSentence(mt) };
 	};
 	let feier = $state(reserve ? feierOf(pending, monthDone) : null);
 	let feierState = $state(reserve ? 'wait' : 'none'); // wait | show | gone | none
@@ -263,7 +264,7 @@
 			<section class="card wk" data-testid="week-card" aria-label="Diese Woche">
 				<div class="wkhead">
 					<span class="tl-eyebrow">Diese Woche</span>
-					{#if showAchievements(progress.get()) && wk.streak && !sum.week}<!-- mit „Woche geschafft – Serie jetzt …“ darunter keine Dublette --><span class="wkstreak"><Flame aria-hidden="true" />{wk.streak}&nbsp;{wk.streak === 1 ? 'Woche' : 'Wochen'}</span>{/if}
+					{#if showAchievements(progress.get()) && wk.streak && !sum.week}<!-- mit dem Wochen-Satz darunter keine Dublette --><span class="wkstreak"><Flame aria-hidden="true" />{wk.streak}&nbsp;{wk.streak === 1 ? 'Woche' : 'Wochen'}</span>{/if}
 				</div>
 				<ol class="wkdays">
 					{#each wk.days as d, i (i)}
@@ -285,7 +286,7 @@
 			<span class="wktrack {cls}" aria-hidden="true"><span class="wkfill" style:transform="scaleX({Math.min(1, frac)})"></span></span>
 		{/snippet}
 		{#if reached}
-			<p class="reached" class:calm={!reachedFeier} data-testid="week-reached" data-kind={reached.kind}><span class="rico" bind:this={weekIco}><CalendarCheck aria-hidden="true" /></span><span class="rtext">{reached.text}</span></p>
+			<p class="reached" class:calm={!reachedFeier} data-testid="week-reached" data-kind={reached.kind}><span class="rico" bind:this={weekIco}><CalendarCheck aria-hidden="true" /></span><span class="rtext">{reachedFeier ? reached.text : reached.plain || reached.text}</span></p>
 		{/if}
 		{#if reserve}
 			<div class="feier-slot" bind:this={slot} style:min-height={feierState !== 'wait' && slotH ? `${slotH}px` : null} data-feier={feierState}>
