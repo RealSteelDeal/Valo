@@ -536,6 +536,13 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 	   Tipp-Punkt (--primary-soft), D1 c Welle (Schrift-Ton der Hauptaktion), B2 d Glanz (--record). */
 	.tl-fxhost { position: relative; isolation: isolate; }
 	.tl-fxclip { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+	/* Funken und Konfetti (Lukas 18. 12. 2026): nur Weg und Ausblenden, Farben aus den Tokens */
+	.tl-sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 2; pointer-events: none; }
+	.tl-spark { position: absolute; left: -2px; top: -6px; width: 4px; height: 12px; border-radius: 2px; opacity: 0; }
+	.tl-spark-wave { position: absolute; border: 2px solid var(--success); border-radius: 50%; opacity: 0; }
+	.tl-confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+	.tl-confetto { position: absolute; top: -14px; width: 8px; height: 12px; border-radius: 1px; opacity: 0; }
+	.tl-confetto--round { width: 8px; height: 8px; border-radius: 50%; }
 	.tl-fill, .tl-wave { position: absolute; border-radius: 50%; pointer-events: none; }
 	.tl-fill { background: var(--primary-soft); }
 	.tl-wave { background: color-mix(in oklab, var(--primary-foreground) 40%, transparent); }

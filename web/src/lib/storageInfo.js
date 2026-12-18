@@ -78,6 +78,7 @@ export const STORAGE = [
 	{ key: 'tl-list-view', store: 'local', scope: 'geraet', purpose: 'Wahl „Liste | Kalender“ im Verlauf unter „Einheiten“.', until: DEVICE_STAYS },
 	{ key: 'tl-list-routine', store: 'local', scope: 'geraet', purpose: 'Filter nach Routine im Verlauf unter „Einheiten“ (Liste und Kalender).', until: DEVICE_STAYS },
 	{ key: 'tl-sound-warn', store: 'local', scope: 'geraet', purpose: 'Schalter „Vorwarnung“.', until: DEVICE_STAYS },
+	{ key: 'tl-voice-last', store: 'local', scope: 'geraet', purpose: 'Letzter Trainersatz je Stelle (Countdown, Bereich und Einheit fertig), damit die nächste Einheit mit einem anderen beginnt.', until: DEVICE_STAYS },
 	{ key: 'tl-vol-dumbbell', store: 'local', scope: 'geraet', purpose: 'Merkt, dass der Hinweis „Volumen zählt jetzt beide Hanteln.“ im Verlauf schon einmal kam.', until: DEVICE_STAYS },
 	{ key: 'tl-push-offer', store: 'local', scope: 'geraet', purpose: 'Merkt, dass das Angebot „Pausenende auch bei gesperrtem Handy melden?“ schon einmal kam.', until: DEVICE_STAYS },
 	{ key: 'tl-speech', store: 'local', scope: 'geraet', purpose: 'Schalter „Ansage am Pausenende“.', until: DEVICE_STAYS },

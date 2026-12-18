@@ -82,6 +82,14 @@ export const SEMANTIC = {
 	zone: { name: 'Puls unter Zone 2', c: [0.66, 0.14, 240] }
 };
 
+// Countdown-Stufen (Lukas 18. 12. 2026, G): Orange, Gelb, Grün in festen Stufen statt Verlauf, damit man sie
+// unterscheiden kann. Hell eigene, dunklere Stufen (Gelb verschwände sonst auf hellem Grund). `bright` gilt für den
+// Pausenbalken auf eigener dunkler Spur, in beiden Modi gleich (wie die Ringe in Studio dunkel).
+export const COUNTDOWN = {
+	dark: [[0.72, 0.168, 60], [0.88, 0.17, 98], [0.7, 0.17, 150]],
+	light: [[0.6, 0.19, 42], [0.76, 0.16, 85], [0.56, 0.15, 150]]
+};
+
 // Schatten je Modus (G); --btn-shadow nur hell (Primärknopf leicht abgehoben, Konzept 3.1). Puls trägt die Karten über
 // Schatten statt Rand (dunkel mit Lichtsaum oben), Klar bleibt flach (Konzept 8, Erhebung).
 export const SHADOW = {
