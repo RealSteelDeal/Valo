@@ -35,8 +35,8 @@ for (const scheme of ['light', 'dark']) {
 		await login(page);
 		const requests = [];
 		page.on('request', (r) => requests.push(r.url()));
-		const sheet = await openHelp(page, 'beinpresse', 'Beinpresse');
-		const stage = sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 1 von 3' });
+		const sheet = await openHelp(page, 'hüftheben', 'Hüftheben am Boden (Glute Bridge)');
+		const stage = sheet.getByRole('img', { name: 'Hüftheben am Boden (Glute Bridge): Strichzeichnung, Bild 1 von 3' });
 		await expect(stage).toBeVisible();
 		const svg = stage.locator(SHOWN);
 		await expect(svg).toBeVisible();
@@ -69,13 +69,13 @@ for (const scheme of ['light', 'dark']) {
 		await frames.getByRole('radio', { name: 'Bild 2 von 3' }).click();
 		await expect(sheet.getByRole('button', { name: 'Abspielen: Bildfolge' })).toBeVisible();
 		await page.waitForTimeout(1500);
-		await expect(sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 2 von 3' }).locator(SHOWN)).toBeVisible();
+		await expect(sheet.getByRole('img', { name: 'Hüftheben am Boden (Glute Bridge): Strichzeichnung, Bild 2 von 3' }).locator(SHOWN)).toBeVisible();
 		await expect(frames.getByRole('radio', { name: 'Bild 2 von 3' })).toHaveAttribute('aria-checked', 'true');
 
 		// Nur vom eigenen Server, mit Prüfsumme im Query
 		const media = requests.filter((u) => u.includes('/media/'));
 		expect(media.length).toBeGreaterThan(0);
-		expect(media.every((u) => /^http:\/\/127\.0\.0\.1:\d+\/media\/bp\/\d\.svg\?v=[0-9a-f]{10}$/.test(u))).toBe(true);
+		expect(media.every((u) => /^http:\/\/127\.0\.0\.1:\d+\/media\/gb\/\d\.svg\?v=[0-9a-f]{10}$/.test(u))).toBe(true);
 		expect(requests.filter((u) => !u.startsWith('http://127.0.0.1') && !u.startsWith('data:'))).toEqual([]);
 	});
 }
@@ -83,16 +83,16 @@ for (const scheme of ['light', 'dark']) {
 test('Bildnachweis klappt im Sheet auf, ohne Seitenwechsel; Nachweis-Seite mit Anker in Alltagssprache', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
-	const sheet = await openHelp(page, 'latzug am kabelturm', 'Latzug am Kabelturm');
+	const sheet = await openHelp(page, 'hüftheben', 'Hüftheben am Boden (Glute Bridge)');
 	await expect(sheet.locator('.stage').locator(SHOWN)).toBeVisible();
 	// L-E35: außerhalb der Einheit genau ein Link in der App – „Alle Bildnachweise“ zur Karte der Übung
 	const internal = await sheet.locator('figure.media a').evaluateAll((as) => as.filter((a) => !/^https:\/\//.test(a.getAttribute('href')) || a.target !== '_blank').map((a) => a.getAttribute('href')));
-	expect(internal).toEqual(['/einstellungen/bildnachweise#m-lz']);
+	expect(internal).toEqual(['/einstellungen/bildnachweise#m-gb']);
 	const credits = sheet.locator('figure.media details');
 	// Bild 1 wählen (hält die Folge an): sein Nachweis nennt die Everkinetic-Vorlage
 	await sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' }).getByRole('radio').first().click();
 	await credits.locator('summary', { hasText: 'Bildnachweis' }).click();
-	await expect(credits).toContainText('„Close-Grip Lat Pulldown“ von Bryl Lim (Workout Guide), CC BY-SA 4.0.');
+	await expect(credits).toContainText('„Glute Bridge“ von Bryl Lim (Workout Guide), CC BY-SA 4.0.');
 	await expect(credits).toContainText('Nach der Everkinetic-Datei');
 	await expect(credits).toContainText('Änderungen für die App: Farben geändert (weiße Linien in der Textfarbe der App)');
 	await expect(credits).not.toContainText('currentColor');
@@ -104,11 +104,11 @@ test('Bildnachweis klappt im Sheet auf, ohne Seitenwechsel; Nachweis-Seite mit A
 
 	// 1 Tipp führt zur richtigen Stelle der Seite Bildnachweise
 	await credits.getByRole('link', { name: 'Alle Bildnachweise' }).click();
-	await expect(page).toHaveURL(/\/einstellungen\/bildnachweise#m-lz$/);
-	const card = page.locator('#m-lz');
+	await expect(page).toHaveURL(/\/einstellungen\/bildnachweise#m-gb$/);
+	const card = page.locator('#m-gb');
 	await expect(card).toBeInViewport();
-	await expect(card.getByRole('heading')).toContainText('Latzug am Kabelturm');
-	await expect(card).toContainText('Bild 1: „Close-Grip Lat Pulldown“ von Bryl Lim, CC BY-SA 4.0');
+	await expect(card.getByRole('heading')).toContainText('Hüftheben am Boden');
+	await expect(card).toContainText('Bild 1: „Glute Bridge“ von Bryl Lim, CC BY-SA 4.0');
 	// Änderungsvermerk einmal je Quelle, nicht auf jeder Karte
 	await expect(card).not.toContainText('Änderungen für die App:');
 	await expect(page.locator('ul.sources')).toContainText('Änderungen für die App: Farben geändert (weiße Linien in der Textfarbe der App)');
@@ -167,7 +167,7 @@ test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', 
 	const [stageBottom, groupTop] = await page.evaluate(([stage, group]) => [stage.getBoundingClientRect().bottom, group.getBoundingClientRect().top], handles);
 	expect(groupTop).toBeGreaterThan(stageBottom);
 	await devicesGroup.getByRole('radio', { name: 'Rudern' }).click();
-	await expect(sheet.getByRole('img', { name: 'Rudern: Strichzeichnung, Bild 1 von 3' }).locator(SHOWN)).toBeVisible();
+	await expect(sheet.getByRole('img', { name: 'Rudern: Strichzeichnung, Bild 1 von 2' }).locator(SHOWN)).toBeVisible();
 	await expect(sheet.locator('figure.media')).toHaveAttribute('data-media', 'cardio-rudern');
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
@@ -235,7 +235,7 @@ test('Übungsbild ohne Netz und ohne Cache: Hinweis statt leerer Fläche', async
 	await mockApi(page);
 	await login(page);
 	await page.route('**/media/**', (r) => r.abort('internetdisconnected'));
-	const sheet = await openHelp(page, 'beinpresse', 'Beinpresse');
+	const sheet = await openHelp(page, 'hüftheben', 'Hüftheben am Boden (Glute Bridge)');
 	const hint = sheet.getByText('Bild noch nicht geladen – es braucht einmal Netz.');
 	await expect(hint).toBeVisible();
 	await expect(sheet.locator('.credit')).toBeVisible();
@@ -248,7 +248,7 @@ test('Übungsbild ohne Netz und ohne Cache: Hinweis statt leerer Fläche', async
 	// Wieder Netz: das Bild kommt ohne Schließen des Sheets
 	await page.unroute('**/media/**');
 	await page.evaluate(() => window.dispatchEvent(new Event('online')));
-	await expect(sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 1 von 3' }).locator(SHOWN)).toBeVisible();
+	await expect(sheet.getByRole('img', { name: 'Hüftheben am Boden (Glute Bridge): Strichzeichnung, Bild 1 von 3' }).locator(SHOWN)).toBeVisible();
 	await expect(sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' })).toBeVisible();
 });
 
@@ -256,7 +256,7 @@ test('L-E36: bei „Bewegung reduzieren“ steht Bild 1 mit „Abspielen“; Tip
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await mockApi(page);
 	await login(page);
-	const sheet = await openHelp(page, 'beinpresse', 'Beinpresse');
+	const sheet = await openHelp(page, 'hüftheben', 'Hüftheben am Boden (Glute Bridge)');
 	const play = sheet.getByRole('button', { name: 'Abspielen: Bildfolge' });
 	await expect(play).toBeVisible();
 	const box = await play.boundingBox();
