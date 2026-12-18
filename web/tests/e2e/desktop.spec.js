@@ -1,21 +1,25 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, startRoutine, logSet, endTraining } from '../helpers/mock-api.js';
 
 // Desktop-Fassungen (Mockups Desk*, 8. 12. 2026): ab 1024 px Navigation links statt unten, Inhalt in zwei Spalten;
 // darunter bleibt alles wie am Handy.
+// dritter Wert: Spalten etwa gleich hoch prüfen (Start nicht: links steht immer die Heute-Karte, rechts je nach Daten 1–3 Teile)
 const PAGES = [
-	['/', '.week'],
-	['/verlauf', null],
-	['/plan', '#routinen'],
-	['/koerper', null],
-	['/einstellungen', '.profcard']
+	['/', '.week', false],
+	['/verlauf', null, true],
+	['/plan', '#routinen', true],
+	['/koerper', null, true],
+	['/einstellungen', '.profcard', true]
 ];
 
 test('Desktop 1280 px: Navigation links, zwei Spalten, kein seitliches Scrollen', async ({ page }) => {
-	await mockApi(page, { preset: presetRoutines() });
+	const db = await mockApi(page, { preset: presetRoutines() });
+	// Körper mit Einträgen, sonst ist die rechte Spalte (Entwicklung) leer
+	const day = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
+	db.user.body_log = Array.from({ length: 12 }, (_, i) => ({ date: day(24 - i * 2), kg: 80 - i * 0.2 }));
 	await page.setViewportSize({ width: 1280, height: 860 });
 	await login(page);
-	for (const [path] of PAGES) {
+	for (const [path, , even] of PAGES) {
 		await page.goto(path);
 		const nav = page.locator('nav.tabbar');
 		await expect(nav).toBeVisible();
@@ -29,14 +33,33 @@ test('Desktop 1280 px: Navigation links, zwei Spalten, kein seitliches Scrollen'
 		expect(main.x).toBeGreaterThanOrEqual(220);
 		const cols = page.locator('main .tl-cols > .tl-col');
 		if (await cols.count()) {
-			await expect(cols).toHaveCount(2);
-			const [a, b] = [await cols.nth(0).boundingBox(), await cols.nth(1).boundingBox()];
+			const boxes = [];
+			for (const c of await cols.all()) boxes.push(await c.boundingBox());
+			expect(boxes.length).toBeGreaterThanOrEqual(2);
+			const [a, b, c] = boxes;
 			expect(Math.abs(a.y - b.y)).toBeLessThan(2);
 			expect(b.x).toBeGreaterThan(a.x + a.width);
+			// eine dritte Hülle steht unter der linken Spalte (18. 12. 2026)
+			if (c) { expect(Math.abs(c.x - a.x)).toBeLessThan(2); expect(c.y).toBeGreaterThan(a.y + a.height); }
+			// Spalten etwa gleich hoch: keine Spalte steht weit über (Lücken, Wunsch 18. 12. 2026)
+			const left = (c ? c.y + c.height : a.y + a.height) - a.y;
+			const ratio = Math.min(left, b.height) / Math.max(left, b.height);
+			if (even) expect(ratio, `${path}: Spalten ${Math.round(left)} / ${Math.round(b.height)} px`).toBeGreaterThan(0.6);
 		}
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 	}
 	await expect(page.locator('nav.tabbar a[aria-current="page"]')).toHaveText('Einstellungen');
+});
+
+test('Desktop 1040 px: noch eine Spalte, Abschnitte mit Abstand', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await page.setViewportSize({ width: 1040, height: 860 });
+	await login(page);
+	await page.goto('/plan');
+	const cols = page.locator('main .tl-cols > .tl-col');
+	const [a, b] = [await cols.nth(0).boundingBox(), await cols.nth(1).boundingBox()];
+	expect(Math.abs(a.x - b.x)).toBeLessThan(2);
+	expect(b.y - (a.y + a.height)).toBeGreaterThanOrEqual(16);
 });
 
 test('Handy 390 px: Tab-Leiste unten, eine Spalte', async ({ page }) => {
@@ -49,3 +72,24 @@ test('Handy 390 px: Tab-Leiste unten, eine Spalte', async ({ page }) => {
 	expect(nb.width).toBe(390);
 	expect(await page.locator('main .tl-col').first().evaluate((el) => getComputedStyle(el).display)).toBe('contents');
 });
+
+// Zusammenfassung ohne Navigation: volle Breite, Bestätigung links und rechts der Rest nebeneinander (auch 1040 px),
+// nicht das Raster der Tab-Seiten (Gegenprüfung 18. 12. 2026)
+for (const width of [1040, 1280]) {
+	test(`Zusammenfassung ${width} px: zwei Spalten nebeneinander`, async ({ page }) => {
+		await mockApi(page, { preset: presetRoutines() });
+		await page.setViewportSize({ width, height: 860 });
+		await login(page);
+		await startRoutine(page);
+		await logSet(page);
+		await endTraining(page);
+		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+		const cols = page.locator('main.done > .tl-cols > .tl-col');
+		await expect(cols).toHaveCount(2);
+		const [a, b] = [await cols.nth(0).boundingBox(), await cols.nth(1).boundingBox()];
+		expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+		expect(b.x).toBeGreaterThan(a.x + a.width);
+		expect(await cols.nth(0).evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+	});
+}

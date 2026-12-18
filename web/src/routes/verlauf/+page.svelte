@@ -518,7 +518,7 @@
 					{#if goalLine}<p class="goalline"><a class="tl-textbtn" href="/plan">{goalLine}</a></p>{/if}
 					<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 				{:else}
-				<!-- Desktop: Serienpfad, Woche und Erfolge links, Diagramm und Details rechts (Mockup DeskV) -->
+				<!-- Desktop: Serienpfad und Woche links, Erfolge und Details rechts (Spalten etwa gleich hoch, 18. 12. 2026; vorher Mockup DeskV) -->
 				<div class="tl-cols"><div class="tl-col">
 				<!-- Serienpfad → Woche → Erfolge → Akkordeons (Verlauf „Mischung aus 2 und 3“, Entscheidung 7. 12. 2026) -->
 				{#snippet seriesCard()}
@@ -594,6 +594,7 @@
 				{/if}
 
 				{#if noSeries}{@render seriesCard()}{/if}
+				</div><div class="tl-col">
 
 				{#if milesSum || yearRow || monthRowV}
 					<section class="card achieve">
@@ -644,7 +645,6 @@
 					{/if}
 					</section>
 				{/if}
-				</div><div class="tl-col">
 				<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 
 				<div class="tl-acc more">

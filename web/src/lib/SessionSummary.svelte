@@ -462,7 +462,9 @@
 	.done { position: relative; text-align: center; display: grid; gap: 12px; padding-top: 32px; }
 	@media (min-width: 1024px) {
 		.done { max-width: 1064px; }
-		.done > .tl-cols { margin-top: 0; }
+		/* ohne Navigation volle Breite: zwei Spalten nebeneinander wie vorher (Flex), nicht das Raster der Tab-Seiten, sonst klebt die Bestätigung (sticky) nicht bzw. über dem Rest */
+		.done > .tl-cols { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 24px; margin-top: 0; }
+		.done > .tl-cols > .tl-col { flex: 1 1 380px; margin-top: 0; }
 		.done .tl-col { display: grid; gap: 12px; align-content: start; }
 		.sumhead { position: sticky; top: 32px; }
 	}

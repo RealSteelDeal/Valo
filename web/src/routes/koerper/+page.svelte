@@ -622,7 +622,7 @@
 	{#if actNotice}<Message class="actnotice" kind={actNotice[0]} box text={actNotice[1]} />{/if}
 	{#if mileMsg && !(goalLine && !logLocked)}<p class="milemsg" role="status" bind:this={msgEl}><OkText text={mileMsg} ok /></p>{/if}
 
-	<!-- Desktop: Zwischenziel und Eintragen links, Verlauf und Zeilen rechts (Mockup DeskK) -->
+	<!-- Desktop: Zwischenziel und Eintragen links, Verlauf und Aktivitäten rechts, Fotos und Energie unter der linken Spalte (dritte .tl-col, Spalten etwa gleich hoch, 18. 12. 2026; vorher Mockup DeskK) -->
 	<div class="tl-cols"><div class="tl-col">
 	{#if logLocked}
 		<LockedNote text="Deine Körperdaten sind verschlüsselt und auf diesem Gerät noch gesperrt." />
@@ -893,6 +893,7 @@
 		{#if logLocked}<a class="btn all" href="/koerper/aktivitaet?neu&von=koerper"><Plus aria-hidden="true" />Aktivität eintragen</a>{/if}
 		{#if activities.length}<a class="alllink" href="/verlauf?tab=einheiten">Alle im Verlauf</a>{/if}
 	</section>
+	</div><div class="tl-col">
 
 	{#if photosOn}
 		<a class="photorow" href="/koerper/fotos" data-testid="photos-link">
