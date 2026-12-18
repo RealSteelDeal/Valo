@@ -34,12 +34,23 @@ export function fitLine(node, opts = {}) {
 		}
 		if (node.scrollWidth > node.clientWidth + 1) node.classList.add('wrap');
 	};
-	const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+	// Nur auf Breitenänderungen reagieren und erst im nächsten Frame anpassen: die neue Schriftgröße ändert die Höhe des
+	// beobachteten Elements, synchron gerechnet meldet WebKit sonst „ResizeObserver loop completed …“
+	let width = -1;
+	let frame = 0;
+	const onResize = (entries) => {
+		const w = Math.round(entries[0]?.contentRect.width ?? 0);
+		if (w === width) return;
+		width = w;
+		cancelAnimationFrame(frame);
+		frame = requestAnimationFrame(fit);
+	};
+	const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(onResize) : null;
 	ro?.observe(node.parentElement || node);
 	fit();
 	document.fonts?.ready?.then(fit);
 	return {
 		update(next = {}) { min = next.min ?? 18; fit(); },
-		destroy() { ro?.disconnect(); }
+		destroy() { ro?.disconnect(); cancelAnimationFrame(frame); }
 	};
 }
