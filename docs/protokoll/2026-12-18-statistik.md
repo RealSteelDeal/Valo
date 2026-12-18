@@ -47,7 +47,7 @@ Unabhängiger Prüfer: 13 Funde, behoben bzw. vermerkt.
 - P2: „Soll erreicht“ neben der Serie missverständlich, „Ausdauer“ anders als die Wortliste: siehe Abweichungen.
 - P2: Protokoll fehlte: dieses.
 - P3: Doku zur Ringmitte ersetzt; Hinweis führt auf `#deine-zahlen` und die Karte scrollt sich ins Bild; „stärkster Monat bisher“ gegen alle früheren Monate; Ø-Linie ohne angefangenen ersten Monat; „Meist trainiert“ nur größter Rang (zweiter ab 75 %), dieselben Wochen wie der Schnitt; „Seit Beginn“ nicht doppelt zur großen Zahl; „Woche geschafft“ ab der ersten Einheit statt der ersten Aktivität.
-- Offen gelassen: Die kleinen Balken auf Start wachsen bei jedem Öffnen der Startseite, solange die Woche geschafft ist (kurz, 300 ms). Lukas kann sagen, ob das stört.
+- Die kleinen Balken auf Start wachsen bei jedem Öffnen der Startseite, solange die Woche geschafft ist (kurz, 300 ms). Lukas 18. 12. 2026: bleibt so („Bei jedem Öffnen“).
 
 ## iOS
 
