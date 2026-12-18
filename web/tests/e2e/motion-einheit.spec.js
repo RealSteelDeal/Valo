@@ -259,10 +259,16 @@ test.describe('normal', () => {
 	test('D1 c: Welle vom Tipp-Punkt und Leuchten auf „Starten“ und „Einheit speichern“', async ({ page }) => {
 		await open(page, today());
 		await page.waitForLoadState('networkidle');
-		// Trainingstag-Moment der Startseite (D3 b) abwarten: „Starten“ atmet zweimal (1,1 s und 2,1 s); einmal auf kein
-		// Leuchten zu prüfen traf unter Last (WebKit in der CI) die Lücke zwischen beiden
-		await expect.poll(async () => (await get(page, '__glows')).filter((g) => g.what === 'Starten' && g.ms === '900ms').length, { timeout: 10000 }).toBe(2);
-		await expect(page.locator('.tl-glow')).toHaveCount(0);
+		// Trainingstag-Moment der Startseite (D3 b) abwarten: „Starten“ atmet zweimal (1,1 s und 2,1 s, je 900 ms); einmal
+		// auf kein Leuchten zu prüfen traf unter Last (WebKit in der CI) die Lücke zwischen beiden. Erst das erste Atmen,
+		// dann 1,2 s ohne Leuchten (länger als die Lücke)
+		await expect.poll(async () => (await get(page, '__glows')).some((g) => g.what === 'Starten'), { timeout: 10000 }).toBe(true);
+		await page.evaluate(() => new Promise((done) => {
+			let t;
+			const check = () => { clearTimeout(t); if (!document.querySelector('.tl-glow')) t = setTimeout(done, 1200); };
+			new MutationObserver(check).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+			check();
+		}));
 		await reset(page);
 		await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).click();
 		await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
