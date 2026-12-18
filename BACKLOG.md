@@ -43,7 +43,7 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 - [x] **CI-Härtung** (freigegeben und gebaut 13. 12. 2026, Protokoll `docs/protokoll/2026-12-13-ci-haertung.md`): Dependabot, govulncheck, npm audit, gitleaks, Trivy, ESLint, svelte-check, Lighthouse CI, Bundle-Budget.
 
 - [x] **Freunde F8:** Registrierung über Einladung (`/registrieren`); bleibt gesperrt bis zu den Betreiberangaben. Konzept [`freunde.md`](docs/konzepte/freunde.md).
-- [ ] **iOS-Phase:** Anzeigename „Valo“ und neues App-Icon (`a-app-icon-1024.png`), danach PR C: Studio-Erkennung im Vordergrund und Live-Aktivität auf dem Sperrbildschirm. Konzept [`studio-ios-p17.md`](docs/konzepte/studio-ios-p17.md).
+- [ ] **iOS-Phase:** zuerst in `ios.yml` den Auslöser bei Push auf `main` (Pfade `web/**` und der Workflow) wieder einschalten (seit 18. 12. 2026 nur von Hand); dann Anzeigename „Valo“ und neues App-Icon (`a-app-icon-1024.png`), danach PR C: Studio-Erkennung im Vordergrund und Live-Aktivität auf dem Sperrbildschirm. Konzept [`studio-ios-p17.md`](docs/konzepte/studio-ios-p17.md).
 - [ ] **Paket 3 Auswertung (Rest):** Zeiträume Monat/Jahr, Kalender und Jahres-Heatmap, Trainingslast-Kurve, „Zuletzt belastet“ mit Körperkarte. Konzept [`auswertung-p3.md`](docs/konzepte/auswertung-p3.md).
 - [x] **Paket 5+6, P56-1:** „Energie und Eiweiß“, Schlaf-Satz im „Warum?“.
 - [x] **Paket 5+6, P56-2:** Teilkarte nach der Einheit (Web; in der iPhone-App erst mit einem nativen Teilen-Weg in der iOS-Phase). Konzept [`extras-p56.md`](docs/konzepte/extras-p56.md).

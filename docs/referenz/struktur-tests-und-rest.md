@@ -12,7 +12,7 @@ docs/konzepte/               Konzepte vom 4. 12. 2026 (Einfach & Onboarding, Pla
 design/                      Musterbuch des Redesigns als eine Datei (`musterbuch.html`, ohne externe Anfragen; Planungsstand, zeigt noch den alten Namen), Logo (`logo/`: Bildmarke A in allen Varianten, B/C nur zum Vergleich, Wortmarke VALO samt `wortmarke.py`, `a-app-icon-1024.png`), Lizenzen der eingebetteten Schriften/Icons; Konzept in `docs/konzepte/design.md`
 .github/workflows/image.yml  Test, E2E in drei parallelen Jobs (Sharding, je 4 Worker, seit 18. 12. 2026), Secret-Scan, Image, Ausrollen (siehe Deployment); `.github/dependabot.yml` wöchentliche Updates
 web/eslint.config.js, web/jsconfig.json   ESLint- und svelte-check-Einstellungen (siehe Befehle); `web/audit-allow.json` Ausnahmen von `npm run audit`, `web/bundle-budget.json` Budgets der Bundle-Größe, `web/lighthouserc.json` Lighthouse-CI-Budgets; `.gitleaks.toml`, `.trivyignore` im Repo-Root
-.github/workflows/ios.yml    macOS-Runner: `xcodebuild -version` ins Protokoll (keine feste Xcode-Version), Swift-Prüfprogramm, Simulator-Build; auf main mit Secrets Archiv + TestFlight
+.github/workflows/ios.yml    nur von Hand („Run workflow“, seit 18. 12. 2026), macOS-Runner: `xcodebuild -version` ins Protokoll (keine feste Xcode-Version), Swift-Prüfprogramm, Simulator-Build; mit Secrets Archiv + TestFlight
 CHANGELOG.md, BACKLOG.md     Änderungen je PR (ab #100) bzw. offene Arbeit, Nutzerhandlungen und Ideen
 docs/kurzbefehl-puls.md      Anleitung Kurzbefehl „Valo Puls“ (Aktionen de/en, ungetestete Schritte, Selbsttest, Formate und Grenzen des Servers)
 tools/import-artifact.mjs    Import des JSON-Exports aus dem alten claude.ai-Artefakt
