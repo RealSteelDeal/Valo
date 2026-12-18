@@ -531,6 +531,9 @@ Seit R4 (6. 12. 2026) gebaut, Quelle `web/scripts/tokens/themes.mjs` (`FORM.stud
 | `--callout-info-bg` | `var(--info-soft)` | `var(--info-soft)` | `var(--muted)` |
 | `--card-shadow` (hell / dunkel) | `none` / `none` | `0 1px 2px var(--shadow-color), 0 8px 24px -10px var(--shadow-color)` / `inset 0 1px 0 oklch(1 0 0 / 0.06), 0 10px 28px -12px var(--shadow-color)` | `none` / `none` |
 
+Revision 18. 12. 2026 (Wahl des Nutzers „Tiefe 3“, `animationen.md` 17): `--card-shadow` ist in allen Themes gesetzt (Lichtkante oben + weicher Schatten, Studio nicht mehr `none`); neu `--card-sheen`, `--page-light`, `--hero-shadow`, `--stage-opacity`; Studio und Klar haben eine Milchglas-Tab-Leiste. Werte in `SHADOW` (`themes.mjs`).
+
+
 **Gemeinsam (alle Themes):**
 
 | Token | Wert |

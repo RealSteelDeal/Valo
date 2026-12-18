@@ -429,7 +429,7 @@ Verwendet für: Übung `kh_front`
 
 ### kh_revfly – „Bent Over Rear Deltoid Raise With Head On Bench“ (Everkinetic)
 
-Verwendet für: Übung `kh_revfly`
+Verwendet für: Übung `kh_revfly`, Übung `rf`
 
 - `kh_revfly/1.svg` (Ausgangsstellung): „Bent Over Rear Deltoid Raise With Head On Bench“, 0032-relaxation, von Greg Priday, https://github.com/everkinetic/data/blob/446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6/dist/svg/0032-relaxation.svg, CC BY-SA 3.0/4.0 (https://creativecommons.org/licenses/by-sa/3.0/). Unsere Änderungen: Farben geändert (weiße Flächen entfernt, dunkle Linien in der Textfarbe der App, currentColor), leeren Rand beschnitten, Pfade auf eine Nachkommastelle gerundet, Größenangaben entfernt, Nachweis als Metadaten ergänzt.
 - `kh_revfly/2.svg` (Endstellung): „Bent Over Rear Deltoid Raise With Head On Bench“, 0032-tension, von Greg Priday, https://github.com/everkinetic/data/blob/446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6/dist/svg/0032-tension.svg, CC BY-SA 3.0/4.0 (https://creativecommons.org/licenses/by-sa/3.0/). Unsere Änderungen: Farben geändert (weiße Flächen entfernt, dunkle Linien in der Textfarbe der App, currentColor), leeren Rand beschnitten, Pfade auf eine Nachkommastelle gerundet, Größenangaben entfernt, Nachweis als Metadaten ergänzt.

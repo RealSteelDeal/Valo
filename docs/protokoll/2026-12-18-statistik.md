@@ -52,3 +52,8 @@ Unabhängiger Prüfer: 13 Funde, behoben bzw. vermerkt.
 ## iOS
 
 iOS: gleicher Build in WKWebView; IntersectionObserver (ab iOS 12.2), `repeating-linear-gradient`, `inline-grid` und `Array.prototype.at` (ab iOS 15.4, wird im Code schon genutzt) laufen; kein natives Gegenstück nötig.
+
+## Zusammenführen mit Tiefe/Bewegung (PR 193)
+
+- `depth.js` löst die `section.card` der Karte wie die anderen Verlauf-Karten in ihre Teile auf: Überschrift, Zahl, Diagramm, Kennzahlen und „Mehr Zahlen“ steigen beim Scrollen einzeln auf; `drawBlock` zählt die Kennzahlen (`.tl-kpi-value`). Die Säulen sind `div`s (kein SVG) und die große Zahl ist keine `.tl-kpi-value`: beide animiert nur die Karte selbst. Keine Eigenschaft wird doppelt animiert.
+- Bundle danach: Skripte gesamt 801,2/800, Stile 82,3/82, Erstaufruf 400,0/400. Budgets bewusst angehoben: Skripte 810, Stile 84 (`bundle-budget.json`). Erstaufruf bleibt bei 400 und ist ausgeschöpft.

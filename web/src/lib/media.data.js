@@ -315,6 +315,11 @@ export const MEDIA_BY_KEY = {
 		"dir": "kh_revfly",
 		"fit": "genau"
 	},
+	"rf": {
+		"dir": "kh_revfly",
+		"fit": "ähnlich",
+		"note": "Abgebildet vorgebeugt mit Kurzhanteln statt an der Maschine."
+	},
 	"kh_rudern_sb": {
 		"dir": "kh_rudern_sb",
 		"fit": "genau"
@@ -623,4 +628,4 @@ export const MEDIA_BY_ACTIVITY = {
 	}
 };
 
-export const MEDIA_GAPS = ["bpk","dh_ge","rf","eg_trizeps","eg_superman","kt_getup","ba_druck"];
+export const MEDIA_GAPS = ["bpk","dh_ge","eg_trizeps","eg_superman","kt_getup","ba_druck"];
