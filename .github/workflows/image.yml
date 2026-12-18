@@ -72,7 +72,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # E2E in drei parallelen Jobs (Sharding, 18. 12. 2026): je Job 4 Worker (playwright.config.js), zusammen ~12 statt ~28 min
+  # E2E in drei parallelen Jobs (Sharding, 18. 12. 2026): je Job 2 Worker (playwright.config.js; 4 überlasteten den Runner)
   e2e:
     name: E2E (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
