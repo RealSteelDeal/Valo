@@ -70,6 +70,8 @@
 	body {
 		margin: 0;
 		background: var(--bg);
+		/* Tiefe 3 (18. 12. 2026): Licht von oben auf der Seite, scrollt mit */
+		background-image: var(--page-light); background-repeat: no-repeat;
 		color: var(--ink);
 		font: 16px/1.55 var(--font-sans);
 		overflow-x: clip;
@@ -150,7 +152,7 @@
 	input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 	input::-webkit-datetime-edit { padding: 0; }
 	:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
-	.card { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); padding: var(--card-pad); box-shadow: var(--card-shadow); }
+	.card { background: var(--card); background-image: var(--card-sheen); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); padding: var(--card-pad); box-shadow: var(--card-shadow); }
 	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
 	.back svg { width: 24px; height: 24px; }
 	/* Gewählt ist nie eine Aktionsfläche (Verschlanken N7, G): getönt wie ChoiceCard – Fläche --primary-soft, Rand --primary,
@@ -296,7 +298,7 @@
 	.tl-flag--changed { color: var(--primary-ink); }
 
 	/* Akkordeon-Gruppe (Verschlanken N8): mehrere Disclosure variant="teaser" in einer Karte, getrennt durch 1 px */
-	.tl-acc { background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+	.tl-acc { background: var(--card); background-image: var(--card-sheen); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
 	/* Die Zeilen selbst verlieren Kasten und Radius in Disclosure.svelte (ungeschichtet, sonst gewinnt dessen Grundregel) */
 	/* Link-Zeile in einer Akkordeon-Gruppe (Einstellungen, N14): gleiche Maße wie die Akkordeon-Zeile, Pfeil nach rechts */
 	.tl-acc-link {
@@ -326,7 +328,7 @@
 	.tl-kpi-cell {
 		/* justify-content: start gegen die zentrierende Knopf-Regel: Knopf- und Wertzellen fluchten links, alle füllen die Zeile */
 		display: grid; grid-template-columns: minmax(0, 1fr); grid-row: 1 / -1; grid-template-rows: subgrid; align-content: start; justify-content: start; justify-items: start; gap: 2px; min-height: var(--touch); height: 100%; padding: 10px 12px; text-align: left;
-		background: var(--kpi-bg); border: var(--kpi-border) solid var(--line); border-radius: var(--card-radius); color: var(--foreground);
+		background: var(--kpi-bg); background-image: var(--card-sheen); border: var(--kpi-border) solid var(--line); border-radius: var(--card-radius); color: var(--foreground);
 		font: 400 var(--kpi-sub-size)/1.35 var(--font-sans); text-transform: none; letter-spacing: normal; width: 100%;
 	}
 	/* Als Knopf immer mit Rand ≥ 3 : 1, auch wenn das Theme die Zellen randlos zeigt (Puls) */
@@ -389,7 +391,7 @@
 /* Ohne Ebene, weil die shadcn-Karte Radius und Rand als Utilities mitbringt (rounded-xl, ring-1). Der Ring ist in
    Tailwind 4 ein box-shadow, den --card-shadow hier ersetzt; der Rand kommt deshalb wie bei .card als echter Rand
    (Studio 1 px --line, Konzept 8 Stufe 1). Die Hervorhebungskarte (.tl-hero) steht darunter und setzt ihren eigenen. */
-[data-slot='card'] { border-radius: var(--card-radius); border: var(--card-border-width) solid var(--line); box-shadow: var(--card-shadow); }
+[data-slot='card'] { border-radius: var(--card-radius); border: var(--card-border-width) solid var(--line); box-shadow: var(--card-shadow); background-image: var(--card-sheen); }
 
 /* Hervorhebungskarte (Heute): Studio 20 px Radius, 2 px Akzentrand, Akzentband mit schräger Schnittkante oben (≈ 3°,
    Gefälle über padding-top in % der Breite, damit der Winkel bei jeder Breite gleich ist). Im Hellmodus dunkle
@@ -397,7 +399,17 @@
 .tl-hero {
 	position: relative; background: var(--card); color: var(--foreground); border: 2px solid var(--primary); border-radius: var(--card-hero-radius);
 	padding-top: calc(var(--card-pad) + var(--hero-band-h) + var(--hero-band-rise)); overflow: hidden;
+	box-shadow: var(--hero-shadow); background-image: none;
 }
+
+/* Tiefe 3, Bühne (18. 12. 2026, depth.js): das Foto der Seite unscharf als Licht hinter dem Kopf; nur auf Seiten mit
+   Eingang und Scrollen (main[data-depth]) und nur, wo die Seite ein Foto zeigt. Steht still, auch bei reduzierter Bewegung. */
+main[data-depth] { position: relative; isolation: isolate; }
+.tl-stage {
+	position: absolute; inset: 0 0 auto; height: min(520px, 70vh); z-index: -1; pointer-events: none; overflow: hidden;
+	-webkit-mask-image: radial-gradient(ellipse 75% 100% at 50% 0, oklch(0 0 0) 35%, transparent 100%); mask-image: radial-gradient(ellipse 75% 100% at 50% 0, oklch(0 0 0) 35%, transparent 100%);
+}
+.tl-stage img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; filter: blur(28px) saturate(1.4); opacity: var(--stage-opacity); transform: scale(1.15); }
 .tl-hero::before {
 	content: ''; position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise));
 	background: var(--primary); clip-path: var(--hero-band-clip); pointer-events: none;
@@ -488,7 +500,9 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 	.tl-mini-bar {
 		position: fixed; inset: 0 0 auto var(--nav-w, 0px); z-index: 7; box-sizing: border-box; height: calc(env(safe-area-inset-top) + var(--mini-bar-h));
 		padding: calc(env(safe-area-inset-top) + 10px) 16px 0; text-align: center;
-		font: 700 15px/1.2 var(--font-sans); color: var(--foreground); background: var(--background); border-bottom: 1px solid var(--border);
+		font: 700 15px/1.2 var(--font-sans); color: var(--foreground); border-bottom: 1px solid var(--border);
+		/* Tiefe 3: Milchglas wie die Tab-Leiste, der Inhalt scrollt sichtbar darunter */
+		background: var(--glass); -webkit-backdrop-filter: blur(var(--tabbar-blur)) saturate(1.6); backdrop-filter: blur(var(--tabbar-blur)) saturate(1.6);
 		white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; visibility: hidden;
 		transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
 	}

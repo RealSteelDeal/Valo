@@ -18,7 +18,7 @@ Alle Kandidaten wurden frisch von der Quelle geladen, selbst gerendert und sicht
 
 **Ergebnis Teil 1:** 38 bisherige Übungen und 6 Cardio-Geräte. Workout Guide 35 Einträge, Everkinetic 2, Open Exercise Art 1, wger 0; ohne Bild 6 (Brustpresse Maschine, Brustpresse am Kabelturm, Rückenstrecker-Maschine, Beinbeuger-Dehnung im Sitzen, Gesäß-Dehnung in Rückenlage, Reverse Fly an der Maschine). Gleiche Bilder liegen nur einmal ab (Aufwärmen = Crosstrainer, Latzug am Kabelturm = Latzug eng). Insgesamt 36 Ordner mit 98 Bildern, rund 1,9 MB.
 
-**Ergebnis Teil 2:** siehe Abschnitt „Teil 2: Katalog 3“. Zusammen 132 globale Übungen und 6 Cardio-Geräte in 119 Ordnern mit 329 Bildern (rund 5,5 MB), 11 Lücken. Seit der Lückensuche vom 16. 12. 2026 (Abschnitt „Lücken geschlossen“) 123 Ordner mit 334 Bildern (rund 5,7 MB), 7 Lücken. Seit der einheitlichen Strichstärke vom 18. 12. 2026 (gleichnamiger Abschnitt) 123 Ordner mit 259 Bildern (rund 4,2 MB).
+**Ergebnis Teil 2:** siehe Abschnitt „Teil 2: Katalog 3“. Zusammen 132 globale Übungen und 6 Cardio-Geräte in 119 Ordnern mit 329 Bildern (rund 5,5 MB), 11 Lücken. Seit der Lückensuche vom 16. 12. 2026 (Abschnitt „Lücken geschlossen“) 123 Ordner mit 334 Bildern (rund 5,7 MB), 7 Lücken. Seit der einheitlichen Strichstärke vom 18. 12. 2026 (gleichnamiger Abschnitt) 123 Ordner mit 259 Bildern (rund 4,2 MB); seit dem 18. 12. 2026 außerdem Reverse Fly an der Maschine mit Bild (Abschnitt „Lücken geschlossen“), 6 Lücken.
 
 ## Quellen und Lizenzlage
 
@@ -218,6 +218,8 @@ Zweite Suche in den drei Quellen nach Bildern für die 11 Lücken (Kandidaten mi
 
 Weiter ohne Bild (7): Brustpresse am Kabelturm (`bpk`), Gesäß-Dehnung in Rückenlage (`dh_ge`), Reverse Fly an der Maschine (`rf`, alle Zeichnungen mit Griffen auf Schulterhöhe), Trizepsstrecken an der Tischkante (`eg_trizeps`), Superman (`eg_superman`), Turkish Get-up (`kt_getup`), Brustdrücken (Band) (`ba_druck`).
 
+
+**Nachtrag 18. 12. 2026 (Wikimedia Commons):** Lukas wählte Commons als weitere Quelle. Die Strichzeichnungen dort (Kategorie „Weight training diagrams“, hochgeladen von „Darth Edaz“) sind Kopien von Everkinetic, also nichts Neues. Reverse Fly an der Maschine (`rf`) zeigt jetzt Everkinetic 0032 (vorgebeugt, Kopf auf der Schrägbank, Kurzhanteln) als „ähnlich“ mit Hinweis „Abgebildet vorgebeugt mit Kurzhanteln statt an der Maschine.“; die Endstellung hält die Arme auf Höhe des Rückens. Das Bild liegt schon im Ordner `kh_revfly`, `rf` teilt ihn. Lukas' Wahl aus drei Kandidaten (0032, 0023 liegend; 0035 Kabel schied aus, Arme auf Schulterhöhe). Für die übrigen 6 Lücken fand sich nichts Passendes (Superman nur mit Armen über dem Kopf).
 ## Einheitliche Strichstärke (18. 12. 2026)
 
 Lukas fiel auf, dass in vielen Folgen ein Bild mit deutlich dickeren Linien gezeichnet ist. Ursache: Bei Workout Guide ist Bild 1 oft nach Everkinetic nachgezeichnet (dünn), die übrigen Bilder zeichnete Bryl Lim selbst, oft mit dickerem Strich. Gemessen wurde je Bild die mittlere Strichstärke (doppelte Zahl der Linienpixel durch die Zahl ihrer Randpixel, gerendert in Chromium auf 400 × 400 px; Näherung); 84 von 116 Folgen mit mehr als einem Bild lagen bei einem Verhältnis von 1,3 oder mehr zwischen dickstem und dünnstem Bild. Ein Ausgleich per Filter (`feMorphology`) zerstörte feine Linien und wurde verworfen.
@@ -232,5 +234,5 @@ Lukas fiel auf, dass in vielen Folgen ein Bild mit deutlich dickeren Linien geze
 
 ## Nächste Schritte
 
-- Die 7 Lücken später mit eigenen Piktogrammen je Gerät (Stufe 2), nicht mit fremden Fotos.
+- Die 6 Lücken später mit eigenen Piktogrammen je Gerät (Stufe 2), nicht mit fremden Fotos.
 - Neue globale Übungen bekommen ihr Bild im selben Paket (Unit-Test: jede globale Übung hat ein Bild oder ist als Lücke eingetragen).

@@ -106,11 +106,11 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 | Kennzahlen | Zeile ohne Icons (Verschlanken N13, `KpiRow`): Beschriftung Inter 600 12 px, Wert 20 px in Archivo, Bezug 13 px; bis 3 Werte, ab 390 px 4; vorher Umkehrfläche mit Icon | Zeile wie Studio, Zellen auf `--muted` ohne Rand (R4; nicht auf `--primary-soft`, das heißt „gewählt“, N7) | Zeile wie Studio, Zellen auf `--card` mit 1-px-Rand (R4) |
 | KindIcon, Hinweis-Callout | volle Kachel (Kraft `--icon-bg`, Ausdauer `--info`) bzw. getönte Fläche | getönte Kachel bzw. Fläche | ohne Kachel; Callout auf `--muted` |
 | Grundradius | 0 px (Eingaben 2 px, Karten 4 px, Hervorhebungskarte 20 px) | 20 px (Knöpfe Pille) | 12 px (Knöpfe 10 px) |
-| Karten | 1 px Rand, flach; hervorgehoben (Heute-Karte) als dunkle Umkehrfläche mit 20-px-Radius und Akzentband mit schräger Schnittkante oben, Starten-Knopf orange mit dunkler Schrift | ohne Rand, weicher Schatten | 1 px Rand, flach |
+| Karten | 1 px Rand mit Lichtkante oben und weichem Schatten (seit 18. 12. 2026, „Tiefe 3“), dunkel leichter Verlauf; hervorgehoben (Heute-Karte) als dunkle Umkehrfläche mit 20-px-Radius und Akzentband mit schräger Schnittkante oben, Starten-Knopf orange mit dunkler Schrift | ohne Rand, weicher Schatten | 1 px Rand, leiser Schatten (seit 18. 12. 2026) |
 | Knöpfe | Hauptaktion 48 px, eckig, Inter 700 versal +0,04 em, im Hellmodus mit leichtem Schatten (`--btn-shadow`); Nebenaktion 44 px, 1-px-Rahmen `--control-border`, Inter 600 15 px in Satzschrift, Schrift `--foreground` (Verschlanken N6) | 48 px, Pille, Satzschrift (`--btn-case: none`, R4) | 48 px (N6 statt 46), Radius 10 px, Satzschrift (R4) |
 | Abschnittstitel | 18 px, Icon 20 px frei in `--icon`, ohne Kachel, Linie und Balken (Verschlanken N4; bis dahin 21 px mit Akzentkachel 40 px und Akzentbalken) | 18 px (N4, R4), Icon 22 px frei in `--icon` (ohne Kachel) | 18 px (N4, R4), Icon 20 px frei in Schriftfarbe, ohne Linie (N4) |
 | Seitentitel Unterseite | 24 px (Breite 100 %; Tab-Seiten ebenfalls 24 px, 112,5 %; N3) | 24 px (N3, R4) | 24 px (N3, R4) |
-| Tab-Leiste | Kartenfläche mit Linie, aktiver Tab mit 3-px-Balken oben und Icon in `--primary-ink`, Beschriftung Inter 700 11 px (fließend, ab 360 px ≥ 10,3 px; Inter-Versalien passen in 5 Tabs nicht) | Glas (Blur), aktiver Tab als getönte Pille | ruhig, aktiver Tab dunkler + Punkt |
+| Tab-Leiste | Milchglas (Blur 20 px, seit 18. 12. 2026) mit Linie, aktiver Tab mit 3-px-Balken oben und Icon in `--primary-ink`, Beschriftung Inter 700 11 px (fließend, ab 360 px ≥ 10,3 px; Inter-Versalien passen in 5 Tabs nicht) | Glas (Blur), aktiver Tab als getönte Pille | Milchglas (Blur 20 px, seit 18. 12. 2026), aktiver Tab dunkler + Punkt |
 | Sheet | Radius 16 px, Schatten, ohne Akzentkante | Radius 28 px, tiefer Schatten | Radius 16 px |
 | Druck-Feedback | `translateY(2px)` (nach unten drücken) | `scale(.97)` | `scale(.97)` |
 | Standardfarben | Akzent Signalorange (R0), Hinweise Graphit (R0), Diagramm Orange/Graphit | Akzent Violett, Hinweise Türkis, Diagramm Violett/Koralle | Akzent Tinte (schwarz/weiß), Hinweise Blau, Diagramm Blau/Kupfer |
@@ -136,10 +136,10 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 | Diagonalen | Schnittkanten per `clip-path` mit ≈ 3,7°, kein `skew`; schräges Laufband | Akzentband oben an der Hervorhebungskarte mit schräger Schnittkante (`--hero-band-clip`, Gefälle 5,2 % der Kartenbreite über `padding-top` in Prozent ≈ 3°, ohne Container-Query, etwas flacher als die 3,7° der Vorlage, bei jeder Breite gleich), dekorativ, kein Inhalt darin. Kein Laufband, keine Schräge an Eingaben, Knöpfen und Sheets (`clip-path` schneidet den Fokusring) |
 | Akzentbalken | 3 × 88 px unter Überschriften, auf 1-px-Haarlinie | 3 × 56 px in `--primary` auf 1-px-Haarlinie `--border` unter jedem Abschnittstitel, ohne Verlauf |
 | Navigation | Orange für aktiv, Versal 700 | Tab-Leiste: aktiver Tab mit 3-px-Balken und Icon in `--primary-ink`, Beschriftung versal |
-| Schatten | sparsam, weich | Karten ohne Schatten, Sheet `0 −12px 40px` |
+| Schatten | sparsam, weich | Karten mit Lichtkante und weichem Schatten, Licht von oben auf der Seite, Sheet `0 −12px 40px` (seit 18. 12. 2026, vorher Karten ohne Schatten) |
 | Fokus | 2–3 px Orange bzw. Weiß | `--ring` bleibt fest blau, damit er nicht mit dem orangen Auswahlrand verwechselt wird |
 
-**Energie** entsteht über die breite schwere Versalschrift, das flache Signalorange auf ruhigem Grau, eckige Formen und die schräge Schnittkante, ohne Fotos, Muster oder Dauerbewegung.
+**Energie** entsteht über die breite schwere Versalschrift, das flache Signalorange auf ruhigem Grau, eckige Formen und die schräge Schnittkante, ohne Fotos, Muster oder Dauerbewegung. Seit 18. 12. 2026 kommen Tiefe (Schatten, Milchglas; ein unscharfes Foto hinter dem Kopf, sobald die Heute-Karte ein Foto hat, Paket Stockfotos) sowie Eingang und Scrollbewegung dazu (`animationen.md` 17).
 
 **Grenzen der Anlehnung:** Annonce ist nicht frei und wird nicht nachgebaut; Archivo kommt ihr in Breite, Strichstärke und flachen Rundungen am nächsten (R0). Das Vorbild hat keinen Dunkelmodus; Studio dunkel ist eine Ableitung (G) aus den dunklen Sektionen.
 
@@ -496,8 +496,8 @@ Seit R4 (6. 12. 2026) gebaut, Quelle `web/scripts/tokens/themes.mjs` (`FORM.stud
 | `--hero-band-clip` | `polygon(0 0, 100% 0, 100% 4px, 0 100%)` | `none` | `none` |
 | `--chip-radius` | `0px` | `999px` | `8px` |
 | `--sheet-radius` | `16px` | `28px` | `16px` |
-| `--tabbar-bg` | `var(--card)` | `var(--glass)` | `var(--background)` |
-| `--tabbar-blur` | `0px` | `18px` | `0px` |
+| `--tabbar-bg` | `var(--glass)` | `var(--glass)` | `var(--glass)` |
+| `--tabbar-blur` | `20px` | `18px` | `20px` |
 | `--tabbar-border` | `1px solid var(--border)` | `0 solid transparent` | `1px solid var(--border)` |
 | `--tab-fg` | `var(--muted-foreground)` | `var(--muted-foreground)` | `var(--muted-foreground)` |
 | `--tab-active-fg` | `var(--foreground)` | `var(--primary-ink)` | `var(--foreground)` |
@@ -529,7 +529,10 @@ Seit R4 (6. 12. 2026) gebaut, Quelle `web/scripts/tokens/themes.mjs` (`FORM.stud
 | `--kind-ausdauer-bg` | `var(--info)` | `var(--info-soft)` | `transparent` |
 | `--kind-ausdauer-fg` | `var(--on-info)` | `var(--info-ink)` | `var(--info-ink)` |
 | `--callout-info-bg` | `var(--info-soft)` | `var(--info-soft)` | `var(--muted)` |
-| `--card-shadow` (hell / dunkel) | `none` / `none` | `0 1px 2px var(--shadow-color), 0 8px 24px -10px var(--shadow-color)` / `inset 0 1px 0 oklch(1 0 0 / 0.06), 0 10px 28px -12px var(--shadow-color)` | `none` / `none` |
+| `--card-shadow` (hell / dunkel) | Lichtkante + weicher Schatten / Lichtsaum + Verlauf + tiefer Schatten (Werte in `SHADOW`) | `0 1px 2px var(--shadow-color), 0 8px 24px -10px var(--shadow-color)` / `inset 0 1px 0 oklch(1 0 0 / 0.06), 0 10px 28px -12px var(--shadow-color)` | leiser Schatten / Lichtsaum + Schatten (Werte in `SHADOW`) |
+
+Revision 18. 12. 2026 (Wahl des Nutzers „Tiefe 3“, `animationen.md` 17): `--card-shadow` ist in allen Themes gesetzt (Lichtkante oben + weicher Schatten, Studio nicht mehr `none`); neu `--card-sheen`, `--page-light`, `--hero-shadow`, `--stage-opacity`; Studio und Klar haben eine Milchglas-Tab-Leiste. Werte in `SHADOW` (`themes.mjs`).
+
 
 **Gemeinsam (alle Themes):**
 
@@ -690,8 +693,8 @@ Größenverhältnis Abschnitt : Fließtext seit Verschlanken 1,125 (Studio 18 : 
 | Stufe | Verwendung | Studio | Puls | Klar |
 |---|---|---|---|---|
 | 0 | Seite | – | – | – |
-| 1 | Karte, Liste | Rand 1 px | Schatten weich, dunkel mit Lichtsaum | Rand 1 px |
-| 2 | Tab-Leiste, Speicherleiste | massiv + Linie | Glas + Blur | Hintergrund + Linie |
+| 1 | Karte, Liste | Rand 1 px + Lichtkante + Schatten | Schatten weich, dunkel mit Lichtsaum | Rand 1 px + leiser Schatten |
+| 2 | Tab-Leiste, Speicherleiste | Glas + Blur + Linie | Glas + Blur | Glas + Blur + Linie |
 | 3 | Sheet, Popover, Toast | Schatten (Radius 16 px) | Schatten tief | Schatten mittel |
 
 Schatten nur über `--shadow-color`. Keine festen `rgba()`.
