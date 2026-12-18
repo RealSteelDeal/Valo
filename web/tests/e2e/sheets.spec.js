@@ -30,7 +30,7 @@ async function eachSheet(page, check) {
 	await settled(page);
 
 	await page.goto('/plan');
-	await page.locator('.dday[aria-label*="– Montag:"]').click(); // Tag-Sheet (L-S01)
+	await page.locator('.dbtn[aria-label*="– Montag:"]').click(); // Tag-Sheet (L-S01)
 	await check(page.getByRole('dialog', { name: /^Montag, / }));
 	await page.keyboard.press('Escape');
 	await settled(page);
@@ -96,7 +96,7 @@ for (const [label, use] of [['iPad 1024 px', { ...desktop, hasTouch: true, viewp
 			await mockApi(page, { preset: presetRoutines() });
 			await login(page);
 			await page.goto('/plan');
-			await page.locator('.dday[aria-label*="– Montag:"]').click(); // Tag-Sheet (L-S01)
+			await page.locator('.dbtn[aria-label*="– Montag:"]').click(); // Tag-Sheet (L-S01)
 			const loc = page.getByRole('dialog', { name: /^Montag, / });
 			const b = await placed(loc);
 			const frames = record(page);

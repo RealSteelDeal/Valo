@@ -51,15 +51,15 @@ test('Ringe: Anteil am Soll, ohne Soll leer, ohne alles keine Ringe', () => {
 test('Satz unter den Ringen', () => {
 	const w = (kraft, kraftSoll = 2, zone2 = 30) => ({ kraft, kraftSoll, zone2, soll: 30 });
 	assert.equal(weekStatus({ week: w(0), streak: 5 }), 'Noch 2× Kraft – dann 6 Wochen in Folge.');
-	// ohne Serie derselbe Satz wie im Verlauf (Prüfung 14. 12., V40)
-	assert.equal(weekStatus({ week: w(1, 2, 10), streak: 0 }), 'Noch offen: 1×\u00a0Kraft und 20\u00a0min Ausdauer.');
+	// ohne Serie kein Satz (18. 12. 2026): „Noch offen: …“ wiederholte nur Ringe und Wochenzeile
+	assert.equal(weekStatus({ week: w(1, 2, 10), streak: 0 }), '');
 	assert.equal(weekStatus({ week: w(2), streak: 6 }), 'Woche geschafft – 6 Wochen in Folge.');
 	assert.equal(weekStatus({ week: w(2), streak: 1 }), 'Woche geschafft – 1 Woche in Folge.');
 	// „Woche geschafft“ nur mit Kraft und Ausdauer (Entscheidung 14. 12., G-W2)
 	assert.equal(weekStatus({ week: w(2, 2, 14), streak: 4 }), 'Kraft-Soll geschafft, noch 16\u00a0min Ausdauer – 4\u00a0Wochen in Folge.');
-	assert.equal(weekStatus({ week: { ...w(2, 2, 14), extra: 6 }, streak: 4 }), 'Kraft-Soll geschafft, noch 16\u00a0min Ausdauer (zügig zählt doppelt) – 4\u00a0Wochen in Folge.');
+	assert.equal(weekStatus({ week: { ...w(2, 2, 14), extra: 6 }, streak: 4 }), 'Kraft-Soll geschafft, noch 16\u00a0min Ausdauer – 4\u00a0Wochen in Folge.', 'zügig steht hinter dem Info-Knopf');
 	assert.equal(weekStatus({ week: w(0), streak: 3, pausedTo: '13.12.' }), 'Serie: 3 Wochen · pausiert bis 13.12.');
 	assert.equal(weekStatus({ week: w(0), streak: 0, pausedTo: '13.12.' }), 'Serie: pausiert bis 13.12.');
-	assert.equal(weekStatus({ week: w(0), streak: 5, show: false, fallback: 'X' }), 'X', 'Erfolge aus: neutral');
-	assert.equal(weekStatus({ week: w(0, 0), streak: 0, fallback: 'Y' }), 'Y', 'ohne Kraft-Soll neutral');
+	assert.equal(weekStatus({ week: w(0), streak: 5, show: false }), '', 'Erfolge aus: kein Satz');
+	assert.equal(weekStatus({ week: w(0, 0), streak: 0 }), '', 'ohne Kraft-Soll kein Satz');
 });

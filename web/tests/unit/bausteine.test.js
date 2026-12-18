@@ -181,9 +181,10 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	assert.ok(tinted(body(app, ".tl-chip[aria-pressed='true'], .tl-chip[aria-checked='true']")), 'Chip');
 	assert.ok(tinted(body(app, ".tl-seg > button[aria-checked='true']")), 'Segment');
 	assert.ok(tinted(body(app, "[aria-pressed='true']")), 'Grundform');
-	const start = styleOf(read('src/routes/+page.svelte'));
-	assert.ok(tinted(body(start, ".days li[data-kind='kraft'] .dm")), 'Kalender Kraft');
-	assert.ok(tinted(body(start, ".days li[data-kind='ausdauer'] .dm"), 'info'), 'Kalender Ausdauer');
+	// Wochenleiste auf Start und Plan (WeekStrip, 18. 12. 2026)
+	const strip = styleOf(read('src/lib/WeekStrip.svelte'));
+	assert.ok(tinted(body(strip, "[data-state='done'][data-tone='kraft'] .dm")), 'Kalender Kraft');
+	assert.ok(tinted(body(strip, "[data-state='done'][data-tone='ausdauer'] .dm"), 'info'), 'Kalender Ausdauer');
 	const unit = styleOf(read('src/routes/einheit/+page.svelte'));
 	for (const sel of [".set[aria-pressed='true']", ".box[aria-pressed='true']", ".rpegrid button[aria-checked='true']", ".acts button[aria-checked='true']"]) assert.ok(tinted(body(unit, sel)), sel);
 	const rir = styleOf(read('src/lib/RirPicker.svelte'));
@@ -193,11 +194,13 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	assert.ok(tinted(body(styleOf(read('src/lib/DaySheet.svelte')), ".opt[aria-checked='true']")), 'Routine im Tag-Sheet (B37)');
 	assert.ok(tinted(body(styleOf(read('src/lib/DaySheet.svelte')), ".dchip[aria-checked='true']")), 'Tageschip im Tag-Sheet');
 	// Häkchen bzw. Auswahlmarke: erledigte Tage und erfasste Sätze tragen ein Häkchen, Mehrfach-Chips ebenso
-	assert.match(read('src/routes/+page.svelte'), /\{#if d\.kind \|\| d\.early\}<Check /);
+	assert.match(read('src/lib/WeekStrip.svelte'), /\{#if st\.state === 'done' \|\| st\.state === 'early'\}<Check /);
 	assert.match(read('src/routes/einheit/+page.svelte'), /\{:else if x\}<Check class="setok"/);
 	assert.match(read('src/lib/Chip.svelte'), /\{#if check && on\}<Check/);
 	// Prüfung S2: ein erledigter Tag bleibt durchgezogen, auch wenn er geplant war (geplant = gestrichelt)
-	for (const k of ['kraft', 'ausdauer']) assert.match(body(start, `.days li[data-kind='${k}'] .dm`), /border-style: solid/, k);
+	// (WeekStrip: gestrichelt nur im Zustand „geplant“; ein erledigter Tag hat den Zustand „done“)
+	assert.match(body(strip, "[data-state='planned'] .dm"), /border-style: dashed/);
+	assert.ok(!rulesOf(strip).some((r) => /dashed/.test(r.body) && !r.sel.includes("[data-state='planned']")), 'gestrichelt nur bei geplant');
 	// Leerwert eines Segments (Ziele „–“ = keine Angabe) gewählt neutral, ohne Tönung
 	const neutral = body(app, ".tl-seg > button[aria-checked='true'][data-neutral]");
 	assert.match(neutral, /background: var\(--card\)/);
@@ -254,7 +257,7 @@ test('Grundstufe (N1): Abschnitte 24 px, Titel → Inhalt 8 px, Polster 12 px, Z
 	assert.match(app, /\.card \{[^}]*padding: var\(--card-pad\)/);
 	// Seiten nutzen die Tokens statt fester Abstände und Größen
 	const start = read('src/routes/+page.svelte');
-	assert.match(start, /\.dm \{[^}]*width: var\(--day-size\); height: var\(--day-size\)/);
+	assert.match(read('src/lib/WeekStrip.svelte'), /\.dm \{[^}]*width: var\(--day-size\); height: var\(--day-size\)/);
 	// Woche auf Start seit E3 neu als Satzzeile statt Kacheln (V12 b, N16)
 	assert.doesNotMatch(start, /class="kpis?"/);
 	assert.match(start, /class="wline"/);
