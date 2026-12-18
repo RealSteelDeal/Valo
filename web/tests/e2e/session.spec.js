@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines, cardMenu, showTab } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines, cardMenu, showTab, skipBlock, blockSkippable } from '../helpers/mock-api.js';
 import { routineFingerprint } from '../../src/lib/plantrace.js';
 
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -148,7 +148,7 @@ test('Spur: vom Zeitbudget weggelassene Blöcke stehen getrennt von eigenem Wegl
 	// Aufwärmen doch machen; die Vorbereitung bleibt durch das Budget weggelassen, der Nutzer tippt nie „Weglassen“
 	await goToStep(page, 'Aufwärmen');
 	await page.getByRole('button', { name: 'Doch machen' }).click();
-	await expect(page.getByRole('button', { name: 'Weglassen' })).toBeVisible();
+	expect(await blockSkippable(page)).toBe(true);
 
 	await endTraining(page);
 	await saveSession(page);
@@ -176,7 +176,7 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.rv)).toBe(routineFingerprint(gk));
 
 	await goToStep(page, 'Schulter-Vorbereitung');
-	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await skipBlock(page);
 	await expect(page.getByText('Heute weggelassen.')).toBeVisible();
 	await goToStep(page, 'Beinpresse');
 	await cardMenu(page, 'Beinpresse', 'Alternative für Beinpresse');

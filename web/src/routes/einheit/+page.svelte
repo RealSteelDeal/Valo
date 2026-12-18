@@ -88,6 +88,7 @@
 	import List from '@lucide/svelte/icons/list';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import CircleSlash from '@lucide/svelte/icons/circle-slash';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import Target from '@lucide/svelte/icons/target';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -148,6 +149,7 @@
 	let plateFor = $state(null); // Scheiben-Sheet: { it, name, kg, setup }
 	// Übungskarte (Verschlanken N18): ⋯ „Mehr zu …“ (Hilfe, Verlauf und Notiz, Scheiben, Gewichtsschritt) und „+“ am Satzraster
 	let moreFor = $state(null); // Item
+	let blockMore = $state(null); // Block-ID: ⋯ eines Blocks ohne eigene Übung im Titel (Weglassen)
 	let plusFor = $state(null); // { it, opts, warm }
 	let whyOpen = $state({}); // Blase „Warum“ am Steigerungshinweis je Item
 	let flagOpen = $state({}); // Blase an „Meiden“/„Klären“ je Item
@@ -1152,6 +1154,18 @@
 		for (const it of items.filter((x) => x.block === blockId && x.type === 'timer' && s.timers[x.id]?.since)) toggleTimer(it);
 		persist();
 	}
+	/** Ruhige Einheit (Lukas 18. 12. 2026): „Weglassen“ des Blocks steht im ⋯; auf der Karte bleibt nur der Zustand mit „Doch machen“. */
+	function blockSkipOf(blockId) {
+		const b = blocks.find((x) => x.id === blockId);
+		if (s.ended || !b || !skippable(b, plan.kind) || skipped(blockId) || omittedIn(blockId) || begun(blockId)) return null;
+		return { id: blockId, name: b.name || 'Block', omit: checkedIn(blockId) };
+	}
+	function skipBlock(bs) {
+		moreFor = null;
+		blockMore = null;
+		if (bs.omit) toggleOmit(bs.id);
+		else toggleSkip(bs.id);
+	}
 	function pick(id, device) {
 		s.fin.parts[id].device = s.fin.parts[id].device === device ? '' : device;
 		// L-E18: nach der Wahl klappt die Liste zu auf „Crosstrainer · Ändern“, Start steht wieder im ersten Blick
@@ -2126,23 +2140,24 @@
 						<ActivityThumb key={soloDev} label={activityLabel(soloDev)} help="Hilfe zu {solo.name}" onopen={withImage || !outdoorItem(solo) ? () => openHelp(solo, exByKey[solo.key], withImage ? soloDev : '') : null} />
 					{/if}
 					<h2 id="step-title" class:long={head.length >= 14}>{head}</h2>
-					{#if solo}<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {solo.name}" onclick={() => openMore(solo)}><Ellipsis /></button>{/if}
+					{#if solo}<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {solo.name}" onclick={() => openMore(solo)}><Ellipsis /></button>
+					{:else if blockSkipOf(cur.blockId)}<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {head}" onclick={() => (blockMore = cur.blockId)}><Ellipsis /></button>{/if}
 				</div>
 				<p class="crumb"><span class="cl"><span>{#if crumb}<b>{crumb}</b>{' · '}{/if}{stepMinutes(cur)} min</span>{#if bh}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span>
 					{#if solo?.type === 'timer' && soloDev && !actsOpen[solo.id]}<button class="tl-textbtn devchange" aria-expanded="false" aria-label="{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}: Aktivität {sectionLabel(solo.id)}, {activityLabel(soloDev)}" onclick={() => (actsOpen[solo.id] = true)}>{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}</button>{/if}
 				</p>
 				{#if bh && bhOpen[cur.id]}<p class="tl-bubble bhbub" id="bhint-{cur.id}">{bh}</p>{/if}
-				{#if skippable(blocks.find((b) => b.id === cur.blockId), plan.kind) && (skipped(cur.blockId) || !begun(cur.blockId))}
+				<!-- Weglassen steht im ⋯ (Lukas 18. 12. 2026); weggelassen bleibt sichtbar mit „Doch machen“ (Rückgängig, Nie verstecken) -->
+				{#if skippable(blocks.find((b) => b.id === cur.blockId), plan.kind) && (skipped(cur.blockId) || omittedIn(cur.blockId))}
 					{@const sb = blocks.find((b) => b.id === cur.blockId)}
-					{@const partly = !skipped(cur.blockId) && (checkedIn(cur.blockId) || omittedIn(cur.blockId))}
-					<div class="skip" class:on={skipped(cur.blockId) || omittedIn(cur.blockId)}>
-						{#if partly}
+					<div class="skip on">
+						{#if !skipped(cur.blockId)}
 							<!-- L-E27: nach dem ersten Haken bleibt Erledigtes stehen, nur der Rest wird weggelassen (M-09) -->
-							<span>{omittedIn(cur.blockId) ? 'Rest heute weggelassen.' : 'Heute knapp?'}</span>
-							<button onclick={() => toggleOmit(cur.blockId)}>{omittedIn(cur.blockId) ? 'Doch machen' : 'Rest weglassen'}</button>
+							<span>Rest heute weggelassen.</span>
+							<button onclick={() => toggleOmit(cur.blockId)}>Doch machen</button>
 						{:else}
-							<span>{skipped(cur.blockId) ? 'Heute weggelassen.' : 'Heute knapp?'}</span>
-							<button onclick={() => toggleSkip(cur.blockId)}>{skipped(cur.blockId) ? 'Doch machen' : 'Weglassen'}</button>
+							<span>Heute weggelassen.</span>
+							<button onclick={() => toggleSkip(cur.blockId)}>Doch machen</button>
 						{/if}
 					</div>
 					<!-- Vorbereitung weggelassen: sichtbar warnen wie „Wenig Zeit?“ (Nie verstecken; UX-Prüfung E20) -->
@@ -2605,7 +2620,11 @@
 		onswitchdev={moreView?.type === 'timer' && switchable(moreView) ? () => { const it = moreView; moreFor = null; switchDevice(it); } : undefined}
 		onrmsec={moreView?.type === 'timer' && removable(moreView) ? () => { const id = moreView.id; moreFor = null; removeSection(id); } : undefined} note={moreView ? notes[moreView.key] : ''} noteLocked={exNotes.locked()} onnote={(t) => moreView && keepNote(moreView.key, t)} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'}
 		pairName={moreView && !s.ended ? pairCandidate(items, moreView)?.name || '' : ''} paired={!!(moreView?.paired || moreView?.pairedWith)} canDrop={!!moreView && moreView.type !== 'timer' && canDrop(moreView)} plusWhy={moreView?.type === 'sets' && !s.ended && plusOf(moreView)?.none ? plusWhy(plusOf(moreView)) : ''} onplus={moreView?.type === 'sets' && !s.ended && plusOf(moreView) && !plusOf(moreView).none ? () => { const it = moreView; moreFor = null; openPlus(it); } : undefined} onswap={moreView?.type === 'sets' && !isDone(moreView) ? () => { const it = moreView; moreFor = null; openSwap(it); } : undefined} prepWarn={moreView && prepItem(moreView) ? prepWarnText(moreView) : ''}
-		onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} ongear={() => { gearFor = moreView; moreFor = null; }} onpair={() => pairNext(moreView)} onunpair={() => unpair(moreView)} ondrop={() => dropItem(moreView)} onremove={moreView && moreView.type !== 'timer' && (moreView.swappedFrom ?? moreView).key && !moreView.added ? () => openRemove(moreView) : undefined} onclose={() => (moreFor = null)} />
+		onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} ongear={() => { gearFor = moreView; moreFor = null; }} onpair={() => pairNext(moreView)} onunpair={() => unpair(moreView)} ondrop={() => dropItem(moreView)} blockSkip={moreView ? blockSkipOf(moreView.block) : null} onskipblock={(bs) => skipBlock(bs)} onremove={moreView && moreView.type !== 'timer' && (moreView.swappedFrom ?? moreView).key && !moreView.added ? () => openRemove(moreView) : undefined} onclose={() => (moreFor = null)} />
+	<BottomSheet open={!!blockMore && !moreFor} onclose={() => (blockMore = null)} title={blockSkipOf(blockMore)?.name ?? ''}>
+		{@const bs = blockSkipOf(blockMore)}
+		{#if bs}<div class="morelist"><button class="secondary" onclick={() => skipBlock(bs)}><CircleSlash aria-hidden="true" />{bs.omit ? 'Rest weglassen' : `${bs.name} heute weglassen`}</button></div>{/if}
+	</BottomSheet>
 	<FreeRoutineSheet open={freeOpen} blocks={freeBlocks} started={s.startedAt} templates={catalog.templates} exercises={catalog.exercises} ondone={savedFree} onclose={() => (freeOpen = false)} />
 	<RoutineTakeSheet open={takeOpen} routine={takeRoutine} edits={takeEdits} templates={catalog.templates} exercises={catalog.exercises} ondone={tookRoutine} onclose={() => (takeOpen = false)} />
 	<RemoveSheet open={!!removeFor} view={removeView} busy={removeBusy} error={removeErr} onsave={saveRemove} onclose={() => (removeFor = null)} />
@@ -2805,6 +2824,9 @@
 	.thead { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 	.thead h2 { flex: 1; min-width: 0; }
 	.thead .more { flex: none; align-self: center; }
+	.morelist { display: grid; }
+	.morelist button { justify-content: flex-start; gap: 10px; }
+	.morelist button :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.crumb { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px; margin: 4px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	.crumb b { color: var(--ink); font-weight: 600; }
 	.crumb .cl { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }

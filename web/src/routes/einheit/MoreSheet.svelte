@@ -24,8 +24,9 @@
 	 * gerade kein Aufwärm-/Drop-Satz geht (statt Knopf ein Satz)
 	 * Ausdauer-Teil (ruhige Karte 18. 12. 2026, von der Karte hierher): ondone/doneOn „Ohne Timer erledigt“, onaddsec
 	 * „Weiteres Gerät“, onswitchdev „Gerät wechseln“, onrmsec „Entfernen“
+	 * blockSkip/onskipblock: den ganzen Block heute weglassen bzw. nach dem ersten Haken den Rest (Lukas 18. 12. 2026: von der Karte hierher)
 	 */
-	let { open = false, view = null, note = '', noteLocked = false, gear = false, pairName = '', paired = false, canDrop = false, prepWarn = '', plusWhy = '', onplus, onswap, ondone, doneOn = false, onaddsec, onswitchdev, onrmsec, onhelp, onhistory, ongear, onnote, onpair, onunpair, ondrop, onremove, onclose } = $props();
+	let { open = false, view = null, note = '', noteLocked = false, gear = false, pairName = '', paired = false, canDrop = false, prepWarn = '', plusWhy = '', onplus, onswap, ondone, doneOn = false, onaddsec, onswitchdev, onrmsec, onhelp, onhistory, ongear, onnote, onpair, onunpair, ondrop, blockSkip = null, onskipblock, onremove, onclose } = $props();
 	const sets = $derived(view?.type === 'sets');
 	// L-E25: Notiz oben im Sheet, speichert beim Schließen (Ausnahme von „Änderungen verwerfen?“, M-05)
 	let draft = $state('');
@@ -88,7 +89,9 @@
 			{:else if pairName}
 				<button class="secondary sub" onclick={() => leave(onpair)}><Link aria-hidden="true" /><span><b>Mit nächster Übung im Wechsel</b><small>mit {short(pairName)}, nur heute</small></span></button>
 			{/if}
-			{#if canDrop}
+			{#if blockSkip}
+				<button class="secondary" onclick={() => leave(() => onskipblock(blockSkip))}><CircleSlash aria-hidden="true" />{blockSkip.omit ? 'Rest weglassen' : `${blockSkip.name} heute weglassen`}</button>
+			{:else if canDrop}
 				<button class="secondary" onclick={() => (prepWarn ? (warn = true) : leave(ondrop))}><CircleSlash aria-hidden="true" />Heute weglassen</button>
 			{/if}
 			{#if onremove}

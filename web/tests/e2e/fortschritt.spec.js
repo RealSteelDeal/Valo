@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, goToStep, presetRoutines, startRoutine, endTraining, showTab } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, presetRoutines, startRoutine, endTraining, showTab, skipBlock, blockSkippable } from '../helpers/mock-api.js';
 
 // Fortschritt in der Einheit, Übergangs-Pausen („Pause · gleich: …“) und Pausen in der Übersicht.
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -90,7 +90,7 @@ test('Übersicht: Pausen und Wechsel zwischen den Schritten, Anteil je Schritt, 
 	await mockApi(page, { preset: p });
 	await login(page);
 	await startRoutine(page);
-	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await skipBlock(page);
 	await goToStep(page, 'Beinpresse');
 	await logSets(page, 'Beinpresse', 1);
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
@@ -288,7 +288,7 @@ test('Weggelassener Schritt: „Danach“ und Übersicht nennen den nächsten ni
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Schulter-Vorbereitung');
-	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await skipBlock(page);
 	await goToStep(page, 'Aufwärmen');
 	await expect(page.locator('.then b')).toHaveText('Beinpresse + Latzug');
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
@@ -322,13 +322,14 @@ test('Weglassen nur, solange im Block kein Arbeitssatz erfasst ist (A20)', async
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await expect(page.getByRole('button', { name: 'Weglassen' })).toBeVisible();
+	expect(await blockSkippable(page)).toBe(true);
 	await logSets(page, 'Beinpresse', 1);
-	await expect(page.getByRole('button', { name: 'Weglassen' })).toHaveCount(0);
 	await expect(page.getByRole('progressbar', { name: 'Fortschritt der Einheit' })).toHaveAttribute('aria-valuetext', /, 1\/21 Sätze,/);
-	// Rückgängig: wieder weglassbar
+	// Rückgängig: wieder weglassbar (erst rückgängig, das Menü dauert länger als der Hinweis steht)
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByRole('button', { name: 'Weglassen' })).toBeVisible();
+	expect(await blockSkippable(page)).toBe(true);
+	await logSets(page, 'Beinpresse', 1);
+	expect(await blockSkippable(page)).toBe(false);
 });
 
 test('„Danach“-Karte springt beim Antippen zum nächsten Schritt', async ({ page }) => {

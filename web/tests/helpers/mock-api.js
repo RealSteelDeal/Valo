@@ -954,6 +954,29 @@ export async function plusOffers(page, name) {
 	return res;
 }
 
+/** Ruhige Einheit (Lukas 18. 12. 2026): den Block des Schritts über ⋯ im Titel weglassen (ganz bzw. nach dem ersten Haken den Rest). */
+export async function skipBlock(page) {
+	await page.locator('section.step .thead .more').click();
+	const sheet = page.getByRole('dialog').last();
+	await sheet.getByRole('button', { name: /( heute weglassen|^Rest weglassen)$/ }).click();
+	await sheet.waitFor({ state: 'detached' });
+	await page.waitForFunction(() => !document.body.style.overflow);
+}
+
+/** Steht „… heute weglassen“ bzw. „Rest weglassen“ im ⋯ des Schritts? Schließt das Menü wieder. */
+export async function blockSkippable(page) {
+	const more = page.locator('section.step .thead .more');
+	if (!(await more.count())) return false;
+	await more.click();
+	const sheet = page.getByRole('dialog').last();
+	await sheet.waitFor();
+	const n = await sheet.getByRole('button', { name: /( heute weglassen|^Rest weglassen)$/ }).count();
+	await page.keyboard.press('Escape');
+	await sheet.waitFor({ state: 'detached' });
+	await page.waitForFunction(() => !document.body.style.overflow);
+	return n > 0;
+}
+
 /** Fokus-Ansicht: über die Übersicht zum Schritt springen, dessen Titel `text` enthält. */
 export async function goToStep(page, text) {
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
