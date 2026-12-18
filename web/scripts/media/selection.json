@@ -2116,9 +2116,29 @@
 				"0206",
 				"0129"
 			]
+		},
+		{
+			"dir": "dh_ge",
+			"src": "valo",
+			"id": "dh_ge",
+			"title": "Gesäß-Dehnung in Rückenlage",
+			"frames": [
+				1
+			],
+			"keys": [
+				{
+					"key": "dh_ge",
+					"fit": "ähnlich",
+					"note": "Von oben gezeichnet, nur die Ausgangsstellung: dann das untere Bein vom Boden lösen und den Oberschenkel sanft heranziehen."
+				}
+			],
+			"sha256": [
+				"0f0fb115f9bc4ead9e19ba30f9795295eb8b047a8ac35ebfac8de2c1862890c8"
+			],
+			"styleRefs": [
+				"0070"
+			]
 		}
 	],
-	"gaps": [
-		"dh_ge"
-	]
+	"gaps": []
 }

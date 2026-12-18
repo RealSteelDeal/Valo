@@ -104,9 +104,9 @@ test('Bildnachweise ohne Anmeldung: Übungsnamen statt Keys, kein Katalog im Spe
 	expect(heads.length).toBeGreaterThan(50);
 	const keys = new Set(Object.keys(EXERCISE_NAMES));
 	for (const h of heads) for (const part of h.split(', ')) expect(keys.has(part), h).toBe(false);
-	// Lücken mit Namen statt Kürzel (seit 18. 12. 2026 nur noch die Gesäß-Dehnung)
-	await expect(page.locator('.gaps')).toContainText('Gesäß-Dehnung in Rückenlage');
-	for (const k of MEDIA_GAPS) await expect(page.locator('.gaps')).not.toContainText(new RegExp(`\\b${k}\\b`));
+	// Lücken mit Namen statt Kürzel; seit 18. 12. 2026 gibt es keine mehr, dann entfällt der Satz
+	if (MEDIA_GAPS.length) for (const k of MEDIA_GAPS) await expect(page.locator('.gaps')).not.toContainText(new RegExp(`\\b${k}\\b`));
+	else await expect(page.locator('.gaps')).toHaveCount(0);
 	expect(await page.evaluate(() => localStorage.getItem('tl-catalog'))).toBeNull();
 	expect(catalogReads).toEqual([]);
 });

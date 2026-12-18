@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login } from '../helpers/mock-api.js';
+import { loadSeed } from '../helpers/seed.js';
 
 // Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
 const SHOWN = ':is(.layer.on > svg, :scope > svg)';
@@ -134,17 +135,15 @@ test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abr
 	await expect(page).toHaveURL(/\/einstellungen\/bildnachweise$/);
 	await expect(page.getByRole('heading', { name: 'Bildnachweise' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'CC BY-SA 4.0 (Lizenztext)' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/legalcode.de');
-	await expect(page.locator('article.entry')).toHaveCount(128);
+	await expect(page.locator('article.entry')).toHaveCount(129);
 	// Sprungliste A–Z: führt zur ersten Karte des Buchstabens (alphabetisch sortiert)
 	const jump = page.getByRole('navigation', { name: 'Nach Anfangsbuchstabe springen' });
 	await jump.getByRole('link', { name: 'R', exact: true }).click();
 	const first = page.locator('article.entry:target');
 	await expect(first).toBeInViewport();
 	await expect(first.getByRole('heading')).toHaveText(/^R/);
-	const gaps = page.getByText(/Noch ohne Bild/);
-	await expect(gaps).toContainText('Gesäß-Dehnung in Rückenlage');
-	for (const done of ['Brustpresse Maschine', 'Brustpresse am Kabelturm', 'Turkish Get-up', 'Superman', 'Trizepsstrecken an der Tischkante', 'Brustdrücken (Band)']) await expect(gaps).not.toContainText(done);
-	await expect(gaps).not.toContainText('späteren Schritt');
+	// Seit 18. 12. 2026 keine Lücke mehr: der Satz „Noch ohne Bild“ entfällt
+	await expect(page.getByText(/Noch ohne Bild/)).toHaveCount(0);
 	// Ein Ordner für mehrere Übungen: Verwendung nennt beide
 	await expect(page.locator('#m-eg_rudern').getByRole('heading')).toContainText('Rudern unter dem Tisch');
 	const res = await page.request.get('/media/LICENSES.md');
@@ -153,7 +152,10 @@ test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abr
 });
 
 test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', async ({ page }) => {
-	await mockApi(page);
+	// Seit 18. 12. 2026 hat jede Übung ein Bild: eine globale Übung ohne Eintrag in der Auswahl prüft den Platzhalter
+	const base = loadSeed().exercises.find((e) => e.key === 'dh_ge');
+	const gap = { ...base, id: 'gapex000000001', key: 'zz_gap', name: 'Testdehnung ohne Bild' };
+	await mockApi(page, { preset: { exercises: [gap] } });
 	await login(page);
 	let sheet = await openHelp(page, 'crosstrainer, rad', 'Crosstrainer, Rad oder Laufband, locker');
 	const devicesGroup = sheet.getByRole('radiogroup', { name: 'Gerät im Bild' });
@@ -170,7 +172,7 @@ test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', 
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
 
-	sheet = await openHelp(page, 'gesäß-dehnung', 'Gesäß-Dehnung in Rückenlage');
+	sheet = await openHelp(page, 'testdehnung', 'Testdehnung ohne Bild');
 	await expect(sheet.getByRole('img', { name: 'Noch kein Bild für diese Übung' })).toBeVisible();
 	await expect(sheet.locator('.stage')).toHaveCount(0);
 	await expect(sheet.locator('.credit')).toHaveCount(0);
@@ -216,8 +218,8 @@ test('Eigene KI-Zeichnungen (18. 12. 2026): Bildfolge, Kurz-Nachweis ohne fremde
 	await page.goto('/einstellungen/bildnachweise');
 	await expect(page.locator('ul.sources')).toContainText('Eigene Zeichnungen der App');
 	await expect(page.locator('#m-eg_superman')).toContainText('Bild 2: „Superman“ (Endstellung), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0');
-	await expect(page.locator('.gaps')).toContainText('Gesäß-Dehnung in Rückenlage');
-	await expect(page.locator('.gaps')).not.toContainText(/Superman|Trizepsstrecken|Brustdrücken/);
+	await expect(page.locator('.gaps')).toHaveCount(0);
+	await expect(page.locator('#m-dh_ge')).toContainText('„Gesäß-Dehnung in Rückenlage“ (Einzelbild), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0');
 	await expect(page.locator('#m-eg_trizeps')).toContainText('Bild 2: „Trizepsstrecken an der Tischkante“ (Endstellung), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0');
 });
 
