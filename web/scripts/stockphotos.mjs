@@ -3,6 +3,7 @@
 //   static/fotos/<key>.webp       die Fotos,
 //   static/fotos/LICENSES.md      Nachweis je Foto (Unsplash-Lizenz, Fotograf, Seite),
 //   src/lib/stockPhotos.data.js     Zuordnung Stelle → Datei und Maße (klein, steckt im Erstaufruf),
+//   src/lib/stockPhotos.login.js    nur das Anmeldefoto (Startseite lädt es sofort),
 //   src/lib/stockPhotos.credits.js  Nachweis und Prüfsumme je Foto (nur Bildnachweise und Tests).
 // Aufruf: node scripts/stockphotos.mjs (Netz nötig). Nie von Hand ändern; tests/unit/stockPhotos.test.js prüft den Stand.
 import { createHash } from 'node:crypto';
@@ -52,6 +53,8 @@ const APP = join(root, 'src/app.html');
 writeFileSync(APP, readFileSync(APP, 'utf8').replace(/\/fotos\/login\.webp\?v=[0-9a-f]+/, out.login.src));
 const HEAD = `// Erzeugt von scripts/stockphotos.mjs aus scripts/stockphotos/selection.json – nicht von Hand ändern.\n`;
 writeFileSync(DATA, HEAD + `export const PHOTOS = ${JSON.stringify(out, null, '\t')};\n`);
+// Anmeldefoto einzeln: die Startseite braucht es sofort (LCP, kein Springen), den Rest lädt sie nach (Bundle-Budget)
+writeFileSync(join(root, 'src/lib/stockPhotos.login.js'), HEAD + `export const LOGIN_PHOTO = ${JSON.stringify(out.login)};\n`);
 writeFileSync(
 	CREDITS,
 	HEAD + `export const PHOTO_LICENSE = ${JSON.stringify(SEL.license)};\n` + `export const PHOTO_CREDITS = ${JSON.stringify(credits, null, '\t')};\n`

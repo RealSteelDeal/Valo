@@ -29,6 +29,7 @@
 	import { liveState } from '$lib/liveGate.js';
 	import { scheduleUploadCheck, deviceEnabled } from '$lib/push';
 	import { readProfile, profileField } from '$lib/profile';
+	import { LOGIN_PHOTO } from '$lib/stockPhotos.login.js';
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
 	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
@@ -609,11 +610,12 @@
 		return { names: all.slice(0, 3), more: Math.max(0, all.length - 3) };
 	};
 
-	// Fotos sind Deko: Modul erst nach dem ersten Rendern laden (Bundle-Budget Erstaufruf); das Anmeldefoto lädt app.html vorab
+	// Fotos sind Deko: Modul erst nach dem ersten Rendern laden (Bundle-Budget Erstaufruf). Das Anmeldefoto steht sofort
+	// (LCP, kein Springen) und lädt über app.html vorab.
+	const loginPhoto = LOGIN_PHOTO;
 	/** @type {typeof import('$lib/stockPhotos') | null} */
 	let photos = $state(null);
 	onMount(() => { import('$lib/stockPhotos').then((m) => (photos = m)); });
-	const loginPhoto = $derived(photos?.placePhoto('login'));
 	$effect(() => { if (photos && todayRoutine) photos.loadSiblings([photos.heroPhoto(todayRoutine.kind, sex, today)]); });
 
 	onMount(() => {

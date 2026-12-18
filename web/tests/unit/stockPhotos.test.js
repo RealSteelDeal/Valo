@@ -103,3 +103,8 @@ test('Anmeldefoto: app.html lädt genau die aktuelle Datei früh (LCP), sonst l�
 	const urls = [...html.matchAll(/'(\/fotos\/[^']+)'/g)].map((m) => m[1]);
 	assert.deepEqual(urls, [PHOTOS.login.src]);
 });
+
+test('Anmeldefoto: eigenes kleines Modul stimmt mit den Fotodaten überein', async () => {
+	const { LOGIN_PHOTO } = await import('../../src/lib/stockPhotos.login.js');
+	assert.deepEqual(LOGIN_PHOTO, PHOTOS.login);
+});
