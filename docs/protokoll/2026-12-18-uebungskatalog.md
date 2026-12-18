@@ -38,3 +38,9 @@ Unabhängiger Prüfer ohne Kenntnis des ersten Durchgangs: 18 Funde (8 mittel, 1
 Bewusst so gelassen: (6) Kachel-Raster und gruppierte Liste tragen `.card`, zählen aber nicht als Inhaltskarten im Sinn von Ebene 1 (3) – es sind Auswahl- bzw. Listenflächen wie die gruppierten Listen der Einstellungen; (14) nach Neuladen in einer Kachel stehen die Kacheln, ein Zurück mehr führt erneut dorthin (flacher Verlaufseintrag, kein Datenverlust); im Übungs-Picker fragt das Formular beim Schließen noch nicht (Rest im Backlog). Zeilen-Name nennt den Verwendungshinweis nicht (steht sichtbar daneben). Kacheln in Schritt 2 von „Neue Übung“ ohne Link (er würde das Formular verlassen); Nachweis unter Einstellungen ▸ Bildnachweise.
 
 iOS: reine Web-Oberfläche im gleichen Build; CSS-Masken mit `-webkit-mask`, `pushState` (SvelteKit shallow routing) und IntersectionObserver laufen in WKWebView. Kein natives Gegenstück nötig.
+
+## Nachtrag: Übungs-Picker (Folge-PR)
+
+Lukas, 18. 12. 2026: „Übungs-Picker gleich mit umstellen“. `ExercisePicker.svelte` (Hinzufügen im Editor und in der Einheit, Tauschen, Ausschließen im Trainingsprofil): Zeile mit `ExerciseThumb` 48 px, Name, Gerät; die drei Chip-Reihen weichen einem Filterknopf wie im Katalog. Die Filterwahl ist eine eigene Ansicht im selben Sheet (Regel „keine gestapelten Sheets“), Titel bleibt, „Zurück zur Liste“ wie bei den Details. L-S06 bleibt: mit Suchtext sucht die Auswahl über alle Arten, die Art steht dann nicht am Knopf, sondern als Abschnitt oben. Meiden/Klären, „Letztes Mal“, „Eigene“ bleiben in der Zeile; Muskeln und Erfassung stehen in den Details (Info-Knopf), nicht mehr in der Zeile. Tests: Helfer `pickerFilter` (`mock-api.js`), angepasst `katalog`, `ui`, `cardio-alt`, `uebungen`, `routine`.
+
+iOS: wie der Katalog, keine nativen Teile.

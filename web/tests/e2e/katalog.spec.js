@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines, startRoutine, goToStep } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, startRoutine, goToStep, pickerFilter } from '../helpers/mock-api.js';
 import { openPlanPreview } from '../helpers/onboarding.js';
 
 // Katalog 3: Gerätefilter im Picker, Ausrüstung im Trainingsprofil, Planvorschlag zuhause.
@@ -100,8 +100,7 @@ test('Picker im Trainingsprofil folgt dem Formular: Zuhause mit Kurzhanteln, noc
 	await page.getByRole('radio', { name: 'Zuhause' }).click();
 	await page.getByRole('group', { name: 'Was hast du zuhause?' }).getByRole('button', { name: 'Kurzhanteln' }).click();
 	const picker = await openPicker(page);
-	const row = picker.getByRole('group', { name: 'Gerät' });
-	await row.getByRole('button', { name: 'Meine Geräte' }).click();
+	await pickerFilter(picker, 'Gerät', 'Meine Geräte');
 	await expect(picker.getByRole('button', { name: /^Hammer-Curls/ })).toBeVisible();
 	await expect(picker.getByRole('button', { name: /^Beinpresse/ })).toHaveCount(0);
 });
@@ -140,11 +139,13 @@ test('Tauschen zuhause mit wenigen Geräten (V19 b): Vorschläge nur ohne Gerät
 	const rows = sug.getByRole('list', { name: 'Vorschläge' }).locator('li.prow');
 	await expect(rows).toHaveCount(3);
 	for (const meta of await rows.locator('.pick small:not(.flag):not(.lastline)').allInnerTexts()) expect(meta).toContain('ohne Gerät');
-	await expect(sug.getByRole('group', { name: 'Gerät' })).toHaveCount(0);
+	await expect(sug.getByRole('button', { name: /Filter ändern$/ })).toHaveCount(0);
 	await sug.getByRole('button', { name: 'Andere Übung suchen' }).click();
 	const picker = page.getByRole('dialog', { name: 'Statt Beinpresse' });
 	await expect(picker.getByRole('searchbox')).toBeVisible();
-	await expect(picker.getByRole('group', { name: 'Gerät' }).getByRole('button', { name: 'Meine Geräte' })).toBeVisible();
+	await picker.getByRole('button', { name: /Filter ändern$/ }).click();
+	await expect(picker.getByRole('radiogroup', { name: 'Gerät' }).getByRole('radio', { name: 'Meine Geräte' })).toBeVisible();
+	await picker.getByRole('button', { name: 'Zurück zur Liste' }).click();
 	// In der Suche bleiben Übungen mit Gerät wählbar (Beinstrecker ist eine Alternative der Beinpresse)
 	await expect(picker.locator('section.psec').first()).toContainText('Beinstrecker an der Maschine');
 	await page.keyboard.press('Escape');
@@ -161,30 +162,33 @@ test('Tauschen zuhause mit wenigen Geräten (V19 b): Vorschläge nur ohne Gerät
 	await expect(lz.locator('[data-swap-none]')).toHaveText('Kein gleichwertiger Ersatz passend zu deinem Plan und deinen Geräten – such dir eine Übung aus.');
 });
 
-test('Picker: Chip-Zeile „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Geräte; Meta-Zeile mit Gerät', async ({ page }) => {
+test('Picker: Filter „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Geräte; Zeile mit Bild und Gerät', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.coach = { v: 1, equipment: 'zuhause', gear: ['kurzhantel'] };
 	await login(page);
 	await openProfile(page);
 	const picker = await openPicker(page);
-	const row = picker.getByRole('group', { name: 'Gerät' });
-	await expect(row.getByRole('button')).toHaveText(['Meine Geräte', 'Ohne Gerät', 'Kurzhantel', 'Kettlebell', 'Band', 'Klimmzugstange', 'Langhantel & SZ', 'Kabelzug', 'Maschine']);
+	await picker.getByRole('button', { name: /Filter ändern$/ }).click();
+	await expect(picker.getByRole('radiogroup', { name: 'Gerät' }).getByRole('radio')).toHaveText(['Alle', 'Meine Geräte', 'Ohne Gerät', 'Kurzhantel', 'Kettlebell', 'Band', 'Klimmzugstange', 'Langhantel & SZ', 'Kabelzug', 'Maschine']);
+	await picker.getByRole('button', { name: 'Zurück zur Liste' }).click();
 	const names = picker.locator('.pick b');
+	await expect(picker.locator('.pick .tl-thumb').first()).toBeVisible();
 
-	await row.getByRole('button', { name: 'Ohne Gerät' }).click();
+	await pickerFilter(picker, 'Gerät', 'Ohne Gerät');
+	await expect(picker.getByRole('button', { name: 'Ohne Gerät: Filter ändern' })).toBeVisible(); // Zustand am Knopf
 	await expect(picker.getByRole('button', { name: /^Liegestütz\b/ }).first()).toBeVisible();
 	await expect(picker.getByRole('button', { name: /^Beinpresse/ })).toHaveCount(0);
 	for (const meta of await picker.locator('.pick small:not(.flag):not(.lastline)').allInnerTexts()) expect(meta).toContain('ohne Gerät');
 
-	await row.getByRole('button', { name: 'Langhantel & SZ' }).click();
+	await pickerFilter(picker, 'Gerät', 'Langhantel & SZ');
 	await expect(names).toHaveCount(17);
-	await expect(picker.getByRole('button', { name: /^Bankdrücken \(Langhantel\)/ })).toContainText('Langhantel · Gewicht × Wdh');
+	await expect(picker.getByRole('button', { name: /^Bankdrücken \(Langhantel\)/ }).locator('small').first()).toHaveText('Langhantel');
 
-	await row.getByRole('button', { name: 'Meine Geräte' }).click();
+	await pickerFilter(picker, 'Gerät', 'Meine Geräte');
 	await expect(picker.getByRole('button', { name: /^Hammer-Curls/ })).toBeVisible();
 	await expect(picker.getByRole('button', { name: /^Bankdrücken \(Kurzhantel\)/ })).toHaveCount(0);
-	// abwählen zeigt wieder alles
-	await row.getByRole('button', { name: 'Meine Geräte' }).click();
+	// „Alle“ zeigt wieder alles
+	await pickerFilter(picker, 'Gerät', 'Alle');
 	await expect(picker.getByRole('button', { name: /^Beinpresse/ })).toBeVisible();
 });
 
@@ -193,12 +197,14 @@ test('Picker im Studio ohne „Meine Geräte“; Bestandskonto: Meiden bei Bankd
 	await login(page);
 	await openProfile(page);
 	const picker = await openPicker(page);
-	await expect(picker.getByRole('group', { name: 'Gerät' }).getByRole('button', { name: 'Meine Geräte' })).toHaveCount(0);
+	await picker.getByRole('button', { name: /Filter ändern$/ }).click();
+	await expect(picker.getByRole('radiogroup', { name: 'Gerät' }).getByRole('radio', { name: 'Meine Geräte' })).toHaveCount(0);
+	await picker.getByRole('button', { name: 'Zurück zur Liste' }).click();
 	await picker.getByRole('searchbox', { name: 'Übung suchen' }).fill('Bankdrücken (Langhantel)');
 	await expect(picker.getByRole('button', { name: /^Bankdrücken \(Langhantel\)/ })).toContainText('Meiden (Schulter)');
 	await picker.getByRole('searchbox', { name: 'Übung suchen' }).fill('Pike');
 	await expect(picker.getByRole('button', { name: /^Pike Push-up/ })).toContainText('Meiden (Schulter)');
-	await expect(picker.getByRole('button', { name: /^Pike Push-up/ })).toContainText('Nur Wiederholungen');
+	await expect(picker.getByRole('button', { name: /^Pike Push-up/ })).toContainText('ohne Gerät'); // Erfassung steht seit 18. 12. 2026 in der Anleitung
 });
 
 test('Picker, neues Konto ohne Einschränkung: keine Markierung an Pike Push-up', async ({ page }) => {

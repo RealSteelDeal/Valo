@@ -428,14 +428,18 @@ for (const width of [390, 360]) {
 		// Schalter (32 px) sitzt in einer 52 px hohen Zeile, die ihn bedient
 		expect(await smallIn(page, 'main button, main input:not(.switch), main a, main summary, main textarea, main label.swrow, .savebar button')).toEqual([]);
 
-		// Picker mit drei Chip-Zeilen (Art, Muskelgruppe, Gerät)
+		// Picker mit Filterknopf und Filter-Ansicht (Art, Muskelgruppe, Gerät)
 		await page.getByRole('button', { name: /^Einzelne Übungen ausschließen/ }).click();
 		const picker = page.getByRole('dialog', { name: 'Übungen ausschließen' });
-		await picker.getByRole('group', { name: 'Gerät' }).getByRole('button', { name: 'Ohne Gerät' }).click();
+		await picker.getByRole('button', { name: /Filter ändern$/ }).click();
+		await still(picker);
+		expect(await smallIn(page, '[role=dialog] .fview button')).toEqual([]);
+		await picker.getByRole('radiogroup', { name: 'Gerät' }).getByRole('radio', { name: 'Ohne Gerät' }).click();
+		await picker.getByRole('button', { name: /Übungen? zeigen$/ }).click();
 		await still(picker);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect((await picker.boundingBox()).width).toBeLessThanOrEqual(width);
-		expect(await smallIn(page, '[role=dialog] .pick, [role=dialog] .info, [role=dialog] .chips button, [role=dialog] .pbar button')).toEqual([]);
+		expect(await smallIn(page, '[role=dialog] .pick, [role=dialog] .info, [role=dialog] .fbtn, [role=dialog] .pbar button')).toEqual([]);
 		await page.keyboard.press('Escape');
 		await expect(picker).toBeHidden();
 

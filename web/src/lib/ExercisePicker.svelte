@@ -4,16 +4,21 @@
 	// Vorschläge `suggestions` unter „Statt <Übung>“, „Andere Übung suchen“ wechselt im selben Sheet zum Katalog mit Alternativen
 	// zuerst; ohne Vorschläge gleich der Katalog; Verschlanken V19 b, N23),
 	// „select“ (Liste auswählen mit Vorauswahl `initial`, auch leer bestätigen; z. B. fehlende Geräte im Trainingsprofil).
-	// Suche über Name, Hinweis, Muskelgruppen und Ausrüstung; Filter nach Art, Muskelgruppe und Gerät; Details im selben Sheet.
+	// Suche über Name, Hinweis, Muskelgruppen und Ausrüstung; Details im selben Sheet. Seit 18. 12. 2026 wie der Katalog
+	// (Plan ▸ Übungen): Zeile mit Bild, Name, Gerät; Art, Muskelgruppe und Gerät hinter dem Knopf „Filter“ (Zustand am Knopf),
+	// die Wahl liegt als eigene Ansicht im selben Sheet (keine gestapelten Sheets).
 	import EmptyState from './EmptyState.svelte';
 	import SearchX from '@lucide/svelte/icons/search-x';
 	import { glowWhen } from './motion.js';
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
 	import ExerciseForm from './ExerciseForm.svelte';
-	import { pickerSections, KIND_FILTERS, isOwn, exerciseMetaParts, noMatchText } from './exercises.js';
+	import { pickerSections, KIND_FILTERS, isOwn, noMatchText } from './exercises.js';
+	import ExerciseThumb from './ExerciseThumb.svelte';
+	import { radioGroup } from './radioGroup.js';
+	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import { MUSCLE_GROUPS } from './muscles.js';
-	import { GEAR_FILTERS, gearAvailable, ownGear, gearOk } from './gear.js';
+	import { GEAR_FILTERS, gearAvailable, ownGear, gearOk, gearShortText } from './gear.js';
 	import { holder } from './gesture.js';
 	import Lock from '@lucide/svelte/icons/lock';
 	import { coach, exerciseFlag } from './coach.js';
@@ -27,7 +32,6 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Search from '@lucide/svelte/icons/search';
 	import Chip from '$lib/Chip.svelte';
-	import X from '@lucide/svelte/icons/x';
 	import House from '@lucide/svelte/icons/house';
 
 	let {
@@ -69,6 +73,7 @@
 	let asSuperset = $state(false);
 	let detail = $state(null);
 	let searching = $state(false); // Modus swap: Katalog statt Vorschläge
+	let filtering = $state(false); // Ansicht „Filter“ im selben Sheet
 	let wasOpen = false;
 
 	// Beim Öffnen frisch anfangen (Suche, Filter, Auswahl).
@@ -81,6 +86,7 @@
 			selected = mode === 'select' ? [...initial] : [];
 			asSuperset = false;
 			detail = null;
+			filtering = false;
 			searching = !suggestions?.list?.length;
 		}
 		wasOpen = open;
@@ -107,12 +113,20 @@
 	const sections = $derived(pickerSections(pool, { query, kind, group, gear, avail, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude, fitTitle: kind && kind === startKind ? 'Passt zum Block' : kindLabel(kind) }));
 	const activeFilters = $derived([MUSCLE_GROUPS.find((g) => g.key === group)?.label, gearFilters.find((f) => f.key === gear)?.label].filter(Boolean));
 	const hasFilter = $derived(!!(group || gear));
+	// Knopf „Filter“ nennt die Wahl; die Art nur ohne Suchtext (mit Suchtext steht sie als Abschnitt oben, L-S06)
+	const filterParts = $derived([!query.trim() && kindLabel(kind), ...activeFilters].filter(Boolean));
+	const shownCount = $derived(sections.reduce((n, sc) => n + sc.items.length, 0));
+	function resetFilter() {
+		group = '';
+		gear = '';
+		kind = '';
+	}
 	const flagsOf = (e) => {
 		const f = exerciseFlag(e, coachV);
 		return f && { avoid: f.tone === 'avoid', text: f.text, title: f.title };
 	};
-	// Teile der Meta-Zeile (gemeinsam mit dem Katalog unter /plan/uebungen, Korrektur B8)
-	const metaParts = exerciseMetaParts;
+	// Zeile wie im Katalog (Korrektur B8, seit 18. 12. 2026): Bild zeigt die Bewegung, darunter nur das Gerät
+	const gearLine = (e) => gearShortText(e);
 
 	function choose(e) {
 		if (!multi) return onpick?.([e.key], {});
@@ -166,6 +180,28 @@
 					</div>
 				</div>
 			{/key}
+		{:else if filtering}
+			<div class="detail fview">
+				<button class="backrow" onclick={() => (filtering = false)}><ChevronLeft aria-hidden="true" />Zurück zur Liste</button>
+				<h3 class="tl-group-label">Art</h3>
+				<div class="fchoices" role="radiogroup" aria-label="Art" use:radioGroup={{ follow: false }}>
+					{#each KIND_FILTERS as f (f.key)}<Chip checked={kind === f.key} glow={false} onclick={() => (kind = f.key)}>{f.key ? f.label : 'Alle'}</Chip>{/each}
+				</div>
+				<h3 class="tl-group-label">Muskelgruppe</h3>
+				<div class="fchoices" role="radiogroup" aria-label="Muskelgruppe" use:radioGroup={{ follow: false }}>
+					<Chip checked={!group} glow={false} onclick={() => (group = '')}>Alle</Chip>
+					{#each MUSCLE_GROUPS as g (g.key)}<Chip checked={group === g.key} glow={false} onclick={() => (group = g.key)}>{g.label}</Chip>{/each}
+				</div>
+				<h3 class="tl-group-label">Gerät</h3>
+				<div class="fchoices" role="radiogroup" aria-label="Gerät" use:radioGroup={{ follow: false }}>
+					<Chip checked={!gear} glow={false} onclick={() => (gear = '')}>Alle</Chip>
+					{#each gearFilters as f (f.key)}<Chip checked={gear === f.key} glow={false} onclick={() => (gear = f.key)}>{f.label}</Chip>{/each}
+				</div>
+				{#if kind || group || gear}<button class="tl-textbtn freset" onclick={resetFilter}>Filter zurücksetzen</button>{/if}
+				<div class="pbar take">
+					<button class="primary" onclick={() => (filtering = false)}>{shownCount === 1 ? '1 Übung zeigen' : `${shownCount} Übungen zeigen`}</button>
+				</div>
+			</div>
 		{:else if suggesting}
 			{@render homeSwitch()}
 			<div class="suggest" data-swap-suggest>
@@ -177,9 +213,10 @@
 					{#each view.suggestions.list as s (s.ex.key)}
 						<li class="prow">
 							<button class="pick" onclick={() => choose(s.ex)}>
+								<ExerciseThumb ex={s.ex} size="sm" />
 								<span class="txt">
 									<b>{s.ex.name}</b>
-									<small>{#each metaParts(s.ex) as m, mi (mi)}{#if mi}{' · '}{/if}<span class="mp">{m}</span>{/each}{#if isOwn(s.ex, uid)}<span class="own">Eigene</span>{/if}</small>
+									{#if gearLine(s.ex) || isOwn(s.ex, uid)}<small>{gearLine(s.ex)}{#if isOwn(s.ex, uid)}<span class="own">Eigene</span>{/if}</small>{/if}
 									{#if lastText?.(s.ex.key)}<small class="lastline">Letztes Mal: {lastText(s.ex.key)}</small>{:else if lastText}<small class="lastline">Neu für dich</small>{/if}
 									{#if s.flag}<small class="flag" title={s.flag.title || s.flag.text}><ShieldQuestionMark aria-hidden="true" /><span>{s.flag.text}</span></small>{/if}
 								</span>
@@ -199,23 +236,7 @@
 			{@render homeSwitch()}
 			<div class="top">
 				<input type="search" bind:value={query} placeholder="Übung suchen" aria-label="Übung suchen" enterkeyhint="search" autocomplete="off" />
-				<!-- L-S06: die vorgewählte Art steht vorn mit ×, daneben „Alle Arten“; ein Tipp löst sie -->
-				<div class="chips" role="group" aria-label="Art">
-					{#if kind}<Chip class="chip kindon" pressed onclick={() => (kind = '')} label="{kindLabel(kind)} – Filter Art entfernen">{kindLabel(kind)}<X class="chipx" aria-hidden="true" /></Chip>{/if}
-					{#each KIND_FILTERS.filter((f) => f.key !== kind) as f (f.key)}
-						<Chip class="chip" pressed={kind === f.key} onclick={() => (kind = f.key)}>{f.label}</Chip>
-					{/each}
-				</div>
-				<div class="chips" role="group" aria-label="Muskelgruppe">
-					{#each MUSCLE_GROUPS as g (g.key)}
-						<Chip class="chip" pressed={group === g.key} onclick={() => (group = group === g.key ? '' : g.key)}>{g.label}</Chip>
-					{/each}
-				</div>
-				<div class="chips" role="group" aria-label="Gerät">
-					{#each gearFilters as f (f.key)}
-						<Chip class="chip" pressed={gear === f.key} onclick={() => (gear = gear === f.key ? '' : f.key)}>{f.label}</Chip>
-					{/each}
-				</div>
+				<button type="button" class="fbtn" class:on={filterParts.length > 0} aria-label="{filterParts.join(' · ') || 'Filter'}: Filter ändern" onclick={() => (filtering = true)}><ListFilter aria-hidden="true" /><span>{filterParts.join(' · ') || 'Filter'}</span></button>
 			</div>
 			{#if view.back}
 				<button class="backto" onclick={() => view.back.onclick()}><Undo2 aria-hidden="true" />Zurück zu {view.back.name}</button>
@@ -233,9 +254,10 @@
 							<li class="prow">
 								<button class="pick" class:sel={n >= 0} aria-pressed={multi ? n >= 0 : undefined} onclick={() => choose(e)}>
 									{#if multi}<span class="mark" aria-hidden="true">{#if n >= 0}<CircleCheck /><b class="ord">{n + 1}</b>{/if}</span>{/if}
+									<ExerciseThumb ex={e} size="sm" />
 									<span class="txt">
 										<b>{e.name}</b>
-										<small>{#each metaParts(e) as m, mi (mi)}{#if mi}{' · '}{/if}<span class="mp">{m}</span>{/each}{#if isOwn(e, uid)}<span class="own">Eigene</span>{/if}</small>
+										{#if gearLine(e) || isOwn(e, uid)}<small>{gearLine(e)}{#if isOwn(e, uid)}<span class="own">Eigene</span>{/if}</small>{/if}
 										{#if lastText?.(e.key)}<small class="lastline">Letztes Mal: {lastText(e.key)}</small>{:else if lastText}<small class="lastline">Neu für dich</small>{/if}
 										{#if fl}<small class="flag" class:avoid={fl.avoid} title={fl.title || fl.text}>{#if fl.avoid}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}<span>{fl.text}</span></small>{/if}
 									</span>
@@ -278,7 +300,6 @@
 	.home > :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.home span { flex: 1; display: grid; min-width: 0; }
 	.home small { font-size: var(--fs-sm); font-weight: 400; color: var(--mute); }
-	.chips :global(.chipx) { width: 14px; height: 14px; margin-left: 4px; }
 	.ssub { margin: 0 0 4px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.nosug { margin: 0 0 8px; line-height: 1.4; }
 	.flag:not(.avoid) :global(svg) { color: var(--info-ink); }
@@ -289,11 +310,17 @@
 	.lockline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--icon); }
 	.lockline a { color: var(--primary-ink); display: inline-flex; align-items: center; min-height: 44px; }
 	:global(.pickersheet) { height: 88dvh; }
-	.top { position: sticky; top: 0; z-index: 1; display: grid; gap: 2px; padding: 4px 0; background: var(--card); }
-	.top input { width: 100%; }
-	.chips { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
-	.chips::-webkit-scrollbar { display: none; }
-	.chips :global(.chip) { flex: none; padding: 0 12px; font-size: var(--fs-md); white-space: nowrap; }
+	.top { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; padding: 4px 0 8px; background: var(--card); }
+	.top input { flex: 1; min-width: 0; }
+	.fbtn { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-h); max-width: 50%; }
+	.fbtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.fbtn.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
+	.fbtn :global(svg) { width: 18px; height: 18px; flex: none; }
+	.fview { gap: 0; }
+	.fview .backrow { margin-bottom: 4px; }
+	.fchoices { display: flex; flex-wrap: wrap; gap: 8px; }
+	.fchoices :global(.tl-chip) { font-size: var(--fs-base); }
+	.freset { justify-self: start; margin-top: 16px; }
 	.backto { justify-content: flex-start; gap: 8px; min-height: 52px; color: var(--info-ink); }
 	.backto :global(svg) { width: 18px; height: 18px; }
 	.psec { display: grid; gap: 4px; }
@@ -310,7 +337,6 @@
 	.txt { display: grid; min-width: 0; gap: 1px; }
 	.txt b { font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
 	.txt small { font-size: var(--fs-sm); color: var(--mute); font-weight: 400; }
-	.mp { white-space: nowrap; }
 	.lastline { color: var(--info-ink) !important; }
 	.flag { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
 	.flag span { min-width: 0; overflow-wrap: anywhere; }

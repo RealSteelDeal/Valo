@@ -973,3 +973,10 @@ export async function startEditing(page) {
 	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
 	await page.getByRole('heading', { level: 1, name: 'Einheit bearbeiten' }).waitFor();
 }
+
+/** Übungs-Picker (seit 18. 12. 2026): Filter über den Knopf „Filter“, Wahl in der Ansicht im selben Sheet, dann zurück zur Liste. */
+export async function pickerFilter(sheet, group, label) {
+	await sheet.getByRole('button', { name: /Filter ändern$/ }).click();
+	await sheet.getByRole('radiogroup', { name: group }).getByRole('radio', { name: label, exact: true }).click();
+	await sheet.getByRole('button', { name: /Übungen? zeigen$/ }).click();
+}

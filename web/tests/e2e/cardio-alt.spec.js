@@ -41,7 +41,7 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await expect(alts).toContainText('Goblet-Squat mit Kurzhantel');
 	await expect(alts).toContainText('Beinstrecker an der Maschine');
 	await expect(alts).toContainText('Neu für dich');
-	await expect(sheet.getByRole('group', { name: 'Art' }).getByRole('button', { name: 'Kraft' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(sheet.getByRole('button', { name: 'Kraft: Filter ändern' })).toBeVisible(); // vorgewählte Art steht am Filterknopf
 	await expect(sheet.locator('section.psec', { hasText: 'Alle A–Z' })).toContainText('Bizeps-Maschine');
 	await sheet.getByRole('button', { name: 'Zurück zu den Vorschlägen' }).click();
 	await sug.getByRole('list', { name: 'Vorschläge' }).locator('button.pick', { hasText: 'Goblet-Squat' }).click();
