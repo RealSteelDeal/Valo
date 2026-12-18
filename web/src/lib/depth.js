@@ -191,7 +191,8 @@ function stage(main, doc) {
 	const old = main.querySelector(':scope > .tl-stage');
 	if (!img?.currentSrc && !img?.src) { old?.remove(); return; }
 	const src = img.currentSrc || img.src;
-	if (old?.dataset.src === src) return;
+	// die Anmeldeseite zeichnet ihre Bühne selbst (gleiches Foto, ohne späte Kopie)
+	if (old && (old.dataset.src === src || old.querySelector('img')?.src === src)) return;
 	old?.remove();
 	const box = doc.createElement('div');
 	box.className = "tl-stage";
