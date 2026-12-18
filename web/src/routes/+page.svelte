@@ -11,6 +11,7 @@
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
+	import { activityLabel } from '$lib/activity';
 	import { signIn, signInWithPasskey } from '$lib/accountApi';
 	import { expiredTitle } from '$lib/account';
 	import { passkeySupported, passkeyError } from '$lib/passkey';
@@ -162,6 +163,7 @@
 	let actQueue = $state(readActivityQueue());
 	let actUploaded = $state(readUploadedActivities());
 	const activities = $derived(buildActivities(statsData, actQueue, recentActivityUploads(actUploaded, statsData?.at)));
+	const actHref = (a) => `/koerper/aktivitaet?${a.pending ? 'pending' : 'id'}=${encodeURIComponent(a.id)}&von=start`;
 	const week = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), now: today, weeks: 1, activities }).at(-1));
 	// Serie mit Pausen (Erfolge EF-1): pausierte Wochen ohne erfülltes Kraft-Soll unterbrechen nicht
 	let prog = $state(progress.get());
@@ -186,7 +188,7 @@
 	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show, fallback: week && (week.kraftSoll || week.soll) ? weekSentence(week) : '' }));
 	// „Zuletzt“: die jüngste Einheit aus Server + Outbox (auch offline und wartend), eine Zeile (V12 b).
 	const last = $derived(entries.at(-1) || null);
-	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today, since }));
+	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today, since, activities }));
 	const todayEntry = $derived(todayState.next?.entry || null);
 	const usedBefore = $derived(entries.some((e) => new Date(e.started) < weekStart(today)));
 	// Abends nach dem geplanten Termin (G-W23): Überzeile „geplant 16:00“ und ein Satz, was jetzt noch geht
@@ -218,7 +220,7 @@
 	const nextUp = $derived(restDay ? nextPlanned({ plan, list: shown, now: today }) : null);
 	// Woche umplanen, jetzt im Tag-Sheet (L-S01/L-T23): ein ausgefallener Termin dieser Woche, der zum Soll zählt (Kraft
 	// und Ausdauer), als Hinweis; das Sheet verschiebt ihn nur für diese Woche bzw. lässt ihn aus (`once`).
-	const caught = $derived(setup || !statsData ? null : catchUp({ entries, plan, list: shown, now: today, since, endurance: true }));
+	const caught = $derived(setup || !statsData ? null : catchUp({ entries, plan, list: shown, now: today, since, endurance: true, activities }));
 	// Ruhetag nach einem ausgefallenen Termin mit dem Vorschlag „heute“: eine Aussage statt drei (Prüfung 14. 12. 2026,
 	// S2/G-W1). Die Karte bietet dann das Nachholen an.
 	const catchToday = $derived(!!caught?.miss.routine && !hasToday && !earlySlot && !pausedHero && caught.options[caught.pick]?.key === dayKey(today));
@@ -233,7 +235,7 @@
 	);
 	// Kopf (L-T18/L-T19/L-T20/L-T75): nie ein Rest mit Zahlen, nur der nächste Termin bzw. „Diese Woche ist alles erledigt.“;
 	// nennt die Karte „Als Nächstes“ den ersten schon, der Kopf den danach (keine zwei „Als Nächstes“).
-	const sub = $derived(setup ? '' : headLine({ entries, plan, list: shown, now: today, since, week, lead: hasToday || earlySlot || (hero && !hero.catchUp) ? 'Danach' : 'Als Nächstes', skip: hero && !hero.catchUp && !nextUp?.entry?.optional ? 1 : 0 }));
+	const sub = $derived(setup ? '' : headLine({ entries, plan, list: shown, now: today, since, week, activities, lead: hasToday || earlySlot || (hero && !hero.catchUp) ? 'Danach' : 'Als Nächstes', skip: hero && !hero.catchUp && !nextUp?.entry?.optional ? 1 : 0 }));
 	// Tag-Sheet (L-S01): Tipp auf einen Tag der Woche, „Umplanen“, „Anderer Tag“ und die Mitteilung „/?umplanen“
 	let dayOpen = $state(null);
 	const ti = $derived((today.getDay() + 6) % 7);
@@ -752,6 +754,20 @@
 					<ul class="done-list">
 						{#each todayState.done as slot (slot.done.id)}
 							{@const e = slot.done}
+							{#if slot.act}
+								<!-- Sonstige Aktivität am selben Tag erledigt den Ausdauer-Termin (Entscheidung 18. 12. 2026) -->
+								<li data-done={doneId(e)} data-act="">
+									<a href={actHref(e)}>
+										<KindIcon kind="ausdauer" size="sm" />
+										<span class="dtx">
+											<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
+											<b>{activityLabel(e.type)}</b>
+											<small><span class="nw">{e.duration}&nbsp;min</span>{' · '}<span class="nw">Anstrengung {e.intensity}</span>{' · '}<span class="nw">sonstige Aktivität</span></small>
+										</span>
+										<ChevronRight class="chev" aria-hidden="true" />
+									</a>
+								</li>
+							{:else}
 							<li data-done={doneId(e)}>
 								<a href={entryHref(e, 'start')}>
 									<KindIcon kind={e.kind} size="sm" />
@@ -763,6 +779,7 @@
 									<ChevronRight class="chev" aria-hidden="true" />
 								</a>
 							</li>
+							{/if}
 						{/each}
 					</ul>
 					{#if againRoutine && !live.s}
@@ -1035,7 +1052,7 @@
 	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 </main>
 
-<DaySheet von="start" open={dayOpen != null} onclose={() => (dayOpen = null)} day={dayOpen} {entries} {plan} list={shown} now={today} {since} running={!!live.s} reminder={readNotify(user?.notify).reminder} onstart={(r) => { dayOpen = null; start(r); }} onsave={saveDayPlan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} />
+<DaySheet von="start" open={dayOpen != null} onclose={() => (dayOpen = null)} day={dayOpen} {entries} {activities} {plan} list={shown} now={today} {since} running={!!live.s} reminder={readNotify(user?.notify).reminder} onstart={(r) => { dayOpen = null; start(r); }} onsave={saveDayPlan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} />
 {#if StartSheet}<StartSheet open={startOpen} list={shown} {plan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} onstart={(r) => start(r)} onfree={startFreeNow} onclose={() => (startOpen = false)} />{/if}
 <UndoToast toast={moveToast.current} onundo={() => moveToast.undo()} />
 

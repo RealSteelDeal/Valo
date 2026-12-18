@@ -33,6 +33,38 @@ func TestAssignSlots(t *testing.T) {
 	}
 }
 
+// Sonstige Aktivität (18. 12. 2026): erledigt einen Ausdauer-Termin nur am selben Tag, nie Kraft, nie nachgeholt;
+// eine Studio-Einheit am selben Tag geht vor, eine nicht zählende (leicht) erledigt nichts.
+func TestAssignSlotsActivity(t *testing.T) {
+	var planned [7][]PlanDay
+	planned[1] = []PlanDay{{Kind: "ausdauer"}}
+	planned[2] = []PlanDay{{Kind: "kraft"}}
+	planned[3] = []PlanDay{{Kind: "ausdauer", Optional: true}}
+	var s [7][]SlotSession
+	s[1] = []SlotSession{{Kind: "ausdauer", Activity: true, Counts: true}}
+	s[2] = []SlotSession{{Kind: "ausdauer", Activity: true, Counts: true}}
+	s[3] = []SlotSession{{Kind: "ausdauer", Activity: true, Counts: true}}
+	if d := AssignSlots(planned, s); !d[1][0] || d[2][0] || !d[3][0] {
+		t.Fatalf("gleicher Tag: %v", d)
+	}
+	s = [7][]SlotSession{}
+	s[2] = []SlotSession{{Kind: "ausdauer", Activity: true, Counts: true}}
+	if d := AssignSlots(planned, s); d[1][0] {
+		t.Fatal("Aktivität holt nach")
+	}
+	s[1] = []SlotSession{{Kind: "ausdauer", Activity: true, Counts: false}}
+	if d := AssignSlots(planned, s); d[1][0] {
+		t.Fatal("leichte Aktivität erledigt")
+	}
+	// Studio-Ausdauer am Mi holt den Di nach, wenn dort keine Aktivität war; mit Aktivität am Di bleibt sie frei
+	s = [7][]SlotSession{}
+	s[1] = []SlotSession{{Kind: "ausdauer", Activity: true, Counts: true}}
+	s[3] = []SlotSession{{Kind: "ausdauer", Counts: true}}
+	if d := AssignSlots(planned, s); !d[1][0] || !d[3][0] {
+		t.Fatalf("Reihenfolge: %v", d)
+	}
+}
+
 func TestPausedWeek(t *testing.T) {
 	raw := []byte(`{"v":1,"pauses":[{"from":"2026-12-07","to":"2026-12-20","at":"x"}]}`)
 	if !PausedWeek(raw, "2026-12-14") || PausedWeek(raw, "2026-12-21") || PausedWeek([]byte(`{"pauses":"x"}`), "2026-12-14") || PausedWeek(nil, "2026-12-14") {
@@ -71,6 +103,29 @@ func TestReminderSlotDone(t *testing.T) {
 		got[o.endpoint] = true
 	}
 	if got["https://push.example/early"] || got["https://push.example/paused"] || !got["https://push.example/short"] || !got["https://push.example/open"] {
+		t.Fatalf("Erinnerungen: %v", got)
+	}
+}
+
+// Lauf draußen am Ausdauer-Tag (18. 12. 2026): keine Erinnerung mehr; eine leichte Aktivität erledigt nichts.
+func TestReminderActivityDone(t *testing.T) {
+	fri16 := time.Date(2026, 12, 11, 16, 0, 0, 0, vienna)
+	s, f := setup(t, fri16)
+	plan := map[string]any{"plan": []map[string]any{{"day": 5, "time": "16:00", "kind": "ausdauer", "optional": false}}}
+	ran := newUser(t, plan, "ran")
+	walked := newUser(t, plan, "walked")
+	morning := time.Date(2026, 12, 11, 7, 0, 0, 0, vienna)
+	save(t, "activities", map[string]any{"user": ran.Id, "client_id": "a1", "type": "laufen", "intensity": "mittel", "duration_min": 30, "started": morning.UTC()})
+	save(t, "activities", map[string]any{"user": walked.Id, "client_id": "a2", "type": "gehen", "intensity": "leicht", "duration_min": 30, "started": morning.UTC()})
+	if err := s.RunScheduled(fri16); err != nil {
+		t.Fatal(err)
+	}
+	s.RunDue(context.Background())
+	got := map[string]bool{}
+	for _, o := range f.out {
+		got[o.endpoint] = true
+	}
+	if got["https://push.example/ran"] || !got["https://push.example/walked"] {
 		t.Fatalf("Erinnerungen: %v", got)
 	}
 }

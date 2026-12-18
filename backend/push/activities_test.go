@@ -144,7 +144,7 @@ func TestActivitiesRules(t *testing.T) {
 // Notizen zu Aktivitäten sind Freitext und gehören nie in Mitteilungen: Push liest weder Notizen noch (bis P4-2)
 // die Collection `activities`.
 func TestPushIgnoresActivityNotes(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "slots.go"} {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -152,9 +152,13 @@ func TestPushIgnoresActivityNotes(t *testing.T) {
 		if strings.Contains(string(src), `"note"`) {
 			t.Errorf("%s enthält \"note\"", f)
 		}
-		// Aktivitäten liest nur der Wochenrückblick (P4-2), und nur Art, Stufe und Dauer.
+		// Aktivitäten liest der Wochenrückblick (P4-2) nur mit Art, Stufe und Dauer, die Erinnerung (Termin erledigt,
+		// 18. 12. 2026) nur mit Art, Stufe und Start.
 		n := strings.Count(string(src), `"activities"`)
-		if f != "scheduled.go" && n > 0 {
+		if f == "slots.go" && (n != 1 || !strings.Contains(string(src), `Select("type", "intensity", "started").From("activities")`)) {
+			t.Errorf("slots.go darf activities nur mit type, intensity und started lesen")
+		}
+		if f != "scheduled.go" && f != "slots.go" && n > 0 {
 			t.Errorf("%s liest activities", f)
 		}
 		if f == "scheduled.go" && (n != 1 || !strings.Contains(string(src), `Select("type", "intensity", "duration_min").From("activities")`)) {

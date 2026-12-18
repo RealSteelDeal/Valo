@@ -59,7 +59,8 @@
 	import TipLine from '$lib/TipLine.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
 	import OverviewSheet from './OverviewSheet.svelte';
-	import { withFreeItems } from '$lib/freeSession.js';
+	import { withFreeItems, freeRoutineBlocks, FREE_BLOCK } from '$lib/freeSession.js';
+	import FreeRoutineSheet from '$lib/FreeRoutineSheet.svelte';
 	import ControlSheet from './ControlSheet.svelte';
 	import MoreSheet from './MoreSheet.svelte';
 	import PlusSheet from './PlusSheet.svelte';
@@ -645,6 +646,15 @@
 		takeOpen = false;
 		takeTick++;
 		showToast(kind === 'copy' ? `Neue Routine „${name}“ angelegt` : `In „${name}“ übernommen`, undo ? () => undo().then(() => takeTick++, () => {}) : undefined);
+	}
+	// „Als Routine speichern?“ nach einer Einheit ohne Routine (18. 12. 2026): Übungen mit Arbeitssätzen
+	const freeBlocks = $derived(s?.ended && plan?.free ? freeRoutineBlocks(blocks.find((b) => b.id === FREE_BLOCK), (it) => setsOf(it).filter(isWork).length) : null);
+	let freeOpen = $state(false);
+	let freeSaved = $state(false);
+	function savedFree({ name, undo }) {
+		freeOpen = false;
+		freeSaved = true;
+		showToast(`Neue Routine „${name}“ angelegt`, () => undo().then(() => (freeSaved = false), () => {}));
 	}
 	let removeFor = $state(null); // { it, name, routines, suggestions, dislike, disliked }
 	const keepRemove = holder();
@@ -2390,6 +2400,13 @@
 					{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{/if}
 				</div>
 			{/if}
+			{#if freeBlocks && !freeSaved}
+				<div class="takeline" data-testid="als-routine">
+					<p>Diese Übungen öfter machen?</p>
+					<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (freeOpen = true)}>Als Routine speichern</button>
+					{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen anlegen geht nur mit Netz.</p>{/if}
+				</div>
+			{/if}
 			<!-- L-G01: Ende einer vergessenen Einheit steht auf der letzten Eingabe und lässt sich ändern -->
 			{#if forgotAt}<p class="endline">Ende {clockText(Date.parse(s.ended))}{' · '}<label class="tl-textbtn">Ändern<input class="endin" type="datetime-local" min={localInput(Date.parse(s.startedAt))} max={localInput(Date.now())} value={localInput(Date.parse(s.ended))} onchange={(e) => setEnd(e.currentTarget.value)} aria-label="Ändern: Ende der Einheit" /></label></p>{/if}
 			{#if pushSetup}<p class="mute">Pausenende auch bei gesperrtem Handy melden? <a class="tl-textbtn" href="/einstellungen#mitteilungen">Mitteilungen einrichten</a></p>{/if}
@@ -2533,6 +2550,7 @@
 	<MoreSheet open={!!moreFor} view={moreView} note={moreView ? notes[moreView.key] : ''} noteLocked={exNotes.locked()} onnote={(t) => moreView && keepNote(moreView.key, t)} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'}
 		pairName={moreView && !s.ended ? pairCandidate(items, moreView)?.name || '' : ''} paired={!!(moreView?.paired || moreView?.pairedWith)} canDrop={!!moreView && canDrop(moreView)} prepWarn={moreView && prepItem(moreView) ? prepWarnText(moreView) : ''}
 		onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} ongear={() => { gearFor = moreView; moreFor = null; }} onpair={() => pairNext(moreView)} onunpair={() => unpair(moreView)} ondrop={() => dropItem(moreView)} onremove={moreView && (moreView.swappedFrom ?? moreView).key && !moreView.added ? () => openRemove(moreView) : undefined} onclose={() => (moreFor = null)} />
+	<FreeRoutineSheet open={freeOpen} blocks={freeBlocks} started={s.startedAt} templates={catalog.templates} exercises={catalog.exercises} ondone={savedFree} onclose={() => (freeOpen = false)} />
 	<RoutineTakeSheet open={takeOpen} routine={takeRoutine} edits={takeEdits} templates={catalog.templates} exercises={catalog.exercises} ondone={tookRoutine} onclose={() => (takeOpen = false)} />
 	<RemoveSheet open={!!removeFor} view={removeView} busy={removeBusy} error={removeErr} onsave={saveRemove} onclose={() => (removeFor = null)} />
 	<!-- L-E09: Tausch nach dem ersten Satz – erfasste Sätze bleiben bei der alten Übung -->

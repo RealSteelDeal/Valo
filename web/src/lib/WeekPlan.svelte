@@ -11,9 +11,9 @@
 	import Check from '@lucide/svelte/icons/check';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 
-	let { plan = [], list = [], entries = [], since = null, reminder = true, running = false, onstart, onsave, minutes = null, now = new Date() } = $props();
+	let { plan = [], list = [], entries = [], activities = [], since = null, reminder = true, running = false, onstart, onsave, minutes = null, now = new Date() } = $props();
 
-	const days = $derived(weekDays({ entries, plan, list, now, since }));
+	const days = $derived(weekDays({ entries, plan, list, now, since, activities }));
 	let open = $state(null);
 
 	const nameOf = (x) => (x.slot?.routine?.name || (x.planned === 'kraft' ? 'Kraft' : 'Ausdauer'));
@@ -43,7 +43,7 @@
 	</ul>
 </div>
 
-<DaySheet von="plan" open={open != null} onclose={() => (open = null)} day={open} {entries} {plan} {list} {now} {since} {running} {reminder} {onstart} {onsave} {minutes} />
+<DaySheet von="plan" open={open != null} onclose={() => (open = null)} day={open} {entries} {activities} {plan} {list} {now} {since} {running} {reminder} {onstart} {onsave} {minutes} />
 
 <style>
 	.week { padding: 6px 4px; overflow: hidden; }

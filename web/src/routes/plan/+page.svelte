@@ -19,7 +19,8 @@
 	import { goalLog, goalFromPlan, goalSince, adoptPlanGoal, goalOf } from '$lib/goal';
 	import { routineStats, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, archiveRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { starterAB, DAY_TEMPLATES } from '$lib/suggest';
-	import { knownEntries, cachedStatsData, whoNote, weekSummary } from '$lib/stats';
+	import { knownEntries, cachedStatsData, whoNote, weekSummary, buildActivities } from '$lib/stats';
+	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { move } from '$lib/reorder';
 	import { changePlan as savePlanChange, removeRoutine, removeQuestion } from '$lib/planActions';
 	import { adoptStandardPlan } from '$lib/onboard';
@@ -171,6 +172,8 @@
 	}
 	// Termin-Modell der Woche: Einheiten aus dem Auswertungsstand und der Outbox, Tage vor der Kontoerstellung ohne Termin
 	const weekEntries = $derived(knownEntries(cachedStatsData(), catalog));
+	// Sonstige Aktivitäten erledigen einen Ausdauer-Termin am selben Tag (weekSlots)
+	const weekActivities = $derived(buildActivities(cachedStatsData(), readActivityQueue(), recentActivityUploads(readUploadedActivities(), cachedStatsData()?.at)));
 	// L-S07 B: Vorwoche verpasst (Kraft-Soll nicht erreicht) → „Pause einlegen“ bietet einmal „Letzte Woche“
 	const lastMissed = $derived.by(() => {
 		if (!pauseOpen) return false;
@@ -511,7 +514,7 @@
 	<div class="tl-cols"><div class="tl-col">
 	<section aria-labelledby="week-h">
 		<SectionTitle icon={CalendarDays} title="Diese Woche" id="week-h" />
-		<WeekPlan {plan} {list} entries={weekEntries} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onstart={(r) => startRoutine(r)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
+		<WeekPlan {plan} {list} entries={weekEntries} activities={weekActivities} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onstart={(r) => startRoutine(r)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
 				<!-- WHO-Satz als Blase hinter „i“ (L-S01/Ebene 1 (4)): die Zeile nennt nur das Soll -->
