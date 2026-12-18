@@ -23,7 +23,7 @@ Seiten unter `web/src/routes`, **alle zugeordnet**: mit Tiefe, Eingang und Scrol
 | `app.css` | Licht am `body`, Verlauf auf Karten/Akkordeons/Kennzahlen, Schatten der Heute-Karte, `.tl-stage`, Milchglas der Mini-Leiste | kein Hex (`oklch(0 0 0)` in der Maske), `bausteine.test` |
 | `TabBar.svelte` | `saturate(1.6)` im Blur | Desktop-Navigation bleibt fest |
 | `depth.js` (neu) | Geltungsbereich, Eingang B, Scrollen 3, Parallaxe, Kopf, Bühne, Zeichnen/Zählen in Verlauf (auch beim Aufklappen) | `depth.test.js`, `depth.spec.js`; Animations-IDs `depth-*` (nicht `tl-*`, sonst hält `storageInfo.test` sie für Speicher) |
-| Layout | `attachDepth` in `afterNavigate` (nachgeladen per `import()`, nicht im Erstaufruf: 394,9 von 395 kB), Abbau beim Seitenwechsel | `motion.spec`, `ersterblick`, `ui.spec` |
+| Layout | `attachDepth` in `afterNavigate` (nachgeladen per `import()`, nicht im Erstaufruf: nach Merge mit main 396,1 von 400 kB), Abbau beim Seitenwechsel | `motion.spec`, `ersterblick`, `ui.spec` |
 | Stockfotos (PR 187, offen) | Bühne und Parallaxe greifen über `.hero-photo img`, `.tl-hero img`, `.login-photo`: ohne Foto passiert nichts | nach dem Merge von PR 187 einmal ansehen |
 | Countdown-Thread | `motion.js` unverändert; keine Überschneidung mit Funken/Konfetti | – |
 
