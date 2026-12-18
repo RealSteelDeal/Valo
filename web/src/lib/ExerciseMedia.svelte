@@ -1,15 +1,15 @@
 <script>
 	import { radioGroup } from './radioGroup.js';
 	// Übungsbild in der Übungshilfe (Hilfe-Sheet, Picker-Details): Strichzeichnung in der Textfarbe der App (SVG inline,
-	// currentColor). Bildfolgen laufen von selbst in Schleife, 1 s je Stellung, harter Wechsel wie ein GIF (L-E36,
-	// Nutzerentscheidung 16. 12. 2026; vorher nur von Hand). Anhalten mit 1 Tipp auf Bild, Knopf oder Ziffer; bei
+	// currentColor). Bildfolgen laufen von selbst hin und zurück, 0,6 s je Stellung, weich überblendet (Lukas 18. 12. 2026,
+	// Variante B; L-E36 vom 16. 12. lief 1 s im Kreis mit hartem Wechsel). Anhalten mit 1 Tipp auf Bild, Knopf oder Ziffer; bei
 	// „Bewegung reduzieren“ steht Bild 1 mit „Abspielen“; im Hintergrund bzw. außer Sicht ruht die Schleife (WCAG 2.2.2).
 	// Bei Cardio-Übungen je Gerät (Chips unter dem Bild mit sichtbarer Beschriftung „Gerät im Bild“). Darunter Hinweis
 	// bei ähnlicher Ausführung, Kurz-Nachweis der Folge (wechselt nicht je Bild) und der Nachweis zum Aufklappen. In der
 	// Einheit ohne Link (ein Seitenwechsel würde sie verlassen), sonst Link „Alle Bildnachweise“ zur Karte der Übung (L-E35).
 	// Ohne Bild bei globalen Übungen ein neutraler Platzhalter mit dem Symbol des Musters; eigene Übungen ohne Fläche.
 	import { onMount } from 'svelte';
-	import { mediaChoices, initialChoice, mediaUrl, sequenceCreditLine, frameCredit, altText, loadSvg, cachedSvg, loadProblem, FRAME_MS, nextFrame } from './media.js';
+	import { mediaChoices, initialChoice, mediaUrl, sequenceCreditLine, frameCredit, altText, loadSvg, cachedSvg, loadProblem, FRAME_MS, FADE_MS, bounceFrame } from './media.js';
 	import { reducedMotion } from './motion.js';
 	import { patternOf } from './exercises.js';
 	import Segment from './Segment.svelte';
@@ -71,7 +71,8 @@
 		return () => { alive = false; };
 	});
 	// Bildfolge (L-E36): alle Bilder der Folge beim Öffnen laden (wie beim Durchtippen, kein Vorab-Cache), erst dann
-	// läuft die Schleife, damit kein Wechsel auf ein noch leeres Bild fällt.
+	// läuft die Schleife, damit kein Wechsel auf ein noch leeres Bild fällt. Geladen liegen alle Bilder übereinander und
+	// wechseln über die Deckkraft (weich überblendet).
 	const frameCount = $derived(item ? item.frames.length : 0);
 	let ready = $state(false);
 	$effect(() => {
@@ -82,6 +83,8 @@
 		if (urls.length > 1 && !ready) Promise.all(urls.map((u) => loadSvg(u))).then(() => { if (alive) ready = true; }).catch(() => {});
 		return () => { alive = false; };
 	});
+	const layers = $derived(ready && item ? item.frames.map((f) => cachedSvg(mediaUrl(f))) : null);
+	let dir = 1;
 	let playing = $state(false);
 	let shown = $state(true); // Seite sichtbar und Bild im Blick
 	let pageVisible = true;
@@ -92,14 +95,16 @@
 	$effect(() => {
 		if (!looping) return;
 		const n = frameCount;
-		const id = setInterval(() => { frameKey = nextFrame(frameKey, n); }, FRAME_MS);
+		const id = setInterval(() => { [frameKey, dir] = bounceFrame(frameKey, n, dir); }, FRAME_MS);
 		return () => clearInterval(id);
 	});
 	// Nachweis aufgeklappt: anhalten, damit die Angaben zum gezeigten Bild stehen bleiben
 	$effect(() => { if (credOpen) playing = false; });
 	let linkAll = $state(false);
+	let still = $state(false);
 	onMount(() => {
-		playing = !reducedMotion();
+		still = reducedMotion();
+		playing = !still;
 		linkAll = location.pathname.replace(/\/+$/, '') !== '/einheit';
 		const update = () => { shown = pageVisible && inView; };
 		const onVis = () => { pageVisible = document.visibilityState !== 'hidden'; update(); };
@@ -121,6 +126,7 @@
 	function pickChoice(id) {
 		picked = id;
 		frameKey = 0;
+		dir = 1;
 	}
 	const pause = () => { playing = false; };
 	function toggle() {
@@ -140,8 +146,15 @@
 			<!-- Tipp auf das Bild hält an (L-E36); per Tastatur über den Knopf „Anhalten“ daneben -->
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 			<div class="stage" role="img" aria-label={altText(choice.id === 'own' ? ex.name : choice.label, item, frame)} aria-busy={!svg} onclick={pause}>
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -- eigene SVG-Datei, über safeSvg (media.js) geprüft -->
-				{#if svg}{@html svg}{/if}
+				{#if layers && layers.length === frameCount && layers.every(Boolean)}
+					{#each layers as l, i (i)}
+						<!-- eslint-disable-next-line svelte/no-at-html-tags -- eigene SVG-Datei, über safeSvg (media.js) geprüft -->
+						<div class="layer" class:on={i === Math.min(frameKey, frameCount - 1)} class:still style:--fade="{FADE_MS}ms">{@html l}</div>
+					{/each}
+				{:else if svg}
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- eigene SVG-Datei, über safeSvg (media.js) geprüft -->
+					{@html svg}
+				{/if}
 			</div>
 		{/if}
 		{#if frameOptions.length > 1 && !failed}
@@ -198,6 +211,11 @@
 	.media { margin: 0 0 4px; display: grid; gap: 8px; }
 	.stage { display: grid; place-items: center; height: min(60vw, 260px); background: var(--muted); color: var(--foreground); border-radius: var(--radius-control); padding: 8px; overflow: hidden; }
 	.stage :global(svg) { width: 100%; height: 100%; display: block; }
+	/* Bildfolge: alle Bilder in derselben Zelle, nur das aktuelle deckend; bei „Bewegung reduzieren“ ohne Überblenden */
+	.stage { position: relative; }
+	.layer { position: absolute; inset: 8px; opacity: 0; transition: opacity var(--fade) ease-in-out; }
+	.layer.on { opacity: 1; }
+	.layer.still { transition: none; }
 	/* Ohne Bild so niedrig wie der Platzhalter, damit Ausführung und Hinweise im ersten Blick bleiben. */
 	.stage.off { height: auto; min-height: 96px; }
 	.off p { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); text-align: center; }

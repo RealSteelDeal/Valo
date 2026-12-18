@@ -23,7 +23,7 @@
 	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
-	import { ACTIVITIES, activityLabel, activityFields, detailLabel, DETAIL_FIELDS } from '$lib/cardio';
+	import { ACTIVITIES, activityLabel, editFields, detailLabel, DETAIL_FIELDS } from '$lib/cardio';
 	import { isBriskCardio } from '$lib/brisk';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import { rpeLabel } from '$lib/metrics';
@@ -1051,7 +1051,7 @@
 		<section class="card ex">
 			{#each form.cardio as c, i (i)}
 				{@const type = cardioType(c)}
-				{@const fields = activityFields(c.device).filter((f) => f !== 'avg_hr')}
+				{@const fields = editFields(c.device, c)}
 				<div class="cardio" data-edit="cardio:{i}" class:dropping={mode === 'new' && cardioEmpty(c)}>
 					<Segment class="seg4" size="sm" cols={3} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
 					<!-- Natives Auswahlfeld (kompakt, 8 Werte plus Altwerte); das Piktogramm der gewählten Aktivität steht davor -->

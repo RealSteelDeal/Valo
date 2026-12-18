@@ -26,7 +26,7 @@
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush, pushSupport, deviceEnabled, permission, enablePush } from '$lib/push';
 	import { restTitle, timerMessage } from '$lib/notifyText.js';
 	import Message from '$lib/Message.svelte';
-	import { activitiesFor, activityFields, cardFields, splitFields, cardioDetails, detailLabel, lastSuggestion, applySuggestion, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
+	import { activitiesFor, activityFields, editFields, splitFields, lastWhen, cardioDetails, detailLabel, lastSuggestion, applySuggestion, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
 	import { cardioParts, partsOf, findCardioRecords, lastCardioValues } from '$lib/cardioStats';
 	import { cardioFeedback, todayNudge } from '$lib/cardioFeedback';
 	import { rpeLabel } from '$lib/metrics';
@@ -94,6 +94,8 @@
 	import Info from '@lucide/svelte/icons/info';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import Target from '@lucide/svelte/icons/target';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import History from '@lucide/svelte/icons/history';
 	import Check from '@lucide/svelte/icons/check';
 	import Heart from '@lucide/svelte/icons/heart';
 	import HeartOff from '@lucide/svelte/icons/heart-off';
@@ -237,8 +239,6 @@
 		applySuggestion(p, sug);
 		persist();
 	}
-	// Teil schon gelaufen (Timer gestartet bzw. Zeit verbraucht): dann fragt die Karte auch die Ergebnisse vom Display
-	const ranTimer = (it) => { const t = s.timers[it.id]; return !!s.checks[it.id] || (!!t && (!!t.since || t.left < secOf(it))); };
 	const recentCache = $derived.by(() => (pastEntries, new Map()));
 	function recentOf(key) {
 		if (!recentCache.has(key)) recentCache.set(key, recentWorkSets(pastEntries, key));
@@ -938,6 +938,9 @@
 	const presetOf = (blockId) => blocks.find((b) => b.id === blockId)?.cardio?.activity || '';
 	const outdoorItem = (it) => it.type === 'timer' && isOutdoor(it.cardio?.activity);
 	const cardName = (it) => (outdoorItem(it) ? activityLabel(s.fin.parts?.[it.id]?.device || it.cardio.activity) : it.name);
+	// Cardio-Karte mit gewähltem Gerät: das Gerät ist der Titel (18. 12. 2026), der Blockname steht schon darüber
+	const devOf = (it) => (it.type === 'timer' ? s.fin.parts?.[it.id]?.device || '' : '');
+	const cardTitle = (it) => (devOf(it) ? activityLabel(devOf(it)) || cardName(it) : cardName(it));
 	// L-E30: Steht der Titel schon am Anfang des Kartennamens, zeigt die Karte nur den Zusatz („enger neutraler Griff“)
 	function cardSuffix(it) {
 		const n = cardName(it), t = cur && !cur.group ? titleOf(cur) : '';
@@ -1988,6 +1991,18 @@
 	});
 </script>
 
+<!-- Werte vom letzten Mal am selben Gerät (18. 12. 2026): eigene Fläche über den Feldern, oben Datum und „Übernehmen“,
+     darunter die Werte; bricht so auch bei 360 px nicht um. Nichts wird still übernommen. -->
+{#snippet lastBox(p, sug, label, id)}
+	<div class="lastbox" data-last={id}>
+		<div class="lb-top">
+			<span class="lb-when"><History aria-hidden="true" />{lastWhen(sug.date)}</span>
+			<button class="tl-textbtn" aria-label="Übernehmen: Werte von zuletzt, {label}" onclick={() => takeSuggestion(p, sug)}>Übernehmen</button>
+		</div>
+		<b class="lb-vals">{sug.text}</b>
+	</div>
+{/snippet}
+
 <svelte:head><title>{summary ? 'Einheit gespeichert' : plan?.name || 'Einheit'} · {APP_NAME}</title></svelte:head>
 
 {#if summary}
@@ -2054,9 +2069,18 @@
 					<article class="it" class:ok={isDone(it)} class:sc={isSets} class:dropped={dropped(it)} data-g={it.group} data-type={it.type}>
 						<div class="head">
 							{#if it.group && cur.group}<span class="tag"><span class="sr-only">Supersatz{' '}</span>{it.group}</span>{/if}
+							<!-- Cardio-Karte: Bild des Geräts links statt eines Symbols (18. 12. 2026), „Ändern“ rechts -->
+							{#if it.type === 'timer' && devOf(it)}
+								<!-- Vorschaubild des gewählten Geräts ist zugleich der Hilfe-Knopf (mit Bild: Hilfe mit diesem Gerät, großes Bild,
+								     Nachweis). Ohne Knopf nur bei Blöcken mit Draußen-Vorgabe, wie bisher; ein im Studio-Block gewähltes Gerät ohne
+								     Bild (draußen, Altwert „gemischt“) öffnet die Hilfe des Blocks ohne Gerät. -->
+								{@const dev = s.fin.parts[it.id].device}
+								{@const withImage = !!activityThumb(dev)}
+								<ActivityThumb key={dev} label={activityLabel(dev)} help="Hilfe zu {it.name}" onopen={withImage || !outdoorItem(it) ? () => openHelp(it, ex, withImage ? dev : '') : null} />
+							{/if}
 							<div class="ttl2">
 								<!-- Einzelübung: der Name steht schon als Titel darüber, auf der Karte nur für Screenreader (E12) -->
-								<h3 class:sr-only={!cur.group && cur.items.length === 1 && cardName(it) === titleOf(cur)}>{#if cardSuffix(it)}<span class="sr-only">{titleOf(cur)}{', '}</span>{cardSuffix(it)}{:else}{cardName(it)}{/if}</h3>
+								<h3 class:sr-only={!cur.group && cur.items.length === 1 && cardTitle(it) === titleOf(cur)}>{#if cardSuffix(it)}<span class="sr-only">{titleOf(cur)}{', '}</span>{cardSuffix(it)}{:else}{cardTitle(it)}{/if}</h3>
 								{#if it.swappedFrom}<p class="swapped"><ArrowLeftRight aria-hidden="true" /> statt {it.swappedFrom.name}</p>{/if}
 								{#if isSets}
 									<p class="plan">{#if it.tracking === 'assisted'}Gegengewicht{' · '}{/if}{targetText(it.sets, it.reps, it.tracking)}{#if hintParts.sides.has(it.name)}{' je Seite'}{/if}{#if next}{' · '}dann direkt {next.name.split(',')[0]}{:else if it.rest}{' · '}danach {pauseLabel(it.rest).replace(" ", " ")} Pause{/if}{#if flag}{' '}<!-- Meiden/Klären als Markierung unter dem Namen, nie in der Hinweiszeile (N18): die Reserve-Frage verdrängt sie nie.
@@ -2069,14 +2093,10 @@
 									<p class="plan"><b class="omit">nicht gemacht</b></p>
 								{/if}
 							</div>
-							{#if it.type === 'timer' && s.fin.parts?.[it.id]?.device}
-								<!-- Vorschaubild des gewählten Geräts ist zugleich der Hilfe-Knopf (mit Bild: Hilfe mit diesem Gerät, großes Bild,
-								     Nachweis). Ohne Knopf nur bei Blöcken mit Draußen-Vorgabe, wie bisher; ein im Studio-Block gewähltes Gerät ohne
-								     Bild (draußen, Altwert „gemischt“) öffnet die Hilfe des Blocks ohne Gerät. -->
-								{@const dev = s.fin.parts[it.id].device}
-								{@const withImage = !!activityThumb(dev)}
-								<ActivityThumb key={dev} label={activityLabel(dev)} help="Hilfe zu {it.name}" onopen={withImage || !outdoorItem(it) ? () => openHelp(it, ex, withImage ? dev : '') : null} />
-							{:else if it.type === 'timer' && !outdoorItem(it)}<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => openHelp(it, ex)}><Info /></button>{/if}
+							{#if it.type === 'timer' && devOf(it) && !actsOpen[it.id]}
+								{@const p = s.fin.parts[it.id]}
+								<button class="tl-textbtn devchange" aria-expanded="false" aria-label="{outdoorItem(it) ? 'Aktivität ändern' : 'Ändern'}: Aktivität {sectionLabel(it.id)}, {activityLabel(p.device)}" onclick={() => (actsOpen[it.id] = true)}>{outdoorItem(it) ? 'Aktivität ändern' : 'Ändern'}</button>
+							{:else if it.type === 'timer' && !outdoorItem(it) && !devOf(it)}<button class="info" aria-label="Hilfe zu {it.name}" onclick={() => openHelp(it, ex)}><Info /></button>{/if}
 							<!-- L-E09: Tauschen bis zum letzten Satz; nach Satz 1 übernimmt die neue Übung die offenen Sätze -->
 							{#if isSets && !isDone(it)}
 								<button class="info swapbtn" aria-label="Alternative für {it.name}" onclick={() => openSwap(it)}><ArrowLeftRight /></button>
@@ -2233,15 +2253,7 @@
 										<button class="tl-textbtn" aria-expanded="false" aria-label="Gerät wählen: {label}" onclick={() => (actsOpen[it.id] = true)}>Gerät wählen</button>
 									</div>
 								{:else if p.device && !actsOpen[it.id]}
-									<!-- Aktivität steht schon fest (Vorgabe bzw. zuletzt gewählt): eine Zeile statt acht Knöpfe (E8) -->
-									<!-- Bei Draußen-Vorgabe trägt schon der Kartentitel die Aktivität: dann kein zweites Mal (keine Dublette) -->
-									<div class="actline">
-										{#if outdoorItem(it)}<span></span>{:else}
-											<ActivityIcon key={p.device} />
-											<span>{activityLabel(p.device)}</span>
-										{/if}
-										<button class="tl-textbtn" aria-expanded="false" aria-label="{outdoorItem(it) ? 'Aktivität ändern' : 'Ändern'}: Aktivität {label}, {activityLabel(p.device)}" onclick={() => (actsOpen[it.id] = true)}>{outdoorItem(it) ? 'Aktivität ändern' : 'Ändern'}</button>
-									</div>
+									<!-- Gerät steht fest (Vorgabe bzw. zuletzt gewählt): Titel und „Ändern“ stehen im Kopf der Karte (E8, 18. 12. 2026) -->
 								{:else}
 									<div class="acts" role="radiogroup" use:radioGroup aria-label="Aktivität {label}">
 										{#each activitiesFor(it.cardio?.activity) as a (a.key)}
@@ -2250,34 +2262,27 @@
 									</div>
 								{/if}
 								{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
-								{@const cf = cardFields(p.device, p, ranTimer(it))}
+								{@const cf = activityFields(p.device)}
 								{@const goal = s.checks[it.id] ? '' : goalFor(it, p)}
 								{#if goal}<p class="goalline" data-goal={it.id}><Target aria-hidden="true" /><span>Ziel heute: {goal}</span></p>{/if}
-								<!-- L-E03: Ø Puls gleich am Gerät, ab Start des Timers; bei „Zeit um“ hervorgehoben -->
-								{#if ranTimer(it)}
-									<div class="hrfield" class:due={overSec(it) >= 1 || !!s.checks[it.id]}>
-										{#if overSec(it) >= 1}<p class="hintline">Jetzt Werte vom Gerät ablesen</p>{/if}
-										<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="vom Gerät" /><span class="mute">/min</span></label>
-									</div>
-								{/if}
-								{#if cf.length}
+								{#if p.device}
 									{@const sug = timer(it).since ? null : suggestionFor(p, cf)}
-									{#if sug}
-										<p class="lastline" data-last={it.id}><span>Zuletzt: {sug.text}</span><button class="tl-textbtn" aria-label="Übernehmen: Werte von zuletzt, {label}" onclick={() => takeSuggestion(p, sug)}>Übernehmen</button></p>
-									{/if}
-									<!-- L-E18: nach dem Start Ø Puls und die zwei zuletzt genutzten Werte, der Rest hinter „Weitere Werte (n)“ -->
-									{@const split = ranTimer(it) ? splitFields(cf, p, lastValuesOf(p.device)) : { shown: cf, more: [] }}
-									{@const showMore = !!moreOpen[it.id] || !split.more.length}
-									<div class="nums" id="nums-{it.id}">
-										{#each showMore ? cf : split.shown as f (f)}
-											<label>{detailLabel(f, p.device)} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{detailLabel(f, p.device)} {label}" /></label>
+									{#if sug}{@render lastBox(p, sug, label, it.id)}{/if}
+									{#if overSec(it) >= 1}<p class="hintline">Jetzt Werte vom Gerät ablesen</p>{/if}
+									<!-- 18. 12. 2026: immer Ø Puls und die zwei Hauptwerte des Geräts, die drei weiteren hinter „Weitere Werte (3)“ -->
+									{@const split = splitFields(p.device, p, !!moreOpen[it.id])}
+									<div class="nums vals" id="nums-{it.id}">
+										<label class:due={overSec(it) >= 1 || !!s.checks[it.id]}><span>Ø Puls</span><input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="/min" /></label>
+										{#each split.shown as f (f)}
+											<label><span>{detailLabel(f, p.device)}</span><input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{detailLabel(f, p.device)} {label}" /></label>
 										{/each}
 									</div>
-									{#if split.more.length && !moreOpen[it.id]}
-										<button class="tl-textbtn morevals" aria-expanded="false" aria-controls="nums-{it.id}" aria-label="Weitere Werte ({split.more.length}): {label}" onclick={() => (moreOpen[it.id] = true)}>Weitere Werte ({split.more.length})</button>
+									{#if split.more.length}
+										<button class="tl-textbtn morevals" aria-expanded="false" aria-controls="nums-{it.id}" aria-label="Weitere Werte ({split.more.length}): {label}" onclick={() => (moreOpen[it.id] = true)}><ChevronDown aria-hidden="true" />Weitere Werte ({split.more.length})</button>
 									{/if}
 									{@const hf = zone2Block(it) ? briskHintField(p.device) : null}
-									{#if hf && cf.includes(hf) && BRISK_MEASURE[p.device].every((f) => !Number(p[f]))}<p class="hintline" data-brisk-hint={it.id}>{briskHint(p.device)}</p>{/if}
+									<!-- Der Messwert für „doppelt“ steht bei Rad, Rudern und Crosstrainer unter „Weitere Werte“: der Hinweis klappt sie auf -->
+									{#if hf && cf.includes(hf) && BRISK_MEASURE[p.device].every((f) => !Number(p[f]))}<p class="hintline brisk" data-brisk-hint={it.id}><span>{briskHint(p.device)}</span>{#if split.more.includes(hf)}<button class="tl-textbtn" aria-label="{detailLabel(hf, p.device)} eintragen: {label}" onclick={() => (moreOpen[it.id] = true)}>{detailLabel(hf, p.device)} eintragen</button>{/if}</p>{/if}
 								{/if}
 							{/if}
 							{@const left = timerLeft(timer(it), now)}
@@ -2441,15 +2446,13 @@
 										{/each}
 									</div>
 									{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
+									{#each [suggestionFor(p)].filter(Boolean) as fsug (fsug.text)}{@render lastBox(p, fsug, label, id)}{/each}
 									<div class="nums">
 										<label>Minuten <input inputmode="decimal" placeholder={String(partAuto(id))} bind:value={p.minutes} onchange={persist} aria-label={minLabel(x)} /></label>
-										{#each activityFields(p.device) as f (f)}
+										{#each editFields(p.device, p) as f (f)}
 											<label>{detailLabel(f, p.device)} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{detailLabel(f, p.device)} {label}" /></label>
 										{/each}
 									</div>
-									{#each [suggestionFor(p)].filter(Boolean) as fsug (fsug.text)}
-										<p class="lastline" data-last={id}><span>Zuletzt: {fsug.text}</span><button class="tl-textbtn" aria-label="Übernehmen: Werte von zuletzt, {label}" onclick={() => takeSuggestion(p, fsug)}>Übernehmen</button></p>
-									{/each}
 									{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="Gerät entfernen: {label}">Gerät entfernen</button>{/if}
 								</div>
 							</Disclosure>
@@ -2804,6 +2807,7 @@
 	.it.ok h3 { color: var(--mute); }
 	.head { display: flex; align-items: flex-start; gap: 12px; }
 	.ttl2 { flex: 1; min-width: 0; }
+	.it[data-type='timer'] .head { align-items: center; }
 	.badge { display: inline-block; font: 700 var(--fs-xs) var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
 	.it h3 { font-size: var(--fs-xl); line-height: 1.3; margin: 0; }
 	.plan { margin: 2px 0 0; font-size: var(--fs-md); color: var(--mute); }
@@ -2841,10 +2845,6 @@
 	.acts button span { min-width: 0; line-height: 1.15; text-wrap: balance; }
 	.acts button[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.hintline { margin: 0; font-size: var(--fs-sm); color: var(--mute); }
-	.hrfield { display: grid; gap: 4px; margin: 6px 0; }
-	.hrfield label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); }
-	.hrfield input { width: 8em; /* Platzhalter „vom Gerät“ ganz lesbar */ min-height: var(--control-h); }
-	.hrfield.due input { border-color: var(--primary); border-width: 2px; }
 	.loadlbl { margin: 0 0 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--mute); }
 	.endline { margin: 0; }
 	.endline label { position: relative; display: inline-flex; align-items: center; min-height: 44px; }
@@ -2853,8 +2853,19 @@
 	.timeup { margin: 0 0 8px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font-weight: 700; font-size: var(--fs-lg); }
 	.timeup::first-line { text-transform: uppercase; }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
-	.lastline { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 0; font-size: var(--fs-sm); color: var(--mute); }
-	.lastline span { min-width: 0; }
+	/* Cardio-Werte (18. 12. 2026): drei Spalten (Ø Puls + zwei Hauptwerte), Beschriftung einzeilig; „Zuletzt“ als Fläche */
+	.vals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.vals label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.vals label.due input { border-color: var(--primary); border-width: 2px; }
+	.lastbox { margin: 10px 0 2px; padding: 2px 4px 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
+	.lb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+	.lb-when { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--mute); }
+	.lb-when :global(svg) { width: 16px; height: 16px; flex: none; color: var(--primary-ink); }
+	.lb-top .tl-textbtn { min-height: 44px; padding: 0 8px; }
+	.lb-vals { display: block; font-size: var(--fs-base); line-height: 1.3; color: var(--ink); }
+	.hintline.brisk { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+	.hintline.brisk .tl-textbtn { min-height: 44px; padding: 0 4px; }
+	.devchange { flex: none; align-self: center; min-height: 44px; }
 	.goalline { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--foreground); }
 	.goalline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--info-ink); }
 	.nums label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); }
@@ -3003,7 +3014,8 @@
 	.parthr label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--mute); }
 	.parthr input { width: 8em; min-height: var(--control-h); text-align: center; font-weight: 600; color: var(--ink); }
 	.finacc > .parthr + :global(.disclosure) { border-top: 1px solid var(--border); }
-	.morevals { justify-self: start; margin-top: 2px; }
+	.morevals { display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin-top: 2px; }
+	.morevals :global(svg) { width: 16px; height: 16px; }
 	.overq { display: grid; gap: 8px; }
 	.overq p { margin: 0; font-size: var(--fs-md); }
 	.overopts { display: flex; flex-wrap: wrap; gap: 8px; }
