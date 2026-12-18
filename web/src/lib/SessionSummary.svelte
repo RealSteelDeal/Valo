@@ -22,7 +22,7 @@
 	import { moments, glowOnce, play, reducedMotion, EASE_OUT, POP_MS, staggerIn, drawIcon, countUp } from './motion.js';
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
-	import { monthDoneLine } from './trainerLines.js';
+	import { monthDoneLine, monthDoneSentence } from './trainerLines.js';
 	import { METRICS } from './cardioStats.js';
 	import { cachedCatalog } from './data.js';
 	import { outsideText } from './today.js';
@@ -107,8 +107,8 @@
 	const feierOf = (ms, mt) => {
 		const base = celebrationText(ms);
 		if (!mt) return base;
-		const line = monthDoneLine(mt);
-		return base ? { ...base, more: [base.more, line].filter(Boolean).join(' · ') } : { title: line, more: '' };
+		// allein steht die Monatsaufgabe als Überschrift (höchstens 5 Wörter, wording.md) mit dem Satz darunter
+		return base ? { ...base, more: [base.more, monthDoneLine(mt)].filter(Boolean).join(' · ') } : { title: 'Monatsaufgabe geschafft.', more: monthDoneSentence(mt) };
 	};
 	let feier = $state(reserve ? feierOf(pending, monthDone) : null);
 	let feierState = $state(reserve ? 'wait' : 'none'); // wait | show | gone | none
@@ -264,7 +264,7 @@
 			<section class="card wk" data-testid="week-card" aria-label="Diese Woche">
 				<div class="wkhead">
 					<span class="tl-eyebrow">Diese Woche</span>
-					{#if showAchievements(progress.get()) && wk.streak && !sum.week}<!-- mit „Woche geschafft – Serie jetzt …“ darunter keine Dublette --><span class="wkstreak"><Flame aria-hidden="true" />{wk.streak}&nbsp;{wk.streak === 1 ? 'Woche' : 'Wochen'}</span>{/if}
+					{#if showAchievements(progress.get()) && wk.streak && !sum.week}<!-- mit dem Wochen-Satz darunter keine Dublette --><span class="wkstreak"><Flame aria-hidden="true" />{wk.streak}&nbsp;{wk.streak === 1 ? 'Woche' : 'Wochen'}</span>{/if}
 				</div>
 				<ol class="wkdays">
 					{#each wk.days as d, i (i)}

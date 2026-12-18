@@ -121,8 +121,12 @@
 
 	const failText = (e) => (noConnection(e) || !navigator.onLine ? 'Keine Verbindung – nichts gespeichert. Mit Netz noch einmal versuchen.' : `Nicht gespeichert: ${failReason(e)}`);
 	// Gespeichert: zählende Minuten an die Zielseite, dort nennt der Hinweis sie (wording.md, Sonstige Aktivität)
-	const done = (state, min = 0) => { leaving = true; goto(`${back}${back.includes('?') ? '&' : '?'}aktivitaet=${state}${min > 0 ? `&min=${min}` : ''}`); };
-	const countingMin = (f) => (countsForWho(f) ? Math.round(Number(f.duration_min) || 0) : 0);
+	const done = (state, f = null) => {
+		leaving = true;
+		const min = f && countsForWho(f) ? Math.round(Number(f.duration_min) || 0) : 0;
+		const extra = min > 0 ? `&min=${min}${f.intensity === 'anstrengend' ? '&doppelt' : ''}` : '';
+		goto(`${back}${back.includes('?') ? '&' : '?'}aktivitaet=${state}${extra}`);
+	};
 
 	// Server-Aktivität geändert (fields) bzw. gelöscht (null): lokale Stände nachziehen (offline zählen sonst bis zum
 	// nächsten Abruf die alten Werte) und Mitteilungen neu planen (lokaler Wochenrückblick der iPhone-App).
@@ -146,7 +150,7 @@
 					if (!reachedServer(e)) throw e; // ausgeführt, nur die Antwort kam nicht ganz an
 				}
 				serverChanged(fields);
-				done('gespeichert', countingMin(fields));
+				done('gespeichert', fields);
 				return;
 			}
 			let id = ref;
@@ -155,7 +159,7 @@
 			// Sofort hochladen, wenn Netz da ist; offline bleibt der Eintrag in der Warteschlange.
 			await Promise.race([flushActivities().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
 			const left = readActivityQueue().find((x) => x.client_id === id);
-			if (!left) { done('gespeichert', countingMin(fields)); return; }
+			if (!left) { done('gespeichert', fields); return; }
 			if (!left.error) { done('wartet'); return; }
 			// Vom Server abgewiesen: auf der Seite bleiben, jetzt als wartender Eintrag (erneutes Speichern ändert ihn,
 			// statt einen zweiten anzulegen).

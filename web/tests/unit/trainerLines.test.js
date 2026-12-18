@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pick, pickIndex, weekDoneLine, WEEK_DONE, monthDoneLine, yearLine, activitySavedLine, bodyGoalLine } from '../../src/lib/trainerLines.js';
+import { pick, pickIndex, weekDoneLine, WEEK_DONE, monthDoneLine, monthDoneSentence, yearLine, activitySavedLine, bodyGoalLine } from '../../src/lib/trainerLines.js';
 import { MONTH_TASKS } from '../../src/lib/monthTask.js';
 
 // Trainersätze außerhalb der Einheit (docs/konzepte/wording.md, WK4): fest je Zeitraum, sprechbar, ohne Ausrufezeichen.
 const all = () => [
-	...WEEK_DONE.map((f) => f({ streak: 6, kraft: 2, minutes: 90 })),
+	...WEEK_DONE.map((f) => f({ both: true, streak: 6, kraftSoll: 2, kraft: 2, minutes: 90 })),
 	weekDoneLine({ calm: true }),
 	...MONTH_TASKS.map((t) => monthDoneLine({ task: t.id, title: t.title })),
-	yearLine(2026), activitySavedLine(45), activitySavedLine(0), bodyGoalLine('80\u00a0kg')
+	...MONTH_TASKS.map((t) => monthDoneSentence({ task: t.id, title: t.title })),
+	yearLine(2026), activitySavedLine(45), activitySavedLine(45, true), activitySavedLine(0), bodyGoalLine('80\u00a0kg'), bodyGoalLine('80\u00a0kg', false)
 ];
 
 test('Trainersätze: kein Ausrufezeichen, kein Emoji, sprechbar, höchstens 12 Wörter (wording.md Regeln 12, 13, T1)', () => {
@@ -30,15 +31,22 @@ test('„Woche geschafft“: fest je Woche, gleicher Satz mit und ohne Serie, ge
 	const keys = new Set(Array.from({ length: 52 }, (_, w) => pickIndex(`woche:2026-W${w + 1}`, WEEK_DONE.length)));
 	assert.equal(keys.size, WEEK_DONE.length, 'über ein Jahr kommt jeder Satz vor');
 	assert.equal(pick([() => null, 'b'], 'x'), pick([() => null, 'b'], 'x'));
+	// ohne Ausdauer-Soll nennt kein Satz Kraft und Ausdauer zusammen (Gegenprüfung)
+	for (let w = 1; w <= 52; w++) assert.doesNotMatch(weekDoneLine({ key: `2026-W${w}`, streak: 3, kraft: 2, minutes: 0, kraftSoll: 2, soll: 0 }), /Ausdauer/);
+	// ohne Kraft-Soll keine Serie über das Kraft-Soll
+	for (let w = 1; w <= 52; w++) assert.doesNotMatch(weekDoneLine({ key: `2026-W${w}`, streak: 3, kraft: 0, minutes: 90, kraftSoll: 0, soll: 60 }), /Kraft/);
 });
 
 test('Monatsaufgabe: je Art ein Satz, unbekannte Art mit Titel', () => {
 	for (const t of MONTH_TASKS) assert.match(monthDoneLine({ task: t.id, title: t.title }), /^Monatsaufgabe geschafft: \p{Ll}/u);
 	assert.equal(monthDoneLine({ title: 'Etwas' }), 'Monatsaufgabe geschafft: Etwas.');
+	for (const t of MONTH_TASKS) assert.match(monthDoneSentence({ task: t.id, title: t.title }), /^\p{Lu}.*\.$/u);
 });
 
 test('Aktivität und Körper: Minuten nur, wenn sie zählen; Lob fürs Dranbleiben', () => {
 	assert.equal(activitySavedLine(0), 'Aktivität gespeichert.');
 	assert.equal(activitySavedLine(30), 'Aktivität gespeichert, 30\u00a0Minuten zählen zum Soll.');
+	assert.equal(activitySavedLine(30, true), 'Aktivität gespeichert, 30\u00a0Minuten zählen doppelt zum Soll.');
 	assert.match(bodyGoalLine('80\u00a0kg'), /drangeblieben/);
+	assert.equal(bodyGoalLine('80\u00a0kg', false), 'Ziel 80\u00a0kg erreicht.');
 });

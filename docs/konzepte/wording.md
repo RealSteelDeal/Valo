@@ -226,13 +226,13 @@ Gebaut in zwei Strängen: Countdown, Bereich fertig und Einheit fertig (WK1–WK
 
 | Stelle | Stand | Abweichung vom Entwurf |
 | --- | --- | --- |
-| Woche geschafft (Start und Zusammenfassung) | gebaut, Vorrat „Woche“ fest je Kalenderwoche | Revision: Der Index hängt nur an der Woche; fehlt dem gewählten Satz ein Wert (z. B. Serie 1), gilt der erste Satz. So stehen Start und Zusammenfassung gleich, auch wenn eine Seite die Serie anders zählt. Gedämpft bzw. ohne Feier: „Woche geschafft.“ |
+| Woche geschafft (Start und Zusammenfassung) | gebaut, Vorrat „Woche“ fest je Kalenderwoche | Revision: Der Index hängt nur an der Woche; fehlt dem gewählten Satz ein Wert (z. B. Serie 1), gilt der erste Satz. So stehen Start und Zusammenfassung gleich, auch wenn eine Seite die Serie anders zählt. Ein Satz mit „Kraft und Ausdauer“ nur, wenn beide ein Soll haben; die Serie nur mit Kraft-Soll. Gedämpft (`startCalm` auf Start, gedämpfte Feier in der Zusammenfassung) bzw. ohne Feier: „Woche geschafft.“ |
 | Kraft-Soll geschafft (Zusammenfassung) | „Kraft-Soll geschafft. Serie jetzt 3 Wochen.“ | ohne Gedankenstrich (Regel 13) |
-| Monatsaufgabe | je Art ein Satz nach „Monatsaufgabe geschafft:“ | die Zahlen „{n} Einheiten“ und „{Übung}“ fehlen beim Feiern, deshalb Fassung ohne Werte |
+| Monatsaufgabe | Überschrift „Monatsaufgabe geschafft.“, darunter je Art ein Satz („Eine neue Übung ausprobiert.“); neben einem Meilenstein als Zeile „Monatsaufgabe geschafft: …“ | Überschrift kurz (höchstens 5 Wörter); die Zahlen „{n} Einheiten“ und „{Übung}“ fehlen beim Feiern, deshalb Fassung ohne Werte |
 | Meilenstein | Überschrift bleibt „Neuer Meilenstein: {Name}“ | Revision: Der zweite Satz des Vorrats („{Name} erreicht, den hast du dir erarbeitet.“) hat 7 Wörter und passt nicht als Überschrift (höchstens 5) |
 | Dein Jahr | letzte Karte: „Das alles hast du {Jahr} selbst geschafft.“ | Revision: Der Satz „{n} Wochen mit erfülltem Soll …“ wäre eine Dublette zur Karte „Wochen mit erfülltem Soll“ (Ebene 1, Regel 8) |
-| Sonstige Aktivität | „Aktivität gespeichert, 45 Minuten zählen zum Soll.“, sonst „Aktivität gespeichert.“ | Minuten kommen als `min` in der Adresse auf die Zielseite (Körper bzw. Verlauf) |
-| Körper, eigenes Ziel | „Ziel 80 kg erreicht, du bist drangeblieben.“ | keine |
+| Sonstige Aktivität | „Aktivität gespeichert, 45 Minuten zählen zum Soll.“, bei „anstrengend“ „… zählen doppelt zum Soll.“, sonst „Aktivität gespeichert.“ | Minuten kommen als `min` in der Adresse auf die Zielseite (Körper bzw. Verlauf) |
+| Körper, eigenes Ziel | „Ziel 80 kg erreicht, du bist drangeblieben.“, mit „Erfolge zeigen“ aus nur „Ziel 80 kg erreicht.“; Zwischenziel „Zwischenziel 80 kg erreicht. Noch 1,7 kg bis 78 kg.“ | Gedankenstrich und „stark!“ entfallen (Regeln 12, 13) |
 | Mitteilungen | die elf Stellen aus „Satzvorräte, Mitteilungen“ ersetzt, in `notifyText.js`, `texts.go` und `messages.json` gleich | „Neuer Slot“ heißt „Neuer Termin“, „Reset-Knopf gedrückt“ heißt „Frischer Start“, „Ran an die Stange“ heißt „Zurück an die Übung“ |
 | Start, heutige Einheit | nicht gebaut, offen | Jede Zeile des Vorrats wiederholt Routinename und Minuten, die die Heute-Karte schon zeigt (Dublette, Ebene 1, Regel 8) |
 | Start, wieder da | nicht gebaut, offen | wie oben; braucht einen eigenen Platz auf der Karte |
@@ -244,4 +244,4 @@ Neu seit dem Entwurf und hier eingeordnet:
 - Abschluss-Animationen: Bereich fertig mit Funken, Einheit fertig mit Konfetti (Wahl des Nutzers, gegen die frühere Empfehlung C1 im Animationskonzept). Gedämpft (E3) ohne Konfetti und ohne Trainersatz.
 - Stockfotos (PR 187): „Noch keine Einheit“ mit „Die erste Einheit zählt sofort zum Soll.“ im leeren Verlauf ist ein leerer Zustand (T3). Cardio-Karte (PR 188): „Zuletzt am 14.12.“, „Übernehmen“, „Weitere Werte (3)“, „Jetzt Werte vom Gerät ablesen“ sind T2.
 
-Tests: `regeln.test.js` (Abschnitt 7, Tonlage: kein Ausrufezeichen nach einem Wort, kein Emoji, Verbotsliste; Ausnahme `notifyText.js`), `trainerLines.test.js` (Länge, sprechbar, fest je Woche), `voice.test.js` (Vorräte der Einheit).
+Tests: `regeln.test.js` (Abschnitt 7, Tonlage: kein Ausrufezeichen nach einem Wort, kein Emoji, Verbotsliste; in `notifyText.js` gelten Emoji und „!“ als erlaubt, die Verbotsliste aber auch), `trainerLines.test.js` (Länge, sprechbar, fest je Woche), `voice.test.js` (Vorräte der Einheit).

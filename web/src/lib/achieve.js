@@ -20,10 +20,10 @@ const weeksText = (n) => `${n}\u00a0${n === 1 ? 'Woche' : 'Wochen'}`; // Zahl un
 
 /**
  * B3 „Woche geschafft“ (rein): Auslöser ist nur der Übergang durch die gespeicherte Einheit, `before`/`after` = die
- * Woche der Einheit aus `weekSummary` ohne bzw. mit ihr. Kraft-Ist erreicht das Kraft-Soll → „Kraft-Soll geschafft –
- * Serie jetzt n Wochen“ (die Serie hängt am Kraft-Soll); wird dadurch auch `weekMet` wahr → „Woche geschafft – Serie
- * jetzt n Wochen“; erreicht erst eine spätere Einheit den Ausdauer-Teil → „Woche geschafft“. Jede weitere Einheit
- * derselben Woche löst nichts aus. → null | { kind: 'kraft' | 'woche', text }
+ * Woche der Einheit aus `weekSummary` ohne bzw. mit ihr. Kraft-Ist erreicht das Kraft-Soll → „Kraft-Soll geschafft.
+ * Serie jetzt n Wochen.“ (die Serie hängt am Kraft-Soll); wird dadurch oder später `weekMet` wahr → Satz aus
+ * `weekDoneLine` (Wording T1, fest je Woche). Jede weitere Einheit derselben Woche löst nichts aus.
+ * → null | { kind: 'kraft' | 'woche', text, plain } (`plain` = Satz ohne Trainerton für die gedämpfte Feier)
  */
 export function weekReached(before, after, { streak = 0 } = {}) {
 	if (!after) return null;
@@ -31,7 +31,7 @@ export function weekReached(before, after, { streak = 0 } = {}) {
 	const kraftNow = kraftHit(after) && !kraftHit(prev);
 	const metNow = weekMet(after) && !weekMet(prev);
 	if (!kraftNow && !metNow) return null;
-	if (metNow) return { kind: 'woche', text: weekDoneLine({ key: after.key, streak, kraft: after.kraft, minutes: after.zone2 }), plain: weekDoneLine({ calm: true }) };
+	if (metNow) return { kind: 'woche', text: weekDoneLine({ key: after.key, streak, kraft: after.kraft, minutes: after.zone2, kraftSoll: Number(after.kraftSoll) || 0, soll: Number(after.soll) || 0 }), plain: weekDoneLine({ calm: true }) };
 	return { kind: 'kraft', text: `Kraft-Soll geschafft.${streak > 0 ? ` Serie jetzt ${weeksText(streak)}.` : ''}`, plain: 'Kraft-Soll geschafft.' };
 }
 

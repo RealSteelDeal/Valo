@@ -24,17 +24,21 @@ export function pick(pool, key, vals = {}) {
 	return line(pool[pickIndex(key, pool.length)]) || line(pool[0]) || '';
 }
 
-/** „Woche geschafft“ (Kraft UND Ausdauer erfüllt), je Kalenderwoche fest. `streak` = Wochen mit Kraft-Soll in Folge. */
+/**
+ * „Woche geschafft“ (alle Teil-Soll erfüllt), je Kalenderwoche fest. `streak` = Wochen mit Kraft-Soll in Folge;
+ * `both` = Kraft- und Ausdauer-Soll sind beide gesetzt (sonst nennt kein Satz den fehlenden Teil).
+ */
 export const WEEK_DONE = [
-	() => 'Woche geschafft, Kraft und Ausdauer erfüllt.',
-	({ streak }) => (streak > 1 ? `Woche geschafft. Seit ${weeks(streak)} erfüllst du dein Kraft-Soll.` : null),
-	({ kraft, minutes }) => (kraft > 0 && minutes > 0 ? `Soll erfüllt, ${kraft}-mal Kraft und ${minutes}${NB}Minuten Ausdauer.` : null)
+	({ both }) => (both ? 'Woche geschafft, Kraft und Ausdauer erfüllt.' : null),
+	({ streak, kraftSoll }) => (kraftSoll && streak > 1 ? `Woche geschafft. Seit ${weeks(streak)} erfüllst du dein Kraft-Soll.` : null),
+	({ both, kraft, minutes }) => (both && kraft > 0 && minutes > 0 ? `Soll erfüllt, ${kraft}-mal Kraft und ${minutes}${NB}Minuten Ausdauer.` : null)
 ];
 
 /** Satz „Woche geschafft“; `calm` (E3) bzw. „Erfolge zeigen“ aus → sachlich ohne Wertung. */
-export function weekDoneLine({ key = '', streak = 0, kraft = 0, minutes = 0, calm = false } = {}) {
+export function weekDoneLine({ key = '', streak = 0, kraft = 0, minutes = 0, kraftSoll = 1, soll = 1, calm = false } = {}) {
 	if (calm) return 'Woche geschafft.';
-	return pick(WEEK_DONE, `woche:${key}`, { streak, kraft: Math.round(kraft), minutes: Math.round(minutes) });
+	const vals = { streak, kraft: Math.round(kraft), minutes: Math.round(minutes), kraftSoll: kraftSoll > 0, both: kraftSoll > 0 && soll > 0 };
+	return pick(WEEK_DONE, `woche:${key}`, vals) || 'Woche geschafft.';
 }
 
 /** Monatsaufgabe geschafft, je Art ein Satz (wording.md „Start, Woche, Erfolge“). */
@@ -46,12 +50,18 @@ const MONTH = {
 	neu: 'eine neue Übung ausprobiert.'
 };
 export const monthDoneLine = (mt) => `Monatsaufgabe geschafft: ${MONTH[mt?.task] || `${mt?.title ?? ''}.`}`;
+/** Derselbe Satz ohne Vorspann, groß beginnend: unter der Überschrift „Monatsaufgabe geschafft.“ (Titel höchstens 5 Wörter). */
+export const monthDoneSentence = (mt) => {
+	const s = MONTH[mt?.task] || `${mt?.title ?? ''}.`;
+	return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
 /** Letzte Karte von „Dein Jahr“: ein Satz zu den Zahlen (ohne Zahl, die stehen auf den Karten darüber). */
 export const yearLine = (year) => `Das alles hast du ${year} selbst geschafft.`;
 
-/** Sonstige Aktivität gespeichert: Minuten nennen, wenn sie zum Soll zählen (sonst sachlich). */
-export const activitySavedLine = (min) => (min > 0 ? `Aktivität gespeichert, ${min}${NB}Minuten zählen zum Soll.` : 'Aktivität gespeichert.');
+/** Sonstige Aktivität gespeichert: Minuten nennen, wenn sie zum Soll zählen; „anstrengend“ zählt doppelt (brisk.js). */
+export const activitySavedLine = (min, double = false) =>
+	min > 0 ? `Aktivität gespeichert, ${min}${NB}Minuten zählen${double ? ' doppelt' : ''} zum Soll.` : 'Aktivität gespeichert.';
 
 /** Körper: eigenes Ziel erreicht. Lob fürs Dranbleiben, nie für den Körper (Regel 4). */
-export const bodyGoalLine = (value) => `Ziel ${value} erreicht, du bist drangeblieben.`;
+export const bodyGoalLine = (value, show = true) => (show ? `Ziel ${value} erreicht, du bist drangeblieben.` : `Ziel ${value} erreicht.`);

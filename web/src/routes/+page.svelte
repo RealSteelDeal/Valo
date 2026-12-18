@@ -185,7 +185,7 @@
 	const pline = $derived(plannedLine(days));
 	// Ringe und Satz der Karte „Diese Woche“ (Variante C) statt Badge und Satzzeile
 	const rings = $derived(weekRings(week));
-	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show, fallback: week && (week.kraftSoll || week.soll) ? weekSentence(week) : '' }));
+	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show, calm: startCalm({ entries, week, locked: feierLocked() }), fallback: week && (week.kraftSoll || week.soll) ? weekSentence(week) : '' }));
 	// „Zuletzt“: die jüngste Einheit aus Server + Outbox (auch offline und wartend), eine Zeile (V12 b).
 	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today, since, activities }));

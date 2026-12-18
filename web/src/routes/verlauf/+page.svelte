@@ -64,7 +64,7 @@
 	// Einstellungen → Daten (Konzept Einfach 3.0); `?tab=export` leitet dorthin.
 	const TABS = VERLAUF_TABS;
 	// Hinweise nach dem Speichern bzw. Löschen (Segment „Einheiten“) gelten einmal, nicht nach einem Segmentwechsel
-	const NOTICE_PARAMS = ['gespeichert', 'geloescht', 'nachgetragen', 'aktivitaet', 'min'];
+	const NOTICE_PARAMS = ['gespeichert', 'geloescht', 'nachgetragen', 'aktivitaet', 'min', 'doppelt'];
 
 	let tab = $state('woche');
 	// Gewählte Übung; leer = zuletzt trainierte (V18), ohne Einheiten Beinpresse

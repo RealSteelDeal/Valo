@@ -303,12 +303,12 @@ const weeks = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
 /**
  * Satz unter den Ringen (G): „Woche geschafft“ nur, wenn Kraft- und Ausdauer-Soll erreicht sind (Entscheidung des Nutzers
  * 14. 12. 2026, wie Feier und Wochenrückblick); die Serie hängt weiter am Kraft-Soll. Mit Serie „Noch 2× Kraft – dann
- * 6 Wochen in Folge.“, „Kraft-Soll geschafft, noch 20 min Ausdauer – 6 Wochen in Folge.“, „Woche geschafft – 6 Wochen in
- * Folge.“; ohne Serie derselbe Satz wie im Verlauf (`weekSentence`); laufende Pause „Serie: 3 Wochen · pausiert bis
+ * 6 Wochen in Folge.“, „Kraft-Soll geschafft, noch 20 min Ausdauer – 6 Wochen in Folge.“, Woche geschafft über
+ * `weekDoneLine` (bei `calm` nur „Woche geschafft.“); ohne Serie derselbe Satz wie im Verlauf (`weekSentence`); laufende Pause „Serie: 3 Wochen · pausiert bis
  * 13.12.“ (`pausedTo` schon formatiert); ohne Kraft-Soll bzw. mit „Erfolge zeigen“ aus der neutrale Satz (`fallback`).
  * `streak` zählt die laufende Woche nur, wenn ihr Kraft-Soll schon erfüllt ist (`weekStreak`).
  */
-export function weekStatus({ week, streak = 0, pausedTo = null, show = true, fallback = '' }) {
+export function weekStatus({ week, streak = 0, pausedTo = null, show = true, calm = false, fallback = '' }) {
 	if (!week) return '';
 	if (show && pausedTo) return `Serie: ${streak ? `${weeks(streak)} · ` : ''}pausiert bis ${pausedTo}`;
 	const kSoll = week.kraftSoll || 0;
@@ -317,7 +317,7 @@ export function weekStatus({ week, streak = 0, pausedTo = null, show = true, fal
 	// gerundet wie Ring, Wochenzeile und Wochenrückblick (Go `math.Round`), sonst sagt ein Satz „noch 1 min“ neben „40/40“
 	const zOpen = Math.max(0, Math.round(week.soll || 0) - Math.round(week.zone2 || 0));
 	const serie = weeks(Math.max(1, streak));
-	if (!open && !zOpen) return weekDoneLine({ key: week.key, streak, kraft: week.kraft, minutes: week.zone2 });
+	if (!open && !zOpen) return weekDoneLine({ key: week.key, streak, kraft: week.kraft, minutes: week.zone2, kraftSoll: kSoll, soll: week.soll || 0, calm });
 	if (!open) return `Kraft-Soll geschafft, noch ${zOpen}\u00a0min Ausdauer${week.extra > 0 ? ' (zügig zählt doppelt)' : ''} – ${serie} in Folge.`;
 	return streak ? `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge.` : weekSentence(week);
 }

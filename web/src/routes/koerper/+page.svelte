@@ -5,7 +5,8 @@
 	import { pb } from '$lib/pb';
 	import OkText from '$lib/OkText.svelte';
 	import { moments, listIn, listOut, listFlip, reducedMotion, glowOnce } from '$lib/motion';
-	import { weightFlash, readSeen, writeSeen } from '$lib/achieve';
+	import { weightFlash, readSeen, writeSeen, showAchievements } from '$lib/achieve';
+	import { progress } from '$lib/progressField.js';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import LineChart from '$lib/LineChart.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
@@ -223,13 +224,13 @@
 	// Erfolgsmoment (V45): was erreicht ist und wie weit es zum nächsten ist, statt einer bloßen Statuszeile
 	function mileText(kgs) {
 		const g = miles?.list.find((x) => x.goal);
-		if (g && kgs.includes(g.kg)) return bodyGoalLine(`${fmt(g.kg)}\u00a0kg`);
+		if (g && kgs.includes(g.kg)) return bodyGoalLine(`${fmt(g.kg)}\u00a0kg`, showAchievements(progress.get()));
 		const list = kgs.map((v) => `${fmt(v)}\u00a0kg`);
 		const done = list.length > 1 ? `Zwischenziele ${list.slice(0, -1).join(', ')} und ${list.at(-1)} erreicht` : `Zwischenziel ${list[0]} erreicht`;
 		const next = miles?.next;
 		const rest = next && miles.current != null ? Math.abs(miles.current - next.kg) : null;
 		if (rest == null || rest < 0.1) return `${done}.`;
-		return `${done} – noch ${fmt(Math.round(rest * 10) / 10)}\u00a0kg bis ${next.goal ? 'zum Ziel ' : ''}${fmt(next.kg)}\u00a0kg.`;
+		return `${done}. Noch ${fmt(Math.round(rest * 10) / 10)}\u00a0kg bis ${next.goal ? 'zum Ziel ' : ''}${fmt(next.kg)}\u00a0kg.`;
 	}
 	let ringEl = $state(null);
 	let msgEl = $state(null); // Ziel erreicht: kein Ring mehr, dann leuchtet die Zeile
@@ -591,7 +592,7 @@
 		const q = new URLSearchParams(location.search);
 		const n = q.get('aktivitaet');
 		if (ACT_NOTICE[n]) {
-			actNotice = n === 'gespeichert' ? ['ok', activitySavedLine(Number(q.get('min')) || 0)] : ACT_NOTICE[n];
+			actNotice = n === 'gespeichert' ? ['ok', activitySavedLine(Number(q.get('min')) || 0, q.has('doppelt'))] : ACT_NOTICE[n];
 			history.replaceState(history.state, '', location.pathname);
 		}
 		const offBody = bodyLog.on((v, st) => { log = v; logLocked = !!st?.locked; });

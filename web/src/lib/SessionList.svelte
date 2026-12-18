@@ -179,7 +179,7 @@
 		// Wie im Körper-Tab: „wartet“ ist ein Status, kein Erfolg (noch nicht hochgeladen).
 		const ACT = { gespeichert: ['ok', 'Aktivität gespeichert.'], wartet: ['status', 'Aktivität gespeichert – wird später hochgeladen.'], geloescht: ['ok', 'Aktivität gelöscht.'] };
 		const text = q.has('gespeichert') ? 'Änderungen gespeichert.' : q.has('geloescht') ? 'Einheit gelöscht.' : q.has('nachgetragen') ? 'Einheit nachgetragen.' : '';
-		notice = text ? ['ok', text] : q.get('aktivitaet') === 'gespeichert' ? ['ok', activitySavedLine(Number(q.get('min')) || 0)] : ACT[q.get('aktivitaet')] || null;
+		notice = text ? ['ok', text] : q.get('aktivitaet') === 'gespeichert' ? ['ok', activitySavedLine(Number(q.get('min')) || 0, q.has('doppelt'))] : ACT[q.get('aktivitaet')] || null;
 		loadCatalog().then((c) => (catalog = c));
 		let alive = true;
 		let latest = null;
