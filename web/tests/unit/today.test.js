@@ -347,4 +347,10 @@ test('Lauf draußen erledigt den Ausdauer-Termin am selben Tag (18. 12. 2026), n
 	assert.equal(weekDays({ entries: [], plan: pl, list, now: NOW, activities: [act(3, 7)] })[3].slot.done, null);
 	// Kopfzeile: mit erledigtem Ausdauer-Termin ist am Do nur noch Kraft offen
 	assert.match(headLine({ entries: [], plan: [{ ...pl[1] }, { day: 5, time: '16:00', kind: 'ausdauer', optional: false }], list, now: new Date(2026, 11, 3, 6), activities: [act(3, 7)] }), /Fr 16:00/);
+	// unter 10 min zählt nicht (wie eine kurze Einheit); fester Termin vor Bonus am selben Tag
+	assert.equal(todayPlan({ entries: [], plan: pl, list, now: NOW, activities: [act(3, 7, { duration: 5 })] }).slots.find((x) => x.kind === 'ausdauer').done, null);
+	const withBonus = [{ day: 4, time: '07:00', kind: 'ausdauer', optional: true }, pl[1]];
+	const ws = weekSlots({ entries: [], plan: withBonus, list, now: NOW, activities: [act(3, 7)] })[3].slots;
+	assert.equal(ws.find((x) => x.bonus).done, null);
+	assert.equal(ws.find((x) => !x.bonus).act, true);
 });

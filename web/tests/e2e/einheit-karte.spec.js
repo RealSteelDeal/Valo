@@ -63,7 +63,7 @@ test('Menü ⋯: Hilfe, Verlauf und Notiz, Scheiben und Gewicht; „+“ mit Auf
 	const bp = item(page, 'Beinpresse');
 	// kein Hilfe-Knopf auf der Übungskarte
 	await expect(bp.getByRole('button', { name: 'Hilfe zu Beinpresse' })).toHaveCount(0);
-	await cardMenu(page, 'Beinpresse', 'Hilfe zur Übung: Beinpresse');
+	await cardMenu(page, 'Beinpresse', 'Anleitung: Beinpresse');
 	await expect(page.getByRole('dialog', { name: 'Beinpresse' }).getByRole('heading', { name: "So geht's" })).toBeVisible();
 	await page.keyboard.press('Escape');
 	// L-Z01 (B4): Scheiben und Gewichtsschritt im eigenen Sheet „Gewicht: <Übung>“

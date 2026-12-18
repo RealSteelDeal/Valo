@@ -864,7 +864,7 @@ export async function endTraining(page) {
 
 /**
  * Übungskarte (Verschlanken N18): Hilfe, Verlauf und Notiz, Scheiben und Gewichtsschritt liegen im Menü ⋯ „Mehr zu …“.
- * action = Name des Knopfs im Menü („Hilfe zur Übung: Beinpresse“, „Verlauf und Notiz zu Beinpresse“, „Scheibenrechner“ …).
+ * action = Name des Knopfs im Menü („Anleitung: Beinpresse“, „Verlauf und Notiz zu Beinpresse“, „Scheibenrechner“ …).
  */
 export async function cardMenu(page, name, action) {
 	await page.getByRole('button', { name: `Mehr zu ${name}` }).first().click();

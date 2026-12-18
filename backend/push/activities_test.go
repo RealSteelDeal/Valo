@@ -155,7 +155,7 @@ func TestPushIgnoresActivityNotes(t *testing.T) {
 		// Aktivitäten liest der Wochenrückblick (P4-2) nur mit Art, Stufe und Dauer, die Erinnerung (Termin erledigt,
 		// 18. 12. 2026) nur mit Art, Stufe und Start.
 		n := strings.Count(string(src), `"activities"`)
-		if f == "slots.go" && (n != 1 || !strings.Contains(string(src), `Select("type", "intensity", "started").From("activities")`)) {
+		if f == "slots.go" && (n != 1 || !strings.Contains(string(src), `Select("type", "intensity", "started", "duration_min").From("activities")`)) {
 			t.Errorf("slots.go darf activities nur mit type, intensity und started lesen")
 		}
 		if f != "scheduled.go" && f != "slots.go" && n > 0 {

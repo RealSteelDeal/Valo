@@ -631,7 +631,7 @@
 	function tookRoutine({ kind, name, undo }) {
 		takeOpen = false;
 		takeTick++;
-		showToast(kind === 'copy' ? `Neue Routine „${name}“ angelegt` : `In „${name}“ übernommen`, undo ? () => undo().then(() => takeTick++, () => {}) : undefined);
+		showToast(kind === 'copy' ? `Neue Routine „${name}“ angelegt` : `In „${name}“ übernommen`, undo ? () => undo().then(() => takeTick++, (e) => showToast(`Rückgängig ging nicht: ${failReason(e)}`)) : undefined);
 	}
 	// „Als Routine speichern?“ nach einer Einheit ohne Routine (18. 12. 2026): Übungen mit Arbeitssätzen
 	const freeBlocks = $derived(s?.ended && plan?.free ? freeRoutineBlocks(blocks.find((b) => b.id === FREE_BLOCK), (it) => setsOf(it).filter(isWork).length) : null);
@@ -640,7 +640,7 @@
 	function savedFree({ name, undo }) {
 		freeOpen = false;
 		freeSaved = true;
-		showToast(`Neue Routine „${name}“ angelegt`, () => undo().then(() => (freeSaved = false), () => {}));
+		showToast(`Neue Routine „${name}“ angelegt`, () => undo().then(() => (freeSaved = false), (e) => showToast(`Rückgängig ging nicht: ${failReason(e)}`)));
 	}
 	let removeFor = $state(null); // { it, name, routines, suggestions, dislike, disliked }
 	const keepRemove = holder();
@@ -2862,7 +2862,6 @@
 	.last { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 2px; text-align: left; padding: 0; min-height: 44px; background: transparent; border: 0; color: var(--info-ink); font-size: var(--fs-md); font-weight: 600; }
 	.last .lt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.last :global(svg) { width: 16px; height: 16px; flex: none; }
-	.notefield { display: grid; gap: 4px; font-size: var(--fs-base); }
 	.sec { margin: 8px 0 0; font-size: var(--fs-lg); }
 	/* Steigerung/Rückstufung in der Hinweiszeile: Titel mit Wert und „i“ (Begründung in der Blase), darunter „Übernehmen“.
 	   Ohne Fläche, damit die Zeile so hoch bleibt wie die Reserve-Frage (N18). */
@@ -2986,7 +2985,7 @@
 	.freeempty { display: grid; gap: 12px; }
 	.freeempty h2 { margin: 0; font-size: var(--fs-xl); }
 	.freeempty p { margin: 0; }
-	.freeadd { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+	.freeadd { display: grid; gap: 8px; margin: 12px 0 0; }
 	.freeadd .addex { margin-top: 0; }
 	.fin h2 { font: var(--page-title-weight, 700) var(--sheet-title-size)/1.15 var(--font-heading); margin: 0; }
 	.kpis { margin: -8px 0 0; font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; }

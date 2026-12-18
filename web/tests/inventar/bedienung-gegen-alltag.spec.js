@@ -151,7 +151,7 @@ test('A4 Gerät besetzt, Übung tauschen oder Reihenfolge', async ({ page }) => 
 	else {
 		await c.tap(page.getByRole('button', { name: 'Mehr zu Beinpresse' }), 'Mehr zu …');
 		await snap(page, 'a4-02-mehr');
-		await c.tap(page.getByRole('dialog').getByRole('button', { name: /^Hilfe zur Übung/ }), 'Hilfe zur Übung');
+		await c.tap(page.getByRole('dialog').getByRole('button', { name: /^Anleitung:/ }), 'Anleitung');
 		await snap(page, 'a4-02b-hilfe');
 		const sw = page.getByRole('dialog').getByRole('button', { name: /tausch|statt/i });
 		note('A4', `Tauschen im Menü: ${await sw.count()}`);
@@ -270,7 +270,7 @@ test('A10 Einheit zuhause statt Studio', async ({ page }) => {
 	await goToStep(page, 'Latzug');
 	await snap(page, 'a10-02-latzug');
 	await page.getByRole('button', { name: /^Mehr zu Latzug/ }).first().click();
-	await page.getByRole('dialog').getByRole('button', { name: /^Hilfe zur Übung/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: /^Anleitung:/ }).click();
 	await page.waitForTimeout(400);
 	const help = page.getByRole('dialog').getByRole('button', { name: /tausch/i });
 	if (await help.count()) {

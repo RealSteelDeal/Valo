@@ -46,7 +46,7 @@
 
 {#if tiles.length}
 	<div class="tiles" data-testid="best-tiles">
-		{#each tiles as t (t.key)}<div><span class="k">{t.label}</span><b>{fmtNum(t.value, t.key === 'volume' ? 0 : 2)}{t.unit ? `\u00a0${t.unit}` : ''}</b></div>{/each}
+		{#each tiles as t (t.key)}<div><span class="k">{t.label}</span><b>{tracking === 'assisted' && t.key === 'kg' && t.value === 0 ? 'ohne' : `${fmtNum(t.value, t.key === 'volume' ? 0 : 2)}${t.unit ? `\u00a0${t.unit}` : ''}`}</b></div>{/each}
 	</div>
 {/if}
 {#if withRows}

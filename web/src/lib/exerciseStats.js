@@ -33,5 +33,6 @@ export function bestTiles(series, tracking = 'weight_reps') {
 	}[t] || [];
 	return tiles
 		.map(([key, label, unit]) => ({ key, label, unit, value: bestValue(series, key, t) }))
-		.filter((x) => x.value > 0);
+		// beim Gegengewicht ist 0 kg der beste Wert („ohne Gegengewicht“), sonst fallen leere Werte weg
+		.filter((x) => x.value > 0 || (t === 'assisted' && x.key === 'kg'));
 }

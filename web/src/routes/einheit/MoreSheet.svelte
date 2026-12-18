@@ -48,7 +48,7 @@
 			{:else}<label class="mfield">Notiz zu {view.name}<textarea rows="2" bind:value={draft} maxlength="500"></textarea></label>{/if}
 		{/if}
 		<div class="morelist">
-			<button class="secondary" aria-label="Hilfe zur Übung: {view.name}" onclick={() => leave(onhelp)}><Info aria-hidden="true" />Hilfe zur Übung</button>
+			<button class="secondary" aria-label="Anleitung: {view.name}" onclick={() => leave(onhelp)}><Info aria-hidden="true" />Anleitung</button>
 			{#if sets}
 				<button class="secondary" aria-label="Verlauf und Notiz zu {view.name}" onclick={() => leave(() => onhistory(''))}><NotebookPen aria-hidden="true" />Verlauf und Notiz</button>
 			{/if}

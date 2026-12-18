@@ -19,6 +19,7 @@
 	import { trackingOf } from './exercises.js';
 	import { exNotes, noteFor, setNote, exerciseHistory, historyLine } from './exNotes.js';
 	import { reviewCandidates } from './loadRefReview.js';
+	import { isWork } from './sets.js';
 
 	let { ex: current = null, tab = 'anleitung', history = () => [], onswap = null, onnote = null, onreview = null, onclose } = $props();
 
@@ -26,7 +27,8 @@
 	// Beim Ausblenden bleibt der Inhalt der zuletzt gezeigten Übung stehen.
 	const keep = holder();
 	const ex = $derived(keep(current));
-	const tabbed = $derived(!!ex?.key && ex.kind !== 'cardio');
+	// Reiter nur für Kraft: Dehnen, Mobilität und Cardio haben keine Sätze mit Werten
+	const tabbed = $derived(!!ex?.key && ex.kind === 'kraft');
 	let active = $state('anleitung');
 	let note = $state('');
 	let locked = $state(false);
@@ -34,7 +36,7 @@
 	$effect(() => {
 		const key = current?.key ?? null;
 		if (current && wasOpen !== current) {
-			active = TABS.some(([id]) => id === tab) && current.key && current.kind !== 'cardio' ? tab : 'anleitung';
+			active = TABS.some(([id]) => id === tab) && current.key && current.kind === 'kraft' ? tab : 'anleitung';
 			note = current.key ? noteFor(key) : '';
 			locked = exNotes.locked();
 		}
@@ -43,13 +45,18 @@
 	// reaktiv: im Verlauf kommen die Daten erst nach dem Öffnen über `u=` an
 	const entries = $derived(ex?.key ? history() || [] : []);
 	const past = $derived(ex?.key ? exerciseHistory(entries, ex.key) : []);
+	const worked = $derived(past.some((h) => h.sets.some(isWork)));
 	const review = $derived(!!onreview && !!ex?.key && reviewCandidates(entries, [ex]).length > 0);
 
-	function close() {
+	// Notiz sichern, bevor das Sheet zugeht – auch wenn die Seite es selbst schließt (Tauschen, Alte Einträge prüfen)
+	function keepNote() {
 		if (ex?.key && !locked && note !== noteFor(ex.key)) {
 			if (onnote) onnote(ex.key, note);
 			else setNote(ex.key, note);
 		}
+	}
+	function close() {
+		keepNote();
 		onclose?.();
 	}
 	function tabKey(e) {
@@ -74,9 +81,9 @@
 		{/if}
 		<div id="ex-panel" role={tabbed ? 'tabpanel' : undefined} aria-labelledby={tabbed ? `ex-tab-${active}` : undefined} data-tab={active}>
 			{#if active === 'anleitung' || !tabbed}
-				<ExerciseInfo {ex} onswap={onswap && ex.swapIt ? () => onswap(ex.swapIt) : null} />
+				<ExerciseInfo {ex} onswap={onswap && ex.swapIt ? () => { keepNote(); onswap(ex.swapIt); } : null} />
 			{:else if active === 'verlauf'}
-				{#if review}<p class="review" data-review="">Gewichte von vor dem 17.12.: <button type="button" class="tl-textbtn" onclick={() => onreview(ex.key)}>Alte Einträge prüfen</button></p>{/if}
+				{#if review}<p class="review" data-review="">Gewichte von vor dem 17.12.: <button type="button" class="tl-textbtn" onclick={() => { keepNote(); onreview(ex.key); }}>Alte Einträge prüfen</button></p>{/if}
 				<ExerciseTrend {ex} {entries} />
 				<!-- Erst das Gesuchte (letzte Einheiten), dann die Notiz (UX-Prüfung E18) -->
 				<h3 class="sec">Letzte Einheiten</h3>
@@ -96,7 +103,7 @@
 						<textarea rows="2" maxlength="300" bind:value={note} placeholder="z.&nbsp;B. Sitz Stufe&nbsp;4, Griff weit"></textarea>
 					</label>
 				{/if}
-			{:else if past.length}
+			{:else if worked}
 				<ExerciseRecords {ex} {entries} />
 			{:else}
 				<p class="mute">Noch keine Bestwerte. Nach der ersten Einheit mit {ex.name} stehen sie hier.</p>

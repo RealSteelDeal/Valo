@@ -22,3 +22,8 @@ test('bestTiles: schwerster Satz, meiste Wdh, bestes Volumen; leere Werte fallen
 	assert.deepEqual(bestTiles([pt({ seconds: 60 })], 'time').map((t) => t.label), ['Längste Haltezeit']);
 	assert.deepEqual(bestTiles([], 'weight_reps'), []);
 });
+
+test('bestTiles: Gegengewicht 0 kg bleibt als bester Wert (ohne Gegengewicht)', () => {
+	const s = [pt({ kg: 20, maxReps: 8 }), pt({ kg: 0, maxReps: 6 })];
+	assert.deepEqual(bestTiles(s, 'assisted').map((t) => [t.label, t.value]), [['Geringstes Gegengewicht', 0], ['Meiste Wdh', 8]]);
+});

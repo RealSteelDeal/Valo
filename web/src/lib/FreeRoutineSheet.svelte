@@ -35,7 +35,9 @@
 		try {
 			const rec = await createRoutine({ name, kind: 'kraft', blocks: $state.snapshot(blocks) }, templates.filter((t) => t.user && !t.archived));
 			templates.push(rec);
-			ondone?.({ name: rec.name, undo: () => archiveRoutine(rec).then(() => { rec.archived = true; }) });
+			// den Proxy in templates markieren, nicht das rohe rec (sonst bliebe die Routine im Plan sichtbar)
+			const archive = () => { const t = templates.find((x) => x.id === rec.id); if (t) t.archived = true; };
+			ondone?.({ name: rec.name, undo: () => archiveRoutine(rec).then(archive) });
 		} catch (e) {
 			error = failReason(e);
 		}

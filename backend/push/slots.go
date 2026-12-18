@@ -51,7 +51,8 @@ func AssignSlots(planned [7][]PlanDay, sessions [7][]SlotSession) [7][]bool {
 			return !s.Activity && i == d && p.Routine != "" && p.Routine == s.Template
 		},
 		func(i, d int, p PlanDay, s SlotSession) bool { return !s.Activity && i == d && p.Kind == s.Kind },
-		func(i, d int, p PlanDay, s SlotSession) bool { return s.Activity && i == d && p.Kind == "ausdauer" },
+		func(i, d int, p PlanDay, s SlotSession) bool { return s.Activity && i == d && !p.Optional && p.Kind == "ausdauer" },
+		func(i, d int, p PlanDay, s SlotSession) bool { return s.Activity && i == d && p.Optional && p.Kind == "ausdauer" },
 		func(i, d int, p PlanDay, s SlotSession) bool { return !s.Activity && i < d && !p.Optional && p.Kind == s.Kind },
 		func(i, d int, p PlanDay, s SlotSession) bool { return !s.Activity && i > d && !p.Optional && p.Kind == s.Kind },
 	}
@@ -120,7 +121,7 @@ func (s *Service) weekSessions(userID string, monday time.Time) ([7][]SlotSessio
 		return out, err
 	}
 	for _, x := range list {
-		i := int(x.GetDateTime("started").Time().In(monday.Location()).Sub(monday).Hours() / 24)
+		i := weekDay(x.GetDateTime("started").Time(), monday)
 		if i < 0 || i > 6 {
 			continue
 		}
@@ -132,9 +133,10 @@ func (s *Service) weekSessions(userID string, monday time.Time) ([7][]SlotSessio
 	var acts []struct {
 		Kind      string `db:"type"`
 		Intensity string `db:"intensity"`
-		Started   string `db:"started"`
+		Started   string  `db:"started"`
+		Duration  float64 `db:"duration_min"`
 	}
-	err = s.app.DB().Select("type", "intensity", "started").From("activities").
+	err = s.app.DB().Select("type", "intensity", "started", "duration_min").From("activities").
 		Where(dbx.NewExp("[[user]] = {:u} AND [[started]] >= {:a} AND [[started]] < {:b}", dbx.Params{"u": userID, "a": dt(monday), "b": dt(monday.AddDate(0, 0, 7))})).
 		OrderBy("started").All(&acts)
 	if err != nil {
@@ -145,13 +147,20 @@ func (s *Service) weekSessions(userID string, monday time.Time) ([7][]SlotSessio
 		if perr != nil {
 			continue
 		}
-		i := int(t.Time().In(monday.Location()).Sub(monday).Hours() / 24)
+		i := weekDay(t.Time(), monday)
 		if i < 0 || i > 6 {
 			continue
 		}
-		out[i] = append(out[i], SlotSession{Kind: "ausdauer", Activity: true, Counts: ActivityCountsForWho(a.Kind, a.Intensity)})
+		short := a.Duration > 0 && a.Duration < CountMin
+		out[i] = append(out[i], SlotSession{Kind: "ausdauer", Activity: true, Counts: ActivityCountsForWho(a.Kind, a.Intensity) && !short})
 	}
 	return out, nil
+}
+
+// weekDay: Kalendertag (0 = Montag) von t in der Zeitzone von `monday`, auch in der Woche der Zeitumstellung
+// (Stunden / 24 läge dort um eine Stunde daneben).
+func weekDay(t, monday time.Time) int {
+	return dayIndex(t.In(monday.Location())) - dayIndex(monday)
 }
 
 // slotOpen: Der Termin `p` heute ist weder in einer Pause noch durch eine Einheit dieser Woche erledigt

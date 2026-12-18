@@ -59,8 +59,8 @@ const DAY_INDEX = (d) => (d.getDay() + 6) % 7;
  * erledigt. Jede zählende Einheit (`countsFor`) erledigt genau einen Termin: zuerst einen am selben Tag (geplante
  * Routine vor gleicher Art), sonst den frühesten verpassten Termin gleicher Art dieser Woche (nachgeholt), sonst den
  * nächsten kommenden (vorgezogen). Bonus-Termine erledigt nur eine Einheit am selben Tag. Tage vor `since` haben keine
- * Termine. Eine zählende sonstige Aktivität (`counts`, ab mittlerer Anstrengung) erledigt einen offenen Ausdauer-Termin
- * (auch Bonus) nur am selben Tag, nach den Einheiten dieses Tags und vor dem Nachholen (Entscheidung Lukas
+ * Termine. Eine zählende sonstige Aktivität (`counts`, ab mittlerer Anstrengung, ab `COUNT_MIN` Minuten wie eine Einheit)
+ * erledigt einen offenen Ausdauer-Termin (fester vor Bonus) nur am selben Tag, nach den Einheiten dieses Tags und vor dem Nachholen (Entscheidung Lukas
  * 18. 12. 2026, z. B. Lauf draußen statt Studio); dann ist `act` true und `done` die Aktivität. Dieselbe Regel rechnet
  * `AssignSlots` in Go (backend/push) für die Erinnerung.
  * → [{ i, date, key, before, entries (zählende Einheiten des Tags), slots: [{ entry, routine, kind, bonus, i, done, doneOn, act }] }]
@@ -77,7 +77,7 @@ export function weekSlots({ entries = [], plan = [], list = [], now = new Date()
 			const routine = routineFor(entry, list);
 			return { entry, routine, kind: routine?.kind || entry.kind, bonus: isOptional(entry), i, done: null, doneOn: null, act: false };
 		});
-		return { i, date, key, before, slots, entries: entriesOn(entries, date).filter((e) => countsFor(e)), acts: activitiesOn(activities, date).filter((a) => a.counts) };
+		return { i, date, key, before, slots, entries: entriesOn(entries, date).filter((e) => countsFor(e)), acts: activitiesOn(activities, date).filter((a) => a.counts && !(a.duration > 0 && a.duration < COUNT_MIN)) };
 	});
 	const all = days.flatMap((d) => d.slots);
 	const open = (ok) => all.find((s) => !s.done && ok(s));
@@ -108,7 +108,8 @@ export function weekSlots({ entries = [], plan = [], list = [], now = new Date()
 	assign(rules[1]);
 	for (const d of days) {
 		for (const a of d.acts) {
-			const slot = open((s) => s.i === d.i && s.kind === 'ausdauer');
+			// fester Termin vor Bonus, damit kein Pflicht-Termin offen bleibt
+			const slot = open((s) => s.i === d.i && s.kind === 'ausdauer' && !s.bonus) || open((s) => s.i === d.i && s.kind === 'ausdauer');
 			if (!slot) continue;
 			slot.done = a;
 			slot.doneOn = d.i;

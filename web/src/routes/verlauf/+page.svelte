@@ -229,8 +229,9 @@
 		for (const e of entries) for (const st of e.sets || []) if (st.key && !(last.get(st.key) >= +new Date(e.started))) last.set(st.key, +new Date(e.started));
 		return [...last.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
 	});
-	const exKey = $derived(exPick || trainedKeys.find((k) => catalog.exercises.some((e) => e.key === k && e.kind === 'kraft')) || 'bp');
-	const kraftEx = $derived(catalog.exercises.filter((e) => e.kind === 'kraft' && (!e.archived || e.key === exKey)).sort((a, b) => a.name.localeCompare(b.name, 'de')));
+	// zuletzt trainierte Kraft-Übung: Tipp „stagnation“ über der Liste (folgt nicht dem offenen Sheet)
+	const exKey = $derived(trainedKeys.find((k) => catalog.exercises.some((e) => e.key === k && e.kind === 'kraft')) || 'bp');
+	const kraftEx = $derived(catalog.exercises.filter((e) => e.kind === 'kraft' && (!e.archived || e.key === exKey || e.key === exPick)).sort((a, b) => a.name.localeCompare(b.name, 'de')));
 	const trainedEx = $derived(trainedKeys.map((k) => kraftEx.find((e) => e.key === k)).filter(Boolean));
 	// Übungsseite (Variante A, 18. 12. 2026): die Liste zeigt nur trainierte Kraft-Übungen, `u=` öffnet das Sheet
 	const exOpen = $derived(tab === 'uebung' && exPick ? catalog.exercises.find((e) => e.key === exPick) || null : null);
@@ -248,7 +249,7 @@
 	const shoulder = $derived(shoulderSeries(entries));
 	// Kraft · letzte 4 Wochen (L-V01): gedämpft bei Schulter zuletzt ≥ 4 oder offener ärztlicher Freigabe (wie in der Einheit)
 	const trend = $derived(strengthTrend(entries, catalog.exercises, { damped: (shoulder.at(-1)?.value ?? 0) >= 4 || coachV?.medical_clearance === 'ja' }));
-	function openTrend(key) { setTab('uebung'); if (key) openEx(key, 'bestwerte'); }
+	function openTrend(key, which = 'verlauf') { setTab('uebung'); if (key) openEx(key, which); }
 	// Letzte Bestwerte im Sheet „Meilensteine“ (L-W02): fehlen gedämpft wie die übrige Feier
 	const recDamped = $derived((shoulder.at(-1)?.value ?? 0) >= 4 || feierLocked());
 	const recs = $derived(milesOpen && !recDamped ? recentRecords(entries, (k) => trackingOf(byKey[k])) : []);
@@ -870,7 +871,7 @@
 		</div>
 		<MonthSheet open={monthOpen} row={monthRowV} offers={monthOffers} onchoose={chooseMonth} onclose={() => (monthOpen = false)} />
 		<YearSheet open={yearOpen} year={yearView.year} cards={yearView.cards} calm={yearView.calm} onclose={() => (yearOpen = false)} />
-		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} records={recs} avoided={recAvoided} names={recNames} units={recUnits} onrecord={(k) => { milesOpen = false; openTrend(k); }} onclose={() => (milesOpen = false)} />
+		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} records={recs} avoided={recAvoided} names={recNames} units={recUnits} onrecord={(k) => { milesOpen = false; openTrend(k, 'bestwerte'); }} onclose={() => (milesOpen = false)} />
 		<WhySheet item={briskSheet} onclose={() => (briskSheet = null)} onok={() => (briskSheet = null)} />
 		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} {onextend} {onend} onclose={() => (streakOpen = false)} />
 		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">CSV-Export in den Einstellungen</a></p>{/if}
@@ -1014,7 +1015,6 @@
 	:global(details.wdet) table.weeks th { font-size: var(--fs-xs); }
 	.outs { display: block; font-size: var(--fs-xs); line-height: 1.2; color: var(--mute); white-space: normal; }
 	.reps :global(.cup) { width: 18px; height: 18px; flex: none; color: var(--record-ink); }
-	.reps :global(.cloud) { width: 16px; height: 16px; flex: none; color: var(--mute); }
 	.exlist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
 	.exrow { width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'n c' 's c'; align-items: center; gap: 2px 8px; min-height: var(--row-min-sub); padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; color: var(--ink); }
 	.exn { grid-area: n; font-size: var(--fs-lg); font-weight: 600; }

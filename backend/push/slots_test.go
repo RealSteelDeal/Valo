@@ -63,6 +63,30 @@ func TestAssignSlotsActivity(t *testing.T) {
 	if d := AssignSlots(planned, s); !d[1][0] || !d[3][0] {
 		t.Fatalf("Reihenfolge: %v", d)
 	}
+	// fester Termin vor Bonus am selben Tag
+	var two [7][]PlanDay
+	two[1] = []PlanDay{{Kind: "ausdauer", Optional: true}, {Kind: "ausdauer"}}
+	s = [7][]SlotSession{}
+	s[1] = []SlotSession{{Kind: "ausdauer", Activity: true, Counts: true}}
+	if d := AssignSlots(two, s); d[1][0] || !d[1][1] {
+		t.Fatalf("Bonus statt fester Termin: %v", d)
+	}
+}
+
+// Kalendertag auch in der Woche der Zeitumstellung (Oktober: Sonntag 23:30, März: Montag 0:30)
+func TestWeekDayDST(t *testing.T) {
+	oct := time.Date(2026, 10, 19, 0, 0, 0, 0, vienna)
+	if i := weekDay(time.Date(2026, 10, 25, 23, 30, 0, 0, vienna), oct); i != 6 {
+		t.Fatalf("Oktober: %d", i)
+	}
+	mar := time.Date(2026, 3, 30, 0, 0, 0, 0, vienna)
+	if i := weekDay(time.Date(2026, 3, 30, 0, 30, 0, 0, vienna), mar); i != 0 {
+		t.Fatalf("März: %d", i)
+	}
+	mar2 := time.Date(2026, 3, 23, 0, 0, 0, 0, vienna)
+	if i := weekDay(time.Date(2026, 3, 29, 23, 30, 0, 0, vienna), mar2); i != 6 {
+		t.Fatalf("März Sonntag: %d", i)
+	}
 }
 
 func TestPausedWeek(t *testing.T) {
@@ -114,8 +138,10 @@ func TestReminderActivityDone(t *testing.T) {
 	plan := map[string]any{"plan": []map[string]any{{"day": 5, "time": "16:00", "kind": "ausdauer", "optional": false}}}
 	ran := newUser(t, plan, "ran")
 	walked := newUser(t, plan, "walked")
+	short := newUser(t, plan, "short")
 	morning := time.Date(2026, 12, 11, 7, 0, 0, 0, vienna)
 	save(t, "activities", map[string]any{"user": ran.Id, "client_id": "a1", "type": "laufen", "intensity": "mittel", "duration_min": 30, "started": morning.UTC()})
+	save(t, "activities", map[string]any{"user": short.Id, "client_id": "a3", "type": "laufen", "intensity": "mittel", "duration_min": 5, "started": morning.UTC()})
 	save(t, "activities", map[string]any{"user": walked.Id, "client_id": "a2", "type": "gehen", "intensity": "leicht", "duration_min": 30, "started": morning.UTC()})
 	if err := s.RunScheduled(fri16); err != nil {
 		t.Fatal(err)
@@ -125,7 +151,7 @@ func TestReminderActivityDone(t *testing.T) {
 	for _, o := range f.out {
 		got[o.endpoint] = true
 	}
-	if got["https://push.example/ran"] || !got["https://push.example/walked"] {
+	if got["https://push.example/ran"] || !got["https://push.example/walked"] || !got["https://push.example/short"] {
 		t.Fatalf("Erinnerungen: %v", got)
 	}
 }

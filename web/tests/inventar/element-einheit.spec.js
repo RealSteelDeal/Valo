@@ -100,7 +100,7 @@ const collect = (page, scope) => page.evaluate((scope) => {
 		else if (t === 'Teilen') kind = 'teilen';
 		else if (/Drop/.test(t)) kind = 'drop';
 		else if (/^Statt /.test(t) || top.classList.contains('pickersheet')) kind = 'tauschen';
-		else if ([...top.querySelectorAll('button')].some((b) => /^Hilfe zur Übung/.test(b.getAttribute('aria-label') || ''))) kind = 'mehr';
+		else if ([...top.querySelectorAll('button')].some((b) => /^Anleitung:/.test(b.getAttribute('aria-label') || ''))) kind = 'mehr';
 		else if (top.querySelector('textarea, input[type=search]') && /Notiz/.test(top.innerText) && !top.querySelector('input[type=search]')) kind = 'verlauf-notiz';
 		else if (top.querySelector('input[type=search], input[placeholder*="Suche"], input[aria-label*="Suche"]')) kind = 'tauschen';
 		else if (top.classList.contains('tl-confirm')) kind = 'fortsetzen-konflikt';
