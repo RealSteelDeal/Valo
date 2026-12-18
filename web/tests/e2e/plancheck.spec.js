@@ -6,7 +6,7 @@ const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const sheet = (page, name) => page.getByRole('dialog', { name, exact: true });
-const dayRow = (page, name) => page.locator(`.dday.dayrow[aria-label*="– ${name}:"]`); // Tag-Knöpfe in „Diese Woche“ (L-S01)
+const dayRow = (page, name) => page.locator(`.dbtn.dayrow[aria-label*="– ${name}:"]`); // Tag-Knöpfe in „Diese Woche“ (L-S01)
 const settled = (page) => page.waitForFunction(() => !document.body.style.overflow && !document.querySelector('[role=dialog]'));
 
 // Wochenplan wie nach der Migration, der Mittwoch-Eintrag aber ohne Feld `optional` (älterer Stand: Ausdauer = Bonus)

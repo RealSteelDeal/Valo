@@ -221,7 +221,7 @@ test('Aufwärm- und Drop-Sätze: Vorschlag, ohne Pause, Reihenfolge und Zählung
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	await expect(bp.locator('.rir')).toHaveCount(0);
 
-	for (const n of [1, 2, 3]) await bp.locator(`[aria-label="Satz ${n}"]`).click();
+	for (const n of [1, 2, 3]) await bp.locator(`.set[data-set$=":${n - 1}"]`).click();
 	await plusMenu(page, 'Beinpresse', 'Drop-Satz');
 	const drop = page.getByRole('dialog', { name: 'Drop-Satz nach Satz 3' });
 	await expect(drop.getByRole('textbox', { name: 'Gewicht Drop-Satz' })).toHaveValue('47,5');

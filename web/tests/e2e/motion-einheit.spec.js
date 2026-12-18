@@ -138,8 +138,8 @@ test.describe('normal', () => {
 		await fill(page, 'Beinpresse', 60);
 		await fill(page, 'Latzug', 40);
 		for (const k of [1, 2]) {
-			await bp.locator(`[aria-label="Satz ${k}"]`).click();
-			await lz.locator(`[aria-label="Satz ${k}"]`).click();
+			await bp.locator(`.set[data-set$=":${k - 1}"]`).click();
+			await lz.locator(`.set[data-set$=":${k - 1}"]`).click();
 		}
 		await lz.locator('.set[data-set$=":2"]').click();
 		await fill(page, 'Beinpresse', '62,5');

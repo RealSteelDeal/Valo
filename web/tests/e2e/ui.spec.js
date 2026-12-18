@@ -1032,8 +1032,8 @@ test('U6: Segmente in Verlauf und Tage im Wochenplan mit Pfeiltasten, Eltern-Tab
 
 	// S32 abgelöst durch L-S01: die Tage sind Knöpfe, jeder öffnet das Tag-Sheet (keine Wahl ohne Wirkung)
 	await page.goto('/plan');
-	await expect(page.locator('.week .dday')).toHaveCount(7);
-	await page.locator('.dday[aria-label*="– Dienstag:"]').focus();
+	await expect(page.locator('.week .dbtn')).toHaveCount(7);
+	await page.locator('.dbtn[aria-label*="– Dienstag:"]').focus();
 	await page.keyboard.press('Enter');
 	await expect(page.getByTestId('day-sheet')).toBeVisible();
 	await page.keyboard.press('Escape');

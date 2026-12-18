@@ -8,7 +8,7 @@ const kraft3 = () => presetRoutines({ phase: 'b' }); // 3 Sätze je Übung: 21 A
 async function logSets(page, name, n, from = 1) {
 	await page.fill(`[aria-label^="Gewicht ${name}"]:not(button)`, '20');
 	await page.fill(`[aria-label^="Wiederholungen ${name}"]:not(button)`, '12');
-	for (let k = from; k < from + n; k++) await item(page, name).locator(`[aria-label="Satz ${k}"]`).click();
+	for (let k = from; k < from + n; k++) await item(page, name).locator(`.set[data-set$=":${k - 1}"]`).click();
 }
 
 test('Fortschritt: Kopfzeile x/y Sätze, Segmente, Übergang nach der Checkliste mit „Geschafft“ und „Gleich“, Weiter springt', async ({ page }) => {
