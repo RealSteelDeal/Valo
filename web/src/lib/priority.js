@@ -1,7 +1,8 @@
 // Vorrang auf Start und untere Leisten (Muster M-07, Führung L-S27). Rein; die Seiten fragen hier, was sie zeigen.
 
 /** Hinweise auf Start in fester Rangfolge (L-S27): nur der erste zutreffende steht als Karte, die übrigen als „Noch n Hinweise“. */
-export const START_HINTS = ['unlock', 'empty_session', 'missed', 'new_device', 'start_plan', 'welcome_back'];
+// 'month_review' (Statistik, 18. 12. 2026): „11 Einheiten im November“ in der ersten Woche des Monats, ganz hinten (G)
+export const START_HINTS = ['unlock', 'empty_session', 'missed', 'new_device', 'start_plan', 'welcome_back', 'month_review'];
 
 /** hints: Schlüssel aus START_HINTS (Reihenfolge egal) → { first, rest, moreText }. */
 export function startHints(hints = []) {

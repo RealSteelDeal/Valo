@@ -28,6 +28,7 @@
 	import { milestoneState, milestoneSummary, freshOf, milestoneName, restText, remaining, syncCelebrated, markCelebrated, MILESTONE_IDS } from '$lib/milestones';
 	import { weekRings } from '$lib/today';
 	import WeekRings from '$lib/WeekRings.svelte';
+	import MonthStatsCard from '$lib/MonthStatsCard.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import StartEmpty from '$lib/StartEmpty.svelte';
@@ -201,8 +202,8 @@
 		const done = shownWeeks.slice(0, -1).slice(-4);
 		return { n: done.length, avg: done.length ? done.reduce((a, k) => a + (k.zone2 || 0), 0) / done.length : 0 };
 	});
-	const sollWeeks = $derived(shownWeeks.slice(0, -1).filter((k) => k.kraftSoll > 0).length);
-	const sollMet = $derived(shownWeeks.slice(0, -1).filter((k) => k.kraftSoll > 0 && k.kraft >= k.kraftSoll).length);
+	// Karte „Deine Zahlen“ (Statistik B, 18. 12. 2026): „Soll erreicht“ über bis zu 12 abgeschlossene Wochen
+	const statWeeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), activities, weeks: 13 }));
 	// Sätze je Muskelgruppe: große Gruppen mit Soll, die diese Woche schon erreicht sind
 	const volTeaserText = $derived.by(() => {
 		const withSoll = volume.rows.filter((r) => r.soll > 0);
@@ -570,6 +571,10 @@
 					{#if whoOpen}<p class="tl-bubble whob" id="who-why"><b class="tl-bubble-title">{now.soll ? `Warum ${now.soll}\u00a0min?` : 'Warum Ausdauer?'}</b>{whoNote(now.soll)}</p>{/if}
 				</section>
 
+				<!-- Statistik „Deine Zahlen“ (Wahl des Nutzers 18. 12. 2026, Variante B): unter „Diese Woche“ -->
+				<!-- nur mit Einheiten (sonstige Aktivitäten zählen nicht); Trainersatz nur bei „Erfolge zeigen“ und ungedämpft (Prinzip 12) -->
+				{#if entries.length}<MonthStatsCard {entries} weeks={statWeeks} {paused} show={showAchievements(prog) && !startCalm({ entries, week: now, locked: feierLocked() })} />{/if}
+
 				{#if trend.rows.length}
 					<!-- L-V01: Kraftverlauf der Hauptübungen; Tipp auf eine Zeile öffnet die Übung -->
 					<section class="card strend" data-testid="strength-trend" data-damped={trend.damped || undefined}>
@@ -696,7 +701,8 @@
 						{/if}
 					</Disclosure>
 
-					{#snippet weeksTeaser()}<b>{shownWeeks.length}</b>{' '}{shownWeeks.length === 1 ? 'Woche' : 'Wochen'}{#if sollWeeks}{' · '}Kraft-Soll {sollMet === sollWeeks ? 'jedes Mal' : `${sollMet} von ${sollWeeks}`} erreicht{/if}{/snippet}
+					<!-- „Soll erreicht“ steht seit 18. 12. 2026 in „Deine Zahlen“: hier nur die Wochenzahl (keine Dublette) -->
+					{#snippet weeksTeaser()}<b>{shownWeeks.length}</b>{' '}{shownWeeks.length === 1 ? 'Woche' : 'Wochen'}{/snippet}
 					<Disclosure variant="teaser" class="wdet" id="wochen" icon={Table} title="Wochen im Detail" teaser={weeksTeaser}>
 						<div class="tablewrap">
 							<table class="weeks">

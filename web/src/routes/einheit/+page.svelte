@@ -111,6 +111,7 @@
 	import Timer from '@lucide/svelte/icons/timer';
 	import { exNotes, setNote, exerciseHistory, recentWorkSets } from '$lib/exNotes';
 	import { cachedStatsData, loadStatsData, buildEntries, knownEntries, buildActivities, weekSummary, streakFor } from '$lib/stats';
+	import { monthLine } from '$lib/monthStats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
 	import { monthCelebration, planDaysOf } from '$lib/monthTask';
@@ -1999,7 +2000,9 @@
 		const created = parsePbDate(pb.authStore.record?.created);
 		const since = Number.isFinite(created) ? new Date(created) : null;
 		const days = weekDays({ entries: after, plan: readNotify().plan, list: routines(catalog.templates), now: at, activities: opts.activities, since });
-		return { days, kraft: w.kraft, kraftSoll: w.kraftSoll, zone2: Math.round(w.zone2 || 0), soll: w.soll || 0, streak: streakFor(after, { goal: opts.goal, now, paused: opts.paused }) };
+		// „9. Einheit im Dezember“ (Statistik, Moment 1, 18. 12. 2026): Monat der Einheit, sonstige Aktivitäten zählen nicht
+		const month = monthLine(after, at);
+		return { days, kraft: w.kraft, kraftSoll: w.kraftSoll, zone2: Math.round(w.zone2 || 0), soll: w.soll || 0, streak: streakFor(after, { goal: opts.goal, now, paused: opts.paused }), ...(month ? { month } : {}) };
 	}
 
 	// Höchstens ein Tipp je Einheit: „stagnation“ an der ersten Übung im Plan, für die er gilt (einmal beim Öffnen).
