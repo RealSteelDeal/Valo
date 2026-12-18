@@ -348,7 +348,8 @@ test('Startseite: Art-Punkt am Tag, Ausdauer zählt Aktivitäten, ein geplanter 
 	await expect(days.nth(0).locator('.dbtn')).toHaveAttribute('aria-label', /Mo 30\..*1 sonstige Aktivität/);
 	await expect(days.nth(0).locator('.tl-art-dot')).toBeVisible();
 	await expect(days.nth(0)).toHaveAttribute('data-kind', ''); // geplanter Krafttag gilt nicht als erledigt
-	await expect(days.nth(0).locator('.dm')).toHaveText('30');
+	await expect(days.nth(0).locator('.dl')).toHaveText('Mo 30');
+	await expect(days.nth(0).locator('.dm')).toHaveText('');
 	await expect(days.nth(1).locator('.tl-art-dot')).toBeVisible(); // auch nicht zählende Aktivität: Punkt
 	await expect(days.nth(2).locator('.tl-art-dot')).toHaveCount(0);
 	// Satzzeile statt Kacheln (V12 b): zählende Aktivitäten stecken in der Ausdauer (Radfahren mittel 45 min; Gehen leicht nicht)

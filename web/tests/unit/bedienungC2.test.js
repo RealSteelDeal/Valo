@@ -29,8 +29,8 @@ test('Bildfolge (18. 12. 2026, Variante B): hin und zurück, 0,6 s je Stellung, 
 	assert.deepEqual(run(2, 3), [0, 1, 0, 1]);
 	assert.deepEqual(bounceFrame(0, 1), [0, 1]);
 	assert.deepEqual(bounceFrame(5, 3, 1), [1, -1], 'außerhalb: vom letzten Bild zurück');
-	// Bankdrücken: nur Bild 1 nach Everkinetic – die Zeile nennt das einmal für die Folge
-	assert.equal(sequenceCreditLine(MEDIA_ITEMS.bp), 'Bild: Bryl Lim (Workout Guide), Bild 1 nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert');
+	// Hackenschmidt: nur Bild 1 nach Everkinetic – die Zeile nennt das einmal für die Folge
+	assert.equal(sequenceCreditLine(MEDIA_ITEMS.ma_hack), 'Bild: Bryl Lim (Workout Guide), Bild 1 nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert');
 	// Einzelbild bzw. alle Bilder gleich: wie der Nachweis des einen Bilds
 	assert.equal(sequenceCreditLine(MEDIA_ITEMS.ar), creditLine(MEDIA_ITEMS.ar, MEDIA_ITEMS.ar.frames[0]));
 	const media = src('lib/ExerciseMedia.svelte');

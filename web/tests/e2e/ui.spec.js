@@ -45,11 +45,11 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 	await expect(sheet).toContainText('Arme vor der Brust verschränken');
 	await expect(sheet).toContainText('Alternativen');
 	// Übungsbild oben im Sheet, mit Kurz-Nachweis
-	await expect(sheet.getByRole('img', { name: 'Hyperextension: Strichzeichnung, Bild 1 von 3' }).locator(SHOWN)).toBeVisible();
+	await expect(sheet.getByRole('img', { name: 'Hyperextension: Strichzeichnung, Ausgangsstellung' }).locator(SHOWN)).toBeVisible();
 	await expect(sheet.locator('.credit')).toContainText('CC BY-SA 4.0');
 	// Der Bildnachweis klappt im Sheet auf und führt nicht aus der Einheit heraus
 	await sheet.locator('figure.media summary', { hasText: 'Bildnachweis' }).click();
-	await expect(sheet.locator('figure.media details')).toContainText('Bryl Lim');
+	await expect(sheet.locator('figure.media details')).toContainText('Greg Priday');
 	expect(await sheet.locator('a').evaluateAll((as) => as.filter((a) => a.target !== '_blank').map((a) => a.getAttribute('href')))).toEqual([]);
 	await expect(page).toHaveURL(/\/einheit$/);
 	await sheet.getByRole('button', { name: 'Schließen', exact: true }).click();
@@ -1031,8 +1031,8 @@ test('U6: Segmente in Verlauf und Tage im Wochenplan mit Pfeiltasten, Eltern-Tab
 
 	// S32 abgelöst durch L-S01: die Tage sind Knöpfe, jeder öffnet das Tag-Sheet (keine Wahl ohne Wirkung)
 	await page.goto('/plan');
-	await expect(page.locator('.week .dday')).toHaveCount(7);
-	await page.locator('.dday[aria-label*="– Dienstag:"]').focus();
+	await expect(page.locator('.week .dbtn')).toHaveCount(7);
+	await page.locator('.dbtn[aria-label*="– Dienstag:"]').focus();
 	await page.keyboard.press('Enter');
 	await expect(page.getByTestId('day-sheet')).toBeVisible();
 	await page.keyboard.press('Escape');

@@ -79,9 +79,9 @@ test('Medien: Nachweis vollständig (Urheber, Titel/Quelle mit festem Commit, Li
 			assert.ok(f.up.url.startsWith(`${MEDIA_SOURCES.ek.repo}/blob/${MEDIA_SOURCES.ek.commit}/`));
 		}
 	}
-	// Workout Guide: genau die Frames 1 haben eine Everkinetic-Vorlage (Teil 1: 12 Ordner, Teil 2: 39 laut Manifest)
+	// Workout Guide: genau die Frames 1 haben eine Everkinetic-Vorlage; seit 18. 12. 2026 zeigen 43 dieser Folgen das Everkinetic-Original (einheitliche Strichstärke), übrig 8
 	const withUp = new Set(frames.filter(({ f }) => f.up).map(({ dir }) => dir));
-	assert.deepEqual([...withUp].sort(), ['bbm', 'bi', 'bim', 'bp', 'bst', 'eg_ausfall_r', 'eg_dips', 'eg_klimmzug', 'eg_liegestuetz', 'eg_radcrunch', 'eg_rudern', 'eg_seitstuetz', 'eg_stepup', 'gb', 'hy', 'kb_armzug', 'kb_crossover', 'kb_crunch', 'kb_kickback', 'kc', 'kh_bank', 'kh_fly', 'kh_front', 'kh_hammer', 'kh_kickback', 'kh_konz', 'kh_schraeg', 'kh_shrug', 'kh_trizeps_ok', 'lh_bank', 'lh_eng', 'lh_front', 'lh_goodm', 'lh_kniebeuge', 'lh_kreuz', 'lh_rdl', 'lh_rudern', 'lh_schraeg', 'lz', 'ma_beinb_l', 'ma_dips', 'ma_hack', 'ma_mp_bank', 'ma_mp_kb', 'ma_waden_si', 'ma_waden_st', 'ru', 'sz_curl', 'sz_french', 'tr', 'wh']);
+	assert.deepEqual([...withUp].sort(), ['eg_klimmzug', 'gb', 'kb_crossover', 'kb_crunch', 'kh_fly', 'lh_kreuz', 'lz', 'ma_hack']);
 	assert.ok(frames.filter(({ f }) => f.up).every(({ f }) => f.frame === 'frame-1'));
 });
 
@@ -191,22 +191,23 @@ test('Medien: Auswahl in der Hilfe – Cardio-Übung je Gerät ohne Doppel, Kraf
 });
 
 test('Medien: Kurz-Nachweis und Alt-Text', () => {
-	const bp = MEDIA_ITEMS.bp;
-	assert.equal(creditLine(bp, bp.frames[0]), 'Bild: Bryl Lim (Workout Guide), nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert');
-	assert.equal(creditLine(bp, bp.frames[1]), 'Bild: Bryl Lim (Workout Guide) · CC BY-SA 4.0 · Farben geändert');
+	const hack = MEDIA_ITEMS.ma_hack;
+	assert.equal(creditLine(hack, hack.frames[0]), 'Bild: Bryl Lim (Workout Guide), nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert');
+	assert.equal(creditLine(hack, hack.frames[1]), 'Bild: Bryl Lim (Workout Guide) · CC BY-SA 4.0 · Farben geändert');
+	assert.equal(creditLine(MEDIA_ITEMS.bp, MEDIA_ITEMS.bp.frames[0]), 'Bild: Greg Priday (Everkinetic) · CC BY-SA 4.0 · Farben geändert');
 	assert.equal(creditLine(MEDIA_ITEMS.ar, MEDIA_ITEMS.ar.frames[0]), 'Bild: Alex Mollard (Open Exercise Art), KI-generiert · CC BY-SA 4.0 · unverändert');
 	assert.equal(creditLine(MEDIA_ITEMS.tpe, MEDIA_ITEMS.tpe.frames[0]), 'Bild: Greg Priday (Everkinetic) · CC BY-SA 4.0 · Farben geändert');
-	assert.equal(altText('Beinpresse', bp, bp.frames[1]), 'Beinpresse: Strichzeichnung, Bild 2 von 3');
+	assert.equal(altText('Hackenschmidt-Kniebeuge', hack, hack.frames[1]), 'Hackenschmidt-Kniebeuge: Strichzeichnung, Bild 2 von 3');
 	assert.equal(altText('Trizeps-Pushdown', MEDIA_ITEMS.tpe, MEDIA_ITEMS.tpe.frames[0]), 'Trizeps-Pushdown: Strichzeichnung, Ausgangsstellung');
 	assert.equal(altText('Dead Bug', MEDIA_ITEMS.db, MEDIA_ITEMS.db.frames[0]), 'Dead Bug: Strichzeichnung, Einzelbild');
 });
 
 test('Medien: Nachweis je Bild im Sheet und Texte der Nachweis-Seite in Alltagssprache', () => {
-	const bp = MEDIA_ITEMS.bp;
+	const bp = MEDIA_ITEMS.ma_hack;
 	const c = frameCredit(bp, bp.frames[0]);
 	assert.equal(c.author, 'Bryl Lim');
 	assert.equal(c.source, 'Workout Guide');
-	assert.equal(c.title, 'Leg Press');
+	assert.equal(c.title, 'Hack Squat');
 	assert.equal(c.original, '');
 	assert.match(c.url, /^https:\/\/github\.com\/bryllim\/workout-guide\/blob\/[0-9a-f]{40}\//);
 	assert.deepEqual({ ...c.up, url: undefined }, { file: c.up.file, url: undefined, name: 'Everkinetic', author: 'Greg Priday', license: 'CC BY-SA 3.0/4.0' });

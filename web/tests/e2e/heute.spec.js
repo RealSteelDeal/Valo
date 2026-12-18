@@ -313,7 +313,8 @@ test('Wochenkarte mit Ringen und Satz; Schnellzugriff anpassen und Taille eintra
 	const card = page.locator('[data-slot=card].week');
 	await expect(card.locator('.wring > svg')).toBeVisible();
 	await expect(card.getByTestId('week-line')).toContainText('Kraft 1/2');
-	await expect(card.getByTestId('week-status')).toHaveText(/1×\sKraft/);
+	// ohne Serie kein Satz „Noch offen: …“ unter den Ringen (18. 12. 2026: wiederholte nur die Werte)
+	await expect(card.getByTestId('week-status')).toHaveCount(0);
 	// Ring außen halb gefüllt (1/2)
 	await expect.poll(async () => Number(await card.locator('.wring circle.arc.k').evaluate((el) => getComputedStyle(el).strokeDashoffset.replace('px', '')))).toBeCloseTo(0.5, 2);
 
