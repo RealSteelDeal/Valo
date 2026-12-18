@@ -67,7 +67,7 @@ Neu dazu kommen drei Bausteine:
 4. **Keine Zahl ohne Bezug.** Jede Kennzahl hat ein Soll oder eine Einheit. Formeln, MET-Werte, Compendium-Codes, Standardfehler und Quellenlisten gehören auf Ebene 2 oder 3. (G)
 5. **Fachbegriffe stehen im Alltagswort** (siehe Wortliste). Wo der Fachbegriff bleibt, ist eine Erklärung mit einem Tipp erreichbar („?“ oder Aufklapp-Bereich). Eine Sache hat überall dasselbe Wort. (UX)
 6. **Einblenden nach Bedarf.** Ein Element erscheint erst, wenn es gilt: nach der Handlung, sobald Daten da sind, oder wenn etwas zu tun ist. Ein Status ohne Handlungsbedarf erscheint nicht (z. B. „Online“). (UX)
-7. **Leere Zustände:** ein Satz, wofür die Fläche da ist, und eine Aktion. Keine Kacheln mit 0 oder „–“, keine Fehlerfarben vor dem ersten Versuch. (UX)
+7. **Leere Zustände:** ein Satz, wofür die Fläche da ist, und eine Aktion. Keine Kacheln mit 0 oder „–“, keine Fehlerfarben vor dem ersten Versuch. (UX) Seit 18. 12. 2026 steht in großen Leerzuständen mit Platz ein Foto von Menschen beim Training statt des Symbols (Konzept `fotos.md`).
 8. **Keine Dubletten** auf einem Bildschirm, z. B. denselben Text als Titel und als Unterzeile. (UX)
 
 **Ebene 2**

@@ -503,7 +503,7 @@ test('Wege E1–E21, N1', async ({ page }) => {
 	const save = page.getByRole('button', { name: 'Einheit speichern' });
 	const sc = await needsScroll(page, save);
 	await tap(save);
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	way('E18', 'Beenden, Anstrengung, Schulter, Speichern', { scroll: sc });
 	await page.waitForTimeout(800);
 	await snap(page, 'n1-zusammenfassung');

@@ -28,14 +28,18 @@
 	import { fromLine } from '$lib/liveMerge.js';
 	import { liveState } from '$lib/liveGate.js';
 	import { scheduleUploadCheck, deviceEnabled } from '$lib/push';
-	import { readProfile } from '$lib/profile';
+	import { readProfile, profileField } from '$lib/profile';
+	import { LOGIN_PHOTO } from '$lib/stockPhotos.login.js';
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
 	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
-	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekStart } from '$lib/stats';
+	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekStart, weekMet } from '$lib/stats';
+	import { monthLine, monthReview, reviewText, everyWeekIn, einheiten } from '$lib/monthStats';
+	import MonthBars from '$lib/MonthBars.svelte';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf, adoptPlanGoal } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, stripState, catchUp, lateToday, countsFor } from '$lib/today';
+	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, stripState, catchUp, lateToday, countsFor, shortName } from '$lib/today';
+	import { backLine, BACK_DAYS } from '$lib/trainerLines.js';
 	import DaySheet from '$lib/DaySheet.svelte';
 	import { APP_NAME } from '$lib/brand.js';
 	import { LIVE_BLOCKED } from '$lib/words.js';
@@ -60,6 +64,10 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Clock from '@lucide/svelte/icons/clock';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
+	import Flame from '@lucide/svelte/icons/flame';
+	import CirclePause from '@lucide/svelte/icons/circle-pause';
+	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import CloudCheck from '@lucide/svelte/icons/cloud-check';
 	import Check from '@lucide/svelte/icons/check';
@@ -187,7 +195,11 @@
 	const pline = $derived(plannedLine(days));
 	// Ringe und Satz der Karte „Diese Woche“ (Variante C) statt Badge und Satzzeile
 	const rings = $derived(weekRings(week));
-	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show }));
+	// Zwei Zeilen mit Icon statt eines Satzes (Wahl des Nutzers 18. 12. 2026), die Serie steht hier statt in der Ringmitte
+	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show, calm: startCalm({ entries, week, locked: feierLocked() }) }));
+	const STATUS_ICON = { done: CalendarCheck, flame: Flame, pause: CirclePause, kraft: Dumbbell };
+	// Statistik, Moment 2 (18. 12. 2026): ist das Soll der Woche erreicht, eine Zeile „8 Einheiten im Dezember“ mit Link
+	const monthRowStart = $derived(statsData?.at && weekMet(week) ? monthLine(entries, today) : null);
 	// „Zuletzt“: die jüngste Einheit aus Server + Outbox (auch offline und wartend), eine Zeile (V12 b).
 	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today, since, activities }));
@@ -279,15 +291,27 @@
 	const welcomeBack = $derived.by(() => {
 		const st = pauseState(prog, today);
 		if (st.mode !== 'wait' && st.mode !== 'free') return false;
+		if (entries.some((e) => new Date(e.started) >= weekStart(today))) return false;
 		const last = (prog?.pauses || []).map((p) => p.to).sort().at(-1);
-		const lastSunday = dayKey(new Date(weekStart(today).getTime() - 86400000));
-		return last === lastSunday && !entries.some((e) => new Date(e.started) >= weekStart(today));
+		if (last === dayKey(new Date(weekStart(today).getTime() - 86400000))) return true;
+		// ohne geplante Pause: letzte Einheit vor mehr als 14 Tagen, auch keine sonstige Aktivität seither (G)
+		const lastAt = Math.max(...entries.map((e) => +new Date(e.started)), ...activities.map((a) => +new Date(a.started)));
+		return entries.length > 0 && today - lastAt > BACK_DAYS * 86400000;
 	});
 	const startPlanCard = $derived(!setup && onbV?.state === 'standard' && !onbV?.hide);
 	// L-Z16: Zeile „Neues Gerät“ nach einer Anmeldung ohne Gerätedaten (B4), eingereiht nach Vorrang (M-07)
 	let newDevice = $state(false);
 	const checkNewDevice = () => (newDevice = showStartHint({ pushOn: deviceEnabled() }));
-	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', newDevice && 'new_device', startPlanCard && 'start_plan', welcomeBack && 'welcome_back'].filter(Boolean)));
+	// Statistik, Moment 3 (18. 12. 2026): in der ersten Woche des Monats „11 Einheiten im November“, bis er angetippt wurde
+	let seenMonth = $state(readSeen().month);
+	const review = $derived(statsData?.at ? monthReview(entries, { now: today, seenMonth }) : null);
+	// Trainersatz nur bei „Erfolge zeigen“ und ungedämpft (Prinzip 12), sonst nur die Zahl
+	const reviewLine = $derived(review && show && !startCalm({ entries, week, locked: feierLocked() }) ? reviewText(review, everyWeekIn(entries, today)) : '');
+	function openReview() {
+		writeSeen({ ...readSeen(), month: review.key });
+		seenMonth = review.key;
+	}
+	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', newDevice && 'new_device', startPlanCard && 'start_plan', welcomeBack && 'welcome_back', review && 'month_review'].filter(Boolean)));
 	let moreHints = $state(false);
 	const planCount = $derived.by(() => {
 		const k = plan.filter((e) => e && !(typeof e.optional === 'boolean' ? e.optional : e.kind === 'ausdauer') && e.kind === 'kraft').length;
@@ -339,8 +363,9 @@
 		const lights = dms.length ? 300 + (dms.length - 1) * 60 : 0;
 		traceBorder(card, { mode: 'two', ms: 900, delay: lights, color: 'var(--record)' });
 		const at = lights + 900;
-		const flame = card.querySelector('.wring .rflame');
-		const num = card.querySelector('.wring .rcount');
+		// Flamme und Serienzahl stehen seit 18. 12. 2026 in der Zeile unter den Ringen
+		const flame = card.querySelector('.wstat [data-icon="flame"] .wsi');
+		const num = card.querySelector('.wstat [data-icon="flame"] .wsn');
 		const halo = card.querySelector('.wring .rglow');
 		// Gold-Schein um die Ringe (nur Deckkraft), solange die Lichter laufen
 		if (halo) play(halo, [{ opacity: 0 }, { opacity: 0.8, offset: 0.4 }, { opacity: 0 }], { duration: 900, delay: lights, easing: EASE_OUT });
@@ -409,6 +434,9 @@
 	const firstLoad = !statsData;
 	let statsLoading = $state(firstLoad);
 
+	// Stockfoto der Heute-Karte (18. 12. 2026): je Art und Geschlecht, jede Woche ein anderes (stockPhotos.js)
+	let sex = $state(readProfile().sex);
+
 	pb.authStore.onChange(() => {
 		user = pb.authStore.isValid ? pb.authStore.record : null;
 		statsData = cachedStatsData();
@@ -420,6 +448,7 @@
 		gLog = goalLog.get();
 		prog = progress.get();
 		onbV = onboarding.get();
+		sex = readProfile().sex; // Foto der Heute-Karte nach dem Anmelden
 	});
 
 	/**
@@ -616,6 +645,14 @@
 		return { names: all.slice(0, 3), more: Math.max(0, all.length - 3) };
 	};
 
+	// Fotos sind Deko: Modul erst nach dem ersten Rendern laden (Bundle-Budget Erstaufruf). Das Anmeldefoto steht sofort
+	// (LCP, kein Springen) und lädt über app.html vorab.
+	const loginPhoto = LOGIN_PHOTO;
+	/** @type {typeof import('$lib/stockPhotos') | null} */
+	let photos = $state(null);
+	onMount(() => { import('$lib/stockPhotos').then((m) => (photos = m)); });
+	$effect(() => { if (photos && todayRoutine) photos.loadSiblings([photos.heroPhoto(todayRoutine.kind, sex, today)]); });
+
 	onMount(() => {
 		showHandoff(moveToast);
 		const offWait = onDeleteWait(() => (hidden = hiddenIds()));
@@ -641,6 +678,7 @@
 		const unMore = bodyMore.on((v, st) => { more = v; moreLocked = !!st?.locked; });
 		const unProg = progress.on((v) => (prog = v));
 		const unOnb = onboarding.on((v) => (onbV = v));
+		const unProf = profileField.on((v) => (sex = readProfile(v).sex));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
 		checkNewDevice();
@@ -649,14 +687,17 @@
 		// laden“ sonst vor „Anmeldung prüfen“ in der Ladezeile
 		const planLoad = load();
 		queueMicrotask(() => introTrack(INTRO_STEP.plan, planLoad));
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unOnb(); offWait(); document.removeEventListener('visibilitychange', wake); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unOnb(); unProf(); offWait(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 
 <main bind:this={mainEl}>
 	{#if !user || loginGate.pending}
+		<!-- Bühne gleich im Markup statt später aus depth.js: die nachgereichte Kopie wurde sonst zum LCP-Element (Lighthouse) -->
+		{#if loginPhoto && !gone && !outbox.length}<div class="tl-stage" aria-hidden="true"><img src={loginPhoto.src} alt="" decoding="async" /></div>{/if}
 		<div class="login-wrap">
 			<h1 class="brand"><Wordmark mark /></h1>
+			{#if loginPhoto && !gone && !outbox.length}<img class="login-photo" src={loginPhoto.src} width={loginPhoto.w} height={loginPhoto.h} alt="" decoding="async" fetchpriority="high" />{/if}
 			{#if gone}<Message kind="ok" box title="Konto gelöscht" text={gone} class="gone" />{/if}
 			<!-- L-G03: abgelaufene Anmeldung mit wartenden Einheiten – ein Satz, was zu tun ist; das Formular darunter meldet neu an -->
 			{#if !gone && outbox.length && !switchAsk}<Message kind="info" box title={expiredTitle(outbox.length)} text="Neu anmelden, dann lädt die App sie hoch." class="expired" />{/if}
@@ -806,7 +847,9 @@
 			{/if}
 			{#if todayRoutine && !pausedHero}
 				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
-				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad)" data-state="planned">
+				{@const photo = photos?.heroPhoto(todayRoutine.kind, sex, today)}
+				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad) has-photo" data-state="planned">
+					<span class="hero-photo" aria-hidden="true">{#if photo}<img src={photo.src} width={photo.w} height={photo.h} alt="" decoding="async" />{/if}</span>
 					<span class="hero-gloss" aria-hidden="true"><i></i></span>
 					<Card.Content class="grid gap-3 px-(--card-pad)">
 						<div class="tpl-head">
@@ -902,7 +945,15 @@
 			{:else if k === 'new_device'}
 				<DeviceSetupHint onclose={() => (newDevice = false)} />
 			{:else if k === 'welcome_back'}
-				<div class="hintrow card" data-hint="welcome_back"><span class="ctx"><b>Willkommen zurück</b><small>Die Pause ist vorbei.</small></span></div>
+				{@const back = backLine({ key: week?.key, routine: todayRoutine ? shortName(todayRoutine.name) : '', calm: !show || startCalm({ entries, week, locked: feierLocked() }) })}
+				<div class="hintrow card" data-hint="welcome_back"><span class="ctx"><b>{back.title}</b>{#if back.sub}<small>{back.sub}</small>{/if}</span></div>
+			{:else if k === 'month_review'}
+				<!-- kein Sheet, das sich selbst öffnet: der Hinweis führt in den Verlauf zu „Deine Zahlen“ (Wunsch 18. 12. 2026) -->
+				<a class="hintrow card" href="/verlauf#deine-zahlen" data-hint="month_review" data-testid="month-review" onclick={openReview}>
+					<MonthBars values={review.months.map((x) => x.n)} grow />
+					<span class="ctx"><b>{einheiten(review.n)} im {review.name}</b>{#if reviewLine}<small>{reviewLine}</small>{/if}</span>
+					<ChevronRight class="cchev" aria-hidden="true" />
+				</a>
 			{/if}
 		{/snippet}
 
@@ -927,16 +978,32 @@
 					<!-- steht der Plan schon als Satz im Kopf, nicht noch einmal (Ebene 1, Regel 8) -->
 					{#if pline && !sub && !restDay}<p class="wline" data-testid="week-line">{pline}</p>{/if}
 				{:else if rings}
-					<!-- Ringe (Variante C): außen Kraft, innen Ausdauer, in der Mitte die Serie; daneben Werte und ein Satz -->
+					<!-- Ringe (Variante C): außen Kraft, innen Ausdauer; daneben Werte und Stand mit Serie als Zeilen (18. 12. 2026) -->
 					<div class="wrings">
 						<!-- leerer grauer Ring erst, wenn er etwas zeigt: ein Wert dieser Woche oder die Serie in der Mitte (S29) -->
-						{#if rings.kraft || rings.ausdauer || streak || pausedTo}<WeekRings {rings} {streak} paused={!!pausedTo} {show} />{/if}
+						<!-- Serie und Pause stehen seit 18. 12. 2026 als Zeile daneben, nicht mehr in der Ringmitte -->
+						{#if rings.kraft || rings.ausdauer}<WeekRings {rings} show={false} />{/if}
 						<div class="wlegend">
 							<p class="wline" data-testid="week-line">{#each wline as part, i (i)}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : 'kraft'}><span class="num">{part}</span>{#if part.startsWith('Ausdauer') && week?.extra > 0}<InfoButton small kind="info" title="zügig zählt doppelt" controls="brisk-bubble" bind:open={briskOpen} />{/if}</span>{#if i < wline.length - 1}<span class="sr-only">{' · '}</span>{/if}{/each}</p>
 							{#if briskOpen && week?.extra > 0}<div class="tl-bubble" id="brisk-bubble"><b class="tl-bubble-title">Was zählt doppelt?</b>Zügige Ausdauer-Minuten zählen fürs Soll doppelt. Welche das waren, steht im Verlauf.</div>{/if}
-							{#if wstatus}<p class="wstat" data-testid="week-status">{wstatus}</p>{/if}
+							{#if wstatus.length}
+								<ul class="wstat" data-testid="week-status">
+									{#each wstatus as l (l.icon + l.text)}
+										{@const Icon = STATUS_ICON[l.icon]}
+										{@const m = /^(\d+)(.*)$/s.exec(l.text)}
+										<li data-icon={l.icon}><span class="wsi"><Icon aria-hidden="true" /></span><span class="wst">{#if m}<span class="wsn">{m[1]}</span>{m[2]}{:else}{l.text}{/if}</span></li>
+									{/each}
+								</ul>
+							{/if}
 						</div>
 					</div>
+					{#if monthRowStart}
+						<a class="mrow" href="/verlauf" data-testid="month-row-start">
+							<MonthBars values={monthRowStart.bars} cur={monthRowStart.bars.length - 1} grow />
+							<span class="ctx"><b>{einheiten(monthRowStart.n)} im {monthRowStart.name}</b>{#if monthRowStart.compare}<small>{monthRowStart.compare}</small>{/if}</span>
+							<ChevronRight class="cchev" aria-hidden="true" />
+						</a>
+					{/if}
 				{/if}
 
 			</Card.Content>
@@ -1093,6 +1160,8 @@
 	.err { color: var(--destructive-ink); margin: 0; font-size: var(--fs-md); }
 	label { display: grid; gap: 4px; font-size: var(--fs-base); }
 	.brand { font-size: 56px; margin: 0; color: var(--heading); }
+	/* Stockfoto über dem Formular (18. 12. 2026, Konzept fotos.md): Stimmung, kein Inhalt */
+	.login-photo { display: block; width: 100%; height: auto; aspect-ratio: 780 / 420; object-fit: cover; border-radius: var(--card-hero-radius); background: var(--muted); }
 	.sync { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 	.sync .mute:empty { display: none; }
 	.sync.wait :global(svg) { width: 18px; height: 18px; color: var(--icon); flex: none; }
@@ -1112,6 +1181,7 @@
 	.hints { display: grid; gap: 8px; margin-top: 12px; }
 	.hintrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--foreground); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 	.hintrow.col { display: grid; cursor: default; }
+	.hintrow[data-hint='month_review'] { gap: 12px; }
 	.hintrow :global(.cchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.morehints { justify-self: start; min-height: 44px; }
 	.late .tl-textbtn { display: inline-flex; min-height: 44px; align-items: center; }
@@ -1131,7 +1201,18 @@
 	.wrings .wline { display: grid; gap: 2px; font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
 	.wrings .wline [data-part='kraft'] { color: var(--primary-ink); }
 	.wrings .wline [data-part='zone2'] { display: flex; align-items: center; gap: 6px; color: var(--info-ink); }
-	.wstat { margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); }
+	/* zwei Zeilen mit Icon (18. 12. 2026): Stand in --success-ink bzw. --primary-ink, Serie mit Flamme in --record-ink */
+	.wstat { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 2px; font-size: var(--fs-sm); line-height: 1.35; color: var(--foreground); }
+	.wstat li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+	.wsi { display: inline-grid; place-items: center; flex: none; border-radius: 50%; }
+	.wsi :global(svg) { width: 16px; height: 16px; }
+	.wstat [data-icon='done'] .wsi { color: var(--success-ink); }
+	.wstat [data-icon='kraft'] .wsi { color: var(--primary-ink); }
+	.wstat [data-icon='flame'] .wsi { color: var(--record-ink); }
+	.wstat [data-icon='pause'] { color: var(--mute); }
+	.wsn { font-variant-numeric: tabular-nums; }
+	.mrow { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding-top: 10px; border-top: 1px solid var(--line); color: var(--foreground); text-decoration: none; }
+	.mrow :global(.cchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.ctx { flex: 1; display: grid; gap: 2px; min-width: 0; }
 	.ctx b { font-size: var(--fs-base); }
 	.ctx small { font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); }
@@ -1218,6 +1299,20 @@
 	/* D11 b: Glanz über das Band der Heute-Karte (nur als Teil von D3 b): gleiche Lage und Kante wie .tl-hero::before */
 	.hero-gloss { position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise)); clip-path: var(--hero-band-clip); overflow: hidden; pointer-events: none; z-index: 1; }
 	.hero-gloss i { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--primary-foreground) 70%, transparent) 50%, transparent 80%); }
+	/* Stockfoto der Heute-Karte (18. 12. 2026, Konzept fotos.md). Studio (Umkehrfläche): Foto als Hintergrund, nach unten in
+	   die Kartenfläche verlaufend, damit Text und Knöpfe auf ruhiger Fläche stehen. Puls und Klar (helle Karte): Foto als
+	   Streifen oben, Text bleibt auf der Kartenfläche. */
+	:global(.today-card.has-photo) { --hero-photo-h: 132px; }
+	.hero-photo { display: block; position: relative; margin: calc(-1 * var(--card-pad) - var(--hero-band-h) - var(--hero-band-rise)) 0 0; height: var(--hero-photo-h); overflow: hidden; background: var(--muted); }
+	.hero-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+	:global(:root:not([data-theme='puls'], [data-theme='klar']) .today-card.has-photo) { padding-top: calc(var(--card-pad) + var(--hero-photo-h)); }
+	:global(:root:not([data-theme='puls'], [data-theme='klar'])) .hero-photo { position: absolute; inset: 0; margin: 0; height: auto; }
+	:global(:root:not([data-theme='puls'], [data-theme='klar'])) .hero-photo::after {
+		content: ''; position: absolute; inset: 0;
+		background: linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--card) 30%, transparent) 22%, color-mix(in oklab, var(--card) 82%, transparent) 40%, color-mix(in oklab, var(--card) 94%, transparent) 55%, var(--card) 75%);
+	}
+	:global(.today-card.has-photo::before) { z-index: 1; }
+	:global(.today-card.has-photo [data-slot='card-content']) { position: relative; z-index: 1; }
 	/* D15 c: Wisch in --success-soft (600 ms), Endzustand = voll (keine Füllung über das Ende hinaus nötig) */
 	.sync.upl { position: relative; isolation: isolate; width: fit-content; padding: 4px 10px; border-radius: var(--radius-control); font-size: var(--fs-md); font-weight: 600; color: var(--success-ink); gap: 6px; }
 	.sync.upl::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--success-soft); transform-origin: left center; animation: upl-wipe 600ms var(--ease-out) backwards; }

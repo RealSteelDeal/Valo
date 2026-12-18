@@ -9,8 +9,8 @@ test.use({ ...iphone12 });
 
 async function openHelp(page, query, name) {
 	await page.goto('/plan/uebungen');
-	await page.getByLabel('Übung im Katalog suchen').fill(query);
-	await page.getByRole('button', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')}.*: Hilfe`) }).first().click();
+	await page.getByLabel('Übung suchen').fill(query);
+	await page.getByRole('button', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')}.*: Anleitung`) }).first().click();
 	const sheet = page.getByRole('dialog', { name });
 	await expect(sheet).toBeVisible();
 	return sheet;
@@ -72,10 +72,10 @@ for (const scheme of ['light', 'dark']) {
 		await expect(sheet.getByRole('img', { name: 'Hüftheben am Boden (Glute Bridge): Strichzeichnung, Bild 2 von 3' }).locator(SHOWN)).toBeVisible();
 		await expect(frames.getByRole('radio', { name: 'Bild 2 von 3' })).toHaveAttribute('aria-checked', 'true');
 
-		// Nur vom eigenen Server, mit Prüfsumme im Query
+		// Nur vom eigenen Server, mit Prüfsumme im Query (seit 18. 12. 2026 auch Vorschaubilder der Katalog-Liste, daher jeder Ordner)
 		const media = requests.filter((u) => u.includes('/media/'));
 		expect(media.length).toBeGreaterThan(0);
-		expect(media.every((u) => /^http:\/\/127\.0\.0\.1:\d+\/media\/gb\/\d\.svg\?v=[0-9a-f]{10}$/.test(u))).toBe(true);
+		expect(media.every((u) => /^http:\/\/127\.0\.0\.1:\d+\/media\/[a-z0-9_]+\/\d\.svg\?v=[0-9a-f]{10}$/.test(u))).toBe(true);
 		expect(requests.filter((u) => !u.startsWith('http://127.0.0.1') && !u.startsWith('data:'))).toEqual([]);
 	});
 }

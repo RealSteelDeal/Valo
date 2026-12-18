@@ -127,10 +127,10 @@ test('Übungen und Aktualisieren', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await page.goto('/plan/uebungen');
-	await page.getByRole('button', { name: 'Neue Übung' }).click();
+	await page.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click();
 	await snap(page, 'uebungen-neu', true);
 	await esc(page);
-	await page.getByRole('button', { name: 'Beinpresse: Hilfe' }).click();
+	await page.getByRole('button', { name: 'Beinpresse: Anleitung' }).click();
 	await snap(page, 'uebungen-hilfe', true);
 	await esc(page);
 	await page.fill('input[type=search]', 'xyz');

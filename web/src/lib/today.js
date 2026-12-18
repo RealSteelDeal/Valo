@@ -1,3 +1,4 @@
+import { weekDoneLine } from './trainerLines.js';
 import { routineLabel } from './routineName.js';
 import { dayKey } from './phase.js';
 import { planOn, routineFor, isOptional } from './schedule.js';
@@ -314,26 +315,33 @@ export function weekRings(week) {
 const weeks = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
 
 /**
- * Satz unter den Ringen (G): „Woche geschafft“ nur, wenn Kraft- und Ausdauer-Soll erreicht sind (Entscheidung des Nutzers
- * 14. 12. 2026, wie Feier und Wochenrückblick); die Serie hängt weiter am Kraft-Soll. Mit Serie „Noch 2× Kraft – dann
- * 6 Wochen in Folge.“, „Kraft-Soll geschafft, noch 20 min Ausdauer – 6 Wochen in Folge.“, „Woche geschafft – 6 Wochen in
- * Folge.“; laufende Pause „Serie: 3 Wochen · pausiert bis 13.12.“ (`pausedTo` schon formatiert); sonst kein Satz
- * (seit 18. 12. 2026: „Noch offen: …“ wiederholte nur Ringe und Wochenzeile; „zügig zählt doppelt“ steht hinter dem
- * Info-Knopf an „Ausdauer …“), ebenso ohne Kraft-Soll und mit „Erfolge zeigen“ aus.
- * `streak` zählt die laufende Woche nur, wenn ihr Kraft-Soll schon erfüllt ist (`weekStreak`).
+ * Zeilen unter den Ringen (G), je mit Icon: „Woche geschafft“ nur, wenn Kraft- und Ausdauer-Soll erreicht sind
+ * (Entscheidung des Nutzers 14. 12. 2026, wie Feier und Wochenrückblick); die Serie hängt weiter am Kraft-Soll. Seit
+ * 18. 12. 2026 (Wahl des Nutzers „Zwei Zeilen, Flamme aus Ring“) stehen Stand und Serie auf zwei Zeilen statt eines
+ * Satzes mit Gedankenstrich, die Flamme der Serie steht hier statt in der Ringmitte:
+ * `done` Satz aus `weekDoneLine` (Wording WK4, fest je Woche, ohne Schlusspunkt; bei `calm` „Woche geschafft“) +
+ * `flame` „6 Wochen in Folge“ (entfällt, wenn der Satz die Serie schon nennt) · `kraft` „Kraft-Soll geschafft, noch 20 min Ausdauer“ +
+ * `flame` „6 Wochen in Folge“ · `flame` „Noch 2× Kraft – dann 6 Wochen in Folge“ · `pause` „Serie: 3 Wochen · pausiert
+ * bis 13.12.“ (`pausedTo` schon formatiert); sonst keine Zeile (seit 18. 12. 2026: „Noch offen: …“ wiederholte nur
+ * Ringe und Wochenzeile; „zügig zählt doppelt“ steht hinter dem Info-Knopf an „Ausdauer …“), ebenso ohne Kraft-Soll
+ * und mit „Erfolge zeigen“ aus. `streak` zählt die laufende Woche nur, wenn ihr Kraft-Soll schon erfüllt ist.
  */
-export function weekStatus({ week, streak = 0, pausedTo = null, show = true }) {
-	if (!week) return '';
-	if (show && pausedTo) return `Serie: ${streak ? `${weeks(streak)} · ` : ''}pausiert bis ${pausedTo}`;
+export function weekStatus({ week, streak = 0, pausedTo = null, show = true, calm = false }) {
+	if (!week) return [];
+	if (show && pausedTo) return [{ icon: 'pause', text: `Serie: ${streak ? `${weeks(streak)} · ` : ''}pausiert bis ${pausedTo}` }];
 	const kSoll = week.kraftSoll || 0;
-	if (!show || !kSoll) return '';
+	if (!show || !kSoll) return [];
 	const open = Math.max(0, kSoll - (week.kraft || 0));
 	// gerundet wie Ring, Wochenzeile und Wochenrückblick (Go `math.Round`), sonst sagt ein Satz „noch 1 min“ neben „40/40“
 	const zOpen = Math.max(0, Math.round(week.soll || 0) - Math.round(week.zone2 || 0));
-	const serie = weeks(Math.max(1, streak));
-	if (!open && !zOpen) return `Woche geschafft – ${serie} in Folge.`;
-	if (!open) return `Kraft-Soll geschafft, noch ${zOpen}\u00a0min Ausdauer – ${serie} in Folge.`;
-	return streak ? `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge.` : '';
+	const serie = { icon: 'flame', text: `${weeks(Math.max(1, streak))} in Folge` };
+	if (!open && !zOpen) {
+		const line = weekDoneLine({ key: week.key, streak, kraft: week.kraft, minutes: week.zone2, kraftSoll: kSoll, soll: week.soll || 0, calm });
+		const done = { icon: 'done', text: line.replace(/\.$/, '') };
+		return line.includes(weeks(streak)) && streak > 1 ? [done] : [done, serie];
+	}
+	if (!open) return [{ icon: 'kraft', text: `Kraft-Soll geschafft, noch ${zOpen}\u00a0min Ausdauer` }, serie];
+	return streak ? [{ icon: 'flame', text: `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge` }] : [];
 }
 
 const NUM = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];

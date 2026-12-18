@@ -85,6 +85,10 @@ test('Krafttag: Aufwärmen bleibt Pflicht, Dauer aber frei', async ({ page }) =>
 	await page.getByRole('button', { name: '−5: Dauer Aufwärmen 5 Minuten kürzer' }).click();
 	await expect(page.locator('.tm')).toHaveText('1:00');
 	await page.getByRole('button', { name: 'Start' }).click();
+	// „Anpassen“ gibt es nur am stehenden Timer (Lukas 18. 12. 2026): erst anhalten, dann verlängern
+	await expect(page.locator('.dur')).toHaveCount(0);
+	await page.locator('button.go').click();
+	await page.getByRole('button', { name: /^Anpassen – Dauer Aufwärmen/ }).click();
 	await page.getByRole('button', { name: '+1: Dauer Aufwärmen 1 Minute länger' }).click();
 	await expect(page.locator('.tm')).toHaveText(/^1:5\d|^2:00$/);
 	await goToStep(page, 'Ausdauer');

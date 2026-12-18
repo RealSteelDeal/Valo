@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, startEditing, pickerFilter } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 // Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
@@ -78,7 +78,7 @@ test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung 
 	await expect(sheet).not.toContainText('Alte Kabelübung');
 
 	await sheet.getByLabel('Übung suchen').fill('');
-	await sheet.getByRole('group', { name: 'Muskelgruppe' }).getByRole('button', { name: 'Rumpf' }).click();
+	await pickerFilter(sheet, 'Muskelgruppe', 'Rumpf');
 	const rows = sheet.locator('li.prow');
 	await expect(rows.filter({ hasText: 'Plank 2' })).toHaveCount(1);
 	await expect(rows.filter({ hasText: 'Plank 2' })).toContainText('Eigene');
@@ -145,49 +145,145 @@ test('Bearbeiten: Übung über den Picker hinzufügen, Sekunden statt Wiederholu
 	]);
 });
 
-test('Eigene Übung mit Hauptmuskel, Bewegung und Belastung: „Drücken senkrecht“ wählt „Drücken über Kopf“ vor und warnt', async ({ page }) => {
+test('Neue Übung in drei Schritten: Name, Muskelgruppe, Gerät; „Drücken senkrecht“ wählt „Drücken über Kopf“ vor und warnt', async ({ page }) => {
 	const db = await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await page.goto('/plan/uebungen');
-	await page.getByRole('button', { name: 'Neue Übung' }).click();
+	await page.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click();
 	const form = page.getByRole('dialog', { name: 'Neue Übung' });
+	await expect(form.getByText('Schritt 1 von 3')).toBeVisible();
+	// Schritt 1 ohne Name: Fehler am Feld, kein Weiterkommen
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await expect(form.getByText('Schritt 1 von 3')).toBeVisible();
+	await expect(form.getByText('1 Angabe fehlt')).toBeVisible();
 	await form.getByLabel('Name').fill('Seitheben am Kabel');
 	await expect(form.locator('.warn')).toHaveCount(0); // der Name allein warnt nicht
-	const muscles = form.getByRole('group', { name: /^Muskelgruppen/ });
-	await muscles.getByRole('button', { name: 'Schultern' }).click();
-	await muscles.getByRole('button', { name: 'Trizeps' }).click();
-	const primary = form.getByRole('radiogroup', { name: 'Hauptmuskel' });
-	await expect(primary.getByRole('radio', { name: 'Schultern' })).toHaveAttribute('aria-checked', 'true'); // erste Auswahl
-	await primary.getByRole('radio', { name: 'Trizeps' }).click();
-	await primary.getByRole('radio', { name: 'Schultern' }).click();
-	// L-S10: Bewegung aus dem Hauptmuskel vorbelegt (Schultern → Drücken senkrecht)
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	// Schritt 2: Kraft braucht eine Muskelgruppe
+	await expect(form.getByText('Schritt 2 von 3')).toBeVisible();
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await expect(form.getByText('Muskelgruppe wählen')).toBeVisible();
+	const groups = form.getByRole('radiogroup', { name: 'Welche Muskelgruppe?' });
+	await groups.getByRole('radio', { name: 'Schultern' }).click();
+	await expect(groups.getByRole('radio', { name: 'Schultern' })).toHaveAttribute('aria-checked', 'true');
+	await form.getByRole('group', { name: 'Welcher Teil?' }).getByRole('button', { name: 'Schultern' }).click();
+	// Zurück behält die Eingaben
+	await form.getByRole('button', { name: 'Zurück' }).click();
+	await expect(form.getByLabel('Name')).toHaveValue('Seitheben am Kabel');
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	// Schritt 3: Gerät, Rest vorbelegt unter „Genauer einstellen“ (L-S10: Schultern → Drücken senkrecht)
+	await expect(form.getByText('Schritt 3 von 3')).toBeVisible();
+	await expect(form.getByRole('button', { name: 'Anlegen' })).toBeVisible();
+	await form.getByRole('group', { name: 'Womit? (optional)' }).getByRole('button', { name: 'Kabelzug' }).click();
+	await form.locator('summary', { hasText: 'Genauer einstellen' }).click();
 	await expect(form.getByRole('radiogroup', { name: 'Bewegung (Pflicht)' }).getByRole('radio', { name: 'Drücken senkrecht' })).toHaveAttribute('aria-checked', 'true');
-	await form.getByRole('radiogroup', { name: 'Bewegung (Pflicht)' }).getByRole('radio', { name: 'Drücken senkrecht' }).click();
+	await form.getByRole('group', { name: 'Weitere Muskeln' }).getByRole('button', { name: 'Trizeps' }).click();
+	const primary = form.getByRole('radiogroup', { name: 'Hauptmuskel' });
+	await expect(primary.getByRole('radio', { name: 'Schultern' })).toHaveAttribute('aria-checked', 'true');
 	const stress = form.getByRole('group', { name: 'Besondere Belastung (optional)' });
 	await expect(stress.getByRole('button', { name: 'Drücken über Kopf' })).toHaveAttribute('aria-pressed', 'true');
 	await expect(stress.getByRole('button', { name: /^Arm über Schulterhöhe/ })).toHaveAttribute('aria-pressed', 'true');
 	await expect(form.locator('.warn')).toContainText('‚Drücken über Kopf‘ steht in der bisherigen Schulterregel unter ‚Meiden‘.'); // Bestandskonto ohne Entscheidung
 	await form.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(form).toBeHidden();
-	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Seitheben am Kabel', kind: 'kraft', muscles: ['schultern', 'trizeps'], primary: 'schultern', pattern: 'druck_v', stress: expect.arrayContaining(['overhead_press']) })]);
+	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Seitheben am Kabel', kind: 'kraft', muscles: ['schultern', 'trizeps'], primary: 'schultern', pattern: 'druck_v', gear: ['kabel'], tracking: 'weight_reps', stress: expect.arrayContaining(['overhead_press']) })]);
+	// Eigene Übung steht als erste Gruppe „Eigene“
+	await expect(page.locator('section').first().getByRole('heading')).toContainText('Eigene');
+	await expect(page.getByRole('button', { name: 'Seitheben am Kabel: Anleitung' })).toBeVisible();
 });
 
 test('S22 Katalog leer: Satz und Aktion wie in der Übungsauswahl, Name vorbelegt bzw. Filter zurücksetzen', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await page.goto('/plan/uebungen');
-	await page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }).fill('Zzyzx');
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('Zzyzx');
 	const empty = page.getByTestId('uebungen-leer');
 	await expect(empty).toContainText('Keine Übung zu „Zzyzx“.');
 	await empty.getByRole('button', { name: '„Zzyzx“ als eigene Übung anlegen' }).click();
 	const form = page.getByRole('dialog', { name: 'Neue Übung' });
 	await expect(form.getByLabel('Name')).toHaveValue('Zzyzx');
 	await page.keyboard.press('Escape');
-	await page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }).fill('');
-	await page.getByRole('group', { name: 'Art' }).getByRole('button', { name: 'Dehnen' }).click();
-	await page.getByRole('group', { name: 'Muskelgruppe' }).getByRole('button', { name: 'Arme' }).click();
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('');
+	await page.getByRole('button', { name: 'Filter: Filter ändern' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Filter' });
+	await sheet.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Dehnen' }).click();
+	await sheet.getByRole('radiogroup', { name: 'Muskelgruppe' }).getByRole('radio', { name: 'Arme' }).click();
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Arme · Dehnen: Filter ändern' })).toBeVisible(); // Zustand am Knopf
 	await expect(empty).toContainText('Keine Übung mit diesen Filtern.');
 	await empty.getByRole('button', { name: 'Filter zurücksetzen' }).click();
 	await expect(empty).toBeHidden();
-	await expect(page.getByRole('group', { name: 'Art' }).getByRole('button', { name: 'Alle' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('button', { name: 'Filter: Filter ändern' })).toBeVisible();
+});
+
+test('Übungen | Muskelgruppen: Kachel öffnet die Gruppe, Zurück führt zu den Kacheln, Wahl bleibt am Gerät', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/uebungen');
+	// Liste: Abschnitte je Muskelgruppe mit Anzahl, Zeilen mit Bild
+	await expect(page.getByRole('heading', { name: /^Brust/ })).toBeVisible();
+	await expect(page.locator('button.row').first().locator('.tl-thumb').first()).toBeVisible();
+	await page.getByRole('radio', { name: 'Muskelgruppen' }).click();
+	const tiles = page.getByRole('list', { name: 'Muskelgruppen' });
+	await expect(tiles.getByRole('button', { name: /^Brust: \d+ Übungen$/ })).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem('tl-ex-view'))).toBe('gruppen');
+	await tiles.getByRole('button', { name: /^Rumpf: / }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Rumpf' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Unterarmstütz \(Plank\): Anleitung/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /^Brust/ })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Zurück zu den Muskelgruppen' }).click();
+	await expect(tiles).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('list', { name: 'Muskelgruppen' })).toBeVisible();
+});
+
+test('Katalog-Suche mit Art: Treffer der Art oben, übrige unter „Weitere Übungen“; Suche aus der Kachel geht über alle Gruppen', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/uebungen');
+	await page.getByRole('button', { name: 'Filter: Filter ändern' }).click();
+	await page.getByRole('dialog', { name: 'Filter' }).getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Dehnen' }).click();
+	await page.keyboard.press('Escape');
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('hüft');
+	await expect(page.getByRole('heading', { level: 2, name: /^Dehnen/ })).toBeVisible();
+	await expect(page.getByTestId('uebungen-weitere')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Filter: Filter ändern' })).toBeVisible(); // Art greift mit Suchtext nicht, der Knopf sagt es nicht
+	// Kachel „Rumpf“, Suche nach einer Brust-Übung findet sie trotzdem
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('');
+	await page.getByRole('button', { name: 'Dehnen: Filter ändern' }).click();
+	await page.getByRole('dialog', { name: 'Filter' }).getByRole('button', { name: 'Filter zurücksetzen' }).click();
+	await page.keyboard.press('Escape');
+	await page.getByRole('radio', { name: 'Muskelgruppen' }).click();
+	await page.getByRole('list', { name: 'Muskelgruppen' }).getByRole('button', { name: /^Rumpf: / }).click();
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('Bankdrücken (Kurzhantel)');
+	await expect(page.getByRole('button', { name: /^Bankdrücken \(Kurzhantel\): Anleitung/ })).toBeVisible();
+});
+
+test('Neue Übung: Schließen mit Eingaben fragt; Art zurück auf Kraft setzt die Erfassung zurück; Gruppenwechsel nimmt vorbelegte Belastung weg', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/uebungen');
+	await page.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click();
+	const form = page.getByRole('dialog', { name: 'Neue Übung' });
+	await form.getByLabel('Name').fill('Testdrücken');
+	const kinds = form.getByRole('radiogroup', { name: /^Art/ });
+	await kinds.getByRole('radio', { name: 'Dehnen' }).click();
+	await kinds.getByRole('radio', { name: 'Kraft' }).click();
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	const groups = form.getByRole('radiogroup', { name: 'Welche Muskelgruppe?' });
+	await groups.getByRole('radio', { name: 'Schultern' }).click();
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await expect(form.getByText('Teil wählen')).toBeVisible();
+	await form.getByRole('group', { name: 'Welcher Teil?' }).getByRole('button', { name: 'Schultern' }).click();
+	await groups.getByRole('radio', { name: 'Brust' }).click();
+	// Escape mit Eingaben: Rückfrage statt still verwerfen
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: 'Weiter bearbeiten' })).toBeVisible();
+	await page.getByRole('button', { name: 'Weiter bearbeiten' }).click();
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await form.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(form).toBeHidden();
+	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Testdrücken', muscles: ['brust'], pattern: 'druck_h', tracking: 'weight_reps', stress: [] })]);
 });

@@ -42,7 +42,7 @@ async function finish(page, { shoulder } = {}) {
 	await endTraining(page);
 	if (shoulder != null) await page.locator('.shoulder').getByRole('radio', { name: String(shoulder), exact: true }).click();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 }
 
 test('Woche geschafft: Zeile in der Zusammenfassung mit einmal Haptik, danach Wochenziel-Moment auf Start einmal', async ({ page }) => {
@@ -52,7 +52,7 @@ test('Woche geschafft: Zeile in der Zusammenfassung mit einmal Haptik, danach Wo
 	const before = await successes(page);
 	await finish(page);
 	const line = page.getByTestId('week-reached');
-	await expect(line).toHaveText(/^(Kraft-Soll|Woche) geschafft – Serie jetzt 1\sWoche$/);
+	await expect(line).toHaveText(/^(Kraft-Soll geschafft\. Serie jetzt 1\sWoche\.|Woche geschafft|Soll erfüllt)/);
 	await expect(line).not.toHaveClass(/calm/);
 	await expect.poll(() => successes(page)).toBe(before + 1);
 	await expect(page.locator('.tipcard')).toHaveCount(0); // eine Erfolgszeile statt Tipp
@@ -61,7 +61,8 @@ test('Woche geschafft: Zeile in der Zusammenfassung mit einmal Haptik, danach Wo
 	// Start: Welle über die Tage, zwei Lichter (stroke-dashoffset) um die Wochenkarte, Flamme in Gold
 	await page.evaluate(() => (window.__anims = []));
 	await page.getByRole('link', { name: 'Fertig' }).click();
-	await expect(page.locator('.week .streak')).toHaveClass(/gold/);
+	// Serie als Zeile mit Flamme unter den Ringen (18. 12. 2026), nicht mehr in der Ringmitte
+	await expect(page.getByTestId('week-status').locator('[data-icon="flame"]')).toHaveText(/^1\sWoche in Folge$/);
 	await expect.poll(async () => hop(await anims(page))).toBe(true);
 	// die Welle läuft nur über die erledigten Tage, nicht über offene oder geplante
 	const doneDays = await page.locator(".week .days li:is([data-kind='kraft'], [data-kind='ausdauer'])").count();
@@ -126,8 +127,8 @@ test('Schalter „Erfolge zeigen“: speichert am Konto, aus blendet Zeile, Feie
 	await page.locator('.week').waitFor();
 	await page.waitForTimeout(2500);
 	expect(hop(await anims(page))).toBe(false);
-	// Kraft-Soll erreicht, trotzdem kein Serien-Badge; die Satzzeile der Woche bleibt
-	await expect(page.locator('.week .streak')).toHaveCount(0);
+	// Kraft-Soll erreicht, trotzdem keine Serienzeile; die Satzzeile der Woche bleibt
+	await expect(page.getByTestId('week-status')).toHaveCount(0);
 	await expect(page.getByTestId('week-line')).toContainText('Kraft 2/2');
 });
 
@@ -160,7 +161,7 @@ test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab
 	await context.setOffline(true);
 	await endTraining(page);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	const bar = page.getByTestId('offline-bar');
 	await expect(bar).toBeVisible();

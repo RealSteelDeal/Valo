@@ -179,7 +179,7 @@ export function monthCelebration({ prog, before, after, ctx, now = new Date() })
 	const a = taskProgress(choice.task, choice.m, { ...ctx, entries: after }, now);
 	const b = taskProgress(choice.task, choice.m, { ...ctx, entries: before }, now);
 	if (!a?.done || b?.done) return null;
-	return { m: choice.m, title: taskOf(choice.task).title };
+	return { m: choice.m, task: choice.task, title: taskOf(choice.task).title };
 }
 
 /** Zählende Einträge im Wochenplan (ohne „Bonus“): Trainings je Woche laut Plan. */

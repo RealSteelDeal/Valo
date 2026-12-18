@@ -7,15 +7,15 @@
 	import { live } from './live.svelte.js';
 	import { LIVE_EMPTY, LIVE_RESUME } from './words.js';
 	import { START_SHEET_HREF } from './backTarget.js';
-	let { icon = null, title = '', text, size = 'small', card = false, class: cls = '', ...rest } = $props();
+	let { icon = null, photo = null, title = '', text, size = 'small', card = false, class: cls = '', ...rest } = $props();
 </script>
 
 {#if live.s}
-	<EmptyState {icon} {size} {card} class={cls} text={LIVE_EMPTY} data-live="" {...rest}>
+	<EmptyState {icon} {photo} {size} {card} class={cls} text={LIVE_EMPTY} data-live="" {...rest}>
 		<a class="btn" href="/einheit">{LIVE_RESUME}</a>
 	</EmptyState>
 {:else}
-	<EmptyState {icon} {title} {size} {card} class={cls} {text} {...rest}>
+	<EmptyState {icon} {photo} {title} {size} {card} class={cls} {text} {...rest}>
 		<a class="btn" href={START_SHEET_HREF}>Einheit starten</a>
 	</EmptyState>
 {/if}

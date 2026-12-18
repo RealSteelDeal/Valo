@@ -1,8 +1,7 @@
 name: iPhone-App
+# Nur von Hand (Actions → iPhone-App → Run workflow): Bis zur iOS-Phase
+# scheitern automatische Läufe oft an fehlenden macOS-Runnern (18. 12. 2026).
 on:
-  push:
-    branches: [main]
-    paths: [web/**, .github/workflows/ios.yml]
   workflow_dispatch:
 
 permissions:

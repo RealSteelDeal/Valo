@@ -56,7 +56,7 @@ export const STORAGE = [
 	{ key: 'tl-weigh_remind', store: 'local', scope: 'konto', purpose: 'Ob, an welchen Tagen und um wie viel Uhr die Erinnerung ans Wiegen kommt (ohne Werte).', until: ACCOUNT_GONE },
 	{ key: 'tl-progress', store: 'local', scope: 'konto', purpose: 'Pausen deiner Wochenserie (nur Datum), welche Meilensteine dir schon gezeigt wurden (Kennung und Datum), ob dir Erfolge gezeigt werden, wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum) und welche Monatsaufgabe du gewählt hast.', until: ACCOUNT_GONE },
 	{ key: 'tl-quick', store: 'local', scope: 'konto', purpose: 'Welche Zeilen der Schnellzugriff auf der Startseite zeigt (höchstens drei Kennungen, keine Werte).', until: ACCOUNT_GONE },
-	{ key: 'tl-moments', store: 'local', scope: 'konto', purpose: 'Welche Rückmeldungen der Startseite schon liefen (Soll, geplanter Tag, Erledigt, Gewicht eingetragen): nur Kalendertage, Wochen und Startzeitpunkte, damit nichts zweimal aufleuchtet.', until: ACCOUNT_GONE },
+	{ key: 'tl-moments', store: 'local', scope: 'konto', purpose: 'Welche Rückmeldungen der Startseite schon liefen (Soll, geplanter Tag, Erledigt, Gewicht eingetragen, Hinweis zum Vormonat): nur Kalendertage, Wochen, Monate und Startzeitpunkte, damit nichts zweimal aufleuchtet.', until: ACCOUNT_GONE },
 	{ key: 'tl-onboarding', store: 'local', scope: 'konto', purpose: 'Stand der Einrichtung: begonnen, später, fertig und bei welchem Schritt.', until: ACCOUNT_GONE },
 	{ key: 'tl-tips', store: 'local', scope: 'konto', purpose: 'Tipps: Einstellungen und welche schon gezeigt wurden.', until: ACCOUNT_GONE },
 	{ key: 'tl-phase-log', store: 'local', scope: 'konto', purpose: 'Älterer Stand des Wochen-Solls (nur noch gelesen).', until: ACCOUNT_GONE },
@@ -76,8 +76,10 @@ export const STORAGE = [
 	{ key: 'tl-local-notify', store: 'local', scope: 'geraet', purpose: 'Schalter „Mitteilungen“ in der iPhone-App.', until: DEVICE_STAYS },
 	{ key: 'tl-sound', store: 'local', scope: 'geraet', purpose: 'Schalter „Ton“.', until: DEVICE_STAYS },
 	{ key: 'tl-list-view', store: 'local', scope: 'geraet', purpose: 'Wahl „Liste | Kalender“ im Verlauf unter „Einheiten“.', until: DEVICE_STAYS },
+	{ key: 'tl-ex-view', store: 'local', scope: 'geraet', purpose: 'Wahl „Übungen | Muskelgruppen“ unter Plan, Übungen.', until: DEVICE_STAYS },
 	{ key: 'tl-list-routine', store: 'local', scope: 'geraet', purpose: 'Filter nach Routine im Verlauf unter „Einheiten“ (Liste und Kalender).', until: DEVICE_STAYS },
 	{ key: 'tl-sound-warn', store: 'local', scope: 'geraet', purpose: 'Schalter „Vorwarnung“.', until: DEVICE_STAYS },
+	{ key: 'tl-voice-last', store: 'local', scope: 'geraet', purpose: 'Letzter Trainersatz je Stelle (Countdown, Bereich und Einheit fertig), damit die nächste Einheit mit einem anderen beginnt.', until: DEVICE_STAYS },
 	{ key: 'tl-vol-dumbbell', store: 'local', scope: 'geraet', purpose: 'Merkt, dass der Hinweis „Volumen zählt jetzt beide Hanteln.“ im Verlauf schon einmal kam.', until: DEVICE_STAYS },
 	{ key: 'tl-push-offer', store: 'local', scope: 'geraet', purpose: 'Merkt, dass das Angebot „Pausenende auch bei gesperrtem Handy melden?“ schon einmal kam.', until: DEVICE_STAYS },
 	{ key: 'tl-speech', store: 'local', scope: 'geraet', purpose: 'Schalter „Ansage am Pausenende“.', until: DEVICE_STAYS },
@@ -90,7 +92,7 @@ export const STORAGE = [
 	{ key: 'tl-update-reload', store: 'session', scope: 'geraet', purpose: 'Zeitpunkt des letzten automatischen Neuladens nach einem Update.', until: 'beim Schließen des Tabs' },
 
 	{ key: 'shell-', prefix: true, store: 'cache', scope: 'geraet', purpose: 'Dateien der App (Seiten, Skripte, Schriften, Symbole), damit sie ohne Netz startet. Keine Trainingsdaten.', until: 'beim nächsten Update (der vorige Stand bleibt einmal stehen)' },
-	{ key: 'media', store: 'cache', scope: 'geraet', purpose: 'Übungsbilder, die du schon einmal angesehen hast. Keine Trainingsdaten.', until: 'neuere Fassungen ersetzen ältere; weg mit den Website-Daten' },
+	{ key: 'media', store: 'cache', scope: 'geraet', purpose: 'Übungsbilder und Fotos der App, die du schon einmal angesehen hast. Keine Trainingsdaten.', until: 'neuere Fassungen ersetzen ältere; weg mit den Website-Daten' },
 	{ key: 'hr-recording.json', store: 'app', scope: 'geraet', purpose: 'Pulswerte der laufenden Aufzeichnung mit dem Gurt, damit sie ein Beenden der App im Hintergrund übersteht.', until: 'beim Speichern oder Verwerfen der Einheit' },
 	{ key: 'Darstellung (iOS-Einstellungen der App)', store: 'app', scope: 'geraet', purpose: 'Hell, dunkel oder automatisch, damit die App schon beim Start richtig aussieht.', until: 'mit der App' }
 ];

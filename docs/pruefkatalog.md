@@ -33,7 +33,7 @@ Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Proje
 
 - **B1 Konkret:** Sagt, was gilt und was zu tun ist, mit den Daten des Nutzers (Zahl, Übung, Tag) statt Allgemeinplätzen. Prüffrage: Könnte der Satz in jeder beliebigen Fitness-App stehen? Dann ist er zu generisch.
 - **B2 Floskeln:** Keine Füllsätze und KI-Muster: „Hier kannst du …“, „Diese Seite zeigt …“, „einfach“, „optimal“, „individuell“, „eventuell“, „in der Regel“, „Hinweis:“ als Vorspann, Dreierlisten aus Gewohnheit, Gedankenstrich-Ketten, „nicht nur …, sondern auch …“, übertriebenes Lob, Erklärungen dessen, was man ohnehin sieht.
-- **B3 Ton:** Du-Form, locker und motivierend wie die Mitteilungen (`docs/konzepte/benachrichtigungen.md`); Sicherheit, Datenschutz, Gesundheit und Löschen sachlich und ruhig. Lob nennt, was konkret gut war.
+- **B3 Ton:** Du-Form, Tonlage je Stelle laut `docs/konzepte/wording.md` (seit 18. 12. 2026; vorher „locker und motivierend wie die Mitteilungen“): Trainer nur an den Stellen der Tonkarte, in der Einheit studio-knapp, sonst sachlich-freundlich; Sicherheit, Datenschutz, Gesundheit, Fehler und Löschen ruhig-sachlich. Lob nennt, was konkret gut war, mit Zahl.
 - **B4 Kürze:** Ein Gedanke je Satz, Richtwert bis 15 Wörter auf Ebene 1, bis 25 auf Ebene 2; keine Schachtelsätze, keine Klammer-Einschübe auf Ebene 1.
 - **B5 Satzbau der Oberfläche:** Keine Pfeilketten („Einstellungen → Daten“) und keine Mittelpunkt-Ketten mit mehr als drei Gliedern im Fließtext; Pfade als Link, nicht als Text.
 - **B6 Wortliste:** Eine Sache, ein Wort (Wortliste in `CLAUDE.md`): „Kraft“ statt „Krafttag“, „Ausdauer“, „Verlauf“, „Plan“, „Mitteilungen“, „2 in Reserve“ … Routinennamen der Vorlagen sind Daten, aber neue Texte folgen der Liste.
@@ -41,6 +41,7 @@ Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Proje
 - **B8 Fehler und Hinweise:** Sagen, was passiert ist und was der Nutzer tun kann („noch einmal versuchen“, Knopf „Erneut versuchen“); nie technisch, nie Schuld beim Nutzer.
 - **B9 Leere Zustände:** Ein Satz, warum leer, und eine Aktion; keine Kacheln mit 0 oder „–“.
 - **B10 Knöpfe:** Verb plus Gegenstand („Gewicht eintragen“), kein „OK“, „Verstanden“ nur, wo es wirklich um Kenntnisnahme geht; Ja/Nein-Fragen mit konkreten Knöpfen („Ja, beenden“).
+- **B12 Tonlage passt zur Stelle:** Trainersätze (T1) nur an den Stellen der Tonkarte in `wording.md`, höchstens einer je Bildschirm, nie neben einem Fehler oder einer Schulter-Warnung; schweigt bei Dämpfung (`celebrationAllowed`) und bei „Erfolge zeigen“ aus. Kein Ausrufezeichen und kein Emoji in der App (nur Mitteilungen), keine Druck-, Helden- oder Fitness-Englisch-Wörter.
 - **B11 Groß- und Kleinschreibung:** Versalien nur für Seitentitel und Hauptaktion; Überschriften, Abschnittstitel und Kicker einheitlich.
 
 ### C Lebendigkeit und Rückmeldung (gegen „statisch“)
@@ -60,6 +61,7 @@ Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Proje
 - **D4 Farbe:** Semantische Tokens; Akzentfarbe nur für Handlung und Fortschritt; hell und dunkel gleich gut lesbar.
 - **D5 Schablonen-Optik:** Keine Karte in der Karte ohne Grund, nicht vor jedem Titel ein Icon im Quadrat, keine Dekoration ohne Bedeutung, keine austauschbaren Standardmuster.
 - **D6 Bausteine:** Gleiches sieht gleich aus (Karten, Akkordeons, Listenzeilen, Knöpfe, Chips); Abweichungen sind begründet.
+- **D7 Fotos von Menschen (seit 18. 12. 2026):** Wo genug Platz ist (Hauptaktion bleibt im ersten Blick ganz sichtbar, nicht in Einheit, Sheets, Formularen mit vielen Feldern, Einstellungen; Anmelden mit zwei Feldern ist erlaubt), zeigt die App ein Stockfoto von echten Menschen beim Training, passend zu Art und Geschlecht (Konzept `docs/konzepte/fotos.md`). Ein großer Bildschirm ohne Menschen, wo eins Platz hätte, zählt als Fund; ein Foto, das Bedienung verdrängt, ebenso.
 
 ### E Bedienung am Handy
 
@@ -97,6 +99,7 @@ Was sich als Regel fassen lässt, wird zum Test, damit es nicht wieder einschlei
 | Kriterium | Regel im Test |
 | --- | --- |
 | B2 Floskeln, B8 Fehler | keine „Ups/Oops/Lorem“, kein „Super!“ allein, keine Werbesprache („nahtlos“, „mühelos“, „Entdecke“, „optimal“), kein „Hier kannst du/Diese Seite zeigt/Hier erscheinen“, kein „später erneut“, kein „Weiter geht’s.“ als Rückfall, kein „noch nicht getestet“, kein „nicht nur … sondern auch“, kein „in der Regel/eventuell/individuell“, „Hinweis:“ nicht als Vorspann, „hat nicht geklappt“ nur mit nächstem Schritt oder Grund |
+| B3/B12 Tonlage | kein „!“ nach einem Wort und kein Emoji in App-Texten (Ausnahme `notifyText.js`), keine Wörter wie „Endspurt“, „nicht nachlassen“, „quälen“, „Gains“, „verpasst“; Satzvorräte außerhalb der Einheit in `trainerLines.test.js` (höchstens 12 Wörter, sprechbar) |
 | B5 Satzbau | keine Pfeilketten zwischen Wörtern; „vorher → nachher“ zwischen Werten bleibt |
 | B6 Wortliste | „Krafttag“, „Wochenziel“, „Rahmen ändern“, „Benachrichtigung“, „Trainingsplan“, „Zone 2“, „Weiteres Cardio“ u. Ä., „Aktivitäten außerhalb“, „Gerät frei“, „Upload“, „Bug“, „Setzung/Gestaltungsentscheidung“, „Training starten/beenden/fortsetzen“, „Datum und Uhrzeit“, „offline“ im Satz, „RIR“ außerhalb von Klammern |
 | B7 Formate | geschütztes Leerzeichen zwischen Zahl bzw. Ausdruck und Einheit (kg, min, s, km, km/h, kcal, %, cm, h); Datum weiter in `einfach.test.js` |

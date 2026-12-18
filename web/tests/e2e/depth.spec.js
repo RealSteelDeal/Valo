@@ -76,10 +76,23 @@ test('Eingang B: beim ersten Öffnen zuerst die Hauptkarte, ein zweites Öffnen 
 
 test('Einheit und Formulare: nur Tiefe, keine Eingangs- und Scroll-Bewegung', async ({ page }) => {
 	await start(page);
-	for (const path of ['/einstellungen/training', '/koerper/aktivitaet']) {
+	for (const path of ['/plan/routine', '/koerper/aktivitaet']) {
 		await page.goto(path);
 		await expect(page.locator('main').first()).toBeVisible();
 		await expect(page.locator('main[data-depth]')).toHaveCount(0);
+	}
+});
+
+test('Trainingsprofil und Sicherheit: Eingang und Scrollen, Felder stehen still (Lukas 18. 12.)', async ({ page }) => {
+	await start(page);
+	for (const path of ['/einstellungen/training', '/einstellungen/sicherheit']) {
+		await page.goto(path);
+		await expect(page.locator('main[data-depth]')).toHaveCount(1);
+		const moved = await page.evaluate(() => [...document.querySelectorAll('main input:not([type=checkbox]):not([type=radio]), main select, main textarea')].filter((f) => {
+			for (let el = f; el && el.tagName !== 'MAIN'; el = el.parentElement) if (el.style.transform) return true;
+			return false;
+		}).length);
+		expect(moved, path).toBe(0);
 	}
 });
 

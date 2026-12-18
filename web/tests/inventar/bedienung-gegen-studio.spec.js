@@ -287,7 +287,7 @@ test('Tag A: normaler Krafttag mit Aufwärmen und Ausdauer', async ({ page }) =>
 	await j.snap(page, 'abschluss-puls');
 	j.begin('Speichern');
 	await j.tap(page.getByRole('button', { name: 'Einheit speichern' }), 'Speichern');
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(2500);
 	await j.snap(page, 'gespeichert');
 	await j.tap(page.getByRole('link', { name: 'Fertig' }), 'Fertig');
@@ -521,7 +521,7 @@ test('Tag C: reiner Ausdauertag mit zwei Geräten', async ({ page }) => {
 	}
 	await j.snap(page, 'abschluss-puls');
 	await j.tap(page.getByRole('button', { name: 'Einheit speichern' }), 'Speichern');
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(2500);
 	await j.snap(page, 'gespeichert');
 	j.note(`cardio am Server: ${JSON.stringify(db.cardio_logs.slice(-3).map((c) => [c.role, c.device, c.minutes, c.avg_hr, c.speed_kmh, c.watts]))}`);

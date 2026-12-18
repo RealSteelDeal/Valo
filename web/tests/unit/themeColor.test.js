@@ -182,7 +182,13 @@ test('Pausen-Panel: Akzent ≥ 3 : 1 gegen die Panel-Fläche, Schrift darauf ≥
 	assert.match(body('.rest'), /background: var\(--ink\)/);
 	assert.match(body('.rest .skip'), /background: var\(--rest-accent\)/);
 	assert.match(body('.rest .skip'), /color: var\(--on-rest-accent\)/);
-	assert.match(body('.rb span'), /background: var\(--rest-accent\)/);
+	// Restzeit-Balken seit 18. 12. 2026 in den Countdown-Stufen auf eigener dunkler Spur (in jedem Modus gleich)
+	assert.match(body('.rb'), /background: var\(--count-track\)/);
+	assert.match(read('src/routes/einheit/+page.svelte'), /class="rb"><span[^>]*style:background-color="var\(--count-\{restStage\}-bright\)"/);
+	for (const [mode, tok] of Object.entries(MODES)) for (const n of [1, 2, 3]) {
+		const c = contrast(tok[`--count-${n}-bright`], tok['--count-track']);
+		assert.ok(c >= 3, `${mode}: --count-${n}-bright auf --count-track ${c.toFixed(2)}`);
+	}
 });
 
 // Korrektur B7: Platzhalter tragen Information (letzter Wert) – Farbe über --muted-foreground (≥ 4,5 : 1 auf allen Flächen,

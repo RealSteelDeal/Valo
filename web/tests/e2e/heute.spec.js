@@ -32,8 +32,10 @@ async function layoutOk(page, width) {
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 	for (const el of await card.locator('a, button').all()) {
 		const box = await el.boundingBox();
-		expect(box.height).toBeGreaterThanOrEqual(44);
-		expect(box.width).toBeGreaterThanOrEqual(44);
+		// Gleitkomma-Rest der Lage wie in ganzkoerper.spec: liegt die Karte im Steigen (depth.js, translateY mit
+		// Bruchteil), maß die CI 43,99998 px
+		expect(box.height).toBeGreaterThanOrEqual(43.99);
+		expect(box.width).toBeGreaterThanOrEqual(43.99);
 		expect(box.x + box.width).toBeLessThanOrEqual(width);
 	}
 }
@@ -438,4 +440,29 @@ test('Neues Gerät: Hinweis im Hinweisplatz, „Später“ blendet ihn aus', asy
 	await expect(page.getByTestId('start-hints')).toHaveCount(0);
 	await page.reload();
 	await expect(page.locator('[data-device-setup]')).toHaveCount(0);
+});
+
+test('Wieder da (wording.md): nach mehr als 14 Tagen ohne Einheit ein Trainersatz mit der heutigen Routine, mit „Erfolge zeigen“ aus sachlich', async ({ page }) => {
+	const old = [{ started: new Date(Date.now() - 20 * 86400000).toISOString(), kind: 'kraft', title: NAME, template: 'own_gk', duration_min: 50 }];
+	const db = await mockApi(page, { preset: preset(old) });
+	await login(page);
+	const hint = page.locator('[data-hint="welcome_back"]');
+	// steht nach Vorrang (M-07) evtl. hinter „Noch n Hinweise“
+	await page.getByTestId('start-hints').waitFor();
+	const more = page.getByRole('button', { name: /^Noch \d Hinweis/ });
+	if (await more.isVisible()) await more.click();
+	await expect(hint).toHaveText(/^(Schön, dass du zurück bist\.Heute Krafttag\.|Neuer Anlauf\.Krafttag ist dran\.)$/);
+	await expect(hint).not.toContainText('!');
+	db.user.progress = { v: 1, pauses: [], show: false };
+	await page.reload();
+	await page.getByTestId('start-hints').waitFor();
+	if (await more.isVisible()) await more.click();
+	await expect(hint).toHaveText('Willkommen zurückDie Pause ist vorbei.');
+});
+
+test('Wieder da: nicht bei einer Einheit vor 10 Tagen', async ({ page }) => {
+	await mockApi(page, { preset: preset([{ started: new Date(Date.now() - 10 * 86400000).toISOString(), kind: 'kraft', title: NAME, template: 'own_gk', duration_min: 50 }]) });
+	await login(page);
+	await expect(page.getByTestId('week-card').or(page.locator('[data-week]')).first()).toBeVisible();
+	await expect(page.locator('[data-hint="welcome_back"]')).toHaveCount(0);
 });

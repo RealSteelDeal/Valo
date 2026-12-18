@@ -475,7 +475,7 @@ test('P4 eigene Übung anlegen und Katalog durchsuchen', async ({ page }) => {
 	W.note(`„Übungen verwalten“ y=${Math.round(fb?.y)} (Viewport ${page.viewportSize().height})`);
 	await W.tap(foot, 'Übungen verwalten');
 	await snap(page, 'p4-01-uebungen');
-	await W.fill(page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }), 'Hip Thrust', 'Suche');
+	await W.fill(page.getByRole('searchbox', { name: 'Übung suchen' }), 'Hip Thrust', 'Suche');
 	await snap(page, 'p4-02-suche');
 	await W.tap(page.getByRole('button', { name: 'Neue Übung' }), 'Neue Übung');
 	await snap(page, 'p4-03-form');

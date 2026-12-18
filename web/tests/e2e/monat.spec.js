@@ -50,8 +50,10 @@ test('EF-5 geschafft: einmal gefeiert in der Zusammenfassung und am Konto gemerk
 	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Latzug' }) }).locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
-	await expect(page.getByTestId('milestone-feier')).toContainText('Monatsaufgabe geschafft: Eine neue Übung ausprobieren');
+	await page.locator('main.done h1').waitFor();
+	const feier = page.getByTestId('milestone-feier');
+	await expect(feier).toContainText('Monatsaufgabe geschafft.'); // Titel kurz, Satz darunter (wording.md)
+	await expect(feier).toContainText('Eine neue Übung ausprobiert.');
 	await expect.poll(() => db.user.progress?.month?.done).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await page.goto('/verlauf');

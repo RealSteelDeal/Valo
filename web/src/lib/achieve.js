@@ -3,6 +3,7 @@
 // wird, steht hier; wie sie aussieht, in den Seiten über `motion.js`. Nie in Mitteilungen, CSV, Health oder Push (Tests).
 
 import { weekMet, weekSummary, streakFor } from './stats.js';
+import { weekDoneLine } from './trainerLines.js';
 import { celebrationAllowed } from './motion.js';
 import { shoulderRise, tipsState } from './tips.js';
 import { coach, exerciseFlags } from './coach.js';
@@ -19,10 +20,10 @@ const weeksText = (n) => `${n}\u00a0${n === 1 ? 'Woche' : 'Wochen'}`; // Zahl un
 
 /**
  * B3 „Woche geschafft“ (rein): Auslöser ist nur der Übergang durch die gespeicherte Einheit, `before`/`after` = die
- * Woche der Einheit aus `weekSummary` ohne bzw. mit ihr. Kraft-Ist erreicht das Kraft-Soll → „Kraft-Soll geschafft –
- * Serie jetzt n Wochen“ (die Serie hängt am Kraft-Soll); wird dadurch auch `weekMet` wahr → „Woche geschafft – Serie
- * jetzt n Wochen“; erreicht erst eine spätere Einheit den Ausdauer-Teil → „Woche geschafft“. Jede weitere Einheit
- * derselben Woche löst nichts aus. → null | { kind: 'kraft' | 'woche', text }
+ * Woche der Einheit aus `weekSummary` ohne bzw. mit ihr. Kraft-Ist erreicht das Kraft-Soll → „Kraft-Soll geschafft.
+ * Serie jetzt n Wochen.“ (die Serie hängt am Kraft-Soll); wird dadurch oder später `weekMet` wahr → Satz aus
+ * `weekDoneLine` (Wording T1, fest je Woche). Jede weitere Einheit derselben Woche löst nichts aus.
+ * → null | { kind: 'kraft' | 'woche', text, plain } (`plain` = Satz ohne Trainerton für die gedämpfte Feier)
  */
 export function weekReached(before, after, { streak = 0 } = {}) {
 	if (!after) return null;
@@ -30,9 +31,8 @@ export function weekReached(before, after, { streak = 0 } = {}) {
 	const kraftNow = kraftHit(after) && !kraftHit(prev);
 	const metNow = weekMet(after) && !weekMet(prev);
 	if (!kraftNow && !metNow) return null;
-	const serie = kraftNow && streak > 0 ? ` – Serie jetzt ${weeksText(streak)}` : '';
-	if (metNow) return { kind: 'woche', text: `Woche geschafft${serie}` };
-	return { kind: 'kraft', text: `Kraft-Soll geschafft${serie}` };
+	if (metNow) return { kind: 'woche', text: weekDoneLine({ key: after.key, streak, kraft: after.kraft, minutes: after.zone2, kraftSoll: Number(after.kraftSoll) || 0, soll: Number(after.soll) || 0 }), plain: weekDoneLine({ calm: true }) };
+	return { kind: 'kraft', text: `Kraft-Soll geschafft.${streak > 0 ? ` Serie jetzt ${weeksText(streak)}.` : ''}`, plain: 'Kraft-Soll geschafft.' };
 }
 
 /**
@@ -90,7 +90,8 @@ export function startCalm({ entries = [], week, locked = false } = {}) {
 }
 
 /** Leerer Stand der gezeigten Momente. */
-export const NO_SEEN = Object.freeze({ v: 1, week: '', zone2: '', day: '', done: { day: '', ids: [] }, weight: '' });
+// `month` = Monat („2026-12“), in dem der Hinweis „11 Einheiten im November“ auf Start angetippt wurde (Statistik, 18. 12. 2026)
+export const NO_SEEN = Object.freeze({ v: 1, week: '', zone2: '', day: '', done: { day: '', ids: [] }, weight: '', month: '' });
 
 /** Stand normalisieren (rein): unbekannte Werte fallen weg, höchstens 20 erledigte Kennungen (ein Tag, G). */
 export function validSeen(v) {
@@ -98,7 +99,7 @@ export function validSeen(v) {
 	const str = (x) => (typeof x === 'string' && x.length <= 40 ? x : '');
 	const done = s.done && typeof s.done === 'object' ? s.done : {};
 	const ids = Array.isArray(done.ids) ? done.ids.filter((x) => typeof x === 'string' && x.length <= 40).slice(-20) : [];
-	return { v: 1, week: str(s.week), zone2: str(s.zone2), day: str(s.day), done: { day: str(done.day), ids }, weight: str(s.weight) };
+	return { v: 1, week: str(s.week), zone2: str(s.zone2), day: str(s.day), done: { day: str(done.day), ids }, weight: str(s.weight), month: str(s.month) };
 }
 
 /**

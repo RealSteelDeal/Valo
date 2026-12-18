@@ -93,8 +93,8 @@ for (const width of [390, 360]) {
 		await mockApi(page);
 		await login(page);
 		await page.goto('/plan/uebungen');
-		await page.getByLabel('Übung im Katalog suchen').fill('crosstrainer, rad');
-		await page.getByRole('button', { name: /^Crosstrainer.*: Hilfe/ }).first().click();
+		await page.getByLabel('Übung suchen').fill('crosstrainer, rad');
+		await page.getByRole('button', { name: /^Crosstrainer.*: Anleitung/ }).first().click();
 		const sheet = page.getByRole('dialog', { name: /Crosstrainer/ });
 		await still(sheet);
 		await expect(sheet.locator('.stage').locator(SHOWN)).toBeVisible();
@@ -267,11 +267,12 @@ test('Satz antippen ändert ihn, Rückgängig nimmt ihn zurück, Pause ±15 s', 
 test('Hinweis gleitet mit dem Pausen-Panel, laufender Timer-Ring ohne Dauer-Transition', async ({ page }) => {
 	await startKraft(page);
 	const fill = page.locator('.dial .fill');
-	const dur = () => fill.evaluate((el) => getComputedStyle(el).transitionDuration);
-	await expect.poll(dur).toBe('0.3s');
+	// Füllstand gleitet nur am stehenden Ring; Farbe und Stärke der Countdown-Stufen blenden immer über (600 ms)
+	const dur = () => fill.evaluate((el) => { const c = getComputedStyle(el); return c.transitionProperty.split(', ').map((p, i) => `${p} ${c.transitionDuration.split(', ')[i]}`).join(', '); });
+	await expect.poll(dur).toBe('stroke-dasharray 0.3s, stroke 0.6s, stroke-width 0.6s');
 	await page.locator('.timer').getByRole('button', { name: /Start/ }).click();
 	await expect(page.locator('.timer.running')).toHaveCount(1);
-	await expect.poll(dur).toBe('0s');
+	await expect.poll(dur).toBe('stroke 0.6s, stroke-width 0.6s');
 
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
@@ -428,14 +429,18 @@ for (const width of [390, 360]) {
 		// Schalter (32 px) sitzt in einer 52 px hohen Zeile, die ihn bedient
 		expect(await smallIn(page, 'main button, main input:not(.switch), main a, main summary, main textarea, main label.swrow, .savebar button')).toEqual([]);
 
-		// Picker mit drei Chip-Zeilen (Art, Muskelgruppe, Gerät)
+		// Picker mit Filterknopf und Filter-Ansicht (Art, Muskelgruppe, Gerät)
 		await page.getByRole('button', { name: /^Einzelne Übungen ausschließen/ }).click();
 		const picker = page.getByRole('dialog', { name: 'Übungen ausschließen' });
-		await picker.getByRole('group', { name: 'Gerät' }).getByRole('button', { name: 'Ohne Gerät' }).click();
+		await picker.getByRole('button', { name: /Filter ändern$/ }).click();
+		await still(picker);
+		expect(await smallIn(page, '[role=dialog] .fview button')).toEqual([]);
+		await picker.getByRole('radiogroup', { name: 'Gerät' }).getByRole('radio', { name: 'Ohne Gerät' }).click();
+		await picker.getByRole('button', { name: /Übungen? zeigen$/ }).click();
 		await still(picker);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect((await picker.boundingBox()).width).toBeLessThanOrEqual(width);
-		expect(await smallIn(page, '[role=dialog] .pick, [role=dialog] .info, [role=dialog] .chips button, [role=dialog] .pbar button')).toEqual([]);
+		expect(await smallIn(page, '[role=dialog] .pick, [role=dialog] .info, [role=dialog] .fbtn, [role=dialog] .pbar button')).toEqual([]);
 		await page.keyboard.press('Escape');
 		await expect(picker).toBeHidden();
 

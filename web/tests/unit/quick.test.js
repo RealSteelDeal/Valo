@@ -1,3 +1,4 @@
+import { weekDoneLine } from '../../src/lib/trainerLines.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readQuick, writeQuick, toggleQuick, quickOptions, quickRows, lastText, validQuick, QUICK_DEFAULT, QUICK_MAX } from '../../src/lib/quick.js';
@@ -48,18 +49,28 @@ test('Ringe: Anteil am Soll, ohne Soll leer, ohne alles keine Ringe', () => {
 	assert.deepEqual(weekRings({ kraft: 2, kraftSoll: 0, zone2: 10, soll: 0 }), { kraft: 0, ausdauer: 0, met: false });
 });
 
-test('Satz unter den Ringen', () => {
+test('Zeilen unter den Ringen (zwei Zeilen mit Icon, 18. 12. 2026)', () => {
 	const w = (kraft, kraftSoll = 2, zone2 = 30) => ({ kraft, kraftSoll, zone2, soll: 30 });
-	assert.equal(weekStatus({ week: w(0), streak: 5 }), 'Noch 2× Kraft – dann 6 Wochen in Folge.');
-	// ohne Serie kein Satz (18. 12. 2026): „Noch offen: …“ wiederholte nur Ringe und Wochenzeile
-	assert.equal(weekStatus({ week: w(1, 2, 10), streak: 0 }), '');
-	assert.equal(weekStatus({ week: w(2), streak: 6 }), 'Woche geschafft – 6 Wochen in Folge.');
-	assert.equal(weekStatus({ week: w(2), streak: 1 }), 'Woche geschafft – 1 Woche in Folge.');
+	const NB = '\u00a0';
+	assert.deepEqual(weekStatus({ week: w(0), streak: 5 }), [{ icon: 'flame', text: `Noch 2× Kraft – dann 6${NB}Wochen in Folge` }]);
+	// ohne Serie keine Zeile (18. 12. 2026): „Noch offen: …“ wiederholte nur Ringe und Wochenzeile
+	assert.deepEqual(weekStatus({ week: w(1, 2, 10), streak: 0 }), []);
+	// Woche geschafft: Satz aus dem Vorrat, fest je Kalenderwoche (wording.md, WK4), ohne Schlusspunkt; die Serie als eigene
+	// Zeile, außer der Satz nennt sie schon (keine Dublette); gedämpft sachlich
+	for (const key of ['2026-W49', '2026-W50', '2026-W51', '2026-W52']) {
+		const line = weekDoneLine({ key, streak: 6, kraft: 2, minutes: 30, kraftSoll: 2, soll: 30 });
+		const rows = weekStatus({ week: { ...w(2), key }, streak: 6 });
+		assert.deepEqual(rows[0], { icon: 'done', text: line.replace(/\.$/, '') });
+		assert.deepEqual(rows.slice(1), line.includes(`6${NB}Wochen`) ? [] : [{ icon: 'flame', text: `6${NB}Wochen in Folge` }]);
+	}
+	assert.match(weekStatus({ week: w(2), streak: 1 })[0].text, /^(Woche geschafft|Soll erfüllt)/);
+	assert.deepEqual(weekStatus({ week: w(2), streak: 1 })[1], { icon: 'flame', text: `1${NB}Woche in Folge` });
+	assert.deepEqual(weekStatus({ week: w(2), streak: 6, calm: true }), [{ icon: 'done', text: 'Woche geschafft' }, { icon: 'flame', text: `6${NB}Wochen in Folge` }]);
 	// „Woche geschafft“ nur mit Kraft und Ausdauer (Entscheidung 14. 12., G-W2)
-	assert.equal(weekStatus({ week: w(2, 2, 14), streak: 4 }), 'Kraft-Soll geschafft, noch 16\u00a0min Ausdauer – 4\u00a0Wochen in Folge.');
-	assert.equal(weekStatus({ week: { ...w(2, 2, 14), extra: 6 }, streak: 4 }), 'Kraft-Soll geschafft, noch 16\u00a0min Ausdauer – 4\u00a0Wochen in Folge.', 'zügig steht hinter dem Info-Knopf');
-	assert.equal(weekStatus({ week: w(0), streak: 3, pausedTo: '13.12.' }), 'Serie: 3 Wochen · pausiert bis 13.12.');
-	assert.equal(weekStatus({ week: w(0), streak: 0, pausedTo: '13.12.' }), 'Serie: pausiert bis 13.12.');
-	assert.equal(weekStatus({ week: w(0), streak: 5, show: false }), '', 'Erfolge aus: kein Satz');
-	assert.equal(weekStatus({ week: w(0, 0), streak: 0 }), '', 'ohne Kraft-Soll kein Satz');
+	assert.deepEqual(weekStatus({ week: w(2, 2, 14), streak: 4 }), [{ icon: 'kraft', text: `Kraft-Soll geschafft, noch 16${NB}min Ausdauer` }, { icon: 'flame', text: `4${NB}Wochen in Folge` }]);
+	assert.deepEqual(weekStatus({ week: { ...w(2, 2, 14), extra: 6 }, streak: 4 })[0].text, `Kraft-Soll geschafft, noch 16${NB}min Ausdauer`, 'zügig steht hinter dem Info-Knopf');
+	assert.deepEqual(weekStatus({ week: w(0), streak: 3, pausedTo: '13.12.' }), [{ icon: 'pause', text: `Serie: 3${NB}Wochen · pausiert bis 13.12.` }]);
+	assert.deepEqual(weekStatus({ week: w(0), streak: 0, pausedTo: '13.12.' }), [{ icon: 'pause', text: 'Serie: pausiert bis 13.12.' }]);
+	assert.deepEqual(weekStatus({ week: w(2), streak: 6, show: false }), [], 'Erfolge aus: keine Zeile');
+	assert.deepEqual(weekStatus({ week: w(0, 0), streak: 0 }), [], 'ohne Kraft-Soll keine Zeile');
 });

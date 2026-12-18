@@ -17,17 +17,17 @@ type text struct{ Title, Body string }
 var (
 	kraftTexts = []text{
 		{"💪 {name} steht an", "Die Hanteln warten schon. Tippen und los."},
-		{"🔥 Zeit für {name}", "Eine Stunde nur für dich. Dein Zukunfts-Ich sagt danke."},
-		{"🏋️ {name} ruft", "Rein, abliefern, stolz heimgehen. Tippen, um zu starten."},
-		{"⚡ Heute wird’s stark: {name}", "Der schwerste Satz ist der Weg ins Studio. Der Rest läuft."},
+		{"🔥 Zeit für {name}", "Eine Stunde nur für dich. Tippen, um zu starten."},
+		{"🏋️ {name} ruft", "Alles vorbereitet, du musst nur anfangen. Tippen, um zu starten."},
+		{"⚡ Heute wird’s stark: {name}", "Einmal anfangen, dein Plan führt dich durch."},
 		{"😎 {name}? Läuft bei dir.", "Der Plan steht, du musst nur noch auftauchen."},
 		{"🚀 Bereit für {name}?", "Heute legst du wieder einen Stein auf dein Fundament. Tippen und los."},
 	}
 	ausdauerTexts = []text{
 		{"🚴 {name} steht an", "Locker im Sprechtempo, Kopf frei kriegen. Tippen und los."},
 		{"❤️ Herz-Zeit: {name}", "Gemütlich reicht völlig. Hauptsache, du bewegst dich."},
-		{"🎧 Playlist an, {name} los", "Sprechtempo, kein Stress. Tippen, um zu starten."},
-		{"🌤️ Runde drehen? {name}", "Locker bleiben, durchatmen, danach fühlst du dich besser."},
+		{"🎧 Kopfhörer rein, {name} los", "Sprechtempo, kein Stress. Tippen, um zu starten."},
+		{"🌤️ Runde drehen? {name}", "Locker bleiben, im Sprechtempo. Tippen, um zu starten."},
 	}
 	bonusTexts = []text{
 		{"✨ Bonus heute: {name}", "Kein Muss, aber ein Plus. Locker im Sprechtempo."},
@@ -36,11 +36,11 @@ var (
 	catchUpTexts = []text{
 		{"🔁 {name} nachholen?", "{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen."},
 		{"🧩 Plan B für {name}", "{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen."},
-		{"🗓️ Neuer Slot für {name}?", "Passiert den Besten. Wie wär’s {when}? Tippen zum Umplanen."},
+		{"🗓️ Neuer Termin für {name}?", "Kein Problem. Wie wär’s {when}? Tippen zum Umplanen."},
 	}
 	weeklyEmptyTexts = []text{
-		{"🌱 Neue Woche, neuer Anlauf", "Diese Woche keine Einheit im Log. Passiert. Dein Plan steht ab Montag wieder bereit."},
-		{"🔄 Reset-Knopf gedrückt", "KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir."},
+		{"🌱 Neue Woche, neuer Anlauf", "Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit."},
+		{"🔄 Frischer Start", "KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir."},
 	}
 	// Wochenrückblick mit Einheiten, je Stand: alle gesetzten Ziele erreicht, eines von zweien, keines, neutral
 	// (kein Ziel gesetzt bzw. bei Bestandskonten Schulter Ø ab 4: kein Lob, Prinzip 12).

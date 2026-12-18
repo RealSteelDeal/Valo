@@ -186,6 +186,9 @@
 	.tl-page-head--sub > .tl-page-sub, .tl-page-head--sub > .tl-page-extra { grid-column: 2; }
 	.tl-page-head--action { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; column-gap: 12px; row-gap: 8px; }
 	.tl-page-head--action > .tl-page-title { flex: 1 1 auto; }
+	.tl-page-head--subaction { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+	.tl-page-head--subaction > .tl-page-sub, .tl-page-head--subaction > .tl-page-extra { grid-column: 2 / -1; }
+	.tl-page-head--subaction > .tl-report { margin-inline: -10px 0; }
 	.tl-page-head--action > .tl-page-sub, .tl-page-head--action > .tl-page-eyebrow { flex-basis: 100%; }
 	.tl-page-title { font-size: var(--page-title-size); font-stretch: var(--heading-stretch); }
 	/* Melden (Bug/Idee, ReportButton.svelte): Sprechblase rechts oben auf jeder Seite. Sichtbar nur das Icon 22 px in
@@ -513,6 +516,7 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 	.tl-empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 24px 16px; }
 	.tl-empty-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--muted); color: var(--icon); }
 	.tl-empty-icon svg { width: 32px; height: 32px; }
+	.tl-empty-photo { display: block; width: 100%; height: auto; aspect-ratio: 780 / 420; object-fit: cover; border-radius: var(--card-radius); background: var(--muted); margin-bottom: 4px; }
 	.tl-empty-title { margin: 0; font: var(--card-title-weight) var(--card-title-size)/1.2 var(--card-title-font); font-stretch: var(--card-title-stretch); text-transform: var(--card-title-case); letter-spacing: var(--card-title-tracking); color: var(--heading); }
 	.tl-empty-text { margin: 0; color: var(--muted-foreground); font-size: var(--fs-base); line-height: 1.45; max-width: 36ch; }
 	.tl-empty-acts { display: grid; justify-items: center; gap: 8px; margin-top: 4px; }
@@ -547,13 +551,19 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 	}
 
 	/* M2: Effekt-Ebene im Knopf (fxLayer in motion.js) unter dem Inhalt, auf die Form beschnitten. B1 c Füllkreis vom
-	   Tipp-Punkt (--primary-soft), D1 c Welle (Schrift-Ton der Hauptaktion), B2 d Glanz (--record). */
+	   Tipp-Punkt (--primary-soft), D1 c Welle (Schrift-Ton der Hauptaktion); B2 d seit 18. 12. 2026 Funken (.tl-sparks). */
 	.tl-fxhost { position: relative; isolation: isolate; }
 	.tl-fxclip { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+	/* Funken und Konfetti (Lukas 18. 12. 2026): nur Weg und Ausblenden, Farben aus den Tokens */
+	.tl-sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 2; pointer-events: none; }
+	.tl-spark { position: absolute; left: -2px; top: -6px; width: 4px; height: 12px; border-radius: 2px; opacity: 0; }
+	.tl-spark-wave { position: absolute; border: 2px solid var(--success); border-radius: 50%; opacity: 0; }
+	.tl-confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+	.tl-confetto { position: absolute; top: -14px; width: 8px; height: 12px; border-radius: 1px; opacity: 0; }
+	.tl-confetto--round { width: 8px; height: 8px; border-radius: 50%; }
 	.tl-fill, .tl-wave { position: absolute; border-radius: 50%; pointer-events: none; }
 	.tl-fill { background: var(--primary-soft); }
 	.tl-wave { background: color-mix(in oklab, var(--primary-foreground) 40%, transparent); }
-	.tl-sheen { position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%); background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--record) 55%, transparent) 50%, transparent 80%); }
 	/* D6 c: gleitende Fläche der Segment-Steuerung (Tönung wie das gewählte Feld) */
 	.tl-seg-glide { position: absolute; z-index: 0; pointer-events: none; box-sizing: border-box; border-radius: var(--radius-control); background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
 

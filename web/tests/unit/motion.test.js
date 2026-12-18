@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import {
 	navTransition, tabsStay, countValue, easeOut, celebrationAllowed, CELEBRATE_SHOULDER_MAX, countUp, play, createMoments,
 	MOMENT_ORDER, MOMENT_GAP, FEIER_KINDS, isFeier, popNumber, POP_MS, queuePop, POP_LATE_MS, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder,
-	tapPoint, fillFrom, FILL_MS, drawIcon, pressWave, WAVE_MS, recordShine, RECORD_MS, staggerIn, ENTER_STEP, glideBetween, GLIDE_MS, segmentGlow, SEG_GLOW_MS, REST_END_MS, TIMER_GLOW_MS
+	tapPoint, fillFrom, FILL_MS, drawIcon, pressWave, WAVE_MS, staggerIn, ENTER_STEP, glideBetween, GLIDE_MS, segmentGlow, SEG_GLOW_MS, REST_END_MS, TIMER_GLOW_MS
 } from '../../src/lib/motion.js';
+import { SPARK_MS, CONFETTI_MS, sparks, confetti, recordShine, RECORD_MS } from '../../src/lib/fx.js';
 import { reducedMotion as gestureReduced } from '../../src/lib/gesture.js';
 import { reducedMotion } from '../../src/lib/motion.js';
 
@@ -136,7 +137,7 @@ test('Momente: Reihenfolge Bestwert > Wochenziel > Meilenstein > Zone 2 > Erledi
 	// Meilenstein (C3 d, Erfolge EF-2) nach dem Wochenziel: Er folgt oft aus derselben Woche, ist aber seltener.
 	// EF-3/M3a: Zone 2 allein (D9 b) nach den Feiern, der Trainingstag (D3 b) als Einladung zuletzt.
 	// M2 (Einheit): Schritt fertig (D5 c), Timer-Ende (D12 b) und Pausenende (B3 d) sind Rückmeldungen, nach dem Bestwert.
-	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute', 'schritt', 'timer', 'pause']);
+	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute', 'bereich', 'schritt', 'timer', 'pause']);
 	for (const k of ['schritt', 'timer', 'pause']) assert.equal(isFeier(k), false, `${k}: Rückmeldung, auch bei „Erfolge zeigen“ aus`);
 	assert.deepEqual(FEIER_KINDS, ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2']);
 	assert.equal(isFeier('upload'), false, 'Upload-Status ist Rückmeldung, nie versteckt');
@@ -257,8 +258,9 @@ const sources = files(SRC).map((p) => ({ p: p.replace(SRC, ''), src: readFileSyn
 const styleOf = ({ p, src }) => (p.endsWith('.css') ? src : [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n'));
 
 test('nie transition: all; keine Übergänge auf Breite, Höhe, Lage oder Ränder (Ausnahmen benannt)', () => {
-	// Keine Ausnahme mehr: der Füllstand des Fortschrittssegments der Einheit läuft seit M2 über scaleX (D5 c)
-	const LAYOUT = /(?:^|[;{\s])transition(?:-property)?\s*:[^;]*\b(width|height|top|left|right|bottom|inset|margin[a-z-]*|padding[a-z-]*)\b/m;
+	// Keine Ausnahme mehr: der Füllstand des Fortschrittssegments der Einheit läuft seit M2 über scaleX (D5 c).
+	// stroke-width ist keine Layout-Eigenschaft (nur der Ring des Countdowns, 6 → 7,5 px in 600 ms, Lukas 18. 12. 2026)
+	const LAYOUT = /(?:^|[;{\s])transition(?:-property)?\s*:[^;]*\b(?<!stroke-)(width|height|top|left|right|bottom|inset|margin[a-z-]*|padding[a-z-]*)\b/m;
 	for (const f of sources) {
 		const css = styleOf(f);
 		assert.ok(!/transition(?:-property)?\s*:\s*all\b/.test(css), `${f.p}: transition: all`);
@@ -479,10 +481,34 @@ test('M2 D1 c: Welle vom Tipp-Punkt (550 ms) plus Leuchten nach außen; B2 d: Po
 	const icon = d.doc.createElement('svg');
 	assert.equal(recordShine(d.host, icon), RECORD_MS);
 	assert.equal(RECORD_MS, 700);
-	assert.deepEqual(d.log.map((a) => a.opts.duration), [300, 650], 'Pokal 300 ms, Glanz 650 ms');
+	// seit 18. 12. 2026 Funken statt Glanz: Pokal 300 ms, Welle 520 ms, 14 Funken je SPARK_MS
+	assert.deepEqual(d.log.map((a) => a.opts.duration), [300, 520, ...Array(14).fill(SPARK_MS)], 'Pokal, Welle, Funken');
 	assert.deepEqual(d.log[0].frames.map((f) => f.transform), ['scale(0.6)', 'scale(1)']);
 	assert.ok(d.classes.has('tl-glow--record'), 'Gold-Leuchten --record');
 	assert.deepEqual(propsOf(d.log).sort(), ['opacity', 'transform']);
+});
+
+test('Funken (Bereich fertig, Ziel, Bestwert) und Konfetti (Einheit fertig): einmal, nur transform/opacity, danach weg', async () => {
+	let d = fakeDom();
+	assert.equal(sparks(d.host), SPARK_MS);
+	assert.equal(SPARK_MS, 620);
+	const layer = d.host.kids[0];
+	assert.equal(layer.className, 'tl-sparks');
+	assert.equal(layer.attrs['aria-hidden'], 'true');
+	assert.equal(layer.children.filter((k) => k.className === 'tl-spark').length, 14);
+	assert.equal(layer.children[0].className, 'tl-spark-wave');
+	assert.deepEqual(propsOf(d.log).sort(), ['opacity', 'transform']);
+	assert.ok(d.log.every((a) => a.opts.fill === 'backwards'), 'einmalig, kein Endzustand');
+	assert.equal(sparks(null), 0);
+	d = fakeDom();
+	const body = { kids: [], append: (c) => body.kids.push(c) };
+	const doc = { ...d.doc, body, defaultView: { innerHeight: 844 } };
+	assert.equal(confetti(doc), CONFETTI_MS);
+	assert.equal(body.kids[0].className, 'tl-confetti');
+	assert.equal(body.kids[0].children.length, 44);
+	assert.deepEqual(propsOf(d.log).filter((k) => k !== 'offset').sort(), ['opacity', 'transform']);
+	assert.ok(d.log.every((a) => a.opts.duration + a.opts.delay < CONFETTI_MS), 'alles fällt, bevor die Ebene verschwindet');
+	assert.equal(confetti({}), 0, 'ohne Seite nichts');
 });
 
 test('M2 C1 c: Zeilen 50 ms versetzt, D6 c: Fläche gleitet 320 ms, D5 c: Segment grün, dann das nächste', () => {

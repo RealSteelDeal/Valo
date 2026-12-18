@@ -115,7 +115,7 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit WochenÃ
 	const bp = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-catalog')).exercises.find((e) => e.key === 'bp').id);
 	await page.evaluate((id) => localStorage.setItem('tl-stats', JSON.stringify({ at: 'x', user: 'u1', sessions: [{ id: 's0', kind: 'kraft', started: '2026-01-05 16:00:00.000Z', duration_min: 60, shoulder: 0 }], sets: [{ session: 's0', exercise: id, set_no: 1, kg: 60, reps: 15 }], cardio: [] })), bp);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await expect(page.getByRole('heading', { name: 'Einheit gespeichert' })).toBeVisible();
+	await expect(page.locator('main.done h1')).toBeVisible();
 	const recs = page.locator('.recs').first();
 	await expect(recs).toContainText('Neuer Bestwert');
 	await expect(recs).toContainText('Beinpresse');
