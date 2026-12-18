@@ -75,10 +75,12 @@ test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss un
 test('Dubletten in der Einheit: kein Schrittzähler im Kopf, Übersicht ohne doppelten Bereichsnamen', () => {
 	assert.doesNotMatch(einheit, /`Schritt \$\{stepIdx \+ 1\}/);
 	assert.match(einheit, /aria-label="\{stepIdx \+ 1\}\/\{steps\.length\} Übersicht: Schritt \{stepIdx \+ 1\} von \{steps\.length\}"/);
-	assert.match(einheit, /crumbName\(cur, titleOf\(cur\)\)/);
-	assert.match(einheit, /crumbName\(st, titleOf\(st\)\)/);
-	// gegen den Blockhinweis, der im Schritt sichtbar dasteht (Review E8: in späteren Schritten steht er hinter dem Info-Knopf)
-	assert.match(einheit, /!sameHint\(shownHint, it\.hint\)/);
+	// ruhige Einheit (18. 12. 2026): die Zeile unter dem Titel nennt den Bereich nur, wenn er nicht schon der Titel ist
+	assert.match(einheit, /crumbName\(cur, head\)/);
+	// Übersicht wie Skizze komplett-10: kurze Namen, Stand rechts, keine Bereichszeile mehr
+	assert.match(einheit, /status = n \|\| done \? `\$\{n\} von/);
+	// Hinweise stehen nicht mehr als Text auf der Karte (Block hinter dem i, Übung im ⋯): keine Dublette möglich
+	assert.doesNotMatch(einheit, /class="bhint"/);
 });
 
 test('Nachtragen/Bearbeiten: Fehler erst nach Versuch bzw. Verlassen, Datum und Dauer sofort', () => {

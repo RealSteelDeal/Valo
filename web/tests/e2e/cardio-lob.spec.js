@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, chooseAct } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, chooseAct, skipBlock } from '../helpers/mock-api.js';
 
 // Cardio-Rückmeldung (9. 12. 2026): „Wieder geschafft“ bzw. „Besser als zuletzt“ in der Zusammenfassung, Anstoß
 // „Nächstes Mal“ und beim nächsten Mal „Ziel heute“ auf der Timer-Karte.
@@ -15,12 +15,14 @@ async function toMain(page) {
 	// erst der Auswertungsstand (Zeile „Zuletzt“ auf Start), dann starten: die Einheit liest ihn beim Öffnen
 	await page.locator('ul.recent').waitFor();
 	await startRoutine(page, 'Mittwoch · Ausdauer');
-	await expect(h2(page)).toHaveText(['Aufwärmen']);
-	await page.getByRole('button', { name: 'Weglassen' }).click();
+	// Ruhige Einheit (18. 12. 2026): mit vorbelegtem Gerät heißt der Schritt wie das Gerät, der Block steht darunter
+	await expect(page.locator('section.step .crumb')).toContainText(/\d+ min/);
+	await skipBlock(page);
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
-	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await skipBlock(page);
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
-	await expect(h2(page)).toHaveText('Ausdauer');
+	await expect(h2(page)).toHaveCount(1);
+	await expect(page.locator('section.step')).toContainText('Ausdauer');
 	await chooseAct(page, 'Ausdauer', 'Crosstrainer');
 }
 async function finish(page, { minutes, level, spm }) {

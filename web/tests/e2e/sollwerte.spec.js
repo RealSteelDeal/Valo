@@ -35,7 +35,6 @@ test('Regler zeigt Satz 1, springt nach dem Satz auf Satz 2; Rückgängig stellt
 	await expect(kg(page)).toHaveValue('42,5');
 	await expect(reps(page)).toHaveValue('12');
 	await expect(tile(page, 0)).toContainText('42,5 × 12');
-	await expect(tile(page, 0)).toContainText('antippen');
 	await expect(tile(page, 1)).toContainText('45 × 10');
 	await expect(tile(page, 2)).toContainText('47,5 × 8');
 	await tile(page, 0).click();
@@ -69,8 +68,8 @@ test('Satz 3 direkt: Liste je Satz, wie geplant, alle gleich oder nur Satz 1', a
 	await expect(ask.getByRole('button', { name: 'Alle mit 42,5 kg × 12' })).toBeVisible();
 	await expect(ask.getByRole('button', { name: 'Nur Satz 1' })).toBeVisible();
 	await ask.getByRole('button', { name: '3 Sätze wie geplant erfassen' }).click();
-	await expect(tile(page, 0)).toContainText('42,5 kg × 12');
-	await expect(tile(page, 1)).toContainText('45 kg × 10');
-	await expect(tile(page, 2)).toContainText('47,5 kg × 8');
+	await expect(tile(page, 0)).toContainText('42,5 × 12');
+	await expect(tile(page, 1)).toContainText('45 × 10');
+	await expect(tile(page, 2)).toContainText('47,5 × 8');
 	await expect(tile(page, 2)).toHaveAttribute('aria-pressed', 'true');
 });

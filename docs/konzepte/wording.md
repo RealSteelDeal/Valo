@@ -196,11 +196,11 @@ Puls, nur auf der Karte und nur mit verbundenem Gurt: „Puls {bpm}, passt zu de
 
 ### Mitteilungen
 
-Die Mitteilungstexte bleiben vorerst. Die neuen Regeln gelten für sie erst mit Paket WK4; dann sind diese Stellen zu ändern: „Dein Zukunfts-Ich sagt danke.“, „Rein, abliefern, stolz heimgehen.“, „Der schwerste Satz ist der Weg ins Studio.“, „Passiert den Besten.“ (Sinnsprüche), „danach fühlst du dich besser“ (Gesundheitsversprechen), „Playlist“, „Slot“, „Reset-Knopf“, „im Log“ (Englisch), „Stark durchgezogen“ beim Timer, der auch Dehnen meldet, und „Ran an die Stange“ (passt nur zu Langhantel-Übungen). Ausrufezeichen bleiben in Mitteilungen erlaubt, höchstens eins je Mitteilung.
+Mit Paket WK4 (18. 12. 2026) geändert, Wortlaut in `backend/push/testdata/messages.json` (Konzept [`benachrichtigungen.md`](benachrichtigungen.md)). Ersetzt wurden: „Dein Zukunfts-Ich sagt danke.“, „Rein, abliefern, stolz heimgehen.“, „Der schwerste Satz ist der Weg ins Studio.“, „Passiert den Besten.“ (Sinnsprüche), „danach fühlst du dich besser“ (Gesundheitsversprechen), „Playlist“, „Slot“, „Reset-Knopf“, „im Log“ (Englisch), „Stark durchgezogen“ beim Timer, der auch Dehnen meldet, und „Ran an die Stange“ (passt nur zu Langhantel-Übungen). Ausrufezeichen bleiben in Mitteilungen erlaubt, höchstens eins je Mitteilung.
 
 ## Umsetzung, Tests, iOS
 
-Nach der Abstimmung wird das Konzept zu `docs/konzepte/wording.md` und bekommt eine Zeile in der Konzept-Tabelle und in der CLAUDE.md (Regeln). Im Prüfkatalog wird B3 umgeschrieben (heute: alles „locker und motivierend wie die Mitteilungen“, künftig: Tonlage je Stelle laut Konzept), dazu kommt B12 „Tonlage passt zur Stelle“. Gebaut wird in vier Paketen (WK statt W, weil „W1“ schon die Sprachansage bezeichnet):
+Seit der Abstimmung steht das Konzept unter `docs/konzepte/wording.md`, mit einer Zeile in der Konzept-Tabelle und in der CLAUDE.md (Regeln „Tonlage“); im Prüfkatalog prüft B3 die Tonlage je Stelle laut Konzept, dazu B12 „Tonlage passt zur Stelle“. Gebaut wird in vier Paketen (WK statt W, weil „W1“ schon die Sprachansage bezeichnet):
 
 | Paket | Inhalt | Hängt an |
 | --- | --- | --- |

@@ -164,8 +164,12 @@
 			{#if credit}
 				<Disclosure summary="Bildnachweis" variant="info" class="credits" bind:open={credOpen}>
 					<div class="credbody">
-						<p>„{credit.title}“{credit.original ? ` (${credit.original})` : ''} von {credit.author} ({credit.source}){credit.ai ? ', KI-generiert' : ''}, {credit.license}.</p>
-						<a href={credit.url} target="_blank" rel="noopener">Quelle<ExternalLink aria-hidden="true" /></a>
+						{#if credit.local}
+							<p>„{credit.title}“: {credit.source}, KI-erzeugt, {credit.license}. Vorlage für den Zeichenstil: {credit.style}.</p>
+						{:else}
+							<p>„{credit.title}“{credit.original ? ` (${credit.original})` : ''} von {credit.author} ({credit.source}){credit.ai ? ', KI-generiert' : ''}, {credit.license}.</p>
+							<a href={credit.url} target="_blank" rel="noopener">Quelle<ExternalLink aria-hidden="true" /></a>
+						{/if}
 						{#if credit.up}
 							<p>Nach der {credit.up.name}-Datei „{credit.up.file}“ von {credit.up.author}, {credit.up.license}.</p>
 							<a href={credit.up.url} target="_blank" rel="noopener">Vorlage<ExternalLink aria-hidden="true" /></a>

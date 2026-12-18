@@ -656,7 +656,7 @@
 <main>
 	<PageHeader title="Einstellungen" />
 
-	<!-- Desktop: Profil und „Über dich“ links, „In der App“ und „Konto“ rechts (Mockup DeskE) -->
+	<!-- Desktop: Profil, „Über dich“ und „In der App“ links, „Konto“ rechts (Spalten etwa gleich hoch, 18. 12. 2026; vorher Mockup DeskE) -->
 	<div class="tl-cols"><div class="tl-col">
 	<!-- Profil-Karte oben (Refresh 8. 12. 2026, Mockup „Einstellungen“): das Trainingsprofil als wichtigster Einstieg -->
 	<div class="tl-acc profcard">
@@ -792,7 +792,6 @@
 		</Disclosure>
 	</div>
 
-	</div><div class="tl-col">
 	<h2 class="tl-group-label">In der App</h2>
 	<div class="tl-acc">
 		<Disclosure variant="teaser" id="studio" level={3} icon={Volume2} title="Im Studio" teaser={studioTeaser} flags={devFlag('studio')} bind:open={acc.studio}>
@@ -948,6 +947,7 @@
 		</Disclosure>
 	</div>
 
+	</div><div class="tl-col">
 	<h2 class="tl-group-label">Konto</h2>
 	<div class="tl-acc">
 		<Disclosure variant="teaser" id="anmeldung" level={3} icon={KeyRound} title="Anmeldung" teaser={email || 'E-Mail und Passwort'} flags={netFlag} bind:open={acc.anmeldung}>

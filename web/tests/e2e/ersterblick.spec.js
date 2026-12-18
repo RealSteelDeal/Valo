@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, loginOnly, presetRoutines, presetSessions, presetNewAccount, startRoutine, goToStep, startEditing, doneLine } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, presetRoutines, presetSessions, presetNewAccount, startRoutine, goToStep, startEditing, doneLine, showTab } from '../helpers/mock-api.js';
 import { firstView } from '../helpers/firstview.js';
 import { openSetting } from '../helpers/settings.js';
 import { weekdayIn } from '../helpers/clock.js';
@@ -182,9 +182,12 @@ test('Erster Blick (neu): Einheit, erster Schritt – eine Hauptaktion, Zähler 
 	// Dubletten (Konzept 3.2): kein „Schritt 1/7“ im Kopf, Bereichsname nicht noch einmal über dem gleichen Titel,
 	// der fast gleiche Übungshinweis nicht unter dem Blockhinweis
 	await expect(page.locator('header.bar')).not.toContainText(/Schritt \d/);
-	await expect(page.getByRole('button', { name: /^1\/\d+ Übersicht: Schritt 1 von \d+$/ })).toContainText(/^1\/\d+Übersicht$/);
-	await expect(page.locator('.crumb')).toHaveText(/^\s*10 min$/);
-	await expect(page.locator('.bhint')).toHaveText('Puls langsam hochfahren, locker bleiben.');
+	await expect(page.getByRole('button', { name: /^1\/\d+ Übersicht: Schritt 1 von \d+$/ })).toBeVisible();
+	await expect(page.locator('.crumb')).toHaveText(/^\s*10 min\s*$/);
+	// Blockhinweis nur hinter dem i (ruhige Einheit 18. 12. 2026)
+	await expect(page.locator('.bhint')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Hinweis: Aufwärmen' }).click();
+	await expect(page.locator('.bhbub')).toHaveText('Puls langsam hochfahren, locker bleiben.');
 	await expect(page.locator('.step .hint')).toHaveCount(0);
 });
 
@@ -326,10 +329,12 @@ test('Erster Blick: Einheit – je Moment genau eine gefüllte Hauptaktion (B1)'
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label^="Gewicht Beinpresse"]:not(button)', '20');
 	await page.fill('[aria-label^="Wiederholungen Beinpresse"]:not(button)', '12');
+	await showTab(page, 'Beinpresse');
 	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('.set[data-set$=":0"]').click();
 	// Supersatz: die Pause folgt nach der zweiten Übung der Runde
 	await page.fill('[aria-label^="Gewicht Latzug"]:not(button)', '30');
 	await page.fill('[aria-label^="Wiederholungen Latzug"]:not(button)', '12');
+	await showTab(page, 'Latzug');
 	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Latzug' }) }).locator('.set[data-set$=":0"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible();
 	await goToStep(page, 'Ausdauer');

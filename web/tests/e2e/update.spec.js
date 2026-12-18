@@ -57,7 +57,7 @@ test('In der laufenden Einheit wird nicht neu geladen, erst nach dem Verwerfen a
 	await login(page);
 	await startRoutine(page);
 	await expect(page).toHaveURL(/\/einheit$/);
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
+	await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 	await mark(page);
 	v.on = true;
 	await backToForeground(page);

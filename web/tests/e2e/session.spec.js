@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines, cardMenu, showTab, skipBlock, blockSkippable } from '../helpers/mock-api.js';
 import { routineFingerprint } from '../../src/lib/plantrace.js';
 
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -21,7 +21,9 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
 	await page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '35');
 	await page.fill('[aria-label="Wiederholungen Latzug, enger neutraler Griff"]', '13');
+	await showTab(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await showTab(page, 'Latzug');
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible(); // Supersatz-Pause
 	await page.locator('.rest').getByRole('button', { name: 'Weiter' }).click();
@@ -75,7 +77,7 @@ test('Offline gespeichert, später automatisch hochgeladen', async ({ page, cont
 	await login(page);
 	await startRoutine(page, 'Mittwoch · Ausdauer'); // Mittwoch
 	// Erst offline, wenn die Einheit geladen ist; sonst lädt ihr Seiten-Chunk nicht mehr (Fehler 500, flackerte).
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
+	await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 	offline = true;
 	await context.setOffline(true);
 	await endTraining(page);
@@ -99,7 +101,7 @@ test('Vorwerte der letzten Einheit werden angezeigt und vorbelegt', async ({ pag
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('zuletzt 62,5 kg × 15 · 62,5 kg × 14');
+	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('Letztes Mal Satz 1: 62,5 kg × 15');
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
 });
 
@@ -109,6 +111,7 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '62.5');
+	await showTab(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	// Vorgeschichte im Cache der Auswertung: Beinpresse 60 kg × 15
@@ -145,7 +148,7 @@ test('Spur: vom Zeitbudget weggelassene Blöcke stehen getrennt von eigenem Wegl
 	// Aufwärmen doch machen; die Vorbereitung bleibt durch das Budget weggelassen, der Nutzer tippt nie „Weglassen“
 	await goToStep(page, 'Aufwärmen');
 	await page.getByRole('button', { name: 'Doch machen' }).click();
-	await expect(page.getByRole('button', { name: 'Weglassen' })).toBeVisible();
+	expect(await blockSkippable(page)).toBe(true);
 
 	await endTraining(page);
 	await saveSession(page);
@@ -173,10 +176,10 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.rv)).toBe(routineFingerprint(gk));
 
 	await goToStep(page, 'Schulter-Vorbereitung');
-	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await skipBlock(page);
 	await expect(page.getByText('Heute weggelassen.')).toBeVisible();
 	await goToStep(page, 'Beinpresse');
-	await item(page, 'Beinpresse').getByRole('button', { name: 'Alternative für Beinpresse' }).click();
+	await cardMenu(page, 'Beinpresse', 'Alternative für Beinpresse');
 	await page.getByRole('dialog', { name: 'Statt Beinpresse' }).locator('button.pick', { hasText: 'Goblet-Squat' }).click();
 	await expect(item(page, 'Goblet-Squat').locator('.swapped')).toHaveText(/statt Beinpresse/);
 

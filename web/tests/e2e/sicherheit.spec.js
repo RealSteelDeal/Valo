@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { mockApi, login, presetRoutines, presetNewAccount, startRoutine, goToStep } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetNewAccount, startRoutine, goToStep, cardMenu } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 // Freunde F-E5 (7.7): Passphrase ändern, neuer Code, nach dem Entsperren mit dem Code neue Passphrase, Schlüssel neu
@@ -268,7 +268,7 @@ test('Gesperrt: Tauschen in der Einheit ohne Vorschläge, gleich die Suche mit d
 	await page.goto('/');
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await page.getByRole('button', { name: 'Alternative für Beinpresse' }).click();
+	await cardMenu(page, 'Beinpresse', 'Alternative für Beinpresse');
 	const sheet = page.getByRole('dialog', { name: 'Statt Beinpresse' });
 	// ohne Einschränkungen und Geräte wären „gleichwertige“ Vorschläge geraten: keine Vorschlagsliste
 	await expect(sheet.getByRole('searchbox')).toBeVisible();

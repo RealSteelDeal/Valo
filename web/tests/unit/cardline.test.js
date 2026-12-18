@@ -34,12 +34,15 @@ test('Meiden/Klären nie in der Hinweiszeile, sondern als Markierung am Namen', 
 	assert.equal(exerciseFlag(lz, { v: 1, restrictions }, false)?.tone, 'ask');
 	assert.equal(exerciseFlag({ key: 'bp', name: 'Beinpresse', kind: 'kraft', stress: [] }, { v: 1, restrictions: [] }, false), null);
 	// unter dem Namen der Karte, vor der Hinweiszeile; als Kurzwort am Ende der Planzeile (die Karte wird nicht höher), volles Label in der Blase
-	assert.match(page, /Pause\{\/if\}\{#if flag\}\{' '\}<!--[^]*?-->\s*<button class="tl-flag tl-flag--\{flag\.tone\} exflag"/);
+	assert.match(page, /\{planLine\(it\)\}\{#if flag\}\{' '\}<!--[^]*?-->\s*<button class="tl-flag tl-flag--\{flag\.tone\} exflag"/);
 	assert.ok(page.indexOf('class="tl-flag tl-flag--{flag.tone} exflag"') < page.indexOf('<div class="hl" data-line={line}>'));
-	assert.match(page, /<ShieldExclamationPoint aria-hidden="true" \/>Meiden\{:else\}<ShieldQuestionMark aria-hidden="true" \/>Klären\{\/if\}<\/button>/);
+	// ruhige Einheit (18. 12. 2026): nur das Schild, der Name nennt Meiden bzw. Klären; auch am Reiter im Supersatz
+	assert.match(page, /\{#if flag\.tone === 'avoid'\}<ShieldExclamationPoint aria-hidden="true" \/>\{:else\}<ShieldQuestionMark aria-hidden="true" \/>\{\/if\}<\/button>/);
+	assert.match(page, /aria-label=\{flag\.tone === 'avoid' \? flag\.text : `Klären – \$\{flag\.text\}`\}/);
+	assert.match(page, /<span class="tabflag"><span class="sr-only">, \{gf\.tone === 'avoid' \? 'Meiden' : 'Klären'\}<\/span>/);
 	assert.match(page, /\{flag\.tone === 'avoid' \? `\$\{flag\.text\}: steht in deinem Trainingsprofil\.` : flag\.title\}/);
 	assert.match(page, /Alternative wählen<\/button>/); // nächster Schritt in der Blase (UX-Prüfung E24)
-	assert.match(page, /\.exflag \{ display: inline-flex; vertical-align: middle; min-height: 44px; margin: -12px 0 -12px 2px;/);
+	assert.match(page, /\.exflag \{ display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; min-height: 44px; min-width: 44px;/);
 });
 
 test('Nächster Satz in Supersatz-Reihenfolge: nach „Beinpresse · Satz 1“ kommt „Latzug · Satz 1“', () => {
@@ -88,8 +91,10 @@ test('„+“: Scheiben-Übung mit 20 kg (Vorschlag rundet aufs Leergewicht) nen
 	assert.equal(plusOptions({ tracking: 'weight_reps', warm: [], kg: '62,5'.replace(',', '.'), work: 0 }).warm.why, 'kein leichteres Gewicht möglich');
 	assert.equal(plusWhy(plusOptions({ tracking: 'weight_reps', warm: [], kg: 0, work: 0 })), 'Aufwärmsätze: ab 20\u00a0kg im Gewichtsfeld. Drop-Satz: nach dem ersten Satz.');
 	assert.equal(plusWhy(plusOptions({ tracking: 'assisted', work: 0 })), 'Drop-Satz: nach dem ersten Satz.');
-	assert.match(page, /if \(opts\.none\) return \(plusWhyOpen = /);
-	assert.match(page, /aria-disabled=\{plus\.none \? 'true' : undefined\}/);
+	// ruhige Einheit (18. 12. 2026): der Grund steht im Menü ⋯ statt des Knopfs
+	assert.match(page, /if \(opts\.none\) return;/);
+	assert.match(page, /plusWhy=\{moreView\?\.type === 'sets' && !s\.ended && plusOf\(moreView\)\?\.none \? plusWhy\(plusOf\(moreView\)\) : ''\}/);
+	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /\{:else if plusWhy\}\s*<p class="mute why">/);
 	// gesperrte Optionen im Sheet: Grund voll lesbar, nur Titel und Icon gedimmt
 	const plus = read('src/routes/einheit/PlusSheet.svelte');
 	assert.match(plus, /\.plusopt:disabled \{ opacity: 1; cursor: not-allowed; \}/);
@@ -106,25 +111,34 @@ test('Blockhinweis: „<Übung>: 30 s je Seite.“ gehört an die Übung, der Re
 	assert.deepEqual(blockHintParts('', ['x']), { rest: '', sides: new Set() });
 	assert.equal(blockHintParts('Zone 2. Nach der Hälfte darfst du das Gerät wechseln.', []).rest, 'Zone 2. Nach der Hälfte darfst du das Gerät wechseln.');
 	// Planzeile mit „je Seite“, Blockhinweis im ersten Schritt als Text, sonst Info-Knopf; sameHint nur gegen Sichtbares
-	assert.match(page, /\{#if hintParts\.sides\.has\(it\.name\)\}\{' je Seite'\}\{\/if\}/);
-	assert.match(page, /\{:else if bh && firstOfBlock\(stepIdx\)\}<p class="bhint">\{bh\}<\/p>/);
-	assert.match(page, /<InfoButton small class=\{firstOfBlock\(stepIdx\) \? 'bhinfo first' : 'bhinfo'\}/);
-	assert.equal(page.match(/sameHint\(shownHint, (it|dh)\.hint\)/g).length, 2); // dh = Hinweis ohne die Dosis (Korrektur B2, B25)
-	assert.doesNotMatch(page, /sameHint\(cur\.hint/);
+	// ruhige Einheit (18. 12. 2026): „je Seite“ in der Planzeile, Blockhinweis nur hinter dem i an der Zeile unter dem Titel
+	assert.match(page, /const side = hintParts\.sides\.has\(it\.name\) \? ' je Seite' : '';/);
+	assert.match(page, /<InfoButton small class="bhinfo" label="Hinweis: \{cur\.blockName \|\| 'Block'\}"/);
+	assert.match(page, /\{#if bh && bhOpen\[cur\.id\] && \(cur\.kind !== 'check' \|\| bh\.length > 40\) && \(cur\.kind !== 'sets' \|\| !solo\)\}<p class="tl-bubble bhbub"/);
+	assert.doesNotMatch(page, /class="bhint"/);
+	// Skizze komplett-02/05 (Lukas 18. 12. 2026): Dehnen/Vorbereitung „1 von 3 · Hinweis“, Kraft ohne Zeile, Hinweis im ⋯
+	assert.match(page, /<b>\{ckDone\} von \{ckAll\.length\}<\/b>\{#if bh && bh\.length <= 40\}/);
+	assert.match(page, /blockHint=\{moreView && cur\?\.kind === 'sets' && solo && moreView\.id === solo\.id && bh/);
+	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /\{#if blockHint\}<p class="mute why bhint"><Info aria-hidden="true" \/>\{blockHint\}<\/p>\{\/if\}/);
 });
 
 test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Drop-Satz“ auf der Karte, Stepper mit Einheit im Feld', () => {
 	assert.match(page, /aria-label="Mehr zu \{it\.name\}"/);
-	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /aria-label="Anleitung: \{view\.name\}" onclick=\{\(\) => leave\(onhelp\)\}/);
+	assert.match(page, /aria-label="Mehr zu \{solo\.name\}"/);
+	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /aria-label="Anleitung: \{view\.name\}" onclick=\{\(\) => onhelp\(\)\}/);
 	assert.match(page, /onhelp=\{\(\) => moreHelp\(moreView\)\}/);
 	assert.doesNotMatch(page, /class="warmbtn"|class="dropbtn"/);
-	// L-E10: Textknopf „Aufwärm-/Drop-Satz“ neben „+ Satz“ statt gestricheltem „+“ im Raster
-	assert.match(page, /aria-label="Aufwärm-\/Drop-Satz zu \{it\.name\}"/);
+	// ruhige Einheit (18. 12. 2026): „Aufwärm-/Drop-Satz“ im Menü ⋯
+	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /aria-label="Aufwärm-\/Drop-Satz zu \{view\.name\}"/);
+	assert.doesNotMatch(page, /aria-label="Aufwärm-\/Drop-Satz zu/);
 	assert.match(page, /<RirPicker compact reveal/);
-	assert.match(page, /\.it \.st, \.it \.fld \{ min-height: 0; height: 44px; \}/);
-	assert.match(page, /<span class="unit" aria-hidden="true">\{UNIT\.reps\}<\/span>/);
-	// die Reserve-Frage liegt in der Hinweiszeile, nicht mehr unter dem Raster
-	assert.ok(page.indexOf('<RirPicker compact') < page.indexOf('<div class="setrow"'));
+	assert.match(page, /\.it \.st, \.it \.fld \{ min-height: 0; height: 56px; \}/);
+	assert.match(page, /<span class="unit" aria-hidden="true">\{UNIT\.sec\}<\/span>/);
+	// die Reserve-Frage liegt in der Hinweiszeile unter den Kacheln (Skizze komplett-05/06)
+	// Reserve-Frage im Pausen-Panel (Umkehrfläche --ink): Text und Knöpfe in --bg, sonst unlesbar (Vergleich mit der Skizze 18. 12. 2026)
+	assert.match(page, /\.rrir :global\(\.rt\) \{ color: var\(--bg\);/);
+	assert.match(page, /return short === headSplit\.main \?/);
+	assert.ok(page.indexOf('<RirPicker compact') > page.indexOf('<div class="setrow"'));
 	// Wischen bleibt auf Satzraster und „+“ aus
 	assert.match(page, /closest\?\.\('input, textarea, select, \.sets, \.setrow'\)/);
 	// Satz 1 ohne Gewicht: „Ändern“ im Hinweis selbst (der Satz liegt dann oft unter Pausen-Panel und Hinweis)
@@ -132,8 +146,9 @@ test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Dr
 	// Hinweis oben, wenn er unten den nächsten Satz verdecken würde
 	assert.match(page, /top=\{toastTop\}/);
 	assert.match(read('src/lib/UndoToast.svelte'), /\.toast\.attop \{ bottom: auto; top: var\(--toast-top\); \}/);
-	// Einzelübung ohne Supersatz-Kachel: keine leere Spur, Name bündig mit der Planzeile
-	assert.match(page, /\.it\.sc:not\(:has\(\.tag\)\) \.head \{ grid-template-columns: minmax\(0, 1fr\) auto auto; grid-template-areas: 'name swap more'; \}/);
+	// Kopf der Karte: Name und ⋯, mit eigenem Bild links davon (ruhige Einheit 18. 12. 2026)
+	assert.match(page, /\.it\.sc \.head \{ display: grid; grid-template-columns: minmax\(0, 1fr\) auto; grid-template-areas: 'name more';/);
+	assert.match(page, /grid-template-areas: 'thumb name more'; \}/);
 	// Zone 2 im Abschluss ganzzahlig
 	assert.match(page, /const z2 = Math\.round\(sections\.filter/);
 	assert.match(page, /z2 > 0 \? \[`Ausdauer \$\{z2\} min`\]/);
@@ -146,18 +161,19 @@ test('Kompakte Reserve-Frage: „Was heißt das?“ als Info-Knopf mit Blase, Er
 	assert.match(rir, /summary="Was heißt das\?"/); // Satz-Sheet behält den Aufklapp-Bereich
 });
 
-test('Timer-Karte: Aktivität als Zeile mit „Ändern“, Dauer erst nach „Anpassen“ („von X min“ als Text), „Weiteres Gerät“ mit Lucide-Plus', () => {
-	assert.match(page, /\{:else if p\.device && !actsOpen\[it\.id\]\}/);
-	assert.match(page, /\{#if !p\.device && !actsOpen\[it\.id\]\}[^]*?>Gerät wählen<\/button>/); // ohne Vorwahl erst eine Zeile (UX-Prüfung E6)
-	// 18. 12. 2026: Gerät als Titel der Karte, Bild links, „Ändern“ rechts im Kopf
+test('Timer-Karte: Gerät als Titel mit „Gerät ändern“, Dauer erst nach Tipp auf den Ring („von X min“ als Text), „Weiteres Gerät“ im ⋯', () => {
+	// ruhige Einheit (18. 12. 2026): ohne Gerät gleich die Kacheln mit Bild („Welches Gerät?“), mit Gerät die Zeile „Gerät ändern“
+	assert.match(page, /\{#if !p\.device \|\| actsOpen\[it\.id\]\}/);
+	assert.match(page, /\{#if !p\.device\}<p class="askdev" id="askdev-\{it\.id\}">\{outdoorItem\(it\) \? 'Welche Aktivität\?' : 'Welches Gerät\?'\}<\/p>\{\/if\}/);
+	assert.match(page, /<ActivityThumb deco small key=\{a\.key\} label=\{a\.label\} \/>/);
 	assert.match(page, /const cardTitle = \(it\) => \(devOf\(it\) \? activityLabel\(devOf\(it\)\)/);
-	assert.match(page, /<button class="tl-textbtn devchange"[^\n]*>\{outdoorItem\(it\) \? 'Aktivität ändern' : 'Ändern'\}<\/button>/);
-	assert.ok(page.indexOf('<ActivityThumb key={dev}') < page.indexOf('<div class="ttl2">'), 'Bild links vom Titel');
+	assert.match(page, /<button class="tl-textbtn devchange"[^\n]*>\{outdoorItem\(solo\) \? 'Aktivität ändern' : 'Gerät ändern'\}<\/button>/);
+	assert.ok(page.indexOf('<ActivityThumb key={soloDev}') < page.indexOf('<h2 id="step-title"'), 'Bild links vom Titel');
 	assert.match(page, /<span class="tot">von \{mins\} min<\/span>/);
-	assert.match(page, /aria-label="Anpassen – Dauer \{sectionLabel\(it\.id\)\}, \{mins\} min"[^\n]*>Anpassen<\/button>/);
+	assert.match(page, /aria-label="Anpassen – Dauer \{sectionLabel\(it\.id\)\}, \{mins\} min"[^\n]*><span class="sr-only">Anpassen<\/span><\/button>/);
 	assert.match(page, /\{#if durOpen\[it\.id\]\}\s*<div class="dur"/);
 	assert.doesNotMatch(page, />\+ Weiteres Gerät</);
-	assert.match(page, /<Plus aria-hidden="true" \/>Weiteres Gerät/);
+	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /<Plus aria-hidden="true" \/>Weiteres Gerät/);
 });
 
 test('Abschluss (N19): Kennzahlenzeile, Anstrengung vor Schulter, Teile und Notiz als Akkordeon, feste Leiste', () => {

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines, startRoutine, goToStep, pickerFilter } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, startRoutine, goToStep, pickerFilter, cardMenu } from '../helpers/mock-api.js';
 import { openPlanPreview } from '../helpers/onboarding.js';
 
 // Katalog 3: Gerätefilter im Picker, Ausrüstung im Trainingsprofil, Planvorschlag zuhause.
@@ -134,7 +134,7 @@ test('Tauschen zuhause mit wenigen Geräten (V19 b): Vorschläge nur ohne Gerät
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await page.getByRole('button', { name: 'Alternative für Beinpresse' }).click();
+	await cardMenu(page, 'Beinpresse', 'Alternative für Beinpresse');
 	const sug = page.getByRole('dialog', { name: 'Statt Beinpresse' });
 	const rows = sug.getByRole('list', { name: 'Vorschläge' }).locator('li.prow');
 	await expect(rows).toHaveCount(3);
@@ -153,7 +153,7 @@ test('Tauschen zuhause mit wenigen Geräten (V19 b): Vorschläge nur ohne Gerät
 
 	// Latzug: zuhause ohne Band und Stange kein gleichwertiger Ersatz → gleich die Suche, keine leere Vorschlagsliste
 	await goToStep(page, 'Latzug');
-	await page.getByRole('button', { name: 'Alternative für Latzug' }).click();
+	await cardMenu(page, 'Latzug', 'Alternative für Latzug');
 	const lz = page.getByRole('dialog', { name: 'Statt Latzug' }); // Titel wie mit Vorschlägen
 	await expect(lz.getByRole('searchbox')).toBeVisible();
 	await expect(lz.locator('[data-swap-suggest]')).toHaveCount(0);

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions, openPart, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions, openPart, startEditing, showTab } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -18,6 +18,7 @@ test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Au
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await showTab(page, 'Beinpresse');
 	await card(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	const rpe = page.getByRole('radiogroup', { name: 'Anstrengung der Einheit' });

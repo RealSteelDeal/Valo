@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines, presetSessions, cardMenu, plusMenu, plusOffers } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines, presetSessions, cardMenu, plusMenu, plusOffers, showTab, platesText, openPlates } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 // Paket „Im Studio“: Ton, Rückstufung, Bestwert live, RIR, Aufwärm- und Drop-Sätze, Scheiben, Zeitbudget.
@@ -29,6 +29,7 @@ test('Ton bei Pausenende, zusammen mit der Haptik', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	await startAt(page);
+	await showTab(page, 'Latzug');
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click(); // Ende des Supersatzes: Pause
 	await expect(page.locator('.rest.show')).toBeVisible();
 	for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '−15 s: Pause kürzer' }).click();
@@ -101,9 +102,10 @@ test('Rückstufung: zweimal in Folge meist unter der Untergrenze → leichter; �
 	await expect(bp.locator('.prog-hint')).toContainText('Leichter: 57,5 kg');
 	// Begründung in der Blase am Info-Knopf (N18), nicht als eigene Zeile
 	await expect(bp.locator('.prog-hint')).not.toContainText('Zweimal in Folge');
-	await bp.getByRole('button', { name: 'Warum: Leichter: 57,5 kg' }).click();
+	await bp.getByRole('button', { name: /^Leichter: 57,5 kg: Warum/ }).click();
 	await expect(bp.locator('.prog-hint .tl-bubble')).toHaveText('Zweimal in Folge meist unter 12 Wdh');
-	await expect(bp.locator('.ph-row > svg')).toHaveCount(1); // Icon statt Text-Glyphe
+	await expect(bp.locator('.ph-row > svg').first()).toBeVisible(); // Icon statt Text-Glyphe
+	await expect(bp.locator('.ph-row')).not.toContainText('↓');
 	await bp.getByRole('button', { name: 'Übernehmen: Rückstufung für Beinpresse, 57,5 kg' }).click();
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('57,5');
 	await expect(page.locator('[aria-label="Wiederholungen Beinpresse"]')).toHaveValue('12');
@@ -152,6 +154,7 @@ test('Bestwert live: Hinweis und Pokal nur beim Übertreffen, Markierung wandert
 
 	// Übung ohne Verlauf: erster Satz ist kein Bestwert-Hinweis
 	await page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '40');
+	await showTab(page, 'Latzug');
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await expect(toast).toContainText(/Satz 1( von \d| ·)/);
 	await expect(item(page, 'Latzug').locator('.set.best')).toHaveCount(0);
@@ -173,8 +176,9 @@ test('RIR je Satz: Auswahl nach dem Erfassen, Versagen, gespeichert als rpe/fail
 	await expect(rir.getByRole('link', { name: /Helms 2016/ })).toBeVisible();
 	await rir.getByRole('radio', { name: '2 in Reserve' }).click();
 	await expect(rir).toHaveCount(0);
-	await expect(bp.locator('.set[data-set$=":0"]')).toContainText('2 in Reserve');
-	await expect(bp.locator('.set[data-set$=":0"]')).not.toContainText('RIR');
+	// Kachel zeigt nur Werte (ruhige Einheit 18. 12. 2026), die Reserve steht im Namen
+	await expect(bp.locator('.set[data-set$=":0"]')).toHaveAttribute('aria-label', /2 in Reserve/);
+	await expect(bp.locator('.set[data-set$=":0"]')).not.toHaveAttribute('aria-label', /RIR/);
 
 	await bp.locator('.set[data-set$=":1"]').click(); // Zeile ignorieren
 	await expect(rir).toContainText('Satz 2 · Wdh in Reserve?');
@@ -183,14 +187,14 @@ test('RIR je Satz: Auswahl nach dem Erfassen, Versagen, gespeichert als rpe/fail
 	await expect(bp.getByRole('radiogroup', { name: 'Wiederholungen in Reserve, Satz 3 Beinpresse' })).toBeVisible();
 	await rir.getByRole('button', { name: 'Versagen' }).click();
 	await expect(rir).toHaveCount(0);
-	await expect(bp.locator('.set[data-set$=":2"]')).toContainText('Versagen');
+	await expect(bp.locator('.set[data-set$=":2"]')).toHaveAttribute('aria-label', /Versagen/);
 
 	// Ändern im Satz-Sheet: RIR 1 an Satz 2
 	await bp.locator('.set[data-set$=":1"]').click();
 	const ed = page.getByRole('dialog', { name: 'Satz 2 ändern' });
 	await ed.getByRole('radio', { name: '1 in Reserve' }).click();
 	await ed.getByRole('button', { name: 'Speichern' }).click();
-	await expect(bp.locator('.set[data-set$=":1"]')).toContainText('1 in Reserve');
+	await expect(bp.locator('.set[data-set$=":1"]')).toHaveAttribute('aria-label', /1 in Reserve/);
 
 	await endTraining(page);
 	await saveSession(page);
@@ -247,7 +251,7 @@ test('Aufwärm- und Drop-Sätze: Vorschlag, ohne Pause, Reihenfolge und Zählung
 	// Nächste Einheit: Vorbelegung vom letzten Arbeitssatz, nicht vom Drop
 	await startAt(page);
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('60');
-	await expect(item(page, 'Beinpresse').locator('.last')).toContainText('60 kg × 15 · 60 kg × 15 · 60 kg × 15 · + Drop 47,5 × 15');
+	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('Letztes Mal Satz 1: 60 kg × 15'); // nur der passende Satz (Skizze 18. 12. 2026)
 });
 
 test('Tauschen nach dem Aufwärmen: Aufwärmsätze bleiben bei der Übung, an der sie gemacht wurden', async ({ page }) => {
@@ -260,7 +264,7 @@ test('Tauschen nach dem Aufwärmen: Aufwärmsätze bleiben bei der Übung, an de
 	await bp.locator('.warm button.wset').nth(0).click(); // Aufw. 1 erfasst, dann ist das Gerät besetzt
 
 	const swapTo = async (from, name) => {
-		await item(page, from).getByRole('button', { name: new RegExp(`Alternative für ${from}`) }).click();
+		await cardMenu(page, from, new RegExp(`Alternative für ${from}`));
 		// Titel nennt die Übung aus dem Plan („Statt Beinpresse“, auch bei schon getauschter Übung)
 		const sheet = page.getByRole('dialog', { name: /^Statt / });
 		if (name.startsWith('Zurück')) await sheet.getByRole('button', { name: new RegExp(name) }).click();
@@ -299,19 +303,18 @@ test('Kein Aufwärm-Vorschlag bei Gegengewicht, Eigengewicht und Zeit', async ({
 	await mockApi(page);
 	await login(page);
 	await startAt(page);
-	const lz = item(page, 'Latzug');
-	await lz.getByRole('button', { name: /Alternative für Latzug/ }).click();
+	await cardMenu(page, 'Latzug', /Alternative für Latzug/);
 	await page.getByRole('dialog', { name: 'Statt Latzug' }).locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
 	const kz = item(page, 'Unterstützte Klimmzüge');
 	await page.fill('[aria-label="Gewicht Unterstützte Klimmzüge, neutraler Griff"]', '40');
 	expect(await plusOffers(page, 'Unterstützte Klimmzüge')).toEqual({ warm: false, drop: false });
 	await kz.locator('.set[data-set$=":0"]').click();
-	await kz.getByRole('radio', { name: '2 in Reserve' }).click();
+	await page.locator('.rir:visible').getByRole('radio', { name: '2 in Reserve' }).click(); // im Supersatz nach Satz 2: Frage im Pausen-Panel
 	expect(await plusOffers(page, 'Unterstützte Klimmzüge')).toEqual({ warm: false, drop: true }); // Drop geht auch mit Gegengewicht
 
 	for (const [from, to] of [['Hyperextension', 'Liegestütz erhöht'], ['Bizeps', 'Unterarmstütz']]) {
 		await goToStep(page, from);
-		await item(page, from).getByRole('button', { name: new RegExp(`Alternative für ${from}`) }).click();
+		await cardMenu(page, from, new RegExp(`Alternative für ${from}`));
 		await page.getByRole('dialog', { name: /^Statt / }).getByRole('button', { name: 'Andere Übung suchen' }).click();
 		await page.getByRole('dialog', { name: `Statt ${from}` }).getByRole('searchbox').fill(to); // Titel bleibt in der Suche
 		await page.locator('button.pick', { hasText: to }).first().click();
@@ -329,8 +332,7 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	await login(page);
 	await startAt(page);
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
-	const bp = item(page, 'Beinpresse');
-	await expect(bp.locator('.platebtn')).toHaveCount(0); // nicht eingerichtet: Karte bleibt ruhig
+	expect(await platesText(page, 'Beinpresse')).toBe(''); // nicht eingerichtet: keine Zeile „Scheiben“
 
 	// L-Z01 (B4): Sheet „Gewicht: <Übung>“ aus dem ⋯-Menü
 	await cardMenu(page, 'Beinpresse', 'Scheiben und Gewicht');
@@ -342,8 +344,8 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	await expect.poll(() => db.user.plates?.ex?.bp?.base).toBe(0);
 	await gear.getByRole('button', { name: 'Schließen' }).click();
 
-	await expect(bp.locator('.platebtn')).toHaveText('Je Seite 25 + 5');
-	await bp.locator('.platebtn').click();
+	expect(await platesText(page, 'Beinpresse')).toBe('je Seite 25 + 5');
+	await openPlates(page, 'Beinpresse');
 	const sheet = page.getByRole('dialog', { name: 'Scheiben – Beinpresse' });
 	await expect(sheet).toContainText('Je Seite: 25 + 5');
 	await sheet.getByRole('textbox', { name: 'Zielgewicht' }).fill('63');
@@ -351,16 +353,15 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	await sheet.getByRole('button', { name: /65 kg übernehmen/ }).waitFor();
 	await sheet.getByRole('button', { name: /62,5 kg übernehmen/ }).click();
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
-	await expect(bp.locator('.platebtn')).toHaveText('Je Seite 25 + 5 + 1,25');
+	expect(await platesText(page, 'Beinpresse')).toBe('je Seite 25 + 5 + 1,25');
 
 	// Offline eingerichtet → online nachgereicht
 	offline = true;
 	await context.setOffline(true);
-	const lz = item(page, 'Latzug');
 	await cardMenu(page, 'Latzug', 'Scheiben und Gewicht');
 	await page.getByRole('dialog', { name: /^Gewicht: Latzug/ }).getByRole('radio', { name: 'Scheiben' }).click();
 	await page.getByRole('dialog', { name: /^Gewicht: Latzug/ }).getByRole('button', { name: 'Schließen' }).click();
-	await expect(lz.locator('.platebtn')).toBeVisible();
+	expect(await platesText(page, 'Latzug')).not.toBe('');
 	expect(db.user.plates.ex.lz).toBeUndefined();
 	offline = false;
 	await context.setOffline(false);
@@ -390,7 +391,7 @@ test('Kürzer: Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = Start
 	await page.getByRole('dialog', { name: 'Übersicht' }).getByRole('button', { name: 'Schließen' }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await goToStep(page, 'Hyperextension');
-	await expect(item(page, 'Hyperextension').locator('.plan')).toContainText('2 × 12 Wdh');
+	await expect(item(page, 'Hyperextension').locator('.plan')).toContainText('Satz 1 von 2 · 12 Wiederholungen');
 	await endTraining(page);
 	await expect(page.locator('.fin')).toContainText('Gekürzt auf 58 min');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
@@ -475,7 +476,7 @@ test('Steigerung in Prozent: 60 × 16 → 62,5 kg (+4 %)', async ({ page }) => {
 	await startAt(page);
 	const hint = item(page, 'Beinpresse').locator('.prog-hint');
 	await expect(hint).toContainText('Steigern auf 62,5 kg');
-	await hint.getByRole('button', { name: /^Warum: Steigern auf/ }).click();
+	await hint.getByRole('button', { name: /^Steigern auf .*: Warum/ }).click();
 	await expect(hint.locator('.tl-bubble')).toHaveText('Letztes Mal alle Sätze mit mindestens 16 Wdh · +4 % (Empfehlung 2–10 %)');
 });
 
@@ -494,7 +495,7 @@ test('Kleinster Gewichtsschritt: am Kabel erst Wdh, mit 1,25 kg Schritt dann 16,
 	const bi = item(page, 'Bizeps-Curls am Kabel');
 	const hint = bi.locator('.prog-hint');
 	await expect(hint).toContainText('Erst mehr Wdh: Ziel 17');
-	await hint.getByRole('button', { name: /^Warum: Erst mehr Wdh/ }).click();
+	await hint.getByRole('button', { name: /^Erst mehr Wdh.*: Warum/ }).click();
 	await expect(hint.locator('.tl-bubble')).toHaveText('Der kleinste Schritt (2,5 kg) wäre +17 % – erst Wdh steigern');
 
 	// L-Z01 (B4): Sheet „Gewicht: <Übung>“ aus dem ⋯-Menü
@@ -510,7 +511,7 @@ test('Kleinster Gewichtsschritt: am Kabel erst Wdh, mit 1,25 kg Schritt dann 16,
 
 	await expect(hint).toContainText('Steigern auf 16,25 kg');
 	// der Tipp auf das Kartenmenü hat die Blase geschlossen (L-T00); neu geöffnet folgt sie dem neuen Schritt
-	await hint.getByRole('button', { name: /^Warum: Steigern auf/ }).click();
+	await hint.getByRole('button', { name: /^Steigern auf .*: Warum/ }).click();
 	await expect(hint.locator('.tl-bubble')).toContainText('+8 %');
 	// kg-Stepper im selben Raster
 	await page.fill('[aria-label="Gewicht Bizeps-Curls am Kabel"]', '15');
@@ -557,6 +558,7 @@ async function expectHintsOnOneLine(page, checks) {
 		await page.setViewportSize({ width, height: 844 });
 		for (const [step, name, title] of checks) {
 			await goToStep(page, step);
+			await showTab(page, name);
 			const hint = item(page, name).locator('.prog-hint');
 			await expect(hint.locator('.ph-title')).toHaveText(title);
 			const lines = await hint.locator('.ph-title').evaluate((el) => {
@@ -565,6 +567,7 @@ async function expectHintsOnOneLine(page, checks) {
 				return new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
 			});
 			expect(lines, `${title} bei ${width} px`).toBe(1);
+			if ((await hint.locator('.ph-row').getAttribute('aria-expanded')) !== 'true') await hint.locator('.ph-row').click(); // Übernehmen hinter dem Tipp auf die Zeile (Skizze 18. 12. 2026)
 			const btn = await hint.getByRole('button', { name: /^Übernehmen: / }).boundingBox();
 			expect(btn.height, `Übernehmen bei ${width} px`).toBeGreaterThanOrEqual(44);
 			expect(await hint.locator('.ph-val').evaluate((el) => el.getClientRects().length)).toBe(1);
@@ -580,7 +583,7 @@ test('Hinweistitel ohne Umbruch: Steigern, Erst mehr Wdh, Mehr Wdh, Leichter, L�
 	]) });
 	await login(page);
 	await startAt(page, 'Hyperextension');
-	await item(page, 'Hyperextension').getByRole('button', { name: /Alternative für Hyperextension/ }).click();
+	await cardMenu(page, 'Hyperextension', /Alternative für Hyperextension/);
 	await page.getByRole('dialog', { name: 'Statt Hyperextension' }).getByRole('button', { name: 'Andere Übung suchen' }).click();
 	await page.getByRole('dialog', { name: 'Statt Hyperextension' }).getByRole('searchbox').fill('Unterarmstütz');
 	await page.locator('button.pick', { hasText: 'Unterarmstütz' }).first().click();
@@ -601,7 +604,7 @@ for (const [label, history, title] of [
 		await mockApi(page, { preset: presetSessions(history.map(([d, reps]) => ({ started: daysAgo(d), sets: reps.map((r) => ({ key: 'kz', kg: 30, reps: r })) }))) });
 		await login(page);
 		await startAt(page);
-		await item(page, 'Latzug').getByRole('button', { name: /Alternative für Latzug/ }).click();
+		await cardMenu(page, 'Latzug', /Alternative für Latzug/);
 		await page.getByRole('dialog', { name: 'Statt Latzug' }).locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
 		await expectHintsOnOneLine(page, [['Beinpresse', 'Unterstützte Klimmzüge', title]]);
 	});
@@ -617,6 +620,7 @@ test('Ansage am Pausenende (W1): nur mit Schalter, sagt die nächste Übung an',
 	await login(page);
 	await page.evaluate(() => localStorage.setItem('tl-speech', 'true'));
 	await startAt(page);
+	await showTab(page, 'Latzug');
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click(); // Ende des Supersatzes: Pause
 	await expect(page.locator('.rest.show')).toBeVisible();
 	for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '−15 s: Pause kürzer' }).click();

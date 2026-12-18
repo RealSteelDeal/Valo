@@ -10,13 +10,15 @@
 	// nicht, damit man antippbar und nicht antippbar unterscheidet.
 	import { onMount } from 'svelte';
 	import Info from '@lucide/svelte/icons/info';
-	import { activityThumb, thumbAlt, loadSvg, cachedSvg, loadProblem } from './media.js';
+	import { activityThumb, exerciseThumb, thumbAlt, loadSvg, cachedSvg, loadProblem } from './media.js';
 	import ActivityIcon from './ActivityIcon.svelte';
 
-	/** key: Aktivität; label: ihr Name; help: Name des Knopfs („Hilfe zu Ausdauer“); onopen: öffnet die Übungshilfe */
-	let { key, label, help = '', onopen = null } = $props();
+	/** key: Aktivität bzw. mit `exercise` der Key einer Übung; label: ihr Name; help: Name des Knopfs; onopen: öffnet die Hilfe;
+	    deco: nur Schmuck in einem Knopf mit eigenem Namen, small: 32 px */
+	let { key, label, help = '', exercise = false, onopen = null, deco = false, small = false } = $props();
 
-	const thumb = $derived(activityThumb(key));
+	// Übungen (18. 12. 2026): Bild der Kraft- bzw. Dehnübung; bis es geladen ist, bleibt die Fläche leer (kein Piktogramm)
+	const thumb = $derived(exercise ? exerciseThumb(key) : activityThumb(key));
 	let svg = $state('');
 	/** '' | 'offline' | 'missing' */
 	let failed = $state('');
@@ -38,16 +40,19 @@
 	});
 
 	const shown = $derived(!thumb ? 'piktogramm' : svg ? 'bild' : failed || 'laden');
-	const alt = $derived(thumbAlt(label, shown, thumb?.media.note));
+	const alt = $derived(exercise && shown !== 'bild' ? `${label}: Bild noch nicht geladen${shown === 'offline' ? ' – es braucht einmal Netz.' : ''}` : thumbAlt(label, shown, thumb?.media.note));
 </script>
 
 {#snippet inner()}
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- eigene SVG-Datei, über safeSvg (media.js) geprüft -->
-	{#if shown === 'bild'}{@html svg}{:else}<ActivityIcon {key} class="pict" />{/if}
+	{#if shown === 'bild'}{@html svg}{:else if !exercise}<ActivityIcon {key} class="pict" />{/if}
 {/snippet}
 
 {#if onopen}
 	<button type="button" class="thumb" data-thumb={key} data-state={shown} aria-label="{help} – {alt}" aria-haspopup="dialog" onclick={onopen}>{@render inner()}<span class="tap" aria-hidden="true"><Info /></span></button>
+{:else if deco}
+	<!-- Bild in einem Knopf mit eigenem Namen (Gerät-Kacheln): nur Schmuck -->
+	<span class="thumb" class:small data-thumb={key} data-state={shown} aria-hidden="true">{@render inner()}</span>
 {:else}
 	<div class="thumb" data-thumb={key} data-state={shown} role="img" aria-label={alt} aria-busy={shown === 'laden'}>{@render inner()}</div>
 {/if}
@@ -57,6 +62,8 @@
 		position: relative; width: 56px; height: 56px; flex: none; padding: 4px; display: grid; place-items: center; overflow: hidden;
 		background: var(--muted); color: var(--foreground); border: 0; border-radius: var(--radius-control);
 	}
+	.thumb.small { width: 32px; height: 32px; padding: 2px; background: transparent; }
+	.thumb.small :global(svg.pict) { width: 22px; height: 22px; }
 	button.thumb { border: 1px solid var(--control-border); }
 	.thumb :global(svg) { width: 100%; height: 100%; display: block; }
 	.thumb :global(svg.pict) { width: 30px; height: 30px; }

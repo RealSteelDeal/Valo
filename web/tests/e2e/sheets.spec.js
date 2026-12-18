@@ -132,8 +132,8 @@ for (const [label, use] of [['iPhone 390 px', iphone12], ['Desktop 1280 px', { .
 			await set1.click();
 			const toast = page.locator('[data-undo-toast]');
 			await expect(toast).toContainText(/Satz 1( von \d| ·)/);
-			await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-			const menu = sheet(page, 'Einheit');
+			await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).click();
+			const menu = sheet(page, 'Einheit beenden?');
 			const s = await placed(menu);
 			await expect.poll(async () => (await box(toast)).b).toBeLessThanOrEqual(s.t);
 			const t = await box(toast);
@@ -145,7 +145,7 @@ for (const [label, use] of [['iPhone 390 px', iphone12], ['Desktop 1280 px', { .
 			await toast.getByRole('button', { name: 'Rückgängig' }).click();
 			await expect(set1).toHaveAttribute('aria-pressed', 'false');
 			await expect(menu).toBeVisible();
-			await expect(menu.getByRole('button', { name: 'Zeit pausieren' })).toBeVisible();
+			await expect(menu.getByRole('button', { name: 'Einheit verwerfen' })).toBeVisible();
 		});
 	});
 }

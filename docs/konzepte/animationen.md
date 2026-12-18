@@ -1,10 +1,21 @@
-# Animationen – Recherche, Konzept und Plan
+# Bewegung – Regeln und Bestand
 
-Stand 4. 12. 2026 (Code-Stand `2a1569a`, nur gelesen), Prüfrunden am 4. und 5. 12. 2026, **Entscheidung und Umsetzung am 5. 12. 2026 in Abschnitt 14**.
-Die Vorschauseite `vorschlaege.html`, ihre Filmstreifen unter `shots/`, frühere Stände (`konzept.vor-*.md`) und die Gamification-Vorschau (`../gamification/vorschau.html`) sind Arbeitsstände und liegen nicht im Repo; wo der Text darauf verweist, gilt für den Bau Abschnitt 14.
-Alle Zahlen und Namen in den Vorschlägen sind erfundene Beispiele.
-Gegenprüfung am 4. 12. 2026 (Code, Quellen, Regeln, Überschneidungen): Korrekturen sind eingearbeitet und in Abschnitt 9 aufgelistet. Stand vor der Prüfung nicht im Repo.
-Zweite Prüfrunde am 5. 12. 2026 (Sichtbarkeit, Regeln, Antwortvorlage): Abschnitt 12, Stand davor nicht im Repo. Wo Werte in den Abschnitten 1–11 vom ersten Stand abweichen, gilt die Seite; die Abschnitte nennen jetzt dieselben Werte.
+**Stand 18. 12. 2026.** Dieses Dokument gilt laufend für jede Bewegung in der App. Gültig sind der Abschnitt **„Auf einen Blick“** hier oben, die Entscheidung mit harten Grenzen und Zuordnung (**Abschnitt 14**) und die Nachträge (**Abschnitte 16–18**). Die Abschnitte 1–13 sind Recherche, Plan und Auswahlrunden vom 4. und 5. 12. 2026 (Archiv): Sie erklären, warum etwas so entschieden ist, und beschreiben die Varianten, auf die 14.1 verweist; Abschnitt 15 ist durch 18 ersetzt. Werte (Dauern, Kurven) stehen als Tokens in `web/scripts/tokens/themes.mjs`, der Überblick je Moment in [`design.md`](design.md) Kapitel 10.
+
+Die Vorschauseiten (`vorschlaege.html`, Filmstreifen, Gamification-Vorschau, Vorschauen zu Tiefe und Countdown) waren Arbeitsstände und liegen nicht im Repo. Alle Zahlen und Namen in Beispielen sind erfunden.
+
+## Auf einen Blick (gilt)
+
+- **Zweck:** Bewegung erklärt einen Zustandswechsel oder feiert einen seltenen Moment einmal kurz. Häufige Handgriffe in der Einheit bleiben sofort (Stepper, ±15 s, Reserve); Satz erfassen zeichnet nur ein Häkchen.
+- **Eigenschaften:** nur `transform`, `opacity` und `stroke-dashoffset`; Ausnahmen der Umriss eines gerade ungültigen Felds und `clip-path` des Theme-Kreises (14.2). Keine Höhen-Animation, alles unterbrechbar.
+- **Keine Dauerbewegung:** nichts in Schleife; begrenzte Wiederholungen nur beim Lade-Schimmer (genau dreimal) und bei den Countdown-Pulsen (je Marke einer, 18). Ans Scrollen gekoppelte Bewegung nur auf den Seiten mit Tiefe (17).
+- **Daten:** zeichnen und zählen einmal beim Erscheinen (Verlauf, Zusammenfassung), nie beim Zeitraumwechsel oder mit neuen Daten (14.3, 17).
+- **Leuchten und Feiern:** Leuchten einmalig, höchstens eines je Bildschirm und Moment, Reihenfolge über `MOMENT_ORDER` (`motion.js`). Feiern nur mit `celebrationAllowed` und „Erfolge zeigen“ an; Funken beim Abschluss eines Bereichs, Konfetti einmal bei „Einheit fertig“ (18), Medaille beim Meilenstein.
+- **Tiefe, Eingang, Scrollen** (17): Karten mit Lichtkante und Schatten, Milchglas; Eingang „Heute zuerst“ und Scrollen „Mit dem Finger“ nur auf Seiten in `DEPTH_PATHS` (`depth.js`), nie in Einheit, Sheets und Formularen; nichts wird verkleinert (Ziele bleiben ≥ 44 px).
+- **Startanimation „Glut“** (16): nur installierte Web-App, einmal je Start; bleibt, bis die App bereit ist (frühestens 1,35 s, spätestens 4 s, jeder Ladeschritt mindestens 0,5 s lesbar), Antippen überspringt.
+- **Bewegung reduzieren** = keine Bewegung: Endzustand sofort, Leuchten höchstens als kurzer Schein; Tiefe, Milchglas, Farben und Text bleiben.
+- **iOS:** alles Web, gleicher Build im WKWebView; View Transitions erst ab iOS 18, darunter sofort; kein natives Gegenstück nötig.
+- **Bausteine und Tests:** `motion.js`, `fx.js`, `depth.js`, `countdown.js`, `intro.js`; Tests `motion.test.js`, `motion.spec.js`, `motion-einheit.spec.js`, `depth.spec.js`, `countdown.spec.js`, `intro.spec.js`, `erfolge.spec.js` (Übersicht in `docs/referenz/struktur-web-lib.md`).
 
 ---
 
@@ -142,7 +153,7 @@ Die ersten fünf gelten schon (`design.md` Kapitel 10), die übrigen sind neu.
 1. **Nur `transform` und `opacity`** (sowie `clip-path`/`stroke-dashoffset` für Zeichnen). Kein `width`, `height` oder `top`. Listen rücken über FLIP nach (`animate:flip` aus `svelte/animate`, das nur `transform` setzt), nicht über `slide`.
 2. **Unterbrechbar:** Transitions statt Keyframes, wo man mitten drin wieder umschalten kann. Keyframes nur für einmalige Feiern.
 3. **Häufige Handgriffe bleiben sofort:** Stepper ±, ±15 s, RIR, Tastatur, Tab-Wechsel. Rückmeldung über Zustand, Text, Ton, Haptik.
-4. **Keine Animation auf Daten:** Diagramme, Kurven und Tabellen springen nicht ein.
+4. **Keine Animation auf Daten:** Diagramme, Kurven und Tabellen springen nicht ein. *(Revision: Linie zeichnet sich einmal, E6 c, 14.3; seit 18. 12. 2026 zeichnen und zählen Verlauf-Blöcke einmal, 17.)*
 5. **Theme-Wechsel ohne Übergang.**
 6. **Tempo (G):** Oberfläche 150–250 ms, Unterseiten bis 300 ms, Sheets bis 500 ms, Feiern einmalig 500–800 ms. Nie länger als 1 s, nie in Schleife, nie länger als 5 s automatisch [WCAG 2.2.2].
 7. **Reduzierte Bewegung = sanfter, nicht null:** Überblendung statt Weg, kein Skalieren, kein Überschwingen, kein Konfetti, keine Funken. Die Information bleibt vollständig (Text, Zahl, Häkchen) [WCAG 2.3.3][MDN]. Geprüft wird jede Animation mit `page.emulateMedia({ reducedMotion: 'reduce' })`.
@@ -163,7 +174,7 @@ Je Gruppe 2–4 Optionen, „a“ ist meist der heutige Stand. **Fett** = Empfeh
 - a) **Nur Systemeinstellung „Bewegung reduzieren“** (`prefers-reduced-motion`), kein eigener Schalter.
 - b) Zusätzlich ein Schalter „Feier-Animationen“ in Einstellungen → „Im Studio“ (Gerätedaten wie `tl-sound`, in `DEVICE_KEYS`).
 
-Empfehlung **a**: Das passt zur Vereinfachung der Oberfläche (Einfach-Paket) und folgt dem empfohlenen Weg über die Systemeinstellung [WCAG Understanding 2.3.3]. (In der Vorschauseite hat A0 seit Abschnitt 13 einen eigenen Ablauf: erst ohne, dann mit Schalter.) **Überschneidung Gamification K:** Dort wird ein Schalter „Erfolge zeigen“ am Konto empfohlen (K1), der Serie, Meilensteine und Bestwert-Feier abschaltet. Wird K1 gewählt, ist b überflüssig (zwei Schalter für fast dasselbe) und entfällt; b ist nur sinnvoll, wenn K abgelehnt wird.
+Empfehlung **a**: Das passt zur Vereinfachung der Oberfläche (Einfach-Paket) und folgt dem empfohlenen Weg über die Systemeinstellung [WCAG Understanding 2.3.3]. **Überschneidung Gamification K:** Dort wird ein Schalter „Erfolge zeigen“ am Konto empfohlen (K1), der Serie, Meilensteine und Bestwert-Feier abschaltet. Wird K1 gewählt, ist b überflüssig (zwei Schalter für fast dasselbe) und entfällt; b ist nur sinnvoll, wenn K abgelehnt wird.
 
 ### Stufe A – Grundbewegungen
 
@@ -788,11 +799,11 @@ Entschieden am 5. 12. 2026 über die Auswahlseite, danach eine Prüfung mit Gege
 
 - Animiert werden nur `transform` und `opacity`; zum Zeichnen `stroke-dashoffset`, für den Theme-Kreis `clip-path` des View-Transition-Bilds. Einzige benannte Ausnahme: der Umriss eines gerade ungültigen Felds (`tl-invalid`, E5 c), einmal, an einem Element.
 - A3 b: Der Inhalt blendet ein, die Höhe springt (keine Höhen-Animation).
-- Keine Dauerbewegung (WCAG 2.2.2): nichts in Schleife (an das Scrollen gekoppelte Bewegung ist seit 18. 12. 2026 auf den Seiten mit Tiefe erlaubt, Abschnitt 17); einzige Wiederholung ist der Lade-Schimmer, genau dreimal (≈ 5 s, A4 c).
+- Keine Dauerbewegung (WCAG 2.2.2): nichts in Schleife (an das Scrollen gekoppelte Bewegung ist seit 18. 12. 2026 auf den Seiten mit Tiefe erlaubt, Abschnitt 17); einzige Wiederholung ist der Lade-Schimmer, genau dreimal (≈ 5 s, A4 c); seit 18. 12. 2026 kommen die Countdown-Pulse dazu (je Marke einer, Abschnitt 18).
 - „Bewegung reduzieren“ = keine Bewegung: Endzustand sofort; Leuchten höchstens als kurzer Schein (400 ms) ohne Lauflicht. Ausnahme mit Grund: die Restzeit am Rückgängig-Hinweis (E9 b) läuft weiter, weil sie Information ist.
 - Rückmeldung im selben Frame wie der Tipp; Stepper sofort (E2 a).
 - Höchstens ein Leuchten je Bildschirm und Moment (G). Treffen Momente zusammen, laufen sie nacheinander in der Reihenfolge **Bestwert > Wochenziel > Erledigt > Upload fertig > Gewicht** (`MOMENT_ORDER`, Warteschlange `createMoments`/`moments` in `motion.js`); was nicht an die Reihe kommt (Seitenwechsel), zeigt nur den Endzustand.
-- Kein Konfetti. Haptik nur wie in diesem Konzept, sonst unverändert.
+- Kein Konfetti *(Revision 18. 12. 2026: einmal bei „Einheit fertig“, Abschnitt 18)*. Haptik nur wie in diesem Konzept, sonst unverändert.
 - Nur Tokens und Rollenfarben; Gold ausschließlich `--record`.
 - Ohne Unterstützung (Web Animations, View Transitions vor iOS 18) bleibt der heutige sofortige Wechsel (Feature-Test bzw. `@supports`).
 - Prinzip 12 (keine Feier bei Schulterwert ≥ 4 bzw. „Schulterwert steigt“, `celebrationAllowed`) gilt auch für B2 d, C2 c, C4 c und D10 b.
@@ -890,13 +901,13 @@ Gebaut am 6. 12. 2026 (Protokoll `docs/protokoll/2026-12-06-animationen-m2.md`).
 
 iOS: alles in der Web-App, gleicher Build im WKWebView; View Transitions ab iOS 18 (A1, F1), darunter sofort; Web Animations ab iOS 13.4; keine nativen Teile.
 
-## 15 Nachtrag 9. 12. 2026: Ring-Ende des Timers (Entscheidung des Nutzers)
+## 15 Nachtrag 9. 12. 2026: Ring-Ende des Timers (Entscheidung des Nutzers; ersetzt durch 18)
 
 - Ab 10 s vor dem Ende ein statischer Endzustand (Restzeit in `--primary-ink`, Ring dicker), keine Bewegung.
 - In den letzten 5 s pulsiert der Ring je Sekunde einmal (`scale` 1 → 1,04 → 1, 1 s, `ease-in-out`), genau so oft wie Sekunden übrig sind. Das ist neben dem Lade-Schimmer die zweite begrenzte Wiederholung; sie bleibt unter 5 s und erfüllt damit WCAG 2.2.2 (Abschnitt 2). Nur sichtbar, nur einmal je Lauf.
 - „Bewegung reduzieren“: nur der Endzustand, kein Puls. Bei 0 bleibt D12 b (grünes Leuchten 1 s).
 
-## 16 Nachtrag 13. 12. 2026: Startanimation „Puls“ (Entscheidung des Nutzers)
+## 16 Nachtrag 13. 12. 2026: Startanimation „Puls“, verfeinert zu „Glut“ (Entscheidung des Nutzers)
 
 Wunsch: ein animiertes Bild beim Start der Web-App. Drei Vorschläge als laufende Vorschau (A „Puls“ 1,1 s, B „Wiederholung“ mit Wortmarke 1,5 s, C „Öffnen“ mit gleitenden Hälften 0,9 s); gewählt: **A**.
 
@@ -915,7 +926,7 @@ Wunsch: „verfeinern und professionalisieren, mit Schatten, Lichteffekten“, e
 - **Linie mit Abstand:** Die runden Enden der Pulslinie lagen über den inneren Scheiben (Hinweis des Nutzers). Entscheidung des Nutzers nach Vergleich (ohne Abstand, Abstand mit geraden bzw. runden Enden): in der ganzen Bildmarke **Abstand 8, gerade Enden**, wie die Fuge zwischen den Scheiben (App-Icon, Startbilder, Favicons, Login, Animation); der Puls läuft unter den Scheiben heraus.
 - **Ladezeile:** nennt echte Schritte der App (`introTrack`), nicht eine nachgespielte Liste; der Balken zeigt nur die Dauer der Animation.
 - **Regeln unverändert (14.2):** Licht und Schatten sind feste Ebenen (radiale Verläufe, keine Filter), bewegt nur über `transform`, `opacity`, `stroke-dashoffset`; reduziert: Endbild, nur Ausblenden.
-- **Dauer:** 1,7 s statt 1,1 s (mehr Inhalt); die App lädt weiter darunter, Antippen überspringt.
+- **Dauer:** 1,7 s statt 1,1 s (mehr Inhalt); die App lädt weiter darunter, Antippen überspringt. Seit 14. 12. 2026 (Wahl des Nutzers) bleibt die Fläche stehen, bis die App bereit ist: frühestens 1,35 s, spätestens 4 s, jeder Ladeschritt mindestens 0,5 s (`intro.js`).
 
 ## 17 Nachtrag 18. 12. 2026: Tiefe, Eingang und Scrollen (Entscheidung des Nutzers)
 

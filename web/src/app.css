@@ -79,14 +79,24 @@
 	}
 	main { max-width: 760px; margin: 0 auto; padding: 16px max(4vw, 16px); }
 	/* Desktop (ab 1024 px, Mockups Desk*): Navigation links statt unten (TabBar), Inhalt breiter in zwei Spalten
-	   (.tl-cols/.tl-col); schmaler bleiben die Spalten-Hüllen unsichtbar (display: contents), Abstände wie bisher. */
+	   (.tl-cols/.tl-col); schmaler bleiben die Spalten-Hüllen unsichtbar (display: contents), Abstände wie bisher.
+	   Spalten etwa gleich hoch (18. 12. 2026): Seiten setzen die Grenze so, dass keine Spalte weit übersteht; eine
+	   dritte .tl-col steht unter der linken (Reihenfolge am Handy bleibt die des Codes). */
 	.tl-cols, .tl-col { display: contents; }
 	@media (min-width: 1024px) {
 		body:has(nav.tabbar) { --nav-w: 220px; padding-left: var(--nav-w); padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 		body:has(nav.tabbar) main { max-width: 1064px; padding: 40px 32px; }
-		.tl-cols { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 24px; margin-top: var(--section-gap); }
-		.tl-col { display: block; flex: 1 1 380px; min-width: 0; }
+		.tl-cols { display: block; margin-top: var(--section-gap); }
+		.tl-col { display: block; min-width: 0; }
+		.tl-col + .tl-col { margin-top: var(--section-gap); }
 		.tl-col > :first-child, .tl-col > :first-child > :first-child { margin-top: 0 !important; }
+	}
+	/* Zwei Spalten erst, wenn jede mindestens 380 px hat (220 Navigation + 2 × 32 Rand + 2 × 380 + 24 Abstand) */
+	@media (min-width: 1068px) {
+		.tl-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: 24px; align-items: start; }
+		.tl-col:nth-child(1) { grid-column: 1; grid-row: 1; }
+		.tl-col:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
+		.tl-col:nth-child(3) { grid-column: 1; grid-row: 2; }
 	}
 	/* Überschriften: Studio breit, schwer, versal (Archivo 800). Seiten- und Abschnittstitel als Komponenten
 	   (PageHeader, SectionTitle); diese Regeln sind die Grundlage für alle übrigen h1/h2. */

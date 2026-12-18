@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, showTab } from '../helpers/mock-api.js';
 import { weekdayIn } from '../helpers/clock.js';
 import { openSetting } from '../helpers/settings.js';
 
@@ -109,7 +109,9 @@ test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wiede
 	await item(page, 'Crosstrainer, Rad').getByRole('button', { name: 'Start' }).click();
 	await item(page, 'Crosstrainer, Rad').getByRole('button', { name: 'Pause' }).click();
 	await goToStep(page, 'Beinpresse');
+	await showTab(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await showTab(page, 'Latzug');
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await page.locator('.rest .skip').click();
 	const timerRef = `${startedAt}|timer|warm-warm-0`;
@@ -138,7 +140,9 @@ test('Ohne angemeldetes Gerät wird nichts geplant', async ({ page }) => {
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
+	await showTab(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await showTab(page, 'Latzug');
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible();
 	expect(db.push).toEqual([]);
@@ -233,7 +237,9 @@ test('iPhone-App: Pause lokal geplant und storniert, Upload-Hinweis verschwindet
 	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
 	await expect.poll(refs).toContain(`upload|${startedAt}`);
 	await goToStep(page, 'Beinpresse');
+	await showTab(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await showTab(page, 'Latzug');
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await expect.poll(refs).toContain(`${startedAt}|rest`);
 	expect(await page.evaluate(() => window.__tlHaptics)).toEqual(['light', 'light']);
@@ -253,7 +259,9 @@ test('±15 s an einer Satzpause plant die Mitteilung mit demselben Text neu (A21
 	await page.evaluate(() => localStorage.setItem('tl-push-device', 'https://push.example/geraet-1'));
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
+	await showTab(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await showTab(page, 'Latzug');
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible();
 	await page.getByRole('button', { name: '+15 s: Pause länger' }).click();

@@ -7,7 +7,8 @@ import { iconOf } from '../../src/lib/activityIcons.js';
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
 
-const thumb = (page) => page.locator('section.step .thumb');
+// seit der ruhigen Einheit (18. 12. 2026) im Titel des Schritts; die Gerät-Kacheln tragen eigene, verdeckte Bilder
+const thumb = (page) => page.locator('section.step .thead .thumb');
 // Titel der Aufwärm-Karte = Name der Katalogübung „warm“
 const WARM = 'Crosstrainer, Rad oder Laufband, locker';
 
@@ -19,6 +20,7 @@ async function startKraft(page) {
 	// Liste statt Einzelwert: wartet, bis die Einheit die Startseite ersetzt hat (die Adresse wechselt beim Seitenübergang
 	// einen Frame vor dem Inhalt), und verlangt dann genau ein h2
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Aufwärmen']);
+	await expect(page.getByText('Welches Gerät?')).toBeVisible();
 }
 
 // Farbe eines Elements als Zahlen (rgb/oklch über ein Canvas aufgelöst), zum Vergleich mit --foreground
@@ -59,7 +61,8 @@ for (const scheme of ['light', 'dark']) {
 		// Als Knopf erkennbar: Rahmen in --control-border mit ≥ 3 : 1 gegen die Karte und das Info-Symbol in der Ecke
 		const border = await rgbOf(t, 'borderTopColor');
 		expect(await t.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('1px');
-		expect(contrast(border, await rgbOf(page.locator('section.step .it').first(), 'backgroundColor'))).toBeGreaterThanOrEqual(3);
+		// der Ausdauer-Teil hat seit der ruhigen Einheit keine eigene Fläche: gegen den Seitenhintergrund
+		expect(contrast(border, await rgbOf(page.locator('body'), 'backgroundColor'))).toBeGreaterThanOrEqual(3);
 		const tap = t.locator('.tap');
 		await expect(tap.locator('svg')).toBeVisible();
 		await expect(tap).toHaveAttribute('aria-hidden', 'true');
@@ -80,16 +83,26 @@ for (const scheme of ['light', 'dark']) {
 	});
 }
 
-test('Aktivitätswahl: je Aktivität ein Piktogramm auf der Timer-Karte und im Abschluss, der Name bleibt der Name des Knopfs', async ({ page }) => {
+test('Aktivitätswahl: je Aktivität ein Bild bzw. Piktogramm auf der Timer-Karte, Piktogramm im Abschluss, der Name bleibt der Name des Knopfs', async ({ page }) => {
 	await startKraft(page);
 	const radios = (await actGroup(page, 'Aufwärmen')).getByRole('radio');
 	await expect(radios).toHaveCount(ACTIVITIES.length);
 	for (const a of ACTIVITIES) {
 		const r = (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: a.label, exact: true });
-		await expect(r).toHaveText(a.label);
-		await expect(r.locator('svg.act-ico')).toHaveAttribute('data-icon', iconOf(a.key));
-		await expect(r.locator('svg.act-ico')).toHaveAttribute('aria-hidden', 'true');
+		// Text des Knopfs = Name (die Zeichnung trägt Nachweis-Metadaten, ist aber verdeckt)
+		await expect(r).toHaveAccessibleName(a.label);
+		await expect(r.locator(':scope > span:not(.thumb)')).toHaveText(a.label);
+		// Ruhige Einheit (18. 12. 2026): Geräte mit Zeichnung zeigen sie klein (nur Schmuck), draußen das Piktogramm
+		const img = r.locator('.thumb');
+		if (await img.count()) {
+			await expect(img).toHaveAttribute('aria-hidden', 'true');
+			await expect(img).toHaveAttribute('data-thumb', a.key);
+		} else {
+			await expect(r.locator('svg.act-ico')).toHaveAttribute('data-icon', iconOf(a.key));
+			await expect(r.locator('svg.act-ico')).toHaveAttribute('aria-hidden', 'true');
+		}
 	}
+	await expect(radios.locator('.thumb')).toHaveCount(ACTIVITIES.filter((a) => !/draußen/.test(a.label)).length);
 	await chooseAct(page, 'Aufwärmen', 'Crosstrainer');
 	await endTraining(page);
 	await page.locator('details.part').first().locator('summary').click();
@@ -100,8 +113,9 @@ test('Aktivitätswahl: je Aktivität ein Piktogramm auf der Timer-Karte und im A
 });
 
 test('Ohne Netz: Piktogramm statt Bild, Hinweis im Namen der Fläche; wieder online kommt das Bild', async ({ page }) => {
-	await startKraft(page);
+	// ohne Netz schon vor dem Start: die Gerät-Kacheln laden ihre Bilder sonst gleich mit
 	await page.route('**/media/**', (r) => r.abort('internetdisconnected'));
+	await startKraft(page);
 	await chooseAct(page, 'Aufwärmen', 'Stepper');
 	const t = thumb(page);
 	await expect(t).toHaveAttribute('data-state', 'offline');
@@ -134,9 +148,9 @@ test('Draußen ohne Bild: Piktogramm ohne Knopf; Laufband aus dem Cache auch off
 	// Gerät aus der Vorgabe gesetzt: eine Zeile mit „Ändern“ statt der Auswahl (E8)
 	await expect(step.getByRole('radiogroup', { name: /^Aktivität/ })).toHaveCount(0);
 	// L-E18: nach jeder Wahl klappt die Liste zu, „Ändern“ öffnet sie wieder
-	const change = () => step.getByRole('button', { name: /^(Aktivität ändern|Ändern): Aktivität / }).click();
+	const change = () => step.getByRole('button', { name: /^(Aktivität ändern|Gerät ändern): Aktivität / }).click();
 	const choose = async (name) => { await change(); await step.getByRole('radio', { name }).click(); };
-	await step.getByRole('button', { name: /^(Aktivität ändern|Ändern): Aktivität .*, Gehen \(draußen\)$/ }).click();
+	await step.getByRole('button', { name: /^(Aktivität ändern|Gerät ändern): Aktivität .*, Gehen \(draußen\)$/ }).click();
 	await step.getByRole('radio', { name: 'Laufen (draußen)' }).click();
 	await expect(step.getByRole('radiogroup', { name: /^Aktivität/ })).toHaveCount(0);
 	await expect(step.getByRole('img', { name: 'Laufen (draußen): Piktogramm' }).locator('svg')).toHaveAttribute('data-icon', 'laufen');

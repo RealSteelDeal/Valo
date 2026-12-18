@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, goToStep, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, goToStep, presetRoutines, skipBlock } from '../helpers/mock-api.js';
 
 // Dehnen in der Einheit (L-E27, C2 16. 12. 2026): Halte-Timer „30 s“ je Seite, Haken danach von selbst, kein
 // Selbstsprung (M-02); nach dem ersten Haken „Rest weglassen“, Weggelassenes steht als „nicht gemacht“ (M-09).
@@ -45,7 +45,7 @@ test('Halte-Timer: zwei Tipps für beide Seiten, danach Haken von selbst; „Res
 	await expect(item).toBeVisible();
 
 	// nach dem ersten Haken: Rest weglassen statt ganzen Block
-	await step.getByRole('button', { name: 'Rest weglassen', exact: true }).click();
+	await skipBlock(page);
 	await expect(page.getByText('Rest heute weggelassen.')).toBeVisible();
 	await expect(done).toHaveAttribute('aria-pressed', 'true');
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();

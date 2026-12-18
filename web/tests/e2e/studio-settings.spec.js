@@ -1,11 +1,10 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, startRoutine, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, startRoutine, presetRoutines, platesText, openPlates } from '../helpers/mock-api.js';
 
 // Einstellungen „Im Studio“: Ton und Vorwarnung (Gerätedaten), verfügbare Scheiben und Scheiben-Übungen (am Konto).
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
-const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
 const stored = (page, k) => page.evaluate((k) => localStorage.getItem(k), k);
 
 test('Ton und Vorwarnung: gespeichert auf dem Gerät, Vorwarnung nur mit Ton, bleiben beim Kontowechsel', async ({ page }) => {
@@ -72,10 +71,10 @@ test('Scheiben: 1,25 abwählen ändert den Rechner, Scheiben-Übung entfernen (m
 	await page.goto('/');
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	const bp = item(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '62,5');
-	await expect(bp.locator('.platebtn')).toHaveText('62,5 kg nicht genau – Scheiben');
-	await bp.locator('.platebtn').click();
+	// Skizze komplett-08: Scheiben nur im Menü ⋯
+	expect(await platesText(page, 'Beinpresse')).toBe('62,5 kg nicht genau');
+	await openPlates(page, 'Beinpresse');
 	const sheet = page.getByRole('dialog', { name: 'Scheiben – Beinpresse' });
 	await expect(sheet.getByRole('button', { name: /^60 kg übernehmen/ })).toBeVisible();
 	await expect(sheet.getByRole('button', { name: /^65 kg übernehmen/ })).toBeVisible();
@@ -96,7 +95,7 @@ test('Scheiben: 1,25 abwählen ändert den Rechner, Scheiben-Übung entfernen (m
 
 	await page.goto('/einheit');
 	await goToStep(page, 'Beinpresse');
-	await expect(item(page, 'Beinpresse').locator('.platebtn')).toHaveCount(0);
+	expect(await platesText(page, 'Beinpresse')).toBe('');
 });
 
 test('Scheiben am Konto: der App-Start gleicht ab, ohne Einheit oder Einstellungen zu öffnen', async ({ page }) => {

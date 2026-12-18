@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, goToStep, presetRoutines, startRoutine, endTraining, doneLine } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, presetRoutines, startRoutine, endTraining, doneLine, showTab, skipBlock, blockSkippable } from '../helpers/mock-api.js';
 
 // Fortschritt in der Einheit, Übergangs-Pausen („Pause · gleich: …“) und Pausen in der Übersicht.
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -11,12 +11,18 @@ async function logSets(page, name, n, from = 1) {
 	for (let k = from; k < from + n; k++) await item(page, name).locator(`.set[data-set$=":${k - 1}"]`).click();
 }
 
+// „Ohne Timer erledigt“ steht seit der ruhigen Einheit (18. 12. 2026) im Menü ⋯ des Ausdauer-Teils
+async function timerDone(page) {
+	await page.locator('section.step .thead').getByRole('button', { name: /^Mehr zu / }).click();
+	await page.getByRole('dialog').getByRole('button', { name: /^Ohne Timer erledigt/ }).click();
+}
+
 test('Fortschritt: Kopfzeile x/y Sätze, Segmente, Übergang nach der Checkliste mit „Geschafft“ und „Gleich“, Weiter springt', async ({ page }) => {
 	await mockApi(page, { preset: kraft3() });
 	await login(page);
 	await startRoutine(page);
 	const bar = page.getByRole('progressbar', { name: 'Fortschritt der Einheit' });
-	await expect(page.locator('.stepinfo')).toHaveText('0/21 Sätze');
+	await expect(page.getByRole('progressbar', { name: 'Fortschritt der Einheit' })).toHaveAttribute('aria-valuetext', /, 0\/21 Sätze,/);
 	await expect(bar).toHaveAttribute('aria-valuenow', '0');
 	await expect(bar.locator('.seg')).toHaveCount(7);
 
@@ -43,19 +49,22 @@ test('Satzpause zeigt den nächsten Satz, letzter Satz startet den Übergang zum
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Hyperextension');
-	await expect(page.locator('.then .tp')).toHaveText(/^erst 90 s Pause · ca\. \d+ min$/);
+	// schmale Zeile „Danach …“ (ruhige Einheit 18. 12. 2026): Pause und Dauer stehen in der Übersicht
+	await expect(page.locator('.then .tp')).toHaveCount(0);
 	await expect(page.locator('.then small')).toHaveText('Danach');
 	const box = await page.locator('.then').boundingBox();
-	expect(box.height).toBeGreaterThanOrEqual(52);
+	expect(box.height).toBeGreaterThanOrEqual(44);
 	await logSets(page, 'Hyperextension', 1);
 	const rest = page.locator('.rest.show');
 	await expect(rest.locator('.rnext')).toHaveText('Gleich: Hyperextension · Satz 2');
 	await expect(rest.locator('.rdone')).toHaveCount(0);
+	await showTab(page, 'Hyperextension');
 	await item(page, 'Hyperextension').locator('.set[data-set$=":1"]').click();
+	await showTab(page, 'Hyperextension');
 	await item(page, 'Hyperextension').locator('.set[data-set$=":2"]').click();
 	await expect(rest.locator('.rdone')).toHaveText(doneLine('kraft', 'Hyperextension'));
 	await expect(rest.locator('.rnext')).toHaveText(/^Gleich: /);
-	await expect(page.locator('.stepinfo')).toHaveText('3/21 Sätze');
+	await expect(page.getByRole('progressbar', { name: 'Fortschritt der Einheit' })).toHaveAttribute('aria-valuetext', /, 3\/21 Sätze,/);
 	const next = (await rest.locator('.rnext b').textContent()).trim();
 	await rest.getByRole('button', { name: `Weiter zu ${next}` }).click();
 	await expect(page.getByRole('heading', { level: 2, name: new RegExp(next) }).first()).toBeVisible();
@@ -72,25 +81,27 @@ test('Satzpause einer Einzelübung nennt dieselbe Übung mit dem nächsten Satz 
 	await logSets(page, 'Beinpresse', 1);
 	const rest = page.locator('.rest.show');
 	await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2');
+	// Skizze komplett-07: der nächste Satz steht schon auf der Karte, im Panel nur die Zeit (Zeile nur für Screenreader)
+	await expect(rest.locator('.rnext')).toHaveClass(/sr-only/);
 });
 
-test('Übersicht: Pausen und Wechsel zwischen den Schritten, Anteil je Schritt, weggelassen', async ({ page }) => {
+test('Übersicht: Stand je Schritt rechts, weggelassen, keine Pausenzeilen', async ({ page }) => {
 	const p = kraft3();
 	const gk = p.templates.find((t) => t.id === 'own_gk');
 	gk.blocks = gk.blocks.map((b) => (b.id === 'warm' ? { ...b, optional: true } : b));
 	await mockApi(page, { preset: p });
 	await login(page);
 	await startRoutine(page);
-	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await skipBlock(page);
 	await goToStep(page, 'Beinpresse');
 	await logSets(page, 'Beinpresse', 1);
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
-	await expect(ov.locator('.ovrow').first()).toContainText('weggelassen');
-	const pauses = ov.locator('.ovpause');
-	await expect(pauses.first()).toHaveText('Wechsel · 90 s'); // Vorbereitung → Kraft (die Pause davor fällt mit dem weggelassenen Aufwärmen weg)
-	await expect(ov.locator('.ovpause', { hasText: 'Pause · 75 s' })).toHaveCount(2); // Supersatz A → B, B → C
-	await expect(ov.locator('.ovbar')).toHaveCount(1); // Beinpresse + Latzug angefangen
+	await expect(ov.locator('.ovrow').first().locator('.ovst')).toHaveText('weggelassen');
+	// Skizze komplett-10 (Lukas 18. 12. 2026): keine Pausen-/Wechselzeilen und Anteilsbalken, der Stand steht rechts
+	await expect(ov.locator('.ovpause, .ovbar')).toHaveCount(0);
+	await expect(ov.locator('.ovrow', { hasText: 'Beinpresse + Latzug' }).locator('.ovst')).toHaveText(/^1 von \d+$/);
+	await expect(ov.locator('.ovrow .ovst', { hasText: 'offen' }).first()).toBeVisible();
 });
 
 test('Reduzierte Bewegung: kein Aufleuchten des Segments, Fortschritt trotzdem sichtbar', async ({ page }) => {
@@ -137,7 +148,7 @@ test('Timer läuft mit der Uhr ab: Übergang „Geschafft“/„Gleich“; „Er
 	await expect(page.locator('.stepnav .primary')).toHaveCount(0); // nur „Weiter“ im Panel ist Hauptaktion
 	await page.clock.runFor(10000);
 	await expect(rest.locator('.num')).toHaveText(/Pause 1:(1\d|2[0-1])/);
-	await page.getByRole('button', { name: 'Erledigt' }).click();
+	await timerDone(page);
 	await expect(rest.locator('.num')).toHaveText(/Pause 1:(1\d|2[0-1])/);
 });
 
@@ -239,7 +250,7 @@ test('Abgehakter Timer läuft nicht weiter: sein Ende ersetzt später keine Satz
 	await startRoutine(page);
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await page.clock.fastForward('09:30');
-	await page.getByRole('button', { name: 'Erledigt' }).click(); // 30 s vor dem Ende
+	await timerDone(page); // 30 s vor dem Ende
 	await expect(page.locator('.rest.show .rdone')).toHaveText(doneLine('warm', 'Aufwärmen'));
 	// während der Pause nur der Pfeil, der Name bleibt (UX-Prüfung E17)
 	await expect(page.locator('.stepnav .next')).toHaveAttribute('aria-label', /^Weiter:/);
@@ -282,15 +293,13 @@ test('Weggelassener Schritt: „Danach“ und Übersicht nennen den nächsten ni
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Schulter-Vorbereitung');
-	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await skipBlock(page);
 	await goToStep(page, 'Aufwärmen');
 	await expect(page.locator('.then b')).toHaveText('Beinpresse + Latzug');
-	await expect(page.locator('.then .tp')).toContainText('erst 90 s Pause');
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
 	await expect(ov.locator('.ovlist > li')).toHaveCount(7);
-	await expect(ov.locator('.ovlist > li').nth(0).locator('.ovpause')).toHaveText('Wechsel · 90 s'); // Aufwärmen → Kraft
-	await expect(ov.locator('.ovlist > li').nth(1).locator('.ovpause')).toHaveCount(0); // weggelassen
+	await expect(ov.locator('.ovlist > li').nth(1).locator('.ovst')).toHaveText('weggelassen');
 });
 
 test('Rückgängig-Hinweis verdeckt in der Übersicht nicht „Training beenden“', async ({ page }) => {
@@ -317,22 +326,23 @@ test('Weglassen nur, solange im Block kein Arbeitssatz erfasst ist (A20)', async
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await expect(page.getByRole('button', { name: 'Weglassen' })).toBeVisible();
+	expect(await blockSkippable(page)).toBe(true);
 	await logSets(page, 'Beinpresse', 1);
-	await expect(page.getByRole('button', { name: 'Weglassen' })).toHaveCount(0);
-	await expect(page.locator('.stepinfo')).toHaveText('1/21 Sätze');
-	// Rückgängig: wieder weglassbar
+	await expect(page.getByRole('progressbar', { name: 'Fortschritt der Einheit' })).toHaveAttribute('aria-valuetext', /, 1\/21 Sätze,/);
+	// Rückgängig: wieder weglassbar (erst rückgängig, das Menü dauert länger als der Hinweis steht)
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByRole('button', { name: 'Weglassen' })).toBeVisible();
+	expect(await blockSkippable(page)).toBe(true);
+	await logSets(page, 'Beinpresse', 1);
+	expect(await blockSkippable(page)).toBe(false);
 });
 
 test('„Danach“-Karte springt beim Antippen zum nächsten Schritt', async ({ page }) => {
 	await mockApi(page, { preset: kraft3() });
 	await login(page);
 	await startRoutine(page);
-	await expect(page.locator('.nav.ov b')).toHaveText(/^1\//);
+	await expect(page.locator('.nav.ov')).toHaveAttribute('aria-label', /^1\//);
 	await page.locator('.then').click();
-	await expect(page.locator('.nav.ov b')).toHaveText(/^2\//);
+	await expect(page.locator('.nav.ov')).toHaveAttribute('aria-label', /^2\//);
 });
 
 test('Knopf unten rechts: Überspringen → Vorschau (mit Zeile zurück) → Weiter; Timer Fortsetzen; Countdown-Stufen (Grün in der letzten Minute), Puls je Sekunde in den letzten 10 s', async ({ page }) => {
@@ -342,10 +352,11 @@ test('Knopf unten rechts: Überspringen → Vorschau (mit Zeile zurück) → Wei
 	await startRoutine(page);
 	const next = page.locator('.stepnav .next');
 	await expect(next).toHaveAttribute('data-mode', 'skip');
-	await expect(next).toHaveText('Überspringen');
+	// nur das Symbol ›, die Funktion steht im Namen (ruhige Einheit 18. 12. 2026)
+	await expect(next).toHaveAttribute('aria-label', /^Überspringen:/);
 	await expect(next).not.toHaveClass(/primary/);
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
-	await expect(next).toHaveText('Vorschau');
+	await expect(next).toHaveAttribute('aria-label', /^Vorschau:/);
 	await page.locator('button.go').click(); // Pause
 	await expect(page.locator('button.go')).toHaveText('Fortsetzen');
 	await page.locator('button.go').click();
@@ -353,7 +364,7 @@ test('Knopf unten rechts: Überspringen → Vorschau (mit Zeile zurück) → Wei
 	const back = page.locator('.backto');
 	await expect(back).toContainText('Läuft: Aufwärmen');
 	await back.click();
-	await expect(page.locator('.nav.ov b')).toHaveText(/^1\//);
+	await expect(page.locator('.nav.ov')).toHaveAttribute('aria-label', /^1\//);
 	await expect(back).toHaveCount(0);
 	await page.clock.fastForward('07:10');
 	await page.clock.runFor(1000);

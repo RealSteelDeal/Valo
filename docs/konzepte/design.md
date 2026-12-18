@@ -1,36 +1,37 @@
-# Valo – Designkonzept 2026
+# Valo – Designsystem
 
-> Die App heißt seit 6. 12. 2026 **Valo** (vorher „Trainingslog“, Kapitel 2). Ältere Stellen dieses Konzepts und das Musterbuch nennen noch den alten Namen; gemeint ist dieselbe App.
+**Stand 18. 12. 2026.** Dieses Dokument gilt laufend: Logo, drei Themes mit Hell- und Dunkelmodus, eigene Farben, Schrift, Überschriften, Bewegung und alle Bausteine der App. Es entstand am 4. 12. 2026 als Designkonzept vor dem Umbau (Pakete R0–R8, Kapitel 16) und ist seitdem auf den gebauten Stand nachgezogen; der Planungsstand von damals steht in der Git-Geschichte und im Musterbuch.
 
-Neugestaltung der App: Logo, Farben, drei Themes mit Hell- und Dunkelmodus, eigene Farben, Überschriften, alle Bausteine und Seiten (heute und geplant).
-
-> Anonymisierte Fassung für das Repository, Planungsstand vor der Umsetzung. Das gebaute Musterbuch liegt unter `design/musterbuch.html`. Genannte Generator-Dateien (`gen/…`, `build.mjs`, `check-contrast.mjs`) sind nicht im Repo; die Tokens erzeugt seit R1 `web/scripts/tokens.mjs`.
+**Was maßgeblich ist**
+- **Werte:** Farb-, Form-, Schrift- und Bewegungs-Tokens erzeugt `web/scripts/tokens/themes.mjs` (`npm run tokens` → `web/src/tokens.css`). Weichen Zahlen hier davon ab, gilt der Generator; die Tabellen in Kapitel 4 sind seine Ausgabe (zuletzt abgeglichen am 18. 12. 2026).
+- **Seiten im Einzelnen:** [`docs/referenz/struktur-web-routes.md`](../referenz/struktur-web-routes.md) (Aufbau, Verhalten, Texte je Seite); Bausteine und Logik: [`struktur-web-lib.md`](../referenz/struktur-web-lib.md); Kurzregeln für die Arbeit am Code: [`stack.md`](../referenz/stack.md).
+- **Bewegung im Einzelnen:** [`animationen.md`](animationen.md); **Texte und Tonlage:** [`wording.md`](wording.md); **Fotos von Menschen:** [`fotos.md`](fotos.md); **Übungsbilder:** [`medien.md`](medien.md); **Ebenen und Hauptaktion:** [`einfach-onboarding.md`](einfach-onboarding.md) und `CLAUDE.md` („Einfach: drei Ebenen“).
+- **Musterbuch** `design/musterbuch.html`: Planungsstand 4. 12. 2026, wird nicht mehr gepflegt (Kapitel 17).
 
 **Lesehilfe**
-- **(G)** = Setzung. Eine Gestaltungsentscheidung ohne äußeren Beleg, bewusst getroffen und jederzeit änderbar.
-- **heute** = auf `main` vorhanden · **Branch** = Trainer-Paket, noch nicht gemergt · **geplant** = Backlog · **neu** = kommt mit diesem Konzept dazu.
-- Alle Farbwerte sind aus `gen/themes.mjs` erzeugt und geprüft (`node gen/generate.mjs`). Die Tabellen in Kapitel 4 sind die Ausgabe davon. Ändern nur dort, nicht hier.
-- Beispieldaten im Konzept und im Musterbuch sind erfunden („Alex“, runde Werte).
+- **(G)** = von der App festgelegt: eine Gestaltungsentscheidung ohne äußeren Beleg, bewusst getroffen und jederzeit änderbar.
+- **Revision** nennt eine spätere Entscheidung, die eine frühere ersetzt; der Grund steht dabei.
+- Beispieldaten sind erfunden („Alex“, runde Werte).
 
 ---
 
 ## 0. Kurzfassung
 
 1. **Drei Themes, je hell und dunkel.** *Studio* ist kraftvoll und kontrastreich: breite, schwere Versal-Überschriften (Archivo 800), eckige Formen, ein Signalorange auf neutralem Grau. Es ist angelehnt an die Bildsprache eines regionalen Fitnessstudios (Recherche R0, Kapitel 3.2), ohne dessen Logo, Namen, Fotos oder Texte. Eigene Stockfotos von Menschen beim Training zeigt die App seit 18. 12. 2026 überall, wo genug Platz ist (Konzept [`fotos.md`](fotos.md)). *Puls* ist modern (sehr große, enge Zahlen, getönte Kennzahl-Flächen, runde Formen, Tiefe). *Klar* ist schlicht (Schwarz-Weiß mit einer Hinweisfarbe, feine Linien, Icons ohne Kachel). Der Modus ist wählbar: „Automatisch (System) | Hell | Dunkel“.
-2. **Eigene Farben** für Akzent, Hinweise, Icons und Diagramme. Wählbar ist eine kuratierte Palette je Theme oder „Eigene Farbe“. Den Kontrast sichert die App automatisch, je Modus nachgeregelt in OKLCH. Erfolg, Fehler, Warnung, Bestwert und Pulszonen bleiben fest. Keine Palettenfarbe liegt nahe an Erfolg oder Fehler. Die Wahl wird **je Theme** gemerkt (entschieden 4. 12. 2026, 18.4).
+2. **Eigene Farben** für Akzent, Hinweise, Icons und Diagramme. Wählbar ist eine kuratierte Palette je Theme oder „Eigene Farbe“. Den Kontrast sichert die App automatisch, je Modus nachgeregelt in OKLCH. Erfolg, Fehler, Warnung, Bestwert und Pulszonen bleiben fest. Keine Palettenfarbe liegt nahe an Erfolg oder Fehler. Die Wahl wird **je Theme** gemerkt (entschieden 4. 12. 2026, Kapitel 18).
 3. **Überschriften klar, aber nicht lauter als der Inhalt** (Revision Verschlanken N4, 5. 12. 2026; vorher „deutlich auffälliger“ mit Akzentkachel und Balken). Titeltreppe mit drei Stufen: Seitentitel 24 px (auch auf Unterseiten ≥ 1,25 × Abschnitt), Abschnitts- und Kartentitel 18 px (Abschnitte immer mit Icon, in Studio frei 20 px in `--icon`, ohne Kachel, Linie und Balken), Gruppenbeschriftung 12 px versal grau über Listen und Zeilengruppen; dazu Label und Überzeile.
 4. **Logo:** entschieden (4. 12. 2026): **A „Hantel-Puls“**. Eine Hantel, deren Stange ein Herzschlag ist, steht für Kraft und Ausdauer in einem Zeichen. Unter 24 px gilt eine kleine, vereinfachte Variante. Es gibt **ein** App-Icon für alle Themes, keine alternativen App-Icons. **Name** seit 6. 12. 2026 **Valo** mit der Wortmarke „VALO“ in Barlow Condensed (Revision, Kapitel 2; gebaut in R6). Seit 13. 12. 2026 endet die Pulslinie in allen Fassungen gerade, mit 8 Einheiten Abstand zu den inneren Scheiben wie die Fuge zwischen den Scheiben (Hinweis des Nutzers: ihre runden Enden schnitten sonst einen Halbkreis in die Scheiben; Wahl nach Vergleich; `brand.test.js`).
 5. **Eine neue Schrift für Studio, sonst keine.** Inter (variabel, jetzt 100–900 genutzt) trägt Fließtext überall sowie Puls und Klar. Studio bekommt **Archivo** 800 mit Breitenachse 75–125 % (SIL OFL 1.1, selbst gehostet, ca. 70 KB) als Ersatz für die breite Werbeschrift des Vorbild-Studios; Barlow Condensed entfällt in der App und bleibt nur als Pfade in der Wortmarke.
-6. **WCAG 2.2 AA in allen 6 Kombinationen und für jede Palettenfarbe** ist rechnerisch geprüft, auch jede Textfarbe auf jeder getönten Fläche anderer Rollen (Kreuzpaare). Dazu kommt ein Eigenschaftstest über 5 400 „eigene Farben“ (Ergebnis in Kapitel 4.4). Dabei fallen fünf Verstöße des heutigen Stands weg (Kapitel 15.1).
-7. **Verhalten bleibt gleich.** Bottom-Sheets, Disclosure, Tab-Leiste, Rückgängig-Hinweis, OkText und Gesten funktionieren unverändert. Es ändern sich nur Form und Anmutung.
+6. **WCAG 2.2 AA in allen 6 Kombinationen und für jede Palettenfarbe** ist rechnerisch geprüft, auch jede Textfarbe auf jeder getönten Fläche anderer Rollen (Kreuzpaare). Dazu kommt ein Eigenschaftstest über 5 400 „eigene Farben“ (Ergebnis in Kapitel 4.4). Die fünf Kontrastverstöße des Stands vor dem Umbau sind seit R1 behoben.
+7. **Bewegung mit Zweck** (`animationen.md`). Bewegung erklärt einen Zustandswechsel oder feiert einen seltenen Moment einmal kurz; häufige Handgriffe in der Einheit bleiben sofort. Seit 18. 12. 2026 außerdem Tiefe (Schatten, Milchglas), Eingang und Scrollen auf ausgewählten Seiten sowie Countdown, Funken und Konfetti an wenigen Momenten (Kapitel 10).
 8. **Eine Hauptaktion, Gewählt ≠ Aktion** (Revision Verschlanken N6/N7, 5. 12. 2026; vorher alle Aktionsknöpfe versal, gewählt = Akzentfläche). Je Ansicht genau eine Hauptaktion gefüllt in `--primary`, versal (`--btn-case`), 48 px; Nebenaktionen als Rahmen in Satzschrift 44 px, leichte Aktionen als Textknopf. Gewählte Chips, Segmente, erledigte Kalendertage, erfasste Sätze und gewählte Werte in Rastern sind getönt (`--primary-soft`, 2 px `--primary`, Schrift `--primary-ink`), nie gefüllt.
 9. **Bausteine verschlankt** (Revision Verschlanken N8–N13, 5. 12. 2026). Akkordeons zeigen zugeklappt Stand und Werte (`Disclosure` Variante `teaser`), „Nie verstecken“-Inhalte darin nur mit Markierung im Teaser. Ein kleiner i-Knopf (`InfoButton`) ersetzt das sichtbare „Warum?“: kurze Erklärung als Blase, Begründung mit Daten oder Quelle im WhySheet. Tipps stehen abgehoben ohne Kartenfläche (Kante 4 px `--info`). Felder einer Zeile sind gleich hoch (`--control-h` 44, `--control-h-lg` 48). Kennzahlen stehen als Zeile ohne Icons (`KpiRow`), leere nur als Handlung, weitere Werte im Akkordeon.
-10. **Einstellungen und Trainingsprofil als Akkordeons** (Revision Verschlanken N14/N15, 5. 12. 2026, gebaut in E2; vorher geplant als gruppierte Liste mit Unterseiten). Die Einstellungen sind eine Seite mit vier Gruppen (Training · Über dich · In der App · Konto); je Zeile ein Link (Routinen & Wochenplan, Trainingsprofil, Über die App) oder ein Akkordeon mit Kurzfassung des Stands, Handlungsbedarf als Markierung im Teaser, Seltenes klappt darin noch einmal auf (Ebene 3), Anker öffnen ihr Akkordeon, Exporte unter „Daten“, „Abmelden“ als Textknopf. Im Trainingsprofil ist jede Frage ein Akkordeon mit der Antwort bzw. „Noch offen“ im Teaser (Stufen „Das Wichtigste“ → Einschränkungen offen → „Genauer“ → „Vorlieben“ → Plan und Löschen); die Leiste „Verwerfen · Speichern“ erscheint erst bei einer Änderung, ein Prüffehler markiert sein Akkordeon („Eingabe prüfen“).
-11. **Start, Körper und Auswertung verschlankt** (Revision Verschlanken N16, N17, N20, N25, 6. 12. 2026, gebaut in E3). Start: Heute zuerst (Heute-Karte mit „Starten“ 48 px und Timer-Knopf, Ablauf als Textzeile), Woche als Kalender mit einer Satzzeile (die ganze Karte führt zur Auswertung), Gewicht als eine Zeile mit Feld, Tipp, Routinenzeilen mit zwei Symbol-Zielen 44 px (Zeitbudget, Starten im Rahmen), „Zuletzt“ als eine Zeile; Zeilen und Zeilengruppen sind keine Karten. Körper: ist heute eingetragen, steht statt des Formulars „Heute 78,4 kg · Ändern · + Tag“ ohne Hauptaktion; „Einträge“ als Akkordeon. Auswertung: Satz aus Soll und Ist, darunter Kennzahlenzeile, eine Zeile „Weitere Einheiten“ mit WHO-Hinweis, Tipp, ein Diagramm, der Rest als Akkordeons mit Teaser. Wiederholtes wird zu einer Zeile (N25).
-12. **Einheit und Abschluss verschlankt** (Revision Verschlanken N18, N19, 6. 12. 2026, gebaut in E8). Übungskarte kompakt: Kopf mit Buchstabe, Name, rechts Tauschen und ⋯, darunter die Planzeile mit der Markierung Meiden/Klären als Kurzwort am Ende (volles Label in der Blase; nach der Prüfung, damit die Karte nicht höher wird); genau eine Hinweiszeile fester Höhe (Reserve-Frage → Steigerung/Rückstufung → Tipp → „zuletzt …“, Text hinter „i“); Stepper 44 px mit Einheit im Feld; „+“ am Satzraster für Aufwärm- und Drop-Satz. Beide Übungen eines Supersatzes samt Satzraster stehen bei 390 × 844 über der Schrittnavigation. Abschluss: Kennzahlenzeile, Anstrengung und Schulter auf Ebene 1, Cardio-Teile und Notiz als Akkordeons, feste Leiste „Zurück“ · „Einheit speichern“.
+10. **Einstellungen und Trainingsprofil als Akkordeons** (Revision Verschlanken N14/N15, 5. 12. 2026, gebaut in E2; vorher geplant als gruppierte Liste mit Unterseiten). Die Einstellungen sind eine Seite mit der Profil-Karte „Dein Training“ oben und drei Gruppen (Über dich · In der App · Konto; seit 8. 12. 2026, vorher vier mit „Training“); je Zeile ein Link (Trainingsprofil, Verschlüsselung, Über die App) oder ein Akkordeon mit Kurzfassung des Stands, Handlungsbedarf als Markierung im Teaser, Seltenes klappt darin noch einmal auf (Ebene 3), Anker öffnen ihr Akkordeon, Exporte unter „Daten“, „Abmelden“ als Textknopf. Im Trainingsprofil ist jede Frage ein Akkordeon mit der Antwort bzw. „Noch offen“ im Teaser (Stufen „Das Wichtigste“ → Einschränkungen offen → „Genauer“ → „Vorlieben“ → Plan und Löschen); die Leiste „Verwerfen · Speichern“ erscheint erst bei einer Änderung, ein Prüffehler markiert sein Akkordeon („Eingabe prüfen“).
+11. **Start, Körper und Verlauf verschlankt** (Revision Verschlanken N16, N17, N20, N25, 6. 12. 2026, gebaut in E3). Start: Heute zuerst (Heute-Karte mit „Starten“ 48 px und Timer-Knopf, Ablauf als Textzeile), Woche als Wochenleiste mit einer Satzzeile (die ganze Karte führt zum Verlauf; seit 18. 12. 2026 dieselbe Leiste `WeekStrip` wie im Plan, mit Uhrzeit), Gewicht als eine Zeile mit Feld, Tipp, Routinenzeilen mit zwei Symbol-Zielen 44 px (Zeitbudget, Starten im Rahmen), „Zuletzt“ als eine Zeile; Zeilen und Zeilengruppen sind keine Karten. Körper: ist heute eingetragen, steht statt des Formulars „Heute 78,4 kg · Ändern · + Tag“ ohne Hauptaktion; „Einträge“ als Akkordeon. Verlauf (Überblick): Satz aus Soll und Ist, darunter Kennzahlenzeile (Kraft, Ausdauer mit Soll; zügige Minuten zählen doppelt, sonstige Aktivitäten zählen mit), Tipp, ein Diagramm, der Rest als Akkordeons mit Teaser; seit 18. 12. 2026 die Karte „Deine Zahlen“. Wiederholtes wird zu einer Zeile (N25).
+12. **Einheit und Abschluss verschlankt** (Revision Verschlanken N18, N19, 6. 12. 2026, gebaut in E8). Übungskarte kompakt: Kopf mit Buchstabe, Name, rechts Tauschen und ⋯, darunter die Planzeile mit der Markierung Meiden/Klären als Kurzwort am Ende (volles Label in der Blase; nach der Prüfung, damit die Karte nicht höher wird); genau eine Hinweiszeile fester Höhe (Reserve-Frage → Steigerung/Rückstufung → Tipp → „zuletzt …“, Text hinter „i“); Stepper 44 px mit Einheit im Feld; „+“ am Satzraster für Aufwärm- und Drop-Satz. Beide Übungen eines Supersatzes samt Satzraster stehen bei 390 × 844 über der Schrittnavigation. Abschluss: Kennzahlenzeile, Anstrengung und Schulter auf Ebene 1, Cardio-Teile und Notiz als Akkordeons, feste Leiste „Zurück“ · „Einheit speichern“. Seit der Bedienung C1–C4 und D (16.–18. 12. 2026): „Übung hinzufügen“ mit und ohne Routine, Übungsseite als Sheet mit Reitern Anleitung · Verlauf · Bestwerte, Sollwerte je Satz („zuletzt“), Ausdauer-Teil mit Ø Puls; Einzelheiten in `struktur-web-routes.md` (einheit).
 13. **Plan und Tauschen verschlankt** (Revision Verschlanken N21, N22, N23, N25, 6. 12. 2026, gebaut in E9). Wochenplan: eine Zeile je Trainingstag (≥ 56 px), Ruhetage zusammengefasst in einer Zeile „Ruhetage: Di · Do · …“ mit „+ Tag“; Plan-Check als Akkordeon „n Hinweise · zuerst: …“, Meiden und Mit Behandlungsteam klären immer mit Anzahl als Markierung im Teaser. Griffe zum Sortieren erst nach „Sortieren“ (Textknopf, „Fertig“ beendet), in Routinenliste und Editor. Tauschen in der Einheit zeigt „Statt <Übung>“ mit höchstens drei Vorschlägen, je i für Details, „Andere Übung suchen“ führt im selben Sheet zum Picker. Wiederholtes wird zu einer Zeile (N25, z. B. Ruhetage).
-13a. **Tab-Leiste mit Plan** (Revision Verschlanken N24, 6. 12. 2026, gebaut im Schnitt N). Tabs Start · Plan · Verlauf · Körper · Einstellungen. „Verlauf“ vereint Auswertung und Einheiten-Liste als Segmente Überblick · Übungen · Schulter · Einheiten („Schulter“ bleibt sichtbar), „Nachtragen“ oben rechts. Die Zeilen „Routinen & Wochenplan“ auf Start und in den Einstellungen entfallen als Dublette; /plan hat keinen Zurück-Knopf mehr. Alte Pfade /einheiten und /auswertung leiten weiter, Push-Links bleiben gültig.
-14. **Recherche R0 erledigt** (4. 12. 2026, Recherche-Notiz nicht im Repo): Farben, Schrift, Formen und Energie des Vorbild-Studios sind ausgewertet und in Studio übernommen, soweit Kontrast- und Markenregeln es erlauben (Kapitel 2.3, 3.2). **Entschieden** (4. 12. 2026): Logo A mit kleiner Variante, Studio als Standard-Theme, Studio-Festlegung vorerst abgenommen, Farben je Theme, ein App-Icon (18.1–18.5). **Offen:** die Statusleiste der iOS-PWA bei manuellem Modus (Prüfung auf dem Gerät).
+13a. **Tab-Leiste mit Plan** (Revision Verschlanken N24, 6. 12. 2026, gebaut im Schnitt N). Tabs Start · Plan · Verlauf · Körper · Einstellungen. „Verlauf“ vereint Auswertung und Einheiten-Liste als Segmente Überblick · Übungen · Ausdauer · Schulter · Einheiten („Ausdauer“ seit 9. 12. 2026; „Schulter“ bleibt sichtbar), „Nachtragen“ oben rechts. Die Zeilen „Routinen & Wochenplan“ auf Start und in den Einstellungen entfallen als Dublette; /plan hat keinen Zurück-Knopf mehr. Alte Pfade /einheiten und /auswertung leiten weiter, Push-Links bleiben gültig.
+14. **Gebaut** in den Paketen R1–R7 (4.–6. 12. 2026, Kapitel 16) nach der Recherche R0 zum Vorbild-Studio (Kapitel 2.3, 3.2). **Entschieden:** Logo A mit kleiner Variante, Studio als Standard-Theme, Farben je Theme, ein App-Icon, Name Valo (Kapitel 18). **Offen:** die Statusleiste der iOS-PWA bei manuellem Modus (Prüfung auf dem Gerät, Kapitel 15.3).
 
 ---
 
@@ -39,13 +40,13 @@ Neugestaltung der App: Logo, Farben, drei Themes mit Hell- und Dunkelmodus, eige
 | # | Prinzip | Was es im Design heißt |
 |---|---|---|
 | 1 | **Einhand im Studio** | Primäraktionen sitzen unten im Daumenbereich: Weiter, Satz erfassen, Speichern, Starten. Touch-Ziele sind mindestens 44 px, Primärknöpfe 48–56 px. Jede Geste hat einen Knopf als Alternative (Wischen ↔ Zurück/Weiter). Wichtige Zahlen stehen oben, die Bedienung unten. |
-| 2 | **Schlechter Empfang** | Offline ist sichtbar, aber ruhig. Eine Badge-Sprache gilt überall: *Online · Offline · Upload wartet · Fehler*. Skelette statt leerer Seiten, nie ein blockierender Spinner. Schriften, Icons und Logo liegen lokal. „Nur online“ steht direkt am gesperrten Knopf. |
-| 3 | **Ausdauer zuerst** | Zone 2 ist visuell gleichrangig mit Kraft und hat eine eigene Farbrolle (`--chart-1`, Puls-Zonen). Die Kennzahlzeile ist „Sätze x/y · Zone 2 min · Anstrengung · Schulter“. Volumen ist nie eine Heldenzahl. |
+| 2 | **Schlechter Empfang** | Kein Netz ist sichtbar, aber ruhig: eine Leiste über der Tab-Leiste („Kein Netz“, „Wieder online“, „Hochladen“ solange Einheiten warten, Fehler mit „Erneut versuchen“; `banner.js`). Skelette statt leerer Seiten, nie ein blockierender Spinner. Schriften, Icons und Logo liegen lokal. „… geht nur mit Netz“ steht direkt am gesperrten Knopf. |
+| 3 | **Ausdauer zuerst** | Ausdauer ist visuell gleichrangig mit Kraft und hat eine eigene Farbrolle (`--chart-1`, Puls-Zonen). Die Kennzahlzeile ist „Sätze x/y · Ausdauer min · Anstrengung · Schulter“. Volumen ist nie eine Heldenzahl. |
 | 4 | **Lesbar unter Last** | Große, tabellarische Ziffern (Timer 60–76 px, Pause 36–48 px je Theme) und hohe Kontraste. Der Dunkelmodus blendet nicht. Wenig Text je Schritt. |
-| 5 | **Ruhig statt bunt** | Eine Akzentfarbe je Bildschirm. Erfolge (Bestwert, Serie) zeigt die App dezent in Gold. Keine Ampeln bei Gesundheitswerten (WHO-Hinweis bleibt neutral). |
+| 5 | **Ruhig statt bunt** | Eine Akzentfarbe je Bildschirm. Erfolge (Bestwert, Serie, Meilenstein) zeigt die App in Gold und feiert sie einmal kurz (Konzept `erfolge.md`); „Erfolge zeigen“ aus und `celebrationAllowed` false dämpfen jede Feier. Keine Ampeln bei Gesundheitswerten (WHO-Hinweis bleibt neutral). |
 | 6 | **Sicherheit sichtbar** | Schulter-Warnung, „Meiden“, Löschen und Fehler haben feste Farben und Icons. Eine Nutzerfarbe kann sie nie imitieren: Warnhinweis bei ähnlicher Wahl in jeder Rolle (Akzent, Hinweis, Icon, Diagramm), gegen Erfolg/Fehler ΔE_OK < 0,08 und gegen Warnung/Bestwert < 0,05. |
-| 7 | **Gleiches Verhalten, neue Haut** | Die Redesign-Pakete ändern keine Abläufe. Neue Muster (Bestätigungsdialog, Skelette, Offline-Banner) ersetzen nur Notlösungen (`window.confirm`, „… geladen …“). |
-| 8 | **Ein System statt Kopien** | Heute gibt es 8 Kopien von `.sec`, 5 Segment- und 3 Chip-Varianten. Künftig gibt es eine Komponente je Muster, gesteuert über Tokens. |
+| 7 | **Gleiches Verhalten, neue Haut** | Das Redesign (R1–R7) hat keine Abläufe geändert; neue Muster (Bestätigungsdialog, Skelette, Hinweisleiste) ersetzten nur Notlösungen (`window.confirm`, „… geladen …“). Abläufe ändern sich seitdem nur in eigenen Paketen (Verschlanken, Bedienung B0–D). |
+| 8 | **Ein System statt Kopien** | Eine Komponente je Muster, gesteuert über Tokens (`Segment`, `Chip`, `SectionTitle`, `PageHeader`, `Disclosure`, `BottomSheet`, `ConfirmSheet` …); vor dem Umbau gab es 8 Kopien von `.sec`, 5 Segment- und 3 Chip-Varianten. Wiederkehrende Bedienmuster tragen Nummern M-01–M-14 (`words.js`, `fachliches.md`). |
 
 ---
 
@@ -55,7 +56,7 @@ Neugestaltung der App: Logo, Farben, drei Themes mit Hell- und Dunkelmodus, eige
 
 **Name (Revision 6. 12. 2026, R6):** **Valo** (von lat. *valere* = stark sein und gesund sein; finnisch „Licht“). Vorher hieß es hier „Name bleibt Trainingslog, Kurzname Training“. Grund der Revision: „Trainingslog“ ist zu generisch und beschreibt nur eine Funktion; „Valo“ ist kurz, passt zu Kraft und Gesundheit und ist als Kurzname vollständig (Manifest `name` = `short_name` = „Valo“). Grobe Vorprüfung ohne Treffer bei Fitness-Apps; eine Markenrecherche (DPMA/EUIPO) steht vor einer App-Store-Veröffentlichung aus (Nutzeraktion).
 
-Was sich ändert und was bleibt (G): Sichtbar heißt die App überall „Valo“ (Manifest, Seitentitel, Wortmarke, Texte, Datenschutz/Über/Lizenzen, Mitteilungen in Web Push und lokal, Dateinamen beim Herunterladen `valo-…`). Technische Kennungen bleiben `trainingslog` (Domain, Bundle-ID, `tl-*`-Schlüssel, Export-Format `trainingslog-export` im JSON, Cache-Namen, Collections, Repository, Image), damit Konten, Geräte, Exporte und alte Clients unverändert weiterlaufen. Ebenso bleiben bis auf Weiteres: der Name des Kurzbefehls „Trainingslog Puls“ (eingerichtete Kurzbefehle liefen sonst ins Leere), der unterschriebene Einwilligungstext a1 und die Zweckangabe „Wofür“ auf „Deine Daten“ (`ONBOARDING_FACTS`, /willkommen und /einwilligung; Korrektur A48: nicht auf der Datenschutzseite; eine neue Fassung nur wegen des Namens gibt es nicht; die nächste Fassung schreibt „Trainingsprotokoll“), die Nachweise in den Übungsbildern (erzeugte Dateien mit Prüfsumme) und in der iPhone-App Anzeigename, AppIcon und Startbild (iOS-Phase, Web zuerst).
+Was sich ändert und was bleibt (G): Sichtbar heißt die App überall „Valo“ (Manifest, Seitentitel, Wortmarke, Texte, Datenschutz/Über/Lizenzen, Mitteilungen in Web Push und lokal, Dateinamen beim Herunterladen `valo-…`). Technische Kennungen bleiben `trainingslog` (Domain, Bundle-ID, `tl-*`-Schlüssel, Export-Format `trainingslog-export` im JSON, Cache-Namen, Collections, Image, Container und VPS-Projekt), damit Konten, Geräte, Exporte und alte Clients unverändert weiterlaufen. Ebenso bleiben: der unterschriebene Einwilligungstext a1 und in der iPhone-App Anzeigename, AppIcon und Startbild (iOS-Phase, Web zuerst). Die Zweckangabe „Wofür“ auf „Deine Daten“ nennt seit Datenschutz-Fassung 15 den Zweck ohne Namen. Seit 9. 12. 2026 heißen auch Repository, Go-Modul, npm-Paket, der Kurzbefehl („Valo Puls“) und der Änderungsvermerk in den Übungsbildern „Valo“; welche Kennungen `trainingslog` behalten, steht in `CLAUDE.md`.
 
 ### 2.1 Logo: Richtung A (entschieden)
 
@@ -100,9 +101,9 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 |---|---|---|---|
 | Status | angelehnt an das Vorbild-Studio, belegt durch R0 | gebaut R4 (G) | gebaut R4 (G) |
 | Charakter | kraftvoll, kontrastreich, sportlich | modern, weich, lebendig | schlicht, ruhig, sachlich |
-| Überschriften | Archivo 800, VERSALIEN, breit (Seitentitel 125 %, Kartentitel 112,5 %, Abschnitt 100 %) | Inter 750, eng gesetzt (−0,025 em) | Inter 650, normal |
+| Überschriften | Archivo 800, VERSALIEN, breit (Seitentitel, Kartentitel und Abschnitt 112,5 %, Seitenkopf mit Zurück 100 %) | Inter 750, eng gesetzt (−0,025 em) | Inter 650, normal |
 | Fließtext | Inter 400–700 | Inter 400–650 | Inter 400–600 |
-| Zahlen | Archivo 800, Breite 100 %, tabellarisch, −0,01 em · 60/38/28 px | Inter 800, tabellarisch, −0,03 em · 56/36/26 px (R4) | Inter 600, tabellarisch, −0,02 em · 50/32/22 px (R4) |
+| Zahlen | Archivo 700, tabellarisch · 52/32/22 px (Timer/Pause/Kennzahl, wie gebaut, R4) | Inter 800, tabellarisch, −0,03 em · 56/36/26 px (R4) | Inter 600, tabellarisch, −0,02 em · 50/32/22 px (R4) |
 | Kennzahlen | Zeile ohne Icons (Verschlanken N13, `KpiRow`): Beschriftung Inter 600 12 px, Wert 20 px in Archivo, Bezug 13 px; bis 3 Werte, ab 390 px 4; vorher Umkehrfläche mit Icon | Zeile wie Studio, Zellen auf `--muted` ohne Rand (R4; nicht auf `--primary-soft`, das heißt „gewählt“, N7) | Zeile wie Studio, Zellen auf `--card` mit 1-px-Rand (R4) |
 | KindIcon, Hinweis-Callout | volle Kachel (Kraft `--icon-bg`, Ausdauer `--info`) bzw. getönte Fläche | getönte Kachel bzw. Fläche | ohne Kachel; Callout auf `--muted` |
 | Grundradius | 0 px (Eingaben 2 px, Karten 4 px, Hervorhebungskarte 20 px) | 20 px (Knöpfe Pille) | 12 px (Knöpfe 10 px) |
@@ -116,7 +117,7 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 | Standardfarben | Akzent Signalorange (R0), Hinweise Graphit (R0), Diagramm Orange/Graphit | Akzent Violett, Hinweise Türkis, Diagramm Violett/Koralle | Akzent Tinte (schwarz/weiß), Hinweise Blau, Diagramm Blau/Kupfer |
 | Neutraltöne | neutrales Grau, Hauch warm (H 106,5, C ≤ 0,003); Text hell `#4a4a49`, dunkel Fast-Schwarz `#141413` (R0) | bläulich (H 280), dunkel = Nachtblau | neutralgrau (H 250, kaum Chroma) |
 
-**Standard-Theme: Studio** (entschieden 4. 12. 2026, 18.2) für alle Konten; Puls und Klar sind wählbar. Studio kommt dem heutigen Stand in der Farbe am nächsten (Orange). Es weicht aber sichtbar vom heutigen Stand ab (Archivo statt Barlow Condensed, eckige Formen, neutrales Grau statt Braunschwarz); deshalb kommen Farben, Schrift und Formen getrennt in R1 und R2 (Kapitel 16). Modus-Vorgabe: Automatisch.
+**Standard-Theme: Studio** (entschieden 4. 12. 2026, 18.2) für alle Konten; Puls und Klar sind wählbar. Studio blieb in der Farbe nah am Stand vor dem Umbau (Orange), wich aber in Schrift und Form sichtbar ab (Archivo statt Barlow Condensed, eckige Formen, neutrales Grau statt Braunschwarz); deshalb kamen Farben, Schrift und Formen getrennt in R1 und R2 (Kapitel 16). Modus-Vorgabe: Automatisch.
 
 ### 3.2 Studio – angelehnt an die Bildsprache eines regionalen Fitnessstudios
 
@@ -129,13 +130,13 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 | Neutraltöne | Text `#4a4a49` (121×), dunkle Flächen `#4a4a49`/`#40403f`/`#2d2e2e`, Grautöne `#f5f5f5`, `#e0e0dd`; kaum Chroma (C ≤ 0,004, H ≈ 106) | hell: Grund `#fcfcfc`, Karte Weiß, Text `#4a4a49`, Linie `#e0e0dd`; dunkel: Grund `#141413`, Karte `#2e2e2d`, Linie `#4a4a49` (das Vorbild hat keinen Dunkelmodus, deshalb tiefer für OLED). Alle Neutraltöne auf H 106,5 |
 | Zweitfarbe | Magenta `#d8356e`, Verlauf Magenta → Orange | nur als Palettenfarbe *Magenta* wählbar; kein Verlauf (Verläufe nie unter Text, 3.3) |
 | Hinweise | – (Status nur in Formularen) | *Graphit* (`#4a4a49` hell, `#d1d1cf` dunkel): Orange bleibt die einzige Signalfarbe, Hinweise sind neutral (Regel aus CLAUDE.md) |
-| Überschriften | Annonce (kommerziell), sehr breit (Breite/Höhe 1,37), 700–900 versal, −0,01 bis −0,02 em, Zeilenhöhe 1,0–1,125 | **Archivo** 800 (OFL), versal, −0,01 em, Zeilenhöhe 1,0; Breite als Hierarchie: Seitentitel 125 % (lange Titel `tl-page-title--long` 112,5 %), Kartentitel 112,5 %, Abschnitt und Zahlen 100 %, Zahlenfelder 75 %; lange Komposita bekommen weiche Trennstellen (`&shy;`, z. B. „Benach&shy;richtigungen“), Titel brechen mit `overflow-wrap: break-word` nur im Notfall mitten im Wort |
+| Überschriften | Annonce (kommerziell), sehr breit (Breite/Höhe 1,37), 700–900 versal, −0,01 bis −0,02 em, Zeilenhöhe 1,0–1,125 | **Archivo** 800 (OFL), versal, −0,01 em, Zeilenhöhe 1,0; Breite: Seitentitel, Kartentitel und Abschnitt 112,5 % (`--heading-stretch`, `--title-stretch`, `--card-title-stretch`), Seitenkopf mit Zurück-Knopf und Zahlen 100 % (`--page-title-sub-stretch`); die Schriftdatei deckt 75–125 % ab, genutzt werden nur 100 und 112,5 %; lange Komposita bekommen weiche Trennstellen (`&shy;`, z. B. „Benach&shy;richtigungen“), Titel brechen mit `overflow-wrap: break-word` nur im Notfall mitten im Wort |
 | Knöpfe | Radius 0, flach Orange, Roboto 700 versal +1,4 px (≈ 0,085 em), 48–60 px, Druck `translateY(2px)`; Zweitknopf Umriss | Radius 0, Hauptaktion 48 px, Inter 700 15 px versal +0,04 em, mehrzeilig erlaubt (`text-wrap: balance`, „Gekürzt starten“ / „ca. 45 min“ zweizeilig), Druck `translateY(2px)`; Nebenaktion 44 px, 1-px-Umriss in Satzschrift (Verschlanken N6: nur eine versale Hauptaktion je Ansicht) |
 | Kacheln, Listen | quadratische randlose Farbflächen ohne Radius, weißes Linien-Icon; Listenbalken fast eckig | Abschnittskachel, KindIcon und Kennzahl-Kachel eckig (Radius 0), Icons Lucide (Linien, passt) |
 | Karten | Foto-Karten Radius 20 px, sonst Basis 4 px | Karten 4 px, nur die Hervorhebungskarte (Heute) 20 px; seit 18. 12. 2026 mit Stockfoto von Menschen beim Training (Revision von „keine Fotos“, Konzept [`fotos.md`](fotos.md)) |
 | Diagonalen | Schnittkanten per `clip-path` mit ≈ 3,7°, kein `skew`; schräges Laufband | Akzentband oben an der Hervorhebungskarte mit schräger Schnittkante (`--hero-band-clip`, Gefälle 5,2 % der Kartenbreite über `padding-top` in Prozent ≈ 3°, ohne Container-Query, etwas flacher als die 3,7° der Vorlage, bei jeder Breite gleich), dekorativ, kein Inhalt darin. Kein Laufband, keine Schräge an Eingaben, Knöpfen und Sheets (`clip-path` schneidet den Fokusring) |
-| Akzentbalken | 3 × 88 px unter Überschriften, auf 1-px-Haarlinie | 3 × 56 px in `--primary` auf 1-px-Haarlinie `--border` unter jedem Abschnittstitel, ohne Verlauf |
-| Navigation | Orange für aktiv, Versal 700 | Tab-Leiste: aktiver Tab mit 3-px-Balken und Icon in `--primary-ink`, Beschriftung versal |
+| Akzentbalken | 3 × 88 px unter Überschriften, auf 1-px-Haarlinie | bis Verschlanken N4 (5. 12. 2026) 3 × 56 px in `--primary` unter jedem Abschnittstitel; seitdem Abschnittstitel ohne Linie und Balken (Kapitel 7) |
+| Navigation | Orange für aktiv, Versal 700 | Tab-Leiste: aktiver Tab mit 3-px-Balken und Icon in `--primary-ink`, Beschriftung Inter 700 11 px in Satzschrift (Inter-Versalien passen in fünf Tabs nicht) |
 | Schatten | sparsam, weich | Karten mit Lichtkante und weichem Schatten, Licht von oben auf der Seite, Sheet `0 −12px 40px` (seit 18. 12. 2026, vorher Karten ohne Schatten) |
 | Fokus | 2–3 px Orange bzw. Weiß | `--ring` bleibt fest blau, damit er nicht mit dem orangen Auswahlrand verwechselt wird |
 
@@ -145,11 +146,11 @@ Je Richtung gibt es: **farbig** (Akzent + `currentColor`), **einfarbig** (`curre
 
 ### 3.3 Puls – modern
 
-Tiefe statt Linien: Karten ohne Rand mit weichem, zweistufigem Schatten. Im Dunkelmodus kommt ein Lichtsaum oben dazu (`inset 0 1px 0 oklch(1 0 0 / .06)`). Große Radien (20 px Karten, 28 px Sheets, Pillen-Knöpfe). Die Tab-Leiste ist aus Glas (`backdrop-filter: blur(18px)`, 80 % Karte), der aktive Tab hat eine getönte Pille. Überschriften in Inter 750 mit negativer Laufweite. Zahlen sehr groß und eng (Inter 800, −0,045 em; Timer 76, Pause 48, KPI 38 px). Kennzahl-Kacheln sind getönte Flächen (`--primary-soft`, ohne Rand, Icon in `--primary-ink`). Abschnittstitel ohne Kachel: Icon 26 px frei in `--icon` vor 25-px-Schrift. Standardakzent *Violett* `oklch(0.55 0.23 290)` mit weißer Schrift, Hinweise *Türkis*. Verläufe nur dekorativ (Fortschrittsringe), **nie unter Text**, weil der Kontrast sonst nicht über die ganze Fläche gesichert ist.
+Tiefe statt Linien: Karten ohne Rand mit weichem, zweistufigem Schatten. Im Dunkelmodus kommt ein Lichtsaum oben dazu (`inset 0 1px 0 oklch(1 0 0 / .06)`). Große Radien (20 px Karten, 28 px Sheets, Pillen-Knöpfe). Die Tab-Leiste ist aus Glas (`backdrop-filter: blur(18px)`, 80 % Karte), der aktive Tab hat eine getönte Pille. Überschriften in Inter 750 mit negativer Laufweite. Zahlen groß und eng (Inter 800, −0,03 em; Timer 56, Pause 36, Kennzahl 26 px). Kennzahlen stehen als Zeile auf `--muted` ohne Rand (nicht auf `--primary-soft`, das heißt „gewählt“, N7). Abschnittstitel ohne Kachel: Icon 22 px frei in `--icon` vor 18-px-Schrift (N4). Standardakzent *Violett* `oklch(0.55 0.23 290)` mit weißer Schrift, Hinweise *Türkis*. Verläufe nur dekorativ (Fortschrittsringe), **nie unter Text**, weil der Kontrast sonst nicht über die ganze Fläche gesichert ist.
 
 ### 3.4 Klar – schlicht
 
-Schwarz-Weiß mit einer Hinweisfarbe. Der Akzent ist *Tinte*: hell fast schwarz `oklch(0.25 0.02 260)`, dunkel fast weiß `oklch(0.93 0.01 260)`. Knöpfe, Schalter und aktive Zustände bleiben dadurch neutral. *Blau* markiert nur Hinweise, Links in Fließtext und die Diagramm-Hauptreihe. Haarlinien (1 px `--border`) gliedern, Abschnittstitel haben eine Linie darunter. Icons stehen ohne Kachel (Abschnittstitel in Schriftfarbe, KindIcon frei), Hinweis-Callouts und Kennzahl-Kacheln sind nicht getönt (`--muted` bzw. Karte mit Haarlinie). Zahlen Inter 600 (Timer 60, Pause 36, KPI 26 px). Keine Schatten, Radius 12 px. Klar eignet sich für alle, die die App möglichst unauffällig wollen, und ist am nächsten an iOS-Systemoptik.
+Schwarz-Weiß mit einer Hinweisfarbe. Der Akzent ist *Tinte*: hell fast schwarz `oklch(0.25 0.02 260)`, dunkel fast weiß `oklch(0.93 0.01 260)`. Knöpfe, Schalter und aktive Zustände bleiben dadurch neutral. *Blau* markiert nur Hinweise, Links in Fließtext und die Diagramm-Hauptreihe. Haarlinien (1 px `--border`) gliedern; Abschnittstitel seit N4 ohne Linie. Icons stehen ohne Kachel (Abschnittstitel in Schriftfarbe, KindIcon frei), Hinweis-Callouts und Kennzahlen sind nicht getönt (`--muted` bzw. Karte mit Haarlinie). Zahlen Inter 600 (Timer 50, Pause 32, Kennzahl 22 px). Leiser Schatten an Karten (seit 18. 12. 2026, Revision von „keine Schatten“, `animationen.md` 17), Radius 12 px. Klar eignet sich für alle, die die App möglichst unauffällig wollen, und ist am nächsten an iOS-Systemoptik.
 
 ### 3.5 Modus
 
@@ -164,7 +165,7 @@ Schwarz-Weiß mit einer Hinweisfarbe. Der Akzent ist *Tinte*: hell fast schwarz 
 ### 4.1 Ebenen
 
 1. **Rohwerte** (nur in `themes.mjs`): neutrale Flächen je Theme × Modus, Paletten, feste Semantikfarben.
-2. **Semantische Tokens** (Komponenten benutzen nur diese): Flächen, Text, Linien, Rollen. Jede Rolle ist ein **Vierer**: Fläche (`--x`), Schrift auf der Fläche (`--on-x`), Text/Icon in der Farbe (`--x-ink`), getönte Fläche (`--x-soft`). Der Grund: Eine einzelne Farbe kann nicht zugleich Fläche gegen den Hintergrund (≥ 3 : 1), Schriftgrund (≥ 4,5 : 1 für die Schrift darauf) und Textfarbe (≥ 4,5 : 1 gegen alle Flächen) sein. Heute scheitert `--acc` genau daran (Kapitel 15.1).
+2. **Semantische Tokens** (Komponenten benutzen nur diese): Flächen, Text, Linien, Rollen. Jede Rolle ist ein **Vierer**: Fläche (`--x`), Schrift auf der Fläche (`--on-x`), Text/Icon in der Farbe (`--x-ink`), getönte Fläche (`--x-soft`). Der Grund: Eine einzelne Farbe kann nicht zugleich Fläche gegen den Hintergrund (≥ 3 : 1), Schriftgrund (≥ 4,5 : 1 für die Schrift darauf) und Textfarbe (≥ 4,5 : 1 gegen alle Flächen) sein. Vor R1 scheiterte das alte `--acc` genau daran.
 3. **Komponenten-Tokens** je Theme: Schrift, Form, Überschriften, Tab-Leiste, Knöpfe (Tabelle 4.5). Sie verweisen nur auf Ebene 2.
 
 | Gruppe | Tokens | Regel |
@@ -177,18 +178,18 @@ Schwarz-Weiß mit einer Hinweisfarbe. Der Akzent ist *Tinte*: hell fast schwarz 
 | Icons | `--icon-bg`, `--on-icon`, `--icon` (≥ 3 : 1), `--icon-soft` | wählbar, Vorgabe „wie Akzent“ |
 | Erfolg | `--success`, `--on-success`, `--success-ink`, `--success-soft` | fest |
 | Fehler/Löschen | `--destructive`, `--destructive-foreground`, `--destructive-ink`, `--destructive-soft` | fest |
-| Warnung | `--warning`, `--on-warning`, `--warning-ink`, `--warning-soft` | fest, **neu** |
-| Bestwert | `--record`, `--on-record`, `--record-ink`, `--record-soft` | fest (Gold), **neu** |
-| Puls-Zonen | `--zone-below` (blau), `--zone-in` (= Erfolg), `--zone-above` (= Warnung) | fest, **neu** |
+| Warnung | `--warning`, `--on-warning`, `--warning-ink`, `--warning-soft` | fest |
+| Bestwert | `--record`, `--on-record`, `--record-ink`, `--record-soft` | fest (Gold) |
+| Puls-Zonen | `--zone-below` (blau), `--zone-in` (= Erfolg), `--zone-above` (= Warnung) | fest |
 | Diagramme | `--chart-1 … 5` (≥ 3 : 1), `--on-chart-1 … 5`, `--chart-grid`, `--chart-trend`; Supersatz-Gruppen `--group-a … d` | Reihe 1 wählbar |
-| Altnamen | `--bg --ink --mute --line --soft --acc --sup --disp --on-color --c-line --c-z2 --c-warm` | nur Übergang (Kapitel 15.4) |
+| Altnamen | `--bg --ink --mute --line --soft --acc --sup --disp --on-color --c-line --c-z2 --c-warm` | Übergangsnamen, in Komponenten noch verbreitet (`--mute`, `--line`, `--ink` …); neue Stellen nutzen die semantischen Namen (Kapitel 15.4) |
 
 ### 4.2 Warum Erfolg, Fehler und Warnung fest bleiben
 
 - Sie tragen Bedeutung (erledigter Satz, Löschen, Fehlermeldung, Schulter-Warnung, „Meiden“). Diese Bedeutung muss in jedem Theme gleich lesbar sein.
 - Ein frei wählbares Rot als Akzent würde „Starten“ und „Löschen“ verwechselbar machen. Ein grüner Akzent würde „erledigt“ entwerten. Deshalb warnt die Farbwahl bei ΔE_OK < 0,08 zu Erfolg oder Fehler. Die kuratierten Paletten halten diesen Abstand selbst ein (in beiden Modi, Test); die Warnung betrifft nur „Eigene Farbe“.
 - Rot und Grün sind bei Rot-Grün-Sehschwäche heikel. Die festen Werte sind geprüft und erscheinen **immer mit Lucide-Icon** (circle-check, triangle-alert, trash-2), nie nur als Farbe (SC 1.4.1).
-- Der Fokusring (`--ring`) bleibt ebenfalls fest. Er ist von `--info` getrennt (heute gekoppelt), damit eine Hinweisfarbe den Fokus nicht unsichtbar machen kann.
+- Der Fokusring (`--ring`) bleibt ebenfalls fest. Er ist von `--info` getrennt (bis R1 gekoppelt), damit eine Hinweisfarbe den Fokus nicht unsichtbar machen kann.
 
 ### 4.3 Theme-Farbe (Browserleiste) und Manifest
 
@@ -214,11 +215,13 @@ Eigene Farbe: 5400 Fälle, schlechtester Kontrast Text 4.54, Schrift auf Fläche
 
 Geprüft wird jede Textfarbe (`--foreground`, `--muted-foreground`, alle `--*-ink`) auf jeder Fläche, die getönten Flächen **aller** Rollen eingeschlossen (Kreuzpaare, z. B. `--primary-ink` als Link in einem Hinweis-Callout auf `--info-soft`). `--icon` und Diagrammfarben brauchen dabei ≥ 3 : 1. Farbflächen (`--primary`, `--info`, `--icon-bg`) müssen ≥ 3 : 1 gegen **alle** Flächen erreichen: Hintergrund, Karte, `--muted`, Sheet und alle getönten Flächen. Dazu kommt der Abstand jeder Palettenfarbe zu Erfolg und Fehler (ΔE_OK ≥ 0,08) und zu Warnung und Bestwert (ΔE_OK ≥ 0,05), in jeder Rolle. Bei Studio prüft der Test zusätzlich die Kante der Umkehrflächen (dunkle Karte bzw. Kachel gegen die hellen Flächen ≥ 3 : 1). Regel zusätzlich: In einem getönten Callout stehen Links und Ghost-Knöpfe in der Ink-Farbe des Callouts (Hinweis `--info-ink`), bei Warnung, Fehler und Erfolg in `--foreground`.
 
-Mindestwerte: Text ≥ 4,5 : 1 (SC 1.4.3). Schrift auf Farbflächen ≥ 4,5 : 1. Flächen von Bedienelementen gegen den Hintergrund, Icons, Diagrammlinien, Rahmen und Fokus ≥ 3 : 1 (SC 1.4.11). Die Ausnahme „`--success` hell“ aus `themeColor.test.js` entfällt.
+Mindestwerte: Text ≥ 4,5 : 1 (SC 1.4.3). Schrift auf Farbflächen ≥ 4,5 : 1. Flächen von Bedienelementen gegen den Hintergrund, Icons, Diagrammlinien, Rahmen und Fokus ≥ 3 : 1 (SC 1.4.11). Eine Ausnahme wie früher „`--success` hell“ gibt es nicht.
 
 ### 4.5 Tokens je Theme
 
 Werte im Format `oklch(L C H)`, dazu das sRGB-Hex. Hex-Werte sind nur für `theme-color`, App-Icon und Favicon sowie Swift (Live-Aktivität) gedacht. CSS nutzt OKLCH.
+
+Nicht in den Tabellen, weil sie aus anderen Tokens bzw. festen Werten abgeleitet werden (`web/src/lib/color.js`, `web/scripts/tokens.mjs`, `themes.mjs`): Countdown-Stufen `--count-1` … `--count-3` je mit `-ink` (Text, ≥ 4,5 : 1), `-bright` und `-on` sowie `--count-track` (Kapitel 10, `animationen.md` 18); Pausen-Akzent `--rest-accent`/`--on-rest-accent`; Schalter `--switch-track-on` (= `--primary`), `--switch-track-off` (= `--control-border`), `--switch-thumb` (immer weiß); Milchglas `--glass` (Karte mit 90 % Deckkraft, Tab- und Titelleiste); sonstige Aktivität `--kind-outside-bg`/`--kind-outside-fg` (Kapitel 9).
 
 
 #### Studio – Farb-Tokens (Vorgabe: Akzent orange, Hinweise graphit, Icons wie Akzent, Diagramme orange)
@@ -234,7 +237,7 @@ Werte im Format `oklch(L C H)`, dazu das sRGB-Hex. Hex-Werte sind nur für `them
 | `--muted-foreground` | oklch(0.515 0 0) | #676767 | oklch(0.84 0.003 106.5) | #cbcbc8 |
 | `--border` | oklch(0.906 0.004 106.5) | #e0e0dd | oklch(0.409 0.002 106.5) | #4a4a49 |
 | `--control-border` | oklch(0.6 0.002 106.5) | #80807f | oklch(0.62 0.003 106.5) | #868684 |
-| `--ring` | oklch(0.6 0.19 262) | #3c79f0 | oklch(0.6 0.19 262) | #3c79f0 |
+| `--ring` | oklch(0.6 0.19 262) | #3c79f0 | oklch(0.633 0.19 262) | #4683fb |
 | `--primary` | oklch(0.642 0.169 50) | #da6703 | oklch(0.72 0.168 60) | #ef8604 |
 | `--primary-foreground` | oklch(0.2 0.002 106.5) | #161615 | oklch(0.191 0.002 106.5) | #141413 |
 | `--primary-ink` | oklch(0.542 0.143 50) | #ae5001 | oklch(0.744 0.168 60) | #f78e1b |
@@ -421,7 +424,7 @@ Die Werte gelten mit den Vorgabefarben der übrigen Rollen (wie in den Token-Tab
 
 #### Form-, Schrift- und Bewegungs-Tokens
 
-Seit R4 (6. 12. 2026) gebaut, Quelle `web/scripts/tokens/themes.mjs` (`FORM.studio/puls/klar`, jedes Theme legt jeden Token fest; Test in `themeColor.test.js`). Die Werte für Puls und Klar folgen dem Entwurf, außer wo das Verschlanken-Konzept (N1–N15) später entschieden hat: Titeltreppe 24/18 px für alle Themes (N3–N5), keine Linie unter Abschnittstiteln (N4), Hauptaktion 48 px (N6), Kennzahlen nie auf der Akzenttönung (N7: getönt = gewählt). Bewusst abweichend von N1 (dort 12 px, Studio) und kleiner als der Entwurf (G): Kartenpolster 16/14 px statt 18/16, dazu Kennzahl `--num-md` 26/22 px und `--kpi-value-size` 22/20 px. Zeilen ohne gebauten Token (`--card-accent-edge`, `--tab-label-case`, `--num-stretch`, `--num-field-*`, `--kpi-radius`, `--kpi-label-icon`) sind weiter Entwurf für alle Themes; Protokoll `docs/protokoll/2026-12-06-redesign-r4.md`.
+Seit R4 (6. 12. 2026) gebaut, Quelle `web/scripts/tokens/themes.mjs` (`FORM.studio/puls/klar`, jedes Theme legt jeden Token fest; Test in `themeColor.test.js`). Die Werte für Puls und Klar folgen dem Entwurf, außer wo das Verschlanken-Konzept (N1–N15) später entschieden hat: Titeltreppe 24/18 px für alle Themes (N3–N5), keine Linie unter Abschnittstiteln (N4), Hauptaktion 48 px (N6), Kennzahlen nie auf der Akzenttönung (N7: getönt = gewählt). Bewusst abweichend von N1 (dort 12 px, Studio) und kleiner als der Entwurf (G): Kartenpolster 16/14 px statt 18/16, dazu Kennzahl `--num-md` 26/22 px und `--kpi-value-size` 22/20 px. Die Tabelle nennt nur gebaute Tokens (abgeglichen 18. 12. 2026); Entwurfszeilen ohne Token (z. B. `--num-stretch`, `--kpi-radius`) sind entfallen. Protokoll `docs/protokoll/2026-12-06-redesign-r4.md`.
 
 | Token | Studio | Puls | Klar |
 |---|---|---|---|
@@ -489,7 +492,6 @@ Seit R4 (6. 12. 2026) gebaut, Quelle `web/scripts/tokens/themes.mjs` (`FORM.stud
 | `--card-border-width` | `1px` | `0px` | `1px` |
 | `--card-radius` | `4px` | `20px` | `12px` |
 | `--card-pad` | `12px` | `16px` | `14px` |
-| `--card-accent-edge` | `0px` | `0px` | `0px` |
 | `--card-hero-radius` | `20px` | `var(--card-radius)` | `var(--card-radius)` |
 | `--hero-band-h` | `4px` | `0px` | `0px` |
 | `--hero-band-rise` | `5.2%` | `0%` | `0%` |
@@ -507,23 +509,17 @@ Seit R4 (6. 12. 2026) gebaut, Quelle `web/scripts/tokens/themes.mjs` (`FORM.stud
 | `--tab-bar-h` | `3px` | `0px` | `0px` |
 | `--tab-dot` | `0px` | `0px` | `5px` |
 | `--tab-label-font` | `700 11px/1.1 var(--font-sans)` | `650 11px/1.1 var(--font-sans)` | `600 11px/1.1 var(--font-sans)` |
-| `--tab-label-case` | `none` | `none` | `none` |
 | `--tab-label-tracking` | `-0.01em` | `-0.01em` | `-0.01em` |
 | `--press-scale` | `1` | `0.97` | `0.97` |
 | `--press-shift` | `2px` | `0px` | `0px` |
 | `--num-font` | `var(--font-display)` | `var(--font-display)` | `var(--font-display)` |
 | `--num-weight` | `700` (R4, wie gebaut) | `800` | `600` |
 | `--num-tracking` | `0` (R4, wie gebaut) | `-0.03em` | `-0.02em` |
-| `--num-stretch` | `100%` | `100%` | `100%` |
-| `--num-field-stretch` | `75%` | `100%` | `100%` |
-| `--num-field-fit` | `0.41` | `0.32` | `0.32` |
 | `--num-xl` | `52px` (R4, wie gebaut) | `56px` | `50px` |
 | `--num-lg` | `32px` (R4, wie gebaut) | `36px` | `32px` |
 | `--num-md` | `22px` (R4, wie gebaut) | `26px` | `22px` |
 | `--kpi-bg` | `var(--card)` (R4, wie gebaut) | `var(--muted)` | `var(--card)` |
 | `--kpi-border` | `var(--card-border-width)` (R4, wie gebaut) | `0px` | `var(--card-border-width)` |
-| `--kpi-radius` | `0px` | `var(--card-radius)` | `var(--card-radius)` |
-| `--kpi-label-icon` | `var(--icon)` | `var(--primary-ink)` | `var(--muted-foreground)` |
 | `--kind-bg` | `var(--icon-bg)` | `var(--icon-soft)` | `transparent` |
 | `--kind-fg` | `var(--on-icon)` | `var(--icon)` | `var(--foreground)` |
 | `--kind-ausdauer-bg` | `var(--info)` | `var(--info-soft)` | `transparent` |
@@ -534,44 +530,50 @@ Seit R4 (6. 12. 2026) gebaut, Quelle `web/scripts/tokens/themes.mjs` (`FORM.stud
 Revision 18. 12. 2026 (Wahl des Nutzers „Tiefe 3“, `animationen.md` 17): `--card-shadow` ist in allen Themes gesetzt (Lichtkante oben + weicher Schatten, Studio nicht mehr `none`); neu `--card-sheen`, `--page-light`, `--hero-shadow`, `--stage-opacity`; Studio und Klar haben eine Milchglas-Tab-Leiste. Werte in `SHADOW` (`themes.mjs`).
 
 
-**Gemeinsam (alle Themes):**
+**Gemeinsam (alle Themes, `COMMON`):** Schriftskala `--fs-*` (Prüfung B3, nie unter 12 px), Kurven und Dauern der Bewegung (Kapitel 10), Fokus, Beschriftungen und abgeleitete Radien.
 
 | Token | Wert |
 |---|---|
+| `--fs-xs` | `12px` |
+| `--fs-sm` | `13px` |
+| `--fs-md` | `14px` |
+| `--fs-base` | `15px` |
+| `--fs-lg` | `16px` |
+| `--fs-xl` | `17px` |
+| `--fs-2xl` | `18px` |
+| `--fs-3xl` | `20px` |
 | `--font-sans` | `'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif` |
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` |
 | `--ease-sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` |
 | `--dur-press` | `160ms` |
 | `--dur-fast` | `150ms` |
 | `--dur-base` | `200ms` |
-| `--dur-panel-in` | `300ms` |
-| `--dur-sheet` | `500ms` |
-| `--dur-sheet-wide` | `200ms` |
-| `--space-1` | `4px` |
-| `--space-2` | `8px` |
-| `--space-3` | `12px` |
-| `--space-4` | `16px` |
-| `--space-5` | `20px` |
-| `--space-6` | `24px` |
-| `--space-8` | `32px` |
-| `--space-10` | `40px` |
-| `--space-12` | `48px` |
-| `--gutter` | `max(4vw, 16px)` |
-| `--content-max` | `760px` |
+| `--dur-slow` | `300ms` |
+| `--dur-page` | `300ms` |
+| `--dur-tab` | `280ms` |
+| `--dur-draw` | `260ms` |
+| `--dur-celebrate` | `700ms` |
+| `--dur-glow` | `900ms` |
+| `--dur-theme` | `550ms` |
+| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` |
+| `--ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` |
+| `--glow-spread` | `3px` |
+| `--glow-blur` | `16px` |
+| `--mini-bar-h` | `40px` |
 | `--touch` | `44px` |
-| `--tabbar-h` | `64px` |
-| `--text-xs` | `12px` |
-| `--text-sm` | `14px` |
-| `--text-base` | `16px` |
-| `--text-lg` | `18px` |
-| `--text-xl` | `22px` |
 | `--label-size` | `14px` |
 | `--label-weight` | `600` |
 | `--eyebrow-size` | `12px` |
 | `--eyebrow-tracking` | `0.08em` |
 | `--focus-width` | `3px` |
 | `--focus-offset` | `2px` |
+| `--radius-sm` | `calc(var(--radius) * 0.6)` |
+| `--radius-md` | `calc(var(--radius) * 0.8)` |
+| `--radius-lg` | `var(--radius)` |
+| `--radius-xl` | `calc(var(--radius) * 1.2)` |
+| `--radius-2xl` | `calc(var(--radius) * 1.5)` |
 
+Abstände (4er-Schritte), Seitenbreite 760 px, Seitenrand `max(4vw, 16px)` und Tab-Leiste 64 px stehen als Werte in `app.css` und den Komponenten, nicht als eigene Tokens.
 
 **Hinweise zur Ableitung:**
 - Getönte Flächen (`--*-soft`): hell L 0,95 mit höchstens 25 % des Chromas (max. 0,04), dunkel L 0,29–0,30 mit höchstens 35 % (max. 0,06).
@@ -588,7 +590,7 @@ Revision 18. 12. 2026 (Wahl des Nutzers „Tiefe 3“, `animationen.md` 17): `--
 | **Akzent** | `--primary*`: Primärknöpfe, Schalter an, aktiver Tab, Fortschritt, gewählte Chips, Hervorhebung der Heute-Karte, Links in Knopfform | Signalorange / Violett / Tinte |
 | **Hinweise** | `--info*`: Tipp-Karte (Kante `--info`, Kategorie-Kachel `--info`/`--on-info`), Tipp-Zeile, Info-Callouts, Info-Knopf (Punkt `--info-soft`, „i“ `--info-ink`, offen `--info`/`--on-info`), Disclosure „info“, Ausdauer-KindIcon | Graphit / Türkis / Blau |
 | **Icons** | `--icon*`: Icons der Abschnittstitel (Studio als Kachel, Puls frei; Klar in Schriftfarbe), Kraft-KindIcon, Icons in Kennzahl-Kacheln (Studio), Listen und Aktionslisten | wie Akzent |
-| **Diagramme** | `--chart-1`: Hauptreihe (Zone 2, Verlauf je Übung), Supersatz A. Die Reihen 2–5 sind fest je Theme und tauschen automatisch, wenn sie Reihe 1 zu ähnlich sind (ΔE_OK < 0,08) | Signalorange / Violett / Blau |
+| **Diagramme** | `--chart-1`: Hauptreihe (Ausdauer, Verlauf je Übung), Supersatz A. Die Reihen 2–5 sind fest je Theme und tauschen automatisch, wenn sie Reihe 1 zu ähnlich sind (ΔE_OK < 0,08) | Signalorange / Violett / Blau |
 
 Nicht wählbar sind Hintergründe, Text, Linien, Fokus, Erfolg, Fehler, Warnung, Bestwert und Puls-Zonen (Begründung 4.2).
 
@@ -631,11 +633,11 @@ Eingabe ist eine Palettenfarbe (OKLCH, bei „Tinte“/„Graphit“ je Modus ei
 | Schrift | Lizenz | Schnitte | Verwendung |
 |---|---|---|---|
 | **Inter 4.001** | SIL OFL 1.1 | variabel, **100–900** (bisher als 400–600 deklariert; die Datei enthält schon die ganze Achse) | Fließtext überall. Überschriften und Zahlen in Puls (750) und Klar (650) |
-| **Archivo 2.001** | SIL OFL 1.1 (ohne reservierten Namen) | Teil-Instanz: Gewicht 800, Breite 75–125 % | Studio: Überschriften, Kartentitel, Zahlen (Zahlenfelder 75 %) |
+| **Archivo 2.001** | SIL OFL 1.1 (ohne reservierten Namen) | Teil-Instanz: Gewicht 800, Breite 75–125 % | Studio: Überschriften, Kartentitel, Zahlen |
 
 **Eine neue Schrift, nur für Studio.** Puls und Klar brauchen nur stärkere Inter-Gewichte, die in der vorhandenen Datei stecken. Studio braucht nach R0 eine *breite*, schwere Versal-Grotesk: das Vorbild-Studio setzt Annonce (kommerzielle Monotype-Webschrift, sehr breit), keine schmale Schrift – Barlow Condensed ging genau in die Gegenrichtung. Ersatz mit offener Lizenz ist **Archivo** (Omnibus-Type, Google Fonts): in R0 gegen den Bildausschnitt verglichen, kommt sie Annonce in Breite, Strichstärke, flachen Rundungen und dem kräftigen Q am nächsten (H-Dickte 1,01 em bei 125 %, Annonce 0,957 em); Anybody war zu breit, Unbounded zu rund, Krona One und Syncopate zu dünn. Die Breitenachse ersetzt zugleich die schmale Fassung (Tabs 75 %), `tnum` ist dabei.
 
-**Laden:** Mit `fontTools.varLib.instancer` auf Gewicht 800 und Breite 75–125 % begrenzt, je eine woff2 für latin (36 KB) und latin-ext (34 KB) mit den Unicode-Bereichen von Google Fonts, `@font-face` mit `font-stretch: 75% 125%`. Barlow Condensed (2 × 2 Dateien) entfällt, der Service-Worker-Vorabcache bleibt damit etwa gleich groß. Weil die `font`-Kurzform `font-stretch` zurücksetzt, gibt es eigene Breiten-Tokens (`--heading-stretch`, `--title-stretch`, `--card-title-stretch`, `--num-stretch`). Selbst gehostet, Lizenztext `OFL-archivo.txt` daneben; im Musterbuch als base64 eingebettet, keine externen Anfragen. Fließtext bleibt Inter (das Vorbild nutzt Roboto; gleiche Funktion, ein Wechsel brächte nur Ladegewicht).
+**Laden:** Mit `fontTools.varLib.instancer` auf Gewicht 800 und Breite 75–125 % begrenzt, je eine woff2 für latin (36 KB) und latin-ext (34 KB) mit den Unicode-Bereichen von Google Fonts, `@font-face` mit `font-stretch: 75% 125%`. Barlow Condensed (2 × 2 Dateien) entfällt, der Service-Worker-Vorabcache bleibt damit etwa gleich groß. Weil die `font`-Kurzform `font-stretch` zurücksetzt, gibt es eigene Breiten-Tokens (`--heading-stretch`, `--title-stretch`, `--card-title-stretch`; Zahlen nutzen die Breite ihrer Schrift). Selbst gehostet, Lizenztext `OFL-archivo.txt` daneben; im Musterbuch als base64 eingebettet, keine externen Anfragen. Fließtext bleibt Inter (das Vorbild nutzt Roboto; gleiche Funktion, ein Wechsel brächte nur Ladegewicht).
 
 ### 6.2 Skala
 
@@ -663,29 +665,27 @@ Regeln: Eingaben immer 16 px (kein iOS-Zoom), Höhe `--control-h` 44 px, in eine
 
 ## 7. Überschriften-Hierarchie (Titeltreppe, Revision Verschlanken N3–N5)
 
-**Heute:** Die Abschnittsüberschrift der Einstellungen („TRAINING“, „KÖRPERPROFIL“, „PULS“) ist eine 13-px-Versalzeile in Grau mit 15-px-Icon. Sie ist kleiner als der Fließtext und wird übersehen. Es gibt fünf verschiedene Überschriftenarten und acht Kopien von `.sec`.
-
-**Neu: fünf Ebenen, eine Komponente je Ebene.**
+Vor dem Umbau war die Abschnittsüberschrift der Einstellungen eine 13-px-Versalzeile in Grau, kleiner als der Fließtext; es gab fünf Überschriftenarten und acht Kopien von `.sec`. Seit R2 und Verschlanken N3–N5 gilt: **fünf Ebenen, eine Komponente je Ebene.**
 
 | Ebene | Element / Komponente | Wirkung | Regel |
 |---|---|---|---|
-| 1 Seitentitel | `h1.tl-page-title` (`PageHeader.svelte`) | größte Schrift der Seite | genau einer je Seite, Studio 24 px fest; auf Unterseiten mit Zurück-Knopf und Unterzeile, dort ≥ 1,25 × Abschnittstitel (24/32/27 px) |
-| 2 Abschnitt | `h2.tl-section-title` (`SectionTitle.svelte`: `icon`, `title`, optional `intro`, `action`) | 18–25 px, **immer mit Icon**: Studio 18 px mit Icon 20 px frei in `--icon`, ohne Kachel, Linie und Balken (N4), Puls Icon 26 px frei in `--icon`, Klar Icon 22 px frei mit Haarlinie | gliedert Seiten und Einstellungen; immer mit Icon; Abstand oben 24 px (`--section-gap`), unten 8 px (`--section-head-gap`) |
+| 1 Seitentitel | `h1.tl-page-title` (`PageHeader.svelte`) | größte Schrift der Seite | genau einer je Seite, Studio 24 px fest; auf Unterseiten mit Zurück-Knopf und Unterzeile, dort ebenfalls 24 px (`--page-title-sub-size`, alle Themes) |
+| 2 Abschnitt | `h2.tl-section-title` (`SectionTitle.svelte`: `icon`, `title`, optional `intro`, `action`) | 18 px in allen Themes (`--section-title-size`), **immer mit Icon**, frei ohne Kachel, Linie und Balken (N4): Studio Icon 20 px in `--icon`, Puls 22 px in `--icon`, Klar 20 px in `--foreground` (`--section-title-tile`, `--section-title-tile-fg`) | gliedert Seiten und Einstellungen; immer mit Icon; Abstand oben 24 px (`--section-gap`), unten 8 px (`--section-head-gap`) |
 | 3 Kartentitel | `h3.tl-card-title` | 17–18 px, ohne Icon (Studio gleich groß wie der Abschnitt, Abgrenzung über die Lage in der Karte) | innerhalb von Karten und Sheets |
 | – Gruppenbeschriftung | `.tl-group-label` | 12 px VERSAL 700, `--muted-foreground` (Titeltreppe Stufe 3, N5) | nur über Listen, Zeilengruppen und Akkordeon-Gruppen; das Icon steht in der Zeile |
 | 4 Label | `.tl-label` | 14 px 600 | Felder, Kacheln, Einstellungszeilen |
 | – Überzeile | `.tl-eyebrow` | 12 px VERSAL, grau | Kontext über einem Titel (Datum, „Heute · 16:00“), nie allein als Überschrift |
 
-Größenverhältnis Abschnitt : Fließtext seit Verschlanken 1,125 (Studio 18 : 16; vorher 1,3 bis 1,75). Das Icon trägt die Icon-Farbe: in Studio frei in `--icon` (≥ 3 : 1; bis N4 als Kachel `--icon-bg`/`--on-icon`), in Puls frei in `--icon` (≥ 3 : 1), in Klar frei in `--foreground` (Klar zeigt die Icon-Farbe nur in Listen und Kacheln). Das Icon ist `aria-hidden`, der Titel ist ein echtes `h2`. Im Musterbuch zeigt der Abschnitt `typo` den Vorher/Nachher-Vergleich.
+Größenverhältnis Abschnitt : Fließtext seit Verschlanken 1,125 (Studio 18 : 16; vorher 1,3 bis 1,75). Das Icon trägt die Icon-Farbe: in Studio frei in `--icon` (≥ 3 : 1; bis N4 als Kachel `--icon-bg`/`--on-icon`), in Puls frei in `--icon` (≥ 3 : 1), in Klar frei in `--foreground` (Klar zeigt die Icon-Farbe nur in Listen und Kacheln). Das Icon ist `aria-hidden`, der Titel ist ein echtes `h2`.
 
 ---
 
 ## 8. Raster, Abstände, Radien, Erhebung
 
-- **Abstandsskala** in 4er-Schritten: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 (`--space-1 … 12`).
+- **Abstandsskala** in 4er-Schritten: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 (als Werte, keine eigenen Tokens).
 - **Seite:** Inhalt max. 760 px, Seitenrand `max(4vw, 16px)`. Abschnitte überall im Abstand von 24 px (`--section-gap`), Titel → Inhalt 8 px (`--section-head-gap`) (Verschlanken N1, G; vorher 32 px in den Einstellungen). Unten Tab-Leiste 64 px + Safe Area + 16 px Luft.
 - **Karten:** Innenabstand 12 px (`--card-pad`, Studio seit N1); Puls 16 px, Klar 14 px (R4, bewusste Abweichung von N1, G; Tabelle 4.5). Listen-, Einstellungs- und Auswahlzeilen mindestens 48 px (`--row-min`), mit Untertitel 52 px (`--row-min-sub`); Hauptaktion außerhalb der Einheit 48 px (auch „Starten“), Kalendertag 34 px (`--day-size`). Trefferflächen nie unter 44 px, Eingaben 16 px. Trennlinie 1 px `--border` zwischen Zeilen.
-- **Im Training groß** (N2): Einheit und Abschluss behalten die großen Ziele (Satzraster 56 px, „Weiter“ 48 px, Timer-Zahl XL, Stepper 56 px); die Hauptaktion steht dort fest unten. Ausnahme V15 b (seit E8, N18): Stepper der Übungskarte 44 px mit Einheit im Feld; die feste Leiste unten trägt im Abschluss „Zurück“ und „Einheit speichern“ (N19).
+- **Im Training groß** (N2): Einheit und Abschluss behalten die großen Ziele (Satzraster 56 px, „Weiter“ 48 px, Timer-Zahl XL); die Hauptaktion steht dort fest unten. Ausnahme V15 b (seit E8, N18): Stepper der Übungskarte 44 px mit Einheit im Feld; die feste Leiste unten trägt im Abschluss „Zurück“ und „Einheit speichern“ (N19).
 - **Raster ab 640 px:** Kacheln zwei- bzw. dreispaltig (`auto-fill minmax(160px, 1fr)`), Sheets schweben (480 px, 16 px über dem Rand).
 - **Radien:** siehe Formtokens. Abgeleitet sind `--radius-sm/md/lg/xl/2xl` = 0,6 / 0,8 / 1 / 1,2 / 1,5 × `--radius`, sodass shadcn-Komponenten automatisch passen.
 - **Erhebung:**
@@ -707,16 +707,16 @@ Schatten nur über `--shadow-color`. Keine festen `rgba()`.
 - **Größen:** 16 (in Badges, Feldfehlern), 20 (Standard, Knöpfe, Listen), 22 (Tab-Leiste, Abschnittskachel), 24 (Zurück, KindIcon), 32 (Leerzustand klein), 48 (Leerzustand groß, Zusammenfassung).
 - **Strich:** 2 px. In Abschnittskacheln 2,25, im aktiven Tab 2,4 (zusätzliches Merkmal neben der Farbe).
 - **Farbe:** standardmäßig `currentColor`. Akzentuierte Icons nutzen `--icon` (≥ 3 : 1). Semantische Icons die `-ink`-Farbe ihrer Rolle.
-- **Bedeutungen (fest):** `circle-check` erledigt/OK · `triangle-alert` Warnung · `circle-alert` Fehler · `trash-2` Löschen · `undo-2` Rückgängig · `cloud-check/-upload/-off` Sync · `wifi-off` Offline · `trophy` Bestwert · `flame` Serie · `lightbulb` Tipp · eigenes „i“ im `InfoButton` = „Warum?“ (Verschlanken N10, vorher `circle-help`; kein Lucide-Icon, weil der Strich den Punkt füllen soll) · `dumbbell` Kraft · `heart-pulse` Ausdauer/Puls · `shield-exclamation-point` Meiden · `shield-question-mark` klären · `timer` Zeitbudget/Pause · `grip-vertical` Griff.
-- **Neu für geplante Pakete (G):** `palette` Darstellung · `sun-moon` Modus · `swatch-book` Farben · `image`/`images`/`camera` Fotos · `message-circle`/`send`/`bot` Chat · `share-2` Teilen · `key-round`/`lock`/`lock-open`/`fingerprint` Sicherheit und E2E · `mail`/`user-plus`/`qr-code` Einladung · `refresh-cw` Update · `map-pin` Studio-Erkennung · `utensils` Ernährung · `bed` Schlaf · `award`/`medal` Meilensteine · `activity` Belastung · `calendar-range` Zeitraum · `bike`/`footprints` Aktivität außerhalb · `loader-circle` Laden · `file-down`/`upload` Export/Import · `cloud-alert` Upload-Fehler · `git-compare-arrows` Plan-Vergleich · `party-popper` Feier.
-- **KindIcon:** Kraft = `dumbbell` in `--icon` auf `--icon-soft`, Ausdauer = `heart-pulse` auf `--info-soft`, geplant Aktivität außerhalb = `footprints` auf `--muted` (G). Kachel 48 px (klein 36 px), Radius 0,9 × `--radius`. Studio als volle Kachel (Kraft `--icon-bg`/`--on-icon`, Ausdauer `--info`/`--on-info`, eckig). Klar ohne Kachel (Icon frei in `--foreground`).
-- **Geräte-Piktogramme (geplant, Stufe 2):** eigene SVGs im Lucide-Stil (24er-Raster, 2 px Strich, runde Enden), damit sie neben Lucide nicht auffallen.
+- **Bedeutungen (fest):** `circle-check` erledigt/OK · `triangle-alert` Warnung · `circle-exclamation-point` Fehler (Lucide 1.x, früher `circle-alert`) · `trash-2` Löschen · `undo-2` Rückgängig · `cloud-check/-upload/-off` Sync · `wifi-off` Kein Netz · `trophy` Bestwert · `flame` Serie · `lightbulb` Tipp · eigenes „i“ im `InfoButton` = „Warum?“ (Verschlanken N10, vorher `circle-help`; kein Lucide-Icon, weil der Strich den Punkt füllen soll) · `dumbbell` Kraft · `heart-pulse` Ausdauer/Puls · `shield-exclamation-point` Meiden · `shield-question-mark` klären · `timer` Zeitbudget/Pause · `grip-vertical` Griff.
+- **Weitere feste Bedeutungen (G):** `palette` Darstellung · `sun-moon` Modus · `swatch-book` Farben · `image`/`images`/`camera` Fotos · `share-2` Teilen · `key-round`/`lock`/`lock-open`/`fingerprint` Sicherheit und E2E · `mail`/`user-plus`/`qr-code` Einladung · `refresh-cw` Update · `map-pin` Studio-Erkennung (iOS-Phase) · `award`/`medal` Meilensteine · `activity` Belastung · `calendar-range` Zeitraum · `bike`/`footprints` sonstige Aktivität · `loader-circle` Laden · `file-down`/`upload` Export/Import · `cloud-exclamation-point` Upload-Fehler · `git-compare-arrows` Plan-Vergleich · `party-popper` Feier. Chat, Ernährungstagebuch und Schlaf-Logbuch sind verworfen (`extras-p56.md`), ihre Icons entfallen. Vorgemerkt, im Code noch nicht genutzt (Stand 18. 12. 2026): `swatch-book`, `image`, `fingerprint`, `mail`, `qr-code`, `map-pin`, `calendar-range`, `loader-circle`, `upload`, `git-compare-arrows`, `party-popper`.
+- **KindIcon:** Kraft = `dumbbell` in `--icon` auf `--icon-soft`, Ausdauer = `heart-pulse` auf `--info-soft`, sonstige Aktivität = eigenes Piktogramm der Aktivität (`activityIcons.js`) auf `--muted` (`--kind-outside-bg`/`--kind-outside-fg`, G). Kachel 48 px (klein 40 px), Radius 0,9 × `--radius`. Studio als volle Kachel (Kraft `--icon-bg`/`--on-icon`, Ausdauer `--info`/`--on-info`, eckig). Klar ohne Kachel (Icon frei in `--foreground`).
+- **Aktivitäts- und Geräte-Piktogramme:** eigene SVGs im Lucide-Stil in `activityIcons.js` (24er-Raster, 2 px Strich, runde Enden, `currentColor`, keine fremde Vorlage), damit sie neben Lucide nicht auffallen; jede Aktivität in `cardio.js` hat eines (Test). Übungsbilder sind Strichzeichnungen nach `medien.md`, Fotos von Menschen nach `fotos.md`.
 
 ---
 
 ## 10. Bewegung
 
-Das Verhalten bleibt, die Werte werden Tokens.
+Überblick der gebauten Bewegung; Herleitung, Varianten und Grenzen je Moment stehen in [`animationen.md`](animationen.md) (entschieden 5. 12. 2026, Abschnitt 14; Nachträge 15–18). Dauern und Kurven sind Tokens (Kapitel 4.5, `COMMON`).
 
 | Was | Dauer | Kurve | Reduzierte Bewegung |
 |---|---|---|---|
@@ -730,27 +730,32 @@ Das Verhalten bleibt, die Werte werden Tokens.
 | Schrittwechsel Einheit | Karte folgt dem Finger, Wechsel ab 25 % oder schnellem Wisch | wie heute (`gesture.js`) | Wechsel ohne Gleiten |
 | Theme-Wechsel | **seit 5. 12. 2026:** Kreis vom Tipp-Punkt über View Transition, 550 ms (F1 c); Flächen selbst ohne Übergänge (1 Frame `data-theme-switching`); ohne View Transitions sofort | `--ease-in-out` | sofort |
 | Skelett | **seit 5. 12. 2026:** sichtbar ab 300 ms, Schimmer 1,6 s genau dreimal (≈ 5 s), dann ruhig (A4 c; vorher Endlosschleife) | `--ease-in-out` | ohne Schimmer, statisch |
-| Seitenwechsel (neu, 5. 12. 2026) | Gleiten wie iOS 300 ms, vorwärts von rechts, zurück umgekehrt; Tab ↔ Tab und popstate sofort (A1 c) | `--ease-sheet` | sofort |
-| Tab-Leiste (neu, 5. 12. 2026) | Balken und Icon-Fläche gleiten 280 ms zum gewählten Tab, Inhalt sofort (D7 b; ersetzt „keine Wanderanimation“) | `--ease-in-out` | springt |
-| Bestwert-Moment (neu, G) | Pokal `scale(.6→1)` 300 ms + Haptik `success` | `--ease-out` | nur Haptik + Text |
-| Timer-Ring | ohne Transition, solange er läuft | – | – |
+| Seitenwechsel | Gleiten wie iOS 300 ms, vorwärts von rechts, zurück umgekehrt; Tab ↔ Tab und popstate sofort (A1 c) | `--ease-sheet` | sofort |
+| Tab-Leiste | Balken und Icon-Fläche gleiten 280 ms zum gewählten Tab, Inhalt sofort (D7 b; ersetzt „keine Wanderanimation“) | `--ease-in-out` | springt |
+| Bestwert-Moment (G) | Pokal `scale(.6→1)` 300 ms + Haptik `success` | `--ease-out` | nur Haptik + Text |
+| Timer-Ring, Countdown | ohne Transition, solange er läuft; gegen Ende feste Farbstufen Orange, Gelb, Grün nach Dauer und Art, Übergang 600 ms, je Marke ein Puls (`countdown.js`, `animationen.md` 18) | `--ease-in-out` | kein Puls, Farben bleiben |
+| Startanimation „Glut“ | nur installierte Web-App, einmal je Start; bleibt, bis die App bereit ist (frühestens 1,35 s, spätestens 4 s, jeder Ladeschritt mindestens 0,5 s lesbar), Antippen überspringt (`intro.js`, `animationen.md` 16) | – | nur Ausblenden |
+| Eingang „Heute zuerst“ | erstes Öffnen einer Seite nach dem Start: Hauptkarte steigt 16 px und blendet ein, Inhalt nacheinander, Hauptaktion federt 8 px nach; nur Seiten in `DEPTH_PATHS` (`depth.js`, `animationen.md` 17) | `--ease-out`, `--ease-spring` | keine |
+| Scrollen „Mit dem Finger“ | Blöcke unter dem Rand steigen 24 px und blenden von 40 % herein, Foto der Heute-Karte mit 30 % Parallaxe; nur Seiten mit Tiefe, nie in Einheit, Sheets, Formularen | an den Finger gekoppelt | keine |
+| Zeichnen und Zählen | Linien zeichnen sich, Balken wachsen, Kennzahlen zählen hoch, einmal je Block (Verlauf; Zusammenfassung zählt ihre Zahlen) | `--dur-draw`, `--ease-out` | Endwert sofort |
+| Funken, Konfetti | Funken beim Abschluss eines Bereichs (620 ms), Konfetti einmal bei „Einheit fertig“ (höchstens 2,2 s; `fx.js`, `animationen.md` 18) | – | Funken werden zum kurzen Schein, kein Konfetti |
 
-Regeln: Animiert werden nur `transform` und `opacity`. Alles ist unterbrechbar. Tastatur- und Hochfrequenzaktionen (±15 s, Stepper) bekommen keine Animation, nur Rückmeldung (Haptik, Text, Ton). Keine Animation auf Daten (Diagramme springen nicht ein).
+Regeln (`animationen.md` 14.2, 14.3, 17): Animiert werden nur `transform`, `opacity` und `stroke-dashoffset` (Ausnahmen: Umriss eines gerade ungültigen Felds, `clip-path` des Theme-Kreises). Alles ist unterbrechbar. Tastatur- und Hochfrequenzaktionen (±15 s, Stepper, Satz erfassen bis auf das gezeichnete Häkchen) bekommen keine weitere Bewegung, nur Rückmeldung (Haptik, Text, Ton). Daten bewegen sich nur einmal beim Erscheinen (Zeichnen und Zählen), nie bei Zeitraumwechsel oder neuen Daten. Leuchten ist eine **einmalige** Ausnahme (nur Deckkraft einer festen Schattenebene, höchstens eines je Bildschirm und Moment, Reihenfolge Bestwert > Woche geschafft > Erledigt > Upload fertig > Gewicht). Eine Feier dämpfen „Erfolge zeigen“ aus und `celebrationAllowed` false (Schmerz, Schulter); dann bleiben nur Text und Haptik. Bewusste Regelbrüche seit 18. 12. 2026 (Wahl des Nutzers): ans Scrollen gekoppelte Bewegung und die mitwachsende Foto-Fläche, nur auf den Seiten mit Tiefe und nie bei „Bewegung reduzieren“. „Bewegung reduzieren“ = keine Bewegung; Tiefe, Milchglas und Farben bleiben, Leuchten nur als kurzer Schein.
 
-**Geändert am 5. 12. 2026** (Entscheidung Animationen, `docs/konzepte/animationen.md` Abschnitt 14, Grund je Zeile dort in 14.3): Satz erfassen bekommt ein Häkchen, das sich zeichnet (B1 c, ab E8); die Zusammenfassung zählt ihre Zahlen hoch (C1 c, Screenreader lesen sofort den Endwert); die Linie eines Verlaufs zeichnet sich beim ersten Öffnen einmal (E6 c, nicht bei Zeitraum oder neuen Daten); Leuchten ist als **einmalige** Ausnahme erlaubt (nur Deckkraft einer festen Schattenebene, höchstens eines je Bildschirm und Moment, Reihenfolge Bestwert > Wochenziel > Erledigt > Upload fertig > Gewicht); Theme-Wechsel als Kreis (F1 c); die Tab-Leiste gleitet (D7 b); auf Tab-Seiten blendet eine schmale Titelleiste ein, sobald der große Titel weggescrollt ist (F2 b); Skelett höchstens dreimal (A4 c). Einzige Ausnahme von „nur transform/opacity“ ist der Umriss eines gerade ungültigen Felds (E5 c), dazu `stroke-dashoffset` zum Zeichnen und `clip-path` des View-Transition-Bilds für den Theme-Kreis. „Bewegung reduzieren“ = keine Bewegung, Leuchten nur als kurzer Schein. Tokens: `--dur-slow`, `--dur-page`, `--dur-tab`, `--dur-draw`, `--dur-celebrate`, `--dur-glow`, `--dur-theme`, `--ease-in-out`, `--ease-spring`, `--glow-spread`, `--glow-blur`.
+Weitere gebaute Bewegungen (Entscheidung 5. 12. 2026, `animationen.md` 14): Satz erfassen zeichnet ein Häkchen (B1 c); Theme-Wechsel als Kreis (F1 c); auf Tab-Seiten blendet eine schmale Titelleiste ein, sobald der große Titel weggescrollt ist (F2 b); Skelett höchstens dreimal (A4 c). Tokens: `--dur-slow`, `--dur-page`, `--dur-tab`, `--dur-draw`, `--dur-celebrate`, `--dur-glow`, `--dur-theme`, `--ease-in-out`, `--ease-spring`, `--glow-spread`, `--glow-blur`.
 
 ---
 
 ## 11. Komponenten
 
-Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Reihenfolge folgt dem Musterbuch. Alle Bausteine nutzen nur Tokens. Maße gelten für alle Themes, sofern nicht anders angegeben.
+Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Reihenfolge folgt dem Musterbuch (Kapitel 17). Alle Bausteine nutzen nur Tokens. Maße gelten für alle Themes, sofern nicht anders angegeben.
 
 ### 11.1 Grundlagen
 
 | Baustein | Anatomie | Varianten · Zustände | Maße | Do / Don't |
 |---|---|---|---|---|
 | Logo / App-Icon | Bildmarke (Scheiben + Linie), optional Wortmarke | farbig, einfarbig, auf Akzent, App-Icon (eines für alle Themes), maskable, iOS-AppIcon, Splash, kleine Variante (< 24 px, Favicon) | 1024er Raster, Schutzzone = Scheibenhöhe, min. 24 px (kleiner: kleine Variante `a-klein-*`) | Do: auf ruhigem Grund. Don't: verzerren, Verlauf, Schatten, Text ins Zeichen |
-| Wortmarke | „TRAININGSLOG“ Barlow 700 in Pfaden (vorerst, 2.1) | mit/ohne Bildmarke | Höhe Versalien = 0,75 × Zeichenhöhe | Don't: in anderer Schrift setzen |
+| Wortmarke | „VALO“ Barlow Condensed 700 in Pfaden (2.1) | mit/ohne Bildmarke | Höhe Versalien = 0,75 × Zeichenhöhe | Don't: in anderer Schrift setzen |
 | Farb-Tokens | Vierer je Rolle (Kapitel 4) | hell/dunkel, Nutzerfarbe | – | Do: `--primary-ink` für Text. Don't: `color: var(--primary)`, Hex in Komponenten |
 | Systemfarben je Zustand | Erfolg, Fehler, Warnung, Hinweis, Bestwert, Zonen | Fläche, Text, getönt | – | Do: immer mit Icon. Don't: Farbe allein als Bedeutung |
 | Typografie, Zahlen-Typo | Kapitel 6 | je Theme | Skala 6.2 | Don't: Eingaben < 16 px |
@@ -758,7 +763,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Radien, Schatten, Raster, Safe Areas | Kapitel 8 | je Theme | 8 | Do: `env(safe-area-inset-*)` an Tab-Leiste, Sheet, Speicherleiste, Body oben |
 | Bewegung, Fokus | Kapitel 10; Fokus 3 px `--ring`, Abstand 2 px | `:focus-visible` | – | Don't: `outline: none` ohne Ersatz, `clip-path` an fokussierbaren Elementen |
 | Touch/Native-Feeling | `tap-highlight` aus, `user-select: none` an Steuerelementen, `touch-action: manipulation`, `:active` per `touchstart`-Noop | – | – | Do: Druck-Feedback sofort (60 ms) |
-| Icons, KindIcon | Kapitel 9 | Kraft, Ausdauer, Aktivität (geplant); groß/klein | 48/36 px | Don't: Icon ohne Text als einzige Bedeutung, außer mit `aria-label` |
+| Icons, KindIcon | Kapitel 9 | Kraft, Ausdauer, sonstige Aktivität; groß/klein | 48/40 px | Don't: Icon ohne Text als einzige Bedeutung, außer mit `aria-label` |
 
 ### 11.2 Navigation und Seitenrahmen
 
@@ -766,14 +771,14 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 |---|---|---|---|---|
 | Tab-Leiste | 5 Tabs: Icon in Pille + Beschriftung; Studio Balken oben, Puls getönte Pille, Klar Punkt | aktiv (`aria-current="page"`), Unterseite (`aria-current="true"`, gleiche Optik), gedrückt, < 390 px (10 px) | 64 px + Safe Area, Ziel je Tab ≥ 54 × 54 px | Do: auf Tab-Seiten und /plan, /plan/uebungen. Don't: in Einheit, Bearbeiten, Editor, Trainingsprofil |
 | Seitenkopf Tab-Seite | `h1`, optional Aktion rechts („Nachtragen“) | mit/ohne Aktion | Titel nach 6.2, Aktion als `tl-btn` | Don't: Aktion als Icon ohne Text |
-| Seitenkopf Startseite | Überzeile Datum, Gruß-`h1`, Sync-Badge | Online, Offline, Upload wartet, Fehler | Badge 24 px hoch | Do: Badge tappbar → Erklärung |
-| Seitenkopf Unterseite | Zurück-Rundknopf (Chevron) + `h1` (24/32/27 px, ≥ 1,25 × Abschnitt) + Unterzeile | mit Unterzeile (Routinenname · „noch nicht hochgeladen“) | Zurück 44 px | Do: Zurück führt zum zuletzt besuchten Tab |
-| Editor-Kopf | Zurück, Name als Eingabe, Meta-Zeile, „Mehr“, Fehlerzeile, Knopf „Sätze je Gruppe“ | Name ungültig, Entwurf, offline | Eingabe 16 px im Titel-Stil | Don't: Speichern im Kopf (gehört in die Speicherleiste) |
-| Einheit-Kopfleiste | Zurück zur Startseite, Routinenname (Inter 700 14–16 px fließend, höchstens 2 Zeilen, nicht versal), „Schritt n/m“, Live-Puls mit Zonenfarbe (`--zone-*`) + Herz-Icon, Uhr-Knopf, Fortschrittslinie | läuft, pausiert, beendet, ohne Gurt „–“, kompakt beim Scrollen | 56 px, kompakt 44 px; Linie 3 px | Do: Zone zusätzlich als Text („in Zone 2“) für Screenreader |
+| Seitenkopf Startseite | Überzeile Datum, Gruß- bzw. „Ruhetag“-`h1`, Satz aus dem Wochenplan, Upload-Stand nur solange Einheiten warten | ohne Netz, Einheiten warten | Zeile 24 px hoch | Do: Status nur mit Handlungsbedarf (Einfach Regel 6) |
+| Seitenkopf Unterseite | Zurück-Rundknopf (Chevron) + `h1` (24 px) + Unterzeile | mit Unterzeile (Routinenname · „noch nicht hochgeladen“) | Zurück 44 px | Do: Zurück führt zum zuletzt besuchten Tab |
+| Editor-Kopf | Zurück, Name als Eingabe, Meta-Zeile, „Mehr“, Fehlerzeile, Knopf „Sätze je Muskelgruppe“ | Name ungültig, Entwurf, offline | Eingabe 16 px im Titel-Stil | Don't: Speichern im Kopf (gehört in die Speicherleiste) |
+| Einheit-Kopfleiste | Zurück zur Startseite, Routinenname (Inter 700 14–16 px fließend, höchstens 2 Zeilen, nicht versal), „Schritt n/m“, Live-Puls mit Zonenfarbe (`--zone-*`) + Herz-Icon, Uhr-Knopf, Fortschrittslinie | läuft, pausiert, beendet, ohne Gurt „–“, kompakt beim Scrollen | 56 px, kompakt 44 px; Linie 3 px | Do: Zone zusätzlich als Text („im Ausdauer-Puls“) für Screenreader. Aufbau im Einzelnen: `struktur-web-routes.md` (einheit) |
 | Schrittnavigation | Zurück (Chevron) · Übersicht „n/m“ · Weiter/Später (primär, sobald erledigt) / Beenden | Anfang (Zurück aus), erledigt, letzter Schritt | Leiste 72 px + Safe Area, Knöpfe ≥ 48 px | Do: Wischen und Knöpfe gleichwertig |
-| Link-Zeile | Titel, Kurzfassung, Chevron | Routinen & Wochenplan, Übungen verwalten, Alle Einheiten | ≥ 52 px (N1) | Don't: nackter Textlink für Navigation |
+| Link-Zeile | Titel, Kurzfassung, Chevron | Trainingsprofil, Verschlüsselung, Über die App, Übungen | ≥ 52 px (N1) | Don't: nackter Textlink für Navigation |
 | Anker-Sprung | Ziel-Abschnitt mit `id`, `scroll-margin-top` | `#studio`, `#tipps` | Abstand = Kopfhöhe + 16 px | Do: kurz hervorheben (Hintergrund `--primary-soft` 1 s, G) |
-| Wizard-Kopf (neu) | „Schritt n von m“, Fortschrittspunkte, Zurück | Nachtragen, Planvorschlag, Programmgenerator, E2E-Einrichtung | Punkte 8 px, aktiv 24 px breit | Do: Titel je Schritt als `h2` |
+| Wizard-Kopf | „Schritt n von m“, Fortschrittspunkte, Zurück | Nachtragen, Planvorschlag, Willkommen, Neue Übung (drei Schritte), Verschlüsselung einrichten | Punkte 8 px, aktiv 24 px breit | Do: Titel je Schritt als `h2` |
 
 ### 11.3 Bedienelemente
 
@@ -788,7 +793,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Datum/Zeit (nativ) | `date`, `datetime-local`, `time` | max. heute/jetzt | 44 px | Do: `color-scheme` setzen |
 | Textarea | Label, Feld | Notiz, Hinweis, Ausführung | min. 96 px, wächst | – |
 | Validierung | Feldfehler, Zusammenfassung oben bei Speichern | erste Prüfung nach „Weiter“ | – | Don't: Fehler vor der ersten Eingabe |
-| Stepper (Satz) | Label oben, −, Zahlenfeld, + | kg, Wdh, Sekunden, Zusatzgewicht; Grenze erreicht; in der Einheit als Paar nebeneinander | einzeln: Knöpfe 56 × 56, Zahl 28 px; Paar: Knöpfe 44 × 56, Zahl 26 px; die Zahl wird mit dem Feld kleiner (`--num-field-fit`, Studio Archivo 75 %), „137,5“ passt im Paar bei 360 px (Werte ab 5 Zeichen mit `data-long`) | Do: große Ziele (Einhand), kg und Wdh in einer Reihe |
+| Stepper (`Stepper.svelte`, Formulare und Sheets) | Label oben, −, Zahlenfeld mit Einheit im Feld, + | Sätze, Halten, Pause, Dauer; Grenze erreicht (Knopf aus), ungültig | Knöpfe und Feld 48 px, Zahl Inter 600 18 px | Do: große Ziele (Einhand). In der Einheit eigene Felder, siehe 11.7 |
 | NumStepper | Label, −, Eingabe, + | dezimal/ganz | 44 px | – |
 | Stepper (Formular) | −/+ oder −5 −1 +1 +5, Wert mit Einheit | Grenze (deaktiviert), ungültig | 44 px | – |
 | Dauer-Stepper | −5 · −1 · „20 min“ · +1 · +5 | Grenzen 1–180 | 44 px | – |
@@ -796,7 +801,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Tabs | `role=tablist`, Unterstrich bzw. Pille je Theme | Woche/Übung/Schulter/Export | 44 px | Don't: Tabs für Aktionen |
 | Chips | Label + Input (Radio/Checkbox) oder `aria-pressed` | Filter (einfach, abwählbar), Mehrfach, Radio (Minuten, Pausen 15–120 s, Gewichtsschritt), Scheiben-Chips (letzter gesperrt) | 44 px, Radius `--chip-radius` | Do: gewählt = getönt (`--primary-soft`, 2 px `--primary`, Schrift `--primary-ink`; Verschlanken N7, vorher Akzentfläche) **und** Häkchen bei Mehrfach; Radio- und Filter-Chips markiert der Rand (schmale Raster). Don't: gefüllte Akzentfläche für Gewählt, `.chip/.mchip/.sg-chip` getrennt |
 | Radio-Karten | Karte mit Titel, Hinweis, Auswahlmarke | Starten mit, Erfassungsart, Erfahrung, Aktivität, Routine je Tag, Ruhetag | ≥ 52 px (N1) | Do: gewählt = 2 px Akzentrand + `circle-check` |
-| Schalter | Titel + Hilfe links, `input role=switch` rechts | an (`--primary`, Knopf `--primary-foreground`), aus (`--control-border` ≥ 3 : 1), deaktiviert mit Grund | 52 × 32 px in 60-px-Zeile | Don't: `label.toggle` mit nacktem `role=switch` neben `input.switch` – eine Variante |
+| Schalter | Titel + Hilfe links, `input role=switch` rechts | an (Spur `--switch-track-on` = `--primary`), aus (`--switch-track-off` = `--control-border`, ≥ 3 : 1), Knopf immer weiß (`--switch-thumb`), deaktiviert mit Grund | 52 × 32 px in 60-px-Zeile | Don't: `label.toggle` mit nacktem `role=switch` neben `input.switch` – eine Variante |
 | Schieberegler | Schulter 0–10, Skala unter dem Regler | Wert, ohne Angabe | Daumen 28 px, Spur 6 px | Do: Wert als Zahl daneben |
 | Skalen-Raster | 1–10 als Radio-Raster, Ankertexte | gewählt (getönt, N7), abwählbar | 44 px je Feld, 5 × 2 bei 360 px | – |
 | RIR-Auswahl | „Satz n · Wdh in Reserve?“, 0 · 1 · 2 · 3 · 4+, „Versagen“ | eingeblendet nach Satz, ohne Versagen; gewählt getönt (N7), „Versagen“ getönt in `--destructive-soft` | Chips 44 px | Don't: als Pflicht darstellen |
@@ -819,62 +824,62 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Tipp-Zeile | nur Kante `--info` links, `lightbulb`, fetter Titel, Text, Info-Knopf | nicht in der Pause | – | – |
 | Info-Knopf (`InfoButton`, N10) | Punkt `--info-dot` 22 px (klein 20) in `--info-soft`, Rand 1 px `--control-border`, eigenes „i“ (Strich 3) in `--info-ink`; offen gefüllt `--info`/`--on-info`; Name „Warum?“ bzw. „Warum: <Titel>“ | Blase (`controls`, `aria-expanded`, `.tl-bubble` unter der Zeile, Escape schließt, Sheet bleibt offen) oder WhySheet (`onclick`, `aria-haspopup=dialog`) | Trefferfläche 44 × 44 | Do: Blase nur für kurze Erklärungen ohne Daten; mit Daten oder Quelle immer das WhySheet (keine gestapelten Sheets). Don't: sichtbares „Warum?“ als Text |
 | Hinweisliste Plan-Check | Icon (`info`/`lightbulb` neutral, nur Meiden `shield-exclamation-point` in `--destructive-ink`), Titel, Text, Link, Aktion, „Ausblenden“, Info-Knopf | „Keine Hinweise“ mit Häkchen | Zeile ≥ 60 px | – |
-| Badge | Pille 24 px, optional Icon 14 px | neutral, Akzent, Hinweis, Erfolg, Warnung, Fehler, Bestwert, solid; Online, Offline, Upload wartet, Serie (Flamme), Heute geplant, noch nicht hochgeladen, Entwurf, Eigene, Vorschlag, weglassbar, pausiert | 12 px 700 | Don't: Badge als Knopf ohne 44-px-Ziel |
+| Badge | Pille 24 px, optional Icon 14 px | neutral, Akzent, Hinweis, Erfolg, Warnung, Fehler, Bestwert, solid; Kein Netz, wartet aufs Hochladen, Serie (Flamme), Heute geplant, noch nicht hochgeladen, Entwurf, Eigene, Vorschlag, weglassbar, pausiert | 12 px 700 | Don't: Badge als Knopf ohne 44-px-Ziel |
 | Tooltip/Popover | Fläche `--surface-raised`, Pfeil, Text | Diagramm-Tooltip, Info | max. 280 px | Do: per Tippen öffnen (kein Hover auf Touch) |
 | Leerzustand | Icon 32/48 px in `--muted`-Kreis, Titel, Text, Aktion | klein (in Karte), groß (Seite) | – | Do: immer mit nächstem Schritt |
 | Ladeskelett | Blöcke in `--muted`, Schimmer | Liste, Kacheln, Diagramm, Karte, Sheet | wie Endform | Do: Form wie das Ergebnis. Don't: „… geladen …“ als einziger Hinweis |
-| Offline-Banner | Leiste unter dem Kopf: Icon + Text + Aktion | offline, wieder online (2 s, dann weg), Upload läuft (Fortschritt), Upload-Fehler + „Erneut versuchen“ | 44 px | Do: `role=status`. Don't: blockierend |
+| Hinweisleiste (`AppBanner`, `banner.js`) | Leiste über der Tab-Leiste: Icon + Text + Aktion, immer nur ein Zustand | „Kein Netz“, „Wieder online“ (2 s, dann weg), Hochladen (solange Einheiten warten), Hochladen fehlgeschlagen + „Erneut versuchen“, neue Version + „Neu laden“, „Einheit läuft“ (nicht auf Start) | 44 px | Do: `role=status`. Don't: blockierend |
 | Wartend/Upload | `cloud-upload` + „n Einheiten warten“ / „noch nicht hochgeladen“ | in Liste, Diagramm (hohler Punkt), Tabelle (kursiv + Icon) | – | – |
 | Gesperrt | deaktiviertes Element: nur Titel und Auswahlmarke blass (0,45); Grund als eigene Zeile mit `lock` in `--muted-foreground` bei voller Deckkraft (≥ 4,5 : 1), per `aria-describedby` verbunden | Radio-Karte, Chip, Segment, Knopf; „Andere Einheit läuft“, „Nur online“, „Übung hat schon Sätze“ | – | Don't: deaktiviert ohne Grund; ganze Karte abblenden |
 | Fehler beim Laden | Callout Fehler + „Erneut versuchen“ | Einheit nicht ladbar, Routine nicht gefunden | – | – |
-| Fortschritt | Balken 8 px, Punkte, Prozent, unbestimmt (Streifen) | Kopfleiste, Pause, Krafttage, Upload/Export | – | Do: `role=progressbar` mit Werten |
+| Fortschritt | Balken 8 px, Punkte, Prozent, unbestimmt (Streifen) | Kopfleiste, Pause, Kraft, Hochladen/Export | – | Do: `role=progressbar` mit Werten |
 
 ### 11.5 Container, Listen und Daten
 
 | Baustein | Anatomie | Varianten · Zustände | Maße | Do / Don't |
 |---|---|---|---|---|
-| Karte | Fläche `--card`, Rand/Schatten je Theme | Basis, hervorgehoben (2 px Akzent; Studio zusätzlich 20-px-Radius und Akzentband mit Schnittkante oben), flach, leer, Formular, Liste in Karte | Radius `--card-radius`, Innenabstand 16–18 | Don't: Karte in Karte |
+| Karte | Fläche `--card`, Rand/Schatten je Theme | Basis, hervorgehoben (2 px Akzent; Studio zusätzlich 20-px-Radius und Akzentband mit Schnittkante oben), flach, leer, Formular, Liste in Karte | Radius `--card-radius`, Innenabstand `--card-pad` (Studio 12, Puls 16, Klar 14 px) | Don't: Karte in Karte |
 | Abschnitt | `SectionTitle` + Intro + Inhalt | mit/ohne Intro, mit Aktion rechts | Abstand 24/32 | – |
 | Listenzeile Einheit | KindIcon, Titel, Datum/Uhrzeit, Kennzahlzeile, Anstrengung/Schulter/Puls, Badge, Chevron | wartend, ohne Routine | ≥ 72 px | – |
 | Listenzeile Routine | KindIcon, Name, Meta, Badge „Entwurf“, Mehr; Griff nur im Modus „Sortieren“ (N22) | gegriffen | ≥ 64 px | Don't: Griffe dauerhaft zeigen; Modus über Textknopf „Sortieren“/„Fertig“ |
 | Listenzeile Start-Routine | KindIcon klein, Name, „ca. X min · n Blöcke“, Budget-Knopf, „Starten“ | gesperrt | ≥ 64 px | – |
 | Listenzeile Trainingstag (N21) | Tag, KindIcon, Name, „+1“, Uhrzeit · Bonus, Chevron | heute | ≥ 56 px | Do: Ruhetage als eine Zeile „Ruhetage: Di · Do · …“ mit Textknopf „+ Tag“ (N25); Don't: eine Zeile je Ruhetag |
-| Listenzeile Übung | Name, Meta, „Eigene“, „Letztes Mal“, Meiden/klären-Schild, Info | eigene mit Bearbeiten/Löschen, „Wird verwendet in …“ | ≥ 52 px (N1), im Picker ≥ 56 px (E9) | – |
+| Listenzeile Übung | Zeichnung als Vorschau (64 px im Katalog, 48 px im Picker, seit 18. 12. 2026), Name, Gerät, „Eigene“, „Letztes Mal“, Meiden/klären-Zeile, Chevron | eigene mit Bearbeiten/Löschen, „Wird verwendet in …“ | ≥ 52 px (N1), im Picker ≥ 56 px (E9) | – |
 | Listenzeile Körpereintrag | Datum, Werte, Chevron | „Alle n anzeigen“ | ≥ 56 px | – |
 | Einstellungszeile | Titel + Hilfe + Schalter bzw. Gerätestatus mit Punkt | verbunden/aktiv, deaktiviert | ≥ 52 px (N1) | – |
 | Plan-Check (N21) | `Disclosure variant="teaser"` (`#plan-check`) mit Icon `clipboard-check`, Teaser „n Hinweise · zuerst: <Titel>“, Markierungen „n × Meiden“ / „n × mit Behandlungsteam klären“; aufgeklappt Hinweisliste und Zeile „Sätze je Woche ›“ | „Keine Hinweise“ | Zeile ≥ 60 px | Do: Meiden und Klären immer mit Anzahl im Teaser (N9) |
 | Aufklapp-Bereich | `details/summary`, Chevron rechts 180° | Standard, Info (dezent `--info-ink`), Snippet-Summary, `trail` („Ändern“) | ≥ 44 px | Don't: nacktes `summary` |
 | Akkordeon mit Teaser (Verschlanken N8) | `Disclosure variant="teaser"`: optional Icon `--acc-icon` 20 px frei in `--icon`, Titel `--acc-title-font` 16/600, Teaser `--acc-teaser-size` 13 px `--muted-foreground` mit Werten fett in `--foreground`, höchstens 2 Zeilen, keine Frage; Markierungen (`flags`: Meiden `--destructive-ink`, klären `--info-ink`) nie abgeschnitten; Chevron rechts | allein als Karte, in `.tl-acc` als Gruppe mit Trennlinien; mehrere offen; Anker `#id` und Feldfehler öffnen | Zeile ≥ `--acc-row-min` 60 px | Don't: Hauptaktion, Fehler, Rückfragen, Upload-Status darin; „Nie verstecken“ nur mit Markierung (N9); „Wie wird gerechnet?“ bleibt Standard |
 | Banner in der Seite | Callout mit Aktionen | Entwurf „Weiter/Verwerfen“, Konflikt mit anderem Gerät | – | – |
-| Sticky-Speicherleiste | Fehler/OK/Offline-Hinweis + Speichern (primär, breit) | sauber (deaktiviert), geändert, speichert, offline | 64 px + Safe Area | – |
+| Sticky-Speicherleiste | Fehler/OK/„Kein Netz“-Hinweis + Speichern (primär, breit) | sauber (deaktiviert), geändert, speichert, offline | 64 px + Safe Area | – |
 | Methoden-Liste | „Wie wird gerechnet?“ in Disclosure Info, fette Begriffe | – | – | – |
 | Quellenzeile | Kurzname · Evidenzart, „Quelle öffnen“ (`external-link`) | – | – | Do: Link mit `rel=external` |
-| Avatar/Initialen (neu) | Kreis `--icon-soft` mit Initialen bzw. Bild | 32/40/56 px | – | Don't: Farbe als einzige Unterscheidung |
-| Gefahrenzone (neu) | Karte mit 2 px `--destructive`, Titel, Erklärung, Gefahr-Kontur-Knopf | Profil löschen, Konto löschen | – | Do: zweistufige Bestätigung |
+| Avatar/Initialen (nicht gebaut) | Kreis `--icon-soft` mit Initialen bzw. Bild | 32/40/56 px | – | Don't: Farbe als einzige Unterscheidung |
+| Gefahrenzone | Karte mit 2 px `--destructive`, Titel, Erklärung, Gefahr-Kontur-Knopf | Profil löschen, Konto löschen | – | Do: zweistufige Bestätigung |
 | Kennzahlenzeile (`KpiRow`, Verschlanken N13; ersetzt die Kennzahl-Kachel) | Beschriftung `--kpi-label-font` 12/600, Wert `--kpi-value-size` 20 px in der Überschriftenschrift (ohne Umbruch) + Einheit, Bezug `--kpi-sub-size` 13 px (Soll, Zeitraum, Ø); keine Icons | bis 3 Werte, ab 390 px 4; Zelle als Knopf (Ziel); leerer Wert nur als Handlung in `--primary-ink` („Ziel festlegen“), nie „–“; weitere Werte und Einordnungen (BMI-Kategorie) im Akkordeon „Weitere Werte“ mit Info-Knopf | Zelle ≥ 44 px | Do: Kacheln mit Icon nur, wo die Kachel selbst Ziel einer Handlung ist |
-| Wochenkalender | 7 Tage, heute markiert, erledigt (Häkchen, getönt: Kraft `--primary-soft` mit Rand `--primary`, Ausdauer `--info-soft` mit Rand `--info`, Schrift `-ink`; Verschlanken N7, vorher gefüllt), geplant (gestrichelte Kontur) | Name als `title` | Tag 40 × 56 px, reine Anzeige (nicht tappbar) | Do: Status nicht nur per Farbe |
+| Wochenleiste (`WeekStrip`, seit 18. 12. 2026 auf Start und im Plan gleich) | 7 Tage Mo–So mit Uhrzeit, heute markiert; erledigt getönt in der Farbe der Art mit Häkchen, geplant gestrichelt, frei ohne Rahmen (N7: getönt statt gefüllt) | Name als `title` | Tag ≥ 44 px Ziel | Do: Status nicht nur per Farbe |
 | Fakten-Zeile | Zuletzt / Bestwert / Einheiten | – | – | – |
 | Tabelle | Kopf, Zeilen, Zahlen rechtsbündig tabellarisch | wartende Zeilen markiert, horizontal scrollbar im Wrapper | Zeile 44 px | – |
 | Volumentabelle | Gruppenzeilen aufklappbar mit Muskeln, 1–3 Zahlenspalten | flach | – | – |
-| Energie-Karte (geplant) | kcal-Bereich, Quelle („Schätzung“ / „aus Puls“), Methodenwahl | ohne Profil | – | Do: Bereich statt Scheingenauigkeit |
+| Energie und Eiweiß (Körper, P56-1) | Akkordeon: Tagesbedarf, aktive kcal aus Training und Aktivitäten (letzte 7 Tage), Eiweiß je kg | ohne Profil entfällt, BMI ≥ 30 ohne Gramm-Summe | – | Do: Bereich statt Scheingenauigkeit (`extras-p56.md`) |
 
 ### 11.6 Diagramme
 
 | Baustein | Anatomie | Varianten · Zustände | Maße | Do / Don't |
 |---|---|---|---|---|
 | Liniendiagramm | Raster `--chart-grid`, Achsen, Linie `--chart-1` 2,5 px, Punkte, Ø-Linie gestrichelt `--chart-trend` + Beschriftung, Ziellinie, Endwert, Fadenkreuz + Tooltip, Tastatur | wartend (hohler Punkt), blass bei Trend, y-Grenzen | Höhe 200 px | Do: Werte auch als Tabelle |
-| Wochen-Säulen | Säulen gestapelt Zone 2 (`--chart-1`)/Aufwärmen (`--chart-2`), Soll-Treppe, WHO-150-Linie, Legende | Hervorhebung, Tooltip, wartend | Säule ≥ 16 px | Don't: Ampelfarben für WHO |
-| Timer-Ring | Spur `--muted`, Füllung `--primary` (Zone 2: `--chart-1`), Restzeit `tl-num--xl`, „von X min“ | läuft, pausiert, Zone 2 | 240 px, Strich 14 px | Do: ohne Transition, solange er läuft |
+| Wochen-Säulen | Säulen gestapelt Ausdauer (`--chart-1`)/Aufwärmen (`--chart-2`), Soll-Treppe, WHO-150-Linie, Legende | Hervorhebung, Tooltip, wartend | Säule ≥ 16 px | Don't: Ampelfarben für WHO |
+| Timer-Ring | Spur `--muted`, Füllung in der Farbstufe des Countdowns (Kapitel 10), Restzeit `tl-num--xl`, „von X min“ | läuft, pausiert, Ausdauer, letzte Sekunden | 196 px, Strich 6 px (letzte Stufe 7,5 px) | Do: ohne Transition, solange er läuft |
 | Scheiben-Stapel | Scheiben als Rechtecke nach Gewicht hoch | je Seite | – | – |
 | Diagrammfarben | `--chart-1…5` | Reihe 1 wählbar | – | Do: Strichart/Punktform zusätzlich |
-| Zeitraum-Umschalter (geplant) | Segment Woche/Monat/Jahr | – | 44 px | – |
-| Trainingskalender (geplant) | Monatsraster, Jahres-Heatmap 5 Stufen (`--chart-1` Deckkraft), Tag antippen → Liste | leer, heute | Zelle ≥ 44 × 48 px (Monat), Abstand über 2-px-Rahmen statt Lücke, heute als Kontur | Do: Stufen auch als Zahl im Tooltip |
-| Belastungskurve (geplant) | akut/chronisch, Band | wenig Daten | – | Don't: Ampel, nur neutraler Hinweis |
-| Körperkarte (geplant) | SVG vorn/hinten, Stufen erholt/teilweise/frisch, Legende, Liste als Text-Alternative | – | – | Do: Liste immer mit anzeigen |
-| Zwischenziele (geplant) | Meilenstein-Linie im Diagramm, Liste | erreicht | – | – |
-| Meilensteine (geplant) | Abzeichen-Raster, gesperrt (grau, `lock`), erreicht (`--record`), Feier-Moment | – | 72 px | Don't: Konfetti-Dauerschleife |
-| Wdh-Rekorde (geplant) | Tabelle je Gewicht | – | – | – |
-| Serie pausieren (geplant) | Badge „pausiert“, Sheet mit Grund und Dauer | – | – | – |
+| Zeitraum-Umschalter | Segment im Verlauf je Bereich (z. B. Ausdauer je Gerät) | – | 44 px | Woche/Monat/Jahr für den ganzen Verlauf offen (`auswertung-p3.md`) |
+| Trainingskalender (`MonthCalendar`) | Monatsraster in der Einheiten-Liste, Tag antippen → Einheiten des Tages; Monatsbalken und -zahlen (`MonthBars`, `MonthStatsCard`) | leer, heute | Zelle ≥ 44 px, heute als Kontur | Jahres-Heatmap offen (`auswertung-p3.md`) |
+| Trainingslast | Akkordeon „Trainingslast“ im Verlauf mit Wochenwerten; Kurve akut/chronisch offen | wenig Daten | – | Don't: Ampel, nur neutraler Hinweis |
+| Körperkarte (offen) | SVG vorn/hinten, Stufen, Liste als Text-Alternative („Zuletzt belastet“, `auswertung-p3.md`) | – | – | Do: Liste immer mit anzeigen |
+| Zwischenziele (Körper, P4) | Meilenstein-Linie im Gewichtsdiagramm (`LineChart`), Liste | erreicht | – | – |
+| Meilensteine (`MilestoneSheet`) | Abzeichen, erreicht in `--record`, Feier einmal in der Zusammenfassung (Medaille) | – | – | Don't: Dauerschleife |
+| Bestwerte je Gewicht (`ExerciseRecords`) | Tabelle im Reiter „Bestwerte“ der Übungsseite | – | – | – |
+| Serie pausieren (`StreakSheet`) | Badge „pausiert“, Sheet mit Grund und Dauer | – | – | – |
 
 ### 11.7 Im Studio (Einheit)
 
@@ -890,42 +895,42 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Checklisten-Item | Häkchen-Box, Name, Halten/Wdh | erledigt | 56 px | – |
 | Cardio-Timerkarte | Aktivität als Zeile „Crosstrainer · Ändern“ bzw. Radio-Chips, Rudern-Hinweis, Intensitätsfelder, Ring mit „von X min“ (öffnet Dauer ±), Start/Pause, Erledigt, „Weiteres Gerät“ (Lucide `plus`), Entfernen | läuft, pausiert, erledigt, Aktivität/Dauer offen | – | – |
 | Pausen-Panel | „Pause m:ss“ (`tl-num--lg`), Balken, −15 s / +15 s / Weiter | rein/raus | 120 px + Safe Area | Do: Rückgängig-Hinweis gleitet mit |
-| Abschluss (N19) | Titel 22 px, Kennzahlenzeile „64 min · 21/21 Sätze · Zone 2 20 min“, Kürzung, Puls, Anstrengung 5 × 2 mit Satz „Anstrengung 7/10 · …“, Schulter mit „i“, Akkordeons je Cardio-Teil (Teaser „Rad · 10 min“ mit Piktogramm, Markierung „Gerät wählen“) und Notiz, „Weiteres Gerät“, feste Leiste „Zurück“ · „Einheit speichern“ | – | Leiste 48 px + Safe Area | Do: Speichern immer sichtbar |
+| Abschluss (N19) | Titel 22 px, Kennzahlenzeile „64 min · 21/21 Sätze · Ausdauer 20 min“, Kürzung, Puls, Anstrengung 5 × 2 mit Satz „Anstrengung 7/10 · …“, Schulter mit „i“, Akkordeons je Cardio-Teil (Teaser „Rad · 10 min“ mit Piktogramm, Markierung „Gerät wählen“) und Notiz, „Weiteres Gerät“, feste Leiste „Zurück“ · „Einheit speichern“ | – | Leiste 48 px + Safe Area | Do: Speichern immer sichtbar |
 | Zusammenfassung | großes Häkchen, „Einheit gespeichert“, Upload-Status, Kacheln, Neue Bestwerte (Pokal), Tipp kompakt, Zum ersten Mal, Fertig/Alle Einheiten | gekürzt | Häkchen 64 px | – |
 | Live-Bestwert / Ton / Haptik | „Neuer Bestwert: 62,5 kg × 12“ statt „Satz n erfasst“, Pokal-Moment | – | – | Do: visuelle Rückmeldung immer zusätzlich zu Ton/Haptik |
-| Medien-Container / Übungsmedien (geplant) | Medienfläche 16 : 9 bzw. 1 : 1, Play/Pause (stumm), Quellen-/Lizenzzeile, Geräte-Piktogramm, Platzhalter | lädt, offline, Fehler | – | Do: Lizenzzeile immer sichtbar |
+| Übungsbilder (`ExerciseMedia`, `ExerciseThumb`) | Strichzeichnung bzw. Bildfolge, spielt im Sheet von selbst, anhaltbar (Tipp und Knopf), Kurz-Nachweis darunter; klein als Vorschau in Katalog, Picker und Einheit | lädt, offline, Lücke mit Platzhalter, reduzierte Bewegung stehend mit „Abspielen“ | – | Do: Nachweis immer erreichbar (`medien.md`) |
 
 ### 11.8 Sheets und Dialoge
 
-Alle Sheets laufen über `BottomSheet.svelte` (Verhalten unverändert). Neu ist nur die Gestaltung: Fläche `--surface-raised`, Radius `--sheet-radius`, Griff 40 × 5 px in `--control-border`, Titel nach 6.2, optional Schließen-X (44 px, weich), max. 88 dvh, Inhalt scrollt, Aktionen unten. Ab 640 px schwebt das Sheet (480 px, 16 px über dem Rand, Radius rundum). Keine Akzentkante, auch nicht in Studio.
+Alle Sheets laufen über `BottomSheet.svelte` (Verhalten unverändert). Gestaltung: Fläche `--surface-raised`, Radius `--sheet-radius`, Griff 40 × 5 px in `--control-border`, Titel nach 6.2, optional Schließen-X (44 px, weich), max. 88 dvh, Inhalt scrollt, Aktionen unten. Ab 640 px schwebt das Sheet (480 px, 16 px über dem Rand, Radius rundum). Keine Akzentkante, auch nicht in Studio.
 
 | Sheet | Inhalt · Zustände |
 |---|---|
-| Übersicht (Einheit) | Kürzungsbox, nummerierte Schritte (erledigt/aktuell/offen, n/m Sätze), „Training beenden“, „Schließen“ |
-| Training (Uhr-Menü) | große Zeit, Status, Pausieren/Fortsetzen, Beenden, Verwerfen; Unteransichten „Training beenden?“, „Einheit verwerfen?“ |
+| Übersicht (Einheit) | Kürzungsbox, nummerierte Schritte (erledigt/aktuell/offen, n/m Sätze), „Einheit beenden“, „Schließen“ |
+| Steuerung (Uhr-Menü) | große Zeit, Status, Pausieren/Fortsetzen, Einheit beenden, Verwerfen; Unteransichten „Einheit beenden?“, „Einheit verwerfen?“ |
 | Mehr zu <Übung> (⋯) | Übungshinweis, Notiz, Anleitung, Verlauf und Notiz, Scheibenrechner, Kleinster Gewichtsschritt |
 | Aufwärm- oder Drop-Satz („+“) | Aufwärmsätze (Vorschlag bzw. Grund), Drop-Satz („nach Satz n“ bzw. „nach dem ersten Satz“), Abbrechen |
 | Verlauf und Notiz | Notiz, Scheibenrechner (Schalter, Leergewicht, Seiten), kleinster Gewichtsschritt, letzte 5 Einheiten, Speichern |
 | Satz ändern | Stepper je Erfassungsart, RIR, Drops, Fehler, Speichern/Löschen/Abbrechen |
 | Drop-Satz | kg/Wdh, Versagen, Erfassen/Speichern/Löschen |
 | Scheiben | Zielgewicht, exakt (Stapel je Seite), darunter/darüber, unter Leergewicht |
-| Picker (Gerät besetzt? / Tauschen / Hinzufügen / Auswahl) | *Tauschen (N23, E9):* Titel „Statt <Übung>“, höchstens drei Vorschläge (Zeile ≥ 56 px, i für Details, Klären-Markierung), „Andere Übung suchen“ (Rahmen) wechselt im selben Sheet zur Suche, dort „Zurück zu den Vorschlägen“; ohne Vorschlag gleich die Suche. Suche, Filter, „Zurück zu X“, Abschnitte, Neue Übung. *Hinzufügen:* Mehrfachauswahl mit Reihenfolgenummer, untere Leiste mit Supersatz-Schalter, Zähler „n gewählt“ und „Hinzufügen“. *Auswahl (`select`, fehlende Geräte):* Häkchen, Vorauswahl, „Übernehmen“ auch leer, ohne Supersatz und Anlegen. *Detail* im selben Sheet mit Zurück |
-| Übungshilfe | Art, Muskeln, Belastung, Gerät, So geht's, Schulter, Fehler, Alternativen, Fußnote; künftig Medienfläche |
+| Picker (Gerät besetzt? / Tauschen / Hinzufügen / Auswahl) | *Tauschen (N23, E9):* Titel „Statt <Übung>“, höchstens drei Vorschläge (Zeile ≥ 56 px, i für Details, Klären-Markierung), „Andere Übung suchen“ (Rahmen) wechselt im selben Sheet zur Suche, dort „Zurück zu den Vorschlägen“; ohne Vorschlag gleich die Suche. Suche, Filterknopf mit Filter-Ansicht im selben Sheet (Art, Muskelgruppe, Gerät; Zustand am Knopf, seit 18. 12. 2026 wie der Katalog), „Zurück zu X“, Abschnitte, Neue Übung. *Hinzufügen:* Mehrfachauswahl mit Reihenfolgenummer, untere Leiste mit Supersatz-Schalter, Zähler „n gewählt“ und „Hinzufügen“. *Auswahl (`select`, fehlende Geräte):* Häkchen, Vorauswahl, „Übernehmen“ auch leer, ohne Supersatz und Anlegen. *Detail* im selben Sheet mit Zurück |
+| Übungsseite (`ExerciseSheet`, seit 18. 12. 2026) | Reiter Anleitung · Verlauf · Bestwerte, überall gleich; Anleitung mit Bild, Art, Muskeln, Belastung, Gerät, So geht's, Schulter, Fehler, Alternativen, Erfassungsart |
 | Wenig Zeit? | Chips 30/45/60/Eigene, NumStepper, Vorschau mit Icons und Warnung, Starten-Varianten |
 | Wochentag | Routinen als Radio-Karten, Ruhetag, Uhrzeit, Zählt zum Soll, Hinweis Erinnerung |
 | Routine-Menü / Umbenennen / Neue Routine | Aktionsliste; Formular; Startpunkte, A/B-Namen, Fehler, Anlegen (busy) |
 | Wochenplan anpassen? | Tag alt → neu, Mittwoch-Schalter, Soll-Vorschau, Übernehmen/Nicht jetzt |
 | Plan vorschlagen | Wizard 3 Schritte (Rahmen, Vorschau, Übernehmen?) |
-| Warum? | Was die App sieht, Grundlage (Quellenzeilen), Verstanden/Nicht mehr zeigen |
-| Sätze je Gruppe / Alle Hinweise | Volumentabelle, „Wie wird gezählt?“; vollständige Hinweisliste |
+| Warum? (`WhySheet`) | Was die App sieht, Grundlage (Quellenzeilen), Verstanden/Nicht mehr zeigen |
+| Sätze je Muskelgruppe / Alle Hinweise | Volumentabelle, „Wie wird gezählt?“; vollständige Hinweisliste |
 | Optionen zum Tipp | Nicht mehr zeigen, Tipps einstellen |
-| Editor-Sheets | Routine-Menü (Zählt als, Kopieren, Verwerfen, Löschen), Block (Name, Hinweis, weglassbar), Cardio (Rolle, Aktivität, Dauer, Intensität, Zone 2), Übung (Sätze, Halten, je Seite, Wdh, Pause + Chips, Supersatz), Block hinzufügen (Kacheln) |
-| Übung bearbeiten / Neue Übung | Name, Schulter-Warnung, Art, Muskeln, Hauptmuskel, Muster, Erfassung, Belastung, Hinweis, Ausführung |
+| Editor-Sheets | Routine-Menü (Zählt als, Kopieren, Verwerfen, Löschen), Block (Name, Hinweis, weglassbar), Cardio (Rolle, Aktivität, Dauer, Intensität optional), Übung (Sätze, Halten, je Seite, Wdh, Pause + Chips, Supersatz), Block hinzufügen (Kacheln) |
+| Übung bearbeiten / Neue Übung (Neu seit 18. 12. 2026 in drei Schritten: Name und Art, Muskelgruppe als Kacheln, Gerät) | Name, Schulter-Warnung, Art, Muskeln, Hauptmuskel, Bewegung, Erfassung, Belastung, Hinweis, Ausführung |
 | Einschränkung | Bereich, Seite, Art, Belastungen je „– / Hinweis / Meiden“, weitere, Notiz |
 | Satz (Bearbeiten) | Art (Arbeit/Aufwärmen/Drop), Versagen, RIR, Fertig |
 | Körpereintrag / Größe und Ziel | Messwerte, „Wirklich löschen?“ zweistufig; Größe, Zielgewicht |
 | Einheit löschen? / Trotzdem abmelden? | Bestätigung Gefahr + Abbrechen; Liste des nicht Hochgeladenen |
-| **Bestätigungsdialog (neu)** | ersetzt die 5 × `window.confirm`: Titel als Frage („Änderungen verwerfen?“), ein Satz Folge, Primäraktion als Verb („Verwerfen“, Gefahr-Stil bei Zerstörung), „Abbrechen“; Variante mit Liste. Als Sheet, Fokus auf „Abbrechen“ bei destruktiv |
+| **Bestätigungsdialog** | `ConfirmSheet` statt `window.confirm` (R7): Titel als Frage („Änderungen verwerfen?“), ein Satz Folge, Bestätigung nennt Verb und Gegenstand („Einheit löschen“, M-14), Gegenknopf („Weiter bearbeiten“ bzw. „Abbrechen“); Variante mit Liste. Als Sheet, Fokus auf „Abbrechen“ bei destruktiv |
 
 Do: Titel benennt den Dialog, Escape/Hintergrund/Ziehen schließt, kein Autofokus. Don't: native `<dialog>`, `window.confirm`.
 
@@ -937,52 +942,31 @@ Do: Titel benennt den Dialog, Escape/Hintergrund/Ziehen schließt, kein Autofoku
 | Installationsanleitung iOS | 3 nummerierte Schritte mit Icons (`share`, `square-plus`, App öffnen), Hinweis iOS ≥ 16.4 |
 | Mitteilungen | Muster für Pause, Timer, „Heute: <Routine>“, Upload, Wochenrückblick, Test; App-Icon einfarbig als Badge |
 | iOS-Systemdialoge | nicht gestaltbar; davor eine Erklärkarte (Bluetooth, Health, Mitteilungen, Ort) mit „Weiter“ |
-| Update-Hinweis (neu) | Leiste „Neue Version bereit · Neu laden“ (nie während einer laufenden Einheit; seit R7 in der Hinweisleiste der Tab-Seiten). „Was ist neu“ als Sheet entfällt (R7, G): es gibt keine gepflegte Änderungsliste, und ein Hinweis ohne Handlung widerspräche Einfach Regel 6 |
-| Studio-Erkennung (geplant) | Banner „Im Studio? Einheit starten“, Erklärkarte zur Ortsfreigabe |
-| Live-Aktivität (geplant) | Sperrbildschirm/Dynamic Island: Schritt, Pause-Countdown, Puls; Farben als Hex aus den Token-Tabellen (SwiftUI), Schrift System (SF), Akzent des Themes |
-| Darstellung (neu) | Kapitel 5.3 |
+| Update-Hinweis | Leiste „Neue Version bereit · Neu laden“ (nie während einer laufenden Einheit; seit R7 in der Hinweisleiste der Tab-Seiten). „Was ist neu“ als Sheet entfällt (R7, G): es gibt keine gepflegte Änderungsliste, und ein Hinweis ohne Handlung widerspräche Einfach Regel 6 |
+| Studio-Erkennung (iOS-Phase) | Banner „Im Studio? Einheit starten“, Erklärkarte zur Ortsfreigabe |
+| Live-Aktivität (iOS-Phase) | Sperrbildschirm/Dynamic Island: Schritt, Pause-Countdown, Puls; Farben als Hex aus den Token-Tabellen (SwiftUI), Schrift System (SF), Akzent des Themes |
+| Darstellung | Kapitel 5.3 |
 
 ---
 
 ## 12. Seiten
 
-Jede Seite ist im Musterbuch als 390-px-Mockup vorhanden (die wichtigsten zusätzlich mit 360 px). Der Bildschirm im Gerätrahmen ist exakt 390 bzw. 360 px breit (Rahmen außen). Aufbau von oben nach unten, mit den Zuständen, die gezeigt werden.
+Aufbau, Zustände und Texte jeder Seite stehen in [`docs/referenz/struktur-web-routes.md`](../referenz/struktur-web-routes.md) und werden dort gepflegt; die Fassung „Seiten heute und geplant“ vom 4. 12. 2026 steht in der Git-Geschichte und im Musterbuch. Für jede Seite gelten:
 
-### 12.1 Heute
-
-- **Login:** Wortmarke + Bildmarke (groß, mittig oben), darunter seit 18. 12. 2026 ein Stockfoto (`fotos.md`), ein Satz, E-Mail, Passwort, „Anmelden“ (primär, breit). Zustände: lädt (busy), falsches Passwort (Feldfehler), offline („Ohne Netz kein Login“, Knopf gesperrt), Sitzung abgelaufen (Callout).
-- **Start (Verschlanken N16/N25, gebaut in E3):** Kopf (Datum, Gruß; Sync-Badge nur offline bzw. solange Einheiten warten) → „Einheit fortsetzen“ (einzige Hauptaktion, solange eine läuft) → **Heute** (Erledigt-Karte bzw. Heute-Karte: KindIcon, Überzeile „Heute · <Uhrzeit>“, Titel, Dauer, Ablauf als Textzeile, „Starten“ 48 px mit Timer-Knopf 48 × 48 „Wenig Zeit?“; läuft eine Einheit, nur eine Textzeile) → Karte **Diese Woche** (Serie-Badge, Kalender, eine Satzzeile „Kraft 1/2 · Zone 2 20/40 min · 1 weitere Einheit“, neue Woche „Diese Woche geplant: …“, Tage vor dem Konto neutral; die ganze Karte führt zum Verlauf) → **Gewicht** als eine Zeile mit Feld und „Eintragen“ (Rahmen) bzw. „Heute … · Ø 7 Tage …“ mit Haken → Tipp → Gruppenbeschriftung „Weitere Routinen“ mit Routinenzeilen (Text ist kein Knopf; rechts „Wenig Zeit?“ und „Starten“ als Symbol-Ziele 44 × 44, Starten mit Rahmen `--control-border` und Symbol in `--primary-ink`) → Zeile **Zuletzt** (Datum, Art, Dauer, Sätze, Zone 2, Schulter) mit „Alle Einheiten“. Zeilen und Zeilengruppen sind keine Karten. Zustände: ohne Heute-Plan („Training starten“), laufende Einheit, offline, Upload wartet/Fehler, neues Konto (leere Woche, „Standardplan übernommen“). Seit 18. 12. 2026 trägt die Heute-Karte ein Stockfoto je Art und Geschlecht, wöchentlich wechselnd (Studio Hintergrund, Puls/Klar Streifen oben; `fotos.md`).
-- **Einheit (Verschlanken N18/N19, gebaut in E8):** Kopfleiste → Schrittkopf als Überzeile (Blockhinweis als Text nur im ersten Schritt eines Blocks, sonst und unter 390 px über den Info-Knopf an der Überzeile; „je Seite“ an der Übung) → kompakte Übungskarten (Kopf, eine Hinweiszeile, Stepper-Paar 44 px, Satzraster mit „+“) bzw. Cardio-Timer oder Checkliste → Schrittnavigation. Pausen-Panel unten. Abschluss und Zusammenfassung als eigene Ansichten. Zustände: läuft, pausiert, Pause aktiv, Schritt erledigt, mit/ohne Gurt, gekürzt, beendet.
-- **Verlauf → Einheiten** (N24; vorher eigene Seite „Einheiten“): Kopf „Verlauf“ mit „Nachtragen“ → Segmente → Hinweis wartend → Monatsgruppen (Eyebrow „Dezember 2026“) → Listenzeilen. Zustände: laden (Skelett), offline (nur Outbox + Banner), leer (ein Satz, „Zur Startseite“ als Hauptaktion, „Nachtragen“ im Kopf; E3), wartend.
-- **Einheit bearbeiten / nachtragen:** Unterseiten-Kopf → (Nachtragen) Wizard-Kopf Schritt 1 „Was hast du gemacht?“ → Felder → Abschnitt **Sätze** je Übung (Satzzeilen, Volumen-Kontrollzeile) → **Ausdauer** (Segment Aufwärmen/Zone 2/Cardio/Cool-down, Aktivität, Minuten, Details) → **Puls** → **Energie** → Apple-Health-Schalter → Gefahrenzone „Einheit löschen“ → Speicherleiste. Zustände: `?id`, `?pending`, `?neu`, laden, Ladefehler, sauber/geändert, speichert, Validierung, Profil fehlt.
-- **Körper (Verschlanken N17, gebaut in E3):** Titel → **Eintragen** (noch nicht eingetragen: Tag als Chip, Gewicht, „Eintragen“ als Hauptaktion, aufklappbar Körperfett/Umfänge; heute eingetragen: Zeile „Heute 78,4 kg · Ändern · + Tag“ ohne Hauptaktion, beide öffnen das Formular an derselben Stelle) → **Kennzahlenzeile** (Gewicht/Ø 7 Tage, 30 Tage, Ziel) → Akkordeon „Weitere Werte“ → **Verlauf** (Wert-Auswahl erst ab zwei Werten, Zeitraum-Segment, Diagramm, Tempo) → Zwischenziele → Akkordeon **Einträge** (Anzahl, letzter Tag; darin CSV) → Aktivitäten → Fotos-Zeile → „Wie wird gerechnet?“. Zustände: leer, ein Eintrag, heute eingetragen, Zeitraum zu kurz, Ziel erreicht, ohne Größe.
-- **Verlauf (Verschlanken N20, N24; Auswertung gebaut in E3, Tab im Schnitt N):** Titel „Verlauf“ mit „Nachtragen“ → Segmente Überblick · Übungen · Schulter · Einheiten → *Überblick*: Satz aus Soll und Ist („Kraft-Soll erreicht, Zone 2 noch 20 min offen.“), Kennzahlenzeile (Krafttage, Zone 2 je mit „Soll …“ darunter, Weiteres Cardio), Zeile „Weitere Einheiten … · Ausdauer zusammen … (WHO-Richtwert 150 min)“, Tipp, Ausdauer-Säulen, dann Akkordeons mit Teaser (Sätze je Muskelgruppe, Trainingslast, Aktive kcal, Wochen im Detail samt Soll-Erklärung) · *Übung*: Auswahl, Kennzahl-Segment, Tipp, Liniendiagramm, Fakten, Tabelle · *Schulter* · *Einheiten* (siehe oben; Export unter Einstellungen → Daten). Zustände: laden, offline mit Stand, wartend eingerechnet, leer (ein Satz, „Training starten“, Zeile mit dem Wochenziel), Übung ohne Daten. Ohne Einheit seit 18. 12. 2026 Leerzustand mit Stockfoto statt Icon (`fotos.md`).
-- **Einstellungen (Verschlanken N14, gebaut in E2):** Titel → Gruppe **Training** (Link-Zeile Trainingsprofil mit Kurzfassung; „Routinen & Wochenplan“ ist seit N24 der Tab „Plan“) → **Über dich** (Akkordeons Körperprofil, „Puls & Verbindungen“ mit Pulsgurt, Puls aus Apple Health, Apple Health) → **In der App** (Im Studio, Tipps, Mitteilungen, Darstellung) → **Konto** (Daten mit beiden CSV-Exporten, Link „Über die App“) → „Abmelden“ als Textknopf in `--destructive-ink` (Rückfrage bleibt). Zugeklappt zeigt jede Zeile ihren Stand („Ton an · Vorwarnung aus · 7 Scheiben“), Handlungsbedarf als Markierung („1 offener Puls-Import“, „Erst installieren“). Keine gefüllte Fläche auf der Seite (N6), Unterüberschriften in Akkordeons `h4.tl-group-label`. Zustände: offline (Hinweise in den Akkordeons), ungespeichert (Körperprofil mit Markierung), Mitteilungen blockiert bzw. nicht installiert.
-- **Trainingsprofil (Verschlanken N15, gebaut in E2):** Unterseiten-Kopf („Alle Fragen sind freiwillig.“) → **Das Wichtigste** (Erfahrung, Tage und Zeit, Ziele als Chips mit „Gewichten“, Gesundheit) → Karte **Einschränkungen** immer offen → **Genauer** (Alltag, Schwerpunkt, Geräte) → **Vorlieben** (Aufteilung und Übungen, Was fällt schwer?) → **Plan und Löschen** (Link „Plan aktualisieren“ bzw. „Plan neu vorschlagen“, Akkordeon „Löschen“ nur mit Inhalt, Rückfragen als Sheet). Jede Frage ein Akkordeon mit Antwort bzw. „Noch offen“ im Teaser, „geändert“ bzw. „Eingabe prüfen“ als Markierung, Info-Knopf statt „Warum fragen wir das?“; Leiste „Verwerfen · Speichern“ nur bei einer Änderung.
-- **Plan (Verschlanken N21/N22/N24/N25, gebaut in E9, Tab seit Schnitt N):** Tab-Kopf „Plan“ mit Unterzeile „Wochenplan und Routinen“, ohne Zurück-Knopf → **Woche** (eine Zeile je Trainingstag ≥ 56 px, darunter „Ruhetage: …“ mit „+ Tag“; Soll-Zeile „Soll: …“, „seit …“ nur nach einer Änderung) → Plan-Check als Akkordeon → Karte „Plan aktualisieren“ („n Vorschläge · z. B. …“) bzw. „Plan vorschlagen“ (nur online) → **Routinen** (Griffe erst nach „Sortieren“) → Neue Routine (Startpunkte: „Ganzkörper A/B (empfohlen)“ vorgewählt, Kopie der Kraft-Routine, Leer; Standardvorlagen und weitere Kopien unter „Weitere Startpunkte“) → Link Übungen verwalten. Zustände: laden, Standardvorlagen, offline, Entwurf-Badge, leerer Wochenplan („Noch kein Trainingstag“ mit „+ Tag“). Seit 18. 12. 2026 je Routine ein festes Stockfoto nach Art (56 px) statt des Art-Icons (`fotos.md`).
-- **Routineneditor:** Editor-Kopf → Entwurf-Banner → leere Routine (Block-Kacheln) bzw. Blockkarten (Typ-Icon, Name, weglassbar, Summe, Items mit Supersatz-Verbindern, „Übung“) → „+ Block“ → Speicherleiste. Zustände: `?id=neu`, laden, nicht gefunden, Feldfehler, offline.
-- **Übungen:** Unterseiten-Kopf → **Eigene Übungen** (leer) → Neue Übung → **Katalog** (Suche, Filter-Chips, Liste, keine Treffer).
-
-### 12.2 Geplant
-
-- **Onboarding** (neues Konto): festgelegt im Paket „Einfach & Onboarding“ (4. 12. 2026): Willkommen (seit 18. 12. 2026 mit Stockfoto, `fotos.md`) → Über dich → Training (mit Zielen) → Zustimmung → Gesundheit → Dein Plan (Vorschlag übernehmen, Standardplan nur als Alternative, „Später“ legt nichts an) → Fertig. Theme, Mitteilungen und Installieren gehören **nicht** ins Onboarding (Studio ist Standard; Darstellung in den Einstellungen, Mitteilungen und Installieren nach der ersten Einheit). Der Abschnitt „Seite: Onboarding“ im Musterbuch zeigt noch den früheren Ablauf und wird im Paket „Einfach & Onboarding“ neu gezeichnet.
-- **Konto & Freunde:** Kontobereich in Einstellungen; Einladung (Code groß, Kopieren, Teilen, QR); Code eingeben; Registrierung; Passwort ändern/vergessen (Mail gesendet, Link ungültig); Konto löschen (Gefahrenzone → Sicherheitsfrage → Passwort → endgültig); Datenschutz (Langtext-Layout, 65 ch); Zustimmung beim ersten Login (Checkbox, Weiter gesperrt); Datenexport JSON (Fortschritt, Download); E2E (Passphrase mit Stärkeanzeige, Wiederherstellungscode anzeigen/bestätigen, Entsperren, falsche Passphrase, gesperrte Felder „verschlüsselt“ mit `lock`).
-- **Fehlerseite** (`+error.svelte`): 404 („Seite nicht gefunden“ + Start), unerwarteter Fehler (+ Neu laden), offline nicht gecacht.
-- **Über die App:** Version (Commit), Lizenzen (Inter/Archivo OFL, Lucide ISC), Quellen der Rechnungen, Datenschutz-Link.
-- **Plan aktualisieren:** Vergleich bestehend ↔ Vorschlag als Diff-Zeilen (hinzu `--success`, weg `--destructive`, geändert `--info`, jeweils mit Icon `plus`/`minus`/`pencil`), Häkchen je Änderung, „Alle/Keine“; Frage-Karte mit Antwort-Chips; Ergebnis mit Rückgängig.
-- **Paket 4:** Aktivität außerhalb (Formular, Listeneintrag mit eigenem KindIcon); Puls-Import (Quelle, Fortschritt, Ergebnis, Fehler); weitere Messwerte; Fortschrittsfotos (Raster 3-spaltig, Vergleich mit Schieber, Upload-Fortschritt, Platzhalter, Löschen, Datenschutzhinweis „nur für dich sichtbar“).
-- **Paket 5+6:** Chat (Eingabe unten, Blasen, Streaming-Punkte, Datenbezug als Quellenzeile, Fehler, Datenschutzhinweis, Vorschlagschips); Ernährung (Tagesring, Balken je Makro, Eintrag); Teilen (Sheet, Teilkarte 1080 × 1350 im aktuellen Theme ohne persönliche Daten außer gewählten Werten); Programmgenerator (Wizard); Schlaf (Eintrag, Wochenbalken).
-- **Auswertung Paket 3:** Zeitraum Woche/Monat/Jahr, Kalender/Heatmap, Belastung, Muskelkarte, Meilensteine, Wdh-Rekorde, Serie pausieren.
+- **Ebenen** (`CLAUDE.md` „Einfach: drei Ebenen“, `ersterblick.spec.js`): genau eine Hauptaktion, ganz sichtbar im ersten Blick, höchstens 3 Karten und 4 Kennzahlen, leere Zustände mit einem Satz und einer Aktion.
+- **Fotos von Menschen** dort, wo genug Platz ist (Anmelden, Willkommen, Heute-Karte, Routinen, leerer Verlauf), nie in Einheit, Sheets, Formularen mit vielen Feldern, Einstellungen oder Rechtsseiten ([`fotos.md`](fotos.md)).
+- **Tiefe, Eingang und Scrollen** nur auf den Seiten in `DEPTH_PATHS` (Kapitel 10); Einheit, Sheets und Formulare nur Tiefe.
+- **Texte** nach [`wording.md`](wording.md) (Tonlage je Stelle, Wortliste in `CLAUDE.md`).
+- **Nicht gebaut** und bewusst offen: Zeiträume Woche/Monat/Jahr, Jahres-Heatmap, Lastkurve und Körperkarte im Verlauf (`auswertung-p3.md`); Studio-Erkennung und Live-Aktivität (iOS-Phase, `studio-ios-p17.md`). **Verworfen:** Chat, Ernährungstagebuch, Schlaf-Logbuch; der Programmgenerator ist durch Planvorschlag und Onboarding erledigt (`extras-p56.md`).
 
 ---
 
 ## 13. Navigation
 
-- **Tab-Leiste** (5 Tabs, Revision Verschlanken N24, 6. 12. 2026): Start · Plan · Verlauf · Körper · Einstellungen (vorher Start · Einheiten · Körper · Auswertung · Einstellungen, /plan als Unterseite unter Start bzw. Einstellungen). Auf Unterseiten bleibt der zuletzt besuchte Tab hervorgehoben (`aria-current="true"`). „Zurück“ führt dorthin, beim Direktaufruf zum Start. Alte Pfade /einheiten und /auswertung leiten nach /verlauf weiter (Segment „Einheiten“ bzw. Überblick; Push-Wochenrückblick öffnet weiter /auswertung), der Zähler wartender Einheiten steht am Tab „Verlauf“.
-- **Hierarchie:** Start → Einheit (Vollbild-Ablauf ohne Tabs) · Plan → Routineneditor, Plan aktualisieren (ohne Tabs), Übungen (mit Tabs) · Verlauf (Segmente Überblick · Übungen · Schulter · Einheiten) → Bearbeiten/Nachtragen (ohne Tabs) · Körper → Fotos (mit Tabs), Aktivität (ohne Tabs) · Einstellungen → Trainingsprofil (ohne Tabs), Darstellung (Akkordeon), Konto → Verschlüsselung, Über die App.
+- **Tab-Leiste** (5 Tabs, Revision Verschlanken N24, 6. 12. 2026): Start · Plan · Verlauf · Körper · Einstellungen (vorher Start · Einheiten · Körper · Auswertung · Einstellungen, /plan als Unterseite unter Start bzw. Einstellungen). Auf Unterseiten bleibt der zuletzt besuchte Tab hervorgehoben (`aria-current="true"`). „Zurück“ führt dorthin, beim Direktaufruf zum Start. Alte Pfade /einheiten und /auswertung leiten nach /verlauf weiter (Segment „Einheiten“ bzw. Überblick; Push-Wochenrückblick öffnet weiter /auswertung), der Zähler wartender Einheiten steht am Tab „Verlauf“. Ab 1024 px Breite steht die Tab-Leiste als feste Navigation links.
+- **Hierarchie:** Start → Einheit (Vollbild-Ablauf ohne Tabs) · Plan → Routineneditor, Plan aktualisieren (ohne Tabs), Übungen (mit Tabs) · Verlauf (Segmente Überblick · Übungen · Ausdauer · Schulter · Einheiten) → Bearbeiten/Nachtragen (ohne Tabs) · Körper → Fotos (mit Tabs), Aktivität (ohne Tabs) · Einstellungen → Trainingsprofil (ohne Tabs), Darstellung (Akkordeon), Konto → Verschlüsselung, Über die App.
 - **Sheets** für Aufgaben im Kontext, **Unterseiten** für längere Formulare mit Speicherleiste, **Wizard** für mehrstufige Abläufe.
-- **Chat** (geplant, G): als Eintrag im Verlauf („Frag deine Daten“), kein sechster Tab.
-- **Anker** `#studio`, `#tipps`, neu `#darstellung`, `#konto`.
+- **Anker** in den Einstellungen öffnen ihr Akkordeon (z. B. `#studio`, `#tipps`, `#darstellung`).
 
 ---
 
@@ -999,7 +983,7 @@ Jede Seite ist im Musterbuch als 390-px-Mockup vorhanden (die wichtigsten zusät
 | 2.5.7 Ziehen | Umsortieren auch per Tastatur bzw. Nach-oben/unten im Menü; Sheet schließen auch per X/Escape |
 | 2.5.8 Zielgröße | Minimum 24 px, hier durchgehend ≥ 44 px |
 | 3.3.1 / 3.3.3 Fehler | Fehlertext am Feld mit Icon, Vorschlag zur Behebung |
-| 4.1.2 / 4.1.3 Rollen, Status | echte Radios/Checkboxen/Switches, `role=status` für Speicherstatus und Offline-Banner, `role=alert` für Fehler |
+| 4.1.2 / 4.1.3 Rollen, Status | echte Radios/Checkboxen/Switches, `role=status` für Speicherstatus und Hinweisleiste, `role=alert` für Fehler |
 | Bewegung | `prefers-reduced-motion`: nur Deckkraft, kein Schimmer, kein Pokal-Sprung |
 | Sprache, Screenreader | `lang="de"`, Icons `aria-hidden`, Icon-Knöpfe mit `aria-label`, Sheets mit Titel und Fokusfalle (bits-ui) |
 
@@ -1007,40 +991,31 @@ Jede Seite ist im Musterbuch als 390-px-Mockup vorhanden (die wichtigsten zusät
 
 ## 15. Technik-Architektur
 
-### 15.1 Heutige Kontrastverstöße, die das Konzept behebt
+### 15.1 Kontrastverstöße vor dem Umbau (behoben in R1)
 
-| Kombination (hell) | heute | neu |
-|---|---|---|
-| `--acc` als Textfarbe auf Hintergrund/Karte/Soft | 2,93 / 3,15 / 2,64 | `--primary-ink` ≥ 4,5 |
-| Weiß auf `--acc` (`.primary`, 11 × `#fff`) | 3,15 | `--primary-foreground` aus Kontrast (Studio: dunkel) |
-| `--success` als Text auf Karte | 3,68 | `--success-ink` ≥ 4,5 |
-| `--line` als Rahmen von Eingaben, Schalter aus | 1,39 (dunkel 1,30) | `--control-border` ≥ 3 |
-| `--acc` als Fläche gegen Hintergrund | 2,93 | `--primary` ≥ 3 gegen Hintergrund und Karte |
+Vor R1 erreichten `--acc` als Textfarbe (2,6–3,2 : 1), Weiß auf `--acc` (3,15), `--success` als Text (3,68), `--line` als Rahmen von Eingaben (1,39) und `--acc` als Fläche (2,93) die Mindestwerte nicht. Seitdem gelten die Vierer-Rollen (`--primary-ink`, `--primary-foreground`, `--success-ink`, `--control-border`, Kapitel 4.1) und die Prüfung in Kapitel 4.4.
 
 ### 15.2 Umschaltung
 
 - `<html data-theme="studio|puls|klar" data-mode="light|dark">`. In der App ist `data-mode` immer der **aufgelöste** Modus: Das Startskript löst „auto“ über `matchMedia` auf und hängt einen `change`-Listener an. `tokens.css` kennt zusätzlich `data-mode="auto"` mit `prefers-color-scheme` (Musterbuch und Rückfall ohne JS).
-- Tailwind: `@custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));`. Die 14 `dark:`-Klassen in `components/ui` bleiben unverändert.
+- Tailwind: `@custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));`. Die `dark:`-Klassen in `components/ui` (shadcn) bleiben unverändert.
 - `color-scheme` je Modus ist Pflicht (native Datumsfelder, Scrollbalken, Farbwähler).
 - Beim Wechsel `data-theme-switching` für einen Frame (keine Übergänge).
-- Ebenen: `@layer theme, tokens, base, components, utilities;` Die Nutzerfarben stehen ohne Ebene in `<style id="tl-user-colors">` und gewinnen dadurch.
-- **Tokens werden erzeugt** (G): `web/scripts/tokens.mjs` (Inhalt wie `gen/generate.mjs`) schreibt den Token-Block in `app.css` bzw. `tokens.css`. Ein Unit-Test prüft, dass die Datei dem Generator entspricht.
+- Ebenen: `@layer theme, tokens, base, components, utilities;` Die Nutzerfarben stehen ohne Ebene in `<style id="tl-colors">` und gewinnen dadurch.
+- **Tokens werden erzeugt** (G): `npm run tokens` (`web/scripts/tokens.mjs` mit den Werten aus `scripts/tokens/themes.mjs`) schreibt `web/src/tokens.css`; nie von Hand ändern. Ein Unit-Test prüft, dass die Datei dem Generator entspricht.
 
 ### 15.3 Kein Flackern, theme-color, iOS
 
 - Ein Inline-Startskript in `app.html` vor `%sveltekit.head%` (< 1 KB) liest `tl-appearance` (in try/catch), setzt `data-theme`/`data-mode`, hängt den gecachten Nutzer-CSS-Text an und setzt `theme-color` aus der Tabelle 4.3. Der Quelltext liegt als Konstante in `lib/appearanceBoot.js`. Ein Test vergleicht ihn mit `app.html` und führt ihn in `node:vm` aus.
 - **Manifest** bleibt statisch (Studio dunkel).
 - **iOS-PWA:** `apple-mobile-web-app-status-bar-style` bleibt `default`, weil es nur beim Start gelesen wird. Ob die Statusleiste bei manuellem „Hell“ unter dunklem System passt, **auf dem Gerät prüfen**.
-- **Capacitor-App:** neues Swift-Plugin `Appearance` (registriert wie `HeartRate`/`Health`). Es setzt `overrideUserInterfaceStyle` (`.light/.dark/.unspecified`) sowie `webView`/`scrollView.backgroundColor` = Hex des Themes. Damit passen Statusleiste, Tastatur, Datums-Räder und `prefers-color-scheme` im WKWebView. Die Wahl wird zusätzlich in `UserDefaults` gesichert und in `viewDidLoad` angewendet. Keine npm-Abhängigkeit.
+- **Capacitor-App:** Swift-Plugin `Appearance` (registriert wie `HeartRate`/`Health`). Es setzt `overrideUserInterfaceStyle` (`.light/.dark/.unspecified`) sowie `webView`/`scrollView.backgroundColor` = Hex des Themes. Damit passen Statusleiste, Tastatur, Datums-Räder und `prefers-color-scheme` im WKWebView. Die Wahl wird zusätzlich in `UserDefaults` gesichert und in `viewDidLoad` angewendet. Keine npm-Abhängigkeit.
 
-### 15.4 Migration der Altnamen
+### 15.4 Altnamen
 
-1. Die Theme-Blöcke ersetzen `:root` + `@media`. **Studio** übernimmt die Rolle des heutigen Aussehens: in R1 mit den Farben aus R0 (Signalorange H 52, neutrales Grau) und den Korrekturen aus 15.1, Archivo und die eckigen Formen folgen in R2. Klar und Puls kommen erst in R4 dazu.
-2. Altnamen zeigen vorübergehend auf neue Tokens: `--bg → --background`, `--ink → --foreground`, `--mute → --muted-foreground`, `--soft → --muted`, `--line → --border` (in Eingaben/Schaltern/Knöpfen auf `--control-border` umstellen), `--acc → --primary` (27 × `color:` → `--primary-ink`), `--sup → --info` (27 × `color:` → `--info-ink`; Fokus → `--ring`), `--c-z2/--c-line → --chart-1`, `--c-warm → --chart-2`, `--on-color →` passendes `--on-*`.
-3. Feste Farben ersetzen: 11 × `#fff` → `--primary-foreground` bzw. `--on-*`; Gruppe A–D `#f4a259/#2a1600` → `--group-*`/`--on-group-*`; `rgba(127,127,127,.35)` → `--border`.
-4. Überschriften: `.sec` (8 Kopien), `h2.ct`, `h3.sec` → `SectionTitle.svelte`; Seitentitel → `PageHeader.svelte`.
-5. Varianten zusammenführen: `Segment.svelte`, `Chip.svelte`, `ChoiceCard.svelte`, ein Schalter (`input.switch` + Zeile `SettingRow.svelte`), `Message.svelte`, `ConfirmSheet.svelte`, `EmptyState.svelte`, `Skeleton.svelte`.
-6. Aufräumen: Altnamen entfernen, sobald kein `var(--acc|--sup|…)` mehr vorkommt (Test mit Verbot).
+Die Namen vor dem Umbau zeigen als Übergang auf die semantischen Tokens (`tokens.css`): `--bg → --background`, `--ink → --foreground`, `--mute → --muted-foreground`, `--soft → --muted`, `--line → --border`, `--disp` (Überschriftenschrift), `--c-line`, `--c-z2`, `--c-warm` (Diagramme). `--acc`, `--sup` und `--on-color` sind entfernt (Test verbietet sie). Gezählt am 18. 12. 2026 in `web/src`: `--mute` 274×, `--line` 109×, `--ink` 91×, `--soft` 70×, `--bg` 23×, `--disp` 13×, `--c-z2` 7×, `--c-line` 4×, `--c-warm` 1×. Neue Stellen nutzen die semantischen Namen; die Altnamen fallen, sobald keine Stelle sie mehr nutzt (eigenes Paket, kein Handlungsbedarf).
+
+Erledigt in R1–R7: feste Farben (`#fff`, Gruppenfarben, `rgba()`) durch Tokens ersetzt, Überschriften über `SectionTitle.svelte` und `PageHeader.svelte`, Varianten zusammengeführt (`Segment`, `Chip`, `ChoiceCard`, `SettingRow`, `Message`, `ConfirmSheet`, `EmptyState`, `Skeleton`).
 
 ### 15.5 Speicherung
 
@@ -1048,101 +1023,40 @@ Jede Seite ist im Musterbuch als 390-px-Mockup vorhanden (die wichtigsten zusät
 
 ### 15.6 Tests
 
-- `themeColor.test.js` neu als Matrix über 6 Kombinationen: `THEME_BG_HEX` = `--background` je Block; `--on-*` ≥ 4,5; `*-ink`/Text ≥ 4,5 auf allen Flächen inkl. der `-soft`-Flächen **aller** Rollen (Kreuzpaare); `--control-border`/`--ring`/`--icon`/`--chart-*` ≥ 3. Die Ausnahme „success hell“ entfällt. Der Svelte-Scan verbietet `color: var(--acc|--primary)`, Hex/`rgba()` in Komponenten-Styles, `prefers-color-scheme` außerhalb von Boot/Tokens und `light-dark()`.
-- Neu: `contrast.test.js` (Referenzwerte), Eigenschaftstest `deriveRoles` (alle Töne × Chroma × Helligkeit × 6, mit allen getönten Flächen), Paletten in allen Rollen, „keine Palettenfarbe erzeugt einen Ähnlich-Hinweis (beide Modi)“, „Standardwahl erzeugt keinen Angepasst-Hinweis“, Normalisierung `tl-appearance`, Boot-Skript im `vm`, `DEVICE_KEYS`.
+- `themeColor.test.js` als Matrix über 6 Kombinationen: `THEME_BG_HEX` = `--background` je Block; `--on-*` ≥ 4,5; `*-ink`/Text ≥ 4,5 auf allen Flächen inkl. der `-soft`-Flächen **aller** Rollen (Kreuzpaare); `--control-border`/`--ring`/`--icon`/`--chart-*` ≥ 3. Keine Ausnahme (früher „success hell“). Der Svelte-Scan verbietet `color: var(--acc|--primary)`, Hex/`rgba()` in Komponenten-Styles, `prefers-color-scheme` außerhalb von Boot/Tokens und `light-dark()`.
+- Dazu `contrast.test.js` (Referenzwerte), Eigenschaftstest `deriveRoles` (alle Töne × Chroma × Helligkeit × 6, mit allen getönten Flächen), Paletten in allen Rollen, „keine Palettenfarbe erzeugt einen Ähnlich-Hinweis (beide Modi)“, „Standardwahl erzeugt keinen Angepasst-Hinweis“, Normalisierung `tl-appearance`, Boot-Skript im `vm`, `DEVICE_KEYS`.
 - Svelte-Scan: Plan-Check, Tipps und Planvorschlag (`PlanCheck`, `CheckItems`, `WhySheet`, `TipCard`, `TipLine`, `SuggestSheet`) enthalten kein `--warning`.
 - E2E `appearance.spec.js`: Theme/Modus wählen und neu laden (`data-*` steht bei `DOMContentLoaded`, `theme-color` passt), `auto` mit Systemwechsel, eigene Farbe nachmessen, Abmelden behält die Darstellung. `ui.spec.js` je Theme für Touch-Ziele (Segment-Felder, Chips und Kalenderzellen eingeschlossen) und horizontalen Scroll.
 
-### 15.7 Konflikte mit CLAUDE.md (dort nach der Umsetzung anpassen)
-
-| Stelle | heute | neu |
-|---|---|---|
-| „dunkel per `prefers-color-scheme`, `dark:`-Variante ebenso“, „kein Umschalter“ | Media Query | `data-mode` (aufgelöst), `@custom-variant` auf das Attribut |
-| „`theme-color` und Manifest = Hex von `--background`“ | 2 statische Metas | eine dynamische Meta; statisch nur Rückfall; Manifest = Studio dunkel |
-| „Tokens über `prefers-color-scheme`, kein `light-dark()`“ | – | Tokens über `data-theme`/`data-mode`; `light-dark()` bleibt verboten |
-| „`--on-color` … außer `--success` hell“ | ein Token + Ausnahme | `--on-*` je Rolle, keine Ausnahme |
-| „Farben über `--success`/`--destructive`, keine Hex-Werte“ | 11 × `#fff` | verschärft, Test verbietet Hex in Komponenten |
-| `--sup` = `--ring` | gekoppelt | getrennt (`--info` wählbar, `--ring` fest) |
-| `DEVICE_KEYS` | ohne Darstellung | + `tl-appearance`, `tl-appearance-css` |
-| iPhone-Plugins `HeartRate`, `Health` | – | + `Appearance` |
-| „Abschnittsüberschriften … tragen ein Icon“ | 13-px-Versalzeile | `SectionTitle.svelte`, 21–25 px, immer mit Icon (Studio Kachel) |
-| Schriften „Inter (400–600) + Barlow Condensed 600/700“ | fest | Inter als 100–900 deklariert, Archivo 800 (Breite 75–125 %) statt Barlow Condensed, `--font-heading`/`--font-display` je Theme |
-| „`ui.spec.js` prüft Touch-Ziele“ | ein Theme | je Theme, inkl. Segment-Labels |
-
 ---
 
-## 16. Umsetzungsreihenfolge (Pakete)
+## 16. Umsetzung (Pakete, erledigt)
 
-Jedes Paket ist ein eigener Branch und PR mit Tests im gleichen Commit. Nach jedem Paket ist die App vollständig nutzbar. **R0 ist erledigt.** Studio weicht damit sichtbar vom heutigen Stand ab; die Änderung kommt deshalb in zwei kleinen Schritten (Farben in R1, Schrift und Formen in R2) statt als ein Bruch.
+Gebaut in eigenen PRs vom 4. bis 6. 12. 2026, je mit Protokoll unter `docs/protokoll/` (`2026-12-04-redesign-r1.md` … `2026-12-06-redesign-r7.md`):
 
-| Paket | Inhalt | Sichtbar für den Nutzer | Tests |
-|---|---|---|---|
-| **R0 Studio-Recherche** (erledigt, 4. 12. 2026) | Vorbild-Studio ausgewertet (Recherche-Notiz nicht im Repo), Studio-Palette, Standardakzent, Schrift und Formen abgeleitet, Konzept 3.2 belegt; 18.2 entschieden (Studio) | – | – |
-| **R1 Token-Fundament** | Generator, Ebenen, Vierer-Rollen, `--control-border`, `--ring` getrennt, Altnamen umgehängt, Hex entfernt, Theme **Studio** mit den Farben aus R0 (Signalorange H 52, Graphit, neutrales Grau), Schrift und Formen noch wie heute | leicht (Orange etwas gelber, Grau statt Braunschwarz, Kontrastkorrekturen) | `themeColor`-Matrix mit Kreuzpaaren, Hex-Verbot, `--warning`-Verbot |
-| **R2 Überschriften + Grundbausteine** | `PageHeader`, `SectionTitle`, `Segment`, `Chip`, `ChoiceCard`, `SettingRow`, `Message`, Knopf-Varianten vereinheitlicht; Studio-Schrift Archivo (statt Barlow Condensed) und Studio-Formen (eckig, Hervorhebungskarte, Tab-Leiste) | **ja: auffälligere Überschriften, neue Studio-Schrift** (Rückmeldung zu Einstellungen) | `whitespace`, `ui.spec` |
-| **R3 Umschaltung + Darstellung** | Startskript, `data-mode`, `theme-color`, `DEVICE_KEYS`, Abschnitt Darstellung (Modus; die Theme-Karten erscheinen mit R4), Swift-Plugin `Appearance` | Moduswahl | Boot im `vm`, `appearance.spec` |
-| **R4 Puls + Klar** (gebaut 6. 12. 2026, Protokoll `docs/protokoll/2026-12-06-redesign-r4.md`) | Token-Blöcke und Formtokens (Zahlen, Kennzahl-Kacheln, Abschnittstitel ohne Kachel), Tab-Leiste/Sheet/Karten-Varianten über Tokens | drei Themes | `ui.spec` je Theme |
-| **R5 Eigene Farben** (gebaut 6. 12. 2026, Protokoll `docs/protokoll/2026-12-06-redesign-r5.md`) | Engine (`lib/color.js`), Farbzeilen, Cache-CSS, Hinweise | Farbwahl | Eigenschaftstest, E2E Nachmessen |
-| **R6 Logo + Name** (gebaut 6. 12. 2026) | Richtung A umsetzen (entschieden), kleine Variante als Favicon 16/32, PNGs, Splash, Manifest; Name „Valo“ mit Wortmarke VALO (Revision Kapitel 2); iOS-AppIcon und Anzeigename der iPhone-App erst in der iOS-Phase (Web zuerst) | neues Icon, neuer Name | Smoke-Test Manifest, `brand.test.js`, `marke.spec.js` |
-| **R7 Querschnitt** (gebaut 6. 12. 2026, Protokoll `docs/protokoll/2026-12-06-redesign-r7.md`) | Skelette, Leerzustände, Offline-Banner, `ConfirmSheet` statt `window.confirm`, `+error.svelte`, Update-Hinweis, Über die App (war seit F3 da) | ruhigere Zustände | E2E je Zustand |
-| **R8 Neue Pakete** | Paket 3/4/5+6, Freunde, Plan aktualisieren, Übungsmedien bauen direkt nach Musterbuch | laufend | je Paket |
+| Paket | Inhalt |
+|---|---|
+| R0 Studio-Recherche (4. 12.) | Vorbild-Studio ausgewertet (Recherche-Notiz nicht im Repo), Studio-Palette, Schrift und Formen abgeleitet |
+| R1 Token-Fundament | Generator, Ebenen, Vierer-Rollen, `--control-border`, `--ring` getrennt, Altnamen umgehängt, Hex entfernt, Studio-Farben |
+| R2 Überschriften und Grundbausteine | `PageHeader`, `SectionTitle`, `Segment`, `Chip`, `ChoiceCard`, `SettingRow`, `Message`, Knöpfe; Archivo und eckige Formen in Studio |
+| R3 Umschaltung und Darstellung | Startskript, `data-mode`, `theme-color`, Moduswahl, Swift-Plugin `Appearance` |
+| R4 Puls und Klar | Token-Blöcke und Formtokens der beiden weiteren Themes |
+| R5 Eigene Farben | Engine `lib/color.js`, Farbzeilen, Cache-CSS, Hinweise |
+| R6 Logo und Name | Bildmarke A, kleine Variante, PNGs, Startbilder, Manifest, Name „Valo“ |
+| R7 Querschnitt | Skelette, Leerzustände, Hinweisleiste, `ConfirmSheet`, `+error.svelte`, Update-Hinweis |
+| R8 Neue Pakete | laufend: jedes Paket baut nach diesem Designsystem (seitdem u. a. Verschlanken, Bedienung B0–D, Tiefe, Stockfotos, Übungskatalog) |
 
 ---
 
 ## 17. Musterbuch
 
-- **Eine Datei**, ohne externe Anfragen: `dist/musterbuch.html`. Sie enthält Schriften (base64), Icons (Lucide-Pfade inline), Logos, `tokens.css`, `base.css`, alle Abschnitte und `theme.js`. Kopfleiste mit Theme, Modus und Farben (gleiche Ableitung wie in der App), Inhaltsverzeichnis, Abschnitte, Gerätrahmen mit Bildschirm exakt 390 px (iPhone 12, Safe Areas 47/34) bzw. 360 px; der Rahmen liegt außen.
-- **Bau:** `node build.mjs` (Lint: Präfixe, keine Hex-Farben, keine externen Ressourcen, keine Text-Glyphen als Icons). Mit `--strict` brechen Hinweise ab. Reihenfolge = `sections.json` = Kapitel 11 und 12: Grundlagen → Navigation → Bedienelemente → Rückmeldungen → Container → Diagramme → Im Studio → Sheets → Plattform → Seiten heute → Seiten geplant (`--plan` zeigt zum Vergleich die Reihenfolge der Arbeitspakete).
-- **Prüfung:** `node check-contrast.mjs` (alle Paare inkl. Kreuzpaare, Paletten-Abstand, keine Angepasst-Hinweise bei Standardwahl) und `node shots.mjs` (Screenshots, horizontaler Scroll bei 360/1280).
-- **Ablage im Repo** (4. 12. 2026): gebaute Datei `design/musterbuch.html`, dazu `design/logo/` und `design/licenses/`; dieses Konzept liegt unter `docs/konzepte/design.md`. Die Quellen des Musterbuchs (`gen/`, `sections/`, `build.mjs`, `check-contrast.mjs`) bleiben wegen der Größe außerhalb des Repos; die Token-Erzeugung liegt seit R1 in `web/scripts/tokens.mjs`.
-- **Arbeitspakete und Präfixe:**
-
-| Abschnitt (id) | Titel | Paket | Präfix | Bausteine |
-|---|---|---|---|---|
-| `intro` | Einleitung & Prinzipien | 0 | `mb-intro-` | Prinzipien (Einhand im Studio, schlechter Empfang, Ausdauer zuerst) · Legende Status heute / Branch / geplant / neu · Lesehilfe: Zustände nebeneinander, Verwendungsort |
-| `logo` | Logo & App-Icon | 0 | `mb-logo-` | Logo / App-Icon: Richtung A entschieden, B/C zum Vergleich (farbig, einfarbig, auf Akzent, App-Icon 1024 px, maskable, iOS-AppIcon, Splash) · Kleine Variante unter 24 px (Favicon 16/32) · Wortmarke „Trainingslog“ (Login-Titel, Manifest name/short_name) |
-| `themes` | Drei Themes | 0 | `mb-themes-` | Theme-Überblick Studio / Puls / Klar × Hell / Dunkel (6 Kombinationen nebeneinander) · Charakter je Theme (Schrift, Form, Radius, Schatten, Bewegung) |
-| `farben` | Farben | 0 | `mb-farben-` | Farb-Tokens (Flächen, Text, Linien, Rollen-Dreier Fläche/Schrift/Text) · Systemfarben je Zustand (Erfolg, Fehler, Warnung, Hinweis, Bestwert Gold, Puls-Zonen unter/in/über) – ersetzt die fehlenden semantischen Tokens · Paletten je Theme und Ableitung „Eigene Farbe“ · Kontrastmatrix live (WCAG 2.2 AA, alle 6 Kombinationen) · theme-color / Manifest-Farben je Theme und Modus |
-| `typo` | Typografie & Überschriften | 0 | `mb-typo-` | Typografie (Inter variabel, Archivo breit, Skala) · Zahlen-Typo (Timer, Uhr, KPI, Kacheln, Pause; tabellarische Ziffern) · Überschriften-System (Seitentitel, Abschnittsüberschrift mit Icon-Kachel, Kartentitel, Label, Überzeile) · Vorher/Nachher: Abschnittsüberschriften der Einstellungen |
-| `raster` | Raster, Form & Bewegung | 0 | `mb-raster-` | Abstände/Raster (max. 760 px, Rand, Abstand zur Tab-Leiste) · Radien je Theme · Schatten/Erhebung · Bewegung (Kurven, Dauern, Druck, Sheet, Pausen-Panel, Toast, Chevron, reduzierte Bewegung) · Fokus-Ring · Safe Areas · Touch/Native-Feeling (Tap-Highlight, Markieren, touch-action) |
-| `icons` | Icons | 0 | `mb-icons-` | Icons (Lucide, Größen 16/20/24/32, Strich, Farbe --icon) · Icon-Bestand (alle genutzten und geplanten Symbole mit Bedeutung) · Art-Kachel KindIcon (Kraft, Ausdauer, groß/klein; geplant: Aktivität außerhalb) |
-| `nav` | Navigation & Seitenrahmen | 0 | `mb-nav-` | Tab-Leiste (aktiv, Unterseite aria-current=true, unter 390 px) · Seitenkopf Tab-Seite (nur Titel, mit Aktion) · Seitenkopf Startseite (Datum, Gruß, Sync-Badge) · Seitenkopf Unterseite (Zurück + Titel + Unterzeile) · Link-Zeile zu Unterseite · Anker-Sprung (#studio, #tipps) · Stepper-/Wizard-Kopf (Schritt n/m) |
-| `buttons` | Knöpfe | 1 | `mb-btn-` | Button (Standard, Primär, Sekundär, Ghost, Gefahr, Gefahr-Kontur, Link, groß, breit; deaktiviert, busy, gedrückt) · Icon-Button (rund 44 px, weich, primär; Budget-Timer) · Sheet-Aktionsliste (Icon + Text, Löschen, Offline-Hinweis) |
-| `eingaben` | Eingabefelder | 1 | `mb-input-` | Texteingabe (Text, Zahl, Fehler, Platzhalter „optional“) · Suchfeld (Treffer, keine Treffer) · Select (nativ) · Datum/Zeit (nativ, color-scheme je Modus) · Textarea · Validierung (Grenzen, erste Prüfung nach „Weiter“) |
-| `auswahl` | Auswahl & Stepper | 1 | `mb-pick-` | Stepper Satz (−/Eingabe/+, Label oben) · NumStepper · Stepper Formular (ein/mehrere Schritte, Grenzen, ungültig) · Dauer-Stepper Timer (−5/−1/+1/+5) · Segment-Steuerung (2/3/4 Felder, abwählbar) · Tabs · Chips (Filter, Mehrfach, Radio, Scheiben mit Sperre) · Radio-Karten · Schalter (Zeile mit Hilfe, deaktiviert) · Schieberegler Schulter 0–10 · Skalen-Raster Anstrengung 1–10 · RIR-Auswahl (0–4+, Versagen, eingeblendet) · Griff (Umsortieren, gegriffen, Tastatur) · Supersatz-Verbinder · Mehrfachauswahl-Marke |
-| `feedback` | Rückmeldungen | 1 | `mb-fb-` | Rückgängig-Hinweis (über Tab-Leiste, Savebar, Pausen-Panel, offenes Sheet) · OkText · Inline-Meldungen (Status, Fehler, Feldfehler, OK, Notiz) · Speicherstatus (Speichert … / Gespeichert / Nicht gespeichert) · Warnbox · Hinweiszeile Steigerung/Rückstufung · Tipp-Karte (5 Kategorien, kompakt) · Tipp-Zeile · Hinweisliste Plan-Check · Badge (Sync, Serie, Heute geplant, noch nicht hochgeladen, Entwurf, Eigene, Vorschlag, weglassbar, pausiert) · Tooltip/Popover |
-| `zustaende` | Zustände | 1 | `mb-zst-` | Leerzustand-Muster (klein in Karte, groß als Seite) · Ladeskelette (Liste, Kacheln, Diagramm, Karte, Sheet; ohne Schimmer bei reduzierter Bewegung) · Offline-Banner global (offline, wieder online, Upload läuft, Upload-Fehler mit Wiederholen) · Wartend/Upload · Gesperrt · Fehler beim Laden · Fortschritt (Balken, Punkte, Prozent, unbestimmt) |
-| `karten` | Karten & Listen | 2 | `mb-card-` | Karte (Basis, hervorgehoben, leer, Formular, Liste in Karte) · Abschnitt (Überschrift + Intro + Karte) · Listenzeile Einheit · Listenzeile Routine · Listenzeile Start-Routine · Listenzeile Wochentag · Listenzeile Übung (Eigene, Meiden/klären) · Listenzeile Körpereintrag · Einstellungszeile (Schalter, Gerätestatus) · Aufklapp-Bereich (Standard, Info, Snippet, trail) · Banner in der Seite (Entwurf, Konflikt) · Sticky-Speicherleiste · Methoden-Liste „Wie wird gerechnet?“ · Quellenzeile · Avatar/Initialen · Gefahrenzone-Abschnitt |
-| `daten` | Kennzahlen & Tabellen | 2 | `mb-data-` | Kennzahl-Kachel (Icon, Zahl, Soll, Balken/Punkte, klickbar, leer) · Wochenkalender Mo–So · Fakten-Zeile · Tabelle (scrollbar, wartende Zeilen) · Volumentabelle (aufklappbar) · Energie-Karte (kcal-Bereich, Quelle „aus Puls“, Methodenwahl) |
-| `charts` | Diagramme | 2 | `mb-chart-` | Liniendiagramm (Raster, Ø-Linie, Ziellinie, Endwert, Fadenkreuz, Tooltip, wartend) · Wochen-Säulen (gestapelt, Soll-Treppe, WHO-150-Linie, Legende) · Timer-Ring (läuft, pausiert, Zone 2) · Scheiben-Stapel · Diagrammfarben (wählbar, Strichart) · Zeitraum-Umschalter Woche/Monat/Jahr · Trainingskalender (Monatsraster, Jahres-Heatmap) · Belastungskurve akut/chronisch · Körperkarte Muskelgruppen + Erholung (vorn/hinten, Legende, Liste) · Zwischenziele (Meilenstein-Linie) · Meilensteine/Abzeichen (gesperrt, erreicht, Feier) · Wdh-Rekorde (Tabelle je Gewicht) · Serie pausieren (Badge, Sheet) |
-| `studio` | Im Studio | 2 | `mb-studio-` | Einheit-Kopfleiste (Puls mit Zonenfarbe, Uhr, Fortschrittslinie, kompakt) · Schrittnavigation Einheit (Zurück / Übersicht / Weiter, Wischen) · Schrittkarte · Übungskarte · „Letztes Mal“-Zeile · Eingabe je Erfassungsart · Scheiben-Knopf · Satzraster · Aufwärm-Zeile · Drop-Satz-Knopf · Checklisten-Item · Cardio-Timerkarte · Pausen-Panel · Abschluss · Zusammenfassung · Live-Bestwert / Ton / Haptik · Bild-/Medien-Container und Übungsmedien (Medienfläche, Lizenzzeile, Geräte-Piktogramme, Platzhalter) |
-| `sheets-einheit` | Sheets in der Einheit | 2 | `mb-sheetx-` | Übersicht (Einheit) · Training (Uhr-Menü, beenden, verwerfen) · Verlauf und Notiz · Satz ändern · Drop-Satz · Scheiben · Picker: Gerät besetzt? / Übung tauschen / Übungen hinzufügen / Auswahl · Übungshilfe · Wenig Zeit? |
-| `sheets-plan` | Sheets & Dialoge | 1 | `mb-sheet-` | Basis-Sheet (Griff, Titel, Schließen-X, 88 dvh, ab 640 px schwebend, Ziehen) · Bestätigungsdialog (Standard, destruktiv, mit Liste; ersetzt window.confirm) · Wochentag · Routine-Menü / Umbenennen / Neue Routine · Wochenplan anpassen? · Plan vorschlagen (3 Schritte) · Warum? · Sätze je Gruppe / Alle Hinweise · Optionen zum Tipp · Editor-Sheets (Routine-Menü, Block, Cardio, Übung, Block hinzufügen) · Übung bearbeiten / Neue Übung · Einschränkung · Satz (Bearbeiten) · Körpereintrag / Größe und Ziel · Einheit löschen? / Trotzdem abmelden? |
-| `darstellung` | Darstellung (Theme-Einstellungen) | 0 | `mb-darst-` | Theme-Auswahl mit Vorschaukarten · Modus Automatisch / Hell / Dunkel · Farbwähler (Palette, Eigene Farbe, Kontrast-Badge, Nachregel-Hinweis, Zurücksetzen, Live-Vorschau) · App-Icon: eines für alle Themes (entschieden, keine Icon-Wahl) |
-| `plattform` | Plattform | 0 | `mb-platt-` | PWA-Manifest, Statusleiste, Startbild je Theme · Installationsanleitung iOS (3 Schritte) · Mitteilungen (Pause, Timer, Erinnerung, Upload, Wochenrückblick, Test) · iOS-Systemdialoge (Erklärung davor) · Update-Hinweis PWA (neu laden, Was ist neu) · Studio-Erkennung (Hinweis, Ortsfreigabe-Erklärung) · Live-Aktivität / Dynamic Island |
-| `p-login` | Seite: Login | 0 | `mb-plogin-` | Seite Login (Wortmarke, E-Mail, Passwort, Anmelden) · Login-Zustände (lädt, falsches Passwort, offline, Sitzung abgelaufen) |
-| `p-start` | Seite: Start | 2 | `mb-pstart-` | Seite Start (Kopf + Sync, laufende Einheit, Diese Woche, Körper, Heute-Karte, Tipp, Weitere Routinen, Letzte Einheiten; neues Konto, offline, gesperrt) |
-| `p-einheit` | Seite: Einheit | 2 | `mb-prun-` | Seite Einheit (Schritt läuft, Pause aktiv, pausiert, Cardio-Timer, Checkliste, Abschluss, Zusammenfassung, mit/ohne Gurt, gekürzt) |
-| `p-einheiten` | Seite: Einheiten | 1 | `mb-plist-` | Seite Einheiten (Nachtragen, Monatsgruppen, wartend, offline nur Outbox, leer, laden) |
-| `p-bearbeiten` | Seite: Einheit bearbeiten / nachtragen | 1 | `mb-pbearb-` | Seite Einheit bearbeiten / nachtragen (?id, ?pending, ?neu Schritt 1 + 2, Ladefehler, geändert, speichert, Validierung) |
-| `p-koerper` | Seite: Körper | 2 | `mb-pbody-` | Seite Körper (Eintragen, Kacheln, Verlauf mit Zeitraum, Einträge, CSV, Methode; leer, ein Eintrag, Ziel erreicht) |
-| `p-auswertung` | Seite: Auswertung | 2 | `mb-pstats-` | Seite Auswertung (Woche, Übung, Schulter, Export; laden, offline, leer) mit Paket 3 (Monat/Jahr, Kalender, Belastung, Muskelkarte, Meilensteine) |
-| `p-einstellungen` | Seite: Einstellungen | 0 | `mb-pset-` | Seite Einstellungen (Training, Körperprofil, Trainingsprofil, Puls, Apple Health, Im Studio, Tipps, Benachrichtigungen, neu: Darstellung und Konto; Web/App, gesperrt) |
-| `p-training` | Seite: Trainingsprofil | 1 | `mb-ptrain-` | Seite Trainingsprofil (Karten mit „Warum fragen wir das?“, Einschränkungen, Speicherleiste; ungespeichert, offline, Fehler, leer) |
-| `p-plan` | Seite: Routinen & Wochenplan | 1 | `mb-pplan-` | Seite Routinen & Wochenplan (Woche + Soll, Plan-Check, Plan vorschlagen, Routinen sortierbar, Neue Routine, Übungen verwalten) |
-| `p-editor` | Seite: Routineneditor | 1 | `mb-pedit-` | Editor-Kopf (Name als Eingabe, Meta, Mehr, Fehlerzeile, Sätze-je-Gruppe-Knopf) · Seite Routineneditor (Entwurf-Banner, leere Routine mit Kacheln, Blockkarten, + Block, Speicherleiste; nicht gefunden, Feldfehler, offline) |
-| `p-uebungen` | Seite: Übungen | 1 | `mb-pex-` | Seite Übungen (Eigene Übungen, Neue Übung, Katalog mit Suche und Filter, keine Treffer) |
-| `p-onboarding` | Seite: Onboarding | 0 | `mb-ponb-` | Onboarding (Willkommen, Theme/Modus wählen, Mitteilungen erklären, Installationshinweis, Standardplan übernommen, Trainingsprofil optional) |
-| `p-konto` | Seiten: Konto & Freunde | 0 | `mb-pacct-` | Kontobereich (E-Mail, Konto, Sicherheit) · Einladung mit Code (anzeigen, kopieren, teilen, eingeben) · Registrierung · Passwort ändern / vergessen (Mail gesendet, Link ungültig) · Konto löschen (Sicherheitsfrage, Passwort, endgültig) · Datenschutzseite (Langtext) · Zustimmung beim ersten Login · Datenexport JSON (Fortschritt, Download) · Ende-zu-Ende-Verschlüsselung (Passphrase mit Stärke, Wiederherstellungscode, Entsperren, falsche Passphrase, gesperrte Felder) |
-| `p-system` | Seiten: Fehler & Über die App | 0 | `mb-psys-` | Fehlerseite (404, unerwarteter Fehler, offline nicht gecacht) · Über die App (Version, Lizenzen OFL/ISC, Quellen, Datenschutz-Link) |
-| `p-planupdate` | Seite: Plan aktualisieren | 1 | `mb-pupd-` | Vergleichsansicht Routine bestehend ↔ Vorschlag (Diff-Zeilen hinzu/weg/geändert, Häkchen je Änderung, alle/keine) · Frage-Karte mit Antwort-Chips · Ergebnis + Rückgängig |
-| `p-paket4` | Seiten: Körper & Ausdauer (Paket 4) | 1 | `mb-pbody4-` | Aktivität außerhalb des Studios (Formular, Listeneintrag mit Typ-Icon) · Puls-Import (Datei/Health, Fortschritt, Ergebnis, Fehler) · Weitere Messwerte (dynamische Felder) · Fortschrittsfotos (Raster, Vergleich mit Schieber, Upload-Fortschritt, Platzhalter, Löschen, Datenschutzhinweis) |
-| `p-extras` | Seiten: Extras (Paket 5+6) | 0 | `mb-pext-` | Chat/Claude-Abfrage (Eingabe, Blasen, Streaming, Datenbezug, Fehler, Datenschutz, Vorschlagschips) · Ernährung (Tagesübersicht, Eintrag, Ring/Balken) · Teilen (Teilen-Sheet, Teilkarte Einheit/Rekord) · Programmgenerator (mehrstufiger Assistent) · Schlaf (Eintrag, Wochenbalken) |
-
+`design/musterbuch.html` (eine Datei ohne externe Anfragen, mit Theme-, Modus- und Farbwahl, Gerätrahmen 390/360 px) zeigt den **Planungsstand vom 4. 12. 2026**: alle Bausteine und Seiten wie damals geplant, mit Logo-Richtungen B und C zum Vergleich und der alten Wortmarke. Es wird nicht mehr gepflegt; wo es von der App abweicht, gilt die App und dieses Dokument. Die Quellen (`gen/`, `sections/`, `build.mjs`, `check-contrast.mjs`) liegen nicht im Repo; die Token-Erzeugung liegt seit R1 in `web/scripts/tokens.mjs`. Logo-Dateien und Lizenzen: `design/logo/`, `design/licenses/` ([`design/README.md`](../../design/README.md)).
 
 ---
 
-## 18. Entscheidungen für den Nutzer
+## 18. Entscheidungen des Nutzers
+
+Die Grundsatzentscheidungen zum Designsystem; spätere Einzelentscheidungen stehen im jeweiligen Konzept bzw. Protokoll.
 
 1. Logo-Richtung: **entschieden am 4. 12. 2026: A „Hantel-Puls“**, dazu die kleine Variante unter 24 px (2.1).
 2. Standard-Theme: **entschieden am 4. 12. 2026: Studio** für alle; Puls und Klar als Wahl unter Darstellung. Studio ist deutlich kräftiger als der heutige Stand (breite Versalschrift, eckig); wer es ruhiger will, nimmt Klar.
@@ -1150,3 +1064,7 @@ Jedes Paket ist ein eigener Branch und PR mit Tests im gleichen Commit. Nach jed
 4. Farben: **entschieden am 4. 12. 2026: je Theme merken** (G, 5.1, 15.5).
 5. Alternative App-Icons je Theme in der iPhone-App: **entschieden am 4. 12. 2026: nein.** Ein App-Icon für alle Themes, kein `setAlternateIconName` (2.2).
 6. Name: **entschieden am 6. 12. 2026: Valo** (Revision von „Name bleibt Trainingslog“, Kapitel 2).
+7. Fotos von Menschen: **entschieden am 18. 12. 2026: ja, wo genug Platz ist** (Revision von „keine Fotos“, 3.2; `fotos.md`).
+8. Tiefe, Eingang und Scrollen: **entschieden am 18. 12. 2026: Tiefe 3, Eingang B, Scrollen 3** (Kapitel 10, `animationen.md` 17).
+9. Countdown, Funken und Konfetti: **entschieden am 18. 12. 2026** (Kapitel 10, `animationen.md` 18).
+10. Tonlage der Texte: **entschieden am 18. 12. 2026: vier Tonlagen je Stelle** (`wording.md`).
