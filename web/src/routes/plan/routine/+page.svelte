@@ -678,7 +678,7 @@
 			</label>
 			<label class="fld">
 				<span class="lbl">Hinweis</span>
-				<textarea rows="2" maxlength="300" placeholder="z. B. Sitzhöhe 4" value={b.hint} aria-invalid={!!errs[`blocks.${bi}.hint`]} oninput={(e) => setBlock(bi, { hint: e.currentTarget.value })}></textarea>
+				<textarea rows="2" maxlength="300" placeholder="z.&nbsp;B. Sitzhöhe 4" value={b.hint} aria-invalid={!!errs[`blocks.${bi}.hint`]} oninput={(e) => setBlock(bi, { hint: e.currentTarget.value })}></textarea>
 			</label>
 			<label class="switchrow">
 				<span><b>In der Einheit weglassbar</b><small>{b.optional ? 'Lässt sich in der Einheit überspringen' : 'Gehört immer dazu'}</small></span>
@@ -713,7 +713,10 @@
 		history={pastEntries}
 		onnav={toHistory}
 		onalign={(n) => align(itemSel.bi, itemSel.ii, n)}
-		onhelp={(ex) => (help = ex)}
+		onhelp={(ex) => {
+			itemSel = null;
+			help = ex;
+		}}
 		onmove={moveItemBy}
 		onremove={removeItem}
 		onclose={() => (itemSel = null)}

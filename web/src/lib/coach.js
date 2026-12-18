@@ -53,15 +53,15 @@ export const NOTE_MAX = 200;
 // source: Quellennummern aus dem Trainer-Bericht, 'regel' (bisherige Regel der App) oder 'G' (Gestaltungsentscheidung)
 export const STRESS_TAGS = [
 	{ key: 'abd_er', label: 'Arm seitlich angehoben und außenrotiert („High-Five“)', short: 'Abspreizen mit Außenrotation', source: [45, 46] },
-	{ key: 'overhead', label: 'Arm über Schulterhöhe (über 90°), z. B. Latzug', short: 'Arm über Schulterhöhe', source: [51] },
+	{ key: 'overhead', label: 'Arm über Schulterhöhe (über 90°), z.\u00a0B. Latzug', short: 'Arm über Schulterhöhe', source: [51] },
 	{ key: 'overhead_press', label: 'Drücken über Kopf', short: 'Drücken über Kopf', source: 'regel' },
 	{ key: 'behind_neck', label: 'Hinter dem Nacken (Drücken, Latzug)', short: 'Hinter dem Nacken', source: [45] },
 	{ key: 'wide_press', label: 'Breiter Griff beim Drücken (über 1,5 × Schulterbreite)', short: 'Breites Drücken', source: [48] },
-	{ key: 'deep_chest_stretch', label: 'Tiefe Dehnung der Brust (z. B. Butterfly weit geöffnet)', short: 'Tiefe Brustdehnung', source: 'regel' },
+	{ key: 'deep_chest_stretch', label: 'Tiefe Dehnung der Brust (z.\u00a0B. Butterfly weit geöffnet)', short: 'Tiefe Brustdehnung', source: 'regel' },
 	{ key: 'dips', label: 'Dips, Stütz am Barren', short: 'Dips', source: 'regel' },
 	// [53] gilt nur im Osteoporose-Kontext; wirkt nur über eine Rücken-Einschränkung (AREAS.ruecken.ask)
 	// `plain`/`why` (L-S10): Alltagswort im Formular „Neue Übung“, Beleg und Osteoporose-Hinweis hinter dem Info-Knopf
-	{ key: 'loaded_flexion', label: 'Rumpfbeugen unter Last (Beleg nur bei Osteoporose)', short: 'Rumpfbeugen unter Last', plain: 'Rumpf unter Last beugen (z. B. Crunch mit Gewicht)', why: 'Der Beleg dazu gilt nur bei Osteoporose (Quelle 53). Die App beachtet es nur, wenn du im Trainingsprofil eine Rücken-Einschränkung angibst.', source: [53] },
+	{ key: 'loaded_flexion', label: 'Rumpfbeugen unter Last (Beleg nur bei Osteoporose)', short: 'Rumpfbeugen unter Last', plain: 'Rumpf unter Last beugen (z.\u00a0B. Crunch mit Gewicht)', why: 'Der Beleg dazu gilt nur bei Osteoporose (Quelle 53). Die App beachtet es nur, wenn du im Trainingsprofil eine Rücken-Einschränkung angibst.', source: [53] },
 	{ key: 'hand_support', label: 'Stütz auf Händen oder Unterarmen', short: 'Stütz auf Händen', source: 'G' },
 	{ key: 'axial_load', label: 'Last auf der Wirbelsäule (Hantel auf den Schultern)', short: 'Last auf der Wirbelsäule', source: 'G' },
 	{ key: 'deep_knee', label: 'Tiefe Kniebeugung unter Last', short: 'Tiefe Kniebeugung', source: 'G' },

@@ -127,7 +127,7 @@
 			</div>
 			<Disclosure summary="Notiz (optional)" open={!!value?.note}>
 				<label class="fld note">Notiz
-					<textarea rows="2" maxlength={NOTE_MAX} bind:value={note} placeholder="z. B. was das Behandlungsteam gesagt hat"></textarea>
+					<textarea rows="2" maxlength={NOTE_MAX} bind:value={note} placeholder="z.&nbsp;B. was das Behandlungsteam gesagt hat"></textarea>
 				</label>
 			</Disclosure>
 			{:else}

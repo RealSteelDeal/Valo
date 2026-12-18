@@ -36,7 +36,7 @@ test('Kopf bleibt beim letzten gültigen Stand; Supersatz angleichen mit Rückg�
 	await expect(row(page, 'Latzug')).toContainText('2 ×');
 });
 
-test('Zuletzt und Bestwert im Sheet; „Dein Verlauf“ und zurück ohne verlorene Änderung', async ({ page }) => {
+test('Letztes Mal und Bestwert im Sheet; „Dein Verlauf“ und zurück ohne verlorene Änderung', async ({ page }) => {
 	const p = { ...presetRoutines(), ...presetSessions([
 		{ started: '2026-12-01T09:00:00Z', sets: [{ key: 'bp', kg: 70, reps: 8 }] },
 		{ started: '2026-12-12T09:00:00Z', sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'bp', kg: 60, reps: 10 }] }
@@ -49,7 +49,7 @@ test('Zuletzt und Bestwert im Sheet; „Dein Verlauf“ und zurück ohne verlore
 	await page.getByLabel('Name der Routine').fill('Kraft umgebaut');
 	await row(page, 'Beinpresse').click();
 	const s = sheet(page, 'Beinpresse');
-	await expect(s.getByTestId('ex-last')).toContainText('Zuletzt: 60 kg × 12 am 12.12. · Bestwert 70 kg × 8');
+	await expect(s.getByTestId('ex-last')).toContainText('Letztes Mal: 60 kg × 12 am 12.12. · Bestwert 70 kg × 8');
 	await s.getByRole('link', { name: 'Dein Verlauf: Beinpresse' }).click();
 	await expect(page).toHaveURL(/\/verlauf\?tab=uebung&u=bp$/);
 	await page.goBack();

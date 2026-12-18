@@ -681,7 +681,7 @@
 					<Segment options={SEX} value={prof.sex || ''} label="Geschlecht" onchange={(v) => { prof.sex = v; profChanged(); }} />
 				</div>
 				<div class="pgrid">
-					<label>Geburtsjahr <input id="birth-year" inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} onblur={() => profBlur('birth_year')} aria-invalid={!!showErr('birth_year')} placeholder="z. B. 1985" />{#if showErr('birth_year')}<small class="perr">{profErr.birth_year}</small>{/if}</label>
+					<label>Geburtsjahr <input id="birth-year" inputmode="numeric" bind:value={prof.birth_year} oninput={() => profChanged()} onblur={() => profBlur('birth_year')} aria-invalid={!!showErr('birth_year')} placeholder="z.&nbsp;B. 1985" />{#if showErr('birth_year')}<small class="perr">{profErr.birth_year}</small>{/if}</label>
 					<label>Körperfett (%) <input id="body-fat" inputmode="decimal" bind:value={prof.body_fat_pct} oninput={() => profChanged()} onblur={() => profBlur('body_fat_pct')} aria-invalid={!!showErr('body_fat_pct')} placeholder="optional" />{#if showErr('body_fat_pct')}<small class="perr">{profErr.body_fat_pct}</small>{/if}</label>
 					<label>Größe (cm) <input id="height-cm" inputmode="numeric" bind:value={prof.height_cm} oninput={() => profChanged()} onblur={() => profBlur('height_cm')} aria-invalid={!!showErr('height_cm')} placeholder="optional" />{#if showErr('height_cm')}<small class="perr">{profErr.height_cm}</small>{/if}</label>
 				</div>
@@ -757,7 +757,7 @@
 							{#if live.s}<p class="mute">Während einer laufenden Einheit nicht möglich.</p>
 							{:else if profLocked}<p class="mute">Ruhepuls messen geht erst nach dem Entsperren: Er steht im verschlüsselten Körperprofil.</p>{/if}
 						{:else}
-							<p class="mute">Brustgurt mit Bluetooth (z. B. Polar H10): Puls über die ganze Einheit, auch bei gesperrtem Bildschirm.</p>
+							<p class="mute">Brustgurt mit Bluetooth (z.&nbsp;B. Polar H10): Puls über die ganze Einheit, auch bei gesperrtem Bildschirm.</p>
 							<button class="wide" onclick={findBelt} disabled={scanning}>{scanning ? 'Suche läuft …' : 'Pulsgurt koppeln'}</button>
 							{#if found?.length}
 								<ul class="found">

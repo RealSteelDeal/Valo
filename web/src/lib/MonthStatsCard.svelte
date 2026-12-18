@@ -105,7 +105,7 @@
 		{#if (tick != null && cmpLine) || s.monthAvg != null}
 			<ul class="legend">
 				{#if tick != null && cmpLine}<li><i class="lt"></i><span data-testid="month-compare">{cmpLine}</span></li>{/if}
-				{#if s.monthAvg != null}<li><i class="la"></i>Ø {fmtNum(s.monthAvg, 0)} je Monat</li>{/if}
+				{#if s.monthAvg != null}<li><i class="la"></i>Ø {einheiten(Math.round(s.monthAvg))} je Monat</li>{/if}
 			</ul>
 		{/if}
 	{:else if cmpLine}

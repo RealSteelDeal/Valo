@@ -52,7 +52,7 @@ export function thumbAlt(label, state, note = '') {
 }
 
 /**
- * Übungshilfe aus der Timer-Karte: das in der Einheit gewählte Gerät vorauswählen (gleicher Ordner), sonst das Bild
+ * Anleitung aus der Einheit (Bild am Namen eines Ausdauer-Teils): das gewählte Gerät vorauswählen (gleicher Ordner), sonst das Bild
  * der Übung. → id aus `mediaChoices`
  */
 export function initialChoice(choices, device) {
@@ -64,7 +64,7 @@ export function initialChoice(choices, device) {
 export const isMediaGap = (key) => MEDIA_GAPS.includes(key);
 
 /**
- * Auswahl in der Übungshilfe: das Bild der Übung; bei Cardio-Übungen (Aufwärmen, Ausdauer) zusätzlich je Gerät,
+ * Auswahl in der Anleitung: das Bild der Übung; bei Cardio-Übungen (Aufwärmen, Ausdauer) zusätzlich je Gerät,
  * weil dort erst in der Einheit feststeht, welches Gerät es wird. Gleiche Ordner erscheinen nur einmal.
  * → [{ id, label, dir, fit, note?, item }]
  */

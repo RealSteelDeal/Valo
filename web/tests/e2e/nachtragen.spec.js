@@ -89,7 +89,7 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	expect(s.template).toBe('own_gk');
 	await expect.poll(() => db.set_logs.filter((x) => x.session === s.id).length).toBe(2); // nur Beinpresse, leere weggelassen
 	await expect(page.getByTestId('week-line')).toContainText('Kraft 1/2');
-	await expect(page.getByRole('button', { name: /^Di 1\.: Kraft erledigt/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Di 1 – Dienstag: Kraft erledigt/ })).toBeVisible();
 	// B15: Bearbeiten zeigt das Gewicht mit Komma wie die übrigen Eingaben
 	await page.goto(`/einheiten/bearbeiten?id=${s.id}`);
 	await startEditing(page);

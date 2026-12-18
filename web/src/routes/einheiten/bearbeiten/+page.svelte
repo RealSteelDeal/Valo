@@ -843,7 +843,7 @@
 		<section class="card fields">
 			<h2 class="what tl-card-title">Was hast du gemacht?</h2>
 			<!-- Auswahlkarte im Look von ChoiceCard (E9, koerper-p4.md 3.1.1); ein Link, weil sie in ein eigenes Formular führt -->
-			<a class="tl-choice outside" href="/koerper/aktivitaet?neu&von=einheiten"><Footprints aria-hidden="true" /><span class="tl-choice-body"><b>Sonstige Aktivität</b><small>z. B. Radfahren, Wandern, Schwimmen</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+			<a class="tl-choice outside" href="/koerper/aktivitaet?neu&von=einheiten"><Footprints aria-hidden="true" /><span class="tl-choice-body"><b>Sonstige Aktivität</b><small>z.&nbsp;B. Radfahren, Wandern, Schwimmen</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 			{#if routineList.length}
 			<label>Routine
 				<select bind:value={pick.routineId} onchange={() => { pick.kind = picked?.kind === 'ausdauer' ? 'ausdauer' : pick.kind; pickDefaults(); }}>

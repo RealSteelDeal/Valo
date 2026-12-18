@@ -621,7 +621,7 @@ export const TIPS = [
 			const p = Math.round((100 * far) / rated.length);
 			return {
 				title: 'Mehr Reserve als nötig?',
-				text: `${p} % deiner Sätze endeten mit 4 oder mehr Wdh in Reserve. Für Muskelaufbau eher näher ans Versagen gehen – bis dahin muss es nicht.`,
+				text: `${p} % deiner Sätze endeten mit 4 oder mehr in Reserve. Für Muskelaufbau eher näher ans Versagen gehen – bis dahin muss es nicht.`,
 				data: { lines: [`Letzte 3 Kraft-Einheiten: ${rated.length} Arbeitssätze mit Reserve, davon ${far} mit 4 oder mehr`] }
 			};
 		}

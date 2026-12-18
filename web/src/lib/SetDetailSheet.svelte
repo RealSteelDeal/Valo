@@ -10,6 +10,7 @@
 	import SettingRow from '$lib/SettingRow.svelte';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { setErrors, numIn } from './edit.js';
+	import { RIR_ASK } from './cardline.js';
 
 	/**
 	 * view: { title, name, tracking, unit („kg mit Stange“), step (kg-Schritt) } (bleibt beim Ausblenden stehen),
@@ -88,7 +89,7 @@
 			{#if draft.type === 'drop'}<p class="mute">Gehört zum Arbeitssatz davor und zählt nur zum Volumen.</p>{/if}
 		{/if}
 		{#if !draft.type && t !== 'time'}
-			<RirPicker title="Wdh in Reserve?" label="Wiederholungen in Reserve, {view.title}" rpe={draft.rpe} failure={draft.failure} withFailure={false} onpick={(v) => Object.assign(draft, v)} />
+			<RirPicker title={RIR_ASK} label="Wiederholungen in Reserve, {view.title}" rpe={draft.rpe} failure={draft.failure} withFailure={false} onpick={(v) => Object.assign(draft, v)} />
 		{/if}
 		<button class="primary" onclick={done}>Fertig</button>
 		<button type="button" class="tl-textbtn danger-text" onclick={() => ondelete?.()}><Trash2 aria-hidden="true" />Satz löschen</button>

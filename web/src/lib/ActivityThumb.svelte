@@ -1,19 +1,20 @@
 <script>
-	// Vorschaubild auf der Timer-Karte der Einheit: erstes Bild des gewählten Geräts (Strichzeichnung inline in der
-	// Textfarbe, wie in der Übungshilfe), klein neben dem Titel, damit Timer-Ring und Bedienung im ersten Blick bleiben.
-	// Bis das Bild geladen ist, ohne Netz (noch nicht im Cache) und bei Aktivitäten ohne Bild (draußen) steht das
-	// Piktogramm der Aktivität in der Fläche – wie der Platzhalter der Übungshilfe, ohne Status-Text auf der Karte; der
-	// Hinweis „Bild noch nicht geladen“ steht im Namen der Fläche und groß in der Übungshilfe.
-	// Mit `onopen` ist die Fläche der Hilfe-Knopf der Karte: Sie öffnet die Übungshilfe mit diesem Gerät (großes Bild und
-	// Bildnachweis direkt am Bild, CC BY-SA 3(a)(2)). Als Knopf trägt sie einen Rahmen in --control-border (≥ 3 : 1 wie jedes
-	// Bedienelement) und unten rechts das Info-Symbol des bisherigen Hilfe-Knopfs; die bloße Anzeige (draußen) hat beides
-	// nicht, damit man antippbar und nicht antippbar unterscheidet.
+	// Vorschaubild links am Namen eines Schritts der Einheit (ruhige Einheit, 18. 12. 2026): bei Kraft- und Dehnübungen
+	// (`exercise`) das Bild der Übung, bei Ausdauer das erste Bild des gewählten Geräts; klein (`small`, `deco`) auch in
+	// den Gerät-Kacheln. Strichzeichnung inline in der Textfarbe, wie in der Anleitung. Bis das Bild geladen ist, ohne Netz
+	// (noch nicht im Cache) und bei Aktivitäten ohne Bild (draußen) steht bei Geräten das Piktogramm der Aktivität in der
+	// Fläche, bei Übungen bleibt sie leer; ohne Status-Text, der Hinweis „Bild noch nicht geladen“ steht im Namen der
+	// Fläche und groß in der Anleitung.
+	// Mit `onopen` ist die Fläche ein Knopf: Sie öffnet die Anleitung (ExerciseSheet) mit diesem Gerät bzw. dieser Übung
+	// (großes Bild und Bildnachweis direkt am Bild, CC BY-SA 3(a)(2)). Als Knopf trägt sie einen Rahmen in --control-border
+	// (≥ 3 : 1 wie jedes Bedienelement) und unten rechts das Info-Symbol; die bloße Anzeige (draußen) hat beides nicht,
+	// damit man antippbar und nicht antippbar unterscheidet.
 	import { onMount } from 'svelte';
 	import Info from '@lucide/svelte/icons/info';
 	import { activityThumb, exerciseThumb, thumbAlt, loadSvg, cachedSvg, loadProblem } from './media.js';
 	import ActivityIcon from './ActivityIcon.svelte';
 
-	/** key: Aktivität bzw. mit `exercise` der Key einer Übung; label: ihr Name; help: Name des Knopfs; onopen: öffnet die Hilfe;
+	/** key: Aktivität bzw. mit `exercise` der Key einer Übung; label: ihr Name; help: Name des Knopfs; onopen: öffnet die Anleitung;
 	    deco: nur Schmuck in einem Knopf mit eigenem Namen, small: 32 px */
 	let { key, label, help = '', exercise = false, onopen = null, deco = false, small = false } = $props();
 

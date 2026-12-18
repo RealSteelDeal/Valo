@@ -87,6 +87,38 @@ test('L-E11: Vorbereitung heute weglassen warnt sichtbar, „Doch machen“ nimm
 	await expect(sheet.getByRole('button', { name: 'Aus Routinen entfernen' })).toBeEnabled();
 });
 
+test('Prüfung 18. 12. 2026 (C1): im weglassbaren Block bietet das Menü einer Übung beides – „Heute weglassen“ und „<Block> heute weglassen“', async ({ page }) => {
+	const preset = presetRoutines({ phase: 'b' });
+	const gk = preset.templates.find((t) => t.id === 'own_gk');
+	gk.blocks = gk.blocks.map((b) => (b.id === 'prep' ? { ...b, optional: true } : b));
+	await mockApi(page, { preset });
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Vorbereitung');
+	const first = page.locator('section.step article.it').first();
+	const name = (await first.locator('h3').innerText()).trim();
+	const openMenu = async () => {
+		await first.getByRole('button', { name: `${name}: Mehr` }).click();
+		return page.getByRole('dialog').last();
+	};
+	let menu = await openMenu();
+	await expect(menu.getByRole('button', { name: 'Heute weglassen', exact: true })).toBeVisible();
+	await expect(menu.getByRole('button', { name: /Vorbereitung heute weglassen$/ })).toBeVisible();
+	// ganzer Block: weggelassen mit Warnung (ein Text für Übung, Menü und Block, C7) und „Doch machen“
+	await menu.getByRole('button', { name: /Vorbereitung heute weglassen$/ }).click();
+	await expect(page.locator('section.step .skip.on')).toContainText('Heute weggelassen.');
+	await expect(page.locator('section.step .prepwarn')).toContainText('fällt heute weg');
+	await page.locator('section.step .skip.on').getByRole('button', { name: 'Doch machen' }).click();
+	await expect(first).toBeVisible();
+	// nur die Übung: Rückfrage mit derselben Warnung, die übrigen Übungen bleiben
+	menu = await openMenu();
+	await menu.getByRole('button', { name: 'Heute weglassen', exact: true }).click();
+	await expect(page.getByRole('dialog').last().locator('.prepwarn')).toContainText('fällt heute weg');
+	await page.getByRole('dialog').last().getByRole('button', { name: /heute weglassen$/ }).click();
+	await expect(first).toHaveClass(/dropped/);
+	await expect(page.locator('section.step article.it').nth(1)).not.toHaveClass(/dropped/);
+});
+
 test('L-E39: „Heute ohne Studio“ im Tauschen zeigt nur Übungen für daheim und gilt für die Einheit', async ({ page }) => {
 	await start(page, 'Beinpresse');
 	await cardMenu(page, 'Latzug', /Alternative für Latzug/);

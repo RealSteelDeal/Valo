@@ -29,7 +29,7 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await expect(rows.nth(1)).toContainText('Beinstrecker an der Maschine');
 	await expect(rows.nth(0)).toContainText('Neu für dich');
 	await expect(sug.getByRole('searchbox')).toHaveCount(0);
-	await expect(sug.getByRole('button', { name: 'Details zu Goblet-Squat mit Kurzhantel' })).toBeVisible();
+	await expect(sug.getByRole('button', { name: 'Anleitung: Goblet-Squat mit Kurzhantel' })).toBeVisible();
 	// „Andere Übung suchen“: derselbe Dialog wird zum Katalog, Alternativen zuerst (Art „Kraft“ vorgewählt)
 	await sug.getByRole('button', { name: 'Andere Übung suchen' }).click();
 	// Titel bleibt „Statt Beinpresse“ (eine Sache, ein Name), statt Vorschlägen die Suche
@@ -48,7 +48,7 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 
 	const gs = card(page, 'Goblet-Squat');
 	await expect(gs.locator('.swapped')).toHaveText(/statt Beinpresse/);
-	await expect(gs.locator('.grpnext')).toContainText('Danach gleich Latzug');
+	await expect(page.locator('.then')).toContainText(/Latzug.*\(gleich, ohne Pause\)/); // Supersatz ohne Pause dazwischen (Prüfung 18. 12. 2026, E5)
 	await page.reload();
 	await expect(card(page, 'Goblet-Squat')).toBeVisible();
 

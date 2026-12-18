@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEntries, knownEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData, weekSentence, loadAverage, weekMet, streakFor, streakSpan } from '../../src/lib/stats.js';
+import { buildEntries, knownEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData, loadAverage, weekMet, streakFor, streakSpan } from '../../src/lib/stats.js';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import { weekStreak } from '../../src/lib/records.js';
@@ -394,29 +394,6 @@ test('P4-2: Auswertungs-Daten laden Aktivitäten ohne Notiz; Fehler nur dort lä
 	assert.equal(d2.activities.length, 1, 'letzter Stand bleibt');
 	pb.authStore.clear();
 	localStorage.clear();
-});
-
-test('weekSentence: Kopfsatz der Auswertung aus Soll und Ist, ohne Lob und Ampel (V17 b)', () => {
-	const w = (kraft, kraftSoll, zone2, soll) => ({ kraft, kraftSoll, zone2, soll });
-	assert.equal(weekSentence(w(2, 2, 75, 40)), 'Kraft-Soll erreicht, Ausdauer auch.');
-	assert.equal(weekSentence(w(2, 2, 20, 40)), 'Kraft-Soll erreicht, Ausdauer noch 20\u00a0min offen.');
-	assert.equal(weekSentence(w(1, 2, 40, 40)), 'Ausdauer-Soll erreicht, noch 1×\u00a0Kraft offen.');
-	assert.equal(weekSentence(w(0, 2, 0, 40)), 'Noch offen: 2×\u00a0Kraft und 40\u00a0min Ausdauer.');
-	assert.equal(weekSentence(w(3, 2, 0, 0)), 'Kraft-Soll erreicht.'); // mehr als das Soll: kein Lob, nur erreicht
-	assert.equal(weekSentence(w(1, 3, 0, 0)), 'Noch offen: 2×\u00a0Kraft.');
-	assert.equal(weekSentence(w(0, 0, 19.4, 20)), 'Noch offen: 1\u00a0min Ausdauer.'); // aufgerundet: 0,6\u00a0min sind noch offen
-	// Zuschlag in der Woche (zügig doppelt): Zusatz am offenen Rest, ohne Zuschlag nicht
-	assert.equal(weekSentence({ ...w(2, 2, 20, 40), extra: 10 }), 'Kraft-Soll erreicht, Ausdauer noch 20\u00a0min offen (zügig zählt doppelt).');
-	assert.equal(weekSentence({ ...w(0, 2, 0, 40), extra: 5 }), 'Noch offen: 2×\u00a0Kraft und 40\u00a0min Ausdauer (zügig zählt doppelt).');
-	assert.equal(weekSentence({ ...w(2, 2, 40, 40), extra: 10 }), 'Kraft-Soll erreicht, Ausdauer auch.');
-	assert.equal(weekSentence(w(0, 0, 25, 20)), 'Ausdauer-Soll erreicht.');
-	assert.equal(weekSentence(w(1, 0, 10, 0)), 'Für diese Woche ist kein Soll geplant.');
-	assert.equal(weekSentence(null), '');
-	// aus weekSummary: dieselben Felder
-	const [now] = weekSummary([], { goal: { kraft: 2, zone2: 40 }, weeks: 1 });
-	assert.equal(weekSentence(now), 'Noch offen: 2×\u00a0Kraft und 40\u00a0min Ausdauer.');
-	// keine Wertung über das Soll hinaus und keine Ampelwörter
-	for (const t of [weekSentence(w(5, 2, 200, 40)), weekSentence(w(0, 2, 0, 40))]) assert.doesNotMatch(t, /super|toll|gut|schlecht|rot|grün|!/i);
 });
 
 test('loadAverage: Ø nur über abgeschlossene Wochen mit Anstrengung, Beschriftung aus der echten Anzahl', () => {

@@ -10,18 +10,18 @@ const NB = '\u00a0';
 // Countdown am Ausdauer-Timer ab 5 min (Satzvorrat „Countdown“). Titel ohne Wertung (`neutral`), wenn der Puls über
 // dem Ausdauer-Puls liegt (Regel 4).
 export const COUNTDOWN = {
-	quarter: { titles: ['Gut reingekommen.', 'Erstes Viertel ist durch.', 'Rhythmus gefunden.'], neutral: ['Erstes Viertel ist durch.'], vals: ['Etwa {km}' + NB + 'km bisher. {puls}'], plain: ['Noch {n} Minuten in deinem Tempo.'] },
+	quarter: { titles: ['Gut reingekommen.', 'Erstes Viertel ist durch.', 'Rhythmus gefunden.'], neutral: ['Erstes Viertel ist durch.'], vals: ['Etwa {km}' + NB + 'km bisher. {puls}'], plain: ['Noch {n}\u00a0Minuten in deinem Tempo.'] },
 	mid: {
-		titles: ['Läuft gut.', 'Genau so weiter.', 'Du bleibst dran.', '{m} Minuten geschafft.', 'Gleichmäßig unterwegs.', 'Ruhig und konstant.', 'Schön locker.'],
-		neutral: ['{m} Minuten geschafft.'],
-		vals: ['Noch {n} Minuten. {puls}'],
-		plain: ['Noch {n} Minuten. Schultern locker lassen.', 'Noch {n} Minuten. Ruhig weiteratmen.', 'Noch {n} Minuten. Ganze Sätze gehen noch? Dann passt das Tempo.']
+		titles: ['Läuft gut.', 'Genau so weiter.', 'Du bleibst dran.', '{m}\u00a0Minuten geschafft.', 'Gleichmäßig unterwegs.', 'Ruhig und konstant.', 'Schön locker.'],
+		neutral: ['{m}\u00a0Minuten geschafft.'],
+		vals: ['Noch {n}\u00a0Minuten. {puls}'],
+		plain: ['Noch {n}\u00a0Minuten. Schultern locker lassen.', 'Noch {n}\u00a0Minuten. Ruhig weiteratmen.', 'Noch {n}\u00a0Minuten. Ganze Sätze gehen noch? Dann passt das Tempo.']
 	},
-	half: { titles: ['Halbzeit.', 'Die Hälfte hast du.', 'Halbzeit, läuft bei dir.'], neutral: ['Halbzeit.'], vals: ['Etwa {km}' + NB + 'km in {m} Minuten. Die zweite Hälfte genauso.'], plain: ['Noch {n} Minuten, gleiches Tempo.'] },
-	last: { titles: ['Letztes Viertel.', 'Ab ins letzte Viertel.', 'Das letzte Stück.'], neutral: ['Letztes Viertel.'], vals: ['Noch {n} Minuten. {puls}'], plain: ['Noch {n} Minuten, bleib in deinem Tempo.'] },
-	three: { titles: ['Noch 3 Minuten.', 'Gleich am Ziel.', 'Fast da.'], neutral: ['Noch 3 Minuten.'], vals: ['{puls}'], plain: ['Gleiches Tempo bis zum Schluss.', 'Bleib locker, du bist fast da.', '3 Minuten, so wie bisher.'] },
+	half: { titles: ['Halbzeit.', 'Die Hälfte hast du.', 'Halbzeit, läuft bei dir.'], neutral: ['Halbzeit.'], vals: ['Etwa {km}' + NB + 'km in {m}\u00a0Minuten. Die zweite Hälfte genauso.'], plain: ['Noch {n}\u00a0Minuten, gleiches Tempo.'] },
+	last: { titles: ['Letztes Viertel.', 'Ab ins letzte Viertel.', 'Das letzte Stück.'], neutral: ['Letztes Viertel.'], vals: ['Noch {n}\u00a0Minuten. {puls}'], plain: ['Noch {n}\u00a0Minuten, bleib in deinem Tempo.'] },
+	three: { titles: ['Noch 3\u00a0Minuten.', 'Gleich am Ziel.', 'Fast da.'], neutral: ['Noch 3\u00a0Minuten.'], vals: ['{puls}'], plain: ['Gleiches Tempo bis zum Schluss.', 'Bleib locker, du bist fast da.', '3\u00a0Minuten, so wie bisher.'] },
 	one: { titles: ['Letzte Minute.', 'Noch eine Minute.', 'Die letzte Minute.'], neutral: ['Letzte Minute.'], vals: [], plain: ['Gleich hast du es.', 'Nur noch diese eine.', 'Ruhig zu Ende bringen.'] },
-	done: { titles: ['Ziel geschafft.', 'Geschafft.', 'Alle {t} Minuten gemacht.'], neutral: ['Geschafft.'], vals: ['Etwa {km}' + NB + 'km in {t} Minuten.'], plain: ['Jede Minute ab jetzt kommt dazu.', 'Ausrollen oder weiter, beides passt.'] }
+	done: { titles: ['Ziel geschafft.', 'Geschafft.', 'Alle {t}\u00a0Minuten gemacht.'], neutral: ['Geschafft.'], vals: ['Etwa {km}' + NB + 'km in {t}\u00a0Minuten.'], plain: ['Jede Minute ab jetzt kommt dazu.', 'Ausrollen oder weiter, beides passt.'] }
 };
 // Großes Zeichen der Hinweiskarte (darf ¼ usw. tragen, wird nicht gesprochen)
 const BIG = { quarter: '¼', half: '½', last: '¾', three: '3', one: '1', done: '✓' };
@@ -35,21 +35,21 @@ export const PULS = {
 // Bereich fertig (je Block-Art). Vorbereitung nur, wenn alle Haken gesetzt sind; Dehnen nur ohne weggelassenen Rest
 // (Regel 8: „alles“ nur, wenn nichts weggelassen wurde) – das entscheidet der Aufrufer über `whole`.
 export const BLOCK = {
-	warm: ['{n} Minuten aufgewärmt, jetzt geht es los.', 'Warm bist du, gut gestartet.', 'Aufwärmen erledigt, der Anfang ist gemacht.'],
-	prep: ['Vorbereitung erledigt.', 'Alle {n} Übungen der Vorbereitung gemacht.', 'Vorbereitung komplett, jetzt kann es losgehen.'],
-	kraft: ['{n} Sätze erledigt, starke Arbeit.', '{n} Sätze an {k} Übungen, alles drin.', 'Kraft erledigt, darauf kannst du stolz sein.'],
-	cardio: ['{n} Minuten Ausdauer im Kasten.', '{n} Minuten, die zählen zum Soll.', 'Locker und gleichmäßig, genau so.'],
-	cool: ['{n} Minuten ausgelaufen, gleich hast du es.', 'Cool-down erledigt, gut gemacht.', 'Schön ausgelaufen, fast fertig.'],
-	stretch: ['{n} Dehnungen erledigt.', 'Alles gedehnt, die Einheit ist rund.', 'Fertig gedehnt, gut gemacht.']
+	warm: ['{n}\u00a0Minuten aufgewärmt, jetzt geht es los.', 'Warm bist du, gut gestartet.', 'Aufwärmen erledigt, der Anfang ist gemacht.'],
+	prep: ['Vorbereitung erledigt.', 'Alle {n}\u00a0Übungen der Vorbereitung gemacht.', 'Vorbereitung komplett, jetzt kann es losgehen.'],
+	kraft: ['{n}\u00a0Sätze erledigt, starke Arbeit.', '{n}\u00a0Sätze an {k}\u00a0Übungen, alles drin.', 'Kraft erledigt, darauf kannst du stolz sein.'],
+	cardio: ['{n}\u00a0Minuten Ausdauer im Kasten.', '{n}\u00a0Minuten, die zählen zum Soll.', 'Locker und gleichmäßig, genau so.'],
+	cool: ['{n}\u00a0Minuten ausgelaufen, gleich hast du es.', 'Cool-down erledigt, gut gemacht.', 'Schön ausgelaufen, fast fertig.'],
+	stretch: ['{n}\u00a0Dehnungen erledigt.', 'Alles gedehnt, die Einheit ist rund.', 'Fertig gedehnt, gut gemacht.']
 };
 
 // Einheit fertig, je Lage (Regel 2: erste vor wieder da vor gekürzt vor Bestwert vor normal). Gedämpft: kein Trainer.
 export const SESSION = {
-	first: { titles: ['Deine erste Einheit.', 'Der Anfang ist gemacht.', 'Erste Einheit geschafft.'], lines: ['Ab jetzt hast du Vergleichswerte für {k} Übungen.', '{s} Sätze zum Start.', 'Beim nächsten Mal siehst du, was du heute geschafft hast.'] },
-	back: { titles: ['Schön, dass du zurück bist.', 'Wieder eingestiegen.', 'Zurück im Studio.'], lines: ['Nach {t} Tagen wieder {s} Sätze.', '{t} Tage Pause, jetzt bist du wieder dabei.', 'Der Wiedereinstieg ist geschafft.'] },
-	cut: { titles: ['Kurz, aber gemacht.', 'Zählt genauso.', 'Trotzdem trainiert.'], lines: ['{m} statt {g} Minuten, und trotzdem {s} Sätze.', 'Gekürzt, aber {s} Sätze sind drin.', 'Du hast trainiert, obwohl die Zeit knapp war.'] },
-	record: { titles: ['Neuer Bestwert.', 'Da ist was weitergegangen.', 'Bestwert geknackt.'], lines: ['{x}: {w} Wiederholungen mit {kg}' + NB + 'kg, so viel wie noch nie.', '{x} mit {kg}' + NB + 'kg, neuer Bestwert.', '{x}: {kg}' + NB + 'kg, mehr als je zuvor.'] },
-	normal: { titles: ['Einheit geschafft.', 'Das war richtig gut.', 'Einheit im Kasten.', 'Sauber abgeliefert.'], lines: ['{s} Sätze und {a} Minuten Ausdauer. So baust du auf.', '{s} Sätze, {d} mehr als letztes Mal.', '{s} Sätze, so viele wie letztes Mal.', 'Alles aus dem Plan gemacht.'] }
+	first: { titles: ['Deine erste Einheit.', 'Der Anfang ist gemacht.', 'Erste Einheit geschafft.'], lines: ['Ab jetzt hast du Vergleichswerte für {k}\u00a0Übungen.', '{s}\u00a0Sätze zum Start.', 'Beim nächsten Mal siehst du, was du heute geschafft hast.'] },
+	back: { titles: ['Schön, dass du zurück bist.', 'Wieder eingestiegen.', 'Zurück im Studio.'], lines: ['Nach {t}\u00a0Tagen wieder {s}\u00a0Sätze.', '{t}\u00a0Tage Pause, jetzt bist du wieder dabei.', 'Der Wiedereinstieg ist geschafft.'] },
+	cut: { titles: ['Kurz, aber gemacht.', 'Zählt genauso.', 'Trotzdem trainiert.'], lines: ['{m} statt {g}\u00a0Minuten, und trotzdem {s}\u00a0Sätze.', 'Gekürzt, aber {s}\u00a0Sätze sind drin.', 'Du hast trainiert, obwohl die Zeit knapp war.'] },
+	record: { titles: ['Neuer Bestwert.', 'Da ist was weitergegangen.', 'Bestwert geknackt.'], lines: ['{x}: {w}\u00a0Wiederholungen mit {kg}' + NB + 'kg, so viel wie noch nie.', '{x} mit {kg}' + NB + 'kg, neuer Bestwert.', '{x}: {kg}' + NB + 'kg, mehr als je zuvor.'] },
+	normal: { titles: ['Einheit geschafft.', 'Das war richtig gut.', 'Einheit im Kasten.', 'Sauber abgeliefert.'], lines: ['{s}\u00a0Sätze und {a}\u00a0Minuten Ausdauer. So baust du auf.', '{s}\u00a0Sätze, {d} mehr als letztes Mal.', '{s}\u00a0Sätze, so viele wie letztes Mal.', 'Alles aus dem Plan gemacht.'] }
 };
 
 /** Platzhalter füllen; fehlt ein Wert (null, undefined, ''), gibt es keinen Satz (Regel 3). */
@@ -117,9 +117,16 @@ export function pick(spot, sid, pool, n = 0) {
 const filled = (pool, v) => pool.map((t) => fill(t, v)).filter(Boolean);
 
 /**
- * Hinweis am Ausdauer-Timer: { big, title, sub, plainSub, plain } – `sub` mit Werten (Karte), `plainSub` ohne Werte und
- * ohne Puls (Mitteilung), `plain` Titel und Satz ohne Werte (Ansage; E6, Regel 11). `i`: Nummer für den Vorrat (ohne
- * Wiederholung). v: { n Restminuten, m gelaufene Minuten, t Sollminuten, km, bpm, zone }.
+ * Für Ansage und Mitteilung: geschützte Leerzeichen der Anzeige („12\u00a0Minuten“) wieder als normale (Prüfung
+ * 18. 12. 2026, T4); Sprachausgabe und Mitteilungstexte brauchen sie nicht.
+ */
+export const spoken = (t) => (t == null ? t : String(t).replace(/\u00a0/g, ' '));
+
+/**
+ * Hinweis am Ausdauer-Timer: { big, title, sub, plainTitle, plainSub, plain } – `title`/`sub` mit Werten (Karte),
+ * `plainTitle`/`plainSub` ohne Werte und ohne Puls (Mitteilung), `plain` Titel und Satz ohne Werte (Ansage; E6,
+ * Regel 11); die drei plain-Felder mit normalen Leerzeichen. `i`: Nummer für den Vorrat (ohne Wiederholung).
+ * v: { n Restminuten, m gelaufene Minuten, t Sollminuten, km, bpm, zone }.
  */
 export function countdownHint(spot, { sid, i: idx = 0, ...v }) {
 	const p = COUNTDOWN[spot];
@@ -133,7 +140,7 @@ export function countdownHint(spot, { sid, i: idx = 0, ...v }) {
 	const withVals = filled(p.vals, vals);
 	const sub = withVals.length ? withVals[idx % withVals.length] : plain;
 	const big = spot === 'mid' ? String(v.n) : BIG[spot];
-	return { big, title, sub, plainSub: plain, plain: [title, plain].filter(Boolean).join(' ') };
+	return { big, title, sub, plainTitle: spoken(title), plainSub: spoken(plain), plain: spoken([title, plain].filter(Boolean).join(' ')) };
 }
 
 /** Satz bei „Bereich fertig“ (Block-Art warm|prep|kraft|cardio|cool|stretch); null ohne Vorrat. */

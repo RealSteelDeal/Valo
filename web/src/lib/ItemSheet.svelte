@@ -1,13 +1,13 @@
 <script>
 	// Sheet zu einer Übungszeile im Routineneditor: Sätze, Wdh bzw. Sekunden, Pause, Supersatz und
-	// Aktionen (tauschen, Hilfe, verschieben, entfernen). Werte gehen als Teil-Objekt an onset.
+	// Aktionen (tauschen, Anleitung, verschieben, entfernen). Werte gehen als Teil-Objekt an onset.
 	import BottomSheet from './BottomSheet.svelte';
 	import Stepper from './Stepper.svelte';
 	import { linked } from './routine.js';
 	import { trackingOf } from './exercises.js';
 	import { holder } from './gesture.js';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
-	import CircleHelp from '@lucide/svelte/icons/circle-help';
+	import Info from '@lucide/svelte/icons/info';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import Trash from '@lucide/svelte/icons/trash-2';
@@ -95,7 +95,7 @@
 
 			<div class="acts">
 				<button onclick={() => onreplace?.()}><ArrowLeftRight aria-hidden="true" />Übung tauschen</button>
-				{#if ex}<button onclick={() => onhelp?.(ex)}><CircleHelp aria-hidden="true" />Hilfe ansehen</button>{/if}
+				{#if ex}<button onclick={() => onhelp?.(ex)}><Info aria-hidden="true" />Anleitung</button>{/if}
 				<button onclick={() => onmove?.(-1)} disabled={v.ii === 0}><ArrowUp aria-hidden="true" />Nach oben</button>
 				<button onclick={() => onmove?.(1)} disabled={v.ii === v.block.items.length - 1}><ArrowDown aria-hidden="true" />Nach unten</button>
 				<button class="danger-text" onclick={() => onremove?.()}><Trash aria-hidden="true" />Entfernen</button>

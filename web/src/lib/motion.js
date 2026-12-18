@@ -449,7 +449,7 @@ export function segmentGlow(done, next, { schedule = (f, ms) => setTimeout(f, ms
 	return 2 * SEG_GLOW_MS;
 }
 
-/** B3 d: so lange vor dem Pausenende wechselt das Panel auf „Weiter mit …“ und leuchtet (G). */
+/** B3 d: so lange vor dem Pausenende wechselt das Panel auf --primary und leuchtet (G); die Zeile „Gleich: …“ bleibt. */
 export const REST_END_MS = 600;
 /** D12 b: Timer-Ring leuchtet am Ende grün (G). */
 export const TIMER_GLOW_MS = 1000;

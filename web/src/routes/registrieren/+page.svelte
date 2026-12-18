@@ -36,7 +36,7 @@
 	let askOther = $state(false);
 	let ready = $state(false);
 
-	const errCode = $derived(fail?.field === 'code' ? fail.text : tried && step === 'code' && !normalizeCode(code).ok ? 'Der Code hat 8 Zeichen, z. B. 7KQ4-M2XD.' : '');
+	const errCode = $derived(fail?.field === 'code' ? fail.text : tried && step === 'code' && !normalizeCode(code).ok ? 'Der Code hat 8 Zeichen, z.\u00a0B. 7KQ4-M2XD.' : '');
 	const errMail = $derived(fail?.field === 'email' ? fail.text : tried && step === 'form' && !/^\S+@\S+$/.test(email.trim()) ? 'Bitte eine gültige E-Mail eingeben.' : '');
 	const errPw = $derived(fail?.field === 'password' ? fail.text : tried && step === 'form' && pw.length < PASSWORD_MIN ? `Mindestens ${PASSWORD_MIN} Zeichen.` : '');
 	const errName = $derived(fail?.field === 'name' ? fail.text : name.trim().length > 60 ? 'Höchstens 60 Zeichen.' : '');

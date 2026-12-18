@@ -32,7 +32,7 @@
 	import { monthDoneLine, monthDoneSentence } from './momentLines.js';
 	import { METRICS } from './cardioStats.js';
 	import { cachedCatalog } from './data.js';
-	import { outsideText } from './today.js';
+	import { dayLabel, WEEK_STRIP_LABEL } from './today.js';
 	import ShareSheet from './ShareSheet.svelte';
 	import MonthBars from './MonthBars.svelte';
 	import { fileOutMode } from './fileOut.js';
@@ -285,16 +285,17 @@
 
 		</div><div class="tl-col">
 		{#if wk}
-			<!-- „Woche hakt ab“ (Refresh 8. 12. 2026): derselbe Kalender wie auf Start, der heutige Tag hakt sich ab, darunter zwei Balken -->
-			<section class="card wk" data-testid="week-card" aria-label="Diese Woche">
+			<!-- „Woche hakt ab“ (Refresh 8. 12. 2026): eigene kleine Leiste (nicht die WeekStrip von Start und Plan, ohne Tag-Sheet),
+			     der heutige Tag hakt sich ab, darunter zwei Balken; Namen wie die WeekStrip (`WEEK_STRIP_LABEL`, `dayLabel`) -->
+			<section class="card wk" data-testid="week-card" aria-label={WEEK_STRIP_LABEL}>
 				<div class="wkhead">
 					<span class="tl-eyebrow">Diese Woche</span>
 					{#if showAchievements(progress.get()) && wk.streak && !sum.week}<!-- mit dem Wochen-Satz darunter keine Dublette --><span class="wkstreak"><Flame aria-hidden="true" />{wk.streak}&nbsp;{wk.streak === 1 ? 'Woche' : 'Wochen'}</span>{/if}
 				</div>
 				<ol class="wkdays">
 					{#each wk.days as d, i (i)}
-						<!-- wie der Kalender auf Start (G-W10): Datum, geplant gestrichelt in der Farbe der Art, Ruhetage neutral -->
-						<li class:today={d.today} data-kind={d.kind} data-planned={d.planned || undefined} data-before={d.before ? '' : undefined} aria-label="{d.label ?? DAYS[i]} {d.date ?? ''}.{d.kind ? `: ${d.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}{d.outside ? `, ${outsideText(d.outside)}` : ''}{d.today ? ', heute' : ''}">
+						<!-- Zeichen wie früher der Kalender auf Start (G-W10): Datum, geplant gestrichelt in der Farbe der Art, Ruhetage neutral -->
+						<li class:today={d.today} data-kind={d.kind} data-planned={d.planned || undefined} data-before={d.before ? '' : undefined} aria-label="{dayLabel(d, i)}{d.today ? ', heute' : ''}">
 							<span class="wkd" aria-hidden="true">{DAYS[i]}</span>
 							<span class="wkc" aria-hidden="true" bind:this={dayEls[i]}>{#if d.kind}<Check />{:else}{d.date ?? ''}{/if}{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}</span>
 						</li>

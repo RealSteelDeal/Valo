@@ -105,7 +105,7 @@ export const activityToForm = (a) => ({
 export function validateActivity(form, now = Date.now()) {
 	const err = {};
 	if (!ACTIVITY_TYPES.some((t) => t.key === form.type)) err.type = 'Bitte eine Art wählen.';
-	if (!intensityOf(form.intensity)) err.intensity = 'Bitte eine Intensität wählen.';
+	if (!intensityOf(form.intensity)) err.intensity = 'Bitte eine Anstrengung wählen.';
 	const dur = parseNumber(form.duration_min);
 	if (!Number.isInteger(dur) || dur < 1 || dur > ACTIVITY_LIMIT.minutes) err.duration_min = `Ganze Minuten zwischen 1 und ${ACTIVITY_LIMIT.minutes}.`;
 	const started = form.started ? new Date(form.started).getTime() : NaN;

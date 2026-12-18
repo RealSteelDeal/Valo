@@ -118,7 +118,7 @@ test('Einheit: Zone 2 draußen zeigt die Aktivität statt der Studiogeräte, Dra
 	const step = page.locator('section.step');
 	await expect(step.getByRole('heading', { level: 3 })).toHaveText('Gehen (draußen)');
 	await expect(step.getByText('Laufband mit Steigung', { exact: false })).toHaveCount(0);
-	await expect(step.getByRole('button', { name: /^Hilfe zu/ })).toHaveCount(0);
+	await expect(step.getByRole('button', { name: /^Anleitung:/ })).toHaveCount(0);
 	// Gerät aus der Vorgabe gesetzt: „Aktivität ändern“ im Kopf der Karte statt der Auswahl (E8, 18. 12. 2026); der Name steht im
 	// Kartentitel und nicht ein zweites Mal in der Zeile (Review E8, keine Dublette)
 	await expect(step.locator('.devchange')).toHaveText('Aktivität ändern');
@@ -228,7 +228,7 @@ test('Plan vorschlagen zuhause ohne Gerät: keine Maschinen und Kabel, Ausdauer 
 	const s = await openPlanPreview(page);
 	await expect(s).toContainText('Ausdauer · draußen');
 	await expect(s).toContainText('Kniebeuge');
-	await expect(s.locator('.pp-warn')).toContainText('Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z. B. Latzug (Band) oder Negative Klimmzüge');
+	await expect(s.locator('.pp-warn')).toContainText('Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z.\u00a0B. Latzug (Band) oder Negative Klimmzüge');
 	for (const name of ['Beinpresse', 'Latzug, enger neutraler Griff', 'Rudern am Kabel, neutral', 'Brustpresse']) await expect(s.locator('.pp-itx', { hasText: new RegExp(`^${name} ·`) })).toHaveCount(0);
 });
 

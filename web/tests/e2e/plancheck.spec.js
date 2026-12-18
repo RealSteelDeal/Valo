@@ -120,7 +120,7 @@ test('Picker: Meiden ohne Profil, „klären“ erst nach „Übernehmen“ der 
 	await picker.getByRole('searchbox').or(picker.getByRole('textbox')).first().fill('Latzug am Kabelturm');
 	const flag = picker.locator('.prow', { hasText: 'Latzug am Kabelturm' }).first().locator('.flag');
 	await expect(flag).toHaveText('Mit Behandlungsteam klären: Arm über Schulterhöhe');
-	await expect(flag).toHaveAttribute('title', 'Arm über Schulterhöhe (über 90°), z. B. Latzug – mit Behandlungsteam klären');
+	await expect(flag).toHaveAttribute('title', 'Arm über Schulterhöhe (über 90°), z.\u00a0B. Latzug – mit Behandlungsteam klären');
 	// ganz lesbar, nicht mit Ellipse gekürzt
 	expect(await flag.locator('span').evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis')).toBe(true);
 });

@@ -4,7 +4,7 @@
 	import { onMount, tick } from 'svelte';
 	import { toaster, UNDO_SET_MS } from '$lib/toast.svelte.js';
 	import { net } from '$lib/net.svelte.js';
-	import { sinceText, LIVE_END } from '$lib/words.js';
+	import { sinceText, LIVE_END, WORD_NOT_DONE } from '$lib/words.js';
 	import { liveState, lastInput } from '$lib/liveGate.js';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { goto } from '$app/navigation';
@@ -71,7 +71,7 @@
 	import { readConsent, bAllowed } from '$lib/consent.js';
 	import { failReason } from '$lib/safeSend.js';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
-	import { cardLine, nextSet, lastLabel, lastSetLabel, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
+	import { RIR_ASK, cardLine, nextSet, lastLabel, lastHint, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
 	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions } from '$lib/swap.js';
 	import { homeAvailable } from '$lib/gear.js';
@@ -150,7 +150,7 @@
 	const keepEdit = holder(), keepSwap = holder(), keepMenu = holder(), keepDrop = holder(), keepPlate = holder(), keepMore = holder(), keepPlus = holder();
 	let dropFor = $state(null); // Drop-Satz erfassen/ändern: { it, i (Arbeitssatz), j?, title, name, kg, reps, failure, label, step, edit }
 	let plateFor = $state(null); // Scheiben-Sheet: { it, name, kg, setup }
-	// Übungskarte (Verschlanken N18): ⋯ „Mehr zu …“ (Hilfe, Verlauf und Notiz, Scheiben, Gewichtsschritt) und „+“ am Satzraster
+	// Übungskarte (ruhige Einheit 18. 12. 2026): ⋯ „Mehr zu …“ (Anleitung, Verlauf und Notiz, Scheiben und Gewicht, Aufwärm-/Drop-Satz, Tauschen, Weglassen)
 	let moreFor = $state(null); // Item
 	let blockMore = $state(null); // Block-ID: ⋯ eines Blocks ohne eigene Übung im Titel (Weglassen)
 	let plusFor = $state(null); // { it, opts, warm }
@@ -206,7 +206,7 @@
 			status = n || done ? `${n} von ${st.items.length}` : 'offen';
 		} else status = `${stepMinutes(st)}\u00a0min`;
 		// Minuten eines Kraft-Schritts standen früher unter dem Titel (Nichts streichen): jetzt hier als Unterzeile
-		const sub = [sets.length && !pr.skipped ? `${stepMinutes(st)}\u00a0min` : '', !pr.skipped && off ? `${off} weggelassen` : '', !pr.skipped && left.length ? `${left.map((x) => splitTitle(x.name).main).join(', ')} nicht gemacht` : ''].filter(Boolean).join(' · ');
+		const sub = [sets.length && !pr.skipped ? `${stepMinutes(st)}\u00a0min` : '', !pr.skipped && off ? `${off} weggelassen` : '', !pr.skipped && left.length ? `${left.map((x) => splitTitle(x.name).main).join(', ')} ${WORD_NOT_DONE}` : ''].filter(Boolean).join(' · ');
 		return {
 			id: st.id,
 			title: st.kind === 'check' || st.kind === 'timer' ? titleOf(st) : st.items.map((x) => splitTitle(x.name).main).join(' + '),
@@ -217,7 +217,7 @@
 		};
 	}));
 	let gearFor = $state(null); // Sheet „Gewicht: <Übung>“ (L-Z01)
-	// „zuletzt …“ und ⋯ „Verlauf und Notiz“ öffnen die Übungsseite im Reiter Verlauf (Notiz darin, 18. 12. 2026)
+	// „Letztes Mal …“ und ⋯ „Verlauf und Notiz“ öffnen die Übungsseite im Reiter Verlauf (Notiz darin, 18. 12. 2026)
 	function openHistory(it) {
 		moreFor = null; // keine gestapelten Sheets
 		const ex = exByKey[it.key];
@@ -623,12 +623,8 @@
 		if (!open.length) return live[0]?.id ?? st.items[0]?.id;
 		return open.reduce((a, x) => (setsOf(x).filter(isWork).length < setsOf(a).filter(isWork).length ? x : a)).id;
 	}
-	const nextInGroup = (it) => {
-		const g = items.filter((x) => x.block === it.block && x.group && x.group === it.group);
-		return g[g.indexOf(it) + 1] || null;
-	};
 	const STEP = { kg: DEFAULT_STEP, reps: 1, sec: 5 };
-	// kg-Schritt je Übung: Scheiben bzw. „Kleinster Gewichtsschritt“ aus dem Verlauf-Sheet ($state-Spiegel, wirkt sofort)
+	// kg-Schritt je Übung: Scheiben bzw. „Kleinster Gewichtsschritt“ aus dem Sheet „Gewicht: <Übung>“ (⋯ „Scheiben und Gewicht“; $state-Spiegel, wirkt sofort)
 	// Eigener Schritt bzw. Scheiben gehen vor, sonst der Standardschritt je Gewichtsbezug (L-E06, G)
 	const stepOf = (key) => (setupOf(key) || stepCfg?.[key] ? loadStep(key, { plates: plateCfg, steps: stepCfg }) : defaultStepFor(exByKey[key]));
 	const stepFor = (key, field) => (field === 'kg' ? stepOf(key) : STEP[field]);
@@ -685,13 +681,12 @@
 		: h.big ? `Kleinster Schritt, +${h.pct}\u00a0% – mehr als die empfohlenen 2–10\u00a0%`
 		: `Letztes Mal alle Sätze mit mindestens ${h.threshold}\u00a0Wdh · +${h.pct}\u00a0% (Empfehlung 2–10\u00a0%)`;
 	const hintValue = (h) => (h.type === 'time' ? `${h.seconds}\u00a0s` : h.type === 'reps' ? `${h.reps}\u00a0Wdh` : `${fmtKg(h.kg)}\u00a0kg`);
-	// Übungskarte (Verschlanken N18): genau eine Hinweiszeile, Vorrang in cardLine (Reserve → Steigerung/Rückstufung → Tipp → zuletzt)
+	// Übungskarte (Verschlanken N18): genau eine Hinweiszeile, Vorrang in cardLine (Reserve → Steigerung/Rückstufung → Tipp → Letztes Mal)
 	const tipOn = (it) => !!lineTip && lineTip.itemId === it.id && lineTip.exKey === it.key && !s.rest && stillShown(lineTip.tip, tipsV);
 	const lineOf = (it) => cardLine({ ask: askable(it), hint: hintFor(it), tip: tipOn(it) });
 	const flagOf = (it) => (exByKey[it.key] ? exerciseFlag(exByKey[it.key], coachV) : null);
 	// Nur der nächste Satz in Supersatz-Reihenfolge trägt „antippen“ und den betonten Rahmen
 	const nextUp = $derived(s && cur ? nextSet(cur.items.filter((x) => x.type === 'sets' && !skipped(x.block) && !dropped(x)), (x) => setsOf(x).length) : null);
-	const UNIT = { kg: 'kg', reps: 'Wdh', sec: 's' };
 	const plusOf = (it) => plusOptions({ tracking: it.tracking, warm: s.inputs[it.key] ? warmPlan(it, s.inputs[it.key]) : [], kg: num(s.inputs[it.key]?.kg), work: setsOf(it).length, warmed: warmOf(it).length });
 	function openPlus(it) {
 		const opts = plusOf(it);
@@ -724,7 +719,9 @@
 	}
 	// L-E11: „Heute weglassen“ (nur ohne Arbeitssatz); Vorbereitung zeigt vorher dieselbe Warnung wie am Block
 	const prepItem = (it) => blocks.find((b) => b.id === it.block)?.type === 'check';
-	const prepWarnText = (it) => `${blocks.find((b) => b.id === it.block)?.name || it.name} fällt heute weg. Sie steht in deinem Plan, weil sie dich auf die Übungen vorbereitet – wenn es zeitlich geht, lieber kurz machen.`;
+	// Warnung beim Weglassen der Vorbereitung, ein Text für Übung, Menü und Block (Prüfung 18. 12. 2026, C7)
+	const prepNameOf = (it) => blocks.find((b) => b.id === it.block)?.name || it.name;
+	const prepWarnText = (name) => `${name} fällt heute weg. Sie steht in deinem Plan, weil sie dich auf die Übungen vorbereitet – wenn es zeitlich geht, lieber kurz machen.`;
 	const canDrop = (it) => !dropped(it) && !setsOf(it).some(isWork) && !s.checks[it.id];
 	function dropItem(it) {
 		moreFor = null;
@@ -892,6 +889,17 @@
 	// „Danach“ unter dem Schritt: dasselbe Ziel wie der Übergang (nächster offene, nicht weggelassene Schritt); entfällt,
 	// solange das Pausen-Panel genau diesen Schritt schon als „Gleich: …“ zeigt (keine Dublette)
 	const thenIdx = $derived(s && cur ? nextOpenStep(steps, stepIdx, isDone) : -1);
+	// Supersatz (Prüfung 18. 12. 2026, E5): kommt nach dem nächsten Satz der gezeigten Übung keine Pause, nennt „Danach“
+	// die Übung, die dann ohne Pause dran ist (Reihenfolge wie nextSet), mit dem Buchstaben ihres Reiters
+	const grpThen = $derived.by(() => {
+		if (!s || !cur?.group || solo?.type !== 'sets' || isDone(solo) || s.ended) return null;
+		const live = cur.items.filter((x) => x.type === 'sets' && !dropped(x));
+		const logged = setsOf(solo).length + 1;
+		if (restDue(live, solo, logged, (x) => (x === solo ? logged >= x.sets : isDone(x)))) return null;
+		const n = nextSet(live, (x) => setsOf(x).length + (x === solo ? 1 : 0));
+		const it = n && n.id !== solo.id ? live.find((x) => x.id === n.id) : null;
+		return it ? { it, letter: String.fromCharCode(65 + cur.items.indexOf(it)) } : null;
+	});
 
 	function toggleClock() {
 		const c = s.clock;
@@ -1705,7 +1713,7 @@
 
 	/**
 	 * B3 d (Animationen M2): der Pausenbalken läuft linear über scaleX (Web Animation bis zum Ende, ±15 s startet neu);
-	 * REST_END_MS vor dem Ende wechselt das Panel auf --primary mit „Weiter mit …“ und leuchtet einmal (Moment `pause`).
+	 * REST_END_MS vor dem Ende wechselt das Panel auf --primary (Zeile „Gleich: …“ bleibt) und leuchtet einmal (Moment `pause`).
 	 * Wie Ton und Haptik nur für ein gerade erreichtes Ende (endFresh, sichtbare Seite). Reduziert: Balken springt je
 	 * Takt, Farbe und Text wechseln ohne Leuchten.
 	 */
@@ -1773,7 +1781,7 @@
 			for (const m of hintMarks(total)) {
 				if (!(m.at > 0) || !(rest > m.at)) continue;
 				const h = cdText(it, m, { left: m.at, ran: total - m.at, plain: true });
-				schedulePush('timer', `${timerRef(it)}|h${Math.round(m.at)}`, Date.now() + (rest - m.at) * 1000, { title: h.title, body: h.plainSub, url: '/einheit' });
+				schedulePush('timer', `${timerRef(it)}|h${Math.round(m.at)}`, Date.now() + (rest - m.at) * 1000, { title: h.plainTitle, body: h.plainSub, url: '/einheit' });
 			}
 		});
 	}
@@ -2307,10 +2315,10 @@
 				{/if}
 				<div class="thead" class:withimg={!!solo}>
 					{#if solo?.type === 'sets' && exerciseThumb(solo.key)}
-						<ActivityThumb exercise key={solo.key} label={solo.name} help="Bild zu {solo.name}" onopen={() => openHelp(solo, exByKey[solo.key])} />
+						<ActivityThumb exercise key={solo.key} label={solo.name} help="Anleitung: {solo.name}" onopen={() => openHelp(solo, exByKey[solo.key])} />
 					{:else if solo?.type === 'timer' && soloDev}
 						{@const withImage = !!activityThumb(soloDev)}
-						<ActivityThumb key={soloDev} label={activityLabel(soloDev)} help="Hilfe zu {solo.name}" onopen={withImage || !outdoorItem(solo) ? () => openHelp(solo, exByKey[solo.key], withImage ? soloDev : '') : null} />
+						<ActivityThumb key={soloDev} label={activityLabel(soloDev)} help="Anleitung: {solo.name}" onopen={withImage || !outdoorItem(solo) ? () => openHelp(solo, exByKey[solo.key], withImage ? soloDev : '') : null} />
 					{/if}
 					<h2 id="step-title"><span class="tmain" use:fitLine={{ key: headSplit.main }}>{headSplit.main}</span>{#if headSplit.sub}<span class="sr-only">{headSplit.sep}</span><span class="tsub">{headSplit.sub}</span>{/if}</h2>
 					{#if solo}<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {solo.name}" onclick={() => openMore(solo)}><Ellipsis /></button>
@@ -2342,20 +2350,20 @@
 						{/if}
 					</div>
 					<!-- Vorbereitung weggelassen: sichtbar warnen wie „Wenig Zeit?“ (Nie verstecken; UX-Prüfung E20) -->
-					{#if skipped(cur.blockId) && sb?.type === 'check'}<Message kind="warning" box class="prepwarn" text="{sb.name} fällt heute weg. Sie steht in deinem Plan, weil sie dich auf die Übungen vorbereitet – wenn es zeitlich geht, lieber kurz machen." />{/if}
+					{#if skipped(cur.blockId) && sb?.type === 'check'}<Message kind="warning" box class="prepwarn" text={prepWarnText(sb.name)} />{/if}
 				{/if}
 				{#each skipped(cur.blockId) ? [] : cur.items as it (it.id)}
 					{@const ex = exByKey[it.key]}
 					{@const isSets = it.type === 'sets'}
 					{@const flag = isSets ? flagOf(it) : null}
-					{@const dh = it.type === 'check' && !it.hold && it.reps ? dosedHint(`${it.sets} × ${it.reps}`, it.hint) : { side: false, hint: it.hint }}
+					{@const dSide = it.type === 'check' && !it.hold && !!it.reps && dosedHint(`${it.sets} × ${it.reps}`, it.hint).side}
 					<!-- Supersatz: alle Karten bleiben im Dokument (Eingaben, Rückgängig), sichtbar nur die des gewählten Reiters -->
 					<article class="it" hidden={!!cur.group && it.id !== grpShown(cur)} class:ok={isDone(it)} class:sc={isSets} class:solo={it === solo} class:dropped={dropped(it)} data-g={it.group} data-type={it.type}>
 						<div class="head">
 							<!-- Bild und ⋯ der gezeigten Übung bzw. des Geräts stehen im Titel des Schritts (ruhige Einheit 18. 12. 2026);
 							     auf der Karte nur bei mehreren Übungen eines Schritts (Dehnen, Vorbereitung) -->
 							{#if it !== solo && (isSets || it.type === 'check') && exerciseThumb(it.key)}
-								<ActivityThumb exercise key={it.key} label={it.name} help="Bild zu {it.name}" onopen={() => openHelp(it, ex)} />
+								<ActivityThumb exercise key={it.key} label={it.name} help="Anleitung: {it.name}" onopen={() => openHelp(it, ex)} />
 							{/if}
 							<div class="ttl2">
 								<!-- Einzelübung: der Name steht schon als Titel darüber, auf der Karte nur für Screenreader (E12) -->
@@ -2371,13 +2379,13 @@
 									<!-- mit nächstem Schritt: tauschen, solange noch kein Satz erfasst ist (UX-Prüfung E24) -->
 									{#if flag && flagOpen[it.id]}<div class="tl-bubble flagbub" id="flag-{it.id}"><p>{flag.tone === 'avoid' ? `${flag.text}: steht in deinem Trainingsprofil.` : flag.title}</p>{#if !setsOf(it).length}<button class="tl-textbtn" onclick={() => { flagOpen[it.id] = false; openSwap(it); }}>Alternative wählen</button>{/if}</div>{/if}
 								{:else if it.type === 'check' && (it.hold || it.reps)}
-									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold} s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}${dh.side ? ' je Seite' : ''}`}{#if omitted(it)}{' · '}<b class="omit">nicht gemacht</b>{/if}</p>
+									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold}\u00a0s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}${dSide ? ' je Seite' : ''}`}{#if omitted(it)}{' · '}<b class="omit">{WORD_NOT_DONE}</b>{/if}</p>
 								{:else if omitted(it)}
-									<p class="plan"><b class="omit">nicht gemacht</b></p>
+									<p class="plan"><b class="omit">{WORD_NOT_DONE}</b></p>
 								{/if}
 							</div>
 							{#if it !== solo && isSets}
-								<!-- Hilfe, Verlauf und Notiz, Scheiben, Gewichtsschritt, Wechsel, Weglassen einen Tipp tiefer (N18) -->
+								<!-- Anleitung, Verlauf und Notiz, Scheiben und Gewicht, Wechsel, Weglassen einen Tipp tiefer (N18) -->
 								<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {it.name}" onclick={() => openMore(it)}><Ellipsis /></button>
 							{/if}
 							{#if it.type === 'check' && !dropped(it)}
@@ -2388,34 +2396,40 @@
 						{#if dropped(it)}
 							<!-- L-E11: heute weggelassen, durchgestrichen mit „Doch machen“; Vorbereitung warnt sichtbar (Nie verstecken) -->
 							<div class="skip on dropline"><span>Heute weggelassen.</span><button class="tl-textbtn" onclick={() => undrop(it)} aria-label="Doch machen: {it.name}">Doch machen</button></div>
-							{#if prepItem(it)}<Message kind="warning" box class="prepwarn" text={prepWarnText(it)} />{/if}
+							{#if prepItem(it)}<Message kind="warning" box class="prepwarn" text={prepWarnText(prepNameOf(it))} />{/if}
 						{:else}
 						{#if s.switched?.[it.id] && !isDone(it)}<p class="hint switchline">{switchLine(it)}</p>{/if}
 						{#if isSets}
 							{#if !isDone(it) && s.inputs[it.key]}
 								{@const inp = s.inputs[it.key]}
 								{#if it.tracking === 'time'}
-									<div class="steppers">
-										<div class="row">
-											<button class="st" aria-label="Sekunden {it.name} weniger" onclick={() => step(it, 'sec', -1)}><Minus /></button>
-											<label class="fld"><input inputmode="numeric" bind:value={inp.sec} onchange={persist} aria-label="Sekunden {it.name}" /><span class="unit" aria-hidden="true">{UNIT.sec}</span></label>
-											<button class="st" aria-label="Sekunden {it.name} mehr" onclick={() => step(it, 'sec', 1)}><Plus /></button>
+									<!-- Wie die Kraftkarte (Prüfung 18. 12. 2026, E2): Regler nebeneinander, Beschriftung darunter, Stoppuhr und „+ Gewicht“ wie „+ Satz“ -->
+									<div class="steppers" class:one={!inp.addKg}>
+										<div class="col">
+											<div class="row">
+												<button class="st" aria-label="Sekunden {it.name} weniger" onclick={() => step(it, 'sec', -1)}><Minus /></button>
+												<label class="fld"><input inputmode="numeric" bind:value={inp.sec} onchange={persist} aria-label="Sekunden {it.name}" /></label>
+												<button class="st" aria-label="Sekunden {it.name} mehr" onclick={() => step(it, 'sec', 1)}><Plus /></button>
+											</div>
+											<p class="cap" aria-hidden="true">Sekunden</p>
 										</div>
-										<button class="watch" class:running={!!inp.watch} aria-pressed={!!inp.watch} onclick={() => toggleWatch(it)} aria-label={inp.watch ? `${fmt((now - inp.watch) / 1000)} · Stopp: Stoppuhr ${it.name} stoppen und übernehmen` : `Start: Stoppuhr ${it.name}`}>
+										{#if inp.addKg}
+											<div class="col">
+												<div class="row">
+													<button class="st" aria-label="Zusatzgewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}><Minus /></button>
+													<label class="fld"><input inputmode="decimal" placeholder="0" bind:value={inp.kg} onchange={persist} aria-label="Zusatzgewicht {it.name}" aria-describedby="ll-{it.id}" /></label>
+													<button class="st" aria-label="Zusatzgewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}><Plus /></button>
+												</div>
+												<p class="cap" id="ll-{it.id}">{dropLabel(exByKey[it.key] ?? it, it.tracking)}</p>
+											</div>
+										{/if}
+									</div>
+									<div class="addrow timerow">
+										<button class="addset watch" class:running={!!inp.watch} aria-pressed={!!inp.watch} onclick={() => toggleWatch(it)} aria-label={inp.watch ? `${fmt((now - inp.watch) / 1000)} · Stopp: Stoppuhr ${it.name} stoppen und übernehmen` : `Start: Stoppuhr ${it.name}`}>
 											<Timer aria-hidden="true" />{inp.watch ? `${fmt((now - inp.watch) / 1000)} · Stopp` : 'Start'}
 										</button>
+										{#if !inp.addKg}<button class="addset" onclick={() => addKg(it)}><Plus aria-hidden="true" />Gewicht</button>{/if}
 									</div>
-									{#if inp.addKg}
-										<div class="steppers one">
-											<div class="row">
-												<button class="st" aria-label="Zusatzgewicht {it.name} weniger" onclick={() => step(it, 'kg', -1)}><Minus /></button>
-												<label class="fld"><input inputmode="decimal" placeholder="0" bind:value={inp.kg} onchange={persist} aria-label="Zusatzgewicht {it.name}" /><span class="unit" aria-hidden="true">kg extra</span></label>
-												<button class="st" aria-label="Zusatzgewicht {it.name} mehr" onclick={() => step(it, 'kg', 1)}><Plus /></button>
-											</div>
-										</div>
-									{:else}
-										<button class="addkg" onclick={() => addKg(it)}><Plus aria-hidden="true" />Gewicht</button>
-									{/if}
 								{:else}
 									<!-- Ruhige Karte (18. 12. 2026): Regler nebeneinander, Beschriftung mit Bezug und Einheit darunter (L-E05) -->
 									{@const cap = it.tracking === 'bodyweight' ? '' : dropLabel(exByKey[it.key] ?? it, it.tracking)}
@@ -2487,7 +2501,7 @@
 									<!-- Während der Pause steht die Reserve-Frage im Pausen-Panel (ruhige Karte 18. 12. 2026) -->
 									<span class="rirwait" aria-hidden="true"></span>
 								{:else if line === 'rir'}
-									<RirPicker compact reveal title="Satz {rirAsk.index + 1} · Wdh in Reserve?" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {it.name}" onpick={(v) => pickRir(it, rirAsk.index, v)} />
+									<RirPicker compact reveal title="Satz {rirAsk.index + 1}: {RIR_ASK}" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {it.name}" onpick={(v) => pickRir(it, rirAsk.index, v)} />
 								{:else if line === 'load'}
 									{@const h = hintFor(it)}
 									{@const taken = hintTaken(it, h)}
@@ -2509,8 +2523,8 @@
 								{:else if line === 'tip'}
 									<TipLine compact tip={lineTip.tip} />
 								{:else}
-									{@const ls = lastSetLabel({ sets: (last[it.key] || []).filter(isWork), index: setsOf(it).filter(isWork).length, format: (x) => formatSet(x, it.tracking) })}
-									{@const lt = ls ? '' : lastLabel({ last: last[it.key]?.length ? lastLine(it.key, it.tracking) : '', tracking: it.tracking, plates: !!setupOf(it.key), reps: it.reps })}
+									{@const ls = lastHint({ sets: (last[it.key] || []).filter(isWork), index: setsOf(it).filter(isWork).length, format: (x) => formatSet(x, it.tracking) })}
+									{@const lt = ls ? '' : lastLabel({ tracking: it.tracking, reps: it.reps })}
 									{#if ls}
 										<button class="last" onclick={() => openHistory(it)} aria-label="{ls.lead} {ls.value}: Verlauf und Notiz zu {it.name}">
 											<span class="lt">{ls.lead}{' '}<b>{ls.value}</b></span>
@@ -2526,7 +2540,6 @@
 								{/if}
 							</div>
 							{/if}
-							{#if cur.group && !isDone(it) && nextInGroup(it) && !(rirAsk?.itemId === it.id && !rirInRest)}<p class="grpnext">Danach gleich <b>{splitTitle(nextInGroup(it).name).main}</b>, ohne Pause</p>{/if}
 						{:else if it.type === 'timer'}
 							{#if s.fin.parts?.[it.id]}
 								{@const p = s.fin.parts[it.id]}
@@ -2638,7 +2651,13 @@
 					     ohne Füllung (keine zweite Hauptaktion); ohne Routine stehen darunter zwei solche Flächen -->
 					<button class="addex" onclick={openAdd} aria-haspopup="dialog"><Plus aria-hidden="true" />Übung hinzufügen</button>
 				{/if}
-				{#if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
+				{#if grpThen}
+					<!-- Supersatz ohne Pause dazwischen: „Danach B Latzug (gleich, ohne Pause)“, Tipp wechselt den Reiter (E5) -->
+					<button class="then" onclick={() => (grpView[cur.id] = grpThen.it.id)}>
+						<small>Danach</small>{' '}<b>{grpThen.letter}{' '}{shortName(grpThen.it.name)} (gleich, ohne Pause)</b>
+						<ChevronRight class="tc" aria-hidden="true" />
+					</button>
+				{:else if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
 					{@const nx = steps[thenIdx]}
 					{@const back = thenIdx < stepIdx}
 					<!-- Schmale Zeile „Danach …“ (ruhige Karte 18. 12. 2026); Pause und Dauer stehen in der Übersicht -->
@@ -2718,7 +2737,7 @@
 				{#if s.fin.parts}
 					{#if noneParts.length > 1 && !showNone}
 						<!-- L-E20: mehrere nicht gemachte Teile als eine Zeile; „Doch eintragen“ zeigt sie einzeln -->
-						<p class="nonepart" data-testid="ausdauer-nicht-gemacht"><span>Ausdauer: nicht gemacht</span><button class="tl-textbtn" onclick={() => (showNone = true)} aria-label="Doch eintragen: Ausdauer">Doch eintragen</button></p>
+						<p class="nonepart" data-testid="ausdauer-nicht-gemacht"><span>Ausdauer: {WORD_NOT_DONE}</span><button class="tl-textbtn" onclick={() => (showNone = true)} aria-label="Doch eintragen: Ausdauer">Doch eintragen</button></p>
 					{/if}
 					{#each sections as x (x.id)}
 						{@const id = x.id}
@@ -2729,7 +2748,7 @@
 							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device || !(partMinutes(id) > 0) ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(plannedOnly(id) ? [{ text: 'Minuten prüfen', tone: 'info' }] : []), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan} min?`, tone: 'info' }] : [])]}>
 								{#snippet lead()}<ActivityIcon key={p.device || 'gemischt'} />{/snippet}
 								<!-- Nicht gemacht (0 min) ohne Handlungsaufforderung: gespeichert werden nur Teile mit Minuten (UX-Prüfung E21) -->
-								{#snippet teaser()}{#if !(partMinutes(id) > 0) && !p.device}nicht gemacht{:else}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{/if}{#if plannedOnly(id)}{' '}(geplant, Timer lief nicht){/if}{/snippet}
+								{#snippet teaser()}{#if !(partMinutes(id) > 0) && !p.device}{WORD_NOT_DONE}{:else}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{/if}{#if plannedOnly(id)}{' '}(geplant, Timer lief nicht){/if}{/snippet}
 								<div class="partbody">
 									{#if oq}
 										<div class="overq" data-overq={id}>
@@ -2766,7 +2785,7 @@
 					{/each}
 				{/if}
 				<Disclosure class="notepart" variant="teaser" title="Notiz" icon={NotebookPen} teaser={s.fin.note?.trim() || 'keine'} bind:open={noteOpen}>
-					<label class="notelbl">Notiz zur Einheit <textarea rows="3" maxlength="1000" bind:value={s.fin.note} onchange={persist} placeholder="z. B. Brustpresse links leichtes Ziehen"></textarea></label>
+					<label class="notelbl">Notiz zur Einheit <textarea rows="3" maxlength="1000" bind:value={s.fin.note} onchange={persist} placeholder="z.&nbsp;B. Brustpresse links leichtes Ziehen"></textarea></label>
 				</Disclosure>
 			</div>
 			{#if s.fin.parts}<button class="tl-textbtn addpart" onclick={() => addSection()}><Plus aria-hidden="true" />Weiteres Gerät</button>{/if}
@@ -2790,7 +2809,7 @@
 	{#snippet restRir()}
 		{@const rirIt = rirAsk ? items.find((x) => x.id === rirAsk.itemId) : null}
 		{#if rirIt && askable(rirIt)}
-			<div class="rrir"><RirPicker compact title="Satz {rirAsk.index + 1}: Wie viele hättest du noch geschafft?" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {rirIt.name}" onpick={(v) => pickRir(rirIt, rirAsk.index, v)} /></div>
+			<div class="rrir"><RirPicker compact title="Satz {rirAsk.index + 1}: {RIR_ASK}" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {rirIt.name}" onpick={(v) => pickRir(rirIt, rirAsk.index, v)} /></div>
 		{/if}
 	{/snippet}
 	<div class="rest" data-mode={restMode} class:show={restShown} class:ending={restEnding && restLeft > 0} class:over={restMode === 'over' || restMode === 'done'} bind:this={restPanel} bind:clientHeight={restH} inert={!restShown} aria-hidden={!restShown}>
@@ -2812,9 +2831,9 @@
 				<span class="num"><span class="sr-only">Pause{' '}</span>{restClock(restLeft)}</span>
 				<div class="rb"><span bind:this={rbEl} style:background-color="var(--count-{restStage}-bright)" style:transform="scaleX({s.rest ? Math.min(1, restLeft / s.rest.total) : 0})"></span></div>
 			</div>
-			{#if restMode === 'pre' && restNextName}<p class="rnext">Weiter mit <b>{restNextName}</b></p>
-			<!-- Skizze komplett-07: steht der nächste Satz schon auf der Karte, nur die Zeit; die Zeile bleibt für Screenreader -->
-			{:else if restNextName}<p class="rnext" class:sr-only={restNextShown}>Gleich: <b>{restNextName}</b></p>{/if}
+			<!-- Skizze komplett-07: steht der nächste Satz schon auf der Karte, nur die Zeit; die Zeile bleibt für Screenreader.
+			     Eine Zeile „Gleich: …“ im Lauf und im Vorlauf (Prüfung 18. 12. 2026, E14) -->
+			{#if restNextName}<p class="rnext" class:sr-only={restNextShown}>Gleich: <b>{restNextName}</b></p>{/if}
 			{@render restRir()}
 			<div class="rbtns">
 				<button onclick={() => adjustRest(-15)} aria-label="−15 s: Pause kürzer">−15 s</button>
@@ -2832,8 +2851,8 @@
 		onaddsec={moreView?.type === 'timer' && zone2Block(moreView) ? () => { const b = moreView.block; moreFor = null; addSection(b); } : undefined}
 		onswitchdev={moreView?.type === 'timer' && switchable(moreView) ? () => { const it = moreView; moreFor = null; switchDevice(it); } : undefined}
 		onrmsec={moreView?.type === 'timer' && removable(moreView) ? () => { const id = moreView.id; moreFor = null; removeSection(id); } : undefined} plates={moreView?.tracking === 'weight_reps' && !s.ended && !isDone(moreView) && s.inputs[moreView.key] && setupOf(moreView.key) ? plateDetail(plateLabel(moreView, s.inputs[moreView.key])) : ''} onplates={() => { const it = moreView; moreFor = null; openPlates(it); }} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'}
-		pairName={moreView && !s.ended ? pairCandidate(items, moreView)?.name || '' : ''} paired={!!(moreView?.paired || moreView?.pairedWith)} canDrop={!!moreView && moreView.type !== 'timer' && canDrop(moreView)} plusWhy={moreView?.type === 'sets' && !s.ended && plusOf(moreView)?.none ? plusWhy(plusOf(moreView)) : ''} onplus={moreView?.type === 'sets' && !s.ended && plusOf(moreView) && !plusOf(moreView).none ? () => { const it = moreView; moreFor = null; openPlus(it); } : undefined} onswap={moreView?.type === 'sets' && !isDone(moreView) ? () => { const it = moreView; moreFor = null; openSwap(it); } : undefined} prepWarn={moreView && prepItem(moreView) ? prepWarnText(moreView) : ''}
-		onhelp={() => moreHelp(moreView)} onhistory={(a) => openHistory(moreView, a)} ongear={() => { gearFor = moreView; moreFor = null; }} onpair={() => pairNext(moreView)} onunpair={() => unpair(moreView)} ondrop={() => dropItem(moreView)} blockSkip={moreView ? blockSkipOf(moreView.block) : null} onskipblock={(bs) => skipBlock(bs)} onremove={moreView && moreView.type !== 'timer' && (moreView.swappedFrom ?? moreView).key && !moreView.added ? () => openRemove(moreView) : undefined} blockHint={moreView && cur?.kind === 'sets' && solo && moreView.id === solo.id && bh ? `${cur.blockName || 'Block'}: ${bh}` : ''} onclose={() => (moreFor = null)} />
+		pairName={moreView && !s.ended ? pairCandidate(items, moreView)?.name || '' : ''} paired={!!(moreView?.paired || moreView?.pairedWith)} canDrop={!!moreView && moreView.type !== 'timer' && canDrop(moreView)} plusWhy={moreView?.type === 'sets' && !s.ended && plusOf(moreView)?.none ? plusWhy(plusOf(moreView)) : ''} onplus={moreView?.type === 'sets' && !s.ended && plusOf(moreView) && !plusOf(moreView).none ? () => { const it = moreView; moreFor = null; openPlus(it); } : undefined} onswap={moreView?.type === 'sets' && !isDone(moreView) ? () => { const it = moreView; moreFor = null; openSwap(it); } : undefined} prepWarn={moreView && prepItem(moreView) ? prepWarnText(prepNameOf(moreView)) : ''}
+		onhelp={() => moreHelp(moreView)} onhistory={() => openHistory(moreView)} ongear={() => { gearFor = moreView; moreFor = null; }} onpair={() => pairNext(moreView)} onunpair={() => unpair(moreView)} ondrop={() => dropItem(moreView)} blockSkip={moreView ? blockSkipOf(moreView.block) : null} onskipblock={(bs) => skipBlock(bs)} onremove={moreView && moreView.type !== 'timer' && (moreView.swappedFrom ?? moreView).key && !moreView.added ? () => openRemove(moreView) : undefined} blockHint={moreView && cur?.kind === 'sets' && solo && moreView.id === solo.id && bh ? `${cur.blockName || 'Block'}: ${bh}` : ''} onclose={() => (moreFor = null)} />
 	<BottomSheet open={!!blockMore && !moreFor} onclose={() => (blockMore = null)} title={blockSkipOf(blockMore)?.name ?? ''}>
 		{@const bs = blockSkipOf(blockMore)}
 		{#if bs}<div class="morelist"><button class="secondary" onclick={() => skipBlock(bs)}><CircleSlash aria-hidden="true" />{bs.omit ? 'Rest weglassen' : `${bs.name} heute weglassen`}</button></div>{/if}
@@ -2877,40 +2896,41 @@
 					<!-- M-12: Frage zum auffälligen Satz oben, „Stimmt“ bestätigt ohne Änderung -->
 					<div class="checkq" role="note"><p>{editView.check}</p><button onclick={() => { confirmSet(editView.it, editView.i); editSet = null; }}>Stimmt</button></div>
 				{/if}
-				<div class="steppers">
+				<!-- Wie die Karte (Prüfung 18. 12. 2026, E3): Beschriftung unter dem Feld, Gewicht mit Bezug („Gewicht je Hantel (kg)“) -->
+				<div class="steppers" class:one={t === 'bodyweight'}>
 					{#if t === 'time'}
-						<div class="stepper">
-							<span class="lbl">Sekunden</span>
+						<div class="col">
 							<div class="row">
 								<button class="st" aria-label="Sekunden weniger" onclick={() => stepEdit('sec', -1)}><Minus /></button>
 								<input inputmode="numeric" bind:value={editView.sec} oninput={() => (editView.err = '')} aria-invalid={!!editView.err && !validSeconds(Math.round(num(editView.sec)))} aria-label="Sekunden Satz {editView.i + 1}" />
 								<button class="st" aria-label="Sekunden mehr" onclick={() => stepEdit('sec', 1)}><Plus /></button>
 							</div>
+							<p class="cap" aria-hidden="true">Sekunden</p>
 						</div>
 					{/if}
 					{#if t !== 'bodyweight'}
-						<div class="stepper">
-							<span class="lbl">{t === 'time' ? 'Zusatzgewicht (kg)' : t === 'assisted' ? 'Gegengewicht (kg)' : 'Gewicht (kg)'}</span>
+						<div class="col">
 							<div class="row">
 								<button class="st" aria-label="Gewicht weniger" onclick={() => stepEdit('kg', -1)}><Minus /></button>
-								<input inputmode="decimal" bind:value={editView.kg} oninput={() => (editView.err = '')} aria-invalid={!!editView.err && !validKg(num(editView.kg))} aria-label="Gewicht Satz {editView.i + 1}" />
+								<input inputmode="decimal" bind:value={editView.kg} oninput={() => (editView.err = '')} aria-invalid={!!editView.err && !validKg(num(editView.kg))} aria-label="Gewicht Satz {editView.i + 1}" aria-describedby="edit-kg-cap" />
 								<button class="st" aria-label="Gewicht mehr" onclick={() => stepEdit('kg', 1)}><Plus /></button>
 							</div>
+							<p class="cap" id="edit-kg-cap">{dropLabel(exByKey[editView.it.key] ?? editView.it, t)}</p>
 						</div>
 					{/if}
 					{#if t !== 'time'}
-						<div class="stepper">
-							<span class="lbl">Wiederholungen</span>
+						<div class="col">
 							<div class="row">
 								<button class="st" aria-label="Wiederholungen weniger" onclick={() => stepEdit('reps', -1)}><Minus /></button>
 								<input inputmode="numeric" bind:value={editView.reps} oninput={() => (editView.err = '')} aria-invalid={!!editView.err && !validReps(Math.round(num(editView.reps)))} aria-label="Wiederholungen Satz {editView.i + 1}" />
 								<button class="st" aria-label="Wiederholungen mehr" onclick={() => stepEdit('reps', 1)}><Plus /></button>
 							</div>
+							<p class="cap" aria-hidden="true">Wiederholungen</p>
 						</div>
 					{/if}
 				</div>
 				{#if editView.kind === 'work' && t !== 'time'}
-					<RirPicker title="Wdh in Reserve?" label="Wiederholungen in Reserve, Satz {editView.i + 1} {editView.it.name}" rpe={editView.rpe} failure={editView.failure} onpick={(v) => Object.assign(editView, v)} />
+					<RirPicker title="Satz {editView.i + 1}: {RIR_ASK}" label="Wiederholungen in Reserve, Satz {editView.i + 1} {editView.it.name}" rpe={editView.rpe} failure={editView.failure} onpick={(v) => Object.assign(editView, v)} />
 				{/if}
 				{#if editView.kind === 'work'}
 					{@const drops = s.sets[editView.it.id]?.[editView.i]?.drops || []}
@@ -3085,8 +3105,6 @@
 	.prog .seg .sk { flex: 1; min-width: 3px; border-radius: 3px; background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--primary); }
 	.prog .seg .sk.on { background: var(--primary); }
 
-	.block { margin-top: 26px; }
-	.block:first-child { margin-top: 6px; }
 
 	.grptabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
 	.grptabs button { justify-content: flex-start; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--soft); color: var(--ink); font-size: var(--fs-lg); font-weight: 600; min-width: 0; }
@@ -3101,9 +3119,7 @@
 	.grptabs .tabflag { display: inline-flex; flex: none; margin-left: auto; }
 	.grptabs button.gone .tabflag { text-decoration: none; }
 	.grptabs button :global(svg) { width: 16px; height: 16px; flex: none; }
-	.grpnext { margin: 10px 0 0; text-align: center; font-size: var(--fs-lg); color: var(--muted-foreground); }
-	.grpnext b { color: var(--foreground); font-weight: 600; }
-	.it, .fin, .block { scroll-margin-top: 96px; }
+	.it, .fin { scroll-margin-top: 96px; }
 	.it { background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); padding: 14px; margin-top: 10px; transition: border-color .2s, opacity .2s; }
 	/* Übungskarte kompakt (Verschlanken N18): beide Übungen eines Supersatzes samt Satzraster über der Schrittnavigation */
 	.it.sc { padding: 10px 12px; margin-top: 8px; }
@@ -3127,7 +3143,6 @@
 	.it[data-type='timer'] .head { align-items: center; }
 	/* Ausdauer-Teil ohne Rahmen: Titel, Ring und Werte gehören zum Schritt (ruhige Einheit 18. 12. 2026) */
 	.it[data-type='timer'], .it[data-type='timer'].ok, .it.sc.solo, .it.sc.solo.ok { background: transparent; border-color: transparent; padding: 0; }
-	.badge { display: inline-block; font: 700 var(--fs-xs) var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
 	.it h3 { font-size: var(--fs-xl); line-height: 1.3; margin: 0; }
 	.plan { margin: 2px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	.info {
@@ -3208,13 +3223,9 @@
 	.steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 	.it .steppers { gap: 8px; margin-top: 6px; }
 	.steppers.one { grid-template-columns: 1fr; }
-	.watch { min-height: 44px; gap: 6px; font-variant-numeric: tabular-nums; }
-	.watch :global(svg) { width: 20px; height: 20px; }
+	.timerow { margin-top: 10px; }
+	.watch { font-variant-numeric: tabular-nums; }
 	.watch.running { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
-	.addkg { margin-top: 10px; gap: 6px; border-style: dashed; background: transparent; }
-	.addkg :global(svg) { width: 18px; height: 18px; }
-	.stepper { display: grid; gap: 4px; }
-	.lbl { font-size: var(--fs-xs); color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 	.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid var(--control-border); border-radius: var(--radius-control); overflow: hidden; background: var(--bg); }
 	.row input { border: 0; border-radius: 0; text-align: center; font: 700 var(--fs-3xl) var(--font-sans); padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
 	.st { border: 0; border-radius: 0; min-height: 48px; padding: 0; font-size: 24px; background: var(--soft); }
@@ -3223,10 +3234,8 @@
 	/* Einheit unter der Zahl statt daneben: bei 360 px blieben neben „kg“ sonst nur gut 30 px für „62,5“ (G) */
 	.fld { position: relative; display: block; min-width: 0; cursor: text; }
 	.fld input { height: 100%; min-height: 0; padding: 0 2px; font-size: clamp(20px, 6.4vw, 26px); font-weight: 700; }
-	.unit { position: absolute; inset: auto 0 5px; text-align: center; pointer-events: none; font-size: var(--fs-xs); line-height: 13px; font-weight: 600; color: var(--mute); white-space: nowrap; }
 	/* Im verbundenen Stepper würde Skalieren abgeschnitten: stattdessen tönen */
 	.row .st:active { transform: none; background: color-mix(in oklch, var(--soft), var(--ink) 12%); }
-	.tap { margin: 12px 0 0; }
 	.setrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 6px; }
 	.setcell { position: relative; display: grid; min-width: 0; }
 	/* L-E08: spätere Sätze sichtbar schwächer (gestrichelt), der nächste trägt „antippen“ und den orangen Rand */
@@ -3387,7 +3396,6 @@
 	.saveerr { grid-column: 1 / -1; margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	.discard { background: transparent; color: var(--mute); }
 
-	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
 	.danger-out { color: var(--destructive-ink); background: transparent; }
 
 	.rest {
@@ -3416,7 +3424,7 @@
 	.rb { flex: 1; height: 8px; background: var(--count-track); border-radius: 4px; overflow: hidden; transform-origin: center; }
 	.rb span { display: block; height: 100%; transform-origin: left center; transition: background-color 600ms var(--ease-out); }
 	.rdone.praise { align-items: flex-start; }
-	/* B3 d: kurz vor dem Ende „Weiter mit …“ auf --primary (Zustand, kein Übergang) */
+	/* B3 d: kurz vor dem Ende auf --primary (Zustand, kein Übergang) */
 	.rest.ending { background: var(--primary); color: var(--primary-foreground); }
 	/* Auf der Fläche alle drei als Rahmen in ihrer Schrift; „Weiter“ fett mit 2 px (nicht gestrichelt wie .skip im Block) */
 	.rest.ending button { background: transparent; color: var(--primary-foreground); border-color: currentColor; }
@@ -3437,7 +3445,6 @@
 	main.signal :global(.card), main.signal .it { color: var(--ink); }
 	/* Kopfzeile auf --primary: Titel, Zeile 2 und „Beenden“ in --primary-foreground (Kontrast in beiden Modi) */
 	:global(body:has(main.signal) header.bar) { color: var(--primary-foreground); }
-	:global(body:has(main.signal) header.bar .sub), :global(body:has(main.signal) header.bar .endhead) { color: var(--primary-foreground); border-color: currentColor; }
 	.err { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	/* L-E26 (mit L-V17, L-Z13): iPad quer und breite Fenster – Kopf, Schrittleiste, Pausen-Panel und Speicherleiste in
 	   der Spalte von main (760 px), mittig; der Hintergrund der Leisten bleibt randlos */

@@ -887,7 +887,7 @@
 				{#each activities as a (a.href)}<li><ActivityRow {a} href={a.href} tag={false} /></li>{/each}
 			</ul>
 		{:else if actServer !== null}
-			<p class="mute small">Bewegung außerhalb des Studios, z. B. Radfahren oder Wandern.</p>
+			<p class="mute small">Bewegung außerhalb des Studios, z.&nbsp;B. Radfahren oder Wandern.</p>
 		{/if}
 		{#if actOffline}<p class="mute small actoff">Hochgeladene Aktivitäten erscheinen mit Netz.</p>{/if}
 		{#if logLocked}<a class="btn all" href="/koerper/aktivitaet?neu&von=koerper"><Plus aria-hidden="true" />Aktivität eintragen</a>{/if}
@@ -943,7 +943,7 @@
 			<li><b>Taille/Größe</b> nach NICE NG246, Empfehlung 1.9.14: 0,4–0,49 kein erhöhtes Gesundheitsrisiko, 0,5–0,59 erhöhtes, ab 0,6 weiter erhöhtes Risiko. Gilt bei einem BMI unter 35, für alle Geschlechter und Herkünfte, auch bei viel Muskelmasse.{#if bmiV != null && bmiV >= 35}{' '}Bei deinem BMI gilt diese Einordnung laut Leitlinie nicht.{/if}</li>
 			<li><b>Taille messen</b> (NICE NG246, Box 1): unterste Rippe und Oberkante des Beckens ertasten, Maßband in der Mitte dazwischen anlegen (knapp über dem Bauchnabel), normal ausatmen, dann messen.</li>
 			<li><b>Körperfett</b> trägst du aus deiner Waage oder Messung ein; die App rechnet damit noch nicht.</li>
-			<li><b>Eigene Messwerte</b> zeigt die App nur an, sie rechnet nichts daraus. Der Bereich beim Anlegen schützt vor Tippfehlern. Ausgeblendete Werte (auch Standardwerte wie die Taille) bleiben gespeichert und zählen weiter, z. B. die Taille für Taille/Größe.</li>
+			<li><b>Eigene Messwerte</b> zeigt die App nur an, sie rechnet nichts daraus. Der Bereich beim Anlegen schützt vor Tippfehlern. Ausgeblendete Werte (auch Standardwerte wie die Taille) bleiben gespeichert und zählen weiter, z.&nbsp;B. die Taille für Taille/Größe.</li>
 			<li>Das neueste Gewicht gilt auch für Grundumsatz und Kalorien; Gewicht und Körperfett stehen danach auch im Körperprofil.</li>
 			<li><b>Energie, Alltag ohne Einheiten:</b> Grundumsatz nach Schofield × 1,40–1,53 (FAO/WHO/UNU 2004), gleiche Zahl wie im Körperprofil.</li>
 			<li><b>Energie, Einheiten und Aktivitäten:</b> aktive kcal aller Einheiten und sonstigen Aktivitäten der letzten 7 Tage (heute eingeschlossen) nach dem Compendium 2024, geteilt durch 7, auf 10 gerundet. Das Wochenmittel ist von der App festgelegt.</li>
@@ -1014,7 +1014,7 @@
 <BottomSheet open={!!goalEdit} onclose={() => (goalEdit = null)} title="Größe und Ziel">
 	{#if gv}
 		<form class="grid2" onsubmit={(e) => { e.preventDefault(); saveGoal(); }}>
-			<label>Größe (cm) <input inputmode="numeric" bind:value={gv.height_cm} aria-invalid={!!goalErr.height_cm} placeholder="z. B. 175" />{#if goalErr.height_cm}<small class="perr">{goalErr.height_cm}</small>{/if}</label>
+			<label>Größe (cm) <input inputmode="numeric" bind:value={gv.height_cm} aria-invalid={!!goalErr.height_cm} placeholder="z.&nbsp;B. 175" />{#if goalErr.height_cm}<small class="perr">{goalErr.height_cm}</small>{/if}</label>
 			<label>Zielgewicht (kg) <input inputmode="decimal" bind:value={gv.goal_kg} aria-invalid={!!goalErr.goal_kg} placeholder="optional" />{#if goalErr.goal_kg}<small class="perr">{goalErr.goal_kg}</small>{/if}</label>
 			<button class="primary wide" disabled={!!(goalErr.height_cm || goalErr.goal_kg)}>Speichern</button>
 		</form>

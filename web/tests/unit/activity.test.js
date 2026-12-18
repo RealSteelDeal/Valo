@@ -74,7 +74,7 @@ test('WHO-Zählung: nur Gehen leicht und Sonstiges leicht zählen nicht', () => 
 test('Prüfung: Grenzen von Dauer, Start, Strecke und Notiz', () => {
 	assert.deepEqual(validateActivity(form(), now), {});
 	assert.ok(validateActivity(form({ type: '' }), now).type);
-	assert.ok(validateActivity(form({ intensity: '' }), now).intensity);
+	assert.equal(validateActivity(form({ intensity: '' }), now).intensity, 'Bitte eine Anstrengung wählen.');
 	for (const d of ['0', '601', '30,5', '', 'x']) assert.ok(validateActivity(form({ duration_min: d }), now).duration_min, d);
 	for (const d of ['1', '600']) assert.equal(validateActivity(form({ duration_min: d, started: '2026-12-04T10:00' }), now).duration_min, undefined, d);
 	assert.equal(validateActivity(form({ started: '' }), now).started, 'Datum und Startzeit fehlen.');

@@ -307,7 +307,7 @@ function gearHint(slotKey, ctx, chosen) {
 		names.push(ex.name);
 		if (gear.length === 2) break;
 	}
-	return gear.length ? `${gear.join(' oder ')}, z. B. ${names.join(' oder ')}` : '';
+	return gear.length ? `${gear.join(' oder ')}, z.\u00a0B. ${names.join(' oder ')}` : '';
 }
 
 /** Warnung für einen leeren Platz: Ursache Geräte mit Ausweg, sonst die allgemeine Liste der Gründe. */
@@ -459,7 +459,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 		const n = ctx.history[ex.key] || 0;
 		if (n >= HISTORY_MIN) add(id, reason(`${n} Einheiten Verlauf – kein unnötiger Wechsel`, [12]));
 		if (!pool[s.variant - 1] && s.variant > 1) add(id, reason('Nur eine passende Übung', ['G']));
-		else if (isB && s.variant > 1) add(id, reason('Variante für Tag B: anderes Gerät, gleiches Muster', [12]));
+		else if (isB && s.variant > 1) add(id, reason('Variante für Tag B: anderes Gerät, gleiche Bewegung', [12]));
 		else if (isB && s.slot === tpl.focus && kraftDays > 1) add(id, reason('Hauptübung bleibt an beiden Tagen', [12]));
 		if (ctx.decided && avoided.length) {
 			const areas = [...new Set(avoided.map((t) => areaLabel(ctx.restrictions.find((r) => r.avoid.includes(t))?.area)).filter(Boolean))];

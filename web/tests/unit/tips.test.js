@@ -363,7 +363,7 @@ test('far_from_failure: Erfahrene mit Ziel Muskelaufbau, 2/3 genau mit RIR 4+ ja
 	const coach = { v: 1, experience: 'gt2y', goals: [{ key: 'muskel', weight: 2 }] };
 	const sets = (far) => [...ws('bp', 100, 12, far, { rpe: 6 }), ...ws('bp', 100, 12, 12 - far, { rpe: 8 })];
 	const t = tip(ctxOf(kraftSets(sets(8)), { coach }), 'far_from_failure', 'summary');
-	assert.equal(t.text, '67 % deiner Sätze endeten mit 4 oder mehr Wdh in Reserve. Für Muskelaufbau eher näher ans Versagen gehen – bis dahin muss es nicht.');
+	assert.equal(t.text, '67 % deiner Sätze endeten mit 4 oder mehr in Reserve. Für Muskelaufbau eher näher ans Versagen gehen – bis dahin muss es nicht.');
 	assert.equal(tip(ctxOf(kraftSets(sets(7)), { coach }), 'far_from_failure', 'summary'), null);
 	assert.equal(tip(ctxOf(kraftSets(sets(8)), { coach: { ...coach, goals: [{ key: 'kraft', weight: 2 }] } }), 'far_from_failure', 'summary'), null);
 	assert.equal(tip(ctxOf(kraftSets(sets(8)), { coach: { ...coach, experience: 'lt6m' } }), 'far_from_failure', 'summary'), null);

@@ -1,6 +1,7 @@
 <!--
 	Gemeinsame Übungsseite (Variante A, Lukas 18. 12. 2026): ein Sheet mit den Reitern Anleitung · Verlauf · Bestwerte,
-	das überall gleich aufgeht – Einheit („zuletzt …“ öffnet Verlauf mit der Notiz, ⋯ Hilfe die Anleitung), Plan ▸ Übungen,
+	das überall gleich aufgeht – Einheit („Letztes Mal Satz n: …“ und ⋯ „Verlauf und Notiz“ öffnen Verlauf mit der Notiz, ⋯ „Anleitung“
+	und das Bild am Namen die Anleitung), Plan ▸ Übungen,
 	Routinen-Editor und Verlauf ▸ Übungen. Ersetzt ExerciseHelp und das Sheet „Verlauf und Notiz“ der Einheit.
 	Cardio und Einträge ohne Katalog-Übung zeigen nur die Anleitung (keine Reiter).
 	ex: Übung aus dem Katalog (in der Einheit mit swapIt/altNames/device) oder null; tab: Reiter beim Öffnen;

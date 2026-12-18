@@ -2,8 +2,8 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entriesOn, dayKind, weekDays, weekSlots, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, nextPlanned, shortName, lateToday, countsFor, headLine, slotText, moveChoices, skipText, stripState } from '../../src/lib/today.js';
-import { buildEntries } from '../../src/lib/stats.js';
+import { entriesOn, dayKind, weekDays, weekSlots, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, nextPlanned, shortName, lateToday, countsFor, headLine, slotText, moveChoices, skipText, stripState, weekSentence } from '../../src/lib/today.js';
+import { buildEntries, weekSummary } from '../../src/lib/stats.js';
 import { recentUploads } from '../../src/lib/outbox.js';
 
 // Donnerstag, 3. 12. 2026, 18 Uhr in Wien (Tests laufen in Europe/Vienna, helpers/tz.js)
@@ -366,4 +366,47 @@ test('stripState: mit Termin zählt der Termin, ohne Termin was gemacht wurde (W
 	assert.deepEqual(stripState({ kind: 'ausdauer', slot: slot('kraft') }), { state: 'planned', tone: 'kraft', also: 'ausdauer' });
 	// schon an einem anderen Tag erledigt, hier eine Einheit
 	assert.deepEqual(stripState({ kind: 'ausdauer', early: 'Di', slot: slot('kraft', {}) }), { state: 'early', tone: 'kraft', also: 'ausdauer' });
+});
+
+test('weekSentence: Kopfsatz der Woche im Verlauf, Wortlaut wie die Statuszeile auf Start (V17 b)', () => {
+	const w = (kraft, kraftSoll, zone2, soll) => ({ kraft, kraftSoll, zone2, soll });
+	assert.equal(weekSentence(w(2, 2, 75, 40)), 'Kraft-Soll geschafft, Ausdauer auch.');
+	assert.equal(weekSentence(w(2, 2, 20, 40)), 'Kraft-Soll geschafft, noch 20\u00a0min Ausdauer.');
+	assert.equal(weekSentence(w(1, 2, 40, 40)), 'Ausdauer-Soll geschafft, noch 1×\u00a0Kraft.');
+	assert.equal(weekSentence(w(0, 2, 0, 40)), 'Noch offen: 2×\u00a0Kraft und 40\u00a0min Ausdauer.');
+	assert.equal(weekSentence(w(3, 2, 0, 0)), 'Kraft-Soll geschafft.'); // mehr als das Soll: kein Lob, nur geschafft
+	assert.equal(weekSentence(w(1, 3, 0, 0)), 'Noch offen: 2×\u00a0Kraft.');
+	// gerundet wie Ring und Kacheln: 39,6 von 40 zeigt „40/40“, also geschafft; 19,4 von 20 zeigt 19
+	assert.equal(weekSentence(w(2, 2, 39.6, 40)), 'Kraft-Soll geschafft, Ausdauer auch.');
+	assert.equal(weekSentence(w(0, 0, 19.4, 20)), 'Noch offen: 1\u00a0min Ausdauer.');
+	// zügig doppelt steht hinter dem Info-Knopf, nie im Satz
+	assert.equal(weekSentence({ ...w(2, 2, 20, 40), extra: 10 }), 'Kraft-Soll geschafft, noch 20\u00a0min Ausdauer.');
+	assert.equal(weekSentence({ ...w(0, 2, 0, 40), extra: 5 }), 'Noch offen: 2×\u00a0Kraft und 40\u00a0min Ausdauer.');
+	assert.equal(weekSentence({ ...w(2, 2, 40, 40), extra: 10 }), 'Kraft-Soll geschafft, Ausdauer auch.');
+	assert.equal(weekSentence(w(0, 0, 25, 20)), 'Ausdauer-Soll geschafft.');
+	assert.equal(weekSentence(w(1, 0, 10, 0)), 'Für diese Woche ist kein Soll geplant.');
+	assert.equal(weekSentence(null), '');
+	// aus weekSummary: dieselben Felder
+	const [now] = weekSummary([], { goal: { kraft: 2, zone2: 40 }, weeks: 1 });
+	assert.equal(weekSentence(now), 'Noch offen: 2×\u00a0Kraft und 40\u00a0min Ausdauer.');
+	// keine Wertung über das Soll hinaus, keine Ampelwörter, kein Zusatz zu zügig
+	for (const t of [weekSentence(w(5, 2, 200, 40)), weekSentence({ ...w(0, 2, 0, 40), extra: 9 })]) assert.doesNotMatch(t, /super|toll|gut|schlecht|rot|grün|zügig|!/i);
+});
+
+test('dayLabel: ein Name je Tag der Wochenleiste auf Start, im Plan und im Abschluss (S14/C5)', async () => {
+	const { dayLabel, WEEK_STRIP_LABEL } = await import('../../src/lib/today.js');
+	assert.equal(WEEK_STRIP_LABEL, 'Diese Woche');
+	const slot = (kind, extra = {}) => ({ kind, done: false, entry: { time: '17:30' }, routine: { name: 'Push' }, ...extra });
+	// mit Termin: Name der Routine, Uhrzeit, Art, Soll, Zustand, sonstige Aktivität
+	assert.equal(dayLabel({ label: 'Mo', date: 14, kind: 'kraft', outside: 1, slot: slot('kraft', { done: true }) }, 0), 'Mo 14, Push 17:30 – Montag: Kraft, zählt zum Soll, erledigt, 1 sonstige Aktivität');
+	assert.equal(dayLabel({ label: 'Mi', date: 16, kind: '', bonus: true, moved: 'Di', slot: slot('ausdauer', { routine: null }) }, 2), 'Mi 16, Ausdauer 17:30 – Mittwoch: Ausdauer, Bonus, verschoben von Di');
+	assert.equal(dayLabel({ label: 'Do', date: 17, kind: '', early: 'Di', slot: slot('kraft', { done: true }) }, 3), 'Do 17, Push 17:30 – Donnerstag: Kraft, zählt zum Soll, schon am Di erledigt');
+	assert.equal(dayLabel({ label: 'Fr', date: 18, kind: 'ausdauer', slot: slot('kraft') }, 4), 'Fr 18, Push 17:30 – Freitag: Kraft, zählt zum Soll, Ausdauer erledigt');
+	// ohne Termin
+	assert.equal(dayLabel({ label: 'Di', date: 1, kind: 'kraft', slot: null }, 1), 'Di 1 – Dienstag: Kraft erledigt');
+	assert.equal(dayLabel({ label: 'So', date: 6, kind: '', outside: 2, slot: null }, 6), 'So 6 – Sonntag: frei, 2 sonstige Aktivitäten');
+	// beginnt mit dem sichtbaren Text (WCAG 2.5.3) – auch für echte Tage aus weekDays
+	const days = weekDays({ entries: [], plan, list, now: NOW });
+	days.forEach((d, i) => assert.ok(dayLabel(d, i).startsWith(`${d.label} ${d.date}`), dayLabel(d, i)));
+	assert.equal(dayLabel(days[3], 3), 'Do 3, Ganzkörper A 16:00 – Donnerstag: Kraft, zählt zum Soll');
 });

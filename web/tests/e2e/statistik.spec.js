@@ -38,7 +38,7 @@ test('Verlauf: Karte „Deine Zahlen“ mit Schnitt, Monaten, Vergleich und „M
 	const row = page.getByTestId('month-row-start');
 	await expect(row).toContainText('5\u00a0Einheiten im Dezember');
 	await expect(row).toContainText('Bis 18.11. waren es 6.');
-	await expect(row).toHaveAttribute('href', '/verlauf');
+	await expect(row).toHaveAttribute('href', '/verlauf#deine-zahlen');
 
 	await page.goto('/verlauf');
 	const card = page.getByTestId('month-stats');
@@ -48,6 +48,7 @@ test('Verlauf: Karte „Deine Zahlen“ mit Schnitt, Monaten, Vergleich und „M
 	await expect(card).toContainText('Einheiten pro Woche');
 	await expect(card).toContainText('Ø der letzten 12\u00a0Wochen');
 	await expect(card.getByRole('img')).toHaveAttribute('aria-label', 'Einheiten je Monat: Juli 8, August 9, September 9, Oktober 8, November 9, Dezember 5 (läuft)');
+	await expect(card.locator('.legend')).toContainText('Ø 9\u00a0Einheiten je Monat'); // Ø mit Wort, nicht nur „Ø 9 je Monat“
 	await expect(card.getByTestId('month-compare')).toHaveText('Bis 18.11. waren es 6.');
 	await expect(card.getByTestId('month-coach')).toHaveCount(0); // 5 gegen 6: kein Trainersatz
 	await expect(card.locator('.tl-kpi-label')).toHaveText(['Zeit gesamt', 'Ø Dauer', 'Woche geschafft']);

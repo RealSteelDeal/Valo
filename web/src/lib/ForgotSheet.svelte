@@ -45,7 +45,7 @@
 	});
 
 	const errMail = $derived(tried && !email.trim() ? 'Bitte die E-Mail eingeben.' : '');
-	const errCode = $derived(tried && !normalizeCode(code).ok ? 'Der Code hat 8 Zeichen, z. B. 7KQ4-M2XD.' : fail?.field === 'code' ? fail.text : '');
+	const errCode = $derived(tried && !normalizeCode(code).ok ? 'Der Code hat 8 Zeichen, z.\u00a0B. 7KQ4-M2XD.' : fail?.field === 'code' ? fail.text : '');
 	const errPw = $derived(tried && pw.length < PASSWORD_MIN ? `Mindestens ${PASSWORD_MIN} Zeichen.` : fail?.field === 'password' ? fail.text : '');
 
 	async function submit(e) {

@@ -48,8 +48,8 @@ test('A1 Termin vorher: Freitag am Montag schon verschieben', async ({ page }) =
 	await setup(page, '2026-12-14T08:00:00Z');
 	const t = await snap(page, 'a1-01-start-mo');
 	note('A1', `Start Mo: Umplanen/Verschieben sichtbar: ${probe(t, /Umplanen|verschieb\w*|Anderer Tag|nur diese Woche/i)}`);
-	const days = page.locator('ol.days[aria-label="Trainingstage dieser Woche"] li');
-	note('A1', `Kalendertage antippbar (button/a darin): ${await page.locator('ol.days[aria-label="Trainingstage dieser Woche"]').locator('button, a').count()} · Tage ${await days.count()}`);
+	const days = page.locator('ol.days[aria-label="Diese Woche"] li');
+	note('A1', `Kalendertage antippbar (button/a darin): ${await page.locator('ol.days[aria-label="Diese Woche"]').locator('button, a').count()} · Tage ${await days.count()}`);
 	await page.goto('/plan');
 	const tp = await snap(page, 'a1-02-plan');
 	note('A1', `Plan: „nur diese Woche“/verschieben: ${probe(tp, /nur diese Woche|diese Woche|verschieb\w*|Ausnahme/i)}`);
@@ -225,7 +225,7 @@ test('A6b Do nach Aktivität am Mi', async ({ page }) => {
 	await setup(page, '2026-12-17T08:00:00Z', p);
 	const t = await snap(page, 'a6b-start-do');
 	note('A6b', `Do: Woche ${probe(t, /Ausdauer \d+\/\d+ min/)} · Mi-Hinweis ${probe(t, /Mittwoch[^\n]*/)}`);
-	const mi = page.locator('ol.days[aria-label="Trainingstage dieser Woche"] li').nth(2);
+	const mi = page.locator('ol.days[aria-label="Diese Woche"] li').nth(2);
 	note('A6b', `Kalender Mi: ${(await mi.innerHTML().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400)}`);
 });
 

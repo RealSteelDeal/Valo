@@ -4,22 +4,23 @@
 	// darunter der Kreis nach Zustand, darunter die Uhrzeit des Termins:
 	// erledigt = getönt mit Haken in der Farbe der Art (Kraft --primary, Ausdauer --info), schon an einem anderen Tag
 	// erledigt = Rand mit Haken, geplant = gestrichelt mit Symbol der Art, frei = leer (Zustand aus `stripState`: mit Termin
-	// zählt der Termin). Pfeil = verschoben, kleiner Haken = Einheit der anderen Art, Punkt = sonstige Aktivität. `days` aus `weekDays` (today.js), `label(d, i)` liefert den Namen je Seite, `onpick(i)` öffnet das Tag-Sheet.
+	// zählt der Termin). Pfeil = verschoben, kleiner Haken = Einheit der anderen Art, Punkt = sonstige Aktivität. `days` aus `weekDays` (today.js), Name der Leiste und je Tag aus `WEEK_STRIP_LABEL` bzw. `dayLabel` (today.js, überall
+	// gleich), `onpick(i)` öffnet das Tag-Sheet.
 	import Check from '@lucide/svelte/icons/check';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 
-	let { days = [], label, onpick, ariaLabel = 'Diese Woche' } = $props();
+	let { days = [], onpick } = $props();
 
-	import { stripState } from './today.js';
+	import { stripState, dayLabel, WEEK_STRIP_LABEL } from './today.js';
 </script>
 
-<ol class="days" aria-label={ariaLabel}>
+<ol class="days" aria-label={WEEK_STRIP_LABEL}>
 	{#each days as d, i (d.key)}
 		{@const st = stripState(d)}
 		<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-state={st.state} data-tone={st.tone} data-before={d.before ? '' : undefined} data-early={d.early ? '' : undefined}>
-			<button type="button" class="dbtn" class:dayrow={!!d.slot} data-done={d.slot?.done ? (d.early ? 'early' : 'yes') : null} aria-haspopup="dialog" aria-label={label(d, i)} onclick={() => onpick?.(i)}>
+			<button type="button" class="dbtn" class:dayrow={!!d.slot} data-done={d.slot?.done ? (d.early ? 'early' : 'yes') : null} aria-haspopup="dialog" aria-label={dayLabel(d, i)} onclick={() => onpick?.(i)}>
 				<span class="dl">{d.label} {d.date}</span>
 				<span class="dm" aria-hidden="true">
 					{#if st.state === 'done' || st.state === 'early'}<Check strokeWidth={3} />{:else if st.state === 'planned'}{#if d.slot.kind === 'kraft'}<Dumbbell />{:else}<HeartPulse />{/if}{/if}

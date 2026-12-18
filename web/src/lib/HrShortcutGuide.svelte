@@ -37,7 +37,7 @@
 				<li>Noch einmal <b>Details …</b>: „Wert“.</li>
 				<li><b>Text</b>: formatiertes Datum, dann <code>;</code>, dann Wert – eine Zeile wie <code>2026-12-04T16:00:03+01:00;92</code>.</li>
 			</ul>
-			<span class="aside">Die App liest auch andere Datumsformate (z. B. „4. Dez. 2026 um 16:00:03“) und Werte mit Einheit („92 count/min“). Ohne Sekunden im Datum geht nur ein Wert je Minute.</span>
+			<span class="aside">Die App liest auch andere Datumsformate (z.&nbsp;B. „4. Dez. 2026 um 16:00:03“) und Werte mit Einheit („92 count/min“). Ohne Sekunden im Datum geht nur ein Wert je Minute.</span>
 		</li>
 		<li><b>Text kombinieren</b> / <i>Combine Text</i> mit <b>Neue Zeile</b> auf die Wiederholungsergebnisse.
 		</li>

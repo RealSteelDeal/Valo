@@ -615,7 +615,7 @@
 				<p class="ob-lead">Damit rechnet die App Kalorien, BMI und deinen Ausdauer-Puls. Gewicht und Größe können auch die Reihenfolge der Übungen im Vorschlag ändern, ab 65 schlägt der Plan Gleichgewicht vor.</p>
 				<div class="ob-grid">
 					<label class="ob-field">Geburtsjahr
-						<input inputmode="numeric" autocomplete="bday-year" bind:value={pform.birth_year} placeholder="z. B. 1985" aria-invalid={pErr.birth_year ? 'true' : undefined} />
+						<input inputmode="numeric" autocomplete="bday-year" bind:value={pform.birth_year} placeholder="z.&nbsp;B. 1985" aria-invalid={pErr.birth_year ? 'true' : undefined} />
 						{#if pErr.birth_year}<small class="ob-err">{pErr.birth_year}</small>{/if}
 					</label>
 					<div class="ob-field ob-full">
@@ -623,11 +623,11 @@
 						<Segment options={[{ key: 'm', label: 'Mann' }, { key: 'f', label: 'Frau' }, { key: '', label: 'Keine Angabe', neutral: true }]} value={pform.sex} labelledby="ob-sex" size="sm" onchange={(k) => (pform.sex = k)} />
 					</div>
 					<label class="ob-field">Gewicht
-						<span class="ob-unit"><input inputmode="decimal" bind:value={pform.weight_kg} placeholder="z. B. 78,5" aria-invalid={pErr.weight_kg ? 'true' : undefined} /><span aria-hidden="true">kg</span></span>
+						<span class="ob-unit"><input inputmode="decimal" bind:value={pform.weight_kg} placeholder="z.&nbsp;B. 78,5" aria-invalid={pErr.weight_kg ? 'true' : undefined} /><span aria-hidden="true">kg</span></span>
 						{#if pErr.weight_kg}<small class="ob-err">{pErr.weight_kg}</small>{/if}
 					</label>
 					<label class="ob-field">Größe
-						<span class="ob-unit"><input inputmode="decimal" bind:value={pform.height_cm} placeholder="z. B. 178" aria-invalid={pErr.height_cm ? 'true' : undefined} /><span aria-hidden="true">cm</span></span>
+						<span class="ob-unit"><input inputmode="decimal" bind:value={pform.height_cm} placeholder="z.&nbsp;B. 178" aria-invalid={pErr.height_cm ? 'true' : undefined} /><span aria-hidden="true">cm</span></span>
 						{#if pErr.height_cm}<small class="ob-err">{pErr.height_cm}</small>{/if}
 					</label>
 				</div>
