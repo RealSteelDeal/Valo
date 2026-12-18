@@ -1,12 +1,13 @@
 # Benachrichtigungen: Ton und Texte
 
-Entschieden am 11. 12. 2026 (Nutzer: „kann alles so bleiben und auch mit Lob je nach Stand“). Anlass: Die Erinnerung „Heute: <Routine> – Noch keine Einheit erfasst. Tippen, um zu starten.“ wirkte generisch und wenig motivierend.
+**Stand 18. 12. 2026**, gilt laufend. Entschieden am 11. 12. 2026 (Nutzer: „kann alles so bleiben und auch mit Lob je nach Stand“). Anlass: Die Erinnerung „Heute: <Routine> – Noch keine Einheit erfasst. Tippen, um zu starten.“ wirkte generisch und wenig motivierend. Seit 16. 12. 2026 gibt es die Erinnerung ans Wiegen (L-W04), seit 18. 12. 2026 folgen die Texte den Regeln des Wording-Konzepts ([`wording.md`](wording.md), Paket WK4: keine Sinnsprüche, keine Gesundheitsversprechen, kein Englisch, Timer-Text passt auch zum Dehnen).
 
 ## Leitlinien
 
 - **Titel zieht, Text hilft.** Der Titel trägt Emoji und Routinenname, der Text sagt, was ein Tipp bewirkt.
 - **Ein Emoji je Mitteilung**, am Anfang des Titels; der Text bleibt ohne (Test `notifyText.test.js`).
-- **Locker, ohne Druck.** Kein schlechtes Gewissen, keine Serien-Drohung. Ausdauer bleibt „locker im Sprechtempo“.
+- **Locker, ohne Druck.** Kein schlechtes Gewissen, keine Serien-Drohung. Ausdauer bleibt „locker im Sprechtempo“. Tonlage T1 (Trainer) mit eigener Form; höchstens ein Ausrufezeichen je Mitteilung (`wording.md`).
+- **Keine Gesundheitswerte.** Puls (live und Ø), Schulterwert, Körperwerte und Trainingsprofil stehen nie in einer Mitteilung (Ausnahme: der Schulter-Ø im Wochenrückblick bei Bestandskonten, siehe unten); Tests `push_test.go`, `localNotify.test.js`.
 - **In der Einheit kurz.** Pause und Timer liest man in einer Sekunde; bei der Pause wechselt nur der Titel.
 - **Rotation fest je Datum** (`dayIndex` = Kalendertage des lokalen Datums, Variante = Rest beim Teilen durch die Anzahl), nie Zufall: Server (Web Push) und iPhone-App (lokal, 14 Tage im Voraus) wählen denselben Text; zwei Tage hintereinander nie dieselbe Variante, derselbe Wochentag sieht über die Wochen alle. Wochenrückblick ohne Einheit wechselt je Kalenderwoche, Pause und Timer je laufender Nummer in der Einheit.
 - **Der Upload-Hinweis nennt „die App“**, nicht „Valo“ (eine vor R6 installierte Web-App heißt am Home-Bildschirm noch anders).
@@ -15,11 +16,12 @@ Entschieden am 11. 12. 2026 (Nutzer: „kann alles so bleiben und auch mit Lob j
 
 | Art | Wann | Varianten | Quelle |
 | --- | --- | --- | --- |
-| Erinnerung Krafttag | Planzeit, ohne Einheit an dem Tag | 6 | Server und App |
-| Erinnerung Ausdauertag | wie oben; Bonustag mit eigener Fassung | 4 + 2 Bonus | Server und App |
+| Erinnerung Kraft | Planzeit, ohne Einheit an dem Tag | 6 | Server und App |
+| Erinnerung Ausdauer | wie oben; Bonus-Tag mit eigener Fassung | 4 + 2 Bonus | Server und App |
 | Wochenrückblick mit Einheiten | So 19:00 | 4 nach Stand | Server und App |
 | Wochenrückblick ohne Einheit | So 19:00 | 2 | Server und App |
-| Woche umplanen | 07:30 nach ausgefallenem Krafttag, nur mit Schalter | 3 | Server und App |
+| Woche umplanen | 07:30 nach ausgefallenem Kraft-Termin, nur mit Schalter | 3 | Server und App |
+| Erinnerung ans Wiegen | gewählte Wochentage und Uhrzeit, nur mit Schalter (`users.weigh_remind`); die iPhone-App lässt Tage mit Eintrag aus, der Server liest die Körperdaten nicht | 1 | Server und App |
 | Pause vorbei | Ende der Satzpause | 4 Titel | Gerät |
 | Timer abgelaufen | Ende eines Timers | 2 | Gerät |
 | Einheit noch nicht hochgeladen | 12 h nach dem Start | 1 | Gerät |
