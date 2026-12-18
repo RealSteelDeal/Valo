@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MEDIA_ITEMS, sequenceCreditLine, creditLine, nextFrame, FRAME_MS } from '../../src/lib/media.js';
+import { MEDIA_ITEMS, sequenceCreditLine, creditLine, bounceFrame, FRAME_MS, FADE_MS } from '../../src/lib/media.js';
 import { volumeFactor, setsVolume, loadRefOf } from '../../src/lib/loadRef.js';
 import { volumeOf, formExercise, validate, backfillForm } from '../../src/lib/edit.js';
 import { exerciseSeries, toCsv, CSV_HEADER } from '../../src/lib/stats.js';
@@ -21,12 +21,16 @@ import { loadSeed } from '../helpers/seed.js';
 const catalog = loadSeed();
 const src = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8');
 
-test('L-E36: Bildfolge läuft im Kreis, 1 s je Stellung; Kurz-Nachweis der Folge wechselt nicht je Bild', () => {
-	assert.equal(FRAME_MS, 1000);
-	assert.deepEqual([0, 1, 2, 0].map((i) => nextFrame(i, 3)), [1, 2, 0, 1]);
-	assert.equal(nextFrame(0, 1), 0);
-	// Bankdrücken: nur Bild 1 nach Everkinetic – die Zeile nennt das einmal für die Folge
-	assert.equal(sequenceCreditLine(MEDIA_ITEMS.bp), 'Bild: Bryl Lim (Workout Guide), Bild 1 nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert');
+test('Bildfolge (18. 12. 2026, Variante B): hin und zurück, 0,6 s je Stellung, weich überblendet; Kurz-Nachweis wechselt nicht je Bild', () => {
+	assert.equal(FRAME_MS, 600);
+	assert.ok(FADE_MS > 0 && FADE_MS < FRAME_MS);
+	const run = (count, steps) => { let i = 0, d = 1; const out = [i]; for (let k = 0; k < steps; k++) { [i, d] = bounceFrame(i, count, d); out.push(i); } return out; };
+	assert.deepEqual(run(3, 6), [0, 1, 2, 1, 0, 1, 2], 'nie von 3 direkt auf 1');
+	assert.deepEqual(run(2, 3), [0, 1, 0, 1]);
+	assert.deepEqual(bounceFrame(0, 1), [0, 1]);
+	assert.deepEqual(bounceFrame(5, 3, 1), [1, -1], 'außerhalb: vom letzten Bild zurück');
+	// Hackenschmidt: nur Bild 1 nach Everkinetic – die Zeile nennt das einmal für die Folge
+	assert.equal(sequenceCreditLine(MEDIA_ITEMS.ma_hack), 'Bild: Bryl Lim (Workout Guide), Bild 1 nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert');
 	// Einzelbild bzw. alle Bilder gleich: wie der Nachweis des einen Bilds
 	assert.equal(sequenceCreditLine(MEDIA_ITEMS.ar), creditLine(MEDIA_ITEMS.ar, MEDIA_ITEMS.ar.frames[0]));
 	const media = src('lib/ExerciseMedia.svelte');
@@ -57,25 +61,19 @@ test('L-E06: Volumen bei „je Hantel“ ×2 in Einheit, Bearbeiten und Verlauf;
 	const entries = [{ started: '2026-12-01T17:00:00Z', sets: [{ key: 'kc', set_no: 1, kg: 16, reps: 10, type: '' }], cardio: [] }];
 	assert.equal(exerciseSeries(entries, 'kc', 'weight_reps', 2)[0].volume, 320);
 	assert.equal(exerciseSeries(entries, 'kc', 'weight_reps')[0].volume, 160);
-	assert.equal(CSV_HEADER.at(-1), 'Bezug');
+	assert.deepEqual(CSV_HEADER.slice(-4), ['Bezug', 'kcal', 'Höhenmeter', 'Stockwerke']);
 	const csv = toCsv([{ ...entries[0], name: 'Kraft', phase: '', shoulder: 0, pending: false }], catalog.exercises).split('\r\n');
-	assert.equal(csv[1].split(';').at(-1), 'kg je Hantel');
+	assert.equal(csv[1].split(';').at(-4), 'kg je Hantel');
 	assert.match(src('routes/einheit/+page.svelte'), /volumeFactor\(loadRefOf\(exByKey\[x\.key\]/);
 	assert.match(src('lib/PlateSheet.svelte'), /Scheiben je Hantel/);
 	assert.match(src('lib/PlateSheet.svelte'), /An jedem Ende/);
 	assert.match(src('lib/PlateSheet.svelte'), /Griff der Hantel/);
 });
 
-test('L-E18: nach dem Start zwei zuletzt genutzte Werte, Rest hinter „Weitere Werte“', () => {
-	const f = ['level', 'incline_pct', 'watts', 'spm', 'steps', 'distance_km'];
-	// zuletzt Stufe und Schritte/min genutzt
-	assert.deepEqual(splitFields(f, {}, { level: 8, spm: 140 }), { shown: ['level', 'spm'], more: ['incline_pct', 'watts', 'steps', 'distance_km'] });
-	// ohne Verlauf: die ersten zwei
-	assert.deepEqual(splitFields(f, {}, null).shown, ['level', 'incline_pct']);
+test('L-E18, ersetzt 18. 12. 2026: feste Hauptwerte je Gerät statt der zuletzt genutzten, Rest hinter „Weitere Werte“', () => {
+	assert.deepEqual(splitFields('crosstrainer', {}), { shown: ['incline_pct', 'level'], more: ['spm', 'watts', 'distance_km'] });
 	// eingetragene Werte bleiben immer sichtbar
-	assert.deepEqual(splitFields(f, { distance_km: '3,2' }, { level: 8, spm: 140 }).shown, ['level', 'spm', 'distance_km']);
-	// ein einzelnes Restfeld lohnt kein Aufklappen
-	assert.deepEqual(splitFields(['watts', 'rpm', 'distance_km'], {}, null), { shown: ['watts', 'rpm', 'distance_km'], more: [] });
+	assert.deepEqual(splitFields('crosstrainer', { distance_km: '3,2' }).shown, ['incline_pct', 'level', 'distance_km']);
 });
 
 test('L-E18: Gerät vorbelegt wie beim Nachtragen (Routine und Rolle, tl-cardio-last, zuletzt genutzt)', () => {

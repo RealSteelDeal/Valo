@@ -51,8 +51,7 @@
 			"id": "cycling",
 			"frames": [
 				1,
-				2,
-				3
+				2
 			],
 			"keys": [
 				{
@@ -68,7 +67,6 @@
 			"id": "elliptical",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -89,8 +87,7 @@
 			"id": "walking",
 			"frames": [
 				1,
-				2,
-				3
+				2
 			],
 			"keys": [
 				{
@@ -121,7 +118,6 @@
 			"id": "rowing",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -177,7 +173,6 @@
 			"id": "band-pull-apart",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -209,12 +204,11 @@
 		},
 		{
 			"dir": "bp",
-			"src": "wg",
-			"id": "leg-press",
+			"src": "ek",
+			"id": "0127",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -245,12 +239,11 @@
 		},
 		{
 			"dir": "ru",
-			"src": "wg",
-			"id": "seated-row",
+			"src": "ek",
+			"id": "0025",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -261,12 +254,11 @@
 		},
 		{
 			"dir": "bi",
-			"src": "wg",
-			"id": "cable-curl",
+			"src": "ek",
+			"id": "0212",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -277,12 +269,11 @@
 		},
 		{
 			"dir": "tr",
-			"src": "wg",
-			"id": "rope-tricep-pushdown",
+			"src": "ek",
+			"id": "0206",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -298,17 +289,17 @@
 		},
 		{
 			"dir": "hy",
-			"src": "wg",
-			"id": "back-extension",
+			"src": "ek",
+			"id": "0103",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
 					"key": "hy",
-					"fit": "genau"
+					"fit": "ähnlich",
+					"note": "Abgebildet mit den Händen am Kopf; die Arme vor der Brust verschränken."
 				}
 			]
 		},
@@ -348,12 +339,11 @@
 		},
 		{
 			"dir": "bst",
-			"src": "wg",
-			"id": "leg-extension",
+			"src": "ek",
+			"id": "0142",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -384,8 +374,7 @@
 			"id": "incline-push-up",
 			"frames": [
 				1,
-				2,
-				3
+				2
 			],
 			"keys": [
 				{
@@ -399,7 +388,6 @@
 			"src": "wg",
 			"id": "machine-row",
 			"frames": [
-				1,
 				2,
 				3
 			],
@@ -415,7 +403,6 @@
 			"src": "wg",
 			"id": "one-arm-dumbbell-row",
 			"frames": [
-				1,
 				2,
 				3
 			],
@@ -429,12 +416,11 @@
 		},
 		{
 			"dir": "bim",
-			"src": "wg",
-			"id": "preacher-curl",
+			"src": "ek",
+			"id": "0236",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -449,12 +435,11 @@
 		},
 		{
 			"dir": "kc",
-			"src": "wg",
-			"id": "bicep-curl",
+			"src": "ek",
+			"id": "0224",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -500,7 +485,6 @@
 			"id": "bird-dog",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -547,7 +531,6 @@
 			"src": "wg",
 			"id": "wall-calf-stretch",
 			"frames": [
-				1,
 				2,
 				3
 			],
@@ -560,12 +543,11 @@
 		},
 		{
 			"dir": "bbm",
-			"src": "wg",
-			"id": "seated-leg-curl",
+			"src": "ek",
+			"id": "0119",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -576,12 +558,11 @@
 		},
 		{
 			"dir": "wh",
-			"src": "wg",
-			"id": "leg-press-calf-raise",
+			"src": "ek",
+			"id": "0273",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -612,7 +593,6 @@
 			"id": "split-squat",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -654,12 +634,11 @@
 		},
 		{
 			"dir": "lh_bank",
-			"src": "wg",
-			"id": "bench-press",
+			"src": "ek",
+			"id": "0042",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -670,12 +649,11 @@
 		},
 		{
 			"dir": "lh_schraeg",
-			"src": "wg",
-			"id": "incline-bench-press",
+			"src": "ek",
+			"id": "0043",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -686,12 +664,11 @@
 		},
 		{
 			"dir": "lh_eng",
-			"src": "wg",
-			"id": "close-grip-bench-press",
+			"src": "ek",
+			"id": "0049",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -702,12 +679,11 @@
 		},
 		{
 			"dir": "lh_kniebeuge",
-			"src": "wg",
-			"id": "squat",
+			"src": "ek",
+			"id": "0122",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -718,12 +694,11 @@
 		},
 		{
 			"dir": "lh_front",
-			"src": "wg",
-			"id": "front-squat",
+			"src": "ek",
+			"id": "0138",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -739,7 +714,6 @@
 			"id": "deadlift",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -751,29 +725,27 @@
 		},
 		{
 			"dir": "lh_rdl",
-			"src": "wg",
-			"id": "romanian-deadlift",
+			"src": "ek",
+			"id": "0118",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
 					"key": "lh_rdl",
 					"fit": "genau",
-					"note": "Im letzten Bild geht die Stange tiefer als nötig – bis knapp unter die Knie reicht."
+					"note": "Im Bild unten geht die Stange tiefer als nötig – bis knapp unter die Knie reicht."
 				}
 			]
 		},
 		{
 			"dir": "lh_goodm",
-			"src": "wg",
-			"id": "good-morning",
+			"src": "ek",
+			"id": "0101",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -784,12 +756,11 @@
 		},
 		{
 			"dir": "lh_rudern",
-			"src": "wg",
-			"id": "barbell-row",
+			"src": "ek",
+			"id": "0026",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -804,7 +775,6 @@
 			"id": "overhead-press",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -878,12 +848,11 @@
 		},
 		{
 			"dir": "sz_curl",
-			"src": "wg",
-			"id": "ez-bar-curl",
+			"src": "ek",
+			"id": "0226",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -894,12 +863,11 @@
 		},
 		{
 			"dir": "sz_french",
-			"src": "wg",
-			"id": "skull-crusher",
+			"src": "ek",
+			"id": "0183",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -910,12 +878,11 @@
 		},
 		{
 			"dir": "kh_bank",
-			"src": "wg",
-			"id": "dumbbell-bench-press",
+			"src": "ek",
+			"id": "0055",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -926,12 +893,11 @@
 		},
 		{
 			"dir": "kh_schraeg",
-			"src": "wg",
-			"id": "incline-dumbbell-press",
+			"src": "ek",
+			"id": "0061",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -961,8 +927,7 @@
 			"id": "seated-dumbbell-press",
 			"frames": [
 				1,
-				2,
-				3
+				2
 			],
 			"keys": [
 				{
@@ -988,12 +953,11 @@
 		},
 		{
 			"dir": "kh_front",
-			"src": "wg",
-			"id": "front-raise",
+			"src": "ek",
+			"id": "0033",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1036,12 +1000,11 @@
 		},
 		{
 			"dir": "kh_hammer",
-			"src": "wg",
-			"id": "hammer-curl",
+			"src": "ek",
+			"id": "0227",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1052,12 +1015,11 @@
 		},
 		{
 			"dir": "kh_konz",
-			"src": "wg",
-			"id": "concentration-curl",
+			"src": "ek",
+			"id": "0220",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1068,12 +1030,11 @@
 		},
 		{
 			"dir": "kh_kickback",
-			"src": "wg",
-			"id": "tricep-kickback",
+			"src": "ek",
+			"id": "0204",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1084,12 +1045,11 @@
 		},
 		{
 			"dir": "kh_trizeps_ok",
-			"src": "wg",
-			"id": "dumbbell-overhead-tricep-extension",
+			"src": "ek",
+			"id": "0194",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1104,7 +1064,6 @@
 			"id": "dumbbell-romanian-deadlift",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -1116,12 +1075,11 @@
 		},
 		{
 			"dir": "kh_shrug",
-			"src": "wg",
-			"id": "dumbbell-shrug",
+			"src": "ek",
+			"id": "0005",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1136,7 +1094,6 @@
 			"id": "farmer-carry",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -1201,12 +1158,11 @@
 		},
 		{
 			"dir": "kb_armzug",
-			"src": "wg",
-			"id": "straight-arm-pulldown",
+			"src": "ek",
+			"id": "0092",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1233,12 +1189,11 @@
 		},
 		{
 			"dir": "kb_kickback",
-			"src": "wg",
-			"id": "cable-kickback",
+			"src": "ek",
+			"id": "0112",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1269,7 +1224,6 @@
 			"id": "machine-shoulder-press",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -1297,12 +1251,11 @@
 		},
 		{
 			"dir": "ma_beinb_l",
-			"src": "wg",
-			"id": "lying-leg-curl",
+			"src": "ek",
+			"id": "0117",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1317,8 +1270,7 @@
 			"id": "hip-abduction-machine",
 			"frames": [
 				1,
-				2,
-				3
+				2
 			],
 			"keys": [
 				{
@@ -1329,12 +1281,11 @@
 		},
 		{
 			"dir": "ma_waden_st",
-			"src": "wg",
-			"id": "standing-calf-raise",
+			"src": "ek",
+			"id": "0282",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1345,12 +1296,11 @@
 		},
 		{
 			"dir": "ma_waden_si",
-			"src": "wg",
-			"id": "seated-calf-raise",
+			"src": "ek",
+			"id": "0279",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1361,12 +1311,11 @@
 		},
 		{
 			"dir": "ma_mp_kb",
-			"src": "wg",
-			"id": "smith-machine-squat",
+			"src": "ek",
+			"id": "0124",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1377,12 +1326,11 @@
 		},
 		{
 			"dir": "ma_mp_bank",
-			"src": "wg",
-			"id": "smith-machine-bench-press",
+			"src": "ek",
+			"id": "0078",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1393,12 +1341,11 @@
 		},
 		{
 			"dir": "ma_dips",
-			"src": "wg",
-			"id": "assisted-dip",
+			"src": "ek",
+			"id": "0171",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1409,12 +1356,11 @@
 		},
 		{
 			"dir": "eg_dips",
-			"src": "wg",
-			"id": "dip",
+			"src": "ek",
+			"id": "0172",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1428,7 +1374,6 @@
 			"src": "wg",
 			"id": "chair-dip",
 			"frames": [
-				1,
 				2,
 				3
 			],
@@ -1457,12 +1402,11 @@
 		},
 		{
 			"dir": "eg_liegestuetz",
-			"src": "wg",
-			"id": "push-up",
+			"src": "ek",
+			"id": "0077",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1473,12 +1417,11 @@
 		},
 		{
 			"dir": "eg_rudern",
-			"src": "wg",
-			"id": "inverted-row",
+			"src": "ek",
+			"id": "0086",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1498,7 +1441,6 @@
 			"id": "hanging-knee-raise",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -1514,8 +1456,7 @@
 			"id": "weighted-crunch",
 			"frames": [
 				1,
-				2,
-				3
+				2
 			],
 			"keys": [
 				{
@@ -1527,12 +1468,11 @@
 		},
 		{
 			"dir": "eg_seitstuetz",
-			"src": "wg",
-			"id": "side-plank",
+			"src": "ek",
+			"id": "0113",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1579,8 +1519,7 @@
 			"id": "bulgarian-split-squat",
 			"frames": [
 				1,
-				2,
-				3
+				2
 			],
 			"keys": [
 				{
@@ -1591,12 +1530,11 @@
 		},
 		{
 			"dir": "eg_stepup",
-			"src": "wg",
-			"id": "step-up",
+			"src": "ek",
+			"id": "0137",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1610,7 +1548,6 @@
 			"src": "wg",
 			"id": "single-leg-calf-raise",
 			"frames": [
-				1,
 				2,
 				3
 			],
@@ -1640,12 +1577,11 @@
 		},
 		{
 			"dir": "eg_ausfall_r",
-			"src": "wg",
-			"id": "reverse-lunge",
+			"src": "ek",
+			"id": "0129",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1676,7 +1612,6 @@
 			"id": "wall-sit",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -1708,8 +1643,7 @@
 			"id": "single-leg-romanian-deadlift",
 			"frames": [
 				1,
-				2,
-				3
+				2
 			],
 			"keys": [
 				{
@@ -1724,7 +1658,6 @@
 			"id": "nordic-hamstring-curl",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -1771,7 +1704,6 @@
 			"src": "wg",
 			"id": "pike-push-up",
 			"frames": [
-				1,
 				2,
 				3
 			],
@@ -1814,12 +1746,11 @@
 		},
 		{
 			"dir": "eg_radcrunch",
-			"src": "wg",
-			"id": "bicycle-crunch",
+			"src": "ek",
+			"id": "0284",
 			"frames": [
-				1,
-				2,
-				3
+				"relaxation",
+				"tension"
 			],
 			"keys": [
 				{
@@ -1834,7 +1765,6 @@
 			"src": "wg",
 			"id": "mountain-climber",
 			"frames": [
-				1,
 				2,
 				3
 			],
@@ -1866,7 +1796,6 @@
 			"id": "jumping-jack",
 			"frames": [
 				3,
-				2,
 				1
 			],
 			"keys": [
@@ -1912,8 +1841,7 @@
 			"id": "banded-row",
 			"frames": [
 				1,
-				2,
-				3
+				2
 			],
 			"keys": [
 				{
@@ -1928,7 +1856,6 @@
 			"id": "banded-lat-pulldown",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
@@ -1945,7 +1872,6 @@
 			"id": "banded-pallof-press",
 			"frames": [
 				1,
-				2,
 				3
 			],
 			"keys": [
