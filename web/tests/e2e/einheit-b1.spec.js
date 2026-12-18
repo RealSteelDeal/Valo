@@ -43,7 +43,7 @@ test('M-02: Pausenende bleibt als „Los: …“ mit „seit“ stehen, bis zur 
 	await expect(rest.locator('.rlos')).toHaveText(/^Los: Beinpresse · Satz 2$/);
 	await expect(rest.locator('.rsince')).toHaveText(/^seit \d+:\d\d$/);
 	await expect(page.locator('main.signal')).toHaveCount(1);
-	await expect(page.locator('section.step h2')).toHaveText('Supersatz A');
+	await expect(page.locator('section.step h2')).toHaveText('Beinpresse');
 	// Der nächste Satzknopf liegt frei: der Tipp erfasst Satz 2 und beendet „vorbei“
 	await set(page, 1).scrollIntoViewIfNeeded();
 	const b = await set(page, 1).boundingBox();

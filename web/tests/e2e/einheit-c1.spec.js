@@ -1,7 +1,7 @@
 // Paket C1 „Einheit-Ablauf“ (16. 12. 2026): Übung hinzufügen und nach Satz 1 tauschen (L-E09), im Wechsel (L-E13),
 // heute weglassen und aus Routinen entfernen (L-E11), „Heute ohne Studio“ (L-E39), Übersicht mit Kürzung (L-E32).
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, presetRoutines, startRoutine, openBudget, endTraining, saveSession } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, presetRoutines, startRoutine, openBudget, endTraining, saveSession, cardMenu, showTab, moreAction } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -35,11 +35,12 @@ test('L-E09/L-E13: Übung hinzufügen am Ende des Blocks, dann mit der vorigen i
 	await goToStep(page, 'Hyperextension');
 	await page.getByRole('button', { name: 'Mehr zu Hyperextension' }).click();
 	await page.getByRole('button', { name: /Mit nächster Übung im Wechsel/ }).click();
-	await expect(page.locator('section.step h2')).toHaveText(/^Supersatz [A-Z]$/);
+	// Supersatz als Reiter (ruhige Einheit 18. 12. 2026)
+	await expect(page.locator('section.step .grptabs button')).toHaveCount(2);
 	expect((await live(page)).pairs).toMatchObject({ 'kraft-hy-6': id });
 	await page.getByRole('button', { name: 'Mehr zu Hyperextension' }).click();
 	await page.getByRole('button', { name: 'Wechsel aufheben' }).click();
-	await expect(page.locator('section.step h2')).not.toHaveText(/^Supersatz/);
+	await expect(page.locator('section.step .grptabs')).toHaveCount(0);
 });
 
 test('L-E09: Tausch nach Satz 1 – „Rest mit …?“, erfasster Satz bleibt, die neue Übung bekommt die offenen Sätze', async ({ page }) => {
@@ -47,7 +48,7 @@ test('L-E09: Tausch nach Satz 1 – „Rest mit …?“, erfasster Satz bleibt, 
 	const hy = card(page, 'Hyperextension');
 	await page.fill('[aria-label="Gewicht Hyperextension"]', '10').catch(() => {});
 	await hy.locator('.set').first().click();
-	await page.getByRole('button', { name: 'Alternative für Hyperextension' }).click();
+	await cardMenu(page, 'Hyperextension', 'Alternative für Hyperextension');
 	const picker = page.getByRole('dialog').filter({ has: page.locator('[data-swap-suggest]') });
 	await picker.locator('[data-swap-suggest] button.pick').first().click();
 	const ask = page.getByRole('dialog', { name: /^Rest mit / });
@@ -56,6 +57,7 @@ test('L-E09: Tausch nach Satz 1 – „Rest mit …?“, erfasster Satz bleibt, 
 	const s = await live(page);
 	const split = Object.values(s.added)[0];
 	expect(split).toMatchObject({ from: 'kraft-hy-6', keep: 1, sets: 2 });
+	await showTab(page, 'Hyperextension');
 	await expect(hy.locator('.set')).toHaveCount(1);
 });
 
@@ -87,7 +89,7 @@ test('L-E11: Vorbereitung heute weglassen warnt sichtbar, „Doch machen“ nimm
 
 test('L-E39: „Heute ohne Studio“ im Tauschen zeigt nur Übungen für daheim und gilt für die Einheit', async ({ page }) => {
 	await start(page, 'Beinpresse');
-	await page.getByRole('button', { name: /^Alternative für Latzug/ }).click();
+	await cardMenu(page, 'Latzug', /Alternative für Latzug/);
 	const sw = page.getByRole('switch', { name: /Heute ohne Studio/ });
 	await expect(sw).not.toBeChecked();
 	await sw.check();
@@ -124,6 +126,7 @@ async function addAndRest(page) {
 	await picker.getByRole('searchbox', { name: 'Übung suchen' }).fill('Beinbeuger');
 	await picker.locator('button.pick', { hasText: 'Beinbeuger-Maschine' }).click();
 	await page.fill('input[aria-label="Gewicht Beinbeuger-Maschine, sitzend"]', '30');
+	await showTab(page, 'Beinbeuger-Maschine');
 	await card(page, 'Beinbeuger-Maschine').locator('.set').first().click();
 	await page.getByRole('button', { name: '+15 s: Pause länger' }).click();
 }
@@ -175,8 +178,9 @@ test('L-E12: Leseansicht im Verlauf – „Anders als die Routine“ und „Als 
 test('L-E25: Drop-Satz klappt im selben Sheet auf, Gewicht vorbelegt, „Drop-Satz erfassen“', async ({ page }) => {
 	await start(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await showTab(page, 'Beinpresse');
 	await card(page, 'Beinpresse').locator('.set').first().click();
-	await page.getByRole('button', { name: 'Aufwärm-/Drop-Satz zu Beinpresse' }).click();
+	await moreAction(page, 'Beinpresse', 'Aufwärm-/Drop-Satz zu Beinpresse');
 	const sheet = page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' });
 	await sheet.getByRole('button', { name: /^Drop-Satz/ }).click();
 	const drop = page.getByRole('dialog', { name: 'Drop-Satz nach Satz 1' });
@@ -194,10 +198,14 @@ test('L-E20: „Gerät wechseln“ schließt den gelaufenen Teil ab, der neue be
 	await login(page);
 	await startRoutine(page, 'Mittwoch · Ausdauer');
 	await goToStep(page, 'Ausdauer');
-	await expect(page.getByRole('button', { name: 'Gerät wechseln' })).toHaveCount(0);
+	// ruhige Einheit (18. 12. 2026): „Gerät wechseln“ bzw. „Weiteres Gerät“ im Menü ⋯ des Ausdauer-Teils
+	const menu = async () => { await page.locator('section.step .thead').getByRole('button', { name: /^Mehr zu / }).click(); return page.getByRole('dialog'); };
+	await expect((await menu()).getByRole('button', { name: 'Gerät wechseln' })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Start' }).click();
 	await page.clock.runFor(10 * 60 * 1000);
-	await page.getByRole('button', { name: 'Gerät wechseln' }).click();
+	await (await menu()).getByRole('button', { name: 'Gerät wechseln' }).click();
 	await expect(page.locator('section.step h2')).toHaveText('Ausdauer · 2');
 	await expect(page.locator('.switchline')).toHaveText(/für die restlichen \d+ min$/);
 	const s = await live(page);
@@ -216,7 +224,9 @@ test('L-S05: Leiste „Einheit läuft“ auf anderen Tabs, Pause und „Pause vo
 	await start(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
 	await page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '40');
+	await showTab(page, 'Beinpresse');
 	await card(page, 'Beinpresse').locator('.set').first().click();
+	await showTab(page, 'Latzug');
 	await card(page, 'Latzug').locator('.set').first().click();
 	await page.goto('/verlauf');
 	const bar = page.getByTestId('live-bar');

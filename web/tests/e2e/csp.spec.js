@@ -25,7 +25,7 @@ test('CSP: Meta im Build, keine Verletzung auf den Hauptseiten und in der Einhei
 	}
 	await page.goto('/');
 	await startRoutine(page);
-	await expect(page.getByRole('button', { name: /Steuerung öffnen/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Beenden', exact: true })).toBeVisible();
 	expect(await page.evaluate(() => window.__csp)).toEqual([]);
 });
 

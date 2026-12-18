@@ -10,13 +10,22 @@
 	import Unlink from '@lucide/svelte/icons/unlink';
 	import CircleSlash from '@lucide/svelte/icons/circle-slash';
 	import ListX from '@lucide/svelte/icons/list-x';
+	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
+	import Layers from '@lucide/svelte/icons/layers';
+	import Check from '@lucide/svelte/icons/check';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 
 	/**
 	 * view: Übung ({ key, name, hint, type }); gear: Eintrag „Scheiben und Gewicht“ (Sheet „Gewicht“, L-Z01);
 	 * pairName: Name der nächsten Übung für „Mit nächster Übung im Wechsel“ ('' = keiner), paired: im spontanen Wechsel;
 	 * canDrop: „Heute weglassen“ möglich (kein Arbeitssatz), prepWarn: Warnung vor dem Weglassen (Vorbereitung)
+	 * onplus/onswap: Aufwärm-/Drop-Satz bzw. Tauschen (ruhige Karte 18. 12. 2026: von der Karte hierher); plusWhy: warum
+	 * gerade kein Aufwärm-/Drop-Satz geht (statt Knopf ein Satz)
+	 * Ausdauer-Teil (ruhige Karte 18. 12. 2026, von der Karte hierher): ondone/doneOn „Ohne Timer erledigt“, onaddsec
+	 * „Weiteres Gerät“, onswitchdev „Gerät wechseln“, onrmsec „Entfernen“
 	 */
-	let { open = false, view = null, note = '', noteLocked = false, gear = false, pairName = '', paired = false, canDrop = false, prepWarn = '', onhelp, onhistory, ongear, onnote, onpair, onunpair, ondrop, onremove, onclose } = $props();
+	let { open = false, view = null, note = '', noteLocked = false, gear = false, pairName = '', paired = false, canDrop = false, prepWarn = '', plusWhy = '', onplus, onswap, ondone, doneOn = false, onaddsec, onswitchdev, onrmsec, onhelp, onhistory, ongear, onnote, onpair, onunpair, ondrop, onremove, onclose } = $props();
 	const sets = $derived(view?.type === 'sets');
 	// L-E25: Notiz oben im Sheet, speichert beim Schließen (Ausnahme von „Änderungen verwerfen?“, M-05)
 	let draft = $state('');
@@ -55,6 +64,25 @@
 			{#if gear}
 				<button class="secondary" onclick={() => leave(() => ongear?.())}><Disc aria-hidden="true" />Scheiben und Gewicht</button>
 			{/if}
+			{#if onplus}
+				<button class="secondary" aria-label="Aufwärm-/Drop-Satz zu {view.name}" onclick={() => leave(onplus)}><Layers aria-hidden="true" />Aufwärm-/Drop-Satz</button>
+			{:else if plusWhy}
+				<p class="mute why"><Layers aria-hidden="true" />{plusWhy}</p>
+			{/if}
+			{#if onswap}
+				<button class="secondary" aria-label="Übung tauschen: Alternative für {view.name}" onclick={() => leave(onswap)}><ArrowLeftRight aria-hidden="true" />Übung tauschen</button>
+			{/if}
+			{#if ondone}
+				<button class="secondary" aria-label="{doneOn ? 'Doch nicht erledigt' : 'Ohne Timer erledigt'}: {view.name}" onclick={() => leave(ondone)}><Check aria-hidden="true" />{doneOn ? 'Doch nicht erledigt' : 'Ohne Timer erledigt'}</button>
+			{/if}
+			{#if onswitchdev}
+				<button class="secondary" onclick={() => leave(onswitchdev)}><ArrowLeftRight aria-hidden="true" />Gerät wechseln</button>
+			{:else if onaddsec}
+				<button class="secondary" onclick={() => leave(onaddsec)}><Plus aria-hidden="true" />Weiteres Gerät</button>
+			{/if}
+			{#if onrmsec}
+				<button class="secondary" aria-label="Entfernen: {view.name}" onclick={() => leave(onrmsec)}><Trash2 aria-hidden="true" />Entfernen</button>
+			{/if}
 			{#if paired}
 				<button class="secondary" onclick={() => leave(onunpair)}><Unlink aria-hidden="true" />Wechsel aufheben</button>
 			{:else if pairName}
@@ -74,6 +102,8 @@
 	.mnote { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 	.mnote :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.morelist { display: grid; gap: 8px; }
+	.why { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0; }
+	.why :global(svg) { width: 20px; height: 20px; flex: none; }
 	.mfield { display: grid; gap: 4px; font-size: var(--fs-md); color: var(--mute); }
 	.mfield textarea { color: var(--ink); }
 	.morelist button { justify-content: flex-start; gap: 10px; text-align: left; }

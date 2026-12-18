@@ -32,6 +32,14 @@ export function activityThumb(key) {
 	return { media, frame, url: mediaUrl(frame) };
 }
 
+/** Vorschaubild einer Übung auf der Karte der Einheit (18. 12. 2026): erstes Bild der Folge → { media, frame, url } | null (Lücke). */
+export function exerciseThumb(key) {
+	const media = key ? mediaOf(key) : null;
+	if (!media) return null;
+	const frame = media.item.frames[0];
+	return { media, frame, url: mediaUrl(frame) };
+}
+
 /**
  * Name der Fläche des Vorschaubilds (deutsch). state: 'bild' (Zeichnung geladen) | 'offline' | 'missing' | 'laden' |
  * 'piktogramm' (Aktivität ohne Bild). Bis das Bild da ist bzw. ohne Netz steht das Piktogramm in der Fläche.

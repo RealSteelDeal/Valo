@@ -89,7 +89,7 @@ test('zweites Gerät feiert denselben Meilenstein nicht noch einmal (Stand am Ko
 	await mockApi(page2, { db });
 	await login(page2);
 	await startRoutine(page2);
-	await page2.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
+	await page2.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 
 	// Gerät A erreicht den Meilenstein und feiert
 	await login(page);

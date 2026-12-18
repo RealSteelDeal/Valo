@@ -15,12 +15,14 @@ async function toMain(page) {
 	// erst der Auswertungsstand (Zeile „Zuletzt“ auf Start), dann starten: die Einheit liest ihn beim Öffnen
 	await page.locator('ul.recent').waitFor();
 	await startRoutine(page, 'Mittwoch · Ausdauer');
-	await expect(h2(page)).toHaveText(['Aufwärmen']);
+	// Ruhige Einheit (18. 12. 2026): mit vorbelegtem Gerät heißt der Schritt wie das Gerät, der Block steht darunter
+	await expect(page.locator('section.step .crumb')).toContainText(/\d+ min/);
 	await page.getByRole('button', { name: 'Weglassen' }).click();
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
 	await page.getByRole('button', { name: 'Weglassen' }).click();
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
-	await expect(h2(page)).toHaveText('Ausdauer');
+	await expect(h2(page)).toHaveCount(1);
+	await expect(page.locator('section.step')).toContainText('Ausdauer');
 	await chooseAct(page, 'Ausdauer', 'Crosstrainer');
 }
 async function finish(page, { minutes, level, spm }) {

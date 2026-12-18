@@ -230,6 +230,10 @@ Lukas fiel auf, dass in vielen Folgen ein Bild mit deutlich dickeren Linien geze
 - Ergebnis: vorher 84 Folgen ≥ 1,3, jetzt 16. Davon die vier nicht umgestellten oben; fünf Folgen, die schon vorher nur zwei Bilder hatten (Face Pulls am Kabel, Face Pulls (Band), Swing, Unterstützte Klimmzüge, Seitheben einarmig (Kabel); ein Bild weniger wäre ein Standbild); vier der Paare mit Bewegung (Schulterdrücken Kurzhantel, Pallof Press (Band), Latzug (Band), Pike Push-up); Rumänisches Kreuzheben (Kurzhantel) und Rudern (Band), weil das gleich dicke Paar stark gebeugte Knie (laut Fehlerliste falsch) bzw. ein sehr blasses Bild zeigt; Rad. Einige Folgen mischen außerdem gefüllte und doppelt umrandete Linien bei ähnlicher Stärke (z. B. Cardio-Geräte); das misst die Kennzahl nicht.
 - Folge: 334 → 259 Bilder, rund 5,7 → 4,2 MB (Bilder werden nur beim Ansehen geladen, nicht vorab).
 
+## Bilder auf der Karte der Einheit (ruhige Einheit, 18. 12. 2026)
+
+Lukas wünschte die echten Bilder auch bei den Kraftübungen statt Symbolen. Umsetzung: das erste Bild der Folge (`exerciseThumb`) steht klein links am Titel der Einheit, bei Ausdauer das Bild des Geräts; die Geräte-Kacheln zeigen ihr Bild (Piktogramm, wo es keins gibt), Dehnzeilen ein kleines Bild. Gleiche Regeln wie im Sheet: nur beim Ansehen geladen, nicht vorab, ohne Netz das Piktogramm bzw. kein Bild. Lücken zeigen kein Vorschaubild.
+
 ## Nächste Schritte
 
 - Die 7 Lücken später mit eigenen Piktogrammen je Gerät (Stufe 2), nicht mit fremden Fotos.

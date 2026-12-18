@@ -10,7 +10,7 @@
 	 * L-E32: zuerst die Schritte, die Kürzung darunter zugeklappt; budget.cut = Anzahl gekürzter Übungen.
 	 * L-E09: onadd öffnet „Übung hinzufügen“ (fehlt es, kein Knopf).
 	 */
-	let { open = false, budget = null, rows = [], onpick, onadd = null, onend, onclose } = $props();
+	let { open = false, budget = null, rows = [], onpick, onadd = null, onend, endPrimary = false, onclose } = $props();
 	const cutTitle = $derived(budget ? (budget.cut ? `${budget.cut} ${budget.cut === 1 ? 'Übung' : 'Übungen'} gekürzt` : `Gekürzt auf ${budget.to}\u00a0min`) : '');
 </script>
 
@@ -36,7 +36,8 @@
 		</Disclosure>
 	{/if}
 	<div class="ovfoot">
-		<button onclick={onend}>Einheit beenden</button>
+		<!-- Am letzten Schritt führt › hierher: dann ist „Einheit beenden“ die Hauptaktion (18. 12. 2026) -->
+		<button class:primary={endPrimary} class:wide={endPrimary} onclick={onend}>Einheit beenden</button>
 	</div>
 </BottomSheet>
 

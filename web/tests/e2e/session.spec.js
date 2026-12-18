@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines, cardMenu, showTab } from '../helpers/mock-api.js';
 import { routineFingerprint } from '../../src/lib/plantrace.js';
 
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -21,7 +21,9 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
 	await page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '35');
 	await page.fill('[aria-label="Wiederholungen Latzug, enger neutraler Griff"]', '13');
+	await showTab(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await showTab(page, 'Latzug');
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	await expect(page.locator('.rest.show')).toBeVisible(); // Supersatz-Pause
 	await page.locator('.rest').getByRole('button', { name: 'Weiter' }).click();
@@ -75,7 +77,7 @@ test('Offline gespeichert, später automatisch hochgeladen', async ({ page, cont
 	await login(page);
 	await startRoutine(page, 'Mittwoch · Ausdauer'); // Mittwoch
 	// Erst offline, wenn die Einheit geladen ist; sonst lädt ihr Seiten-Chunk nicht mehr (Fehler 500, flackerte).
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
+	await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 	offline = true;
 	await context.setOffline(true);
 	await endTraining(page);
@@ -109,6 +111,7 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '62.5');
+	await showTab(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	// Vorgeschichte im Cache der Auswertung: Beinpresse 60 kg × 15
@@ -176,7 +179,7 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	await page.getByRole('button', { name: 'Weglassen' }).click();
 	await expect(page.getByText('Heute weggelassen.')).toBeVisible();
 	await goToStep(page, 'Beinpresse');
-	await item(page, 'Beinpresse').getByRole('button', { name: 'Alternative für Beinpresse' }).click();
+	await cardMenu(page, 'Beinpresse', 'Alternative für Beinpresse');
 	await page.getByRole('dialog', { name: 'Statt Beinpresse' }).locator('button.pick', { hasText: 'Goblet-Squat' }).click();
 	await expect(item(page, 'Goblet-Squat').locator('.swapped')).toHaveText(/statt Beinpresse/);
 

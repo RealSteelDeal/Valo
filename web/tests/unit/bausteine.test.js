@@ -195,7 +195,7 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	assert.ok(tinted(body(styleOf(read('src/lib/DaySheet.svelte')), ".dchip[aria-checked='true']")), 'Tageschip im Tag-Sheet');
 	// Häkchen bzw. Auswahlmarke: erledigte Tage und erfasste Sätze tragen ein Häkchen, Mehrfach-Chips ebenso
 	assert.match(read('src/lib/WeekStrip.svelte'), /\{#if st\.state === 'done' \|\| st\.state === 'early'\}<Check /);
-	assert.match(read('src/routes/einheit/+page.svelte'), /\{:else if x\}<Check class="setok"/);
+	assert.match(read('src/routes/einheit/+page.svelte'), /\{:else\}<Check class="setok"/);
 	assert.match(read('src/lib/Chip.svelte'), /\{#if check && on\}<Check/);
 	// Prüfung S2: ein erledigter Tag bleibt durchgezogen, auch wenn er geplant war (geplant = gestrichelt)
 	// (WeekStrip: gestrichelt nur im Zustand „geplant“; ein erledigter Tag hat den Zustand „done“)

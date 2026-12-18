@@ -1,7 +1,7 @@
 // Monatsaufgabe (Erfolge EF-5, docs/konzepte/erfolge.md „EF-5“): wählen im Verlauf, Stand ohne „verfehlt“, einmal
 // gefeiert in der Zusammenfassung wie ein Meilenstein, am Konto gemerkt; Schalter „Erfolge zeigen“ aus = keine Zeile.
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines, presetSessions, startRoutine, endTraining, goToStep } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetSessions, startRoutine, endTraining, goToStep, showTab } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -47,6 +47,7 @@ test('EF-5 geschafft: einmal gefeiert in der Zusammenfassung und am Konto gemerk
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
+	await showTab(page, 'Latzug');
 	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Latzug' }) }).locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();

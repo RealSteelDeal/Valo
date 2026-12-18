@@ -155,7 +155,7 @@ test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab
 	await expect(page.getByTestId('tab-waiting')).toHaveCount(0);
 	await startRoutine(page);
 	// erst offline, wenn die Einheit geladen ist (sonst fehlt ihr Seiten-Chunk, wie in session.spec.js)
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
+	await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 	offline = true;
 	await context.setOffline(true);
 	await endTraining(page);

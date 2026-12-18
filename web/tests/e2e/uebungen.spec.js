@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, startEditing, cardMenu } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 // Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
@@ -37,7 +37,7 @@ async function startWithPlank(page) {
 test('Zeit-Übung: Sekunden erfassen, Stoppuhr übernimmt die gehaltene Zeit, gespeichert als seconds', async ({ page }) => {
 	const db = await startWithPlank(page);
 	const plank = card(page, 'Plank 2');
-	await expect(plank.locator('.plan')).toContainText('2 × 30–45 s halten');
+	await expect(plank.locator('.plan')).toContainText('Satz 1 von 2 · 30–45 s halten');
 	await expect(plank.getByLabel('Sekunden Plank 2', { exact: true })).toHaveValue('30');
 	await expect(plank.getByLabel('Gewicht Plank 2', { exact: true })).toHaveCount(0); // kein kg-Feld ohne „+ Gewicht“
 
@@ -69,7 +69,7 @@ test('Zeit-Übung: Sekunden erfassen, Stoppuhr übernimmt die gehaltene Zeit, ge
 test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung markiert', async ({ page }) => {
 	await startWithPlank(page);
 	await goToStep(page, 'Brustpresse');
-	await card(page, 'Brustpresse Maschine').getByRole('button', { name: /Alternative für Brustpresse Maschine/ }).click();
+	await cardMenu(page, 'Brustpresse Maschine', /Alternative für Brustpresse Maschine/);
 	await page.getByRole('dialog', { name: /^Statt Brustpresse Maschine/ }).getByRole('button', { name: 'Andere Übung suchen' }).click();
 	const sheet = page.getByRole('dialog', { name: /^Statt Brustpresse Maschine/ });
 	await expect(sheet.locator('section.psec').first()).toHaveAttribute('aria-label', 'Alternativen zu Brustpresse Maschine, neutraler Griff');
@@ -97,7 +97,7 @@ test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung 
 	await expect(swapped.locator('.swapped')).toHaveText(/statt Brustpresse/);
 	await expect(swapped.getByLabel('Sekunden Unterarmstütz (Plank)', { exact: true })).toBeVisible();
 	// Wdh-Bereich der Brustpresse gilt nicht für Sekunden: Standard 30–45 s, vorbelegt mit 30
-	await expect(swapped.locator('.plan')).toContainText('× 30–45 s halten');
+	await expect(swapped.locator('.plan')).toContainText('30–45 s halten');
 	await expect(swapped.getByLabel('Sekunden Unterarmstütz (Plank)', { exact: true })).toHaveValue('30');
 });
 

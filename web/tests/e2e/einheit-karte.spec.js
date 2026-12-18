@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, startRoutine, goToStep, endTraining, cardMenu, plusMenu, presetRoutines, openPart } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, goToStep, endTraining, cardMenu, plusMenu, presetRoutines, openPart, showTab, openMore } from '../helpers/mock-api.js';
 
 // Einfach E8 (Verschlanken V15 b/N18, V16 b/N19): kompakte Übungskarten im Supersatz und Abschluss mit fester Leiste.
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -7,7 +7,7 @@ const bottom = (loc) => loc.evaluate((el) => el.getBoundingClientRect().bottom);
 const top = (loc) => loc.evaluate((el) => el.getBoundingClientRect().top);
 
 for (const width of [390, 360]) {
-	test(`Abnahme N18 bei ${width} × 844: beide Übungen samt Satzraster über der Schrittnavigation, auch mit Reserve-Frage`, async ({ page }) => {
+	test(`Ruhige Einheit bei ${width} × 844: Supersatz als Reiter, Satzraster über der Schrittnavigation, Reserve-Frage hält die Übung`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		await mockApi(page);
 		await login(page);
@@ -16,42 +16,41 @@ for (const width of [390, 360]) {
 		const bp = item(page, 'Beinpresse');
 		const lz = item(page, 'Latzug');
 		const nav = page.locator('.stepnav');
-		await expect(lz.locator('.setrow')).toBeVisible();
+		const tabs = page.locator('section.step .grptabs button');
+		await expect(tabs).toHaveCount(2);
+		await expect(tabs.first()).toHaveAttribute('aria-pressed', 'true');
+		// nur die Übung des Reiters steht da, mit Bild, Name und ⋯ im Titel
+		await expect(lz).toBeHidden();
+		await expect(page.locator('section.step h2')).toHaveText('Beinpresse');
+		await expect(page.locator('section.step .thead').getByRole('button', { name: 'Mehr zu Beinpresse' })).toBeVisible();
+		await expect(bp.locator('.setrow')).toBeVisible();
 		expect(await page.evaluate(() => scrollY)).toBe(0);
-		const navTop = await top(nav);
-		// auch bei 360 px: der zweizeilige Blockhinweis steht dort hinter dem Info-Knopf an der Zeile über dem Titel (Review E8)
-		const second = '.setrow';
-		if (width < 390) {
-			await expect(page.locator('.bhint')).toBeHidden();
-			await expect(page.getByRole('button', { name: 'Hinweis: Kraft' })).toBeVisible();
-		} else await expect(page.getByRole('button', { name: 'Hinweis: Kraft' })).toBeHidden();
-		expect(await bottom(bp.locator('.setrow'))).toBeLessThanOrEqual(navTop);
-		expect(await bottom(lz.locator(second))).toBeLessThanOrEqual(navTop);
-		// nur der nächste Satz trägt „antippen“
+		expect(await bottom(bp.locator('.setrow'))).toBeLessThanOrEqual(await top(nav));
+		// Beschriftung unter den Reglern statt Einheit im Feld
+		await expect(bp.locator('.cap')).toHaveText(['Gewicht (kg)', 'Wiederholungen']);
 		await expect(page.locator('.set.next')).toHaveCount(1);
-		await expect(bp.locator('.set.next')).toHaveAttribute('aria-label', 'Satz 1');
-		const lzTop = await top(lz);
+		await expect(bp.locator('.set.next')).toHaveAttribute('aria-label', /^Satz 1/);
+		// Block-Hinweis nur hinter dem i (kein Text auf Ebene 1)
+		await expect(page.getByRole('button', { name: 'Hinweis: Kraft' })).toBeVisible();
 
 		await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
 		await bp.locator('.set[data-set$=":0"]').click();
-		// Reserve-Frage in der Hinweiszeile; die Partnerkarte springt nicht
+		// im Supersatz ohne Pause steht die Reserve-Frage auf der Karte, die Übung bleibt bis zur Antwort
 		await expect(bp.locator('.hl[data-line="rir"]')).toBeVisible();
 		await expect(bp.getByRole('radiogroup', { name: /Wiederholungen in Reserve, Satz 1/ })).toBeVisible();
-		expect(Math.abs((await top(lz)) - lzTop)).toBeLessThan(1);
-		expect(await page.evaluate(() => scrollY)).toBe(0);
-		expect(await bottom(lz.locator(second))).toBeLessThanOrEqual(await top(nav));
-		// nach „Beinpresse · Satz 1“ ist „Latzug · Satz 1“ dran
-		await expect(lz.locator('.set.next')).toHaveAttribute('aria-label', 'Satz 1');
-		await expect(lz.locator('.set.next small')).toHaveText('antippen');
-		// der Hinweis „Satz 1 erfasst“ verdeckt den nächsten Satz nicht (er steht dann oben unter der Kopfzeile)
+		await expect(page.locator('.grpnext:visible')).toHaveCount(0);
 		const toast = page.locator('[data-undo-toast]');
 		await expect(toast).toContainText(/Satz 1( von \d| ·)/);
+		await bp.getByRole('radio', { name: '2 in Reserve' }).click();
+		// danach wechselt der Reiter zur nächsten Übung, deren Satz 1 dran ist
+		await expect(tabs.nth(1)).toHaveAttribute('aria-pressed', 'true');
+		await expect(lz.locator('.set.next')).toHaveAttribute('aria-label', /^Satz 1/);
 		const [t, n] = await Promise.all([toast.boundingBox(), lz.locator('.set.next').boundingBox()]);
 		expect(t.y + t.height <= n.y || t.y >= n.y + n.height).toBe(true);
-		await expect(bp.locator('.set:not([aria-pressed="true"]) small')).toHaveCount(0);
-		await bp.getByRole('radio', { name: '2 in Reserve' }).click();
-		await expect(bp.locator('.hl')).not.toHaveAttribute('data-line', 'rir');
-		await expect(page.locator('[data-line] .rir')).toHaveCount(0);
+		expect(await bottom(lz.locator('.setrow'))).toBeLessThanOrEqual(await top(nav));
+		// Reiter zurück: der erfasste Satz zeigt nur Werte
+		await tabs.first().click();
+		await expect(bp.locator('.set[data-set$=":0"] .sv')).toHaveText(/^60 ×\s\d+$/);
 	});
 }
 
@@ -73,20 +72,19 @@ test('Menü ⋯: Hilfe, Verlauf und Notiz, Scheiben und Gewicht; „+“ mit Auf
 	await gear.getByRole('button', { name: 'Schließen' }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 
-	// „+“: vor dem ersten Satz unter 20 kg geht nichts – kein Sheet ohne Handlung, sondern der Grund als Blase
+	// Aufwärm-/Drop-Satz im Menü ⋯ (ruhige Einheit 18. 12. 2026): unter 20 kg vor dem ersten Satz steht statt des Knopfs der Grund
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '10');
-	const plusBtn = bp.getByRole('button', { name: 'Aufwärm-/Drop-Satz zu Beinpresse' });
-	await expect(plusBtn).toHaveAttribute('aria-disabled', 'true');
-	// aria-disabled: Playwright klickt nur mit force, am Gerät ist der Knopf antippbar
-	await plusBtn.click({ force: true });
-	await expect(page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' })).toHaveCount(0);
-	await expect(plusBtn).toHaveAttribute('aria-expanded', 'true');
-	await expect(bp.locator('.tl-bubble')).toHaveText('Aufwärmsätze: ab 20 kg im Gewichtsfeld. Drop-Satz: nach dem ersten Satz.');
-	await plusBtn.click({ force: true });
-	await expect(bp.locator('.tl-bubble')).toHaveCount(0);
+	let menu = await openMore(page, 'Beinpresse');
+	await expect(menu.getByRole('button', { name: 'Aufwärm-/Drop-Satz zu Beinpresse' })).toHaveCount(0);
+	await expect(menu.locator('.why')).toHaveText('Aufwärmsätze: ab 20 kg im Gewichtsfeld. Drop-Satz: nach dem ersten Satz.');
+	await expect(menu.getByRole('button', { name: 'Übung tauschen: Alternative für Beinpresse' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(menu).toHaveCount(0);
+	await page.waitForFunction(() => !document.body.style.overflow);
 	// ab 20 kg: Sheet mit Aufwärmsätzen, der gesperrte Drop-Satz nennt seinen Grund voll lesbar
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
-	await plusBtn.click();
+	menu = await openMore(page, 'Beinpresse');
+	await menu.getByRole('button', { name: 'Aufwärm-/Drop-Satz zu Beinpresse' }).click();
 	const plus = page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' });
 	await expect(plus.getByRole('button', { name: /^Drop-Satz/ })).toBeDisabled();
 	await expect(plus).toContainText('nach dem ersten Satz');
@@ -99,6 +97,7 @@ test('Menü ⋯: Hilfe, Verlauf und Notiz, Scheiben und Gewicht; „+“ mit Auf
 	await plusMenu(page, 'Beinpresse', 'Aufwärmsätze');
 	await expect(bp.getByRole('button', { name: /^Aufw\. 1: Aufwärmsatz 1 Beinpresse, 30 kg × 10/ })).toBeVisible();
 	await bp.locator('.set[data-set$=":0"]').click();
+	await bp.getByRole('radio', { name: '2 in Reserve' }).click();
 	await plusMenu(page, 'Beinpresse', 'Drop-Satz');
 	await expect(page.getByRole('dialog', { name: 'Drop-Satz nach Satz 1' })).toBeVisible();
 });
@@ -110,9 +109,11 @@ test('kg-0-Hinweis: Satz 1 ohne Gewicht erfasst – „Ändern“ im Hinweis öf
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await showTab(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 	// Latzug schließt die Runde: Pausen-Panel und Hinweis liegen über dem Satz – „Ändern“ steht im Hinweis selbst
 	await page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '');
+	await showTab(page, 'Latzug');
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 	const toast = page.locator('[data-undo-toast]');
 	await expect(toast).toContainText('Satz 1 ohne Gewicht erfasst');
@@ -121,7 +122,7 @@ test('kg-0-Hinweis: Satz 1 ohne Gewicht erfasst – „Ändern“ im Hinweis öf
 });
 
 for (const [kind, word, full] of [['avoid', 'Meiden', 'Meiden (Schulter)'], ['ask', 'Klären', /mit Behandlungsteam klären/]]) {
-	test(`${word} als Kurzwort in der Planzeile: beide Übungen samt Satzraster bleiben bei 390 px über der Navigation`, async ({ page }) => {
+	test(`${word} als Schild in der Planzeile: Satzraster bleibt bei 390 px über der Navigation`, async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		const restrictions = [{ area: 'schulter', side: '', kind: 'op', avoid: kind === 'avoid' ? ['overhead'] : [], ask: kind === 'ask' ? ['overhead'] : [] }];
 		const preset = presetRoutines();
@@ -129,11 +130,13 @@ for (const [kind, word, full] of [['avoid', 'Meiden', 'Meiden (Schulter)'], ['as
 		await mockApi(page, { preset });
 		await login(page);
 		await startRoutine(page);
-		await goToStep(page, 'Beinpresse');
+		await goToStep(page, 'Latzug');
 		const lz = item(page, 'Latzug');
 		const flag = lz.locator('.exflag');
-		await expect(flag).toHaveText(word);
-		// Kurzwort am Ende der Planzeile (einzeilig), die Karte wird nicht höher
+		// ruhige Einheit (18. 12. 2026): nur das Schild, das Wort steht im Namen und in der Blase (nie versteckt)
+		await expect(flag).toHaveText('');
+		await expect(flag).toHaveAccessibleName(new RegExp(`^${word}`));
+		// Schild am Ende der Planzeile (einzeilig), die Karte wird nicht höher
 		const [pl, f] = await Promise.all([lz.locator('.plan').boundingBox(), flag.boundingBox()]);
 		expect(pl.height).toBeLessThan(26);
 		const mid = f.y + f.height / 2;
@@ -159,17 +162,18 @@ test('Blockhinweis: „je Seite“ an der Übung, in späteren Schritten über d
 	await startRoutine(page);
 	await goToStep(page, 'Seitstütz');
 	const card = item(page, 'Seitstütz');
-	await expect(card.locator('.plan')).toContainText('2 × 30 s halten je Seite');
-	// später im Block: kein Text, aber der Hinweis über den Info-Knopf
+	await expect(card.locator('.plan')).toContainText('Satz 1 von 2 · 30 s halten je Seite');
+	// Block-Hinweis nur über den Info-Knopf (ruhige Einheit 18. 12. 2026, vorher im ersten Schritt als Text)
 	await expect(page.locator('.bhint')).toHaveCount(0);
 	const info = page.getByRole('button', { name: 'Hinweis: Kraft' });
 	await info.click();
 	await expect(page.locator('.bhbub')).toBeVisible();
 	await expect(page.locator('.bhbub')).not.toContainText('Seitstütz');
-	// im ersten Schritt des Blocks steht der Hinweis als Text, ohne den Satz zur Übung
+	// auch im ersten Schritt des Blocks nur hinter dem i, ohne den Satz zur Übung
 	await goToStep(page, 'Beinpresse');
-	await expect(page.locator('.bhint')).toBeVisible();
-	await expect(page.locator('.bhint')).not.toContainText('je Seite');
+	await expect(page.locator('.bhint')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Hinweis: Kraft' }).click();
+	await expect(page.locator('.bhbub')).not.toContainText('je Seite');
 });
 
 test('Abschluss N19: Kennzahlenzeile, zwei Fragen, Teile und Notiz zugeklappt, feste Leiste', async ({ page }) => {

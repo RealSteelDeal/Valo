@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { ACTIVITY_ICONS, ICON_KEYS, LUCIDE_ICONS, PICTOGRAMS, iconOf } from '../../src/lib/activityIcons.js';
-import { MEDIA_BY_ACTIVITY, MEDIA_ITEMS, activityMediaFor, activityThumb, thumbAlt, initialChoice, mediaChoices } from '../../src/lib/media.js';
+import { MEDIA_BY_ACTIVITY, MEDIA_BY_KEY, MEDIA_GAPS, MEDIA_ITEMS, activityMediaFor, activityThumb, exerciseThumb, thumbAlt, initialChoice, mediaChoices } from '../../src/lib/media.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (p) => readFileSync(join(root, p), 'utf8');
@@ -105,9 +105,10 @@ test('Übungshilfe aus der Timer-Karte: das gewählte Gerät ist im Bild vorausg
 test('Oberflächen: Piktogramme in jeder Aktivitätswahl, Vorschaubild auf der Timer-Karte, Nachweis-Seite nennt die Piktogramme', () => {
 	const einheit = read('src/routes/einheit/+page.svelte');
 	assert.equal((einheit.match(/<ActivityIcon key=\{a\.key\} \/>/g) || []).length, 2);
-	assert.match(einheit, /<ActivityThumb key=\{dev\}/);
+	// Seit der ruhigen Einheit (18. 12. 2026) im Titel des Schritts: Gerät der gezeigten Ausdauer-Karte (`solo`)
+	assert.match(einheit, /<ActivityThumb key=\{soloDev\}/);
 	// Ohne Hilfe-Knopf nur bei Draußen-Vorgabe des Blocks; ein gewähltes Gerät ohne Bild öffnet die Hilfe ohne Gerät
-	assert.match(einheit, /onopen=\{withImage \|\| !outdoorItem\(it\) \? \(\) => openHelp\(it, ex, withImage \? dev : ''\) : null\}/);
+	assert.match(einheit, /onopen=\{withImage \|\| !outdoorItem\(solo\) \? \(\) => openHelp\(solo, exByKey\[solo\.key\], withImage \? soloDev : ''\) : null\}/);
 	// Als Knopf erkennbar (Info-Symbol), die bloße Anzeige ohne
 	const thumb = read('src/lib/ActivityThumb.svelte');
 	assert.match(thumb, /<button [^>]*class="thumb"[^>]*>\{@render inner\(\)\}<span class="tap" aria-hidden="true"><Info \/><\/span><\/button>/);
@@ -145,4 +146,18 @@ test('Piktogramme gleich groß: größte Ausdehnung mindestens 19 von 24 px, auc
 		const { w, h } = extent(nodes);
 		assert.ok(Math.max(w, h) >= 19, `${name}: ${w.toFixed(1)} × ${h.toFixed(1)}`);
 	}
+});
+
+test('exerciseThumb: erstes Bild jeder Übung mit Bild, Lücken und leerer Key ohne Bild (ruhige Einheit 18. 12. 2026)', () => {
+	const keys = Object.keys(MEDIA_BY_KEY);
+	assert.ok(keys.length > 100);
+	for (const k of keys) {
+		const t = exerciseThumb(k);
+		const dir = MEDIA_BY_KEY[k].dir;
+		assert.equal(t.frame, MEDIA_ITEMS[dir].frames[0], k);
+		assert.match(t.url, new RegExp(`^/media/${dir}/1\\.svg\\?v=[0-9a-f]{10}$`), k);
+	}
+	for (const k of MEDIA_GAPS) assert.equal(exerciseThumb(k), null, k);
+	assert.equal(exerciseThumb(''), null);
+	assert.equal(exerciseThumb(undefined), null);
 });

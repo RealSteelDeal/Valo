@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, goToStep, endTraining, presetRoutines, presetSessions } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, goToStep, endTraining, presetRoutines, presetSessions, showTab } from '../helpers/mock-api.js';
 import { weekdayIn } from '../helpers/clock.js';
 
 // Bewegung, Schnitt M2 (docs/konzepte/animationen.md 14.5 „Nach E8“): Einheit und Abschluss. Je Variante der Auslöser,
@@ -202,7 +202,9 @@ test.describe('normal', () => {
 		await startAt(page);
 		await fill(page, 'Beinpresse', 60);
 		await fill(page, 'Latzug', 40);
+		await showTab(page, 'Beinpresse');
 		await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+		await showTab(page, 'Latzug');
 		await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 		const rest = page.locator('.rest.show');
 		await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2');
@@ -230,6 +232,7 @@ test.describe('normal', () => {
 		await open(page, withHistory([{ key: 'bp', kg: 60, reps: 12 }]));
 		await startAt(page);
 		await fill(page, 'Beinpresse', '62,5');
+		await showTab(page, 'Beinpresse');
 		await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 		await endTraining(page);
 		await reset(page);
@@ -256,7 +259,7 @@ test.describe('normal', () => {
 		await expect(page.locator('.tl-glow')).toHaveCount(0); // Trainingstag-Moment der Startseite (D3 b) ist vorbei
 		await reset(page);
 		await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).click();
-		await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
+		await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 		expect((await animsOn(page, 'tl-wave')).map((a) => [a.ms, a.props.join()])).toEqual([[550, 'opacity,transform']]);
 		expect(await get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'Starten', tone: 'primary', ms: '550ms' }));
 		await endTraining(page);
@@ -336,6 +339,7 @@ test.describe('Schalter und Sicherheit', () => {
 		await lz.locator('.set[data-set$=":0"]').click();
 		await expect(page.locator('.toast')).toContainText('Neuer Bestwert: 42,5 kg × 12');
 		await expect(page.locator('.toast')).not.toHaveClass(/record/);
+		await showTab(page, 'Latzug');
 		await expect(lz.getByRole('button', { name: 'Satz 1, neuer Bestwert' })).toBeVisible();
 		await page.waitForTimeout(900);
 		expect(await animsOn(page, 'tl-sheen')).toEqual([]);
@@ -356,6 +360,7 @@ test.describe('reduziert', () => {
 		await bp.locator('.set[data-set$=":0"]').click();
 		await expect(page.locator('.toast')).toHaveClass(/record/); // Gold-Hinweis ist Zustand, keine Bewegung
 		await expect.poll(() => get(page, '__glows')).toEqual([{ what: 'set', tone: 'record', ms: '400ms' }]);
+		await showTab(page, 'Latzug');
 		await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
 		await expect(page.locator('.rest.show')).toBeVisible();
 		expect(await page.locator('.rest .rb span').evaluate((el) => [el.getAnimations().length, el.style.transform.startsWith('scaleX(')])).toEqual([0, true]);
@@ -373,7 +378,7 @@ test.describe('reduziert', () => {
 		await page.waitForLoadState('networkidle');
 		await expect(page.locator('.tl-glow')).toHaveCount(0); // Trainingstag-Moment der Startseite (D3 b) ist vorbei
 		await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).click();
-		await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
+		await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 		expect(await get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'Starten', ms: '400ms' }));
 		await endTraining(page);
 		await reset(page);

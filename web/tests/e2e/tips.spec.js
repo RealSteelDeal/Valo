@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, startRoutine, presetRoutines, presetSessions } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, startRoutine, presetRoutines, presetSessions, showTab } from '../helpers/mock-api.js';
 import { weekdayIn } from '../helpers/clock.js';
 
 // Tipps: Karte auf der Startseite unter „Heute“, „Warum?“ mit Quelle, „Verstanden“ am Konto, Einstellungen,
@@ -102,7 +102,9 @@ test('Einheit: genau eine Tipp-Zeile (erste Übung im Plan), während der Pause 
 	await expect(item(page, 'Latzug').locator('.tipline')).toHaveCount(0);
 	await expect.poll(() => db.user.tips?.seen?.['stagnation:bp']?.state).toBe('shown');
 
+	await showTab(page, 'Beinpresse');
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await showTab(page, 'Latzug');
 	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click(); // Ende des Supersatzes: Pause
 	await expect(page.locator('.rest.show')).toBeVisible();
 	await expect(line).toHaveCount(0);
@@ -113,7 +115,8 @@ test('Einheit: genau eine Tipp-Zeile (erste Übung im Plan), während der Pause 
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	await expect(line).toHaveCount(1);
 
-	// „Warum?“ mit „Verstanden“ im Sheet
+	// „Warum?“ mit „Verstanden“ im Sheet (Tipp-Zeile an der Beinpresse: ihren Reiter wählen)
+	await showTab(page, 'Beinpresse');
 	await line.getByRole('button', { name: 'Warum: Seit 4 Einheiten gleich' }).click();
 	const why = page.getByRole('dialog', { name: 'Seit 4 Einheiten gleich' });
 	await expect(why).toContainText('ACSM 2009 · Leitlinie');

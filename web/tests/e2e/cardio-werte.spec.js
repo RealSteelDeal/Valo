@@ -17,11 +17,15 @@ test('Timer-Karte (18. 12. 2026): Gerät als Titel, Ø Puls und zwei Hauptwerte,
 	const db = await mockApi(page, { preset: past() });
 	await login(page);
 	await startRoutine(page);
-	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Aufwärmen']);
-	// Gerät vorbelegt (zuletzt beim Aufwärmen genutzt): die Karte heißt wie das Gerät, „Ändern“ rechts im Kopf
+	// Gerät vorbelegt (zuletzt beim Aufwärmen genutzt): der Schritt heißt wie das Gerät, darunter „Aufwärmen · 10 min“ und
+	// „Gerät ändern“ (ruhige Einheit 18. 12. 2026)
+	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Crosstrainer']);
 	const step = page.locator('section.step');
-	await expect(step.getByRole('heading', { level: 3, name: 'Crosstrainer' })).toBeAttached();
-	await expect(step.getByRole('button', { name: /^Ändern: Aktivität / })).toBeVisible();
+	await expect(step.locator('.crumb')).toContainText('Aufwärmen · 10 min');
+	await expect(step.getByRole('button', { name: /^Gerät ändern: Aktivität Aufwärmen, Crosstrainer$/ })).toBeVisible();
+	// Beschriftung unter dem Feld wie bei den Reglern
+	const lab = await step.locator('.vals label').first().evaluate((l) => [l.querySelector('span').getBoundingClientRect().top, l.querySelector('input').getBoundingClientRect().top]);
+	expect(lab[0]).toBeGreaterThan(lab[1]);
 	// sichtbar: Ø Puls, Steigung, Stufe (Reihenfolge der Konsole); Watt, Schritte/min, Distanz hinter „Weitere Werte (3)“
 	const vals = step.locator('.vals label > span');
 	await expect(vals).toHaveText(['Ø Puls', 'Steigung', 'Stufe']);
@@ -57,8 +61,9 @@ test('Abschluss: Rad mit Stufe, U/min und weiteren Werten, „Zuletzt“ auch do
 	await mockApi(page, { preset: past() });
 	await login(page);
 	await startRoutine(page);
-	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Aufwärmen']);
+	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Crosstrainer']);
 	await chooseAct(page, 'Aufwärmen', 'Rad');
+	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Rad']);
 	await endTraining(page);
 	const part = await openPart(page, 'Aufwärmen');
 	for (const n of [/^Stufe /, /^U\/min /, /^Watt /, /^Distanz /, /^kcal /]) await expect(part.getByRole('textbox', { name: n })).toBeVisible();

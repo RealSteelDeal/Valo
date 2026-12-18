@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions, openPart } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions, openPart, showTab } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 import { mondayIn } from '../helpers/clock.js';
 
@@ -123,6 +123,7 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '70');
+	await showTab(page, 'Beinpresse');
 	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	await page.locator('.shoulder').getByRole('radio', { name: '5', exact: true }).click();
