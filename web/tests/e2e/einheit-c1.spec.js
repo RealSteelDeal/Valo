@@ -65,7 +65,7 @@ test('L-E11: Vorbereitung heute weglassen warnt sichtbar, „Doch machen“ nimm
 	await start(page, 'Vorbereitung');
 	const first = page.locator('section.step article.it').first();
 	const name = (await first.locator('h3').innerText()).trim();
-	await page.getByRole('button', { name: `Mehr zu ${name}` }).click();
+	await first.getByRole('button', { name: `${name}: Mehr` }).click();
 	await page.getByRole('button', { name: 'Heute weglassen' }).click();
 	await expect(page.getByRole('dialog')).toContainText('Vorbereitung');
 	await page.getByRole('button', { name: /heute weglassen$/ }).click();

@@ -114,14 +114,18 @@ test('Blockhinweis: „<Übung>: 30 s je Seite.“ gehört an die Übung, der Re
 	// ruhige Einheit (18. 12. 2026): „je Seite“ in der Planzeile, Blockhinweis nur hinter dem i an der Zeile unter dem Titel
 	assert.match(page, /const side = hintParts\.sides\.has\(it\.name\) \? ' je Seite' : '';/);
 	assert.match(page, /<InfoButton small class="bhinfo" label="Hinweis: \{cur\.blockName \|\| 'Block'\}"/);
-	assert.match(page, /\{#if bh && bhOpen\[cur\.id\]\}<p class="tl-bubble bhbub"/);
+	assert.match(page, /\{#if bh && bhOpen\[cur\.id\] && \(cur\.kind !== 'check' \|\| bh\.length > 40\) && \(cur\.kind !== 'sets' \|\| !solo\)\}<p class="tl-bubble bhbub"/);
 	assert.doesNotMatch(page, /class="bhint"/);
+	// Skizze komplett-02/05 (Lukas 18. 12. 2026): Dehnen/Vorbereitung „1 von 3 · Hinweis“, Kraft ohne Zeile, Hinweis im ⋯
+	assert.match(page, /<b>\{ckDone\} von \{ckAll\.length\}<\/b>\{#if bh && bh\.length <= 40\}/);
+	assert.match(page, /blockHint=\{moreView && cur\?\.kind === 'sets' && solo && moreView\.id === solo\.id && bh/);
+	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /\{#if blockHint\}<p class="mute why bhint"><Info aria-hidden="true" \/>\{blockHint\}<\/p>\{\/if\}/);
 });
 
 test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Drop-Satz“ auf der Karte, Stepper mit Einheit im Feld', () => {
 	assert.match(page, /aria-label="Mehr zu \{it\.name\}"/);
 	assert.match(page, /aria-label="Mehr zu \{solo\.name\}"/);
-	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /aria-label="Anleitung: \{view\.name\}" onclick=\{\(\) => leave\(onhelp\)\}/);
+	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /aria-label="Anleitung: \{view\.name\}" onclick=\{\(\) => onhelp\(\)\}/);
 	assert.match(page, /onhelp=\{\(\) => moreHelp\(moreView\)\}/);
 	assert.doesNotMatch(page, /class="warmbtn"|class="dropbtn"/);
 	// ruhige Einheit (18. 12. 2026): „Aufwärm-/Drop-Satz“ im Menü ⋯

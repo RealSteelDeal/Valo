@@ -863,13 +863,19 @@ export async function endTraining(page) {
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 }
 
+/** Name des Menüknopfs: „Mehr zu <Übung>“ am Titel, „<Übung>: Mehr“ an einer Dehn-/Vorbereitungszeile (Skizze komplett-02). */
+export const moreName = (name) => {
+	const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	return new RegExp(`^(Mehr zu ${esc}|${esc}.*: Mehr$)`);
+};
+
 /**
  * Übungskarte (Verschlanken N18): Hilfe, Verlauf und Notiz, Scheiben und Gewichtsschritt liegen im Menü ⋯ „Mehr zu …“.
  * action = Name des Knopfs im Menü („Anleitung: Beinpresse“, „Verlauf und Notiz zu Beinpresse“, „Scheibenrechner“ …).
  */
 export async function cardMenu(page, name, action) {
 	await showTab(page, name);
-	await page.getByRole('button', { name: `Mehr zu ${name}` }).first().click();
+	await page.getByRole('button', { name: moreName(name) }).first().click();
 	await page.getByRole('dialog', { name }).getByRole('button', { name: action }).click();
 	// Menü und Ziel heißen beide wie die Übung: warten, bis das Menü ausgeblendet ist (keine gestapelten Sheets)
 	await page.waitForFunction(() => !document.querySelector('[data-slot="sheet-content"][data-ending-style]'));
@@ -911,10 +917,27 @@ export async function chooseAct(page, label, name) {
 /** Menü ⋯ einer Übung der Einheit öffnen (ruhige Einheit 18. 12. 2026: Tauschen, Aufwärm-/Drop-Satz liegen dort). */
 export async function openMore(page, name) {
 	await showTab(page, name);
-	await page.getByRole('button', { name: `Mehr zu ${name}` }).first().click();
+	await page.getByRole('button', { name: moreName(name) }).first().click();
 	const dlg = page.getByRole('dialog').last();
 	await dlg.waitFor();
 	return dlg;
+}
+
+/** Skizze komplett-08: Scheiben nur im Menü ⋯. Liefert den Text der Zeile „Scheiben“ ('' ohne Zeile) und schließt das Menü wieder. */
+export async function platesText(page, name) {
+	const menu = await openMore(page, name);
+	const row = menu.getByRole('button', { name: /^Scheiben: / });
+	const text = (await row.count()) ? (await row.locator('small').textContent()).trim() : '';
+	await page.keyboard.press('Escape');
+	await menu.waitFor({ state: 'detached' });
+	await page.waitForFunction(() => !document.body.style.overflow);
+	return text;
+}
+
+/** Zeile „Scheiben“ im Menü ⋯ antippen (öffnet den Scheibenrechner). */
+export async function openPlates(page, name) {
+	const menu = await openMore(page, name);
+	await menu.getByRole('button', { name: /^Scheiben: / }).click();
 }
 
 /** Eintrag im Menü ⋯ einer Übung antippen, z. B. „Alternative für X“ (Tauschen) oder „Aufwärm-/Drop-Satz zu X“. */
@@ -980,7 +1003,13 @@ export async function blockSkippable(page) {
 /** Fokus-Ansicht: über die Übersicht zum Schritt springen, dessen Titel `text` enthält. */
 export async function goToStep(page, text) {
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
-	await page.getByRole('dialog', { name: 'Übersicht' }).locator('.ovrow', { hasText: text }).first().click();
+	// Übersicht nach Skizze komplett-10: Zeilen nennen nur den kurzen Namen („Bizeps-Curls“ für „Bizeps-Curls am Kabel“)
+	const rows = page.getByRole('dialog', { name: 'Übersicht' }).locator('.ovrow');
+	await rows.first().waitFor();
+	const titles = await rows.locator('.ovtxt b').allTextContents();
+	const fits = (t) => t.includes(text) || t.split(' + ').some((p) => text.startsWith(p) && /^($|[ ,(])/.test(text.slice(p.length)));
+	const i = titles.findIndex(fits);
+	await (i >= 0 ? rows.nth(i) : rows.filter({ hasText: text }).first()).click();
 	// Supersatz: der Titel heißt „Supersatz A“, die Namen stehen auf den Karten (UX-Prüfung E1)
 	await page.locator('section.step', { hasText: text }).first().waitFor();
 	await page.waitForFunction(() => !document.body.style.overflow); // Sheet gibt die Scroll-Sperre kurz nach dem Schließen frei
@@ -1036,7 +1065,8 @@ async function revealInTab(loc, click) {
 /** Supersatz (ruhige Einheit 18. 12. 2026): nur die Übung des gewählten Reiters steht da; passt `text` zu einem Reiter, ihn wählen. */
 export async function showTab(page, text) {
 	const tabs = page.locator('section.step .grptabs button');
-	const names = await tabs.allTextContents();
+	// Name ohne den Buchstaben A/B im Kreis (`.gl`, Skizze komplett-05)
+	const names = await tabs.evaluateAll((bs) => bs.map((b) => b.querySelector(':scope > span')?.textContent || ''));
 	const i = names.findIndex((n) => n.trim() && (text.startsWith(n.trim()) || n.trim().startsWith(text)));
 	if (i >= 0 && (await tabs.nth(i).getAttribute('aria-pressed')) !== 'true') await tabs.nth(i).click();
 }

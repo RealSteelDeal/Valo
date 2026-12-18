@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, openBudget, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu, actGroup, chooseAct, startEditing, showTab } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, openBudget, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu, actGroup, chooseAct, startEditing, showTab, platesText } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 // Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
@@ -56,7 +56,7 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 	await expect(sheet).toBeHidden();
 
 	await goToStep(page, 'Schulter-Vorbereitung');
-	await item(page, 'Face Pulls').getByRole('button', { name: /^Mehr zu Face Pulls/ }).click();
+	await item(page, 'Face Pulls').getByRole('button', { name: /^Face Pulls.*: Mehr$/ }).click();
 	await page.getByRole('button', { name: /^Anleitung:/ }).click();
 	await expect(page.locator('[role=dialog][data-state=open]', { hasText: 'Schulterhöhe' })).toContainText('Schulterhöhe');
 	await page.keyboard.press('Escape');
@@ -174,7 +174,8 @@ test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
 	// Supersatz A: Reiter je Übung, der Titel ist die gezeigte Übung (ruhige Einheit 18. 12. 2026)
 	await expect(h).toHaveText('Beinpresse');
-	await expect(page.locator('section.step .grptabs button')).toHaveText(['Beinpresse', /^Latzug/]);
+	await expect(page.locator('section.step .grptabs button > span:not(.tabflag):not(.sr-only)')).toHaveText(['Beinpresse', /^Latzug/]);
+	await expect(page.locator('section.step .grptabs .gl')).toHaveText([/^A/, /^B/]);
 	await expect(item(page, 'Beinpresse').locator('.plan')).toHaveText('Satz 1 von 2 · 12–15 Wiederholungen');
 	await expect(page.locator('.grpnext:visible')).toHaveText(/^Danach gleich Latzug.*, ohne Pause$/);
 	await expect(page.locator('.then b')).toContainText('Brustpresse');
@@ -199,7 +200,7 @@ test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
 	await expect(ov.locator('.ovrow')).toHaveCount(7);
-	await expect(ov.locator('.ovrow[aria-current="step"]')).toContainText('1/4 Sätze');
+	await expect(ov.locator('.ovrow[aria-current="step"] .ovst')).toHaveText('1 von 4');
 	await expect(ov.locator('.ovrow').first()).toContainText('erledigt');
 	await ov.getByRole('button', { name: 'Schließen' }).click();
 	await page.getByRole('button', { name: 'Vorheriger Schritt' }).click();
@@ -624,14 +625,14 @@ test('Steuerung: Pause über die Uhr, Beenden über den Kopfknopf (L-E23, M-04),
 	await ask.getByRole('button', { name: 'Schließen' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 
-	// Mit Satz: Zustand 1 nennt offene Schritte und was danach kommt
+	// Mit Satz: Zustand 1 zeigt Zeit und Sätze; von den offenen Schritten nur die Schulter-Vorbereitung (Skizze komplett-11, Nie verstecken)
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
 	await page.locator('article.it', { hasText: 'Beinpresse' }).first().locator('.set[data-set$=":0"]').click();
 	await head.click();
 	const confirm = page.getByRole('dialog', { name: 'Einheit beenden?' });
-	await expect(confirm).toContainText(/Noch offen: [^.]+, [^.]+, [^.]+ und \d+ weitere\./); // Namen statt Item-Zahl (UX-Prüfung E10)
-	await expect(confirm).toContainText('Die Zeit stoppt jetzt, danach kurze Abschlussfragen.');
+	await expect(confirm.locator('.warnline')).toHaveText('Schulter-Vorbereitung noch offen.');
+	await expect(confirm).not.toContainText('Noch offen:');
 	await confirm.getByRole('button', { name: 'Einheit beenden', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Einheit abschließen' })).toBeVisible();
 	await expect(page.locator('.it')).toHaveCount(0);
@@ -752,7 +753,7 @@ for (const width of [390, 360]) {
 		await goToStep(page, 'Beinpresse');
 		const bp = item(page, 'Beinpresse');
 		await page.fill('[aria-label="Gewicht Beinpresse"]', '62,5');
-		await expect(bp.locator('.platebtn')).toHaveText('Je Seite 25 + 5 + 1,25');
+		expect(await platesText(page, 'Beinpresse')).toBe('je Seite 25 + 5 + 1,25');
 		await plusMenu(page, 'Beinpresse', 'Aufwärmsätze');
 		await bp.locator('.warm button.wset').first().click();
 		await bp.locator('.set[data-set$=":0"]').click();

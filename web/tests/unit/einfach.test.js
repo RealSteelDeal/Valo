@@ -77,7 +77,8 @@ test('Dubletten in der Einheit: kein Schrittzähler im Kopf, Übersicht ohne dop
 	assert.match(einheit, /aria-label="\{stepIdx \+ 1\}\/\{steps\.length\} Übersicht: Schritt \{stepIdx \+ 1\} von \{steps\.length\}"/);
 	// ruhige Einheit (18. 12. 2026): die Zeile unter dem Titel nennt den Bereich nur, wenn er nicht schon der Titel ist
 	assert.match(einheit, /crumbName\(cur, head\)/);
-	assert.match(einheit, /crumbName\(st, titleOf\(st\)\)/);
+	// Übersicht wie Skizze komplett-10: kurze Namen, Stand rechts, keine Bereichszeile mehr
+	assert.match(einheit, /status = n \|\| done \? `\$\{n\} von/);
 	// Hinweise stehen nicht mehr als Text auf der Karte (Block hinter dem i, Übung im ⋯): keine Dublette möglich
 	assert.doesNotMatch(einheit, /class="bhint"/);
 });

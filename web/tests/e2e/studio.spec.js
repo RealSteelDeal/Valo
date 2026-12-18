@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines, presetSessions, cardMenu, plusMenu, plusOffers, showTab } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines, presetSessions, cardMenu, plusMenu, plusOffers, showTab, platesText, openPlates } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 // Paket „Im Studio“: Ton, Rückstufung, Bestwert live, RIR, Aufwärm- und Drop-Sätze, Scheiben, Zeitbudget.
@@ -332,8 +332,7 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	await login(page);
 	await startAt(page);
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
-	const bp = item(page, 'Beinpresse');
-	await expect(bp.locator('.platebtn')).toHaveCount(0); // nicht eingerichtet: Karte bleibt ruhig
+	expect(await platesText(page, 'Beinpresse')).toBe(''); // nicht eingerichtet: keine Zeile „Scheiben“
 
 	// L-Z01 (B4): Sheet „Gewicht: <Übung>“ aus dem ⋯-Menü
 	await cardMenu(page, 'Beinpresse', 'Scheiben und Gewicht');
@@ -345,8 +344,8 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	await expect.poll(() => db.user.plates?.ex?.bp?.base).toBe(0);
 	await gear.getByRole('button', { name: 'Schließen' }).click();
 
-	await expect(bp.locator('.platebtn')).toHaveText('Je Seite 25 + 5');
-	await bp.locator('.platebtn').click();
+	expect(await platesText(page, 'Beinpresse')).toBe('je Seite 25 + 5');
+	await openPlates(page, 'Beinpresse');
 	const sheet = page.getByRole('dialog', { name: 'Scheiben – Beinpresse' });
 	await expect(sheet).toContainText('Je Seite: 25 + 5');
 	await sheet.getByRole('textbox', { name: 'Zielgewicht' }).fill('63');
@@ -354,16 +353,15 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	await sheet.getByRole('button', { name: /65 kg übernehmen/ }).waitFor();
 	await sheet.getByRole('button', { name: /62,5 kg übernehmen/ }).click();
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
-	await expect(bp.locator('.platebtn')).toHaveText('Je Seite 25 + 5 + 1,25');
+	expect(await platesText(page, 'Beinpresse')).toBe('je Seite 25 + 5 + 1,25');
 
 	// Offline eingerichtet → online nachgereicht
 	offline = true;
 	await context.setOffline(true);
-	const lz = item(page, 'Latzug');
 	await cardMenu(page, 'Latzug', 'Scheiben und Gewicht');
 	await page.getByRole('dialog', { name: /^Gewicht: Latzug/ }).getByRole('radio', { name: 'Scheiben' }).click();
 	await page.getByRole('dialog', { name: /^Gewicht: Latzug/ }).getByRole('button', { name: 'Schließen' }).click();
-	await expect(lz.locator('.platebtn')).toBeVisible();
+	expect(await platesText(page, 'Latzug')).not.toBe('');
 	expect(db.user.plates.ex.lz).toBeUndefined();
 	offline = false;
 	await context.setOffline(false);

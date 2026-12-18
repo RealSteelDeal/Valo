@@ -4,6 +4,7 @@
 	// bzw. Einheit ohne zählenden Satz, 'forgot' vergessene Einheit (L-G01). Zustand 3 „alles erledigt“ hat kein Sheet:
 	// „Einheit beenden“ steht dann im Panel „Geschafft“.
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import Message from '$lib/Message.svelte';
 	import ReportButton from '$lib/ReportButton.svelte';
 	import { LIVE_END, WORD_KEEP_GOING } from '$lib/words.js';
 	import { NBSP } from '$lib/format.js';
@@ -14,11 +15,7 @@
 	 * empty: noch kein zählender Satz und unter EMPTY_MIN Ausdauer; cardioMin: Ausdauer-Minuten bisher
 	 * lastAt: Zeit der letzten Eingabe (Text, z. B. „18:42“), lastDay: „gestern“ | „heute“ | Datum
 	 */
-	let { open = false, view = 'menu', time = '', ended = false, running = false, progress = '', openNames = [], empty = false, cardioMin = 0, lastAt = '', lastDay = '', onview, onend, onendlast, ondiscard, onresume, ontoggle, onclose } = $props();
-	// Schulter-Vorbereitung steht immer im sichtbaren Teil (nie verstecken), danach höchstens drei weitere Namen
-	const sorted = $derived([...openNames].sort((a, b) => Number(/schulter/i.test(b)) - Number(/schulter/i.test(a))));
-	let allOpen = $state(false);
-	const shown = $derived(allOpen || sorted.length <= 3 ? sorted : sorted.slice(0, 3));
+	let { open = false, view = 'menu', time = '', ended = false, running = false, progress = '', prepOpen = '', empty = false, cardioMin = 0, lastAt = '', lastDay = '', onview, onend, onendlast, ondiscard, onresume, ontoggle, onclose } = $props();
 	const title = $derived(view === 'end' ? 'Einheit beenden?' : view === 'discard' ? 'Einheit verwerfen?' : view === 'forgot' ? `Einheit von ${lastDay} noch offen` : 'Einheit');
 </script>
 
@@ -26,8 +23,9 @@
 	{#if view === 'end'}
 		<!-- Stand der Einheit (ruhige Einheit 18. 12. 2026: die Zahl „x/y Sätze“ steht nicht mehr im Kopf) -->
 		<p class="state"><span class="num">{time}</span>{' · '}{progress}</p>
-		{#if sorted.length}<p>Noch offen: {shown.join(', ')}{#if !allOpen && sorted.length > 3}{' '}<button class="tl-textbtn more" onclick={() => (allOpen = true)}>und {sorted.length - 3} weitere</button>{/if}.</p>{/if}
-		<p>Die Zeit stoppt jetzt, danach kurze Abschlussfragen.</p>
+		<!-- Skizze komplett-11 (Lukas 18. 12. 2026): nur Zeit und Sätze; offene Übungen zeigt die Übersicht. Eine offene
+		     Schulter-Vorbereitung bleibt sichtbar (Nie verstecken: Warnung beim Weglassen der Schulter-Vorbereitung). -->
+		{#if prepOpen}<Message kind="warning" box class="warnline" text="{prepOpen} noch offen." />{/if}
 		<button class="primary" onclick={onend}>{LIVE_END}</button>
 		<!-- ✕ in der Kopfzeile (18. 12. 2026): hier liegen alle Wege aus der Einheit, auch der zum Start ohne Beenden -->
 		<a class="btn secondary home" href="/" onclick={onclose}><House aria-hidden="true" />Zum Start, Einheit läuft weiter</a>
@@ -67,7 +65,6 @@
 <style>
 	:global(.ctlsheet) p { margin: 0 0 6px; }
 	:global(.ctlsheet) button { min-height: 52px; font-size: var(--fs-xl); }
-	:global(.ctlsheet) button.more { min-height: 44px; font-size: inherit; padding: 0; display: inline; }
 	/* Verwerfen mit Abstand unter der Hauptaktion (L-E23: 24 px), rot als Textknopf */
 	.home { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; font-size: var(--fs-xl); text-decoration: none; }
 	.home :global(svg) { width: 20px; height: 20px; }

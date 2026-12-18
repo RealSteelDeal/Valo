@@ -81,9 +81,11 @@ test('Satzpause einer Einzelübung nennt dieselbe Übung mit dem nächsten Satz 
 	await logSets(page, 'Beinpresse', 1);
 	const rest = page.locator('.rest.show');
 	await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2');
+	// Skizze komplett-07: der nächste Satz steht schon auf der Karte, im Panel nur die Zeit (Zeile nur für Screenreader)
+	await expect(rest.locator('.rnext')).toHaveClass(/sr-only/);
 });
 
-test('Übersicht: Pausen und Wechsel zwischen den Schritten, Anteil je Schritt, weggelassen', async ({ page }) => {
+test('Übersicht: Stand je Schritt rechts, weggelassen, keine Pausenzeilen', async ({ page }) => {
 	const p = kraft3();
 	const gk = p.templates.find((t) => t.id === 'own_gk');
 	gk.blocks = gk.blocks.map((b) => (b.id === 'warm' ? { ...b, optional: true } : b));
@@ -95,11 +97,11 @@ test('Übersicht: Pausen und Wechsel zwischen den Schritten, Anteil je Schritt, 
 	await logSets(page, 'Beinpresse', 1);
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
-	await expect(ov.locator('.ovrow').first()).toContainText('weggelassen');
-	const pauses = ov.locator('.ovpause');
-	await expect(pauses.first()).toHaveText('Wechsel · 90 s'); // Vorbereitung → Kraft (die Pause davor fällt mit dem weggelassenen Aufwärmen weg)
-	await expect(ov.locator('.ovpause', { hasText: 'Pause · 75 s' })).toHaveCount(2); // Supersatz A → B, B → C
-	await expect(ov.locator('.ovbar')).toHaveCount(1); // Beinpresse + Latzug angefangen
+	await expect(ov.locator('.ovrow').first().locator('.ovst')).toHaveText('weggelassen');
+	// Skizze komplett-10 (Lukas 18. 12. 2026): keine Pausen-/Wechselzeilen und Anteilsbalken, der Stand steht rechts
+	await expect(ov.locator('.ovpause, .ovbar')).toHaveCount(0);
+	await expect(ov.locator('.ovrow', { hasText: 'Beinpresse + Latzug' }).locator('.ovst')).toHaveText(/^1 von \d+$/);
+	await expect(ov.locator('.ovrow .ovst', { hasText: 'offen' }).first()).toBeVisible();
 });
 
 test('Reduzierte Bewegung: kein Aufleuchten des Segments, Fortschritt trotzdem sichtbar', async ({ page }) => {
@@ -294,8 +296,7 @@ test('Weggelassener Schritt: „Danach“ und Übersicht nennen den nächsten ni
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = page.getByRole('dialog', { name: 'Übersicht' });
 	await expect(ov.locator('.ovlist > li')).toHaveCount(7);
-	await expect(ov.locator('.ovlist > li').nth(0).locator('.ovpause')).toHaveText('Wechsel · 90 s'); // Aufwärmen → Kraft
-	await expect(ov.locator('.ovlist > li').nth(1).locator('.ovpause')).toHaveCount(0); // weggelassen
+	await expect(ov.locator('.ovlist > li').nth(1).locator('.ovst')).toHaveText('weggelassen');
 });
 
 test('Rückgängig-Hinweis verdeckt in der Übersicht nicht „Training beenden“', async ({ page }) => {

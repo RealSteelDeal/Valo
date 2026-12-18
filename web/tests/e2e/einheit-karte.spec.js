@@ -30,8 +30,10 @@ for (const width of [390, 360]) {
 		await expect(bp.locator('.cap')).toHaveText(['Gewicht (kg)', 'Wiederholungen']);
 		await expect(page.locator('.set.next')).toHaveCount(1);
 		await expect(bp.locator('.set.next')).toHaveAttribute('aria-label', /^Satz 1/);
-		// Block-Hinweis nur hinter dem i (kein Text auf Ebene 1)
-		await expect(page.getByRole('button', { name: 'Hinweis: Kraft' })).toBeVisible();
+		// Block-Hinweis im ⋯ (Skizze komplett-05: Kraft ohne Zeile „Kraft · 7 min“), Reiter mit A/B über dem Titel
+		await expect(page.getByRole('button', { name: 'Hinweis: Kraft' })).toHaveCount(0);
+		await expect(page.locator('section.step .crumb')).toHaveCount(0);
+		expect(await bottom(page.locator('section.step .grptabs'))).toBeLessThanOrEqual(await top(page.locator('section.step .thead')));
 
 		await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
 		await bp.locator('.set[data-set$=":0"]').click();
@@ -76,7 +78,7 @@ test('Menü ⋯: Hilfe, Verlauf und Notiz, Scheiben und Gewicht; „+“ mit Auf
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '10');
 	let menu = await openMore(page, 'Beinpresse');
 	await expect(menu.getByRole('button', { name: 'Aufwärm-/Drop-Satz zu Beinpresse' })).toHaveCount(0);
-	await expect(menu.locator('.why')).toHaveText('Aufwärmsätze: ab 20 kg im Gewichtsfeld. Drop-Satz: nach dem ersten Satz.');
+	await expect(menu.locator('.why:not(.bhint)')).toHaveText('Aufwärmsätze: ab 20 kg im Gewichtsfeld. Drop-Satz: nach dem ersten Satz.');
 	await expect(menu.getByRole('button', { name: 'Übung tauschen: Alternative für Beinpresse' })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(menu).toHaveCount(0);
@@ -163,17 +165,17 @@ test('Blockhinweis: „je Seite“ an der Übung, in späteren Schritten über d
 	await goToStep(page, 'Seitstütz');
 	const card = item(page, 'Seitstütz');
 	await expect(card.locator('.plan')).toContainText('Satz 1 von 2 · 30 s halten je Seite');
-	// Block-Hinweis nur über den Info-Knopf (ruhige Einheit 18. 12. 2026, vorher im ersten Schritt als Text)
-	await expect(page.locator('.bhint')).toHaveCount(0);
-	const info = page.getByRole('button', { name: 'Hinweis: Kraft' });
-	await info.click();
-	await expect(page.locator('.bhbub')).toBeVisible();
-	await expect(page.locator('.bhbub')).not.toContainText('Seitstütz');
-	// auch im ersten Schritt des Blocks nur hinter dem i, ohne den Satz zur Übung
+	// Block-Hinweis als letzte Zeile im ⋯ (Skizze komplett-05, Lukas 18. 12. 2026), ohne den Satz zur Übung
+	await expect(page.locator('section.step .bhint')).toHaveCount(0);
+	let menu = await openMore(page, 'Seitstütz');
+	await expect(menu.locator('.bhint')).toContainText(/^Kraft: /);
+	await expect(menu.locator('.bhint')).not.toContainText('Seitstütz');
+	await page.keyboard.press('Escape');
+	await page.waitForFunction(() => !document.body.style.overflow);
+	// auch im ersten Schritt des Blocks
 	await goToStep(page, 'Beinpresse');
-	await expect(page.locator('.bhint')).toHaveCount(0);
-	await page.getByRole('button', { name: 'Hinweis: Kraft' }).click();
-	await expect(page.locator('.bhbub')).not.toContainText('je Seite');
+	menu = await openMore(page, 'Beinpresse');
+	await expect(menu.locator('.bhint')).not.toContainText('je Seite');
 });
 
 test('Abschluss N19: Kennzahlenzeile, zwei Fragen, Teile und Notiz zugeklappt, feste Leiste', async ({ page }) => {
