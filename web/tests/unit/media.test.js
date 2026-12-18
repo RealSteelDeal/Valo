@@ -115,7 +115,7 @@ test('Medien: SVGs nur mit currentColor, viewBox, ohne Skript und ohne externe V
 	assert.deepEqual(oea.map((m) => m.dir).sort(), ['ar', 'br', 'kh_rudern_sb', 'rsm']);
 	// Eigene KI-Zeichnungen: Datei im Repo (scripts/media/valo) und ausgelieferte Datei byte-gleich, Prüfsumme aus der Auswahl
 	const own = SEL.media.filter((m) => SEL.sources[m.src].local);
-	assert.deepEqual(own.map((m) => m.dir).sort(), ['bpk', 'eg_superman', 'kt_getup']);
+	assert.deepEqual(own.map((m) => m.dir).sort(), ['ba_druck', 'bpk', 'eg_superman', 'eg_trizeps', 'kt_getup']);
 	for (const m of own) assert.equal(m.sha256.length, m.frames.length, m.dir);
 	for (const m of own) m.frames.forEach((f, i) => {
 		const repoFile = readFileSync(join(root, SEL.sources[m.src].base, `${m.id}-${f}.svg`));
@@ -138,12 +138,12 @@ test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lüc
 	for (const k of MEDIA_GAPS) assert.ok(all.has(k) && !MEDIA_BY_KEY[k], `Lücke ${k}`);
 	assert.deepEqual([...Object.keys(MEDIA_BY_KEY), ...MEDIA_GAPS].sort(), [...all].sort());
 	// Teil 1 (die bisherigen 38) und Teil 2 (Katalog 3, 94 Übungen) mit ihren Lücken; seit 16. 12. 2026 haben br, rsm, dh_bb und ma_bauch ein Bild, seit 18. 12. 2026 rf (Ordner kh_revfly, ähnlich)
-	// seit 18. 12. 2026 (zweite Runde) bpk, eg_superman und kt_getup mit eigenen KI-Zeichnungen (Quelle valo)
+	// seit 18. 12. 2026 (zweite Runde) bpk, eg_superman und kt_getup, danach eg_trizeps und ba_druck mit eigenen KI-Zeichnungen (Quelle valo)
 	assert.deepEqual(MEDIA_GAPS.filter((k) => old.includes(k)).sort(), ['dh_ge']);
-	assert.deepEqual(MEDIA_GAPS.filter((k) => !old.includes(k)).sort(), ['ba_druck', 'eg_trizeps']);
-	assert.equal(MEDIA_GAPS.length, 3);
+	assert.deepEqual(MEDIA_GAPS.filter((k) => !old.includes(k)), []);
+	assert.equal(MEDIA_GAPS.length, 1);
 	assert.equal(mediaOf('rf').dir, 'kh_revfly');
-	assert.equal(Object.keys(MEDIA_BY_KEY).filter((k) => !old.includes(k)).length, 92);
+	assert.equal(Object.keys(MEDIA_BY_KEY).filter((k) => !old.includes(k)).length, 94);
 	for (const a of ACTIVITIES.filter((x) => !['gehen', 'laufen'].includes(x.key))) assert.ok(activityMediaOf(a.key), a.key);
 	// Draußen gehen/laufen bewusst ohne Bild: Workout Guide zeigt dafür ein Laufband
 	assert.equal(activityMediaOf('gehen'), null);
@@ -181,8 +181,8 @@ test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lüc
 	assert.equal(mediaOf('eg_radcrunch').fit, 'ähnlich');
 	assert.match(mediaOf('eg_radcrunch').note, /Händen hinter dem Kopf.*Schläfen/);
 	assert.equal(mediaOf('eg_crunch').fit, 'ähnlich');
-	// Superman (Arme neben dem Körper), Brustpresse am Kabelturm und Get-up: keine freie Quelle passte, seit 18. 12. 2026 eigene KI-Zeichnungen
-	for (const k of ['eg_superman', 'bpk', 'kt_getup']) {
+	// Superman (Arme neben dem Körper), Brustpresse am Kabelturm, Get-up, Trizeps an der Tischkante und Brustdrücken (Band): keine freie Quelle passte, seit 18. 12. 2026 eigene KI-Zeichnungen
+	for (const k of ['eg_superman', 'bpk', 'kt_getup', 'eg_trizeps', 'ba_druck']) {
 		assert.equal(mediaOf(k).dir, k);
 		assert.equal(mediaOf(k).fit, k === 'kt_getup' ? 'ähnlich' : 'genau');
 		assert.equal(MEDIA_ITEMS[k].src, 'valo');
@@ -190,7 +190,7 @@ test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lüc
 	}
 	// Get-up: nur Anfang und Ende, Zwischenschritte im Hinweis
 	assert.match(mediaOf('kt_getup').note, /Kniestand/);
-	assert.ok(isMediaGap('dh_ge') && isMediaGap('eg_trizeps') && isMediaGap('ba_druck') && !isMediaGap('bp') && !isMediaGap('lh_bank'));
+	assert.ok(isMediaGap('dh_ge') && !isMediaGap('eg_trizeps') && !isMediaGap('ba_druck') && !isMediaGap('bp') && !isMediaGap('lh_bank'));
 	// Lücken geschlossen (16. 12. 2026): Brustpresse genau, die anderen drei ähnlich mit Hinweis
 	assert.equal(mediaOf('br').fit, 'genau');
 	assert.ok(!isMediaGap('br') && !isMediaGap('rsm') && !isMediaGap('dh_bb') && !isMediaGap('ma_bauch'));

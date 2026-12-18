@@ -2067,11 +2067,58 @@
 				"0129",
 				"0077"
 			]
+		},
+		{
+			"dir": "eg_trizeps",
+			"src": "valo",
+			"id": "eg_trizeps",
+			"title": "Trizepsstrecken an der Tischkante",
+			"frames": [
+				1,
+				2
+			],
+			"keys": [
+				{
+					"key": "eg_trizeps",
+					"fit": "genau"
+				}
+			],
+			"sha256": [
+				"3f41b55222740385fb76c95c96e4b6c4c82587095fb1a9a4b281271d8047b46e",
+				"10af3a2046e76ddf66c4a7a703556b385ff09d66f3fae7475904be4a9a39dbcf"
+			],
+			"styleRefs": [
+				"0077",
+				"0086",
+				"0206"
+			]
+		},
+		{
+			"dir": "ba_druck",
+			"src": "valo",
+			"id": "ba_druck",
+			"title": "Brustdrücken (Band)",
+			"frames": [
+				1,
+				2
+			],
+			"keys": [
+				{
+					"key": "ba_druck",
+					"fit": "genau"
+				}
+			],
+			"sha256": [
+				"7a13198e6991c6a2523a21c6a9d71a319efbc9424ecac645b9816f1d3dd3f5fc",
+				"96ecf8a8df59751a59c5f4ec5af5c67614f68791992a0888f38c87576f36796d"
+			],
+			"styleRefs": [
+				"0206",
+				"0129"
+			]
 		}
 	],
 	"gaps": [
-		"dh_ge",
-		"eg_trizeps",
-		"ba_druck"
+		"dh_ge"
 	]
 }

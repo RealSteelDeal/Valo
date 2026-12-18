@@ -134,7 +134,7 @@ test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abr
 	await expect(page).toHaveURL(/\/einstellungen\/bildnachweise$/);
 	await expect(page.getByRole('heading', { name: 'Bildnachweise' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'CC BY-SA 4.0 (Lizenztext)' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/legalcode.de');
-	await expect(page.locator('article.entry')).toHaveCount(126);
+	await expect(page.locator('article.entry')).toHaveCount(128);
 	// Sprungliste A–Z: führt zur ersten Karte des Buchstabens (alphabetisch sortiert)
 	const jump = page.getByRole('navigation', { name: 'Nach Anfangsbuchstabe springen' });
 	await jump.getByRole('link', { name: 'R', exact: true }).click();
@@ -143,8 +143,7 @@ test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abr
 	await expect(first.getByRole('heading')).toHaveText(/^R/);
 	const gaps = page.getByText(/Noch ohne Bild/);
 	await expect(gaps).toContainText('Gesäß-Dehnung in Rückenlage');
-	await expect(gaps).toContainText('Brustdrücken (Band)');
-	for (const done of ['Brustpresse Maschine', 'Brustpresse am Kabelturm', 'Turkish Get-up', 'Superman']) await expect(gaps).not.toContainText(done);
+	for (const done of ['Brustpresse Maschine', 'Brustpresse am Kabelturm', 'Turkish Get-up', 'Superman', 'Trizepsstrecken an der Tischkante', 'Brustdrücken (Band)']) await expect(gaps).not.toContainText(done);
 	await expect(gaps).not.toContainText('späteren Schritt');
 	// Ein Ordner für mehrere Übungen: Verwendung nennt beide
 	await expect(page.locator('#m-eg_rudern').getByRole('heading')).toContainText('Rudern unter dem Tisch');
@@ -177,7 +176,7 @@ test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', 
 	await expect(sheet.locator('.credit')).toHaveCount(0);
 });
 
-test('Katalog 3: Everkinetic-Bildfolge, geteilter Ordner mit Hinweis, Lücke mit Platzhalter', async ({ page }) => {
+test('Katalog 3: Everkinetic-Bildfolge, geteilter Ordner mit Hinweis, frühere Lücke mit eigener Zeichnung', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	let sheet = await openHelp(page, 'bizeps-curls (langhantel)', 'Bizeps-Curls (Langhantel)');
@@ -194,9 +193,10 @@ test('Katalog 3: Everkinetic-Bildfolge, geteilter Ordner mit Hinweis, Lücke mit
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
 
+	// Seit 18. 12. 2026 mit eigener KI-Zeichnung (Band am Türanker, vom Hilfetext gedeckt)
 	sheet = await openHelp(page, 'brustdrücken (band)', 'Brustdrücken (Band)');
-	await expect(sheet.getByRole('img', { name: 'Noch kein Bild für diese Übung' })).toBeVisible();
-	await expect(sheet.locator('.stage')).toHaveCount(0);
+	await expect(sheet.locator('figure.media')).toHaveAttribute('data-media', 'ba_druck');
+	await expect(sheet.locator('.similar')).toHaveCount(0);
 });
 
 test('Eigene KI-Zeichnungen (18. 12. 2026): Bildfolge, Kurz-Nachweis ohne fremden Urheber, Quelle auf der Nachweis-Seite', async ({ page }) => {
@@ -216,8 +216,9 @@ test('Eigene KI-Zeichnungen (18. 12. 2026): Bildfolge, Kurz-Nachweis ohne fremde
 	await page.goto('/einstellungen/bildnachweise');
 	await expect(page.locator('ul.sources')).toContainText('Eigene Zeichnungen der App');
 	await expect(page.locator('#m-eg_superman')).toContainText('Bild 2: „Superman“ (Endstellung), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0');
-	await expect(page.locator('.gaps')).toContainText('Brustdrücken (Band)');
-	await expect(page.locator('.gaps')).not.toContainText('Superman');
+	await expect(page.locator('.gaps')).toContainText('Gesäß-Dehnung in Rückenlage');
+	await expect(page.locator('.gaps')).not.toContainText(/Superman|Trizepsstrecken|Brustdrücken/);
+	await expect(page.locator('#m-eg_trizeps')).toContainText('Bild 2: „Trizepsstrecken an der Tischkante“ (Endstellung), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0');
 });
 
 test('Lücken geschlossen (16. 12. 2026): Brustpresse genau, Rückenstrecker, Beinbeuger-Dehnung und Bauchmaschine ähnlich mit Hinweis', async ({ page }) => {

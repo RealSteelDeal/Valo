@@ -1,6 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login } from '../helpers/mock-api.js';
 import { EXERCISE_NAMES } from '../../src/lib/exerciseNames.js';
+import { MEDIA_GAPS } from '../../src/lib/media.data.js';
 
 // Freunde-Paket F3 (Konzept 3.7, 6.3, 9): Datenschutz und „Über die App“ öffentlich, ohne TabBar, Betreiberangaben
 // und Sicherungsfrist zur Laufzeit aus /api/about; ohne Werte „Angaben folgen“.
@@ -103,7 +104,9 @@ test('Bildnachweise ohne Anmeldung: Übungsnamen statt Keys, kein Katalog im Spe
 	expect(heads.length).toBeGreaterThan(50);
 	const keys = new Set(Object.keys(EXERCISE_NAMES));
 	for (const h of heads) for (const part of h.split(', ')) expect(keys.has(part), h).toBe(false);
-	await expect(page.locator('.gaps')).not.toContainText(/\b(br|bpk|rsm|dh_bb|ba_druck)\b/);
+	// Lücken mit Namen statt Kürzel (seit 18. 12. 2026 nur noch die Gesäß-Dehnung)
+	await expect(page.locator('.gaps')).toContainText('Gesäß-Dehnung in Rückenlage');
+	for (const k of MEDIA_GAPS) await expect(page.locator('.gaps')).not.toContainText(new RegExp(`\\b${k}\\b`));
 	expect(await page.evaluate(() => localStorage.getItem('tl-catalog'))).toBeNull();
 	expect(catalogReads).toEqual([]);
 });
