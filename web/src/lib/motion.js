@@ -223,7 +223,7 @@ export function queuePop(queue, el, { current = () => true, clock = clockMs } = 
  * Momente (G): höchstens ein Leuchten je Bildschirm und Moment; treffen mehrere zusammen, laufen sie nacheinander in
  * fester Reihenfolge. Was nicht an die Reihe kommt (Seite verlassen), zeigt nur den Endzustand.
  */
-export const MOMENT_ORDER = ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute', 'schritt', 'timer', 'pause'];
+export const MOMENT_ORDER = ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute', 'bereich', 'schritt', 'timer', 'pause'];
 export const MOMENT_GAP = 150; // Pause zwischen zwei Momenten (G)
 /**
  * Feiern (Erfolge K1): der Schalter „Erfolge zeigen“ aus beendet nur diese sofort im Endzustand. Erledigt (D4 b),
@@ -389,25 +389,6 @@ export function pressWave(el, e) {
 	if (a) a.finished.then(done, done); else done();
 	const stop = glowOnce(el, { ms: WAVE_MS });
 	return () => { a?.cancel(); done(); stop(); };
-}
-
-/**
- * B2 d: Bestwert-Satz. Pokal wächst 0,6 → 1 (300 ms), ein Glanz zieht über den Knopf (650 ms), der Knopf leuchtet in
- * --record (700 ms). Für den Moment `bestwert`; reduziert nur ein kurzer Schein. Gibt die Dauer zurück.
- */
-export const RECORD_MS = 700;
-export function recordShine(el, icon) {
-	if (!el) return 0;
-	if (reducedMotion() || typeof el.animate !== 'function') { glowOnce(el, { tone: 'record', ms: 400 }); return 400; }
-	play(icon, [{ transform: 'scale(0.6)', opacity: 0.5 }, { transform: 'scale(1)', opacity: 1 }], { duration: POP_MS, easing: EASE_OUT });
-	const { layer, done } = fxLayer(el);
-	const band = layer.ownerDocument.createElement('span');
-	band.className = "tl-sheen";
-	layer.append(band);
-	const a = play(band, [{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: 650, easing: EASE_IN_OUT });
-	if (a) a.finished.then(done, done); else done();
-	glowOnce(el, { tone: 'record', ms: RECORD_MS });
-	return RECORD_MS;
 }
 
 /**

@@ -26,7 +26,7 @@ Drei Rückmeldungen aus dem Training:
 
 ### 3.2 Moment beim Abschluss eines Schritts
 - Das Segment leuchtet einmal kurz auf (`scaleY` 1,8 → 1, 700 ms, `--ease-out`) und wird grün; dazu bleibt die Haptik `success` wie bisher. Bei reduzierter Bewegung kein Aufleuchten, nur die Farbe (G).
-- Keine Konfetti, kein Vollbild, keine Töne über die bestehenden hinaus: Im Studio wird mit einer Hand bedient, der nächste Satz ist wichtiger als die Feier (G). Weitere Belohnungen (Meilensteine, Serien) gehören zu Paket 3 bzw. zur Gamification-Recherche, nicht hierher.
+- Keine Konfetti, kein Vollbild, keine Töne über die bestehenden hinaus: Im Studio wird mit einer Hand bedient, der nächste Satz ist wichtiger als die Feier (G). Weitere Belohnungen (Meilensteine, Serien) gehören zu Paket 3 bzw. zur Gamification-Recherche, nicht hierher. *Revision 18. 12. 2026 (Lukas): Konfetti einmal bei „Einheit fertig“ und Funken bei „Bereich fertig“, siehe `animationen.md` Abschnitt 17.*
 
 ### 3.3 Übersicht
 - Je Schritt „· erledigt“ bzw. „· weggelassen“, bei angefangenen Schritten ein kleiner Anteilsbalken.

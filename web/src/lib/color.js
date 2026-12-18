@@ -2,7 +2,7 @@
 // scripts/tokens/engine.mjs) und die eigenen Farben im Browser (Redesign R5, Konzept design.md 5): dieselben Regeln
 // für Paletten zur Build-Zeit und für „Eigene Farbe“ zur Laufzeit. Rein bis auf die Rohwerte aus scripts/tokens/themes.mjs.
 // Quellen: OKLab nach Björn Ottosson; relative Leuchtdichte und Kontrast nach WCAG 2.2 (SC 1.4.3 / 1.4.11).
-import { THEMES, THEME_ORDER, SEMANTIC } from '../../scripts/tokens/themes.mjs';
+import { THEMES, THEME_ORDER, SEMANTIC, COUNTDOWN } from '../../scripts/tokens/themes.mjs';
 
 export const ALGO = 4; // 2: -ink gegen die Tönungen aller Rollen (Kreuzpaare); 3: Reserve 0,04 über dem Mindestwert; 4: Flächen auch gegen gedämpft/Sheet/Tönungen
 
@@ -290,6 +290,16 @@ export function colorTokens(t, m, choice) {
 	// sie, auch wenn --primary fast so dunkel bzw. hell ist wie die Schrift (Klar; Korrektur B4)
 	const rest = fitAgainst(r.primary.fill, [md.fg], 3, md.dark ? -1 : 1);
 	tok['--rest-accent'] = f(rest); tok['--on-rest-accent'] = f(onColor(rest, md.onPreferred));
+	// Countdown-Stufen 1–3 (Ring, Zahl in Stufenfarbe ≥ 4,5 : 1 auf Karte und Grund) und für den Pausenbalken die hellen
+	// Stufen auf eigener Spur (die Umkehrfläche wechselt je Modus, der Balken nicht)
+	const dir = md.dark ? 1 : -1;
+	(md.dark ? COUNTDOWN.dark : COUNTDOWN.light).forEach((c, i) => {
+		tok[`--count-${i + 1}`] = f(toGamut(c));
+		tok[`--count-${i + 1}-ink`] = f(fitAgainst(toGamut(c), [md.card, md.bg], 4.5, dir));
+		tok[`--count-${i + 1}-bright`] = f(toGamut(COUNTDOWN.dark[i]));
+		tok[`--count-${i + 1}-on`] = f(onColor(toGamut(c), md.onPreferred));
+	});
+	tok['--count-track'] = md.dark ? 'oklch(0.32 0 0)' : 'oklch(0.36 0 0)';
 	tok['--zone-below'] = f(r.zone.ink); tok['--zone-in'] = f(r.success.ink); tok['--zone-above'] = f(r.warning.ink);
 	charts.forEach((c, i) => { tok[`--chart-${i + 1}`] = f(c.c); tok[`--on-chart-${i + 1}`] = f(c.on); });
 	tok['--overlay'] = md.dark ? 'oklch(0 0 0 / 0.62)' : 'oklch(0.15 0.01 250 / 0.42)';

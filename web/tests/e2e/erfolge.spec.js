@@ -42,7 +42,7 @@ async function finish(page, { shoulder } = {}) {
 	await endTraining(page);
 	if (shoulder != null) await page.locator('.shoulder').getByRole('radio', { name: String(shoulder), exact: true }).click();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 }
 
 test('Woche geschafft: Zeile in der Zusammenfassung mit einmal Haptik, danach Wochenziel-Moment auf Start einmal', async ({ page }) => {
@@ -160,7 +160,7 @@ test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab
 	await context.setOffline(true);
 	await endTraining(page);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	const bar = page.getByTestId('offline-bar');
 	await expect(bar).toBeVisible();

@@ -366,7 +366,7 @@ Bitte je Gruppe einen Buchstaben wählen (Empfehlung in Klammern). Ansehen: `vor
 | B1 | Satz erfasst | a sofort · b Fläche hellt auf, Häkchen zeichnet sich · c Kreis von der Tippstelle | b (mit Frage 1) |
 | B2 | Bestwert live | a Pokal wächst · b plus Glanz · c plus Funken · d plus goldener Rand (Frage 4) | b (zusammen mit Gamification D) |
 | B3 | Pausenende | a heute · b linearer Balken plus Endmoment „Weiter mit …“ (600 ms) · c plus Hüpfen · d Panel strahlt (Frage 4) | b (nach Paket „Fortschritt“) |
-| C1 | Einheit gespeichert | a statisch · b gestaffelt · c plus Hochzählen · d plus Konfetti · e grüner Schein (Frage 4) | c (mit Frage 3), sonst b |
+| C1 | Einheit gespeichert | a statisch · b gestaffelt · c plus Hochzählen · d plus Konfetti · e grüner Schein (Frage 4) | c (mit Frage 3), sonst b; seit 18. 12. 2026 c plus Konfetti (Abschnitt 17) |
 | C2 | Wochenziel erreicht | a statisch · b Tag, Zahl, Balken, Zeile · c plus Welle | b (zusammen mit Gamification B) |
 | C3 | Meilenstein | a P3-Stand · b Feder plus Strahlen · c Konfetti · d goldener Schein (Frage 4) | b |
 | C4 | Serie (nur als Teil von C2) | a heute · b Zahl rollt, Flamme und neues Feld einmal · c plus Schein (Frage 4) | b |
@@ -930,3 +930,12 @@ Wunsch Lukas: „mehr Tiefe, coole Eingangs- und Scroll-Animationen“, erst als
 - **Bewusste Regelbrüche:** an das Scrollen gekoppelte Bewegung (bisher F2 c verworfen, WCAG 2.3.3 AAA) und eine große Fläche (Foto) skaliert; beides nur auf den Seiten mit Tiefe und nie bei „Bewegung reduzieren“.
 - **Grenzen unverändert:** nur `transform`, `opacity`, `stroke-dashoffset`; Eingang mit `backwards`; reduziert = keine Bewegung (Tiefe und Milchglas bleiben, Bühne bleibt still).
 - **iOS:** gleicher Build in WKWebView; `backdrop-filter` mit `-webkit-`-Präfix, Scroll-Ereignisse laufen in WKWebView auch beim Schwung (seit iOS 8); keine nativen Teile nötig.
+
+## 18 Nachtrag 18. 12. 2026: Countdown, Funken und Konfetti (Entscheidung des Nutzers)
+
+Wunsch: Countdown umfärben und gegen Ende pulsieren, Animation beim Abschluss eines Bereichs und der ganzen Einheit. Varianten als Abspiel-Vorschau (Stand heute, „Farbe und Puls“, drei Stile aus anderen UI-Kits; Bereich 1–3, Einheit 1–3); gewählt: Countdown „Farbe und Puls im Valo-Stil“, Bereich **3 Funken**, Einheit **2 Konfetti**.
+
+- **Revision von 15 (Ring-Ende):** Statt „10 s vor Ende in `--primary-ink`, letzte 5 s Puls“ feste Stufen Orange, Gelb, Grün nach Dauer und Art (`countdown.js`, Fachregel in `fachliches.md`), Farbe, Ringstärke 6 → 7,5 px und Zahl blenden 600 ms über. Pulse je Marke einmal (keine Schleife); am Ausdauer-Timer letzte Minute alle 10 s und letzte 10 s jede Sekunde, also mehr als fünf (bewusst, Lukas weiß es; WCAG 2.2.2 betrifft Bewegung über 5 s, die hier aus einzelnen Pulsen von 600 ms besteht). Jeder Hinweis löst einen Puls aus. Reduziert: kein Puls, Farben und Hinweise bleiben.
+- **Revision von B2 b (Glanz) und D12 b (grüner Schein am Timer-Ziel):** Funken (`sparks`, 14 Striche und eine Welle, 620 ms, nur Weg und Ausblenden). Ohne Feier (Erfolge aus, gedämpft) bleibt am Timer der grüne Schein, beim Bereich das Segment-Leuchten (D5 c).
+- **Revision von C1 c (ohne Konfetti) und der P3-Entscheidung „kein Konfetti“:** Konfetti einmal bei „Einheit fertig“ (`confetti`, 44 Stücke, höchstens 2,2 s), auch wenn „Woche geschafft“ dazukommt. Der Konflikt mit C1/Paket 3 war Lukas genannt; seine Wahl gilt. Der Meilenstein behält seine Medaille (C3 b). Nie gedämpft, nie mit „Erfolge zeigen“ aus; reduziert nichts.
+- Umsetzung: `fx.js` (`sparks`, `confetti`, `recordShine`), `countdown.js`, `voice.js`, Einheit, `HoldTimer`, `SessionSummary`; Protokoll `docs/protokoll/2026-12-18-countdown.md`.

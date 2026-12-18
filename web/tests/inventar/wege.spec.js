@@ -125,7 +125,7 @@ test('W1 neues Konto: Onboarding bis Verlauf', async ({ page }) => {
 	await endTraining(page);
 	await snap(page, 'w1-11-abschluss');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await snap(page, 'w1-12-gespeichert');
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await page.waitForURL(/\/$/);
@@ -185,7 +185,7 @@ test('W2 Bestandskonto Mo nach erledigtem Training (gleicher Tag)', async ({ pag
 	await endTraining(page);
 	await snap(page, 'w2-mo-8-abschluss');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 	await snap(page, 'w2-mo-9-gespeichert');
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await page.waitForURL(/\/$/);

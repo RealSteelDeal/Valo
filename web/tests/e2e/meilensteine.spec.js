@@ -31,7 +31,7 @@ async function finish(page, { shoulder } = {}) {
 	await endTraining(page);
 	if (shoulder != null) await page.locator('.shoulder').getByRole('radio', { name: String(shoulder), exact: true }).click();
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor();
 }
 
 test('Feier einmal: Medaille mit Federn, Strahlen und Schein, einmal Haptik, am Konto gemerkt; danach nur im Raster', async ({ page }) => {
@@ -101,7 +101,7 @@ test('zweites Gerät feiert denselben Meilenstein nicht noch einmal (Stand am Ko
 	await endTraining(page2);
 	const b0 = await successes(page2);
 	await page2.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page2.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page2.locator('main.done h1').waitFor();
 	await page2.waitForTimeout(1800);
 	await expect(page2.getByTestId('milestone-feier')).toHaveCount(0);
 	expect(await successes(page2)).toBe(b0);

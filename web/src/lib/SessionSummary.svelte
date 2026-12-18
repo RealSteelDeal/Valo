@@ -1,3 +1,8 @@
+<script module>
+	// Einheiten, deren Konfetti schon lief (nur in der Sitzung): erneutes Öffnen der Zusammenfassung zeigt es nicht wieder
+	const confettiShown = new Set();
+</script>
+
 <script>
 	import { onMount, tick } from 'svelte';
 	import { readOutbox, onOutbox } from './outbox.js';
@@ -20,6 +25,8 @@
 	import { markCelebrated, celebrationText, MILESTONE_WHY } from './milestones.js';
 	import { markMonthDone, validMonth } from './monthTask.js';
 	import { moments, glowOnce, play, reducedMotion, EASE_OUT, POP_MS, staggerIn, drawIcon, countUp } from './motion.js';
+	import { confetti } from './fx.js';
+	import { sessionLage, sessionVoice, num } from './voice.js';
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
 	import { monthDoneLine, monthDoneSentence } from './momentLines.js';
@@ -179,6 +186,20 @@
 	const lively = show && !sum?.calm;
 	let mainEl = $state();
 	let checkEl = $state();
+
+	// Trainer bei „Einheit fertig“ (Wording-Konzept, Regeln 2, 3, 14): Überschrift und Satz aus dem Vorrat nach Lage, nur
+	// mit Feier (lively). Steht „Woche geschafft“ oder ein Meilenstein mit Feier auf dem Bildschirm, spricht dieser, die
+	// Kopfzeile bleibt sachlich; ein Bestwert geht allem vor (ohne Satz für ihn, etwa ohne Gewicht, ebenfalls sachlich). Gedämpft bzw. Schalter aus: „Einheit gespeichert“.
+	const vf = sum?.voice;
+	const topRec = records.find((r) => golden.has(r.key) && (r.type === 'kg' || r.type === 'reps') && r.kg > 0);
+	const lage = vf ? sessionLage({ first: vf.first, gapDays: vf.gapDays, cut: !!sum.budget && (sum.sets > 0 || sum.zone2 > 0), record: topRec }) : null;
+	const trainer = lively && vf && (lage === 'record' || (!gold && !reachedFeier && !reserve))
+		? sessionVoice(lage, vf.sid, {
+			s: sum.sets || null, a: Math.round(sum.zone2) || null, d: setDiff > 0 ? setDiff : null, same: setDiff === 0, all: vf.all, k: vf.k || null,
+			t: vf.gapDays || null, m: sum.budget?.minutes ?? null, g: sum.budget?.from ?? null,
+			x: topRec?.name ?? null, kg: topRec ? num(topRec.kg) : null, w: topRec?.type === 'reps' ? topRec.reps : null
+		})
+		: null;
 	const COUNT_DELAY = 250; // (G) Kennzahlen zählen, sobald ihre Zeile da ist
 	const count = (to, digits = 0, format) => (lively ? { to, ms: 700, delay: COUNT_DELAY, digits, format } : { to, from: to });
 	function enter() {
@@ -198,6 +219,8 @@
 	let tip = $state(null); // einmal beim Öffnen gewählt
 	onMount(() => {
 		enter();
+		// Konfetti einmal je Einheit (Lukas 18. 12. 2026, Vorschlag 2), auch wenn „Woche geschafft“ dazukommt; ohne Feier nie
+		if (lively && sum?.client_id && !confettiShown.has(sum.client_id)) { confettiShown.add(sum.client_id); confetti(); }
 		if (sum) {
 			support = pushSupport();
 			offer = offerNotify({ record: pb.authStore.record, state: onboarding.get(), support, enabled: support === 'native' ? localEnabled() : support === 'ok' && deviceEnabled() });
@@ -235,10 +258,11 @@
 		<!-- Desktop: Bestätigung links, Woche, Bestwerte und „Fertig“ rechts (Mockup DeskZ) -->
 		<div class="tl-cols"><div class="tl-col sumhead">
 		<div class="check" aria-hidden="true" bind:this={checkEl}><Check strokeWidth={3} /></div>
-		<h1>Einheit gespeichert</h1>
+		<h1 data-trainer={trainer ? '' : undefined}>{trainer?.title || 'Einheit gespeichert'}</h1>
 		<p class="mute sub">{routineLabel(sum.name)} · {date}</p>
 		<!-- Ein Wort zur Leistung und der nächste Plantag statt nur der Systemmeldung (UX-Prüfung E22) -->
-		{#if verdict}<p class="verdict" data-testid="verdict">{verdict}</p>{/if}
+		{#if trainer?.line}<p class="verdict" data-testid="verdict" data-trainer>{trainer.line}</p>
+		{:else if verdict}<p class="verdict" data-testid="verdict">{verdict}</p>{/if}
 		{#if sum.next}<p class="mute sub nextup">Als Nächstes: {sum.next}</p>{/if}
 		{#if sum.budget}<p class="mute sub cut">Gekürzt auf {sum.budget.minutes} min (geplant ca. {sum.budget.from} min)</p>{/if}
 		{#if shareOk}<button type="button" class="secondary share" onclick={() => (shareOpen = true)} data-share-open><Share2 aria-hidden="true" />Teilen</button>{/if}

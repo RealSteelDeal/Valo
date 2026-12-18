@@ -7,6 +7,8 @@
 	import { holdRounds, holdRoundLabel, holdLeft } from './hold.js';
 	import { beep } from './sound.js';
 	import { haptic } from './haptic.js';
+	import { countPlan, countStage, crossed } from './countdown.js';
+	import { play, reducedMotion, EASE_OUT } from './motion.js';
 
 	/** it: Dehn-Item ({ name, hold, side, sets }); done: schon abgehakt; ondone(): nach der letzten Runde */
 	let { it, done = false, ondone } = $props();
@@ -19,6 +21,17 @@
 	let tickId = null;
 	const left = $derived(startedAt == null ? sec : holdLeft(startedAt, sec, now));
 	const label = $derived(holdRoundLabel(it, round));
+	// Stufen wie beim Countdown (Lukas 18. 12. 2026): Gelb ab der Hälfte, Grün letzte 5 s, Puls in den letzten 3 s
+	const plan = $derived(countPlan('hold', sec));
+	const stage = $derived(startedAt == null ? 1 : countStage(plan, left) || 3);
+	let ringEl = $state(null);
+	let prevLeft = null;
+	$effect(() => {
+		const l = left;
+		if (startedAt != null && ringEl && !reducedMotion() && crossed(plan.beats, prevLeft, l).length)
+			play(ringEl, [{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 500, easing: EASE_OUT });
+		prevLeft = startedAt == null ? null : l;
+	});
 
 	function stopTick() {
 		clearInterval(tickId);
@@ -54,7 +67,7 @@
 {#if total && !done}
 	<div class="hold" data-hold={it.id}>
 		{#if startedAt != null}
-			<button class="ring running" aria-label="{left}&nbsp;s noch{label ? `, ${label}` : ''}: Halten abbrechen, {it.name}" onclick={cancel}>
+			<button class="ring running" bind:this={ringEl} data-stage={stage} style:--hc="var(--count-{stage})" aria-label="{left}&nbsp;s noch{label ? `, ${label}` : ''}: Halten abbrechen, {it.name}" onclick={cancel}>
 				<svg viewBox="0 0 44 44" aria-hidden="true">
 					<circle class="track" cx="22" cy="22" r="19" />
 					<circle class="fill" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="{Math.min(100, (1 - left / sec) * 100)} 100" />
@@ -78,7 +91,7 @@
 	.ring svg { position: absolute; inset: -2px; width: 44px; height: 44px; transform: rotate(-90deg); }
 	.ring circle { fill: none; stroke-width: 3; }
 	.track { stroke: var(--line); }
-	.fill { stroke: var(--primary); stroke-linecap: round; }
+	.fill { stroke: var(--hc, var(--primary)); stroke-linecap: round; transition: stroke 600ms var(--ease-out); }
 	.running .num { font-size: var(--fs-md); }
 	.side { font-size: var(--fs-sm); color: var(--mute); white-space: nowrap; }
 </style>

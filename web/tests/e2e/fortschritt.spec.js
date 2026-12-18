@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, goToStep, presetRoutines, startRoutine, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, presetRoutines, startRoutine, endTraining, doneLine } from '../helpers/mock-api.js';
 
 // Fortschritt in der Einheit, Übergangs-Pausen („Pause · gleich: …“) und Pausen in der Übersicht.
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -25,7 +25,7 @@ test('Fortschritt: Kopfzeile x/y Sätze, Segmente, Übergang nach der Checkliste
 	for (let k = 0; k < 3; k++) await boxes.nth(k).click();
 	const rest = page.locator('.rest.show');
 	await expect(rest).toBeVisible();
-	await expect(rest.locator('.rdone')).toHaveText('Geschafft: Schulter-Vorbereitung');
+	await expect(rest.locator('.rdone')).toHaveText(doneLine('prep', 'Schulter-Vorbereitung'));
 	await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse + Latzug');
 	await expect(rest.locator('.num')).toHaveText(/Pause 1:(30|29|28)/); // Blockwechsel 90 s (G)
 	await expect(bar.locator('.seg.full')).toHaveCount(1);
@@ -53,7 +53,7 @@ test('Satzpause zeigt den nächsten Satz, letzter Satz startet den Übergang zum
 	await expect(rest.locator('.rdone')).toHaveCount(0);
 	await item(page, 'Hyperextension').locator('.set[data-set$=":1"]').click();
 	await item(page, 'Hyperextension').locator('.set[data-set$=":2"]').click();
-	await expect(rest.locator('.rdone')).toHaveText('Geschafft: Hyperextension');
+	await expect(rest.locator('.rdone')).toHaveText(doneLine('kraft', 'Hyperextension'));
 	await expect(rest.locator('.rnext')).toHaveText(/^Gleich: /);
 	await expect(page.locator('.stepinfo')).toHaveText('3/21 Sätze');
 	const next = (await rest.locator('.rnext b').textContent()).trim();
@@ -131,7 +131,7 @@ test('Timer läuft mit der Uhr ab: Übergang „Geschafft“/„Gleich“; „Er
 	await page.clock.fastForward('09:58');
 	await page.clock.runFor(3000);
 	const rest = page.locator('.rest.show');
-	await expect(rest.locator('.rdone')).toHaveText(/^Geschafft: Aufwärmen/);
+	await expect(rest.locator('.rdone')).toHaveText(doneLine('warm', 'Aufwärmen'));
 	await expect(rest.locator('.rnext')).toHaveText('Gleich: Schulter-Vorbereitung');
 	await expect(page.locator('.then')).toHaveCount(0); // keine Dublette zum Panel, solange der Übergang läuft
 	await expect(page.locator('.stepnav .primary')).toHaveCount(0); // nur „Weiter“ im Panel ist Hauptaktion
@@ -149,25 +149,28 @@ test('Timer läuft über die Sollzeit weiter (Überzeit), der Abschluss fragt �
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await page.clock.fastForward('09:58');
 	await page.clock.runFor(3000);
-	await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
+	await expect(page.locator('.rest.show .rdone')).toHaveText(doneLine('warm', 'Aufwärmen'));
 	// Sollzeit erreicht: Der Timer zählt weiter, die Sollzeit bleibt „von 10 min“
-	await expect(page.getByRole('timer')).toHaveText(/^\+0:0\d$/);
-	await expect(page.getByRole('timer')).toHaveAttribute('aria-label', /^Überzeit/);
+	await expect(page.getByRole('timer')).toHaveText(/^\+0:0\d Überzeit$/);
+	await expect(page.getByRole('timer')).toHaveAttribute('aria-label', /^\+0:0\d Überzeit$/);
+	await expect(page.locator('.donec')).toHaveText('Geschafft'); // Lukas 18. 12. 2026: bei allen Timern
 	await expect(page.locator('button.go')).toHaveText(/Pause/);
 	// L-E01: „Zeit um“ über dem Ring, Hinweis darunter ohne Strich (L-E31: Klasse overnote statt overline)
-	await expect(page.locator('.timeup')).toHaveText(/^Zeit um · weiter mit .+ · seit 0:0\d$/);
+	await expect(page.locator('.timeup')).toHaveText(/^Zeit um · weiter mit .+$/);
 	await expect(page.locator('.overnote')).toHaveCSS('text-decoration-line', 'none');
 	await page.clock.fastForward('05:00');
 	await page.clock.runFor(1000);
-	await expect(page.getByRole('timer')).toHaveText(/^\+5:0\d$/);
-	await expect(page.locator('.tot')).toHaveText('von 10 min');
+	await expect(page.getByRole('timer')).toHaveText(/^\+5:0\d Überzeit$/);
+	// nach 1 min Überzeit: „Noch etwas dranhängen?“ statt des Hinweises
+	await expect(page.locator('[data-ask]')).toContainText('Noch etwas dranhängen?');
+	await expect(page.locator('.overnote')).toHaveCount(0);
 	await page.locator('button.go').click();
 	await expect(page.locator('.overnote')).toHaveText('15 statt 10 min – im Abschluss kannst du das bestätigen.');
 	// „Weiter“ zählt in der Überzeit weiter, statt die Dauer zu verdoppeln
 	await page.locator('button.go').click();
 	await page.clock.fastForward('01:00');
 	await page.clock.runFor(1000);
-	await expect(page.getByRole('timer')).toHaveText(/^\+6:0\d$/);
+	await expect(page.getByRole('timer')).toHaveText(/^\+6:0\d Überzeit$/);
 	await page.locator('button.go').click();
 
 	await endTraining(page);
@@ -195,13 +198,13 @@ test('Überzeit endet beim Schrittwechsel; ohne Antwort im Abschluss zählt die 
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await page.clock.fastForward('13:00');
 	await page.clock.runFor(1000);
-	await expect(page.getByRole('timer')).toHaveText(/^\+3:0\d$/);
+	await expect(page.getByRole('timer')).toHaveText(/^\+3:0\d Überzeit$/);
 	await goToStep(page, 'Schulter-Vorbereitung');
 	await page.clock.runFor(1000);
 	await page.clock.fastForward('20:00');
 	await page.clock.runFor(1000);
 	await goToStep(page, 'Aufwärmen');
-	await expect(page.getByRole('timer')).toHaveText(/^\+3:0\d$/);
+	await expect(page.getByRole('timer')).toHaveText(/^\+3:0\d Überzeit$/);
 	await expect(page.locator('button.go')).toHaveText('Verlängern');
 	await endTraining(page);
 	await expect(page.locator('.finacc')).toContainText('13 statt 10 min?');
@@ -222,7 +225,7 @@ test('Timer am Höchstwert 180 min abgelaufen: „Verlängern“ gesperrt mit Hi
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await page.clock.fastForward('03:00:00');
 	await page.clock.runFor(3000);
-	await expect(page.getByRole('timer')).toHaveText('0:00');
+	await expect(page.locator('.donec')).toHaveText('Geschafft');
 	const go = page.locator('button.go');
 	await expect(go).toBeDisabled();
 	await expect(page.locator('.maxline')).toHaveText('Höchstens 180 min je Teil – die Zeit ist um.');
@@ -237,7 +240,7 @@ test('Abgehakter Timer läuft nicht weiter: sein Ende ersetzt später keine Satz
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await page.clock.fastForward('09:30');
 	await page.getByRole('button', { name: 'Erledigt' }).click(); // 30 s vor dem Ende
-	await expect(page.locator('.rest.show .rdone')).toHaveText(/^Geschafft: Aufwärmen/);
+	await expect(page.locator('.rest.show .rdone')).toHaveText(doneLine('warm', 'Aufwärmen'));
 	// während der Pause nur der Pfeil, der Name bleibt (UX-Prüfung E17)
 	await expect(page.locator('.stepnav .next')).toHaveAttribute('aria-label', /^Weiter:/);
 	await goToStep(page, 'Beinpresse');
@@ -257,7 +260,7 @@ test('Haken an einem erledigten Schritt weg und wieder dran: die laufende Satzpa
 	await goToStep(page, 'Schulter-Vorbereitung');
 	const boxes = page.locator('.it .chk');
 	for (let k = 0; k < 3; k++) await boxes.nth(k).click();
-	await expect(page.locator('.rest.show .rdone')).toHaveText('Geschafft: Schulter-Vorbereitung');
+	await expect(page.locator('.rest.show .rdone')).toHaveText(doneLine('prep', 'Schulter-Vorbereitung'));
 	await expect(page.locator('.stepnav .next')).not.toHaveClass(/primary/); // während des Übergangs genau eine Hauptaktion
 	await goToStep(page, 'Beinpresse');
 	await logSets(page, 'Beinpresse', 1);
@@ -332,7 +335,7 @@ test('„Danach“-Karte springt beim Antippen zum nächsten Schritt', async ({ 
 	await expect(page.locator('.nav.ov b')).toHaveText(/^2\//);
 });
 
-test('Knopf unten rechts: Überspringen → Vorschau (mit Zeile zurück) → Weiter; Timer Fortsetzen; Ring-Ende ab 10 s, Puls in den letzten 5 s', async ({ page }) => {
+test('Knopf unten rechts: Überspringen → Vorschau (mit Zeile zurück) → Weiter; Timer Fortsetzen; Countdown-Stufen (Grün in der letzten Minute), Puls je Sekunde in den letzten 10 s', async ({ page }) => {
 	await page.clock.install();
 	await mockApi(page, { preset: kraft3() });
 	await login(page);
@@ -352,17 +355,22 @@ test('Knopf unten rechts: Überspringen → Vorschau (mit Zeile zurück) → Wei
 	await back.click();
 	await expect(page.locator('.nav.ov b')).toHaveText(/^1\//);
 	await expect(back).toHaveCount(0);
-	await page.clock.fastForward('09:51');
+	await page.clock.fastForward('07:10');
 	await page.clock.runFor(1000);
-	await expect(page.locator('.timer')).toHaveClass(/ending/);
-	await page.clock.runFor(4500);
+	await expect(page.locator('.timer .dial')).toHaveAttribute('data-stage', '2'); // 10-min-Timer: Gelb ab noch 3 min
+	await page.clock.fastForward('02:20');
+	await page.clock.runFor(1000);
+	await expect(page.locator('.timer .dial')).toHaveAttribute('data-stage', '3');
+	const [m, sec] = (await page.locator('.tm').textContent()).split(':').map(Number);
+	await page.clock.fastForward((m * 60 + sec - 6) * 1000); // gut 5 s vor dem Ende
+	await page.clock.runFor(1500);
 	expect(await page.locator('.timer .dial').evaluate((d) => d.getAnimations().length)).toBeGreaterThan(0);
-	await page.clock.runFor(6000);
+	await page.clock.runFor(8000);
 	await expect(next).toHaveAttribute('aria-label', /^Weiter:/);
 	await expect(next).toHaveAttribute('data-mode', 'next');
 });
 
-test('Ring-Ende mit „Bewegung reduzieren“: Endzustand ohne Puls', async ({ page }) => {
+test('Countdown mit „Bewegung reduzieren“: Stufen ohne Puls', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.clock.install();
 	await mockApi(page, { preset: kraft3() });
@@ -371,6 +379,6 @@ test('Ring-Ende mit „Bewegung reduzieren“: Endzustand ohne Puls', async ({ p
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await page.clock.fastForward('09:56');
 	await page.clock.runFor(1000);
-	await expect(page.locator('.timer')).toHaveClass(/ending/);
+	await expect(page.locator('.timer .dial')).toHaveAttribute('data-stage', '3');
 	expect(await page.locator('.timer .dial').evaluate((d) => d.getAnimations().length)).toBe(0);
 });

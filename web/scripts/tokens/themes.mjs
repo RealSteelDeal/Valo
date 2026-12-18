@@ -82,6 +82,14 @@ export const SEMANTIC = {
 	zone: { name: 'Puls unter Zone 2', c: [0.66, 0.14, 240] }
 };
 
+// Countdown-Stufen (Lukas 18. 12. 2026, G): Orange, Gelb, Grün in festen Stufen statt Verlauf, damit man sie
+// unterscheiden kann. Hell eigene, dunklere Stufen (Gelb verschwände sonst auf hellem Grund). `bright` gilt für den
+// Pausenbalken auf eigener dunkler Spur, in beiden Modi gleich (wie die Ringe in Studio dunkel).
+export const COUNTDOWN = {
+	dark: [[0.72, 0.168, 60], [0.88, 0.17, 98], [0.7, 0.17, 150]],
+	light: [[0.6, 0.19, 42], [0.76, 0.16, 85], [0.56, 0.15, 150]]
+};
+
 // Schatten und Licht je Modus (G). Seit „Tiefe und Bewegung“ (Lukas 18. 12. 2026, Tiefe 3) tragen alle Themes Tiefe:
 // Karten mit Lichtkante oben und weichem Schatten (--card-shadow), dunkel ein Hauch Licht auf der Kartenfläche
 // (--card-sheen, ≤ 5 % Weiß, Kontraste unverändert), Licht von oben auf der Seite (--page-light), die Heute-Karte
