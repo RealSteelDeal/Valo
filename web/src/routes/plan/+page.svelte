@@ -510,7 +510,7 @@
 		{/snippet}
 	</PageHeader>
 
-	<!-- Desktop: Woche links, Plan-Check, Plan aktualisieren und Routinen rechts (Mockup DeskP) -->
+	<!-- Desktop: Woche, Plan-Check und Plan aktualisieren links, Routinen rechts (Spalten etwa gleich hoch, 18. 12. 2026; vorher Mockup DeskP) -->
 	<div class="tl-cols"><div class="tl-col">
 	<section aria-labelledby="week-h">
 		<SectionTitle icon={CalendarDays} title="Diese Woche" id="week-h" />
@@ -539,7 +539,6 @@
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
 	{/if}
-	</div><div class="tl-col">
 	<!-- Solange kein eigener Plan gewählt ist („Plan einrichten“), kein Plan-Check zu einem Plan, den niemand gewählt hat -->
 	{#if coachLocked}
 		<LockedNote text="Plan-Check, „Plan aktualisieren“ und „Plan vorschlagen“ brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
@@ -578,6 +577,7 @@
 		</a>
 	{/if}
 
+	</div><div class="tl-col">
 	<section id="routinen" aria-labelledby="routines-h">
 		<SectionTitle icon={Dumbbell} title="Routinen" id="routines-h">
 			{#snippet action()}

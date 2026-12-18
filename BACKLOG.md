@@ -78,6 +78,8 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 
 ## Ideen
 
+- [ ] **Desktop ab etwa 1600 px:** Der Inhalt bleibt 1064 px breit und mittig, auf großen Bildschirmen bleibt links und rechts viel Fläche frei. Möglich: breiter mit drei Spalten oder Inhalt an die Navigation rücken (Lukas fragen, 18. 12. 2026).
+
 - [ ] **Nächste Woche planen:** Sonntags ein Sheet „Nächste Woche“, Tage nur für eine Woche verschieben (gleiche Technik wie `once` bei „Woche umplanen“).
 - [ ] **Wochenrückblick mit Ausblick:** Am Sonntag zusätzlich „Nächste Woche: Mo Beine, Fr Rücken“, bei einem ausgefallenen Tag mit Link zum Umplanen.
 - [ ] **Tagesform vor dem Start:** Frage „Wie fühlst du dich?“ (1–5); bei schlechtem Wert „Wenig Zeit?“ oder eine leichtere Variante anbieten. Braucht eine Quelle für die Regel oder wird als (G) gekennzeichnet.
