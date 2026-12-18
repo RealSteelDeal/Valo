@@ -983,3 +983,9 @@ export function doneLine(kind, name) {
 	const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{\w+\\\}/g, '\\d+');
 	return new RegExp(`^(Geschafft: ${esc(name)}|${(BLOCK[kind] || []).map(esc).join('|')})`);
 }
+/** Übungs-Picker (seit 18. 12. 2026): Filter über den Knopf „Filter“, Wahl in der Ansicht im selben Sheet, dann zurück zur Liste. */
+export async function pickerFilter(sheet, group, label) {
+	await sheet.getByRole('button', { name: /Filter ändern$/ }).click();
+	await sheet.getByRole('radiogroup', { name: group }).getByRole('radio', { name: label, exact: true }).click();
+	await sheet.getByRole('button', { name: /Übungen? zeigen$/ }).click();
+}

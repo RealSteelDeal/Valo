@@ -112,7 +112,7 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	// Block „Dehnen“ mit Hüftbeuger
 	await page.getByRole('button', { name: 'Block hinzufügen', exact: true }).click();
 	await sheet(page, 'Block hinzufügen').getByRole('button', { name: /^Dehnen/ }).click();
-	await expect(picker.getByRole('button', { name: 'Dehnen' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(picker.getByRole('button', { name: 'Dehnen: Filter ändern', exact: true })).toBeVisible();
 	await picker.getByRole('button', { name: /^Hüftbeuger-Dehnung/ }).click();
 	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
 	await expect(block(page, 'Dehnen').locator('.ibtn')).toContainText('30 s');

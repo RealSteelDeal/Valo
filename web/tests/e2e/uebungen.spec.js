@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, startEditing, pickerFilter } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 // Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
@@ -78,7 +78,7 @@ test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung 
 	await expect(sheet).not.toContainText('Alte Kabelübung');
 
 	await sheet.getByLabel('Übung suchen').fill('');
-	await sheet.getByRole('group', { name: 'Muskelgruppe' }).getByRole('button', { name: 'Rumpf' }).click();
+	await pickerFilter(sheet, 'Muskelgruppe', 'Rumpf');
 	const rows = sheet.locator('li.prow');
 	await expect(rows.filter({ hasText: 'Plank 2' })).toHaveCount(1);
 	await expect(rows.filter({ hasText: 'Plank 2' })).toContainText('Eigene');
