@@ -63,7 +63,7 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/\/koerper$/);
-	await expect(page.getByText('Aktivität gespeichert.')).toBeVisible();
+	await expect(page.getByText(/^Aktivität gespeichert(\.|, \d+\sMinuten zählen zum Soll\.)$/)).toBeVisible();
 	await expect(actSection(page).locator('.arow')).toHaveCount(1);
 	await expect(actSection(page).locator('.arow')).toContainText('Radfahren');
 	await expect(actSection(page).locator('.arow')).toContainText('45 min · mittel · 14,5 km');
@@ -157,8 +157,8 @@ test('Liste in /einheiten, bearbeiten, Verlassen fragt nach, löschen mit Rückf
 	await expect(page.getByLabel('Dauer (Minuten)')).toHaveValue('90');
 
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&aktivitaet=gespeichert$/);
-	await expect(page.getByText('Aktivität gespeichert.')).toBeVisible();
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&aktivitaet=gespeichert(&min=\d+)?$/);
+	await expect(page.getByText(/^Aktivität gespeichert(\.|, \d+\sMinuten zählen zum Soll\.)$/)).toBeVisible();
 	expect(db.activities[0].duration_min).toBe(90);
 
 	await page.locator('.arow', { hasText: 'Wandern' }).click();
@@ -196,7 +196,7 @@ test('Nachtragen: Abzweig „Sonstige Aktivität“ führt ins Formular und zur�
 	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität eintragen' })).toBeVisible();
 	await types(page).getByRole('radio', { name: 'Laufen' }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&aktivitaet=gespeichert$/);
+	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&aktivitaet=gespeichert(&min=\d+)?$/);
 	await expect(page.locator('.arow', { hasText: 'Laufen' })).toBeVisible();
 });
 
@@ -308,7 +308,7 @@ test('Vom Server abgewiesen: Formular bleibt mit Fehler, Liste zeigt „Nicht ho
 	await expect(page.locator('.tl-msg--error')).toBeVisible();
 	await page.getByLabel('Dauer (Minuten)').fill('20');
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByText('Aktivität gespeichert.')).toBeVisible();
+	await expect(page.getByText(/^Aktivität gespeichert(\.|, \d+\sMinuten zählen zum Soll\.)$/)).toBeVisible();
 	expect(db.activities).toHaveLength(1);
 	expect(db.activities[0].duration_min).toBe(20);
 });

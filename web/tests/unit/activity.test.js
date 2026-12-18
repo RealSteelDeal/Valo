@@ -414,7 +414,7 @@ test('Mitteilungen neu planen: Layout bei jeder Änderung der Warteschlange, Sei
 	assert.match(layout, /unActs\(\);/);
 	const page = src('koerper/aktivitaet/+page.svelte');
 	assert.match(page, /function serverChanged\(fields\) \{\s*patchCachedActivity\(ref, fields\);\s*updateUploadedActivity\(ref, fields\);\s*refreshPush\(\)/);
-	assert.match(page, /collection\('activities'\)\.update\(ref, fields\);[\s\S]*?serverChanged\(fields\);\s*done\('gespeichert'\)/);
+	assert.match(page, /collection\('activities'\)\.update\(ref, fields\);[\s\S]*?serverChanged\(fields\);\s*done\('gespeichert'/);
 	// Löschen mit Rückgängig (L-W05): erst nach 5 s am Server, danach Caches und Mitteilungen in deleteWait.js
 	assert.match(page, /scheduleDelete\('activity', ref\)/);
 	const wait = readFileSync(new URL('../../src/lib/deleteWait.js', import.meta.url), 'utf8');

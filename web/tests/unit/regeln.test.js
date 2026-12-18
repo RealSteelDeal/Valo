@@ -464,3 +464,36 @@ test('aria-label beginnt mit dem sichtbaren Text, wo beide statisch feststehen',
 		.filter((line) => !ARIA_ALLOW.some(([file, piece]) => line.startsWith(`${file}:`) && line.includes(piece)));
 	assert.deepEqual(found, []);
 });
+
+// ---------- 7. Tonlage (docs/konzepte/wording.md, E2; Prüfkatalog B12) ----------
+
+/** Emoji (Bildzeichen), nicht © oder Pfeile. */
+const EMOJI = /\p{Extended_Pictographic}/u;
+const NOT_EMOJI = /[©®™↑↓←→↔]/gu;
+const TONE_WORDS = [
+	[/Vollgas|alles geben|Endspurt|nicht nachlassen|Gas geben/i, 'Ausdauer bleibt locker (wording.md, Regel 5)'],
+	[/noch eine Wiederholung drauf|geh bis zum Versagen/i, 'Kraft bleibt in Reserve (Regel 6)'],
+	[/quälen|Zähne zusammen|ohne Schmerz/i, 'kein Schmerz-Heroismus (Regel 7)'],
+	[/\b(Gains|Beast|Slot|Playlist)\b/, 'kein Fitness-Englisch (Regel 11)'],
+	[/\bverpasst\b|\bendlich\b|wieder mal\b/i, 'kein Druck, keine Schuld (Regel 9)']
+];
+const toneRule = (t) => {
+	// Satzzeichen nach einem Wort; „!important“ und „(!x)“ in Stil- bzw. Skript-Zeichenketten zählen nicht
+	if (/\p{L}!(?=\s|$|[“”"'])/u.test(t.text)) return 'kein Ausrufezeichen in der App (E2)';
+	if (EMOJI.test(t.text.replace(NOT_EMOJI, ''))) return 'kein Emoji in der App (E2)';
+	for (const [re, hint] of TONE_WORDS) if (re.test(t.text)) return hint;
+	return false;
+};
+const TONE_ALLOW = [
+	['lib/notifyText.js', /./, 'Mitteilungen: ein Emoji im Titel, höchstens ein „!“ (wording.md, Konzept Benachrichtigungen)'],
+	['lib/sources.js', 'Gains', 'englischer Titel einer Studie']
+];
+
+test('Tonlage: kein Ausrufezeichen, kein Emoji, keine Druck- und Heldenwörter in App-Texten', () => {
+	assert.ok(toneRule({ text: 'Ziel erreicht – stark!' }));
+	assert.ok(toneRule({ text: 'Super 💪' }));
+	assert.ok(!toneRule({ text: '© 2026 Valo' }));
+	assert.ok(toneRule({ text: 'Endspurt. Noch 3 Minuten.' }));
+	assert.ok(!toneRule({ text: 'Bis zum Ende in deinem Tempo.' }));
+	assert.deepEqual(check(toneRule, TONE_ALLOW), []);
+});

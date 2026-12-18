@@ -7,15 +7,15 @@
 		},
 		{
 			"title": "🔥 Zeit für {name}",
-			"body": "Eine Stunde nur für dich. Dein Zukunfts-Ich sagt danke."
+			"body": "Eine Stunde nur für dich. Tippen, um zu starten."
 		},
 		{
 			"title": "🏋️ {name} ruft",
-			"body": "Rein, abliefern, stolz heimgehen. Tippen, um zu starten."
+			"body": "Alles vorbereitet, du musst nur anfangen. Tippen, um zu starten."
 		},
 		{
 			"title": "⚡ Heute wird’s stark: {name}",
-			"body": "Der schwerste Satz ist der Weg ins Studio. Der Rest läuft."
+			"body": "Einmal anfangen, dein Plan führt dich durch."
 		},
 		{
 			"title": "😎 {name}? Läuft bei dir.",
@@ -36,12 +36,12 @@
 			"body": "Gemütlich reicht völlig. Hauptsache, du bewegst dich."
 		},
 		{
-			"title": "🎧 Playlist an, {name} los",
+			"title": "🎧 Kopfhörer rein, {name} los",
 			"body": "Sprechtempo, kein Stress. Tippen, um zu starten."
 		},
 		{
 			"title": "🌤️ Runde drehen? {name}",
-			"body": "Locker bleiben, durchatmen, danach fühlst du dich besser."
+			"body": "Locker bleiben, im Sprechtempo. Tippen, um zu starten."
 		}
 	],
 	"bonus": [
@@ -64,17 +64,17 @@
 			"body": "{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen."
 		},
 		{
-			"title": "🗓️ Neuer Slot für {name}?",
-			"body": "Passiert den Besten. Wie wär’s {when}? Tippen zum Umplanen."
+			"title": "🗓️ Neuer Termin für {name}?",
+			"body": "Kein Problem. Wie wär’s {when}? Tippen zum Umplanen."
 		}
 	],
 	"weeklyEmpty": [
 		{
 			"title": "🌱 Neue Woche, neuer Anlauf",
-			"body": "Diese Woche keine Einheit im Log. Passiert. Dein Plan steht ab Montag wieder bereit."
+			"body": "Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit."
 		},
 		{
-			"title": "🔄 Reset-Knopf gedrückt",
+			"title": "🔄 Frischer Start",
 			"body": "KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir."
 		}
 	],
@@ -106,7 +106,7 @@
 		"⏱️ Pause vorbei",
 		"🔔 Und weiter!",
 		"💥 Nächster Satz",
-		"👊 Ran an die Stange"
+		"👊 Zurück an die Übung"
 	],
 	"timer": [
 		{
@@ -115,7 +115,7 @@
 		},
 		{
 			"title": "🏁 {name}: im Ziel",
-			"body": "Stark durchgezogen. Tippen für den nächsten Schritt."
+			"body": "Zeit ist um. Tippen für den nächsten Schritt."
 		}
 	],
 	"upload": {

@@ -122,8 +122,8 @@ test('Variante C: lokale Mitteilung am Morgen danach, Text wie im Go-Backend', a
 	const tue = out.find((n) => n.ref === 'catchup|2026-12-07');
 	assert.ok(tue);
 	assert.equal(new Date(tue.at).getHours() * 60 + new Date(tue.at).getMinutes(), 7 * 60 + 30);
-	assert.equal(tue.title, '🗓️ Neuer Slot für Ganzkörper · Beine?');
-	assert.equal(tue.body, 'Passiert den Besten. Wie wär’s heute? Tippen zum Umplanen.');
+	assert.equal(tue.title, '🗓️ Neuer Termin für Ganzkörper · Beine?');
+	assert.equal(tue.body, 'Kein Problem. Wie wär’s heute? Tippen zum Umplanen.');
 	assert.equal(tue.url, '/?umplanen');
 	// höchstens eine je ausgefallenem Tag, nicht sonntags
 	assert.equal(new Set(out.map((n) => n.ref)).size, out.length);

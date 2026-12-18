@@ -7,6 +7,7 @@
 	import BottomSheet from './BottomSheet.svelte';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { moments, queuePop } from './motion.js';
+	import { yearLine } from './trainerLines.js';
 
 	/** cards: aus `yearCards`; calm: Feier gedämpft (Prinzip 12). */
 	let { open = false, year, cards = [], calm = false, onclose } = $props();
@@ -43,6 +44,8 @@
 				<b class="num" bind:this={numEl} data-testid="year-num">{card.num}</b>
 				<span class="ttl">{card.title}</span>
 				{#if card.sub}<span class="sub">{card.sub}</span>{/if}
+				<!-- Trainersatz zu den Zahlen (wording.md, Dein Jahr): nur auf der letzten Karte, nicht gedämpft -->
+				{#if last && !calm}<span class="line" data-testid="year-line">{yearLine(year)}</span>{/if}
 			</div>
 			<p class="hint" aria-hidden="true">{last ? 'Antippen oder nach unten ziehen:\u00a0schließen' : 'Antippen:\u00a0weiter · nach unten ziehen:\u00a0schließen'}</p>
 			<button type="button" class="tap" onclick={next} aria-label={last ? 'Rückblick schließen' : `Weiter: ${idx + 2} von ${n}`}></button>
@@ -71,6 +74,7 @@
 	}
 	.ttl { font: 700 22px/1.2 var(--font-sans); color: var(--foreground); }
 	.sub { font-size: var(--fs-lg); line-height: 1.4; color: var(--muted-foreground); }
+	.line { margin-top: 8px; font-size: var(--fs-lg); font-weight: 600; line-height: 1.4; }
 	.hint { margin: auto 0 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	/* die ganze Karte ist der Knopf; der Inhalt liegt darunter und bleibt lesbar */
 	.tap { position: absolute; inset: 0; width: 100%; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }

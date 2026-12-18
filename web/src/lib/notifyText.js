@@ -7,17 +7,17 @@
 export const TEXTS = Object.freeze({
 	kraft: [
 	{ title: '💪 {name} steht an', body: 'Die Hanteln warten schon. Tippen und los.' },
-	{ title: '🔥 Zeit für {name}', body: 'Eine Stunde nur für dich. Dein Zukunfts-Ich sagt danke.' },
-	{ title: '🏋️ {name} ruft', body: 'Rein, abliefern, stolz heimgehen. Tippen, um zu starten.' },
-	{ title: '⚡ Heute wird’s stark: {name}', body: 'Der schwerste Satz ist der Weg ins Studio. Der Rest läuft.' },
+	{ title: '🔥 Zeit für {name}', body: 'Eine Stunde nur für dich. Tippen, um zu starten.' },
+	{ title: '🏋️ {name} ruft', body: 'Alles vorbereitet, du musst nur anfangen. Tippen, um zu starten.' },
+	{ title: '⚡ Heute wird’s stark: {name}', body: 'Einmal anfangen, dein Plan führt dich durch.' },
 	{ title: '😎 {name}? Läuft bei dir.', body: 'Der Plan steht, du musst nur noch auftauchen.' },
 	{ title: '🚀 Bereit für {name}?', body: 'Heute legst du wieder einen Stein auf dein Fundament. Tippen und los.' }
 ],
 	ausdauer: [
 	{ title: '🚴 {name} steht an', body: 'Locker im Sprechtempo, Kopf frei kriegen. Tippen und los.' },
 	{ title: '❤️ Herz-Zeit: {name}', body: 'Gemütlich reicht völlig. Hauptsache, du bewegst dich.' },
-	{ title: '🎧 Playlist an, {name} los', body: 'Sprechtempo, kein Stress. Tippen, um zu starten.' },
-	{ title: '🌤️ Runde drehen? {name}', body: 'Locker bleiben, durchatmen, danach fühlst du dich besser.' }
+	{ title: '🎧 Kopfhörer rein, {name} los', body: 'Sprechtempo, kein Stress. Tippen, um zu starten.' },
+	{ title: '🌤️ Runde drehen? {name}', body: 'Locker bleiben, im Sprechtempo. Tippen, um zu starten.' }
 ],
 	bonus: [
 	{ title: '✨ Bonus heute: {name}', body: 'Kein Muss, aber ein Plus. Locker im Sprechtempo.' },
@@ -26,11 +26,11 @@ export const TEXTS = Object.freeze({
 	catchup: [
 	{ title: '🔁 {name} nachholen?', body: '{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen.' },
 	{ title: '🧩 Plan B für {name}', body: '{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen.' },
-	{ title: '🗓️ Neuer Slot für {name}?', body: 'Passiert den Besten. Wie wär’s {when}? Tippen zum Umplanen.' }
+	{ title: '🗓️ Neuer Termin für {name}?', body: 'Kein Problem. Wie wär’s {when}? Tippen zum Umplanen.' }
 ],
 	weeklyEmpty: [
-	{ title: '🌱 Neue Woche, neuer Anlauf', body: 'Diese Woche keine Einheit im Log. Passiert. Dein Plan steht ab Montag wieder bereit.' },
-	{ title: '🔄 Reset-Knopf gedrückt', body: 'KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir.' }
+	{ title: '🌱 Neue Woche, neuer Anlauf', body: 'Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit.' },
+	{ title: '🔄 Frischer Start', body: 'KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir.' }
 ],
 	weeklyAll: { title: '🎯 Volle Woche! KW {kw}', body: 'Alles abgeliefert: {z}.' },
 	weeklySome: { title: '📈 Starke Woche, KW {kw}', body: '{z}. Da geht nächste Woche noch was.' },
@@ -40,10 +40,10 @@ export const TEXTS = Object.freeze({
 	// Erinnerung ans Wiegen (L-W04): ohne Zahl, ohne Ziel, ohne Namen eines Werts
 	weigh: { title: '⚖️ Kurz auf die Waage?', body: 'Eintragen dauert ein paar Sekunden.' },
 	// nur am Gerät geplant (Einheit, Upload)
-	rest: ['⏱️ Pause vorbei', '🔔 Und weiter!', '💥 Nächster Satz', '👊 Ran an die Stange'],
+	rest: ['⏱️ Pause vorbei', '🔔 Und weiter!', '💥 Nächster Satz', '👊 Zurück an die Übung'],
 	timer: [
 	{ title: '✅ {name}: geschafft!', body: 'Zeit ist um. Tippen, um weiterzumachen.' },
-	{ title: '🏁 {name}: im Ziel', body: 'Stark durchgezogen. Tippen für den nächsten Schritt.' }
+	{ title: '🏁 {name}: im Ziel', body: 'Zeit ist um. Tippen für den nächsten Schritt.' }
 ],
 	upload: { title: '☁️ Deine Einheit wartet noch', body: 'Öffne die App kurz mit Netz, dann ist sie gesichert. Verworfen? Einfach ignorieren.' }
 });

@@ -98,11 +98,11 @@ func TestCatchUpNotice(t *testing.T) {
 	s.RunScheduled(tue)
 	s.RunScheduled(tue) // gleiche Minute zweimal: nur ein Job
 	s.RunDue(context.Background())
-	if got := strings.Join(f.titles(), ","); got != "🗓️ Neuer Slot für Kraft?" {
+	if got := strings.Join(f.titles(), ","); got != "🗓️ Neuer Termin für Kraft?" {
 		t.Fatalf("Titel: %q", got)
 	}
 	body := f.out[0].payload["notification"].(map[string]any)["body"].(string)
-	if body != "Passiert den Besten. Wie wär’s heute? Tippen zum Umplanen." {
+	if body != "Kein Problem. Wie wär’s heute? Tippen zum Umplanen." {
 		t.Fatalf("Text: %q", body)
 	}
 	f.out = nil

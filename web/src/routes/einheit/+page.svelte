@@ -406,7 +406,7 @@
 		const next = steps[j];
 		const sec = transitionSeconds(st, next);
 		const body = `Weiter mit ${titleOf(next)}.`;
-		// „Nächster Satz“/„Ran an die Stange“ passen nur vor Sätzen, vor Cardio und Haken der neutrale erste Titel (UX-Prüfung E26)
+		// „Nächster Satz“/„Zurück an die Übung“ passen nur vor Sätzen, vor Cardio und Haken der neutrale erste Titel (UX-Prüfung E26)
 		const title = next.kind === 'sets' ? restTitle(restCount++) : restTitle(0);
 		s.rest = { until: Date.now() + sec * 1000, total: sec, next: titleOf(next), step: next.id, done: titleOf(st), body, title };
 		schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title, body, url: '/einheit' });

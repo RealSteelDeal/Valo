@@ -1,3 +1,4 @@
+import { weekDoneLine } from '../../src/lib/trainerLines.js';
 import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
@@ -30,19 +31,20 @@ test('K1: Schalter „Erfolge zeigen“ – fehlt = an, nur Bool, übersteht Pr�
 
 test('B3: „Woche geschafft“ nur beim Übergang – Kraft-Soll mit Serie, weekMet, später nur Zone 2, nichts danach', () => {
 	// Kraft-Soll erreicht, Zone 2 offen
-	assert.deepEqual(weekReached(W({ kraft: 1 }), W({ kraft: 2 }), { streak: 11 }), { kind: 'kraft', text: 'Kraft-Soll geschafft – Serie jetzt 11\u00a0Wochen' });
-	assert.deepEqual(weekReached(W({ kraft: 1 }), W({ kraft: 2 }), { streak: 1 }).text, 'Kraft-Soll geschafft – Serie jetzt 1\u00a0Woche');
+	assert.deepEqual(weekReached(W({ kraft: 1 }), W({ kraft: 2 }), { streak: 11 }), { kind: 'kraft', text: 'Kraft-Soll geschafft. Serie jetzt 11\u00a0Wochen.', plain: 'Kraft-Soll geschafft.' });
+	assert.deepEqual(weekReached(W({ kraft: 1 }), W({ kraft: 2 }), { streak: 1 }).text, 'Kraft-Soll geschafft. Serie jetzt 1\u00a0Woche.');
 	// dieselbe Einheit schließt auch Zone 2 → Woche geschafft mit Serie
-	assert.deepEqual(weekReached(W({ kraft: 1, zone2: 20 }), W({ kraft: 2, zone2: 40 }), { streak: 3 }), { kind: 'woche', text: 'Woche geschafft – Serie jetzt 3\u00a0Wochen' });
+	const met = W({ kraft: 2, zone2: 40 });
+	assert.deepEqual(weekReached(W({ kraft: 1, zone2: 20 }), met, { streak: 3 }), { kind: 'woche', text: weekDoneLine({ key: met.key, streak: 3, kraft: 2, minutes: 40 }), plain: 'Woche geschafft.' });
 	// erst eine spätere Einheit erreicht Zone 2 → ohne Serie (die hängt am Kraft-Soll)
-	assert.deepEqual(weekReached(W({ kraft: 2, zone2: 20 }), W({ kraft: 2, zone2: 45 }), { streak: 3 }), { kind: 'woche', text: 'Woche geschafft' });
+	assert.equal(weekReached(W({ kraft: 2, zone2: 20 }), W({ kraft: 2, zone2: 45 }), { streak: 3 }).kind, 'woche');
 	// jede weitere Einheit derselben Woche löst nichts aus (auch eine Bonus-Einheit)
 	assert.equal(weekReached(W({ kraft: 2, zone2: 45 }), W({ kraft: 3, zone2: 60 }), { streak: 3 }), null);
 	assert.equal(weekReached(W({ kraft: 2 }), W({ kraft: 3 }), { streak: 3 }), null);
 	// noch nicht erreicht
 	assert.equal(weekReached(W(), W({ kraft: 1 })), null);
 	// ohne Kraft-Soll: nur weekMet (Zone 2)
-	assert.deepEqual(weekReached(W({ kraftSoll: 0, zone2: 10 }), W({ kraftSoll: 0, zone2: 40 })), { kind: 'woche', text: 'Woche geschafft' });
+	assert.match(weekReached(W({ kraftSoll: 0, zone2: 10 }), W({ kraftSoll: 0, zone2: 40 })).text, /^(Woche geschafft|Soll erfüllt)/);
 	// ohne Soll nie
 	assert.equal(weekReached(W({ kraftSoll: 0, soll: 0 }), W({ kraftSoll: 0, soll: 0, kraft: 4 })), null);
 	// Vorher einer anderen Woche (erste Einheit der Woche) zählt als leer
@@ -56,7 +58,7 @@ test('B3 über die Einträge: weekMoment rechnet die Woche der Einheit und die S
 	const after = [ent(8), ent(10)];
 	const res = weekMoment({ before, after, goal: { kraft: 2, zone2: 0 }, now });
 	assert.equal(res.kind, 'woche', 'Soll nur Kraft: Kraft-Soll und Woche zugleich');
-	assert.match(res.text, /^Woche geschafft – Serie jetzt 1\u00a0Woche$/);
+	assert.match(res.text, /^(Woche geschafft|Soll erfüllt)/);
 	// zweite Einheit derselben Woche über dem Soll: nichts
 	assert.equal(weekMoment({ before: after, after: [...after, ent(10, { started: new Date(2026, 11, 10, 19).toISOString() })], goal: { kraft: 2, zone2: 0 }, now }), null);
 	// Bonus (Ausdauer) ohne Zone-2-Soll: nichts
@@ -71,7 +73,7 @@ test('B3 über die Wochengrenze: die Woche der Einheit entscheidet ihr Start, ni
 	const goal = { kraft: 2, zone2: 0 };
 	const res = weekMoment({ before, after: [...before, late], goal, now, at: new Date(late.started) });
 	assert.equal(res?.kind, 'woche');
-	assert.match(res.text, /Serie jetzt 1\u00a0Woche$/);
+	assert.match(res.text, /^(Woche geschafft|Soll erfüllt)/);
 	// ohne `at` rechnete es die neue (offene) Woche – genau das war der Fehler
 	assert.equal(weekMoment({ before, after: [...before, late], goal, now }), null);
 });

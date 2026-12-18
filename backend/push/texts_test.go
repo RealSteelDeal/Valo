@@ -106,7 +106,7 @@ func TestCatchUpTexts(t *testing.T) {
 	for i, want := range []string{
 		"🔁 Kraft A nachholen?|Montag hat nicht geklappt, kein Drama. Vorschlag: am Donnerstag. Tippen zum Umplanen.",
 		"🧩 Plan B für Kraft A|Montag ist geplatzt, am Donnerstag wäre frei. Tippen, um die Woche umzuplanen.",
-		"🗓️ Neuer Slot für Kraft A?|Passiert den Besten. Wie wär’s am Donnerstag? Tippen zum Umplanen.",
+		"🗓️ Neuer Termin für Kraft A?|Kein Problem. Wie wär’s am Donnerstag? Tippen zum Umplanen.",
 	} {
 		m := CatchUpMessage(c, time.Date(2026, 12, 9+i, 7, 30, 0, 0, vienna)) // 9. 12. 2026 = Variante 0
 		if m.Title+"|"+m.Body != want || m.URL != "/?umplanen" {

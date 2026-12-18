@@ -1,0 +1,247 @@
+# Valo: Wording-Konzept
+
+Stand 18. 12. 2026. Entschieden vom Nutzer am 18. 12. 2026 (E1–E6, alle wie vorgeschlagen).
+
+## Kurzfassung und Entscheidungen
+
+Valo spricht künftig in vier Tonlagen, und welche gilt, hängt an der Stelle, nicht an der Seite. Der Trainer meldet sich nur in Momenten, in denen etwas geschafft ist oder gleich geschafft wird; die Tonkarte nennt alle 18 Stellen. Überall sonst bleibt die App knapp (in der Einheit) oder sachlich (Plan, Einstellungen). Gesundheit, Fehler, Konto und alle Mails bleiben ruhig-sachlich.
+
+Heute ist die App fast durchgehend sachlich. Von 3 171 Sätzen im Inventar klingen fast nur die 40 der Mitteilungen nach Trainer. Außerhalb davon gibt es einzelne Ansätze wie „Ziel 80 kg erreicht – stark!“ (Körper) und „Gehalten – das zählt auch“ (Verlauf). Umgesetzt wird in den Paketen WK1–WK4; Stand und Abweichungen stehen im letzten Abschnitt.
+
+Entscheidungen (18. 12. 2026, alle wie vorgeschlagen):
+
+| Nr. | Frage | Entscheidung |
+| --- | --- | --- |
+| E1 | Wechseln die Sätze ohne Wiederholung? | Ja, je Stelle kein Satz zweimal in einer Einheit. Damit auch die nächste Einheit nicht mit demselben Satz beginnt, merkt sich das Gerät die letzte Wahl je Stelle (ein kleiner Geräteeintrag). |
+| E2 | Ausrufezeichen und Emojis in der App? | Nein. Emojis bleiben in Mitteilungen und als Zeichen im Mail-Betreff, in der App steht kein Ausrufezeichen. |
+| E3 | Wann schweigt der Trainer? | Genau dann, wenn die App heute schon die Feier dämpft: Schulter der Einheit ab 4, steigender Schulterwert, gesperrtes Trainingsprofil, Bestwert an einer Übung unter „Meiden“. Ebenso, wenn „Erfolge zeigen“ aus ist. Dann steht nur Sachliches da, ohne Wertung. |
+| E4 | Wie weit reicht der Trainer? | Die 18 Stellen der Tonkarte, darunter die Sheets Meilenstein, Monat und Jahr. Keine Trainersätze in Formularen, Erklärungen und Einstellungen. |
+| E5 | Die Countdown-Sätze nachschärfen? | Ja. Im Countdown-Vorrat steht 6-mal „stark“ und 3-mal „durchziehen“, über alle Vorräte 12- und 5-mal; „Endspurt“ und „Jetzt nicht nachlassen“ passen nicht zu lockerer Ausdauer. Gegenvorschlag in „Satzvorräte“. |
+| E6 | Wohin darf der Live-Puls? | Nur auf die Hinweiskarte. Mitteilung und Sprachansage nehmen die Fassung ohne Puls: Die Mitteilung liegt im Web als Klartext am Server, und die Ansage spricht laut im Studio. |
+
+## Inventar und Abdeckung
+
+Geprüft wurden alle 308 Quelldateien unter `web/src` (13 233 sichtbare Textstücke, gelesen mit demselben Parser wie `regeln.test.js`). 195 Dateien enthalten Sätze ab drei Wörtern, zusammen 3 171. Jede dieser 195 Dateien ist genau einem Bereich zugeordnet, keine blieb übrig. Dazu kommen 20 Go-Dateien im Backend mit rund 120 Sätzen (Fehler, Mails, Mitteilungen).
+
+| Bereich | Tonlage heute | Tonlage künftig | Dateien | Sätze |
+| --- | --- | --- | --- | --- |
+| Einheit läuft (Satz, Pause, Timer, Steuerung, Gurt, Sprachansage) | sachlich | Studio-knapp, Trainer an Übergängen | 45 | 435 |
+| Einheit fertig, Rückblick, Bestwerte | sachlich | Trainer | 9 | 70 |
+| Erfolge, Serie, Meilensteine, Monat, Jahr | sachlich | Trainer | 7 | 51 |
+| Mitteilungen (Push, lokal) | Trainer mit Emoji | Trainer mit Emoji | 4 + texts.go | 40 |
+| Start und Woche | sachlich | sachlich, eine Trainer-Zeile | 12 | 230 |
+| Plan, Routinen, Übungen, Vorschläge, Teilen | sachlich | sachlich-freundlich | 30 | 640 |
+| Verlauf und Körper | sachlich | sachlich-freundlich, Trainer bei Zielen | 21 | 477 |
+| Onboarding und Trainingsprofil | sachlich | sachlich-freundlich, Trainer am Ende | 8 | 229 |
+| Einstellungen und Darstellung | sachlich | sachlich-freundlich | 7 | 177 |
+| Gesundheit und Einschränkungen | ruhig | ruhig-sachlich | 3 | 15 |
+| Fehler, Netz, Updates | ruhig | ruhig-sachlich | 6 | 30 |
+| Konto, Sicherheit, Datenschutz, Export | ruhig | ruhig-sachlich | 34 | 597 |
+| Nachweise, Lizenzen, Quellen | sachlich | sachlich | 6 | 167 |
+| shadcn-Bausteine | (Klassen) | ohne Text | 3 | 13 |
+| Backend: Mails (Konto und Sicherheit) | ruhig, Emoji als Zeichen im Betreff | ruhig-sachlich | 2 |  |
+| Backend: Fehler der Routen | ruhig | ruhig-sachlich | 17 |  |
+
+Gesundheitstexte stecken auch in anderen Bereichen, etwa der Schulter-Tipp (`tips.js`), Einschränkungen und „Meiden“ (`coach.js`, `profile.js`), das Schulterfeld und der Schulter-Hinweis der Übungen. Für sie gilt immer die ruhig-sachliche Tonlage, gleich in welcher Datei.
+
+Nicht geprüft: Texte aus Daten (Übungsnamen, Hilfetexte und Routinen der Vorlagen aus den Migrationen) und Swift-Texte der iPhone-App. Die Zuordnung je Datei lag als Arbeitsdatei beim Entwurf (nicht im Repo).
+
+## Vier Tonlagen
+
+Alle vier sprechen per du und halten sich an die Wortliste. Sie unterscheiden sich darin, wie viel Gefühl und wie viele Wörter eine Stelle verträgt.
+
+| Tonlage | Wann | Klang | Länge | Beispiel |
+| --- | --- | --- | --- | --- |
+| T1 Trainer | Etwas ist geschafft oder gleich geschafft | anerkennend, konkret, zeigt nach vorn | Titel bis 5 Wörter, Satz bis 12 | „Halbzeit. Etwa 2,5 km in 30 Minuten.“ |
+| T2 Studio-knapp | Während Satz, Pause, Timer | Ansage, kein Lob, keine Erklärung | bis 6 Wörter | „Weiter mit Rudern.“ |
+| T3 Sachlich-freundlich | Plan, Verlauf, Körper, Einstellungen, Onboarding, leere Zustände | sagt, was gilt und was zu tun ist | Ebene 1 bis 15 Wörter, Ebene 2 bis 25 | „Nach der ersten Einheit mit Kniebeuge stehen hier deine Bestwerte.“ |
+| T4 Ruhig-sachlich | Fehler, kein Netz, Gesundheit, Löschen, Konto, Datenschutz | ruhig und genau, ohne Wertung, mit nächstem Schritt | so kurz wie möglich, so lang wie nötig | „Nicht gespeichert. Bitte noch einmal versuchen.“ |
+
+Vorrang, wenn zwei passen: T4 schlägt alles. Ein Fehler, eine Schulter-Warnung oder eine Einschränkung im selben Moment ersetzt den Trainersatz, statt neben ihm zu stehen. Danach gilt T2 vor T1: Mitten im Satz spricht kein Trainer, er wartet bis zum Übergang. In einem Element (Karte, Sheet, Mitteilung) steht nur eine Tonlage.
+
+Mitteilungen sind T1 mit eigener Form: ein Emoji am Anfang des Titels, Text ohne Emoji, wie im Konzept Benachrichtigungen entschieden. Mails sind durchweg T4, weil sie heute alle Konto und Sicherheit betreffen; ihr Emoji im Betreff ist ein Zeichen (Brief, Schlüssel, Warnung), kein Jubel.
+
+## Tonkarte je Stelle
+
+Die Karte legt für 28 Stellen fest, welche Tonlage gilt; 18 davon bekommen den Trainer. Was hier fehlt, folgt der Tonlage seines Bereichs aus dem Inventar, Gesundheitstexte immer T4.
+
+| Stelle | Heute (Beispiel) | Tonlage | Künftig |
+| --- | --- | --- | --- |
+| Countdown-Hinweise am Ausdauer-Timer ab 5 min | gibt es noch nicht | T1 | Vorrat „Countdown“ |
+| Dehn-Timer | Ring mit Zahl | T2 | keine Hinweise |
+| Pause zwischen Sätzen | „Weiter mit Rudern.“ bzw. „Zeit für den nächsten Satz.“ | T2 | bleibt |
+| Pause vor dem letzten Satz einer Übung | wie oben | T1, ein Satz | Vorrat „Letzter Satz“ |
+| Bereich fertig | Segment leuchtet, kein Satz | T1 | Vorrat je Bereich, nur wenn nichts weggelassen; danach sachlich „Weiter mit …“ |
+| Neuer Bestwert in der Einheit | „Neuer Bestwert: Kniebeuge“ mit Rückgängig | T1, kurz | Wert nennen; Rückgängig bleibt sichtbar |
+| Einheit fertig | „Gleich viele Sätze wie beim letzten Mal.“ | T1 | Überschrift und Satz aus Vorrat, Zahlen darunter sachlich |
+| Einheit fertig, gedämpft (E3) | ohne Feier | T4 | „Einheit gespeichert.“ plus Sachliches |
+| Einheit gekürzt | „Gekürzt auf 30 min“ | T1 | eigener Vorrat: zählt, ohne Schuld |
+| Ausdauer gegen zuletzt | „Besser als zuletzt: 120 W.“ | T1 | bleibt konkret |
+| Kraft-Trend im Verlauf | „Gehalten – das zählt auch“ | T1 | bleibt (gutes Vorbild) |
+| Start: heutige Einheit | „Heute · Oberkörper A“ | T1, eine Zeile | Vorrat „Start“ |
+| Start und Zusammenfassung: Woche geschafft | „Woche geschafft – 3 in Folge.“ | T1 | Vorrat „Woche“, an beiden Stellen derselbe Satz |
+| Start: noch offen | „Noch 1× Kraft – dann 4 in Folge.“ | T1 | bleibt (konkret, zeigt nach vorn) |
+| Wieder da nach mehr als 14 Tagen ohne Einheit | gibt es nicht | T1 | Vorrat „Wieder da“, ohne Vorwurf |
+| Meilenstein, Monatsaufgabe | „Neuer Meilenstein: …“, „Monatsaufgabe geschafft: …“ | T1 | Vorrat „Erfolg“, je Aufgabenart ein Satz |
+| Dein Jahr | Zahlen ohne Satz | T1 | ein Satz zu den Zahlen |
+| Serie pausieren | „Deine Serie bleibt stehen, solange die Pause läuft.“ | T3 | bleibt |
+| Sonstige Aktivität gespeichert | Speicher-Hinweis | T1, kurz | Minuten nennen, wenn sie zum Soll zählen |
+| Körper: eigenes Ziel erreicht | „Ziel 80 kg erreicht – stark!“ | T1 | ohne Ausrufezeichen, Lob fürs Dranbleiben, nie für den Körper |
+| Onboarding fertig | „Dein Startplan steht“ mit „In 2 Minuten an dich anpassen.“ | T1 | Titel bleibt, Aktion bleibt |
+| Teilen-Karte | „Neuer Bestwert: …“ | T3 | bleibt sachlich, andere lesen sie |
+| Abschluss-Fragen (Anstrengung, Schulter) | „Anstrengung der Einheit“ | T3 | bleibt; nie Lob, das an einem Gesundheitswert hängt |
+| Leere Zustände | „Noch keine Bestwerte. Nach der ersten Einheit mit … stehen sie hier.“ | T3 | bleibt: ein Satz, eine Aktion |
+| Gesundheit (Schulter, Meiden, klären, Tipps) | „Schulter (0 = keine, 10 = stark)“ | T4 | bleibt |
+| Fehler, Hochladen, kein Netz | „Nicht gespeichert – bitte noch einmal versuchen.“ | T4 | bleibt (Regel A3) |
+| Mitteilungen | „💪 Oberkörper A steht an“ | T1 mit Emoji | bleibt; Anpassungen in Paket WK4 |
+| Mails | „🔑 …“ im Betreff | T4 | bleibt |
+
+## So spricht der Trainer
+
+Ein guter Personaltrainer sagt, was du gerade geschafft hast, mit der Zahl, und dann, was als Nächstes kommt. Er lobt die Arbeit, nicht deinen Körper, und er redet nicht ununterbrochen.
+
+| Flach | Generisch | Trainer |
+| --- | --- | --- |
+| „Ein Viertel ist drin.“ | „Starker Einstieg. Du machst das stark.“ | „Gut reingekommen. Noch 45 Minuten in deinem Tempo.“ |
+| „Gleich viele Sätze wie beim letzten Mal.“ | „Starke Einheit. Sauber abgeliefert.“ | „18 Sätze, so viele wie letztes Mal. Die Basis sitzt.“ |
+| „Neuer Bestwert: Kniebeuge“ | „Wahnsinn, neuer Rekord!“ | „Kniebeuge: 8 Wiederholungen mit 62,5 kg, so viel wie noch nie.“ |
+| „Woche geschafft – 3 in Folge.“ | „Du bist eine Maschine.“ | „Woche geschafft. Seit 3 Wochen erfüllst du dein Kraft-Soll.“ |
+
+Regeln für jeden Trainersatz:
+
+1. **Konkret vor Adjektiv.** Gibt es eine Zahl (Sätze, Minuten, kg, km, Wochen), steht sie im Satz. Prüffrage aus B1: Könnte der Satz in jeder Fitness-App stehen? Dann fehlt die Zahl. Je Vorrat höchstens ein Satz ohne Wert; Titel dürfen ohne Wert sein.
+2. **Höchstens zwei Sätze:** einer erkennt an, einer zeigt nach vorn. Nie zwei Lobsätze hintereinander, keine Kette aus drei Kurzsätzen, keine Sinnsprüche.
+3. **Kraftwörter sparsam.** „stark“, „sauber“, „solide“, „durchziehen“, „im Kasten“ höchstens einmal je Satz und höchstens zweimal je Vorrat.
+4. **Lob für Handlung, nie für Körper oder Person.** „Du bist drangeblieben“ ja, „Du siehst schon besser aus“ oder „Du Maschine“ nein. Kein Vergleich mit anderen.
+5. **Ausdauer bleibt locker.** Der Sprechtest entscheidet, nicht der Puls: „gleiches Tempo“, „ruhig atmen“, „in deinem Tempo“. Nie „Gas geben“, „alles geben“, „Endspurt“, „nicht nachlassen“. Über dem Ausdauer-Puls fragt der Satz nach dem Sprechtest, statt Tempo zu befehlen.
+6. **Kraft bleibt in Reserve.** Nie „bis zum Versagen“ oder „noch eine Wiederholung drauf“; die App rechnet mit „2 in Reserve“.
+7. **Kein Schmerz-Heroismus.** Nie „quälen“, „Zähne zusammenbeißen“, „ohne Schmerz kein …“. Wenn die App dämpft (E3), schweigt der Trainer.
+8. **Keine Behauptung ohne Grundlage.** Kein „Schulter ist bereit“, kein „Puls kommt runter“ ohne Messung, „alles gemacht“ nur, wenn nichts weggelassen wurde.
+9. **Kein Druck, keine Schuld.** Keine Serien-Drohung, kein „verpasst“, „endlich“, „wieder mal“. Eine gekürzte Einheit zählt und wird so gelobt.
+10. **Keine Trainingsweisheiten ohne Quelle.** Kein „verbrennt Fett“, „so entsteht Gewohnheit“, „das zahlt sich aus“. Fachliches nur mit Quelle aus `sources.js` oder als (G)/(F) markiert (Regel „Fachliche Regeln“).
+11. **Wortliste.** „Einheit“, „Kraft“ (nicht „Kraftteil“), „Ausdauer“, „zählt zum Soll“, „Ausdauer-Puls“, „Sprechtempo“; „Bonus“ bleibt dem Wochenplan vorbehalten. Kein Fitness-Englisch („Gains“, „Beast“, „Slot“, „Playlist“).
+12. **Kein Ausrufezeichen, kein Emoji in der App** (E2). Ruhe trägt mehr als Lautstärke.
+13. **Sprechbar.** Trainersätze enthalten keine Zeichen wie ¼, ×, ↑ oder Gedankenstrich, damit die Sprachansage sie lesen kann. Zahlenzeilen und das große Zeichen der Hinweiskarte dürfen sie behalten. Zwischen Zahl und Einheit steht ein geschütztes Leerzeichen.
+14. **Einer je Bildschirm.** Höchstens ein Trainersatz je Bildschirm, in der Einheit nur an Übergängen. Rangfolge, wenn mehrere passen: Bestwert vor Woche geschafft vor Meilenstein vor Monatsaufgabe vor dem Satz der Einheit; die übrigen erscheinen sachlich.
+15. **Gesundheitswerte bleiben in der App.** Puls (live und Ø), Schulter, Körperwerte und Trainingsprofil kommen nie in eine Mitteilung und nie in die Sprachansage (E6). Mitteilungen nennen nur Minuten, Sätze und Wochenzahlen; der Wochenrückblick für Bestandskonten bleibt, wie im Konzept Benachrichtigungen entschieden.
+
+## Wechselregeln
+
+Erst entscheidet die Lage, welcher Vorrat gilt, dann wählt der Zufall den Satz daraus. So passt der Satz immer, und trotzdem kommt nicht jeden Tag derselbe.
+
+1. **Erst prüfen, ob der Trainer spricht.** Ist „Erfolge zeigen“ aus oder dämpft die App (E3, `celebrationAllowed`), gibt es keinen Trainersatz, nur Sachliches.
+2. **Lage vor Zufall.** Reihenfolge: erste Einheit überhaupt vor wieder da (mehr als 14 Tage ohne Einheit) vor gekürzt vor neuer Bestwert vor normal. Es gilt die erste Lage, die zutrifft. „Wieder da“ ist etwas anderes als die Gewichts-Regel nach längerer Pause je Übung, die bleibt, wie sie ist.
+3. **Mit Werten oder ohne.** Sätze mit Platzhaltern kommen nur, wenn alle Werte da sind, sonst die Fassung ohne. Geschätzte Werte heißen „etwa“. Ein Satz mit Bedingung („{d} mehr als letztes Mal“) kommt nur, wenn sie stimmt.
+4. **Titel und Satz passen zusammen.** Liegt der Puls über dem Ausdauer-Puls, kommen nur Titel ohne Wertung („{m} Minuten geschafft.“).
+5. **In der Einheit: Zufall mit festem Startwert.** Der Startwert kommt aus der Kennung der laufenden Einheit (`sid`, auf beiden Geräten gleich) und der Stelle. Nach Neuladen und auf dem zweiten Gerät erscheint derselbe Satz.
+6. **Ohne Wiederholung (E1).** Je Stelle kein Satz zweimal in einer Einheit; ist ein Vorrat aufgebraucht, beginnt er gemischt von vorn. Die letzte Wahl je Stelle merkt sich das Gerät, damit die nächste Einheit anders beginnt.
+7. **Countdown-Takt.** Zwischenstände alle 15 min ab 20 min Dauer. Fallen zwei Hinweise in dieselbe Minute, gilt: Ziel geschafft vor noch 1 vor noch 3 vor Halbzeit und Vierteln vor Zwischenstand. Nur der Ausdauer-Timer bekommt Hinweise.
+8. **Außerhalb der Einheit fest je Zeitraum.** Die Start-Zeile wechselt je Kalendertag. „Woche geschafft“ wird je Kalenderwoche einmal gewählt und steht in Zusammenfassung und Start gleich. Sonst springt der Satz bei jedem Öffnen, und das wirkt wie ein Zufallsgenerator statt wie ein Trainer.
+9. **Mitteilungen bleiben fest je Datum**, wie im Konzept Benachrichtigungen: Server und iPhone-App wählen denselben Text.
+10. **Größe der Vorräte.** Mindestens 3 Sätze je Stelle und Lage. Die Zwischenstände brauchen so viele Titel, wie ein Timer mit 120 min zeigt; der Vorrat hat 7, die Zahl wird beim Bau nachgezählt.
+11. **Ein Satz für Karte, Ansage und Mitteilung**, aber Ansage und Mitteilung immer in der Fassung ohne Puls (E6). Eine Mitteilung im Hintergrund nimmt die Fassung ohne Werte, weil Werte beim Planen noch nicht feststehen.
+
+## Satzvorräte
+
+Die Vorräte für Countdown, Bereich und Einheit bauen auf den Sätzen aus dem Thread „Countdown und Abschlüsse animieren“ auf und sind nach den Regeln oben nachgeschärft (E5). Alles andere ist neu. Platzhalter in geschweiften Klammern, zwischen Zahl und Einheit ein geschütztes Leerzeichen.
+
+### Countdown (Ausdauer-Timer ab 5 min)
+
+| Stelle | Titel | Satz mit Werten | Satz ohne Werte |
+| --- | --- | --- | --- |
+| Viertel (ab 60 min) | Gut reingekommen. · Erstes Viertel ist durch. · Rhythmus gefunden. | Etwa {km} km bisher. {Puls} | Noch {n} Minuten in deinem Tempo. |
+| Zwischenstand (alle 15 min, ab 20 min) | Läuft gut. · Genau so weiter. · Du bleibst dran. · {m} Minuten geschafft. · Gleichmäßig unterwegs. · Ruhig und konstant. · Schön locker. | Noch {n} Minuten. {Puls} | Noch {n} Minuten. Dazu eins von: Schultern locker lassen. · Ruhig weiteratmen. · Ganze Sätze gehen noch? Dann passt das Tempo. |
+| Halbzeit | Halbzeit. · Die Hälfte hast du. · Halbzeit, läuft bei dir. | Etwa {km} km in {m} Minuten. Die zweite Hälfte genauso. | Noch {n} Minuten, gleiches Tempo. |
+| Letztes Viertel (ab 60 min) | Letztes Viertel. · Ab ins letzte Viertel. · Das letzte Stück. | Noch {n} Minuten. {Puls} | Noch {n} Minuten, bleib in deinem Tempo. |
+| Noch 3 min | Noch 3 Minuten. · Gleich am Ziel. · Fast da. | {Puls} | Gleiches Tempo bis zum Schluss. · Bleib locker, du bist fast da. · 3 Minuten, so wie bisher. |
+| Noch 1 min (bleibt bis 0) | Letzte Minute. · Noch eine Minute. · Die letzte Minute. |  | Gleich hast du es. · Nur noch diese eine. · Ruhig zu Ende bringen. |
+| Ziel geschafft (bleibt in der Überzeit) | Ziel geschafft. · Geschafft. · Alle {Dauer} Minuten gemacht. | Etwa {km} km in {n} Minuten. | Jede Minute ab jetzt kommt dazu. · Ausrollen oder weiter, beides passt. |
+
+Puls, nur auf der Karte und nur mit verbundenem Gurt: „Puls {bpm}, passt zu deinem Ausdauer-Puls.“ · darüber: „Puls {bpm}, über deinem Ausdauer-Puls. Ganze Sätze gehen noch?“ · darunter: „Puls {bpm}, unter deinem Ausdauer-Puls.“
+
+### Einheit läuft
+
+- **Pause vor dem letzten Satz einer Übung:** Letzter Satz {Übung}. · Noch ein Satz, dann ist {Übung} erledigt. · Letzter Satz, gleiche Technik wie im ersten.
+- **Bereich fertig, Aufwärmen:** {n} Minuten aufgewärmt, jetzt geht es los. · Warm bist du, gut gestartet. · Aufwärmen erledigt, der Anfang ist gemacht.
+- **Vorbereitung (nur wenn alle Haken gesetzt sind):** Vorbereitung erledigt. · Alle {n} Übungen der Vorbereitung gemacht. · Vorbereitung komplett, jetzt kann es losgehen.
+- **Kraft:** {n} Sätze erledigt, starke Arbeit. · {n} Sätze an {k} Übungen, alles drin. · Kraft erledigt, darauf kannst du stolz sein.
+- **Ausdauer:** {n} Minuten Ausdauer im Kasten. · {n} Minuten, die zählen zum Soll. · Locker und gleichmäßig, genau so.
+- **Cool-down:** {n} Minuten ausgelaufen, gleich hast du es. · Cool-down erledigt, gut gemacht. · Schön ausgelaufen, fast fertig.
+- **Dehnen (nur ohne weggelassenen Rest):** {n} Dehnungen erledigt. · Alles gedehnt, die Einheit ist rund. · Fertig gedehnt, gut gemacht.
+
+### Einheit fertig
+
+| Lage | Überschrift | Satz |
+| --- | --- | --- |
+| normal | Einheit geschafft. · Das war richtig gut. · Einheit im Kasten. · Sauber abgeliefert. | {S} Sätze und {A} Minuten Ausdauer. So baust du auf. · {S} Sätze, {d} mehr als letztes Mal. · {S} Sätze, so viele wie letztes Mal. · Alles aus dem Plan gemacht. (nur ohne Weggelassenes) |
+| neuer Bestwert | Neuer Bestwert. · Da ist was weitergegangen. · Bestwert geknackt. | {Übung}: {w} Wiederholungen mit {kg}, so viel wie noch nie. · {Übung} mit {kg}, neuer Bestwert. · {Übung}: {kg}, mehr als je zuvor. |
+| gekürzt | Kurz, aber gemacht. · Zählt genauso. · Trotzdem trainiert. | {m} statt {g} Minuten, und trotzdem {S} Sätze. · Gekürzt, aber {S} Sätze sind drin. · Du hast trainiert, obwohl die Zeit knapp war. |
+| erste Einheit | Deine erste Einheit. · Der Anfang ist gemacht. · Erste Einheit geschafft. | Ab jetzt hast du Vergleichswerte für {k} Übungen. · {S} Sätze zum Start. · Beim nächsten Mal siehst du, was du heute geschafft hast. |
+| wieder da | Schön, dass du zurück bist. · Wieder eingestiegen. · Zurück im Studio. | Nach {t} Tagen wieder {S} Sätze. · {t} Tage Pause, jetzt bist du wieder dabei. · Der Wiedereinstieg ist geschafft. |
+| gedämpft (E3) | Einheit gespeichert. | kein Satz; bei Schulter ab 4 sachlich: „Schulter {w} steht im Verlauf.“ |
+
+„Gekürzt“ gilt nur, wenn die Einheit zählt (mindestens ein Arbeitssatz oder Ausdauer-Minuten). Darunter immer sachlich: „{Routine} · {Datum} · gespeichert“ und die Zahlen.
+
+### Start, Woche, Erfolge
+
+- **Start, heutige Einheit (je Kalendertag):** {Routine} ist heute dran. · Heute {Routine}, rund {min} Minuten. · {Routine} wartet, rund {min} Minuten. Ausdauer-Tag: Heute {Routine}, locker im Sprechtempo.
+- **Start, wieder da:** Schön, dass du zurück bist. Heute {Routine}. · Neuer Anlauf: {Routine} ist dran.
+- **Woche geschafft (Kraft und Ausdauer, je Kalenderwoche):** Woche geschafft, Kraft und Ausdauer erfüllt. · Woche geschafft. Seit {n} Wochen erfüllst du dein Kraft-Soll. · Soll erfüllt, {k}-mal Kraft und {a} Minuten Ausdauer.
+- **Meilenstein:** Neuer Meilenstein: {Name}. · {Name} erreicht, den hast du dir erarbeitet.
+- **Monatsaufgabe, je Art:** Soll: Jede Woche das Soll, den ganzen Monat. · Anstrengung oder Reserve: Bei {n} Einheiten eingetragen, keine ausgelassen. · Neue Übung: {Übung} ausprobiert, Aufgabe erledigt.
+- **Dein Jahr:** {n} Wochen mit erfülltem Soll in {Jahr}. Das hast du gemacht.
+- **Sonstige Aktivität gespeichert:** {Aktivität} gespeichert, {min} Minuten zählen zum Soll.
+- **Körper, eigenes Ziel:** Ziel {Wert} erreicht, du bist drangeblieben. · Zwischenziel {Wert} erreicht. Nächstes: {nächster Wert}.
+- **Onboarding fertig:** Titel „Dein Startplan steht“ bleibt, die Aktion „In 2 Minuten an dich anpassen.“ ebenso.
+
+### Mitteilungen
+
+Die Mitteilungstexte bleiben vorerst. Die neuen Regeln gelten für sie erst mit Paket WK4; dann sind diese Stellen zu ändern: „Dein Zukunfts-Ich sagt danke.“, „Rein, abliefern, stolz heimgehen.“, „Der schwerste Satz ist der Weg ins Studio.“, „Passiert den Besten.“ (Sinnsprüche), „danach fühlst du dich besser“ (Gesundheitsversprechen), „Playlist“, „Slot“, „Reset-Knopf“, „im Log“ (Englisch), „Stark durchgezogen“ beim Timer, der auch Dehnen meldet, und „Ran an die Stange“ (passt nur zu Langhantel-Übungen). Ausrufezeichen bleiben in Mitteilungen erlaubt, höchstens eins je Mitteilung.
+
+## Umsetzung, Tests, iOS
+
+Nach der Abstimmung wird das Konzept zu `docs/konzepte/wording.md` und bekommt eine Zeile in der Konzept-Tabelle und in der CLAUDE.md (Regeln). Im Prüfkatalog wird B3 umgeschrieben (heute: alles „locker und motivierend wie die Mitteilungen“, künftig: Tonlage je Stelle laut Konzept), dazu kommt B12 „Tonlage passt zur Stelle“. Gebaut wird in vier Paketen (WK statt W, weil „W1“ schon die Sprachansage bezeichnet):
+
+| Paket | Inhalt | Hängt an |
+| --- | --- | --- |
+| WK1 | `web/src/lib/voice.js` mit allen Vorräten und der Wahl (Dämpfung, Lage, Startwert aus `sid`, ohne Wiederholung), Regeltests | Abstimmung |
+| WK2 | Einheit fertig, Bereich fertig, Bestwert, letzter Satz | WK1 und die gewählte Abschluss-Animation |
+| WK3 | Countdown-Hinweise | WK1 und das Countdown-Paket |
+| WK4 | Start, Woche, Erfolge, Jahr, Körper, Aktivität; Mitteilungstexte nach den neuen Regeln | WK1 |
+
+Neue Tests:
+
+- `voice.test.js`: mindestens 3 Sätze je Stelle und Lage, gleiche Wahl für gleiche `sid`, keine Wiederholung in einer Einheit, kein Trainersatz bei Dämpfung oder „Erfolge zeigen“ aus, jeder Platzhalter wird gefüllt oder die Fassung ohne Werte kommt, Ansage- und Mitteilungsfassung ohne Puls.
+- `regeln.test.js`, neue Regeln: kein Ausrufezeichen und kein Emoji in App-Texten (Ausnahme Mitteilungen, Mails und ©), Verbotsliste (Vollgas, alles geben, Endspurt, nicht nachlassen, Versagen, quälen, Gains, Beast, verpasst, endlich), Kraftwörter höchstens zweimal je Vorrat, Trainersätze höchstens 12 Wörter, Titel höchstens 5.
+- `push_test.go` und `notifyText.test.js`: kein Puls- oder Körperwert in Countdown-Mitteilungen.
+- Der heutige Satz „Ziel … erreicht – stark!“ fällt unter die Ausrufezeichen-Regel und wird in WK4 ersetzt.
+
+Speicher und alte Clients: Es ändern sich nur Texte, keine Daten am Server. Die letzte Wahl je Stelle (E1) ist ein neuer Geräteeintrag `tl-voice-last` und braucht dazu einen Eintrag in `storageInfo.js` und `DEVICE_KEYS`.
+
+iOS: Die Texte laufen im selben Build in der iPhone-App. Countdown-Hinweise im Hintergrund gehen dort nur als lokale Mitteilungen, die beim Start des Timers geplant werden, so wie heute Pause und Timer beim Start ihrer Pause geplant werden (`push.js`); beim Anhalten oder Ändern des Timers werden sie abbestellt und neu geplant. Im Hintergrund kommt die Fassung ohne Werte, weil Puls und km beim Planen noch nicht feststehen. Am Server braucht das eine neue Art neben „rest“, „timer“ und „upload“. Die Sprachansage gibt es seit 13. 12. (`sound.js`); ob sie bei gesperrtem Bildschirm in der App spricht, klärt ein Test am Gerät in der iOS-Phase.
+
+## Stand der Umsetzung und Abweichungen (18. 12. 2026)
+
+Gebaut in zwei Strängen: Countdown, Bereich fertig und Einheit fertig (WK1–WK3, `web/src/lib/voice.js`, Paket Countdown und Abschluss-Animationen) und alles außerhalb der Einheit (WK4, `web/src/lib/trainerLines.js`).
+
+| Stelle | Stand | Abweichung vom Entwurf |
+| --- | --- | --- |
+| Woche geschafft (Start und Zusammenfassung) | gebaut, Vorrat „Woche“ fest je Kalenderwoche | Revision: Der Index hängt nur an der Woche; fehlt dem gewählten Satz ein Wert (z. B. Serie 1), gilt der erste Satz. So stehen Start und Zusammenfassung gleich, auch wenn eine Seite die Serie anders zählt. Gedämpft bzw. ohne Feier: „Woche geschafft.“ |
+| Kraft-Soll geschafft (Zusammenfassung) | „Kraft-Soll geschafft. Serie jetzt 3 Wochen.“ | ohne Gedankenstrich (Regel 13) |
+| Monatsaufgabe | je Art ein Satz nach „Monatsaufgabe geschafft:“ | die Zahlen „{n} Einheiten“ und „{Übung}“ fehlen beim Feiern, deshalb Fassung ohne Werte |
+| Meilenstein | Überschrift bleibt „Neuer Meilenstein: {Name}“ | Revision: Der zweite Satz des Vorrats („{Name} erreicht, den hast du dir erarbeitet.“) hat 7 Wörter und passt nicht als Überschrift (höchstens 5) |
+| Dein Jahr | letzte Karte: „Das alles hast du {Jahr} selbst geschafft.“ | Revision: Der Satz „{n} Wochen mit erfülltem Soll …“ wäre eine Dublette zur Karte „Wochen mit erfülltem Soll“ (Ebene 1, Regel 8) |
+| Sonstige Aktivität | „Aktivität gespeichert, 45 Minuten zählen zum Soll.“, sonst „Aktivität gespeichert.“ | Minuten kommen als `min` in der Adresse auf die Zielseite (Körper bzw. Verlauf) |
+| Körper, eigenes Ziel | „Ziel 80 kg erreicht, du bist drangeblieben.“ | keine |
+| Mitteilungen | die elf Stellen aus „Satzvorräte, Mitteilungen“ ersetzt, in `notifyText.js`, `texts.go` und `messages.json` gleich | „Neuer Slot“ heißt „Neuer Termin“, „Reset-Knopf gedrückt“ heißt „Frischer Start“, „Ran an die Stange“ heißt „Zurück an die Übung“ |
+| Start, heutige Einheit | nicht gebaut, offen | Jede Zeile des Vorrats wiederholt Routinename und Minuten, die die Heute-Karte schon zeigt (Dublette, Ebene 1, Regel 8) |
+| Start, wieder da | nicht gebaut, offen | wie oben; braucht einen eigenen Platz auf der Karte |
+| Neuer Bestwert, letzter Satz (Einheit) | folgt nach dem Countdown-Paket | dieselbe Datei wie Countdown (`routes/einheit/+page.svelte`) |
+
+Neu seit dem Entwurf und hier eingeordnet:
+
+- Countdown (Abspiel-Seite, Runde 8): „Geschafft“ im Ring, bei Ausdauer klein „+m:ss Überzeit“, nach 1 min Überzeit die Frage „Noch etwas dranhängen?“ mit „+5 min“ und „Fertig“. Tonlage T2 (Ansage, kein Lob); die Frage kommt nicht neben der Hinweiskarte „Ziel geschafft“ als zweiter Trainersatz.
+- Abschluss-Animationen: Bereich fertig mit Funken, Einheit fertig mit Konfetti (Wahl des Nutzers, gegen die frühere Empfehlung C1 im Animationskonzept). Gedämpft (E3) ohne Konfetti und ohne Trainersatz.
+- Stockfotos (PR 187): „Noch keine Einheit“ mit „Die erste Einheit zählt sofort zum Soll.“ im leeren Verlauf ist ein leerer Zustand (T3). Cardio-Karte (PR 188): „Zuletzt am 14.12.“, „Übernehmen“, „Weitere Werte (3)“, „Jetzt Werte vom Gerät ablesen“ sind T2.
+
+Tests: `regeln.test.js` (Abschnitt 7, Tonlage: kein Ausrufezeichen nach einem Wort, kein Emoji, Verbotsliste; Ausnahme `notifyText.js`), `trainerLines.test.js` (Länge, sprechbar, fest je Woche), `voice.test.js` (Vorräte der Einheit).

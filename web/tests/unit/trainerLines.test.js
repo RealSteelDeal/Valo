@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { pick, pickIndex, weekDoneLine, WEEK_DONE, monthDoneLine, yearLine, activitySavedLine, bodyGoalLine } from '../../src/lib/trainerLines.js';
+import { MONTH_TASKS } from '../../src/lib/monthTask.js';
+
+// Trainersätze außerhalb der Einheit (docs/konzepte/wording.md, WK4): fest je Zeitraum, sprechbar, ohne Ausrufezeichen.
+const all = () => [
+	...WEEK_DONE.map((f) => f({ streak: 6, kraft: 2, minutes: 90 })),
+	weekDoneLine({ calm: true }),
+	...MONTH_TASKS.map((t) => monthDoneLine({ task: t.id, title: t.title })),
+	yearLine(2026), activitySavedLine(45), activitySavedLine(0), bodyGoalLine('80\u00a0kg')
+];
+
+test('Trainersätze: kein Ausrufezeichen, kein Emoji, sprechbar, höchstens 12 Wörter (wording.md Regeln 12, 13, T1)', () => {
+	for (const t of all()) {
+		assert.ok(t, 'Satz da');
+		assert.doesNotMatch(t, /!|\p{Extended_Pictographic}/u, t);
+		assert.doesNotMatch(t, /[¼½¾×↑–—]/, t);
+		assert.ok(t.split(/\s+/).length <= 12, `zu lang: ${t}`);
+		assert.doesNotMatch(t, /\d (kg|Minuten|Wochen)\b/, `geschütztes Leerzeichen: ${t}`);
+	}
+});
+
+test('„Woche geschafft“: fest je Woche, gleicher Satz mit und ohne Serie, gedämpft sachlich', () => {
+	const a = weekDoneLine({ key: '2026-W51', streak: 6, kraft: 2, minutes: 90 });
+	assert.equal(weekDoneLine({ key: '2026-W51', streak: 6, kraft: 2, minutes: 90 }), a);
+	assert.equal(weekDoneLine({ key: '2026-W51', streak: 6, kraft: 2, minutes: 90, calm: true }), 'Woche geschafft.');
+	// fehlt der Wert des gewählten Satzes, gilt der erste (Regel 3), nie ein leerer Satz
+	for (let w = 1; w <= 52; w++) assert.match(weekDoneLine({ key: `2026-W${w}`, streak: 0 }), /^(Woche geschafft|Soll erfüllt)/);
+	const keys = new Set(Array.from({ length: 52 }, (_, w) => pickIndex(`woche:2026-W${w + 1}`, WEEK_DONE.length)));
+	assert.equal(keys.size, WEEK_DONE.length, 'über ein Jahr kommt jeder Satz vor');
+	assert.equal(pick([() => null, 'b'], 'x'), pick([() => null, 'b'], 'x'));
+});
+
+test('Monatsaufgabe: je Art ein Satz, unbekannte Art mit Titel', () => {
+	for (const t of MONTH_TASKS) assert.match(monthDoneLine({ task: t.id, title: t.title }), /^Monatsaufgabe geschafft: \p{Ll}/u);
+	assert.equal(monthDoneLine({ title: 'Etwas' }), 'Monatsaufgabe geschafft: Etwas.');
+});
+
+test('Aktivität und Körper: Minuten nur, wenn sie zählen; Lob fürs Dranbleiben', () => {
+	assert.equal(activitySavedLine(0), 'Aktivität gespeichert.');
+	assert.equal(activitySavedLine(30), 'Aktivität gespeichert, 30\u00a0Minuten zählen zum Soll.');
+	assert.match(bodyGoalLine('80\u00a0kg'), /drangeblieben/);
+});

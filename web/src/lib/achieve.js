@@ -3,6 +3,7 @@
 // wird, steht hier; wie sie aussieht, in den Seiten über `motion.js`. Nie in Mitteilungen, CSV, Health oder Push (Tests).
 
 import { weekMet, weekSummary, streakFor } from './stats.js';
+import { weekDoneLine } from './trainerLines.js';
 import { celebrationAllowed } from './motion.js';
 import { shoulderRise, tipsState } from './tips.js';
 import { coach, exerciseFlags } from './coach.js';
@@ -30,9 +31,8 @@ export function weekReached(before, after, { streak = 0 } = {}) {
 	const kraftNow = kraftHit(after) && !kraftHit(prev);
 	const metNow = weekMet(after) && !weekMet(prev);
 	if (!kraftNow && !metNow) return null;
-	const serie = kraftNow && streak > 0 ? ` – Serie jetzt ${weeksText(streak)}` : '';
-	if (metNow) return { kind: 'woche', text: `Woche geschafft${serie}` };
-	return { kind: 'kraft', text: `Kraft-Soll geschafft${serie}` };
+	if (metNow) return { kind: 'woche', text: weekDoneLine({ key: after.key, streak, kraft: after.kraft, minutes: after.zone2 }), plain: weekDoneLine({ calm: true }) };
+	return { kind: 'kraft', text: `Kraft-Soll geschafft.${streak > 0 ? ` Serie jetzt ${weeksText(streak)}.` : ''}`, plain: 'Kraft-Soll geschafft.' };
 }
 
 /**

@@ -56,7 +56,7 @@ test('Umplanen, Pause, Timer, Upload, Test', () => {
 	assert.deepEqual([0, 1, 2].map((i) => catchUpMessage(c, new Date(2026, 11, 9 + i)).body), [
 		'Montag hat nicht geklappt, kein Drama. Vorschlag: am Donnerstag. Tippen zum Umplanen.',
 		'Montag ist geplatzt, am Donnerstag wäre frei. Tippen, um die Woche umzuplanen.',
-		'Passiert den Besten. Wie wär’s am Donnerstag? Tippen zum Umplanen.'
+		'Kein Problem. Wie wär’s am Donnerstag? Tippen zum Umplanen.'
 	]);
 	assert.deepEqual([0, 1, 2, 3, 4].map(restTitle), [...TEXTS.rest, TEXTS.rest[0]]);
 	assert.deepEqual(timerMessage('Aufwärmen', 0), { title: '✅ Aufwärmen: geschafft!', body: 'Zeit ist um. Tippen, um weiterzumachen.', url: '/einheit' });

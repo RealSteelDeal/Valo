@@ -1,3 +1,4 @@
+import { weekDoneLine } from './trainerLines.js';
 import { routineLabel } from './routineName.js';
 import { dayKey } from './phase.js';
 import { planOn, routineFor, isOptional } from './schedule.js';
@@ -316,7 +317,7 @@ export function weekStatus({ week, streak = 0, pausedTo = null, show = true, fal
 	// gerundet wie Ring, Wochenzeile und Wochenrückblick (Go `math.Round`), sonst sagt ein Satz „noch 1 min“ neben „40/40“
 	const zOpen = Math.max(0, Math.round(week.soll || 0) - Math.round(week.zone2 || 0));
 	const serie = weeks(Math.max(1, streak));
-	if (!open && !zOpen) return `Woche geschafft – ${serie} in Folge.`;
+	if (!open && !zOpen) return weekDoneLine({ key: week.key, streak, kraft: week.kraft, minutes: week.zone2 });
 	if (!open) return `Kraft-Soll geschafft, noch ${zOpen}\u00a0min Ausdauer${week.extra > 0 ? ' (zügig zählt doppelt)' : ''} – ${serie} in Folge.`;
 	return streak ? `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge.` : weekSentence(week);
 }

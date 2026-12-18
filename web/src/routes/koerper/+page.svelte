@@ -63,6 +63,7 @@
 	import Camera from '@lucide/svelte/icons/camera';
 	import { photosAvailable, countServerPhotos, waitingText } from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
+	import { bodyGoalLine, activitySavedLine } from '$lib/trainerLines.js';
 
 	const RANGES = [['30', '30 T', 30], ['90', '90 T', 90], ['365', '1 J', 365], ['all', 'Alle', null]];
 	const RANGE_OPTS = RANGES.map(([key, label]) => ({ key, label }));
@@ -222,7 +223,7 @@
 	// Erfolgsmoment (V45): was erreicht ist und wie weit es zum nächsten ist, statt einer bloßen Statuszeile
 	function mileText(kgs) {
 		const g = miles?.list.find((x) => x.goal);
-		if (g && kgs.includes(g.kg)) return `Ziel ${fmt(g.kg)}\u00a0kg erreicht – stark!`;
+		if (g && kgs.includes(g.kg)) return bodyGoalLine(`${fmt(g.kg)}\u00a0kg`);
 		const list = kgs.map((v) => `${fmt(v)}\u00a0kg`);
 		const done = list.length > 1 ? `Zwischenziele ${list.slice(0, -1).join(', ')} und ${list.at(-1)} erreicht` : `Zwischenziel ${list[0]} erreicht`;
 		const next = miles?.next;
@@ -587,9 +588,10 @@
 			loadPhotoCount();
 		});
 		if (photosOn) loadPhotoCount();
-		const n = new URLSearchParams(location.search).get('aktivitaet');
+		const q = new URLSearchParams(location.search);
+		const n = q.get('aktivitaet');
 		if (ACT_NOTICE[n]) {
-			actNotice = ACT_NOTICE[n];
+			actNotice = n === 'gespeichert' ? ['ok', activitySavedLine(Number(q.get('min')) || 0)] : ACT_NOTICE[n];
 			history.replaceState(history.state, '', location.pathname);
 		}
 		const offBody = bodyLog.on((v, st) => { log = v; logLocked = !!st?.locked; });

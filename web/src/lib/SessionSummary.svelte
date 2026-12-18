@@ -22,6 +22,7 @@
 	import { moments, glowOnce, play, reducedMotion, EASE_OUT, POP_MS, staggerIn, drawIcon, countUp } from './motion.js';
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
+	import { monthDoneLine } from './trainerLines.js';
 	import { METRICS } from './cardioStats.js';
 	import { cachedCatalog } from './data.js';
 	import { outsideText } from './today.js';
@@ -106,7 +107,7 @@
 	const feierOf = (ms, mt) => {
 		const base = celebrationText(ms);
 		if (!mt) return base;
-		const line = `Monatsaufgabe geschafft: ${mt.title}`;
+		const line = monthDoneLine(mt);
 		return base ? { ...base, more: [base.more, line].filter(Boolean).join(' · ') } : { title: line, more: '' };
 	};
 	let feier = $state(reserve ? feierOf(pending, monthDone) : null);
@@ -285,7 +286,7 @@
 			<span class="wktrack {cls}" aria-hidden="true"><span class="wkfill" style:transform="scaleX({Math.min(1, frac)})"></span></span>
 		{/snippet}
 		{#if reached}
-			<p class="reached" class:calm={!reachedFeier} data-testid="week-reached" data-kind={reached.kind}><span class="rico" bind:this={weekIco}><CalendarCheck aria-hidden="true" /></span><span class="rtext">{reached.text}</span></p>
+			<p class="reached" class:calm={!reachedFeier} data-testid="week-reached" data-kind={reached.kind}><span class="rico" bind:this={weekIco}><CalendarCheck aria-hidden="true" /></span><span class="rtext">{reachedFeier ? reached.text : reached.plain || reached.text}</span></p>
 		{/if}
 		{#if reserve}
 			<div class="feier-slot" bind:this={slot} style:min-height={feierState !== 'wait' && slotH ? `${slotH}px` : null} data-feier={feierState}>
