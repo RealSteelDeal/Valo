@@ -18,7 +18,7 @@ Auftrag (Lukas, Thread „Countdown und Abschlüsse animieren“): Der Countdown
 | Überzeit | „Geschafft“ bei allen Timern, darunter „+m:ss Überzeit“; nach 1 min „Noch etwas dranhängen?“ (+5 min ab jetzt, Fertig) | `.donec`, `.otc`, `.askmore`, `askMore` |
 | Anpassen | grau mit Stift, nur am stehenden Timer | `.of` mit `Pencil` |
 | Pause | Balken pulsiert statt Karte, gleiche Stufenfarben auf dunkler Spur | `.rb` `--count-track`, `restStage` |
-| Bereich fertig | Vorschlag 3 Funken, Trainersatz im Pausen-Panel | `sparks`, Moment `bereich`, `blockPraise` (`voice.js` BLOCK) |
+| Bereich fertig | Vorschlag 3 Funken, Trainersatz im Pausen-Panel | `sparks` (`fx.js`), Moment `bereich`, `blockPraise` (`voice.js` BLOCK) |
 | Einheit fertig | Vorschlag 2 Konfetti (gegen C1/Paket 3, Konflikt genannt), Überschrift und Satz vom Trainer | `confetti`, `SessionSummary` mit `sessionLage`/`sessionVoice`, `sum.voice` |
 | Gleiche Sprache woanders | Funken am Timer-Ziel (statt grünem Schein) und beim Bestwert (statt Glanz); Konfetti nur bei Einheit fertig; Meilenstein behält Medaille; nie gedämpft oder mit „Erfolge zeigen“ aus | `recordShine`, Timer-Ende, `voiceOn()` (`liveFeier`) |
 
@@ -42,7 +42,7 @@ Geprüft gegen `docs/pruefkatalog.md` A–I an Timer-Karte (stehend, laufend, St
 - **Gesundheitsdaten:** Puls nur auf der Karte, nie in `plain`/`plainSub` (Ansage, Mitteilung; Test). Mitteilungen der Hinweise nennen Minuten, keine Werte aus dem Profil.
 - **Mitteilungen:** Hinweis-Mitteilungen `<timerRef>|h<Sekunden>`; erst das alte Storno abwarten, dann neu planen, nur noch kommende Marken (sonst Wettlauf und sofort zugestellte alte Marken); nur an Timern mit Hinweisen (sonst unveränderte Aufrufe, `push.spec.js`).
 - **Bewegungsregeln:** `motion.test.js` erlaubt `stroke-width`-Übergang (keine Layout-Eigenschaft). Die Regel „höchstens fünf Pulse“ bricht der Ausdauer-Timer bewusst (Lukas weiß es); Konzept `animationen.md` Abschnitt 17, Revisionen in `einheit-fortschritt.md` und `erfolge.md` vermerkt.
-- **Bundle:** innerhalb der Budgets ohne Anhebung: Skripte 796,9/800, Stile 80,8/82, Erstaufruf 394,7/395 (knapp), größte Datei 77,1/80 kB.
+- **Bundle:** innerhalb der Budgets ohne Anhebung (nach dem Einmischen von #188): Skripte 797,7/800, Stile 81,0/82, Erstaufruf 394,3/395, größte Datei 77,2/80 kB. Funken und Konfetti liegen dafür in `fx.js` (lädt erst mit der Einheit), sonst lag der Erstaufruf 0,1 kB über dem Budget.
 - **Doku:** `stack.md`, `struktur-web-lib.md`, `struktur-web-routes.md`, `struktur-tests-und-rest.md`, `fachliches.md`, `CHANGELOG.md`, `BACKLOG.md`.
 - **Tests:** neue `countdown.test.js`, `voice.test.js`, `countdown.spec.js`; nachgezogen 41 E2E-Fälle (Überschrift der Zusammenfassung über `main.done h1`, Überzeit-Text, Funken statt Glanz und Segment-Leuchten, `doneLine` für das Pausen-Panel), `motion.test.js`, `themeColor.test.js` (Balken-Stufen ≥ 3 : 1 auf der Spur).
 

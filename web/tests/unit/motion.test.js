@@ -4,9 +4,10 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
 	navTransition, tabsStay, countValue, easeOut, celebrationAllowed, CELEBRATE_SHOULDER_MAX, countUp, play, createMoments,
-	MOMENT_ORDER, SPARK_MS, CONFETTI_MS, sparks, confetti, MOMENT_GAP, FEIER_KINDS, isFeier, popNumber, POP_MS, queuePop, POP_LATE_MS, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder,
-	tapPoint, fillFrom, FILL_MS, drawIcon, pressWave, WAVE_MS, recordShine, RECORD_MS, staggerIn, ENTER_STEP, glideBetween, GLIDE_MS, segmentGlow, SEG_GLOW_MS, REST_END_MS, TIMER_GLOW_MS
+	MOMENT_ORDER, MOMENT_GAP, FEIER_KINDS, isFeier, popNumber, POP_MS, queuePop, POP_LATE_MS, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder,
+	tapPoint, fillFrom, FILL_MS, drawIcon, pressWave, WAVE_MS, staggerIn, ENTER_STEP, glideBetween, GLIDE_MS, segmentGlow, SEG_GLOW_MS, REST_END_MS, TIMER_GLOW_MS
 } from '../../src/lib/motion.js';
+import { SPARK_MS, CONFETTI_MS, sparks, confetti, recordShine, RECORD_MS } from '../../src/lib/fx.js';
 import { reducedMotion as gestureReduced } from '../../src/lib/gesture.js';
 import { reducedMotion } from '../../src/lib/motion.js';
 

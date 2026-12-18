@@ -149,9 +149,10 @@ test('Kompakte Reserve-Frage: „Was heißt das?“ als Info-Knopf mit Blase, Er
 test('Timer-Karte: Aktivität als Zeile mit „Ändern“, Dauer erst nach „Anpassen“ („von X min“ als Text), „Weiteres Gerät“ mit Lucide-Plus', () => {
 	assert.match(page, /\{:else if p\.device && !actsOpen\[it\.id\]\}/);
 	assert.match(page, /\{#if !p\.device && !actsOpen\[it\.id\]\}[^]*?>Gerät wählen<\/button>/); // ohne Vorwahl erst eine Zeile (UX-Prüfung E6)
-	assert.match(page, /\{outdoorItem\(it\) \? 'Aktivität ändern' : 'Ändern'\}<\/button>/);
-	// bei Draußen-Vorgabe steht die Aktivität schon im Titel: Zeile ohne Namen
-	assert.match(page, /\{#if outdoorItem\(it\)\}<span><\/span>\{:else\}\s*<ActivityIcon key=\{p\.device\} \/>/);
+	// 18. 12. 2026: Gerät als Titel der Karte, Bild links, „Ändern“ rechts im Kopf
+	assert.match(page, /const cardTitle = \(it\) => \(devOf\(it\) \? activityLabel\(devOf\(it\)\)/);
+	assert.match(page, /<button class="tl-textbtn devchange"[^\n]*>\{outdoorItem\(it\) \? 'Aktivität ändern' : 'Ändern'\}<\/button>/);
+	assert.ok(page.indexOf('<ActivityThumb key={dev}') < page.indexOf('<div class="ttl2">'), 'Bild links vom Titel');
 	assert.match(page, /<span class="tot">von \{mins\} min<\/span>/);
 	assert.match(page, /aria-label="Anpassen – Dauer \{sectionLabel\(it\.id\)\}, \{mins\} min"[^\n]*>Anpassen<\/button>/);
 	assert.match(page, /\{#if durOpen\[it\.id\]\}\s*<div class="dur"/);

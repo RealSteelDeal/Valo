@@ -2,7 +2,7 @@
 // der Vorschlag „zuletzt …“. Quelle sind die Cardio-Teile der Einheiten (`knownEntries`: Server + Outbox). Alle
 // Schwellen und die Wahl der Hauptwerte sind Gestaltungsentscheidungen (G); nichts davon geht in Mitteilungen,
 // Apple Health oder Push.
-import { ACTIVITIES, activityLabel, activityFields } from './cardio.js';
+import { ACTIVITIES, activityLabel, activityFields, TOTAL_FIELDS } from './cardio.js';
 
 const NB = ' ';
 const dec = (v, digits = 1) => Number(v).toLocaleString('de-AT', { maximumFractionDigits: digits });
@@ -37,13 +37,15 @@ export const METRICS = {
 	minutes: { label: 'Dauer', title: 'Dauer', unit: 'min', value: (p) => p.minutes, best: true },
 	hr: { label: 'Puls', title: 'Ø Puls', unit: '', value: (p) => p.avg_hr, digits: 0 }
 };
-// Hauptwert je Gerät, der erste mit Daten gilt (Crosstrainer: Schritte/min, sonst Stufe)
+// Hauptwert je Gerät, der erste mit Daten gilt (Crosstrainer und Stepper: Schritte/min, sonst Stufe). Am Rudergerät
+// bleibt es Watt: dort hießen Schritte/min Schläge/min, die Auswertung kennt nur Schritte (G). Seit 18. 12. 2026 stehen
+// an Rad und Rudergerät Stufe/U/min bzw. Widerstand vorne auf der Karte: ohne Watt zählen sie als Hauptwert.
 const MAIN = {
-	rad: ['watts'], rudern: ['watts'], crosstrainer: ['spm', 'level', 'watts'], laufband_gehen: ['speed'], laufband_laufen: ['speed'], laufband: ['speed'],
-	gehen: ['pace'], laufen: ['pace'], stepper: [], gemischt: []
+	rad: ['watts', 'level', 'rpm'], rudern: ['watts', 'level'], crosstrainer: ['spm', 'level', 'watts'], laufband_gehen: ['speed'], laufband_laufen: ['speed'], laufband: ['speed'],
+	gehen: ['pace'], laufen: ['pace'], stepper: ['spm', 'level'], gemischt: []
 };
 const ORDER = ['watts', 'spm', 'level', 'speed', 'pace', 'rpm', 'dist10', 'distance', 'steps', 'minutes', 'hr'];
-const allowed = (device) => [...(MAIN[device] || []), ...(device === 'rad' ? ['rpm'] : []), ...(device === 'crosstrainer' ? ['steps'] : []), 'dist10', 'distance', 'minutes', 'hr'];
+const allowed = (device) => [...(MAIN[device] || []), ...(['crosstrainer', 'stepper'].includes(device) ? ['steps'] : []), 'dist10', 'distance', 'minutes', 'hr'];
 
 export const metricValue = (part, key) => Number(METRICS[key]?.value(part)) || 0;
 /** „152 Schritte/min“, „5:30 min/km“, „Stufe 8“. */
@@ -67,7 +69,8 @@ export function cardioParts(entries = []) {
 			out.push({
 				date, session: e.id, kind: e.kind || '', pending: !!e.pending, device: c.device, role: c.role || '', minutes: Number(c.minutes) || 0,
 				watts: Number(c.watts) || 0, speed_kmh: Number(c.speed_kmh) || 0, incline_pct: Number(c.incline_pct) || 0, level: Number(c.level) || 0,
-				rpm: Number(c.rpm) || 0, spm: Number(c.spm) || 0, steps: Number(c.steps) || 0, distance_km: Number(c.distance_km) || 0, avg_hr: Number(c.avg_hr) || 0
+				rpm: Number(c.rpm) || 0, spm: Number(c.spm) || 0, steps: Number(c.steps) || 0, distance_km: Number(c.distance_km) || 0, avg_hr: Number(c.avg_hr) || 0,
+				kcal: Number(c.kcal) || 0, elev_m: Number(c.elev_m) || 0, floors: Number(c.floors) || 0
 			});
 		}
 	}
@@ -187,7 +190,8 @@ export function pulseTrendText(t, fmtDay) {
 
 /** Werte des jüngsten Teils am Gerät, der überhaupt einen Wert trägt (für den Vorschlag „zuletzt …“); null ohne. */
 export function lastCardioValues(parts, device) {
-	const fields = activityFields(device);
+	// Summen (Distanz, kcal …) schlägt „Zuletzt“ nie vor: ein Teil nur mit Summen verdrängt kein älteres mit Stufe
+	const fields = activityFields(device).filter((f) => !TOTAL_FIELDS.includes(f));
 	return parts.filter((p) => p.device === device && fields.some((f) => p[f] > 0)).at(-1) || null;
 }
 

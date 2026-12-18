@@ -43,6 +43,9 @@ test('Hauptwert je Gerät: Rad Watt, Crosstrainer Schritte/min vor Stufe, drauß
 	assert.equal(mainMetric('crosstrainer', parts), 'spm');
 	assert.equal(mainMetric('crosstrainer', parts.slice(0, 2)), 'level');
 	assert.equal(mainMetric('laufen', parts), 'pace');
+	// 18. 12. 2026: Rad ohne Watt, nur mit den sichtbaren Werten Stufe und U/min
+	assert.equal(mainMetric('rad', [{ device: 'rad', level: 6, rpm: 80, minutes: 20 }]), 'level');
+	assert.equal(mainMetric('rudern', [{ device: 'rudern', level: 5, spm: 24, minutes: 20 }]), 'level');
 	assert.equal(mainMetric('stepper', parts), null);
 	assert.deepEqual(metricsFor('crosstrainer', parts), ['spm', 'level', 'dist10', 'distance', 'steps', 'minutes', 'hr']);
 	assert.deepEqual(metricsFor('rad', parts), ['watts', 'rpm', 'dist10', 'distance', 'minutes']);
@@ -104,6 +107,7 @@ test('Puls bei gleicher Leistung: jüngster Teil gegen den frühesten mit gleich
 test('„Zuletzt“ und Tipp: jüngster Teil mit Werten; Geräte mit 3 Teilen ohne Werte in 28 Tagen', () => {
 	assert.equal(lastCardioValues(parts, 'crosstrainer').spm, 152);
 	assert.equal(lastCardioValues(parts, 'rad').watts, 90);
+	assert.equal(lastCardioValues([{ device: 'rad', level: 6 }, { device: 'rad', kcal: 300 }], 'rad').level, 6, 'nur Summen: älterer Teil mit Stufe gilt');
 	assert.equal(lastCardioValues(parts, 'rudern'), null);
 	const now = new Date('2026-11-28T12:00:00Z');
 	const bare = cardioParts([e(20, [cross({})]), e(24, [cross({})]), e(27, [cross({ avg_hr: 140 })])]);

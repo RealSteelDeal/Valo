@@ -24,7 +24,8 @@
 	import { progress } from './progressField.js';
 	import { markCelebrated, celebrationText, MILESTONE_WHY } from './milestones.js';
 	import { markMonthDone, validMonth } from './monthTask.js';
-	import { moments, glowOnce, play, reducedMotion, EASE_OUT, POP_MS, staggerIn, drawIcon, countUp, confetti } from './motion.js';
+	import { moments, glowOnce, play, reducedMotion, EASE_OUT, POP_MS, staggerIn, drawIcon, countUp } from './motion.js';
+	import { confetti } from './fx.js';
 	import { sessionLage, sessionVoice, num } from './voice.js';
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
