@@ -175,7 +175,7 @@ test('Picker: Filter „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Gerät
 	await expect(picker.locator('.pick .tl-thumb').first()).toBeVisible();
 
 	await pickerFilter(picker, 'Gerät', 'Ohne Gerät');
-	await expect(picker.getByRole('button', { name: 'Ohne Gerät: Filter ändern' })).toBeVisible(); // Zustand am Knopf
+	await expect(picker.getByRole('button', { name: 'Kraft · Ohne Gerät: Filter ändern', exact: true })).toBeVisible(); // Zustand am Knopf
 	await expect(picker.getByRole('button', { name: /^Liegestütz\b/ }).first()).toBeVisible();
 	await expect(picker.getByRole('button', { name: /^Beinpresse/ })).toHaveCount(0);
 	for (const meta of await picker.locator('.pick small:not(.flag):not(.lastline)').allInnerTexts()) expect(meta).toContain('ohne Gerät');
@@ -257,4 +257,29 @@ test('/plan/uebungen: Meiden-Markierung und Gerät wie im Picker (Bestandskonto)
 	const own = page.locator('.orow', { hasText: 'Dips am Barren' });
 	await expect(own.locator('small.flag')).toHaveText('Meiden (Schulter)');
 	await expect(own.locator('small.flag.avoid svg')).toBeVisible();
+});
+
+test('Picker ohne Art (Lieblingsübungen): Knopf heißt „Filter“, ohne Tönung; nach Zurücksetzen wieder so; 0 Treffer', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen/training');
+	await page.locator('#q-pref > summary').click();
+	await page.getByRole('button', { name: /^Lieblingsübungen/ }).click();
+	const picker = page.getByRole('dialog', { name: 'Lieblingsübungen' });
+	const fbtn = picker.getByRole('button', { name: 'Filter: Filter ändern', exact: true });
+	await expect(fbtn).toBeVisible();
+	await expect(fbtn).not.toHaveClass(/\bon\b/);
+	await pickerFilter(picker, 'Art', 'Dehnen');
+	await expect(picker.getByRole('button', { name: 'Dehnen: Filter ändern', exact: true })).toHaveClass(/\bon\b/);
+	await picker.getByRole('button', { name: 'Dehnen: Filter ändern' }).click();
+	await expect(picker.getByRole('button', { name: 'Zurück zur Liste' })).toBeFocused();
+	await picker.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+	await picker.getByRole('button', { name: /Übungen zeigen$/ }).click();
+	await expect(fbtn).toBeVisible();
+	await expect(fbtn).toBeFocused();
+	// Dehnen + Langhantel ergibt nichts: die Hauptaktion sagt es
+	await fbtn.click();
+	await picker.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Dehnen', exact: true }).click();
+	await picker.getByRole('radiogroup', { name: 'Gerät' }).getByRole('radio', { name: 'Langhantel & SZ', exact: true }).click();
+	await expect(picker.getByRole('button', { name: 'Keine Übung – zurück zur Liste' })).toBeVisible();
 });

@@ -1,4 +1,5 @@
 <script>
+	import { tick } from 'svelte';
 	// Übungs-Picker als Bottom-Sheet. Modi: „add“ (Übungen hinzufügen, Mehrfachauswahl in Reihenfolge),
 	// „replace“ (Übung tauschen, Einzelauswahl), „swap“ (Tauschen in der Einheit: erst höchstens drei
 	// Vorschläge `suggestions` unter „Statt <Übung>“, „Andere Übung suchen“ wechselt im selben Sheet zum Katalog mit Alternativen
@@ -109,13 +110,22 @@
 	// L-E39: „Heute ohne Studio“ zeigt Vorschläge und Suche nur mit Ausrüstung für daheim
 	const pool = $derived(home && homeAvail ? exercises.filter((e) => gearOk(e, homeAvail)) : exercises);
 	// L-S06: Mit Suchtext über alle Arten; die vorgewählte Art steht oben als „Passt zum Block“
-	const kindLabel = (k) => KIND_FILTERS.find((f) => f.key === k)?.label || '';
+	const kindLabel = (k) => (k && KIND_FILTERS.find((f) => f.key === k)?.label) || '';
 	const sections = $derived(pickerSections(pool, { query, kind, group, gear, avail, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude, fitTitle: kind && kind === startKind ? 'Passt zum Block' : kindLabel(kind) }));
 	const activeFilters = $derived([MUSCLE_GROUPS.find((g) => g.key === group)?.label, gearFilters.find((f) => f.key === gear)?.label].filter(Boolean));
 	const hasFilter = $derived(!!(group || gear));
 	// Knopf „Filter“ nennt die Wahl; die Art nur ohne Suchtext (mit Suchtext steht sie als Abschnitt oben, L-S06)
 	const filterParts = $derived([!query.trim() && kindLabel(kind), ...activeFilters].filter(Boolean));
 	const shownCount = $derived(sections.reduce((n, sc) => n + sc.items.length, 0));
+	// Ansichtswechsel: Liste oben beginnen, Fokus bleibt nicht auf einem verschwundenen Knopf
+	async function switchView(toFilter, el) {
+		const box = el?.closest('.bsheet');
+		filtering = toFilter;
+		await tick();
+		if (box) box.scrollTop = 0;
+		box?.querySelector(toFilter ? '.fview .backrow' : '.fbtn')?.focus({ preventScroll: true });
+	}
+	const showList = (ev) => switchView(false, ev.currentTarget);
 	function resetFilter() {
 		group = '';
 		gear = '';
@@ -182,7 +192,7 @@
 			{/key}
 		{:else if filtering}
 			<div class="detail fview">
-				<button class="backrow" onclick={() => (filtering = false)}><ChevronLeft aria-hidden="true" />Zurück zur Liste</button>
+				<button class="backrow" onclick={showList}><ChevronLeft aria-hidden="true" />Zurück zur Liste</button>
 				<h3 class="tl-group-label">Art</h3>
 				<div class="fchoices" role="radiogroup" aria-label="Art" use:radioGroup={{ follow: false }}>
 					{#each KIND_FILTERS as f (f.key)}<Chip checked={kind === f.key} glow={false} onclick={() => (kind = f.key)}>{f.key ? f.label : 'Alle'}</Chip>{/each}
@@ -199,7 +209,7 @@
 				</div>
 				{#if kind || group || gear}<button class="tl-textbtn freset" onclick={resetFilter}>Filter zurücksetzen</button>{/if}
 				<div class="pbar take">
-					<button class="primary" onclick={() => (filtering = false)}>{shownCount === 1 ? '1 Übung zeigen' : `${shownCount} Übungen zeigen`}</button>
+					<button class="primary" onclick={showList}>{shownCount === 0 ? 'Keine Übung – zurück zur Liste' : shownCount === 1 ? '1 Übung zeigen' : `${shownCount} Übungen zeigen`}</button>
 				</div>
 			</div>
 		{:else if suggesting}
@@ -236,7 +246,7 @@
 			{@render homeSwitch()}
 			<div class="top">
 				<input type="search" bind:value={query} placeholder="Übung suchen" aria-label="Übung suchen" enterkeyhint="search" autocomplete="off" />
-				<button type="button" class="fbtn" class:on={filterParts.length > 0} aria-label="{filterParts.join(' · ') || 'Filter'}: Filter ändern" onclick={() => (filtering = true)}><ListFilter aria-hidden="true" /><span>{filterParts.join(' · ') || 'Filter'}</span></button>
+				<button type="button" class="fbtn" class:on={filterParts.length > 0} aria-label="{filterParts.join(' · ') || 'Filter'}: Filter ändern" onclick={(ev) => switchView(true, ev.currentTarget)}><ListFilter aria-hidden="true" /><span>{filterParts.join(' · ') || 'Filter'}</span></button>
 			</div>
 			{#if view.back}
 				<button class="backto" onclick={() => view.back.onclick()}><Undo2 aria-hidden="true" />Zurück zu {view.back.name}</button>
@@ -343,6 +353,7 @@
 	.flag :global(svg) { width: 14px; height: 14px; flex: none; margin-top: 2px; }
 	.flag.avoid :global(svg) { color: var(--destructive-ink); }
 	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--soft); color: var(--ink); font-size: var(--fs-xs); font-weight: 600; }
+	.own:first-child { margin-left: 0; }
 	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
 	.info :global(svg) { width: 20px; height: 20px; }
 	:global(.tl-empty.none) { margin: 8px 0; }
