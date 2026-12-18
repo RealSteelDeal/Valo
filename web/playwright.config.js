@@ -15,6 +15,8 @@ export default defineConfig({
 	testDir: 'tests/e2e',
 	timeout: 30_000,
 	retries: process.env.CI ? 1 : 0,
+	// CI-Runner haben 4 Kerne; die Tests warten meist (CPU lokal ~25 % ausgelastet), Standard wäre nur die Hälfte
+	workers: process.env.CI ? 4 : undefined,
 	use: {
 		baseURL: 'http://127.0.0.1:4173',
 		serviceWorkers: 'block'

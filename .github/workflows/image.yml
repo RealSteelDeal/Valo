@@ -71,12 +71,33 @@ jobs:
           path: web/build-stats
           if-no-files-found: ignore
           retention-days: 14
+
+  # E2E in drei parallelen Jobs (Sharding, 18. 12. 2026): je Job 4 Worker (playwright.config.js), zusammen ~12 statt ~28 min
+  e2e:
+    name: E2E (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:e2e
+      - run: npx playwright test --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: web/test-results
           retention-days: 7
 
@@ -95,7 +116,7 @@ jobs:
           /tmp/gitleaks git . --config .gitleaks.toml --redact --no-banner
 
   image:
-    needs: [test, secrets]
+    needs: [test, e2e, secrets]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
