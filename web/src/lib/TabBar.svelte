@@ -138,8 +138,9 @@
 			padding: calc(28px + env(safe-area-inset-top)) 16px 16px; border-top: 0; border-right: 1px solid var(--border);
 			background: var(--background); backdrop-filter: none; -webkit-backdrop-filter: none;
 		}
-		/* Lockup mit Bildmarke (18. 12. 2026): 40 px hoch, die Schrift bleibt wie vorher 24 px (96 von 160 Einheiten) */
-		.brand { display: block; font-size: 40px; padding: 0 10px 12px; }
+		.brand { display: block; font-size: 24px; padding: 0 10px 12px; }
+		/* Lockup mit Bildmarke (18. 12. 2026): 40 px hoch, damit die Schrift wie vorher 24 px bleibt (96 von 160 Einheiten) */
+		.brand :global(.lockup) { height: 40px; }
 		a {
 			display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-left: 3px solid transparent;
 			border-radius: var(--radius-control); font: 600 var(--fs-base)/1.2 var(--font-sans); letter-spacing: 0; color: var(--muted-foreground);
