@@ -100,7 +100,7 @@ test('„Erfolge zeigen“ aus: weder Ziel noch Karte', async ({ page }) => {
 	db.user.progress = { v: 1, pauses: [], show: false };
 	await login(page);
 	await toMain(page);
-	await expect(page.locator('.lastline')).toBeVisible();
+	await expect(page.locator('.lastbox')).toBeVisible();
 	await expect(page.locator('.goalline')).toHaveCount(0);
 	await finish(page, { minutes: 45, level: 8, spm: 150 });
 	await expect(page.getByTestId('cardio-feedback')).toHaveCount(0);

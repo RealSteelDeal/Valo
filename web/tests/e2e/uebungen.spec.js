@@ -2,6 +2,9 @@ import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, startEditing } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
+// Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
+const SHOWN = ':is(.layer.on > svg, :scope > svg)';
+
 // Erfassungsarten und Übungs-Picker über eine Preset-Routine (Format 2) mit eigenen Übungen.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -87,7 +90,7 @@ test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung 
 	await rows.filter({ hasText: 'Unterarmstütz (Plank)' }).getByRole('button', { name: /Details zu/ }).click();
 	await expect(sheet).toContainText('Erfassung: Zeit');
 	// Hauptaktion fest unten: ohne Scrollen sichtbar, obwohl Bild und Hilfetext höher sind als das Sheet
-	await expect(sheet.locator('.stage svg')).toBeVisible();
+	await expect(sheet.locator('.stage').locator(SHOWN)).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Diese Übung nehmen' })).toBeInViewport();
 	await sheet.getByRole('button', { name: 'Diese Übung nehmen' }).click();
 	const swapped = card(page, 'Unterarmstütz (Plank)');

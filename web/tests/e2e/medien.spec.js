@@ -1,6 +1,9 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login } from '../helpers/mock-api.js';
 
+// Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
+const SHOWN = ':is(.layer.on > svg, :scope > svg)';
+
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
 
@@ -35,7 +38,7 @@ for (const scheme of ['light', 'dark']) {
 		const sheet = await openHelp(page, 'beinpresse', 'Beinpresse');
 		const stage = sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 1 von 3' });
 		await expect(stage).toBeVisible();
-		const svg = stage.locator('svg');
+		const svg = stage.locator(SHOWN);
 		await expect(svg).toBeVisible();
 		await expect(svg).toHaveAttribute('aria-hidden', 'true');
 		const box = await svg.boundingBox();
@@ -56,7 +59,7 @@ for (const scheme of ['light', 'dark']) {
 		if (scheme === 'light') expect(lum).toBeLessThan(0.1);
 		else expect(lum).toBeGreaterThan(0.6);
 
-		// L-E36: die Bildfolge läuft von selbst (1 s je Stellung); eine Ziffer zeigt die Stellung und hält an
+		// L-E36: die Bildfolge läuft von selbst (seit 18. 12. 2026 hin und zurück, 0,6 s je Stellung, weich überblendet); eine Ziffer zeigt die Stellung und hält an
 		const frames = sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' });
 		await expect(frames.getByRole('radio')).toHaveCount(3);
 		await expect(sheet.getByRole('button', { name: 'Anhalten: Bildfolge' })).toBeVisible();
@@ -66,7 +69,7 @@ for (const scheme of ['light', 'dark']) {
 		await frames.getByRole('radio', { name: 'Bild 2 von 3' }).click();
 		await expect(sheet.getByRole('button', { name: 'Abspielen: Bildfolge' })).toBeVisible();
 		await page.waitForTimeout(1500);
-		await expect(sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 2 von 3' }).locator('svg')).toBeVisible();
+		await expect(sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 2 von 3' }).locator(SHOWN)).toBeVisible();
 		await expect(frames.getByRole('radio', { name: 'Bild 2 von 3' })).toHaveAttribute('aria-checked', 'true');
 
 		// Nur vom eigenen Server, mit Prüfsumme im Query
@@ -81,11 +84,13 @@ test('Bildnachweis klappt im Sheet auf, ohne Seitenwechsel; Nachweis-Seite mit A
 	await mockApi(page);
 	await login(page);
 	const sheet = await openHelp(page, 'latzug am kabelturm', 'Latzug am Kabelturm');
-	await expect(sheet.locator('.stage svg')).toBeVisible();
+	await expect(sheet.locator('.stage').locator(SHOWN)).toBeVisible();
 	// L-E35: außerhalb der Einheit genau ein Link in der App – „Alle Bildnachweise“ zur Karte der Übung
 	const internal = await sheet.locator('figure.media a').evaluateAll((as) => as.filter((a) => !/^https:\/\//.test(a.getAttribute('href')) || a.target !== '_blank').map((a) => a.getAttribute('href')));
 	expect(internal).toEqual(['/einstellungen/bildnachweise#m-lz']);
 	const credits = sheet.locator('figure.media details');
+	// Bild 1 wählen (hält die Folge an): sein Nachweis nennt die Everkinetic-Vorlage
+	await sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' }).getByRole('radio').first().click();
 	await credits.locator('summary', { hasText: 'Bildnachweis' }).click();
 	await expect(credits).toContainText('„Close-Grip Lat Pulldown“ von Bryl Lim (Workout Guide), CC BY-SA 4.0.');
 	await expect(credits).toContainText('Nach der Everkinetic-Datei');
@@ -162,7 +167,7 @@ test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', 
 	const [stageBottom, groupTop] = await page.evaluate(([stage, group]) => [stage.getBoundingClientRect().bottom, group.getBoundingClientRect().top], handles);
 	expect(groupTop).toBeGreaterThan(stageBottom);
 	await devicesGroup.getByRole('radio', { name: 'Rudern' }).click();
-	await expect(sheet.getByRole('img', { name: 'Rudern: Strichzeichnung, Bild 1 von 3' }).locator('svg')).toBeVisible();
+	await expect(sheet.getByRole('img', { name: 'Rudern: Strichzeichnung, Bild 1 von 3' }).locator(SHOWN)).toBeVisible();
 	await expect(sheet.locator('figure.media')).toHaveAttribute('data-media', 'cardio-rudern');
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
@@ -177,7 +182,7 @@ test('Katalog 3: Everkinetic-Bildfolge, geteilter Ordner mit Hinweis, Lücke mit
 	await mockApi(page);
 	await login(page);
 	let sheet = await openHelp(page, 'bizeps-curls (langhantel)', 'Bizeps-Curls (Langhantel)');
-	await expect(sheet.getByRole('img', { name: 'Bizeps-Curls (Langhantel): Strichzeichnung, Ausgangsstellung' }).locator('svg')).toBeVisible();
+	await expect(sheet.getByRole('img', { name: 'Bizeps-Curls (Langhantel): Strichzeichnung, Ausgangsstellung' }).locator(SHOWN)).toBeVisible();
 	await expect(sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' }).getByRole('radio')).toHaveCount(2);
 	await expect(sheet.locator('.credit')).toHaveText('Bild: Greg Priday (Everkinetic) · CC BY-SA 4.0 · Farben geändert');
 	await page.keyboard.press('Escape');
@@ -207,7 +212,7 @@ test('Lücken geschlossen (16. 12. 2026): Brustpresse genau, Rückenstrecker, Be
 	for (const [query, name, dir, label, note] of cases) {
 		const sheet = await openHelp(page, query, name);
 		await expect(sheet.locator('figure.media')).toHaveAttribute('data-media', dir);
-		await expect(sheet.getByRole('img', { name: `${name}: Strichzeichnung, ${label}` }).locator('svg')).toBeVisible();
+		await expect(sheet.getByRole('img', { name: `${name}: Strichzeichnung, ${label}` }).locator(SHOWN)).toBeVisible();
 		await expect(sheet.locator('.credit')).toBeVisible();
 		if (note) await expect(sheet.locator('.similar')).toHaveText(note);
 		else await expect(sheet.locator('.similar')).toHaveCount(0);
@@ -243,7 +248,7 @@ test('Übungsbild ohne Netz und ohne Cache: Hinweis statt leerer Fläche', async
 	// Wieder Netz: das Bild kommt ohne Schließen des Sheets
 	await page.unroute('**/media/**');
 	await page.evaluate(() => window.dispatchEvent(new Event('online')));
-	await expect(sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 1 von 3' }).locator('svg')).toBeVisible();
+	await expect(sheet.getByRole('img', { name: 'Beinpresse: Strichzeichnung, Bild 1 von 3' }).locator(SHOWN)).toBeVisible();
 	await expect(sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' })).toBeVisible();
 });
 

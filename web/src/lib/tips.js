@@ -15,7 +15,8 @@ import { readProfile } from './profile.js';
 import { cachedPhaseLog, phaseAt, dayKey } from './phase.js';
 import { routineFingerprint } from './plantrace.js';
 import { planEntry, isOwnRoutine } from './planentry.js';
-import { activityLabel, activityFields, detailLabel } from './cardio.js';
+import { activityLabel, mainFields, detailLabel } from './cardio.js';
+import { BRISK_MEASURE } from './brisk.js';
 import { cardioParts, devicesWithoutValues } from './cardioStats.js';
 
 // Tipps (Bericht 7.5): wenige Regeln mit geprüften Quellen, Mindestdaten und Cooldown, höchstens ein Tipp je
@@ -688,8 +689,8 @@ export const TIPS = [
 	}
 ];
 
-// Crosstrainer: Schritte/min statt Stufe oder Steigung, weil nur sie zügige Minuten erkennen (brisk.js)
-const detailsHint = (device) => (device === 'crosstrainer' ? detailLabel('spm') : activityFields(device).slice(0, 2).map((f) => detailLabel(f, device)).join(' oder '));
+// Genannt werden die Werte, an denen zügige Minuten erkannt werden (brisk.js), sonst die zwei Hauptwerte der Karte
+const detailsHint = (device) => (BRISK_MEASURE[device] || mainFields(device)).map((f) => detailLabel(f, device)).join(' oder ');
 
 /** Kategorien mit mindestens einer Regel (Einstellungen → Tipps zeigt nur diese). */
 export const ACTIVE_TIP_CATS = TIP_CATS.filter((c) => TIPS.some((t) => t.cat === c.key));

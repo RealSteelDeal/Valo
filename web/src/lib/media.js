@@ -102,11 +102,21 @@ export function sequenceCreditLine(item) {
 	return [who, 'CC BY-SA 4.0', item.src === 'oea' ? 'unverändert' : 'Farben geändert'].join(' · ');
 }
 
-/** Bildfolgen laufen von selbst, so lange steht jede Stellung (G, L-E36: harter Wechsel wie ein GIF). */
-export const FRAME_MS = 1000;
+/**
+ * Bildfolgen laufen von selbst hin und zurück (1 → 2 → 3 → 2 → 1, Lukas 18. 12. 2026, Variante B): so lange steht jede
+ * Stellung (G), der Wechsel blendet in `FADE_MS` weich über. Vorher (L-E36) 1 s im Kreis mit hartem Sprung von 3 auf 1.
+ */
+export const FRAME_MS = 600;
+export const FADE_MS = 200;
 
-/** Nächste Stellung der Schleife; nach dem letzten Bild wieder das erste. */
-export const nextFrame = (i, count) => (count > 1 ? (i + 1) % count : 0);
+/** Nächste Stellung hin und zurück → [Bild, Richtung] (1 vorwärts, −1 rückwärts); an den Enden kehrt sie um. */
+export function bounceFrame(i, count, dir = 1) {
+	if (!(count > 1)) return [0, 1];
+	const at = Math.min(Math.max(i, 0), count - 1);
+	let d = dir < 0 ? -1 : 1;
+	if (at + d < 0 || at + d > count - 1) d = -d;
+	return [at + d, d];
+}
 
 /**
  * Unsere Änderungen in Alltagssprache: ohne den technischen Begriff „currentColor“ (in `LICENSES.md` und den
