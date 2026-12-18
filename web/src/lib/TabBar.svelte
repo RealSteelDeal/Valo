@@ -92,7 +92,7 @@
 		position: fixed; inset: auto 0 0 0; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(max-content, 1fr));
 		container-type: inline-size;
 		padding: 0 max(4px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));
-		background: var(--tabbar-bg); backdrop-filter: blur(var(--tabbar-blur)); -webkit-backdrop-filter: blur(var(--tabbar-blur));
+		background: var(--tabbar-bg); backdrop-filter: blur(var(--tabbar-blur)) saturate(1.6); -webkit-backdrop-filter: blur(var(--tabbar-blur)) saturate(1.6);
 		border-top: var(--tabbar-border);
 	}
 	a {

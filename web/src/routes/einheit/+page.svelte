@@ -23,6 +23,7 @@
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
+	import { baseOf, targetAt, shiftOf, varies, variesKg, variesReps, planRun, hintForBase } from '$lib/setTargets';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush, pushSupport, deviceEnabled, permission, enablePush } from '$lib/push';
 	import { restTitle, timerMessage } from '$lib/notifyText.js';
 	import Message from '$lib/Message.svelte';
@@ -280,11 +281,11 @@
 	// Mal bzw. die Untergrenze, Zusatzgewicht nur, wenn letztes Mal eines dabei war.
 	function ensureInput(key, reps, tracking) {
 		const L = last[key];
-		const W = (L || []).filter(isWork); // nach einem Drop-Satz zählt das Gewicht des letzten Arbeitssatzes
-		// Wdh wie kg vom letzten Arbeitssatz: sonst speichert ein Tipp ohne Anpassen Wdh, die so nie gemacht wurden
-		// (UX-Prüfung E15); ohne Verlauf das Plan-Ziel.
-		const lastReps = W.length ? Number(W[W.length - 1].reps) || 0 : 0;
-		if (!s.inputs[key]) s.inputs[key] = { kg: W.length ? kgIn(W[W.length - 1].kg) : '', reps: String(lastReps || defaultReps(reps) || '') };
+		const W = (L || []).filter(isWork); // Drop- und Aufwärmsätze zählen nicht
+		// Sollwerte je Satz (18. 12. 2026): der Regler zeigt Satz 1 vom letzten Mal, kg und Wdh aus demselben Satz
+		// (sonst speichert ein Tipp ohne Anpassen Wdh, die so nie gemacht wurden, UX-Prüfung E15); ohne Verlauf das Plan-Ziel.
+		const lastReps = W.length ? Number(W[0].reps) || 0 : 0;
+		if (!s.inputs[key]) s.inputs[key] = { kg: W.length ? kgIn(W[0].kg) : '', reps: String(lastReps || defaultReps(reps) || '') };
 		const inp = s.inputs[key]; // erst nach der Zuweisung lesen (Proxy)
 		if (tracking === 'time' && inp.sec == null) {
 			const prev = W.length ? W[W.length - 1] : null;
@@ -320,6 +321,29 @@
 	}
 	const input = (it) => s.inputs[it.key] || { kg: '', reps: '', sec: '' };
 	const setsOf = (it) => s.sets[it.id] || [];
+	// Sollwerte je Satz (setTargets.js): Grundlage = Arbeitssätze vom letzten Mal
+	const baseFor = (it) => baseOf(last[it.key], it.tracking);
+	/** Vorschau der offenen Sätze: der nächste mit dem Regler, die weiteren wie letztes Mal, um dieselbe kg-Differenz verschoben. */
+	function previewOf(it) {
+		const base = baseFor(it);
+		const from = setsOf(it).length;
+		const n = setCount(it);
+		if (!base.length || from >= n || !s.inputs[it.key]) return [];
+		const first = setFrom(it, input(it));
+		return first ? planRun(base, from, n - 1, first, it.tracking) : [];
+	}
+	/** „Satz 1 war 2,5 kg schwerer als letztes Mal: die restlichen Sätze auch.“ – nur, wenn die Sätze letztes Mal verschieden waren. */
+	function shiftNote(it) {
+		if (it.tracking !== 'weight_reps' && it.tracking !== 'assisted') return '';
+		const base = baseFor(it);
+		const done = setsOf(it);
+		if (!done.length || done.length >= setCount(it) || !variesKg(base)) return '';
+		const d = shiftOf(base, done, it.tracking);
+		if (!d) return '';
+		const n = done.length;
+		if (it.tracking === 'assisted') return `Satz ${n} hatte ${fmtKg(Math.abs(d))}\u00a0kg ${d > 0 ? 'mehr' : 'weniger'} Gegengewicht als letztes Mal: die restlichen Sätze auch.`;
+		return `Satz ${n} war ${fmtKg(Math.abs(d))}\u00a0kg ${d > 0 ? 'schwerer' : 'leichter'} als letztes Mal: die restlichen Sätze auch.`;
+	}
 	const secOf = (it) => s.dur?.[it.id] ?? it.seconds;
 	const shownItem = (it) => !s.ended && !!steps[stepIdx]?.items.some((x) => x.id === it.id);
 	const timer = (it) => s.timers[it.id] || { left: secOf(it), since: null };
@@ -351,9 +375,11 @@
 	const stepDone = (st) => !!st && st.items.every(isDone);
 	// Offene Schritte beim Beenden beim Namen nennen statt Items zu zählen (Haken und Timer sind keine Übungen; UX-Prüfung E10)
 	// Name beginnt mit dem sichtbaren „Satz n“ und nennt danach, was auf dem Knopf steht (WCAG 2.5.3)
-	function setAria(it, i, x, best) {
+	// Sollwert in der offenen Kachel: kurz und bei 4 Sätzen an 360 px umbrechbar („47,5“ / „× 10“)
+	const sollText = (t, tracking) => (tracking === 'bodyweight' ? formatSet(t, tracking) : `${fmtKg(t.kg)} ×\u00a0${t.reps}`);
+	function setAria(it, i, x, best, soll = null) {
 		const head = `Satz ${i + 1}${best ? ', neuer Bestwert' : ''}`;
-		if (!x) return head;
+		if (!x) return soll ? `${head}: geplant ${formatSet(soll, it.tracking)}` : head;
 		const parts = [formatSet(x, it.tracking), effortText(x), x.drops?.length ? dropLine(x, it.tracking) : ''].filter(Boolean);
 		return `${head}: ${parts.join(', ')}`;
 	}
@@ -522,7 +548,7 @@
 	const hintFor = (it) => {
 		if (it.type !== 'sets') return null;
 		const h = loadHint(last[it.key], recentOf(it.key), it.reps, { tracking: it.tracking, step: stepOf(it.key), next: (from, min) => nextLoad(from, min, { key: it.key, plates: plateCfg, steps: stepCfg }) });
-		return breakHold(h, breakDays(it.key));
+		return hintForBase(breakHold(h, breakDays(it.key)), baseFor(it));
 	};
 	function applyHint(it, h) {
 		const inp = s.inputs[it.key];
@@ -548,7 +574,8 @@
 	}
 	// Titel als Text und Wert: der Wert („Ziel 17“, „27,5 kg“) bricht nie in sich um
 	const hintTitle = (h) =>
-		h.type === 'down' ? [h.assisted ? 'Mehr Unterstützung:' : 'Leichter:', `${fmtKg(h.kg)}\u00a0kg`]
+		h.per != null ? (h.type === 'hold' ? [`Nach ${h.weeks} Wochen Pause: erst mit`, 'den Werten vom letzten Mal'] : [h.type === 'down' ? (h.assisted ? 'Mehr Unterstützung:' : 'Leichter:') : h.assisted ? 'Weniger Unterstützung:' : 'Steigern:', `${h.per > 0 ? '+' : '−'}${fmtKg(Math.abs(h.per))}\u00a0kg je Satz`])
+		: h.type === 'down' ? [h.assisted ? 'Mehr Unterstützung:' : 'Leichter:', `${fmtKg(h.kg)}\u00a0kg`]
 		: h.type === 'time' ? ['Länger halten:', `${h.seconds}\u00a0s`]
 		: h.type === 'reps' ? [h.why === 'step' ? 'Erst mehr Wdh:' : 'Mehr Wdh:', `Ziel ${h.reps}`]
 		: h.type === 'hold' ? [`Nach ${h.weeks} Wochen Pause: erst mit`, `${fmtKg(h.kg)}\u00a0kg`]
@@ -1227,9 +1254,12 @@
 			const rec = setFrom(it, input(it));
 			if (!rec) return showToast(implausible(it), null);
 			if (i > list.length && !sure) {
-				skipAsk = { it, i, from: list.length, rec, text: formatSet(rec, it.tracking) };
+				const base = baseFor(it);
+				const plan = base.length && varies(base, list.length, i) ? planRun(base, list.length, i, rec, it.tracking) : null;
+				skipAsk = { it, i, from: list.length, rec, text: formatSet(rec, it.tracking), plan: plan && plan.map((x) => formatSet(x, it.tracking)) };
 				return;
 			}
+			const recs = sure === 'plan' ? planRun(baseFor(it), list.length, i, rec, it.tracking) : null;
 			const why = it.tracking === 'time' ? null : suspectOf(it, rec);
 			// Bestwert gegen Verlauf und die früheren Sätze dieser Einheit; „zum ersten Mal“ gilt live nicht.
 			// Ein auffälliger Satz wird nicht gefeiert, bis „Stimmt“ (M-12).
@@ -1239,13 +1269,24 @@
 			const noKg = it.tracking === 'weight_reps' && before === 0 && i === 0 && String(input(it).kg ?? '').trim() === '';
 			const was = isDone(it); // ein Satz über die geplante Zahl hinaus beginnt keinen neuen Übergang
 			// `at`: Zeit der Eingabe (vergessene Einheit, L-G01); der Upload übernimmt nur die bekannten Felder
-			while (list.length <= i) list.push({ ...rec, at: Date.now(), ...(why ? { check: why.kind, checkLast: why.lastKg } : {}) });
+			while (list.length <= i) list.push({ ...(recs ? recs[list.length - before] : rec), at: Date.now(), ...(why ? { check: why.kind, checkLast: why.lastKg } : {}) });
+			// Regler folgt dem nächsten Satz (Sollwerte je Satz, 18. 12. 2026); Rückgängig stellt ihn wieder her
+			const inp = s.inputs[it.key];
+			const prevInp = inp ? { kg: inp.kg, reps: inp.reps } : null;
+			// Nur, was letztes Mal je Satz verschieden war: gleiche Gewichte bzw. Wdh lassen den Regler wie bisher stehen
+			const baseNow = baseFor(it);
+			const nextT = it.tracking !== 'time' && inp && list.length < setCount(it) ? targetAt(baseNow, list, list.length, it.tracking) : null;
+			if (nextT) {
+				if (it.tracking !== 'bodyweight' && variesKg(baseNow)) inp.kg = kgIn(nextT.kg);
+				if (variesReps(baseNow)) inp.reps = String(nextT.reps);
+			}
 			const feier = !!record && liveFeier({ show: showAchievements(progV), known: statsKnown, shoulderRise: riseBefore, locked: feierLocked(), avoid: avoidedKeys([it.key], catalog.exercises, coachV).size > 0 });
 			// Haptik einmal: Bestwert (nur gefeiert, J3) bzw. Schritt fertig `success`, sonst `light`
 			haptic(feier || (isDone(it) && stepDone(cur)) ? 'success' : 'light');
 			rirAsk = it.tracking === 'time' ? null : { itemId: it.id, index: list.length - 1 };
 			const undo = () => {
 				s.sets[it.id].length = before;
+				if (nextT && prevInp) Object.assign(s.inputs[it.key], prevInp);
 				if (!was) celebrated.delete(steps[stepIndexOf(it)]?.id); // erneut erfasst = neuer Übergang
 				clearRest();
 			};
@@ -2208,6 +2249,7 @@
 							{/if}
 							{@const plus = plusOf(it)}
 							{@const more = setsOf(it).filter(Boolean).length >= it.sets}
+							{@const preview = previewOf(it)}
 							<div class="setrow" class:plus={plus && !more}>
 								<div class="sets" style="--n:{Math.min(setCount(it), 4)}">
 									{#each Array(setCount(it)) as _, i (i)}
@@ -2215,15 +2257,19 @@
 										{@const best = !!x && !!recordMarks[`${it.id}:${i}`]}
 										{@const up = !x && nextUp?.id === it.id && nextUp.index === i}
 										{@const added = !x && i >= it.sets && i === setCount(it) - 1}
+										{@const soll = !x ? preview[i - setsOf(it).length] : null}
 										<div class="setcell">
-											<button class="set" class:best class:next={up} class:later={!x && !up} class:check={!!x?.check} aria-pressed={!!x} data-set="{it.id}:{i}" aria-label={setAria(it, i, x, best) + (x?.check ? ', prüfen' : '')} onclick={(e) => tapSet(it, i, e)}>
+											<button class="set" class:best class:next={up} class:later={!x && !up} class:check={!!x?.check} aria-pressed={!!x} data-set="{it.id}:{i}" aria-label={setAria(it, i, x, best, soll) + (x?.check ? ', prüfen' : '')} onclick={(e) => tapSet(it, i, e)}>
 												<span>{#if best}<Trophy class="setok" aria-hidden="true" />{:else if x}<Check class="setok" aria-hidden="true" />{/if}Satz {i + 1}</span>
 												{#if x}
 													<small>{formatSet(x, it.tracking)}</small>
 													{#if x.check}<small class="chk">{x.check === 'nokg' ? 'ohne Gewicht · prüfen' : 'prüfen'}</small>
 													{:else if effortText(x)}<small class="eff">{effortText(x)}</small>{/if}
 													{#if x.drops?.length}<small class="eff">{dropLine(x, it.tracking)}</small>{/if}
-												{:else if up}<small>antippen</small>{/if}
+												{:else}
+													{#if soll}<small class="soll" class:on={up}>{sollText(soll, it.tracking)}</small>{/if}
+													{#if up}<small>antippen</small>{/if}
+												{/if}
 											</button>
 											{#if added}<button class="unadd" aria-label="Satz {i + 1} entfernen" onclick={() => removeAdded(it)}><X aria-hidden="true" /></button>{/if}
 										</div>
@@ -2242,6 +2288,8 @@
 								{/if}
 							</div>
 							{#if plus?.none && plusWhyOpen === it.id}<p class="tl-bubble" id="plus-{it.id}">{plusWhy(plus)}</p>{/if}
+							{@const sn = shiftNote(it)}
+							{#if sn}<p class="shiftnote" data-shift={it.id}>{sn}</p>{/if}
 						{:else if it.type === 'timer'}
 							{#if s.fin.parts?.[it.id]}
 								{@const p = s.fin.parts[it.id]}
@@ -2533,8 +2581,16 @@
 	<PlusSheet open={!!plusFor} view={plusView} onwarm={plusWarm} ondrop={plusDrop} onsavedrop={plusSaveDrop} onclose={() => (plusFor = null)} />
 
 	<!-- L-E08: Fehltipp auf einen späteren Satz abfangen (Variante A) -->
-	<BottomSheet open={!!skipAsk} onclose={() => (skipAsk = null)} title={skipView ? `Sätze ${skipView.from + 1} bis ${skipView.i + 1} mit ${skipView.text} erfassen?` : ''}>
-		{#if skipView}
+	<BottomSheet open={!!skipAsk} onclose={() => (skipAsk = null)} title={skipView ? (skipView.plan ? `Sätze ${skipView.from + 1} bis ${skipView.i + 1} erfassen?` : `Sätze ${skipView.from + 1} bis ${skipView.i + 1} mit ${skipView.text} erfassen?`) : ''}>
+		{#if skipView?.plan}
+			<!-- Sollwerte je Satz: verschiedene Sätze wie geplant, wahlweise alle gleich (Lukas 18. 12. 2026) -->
+			<ul class="skipplan">
+				{#each skipView.plan as t, k (k)}<li><Check aria-hidden="true" />Satz {skipView.from + k + 1} · {t}</li>{/each}
+			</ul>
+			<button class="primary" onclick={() => { const { it, i } = skipAsk; skipAsk = null; tapSet(it, i, null, 'plan'); }}>{skipView.i - skipView.from + 1} Sätze wie geplant erfassen</button>
+			<button onclick={() => { const { it, i } = skipAsk; skipAsk = null; tapSet(it, i, null, true); }}>Alle mit {skipView.text}</button>
+			<button onclick={() => { const { it, from } = skipAsk; skipAsk = null; tapSet(it, from, null, true); }}>Nur Satz {skipView.from + 1}</button>
+		{:else if skipView}
 			<button class="primary" onclick={() => { const { it, i } = skipAsk; skipAsk = null; tapSet(it, i, null, true); }}>{skipView.i - skipView.from + 1} Sätze erfassen</button>
 			<button onclick={() => { const { it, from } = skipAsk; skipAsk = null; tapSet(it, from, null, true); }}>Nur Satz {skipView.from + 1}</button>
 		{/if}
@@ -2932,6 +2988,12 @@
 	.plusbtn.none { color: var(--mute); }
 	.set { min-height: 56px; flex-direction: column; gap: 0; padding: 4px; font-size: var(--fs-lg); border-width: 2px; scroll-margin-bottom: var(--reveal-bottom, 120px); }
 	.set small { font: 500 var(--fs-xs) var(--font-sans); opacity: .9; overflow-wrap: anywhere; }
+	.set small.soll { color: var(--muted-foreground); font-variant-numeric: tabular-nums; overflow-wrap: normal; }
+	.set small.soll.on { color: var(--foreground); font-weight: 600; }
+	.shiftnote { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.skipplan { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; font-size: var(--fs-base); font-variant-numeric: tabular-nums; }
+	.skipplan li { display: flex; align-items: center; gap: 8px; }
+	.skipplan :global(svg) { width: 16px; height: 16px; color: var(--muted-foreground); }
 	.set[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
 	.set .eff { font-weight: 600; opacity: .85; }
 	/* Auf der Tönung reicht -ink nur knapp (≥ 4,5 : 1): dort keine Abschwächung über die Deckkraft */

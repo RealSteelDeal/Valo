@@ -13,12 +13,13 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const DIR = join(root, 'static/fotos');
 const SEL = JSON.parse(readFileSync(join(root, 'scripts/stockphotos/selection.json'), 'utf8'));
 const LIC = readFileSync(join(DIR, 'LICENSES.md'), 'utf8');
+const SUMS = JSON.parse(readFileSync(join(root, 'scripts/stockphotos/checksums.json'), 'utf8'));
 
 test('Stockfotos: jede Datei existiert, Prüfsumme passt, keine Datei ohne Eintrag', () => {
 	assert.deepEqual(Object.keys(PHOTOS).sort(), SEL.photos.map((p) => p.key).sort());
 	assert.deepEqual(Object.keys(PHOTO_CREDITS).sort(), Object.keys(PHOTOS).sort());
 	for (const [key, photo] of Object.entries(PHOTOS)) {
-		const p = { ...photo, ...PHOTO_CREDITS[key] };
+		const p = { ...photo, ...PHOTO_CREDITS[key], ...SUMS[key] };
 		const file = join(DIR, `${key}.webp`);
 		assert.ok(existsSync(file), key);
 		const buf = readFileSync(file);

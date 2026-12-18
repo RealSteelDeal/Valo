@@ -3,7 +3,7 @@ import { dayKey } from './phase.js';
 import { planOn, routineFor, isOptional } from './schedule.js';
 import { countsAsSet } from './sets.js';
 import { summaryParts } from './metrics.js';
-import { weekStart, weekSentence } from './stats.js';
+import { weekStart } from './stats.js';
 
 // Startseite: Wochenkalender und Heute-Karte lesen „erledigt“ aus derselben Quelle, den Einträgen aus
 // `buildEntries` (Server + Outbox). Gezählt wird der Kalendertag in der Ortszeit; eine laufende Einheit ist
@@ -155,6 +155,20 @@ export function weekDays({ entries = [], plan = [], list = [], now = new Date(),
 }
 
 /**
+ * Zustand eines Tags der Wochenleiste (`WeekStrip`, 18. 12. 2026), aus `weekDays`. Mit Termin entscheidet der Termin
+ * (erledigt, schon an einem anderen Tag erledigt, geplant), auch wenn er durch eine sonstige Aktivität erledigt ist;
+ * eine Einheit der anderen Art an einem Tag mit offenem Termin steht als kleine Marke daneben (`also`). Ohne Termin
+ * zählt, was gemacht wurde. { state: done|early|planned|free, tone: kraft|ausdauer|'', also: kraft|ausdauer|'' }
+ */
+export function stripState(d) {
+	const s = d.slot;
+	if (!s) return { state: d.kind ? 'done' : 'free', tone: d.kind || '', also: '' };
+	const state = s.done ? (d.early ? 'early' : 'done') : 'planned';
+	const also = d.kind && (state !== 'done' || d.kind !== s.kind) ? d.kind : '';
+	return { state, tone: s.kind, also };
+}
+
+/**
  * Satzzeile der Wochenkarte auf Start (Verschlanken V12 b, N16): Teile statt Kacheln, ohne Nullen ohne Soll.
  * „Kraft 1/2“ · „Ausdauer 20/40 min“ (ein Topf seit 7. 12. 2026: alle Cardio-Teile und zählende sonstige Aktivitäten).
  */
@@ -303,22 +317,23 @@ const weeks = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
  * Satz unter den Ringen (G): „Woche geschafft“ nur, wenn Kraft- und Ausdauer-Soll erreicht sind (Entscheidung des Nutzers
  * 14. 12. 2026, wie Feier und Wochenrückblick); die Serie hängt weiter am Kraft-Soll. Mit Serie „Noch 2× Kraft – dann
  * 6 Wochen in Folge.“, „Kraft-Soll geschafft, noch 20 min Ausdauer – 6 Wochen in Folge.“, „Woche geschafft – 6 Wochen in
- * Folge.“; ohne Serie derselbe Satz wie im Verlauf (`weekSentence`); laufende Pause „Serie: 3 Wochen · pausiert bis
- * 13.12.“ (`pausedTo` schon formatiert); ohne Kraft-Soll bzw. mit „Erfolge zeigen“ aus der neutrale Satz (`fallback`).
+ * Folge.“; laufende Pause „Serie: 3 Wochen · pausiert bis 13.12.“ (`pausedTo` schon formatiert); sonst kein Satz
+ * (seit 18. 12. 2026: „Noch offen: …“ wiederholte nur Ringe und Wochenzeile; „zügig zählt doppelt“ steht hinter dem
+ * Info-Knopf an „Ausdauer …“), ebenso ohne Kraft-Soll und mit „Erfolge zeigen“ aus.
  * `streak` zählt die laufende Woche nur, wenn ihr Kraft-Soll schon erfüllt ist (`weekStreak`).
  */
-export function weekStatus({ week, streak = 0, pausedTo = null, show = true, fallback = '' }) {
+export function weekStatus({ week, streak = 0, pausedTo = null, show = true }) {
 	if (!week) return '';
 	if (show && pausedTo) return `Serie: ${streak ? `${weeks(streak)} · ` : ''}pausiert bis ${pausedTo}`;
 	const kSoll = week.kraftSoll || 0;
-	if (!show || !kSoll) return fallback;
+	if (!show || !kSoll) return '';
 	const open = Math.max(0, kSoll - (week.kraft || 0));
 	// gerundet wie Ring, Wochenzeile und Wochenrückblick (Go `math.Round`), sonst sagt ein Satz „noch 1 min“ neben „40/40“
 	const zOpen = Math.max(0, Math.round(week.soll || 0) - Math.round(week.zone2 || 0));
 	const serie = weeks(Math.max(1, streak));
 	if (!open && !zOpen) return `Woche geschafft – ${serie} in Folge.`;
-	if (!open) return `Kraft-Soll geschafft, noch ${zOpen}\u00a0min Ausdauer${week.extra > 0 ? ' (zügig zählt doppelt)' : ''} – ${serie} in Folge.`;
-	return streak ? `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge.` : weekSentence(week);
+	if (!open) return `Kraft-Soll geschafft, noch ${zOpen}\u00a0min Ausdauer – ${serie} in Folge.`;
+	return streak ? `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge.` : '';
 }
 
 const NUM = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];

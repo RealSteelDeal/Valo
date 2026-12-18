@@ -33,10 +33,10 @@
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
 	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
-	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekSentence, weekStart } from '$lib/stats';
+	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekStart } from '$lib/stats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf, adoptPlanGoal } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, catchUp, lateToday, countsFor } from '$lib/today';
+	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, stripState, catchUp, lateToday, countsFor } from '$lib/today';
 	import DaySheet from '$lib/DaySheet.svelte';
 	import { APP_NAME } from '$lib/brand.js';
 	import { LIVE_BLOCKED } from '$lib/words.js';
@@ -51,6 +51,8 @@
 	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import WeekRings from '$lib/WeekRings.svelte';
+	import WeekStrip from '$lib/WeekStrip.svelte';
+	import InfoButton from '$lib/InfoButton.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import Zap from '@lucide/svelte/icons/zap';
 	import Footprints from '@lucide/svelte/icons/footprints';
@@ -186,7 +188,7 @@
 	const pline = $derived(plannedLine(days));
 	// Ringe und Satz der Karte „Diese Woche“ (Variante C) statt Badge und Satzzeile
 	const rings = $derived(weekRings(week));
-	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show, fallback: week && (week.kraftSoll || week.soll) ? weekSentence(week) : '' }));
+	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show }));
 	// „Zuletzt“: die jüngste Einheit aus Server + Outbox (auch offline und wartend), eine Zeile (V12 b).
 	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today, since, activities }));
@@ -239,6 +241,14 @@
 	const sub = $derived(setup ? '' : headLine({ entries, plan, list: shown, now: today, since, week, activities, lead: hasToday || earlySlot || (hero && !hero.catchUp) ? 'Danach' : 'Als Nächstes', skip: hero && !hero.catchUp && !nextUp?.entry?.optional ? 1 : 0 }));
 	// Tag-Sheet (L-S01): Tipp auf einen Tag der Woche, „Umplanen“, „Anderer Tag“ und die Mitteilung „/?umplanen“
 	let dayOpen = $state(null);
+	let briskOpen = $state(false);
+	// Name je Tag der Wochenleiste: Zustand wie der Kreis (`stripState`; mit Termin zählt der Termin)
+	function dayName(d) {
+		const { state, tone, also } = stripState(d);
+		const word = (k) => (k === 'kraft' ? 'Kraft' : 'Ausdauer');
+		const what = state === 'done' ? `: ${word(tone)} erledigt` : state === 'early' ? `: schon am ${d.early} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : '';
+		return `${d.label} ${d.date}.${what}${also ? `, ${word(also)} erledigt` : ''}${d.moved ? `, verschoben von ${d.moved}` : ''}${d.outside ? `, ${outsideText(d.outside)}` : ''}`;
+	}
 	const ti = $derived((today.getDay() + 6) % 7);
 	const openMove = () => (dayOpen = caught?.miss.slot.i ?? null);
 	const moveToast = toaster();
@@ -324,8 +334,8 @@
 		const card = mainEl?.querySelector('.week');
 		if (!card) return 0;
 		if (reducedMotion()) { glowOnce(card, { tone: 'record', ms: 400 }); return 400; }
-		// nur erledigte Tage: offene tragen `data-kind=""` (Svelte setzt das Attribut auch bei einem leeren Text)
-		const dms = [...card.querySelectorAll(".days li:is([data-kind='kraft'], [data-kind='ausdauer']) .dm")].slice(0, 7);
+		// nur erledigte Tage (Zustand der Wochenleiste, auch durch eine sonstige Aktivität erledigte Termine)
+		const dms = [...card.querySelectorAll(".days li[data-state='done'] .dm")].slice(0, 7);
 		dms.forEach((el, i) => play(el, HOP, { duration: 300, delay: i * 60, easing: EASE_OUT }));
 		const lights = dms.length ? 300 + (dms.length - 1) * 60 : 0;
 		traceBorder(card, { mode: 'two', ms: 900, delay: lights, color: 'var(--record)' });
@@ -346,7 +356,8 @@
 	function playZone2() {
 		const card = mainEl?.querySelector('.week');
 		if (!card) return 0;
-		const el = card.querySelector('[data-part="zone2"]');
+		// nur die Zahl, nicht der Info-Knopf daneben (countUp ersetzt den Inhalt)
+		const el = card.querySelector('[data-part="zone2"] .num');
 		const z = Math.round(week?.zone2 || 0);
 		if (el && week?.soll) countUp(el, { to: z, ms: 300, format: (v) => `Ausdauer ${v}/${week.soll} min` });
 		glowOnce(card, { tone: 'ok', ms: 900 });
@@ -916,16 +927,7 @@
 				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/verlauf">Diese Woche<ChevronRight class="wchev" aria-hidden="true" /><span class="sr-only">{' – Verlauf'}</span></a></h2></Card.Title>
 			</Card.Header>
 			<Card.Content class="grid gap-3 px-(--card-pad)">
-				<ol class="days" aria-label="Trainingstage dieser Woche">
-					{#each days as d, i (d.label)}
-						<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-before={d.before ? '' : undefined} data-early={d.early ? '' : undefined}>
-							<button type="button" class="dbtn" aria-haspopup="dialog" onclick={() => (dayOpen = i)} aria-label="{d.label} {d.date}.{d.kind ? `: ${d.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} erledigt` : d.early ? `: schon am ${d.early} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : ''}{d.moved ? `, verschoben von ${d.moved}` : ''}{d.outside ? `, ${outsideText(d.outside)}` : ''}">
-								<span class="dl">{d.label}</span>
-								<span class="dm" aria-hidden="true">{#if d.kind || d.early}<Check class="size-4" strokeWidth={3} />{:else}{d.date}{/if}{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}</span>
-							</button>
-						</li>
-					{/each}
-				</ol>
+				<WeekStrip {days} ariaLabel="Trainingstage dieser Woche" onpick={(i) => (dayOpen = i)} label={dayName} />
 				<!-- Legende der Tageskreise (Prüfung C7) nur in der ersten Woche mit Einheiten; danach kennt man die Zeichen (S29).
 				     Screenreader hören es ohnehin am Tag. -->
 				{#if !usedBefore && days.some((d) => d.planned || d.kind)}
@@ -944,7 +946,8 @@
 						<!-- leerer grauer Ring erst, wenn er etwas zeigt: ein Wert dieser Woche oder die Serie in der Mitte (S29) -->
 						{#if rings.kraft || rings.ausdauer || streak || pausedTo}<WeekRings {rings} {streak} paused={!!pausedTo} {show} />{/if}
 						<div class="wlegend">
-							<p class="wline" data-testid="week-line">{#each wline as part, i (i)}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : 'kraft'}>{part}</span>{#if i < wline.length - 1}<span class="sr-only">{' · '}</span>{/if}{/each}</p>
+							<p class="wline" data-testid="week-line">{#each wline as part, i (i)}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : 'kraft'}><span class="num">{part}</span>{#if part.startsWith('Ausdauer') && week?.extra > 0}<InfoButton small kind="info" title="zügig zählt doppelt" controls="brisk-bubble" bind:open={briskOpen} />{/if}</span>{#if i < wline.length - 1}<span class="sr-only">{' · '}</span>{/if}{/each}</p>
+							{#if briskOpen && week?.extra > 0}<div class="tl-bubble" id="brisk-bubble"><b class="tl-bubble-title">Was zählt doppelt?</b>Zügige Ausdauer-Minuten zählen fürs Soll doppelt. Welche das waren, steht im Verlauf.</div>{/if}
 							{#if wstatus}<p class="wstat" data-testid="week-status">{wstatus}</p>{/if}
 						</div>
 					</div>
@@ -1122,9 +1125,6 @@
 	/* Die ganze Karte ist der Link zur Auswertung (gestreckter Link über den Titel, V12 b) */
 	/* Trefferfläche des Links selbst ≥ 44 px, ohne die Kopfzeile zu vergrößern */
 	.wlink { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -12px 0; color: inherit; text-decoration: none; }
-	/* Tage als Knöpfe (L-S01): 44 px breit bei 360 px nicht möglich ohne Lücke, deshalb ganze Spalte als Fläche */
-	.dbtn { width: 100%; min-height: 56px; display: grid; gap: 6px; justify-items: center; align-content: center; padding: 2px 0; border: 0; background: transparent; color: inherit; font: inherit; }
-	.days li[data-early] .dm { background: transparent; border: 2px solid var(--success-ink); color: var(--success-ink); }
 	.hints { display: grid; gap: 8px; margin-top: 12px; }
 	.hintrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--foreground); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 	.hintrow.col { display: grid; cursor: default; }
@@ -1133,36 +1133,20 @@
 	.late .tl-textbtn { display: inline-flex; min-height: 44px; align-items: center; }
 	:global(.whead > [data-slot='card-title']) { min-width: max-content; white-space: nowrap; }
 	:global(.wchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
-	/* Tage sind Knöpfe zum Tag-Sheet (L-S01): ohne Lücke und etwas in den Kartenrand, damit jeder auch bei 360 px ≥ 44 px breit ist */
-	.days { list-style: none; margin: 0 calc(-1 * min(12px, var(--card-pad))); padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; text-align: center; }
-	.days li { display: grid; gap: 6px; justify-items: center; }
+	/* Tage bis in den Kartenrand, damit jede Spalte auch bei 360 px ≥ 44 px breit ist (Knopf je Tag, L-S01) */
+	:global([data-slot='card'].week ol.days) { margin: 0 calc(-1 * min(12px, var(--card-pad))); }
 	.dlegend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: -4px 0 0; font-size: var(--fs-xs); color: var(--muted-foreground); }
 	.lg { display: inline-flex; align-items: center; gap: 5px; }
 	.lg::before { content: ''; width: 10px; height: 10px; border-radius: 50%; border: 2px dashed var(--primary); box-sizing: border-box; }
 	.lg[data-lg='ausdauer']::before { border-color: var(--info); }
 	.lg[data-lg='done']::before { border-style: solid; border-color: var(--primary); background: var(--primary-soft); }
-	.dl { font-size: var(--fs-xs); font-weight: 600; color: var(--mute); }
-	.dm { position: relative; width: var(--day-size); height: var(--day-size); border-radius: 50%; display: grid; place-items: center; font: 600 var(--fs-md) var(--font-sans); border: 2px solid transparent; background: var(--soft); }
-	.days li[data-planned='kraft'] .dm, .days li[data-planned='ausdauer'] .dm { border-style: dashed; background: transparent; }
-	.days li[data-planned='kraft'] .dm { border-color: var(--primary); }
-	.days li[data-planned='ausdauer'] .dm { border-color: var(--info); }
-	/* vor der Kontoerstellung: neutral, nichts wirkt verpasst (Einfach 3.1) */
-	.days li[data-before] .dm { background: transparent; color: var(--mute); }
-	/* Heute: ungeplant mit Rand in --ink; ein heute geplanter Tag behält Farbe und Strich seiner Art (Legende, Prüfung
-	   14. 12. 2026, S3) und wird über die fette Beschriftung als „heute“ erkennbar */
-	.days li.today:not([data-planned='kraft'], [data-planned='ausdauer']) .dm { border-color: var(--ink); }
-	.days li.today .dl { color: var(--ink); font-weight: 800; }
-	/* Erledigt = getönt mit Häkchen, nicht gefüllt (Verschlanken N7): Kraft --primary, Ausdauer --info */
-	/* durchgezogen, auch wenn der Tag geplant war (sonst bliebe der gestrichelte Rand von data-planned) */
-	.days li[data-kind='kraft'] .dm { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); border-style: solid; }
-	.days li[data-kind='ausdauer'] .dm { background: var(--info-soft); color: var(--info-ink); border-color: var(--info); border-style: solid; }
 	.wline { margin: 0; font-size: var(--fs-base); line-height: 1.4; color: var(--foreground); }
 	/* Ringe (Variante C): Werte auf zwei Zeilen in der Ringfarbe, darunter der Satz */
 	.wrings { display: flex; align-items: center; gap: 12px; }
 	.wlegend { flex: 1; min-width: 0; display: grid; gap: 3px; }
 	.wrings .wline { display: grid; gap: 2px; font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
 	.wrings .wline [data-part='kraft'] { color: var(--primary-ink); }
-	.wrings .wline [data-part='zone2'] { color: var(--info-ink); }
+	.wrings .wline [data-part='zone2'] { display: flex; align-items: center; gap: 6px; color: var(--info-ink); }
 	.wstat { margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); }
 	.ctx { flex: 1; display: grid; gap: 2px; min-width: 0; }
 	.ctx b { font-size: var(--fs-base); }
