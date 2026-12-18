@@ -28,9 +28,12 @@ test('Verlauf: Karte „Deine Zahlen“ mit Schnitt, Monaten, Vergleich und „M
 
 	// Start: Woche geschafft (Mo 14., Mi 16.) – zwei Zeilen mit Icon, keine Serie mehr in der Ringmitte
 	const status = page.getByTestId('week-status');
-	await expect(status.locator('li')).toHaveCount(2);
-	await expect(status.locator('li').first()).toHaveText('Woche geschafft');
-	await expect(status.locator('li').nth(1)).toHaveText(/^\d+\sWochen in Folge$/);
+	// erste Zeile: Trainersatz der Woche (WK4, ohne Schlusspunkt); die Serie als zweite Zeile, außer der Satz nennt sie schon
+	await expect(status.locator('li').first()).toHaveText(/^(Woche geschafft|Soll erfüllt)/);
+	await expect(status.locator('li').first()).toHaveAttribute('data-icon', 'done');
+	const rows = await status.locator('li').count();
+	if (rows === 2) await expect(status.locator('li').nth(1)).toHaveText(/^\d+\sWochen? in Folge$/);
+	else await expect(status.locator('li').first()).toContainText('Wochen');
 	await expect(page.locator('.week .streak')).toHaveCount(0);
 	const row = page.getByTestId('month-row-start');
 	await expect(row).toContainText('5\u00a0Einheiten im Dezember');
@@ -82,7 +85,7 @@ test('Abschluss: „n. Einheit im Monat“ mit Vergleich zum Vormonat', async ({
 	await logSet(page);
 	await endTraining(page);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
-	await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+	await page.locator('main.done h1').waitFor(); // mit Feier steht dort ein Trainersatz (Countdown-Paket)
 	const month = new Date().toLocaleDateString('de-AT', { month: 'long', timeZone: 'Europe/Vienna' });
 	await expect(page.getByTestId('month-line')).toContainText(`1. Einheit im ${month}`);
 });
