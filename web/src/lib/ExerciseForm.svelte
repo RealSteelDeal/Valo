@@ -3,10 +3,10 @@
 	// Eigene Übung anlegen oder ändern (im Picker oder auf /plan/uebungen). Speichern nur online.
 	import OkText from './OkText.svelte';
 	import { onMount } from 'svelte';
-	import { KIND_LABELS, TRACKING, KRAFT_PATTERNS, PATTERN_STRESS, emptyExerciseForm, exerciseToForm, validateExercise, saveExercise, shoulderWarning, stressWarning, patternFromMuscle } from './exercises.js';
+	import { KIND_LABELS, TRACKING, KRAFT_PATTERNS, PATTERN_STRESS, emptyExerciseForm, exerciseToForm, validateExercise, saveExercise, shoulderWarning, stressWarning, patternFromMuscle, patternLabel, trackingLabel } from './exercises.js';
 	import { tick } from 'svelte';
 	import InfoButton from './InfoButton.svelte';
-	import { MUSCLES, muscleLabel } from './muscles.js';
+	import { MUSCLES, MUSCLE_GROUPS, muscleLabel } from './muscles.js';
 	import { coach, STRESS_TAGS } from './coach.js';
 	import { GEAR } from './gear.js';
 	// Reihenfolge der Pflichtfelder für den Sprung zum ersten Fehler (L-S10)
@@ -16,6 +16,9 @@
 	import Chip from '$lib/Chip.svelte';
 	import ChoiceCard from '$lib/ChoiceCard.svelte';
 	import Message from '$lib/Message.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
+	import ExerciseThumb from '$lib/ExerciseThumb.svelte';
+	import { EX_SECTIONS } from './exerciseSections.js';
 
 	let { exercise = null, name = '', kind = 'kraft', onsaved, oncancel } = $props();
 
@@ -43,12 +46,68 @@
 	let patternOwn = $state(!!exercise?.pattern);
 	let moveOpen = $state(false);
 	let stressOpen = $state(false);
-	const missing = $derived(tried ? Object.keys(err).length : 0);
+	const missing = $derived(!tried ? 0 : exercise || step === STEPS ? Object.keys(err).length : stepErr.length);
 	function prefillPattern() {
 		if (patternOwn || form.kind !== 'kraft') return;
 		const p = patternFromMuscle(form.primary || form.muscles[0]);
 		if (p && p !== form.pattern) applyPattern(p);
 		else if (!p) form.pattern = '';
+	}
+
+	// „Neue Übung“ in drei Schritten (Wahl Lukas 18. 12. 2026, Variante B): 1 Name und Art, 2 Muskelgruppe,
+	// 3 Gerät; Bewegung, Erfassung, Belastung, Hinweis und Ausführung vorbelegt unter „Genauer einstellen“.
+	// Bearbeiten bleibt eine Seite mit allen Feldern.
+	const STEPS = 3;
+	const STEP_FIELDS = [['name', 'kind'], ['muscles'], ['primary', 'pattern', 'tracking', 'gear', 'hint', 'steps']];
+	const MORE_FIELDS = ['primary', 'pattern', 'tracking', 'hint', 'steps'];
+	let step = $state(1);
+	let moreOpen = $state(false);
+	let trackingOwn = $state(!!exercise);
+	const repOf = Object.fromEntries(EX_SECTIONS.map((x) => [x.key, x.rep]));
+	// Gewählte Muskelgruppe: aus dem ersten Muskel (Rumpf und Rücken teilen „unterer Rücken“; dann gilt die Wahl)
+	let group = $state(MUSCLE_GROUPS.find((g) => g.muscles.includes(form.muscles[0]))?.key || '');
+	const groupDef = $derived(MUSCLE_GROUPS.find((g) => g.key === group));
+	const parts = $derived(groupDef && groupDef.muscles.length > 1 ? groupDef.muscles : []);
+	function pickGroup(k) {
+		group = k;
+		const g = MUSCLE_GROUPS.find((x) => x.key === k);
+		form.muscles = g.muscles.length === 1 ? [...g.muscles] : [];
+		form.primary = form.muscles[0] || '';
+		prefillPattern();
+	}
+	const moreTeaser = $derived([
+		form.kind === 'kraft' ? patternLabel(form.pattern) || 'Bewegung offen' : '',
+		form.kind !== 'cardio' ? trackingLabel(form.tracking) : '',
+		form.stress.length ? `${form.stress.length} Belastung${form.stress.length === 1 ? '' : 'en'}` : ''
+	].filter(Boolean).join(' · '));
+	const moreFlags = $derived(tried && MORE_FIELDS.some((k) => err[k]) ? [{ text: 'Angabe fehlt', tone: 'error' }] : []);
+	const stepErr = $derived(STEP_FIELDS[step - 1].filter((k) => err[k]));
+	async function next() {
+		if (stepErr.length) {
+			tried = true;
+			await jumpToError(stepErr);
+			return;
+		}
+		tried = false;
+		step++;
+		await tick();
+		root?.scrollIntoView({ block: 'start' });
+	}
+	async function prev() {
+		tried = false;
+		step--;
+		await tick();
+		root?.scrollIntoView({ block: 'start' });
+	}
+	async function jumpToError(keys) {
+		// L-S10: zum ersten fehlenden Feld scrollen und es fokussieren; im Fuß steht, wie viele Angaben fehlen
+		const first = ORDER.find((k) => keys.includes(k));
+		if (MORE_FIELDS.includes(first)) moreOpen = true;
+		await tick();
+		const el = root?.querySelector(`[data-field="${first}"]`);
+		const target = el?.matches('input, textarea') ? el : el?.querySelector('input, textarea, [role=radio][tabindex="0"], [role=radio], button');
+		el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		target?.focus({ preventScroll: true });
 	}
 
 	function setKind(k) {
@@ -82,20 +141,34 @@
 		const cur = form.gear || [];
 		const next = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k];
 		form.gear = next.length ? next : null;
+		autoTracking();
 	}
-	const noGear = () => (form.gear = Array.isArray(form.gear) && !form.gear.length ? null : []);
+	function noGear() {
+		form.gear = Array.isArray(form.gear) && !form.gear.length ? null : [];
+		autoTracking();
+	}
+	// Erfassung folgt dem Gerät, bis man sie selbst wählt (G): ohne Gerät „Nur Wiederholungen“, sonst „Gewicht × Wdh“
+	function autoTracking() {
+		if (trackingOwn || form.kind !== 'kraft') return;
+		form.tracking = Array.isArray(form.gear) && !form.gear.length ? 'bodyweight' : 'weight_reps';
+	}
+	function setTracking(t) {
+		trackingOwn = true;
+		form.tracking = t;
+	}
 
 	async function save() {
 		tried = true;
 		msg = '';
-		if (Object.keys(err).length) {
-			// L-S10: zum ersten fehlenden Feld scrollen und es fokussieren; im Fuß steht, wie viele Angaben fehlen
+		const keys = Object.keys(err);
+		if (keys.length) {
+			// Fehlt im Schritt-Ablauf etwas aus einem früheren Schritt, dorthin zurück
+			if (!exercise) {
+				const at = STEP_FIELDS.findIndex((f) => f.some((k) => err[k]));
+				if (at >= 0 && at + 1 !== step) step = at + 1;
+			}
 			await tick();
-			const first = ORDER.find((k) => err[k]);
-			const el = root?.querySelector(`[data-field="${first}"]`);
-			const target = el?.matches('input, textarea') ? el : el?.querySelector('input, textarea, [role=radio][tabindex="0"], [role=radio], button');
-			el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-			target?.focus({ preventScroll: true });
+			await jumpToError(keys);
 			return;
 		}
 		if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -113,30 +186,35 @@
 	}
 </script>
 
-<div class="xform" bind:this={root}>
-	<label class="field" data-field="name">Name (Pflicht)
+{#snippet nameField()}
+	<label class="field" data-field="name">Name{exercise ? ' (Pflicht)' : ''}
 		<input bind:value={form.name} maxlength="60" autocomplete="off" enterkeyhint="done" aria-invalid={!!show('name')} placeholder="z. B. Plank seitlich" />
 		{#if show('name')}<small class="perr">{show('name')}</small>{/if}
 	</label>
+{/snippet}
+{#snippet warnBox()}
 	{#if warnings.length}
 		<Message class="warn" kind="warning" box role="status">{#each warnings as w (w)}<p>{w}</p>{/each}</Message>
 	{/if}
-
+{/snippet}
+{#snippet kindField()}
 	<div class="field" data-field="kind">
-		<span id="xf-kind">Art (Pflicht)</span>
+		<span id="xf-kind">Art{exercise ? ' (Pflicht)' : ''}</span>
 		<Segment options={KINDS} value={form.kind} labelledby="xf-kind" size="sm" onchange={(k) => setKind(k)} />
 	</div>
-
+{/snippet}
+{#snippet musclesField()}
 	<div class="field" data-field="muscles">
-		<span id="xf-muscles">Muskelgruppen{form.kind === 'kraft' ? ' (Pflicht)' : ' (optional)'}</span>
+		<span id="xf-muscles">{exercise ? `Muskelgruppen${form.kind === 'kraft' ? ' (Pflicht)' : ' (optional)'}` : 'Weitere Muskeln'}</span>
 		<div class="mchips" role="group" aria-labelledby="xf-muscles">
 			{#each MUSCLES as m (m.key)}
 				<Chip class="mchip" check pressed={form.muscles.includes(m.key)} onclick={() => toggleMuscle(m.key)}>{m.label}</Chip>
 			{/each}
 		</div>
-		{#if show('muscles')}<small class="perr">{show('muscles')}</small>{/if}
+		{#if exercise && show('muscles')}<small class="perr">{show('muscles')}</small>{/if}
 	</div>
-
+{/snippet}
+{#snippet primaryField()}
 	{#if showPrimary}
 		<div class="field" data-field="primary">
 			<span id="xf-primary">Hauptmuskel</span>
@@ -149,7 +227,8 @@
 			{#if show('primary')}<small class="perr">{show('primary')}</small>{/if}
 		</div>
 	{/if}
-
+{/snippet}
+{#snippet patternField()}
 	{#if form.kind === 'kraft'}
 		<div class="field" data-field="pattern">
 			<span class="lblrow"><span id="xf-pattern">Bewegung (Pflicht)</span><InfoButton small kind="info" title="Bewegung" controls="xf-move" bind:open={moveOpen} /></span>
@@ -162,18 +241,20 @@
 			{#if show('pattern')}<small class="perr">{show('pattern')}</small>{/if}
 		</div>
 	{/if}
-
+{/snippet}
+{#snippet trackingField()}
 	{#if form.kind !== 'cardio'}
 		<div class="field" data-field="tracking">
 			<span id="xf-track">Erfassung</span>
 			<div class="tcards" role="radiogroup" use:radioGroup aria-labelledby="xf-track">
 				{#each TRACKING as t (t.key)}
-					<ChoiceCard class="tcard" title={t.label} hint={t.hint} checked={form.tracking === t.key} onclick={() => (form.tracking = t.key)} />
+					<ChoiceCard class="tcard" title={t.label} hint={t.hint} checked={form.tracking === t.key} onclick={() => setTracking(t.key)} />
 				{/each}
 			</div>
 		</div>
 	{/if}
-
+{/snippet}
+{#snippet stressField()}
 	<div class="field">
 		<span class="lblrow"><span id="xf-stress">Besondere Belastung (optional)</span><InfoButton small kind="info" title="Besondere Belastung" controls="xf-stress-why" bind:open={stressOpen} /></span>
 		{#if stressOpen}<div class="tl-bubble" id="xf-stress-why"><b class="tl-bubble-title">Besondere Belastung</b>Damit erkennt die App Übungen, die zu deinen Einschränkungen passen müssen.{#each STRESS_TAGS.filter((x) => x.why) as x (x.key)}<p class="why">„{x.plain || x.label}“: {x.why}</p>{/each}</div>{/if}
@@ -183,11 +264,14 @@
 			{/each}
 		</div>
 	</div>
-
+{/snippet}
+{#snippet gearField()}
 	{#if form.kind !== 'cardio'}
 		<div class="field" data-field="gear">
-			<span id="xf-gear">Gerät (optional)</span>
-			<small class="help">alles Gewählte ist nötig; ohne Angabe gilt die Übung überall als machbar</small>
+			{#if exercise}
+				<span id="xf-gear">Gerät (optional)</span>
+				<small class="help">alles Gewählte ist nötig; ohne Angabe gilt die Übung überall als machbar</small>
+			{/if}
 			<div class="mchips" role="group" aria-labelledby="xf-gear">
 				<Chip class="mchip" check pressed={Array.isArray(form.gear) && !form.gear.length} onclick={noGear}>Ohne Gerät</Chip>
 				{#each GEAR as g (g.key)}
@@ -197,7 +281,8 @@
 			{#if show('gear')}<small class="perr">{show('gear')}</small>{/if}
 		</div>
 	{/if}
-
+{/snippet}
+{#snippet textFields()}
 	<label class="field" data-field="hint">Hinweis (optional)
 		<input bind:value={form.hint} maxlength="300" autocomplete="off" placeholder="z. B. Sitz auf Stufe 4" aria-invalid={!!show('hint')} />
 		{#if show('hint')}<small class="perr">{show('hint')}</small>{/if}
@@ -206,16 +291,80 @@
 		<textarea rows="3" bind:value={form.steps} aria-invalid={!!show('steps')}></textarea>
 		{#if show('steps')}<small class="perr">{show('steps')}</small>{/if}
 	</label>
+{/snippet}
+
+<div class="xform" bind:this={root}>
+	{#if exercise}
+		{@render nameField()}
+		{@render warnBox()}
+		{@render kindField()}
+		{@render musclesField()}
+		{@render primaryField()}
+		{@render patternField()}
+		{@render trackingField()}
+		{@render stressField()}
+		{@render gearField()}
+		{@render textFields()}
+	{:else}
+		<div class="prog" aria-hidden="true">{#each { length: STEPS } as _, i (i)}<i class:on={i < step}></i>{/each}</div>
+		<p class="stepno">Schritt {step} von {STEPS}</p>
+		{#if step === 1}
+			<h3 class="q">Wie heißt die Übung?</h3>
+			{@render nameField()}
+			{@render warnBox()}
+			{@render kindField()}
+		{:else if step === 2}
+			<h3 class="q" id="xf-group">Welche Muskelgruppe?{form.kind === 'kraft' ? '' : ' (optional)'}</h3>
+			<div class="groups" role="radiogroup" aria-labelledby="xf-group" data-field="muscles" use:radioGroup={{ follow: false }}>
+				{#each MUSCLE_GROUPS as g (g.key)}
+					<button type="button" role="radio" aria-checked={group === g.key} class="gtile" onclick={() => pickGroup(g.key)}>
+						<ExerciseThumb ex={{ key: repOf[g.key] }} />
+						<span>{g.label}</span>
+					</button>
+				{/each}
+			</div>
+			{#if parts.length}
+				<div class="field">
+					<span id="xf-parts">Welcher Teil?</span>
+					<div class="mchips" role="group" aria-labelledby="xf-parts">
+						{#each parts as m (m)}
+							<Chip class="mchip" check pressed={form.muscles.includes(m)} onclick={() => toggleMuscle(m)}>{muscleLabel(m)}</Chip>
+						{/each}
+					</div>
+				</div>
+			{/if}
+			{#if show('muscles')}<small class="perr">{form.kind === 'kraft' && !group ? 'Muskelgruppe wählen' : show('muscles')}</small>{/if}
+		{:else}
+			<h3 class="q" id="xf-gear">{form.kind === 'cardio' ? 'Fast fertig' : 'Womit? (optional)'}</h3>
+			{@render gearField()}
+			{@render warnBox()}
+			<Disclosure variant="teaser" title="Genauer einstellen" teaser={moreTeaser} flags={moreFlags} bind:open={moreOpen} class="more">
+				<div class="moreinner">
+					{@render patternField()}
+					{@render trackingField()}
+					{@render stressField()}
+					{@render musclesField()}
+					{@render primaryField()}
+					{@render textFields()}
+				</div>
+			</Disclosure>
+		{/if}
+	{/if}
 
 	{#if msg}<p class="msg" role="alert"><OkText text={msg} /></p>{/if}
 	<div class="acts">
-		{#if missing || oncancel}
+		{#if missing || oncancel || (!exercise && step > 1)}
 			<p class="actline">
 				{#if missing}<span class="miss" role="alert">{missing === 1 ? '1 Angabe fehlt' : `${missing} Angaben fehlen`}</span>{/if}
-				{#if oncancel}<button type="button" class="tl-textbtn cancel" onclick={() => oncancel()}>Abbrechen</button>{/if}
+				{#if !exercise && step > 1}<button type="button" class="tl-textbtn cancel" onclick={prev}>Zurück</button>
+				{:else if oncancel}<button type="button" class="tl-textbtn cancel" onclick={() => oncancel()}>Abbrechen</button>{/if}
 			</p>
 		{/if}
-		<button type="button" class="primary" disabled={saving} onclick={save}>{saving ? 'Speichert …' : exercise ? 'Speichern' : 'Anlegen'}</button>
+		{#if !exercise && step < STEPS}
+			<button type="button" class="primary" onclick={next}>Weiter</button>
+		{:else}
+			<button type="button" class="primary" disabled={saving} onclick={save}>{saving ? 'Speichert …' : exercise ? 'Speichern' : 'Anlegen'}</button>
+		{/if}
 	</div>
 </div>
 
@@ -245,5 +394,14 @@
 	.miss { color: var(--destructive-ink); font-weight: 600; }
 	.cancel { margin-left: auto; min-height: 44px; }
 	.lblrow { display: flex; align-items: center; gap: 2px; }
+	.prog { display: flex; gap: 6px; }
+	.prog i { flex: 1; height: 4px; border-radius: var(--radius-control); background: var(--line); }
+	.prog i.on { background: var(--primary); }
+	.stepno { margin: -6px 0 -10px; font-size: var(--fs-md); color: var(--mute); }
+	.q { margin: 0; font-size: var(--fs-xl); font-weight: 700; }
+	.groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+	.gtile { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 108px; padding: 8px 4px; border: 1px solid var(--control-border); border-radius: var(--card-radius); background: var(--card); font-size: var(--fs-md); font-weight: 600; text-align: center; line-height: 1.2; }
+	.gtile[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+	.moreinner { display: grid; gap: 14px; padding-top: 8px; }
 	.why { margin: 6px 0 0; font-weight: 400; }
 </style>

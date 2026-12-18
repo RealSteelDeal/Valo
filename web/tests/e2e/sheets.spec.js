@@ -180,8 +180,16 @@ test.describe('Hauptaktion fest unten', () => {
 
 			await login(page);
 			await page.goto('/plan/uebungen');
-			await page.getByRole('button', { name: 'Neue Übung' }).click();
-			await inView(sheet(page, 'Neue Übung'), 'Anlegen');
+			await page.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click();
+			const nx = sheet(page, 'Neue Übung');
+			await inView(nx, 'Weiter');
+			await nx.getByLabel('Name').fill('Testübung');
+			await nx.getByRole('button', { name: 'Weiter' }).click();
+			await nx.getByRole('radiogroup', { name: 'Welche Muskelgruppe?' }).getByRole('radio', { name: 'Brust' }).click();
+			await inView(nx, 'Weiter');
+			await nx.getByRole('button', { name: 'Weiter' }).click();
+			await nx.locator('summary', { hasText: 'Genauer einstellen' }).click(); // Schritt 3 aufgeklappt ist der längste Inhalt
+			await inView(nx, 'Anlegen');
 		});
 	}
 });

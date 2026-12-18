@@ -165,10 +165,11 @@
 					{#if s.key === 'eigene'}
 						{#each s.items as e (e.id)}
 							{@const used = usedIn(e.key)}
+							{@const fl = flagOf(e)}
 							<li class="orow" in:listIn out:listOut animate:listFlip>
-								<button class="row" onclick={() => (help = e)} aria-label="{e.name}: Anleitung">
+								<button class="row" onclick={() => (help = e)} aria-label="{e.name}: Anleitung{fl ? ` – ${fl.text}` : ''}">
 									<ExerciseThumb ex={e} />
-									<span class="txt"><b>{e.name}</b><small>{gearShortText(e) || 'ohne Gerät'}</small>{#if used.length}<small class="used">In {used.join(', ')}</small>{/if}</span>
+									<span class="txt"><b>{e.name}</b><small>{gearShortText(e) || 'ohne Gerät'}</small>{#if used.length}<small class="used">Wird in {used.join(', ')} verwendet – bleibt dort, bis du sie tauschst.</small>{/if}{@render flagLine(e)}</span>
 								</button>
 								<button class="ib" aria-label="{e.name} bearbeiten" onclick={() => (editing = { exercise: e })}><Pencil aria-hidden="true" /></button>
 								<button class="ib del" aria-label="{e.name} löschen" onclick={() => remove(e)}><Trash aria-hidden="true" /></button>

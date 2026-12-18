@@ -7,10 +7,23 @@
 	let { ex, size = 'md', class: cls = '' } = $props();
 	const frame = $derived(mediaOf(ex?.key)?.item.frames[0] || null);
 	const Icon = $derived(patternIcon(ex));
+	// Erst laden, wenn die Zeile in die Nähe des Bildschirms kommt (CLAUDE.md: Bilder nicht vorab laden; 132 Zeilen)
+	let seen = $state(typeof IntersectionObserver === 'undefined');
+	function lazy(node) {
+		if (seen) return;
+		const io = new IntersectionObserver((list) => {
+			if (list.some((x) => x.isIntersecting)) {
+				seen = true;
+				io.disconnect();
+			}
+		}, { rootMargin: '200px 0px' });
+		io.observe(node);
+		return { destroy: () => io.disconnect() };
+	}
 </script>
 
-<span class="tl-thumb tl-thumb--{size} {cls}" aria-hidden="true">
-	{#if !frame}<Icon class="ph" />{:else}<span class="img" style:--src="url('{mediaUrl(frame)}')"></span>{/if}
+<span class="tl-thumb tl-thumb--{size} {cls}" aria-hidden="true" use:lazy>
+	{#if !frame}<Icon class="ph" />{:else if seen}<span class="img" style:--src="url('{mediaUrl(frame)}')"></span>{/if}
 </span>
 
 <style>

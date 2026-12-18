@@ -93,8 +93,8 @@ for (const width of [390, 360]) {
 		await mockApi(page);
 		await login(page);
 		await page.goto('/plan/uebungen');
-		await page.getByLabel('Übung im Katalog suchen').fill('crosstrainer, rad');
-		await page.getByRole('button', { name: /^Crosstrainer.*: Hilfe/ }).first().click();
+		await page.getByLabel('Übung suchen').fill('crosstrainer, rad');
+		await page.getByRole('button', { name: /^Crosstrainer.*: Anleitung/ }).first().click();
 		const sheet = page.getByRole('dialog', { name: /Crosstrainer/ });
 		await still(sheet);
 		await expect(sheet.locator('.stage').locator(SHOWN)).toBeVisible();
