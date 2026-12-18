@@ -47,6 +47,9 @@ for (const p of SEL.photos) {
 	console.log(`${p.key}: ${Math.round(buf.length / 1024)} kB`);
 }
 writeFileSync(join(OUT, 'LICENSES.md'), lines.join('\n') + '\n');
+// app.html lädt das Anmeldefoto früh (LCP): Adresse mit Prüfsumme nachziehen
+const APP = join(root, 'src/app.html');
+writeFileSync(APP, readFileSync(APP, 'utf8').replace(/\/fotos\/login\.webp\?v=[0-9a-f]+/, out.login.src));
 const HEAD = `// Erzeugt von scripts/stockphotos.mjs aus scripts/stockphotos/selection.json – nicht von Hand ändern.\n`;
 writeFileSync(DATA, HEAD + `export const PHOTOS = ${JSON.stringify(out, null, '\t')};\n`);
 writeFileSync(

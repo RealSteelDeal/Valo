@@ -97,3 +97,9 @@ test('Datenschutz: zu jedem Foto nach Geschlecht lädt die App dasselbe Foto der
 	assert.deepEqual(siblingSrcs(placePhoto('login')), []);
 	assert.deepEqual(siblingSrcs(null), []);
 });
+
+test('Anmeldefoto: app.html lädt genau die aktuelle Datei früh (LCP), sonst lädt der Browser sie doppelt', () => {
+	const html = readFileSync(join(root, 'src/app.html'), 'utf8');
+	const urls = [...html.matchAll(/'(\/fotos\/[^']+)'/g)].map((m) => m[1]);
+	assert.deepEqual(urls, [PHOTOS.login.src]);
+});
