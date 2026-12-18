@@ -84,7 +84,7 @@ for (const width of [1040, 1280]) {
 		await logSet(page);
 		await endTraining(page);
 		await page.getByRole('button', { name: 'Einheit speichern' }).click();
-		await page.getByRole('heading', { name: 'Einheit gespeichert' }).waitFor();
+		await page.locator('main.done h1').waitFor(); // mit Feier steht dort ein Trainersatz
 		const cols = page.locator('main.done > .tl-cols > .tl-col');
 		await expect(cols).toHaveCount(2);
 		const [a, b] = [await cols.nth(0).boundingBox(), await cols.nth(1).boundingBox()];

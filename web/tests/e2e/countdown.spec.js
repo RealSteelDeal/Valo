@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, chooseAct, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, chooseAct, endTraining, skipBlock } from '../helpers/mock-api.js';
 import { COUNTDOWN, SESSION } from '../../src/lib/voice.js';
 
 // Countdown in Stufen, Hinweise am Ausdauer-Timer, Überzeit mit Frage, Konfetti und Trainer im Abschluss (Lukas 18. 12. 2026)
@@ -12,7 +12,7 @@ async function ausdauer10(page) {
 	await login(page);
 	await startRoutine(page, 'Mittwoch · Ausdauer');
 	for (let i = 0; i < 2; i++) {
-		await page.getByRole('button', { name: 'Weglassen' }).click();
+		await skipBlock(page); // „Weglassen“ steht seit der ruhigen Einheit im ⋯
 		await page.getByRole('button', { name: 'Nächster Schritt' }).click();
 	}
 	await page.getByRole('button', { name: /^Anpassen – Dauer Ausdauer, 45 min$/ }).click();
