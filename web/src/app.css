@@ -499,6 +499,7 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 	.tl-empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 24px 16px; }
 	.tl-empty-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--muted); color: var(--icon); }
 	.tl-empty-icon svg { width: 32px; height: 32px; }
+	.tl-empty-photo { display: block; width: 100%; height: auto; aspect-ratio: 780 / 420; object-fit: cover; border-radius: var(--card-radius); background: var(--muted); margin-bottom: 4px; }
 	.tl-empty-title { margin: 0; font: var(--card-title-weight) var(--card-title-size)/1.2 var(--card-title-font); font-stretch: var(--card-title-stretch); text-transform: var(--card-title-case); letter-spacing: var(--card-title-tracking); color: var(--heading); }
 	.tl-empty-text { margin: 0; color: var(--muted-foreground); font-size: var(--fs-base); line-height: 1.45; max-width: 36ch; }
 	.tl-empty-acts { display: grid; justify-items: center; gap: 8px; margin-top: 4px; }

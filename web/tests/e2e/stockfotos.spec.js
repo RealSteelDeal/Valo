@@ -1,0 +1,57 @@
+import { test, expect, devices } from '@playwright/test';
+import { mockApi, login, presetRoutines, presetNewAccount } from '../helpers/mock-api.js';
+
+// Stockfotos (18. 12. 2026, Konzept docs/konzepte/fotos.md): Anmelden, Willkommen, Heute-Karte (je Art und Geschlecht,
+// wöchentlich wechselnd), Plan (fest je Routinen-Art), Verlauf ohne Einheit; Fotos sind Deko (alt="") und geladen.
+const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
+test.use({ ...iphone12, viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+
+const loaded = (loc) => loc.evaluate((img) => img.complete && img.naturalWidth > 0);
+
+test('Anmelden zeigt ein Foto über dem Formular, ohne Alternativtext', async ({ page }) => {
+	await mockApi(page, {});
+	await page.goto('/');
+	const img = page.locator('img.login-photo');
+	await expect(img).toBeVisible();
+	await expect(img).toHaveAttribute('alt', '');
+	await expect.poll(() => loaded(img)).toBe(true);
+});
+
+test('Heute-Karte: Foto passend zu Art und Geschlecht, Starten bleibt ganz sichtbar', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetNewAccount({ standard: true }) });
+	db.user.profile = { sex: 'f' };
+	await login(page);
+	const card = page.locator('.today-card.has-photo');
+	await expect(card).toBeVisible();
+	const img = card.locator('.hero-photo img');
+	await expect(img).toHaveAttribute('src', /\/fotos\/hero_kraft_f_\d\.webp\?v=/);
+	await expect.poll(() => loaded(img)).toBe(true);
+	const start = card.getByRole('button', { name: /^Starten:/ });
+	await expect(start).toBeInViewport({ ratio: 1 });
+});
+
+test('Plan: festes Foto je Routinen-Art statt Symbol', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	db.user.profile = { sex: 'm' };
+	await login(page);
+	await page.goto('/plan');
+	const kraft = page.locator('.rcard', { hasText: 'Ganzkörper' }).first().locator('img.rphoto');
+	const ausdauer = page.locator('.rcard', { hasText: 'Ausdauer' }).first().locator('img.rphoto');
+	await expect(kraft).toHaveAttribute('src', /\/fotos\/routine_kraft_m\.webp/);
+	await expect(ausdauer).toHaveAttribute('src', /\/fotos\/routine_ausdauer_m\.webp/);
+	await expect(kraft).toHaveAttribute('alt', '');
+	// Das Foto ersetzt das Art-Icon, die Unterzeile nennt die Art
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper' }).first()).toContainText('Kraft · ca.');
+});
+
+test('Verlauf ohne Einheit: Foto statt Symbol; Bildnachweise nennen die Fotos', async ({ page }) => {
+	await mockApi(page, { preset: presetNewAccount({ standard: true }) });
+	await login(page);
+	await page.goto('/verlauf');
+	await expect(page.locator('[data-empty] img.tl-empty-photo')).toBeVisible();
+	await page.goto('/einstellungen/bildnachweise#fotos');
+	const credits = page.getByTestId('photo-credits');
+	await expect(credits.getByRole('listitem').first()).toBeVisible();
+	await expect(credits).toContainText('Foto: Luke Witter');
+	await expect(page.getByRole('link', { name: /Unsplash-Lizenz/ })).toHaveAttribute('href', 'https://unsplash.com/license');
+});

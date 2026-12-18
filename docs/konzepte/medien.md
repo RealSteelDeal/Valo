@@ -6,6 +6,8 @@
 
 Jede Übung zeigt in der Übungshilfe (Hilfe-Sheet in der Einheit, Detailansicht im Picker, Katalog unter „Eigene Übungen“) ein ruhiges Bild der Ausführung: Strichzeichnung, hell und dunkel lesbar, offline nutzbar, ohne Anfragen an fremde Server. Bilder ergänzen die Ausführungstexte, sie ersetzen sie nicht.
 
+**Abgrenzung (18. 12. 2026):** Seit der Festlegung „Stockfotos von echten Menschen beim Training, wo genug Platz ist“ (Konzept [`fotos.md`](fotos.md)) zeigt die App an Anmelden, Willkommen, Heute-Karte, Routinen und leerem Verlauf Fotos von Menschen (Unsplash-Lizenz). Für die Übungshilfe gilt weiter dieses Konzept: Strichzeichnungen, keine Fotos oder Videos realer Personen, weil ein Bild dort die Ausführung zeigen muss.
+
 ## Auswahlregel
 
 1. **Workout Guide** (Strichzeichnungen, meist drei Bilder je Übung) zuerst.

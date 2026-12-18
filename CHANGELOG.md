@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 18. 12. 2026
+
+- **Fotos von Menschen beim Training:** Anmelden, Willkommen, die Heute-Karte auf Start, der Verlauf ohne Einheit und die Routinen im Plan zeigen jetzt Stockfotos von Frauen und Männern beim Training (Unsplash-Lizenz). Die Heute-Karte wählt nach Art (Kraft, Ausdauer) und Geschlecht im Körperprofil und wechselt jede Woche das Foto, die Routinen haben ein festes Foto je Typ. In Studio liegt das Foto hinter der Heute-Karte, in Puls und Klar steht es als Streifen oben. Die Fotos liegen in der App, laden erst beim Ansehen und stehen mit Fotograf auf „Bildnachweise“. Die Regel „Fotos, wo genug Platz ist“ steht in `CLAUDE.md`, im Designkonzept und in `docs/konzepte/fotos.md` ([Protokoll](docs/protokoll/2026-12-18-stockfotos.md)).
+
 ## 17. 12. 2026
 
 - **Kopf der Mails als Bild:** Zeichen und Wortmarke VALO stehen jetzt als ein Bild im Kopf der Mails, in der echten Schrift der Marke. Vorher stand „VALO“ als Text dort, und manche Postfächer setzten es in die Vorschauzeile („Dein Code gilt 3 Minuten. VALO Hallo, …“). Protokoll `docs/protokoll/2026-12-14-mails.md` (Nachtrag 17. 12.).

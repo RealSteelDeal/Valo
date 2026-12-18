@@ -47,6 +47,9 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 - [ ] **Datei-Ausgabe vereinheitlichen:** Fotos „Sichern“ und Datenexport auf `fileOut.js` umstellen (P56-2 hat es angelegt).
 - [x] **Erfolge EF-5:** selbst gewählte Monatsaufgaben. Konzept [`erfolge.md`](docs/konzepte/erfolge.md).
 
+- [x] **Stockfotos von Menschen** (18. 12. 2026, Protokoll `docs/protokoll/2026-12-18-stockfotos.md`): Anmelden, Willkommen, Heute-Karte (wöchentlich, je Art und Geschlecht), Verlauf ohne Einheit, Routinen im Plan. Neue Seiten und Umbauten prüfen die Regel „wo genug Platz ist“ (`pruefkatalog.md` D7).
+- [ ] **Stockfotos am iPhone ansehen:** Heute-Karte in Studio hell/dunkel und Puls/Klar, Ladezeit der Fotos auf schlechtem Netz, Wochenwechsel am Montag.
+
 ## Später bzw. optional
 
 - [ ] **Einheiten aus einer anderen App übernehmen (L-Z17):** erst, wenn Freunde mit Vorgeschichte dazukommen: Einstellungen → „Daten“, Zeile „Aus anderer App übernehmen“ (Strong- oder Hevy-CSV), Vorschau, Übungen zuordnen, Import als nachgetragene Einheiten über die Outbox mit `client_id`, „Import zurücknehmen“ mit Rückfrage.

@@ -1,0 +1,55 @@
+// Stockfotos von Menschen beim Training (Nutzerentscheidung 18. 12. 2026, Konzept docs/konzepte/fotos.md): lädt die in
+// scripts/stockphotos/selection.json gewählten Fotos von images.unsplash.com in fester Größe und als WebP und schreibt
+//   static/fotos/<key>.webp       die Fotos,
+//   static/fotos/LICENSES.md      Nachweis je Foto (Unsplash-Lizenz, Fotograf, Seite),
+//   src/lib/stockPhotos.data.js     Zuordnung Stelle → Datei und Maße (klein, steckt im Erstaufruf),
+//   src/lib/stockPhotos.credits.js  Nachweis und Prüfsumme je Foto (nur Bildnachweise und Tests).
+// Aufruf: node scripts/stockphotos.mjs (Netz nötig). Nie von Hand ändern; tests/unit/stockPhotos.test.js prüft den Stand.
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const SEL = JSON.parse(readFileSync(join(root, 'scripts/stockphotos/selection.json'), 'utf8'));
+const OUT = join(root, 'static/fotos');
+const DATA = join(root, 'src/lib/stockPhotos.data.js');
+const CREDITS = join(root, 'src/lib/stockPhotos.credits.js');
+const QUALITY = { hero: 58, wide: 60, routine: 70 };
+
+const sha = (buf) => createHash('sha256').update(buf).digest('hex');
+export const photoUrl = (p, [w, h]) =>
+	`https://images.unsplash.com/photo-${p.id}?w=${w}&h=${h}&fit=crop&crop=${p.focus === 'top' ? 'top' : 'center'}&fm=webp&q=${QUALITY[p.size]}`;
+
+mkdirSync(OUT, { recursive: true });
+for (const f of readdirSync(OUT)) rmSync(join(OUT, f));
+
+const out = {};
+const credits = {};
+const lines = [
+	'# Fotos – Nachweise',
+	'',
+	`Alle Fotos stammen von Unsplash und stehen unter der ${SEL.license.name} (${SEL.license.url}): frei nutzbar, auch gewerblich, ohne Pflicht zur Nennung. Valo nennt die Fotografinnen und Fotografen trotzdem. Geändert: zugeschnitten, verkleinert, als WebP gespeichert.`,
+	''
+];
+for (const p of SEL.photos) {
+	const [w, h] = SEL.sizes[p.size];
+	const res = await fetch(photoUrl(p, [w, h]));
+	if (!res.ok) throw new Error(`${p.key}: HTTP ${res.status}`);
+	const type = res.headers.get('content-type') || '';
+	if (!type.includes('image/webp')) throw new Error(`${p.key}: kein WebP (${type})`);
+	const buf = Buffer.from(await res.arrayBuffer());
+	writeFileSync(join(OUT, `${p.key}.webp`), buf);
+	const hash = sha(buf);
+	out[p.key] = { src: `/fotos/${p.key}.webp?v=${hash.slice(0, 10)}`, w, h };
+	credits[p.key] = { title: p.title, creator: p.creator, page: p.page, sha256: hash, bytes: buf.length };
+	lines.push(`- \`${p.key}.webp\` – „${p.title}“, Foto: ${p.creator}, ${p.page} · ${SEL.license.name}`);
+	console.log(`${p.key}: ${Math.round(buf.length / 1024)} kB`);
+}
+writeFileSync(join(OUT, 'LICENSES.md'), lines.join('\n') + '\n');
+const HEAD = `// Erzeugt von scripts/stockphotos.mjs aus scripts/stockphotos/selection.json – nicht von Hand ändern.\n`;
+writeFileSync(DATA, HEAD + `export const PHOTOS = ${JSON.stringify(out, null, '\t')};\n`);
+writeFileSync(
+	CREDITS,
+	HEAD + `export const PHOTO_LICENSE = ${JSON.stringify(SEL.license)};\n` + `export const PHOTO_CREDITS = ${JSON.stringify(credits, null, '\t')};\n`
+);

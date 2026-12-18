@@ -1,6 +1,6 @@
 <script>
 	// Bildnachweise der Übungsbilder (CC BY-SA): je Ordner Verwendung, je Bild Urheber, Titel, Quelle (fester Commit),
-	// Vorlage mit früheren Änderungen und Lizenz; unsere Änderungen einmal je Quelle; am Ende die Piktogramme der Cardio-Aktivitäten (eigene Zeichnungen). Anker `m-<ordner>` je Bild, Sprungliste A–Z. Texte in Alltagssprache: technische Angaben (Dateinamen,
+	// Vorlage mit früheren Änderungen und Lizenz; unsere Änderungen einmal je Quelle; am Ende die Piktogramme der Cardio-Aktivitäten (eigene Zeichnungen) und die Stockfotos (Unsplash-Lizenz, 18. 12. 2026). Anker `m-<ordner>` je Bild, Sprungliste A–Z. Texte in Alltagssprache: technische Angaben (Dateinamen,
 	// englische Vermerke der Vorlage) als Zitat gekennzeichnet; „currentColor“ nur in LICENSES.md und den Metadaten.
 	import { goto } from '$app/navigation';
 	import { EXERCISE_NAMES as names } from '$lib/exerciseNames';
@@ -15,6 +15,8 @@
 	import Shapes from '@lucide/svelte/icons/shapes';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import { ACTIVITIES } from '$lib/cardio';
+	import Camera from '@lucide/svelte/icons/camera';
+	import { PHOTO_CREDITS, PHOTO_LICENSE } from '$lib/stockPhotos.credits.js';
 
 	// Namen fest im Code statt aus dem Katalog: Die Seite ist auch ohne Anmeldung erreichbar (über „Über die App“),
 	// dann liefert die API keine Übungen, und ein leerer Katalog darf nicht als Kontodaten im Speicher landen.
@@ -22,8 +24,11 @@
 	const index = creditIndex(creditEntries(names));
 	const gaps = MEDIA_GAPS.map((k) => names[k] || k);
 	const short = (sha) => sha.slice(0, 7);
+	// Ein Eintrag je Foto, auch wenn es an zwei Stellen in zwei Größen liegt (Heute-Karte und Plan)
+	const photos = [...new Map(Object.values(PHOTO_CREDITS).map((p) => [p.page, p])).values()].sort((a, b) => a.creator.localeCompare(b.creator, 'de'));
 	// Die Dateien liegen auch ohne Anmeldung frei am Server (keine technische Sperre, CC BY-SA 4.0 Abschnitt 2(a)(5)(C)).
 	const filesHref = isNative() ? `${SERVER}/media/LICENSES.md` : '/media/LICENSES.md';
+	const photoFilesHref = isNative() ? `${SERVER}/fotos/LICENSES.md` : '/fotos/LICENSES.md';
 
 	function back() {
 		if (history.length > 1) history.back();
@@ -32,13 +37,13 @@
 </script>
 
 <main>
-	<PageHeader title="Bildnachweise" {back} sub="Woher die Übungsbilder stammen und unter welcher Lizenz sie stehen." />
+	<PageHeader title="Bildnachweise" {back} sub="Woher Übungsbilder und Fotos stammen und unter welcher Lizenz sie stehen." />
 
 	<section>
 		<SectionTitle icon={Scale} title="Lizenz" />
 		<div class="card text">
 			<!-- Gegliedert statt Absätze mit 40 Wörtern (UX-Prüfung K33); der Inhalt des Nachweises bleibt vollständig -->
-			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen.</p>
+			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen. Die Fotos von Menschen beim Training haben eine eigene Lizenz, siehe <a href="#fotos">Fotos beim Training</a>.</p>
 			<ul class="facts">
 				<li>Lizenz: <b>Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0</b> (CC BY-SA 4.0). Unter diesen Bedingungen dürfen die Bilder geteilt und bearbeitet werden.</li>
 				<li>Die App selbst steht nicht unter dieser Lizenz.</li>
@@ -121,6 +126,24 @@
 			<a href="https://lucide.dev/license" target="_blank" rel="noopener">Lucide-Lizenz (ISC)<ExternalLink aria-hidden="true" /></a>
 		</div>
 	</section>
+
+	<section id="fotos">
+		<SectionTitle icon={Camera} title="Fotos beim Training" />
+		<div class="card text">
+			<p>Die Fotos von Menschen beim Training (Anmelden, Willkommen, Heute-Karte, Routinen, leerer Verlauf) stammen von Unsplash. Die {PHOTO_LICENSE.name} erlaubt die Nutzung ohne Nennung; die App nennt die Fotografinnen und Fotografen trotzdem. Für die App sind die Fotos zugeschnitten und verkleinert.</p>
+			<a href={PHOTO_LICENSE.url} target="_blank" rel="noopener">{PHOTO_LICENSE.name}<ExternalLink aria-hidden="true" /></a>
+			<a href={photoFilesHref} rel="external" target="_blank">Alle Fotodateien und Nachweise (frei abrufbar)<ExternalLink aria-hidden="true" /></a>
+		</div>
+		<ul class="card sources-list" data-testid="photo-credits">
+			{#each photos as p (p.page)}
+				<li>
+					<b>{p.title}</b>
+					<span>Foto: {p.creator}</span>
+					<a href={p.page} target="_blank" rel="noopener">Foto auf Unsplash<ExternalLink aria-hidden="true" /></a>
+				</li>
+			{/each}
+		</ul>
+	</section>
 </main>
 
 <style>
@@ -134,9 +157,9 @@
 	.links a :global(svg) { display: inline-block; vertical-align: -2px; margin-left: 6px; }
 	a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--info-ink); font-weight: 600; }
 	a :global(svg) { width: 16px; height: 16px; flex: none; }
-	.sources { list-style: none; margin: 0; padding: 4px 14px; display: grid; }
-	.sources li { display: grid; gap: 2px; padding: 10px 0 2px; font-size: var(--fs-base); }
-	.sources li + li { border-top: 1px solid var(--line); }
+	.sources, .sources-list { list-style: none; margin: 0; padding: 4px 14px; display: grid; }
+	.sources li, .sources-list li { display: grid; gap: 2px; padding: 10px 0 2px; font-size: var(--fs-base); }
+	.sources li + li, .sources-list li + li { border-top: 1px solid var(--line); }
 	.muted { color: var(--mute); font-size: var(--fs-md); }
 	.entry { display: grid; gap: 6px; margin-bottom: 10px; scroll-margin-top: 16px; font-size: var(--fs-base); }
 	.entry:target { border-color: var(--ring); }
