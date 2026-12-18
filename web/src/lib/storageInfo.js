@@ -76,6 +76,7 @@ export const STORAGE = [
 	{ key: 'tl-local-notify', store: 'local', scope: 'geraet', purpose: 'Schalter „Mitteilungen“ in der iPhone-App.', until: DEVICE_STAYS },
 	{ key: 'tl-sound', store: 'local', scope: 'geraet', purpose: 'Schalter „Ton“.', until: DEVICE_STAYS },
 	{ key: 'tl-list-view', store: 'local', scope: 'geraet', purpose: 'Wahl „Liste | Kalender“ im Verlauf unter „Einheiten“.', until: DEVICE_STAYS },
+	{ key: 'tl-ex-view', store: 'local', scope: 'geraet', purpose: 'Wahl „Übungen | Muskelgruppen“ unter Plan, Übungen.', until: DEVICE_STAYS },
 	{ key: 'tl-list-routine', store: 'local', scope: 'geraet', purpose: 'Filter nach Routine im Verlauf unter „Einheiten“ (Liste und Kalender).', until: DEVICE_STAYS },
 	{ key: 'tl-sound-warn', store: 'local', scope: 'geraet', purpose: 'Schalter „Vorwarnung“.', until: DEVICE_STAYS },
 	{ key: 'tl-vol-dumbbell', store: 'local', scope: 'geraet', purpose: 'Merkt, dass der Hinweis „Volumen zählt jetzt beide Hanteln.“ im Verlauf schon einmal kam.', until: DEVICE_STAYS },
