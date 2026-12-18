@@ -81,11 +81,18 @@ function ownLabel(ex, own) {
 /** Kurz-Nachweis unter dem Bild: Urheber (Quelle), Vorlage, Lizenz, Änderung; Einzelheiten auf der Nachweis-Seite. */
 export function creditLine(item, frame) {
 	const src = MEDIA_SOURCES[item.src];
+	if (src.local) return ownCreditLine(src);
 	let who = `Bild: ${src.author} (${src.name})`;
 	if (frame?.up) who += `, nach ${src.upstream.name} (${src.upstream.author})`;
 	if (item.ai) who += ', KI-generiert';
 	return [who, 'CC BY-SA 4.0', item.src === 'oea' ? 'unverändert' : 'Farben geändert'].join(' · ');
 }
+
+/**
+ * Eigene Zeichnung der App (Quelle `local`, seit 18. 12. 2026): kein fremder Urheber, KI-erzeugt und nachbearbeitet.
+ * Bewusst ein anderes Wort als „KI-generiert“: das gibt nur die Angabe einer fremden Quelle wieder (Open Exercise Art).
+ */
+const ownCreditLine = (src) => [`Bild: ${src.name}, KI-erzeugt`, src.license, 'nachbearbeitet'].join(' · ');
 
 /**
  * Kurz-Nachweis einer ganzen Bildfolge (L-E36): bleibt beim Abspielen stehen, statt je Bild zu wechseln. Stammen nur
@@ -125,7 +132,8 @@ export function bounceFrame(i, count, dir = 1) {
 export const plainChanges = (text) => String(text ?? '').replace(/\s*\(currentColor[^)]*\)/g, '').replace(/,\s*currentColor\)/g, ')');
 
 /** Welches Bild der Quelle: leer, wenn Bild n auch dort Bild n ist; sonst „Originalbild 2“ bzw. der Dateiname. */
-export function originalOf(frame, index) {
+export function originalOf(frame, index, item) {
+	if (item && MEDIA_SOURCES[item.src]?.local) return '';
 	const m = /^frame-(\d+)$/.exec(frame?.frame || '');
 	if (m) return Number(m[1]) === index + 1 ? '' : `Originalbild ${m[1]}`;
 	return frame?.frame ? `Datei „${frame.frame}“` : '';
@@ -141,6 +149,7 @@ export const upstreamNoteLabel = (src) => (src === 'wg' ? 'Änderungsvermerk der
 export function frameCredit(item, frame) {
 	const src = MEDIA_SOURCES[item.src];
 	const index = Math.max(0, item.frames.indexOf(frame));
+	if (src.local) return { author: src.name, source: 'eigene Zeichnung der App', title: item.title, ai: true, local: true, original: '', url: '', license: src.license, licenseUrl: src.licenseUrl, up: null, style: src.upstream?.author || '', changes: plainChanges(src.changes) };
 	const up = frame?.up && src.upstream ? { file: frame.up.title, url: frame.up.url, name: src.upstream.name, author: src.upstream.author, license: src.upstream.license } : null;
 	return {
 		author: src.author, source: src.name, title: item.title, ai: !!item.ai, original: originalOf(frame, index),

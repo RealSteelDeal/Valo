@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login } from '../helpers/mock-api.js';
+import { loadSeed } from '../helpers/seed.js';
 
 // Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
 const SHOWN = ':is(.layer.on > svg, :scope > svg)';
@@ -134,19 +135,15 @@ test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abr
 	await expect(page).toHaveURL(/\/einstellungen\/bildnachweise$/);
 	await expect(page.getByRole('heading', { name: 'Bildnachweise' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'CC BY-SA 4.0 (Lizenztext)' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/legalcode.de');
-	await expect(page.locator('article.entry')).toHaveCount(123);
+	await expect(page.locator('article.entry')).toHaveCount(129);
 	// Sprungliste A–Z: führt zur ersten Karte des Buchstabens (alphabetisch sortiert)
 	const jump = page.getByRole('navigation', { name: 'Nach Anfangsbuchstabe springen' });
 	await jump.getByRole('link', { name: 'R', exact: true }).click();
 	const first = page.locator('article.entry:target');
 	await expect(first).toBeInViewport();
 	await expect(first.getByRole('heading')).toHaveText(/^R/);
-	const gaps = page.getByText(/Noch ohne Bild/);
-	await expect(gaps).toContainText('Brustpresse am Kabelturm');
-	await expect(gaps).not.toContainText('Brustpresse Maschine');
-	await expect(gaps).toContainText('Turkish Get-up (Kettlebell)');
-	await expect(gaps).toContainText('Superman (Rückenstrecken am Boden)');
-	await expect(gaps).not.toContainText('späteren Schritt');
+	// Seit 18. 12. 2026 keine Lücke mehr: der Satz „Noch ohne Bild“ entfällt
+	await expect(page.getByText(/Noch ohne Bild/)).toHaveCount(0);
 	// Ein Ordner für mehrere Übungen: Verwendung nennt beide
 	await expect(page.locator('#m-eg_rudern').getByRole('heading')).toContainText('Rudern unter dem Tisch');
 	const res = await page.request.get('/media/LICENSES.md');
@@ -155,7 +152,10 @@ test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abr
 });
 
 test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', async ({ page }) => {
-	await mockApi(page);
+	// Seit 18. 12. 2026 hat jede Übung ein Bild: eine globale Übung ohne Eintrag in der Auswahl prüft den Platzhalter
+	const base = loadSeed().exercises.find((e) => e.key === 'dh_ge');
+	const gap = { ...base, id: 'gapex000000001', key: 'zz_gap', name: 'Testdehnung ohne Bild' };
+	await mockApi(page, { preset: { exercises: [gap] } });
 	await login(page);
 	let sheet = await openHelp(page, 'crosstrainer, rad', 'Crosstrainer, Rad oder Laufband, locker');
 	const devicesGroup = sheet.getByRole('radiogroup', { name: 'Gerät im Bild' });
@@ -172,13 +172,13 @@ test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', 
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
 
-	sheet = await openHelp(page, 'gesäß-dehnung', 'Gesäß-Dehnung in Rückenlage');
+	sheet = await openHelp(page, 'testdehnung', 'Testdehnung ohne Bild');
 	await expect(sheet.getByRole('img', { name: 'Noch kein Bild für diese Übung' })).toBeVisible();
 	await expect(sheet.locator('.stage')).toHaveCount(0);
 	await expect(sheet.locator('.credit')).toHaveCount(0);
 });
 
-test('Katalog 3: Everkinetic-Bildfolge, geteilter Ordner mit Hinweis, Lücke mit Platzhalter', async ({ page }) => {
+test('Katalog 3: Everkinetic-Bildfolge, geteilter Ordner mit Hinweis, frühere Lücke mit eigener Zeichnung', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	let sheet = await openHelp(page, 'bizeps-curls (langhantel)', 'Bizeps-Curls (Langhantel)');
@@ -195,9 +195,32 @@ test('Katalog 3: Everkinetic-Bildfolge, geteilter Ordner mit Hinweis, Lücke mit
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
 
-	sheet = await openHelp(page, 'turkish get-up', 'Turkish Get-up (Kettlebell)');
-	await expect(sheet.getByRole('img', { name: 'Noch kein Bild für diese Übung' })).toBeVisible();
-	await expect(sheet.locator('.stage')).toHaveCount(0);
+	// Seit 18. 12. 2026 mit eigener KI-Zeichnung (Band am Türanker, vom Hilfetext gedeckt)
+	sheet = await openHelp(page, 'brustdrücken (band)', 'Brustdrücken (Band)');
+	await expect(sheet.locator('figure.media')).toHaveAttribute('data-media', 'ba_druck');
+	await expect(sheet.locator('.similar')).toHaveCount(0);
+});
+
+test('Eigene KI-Zeichnungen (18. 12. 2026): Bildfolge, Kurz-Nachweis ohne fremden Urheber, Quelle auf der Nachweis-Seite', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	const sheet = await openHelp(page, 'turkish get-up', 'Turkish Get-up (Kettlebell)');
+	await expect(sheet.locator('figure.media')).toHaveAttribute('data-media', 'kt_getup');
+	await expect(sheet.getByRole('img', { name: 'Turkish Get-up (Kettlebell): Strichzeichnung, Ausgangsstellung' }).locator(SHOWN)).toBeVisible();
+	await expect(sheet.locator('.similar')).toHaveText('Zeigt nur Anfang und Ende; dazwischen über den Ellbogen zum Sitzen, Bein durchfädeln, Kniestand.');
+	await expect(sheet.locator('.credit')).toHaveText('Bild: Valo, KI-erzeugt · CC BY-SA 4.0 · nachbearbeitet');
+	await sheet.getByText('Bildnachweis', { exact: true }).click();
+	await expect(sheet.locator('.credits')).toContainText('„Turkish Get-up“: eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0. Vorlage für den Zeichenstil: Everkinetic (Greg Priday)');
+	await expect(sheet.locator('.credits').getByRole('link', { name: 'Quelle' })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
+
+	await page.goto('/einstellungen/bildnachweise');
+	await expect(page.locator('ul.sources')).toContainText('Eigene Zeichnungen der App');
+	await expect(page.locator('#m-eg_superman')).toContainText('Bild 2: „Superman“ (Endstellung), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0');
+	await expect(page.locator('.gaps')).toHaveCount(0);
+	await expect(page.locator('#m-dh_ge')).toContainText('„Gesäß-Dehnung in Rückenlage“ (Einzelbild), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0');
+	await expect(page.locator('#m-eg_trizeps')).toContainText('Bild 2: „Trizepsstrecken an der Tischkante“ (Endstellung), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0');
 });
 
 test('Lücken geschlossen (16. 12. 2026): Brustpresse genau, Rückenstrecker, Beinbeuger-Dehnung und Bauchmaschine ähnlich mit Hinweis', async ({ page }) => {

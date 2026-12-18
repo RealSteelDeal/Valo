@@ -14,13 +14,13 @@ Jede Übung zeigt in der Übungshilfe (Hilfe-Sheet in der Einheit, Detailansicht
 2. Fehlt dort eine genaue Entsprechung oder ist das Bild fachlich falsch bzw. widerspricht dem Schulter-Hinweis der Übung: **Everkinetic**, dann **Open Exercise Art**, dann **wger** (nur Medien mit Lizenz und Autor; ab Teil 2 nicht mehr, siehe dort).
 3. Gibt es nirgends eine genaue Entsprechung, gilt das beste ähnliche Bild in derselben Reihenfolge, mit einem Hinweis unter dem Bild, was abweicht („ähnlich“).
 4. Einzelne Bilder einer Folge, die dem Hinweis der Übung widersprechen (z. B. Stange hinter dem Kopf, ausgehängt, Arm über Kopf, starke Außenrotation am Ende), fallen weg; die übrigen bleiben.
-5. Passt kein Bild, bleibt die Übung eine **Lücke**: neutraler Platzhalter mit dem Symbol ihres Bewegungsmusters (Lucide), keine eigenen Zeichnungen.
+5. Passt kein Bild, bleibt die Übung eine **Lücke**: neutraler Platzhalter mit dem Symbol ihres Bewegungsmusters (Lucide). **Revision 18. 12. 2026:** „keine eigenen Zeichnungen“ gilt nicht mehr; findet sich in keiner freien Quelle etwas Passendes, darf die Lücke mit einer eigenen, mit KI erzeugten und geprüften Zeichnung geschlossen werden (Quelle „Valo“, Abschnitt „Eigene KI-Zeichnungen“). Grund: Lukas wollte die Lücken schließen, keine freie Quelle hatte die Übungen.
 
 Alle Kandidaten wurden frisch von der Quelle geladen, selbst gerendert und sichtgeprüft; eine Gegenprüfung hat vier Kandidaten wieder verworfen (zwei Hochlader bei wger hatten nachweislich fremde Grafiken mit Wasserzeichen hochgeladen, zwei Bilder zeigten die Arme auf bzw. über Schulterhöhe).
 
 **Ergebnis Teil 1:** 38 bisherige Übungen und 6 Cardio-Geräte. Workout Guide 35 Einträge, Everkinetic 2, Open Exercise Art 1, wger 0; ohne Bild 6 (Brustpresse Maschine, Brustpresse am Kabelturm, Rückenstrecker-Maschine, Beinbeuger-Dehnung im Sitzen, Gesäß-Dehnung in Rückenlage, Reverse Fly an der Maschine). Gleiche Bilder liegen nur einmal ab (Aufwärmen = Crosstrainer, Latzug am Kabelturm = Latzug eng). Insgesamt 36 Ordner mit 98 Bildern, rund 1,9 MB.
 
-**Ergebnis Teil 2:** siehe Abschnitt „Teil 2: Katalog 3“. Zusammen 132 globale Übungen und 6 Cardio-Geräte in 119 Ordnern mit 329 Bildern (rund 5,5 MB), 11 Lücken. Seit der Lückensuche vom 16. 12. 2026 (Abschnitt „Lücken geschlossen“) 123 Ordner mit 334 Bildern (rund 5,7 MB), 7 Lücken. Seit der einheitlichen Strichstärke vom 18. 12. 2026 (gleichnamiger Abschnitt) 123 Ordner mit 259 Bildern (rund 4,2 MB); seit dem 18. 12. 2026 außerdem Reverse Fly an der Maschine mit Bild (Abschnitt „Lücken geschlossen“), 6 Lücken.
+**Ergebnis Teil 2:** siehe Abschnitt „Teil 2: Katalog 3“. Zusammen 132 globale Übungen und 6 Cardio-Geräte in 119 Ordnern mit 329 Bildern (rund 5,5 MB), 11 Lücken. Seit der Lückensuche vom 16. 12. 2026 (Abschnitt „Lücken geschlossen“) 123 Ordner mit 334 Bildern (rund 5,7 MB), 7 Lücken. Seit der einheitlichen Strichstärke vom 18. 12. 2026 (gleichnamiger Abschnitt) 123 Ordner mit 259 Bildern (rund 4,2 MB); seit dem 18. 12. 2026 außerdem Reverse Fly an der Maschine mit Bild (Abschnitt „Lücken geschlossen“), 6 Lücken; seit den eigenen KI-Zeichnungen (18. 12. 2026) 126 Ordner mit 265 Bildern, 3 Lücken; seit der zweiten Runde (Trizeps an der Tischkante, Brustdrücken (Band), ebenfalls 18. 12. 2026) 128 Ordner mit 269 Bildern, 1 Lücke; seit der Gesäß-Dehnung (18. 12. 2026) 129 Ordner mit 270 Bildern, keine Lücke.
 
 ## Quellen und Lizenzlage
 
@@ -29,6 +29,7 @@ Alle Kandidaten wurden frisch von der Quelle geladen, selbst gerendert und sicht
 | Workout Guide (`bryllim/workout-guide`) | Bryl Lim | CC BY-SA 4.0 | Bei 51 Ordnern (12 aus Teil 1, 39 aus Teil 2) war Bild 1 laut Manifest „nach Everkinetic“ entstanden; seit 18. 12. 2026 zeigen 43 davon das Everkinetic-Original, bei 8 bleibt Bild 1 nach Everkinetic („Rasterized on a transparent 512 × 512 canvas, recolored for monochrome display, and vector-traced.“) – Vorlage und dieser Änderungsvermerk werden mitgenannt. |
 | Everkinetic (`everkinetic/data`) | Greg Priday | CC BY-SA 3.0 bzw. 4.0 | Repository nennt 4.0, opentraining und wger führen dieselben Bilder als 3.0. Bearbeitungen von 3.0-Material dürfen unter 4.0 stehen (3.0 § 4(b), „later version“); wir nennen beide. |
 | Open Exercise Art (`AlexMollard/Open-Exercise-Art`) | Alex Mollard | CC BY-SA 4.0 | KI-generiert und laut Quelle einzeln geprüft; Everkinetic und Workout Guide dienten als Referenz (PROVENANCE). Datei bleibt byte-genau. |
+| Valo (eigene Dateien, `web/scripts/media/valo/`) | Valo (eigene Zeichnungen der App) | CC BY-SA 4.0 | Seit 18. 12. 2026. Mit KI erzeugt (Nano Banana 3 über Higgsfield; laut Bedingungen gehören die Ergebnisse dem Nutzer). Everkinetic-Zeichnungen dienten als Bezugsbilder für den Zeichenstil (je Übung in `styleRefs` der Auswahl, je Datei in `LICENSES.md` mit festem Commit), die Übung ist neu gezeichnet; vorsorglich wie die Vorlagen unter CC BY-SA 4.0. Vektorisiert und geprüft, Datei im Repo byte-gleich mit der ausgelieferten (Prüfsumme in der Auswahl). |
 
 Je Quelle ist ein fester Commit festgehalten; alle Links im Nachweis zeigen auf diesen Commit, nicht auf einen Zweig.
 
@@ -90,10 +91,10 @@ Eigene Videos bzw. Piktogramme bleiben eine spätere Stufe.
 
 **Lücken Teil 2** (Platzhalter mit dem Symbol des Musters):
 - ~~Crunch (Maschine) (`ma_bauch`)~~: seit 16. 12. 2026 mit Bild (Everkinetic 0288, ähnlich; Abschnitt „Lücken geschlossen“).
-- Trizepsstrecken an der Tischkante (`eg_trizeps`): keine Zeichnung in den Quellen; Diamant-Liegestütz und Dips sind andere Bewegungen.
-- Turkish Get-up (`kt_getup`): keine Zeichnung in den Quellen.
-- Superman (Rückenstrecken am Boden) (`eg_superman`): kein Bild zeigt Bauchlage mit Armen neben dem Körper und das Anheben von Brust und Beinen (siehe verworfene Kandidaten).
-- Brustdrücken (Band) (`ba_druck`): nur Schrägbankdrücken mit Band (liegend, Druckrichtung schräg nach oben); der Hilfetext beschreibt Drücken im Stand auf Brusthöhe.
+- ~~Trizepsstrecken an der Tischkante (`eg_trizeps`)~~: keine Zeichnung in den Quellen; Diamant-Liegestütz und Dips sind andere Bewegungen; seit 18. 12. 2026 eigene KI-Zeichnung (Abschnitt „Eigene KI-Zeichnungen“).
+- ~~Turkish Get-up (`kt_getup`)~~: keine Zeichnung in den Quellen; seit 18. 12. 2026 eigene KI-Zeichnung (ähnlich, Abschnitt „Eigene KI-Zeichnungen“).
+- ~~Superman (Rückenstrecken am Boden) (`eg_superman`)~~: kein Bild zeigt Bauchlage mit Armen neben dem Körper und das Anheben von Brust und Beinen (siehe verworfene Kandidaten); seit 18. 12. 2026 eigene KI-Zeichnung (Abschnitt „Eigene KI-Zeichnungen“).
+- ~~Brustdrücken (Band) (`ba_druck`)~~: nur Schrägbankdrücken mit Band (liegend, Druckrichtung schräg nach oben); der Hilfetext beschreibt Drücken im Stand auf Brusthöhe; seit 18. 12. 2026 eigene KI-Zeichnung mit Türanker (Abschnitt „Eigene KI-Zeichnungen“).
 
 **Draußen gehen und laufen** (Cardio-Aktivitäten `gehen`, `laufen`): bewusst ohne Bild. Die Zeichnungen der Quellen zeigen ein Laufband und würden „draußen“ widersprechen; die Aktivität erscheint ohnehin nur als Titel der Cardio-Karte, nicht in der Übungshilfe.
 
@@ -171,22 +172,22 @@ Eigene Videos bzw. Piktogramme bleiben eine spätere Stufe.
 | Liegestütz auf den Knien | Workout Guide „Knee Push-up“, Bild 1–3 | genau |
 | Liegestütz mit erhöhten Füßen | Workout Guide „Decline Push-up“, Bild 1–3 | genau |
 | Pike Push-up | Workout Guide „Pike Push-up“, Bild 2, 3 | genau |
-| Trizepsstrecken an der Tischkante | – | Lücke |
+| Trizepsstrecken an der Tischkante | Valo, eigene KI-Zeichnung (gestreckt, Kopf unter der Kante) | genau (seit 18. 12. 2026) |
 | Rudern unter dem Tisch | Everkinetic „Body Row“, beide Bilder | ähnlich: Abgebildet an einer Stange; unter dem Tisch greifst du die Tischkante. |
 | Negative Klimmzüge | Workout Guide „Negative Pull-up“, Bild 3, 1 | genau |
-| Superman (Rückenstrecken am Boden) | – | Lücke |
+| Superman (Rückenstrecken am Boden) | Valo, eigene KI-Zeichnung (Ausgangs- und Endstellung) | genau (seit 18. 12. 2026) |
 | Hollow Hold | Workout Guide „Hollow Body Hold“, Bild 2, 3 | genau |
 | Fahrrad-Crunch | Everkinetic „Air Bike“, beide Bilder | ähnlich: Abgebildet mit verschränkten Händen hinter dem Kopf; besser die Hände an die Schläfen legen. |
 | Mountain Climber | Workout Guide „Mountain Climber“, Bild 2, 3 | genau |
 | Burpee | Workout Guide „Burpee“, Bild 2, 1 | genau |
 | Hampelmann | Workout Guide „Jumping Jack“, Bild 3, 1 | genau |
 | Swing (Kettlebell) | Workout Guide „Kettlebell Swing“, Bild 3, 2 | genau |
-| Turkish Get-up (Kettlebell) | – | Lücke |
+| Turkish Get-up (Kettlebell) | Valo, eigene KI-Zeichnung (Liegen, Stehen) | ähnlich (seit 18. 12. 2026): Zeigt nur Anfang und Ende; dazwischen über den Ellbogen zum Sitzen, Bein durchfädeln, Kniestand. |
 | Außenrotation (Band) | Ordner ar (Open Exercise Art) | ähnlich: Abgebildet mit Kurzhantel statt mit Band. |
 | Pull-Aparts (Band) | Workout Guide „Band Pull-Apart“, Bild 1, 3 | genau |
 | Face Pulls (Band) | Workout Guide „Banded Face Pull“, Bild 3, 2 | genau |
 | Rudern (Band) | Workout Guide „Banded Row“, Bild 1, 2 | genau |
-| Brustdrücken (Band) | – | Lücke |
+| Brustdrücken (Band) | Valo, eigene KI-Zeichnung (Band am Türanker, Griffe neben der Brust, nach vorn gedrückt) | genau (seit 18. 12. 2026; der Hilfetext nennt „hinter dem Rücken geführt oder auf Brusthöhe befestigt“, an der Tür nur mit Türanker an einer geschlossenen Tür, die abgeschlossen ist oder zur anderen Seite aufgeht; das steht im Gerätetext desselben Sheets, das Bild zeigt eine geschlossene Tür) |
 | Seitheben (Band) | Ordner kb_seit (Workout Guide) | ähnlich: Abgebildet am Kabelzug; mit dem Band unter den Füßen genauso, nur bis knapp unter Schulterhöhe. |
 | Latzug (Band) | Workout Guide „Banded Lat Pulldown“, Bild 1, 3 | ähnlich: Abgebildet sitzend statt kniend. |
 | Pallof Press (Band) | Workout Guide „Banded Pallof Press“, Bild 1, 3 | genau |
@@ -218,7 +219,7 @@ Zweite Suche in den drei Quellen nach Bildern für die 11 Lücken (Kandidaten mi
 | Beinbeuger-Dehnung im Sitzen (`dh_bb`) | Workout Guide „Seated Forward Fold“, nur Bild 3 | ähnlich: Abgebildet mit beiden Beinen gestreckt; das Bild zeigt nur den aufrechten Sitz vor dem Neigen. Bild 1–2 weggelassen (runder Rücken, Hände ziehen an den Füßen). |
 | Crunch (Maschine) (`ma_bauch`) | Everkinetic „Seated Ab Crunch with Cable“, beide Bilder | ähnlich: Abgebildet sitzend am Kabelzug statt an der Bauchmaschine. Die Hände halten nur, der Rumpf rollt ein. |
 
-Weiter ohne Bild (7): Brustpresse am Kabelturm (`bpk`), Gesäß-Dehnung in Rückenlage (`dh_ge`), Reverse Fly an der Maschine (`rf`, alle Zeichnungen mit Griffen auf Schulterhöhe), Trizepsstrecken an der Tischkante (`eg_trizeps`), Superman (`eg_superman`), Turkish Get-up (`kt_getup`), Brustdrücken (Band) (`ba_druck`).
+Weiter ohne Bild (7): Brustpresse am Kabelturm (`bpk`), Gesäß-Dehnung in Rückenlage (`dh_ge`), Reverse Fly an der Maschine (`rf`, alle Zeichnungen mit Griffen auf Schulterhöhe), Trizepsstrecken an der Tischkante (`eg_trizeps`), Superman (`eg_superman`), Turkish Get-up (`kt_getup`), Brustdrücken (Band) (`ba_druck`). Nachtrag: `rf` seit 18. 12. 2026 aus Everkinetic (Commons-Suche), `bpk`, `eg_superman`, `kt_getup`, `eg_trizeps`, `ba_druck` und `dh_ge` (ähnlich, ein Bild von oben) seit 18. 12. 2026 mit eigenen KI-Zeichnungen (Abschnitt „Eigene KI-Zeichnungen“).
 
 
 **Nachtrag 18. 12. 2026 (Wikimedia Commons):** Lukas wählte Commons als weitere Quelle. Die Strichzeichnungen dort (Kategorie „Weight training diagrams“, hochgeladen von „Darth Edaz“) sind Kopien von Everkinetic, also nichts Neues. Reverse Fly an der Maschine (`rf`) zeigt jetzt Everkinetic 0032 (vorgebeugt, Kopf auf der Schrägbank, Kurzhanteln) als „ähnlich“ mit Hinweis „Abgebildet vorgebeugt mit Kurzhanteln statt an der Maschine.“; die Endstellung hält die Arme auf Höhe des Rückens. Das Bild liegt schon im Ordner `kh_revfly`, `rf` teilt ihn. Lukas' Wahl aus drei Kandidaten (0032, 0023 liegend; 0035 Kabel schied aus, Arme auf Schulterhöhe). Für die übrigen 6 Lücken fand sich nichts Passendes (Superman nur mit Armen über dem Kopf).
@@ -234,7 +235,17 @@ Lukas fiel auf, dass in vielen Folgen ein Bild mit deutlich dickeren Linien geze
 - Ergebnis: vorher 84 Folgen ≥ 1,3, jetzt 16. Davon die vier nicht umgestellten oben; fünf Folgen, die schon vorher nur zwei Bilder hatten (Face Pulls am Kabel, Face Pulls (Band), Swing, Unterstützte Klimmzüge, Seitheben einarmig (Kabel); ein Bild weniger wäre ein Standbild); vier der Paare mit Bewegung (Schulterdrücken Kurzhantel, Pallof Press (Band), Latzug (Band), Pike Push-up); Rumänisches Kreuzheben (Kurzhantel) und Rudern (Band), weil das gleich dicke Paar stark gebeugte Knie (laut Fehlerliste falsch) bzw. ein sehr blasses Bild zeigt; Rad. Einige Folgen mischen außerdem gefüllte und doppelt umrandete Linien bei ähnlicher Stärke (z. B. Cardio-Geräte); das misst die Kennzahl nicht.
 - Folge: 334 → 259 Bilder, rund 5,7 → 4,2 MB (Bilder werden nur beim Ansehen geladen, nicht vorab).
 
+## Eigene KI-Zeichnungen (18. 12. 2026)
+
+Keine freie Quelle (Workout Guide, Everkinetic, Open Exercise Art, Wikimedia Commons) hatte Zeichnungen für die 6 Lücken. Lukas wählte KI-Zeichnungen über Higgsfield mit Nano Banana 3 (Lite-Plan; laut Bedingungen gehören die Ergebnisse dem Nutzer, gewerbliche Nutzung erlaubt, kein Wasserzeichen im Bezahlplan).
+
+- **Erzeugung:** Je Übung Ausgangs- und Endstellung, Everkinetic-Zeichnungen als Stilvorlage (Bezugsbilder), Endstellung mit der Ausgangsstellung als erstem Bezugsbild, damit Figur, Blickwinkel und Gerät gleich bleiben. Prompts und Rohbilder: Projektdateien `bildluecken-ki-2026-12-18/` (nicht im Repo).
+- **Nachbearbeitung:** Schwelle 50 %, Linien je Seite um 1 px verstärkt (gemessen: Strich zur Figurgröße 6,2–7,5 ‰ gegen 8,1–10,3 ‰ bei Everkinetic), gemeinsamer Ausschnitt je Folge mit 10 px Rand, vektorisiert mit potrace 1.16 (`-t 6 -a 1 -O 0.4`), eine Fläche in `currentColor`, Nachweis als Metadaten. Die fertigen SVGs liegen in `web/scripts/media/valo/`; `media.mjs` übernimmt sie byte-gleich (Prüfsumme in `selection.json`).
+- **Geprüft** gegen Hilfetext, Schulter-Hinweis und Fehlerliste. Eingebaut (Lukas 18. 12. 2026: „Gleich die 3 guten einbauen“): Superman (Arme neben dem Körper, Brust und Beine heben ab), Brustpresse am Kabelturm (Schrittstellung, Griffe neben der Brust, dann nach vorn gedrückt), Turkish Get-up (Liegen mit Kettlebell senkrecht, Stehen mit Kettlebell über Kopf; Zwischenschritte fehlen, deshalb „ähnlich“ mit Hinweis). Zweite Runde (Lukas 18. 12. 2026: „Trizeps + Band, Gesäß nochmal“): Trizepsstrecken an der Tischkante (gestreckt; dann Ellbogen über dem Kopf, Kopf unter der Tischkante, wie Hilfetext und Schulter-Hinweis), Brustdrücken (Band) mit Türanker statt hinter dem Rücken (das Band lief in allen Versuchen vor der Brust; der Hilfetext erlaubt beides). Für den Trizeps brauchte es eine eigene Strich-Skizze der Pose als Bezugsbild; beim Band waren die Striche dünner (Linien je Seite um 2 px statt 1 px verstärkt). Gesäß-Dehnung in Rückenlage (Lukas 18. 12. 2026: „Nur Bild A, als ähnlich“): in der Seitenansicht war der Knöchel auf dem Knie nie eindeutig, deshalb von oben auf einer Matte (weicht von der Seitenansicht der übrigen Bilder ab) nach einer eigenen Strich-Skizze der Pose; nur die Ausgangsstellung (das Endbild war mehrdeutig), „ähnlich“ mit Hinweis aufs Heranziehen; Schwelle 200 statt 128 und +1 px, damit die Striche im Everkinetic-Bereich liegen (8,7 ‰).
+- **Bezugsbilder je Übung** (Everkinetic, Ausgangsstellung): Superman 0077, 0103, 0070 · Brustpresse am Kabelturm 0206 · Turkish Get-up 0070, 0129, 0077 · Trizepsstrecken an der Tischkante 0077, 0086, 0206 · Brustdrücken (Band) 0206, 0129 · Gesäß-Dehnung in Rückenlage 0070.
+- **Lücken:** keine mehr (seit 18. 12. 2026). Der Platzhalter bleibt für künftige Lücken und wird über eine Test-Übung geprüft.
+
 ## Nächste Schritte
 
-- Die 6 Lücken später mit eigenen Piktogrammen je Gerät (Stufe 2), nicht mit fremden Fotos.
+- Gesäß-Dehnung: bei Gelegenheit ein eindeutiges Endbild (Oberschenkel herangezogen) nachziehen, dann „genau“.
 - Neue globale Übungen bekommen ihr Bild im selben Paket (Unit-Test: jede globale Übung hat ein Bild oder ist als Lücke eingetragen).
