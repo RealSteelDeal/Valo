@@ -1,7 +1,7 @@
 {
-	"hinweis": "gzip-Budgets in kB für scripts/bundle-size.mjs; Stand 13. 12. 2026 plus rund 10 % Luft; Skripte gesamt am 16. 12. 2026 auf 800 angehoben (Bedienung B0–B4, nachgeladene Seiten, Erstaufruf unverändert im Budget). Ebenfalls 16. 12. 2026 (Zusammenführen C1–C4): Erstaufruf 390 → 395 (Leisten „Einheit läuft“/„Hochladen“, Wiege-Erinnerung als Kontofeld, Plan-Spur; StartSheet schon nachgeladen), Stile 78 → 80, größte Datei 68 → 80 (Rollup legt die schon vorher im Erstaufruf geladenen stats/outbox/energy/records in den gemeinsamen Chunk, kein neuer Code). 18. 12. 2026 (Übungsseite mit Reitern, „Als Routine speichern“, Flächen „Übung hinzufügen“): Stile 80 → 82, nachgeladene Sheets, Erstaufruf unverändert. Anheben nur bewusst (CHANGELOG).",
+	"hinweis": "gzip-Budgets in kB für scripts/bundle-size.mjs; Stand 13. 12. 2026 plus rund 10 % Luft; Skripte gesamt am 16. 12. 2026 auf 800 angehoben (Bedienung B0–B4, nachgeladene Seiten, Erstaufruf unverändert im Budget). Ebenfalls 16. 12. 2026 (Zusammenführen C1–C4): Erstaufruf 390 → 395 (Leisten „Einheit läuft“/„Hochladen“, Wiege-Erinnerung als Kontofeld, Plan-Spur; StartSheet schon nachgeladen), Stile 78 → 80, größte Datei 68 → 80 (Rollup legt die schon vorher im Erstaufruf geladenen stats/outbox/energy/records in den gemeinsamen Chunk, kein neuer Code). 18. 12. 2026 (Übungsseite mit Reitern, „Als Routine speichern“, Flächen „Übung hinzufügen“): Stile 80 → 82, nachgeladene Sheets, Erstaufruf unverändert. 18. 12. 2026 (Wording WK4: Trainersätze auf Start, „Wieder da“, längere Mitteilungstexte im Layout): Erstaufruf 395 → 398; Monat, Jahr, Aktivität und Körper schon nachgeladen (`momentLines.js`). Anheben nur bewusst (CHANGELOG).",
 	"jsTotalKb": 800,
 	"cssTotalKb": 82,
-	"initialKb": 395,
+	"initialKb": 398,
 	"largestJsKb": 80
 }

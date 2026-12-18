@@ -51,3 +51,13 @@ test('Aktivität und Körper: Minuten nur, wenn sie zählen; Lob fürs Dranbleib
 	assert.match(bodyGoalLine('80\u00a0kg'), /drangeblieben/);
 	assert.equal(bodyGoalLine('80\u00a0kg', false), 'Ziel 80\u00a0kg erreicht.');
 });
+
+test('Wieder da: fest je Woche, mit Routine, gedämpft sachlich, ohne Ausrufezeichen', async () => {
+	const { backLine } = await import('../../src/lib/trainerLines.js');
+	const a = backLine({ key: '2026-W51', routine: 'Beine' });
+	assert.deepEqual(backLine({ key: '2026-W51', routine: 'Beine' }), a);
+	assert.match(a.sub, /Beine/);
+	assert.equal(backLine({ key: '2026-W51' }).sub, '');
+	assert.deepEqual(backLine({ calm: true }), { title: 'Willkommen zurück', sub: 'Die Pause ist vorbei.' });
+	for (let w = 1; w <= 52; w++) for (const v of Object.values(backLine({ key: `2026-W${w}`, routine: 'Beine' }))) assert.doesNotMatch(v, /!|–|—/);
+});

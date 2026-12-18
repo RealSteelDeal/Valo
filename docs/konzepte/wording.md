@@ -234,8 +234,8 @@ Gebaut in zwei Strängen: Countdown, Bereich fertig und Einheit fertig (WK1–WK
 | Sonstige Aktivität | „Aktivität gespeichert, 45 Minuten zählen zum Soll.“, bei „anstrengend“ „… zählen doppelt zum Soll.“, sonst „Aktivität gespeichert.“ | Minuten kommen als `min` in der Adresse auf die Zielseite (Körper bzw. Verlauf) |
 | Körper, eigenes Ziel | „Ziel 80 kg erreicht, du bist drangeblieben.“, mit „Erfolge zeigen“ aus nur „Ziel 80 kg erreicht.“; Zwischenziel „Zwischenziel 80 kg erreicht. Noch 1,7 kg bis 78 kg.“ | Gedankenstrich und „stark!“ entfallen (Regeln 12, 13) |
 | Mitteilungen | die elf Stellen aus „Satzvorräte, Mitteilungen“ ersetzt, in `notifyText.js`, `texts.go` und `messages.json` gleich | „Neuer Slot“ heißt „Neuer Termin“, „Reset-Knopf gedrückt“ heißt „Frischer Start“, „Ran an die Stange“ heißt „Zurück an die Übung“ |
-| Start, heutige Einheit | nicht gebaut, offen | Jede Zeile des Vorrats wiederholt Routinename und Minuten, die die Heute-Karte schon zeigt (Dublette, Ebene 1, Regel 8) |
-| Start, wieder da | nicht gebaut, offen | wie oben; braucht einen eigenen Platz auf der Karte |
+| Start, heutige Einheit | nicht gebaut (Entscheidung Lukas 18. 12. 2026: weglassen) | Jede Zeile des Vorrats wiederholt Routinename und Minuten, die die Heute-Karte schon zeigt (Dublette, Ebene 1, Regel 8) |
+| Start, wieder da | gebaut (Entscheidung Lukas 18. 12. 2026): Hinweis `welcome_back` im Hinweisplatz zeigt „Schön, dass du zurück bist.“ mit „Heute {Routine}.“ bzw. „Neuer Anlauf.“ mit „{Routine} ist dran.“, fest je Woche; gedämpft bzw. „Erfolge zeigen“ aus wie bisher „Willkommen zurück · Die Pause ist vorbei.“ | Platz ist der bestehende Hinweis statt einer Zeile auf der Heute-Karte (keine Dublette). Auslöser neu auch ohne geplante Pause: letzte Einheit und Aktivität mehr als 14 Tage her, diese Woche noch nichts (G) |
 | Neuer Bestwert, letzter Satz (Einheit) | folgt nach dem Countdown-Paket | dieselbe Datei wie Countdown (`routes/einheit/+page.svelte`) |
 
 Neu seit dem Entwurf und hier eingeordnet:

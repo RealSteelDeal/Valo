@@ -42,3 +42,17 @@ export function weekDoneLine({ key = '', streak = 0, kraft = 0, minutes = 0, kra
 	const vals = { streak, kraft: Math.round(kraft), minutes: Math.round(minutes), kraftSoll: kraftSoll > 0, both: kraftSoll > 0 && soll > 0 };
 	return pick(WEEK_DONE, `woche:${key}`, vals) || 'Woche geschafft.';
 }
+
+/** „Wieder da“ (wording.md, Start): nach einer Pause, ohne Vorwurf; je Kalenderwoche fest. Ohne Routine heute nur der erste Teil. */
+const BACK = [
+	['Schön, dass du zurück bist.', (r) => `Heute ${r}.`],
+	['Neuer Anlauf.', (r) => `${r} ist dran.`]
+];
+export function backLine({ key = '', routine = '', calm = false } = {}) {
+	if (calm) return { title: 'Willkommen zurück', sub: 'Die Pause ist vorbei.' };
+	const [title, sub] = BACK[pickIndex(`zurueck:${key}`, BACK.length)];
+	return { title, sub: routine ? sub(routine) : '' };
+}
+
+/** Wieder da ohne geplante Pause: die letzte Einheit liegt mehr als 14 Tage zurück (wording.md, Lage „wieder da“, G). */
+export const BACK_DAYS = 14;
