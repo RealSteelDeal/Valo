@@ -31,6 +31,7 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import StartEmpty from '$lib/StartEmpty.svelte';
+	import { placePhoto } from '$lib/stockPhotos';
 	import { loadCompare, strengthTrend, setShort } from '$lib/strengthTrend.js';
 	import { loadUnit } from '$lib/loadRef.js';
 	import LoadRefReview from '$lib/LoadRefReview.svelte';
@@ -512,7 +513,7 @@
 				{:else if !entries.length && !activities.length}
 					<!-- Leerzustand zuerst (Einfach 3.5): ein Satz, eine Aktion, dazu das Wochenziel statt Kacheln mit 0 -->
 					<!-- L-V24/L-T76: ein Satz, Outline „Einheit starten“ (Start-Sheet); läuft eine Einheit, „fortsetzen“ (L-V27) -->
-					<StartEmpty icon={ChartColumn} title="Noch keine Einheit" text="Die erste Einheit zählt sofort zum Soll." size="large" card class="vempty" data-empty="" />
+					<StartEmpty icon={ChartColumn} photo={placePhoto('verlauf_leer')} title="Noch keine Einheit" text="Die erste Einheit zählt sofort zum Soll." size="large" card class="vempty" data-empty="" />
 					{#if goalLine}<p class="goalline"><a class="tl-textbtn" href="/plan">{goalLine}</a></p>{/if}
 					<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 				{:else}

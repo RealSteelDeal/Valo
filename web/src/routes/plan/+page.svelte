@@ -27,7 +27,8 @@
 	import { planCheck, hideKeysOf, dayName } from '$lib/plancheck';
 	import { coach, legacyAccount } from '$lib/coach';
 	import { readCardioLast } from '$lib/sections';
-	import { profileField } from '$lib/profile';
+	import { profileField, readProfile } from '$lib/profile';
+	import { loadSiblings, routinePhoto } from '$lib/stockPhotos';
 	import { bodyLog } from '$lib/body';
 	import { tipsState, hide, unhide, hiddenOf } from '$lib/tips';
 	import { planUpdate } from '$lib/planupdate';
@@ -85,6 +86,8 @@
 	let coachLocked = $state(coach.locked());
 	let tipsV = $state(tipsState.get());
 	let profileV = $state(profileField.get());
+	// Festes Stockfoto je Routinen-Art und Geschlecht (18. 12. 2026, Konzept fotos.md)
+	const sex = $derived(readProfile(profileV).sex);
 	let bodyV = $state(bodyLog.get());
 	const toast = toaster();
 
@@ -95,10 +98,11 @@
 	// Soll seit der Umstellung (Eintrag ab 2000): kein Datum, nur der Hinweis auf die Wochen
 	const since = $derived(goalSince(gLog, new Date()));
 	const sinceText = $derived(since && since.getFullYear() >= new Date().getFullYear() - 1 ? `Gilt ab Mo ${since.getDate()}.${since.getMonth() + 1}., frühere Wochen bleiben.` : 'Änderungen gelten ab dieser Woche, frühere Wochen bleiben.');
+	$effect(() => loadSiblings(list.map((r) => routinePhoto(r.kind, sex))));
 	const meta = (r) => {
 		const st = routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises);
 		const days = routineDays(plan, r, list);
-		return [`ca. ${st.minutes} min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
+		return [r.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${st.minutes} min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
 	};
 	const offlineMsg = 'Geht nur mit Netz.';
 	let shareOpen = $state(false);
@@ -598,7 +602,7 @@
 				{#snippet row(r, _i, grip)}
 					<div class="rcard">
 						<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
-							<KindIcon kind={r.kind} />
+							{@render thumb(r)}
 							<span class="rtx">
 								<b>{r.name}</b>
 								<small>{meta(r)}{#if hasDraft(r.id)}<span class="draft">Entwurf</span>{/if}</small>
@@ -615,7 +619,7 @@
 					<li in:listIn out:listOut animate:listFlip>
 						<div class="rcard">
 							<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
-								<KindIcon kind={r.kind} />
+								{@render thumb(r)}
 								<span class="rtx"><b>{r.name}</b><small>{meta(r)}</small></span>
 							</a>
 							{@render goBtn(r)}
@@ -673,6 +677,11 @@
 		</form>
 	{/if}
 </BottomSheet>
+
+{#snippet thumb(r)}
+	{@const p = routinePhoto(r.kind, sex)}
+	{#if p}<img class="rphoto" src={p.src} width={p.w} height={p.h} alt="" decoding="async" loading="lazy" />{:else}<KindIcon kind={r.kind} />{/if}
+{/snippet}
 
 {#snippet goBtn(r)}
 	<!-- Starten mit Wort statt nur ▷ (L-S13); gesperrt bei laufender Einheit mit Satz unter der Liste (L-S05, M-11) -->
@@ -753,6 +762,7 @@
 	.rcard { display: flex; align-items: center; gap: 2px; min-height: 72px; padding: 0 4px 0 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); }
 	.rlink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 6px 10px 12px; color: var(--ink); text-decoration: none; border-radius: var(--card-radius); }
 	.rlink:active { background: var(--soft); }
+	.rphoto { width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: calc(var(--radius) * 0.9 + 4px); background: var(--muted); }
 	.rtx { display: grid; min-width: 0; gap: 2px; }
 	.rtx b { font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 	.rtx small { font-size: var(--fs-sm); color: var(--mute); }

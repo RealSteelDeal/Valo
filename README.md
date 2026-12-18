@@ -132,7 +132,7 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Puls: Brustgurt in der iPhone-App, Import aus Apple Health per Kurzbefehl (Web-App, am iPhone noch nicht getestet); Einheiten als Workout in Apple Health
 - [x] Kennzahlen: Anstrengung, Trainingslast, aktive kcal als Bereich (Compendium 2024), Grundumsatz (FAO)
 - [x] Konten und Datenschutz: Einladungs- und Reset-Codes (Einladen noch gesperrt), Einwilligungen, Datenschutzseite (Entwurf), Export, Konto löschen, Ende-zu-Ende-Verschlüsselung der Gesundheitsangaben und Fotos
-- [x] Name Valo, Logo, drei Themes hell und dunkel, eigene Farben, Animationen, Desktop-Fassungen
+- [x] Name Valo, Logo, drei Themes hell und dunkel, eigene Farben, Animationen, Desktop-Fassungen; Fotos von Menschen beim Training (Unsplash), wo genug Platz ist
 - [x] Tests (Unit, Go, Playwright), automatisches Ausrollen; iPhone-App mit TestFlight-Upload ohne Mac
 - [x] Betreiberangaben und geprüfte Datenschutzerklärung (11. 12. 2026); die Registrierung für Freunde (F8) ist damit frei. Offen: `TL_HOST_BACKUP_DAYS`
 - [ ] iOS-Phase: Name und Icon, Gerätetests, Studio-Erkennung und Live-Aktivität

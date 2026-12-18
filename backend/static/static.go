@@ -48,7 +48,7 @@ func CacheControl(name string, exists bool) string {
 // Version und lädt vollständig neu), statt HTML als Skript zu bekommen.
 // media: Übungsbilder; der Service Worker merkt sie dauerhaft, eine index.html darf dort nie als Bild landen
 // (z. B. ein gestrichenes Bild, das eine noch offene Seite eines älteren Stands anfragt).
-var noFallback = []string{"_app", "media"}
+var noFallback = []string{"_app", "media", "fotos"}
 
 func withoutFallback(name string) bool {
 	for _, dir := range noFallback {

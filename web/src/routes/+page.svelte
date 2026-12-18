@@ -28,7 +28,8 @@
 	import { fromLine } from '$lib/liveMerge.js';
 	import { liveState } from '$lib/liveGate.js';
 	import { scheduleUploadCheck, deviceEnabled } from '$lib/push';
-	import { readProfile } from '$lib/profile';
+	import { readProfile, profileField } from '$lib/profile';
+	import { LOGIN_PHOTO } from '$lib/stockPhotos.login.js';
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
 	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
@@ -409,6 +410,9 @@
 	const firstLoad = !statsData;
 	let statsLoading = $state(firstLoad);
 
+	// Stockfoto der Heute-Karte (18. 12. 2026): je Art und Geschlecht, jede Woche ein anderes (stockPhotos.js)
+	let sex = $state(readProfile().sex);
+
 	pb.authStore.onChange(() => {
 		user = pb.authStore.isValid ? pb.authStore.record : null;
 		statsData = cachedStatsData();
@@ -420,6 +424,7 @@
 		gLog = goalLog.get();
 		prog = progress.get();
 		onbV = onboarding.get();
+		sex = readProfile().sex; // Foto der Heute-Karte nach dem Anmelden
 	});
 
 	/**
@@ -616,6 +621,14 @@
 		return { names: all.slice(0, 3), more: Math.max(0, all.length - 3) };
 	};
 
+	// Fotos sind Deko: Modul erst nach dem ersten Rendern laden (Bundle-Budget Erstaufruf). Das Anmeldefoto steht sofort
+	// (LCP, kein Springen) und lädt über app.html vorab.
+	const loginPhoto = LOGIN_PHOTO;
+	/** @type {typeof import('$lib/stockPhotos') | null} */
+	let photos = $state(null);
+	onMount(() => { import('$lib/stockPhotos').then((m) => (photos = m)); });
+	$effect(() => { if (photos && todayRoutine) photos.loadSiblings([photos.heroPhoto(todayRoutine.kind, sex, today)]); });
+
 	onMount(() => {
 		showHandoff(moveToast);
 		const offWait = onDeleteWait(() => (hidden = hiddenIds()));
@@ -641,6 +654,7 @@
 		const unMore = bodyMore.on((v, st) => { more = v; moreLocked = !!st?.locked; });
 		const unProg = progress.on((v) => (prog = v));
 		const unOnb = onboarding.on((v) => (onbV = v));
+		const unProf = profileField.on((v) => (sex = readProfile(v).sex));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
 		checkNewDevice();
@@ -649,7 +663,7 @@
 		// laden“ sonst vor „Anmeldung prüfen“ in der Ladezeile
 		const planLoad = load();
 		queueMicrotask(() => introTrack(INTRO_STEP.plan, planLoad));
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unOnb(); offWait(); document.removeEventListener('visibilitychange', wake); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unOnb(); unProf(); offWait(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 
@@ -657,6 +671,7 @@
 	{#if !user || loginGate.pending}
 		<div class="login-wrap">
 			<h1 class="brand"><Wordmark mark /></h1>
+			{#if loginPhoto && !gone && !outbox.length}<img class="login-photo" src={loginPhoto.src} width={loginPhoto.w} height={loginPhoto.h} alt="" decoding="async" fetchpriority="high" />{/if}
 			{#if gone}<Message kind="ok" box title="Konto gelöscht" text={gone} class="gone" />{/if}
 			<!-- L-G03: abgelaufene Anmeldung mit wartenden Einheiten – ein Satz, was zu tun ist; das Formular darunter meldet neu an -->
 			{#if !gone && outbox.length && !switchAsk}<Message kind="info" box title={expiredTitle(outbox.length)} text="Neu anmelden, dann lädt die App sie hoch." class="expired" />{/if}
@@ -806,7 +821,9 @@
 			{/if}
 			{#if todayRoutine && !pausedHero}
 				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
-				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad)" data-state="planned">
+				{@const photo = photos?.heroPhoto(todayRoutine.kind, sex, today)}
+				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad) has-photo" data-state="planned">
+					<span class="hero-photo" aria-hidden="true">{#if photo}<img src={photo.src} width={photo.w} height={photo.h} alt="" decoding="async" />{/if}</span>
 					<span class="hero-gloss" aria-hidden="true"><i></i></span>
 					<Card.Content class="grid gap-3 px-(--card-pad)">
 						<div class="tpl-head">
@@ -1093,6 +1110,8 @@
 	.err { color: var(--destructive-ink); margin: 0; font-size: var(--fs-md); }
 	label { display: grid; gap: 4px; font-size: var(--fs-base); }
 	.brand { font-size: 56px; margin: 0; color: var(--heading); }
+	/* Stockfoto über dem Formular (18. 12. 2026, Konzept fotos.md): Stimmung, kein Inhalt */
+	.login-photo { display: block; width: 100%; height: auto; aspect-ratio: 780 / 420; object-fit: cover; border-radius: var(--card-hero-radius); background: var(--muted); }
 	.sync { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 	.sync .mute:empty { display: none; }
 	.sync.wait :global(svg) { width: 18px; height: 18px; color: var(--icon); flex: none; }
@@ -1218,6 +1237,20 @@
 	/* D11 b: Glanz über das Band der Heute-Karte (nur als Teil von D3 b): gleiche Lage und Kante wie .tl-hero::before */
 	.hero-gloss { position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise)); clip-path: var(--hero-band-clip); overflow: hidden; pointer-events: none; z-index: 1; }
 	.hero-gloss i { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--primary-foreground) 70%, transparent) 50%, transparent 80%); }
+	/* Stockfoto der Heute-Karte (18. 12. 2026, Konzept fotos.md). Studio (Umkehrfläche): Foto als Hintergrund, nach unten in
+	   die Kartenfläche verlaufend, damit Text und Knöpfe auf ruhiger Fläche stehen. Puls und Klar (helle Karte): Foto als
+	   Streifen oben, Text bleibt auf der Kartenfläche. */
+	:global(.today-card.has-photo) { --hero-photo-h: 132px; }
+	.hero-photo { display: block; position: relative; margin: calc(-1 * var(--card-pad) - var(--hero-band-h) - var(--hero-band-rise)) 0 0; height: var(--hero-photo-h); overflow: hidden; background: var(--muted); }
+	.hero-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+	:global(:root:not([data-theme='puls'], [data-theme='klar']) .today-card.has-photo) { padding-top: calc(var(--card-pad) + var(--hero-photo-h)); }
+	:global(:root:not([data-theme='puls'], [data-theme='klar'])) .hero-photo { position: absolute; inset: 0; margin: 0; height: auto; }
+	:global(:root:not([data-theme='puls'], [data-theme='klar'])) .hero-photo::after {
+		content: ''; position: absolute; inset: 0;
+		background: linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--card) 30%, transparent) 22%, color-mix(in oklab, var(--card) 82%, transparent) 40%, color-mix(in oklab, var(--card) 94%, transparent) 55%, var(--card) 75%);
+	}
+	:global(.today-card.has-photo::before) { z-index: 1; }
+	:global(.today-card.has-photo [data-slot='card-content']) { position: relative; z-index: 1; }
 	/* D15 c: Wisch in --success-soft (600 ms), Endzustand = voll (keine Füllung über das Ende hinaus nötig) */
 	.sync.upl { position: relative; isolation: isolate; width: fit-content; padding: 4px 10px; border-radius: var(--radius-control); font-size: var(--fs-md); font-weight: 600; color: var(--success-ink); gap: 6px; }
 	.sync.upl::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--success-soft); transform-origin: left center; animation: upl-wipe 600ms var(--ease-out) backwards; }

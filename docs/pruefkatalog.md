@@ -60,6 +60,7 @@ Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Proje
 - **D4 Farbe:** Semantische Tokens; Akzentfarbe nur für Handlung und Fortschritt; hell und dunkel gleich gut lesbar.
 - **D5 Schablonen-Optik:** Keine Karte in der Karte ohne Grund, nicht vor jedem Titel ein Icon im Quadrat, keine Dekoration ohne Bedeutung, keine austauschbaren Standardmuster.
 - **D6 Bausteine:** Gleiches sieht gleich aus (Karten, Akkordeons, Listenzeilen, Knöpfe, Chips); Abweichungen sind begründet.
+- **D7 Fotos von Menschen (seit 18. 12. 2026):** Wo genug Platz ist (Hauptaktion bleibt im ersten Blick ganz sichtbar, nicht in Einheit, Sheets, Formularen mit vielen Feldern, Einstellungen; Anmelden mit zwei Feldern ist erlaubt), zeigt die App ein Stockfoto von echten Menschen beim Training, passend zu Art und Geschlecht (Konzept `docs/konzepte/fotos.md`). Ein großer Bildschirm ohne Menschen, wo eins Platz hätte, zählt als Fund; ein Foto, das Bedienung verdrängt, ebenso.
 
 ### E Bedienung am Handy
 

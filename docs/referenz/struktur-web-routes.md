@@ -68,3 +68,12 @@ web/src/routes/einstellungen/training/ Trainingsprofil (ohne TabBar; E2, Verschl
 - **/plan/routine:** Kopf und Blockliste nur mit gültigen Werten (`validView`), leere Routine ohne „ca. 0 min“ mit Hauptaktion „Block hinzufügen“ und „Noch leer · Speichern“ als Rahmen (L-S18); Supersatz mit ungleicher Satzzahl: Zeile „X hat 2 Sätze · Auf 3 angleichen“ im Übungs-Sheet (L-S17); Löschen im Menü mit derselben Rückfrage wie im Plan, sonst sofort mit Rückgängig (L-Z02 Teil 3); im Übungs-Sheet „Zuletzt …“ mit Link „Dein Verlauf“ (L-N01; Rückweg über `&weiter`, der Entwurf kommt von selbst zurück); Menü „Teilen“ (L-S22).
 - **/plan/aktualisieren:** Lücken-Vorschlag (S25) als Satz „Unterarmstütz (Plank) ergänzen (2 × 30–45 s)“ (außerhalb der Routinenkarte mit Routinenname davor, `rowTitle`); Tabelle „Sätze je Muskelgruppe: Jetzt | Mit Auswahl“ mit Zeile „Rumpf-Übungen (Bauch, Stütz)“ (L-S11).
 - **/plan/uebungen:** eine Übung öffnet die gemeinsame Übungsseite (`ExerciseSheet`, Reiter Anleitung; seit 18. 12. 2026 statt „Zuletzt …“ und „Dein Verlauf“ im Hilfe-Sheet, L-N01); „Neue Übung“ mit Pflichtfeldern, „Bewegung“ und Sprung zum ersten Fehler (L-S10).
+
+## Stand Stockfotos (18. 12. 2026, Protokoll `docs/protokoll/2026-12-18-stockfotos.md`)
+
+- **Login (`/`):** unter der Wortmarke ein Foto (`login-photo`, 780 : 420, `alt=""`).
+- **Start, Heute-Karte:** Foto je Art (Kraft/Ausdauer) und Geschlecht aus dem Körperprofil, wöchentlich wechselnd (`heroPhoto`); Studio als Hintergrund mit Verlauf, Puls/Klar als Streifen oben; Hauptaktion bleibt im ersten Blick.
+- **/willkommen:** nur im ersten Schritt ein Foto über dem Kopf (`ob-photo`).
+- **/verlauf ohne Einheit:** Leerzustand mit Foto statt Icon (`photo` an `StartEmpty`/`EmptyState`).
+- **/plan:** je Routine ein festes 56-px-Foto nach Art und Geschlecht (`routinePhoto`, Snippet `thumb`), ohne Treffer das bisherige Art-Icon.
+- **/einstellungen/bildnachweise:** neuer Abschnitt `#fotos` mit Unsplash-Lizenz und je Foto Titel, „Foto: <Name>“ und Link „Foto auf Unsplash“ (`photo-credits`).

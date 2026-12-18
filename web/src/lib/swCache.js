@@ -3,11 +3,12 @@
 
 export const PREFIX = 'shell-';
 /**
- * Übungsbilder (/media/, etwa 5,5 MB) liegen nicht im Vorab-Cache eines Stands, sondern kommen beim ersten Ansehen in
- * einen eigenen Cache, der Stände überdauert; die Prüfsumme im Query (`?v=`) trennt geänderte Dateien.
+ * Übungsbilder (/media/, etwa 5,7 MB) und Stockfotos (/fotos/, etwa 1 MB, 18. 12. 2026) liegen nicht im Vorab-Cache
+ * eines Stands, sondern kommen beim ersten Ansehen in einen eigenen Cache, der Stände überdauert; die Prüfsumme im
+ * Query (`?v=`) trennt geänderte Dateien.
  */
 export const MEDIA_CACHE = 'media';
-export const isMediaPath = (path) => path.startsWith('/media/');
+export const isMediaPath = (path) => path.startsWith('/media/') || path.startsWith('/fotos/');
 /**
  * Startbilder des iPhones (/splash/, R6): holt iOS nur beim Hinzufügen zum Home-Bildschirm, offline braucht sie
  * niemand – sie kämen sonst bei jedem Stand in den Vorab-Cache.
@@ -15,7 +16,7 @@ export const isMediaPath = (path) => path.startsWith('/media/');
 export const isSplashPath = (path) => path.startsWith('/splash/');
 /** Bilder der Mails (/mail/): holt nur das Mailprogramm vom Server, die App braucht sie nie. */
 export const isMailPath = (path) => path.startsWith('/mail/');
-/** Vorab-Cache eines Stands: alle statischen Dateien außer Übungsbildern, Startbildern und Bildern der Mails. */
+/** Vorab-Cache eines Stands: alle statischen Dateien außer Übungsbildern, Stockfotos, Startbildern und Bildern der Mails. */
 export const precacheFiles = (files) => files.filter((f) => !isMediaPath(f) && !isSplashPath(f) && !isMailPath(f));
 
 const versionOf = (key) => Number(key.slice(PREFIX.length)) || 0;

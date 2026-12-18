@@ -28,6 +28,7 @@ var site = fstest.MapFS{
 	"favicon.ico":                      {Data: []byte("\x00\x00\x01\x00\x02\x00ico")},
 	"splash/splash-1170x2532.png":      {Data: []byte("\x89PNG\r\n\x1a\nsplash")},
 	"media/bp/1.svg":                   {Data: []byte("<svg/>")},
+	"fotos/login.webp":                 {Data: []byte("RIFFwebp")},
 }
 
 func serve(t *testing.T, target string) (*httptest.ResponseRecorder, error) {
@@ -60,6 +61,7 @@ func TestCacheControlHeaders(t *testing.T) {
 		{"/fonts/inter-latin.woff2", "", "font"},
 		{"/icon-192.png", "", "png"},
 		{"/media/bp/1.svg?v=abc", "", "<svg/>"},
+		{"/fotos/login.webp?v=abc", "", "RIFFwebp"},
 		{"/mediathek", NoCache, "manifest"}, // nur das Verzeichnis media/ ohne Fallback
 	}
 	for _, c := range cases {
@@ -97,9 +99,9 @@ func TestBrandFiles(t *testing.T) {
 
 // Ein Chunk eines älteren Stands fehlt nach dem Ausrollen: 404 statt index.html (sonst käme HTML als Skript
 // und würde ein Jahr lang als unveränderlich gecacht). Ebenso ein gestrichenes Übungsbild (sonst merkte der
-// Service Worker die index.html dauerhaft als Bild).
+// Service Worker die index.html dauerhaft als Bild), auch ein gestrichenes Stockfoto.
 func TestMissingAppFileIs404(t *testing.T) {
-	for _, p := range []string{"/_app/immutable/nodes/3.alt.js", "/_app/immutable/assets/alt.css", "/_app/", "/media/xy/3.svg?v=alt", "/media/", "/media"} {
+	for _, p := range []string{"/_app/immutable/nodes/3.alt.js", "/_app/immutable/assets/alt.css", "/_app/", "/media/xy/3.svg?v=alt", "/media/", "/media", "/fotos/alt.webp?v=alt", "/fotos/"} {
 		rec, err := serve(t, p)
 		if !errors.Is(err, router.ErrFileNotFound) {
 			t.Errorf("%s: erwartet ErrFileNotFound, bekam %v (Inhalt %q)", p, err, rec.Body.String())

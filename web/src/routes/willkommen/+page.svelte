@@ -44,6 +44,7 @@
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
+	import { placePhoto } from '$lib/stockPhotos';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import PlanPreview from '$lib/PlanPreview.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -65,6 +66,7 @@
 	import Check from '@lucide/svelte/icons/check';
 
 	const toast = toaster();
+	const welcomePhoto = placePhoto('willkommen');
 	let ready = $state(false);
 	let mode = $state('first'); // 'first' | 'restart'
 	let step = $state('willkommen');
@@ -569,6 +571,8 @@
 		<PageHeader docTitle={false} title="Plan einrichten" back={() => goto('/', { replaceState: true })} />
 		<LockedNote text="Fragen und Planvorschlag brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else if ready}
+		<!-- Stockfoto nur auf „Willkommen“ (18. 12. 2026, Konzept fotos.md): dort ist Platz, die Fragen danach brauchen ihn -->
+		{#if step === 'willkommen' && welcomePhoto}<img class="ob-photo" src={welcomePhoto.src} width={welcomePhoto.w} height={welcomePhoto.h} alt="" decoding="async" />{/if}
 		<PageHeader docTitle={false} title={TITLES[step]} back={step === 'willkommen' || step === 'fertig' ? undefined : back} bar={false} class="ob-head" />
 		{#if prog}
 			<!-- Eine Zählung (G-W7/K6): Etappen wie auf „Willkommen“, der Balken je Etappe ein Abschnitt -->
@@ -856,6 +860,7 @@
 />
 
 <style>
+	.ob-photo { display: block; width: 100%; height: auto; aspect-ratio: 780 / 420; object-fit: cover; object-position: center 30%; border-radius: var(--card-hero-radius); background: var(--muted); margin-bottom: 8px; }
 	.ob { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
 	/* Zurück-Knopf in einer Zeile, der Titel darunter über die ganze Breite (sonst weitet ein langer Titel
 	   die Spalte des Knopfs: waagrechter Überlauf bei 360/390 px). */
