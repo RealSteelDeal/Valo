@@ -117,10 +117,11 @@ test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lüc
 	for (const k of Object.keys(MEDIA_BY_KEY)) assert.ok(all.has(k), `unbekannte Übung ${k}`);
 	for (const k of MEDIA_GAPS) assert.ok(all.has(k) && !MEDIA_BY_KEY[k], `Lücke ${k}`);
 	assert.deepEqual([...Object.keys(MEDIA_BY_KEY), ...MEDIA_GAPS].sort(), [...all].sort());
-	// Teil 1 (die bisherigen 38) und Teil 2 (Katalog 3, 94 Übungen) mit ihren Lücken; seit 16. 12. 2026 haben br, rsm, dh_bb und ma_bauch ein Bild
-	assert.deepEqual(MEDIA_GAPS.filter((k) => old.includes(k)).sort(), ['bpk', 'dh_ge', 'rf']);
+	// Teil 1 (die bisherigen 38) und Teil 2 (Katalog 3, 94 Übungen) mit ihren Lücken; seit 16. 12. 2026 haben br, rsm, dh_bb und ma_bauch ein Bild, seit 18. 12. 2026 rf (Ordner kh_revfly, ähnlich)
+	assert.deepEqual(MEDIA_GAPS.filter((k) => old.includes(k)).sort(), ['bpk', 'dh_ge']);
 	assert.deepEqual(MEDIA_GAPS.filter((k) => !old.includes(k)).sort(), ['ba_druck', 'eg_superman', 'eg_trizeps', 'kt_getup']);
-	assert.equal(MEDIA_GAPS.length, 7);
+	assert.equal(MEDIA_GAPS.length, 6);
+	assert.equal(mediaOf('rf').dir, 'kh_revfly');
 	assert.equal(Object.keys(MEDIA_BY_KEY).filter((k) => !old.includes(k)).length, 90);
 	for (const a of ACTIVITIES.filter((x) => !['gehen', 'laufen'].includes(x.key))) assert.ok(activityMediaOf(a.key), a.key);
 	// Draußen gehen/laufen bewusst ohne Bild: Workout Guide zeigt dafür ein Laufband
