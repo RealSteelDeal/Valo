@@ -130,8 +130,8 @@ test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Dr
 	assert.match(page, /<RirPicker compact reveal/);
 	assert.match(page, /\.it \.st, \.it \.fld \{ min-height: 0; height: 56px; \}/);
 	assert.match(page, /<span class="unit" aria-hidden="true">\{UNIT\.sec\}<\/span>/);
-	// die Reserve-Frage liegt in der Hinweiszeile, nicht mehr unter dem Raster
-	assert.ok(page.indexOf('<RirPicker compact') < page.indexOf('<div class="setrow"'));
+	// die Reserve-Frage liegt in der Hinweiszeile unter den Kacheln (Skizze komplett-05/06)
+	assert.ok(page.indexOf('<RirPicker compact') > page.indexOf('<div class="setrow"'));
 	// Wischen bleibt auf Satzraster und „+“ aus
 	assert.match(page, /closest\?\.\('input, textarea, select, \.sets, \.setrow'\)/);
 	// Satz 1 ohne Gewicht: „Ändern“ im Hinweis selbst (der Satz liegt dann oft unter Pausen-Panel und Hinweis)

@@ -685,6 +685,7 @@ test('Steigerungsvorschlag: anzeigen, übernehmen, nur wenn alle Sätze oben war
 	await expect(item(page, 'Latzug').locator('.prog-hint')).toHaveCount(0);
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('60');
 
+	await bp.locator('.prog-hint .ph-row').click(); // Warum und Übernehmen hinter dem Tipp auf die Zeile
 	await bp.getByRole('button', { name: /^Übernehmen: Steigerung für Beinpresse/ }).click();
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
 	await expect(page.locator('[aria-label="Wiederholungen Beinpresse"]')).toHaveValue('12');

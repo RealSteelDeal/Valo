@@ -102,9 +102,10 @@ test('Rückstufung: zweimal in Folge meist unter der Untergrenze → leichter; �
 	await expect(bp.locator('.prog-hint')).toContainText('Leichter: 57,5 kg');
 	// Begründung in der Blase am Info-Knopf (N18), nicht als eigene Zeile
 	await expect(bp.locator('.prog-hint')).not.toContainText('Zweimal in Folge');
-	await bp.getByRole('button', { name: 'Warum: Leichter: 57,5 kg' }).click();
+	await bp.getByRole('button', { name: /^Leichter: 57,5 kg: Warum/ }).click();
 	await expect(bp.locator('.prog-hint .tl-bubble')).toHaveText('Zweimal in Folge meist unter 12 Wdh');
-	await expect(bp.locator('.ph-row > svg')).toHaveCount(1); // Icon statt Text-Glyphe
+	await expect(bp.locator('.ph-row > svg').first()).toBeVisible(); // Icon statt Text-Glyphe
+	await expect(bp.locator('.ph-row')).not.toContainText('↓');
 	await bp.getByRole('button', { name: 'Übernehmen: Rückstufung für Beinpresse, 57,5 kg' }).click();
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('57,5');
 	await expect(page.locator('[aria-label="Wiederholungen Beinpresse"]')).toHaveValue('12');
@@ -250,7 +251,7 @@ test('Aufwärm- und Drop-Sätze: Vorschlag, ohne Pause, Reihenfolge und Zählung
 	// Nächste Einheit: Vorbelegung vom letzten Arbeitssatz, nicht vom Drop
 	await startAt(page);
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('60');
-	await expect(item(page, 'Beinpresse').locator('.last')).toContainText('60 kg × 15 · 60 kg × 15 · 60 kg × 15 · + Drop 47,5 × 15');
+	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('Letztes Mal Satz 1: 60 kg × 15'); // nur der passende Satz (Skizze 18. 12. 2026)
 });
 
 test('Tauschen nach dem Aufwärmen: Aufwärmsätze bleiben bei der Übung, an der sie gemacht wurden', async ({ page }) => {
@@ -477,7 +478,7 @@ test('Steigerung in Prozent: 60 × 16 → 62,5 kg (+4 %)', async ({ page }) => {
 	await startAt(page);
 	const hint = item(page, 'Beinpresse').locator('.prog-hint');
 	await expect(hint).toContainText('Steigern auf 62,5 kg');
-	await hint.getByRole('button', { name: /^Warum: Steigern auf/ }).click();
+	await hint.getByRole('button', { name: /^Steigern auf .*: Warum/ }).click();
 	await expect(hint.locator('.tl-bubble')).toHaveText('Letztes Mal alle Sätze mit mindestens 16 Wdh · +4 % (Empfehlung 2–10 %)');
 });
 
@@ -496,7 +497,7 @@ test('Kleinster Gewichtsschritt: am Kabel erst Wdh, mit 1,25 kg Schritt dann 16,
 	const bi = item(page, 'Bizeps-Curls am Kabel');
 	const hint = bi.locator('.prog-hint');
 	await expect(hint).toContainText('Erst mehr Wdh: Ziel 17');
-	await hint.getByRole('button', { name: /^Warum: Erst mehr Wdh/ }).click();
+	await hint.getByRole('button', { name: /^Erst mehr Wdh.*: Warum/ }).click();
 	await expect(hint.locator('.tl-bubble')).toHaveText('Der kleinste Schritt (2,5 kg) wäre +17 % – erst Wdh steigern');
 
 	// L-Z01 (B4): Sheet „Gewicht: <Übung>“ aus dem ⋯-Menü
@@ -512,7 +513,7 @@ test('Kleinster Gewichtsschritt: am Kabel erst Wdh, mit 1,25 kg Schritt dann 16,
 
 	await expect(hint).toContainText('Steigern auf 16,25 kg');
 	// der Tipp auf das Kartenmenü hat die Blase geschlossen (L-T00); neu geöffnet folgt sie dem neuen Schritt
-	await hint.getByRole('button', { name: /^Warum: Steigern auf/ }).click();
+	await hint.getByRole('button', { name: /^Steigern auf .*: Warum/ }).click();
 	await expect(hint.locator('.tl-bubble')).toContainText('+8 %');
 	// kg-Stepper im selben Raster
 	await page.fill('[aria-label="Gewicht Bizeps-Curls am Kabel"]', '15');
@@ -568,6 +569,7 @@ async function expectHintsOnOneLine(page, checks) {
 				return new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
 			});
 			expect(lines, `${title} bei ${width} px`).toBe(1);
+			if ((await hint.locator('.ph-row').getAttribute('aria-expanded')) !== 'true') await hint.locator('.ph-row').click(); // Übernehmen hinter dem Tipp auf die Zeile (Skizze 18. 12. 2026)
 			const btn = await hint.getByRole('button', { name: /^Übernehmen: / }).boundingBox();
 			expect(btn.height, `Übernehmen bei ${width} px`).toBeGreaterThanOrEqual(44);
 			expect(await hint.locator('.ph-val').evaluate((el) => el.getClientRects().length)).toBe(1);

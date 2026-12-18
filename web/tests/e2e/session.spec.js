@@ -101,7 +101,7 @@ test('Vorwerte der letzten Einheit werden angezeigt und vorbelegt', async ({ pag
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('zuletzt 62,5 kg × 15 · 62,5 kg × 14');
+	await expect(item(page, 'Beinpresse').locator('.last')).toHaveText('Letztes Mal Satz 1: 62,5 kg × 15');
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
 });
 

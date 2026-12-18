@@ -72,7 +72,7 @@
 	import { readConsent, bAllowed } from '$lib/consent.js';
 	import { failReason } from '$lib/safeSend.js';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
-	import { cardLine, nextSet, lastLabel, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
+	import { cardLine, nextSet, lastLabel, lastSetLabel, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
 	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions } from '$lib/swap.js';
 	import { homeAvailable } from '$lib/gear.js';
@@ -89,6 +89,7 @@
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import CircleSlash from '@lucide/svelte/icons/circle-slash';
+	import { splitTitle, fitLine } from '$lib/fitLine';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import Target from '@lucide/svelte/icons/target';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -152,6 +153,17 @@
 	let blockMore = $state(null); // Block-ID: ⋯ eines Blocks ohne eigene Übung im Titel (Weglassen)
 	let plusFor = $state(null); // { it, opts, warm }
 	let whyOpen = $state({}); // Blase „Warum“ am Steigerungshinweis je Item
+	// wie InfoButton (L-T00): ein Tipp außerhalb der getönten Zeile und ihrer Blase schließt sie (nach der Aktion daneben)
+	$effect(() => {
+		const ids = Object.keys(whyOpen).filter((k) => whyOpen[k]);
+		if (!ids.length) return;
+		const outside = (e) => {
+			if (e.detail === 0 || !(e.target instanceof Element)) return;
+			for (const id of ids) if (!e.target.closest(`[data-why="${id}"]`)) whyOpen[id] = false;
+		};
+		document.addEventListener('click', outside);
+		return () => document.removeEventListener('click', outside);
+	});
 	let flagOpen = $state({}); // Blase an „Meiden“/„Klären“ je Item
 	let bhOpen = $state({}); // Blase mit dem Blockhinweis je Schritt
 	// Timer-Karte (E8): Aktivität und Dauer erst nach „Ändern“ bzw. „Anpassen“
@@ -548,6 +560,7 @@
 	const solo = $derived(soloOf(cur));
 	const soloDev = $derived(solo ? devOf(solo) : '');
 	const head = $derived(!cur ? '' : solo?.type === 'timer' && soloDev ? activityLabel(soloDev) || titleOf(cur) : cur.group && solo ? cardTitle(solo) : titleOf(cur));
+	const headSplit = $derived(splitTitle(head));
 	const crumb = $derived(!cur ? '' : solo?.type === 'timer' ? (soloDev ? titleOf(cur) : '') : crumbName(cur, head));
 	/** Die eine Übung bzw. der eine Ausdauer-Teil, den der Schritt zeigt (Supersatz: der gewählte Reiter); sonst null */
 	function soloOf(st) {
@@ -1012,6 +1025,8 @@
 		const rest = n.slice(t.length);
 		return /^[,\s–(-]/.test(rest) ? rest.replace(/^[,\s–-]+/, '') : '';
 	}
+	// „Danach“ nur mit dem Namen, die Ergänzung steht im nächsten Schritt unter dem Titel (Lukas 18. 12. 2026)
+	const shortTitle = (st) => (st.kind !== 'check' && st.kind !== 'timer' ? st.items.map((x) => splitTitle(x.name).main).join(' + ') : titleOf(st));
 	const titleOf = (st) => (st.kind === 'timer' && st.items[0].extra ? sectionLabel(st.items[0].id) : stepTitle(st));
 	// Übungshilfe; aus der Timer-Karte mit dem gewählten Gerät (Bild vorausgewählt); tauschen nur vor dem ersten Satz wie an der Karte
 	function openHelp(it, ex, device = '') {
@@ -2130,8 +2145,8 @@
 					{@const pt = previewStep.kind === 'timer' ? timer(previewStep.items[0]) : null}
 					<button class="backto" onclick={() => { const i = steps.indexOf(previewStep); previewFrom = null; go(i); }}><Undo2 aria-hidden="true" /><span>{pt?.since ? 'Läuft' : 'Angefangen'}: <b>{titleOf(previewStep)}</b>{#if pt?.since}{' · '}<span class="num">{fmt(timerLeft(pt, now))}</span>{/if}</span><em>zurück</em></button>
 				{/if}
-				<!-- Ruhige Einheit (18. 12. 2026): Bild, Name und ⋯ der gezeigten Übung bzw. des Geräts als Titel des Schritts,
-				     darunter eine leise Zeile mit Block und Minuten; der Block-Hinweis kommt über das i (Lukas: nicht viel lesen) -->
+				<!-- Ruhige Einheit (18. 12. 2026): Bild, Name der gezeigten Übung bzw. des Geräts und ⋯ in einer Zeile (Lukas: A); Zeile 1 des Namens
+				     ohne Umbruch (Schrift passt sich an), Ergänzung kleiner darunter; Block mit Minuten darunter, der Block-Hinweis über das i -->
 				<div class="thead" class:withimg={!!solo}>
 					{#if solo?.type === 'sets' && exerciseThumb(solo.key)}
 						<ActivityThumb exercise key={solo.key} label={solo.name} help="Bild zu {solo.name}" onopen={() => openHelp(solo, exByKey[solo.key])} />
@@ -2139,7 +2154,7 @@
 						{@const withImage = !!activityThumb(soloDev)}
 						<ActivityThumb key={soloDev} label={activityLabel(soloDev)} help="Hilfe zu {solo.name}" onopen={withImage || !outdoorItem(solo) ? () => openHelp(solo, exByKey[solo.key], withImage ? soloDev : '') : null} />
 					{/if}
-					<h2 id="step-title" class:long={head.length >= 14}>{head}</h2>
+					<h2 id="step-title"><span class="tmain" use:fitLine={{ key: headSplit.main }}>{headSplit.main}</span>{#if headSplit.sub}<span class="sr-only">{headSplit.sep}</span><span class="tsub">{headSplit.sub}</span>{/if}</h2>
 					{#if solo}<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {solo.name}" onclick={() => openMore(solo)}><Ellipsis /></button>
 					{:else if blockSkipOf(cur.blockId)}<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {head}" onclick={() => (blockMore = cur.blockId)}><Ellipsis /></button>{/if}
 				</div>
@@ -2213,45 +2228,6 @@
 							{#if prepItem(it)}<Message kind="warning" box class="prepwarn" text={prepWarnText(it)} />{/if}
 						{:else}
 						{#if s.switched?.[it.id] && !isDone(it)}<p class="hint switchline">{switchLine(it)}</p>{/if}
-						{#if isSets && (!isDone(it) || askable(it))}
-							{@const line = lineOf(it)}
-							<!-- Genau eine Hinweiszeile fester Höhe (N18): springt nicht, wenn nach einem Satz die Reserve-Frage kommt -->
-							<div class="hl" data-line={line}>
-								{#if line === 'rir' && rirInRest}
-									<!-- Während der Pause steht die Reserve-Frage im Pausen-Panel (ruhige Karte 18. 12. 2026) -->
-									<span class="rirwait" aria-hidden="true"></span>
-								{:else if line === 'rir'}
-									<RirPicker compact reveal title="Satz {rirAsk.index + 1} · Wdh in Reserve?" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {it.name}" onpick={(v) => pickRir(it, rirAsk.index, v)} />
-								{:else if line === 'load'}
-									{@const h = hintFor(it)}
-									{@const taken = hintTaken(it, h)}
-									{@const [titleText, titleValue] = hintTitle(h)}
-									<div class="prog-hint" class:taken class:down={h.type === 'down'}>
-										<span class="ph-row">
-											{#if h.type === 'down'}<TrendingDown aria-hidden="true" />{:else}<TrendingUp aria-hidden="true" />{/if}
-											<b class="ph-title">{titleText}{' '}<span class="ph-val">{titleValue}</span></b>
-											<InfoButton small label="Warum: {titleText} {titleValue}" controls="why-{it.id}" bind:open={whyOpen[it.id]} />
-										</span>
-										{#if whyOpen[it.id]}<p class="tl-bubble" id="why-{it.id}">{hintWhy(h)}</p>{/if}
-										{#if taken}
-											<span class="ok-mark"><Check aria-hidden="true" />übernommen</span>
-										{:else}
-											<button class="secondary" onclick={() => applyHint(it, h)} aria-label="Übernehmen: {h.type === 'down' ? 'Rückstufung' : h.type === 'hold' ? 'Wiedereinstieg' : 'Steigerung'} für {it.name}, {hintValue(h)}">Übernehmen</button>
-										{/if}
-									</div>
-								{:else if line === 'tip'}
-									<TipLine compact tip={lineTip.tip} />
-								{:else}
-									{@const lt = lastLabel({ last: last[it.key]?.length ? lastLine(it.key, it.tracking) : '', tracking: it.tracking, plates: !!setupOf(it.key), reps: it.reps })}
-									<button class="last" onclick={() => openHistory(it)} aria-label="{lt}: Verlauf und Notiz zu {it.name}">
-										<span class="lt">{lt}</span>
-										<ChevronRight aria-hidden="true" />
-									</button>
-									<!-- Technik-Hinweis der Routine steht seit der ruhigen Karte (18. 12. 2026) im Menü ⋯ und in der Anleitung -->
-									{#if notes[it.key]}<p class="note"><NotebookPen aria-hidden="true" />{notes[it.key]}</p>{/if}
-								{/if}
-							</div>
-						{/if}
 						{#if isSets}
 							{#if !isDone(it) && s.inputs[it.key]}
 								{@const inp = s.inputs[it.key]}
@@ -2342,7 +2318,55 @@
 							</div>
 							{@const sn = shiftNote(it)}
 							{#if sn}<p class="shiftnote" data-shift={it.id}>{sn}</p>{/if}
-							{#if cur.group && !isDone(it) && nextInGroup(it) && !(rirAsk?.itemId === it.id && !rirInRest)}<p class="grpnext">Danach gleich <b>{shortName(nextInGroup(it).name)}</b>, ohne Pause</p>{/if}
+							{#if !isDone(it) || askable(it)}
+							{@const line = lineOf(it)}
+							<!-- Ruhige Einheit (Skizze 18. 12. 2026): eine Hinweiszeile unter den Kacheln – „Letztes Mal Satz n“, „Erstes Mal …“
+							     bzw. Steigern/Leichter als getönte Zeile (Tipp = Warum und Übernehmen), sonst Reserve-Frage oder Tipp -->
+							<div class="hl" data-line={line}>
+								{#if line === 'rir' && rirInRest}
+									<!-- Während der Pause steht die Reserve-Frage im Pausen-Panel (ruhige Karte 18. 12. 2026) -->
+									<span class="rirwait" aria-hidden="true"></span>
+								{:else if line === 'rir'}
+									<RirPicker compact reveal title="Satz {rirAsk.index + 1} · Wdh in Reserve?" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {it.name}" onpick={(v) => pickRir(it, rirAsk.index, v)} />
+								{:else if line === 'load'}
+									{@const h = hintFor(it)}
+									{@const taken = hintTaken(it, h)}
+									{@const [titleText, titleValue] = hintTitle(h)}
+									<div class="prog-hint" data-why={it.id} class:taken class:down={h.type === 'down'}>
+										<button class="ph-row" aria-expanded={!!whyOpen[it.id]} aria-controls="why-{it.id}" aria-label="{titleText} {titleValue}{taken ? ', übernommen' : ''}: Warum und Übernehmen" onclick={() => (whyOpen[it.id] = !whyOpen[it.id])}>
+											{#if h.type === 'down'}<TrendingDown aria-hidden="true" />{:else}<TrendingUp aria-hidden="true" />{/if}
+											<b class="ph-title">{titleText}{' '}<span class="ph-val">{titleValue}</span></b>
+											{#if taken}<span class="ok-mark"><Check aria-hidden="true" />übernommen</span>{/if}
+											<ChevronRight class="chev" aria-hidden="true" />
+										</button>
+										{#if whyOpen[it.id]}
+											<div class="ph-more" id="why-{it.id}">
+												<p class="tl-bubble">{hintWhy(h)}</p>
+												{#if !taken}<button class="secondary" onclick={() => applyHint(it, h)} aria-label="Übernehmen: {h.type === 'down' ? 'Rückstufung' : h.type === 'hold' ? 'Wiedereinstieg' : 'Steigerung'} für {it.name}, {hintValue(h)}">Übernehmen</button>{/if}
+											</div>
+										{/if}
+									</div>
+								{:else if line === 'tip'}
+									<TipLine compact tip={lineTip.tip} />
+								{:else}
+									{@const ls = lastSetLabel({ sets: (last[it.key] || []).filter(isWork), index: setsOf(it).filter(isWork).length, format: (x) => formatSet(x, it.tracking) })}
+									{@const lt = ls ? '' : lastLabel({ last: last[it.key]?.length ? lastLine(it.key, it.tracking) : '', tracking: it.tracking, plates: !!setupOf(it.key), reps: it.reps })}
+									{#if ls}
+										<button class="last" onclick={() => openHistory(it)} aria-label="{ls.lead} {ls.value}: Verlauf und Notiz zu {it.name}">
+											<span class="lt">{ls.lead}{' '}<b>{ls.value}</b></span>
+										</button>
+									{:else}
+										<button class="last" class:first={lt.startsWith('Erstes Mal')} onclick={() => openHistory(it)} aria-label="{lt}: Verlauf und Notiz zu {it.name}">
+											<span class="lt">{lt}</span>
+											<ChevronRight aria-hidden="true" />
+										</button>
+									{/if}
+									<!-- Technik-Hinweis der Routine steht seit der ruhigen Karte (18. 12. 2026) im Menü ⋯ und in der Anleitung -->
+									{#if notes[it.key]}<p class="note"><NotebookPen aria-hidden="true" />{notes[it.key]}</p>{/if}
+								{/if}
+							</div>
+							{/if}
+							{#if cur.group && !isDone(it) && nextInGroup(it) && !(rirAsk?.itemId === it.id && !rirInRest)}<p class="grpnext">Danach gleich <b>{splitTitle(nextInGroup(it).name).main}</b>, ohne Pause</p>{/if}
 						{:else if it.type === 'timer'}
 							{#if s.fin.parts?.[it.id]}
 								{@const p = s.fin.parts[it.id]}
@@ -2432,7 +2456,7 @@
 					{@const back = thenIdx < stepIdx}
 					<!-- Schmale Zeile „Danach …“ (ruhige Karte 18. 12. 2026); Pause und Dauer stehen in der Übersicht -->
 					<button class="then" onclick={() => go(thenIdx)}>
-						<small>{back ? 'Noch offen' : 'Danach'}</small>{' '}<b>{titleOf(nx)}</b>
+						<small>{back ? 'Noch offen' : 'Danach'}</small>{' '}<b>{shortTitle(nx)}</b>
 						<ChevronRight class="tc" aria-hidden="true" />
 					</button>
 				{/if}
@@ -2833,8 +2857,10 @@
 	.crumb .devchange { min-height: 44px; margin-block: -6px; }
 	.bhbub { margin: 6px 0 4px; }
 	.step h2 { font: 700 26px/1.1 var(--disp); margin: 4px 0 0; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
-	/* L-E30: ab 14 Zeichen eine Stufe kleiner (Titeltreppe), Silbentrennung über lang="de" */
-	.step h2.long { font-size: var(--fs-3xl); }
+	/* Name in einer Zeile: fitLine verkleinert bis 18 px, erst darunter darf er umbrechen (Silbentrennung über lang="de") */
+	.step h2 .tmain { display: block; white-space: nowrap; overflow: hidden; }
+	.step h2 .tmain:global(.wrap) { white-space: normal; }
+	.step h2 .tsub { display: block; margin-top: 2px; font-size: var(--fs-lg); color: var(--mute); }
 	/* Vorschau auf den nächsten Schritt (9. 12. 2026): flache Karte, Antippen springt hin */
 	.then { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 16px; padding: 0 14px; text-align: left; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius-control); font: inherit; }
 	.then small { font-size: var(--fs-lg); color: var(--muted-foreground); flex: none; }
@@ -2920,7 +2946,7 @@
 	}
 	.hint { margin: 10px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	/* Eine Hinweiszeile fester Höhe (G): so hoch wie die Reserve-Frage, damit nach einem Satz nichts springt */
-	.hl { --hint-h: 72px; min-height: var(--hint-h); margin-top: 4px; display: grid; align-content: start; }
+	.hl { margin-top: 10px; display: grid; align-content: start; }
 	.hl .note { margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.hl .note { color: var(--ink); font-weight: 600; }
 	.hl .note :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
@@ -2967,18 +2993,23 @@
 	.goalline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--info-ink); }
 	.nums label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); }
 	.nums input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
-	.last { width: 100%; display: flex; justify-content: flex-start; align-items: center; gap: 2px; text-align: left; padding: 0; min-height: 44px; background: transparent; border: 0; color: var(--info-ink); font-size: var(--fs-md); font-weight: 600; }
+	.last { width: 100%; display: flex; justify-content: center; align-items: center; gap: 2px; text-align: center; padding: 0 12px; min-height: 44px; background: transparent; border: 0; color: var(--mute); font-size: var(--fs-md); font-weight: 400; }
+	.last b { color: var(--ink); font-weight: 600; }
+	.last.first { background: var(--primary-soft); color: var(--primary-ink); font-weight: 600; justify-content: space-between; text-align: left; border-radius: var(--radius-control); }
 	.last .lt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.last.first .lt { white-space: normal; }
 	.last :global(svg) { width: 16px; height: 16px; flex: none; }
 	.sec { margin: 8px 0 0; font-size: var(--fs-lg); }
 	/* Steigerung/Rückstufung in der Hinweiszeile: Titel mit Wert und „i“ (Begründung in der Blase), darunter „Übernehmen“.
 	   Ohne Fläche, damit die Zeile so hoch bleibt wie die Reserve-Frage (N18). */
-	.prog-hint { display: grid; gap: 4px; justify-items: start; }
-	.ph-row { display: flex; align-items: center; gap: 8px; min-height: 26px; width: 100%; }
-	.ph-row > :global(svg) { width: 18px; height: 18px; flex: none; color: var(--success-ink); }
-	.prog-hint.down .ph-row > :global(svg) { color: var(--info-ink); }
+	.prog-hint { display: grid; gap: 8px; }
+	.ph-row { display: flex; align-items: center; gap: 8px; min-height: 44px; width: 100%; padding: 0 12px; border: 0; background: var(--primary-soft); color: var(--primary-ink); text-align: left; border-radius: var(--radius-control); }
+	.prog-hint.down .ph-row { background: var(--info-soft); color: var(--info-ink); }
+	.ph-row > :global(svg) { width: 18px; height: 18px; flex: none; }
+	.ph-row > :global(.chev) { margin-left: auto; width: 16px; height: 16px; }
 	.ph-title { font-size: var(--fs-base); line-height: 1.3; min-width: 0; }
 	.ph-val { white-space: nowrap; }
+	.ph-more { display: grid; gap: 8px; justify-items: start; }
 	.prog-hint .tl-bubble { margin: 0; justify-self: stretch; }
 	.prog-hint .secondary { min-height: 44px; padding-inline: 14px; }
 	.ok-mark { font-size: var(--fs-md); font-weight: 600; color: var(--success-ink); min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }
