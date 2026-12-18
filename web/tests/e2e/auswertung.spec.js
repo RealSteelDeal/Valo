@@ -67,7 +67,12 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 
 	await page.getByRole('tab', { name: 'Übungen' }).click();
 	await expect(page).toHaveURL(/tab=uebung$/); // u= erst bei eigener Wahl, sonst friert ein Vorgabewert die Übung ein (Gegenprüfung U5–U7)
-	await expect(page.getByRole('img', { name: 'Beinpresse: Gewicht über 2 Einheiten' })).toBeVisible();
+	// Übungsseite (Variante A, 18. 12. 2026): Liste der trainierten Übungen, die Zeile öffnet das Sheet im Reiter Verlauf
+	await page.getByRole('list', { name: 'Trainierte Übungen' }).getByRole('button', { name: /^Beinpresse/ }).click();
+	await expect(page).toHaveURL(/tab=uebung&u=bp$/);
+	const exs = page.getByRole('dialog', { name: 'Beinpresse' });
+	await expect(exs.getByRole('tab', { name: 'Verlauf' })).toHaveAttribute('aria-selected', 'true');
+	await expect(exs.getByRole('img', { name: 'Beinpresse: Gewicht über 2 Einheiten' })).toBeVisible();
 	await expect(page.locator('.facts')).toContainText('62,5 kg');
 	await page.getByRole('radio', { name: 'Volumen' }).click();
 	await expect(page.locator('.facts')).toContainText(/1\s?\.?875 kg/);
@@ -75,6 +80,9 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	const box = await svg.boundingBox();
 	await page.touchscreen.tap(box.x + box.width - 20, box.y + box.height / 2);
 	await expect(page.locator('.tip')).toContainText(/1\s?\.?875 kg/);
+	await page.keyboard.press('Escape');
+	await expect(exs).toHaveCount(0);
+	await expect(page).toHaveURL(/tab=uebung$/);
 
 	await page.reload();
 	await expect(page.getByRole('tab', { name: 'Übungen' })).toHaveAttribute('aria-selected', 'true');
@@ -134,14 +142,19 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	await expect(page.locator('tbody tr').first()).toHaveClass(/pending/);
 
 	await page.getByRole('tab', { name: 'Übungen' }).click();
-	await expect(page.getByRole('img', { name: 'Beinpresse: Gewicht über 3 Einheiten' })).toBeVisible();
+	await page.getByRole('list', { name: 'Trainierte Übungen' }).getByRole('button', { name: /^Beinpresse/ }).click();
+	const exs = page.getByRole('dialog', { name: 'Beinpresse' });
+	await expect(exs.getByRole('img', { name: 'Beinpresse: Gewicht über 3 Einheiten' })).toBeVisible();
 	await expect(page.locator('.dot.pending')).toHaveCount(1);
 	await expect(page.locator('.facts')).toContainText('70 kg');
-	// Meiste Wdh je Gewicht: die wartende Einheit trägt die Wolke
+	// Meiste Wdh je Gewicht (Reiter Bestwerte): die wartende Einheit trägt die Wolke
+	await exs.getByRole('tab', { name: 'Bestwerte' }).click();
 	const top = page.locator('section.reprec tbody tr').first();
 	await expect(top.locator('td').first()).toHaveText(/^70\s?kg$/);
 	await expect(top).toContainText('noch nicht hochgeladen');
 	await expect(top.locator('.cloud')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(exs).toHaveCount(0);
 
 	await page.getByRole('tab', { name: 'Schulter' }).click();
 	await expect(page.locator('.facts')).toContainText('5');
@@ -229,7 +242,10 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 		] }
 	]) });
 	await login(page);
+	const best = () => page.getByRole('dialog').getByRole('tab', { name: 'Bestwerte' }).click();
 	await page.goto('/verlauf?tab=uebung&u=bp');
+	await best();
+	await expect(page.getByTestId('best-tiles')).toContainText('Schwerster Satz');
 	const sec = page.locator('section.reprec');
 	await expect(sec.getByRole('heading', { name: 'Meiste Wdh je Gewicht' })).toBeVisible();
 	const table = sec.locator('table.reps').first();
@@ -254,6 +270,7 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 	await expect(sec.locator('table.reps').nth(1)).toContainText('20 kg');
 
 	await page.goto('/verlauf?tab=uebung&u=kz');
+	await best();
 	await expect(sec.locator('thead th').first()).toHaveText('Gegengewicht');
 	await expect(sec.locator('tbody tr').first()).toContainText('25 kg');
 	await expect(sec.locator('tbody tr').nth(1)).toContainText('30 kg');
@@ -263,6 +280,7 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 	await expect(sec.getByText('Alle Gewichte', { exact: false })).toHaveCount(0);
 
 	await page.goto('/verlauf?tab=uebung&u=br');
+	await best();
 	await expect(sec.locator('tbody tr').first().locator('td').first()).toHaveText(/^61,25\s?kg$/);
 
 	// Zeit und Eigengewicht: kein Abschnitt, kein Status ohne Handlung
@@ -270,15 +288,18 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 		await page.goto(`/verlauf?tab=uebung&u=${key}`);
 		await expect(page.locator('#panel')).toBeVisible();
 		await expect(page.getByText('Werte als Tabelle')).toBeVisible();
+		await best();
 		await expect(sec).toHaveCount(0);
 		await expect(page.getByText('Meiste Wdh je Gewicht')).toHaveCount(0);
 	}
 	await page.goto('/verlauf?tab=uebung&u=lz');
+	await best();
 	await expect(sec).toContainText('Bisher nur Sätze ohne Gewicht');
 	await expect(sec.locator('table')).toHaveCount(0);
 
 	await page.setViewportSize({ width: 360, height: 780 });
 	await page.goto('/verlauf?tab=uebung&u=bp');
+	await best();
 	await expect(sec.locator('table.reps').first()).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 	expect(await sec.locator('.tablewrap').first().evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -294,5 +315,5 @@ test('Übungen: Halteübung öffnet mit Haltezeit, nicht mit Zusatzgewicht 0 kg 
 	await page.getByRole('radio', { name: 'Wdh', exact: true }).click();
 	await page.goto('/verlauf?tab=uebung&u=plk');
 	await expect(page.getByRole('radio', { name: 'Haltezeit' })).toHaveAttribute('aria-checked', 'true');
-	await expect(page.locator('main')).not.toContainText('Bestwert 0 kg');
+	await expect(page.getByRole('dialog')).not.toContainText('Bestwert 0 kg');
 });

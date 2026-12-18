@@ -87,7 +87,7 @@ test('Freie Einheit: Übung hinzufügen über den gemeinsamen Weg, mit Rückgän
 	expect((await live()).added || {}).toEqual({});
 	expect((await live()).plan.blocks[0].items.map((x) => x.name)).toEqual([expect.stringMatching(/^Beinpresse/)]);
 
-	await page.locator('p.freeadd').getByRole('button', { name: 'Übung hinzufügen' }).click();
+	await page.locator('.freeadd').getByRole('button', { name: 'Übung hinzufügen' }).click();
 	picker = page.getByRole('dialog', { name: 'Übungen hinzufügen' });
 	await picker.getByLabel('Übung suchen').fill('Latzug');
 	await picker.getByRole('button', { name: /^Latzug/ }).first().click();
@@ -96,4 +96,41 @@ test('Freie Einheit: Übung hinzufügen über den gemeinsamen Weg, mit Rückgän
 	expect((await live()).plan.blocks[0].items).toHaveLength(2);
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(async () => (await live()).plan.blocks[0].items.length).toBe(1);
+});
+
+test('Freie Einheit: „Als Routine speichern“ im Abschluss legt eine Kraft-Routine mit den gemachten Sätzen an, mit Rückgängig', async ({ page }) => {
+	const db = await mockApi(page);
+	db.user.notify = { plan: [] };
+	await login(page);
+	await page.getByTestId('other-routine').click();
+	await sheet(page).getByTestId('start-free').click();
+	await page.getByTestId('free-empty').getByRole('button', { name: 'Übung hinzufügen' }).click();
+	const picker = page.getByRole('dialog', { name: 'Übungen hinzufügen' });
+	await picker.getByLabel('Übung suchen').fill('Beinpresse');
+	await picker.getByRole('button', { name: /^Beinpresse/ }).first().click();
+	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
+	const it = page.locator('section.step .it', { hasText: 'Beinpresse' });
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '50');
+	await it.locator('.set.next').first().click();
+	await it.locator('.set.next').first().click();
+	await endTraining(page);
+
+	const line = page.getByTestId('als-routine');
+	await expect(line).toBeVisible();
+	await line.getByRole('button', { name: 'Als Routine speichern' }).click();
+	const dlg = page.getByRole('dialog', { name: 'Als Routine speichern' });
+	await expect(dlg.getByRole('list', { name: 'Übungen der Routine' })).toContainText('Beinpresse · 2\u00a0×\u00a010–12');
+	await dlg.getByLabel('Name').fill('Beine kurz');
+	await dlg.getByRole('button', { name: 'Als Routine speichern' }).click();
+	await expect(dlg).toBeHidden();
+	await expect(page.getByText('Neue Routine „Beine kurz“ angelegt')).toBeVisible();
+	await expect(line).toHaveCount(0);
+	const own = db.templates.filter((t) => t.name === 'Beine kurz');
+	expect(own).toHaveLength(1);
+	expect(own[0]).toMatchObject({ kind: 'kraft', format: 2, archived: false });
+	expect(own[0].blocks[0].items.map((x) => [x.exercise, x.sets, x.reps])).toEqual([['bp', 2, '10–12']]);
+
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => own[0].archived).toBe(true);
+	await expect(line).toBeVisible();
 });

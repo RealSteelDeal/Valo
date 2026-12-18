@@ -900,7 +900,7 @@ Alle Sheets laufen über `BottomSheet.svelte` (Verhalten unverändert). Neu ist 
 |---|---|
 | Übersicht (Einheit) | Kürzungsbox, nummerierte Schritte (erledigt/aktuell/offen, n/m Sätze), „Training beenden“, „Schließen“ |
 | Training (Uhr-Menü) | große Zeit, Status, Pausieren/Fortsetzen, Beenden, Verwerfen; Unteransichten „Training beenden?“, „Einheit verwerfen?“ |
-| Mehr zu <Übung> (⋯) | Übungshinweis, Notiz, Hilfe zur Übung, Verlauf und Notiz, Scheibenrechner, Kleinster Gewichtsschritt |
+| Mehr zu <Übung> (⋯) | Übungshinweis, Notiz, Anleitung, Verlauf und Notiz, Scheibenrechner, Kleinster Gewichtsschritt |
 | Aufwärm- oder Drop-Satz („+“) | Aufwärmsätze (Vorschlag bzw. Grund), Drop-Satz („nach Satz n“ bzw. „nach dem ersten Satz“), Abbrechen |
 | Verlauf und Notiz | Notiz, Scheibenrechner (Schalter, Leergewicht, Seiten), kleinster Gewichtsschritt, letzte 5 Einheiten, Speichern |
 | Satz ändern | Stepper je Erfassungsart, RIR, Drops, Fehler, Speichern/Löschen/Abbrechen |

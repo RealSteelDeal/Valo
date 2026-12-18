@@ -1,6 +1,6 @@
 <!--
 	Zeile „Zuletzt: 40 kg × 10 am 12.12. · Bestwert 45 kg × 8“ bzw. „Noch nicht gemacht.“ mit Textknopf „Dein Verlauf ›“
-	(L-N01, Paket C3). Steht im Übungskatalog (ExerciseHelp) und im Sheet einer Übungszeile im Routinen-Editor (ItemSheet).
+	(L-N01, Paket C3). Steht im Sheet einer Übungszeile im Routinen-Editor (ItemSheet).
 	`history()` liefert die bekannten Einheiten (Auswertungs-Cache plus Outbox, geht ohne Netz); `onnav(href)` übernimmt
 	das Wechseln (der Editor sichert vorher seinen Entwurf), sonst ein normaler Link.
 -->

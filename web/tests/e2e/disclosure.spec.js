@@ -98,12 +98,15 @@ test('Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, da
 	await expect(info).toHaveCSS('font-size', '14px');
 
 	await page.getByRole('tab', { name: 'Übungen' }).click();
+	// seit 18. 12. 2026 im Sheet der Übungsseite (außerhalb von main): dort nur der Aufklapper selbst
+	await page.getByRole('list', { name: 'Trainierte Übungen' }).getByRole('button').first().click();
 	await expect(page.getByText('Werte als Tabelle')).toBeVisible();
-	expectOk(await disclosures(page), ['Werte als Tabelle']);
 	const table = page.locator('details.disclosure', { hasText: 'Werte als Tabelle' });
 	await expect(table.locator('table')).toBeHidden();
 	await table.locator('summary').click();
 	await expect(table.locator('table')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 
 	await page.getByRole('tab', { name: 'Schulter' }).click();
 	await expect(page.getByText('Werte als Tabelle')).toBeVisible();

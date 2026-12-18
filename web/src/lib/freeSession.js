@@ -7,6 +7,7 @@
 // auch ein älterer App-Stand, der `s.added` nicht kennt, die Übungen und speichert ihre Sätze.
 
 import { trackingOf, defaultTarget, newId } from './exercises.js';
+import { normalizeGroups, estimateMinutes } from './routine.js';
 
 export const FREE_BLOCK = 'frei';
 export const FREE_NAME = 'Freie Einheit';
@@ -43,4 +44,26 @@ export function withFreeItems(plan, exercises) {
 	const have = new Set(block.items.map((it) => it.key));
 	const add = exercises.filter((ex) => ex && !have.has(ex.key)).map((ex) => freeItem(ex));
 	return { ...plan, blocks: plan.blocks.map((b) => (b === block ? { ...b, items: [...b.items, ...add] } : b)) };
+}
+
+/**
+ * „Als Routine speichern?“ nach einer Einheit ohne Routine (Lukas 18. 12. 2026): Blöcke einer neuen Kraft-Routine aus
+ * den Übungen, die Arbeitssätze haben (rein). Sätze = gemachte Arbeitssätze (1–10), Wdh bzw. Sekunden und Pause aus der
+ * Zeile der Einheit (Tausch und Wechsel eingerechnet); Übungen ohne Arbeitssatz und weiteres Ausdauer-Gerät bleiben
+ * draußen (G). `null`, wenn keine Übung bleibt.
+ */
+export function freeRoutineBlocks(block, workSets) {
+	const done = (block?.items || []).filter((it) => it.type === 'sets' && workSets(it) > 0);
+	if (!done.length) return null;
+	const items = normalizeGroups(done.map((it) => ({
+		id: newId('i', 6),
+		exercise: it.key,
+		group: it.group || '',
+		sets: Math.min(10, workSets(it)),
+		reps: String(it.reps || ''),
+		rest: Math.max(0, Math.min(600, Number(it.rest) || 0)),
+		tracking: it.tracking
+	}))).map(({ tracking: _t, ...it }) => it);
+	const out = { type: 'sets', name: 'Kraft', hint: '', optional: false, items };
+	return [{ ...out, minutes: estimateMinutes(out, { tracking: (it) => done[items.indexOf(it)]?.tracking }) }];
 }

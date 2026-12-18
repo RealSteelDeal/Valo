@@ -65,7 +65,7 @@ test('Zuletzt und Bestwert im Sheet; „Dein Verlauf“ und zurück ohne verlore
 	await expect(l.getByRole('link', { name: /Dein Verlauf/ })).toHaveCount(0);
 });
 
-test('Katalog: Zeile „Zuletzt“ im Hilfe-Sheet', async ({ page }) => {
+test('Katalog: gemeinsame Übungsseite mit Anleitung, Verlauf und Bestwerten', async ({ page }) => {
 	await mockApi(page, { preset: { ...presetRoutines(), ...presetSessions([{ started: '2026-12-12T09:00:00Z', sets: [{ key: 'bp', kg: 60, reps: 12 }] }]) } });
 	await login(page);
 	await page.goto('/verlauf');
@@ -73,8 +73,16 @@ test('Katalog: Zeile „Zuletzt“ im Hilfe-Sheet', async ({ page }) => {
 	await page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }).fill('Beinpresse');
 	await page.getByRole('button', { name: /^Beinpresse/ }).first().click();
 	const s = page.getByRole('dialog', { name: 'Beinpresse' });
-	await expect(s.getByTestId('ex-last')).toContainText('Zuletzt: 60 kg × 12 am 12.12.');
-	await expect(s.getByRole('link', { name: 'Dein Verlauf: Beinpresse' })).toHaveAttribute('href', '/verlauf?tab=uebung&u=bp');
+	await expect(s.getByRole('tab', { name: 'Anleitung' })).toHaveAttribute('aria-selected', 'true');
+	await expect(s).toContainText('Muskelgruppen');
+	await s.getByRole('tab', { name: 'Verlauf' }).click();
+	await expect(s.locator('.hist li').first()).toContainText('60 kg × 12');
+	await expect(s.getByLabel('Notiz zur Übung')).toBeVisible();
+	await s.getByRole('tab', { name: 'Bestwerte' }).click();
+	await expect(s.getByTestId('best-tiles')).toContainText('60 kg');
+	// Pfeiltasten wechseln den Reiter
+	await s.getByRole('tab', { name: 'Bestwerte' }).press('ArrowLeft');
+	await expect(s.getByRole('tab', { name: 'Verlauf' })).toBeFocused();
 });
 
 test('Löschen im Editor: Rückfrage wie im Plan, wenn die Routine im Wochenplan steht', async ({ page }) => {

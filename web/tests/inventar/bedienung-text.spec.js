@@ -377,7 +377,7 @@ test('Einheit', async ({ page }) => {
 	await page.waitForTimeout(600);
 	await measure(page, 'Sheet Steuerung (Einheit)', { sheet: true });
 	await closeDialogs(page);
-	for (const action of [null, /^Verlauf und Notiz/, /^Scheiben/, /^Hilfe zur Übung/]) {
+	for (const action of [null, /^Verlauf und Notiz/, /^Scheiben/, /^Anleitung:/]) {
 		await page.goto('/einheit'); await page.waitForTimeout(600);
 		await ovBtn().click(); await page.waitForTimeout(400);
 		await page.getByRole('dialog', { name: 'Übersicht' }).locator('.ovrow', { hasText: 'Beinpresse' }).first().click().catch(() => {});
