@@ -20,7 +20,7 @@
 	import ExerciseThumb from '$lib/ExerciseThumb.svelte';
 	import { EX_SECTIONS } from './exerciseSections.js';
 
-	let { exercise = null, name = '', kind = 'kraft', onsaved, oncancel } = $props();
+	let { exercise = null, name = '', kind = 'kraft', onsaved, oncancel, ondirty } = $props();
 
 	const KINDS = [
 		{ key: 'kraft', label: 'Kraft' },
@@ -31,6 +31,9 @@
 	// Startwerte nur einmal beim Öffnen; danach gehört das Formular der Eingabe.
 	const initial = () => (exercise ? exerciseToForm(exercise) : emptyExerciseForm(name, KIND_LABELS[kind] ? kind : 'kraft'));
 	let form = $state(initial());
+	// Ungespeicherte Eingaben melden, damit das Sheet vor dem Schließen fragt (in Schritt 2 und 3 steht kein Textfeld mehr im Bild)
+	const startJson = JSON.stringify(form);
+	$effect(() => ondirty?.(JSON.stringify(form) !== startJson));
 	let tried = $state(false);
 	let saving = $state(false);
 	let msg = $state('');
@@ -51,7 +54,7 @@
 		if (patternOwn || form.kind !== 'kraft') return;
 		const p = patternFromMuscle(form.primary || form.muscles[0]);
 		if (p && p !== form.pattern) applyPattern(p);
-		else if (!p) form.pattern = '';
+		else if (!p) applyPattern('');
 	}
 
 	// „Neue Übung“ in drei Schritten (Wahl Lukas 18. 12. 2026, Variante B): 1 Name und Art, 2 Muskelgruppe,
@@ -62,6 +65,8 @@
 	const MORE_FIELDS = ['primary', 'pattern', 'tracking', 'hint', 'steps'];
 	let step = $state(1);
 	let moreOpen = $state(false);
+	// Ohne Vorbelegung (z. B. Ganzkörper) steht die Pflichtangabe „Bewegung“ in Schritt 3 offen statt im Akkordeon
+	let patternUp = $state(false);
 	let trackingOwn = $state(!!exercise);
 	const repOf = Object.fromEntries(EX_SECTIONS.map((x) => [x.key, x.rep]));
 	// Gewählte Muskelgruppe: aus dem ersten Muskel (Rumpf und Rücken teilen „unterer Rücken“; dann gilt die Wahl)
@@ -80,7 +85,8 @@
 		form.kind !== 'cardio' ? trackingLabel(form.tracking) : '',
 		form.stress.length ? `${form.stress.length} Belastung${form.stress.length === 1 ? '' : 'en'}` : ''
 	].filter(Boolean).join(' · '));
-	const moreFlags = $derived(tried && MORE_FIELDS.some((k) => err[k]) ? [{ text: 'Angabe fehlt', tone: 'error' }] : []);
+	const inMore = (k) => MORE_FIELDS.includes(k) && !(k === 'pattern' && patternUp);
+	const moreFlags = $derived(tried && Object.keys(err).some(inMore) ? [{ text: 'Angabe fehlt', tone: 'error' }] : []);
 	const stepErr = $derived(STEP_FIELDS[step - 1].filter((k) => err[k]));
 	async function next() {
 		if (stepErr.length) {
@@ -90,6 +96,7 @@
 		}
 		tried = false;
 		step++;
+		if (step === STEPS) patternUp = form.kind === 'kraft' && !form.pattern;
 		await tick();
 		root?.scrollIntoView({ block: 'start' });
 	}
@@ -102,7 +109,7 @@
 	async function jumpToError(keys) {
 		// L-S10: zum ersten fehlenden Feld scrollen und es fokussieren; im Fuß steht, wie viele Angaben fehlen
 		const first = ORDER.find((k) => keys.includes(k));
-		if (MORE_FIELDS.includes(first)) moreOpen = true;
+		if (inMore(first)) moreOpen = true;
 		await tick();
 		const el = root?.querySelector(`[data-field="${first}"]`);
 		const target = el?.matches('input, textarea') ? el : el?.querySelector('input, textarea, [role=radio][tabindex="0"], [role=radio], button');
@@ -113,6 +120,7 @@
 	function setKind(k) {
 		if (k === 'dehnen' && form.kind !== 'dehnen') form.tracking = 'time';
 		form.kind = k;
+		autoTracking(); // zurück zu Kraft: Erfassung wieder aus dem Gerät, solange nicht selbst gewählt
 		prefillPattern();
 	}
 	// Auswahlreihenfolge bleibt erhalten: die erste Auswahl ist die Vorgabe für den Hauptmuskel.
@@ -125,15 +133,22 @@
 		form.primary = m;
 		prefillPattern();
 	}
+	// Belastungen, die die Bewegung vorbelegt hat: ein Wechsel der Bewegung nimmt sie wieder weg, selbst gewählte bleiben
+	let autoStress = [];
 	function applyPattern(p) {
 		form.pattern = p;
-		for (const t of PATTERN_STRESS[p] || []) if (!form.stress.includes(t)) form.stress = [...form.stress, t];
+		const add = PATTERN_STRESS[p] || [];
+		const kept = form.stress.filter((t) => !autoStress.includes(t) || add.includes(t));
+		const fresh = add.filter((t) => !kept.includes(t));
+		form.stress = [...kept, ...fresh];
+		autoStress = [...autoStress.filter((t) => add.includes(t) && kept.includes(t)), ...fresh];
 	}
 	function setPattern(p) {
 		patternOwn = true;
 		applyPattern(p);
 	}
 	function toggleStress(t) {
+		autoStress = autoStress.filter((x) => x !== t);
 		form.stress = form.stress.includes(t) ? form.stress.filter((x) => x !== t) : [...form.stress, t];
 	}
 	// Ausrüstung: nichts gewählt = unbekannt (Feld nicht gesetzt), „Ohne Gerät“ = [], sonst alles davon nötig
@@ -315,7 +330,7 @@
 			{@render kindField()}
 		{:else if step === 2}
 			<h3 class="q" id="xf-group">Welche Muskelgruppe?{form.kind === 'kraft' ? '' : ' (optional)'}</h3>
-			<div class="groups" role="radiogroup" aria-labelledby="xf-group" data-field="muscles" use:radioGroup={{ follow: false }}>
+			<div class="groups" role="radiogroup" aria-labelledby="xf-group" data-field={parts.length ? undefined : 'muscles'} use:radioGroup={{ follow: false }}>
 				{#each MUSCLE_GROUPS as g (g.key)}
 					<button type="button" role="radio" aria-checked={group === g.key} class="gtile" onclick={() => pickGroup(g.key)}>
 						<ExerciseThumb ex={{ key: repOf[g.key] }} />
@@ -324,7 +339,7 @@
 				{/each}
 			</div>
 			{#if parts.length}
-				<div class="field">
+				<div class="field" data-field="muscles">
 					<span id="xf-parts">Welcher Teil?</span>
 					<div class="mchips" role="group" aria-labelledby="xf-parts">
 						{#each parts as m (m)}
@@ -333,14 +348,15 @@
 					</div>
 				</div>
 			{/if}
-			{#if show('muscles')}<small class="perr">{form.kind === 'kraft' && !group ? 'Muskelgruppe wählen' : show('muscles')}</small>{/if}
+			{#if show('muscles')}<small class="perr">{!group ? 'Muskelgruppe wählen' : parts.length ? 'Teil wählen' : show('muscles')}</small>{/if}
 		{:else}
 			<h3 class="q" id="xf-gear">{form.kind === 'cardio' ? 'Fast fertig' : 'Womit? (optional)'}</h3>
 			{@render gearField()}
+			{#if patternUp}{@render patternField()}{/if}
 			{@render warnBox()}
 			<Disclosure variant="teaser" title="Genauer einstellen" teaser={moreTeaser} flags={moreFlags} bind:open={moreOpen} class="more">
 				<div class="moreinner">
-					{@render patternField()}
+					{#if !patternUp}{@render patternField()}{/if}
 					{@render trackingField()}
 					{@render stressField()}
 					{@render musclesField()}

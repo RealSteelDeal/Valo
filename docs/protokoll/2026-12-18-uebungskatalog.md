@@ -33,6 +33,8 @@ Unit 1582 grün, `lint` und `check` ohne Befund, E2E Chromium: 741 von 748 im er
 
 ## Gegenprüfung
 
-Siehe Abschnitt unten (unabhängiger Prüfer).
+Unabhängiger Prüfer ohne Kenntnis des ersten Durchgangs: 18 Funde (8 mittel, 10 niedrig). Behoben: „ohne Gerät“ bei unbekanntem Gerät (1); Suche mit Art: Art nicht mehr am Knopf, Aufteilung „Weitere Übungen“ zurück (2, L-S06, „Nichts streichen“); Suche nach Trefferqualität statt A–Z in Abschnitten (3); Suche aus einer Kachel über alle Gruppen (4); Kacheln zählen mit Filter, Muskelgruppe im Filter nur in der Liste (5); Link „Bildnachweise“ unter den Kacheln (7); Art zurück auf Kraft setzt die Erfassung zurück (8); vorbelegte Belastungen fallen beim Wechsel der Bewegung weg (9); Bewegung ohne Vorbelegung (Ganzkörper) steht in Schritt 3 offen (10); „Teil wählen“ statt „Mindestens eine Muskelgruppe“ (11); Sheet fragt vor dem Schließen mit Eingaben (12, nur Plan ▸ Übungen); `$app/state` statt `$app/stores` (13); Überschrift „Brust: 17 Übungen“ für Screenreader (15); Leertext bei leerem Katalog (16); Inventar-Skripte (17); Doku `fachliches.md`, Test-Vermerk (18).
+
+Bewusst so gelassen: (6) Kachel-Raster und gruppierte Liste tragen `.card`, zählen aber nicht als Inhaltskarten im Sinn von Ebene 1 (3) – es sind Auswahl- bzw. Listenflächen wie die gruppierten Listen der Einstellungen; (14) nach Neuladen in einer Kachel stehen die Kacheln, ein Zurück mehr führt erneut dorthin (flacher Verlaufseintrag, kein Datenverlust); im Übungs-Picker fragt das Formular beim Schließen noch nicht (Rest im Backlog). Zeilen-Name nennt den Verwendungshinweis nicht (steht sichtbar daneben). Kacheln in Schritt 2 von „Neue Übung“ ohne Link (er würde das Formular verlassen); Nachweis unter Einstellungen ▸ Bildnachweise.
 
 iOS: reine Web-Oberfläche im gleichen Build; CSS-Masken mit `-webkit-mask`, `pushState` (SvelteKit shallow routing) und IntersectionObserver laufen in WKWebView. Kein natives Gegenstück nötig.

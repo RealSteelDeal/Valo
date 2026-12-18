@@ -5,7 +5,7 @@
 	// Gruppe mit Bearbeiten und Löschen (archivieren, mit Rückgängig); „Neu“ oben rechts legt eine an.
 	import { onMount } from 'svelte';
 	import { goto, pushState } from '$app/navigation';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { pb } from '$lib/pb';
 	import { failedText } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, routines, fromLegacy } from '$lib/data';
@@ -57,22 +57,33 @@
 	let gear = $state('');
 	let filterOpen = $state(false);
 	// Gewählte Kachel als flacher Verlaufseintrag: „Zurück“ (Knopf und Wischgeste) führt zu den Kacheln
-	const tile = $derived(view === 'gruppen' ? $page.state?.tile || '' : '');
+	const tile = $derived(view === 'gruppen' ? page.state?.tile || '' : '');
 	const typed = $derived(!!query.trim());
 
 	const groupLabel = (k) => MUSCLE_GROUPS.find((g) => g.key === k)?.label;
+	// Muskelgruppe filtert nur die Liste (in den Kacheln wählt die Kachel); die Art nur ohne Suchtext (L-S06)
+	const groupOn = $derived(view === 'liste' && !tile);
 	const filterParts = $derived([
-		!tile && groupLabel(group),
-		KIND_FILTERS.find((f) => f.key && f.key === kind)?.label,
+		groupOn && groupLabel(group),
+		!typed && KIND_FILTERS.find((f) => f.key && f.key === kind)?.label,
 		gearFilters.find((f) => f.key === gear)?.label
 	].filter(Boolean));
-	// L-S06: mit Suchtext über alle Arten
-	const hits = $derived(searchExercises(active, { query, kind: typed ? '' : kind, group: tile ? '' : group, gear, avail }));
-	const shown = $derived(tile ? hits.filter((e) => exerciseSection(e, uid()) === tile) : hits);
-	const sections = $derived(EX_SECTIONS.map((s) => ({ ...s, items: shown.filter((e) => exerciseSection(e, uid()) === s.key).sort((a, b) => a.name.localeCompare(b.name, 'de')) })).filter((s) => s.items.length));
-	const tiles = $derived(EX_SECTIONS.map((s) => ({ ...s, count: active.filter((e) => exerciseSection(e, uid()) === s.key).length })).filter((s) => s.count));
+	// L-S06: mit Suchtext über alle Arten (und aus einer Kachel heraus über alle Gruppen), sortiert nach Treffer;
+	// ist eine Art gewählt, stehen ihre Treffer oben und die übrigen unter „Weitere Übungen“
+	const hits = $derived(searchExercises(active, { query, kind: typed ? '' : kind, group: groupOn ? group : '', gear, avail }));
+	const shown = $derived(tile && !typed ? hits.filter((e) => exerciseSection(e, uid()) === tile) : hits);
+	const kindLabel = $derived(KIND_FILTERS.find((f) => f.key && f.key === kind)?.label || '');
+	const sections = $derived(typed
+		? [
+			{ key: 'treffer', label: kind ? kindLabel : 'Treffer', items: kind ? hits.filter((e) => e.kind === kind) : hits },
+			{ key: 'weitere', label: 'Weitere Übungen', items: kind ? hits.filter((e) => e.kind !== kind) : [] }
+		].filter((s) => s.items.length)
+		: EX_SECTIONS.map((s) => ({ ...s, items: shown.filter((e) => exerciseSection(e, uid()) === s.key).sort((a, b) => a.name.localeCompare(b.name, 'de')) })).filter((s) => s.items.length));
+	// Kacheln zählen mit Art und Gerät aus dem Filter, damit die Zahl zur Liste nach dem Tipp passt
+	const tiles = $derived(EX_SECTIONS.map((s) => ({ ...s, count: hits.filter((e) => exerciseSection(e, uid()) === s.key).length })).filter((s) => s.count));
 	const tileOf = (k) => EX_SECTIONS.find((s) => s.key === k);
 	const listMode = $derived(view === 'liste' || !!tile || typed);
+	let formDirty = $state(false);
 
 	/** Namen der Routinen, die die Übung verwenden. */
 	function usedIn(key) {
@@ -92,6 +103,7 @@
 		} catch { /* offline: Cache bleibt */ }
 	}
 	async function saved() {
+		formDirty = false;
 		editing = null;
 		await reload();
 	}
@@ -160,8 +172,8 @@
 	{#if listMode}
 		{#each sections as s (s.key)}
 			<section aria-labelledby="sec-{s.key}">
-				{#if !tile}<h2 class="tl-group-label sech" id="sec-{s.key}">{s.label}<span>{s.items.length}</span></h2>{:else}<h2 class="sr-only" id="sec-{s.key}">{s.label}</h2>{/if}
-				<ul class="list card">
+				{#if !tile || typed}<h2 class="tl-group-label sech" id="sec-{s.key}" aria-label="{s.label}: {s.items.length} {s.items.length === 1 ? 'Übung' : 'Übungen'}">{s.label}<span aria-hidden="true">{s.items.length}</span></h2>{:else}<h2 class="sr-only" id="sec-{s.key}">{s.label}</h2>{/if}
+				<ul class="list card" data-testid={s.key === 'weitere' ? 'uebungen-weitere' : undefined}>
 					{#if s.key === 'eigene'}
 						{#each s.items as e (e.id)}
 							{@const used = usedIn(e.key)}
@@ -169,7 +181,7 @@
 							<li class="orow" in:listIn out:listOut animate:listFlip>
 								<button class="row" onclick={() => (help = e)} aria-label="{e.name}: Anleitung{fl ? ` – ${fl.text}` : ''}">
 									<ExerciseThumb ex={e} />
-									<span class="txt"><b>{e.name}</b><small>{gearShortText(e) || 'ohne Gerät'}</small>{#if used.length}<small class="used">Wird in {used.join(', ')} verwendet – bleibt dort, bis du sie tauschst.</small>{/if}{@render flagLine(e)}</span>
+									<span class="txt"><b>{e.name}</b>{#if gearShortText(e)}<small>{gearShortText(e)}</small>{/if}{#if used.length}<small class="used">Wird in {used.join(', ')} verwendet – bleibt dort, bis du sie tauschst.</small>{/if}{@render flagLine(e)}</span>
 								</button>
 								<button class="ib" aria-label="{e.name} bearbeiten" onclick={() => (editing = { exercise: e })}><Pencil aria-hidden="true" /></button>
 								<button class="ib del" aria-label="{e.name} löschen" onclick={() => remove(e)}><Trash aria-hidden="true" /></button>
@@ -181,7 +193,7 @@
 							<li>
 								<button class="row" onclick={() => (help = e)} aria-label="{e.name}: Anleitung{fl ? ` – ${fl.text}` : ''}">
 									<ExerciseThumb ex={e} />
-									<span class="txt"><b>{e.name}</b><small>{gearShortText(e) || 'ohne Gerät'}</small>{@render flagLine(e)}</span>
+									<span class="txt"><b>{e.name}</b>{#if gearShortText(e)}<small>{gearShortText(e)}</small>{/if}{@render flagLine(e)}</span>
 									<ChevronRight class="chev" aria-hidden="true" />
 								</button>
 							</li>
@@ -190,7 +202,7 @@
 				</ul>
 			</section>
 		{:else}
-			<EmptyState icon={SearchX} size="small" text={noMatchText(query, filterParts)} class="none" data-testid="uebungen-leer">
+			<EmptyState icon={SearchX} size="small" text={active.length ? noMatchText(query, filterParts) : 'Katalog noch nicht geladen – er braucht einmal Netz.'} class="none" data-testid="uebungen-leer">
 				{#if filterParts.length}<button class="secondary" onclick={resetFilter}>Filter zurücksetzen</button>{/if}
 				{#if typed}
 					<button class="secondary" onclick={() => (editing = { exercise: null, name: query.trim(), kind: kind || 'kraft' })}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>
@@ -208,6 +220,7 @@
 				</li>
 			{/each}
 		</ul>
+		<p class="credit">Bilder mit Urheber und Lizenz: <a href="/einstellungen/bildnachweise">Bildnachweise</a></p>
 	{/if}
 </main>
 
@@ -215,7 +228,7 @@
 
 <BottomSheet open={filterOpen} onclose={() => (filterOpen = false)} title="Filter">
 	<div class="fsheet">
-		{#if !tile}
+		{#if groupOn}
 			<h3 class="tl-group-label">Muskelgruppe</h3>
 			<div class="fchoices" role="radiogroup" aria-label="Muskelgruppe" use:radioGroup={{ follow: false }}>
 				<Chip checked={!group} glow={false} onclick={() => (group = '')}>Alle</Chip>
@@ -235,10 +248,10 @@
 	</div>
 </BottomSheet>
 
-<BottomSheet open={!!editing} onclose={() => (editing = null)} title={editView?.exercise ? 'Übung bearbeiten' : 'Neue Übung'}>
+<BottomSheet open={!!editing} onclose={() => ((editing = null), (formDirty = false))} dirty={formDirty} title={editView?.exercise ? 'Übung bearbeiten' : 'Neue Übung'}>
 	{#if editView}
 		{#key editView}
-			<ExerciseForm exercise={editView.exercise} name={editView.name || ''} kind={editView.kind || 'kraft'} onsaved={saved} oncancel={() => (editing = null)} />
+			<ExerciseForm exercise={editView.exercise} name={editView.name || ''} kind={editView.kind || 'kraft'} onsaved={saved} oncancel={() => (editing = null)} ondirty={(d) => (formDirty = d)} />
 		{/key}
 	{/if}
 </BottomSheet>
@@ -283,6 +296,7 @@
 	.tile-txt { display: grid; align-content: start; gap: 2px; padding: 10px 12px 12px; }
 	.tile-txt b { font-size: var(--fs-lg); font-weight: 700; }
 	.tile-txt small { font-size: var(--fs-md); color: var(--mute); }
+	.credit { margin: 12px 0 0; font-size: var(--fs-sm); color: var(--mute); }
 	.fsheet { display: grid; }
 	.fsheet .tl-group-label:first-child { margin-top: 4px; }
 	.fchoices { display: flex; flex-wrap: wrap; gap: 8px; }

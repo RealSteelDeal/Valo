@@ -135,7 +135,7 @@ const _routineOpen = (id) => async (page) => { await page.goto(`/plan/routine?id
 const dlg = '[role=dialog]';
 async function ownExercise(p) {
 	await p.goto('/plan/uebungen');
-	await p.getByRole('button', { name: 'Neue Übung' }).click();
+	await p.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click();
 	const d = p.getByRole('dialog');
 	await d.getByLabel('Name').fill('Hip Thrust Maschine');
 	await d.getByRole('button', { name: 'Gesäß', exact: true }).first().dispatchEvent('click');
@@ -199,7 +199,7 @@ const STATES = [
 	{ screen: 'uebungen', state: 'katalog', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/uebungen' },
 	{ screen: 'uebungen', state: 'suche-ohne-treffer', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/uebungen', open: async (p) => p.getByRole('searchbox').first().fill('xyzqw') },
 	{ screen: 'uebungen', state: 'breite-360', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/uebungen', w360: true, noTap: true },
-	{ screen: 'sheet-neue-uebung', state: 'leer', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/uebungen', root: dlg, open: async (p) => p.getByRole('button', { name: 'Neue Übung' }).click() },
+	{ screen: 'sheet-neue-uebung', state: 'leer', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/uebungen', root: dlg, open: async (p) => p.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click() },
 	{ screen: 'sheet-uebung-hilfe', state: 'katalog', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/uebungen', root: dlg, open: async (p) => { const r = p.locator('main li button, main li a, main [role=button]').filter({ hasText: /Beinpresse/ }).first(); await r.click(); } },
 	// Nachträge: kein Netz, eigene Übung, Wochenplan anpassen?
 	{ screen: 'plan', state: 'kein-netz', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan', offline: true },

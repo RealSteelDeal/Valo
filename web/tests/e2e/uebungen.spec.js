@@ -238,3 +238,52 @@ test('Übungen | Muskelgruppen: Kachel öffnet die Gruppe, Zurück führt zu den
 	await page.reload();
 	await expect(page.getByRole('list', { name: 'Muskelgruppen' })).toBeVisible();
 });
+
+test('Katalog-Suche mit Art: Treffer der Art oben, übrige unter „Weitere Übungen“; Suche aus der Kachel geht über alle Gruppen', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/uebungen');
+	await page.getByRole('button', { name: 'Filter: Filter ändern' }).click();
+	await page.getByRole('dialog', { name: 'Filter' }).getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Dehnen' }).click();
+	await page.keyboard.press('Escape');
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('hüft');
+	await expect(page.getByRole('heading', { level: 2, name: /^Dehnen/ })).toBeVisible();
+	await expect(page.getByTestId('uebungen-weitere')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Filter: Filter ändern' })).toBeVisible(); // Art greift mit Suchtext nicht, der Knopf sagt es nicht
+	// Kachel „Rumpf“, Suche nach einer Brust-Übung findet sie trotzdem
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('');
+	await page.getByRole('button', { name: 'Dehnen: Filter ändern' }).click();
+	await page.getByRole('dialog', { name: 'Filter' }).getByRole('button', { name: 'Filter zurücksetzen' }).click();
+	await page.keyboard.press('Escape');
+	await page.getByRole('radio', { name: 'Muskelgruppen' }).click();
+	await page.getByRole('list', { name: 'Muskelgruppen' }).getByRole('button', { name: /^Rumpf: / }).click();
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('Bankdrücken (Kurzhantel)');
+	await expect(page.getByRole('button', { name: /^Bankdrücken \(Kurzhantel\): Anleitung/ })).toBeVisible();
+});
+
+test('Neue Übung: Schließen mit Eingaben fragt; Art zurück auf Kraft setzt die Erfassung zurück; Gruppenwechsel nimmt vorbelegte Belastung weg', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/uebungen');
+	await page.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click();
+	const form = page.getByRole('dialog', { name: 'Neue Übung' });
+	await form.getByLabel('Name').fill('Testdrücken');
+	const kinds = form.getByRole('radiogroup', { name: /^Art/ });
+	await kinds.getByRole('radio', { name: 'Dehnen' }).click();
+	await kinds.getByRole('radio', { name: 'Kraft' }).click();
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	const groups = form.getByRole('radiogroup', { name: 'Welche Muskelgruppe?' });
+	await groups.getByRole('radio', { name: 'Schultern' }).click();
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await expect(form.getByText('Teil wählen')).toBeVisible();
+	await form.getByRole('group', { name: 'Welcher Teil?' }).getByRole('button', { name: 'Schultern' }).click();
+	await groups.getByRole('radio', { name: 'Brust' }).click();
+	// Escape mit Eingaben: Rückfrage statt still verwerfen
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: 'Weiter bearbeiten' })).toBeVisible();
+	await page.getByRole('button', { name: 'Weiter bearbeiten' }).click();
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await form.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(form).toBeHidden();
+	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Testdrücken', muscles: ['brust'], pattern: 'druck_h', tracking: 'weight_reps', stress: [] })]);
+});
