@@ -46,7 +46,7 @@ Danach laut Backlog: iOS-Phase, Datei-Ausgabe vereinheitlichen.
 ## 5 Arbeitsweise (bewährt)
 
 - **Ablauf je Schritt:** Code + Tests → `docs/referenz/` (Struktur, Datenmodell, Fachliches; Regeln weiter in `CLAUDE.md`) → Protokoll `docs/protokoll/<datum>-<thema>.md` mit Zeile „iOS: …“ → `CHANGELOG.md`, `BACKLOG.md`, ggf. „Stand“ in README und `docs/konzepte/README.md` → Commit → PR → CI → Merge → automatisches Ausrollen → Live-Prüfung.
-- **Branch:** nur `claude/dreamy-brown-9juy5t` (bzw. der Branch, den die Sitzung vorgibt); nie direkt auf `main`, kein Force-Push. Vor dem Push `origin/main` hineinmergen. Während ein PR offen ist, landet jeder Push darin: Neues erst nach dem Merge pushen oder bewusst im selben PR.
+- **Branch:** nur `claude/dreamy-brown-9juy5t` (bzw. der Branch, den die Sitzung vorgibt); nie direkt auf `main`, kein Force-Push. `origin/main` nur bei einem Konflikt hineinmergen, nicht vorsorglich (Nutzerentscheidung 18. 12. 2026: jeder Merge startet die ~30-min-CI neu; der Lauf auf `main` prüft vor dem Ausrollen alles zusammen). Während ein PR offen ist, landet jeder Push darin: Neues erst nach dem Merge pushen oder bewusst im selben PR.
 - **GitHub nur über `gh api` (REST):** GraphQL ist gesperrt (`gh pr …` geht nicht).
   - PR anlegen: `gh api repos/RealSteelDeal/trainingslog/pulls -f title=… -f head=<branch> -f base=main -F body=@pr.md`
   - CI: `gh api repos/RealSteelDeal/trainingslog/commits/<sha>/check-runs --jq '.check_runs[]|.name+" "+.conclusion'`
