@@ -2,6 +2,9 @@ import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, openBudget, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu, actGroup, chooseAct, startEditing } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
+// Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
+const SHOWN = ':is(.layer.on > svg, :scope > svg)';
+
 // Bedienelemente unter 44 px (sichtbar) in einem Bereich
 // Gemessen wird erst, wenn an den Elementen und ihren Vorfahren keine Animation mehr läuft: Während des Einblendens
 // (Aufklappen mit Weg, A3 b; Sheets) ergibt der Versatz Bruchteile (43,9999 px statt 44).
@@ -42,7 +45,7 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 	await expect(sheet).toContainText('Arme vor der Brust verschränken');
 	await expect(sheet).toContainText('Alternativen');
 	// Übungsbild oben im Sheet, mit Kurz-Nachweis
-	await expect(sheet.getByRole('img', { name: 'Hyperextension: Strichzeichnung, Bild 1 von 3' }).locator('svg')).toBeVisible();
+	await expect(sheet.getByRole('img', { name: 'Hyperextension: Strichzeichnung, Bild 1 von 3' }).locator(SHOWN)).toBeVisible();
 	await expect(sheet.locator('.credit')).toContainText('CC BY-SA 4.0');
 	// Der Bildnachweis klappt im Sheet auf und führt nicht aus der Einheit heraus
 	await sheet.locator('figure.media summary', { hasText: 'Bildnachweis' }).click();
@@ -94,7 +97,7 @@ for (const width of [390, 360]) {
 		await page.getByRole('button', { name: /^Crosstrainer.*: Hilfe/ }).first().click();
 		const sheet = page.getByRole('dialog', { name: /Crosstrainer/ });
 		await still(sheet);
-		await expect(sheet.locator('.stage svg')).toBeVisible();
+		await expect(sheet.locator('.stage').locator(SHOWN)).toBeVisible();
 		const fig = await sheet.locator('figure.media').boundingBox();
 		expect(fig.x).toBeGreaterThanOrEqual(0);
 		expect(fig.x + fig.width).toBeLessThanOrEqual(width);
@@ -315,19 +318,19 @@ test('Cardio-Art direkt am Gerät wählen, im Abschluss schon gesetzt; Wischen w
 	await startKraft(page);
 	const warm = await actGroup(page, 'Aufwärmen');
 	await warm.getByRole('radio', { name: 'Rad' }).click();
-	await page.getByLabel('Watt Aufwärmen').fill('90');
+	await page.getByLabel('Stufe Aufwärmen').fill('9'); // Rad: Stufe und U/min vorne (18. 12. 2026), Watt unter „Weitere Werte“
 	const h = page.getByRole('heading', { level: 2 });
-	// langsamer, weiter Wisch mit gebogenem Daumenweg (60 px senkrecht) wechselt trotzdem
-	await touchDrag(page, { x: 300, y: 300, dx: -200, dy: 60, ms: 400 });
+	// langsamer, weiter Wisch mit gebogenem Daumenweg (60 px senkrecht) wechselt trotzdem (auf dem Titel; Wischen über Feldern bleibt beim Feld)
+	await touchDrag(page, { x: 300, y: 230, dx: -200, dy: 60, ms: 400 });
 	await expect(h).toHaveText('Schulter-Vorbereitung');
 	// kurzer, schneller Wisch (Tempo statt Weg)
-	await touchDrag(page, { x: 100, y: 300, dx: 80, steps: 4, ms: 20 });
+	await touchDrag(page, { x: 100, y: 230, dx: 80, steps: 4, ms: 20 });
 	await expect(h).toHaveText('Aufwärmen');
 	// zu kurz und langsam: Karte federt zurück
-	await touchDrag(page, { x: 200, y: 300, dx: -50, ms: 500 });
+	await touchDrag(page, { x: 200, y: 230, dx: -50, ms: 500 });
 	await expect(h).toHaveText('Aufwärmen');
 	// am ersten Schritt nach rechts: Widerstand, kein Wechsel
-	await touchDrag(page, { x: 100, y: 300, dx: 200, ms: 300 });
+	await touchDrag(page, { x: 100, y: 230, dx: 200, ms: 300 });
 	await expect(h).toHaveText('Aufwärmen');
 	await expect.poll(() => page.locator('section.step').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
 	// senkrechtes Scrollen wechselt nicht
@@ -340,7 +343,7 @@ test('Cardio-Art direkt am Gerät wählen, im Abschluss schon gesetzt; Wischen w
 	await expect(page.locator('details.part').first().locator('summary')).toContainText('Rad · 0 min');
 	await page.locator('details.part').first().locator('summary').click();
 	await expect((await actGroup(page, 'Aufwärmen')).getByRole('radio', { name: 'Rad' })).toHaveAttribute('aria-checked', 'true');
-	await expect(page.getByLabel('Watt Aufwärmen')).toHaveValue('90');
+	await expect(page.getByLabel('Stufe Aufwärmen')).toHaveValue('9');
 	await expect(page.getByLabel('km/h Ausdauer')).toHaveValue('5,5');
 });
 
