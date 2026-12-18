@@ -61,7 +61,8 @@ test('Woche geschafft: Zeile in der Zusammenfassung mit einmal Haptik, danach Wo
 	// Start: Welle über die Tage, zwei Lichter (stroke-dashoffset) um die Wochenkarte, Flamme in Gold
 	await page.evaluate(() => (window.__anims = []));
 	await page.getByRole('link', { name: 'Fertig' }).click();
-	await expect(page.locator('.week .streak')).toHaveClass(/gold/);
+	// Serie als Zeile mit Flamme unter den Ringen (18. 12. 2026), nicht mehr in der Ringmitte
+	await expect(page.getByTestId('week-status').locator('[data-icon="flame"]')).toHaveText(/^1\sWoche in Folge$/);
 	await expect.poll(async () => hop(await anims(page))).toBe(true);
 	// die Welle läuft nur über die erledigten Tage, nicht über offene oder geplante
 	const doneDays = await page.locator(".week .days li:is([data-kind='kraft'], [data-kind='ausdauer'])").count();
@@ -126,8 +127,8 @@ test('Schalter „Erfolge zeigen“: speichert am Konto, aus blendet Zeile, Feie
 	await page.locator('.week').waitFor();
 	await page.waitForTimeout(2500);
 	expect(hop(await anims(page))).toBe(false);
-	// Kraft-Soll erreicht, trotzdem kein Serien-Badge; die Satzzeile der Woche bleibt
-	await expect(page.locator('.week .streak')).toHaveCount(0);
+	// Kraft-Soll erreicht, trotzdem keine Serienzeile; die Satzzeile der Woche bleibt
+	await expect(page.getByTestId('week-status')).toHaveCount(0);
 	await expect(page.getByTestId('week-line')).toContainText('Kraft 2/2');
 });
 

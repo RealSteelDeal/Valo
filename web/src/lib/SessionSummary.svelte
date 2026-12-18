@@ -26,6 +26,7 @@
 	import { cachedCatalog } from './data.js';
 	import { outsideText } from './today.js';
 	import ShareSheet from './ShareSheet.svelte';
+	import MonthBars from './MonthBars.svelte';
 	import { fileOutMode } from './fileOut.js';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -278,6 +279,16 @@
 					{#if wk.kraftSoll}{@render bar('Kraft', `${wk.kraft}/${wk.kraftSoll}`, wk.kraft / wk.kraftSoll, 'bk')}{/if}
 					{#if wk.soll}{@render bar('Ausdauer', `${wk.zone2}/${wk.soll}\u00a0min`, wk.zone2 / wk.soll, 'ba')}{/if}
 				</div>
+				{#if wk.month}
+					<!-- Statistik, Moment 1 (18. 12. 2026): sachlich (T3), auch gedämpft; die Zahl rollt einmal auf den neuen Stand -->
+					<p class="wkmonth" data-testid="month-line">
+						<MonthBars values={wk.month.bars} cur={wk.month.bars.length - 1} grow />
+						<span class="wkmtext">
+							<b>{#if wk.month.n > 1}<span class="roll" aria-hidden="true"><span>{wk.month.n - 1}.</span><span>{wk.month.n}.</span></span><span class="sr-only">{wk.month.n}.</span>{:else}{wk.month.n}.{/if} Einheit im {wk.month.name}</b>
+							{#if wk.month.compare}<small>{wk.month.compare}</small>{/if}
+						</span>
+					</p>
+				{/if}
 			</section>
 		{/if}
 		{#snippet bar(label, value, frac, cls)}
@@ -383,6 +394,19 @@
 
 <style>
 	.wk { margin-top: 16px; display: grid; gap: 12px; text-align: left; }
+	.wkmonth { margin: 0; display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+	.wkmtext { display: flex; flex-direction: column; min-width: 0; }
+	.wkmtext b { font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
+	.wkmtext small { font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.roll { display: inline-grid; overflow: hidden; vertical-align: bottom; font-variant-numeric: tabular-nums; }
+	.roll > span { grid-area: 1 / 1; }
+	.roll > span:first-child { transform: translateY(-100%); opacity: 0; }
+	@media (prefers-reduced-motion: no-preference) {
+		.roll > span:first-child { animation: rollout var(--dur-slow) var(--ease-out) 500ms backwards; }
+		.roll > span:last-child { animation: rollin var(--dur-slow) var(--ease-out) 500ms backwards; }
+	}
+	@keyframes rollout { from { transform: none; opacity: 1; } }
+	@keyframes rollin { from { transform: translateY(100%); opacity: 0; } }
 	.wkhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 	.wkstreak { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--record-ink); }
 	.wkstreak :global(svg) { width: 16px; height: 16px; }

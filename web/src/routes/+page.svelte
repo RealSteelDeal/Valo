@@ -32,7 +32,9 @@
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
 	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
-	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekStart } from '$lib/stats';
+	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekStart, weekMet } from '$lib/stats';
+	import { monthLine, monthReview, reviewText, everyWeekIn, einheiten } from '$lib/monthStats';
+	import MonthBars from '$lib/MonthBars.svelte';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf, adoptPlanGoal } from '$lib/goal';
 	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, stripState, catchUp, lateToday, countsFor } from '$lib/today';
@@ -60,6 +62,10 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Clock from '@lucide/svelte/icons/clock';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
+	import Flame from '@lucide/svelte/icons/flame';
+	import CirclePause from '@lucide/svelte/icons/circle-pause';
+	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import CloudCheck from '@lucide/svelte/icons/cloud-check';
 	import Check from '@lucide/svelte/icons/check';
@@ -187,7 +193,11 @@
 	const pline = $derived(plannedLine(days));
 	// Ringe und Satz der Karte „Diese Woche“ (Variante C) statt Badge und Satzzeile
 	const rings = $derived(weekRings(week));
+	// Zwei Zeilen mit Icon statt eines Satzes (Wahl des Nutzers 18. 12. 2026), die Serie steht hier statt in der Ringmitte
 	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show }));
+	const STATUS_ICON = { done: CalendarCheck, flame: Flame, pause: CirclePause, kraft: Dumbbell };
+	// Statistik, Moment 2 (18. 12. 2026): ist das Soll der Woche erreicht, eine Zeile „8 Einheiten im Dezember“ mit Link
+	const monthRowStart = $derived(statsData?.at && weekMet(week) ? monthLine(entries, today) : null);
 	// „Zuletzt“: die jüngste Einheit aus Server + Outbox (auch offline und wartend), eine Zeile (V12 b).
 	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today, since, activities }));
@@ -287,7 +297,15 @@
 	// L-Z16: Zeile „Neues Gerät“ nach einer Anmeldung ohne Gerätedaten (B4), eingereiht nach Vorrang (M-07)
 	let newDevice = $state(false);
 	const checkNewDevice = () => (newDevice = showStartHint({ pushOn: deviceEnabled() }));
-	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', newDevice && 'new_device', startPlanCard && 'start_plan', welcomeBack && 'welcome_back'].filter(Boolean)));
+	// Statistik, Moment 3 (18. 12. 2026): in der ersten Woche des Monats „11 Einheiten im November“, bis er angetippt wurde
+	let seenMonth = $state(readSeen().month);
+	const review = $derived(statsData?.at ? monthReview(entries, { now: today, seenMonth }) : null);
+	const reviewLine = $derived(review && show ? reviewText(review, everyWeekIn(entries, today)) : '');
+	function openReview() {
+		writeSeen({ ...readSeen(), month: review.key });
+		seenMonth = review.key;
+	}
+	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', newDevice && 'new_device', startPlanCard && 'start_plan', welcomeBack && 'welcome_back', review && 'month_review'].filter(Boolean)));
 	let moreHints = $state(false);
 	const planCount = $derived.by(() => {
 		const k = plan.filter((e) => e && !(typeof e.optional === 'boolean' ? e.optional : e.kind === 'ausdauer') && e.kind === 'kraft').length;
@@ -339,8 +357,9 @@
 		const lights = dms.length ? 300 + (dms.length - 1) * 60 : 0;
 		traceBorder(card, { mode: 'two', ms: 900, delay: lights, color: 'var(--record)' });
 		const at = lights + 900;
-		const flame = card.querySelector('.wring .rflame');
-		const num = card.querySelector('.wring .rcount');
+		// Flamme und Serienzahl stehen seit 18. 12. 2026 in der Zeile unter den Ringen
+		const flame = card.querySelector('.wstat [data-icon="flame"] .wsi');
+		const num = card.querySelector('.wstat [data-icon="flame"] .wsn');
 		const halo = card.querySelector('.wring .rglow');
 		// Gold-Schein um die Ringe (nur Deckkraft), solange die Lichter laufen
 		if (halo) play(halo, [{ opacity: 0 }, { opacity: 0.8, offset: 0.4 }, { opacity: 0 }], { duration: 900, delay: lights, easing: EASE_OUT });
@@ -900,6 +919,13 @@
 				<DeviceSetupHint onclose={() => (newDevice = false)} />
 			{:else if k === 'welcome_back'}
 				<div class="hintrow card" data-hint="welcome_back"><span class="ctx"><b>Willkommen zurück</b><small>Die Pause ist vorbei.</small></span></div>
+			{:else if k === 'month_review'}
+				<!-- kein Sheet, das sich selbst öffnet: der Hinweis führt in den Verlauf zu „Deine Zahlen“ (Wunsch 18. 12. 2026) -->
+				<a class="hintrow card" href="/verlauf#mehr-zahlen" data-hint="month_review" data-testid="month-review" onclick={openReview}>
+					<MonthBars values={review.months.map((x) => x.n)} grow />
+					<span class="ctx"><b>{einheiten(review.n)} im {review.name}</b>{#if reviewLine}<small>{reviewLine}</small>{/if}</span>
+					<ChevronRight class="cchev" aria-hidden="true" />
+				</a>
 			{/if}
 		{/snippet}
 
@@ -927,13 +953,29 @@
 					<!-- Ringe (Variante C): außen Kraft, innen Ausdauer, in der Mitte die Serie; daneben Werte und ein Satz -->
 					<div class="wrings">
 						<!-- leerer grauer Ring erst, wenn er etwas zeigt: ein Wert dieser Woche oder die Serie in der Mitte (S29) -->
-						{#if rings.kraft || rings.ausdauer || streak || pausedTo}<WeekRings {rings} {streak} paused={!!pausedTo} {show} />{/if}
+						<!-- Serie und Pause stehen seit 18. 12. 2026 als Zeile daneben, nicht mehr in der Ringmitte -->
+						{#if rings.kraft || rings.ausdauer}<WeekRings {rings} show={false} />{/if}
 						<div class="wlegend">
 							<p class="wline" data-testid="week-line">{#each wline as part, i (i)}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : 'kraft'}><span class="num">{part}</span>{#if part.startsWith('Ausdauer') && week?.extra > 0}<InfoButton small kind="info" title="zügig zählt doppelt" controls="brisk-bubble" bind:open={briskOpen} />{/if}</span>{#if i < wline.length - 1}<span class="sr-only">{' · '}</span>{/if}{/each}</p>
 							{#if briskOpen && week?.extra > 0}<div class="tl-bubble" id="brisk-bubble"><b class="tl-bubble-title">Was zählt doppelt?</b>Zügige Ausdauer-Minuten zählen fürs Soll doppelt. Welche das waren, steht im Verlauf.</div>{/if}
-							{#if wstatus}<p class="wstat" data-testid="week-status">{wstatus}</p>{/if}
+							{#if wstatus.length}
+								<ul class="wstat" data-testid="week-status">
+									{#each wstatus as l (l.icon + l.text)}
+										{@const Icon = STATUS_ICON[l.icon]}
+										{@const m = /^(\d+)(.*)$/s.exec(l.text)}
+										<li data-icon={l.icon}><span class="wsi"><Icon aria-hidden="true" /></span><span class="wst">{#if m}<span class="wsn">{m[1]}</span>{m[2]}{:else}{l.text}{/if}</span></li>
+									{/each}
+								</ul>
+							{/if}
 						</div>
 					</div>
+					{#if monthRowStart}
+						<a class="mrow" href="/verlauf" data-testid="month-row-start">
+							<MonthBars values={monthRowStart.bars} cur={monthRowStart.bars.length - 1} grow />
+							<span class="ctx"><b>{einheiten(monthRowStart.n)} im {monthRowStart.name}</b>{#if monthRowStart.compare}<small>{monthRowStart.compare}</small>{/if}</span>
+							<ChevronRight class="cchev" aria-hidden="true" />
+						</a>
+					{/if}
 				{/if}
 
 			</Card.Content>
@@ -1109,6 +1151,7 @@
 	.hints { display: grid; gap: 8px; margin-top: 12px; }
 	.hintrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--foreground); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 	.hintrow.col { display: grid; cursor: default; }
+	.hintrow[data-hint='month_review'] { gap: 12px; }
 	.hintrow :global(.cchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.morehints { justify-self: start; min-height: 44px; }
 	.late .tl-textbtn { display: inline-flex; min-height: 44px; align-items: center; }
@@ -1128,7 +1171,18 @@
 	.wrings .wline { display: grid; gap: 2px; font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
 	.wrings .wline [data-part='kraft'] { color: var(--primary-ink); }
 	.wrings .wline [data-part='zone2'] { display: flex; align-items: center; gap: 6px; color: var(--info-ink); }
-	.wstat { margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); }
+	/* zwei Zeilen mit Icon (18. 12. 2026): Stand in --success-ink bzw. --primary-ink, Serie mit Flamme in --record-ink */
+	.wstat { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 2px; font-size: var(--fs-sm); line-height: 1.35; color: var(--foreground); }
+	.wstat li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+	.wsi { display: inline-grid; place-items: center; flex: none; border-radius: 50%; }
+	.wsi :global(svg) { width: 16px; height: 16px; }
+	.wstat [data-icon='done'] .wsi { color: var(--success-ink); }
+	.wstat [data-icon='kraft'] .wsi { color: var(--primary-ink); }
+	.wstat [data-icon='flame'] .wsi { color: var(--record-ink); }
+	.wstat [data-icon='pause'] { color: var(--mute); }
+	.wsn { font-variant-numeric: tabular-nums; }
+	.mrow { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding-top: 10px; border-top: 1px solid var(--line); color: var(--foreground); text-decoration: none; }
+	.mrow :global(.cchev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
 	.ctx { flex: 1; display: grid; gap: 2px; min-width: 0; }
 	.ctx b { font-size: var(--fs-base); }
 	.ctx small { font-size: var(--fs-sm); line-height: 1.35; color: var(--mute); }

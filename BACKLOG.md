@@ -19,6 +19,8 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 
 ## Geplant
 
+- [x] **Statistik „Deine Zahlen“ mit drei Momenten** (gebaut 18. 12. 2026, Variante B, Protokoll `docs/protokoll/2026-12-18-statistik.md`): Karte im Verlauf, Zeile im Abschluss, Zeile auf Start nach dem Soll, Hinweis am Monatsanfang; Wochenstatus auf Start zweizeilig, Serie nicht mehr in der Ringmitte.
+- [ ] **Statistik: Bewegung mit „Tiefe 3 / Scrollen 3“ abgleichen** (18. 12. 2026): Die Karte „Deine Zahlen“ zeichnet und zählt selbst (IntersectionObserver). Kommt die allgemeine Scroll-Bewegung aus `depth.js` dazu, prüfen, dass die Karte nicht doppelt animiert.
 - [x] **Cardio-Karte je Gerät und Bildfolge hin und zurück** (gebaut 18. 12. 2026, Protokoll `docs/protokoll/2026-12-18-cardio-karte.md`): Titel = Gerät, Bild links, „Ändern“ rechts, Ø Puls + 2 Hauptwerte, 3 weitere aufklappbar, „Zuletzt“ als Fläche; Bildfolge 1 → 2 → 3 → 2 → 1, 0,6 s, weich.
 - [x] **Strichstärke der Bildfolgen angleichen** (18. 12. 2026, Lukas: „Einheitliche Bilder nehmen“): 43 Folgen auf das Everkinetic-Paar, 32 ohne das abweichende Bild; vorher 84 Folgen ≥ 1,3×, jetzt 16 (Gründe in `docs/konzepte/medien.md`).
 - [ ] **Vier Folgen mit stark ungleicher Strichstärke** (Latzug eng, Klimmzüge, Crossover (Kabel), Crunch kniend (Kabel); 1,8–3,5×): Everkinetic zeigt ausgeschlossene Stellungen bzw. sitzend. Mögliche Wege mit Lukas klären: Standbild der Endstellung, Commons-Kandidat oder so lassen.

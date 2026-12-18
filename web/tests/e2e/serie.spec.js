@@ -19,8 +19,10 @@ test('Pause anlegen mit Rückgängig, danach pausiert mit Verlängern; Startseit
 	const mon = mondayIn();
 	const db = await mockApi(page, { preset: kraftWeeks([addDays(mon, -14), addDays(mon, -7)]) });
 	await login(page);
-	const badge = page.locator('.week .streak');
-	await expect(badge).toHaveText(/^\s*2 Wochen\s*$/);
+	// seit 18. 12. 2026 steht die Serie als Zeile mit Flamme unter den Ringen, nicht mehr in der Ringmitte
+	const badge = page.getByTestId('week-status');
+	await expect(page.locator('.week .streak')).toHaveCount(0);
+	await expect(badge.locator('[data-icon="flame"]')).toHaveText(/^Noch 2× Kraft – dann 3\sWochen in Folge$/);
 
 	await page.goto('/verlauf');
 	const row = page.getByTestId('streak-row');
@@ -62,12 +64,10 @@ test('Pause anlegen mit Rückgängig, danach pausiert mit Verlängern; Startseit
 	await sheet.getByRole('button', { name: 'Pause beenden' }).click();
 	await expect.poll(() => db.user.progress?.pauses?.[0]?.to).toBe(addDays(mon, 6));
 
-	// Startseite (Variante C): Ringmitte mit Pause-Symbol und Zahl, darunter der Satz; ohne Link oder Knopf darin, die
-	// Wochenkarte führt als Ganzes zur Auswertung
+	// Startseite: Zeile mit Pause-Symbol unter den Ringen (seit 18. 12. 2026 statt der Ringmitte); ohne Link oder Knopf darin
 	await page.goto('/');
-	await expect(badge).toHaveText(/^\s*2 Wochen\s*$/);
-	await expect(page.getByTestId('week-status')).toHaveText(`Serie: 2 Wochen · pausiert bis ${dm(addDays(mon, 6))}`);
-	await expect(badge.locator('svg')).toHaveCount(1);
+	await expect(badge).toHaveText(`Serie: 2\u00a0Wochen · pausiert bis ${dm(addDays(mon, 6))}`);
+	await expect(badge.locator('[data-icon="pause"] svg')).toHaveCount(1);
 	await expect(badge.locator('a, button, [role=button], [tabindex]')).toHaveCount(0);
 	expect(await badge.evaluate((el) => !!el.closest('a, button'))).toBe(false);
 });
@@ -78,7 +78,7 @@ test('Pausierte Woche ohne Einheiten bricht die Serie nicht; neue Pause erst ein
 	const db = await mockApi(page, { preset: { ...kraftWeeks([addDays(mon, -21), addDays(mon, -14)]) } });
 	db.user.progress = { v: 1, pauses: [{ from: lastMon, to: addDays(lastMon, 6), at: `${lastMon}T08:00:00.000Z` }], celebrated: { 'serie-4': '2026-01-01' } };
 	await login(page);
-	await expect(page.locator('.week .streak')).toHaveText(/^\s*2 Wochen\s*$/); // ohne die Pause wäre die Serie 0
+	await expect(page.getByTestId('week-status').locator('[data-icon="flame"]')).toHaveText(/dann 3\sWochen in Folge$/); // ohne die Pause wäre die Serie 0
 	await page.goto('/verlauf');
 	const row = page.getByTestId('streak-row');
 	await expect(row).toContainText('Serie · 2 Wochen in Folge');
@@ -98,7 +98,7 @@ test('Pausierte Woche ohne Einheiten bricht die Serie nicht; neue Pause erst ein
 test('Ohne Serie keine Zeile und kein Badge', async ({ page }) => {
 	await mockApi(page, { preset: presetSessions([{ started: at(addDays(mondayIn(), -7)), title: 'Kraft' }]) }); // 1 von 2
 	await login(page);
-	await expect(page.locator('.week .streak')).toHaveCount(0);
+	await expect(page.getByTestId('week-status')).toHaveCount(0);
 	await page.goto('/verlauf');
 	await expect(page.getByRole('heading', { name: /Diese Woche/ })).toBeVisible();
 	await expect(page.getByTestId('streak-row')).toHaveCount(0);
@@ -132,7 +132,7 @@ test('360 px hell und dunkel: Zeile, Sheet und Badge ohne Überlauf', async ({ p
 		await page.emulateMedia({ colorScheme: mode });
 		await page.goto('/');
 		const badge = page.getByTestId('week-status');
-		await expect(badge).toContainText(`3 Wochen · pausiert bis ${dm(addDays(mon, 13))}`);
+		await expect(badge).toContainText(`3\u00a0Wochen · pausiert bis ${dm(addDays(mon, 13))}`);
 		const card = await page.locator('.week').boundingBox();
 		const b = await badge.boundingBox();
 		expect(b.x + b.width).toBeLessThanOrEqual(card.x + card.width);
@@ -154,7 +154,7 @@ test('Lange Serie: Startseite und Auswertung zeigen dieselbe Zahl, auch über 8 
 	const mon = mondayIn();
 	await mockApi(page, { preset: kraftWeeks(Array.from({ length: 12 }, (_, i) => addDays(mon, -7 * (12 - i)))) });
 	await login(page);
-	await expect(page.locator('.week .streak')).toHaveText(/^\s*12 Wochen\s*$/);
+	await expect(page.getByTestId('week-status').locator('[data-icon="flame"]')).toHaveText(/dann 13\sWochen in Folge$/);
 	await page.goto('/verlauf');
 	const row = page.getByTestId('streak-row');
 	await expect(row).toContainText('Serie · 12 Wochen in Folge');
@@ -175,7 +175,7 @@ test('Laufende Pause: Kartentitel „Diese Woche“ einzeilig bei 390 und 360 px
 			await page.emulateMedia({ colorScheme: mode });
 			await page.goto('/');
 			const badge = page.getByTestId('week-status');
-			await expect(badge).toContainText(`4 Wochen · pausiert bis ${dm(addDays(mon, 13))}`);
+			await expect(badge).toContainText(`4\u00a0Wochen · pausiert bis ${dm(addDays(mon, 13))}`);
 			const title = page.locator('#week-title');
 			// Zeilen des sichtbaren Titeltexts („Diese Woche“) über die Zeilenrechtecke des Textknotens
 			const lines = await title.evaluate((el) => {

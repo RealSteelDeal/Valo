@@ -90,7 +90,8 @@ export function startCalm({ entries = [], week, locked = false } = {}) {
 }
 
 /** Leerer Stand der gezeigten Momente. */
-export const NO_SEEN = Object.freeze({ v: 1, week: '', zone2: '', day: '', done: { day: '', ids: [] }, weight: '' });
+// `month` = Monat („2026-12“), in dem der Hinweis „11 Einheiten im November“ auf Start angetippt wurde (Statistik, 18. 12. 2026)
+export const NO_SEEN = Object.freeze({ v: 1, week: '', zone2: '', day: '', done: { day: '', ids: [] }, weight: '', month: '' });
 
 /** Stand normalisieren (rein): unbekannte Werte fallen weg, höchstens 20 erledigte Kennungen (ein Tag, G). */
 export function validSeen(v) {
@@ -98,7 +99,7 @@ export function validSeen(v) {
 	const str = (x) => (typeof x === 'string' && x.length <= 40 ? x : '');
 	const done = s.done && typeof s.done === 'object' ? s.done : {};
 	const ids = Array.isArray(done.ids) ? done.ids.filter((x) => typeof x === 'string' && x.length <= 40).slice(-20) : [];
-	return { v: 1, week: str(s.week), zone2: str(s.zone2), day: str(s.day), done: { day: str(done.day), ids }, weight: str(s.weight) };
+	return { v: 1, week: str(s.week), zone2: str(s.zone2), day: str(s.day), done: { day: str(done.day), ids }, weight: str(s.weight), month: str(s.month) };
 }
 
 /**

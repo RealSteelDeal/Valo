@@ -159,7 +159,8 @@ test('F3 b: Rückmeldung beim Eintragen höchstens einmal je Tag; Gerätespeiche
 	r = weightFlash(r.next, '2026-12-10');
 	assert.equal(r.flash, false);
 	assert.equal(weightFlash(r.next, '2026-12-11').flash, true);
-	assert.deepEqual(validSeen({ week: 5, done: { ids: [1, 'a'] }, x: 'y' }), { v: 1, week: '', zone2: '', day: '', done: { day: '', ids: ['a'] }, weight: '' });
+	assert.deepEqual(validSeen({ week: 5, done: { ids: [1, 'a'] }, x: 'y' }), { v: 1, week: '', zone2: '', day: '', done: { day: '', ids: ['a'] }, weight: '', month: '' });
+	assert.equal(validSeen({ month: '2026-12' }).month, '2026-12');
 	assert.equal(validSeen({ done: { ids: [...Array(30)].map((_, i) => `t${i}`) } }).done.ids.length, 20);
 	writeSeen({ day: '2026-12-10' });
 	assert.equal(readSeen().day, '2026-12-10');

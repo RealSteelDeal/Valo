@@ -56,7 +56,7 @@ export const STORAGE = [
 	{ key: 'tl-weigh_remind', store: 'local', scope: 'konto', purpose: 'Ob, an welchen Tagen und um wie viel Uhr die Erinnerung ans Wiegen kommt (ohne Werte).', until: ACCOUNT_GONE },
 	{ key: 'tl-progress', store: 'local', scope: 'konto', purpose: 'Pausen deiner Wochenserie (nur Datum), welche Meilensteine dir schon gezeigt wurden (Kennung und Datum), ob dir Erfolge gezeigt werden, wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum) und welche Monatsaufgabe du gewählt hast.', until: ACCOUNT_GONE },
 	{ key: 'tl-quick', store: 'local', scope: 'konto', purpose: 'Welche Zeilen der Schnellzugriff auf der Startseite zeigt (höchstens drei Kennungen, keine Werte).', until: ACCOUNT_GONE },
-	{ key: 'tl-moments', store: 'local', scope: 'konto', purpose: 'Welche Rückmeldungen der Startseite schon liefen (Soll, geplanter Tag, Erledigt, Gewicht eingetragen): nur Kalendertage, Wochen und Startzeitpunkte, damit nichts zweimal aufleuchtet.', until: ACCOUNT_GONE },
+	{ key: 'tl-moments', store: 'local', scope: 'konto', purpose: 'Welche Rückmeldungen der Startseite schon liefen (Soll, geplanter Tag, Erledigt, Gewicht eingetragen, Hinweis zum Vormonat): nur Kalendertage, Wochen, Monate und Startzeitpunkte, damit nichts zweimal aufleuchtet.', until: ACCOUNT_GONE },
 	{ key: 'tl-onboarding', store: 'local', scope: 'konto', purpose: 'Stand der Einrichtung: begonnen, später, fertig und bei welchem Schritt.', until: ACCOUNT_GONE },
 	{ key: 'tl-tips', store: 'local', scope: 'konto', purpose: 'Tipps: Einstellungen und welche schon gezeigt wurden.', until: ACCOUNT_GONE },
 	{ key: 'tl-phase-log', store: 'local', scope: 'konto', purpose: 'Älterer Stand des Wochen-Solls (nur noch gelesen).', until: ACCOUNT_GONE },
