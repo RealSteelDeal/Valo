@@ -538,7 +538,7 @@ Rückmeldung: Bei vielen Animationen war kaum ein Unterschied zu sehen, und es f
 | ID | Idee | Varianten mit Regel-Ampel | Empfehlung |
 |---|---|---|---|
 | F1 | Hell/Dunkel wechseln | **a** heute – passt<br>**b** Überblenden – ändert die Regel „Theme-Wechsel ohne Übergang“; passt, wenn Frage 6 mit Ja beantwortet ist<br>**c** Kreis vom Schalter – grenzwertig: bewegt die ganze Fläche als Kreis (MDN: Schwindel-Auslöser); braucht zudem Frage 6 | F1b |
-| F2 | Kopfzeile beim Scrollen | **a** heute – passt<br>**b** Leiste blendet ein – passt<br>**c** Titel schrumpft – bricht „Bewusst ohne Bewegung“: an das Scrollen gekoppelte Bewegung (Kopfzeile, die beim Scrollen schrumpft) | F2b |
+| F2 | Kopfzeile beim Scrollen | **a** heute – passt<br>**b** Leiste blendet ein – passt<br>**c** Titel schrumpft – bricht „Bewusst ohne Bewegung“: an das Scrollen gekoppelte Bewegung (Kopfzeile, die beim Scrollen schrumpft) | F2b (seit 18. 12. 2026 zusätzlich: großer Kopf blendet beim Scrollen weg, Abschnitt 17) |
 | F3 | Fläche beim Speichern | **a** heute – passt<br>**b** flutet grün – grenzwertig: färbt die ganze Fläche hinter dem Inhalt für einen Alltags-Moment (Prinzip „feiert nur Seltenes“)<br>**c** Welle vom Knopf – grenzwertig: die grüne Welle bewegt eine große Fläche (MDN: Schwindel-Auslöser), für einen Alltags-Moment zu viel | F3a |
 | F4 | Hintergrund hinter einem Sheet | **a** heute – passt<br>**b** Zurückweichen – bricht Studio-Form (eckig) und bewegt eine große Fläche bei jedem Sheet<br>**c** Unschärfe – grenzwertig: `filter` ist nicht `transform`/`opacity` (Prinzip „nur günstige Eigenschaften“) | F4a |
 | F5 | Karte drücken | **a** heute – passt<br>**b** Rand beim Drücken – passt<br>**c** Anheben – bricht Studio-Regel „flach, Rand statt Schatten“ | F5b |

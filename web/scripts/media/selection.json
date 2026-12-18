@@ -978,6 +978,11 @@
 				{
 					"key": "kh_revfly",
 					"fit": "genau"
+				},
+				{
+					"key": "rf",
+					"fit": "ähnlich",
+					"note": "Abgebildet vorgebeugt mit Kurzhanteln statt an der Maschine."
 				}
 			]
 		},
@@ -1982,7 +1987,6 @@
 	"gaps": [
 		"bpk",
 		"dh_ge",
-		"rf",
 		"eg_trizeps",
 		"eg_superman",
 		"kt_getup",
