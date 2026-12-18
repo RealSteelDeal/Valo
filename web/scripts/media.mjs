@@ -23,9 +23,11 @@ const cacheDir = args.includes('--cache') ? args[args.indexOf('--cache') + 1] : 
 export const OUR_CHANGES = {
 	wg: 'Farben geändert (weiße Linien in der Textfarbe der App, currentColor), leeren Rand beschnitten, Pfade auf eine Nachkommastelle gerundet, Größenangaben entfernt, Nachweis als Metadaten ergänzt.',
 	ek: 'Farben geändert (weiße Flächen entfernt, dunkle Linien in der Textfarbe der App, currentColor), leeren Rand beschnitten, Pfade auf eine Nachkommastelle gerundet, Größenangaben entfernt, Nachweis als Metadaten ergänzt.',
-	oea: 'Datei unverändert; die App zeigt sie in ihrer Textfarbe (currentColor ist in der Datei schon gesetzt).'
+	oea: 'Datei unverändert; die App zeigt sie in ihrer Textfarbe (currentColor ist in der Datei schon gesetzt).',
+	valo: 'Gegen Hilfetext und Fehlerliste geprüft, vektorisiert, Linien an die Strichstärke der übrigen Bilder angeglichen, gemeinsamer Ausschnitt je Bildfolge, Linien in der Textfarbe der App (currentColor).'
 };
 
+// Eigene Quelle (`local`): Dateien liegen fertig im Repo (scripts/media/valo/), Nachweis verweist auf die ausgelieferte Datei.
 const raw = (src, path) => `https://raw.githubusercontent.com/${src.repo}/${src.commit}/${path}`;
 const blob = (src, path) => `https://github.com/${src.repo}/blob/${src.commit}/${path}`;
 const sha = (text) => createHash('sha256').update(text).digest('hex');
@@ -75,15 +77,16 @@ async function main() {
 		if (m.src === 'wg') title = wgBySlug.get(m.id)?.name || m.id;
 		if (m.src === 'ek') title = ekList.find((e) => e.id === m.id)?.title || m.id;
 		if (m.src === 'oea') title = m.id.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+		if (src.local) title = m.title;
 		for (const [i, f] of m.frames.entries()) {
-			const path = m.src === 'wg' ? `${src.base}${m.id}/frame-${f}.svg` : m.src === 'ek' ? `${src.base}${m.id}-${f}.svg` : `${src.base}${m.id}.svg`;
-			const text = await get(raw(src, path));
+			const path = m.src === 'wg' ? `${src.base}${m.id}/frame-${f}.svg` : m.src === 'ek' ? `${src.base}${m.id}-${f}.svg` : src.local ? `${src.base}${m.id}-${f}.svg` : `${src.base}${m.id}.svg`;
+			const text = src.local ? readFileSync(join(root, path), 'utf8') : await get(raw(src, path));
 			const n = i + 1;
 			const frame = {
 				file: `${m.dir}/${n}.svg`,
-				label: m.src === 'ek' ? EK_LABEL[f] : m.frames.length > 1 ? `Bild ${n} von ${m.frames.length}` : 'Einzelbild',
-				sourceFrame: m.src === 'wg' ? `frame-${f}` : m.src === 'ek' ? `${m.id}-${f}` : m.id,
-				sourceUrl: blob(src, path),
+				label: m.src === 'ek' ? EK_LABEL[f] : src.local && m.frames.length === 2 ? ['Ausgangsstellung', 'Endstellung'][i] : m.frames.length > 1 ? `Bild ${n} von ${m.frames.length}` : 'Einzelbild',
+				sourceFrame: m.src === 'wg' ? `frame-${f}` : m.src === 'ek' ? `${m.id}-${f}` : src.local ? `${m.id}-${f}` : m.id,
+				sourceUrl: src.local ? `/media/${m.dir}/${n}.svg` : blob(src, path),
 				creator: src.author,
 				creatorUrl: src.authorUrl || null,
 				license: src.license,
@@ -101,9 +104,17 @@ async function main() {
 				frame.aiGenerated = true;
 				frame.upstream = { name: 'Vorlagen als Referenz', author: 'Everkinetic (Greg Priday), Workout Guide (Bryl Lim)', title: 'PROVENANCE.md', url: blob(src, 'PROVENANCE.md'), license: 'CC BY-SA 4.0', licenseUrl: src.licenseUrl, changes: 'KI-generiert und einzeln geprüft (laut PROVENANCE.md); Posen und Geräte der Vorlagen dienten als Referenz.' };
 			}
+			if (src.local) {
+				frame.aiGenerated = true;
+				const ek = SEL.sources.ek;
+				const refs = (m.styleRefs || []).map((id) => ({ title: `${id}-relaxation.svg`, url: blob(ek, `${ek.base}${id}-relaxation.svg`) }));
+				if (!refs.length) throw new Error(`${src.name}: ${m.id} ohne Stilvorlagen (styleRefs)`);
+				frame.upstream = { name: 'Stilvorlage', author: src.styleRefs, title: '', url: '', refs, license: 'CC BY-SA 4.0', licenseUrl: src.licenseUrl, changes: `Mit KI erzeugt (${src.generator}). Everkinetic-Zeichnungen dienten als Bezugsbilder für den Zeichenstil, die Übung ist neu gezeichnet; vorsorglich wie die Vorlagen unter CC BY-SA 4.0.` };
+			}
 			let svg;
-			if (m.src === 'oea') {
-				if (sha(text) !== m.sha256[i]) throw new Error(`Open Exercise Art: Prüfsumme ${m.id}`);
+			if (m.src === 'oea' || src.local) {
+				if (m.sha256?.length !== m.frames.length) throw new Error(`${src.name}: ${m.id} braucht je Bild eine Prüfsumme (sha256)`);
+				if (sha(text) !== m.sha256[i]) throw new Error(`${src.name}: Prüfsumme ${m.id}`);
 				svg = text;
 			} else {
 				svg = transformSvg(text, m.src, { meta: metaText({ ...m, title }, frame, src) });
@@ -111,8 +122,8 @@ async function main() {
 			frame.svg = svg;
 			frames.push(frame);
 		}
-		// Gemeinsamer Ausschnitt der Bildfolge (Open Exercise Art bleibt unverändert)
-		if (m.src !== 'oea') {
+		// Gemeinsamer Ausschnitt der Bildfolge (Open Exercise Art und eigene Dateien bleiben unverändert)
+		if (m.src !== 'oea' && !src.local) {
 			const boxes = frames.map((f) => svgBox(f.svg));
 			const box = [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];
 			for (const f of frames) f.svg = cropSvg(f.svg, box);
@@ -135,13 +146,14 @@ async function main() {
 		}
 	}
 	const sources = Object.fromEntries(Object.entries(SEL.sources).map(([id, s]) => [id, {
-		name: s.name, author: s.author, ...(s.authorUrl ? { authorUrl: s.authorUrl } : {}), repo: `https://github.com/${s.repo}`, commit: s.commit,
+		name: s.name, author: s.author, ...(s.authorUrl ? { authorUrl: s.authorUrl } : {}),
+		...(s.local ? { local: true, repo: '/media/LICENSES.md' } : { repo: `https://github.com/${s.repo}`, commit: s.commit }),
 		license: s.license, licenseUrl: s.licenseUrl, ...(s.licenseUrl2 ? { licenseUrl2: s.licenseUrl2 } : {}), changes: OUR_CHANGES[id],
 		licenseFiles: s.licenseFiles.map((f) => blob(s, f))
 	}]));
 	// Vorlagen: bei Workout Guide immer Everkinetic mit demselben Vermerk, bei Open Exercise Art die Herkunftsangabe.
 	const ups = Object.values(items).flatMap((i) => i.frames).map((f) => f.upstream).filter(Boolean);
-	for (const src of ['wg', 'oea']) {
+	for (const src of ['wg', 'oea', 'valo']) {
 		const list = Object.values(items).filter((i) => i.src === src).flatMap((i) => i.frames).map((f) => f.upstream).filter(Boolean);
 		if (!list.length) continue;
 		const { name, author, license, licenseUrl, licenseUrl2, changes } = list[0];
@@ -150,7 +162,7 @@ async function main() {
 	}
 	if (!ups.length) throw new Error('keine Vorlagen gefunden');
 	const compact = Object.fromEntries(Object.entries(items).map(([dir, it]) => [dir, {
-		src: it.src, title: it.title, ...(it.src === 'oea' ? { ai: true } : {}),
+		src: it.src, title: it.title, ...(it.src === 'oea' || SEL.sources[it.src].local ? { ai: true } : {}),
 		frames: it.frames.map((f) => ({
 			file: f.file, v: f.v, label: f.label, frame: f.sourceFrame, url: f.sourceUrl,
 			...(f.upstream && it.src === 'wg' ? { up: { title: f.upstream.title, url: f.upstream.url } } : {})
@@ -174,7 +186,7 @@ function licensesMd(items, sources, byKey, byActivity) {
 	const lines = [
 		'# Bildnachweise – Übungsbilder',
 		'',
-		'Die Bilder unter `/media/` sind eine Sammlung fremder Werke unter Creative-Commons-Lizenzen. Jede Datei behält ihre Lizenz; die App selbst steht nicht unter dieser Lizenz. Alle Dateien sind bearbeitet bzw. unverändert übernommen wie je Datei angegeben und werden unter **CC BY-SA 4.0** weitergegeben (https://creativecommons.org/licenses/by-sa/4.0/legalcode.de). Everkinetic-Vorlagen führen opentraining und wger als CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/legalcode), das Repository everkinetic/data als CC BY-SA 4.0; Bearbeitungen von 3.0-Material dürfen nach 3.0 Abschnitt 4(b) unter 4.0 stehen.',
+		'Die Bilder unter `/media/` sind eine Sammlung fremder Werke unter Creative-Commons-Lizenzen, ergänzt um wenige eigene, mit KI erzeugte Zeichnungen der App (Quelle „Valo“), die ebenfalls unter CC BY-SA 4.0 stehen. Jede Datei behält ihre Lizenz; die App selbst steht nicht unter dieser Lizenz. Alle Dateien sind bearbeitet bzw. unverändert übernommen wie je Datei angegeben und werden unter **CC BY-SA 4.0** weitergegeben (https://creativecommons.org/licenses/by-sa/4.0/legalcode.de). Everkinetic-Vorlagen führen opentraining und wger als CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/legalcode), das Repository everkinetic/data als CC BY-SA 4.0; Bearbeitungen von 3.0-Material dürfen nach 3.0 Abschnitt 4(b) unter 4.0 stehen.',
 		'',
 		'Ohne Gewähr: Die Lizenzgeber schließen Gewährleistung und Haftung nach Abschnitt 5 der Lizenz aus.',
 		'',
@@ -182,7 +194,8 @@ function licensesMd(items, sources, byKey, byActivity) {
 		''
 	];
 	for (const s of Object.values(sources)) {
-		lines.push(`- **${s.name}** (${s.author}), ${s.repo}, Stand Commit \`${s.commit}\`, Lizenz ${s.license} (${s.licenseUrl}${s.licenseUrl2 ? `, ${s.licenseUrl2}` : ''}). Lizenzangaben der Quelle: ${s.licenseFiles.join(', ')}`);
+		if (s.local) lines.push(`- **${s.name}**: eigene Zeichnungen der App, Dateien unter \`/media/\`, Lizenz ${s.license} (${s.licenseUrl}). Stilvorlage: ${s.upstream.author}. ${s.upstream.changes}`);
+		else lines.push(`- **${s.name}** (${s.author}), ${s.repo}, Stand Commit \`${s.commit}\`, Lizenz ${s.license} (${s.licenseUrl}${s.licenseUrl2 ? `, ${s.licenseUrl2}` : ''}). Lizenzangaben der Quelle: ${s.licenseFiles.join(', ')}`);
 		lines.push(`  - Unsere Änderungen: ${s.changes}`);
 	}
 	lines.push('', '## Je Datei', '');
@@ -190,8 +203,9 @@ function licensesMd(items, sources, byKey, byActivity) {
 		lines.push(`### ${dir} – „${it.title}“ (${sources[it.src].name})`, '', `Verwendet für: ${users(dir).join(', ')}`, '');
 		for (const f of it.frames) {
 			let line = `- \`${f.file}\` (${f.label}): „${it.title}“, ${f.sourceFrame}, von ${f.creator}${f.creatorUrl ? ` (${f.creatorUrl})` : ''}, ${f.sourceUrl}, ${f.license} (${f.licenseUrl})`;
-			if (f.aiGenerated) line += '. KI-generiert laut Quelle';
-			if (f.upstream) line += `. Vorlage: ${f.upstream.title} von ${f.upstream.name === 'Everkinetic' ? `Everkinetic (${f.upstream.author})` : f.upstream.author}, ${f.upstream.url}, ${f.upstream.license}; frühere Änderungen: ${f.upstream.changes}`;
+			if (f.aiGenerated) line += it.src === 'oea' ? '. KI-generiert laut Quelle' : '. KI-erzeugt';
+			if (f.upstream?.refs) line += `. Stilvorlage: Everkinetic (${SEL.sources.ek.author}), ${f.upstream.refs.map((r) => `${r.title} (${r.url})`).join(', ')}`;
+			if (f.upstream && f.upstream.url) line += `. Vorlage: ${f.upstream.title} von ${f.upstream.name === 'Everkinetic' ? `Everkinetic (${f.upstream.author})` : f.upstream.author}, ${f.upstream.url}, ${f.upstream.license}; frühere Änderungen: ${f.upstream.changes}`;
 			line += `. Unsere Änderungen: ${OUR_CHANGES[it.src]}`;
 			lines.push(line);
 		}

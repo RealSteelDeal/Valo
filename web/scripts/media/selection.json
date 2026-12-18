@@ -42,6 +42,17 @@
 				"ATTRIBUTION.md",
 				"PROVENANCE.md"
 			]
+		},
+		"valo": {
+			"name": "Valo",
+			"author": "Valo",
+			"local": true,
+			"base": "scripts/media/valo/",
+			"generator": "Nano Banana 3 über Higgsfield",
+			"styleRefs": "Everkinetic (Greg Priday), CC BY-SA 3.0/4.0",
+			"license": "CC BY-SA 4.0",
+			"licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+			"licenseFiles": []
 		}
 	},
 	"media": [
@@ -1982,14 +1993,85 @@
 					"note": "Abgebildet sitzend am Kabelzug statt an der Bauchmaschine."
 				}
 			]
+		},
+		{
+			"dir": "bpk",
+			"src": "valo",
+			"id": "bpk",
+			"title": "Brustpresse am Kabelturm",
+			"frames": [
+				1,
+				2
+			],
+			"keys": [
+				{
+					"key": "bpk",
+					"fit": "genau"
+				}
+			],
+			"sha256": [
+				"a494dafb7a8fc94a289102e13b8ce2109dba16f290eb701aab4337e9a3b05167",
+				"d952d6a7bb3144cb4f66189fefad5363671c42029fd1a94b495727b6732cec60"
+			],
+			"styleRefs": [
+				"0206"
+			]
+		},
+		{
+			"dir": "eg_superman",
+			"src": "valo",
+			"id": "eg_superman",
+			"title": "Superman",
+			"frames": [
+				1,
+				2
+			],
+			"keys": [
+				{
+					"key": "eg_superman",
+					"fit": "genau"
+				}
+			],
+			"sha256": [
+				"8cebafea7d91a048fc16c5944efc8e3ffd260ec4f692eae774704df0121d25b6",
+				"4a89cc2560ab6022ee9067d593518911875ab5c9ad5adc87ab1c14f855cd5a4c"
+			],
+			"styleRefs": [
+				"0077",
+				"0103",
+				"0070"
+			]
+		},
+		{
+			"dir": "kt_getup",
+			"src": "valo",
+			"id": "kt_getup",
+			"title": "Turkish Get-up",
+			"frames": [
+				1,
+				2
+			],
+			"keys": [
+				{
+					"key": "kt_getup",
+					"fit": "ähnlich",
+					"note": "Zeigt nur Anfang und Ende; dazwischen über den Ellbogen zum Sitzen, Bein durchfädeln, Kniestand."
+				}
+			],
+			"sha256": [
+				"04795f1548688f911d681c4081eccb1989321431d4ddb1833db501c188ec7503",
+				"18c9e8636ea546c185de36138187ec4d0779a6c3d07f03e21e2633a6f19c7df2"
+			],
+			"styleRefs": [
+				"0070",
+				"0129",
+				"0077"
+			]
 		}
 	],
 	"gaps": [
-		"bpk",
 		"dh_ge",
 		"eg_trizeps",
-		"eg_superman",
-		"kt_getup",
 		"ba_druck"
 	]
 }

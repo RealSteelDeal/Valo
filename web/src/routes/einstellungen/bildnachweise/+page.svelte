@@ -38,7 +38,7 @@
 		<SectionTitle icon={Scale} title="Lizenz" />
 		<div class="card text">
 			<!-- Gegliedert statt Absätze mit 40 Wörtern (UX-Prüfung K33); der Inhalt des Nachweises bleibt vollständig -->
-			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen.</p>
+			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen. Einige wenige hat die App selbst mit KI erzeugt, wo keine Sammlung eine passende Zeichnung hat.</p>
 			<ul class="facts">
 				<li>Lizenz: <b>Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0</b> (CC BY-SA 4.0). Unter diesen Bedingungen dürfen die Bilder geteilt und bearbeitet werden.</li>
 				<li>Die App selbst steht nicht unter dieser Lizenz.</li>
@@ -67,11 +67,17 @@
 			{#each Object.entries(MEDIA_SOURCES) as [id, s] (id)}
 				<li>
 					<b>{s.name}</b>
-					<span>{s.author}{id === 'oea' ? ' · KI-generierte Zeichnungen, einzeln geprüft (laut Quelle)' : ''}</span>
-					<span>Lizenz {s.license} · Stand {short(s.commit)}</span>
-					<span><b>Änderungen für die App:</b> {plainChanges(s.changes)}</span>
-					{#if id === 'ek'}<span class="muted">opentraining und wger führen die Everkinetic-Bilder als CC BY-SA 3.0, das Repository als 4.0; Bearbeitungen von 3.0-Material dürfen unter 4.0 stehen.</span>{/if}
-					<a href={s.repo} target="_blank" rel="noopener">Quelle öffnen<ExternalLink aria-hidden="true" /></a>
+					{#if s.local}
+						<span>Eigene Zeichnungen der App</span>
+						<span>Lizenz {s.license}</span>
+						<span><b>So entstanden:</b> {s.upstream.changes} {plainChanges(s.changes)}</span>
+					{:else}
+						<span>{s.author}{id === 'oea' ? ' · KI-generierte Zeichnungen, einzeln geprüft (laut Quelle)' : ''}</span>
+						<span>Lizenz {s.license} · Stand {short(s.commit)}</span>
+						<span><b>Änderungen für die App:</b> {plainChanges(s.changes)}</span>
+						{#if id === 'ek'}<span class="muted">opentraining und wger führen die Everkinetic-Bilder als CC BY-SA 3.0, das Repository als 4.0; Bearbeitungen von 3.0-Material dürfen unter 4.0 stehen.</span>{/if}
+						<a href={s.repo} target="_blank" rel="noopener">Quelle öffnen<ExternalLink aria-hidden="true" /></a>
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -90,10 +96,14 @@
 				<p class="muted">„{e.item.title}“ · {e.source.name}</p>
 				<ol>
 					{#each e.item.frames as f, i (f.file)}
-						{@const orig = originalOf(f, i)}
+						{@const orig = originalOf(f, i, e.item)}
 						<li>
-							<span>{e.item.frames.length > 1 ? `Bild ${i + 1}` : 'Bild'}: „{e.item.title}“{orig ? ` (${orig})` : ''} von {e.source.author}{e.item.ai ? ' (KI-generiert)' : ''}, {e.source.license}</span>
-							<a href={f.url} target="_blank" rel="noopener">Quelle<ExternalLink aria-hidden="true" /></a>
+							{#if e.source.local}
+								<span>{e.item.frames.length > 1 ? `Bild ${i + 1}` : 'Bild'}: „{e.item.title}“ ({f.label}), eigene Zeichnung der App, KI-erzeugt, {e.source.license}</span>
+							{:else}
+								<span>{e.item.frames.length > 1 ? `Bild ${i + 1}` : 'Bild'}: „{e.item.title}“{orig ? ` (${orig})` : ''} von {e.source.author}{e.item.ai ? ' (KI-generiert)' : ''}, {e.source.license}</span>
+								<a href={f.url} target="_blank" rel="noopener">Quelle<ExternalLink aria-hidden="true" /></a>
+							{/if}
 							{#if f.up}
 								<span>Nach der {e.source.upstream.name}-Datei „{f.up.title}“ von {e.source.upstream.author}, {e.source.upstream.license}.</span>
 								<span class="muted">{upstreamNoteLabel(e.item.src)}: „{e.source.upstream.changes}“</span>
@@ -102,7 +112,7 @@
 						</li>
 					{/each}
 				</ol>
-				{#if e.item.ai}<p class="muted">{e.source.upstream.changes} Vorlagen: {e.source.upstream.author}.</p>{/if}
+				{#if e.item.ai && !e.source.local}<p class="muted">{e.source.upstream.changes} Vorlagen: {e.source.upstream.author}.</p>{/if}
 			</article>
 		{/each}
 		{#if gaps.length}

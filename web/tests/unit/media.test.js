@@ -50,11 +50,22 @@ test('Medien: keine Datei ohne Nachweis – jede Datei unter static/media ist zu
 		assert.ok(licenses.includes(`\`${file}\``), `${file} fehlt in LICENSES.md`);
 	}
 	assert.equal(files.length, listed.size + 1);
+	// Eigene KI-Zeichnungen nennen je Datei die Everkinetic-Bezugsbilder mit festem Commit
+	const getup = licenses.split('\n').find((l) => l.startsWith('- `kt_getup/1.svg`'));
+	assert.match(getup, /KI-erzeugt\. Stilvorlage: Everkinetic \(Greg Priday\), 0070-relaxation\.svg \(https:\/\/github\.com\/everkinetic\/data\/blob\/[0-9a-f]{40}\//);
 });
 
 test('Medien: Nachweis vollständig (Urheber, Titel/Quelle mit festem Commit, Lizenz mit Link, Änderungsvermerk)', () => {
 	for (const [id, s] of Object.entries(MEDIA_SOURCES)) {
 		assert.ok(s.name && s.author, id);
+		assert.match(s.license, /^CC BY-SA /);
+		assert.match(s.licenseUrl, /^https:\/\/creativecommons\.org\/licenses\/by-sa\/[34]\.0\/$/);
+		assert.ok(s.changes.length > 20, `${id}: Änderungsvermerk`);
+		if (s.local) {
+			assert.equal(s.repo, '/media/LICENSES.md');
+			assert.match(s.upstream.author, /^Everkinetic/);
+			continue;
+		}
 		assert.match(s.repo, /^https:\/\/github\.com\/[\w-]+\/[\w-]+$/);
 		assert.match(s.commit, /^[0-9a-f]{40}$/);
 		assert.match(s.license, /^CC BY-SA /);
@@ -72,7 +83,7 @@ test('Medien: Nachweis vollständig (Urheber, Titel/Quelle mit festem Commit, Li
 		const s = MEDIA_SOURCES[it.src];
 		assert.ok(it.title, dir);
 		assert.ok(f.label && f.frame, f.file);
-		assert.ok(f.url.startsWith(`${s.repo}/blob/${s.commit}/`), f.file);
+		assert.ok(s.local ? f.url === `/media/${f.file}` : f.url.startsWith(`${s.repo}/blob/${s.commit}/`), f.file);
 		if (f.up) {
 			assert.equal(it.src, 'wg');
 			assert.ok(f.up.title.endsWith('.svg'));
@@ -102,6 +113,15 @@ test('Medien: SVGs nur mit currentColor, viewBox, ohne Skript und ohne externe V
 	// Open Exercise Art bleibt byte-genau wie an der Quelle (Prüfsumme aus der Auswahl), jede Datei
 	const oea = SEL.media.filter((m) => m.src === 'oea');
 	assert.deepEqual(oea.map((m) => m.dir).sort(), ['ar', 'br', 'kh_rudern_sb', 'rsm']);
+	// Eigene KI-Zeichnungen: Datei im Repo (scripts/media/valo) und ausgelieferte Datei byte-gleich, Prüfsumme aus der Auswahl
+	const own = SEL.media.filter((m) => SEL.sources[m.src].local);
+	assert.deepEqual(own.map((m) => m.dir).sort(), ['bpk', 'eg_superman', 'kt_getup']);
+	for (const m of own) assert.equal(m.sha256.length, m.frames.length, m.dir);
+	for (const m of own) m.frames.forEach((f, i) => {
+		const repoFile = readFileSync(join(root, SEL.sources[m.src].base, `${m.id}-${f}.svg`));
+		assert.ok(repoFile.equals(readFileSync(join(MEDIA, `${m.dir}/${i + 1}.svg`))), m.dir);
+		assert.equal(createHash('sha256').update(repoFile).digest('hex'), m.sha256[i], m.dir);
+	});
 	for (const m of oea) {
 		assert.equal(m.sha256.length, m.frames.length, m.dir);
 		m.frames.forEach((_, i) => assert.equal(createHash('sha256').update(readFileSync(join(MEDIA, `${m.dir}/${i + 1}.svg`))).digest('hex'), m.sha256[i], m.dir));
@@ -118,11 +138,12 @@ test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lüc
 	for (const k of MEDIA_GAPS) assert.ok(all.has(k) && !MEDIA_BY_KEY[k], `Lücke ${k}`);
 	assert.deepEqual([...Object.keys(MEDIA_BY_KEY), ...MEDIA_GAPS].sort(), [...all].sort());
 	// Teil 1 (die bisherigen 38) und Teil 2 (Katalog 3, 94 Übungen) mit ihren Lücken; seit 16. 12. 2026 haben br, rsm, dh_bb und ma_bauch ein Bild, seit 18. 12. 2026 rf (Ordner kh_revfly, ähnlich)
-	assert.deepEqual(MEDIA_GAPS.filter((k) => old.includes(k)).sort(), ['bpk', 'dh_ge']);
-	assert.deepEqual(MEDIA_GAPS.filter((k) => !old.includes(k)).sort(), ['ba_druck', 'eg_superman', 'eg_trizeps', 'kt_getup']);
-	assert.equal(MEDIA_GAPS.length, 6);
+	// seit 18. 12. 2026 (zweite Runde) bpk, eg_superman und kt_getup mit eigenen KI-Zeichnungen (Quelle valo)
+	assert.deepEqual(MEDIA_GAPS.filter((k) => old.includes(k)).sort(), ['dh_ge']);
+	assert.deepEqual(MEDIA_GAPS.filter((k) => !old.includes(k)).sort(), ['ba_druck', 'eg_trizeps']);
+	assert.equal(MEDIA_GAPS.length, 3);
 	assert.equal(mediaOf('rf').dir, 'kh_revfly');
-	assert.equal(Object.keys(MEDIA_BY_KEY).filter((k) => !old.includes(k)).length, 90);
+	assert.equal(Object.keys(MEDIA_BY_KEY).filter((k) => !old.includes(k)).length, 92);
 	for (const a of ACTIVITIES.filter((x) => !['gehen', 'laufen'].includes(x.key))) assert.ok(activityMediaOf(a.key), a.key);
 	// Draußen gehen/laufen bewusst ohne Bild: Workout Guide zeigt dafür ein Laufband
 	assert.equal(activityMediaOf('gehen'), null);
@@ -160,12 +181,16 @@ test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lüc
 	assert.equal(mediaOf('eg_radcrunch').fit, 'ähnlich');
 	assert.match(mediaOf('eg_radcrunch').note, /Händen hinter dem Kopf.*Schläfen/);
 	assert.equal(mediaOf('eg_crunch').fit, 'ähnlich');
-	// Superman: kein Bild zeigt Bauchlage mit Armen neben dem Körper und das Anheben – Lücke statt Bild ohne Bewegung
-	assert.equal(mediaOf('eg_superman'), null);
-	assert.ok(isMediaGap('eg_superman'));
-	assert.equal(mediaOf('bpk'), null);
-	assert.equal(mediaOf('kt_getup'), null);
-	assert.ok(isMediaGap('bpk') && isMediaGap('kt_getup') && !isMediaGap('bp') && !isMediaGap('lh_bank'));
+	// Superman (Arme neben dem Körper), Brustpresse am Kabelturm und Get-up: keine freie Quelle passte, seit 18. 12. 2026 eigene KI-Zeichnungen
+	for (const k of ['eg_superman', 'bpk', 'kt_getup']) {
+		assert.equal(mediaOf(k).dir, k);
+		assert.equal(mediaOf(k).fit, k === 'kt_getup' ? 'ähnlich' : 'genau');
+		assert.equal(MEDIA_ITEMS[k].src, 'valo');
+		assert.deepEqual(MEDIA_ITEMS[k].frames.map((f) => f.label), ['Ausgangsstellung', 'Endstellung']);
+	}
+	// Get-up: nur Anfang und Ende, Zwischenschritte im Hinweis
+	assert.match(mediaOf('kt_getup').note, /Kniestand/);
+	assert.ok(isMediaGap('dh_ge') && isMediaGap('eg_trizeps') && isMediaGap('ba_druck') && !isMediaGap('bp') && !isMediaGap('lh_bank'));
 	// Lücken geschlossen (16. 12. 2026): Brustpresse genau, die anderen drei ähnlich mit Hinweis
 	assert.equal(mediaOf('br').fit, 'genau');
 	assert.ok(!isMediaGap('br') && !isMediaGap('rsm') && !isMediaGap('dh_bb') && !isMediaGap('ma_bauch'));
@@ -185,7 +210,8 @@ test('Medien: Auswahl in der Hilfe – Cardio-Übung je Gerät ohne Doppel, Kraf
 	assert.equal(z2[0].label, 'Laufband mit Steigung');
 	assert.equal(z2.length, 7);
 	assert.deepEqual(mediaChoices({ key: 'bp', kind: 'kraft', name: 'Beinpresse' }).map((c) => c.dir), ['bp']);
-	assert.deepEqual(mediaChoices({ key: 'bpk', kind: 'kraft' }), []);
+	assert.deepEqual(mediaChoices({ key: 'dh_ge', kind: 'kraft' }), []);
+	assert.deepEqual(mediaChoices({ key: 'bpk', kind: 'kraft' }).map((c) => c.dir), ['bpk']);
 	assert.deepEqual(mediaChoices({ key: 'br', kind: 'kraft' }).map((c) => c.dir), ['br']);
 	assert.deepEqual(mediaChoices({ key: 'x1.u.abc', kind: 'kraft', user: 'u' }), []);
 	assert.deepEqual(mediaChoices(null), []);
@@ -198,6 +224,7 @@ test('Medien: Kurz-Nachweis und Alt-Text', () => {
 	assert.equal(creditLine(MEDIA_ITEMS.bp, MEDIA_ITEMS.bp.frames[0]), 'Bild: Greg Priday (Everkinetic) · CC BY-SA 4.0 · Farben geändert');
 	assert.equal(creditLine(MEDIA_ITEMS.ar, MEDIA_ITEMS.ar.frames[0]), 'Bild: Alex Mollard (Open Exercise Art), KI-generiert · CC BY-SA 4.0 · unverändert');
 	assert.equal(creditLine(MEDIA_ITEMS.tpe, MEDIA_ITEMS.tpe.frames[0]), 'Bild: Greg Priday (Everkinetic) · CC BY-SA 4.0 · Farben geändert');
+	assert.equal(creditLine(MEDIA_ITEMS.bpk, MEDIA_ITEMS.bpk.frames[0]), 'Bild: Valo, KI-erzeugt · CC BY-SA 4.0 · nachbearbeitet');
 	assert.equal(altText('Hackenschmidt-Kniebeuge', hack, hack.frames[1]), 'Hackenschmidt-Kniebeuge: Strichzeichnung, Bild 2 von 3');
 	assert.equal(altText('Trizeps-Pushdown', MEDIA_ITEMS.tpe, MEDIA_ITEMS.tpe.frames[0]), 'Trizeps-Pushdown: Strichzeichnung, Ausgangsstellung');
 	assert.equal(altText('Dead Bug', MEDIA_ITEMS.db, MEDIA_ITEMS.db.frames[0]), 'Dead Bug: Strichzeichnung, Einzelbild');
@@ -220,6 +247,11 @@ test('Medien: Nachweis je Bild im Sheet und Texte der Nachweis-Seite in Alltagss
 	assert.equal(originalOf(MEDIA_ITEMS.pp.frames[1], 1), 'Originalbild 3');
 	assert.equal(originalOf(MEDIA_ITEMS.tpe.frames[0], 0), 'Datei „0166-relaxation“');
 	assert.equal(frameCredit(MEDIA_ITEMS.ar, MEDIA_ITEMS.ar.frames[0]).ai, true);
+	// Eigene Zeichnung: kein fremder Urheber, kein Link auf eine Quelle, Stilvorlage genannt
+	const own = frameCredit(MEDIA_ITEMS.eg_superman, MEDIA_ITEMS.eg_superman.frames[1]);
+	assert.deepEqual([own.local, own.ai, own.url, own.original, own.up], [true, true, '', '', null]);
+	assert.match(own.style, /^Everkinetic \(Greg Priday\)/);
+	assert.equal(originalOf(MEDIA_ITEMS.eg_superman.frames[0], 0, MEDIA_ITEMS.eg_superman), '');
 	// „currentColor“ nur in LICENSES.md und den Metadaten, nicht im Nutzertext
 	for (const s of Object.values(MEDIA_SOURCES)) {
 		assert.match(s.changes, /currentColor/);
