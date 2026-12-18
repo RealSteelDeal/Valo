@@ -19,6 +19,8 @@ Offene Arbeit und Ideen, Stand 9. 12. 2026. Erledigtes steht im [Changelog](CHAN
 
 ## Geplant
 
+- [x] **Mehr Tiefe, Eingang und Scrollen** (gebaut 18. 12. 2026, Protokoll `docs/protokoll/2026-12-18-tiefe-bewegung.md`): Tiefe 3, Eingang B, Scrollen 3 nach Wahl von Lukas; Verlauf zeichnet und zählt; Einheit, Sheets, Formulare nur Tiefe.
+- [ ] **Tiefe in der iPhone-App nachziehen** (iOS-Phase): nichts Natives nötig, aber am Gerät prüfen (Milchglas und Scrollen in WKWebView, Akku bei langen Listen).
 - [x] **Cardio-Karte je Gerät und Bildfolge hin und zurück** (gebaut 18. 12. 2026, Protokoll `docs/protokoll/2026-12-18-cardio-karte.md`): Titel = Gerät, Bild links, „Ändern“ rechts, Ø Puls + 2 Hauptwerte, 3 weitere aufklappbar, „Zuletzt“ als Fläche; Bildfolge 1 → 2 → 3 → 2 → 1, 0,6 s, weich.
 - [ ] **Strichstärke der Bildfolgen angleichen** (18. 12. 2026, Vorschlag an Lukas, Entscheidung offen): Workout-Guide-Folgen mischen ein dünnes Everkinetic-Bild 1 mit dickeren eigenen Bildern (84 Folgen ≥ 1,3×, Messung `strichstaerke.json` in den Projektdateien `cardio-karte-2026-12-18/`). Vorschlag: wo es ein Everkinetic-Paar gibt (48), das nehmen; sonst das abweichende Bild weglassen (36). Nur über `selection.json`/`media.mjs`.
 - [ ] **Sieben Bildlücken füllen** (bpk, dh_ge, rf, eg_trizeps, eg_superman, kt_getup, ba_druck): Weg offen (Wikimedia Commons braucht Freigabe der Hosts, Zeichner oder eigene Zeichnungen).
