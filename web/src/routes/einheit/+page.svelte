@@ -16,7 +16,7 @@
 	import { isWork, isWarmup, isDrop, countsToVolume, effortText, setVsLast } from '$lib/sets';
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
 	import { pb } from '$lib/pb';
-	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
+	import ExerciseSheet from '$lib/ExerciseSheet.svelte';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import ActivityThumb from '$lib/ActivityThumb.svelte';
 	import { activityThumb } from '$lib/media';
@@ -106,8 +106,7 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Pause from '@lucide/svelte/icons/pause';
 	import Timer from '@lucide/svelte/icons/timer';
-	import LockedNote from '$lib/LockedNote.svelte';
-	import { exNotes, setNote, exerciseHistory, recentWorkSets, historyLine } from '$lib/exNotes';
+	import { exNotes, setNote, exerciseHistory, recentWorkSets } from '$lib/exNotes';
 	import { cachedStatsData, loadStatsData, buildEntries, knownEntries, buildActivities, weekSummary, streakFor } from '$lib/stats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
@@ -134,7 +133,7 @@
 	let saving = $state(false);
 	// Ablegen gescheitert (Speicher voll, A5): Meldung an der Leiste
 	let saveError = $state('');
-	let helpEx = $state(null);
+	let exSheet = $state(null); // gemeinsame Übungsseite (18. 12. 2026): { ex, tab }
 	let swapFor = $state(null);
 	let swapList = $state(null); // { list, more } beim Öffnen von „Tauschen“ (V19 b)
 	let recent = $state([]);
@@ -145,9 +144,8 @@
 	const toast = $derived(toasts.current);
 	let openParts = $state({});
 	let notes = $state(exNotes.get());
-	let histFor = $state(null); // { key, name, note, list }
 	// Sheets blenden animiert aus: Inhalt bis zum Ende mit dem letzten Wert zeigen.
-	const keepEdit = holder(), keepHist = holder(), keepSwap = holder(), keepMenu = holder(), keepDrop = holder(), keepPlate = holder(), keepMore = holder(), keepPlus = holder();
+	const keepEdit = holder(), keepSwap = holder(), keepMenu = holder(), keepDrop = holder(), keepPlate = holder(), keepMore = holder(), keepPlus = holder();
 	let dropFor = $state(null); // Drop-Satz erfassen/ändern: { it, i (Arbeitssatz), j?, title, name, kg, reps, failure, label, step, edit }
 	let plateFor = $state(null); // Scheiben-Sheet: { it, name, kg, setup }
 	// Übungskarte (Verschlanken N18): ⋯ „Mehr zu …“ (Hilfe, Verlauf und Notiz, Scheiben, Gewichtsschritt) und „+“ am Satzraster
@@ -172,7 +170,6 @@
 	const dropView = $derived(keepDrop(dropFor));
 	const plateView = $derived(keepPlate(plateFor));
 	const editView = $derived(keepEdit(editSet));
-	const histView = $derived(keepHist(histFor));
 	const swapView = $derived(keepSwap(swapFor));
 	const menuView = $derived(keepMenu(menu));
 	const moreView = $derived(keepMore(moreFor));
@@ -197,17 +194,11 @@
 		};
 	}));
 	let gearFor = $state(null); // Sheet „Gewicht: <Übung>“ (L-Z01)
-	// anchor: Abschnitt im Sheet, wenn es aus dem Menü ⋯ kommt
-	function openHistory(it, anchor = '') {
-		const entries = knownEntries(cachedStatsData(), catalog);
+	// „zuletzt …“ und ⋯ „Verlauf und Notiz“ öffnen die Übungsseite im Reiter Verlauf (Notiz darin, 18. 12. 2026)
+	function openHistory(it) {
 		moreFor = null; // keine gestapelten Sheets
-		histFor = { key: it.key, name: it.name, tracking: it.tracking, note: notes[it.key] || '', list: exerciseHistory(entries, it.key), locked: exNotes.locked() };
-		if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }), 120);
-	}
-	function saveNote() {
-		if (exNotes.locked()) { histFor = null; return; } // verschlüsselt und gesperrt (F-E4): nichts überschreiben
-		keepNote(histFor.key, histFor.note);
-		histFor = null;
+		const ex = exByKey[it.key];
+		exSheet = { ex: ex ? { ...ex, name: it.name } : { key: it.key, name: it.name, tracking: it.tracking, kind: 'kraft' }, tab: 'verlauf' };
 	}
 	/** L-E25: Notiz speichert beim Schließen, mit „Notiz gespeichert · Rückgängig“ (M-01, 5 s). */
 	function keepNote(key, text) {
@@ -215,11 +206,6 @@
 		const before = notes[key] || '';
 		notes = setNote(key, text);
 		showToast('Notiz gespeichert', () => { notes = setNote(key, before); });
-	}
-	// Wegwischen oder „Schließen“ speichert eine geänderte Notiz mit, statt sie still zu verwerfen (UX-Prüfung E18)
-	function closeHist() {
-		if (histFor && !histFor.locked && histFor.note !== (notes[histFor.key] || '')) saveNote();
-		else histFor = null;
 	}
 	let summary = $state(null); // nach dem Speichern: Zusammenfassung statt Einheit
 	let toastTop = $state(null); // Hinweis oben statt unten (px ab Bildschirmrand), siehe placeToast
@@ -717,7 +703,6 @@
 	}
 	// Der Hinweis eines Blocks (z. B. die Supersatz-Erklärung) als Text nur im ersten Schritt des Blocks (E8), in späteren
 	// Schritten (und unter 390 px) über den Info-Knopf an der Zeile darüber; „<Übung>: 30 s je Seite.“ steht an der Übung.
-	const lastOfSetsBlock = $derived(!!cur && cur.kind === 'sets' && !skipped(cur.blockId) && steps[stepIdx + 1]?.blockId !== cur.blockId);
 	const firstOfBlock = (i) => i === 0 || steps[i - 1]?.blockId !== steps[i]?.blockId;
 	const blockNames = (id) => steps.filter((x) => x.blockId === id).flatMap((x) => x.items.flatMap((i) => [i.name, i.swappedFrom?.name]));
 	const hintParts = $derived(cur ? blockHintParts(cur.hint, blockNames(cur.blockId)) : { rest: '', sides: new Set() });
@@ -963,7 +948,7 @@
 	const titleOf = (st) => (st.kind === 'timer' && st.items[0].extra ? sectionLabel(st.items[0].id) : stepTitle(st));
 	// Übungshilfe; aus der Timer-Karte mit dem gewählten Gerät (Bild vorausgewählt); tauschen nur vor dem ersten Satz wie an der Karte
 	function openHelp(it, ex, device = '') {
-		helpEx = ex ? { ...ex, device, swapIt: it.type === 'timer' || setsOf(it).length ? null : it, altNames: (it.swappedFrom ? [] : ex.alternatives || []).map((k) => exByKey[k]?.name).filter(Boolean) } : { name: it.name, hint: it.hint };
+		exSheet = { tab: 'anleitung', ex: ex ? { ...ex, device, swapIt: it.type === 'timer' || setsOf(it).length ? null : it, altNames: (it.swappedFrom ? [] : ex.alternatives || []).map((k) => exByKey[k]?.name).filter(Boolean) } : { name: it.name, hint: it.hint } };
 	}
 	function initParts() {
 		const migrated = migrateParts(s.fin.parts, sections);
@@ -2343,9 +2328,10 @@
 						{/if}
 					</article>
 				{/each}
-				{#if lastOfSetsBlock && !plan.free}
-					<!-- L-E09: am Ende des Kraft-Blocks eine Übung dazunehmen (ohne Routine steht darunter „Übung hinzufügen · Ausdauer hinzufügen“) -->
-					<button class="tl-textbtn addex" onclick={openAdd} aria-haspopup="dialog"><Plus aria-hidden="true" />Übung hinzufügen</button>
+				{#if cur.kind === 'sets' && !skipped(cur.blockId) && !plan.free}
+					<!-- L-E09, Variante B (Lukas 18. 12. 2026): auf jedem Kraft-Schritt eine gestrichelte Fläche wie in „Einheit bearbeiten“,
+					     ohne Füllung (keine zweite Hauptaktion); ohne Routine stehen darunter zwei solche Flächen -->
+					<button class="addex" onclick={openAdd} aria-haspopup="dialog"><Plus aria-hidden="true" />Übung hinzufügen</button>
 				{/if}
 				{#if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
 					{@const nx = steps[thenIdx]}
@@ -2369,7 +2355,7 @@
 			</section>
 		{/if}
 		{#if plan.free && cur}
-			<p class="freeadd"><button class="tl-textbtn" onclick={openAdd} aria-haspopup="dialog">Übung hinzufügen</button>{' · '}<button class="tl-textbtn" onclick={() => addSection()}>Ausdauer hinzufügen</button></p>
+			<div class="freeadd"><button class="addex" onclick={openAdd} aria-haspopup="dialog"><Plus aria-hidden="true" />Übung hinzufügen</button><button class="addex" onclick={() => addSection()}><Plus aria-hidden="true" />Ausdauer hinzufügen</button></div>
 		{/if}
 		{#if steps.length}
 		<nav class="stepnav" aria-label="Schritte">
@@ -2524,28 +2510,6 @@
 
 	<OverviewSheet open={overview} budget={plan.budget} rows={ovRows} onadd={blocks.some((b) => b.items.some((x) => x.type === 'sets')) ? openAdd : null} onpick={(i) => { go(i); overview = false; }} onend={() => { overview = false; askEnd(); }} onclose={() => (overview = false)} />
 
-	<BottomSheet open={!!histFor} onclose={closeHist} title={histView?.name ?? ''}>
-		{#if histView}
-				<!-- Erst das Gesuchte (letzte Einheiten), dann Notiz, dann Einstellungen (UX-Prüfung E18) -->
-				<h3 class="sec tl-card-title">Letzte Einheiten</h3>
-				{#if histView.list.length}
-					<ol class="hist">
-						{#each histView.list as h, i (i)}
-							<li><b>{h.date.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' })}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{historyLine(h.sets, histView.tracking)}</small></li>
-						{/each}
-					</ol>
-				{:else}
-					<p class="mute">Noch keine früheren Sätze.</p>
-				{/if}
-				{#if histView.locked}
-					<LockedNote text="Notizen zu Übungen sind verschlüsselt und auf diesem Gerät noch gesperrt." />
-				{:else}
-				<label class="notefield">Notiz zur Übung
-					<textarea rows="2" maxlength="300" bind:value={histView.note} placeholder="z.&nbsp;B. Sitz Stufe&nbsp;4, Griff weit"></textarea>
-				</label>
-				{/if}
-		{/if}
-	</BottomSheet>
 
 	<MoreSheet open={!!moreFor} view={moreView} note={moreView ? notes[moreView.key] : ''} noteLocked={exNotes.locked()} onnote={(t) => moreView && keepNote(moreView.key, t)} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'}
 		pairName={moreView && !s.ended ? pairCandidate(items, moreView)?.name || '' : ''} paired={!!(moreView?.paired || moreView?.pairedWith)} canDrop={!!moreView && canDrop(moreView)} prepWarn={moreView && prepItem(moreView) ? prepWarnText(moreView) : ''}
@@ -2639,7 +2603,7 @@
 		{/if}
 	</BottomSheet>
 
-	<ExerciseHelp ex={helpEx} onclose={() => (helpEx = null)} onswap={(it) => { helpEx = null; openSwap(it); }} />
+	<ExerciseSheet ex={exSheet?.ex ?? null} tab={exSheet?.tab} history={() => knownEntries(cachedStatsData(), catalog)} onnote={keepNote} onclose={() => (exSheet = null)} onswap={(it) => { exSheet = null; openSwap(it); }} />
 
 	<DropSheet open={!!dropFor} view={dropView} onsave={saveDrop} ondelete={() => deleteDrop(dropView.it, dropView.i, dropView.j)} onclose={() => (dropFor = null)} />
 
@@ -2900,9 +2864,6 @@
 	.last :global(svg) { width: 16px; height: 16px; flex: none; }
 	.notefield { display: grid; gap: 4px; font-size: var(--fs-base); }
 	.sec { margin: 8px 0 0; font-size: var(--fs-lg); }
-	.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
-	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--soft); border-radius: var(--radius-control); }
-	.hist small { color: var(--mute); font-size: var(--fs-sm); }
 	/* Steigerung/Rückstufung in der Hinweiszeile: Titel mit Wert und „i“ (Begründung in der Blase), darunter „Übernehmen“.
 	   Ohne Fläche, damit die Zeile so hoch bleibt wie die Reserve-Frage (N18). */
 	.prog-hint { display: grid; gap: 4px; justify-items: start; }
@@ -3025,7 +2986,8 @@
 	.freeempty { display: grid; gap: 12px; }
 	.freeempty h2 { margin: 0; font-size: var(--fs-xl); }
 	.freeempty p { margin: 0; }
-	.freeadd { margin: 12px 0 0; text-align: center; }
+	.freeadd { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+	.freeadd .addex { margin-top: 0; }
 	.fin h2 { font: var(--page-title-weight, 700) var(--sheet-title-size)/1.15 var(--font-heading); margin: 0; }
 	.kpis { margin: -8px 0 0; font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; }
 	.kpis span { white-space: nowrap; }
@@ -3052,7 +3014,7 @@
 	.takeline p { margin: 0; font-size: var(--fs-md); }
 	.takeline .tl-netonly { display: flex; align-items: center; gap: 6px; color: var(--mute); }
 	.takeline .tl-netonly :global(svg) { width: 16px; height: 16px; flex: none; }
-	.addex { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; }
+	.addex { display: flex; width: 100%; justify-content: center; align-items: center; gap: 6px; margin-top: 12px; background: transparent; border-style: dashed; }
 	.addex :global(svg) { width: 18px; height: 18px; flex: none; }
 	.it.dropped h3 { text-decoration: line-through; color: var(--mute); }
 	/* Feste Leiste wie die Schrittnavigation: „Zurück“ als Rahmen, „Einheit speichern“ als einzige Hauptaktion */

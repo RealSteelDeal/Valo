@@ -1,0 +1,125 @@
+<!--
+	Gemeinsame Übungsseite (Variante A, Lukas 18. 12. 2026): ein Sheet mit den Reitern Anleitung · Verlauf · Bestwerte,
+	das überall gleich aufgeht – Einheit („zuletzt …“ öffnet Verlauf mit der Notiz, ⋯ Hilfe die Anleitung), Plan ▸ Übungen,
+	Routinen-Editor und Verlauf ▸ Übungen. Ersetzt ExerciseHelp und das Sheet „Verlauf und Notiz“ der Einheit.
+	Cardio und Einträge ohne Katalog-Übung zeigen nur die Anleitung (keine Reiter).
+	ex: Übung aus dem Katalog (in der Einheit mit swapIt/altNames/device) oder null; tab: Reiter beim Öffnen;
+	history(): bekannte Einheiten (Auswertungs-Cache plus Outbox, geht ohne Netz); onnote(key, text): speichert die
+	geänderte Notiz beim Schließen (mit Rückgängig-Hinweis der Seite), sonst speichert das Sheet still; onreview(key):
+	„Alte Einträge prüfen“ (L-E05) im Reiter Verlauf, nur wo die Übung Kandidaten hat.
+-->
+<script>
+	import BottomSheet from './BottomSheet.svelte';
+	import ExerciseInfo from './ExerciseInfo.svelte';
+	import ExerciseTrend from './ExerciseTrend.svelte';
+	import ExerciseRecords from './ExerciseRecords.svelte';
+	import LockedNote from './LockedNote.svelte';
+	import { holder } from './gesture.js';
+	import { nextIndex } from './radioGroup.js';
+	import { trackingOf } from './exercises.js';
+	import { exNotes, noteFor, setNote, exerciseHistory, historyLine } from './exNotes.js';
+	import { reviewCandidates } from './loadRefReview.js';
+
+	let { ex: current = null, tab = 'anleitung', history = () => [], onswap = null, onnote = null, onreview = null, onclose } = $props();
+
+	const TABS = [['anleitung', 'Anleitung'], ['verlauf', 'Verlauf'], ['bestwerte', 'Bestwerte']];
+	// Beim Ausblenden bleibt der Inhalt der zuletzt gezeigten Übung stehen.
+	const keep = holder();
+	const ex = $derived(keep(current));
+	const tabbed = $derived(!!ex?.key && ex.kind !== 'cardio');
+	let active = $state('anleitung');
+	let note = $state('');
+	let locked = $state(false);
+	let wasOpen = null;
+	$effect(() => {
+		const key = current?.key ?? null;
+		if (current && wasOpen !== current) {
+			active = TABS.some(([id]) => id === tab) && current.key && current.kind !== 'cardio' ? tab : 'anleitung';
+			note = current.key ? noteFor(key) : '';
+			locked = exNotes.locked();
+		}
+		wasOpen = current;
+	});
+	// reaktiv: im Verlauf kommen die Daten erst nach dem Öffnen über `u=` an
+	const entries = $derived(ex?.key ? history() || [] : []);
+	const past = $derived(ex?.key ? exerciseHistory(entries, ex.key) : []);
+	const review = $derived(!!onreview && !!ex?.key && reviewCandidates(entries, [ex]).length > 0);
+
+	function close() {
+		if (ex?.key && !locked && note !== noteFor(ex.key)) {
+			if (onnote) onnote(ex.key, note);
+			else setNote(ex.key, note);
+		}
+		onclose?.();
+	}
+	function tabKey(e) {
+		if (e.altKey || e.ctrlKey || e.metaKey) return;
+		const j = nextIndex(e.key, TABS.findIndex(([id]) => id === active), TABS.length);
+		if (j < 0) return;
+		e.preventDefault();
+		active = TABS[j][0];
+		document.getElementById(`ex-tab-${active}`)?.focus();
+	}
+	const dayText = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
+</script>
+
+<BottomSheet open={!!current} onclose={close} title={ex?.name ?? ''} class="exsheet">
+	{#if ex}
+		{#if tabbed}
+			<div class="extabs" role="tablist" aria-label="Übung">
+				{#each TABS as [id, label] (id)}
+					<button role="tab" id="ex-tab-{id}" aria-selected={active === id} aria-controls="ex-panel" tabindex={active === id ? 0 : -1} onclick={() => (active = id)} onkeydown={tabKey}>{label}</button>
+				{/each}
+			</div>
+		{/if}
+		<div id="ex-panel" role={tabbed ? 'tabpanel' : undefined} aria-labelledby={tabbed ? `ex-tab-${active}` : undefined} data-tab={active}>
+			{#if active === 'anleitung' || !tabbed}
+				<ExerciseInfo {ex} onswap={onswap && ex.swapIt ? () => onswap(ex.swapIt) : null} />
+			{:else if active === 'verlauf'}
+				{#if review}<p class="review" data-review="">Gewichte von vor dem 17.12.: <button type="button" class="tl-textbtn" onclick={() => onreview(ex.key)}>Alte Einträge prüfen</button></p>{/if}
+				<ExerciseTrend {ex} {entries} />
+				<!-- Erst das Gesuchte (letzte Einheiten), dann die Notiz (UX-Prüfung E18) -->
+				<h3 class="sec">Letzte Einheiten</h3>
+				{#if past.length}
+					<ol class="hist">
+						{#each past as h, i (i)}
+							<li><b>{dayText(h.date)}{h.pending ? ' · nicht hochgeladen' : ''}</b><small>{historyLine(h.sets, trackingOf(ex))}</small></li>
+						{/each}
+					</ol>
+				{:else}
+					<p class="mute">Noch keine früheren Sätze.</p>
+				{/if}
+				{#if locked}
+					<LockedNote text="Notizen zu Übungen sind verschlüsselt und auf diesem Gerät noch gesperrt." />
+				{:else}
+					<label class="notefield" id="ex-note">Notiz zur Übung
+						<textarea rows="2" maxlength="300" bind:value={note} placeholder="z.&nbsp;B. Sitz Stufe&nbsp;4, Griff weit"></textarea>
+					</label>
+				{/if}
+			{:else if past.length}
+				<ExerciseRecords {ex} {entries} />
+			{:else}
+				<p class="mute">Noch keine Bestwerte. Nach der ersten Einheit mit {ex.name} stehen sie hier.</p>
+			{/if}
+		</div>
+	{/if}
+</BottomSheet>
+
+<style>
+	.extabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 0 0 14px; padding: 4px; background: var(--soft); border-radius: var(--radius-control); }
+	.extabs button { border: 0; background: transparent; padding: 0; min-width: 0; font-size: var(--fs-md); }
+	.extabs button[aria-selected='true'] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--control-border), 0 1px 3px var(--shadow-color); }
+	.sec { margin: 20px 0 8px; font-size: var(--fs-lg); }
+	.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--soft); border-radius: var(--radius-control); }
+	.hist small { color: var(--mute); font-size: var(--fs-sm); }
+	.notefield { display: grid; gap: 4px; margin-top: 16px; font-size: var(--fs-base); }
+	.review { margin: 0 0 10px; font-size: var(--fs-md); color: var(--mute); }
+	.mute { margin: 0; color: var(--mute); font-size: var(--fs-md); }
+	/* Tabellen und Kachel-Beschriftung der Reiter Verlauf und Bestwerte (ExerciseTrend, ExerciseRecords) einmal hier */
+	#ex-panel :global(.tablewrap) { overflow-x: auto; }
+	#ex-panel :global(table) { width: 100%; border-collapse: collapse; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+	#ex-panel :global(th) { text-align: left; font-weight: 600; color: var(--mute); font-size: var(--fs-sm); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
+	#ex-panel :global(td) { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+	#ex-panel :global(.k) { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--mute); }
+</style>

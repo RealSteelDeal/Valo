@@ -29,7 +29,7 @@
 			</li>
 		{/each}
 	</ol>
-	{#if onadd}<button class="tl-textbtn ovadd" onclick={onadd} aria-haspopup="dialog"><Plus aria-hidden="true" />Übung hinzufügen</button>{/if}
+	{#if onadd}<button class="ovadd" onclick={onadd} aria-haspopup="dialog"><Plus aria-hidden="true" />Übung hinzufügen</button>{/if}
 	{#if budget}
 		<Disclosure title={cutTitle} teaser={`auf ${budget.to}\u00a0min, geplant ca. ${budget.from}\u00a0min`} variant="teaser" class="budget">
 			{#if budget.changes.length}<ul>{#each budget.changes as c, i (i)}<li>{c.replace(/ → /g, ' → ')}</li>{/each}</ul>{/if}
@@ -42,7 +42,7 @@
 
 <style>
 	:global(.ovsheet .budget) ul { margin: 0; padding-left: 18px; color: var(--mute); font-size: var(--fs-md); }
-	.ovadd { display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
+	.ovadd { display: flex; width: 100%; justify-content: center; align-items: center; gap: 6px; background: transparent; border-style: dashed; }
 	.ovadd :global(svg) { width: 18px; height: 18px; flex: none; }
 	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 58vh; overflow-y: auto; }
 	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 10px; min-height: 56px; background: transparent; border-color: transparent; }

@@ -762,7 +762,7 @@
 										<span class="dtx">
 											<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
 											<b>{activityLabel(e.type)}</b>
-											<small><span class="nw">{e.duration}&nbsp;min</span>{' · '}<span class="nw">Anstrengung {e.intensity}</span>{' · '}<span class="nw">sonstige Aktivität</span></small>
+											<small><span class="nw">{e.duration}&nbsp;min</span>{' · '}<span class="nw">sonstige Aktivität</span></small>
 										</span>
 										<ChevronRight class="chev" aria-hidden="true" />
 									</a>

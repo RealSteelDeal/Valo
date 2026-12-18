@@ -9,15 +9,14 @@
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox, readUploaded } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, knownEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekSentence, loadAverage, fmtDate, whoNote, weekStart, streakFor } from '$lib/stats';
+	import { loadStatsData, knownEntries, buildActivities, shoulderSeries, weekSummary, weekSentence, loadAverage, whoNote, weekStart, streakFor } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues, profileField } from '$lib/profile';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
-	import { loadRefOf, volumeFactor } from '$lib/loadRef.js';
-	import { repRecords, recentRecords } from '$lib/records';
+	import { recentRecords } from '$lib/records';
 	import { progress, pausedOf, pauseState, changePauses, revertPauses, startPause, extendPause, endPause, weekdayDay } from '$lib/progressField';
 	import { showAchievements, startCalm, feierLocked, avoidedKeys } from '$lib/achieve';
 	import YearSheet from '$lib/YearSheet.svelte';
@@ -35,7 +34,8 @@
 	import { loadCompare, strengthTrend, setShort } from '$lib/strengthTrend.js';
 	import { loadUnit } from '$lib/loadRef.js';
 	import LoadRefReview from '$lib/LoadRefReview.svelte';
-	import { reviewCandidates } from '$lib/loadRefReview.js';
+	import ExerciseSheet from '$lib/ExerciseSheet.svelte';
+	import { exerciseLast, lastLineText } from '$lib/exerciseLast.js';
 	import LineChart from '$lib/LineChart.svelte';
 	import WeekChart from '$lib/WeekChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -53,7 +53,6 @@
 	import { cardioJourney, changeText, journeyWhy, goalWhy, metricParts, GOAL_WEEKS } from '$lib/cardioJourney';
 	import { bodyLog } from '$lib/body';
 	import InfoButton from '$lib/InfoButton.svelte';
-	import Message from '$lib/Message.svelte';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import SessionList from '$lib/SessionList.svelte';
@@ -64,22 +63,14 @@
 	// Einheiten; /auswertung und /einheiten leiten hierher weiter (`legacyTarget`). Der Export liegt seit E2 unter
 	// Einstellungen → Daten (Konzept Einfach 3.0); `?tab=export` leitet dorthin.
 	const TABS = VERLAUF_TABS;
-	const VOL_NOTE_KEY = 'tl-vol-dumbbell';
 	// Hinweise nach dem Speichern bzw. Löschen (Segment „Einheiten“) gelten einmal, nicht nach einem Segmentwechsel
 	const NOTICE_PARAMS = ['gespeichert', 'geloescht', 'nachgetragen', 'aktivitaet'];
-	// Kennzahlen je Erfassungsart: [Feld, Knopf, Einheit, Überschrift]
-	const METRICS = {
-		weight_reps: [['kg', 'Gewicht', 'kg', 'Bester Satz'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen pro Satz'], ['volume', 'Volumen', 'kg', 'Volumen (kg × Wdh)']],
-		assisted: [['kg', 'Gegengewicht', 'kg', 'Geringstes Gegengewicht'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen pro Satz']],
-		bodyweight: [['maxReps', 'Meiste Wdh', 'Wdh', 'Meiste Wiederholungen'], ['reps', 'Ø Wdh', 'Wdh', 'Ø Wiederholungen pro Satz']],
-		time: [['seconds', 'Haltezeit', 's', 'Längste Haltezeit (s)'], ['kg', 'Zusatzgewicht', 'kg', 'Zusatzgewicht']]
-	};
 
 	let tab = $state('woche');
 	// Gewählte Übung; leer = zuletzt trainierte (V18), ohne Einheiten Beinpresse
 	let exPick = $state('');
-	// Kennzahl gilt je Übung; beim Wechsel die erste der Erfassungsart (Plank: Haltezeit statt Zusatzgewicht, Prüfung 14. 12. 2026, V1)
-	let metric = $state({ ex: '', key: '' });
+	// Reiter der Übungsseite beim Öffnen (18. 12. 2026): aus der Liste „Verlauf“, von einem Bestwert „Bestwerte“
+	let exTab = $state('verlauf');
 	let data = $state(null);
 	let catalog = $state(cachedCatalog());
 	let outbox = $state(readOutbox());
@@ -196,7 +187,6 @@
 	}
 	// Kennzahlenzeile der Woche (V17 b): Kraft und Ausdauer (ein Topf seit 7. 12. 2026), ohne „–“; der Rest steht in den Akkordeons.
 	let whoOpen = $state(false);
-	let repHelp = $state(false);
 	let bestHelp = $state(false);
 	const weekKpis = $derived([
 		// Soll als Bezug darunter (N13): „120/40 min“ passte bei 360 px nicht in die Zelle
@@ -242,24 +232,12 @@
 	const exKey = $derived(exPick || trainedKeys.find((k) => catalog.exercises.some((e) => e.key === k && e.kind === 'kraft')) || 'bp');
 	const kraftEx = $derived(catalog.exercises.filter((e) => e.kind === 'kraft' && (!e.archived || e.key === exKey)).sort((a, b) => a.name.localeCompare(b.name, 'de')));
 	const trainedEx = $derived(trainedKeys.map((k) => kraftEx.find((e) => e.key === k)).filter(Boolean));
-	// Auswahl (L-V01): nur trainierte; eine über den Link gewählte, noch nicht trainierte bleibt wählbar
-	const pickList = $derived(trainedEx.some((e) => e.key === exKey) ? trainedEx : [kraftEx.find((e) => e.key === exKey), ...trainedEx].filter(Boolean));
-	const exTracking = $derived(trackingOf(catalog.exercises.find((e) => e.key === exKey)));
-	// L-E06: bei Kurzhanteln zählt das Volumen beide Hanteln (G); einmal je Gerät der Hinweis auf die geänderte Rechnung
-	const exDumbbell = $derived(loadRefOf(catalog.exercises.find((e) => e.key === exKey)) === 'per_dumbbell');
-	const series = $derived(exerciseSeries(entries, exKey, exTracking, volumeFactor(exDumbbell ? 'per_dumbbell' : '')));
-	let volHelp = $state(false);
-	let volNote = $state(false);
-	$effect(() => {
-		if (!exDumbbell || !series.length || volNote) return;
-		try {
-			if (localStorage.getItem(VOL_NOTE_KEY)) return;
-			localStorage.setItem(VOL_NOTE_KEY, '1');
-		} catch { return; }
-		volNote = true;
-	});
-	// L-E05: alte Einträge dieser Übung mit geändertem Bezug prüfen (Sheet „Alte Einträge prüfen“)
-	const reviewHere = $derived(reviewCandidates(entries, catalog.exercises.filter((e) => e.key === exKey)).length > 0);
+	// Übungsseite (Variante A, 18. 12. 2026): die Liste zeigt nur trainierte Kraft-Übungen, `u=` öffnet das Sheet
+	const exOpen = $derived(tab === 'uebung' && exPick ? catalog.exercises.find((e) => e.key === exPick) || null : null);
+	const exLines = $derived(Object.fromEntries(trainedEx.map((e) => [e.key, lastLineText(exerciseLast(entries, e.key, trackingOf(e)))])));
+	function openEx(key, which = 'verlauf') { exTab = which; exPick = key; syncUrl(); }
+	function closeEx() { exPick = ''; syncUrl(); }
+	// L-E05: alte Einträge dieser Übung mit geändertem Bezug prüfen (Sheet „Alte Einträge prüfen“), aus der Übungsseite
 	let reviewKey = $state('');
 	function reviewSaved(res) {
 		reviewKey = '';
@@ -267,15 +245,10 @@
 		load();
 		toast.show(res.text, async () => { await res.undo(); load(); });
 	}
-	const metrics = $derived(METRICS[exTracking] || METRICS.weight_reps);
-	// Meiste Wdh je Gewicht: höchstens 10 Zeilen sichtbar, der Rest aufklappbar
-	const repRows = $derived(repRecords(entries, exKey, exTracking));
-	const REP_LIMIT = 10;
-	const metricDef = $derived((metric.ex === exKey && metrics.find((m) => m[0] === metric.key)) || metrics[0]);
 	const shoulder = $derived(shoulderSeries(entries));
 	// Kraft · letzte 4 Wochen (L-V01): gedämpft bei Schulter zuletzt ≥ 4 oder offener ärztlicher Freigabe (wie in der Einheit)
 	const trend = $derived(strengthTrend(entries, catalog.exercises, { damped: (shoulder.at(-1)?.value ?? 0) >= 4 || coachV?.medical_clearance === 'ja' }));
-	function openTrend(key) { exPick = key || ''; setTab('uebung'); }
+	function openTrend(key) { setTab('uebung'); if (key) openEx(key, 'bestwerte'); }
 	// Letzte Bestwerte im Sheet „Meilensteine“ (L-W02): fehlen gedämpft wie die übrige Feier
 	const recDamped = $derived((shoulder.at(-1)?.value ?? 0) >= 4 || feierLocked());
 	const recs = $derived(milesOpen && !recDamped ? recentRecords(entries, (k) => trackingOf(byKey[k])) : []);
@@ -497,7 +470,6 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import KpiRow from '$lib/KpiRow.svelte';
 	import Trophy from '@lucide/svelte/icons/trophy';
-	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '$lib/components/ui/button';
@@ -507,23 +479,6 @@
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Segment from '$lib/Segment.svelte';
 </script>
-
-{#snippet repTable(rows)}
-	<div class="tablewrap">
-		<table class="reps">
-			<thead><tr><th>{exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'}</th><th>Meiste Wdh</th><th>Zuerst am</th></tr></thead>
-			<tbody>
-				{#each rows as r (r.kg)}
-					<tr class:beaten={r.beaten}>
-						<td>{fmtNum(r.kg, 2)}&nbsp;kg</td>
-						<td><span class="rv">{r.reps}{#if r.trophy}<Trophy class="cup" aria-hidden="true" /><span class="sr-only">{' · '}jüngster nicht übertroffener Wert</span>{/if}{#if r.beaten}<span class="beat">{' '}übertroffen</span>{/if}</span></td>
-						<td><span class="rv">{fmtDate(r.date)}{#if r.pending}<CloudUpload class="cloud" aria-hidden="true" /><span class="sr-only">{' · '}noch nicht hochgeladen</span>{/if}</span></td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
-{/snippet}
 
 <main>
 	<PageHeader title="Verlauf">
@@ -771,77 +726,12 @@
 				<!-- L-V24: Auswahl erst mit der ersten trainierten Übung -->
 				<StartEmpty icon={Dumbbell} text="Nach deiner ersten Einheit siehst du hier, wie sich jede Übung entwickelt." class="vempty" data-empty="" />
 			{:else if tab === 'uebung'}
-				<section class="ctl">
-					<label class="field">Übung
-						<select value={exKey} onchange={(ev) => { exPick = ev.currentTarget.value; syncUrl(); }}>
-							<!-- L-V01: nur trainierte Übungen -->
-							{#each pickList as e (e.key)}<option value={e.key}>{e.name}</option>{/each}
-						</select>
-					</label>
-					{#if series.length}<Segment options={metrics.map(([key, label]) => ({ key, label }))} value={metricDef[0]} label="Kennzahl" size="sm" onchange={(v) => (metric = { ex: exKey, key: v })} />{/if}
-				</section>
-				{#if reviewHere}<p class="mute small review" data-review="">Gewichte von vor dem 17.12.: <button type="button" class="tl-textbtn inl" onclick={() => (reviewKey = exKey)}>Alte Einträge prüfen</button></p>{/if}
 				<TipCard tip={exTip} compact class="sec-tip" />
-				{#if series.length}
-					<section>
-						{#if metricDef[0] === 'volume' && exDumbbell}
-							<div class="sthelp"><h3>{metricDef[3]}</h3><InfoButton small kind="info" title="So wird das Volumen gerechnet" controls="vol-help" bind:open={volHelp} /></div>
-							{#if volHelp}<p class="tl-bubble" id="vol-help"><b class="tl-bubble-title">So wird das Volumen gerechnet</b>Bei Kurzhanteln zählen beide Hanteln: kg je Hantel × 2 × Wiederholungen, ohne Aufwärmsätze. Von der App festgelegt.</p>{/if}
-							{#if volNote}<Message kind="info" text="Volumen zählt jetzt beide Hanteln." />{/if}
-						{:else}
-							<h3>{metricDef[3]}</h3>
-						{/if}
-						<LineChart
-							points={series.map((p) => ({ date: p.date, value: p[metricDef[0]], pending: p.pending }))}
-							label="{kraftEx.find((e) => e.key === exKey)?.name}: {metricDef[1]} über {series.length} Einheiten"
-							unit={metricDef[2]}
-							fmt={(v) => fmtNum(v)}
-						/>
-						<div class="facts">
-							<div><span class="k">Zuletzt</span><b>{fmtNum(series[series.length - 1][metricDef[0]])} {metricDef[2]}</b></div>
-							<div><span class="k">Bestwert</span><b>{fmtNum((metrics === METRICS.assisted && metricDef[0] === 'kg' ? Math.min : Math.max)(...series.map((p) => p[metricDef[0]])))} {metricDef[2]}</b></div>
-							<div><span class="k">Einheiten</span><b>{series.length}</b></div>
-						</div>
-					</section>
-					<Disclosure summary="Werte als Tabelle">
-						<div class="tablewrap">
-							<table>
-								{#if metrics === METRICS.time}
-									<thead><tr><th>Datum</th><th>Sätze</th><th>Längste (s)</th><th>kg</th></tr></thead>
-									<tbody>
-										{#each [...series].reverse() as p, i (i)}
-											<tr class:pending={p.pending}><td>{fmtDay(p.date)}</td><td>{p.sets}</td><td>{fmtNum(p.seconds, 0)}</td><td>{fmtNum(p.kg)}</td></tr>
-										{/each}
-									</tbody>
-								{:else}
-								<thead><tr><th>Datum</th><th>Sätze</th><th>kg</th><th>Ø Wdh</th><th>Volumen</th></tr></thead>
-								<tbody>
-									{#each [...series].reverse() as p, i (i)}
-										<tr class:pending={p.pending}><td>{fmtDay(p.date)}</td><td>{p.sets}</td><td>{fmtNum(p.kg)}</td><td>{fmtNum(p.reps)}</td><td>{fmtNum(p.volume, 0)}</td></tr>
-									{/each}
-								</tbody>
-								{/if}
-							</table>
-						</div>
-					</Disclosure>
-					{#if exTracking === 'weight_reps' || exTracking === 'assisted'}
-						<section class="reprec">
-							<div class="sthelp"><SectionTitle icon={Trophy} level={3} title="Meiste Wdh je Gewicht" />{#if repRows.length}<InfoButton small kind="info" title="So liest du die Tabelle" controls="rep-help" bind:open={repHelp} />{/if}</div>
-							{#if repHelp}<p class="tl-bubble" id="rep-help"><b class="tl-bubble-title">So liest du die Tabelle</b>Je Gewicht die meisten Wiederholungen in einem Arbeitssatz und der Tag, an dem du sie zuerst geschafft hast. Der Pokal steht beim jüngsten Wert, der nicht übertroffen ist.</p>{/if}
-							{#if repRows.length}
-								<p class="mute small legend"><Trophy class="cup" aria-hidden="true" />Pokal: aktueller Bestwert</p>
-								{@render repTable(repRows.slice(0, REP_LIMIT))}
-								{#if repRows.length > REP_LIMIT}
-									<Disclosure summary="Alle {exTracking === 'assisted' ? 'Gegengewichte' : 'Gewichte'} ({repRows.length - REP_LIMIT} weitere)">{@render repTable(repRows.slice(REP_LIMIT))}</Disclosure>
-								{/if}
-							{:else}
-								<p class="mute">Bisher nur Sätze ohne {exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} – die Tabelle erscheint mit dem ersten Satz mit {exTracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'}.</p>
-							{/if}
-						</section>
-					{/if}
-				{:else}
-					<EmptyState icon={Dumbbell} size="small" text="Noch kein Satz mit {kraftEx.find((e) => e.key === exKey)?.name || 'dieser Übung'} – nach der nächsten Einheit damit siehst du hier den Verlauf." class="vempty" />
-				{/if}
+				<ul class="exlist" aria-label="Trainierte Übungen">
+					{#each trainedEx as e (e.key)}
+						<li><button type="button" class="exrow" onclick={() => openEx(e.key)}><span class="exn">{e.name}</span><small>{exLines[e.key]}</small><ChevronRight aria-hidden="true" /></button></li>
+					{/each}
+				</ul>
 			{:else if tab === 'ausdauer'}
 				<TipCard tip={sectionTips.ausdauer} compact class="sec-tip" />
 				{#if cTabs.length}
@@ -987,6 +877,7 @@
 	{/if}
 </main>
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />
+<ExerciseSheet ex={exOpen} tab={exTab} history={() => entries} onreview={(k) => { closeEx(); reviewKey = k; }} onclose={closeEx} />
 <LoadRefReview exKey={reviewKey} {catalog} {entries} von="verlauf" onsaved={reviewSaved} onclose={() => (reviewKey = '')} />
 
 <style>
@@ -1011,8 +902,6 @@
 	.wmore { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground);  display: flex; align-items: center; gap: 4px; }
 	.whob { margin-top: 8px; }
 	.sthelp { display: flex; align-items: center; gap: 4px; }
-	.legend { display: flex; align-items: center; gap: 6px; }
-	.legend :global(.cup) { width: 16px; height: 16px; color: var(--record-ink); }
 	.kcalrange { margin: 0 0 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	/* L-V01: Kraft · letzte 4 Wochen */
 	.sthead { margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--muted-foreground); }
@@ -1090,7 +979,6 @@
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
 	:global(.vempty), :global(.vskel) { margin-top: 16px; }
 	.small { font-size: var(--fs-sm); margin: 8px 0 0; }
-	.review { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
 	.ctl { display: grid; gap: 12px; }
 	.cctl { display: grid; gap: 10px; margin-top: var(--section-gap, 20px); }
 	.cchips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1108,8 +996,6 @@
 	.cjourney :global(.jkpis .tl-kpi-value small) { display: inline-block; font-size: var(--fs-xs); }
 	.ctrend { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--foreground); }
 	.ctrend :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
-	.field { display: grid; gap: 4px; font-size: var(--fs-md); color: var(--mute); }
-	.field select { width: 100%; color: var(--ink); }
 	.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
 	.facts div { background: var(--soft); border: 0; border-radius: var(--radius-control); padding: 8px 10px; display: grid; }
 	.facts b { font-size: var(--fs-xl); }
@@ -1127,14 +1013,13 @@
 	:global(details.wdet) table.weeks td { font-size: var(--fs-sm); }
 	:global(details.wdet) table.weeks th { font-size: var(--fs-xs); }
 	.outs { display: block; font-size: var(--fs-xs); line-height: 1.2; color: var(--mute); white-space: normal; }
-	.reprec { margin-top: var(--section-gap); }
-	.reprec > p { margin: 0; font-size: var(--fs-md); line-height: 1.45; }
-	.rv { display: inline-flex; align-items: center; gap: 6px; }
 	.reps :global(.cup) { width: 18px; height: 18px; flex: none; color: var(--record-ink); }
 	.reps :global(.cloud) { width: 16px; height: 16px; flex: none; color: var(--mute); }
-	/* übertroffen: blass über die Textfarbe (Kontrast bleibt), dazu das Wort */
-	.reps tr.beaten td { color: var(--mute); }
-	.beat { font-size: var(--fs-sm); }
+	.exlist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
+	.exrow { width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'n c' 's c'; align-items: center; gap: 2px 8px; min-height: var(--row-min-sub); padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; color: var(--ink); }
+	.exn { grid-area: n; font-size: var(--fs-lg); font-weight: 600; }
+	.exrow small { grid-area: s; font-size: var(--fs-md); color: var(--mute); }
+	.exrow :global(svg) { grid-area: c; width: 18px; height: 18px; color: var(--mute); }
 	.exportlink { margin: 24px 0 0; font-size: var(--fs-md); }
 	.exportlink a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); }
 </style>

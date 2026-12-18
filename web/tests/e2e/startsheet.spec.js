@@ -87,7 +87,7 @@ test('Freie Einheit: Übung hinzufügen über den gemeinsamen Weg, mit Rückgän
 	expect((await live()).added || {}).toEqual({});
 	expect((await live()).plan.blocks[0].items.map((x) => x.name)).toEqual([expect.stringMatching(/^Beinpresse/)]);
 
-	await page.locator('p.freeadd').getByRole('button', { name: 'Übung hinzufügen' }).click();
+	await page.locator('.freeadd').getByRole('button', { name: 'Übung hinzufügen' }).click();
 	picker = page.getByRole('dialog', { name: 'Übungen hinzufügen' });
 	await picker.getByLabel('Übung suchen').fill('Latzug');
 	await picker.getByRole('button', { name: /^Latzug/ }).first().click();
