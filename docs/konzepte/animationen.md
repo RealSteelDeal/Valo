@@ -886,7 +886,7 @@ Gebaut am 6. 12. 2026 mit Erfolge EF-3 (Protokoll `docs/protokoll/2026-12-06-erf
 |---|---|---|---|
 | B1 c | Satzraster | Kreis vom Tipp-Punkt (`clip-path` 300 ms) + Häkchen zeichnet sich 250 ms | Endzustand |
 | B2 d | Bestwert-Satz | Pokal 0,6 → 1 (300 ms) + Glanz 650 ms + Gold-Leuchten `--record` 700 ms, Moment `bestwert`; schließt der Satz den Schritt ab, leuchtet nur der Satz, das Segment wechselt nur die Farbe, Haptik `success` einmal | kurzer Schein |
-| B3 d | Pausen-Panel | Balken linear `scaleX`, 600 ms vor dem Ende `--primary` mit „Weiter mit …“, dazu Panel-Leuchten 600 ms; an `endFresh` gekoppelt | Endzustand |
+| B3 d | Pausen-Panel | Balken linear `scaleX`, 600 ms vor dem Ende `--primary` mit „Weiter mit …“ (seit der Prüfung 18. 12. 2026 bleibt die Zeile „Gleich: …“, nur die Fläche wechselt), dazu Panel-Leuchten 600 ms; an `endFresh` gekoppelt | Endzustand |
 | C1 c | Zusammenfassung | Zeilen 50 ms versetzt + Zahlen zählen 700 ms (`countUp`) | Endwerte sofort |
 | D1 c | „Starten“, „Einheit speichern“ | Welle vom Tipp-Punkt + Leuchten nach außen 550 ms | Schein |
 | D2 b | Speichern-Knopf | leuchtet 700 ms beim Wechsel gesperrt → bereit (`glowWhen`) | Schein |

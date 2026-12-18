@@ -4,7 +4,7 @@ Stand 18. 12. 2026. Entschieden vom Nutzer am 18. 12. 2026 (E1–E6, alle wie vo
 
 ## Kurzfassung und Entscheidungen
 
-Valo spricht künftig in vier Tonlagen, und welche gilt, hängt an der Stelle, nicht an der Seite. Der Trainer meldet sich nur in Momenten, in denen etwas geschafft ist oder gleich geschafft wird; die Tonkarte nennt alle 18 Stellen. Überall sonst bleibt die App knapp (in der Einheit) oder sachlich (Plan, Einstellungen). Gesundheit, Fehler, Konto und alle Mails bleiben ruhig-sachlich.
+Valo spricht künftig in vier Tonlagen, und welche gilt, hängt an der Stelle, nicht an der Seite. Der Trainer meldet sich nur in Momenten, in denen etwas geschafft ist oder gleich geschafft wird; die Tonkarte nennt alle 19 Stellen (bis zur Prüfung 18. 12. 2026 18; dazu kamen die beiden Monatssätze, „Start: heutige Einheit“ entfiel). Überall sonst bleibt die App knapp (in der Einheit) oder sachlich (Plan, Einstellungen). Gesundheit, Fehler, Konto und alle Mails bleiben ruhig-sachlich.
 
 Heute ist die App fast durchgehend sachlich. Von 3 171 Sätzen im Inventar klingen fast nur die 40 der Mitteilungen nach Trainer. Außerhalb davon gibt es einzelne Ansätze wie „Ziel 80 kg erreicht – stark!“ (Körper) und „Gehalten – das zählt auch“ (Verlauf). Umgesetzt wird in den Paketen WK1–WK4; Stand und Abweichungen stehen im letzten Abschnitt.
 
@@ -15,7 +15,7 @@ Entscheidungen (18. 12. 2026, alle wie vorgeschlagen):
 | E1 | Wechseln die Sätze ohne Wiederholung? | Ja, je Stelle kein Satz zweimal in einer Einheit. Damit auch die nächste Einheit nicht mit demselben Satz beginnt, merkt sich das Gerät die letzte Wahl je Stelle (ein kleiner Geräteeintrag). |
 | E2 | Ausrufezeichen und Emojis in der App? | Nein. Emojis bleiben in Mitteilungen und als Zeichen im Mail-Betreff, in der App steht kein Ausrufezeichen. |
 | E3 | Wann schweigt der Trainer? | Genau dann, wenn die App heute schon die Feier dämpft: Schulter der Einheit ab 4, steigender Schulterwert, gesperrtes Trainingsprofil, Bestwert an einer Übung unter „Meiden“. Ebenso, wenn „Erfolge zeigen“ aus ist. Dann steht nur Sachliches da, ohne Wertung. |
-| E4 | Wie weit reicht der Trainer? | Die 18 Stellen der Tonkarte, darunter die Sheets Meilenstein, Monat und Jahr. Keine Trainersätze in Formularen, Erklärungen und Einstellungen. |
+| E4 | Wie weit reicht der Trainer? | Die 18 Stellen der Tonkarte (seit dem Bau 19, siehe Tonkarte), darunter die Sheets Meilenstein, Monat und Jahr. Keine Trainersätze in Formularen, Erklärungen und Einstellungen. |
 | E5 | Die Countdown-Sätze nachschärfen? | Ja. Im Countdown-Vorrat steht 6-mal „stark“ und 3-mal „durchziehen“, über alle Vorräte 12- und 5-mal; „Endspurt“ und „Jetzt nicht nachlassen“ passen nicht zu lockerer Ausdauer. Gegenvorschlag in „Satzvorräte“. |
 | E6 | Wohin darf der Live-Puls? | Nur auf die Hinweiskarte. Mitteilung und Sprachansage nehmen die Fassung ohne Puls: Die Mitteilung liegt im Web als Klartext am Server, und die Ansage spricht laut im Studio. |
 
@@ -63,13 +63,13 @@ Mitteilungen sind T1 mit eigener Form: ein Emoji am Anfang des Titels, Text ohne
 
 ## Tonkarte je Stelle
 
-Die Karte legt für 28 Stellen fest, welche Tonlage gilt; 18 davon bekommen den Trainer. Was hier fehlt, folgt der Tonlage seines Bereichs aus dem Inventar, Gesundheitstexte immer T4.
+Die Karte legt für 30 Stellen fest, welche Tonlage gilt; 19 davon bekommen den Trainer (Stand 18. 12. 2026 nach dem Bau; „Start: heutige Einheit“ entfällt und zählt nicht mit). Was hier fehlt, folgt der Tonlage seines Bereichs aus dem Inventar, Gesundheitstexte immer T4.
 
 | Stelle | Heute (Beispiel) | Tonlage | Künftig |
 | --- | --- | --- | --- |
 | Countdown-Hinweise am Ausdauer-Timer ab 5 min | gibt es noch nicht | T1 | Vorrat „Countdown“ |
 | Dehn-Timer | Ring mit Zahl | T2 | keine Hinweise |
-| Pause zwischen Sätzen | „Weiter mit Rudern.“ bzw. „Zeit für den nächsten Satz.“ | T2 | bleibt |
+| Pause zwischen Sätzen | im Panel „Gleich: Rudern · Satz 2“ (seit der Prüfung 18. 12. 2026 auch im Vorlauf, vorher „Weiter mit Rudern.“), als Mitteilung „Weiter mit Rudern.“ bzw. „Zeit für den nächsten Satz.“ | T2 | bleibt |
 | Pause vor dem letzten Satz einer Übung | wie oben | T1, ein Satz | Vorrat „Letzter Satz“ |
 | Bereich fertig | Segment leuchtet, kein Satz | T1 | Vorrat je Bereich, nur wenn nichts weggelassen; danach sachlich „Weiter mit …“ |
 | Neuer Bestwert in der Einheit | „Neuer Bestwert: Kniebeuge“ mit Rückgängig | T1, kurz | Wert nennen; Rückgängig bleibt sichtbar |
@@ -78,12 +78,14 @@ Die Karte legt für 28 Stellen fest, welche Tonlage gilt; 18 davon bekommen den 
 | Einheit gekürzt | „Gekürzt auf 30 min“ | T1 | eigener Vorrat: zählt, ohne Schuld |
 | Ausdauer gegen zuletzt | „Besser als zuletzt: 120 W.“ | T1 | bleibt konkret |
 | Kraft-Trend im Verlauf | „Gehalten – das zählt auch“ | T1 | bleibt (gutes Vorbild) |
-| Start: heutige Einheit | „Heute · Oberkörper A“ | T1, eine Zeile | Vorrat „Start“ |
+| Start: heutige Einheit | „Heute · Oberkörper A“ | – | entfällt (Lukas 18. 12. 2026, siehe „Stand der Umsetzung“) |
 | Start und Zusammenfassung: Woche geschafft | „Woche geschafft – 3 in Folge.“ | T1 | Vorrat „Woche“, an beiden Stellen derselbe Satz |
 | Start: noch offen | „Noch 1× Kraft – dann 4 in Folge.“ | T1 | bleibt (konkret, zeigt nach vorn) |
 | Wieder da nach mehr als 14 Tagen ohne Einheit | gibt es nicht | T1 | Vorrat „Wieder da“, ohne Vorwurf |
 | Meilenstein, Monatsaufgabe | „Neuer Meilenstein: …“, „Monatsaufgabe geschafft: …“ | T1 | Vorrat „Erfolg“, je Aufgabenart ein Satz |
 | Dein Jahr | Zahlen ohne Satz | T1 | ein Satz zu den Zahlen |
+| Verlauf, Karte „Deine Zahlen“: Monat vor dem Vormonat | gibt es seit der Statistik (18. 12. 2026) | T1, ein Satz | `aheadText` in `monthStats.js`: „Starker Dezember. Du liegst vor dem November.“, „Knapp vor dem November. Genau so weiter.“; sonst kein Satz |
+| Start, Hinweis am Monatsanfang | „11 Einheiten im November“ | T1, ein Satz | `reviewText` in `monthStats.js`: „Dein stärkster Monat bisher.“, „Keine Woche ausgelassen.“, sonst „Jede davon zählt.“ |
 | Serie pausieren | „Deine Serie bleibt stehen, solange die Pause läuft.“ | T3 | bleibt |
 | Sonstige Aktivität gespeichert | Speicher-Hinweis | T1, kurz | Minuten nennen, wenn sie zum Soll zählen |
 | Körper: eigenes Ziel erreicht | „Ziel 80 kg erreicht – stark!“ | T1 | ohne Ausrufezeichen, Lob fürs Dranbleiben, nie für den Körper |
@@ -136,7 +138,7 @@ Erst entscheidet die Lage, welcher Vorrat gilt, dann wählt der Zufall den Satz 
 5. **In der Einheit: Zufall mit festem Startwert.** Der Startwert kommt aus der Kennung der laufenden Einheit (`sid`, auf beiden Geräten gleich) und der Stelle. Nach Neuladen und auf dem zweiten Gerät erscheint derselbe Satz.
 6. **Ohne Wiederholung (E1).** Je Stelle kein Satz zweimal in einer Einheit; ist ein Vorrat aufgebraucht, beginnt er gemischt von vorn. Die letzte Wahl je Stelle merkt sich das Gerät, damit die nächste Einheit anders beginnt.
 7. **Countdown-Takt.** Zwischenstände alle 15 min ab 20 min Dauer. Fallen zwei Hinweise in dieselbe Minute, gilt: Ziel geschafft vor noch 1 vor noch 3 vor Halbzeit und Vierteln vor Zwischenstand. Nur der Ausdauer-Timer bekommt Hinweise.
-8. **Außerhalb der Einheit fest je Zeitraum.** Die Start-Zeile wechselt je Kalendertag. „Woche geschafft“ wird je Kalenderwoche einmal gewählt und steht in Zusammenfassung und Start gleich. Sonst springt der Satz bei jedem Öffnen, und das wirkt wie ein Zufallsgenerator statt wie ein Trainer.
+8. **Außerhalb der Einheit fest je Zeitraum.** Der Hinweis „Wieder da“ auf Start (`backLine` in `trainerLines.js`, nach mehr als `BACK_DAYS` 14 Tagen ohne Einheit) wechselt je Kalenderwoche (bis 18. 12. 2026 geplant: eine Start-Zeile je Kalendertag, sie entfällt). „Woche geschafft“ wird je Kalenderwoche einmal gewählt und steht in Zusammenfassung und Start gleich. Sonst springt der Satz bei jedem Öffnen, und das wirkt wie ein Zufallsgenerator statt wie ein Trainer.
 9. **Mitteilungen bleiben fest je Datum**, wie im Konzept Benachrichtigungen: Server und iPhone-App wählen denselben Text.
 10. **Größe der Vorräte.** Mindestens 3 Sätze je Stelle und Lage. Die Zwischenstände brauchen so viele Titel, wie ein Timer mit 120 min zeigt; der Vorrat hat 7, die Zahl wird beim Bau nachgezählt.
 11. **Ein Satz für Karte, Ansage und Mitteilung**, aber Ansage und Mitteilung immer in der Fassung ohne Puls (E6). Eine Mitteilung im Hintergrund nimmt die Fassung ohne Werte, weil Werte beim Planen noch nicht feststehen.
@@ -184,7 +186,7 @@ Puls, nur auf der Karte und nur mit verbundenem Gurt: „Puls {bpm}, passt zu de
 
 ### Start, Woche, Erfolge
 
-- **Start, heutige Einheit (je Kalendertag):** {Routine} ist heute dran. · Heute {Routine}, rund {min} Minuten. · {Routine} wartet, rund {min} Minuten. Ausdauer-Tag: Heute {Routine}, locker im Sprechtempo.
+- **Start, heutige Einheit (je Kalendertag; entfällt, Lukas 18. 12. 2026):** {Routine} ist heute dran. · Heute {Routine}, rund {min} Minuten. · {Routine} wartet, rund {min} Minuten. Ausdauer-Tag: Heute {Routine}, locker im Sprechtempo.
 - **Start, wieder da:** Schön, dass du zurück bist. Heute {Routine}. · Neuer Anlauf: {Routine} ist dran.
 - **Woche geschafft (Kraft und Ausdauer, je Kalenderwoche):** Woche geschafft, Kraft und Ausdauer erfüllt. · Woche geschafft. Seit {n} Wochen erfüllst du dein Kraft-Soll. · Soll erfüllt, {k}-mal Kraft und {a} Minuten Ausdauer.
 - **Meilenstein:** Neuer Meilenstein: {Name}. · {Name} erreicht, den hast du dir erarbeitet.
@@ -234,7 +236,7 @@ Gebaut in zwei Strängen: Countdown, Bereich fertig und Einheit fertig (WK1–WK
 | Sonstige Aktivität | „Aktivität gespeichert, 45 Minuten zählen zum Soll.“, bei „anstrengend“ „… zählen doppelt zum Soll.“, sonst „Aktivität gespeichert.“ | Minuten kommen als `min` in der Adresse auf die Zielseite (Körper bzw. Verlauf) |
 | Körper, eigenes Ziel | „Ziel 80 kg erreicht, du bist drangeblieben.“, mit „Erfolge zeigen“ aus nur „Ziel 80 kg erreicht.“; Zwischenziel „Zwischenziel 80 kg erreicht. Noch 1,7 kg bis 78 kg.“ | Gedankenstrich und „stark!“ entfallen (Regeln 12, 13) |
 | Mitteilungen | die elf Stellen aus „Satzvorräte, Mitteilungen“ ersetzt, in `notifyText.js`, `texts.go` und `messages.json` gleich | „Neuer Slot“ heißt „Neuer Termin“, „Reset-Knopf gedrückt“ heißt „Frischer Start“, „Ran an die Stange“ heißt „Zurück an die Übung“ |
-| Start, heutige Einheit | nicht gebaut (Entscheidung Lukas 18. 12. 2026: weglassen) | Jede Zeile des Vorrats wiederholt Routinename und Minuten, die die Heute-Karte schon zeigt (Dublette, Ebene 1, Regel 8) |
+| Start, heutige Einheit | entfällt (Entscheidung Lukas 18. 12. 2026: weglassen) | Jede Zeile des Vorrats wiederholt Routinename und Minuten, die die Heute-Karte schon zeigt (Dublette, Ebene 1, Regel 8) |
 | Start, wieder da | gebaut (Entscheidung Lukas 18. 12. 2026): Hinweis `welcome_back` im Hinweisplatz zeigt „Schön, dass du zurück bist.“ mit „Heute {Routine}.“ bzw. „Neuer Anlauf.“ mit „{Routine} ist dran.“, fest je Woche; gedämpft bzw. „Erfolge zeigen“ aus wie bisher „Willkommen zurück · Die Pause ist vorbei.“ | Platz ist der bestehende Hinweis statt einer Zeile auf der Heute-Karte (keine Dublette). Auslöser neu auch ohne geplante Pause: letzte Einheit und Aktivität mehr als 14 Tage her, diese Woche noch nichts (G) |
 | Neuer Bestwert, letzter Satz (Einheit) | folgt nach dem Countdown-Paket | dieselbe Datei wie Countdown (`routes/einheit/+page.svelte`) |
 

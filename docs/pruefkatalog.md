@@ -28,6 +28,7 @@ Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Proje
 - **A6 Nach Bedarf:** Kein Status ohne Handlungsbedarf, Seltenes hinter Modus- oder Filterknopf.
 - **A7 Rückweg:** Zurück, Abbrechen und Rückgängig dort, wo man sie erwartet; Tab-Zustand bleibt.
 - **A8 Zahlen:** Keine Zahl ohne Soll oder Einheit; widersprechen sich zwei Zahlen (z. B. Soll 56 min und Richtwert 150 min), wird der Zusammenhang gesagt.
+- **A9 Durchgängigkeit (seit 18. 12. 2026):** Ein neues Muster (Wort, Knopf, Anzeige) gilt an allen Einstiegen und Schrittarten (Sheets, Bearbeiten, Abschluss, Picker), nicht nur am Hauptweg; geprüft per Suche (`grep`) nach dem alten Muster.
 
 ### B Texte (gegen KI-Slop)
 
@@ -40,7 +41,7 @@ Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Proje
 - **B7 Formate:** Datum de-AT ohne führende Null, geschütztes Leerzeichen zwischen Zahl und Einheit und in „z. B.“, Zahlen mit Einheit.
 - **B8 Fehler und Hinweise:** Sagen, was passiert ist und was der Nutzer tun kann („noch einmal versuchen“, Knopf „Erneut versuchen“); nie technisch, nie Schuld beim Nutzer.
 - **B9 Leere Zustände:** Ein Satz, warum leer, und eine Aktion; keine Kacheln mit 0 oder „–“.
-- **B10 Knöpfe:** Verb plus Gegenstand („Gewicht eintragen“), kein „OK“, „Verstanden“ nur, wo es wirklich um Kenntnisnahme geht; Ja/Nein-Fragen mit konkreten Knöpfen („Ja, beenden“).
+- **B10 Knöpfe:** Verb plus Gegenstand („Gewicht eintragen“), kein „OK“, „Verstanden“ nur, wo es wirklich um Kenntnisnahme geht; Rückfragen mit Knöpfen aus Verb und Gegenstand („Einheit beenden“, nie „Ja, …“, M-14).
 - **B12 Tonlage passt zur Stelle:** Trainersätze (T1) nur an den Stellen der Tonkarte in `wording.md`, höchstens einer je Bildschirm, nie neben einem Fehler oder einer Schulter-Warnung; schweigt bei Dämpfung (`celebrationAllowed`) und bei „Erfolge zeigen“ aus. Kein Ausrufezeichen und kein Emoji in der App (nur Mitteilungen), keine Druck-, Helden- oder Fitness-Englisch-Wörter.
 - **B11 Groß- und Kleinschreibung:** Versalien nur für Seitentitel und Hauptaktion; Überschriften, Abschnittstitel und Kicker einheitlich.
 
@@ -106,7 +107,7 @@ Was sich als Regel fassen lässt, wird zum Test, damit es nicht wieder einschlei
 | D2 Typografie | keine px in `font-size`, `font`-Kurzform und `text-[Npx]`, nie unter 12 px (Ausnahme Tab-Beschriftung) |
 | G1 aria-label | Knöpfe, Links und `summary` mit festem Text: das `aria-label` beginnt damit, wo beide statisch feststehen |
 
-Weiter maschinell: Leerraum an Blockgrenzen (`whitespace.test.js`), Datum und frühere Wortliste (`einfach.test.js`), Bausteine und Titeltreppe (`bausteine.test.js`), Name „Valo“ (`brand.test.js`), Radiogruppen G6 (`radioGroup.test.js`), Touch-Ziele E1 und Querscrollen E3 (`ui.spec.js`), Ebene 1 A2/A5 (`ersterblick.spec.js`). Inhaltliche Kriterien (A1, A3, B1, B3, B4, C, D1, D5, F) bleiben Prüfung von Hand.
+Weiter maschinell: Leerraum an Blockgrenzen (`whitespace.test.js`), Datum und frühere Wortliste (`einfach.test.js`), Bausteine und Titeltreppe (`bausteine.test.js`), Name „Valo“ (`brand.test.js`), Radiogruppen G6 (`radioGroup.test.js`), Touch-Ziele E1 und Querscrollen E3 (`ui.spec.js`), Ebene 1 A2/A5 (`ersterblick.spec.js`). Inhaltliche Kriterien (A1, A3, A9, B1, B3, B4, C, D1, D5, F) bleiben Prüfung von Hand.
 
 ### I Bedienung (Nutzerwege, ab 14. 12. 2026)
 
