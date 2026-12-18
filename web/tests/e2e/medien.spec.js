@@ -172,7 +172,7 @@ test('Cardio-Hilfe: Gerät im Bild wählbar; Lücke mit neutralem Platzhalter', 
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
 
-	sheet = await openHelp(page, 'reverse fly an der maschine', 'Reverse Fly an der Maschine');
+	sheet = await openHelp(page, 'gesäß-dehnung', 'Gesäß-Dehnung in Rückenlage');
 	await expect(sheet.getByRole('img', { name: 'Noch kein Bild für diese Übung' })).toBeVisible();
 	await expect(sheet.locator('.stage')).toHaveCount(0);
 	await expect(sheet.locator('.credit')).toHaveCount(0);
