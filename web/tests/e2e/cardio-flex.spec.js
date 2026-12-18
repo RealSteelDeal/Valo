@@ -1,10 +1,15 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, chooseAct } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, chooseAct, skipBlock, blockSkippable } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const h2 = (page) => page.getByRole('heading', { level: 2 });
+// Ruhige Einheit (18. 12. 2026): „Weiteres Gerät“ steht im Menü ⋯ des Ausdauer-Teils
+async function more(page, name) {
+	await page.locator('section.step .thead').getByRole('button', { name: /^Mehr zu / }).click();
+	await page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
+}
 
 async function start(page, name) {
 	const db = await mockApi(page);
@@ -17,12 +22,12 @@ async function start(page, name) {
 test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerät', async ({ page }) => {
 	const db = await start(page, 'Mittwoch · Ausdauer');
 	await expect(h2(page)).toHaveText(['Aufwärmen']); // Liste: wartet auf die Einheit statt der Startseite (Seitenübergang), genau ein h2
-	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await skipBlock(page);
 	await expect(page.getByText('Heute weggelassen.')).toBeVisible();
 	await expect(page.locator('.it')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
-	await expect(h2(page)).toHaveText('Schulter-Vorbereitung');
-	await page.getByRole('button', { name: 'Weglassen' }).click();
+	await expect(h2(page)).toHaveText(['Schulter-Vorbereitung']);
+	await skipBlock(page);
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
 
 	// Dauerknöpfe erst nach „von X min“ (E8)
@@ -35,14 +40,16 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 	await expect(page.locator('.tm')).toHaveText('39:00');
 	await chooseAct(page, 'Ausdauer', 'Crosstrainer');
 
-	await page.getByRole('button', { name: 'Weiteres Gerät' }).click();
-	await expect(h2(page)).toHaveText('Ausdauer · 2');
+	await expect(h2(page)).toHaveText(['Crosstrainer']);
+	await more(page, 'Weiteres Gerät');
+	await expect(h2(page)).toHaveText(['Ausdauer · 2']);
 	await expect(page.locator('.tot')).toHaveText('von 15 min');
 	await chooseAct(page, 'Ausdauer · 2', 'Rad');
 	// L-E20: ein Zusatzteil, der nie lief, verschwindet beim Beenden; dieser läuft
 	await page.getByRole('button', { name: 'Start' }).click();
 	await page.reload();
-	await expect(h2(page)).toHaveText('Ausdauer · 2');
+	await expect(h2(page)).toHaveText(['Rad']);
+	await expect(page.locator('section.step .crumb')).toContainText('Ausdauer · 2');
 
 	await endTraining(page);
 	await expect(page.locator('details.part')).toHaveCount(2);
@@ -78,7 +85,7 @@ test('Weiteres Gerät im Abschluss nachtragen und wieder entfernen', async ({ pa
 
 test('Krafttag: Aufwärmen bleibt Pflicht, Dauer aber frei', async ({ page }) => {
 	await start(page, 'Ganzkörper · Krafttag');
-	await expect(page.getByRole('button', { name: 'Weglassen' })).toHaveCount(0);
+	expect(await blockSkippable(page)).toBe(false);
 	await page.getByRole('button', { name: 'Anpassen – Dauer Aufwärmen, 10 min' }).click();
 	await page.getByRole('button', { name: '−5: Dauer Aufwärmen 5 Minuten kürzer' }).click();
 	await expect(page.locator('.tm')).toHaveText('5:00');
@@ -92,5 +99,6 @@ test('Krafttag: Aufwärmen bleibt Pflicht, Dauer aber frei', async ({ page }) =>
 	await page.getByRole('button', { name: '+1: Dauer Aufwärmen 1 Minute länger' }).click();
 	await expect(page.locator('.tm')).toHaveText(/^1:5\d|^2:00$/);
 	await goToStep(page, 'Ausdauer');
-	await expect(page.getByRole('button', { name: 'Weiteres Gerät' })).toBeVisible();
+	await page.locator('section.step .thead').getByRole('button', { name: /^Mehr zu / }).click();
+	await expect(page.getByRole('dialog').getByRole('button', { name: 'Weiteres Gerät', exact: true })).toBeVisible();
 });

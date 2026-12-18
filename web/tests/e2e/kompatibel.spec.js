@@ -160,6 +160,6 @@ test('Laufende Einheit eines älteren Stands mit laufender Pause ohne next/step/
 	await rest.locator('.skip').click();
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(heading);
-	await expect(page.locator('.stepinfo')).toHaveText('0/21 Sätze');
+	await expect(page.getByRole('progressbar', { name: 'Fortschritt der Einheit' })).toHaveAttribute('aria-valuetext', /, 0\/21 Sätze,/);
 	expect(errors).toEqual([]);
 });

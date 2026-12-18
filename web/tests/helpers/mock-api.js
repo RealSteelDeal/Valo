@@ -471,6 +471,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 	// Bestandskonten eigener Presets: „Deine Daten“ schon gefragt (F6), außer der Test will den Bildschirm (presetAskPrivacy)
 	if (!shared && !db.askPrivacy && isLegacyUser(db.user) && !db.user.onboarding?.privacy) db.user.onboarding = { ...(db.user.onboarding || {}), v: 1, privacy: ABOUT.policy };
 	const list = (items) => ({ page: 1, perPage: 500, totalItems: items.length, totalPages: 1, items });
+	tabAwareFill(page);
 	await page.route(/\/api\//, async (route) => {
 		if (offline()) return route.abort('internetdisconnected');
 		const req = route.request();
@@ -863,12 +864,19 @@ export async function endTraining(page) {
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 }
 
+/** Name des Menüknopfs: „Mehr zu <Übung>“ am Titel, „<Übung>: Mehr“ an einer Dehn-/Vorbereitungszeile (Skizze komplett-02). */
+export const moreName = (name) => {
+	const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	return new RegExp(`^(Mehr zu ${esc}|${esc}.*: Mehr$)`);
+};
+
 /**
  * Übungskarte (Verschlanken N18): Hilfe, Verlauf und Notiz, Scheiben und Gewichtsschritt liegen im Menü ⋯ „Mehr zu …“.
  * action = Name des Knopfs im Menü („Anleitung: Beinpresse“, „Verlauf und Notiz zu Beinpresse“, „Scheibenrechner“ …).
  */
 export async function cardMenu(page, name, action) {
-	await page.getByRole('button', { name: `Mehr zu ${name}` }).first().click();
+	await showTab(page, name);
+	await page.getByRole('button', { name: moreName(name) }).first().click();
 	await page.getByRole('dialog', { name }).getByRole('button', { name: action }).click();
 	// Menü und Ziel heißen beide wie die Übung: warten, bis das Menü ausgeblendet ist (keine gestapelten Sheets)
 	await page.waitForFunction(() => !document.querySelector('[data-slot="sheet-content"][data-ending-style]'));
@@ -895,7 +903,7 @@ export async function actGroup(page, label) {
 	const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	// L-E18: mit vorbelegtem Gerät steht die Wahl zugeklappt als „Ändern“ da
 	const open = page.getByRole('button', { name: `Gerät wählen: ${label}`, exact: true })
-		.or(page.getByRole('button', { name: new RegExp(`^(Aktivität ändern|Ändern): Aktivität ${esc}, `) }));
+		.or(page.getByRole('button', { name: new RegExp(`^(Aktivität ändern|Gerät ändern|Ändern): Aktivität ${esc}, `) }));
 	await group.or(open).first().waitFor();
 	if (await open.first().isVisible()) await open.first().click();
 	return group;
@@ -907,19 +915,56 @@ export async function chooseAct(page, label, name) {
 	if ((await r.getAttribute('aria-checked')) !== 'true') await r.click();
 }
 
+/** Menü ⋯ einer Übung der Einheit öffnen (ruhige Einheit 18. 12. 2026: Tauschen, Aufwärm-/Drop-Satz liegen dort). */
+export async function openMore(page, name) {
+	await showTab(page, name);
+	await page.getByRole('button', { name: moreName(name) }).first().click();
+	const dlg = page.getByRole('dialog').last();
+	await dlg.waitFor();
+	return dlg;
+}
+
+/** Skizze komplett-08: Scheiben nur im Menü ⋯. Liefert den Text der Zeile „Scheiben“ ('' ohne Zeile) und schließt das Menü wieder. */
+export async function platesText(page, name) {
+	const menu = await openMore(page, name);
+	const row = menu.getByRole('button', { name: /^Scheiben: / });
+	const text = (await row.count()) ? (await row.locator('small').textContent()).trim() : '';
+	await page.keyboard.press('Escape');
+	await menu.waitFor({ state: 'detached' });
+	await page.waitForFunction(() => !document.body.style.overflow);
+	return text;
+}
+
+/** Zeile „Scheiben“ im Menü ⋯ antippen (öffnet den Scheibenrechner). */
+export async function openPlates(page, name) {
+	const menu = await openMore(page, name);
+	await menu.getByRole('button', { name: /^Scheiben: / }).click();
+}
+
+/** Eintrag im Menü ⋯ einer Übung antippen, z. B. „Alternative für X“ (Tauschen) oder „Aufwärm-/Drop-Satz zu X“. */
+export async function moreAction(page, name, action) {
+	const dlg = await openMore(page, name);
+	await dlg.getByRole('button', { name: action }).click();
+}
+
 /** „+“ am Satzraster: option = „Aufwärmsätze“ oder „Drop-Satz“. */
 export async function plusMenu(page, name, option) {
-	await page.getByRole('button', { name: `Aufwärm-/Drop-Satz zu ${name}` }).first().click();
+	await moreAction(page, name, `Aufwärm-/Drop-Satz zu ${name}`);
 	await page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' }).getByRole('button', { name: new RegExp(`^${option}`) }).click();
 }
 
 /** „+“ am Satzraster: was gerade geht → { warm, drop } (true = antippbar; ohne „+“ beides false). Schließt das Sheet wieder. */
 export async function plusOffers(page, name) {
-	const btn = page.getByRole('button', { name: `Aufwärm-/Drop-Satz zu ${name}` });
-	if (!(await btn.count())) return { warm: false, drop: false };
-	// geht gerade nichts, öffnet „+“ kein Sheet (nur eine Blase mit dem Grund)
-	if ((await btn.first().getAttribute('aria-disabled')) === 'true') return { warm: false, drop: false };
-	await btn.first().click();
+	// seit der ruhigen Einheit im Menü ⋯; geht gerade nichts, steht dort statt des Knopfs ein Satz mit dem Grund
+	const more = await openMore(page, name);
+	const btn = more.getByRole('button', { name: `Aufwärm-/Drop-Satz zu ${name}` });
+	if (!(await btn.count())) {
+		await page.keyboard.press('Escape');
+		await more.waitFor({ state: 'detached' });
+		await page.waitForFunction(() => !document.body.style.overflow);
+		return { warm: false, drop: false };
+	}
+	await btn.click();
 	const sheet = page.getByRole('dialog', { name: 'Aufwärm- oder Drop-Satz' });
 	const state = async (label) => {
 		const b = sheet.getByRole('button', { name: new RegExp(`^${label}`) });
@@ -933,13 +978,98 @@ export async function plusOffers(page, name) {
 	return res;
 }
 
+/** Ruhige Einheit (Lukas 18. 12. 2026): den Block des Schritts über ⋯ im Titel weglassen (ganz bzw. nach dem ersten Haken den Rest). */
+export async function skipBlock(page) {
+	await page.locator('section.step .thead .more').click();
+	const sheet = page.getByRole('dialog').last();
+	await sheet.getByRole('button', { name: /( heute weglassen|^Rest weglassen)$/ }).click();
+	await sheet.waitFor({ state: 'detached' });
+	await page.waitForFunction(() => !document.body.style.overflow);
+}
+
+/** Steht „… heute weglassen“ bzw. „Rest weglassen“ im ⋯ des Schritts? Schließt das Menü wieder. */
+export async function blockSkippable(page) {
+	const more = page.locator('section.step .thead .more');
+	if (!(await more.count())) return false;
+	await more.click();
+	const sheet = page.getByRole('dialog').last();
+	await sheet.waitFor();
+	const n = await sheet.getByRole('button', { name: /( heute weglassen|^Rest weglassen)$/ }).count();
+	await page.keyboard.press('Escape');
+	await sheet.waitFor({ state: 'detached' });
+	await page.waitForFunction(() => !document.body.style.overflow);
+	return n > 0;
+}
+
 /** Fokus-Ansicht: über die Übersicht zum Schritt springen, dessen Titel `text` enthält. */
 export async function goToStep(page, text) {
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
-	await page.getByRole('dialog', { name: 'Übersicht' }).locator('.ovrow', { hasText: text }).first().click();
+	// Übersicht nach Skizze komplett-10: Zeilen nennen nur den kurzen Namen („Bizeps-Curls“ für „Bizeps-Curls am Kabel“)
+	const rows = page.getByRole('dialog', { name: 'Übersicht' }).locator('.ovrow');
+	await rows.first().waitFor();
+	const titles = await rows.locator('.ovtxt b').allTextContents();
+	const fits = (t) => t.includes(text) || t.split(' + ').some((p) => text.startsWith(p) && /^($|[ ,(])/.test(text.slice(p.length)));
+	const i = titles.findIndex(fits);
+	await (i >= 0 ? rows.nth(i) : rows.filter({ hasText: text }).first()).click();
 	// Supersatz: der Titel heißt „Supersatz A“, die Namen stehen auf den Karten (UX-Prüfung E1)
 	await page.locator('section.step', { hasText: text }).first().waitFor();
 	await page.waitForFunction(() => !document.body.style.overflow); // Sheet gibt die Scroll-Sperre kurz nach dem Schließen frei
+	await showTab(page, text);
+}
+
+/**
+ * Supersatz (ruhige Einheit 18. 12. 2026): nur die Übung des gewählten Reiters hat Felder. `page.fill` auf ein Feld der
+ * Einheit („Gewicht X“, „Wiederholungen X“ …) wählt vorher den Reiter von X, wie es ein Mensch auch täte.
+ */
+function tabAwareFill(page) {
+	if (page.__tabFill) return;
+	page.__tabFill = true;
+	const fill = page.fill.bind(page);
+	page.fill = async (selector, value, opts) => {
+		const m = /aria-label\^?="(?:Gewicht|Wiederholungen|Sekunden|Gegengewicht|Zusatzgewicht) ([^"]+)"/.exec(String(selector));
+		if (m && /\/einheit/.test(page.url())) await showTab(page, m[1]);
+		return fill(selector, value, opts);
+	};
+	const proto = Object.getPrototypeOf(page.locator('body'));
+	if (proto.__tabClick) return;
+	proto.__tabClick = true;
+	const click = proto.click;
+	for (const name of ['click', 'fill']) {
+		const orig = proto[name];
+		proto[name] = async function (...args) {
+			await revealInTab(this, click);
+			return orig.apply(this, args);
+		};
+	}
+}
+
+/** Steht das Ziel in einem verdeckten Reiter eines Supersatzes, die Reiter der Reihe nach wählen, bis es da ist. */
+async function revealInTab(loc, click) {
+	const page = loc.page();
+	const shown = async () => (await loc.count()) > 0 && (await loc.first().isVisible());
+	if (!/\/einheit/.test(page.url()) || (await loc.count()) === 0 || (await shown())) return;
+	// nur Karten eines Supersatzes (verdeckter Reiter), nie Elemente in Sheets oder während einer Animation
+	if (!(await loc.first().evaluate((e) => !!e.closest('section.step article.it[hidden]')).catch(() => false))) return;
+	const tabs = page.locator('section.step .grptabs button');
+	const n = await tabs.count();
+	if (!n) return;
+	let start = -1;
+	for (let i = 0; i < n; i++) if ((await tabs.nth(i).getAttribute('aria-pressed')) === 'true') start = i;
+	for (let i = 0; i < n; i++) {
+		if (i === start) continue;
+		await click.call(tabs.nth(i));
+		if (await shown()) return;
+	}
+	if (start >= 0) await click.call(tabs.nth(start));
+}
+
+/** Supersatz (ruhige Einheit 18. 12. 2026): nur die Übung des gewählten Reiters steht da; passt `text` zu einem Reiter, ihn wählen. */
+export async function showTab(page, text) {
+	const tabs = page.locator('section.step .grptabs button');
+	// Name ohne den Buchstaben A/B im Kreis (`.gl`, Skizze komplett-05)
+	const names = await tabs.evaluateAll((bs) => bs.map((b) => b.querySelector(':scope > span')?.textContent || ''));
+	const i = names.findIndex((n) => n.trim() && (text.startsWith(n.trim()) || n.trim().startsWith(text)));
+	if (i >= 0 && (await tabs.nth(i).getAttribute('aria-pressed')) !== 'true') await tabs.nth(i).click();
 }
 
 /** Einen Arbeitssatz erfassen (erster offener Satz von `name`): ohne Satz zählt eine Kraft-Einheit nicht als Kraft. */

@@ -44,6 +44,16 @@ export function lastLabel({ last = '', tracking = 'weight_reps', plates = false,
 }
 
 /**
+ * Ruhige Einheit (Skizze 18. 12. 2026): unter den Kacheln nur der passende Satz vom letzten Mal statt der ganzen Reihe.
+ * sets = Arbeitssätze der letzten Einheit, index = nächster Arbeitssatz heute (0-basiert), format = Satz als Text.
+ * → { lead: 'Letztes Mal Satz 2:', value: '30 kg × 10' } oder null (kein solcher Satz)
+ */
+export function lastSetLabel({ sets = [], index = 0, format = String } = {}) {
+	const x = sets[index];
+	return x ? { lead: `Letztes Mal Satz ${index + 1}:`, value: format(x) } : null;
+}
+
+/**
  * Was „+“ am Satzraster anbietet (Aufwärm- und Drop-Satz), je mit Grund, wenn es gerade nicht geht. Nur bei Gewicht × Wdh
  * und Gegengewicht (sonst kein „+“). warm = Vorschläge aus warmupSets, kg = Eingabe im Gewichtsfeld, work = erfasste
  * Arbeitssätze, warmed = schon angelegte Aufwärmsätze. Ohne Vorschlag trotz ≥ 20 kg (Scheiben-Übung, gerundet auf das

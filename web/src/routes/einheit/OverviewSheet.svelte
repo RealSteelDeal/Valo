@@ -6,11 +6,11 @@
 	import Plus from '@lucide/svelte/icons/plus';
 
 	/**
-	 * rows: [{ id, title, sub, state: 'done'|'cur'|'open', current, frac, pause }]
+	 * rows: [{ id, title, sub, status, state: 'done'|'cur'|'open', current }]; status rechts („4 von 4“, „10 min“, „offen“)
 	 * L-E32: zuerst die Schritte, die Kürzung darunter zugeklappt; budget.cut = Anzahl gekürzter Übungen.
 	 * L-E09: onadd öffnet „Übung hinzufügen“ (fehlt es, kein Knopf).
 	 */
-	let { open = false, budget = null, rows = [], onpick, onadd = null, onend, onclose } = $props();
+	let { open = false, budget = null, rows = [], onpick, onadd = null, onend, endPrimary = false, onclose } = $props();
 	const cutTitle = $derived(budget ? (budget.cut ? `${budget.cut} ${budget.cut === 1 ? 'Übung' : 'Übungen'} gekürzt` : `Gekürzt auf ${budget.to}\u00a0min`) : '');
 </script>
 
@@ -18,14 +18,11 @@
 	<ol class="ovlist">
 		{#each rows as r, i (r.id)}
 			<li>
-				<button class="ovrow" aria-current={r.current ? 'step' : undefined} onclick={() => onpick(i)}>
-					<span class="dot" data-st={r.state} aria-hidden="true">{#if r.state === 'done'}<Check strokeWidth={3} />{:else}{i + 1}{/if}</span>
-					<span class="ovtxt"><b>{r.title}</b>{#if r.sub}<small>{r.sub}</small>{/if}
-						{#if r.frac > 0}<span class="ovbar" aria-hidden="true"><i style:width="{r.frac * 100}%"></i></span>{/if}
-					</span>
+				<button class="ovrow" class:open={r.state !== 'done'} aria-current={r.current ? 'step' : undefined} onclick={() => onpick(i)}>
+					<span class="dot" data-st={r.state} aria-hidden="true">{#if r.state === 'done'}<Check strokeWidth={3} />{/if}</span>
+					<span class="ovtxt"><b>{r.title}</b>{#if r.state === 'done'}<span class="sr-only">, erledigt</span>{/if}{#if r.sub}<small>{r.sub}</small>{/if}</span>
+					<span class="ovst">{r.status}</span>
 				</button>
-				<!-- Pause bzw. Wechsel zum nächsten nicht weggelassenen Schritt, im selben Listeneintrag (Schrittzahl bleibt) -->
-				{#if r.pause}<span class="ovpause">{r.pause}</span>{/if}
 			</li>
 		{/each}
 	</ol>
@@ -36,7 +33,8 @@
 		</Disclosure>
 	{/if}
 	<div class="ovfoot">
-		<button onclick={onend}>Einheit beenden</button>
+		<!-- Am letzten Schritt führt › hierher: dann ist „Einheit beenden“ die Hauptaktion (18. 12. 2026) -->
+		<button class:primary={endPrimary} class:wide={endPrimary} onclick={onend}>Einheit beenden</button>
 	</div>
 </BottomSheet>
 
@@ -44,21 +42,21 @@
 	:global(.ovsheet .budget) ul { margin: 0; padding-left: 18px; color: var(--mute); font-size: var(--fs-md); }
 	.ovadd { display: flex; width: 100%; justify-content: center; align-items: center; gap: 6px; background: transparent; border-style: dashed; }
 	.ovadd :global(svg) { width: 18px; height: 18px; flex: none; }
-	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 58vh; overflow-y: auto; }
-	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 10px; min-height: 56px; background: transparent; border-color: transparent; }
-	.ovrow[aria-current='step'] { background: var(--soft); border-color: var(--line); }
-	.ovrow .dot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 var(--fs-md) var(--font-sans); border: 2px solid var(--line); color: var(--mute); }
-	.ovrow .dot[data-st='done'] { background: var(--success); border-color: var(--success); color: var(--on-success); }
+	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; max-height: 58vh; overflow-y: auto; }
+	.ovlist li { border-bottom: 1px solid var(--line); }
+	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 14px; text-align: left; padding: 8px 4px; min-height: 56px; background: transparent; border-color: transparent; border-radius: 0; }
+	.ovrow[aria-current='step'] { background: var(--soft); }
+	.ovrow .dot { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line); color: var(--primary-ink); }
+	.ovrow .dot[data-st='done'] { background: var(--primary-soft); border-color: var(--primary); } /* getönt wie die Haken (N7) */
 	.ovrow .dot :global(svg) { width: 16px; height: 16px; }
-	.ovrow .dot[data-st='cur'] { border-color: var(--primary); color: var(--primary-ink); }
+	.ovrow .dot[data-st='cur'] { border-color: var(--primary); }
 	.ovrow:active { transform: scale(0.98); }
-	.ovbar { display: block; height: 4px; margin-top: 6px; background: var(--soft); border-radius: 2px; overflow: hidden; max-width: 160px; }
-	.ovbar i { display: block; height: 100%; background: var(--primary); }
 	.ovfoot { display: grid; gap: 10px; }
-	.ovpause { display: block; margin: 2px 0 0 25px; padding: 0 0 0 22px; border-left: 2px dashed var(--line); font-size: var(--fs-sm); line-height: 22px; color: var(--mute); }
-	.ovtxt { display: grid; min-width: 0; }
-	.ovtxt b { font-size: var(--fs-lg); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* Supersatz mit beiden Übungen (B5) */
+	.ovtxt { display: grid; min-width: 0; flex: 1; }
+	.ovtxt b { font-size: var(--fs-lg); font-weight: 400; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* Supersatz mit beiden Übungen (B5) */
+	.ovrow.open .ovtxt b { font-weight: 700; }
 	.ovtxt small { font-size: var(--fs-sm); color: var(--mute); font-weight: 400; }
+	.ovst { flex: none; font-size: var(--fs-base); color: var(--mute); font-variant-numeric: tabular-nums; }
 	@media (prefers-reduced-motion: reduce) {
 		.ovrow:active { transform: none; }
 	}

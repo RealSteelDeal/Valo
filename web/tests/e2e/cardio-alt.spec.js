@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openPart, actGroup, chooseAct, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openMore, openPart, actGroup, chooseAct, startEditing } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -19,7 +19,7 @@ async function startKraft(page, opts) {
 
 test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur ohne Sätze', async ({ page }) => {
 	const db = await startKraft(page);
-	await card(page, 'Beinpresse').getByRole('button', { name: 'Alternative für Beinpresse' }).click();
+	await cardMenu(page, 'Beinpresse', 'Alternative für Beinpresse');
 	// Tausch-Modus (V19 b): höchstens drei Vorschläge, erst die Alternativen der Übung, dann der Platz (Muster)
 	const sug = page.getByRole('dialog', { name: 'Statt Beinpresse' });
 	await expect(sug).toContainText('Gleiche Bewegung, ohne Gemiedenes, mit deinen Geräten');
@@ -48,11 +48,11 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 
 	const gs = card(page, 'Goblet-Squat');
 	await expect(gs.locator('.swapped')).toHaveText(/statt Beinpresse/);
-	await expect(gs.locator('.plan')).toContainText('dann direkt Latzug');
+	await expect(gs.locator('.grpnext')).toContainText('Danach gleich Latzug');
 	await page.reload();
 	await expect(card(page, 'Goblet-Squat')).toBeVisible();
 
-	await gs.getByRole('button', { name: 'Alternative für Goblet-Squat mit Kurzhantel' }).click();
+	await cardMenu(page, 'Goblet-Squat mit Kurzhantel', 'Alternative für Goblet-Squat mit Kurzhantel');
 	await expect(sug.getByRole('button', { name: /Zurück zu Beinpresse/ })).toBeVisible();
 	await expect(sug.getByRole('list', { name: 'Vorschläge' })).not.toContainText('Goblet-Squat');
 	await page.keyboard.press('Escape');
@@ -61,7 +61,11 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await page.fill('[aria-label="Gewicht Goblet-Squat mit Kurzhantel"]', '16');
 	await gs.locator('.set[data-set$=":0"]').click();
 	// L-E09: nach dem ersten Satz bleibt Tauschen möglich, es fragt „Rest mit …?“ (der erfasste Satz bleibt)
-	await expect(gs.getByRole('button', { name: /Alternative für/ })).toHaveCount(1);
+	// nach dem Satz zeigt der Supersatz die nächste Übung (Reiter); zurück zum Goblet-Squat
+	const menu = await openMore(page, 'Goblet-Squat mit Kurzhantel');
+	await expect(menu.getByRole('button', { name: /Alternative für/ })).toHaveCount(1);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 
 	await endTraining(page);
 	await saveSession(page);
@@ -78,7 +82,7 @@ test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegeng
 	await cardMenu(page, 'Latzug', /Anleitung: Latzug/);
 	await expect(page.getByRole('dialog', { name: /Latzug/ })).toContainText('Unterstützte Klimmzüge, neutraler Griff');
 	await page.keyboard.press('Escape');
-	await card(page, 'Latzug').getByRole('button', { name: /Alternative für Latzug/ }).click();
+	await cardMenu(page, 'Latzug', /Alternative für Latzug/);
 	const sug = page.getByRole('dialog', { name: 'Statt Latzug' });
 	await expect(sug).toContainText('Letztes Mal: 30 kg × 16 · 30 kg × 16');
 	await sug.locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();

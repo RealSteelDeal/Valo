@@ -94,7 +94,7 @@ test('Meldungen: Fehler als alert, Status und OK als status, Warnbox nur für Sc
 	assert.match(msg, /kind === 'error' \? 'alert'/);
 	assert.match(msg, /kind === 'status' \|\| kind === 'ok' \? 'status'/);
 	const warn = files('src', '.svelte').filter((f) => /<Message[^>]*kind="warning"/.test(read(`src/${f}`)));
-	assert.deepEqual(warn.sort(), ['lib/BudgetSheet.svelte', 'lib/ExerciseForm.svelte', 'routes/einheit/+page.svelte', 'routes/einheit/MoreSheet.svelte']); // Konzept 11.4; Einheit: weggelassene Vorbereitung (UX-Prüfung E20, „Heute weglassen“ L-E11)
+	assert.deepEqual(warn.sort(), ['lib/BudgetSheet.svelte', 'lib/ExerciseForm.svelte', 'routes/einheit/+page.svelte', 'routes/einheit/ControlSheet.svelte', 'routes/einheit/MoreSheet.svelte']); // Konzept 11.4; Einheit: weggelassene Vorbereitung (UX-Prüfung E20, „Heute weglassen“ L-E11), offene Schulter-Vorbereitung beim Beenden (Skizze komplett-11)
 	// Warnungen in der Warnrolle, nicht in der Fehlerfarbe
 	assert.doesNotMatch(read('src/lib/BudgetSheet.svelte'), /destructive/);
 });
@@ -195,7 +195,7 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	assert.ok(tinted(body(styleOf(read('src/lib/DaySheet.svelte')), ".dchip[aria-checked='true']")), 'Tageschip im Tag-Sheet');
 	// Häkchen bzw. Auswahlmarke: erledigte Tage und erfasste Sätze tragen ein Häkchen, Mehrfach-Chips ebenso
 	assert.match(read('src/lib/WeekStrip.svelte'), /\{#if st\.state === 'done' \|\| st\.state === 'early'\}<Check /);
-	assert.match(read('src/routes/einheit/+page.svelte'), /\{:else if x\}<Check class="setok"/);
+	assert.match(read('src/routes/einheit/+page.svelte'), /\{:else\}<Check class="setok"/);
 	assert.match(read('src/lib/Chip.svelte'), /\{#if check && on\}<Check/);
 	// Prüfung S2: ein erledigter Tag bleibt durchgezogen, auch wenn er geplant war (geplant = gestrichelt)
 	// (WeekStrip: gestrichelt nur im Zustand „geplant“; ein erledigter Tag hat den Zustand „done“)

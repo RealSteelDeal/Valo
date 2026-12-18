@@ -200,7 +200,8 @@ test('Platzhalter aller Eingaben in --muted-foreground mit voller Deckkraft', ()
 
 // Korrektur B11: Supersatz-Buchstabe im Routineneditor in derselben Gruppenfarbe wie in der Einheit, nicht in --primary
 test('Supersatz-Buchstaben: Routineneditor und Einheit nutzen --group-a…d mit ihrem --on-Token', () => {
-	for (const f of ['src/lib/BlockCard.svelte', 'src/routes/einheit/+page.svelte']) {
+	// Die Einheit zeigt den Supersatz seit der ruhigen Einheit (18. 12. 2026) als Reiter mit Namen, ohne Buchstaben
+	for (const f of ['src/lib/BlockCard.svelte']) {
 		const r = rules(styleOf(read(f)));
 		for (const g of ['a', 'b', 'c', 'd']) {
 			const hit = r.find((x) => x.sel.includes(`[data-g='${g.toUpperCase()}']`));
@@ -278,7 +279,7 @@ test('Eingaben und Schalter haben Rahmen bzw. Spur mit ≥ 3 : 1 (--control-bord
 // Chips, Radio-Karten und ihre Auswahlmarke sind seit R2 Grundbausteine (Chip.svelte, ChoiceCard.svelte) mit Regeln in app.css.
 const CONTROLS = [
 	['app.css', '.tl-chip'], ['app.css', '.tl-choice'], ['app.css', '.tl-choice-mark'], ['lib/ExercisePicker.svelte', '.mark'],
-	['lib/NumStepper.svelte', '.row'], ['routes/einheit/+page.svelte', '.pp'], ['routes/einheit/+page.svelte', '.clock'], ['routes/einheit/+page.svelte', '.row'],
+	['lib/NumStepper.svelte', '.row'], ['routes/einheit/+page.svelte', '.clock'], ['routes/einheit/+page.svelte', '.row'],
 	['lib/ActivityThumb.svelte', 'button.thumb']
 ];
 
