@@ -7,22 +7,27 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/types"
 )
 
 // CountMin ist die Mindestdauer in Minuten, ab der eine kurze Einheit zählt (COUNT_MIN in web/src/lib/today.js, G).
 const CountMin = 10
 
-// SlotSession ist eine Einheit der Woche für AssignSlots: Art, Routine und ob sie zählt.
+// SlotSession ist eine Einheit der Woche für AssignSlots: Art, Routine und ob sie zählt. `Activity` markiert eine
+// sonstige Aktivität (außerhalb des Studios): Sie erledigt nur einen Ausdauer-Termin am selben Tag.
 type SlotSession struct {
 	Kind     string
 	Template string
 	Counts   bool
+	Activity bool
 }
 
 // AssignSlots rechnet das Termin-Modell (L-S02, alles G) wie weekSlots in web/src/lib/today.js: jede zählende Einheit
 // erledigt genau einen Termin – zuerst am selben Tag (geplante Routine vor gleicher Art), sonst den frühesten
 // verpassten Termin gleicher Art (nachgeholt), sonst den nächsten kommenden (vorgezogen); Bonus-Termine nur am selben
-// Tag. `planned[i]` sind die Termine des Tags i (Mo = 0) nach Uhrzeit, `sessions[i]` die Einheiten des Tags.
+// Tag. Eine zählende sonstige Aktivität erledigt einen offenen Ausdauer-Termin (auch Bonus) nur am selben Tag, nach
+// den Einheiten dieses Tags und vor dem Nachholen (Entscheidung 18. 12. 2026). `planned[i]` sind die Termine des Tags
+// i (Mo = 0) nach Uhrzeit, `sessions[i]` die Einheiten und Aktivitäten des Tags.
 // Ergebnis: je Tag und Termin, ob er erledigt ist.
 func AssignSlots(planned [7][]PlanDay, sessions [7][]SlotSession) [7][]bool {
 	var done [7][]bool
@@ -43,11 +48,13 @@ func AssignSlots(planned [7][]PlanDay, sessions [7][]SlotSession) [7][]bool {
 	// dann vorziehen
 	rules := []func(i, d int, p PlanDay, s SlotSession) bool{
 		func(i, d int, p PlanDay, s SlotSession) bool {
-			return i == d && p.Routine != "" && p.Routine == s.Template
+			return !s.Activity && i == d && p.Routine != "" && p.Routine == s.Template
 		},
-		func(i, d int, p PlanDay, s SlotSession) bool { return i == d && p.Kind == s.Kind },
-		func(i, d int, p PlanDay, s SlotSession) bool { return i < d && !p.Optional && p.Kind == s.Kind },
-		func(i, d int, p PlanDay, s SlotSession) bool { return i > d && !p.Optional && p.Kind == s.Kind },
+		func(i, d int, p PlanDay, s SlotSession) bool { return !s.Activity && i == d && p.Kind == s.Kind },
+		func(i, d int, p PlanDay, s SlotSession) bool { return s.Activity && i == d && !p.Optional && p.Kind == "ausdauer" },
+		func(i, d int, p PlanDay, s SlotSession) bool { return s.Activity && i == d && p.Optional && p.Kind == "ausdauer" },
+		func(i, d int, p PlanDay, s SlotSession) bool { return !s.Activity && i < d && !p.Optional && p.Kind == s.Kind },
+		func(i, d int, p PlanDay, s SlotSession) bool { return !s.Activity && i > d && !p.Optional && p.Kind == s.Kind },
 	}
 	var used [7][]bool
 	for d := range sessions {
@@ -114,7 +121,7 @@ func (s *Service) weekSessions(userID string, monday time.Time) ([7][]SlotSessio
 		return out, err
 	}
 	for _, x := range list {
-		i := int(x.GetDateTime("started").Time().In(monday.Location()).Sub(monday).Hours() / 24)
+		i := weekDay(x.GetDateTime("started").Time(), monday)
 		if i < 0 || i > 6 {
 			continue
 		}
@@ -122,7 +129,38 @@ func (s *Service) weekSessions(userID string, monday time.Time) ([7][]SlotSessio
 		kind := x.GetString("kind")
 		out[i] = append(out[i], SlotSession{Kind: kind, Template: x.GetString("template"), Counts: (kind == "kraft" || kind == "ausdauer") && !(dur > 0 && dur < CountMin)})
 	}
+	// Sonstige Aktivitäten: nur Art, Stufe und Start, nie die Notiz
+	var acts []struct {
+		Kind      string `db:"type"`
+		Intensity string `db:"intensity"`
+		Started   string  `db:"started"`
+		Duration  float64 `db:"duration_min"`
+	}
+	err = s.app.DB().Select("type", "intensity", "started", "duration_min").From("activities").
+		Where(dbx.NewExp("[[user]] = {:u} AND [[started]] >= {:a} AND [[started]] < {:b}", dbx.Params{"u": userID, "a": dt(monday), "b": dt(monday.AddDate(0, 0, 7))})).
+		OrderBy("started").All(&acts)
+	if err != nil {
+		return out, err
+	}
+	for _, a := range acts {
+		t, perr := types.ParseDateTime(a.Started)
+		if perr != nil {
+			continue
+		}
+		i := weekDay(t.Time(), monday)
+		if i < 0 || i > 6 {
+			continue
+		}
+		short := a.Duration > 0 && a.Duration < CountMin
+		out[i] = append(out[i], SlotSession{Kind: "ausdauer", Activity: true, Counts: ActivityCountsForWho(a.Kind, a.Intensity) && !short})
+	}
 	return out, nil
+}
+
+// weekDay: Kalendertag (0 = Montag) von t in der Zeitzone von `monday`, auch in der Woche der Zeitumstellung
+// (Stunden / 24 läge dort um eine Stunde daneben).
+func weekDay(t, monday time.Time) int {
+	return dayIndex(t.In(monday.Location())) - dayIndex(monday)
 }
 
 // slotOpen: Der Termin `p` heute ist weder in einer Pause noch durch eine Einheit dieser Woche erledigt

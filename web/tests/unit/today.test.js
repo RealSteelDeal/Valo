@@ -206,7 +206,7 @@ test('Gerade hochgeladen: zählt bis zum nächsten Auswertungsstand, danach gilt
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?id=srv1');
 });
 
-test('P4-2: Sonstige Aktivitäten nur als Art-Punkt – erledigen keinen geplanten Tag, ändern die Art nicht', () => {
+test('P4-2: Sonstige Aktivitäten als Art-Punkt – erledigen keinen Kraft-Termin, ändern die Art nicht', () => {
 	const act = (d, h, extra = {}) => ({ id: `a${d}${h}`, started: new Date(2026, 11, d, h, 0).toISOString(), duration: 40, type: 'rad', intensity: 'mittel', counts: true, ...extra });
 	// Do (geplanter Krafttag) nur mit Aktivität, Di mit zwei, Mo mit Einheit und Aktivität
 	const acts = [act(3, 7), act(1, 9), act(1, 20, { type: 'gehen', intensity: 'leicht', counts: false }), { ...act(30, 12), started: new Date(2026, 10, 30, 12, 0).toISOString() }];
@@ -217,7 +217,7 @@ test('P4-2: Sonstige Aktivitäten nur als Art-Punkt – erledigen keinen geplant
 	assert.equal(days[3].planned, 'kraft');
 	assert.equal(days[1].kind, '', 'Tag nur mit Aktivitäten bleibt ohne Art');
 	assert.equal(days[0].kind, 'ausdauer');
-	// todayPlan kennt keine Aktivitäten
+	// ohne Aktivitäten im Aufruf bleibt alles offen
 	assert.equal(todayPlan({ entries: [], plan, list, now: NOW }).done.length, 0);
 	// Ohne Option wie bisher: outside 0
 	assert.deepEqual(weekDays({ entries: [mon], plan, list, now: NOW }).map((d) => d.outside), [0, 0, 0, 0, 0, 0, 0]);
@@ -319,4 +319,38 @@ test('lateToday: erst 2 h nach der Planzeit, dann „Heute nicht mehr?“ (Knopf
 	assert.equal(lateToday({ entry: e, now: new Date(2026, 11, 3, 17, 59) }), null);
 	assert.deepEqual(lateToday({ entry: e, now: NOW }), { eyebrow: 'Heute · geplant 16:00', note: 'Heute nicht mehr?' });
 	assert.equal(lateToday({ entry: { time: '' }, now: NOW }), null);
+});
+
+test('Lauf draußen erledigt den Ausdauer-Termin am selben Tag (18. 12. 2026), nie Kraft und nie nachgeholt', () => {
+	const act = (d, h, extra = {}) => ({ id: `a${d}${h}`, started: new Date(2026, 11, d, h, 0).toISOString(), duration: 30, type: 'laufen', intensity: 'mittel', counts: true, pending: false, ...extra });
+	const pl = [
+		{ day: 2, time: '18:00', kind: 'ausdauer', routine: 'r_aus', optional: false },
+		{ day: 4, time: '18:00', kind: 'ausdauer', routine: 'r_aus', optional: false },
+		{ day: 4, time: '16:00', kind: 'kraft', routine: 'r_gk', optional: false }
+	];
+	// Do 7 Uhr gelaufen: erledigt den Ausdauer-Termin am Do, nicht den Kraft-Termin; Di bleibt verpasst
+	const t = todayPlan({ entries: [], plan: pl, list, now: NOW, activities: [act(3, 7)] });
+	const ausSlot = t.slots.find((x) => x.kind === 'ausdauer');
+	assert.equal(ausSlot.act, true);
+	assert.equal(ausSlot.done.type, 'laufen');
+	assert.equal(t.slots.find((x) => x.kind === 'kraft').done, null);
+	const days = weekSlots({ entries: [], plan: pl, list, now: NOW, activities: [act(3, 7)] });
+	assert.equal(days[1].slots[0].done, null, 'Di wird nicht nachgeholt');
+	// leichte Aktivität zählt nicht
+	assert.equal(todayPlan({ entries: [], plan: pl, list, now: NOW, activities: [act(3, 7, { intensity: 'leicht', counts: false })] }).done.length, 0);
+	// Studio-Ausdauer am selben Tag geht vor; die Aktivität bleibt dann ohne Termin
+	const studio = entry(new Date(2026, 11, 3, 17, 0).toISOString(), { kind: 'ausdauer', template: 'r_aus', cardio: [{ minutes: 30, phase: 'ausdauer', role: 'main' }] });
+	const both = todayPlan({ entries: [studio], plan: pl, list, now: NOW, activities: [act(3, 7)] }).slots.find((x) => x.kind === 'ausdauer');
+	assert.equal(both.done, studio);
+	assert.equal(both.act, false);
+	// Kalender: am Do steht der Kraft-Termin (16:00) zuerst und bleibt offen
+	assert.equal(weekDays({ entries: [], plan: pl, list, now: NOW, activities: [act(3, 7)] })[3].slot.done, null);
+	// Kopfzeile: mit erledigtem Ausdauer-Termin ist am Do nur noch Kraft offen
+	assert.match(headLine({ entries: [], plan: [{ ...pl[1] }, { day: 5, time: '16:00', kind: 'ausdauer', optional: false }], list, now: new Date(2026, 11, 3, 6), activities: [act(3, 7)] }), /Fr 16:00/);
+	// unter 10 min zählt nicht (wie eine kurze Einheit); fester Termin vor Bonus am selben Tag
+	assert.equal(todayPlan({ entries: [], plan: pl, list, now: NOW, activities: [act(3, 7, { duration: 5 })] }).slots.find((x) => x.kind === 'ausdauer').done, null);
+	const withBonus = [{ day: 4, time: '07:00', kind: 'ausdauer', optional: true }, pl[1]];
+	const ws = weekSlots({ entries: [], plan: withBonus, list, now: NOW, activities: [act(3, 7)] })[3].slots;
+	assert.equal(ws.find((x) => x.bonus).done, null);
+	assert.equal(ws.find((x) => !x.bonus).act, true);
 });

@@ -115,7 +115,7 @@ test('Blockhinweis: „<Übung>: 30 s je Seite.“ gehört an die Übung, der Re
 
 test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Drop-Satz“ auf der Karte, Stepper mit Einheit im Feld', () => {
 	assert.match(page, /aria-label="Mehr zu \{it\.name\}"/);
-	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /aria-label="Hilfe zur Übung: \{view\.name\}" onclick=\{\(\) => leave\(onhelp\)\}/);
+	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /aria-label="Anleitung: \{view\.name\}" onclick=\{\(\) => leave\(onhelp\)\}/);
 	assert.match(page, /onhelp=\{\(\) => moreHelp\(moreView\)\}/);
 	assert.doesNotMatch(page, /class="warmbtn"|class="dropbtn"/);
 	// L-E10: Textknopf „Aufwärm-/Drop-Satz“ neben „+ Satz“ statt gestricheltem „+“ im Raster

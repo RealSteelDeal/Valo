@@ -2,6 +2,14 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 18. 12. 2026
+
+- **Gemeinsame Übungsseite:** Jede Übung öffnet überall dasselbe Sheet mit drei Reitern: Anleitung (Bild, Ausführung, Muskeln, Gerät), Verlauf (Linie über die Einheiten, letzte Einheiten, Notiz zur Übung) und Bestwerte (schwerster Satz, meiste Wdh, bestes Volumen, „Meiste Wdh je Gewicht“). In der Einheit führt „zuletzt …“ in den Verlauf, die Hilfe in die Anleitung; im Verlauf ist „Übungen“ jetzt eine Liste, die das Sheet öffnet. Lukas' Wahl: Variante A. Protokoll `docs/protokoll/2026-12-18-bedienung-d.md`.
+- **Übung hinzufügen auf jedem Kraft-Schritt:** In einer Einheit mit Routine steht unter der letzten Karte jedes Kraft-Schritts eine gestrichelte Fläche „Übung hinzufügen“, ebenso in der Übersicht; ohne Routine stehen „Übung hinzufügen“ und „Ausdauer hinzufügen“ als zwei solche Flächen untereinander (Variante B). Im Menü „Mehr zu …“ heißt „Hilfe zur Übung“ jetzt wie der Reiter „Anleitung“.
+- **Als Routine speichern:** Nach einer Einheit ohne Routine bietet der Abschluss „Als Routine speichern“ an: Name, Vorschau mit den gemachten Sätzen, nur mit Netz, mit Rückgängig.
+- **Lauf draußen erledigt den Ausdauer-Termin:** Eine sonstige Aktivität, die zum Soll zählt (z. B. Laufen, Rad, zügig Gehen), erledigt einen geplanten Ausdauer-Termin am selben Tag (erst den Pflicht-Termin, dann einen Bonus; unter 10 min zählt sie nicht); Start, Plan, Tag-Sheet und Erinnerungen (App und Server) sehen das gleich. Kraft-Termine bleiben offen.
+- **Bundle-Budget:** „Stile gesamt“ bewusst von 80 auf 82 kB (gzip) angehoben (gemessen 80,1 kB; neue Sheets, nachgeladen). Erstaufruf 393,7 von 395 kB.
+
 ## 17. 12. 2026
 
 - **Kopf der Mails als Bild:** Zeichen und Wortmarke VALO stehen jetzt als ein Bild im Kopf der Mails, in der echten Schrift der Marke. Vorher stand „VALO“ als Text dort, und manche Postfächer setzten es in die Vorschauzeile („Dein Code gilt 3 Minuten. VALO Hallo, …“). Protokoll `docs/protokoll/2026-12-14-mails.md` (Nachtrag 17. 12.).

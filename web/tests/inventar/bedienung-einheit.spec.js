@@ -259,7 +259,7 @@ test('M2 Gewicht Langhantel/Kurzhanteln', async ({ page }) => {
 	await safe('more', async () => { await page.getByRole('button', { name: /^Mehr zu Bankdrücken \(Langhantel\)/ }).click(); await page.waitForTimeout(400); await snap(page, 'm2-03-mehr-langhantel'); info.moreLh = (await page.getByRole('dialog').innerText()).replace(/\s+/g, ' '); await esc(page); });
 	await safe('hilfe', async () => {
 		await page.getByRole('button', { name: /^Mehr zu Bankdrücken \(Langhantel\)/ }).click();
-		await page.getByRole('dialog').getByRole('button', { name: /^Hilfe zur Übung/ }).click();
+		await page.getByRole('dialog').getByRole('button', { name: /^Anleitung:/ }).click();
 		await page.waitForTimeout(500);
 		await snap(page, 'm2-04-hilfe-langhantel', { full: true });
 		info.helpLh = (await page.getByRole('dialog').innerText()).replace(/\s+/g, ' ').slice(0, 900);

@@ -263,3 +263,16 @@ test('L-S20/M-07: laufende Einheit und wartende Einheit – Start höchstens zwe
 	await page.locator('nav.tabbar a[href="/verlauf"]').click();
 	await expect.poll(() => page.locator('.tl-bars > .tl-banner').evaluateAll((l) => l.map((x) => x.dataset.testid))).toEqual(['upload-bar', 'live-bar', 'offline-bar']);
 });
+
+test('Übung hinzufügen (Variante B, 18. 12. 2026): gestrichelte Fläche ohne Füllung auf jedem Kraft-Schritt, auch in der Übersicht', async ({ page }) => {
+	await start(page, 'Beinpresse');
+	const add = page.locator('section.step').getByRole('button', { name: 'Übung hinzufügen' });
+	await expect(add).toBeVisible();
+	await expect(add).toHaveCSS('border-top-style', 'dashed');
+	await expect(add).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	const w = await add.evaluate((el) => el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width);
+	expect(w).toBeGreaterThan(0.85);
+	await page.getByRole('button', { name: /Übersicht/ }).click();
+	const ov = page.getByRole('dialog').getByRole('button', { name: 'Übung hinzufügen' });
+	await expect(ov).toHaveCSS('border-top-style', 'dashed');
+});

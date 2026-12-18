@@ -141,14 +141,15 @@ function catchUpNotifications({ notify, entries, routines: list, now, since, tod
  * nächste Wochenrückblick (So 19:00).
  * Liefert [{ ref, at, title, body, url }].
  */
-export function planNotifications({ notify, sessionDays, week, routines: list = [], now = new Date(), entries = [], since = null, paused = () => false, liveDay = '', lead = 0 }) {
+export function planNotifications({ notify, sessionDays, week, routines: list = [], now = new Date(), entries = [], since = null, paused = () => false, liveDay = '', lead = 0, activities = [] }) {
 	const early = validLead(lead);
 	const out = [];
 	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 	if (notify.reminder) {
 		// Termin-Modell (L-S02/L-T46): in dieser Woche nur offene Termine (auch nachgeholt oder vorgezogen erledigt zählt),
 		// in einer Pause (L-S07) keine; wie `slotOpen` in Go. Ohne `entries` (ältere Aufrufer) gilt der Tag mit Einheit.
-		const slots = entries.length ? weekSlots({ entries, plan: notify.plan, list, now, since }) : null;
+		// Eine zählende sonstige Aktivität erledigt einen Ausdauer-Termin am selben Tag (weekSlots, 18. 12. 2026).
+		const slots = entries.length || activities.length ? weekSlots({ entries, plan: notify.plan, list, now, since, activities }) : null;
 		const thisWeek = dayKey(weekStart(now));
 		for (let d = 0; d < DAYS_AHEAD; d++) {
 			const day = new Date(today);
@@ -270,7 +271,7 @@ async function doRefresh(now) {
 	for (const r of Object.keys(reg).filter((r) => r.startsWith('upload|') && !waiting.has(r))) await localCancel(r);
 
 	const entries = knownEntries(data, catalog, { outbox });
-	// Aktivitäten zählen nur im Rückblick (Ausdauer), nie als Einheit des Tags: die Erinnerung bleibt (G).
+	// Aktivitäten zählen im Rückblick (Ausdauer) und erledigen einen Ausdauer-Termin am selben Tag (keine Erinnerung mehr).
 	const activities = buildActivities(data, readActivityQueue(), recentActivityUploads(readUploadedActivities(), data.at));
 	const days = new Set(entries.map((e) => dayKey(new Date(e.started))));
 	if (live?.startedAt) days.add(dayKey(new Date(live.startedAt)));
@@ -281,7 +282,7 @@ async function doRefresh(now) {
 	await localCancel('weigh|', true);
 	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);
 	const list = routines(catalog.templates);
-	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: (monday) => pausedWeek(progress.get(), monday), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '', lead: remindLead.get() })) await localSchedule(n.ref, n.at, n);
+	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: (monday) => pausedWeek(progress.get(), monday), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '', lead: remindLead.get(), activities })) await localSchedule(n.ref, n.at, n);
 	// Wiegen (L-W04): an Tagen mit Eintrag nicht; die Körperdaten bleiben auf dem Gerät. Gesperrt (verschlüsselt, ohne
 	// Schlüssel) zählt als „kein Eintrag“: dann kommt die Erinnerung wie im Web.
 	for (const n of weighNotifications(weighRemind.get(), { now, days: DAYS_AHEAD, weighed: weighedDays(), message: weighMessage })) await localSchedule(n.ref, n.at, n);

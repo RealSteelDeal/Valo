@@ -34,7 +34,7 @@ async function startKraft(page) {
 test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page }) => {
 	await startKraft(page);
 	await goToStep(page, 'Hyperextension');
-	await cardMenu(page, 'Hyperextension', 'Hilfe zur Übung: Hyperextension');
+	await cardMenu(page, 'Hyperextension', 'Anleitung: Hyperextension');
 	const sheet = page.getByRole('dialog', { name: 'Hyperextension' });
 	await expect(sheet).toBeVisible();
 	await expect(sheet).toContainText('Hyperextension-Bank');
@@ -54,7 +54,7 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 
 	await goToStep(page, 'Schulter-Vorbereitung');
 	await item(page, 'Face Pulls').getByRole('button', { name: /^Mehr zu Face Pulls/ }).click();
-	await page.getByRole('button', { name: /^Hilfe zur Übung/ }).click();
+	await page.getByRole('button', { name: /^Anleitung:/ }).click();
 	await expect(page.locator('[role=dialog][data-state=open]', { hasText: 'Schulterhöhe' })).toContainText('Schulterhöhe');
 	await page.keyboard.press('Escape');
 	await expect(page.locator('[role=dialog][data-state=open]')).toHaveCount(0);

@@ -80,7 +80,8 @@
 
 	async function load() {
 		const q = new URLSearchParams(location.search);
-		back = ['einheiten', 'verlauf'].includes(q.get('von')) ? '/verlauf?tab=einheiten' : '/koerper'; // Segment „Einheiten“ in „Verlauf“ (V20 b)
+		// Segment „Einheiten“ in „Verlauf“ (V20 b); von Start über die erledigte Zeile des Tages zurück zu Start
+		back = ['einheiten', 'verlauf'].includes(q.get('von')) ? '/verlauf?tab=einheiten' : q.get('von') === 'start' ? '/' : '/koerper';
 		recent = recentTypes([...readActivityQueue(), ...(cachedStatsData().activities || [])]);
 		if (q.has('neu')) {
 			mode = 'new';
@@ -160,7 +161,7 @@
 			ref = id;
 			rejected = true;
 			original = structuredClone($state.snapshot(form));
-			history.replaceState(history.state, '', `${location.pathname}?pending=${encodeURIComponent(id)}${back === '/verlauf?tab=einheiten' ? '&von=einheiten' : ''}`);
+			history.replaceState(history.state, '', `${location.pathname}?pending=${encodeURIComponent(id)}${back === '/verlauf?tab=einheiten' ? '&von=einheiten' : back === '/' ? '&von=start' : ''}`);
 			msg = 'Nicht hochgeladen – der Server hat die Aktivität nicht angenommen.';
 		} catch (e) {
 			msg = e?.code === 'full' ? FULL_TEXT : e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal speichern.' : e?.message === 'missing' ? 'Diese Aktivität ist inzwischen hochgeladen – bitte in der Liste neu öffnen.' : failText(e);

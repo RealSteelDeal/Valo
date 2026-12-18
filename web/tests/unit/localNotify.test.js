@@ -477,6 +477,15 @@ test('Erinnerung nur für offene Termine (L-T46) und nicht in der Pause (L-S07)'
 	assert.deepEqual(refs({ paused: (monday) => monday.getDate() === 7 }), ['reminder|2026-12-14|16:00', 'reminder|2026-12-18|16:00']);
 });
 
+test('Lauf draußen am Ausdauer-Tag: keine Erinnerung mehr (wie Go TestReminderActivityDone)', () => {
+	const now = new Date(2026, 11, 11, 8, 0); // Fr
+	const notify = { ...DEFAULT_NOTIFY, weekly: false, plan: [{ day: 5, time: '16:00', kind: 'ausdauer', optional: false }] };
+	const refs = (activities) => planNotifications({ notify, sessionDays: new Set(), now, activities }).map((n) => n.ref).filter((r) => r.startsWith('reminder|2026-12-1'));
+	const run = { id: 'x', started: new Date(2026, 11, 11, 7, 0).toISOString(), type: 'laufen', intensity: 'mittel', duration: 30, counts: true };
+	assert.deepEqual(refs([run]), ['reminder|2026-12-18|16:00']);
+	assert.deepEqual(refs([{ ...run, intensity: 'leicht', counts: false }]), ['reminder|2026-12-11|16:00', 'reminder|2026-12-18|16:00']);
+});
+
 test('Wochenrückblick: zügiger Ausdauer-Teil zählt doppelt (wie Go TestWeeklyBriskCardio)', () => {
 	const entries = [{ started: '2026-11-30T15:00:00', kind: 'ausdauer', shoulder: 0, rpe: 0, duration: 45, sets: [], cardio: [
 		{ phase: 'ausdauer', role: 'main', device: 'laufband_laufen', minutes: 15, speed_kmh: 9 },

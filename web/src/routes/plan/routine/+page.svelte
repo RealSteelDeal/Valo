@@ -44,7 +44,7 @@
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import ReportButton from '$lib/ReportButton.svelte';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
-	import ExerciseHelp from '$lib/ExerciseHelp.svelte';
+	import ExerciseSheet from '$lib/ExerciseSheet.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -737,7 +737,7 @@
 	{@render tiles()}
 </BottomSheet>
 
-<ExerciseHelp ex={help} history={pastEntries} onnav={toHistory} onclose={() => (help = null)} />
+<ExerciseSheet ex={help} history={pastEntries} onclose={() => (help = null)} />
 
 <style>
 	.editor { padding-top: 0; }

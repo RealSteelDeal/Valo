@@ -1,4 +1,4 @@
-// Zeile „Zuletzt … · Bestwert …“ zu einer Übung (L-N01, Paket C3) für den Übungskatalog (ExerciseHelp) und das
+// Zeile „Zuletzt … · Bestwert …“ zu einer Übung (L-N01, Paket C3) für die Liste Verlauf ▸ Übungen und das
 // Sheet einer Übungszeile im Routinen-Editor (ItemSheet). Daten aus dem Auswertungs-Cache plus Outbox
 // (knownEntries), also auch ohne Netz. Nur Arbeitssätze; auffällige Sätze ohne „Stimmt“ (unsure) zählen nicht.
 
