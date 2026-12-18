@@ -32,8 +32,10 @@ async function layoutOk(page, width) {
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 	for (const el of await card.locator('a, button').all()) {
 		const box = await el.boundingBox();
-		expect(box.height).toBeGreaterThanOrEqual(44);
-		expect(box.width).toBeGreaterThanOrEqual(44);
+		// Gleitkomma-Rest der Lage wie in ganzkoerper.spec: liegt die Karte im Steigen (depth.js, translateY mit
+		// Bruchteil), maß die CI 43,99998 px
+		expect(box.height).toBeGreaterThanOrEqual(43.99);
+		expect(box.width).toBeGreaterThanOrEqual(43.99);
 		expect(box.x + box.width).toBeLessThanOrEqual(width);
 	}
 }
