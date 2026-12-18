@@ -186,6 +186,9 @@
 	.tl-page-head--sub > .tl-page-sub, .tl-page-head--sub > .tl-page-extra { grid-column: 2; }
 	.tl-page-head--action { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; column-gap: 12px; row-gap: 8px; }
 	.tl-page-head--action > .tl-page-title { flex: 1 1 auto; }
+	.tl-page-head--subaction { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+	.tl-page-head--subaction > .tl-page-sub, .tl-page-head--subaction > .tl-page-extra { grid-column: 2 / -1; }
+	.tl-page-head--subaction > .tl-report { margin-inline: -10px 0; }
 	.tl-page-head--action > .tl-page-sub, .tl-page-head--action > .tl-page-eyebrow { flex-basis: 100%; }
 	.tl-page-title { font-size: var(--page-title-size); font-stretch: var(--heading-stretch); }
 	/* Melden (Bug/Idee, ReportButton.svelte): Sprechblase rechts oben auf jeder Seite. Sichtbar nur das Icon 22 px in

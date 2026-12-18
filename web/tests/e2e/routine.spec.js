@@ -290,16 +290,20 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	await expect(form.getByText('Achtung Schulter: Bei einer Schulter-Einschränkung diese Art Übung vorher mit dem Behandlungsteam klären.')).toBeVisible();
 	await form.getByLabel('Name').fill('Plank 2');
 	await expect(form.getByText(/Achtung Schulter/)).toHaveCount(0);
-	await form.getByRole('radio', { name: /^Zeit/ }).click();
-	await form.getByRole('button', { name: 'Anlegen' }).click();
-	// L-S10: Sprung zum ersten fehlenden Feld, im Fuß die Anzahl; „Bewegung“ statt „Muster“
-	await expect(form.getByText('Mindestens eine Muskelgruppe')).toBeVisible();
-	await expect(form.getByText('Bewegung wählen')).toBeVisible();
-	await expect(form.locator('.acts')).toContainText('2 Angaben fehlen');
-	await expect(form.getByRole('group', { name: /^Muskelgruppen/ }).getByRole('button', { name: 'Brust' })).toBeFocused();
-	await form.getByRole('button', { name: 'Bauch' }).click();
+	// „Neue Übung“ in drei Schritten (18. 12. 2026); L-S10: ohne Muskelgruppe kein Weiter, Fokus auf die Wahl
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await expect(form.getByText('Muskelgruppe wählen')).toBeVisible();
+	await expect(form.locator('.acts')).toContainText('1 Angabe fehlt');
+	const groups = form.getByRole('radiogroup', { name: 'Welche Muskelgruppe?' });
+	await expect(groups.getByRole('radio', { name: 'Brust' })).toBeFocused();
+	await groups.getByRole('radio', { name: 'Rumpf' }).click();
+	await form.getByRole('group', { name: 'Welcher Teil?' }).getByRole('button', { name: 'Bauch' }).click();
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await form.locator('summary', { hasText: 'Genauer einstellen' }).click();
 	// aus der Muskelgruppe vorbelegt (G)
 	await expect(form.getByRole('radiogroup', { name: 'Bewegung (Pflicht)' }).getByRole('radio', { name: 'Rumpf', exact: true })).toHaveAttribute('aria-checked', 'true');
+	await form.getByRole('radio', { name: /^Zeit/ }).click();
 	await form.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(picker.getByRole('button', { name: '1 Übung hinzufügen' })).toBeVisible();
 	await picker.getByRole('button', { name: '1 Übung hinzufügen' }).click();
@@ -330,9 +334,9 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	await expect(page.locator('.orow', { hasText: 'Plank 2' })).toBeVisible();
 
 	// Katalog: nur lesen, Suche und Hilfe
-	await page.getByLabel('Übung im Katalog suchen').fill('hüftbeuger-dehnung');
-	await expect(page.locator('.crow')).toHaveCount(1);
-	await page.getByRole('button', { name: /^Hüftbeuger-Dehnung.*: Hilfe/ }).click();
+	await page.getByLabel('Übung suchen').fill('hüftbeuger-dehnung');
+	await expect(page.locator('li:not(.orow) > button.row')).toHaveCount(1);
+	await page.getByRole('button', { name: /^Hüftbeuger-Dehnung.*: Anleitung/ }).click();
 	await expect(page.getByRole('dialog', { name: /Hüftbeuger-Dehnung/ })).toBeVisible();
 });
 

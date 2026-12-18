@@ -240,12 +240,14 @@ test('/plan/uebungen: Meiden-Markierung und Gerät wie im Picker (Bestandskonto)
 	const meta = (await pick.locator('small').first().textContent()).trim();
 	await page.keyboard.press('Escape');
 	await page.goto('/plan/uebungen');
-	await page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }).fill('Bankdrücken (Kurzhantel)');
-	const row = page.getByRole('button', { name: /^Bankdrücken \(Kurzhantel\): Hilfe/ });
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('Bankdrücken (Kurzhantel)');
+	const row = page.getByRole('button', { name: /^Bankdrücken \(Kurzhantel\): Anleitung/ });
 	await expect(row).toContainText('Meiden (Schulter)');
-	await expect(row).toHaveAccessibleName('Bankdrücken (Kurzhantel): Hilfe – Meiden (Schulter)');
-	await expect(row.locator('small').first()).toHaveText(meta);
+	await expect(row).toHaveAccessibleName('Bankdrücken (Kurzhantel): Anleitung – Meiden (Schulter)');
+	// Katalog-Zeile (18. 12. 2026): nur das Gerät, Bild statt Muskel- und Erfassungstext
+	await expect(row.locator('small').first()).toHaveText('Kurzhantel');
 	expect(meta).toContain('Kurzhantel');
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill(''); // die Suche filtert seit 18. 12. 2026 auch die eigenen Übungen
 	const own = page.locator('.orow', { hasText: 'Dips am Barren' });
 	await expect(own.locator('small.flag')).toHaveText('Meiden (Schulter)');
 	await expect(own.locator('small.flag.avoid svg')).toBeVisible();

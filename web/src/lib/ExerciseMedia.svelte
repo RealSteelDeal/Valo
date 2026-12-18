@@ -11,7 +11,7 @@
 	import { onMount } from 'svelte';
 	import { mediaChoices, initialChoice, mediaUrl, sequenceCreditLine, frameCredit, altText, loadSvg, cachedSvg, loadProblem, FRAME_MS, FADE_MS, bounceFrame } from './media.js';
 	import { reducedMotion } from './motion.js';
-	import { patternOf } from './exercises.js';
+	import { patternIcon } from './patternIcons.js';
 	import Segment from './Segment.svelte';
 	import { Button } from './components/ui/button';
 	import Chip from './Chip.svelte';
@@ -20,27 +20,10 @@
 	import Pause from '@lucide/svelte/icons/pause';
 	import Play from '@lucide/svelte/icons/play';
 	import ImageOff from '@lucide/svelte/icons/image-off';
-	import Footprints from '@lucide/svelte/icons/footprints';
-	import PersonStanding from '@lucide/svelte/icons/person-standing';
-	import MoveHorizontal from '@lucide/svelte/icons/move-horizontal';
-	import MoveUp from '@lucide/svelte/icons/move-up';
-	import MoveDown from '@lucide/svelte/icons/move-down';
-	import HandGrab from '@lucide/svelte/icons/hand-grab';
-	import Shield from '@lucide/svelte/icons/shield';
-	import BicepsFlexed from '@lucide/svelte/icons/biceps-flexed';
-	import Accessibility from '@lucide/svelte/icons/accessibility';
-	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
-	import StretchHorizontal from '@lucide/svelte/icons/stretch-horizontal';
-	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 
 	/** ex: Übung aus dem Katalog ({ key, name, kind, pattern, user, … }); `device` = in der Einheit gewähltes Gerät (vorausgewählt) */
 	let { ex } = $props();
 
-	// Symbol je Muster für den Platzhalter (G): nur zur Orientierung, kein Ersatz für ein Bild.
-	const PATTERN_ICONS = {
-		knie: Footprints, huefte: PersonStanding, druck_h: MoveHorizontal, druck_v: MoveUp, zug_h: HandGrab, zug_v: MoveDown,
-		rumpf: Shield, arm: BicepsFlexed, bein_iso: Footprints, schulterpflege: Accessibility, cardio: HeartPulse, dehnen: StretchHorizontal
-	};
 
 	const choices = $derived(mediaChoices(ex));
 	let picked = $state(null);
@@ -51,7 +34,7 @@
 	const frame = $derived(item ? item.frames[Math.min(frameKey, item.frames.length - 1)] : null);
 	const url = $derived(frame ? mediaUrl(frame) : '');
 	const placeholder = $derived(!choices.length && ex && !ex.user);
-	const Icon = $derived(PATTERN_ICONS[patternOf(ex)] || Dumbbell);
+	const Icon = $derived(patternIcon(ex));
 	const frameOptions = $derived(item ? item.frames.map((f, i) => ({ key: i, label: String(i + 1), aria: f.label })) : []);
 	const credit = $derived(item && frame ? frameCredit(item, frame) : null);
 	const uid = $props.id();

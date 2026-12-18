@@ -4,7 +4,7 @@
 	import { APP_NAME } from './brand.js';
 
 	// Seitenkopf (Konzept 7, Ebene 1): genau ein h1 je Seite. Unterseite mit Zurück-Knopf (`back` = Link oder Funktion)
-	// und Unterzeile, Tab-Seite optional mit Aktion rechts, Startseite mit Überzeile (`eyebrow`).
+	// und Unterzeile, optional mit Aktion rechts (Unterseite seit 18. 12. 2026, Übungen „Neu“), Startseite mit Überzeile (`eyebrow`).
 	// Rechts oben die Sprechblase „Melden“ (ReportButton, nur angemeldet): mit Aktion im Fluss der Zeile hinter der
 	// Aktion, sonst über der Ecke des Kopfs; Titel und Überzeile halten dafür rechts Platz frei (`--report`).
 	// `bar`: Text der Titelleiste beim Scrollen (Vorgabe der Titel; Start nennt „Start“ statt des Grußes), false = keine.
@@ -31,7 +31,7 @@
 
 {#if !back && barText}<div class="tl-mini-bar" class:tl-mini-bar--show={scrolled} aria-hidden="true">{barText}</div>{/if}
 
-<header class="tl-page-head {cls}" class:tl-page-head--sub={!!back} class:tl-page-head--action={!!action && !back}>
+<header class="tl-page-head {cls}" class:tl-page-head--sub={!!back} class:tl-page-head--action={!!action && !back} class:tl-page-head--subaction={!!action && !!back}>
 	{#if back}
 		{#if typeof back === 'string'}
 			{#if backText}
@@ -45,8 +45,8 @@
 	{/if}
 	{#if eyebrow}<p class="tl-eyebrow tl-page-eyebrow">{eyebrow}</p>{/if}
 	<h1 bind:this={heading} class="tl-page-title" class:tl-page-title--long={long}>{title}</h1>
-	{#if action && !back}{@render action()}{/if}
-	<ReportButton float={!action || !!back} />
+	{#if action}{@render action()}{/if}
+	<ReportButton float={!action} />
 	{#if sub}<p class="tl-page-sub sub">{sub}</p>{/if}
 	{#if extra}<div class="tl-page-extra">{@render extra()}</div>{/if}
 </header>

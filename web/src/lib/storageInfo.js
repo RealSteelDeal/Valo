@@ -76,6 +76,7 @@ export const STORAGE = [
 	{ key: 'tl-local-notify', store: 'local', scope: 'geraet', purpose: 'Schalter „Mitteilungen“ in der iPhone-App.', until: DEVICE_STAYS },
 	{ key: 'tl-sound', store: 'local', scope: 'geraet', purpose: 'Schalter „Ton“.', until: DEVICE_STAYS },
 	{ key: 'tl-list-view', store: 'local', scope: 'geraet', purpose: 'Wahl „Liste | Kalender“ im Verlauf unter „Einheiten“.', until: DEVICE_STAYS },
+	{ key: 'tl-ex-view', store: 'local', scope: 'geraet', purpose: 'Wahl „Übungen | Muskelgruppen“ unter Plan, Übungen.', until: DEVICE_STAYS },
 	{ key: 'tl-list-routine', store: 'local', scope: 'geraet', purpose: 'Filter nach Routine im Verlauf unter „Einheiten“ (Liste und Kalender).', until: DEVICE_STAYS },
 	{ key: 'tl-sound-warn', store: 'local', scope: 'geraet', purpose: 'Schalter „Vorwarnung“.', until: DEVICE_STAYS },
 	{ key: 'tl-voice-last', store: 'local', scope: 'geraet', purpose: 'Letzter Trainersatz je Stelle (Countdown, Bereich und Einheit fertig), damit die nächste Einheit mit einem anderen beginnt.', until: DEVICE_STAYS },

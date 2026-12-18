@@ -70,7 +70,7 @@ test('Katalog: gemeinsame Übungsseite mit Anleitung, Verlauf und Bestwerten', a
 	await login(page);
 	await page.goto('/verlauf');
 	await page.goto('/plan/uebungen');
-	await page.getByRole('searchbox', { name: 'Übung im Katalog suchen' }).fill('Beinpresse');
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('Beinpresse');
 	await page.getByRole('button', { name: /^Beinpresse/ }).first().click();
 	const s = page.getByRole('dialog', { name: 'Beinpresse' });
 	await expect(s.getByRole('tab', { name: 'Anleitung' })).toHaveAttribute('aria-selected', 'true');
