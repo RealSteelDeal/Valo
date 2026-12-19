@@ -206,8 +206,8 @@ function unknownPatternItems(routines, byKey) {
 				out.push(
 					item('unknown_pattern', {
 						key: `unknown_pattern:${ex.key}`,
-						title: `Muster fehlt: ${ex.name}`,
-						text: 'Ohne Muster zählt der Plan-Check die Übung nur über ihre Muskelgruppen. Ergänzen unter Eigene Übungen.',
+						title: `Bewegung fehlt: ${ex.name}`,
+						text: 'Ohne Angabe der Bewegung zählt der Plan-Check die Übung nur über ihre Muskelgruppen. Ergänzen unter Eigene Übungen.',
 						link: { href: '/plan/uebungen', label: 'Eigene Übungen' },
 						data: { lines: [`${ex.name} in: ${r.name}`] }
 					})
@@ -361,7 +361,7 @@ function weekFindings(ctx, volume, cardio, byKey) {
 			item('sitting_core', {
 				title: 'Hüfte und Rumpf fehlen',
 				text: 'Allgemeines Kraft- und Ausdauertraining beugt Rückenschmerzen vor. Dass Viel-Sitzende vor allem den Bauch trainieren müssen, ist nicht belegt. Ein kurzer Rumpf- und Hüftteil gehört trotzdem zu allen großen Muskelgruppen.',
-				data: { lines: ['Arbeit laut Trainingsprofil: sitzend', 'Keine Übung mit Muster Hüfte oder Rumpf im Wochenplan'] }
+				data: { lines: ['Arbeit laut Trainingsprofil: sitzend', 'Keine Übung mit Bewegung Hüfte oder Rumpf im Wochenplan'] }
 			})
 		);
 	out.push(...enduranceItems(cardio));

@@ -36,14 +36,14 @@ const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : 
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 for (const scheme of ['light', 'dark']) {
-	test(`Timer-Karte: Vorschaubild des gewählten Geräts in der Textfarbe, öffnet die Hilfe mit diesem Gerät (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({ page }) => {
+	test(`Timer-Karte: Vorschaubild des gewählten Geräts in der Textfarbe, öffnet die Anleitung mit diesem Gerät (${scheme === 'light' ? 'hell' : 'dunkel'})`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: scheme });
 		await startKraft(page);
 		await chooseAct(page, 'Aufwärmen', 'Rad');
 		const t = thumb(page);
 		await expect(t).toHaveAttribute('data-state', 'bild');
 		await expect(t).toHaveAttribute('data-thumb', 'rad');
-		const btn = page.getByRole('button', { name: `Hilfe zu ${WARM} – Rad: Strichzeichnung – Abgebildet ist ein Indoor-Rad, kein Ergometer.` });
+		const btn = page.getByRole('button', { name: `Anleitung: ${WARM} – Rad: Strichzeichnung – Abgebildet ist ein Indoor-Rad, kein Ergometer.` });
 		await expect(btn).toBeVisible();
 		// Die Zeichnung selbst (direktes Kind); das Info-Symbol in der Ecke liegt in .tap
 		const svg = t.locator(':scope > svg');
@@ -73,7 +73,7 @@ for (const scheme of ['light', 'dark']) {
 		await expect(t).toHaveAttribute('data-thumb', 'rudern');
 		await expect(t).toHaveAttribute('data-state', 'bild');
 		// Antippen: Übungshilfe mit großem Bild des gewählten Geräts und Nachweis
-		await page.getByRole('button', { name: `Hilfe zu ${WARM} – Rudern: Strichzeichnung` }).click();
+		await page.getByRole('button', { name: `Anleitung: ${WARM} – Rudern: Strichzeichnung` }).click();
 		const sheet = page.getByRole('dialog');
 		await expect(sheet.getByRole('radiogroup', { name: 'Gerät im Bild' }).getByRole('radio', { name: 'Rudern' })).toHaveAttribute('aria-checked', 'true');
 		await expect(sheet.locator('figure.media')).toHaveAttribute('data-media', 'cardio-rudern');
@@ -120,7 +120,7 @@ test('Ohne Netz: Piktogramm statt Bild, Hinweis im Namen der Fläche; wieder onl
 	const t = thumb(page);
 	await expect(t).toHaveAttribute('data-state', 'offline');
 	await expect(t.locator('svg[data-icon=stepper]')).toBeVisible();
-	await expect(page.getByRole('button', { name: `Hilfe zu ${WARM} – Stepper: Piktogramm, Bild noch nicht geladen – es braucht einmal Netz.` })).toBeVisible();
+	await expect(page.getByRole('button', { name: `Anleitung: ${WARM} – Stepper: Piktogramm, Bild noch nicht geladen – es braucht einmal Netz.` })).toBeVisible();
 	// Kein Status-Text auf der Karte (Ebene 1): der Hinweis steht nur im Namen und in der Übungshilfe
 	await expect(page.locator('section.step').getByText('Bild noch nicht geladen', { exact: false })).toHaveCount(0);
 	await page.unroute('**/media/**');
@@ -141,7 +141,7 @@ test('Draußen ohne Bild: Piktogramm ohne Knopf; Laufband aus dem Cache auch off
 	const pict = step.getByRole('img', { name: 'Gehen (draußen): Piktogramm' });
 	await expect(pict).toBeVisible();
 	await expect(pict).toHaveAttribute('data-state', 'piktogramm');
-	await expect(step.getByRole('button', { name: /^Hilfe zu/ })).toHaveCount(0);
+	await expect(step.getByRole('button', { name: /^Anleitung:/ })).toHaveCount(0);
 	// Nicht antippbar sieht anders aus als der Knopf: kein Rahmen, kein Info-Symbol
 	expect(await pict.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px');
 	await expect(pict.locator('.tap')).toHaveCount(0);
@@ -163,16 +163,16 @@ test('Draußen ohne Bild: Piktogramm ohne Knopf; Laufband aus dem Cache auch off
 	await expect(thumb(page)).toHaveAttribute('data-state', 'bild');
 });
 
-test('Studio-Block mit gewähltem Draußen-Gerät: Piktogramm bleibt der Hilfe-Knopf, die Hilfe öffnet ohne Gerät', async ({ page }) => {
+test('Studio-Block mit gewähltem Draußen-Gerät: Piktogramm bleibt der Knopf zur Anleitung, sie öffnet ohne Gerät', async ({ page }) => {
 	await startKraft(page);
 	for (const name of ['Gehen (draußen)', 'Laufen (draußen)']) {
 		await (await actGroup(page, 'Aufwärmen')).getByRole('radio', { name }).click();
-		const btn = page.getByRole('button', { name: `Hilfe zu ${WARM} – ${name}: Piktogramm` });
+		const btn = page.getByRole('button', { name: `Anleitung: ${WARM} – ${name}: Piktogramm` });
 		await expect(btn).toBeVisible();
 		await expect(btn).toHaveAttribute('data-state', 'piktogramm');
 		await expect(btn.locator('.tap svg')).toBeVisible();
 	}
-	await page.getByRole('button', { name: /^Hilfe zu / }).click();
+	await page.getByRole('button', { name: /^Anleitung: / }).click();
 	const sheet = page.getByRole('dialog');
 	await expect(sheet).toContainText(WARM);
 	// Kein Gerät vorausgewählt: das eigene Bild der Übung (Aufwärmen zeigt den Crosstrainer)

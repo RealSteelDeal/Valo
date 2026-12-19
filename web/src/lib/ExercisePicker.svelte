@@ -5,8 +5,8 @@
 	// Vorschläge `suggestions` unter „Statt <Übung>“, „Andere Übung suchen“ wechselt im selben Sheet zum Katalog mit Alternativen
 	// zuerst; ohne Vorschläge gleich der Katalog; Verschlanken V19 b, N23),
 	// „select“ (Liste auswählen mit Vorauswahl `initial`, auch leer bestätigen; z. B. fehlende Geräte im Trainingsprofil).
-	// Suche über Name, Hinweis, Muskelgruppen und Ausrüstung; Details im selben Sheet. Seit 18. 12. 2026 wie der Katalog
-	// (Plan ▸ Übungen): Zeile mit Bild, Name, Gerät; Art, Muskelgruppe und Gerät hinter dem Knopf „Filter“ (Zustand am Knopf),
+	// Suche über Name, Hinweis, Muskelgruppen und Ausrüstung; Anleitung (Info-Knopf) im selben Sheet. Seit 18. 12. 2026 wie der Katalog
+	// (Plan ▸ Übungen): Zeile mit Bild, Name, Gerät; Muskelgruppe, Art und Gerät hinter dem Knopf „Filter“ (Zustand am Knopf),
 	// die Wahl liegt als eigene Ansicht im selben Sheet (keine gestapelten Sheets).
 	import EmptyState from './EmptyState.svelte';
 	import SearchX from '@lucide/svelte/icons/search-x';
@@ -114,8 +114,8 @@
 	const sections = $derived(pickerSections(pool, { query, kind, group, gear, avail, uid, recent, swap: view?.mode === 'swap' ? view.swap : null, exclude, fitTitle: kind && kind === startKind ? 'Passt zum Block' : kindLabel(kind) }));
 	const activeFilters = $derived([MUSCLE_GROUPS.find((g) => g.key === group)?.label, gearFilters.find((f) => f.key === gear)?.label].filter(Boolean));
 	const hasFilter = $derived(!!(group || gear));
-	// Knopf „Filter“ nennt die Wahl; die Art nur ohne Suchtext (mit Suchtext steht sie als Abschnitt oben, L-S06)
-	const filterParts = $derived([!query.trim() && kindLabel(kind), ...activeFilters].filter(Boolean));
+	// Knopf „Filter“ nennt die Wahl in der Reihenfolge des Katalogs (Muskelgruppe · Art · Gerät); die Art nur ohne Suchtext (mit Suchtext steht sie als Abschnitt oben, L-S06)
+	const filterParts = $derived([MUSCLE_GROUPS.find((g) => g.key === group)?.label, !query.trim() && kindLabel(kind), gearFilters.find((f) => f.key === gear)?.label].filter(Boolean));
 	const shownCount = $derived(sections.reduce((n, sc) => n + sc.items.length, 0));
 	// Ansichtswechsel: Liste oben beginnen, Fokus bleibt nicht auf einem verschwundenen Knopf
 	async function switchView(toFilter, el) {
@@ -193,14 +193,14 @@
 		{:else if filtering}
 			<div class="detail fview">
 				<button class="backrow" onclick={showList}><ChevronLeft aria-hidden="true" />Zurück zur Liste</button>
-				<h3 class="tl-group-label">Art</h3>
-				<div class="fchoices" role="radiogroup" aria-label="Art" use:radioGroup={{ follow: false }}>
-					{#each KIND_FILTERS as f (f.key)}<Chip checked={kind === f.key} glow={false} onclick={() => (kind = f.key)}>{f.key ? f.label : 'Alle'}</Chip>{/each}
-				</div>
 				<h3 class="tl-group-label">Muskelgruppe</h3>
 				<div class="fchoices" role="radiogroup" aria-label="Muskelgruppe" use:radioGroup={{ follow: false }}>
 					<Chip checked={!group} glow={false} onclick={() => (group = '')}>Alle</Chip>
 					{#each MUSCLE_GROUPS as g (g.key)}<Chip checked={group === g.key} glow={false} onclick={() => (group = g.key)}>{g.label}</Chip>{/each}
+				</div>
+				<h3 class="tl-group-label">Art</h3>
+				<div class="fchoices" role="radiogroup" aria-label="Art" use:radioGroup={{ follow: false }}>
+					{#each KIND_FILTERS as f (f.key)}<Chip checked={kind === f.key} glow={false} onclick={() => (kind = f.key)}>{f.key ? f.label : 'Alle'}</Chip>{/each}
 				</div>
 				<h3 class="tl-group-label">Gerät</h3>
 				<div class="fchoices" role="radiogroup" aria-label="Gerät" use:radioGroup={{ follow: false }}>
@@ -231,7 +231,7 @@
 									{#if s.flag}<small class="flag" title={s.flag.title || s.flag.text}><ShieldQuestionMark aria-hidden="true" /><span>{s.flag.text}</span></small>{/if}
 								</span>
 							</button>
-							<button class="info" aria-label="Details zu {s.ex.name}" onclick={() => (detail = s.ex)}><Info /></button>
+							<button class="info" aria-label="Anleitung: {s.ex.name}" onclick={() => (detail = s.ex)}><Info /></button>
 						</li>
 					{/each}
 				</ul>
@@ -272,7 +272,7 @@
 										{#if fl}<small class="flag" class:avoid={fl.avoid} title={fl.title || fl.text}>{#if fl.avoid}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}<span>{fl.text}</span></small>{/if}
 									</span>
 								</button>
-								<button class="info" aria-label="Details zu {e.name}" onclick={() => (detail = e)}><Info /></button>
+								<button class="info" aria-label="Anleitung: {e.name}" onclick={() => (detail = e)}><Info /></button>
 							</li>
 						{/each}
 					</ul>

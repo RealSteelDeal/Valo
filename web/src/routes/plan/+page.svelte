@@ -556,7 +556,7 @@
 				<b>Plan aktualisieren</b>
 				<!-- Zeile mit Teaser (V18 b): „9 Vorschläge · z. B. <erste Zeile>“ -->
 				{#if update.count}
-					<small>{update.count === 1 ? '1 Vorschlag' : `${update.count} Vorschläge`}{#if update.top}{update.count === 1 ? ': ' : ', z. B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
+					<small>{update.count === 1 ? '1 Vorschlag' : `${update.count} Vorschläge`}{#if update.top}{update.count === 1 ? ': ' : ', z.\u00a0B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
 				{:else}
 					<small>Gerade keine Vorschläge</small>
 				{/if}
@@ -700,7 +700,7 @@
 	<form class="rform" onsubmit={(e) => { e.preventDefault(); create(); }}>
 		<div class="cname">
 			<p class="abnames" class:off={!isAB} inert={!isAB}>Legt „{abNames[0]}“ und „{abNames[1]}“ an.</p>
-			<label class:off={isAB} inert={isAB}>Name <input use:focusName bind:value={cName} maxlength="60" placeholder="z. B. Kraft B" enterkeyhint="done" autocomplete="off" aria-invalid={cTried && !!cErr} />{#if !isAB && cTried && cErr}<small class="perr">{cErr}</small>{/if}</label>
+			<label class:off={isAB} inert={isAB}>Name <input use:focusName bind:value={cName} maxlength="60" placeholder="z.&nbsp;B. Kraft B" enterkeyhint="done" autocomplete="off" aria-invalid={cTried && !!cErr} />{#if !isAB && cTried && cErr}<small class="perr">{cErr}</small>{/if}</label>
 		</div>
 		<div class="starts" role="radiogroup" use:radioGroup aria-label="Beginnen mit">
 			<span class="lbl">Beginnen mit</span>

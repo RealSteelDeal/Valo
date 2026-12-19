@@ -38,8 +38,9 @@
 	import MonthBars from '$lib/MonthBars.svelte';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf, adoptPlanGoal } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, outsideText, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, stripState, catchUp, lateToday, countsFor, shortName } from '$lib/today';
+	import { weekDays, todayPlan, doneParts, entryHref, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, catchUp, lateToday, countsFor, shortName } from '$lib/today';
 	import { backLine, BACK_DAYS } from '$lib/trainerLines.js';
+	import { activitySavedLine } from '$lib/momentLines.js';
 	import DaySheet from '$lib/DaySheet.svelte';
 	import { APP_NAME } from '$lib/brand.js';
 	import { LIVE_BLOCKED } from '$lib/words.js';
@@ -253,16 +254,10 @@
 	// Tag-Sheet (L-S01): Tipp auf einen Tag der Woche, „Umplanen“, „Anderer Tag“ und die Mitteilung „/?umplanen“
 	let dayOpen = $state(null);
 	let briskOpen = $state(false);
-	// Name je Tag der Wochenleiste: Zustand wie der Kreis (`stripState`; mit Termin zählt der Termin)
-	function dayName(d) {
-		const { state, tone, also } = stripState(d);
-		const word = (k) => (k === 'kraft' ? 'Kraft' : 'Ausdauer');
-		const what = state === 'done' ? `: ${word(tone)} erledigt` : state === 'early' ? `: schon am ${d.early} erledigt` : d.plan ? ` – geplant ${d.plan.slice(d.label.length + 2)}` : '';
-		return `${d.label} ${d.date}.${what}${also ? `, ${word(also)} erledigt` : ''}${d.moved ? `, verschoben von ${d.moved}` : ''}${d.outside ? `, ${outsideText(d.outside)}` : ''}`;
-	}
 	const ti = $derived((today.getDay() + 6) % 7);
 	const openMove = () => (dayOpen = caught?.miss.slot.i ?? null);
 	const moveToast = toaster();
+	const ACT_TOAST = { wartet: 'Aktivität gespeichert, wird hochgeladen, sobald Netz da ist.', geloescht: 'Aktivität gelöscht.' };
 	async function saveDayPlan(next, text) {
 		const res = await changePlan($state.snapshot(next), { prev: plan, templates: catalog.templates, exercises: catalog.exercises });
 		moveToast.show(text, () => res.undo().catch(() => {}));
@@ -272,6 +267,15 @@
 	let wantMove = $state(false);
 	afterNavigate(() => {
 		const q = new URLSearchParams(location.search);
+		// Zurück aus „Sonstige Aktivität“ (Schnellzugriff bzw. erledigte Zeile, `von=start`): Hinweis wie auf Körper
+		// und im Verlauf, mit den zählenden Minuten; der Parameter fällt weg
+		const act = q.get('aktivitaet');
+		if (act) {
+			const text = act === 'gespeichert' ? activitySavedLine(Number(q.get('min')) || 0, q.has('doppelt')) : ACT_TOAST[act];
+			if (text) moveToast.show(text, null, { ms: 4000, kind: 'check' });
+			history.replaceState(history.state, '', location.pathname);
+			return;
+		}
 		if (q.has('starten')) {
 			openStart();
 			history.replaceState(history.state, '', location.pathname);
@@ -964,7 +968,7 @@
 				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/verlauf">Diese Woche<ChevronRight class="wchev" aria-hidden="true" /><span class="sr-only">{' – Verlauf'}</span></a></h2></Card.Title>
 			</Card.Header>
 			<Card.Content class="grid gap-3 px-(--card-pad)">
-				<WeekStrip {days} ariaLabel="Trainingstage dieser Woche" onpick={(i) => (dayOpen = i)} label={dayName} />
+				<WeekStrip {days} onpick={(i) => (dayOpen = i)} />
 				<!-- Legende der Tageskreise (Prüfung C7) nur in der ersten Woche mit Einheiten; danach kennt man die Zeichen (S29).
 				     Screenreader hören es ohnehin am Tag. -->
 				{#if !usedBefore && days.some((d) => d.planned || d.kind)}
@@ -980,8 +984,8 @@
 				{:else if rings}
 					<!-- Ringe (Variante C): außen Kraft, innen Ausdauer; daneben Werte und Stand mit Serie als Zeilen (18. 12. 2026) -->
 					<div class="wrings">
-						<!-- leerer grauer Ring erst, wenn er etwas zeigt: ein Wert dieser Woche oder die Serie in der Mitte (S29) -->
-						<!-- Serie und Pause stehen seit 18. 12. 2026 als Zeile daneben, nicht mehr in der Ringmitte -->
+						<!-- leerer grauer Ring erst, wenn er etwas zeigt: ein Wert dieser Woche; Serie und Pause stehen seit 18. 12. 2026
+						     als Zeile daneben, nicht mehr in der Ringmitte (vorher S29), deshalb `show={false}` -->
 						{#if rings.kraft || rings.ausdauer}<WeekRings {rings} show={false} />{/if}
 						<div class="wlegend">
 							<p class="wline" data-testid="week-line">{#each wline as part, i (i)}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : 'kraft'}><span class="num">{part}</span>{#if part.startsWith('Ausdauer') && week?.extra > 0}<InfoButton small kind="info" title="zügig zählt doppelt" controls="brisk-bubble" bind:open={briskOpen} />{/if}</span>{#if i < wline.length - 1}<span class="sr-only">{' · '}</span>{/if}{/each}</p>
@@ -998,7 +1002,7 @@
 						</div>
 					</div>
 					{#if monthRowStart}
-						<a class="mrow" href="/verlauf" data-testid="month-row-start">
+						<a class="mrow" href="/verlauf#deine-zahlen" data-testid="month-row-start">
 							<MonthBars values={monthRowStart.bars} cur={monthRowStart.bars.length - 1} grow />
 							<span class="ctx"><b>{einheiten(monthRowStart.n)} im {monthRowStart.name}</b>{#if monthRowStart.compare}<small>{monthRowStart.compare}</small>{/if}</span>
 							<ChevronRight class="cchev" aria-hidden="true" />
@@ -1073,7 +1077,7 @@
 							</button>
 						{/if}
 					{:else}
-						<a class="qrow otherrow" href="/koerper/aktivitaet?neu" data-testid="quick-activity">
+						<a class="qrow otherrow" href="/koerper/aktivitaet?neu&von=start" data-testid="quick-activity">
 							<Footprints class="ico" aria-hidden="true" />
 							<span class="txt"><b>{o.label}</b><small>{o.hint}</small></span>
 							<ChevronRight class="chev" aria-hidden="true" />

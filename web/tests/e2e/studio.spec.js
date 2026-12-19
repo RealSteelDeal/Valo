@@ -169,7 +169,7 @@ test('RIR je Satz: Auswahl nach dem Erfassen, Versagen, gespeichert als rpe/fail
 
 	await bp.locator('.set[data-set$=":0"]').click();
 	const rir = bp.locator('.rir');
-	await expect(rir).toContainText('Satz 1 · Wdh in Reserve?');
+	await expect(rir).toContainText('Satz 1: Wie viele hättest du noch geschafft?');
 	// Alltagswort statt Abkürzung; der Fachbegriff steht nur in der Erklärung (Ebene 2, Blase am Info-Knopf) mit Quelle
 	await rir.getByRole('button', { name: 'Was heißt das?' }).click();
 	await expect(rir).toContainText('englisch RIR');
@@ -181,9 +181,9 @@ test('RIR je Satz: Auswahl nach dem Erfassen, Versagen, gespeichert als rpe/fail
 	await expect(bp.locator('.set[data-set$=":0"]')).not.toHaveAttribute('aria-label', /RIR/);
 
 	await bp.locator('.set[data-set$=":1"]').click(); // Zeile ignorieren
-	await expect(rir).toContainText('Satz 2 · Wdh in Reserve?');
+	await expect(rir).toContainText('Satz 2: Wie viele hättest du noch geschafft?');
 	await bp.locator('.set[data-set$=":2"]').click();
-	await expect(rir).toContainText('Satz 3 · Wdh in Reserve?');
+	await expect(rir).toContainText('Satz 3: Wie viele hättest du noch geschafft?');
 	await expect(bp.getByRole('radiogroup', { name: 'Wiederholungen in Reserve, Satz 3 Beinpresse' })).toBeVisible();
 	await rir.getByRole('button', { name: 'Versagen' }).click();
 	await expect(rir).toHaveCount(0);

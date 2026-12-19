@@ -9,7 +9,7 @@
 	import InfoButton from './InfoButton.svelte';
 
 	/**
-	 * title: Zeile links („Satz 2 · Wdh in Reserve?“), label: Name der Gruppe für Screenreader, onpick({ rpe, failure }).
+	 * title: Zeile links („Satz 2: Wie viele hättest du noch geschafft?“, RIR_ASK in cardline.js), label: Name der Gruppe für Screenreader, onpick({ rpe, failure }).
 	 * reveal: beim Erscheinen so weit scrollen, dass die Zeile nicht unter Leiste, Hinweis oder Pausen-Panel liegt
 	 * (Abstand unten über --reveal-bottom der Seite). withFailure: Knopf „Versagen“ (aus, wenn daneben ein eigener Schalter steht).
 	 * Darunter „Was heißt das?“ (Ebene 2): Der Fachbegriff RIR steht nur dort in Klammern.

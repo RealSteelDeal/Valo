@@ -503,3 +503,15 @@ test('Tonlage: kein Ausrufezeichen, kein Emoji, keine Druck- und Heldenwörter i
 	assert.ok(toneRule({ file: 'lib/notifyText.js', text: 'Endlich wieder da' }), 'Wortliste gilt auch in Mitteilungen');
 	assert.deepEqual(check(toneRule, TONE_ALLOW), []);
 });
+
+// ---------- 8. „z. B.“ mit geschütztem Leerzeichen (CLAUDE.md „Texte“: „in ‚z. B.‘ ein geschütztes Leerzeichen“) ----------
+
+/** „z. B.“ bricht sonst am Zeilenende zwischen „z.“ und „B.“; im Skript `z.\u00a0B.`, im Markup `z.&nbsp;B.`. */
+const zbRule = (t) => /\bz\.( ?)B\./.test(t.text) && '„z.\\u00a0B.“ bzw. „z.&nbsp;B.“';
+
+test('„z. B.“ immer mit geschütztem Leerzeichen, in allen Dateien unter src/ ohne Ausnahme', () => {
+	assert.ok(zbRule({ text: 'z. B. Kniebeuge' }));
+	assert.ok(zbRule({ text: 'etwa z.B. so' }));
+	assert.ok(!zbRule({ text: 'z.\u00a0B. Kniebeuge' }));
+	assert.deepEqual(check(zbRule), []);
+});

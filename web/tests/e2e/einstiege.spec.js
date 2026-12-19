@@ -53,7 +53,7 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	await expect(card).toBeVisible();
 	await expect(card.locator('b')).toHaveText('Plan aktualisieren');
 	// V18 b: eine Zeile „n Vorschläge, z. B. <erste Zeile>“ bzw. „1 Vorschlag: …“ (S23)
-	await expect(card.locator('small')).toHaveText(/^\d+ Vorschläge, z\. B\. /);
+	await expect(card.locator('small')).toHaveText(/^\d+ Vorschläge, z\.\u00a0B\. /);
 	// Sicherheit zuerst; außerhalb der Routinenkarte trägt die Zeile den Routinennamen
 	await expect(card.locator('.uptop')).toHaveText(`Ganzkörper · Krafttag: ${LZ}`);
 	// Karte direkt über „Plan vorschlagen“, beide Wege bleiben; mit Kraft-Routine ist der Vorschlag der zweite Weg

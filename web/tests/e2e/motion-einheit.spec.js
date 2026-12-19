@@ -202,7 +202,7 @@ test.describe('normal', () => {
 		expect(await get(page, '__overlap')).toBe(0);
 	});
 
-	test('B3 d: Pausenbalken linear über scaleX; kurz vor dem Ende „Weiter mit …“ auf --primary mit Leuchten', async ({ page }) => {
+	test('B3 d: Pausenbalken linear über scaleX; kurz vor dem Ende auf --primary mit Leuchten, „Gleich: …“ bleibt', async ({ page }) => {
 		await page.clock.install();
 		await open(page, kraft3());
 		await startAt(page);
@@ -221,7 +221,7 @@ test.describe('normal', () => {
 		await reset(page);
 		for (let i = 0; i < 800 && !(await page.locator('.rest.ending').count()); i++) await page.clock.runFor(250);
 		await expect(rest).toHaveClass(/ending/);
-		await expect(rest.locator('.rnext')).toHaveText('Weiter mit Beinpresse · Satz 2');
+		await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2'); // eine Zeile im Lauf und im Vorlauf (Prüfung 18. 12. 2026, E14)
 		expect(await get(page, '__glows')).toEqual([{ what: 'rest', tone: 'primary', ms: '600ms' }]);
 		const [bg, primary] = await rest.evaluate((el) => {
 			const p = document.createElement('i');

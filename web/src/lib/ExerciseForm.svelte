@@ -203,7 +203,7 @@
 
 {#snippet nameField()}
 	<label class="field" data-field="name">Name{exercise ? ' (Pflicht)' : ''}
-		<input bind:value={form.name} maxlength="60" autocomplete="off" enterkeyhint="done" aria-invalid={!!show('name')} placeholder="z. B. Plank seitlich" />
+		<input bind:value={form.name} maxlength="60" autocomplete="off" enterkeyhint="done" aria-invalid={!!show('name')} placeholder="z.&nbsp;B. Plank seitlich" />
 		{#if show('name')}<small class="perr">{show('name')}</small>{/if}
 	</label>
 {/snippet}
@@ -299,7 +299,7 @@
 {/snippet}
 {#snippet textFields()}
 	<label class="field" data-field="hint">Hinweis (optional)
-		<input bind:value={form.hint} maxlength="300" autocomplete="off" placeholder="z. B. Sitz auf Stufe 4" aria-invalid={!!show('hint')} />
+		<input bind:value={form.hint} maxlength="300" autocomplete="off" placeholder="z.&nbsp;B. Sitz auf Stufe 4" aria-invalid={!!show('hint')} />
 		{#if show('hint')}<small class="perr">{show('hint')}</small>{/if}
 	</label>
 	<label class="field" data-field="steps">Ausführung (optional, ein Schritt je Zeile)

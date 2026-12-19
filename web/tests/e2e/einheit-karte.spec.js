@@ -40,7 +40,7 @@ for (const width of [390, 360]) {
 		// im Supersatz ohne Pause steht die Reserve-Frage auf der Karte, die Übung bleibt bis zur Antwort
 		await expect(bp.locator('.hl[data-line="rir"]')).toBeVisible();
 		await expect(bp.getByRole('radiogroup', { name: /Wiederholungen in Reserve, Satz 1/ })).toBeVisible();
-		await expect(page.locator('.grpnext:visible')).toHaveCount(0);
+		await expect(page.locator('.then b')).toHaveText(/^B\sLatzug.*\(gleich, ohne Pause\)$/); // E5: eine Zeile „Danach …“
 		const toast = page.locator('[data-undo-toast]');
 		await expect(toast).toContainText(/Satz 1( von \d| ·)/);
 		await bp.getByRole('radio', { name: '2 in Reserve' }).click();
@@ -56,14 +56,19 @@ for (const width of [390, 360]) {
 	});
 }
 
-test('Menü ⋯: Hilfe, Verlauf und Notiz, Scheiben und Gewicht; „+“ mit Aufwärm- und Drop-Satz', async ({ page }) => {
+test('Bild am Namen und Menü ⋯: Anleitung, Verlauf und Notiz, Scheiben und Gewicht; „+“ mit Aufwärm- und Drop-Satz', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
 	const bp = item(page, 'Beinpresse');
-	// kein Hilfe-Knopf auf der Übungskarte
-	await expect(bp.getByRole('button', { name: 'Hilfe zu Beinpresse' })).toHaveCount(0);
+	// Bild am Namen öffnet die Anleitung (Prüfung 18. 12. 2026, E11: Name „Anleitung: …“ wie im Menü ⋯)
+	const thumb = page.locator('section.step .thead').getByRole('button', { name: /^Anleitung: Beinpresse – / });
+	await expect(thumb).toBeVisible();
+	await thumb.click();
+	await expect(page.getByRole('dialog', { name: 'Beinpresse' }).getByRole('tab', { name: 'Anleitung' })).toHaveAttribute('aria-selected', 'true');
+	await page.keyboard.press('Escape');
+	await expect(page.locator('[role=dialog][data-state=open]')).toHaveCount(0);
 	await cardMenu(page, 'Beinpresse', 'Anleitung: Beinpresse');
 	await expect(page.getByRole('dialog', { name: 'Beinpresse' }).getByRole('heading', { name: "So geht's" })).toBeVisible();
 	await page.keyboard.press('Escape');

@@ -6,27 +6,16 @@
 	// anderen Tag erledigte einen hellen Haken (Termin-Modell L-S02). Gespeichert wird über `onsave(plan, text)` (Promise).
 	import DaySheet from './DaySheet.svelte';
 	import WeekStrip from './WeekStrip.svelte';
-	import { WEEKDAYS } from './notify.js';
-	import { weekDays, stripState } from './today.js';
+	import { weekDays } from './today.js';
 
 	let { plan = [], list = [], entries = [], activities = [], since = null, reminder = true, running = false, onstart, onsave, minutes = null, now = new Date() } = $props();
 
 	const days = $derived(weekDays({ entries, plan, list, now, since, activities }));
 	let open = $state(null);
-
-	const nameOf = (x) => (x.slot?.routine?.name || (x.planned === 'kraft' ? 'Kraft' : 'Ausdauer'));
-	function aria(x, i) {
-		const wd = WEEKDAYS[(i + 1) % 7];
-		if (!x.slot) return `${x.label} ${x.date} – ${wd}: ${x.kind ? 'erledigt' : 'frei'}`;
-		const state = x.slot.done ? (x.early ? `, schon am ${x.early} erledigt` : ', erledigt') : '';
-		const moved = x.moved ? `, verschoben von ${x.moved}` : '';
-		const also = stripState(x).also;
-		return `${x.label} ${x.date}, ${nameOf(x)} ${x.slot.entry.time} – ${wd}: ${x.slot.kind === 'kraft' ? 'Kraft' : 'Ausdauer'}, ${x.bonus ? 'Bonus' : 'zählt zum Soll'}${moved}${state}${also ? `, ${also === 'kraft' ? 'Kraft' : 'Ausdauer'} erledigt` : ''}`;
-	}
 </script>
 
 <div class="week card" data-week>
-	<WeekStrip {days} label={aria} onpick={(i) => (open = i)} />
+	<WeekStrip {days} onpick={(i) => (open = i)} />
 </div>
 
 <DaySheet von="plan" open={open != null} onclose={() => (open = null)} day={open} {entries} {activities} {plan} {list} {now} {since} {running} {reminder} {onstart} {onsave} {minutes} />

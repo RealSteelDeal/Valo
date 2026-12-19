@@ -1,9 +1,12 @@
 // Übungskarte der Einheit (Verschlanken V15 b, Regel N18, G): kompakt, damit beide Übungen eines Supersatzes samt
 // Satzraster im ersten Bildschirm stehen. Rein, ohne Abhängigkeiten.
 
+/** Reserve-Frage nach einem Arbeitssatz, überall gleich (Prüfung 18. 12. 2026, E6): Karte, Pausen-Panel, Satz-Sheets, Monatsaufgabe. */
+export const RIR_ASK = 'Wie viele hättest du noch geschafft?';
+
 /**
  * Genau eine Hinweiszeile je Karte, Vorrang (G): Reserve-Frage direkt nach einem Satz → Steigerung bzw. Rückstufung →
- * Tipp → „zuletzt …“. „Meiden“ und „Mit Behandlungsteam klären“ stehen nie hier, sondern als Markierung am Namen,
+ * Tipp → „Letztes Mal …“. „Meiden“ und „Mit Behandlungsteam klären“ stehen nie hier, sondern als Markierung am Namen,
  * damit die Reserve-Frage sie nie verdrängt. → 'rir' | 'load' | 'tip' | 'last'
  */
 export function cardLine({ ask = false, hint = null, tip = null } = {}) {
@@ -30,16 +33,11 @@ export function nextSet(items, count) {
 }
 
 /**
- * Text der Zeile „zuletzt …“: mit Verlauf „zuletzt 20 kg × 12 · …“, ohne Verlauf nennt sie, was das Sheet dahinter
- * sonst noch hat (Konzept Einfach 3.2: Scheibenrechner bzw. „Kleinster Gewichtsschritt“ wären sonst unauffindbar); mit
- * Wdh-Ziel beim ersten Mal eine Einstiegshilfe.
+ * Text der Hinweiszeile ohne Verlauf (Prüfung 18. 12. 2026, E4/E13): mit Wdh-Ziel beim ersten Mal eine Einstiegshilfe,
+ * sonst „Notiz zur Übung“ (Scheiben und Gewichtsschritt liegen im Menü ⋯). Mit Verlauf gilt lastHint.
  */
-export function lastLabel({ last = '', tracking = 'weight_reps', plates = false, reps = '' } = {}) {
-	if (last) return `zuletzt ${last}`;
-	// Erstes Mal: Einstiegshilfe statt Menü-Hinweis (UX-Prüfung E16); Notiz und Schritt bleiben im Menü ⋯ (G)
-	if (reps && (tracking === 'weight_reps' || tracking === 'assisted')) return `Erstes Mal: ${tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} für ${String(reps).replace('-', '–')}\u00a0Wdh wählen`;
-	if (tracking === 'weight_reps' && plates) return 'Notiz und Scheiben';
-	if (tracking === 'weight_reps' || tracking === 'assisted') return 'Notiz und Gewichtsschritt';
+export function lastLabel({ tracking = 'weight_reps', reps = '' } = {}) {
+	if (reps && (tracking === 'weight_reps' || tracking === 'assisted')) return `Erstes Mal: ${tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} für ${String(reps).replace('-', '–')}\u00a0Wiederholungen wählen`;
 	return 'Notiz zur Übung';
 }
 
@@ -51,6 +49,15 @@ export function lastLabel({ last = '', tracking = 'weight_reps', plates = false,
 export function lastSetLabel({ sets = [], index = 0, format = String } = {}) {
 	const x = sets[index];
 	return x ? { lead: `Letztes Mal Satz ${index + 1}:`, value: format(x) } : null;
+}
+
+/**
+ * Hinweis „Letztes Mal …“ unter den Kacheln (Prüfung 18. 12. 2026, E4): der passende Satz; gibt es ihn nicht (heute ein
+ * Satz mehr als letztes Mal), der letzte Satz vom letzten Mal statt der ganzen Reihe. → { lead, value } oder null (kein Verlauf)
+ */
+export function lastHint({ sets = [], index = 0, format = String } = {}) {
+	if (!sets.length) return null;
+	return lastSetLabel({ sets, index, format }) ?? { lead: 'Letztes Mal:', value: format(sets.at(-1)) };
 }
 
 /**

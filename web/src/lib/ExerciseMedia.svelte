@@ -1,13 +1,13 @@
 <script>
 	import { radioGroup } from './radioGroup.js';
-	// Übungsbild in der Übungshilfe (Hilfe-Sheet, Picker-Details): Strichzeichnung in der Textfarbe der App (SVG inline,
+	// Übungsbild in der Anleitung (Übungsseite ExerciseSheet, Anleitung im Picker): Strichzeichnung in der Textfarbe der App (SVG inline,
 	// currentColor). Bildfolgen laufen von selbst hin und zurück, 0,6 s je Stellung, weich überblendet (Lukas 18. 12. 2026,
 	// Variante B; L-E36 vom 16. 12. lief 1 s im Kreis mit hartem Wechsel). Anhalten mit 1 Tipp auf Bild, Knopf oder Ziffer; bei
 	// „Bewegung reduzieren“ steht Bild 1 mit „Abspielen“; im Hintergrund bzw. außer Sicht ruht die Schleife (WCAG 2.2.2).
 	// Bei Cardio-Übungen je Gerät (Chips unter dem Bild mit sichtbarer Beschriftung „Gerät im Bild“). Darunter Hinweis
 	// bei ähnlicher Ausführung, Kurz-Nachweis der Folge (wechselt nicht je Bild) und der Nachweis zum Aufklappen. In der
 	// Einheit ohne Link (ein Seitenwechsel würde sie verlassen), sonst Link „Alle Bildnachweise“ zur Karte der Übung (L-E35).
-	// Ohne Bild bei globalen Übungen ein neutraler Platzhalter mit dem Symbol des Musters; eigene Übungen ohne Fläche.
+	// Ohne Bild bei globalen Übungen ein neutraler Platzhalter mit dem Symbol der Bewegung; eigene Übungen ohne Fläche.
 	import { onMount } from 'svelte';
 	import { mediaChoices, initialChoice, mediaUrl, sequenceCreditLine, frameCredit, altText, loadSvg, cachedSvg, loadProblem, FRAME_MS, FADE_MS, bounceFrame } from './media.js';
 	import { reducedMotion } from './motion.js';

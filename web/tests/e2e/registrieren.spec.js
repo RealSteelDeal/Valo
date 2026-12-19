@@ -67,7 +67,7 @@ test('F8 Login: Zeile „Mit Einladungscode registrieren“, Code abtippen, fals
 	await expect(page).toHaveURL(/\/registrieren$/);
 	const code = page.getByLabel('Einladungscode');
 	await page.getByRole('button', { name: 'Code prüfen' }).click();
-	await expect(page.getByText('Der Code hat 8 Zeichen, z. B. 7KQ4-M2XD.')).toBeVisible();
+	await expect(page.getByText('Der Code hat 8 Zeichen, z.\u00a0B. 7KQ4-M2XD.')).toBeVisible();
 	expect(db.regCalls || 0).toBe(0);
 	await code.fill('2345 6789');
 	await page.getByRole('button', { name: 'Code prüfen' }).click();

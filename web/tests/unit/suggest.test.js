@@ -111,7 +111,7 @@ test('Beispiel 1 (5.5): 2 Krafttage, 75 min, Schwerpunkt Rücken – Tabelle, Ze
 	// Begründungen: Verlauf, Variante, Hauptübung, Klären-Hinweis
 	const why = (x, key) => x.reasons[setsBlock(x).items.find((it) => it.exercise === key).id].map((y) => y.text);
 	assert.ok(why(r.routines[0], 'bp').includes('6 Einheiten Verlauf – kein unnötiger Wechsel'));
-	assert.ok(why(r.routines[1], 'rmb').includes('Variante für Tag B: anderes Gerät, gleiches Muster'));
+	assert.ok(why(r.routines[1], 'rmb').includes('Variante für Tag B: anderes Gerät, gleiche Bewegung'));
 	assert.ok(why(r.routines[1], 'hy').includes('Hauptübung bleibt an beiden Tagen'));
 	assert.ok(why(r.routines[0], 'lz').some((t) => /mit Behandlungsteam klären/.test(t)));
 	assert.ok(why(r.routines[1], 'bd').includes('je Seite'));
@@ -382,7 +382,7 @@ test('Katalog 3 – Zuhause ohne Gerät: Eigengewicht-Plan, Warnungen mit Ursach
 	assert.ok(allItems(r).every((k) => !byKey[k] || !byKey[k].gear || byKey[k].gear.length === 0), 'nur ohne Gerät');
 	assert.deepEqual(r.warnings.map((w) => w.id), ['no_slot:zug_v', 'no_slot:arm:bizeps']);
 	// Ursache und Ausweg in derselben Warnung, ohne Klammern in Klammern
-	assert.equal(r.warnings[0].text, 'Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z. B. Latzug (Band) oder Negative Klimmzüge');
+	assert.equal(r.warnings[0].text, 'Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z.\u00a0B. Latzug (Band) oder Negative Klimmzüge');
 	assert.match(r.warnings[1].text, /^Keine Übung für Arm, Bizeps mit deinen Geräten – möglich mit /);
 	assert.ok(!r.notes.some((n) => n.id.startsWith('gear_hint')), 'kein getrennter Absatz mehr');
 	for (const x of r.routines) {

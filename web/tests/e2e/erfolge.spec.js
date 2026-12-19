@@ -223,7 +223,7 @@ test('Zusammenfassung „Woche hakt ab“: Kalender mit dem heutigen Tag abgehak
 	await expect(card.locator('.wkdays li')).toHaveCount(7);
 	const today = card.locator('.wkdays li.today');
 	await expect(today).toHaveAttribute('data-kind', 'kraft');
-	await expect(today).toHaveAttribute('aria-label', /^[A-Z][a-z] \d{1,2}\.: Kraft erledigt, heute$/);
+	await expect(today).toHaveAttribute('aria-label', /^[A-Z][a-z] \d{1,2}(, .+)? – [A-Z][a-z]+: .*Kraft.*erledigt, heute$/); // Name wie die WeekStrip (dayLabel)
 	// wie auf Start (G-W10): offene Tage zeigen ihr Datum, geplante tragen ihre Art
 	await expect(card.locator('.wkdays li:not([data-kind="kraft"]):not([data-kind="ausdauer"]) .wkc').first()).toHaveText(/^\d{1,2}$/);
 	await expect(card.locator('.wkrow').first()).toContainText(/Kraft\s*2\/2/);

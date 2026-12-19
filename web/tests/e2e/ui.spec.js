@@ -57,7 +57,7 @@ test('Hilfe-Sheet zeigt Gerät, Ausführung und Schulter-Hinweis', async ({ page
 
 	await goToStep(page, 'Schulter-Vorbereitung');
 	await item(page, 'Face Pulls').getByRole('button', { name: /^Face Pulls.*: Mehr$/ }).click();
-	await page.getByRole('button', { name: /^Anleitung:/ }).click();
+	await page.getByRole('dialog').getByRole('button', { name: /^Anleitung:/ }).click(); // Menü ⋯; das Bild am Namen heißt auch „Anleitung: …“
 	await expect(page.locator('[role=dialog][data-state=open]', { hasText: 'Schulterhöhe' })).toContainText('Schulterhöhe');
 	await page.keyboard.press('Escape');
 	await expect(page.locator('[role=dialog][data-state=open]')).toHaveCount(0);
@@ -177,8 +177,8 @@ test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-
 	await expect(page.locator('section.step .grptabs button > span:not(.tabflag):not(.sr-only)')).toHaveText(['Beinpresse', /^Latzug/]);
 	await expect(page.locator('section.step .grptabs .gl')).toHaveText([/^A/, /^B/]);
 	await expect(item(page, 'Beinpresse').locator('.plan')).toHaveText('Satz 1 von 2 · 12–15 Wiederholungen');
-	await expect(page.locator('.grpnext:visible')).toHaveText(/^Danach gleich Latzug.*, ohne Pause$/);
-	await expect(page.locator('.then b')).toContainText('Brustpresse');
+	// ohne Pause dazwischen nennt „Danach“ die Übung im Wechsel mit dem Buchstaben ihres Reiters (Prüfung 18. 12. 2026, E5)
+	await expect(page.locator('.then b')).toHaveText(/^B\sLatzug.*\(gleich, ohne Pause\)$/);
 
 	const bp = item(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');

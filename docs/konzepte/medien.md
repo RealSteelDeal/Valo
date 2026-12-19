@@ -4,9 +4,9 @@
 
 ## Ziel
 
-Jede Übung zeigt in der Übungshilfe (Hilfe-Sheet in der Einheit, Detailansicht im Picker, Katalog unter „Eigene Übungen“) ein ruhiges Bild der Ausführung: Strichzeichnung, hell und dunkel lesbar, offline nutzbar, ohne Anfragen an fremde Server. Bilder ergänzen die Ausführungstexte, sie ersetzen sie nicht.
+Jede Übung zeigt in der Anleitung (bis 18. 12. 2026 „Übungshilfe“; seitdem der Reiter „Anleitung“ der gemeinsamen Übungsseite `ExerciseSheet` in Einheit, Katalog und Routineneditor sowie die Anleitung im Picker) ein ruhiges Bild der Ausführung: Strichzeichnung, hell und dunkel lesbar, offline nutzbar, ohne Anfragen an fremde Server. Bilder ergänzen die Ausführungstexte, sie ersetzen sie nicht.
 
-**Abgrenzung (18. 12. 2026):** Seit der Festlegung „Stockfotos von echten Menschen beim Training, wo genug Platz ist“ (Konzept [`fotos.md`](fotos.md)) zeigt die App an Anmelden, Willkommen, Heute-Karte, Routinen und leerem Verlauf Fotos von Menschen (Unsplash-Lizenz). Für die Übungshilfe gilt weiter dieses Konzept: Strichzeichnungen, keine Fotos oder Videos realer Personen, weil ein Bild dort die Ausführung zeigen muss.
+**Abgrenzung (18. 12. 2026):** Seit der Festlegung „Stockfotos von echten Menschen beim Training, wo genug Platz ist“ (Konzept [`fotos.md`](fotos.md)) zeigt die App an Anmelden, Willkommen, Heute-Karte, Routinen und leerem Verlauf Fotos von Menschen (Unsplash-Lizenz). Für die Anleitung gilt weiter dieses Konzept: Strichzeichnungen, keine Fotos oder Videos realer Personen, weil ein Bild dort die Ausführung zeigen muss.
 
 ## Auswahlregel
 
@@ -96,7 +96,7 @@ Eigene Videos bzw. Piktogramme bleiben eine spätere Stufe.
 - ~~Superman (Rückenstrecken am Boden) (`eg_superman`)~~: kein Bild zeigt Bauchlage mit Armen neben dem Körper und das Anheben von Brust und Beinen (siehe verworfene Kandidaten); seit 18. 12. 2026 eigene KI-Zeichnung (Abschnitt „Eigene KI-Zeichnungen“).
 - ~~Brustdrücken (Band) (`ba_druck`)~~: nur Schrägbankdrücken mit Band (liegend, Druckrichtung schräg nach oben); der Hilfetext beschreibt Drücken im Stand auf Brusthöhe; seit 18. 12. 2026 eigene KI-Zeichnung mit Türanker (Abschnitt „Eigene KI-Zeichnungen“).
 
-**Draußen gehen und laufen** (Cardio-Aktivitäten `gehen`, `laufen`): bewusst ohne Bild. Die Zeichnungen der Quellen zeigen ein Laufband und würden „draußen“ widersprechen; die Aktivität erscheint ohnehin nur als Titel der Cardio-Karte, nicht in der Übungshilfe.
+**Draußen gehen und laufen** (Cardio-Aktivitäten `gehen`, `laufen`): bewusst ohne Bild. Die Zeichnungen der Quellen zeigen ein Laufband und würden „draußen“ widersprechen; die Aktivität erscheint ohnehin nur als Titel der Cardio-Karte, nicht in der Anleitung.
 
 | Übung | Bild | Passung |
 |---|---|---|
@@ -198,6 +198,8 @@ Eigene Videos bzw. Piktogramme bleiben eine spätere Stufe.
 ## Cardio-Bilder (Ergänzung 5. 12. 2026)
 
 Wunsch: bei den Cardio-Übungen Icons bzw. Vorschaubilder. Kein eigenes Konzept; entschieden nach Empfehlung (der Nutzer hat offene Fragen an die Empfehlung übergeben).
+
+**Stand seit der ruhigen Einheit (18. 12. 2026):** Das Vorschaubild steht links am Titel jedes Schritts, bei Kraft- und Dehnübungen das Bild der Übung, bei Ausdauer das erste Bild des Geräts (`ActivityThumb`); Antippen öffnet die Anleitung (Name „Anleitung: <Übung>“, vorher „Hilfe zu …“ bzw. „Bild zu …“). Am Vorschaubild in der Einheit, im Katalog und im Picker steht kein Kurz-Nachweis, er steht unter dem großen Bild im Sheet einen Tipp entfernt (von Lukas bestätigt, Protokoll `2026-12-18-ruhige-einheit.md`). Die folgenden Punkte beschreiben den Stand vom 5. 12. 2026; wo sie „Übungshilfe“ oder „Hilfe-Knopf“ sagen, ist heute die Anleitung gemeint.
 
 - **Vorschaubild auf der Timer-Karte:** erstes Bild der Folge des gewählten Geräts, 56 × 56 px rechts neben dem Titel an der Stelle des Hilfe-Knopfs, inline in der Textfarbe auf `--muted` wie in der Übungshilfe. Kopfzeile wird nur um rund 12 px höher, Timer-Ring, Start und Dauer bleiben, wo sie waren (Ebene 1). Kein Gerät gewählt: wie bisher nur der Hilfe-Knopf.
 - **Antippen öffnet die Übungshilfe** mit dem gewählten Gerät vorausgewählt („Gerät im Bild“): großes Bild, Bildfolge und Nachweis. Damit ist der Nachweis einen Tipp vom Bild entfernt (CC BY-SA 4.0, 3(a)(2) „in any reasonable manner“) und es gibt keinen zweiten Knopf für dieselbe Hilfe (keine Dublette). Der Name des Knopfs beginnt wie bisher mit „Hilfe zu <Übung>“ und nennt danach das Bild.

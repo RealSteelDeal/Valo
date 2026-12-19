@@ -146,7 +146,7 @@ test('L-T37: Hinweise mit der Zahl aus dem Plan, Zähltext „Kraft n von m“, 
 	assert.match(hint('kraft'), new RegExp(`^Jede Woche \\d+×${nb}Kraft wie im Plan\\.$`));
 	assert.match(hint('ausdauer'), new RegExp(`^Jede Woche \\d+${nb}min Ausdauer wie im Plan\\.$`));
 	assert.match(hint('anstrengung'), /^Bei \d+ Einheiten im Abschluss die Anstrengung angeben\.$/);
-	assert.match(hint('reserve'), new RegExp(`^Bei \\d+×${nb}Kraft nach jedem Arbeitssatz „Wdh in Reserve\\?“ beantworten\\.$`));
+	assert.match(hint('reserve'), new RegExp(`^Bei \\d+×${nb}Kraft nach jedem Arbeitssatz „Wie viele hättest du noch geschafft\\?“ beantworten\\.$`));
 	assert.equal(hint('neu'), `Eine neue Übung ausprobieren, z.${nb}B. über „Tauschen“.`);
 	for (const t of offers) assert.doesNotMatch(t.hint, /Krafttraining|–/);
 	assert.match(taskProgress('reserve', '2026-12', ctx([]), new Date(2026, 11, 15)).text, /^Kraft \d+ von \d+$/);

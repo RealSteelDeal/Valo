@@ -5,6 +5,7 @@ import { planOn, routineFor, isOptional } from './schedule.js';
 import { countsAsSet } from './sets.js';
 import { summaryParts } from './metrics.js';
 import { weekStart } from './stats.js';
+import { unit, times } from './format.js';
 
 // Startseite: Wochenkalender und Heute-Karte lesen „erledigt“ aus derselben Quelle, den Einträgen aus
 // `buildEntries` (Server + Outbox). Gezählt wird der Kalendertag in der Ortszeit; eine laufende Einheit ist
@@ -167,6 +168,29 @@ export function stripState(d) {
 	const state = s.done ? (d.early ? 'early' : 'done') : 'planned';
 	const also = d.kind && (state !== 'done' || d.kind !== s.kind) ? d.kind : '';
 	return { state, tone: s.kind, also };
+}
+
+/** Name der Wochenleiste (`WeekStrip`) auf Start, im Plan und im Abschluss: eine Leiste, ein Name. */
+export const WEEK_STRIP_LABEL = 'Diese Woche';
+
+/**
+ * Name eines Tags der Wochenleiste (seit 18. 12. 2026 überall gleich; vorher eigene Fassungen auf Start und im Plan).
+ * Beginnt mit dem sichtbaren „Mo 14“ (WCAG 2.5.3). Mit Termin: „Mo 14, Push 17:30 – Montag: Kraft, zählt zum Soll,
+ * erledigt, 1 sonstige Aktivität“ (dazu „Bonus“, „verschoben von Di“, „schon am Di erledigt“, „Ausdauer erledigt“ für
+ * eine Einheit der anderen Art); ohne Termin „Di 1 – Dienstag: Kraft erledigt“ bzw. „Mi 2 – Mittwoch: frei“.
+ * `d` aus `weekDays`, `i` = Index Mo–So.
+ */
+export function dayLabel(d, i) {
+	const wd = DAY_LONG[(i + 1) % 7];
+	const word = (k) => (k === 'kraft' ? 'Kraft' : 'Ausdauer');
+	const { state, also } = stripState(d);
+	const outside = d.outside ? `, ${outsideText(d.outside)}` : '';
+	const head = `${d.label ?? DAYS[i]} ${d.date ?? ''}`.trim(); // ältere Abschluss-Daten ohne label/date
+	if (!d.slot) return `${head} – ${wd}: ${state === 'done' ? `${word(d.kind)} erledigt` : 'frei'}${outside}`;
+	const time = d.slot.entry?.time ? ` ${d.slot.entry.time}` : '';
+	const done = state === 'done' ? ', erledigt' : state === 'early' ? `, schon am ${d.early} erledigt` : '';
+	const moved = d.moved ? `, verschoben von ${d.moved}` : '';
+	return `${head}, ${d.slot.routine?.name || word(d.slot.kind)}${time} – ${wd}: ${word(d.slot.kind)}, ${d.bonus ? 'Bonus' : 'zählt zum Soll'}${moved}${done}${also ? `, ${word(also)} erledigt` : ''}${outside}`;
 }
 
 /**
@@ -342,6 +366,31 @@ export function weekStatus({ week, streak = 0, pausedTo = null, show = true, cal
 	}
 	if (!open) return [{ icon: 'kraft', text: `Kraft-Soll geschafft, noch ${zOpen}\u00a0min Ausdauer` }, serie];
 	return streak ? [{ icon: 'flame', text: `Noch ${open}× Kraft – dann ${weeks(streak + 1)} in Folge` }] : [];
+}
+
+/**
+ * Kopfsatz der Woche im Verlauf (Verschlanken V17 b, N20, G): rein aus Soll und Ist, ohne Ampel, im Wortlaut der
+ * Statuszeile auf Start (`weekStatus`): „Kraft-Soll geschafft, Ausdauer auch.“ · „Kraft-Soll geschafft, noch 20 min
+ * Ausdauer.“ · „Ausdauer-Soll geschafft, noch 1× Kraft.“ · „Noch offen: 1× Kraft und 20 min Ausdauer.“ · ohne Soll
+ * neutral. Minuten gerundet wie Ring, Kacheln und `weekStatus`. „zügig zählt doppelt“ steht seit 18. 12. 2026 nicht im
+ * Satz, sondern hinter dem Info-Knopf an der Ausdauer (Verlauf: „Warum: zügig doppelt“). Liegt hier statt in stats.js,
+ * weil dort keine Erfolgswörter stehen dürfen (achieve.test.js).
+ */
+export function weekSentence(week) {
+	if (!week) return '';
+	const kSoll = week.kraftSoll || 0;
+	const zSoll = week.soll || 0;
+	const kOpen = Math.max(0, kSoll - (week.kraft || 0));
+	const zOpen = Math.max(0, Math.round(zSoll) - Math.round(week.zone2 || 0));
+	const kraft = (n) => times(n, 'Kraft');
+	const min = (n) => `${unit(n, 'min')} Ausdauer`;
+	if (!kSoll && !zSoll) return 'Für diese Woche ist kein Soll geplant.';
+	if (!zSoll) return kOpen ? `Noch offen: ${kraft(kOpen)}.` : 'Kraft-Soll geschafft.';
+	if (!kSoll) return zOpen ? `Noch offen: ${min(zOpen)}.` : 'Ausdauer-Soll geschafft.';
+	if (!kOpen && !zOpen) return 'Kraft-Soll geschafft, Ausdauer auch.';
+	if (!kOpen) return `Kraft-Soll geschafft, noch ${min(zOpen)}.`;
+	if (!zOpen) return `Ausdauer-Soll geschafft, noch ${kraft(kOpen)}.`;
+	return `Noch offen: ${kraft(kOpen)} und ${min(zOpen)}.`;
 }
 
 const NUM = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];

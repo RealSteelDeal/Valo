@@ -13,8 +13,8 @@ backend/pb_migrations/      Datenbankschema + Startdaten (Übungen mit Muster, H
 backend/main.go, push/      PocketBase + Push-Versand (Pausen, Timer, Erinnerungen, Wochenrückblick)
 web/src/lib/                Datenzugriff, Routinen, Wochenplan und Soll, Übungskatalog, Offline-Outbox, laufende Einheit, Push,
                             Sätze je Muskelgruppe, Trainingsprofil, Plan-Check, Tipps mit Quellen, Planvorschlag, Gewichtsschritte
-web/src/routes/             Start (/), Einheit (/einheit), Einheiten bearbeiten und nachtragen (/einheiten), Körper (/koerper), Auswertungen (/auswertung),
-                            Einstellungen (/einstellungen, Trainingsprofil /einstellungen/training), Routinen & Wochenplan (/plan, Editor /plan/routine, Übungen /plan/uebungen)
+web/src/routes/             Start (/), Einheit (/einheit), Einheiten bearbeiten und nachtragen (/einheiten/bearbeiten), Verlauf (/verlauf; alte Pfade /auswertung und /einheiten leiten dorthin), Körper (/koerper),
+                            Einstellungen (/einstellungen, Trainingsprofil /einstellungen/training), Plan mit Wochenplan und Routinen (/plan, Editor /plan/routine, Übungen /plan/uebungen)
 tools/import-artifact.mjs   Import der Daten aus dem claude.ai-Artefakt
 docs/                       Spezifikationen und Trainer-Bericht mit Quellen (anonymisiert, Planungsstand vor der Umsetzung)
 Dockerfile                  baut Frontend und PocketBase in ein Image
@@ -110,20 +110,21 @@ Jeder Lauf schreibt die Xcode-Version des Runners ins Protokoll (`xcodebuild -ve
 
 Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-App). Vor dem Umstieg in der Web-App prüfen, dass nichts mehr auf den Upload wartet. TestFlight-Builds laufen 90 Tage; jeder Merge auf `main` mit Änderungen unter `web/` liefert einen neuen.
 
-## Stand (9. 12. 2026)
+## Stand (18. 12. 2026)
 
 Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog](BACKLOG.md).
 
 - [x] Schema, Startdaten, Docker, PWA-Grundgerüst, Import aus dem alten Artefakt
-- [x] Einheit als Fokus-Ansicht: Schritt für Schritt, Sätze mit Vorwerten, Timer, Supersatz- und Übergangs-Pausen, Fortschritt x/y Sätze, Rückgängig, Haptik, Ton; Offline-Outbox
-- [x] Im Studio: Steigerungs- und Rückstufungshinweis, Bestwert live, Reserve (RIR) je Satz, Aufwärm- und Drop-Sätze, Zeitbudget „Wenig Zeit?“, Scheibenrechner, kleinster Gewichtsschritt, Tauschen mit drei Vorschlägen, Einheit nachtragen, bearbeiten, löschen
+- [x] Einheit als Fokus-Ansicht: Schritt für Schritt, Sätze mit Vorwerten und Sollwerten je Satz, Timer, Supersatz- und Übergangs-Pausen, Fortschritt als Balken, Rückgängig, Haptik, Ton; Offline-Outbox
+- [x] Ruhige Einheit (18. 12. 2026): Kopf nur mit Zeit und ✕, Fuß nur mit Symbolen, Bild an jeder Übung, Supersatz als Reiter, Hinweiszeile „Letztes Mal Satz n: …“, Seltenes im Menü ⋯; Übungsseite mit den Reitern Anleitung · Verlauf · Bestwerte überall gleich; Countdown am Ausdauer-Timer mit Hinweisen ab 5 min; Verlauf mit „Deine Zahlen“ (Monat im Vergleich)
+- [x] Im Studio: Steigerungs- und Rückstufungshinweis, Bestwert live, Reserve (RIR) je Satz, Aufwärm- und Drop-Sätze, Zeitbudget „Wenig Zeit?“, Scheibenrechner und kleinster Gewichtsschritt (Sheet „Gewicht“), Tauschen mit drei Vorschlägen, Einheit nachtragen, bearbeiten, löschen
 - [x] Routinen frei aus Blöcken (Cardio, Übungen mit Supersätzen, Checkliste, Dehnen), Wochenplan mit „Bonus“, Wochen-Soll aus dem Plan; Tab „Plan“
 - [x] Woche umplanen: ausgefallener Krafttag mit Vorschlag nur für diese Woche, auf Wunsch als Mitteilung am Morgen danach
 - [x] Übungskatalog mit 132 Übungen (Studio und zuhause), Ausrüstung, Gerätefilter, eigene Übungen, Übungsbilder mit Nachweis, Piktogramme der Cardio-Geräte
 - [x] Trainer: Trainingsprofil mit Einschränkungen („Meiden“, „mit Behandlungsteam klären“), Sätze je Muskelgruppe, Plan-Check, Tipps mit Quellen, Planvorschlag, Plan aktualisieren, Ziele als Stellschrauben, „Was fällt schwer?“
 - [x] Onboarding für neue Konten mit Plan-Vorschlag
 - [x] Kraft und Ausdauer als ein Topf (alle Cardio-Minuten und sonstige Aktivitäten gegen das Soll, zügige Minuten nach der WHO doppelt)
-- [x] Cardio-Werte je Gerät (Distanz, U/min, Stufe, Steigung, Schritte) mit Vorschlag „Zuletzt …“, Verlauf „Ausdauer“ mit Bestwerten je Gerät
+- [x] Cardio-Werte je Gerät (zwei Hauptwerte und drei weitere aus Stufe, U/min, Schritte/min, Steigung, km/h, Watt, Distanz, Schritte, kcal laut Gerät, Höhenmeter, Stockwerke; dazu Ø Puls) mit Vorschlag „Zuletzt am … · Übernehmen“, Verlauf „Ausdauer“ mit Bestwerten je Gerät
 - [x] Melden: Sprechblase auf jeder Seite für Bug oder Idee mit Text und optionalem Bild; liegt nur am eigenen Server
 - [x] Startseite: Heute bzw. „Als Nächstes“, Woche mit Ringen und Serie, Schnellzugriff; Verlauf mit Serienpfad, Kennzahlen, Übungen, Schulter, Einheiten; CSV- und JSON-Export
 - [x] Erfolge: Serie pausieren, Meilensteine, „Woche geschafft“, Bestwerte in Gold, „Dein Jahr“; abschaltbar
@@ -131,7 +132,7 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Mitteilungen: Web Push bzw. lokal in der iPhone-App (Pause, Timer, Erinnerung, Upload, Wochenrückblick, Woche umplanen)
 - [x] Puls: Brustgurt in der iPhone-App, Import aus Apple Health per Kurzbefehl (Web-App, am iPhone noch nicht getestet); Einheiten als Workout in Apple Health
 - [x] Kennzahlen: Anstrengung, Trainingslast, aktive kcal als Bereich (Compendium 2024), Grundumsatz (FAO)
-- [x] Konten und Datenschutz: Einladungs- und Reset-Codes (Einladen noch gesperrt), Einwilligungen, Datenschutzseite (Entwurf), Export, Konto löschen, Ende-zu-Ende-Verschlüsselung der Gesundheitsangaben und Fotos
+- [x] Konten und Datenschutz: Einladungs- und Reset-Codes (Einladen und Registrieren frei, seit die Betreiberangaben gesetzt sind), Einwilligungen, Datenschutzseite (Entwurf), Export, Konto löschen, Ende-zu-Ende-Verschlüsselung der Gesundheitsangaben und Fotos
 - [x] Name Valo, Logo, drei Themes hell und dunkel, eigene Farben, Animationen, Desktop-Fassungen; Fotos von Menschen beim Training (Unsplash), wo genug Platz ist
 - [x] Tests (Unit, Go, Playwright), automatisches Ausrollen; iPhone-App mit TestFlight-Upload ohne Mac
 - [x] Betreiberangaben und geprüfte Datenschutzerklärung (11. 12. 2026); die Registrierung für Freunde (F8) ist damit frei. Offen: `TL_HOST_BACKUP_DAYS`

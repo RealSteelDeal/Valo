@@ -9,7 +9,7 @@
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox, readUploaded } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, knownEntries, buildActivities, shoulderSeries, weekSummary, weekSentence, loadAverage, whoNote, weekStart, streakFor } from '$lib/stats';
+	import { loadStatsData, knownEntries, buildActivities, shoulderSeries, weekSummary, loadAverage, whoNote, weekStart, streakFor } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues, profileField } from '$lib/profile';
@@ -26,7 +26,7 @@
 	import MonthSheet from '$lib/MonthSheet.svelte';
 	import { monthRow, offerTasks, chooseTask, planDaysOf } from '$lib/monthTask';
 	import { milestoneState, milestoneSummary, freshOf, milestoneName, restText, remaining, syncCelebrated, markCelebrated, MILESTONE_IDS } from '$lib/milestones';
-	import { weekRings } from '$lib/today';
+	import { weekRings, weekSentence } from '$lib/today';
 	import WeekRings from '$lib/WeekRings.svelte';
 	import MonthStatsCard from '$lib/MonthStatsCard.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';

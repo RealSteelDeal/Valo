@@ -18,7 +18,7 @@
 	const keep = holder();
 	const b = $derived(keep(open ? block : null));
 	const err = (f) => errs[`blocks.${bi}.${f}`] || '';
-	const FIELD = { speed_kmh: ['km/h', 'z. B. 5,5'], incline_pct: ['Steigung %', 'z. B. 8'], watts: ['Watt', 'z. B. 100'] };
+	const FIELD = { speed_kmh: ['km/h', 'z.\u00a0B. 5,5'], incline_pct: ['Steigung %', 'z.\u00a0B. 8'], watts: ['Watt', 'z.\u00a0B. 100'] };
 
 	function set(patch) {
 		const next = { ...b, ...patch };

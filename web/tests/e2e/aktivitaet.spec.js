@@ -345,7 +345,7 @@ const ACTS = [
 test('Startseite: Art-Punkt am Tag, Ausdauer zählt Aktivitäten, ein geplanter Tag bleibt offen', async ({ page }) => {
 	const db = await setup(page, { preset: { activities: structuredClone(ACTS) } });
 	const days = page.locator('ol.days li');
-	await expect(days.nth(0).locator('.dbtn')).toHaveAttribute('aria-label', /Mo 30\..*1 sonstige Aktivität/);
+	await expect(days.nth(0).locator('.dbtn')).toHaveAttribute('aria-label', /^Mo 30[ ,].*1 sonstige Aktivität$/);
 	await expect(days.nth(0).locator('.tl-art-dot')).toBeVisible();
 	await expect(days.nth(0)).toHaveAttribute('data-kind', ''); // geplanter Krafttag gilt nicht als erledigt
 	await expect(days.nth(0).locator('.dl')).toHaveText('Mo 30');
@@ -426,4 +426,26 @@ test('Auswertung: Unterzeile, Tooltip „davon sonstige Aktivitäten“, Tabelle
 	expect(lines[1].endsWith(';14,5;mittel;;;;;;;;')).toBe(true);
 	expect(lines[2]).toContain(';Sonstige Aktivität;Gehen;');
 	expect(csv).not.toContain('Notiz-Probe');
+});
+
+test('Schnellzugriff auf Start: „Aktivität eintragen“ führt zurück zu Start, Hinweis nennt die Minuten bzw. das Warten', async ({ page }) => {
+	const db = await setup(page);
+	await page.evaluate(() => localStorage.setItem('tl-quick', JSON.stringify({ v: 1, items: ['kg', 'activity'] })));
+	await page.goto('/');
+	const row = page.getByTestId('quick-activity');
+	await expect(row).toHaveAttribute('href', '/koerper/aktivitaet?neu&von=start');
+	await row.click();
+	await types(page).getByRole('radio', { name: 'Radfahren' }).click();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page).toHaveURL(/\/$/); // Parameter sind wieder weg
+	await expect(page.getByText(/^Aktivität gespeichert, 30\sMinuten zählen zum Soll\.$/)).toBeVisible();
+	expect(db.activities).toHaveLength(1);
+	// ohne Netz: gespeichert, wartet aufs Hochladen
+	await page.getByTestId('quick-activity').click();
+	await types(page).getByRole('radio', { name: 'Gehen' }).click();
+	await page.context().setOffline(true);
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(page.getByText('Aktivität gespeichert, wird hochgeladen, sobald Netz da ist.')).toBeVisible();
+	await page.context().setOffline(false);
 });

@@ -1,6 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { COUNTDOWN, BLOCK, SESSION, PULS, fill, pick, seeded, countdownHint, blockLine, sessionLage, sessionVoice } from '../../src/lib/voice.js';
+import { COUNTDOWN, BLOCK, SESSION, PULS, fill, pick, seeded, spoken, countdownHint, blockLine, sessionLage, sessionVoice } from '../../src/lib/voice.js';
+import { readFileSync } from 'node:fs';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
@@ -42,7 +43,7 @@ test('Platzhalter: fehlt ein Wert, gibt es den Satz nicht', () => {
 	const h = countdownHint('half', { sid: 'a', n: 15, m: 15, t: 30 });
 	assert.ok(!h.sub.includes('{') && !h.sub.includes('km'), 'ohne Tempo die Fassung ohne Werte');
 	const k = countdownHint('half', { sid: 'a', n: 15, m: 15, t: 30, km: 2.5 });
-	assert.match(k.sub, /Etwa 2,5\u00a0km in 15 Minuten/);
+	assert.match(k.sub, /Etwa 2,5\u00a0km in 15\u00a0Minuten/);
 });
 
 test('gleiche Wahl für gleiche Einheit, keine Wiederholung in der Einheit, nächste Einheit beginnt anders', () => {
@@ -95,4 +96,25 @@ test('Gegenprüfung: kein „1 Sätze“, „alles“ nur ohne Weggelassenes, Wd
 		const r = sessionVoice('record', `w${i}`, { x: 'Rudern', kg: '40', w: 12 });
 		assert.ok(!r.line.includes('mehr als je zuvor'), r.line);
 	}
+});
+
+test('Prüfung 18. 12. 2026 (T4): Zahl und Einheit mit geschütztem Leerzeichen in der Anzeige, normale Leerzeichen in Ansage und Mitteilung', () => {
+	const UNIT = /(\{\w+\}|\d) (Minuten?|Sätze|Übungen|Tagen?|Dehnungen|Wiederholungen|km|kg)\b/;
+	for (const t of all) assert.doesNotMatch(t, UNIT, `geschütztes Leerzeichen: ${t}`);
+	assert.equal(spoken('Noch 12\u00a0Minuten.'), 'Noch 12 Minuten.');
+	assert.equal(spoken(null), null);
+	for (const spot of Object.keys(COUNTDOWN)) for (let i = 0; i < 8; i++) {
+		const h = countdownHint(spot, { sid: `nb${i}`, i, n: 12, m: 18, t: 30, km: 2.5 });
+		for (const k of ['plain', 'plainSub', 'plainTitle']) assert.ok(!h[k].includes('\u00a0'), `${spot} ${k}: ${h[k]}`);
+		assert.equal(spoken(h.title), h.plainTitle);
+	}
+	const half = countdownHint('half', { sid: 'nb', n: 15, m: 15, t: 30, km: 2.5 });
+	assert.match(half.sub, /in 15\u00a0Minuten/);
+	assert.match(blockLine('kraft', 'nb', { n: 12, k: 4 }) || '', /\S/);
+	// Ansage (say) bekommt nur plain, die Mitteilung nur plainTitle und plainSub
+	const page = readFileSync(new URL('../../src/routes/einheit/+page.svelte', import.meta.url), 'utf8');
+	assert.match(page, /\{ title: h\.plainTitle, body: h\.plainSub, url: '\/einheit' \}/);
+	assert.match(page, /say\(h\.plain\)/);
+	assert.match(page, /ended\(end, done\?\.plain \|\| timerSpeech\(it\)\)/);
+	assert.doesNotMatch(page, /say\(h\.(title|sub)\)|schedulePush\([^\n]*(body: h\.sub\b|title: h\.title\b)/);
 });

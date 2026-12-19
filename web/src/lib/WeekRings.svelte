@@ -1,6 +1,7 @@
 <script>
-	// Ringe der Karte „Diese Woche“ (Start, Variante C): außen Kraft in --primary, innen Ausdauer in --info, in der Mitte
-	// Flamme und Serie. Zeichnen sich einmal beim Öffnen über stroke-dashoffset (900 ms, innen 150 ms später); reduziert
+	// Ringe der Karte „Diese Woche“ (Start, Variante C): außen Kraft in --primary, innen Ausdauer in --info; die Mitte
+	// (Flamme und Serie) nur mit `show` – seit 18. 12. 2026 nutzt keine Stelle sie, die Serie steht als Zeile daneben.
+	// Zeichnen sich einmal beim Öffnen über stroke-dashoffset (900 ms, innen 150 ms später); reduziert
 	// stehen sie sofort. Rein darstellend (aria-hidden): Werte und Satz stehen als Text daneben.
 	import { onMount } from 'svelte';
 	import Flame from '@lucide/svelte/icons/flame';

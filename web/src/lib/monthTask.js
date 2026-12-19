@@ -9,13 +9,14 @@ import { isWork } from './sets.js';
 import { dayKey } from './phase.js';
 import { validMonth, MONTH_TASK_IDS } from './progressField.js';
 import { isOptional } from './schedule.js';
+import { RIR_ASK } from './cardline.js';
 
 // Hinweise mit der Zahl aus dem Wochenplan des Monats (L-T37 mit L-V25): ohne Plan-Zahlen die allgemeine Fassung.
 export const MONTH_TASKS = [
 	{ id: 'kraft', title: 'Jede Woche das Kraft-Soll', hint: 'Jede Woche das Kraft-Soll wie im Plan.' },
 	{ id: 'ausdauer', title: 'Jede Woche das Ausdauer-Soll', hint: 'Jede Woche das Ausdauer-Soll wie im Plan.' },
 	{ id: 'anstrengung', title: 'Bei jeder Einheit die Anstrengung eintragen', hint: 'Bei jeder Einheit im Abschluss die Anstrengung angeben.' },
-	{ id: 'reserve', title: 'Bei jedem Arbeitssatz die Reserve notieren', hint: 'Nach jedem Arbeitssatz „Wdh in Reserve?“ beantworten.' },
+	{ id: 'reserve', title: 'Bei jedem Arbeitssatz die Reserve notieren', hint: `Nach jedem Arbeitssatz „${RIR_ASK}“ beantworten.` },
 	{ id: 'neu', title: 'Eine neue Übung ausprobieren', hint: 'Eine neue Übung ausprobieren, z.\u00a0B. über „Tauschen“.' }
 ];
 const NB = '\u00a0';
@@ -41,7 +42,7 @@ export function taskHint(id, n = {}) {
 	if (id === 'kraft' && n.kraft > 0) return `Jede Woche ${n.kraft}×${NB}Kraft wie im Plan.`;
 	if (id === 'ausdauer' && n.ausdauer > 0) return `Jede Woche ${n.ausdauer}${NB}min Ausdauer wie im Plan.`;
 	if (id === 'anstrengung' && n.einheiten > 0) return `Bei ${n.einheiten} Einheiten im Abschluss die Anstrengung angeben.`;
-	if (id === 'reserve' && n.kraftTotal > 0) return `Bei ${n.kraftTotal}×${NB}Kraft nach jedem Arbeitssatz „Wdh in Reserve?“ beantworten.`;
+	if (id === 'reserve' && n.kraftTotal > 0) return `Bei ${n.kraftTotal}×${NB}Kraft nach jedem Arbeitssatz „${RIR_ASK}“ beantworten.`;
 	return taskOf(id)?.hint || '';
 }
 export const TASK_IDS = MONTH_TASK_IDS;

@@ -26,7 +26,7 @@
 	 * Ausdauer-Teil (ruhige Karte 18. 12. 2026, von der Karte hierher): ondone/doneOn „Ohne Timer erledigt“, onaddsec
 	 * „Weiteres Gerät“, onswitchdev „Gerät wechseln“, onrmsec „Entfernen“
 	 * blockHint: Hinweis des Blocks („Kraft: …“), seit die Zeile „Kraft · 7 min“ über der Karte fehlt (Skizze komplett-05)
- * blockSkip/onskipblock: den ganzen Block heute weglassen bzw. nach dem ersten Haken den Rest (Lukas 18. 12. 2026: von der Karte hierher)
+	 * blockSkip/onskipblock: den ganzen Block heute weglassen bzw. nach dem ersten Haken den Rest (Lukas 18. 12. 2026: von der Karte hierher)
 	 */
 	let { open = false, view = null, gear = false, plates = '', onplates, pairName = '', paired = false, canDrop = false, prepWarn = '', plusWhy = '', onplus, onswap, ondone, doneOn = false, onaddsec, onswitchdev, onrmsec, onhelp, onhistory, ongear, onpair, onunpair, ondrop, blockSkip = null, onskipblock, onremove, blockHint = '', onclose } = $props();
 	const sets = $derived(view?.type === 'sets');
@@ -49,7 +49,7 @@
 		<div class="morelist">
 			<button class="secondary" aria-label="Anleitung: {view.name}" onclick={() => onhelp()}><Info aria-hidden="true" /><span>Anleitung</span>{#if sets}<small>Bilder, Technik</small>{/if}</button>
 			{#if sets}
-				<button class="secondary" aria-label="Verlauf und Notiz zu {view.name}" onclick={() => onhistory('')}><NotebookPen aria-hidden="true" />Verlauf und Notiz</button>
+				<button class="secondary" aria-label="Verlauf und Notiz zu {view.name}" onclick={() => onhistory()}><NotebookPen aria-hidden="true" />Verlauf und Notiz</button>
 			{/if}
 			{#if plates && onplates}
 				<button class="secondary" aria-label="Scheiben: {plates}" onclick={() => onplates()}><Disc aria-hidden="true" /><span>Scheiben</span><small>{plates}</small></button>
@@ -81,10 +81,12 @@
 			{:else if pairName}
 				<button class="secondary sub" onclick={() => onpair()}><Link aria-hidden="true" /><span><b>Mit nächster Übung im Wechsel</b><small>mit {short(pairName)}, nur heute</small></span></button>
 			{/if}
+			<!-- Prüfung 18. 12. 2026 (C1): die Übung und der Block lassen sich getrennt weglassen, wenn beides geht -->
+			{#if canDrop}
+				<button class="secondary" onclick={() => (prepWarn ? (warn = true) : ondrop())}><CircleSlash aria-hidden="true" />Heute weglassen</button>
+			{/if}
 			{#if blockSkip}
 				<button class="secondary" onclick={() => onskipblock(blockSkip)}><CircleSlash aria-hidden="true" />{blockSkip.omit ? 'Rest weglassen' : `${blockSkip.name} heute weglassen`}</button>
-			{:else if canDrop}
-				<button class="secondary" onclick={() => (prepWarn ? (warn = true) : ondrop())}><CircleSlash aria-hidden="true" />Heute weglassen</button>
 			{/if}
 			{#if onremove}
 				<button class="secondary" onclick={() => onremove()}><ListX aria-hidden="true" />Nicht mehr in meinen Routinen</button>

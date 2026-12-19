@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cardLine, nextSet, lastLabel, plusOptions, plusWhy, blockHintParts } from '../../src/lib/cardline.js';
+import { cardLine, nextSet, lastLabel, lastHint, plusOptions, plusWhy, blockHintParts } from '../../src/lib/cardline.js';
 import { exerciseFlag, LEGACY_SHOULDER } from '../../src/lib/coach.js';
 
 // Einheit, Übungskarte (Verschlanken V15 b, Regel N18) und Abschluss (V16 b, N19)
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const page = read('src/routes/einheit/+page.svelte');
 
-test('Hinweiszeile: Vorrang Reserve-Frage → Steigerung/Rückstufung → Tipp → zuletzt', () => {
+test('Hinweiszeile: Vorrang Reserve-Frage → Steigerung/Rückstufung → Tipp → Letztes Mal', () => {
 	const hint = { type: 'up', kg: 22.5 };
 	const tip = { id: 'stagnation' };
 	assert.equal(cardLine({ ask: true, hint, tip }), 'rir');
@@ -57,16 +57,25 @@ test('Nächster Satz in Supersatz-Reihenfolge: nach „Beinpresse · Satz 1“ k
 	assert.deepEqual(nextSet([{ id: 'a', sets: 1 }, { id: 'b', sets: 3 }], n({ a: 1, b: 1 })), { id: 'b', index: 1 });
 });
 
-test('„zuletzt …“ und was das Sheet dahinter sonst noch hat', () => {
-	assert.equal(lastLabel({ last: '20 kg × 12' }), 'zuletzt 20 kg × 12');
-	assert.equal(lastLabel({ tracking: 'weight_reps', plates: true }), 'Notiz und Scheiben');
-	assert.equal(lastLabel({ tracking: 'weight_reps' }), 'Notiz und Gewichtsschritt');
-	assert.equal(lastLabel({ tracking: 'assisted' }), 'Notiz und Gewichtsschritt');
-	assert.equal(lastLabel({ tracking: 'weight_reps', reps: '12-15' }), 'Erstes Mal: Gewicht für 12–15\u00a0Wdh wählen');
-	assert.equal(lastLabel({ tracking: 'assisted', reps: 10 }), 'Erstes Mal: Gegengewicht für 10\u00a0Wdh wählen');
-	assert.equal(lastLabel({ last: '20 kg × 12', reps: '12-15' }), 'zuletzt 20 kg × 12');
-	assert.equal(lastLabel({ tracking: 'bodyweight' }), 'Notiz zur Übung');
+test('Hinweis unter den Kacheln: „Letztes Mal Satz n“, sonst der letzte Satz; ohne Verlauf „Erstes Mal …“ bzw. „Notiz zur Übung“', () => {
+	const format = (x) => `${x.kg} kg × ${x.reps}`;
+	const sets = [{ kg: 30, reps: 10 }, { kg: 32.5, reps: 8 }];
+	assert.deepEqual(lastHint({ sets, index: 0, format }), { lead: 'Letztes Mal Satz 1:', value: '30 kg × 10' });
+	assert.deepEqual(lastHint({ sets, index: 1, format }), { lead: 'Letztes Mal Satz 2:', value: '32.5 kg × 8' });
+	// heute ein Satz mehr als letztes Mal: nur der letzte Satz, nicht die ganze Reihe (Prüfung 18. 12. 2026, E4)
+	assert.deepEqual(lastHint({ sets, index: 2, format }), { lead: 'Letztes Mal:', value: '32.5 kg × 8' });
+	assert.equal(lastHint({ sets: [], index: 0, format }), null);
+	assert.equal(lastHint(), null);
+	// ohne Verlauf: Einstiegshilfe mit ausgeschriebenem Wort (E13), sonst nur die Notiz (Scheiben und Schritt im Menü ⋯)
+	assert.equal(lastLabel({ tracking: 'weight_reps', reps: '12-15' }), 'Erstes Mal: Gewicht für 12–15\u00a0Wiederholungen wählen');
+	assert.equal(lastLabel({ tracking: 'assisted', reps: 10 }), 'Erstes Mal: Gegengewicht für 10\u00a0Wiederholungen wählen');
+	assert.equal(lastLabel({ tracking: 'weight_reps' }), 'Notiz zur Übung');
+	assert.equal(lastLabel({ tracking: 'assisted' }), 'Notiz zur Übung');
+	assert.equal(lastLabel({ tracking: 'bodyweight', reps: 12 }), 'Notiz zur Übung');
 	assert.equal(lastLabel({ tracking: 'time' }), 'Notiz zur Übung');
+	assert.doesNotMatch(read('src/lib/cardline.js'), /zuletzt \$\{|Notiz und (Scheiben|Gewichtsschritt)/);
+	assert.match(page, /\{@const ls = lastHint\(\{ sets: \(last\[it\.key\] \|\| \[\]\)\.filter\(isWork\)/);
+	assert.match(page, /lastLabel\(\{ tracking: it\.tracking, reps: it\.reps \}\)/);
 });
 
 test('„+“ am Satzraster: Aufwärmsätze vor dem ersten Satz ab 20 kg, Drop-Satz ab dem ersten Satz', () => {
@@ -133,7 +142,14 @@ test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Dr
 	assert.doesNotMatch(page, /aria-label="Aufwärm-\/Drop-Satz zu/);
 	assert.match(page, /<RirPicker compact reveal/);
 	assert.match(page, /\.it \.st, \.it \.fld \{ min-height: 0; height: 56px; \}/);
-	assert.match(page, /<span class="unit" aria-hidden="true">\{UNIT\.sec\}<\/span>/);
+	// Zeitübung wie die Kraftkarte (Prüfung 18. 12. 2026, E2): Beschriftung unter dem Feld, keine Einheit im Feld
+	assert.doesNotMatch(page, /<span class="unit"|class="addkg"|\bUNIT\b/);
+	assert.match(page, /<p class="cap" aria-hidden="true">Sekunden<\/p>/);
+	assert.match(page, /<p class="cap" id="ll-\{it\.id\}">\{dropLabel\(exByKey\[it\.key\] \?\? it, it\.tracking\)\}<\/p>/);
+	assert.match(page, /<div class="addrow timerow">\s*<button class="addset watch"/);
+	// Sheet „Satz n ändern“ wie die Karte (E3): Gewicht mit Bezug, Beschriftung unter dem Feld
+	assert.match(page, /<p class="cap" id="edit-kg-cap">\{dropLabel\(exByKey\[editView\.it\.key\] \?\? editView\.it, t\)\}<\/p>/);
+	assert.doesNotMatch(page, /class="stepper"|class="lbl"/);
 	// die Reserve-Frage liegt in der Hinweiszeile unter den Kacheln (Skizze komplett-05/06)
 	// Reserve-Frage im Pausen-Panel (Umkehrfläche --ink): Text und Knöpfe in --bg, sonst unlesbar (Vergleich mit der Skizze 18. 12. 2026)
 	assert.match(page, /\.rrir :global\(\.rt\) \{ color: var\(--bg\);/);
@@ -216,4 +232,44 @@ test('blockHintParts ohne Lookbehind wie vorher; kein Lookbehind in web/src', as
 	walk(root);
 	const hits = files.filter((f) => /\(\?<[=!]/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(root.length));
 	assert.deepEqual(hits, [], 'Lookbehind in web/src');
+});
+
+test('Prüfung ruhige Einheit 18. 12.: Danach im Supersatz, Anleitung am Bild, eine Zeile „Gleich“, nicht gemacht, Weglassen, Aufräumen', () => {
+	const more = read('src/routes/einheit/MoreSheet.svelte');
+	// E5: keine eigene Zeile „Danach gleich …“, sondern die Zeile „Danach“ mit Buchstabe des Reiters; Tipp wechselt den Reiter
+	assert.doesNotMatch(page, /grpnext|nextInGroup/);
+	assert.match(page, /const grpThen = \$derived\.by\(/);
+	assert.match(page, /if \(restDue\(live, solo, logged,/);
+	assert.match(page, /<button class="then" onclick=\{\(\) => \(grpView\[cur\.id\] = grpThen\.it\.id\)\}>/);
+	assert.match(page, /\{grpThen\.letter\}\{' '\}\{shortName\(grpThen\.it\.name\)\} \(gleich, ohne Pause\)<\/b>/);
+	assert.match(page, /\{#if grpThen\}[^]*?\{:else if thenIdx >= 0/);
+	// E11: das Bild am Namen heißt wie der Eintrag im Menü ⋯
+	assert.doesNotMatch(page, /help="(Bild|Hilfe) zu/);
+	assert.equal(page.match(/help="Anleitung: \{(solo|it)\.name\}"/g).length, 3);
+	// E6: eine Reserve-Frage überall
+	assert.doesNotMatch(page, /Wdh in Reserve\?/);
+	assert.equal(page.match(/title="Satz \{[^}]+\}: \{RIR_ASK\}"/g).length, 3);
+	assert.match(read('src/lib/SetDetailSheet.svelte'), /<RirPicker title=\{RIR_ASK\}/);
+	// E14: eine Zeile „Gleich: …“ im Pausen-Panel, im Lauf und im Vorlauf
+	assert.match(page, /\{#if restNextName\}<p class="rnext" class:sr-only=\{restNextShown\}>Gleich: <b>\{restNextName\}<\/b><\/p>\{\/if\}/);
+	assert.doesNotMatch(page, /<p class="rnext">Weiter mit/);
+	// G1: weggelassene Haken auf Karte, Übersicht und im Abschluss mit demselben Wort
+	assert.doesNotMatch(page.replace(/\/\/[^\n]*|<!--[^]*?-->/g, ''), />nicht gemacht<|} nicht gemacht`|: nicht gemacht</);
+	assert.ok(page.match(/WORD_NOT_DONE/g).length >= 5);
+	// C1: Übung und Block lassen sich beide weglassen, wenn beides geht
+	assert.doesNotMatch(more, /\{:else if canDrop\}/);
+	assert.ok(more.indexOf('{#if canDrop}') < more.indexOf('{#if blockSkip}'));
+	// C7: Verlauf ohne zweites Argument, ein Warntext für Übung, Menü und Block
+	assert.match(more, /onclick=\{\(\) => onhistory\(\)\}/);
+	assert.match(page, /onhistory=\{\(\) => openHistory\(moreView\)\}/);
+	assert.equal(page.match(/fällt heute weg/g).length, 1);
+	assert.match(page, /text=\{prepWarnText\(sb\.name\)\}/);
+	assert.match(page, /prepWarnText\(prepNameOf\(moreView\)\)/);
+	// C3: kein toter Code und keine toten Regeln mehr
+	assert.doesNotMatch(page, /dh\.hint|\{@const dh /);
+	assert.doesNotMatch(page, /^\t\.(badge|tap|danger|block|addkg|unit|stepper|lbl|grpnext) \{/m);
+	assert.doesNotMatch(page, /header\.bar \.sub|\.endhead/);
+	// „z. B.“ mit geschütztem Leerzeichen, Haltezeit mit geschütztem Leerzeichen
+	assert.match(page, /placeholder="z\.&nbsp;B\. /);
+	assert.match(page, /\$\{it\.hold\}\\u00a0s halten/);
 });

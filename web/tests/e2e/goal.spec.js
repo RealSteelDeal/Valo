@@ -47,6 +47,6 @@ test('Startseite: genau die heute geplante Routine ist markiert, Wochentage trag
 	await expect(marked).toHaveCount(1);
 	await expect(marked).toContainText('Mittwoch · Ausdauer');
 	// Seit dem Tag-Sheet (B2, L-S01) trägt der Knopf des Tages den Plan im Namen (kein title am Tag mehr)
-	await expect(page.locator('.days li.today .dbtn')).toHaveAttribute('aria-label', /geplant Mittwoch · Ausdauer, 07:30$/);
-	await expect(page.locator('.days li .dbtn[aria-label*="geplant"]')).toHaveCount(1);
+	await expect(page.locator('.days li.today .dbtn')).toHaveAttribute('aria-label', /^[A-Z][a-z] \d{1,2}, Mittwoch · Ausdauer 07:30 – [A-Z][a-z]+: Ausdauer, (zählt zum Soll|Bonus)$/);
+	await expect(page.locator('.days li .dbtn[aria-label*="07:30"]')).toHaveCount(1);
 });

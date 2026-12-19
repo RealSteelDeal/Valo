@@ -2,7 +2,7 @@
 
 > Festlegung des Nutzers (Lukas, 18. 12. 2026): Valo zeigt Stockfotos von echten Menschen (Frauen und Männern) beim Training, damit die App lebendiger wirkt, **überall dort, wo genug Platz ist**. Das ergänzt die Bildsprache aus Signalorange, Versalschrift und Strichzeichnungen; es ersetzt keine Übungsbilder. Maßgeblich sind Code und `CLAUDE.md`. Protokoll: [`docs/protokoll/2026-12-18-stockfotos.md`](../protokoll/2026-12-18-stockfotos.md).
 
-**Revision:** Das Designkonzept (`design.md` 3.2) hielt bis dahin „keine Fotos“ fest, die Energie sollte allein aus Schrift, Farbe und Form kommen. Lukas hat das am 18. 12. 2026 geändert (Grund: die App wirkte ihm zu leblos). Die Regel „Übungsbilder nur als Strichzeichnung, keine Fotos oder Videos realer Personen“ (`medien.md`, `CLAUDE.md`) bleibt für die **Übungshilfe** bestehen: Dort zeigt ein Bild die Ausführung, und dafür sind geprüfte Zeichnungen besser als Fotos.
+**Revision:** Das Designkonzept (`design.md` 3.2) hielt bis dahin „keine Fotos“ fest, die Energie sollte allein aus Schrift, Farbe und Form kommen. Lukas hat das am 18. 12. 2026 geändert (Grund: die App wirkte ihm zu leblos). Die Regel „Übungsbilder nur als Strichzeichnung, keine Fotos oder Videos realer Personen“ (`medien.md`, `CLAUDE.md`) bleibt für die **Anleitung** (Übungsseite, bis 18. 12. 2026 „Übungshilfe“) bestehen: Dort zeigt ein Bild die Ausführung, und dafür sind geprüfte Zeichnungen besser als Fotos.
 
 ## Grundsatz
 

@@ -1,4 +1,4 @@
-// Zeile „Zuletzt … · Bestwert …“ zu einer Übung (L-N01, Paket C3) für die Liste Verlauf ▸ Übungen und das
+// Zeile „Letztes Mal: … · Bestwert …“ zu einer Übung (L-N01, Paket C3) für die Liste Verlauf ▸ Übungen und das
 // Sheet einer Übungszeile im Routinen-Editor (ItemSheet). Daten aus dem Auswertungs-Cache plus Outbox
 // (knownEntries), also auch ohne Netz. Nur Arbeitssätze; auffällige Sätze ohne „Stimmt“ (unsure) zählen nicht.
 
@@ -43,10 +43,10 @@ export function exerciseLast(entries = [], key, tracking = 'weight_reps') {
 	return { last, best };
 }
 
-/** Text der Zeile: „Zuletzt: 40 kg × 10 am 12.12. · Bestwert 45 kg × 8“ bzw. „Noch nicht gemacht.“ */
+/** Text der Zeile: „Letztes Mal: 40 kg × 10 am 12.12. · Bestwert 45 kg × 8“ bzw. „Noch nicht gemacht.“ */
 export function lastLineText(info) {
 	if (!info) return 'Noch nicht gemacht.';
-	return `Zuletzt: ${info.last.text} am ${dm(info.last.date)}${info.best ? ` · Bestwert ${info.best.text}` : ''}`;
+	return `Letztes Mal: ${info.last.text} am ${dm(info.last.date)}${info.best ? ` · Bestwert ${info.best.text}` : ''}`;
 }
 
 /** Ziel von „Dein Verlauf ›“: Tab „Übung“ im Verlauf mit vorgewählter Übung. */

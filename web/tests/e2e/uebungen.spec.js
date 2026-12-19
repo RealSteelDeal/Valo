@@ -86,8 +86,8 @@ test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung 
 	await expect(rows.filter({ hasText: 'Beinpresse' })).toHaveCount(0);
 	await expect(rows.filter({ hasText: 'Bizeps' })).toHaveCount(0);
 
-	// Details im selben Sheet, dann übernehmen: Erfassung wechselt auf Zeit
-	await rows.filter({ hasText: 'Unterarmstütz (Plank)' }).getByRole('button', { name: /Details zu/ }).click();
+	// Anleitung im selben Sheet, dann übernehmen: Erfassung wechselt auf Zeit
+	await rows.filter({ hasText: 'Unterarmstütz (Plank)' }).getByRole('button', { name: /^Anleitung: / }).click();
 	await expect(sheet).toContainText('Erfassung: Zeit');
 	// Hauptaktion fest unten: ohne Scrollen sichtbar, obwohl Bild und Hilfetext höher sind als das Sheet
 	await expect(sheet.locator('.stage').locator(SHOWN)).toBeVisible();

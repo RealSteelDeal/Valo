@@ -2,7 +2,6 @@ import { pb } from './pb.js';
 import { csvCell } from './csv.js';
 import { activityLabel } from './cardio.js';
 import { hiddenIds } from './deleteHidden.js';
-import { unit, times } from './format.js';
 import { sessionLoad } from './metrics.js';
 import { planTemplates, fromLegacy } from './data.js';
 import { isWork, countsToVolume, normalizeSet, rirLabel } from './sets.js';
@@ -384,29 +383,6 @@ export function weekMet(w) {
 	const zSoll = Number(w.soll) || 0;
 	if (kSoll <= 0 && zSoll <= 0) return false;
 	return (Number(w.kraft) || 0) >= kSoll && Math.round(Number(w.zone2) || 0) >= Math.round(zSoll); // gerundet wie die Anzeige
-}
-
-/**
- * Kopfsatz der Auswertung (Verschlanken V17 b, N20, G): rein aus Soll und Ist der Woche, ohne Lob und ohne Ampel.
- * „Kraft-Soll erreicht, Ausdauer auch.“ · „Kraft-Soll erreicht, Ausdauer noch 20 min offen.“ ·
- * „Ausdauer-Soll erreicht, noch 1× Kraft offen.“ · „Noch offen: 1× Kraft und 20 min Ausdauer.“ · ohne Soll neutral.
- */
-export function weekSentence(week) {
-	if (!week) return '';
-	const kSoll = week.kraftSoll || 0;
-	const zSoll = week.soll || 0;
-	const kOpen = Math.max(0, kSoll - (week.kraft || 0));
-	const zOpen = Math.max(0, Math.ceil(zSoll - (week.zone2 || 0)));
-	const days = (n) => times(n, 'Kraft');
-	// Zuschlag in der Woche (brisk.js): offene Minuten sind gezählte Minuten, der Zusatz sagt warum es schneller geht
-	const z = (n) => `${unit(n, 'min')} Ausdauer${week.extra > 0 ? ' (zügig zählt doppelt)' : ''}`;
-	if (!kSoll && !zSoll) return 'Für diese Woche ist kein Soll geplant.';
-	if (!zSoll) return kOpen ? `Noch offen: ${days(kOpen)}.` : 'Kraft-Soll erreicht.';
-	if (!kSoll) return zOpen ? `Noch offen: ${z(zOpen)}.` : 'Ausdauer-Soll erreicht.';
-	if (!kOpen && !zOpen) return 'Kraft-Soll erreicht, Ausdauer auch.';
-	if (!kOpen) return `Kraft-Soll erreicht, Ausdauer noch ${unit(zOpen, 'min')} offen${week.extra > 0 ? ' (zügig zählt doppelt)' : ''}.`;
-	if (!zOpen) return `Ausdauer-Soll erreicht, noch ${days(kOpen)} offen.`;
-	return `Noch offen: ${days(kOpen)} und ${z(zOpen)}.`;
 }
 
 /**

@@ -142,7 +142,7 @@ test('L-E27: Halte-Timer je Seite, Haken danach; „Rest weglassen“ lässt Erl
 	assert.equal(left.pct, 1);
 	const page = src('routes/einheit/+page.svelte');
 	assert.match(page, /'Rest weglassen'/);
-	assert.match(page, /nicht gemacht/);
+	assert.match(page, /WORD_NOT_DONE/);
 	assert.match(page, /<HoldTimer /);
 });
 

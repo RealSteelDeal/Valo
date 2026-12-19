@@ -7,7 +7,7 @@ Stand 18. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitz
 1. Diese Datei.
 2. `BACKLOG.md` (offene Arbeit, Nutzerhandlungen, Ideen).
 3. `CHANGELOG.md` (letzte Änderungen, neueste zuerst).
-4. `CLAUDE.md` (seit 13. 12. 2026 nur der Kern, Stand 18. 12. 2026 rund 41 KB); Struktur, Datenmodell, Fachliches und der lange Stack stehen unter `docs/referenz/` und werden gezielt per Suche nach Dateiname oder Begriff gelesen (Tabelle „Referenz – wo steht was“ in `CLAUDE.md`).
+4. `CLAUDE.md` (seit 13. 12. 2026 nur der Kern, Stand 18. 12. 2026 rund 43 KB); Struktur, Datenmodell, Fachliches und der lange Stack stehen unter `docs/referenz/` und werden gezielt per Suche nach Dateiname oder Begriff gelesen (Tabelle „Referenz – wo steht was“ in `CLAUDE.md`).
 5. Zum Paket, an dem gearbeitet wird: das Konzept in `docs/konzepte/` (Index `docs/konzepte/README.md`) und der jüngste Eintrag in `docs/protokoll/`.
 
 ## 2 Stand jetzt
@@ -70,7 +70,7 @@ Reihenfolge und Umfang stehen in `BACKLOG.md` („Geplant“, oben = Vorschlag z
 
 ## 8 Startprompt für eine neue Sitzung
 
-> Projekt Valo (Repo RealSteelDeal/Valo). Lies zuerst `docs/HANDOFF.md`, dann `BACKLOG.md` und `CHANGELOG.md`; `CLAUDE.md` ganz, `docs/referenz/` gezielt per Suche. Arbeite selbständig bis zum Release: Tests, Doku, Protokoll, Changelog/Backlog, PR, CI, Merge (bei mehreren fertigen PRs als Sammel-Release), Live-Prüfung. Offene Fragen und nächste Pakete stehen in `BACKLOG.md`.
+> Projekt Valo (Repo RealSteelDeal/Valo). Lies zuerst `docs/HANDOFF.md`, dann `BACKLOG.md` und `CHANGELOG.md`; `CLAUDE.md` abschnittsweise, `docs/referenz/` gezielt per Suche. Arbeite selbständig bis zum Release: Tests, Doku, Protokoll, Changelog/Backlog, PR, CI, Merge (bei mehreren fertigen PRs als Sammel-Release), Live-Prüfung. Offene Fragen und nächste Pakete stehen in `BACKLOG.md`.
 
 ## 9 Plugin-Empfehlung
 

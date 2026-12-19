@@ -66,7 +66,7 @@
 
 	<section>
 		<SectionTitle icon={Calculator} title="Grundlagen der Rechnungen" />
-		<p>Die Hilfetexte zu den Übungen sind allgemeines Trainingswissen, nicht fachlich geprüft.</p>
+		<p>Die Anleitungen zu den Übungen sind allgemeines Trainingswissen, nicht fachlich geprüft.</p>
 		<!-- L-T56: Quellenliste mit mehreren Absätzen als Disclosure (Ebene 2), nicht als Info-Blase -->
 		<Disclosure summary="Quellen" class="srcs">
 			<ul class="plain">

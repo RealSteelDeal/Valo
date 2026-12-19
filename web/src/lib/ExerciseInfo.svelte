@@ -1,6 +1,6 @@
 <script>
-	// Inhalt der Übungshilfe: Bild (ExerciseMedia), Art, Erfassung, Muskelgruppen und (falls vorhanden) Gerät,
-	// Ausführung, Schulter, Fehler, Alternativen. Genutzt im Hilfe-Sheet und in der Detailansicht des Pickers.
+	// Inhalt der Anleitung zu einer Übung: Bild (ExerciseMedia), Art, Erfassung, Muskelgruppen und (falls vorhanden) Gerät,
+	// Ausführung, Schulter, Fehler, Alternativen. Genutzt im Reiter „Anleitung“ der Übungsseite (ExerciseSheet) und in der Anleitung im Picker.
 	import { KIND_LABELS, trackingLabel, trackingOf, patternOf, patternLabel, stressOf } from './exercises.js';
 	import { muscleLabel } from './muscles.js';
 	import { stressLabel } from './coach.js';
@@ -88,7 +88,7 @@
 		{:else if ex.help?.geraet}
 			<p class="note">Allgemeines Trainingswissen, nicht fachlich geprüft. Im Zweifel mit dem Behandlungsteam klären.</p>
 		{:else}
-			<p class="note">Zu dieser Übung gibt es noch keine ausführliche Hilfe. Mit Netz neu laden, dann kommt sie nach.</p>
+			<p class="note">Zu dieser Übung gibt es noch keine ausführliche Anleitung. Mit Netz neu laden, dann kommt sie nach.</p>
 		{/if}
 	</div>
 {/if}
