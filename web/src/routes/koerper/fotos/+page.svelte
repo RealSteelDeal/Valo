@@ -268,6 +268,13 @@
 	let fullState = $state(''); // '' | 'loading' | 'error'
 	let cancelBtn = $state();
 	let editBox = $state();
+	let actsBox = $state();
+	// Zurück aus „Datum und Ansicht“ bzw. „Foto löschen?“: Fokus auf den Knopf, der den Schritt geöffnet hat
+	async function toView(act) {
+		mode = 'view';
+		await tick();
+		actsBox?.querySelector(`[data-act="${act}"]`)?.focus();
+	}
 	const editDateOk = $derived(validPhotoDate(edit.date, today()));
 
 	async function openDetail(p) {
@@ -680,14 +687,14 @@
 </BottomSheet>
 
 <!-- „Datum und Ansicht“ ist ein Schritt im selben Sheet: zurück über „Zurück“ im Kopf (M-05), kein Fuß-„Abbrechen“ -->
-<BottomSheet open={detailOpen} onclose={closeDetail} onback={mode === 'edit' ? () => (mode = 'view') : undefined} title={mode === 'delete' ? 'Foto löschen?' : mode === 'edit' ? 'Datum und Ansicht' : 'Foto'} class="photosheet">
+<BottomSheet open={detailOpen} onclose={closeDetail} close={mode !== 'delete'} onback={mode === 'edit' ? () => toView('edit') : undefined} title={mode === 'delete' ? 'Foto löschen?' : mode === 'edit' ? 'Datum und Ansicht' : 'Foto'} class="photosheet">
 	{@const p = cur}
 	{#if p}
 		{#if mode === 'delete'}
 			<p>Das Foto vom {shortDate(p.date, today())} wird {p.pending ? 'auf diesem Gerät' : 'am Konto und auf diesem Gerät'} gelöscht. Danach kannst du es noch kurz rückgängig machen.</p>
 			{#if detailErr}<Message kind="error" text={detailErr} />{/if}
 			<button class="danger big" disabled={busy} onclick={remove}>Foto löschen</button>
-			<button class="big" bind:this={cancelBtn} onclick={() => (mode = 'view')}>Abbrechen</button>
+			<button class="big" bind:this={cancelBtn} onclick={() => toView('delete')}>Abbrechen</button>
 		{:else if mode === 'edit'}
 			<div class="editform" bind:this={editBox}>
 			<label class="fld">Datum
@@ -715,11 +722,11 @@
 				<button class="big retry" disabled={busy || offline} onclick={retry}><CloudUpload aria-hidden="true" />Erneut hochladen</button>
 			{/if}
 			{#if detailErr}<Message kind="error" text={detailErr} />{/if}
-			<div class="acts">
+			<div class="acts" bind:this={actsBox}>
 				<!-- nicht mehr lesbar: nur noch Löschen (Datum/Ansicht eines nie wieder sichtbaren Fotos zu ändern hat keinen Zweck) -->
-				<button disabled={fullState === 'unreadable'} onclick={startEdit}><PencilLine aria-hidden="true" />Ändern</button>
+				<button data-act="edit" disabled={fullState === 'unreadable'} onclick={startEdit}><PencilLine aria-hidden="true" />Ändern</button>
 				<button disabled={!fulls[tid(p)]} onclick={saveOne}><Share aria-hidden="true" />Sichern</button>
-				<button class="danger-out" disabled={!p.pending && offline} onclick={askDelete}><Trash aria-hidden="true" />Löschen</button>
+				<button class="danger-out" data-act="delete" disabled={!p.pending && offline} onclick={askDelete}><Trash aria-hidden="true" />Löschen</button>
 			</div>
 			{#if !p.pending && offline}<p class="mute small">Löschen geht nur mit Netz.</p>{/if}
 		{/if}

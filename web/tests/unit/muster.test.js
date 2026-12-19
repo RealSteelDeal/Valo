@@ -141,7 +141,7 @@ test('M-14: kein Knopf beginnt mit „Ja, …“ (außer Antworten auf echte Ja/
 	assert.match(read(join(SRC, 'lib/ConfirmSheet.svelte')), /close=\{false\}/);
 });
 
-test('M-05/G37: Sheet-Kopf mit × „Schließen“, Zurück/Abbrechen links, Rückfrage im selben Sheet', () => {
+test('M-05/G37: Sheet-Kopf mit × „Schließen“, Zurück links, Rückfrage im selben Sheet', () => {
 	const bs = read(join(SRC, 'lib/BottomSheet.svelte'));
 	assert.match(bs, /aria-label="Schließen"/);
 	assert.match(bs, /Änderungen verwerfen\?/);
@@ -160,6 +160,31 @@ test('M-05 (Landkarte 19. 12. 2026): Sheets mit Eingaben haben einen Ausgang (×
 	}
 	// die Rückfrage „Änderungen verwerfen?“ bleibt (dirty)
 	assert.match(read(join(SRC, 'lib/RestrictionSheet.svelte')), /\{dirty\}/);
+	// Gegenprüfung 19. 12. 2026: kein Sheet zeigt „Abbrechen“ neben dem ×. Ein Sheet mit „Abbrechen“ im Inhalt (Rückfrage
+	// als Zustand im Sheet) blendet das × aus (`close={false}` bzw. `close={!delAsk}` u. Ä.); der Prop `cancel` ist weg.
+	const bs = read(join(SRC, 'lib/BottomSheet.svelte'));
+	assert.doesNotMatch(bs, /oncancel|bs-cancel|cancel = false/);
+	const sheets = (src) => {
+		const out = [];
+		for (let i = src.indexOf('<BottomSheet'); i >= 0; i = src.indexOf('<BottomSheet', i + 1)) {
+			let j = i + 12;
+			for (let d = 0; j < src.length; j++) {
+				if (src[j] === '{') d++;
+				else if (src[j] === '}') d--;
+				else if (src[j] === '>' && d === 0) break;
+			}
+			const end = src.indexOf('</BottomSheet>', j);
+			out.push({ attrs: src.slice(i, j), body: src.slice(j + 1, end < 0 ? j + 1 : end) });
+		}
+		return out;
+	};
+	const bad = [];
+	for (const f of files(['.svelte'])) {
+		for (const { attrs, body } of sheets(strip(read(f)))) {
+			if (!/\sclose=/.test(attrs) && />[^<>{}]*Abbrechen[^<>]*</.test(body)) bad.push(`${f}: ${attrs.slice(0, 80)}`);
+		}
+	}
+	assert.deepEqual(bad, []);
 });
 
 test('M-03/L-T00: Info-Knopf mit „Info:“/„Warum:“, Blase mit Kurztitel, Schrift über Token', () => {

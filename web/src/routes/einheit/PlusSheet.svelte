@@ -12,12 +12,13 @@
 	 *   drop?: { kg, reps, label, step } (aufgeklappt, siehe DropForm) }; onsavedrop({ kg, reps, failure })
 	 */
 	let { open = false, view = null, onwarm, ondrop, onsavedrop, onclose } = $props();
+	let dirty = $state(false);
 </script>
 
-<BottomSheet {open} {onclose} title={view?.drop ? `Drop-Satz nach Satz ${view.after}` : 'Aufwärm- oder Drop-Satz'}>
+<BottomSheet {open} {onclose} dirty={open && !!view?.drop && dirty} title={view?.drop ? `Drop-Satz nach Satz ${view.after}` : 'Aufwärm- oder Drop-Satz'}>
 	{#if view?.drop}
 		<p class="mute">{view.it.name}</p>
-		<DropForm view={view.drop} saveText="Drop-Satz erfassen" onsave={onsavedrop} />
+		<DropForm view={view.drop} saveText="Drop-Satz erfassen" onsave={onsavedrop} bind:dirty />
 	{:else if view}
 		{@const o = view.opts}
 		<p class="mute">{view.it.name}</p>

@@ -406,11 +406,19 @@
 			offer = null;
 			const fromId = routine?.id;
 			goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`);
-			open(catalog.templates.find((t) => t.id === rec.id) || rec);
-			// Rückgängig wie „Kopie angelegt“ im Plan (Landkarte 19. 12. 2026): Kopie archivieren, zurück zum Original
+			const opened = catalog.templates.find((t) => t.id === rec.id) || rec;
+			open(opened);
+			// Rückgängig wie „Kopie angelegt“ im Plan (Landkarte 19. 12. 2026): Kopie archivieren, zurück zum Original. Nur
+			// solange die Kopie unverändert ist (Gegenprüfung): nichts eingetippt, kein Entwurf, nicht gespeichert – sonst
+			// gingen Eingaben verloren; dann bleibt sie und der Hinweis sagt, wie sie sich löschen lässt.
 			toast.show('Kopie angelegt', async () => {
+				flushDraft();
+				const now = routine?.id === rec.id ? routine : catalog.templates.find((t) => t.id === rec.id);
+				const changed = (routineId === rec.id && dirty) || !!readDraft(rec.id) || (now?.updated || '') !== (opened.updated || '');
+				if (changed) return toast.show('Kopie schon geändert, sie bleibt. Löschen geht über ⋯.', null, { kind: 'info' });
 				try {
 					await archiveRoutine(rec);
+					clearDraft(rec.id);
 					await reloadCatalog();
 					const orig = catalog.templates.find((t) => t.id === fromId);
 					if (orig) {
@@ -436,7 +444,7 @@
 	// L-Z02 Teil 3: dieselbe Rückfrage wie im Plan, wenn die Routine im Wochenplan steht; sonst sofort mit Rückgängig
 	let delAsk = $state(false);
 	$effect(() => { if (!menu) delAsk = false; });
-	const delText = $derived(menu && routine?.id ? removeQuestion(routine.name, routineDays(readNotify().plan, routine, routines(catalog.templates))) : '');
+	const delText = $derived(menu && routine?.id ? removeQuestion(routineLabel(routine.name), routineDays(readNotify().plan, routine, routines(catalog.templates))) : '');
 	const focusNow = (node) => { node.focus(); };
 	const askRemove = () => (delText ? (delAsk = true) : remove());
 	async function remove() {
@@ -656,7 +664,7 @@
 
 <PlanShareSheet open={!!share} content={share} onclose={() => (share = null)} />
 
-<BottomSheet open={menu} onclose={() => (menu = false)} title={form?.name || 'Routine'}>
+<BottomSheet open={menu} onclose={() => (menu = false)} close={!delAsk} title={routineLabel(form?.name) || 'Routine'}>
 	{#if form && delAsk}
 		<div class="delask" role="group" aria-labelledby="edelask-q">
 			<p id="edelask-q">{delText}</p>

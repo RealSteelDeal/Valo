@@ -43,7 +43,8 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 	await expect(alts).toContainText('Neu für dich');
 	await expect(sheet.getByRole('button', { name: 'Kraft: Filter ändern', exact: true })).toBeVisible(); // vorgewählte Art steht am Filterknopf
 	await expect(sheet.locator('section.psec', { hasText: 'Alle A–Z' })).toContainText('Bizeps-Maschine');
-	await sheet.getByRole('button', { name: 'Zurück zu den Vorschlägen' }).click();
+	await sheet.getByRole('button', { name: 'Zurück', exact: true }).click(); // seit 19. 12. 2026 im Sheet-Kopf
+	await expect(sug.getByRole('button', { name: 'Andere Übung suchen' })).toBeFocused();
 	await sug.getByRole('list', { name: 'Vorschläge' }).locator('button.pick', { hasText: 'Goblet-Squat' }).click();
 
 	const gs = card(page, 'Goblet-Squat');

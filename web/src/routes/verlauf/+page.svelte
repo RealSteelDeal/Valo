@@ -292,7 +292,7 @@
 	const fmtShort = (d) => d.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' });
 	const journeyKpis = (r) => [
 		...(r.single ? [] : [{ key: 'start', label: r.start.estimated ? 'Anfang · geschätzt' : 'Anfang', ...metricParts(r.key, r.start.value), lines: [fmtShort(r.start.date)] }]),
-		{ key: 'today', label: 'Zuletzt', ...metricParts(r.key, r.today.value), lines: [r.single ? fmtShort(r.today.date) : `${fmtShort(r.today.date)} · ${changeText(r)} seit Anfang`] },
+		{ key: 'today', label: 'Letztes Mal', ...metricParts(r.key, r.today.value), lines: [r.single ? fmtShort(r.today.date) : `${fmtShort(r.today.date)} · ${changeText(r)} seit Anfang`] },
 		{ key: 'goal', label: r.goal.basis === 'hold' ? 'Ziel · halten' : `Ziel · ${GOAL_WEEKS}\u00a0Wochen`, ...metricParts(r.key, r.goal.value), lines: [r.goal.basis === 'trend' ? 'aus deinem Trend' : r.goal.basis === 'hold' ? '' : 'Annahme'] }
 	];
 	const pendingCount = $derived(entries.filter((e) => e.pending).length);
@@ -795,8 +795,8 @@
 								fmt={(v) => (CARDIO_METRICS[cKey].fmt ? CARDIO_METRICS[cKey].fmt(v) : fmtNum(v, CARDIO_METRICS[cKey].digits ?? 1))}
 							/>
 							<div class="facts">
-								<!-- „Zuletzt“ nur, wenn „Von Anfang bis heute“ ihn nicht schon zeigt (V10) -->
-								{#if !cJourney?.rows.some((r) => r.key === cKey)}<div><span class="k">Zuletzt</span><b>{metricText(cKey, cSeries[cSeries.length - 1].value)}</b></div>{/if}
+								<!-- „Letztes Mal“ nur, wenn „Von Anfang bis heute“ ihn nicht schon zeigt (V10) -->
+								{#if !cJourney?.rows.some((r) => r.key === cKey)}<div><span class="k">Letztes Mal</span><b>{metricText(cKey, cSeries[cSeries.length - 1].value)}</b></div>{/if}
 								<div><span class="k">{cPeriod ? `In ${cPeriod === '365' ? '1 Jahr' : `${cPeriod} Tagen`}` : 'Insgesamt'}</span><b>{fmtNum(cTotals.minutes, 0)}&nbsp;min</b></div>
 								<div><span class="k">{cTotals.distance ? 'Distanz' : 'Teile'}</span><b>{#if cTotals.distance}{fmtNum(cTotals.distance, 1)}&nbsp;km{:else}{cTotals.count}{/if}</b></div>
 							</div>

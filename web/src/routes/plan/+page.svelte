@@ -647,10 +647,10 @@
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
 
-<BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} title={routineLabel(menu?.name)}>
+<BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} close={!delAsk} title={routineLabel(menu?.name)}>
 	{#if menu && delAsk}
 		<div class="delask" role="group" aria-labelledby="delask-q">
-			<p id="delask-q">{removeQuestion(menu.name, delDays)}</p>
+			<p id="delask-q">{removeQuestion(routineLabel(menu.name), delDays)}</p>
 			<div class="acts">
 				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Routine löschen</button>
 				<button use:focusNow onclick={() => (delAsk = false)}>Abbrechen</button>

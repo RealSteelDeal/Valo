@@ -27,7 +27,6 @@
 	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
 	import Info from '@lucide/svelte/icons/info';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -77,13 +76,17 @@
 	let filtering = $state(false); // Ansicht „Filter“ im selben Sheet
 	let formStep = $state(1); // Schritt im Formular „Neue Übung“ (ExerciseForm, bindbar)
 	let formEl = $state();
+	let formDirty = $state(false); // Formular „Neue Übung“/„Übung bearbeiten“ mit Eingaben: × und Zurück fragen nach
 	// Unteransichten (Formular, Anleitung, Filter) gehen über „Zurück“ im Sheet-Kopf eine Ebene zurück (M-05, wie DaySheet;
 	// Landkarte 19. 12. 2026, vorher „Zurück zur Liste“ im Inhalt); im Formular zuerst zum vorigen Schritt
+	// (Gegenprüfung 19. 12. 2026: auch „Zurück zu den Vorschlägen“ beim Tauschen). Danach steht der Fokus auf dem Knopf,
+	// der die Unteransicht geöffnet hat (Info-Knopf der Zeile, „Bearbeiten“, „Eigene Übung anlegen“, „Andere Übung suchen“).
 	const sheetBack = $derived(
-		editing ? () => (!editing.exercise && formStep > 1 ? formEl?.prev() : (editing = null))
-			: detail ? () => (detail = null)
+		editing ? () => (!editing.exercise && formStep > 1 ? formEl?.prev() : backTo(() => ((editing = null), (formDirty = false)), editing.exercise ? '.detail .edit' : '.create'))
+			: detail ? () => backTo(() => (detail = null), `[data-info="${CSS.escape(detail.key)}"]`)
 				: filtering ? () => switchView(false)
-					: undefined
+					: canSuggest && searching ? () => backTo(() => (searching = false), '.searchbtn')
+						: undefined
 	);
 	let wasOpen = false;
 
@@ -110,7 +113,8 @@
 	$effect(() => coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; }));
 	const keep = holder();
 	const view = $derived(keep(open ? { mode, swap, back, suggestions } : null));
-	const suggesting = $derived(view?.mode === 'swap' && !searching && !coachLocked && !!view.suggestions?.list?.length);
+	const canSuggest = $derived(view?.mode === 'swap' && !coachLocked && !!view.suggestions?.list?.length);
+	const suggesting = $derived(canSuggest && !searching);
 	// Tauschen ohne Vorschlag: ein Satz, warum gleich die Suche kommt (gesperrt sagt es der Hinweis zum Entsperren)
 	const noSuggestion = $derived(view?.mode === 'swap' && !coachLocked && !view.suggestions?.list?.length);
 	// „Meine Geräte“ nur, wenn das Profil „Kleines Studio“ oder „Zuhause“ sagt; keine Vorauswahl
@@ -136,6 +140,12 @@
 		box?.querySelector(toFilter ? '.bs-back' : '.fbtn')?.focus({ preventScroll: true });
 	}
 	const showList = () => switchView(false);
+	async function backTo(apply, sel) {
+		apply();
+		await tick();
+		const box = document.querySelector('.bsheet.pickersheet');
+		(box?.querySelector(sel) || box)?.focus();
+	}
 	function resetFilter() {
 		group = '';
 		gear = '';
@@ -161,6 +171,7 @@
 		const isNew = !editing?.exercise;
 		await oncreated?.(rec);
 		editing = null;
+		formDirty = false;
 		detail = null;
 		if (!isNew) return;
 		if (multi) selected = [...selected.filter((k) => k !== rec.key), rec.key];
@@ -179,11 +190,11 @@
 	{/if}
 {/snippet}
 
-<BottomSheet {open} onclose={() => onclose?.()} onback={sheetBack} title={sheetTitle} class="pickersheet">
+<BottomSheet {open} onclose={() => ((formDirty = false), onclose?.())} onback={sheetBack} dirty={!!editing && formDirty} backAsks={!!editing && (!!editing.exercise || formStep <= 1)} title={sheetTitle} class="pickersheet">
 	{#if view}
 		{#if editing}
 			<div class="detail">
-				<ExerciseForm bind:this={formEl} bind:step={formStep} exercise={editing.exercise} name={editing.name} kind={editing.kind} onsaved={saved} />
+				<ExerciseForm bind:this={formEl} bind:step={formStep} exercise={editing.exercise} name={editing.name} kind={editing.kind} onsaved={saved} ondirty={(d) => (formDirty = d)} />
 			</div>
 		{:else if detail}
 			{#key detail.key}
@@ -239,16 +250,14 @@
 									{#if s.flag}<small class="flag" title={s.flag.title || s.flag.text}><ShieldQuestionMark aria-hidden="true" /><span>{s.flag.text}</span></small>{/if}
 								</span>
 							</button>
-							<button class="info" aria-label="Anleitung: {s.ex.name}" onclick={() => (detail = s.ex)}><Info /></button>
+							<button class="info" data-info={s.ex.key} aria-label="Anleitung: {s.ex.name}" onclick={() => (detail = s.ex)}><Info /></button>
 						</li>
 					{/each}
 				</ul>
 				<button class="secondary searchbtn" onclick={() => (searching = true)}><Search aria-hidden="true" />Andere Übung suchen</button>
 			</div>
 		{:else}
-			{#if view.mode === 'swap' && !coachLocked && view.suggestions?.list?.length}
-				<button class="backrow tosug" onclick={() => (searching = false)}><ChevronLeft aria-hidden="true" />Zurück zu den Vorschlägen</button>
-			{:else if noSuggestion}
+			{#if noSuggestion}
 				<p class="ssub nosug" data-swap-none>Kein gleichwertiger Ersatz passend zu deinem Plan und deinen Geräten – such dir eine Übung aus.</p>
 			{/if}
 			{@render homeSwitch()}
@@ -280,7 +289,7 @@
 										{#if fl}<small class="flag" class:avoid={fl.avoid} title={fl.title || fl.text}>{#if fl.avoid}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}<span>{fl.text}</span></small>{/if}
 									</span>
 								</button>
-								<button class="info" aria-label="Anleitung: {e.name}" onclick={() => (detail = e)}><Info /></button>
+								<button class="info" data-info={e.key} aria-label="Anleitung: {e.name}" onclick={() => (detail = e)}><Info /></button>
 							</li>
 						{/each}
 					</ul>
@@ -323,7 +332,6 @@
 	.flag:not(.avoid) :global(svg) { color: var(--info-ink); }
 	.searchbtn { gap: 8px; margin-top: 12px; }
 	.searchbtn :global(svg) { width: 18px; height: 18px; }
-	.tosug { min-height: 44px; }
 	.lockline { display: flex; gap: 8px; align-items: center; margin: 8px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.lockline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--icon); }
 	.lockline a { color: var(--primary-ink); display: inline-flex; align-items: center; min-height: 44px; }
@@ -371,8 +379,6 @@
 	.ss { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: var(--fs-lg); font-weight: 600; cursor: pointer; }
 	.detail { display: grid; gap: 10px; animation: page-in 200ms var(--ease-out); }
 	.dname { margin: 0; font-size: var(--fs-3xl); }
-	.backrow { justify-content: flex-start; gap: 6px; width: fit-content; background: transparent; border: 0; padding: 0 8px 0 0; color: var(--info-ink); }
-	.backrow :global(svg) { width: 20px; height: 20px; }
 	.take { margin-top: 6px; }
 	.edit { gap: 8px; min-height: 48px; }
 	.edit :global(svg), .create :global(svg) { width: 18px; height: 18px; }

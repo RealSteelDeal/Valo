@@ -953,7 +953,7 @@
 	</div></div>
 </main>
 
-<BottomSheet open={!!edit} onclose={() => (edit = null)} title={ev ? fmtDay(ev.date, { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }) : ''}>
+<BottomSheet open={!!edit} onclose={() => (edit = null)} close={!edit?.confirm} title={ev ? fmtDay(ev.date, { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }) : ''}>
 	{#if ev}
 		<form class="grid2" onsubmit={(e) => { e.preventDefault(); saveEdit(); }}>
 			{#each [...MEASURES, ...ev.own] as x (x.key)}

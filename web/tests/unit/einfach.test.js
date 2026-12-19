@@ -122,7 +122,7 @@ const withoutComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<
 
 // Gegenprüfung 19. 12. 2026: zwischen Zahl und Einheit ein geschütztes Leerzeichen, auch in Mitteilungen; das CSV
 // behält normale Leerzeichen (Tabellenprogramme), Stepper-Attribute wie `min={1}` sind keine Einheit.
-const UNIT_SPACE = /\} (min|kg|km|kcal|cm|Wdh)\b(?![=\-])/g;
+const UNIT_SPACE = /\} (min|kg|km|kcal|cm|Wdh)\b(?![=-])/g;
 const UNIT_SPACE_ALLOW = {
 	// Datei (relativ zu src/) → Grund
 	'lib/csv.js': 'CSV-Export, normale Leerzeichen für Tabellenprogramme'

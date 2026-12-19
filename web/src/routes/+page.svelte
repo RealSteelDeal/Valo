@@ -1117,7 +1117,7 @@
 		{/if}
 		</div></div>
 	{/if}
-	<BottomSheet open={!!switchAsk} onclose={cancelSwitch} title="Daten eines anderen Kontos">
+	<BottomSheet open={!!switchAsk} onclose={cancelSwitch} close={false} title="Daten eines anderen Kontos">
 		{#if switchView}
 			<div class="switch">
 			<p>Auf diesem Gerät warten noch Daten des Kontos, das hier zuletzt angemeldet war. Sie sind noch nicht am Server. Damit sie hochgeladen werden, erst mit dem bisherigen Konto anmelden.</p>

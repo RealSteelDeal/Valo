@@ -97,7 +97,12 @@
 	}
 
 	let editing = $state(null); // { exercise } oder { exercise: null } für neu
-	$effect(() => { if (editing) formStep = 1; }); // jedes Öffnen beginnt mit Schritt 1
+	// jedes Öffnen beginnt mit Schritt 1 (beim Öffnen gesetzt, nicht im Effekt: Gegenprüfung 19. 12. 2026)
+	function openForm(v) {
+		formStep = 1;
+		formDirty = false;
+		editing = v;
+	}
 	const keep = holder();
 	const editView = $derived(keep(editing));
 	let help = $state(null);
@@ -158,7 +163,7 @@
 {/snippet}
 
 {#snippet newButton()}
-	<button class="tl-textbtn newbtn" aria-haspopup="dialog" aria-label="Neu: eigene Übung anlegen" onclick={() => (editing = { exercise: null })}><Plus aria-hidden="true" />Neu</button>
+	<button class="tl-textbtn newbtn" aria-haspopup="dialog" aria-label="Neu: eigene Übung anlegen" onclick={() => openForm({ exercise: null })}><Plus aria-hidden="true" />Neu</button>
 {/snippet}
 
 <main>
@@ -188,7 +193,7 @@
 									<ExerciseThumb ex={e} />
 									<span class="txt"><b>{e.name}</b>{#if gearShortText(e)}<small>{gearShortText(e)}</small>{/if}{#if used.length}<small class="used">Wird in {used.join(', ')} verwendet – bleibt dort, bis du sie tauschst.</small>{/if}{@render flagLine(e)}</span>
 								</button>
-								<button class="ib" aria-label="{e.name} bearbeiten" onclick={() => (editing = { exercise: e })}><Pencil aria-hidden="true" /></button>
+								<button class="ib" aria-label="{e.name} bearbeiten" onclick={() => openForm({ exercise: e })}><Pencil aria-hidden="true" /></button>
 								<button class="ib del" aria-label="{e.name} löschen" onclick={() => remove(e)}><Trash aria-hidden="true" /></button>
 							</li>
 						{/each}
@@ -210,7 +215,7 @@
 			<EmptyState icon={SearchX} size="small" text={active.length ? noMatchText(query, filterParts) : 'Katalog noch nicht geladen – er braucht einmal Netz.'} class="none" data-testid="uebungen-leer">
 				{#if filterParts.length}<button class="secondary" onclick={resetFilter}>Filter zurücksetzen</button>{/if}
 				{#if typed}
-					<button class="secondary" onclick={() => (editing = { exercise: null, name: query.trim(), kind: kind || 'kraft' })}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>
+					<button class="secondary" onclick={() => openForm({ exercise: null, name: query.trim(), kind: kind || 'kraft' })}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>
 				{/if}
 			</EmptyState>
 		{/each}
@@ -253,7 +258,7 @@
 	</div>
 </BottomSheet>
 
-<BottomSheet open={!!editing} onclose={() => ((editing = null), (formDirty = false))} dirty={formDirty} onback={!editView?.exercise && formStep > 1 ? () => formEl?.prev() : undefined} title={editView?.exercise ? 'Übung bearbeiten' : 'Neue Übung'}>
+<BottomSheet open={!!editing} onclose={() => ((editing = null), (formDirty = false), (formStep = 1))} dirty={formDirty} onback={!editView?.exercise && formStep > 1 ? () => formEl?.prev() : undefined} title={editView?.exercise ? 'Übung bearbeiten' : 'Neue Übung'}>
 	{#if editView}
 		{#key editView}
 			<ExerciseForm bind:this={formEl} bind:step={formStep} exercise={editView.exercise} name={editView.name || ''} kind={editView.kind || 'kraft'} onsaved={saved} ondirty={(d) => (formDirty = d)} />

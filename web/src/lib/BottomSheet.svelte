@@ -1,5 +1,5 @@
 <script>
-	import { untrack } from 'svelte';
+	import { untrack, tick } from 'svelte';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { sheetDrag } from '$lib/gesture';
 	import X from '@lucide/svelte/icons/x';
@@ -9,22 +9,24 @@
 	// unten (wenn der Inhalt oben steht), Tippen auf den Hintergrund, Escape, den ×-Knopf oder onclose. Ein Tipp auf den
 	// Rückgängig-Hinweis (UndoToast) liegt außerhalb, schließt das Sheet aber nicht.
 	// Kopf nach Muster M-05 (Leitentscheidung G37 A, 15. 12. 2026): rechts oben der Ausgang (× „Schließen“, 44 px;
-	// close={false} nur für Rückfragen, ConfirmSheet), links oben je nach Lage
-	// - onback: „Zurück“ im zweiten Schritt eines Sheets bzw. bei einer Begründung im selben Sheet (Eingaben bleiben);
-	// - cancel (true oder eigener Text): „Abbrechen“ für Sheets, die erst mit einem Knopf speichern (Speicherart a);
-	//   oncancel, sonst wie Schließen. Im Fuß steht dann nur die Hauptaktion, kein zweites „Abbrechen“.
-	// dirty: ungespeicherte Eingaben – jedes Schließen (×, Abbrechen, Escape, Hintergrund, Ziehen) fragt zuerst
+	// close={false} nur für Rückfragen, ConfirmSheet), links oben onback: „Zurück“ im zweiten Schritt eines Sheets bzw. bei
+	// einer Begründung im selben Sheet (Eingaben bleiben). Kein „Abbrechen“ neben dem × (Landkarte 19. 12. 2026: ein
+	// Ausgang je Sheet). Nach „Zurück“ bleibt der Fokus im Sheet: setzt onback ihn nicht selbst (auf den auslösenden
+	// Knopf), steht er auf dem Sheet.
+	// dirty: ungespeicherte Eingaben – jedes Schließen (×, Escape, Hintergrund, Ziehen) fragt zuerst
 	// „Änderungen verwerfen?“ als Zustand im selben Sheet (Gefahr-Knopf „Änderungen verwerfen“, Textknopf „Weiter
-	// bearbeiten“), nie ein zweites Sheet darüber. Texte über discard = { title, text, label }. Auswahl-Chips, die nur eine
+	// bearbeiten“), nie ein zweites Sheet darüber; mit backAsks fragt auch „Zurück“, wenn es die Eingaben verlässt
+	// (Formular „Neue Übung“ im Picker). Texte über discard = { title, text, label }. Auswahl-Chips, die nur eine
 	// Hauptaktion freischalten, sind keine Eingabe (dirty bleibt false).
 	// bind:scrollTop (optional): Scrollstand merken und beim erneuten Öffnen wiederherstellen. Ohne Bindung startet jedes
 	// Öffnen oben.
 	let {
 		open = false, onclose, title, head, class: cls = '', children, scrollTop = $bindable(),
-		close = true, cancel = false, oncancel, onback, dirty = false, discard = {}
+		close = true, onback, backAsks = false, dirty = false, discard = {}
 	} = $props();
 	let ref = $state(null);
 	let asking = $state(false);
+	let askBack = false; // die Rückfrage kam von „Zurück“ (backAsks): Verwerfen geht dann einen Schritt zurück
 	const ask = $derived({ title: 'Änderungen verwerfen?', text: '', label: 'Änderungen verwerfen', ...discard });
 
 	$effect(() => {
@@ -34,21 +36,27 @@
 	/** Schließen mit Rückfrage bei ungespeicherten Eingaben; true = darf sofort schließen. */
 	function mayClose() {
 		if (!dirty) return true;
+		askBack = false;
 		asking = true;
 		return false;
 	}
 	function requestClose() {
 		if (mayClose()) onclose?.();
 	}
-	function cancelNow() {
-		if (!mayClose()) return;
-		if (oncancel) oncancel();
-		else onclose?.();
-	}
 	function confirmDiscard() {
 		asking = false;
-		if (oncancel) oncancel();
+		if (askBack) back(true);
 		else onclose?.();
+	}
+	async function back(confirmed = false) {
+		if (backAsks && dirty && !confirmed) {
+			askBack = true;
+			asking = true;
+			return;
+		}
+		await onback?.();
+		await tick();
+		if (!ref?.contains(document.activeElement)) ref?.focus({ preventScroll: true });
 	}
 
 	$effect(() => {
@@ -64,8 +72,7 @@
 		el.addEventListener('scroll', save, { passive: true });
 		return () => el.removeEventListener('scroll', save);
 	});
-	const cancelText = $derived(typeof cancel === 'string' ? cancel : 'Abbrechen');
-	const lead = $derived(!asking && (onback || cancel));
+	const lead = $derived(!asking && !!onback);
 </script>
 
 <Sheet.Root {open} onOpenChange={(v) => { if (!v) onclose?.(); }}>
@@ -85,11 +92,7 @@
 		<div class="bs-grip mx-auto mb-2 h-1.5 w-10 shrink-0 rounded-full bg-(--control-border)" aria-hidden="true"></div>
 		{#if lead}
 			<div class="bs-lead">
-				{#if onback}
-					<button type="button" class="tl-textbtn bs-back" onclick={() => onback()}><ChevronLeft aria-hidden="true" />Zurück</button>
-				{:else}
-					<button type="button" class="tl-textbtn bs-cancel" onclick={cancelNow}>{cancelText}</button>
-				{/if}
+				<button type="button" class="tl-textbtn bs-back" onclick={() => back()}><ChevronLeft aria-hidden="true" />Zurück</button>
 			</div>
 		{/if}
 		<div class="flex shrink-0 items-start gap-3">

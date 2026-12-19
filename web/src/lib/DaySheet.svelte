@@ -8,6 +8,7 @@
 	ohne Netz ist die Hauptaktion gesperrt (M-06). Namen nach Muster M-13 (`routineLabel`), Wörter nach M-09.
 -->
 <script>
+	import { tick } from 'svelte';
 	import BottomSheet from './BottomSheet.svelte';
 	import KindIcon from './KindIcon.svelte';
 	import NetOnly from './NetOnly.svelte';
@@ -96,6 +97,14 @@
 	const baseForm = $derived(base ? { routine: routineFor(base, list)?.id || KEEP, time: base.time, counts: !isOptional(base) } : { routine: '', time: '', counts: true });
 	const dirty = $derived(step === 'plan' && !!form && (form.routine !== baseForm.routine || form.time !== baseForm.time || form.counts !== baseForm.counts));
 	const lastTime = $derived(plan.find((e) => e && /^\d{2}:\d{2}$/.test(e.time))?.time || '16:00');
+	// Zurück zum Tag: Fokus auf den Knopf, der den Schritt geöffnet hat („Verschieben …“ bzw. „Im Wochenplan ändern“)
+	async function backToDay() {
+		const from = step;
+		step = 'day';
+		err = '';
+		await tick();
+		document.querySelector(`[data-testid="day-sheet"] [data-step="${from}"]`)?.focus();
+	}
 	function openPlan() {
 		form = { ...baseForm };
 		step = 'plan';
@@ -120,7 +129,7 @@
 	const headLine = $derived(slot ? [nameOf(slot, dayLong(d)) === KIND[slot.kind] ? '' : nameOf(slot, dayLong(d)), KIND[slot.kind], slot.entry.time, slot.bonus ? 'Bonus' : 'zählt zum Soll', slot.routine && minutes ? `ca. ${minutes(slot.routine)} min` : ''].filter(Boolean).join(' · ') : '');
 </script>
 
-<BottomSheet {open} {onclose} {title} dirty={dirty} onback={step !== 'day' ? () => { step = 'day'; err = ''; } : undefined}>
+<BottomSheet {open} {onclose} {title} dirty={dirty} onback={step !== 'day' ? backToDay : undefined}>
 	{#if d}
 		<div class="dsheet" data-testid="day-sheet" data-day={d.key}>
 			{#if step === 'day'}
@@ -138,7 +147,7 @@
 					{:else if slot.routine}
 						<button type="button" class="primary dmain" aria-label="Starten: {routineLabel(slot.routine.name)}" onclick={() => onstart?.(slot.routine)}><Play aria-hidden="true" />Starten</button>
 					{/if}
-					{#if canMove}<button type="button" class="secondary" onclick={() => (step = 'move')}>Verschieben …</button>{/if}
+					{#if canMove}<button type="button" class="secondary" data-step="move" onclick={() => (step = 'move')}>Verschieben …</button>{/if}
 					<button type="button" class="tl-textbtn dskip" disabled={!net.online || busy} onclick={() => skip(slot)}>{WORD_SKIP_WEEK}<small>{skipText(days, slot)}</small></button>
 				{:else if slot && !slot.done}
 					<section class="dsec" aria-labelledby="only-week">
@@ -182,7 +191,7 @@
 
 				<section class="dsec" aria-labelledby="every-week">
 					<h3 id="every-week" class="tl-group-label">Jede Woche</h3>
-					<button type="button" class="drow" onclick={openPlan}><span>{base ? 'Im Wochenplan ändern' : 'Einheit einplanen'}</span><ChevronRight class="chev" aria-hidden="true" /></button>
+					<button type="button" class="drow" data-step="plan" onclick={openPlan}><span>{base ? 'Im Wochenplan ändern' : 'Einheit einplanen'}</span><ChevronRight class="chev" aria-hidden="true" /></button>
 				</section>
 
 				{#if err}<Message kind="error">{err}</Message>{/if}
