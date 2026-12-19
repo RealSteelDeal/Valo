@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { cachesToDelete, cachedResponse, PREFIX } from '../../src/lib/swCache.js';
 import { trackWrites } from '../../src/lib/writes.js';
 import {
-	reloadBlocker, safeToReload, guardedPath, checkDue, reloadAllowed, fullNavigation, appUpdater,
+	reloadBlocker, safeToReload, guardedPath, checkDue, reloadAllowed, fullNavigation, appUpdater, chunkFailed, chunkReload, noteNavTarget, CHUNK_GAP_MS,
 	CHECK_GAP_MS, RELOAD_GAP_MS, RELOAD_KEY, GUARDED_PATHS
 } from '../../src/lib/appUpdate.js';
 
@@ -57,7 +57,8 @@ test('Nächster sicherer Moment: Link oder goto wird zum vollständigen Seitenau
 	assert.equal(fullNavigation({ ...nav, sameOrigin: false }), false);
 	// Von einer geschützten Seite weg (z. B. Bearbeiten mit eigener Rückfrage): nicht abfangen.
 	assert.equal(fullNavigation({ ...nav, state: { ...calm, path: '/einheiten/bearbeiten' } }), false);
-	assert.equal(fullNavigation({ ...nav, state: { ...calm, running: true } }), false);
+	// Laufende Einheit hindert nicht: sonst lud die alte App die Einheit-Seite aus dem ersetzten Stand (19. 12. 2026)
+	assert.equal(fullNavigation({ ...nav, state: { ...calm, running: true } }), true);
 	// Ein laufender Schreibzugriff (z. B. Wochenplan am Server) bräche beim Seitenaufruf ab: SvelteKit navigiert.
 	assert.equal(fullNavigation({ ...nav, state: { ...calm, saving: true } }), false);
 });
@@ -212,4 +213,22 @@ test('Ungespeicherte Eingaben auf ungeschützten Seiten sind mit data-unsaved ma
 	const layout = src('+layout.svelte');
 	assert.match(layout, /unsaved: !!document\.querySelector\('\[data-unsaved\]'\)/);
 	assert.match(layout, /saving: pendingWrites\(\) > 0/);
+});
+
+test('Gescheitertes Nachladen eines Programmteils: Ziel neu laden, höchstens einmal je Minute, nie in der App', () => {
+	assert.equal(chunkFailed(new TypeError('Importing a module script failed.')), true);
+	assert.equal(chunkFailed(new TypeError('Failed to fetch dynamically imported module: https://x/_app/a.js')), true);
+	assert.equal(chunkFailed(new Error('x is undefined')), false);
+	const st = memStorage();
+	const went = [];
+	const opts = { assign: (u) => went.push(u), here: 'https://a/', now: () => 1_000_000, storage: st };
+	noteNavTarget('https://a/einheit');
+	assert.equal(chunkReload(new TypeError('Importing a module script failed.'), opts), true);
+	assert.deepEqual(went, ['https://a/einheit']);
+	// gleich danach noch einmal: keine Schleife
+	assert.equal(chunkReload(new TypeError('Importing a module script failed.'), opts), false);
+	assert.equal(chunkReload(new TypeError('Importing a module script failed.'), { ...opts, now: () => 1_000_000 + CHUNK_GAP_MS }), true);
+	assert.deepEqual(went, ['https://a/einheit', 'https://a/']);
+	assert.equal(chunkReload(new Error('anders'), { ...opts, now: () => 9_000_000 }), false);
+	assert.equal(chunkReload(new TypeError('Importing a module script failed.'), { ...opts, native: true, now: () => 9_000_000 }), false);
 });

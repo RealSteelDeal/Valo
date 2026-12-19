@@ -52,7 +52,35 @@ export const reloadAllowed = (lastReload, now, gap = RELOAD_GAP_MS) => !lastRelo
  * die Seite lädt danach über afterNavigate neu.
  */
 export const fullNavigation = ({ pending, type, willUnload, sameOrigin, state }) =>
-	!!pending && !willUnload && sameOrigin && (type === 'link' || type === 'goto') && safeToReload(state);
+	// Eine laufende Einheit hindert nicht: Die Seite wird ohnehin verlassen, die Einheit liegt im Speicher des Geräts.
+	// Sonst lud die alte App nach „Heute machen“ die Einheit-Seite aus dem alten Stand nach, den es am Server nicht mehr
+	// gibt, und blieb stehen (Lukas 19. 12. 2026).
+	!!pending && !willUnload && sameOrigin && (type === 'link' || type === 'goto') && safeToReload({ ...state, running: false });
+
+/** Fehler beim Nachladen eines Programmteils (alter Stand, Datei am Server schon ersetzt), je Browser anders formuliert. */
+export const chunkFailed = (err) => /Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Unable to preload CSS/i.test(String(err?.message ?? err ?? ''));
+
+/** Höchstens ein Neuladen nach einem gescheiterten Nachladen je Minute (G), sonst bliebe ein Fehler als Schleife stehen. */
+export const CHUNK_GAP_MS = 60_000;
+let navTarget = '';
+/** Ziel der laufenden Navigation (Layout, beforeNavigate): Dorthin lädt `chunkReload` neu, wenn das Nachladen scheitert. */
+export const noteNavTarget = (href) => { navTarget = href || ''; };
+
+/**
+ * Gescheitertes Nachladen: das Ziel als vollständigen Seitenaufruf öffnen (holt den neuen Stand). Nie in der iPhone-App
+ * (gebündelter Build). true = neu geladen.
+ */
+export function chunkReload(err, { native = false, assign = (url) => globalThis.location.assign(url), here = globalThis.location?.href, now = Date.now, storage = globalThis.sessionStorage } = {}) {
+	if (native || !chunkFailed(err)) return false;
+	let last = 0;
+	try { last = Number(storage?.getItem(RELOAD_KEY)) || 0; } catch { /* gesperrt */ }
+	const t = now();
+	if (!reloadAllowed(last, t, CHUNK_GAP_MS)) return false;
+	try { storage?.setItem(RELOAD_KEY, String(t)); } catch { /* gesperrt */ }
+	assign(navTarget || here);
+	navTarget = '';
+	return true;
+}
 
 /**
  * Verdrahtung (Browser). deps: { check: () => Promise<boolean> (updated.check), isUpdated: () => boolean,

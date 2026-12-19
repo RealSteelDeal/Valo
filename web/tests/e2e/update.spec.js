@@ -77,6 +77,36 @@ test('In der laufenden Einheit wird nicht neu geladen, erst nach dem Verwerfen a
 	expect(await page.evaluate(() => localStorage.getItem('tl-live'))).toBeNull();
 });
 
+// Lukas 19. 12. 2026: Mit laufender Einheit auf Start und wartendem Update lud „Einheit fortsetzen“ die Einheit-Seite
+// aus dem alten Stand nach; war die Datei am Server schon ersetzt, blieb die App stehen. Jetzt wird der Link ein
+// vollständiger Seitenaufruf mit dem neuen Stand, die Einheit bleibt.
+test('Laufende Einheit auf Start, Update wartet: „Einheit fortsetzen“ lädt die Einheit im neuen Stand', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page);
+	const v = await versionMock(page);
+	await login(page);
+	await startRoutine(page);
+	await expect(page).toHaveURL(/\/einheit$/);
+	const sid = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).sid);
+	await page.goto('/');
+	const resume = page.getByRole('link', { name: /Einheit fortsetzen/ });
+	await expect(resume).toBeVisible();
+	await mark(page);
+	v.on = true;
+	await backToForeground(page);
+	await expect.poll(() => v.hits).toBeGreaterThan(0);
+	await page.waitForTimeout(500);
+	expect(await marked(page)).toBe(true); // Start mit laufender Einheit lädt nicht von selbst neu
+	v.on = false;
+	const load = page.waitForEvent('load');
+	await resume.click();
+	await load;
+	await expect(page).toHaveURL(/\/einheit$/);
+	expect(await marked(page)).toBe(false);
+	await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).sid)).toBe(sid);
+});
+
 test('Offenes Sheet: kein Neuladen; der nächste Link wird ein vollständiger Seitenaufruf', async ({ page }) => {
 	await page.clock.install();
 	// Heute geplant, damit die Heute-Karte an jedem Wochentag da ist (ohne timezoneId: Zeitzone des Prozesses).
