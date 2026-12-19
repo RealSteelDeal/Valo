@@ -4,6 +4,8 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 19. 12. 2026
 
+- **Ruhigeres Signal in der Einheit (Lukas, Variante A):** Die orange Box „Zeit um · weiter mit …“ über dem Timer-Ring entfällt; „Geschafft“ steht im Ring, was als Nächstes kommt, im Panel („Gleich: …“). Ist eine Pause vorbei oder alles erledigt, wird nur noch das Panel orange, nicht mehr der ganze Hintergrund (Revision von M-02/B1 vom 15. 12.).
+
 - **Einheit öffnet auch mit altem App-Stand:** Lief eine Einheit und wartete ein Update, lud „Heute machen“ bzw. „Einheit fortsetzen“ die Einheit-Seite aus dem alten Stand, den es am Server nicht mehr gab; die App blieb auf Start stehen, bis man sie neu öffnete. Jetzt wird der Wechsel auch mit laufender Einheit ein vollständiger Seitenaufruf mit dem neuen Stand, und scheitert das Nachladen eines Programmteils trotzdem, lädt die App das Ziel selbst neu (höchstens einmal je Minute). Nachgezogen zur Überzeit: Der Hinweis unter dem Timer sagt jetzt „Die Zeit zählt weiter, bis du pausierst oder abhakst.“ (vorher „… oder weitergehst“, das stimmt seit dem Weiterlaufen nicht mehr).
 
 - **Cardio-Überzeit läuft weiter:** Tippst du nach dem Ziel auf ›, eine Übersichtszeile oder wischst weiter, zählt der Ausdauer-Timer weiter, statt anzuhalten. Er endet erst mit Pause, Erledigt, „Einheit beenden“ oder nach 180 min; der Abschluss fragt wie bisher „33 statt 10 min?“. Erreicht ein Timer sein Ziel, während ein anderer Schritt angezeigt wird, zählt er ebenso weiter (Lukas 19. 12. 2026, Entscheidung aus der Prüfung vom 18. 12.). Nebenbei: Der Test der Heute-Karte mit Foto lief am Wochenende rot (Standardplan ohne Trainingstag) und rechnet jetzt mit festem Montag.
