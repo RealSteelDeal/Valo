@@ -815,7 +815,7 @@ export async function login(page) {
 	// Ist die heute geplante Einheit schon gespeichert, steht die Routine nur noch an „Nochmal starten“ (Heute erledigt).
 	const name = 'Ganzkörper · Kraft'; // Anzeigename (M-13) von „Ganzkörper · Krafttag“
 	// Seit dem Refresh (7. 12.) steht nicht jede Routine auf Start; geladen ist der Katalog, sobald die Zeile „Andere Routine starten“ steht.
-	await page.getByText(name).or(page.getByRole('button', { name: `Nochmal starten: ${name}`, exact: true })).or(page.getByTestId('other-routine')).first().waitFor();
+	await page.getByText(name).or(page.getByRole('button', { name: `Nochmal starten: ${name}`, exact: true })).or(page.getByTestId('other-routine')).filter({ visible: true }).first().waitFor(); // nur Sichtbares: der Anzeigename steht auch in verborgenen Elementen
 	// Neues Konto: die Startseite legt die Standardroutinen an und lädt neu; erst danach starten.
 	await page.waitForLoadState('networkidle');
 }
