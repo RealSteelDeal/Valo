@@ -994,8 +994,8 @@
 					</div>
 				</div>
 				<Disclosure summary={rangeSummary(av)} bind:open={rangeOpen} class="rangedc" style="--dc-size: var(--fs-md)">
-					<div class="unitf" role="group" aria-labelledby="range-l">
-						<span id="range-l" class="ulabel">Erlaubter Bereich</span>
+					<!-- Gruppe heißt wie die Kurzfassung im Akkordeon; der Name steht dort schon sichtbar (keine Dublette) -->
+					<div class="unitf" role="group" aria-label="Erlaubter Bereich">
 						<div class="grid2">
 							<label>{fieldLabel({ label: 'Von', unit: av.unit })} <input inputmode="decimal" bind:value={av.min} aria-invalid={!!addErr.min} />{#if addErr.min}<small class="perr" role="alert">{addErr.min}</small>{/if}</label>
 							<label>{fieldLabel({ label: 'Bis', unit: av.unit })} <input inputmode="decimal" bind:value={av.max} aria-invalid={!!addErr.max} />{#if addErr.max}<small class="perr" role="alert">{addErr.max}</small>{/if}</label>

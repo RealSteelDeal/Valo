@@ -705,7 +705,7 @@ test('Fotos: Raster, Detail, Ändern, Löschen, Rückgängig, Vergleich', async 
 	await det.getByRole('button', { name: 'Ändern' }).click();
 	await expect(dialog(page, 'Datum und Ansicht')).toBeVisible();
 	await shot(page, ti, { id: 'fotos-aendern', titel: 'Datum und Ansicht', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:695', ausloeser: 'Fotos › Kachel › Ändern' });
-	await dialog(page, 'Datum und Ansicht').getByRole('button', { name: 'Abbrechen' }).click();
+	await dialog(page, 'Datum und Ansicht').getByRole('button', { name: 'Zurück', exact: true }).click();
 	await dialog(page, 'Foto').getByRole('button', { name: 'Löschen' }).click();
 	await expect(dialog(page, 'Foto löschen?')).toBeVisible();
 	await shot(page, ti, { id: 'fotos-loeschen', titel: 'Foto löschen?', art: 'Rückfrage', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:705', ausloeser: 'Fotos › Kachel › Löschen' });

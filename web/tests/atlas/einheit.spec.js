@@ -253,7 +253,7 @@ test('Satz ändern, Fehltipp auf späteren Satz, Satz ohne Gewicht, auffälliger
 	const ed = page.getByRole('dialog').last();
 	await ed.waitFor();
 	await snap(page, ti, 'satz-aendern', 'Satz 1 ändern', 'Sheet', PAGE, 'Beinpresse › erfassten Satz antippen', true);
-	await ed.getByRole('button', { name: 'Abbrechen' }).click();
+	await ed.getByRole('button', { name: 'Schließen' }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await logSet(page, 'Beinpresse', 600, 1);
 	await page.waitForTimeout(300);
@@ -701,7 +701,7 @@ test('Gegenprüfung: Hinweis-Blasen am Schritt, Reserve „Was heißt das?“, G
 	await ed.locator('summary', { hasText: 'Was heißt das?' }).click();
 	await page.waitForTimeout(300);
 	await snap(page, ti, 'reserve-akkordeon', 'Reserve: „Was heißt das?“ (Akkordeon in Satz ändern)', 'Akkordeon', 'src/lib/RirPicker.svelte', 'Beinpresse › erfassten Satz antippen › Was heißt das?', true);
-	await ed.getByRole('button', { name: 'Abbrechen' }).click();
+	await ed.getByRole('button', { name: 'Schließen' }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await cardMenu(page, 'Beinpresse', 'Scheiben und Gewicht');
 	const gear = dialog(page, 'Gewicht: Beinpresse');

@@ -972,7 +972,7 @@ export async function plusOffers(page, name) {
 		return (await b.count()) > 0 && (await b.isEnabled());
 	};
 	const res = { warm: await state('Aufwärmsätze'), drop: await state('Drop-Satz') };
-	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+	await sheet.getByRole('button', { name: 'Schließen' }).click();
 	await sheet.waitFor({ state: 'detached' });
 	await page.waitForFunction(() => !document.body.style.overflow);
 	return res;

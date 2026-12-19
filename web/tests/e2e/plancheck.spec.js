@@ -49,7 +49,7 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	// Sätze je Muskelgruppe als Tabelle; „Sätze je Woche“ als Zeilenliste (L-S11)
 	await card.getByRole('button', { name: /Sätze je Woche/ }).click();
 	const vol = sheet(page, 'Sätze je Muskelgruppe');
-	await expect(vol.getByRole('button', { name: /Rücken/ }).locator('.vt-num')).toHaveText(['15', '2']);
+	await expect(vol.getByRole('row', { name: /Rücken/ }).getByRole('cell')).toHaveText(['15', '2']);
 	await page.keyboard.press('Escape');
 	await settled(page);
 
