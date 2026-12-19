@@ -65,6 +65,16 @@ test('Suche: Groß/klein, Umlaute und Bindestriche egal; Name vor Hinweis', () =
 	assert.deepEqual(searchExercises(all, { query: 'gibtsnicht' }), []);
 });
 
+test('Suche im Hinweis nur am Wortanfang: „rad“ findet nicht „Rücken gerade“ (Landkarte 19. 12. 2026)', () => {
+	const ex = [
+		{ key: 'a', name: 'Liegestütz', kind: 'kraft', hint: 'Körper gerade, Ellbogen nah am Körper' },
+		{ key: 'b', name: 'Fahrrad-Crunch', kind: 'kraft', hint: '' },
+		{ key: 'c', name: 'Ergometer', kind: 'cardio', hint: 'Rad mit Widerstand' }
+	];
+	assert.deepEqual(names(searchExercises(ex, { query: 'rad' })), ['Fahrrad-Crunch', 'Ergometer']);
+	assert.deepEqual(names(searchExercises(ex, { query: 'gerade' })), ['Liegestütz']);
+});
+
 test('Filter nach Art und Muskelgruppe', () => {
 	assert.deepEqual(searchExercises(all, { kind: 'dehnen' }).map((e) => e.key).sort(), ['dh_bb', 'dh_ge', 'dh_hb', 'dh_wa']);
 	const ruecken = searchExercises(all, { group: 'ruecken' });

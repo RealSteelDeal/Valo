@@ -75,6 +75,16 @@
 	let detail = $state(null);
 	let searching = $state(false); // Modus swap: Katalog statt Vorschläge
 	let filtering = $state(false); // Ansicht „Filter“ im selben Sheet
+	let formStep = $state(1); // Schritt im Formular „Neue Übung“ (ExerciseForm, bindbar)
+	let formEl = $state();
+	// Unteransichten (Formular, Anleitung, Filter) gehen über „Zurück“ im Sheet-Kopf eine Ebene zurück (M-05, wie DaySheet;
+	// Landkarte 19. 12. 2026, vorher „Zurück zur Liste“ im Inhalt); im Formular zuerst zum vorigen Schritt
+	const sheetBack = $derived(
+		editing ? () => (!editing.exercise && formStep > 1 ? formEl?.prev() : (editing = null))
+			: detail ? () => (detail = null)
+				: filtering ? () => switchView(false)
+					: undefined
+	);
 	let wasOpen = false;
 
 	// Beim Öffnen frisch anfangen (Suche, Filter, Auswahl).
@@ -118,14 +128,14 @@
 	const filterParts = $derived([MUSCLE_GROUPS.find((g) => g.key === group)?.label, !query.trim() && kindLabel(kind), gearFilters.find((f) => f.key === gear)?.label].filter(Boolean));
 	const shownCount = $derived(sections.reduce((n, sc) => n + sc.items.length, 0));
 	// Ansichtswechsel: Liste oben beginnen, Fokus bleibt nicht auf einem verschwundenen Knopf
-	async function switchView(toFilter, el) {
-		const box = el?.closest('.bsheet');
+	async function switchView(toFilter) {
 		filtering = toFilter;
 		await tick();
+		const box = document.querySelector('.bsheet.pickersheet');
 		if (box) box.scrollTop = 0;
-		box?.querySelector(toFilter ? '.fview .backrow' : '.fbtn')?.focus({ preventScroll: true });
+		box?.querySelector(toFilter ? '.bs-back' : '.fbtn')?.focus({ preventScroll: true });
 	}
-	const showList = (ev) => switchView(false, ev.currentTarget);
+	const showList = () => switchView(false);
 	function resetFilter() {
 		group = '';
 		gear = '';
@@ -144,6 +154,7 @@
 		selected = i >= 0 ? selected.filter((k) => k !== e.key) : [...selected, e.key];
 	}
 	function newExercise() {
+		formStep = 1;
 		editing = { exercise: null, name: query.trim(), kind: kind || startKind || 'kraft' };
 	}
 	async function saved(rec) {
@@ -168,17 +179,15 @@
 	{/if}
 {/snippet}
 
-<BottomSheet {open} onclose={() => onclose?.()} title={sheetTitle} class="pickersheet">
+<BottomSheet {open} onclose={() => onclose?.()} onback={sheetBack} title={sheetTitle} class="pickersheet">
 	{#if view}
 		{#if editing}
 			<div class="detail">
-				<button class="backrow" onclick={() => (editing = null)}><ChevronLeft aria-hidden="true" />Zurück zur Liste</button>
-				<ExerciseForm exercise={editing.exercise} name={editing.name} kind={editing.kind} onsaved={saved} />
+				<ExerciseForm bind:this={formEl} bind:step={formStep} exercise={editing.exercise} name={editing.name} kind={editing.kind} onsaved={saved} />
 			</div>
 		{:else if detail}
 			{#key detail.key}
 				<div class="detail">
-					<button class="backrow" onclick={() => (detail = null)}><ChevronLeft aria-hidden="true" />Zurück zur Liste</button>
 					<h3 class="dname">{detail.name}</h3>
 					<ExerciseInfo ex={detail} />
 					{#if oncreated && isOwn(detail, uid)}<button class="edit" onclick={() => (editing = { exercise: detail })}><Pencil aria-hidden="true" />Bearbeiten</button>{/if}
@@ -192,7 +201,6 @@
 			{/key}
 		{:else if filtering}
 			<div class="detail fview">
-				<button class="backrow" onclick={showList}><ChevronLeft aria-hidden="true" />Zurück zur Liste</button>
 				<h3 class="tl-group-label">Muskelgruppe</h3>
 				<div class="fchoices" role="radiogroup" aria-label="Muskelgruppe" use:radioGroup={{ follow: false }}>
 					<Chip checked={!group} glow={false} onclick={() => (group = '')}>Alle</Chip>
@@ -246,7 +254,7 @@
 			{@render homeSwitch()}
 			<div class="top">
 				<input type="search" bind:value={query} placeholder="Übung suchen" aria-label="Übung suchen" enterkeyhint="search" autocomplete="off" />
-				<button type="button" class="fbtn" class:on={filterParts.length > 0} aria-label="{filterParts.join(' · ') || 'Filter'}: Filter ändern" onclick={(ev) => switchView(true, ev.currentTarget)}><ListFilter aria-hidden="true" /><span>{filterParts.join(' · ') || 'Filter'}</span></button>
+				<button type="button" class="fbtn" class:on={filterParts.length > 0} aria-label="{filterParts.join(' · ') || 'Filter'}: Filter ändern" onclick={() => switchView(true)}><ListFilter aria-hidden="true" /><span>{filterParts.join(' · ') || 'Filter'}</span></button>
 			</div>
 			{#if view.back}
 				<button class="backto" onclick={() => view.back.onclick()}><Undo2 aria-hidden="true" />Zurück zu {view.back.name}</button>
@@ -327,7 +335,6 @@
 	.fbtn.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
 	.fbtn :global(svg) { width: 18px; height: 18px; flex: none; }
 	.fview { gap: 0; }
-	.fview .backrow { margin-bottom: 4px; }
 	.fchoices { display: flex; flex-wrap: wrap; gap: 8px; }
 	.fchoices :global(.tl-chip) { font-size: var(--fs-base); }
 	.freset { justify-self: start; margin-top: 16px; }
@@ -339,7 +346,9 @@
 	.prow { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
 	.pick { flex: 1; min-width: 0; min-height: 56px; justify-content: flex-start; gap: 10px; text-align: left; padding: 6px 4px; border: 0; background: transparent; border-radius: var(--radius-control); }
 	.pick[aria-pressed='true'] { background: transparent; color: inherit; }
-	.pick.sel { background: var(--soft); }
+	/* Gewählt getönt wie N7 (stack.md): --primary-soft, 2 px --primary (inset, nichts springt), Name in --primary-ink */
+	.pick.sel { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
+	.pick.sel .txt b { color: var(--primary-ink); }
 	.mark { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--control-border); display: grid; place-items: center; position: relative; }
 	.pick.sel .mark { border-color: transparent; color: var(--primary-ink); }
 	.mark :global(svg) { width: 28px; height: 28px; }

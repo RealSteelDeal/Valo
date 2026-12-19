@@ -461,7 +461,7 @@ test('Editor: Übungen hinzufügen (Picker, Filter, Anleitung, Auswahl, eigene �
 	await sh.locator('button.info').first().click();
 	await page.waitForTimeout(400);
 	await S(page, ti, { id: 'editor-picker-anleitung', titel: 'Übungen hinzufügen – Anleitung einer Übung', art: 'Sheet', route: '/plan/routine?id=…', quelle: 'src/lib/ExercisePicker.svelte', ausloeser: 'Picker › ⓘ' });
-	await sh.getByRole('button', { name: 'Zurück zur Liste' }).click();
+	await sh.getByRole('button', { name: 'Zurück', exact: true }).click();
 	const rows = sh.locator('li button:not(.info)');
 	await rows.first().click();
 	await rows.nth(2).click().catch(() => {});

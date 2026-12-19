@@ -24,7 +24,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 	const chart = read('src/lib/WeekChart.svelte');
 	assert.doesNotMatch(chart, /Aufwärmen/);
 	assert.match(chart, /<i class="sw z2"><\/i>Ausdauer</);
-	assert.match(chart, /Ausdauer: \$\{k\.zone2\} von \$\{k\.soll\} min/);
+	assert.match(chart, /Ausdauer: \$\{k\.zone2\} von \$\{k\.soll\}\\u00a0min/);
 	assert.match(chart, /davon sonstige Aktivitäten:&nbsp;\{k\.outside\}/);
 	const auswertung = read('src/routes/verlauf/+page.svelte');
 	assert.match(auswertung, /<th>KW<\/th><th>Kraft<\/th><th>Ausdauer<\/th><th>Last<\/th>/);
@@ -176,4 +176,11 @@ test('L-N04: Vorlauf als eigenes Kontofeld, Segment „Wann“ unter der Erinner
 	assert.match(s, /<span class="leadlabel" id="lead-label">Wann<\/span>/);
 	assert.match(s, /help=\{key === 'reminder' \? reminderHint\(leadV\) : hint\}/);
 	assert.match(read('src/lib/storageInfo.js'), /'tl-remind_lead'/);
+});
+
+test('Diagramme: geschütztes Leerzeichen zwischen Zahl und Einheit (B7, Landkarte 19. 12. 2026)', () => {
+	for (const f of ['src/lib/LineChart.svelte', 'src/lib/WeekChart.svelte']) {
+		const src = read(f);
+		assert.doesNotMatch(src, /` \$\{unit\}`|\} (min|kg|Wdh|kcal|cm)\b/, f);
+	}
 });

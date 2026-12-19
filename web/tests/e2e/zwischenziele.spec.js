@@ -184,7 +184,7 @@ for (const scheme of ['light', 'dark']) {
 			return out;
 		});
 		expect(clash).toEqual([]);
-		await expect(chart.locator('text.goaltx')).toHaveText('Ziel 90 kg');
+		await expect(chart.locator('text.goaltx')).toHaveText('Ziel 90\u00a0kg');
 
 		// Zeile „Zwischenziel“ in „Weitere Werte“ (N13: aus der Ziel-Zelle dorthin) höchstens zwei Zeilen
 		await page.getByText('Weitere Werte', { exact: true }).click();

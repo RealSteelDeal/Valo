@@ -84,6 +84,9 @@
 	const tileOf = (k) => EX_SECTIONS.find((s) => s.key === k);
 	const listMode = $derived(view === 'liste' || !!tile || typed);
 	let formDirty = $state(false);
+	// Schritt im Formular „Neue Übung“: „Zurück“ zum vorigen Schritt steht im Sheet-Kopf (M-05, Landkarte 19. 12. 2026)
+	let formStep = $state(1);
+	let formEl = $state();
 
 	/** Namen der Routinen, die die Übung verwenden. */
 	function usedIn(key) {
@@ -93,6 +96,7 @@
 	}
 
 	let editing = $state(null); // { exercise } oder { exercise: null } für neu
+	$effect(() => { if (editing) formStep = 1; }); // jedes Öffnen beginnt mit Schritt 1
 	const keep = holder();
 	const editView = $derived(keep(editing));
 	let help = $state(null);
@@ -248,10 +252,10 @@
 	</div>
 </BottomSheet>
 
-<BottomSheet open={!!editing} onclose={() => ((editing = null), (formDirty = false))} dirty={formDirty} title={editView?.exercise ? 'Übung bearbeiten' : 'Neue Übung'}>
+<BottomSheet open={!!editing} onclose={() => ((editing = null), (formDirty = false))} dirty={formDirty} onback={!editView?.exercise && formStep > 1 ? () => formEl?.prev() : undefined} title={editView?.exercise ? 'Übung bearbeiten' : 'Neue Übung'}>
 	{#if editView}
 		{#key editView}
-			<ExerciseForm exercise={editView.exercise} name={editView.name || ''} kind={editView.kind || 'kraft'} onsaved={saved} ondirty={(d) => (formDirty = d)} />
+			<ExerciseForm bind:this={formEl} bind:step={formStep} exercise={editView.exercise} name={editView.name || ''} kind={editView.kind || 'kraft'} onsaved={saved} ondirty={(d) => (formDirty = d)} />
 		{/key}
 	{/if}
 </BottomSheet>

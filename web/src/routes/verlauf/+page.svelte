@@ -313,7 +313,7 @@
 			const unit = (FOCUS_UNITS[g] || []).length > 1 ? `${muscleLabel(avg.focus[g]?.unit?.[0])} ` : '';
 			return `Schwerpunkt ${label}: ${unit}im Schnitt ${fmtSets(avg.focus[g]?.sets || 0)} Sätze pro Woche in den letzten 4 abgeschlossenen Wochen. Für Muskelaufbau helfen etwa 10 [ACSM 2026].`;
 		});
-		return { rows: volumeRows({ soll, ist, avg }), avgWeeks: avg.weeks || 4, labels: { name: 'Gruppe', soll: 'Soll', ist: 'diese Woche', avg: `Ø ${avg.weeks || 4} Wo.` }, focusNotes };
+		return { rows: volumeRows({ soll, ist, avg }), avgWeeks: avg.weeks || 4, labels: { name: 'Muskelgruppe', soll: 'Soll', ist: 'Diese Woche', avg: `Ø ${avg.weeks || 4} Wo.` }, focusNotes };
 	});
 	// Tipps: je Abschnitt höchstens einer, einmal gewählt, sobald die Daten da sind (Übung: je gewählter Übung).
 	let sectionTips = $state({ woche: null, schulter: null, ausdauer: null });

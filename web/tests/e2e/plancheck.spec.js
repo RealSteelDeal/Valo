@@ -83,8 +83,8 @@ test('Editor: Sätze je Gruppe live, Hinweise zur Routine', async ({ page }) => 
 	await btn.click();
 	const s = sheet(page, 'Sätze je Muskelgruppe: Ganzkörper');
 	await expect(s).toContainText('Diese Routine');
-	await expect(s.getByRole('button', { name: /Brust/ }).locator('.vt-num')).toHaveText('3');
-	await expect(s.getByRole('button', { name: /Rücken/ }).locator('.vt-num')).toHaveText('7,5');
+	await expect(s.getByRole('row', { name: /Brust/ }).getByRole('cell')).toHaveText('3');
+	await expect(s.getByRole('row', { name: /Rücken/ }).getByRole('cell')).toHaveText('7,5');
 	await expect(s).toContainText('Für die ganze Woche: Plan-Check im Tab „Plan“.');
 	await page.keyboard.press('Escape');
 	await settled(page);

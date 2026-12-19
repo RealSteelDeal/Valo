@@ -43,6 +43,14 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	await sheet(page, 'Schulter-Vorbereitung').getByRole('button', { name: 'Block löschen' }).click();
 	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Kraft', 'Ausdauer']);
 	await settled(page);
+	// Duplizieren hat wie Entfernen ein Rückgängig (Landkarte 19. 12. 2026)
+	await page.getByRole('button', { name: 'Block Ausdauer bearbeiten' }).click();
+	await sheet(page, 'Ausdauer').getByRole('button', { name: 'Duplizieren' }).click();
+	await expect(page.locator('.toast')).toContainText('Ausdauer dupliziert');
+	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Kraft', 'Ausdauer', 'Ausdauer']);
+	await settled(page);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Kraft', 'Ausdauer']);
 
 	// Aufwärmen: Rad, 100 W, 8 min
 	await block(page, 'Aufwärmen').locator('.crow').click();
@@ -482,4 +490,21 @@ test('Blockhinweis bündig mit dem Blocknamen, auch im Modus „Sortieren“ (Ko
 	await page.getByRole('button', { name: 'Sortieren', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Kraft verschieben', exact: true })).toBeVisible();
 	expect((await aligned()).every((d) => Math.abs(d) <= 1)).toBe(true);
+});
+
+test('Editor: „Kopieren“ mit Rückgängig wie im Plan – Kopie archiviert, zurück zum Original (Landkarte 19. 12. 2026)', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	const orig = db.templates.find((t) => t.user);
+	await page.goto(`/plan/routine?id=${orig.id}`);
+	await expect(page.getByLabel('Name der Routine')).toHaveValue(orig.name);
+	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Kopieren' }).click();
+	await expect(page.locator('.toast')).toContainText('Kopie angelegt');
+	await expect(page.getByLabel('Name der Routine')).toHaveValue(`${orig.name} (Kopie)`);
+	const copy = db.templates.find((t) => t.name === `${orig.name} (Kopie)`);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => copy.archived).toBe(true);
+	await expect(page).toHaveURL(new RegExp(`id=${orig.id}$`));
+	await expect(page.getByLabel('Name der Routine')).toHaveValue(orig.name);
 });

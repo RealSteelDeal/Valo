@@ -1,6 +1,6 @@
 <!--
 	Reiter „Verlauf“ der Übungsseite (Variante A, 18. 12. 2026; vorher Tab „Übung“ im Verlauf): Kennzahl wählen,
-	Linie über die Einheiten, Zuletzt · Bestwert · Einheiten und „Werte als Tabelle“. Bei Kurzhanteln zählt das
+	Linie über die Einheiten, Letztes Mal · Bestwert · Einheiten und „Werte als Tabelle“. Bei Kurzhanteln zählt das
 	Volumen beide Hanteln (L-E06), einmal je Gerät der Hinweis darauf. Ohne Arbeitssatz nichts (die Seite zeigt den Leerzustand).
 -->
 <script>
@@ -54,7 +54,7 @@
 			fmt={(v) => fmtNum(v)}
 		/>
 		<div class="facts">
-			<div><span class="k">Zuletzt</span><b>{fmtNum(series[series.length - 1][def[0]])} {def[2]}</b></div>
+			<div><span class="k">Letztes Mal</span><b>{fmtNum(series[series.length - 1][def[0]])} {def[2]}</b></div>
 			<div><span class="k">Bestwert</span><b>{fmtNum(bestValue(series, def[0], tracking))} {def[2]}</b></div>
 			<div><span class="k">Einheiten</span><b>{series.length}</b></div>
 		</div>

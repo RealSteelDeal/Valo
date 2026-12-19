@@ -167,7 +167,9 @@ test('Neue Übung in drei Schritten: Name, Muskelgruppe, Gerät; „Drücken sen
 	await groups.getByRole('radio', { name: 'Schultern' }).click();
 	await expect(groups.getByRole('radio', { name: 'Schultern' })).toHaveAttribute('aria-checked', 'true');
 	await form.getByRole('group', { name: 'Welcher Teil?' }).getByRole('button', { name: 'Schultern' }).click();
-	// Zurück behält die Eingaben
+	// Zurück behält die Eingaben; es steht im Sheet-Kopf (M-05, Landkarte 19. 12. 2026), nicht im Fuß des Formulars
+	await expect(form.getByRole('button', { name: 'Zurück' })).toHaveCount(1);
+	await expect(form.locator('.bs-lead').getByRole('button', { name: 'Zurück' })).toBeVisible();
 	await form.getByRole('button', { name: 'Zurück' }).click();
 	await expect(form.getByLabel('Name')).toHaveValue('Seitheben am Kabel');
 	await form.getByRole('button', { name: 'Weiter' }).click();

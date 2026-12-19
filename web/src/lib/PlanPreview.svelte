@@ -178,7 +178,7 @@
 		{/if}
 		<Disclosure variant="info" summary="Sätze je Muskelgruppe">
 			<!-- Ohne eigenen Plan (erstes Onboarding) keine Spalte „Aktuell“ voller Nullen (Ebene 1 (7)) -->
-			<VolumeTable {rows} cols={currentCheck ? ['cur', 'new'] : ['new']} labels={{ name: 'Gruppe', cur: 'Aktuell', new: 'Vorschlag' }} />
+			<VolumeTable {rows} cols={currentCheck ? ['cur', 'new'] : ['new']} labels={{ name: 'Muskelgruppe', cur: 'Aktuell', new: 'Vorschlag' }} />
 		</Disclosure>
 		<!-- Ohne eigenen Plan und ohne Hinweis kein „Plan-Check: 0 Hinweise“: mit Info-Zeilen „keine Hinweise“, sonst weg
 		     (Ebene 1 (6)/(7), Korrektur B2, B43) -->

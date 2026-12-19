@@ -83,7 +83,11 @@ const some = (hay, term, test) => hay.some((h) => term.some((x) => test(h, x)));
 const wordStart = (h, x) => h.startsWith(x) || h.includes(` ${x}`);
 const within = (h, x) => h.includes(x);
 
-/** Treffergüte (schlechtester Begriff zählt): 3 = Wortanfang im Namen, 2 = im Namen, 1 = in Hinweis/Muskeln/Ausrüstung, 0 = keiner. */
+/**
+ * Treffergüte (schlechtester Begriff zählt): 3 = Wortanfang im Namen, 2 = im Namen, 1 = Wortanfang in Hinweis/Muskeln/
+ * Ausrüstung, 0 = keiner. Im Namen zählt auch ein Teil (Komposita: „rad“ findet „Fahrrad-Crunch“), im Hinweis nur ein
+ * Wortanfang, sonst findet „rad“ jede Übung mit „Rücken gerade“ (Landkarte 19. 12. 2026).
+ */
 function score(ex, terms) {
 	if (!terms.length) return 1;
 	const name = normalizeText(ex.name);
@@ -93,7 +97,7 @@ function score(ex, terms) {
 		const term = normalizeText(t);
 		if (some(name, term, wordStart)) continue;
 		if (some(name, term, within)) s = Math.min(s, 2);
-		else if (some(rest, term, within)) s = 1;
+		else if (some(rest, term, wordStart)) s = 1;
 		else return 0;
 	}
 	return s;

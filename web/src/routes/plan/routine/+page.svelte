@@ -12,7 +12,7 @@
 	import {
 		fromLegacy, toForm, fromForm, validateRoutine, routineStats, moveItem, moveBlock, dissolvedGroups, linkNext, unlink,
 		normalizeGroups, NEW_BLOCKS, newBlock, newItem, newId, saveRoutine, createRoutine, readDraft, writeDraft, clearDraft, draftConflict,
-		NEW_ROUTINE, emptyForm, blockMinutesList, trackingLookup
+		NEW_ROUTINE, emptyForm, blockMinutesList, trackingLookup, archiveRoutine
 	} from '$lib/routine';
 	import { trackingOf, recentKeys } from '$lib/exercises';
 	import { cachedStatsData, knownEntries } from '$lib/stats';
@@ -259,7 +259,11 @@
 		copy.items = copy.items.map((it) => ({ ...it, id: newId('i', 6) }));
 		form.blocks.splice(bi + 1, 0, copy);
 		blockSel = null;
-		toast.show(`${copy.name} dupliziert`);
+		// Rückgängig wie beim Entfernen (Landkarte 19. 12. 2026): nimmt genau die Kopie wieder heraus
+		toast.show(`${copy.name || 'Block'} dupliziert`, () => {
+			const i = form.blocks.findIndex((b) => b.id === copy.id);
+			if (i >= 0) form.blocks.splice(i, 1);
+		});
 	}
 	function removeBlock() {
 		const bi = blockSel;
@@ -400,9 +404,23 @@
 			const rec = await createRoutine({ name: `${data.name} (Kopie)`.slice(0, 60), kind: data.kind, blocks: data.blocks }, own);
 			await reloadCatalog();
 			offer = null;
+			const fromId = routine?.id;
 			goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`);
 			open(catalog.templates.find((t) => t.id === rec.id) || rec);
-			toast.show('Kopie angelegt');
+			// Rückgängig wie „Kopie angelegt“ im Plan (Landkarte 19. 12. 2026): Kopie archivieren, zurück zum Original
+			toast.show('Kopie angelegt', async () => {
+				try {
+					await archiveRoutine(rec);
+					await reloadCatalog();
+					const orig = catalog.templates.find((t) => t.id === fromId);
+					if (orig) {
+						goto(`/plan/routine?id=${encodeURIComponent(orig.id)}`, { replaceState: true });
+						open(orig);
+					} else goto('/plan');
+				} catch (e) {
+					toast.show(failedText('Kopie nicht entfernt', e));
+				}
+			});
 		} catch (e) {
 			toast.show(networkError(e) ? 'Kopieren geht nur mit Netz.' : `Nicht kopiert: ${failReason(e)}`);
 		}

@@ -399,7 +399,7 @@ test('Auswertung: Unterzeile, Tooltip „davon sonstige Aktivitäten“, Tabelle
 	await svg.scrollIntoViewIfNeeded();
 	const box = await svg.boundingBox();
 	await page.touchscreen.tap(box.x + box.width - 16, box.y + box.height / 2);
-	await expect(page.locator('.tip')).toContainText(/Ausdauer: 45( von \d+)? min/);
+	await expect(page.locator('.tip')).toContainText(/Ausdauer: 45( von \d+)?\smin/);
 	await expect(page.locator('.tip')).toContainText('davon sonstige Aktivitäten: 45 min');
 	// Jede Zeile des Tooltips einzeilig (Wert nicht allein in der nächsten Zeile), Tooltip ganz in der Diagrammfläche
 	for (const h of await page.locator('.tip > *').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeLessThan(24);
