@@ -320,9 +320,10 @@ test('Erster Blick: Einheit – je Moment genau eine gefüllte Hauptaktion (B1)'
 	await expect(page.locator('.rest.show')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Vorheriger Schritt' }).click();
 	const over = await page.getByRole('timer').textContent();
-	expect(over).toMatch(/^\+0:0\d Überzeit$/); // Überzeit bis zum Schrittwechsel, danach steht der Timer
+	expect(over).toMatch(/^\+0:\d\d Überzeit$/); // Überzeit läuft über den Schrittwechsel weiter (Lukas 19. 12. 2026)
 	await page.clock.runFor(3000);
-	await expect(page.getByRole('timer')).toHaveText(over);
+	await expect(page.getByRole('timer')).not.toHaveText(over);
+	await page.locator('button.go').click(); // Pause hält die Überzeit an
 	await one('Timer erledigt, über „Zurück“ erneut geöffnet', /nächster Schritt$/);
 	await goToStep(page, 'Ausdauer');
 	await one('Letzter Schritt (Zone 2) ohne Pause', /^Start$/i);

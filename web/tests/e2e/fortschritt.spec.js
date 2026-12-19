@@ -201,7 +201,7 @@ test('Timer läuft über die Sollzeit weiter (Überzeit), der Abschluss fragt �
 	expect(db.cardio_logs[0].minutes).toBe(16);
 });
 
-test('Überzeit endet beim Schrittwechsel; ohne Antwort im Abschluss zählt die gemessene Zeit', async ({ page }) => {
+test('Überzeit läuft beim Schrittwechsel weiter (Lukas 19. 12. 2026); ohne Antwort im Abschluss zählt die gemessene Zeit', async ({ page }) => {
 	await page.clock.install();
 	const db = await mockApi(page, { preset: kraft3() });
 	await login(page);
@@ -215,13 +215,13 @@ test('Überzeit endet beim Schrittwechsel; ohne Antwort im Abschluss zählt die 
 	await page.clock.fastForward('20:00');
 	await page.clock.runFor(1000);
 	await goToStep(page, 'Aufwärmen');
-	await expect(page.getByRole('timer')).toHaveText(/^\+3:0\d Überzeit$/);
-	await expect(page.locator('button.go')).toHaveText('Verlängern');
+	await expect(page.getByRole('timer')).toHaveText(/^\+23:0\d Überzeit$/);
+	await expect(page.locator('button.go')).toHaveText(/Pause/);
 	await endTraining(page);
-	await expect(page.locator('.finacc')).toContainText('13 statt 10 min?');
+	await expect(page.locator('.finacc')).toContainText('33 statt 10 min?');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await expect.poll(() => db.cardio_logs.length).toBe(1);
-	expect(db.cardio_logs[0].minutes).toBe(13);
+	expect(db.cardio_logs[0].minutes).toBe(33);
 });
 
 test('Timer am Höchstwert 180 min abgelaufen: „Verlängern“ gesperrt mit Hinweis statt stummem Knopf', async ({ page }) => {

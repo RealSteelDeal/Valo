@@ -18,6 +18,8 @@ test('Anmelden zeigt ein Foto über dem Formular, ohne Alternativtext', async ({
 });
 
 test('Heute-Karte: Foto passend zu Art und Geschlecht, Starten bleibt ganz sichtbar', async ({ page }) => {
+	// Fester Trainingstag (Montag): Am Wochenende hat der Standardplan keine Heute-Karte mit Foto
+	await page.clock.install({ time: new Date('2026-12-14T09:00:00+01:00') });
 	const db = await mockApi(page, { preset: presetNewAccount({ standard: true }) });
 	db.user.profile = { sex: 'f' };
 	await login(page);
