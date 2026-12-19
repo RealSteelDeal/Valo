@@ -78,7 +78,7 @@
 	.bar {
 		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
 		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
-		background: var(--card); border-top: 1px solid var(--line);
+		background: var(--card); border-top: 1px solid var(--border);
 	}
 	.bar .primary { width: 100%; }
 </style>

@@ -736,12 +736,12 @@
 <style>
 	.file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 	:global(.later), :global(.notice) { margin-top: 16px; }
-	.vault { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: var(--card-pad); border-radius: var(--card-radius); background: var(--info-soft); color: var(--ink); }
+	.vault { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: var(--card-pad); border-radius: var(--card-radius); background: var(--info-soft); color: var(--foreground); }
 	.vault p { margin: 0; font-size: var(--fs-base); line-height: 1.45; }
 	.vault :global(.lock) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
 	.vtx { display: grid; justify-items: start; }
 	.vaultlink { margin-left: -4px; }
-	.sealed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 0 4px 22px; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; text-align: center; }
+	.sealed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 0 4px 22px; color: var(--foreground); font-size: var(--fs-sm); font-weight: 600; text-align: center; }
 	.sealed :global(svg) { width: 22px; height: 22px; color: var(--icon); }
 	:global(.photosheet) .sealedmsg { display: grid; justify-items: center; gap: 6px; padding: 20px 16px; text-align: center; }
 	:global(.photosheet) .sealedmsg :global(svg) { width: 24px; height: 24px; color: var(--icon); }
@@ -758,9 +758,9 @@
 	.tile.pend img { filter: brightness(0.6); }
 	.tile.add { display: grid; place-content: center; justify-items: center; gap: 6px; background: var(--primary); color: var(--primary-foreground); font-weight: 600; font-size: var(--fs-base); }
 	.tile.add :global(svg) { width: 28px; height: 28px; }
-	.tile :global(.tfail) { position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; color: var(--mute); }
-	.date { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: var(--radius-control); background: var(--card); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
-	.state { position: absolute; left: 4px; right: 4px; top: 4px; display: flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: var(--radius-control); background: var(--card); color: var(--ink); font-size: var(--fs-xs); font-weight: 600; width: fit-content; max-width: calc(100% - 8px); }
+	.tile :global(.tfail) { position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; color: var(--muted-foreground); }
+	.date { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: var(--radius-control); background: var(--card); color: var(--foreground); font-size: var(--fs-sm); font-weight: 600; }
+	.state { position: absolute; left: 4px; right: 4px; top: 4px; display: flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: var(--radius-control); background: var(--card); color: var(--foreground); font-size: var(--fs-xs); font-weight: 600; width: fit-content; max-width: calc(100% - 8px); }
 	.state.err { color: var(--destructive-ink); }
 	.state :global(svg) { width: 14px; height: 14px; flex: none; }
 	.cmp { margin-top: 14px; display: grid; gap: 10px; }
@@ -784,7 +784,7 @@
 	.grip { position: absolute; top: 50%; left: 50%; width: 28px; height: 44px; transform: translate(-50%, -50%); border-radius: var(--radius-control); background: var(--card); border: 2px solid var(--control-border); }
 	.slider { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 	.stage:has(.slider:focus-visible) .grip { outline: 3px solid var(--ring); outline-offset: 2px; }
-	.lbl { position: absolute; top: 8px; padding: 2px 8px; border-radius: var(--radius-control); background: var(--card); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; pointer-events: none; }
+	.lbl { position: absolute; top: 8px; padding: 2px 8px; border-radius: var(--radius-control); background: var(--card); color: var(--foreground); font-size: var(--fs-sm); font-weight: 600; pointer-events: none; }
 	.lbl.l { left: 8px; }
 	.lbl.r { right: 8px; }
 	.hint { margin: 0; font-size: var(--fs-md); }
@@ -798,17 +798,17 @@
 	.cancel { justify-self: start; min-height: 44px; padding: 0 4px; font-size: var(--fs-base); }
 	.small { font-size: var(--fs-sm); margin: 0; }
 	.ok { color: var(--success-ink); }
-	.private { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--section-gap); padding: var(--card-pad); border-radius: var(--card-radius); background: var(--info-soft); color: var(--ink); }
+	.private { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--section-gap); padding: var(--card-pad); border-radius: var(--card-radius); background: var(--info-soft); color: var(--foreground); }
 	.private p { margin: 0; font-size: var(--fs-md); line-height: 1.45; }
 	.private :global(.lock) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
 	main > :global(details.info) { margin-top: 12px; }
-	.method { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--mute); }
+	.method { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--muted-foreground); }
 	:global(.photosheet) .sheetimg { display: grid; place-items: center; min-height: 120px; max-height: 52vh; border-radius: var(--card-radius); background: var(--muted); overflow: hidden; }
 	:global(.photosheet) .sheetimg img { display: block; max-width: 100%; max-height: 52vh; object-fit: contain; }
 	/* Vorschau beim Speichern kleiner, damit Datum, Ansicht und „Speichern“ ohne Scrollen zu sehen sind */
 	:global(.photosheet) .draftimg, :global(.photosheet) .draftimg img { max-height: min(36svh, 300px); }
 	/* „Speichern“ fest unten im Sheet (wie .pbar im Übungs-Picker) */
-	:global(.photosheet) .pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; margin: 10px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+	:global(.photosheet) .pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; margin: 10px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
 	:global(.photosheet) .pbar button { width: 100%; min-height: var(--btn-height); font-size: var(--fs-xl); }
 	:global(.photosheet) .editform { display: grid; }
 	:global(.photosheet) .retry { display: flex; align-items: center; justify-content: center; gap: 8px; }

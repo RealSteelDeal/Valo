@@ -83,12 +83,12 @@
 	.doc { max-width: 65ch; }
 	.doc p, .doc li { font-size: var(--fs-xl); line-height: 1.6; }
 	.doc p { margin: 8px 0 0; }
-	.doc p.muted { color: var(--mute); font-size: var(--fs-base); }
+	.doc p.muted { color: var(--muted-foreground); font-size: var(--fs-base); }
 	section { margin-top: var(--section-gap); }
 	.plain { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; }
 	.doc :global(.srcs) { margin-top: 12px; }
 	.facts { margin: 0; display: grid; gap: 8px; }
 	.facts div { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 8px; }
-	.facts dt { color: var(--mute); }
+	.facts dt { color: var(--muted-foreground); }
 	.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 </style>

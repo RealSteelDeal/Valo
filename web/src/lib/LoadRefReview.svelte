@@ -119,9 +119,9 @@
 <style>
 	.lead { margin: 0; font-size: var(--fs-md); }
 	.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-	.rows li { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+	.rows li { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 	.rhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-md); }
-	.rhead span { color: var(--mute); flex: 1; min-width: 0; }
+	.rhead span { color: var(--muted-foreground); flex: 1; min-width: 0; }
 	.open { margin-left: auto; }
 	.err { color: var(--destructive-ink); margin: 0; font-size: var(--fs-md); }
 </style>

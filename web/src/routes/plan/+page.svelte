@@ -754,42 +754,42 @@
 
 <style>
 	section { margin-top: var(--section-gap); }
-	.goalnote { margin: 8px 2px 0; font-size: var(--fs-md); color: var(--mute); }
+	.goalnote { margin: 8px 2px 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.pausebtn { gap: 6px; margin-top: 4px; }
 	.pausebtn :global(svg) { width: 18px; height: 18px; }
 	.goalrow { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
 	:global(.rlist) { gap: 8px; }
 	.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-	.rcard { display: flex; align-items: center; gap: 2px; min-height: 72px; padding: 0 4px 0 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); }
-	.rlink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 6px 10px 12px; color: var(--ink); text-decoration: none; border-radius: var(--card-radius); }
-	.rlink:active { background: var(--soft); }
+	.rcard { display: flex; align-items: center; gap: 2px; min-height: 72px; padding: 0 4px 0 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--card-radius); }
+	.rlink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 6px 10px 12px; color: var(--foreground); text-decoration: none; border-radius: var(--card-radius); }
+	.rlink:active { background: var(--muted); }
 	.rphoto { width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: calc(var(--radius) * 0.9 + 4px); background: var(--muted); }
 	.rtx { display: grid; min-width: 0; gap: 2px; }
 	.rtx b { font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-	.rtx small { font-size: var(--fs-sm); color: var(--mute); }
+	.rtx small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 600; }
 	/* Starten: Rahmen in --control-border, Symbol in --primary-ink, nie gefüllt (wie früher auf Start, V13 b) */
 	.go { flex: none; min-height: 44px; padding: 0 8px; gap: 4px; margin-right: 2px; color: var(--primary-ink); }
 	.go :global(svg) { width: 18px; height: 18px; }
 	.sharebtn { min-height: 44px; gap: 6px; }
 	.sharebtn :global(svg) { width: 18px; height: 18px; }
-	.freestart { display: flex; align-items: center; width: 100%; margin-top: 8px; gap: 12px; padding: 10px 12px; min-height: var(--row-min-sub); background: var(--card); border: 1px dashed var(--line); border-radius: var(--card-radius); color: var(--ink); font: inherit; text-align: left; justify-content: flex-start; }
+	.freestart { display: flex; align-items: center; width: 100%; margin-top: 8px; gap: 12px; padding: 10px 12px; min-height: var(--row-min-sub); background: var(--card); border: 1px dashed var(--border); border-radius: var(--card-radius); color: var(--foreground); font: inherit; text-align: left; justify-content: flex-start; }
 	.freestart > :global(svg) { width: 20px; height: 20px; flex: none; color: var(--primary-ink); }
 	.freestart .rtx b { font-size: var(--fs-lg); }
 	.freestart:disabled { opacity: 0.55; }
-	.more { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--mute); }
+	.more { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted-foreground); }
 	.more :global(svg) { width: 22px; height: 22px; }
-	.updcard { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); margin-top: 10px; padding: 10px 12px 10px 14px; color: var(--ink); text-decoration: none; }
-	.updcard:active { background: var(--soft); }
+	.updcard { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); margin-top: 10px; padding: 10px 12px 10px 14px; color: var(--foreground); text-decoration: none; }
+	.updcard:active { background: var(--muted); }
 	/* Wie das Akkordeon „Plan-Check“ darüber (Korrektur B2, B38): Icon in einer 32-px-Spalte, Chevron in --info-ink, Titel bündig */
 	.updcard :global(.ui) { width: var(--acc-icon); height: var(--acc-icon); margin-inline: calc((32px - var(--acc-icon)) / 2); flex: none; color: var(--icon); }
 	.updcard :global(.chev) { width: 20px; height: 20px; flex: none; color: var(--info-ink); }
 	.uptx { flex: 1; min-width: 0; display: grid; gap: 2px; }
 	.uptx b { font-size: var(--fs-lg); font-weight: 600; }
-	.uptx small { font-size: var(--fs-sm); color: var(--mute); }
+	.uptx small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.uptop { font-size: var(--fs-md); line-height: 1.35; overflow-wrap: anywhere; }
 	.suggest.row { display: flex; align-items: center; min-height: 52px; margin-top: 10px; padding: 6px 14px; gap: 10px; border: var(--btn-secondary-border) solid var(--btn-secondary-line); border-radius: var(--radius-control); color: var(--btn-secondary-fg); text-decoration: none; font-size: var(--fs-lg); }
-	.suggest.row:active { background: var(--soft); }
+	.suggest.row:active { background: var(--muted); }
 	a.suggest.tl-textbtn { margin-top: 4px; }
 	.sortbtn, .headbtn { margin: -8px -4px -8px 0; gap: 2px; }
 	.sortbtn :global(svg), .headbtn :global(svg) { width: 18px; height: 18px; }
@@ -797,15 +797,15 @@
 	.sorthint { margin: -2px 2px 8px; font-size: var(--fs-md); }
 	button.suggest { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 10px; padding: 6px 14px; background: transparent; font-family: inherit; }
 	.suggest :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
-	.suggest :global(.chev) { margin-left: auto; color: var(--mute); }
+	.suggest :global(.chev) { margin-left: auto; color: var(--muted-foreground); }
 	.sgtx { display: grid; text-align: left; }
-	.sgtx small { font-size: var(--fs-sm); font-weight: 400; color: var(--mute); }
+	.sgtx small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted-foreground); }
 	.newr { width: 100%; min-height: 52px; margin-top: 10px; gap: 8px; border-style: dashed; background: transparent; font-size: var(--fs-lg); }
 	.newr :global(svg) { width: 20px; height: 20px; }
-	.foot { margin-top: 24px; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; color: var(--ink); text-decoration: none; font-weight: 600; }
+	.foot { margin-top: 24px; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; color: var(--foreground); text-decoration: none; font-weight: 600; }
 	.foot span { flex: 1; }
 	.foot :global(.fi) { width: 20px; height: 20px; color: var(--icon); }
-	.foot :global(.chev) { width: 20px; height: 20px; color: var(--mute); }
+	.foot :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); }
 	.acts { display: grid; gap: 6px; }
 	.delask p { margin: 0 0 12px; }
 	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: var(--fs-lg); }
@@ -820,25 +820,25 @@
 	.cname { display: grid; }
 	.cname > * { grid-area: 1 / 1; align-self: start; }
 	.cname .off { visibility: hidden; }
-	.abnames { margin: 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); font-size: var(--fs-base); line-height: 1.4; }
+	.abnames { margin: 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--muted); font-size: var(--fs-base); line-height: 1.4; }
 	.abwrap { display: grid; gap: 12px; }
 	.abintro, .abnote { margin: 0; font-size: var(--fs-md); line-height: 1.4; }
 	.abchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-	.abchanges li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--card); }
-	.abday { width: 28px; flex: none; font: 600 var(--fs-2xl) var(--disp); color: var(--mute); }
+	.abchanges li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--card); }
+	.abday { width: 28px; flex: none; font: 600 var(--fs-2xl) var(--font-display); color: var(--muted-foreground); }
 	.abtx { display: grid; gap: 2px; min-width: 0; }
 	.abline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
-	.abline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--mute); }
-	.abold { font-weight: 400; color: var(--mute); }
-	.abtx small { font-size: var(--fs-sm); color: var(--mute); }
+	.abline :global(svg) { width: 16px; height: 16px; flex: none; color: var(--muted-foreground); }
+	.abold { font-weight: 400; color: var(--muted-foreground); }
+	.abtx small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.abswitch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
 	.abswitch b { display: block; font-size: var(--fs-lg); }
-	.abswitch small { display: block; font-size: var(--fs-sm); color: var(--mute); line-height: 1.4; }
+	.abswitch small { display: block; font-size: var(--fs-sm); color: var(--muted-foreground); line-height: 1.4; }
 	.abwrap .primary { min-height: var(--btn-height); font-size: var(--fs-xl); }
 	.abskip { min-height: 52px; font-size: var(--fs-lg); }
 	.perr { color: var(--destructive-ink); font-size: var(--fs-sm); font-weight: 400; margin: 0; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	@media (hover: hover) and (pointer: fine) {
-		.rlink:hover, .updcard:hover { background: var(--soft); }
+		.rlink:hover, .updcard:hover { background: var(--muted); }
 	}
 </style>

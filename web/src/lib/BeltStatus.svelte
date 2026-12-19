@@ -56,7 +56,7 @@
 <style>
 	.belt-status { display: grid; gap: 10px; }
 	.bs-line, .bs-err { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: var(--fs-lg); line-height: 1.35; }
-	.bs-line { color: var(--ink); }
+	.bs-line { color: var(--foreground); }
 	.bs-err { color: var(--destructive-ink); font-weight: 600; }
 	.belt-status :global(.bs-ico) { flex: none; width: 22px; height: 22px; margin-top: -1px; }
 	.bs-line :global(.bs-ico) { color: var(--info-ink); }

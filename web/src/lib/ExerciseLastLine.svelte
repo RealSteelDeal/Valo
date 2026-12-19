@@ -25,7 +25,7 @@
 {/if}
 
 <style>
-	.lastline { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; margin: 0; font-size: var(--fs-md); color: var(--mute); }
+	.lastline { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; margin: 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.lt { flex: 1 1 12em; min-width: 0; }
 	.lv { flex: none; min-height: 44px; gap: 2px; }
 	.lv :global(svg) { width: 16px; height: 16px; }

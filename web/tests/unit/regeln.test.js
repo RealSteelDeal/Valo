@@ -199,7 +199,7 @@ const FONT_ALLOW = [
 	['routes/einheit/+page.svelte', 'font: var(--num-weight) 28px/1', 'TODO U5/U6 parallel: Uhr'],
 	['routes/einheit/+page.svelte', 'font: 700 26px/1.1', 'TODO U5/U6 parallel: Schritt-Titel (ruhige Einheit 18. 12. 2026: 26 px)'],
 	['routes/einheit/+page.svelte', 'clamp(20px, 6.4vw, 26px)', 'TODO U5/U6 parallel: Regler-Eingabe groß (ruhige Einheit, über 16 px)'],
-	['routes/einheit/+page.svelte', 'font: 700 22px var(--disp)', 'TODO U5/U6 parallel: Buchstabe/Zahl groß'],
+	['routes/einheit/+page.svelte', 'font: 700 22px var(--font-display)', 'TODO U5/U6 parallel: Buchstabe/Zahl groß'],
 	['routes/einheit/+page.svelte', 'font: var(--page-title-weight, 700) 22px/1.15', 'TODO U5/U6 parallel: Abschluss-Titel'],
 	['routes/verlauf/+page.svelte', 'font-size: clamp(12px, 3.4vw, 14px)', 'TODO U5/U6 parallel: fließend zwischen --fs-xs und --fs-md'],
 	// TODO U5/U6 parallel: Zähler wartender Einheiten an der Tab-Leiste mit 11 px, unter der Untergrenze (Fund V29/S36)

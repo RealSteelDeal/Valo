@@ -14,6 +14,6 @@
 {#if visible}<p class="tl-netonly {cls}" role="status"><CloudOff aria-hidden="true" />{netOnly(verb, plural)}</p>{/if}
 
 <style>
-	.tl-netonly { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--mute); font-size: var(--fs-md); }
+	.tl-netonly { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted-foreground); font-size: var(--fs-md); }
 	.tl-netonly :global(svg) { width: 16px; height: 16px; flex: none; }
 </style>

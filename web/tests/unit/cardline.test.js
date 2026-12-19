@@ -151,8 +151,8 @@ test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Dr
 	assert.match(page, /<p class="cap" id="edit-kg-cap">\{dropLabel\(exByKey\[editView\.it\.key\] \?\? editView\.it, t\)\}<\/p>/);
 	assert.doesNotMatch(page, /class="stepper"|class="lbl"/);
 	// die Reserve-Frage liegt in der Hinweiszeile unter den Kacheln (Skizze komplett-05/06)
-	// Reserve-Frage im Pausen-Panel (Umkehrfläche --ink): Text und Knöpfe in --bg, sonst unlesbar (Vergleich mit der Skizze 18. 12. 2026)
-	assert.match(page, /\.rrir :global\(\.rt\) \{ color: var\(--bg\);/);
+	// Reserve-Frage im Pausen-Panel (Umkehrfläche --foreground): Text und Knöpfe in --background, sonst unlesbar (Vergleich mit der Skizze 18. 12. 2026)
+	assert.match(page, /\.rrir :global\(\.rt\) \{ color: var\(--background\);/);
 	assert.match(page, /return short === headSplit\.main \?/);
 	assert.ok(page.indexOf('<RirPicker compact') > page.indexOf('<div class="setrow"'));
 	// Wischen bleibt auf Satzraster und „+“ aus

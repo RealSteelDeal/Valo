@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, login, presetRoutines, presetSessions, presetNewAccount, startRoutine, logSet } from '../helpers/mock-api.js';
 import { shot } from './shot.js';
+import { vaultPreset, vaultLogin, LOCKED, device, IPAD, slow, freezeMid } from './states.js';
 
 // Landkarte, Bereich „start-plan“: Start (/), Plan (/plan), Routineneditor (/plan/routine), Plan aktualisieren
 // (/plan/aktualisieren), Übungskatalog (/plan/uebungen). Uhr fest; Montag 14. 12. 2026 ist Trainingstag (Kraft 16:00),
@@ -866,4 +867,218 @@ test('Start: Startplan-Hinweis (neues Konto mit Standardplan)', async ({ page },
 	await h.waitFor();
 	await h.scrollIntoViewIfNeeded();
 	await S(page, ti, { id: 'start-hinweis-startplan', titel: 'Start – Hinweis „Dein Startplan steht“', art: 'Hinweis', route: '/', quelle: START, ausloeser: 'neues Konto mit Standardplan › Start' });
+});
+
+// ───────────────────────── Offene Punkte 19. 12. 2026: Zustände mit vorbereiteten Daten ─────────────────────────
+
+test('Start: „Zuletzt eingetragen auf …“ (Einheit läuft auf einem anderen Gerät)', async ({ browser }, ti) => {
+	const ipad = await device(browser, ti, null, IPAD);
+	const db = await mockApi(ipad.page, { preset: presetRoutines() });
+	await login(ipad.page);
+	await startRoutine(ipad.page, GK);
+	const { goToStep } = await import('../helpers/mock-api.js');
+	await goToStep(ipad.page, 'Beinpresse');
+	await ipad.page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await ipad.page.locator('section.step .it', { hasText: 'Beinpresse' }).locator('.set[data-set$=":0"]').first().click();
+	await expect.poll(() => Object.values(db.live?.state?.sets || {}).reduce((a, l) => a + l.length, 0)).toBe(1);
+	const iphone = await device(browser, ti, db, 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1');
+	const { loginOnly } = await import('../helpers/mock-api.js');
+	await loginOnly(iphone.page);
+	await expect(iphone.page.getByTestId('live-from')).toBeVisible();
+	await S(iphone.page, ti, { id: 'start-zuletzt-anderes-geraet', titel: 'Start – Einheit fortsetzen mit „Zuletzt am iPad · … · 1 Satz“', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Einheit am iPad begonnen › Start am iPhone' });
+	await ipad.ctx.close();
+	await iphone.ctx.close();
+});
+
+test('Start: „Alle Einheiten hochgeladen“ (Warteschlange leert sich)', async ({ page }, ti) => {
+	let off = false;
+	await open(page, { offline: () => off });
+	off = true;
+	await page.evaluate(() => dispatchEvent(new Event('offline')));
+	await startRoutine(page, GK);
+	await page.waitForURL(/\/einheit/);
+	await logSet(page);
+	const { endTraining, saveSession } = await import('../helpers/mock-api.js');
+	await endTraining(page);
+	await saveSession(page);
+	await expect(page.getByTestId('upload-bar')).toBeVisible();
+	off = false;
+	await page.evaluate(() => dispatchEvent(new Event('online')));
+	await expect(page.getByTestId('uploaded-now')).toBeVisible();
+	await page.evaluate(() => scrollTo(0, 0));
+	await S(page, ti, { id: 'start-alle-hochgeladen', titel: 'Start – „Alle Einheiten hochgeladen“', art: 'Zustand', route: '/', quelle: START, ausloeser: 'wartende Einheit › Netz wieder da' });
+});
+
+test('Start: „Was zählt doppelt?“ (zügige Ausdauer in der Woche)', async ({ page }, ti) => {
+	const sessions = [krSession(at(MON, 0, 9), { kind: 'ausdauer', title: 'Mittwoch · Ausdauer', template: 'own_mi', sets: [], cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30, watts: 220 }] })];
+	await open(page, { time: '2026-12-14T19:30:00+01:00', preset: { ...presetRoutines(), ...presetSessions(sessions) } });
+	const info = page.getByTestId('week-line').getByRole('button', { name: /zügig zählt doppelt/ });
+	await info.scrollIntoViewIfNeeded();
+	await info.click();
+	await expect(page.locator('#brisk-bubble')).toBeVisible();
+	await page.locator('#brisk-bubble').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await S(page, ti, { id: 'start-zaehlt-doppelt', titel: 'Start – Blase „Was zählt doppelt?“ an der Wochenzeile', art: 'Popup', route: '/', quelle: START, ausloeser: 'Woche mit zügiger Ausdauer › Info an „Ausdauer“' });
+});
+
+test('Start: Schnellzugriff „auf diesem Gerät gesperrt“', async ({ page }, ti) => {
+	await page.clock.install({ time: new Date(MON) });
+	await page.addInitScript(() => { if (localStorage.getItem('tl-sound') == null) localStorage.setItem('tl-sound', 'true'); });
+	await vaultLogin(page, vaultPreset(LOCKED()));
+	const row = page.getByTestId('body-locked');
+	await expect(row).toBeVisible();
+	await row.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await S(page, ti, { id: 'start-gewicht-gesperrt', titel: 'Start – Schnellzugriff „Gewicht · auf diesem Gerät gesperrt“', art: 'Zustand', route: '/', quelle: START, ausloeser: 'verschlüsseltes Konto, Gerät ohne Schlüssel' });
+});
+
+test('Start: Hinweis „Aktivität gespeichert“', async ({ page }, ti) => {
+	await open(page);
+	await page.goto('/?aktivitaet=gespeichert&min=30');
+	await expect(page.locator('.toast')).toBeVisible();
+	await S(page, ti, { id: 'start-aktivitaet-gespeichert', titel: 'Start – Hinweis „Aktivität gespeichert, 30 Minuten zählen zum Soll“', art: 'Hinweis', route: '/', quelle: START, ausloeser: 'Schnellzugriff › Aktivität eintragen › Speichern' });
+});
+
+test('Start: „Standardplan übernommen“ (neues Konto)', async ({ page }, ti) => {
+	await page.clock.install({ time: new Date(MON) });
+	await page.addInitScript(() => { if (localStorage.getItem('tl-sound') == null) localStorage.setItem('tl-sound', 'true'); });
+	await mockApi(page);
+	await login(page);
+	const msg = page.getByText('Standardplan übernommen – anpassbar im Tab „Plan“');
+	await msg.scrollIntoViewIfNeeded();
+	await expect(msg).toBeVisible();
+	await S(page, ti, { id: 'start-standardplan-uebernommen', titel: 'Start – „Standardplan übernommen – anpassbar im Tab Plan“', art: 'Hinweis', route: '/', quelle: START, ausloeser: 'Konto ohne Wochenplan › erste Anmeldung' });
+});
+
+test('Start: Ladegerüst „Andere Routine starten“ (Routinen laden langsam)', async ({ page }, ti) => {
+	await open(page);
+	await page.evaluate(() => localStorage.removeItem('tl-catalog'));
+	await slow(page, 'templates', 15000);
+	await page.reload();
+	const sk = page.getByTestId('routines-skeleton');
+	await sk.waitFor({ timeout: 8000 });
+	await sk.scrollIntoViewIfNeeded();
+	await S(page, ti, { id: 'start-routinen-laden', titel: 'Start – Ladegerüst „Routinen werden geladen …“ im Schnellzugriff', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Start bei langsamem Netz ohne Zwischenspeicher' });
+});
+
+test('Start: Moment „Woche geschafft“ mitten in der Bewegung', async ({ page }, ti) => {
+	const SAT = '2026-12-19T10:00:00+01:00';
+	const sessions = [krSession(at(SAT, 5)), { started: at(SAT, 3, 8), kind: 'ausdauer', title: 'Mittwoch · Ausdauer', template: 'own_mi', duration_min: 50, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 45 }] }, krSession(at(SAT, 1))];
+	await open(page, { time: SAT, preset: { ...presetRoutines(), ...presetSessions(sessions) } });
+	await expect(page.getByTestId('week-line')).toBeVisible();
+	await freezeMid(page, 0.45);
+	await S(page, ti, { id: 'start-moment-woche', titel: 'Start – Moment „Woche geschafft“ angehalten (Soll-Welle, Licht)', art: 'Zustand', route: '/', quelle: 'src/lib/motion.js', ausloeser: 'erstes Öffnen nach erreichtem Soll' });
+});
+
+// ── Plan ──
+test('Plan: gesperrtes Trainingsprofil („Erst entsperren“)', async ({ page }, ti) => {
+	await page.clock.install({ time: new Date(MON) });
+	await vaultLogin(page, vaultPreset(LOCKED()));
+	await page.goto('/plan');
+	await expect(page.locator('.tl-locked').first()).toBeVisible();
+	await S(page, ti, { id: 'plan-gesperrt', titel: 'Plan – Trainingsprofil gesperrt (Hinweis, „Plan vorschlagen · Erst entsperren“)', art: 'Zustand', route: '/plan', quelle: PLAN, ausloeser: 'verschlüsseltes Konto, Gerät ohne Schlüssel › Plan' });
+	await page.getByRole('button', { name: /Neue Routine/ }).click();
+	await expect(dialog(page, 'Neue Routine').getByText('Erst entsperren')).toBeVisible();
+	await S(page, ti, { id: 'plan-neue-routine-gesperrt', titel: 'Neue Routine – Vorschlag A/B „Erst entsperren“', art: 'Zustand', route: '/plan', quelle: PLAN, ausloeser: 'gesperrt › Neue Routine' });
+});
+
+test('Plan: „Wochenplan anpassen?“ nach zwei A/B-Routinen', async ({ page }, ti) => {
+	const PLANW = [{ day: 1, time: '17:30', kind: 'kraft', routine: 'own_gk', optional: false }, { day: 3, time: '08:00', kind: 'ausdauer', routine: 'own_mi', optional: true }, { day: 5, time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }];
+	await open(page, { preset: presetRoutines({ notify: { plan: PLANW } }), goto: '/plan' });
+	await page.getByRole('button', { name: 'Neue Routine' }).click();
+	const neu = dialog(page, 'Neue Routine');
+	await neu.getByRole('radio', { name: /^Vorschlag: Ganzkörper A\/B/ }).click();
+	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
+	await expect(dialog(page, 'Wochenplan anpassen?')).toBeVisible();
+	await page.waitForTimeout(400);
+	await S(page, ti, { id: 'plan-wochenplan-anpassen', titel: 'Wochenplan anpassen? (nach Ganzkörper A/B)', art: 'Sheet', route: '/plan', quelle: PLAN, ausloeser: 'Neue Routine › Vorschlag A/B › 2 Routinen anlegen' });
+});
+
+test('Plan: Ladegerüst „Routinen werden geladen …“', async ({ page }, ti) => {
+	await open(page);
+	await page.evaluate(() => localStorage.removeItem('tl-catalog'));
+	await slow(page, 'templates', 15000);
+	await page.goto('/plan');
+	await page.getByTestId('routines-skeleton').waitFor({ timeout: 8000 });
+	await page.getByTestId('routines-skeleton').scrollIntoViewIfNeeded();
+	await S(page, ti, { id: 'plan-routinen-laden', titel: 'Plan – Ladegerüst „Routinen werden geladen …“', art: 'Zustand', route: '/plan', quelle: PLAN, ausloeser: 'Plan bei langsamem Netz ohne Zwischenspeicher' });
+});
+
+// ── Routineneditor ──
+test('Editor: Zeile Meiden / mit Behandlungsteam klären', async ({ page }, ti) => {
+	const preset = presetRoutines();
+	preset.user.coach = { v: 1, restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['overhead'], ask: ['pull'] }] };
+	await open(page, { preset, goto: '/plan/routine?id=own_gk' });
+	const line = page.getByText(/Meiden|Behandlungsteam/).first();
+	await line.waitFor();
+	await line.scrollIntoViewIfNeeded();
+	await S(page, ti, { id: 'editor-meiden-klaeren', titel: 'Routineneditor – Zeile „Meiden / mit Behandlungsteam klären“', art: 'Zustand', route: '/plan/routine', quelle: 'src/routes/plan/routine/+page.svelte', ausloeser: 'Trainingsprofil mit Einschränkung › Routine bearbeiten' });
+});
+
+test('Editor: Supersatz angleichen und Übung mit Verlauf', async ({ page }, ti) => {
+	const p = { ...presetRoutines(), ...presetSessions([
+		{ started: '2026-12-01T09:00:00Z', sets: [{ key: 'bp', kg: 70, reps: 8 }] },
+		{ started: '2026-12-12T09:00:00Z', sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'bp', kg: 60, reps: 10 }] }
+	]) };
+	await open(page, { preset: p });
+	await page.goto('/verlauf');
+	await expect(page.locator('main')).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	await page.goto('/plan/routine?id=own_gk');
+	await page.locator('.ibtn', { hasText: 'Beinpresse' }).click();
+	const s = dialog(page, 'Beinpresse');
+	await expect(s.getByTestId('ex-last')).toBeVisible();
+	await page.waitForTimeout(400);
+	await S(page, ti, { id: 'editor-uebung-verlauf', titel: 'Übungs-Sheet mit „Letztes Mal … · Bestwert“ und „Dein Verlauf“', art: 'Zustand', route: '/plan/routine', quelle: 'src/lib/ItemSheet.svelte', ausloeser: 'Editor › Beinpresse (Übung mit Einheiten)' });
+	await s.getByRole('textbox', { name: 'Sätze', exact: true }).fill('3');
+	await expect(s.getByTestId('sets-align')).toBeVisible();
+	await s.getByTestId('sets-align').scrollIntoViewIfNeeded();
+	await S(page, ti, { id: 'editor-supersatz-angleichen', titel: 'Übungs-Sheet – „Latzug … hat 2 Sätze · Auf 3 angleichen“', art: 'Zustand', route: '/plan/routine', quelle: 'src/lib/ItemSheet.svelte', ausloeser: 'Editor › Beinpresse › Sätze 3 (Supersatz)' });
+});
+
+test('Editor: Entwurf mit Konflikt', async ({ page }, ti) => {
+	const db = await open(page, { goto: '/plan/routine?id=own_gk' });
+	await page.getByLabel('Name der Routine').fill('Kraft A neu');
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Kraft A neu');
+	db.templates.find((t) => t.id === 'own_gk').updated = '2026-12-31 00:00:00.000Z';
+	await page.evaluate(() => localStorage.removeItem('tl-catalog'));
+	await page.reload();
+	await expect(page.getByText(/Inzwischen auf einem anderen Gerät geändert/)).toBeVisible();
+	await S(page, ti, { id: 'editor-entwurf-konflikt', titel: 'Routineneditor – „Inzwischen auf einem anderen Gerät geändert – Entwurf trotzdem verwenden?“', art: 'Hinweis', route: '/plan/routine', quelle: 'src/routes/plan/routine/+page.svelte', ausloeser: 'Entwurf, Routine inzwischen am Server geändert › Editor öffnen' });
+});
+
+// ── Plan aktualisieren, Katalog ──
+test('Plan aktualisieren: Einstieg „Weniger Sätze als geplant“ (?von=soll)', async ({ page }, ti) => {
+	const p = updPreset({ missing: [], sessions: false });
+	const sessions = [1, 2, 3, 4].flatMap((k) => [
+		{ started: at(MON, 7 * k, 10), template: 'own_gk', title: GK, duration_min: 30, sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'bp', kg: 60, reps: 12 }] },
+		{ started: at(MON, 7 * k - 2, 10), kind: 'ausdauer', template: 'own_mi', title: 'Mittwoch · Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }
+	]);
+	await open(page, { preset: { ...p, ...presetSessions(sessions) }, goto: '/plan/aktualisieren?von=soll' });
+	await expect(page.getByText('Weniger Sätze als geplant').first()).toBeVisible();
+	await S(page, ti, { id: 'aktualisieren-von-soll', titel: 'Plan aktualisieren – Einstieg „Weniger Sätze als geplant“ (Woche zuerst)', art: 'Zustand', route: '/plan/aktualisieren', quelle: UPD, ausloeser: 'Verlauf › Tipp „Weniger Sätze als geplant“ › Plan aktualisieren' });
+});
+
+test('Plan aktualisieren: „Nichts zu ändern“', async ({ page }, ti) => {
+	const p = updPreset({ missing: [], sessions: false, plank: true });
+	p.user.notify = { ...p.user.notify, plan: [] };
+	await open(page, { preset: p, goto: '/plan/aktualisieren' });
+	await expect(page.getByText(/Nichts zu ändern/)).toBeVisible();
+	await S(page, ti, { id: 'aktualisieren-nichts', titel: 'Plan aktualisieren – „Nichts zu ändern – deine Routinen passen zu deinen Einheiten.“', art: 'Zustand', route: '/plan/aktualisieren', quelle: UPD, ausloeser: 'Plan aktualisieren ohne Vorschläge' });
+});
+
+test('Plan aktualisieren: gesperrtes Trainingsprofil', async ({ page }, ti) => {
+	await page.clock.install({ time: new Date(MON) });
+	await vaultLogin(page, vaultPreset(LOCKED()));
+	await page.goto('/plan/aktualisieren');
+	await expect(page.locator('.tl-locked').first()).toBeVisible();
+	await S(page, ti, { id: 'aktualisieren-gesperrt', titel: 'Plan aktualisieren – Trainingsprofil gesperrt (Hinweis zum Entsperren)', art: 'Zustand', route: '/plan/aktualisieren', quelle: UPD, ausloeser: 'verschlüsseltes Konto, Gerät ohne Schlüssel › Plan aktualisieren' });
+});
+
+test('Übungen: „Katalog noch nicht geladen“ ohne Netz', async ({ page }, ti) => {
+	let off = false;
+	await open(page, { offline: () => off });
+	off = true;
+	await page.evaluate(() => localStorage.removeItem('tl-catalog'));
+	await page.goto('/plan/uebungen');
+	await expect(page.getByTestId('uebungen-leer')).toBeVisible();
+	await S(page, ti, { id: 'uebungen-katalog-fehlt', titel: 'Übungen – „Katalog noch nicht geladen – er braucht einmal Netz.“', art: 'Zustand', route: '/plan/uebungen', quelle: 'src/routes/plan/uebungen/+page.svelte', ausloeser: 'erster Aufruf ohne Netz' });
 });

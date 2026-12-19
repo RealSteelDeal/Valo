@@ -315,8 +315,8 @@
 	.types :global(.atype .tl-choice-mark) { position: absolute; top: 5px; right: 5px; width: 18px; height: 18px; }
 	.types :global(.atype .tl-choice-mark svg) { width: 18px; height: 18px; }
 	.types :global(.aico) { width: 24px; height: 24px; color: var(--icon); }
-	.anchor { font-size: var(--fs-sm); color: var(--mute); }
-	.alast { font-size: var(--fs-xs); color: var(--mute); }
+	.anchor { font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.alast { font-size: var(--fs-xs); color: var(--muted-foreground); }
 	.calc { display: grid; gap: 6px; }
 	.whorow { display: flex; align-items: center; gap: 4px; }
 	.whorow > :global(:first-child) { flex: 1; min-width: 0; }
@@ -328,17 +328,17 @@
 	/* Intensität: ungleiche Breiten, damit „anstrengend“ auch bei 360 px mit Abstand im Feld steht */
 	.field :global(.tl-seg.aint) { grid-template-columns: repeat(3, auto); }
 	main > :global(details.info) { margin-top: 20px; }
-	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--mute); }
-	.method b { color: var(--ink); }
+	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
+	.method b { color: var(--foreground); }
 	.src { font-size: var(--fs-sm); margin: 8px 0 0; }
 	.danger-out { width: 100%; margin-top: 28px; }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+		background: color-mix(in srgb, var(--background) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border);
 		display: grid; gap: 8px;
 	}
 	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
-	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
+	.savebar button:disabled { background: var(--muted); color: var(--muted-foreground); opacity: 1; }
 	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
 	:global(.delsheet) button { min-height: var(--btn-height); font-size: var(--fs-xl); }

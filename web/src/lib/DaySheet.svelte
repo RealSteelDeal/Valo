@@ -268,7 +268,7 @@
 	.dsheet { display: grid; gap: 12px; }
 	.dhead { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--fs-base); line-height: 1.35; }
 	.dhead span { display: grid; }
-	.dhead small { font-size: var(--fs-sm); color: var(--mute); }
+	.dhead small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.dstate { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--success-ink); font-size: var(--fs-base); font-weight: 600; }
 	.dstate :global(svg) { width: 18px; height: 18px; }
 	.dmain { width: 100%; gap: 8px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
@@ -277,14 +277,14 @@
 	.dsec h3 { margin: 4px 0 0; }
 	.dlead { margin: 0; font-size: var(--fs-base); line-height: 1.4; }
 	.dskip { display: grid; justify-items: start; text-align: left; min-height: 44px; }
-	.dskip small { font-size: var(--fs-sm); font-weight: 400; color: var(--mute); }
+	.dskip small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted-foreground); }
 	.daway { display: grid; gap: 2px; }
-	.daway p { margin: 0; font-size: var(--fs-md); color: var(--mute); }
+	.daway p { margin: 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	:global(.dsheet .tl-textbtn svg) { width: 18px; height: 18px; }
 	.dlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-	.drow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--row-min); padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--card-radius); background: var(--card); text-align: left; font-size: var(--fs-lg); font-weight: 500; justify-content: flex-start; }
+	.drow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--row-min); padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--card); text-align: left; font-size: var(--fs-lg); font-weight: 500; justify-content: flex-start; }
 	.drow span { flex: 1; min-width: 0; }
-	.drow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.drow :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	.dchips-l { margin: 0; }
 	/* sieben Felder je ≥ 44 px auch bei 360 px: etwas in den Rand des Sheets */
 	.dchips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-inline: -6px; }
@@ -294,22 +294,22 @@
 	.cl { font-size: var(--fs-xs); font-weight: 600; }
 	.cd { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 	.cpick { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--primary-ink); }
-	.dgap { margin: 0; font-size: var(--fs-md); color: var(--mute); line-height: 1.4; }
-	.mbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 8px; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+	.dgap { margin: 0; font-size: var(--fs-md); color: var(--muted-foreground); line-height: 1.4; }
+	.mbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 8px; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
 	.mbar .primary { width: 100%; }
-	.mnote { margin: 0; font-size: var(--fs-md); color: var(--mute); }
+	.mnote { margin: 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.opts { display: grid; gap: 2px; }
 	.opt { justify-content: flex-start; gap: 12px; min-height: 52px; padding: 3px 7px; border: 1px solid transparent; background: transparent; text-align: left; font-weight: 500; font-size: var(--fs-lg); }
 	.opt[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.otx { flex: 1; min-width: 0; }
 	.opt :global(.ok) { width: 22px; height: 22px; color: var(--primary-ink); flex: none; }
-	.restico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--soft); color: var(--mute); }
+	.restico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--muted); color: var(--muted-foreground); }
 	.restico :global(svg) { width: 18px; height: 18px; }
 	.trow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-weight: 600; }
 	.trow input { width: 140px; }
 	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
 	.switchrow b { display: block; font-size: var(--fs-lg); }
-	.switchrow small { display: block; font-size: var(--fs-sm); color: var(--mute); line-height: 1.4; }
+	.switchrow small { display: block; font-size: var(--fs-sm); color: var(--muted-foreground); line-height: 1.4; }
 	.foot { margin: 0; font-size: var(--fs-md); }
 	.foot a { color: var(--info-ink); display: inline-flex; min-height: 44px; align-items: center; }
 </style>

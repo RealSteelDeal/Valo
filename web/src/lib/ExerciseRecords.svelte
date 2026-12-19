@@ -67,18 +67,18 @@
 
 <style>
 	.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
-	.tiles div { background: var(--soft); border-radius: var(--radius-control); padding: 8px 10px; display: grid; align-content: start; gap: 2px; }
+	.tiles div { background: var(--muted); border-radius: var(--radius-control); padding: 8px 10px; display: grid; align-content: start; gap: 2px; }
 	.tiles b { font-size: var(--fs-xl); }
 	.reprec { margin-top: var(--section-head-gap); }
 	.reprec > p { margin: 0; font-size: var(--fs-md); line-height: 1.45; }
 	.sthelp { display: flex; align-items: center; gap: 4px; }
 	.legend { display: flex; align-items: center; gap: 6px; }
 	.legend :global(.cup) { width: 16px; height: 16px; color: var(--record-ink); }
-	.mute { color: var(--mute); }
+	.mute { color: var(--muted-foreground); }
 	.small { font-size: var(--fs-sm); }
 	.rv { display: inline-flex; align-items: center; gap: 6px; }
 	.reps :global(.cup) { width: 18px; height: 18px; flex: none; color: var(--record-ink); }
-	.reps :global(.cloud) { width: 16px; height: 16px; flex: none; color: var(--mute); }
-	.reps tr.beaten td { color: var(--mute); }
+	.reps :global(.cloud) { width: 16px; height: 16px; flex: none; color: var(--muted-foreground); }
+	.reps tr.beaten td { color: var(--muted-foreground); }
 	.beat { font-size: var(--fs-sm); }
 </style>

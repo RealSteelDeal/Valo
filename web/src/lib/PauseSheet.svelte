@@ -89,11 +89,11 @@
 	.pchips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.pchip { min-height: 56px; display: grid; justify-items: start; align-content: center; gap: 2px; padding: 6px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); text-align: left; }
 	.pchip b { font-size: var(--fs-lg); font-weight: 600; }
-	.pchip small { font-size: var(--fs-sm); color: var(--mute); }
+	.pchip small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.pchip[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.pchip[aria-checked='true'] small { color: var(--primary-ink); }
-	.plist { margin: 0; padding-left: 20px; font-size: var(--fs-md); color: var(--mute); line-height: 1.6; }
-	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); display: grid; gap: 8px; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+	.plist { margin: 0; padding-left: 20px; font-size: var(--fs-md); color: var(--muted-foreground); line-height: 1.6; }
+	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); display: grid; gap: 8px; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
 	.pbar .primary { width: 100%; }
-	.pnote { margin: 0; font-size: var(--fs-md); color: var(--mute); }
+	.pnote { margin: 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 </style>

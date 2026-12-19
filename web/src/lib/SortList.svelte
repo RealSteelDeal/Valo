@@ -204,9 +204,9 @@
 	.sortlist > li.grabbed { outline: 2px dashed var(--ring); outline-offset: -2px; border-radius: var(--radius-control); }
 	.sortlist :global(.grip) {
 		flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: var(--radius-control);
-		background: transparent; color: var(--mute); touch-action: none; cursor: grab;
+		background: transparent; color: var(--muted-foreground); touch-action: none; cursor: grab;
 	}
-	.sortlist :global(.grip[aria-pressed='true']) { background: var(--soft); color: var(--ink); }
+	.sortlist :global(.grip[aria-pressed='true']) { background: var(--muted); color: var(--foreground); }
 	.sortlist :global(.grip svg) { width: 20px; height: 20px; }
 	.sortlist :global(.grip:active) { transform: none; }
 	.sr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }

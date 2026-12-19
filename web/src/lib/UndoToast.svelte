@@ -54,7 +54,7 @@
 		position: fixed; left: calc(16px + var(--nav-w, 0px)); right: 16px; bottom: calc(var(--toast-bottom) + var(--banner-lift, 0px) + env(safe-area-inset-bottom)); z-index: 60; /* über der Hinweisleiste (AppBanner) */
 		max-width: 560px; margin: 0 auto;
 		display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-radius: var(--card-radius);
-		background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px var(--shadow-strong); font-size: var(--fs-base);
+		background: var(--foreground); color: var(--background); box-shadow: 0 8px 24px var(--shadow-strong); font-size: var(--fs-base);
 		transition: translate 200ms var(--ease-out);
 		/* Ein offenes Sheet (bits-ui Dialog) setzt am body pointer-events: none; „Rückgängig“ muss trotzdem gehen. */
 		pointer-events: auto;
@@ -69,7 +69,7 @@
 	.toast { overflow: hidden; }
 	.left { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--background); transform-origin: left center; animation: undo-left var(--undo-ms, 5s) linear var(--undo-delay, 0ms) both; }
 	@keyframes undo-left { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-	.toast button { flex: none; background: transparent; color: var(--bg); border: 0; font-weight: 700; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+	.toast button { flex: none; background: transparent; color: var(--background); border: 0; font-weight: 700; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 	/* Bestwert: Goldfläche mit eigener Schriftfarbe (Vierer-Rolle --record); Restzeit und Knopf in derselben Schrift */
 	.toast.record { background: var(--record); color: var(--on-record); }
 	.toast.record .left { background: var(--on-record); }

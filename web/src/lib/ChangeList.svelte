@@ -66,7 +66,7 @@
 
 <style>
 	.cl { list-style: none; margin: 0; padding: 0; display: grid; }
-	.cl-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 6px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
+	.cl-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 6px; align-items: start; padding: 8px 0; border-top: 1px solid var(--border); }
 	.cl-row:first-child { border-top: 0; }
 	.cl-box { width: 44px; height: 44px; padding: 0; margin-left: -10px; border: 0; background: transparent; color: var(--primary-ink); display: grid; place-items: center; }
 	.cl-box :global(svg) { width: 24px; height: 24px; }
@@ -79,9 +79,9 @@
 	.cl-titlerow { display: flex; align-items: flex-start; gap: 8px; }
 	.cl-titlerow > :global(.tl-info) { margin-top: -10px; margin-bottom: -10px; }
 	.cl-title { flex: 1; min-width: 0; font-size: var(--fs-lg); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-	.cl-reason, .cl-goal { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); overflow-wrap: anywhere; }
-	.cl-goal { color: var(--ink); }
+	.cl-reason, .cl-goal { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); overflow-wrap: anywhere; }
+	.cl-goal { color: var(--foreground); }
 	.cl-acts { display: flex; flex-wrap: wrap; column-gap: 4px; margin-left: -8px; }
 	.cl-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--info-ink); font-size: var(--fs-md); font-weight: 500; text-decoration: none; }
-	:global(.cl-more) { margin-top: 4px; border-top: 1px solid var(--line); }
+	:global(.cl-more) { margin-top: 4px; border-top: 1px solid var(--border); }
 </style>

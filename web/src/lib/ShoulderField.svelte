@@ -39,6 +39,6 @@
 	.sh-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
 	.sh-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 	.sh-lbl { font-weight: 600; min-width: 0; }
-	.sh-hint { color: var(--mute); font-size: var(--fs-sm); }
+	.sh-hint { color: var(--muted-foreground); font-size: var(--fs-sm); }
 	.sh-clear { justify-self: start; min-height: 44px; }
 </style>

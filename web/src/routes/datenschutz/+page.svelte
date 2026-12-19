@@ -145,10 +145,10 @@
 	.plain { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 	.cats { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 12px; }
 	.cats li { display: grid; gap: 2px; overflow-wrap: anywhere; }
-	.muted, .cats .muted { color: var(--mute); font-size: var(--fs-base); }
+	.muted, .cats .muted { color: var(--muted-foreground); font-size: var(--fs-base); }
 	.facts { margin: 0 0 8px; display: grid; gap: 8px; }
 	.facts div { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 8px; }
-	.facts dt { color: var(--mute); }
+	.facts dt { color: var(--muted-foreground); }
 	.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 	code { font-family: var(--font-sans); font-size: var(--fs-base); font-weight: 600; }
 	:global(.store) { margin-top: 4px; }

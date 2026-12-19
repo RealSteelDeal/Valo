@@ -38,7 +38,7 @@
 	/* Auswahlzeile mit Untertitel (N1): --row-min-sub statt 44 px (Korrektur B2, B26) */
 	.plusopt { min-height: var(--row-min-sub); padding-block: 6px; }
 	.plusopt span { display: grid; gap: 1px; min-width: 0; }
-	.plusopt small { font-size: var(--fs-sm); color: var(--mute); font-weight: 400; }
+	.plusopt small { font-size: var(--fs-sm); color: var(--muted-foreground); font-weight: 400; }
 	/* Gesperrt: nur Titel und Icon gedimmt, der Grund bleibt voll lesbar (wie .tl-choice:disabled) */
 	.plusopt:disabled { opacity: 1; cursor: not-allowed; }
 	.plusopt:disabled b, .plusopt:disabled > :global(svg) { opacity: .45; }

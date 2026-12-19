@@ -236,3 +236,22 @@ test('Diagramme: geschütztes Leerzeichen zwischen Zahl und Einheit (B7, Landkar
 		assert.doesNotMatch(src, /` \$\{unit\}`|\} (min|kg|Wdh|kcal|cm)\b/, f);
 	}
 });
+
+// Offene Punkte 19. 12. 2026: Hinweis- und Hilfetexte der globalen Übungen (Katalog aus den Migrationen, wie die
+// E2E-Tests ihn laden) mit geschütztem Leerzeichen zwischen Zahl und Einheit (1798819701_exercise_text_nbsp.js); down
+// stellt den alten Stand wieder her. „1 × 15“ und „1,5 × schulterbreit“ sind Faktoren, keine Einheiten.
+test('Übungskatalog: Zahl und Einheit in Hinweis und Hilfe mit geschütztem Leerzeichen, Migration umkehrbar', async () => {
+	const { loadSeed, fakeApp, runMigration } = await import('../helpers/seed.js');
+	const SPACE = /\d (kg|s|%|min|Minuten|Sekunden|Wiederholungen|Wdh|cm|m)(?![\wäöüß])/;
+	const texts = (ex) => { const out = []; const walk = (v) => (typeof v === 'string' ? out.push(v) : v && typeof v === 'object' && Object.values(v).forEach(walk)); walk(ex.hint); walk(ex.help); return out; };
+	const seed = loadSeed();
+	const global = seed.exercises.filter((e) => !e.user);
+	assert.ok(global.length >= 132);
+	const bad = global.flatMap((e) => texts(e).filter((t) => SPACE.test(t)).map((t) => `${e.key}: ${t}`));
+	assert.deepEqual(bad, []);
+	assert.ok(global.find((e) => e.key === 'gb').hint.includes('0\u00a0kg'));
+	runMigration('1798819701_exercise_text_nbsp.js', fakeApp(seed), { down: true });
+	const back = seed.exercises.filter((e) => !e.user).flatMap((e) => texts(e).filter((t) => SPACE.test(t)));
+	assert.equal(back.length, 24);
+	assert.equal(seed.exercises.find((e) => e.key === 'gb').hint, 'Ohne Zusatzgewicht 0 kg eintragen');
+});

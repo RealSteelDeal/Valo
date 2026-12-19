@@ -310,21 +310,21 @@
 	.fbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
 	.fbtn.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
 	.fbtn :global(svg) { width: 18px; height: 18px; flex: none; }
-	.flast { font-size: var(--fs-sm); color: var(--mute); }
+	.flast { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.fchoices { display: flex; flex-wrap: wrap; gap: 8px; }
 	.fhint { margin: 12px 0 0; font-size: var(--fs-md); }
-	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
-	.list li + li { border-top: 1px solid var(--line); }
-	.list a { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); color: var(--ink); text-decoration: none; }
-	.list a:active { background: var(--soft); }
+	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--card-radius); overflow: hidden; }
+	.list li + li { border-top: 1px solid var(--border); }
+	.list a { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); color: var(--foreground); text-decoration: none; }
+	.list a:active { background: var(--muted); }
 	.what { flex: 1; display: grid; line-height: 1.35; min-width: 0; }
 	/* Datum immer rechts neben dem Namen, ein langer Name bricht in seiner Spalte um: gleiche Zeilenform für kurze
 	   („Kraft“) und lange Namen (UX-Prüfung G-W22; vorher rutschte das Datum nur bei langen in die zweite Zeile) */
 	.top { display: flex; justify-content: space-between; align-items: baseline; column-gap: 8px; }
 	.top b { min-width: 0; }
-	.what small { font-size: var(--fs-sm); color: var(--mute); }
+	.what small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.what b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 	.when { white-space: nowrap; flex: none; }
 	.what :global(.hi) { width: 12px; height: 12px; vertical-align: -1px; margin-right: 2px; fill: currentColor; }
-	.list :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.list :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 </style>

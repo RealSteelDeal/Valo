@@ -163,7 +163,7 @@ test('Gewählt getönt (N7): Rand --primary auf --primary-soft ≥ 3 : 1, Schrif
 	}
 });
 
-// Korrektur B4: Das Pausen-Panel ist eine Umkehrfläche (--ink = --foreground). „Weiter“ und Restzeit-Balken heben sich
+// Korrektur B4: Das Pausen-Panel ist eine Umkehrfläche (--foreground = --foreground). „Weiter“ und Restzeit-Balken heben sich
 // je Theme und Modus ≥ 3 : 1 davon ab (Klar: --primary liegt bei 1,1 : 1), Schrift darauf ≥ 4,5 : 1 – auch mit eigenen Farben.
 test('Pausen-Panel: Akzent ≥ 3 : 1 gegen die Panel-Fläche, Schrift darauf ≥ 4,5 : 1 (alle Themes, eigene Farben)', async () => {
 	for (const [mode, tok] of Object.entries(MODES)) {
@@ -179,7 +179,7 @@ test('Pausen-Panel: Akzent ≥ 3 : 1 gegen die Panel-Fläche, Schrift darauf ≥
 	}
 	const unit = styleOf(read('src/routes/einheit/+page.svelte'));
 	const body = (sel) => rules(unit).find((r) => r.sel === sel)?.body || '';
-	assert.match(body('.rest'), /background: var\(--ink\)/);
+	assert.match(body('.rest'), /background: var\(--foreground\)/);
 	assert.match(body('.rest .skip'), /background: var\(--rest-accent\)/);
 	assert.match(body('.rest .skip'), /color: var\(--on-rest-accent\)/);
 	// Restzeit-Balken seit 18. 12. 2026 in den Countdown-Stufen auf eigener dunkler Spur (in jedem Modus gleich)
@@ -307,15 +307,23 @@ test('Knöpfe, Chips und Stepper haben einen Rand mit ≥ 3 : 1 (--control-borde
 test('Zone-2-Timer ist vom Aufwärm-Timer unterscheidbar (Ring wie im Wochendiagramm)', () => {
 	const style = rules(styleOf(read('src/routes/einheit/+page.svelte')));
 	const rc = (sel) => /--rc: var\(--([\w-]+)\)/.exec(style.find((x) => x.sel === sel).body)[1];
-	assert.equal(rc('.timer'), 'c-warm');
-	assert.equal(rc(".timer[data-zone2='true']"), 'c-z2');
-	const alias = (k) => new RegExp(`--${k}: var\\(--([\\w-]+)\\)`).exec(css)[1];
-	for (const tok of Object.values(MODES)) assert.notDeepEqual(tok[`--${alias('c-warm')}`], tok[`--${alias('c-z2')}`]);
+	assert.equal(rc('.timer'), 'chart-2');
+	assert.equal(rc(".timer[data-zone2='true']"), 'chart-1');
+	for (const tok of Object.values(MODES)) assert.notDeepEqual(tok['--chart-2'], tok['--chart-1']);
 });
 
-test('Altnamen --acc, --sup und --on-color sind ersetzt', () => {
-	const bad = [...SVELTE, ...files('src', '.css'), ...files('src', '.js')].filter((f) => /var\(--(acc|sup|on-color)\)|--(acc|sup|on-color):/.test(readFileSync(f, 'utf8'))).map(rel);
+// Altnamen: --acc, --sup, --on-color (R1) und seit 19. 12. 2026 --bg, --ink, --mute, --line, --soft, --c-line, --c-z2,
+// --c-warm, --disp – weder verwendet noch erzeugt (semantische Namen gleichen Werts)
+const OLD_NAMES = 'acc|sup|on-color|bg|ink|mute|line|soft|c-line|c-z2|c-warm|disp';
+test('Altnamen sind ersetzt und nicht mehr erzeugt', () => {
+	const re = new RegExp(`var\\(--(${OLD_NAMES})[,)]|(^|[^\\w-])--(${OLD_NAMES}):`, 'm');
+	const bad = [...SVELTE, ...files('src', '.css'), ...files('src', '.js')].filter((f) => re.test(readFileSync(f, 'utf8'))).map(rel);
 	assert.deepEqual(bad, []);
+});
+
+// Ungenutzte Bewegungs-Tokens (19. 12. 2026 entfernt): kommen nicht zurück, ohne dass sie jemand verwendet
+test('Keine ungenutzten Bewegungs-Tokens (--dur-fast, --dur-celebrate, --dur-theme, --ease-spring)', () => {
+	for (const k of ['--dur-fast', '--dur-celebrate', '--dur-theme', '--ease-spring', '--count-1-ink']) assert.ok(!css.includes(`${k}:`), k);
 });
 
 test('Plan-Check, Tipps und Planvorschlag ohne --warning (Hinweise bleiben neutral)', () => {
@@ -329,7 +337,7 @@ test('Kein light-dark() und kein prefers-color-scheme in Komponenten', () => {
 	assert.deepEqual(bad, []);
 });
 
-// Fortschrittsbalken der Einheit: offene Segmente (Spur --soft = --muted) sind auf --background kaum zu sehen
+// Fortschrittsbalken der Einheit: offene Segmente (Spur --muted) sind auf --background kaum zu sehen
 // (≈ 1,06 : 1), deshalb trägt jedes Segment einen Rahmen in --control-border (≥ 3 : 1 gegen den Grund).
 test('Fortschrittsbalken der Einheit: Segmente mit Rahmen in --control-border (≥ 3 : 1 gegen --background)', () => {
 	const seg = rules(styleOf(read('src/routes/einheit/+page.svelte'))).find((r) => r.sel === '.prog .seg');
@@ -346,7 +354,7 @@ test('„+“-Sheet: Grund einer gesperrten Option voll lesbar (--muted-foregrou
 	assert.ok(dis, '.plusopt:disabled fehlt');
 	assert.match(dis.body, /opacity: 1/);
 	assert.ok(!list.some((r) => /\.plusopt:disabled[^,]*small/.test(r.sel) && /opacity/.test(r.body)), 'Grund nicht abschwächen');
-	assert.match(list.find((r) => r.sel === '.plusopt small')?.body || '', /color: var\(--mute\)/);
+	assert.match(list.find((r) => r.sel === '.plusopt small')?.body || '', /color: var\(--muted-foreground\)/);
 	for (const [mode, tok] of Object.entries(MODES)) assert.ok(contrast(tok['--muted-foreground'], tok['--card']) >= 4.5, mode);
 });
 
@@ -413,7 +421,7 @@ test('Bewegung (M1): Restzeit, Leuchten, Tab-Anzeiger und Lade-Gerüst nur über
 	assert.doesNotMatch(toast, /\.left \{[^}]*--primary/, 'Orange hat auf der Umkehrfläche zu wenig Kontrast');
 	const tab = styleOf(read('src/lib/TabBar.svelte'));
 	assert.match(tab, /\.ind::before \{[^}]*background: var\(--primary\)/);
-	assert.match(tab, /\.ind-pill \{[^}]*background: var\(--tab-pill-bg\)/);
+	assert.match(tab, /\.ind-pill \{[^}]*background: var\(--tab-pill-bg\); box-shadow: var\(--tab-pill-ring\)/);
 	const app = read('src/app.css');
 	assert.match(app, /input\.switch::before \{[^}]*var\(--primary\)/);
 	assert.match(app, /\.tl-ok-mark::after \{[^}]*var\(--success\)/);
@@ -421,7 +429,7 @@ test('Bewegung (M1): Restzeit, Leuchten, Tab-Anzeiger und Lade-Gerüst nur über
 	assert.match(app, /:is\(a\.card, a\[data-slot='card'\], \.tl-press-card\)::before \{[^}]*box-shadow: inset 0 0 0 2px var\(--primary\)/);
 	for (const [mode, tok] of Object.entries(MODES)) {
 		const need = (a, b, min) => assert.ok(contrast(tok[a], tok[b]) >= min, `${mode}: ${a} auf ${b} ${contrast(tok[a], tok[b]).toFixed(2)} < ${min}`);
-		need('--background', '--foreground', 3); // Restzeit-Balken auf dem Hinweis (Umkehrfläche --ink)
+		need('--background', '--foreground', 3); // Restzeit-Balken auf dem Hinweis (Umkehrfläche --foreground)
 		need('--primary', '--tabbar-bg' in tok ? '--tabbar-bg' : '--background', 3); // gleitender Balken der Tab-Leiste
 		for (const s of ['--card', '--background']) { need('--primary', s, 3); need('--success', s, 3); } // Druckrand (F5 b), Ring (D8 b)
 		need('--foreground', '--muted', 4.5); // Text neben einem Lade-Gerüst bleibt lesbar
@@ -483,4 +491,36 @@ test('R4: Vorschau der Theme-Karten = Farben des jeweiligen Themes im Modus', ()
 	const picker = read('src/lib/ThemePicker.svelte');
 	assert.match(picker, /aria-hidden="true"/);
 	assert.match(picker, /role="radiogroup"/);
+});
+
+// Tab-Leiste (19. 12. 2026, WCAG 1.4.11): Die Pille des aktiven Tabs (Ring bzw. Fläche) hebt sich ≥ 3 : 1 von der Leiste ab (Glas = Karte
+// mit 90 % Deckkraft über dem Hintergrund, deshalb gegen beide), das Icon darauf ≥ 4,5 : 1. Themes ohne Pille zeigen den
+// aktiven Tab über Balken (Studio) bzw. Punkt (Klar), ebenfalls ≥ 3 : 1; die Beschriftung bleibt ≥ 4,5 : 1 auf der Leiste.
+test('Tab-Leiste: Pille ≥ 3 : 1 gegen die Leiste, Icon darauf ≥ 4,5 : 1 (alle Themes, beide Modi)', async () => {
+	const { FORM } = await import('../../scripts/tokens/themes.mjs');
+	const ref = (v) => /^var\((--[\w-]+)\)$/.exec(v)?.[1];
+	const bad = [];
+	for (const t of THEMES) for (const m of ['light', 'dark']) {
+		const tok = MODES[`${t} ${m}`], f = { ...FORM.studio, ...FORM[t] };
+		const need = (a, b, min, what) => { const c = contrast(tok[a], tok[b]); if (c < min) bad.push(`${t} ${m} ${what}: ${a} gegen ${b} ${c.toFixed(2)}`); };
+		const pill = f['--tab-pill-bg'];
+		for (const bar of ['--card', '--background']) {
+			need(ref(f['--tab-active-fg']), bar, 4.5, 'Beschriftung');
+			if (pill === 'transparent') {
+				assert.ok(f['--tab-bar-h'] !== '0px' || f['--tab-dot'] !== '0px', `${t}: ohne Pille braucht der aktive Tab Balken oder Punkt`);
+				if (f['--tab-bar-h'] !== '0px') need('--primary', bar, 3, 'Balken');
+				if (f['--tab-dot'] !== '0px') need(ref(f['--tab-active-icon']), bar, 3, 'Punkt');
+			} else {
+				assert.ok(ref(pill), `${t}: --tab-pill-bg verweist auf ein Farb-Token`);
+				const ring = /^inset 0 0 0 2px var\((--[\w-]+)\)$/.exec(f['--tab-pill-ring'] || '')?.[1];
+				need(ring || ref(pill), bar, 3, ring ? 'Ring der Pille' : 'Pille');
+			}
+		}
+		if (pill !== 'transparent') {
+			need(ref(f['--tab-active-icon']), ref(pill), 4.5, 'Icon auf der Pille');
+			// N7: gewählt ist nie eine Aktionsfläche, die Pille bleibt getönt
+			assert.notEqual(pill, 'var(--primary)', `${t}: Pille nicht in der Farbe der Hauptaktion`);
+		}
+	}
+	assert.deepEqual(bad, []);
 });

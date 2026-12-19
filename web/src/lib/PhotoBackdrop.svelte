@@ -34,6 +34,6 @@
 	.pb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
 	.pb::after {
 		content: ''; position: absolute; inset: 0;
-		background: linear-gradient(180deg, color-mix(in oklab, var(--bg) 35%, transparent) 0%, color-mix(in oklab, var(--bg) 10%, transparent) 30%, color-mix(in oklab, var(--bg) 70%, transparent) 70%, var(--bg) 100%);
+		background: linear-gradient(180deg, color-mix(in oklab, var(--background) 35%, transparent) 0%, color-mix(in oklab, var(--background) 10%, transparent) 30%, color-mix(in oklab, var(--background) 70%, transparent) 70%, var(--background) 100%);
 	}
 </style>

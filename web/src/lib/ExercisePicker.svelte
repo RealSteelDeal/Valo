@@ -323,10 +323,10 @@
 
 <style>
 	.suggest { display: grid; gap: 4px; }
-	.home { display: flex; align-items: center; gap: 10px; min-height: 52px; font-size: var(--fs-lg); font-weight: 600; cursor: pointer; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+	.home { display: flex; align-items: center; gap: 10px; min-height: 52px; font-size: var(--fs-lg); font-weight: 600; cursor: pointer; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
 	.home > :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.home span { flex: 1; display: grid; min-width: 0; }
-	.home small { font-size: var(--fs-sm); font-weight: 400; color: var(--mute); }
+	.home small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted-foreground); }
 	.ssub { margin: 0 0 4px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.nosug { margin: 0 0 8px; line-height: 1.4; }
 	.flag:not(.avoid) :global(svg) { color: var(--info-ink); }
@@ -349,9 +349,9 @@
 	.backto { justify-content: flex-start; gap: 8px; min-height: 52px; color: var(--info-ink); }
 	.backto :global(svg) { width: 18px; height: 18px; }
 	.psec { display: grid; gap: 4px; }
-	.sech { font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); margin: 8px 0 0; }
+	.sech { font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--muted-foreground); margin: 8px 0 0; }
 	ul { list-style: none; margin: 0; padding: 0; display: grid; }
-	.prow { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+	.prow { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); }
 	.pick { flex: 1; min-width: 0; min-height: 56px; justify-content: flex-start; gap: 10px; text-align: left; padding: 6px 4px; border: 0; background: transparent; border-radius: var(--radius-control); }
 	.pick[aria-pressed='true'] { background: transparent; color: inherit; }
 	/* Gewählt getönt wie N7 (stack.md): --primary-soft, 2 px --primary (inset, nichts springt), Name in --primary-ink */
@@ -363,18 +363,18 @@
 	.ord { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font-size: var(--fs-xs); line-height: 18px; text-align: center; }
 	.txt { display: grid; min-width: 0; gap: 1px; }
 	.txt b { font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
-	.txt small { font-size: var(--fs-sm); color: var(--mute); font-weight: 400; }
+	.txt small { font-size: var(--fs-sm); color: var(--muted-foreground); font-weight: 400; }
 	.lastline { color: var(--info-ink) !important; }
 	.flag { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
 	.flag span { min-width: 0; overflow-wrap: anywhere; }
 	.flag :global(svg) { width: 14px; height: 14px; flex: none; margin-top: 2px; }
 	.flag.avoid :global(svg) { color: var(--destructive-ink); }
-	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--soft); color: var(--ink); font-size: var(--fs-xs); font-weight: 600; }
+	.own { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--muted); color: var(--foreground); font-size: var(--fs-xs); font-weight: 600; }
 	.own:first-child { margin-left: 0; }
-	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
+	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--muted); border: 0; }
 	.info :global(svg) { width: 20px; height: 20px; }
 	:global(.tl-empty.none) { margin: 8px 0; }
-	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 6px; margin: 4px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 6px; margin: 4px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
 	.pbar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
 	.ss { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: var(--fs-lg); font-weight: 600; cursor: pointer; }
 	.detail { display: grid; gap: 10px; animation: page-in 200ms var(--ease-out); }

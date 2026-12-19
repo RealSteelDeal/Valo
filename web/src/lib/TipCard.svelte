@@ -84,10 +84,10 @@
 	.tc-link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--info-ink); font-size: var(--fs-base); font-weight: 600; }
 	.tc-foot { display: flex; align-items: center; gap: 8px; }
 	.tc-ok { padding: 0 4px; }
-	.tc-more { flex: none; margin-left: auto; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--mute); }
+	.tc-more { flex: none; margin-left: auto; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted-foreground); }
 	.tc-more :global(svg) { width: 20px; height: 20px; }
 	.tc-opts { display: grid; gap: 4px; }
-	.tc-opt { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 4px; border: 0; background: transparent; color: var(--ink); font-size: var(--fs-lg); font-weight: 500; text-decoration: none; text-align: left; }
-	.tc-opt + .tc-opt { border-top: 1px solid var(--line); border-radius: 0; }
-	.tc-opt :global(svg) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.tc-opt { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 4px; border: 0; background: transparent; color: var(--foreground); font-size: var(--fs-lg); font-weight: 500; text-decoration: none; text-align: left; }
+	.tc-opt + .tc-opt { border-top: 1px solid var(--border); border-radius: 0; }
+	.tc-opt :global(svg) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 </style>

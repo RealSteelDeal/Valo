@@ -152,7 +152,7 @@
 	.small { margin: 0; font-size: var(--fs-sm); font-weight: 400; }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
 	.chips :global(.tl-chip) { font-size: var(--fs-md); padding: 0 12px; }
-	.trow { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
+	.trow { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border); font-weight: 400; }
 	.tl { display: grid; font-size: var(--fs-base); font-weight: 600; }
 	.tl small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted-foreground); }
 	.note { font-weight: 400; }
@@ -160,7 +160,7 @@
 	.pbar {
 		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
 		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
-		background: var(--card); border-top: 1px solid var(--line);
+		background: var(--card); border-top: 1px solid var(--border);
 	}
 	.acts { display: grid; gap: 8px; }
 	.acts button { min-height: var(--control-h-lg); }

@@ -115,31 +115,31 @@
 </div>
 
 <style>
-	.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; padding: 0; margin: 0 0 10px; font-size: var(--fs-sm); color: var(--mute); }
+	.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; padding: 0; margin: 0 0 10px; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.legend li { display: flex; align-items: center; gap: 6px; }
 	.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-	.sw.z2 { background: var(--c-z2); }
-	.sw.hatch { background: repeating-linear-gradient(135deg, var(--c-z2) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px var(--c-z2); }
-	.hatch-bg { fill: var(--c-z2); opacity: .28; }
-	.hatch-ln { stroke: var(--c-z2); stroke-width: 3; }
-	.ln { width: 16px; border-top: 2px solid var(--ink); display: inline-block; }
-	.ln.who { border-top: 1px solid var(--mute); }
+	.sw.z2 { background: var(--chart-1); }
+	.sw.hatch { background: repeating-linear-gradient(135deg, var(--chart-1) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px var(--chart-1); }
+	.hatch-bg { fill: var(--chart-1); opacity: .28; }
+	.hatch-ln { stroke: var(--chart-1); stroke-width: 3; }
+	.ln { width: 16px; border-top: 2px solid var(--foreground); display: inline-block; }
+	.ln.who { border-top: 1px solid var(--muted-foreground); }
 	.chart { position: relative; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 	svg { display: block; overflow: visible; outline-offset: 4px; border-radius: var(--radius-control); }
 	svg:focus-visible { outline-width: 2px; }
-	.gridline { stroke: var(--line); stroke-width: 1; }
-	.ax { fill: var(--mute); font: var(--fs-xs) var(--font-sans); font-variant-numeric: tabular-nums; }
-	.rl { fill: var(--ink); font: 600 var(--fs-xs) var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
-	.z2 { fill: var(--c-z2); }
+	.gridline { stroke: var(--border); stroke-width: 1; }
+	.ax { fill: var(--muted-foreground); font: var(--fs-xs) var(--font-sans); font-variant-numeric: tabular-nums; }
+	.rl { fill: var(--foreground); font: 600 var(--fs-xs) var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+	.z2 { fill: var(--chart-1); }
 	.pending { opacity: .55; }
 	.outs { padding-left: 10px; }
-	.hl { fill: var(--soft); }
-	.ref { stroke: var(--ink); stroke-width: 1.5; }
-	.ref.who { stroke: var(--mute); stroke-width: 1; }
+	.hl { fill: var(--muted); }
+	.ref { stroke: var(--foreground); stroke-width: 1.5; }
+	.ref.who { stroke: var(--muted-foreground); stroke-width: 1; }
 	.step { fill: none; stroke-linejoin: round; }
 	.tip {
 		position: absolute; top: -8px; width: max-content; max-width: min(280px, 100%); transform: translateY(-100%); pointer-events: none;
-		background: var(--ink); color: var(--bg); border-radius: var(--radius-control); padding: 6px 10px; font-size: var(--fs-sm); line-height: 1.4;
+		background: var(--foreground); color: var(--background); border-radius: var(--radius-control); padding: 6px 10px; font-size: var(--fs-sm); line-height: 1.4;
 		display: grid; box-shadow: 0 4px 14px var(--shadow-strong);
 	}
 	.pend { opacity: .8; }

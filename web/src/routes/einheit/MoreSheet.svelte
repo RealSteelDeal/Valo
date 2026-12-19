@@ -99,15 +99,15 @@
 <style>
 	/* Liste wie in der Skizze: Zeilen mit Symbol, Text und leisem Detail rechts, Trennlinie statt Rahmen */
 	.morelist { display: grid; }
-	.morelist button { justify-content: flex-start; gap: 10px; text-align: left; min-height: var(--row-min, 52px); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; padding-inline: 2px; font-weight: 500; }
+	.morelist button { justify-content: flex-start; gap: 10px; text-align: left; min-height: var(--row-min, 52px); border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; padding-inline: 2px; font-weight: 500; }
 	.morelist button > span { flex: 1; min-width: 0; }
 	.bhint { margin-top: 8px; }
-	.morelist button > small { flex: none; font-size: var(--fs-md); font-weight: 400; color: var(--mute); }
+	.morelist button > small { flex: none; font-size: var(--fs-md); font-weight: 400; color: var(--muted-foreground); }
 	.why { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0; }
 	.why :global(svg) { width: 20px; height: 20px; flex: none; }
 	.morelist button :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.sub { min-height: var(--row-min-sub); padding-block: 6px; }
 	.sub span { display: grid; gap: 1px; min-width: 0; }
-	.sub small { font-size: var(--fs-sm); color: var(--mute); font-weight: 400; }
+	.sub small { font-size: var(--fs-sm); color: var(--muted-foreground); font-weight: 400; }
 	.morelist .sub > span { flex: 1; }
 </style>

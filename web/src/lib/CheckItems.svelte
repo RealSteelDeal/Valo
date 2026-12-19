@@ -35,14 +35,14 @@
 
 <style>
 	.ck { list-style: none; margin: 0; padding: 0; display: grid; }
-	.ck-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+	.ck-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--border); }
 	.ck-row:first-child { border-top: 0; }
 	.ck-ico { padding-top: 2px; color: var(--info-ink); }
 	.ck-ico :global(svg) { width: 20px; height: 20px; display: block; }
 	.ck-ico.avoid { color: var(--destructive-ink); }
 	.ck-body { display: grid; gap: 4px; min-width: 0; }
 	.ck-title { font-size: var(--fs-base); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-	.ck-text { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); white-space: pre-line; overflow-wrap: anywhere; }
+	.ck-text { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); white-space: pre-line; overflow-wrap: anywhere; }
 	.ck-link :global(svg) { width: 16px; height: 16px; flex: none; }
 	.ck-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; width: fit-content; color: var(--info-ink); font-size: var(--fs-base); font-weight: 600; }
 	.ck-act { width: 100%; margin-top: 4px; background: transparent; }

@@ -4,7 +4,9 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { shot, still } from './shot.js';
-import { mockApi, login, loginOnly, presetRoutines, presetNewAccount, presetDashboard, presetAskPrivacy, presetSessions, startRoutine, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, presetRoutines, presetNewAccount, presetDashboard, presetAskPrivacy, presetSessions, presetFriend, startRoutine, endTraining } from '../helpers/mock-api.js';
+import { loadSeed } from '../helpers/seed.js';
+import { vaultPreset, vaultLogin } from './states.js';
 
 const B = 'einstellungen-konto';
 test.use({ actionTimeout: 10000, navigationTimeout: 20000 });
@@ -1090,4 +1092,151 @@ test('Einstellungen: Körperprofil ausgefüllt mit Tagesbedarf', async ({ page }
 	await openAcc(page, 'koerperprofil');
 	await page.waitForTimeout(400);
 	await S(page, ti, 'einstellungen-koerperprofil-ausgefuellt', 'Körperprofil ausgefüllt mit Tagesbedarf', 'Zustand', '/einstellungen#koerperprofil', 'src/routes/einstellungen/+page.svelte:672', 'Einstellungen › Körperprofil (ausgefüllt)', true);
+});
+
+// ——— Offene Zeilen der Landkarte (19. 12. 2026) ———
+
+test('Einstellungen: Scheiben › Alte Einträge prüfen', async ({ page }, ti) => {
+	const seed = loadSeed();
+	const exId = (key) => seed.exercises.find((e) => e.key === key).id;
+	const gk = seed.templates.find((t) => t.key === 'gk');
+	await settings(page, { ...presetRoutines(),
+		sessions: [
+			{ id: 's1', template: gk.id, kind: 'kraft', phase: 'a', started: '2026-12-11T16:00:00.000Z', duration_min: 60, volume_kg: 0, shoulder: 1, client_id: 'c1' },
+			{ id: 's2', template: gk.id, kind: 'kraft', phase: 'a', started: '2026-12-08T16:00:00.000Z', duration_min: 60, volume_kg: 0, shoulder: 1, client_id: 'c2' }
+		],
+		set_logs: [
+			{ id: 'l1', session: 's1', exercise: exId('kh_bank'), set_no: 1, kg: 32, reps: 10 },
+			{ id: 'l2', session: 's1', exercise: exId('kh_bank'), set_no: 2, kg: 32, reps: 9 },
+			{ id: 'l3', session: 's2', exercise: exId('kh_bank'), set_no: 1, kg: 16, reps: 10 }
+		],
+		cardio_logs: []
+	});
+	await page.goto('/verlauf'); // füllt den Auswertungsstand
+	await expect(page.getByRole('heading', { level: 1, name: 'Verlauf' })).toBeVisible();
+	const acc = await openAcc(page, 'scheiben');
+	await expect(acc.locator('[data-review-list]')).toBeVisible();
+	await acc.locator('[data-review-list]').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await S(page, ti, 'scheiben-alte-eintraege-markierung', 'Scheiben: Markierung „Alte Einträge prüfen“', 'Zustand', '/einstellungen#scheiben', 'src/routes/einstellungen/+page.svelte:1015', 'Einstellungen › Scheiben (Einträge vor dem Gewichtsbezug)');
+	await acc.locator('[data-review-list]').getByRole('button', { name: /Bankdrücken \(Kurzhantel\)/ }).click();
+	await expect(page.getByRole('dialog', { name: 'Alte Einträge prüfen' })).toBeVisible();
+	await S(page, ti, 'scheiben-alte-eintraege', 'Alte Einträge prüfen (aus den Einstellungen)', 'Sheet', '/einstellungen#scheiben', 'src/lib/LoadRefReview.svelte (einstellungen/+page.svelte:1015)', 'Scheiben › Alte Einträge prüfen › Übung');
+});
+
+test('Passwort vergessen: neues Passwort gesetzt', async ({ page }, ti) => {
+	await clock(page);
+	const f = presetFriend();
+	await mockApi(page, { preset: { ...f, user: { ...f.user, onboarding: { v: 1, state: 'later', hide: true } }, resetCodes: [{ code: 'ZX4K7Q2M', expires: '2027-01-31T10:00:00Z' }] } });
+	await page.goto('/');
+	await page.fill('input[type=email]', 'freund@example.at');
+	await page.getByRole('button', { name: 'Passwort vergessen?' }).click();
+	const fs = page.getByRole('dialog', { name: 'Passwort vergessen?' });
+	await fs.getByLabel('Code').fill('ZX4K-7Q2M');
+	await fs.getByLabel('Neues Passwort').fill('neues-passwort-1');
+	await fs.getByRole('button', { name: 'Passwort setzen' }).click();
+	await expect(page.getByText('Neues Passwort gespeichert. Andere Geräte sind abgemeldet.')).toBeVisible();
+	await hold(page);
+	await S(page, ti, 'passwort-neu-gesetzt', 'Passwort vergessen: „Neues Passwort gespeichert“', 'Hinweis', '/', 'src/lib/ForgotSheet.svelte:72', 'Passwort setzen mit gültigem Code');
+	await page.clock.resume();
+});
+
+test('Registrieren ohne Netz und mit Wartendem eines anderen Kontos', async ({ page, context }, ti) => {
+	await regDb(page);
+	await page.goto('/registrieren');
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await context.setOffline(true);
+	await page.evaluate(() => dispatchEvent(new Event('offline')));
+	await expect(page.getByText('Zum Anlegen brauchst du Netz.')).toBeVisible();
+	await S(page, ti, 'registrieren-ohne-netz', 'Konto anlegen ohne Netz', 'Zustand', '/registrieren', 'src/routes/registrieren/+page.svelte:148', 'Registrieren ohne Netz');
+	await context.setOffline(false);
+
+	await page.goto('/');
+	await page.evaluate(() => {
+		localStorage.setItem('tl-owner', 'u1');
+		localStorage.setItem('tl-outbox', JSON.stringify([{ client_id: 'w1', user: 'u1', session: { started: new Date().toISOString(), kind: 'kraft' }, sets: [], cardio: [] }]));
+	});
+	await page.goto('/registrieren#code=7KQ4-M2XD');
+	await page.getByLabel('E-Mail').fill('sam@example.at');
+	await page.locator('#rg-pw').fill('geheim-12345');
+	await page.locator('label[data-consent=a]').click();
+	await page.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(page.getByRole('dialog', { name: 'Daten eines anderen Kontos' })).toBeVisible();
+	await S(page, ti, 'registrieren-anderes-konto', 'Konto anlegen: Daten eines anderen Kontos', 'Rückfrage', '/registrieren', 'src/routes/registrieren/+page.svelte', 'Konto anlegen auf einem Gerät mit Wartendem');
+});
+
+test('Willkommen: Schritt „Deine Daten“ ohne Netz', async ({ page }, ti) => {
+	await clock(page);
+	let off = false;
+	await mockApi(page, { preset: presetDashboard(), offline: () => off });
+	await loginOnly(page);
+	await expect(page).toHaveURL(/\/einwilligung/);
+	off = true;
+	// Stand der Einwilligung auf dem Gerät unbekannt (Spiegel gelöscht), kein Netz: dann fragt das Onboarding selbst
+	await page.evaluate(() => { localStorage.removeItem('tl-consent'); Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }); dispatchEvent(new Event('offline')); });
+	await navLink(page, '/willkommen');
+	await expect(page).toHaveURL(/\/willkommen/);
+	const bar = page.locator('.ob-bar');
+	for (let i = 0; i < 3 && !(await page.getByText('Zustimmen geht nur mit Netz.').count()); i++) {
+		await bar.locator('button.primary').click();
+		await still(page);
+	}
+	await expect(page.getByText('Zustimmen geht nur mit Netz.')).toBeVisible();
+	await S(page, ti, 'willkommen-daten-ohne-netz', 'Willkommen › Deine Daten (Schritt „daten“, ohne Netz)', 'Seite', '/willkommen', 'src/routes/willkommen/+page.svelte:600', 'Onboarding ohne Netz, Einwilligung unbekannt');
+});
+
+test('Willkommen: Neustart (Wochenplan ersetzen)', async ({ page }, ti) => {
+	await settings(page);
+	await page.goto('/willkommen?neustart=neu');
+	const bar = page.locator('.ob-bar');
+	await bar.locator('button.primary').waitFor();
+	await S(page, ti, 'willkommen-neustart', 'Onboarding-Neustart: erster Schritt', 'Seite', '/willkommen?neustart=neu', 'src/routes/willkommen/+page.svelte', 'Trainingsprofil › Plan neu vorschlagen');
+	for (let i = 0; i < 10 && !(await page.getByTestId('replace-note').count()); i++) {
+		const radio = page.locator('main [role=radiogroup]').first();
+		if (await radio.count() && !(await radio.locator('[aria-checked=true]').count())) await radio.getByRole('radio').first().click();
+		await bar.locator('button.primary').click();
+		await still(page);
+	}
+	await expect(page.getByTestId('replace-note')).toBeVisible();
+	await S(page, ti, 'willkommen-neustart-ersetzen', 'Onboarding-Neustart: „Wochenplan ersetzen“', 'Seite', '/willkommen?neustart=neu', 'src/routes/willkommen/+page.svelte:829', 'Plan neu vorschlagen › Dein Plan');
+});
+
+test('Verschlüsselung: inzwischen auf anderem Gerät eingerichtet, nicht verfügbar', async ({ page }, ti) => {
+	await clock(page);
+	const db = await vaultLogin(page, vaultPreset());
+	await page.goto('/einstellungen/sicherheit');
+	await page.getByRole('button', { name: 'Verschlüsselung einrichten' }).click();
+	await page.getByLabel('Passphrase', { exact: true }).fill(PASS);
+	await page.getByLabel('Passphrase wiederholen').fill(PASS);
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.getByRole('heading', { name: 'Schreib diesen Code auf' })).toBeVisible({ timeout: 30000 });
+	const blocks = await page.locator('.codeblocks li span').allTextContents();
+	const n = Number((await page.getByText(/^Zur Kontrolle: Block \d abtippen/).textContent()).match(/Block (\d)/)[1]);
+	await page.getByLabel('Ich habe den Code sicher notiert').check();
+	await page.getByLabel(/^Zur Kontrolle: Block \d abtippen/).fill(blocks[n - 1]);
+	Object.assign(db.user, { e2e_on: true, crypt: VEC.crypt, enc_profile: blobOf('profile') });
+	await page.getByRole('button', { name: 'Verschlüsselung einschalten' }).click();
+	await expect(page.locator('.tl-msg--info')).toContainText('auf einem anderen Gerät eingerichtet');
+	await top(page);
+	await S(page, ti, 'sicherheit-anderes-geraet', 'Verschlüsselung: inzwischen auf einem anderen Gerät eingerichtet', 'Zustand', '/einstellungen/sicherheit', 'src/routes/einstellungen/sicherheit/+page.svelte', 'Einrichten, während ein anderes Gerät schneller war');
+
+	await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { configurable: true, get: () => false }));
+	await page.reload();
+	await expect(page.getByText('Verschlüsselung ist in diesem Browser nicht verfügbar.')).toBeVisible();
+	await S(page, ti, 'sicherheit-nicht-verfuegbar', 'Verschlüsselung nicht verfügbar (ohne WebCrypto)', 'Zustand', '/einstellungen/sicherheit', 'src/routes/einstellungen/sicherheit/+page.svelte:376', 'Browser ohne WebCrypto bzw. ohne sichere Verbindung');
+});
+
+test('AppBanner: Anmeldung abgelaufen („Neu anmelden“)', async ({ page }, ti) => {
+	await settings(page);
+	// Der letzte Versuch scheiterte mit 401 (Stand im Eintrag); neue Versuche hängen, damit er stehen bleibt
+	await page.route(/\/api\/(batch|collections\/(sessions|set_logs|cardio_logs)\/records)/, (r) => (r.request().method() === 'GET' ? r.fallback() : new Promise(() => {})));
+	await page.evaluate(() => localStorage.setItem('tl-outbox', JSON.stringify([{
+		client_id: 'p1', user: 'u1', tplKey: 'gk', doneSets: 0, doneCardio: 0, sessionId: null,
+		session: { kind: 'kraft', started: new Date(Date.now() - 2 * 3600e3).toISOString(), duration_min: 60, phase: '', shoulder: 0, rpe: 0, note: '' },
+		sets: [{ key: 'bp', set_no: 1, kg: 60, reps: 12 }], cardio: [], error: 'The request requires valid record authorization token.', errorStatus: 401
+	}])));
+	await page.goto('/einstellungen');
+	const bar = page.getByTestId('upload-bar');
+	await expect(bar).toHaveAttribute('data-state', 'auth', { timeout: 10000 });
+	await page.waitForTimeout(300);
+	await S(page, ti, 'banner-neu-anmelden', 'Leiste „Anmeldung abgelaufen · Neu anmelden“', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte:128', 'Hochladen mit abgelaufener Anmeldung');
 });

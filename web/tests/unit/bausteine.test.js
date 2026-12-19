@@ -215,7 +215,7 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 // Nachprüfung nach dem Release von R2
 test('shadcn-Karte: Rand wie .card statt des ring-Schattens, den --card-shadow sonst ersetzt', () => {
 	const rule = /\[data-slot='card'\] \{([^}]*)\}/.exec(app)[1];
-	assert.match(rule, /border: var\(--card-border-width\) solid var\(--line\)/);
+	assert.match(rule, /border: var\(--card-border-width\) solid var\(--border\)/);
 	assert.match(rule, /box-shadow: var\(--card-shadow\)/);
 	assert.match(tokens, /--card-border-width: 1px;/);
 	// Die Hervorhebungskarte steht danach und setzt ihren eigenen Rand
@@ -458,4 +458,9 @@ test('Schleier unter der Statusleiste (iPadOS/iOS 26, Web-App vom Home-Bildschir
 		['src/routes/verlauf/+page.svelte', /top: calc\(env\(safe-area-inset-top\) \+ var\(--veil-pad\) \+ var\(--mini-bar-h\)\)/],
 		['src/app.css', /\.tl-mini-bar \{[^}]*height: calc\(env\(safe-area-inset-top\) \+ var\(--veil-pad\)/],
 	]) assert.match(read(p), re, p);
+});
+
+// Info-Blase (19. 12. 2026): steht sie als span in einem Absatz (Plan, Soll), zeigte sie den Hintergrund nur hinter den Zeilen
+test('Info-Blase ist immer ein Block', () => {
+	assert.match(read('src/app.css'), /\.tl-bubble \{ display: block;/);
 });

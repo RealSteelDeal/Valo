@@ -86,18 +86,18 @@
 
 <style>
 	p { margin: 0; }
-	.res { display: grid; gap: 8px; padding: 12px; border-radius: var(--card-radius); background: var(--soft); }
-	.big { font: 700 26px/1.1 var(--disp); font-variant-numeric: tabular-nums; }
+	.res { display: grid; gap: 8px; padding: 12px; border-radius: var(--card-radius); background: var(--muted); }
+	.big { font: 700 26px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
 	.plates { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 	.plates li {
 		min-width: 40px; height: var(--h); padding: 0 8px; border-radius: var(--radius-control); display: grid; place-items: center;
-		background: var(--ink); color: var(--bg); font: 700 var(--fs-base) var(--font-sans); font-variant-numeric: tabular-nums;
+		background: var(--foreground); color: var(--background); font: 700 var(--fs-base) var(--font-sans); font-variant-numeric: tabular-nums;
 	}
 	/* untereinander: „62,5 kg übernehmen“ bricht bei 360 px sonst um, die beiden Knöpfe wären ungleich */
 	.alts { display: grid; gap: 8px; }
 	.alt { min-height: 60px; flex-direction: column; gap: 2px; padding: 8px 12px; text-align: center; }
 	.alt b { font-size: var(--fs-base); }
-	.alt small { font-size: var(--fs-xs); color: var(--mute); font-weight: 500; overflow-wrap: anywhere; }
+	.alt small { font-size: var(--fs-xs); color: var(--muted-foreground); font-weight: 500; overflow-wrap: anywhere; }
 	.pchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
 	.pchips :global(.tl-chip) { padding: 0 2px; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 	.pchips :global(.tl-chip[aria-disabled='true']) { opacity: .7; }

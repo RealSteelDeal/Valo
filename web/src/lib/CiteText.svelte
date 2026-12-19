@@ -21,10 +21,10 @@
 {/if}
 
 <style>
-	.cite-t { margin: 0 0 4px; font-size: var(--fs-md); line-height: 1.45; color: var(--mute); }
+	.cite-t { margin: 0 0 4px; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }
 	.cite-src { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; column-gap: 16px; }
 	.cite-src a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--info-ink); font-size: var(--fs-md); font-weight: 600; text-decoration: none; }
 	.cite-src li { display: flex; flex-direction: column; }
 	.cite-src a :global(svg) { width: 14px; height: 14px; flex: none; }
-	.cite-note { margin: 0 0 8px; font-size: var(--fs-md); line-height: 1.3; color: var(--mute); }
+	.cite-note { margin: 0 0 8px; font-size: var(--fs-md); line-height: 1.3; color: var(--muted-foreground); }
 </style>

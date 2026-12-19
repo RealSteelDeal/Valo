@@ -21,18 +21,15 @@ export function backgroundHex(t = THEME) {
 	return { light: E.toHex(THEMES[t].light.bg), dark: E.toHex(THEMES[t].dark.bg) };
 }
 
-// Verweise auf Ebene-2-Tokens: shadcn-Namen, Rollen einzelner Bausteine und die Altnamen der Seiten-Styles.
+// Verweise auf Ebene-2-Tokens: shadcn-Namen und Rollen einzelner Bausteine (die Altnamen --bg, --ink, --mute, --line,
+// --soft, --c-*, --disp sind seit 19. 12. 2026 durch die semantischen Namen ersetzt).
 export const ALIAS = {
 	'--card-foreground': 'var(--foreground)', '--popover': 'var(--surface-raised)', '--popover-foreground': 'var(--foreground)',
 	'--secondary': 'var(--muted)', '--secondary-foreground': 'var(--foreground)', '--accent': 'var(--muted)', '--accent-foreground': 'var(--foreground)',
 	'--input': 'var(--control-border)', '--on-primary': 'var(--primary-foreground)', '--on-destructive': 'var(--destructive-foreground)',
 	'--chart-grid': 'var(--border)', '--chart-trend': 'var(--muted-foreground)', '--switch-track-off': 'var(--control-border)', '--switch-track-on': 'var(--primary)',
 	'--group-a': 'var(--chart-1)', '--group-b': 'var(--chart-2)', '--group-c': 'var(--chart-3)', '--group-d': 'var(--chart-4)',
-	'--on-group-a': 'var(--on-chart-1)', '--on-group-b': 'var(--on-chart-2)', '--on-group-c': 'var(--on-chart-3)', '--on-group-d': 'var(--on-chart-4)',
-	'/* Altnamen (Übergang, neue Styles nutzen die Namen oben) */': '',
-	'--bg': 'var(--background)', '--ink': 'var(--foreground)', '--mute': 'var(--muted-foreground)', '--line': 'var(--border)', '--soft': 'var(--muted)',
-	'--c-line': 'var(--chart-1)', '--c-z2': 'var(--chart-1)', '--c-warm': 'var(--chart-2)',
-	'--disp': 'var(--font-display)'
+	'--on-group-a': 'var(--on-chart-1)', '--on-group-b': 'var(--on-chart-2)', '--on-group-c': 'var(--on-chart-3)', '--on-group-d': 'var(--on-chart-4)'
 };
 
 const block = (sel, obj, ind = '\t') =>

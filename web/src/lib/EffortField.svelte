@@ -33,6 +33,6 @@
 	.ef-val { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 	.ef-val b { font: var(--num-weight) var(--num-lg)/1 var(--num-font); font-variant-numeric: tabular-nums; }
 	.ef-w { font-size: var(--fs-xl); font-weight: 700; color: var(--primary-ink); }
-	.ef-note { margin: 0; font-size: var(--fs-sm); color: var(--mute); }
+	.ef-note { margin: 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.ef-clear { justify-self: start; min-height: 44px; }
 </style>

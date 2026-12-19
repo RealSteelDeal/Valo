@@ -85,13 +85,13 @@
 	.hold { display: flex; align-items: center; gap: 6px; flex: none; }
 	.ring {
 		position: relative; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
-		border: 2px solid var(--line); background: var(--card); color: var(--ink); font: 700 var(--fs-xs) var(--font-sans); font-variant-numeric: tabular-nums;
+		border: 2px solid var(--border); background: var(--card); color: var(--foreground); font: 700 var(--fs-xs) var(--font-sans); font-variant-numeric: tabular-nums;
 	}
 	.ring.running { border-color: transparent; }
 	.ring svg { position: absolute; inset: -2px; width: 44px; height: 44px; transform: rotate(-90deg); }
 	.ring circle { fill: none; stroke-width: 3; }
-	.track { stroke: var(--line); }
+	.track { stroke: var(--border); }
 	.fill { stroke: var(--hc, var(--primary)); stroke-linecap: round; transition: stroke 600ms var(--ease-out); }
 	.running .num { font-size: var(--fs-md); }
-	.side { font-size: var(--fs-sm); color: var(--mute); white-space: nowrap; }
+	.side { font-size: var(--fs-sm); color: var(--muted-foreground); white-space: nowrap; }
 </style>

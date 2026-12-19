@@ -28,17 +28,17 @@
 </a>
 
 <style>
-	.arow { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); color: var(--ink); text-decoration: none; }
-	.arow:active { background: var(--soft); }
+	.arow { -webkit-touch-callout: none; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); color: var(--foreground); text-decoration: none; }
+	.arow:active { background: var(--muted); }
 	.what { flex: 1; display: grid; gap: 1px; line-height: 1.35; min-width: 0; }
 	/* wie SessionList: Datum immer rechts (G-W22) */
 	.top { display: flex; justify-content: space-between; align-items: baseline; column-gap: 8px; }
 	.top b { min-width: 0; overflow-wrap: anywhere; }
 	.what b { font-size: var(--fs-lg); }
-	.what small { font-size: var(--fs-sm); color: var(--mute); }
+	.what small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.when { white-space: nowrap; flex: none; }
 	.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 	.what .rejected { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--destructive-ink); font-weight: 600; }
 	.rejected :global(svg) { width: 16px; height: 16px; flex: none; }
-	.arow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.arow :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 </style>

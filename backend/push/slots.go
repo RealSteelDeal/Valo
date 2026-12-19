@@ -51,10 +51,18 @@ func AssignSlots(planned [7][]PlanDay, sessions [7][]SlotSession) [7][]bool {
 			return !s.Activity && i == d && p.Routine != "" && p.Routine == s.Template
 		},
 		func(i, d int, p PlanDay, s SlotSession) bool { return !s.Activity && i == d && p.Kind == s.Kind },
-		func(i, d int, p PlanDay, s SlotSession) bool { return s.Activity && i == d && !p.Optional && p.Kind == "ausdauer" },
-		func(i, d int, p PlanDay, s SlotSession) bool { return s.Activity && i == d && p.Optional && p.Kind == "ausdauer" },
-		func(i, d int, p PlanDay, s SlotSession) bool { return !s.Activity && i < d && !p.Optional && p.Kind == s.Kind },
-		func(i, d int, p PlanDay, s SlotSession) bool { return !s.Activity && i > d && !p.Optional && p.Kind == s.Kind },
+		func(i, d int, p PlanDay, s SlotSession) bool {
+			return s.Activity && i == d && !p.Optional && p.Kind == "ausdauer"
+		},
+		func(i, d int, p PlanDay, s SlotSession) bool {
+			return s.Activity && i == d && p.Optional && p.Kind == "ausdauer"
+		},
+		func(i, d int, p PlanDay, s SlotSession) bool {
+			return !s.Activity && i < d && !p.Optional && p.Kind == s.Kind
+		},
+		func(i, d int, p PlanDay, s SlotSession) bool {
+			return !s.Activity && i > d && !p.Optional && p.Kind == s.Kind
+		},
 	}
 	var used [7][]bool
 	for d := range sessions {
@@ -184,8 +192,8 @@ func (s *Service) weekSessions(userID string, monday time.Time) ([7][]SlotSessio
 	}
 	// Sonstige Aktivitäten: nur Art, Stufe und Start, nie die Notiz
 	var acts []struct {
-		Kind      string `db:"type"`
-		Intensity string `db:"intensity"`
+		Kind      string  `db:"type"`
+		Intensity string  `db:"intensity"`
 		Started   string  `db:"started"`
 		Duration  float64 `db:"duration_min"`
 	}

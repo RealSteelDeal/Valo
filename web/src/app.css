@@ -69,10 +69,10 @@
 	[data-theme-switching], [data-theme-switching] * { transition: none !important; }
 	body {
 		margin: 0;
-		background: var(--bg);
+		background: var(--background);
 		/* Tiefe 3 (18. 12. 2026): Licht von oben auf der Seite, scrollt mit */
 		background-image: var(--page-light); background-repeat: no-repeat;
-		color: var(--ink);
+		color: var(--foreground);
 		font: 16px/1.55 var(--font-sans);
 		overflow-x: clip;
 		padding: env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom));
@@ -118,7 +118,7 @@
 	button, .btn, .back, a[data-slot='button'] { transition: transform var(--dur-press) var(--ease-out); }
 	/* Druck: Studio 2 px nach unten ohne Skalierung (--press-shift/--press-scale) */
 	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: translateY(var(--press-shift)) scale(var(--press-scale)); transition-duration: 60ms; }
-	.mute { color: var(--mute); font-size: var(--fs-md); }
+	.mute { color: var(--muted-foreground); font-size: var(--fs-md); }
 	/* Links im Fließtext (L-Z04): Akzentfarbe, unterstrichen, nie Browser-Blau. Links mit eigener Klasse (Knöpfe,
 	   Zeilen, Tabs) gestalten sich selbst; Handlungen stehen als .tl-textbtn in eigener Zeile. */
 	:where(p, li, small, label, dd, td) a:not([class]) { color: var(--primary-ink); text-decoration: underline; text-underline-offset: 2px; }
@@ -128,11 +128,11 @@
 	   `default`); Nebenaktionen (.secondary, .danger-out, shadcn `outline`) in Satzschrift (--btn-secondary-font), 44 px. */
 	button, .btn {
 		font: 600 15px var(--font-sans); min-height: 44px; border-radius: var(--btn-radius); border: 1px solid var(--control-border);
-		background: var(--card); color: var(--ink); padding: 0 14px; cursor: pointer; text-decoration: none;
+		background: var(--card); color: var(--foreground); padding: 0 14px; cursor: pointer; text-decoration: none;
 		display: inline-flex; align-items: center; justify-content: center;
 	}
 	button:disabled { opacity: .5; }
-	a[data-slot='button'] { color: var(--ink); text-decoration: none; }
+	a[data-slot='button'] { color: var(--foreground); text-decoration: none; }
 	a[data-slot='button'].primary, a[data-slot='button'][class*='bg-primary'] { color: var(--primary-foreground); }
 	.primary, .danger, [data-slot='button'][data-variant='default'] {
 		font: var(--btn-font); text-transform: var(--btn-case); letter-spacing: var(--btn-tracking); text-wrap: balance;
@@ -151,7 +151,7 @@
 	.wide { width: 100%; }
 	input, select, textarea {
 		font: 16px var(--font-sans); min-height: 44px; border: 1px solid var(--control-border); border-radius: var(--radius-control);
-		background: var(--bg); color: var(--ink); padding: 0 10px;
+		background: var(--background); color: var(--foreground); padding: 0 10px;
 	}
 	textarea { padding: 8px 10px; width: 100%; }
 	/* Platzhalter tragen oft Information (letzter Wert): Farbe über das Token statt der Browser-Vorgabe (< 4,5 : 1; Korrektur B7) */
@@ -166,8 +166,8 @@
 	input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 	input::-webkit-datetime-edit { padding: 0; }
 	:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
-	.card { background: var(--card); background-image: var(--card-sheen); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); padding: var(--card-pad); box-shadow: var(--card-shadow); }
-	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink); text-decoration: none; }
+	.card { background: var(--card); background-image: var(--card-sheen); border: var(--card-border-width) solid var(--border); border-radius: var(--card-radius); padding: var(--card-pad); box-shadow: var(--card-shadow); }
+	.back { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--muted); color: var(--foreground); text-decoration: none; }
 	.back svg { width: 24px; height: 24px; }
 	/* Gewählt ist nie eine Aktionsfläche (Verschlanken N7, G): getönt wie ChoiceCard – Fläche --primary-soft, Rand --primary,
 	   Schrift --primary-ink. Chips, Segmente, Satz- und Zahlenraster setzen den 2-px-Rand selbst (1 px Rand + 1 px innen,
@@ -296,7 +296,7 @@
 	.tl-info-dot svg { width: 100%; height: 100%; }
 	.tl-info[aria-expanded='true'] .tl-info-dot, .tl-info[data-open] .tl-info-dot { background: var(--info); border-color: var(--info); color: var(--on-info); }
 	/* Blase unter der Zeile: kurze Erklärung ohne Daten und Quelle (bzw. im Trainingsprofil mit Quellnamen), ohne Pfeil (G) */
-	.tl-bubble { margin: 6px 0 0; padding: 10px 12px; border-radius: var(--card-radius); background: var(--muted); color: var(--foreground); font: 400 var(--fs-md)/1.5 var(--font-sans); }
+	.tl-bubble { display: block; margin: 6px 0 0; padding: 10px 12px; border-radius: var(--card-radius); background: var(--muted); color: var(--foreground); font: 400 var(--fs-md)/1.5 var(--font-sans); }
 	.tl-bubble-title { display: block; margin-bottom: 2px; font-weight: 700; }
 	.tl-bubble > :first-child { margin-top: 0; }
 	.tl-bubble > :last-child { margin-bottom: 0; }
@@ -312,7 +312,7 @@
 	.tl-flag--changed { color: var(--primary-ink); }
 
 	/* Akkordeon-Gruppe (Verschlanken N8): mehrere Disclosure variant="teaser" in einer Karte, getrennt durch 1 px */
-	.tl-acc { background: var(--card); background-image: var(--card-sheen); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+	.tl-acc { background: var(--card); background-image: var(--card-sheen); border: var(--card-border-width) solid var(--border); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
 	/* Die Zeilen selbst verlieren Kasten und Radius in Disclosure.svelte (ungeschichtet, sonst gewinnt dessen Grundregel) */
 	/* Link-Zeile in einer Akkordeon-Gruppe (Einstellungen, N14): gleiche Maße wie die Akkordeon-Zeile, Pfeil nach rechts */
 	.tl-acc-link {
@@ -342,7 +342,7 @@
 	.tl-kpi-cell {
 		/* justify-content: start gegen die zentrierende Knopf-Regel: Knopf- und Wertzellen fluchten links, alle füllen die Zeile */
 		display: grid; grid-template-columns: minmax(0, 1fr); grid-row: 1 / -1; grid-template-rows: subgrid; align-content: start; justify-content: start; justify-items: start; gap: 2px; min-height: var(--touch); height: 100%; padding: 10px 12px; text-align: left;
-		background: var(--kpi-bg); background-image: var(--card-sheen); border: var(--kpi-border) solid var(--line); border-radius: var(--card-radius); color: var(--foreground);
+		background: var(--kpi-bg); background-image: var(--card-sheen); border: var(--kpi-border) solid var(--border); border-radius: var(--card-radius); color: var(--foreground);
 		font: 400 var(--kpi-sub-size)/1.35 var(--font-sans); text-transform: none; letter-spacing: normal; width: 100%;
 	}
 	/* Als Knopf immer mit Rand ≥ 3 : 1, auch wenn das Theme die Zellen randlos zeigt (Puls) */
@@ -404,8 +404,8 @@
 
 /* Ohne Ebene, weil die shadcn-Karte Radius und Rand als Utilities mitbringt (rounded-xl, ring-1). Der Ring ist in
    Tailwind 4 ein box-shadow, den --card-shadow hier ersetzt; der Rand kommt deshalb wie bei .card als echter Rand
-   (Studio 1 px --line, Konzept 8 Stufe 1). Die Hervorhebungskarte (.tl-hero) steht darunter und setzt ihren eigenen. */
-[data-slot='card'] { border-radius: var(--card-radius); border: var(--card-border-width) solid var(--line); box-shadow: var(--card-shadow); background-image: var(--card-sheen); }
+   (Studio 1 px --border, Konzept 8 Stufe 1). Die Hervorhebungskarte (.tl-hero) steht darunter und setzt ihren eigenen. */
+[data-slot='card'] { border-radius: var(--card-radius); border: var(--card-border-width) solid var(--border); box-shadow: var(--card-shadow); background-image: var(--card-sheen); }
 
 /* Hervorhebungskarte (Heute): Studio 20 px Radius, 2 px Akzentrand, Akzentband mit schräger Schnittkante oben (≈ 3°,
    Gefälle über padding-top in % der Breite, damit der Winkel bei jeder Breite gleich ist). Im Hellmodus dunkle

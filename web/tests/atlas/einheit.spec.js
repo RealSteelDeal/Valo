@@ -1,7 +1,7 @@
 // Landkarte der App, Bereich „einheit“ (19. 12. 2026): /einheit in allen Schritten mit allen Sheets, Rückfragen, Menüs und Zuständen.
 // Nur Bilder, keine Prüfungen der App (die stehen in tests/e2e). Lauf: npx playwright test -c playwright.atlas.config.js tests/atlas/einheit.spec.js
 import { test, expect } from '@playwright/test';
-import { mockApi, login, loginOnly, startRoutine, openBudget, goToStep, showTab, openMore, chooseAct, endTraining, presetRoutines, presetSessions, cardMenu, openPart } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, startRoutine, openBudget, goToStep, showTab, openMore, chooseAct, endTraining, presetRoutines, presetSessions, cardMenu, openPart, openNoteMore } from '../helpers/mock-api.js';
 import { shot } from './shot.js';
 
 test.use({ actionTimeout: 10_000 });
@@ -430,10 +430,12 @@ test('Übung hinzufügen, Übersicht, Heute anders mit In die Routine übernehme
 	await goToStep(page, 'Beinpresse');
 	await logSet(page, 'Beinpresse', 60);
 	await endTraining(page);
+	await openNoteMore(page);
 	await page.locator('[data-testid="heute-anders"]').scrollIntoViewIfNeeded().catch(() => {});
-	await snap(page, ti, 'abschluss-heute-anders', 'Abschluss mit „Heute anders: …“', 'Zustand', PAGE, 'Übung hinzufügen › Einheit beenden', true);
+	await page.waitForTimeout(300);
+	await snap(page, ti, 'abschluss-heute-anders', 'Abschluss mit „Notiz und mehr“ offen (Heute anders: …)', 'Zustand', PAGE, 'Übung hinzufügen › Einheit beenden › Notiz und mehr', true);
 	const take = page.getByRole('button', { name: 'In die Routine übernehmen' });
-	if (await take.count()) {
+	{
 		await take.click();
 		await page.getByRole('dialog').last().waitFor();
 		await page.waitForTimeout(300);
@@ -546,7 +548,9 @@ test('Freie Einheit: leer, Übungen hinzufügen, Als Routine speichern', async (
 	await page.locator('input[aria-label^="Gewicht Beinpresse"]').first().fill('50');
 	await page.locator('section.step .it', { hasText: 'Beinpresse' }).locator('.set.next').first().click();
 	await endTraining(page);
-	await snap(page, ti, 'freie-einheit-abschluss', 'Abschluss mit „Als Routine speichern“', 'Zustand', PAGE, 'Freie Einheit › Einheit beenden', true);
+	await openNoteMore(page);
+	await page.waitForTimeout(300);
+	await snap(page, ti, 'freie-einheit-abschluss', 'Abschluss mit „Notiz und mehr“ offen (Als Routine speichern)', 'Zustand', PAGE, 'Freie Einheit › Einheit beenden › Notiz und mehr', true);
 	await page.getByRole('button', { name: 'Als Routine speichern' }).click();
 	await page.getByRole('dialog').last().waitFor();
 	await page.waitForTimeout(300);
@@ -812,4 +816,130 @@ test('Ausdauer: Weiteres Gerät und Höchstens 180 min', async ({ page }, ti) =>
 	await page.clock.fastForward('03:00:30');
 	await page.clock.runFor(2000);
 	await snap(page, ti, 'timer-hoechstens-180', 'Hinweis „Höchstens 180 min je Teil – die Zeit ist um.“', 'Hinweis', PAGE, 'Aufwärmen › Timer bis 180 min', true);
+});
+
+// ── Offene Zeilen der Landkarte (19. 12. 2026) ─────────────────────────────────────────────────────────────────
+const at = (days) => new Date(new Date(MONDAY).getTime() - days * 86400000).toISOString().replace('T', ' ');
+const bpHistory = (reps) => ({ ...presetRoutines(), ...presetSessions([
+	{ started: at(7), kind: 'kraft', title: ROUTINE, template: 'own_gk', sets: reps[0].map((r) => ({ key: 'bp', kg: 60, reps: r })) },
+	{ started: at(3), kind: 'kraft', title: ROUTINE, template: 'own_gk', sets: reps[1].map((r) => ({ key: 'bp', kg: 60, reps: r })) }
+]) });
+
+const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+test.describe('Android (Web Push direkt möglich)', () => {
+	test.use({ userAgent: ANDROID });
+	test('Hinweis „Pausenende auch bei gesperrtem Handy melden?“', async ({ page }, ti) => {
+		// Web Push als vorhanden und noch nicht gefragt melden (die Landkarte sperrt den Service Worker; Chromium headless
+		// meldet die Mitteilungs-Erlaubnis als verweigert)
+		await page.addInitScript(() => {
+			if (!('PushManager' in window)) window.PushManager = function PushManager() {};
+			if (typeof Notification !== 'undefined') Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' });
+		});
+		await startKraft(page);
+		await expect(page.getByText('Pausenende auch bei gesperrtem Handy melden?')).toBeVisible();
+		await snap(page, ti, 'pausenende-mitteilung-angebot', 'Hinweis „Pausenende auch bei gesperrtem Handy melden?“ (Einschalten)', 'Hinweis', 'src/routes/einheit/+page.svelte:335', 'Einheit öffnen, einmal je Gerät (Web Push möglich, z. B. Android)');
+	});
+});
+
+test('Hinweiszeile „Steigern auf …“', async ({ page }, ti) => {
+	await startKraft(page, { preset: bpHistory([[9, 10], [16, 16]]) });
+	await goToStep(page, 'Beinpresse');
+	const hint = item(page, 'Beinpresse').locator('.prog-hint');
+	await expect(hint).toContainText('Steigern auf 62,5');
+	await hint.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await snap(page, ti, 'kraft-steigern', 'Hinweiszeile „Steigern auf … ›“', 'Zustand', 'src/routes/einheit/+page.svelte:2554', 'Kraftübung, alle Sätze zuletzt oben');
+});
+
+test('Hinweiszeile Rückstufung „Leichter: …“ mit Blase', async ({ page }, ti) => {
+	await startKraft(page, { preset: bpHistory([[9, 10], [9, 10]]) });
+	await goToStep(page, 'Beinpresse');
+	const bp = item(page, 'Beinpresse');
+	await expect(bp.locator('.prog-hint')).toContainText('Leichter');
+	await bp.getByRole('button', { name: /^Leichter: .*: Warum/ }).click();
+	await bp.locator('.prog-hint .tl-bubble').waitFor();
+	await bp.locator('.prog-hint').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await snap(page, ti, 'kraft-leichter', 'Hinweiszeile Rückstufung „Leichter: …“ mit Begründung', 'Zustand', 'src/routes/einheit/+page.svelte:2554', 'Kraftübung, zweimal in Folge unter der Untergrenze › Warum');
+});
+
+test('Menü ⋯: Mit nächster Übung im Wechsel, Hinweis-Blase am Kraft-Schritt, Wechsel aufheben', async ({ page }, ti) => {
+	await startKraft(page, { preset: presetRoutines({ phase: 'b' }) });
+	await goToStep(page, 'Hyperextension');
+	await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+	const picker = dialog(page, 'Übung hinzufügen');
+	await picker.getByRole('searchbox', { name: 'Übung suchen' }).fill('Beinbeuger');
+	await picker.locator('button.pick', { hasText: 'Beinbeuger-Maschine' }).click();
+	await expect(page.locator('section.step h2')).toHaveText('Beinbeuger-Maschine');
+	await goToStep(page, 'Hyperextension');
+	await page.getByRole('button', { name: 'Mehr zu Hyperextension' }).click();
+	await page.getByRole('button', { name: /Mit nächster Übung im Wechsel/ }).waitFor();
+	await snap(page, ti, 'menue-im-wechsel', 'Menü ⋯ mit „Mit nächster Übung im Wechsel“', 'Menü', 'src/routes/einheit/MoreSheet.svelte:80', 'Einzelübung mit folgender Einzelübung › ⋯');
+	await page.getByRole('button', { name: /Mit nächster Übung im Wechsel/ }).click();
+	await expect(page.locator('section.step .grptabs button')).toHaveCount(2);
+	await page.waitForFunction(() => !document.body.style.overflow);
+	await snap(page, ti, 'kraft-im-wechsel', 'Zwei Übungen im Wechsel (heute als Supersatz)', 'Zustand', PAGE, '⋯ › Mit nächster Übung im Wechsel');
+	await page.getByRole('button', { name: 'Mehr zu Hyperextension' }).click();
+	await page.getByRole('button', { name: 'Wechsel aufheben' }).waitFor();
+	await snap(page, ti, 'menue-wechsel-aufheben', 'Menü ⋯ mit „Wechsel aufheben“', 'Menü', 'src/routes/einheit/MoreSheet.svelte:78', 'Übungen im Wechsel › ⋯');
+	await page.getByRole('button', { name: 'Wechsel aufheben' }).click();
+	await page.waitForFunction(() => !document.body.style.overflow);
+	// Seit der ruhigen Einheit steht der Blockhinweis im ⋯; als Zeile mit ⓘ am Kraft-Schritt nur, wenn die gezeigte Übung weggelassen ist
+	await page.getByRole('button', { name: 'Mehr zu Hyperextension' }).click();
+	await page.getByRole('button', { name: 'Heute weglassen' }).click();
+	await page.waitForFunction(() => !document.body.style.overflow);
+	const info = page.locator('section.step .bhinfo');
+	await info.click();
+	await page.locator('section.step .bhbub').waitFor();
+	await snap(page, ti, 'kraft-hinweis-blase', 'Hinweis-Blase am Kraft-Schritt (Übung heute weggelassen)', 'Popup', 'src/routes/einheit/+page.svelte:2379', 'Kraft-Schritt › Heute weglassen › ⓘ');
+});
+
+test('Übergangs-Pause „Geschafft: … / Gleich: …“, Panel „Geschafft“, Speichern scheitert', async ({ page }, ti) => {
+	const db = await begin(page);
+	db.user.notify = { plan: [] };
+	await page.goto('/?starten');
+	const s = dialog(page, 'Einheit starten');
+	await s.waitFor();
+	await s.getByTestId('start-free').click();
+	await page.getByTestId('free-empty').getByRole('button', { name: 'Übung hinzufügen' }).click();
+	const picker = dialog(page, 'Übungen hinzufügen');
+	await picker.waitFor();
+	for (const name of ['Beinpresse', 'Latzug']) {
+		await picker.getByLabel('Übung suchen').fill(name);
+		await picker.getByRole('button', { name: new RegExp(`^${name}`) }).first().click();
+	}
+	await picker.getByRole('button', { name: /Übungen? hinzufügen$/ }).click();
+	await page.waitForFunction(() => !document.body.style.overflow);
+	/** Alle Sätze der aktuellen Übung erfassen. */
+	const allSets = async (name, kg) => {
+		const w = page.locator(`input[aria-label^="Gewicht ${name}"]`);
+		if (await w.count()) await w.first().fill(String(kg));
+		const it = page.locator('section.step .it', { hasText: name });
+		for (let k = 0; k < 8 && (await it.locator('.set.next').count()); k++) {
+			await it.locator('.set.next').first().click();
+			await page.clock.runFor(500);
+		}
+	};
+	await allSets('Beinpresse', 50);
+	const rest = page.locator('.rest.show');
+	await expect(rest.locator('.rdone')).toContainText('Geschafft');
+	await snap(page, ti, 'pause-uebergang', 'Übergangs-Pause „Geschafft: … / Gleich: …“', 'Zustand', 'src/routes/einheit/+page.svelte:2866', 'letzter Satz einer Übung › Pause');
+	await rest.getByRole('button', { name: /nächster Schritt|^Zu |^Weiter/ }).first().click().catch(() => {});
+	if ((await page.locator('section.step h2').textContent()) !== 'Latzug') await goToStep(page, 'Latzug');
+	await allSets('Latzug', 40);
+	await page.clock.fastForward('05:00');
+	await page.clock.runFor(1000);
+	await expect(page.locator('.rest.show')).toHaveAttribute('data-mode', 'done');
+	await snap(page, ti, 'panel-geschafft', 'Panel „Geschafft“ mit „Einheit beenden“ (alles erledigt)', 'Zustand', 'src/routes/einheit/+page.svelte:2852', 'letzter Schritt erledigt, Pause vorbei');
+	await page.locator('.rest.show').getByRole('button', { name: 'Einheit beenden' }).click();
+	await page.locator('.finbar').waitFor();
+	// Speicher voll: das Ablegen in der Warteschlange scheitert
+	await page.evaluate(() => {
+		const orig = Storage.prototype.setItem;
+		Storage.prototype.setItem = function (k, v) {
+			if (k === 'tl-outbox') throw new DOMException('Speicher voll', 'QuotaExceededError');
+			return orig.call(this, k, v);
+		};
+	});
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.locator('.saveerr').waitFor();
+	await snap(page, ti, 'speichern-voll', 'Speichern scheitert (voller Speicher)', 'Hinweis', 'src/routes/einheit/+page.svelte:2833', 'Einheit speichern bei vollem Speicher');
 });

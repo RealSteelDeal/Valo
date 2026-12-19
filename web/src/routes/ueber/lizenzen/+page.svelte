@@ -74,9 +74,9 @@
 	section { margin-top: var(--section-gap); }
 	.list { list-style: none; margin: 0; padding: 4px 14px; display: grid; }
 	.list li { display: grid; gap: 2px; padding: 10px 0; font-size: var(--fs-base); overflow-wrap: anywhere; }
-	.list li + li { border-top: 1px solid var(--line); }
-	.list span { color: var(--mute); }
-	.muted { color: var(--mute); font-size: var(--fs-base); margin: 8px 0 0; }
+	.list li + li { border-top: 1px solid var(--border); }
+	.list span { color: var(--muted-foreground); }
+	.muted { color: var(--muted-foreground); font-size: var(--fs-base); margin: 8px 0 0; }
 	.links { display: grid; }
 	a:not(.btn, .tl-acc-link) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--info-ink); font-weight: 600; }
 	a:not(.tl-acc-link) :global(svg) { width: 16px; height: 16px; flex: none; }

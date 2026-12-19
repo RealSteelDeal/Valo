@@ -40,11 +40,11 @@
 	.dbtn { width: 100%; min-height: 76px; display: grid; gap: 8px; justify-items: center; align-content: center; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; }
 	.dl { font-size: var(--fs-xs); font-weight: 600; color: var(--muted-foreground); white-space: nowrap; }
 	.today .dl { color: var(--foreground); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
-	.dm { position: relative; box-sizing: border-box; width: var(--day-size); height: var(--day-size); border-radius: 50%; display: grid; place-items: center; border: 2px solid transparent; background: var(--soft); color: var(--foreground); }
+	.dm { position: relative; box-sizing: border-box; width: var(--day-size); height: var(--day-size); border-radius: 50%; display: grid; place-items: center; border: 2px solid transparent; background: var(--muted); color: var(--foreground); }
 	.dm :global(svg) { width: 16px; height: 16px; }
 	.dt { min-height: 1.2em; font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-	/* heute ohne Termin: Rand in --ink, damit „heute“ auch ohne Farbe auffällt */
-	.today[data-state='free'] .dm { border-color: var(--ink); }
+	/* heute ohne Termin: Rand in --foreground, damit „heute“ auch ohne Farbe auffällt */
+	.today[data-state='free'] .dm { border-color: var(--foreground); }
 	/* vor der Kontoerstellung: neutral, nichts wirkt verpasst (Einfach 3.1) */
 	[data-before][data-state='free'] .dm { background: transparent; }
 	[data-state='planned'] .dm { border-style: dashed; background: transparent; }
