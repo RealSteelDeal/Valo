@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions, openPart, startEditing, showTab } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions, openPart, startEditing, showTab, setEffort, effortSlider } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -21,11 +21,11 @@ test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Au
 	await showTab(page, 'Beinpresse');
 	await card(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
-	const rpe = page.getByRole('radiogroup', { name: 'Anstrengung der Einheit' });
-	await expect(page.locator('.rv')).toHaveText('1 = sehr, sehr leicht · 10 = maximal');
-	await rpe.getByRole('radio', { name: '8 – sehr schwer' }).click();
-	await expect(page.locator('.rv')).toHaveText('Anstrengung 8/10 · sehr schwer');
-	await rpe.getByRole('radio', { name: '7 – sehr schwer' }).click();
+	await expect(page.locator('.fin .ef-note')).toHaveText('Noch offen. Zum Angeben antippen oder schieben.');
+	await setEffort(page, 8);
+	await expect(page.locator('.fin .ef-val')).toHaveText('8sehr schwer');
+	await expect(effortSlider(page)).toHaveAttribute('aria-valuetext', 'Anstrengung 8/10 · sehr schwer');
+	await setEffort(page, 7);
 	await openPart(page, 'Ausdauer');
 	await page.getByLabel('Ausdauer-Minuten').fill('28');
 	await saveSession(page);
@@ -57,7 +57,7 @@ test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	await startEditing(page);
-	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: '6 – schwer' }).click();
+	await setEffort(page, 6);
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	expect(db.batches[0][0].body).toEqual({ rpe: 6 });
@@ -92,7 +92,7 @@ test('Satzarten vom Server: Liste zählt nur Arbeitssätze, Bearbeiten lässt Sa
 	await expect(page.locator('.list li').first()).toContainText('Sätze 2/14');
 	await page.goto('/einheiten/bearbeiten?id=ps0');
 	await startEditing(page);
-	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: '6 – schwer' }).click();
+	await setEffort(page, 6);
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	expect(db.batches).toEqual([[expect.objectContaining({ method: 'PATCH', body: { rpe: 6 } })]]);

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, startRoutine, goToStep, endTraining, cardMenu, plusMenu, presetRoutines, openPart, showTab, openMore } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, goToStep, endTraining, cardMenu, plusMenu, presetRoutines, openPart, showTab, openMore, setEffort, effortSlider } from '../helpers/mock-api.js';
 
 // Einfach E8 (Verschlanken V15 b/N18, V16 b/N19): kompakte Übungskarten im Supersatz und Abschluss mit fester Leiste.
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -195,11 +195,13 @@ test('Abschluss N19: Kennzahlenzeile, zwei Fragen, Teile und Notiz zugeklappt, f
 	await expect(bar.getByRole('button', { name: 'Einheit speichern' })).toBeInViewport();
 	await expect(bar.getByRole('button', { name: 'Zurück zur Einheit' })).toBeInViewport();
 	await expect(page.locator('.fin details[open]')).toHaveCount(0);
-	await expect(page.getByRole('radiogroup', { name: 'Anstrengung der Einheit' })).toBeVisible();
-	await page.getByRole('radio', { name: /^7 – / }).click();
-	await expect(page.locator('.fin .rv')).toContainText(/^Anstrengung 7\/10 · /);
+	// Regler mit Vorschlag (19. 12. 2026): ohne Reserve-Angaben kein Vorschlag, leer bis zur Wahl
+	await expect(page.locator('.fin .effort')).toContainText('Noch offen.');
+	await setEffort(page, 7);
+	await expect(page.locator('.fin .ef-val')).toContainText('7');
+	await expect(effortSlider(page)).toHaveAttribute('aria-valuetext', /^Anstrengung 7\/10 · /);
 	// Anstrengung vor Schulter
-	expect(await top(page.locator('.rpegrid'))).toBeLessThan(await top(page.getByLabel('Schulter (0 = keine, 10 = stark)')));
+	expect(await top(page.locator('.fin .effort'))).toBeLessThan(await top(page.locator('.fin .shoulder')));
 	// Dezimalminuten: Kennzahl ganzzahlig, im Teaser mit Komma
 	const z2 = await openPart(page, 'Ausdauer');
 	await page.getByLabel('Ausdauer-Minuten').fill('12,5');

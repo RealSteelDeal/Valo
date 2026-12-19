@@ -91,7 +91,7 @@ Die Karte legt für 30 Stellen fest, welche Tonlage gilt; 19 davon bekommen den 
 | Körper: eigenes Ziel erreicht | „Ziel 80 kg erreicht – stark!“ | T1 | ohne Ausrufezeichen, Lob fürs Dranbleiben, nie für den Körper |
 | Onboarding fertig | „Dein Startplan steht“ mit „In 2 Minuten an dich anpassen.“ | T1 | Titel bleibt, Aktion bleibt |
 | Teilen-Karte | „Neuer Bestwert: …“ | T3 | bleibt sachlich, andere lesen sie |
-| Abschluss-Fragen (Anstrengung, Schulter) | „Anstrengung der Einheit“ | T3 | bleibt; nie Lob, das an einem Gesundheitswert hängt |
+| Abschluss-Fragen (Anstrengung, Schulter) | „Wie anstrengend war die Einheit?“ (seit 19. 12. 2026, Regler; vorher „Anstrengung der Einheit“) | T3 | bleibt; nie Lob, das an einem Gesundheitswert hängt |
 | Leere Zustände | „Noch keine Bestwerte. Nach der ersten Einheit mit … stehen sie hier.“ | T3 | bleibt: ein Satz, eine Aktion |
 | Gesundheit (Schulter, Meiden, klären, Tipps) | „Schulter (0 = keine, 10 = stark)“ | T4 | bleibt |
 | Fehler, Hochladen, kein Netz | „Nicht gespeichert – bitte noch einmal versuchen.“ | T4 | bleibt (Regel A3) |

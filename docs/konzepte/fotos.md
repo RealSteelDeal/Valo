@@ -22,8 +22,10 @@
 | Start, Heute-Karte (geplante Einheit) | Studio: Hintergrund, nach unten in die Kartenfläche verlaufend; Puls und Klar: Streifen oben (132 px), weil die Karte dort hell ist | je Art (Kraft, Ausdauer) und Geschlecht ein Pool aus 4 Fotos, jede Woche (Mo–So) das nächste |
 | Plan, Routinen-Liste | 56 × 56 statt des Symbols der Art | fest je Art und Geschlecht |
 | Verlauf ohne Einheit | statt des Symbols im Leerzustand | fest |
+| Einheit, Schritt 1 (seit 19. 12. 2026, E1) | Streifen 112 px über der ersten Karte mit „Los geht's · Schritt 1 von n“ und dem Ablauf (`PhotoBackdrop`); ab Schritt 2 und in der Vorschau nicht; entfällt, wenn er die Hauptaktion des Schritts unter die Schrittleiste schieben würde (bei 390 × 844 z. B. am Aufwärm-Schritt mit „Start“) | je Art wie die Heute-Karte |
+| Zusammenfassung nach dem Speichern (seit 19. 12. 2026, F1) | hinter Häkchen und Titel, 340 px, nach unten in den Hintergrund verlaufend (`PhotoBackdrop`) | je Art wie die Heute-Karte |
 
-Nicht gebaut, bewusst: Abschluss der Einheit (dort plant der Animations-Thread die Feier), „Als Nächstes“ am Ruhetag (Karte mit Übungsliste, kein Platz ohne Scrollen), Körper, Einstellungen, Sheets.
+Revision 19. 12. 2026 (Lukas, Skizzen E1/F1 in den Projektdateien `abschluss-2026-12-19/`): Schritt 1 der Einheit und die Zusammenfassung bekommen ein Foto, obwohl Grundsatz 2 die laufende Einheit ausschließt; Satzraster, Timer, Pausen und der Abschluss-Bogen bleiben ohne. Nicht gebaut, bewusst: „Als Nächstes“ am Ruhetag (Karte mit Übungsliste, kein Platz ohne Scrollen), Körper, Einstellungen, Sheets.
 
 ## Quelle und Lizenz
 

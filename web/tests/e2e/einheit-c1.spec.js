@@ -1,7 +1,7 @@
 // Paket C1 „Einheit-Ablauf“ (16. 12. 2026): Übung hinzufügen und nach Satz 1 tauschen (L-E09), im Wechsel (L-E13),
 // heute weglassen und aus Routinen entfernen (L-E11), „Heute ohne Studio“ (L-E39), Übersicht mit Kürzung (L-E32).
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, presetRoutines, startRoutine, openBudget, endTraining, saveSession, cardMenu, showTab, moreAction } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, presetRoutines, startRoutine, openBudget, endTraining, saveSession, cardMenu, showTab, moreAction, openNoteMore } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -167,6 +167,8 @@ test('L-E12: „Heute anders“ im Abschluss, Vorschau mit Markierung, In die Ro
 	const db = await start(page);
 	await addAndRest(page);
 	await endTraining(page);
+	await expect(page.locator('.fin details.notepart summary')).toContainText('Heute anders'); // Markierung im Teaser
+	await openNoteMore(page);
 	const line = page.getByTestId('heute-anders');
 	await expect(line).toContainText('Heute anders: Beinbeuger-Maschine dazu, Pause 1:45 statt 1:30');
 	await context.setOffline(true);

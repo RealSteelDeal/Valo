@@ -13,7 +13,7 @@
 	import { parsePbDate } from '$lib/legacy.js';
 	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
-	import { isWork, isWarmup, isDrop, countsToVolume, effortText, setVsLast } from '$lib/sets';
+	import { isWork, isWarmup, isDrop, countsToVolume, effortText, setVsLast, effortSuggestion } from '$lib/sets';
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
 	import { pb } from '$lib/pb';
 	import ExerciseSheet from '$lib/ExerciseSheet.svelte';
@@ -30,7 +30,6 @@
 	import { activitiesFor, activityFields, editFields, splitFields, lastWhen, cardioDetails, detailLabel, lastSuggestion, applySuggestion, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
 	import { cardioParts, partsOf, findCardioRecords, lastCardioValues } from '$lib/cardioStats';
 	import { cardioFeedback, todayNudge } from '$lib/cardioFeedback';
-	import { rpeLabel } from '$lib/metrics';
 	import { LIMIT, validKg, validReps, validSeconds } from '$lib/edit';
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
@@ -46,6 +45,8 @@
 	import { loadSteps, loadStep, nextLoad, DEFAULT_STEP } from '$lib/loadsteps';
 	import RirPicker from '$lib/RirPicker.svelte';
 	import ShoulderField from '$lib/ShoulderField.svelte';
+	import EffortField from '$lib/EffortField.svelte';
+	import PhotoBackdrop from '$lib/PhotoBackdrop.svelte';
 	import WarmupRow from '$lib/WarmupRow.svelte';
 	import DropSheet from '$lib/DropSheet.svelte';
 	import PlateSheet from '$lib/PlateSheet.svelte';
@@ -72,7 +73,7 @@
 	import { failReason } from '$lib/safeSend.js';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
 	import { RIR_ASK, cardLine, nextSet, lastLabel, lastHint, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
-	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
+	import { asksShoulder, coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions } from '$lib/swap.js';
 	import { homeAvailable } from '$lib/gear.js';
 	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, editsLine, planWithAdded, stripAdded, removeText } from '$lib/liveEdit.js';
@@ -1252,6 +1253,23 @@
 		cancelPush(restRef());
 	}
 
+	// Fotostreifen auf Schritt 1: erst unsichtbar messen, dann zeigen oder weglassen (nie danach wieder einblenden)
+	let band = $state('measure');
+	$effect(() => {
+		if (band !== 'measure' || !s || s.ended || stepIdx !== 0 || previewStep) return;
+		const id = requestAnimationFrame(() => {
+			const act = document.querySelector('section.step button.go, section.step button.primary');
+			const nav = document.querySelector('.stepnav');
+			const over = act && nav && act.getBoundingClientRect().bottom > nav.getBoundingClientRect().top;
+			band = over ? 'off' : 'on';
+		});
+		return () => cancelAnimationFrame(id);
+	});
+	// „Wert entfernen“ gilt auch nach erneutem Beenden: -1 merkt, dass kein Vorschlag mehr kommt
+	function effortChanged() {
+		if (!(s.fin.rpe > 0)) s.fin.rpeSug = -1;
+		persist();
+	}
 	/** `at`: Ende (ms); bei einer vergessenen Einheit die letzte Eingabe (L-G01), sonst jetzt. */
 	function endTraining(at = Date.now()) {
 		cancelPush(`${s.startedAt}|`, true);
@@ -1264,6 +1282,12 @@
 		// L-E20: Zusatzteile, die nie liefen, verschwinden still
 		for (const id of [...(s.extra || [])]) if (removable(itemOf(id)) && !(num(s.fin.parts?.[id]?.minutes) > 0)) removeSection(id, false);
 		initParts();
+		// Vorschlag für die Anstrengung (Variante B, F): nur, solange nichts gewählt ist oder noch der alte Vorschlag steht
+		if (s.fin.rpeSug !== -1 && (!(s.fin.rpe > 0) || s.fin.rpe === s.fin.rpeSug)) {
+			const g = effortSuggestion(s.sets);
+			s.fin.rpe = g || (s.fin.rpe === s.fin.rpeSug ? 0 : s.fin.rpe);
+			s.fin.rpeSug = g;
+		}
 		openParts = {}; // alle Teile zugeklappt (N19), ein Teil ohne Gerät trägt „Gerät wählen“
 		// Ausnahme: Lief ein Timer länger als geplant, steht die Rückfrage „20 statt 15 min?“ offen da.
 		for (const x of sections) if (overOf(x.id)) openParts[x.id] = true;
@@ -1920,6 +1944,7 @@
 		];
 	});
 	let noteOpen = $state(false);
+	const noteTeaser = $derived(s ? [...(takeEdits.length ? [`Heute anders: ${takeEdits.length} ${takeEdits.length === 1 ? 'Änderung' : 'Änderungen'}`] : []), ...(freeBlocks && !freeSaved ? ['Als Routine speichern'] : []), `Notiz: ${s.fin.note?.trim() || 'keine'}`].join(' · ') : '');
 
 
 	// Nie mit gesperrtem „Einheit speichern“ hängen bleiben (A5): jeder Ausgang gibt den Knopf wieder frei.
@@ -2295,6 +2320,14 @@
 	<main bind:this={mainEl} class:focus={!s.ended} class:finmain={!!s.ended} class:resting={restShown} class:signal={restMode === 'over' || restMode === 'done'}>
 		{#if !s.ended}
 		{#if cur}
+			{#if stepIdx === 0 && !previewStep && band !== 'off'}
+				<!-- Foto-Kopf nur auf Schritt 1 (Lukas 19. 12. 2026, E1): Stimmung zum Start, ab Schritt 2 volle Fläche für die Bedienung.
+				     Schiebt er die Hauptaktion unter die Schrittleiste, entfällt er (Regel „Fotos“: Hauptaktion bleibt ganz sichtbar). -->
+				<div class="startband" class:measure={band === 'measure'} data-testid="start-photo">
+					<PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} height="100%" />
+					<p class="sb-txt"><span class="sb-eye">Los geht's · Schritt 1 von {steps.length}</span><span class="sb-flow">{blocks.filter((b) => !skipped(b.id)).map((b) => b.name).filter(Boolean).join(' · ')}</span></p>
+				</div>
+			{/if}
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
 				{#if previewStep}
 					{@const pt = previewStep.kind === 'timer' ? timer(previewStep.items[0]) : null}
@@ -2701,36 +2734,14 @@
 				<div class="checkq" role="note"><p>{shortName(c.it.name)}, Satz {c.i + 1}: {c.x.check === 'nokg' ? 'ohne Gewicht · prüfen' : `${formatSet(c.x, c.it.tracking)} prüfen`}</p><button onclick={() => confirmSet(c.it, c.i)}>Stimmt</button><button onclick={() => tapSet(c.it, c.i)}>Ändern</button></div>
 			{/each}
 			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to} min</p>{/if}
-			{#if takeEdits.length}
-				<div class="takeline" data-testid="heute-anders">
-					<p>Heute anders: {editsLine(takeEdits)}</p>
-					<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (takeOpen = true)}>In die Routine übernehmen</button>
-					{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{/if}
-				</div>
-			{/if}
-			{#if freeBlocks && !freeSaved}
-				<div class="takeline" data-testid="als-routine">
-					<p>Diese Übungen öfter machen?</p>
-					<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (freeOpen = true)}>Als Routine speichern</button>
-					{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen anlegen geht nur mit Netz.</p>{/if}
-				</div>
-			{/if}
 			<!-- L-G01: Ende einer vergessenen Einheit steht auf der letzten Eingabe und lässt sich ändern -->
 			{#if forgotAt}<p class="endline">Ende {clockText(Date.parse(s.ended))}{' · '}<label class="tl-textbtn">Ändern<input class="endin" type="datetime-local" min={localInput(Date.parse(s.startedAt))} max={localInput(Date.now())} value={localInput(Date.parse(s.ended))} onchange={(e) => setEnd(e.currentTarget.value)} aria-label="Ändern: Ende der Einheit" /></label></p>{/if}
-			{#if pushSetup}<p class="mute">Pausenende auch bei gesperrtem Handy melden? <a class="tl-textbtn" href="/einstellungen#mitteilungen">Mitteilungen einrichten</a></p>{/if}
 			{#if hrSum}
 				<p class="hrsum" role="status"><Heart aria-hidden="true" />Puls Ø {hrSum.avg} · max {hrSum.max}{' '}/min{zones ? ` · ${hrSum.zones.z2} min im Ausdauer-Puls, ${hrSum.zones.above} min darüber` : ''}</p>
 			{/if}
-			<div class="rpe">
-				<span class="rq" id="rpe-q">Anstrengung der Einheit</span>
-				<div class="rpegrid" role="radiogroup" use:radioGroup aria-labelledby="rpe-q">
-					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
-						<button role="radio" aria-checked={s.fin.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => { s.fin.rpe = s.fin.rpe === v ? 0 : v; persist(); }}>{#if s.fin.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
-					{/each}
-				</div>
-				<p class="rv">{#if s.fin.rpe}Anstrengung <b>{`${s.fin.rpe}/10 · ${rpeLabel(s.fin.rpe)}`}</b>{:else}1 = sehr, sehr leicht · 10 = maximal{/if}</p>
-			</div>
-			<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />
+			<!-- Abschluss 19. 12. 2026 (Variante B): Regler mit Vorschlag aus der Reserve der Sätze (F) -->
+			<EffortField bind:value={s.fin.rpe} suggested={Math.max(0, s.fin.rpeSug || 0)} onchange={effortChanged} class="fin-ef" />
+			{#if asksShoulder(coachV) || s.fin.shoulder != null}<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />{/if}
 			<div class="tl-acc finacc">
 				{#if s.fin.parts}
 					{#if noneParts.length > 1 && !showNone}
@@ -2746,8 +2757,14 @@
 							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device || !(partMinutes(id) > 0) ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(plannedOnly(id) ? [{ text: 'Minuten prüfen', tone: 'info' }] : []), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan} min?`, tone: 'info' }] : [])]}>
 								{#snippet lead()}<ActivityIcon key={p.device || 'gemischt'} />{/snippet}
 								<!-- Nicht gemacht (0 min) ohne Handlungsaufforderung: gespeichert werden nur Teile mit Minuten (UX-Prüfung E21) -->
-								{#snippet teaser()}{#if !(partMinutes(id) > 0) && !p.device}{WORD_NOT_DONE}{:else}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{/if}{#if plannedOnly(id)}{' '}(geplant, Timer lief nicht){/if}{/snippet}
+								{#snippet teaser()}{#if !(partMinutes(id) > 0) && !p.device}{WORD_NOT_DONE}{:else}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{#if num(p.avg_hr) > 0}{' · Ø '}<b>{num(p.avg_hr)}</b>{'\u00a0/min'}{/if}{/if}{#if plannedOnly(id)}{' '}(geplant, Timer lief nicht){/if}{/snippet}
 								<div class="partbody">
+									<!-- Ø Puls je Teil im Akkordeon (19. 12. 2026, Lukas „weniger zu lesen“; vorher offen darunter, L-E03); der Teaser nennt ihn -->
+									{#if partMinutes(id) > 0 || p.device}
+										<div class="parthr" data-parthr={id}>
+											<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="vom Gerät" /><span class="mute">/min</span></label>
+										</div>
+									{/if}
 									{#if oq}
 										<div class="overq" data-overq={id}>
 											<p>Der Timer lief länger als geplant. Was soll zählen?</p>
@@ -2773,20 +2790,30 @@
 									{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="Gerät entfernen: {label}">Gerät entfernen</button>{/if}
 								</div>
 							</Disclosure>
-							<!-- L-E03: Puls je Teil offen unter der Zeile (nicht im Akkordeon): gespeicherter Wert bzw. leeres Feld -->
-							{#if partMinutes(id) > 0 || p.device}
-								<div class="parthr" data-parthr={id}>
-									<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="vom Gerät" /><span class="mute">/min</span></label>
-								</div>
-							{/if}
 						{/if}
 					{/each}
 				{/if}
-				<Disclosure class="notepart" variant="teaser" title="Notiz" icon={NotebookPen} teaser={s.fin.note?.trim() || 'keine'} bind:open={noteOpen}>
+				<!-- „Notiz und mehr“ (19. 12. 2026): Notiz, „Heute anders“ und „Als Routine speichern“ auf Ebene 2, der Teaser nennt sie -->
+				<Disclosure class="notepart" variant="teaser" title={takeEdits.length || (freeBlocks && !freeSaved) ? 'Notiz und mehr' : 'Notiz'} icon={NotebookPen} teaser={noteTeaser} flags={takeEdits.length ? [{ text: 'Heute anders', tone: 'changed' }] : []} bind:open={noteOpen}>
+				{#if takeEdits.length}
+					<div class="takeline" data-testid="heute-anders">
+						<p>Heute anders: {editsLine(takeEdits)}</p>
+						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (takeOpen = true)}>In die Routine übernehmen</button>
+						{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{/if}
+					</div>
+				{/if}
+				{#if freeBlocks && !freeSaved}
+					<div class="takeline" data-testid="als-routine">
+						<p>Diese Übungen öfter machen?</p>
+						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (freeOpen = true)}>Als Routine speichern</button>
+						{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen anlegen geht nur mit Netz.</p>{/if}
+					</div>
+				{/if}
 					<label class="notelbl">Notiz zur Einheit <textarea rows="3" maxlength="1000" bind:value={s.fin.note} onchange={persist} placeholder="z.&nbsp;B. Brustpresse links leichtes Ziehen"></textarea></label>
 				</Disclosure>
 			</div>
 			{#if s.fin.parts}<button class="tl-textbtn addpart" onclick={() => addSection()}><Plus aria-hidden="true" />Weiteres Gerät</button>{/if}
+			{#if pushSetup}<p class="mute">Pausenende auch bei gesperrtem Handy melden? <a class="tl-textbtn" href="/einstellungen#mitteilungen">Mitteilungen einrichten</a></p>{/if}
 		</section>
 		<!-- Feste Leiste (N19). Felder darüber bleiben über scroll-padding sichtbar; in iOS liegt die Leiste bei offener
 		     Tastatur hinter ihr (fest am Layout-Viewport) und verdeckt kein Feld. -->
@@ -3051,6 +3078,11 @@
 	/* Platz unter einer neu erscheinenden Zeile (RIR): Leiste + Rückgängig-Hinweis, mit Pause zusätzlich das Panel */
 	main.focus { --reveal-bottom: calc(176px + env(safe-area-inset-bottom)); }
 	.step { margin-top: 10px; }
+	.startband.measure { visibility: hidden; }
+	.startband { position: relative; height: 112px; margin: 0 calc(-1 * max(4vw, 16px)); display: flex; align-items: flex-end; overflow: hidden; }
+	.sb-txt { position: relative; z-index: 1; margin: 0; padding: 0 max(4vw, 16px) 4px; display: grid; gap: 2px; text-align: left; }
+	.sb-eye { font: var(--eyebrow-weight, 700) var(--fs-xs) var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
+	.sb-flow { font-size: var(--fs-sm); color: var(--foreground); }
 	/* Ruhige Einheit (18. 12. 2026): Titelzeile mit Bild, Name und ⋯, darunter leise Zeile „Block · n min“ (Satzschrift) */
 	.thead { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 	.thead h2 { flex: 1; min-width: 0; }
@@ -3155,15 +3187,6 @@
 	.hl .note :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapped :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapped { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--info-ink); font-weight: 600; }
-	.rpe { display: grid; gap: 8px; font-size: var(--fs-base); }
-	.rq { font-weight: 600; }
-	.rv { font-size: var(--fs-base); color: var(--mute); }
-	.rv b { color: var(--ink); }
-	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-	.rpegrid button { min-height: 44px; padding: 0; font: 700 var(--fs-2xl) var(--disp); gap: 2px; }
-	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
-	/* Gewählt getönt, nicht gefüllt (Verschlanken N7): Anstrengung, Aktivität, erfasste Sätze und Haken */
-	.rpegrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 	/* Icon links, Name daneben (bricht bei 360 px nicht um); das Piktogramm ist dekorativ, der Name bleibt der Name des Knopfs */
 	.acts button { min-height: 48px; font-size: var(--fs-base); padding: 0 8px; justify-content: flex-start; gap: 8px; text-align: left; }
@@ -3360,13 +3383,11 @@
 	.checkq button { min-height: 44px; }
 	.fin label { display: grid; gap: 6px; font-size: var(--fs-base); }
 	.fin p { margin: 0; }
-	.fin :global(.fin-sh) { --sv-size: 34px; }
 	.finacc :global(.act-ico) { width: 22px; height: 22px; }
 	.partbody { display: grid; gap: 10px; }
-	.parthr { padding: 0 14px 10px 58px; }
+	.parthr { padding: 0 0 10px; }
 	.parthr label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--mute); }
 	.parthr input { width: 8em; min-height: var(--control-h); text-align: center; font-weight: 600; color: var(--ink); }
-	.finacc > .parthr + :global(.disclosure) { border-top: 1px solid var(--border); }
 	.morevals { display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin-top: 2px; }
 	.morevals :global(svg) { width: 16px; height: 16px; }
 	.overq { display: grid; gap: 8px; }

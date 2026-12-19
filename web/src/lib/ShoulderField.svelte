@@ -1,23 +1,16 @@
 <!--
 	Schulterwert 0–10 im Abschluss der Einheit und beim Bearbeiten: eine Beschriftung mit der Skala, direkt dahinter
-	der Info-Knopf (Verschlanken N10) mit einer Blase unter der Zeile (kurze Erklärung ohne Daten und Quelle). Gilt für
-	jedes Konto; die Listen zeigen weiter nur „Schulter 2“. L-E16 (mit L-T16): Knopfraster wie bei der Anstrengung statt
-	Regler, Reihe 1 „0“–„5“, Reihe 2 „6“–„10“, je 44 px, Radiogruppe (nur ein Tipp auf einen anderen Wert ändert die
-	Wahl). Startet leer (null = nicht angegeben, UX-Prüfung E2); „Wert entfernen“ setzt wieder auf leer.
+	der Info-Knopf (Verschlanken N10) mit einer Blase unter der Zeile (kurze Erklärung ohne Daten und Quelle). Seit 19. 12. 2026
+	nur mit Schulter-Einschränkung im Profil oder vorhandenem Wert (`asksShoulder`, Aufrufer); die Listen zeigen weiter nur „Schulter 2“. Seit 19. 12. 2026 ein Regler (`ScaleSlider`, Lukas, Variante B;
+	vorher Knopfraster L-E16). Startet leer (null = nicht angegeben, UX-Prüfung E2), der Regler zeigt dann einen
+	gestrichelten Griff; „Wert entfernen“ setzt wieder auf leer.
 -->
 <script>
 	import InfoButton from './InfoButton.svelte';
-	import { radioGroup } from './radioGroup.js';
-	import Check from '@lucide/svelte/icons/check';
+	import ScaleSlider from './ScaleSlider.svelte';
 
 	let { value = $bindable(null), onchange, class: cls = '' } = $props();
 	const unset = $derived(value == null);
-	const VALUES = Array.from({ length: 11 }, (_, i) => i);
-	function pick(v) {
-		if (value === v) return;
-		value = v;
-		onchange?.();
-	}
 	function clear() {
 		value = null;
 		onchange?.();
@@ -36,12 +29,8 @@
 	{#if info}
 		<p class="tl-bubble sh-txt" id="{uid}-why">Der Wert zeigt Veränderungen über Wochen – im Verlauf unter „Schulter“ und als Hinweis, wenn er steigt. Keine Diagnose.</p>
 	{/if}
-	<div class="sh-grid" role="radiogroup" aria-labelledby="{uid}-lbl" use:radioGroup={{ follow: false }}>
-		{#each VALUES as v (v)}
-			<button type="button" role="radio" aria-checked={value === v} onclick={() => pick(v)}>{#if value === v}<Check aria-hidden="true" />{/if}{v}</button>
-		{/each}
-	</div>
-	{#if unset}<small class="sh-hint">Noch nicht angegeben. Tipp auf eine Zahl.</small>
+	<ScaleSlider bind:value min={0} max={10} label="Schulter (0 = keine, 10 = stark)" valueText={(v) => `Schulter ${v}`} ends={['0 keine', '10 stark']} {onchange} />
+	{#if unset}<small class="sh-hint">Noch offen. Zum Angeben antippen oder schieben.</small>
 	{:else}<button type="button" class="tl-textbtn sh-clear" onclick={clear}>Wert entfernen</button>{/if}
 </div>
 
@@ -51,10 +40,5 @@
 	.sh-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 	.sh-lbl { font-weight: 600; min-width: 0; }
 	.sh-hint { color: var(--mute); font-size: var(--fs-sm); }
-	/* Reihe 1: 0–5, Reihe 2: 6–10 (sechs Spalten, die zweite Reihe lässt die letzte frei) */
-	.sh-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-	.sh-grid button { min-height: 44px; padding: 0; gap: 2px; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
-	.sh-grid button :global(svg) { width: 14px; height: 14px; }
-	.sh-grid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); font-weight: 700; }
 	.sh-clear { justify-self: start; min-height: 44px; }
 </style>

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetSessions, startRoutine, endTraining, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, presetSessions, startRoutine, endTraining, startEditing, setEffort, openSummaryMore } from '../helpers/mock-api.js';
 import { openSetting } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -157,7 +157,7 @@ test('Wartende Einheit bei offener Bearbeiten-Seite: importierter Ø je Cardio-T
 	db.hr_imports.push(healthImport(start));
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('120');
-	await page.getByRole('radio', { name: /^7 – / }).click();
+	await setEffort(page, 7);
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
@@ -237,6 +237,8 @@ test('Zusammenfassung: Knopf „Puls aus Apple Health holen“ mit eingerichtete
 	await startRoutine(page);
 	await endTraining(page);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.locator('main.done h1').waitFor();
+	await openSummaryMore(page);
 	const link = page.getByRole('link', { name: 'Puls aus Apple Health holen' });
 	await expect(link).toBeVisible();
 	expect(await link.getAttribute('href')).toMatch(/^shortcuts:\/\/run-shortcut\?name=Valo%20Puls&input=text&text=/);
