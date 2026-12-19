@@ -938,7 +938,7 @@
 				</a>
 			{:else if k === 'missed'}
 				<button type="button" class="hintrow card" data-testid="catch-up" data-hint="missed" aria-haspopup="dialog" onclick={openMove}>
-					<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>„{routineLabel(caught.miss.name, { kind: false })}“ noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
+					<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>„{routineLabel(caught.miss.name, { kind: false, day: caught.miss.label }) || (caught.miss.slot.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft')}“ noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
 					<span class="cgo">Umplanen</span><ChevronRight class="cchev" aria-hidden="true" />
 				</button>
 			{:else if k === 'start_plan'}

@@ -1,5 +1,6 @@
 <script>
 	import { isBriskCardio, briskHintField, briskHint, BRISK_MEASURE } from '$lib/brisk';
+	import { routineLabel } from '$lib/routineName.js';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, tick } from 'svelte';
 	import { toaster, UNDO_SET_MS } from '$lib/toast.svelte.js';
@@ -2265,7 +2266,7 @@
 	</div>
 {/snippet}
 
-<svelte:head><title>{summary ? 'Einheit gespeichert' : plan?.name || 'Einheit'} · {APP_NAME}</title></svelte:head>
+<svelte:head><title>{summary ? 'Einheit gespeichert' : plan?.name ? routineLabel(plan.name) : 'Einheit'} · {APP_NAME}</title></svelte:head>
 
 {#if summary}
 	<SessionSummary sum={summary} />
@@ -2273,7 +2274,7 @@
 	<!-- Ruhige Kopfzeile (18. 12. 2026, Lukas): Name klein, Zeit mit Pause/Fortsetzen, ✕ öffnet Beenden, Zum Start und Verwerfen;
 	     Fortschritt nur als Balken, „gekürzt“ in der Übersicht -->
 	<header class="bar" class:compact>
-		<div class="ttl"><h1 class="rn">{plan.name}</h1></div>
+		<div class="ttl"><h1 class="rn">{routineLabel(plan.name)}</h1></div>
 		<div class="hbtns">
 			{#if !net.online}<button class="hpill netoff" aria-expanded={netOpen} aria-controls="netbub" aria-label="Kein Netz" onclick={() => (netOpen = !netOpen)}><WifiOff aria-hidden="true" /></button>{/if}
 			{#if s.hr}<button class="hpill hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={beltProblem} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `${liveBpm} – Puls vom Gurt${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : beltProblem ? `Gurt? – Pulsgurt verbinden: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text}` : `– Kein Puls: ${hrm.beltStatus(hr.state).text}, Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{liveBpm}{:else}<HeartOff class="hr-off" aria-hidden="true" />{beltProblem ? 'Gurt?' : '–'}{/if}</button>{/if}
@@ -3011,7 +3012,8 @@
 	}
 	.ttl { position: relative; display: grid; line-height: 1.25; }
 	.ttl { min-width: 0; }
-	/* Routinenname klein und gedämpft (ruhiger Kopf 18. 12. 2026), höchstens 2 Zeilen */
+	/* Routinenname klein und gedämpft (ruhiger Kopf 18. 12. 2026), höchstens 2 Zeilen (Korrektur B5, kein „…“); Anzeigename
+	   nach M-13 („· Kraft“ statt „· Krafttag“), damit er neben „Kein Netz“, Zeit und ✕ bei 360/390 px in eine Zeile passt */
 	.ttl .rn { margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-sans); color: var(--muted-foreground); text-transform: none; letter-spacing: normal; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 	@media (max-width: 380px) {
 		.bar { padding-inline: 12px; column-gap: 6px; }

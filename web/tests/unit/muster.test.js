@@ -58,6 +58,12 @@ test('M-13: Routinenname im Satz – „· Kraft“ statt „· Krafttag“, ohn
 	assert.equal(routineLabel('Krafttag'), 'Kraft');
 	assert.equal(routineLabel('Beine'), 'Beine');
 	assert.equal(routineLabel('Mittwoch · Ausdauer'), 'Mittwoch · Ausdauer');
+	// schon kurze Endung fällt mit { kind: false } ebenso weg; { day } streicht den Wochentag, der daneben steht
+	assert.equal(routineLabel('Mittwoch · Ausdauer', { kind: false }), 'Mittwoch');
+	assert.equal(routineLabel('Mittwoch · Ausdauer', { kind: false, day: 'Mittwoch' }), '');
+	assert.equal(routineLabel('Mittwoch · Ausdauer', { kind: false, day: 'Montag' }), 'Mittwoch');
+	assert.equal(routineLabel('Ganzkörper · Rücken', { kind: false, day: 'Montag' }), 'Ganzkörper · Rücken');
+	assert.equal(routineLabel('Ausdauer', { kind: false }), 'Ausdauer');
 });
 
 test('Zahl und Einheit bleiben zusammen (L-V21-Helfer)', () => {

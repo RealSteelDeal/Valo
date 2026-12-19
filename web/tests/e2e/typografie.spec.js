@@ -386,12 +386,20 @@ for (const width of [360, 390]) {
 		await page.goto('/plan');
 		await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).first().click();
 		const title = page.locator('.bar .ttl .rn');
-		await expect(title).toHaveText('Ganzkörper · Krafttag');
+		await expect(title).toHaveText('Ganzkörper · Kraft');
 		await settle(page);
 		const clipped = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)]
 			.filter((el) => el.offsetParent && (el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5))
 			.map((el) => `${el.textContent.trim()} ${el.scrollWidth}/${el.clientWidth} ${el.scrollHeight}/${el.clientHeight}`), sel);
 		expect(await clipped('.bar .ttl .rn')).toEqual([]);
+		// Landkarte 19. 12. 2026: mit der Pille „Kein Netz“ bleibt der Name einzeilig (Kopf springt nicht)
+		const lines = () => title.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+		expect(await lines()).toBe(1);
+		await page.context().setOffline(true);
+		await expect(page.locator('header.bar').getByRole('button', { name: 'Kein Netz' })).toBeVisible();
+		expect(await lines()).toBe(1);
+		expect(await clipped('.bar .ttl .rn')).toEqual([]);
+		await page.context().setOffline(false);
 		await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 		const ov = page.getByRole('dialog', { name: 'Übersicht' });
 		await expect(ov.locator('.ovtxt b', { hasText: ' + ' }).first()).toBeVisible();

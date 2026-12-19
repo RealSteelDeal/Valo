@@ -45,7 +45,8 @@
 	const dayLong = (x) => WEEKDAYS[x.date.getDay()];
 	const dateText = (x) => `${x.date.getDate()}.${x.date.getMonth() + 1}.`;
 	const KIND = { kraft: 'Kraft', ausdauer: 'Ausdauer' };
-	const nameOf = (s) => (s?.routine ? routineLabel(s.routine.name, { kind: false }) : KIND[s?.kind] || 'Kraft');
+	// Routinenname ohne Art und ohne den Wochentag, der schon daneben steht („Mittwoch · Ausdauer“ am Mittwoch → Art)
+	const nameOf = (s, day = '') => (s?.routine && routineLabel(s.routine.name, { kind: false, day })) || KIND[s?.kind] || 'Kraft';
 	// Einträge, die diese Woche von hier weg verschoben bzw. ausgelassen sind (Zurück, Doch machen)
 	const away = $derived(d ? dayEntries(plan, d.date.getDay()).map((e) => ({ e, o: onceFor(e, week) })).filter((x) => x.o) : []);
 
@@ -84,8 +85,8 @@
 		}
 	}
 	const moveTo = (s, target) => save(withOnce(plan, s.entry, week, { day: target.date.getDay() }), `${nameOf(s)} auf ${target.long} verschoben, nur diese Woche`);
-	const skip = (s) => save(withOnce(plan, s.entry, week, { skip: true }), `${nameOf(s)} am ${dayLong(days[s.i])} ausgelassen, nur diese Woche`);
-	const restore = (e) => save(withOnce(plan, e, week, null), `${nameOf({ routine: routineFor(e, list), kind: e.kind })} wieder am ${WEEKDAYS[e.day]}`);
+	const skip = (s) => save(withOnce(plan, s.entry, week, { skip: true }), `${nameOf(s, dayLong(days[s.i]))} am ${dayLong(days[s.i])} ausgelassen, nur diese Woche`);
+	const restore = (e) => save(withOnce(plan, e, week, null), `${nameOf({ routine: routineFor(e, list), kind: e.kind }, WEEKDAYS[e.day])} wieder am ${WEEKDAYS[e.day]}`);
 
 	// ---------- Jede Woche (L-S04): sammeln, einmal speichern ----------
 	let form = $state(null); // { routine (id|''), time, counts }
@@ -112,11 +113,11 @@
 		const made = r ? planEntry(wd, form.time, r, !form.counts) : planEntry(wd, form.time, null, !form.counts, base);
 		const entry = { ...made, ...(base?.once ? { once: base.once } : {}) };
 		const soll = form.counts ? 'zählt zum Soll' : base && baseForm.counts ? 'zählt nicht mehr zum Soll' : 'Bonus';
-		save(setDay(plan, wd, entry), `Jeden ${WEEKDAYS[wd]}: ${r ? routineLabel(r.name, { kind: false }) : KIND[base.kind] || 'Kraft'} um ${form.time}, ${soll}`);
+		save(setDay(plan, wd, entry), `Jeden ${WEEKDAYS[wd]}: ${(r && routineLabel(r.name, { kind: false, day: WEEKDAYS[wd] })) || KIND[r?.kind || base.kind] || 'Kraft'} um ${form.time}, ${soll}`);
 	}
 
 	const title = $derived(!d ? '' : step === 'plan' ? `Jeden ${dayLong(d)}` : `${dayLong(d)}, ${dateText(d)}${slot ? '' : ' · frei'}`);
-	const headLine = $derived(slot ? [nameOf(slot), KIND[slot.kind], slot.entry.time, slot.bonus ? 'Bonus' : 'zählt zum Soll', slot.routine && minutes ? `ca. ${minutes(slot.routine)} min` : ''].filter(Boolean).join(' · ') : '');
+	const headLine = $derived(slot ? [nameOf(slot, dayLong(d)) === KIND[slot.kind] ? '' : nameOf(slot, dayLong(d)), KIND[slot.kind], slot.entry.time, slot.bonus ? 'Bonus' : 'zählt zum Soll', slot.routine && minutes ? `ca. ${minutes(slot.routine)} min` : ''].filter(Boolean).join(' · ') : '');
 </script>
 
 <BottomSheet {open} {onclose} {title} dirty={dirty} onback={step !== 'day' ? () => { step = 'day'; err = ''; } : undefined}>
@@ -143,7 +144,7 @@
 					<section class="dsec" aria-labelledby="only-week">
 						<h3 id="only-week" class="tl-group-label">Nur diese Woche</h3>
 						{#if missed}
-							<p class="dlead">{dayLong(d)} ist ausgefallen. Wann passt „{nameOf(slot)}“ noch?</p>
+							<p class="dlead">{dayLong(d)} ist ausgefallen. Wann passt „{nameOf(slot, dayLong(d))}“ noch?</p>
 						{/if}
 						{@render dayChips()}
 						{#if todayFree && !missed && d.i > ti}
@@ -158,7 +159,7 @@
 
 				{#each away as x (x.e.day + x.e.time)}
 					<div class="daway">
-						<p>{nameOf({ routine: routineFor(x.e, list), kind: x.e.kind })}{x.o.skip ? ' ist diese Woche ausgelassen.' : ` ist diese Woche am ${WEEKDAYS[x.o.day]}.`}</p>
+						<p>{nameOf({ routine: routineFor(x.e, list), kind: x.e.kind }, WEEKDAYS[x.e.day])}{x.o.skip ? ' ist diese Woche ausgelassen.' : ` ist diese Woche am ${WEEKDAYS[x.o.day]}.`}</p>
 						<button type="button" class="tl-textbtn" disabled={!net.online || busy} onclick={() => restore(x.e)}><Undo2 aria-hidden="true" />{x.o.skip ? 'Doch machen' : `Zurück auf ${WEEKDAYS[x.e.day]}`}</button>
 					</div>
 				{/each}
@@ -172,7 +173,7 @@
 						<ul class="dlist">
 							{#each fetchable as s (s.i + s.entry.time)}
 								<li><button type="button" class="drow" disabled={!net.online || busy} onclick={() => moveTo(s, { date: d.date, long: dayLong(d) })}>
-									<KindIcon kind={s.kind} size="sm" /><span>{dayLong(days[s.i])} · {nameOf(s)}</span><ChevronRight class="chev" aria-hidden="true" />
+									<KindIcon kind={s.kind} size="sm" /><span>{dayLong(days[s.i])} · {nameOf(s, dayLong(days[s.i]))}</span><ChevronRight class="chev" aria-hidden="true" />
 								</button></li>
 							{/each}
 						</ul>

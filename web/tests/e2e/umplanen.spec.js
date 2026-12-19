@@ -98,6 +98,8 @@ test('Tag der Woche: freier Tag holt einen Termin her, heute „Starten“ bleib
 	await page.locator('ol.days li').nth(5).getByRole('button').click(); // Sa
 	const sheet = daySheet(page);
 	await expect(page.getByRole('dialog', { name: 'Samstag, 12.12. · frei' })).toBeVisible();
+	// Der Wochentag steht einmal vorn; „Mittwoch · Ausdauer“ am Mittwoch nennt dann nur die Art (keine Dublette)
+	await expect(sheet.locator('.dlist .drow')).toHaveText(['Mittwoch · Ausdauer', 'Freitag · Ganzkörper']);
 	await sheet.getByRole('button', { name: /Freitag · Ganzkörper/ }).click();
 	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 5).once).toEqual({ week: '2026-12-07', day: 6 });
 	await expect(page.locator('ol.days li').nth(5)).toHaveAttribute('data-planned', 'kraft');

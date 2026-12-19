@@ -262,13 +262,13 @@ export const shortName = (name = '') => {
 
 /**
  * Ein Termin in einem Satz, überall im selben Format (L-T17/L-T18, Gegenprüfung GP-20): „Fr 16:00 · Ganzkörper ·
- * Kraft“ = „<Tag> <Uhrzeit> · <Routine> · <Art>“; Routinenname ohne Vorlagen-Endung (Muster M-13), ohne Routine nur die
- * Art. `date` = Kalendertag des Termins.
+ * Kraft“ = „<Tag> <Uhrzeit> · <Routine> · <Art>“; Routinenname ohne Vorlagen-Endung (Muster M-13) und ohne den Wochentag
+ * des Termins („Mittwoch · Ausdauer“ am Mi), ohne Routine nur die Art. `date` = Kalendertag des Termins.
  */
 export function slotText(slot, date) {
 	if (!slot) return '';
 	const kind = KIND_WORD[slot.kind] || 'Kraft';
-	const name = slot.routine ? routineLabel(slot.routine.name, { kind: false }) : '';
+	const name = slot.routine ? routineLabel(slot.routine.name, { kind: false, day: DAY_LONG[date.getDay()] }) : '';
 	return [`${DAY_SHORT[date.getDay()]} ${slot.entry.time}`, name && name !== kind ? name : '', kind].filter(Boolean).join(' · ');
 }
 

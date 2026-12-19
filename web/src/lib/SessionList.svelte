@@ -288,7 +288,8 @@
 	{/if}
 </div>
 
-<BottomSheet open={filterOpen} onclose={() => (filterOpen = false)} cancel title="Routine wählen">
+<!-- Wahl gilt sofort (keine Speicherart a): nur × zum Schließen, kein „Abbrechen“ (M-05) -->
+<BottomSheet open={filterOpen} onclose={() => (filterOpen = false)} title="Routine wählen">
 	<div class="fchoices" role="radiogroup" aria-label="Routine" use:radioGroup={{ follow: false }}>
 		<Chip checked={!picked} glow={false} onclick={() => pickRoutine('')}>Alle Routinen</Chip>
 		{#each choices as c (c.key)}

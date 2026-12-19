@@ -279,6 +279,7 @@ test('Kurzname und Termin im gemeinsamen Format „<Tag> <Uhrzeit> · <Routine> 
 	assert.equal(slotText({ entry: week[2], routine: { name: 'Ganzkörper · Krafttag' }, kind: 'kraft' }, fr), 'Fr 16:00 · Ganzkörper · Kraft');
 	assert.equal(slotText({ entry: week[2], routine: null, kind: 'kraft' }, fr), 'Fr 16:00 · Kraft');
 	assert.equal(slotText({ entry: week[1], routine: { name: 'Ausdauer' }, kind: 'ausdauer' }, new Date(2026, 11, 9)), 'Mi 08:00 · Ausdauer');
+	assert.equal(slotText({ entry: week[1], routine: { name: 'Mittwoch · Ausdauer' }, kind: 'ausdauer' }, new Date(2026, 11, 9)), 'Mi 08:00 · Ausdauer');
 });
 
 test('Kopf auf Start: nächster Termin ohne Zahlen, „alles erledigt“ nur mit erfülltem Soll (L-T18, L-S02)', () => {

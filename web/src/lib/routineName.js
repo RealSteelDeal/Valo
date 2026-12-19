@@ -5,16 +5,25 @@
 export const TEMPLATE_SHORT = { Krafttag: 'Kraft', Ausdauertag: 'Ausdauer' };
 const SEP = ' · ';
 
+const KIND_TAILS = new Set(Object.values(TEMPLATE_SHORT));
+
 /**
  * Anzeigename: „Ganzkörper · Krafttag“ → „Ganzkörper · Kraft“; mit { kind: false } (Art steht schon im Satz)
- * → „Ganzkörper“. Ein Name nur aus der Endung („Krafttag“) wird zu „Kraft“.
+ * → „Ganzkörper“, ebenso bei schon kurzer Endung („Mittwoch · Ausdauer“ → „Mittwoch“). Ein Name nur aus der Endung
+ * („Krafttag“) wird zu „Kraft“. Mit { day: 'Mittwoch' } (der Tag steht schon daneben) fällt ein Namensteil weg, der
+ * genau dieser Wochentag ist; bleibt nichts übrig, ist das Ergebnis '' (der Aufrufer nennt dann die Art).
  */
-export function routineLabel(name = '', { kind = true } = {}) {
+export function routineLabel(name = '', { kind = true, day = '' } = {}) {
 	const s = String(name || '').trim();
 	const i = s.lastIndexOf(SEP);
 	const tail = i >= 0 ? s.slice(i + SEP.length).trim() : s;
 	const short = TEMPLATE_SHORT[tail];
-	if (!short) return s;
-	if (i < 0) return short;
-	return kind ? `${s.slice(0, i)}${SEP}${short}` : s.slice(0, i);
+	let out = s;
+	if (short) out = i < 0 ? short : kind ? `${s.slice(0, i)}${SEP}${short}` : s.slice(0, i);
+	else if (!kind && i >= 0 && KIND_TAILS.has(tail)) out = s.slice(0, i);
+	if (!day) return out;
+	return out
+		.split(SEP)
+		.filter((p) => p.trim() !== day)
+		.join(SEP);
 }

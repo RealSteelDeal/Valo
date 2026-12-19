@@ -98,13 +98,20 @@
 		step++;
 		if (step === STEPS) patternUp = form.kind === 'kraft' && !form.pattern;
 		await tick();
-		root?.scrollIntoView({ block: 'start' });
+		toTop();
 	}
 	async function prev() {
 		tried = false;
 		step--;
 		await tick();
-		root?.scrollIntoView({ block: 'start' });
+		toTop();
+	}
+	// Neuer Schritt beginnt oben: im Sheet scrollt der ganze Inhalt mit Titel (BottomSheet), also das Sheet an den
+	// Anfang statt das Formular an die Oberkante (sonst stünde der Sheet-Titel halb abgeschnitten darüber)
+	function toTop() {
+		const box = root?.closest('.bsheet');
+		if (box) box.scrollTop = 0;
+		else root?.scrollIntoView({ block: 'start' });
 	}
 	async function jumpToError(keys) {
 		// L-S10: zum ersten fehlenden Feld scrollen und es fokussieren; im Fuß steht, wie viele Angaben fehlen

@@ -1060,9 +1060,10 @@ test('U6: Segmente in Verlauf und Tage im Wochenplan mit Pfeiltasten, Eltern-Tab
 	// E43: die Einheit hat genau ein h1 (Routinenname), Titel mit Routine
 	await page.goto('/');
 	await startRoutine(page);
-	await expect(page.getByRole('heading', { level: 1, name: 'Ganzkörper · Krafttag' })).toBeVisible();
+	// Anzeigename nach M-13 (`routineLabel`), wie im Abschluss
+	await expect(page.getByRole('heading', { level: 1, name: 'Ganzkörper · Kraft' })).toBeVisible();
 	await expect(page.locator('h1')).toHaveCount(1);
-	await expect(page).toHaveTitle('Ganzkörper · Krafttag · Valo');
+	await expect(page).toHaveTitle('Ganzkörper · Kraft · Valo');
 });
 
 test('L-Z04: Links außerhalb langer Lesetexte sind Knöpfe oder Zeilen ≥ 44 px, Fließtext-Links in der Akzentfarbe', async ({ page }) => {
