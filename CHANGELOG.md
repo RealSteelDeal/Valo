@@ -4,7 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 19. 12. 2026
 
-- **Cardio-Überzeit läuft weiter:** Tippst du nach dem Ziel auf ›, eine Übersichtszeile oder wischst weiter, zählt der Ausdauer-Timer weiter, statt anzuhalten. Er endet erst mit Pause, Erledigt, „Einheit beenden“ oder nach 180 min; der Abschluss fragt wie bisher „33 statt 10 min?“. Erreicht ein Timer sein Ziel, während ein anderer Schritt angezeigt wird, zählt er ebenso weiter (Lukas 19. 12. 2026, Entscheidung aus der Prüfung vom 18. 12.).
+- **Cardio-Überzeit läuft weiter:** Tippst du nach dem Ziel auf ›, eine Übersichtszeile oder wischst weiter, zählt der Ausdauer-Timer weiter, statt anzuhalten. Er endet erst mit Pause, Erledigt, „Einheit beenden“ oder nach 180 min; der Abschluss fragt wie bisher „33 statt 10 min?“. Erreicht ein Timer sein Ziel, während ein anderer Schritt angezeigt wird, zählt er ebenso weiter (Lukas 19. 12. 2026, Entscheidung aus der Prüfung vom 18. 12.). Nebenbei: Der Test der Heute-Karte mit Foto lief am Wochenende rot (Standardplan ohne Trainingstag) und rechnet jetzt mit festem Montag.
 
 ## 18. 12. 2026
 
