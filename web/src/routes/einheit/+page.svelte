@@ -2601,7 +2601,7 @@
 									<p id="ask-{it.id}">Noch etwas dranhängen?</p>
 									<div><button onclick={() => askMore(it)}>+5&nbsp;min</button><button onclick={(e) => toggleCheck(it, e)}>Fertig</button></div>
 								</div>
-							{:else if over >= 1 && !atMax && timer(it).since}<p class="hintline overnote">Die Zeit zählt weiter, bis du pausierst oder weitergehst.</p>
+							{:else if over >= 1 && !atMax && timer(it).since}<p class="hintline overnote">Die Zeit zählt weiter, bis du pausierst oder abhakst.</p>
 							{:else if over >= 60 && !atMax}<p class="hintline overnote" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins} min – im Abschluss kannst du das bestätigen.</p>{/if}
 							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60} min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“ im Menü ⋯.{/if}</p>{/if}
 							{#if durOpen[it.id]}
