@@ -1,7 +1,7 @@
 // Landkarte der App, Bereich „einheit“ (19. 12. 2026): /einheit in allen Schritten mit allen Sheets, Rückfragen, Menüs und Zuständen.
 // Nur Bilder, keine Prüfungen der App (die stehen in tests/e2e). Lauf: npx playwright test -c playwright.atlas.config.js tests/atlas/einheit.spec.js
 import { test, expect } from '@playwright/test';
-import { mockApi, login, loginOnly, startRoutine, openBudget, goToStep, showTab, openMore, chooseAct, endTraining, presetRoutines, presetSessions, cardMenu, openPart } from '../helpers/mock-api.js';
+import { mockApi, login, loginOnly, startRoutine, openBudget, goToStep, showTab, openMore, chooseAct, endTraining, presetRoutines, presetSessions, cardMenu, openPart, openNoteMore } from '../helpers/mock-api.js';
 import { shot } from './shot.js';
 
 test.use({ actionTimeout: 10_000 });
@@ -430,10 +430,12 @@ test('Übung hinzufügen, Übersicht, Heute anders mit In die Routine übernehme
 	await goToStep(page, 'Beinpresse');
 	await logSet(page, 'Beinpresse', 60);
 	await endTraining(page);
+	await openNoteMore(page);
 	await page.locator('[data-testid="heute-anders"]').scrollIntoViewIfNeeded().catch(() => {});
-	await snap(page, ti, 'abschluss-heute-anders', 'Abschluss mit „Heute anders: …“', 'Zustand', PAGE, 'Übung hinzufügen › Einheit beenden', true);
+	await page.waitForTimeout(300);
+	await snap(page, ti, 'abschluss-heute-anders', 'Abschluss mit „Notiz und mehr“ offen (Heute anders: …)', 'Zustand', PAGE, 'Übung hinzufügen › Einheit beenden › Notiz und mehr', true);
 	const take = page.getByRole('button', { name: 'In die Routine übernehmen' });
-	if (await take.count()) {
+	{
 		await take.click();
 		await page.getByRole('dialog').last().waitFor();
 		await page.waitForTimeout(300);
@@ -546,7 +548,9 @@ test('Freie Einheit: leer, Übungen hinzufügen, Als Routine speichern', async (
 	await page.locator('input[aria-label^="Gewicht Beinpresse"]').first().fill('50');
 	await page.locator('section.step .it', { hasText: 'Beinpresse' }).locator('.set.next').first().click();
 	await endTraining(page);
-	await snap(page, ti, 'freie-einheit-abschluss', 'Abschluss mit „Als Routine speichern“', 'Zustand', PAGE, 'Freie Einheit › Einheit beenden', true);
+	await openNoteMore(page);
+	await page.waitForTimeout(300);
+	await snap(page, ti, 'freie-einheit-abschluss', 'Abschluss mit „Notiz und mehr“ offen (Als Routine speichern)', 'Zustand', PAGE, 'Freie Einheit › Einheit beenden › Notiz und mehr', true);
 	await page.getByRole('button', { name: 'Als Routine speichern' }).click();
 	await page.getByRole('dialog').last().waitFor();
 	await page.waitForTimeout(300);
