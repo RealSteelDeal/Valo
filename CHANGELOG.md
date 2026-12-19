@@ -4,6 +4,8 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 19. 12. 2026
 
+- **WebKit-Tests der Einheit wieder grün:** Die zwei längsten Einheit-Tests („Abweichungen vom Plan …“ mit dem Sheet „Einheit verwerfen?“, „Bild am Namen und Menü ⋯ …“) liefen in WebKit in der CI immer wieder ins Zeitlimit von 30 s, auch auf `main`, jedes Mal an einer anderen Stelle; WebKit hat jetzt 60 s je Test. Der Test der Startanimation misst den Zeitpunkt jedes Ladetexts beim Setzen statt über einen MutationObserver, der unter Last zu spät meldete (436 statt 500 ms). Nur Tests, an der App ändert sich nichts.
+
 - **Ruhigeres Signal in der Einheit (Lukas, Variante A):** Die orange Box „Zeit um · weiter mit …“ über dem Timer-Ring entfällt; „Geschafft“ steht im Ring, was als Nächstes kommt, im Panel („Gleich: …“). Ist eine Pause vorbei oder alles erledigt, wird nur noch das Panel orange, nicht mehr der ganze Hintergrund (Revision von M-02/B1 vom 15. 12.).
 
 - **Einheit öffnet auch mit altem App-Stand:** Lief eine Einheit und wartete ein Update, lud „Heute machen“ bzw. „Einheit fortsetzen“ die Einheit-Seite aus dem alten Stand, den es am Server nicht mehr gab; die App blieb auf Start stehen, bis man sie neu öffnete. Jetzt wird der Wechsel auch mit laufender Einheit ein vollständiger Seitenaufruf mit dem neuen Stand, und scheitert das Nachladen eines Programmteils trotzdem, lädt die App das Ziel selbst neu (höchstens einmal je Minute). Nachgezogen zur Überzeit: Der Hinweis unter dem Timer sagt jetzt „Die Zeit zählt weiter, bis du pausierst oder abhakst.“ (vorher „… oder weitergehst“, das stimmt seit dem Weiterlaufen nicht mehr).

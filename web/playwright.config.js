@@ -39,6 +39,10 @@ export default defineConfig({
 		{
 			name: 'webkit',
 			testMatch: WEBKIT_SPECS,
+			// WebKit läuft in der CI deutlich langsamer als Chromium: die längsten Einheit-Tests (session.spec „Abweichungen
+			// vom Plan …“, einheit-karte.spec „Bild am Namen …“, lokal in Chromium 12–16 s) liefen am 19. 12. 2026 immer wieder
+			// an verschiedenen Stellen ins Zeitlimit von 30 s, auch auf main. Kein Hänger: jeder Lauf brach woanders ab.
+			timeout: 60_000,
 			use: { ...devices['iPhone 12'] }
 		}
 	],
