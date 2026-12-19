@@ -5,6 +5,8 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { mockApi, login, presetRoutines, presetSessions } from '../helpers/mock-api.js';
 import { shot as baseShot, still } from './shot.js';
+import { loadSeed } from '../helpers/seed.js';
+import { vaultPreset, vaultLogin, unlock, LEGACY_AT } from './states.js';
 
 const BEREICH = 'verlauf-koerper';
 const NOW = new Date('2026-12-17T17:00:00Z'); // Donnerstag 18:00 Wien; „Dein Jahr“ ab 15. 12.
@@ -916,4 +918,240 @@ test('Aktivität: kcal ohne Profil und „Aktivität gespeichert“ auf Körper'
 	await page.getByText(/^Aktivität gespeichert/).first().waitFor();
 	await page.getByText(/^Aktivität gespeichert/).first().scrollIntoViewIfNeeded();
 	await shot(page, ti, { id: 'koerper-aktivitaet-gespeichert', titel: 'Hinweis „Aktivität gespeichert, n Minuten zählen zum Soll.“', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:622', ausloeser: 'Aktivität speichern (von Körper)' });
+});
+
+// ---------------- Offene Zeilen der Landkarte (19. 12. 2026) ----------------
+
+const seed = loadSeed();
+const exId = (key) => seed.exercises.find((e) => e.key === key).id;
+
+test('Verlauf: Alte Einträge prüfen (Gewichtsbezug)', async ({ page }, ti) => {
+	const gk = seed.templates.find((t) => t.key === 'gk');
+	await setup(page, { preset: {
+		sessions: [
+			{ id: 's1', template: gk.id, kind: 'kraft', phase: 'a', started: '2026-12-14T16:00:00.000Z', duration_min: 60, volume_kg: 0, shoulder: 1, client_id: 'c1' },
+			{ id: 's2', template: gk.id, kind: 'kraft', phase: 'a', started: '2026-12-11T16:00:00.000Z', duration_min: 60, volume_kg: 0, shoulder: 1, client_id: 'c2' }
+		],
+		set_logs: [
+			{ id: 'l1', session: 's1', exercise: exId('kh_bank'), set_no: 1, kg: 32, reps: 10 },
+			{ id: 'l2', session: 's1', exercise: exId('kh_bank'), set_no: 2, kg: 32, reps: 9 },
+			{ id: 'l3', session: 's2', exercise: exId('kh_bank'), set_no: 1, kg: 16, reps: 10 }
+		],
+		cardio_logs: []
+	} });
+	await gotoVerlauf(page, '?tab=uebung&u=kh_bank');
+	await page.getByRole('button', { name: 'Alte Einträge prüfen' }).click();
+	const sheet = dialog(page, 'Alte Einträge prüfen');
+	await expect(sheet.locator('li')).toHaveCount(2);
+	await shot(page, ti, { id: 'verlauf-alte-eintraege', titel: 'Alte Einträge prüfen', art: 'Sheet', route: '/verlauf?tab=uebung&u=kh_bank', quelle: 'src/lib/LoadRefReview.svelte (verlauf/+page.svelte:889)', ausloeser: 'Verlauf › Übungen › Übung › Alte Einträge prüfen' });
+});
+
+test('Verlauf: Info „Warum: … Ziel/geschätzt“ und Tipp-Karte ⓘ / ⋯', async ({ page }, ti) => {
+	await setup(page, { preset: full(), user: { profile: PROFILE } });
+	await gotoVerlauf(page, '?tab=ausdauer&g=rad');
+	const jb = page.getByTestId('cardio-journey').getByRole('button', { name: /^Warum: / }).first();
+	await jb.scrollIntoViewIfNeeded();
+	await jb.click();
+	await page.locator('.jb').first().waitFor();
+	await page.locator('.jb').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await shot(page, ti, { id: 'verlauf-ausdauer-ziel-warum', titel: 'Info „Warum: … Ziel/geschätzt“ (Von Anfang bis heute)', art: 'Popup', route: '/verlauf?tab=ausdauer&g=rad', quelle: 'src/routes/verlauf/+page.svelte:762', ausloeser: 'Verlauf › Ausdauer › Von Anfang bis heute › ⓘ' });
+
+	await gotoVerlauf(page);
+	const tip = page.locator('main article.tipcard').first();
+	await tip.scrollIntoViewIfNeeded();
+	await tip.getByRole('button', { name: /^Warum: / }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await shot(page, ti, { id: 'verlauf-tipp-warum', titel: 'Tipp-Karte: Warum (ⓘ)', art: 'Sheet', route: '/verlauf', quelle: 'src/lib/TipCard.svelte (verlauf/+page.svelte:648)', ausloeser: 'Verlauf › Tipp › ⓘ' });
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await tip.getByRole('button', { name: 'Weitere Optionen zum Tipp' }).click();
+	await expect(dialog(page, 'Optionen zum Tipp')).toBeVisible();
+	await shot(page, ti, { id: 'verlauf-tipp-optionen', titel: 'Tipp-Karte: Optionen (⋯)', art: 'Menü', route: '/verlauf', quelle: 'src/lib/TipCard.svelte (verlauf/+page.svelte:648)', ausloeser: 'Verlauf › Tipp › ⋯' });
+});
+
+test('Verlauf: Hinweise „Einheit nachgetragen.“ und „Aktivität gespeichert“ in der Einheiten-Liste', async ({ page }, ti) => {
+	await setup(page, { preset: full() });
+	await gotoVerlauf(page, '?tab=einheiten&nachgetragen');
+	await page.locator('.notice').first().waitFor();
+	await shot(page, ti, { id: 'verlauf-hinweis-nachgetragen', titel: 'Hinweis „Einheit nachgetragen.“ (ebenso „Änderungen gespeichert.“)', art: 'Hinweis', route: '/verlauf?tab=einheiten&nachgetragen', quelle: 'src/lib/SessionList.svelte:242', ausloeser: 'Nachtragen › Speichern (von Verlauf)' });
+	await gotoVerlauf(page, '?tab=einheiten&aktivitaet=gespeichert&min=45&doppelt');
+	await page.locator('.notice').first().waitFor();
+	await shot(page, ti, { id: 'verlauf-hinweis-aktivitaet', titel: 'Hinweis „Aktivität gespeichert“ mit Minuten fürs Soll', art: 'Hinweis', route: '/verlauf?tab=einheiten&aktivitaet=gespeichert', quelle: 'src/lib/SessionList.svelte:242', ausloeser: 'Aktivität speichern (von Verlauf)' });
+});
+
+test('Einheit: noch nicht hochgeladen (?pending=), Leseansicht ohne Netz, Puls vom Gurt', async ({ page, context }, ti) => {
+	let off = false;
+	const db = await setup(page, { preset: full(), offline: () => off });
+	const last = db.sessions.at(-1);
+	Object.assign(last, { hr_avg: 142, hr_max: 171, hr_source: 'gurt', hr_series: { step: 5, bpm: Array.from({ length: 600 }, (_, i) => 120 + Math.round(20 * Math.sin(i / 40))) } });
+	await page.goto(`/einheiten/bearbeiten?id=${last.id}`);
+	await expect(page.getByTestId('session-view')).toBeVisible();
+	const hr = page.locator('.hrinfo');
+	await expect(hr).toContainText('Vom Pulsgurt aufgezeichnet');
+	await hr.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await shot(page, ti, { id: 'einheit-puls-gurt', titel: 'Puls „Vom Pulsgurt aufgezeichnet“', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1097', ausloeser: 'Einheit mit Gurt-Puls' });
+
+	await page.getByRole('link', { name: 'Verlauf: zurück' }).click();
+	await page.waitForTimeout(500);
+	off = true;
+	await context.setOffline(true);
+	await page.locator('nav').getByRole('link', { name: 'Start' }).click();
+	await page.locator('nav').getByRole('link', { name: 'Verlauf' }).click();
+	await page.getByRole('tab', { name: 'Einheiten' }).click();
+	await page.locator(`a[href*="id=${last.id}"]`).click();
+	await expect(page.getByText('Bearbeiten geht nur mit Netz.')).toBeVisible();
+	await page.waitForTimeout(300);
+	await shot(page, ti, { id: 'einheit-ohne-netz', titel: 'Einheit ohne Netz („Bearbeiten geht nur mit Netz“)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1161', ausloeser: 'Kein Netz › Verlauf › Einheit' });
+
+	await page.evaluate(() => localStorage.setItem('tl-outbox', JSON.stringify([{
+		client_id: 'p1', tplKey: 'gk', doneSets: 0, doneCardio: 0, sessionId: null,
+		session: { kind: 'kraft', started: '2026-12-17T15:00:00.000Z', duration_min: 62, phase: '', shoulder: 1, rpe: 7, note: '' },
+		sets: [{ key: 'bp', set_no: 1, kg: 95, reps: 10 }, { key: 'bp', set_no: 2, kg: 95, reps: 9 }, { key: 'lz', set_no: 3, kg: 52.5, reps: 12 }],
+		cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 20, watts: 130 }]
+	}])));
+	await context.setOffline(false); // Seite laden; die API bleibt aus (off), die Outbox lädt nicht hoch
+	await page.goto('/einheiten/bearbeiten?pending=p1');
+	await expect(page.getByText('noch nicht hochgeladen').first()).toBeVisible();
+	await page.waitForTimeout(300);
+	await shot(page, ti, { id: 'einheit-noch-nicht-hochgeladen', titel: 'Einheit „noch nicht hochgeladen“ (?pending=)', art: 'Zustand', route: '/einheiten/bearbeiten?pending=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:824', ausloeser: 'Einheit ohne Netz gespeichert › Verlauf › Einheit' });
+});
+
+test('Nachtragen: „Einträge ohne Werte … Ansehen“', async ({ page }, ti) => {
+	await setup(page, { preset: full() });
+	await page.goto('/einheiten/bearbeiten?neu&von=verlauf');
+	await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Gestern' }).click();
+	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
+	await page.getByLabel('Dauer (Minuten)').fill('60');
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await page.locator('section.ex').first().locator('input').first().fill('70');
+	const drop = page.locator('[data-dropped]');
+	await drop.scrollIntoViewIfNeeded();
+	await drop.getByRole('button', { name: 'Ansehen' }).click();
+	await page.waitForTimeout(600);
+	await shot(page, ti, { id: 'nachtragen-weggelassen-ansehen', titel: '„n Einträge ohne Werte werden weggelassen · Ansehen“ angetippt', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1165', ausloeser: 'Nachtragen › Ansehen' });
+});
+
+test('Körper: Ziel erreicht und „Auf dem Gerät gespeichert – wird übertragen“', async ({ page }, ti) => {
+	let off = false;
+	const log = [];
+	for (let n = 40; n >= 2; n -= 2) log.push({ date: ymdAdd(TODAY, -n), kg: Math.round((80.8 - 0.08 * (40 - n)) * 10) / 10 });
+	await setup(page, { preset: full(), user: { profile: PROFILE, body_log: log, body_more: { v: 1, defs: [WADE], hide: [], log: [], goal: { kg: 78, start: 80.8, from: ymdAdd(TODAY, -40), seen: [] } } }, offline: () => off });
+	await page.goto('/koerper');
+	const card = page.getByTestId('goal-card');
+	await card.waitFor();
+	await card.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await page.waitForTimeout(1500);
+	await shot(page, ti, { id: 'koerper-ziel-erreicht', titel: 'Ziel erreicht', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:720', ausloeser: 'Körper (letzter Eintrag am Ziel)' });
+
+	await page.evaluate(() => window.scrollTo(0, 0));
+	off = true;
+	await page.getByLabel('Gewicht in kg').fill('77.6');
+	await page.getByRole('button', { name: /^Eintragen$/i }).click();
+	await expect(page.getByText('Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.')).toBeVisible();
+	await page.getByText('Auf dem Gerät gespeichert').scrollIntoViewIfNeeded();
+	await shot(page, ti, { id: 'koerper-offline-gespeichert', titel: 'Hinweis „Auf dem Gerät gespeichert – wird übertragen …“', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:361', ausloeser: 'Kein Netz › Eintragen' });
+});
+
+test('Aktivität: wartend (?pending=) und vom Server abgewiesen', async ({ page }, ti) => {
+	let off = false;
+	await setup(page, { preset: full(), offline: () => off });
+	off = true;
+	await page.goto('/koerper/aktivitaet?neu&von=einheiten');
+	await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Schwimmen' }).click();
+	await page.getByLabel('Dauer (Minuten)').fill('40');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page).toHaveURL(/aktivitaet=wartet/);
+	await page.locator('.notice').first().waitFor();
+	await shot(page, ti, { id: 'verlauf-hinweis-aktivitaet-wartet', titel: 'Hinweis „Aktivität gespeichert – wird später hochgeladen.“', art: 'Hinweis', route: '/verlauf?tab=einheiten&aktivitaet=wartet', quelle: 'src/lib/SessionList.svelte:242', ausloeser: 'Kein Netz › Aktivität speichern (von Verlauf)' });
+	await page.locator('a[href*="/koerper/aktivitaet?pending="]').first().click();
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await page.waitForTimeout(300);
+	await shot(page, ti, { id: 'aktivitaet-wartet', titel: 'Aktivität „noch nicht hochgeladen“ (?pending=)', art: 'Zustand', route: '/koerper/aktivitaet?pending=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte:202', ausloeser: 'Kein Netz › Aktivität › Liste › Aktivität' });
+
+	off = false;
+	await page.route(/\/collections\/activities\/records$/, (route) => (route.request().method() === 'POST'
+		? route.fulfill({ status: 400, json: { message: 'Failed to create record.', data: { note: { code: 'validation_length_out_of_range', message: 'Too long.' } } } })
+		: route.fallback()));
+	await page.goto('/koerper/aktivitaet?neu');
+	await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Wandern' }).click();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.locator('.tl-msg--error')).toContainText('Der Server hat diese Aktivität nicht angenommen.');
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await shot(page, ti, { id: 'aktivitaet-abgewiesen', titel: 'Aktivität vom Server abgewiesen', art: 'Zustand', route: '/koerper/aktivitaet?pending=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte:209', ausloeser: 'Aktivität speichern › Server weist ab' });
+});
+
+test('Fotos: wartend und vom Server abgewiesen', async ({ page, context }, ti) => {
+	let off = false;
+	await setup(page, { offline: () => off });
+	await page.goto('/koerper/fotos');
+	await expect(page.getByRole('button', { name: 'Foto hinzufügen' }).first()).toBeVisible();
+	off = true;
+	await context.setOffline(true);
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: 'Foto hinzufügen' }).first().click();
+	await (await chooser).setFiles({ name: 'IMG_0001.jpg', mimeType: 'image/jpeg', buffer: await canvasJpeg(page, 900, 1200, 210) });
+	await dialog(page, 'Foto speichern').getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Das Foto wartet auf diesem Gerät')).toBeVisible();
+	await page.waitForTimeout(400);
+	await shot(page, ti, { id: 'fotos-wartet', titel: 'Wartendes Foto („wartet“)', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Kein Netz › Foto speichern' });
+
+	await context.setOffline(false);
+	off = false;
+	await page.route(/\/api\/collections\/body_photos\/records(\?|$)/, (route) => (route.request().method() !== 'POST'
+		? route.fallback()
+		: route.fulfill({ status: 400, json: { status: 400, message: 'Failed to create record.', data: { user: { code: 'photo_limit', message: 'Ungültig' } } } })));
+	await page.reload();
+	const tiles = page.locator('ul.grid:not(.pickgrid) .tile:not(.add)');
+	await expect(tiles.first()).toContainText('nicht hochgeladen');
+	await page.waitForTimeout(300);
+	await shot(page, ti, { id: 'fotos-nicht-hochgeladen', titel: 'Foto „nicht hochgeladen“ (Server weist ab)', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Foto speichern › Server weist ab' });
+	await tiles.first().click();
+	await expect(dialog(page, 'Foto').getByRole('button', { name: 'Erneut hochladen' })).toBeVisible();
+	await page.waitForTimeout(500);
+	await shot(page, ti, { id: 'fotos-abgewiesen-detail', titel: 'Detail eines abgewiesenen Fotos („Erneut hochladen“)', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:714', ausloeser: 'abgewiesenes Foto › Kachel' });
+});
+
+async function addVaultPhoto(page) {
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: /Erstes Foto|Foto hinzufügen/ }).first().click();
+	await (await chooser).setFiles({ name: 'IMG_0001.jpg', mimeType: 'image/jpeg', buffer: await canvasJpeg(page, 600, 800, 230) });
+	await dialog(page, 'Foto speichern').getByRole('button', { name: 'Speichern' }).click();
+}
+
+test('Fotos: neues Konto ohne Verschlüsselung („Später“)', async ({ page }, ti) => {
+	await page.clock.setFixedTime(NOW);
+	await vaultLogin(page, vaultPreset());
+	await page.goto('/koerper/fotos');
+	await page.getByTestId('photos-vault').waitFor();
+	await page.waitForTimeout(300);
+	await shot(page, ti, { id: 'fotos-neues-konto', titel: 'Neues Konto ohne Verschlüsselung (Link „Verschlüsselung einrichten“)', art: 'Hinweis', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:537', ausloeser: 'neues Konto › Fotos' });
+	await addVaultPhoto(page);
+	await expect(page.getByText('Foto auf diesem Gerät gespeichert.')).toBeVisible();
+	await shot(page, ti, { id: 'fotos-neues-konto-gespeichert', titel: 'Neues Konto: „Foto auf diesem Gerät gespeichert.“', art: 'Hinweis', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:537', ausloeser: 'neues Konto › Fotos › Foto speichern' });
+});
+
+test('Fotos: „werden verschlüsselt“ und „Nicht mehr lesbar“', async ({ page }, ti) => {
+	await page.clock.setFixedTime(NOW);
+	const db = await vaultLogin(page, vaultPreset({ created: LEGACY_AT }));
+	await presetPhotos(page, db, [{ date: '2026-10-01' }, { date: '2026-11-01', pose: 'seite' }]);
+	await page.goto('/koerper/fotos');
+	await page.locator('ul.grid .tile:not(.add)').first().waitFor();
+	Object.assign(db.user, { e2e_on: true, crypt: VEC.crypt });
+	db.slowFiles = 6000;
+	await unlock(page);
+	await page.reload();
+	await page.getByTestId('photos-converting').waitFor();
+	await shot(page, ti, { id: 'fotos-werden-verschluesselt', titel: '„Fotos werden verschlüsselt …“', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:546', ausloeser: 'Verschlüsselung eingeschaltet › Fotos' });
+	await expect(page.getByTestId('photos-converting')).toHaveCount(0, { timeout: 60_000 });
+	db.slowFiles = 0;
+
+	Object.assign(db.user, { crypt: { ...VEC.crypt, kid: 'ffffffffffffffff' } });
+	await page.reload();
+	const dead = page.locator('ul.grid:not(.pickgrid) .tile:not(.add)').first();
+	await expect(dead.getByText('Nicht mehr lesbar')).toBeVisible();
+	await page.waitForTimeout(300);
+	await shot(page, ti, { id: 'fotos-nicht-mehr-lesbar', titel: 'Kachel „Nicht mehr lesbar“', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:91', ausloeser: 'nach Zurücksetzen der Verschlüsselung › Fotos' });
+	await dead.click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await shot(page, ti, { id: 'fotos-nicht-mehr-lesbar-detail', titel: '„Nicht mehr lesbar“: Detail nur mit Löschen', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:91', ausloeser: 'Fotos › Kachel „Nicht mehr lesbar“' });
 });
