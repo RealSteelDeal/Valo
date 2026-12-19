@@ -20,6 +20,8 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 
 ## Geplant
 
+- [x] **Stockfotos: mehr Abwechslung, Wechsel je Einheit** (19. 12. 2026, Protokoll `docs/protokoll/2026-12-19-abschluss.md`): 38 neue Unsplash-Fotos (Pools Kraft 13 Frau / 11 Mann, Ausdauer 17 / 13), Wechsel nach jeder gespeicherten Einheit statt wöchentlich, Ausdauer passend zum Gerät. Drei gewählte Kandidaten ohne auffindbare Unsplash-Seite weggelassen (Nachweis braucht die Seite).
+- [ ] **Stockfotos, Lücken je Gerät:** Mann am Crosstrainer nur ein Foto, Frau und Mann „Gehen draußen“ je eins bzw. zwei; bei Gelegenheit ergänzen (Unsplash-Lizenz, keine KI-Bilder).
 - [x] **Abschluss leichter** (19. 12. 2026, Protokoll `docs/protokoll/2026-12-19-abschluss.md`): Regler mit Vorschlag, Zusammenfassung „Ein Blick“, Fotos auf Schritt 1 und in der Zusammenfassung, Schulter nur mit Schulter im Profil.
 - [ ] **Abschluss: Reste** (19. 12. 2026): Segment „Schulter“ im Verlauf und Schulter-Zeilen in Listen gelten weiter für jedes Konto mit Werten (nicht Teil der Wahl, bei Bedarf angleichen); Lukas' Routine hat noch einen Block mit dem Titel „Zone 2“ (Wortliste: „Ausdauer“), nur er kann ihn umbenennen; Regler auf dem iPhone mit dem Finger prüfen (Tipp und Ziehen, WebKit).
 - [ ] **Wording-Konzept umsetzen** (entschieden 18. 12. 2026, `docs/konzepte/wording.md`): WK4 außerhalb der Einheit gebaut (`trainerLines.js`, `momentLines.js`, Mitteilungstexte, Regeltest). Offen: Bestwert-Hinweis und „letzter Satz“ im Trainerton in der Einheit (WK2-Rest aus dem Countdown-Paket, gleiche Datei). Start-Zeile „heute“ entfällt, „wieder da“ gebaut (Entscheidung Lukas 18. 12. 2026). Erledigt in der Prüfung 18. 12. 2026: Start zeigt nach „Aktivität gespeichert“ den Hinweis mit den Minuten und nimmt `?aktivitaet=…` aus der Adresse.
@@ -68,7 +70,7 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [x] **Erfolge EF-5:** selbst gewählte Monatsaufgaben. Konzept [`erfolge.md`](docs/konzepte/erfolge.md).
 
 - [x] **Stockfotos von Menschen** (18. 12. 2026, Protokoll `docs/protokoll/2026-12-18-stockfotos.md`): Anmelden, Willkommen, Heute-Karte (wöchentlich, je Art und Geschlecht), Verlauf ohne Einheit, Routinen im Plan. Neue Seiten und Umbauten prüfen die Regel „wo genug Platz ist“ (`pruefkatalog.md` D7).
-- [ ] **Stockfotos am iPhone ansehen:** Heute-Karte in Studio hell/dunkel und Puls/Klar, Ladezeit der Fotos auf schlechtem Netz, Wochenwechsel am Montag.
+- [ ] **Stockfotos am iPhone ansehen:** Heute-Karte in Studio hell/dunkel und Puls/Klar, Ladezeit der Fotos auf schlechtem Netz, Wechsel nach jeder gespeicherten Einheit (Heute-Karte, Schritt 1, Zusammenfassung zeigen dasselbe Foto).
 
 ## Später bzw. optional
 

@@ -1,15 +1,16 @@
 <!--
 	Stockfoto als Hintergrund oben (Wunsch Lukas 19. 12. 2026, Varianten E1 und F1): auf Schritt 1 der Einheit und hinter
-	Titel und Häkchen der Zusammenfassung. Dasselbe Foto wie die Heute-Karte der Woche (`heroPhoto` je Art und Geschlecht),
-	nach unten in den Seitenhintergrund verlaufend; Deko (`alt=""`, `aria-hidden`). Das Modul lädt erst nach dem ersten
-	Bild (Bundle-Budget), mit ihm die Geschwister-Fotos (`loadSiblings`, damit die Anfrage das Geschlecht nicht verrät).
+	Titel und Häkchen der Zusammenfassung. Dasselbe Foto wie die Heute-Karte (`heroPhoto` je Art und Geschlecht, `turn` =
+	gespeicherte Einheiten beim Start, `device` = Gerät des Ausdauer-Teils), nach unten in den Seitenhintergrund
+	verlaufend; Deko (`alt=""`, `aria-hidden`). Das Modul lädt erst nach dem ersten Bild (Bundle-Budget), mit ihm die
+	Fotos der anderen Geschlechter (`heroSrcs`, damit die Anfrage das Geschlecht nicht verrät).
 	Liegt absolut in seinem positionierten Elternteil; der Inhalt darüber braucht `position: relative`.
 -->
 <script>
 	import { onMount } from 'svelte';
 	import { readProfile, profileField } from './profile.js';
 
-	let { kind = 'kraft', height = '300px', class: cls = '' } = $props();
+	let { kind = 'kraft', turn = 0, device = '', height = '300px', class: cls = '' } = $props();
 	let sex = $state(readProfile().sex);
 	let photo = $state(null);
 	onMount(() => {
@@ -17,8 +18,8 @@
 		let live = true;
 		import('./stockPhotos.js').then((m) => {
 			if (!live) return;
-			photo = m.heroPhoto(kind, sex);
-			m.loadSiblings([photo]);
+			photo = m.heroPhoto(kind, sex, { turn, device });
+			m.loadSiblings([], m.heroSrcs(kind, { turn, device }));
 		}).catch(() => {});
 		return () => { live = false; off?.(); };
 	});

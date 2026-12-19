@@ -262,7 +262,7 @@
 {#if sum}
 	<main class="done" bind:this={mainEl}>
 		<!-- Foto hinter Häkchen und Titel (19. 12. 2026, F1): Stimmung, gleiches Foto wie die Heute-Karte der Woche -->
-		<PhotoBackdrop kind={sum.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} height="340px" class="sumphoto" />
+		<PhotoBackdrop kind={sum.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} turn={sum.photo?.turn ?? 0} device={sum.photo?.device ?? ''} height="340px" class="sumphoto" />
 		<ReportButton float />
 		<!-- „Ein Blick“ (19. 12. 2026, S1): Titel, drei Zahlen, Bestwerte als eine Zeile, Woche kurz; der Rest in „Alles zur Einheit“.
 		     Desktop: Bestätigung links, Woche, Bestwerte und „Fertig“ rechts (Mockup DeskZ) -->

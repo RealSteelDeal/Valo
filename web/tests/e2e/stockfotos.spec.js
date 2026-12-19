@@ -2,7 +2,7 @@ import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines, presetNewAccount } from '../helpers/mock-api.js';
 
 // Stockfotos (18. 12. 2026, Konzept docs/konzepte/fotos.md): Anmelden, Willkommen, Heute-Karte (je Art und Geschlecht,
-// wöchentlich wechselnd), Plan (fest je Routinen-Art), Verlauf ohne Einheit; Fotos sind Deko (alt="") und geladen.
+// nach jeder Einheit wechselnd), Plan (fest je Routinen-Art), Verlauf ohne Einheit; Fotos sind Deko (alt="") und geladen.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
@@ -26,7 +26,7 @@ test('Heute-Karte: Foto passend zu Art und Geschlecht, Starten bleibt ganz sicht
 	const card = page.locator('.today-card.has-photo');
 	await expect(card).toBeVisible();
 	const img = card.locator('.hero-photo img');
-	await expect(img).toHaveAttribute('src', /\/fotos\/hero_kraft_f_\d\.webp\?v=/);
+	await expect(img).toHaveAttribute('src', /\/fotos\/hero_kraft_f_\d+\.webp\?v=/);
 	await expect.poll(() => loaded(img)).toBe(true);
 	const start = card.getByRole('button', { name: /^Starten:/ });
 	await expect(start).toBeInViewport({ ratio: 1 });

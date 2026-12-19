@@ -47,6 +47,7 @@
 	import ShoulderField from '$lib/ShoulderField.svelte';
 	import EffortField from '$lib/EffortField.svelte';
 	import PhotoBackdrop from '$lib/PhotoBackdrop.svelte';
+	import { photoTurn, nextPhotoTurn, plannedDevice, photoDevice } from '$lib/photoTurn';
 	import WarmupRow from '$lib/WarmupRow.svelte';
 	import DropSheet from '$lib/DropSheet.svelte';
 	import PlateSheet from '$lib/PlateSheet.svelte';
@@ -232,6 +233,8 @@
 		showToast('Notiz gespeichert', () => { notes = setNote(key, before); });
 	}
 	let summary = $state(null); // nach dem Speichern: Zusammenfassung statt Einheit
+	// Foto auf Schritt 1 und in der Zusammenfassung: dasselbe wie die Heute-Karte (Zähler erst nach dem Speichern weiter)
+	const photoTurnNow = photoTurn();
 	let toastTop = $state(null); // Hinweis oben statt unten (px ab Bildschirmrand), siehe placeToast
 	const TOAST_BOTTOM = 84; // Abstand des Hinweises über dem unteren Rand (über der Schrittnavigation)
 	const TOAST_H = 60; // Höhe des Hinweises mit Knopf
@@ -2048,6 +2051,7 @@
 			return;
 		}
 		saveError = '';
+		nextPhotoTurn();
 		if (s.hr) hrm.stopRecording().catch(() => {});
 		saveSummary({
 			client_id: clientId,
@@ -2068,6 +2072,8 @@
 			// Vergleich mit dem letzten Mal derselben Routine und Ausblick auf den nächsten Plantag (UX-Prüfung E22)
 			...summaryContext(entry, before),
 			voice: voiceFacts(before, !!cache.at, sets),
+			// Foto der Zusammenfassung: Wahl vom Start der Einheit, Ausdauer passend zum genutzten Gerät
+			photo: { turn: photoTurnNow, device: photoDevice(firstDev('main') || cardio[0]?.device) },
 			...milestonesOf({ entry, before, known, cache, tracking })
 		});
 		writeSession(entry, profile).catch(() => {});
@@ -2301,7 +2307,7 @@
 	<header class="bar" class:compact class:photohead={headPhoto}>
 		{#if headPhoto}
 			<!-- Lukas 19. 12. 2026: fehlt auf Schritt 1 der Platz für den Fotostreifen, liegt das Foto hinter der Kopfzeile -->
-			<span class="headphoto" data-testid="head-photo"><PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} height="100%" /></span>
+			<span class="headphoto" data-testid="head-photo"><PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} turn={photoTurnNow} device={plannedDevice(blocks)} height="100%" /></span>
 		{/if}
 		<div class="ttl"><h1 class="rn">{plan.name}</h1></div>
 		<div class="hbtns">
@@ -2329,7 +2335,7 @@
 				<!-- Foto-Kopf nur auf Schritt 1 (Lukas 19. 12. 2026, E1): Stimmung zum Start, ab Schritt 2 volle Fläche für die Bedienung.
 				     Schiebt er die Hauptaktion unter die Schrittleiste, entfällt er (Regel „Fotos“: Hauptaktion bleibt ganz sichtbar). -->
 				<div class="startband" class:measure={band === 'measure'} data-testid="start-photo">
-					<PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} height="100%" />
+					<PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} turn={photoTurnNow} device={plannedDevice(blocks)} height="100%" />
 					<p class="sb-txt"><span class="sb-eye">Los geht's · Schritt 1 von {steps.length}</span><span class="sb-flow">{blocks.filter((b) => !skipped(b.id)).map((b) => b.name).filter(Boolean).join(' · ')}</span></p>
 				</div>
 			{/if}

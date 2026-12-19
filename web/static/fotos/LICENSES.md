@@ -9,18 +9,56 @@ Alle Fotos stammen von Unsplash und stehen unter der Unsplash-Lizenz (https://un
 - `hero_kraft_f_2.webp` – „Frau beim einarmigen Rudern auf der Bank“, Foto: CATHY PHAM, https://unsplash.com/photos/woman-using-dumbbells-3jAN9InapQI · Unsplash-Lizenz
 - `hero_kraft_f_3.webp` – „Frau trägt zwei Kurzhanteln“, Foto: Benjamin Klaver, https://unsplash.com/photos/woman-carries-dumbbells-e08l4Ny-0eg · Unsplash-Lizenz
 - `hero_kraft_f_4.webp` – „Frau schiebt einen Schlitten“, Foto: TSquared Lab, https://unsplash.com/photos/woman-is-pushing-a-sled-in-a-gym-DkmjO-TLBLo · Unsplash-Lizenz
+- `hero_kraft_f_5.webp` – „Frau beim Gewichtheben mit Langhantel“, Foto: John Arano, https://unsplash.com/photos/woman-doing-weight-lifting-h4i9G-de7Po · Unsplash-Lizenz
+- `hero_kraft_f_6.webp` – „Frau mit Langhantel auf den Schultern“, Foto: Sven Mieke, https://unsplash.com/photos/a-woman-lifting-a-barbell-in-a-gym-HcDoD8ORlkc · Unsplash-Lizenz
+- `hero_kraft_f_7.webp` – „Frau hebt die Langhantel“, Foto: Sven Mieke, https://unsplash.com/photos/woman-lifting-barbel-optBC2FxCfc · Unsplash-Lizenz
+- `hero_kraft_f_8.webp` – „Frau bei Kniebeugen mit Langhantel“, Foto: GALINA BOGDANOVA, https://unsplash.com/photos/woman-performing-barbell-squats-in-a-gym--zQrug3gbY4 · Unsplash-Lizenz
+- `hero_kraft_f_9.webp` – „Frau an der Beinstreckmaschine“, Foto: GALINA BOGDANOVA, https://unsplash.com/photos/woman-working-out-on-a-leg-extension-machine-hDJfQlkiE7w · Unsplash-Lizenz
+- `hero_kraft_f_10.webp` – „Frau mit zwei Kurzhanteln auf der Bank“, Foto: Ahmet Kurt, https://unsplash.com/photos/a-woman-sitting-on-a-bench-holding-two-dumbbells-ebcK5JLMSNA · Unsplash-Lizenz
+- `hero_kraft_f_11.webp` – „Frau bei Kniebeugen im Rack“, Foto: Alora Griffiths, https://unsplash.com/photos/woman-holding-barbell-b-JycIqgtS4 · Unsplash-Lizenz
+- `hero_kraft_f_12.webp` – „Frau bei Kniebeugen mit Trainer“, Foto: Vitaly Gariev, https://unsplash.com/photos/woman-performing-barbell-squat-with-trainer-watching-qbktVctZKL4 · Unsplash-Lizenz
+- `hero_kraft_f_13.webp` – „Frau an der Beinpresse“, Foto: Jonathan Borba, https://unsplash.com/photos/a-woman-is-sitting-on-a-stationary-exercise-machine-VgZsyPiZLKw · Unsplash-Lizenz
 - `hero_kraft_m_1.webp` – „Mann beim Bizepscurl mit Kurzhantel“, Foto: Luke Witter, https://unsplash.com/photos/a-man-holding-a-dumbbell-in-a-gym-k47w6BeapCs · Unsplash-Lizenz
 - `hero_kraft_m_2.webp` – „Mann bei Liegestützen“, Foto: Mina Rad, https://unsplash.com/photos/man-doing-push-ups-in-a-gym-6DD1mLk6ae0 · Unsplash-Lizenz
 - `hero_kraft_m_3.webp` – „Mann vor dem Kreuzheben“, Foto: Victor Freitas, https://unsplash.com/photos/person-about-to-lift-the-barbel-WvDYdXDzkhs · Unsplash-Lizenz
 - `hero_kraft_m_4.webp` – „Mann mit Langhantel auf den Schultern“, Foto: Andrew Valdivia, https://unsplash.com/photos/man-in-black-t-shirt-carrying-barbell-ZW_TNzH1KiA · Unsplash-Lizenz
+- `hero_kraft_m_5.webp` – „Mann beim Schulterdrücken mit Kurzhanteln“, Foto: Samuel Girven, https://unsplash.com/photos/a-man-in-a-gym-holding-two-dumbbells-u6FhFqnNTe0 · Unsplash-Lizenz
+- `hero_kraft_m_6.webp` – „Mann beim Kurzhantel-Rudern“, Foto: Jakub Klucký, https://unsplash.com/photos/a-man-lifts-a-dumbbell-at-the-gym-TLQWp9q45lI · Unsplash-Lizenz
+- `hero_kraft_m_7.webp` – „Mann beim Schrägbankdrücken mit Kurzhanteln“, Foto: Farkas Mario, https://unsplash.com/photos/a-man-doing-a-bench-press-with-two-dumbs-lLZgDQ47qPU · Unsplash-Lizenz
+- `hero_kraft_m_8.webp` – „Mann mit Kurzhanteln im Studio“, Foto: Aaron Brogden, https://unsplash.com/photos/a-man-standing-in-a-gym-holding-a-barbell-miCR9VIQ5PE · Unsplash-Lizenz
+- `hero_kraft_m_9.webp` – „Mann beim Training mit Gewichten“, Foto: Kobe Kian Clata, https://unsplash.com/photos/man-works-out-with-weights-at-the-gym-wbQraImsHKQ · Unsplash-Lizenz
+- `hero_kraft_m_10.webp` – „Mann an einer Trainingsmaschine“, Foto: Samuel Girven, https://unsplash.com/photos/a-man-working-out-on-a-machine-in-a-gym-zfysVeIZLaE · Unsplash-Lizenz
+- `hero_kraft_m_11.webp` – „Mann mit Kurzhantel“, Foto: Lorenzo Hamers, https://unsplash.com/photos/man-in-blue-tank-top-and-black-shorts-holding-black-dumbbell-jvIaut-V9a4 · Unsplash-Lizenz
 - `hero_ausdauer_f_1.webp` – „Frau läuft auf dem Laufband“, Foto: Intenza Fitness, https://unsplash.com/photos/a-woman-is-running-on-a-treadmill-X3huptykYH0 · Unsplash-Lizenz
-- `hero_ausdauer_f_2.webp` – „Frau am Ausdauergerät“, Foto: Nate Johnston, https://unsplash.com/photos/a-woman-on-a-treadmill-in-a-gym-WEfD8q8oz7U · Unsplash-Lizenz
+- `hero_ausdauer_f_2.webp` – „Frau am Stepper“, Foto: Nate Johnston, https://unsplash.com/photos/a-woman-on-a-treadmill-in-a-gym-WEfD8q8oz7U · Unsplash-Lizenz
 - `hero_ausdauer_f_3.webp` – „Frau auf dem Ergometer“, Foto: Intenza Fitness, https://unsplash.com/photos/a-woman-is-riding-a-stationary-exercise-bike-Tn66BxkXteo · Unsplash-Lizenz
 - `hero_ausdauer_f_4.webp` – „Frau beim Laufen im Grünen“, Foto: Greg Rosenke, https://unsplash.com/photos/woman-in-white-tank-top-running-on-dirt-road-during-daytime-GAGed6WJoOY · Unsplash-Lizenz
+- `hero_ausdauer_f_5.webp` – „Frau am Crosstrainer“, Foto: ŞULE MAKAROĞLU, https://unsplash.com/photos/woman-on-elliptical-trainer-8opGXsff3uc · Unsplash-Lizenz
+- `hero_ausdauer_f_6.webp` – „Frau am Crosstrainer vor Grünpflanzen“, Foto: Aparna Johri, https://unsplash.com/photos/a-woman-using-a-weight-machine-DV0wPwNszcA · Unsplash-Lizenz
+- `hero_ausdauer_f_7.webp` – „Frau am Crosstrainer im Studio“, Foto: Ikrom Chinaski, https://unsplash.com/photos/woman-in-black-tank-top-and-blue-denim-shorts-standing-on-black-metal-staircase-7j5EjGIcBgE · Unsplash-Lizenz
+- `hero_ausdauer_f_8.webp` – „Frau am Stepper“, Foto: Gold's Gym Nepal, https://unsplash.com/photos/a-woman-on-a-treadmill-in-a-gym-RzI-idjc8RQ · Unsplash-Lizenz
+- `hero_ausdauer_f_9.webp` – „Frau auf dem Ergometer mit Tablet“, Foto: Intenza Fitness, https://unsplash.com/photos/a-woman-on-a-stationary-bike-using-a-tablet-Xlp338P79do · Unsplash-Lizenz
+- `hero_ausdauer_f_10.webp` – „Frau auf dem Air-Bike“, Foto: Gard Pro, https://unsplash.com/photos/a-woman-working-out-on-an-exercise-bike-Ld1ji2KkyWY · Unsplash-Lizenz
+- `hero_ausdauer_f_11.webp` – „Frau am Rudergerät“, Foto: Marvin Cors, https://unsplash.com/photos/a-woman-squatting-on-a-bench-in-a-gym-W0lQWwlXww8 · Unsplash-Lizenz
+- `hero_ausdauer_f_12.webp` – „Frau zieht am Rudergerät“, Foto: Marvin Cors, https://unsplash.com/photos/a-woman-on-a-stationary-exercise-bike-in-a-gym-SuLLBcThni4 · Unsplash-Lizenz
+- `hero_ausdauer_f_13.webp` – „Frau läuft auf dem Laufband im Studio“, Foto: Mike Cox, https://unsplash.com/photos/a-woman-running-on-a-treadmill-in-a-gym-06EpjZiMz_E · Unsplash-Lizenz
+- `hero_ausdauer_f_14.webp` – „Frau beim Gehen im Park“, Foto: Rashmi Kalburgie, https://unsplash.com/photos/a-woman-walks-on-a-paved-path-in-a-park-tsgAi3QEhxY · Unsplash-Lizenz
+- `hero_ausdauer_f_15.webp` – „Frau läuft am See“, Foto: Jeremy Stewart, https://unsplash.com/photos/a-woman-running-down-a-road-next-to-a-lake-a3DjtwLJ-_Y · Unsplash-Lizenz
+- `hero_ausdauer_f_16.webp` – „Frau beim Joggen am Zaun“, Foto: Andrew Tanglao, https://unsplash.com/photos/woman-jogging-near-wire-fence-3I2vzcmEpLU · Unsplash-Lizenz
+- `hero_ausdauer_f_17.webp` – „Frau auf dem Air-Bike im Studio“, Foto: Gard Pro, https://unsplash.com/photos/a-man-on-a-stationary-bike-in-a-gym-9xRrPIycOIc · Unsplash-Lizenz
 - `hero_ausdauer_m_1.webp` – „Mann läuft auf dem Laufband“, Foto: sour moha, https://unsplash.com/photos/a-man-running-on-a-treadmill-in-a-gym-_cUZkx0wTyM · Unsplash-Lizenz
 - `hero_ausdauer_m_2.webp` – „Mann am Rudergerät“, Foto: Grace Anne Bobadilla, https://unsplash.com/photos/a-man-exercising-on-a-rowing-machine-in-a-gym-ggIv3nJXx78 · Unsplash-Lizenz
 - `hero_ausdauer_m_3.webp` – „Mann auf dem Ergometer“, Foto: Intenza Fitness, https://unsplash.com/photos/a-man-riding-a-stationary-bike-on-a-white-background-HIIic7I5vo0 · Unsplash-Lizenz
 - `hero_ausdauer_m_4.webp` – „Mann beim Laufen in der Stadt“, Foto: Florian Kurrasch, https://unsplash.com/photos/man-running-near-concrete-building-during-daytime-HyivyCRdz14 · Unsplash-Lizenz
+- `hero_ausdauer_m_5.webp` – „Mann auf dem Ergometer im Studio“, Foto: Gard Pro, https://unsplash.com/photos/a-man-on-a-stationary-bike-in-a-gym-bMkI3R1ho2Q · Unsplash-Lizenz
+- `hero_ausdauer_m_6.webp` – „Mann auf dem Spinning-Rad“, Foto: Salah Regouane, https://unsplash.com/photos/a-man-on-a-stationary-bike-in-a-gym-QMDTb5_Uh40 · Unsplash-Lizenz
+- `hero_ausdauer_m_7.webp` – „Mann auf dem Ergometer“, Foto: Sergio Kian, https://unsplash.com/photos/a-man-riding-a-stationary-bike-in-a-gym-ySODXQIGI9U · Unsplash-Lizenz
+- `hero_ausdauer_m_8.webp` – „Mann zieht am Rudergerät“, Foto: Sergio Kian, https://unsplash.com/photos/a-man-riding-a-machine-in-a-gym-HL2w_WqlKdE · Unsplash-Lizenz
+- `hero_ausdauer_m_9.webp` – „Mann am Stepper“, Foto: Sergio Kian, https://unsplash.com/photos/a-man-is-running-on-a-tread-machine-NWrkqsyngGQ · Unsplash-Lizenz
+- `hero_ausdauer_m_10.webp` – „Mann am Crosstrainer“, Foto: Outlook Photography and Studio, https://unsplash.com/photos/man-in-green-tank-top-sitting-on-black-chair-El0GmT1Bpm4 · Unsplash-Lizenz
+- `hero_ausdauer_m_11.webp` – „Mann läuft im Wald“, Foto: Gard Pro, https://unsplash.com/photos/a-man-running-through-the-woods-in-a-blue-shirt-xs6J_nzM8T0 · Unsplash-Lizenz
+- `hero_ausdauer_m_12.webp` – „Mann läuft im Winter mit Kopfhörern“, Foto: Vitaly Gariev, https://unsplash.com/photos/man-wearing-headphones-running-outdoors-in-winter-a8SKzZ-N4rE · Unsplash-Lizenz
+- `hero_ausdauer_m_13.webp` – „Mann geht auf leerer Straße“, Foto: Francisco Gonzalez, https://unsplash.com/photos/man-walking-on-empty-road-ZRKBchjknbk · Unsplash-Lizenz
 - `routine_kraft_f.webp` – „Frau beim Kurzhantel-Rudern“, Foto: Michael Faix, https://unsplash.com/photos/a-woman-working-out-in-a-gym-z9VbZ4tM3Zc · Unsplash-Lizenz
 - `routine_kraft_m.webp` – „Mann beim Bizepscurl mit Kurzhantel“, Foto: Luke Witter, https://unsplash.com/photos/a-man-holding-a-dumbbell-in-a-gym-k47w6BeapCs · Unsplash-Lizenz
 - `routine_kraft_x.webp` – „Mann und Frau beim Kettlebell-Schwung im Studio“, Foto: Vitaly Gariev, https://unsplash.com/photos/man-and-woman-performing-kettlebell-swings-in-gym-nLNOM0asvfI · Unsplash-Lizenz

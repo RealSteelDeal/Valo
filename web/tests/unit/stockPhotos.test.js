@@ -6,7 +6,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PHOTOS } from '../../src/lib/stockPhotos.data.js';
 import { PHOTO_CREDITS, PHOTO_LICENSE } from '../../src/lib/stockPhotos.credits.js';
-import { heroPhoto, routinePhoto, placePhoto, siblingSrcs, weekIndex } from '../../src/lib/stockPhotos.js';
+import { heroPhoto, heroSet, heroSrcs, routinePhoto, placePhoto, siblingSrcs } from '../../src/lib/stockPhotos.js';
+import { photoDevice, plannedDevice } from '../../src/lib/photoTurn.js';
+import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { isMediaPath, precacheFiles } from '../../src/lib/swCache.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -25,7 +27,7 @@ test('Stockfotos: jede Datei existiert, Prüfsumme passt, keine Datei ohne Eintr
 		const buf = readFileSync(file);
 		assert.equal(createHash('sha256').update(buf).digest('hex'), p.sha256, `${key}: neu erzeugen (node scripts/stockphotos.mjs)`);
 		assert.equal(p.src, `/fotos/${key}.webp?v=${p.sha256.slice(0, 10)}`);
-		assert.ok(p.bytes < 120_000, `${key}: ${p.bytes} Byte, zu groß`);
+		assert.ok(p.bytes < 120_000, `${key}: ${p.bytes} Byte, zu groß (in selection.json "quality" senken)`);
 	}
 	const files = readdirSync(DIR).filter((f) => f !== 'LICENSES.md');
 	assert.deepEqual(files.sort(), Object.keys(PHOTOS).map((k) => `${k}.webp`).sort());
@@ -42,32 +44,72 @@ test('Stockfotos: nur Unsplash-Lizenz, jeder Nachweis mit Fotograf und Seite in 
 	}
 });
 
-test('Stockfotos: je Art und Geschlecht mindestens vier Fotos für den Wochenwechsel, je Routinen-Art ein festes', () => {
+const keyOf = (p) => Object.keys(PHOTOS).find((k) => PHOTOS[k] === p);
+const poolOf = (kind, sex) => Object.keys(PHOTOS).filter((k) => k.startsWith(`hero_${kind}_${sex}_`));
+
+test('Stockfotos: je Art und Geschlecht mindestens zehn Fotos für den Wechsel (Lukas 19. 12. 2026), je Routinen-Art ein festes', () => {
 	for (const kind of ['kraft', 'ausdauer']) {
-		for (const sex of ['f', 'm']) {
-			assert.ok(Object.keys(PHOTOS).filter((k) => k.startsWith(`hero_${kind}_${sex}_`)).length >= 4, `${kind}/${sex}`);
-		}
+		for (const sex of ['f', 'm']) assert.ok(poolOf(kind, sex).length >= 10, `${kind}/${sex}: ${poolOf(kind, sex).length}`);
 		for (const sex of ['f', 'm', '']) assert.ok(routinePhoto(kind, sex), `Routine ${kind}/${sex}`);
 	}
 	for (const key of ['login', 'willkommen', 'verlauf_leer']) assert.ok(placePhoto(key), key);
 });
 
-test('Heute-Karte: gleiche Woche gleiches Foto, nächste Woche ein anderes, passend zu Art und Geschlecht', () => {
-	const mo = new Date(2026, 11, 14, 8), so = new Date(2026, 11, 20, 22), next = new Date(2026, 11, 21, 8);
-	assert.equal(weekIndex(mo), weekIndex(so));
-	assert.equal(weekIndex(next), weekIndex(mo) + 1);
-	assert.equal(heroPhoto('kraft', 'f', mo), heroPhoto('kraft', 'f', so));
-	assert.notEqual(heroPhoto('kraft', 'f', mo), heroPhoto('kraft', 'f', next));
-	const key = (p) => Object.keys(PHOTOS).find((k) => PHOTOS[k] === p);
-	assert.match(key(heroPhoto('kraft', 'f', mo)), /^hero_kraft_f_/);
-	assert.match(key(heroPhoto('ausdauer', 'm', mo)), /^hero_ausdauer_m_/);
-	// Vier Wochen hintereinander: vier verschiedene Fotos
-	const four = new Set([0, 1, 2, 3].map((i) => heroPhoto('ausdauer', 'f', new Date(2026, 11, 14 + 7 * i))));
-	assert.equal(four.size, 4);
-	// Ohne Angabe: Frau und Mann wechseln sich wöchentlich ab; unbekannte Art zählt als Kraft
-	const sexes = new Set([0, 1].map((i) => key(heroPhoto('kraft', '', new Date(2026, 11, 14 + 7 * i))).split('_')[2]));
-	assert.deepEqual([...sexes].sort(), ['f', 'm']);
-	assert.match(key(heroPhoto('egal', 'm', mo)), /^hero_kraft_m_/);
+test('Stockfotos: jedes Ausdauer-Foto nennt sein Gerät, Kraft-Fotos keins', () => {
+	const devices = new Set(ACTIVITIES.map((a) => photoDevice(a.key)));
+	for (const p of SEL.photos.filter((x) => x.key.startsWith('hero_'))) {
+		if (p.key.startsWith('hero_ausdauer_')) {
+			assert.ok(devices.has(p.device), `${p.key}: Gerät ${p.device}`);
+			assert.equal(PHOTOS[p.key].device, p.device, p.key);
+		} else assert.equal(p.device, undefined, p.key);
+	}
+});
+
+test('Heute-Karte, Schritt 1, Zusammenfassung: nach jeder Einheit das nächste Foto, passend zu Art und Geschlecht', () => {
+	assert.equal(heroPhoto('kraft', 'f', { turn: 3 }), heroPhoto('kraft', 'f', { turn: 3 }));
+	assert.notEqual(heroPhoto('kraft', 'f', { turn: 3 }), heroPhoto('kraft', 'f', { turn: 4 }));
+	assert.match(keyOf(heroPhoto('kraft', 'f', { turn: 0 })), /^hero_kraft_f_/);
+	assert.match(keyOf(heroPhoto('ausdauer', 'm', { turn: 0 })), /^hero_ausdauer_m_/);
+	// Ein ganzer Durchlauf zeigt jedes Foto des Pools genau einmal
+	for (const [kind, sex] of [['kraft', 'f'], ['kraft', 'm'], ['ausdauer', 'f'], ['ausdauer', 'm']]) {
+		const n = poolOf(kind, sex).length;
+		const seen = new Set(Array.from({ length: n }, (_, t) => heroPhoto(kind, sex, { turn: t })));
+		assert.equal(seen.size, n, `${kind}/${sex}`);
+	}
+	// Ohne Angabe: Frau und Mann wechseln sich ab; unbekannte Art zählt als Kraft; ohne Zähler das erste Foto
+	assert.deepEqual([0, 1].map((t) => keyOf(heroPhoto('kraft', '', { turn: t })).split('_')[2]).sort(), ['f', 'm']);
+	assert.match(keyOf(heroPhoto('egal', 'm')), /^hero_kraft_m_1$/);
+});
+
+test('Ausdauer-Foto passt zum Gerät, ohne passendes Foto aus dem ganzen Pool', () => {
+	for (const sex of ['f', 'm']) {
+		for (const device of ['laufband', 'crosstrainer', 'rad', 'rudern', 'stepper', 'gehen', 'laufen']) {
+			const fit = poolOf('ausdauer', sex).filter((k) => PHOTOS[k].device === device);
+			assert.ok(fit.length, `${sex}: kein Foto für ${device}`);
+			const shown = new Set(Array.from({ length: 6 }, (_, t) => keyOf(heroPhoto('ausdauer', sex, { turn: t, device }))));
+			for (const k of shown) assert.equal(PHOTOS[k].device, device, `${sex}/${device}: ${k}`);
+			assert.equal(shown.size, Math.min(6, fit.length), `${sex}/${device}: wechselt`);
+		}
+		assert.match(keyOf(heroPhoto('ausdauer', sex, { turn: 0, device: 'schwimmen' })), /^hero_ausdauer_/);
+		// Kraft kennt kein Gerät
+		assert.equal(heroPhoto('kraft', sex, { turn: 2, device: 'rad' }), heroPhoto('kraft', sex, { turn: 2 }));
+	}
+});
+
+test('Gerät für das Foto: Laufband gehen und laufen gleich, geplant aus dem ersten Ausdauer-Hauptteil', () => {
+	assert.equal(photoDevice('laufband_gehen'), 'laufband');
+	assert.equal(photoDevice('laufband_laufen'), 'laufband');
+	assert.equal(photoDevice('rad'), 'rad');
+	assert.equal(photoDevice(undefined), '');
+	const blocks = [
+		{ id: 'warm', type: 'cardio', cardio: { role: 'warm', activity: 'rad' } },
+		{ id: 'kraft', type: 'sets' },
+		{ id: 'cardio', type: 'cardio', cardio: { role: 'main', activity: 'laufband_laufen' } }
+	];
+	assert.equal(plannedDevice(blocks), 'laufband');
+	assert.equal(plannedDevice(blocks.slice(0, 2)), 'rad');
+	assert.equal(plannedDevice([{ id: 'kraft', type: 'sets' }]), '');
+	assert.equal(plannedDevice(undefined), '');
 });
 
 test('Stockfotos: nicht im Vorab-Cache, sondern wie Übungsbilder beim ersten Ansehen', () => {
@@ -75,20 +117,15 @@ test('Stockfotos: nicht im Vorab-Cache, sondern wie Übungsbilder beim ersten An
 	assert.deepEqual(precacheFiles(['/fotos/login.webp', '/icon.svg']), ['/icon.svg']);
 });
 
-test('Heute-Karte ohne Geschlecht: über acht Wochen kommen alle acht Fotos von Kraft vor', () => {
-	const seen = new Set();
-	const start = new Date(2026, 11, 14);
-	for (let i = 0; i < 8; i++) seen.add(heroPhoto('kraft', '', new Date(start.getTime() + i * 7 * 86400000)).src);
-	assert.equal(seen.size, 8);
-});
-
-test('Datenschutz: zu jedem Foto nach Geschlecht lädt die App dasselbe Foto der anderen Geschlechter mit', () => {
-	const now = new Date(2026, 11, 18);
+test('Datenschutz: zu jedem Foto nach Geschlecht lädt die App dieselbe Wahl für die anderen Geschlechter mit', () => {
 	for (const kind of ['kraft', 'ausdauer']) {
-		const f = heroPhoto(kind, 'f', now);
-		const m = heroPhoto(kind, 'm', now);
-		assert.deepEqual(siblingSrcs(f), [m.src]);
-		assert.deepEqual(siblingSrcs(m), [f.src]);
+		for (const opts of [{ turn: 0 }, { turn: 7 }, { turn: 3, device: 'crosstrainer' }, { turn: 5, device: 'laufband' }]) {
+			const set = heroSet(kind, opts);
+			const srcs = heroSrcs(kind, opts);
+			assert.deepEqual(srcs, [set.f.src, set.m.src]);
+			// Wer auch immer schaut (Frau, Mann, ohne Angabe): das gezeigte Foto steckt in denselben Anfragen
+			for (const sex of ['f', 'm', '']) assert.ok(srcs.includes(heroPhoto(kind, sex, opts).src), `${kind}/${sex}`);
+		}
 		const all = ['f', 'm', ''].map((s) => routinePhoto(kind, s).src);
 		for (const s of ['f', 'm', '']) {
 			const own = routinePhoto(kind, s);

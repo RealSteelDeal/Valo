@@ -77,3 +77,19 @@ test('Ohne Schulter-Einschränkung im Profil keine Schulter-Frage; gespeichert a
 	await expect.poll(() => db.sessions.length).toBe(1);
 	expect(db.sessions[0]).toMatchObject({ shoulder: 0, shoulder_none: true });
 });
+
+test('Foto wechselt nach jeder Einheit: Schritt 1 und Zusammenfassung zeigen dasselbe, danach ist das nächste dran', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 1000 });
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm' };
+	await login(page);
+	await page.evaluate(() => localStorage.setItem('tl-photo-turn', '2'));
+	await startRoutine(page);
+	const band = page.getByTestId('start-photo').locator('img');
+	await expect(band).toHaveAttribute('src', /\/fotos\/hero_kraft_m_3\.webp\?v=/);
+	const src = await band.getAttribute('src');
+	await endTraining(page);
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect(page.locator('main.done .sumphoto img')).toHaveAttribute('src', src);
+	expect(await page.evaluate(() => localStorage.getItem('tl-photo-turn'))).toBe('3');
+});

@@ -72,7 +72,7 @@ web/src/routes/einstellungen/training/ Trainingsprofil (ohne TabBar; E2, Verschl
 ## Stand Stockfotos (18. 12. 2026, Protokoll `docs/protokoll/2026-12-18-stockfotos.md`)
 
 - **Login (`/`):** unter der Wortmarke ein Foto (`login-photo`, 780 : 420, `alt=""`).
-- **Start, Heute-Karte:** Foto je Art (Kraft/Ausdauer) und Geschlecht aus dem Körperprofil, wöchentlich wechselnd (`heroPhoto`); Studio als Hintergrund mit Verlauf, Puls/Klar als Streifen oben; Hauptaktion bleibt im ersten Blick.
+- **Start, Heute-Karte:** Foto je Art (Kraft/Ausdauer) und Geschlecht aus dem Körperprofil, nach jeder gespeicherten Einheit wechselnd, Ausdauer passend zum geplanten Gerät (`heroPhoto` mit `photoTurn`/`plannedDevice`, seit 19. 12. 2026; vorher wöchentlich); Studio als Hintergrund mit Verlauf, Puls/Klar als Streifen oben; Hauptaktion bleibt im ersten Blick.
 - **/willkommen:** nur im ersten Schritt ein Foto über dem Kopf (`ob-photo`).
 - **/verlauf ohne Einheit:** Leerzustand mit Foto statt Icon (`photo` an `StartEmpty`/`EmptyState`).
 - **/plan:** je Routine ein festes 56-px-Foto nach Art und Geschlecht (`routinePhoto`, Snippet `thumb`), ohne Treffer das bisherige Art-Icon.
