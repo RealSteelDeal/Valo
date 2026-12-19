@@ -87,14 +87,14 @@
 	.chips :global(.chip) { padding: 0 8px; }
 	.acts { display: grid; gap: 2px; }
 	.act { justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 10px; border: 0; background: transparent; text-align: left; font-weight: 500; font-size: var(--fs-lg); }
-	.act[aria-checked='true'] { background: var(--soft); }
+	.act[aria-checked='true'] { background: var(--muted); }
 	.act :global(.ok) { width: 22px; height: 22px; color: var(--icon); flex: none; }
-	.act :global(.act-ico) { width: 22px; height: 22px; flex: none; color: var(--mute); }
-	.act[aria-checked='true'] :global(.act-ico) { color: var(--ink); }
+	.act :global(.act-ico) { width: 22px; height: 22px; flex: none; color: var(--muted-foreground); }
+	.act[aria-checked='true'] :global(.act-ico) { color: var(--foreground); }
 	.act span { flex: 1; min-width: 0; }
-	.hint { margin: 0; font-size: var(--fs-sm); color: var(--mute); }
+	.hint { margin: 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.ints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-	.ints label { display: grid; gap: 4px; font-size: var(--fs-md); color: var(--mute); }
+	.ints label { display: grid; gap: 4px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.ints input { width: 100%; }
 	.ferr { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }

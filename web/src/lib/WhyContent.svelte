@@ -62,15 +62,15 @@
 <style>
 	.why { display: grid; gap: 16px; }
 	.lead { margin: 0; font-size: var(--fs-lg); line-height: 1.45; overflow-wrap: anywhere; }
-	h3 { margin: 0 0 6px; font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--mute); }
+	h3 { margin: 0 0 6px; font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .07em; color: var(--muted-foreground); }
 	ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.seen li { font-size: var(--fs-base); line-height: 1.4; overflow-wrap: anywhere; }
 	.note { margin: 6px 0 0; font-size: var(--fs-base); line-height: 1.4; }
-	.src li { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid var(--line); font-size: var(--fs-base); }
+	.src li { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid var(--border); font-size: var(--fs-base); }
 	.src li:first-child { border-top: 0; }
 	.src a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; color: var(--info-ink); font-weight: 600; }
 	.src a :global(svg) { width: 16px; height: 16px; }
-	.src small { font-size: var(--fs-md); color: var(--mute); }
+	.src small { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.never { justify-content: center; }
 </style>

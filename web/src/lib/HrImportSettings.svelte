@@ -177,7 +177,7 @@
 />
 
 <style>
-	.hri { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+	.hri { display: grid; gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; }
 	.hri p, .hri h4 { margin: 0; }
 	/* Fließtext im Akkordeon „Puls & Verbindungen“ wie die übrigen Erklärungen dort (14 px) */
 	.hri p { font-size: var(--fs-md); }
@@ -189,19 +189,19 @@
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.wide { width: 100%; }
 	.danger-text { color: var(--destructive-ink); }
-	.msg { font-size: var(--fs-md); color: var(--mute); }
-	.openimp { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+	.msg { font-size: var(--fs-md); color: var(--muted-foreground); }
+	.openimp { display: grid; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }
 	.openimp h5 { margin: 0; font-size: var(--fs-lg); }
 	.openimp ul { list-style: none; margin: 0; padding: 0; display: grid; }
 	.openimp li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; }
-	.openimp li + li { border-top: 1px solid var(--line); }
+	.openimp li + li { border-top: 1px solid var(--border); }
 	.openimp span { display: grid; min-width: 0; }
-	.openimp small { font-size: var(--fs-sm); color: var(--mute); }
+	.openimp small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.openimp li button { flex: none; background: transparent; color: var(--destructive-ink); }
 	.test { width: 100%; text-decoration: none; }
 	.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 	.step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
-	.sn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--muted); color: var(--ink); font-weight: 700; font-size: var(--fs-md); }
+	.sn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--muted); color: var(--foreground); font-weight: 700; font-size: var(--fs-md); }
 	.sb { display: grid; gap: 8px; min-width: 0; }
 	.sb > b { font-size: var(--fs-base); line-height: 28px; }
 </style>

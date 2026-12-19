@@ -1050,7 +1050,7 @@
 	.device ol { padding-left: 22px; display: grid; gap: 4px; }
 	.kinds { margin: 4px 0 0; }
 	.leadrow { display: grid; gap: 6px; padding: 0 0 10px; }
-	.leadlabel { font-size: var(--fs-md); color: var(--mute); }
+	.leadlabel { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.weighdays { display: flex; flex-wrap: wrap; gap: 6px; }
 	.weightime { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 	.weightime input { min-height: var(--control-h); width: 8.5em; }
@@ -1066,26 +1066,26 @@
 	.profile .field { display: grid; gap: 6px; font-size: var(--fs-base); }
 	.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.pgrid.two { grid-template-columns: 1fr 1fr; }
-	.belt { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+	.belt { display: grid; gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; }
 	.belt p, .belt h4 { margin: 0; }
 	.found { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.found button { width: 100%; min-height: 48px; text-align: left; }
-	.pgrid label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--mute); align-content: start; }
-	.pgrid input { width: 100%; text-align: center; font-weight: 600; color: var(--ink); }
+	.pgrid label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--muted-foreground); align-content: start; }
+	.pgrid input { width: 100%; text-align: center; font-weight: 600; color: var(--foreground); }
 	.reportrow { width: 100%; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; text-align: left; justify-content: flex-start; font: inherit; }
 	.shr { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 	.shr :global(svg) { width: 16px; height: 16px; }
-	.wshow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); color: var(--mute); }
-	.wshow b { color: var(--ink); font-size: var(--fs-base); }
+	.wshow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.wshow b { color: var(--foreground); font-size: var(--fs-base); }
 	.wshow .tl-textbtn { margin-left: auto; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.perr { color: var(--destructive-ink); font-size: var(--fs-xs); }
 	.profile .save { margin: 0; min-height: 0; }
-	.need { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0; background: var(--soft); border-radius: var(--radius-control); padding: 10px 12px; font-size: var(--fs-base); }
+	.need { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0; background: var(--muted); border-radius: var(--radius-control); padding: 10px 12px; font-size: var(--fs-base); }
 	.need span { white-space: nowrap; }
-	.need small { flex-basis: 100%; font-size: var(--fs-sm); color: var(--mute); }
+	.need small { flex-basis: 100%; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.method { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--fs-md); }
-	.save { min-height: 22px; margin: 0 2px; font-size: var(--fs-md); color: var(--mute); }
+	.save { min-height: 22px; margin: 0 2px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.save.err { color: var(--destructive-ink); }
 	.appearance { display: grid; gap: 10px; }
 	.appearance h4, .appearance p { margin: 0; }
@@ -1099,10 +1099,10 @@
 	.pchips :global(.tl-chip[aria-disabled='true']) { opacity: .7; }
 	.prows { list-style: none; margin: 0; padding: 0; display: grid; }
 	.prows li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; }
-	.prows li + li { border-top: 1px solid var(--line); }
+	.prows li + li { border-top: 1px solid var(--border); }
 	.prows span { display: grid; min-width: 0; }
 	.prows b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
-	.prows small { font-size: var(--fs-sm); color: var(--mute); }
+	.prows small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.prows .gearrow { flex: 1; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0; border: 0; background: transparent; color: var(--foreground); text-align: left; font: inherit; }
 	.prows .gearrow :global(svg) { width: 18px; height: 18px; flex: none; color: var(--muted-foreground); }
 	.plates > .secondary { justify-self: start; }

@@ -85,11 +85,11 @@
 	}
 	.ss-thumb {
 		position: absolute; top: 6px; left: calc(var(--f) * (100% - 44px)); width: 44px; height: 44px; border-radius: 50%;
-		display: grid; place-items: center; background: var(--card); color: var(--ink); border: 2px solid var(--ink);
-		font: 800 var(--fs-xl) var(--disp, inherit); font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px var(--shadow-color);
+		display: grid; place-items: center; background: var(--card); color: var(--foreground); border: 2px solid var(--foreground);
+		font: 800 var(--fs-xl) var(--font-display, inherit); font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px var(--shadow-color);
 		pointer-events: none;
 	}
 	.unset .ss-thumb { border: 2px dashed var(--control-border); box-shadow: none; background: transparent; }
 	.ss-area:has(input:focus-visible) .ss-thumb { outline: 3px solid var(--ring); outline-offset: 2px; }
-	.ss-ends { display: flex; justify-content: space-between; padding: 0 4px; font-size: var(--fs-xs); color: var(--mute); }
+	.ss-ends { display: flex; justify-content: space-between; padding: 0 4px; font-size: var(--fs-xs); color: var(--muted-foreground); }
 </style>

@@ -50,11 +50,11 @@
 		grid-template-columns: minmax(0, 1fr) repeat(var(--vt-n), 64px);
 		align-items: center;
 		column-gap: 0;
-		border-bottom: 1px solid var(--line);
+		border-bottom: 1px solid var(--border);
 		text-align: left;
 	}
-	.vt-head { font-size: var(--fs-sm); font-weight: 600; color: var(--mute); padding: 6px 0; }
-	.vt-grp { min-height: 44px; font: 500 var(--fs-md) var(--font-sans); color: var(--ink); }
+	.vt-head { font-size: var(--fs-sm); font-weight: 600; color: var(--muted-foreground); padding: 6px 0; }
+	.vt-grp { min-height: 44px; font: 500 var(--fs-md) var(--font-sans); color: var(--foreground); }
 	/* Knopf in der Kopfzelle; ::after legt seine Tippfläche über die ganze Zeile */
 	.vt-tap { position: relative; }
 	.vt-btn {
@@ -63,10 +63,10 @@
 	}
 	.vt-btn::after { content: ''; position: absolute; inset: 0; }
 	.vt-btn:active { transform: none; }
-	.vt-tap:has(.vt-btn:active) { background: var(--soft); }
+	.vt-tap:has(.vt-btn:active) { background: var(--muted); }
 	.vt-name { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 	.vt-num { text-align: right; padding-right: 6px; }
-	.vt-sub { font-size: var(--fs-sm); color: var(--mute); min-height: 36px; }
+	.vt-sub { font-size: var(--fs-sm); color: var(--muted-foreground); min-height: 36px; }
 	.vt-sub .vt-name { padding-left: 24px; }
 	.vt-flat .vt-name { padding-left: 24px; }
 	.vt :global(.vt-chev) { width: 20px; height: 20px; flex: none; color: var(--info-ink); transition: transform 200ms var(--ease-out); }

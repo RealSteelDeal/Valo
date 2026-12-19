@@ -227,20 +227,20 @@
 	.eye :global(svg) { width: 20px; height: 20px; }
 	.perr { color: var(--destructive-ink); }
 	.rg input[aria-invalid='true'] { border: 2px solid var(--destructive); }
-	.box { display: grid; gap: 8px; padding: var(--card-pad); border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); background: var(--card); }
+	.box { display: grid; gap: 8px; padding: var(--card-pad); border: var(--card-border-width, 1px) solid var(--border); border-radius: var(--card-radius); background: var(--card); }
 	.box h2 { margin: 0; }
 	.facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--fs-base); line-height: 1.45; }
 	.lnk { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); font-weight: 600; font-size: var(--fs-base); }
 	.check { display: grid !important; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 44px; padding: 10px 0; font-weight: 400 !important; line-height: 1.5; cursor: pointer; }
 	.check input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--primary); }
-	.small { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--mute); }
+	.small { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }
 	.rgbar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
 		display: grid; gap: 6px; justify-items: center;
 		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: var(--background); border-top: 1px solid var(--line);
+		background: var(--background); border-top: 1px solid var(--border);
 	}
 	.rgbar .primary { width: 100%; max-width: 728px; }
-	.off { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); }
+	.off { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.off :global(svg) { width: 16px; height: 16px; flex: none; }
 </style>

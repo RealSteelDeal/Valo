@@ -157,7 +157,7 @@
 	.mstats :global(.mkpis) { margin-top: 14px; }
 	.mstats :global(.mmore) { margin-top: 12px; }
 	.rows { list-style: none; margin: 0; padding: 0; }
-	.rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--row-min-sub); border-top: 1px solid var(--line); }
+	.rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--row-min-sub); border-top: 1px solid var(--border); }
 	.rows li:first-child { border-top: 0; }
 	.rl { display: flex; flex-direction: column; font-size: var(--fs-base); }
 	.rl small { font-size: var(--fs-sm); color: var(--muted-foreground); }

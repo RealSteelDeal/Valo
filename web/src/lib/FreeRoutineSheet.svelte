@@ -60,11 +60,11 @@
 
 <style>
 	.nm { display: grid; gap: 4px; }
-	.nm span { font-size: var(--fs-md); color: var(--mute); }
+	.nm span { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.nm input { font-size: var(--fs-lg); min-height: var(--control-h); }
 	.pv { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 42vh; overflow-y: auto; }
-	.pv li { padding: 8px 10px; border-radius: var(--radius-control); background: var(--soft); font-size: var(--fs-base); }
-	.grp { display: inline-block; min-width: 20px; margin-right: 6px; font-weight: 700; color: var(--mute); }
+	.pv li { padding: 8px 10px; border-radius: var(--radius-control); background: var(--muted); font-size: var(--fs-base); }
+	.grp { display: inline-block; min-width: 20px; margin-right: 6px; font-weight: 700; color: var(--muted-foreground); }
 	.err { margin: 0; color: var(--destructive-ink); font-size: var(--fs-md); }
-	.mute { margin: 0; color: var(--mute); font-size: var(--fs-md); }
+	.mute { margin: 0; color: var(--muted-foreground); font-size: var(--fs-md); }
 </style>

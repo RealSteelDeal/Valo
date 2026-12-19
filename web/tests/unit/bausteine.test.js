@@ -215,7 +215,7 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 // Nachprüfung nach dem Release von R2
 test('shadcn-Karte: Rand wie .card statt des ring-Schattens, den --card-shadow sonst ersetzt', () => {
 	const rule = /\[data-slot='card'\] \{([^}]*)\}/.exec(app)[1];
-	assert.match(rule, /border: var\(--card-border-width\) solid var\(--line\)/);
+	assert.match(rule, /border: var\(--card-border-width\) solid var\(--border\)/);
 	assert.match(rule, /box-shadow: var\(--card-shadow\)/);
 	assert.match(tokens, /--card-border-width: 1px;/);
 	// Die Hervorhebungskarte steht danach und setzt ihren eigenen Rand

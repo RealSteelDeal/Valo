@@ -774,8 +774,8 @@
 	.ehead {
 		position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px;
 		margin: 0 calc(-1 * max(4vw, 16px)); padding: calc(8px + var(--veil-pad) + env(safe-area-inset-top)) max(4vw, 16px) 8px; margin-top: calc(-1 * env(safe-area-inset-top));
-		background: color-mix(in oklch, var(--bg) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-		border-bottom: 1px solid var(--line);
+		background: color-mix(in oklch, var(--background) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+		border-bottom: 1px solid var(--border);
 	}
 	.etitle { position: relative; flex: 1; min-width: 0; display: grid; }
 	/* Melden: Sprechblase am rechten Ende der Unterzeile – im Fluss neben „Mehr“ schnitte sie bei 360 px den Namen ab */
@@ -789,11 +789,11 @@
 	/* Titel-Schrift, aber nicht versal: Die Eingabe zeigt den Namen, wie er gespeichert wird, und typische Namen
 	   („Ganzkörper · Krafttag“) passen bei 360 px noch ganz ins Feld (versal wären sie abgeschnitten) (G);
 	   der Stift weicht dann (siehe .enamew), `typografie.spec.js` prüft es. */
-	.ename:focus { border-color: var(--line); background: var(--card); }
-	.etitle small { font-size: var(--fs-sm); color: var(--mute); padding-left: 0; }
+	.ename:focus { border-color: var(--border); background: var(--card); }
+	.etitle small { font-size: var(--fs-sm); color: var(--muted-foreground); padding-left: 0; }
 	.volbtn { width: fit-content; min-height: 44px; margin: 8px 0 0; padding: 8px 4px 8px 2px; gap: 6px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--foreground); font-size: var(--fs-md); font-weight: 500; line-height: 1.4; }
 	.vtx { min-width: 0; }
-	.volbtn :global(.vchev) { width: 18px; height: 18px; flex: none; color: var(--mute); }
+	.volbtn :global(.vchev) { width: 18px; height: 18px; flex: none; color: var(--muted-foreground); }
 	.vflags { display: flex; width: fit-content; min-height: 44px; margin: 2px 0 0; padding: 4px 2px; justify-content: flex-start; border: 0; background: transparent; text-align: left; }
 	.etools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 	.etools .volbtn { margin: 0; }
@@ -808,11 +808,11 @@
 		font: var(--heading-weight) var(--fs-3xl)/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
 	}
 	.enamew:focus-within .enamesz { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr); }
-	.enamew :global(.epen) { flex: none; width: 16px; height: 16px; color: var(--mute); pointer-events: none; }
+	.enamew :global(.epen) { flex: none; width: 16px; height: 16px; color: var(--muted-foreground); pointer-events: none; }
 	.enamew:focus-within :global(.epen) { display: none; }
 	.volsheet { display: grid; gap: 12px; }
 	.volsheet .mute { margin: 0; }
-	.emore { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--soft); border: 0; }
+	.emore { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--muted); border: 0; }
 	.emore :global(svg) { width: 22px; height: 22px; }
 	.banner { margin-top: 14px; display: grid; gap: 10px; border-color: var(--primary); }
 	.banner p { margin: 0; font-weight: 500; }
@@ -821,7 +821,7 @@
 	:global(.sortlist.blocks) { gap: 12px; margin-top: 14px; }
 	.addblock { width: 100%; min-height: 52px; margin-top: 12px; gap: 8px; border-style: dashed; background: transparent; font-size: var(--fs-lg); }
 	.addblock :global(svg) { width: 20px; height: 20px; }
-	.emptyr { margin: 18px 2px 12px; color: var(--mute); }
+	.emptyr { margin: 18px 2px 12px; color: var(--muted-foreground); }
 	.addfirst { width: 100%; gap: 8px; }
 	.addfirst :global(svg) { width: 20px; height: 20px; }
 	.delask p { margin: 0 0 12px; }
@@ -829,20 +829,20 @@
 	.tile { min-height: 88px; display: grid; justify-content: stretch; justify-items: start; align-content: center; gap: 2px; padding: 10px 12px; text-align: left; font-weight: 400; }
 	.tile :global(svg) { width: 20px; height: 20px; color: var(--icon); }
 	.tile b { font-size: var(--fs-lg); font-weight: 600; }
-	.tile small { font-size: var(--fs-sm); color: var(--mute); line-height: 1.3; }
+	.tile small { font-size: var(--fs-sm); color: var(--muted-foreground); line-height: 1.3; }
 	.ferr { color: var(--destructive-ink); font-size: var(--fs-sm); margin: 6px 2px 0; }
 	.ferr.top { margin-top: 6px; }
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
 		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
+		background: color-mix(in oklch, var(--background) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border);
 	}
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
 	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
-	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
+	.savebar button:disabled { background: var(--muted); color: var(--muted-foreground); opacity: 1; }
 	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	.okmsg { margin: 0; font-size: var(--fs-md); }
-	.offl { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); }
+	.offl { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.offl :global(svg) { width: 16px; height: 16px; }
 	.sheetform { display: grid; gap: 16px; }
 	.fld { display: grid; gap: 6px; }
@@ -850,7 +850,7 @@
 	.fld input { width: 100%; }
 	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
 	.switchrow b { display: block; font-size: var(--fs-lg); }
-	.switchrow small { display: block; font-size: var(--fs-sm); color: var(--mute); }
+	.switchrow small { display: block; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.acts { display: grid; gap: 6px; }
 	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: var(--fs-lg); }
 	.acts :global(svg) { width: 20px; height: 20px; }

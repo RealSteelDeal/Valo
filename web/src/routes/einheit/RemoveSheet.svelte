@@ -64,7 +64,7 @@
 	.modes, .tos { display: flex; flex-wrap: wrap; gap: 8px; }
 	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: var(--fs-lg); cursor: pointer; }
 	.tgl span { display: grid; min-width: 0; }
-	.tgl small { font-size: var(--fs-sm); color: var(--mute); }
+	.tgl small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.why { margin: 0; }
 	.err { margin: 0; color: var(--destructive-ink); font-size: var(--fs-md); }
 	p { margin: 0; }

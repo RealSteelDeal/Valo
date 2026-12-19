@@ -133,21 +133,21 @@
 	.ticon :global(svg) { width: 18px; height: 18px; }
 	.bname { flex: 1; min-width: 0; display: grid; line-height: 1.2; padding-left: 6px; }
 	.bname b { font-size: var(--fs-lg); font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-	.bname small { font-size: var(--fs-xs); color: var(--mute); }
-	.bsum { flex: none; max-width: 8.5em; text-align: right; line-height: 1.3; font-size: var(--fs-sm); color: var(--mute); }
-	.bmore { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--mute); }
+	.bname small { font-size: var(--fs-xs); color: var(--muted-foreground); }
+	.bsum { flex: none; max-width: 8.5em; text-align: right; line-height: 1.3; font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.bmore { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted-foreground); }
 	.bmore :global(svg) { width: 22px; height: 22px; }
 	.bmore[data-invalid] { color: var(--destructive-ink); }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	/* Bündig mit dem Blocknamen: Rand 10 + Icon 32 + Abstand 4 + 6; im Sortieren-Modus dazu der Griff (44 − 8 + 4) (Korrektur B2, B40) */
-	.bhint { margin: -4px 14px 8px 52px; font-size: var(--fs-sm); color: var(--mute); line-height: 1.4; }
+	.bhint { margin: -4px 14px 8px 52px; font-size: var(--fs-sm); color: var(--muted-foreground); line-height: 1.4; }
 	.bhint.sorting { margin-left: calc(52px + 44px - 8px + 4px); }
-	.crow { width: calc(100% - 16px); margin: 0 8px 8px; min-height: 52px; justify-content: space-between; gap: 8px; padding: 6px 10px 6px 14px; background: var(--soft); border: 0; font-weight: 500; text-align: left; }
+	.crow { width: calc(100% - 16px); margin: 0 8px 8px; min-height: 52px; justify-content: space-between; gap: 8px; padding: 6px 10px 6px 14px; background: var(--muted); border: 0; font-weight: 500; text-align: left; }
 	.crow span { min-width: 0; }
-	.crow :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.crow :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	.crow[data-invalid], .ibtn[data-invalid] { box-shadow: inset 0 0 0 2px var(--destructive); }
-	:global(.sortlist.items) { border-top: 1px solid var(--line); }
-	:global(.sortlist.items > li + li) { border-top: 1px solid var(--line); }
+	:global(.sortlist.items) { border-top: 1px solid var(--border); }
+	:global(.sortlist.items > li + li) { border-top: 1px solid var(--border); }
 	.irow { position: relative; display: flex; align-items: center; gap: 0; min-height: var(--row-min-sub); padding: 0 4px 0 8px; background: var(--card); border-radius: 0; }
 	/* Balken in der Gruppenfarbe wie der Buchstabe (S34; vorher alle --primary), ab E neutral */
 	.irow.gfirst::before, .irow.gmid::before, .irow.glast::before { content: ''; position: absolute; left: 0; width: 3px; background: var(--muted-foreground); }
@@ -156,7 +156,7 @@
 	.irow.glast::before { top: -1px; bottom: 14px; border-radius: 0 0 2px 2px; }
 	.ibtn { flex: 1; min-width: 0; min-height: var(--row-min-sub); justify-content: flex-start; gap: 10px; padding: 6px 8px 6px 4px; border: 0; border-radius: var(--radius-control); background: transparent; text-align: left; font-weight: 400; }
 	/* Supersatz-Buchstabe in der Gruppenfarbe wie in der Einheit (--group-a…d, Korrektur B11); ab E neutral */
-	.letter { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--muted); color: var(--foreground); font: 700 var(--fs-md) var(--disp); }
+	.letter { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--muted); color: var(--foreground); font: 700 var(--fs-md) var(--font-display); }
 	.letter[data-g='A'] { background: var(--group-a); color: var(--on-group-a); }
 	.letter[data-g='B'] { background: var(--group-b); color: var(--on-group-b); }
 	.letter[data-g='C'] { background: var(--group-c); color: var(--on-group-c); }
@@ -168,16 +168,16 @@
 	.irow[data-g='D']::before { background: var(--group-d); }
 	.itx { display: grid; min-width: 0; line-height: 1.25; }
 	.itx b { font-size: var(--fs-lg); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-	.itx small { font-size: var(--fs-sm); color: var(--mute); }
+	.itx small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	/* Markierung an der Übung: Farbe der Rolle über -ink (die Komponentenregel oben wäre sonst spezifischer) */
 	.itx small.iflag { font-weight: 600; }
 	.itx small.iflag.tl-flag--avoid { color: var(--destructive-ink); }
 	.itx small.iflag.tl-flag--ask { color: var(--info-ink); }
-	.empty { margin: 0; padding: 6px 16px 2px; font-size: var(--fs-md); color: var(--mute); border-top: 1px solid var(--line); }
+	.empty { margin: 0; padding: 6px 16px 2px; font-size: var(--fs-md); color: var(--muted-foreground); border-top: 1px solid var(--border); }
 	.addit { width: calc(100% - 16px); margin: 8px; min-height: 52px; gap: 8px; border-style: dashed; background: transparent; color: var(--primary-ink); }
 	.addit :global(svg) { width: 20px; height: 20px; }
 	@media (hover: hover) and (pointer: fine) {
-		.ibtn:hover, .crow:hover { background: var(--soft); }
+		.ibtn:hover, .crow:hover { background: var(--muted); }
 		.crow:hover { filter: brightness(0.97); }
 	}
 </style>

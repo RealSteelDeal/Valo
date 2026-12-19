@@ -43,6 +43,6 @@
 
 <style>
 	.box { display: grid; gap: 10px; }
-	.tl-skel--list .box { gap: 0; background: var(--card); border: var(--card-border-width) solid var(--line); border-radius: var(--card-radius); }
+	.tl-skel--list .box { gap: 0; background: var(--card); border: var(--card-border-width) solid var(--border); border-radius: var(--card-radius); }
 	.tl-skel--form .box { gap: 16px; }
 </style>

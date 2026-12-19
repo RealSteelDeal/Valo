@@ -57,8 +57,8 @@
 	.guide p { margin: 0; }
 	.guide ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
 	.guide ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 3px; }
-	.guide i { color: var(--mute); }
-	.warn { background: var(--soft); border-radius: var(--radius-control); padding: 8px 10px; }
-	.aside { display: block; margin-top: 3px; font-size: var(--fs-sm); color: var(--mute); }
+	.guide i { color: var(--muted-foreground); }
+	.warn { background: var(--muted); border-radius: var(--radius-control); padding: 8px 10px; }
+	.aside { display: block; margin-top: 3px; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	code { font-size: var(--fs-sm); overflow-wrap: anywhere; }
 </style>

@@ -108,6 +108,9 @@
 	.pill { display: grid; place-items: center; width: 52px; height: 28px; border-radius: var(--tab-pill-radius); transition: transform var(--dur-press) var(--ease-out); }
 	.tabbar:not(.measured) a[aria-current] .pill { background: var(--tab-pill-bg); }
 	a[aria-current] .pill { color: var(--tab-active-icon); }
+	/* Gleitet der Anzeiger, wechselt die Icon-Farbe erst, wenn er ankommt (Puls: helles Icon auf der Akzent-Pille wäre
+	   auf der Leiste kaum zu sehen) */
+	.ind.glide ~ a[aria-current] .pill { transition: transform var(--dur-press) var(--ease-out), color 0s linear calc(var(--dur-tab) * 0.6); }
 	a:active .pill { transform: scale(0.94); transition-duration: 60ms; }
 	/* Gleitender Anzeiger: Breite des Tabs, Lage über translateX; Balken (12 % Einzug) und Icon-Fläche wie am Tab */
 	.ind { position: absolute; top: 0; left: 0; height: 38px; z-index: 0; pointer-events: none; }

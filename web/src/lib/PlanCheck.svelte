@@ -63,12 +63,12 @@
 	.pc { margin-top: var(--section-gap); }
 	.pc :global(.pc-acc) { padding: 0; }
 	.pc :global(.pc-acc .dc-content) { display: grid; gap: 4px; padding: 0 14px 6px; }
-	.pc-vol { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row-min-sub); padding: 6px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; justify-content: space-between; }
-	.pc-vol :global(svg) { width: 20px; height: 20px; flex: none; color: var(--mute); }
+	.pc-vol { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row-min-sub); padding: 6px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; text-align: left; justify-content: space-between; }
+	.pc-vol :global(svg) { width: 20px; height: 20px; flex: none; color: var(--muted-foreground); }
 	.pc-vol b { font-size: var(--fs-base); }
 	.pc-lines { list-style: none; margin: 0 0 6px; padding: 0; display: grid; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
-	.pc-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; color: var(--mute); }
-	.pc-lines b { color: var(--ink); font-weight: 600; }
+	.pc-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; color: var(--muted-foreground); }
+	.pc-lines b { color: var(--foreground); font-weight: 600; }
 	.pc-ok { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 10px; font-size: var(--fs-base); line-height: 1.4; }
 	.pc-ok :global(svg) { width: 20px; height: 20px; flex: none; color: var(--success-ink); }
 	.pc-sheet { display: grid; gap: 10px; }

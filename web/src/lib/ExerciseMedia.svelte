@@ -205,23 +205,23 @@
 	.layer.still { transition: none; }
 	/* Ohne Bild so niedrig wie der Platzhalter, damit Ausführung und Hinweise im ersten Blick bleiben. */
 	.stage.off { height: auto; min-height: 96px; }
-	.off p { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); text-align: center; }
+	.off p { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: var(--fs-md); color: var(--muted-foreground); text-align: center; }
 	.off :global(svg) { width: 24px; height: 24px; }
 	.stage { cursor: pointer; }
 	.seq { display: flex; gap: 8px; align-items: stretch; }
 	.seq :global(.frames) { flex: 1 1 auto; min-width: 0; }
 	.seq :global(.playbtn) { flex: none; min-height: var(--touch); height: auto; padding: 0 12px; }
 	.devices { display: grid; gap: 4px; }
-	.devlabel { font-size: var(--fs-md); color: var(--mute); }
+	.devlabel { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
 	figcaption { display: grid; gap: 2px; }
 	figcaption p { margin: 0; }
-	.similar { font-size: var(--fs-md); color: var(--ink); }
-	.credit { font-size: var(--fs-sm); color: var(--mute); }
+	.similar { font-size: var(--fs-md); color: var(--foreground); }
+	.credit { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.credbody { display: grid; gap: 2px; padding-bottom: 4px; font-size: var(--fs-md); overflow-wrap: anywhere; }
 	.credbody a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; width: fit-content; font-weight: 600; color: var(--info-ink); }
 	.credbody a :global(svg) { width: 16px; height: 16px; flex: none; }
-	p.all { color: var(--mute); }
-	.empty { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 96px; background: var(--muted); color: var(--mute); border-radius: var(--radius-control); font-size: var(--fs-md); }
+	p.all { color: var(--muted-foreground); }
+	.empty { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 96px; background: var(--muted); color: var(--muted-foreground); border-radius: var(--radius-control); font-size: var(--fs-md); }
 	.empty :global(svg) { width: 28px; height: 28px; }
 </style>

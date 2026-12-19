@@ -36,8 +36,8 @@
 		border-left: var(--tip-edge) solid var(--info);
 	}
 	.tipline > :global(svg) { width: 16px; height: 16px; align-self: start; margin-top: 3px; color: var(--info-ink); }
-	p { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); overflow-wrap: anywhere; }
-	p b { color: var(--ink); font-weight: 600; }
+	p { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); overflow-wrap: anywhere; }
+	p b { color: var(--foreground); font-weight: 600; }
 	.compact { margin-top: 0; }
 	.compact p { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

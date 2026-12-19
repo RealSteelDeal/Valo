@@ -53,7 +53,7 @@
 	/* Gold-Schein nur beim Moment „Wochenziel“ (Deckkraft über playWeek), sonst unsichtbar */
 	.rglow { stroke: var(--record); stroke-width: 6; opacity: 0; }
 	.rcenter { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; color: var(--record-ink); line-height: 1; }
-	.rcenter.paused { color: var(--mute); }
+	.rcenter.paused { color: var(--muted-foreground); }
 	.rflame { display: inline-grid; place-items: center; border-radius: 50%; }
 	.rflame :global(svg) { width: 13px; height: 13px; }
 	.rcount { font-family: var(--num-font); font-weight: 800; font-size: var(--fs-xs); min-height: 10px; color: var(--foreground); }

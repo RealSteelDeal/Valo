@@ -147,7 +147,7 @@
 	.shbar {
 		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
 		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
-		background: var(--card); border-top: 1px solid var(--line);
+		background: var(--card); border-top: 1px solid var(--border);
 	}
 	.shbar .primary { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 	.shbar :global(svg) { width: 20px; height: 20px; }

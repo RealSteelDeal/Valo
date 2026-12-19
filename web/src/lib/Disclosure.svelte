@@ -107,7 +107,7 @@
 		min-height: var(--dc-min, 44px);
 		font-weight: 600;
 		font-size: var(--dc-size, inherit);
-		color: var(--ink);
+		color: var(--foreground);
 		cursor: pointer;
 		border-radius: var(--radius-control);
 		-webkit-user-select: none;
@@ -136,7 +136,7 @@
 	/* Akkordeon mit Teaser (N8): Zeile ≥ --acc-row-min als eigene Fläche; in .tl-acc ohne Rand, mit Trennlinie (unten) */
 	[data-variant='teaser'] {
 		background: var(--card);
-		border: var(--card-border-width) solid var(--line);
+		border: var(--card-border-width) solid var(--border);
 		border-radius: var(--card-radius);
 		box-shadow: var(--card-shadow);
 	}

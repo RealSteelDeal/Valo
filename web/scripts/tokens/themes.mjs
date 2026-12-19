@@ -335,8 +335,10 @@ const PULS = {
 	'--tabbar-border': '0 solid transparent',
 	'--tab-fg': 'var(--muted-foreground)',
 	'--tab-active-fg': 'var(--primary-ink)',
-	'--tab-active-icon': 'var(--primary-ink)',
-	'--tab-pill-bg': 'var(--primary-soft)',
+	// Pille als volle Akzentfläche (19. 12. 2026, WCAG 1.4.11): die Tönung --primary-soft hob sich mit 1,15 bzw. 1,28 : 1
+	// kaum von der Leiste ab; --primary steht ≥ 3 : 1 gegen Karte und Hintergrund, das Icon darauf ≥ 4,5 : 1
+	'--tab-active-icon': 'var(--primary-foreground)',
+	'--tab-pill-bg': 'var(--primary)',
 	'--tab-pill-radius': '999px',
 	'--tab-bar-h': '0px',
 	'--tab-label-font': '650 11px/1.1 var(--font-sans)',
@@ -483,7 +485,6 @@ export const COMMON = {
 	'--ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
 	'--ease-sheet': 'cubic-bezier(0.32, 0.72, 0, 1)',
 	'--dur-press': '160ms',
-	'--dur-fast': '150ms',
 	'--dur-base': '200ms',
 	// Bewegung (Konzept docs/konzepte/animationen.md, Schnitt M1): Seitenwechsel gleitet wie iOS (A1 c), Tab-Leiste
 	// gleitet (D7 b), Theme-Wechsel als Kreis (F1 c), Leuchten einmal (Prinzip 7). Kurven über cubic-bezier (ab iOS 15).
@@ -491,11 +492,8 @@ export const COMMON = {
 	'--dur-page': '300ms',
 	'--dur-tab': '280ms',
 	'--dur-draw': '260ms',
-	'--dur-celebrate': '700ms',
 	'--dur-glow': '900ms',
-	'--dur-theme': '550ms',
 	'--ease-in-out': 'cubic-bezier(0.77, 0, 0.175, 1)',
-	'--ease-spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
 	'--glow-spread': '3px',
 	'--glow-blur': '16px',
 	// Titelleiste der Tab-Seiten beim Scrollen (F2 b): Höhe ohne Safe Area; klebende Kopfzeilen (Auswertung) und

@@ -39,14 +39,14 @@
 </BottomSheet>
 
 <style>
-	:global(.ovsheet .budget) ul { margin: 0; padding-left: 18px; color: var(--mute); font-size: var(--fs-md); }
+	:global(.ovsheet .budget) ul { margin: 0; padding-left: 18px; color: var(--muted-foreground); font-size: var(--fs-md); }
 	.ovadd { display: flex; width: 100%; justify-content: center; align-items: center; gap: 6px; background: transparent; border-style: dashed; }
 	.ovadd :global(svg) { width: 18px; height: 18px; flex: none; }
 	.ovlist { list-style: none; margin: 0; padding: 0; display: grid; max-height: 58vh; overflow-y: auto; }
-	.ovlist li { border-bottom: 1px solid var(--line); }
+	.ovlist li { border-bottom: 1px solid var(--border); }
 	.ovrow { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 14px; text-align: left; padding: 8px 4px; min-height: 56px; background: transparent; border-color: transparent; border-radius: 0; }
-	.ovrow[aria-current='step'] { background: var(--soft); }
-	.ovrow .dot { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line); color: var(--primary-ink); }
+	.ovrow[aria-current='step'] { background: var(--muted); }
+	.ovrow .dot { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--border); color: var(--primary-ink); }
 	.ovrow .dot[data-st='done'] { background: var(--primary-soft); border-color: var(--primary); } /* getönt wie die Haken (N7) */
 	.ovrow .dot :global(svg) { width: 16px; height: 16px; }
 	.ovrow .dot[data-st='cur'] { border-color: var(--primary); }
@@ -55,8 +55,8 @@
 	.ovtxt { display: grid; min-width: 0; flex: 1; }
 	.ovtxt b { font-size: var(--fs-lg); font-weight: 400; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* Supersatz mit beiden Übungen (B5) */
 	.ovrow.open .ovtxt b { font-weight: 700; }
-	.ovtxt small { font-size: var(--fs-sm); color: var(--mute); font-weight: 400; }
-	.ovst { flex: none; font-size: var(--fs-base); color: var(--mute); font-variant-numeric: tabular-nums; }
+	.ovtxt small { font-size: var(--fs-sm); color: var(--muted-foreground); font-weight: 400; }
+	.ovst { flex: none; font-size: var(--fs-base); color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 	@media (prefers-reduced-motion: reduce) {
 		.ovrow:active { transform: none; }
 	}

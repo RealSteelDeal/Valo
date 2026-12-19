@@ -169,13 +169,13 @@
 	a :global(svg) { width: 16px; height: 16px; flex: none; }
 	.sources, .sources-list { list-style: none; margin: 0; padding: 4px 14px; display: grid; }
 	.sources li, .sources-list li { display: grid; gap: 2px; padding: 10px 0 2px; font-size: var(--fs-base); }
-	.sources li + li, .sources-list li + li { border-top: 1px solid var(--line); }
-	.muted { color: var(--mute); font-size: var(--fs-md); }
+	.sources li + li, .sources-list li + li { border-top: 1px solid var(--border); }
+	.muted { color: var(--muted-foreground); font-size: var(--fs-md); }
 	.entry { display: grid; gap: 6px; margin-bottom: 10px; scroll-margin-top: 16px; font-size: var(--fs-base); }
 	.entry:target { border-color: var(--ring); }
 	.entry h3 { margin: 0; font-size: var(--fs-xl); overflow-wrap: anywhere; }
 	.entry ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; }
-	.entry li { display: grid; gap: 0; padding-top: 6px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+	.entry li { display: grid; gap: 0; padding-top: 6px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
 	.gaps { margin: 6px 2px 0; }
 	.picts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; font-size: var(--fs-base); }
 	.picts li { display: flex; align-items: center; gap: 8px; min-width: 0; }

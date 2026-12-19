@@ -103,7 +103,7 @@
 	.cell { display: grid; gap: 4px; align-content: start; min-width: 0; }
 	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	.field { display: grid; gap: 6px; }
-	.lbl { font-size: var(--fs-xs); color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+	.lbl { font-size: var(--fs-xs); color: var(--muted-foreground); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 	p { margin: 0; font-size: var(--fs-md); }
 	.danger-text { color: var(--destructive-ink); justify-self: center; display: inline-flex; align-items: center; gap: 6px; }
 	.danger-text :global(svg) { width: 18px; height: 18px; }

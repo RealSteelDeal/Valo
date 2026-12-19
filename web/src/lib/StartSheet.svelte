@@ -72,7 +72,7 @@
 	.ss-live { display: flex; align-items: center; gap: 12px; padding: var(--card-pad); border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--card); }
 	.ss-resume { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; text-decoration: none; }
 	.ss-list { list-style: none; margin: 0; padding: 0; display: grid; }
-	.ss-list li + li { border-top: 1px solid var(--line); }
+	.ss-list li + li { border-top: 1px solid var(--border); }
 	.ss-row {
 		display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--row-min-sub); padding: 8px 2px;
 		border: 0; border-radius: 0; background: transparent; color: var(--foreground); text-align: left; font: inherit;

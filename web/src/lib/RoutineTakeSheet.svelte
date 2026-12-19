@@ -97,19 +97,19 @@
 <style>
 	.what { margin: 0; font-size: var(--fs-base); }
 	.pv { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 42vh; overflow-y: auto; }
-	.pb > b { font-size: var(--fs-md); color: var(--mute); }
+	.pb > b { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.pb ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
 	.pi { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--radius-control); font-size: var(--fs-base); }
-	.pi.chg { background: var(--soft); border-left: 3px solid var(--primary); }
+	.pi.chg { background: var(--muted); border-left: 3px solid var(--primary); }
 	.pb small { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--primary-ink); }
 	.pb small :global(svg) { width: 14px; height: 14px; flex: none; }
-	.grp { display: inline-block; min-width: 20px; margin-right: 6px; font-weight: 700; color: var(--mute); }
+	.grp { display: inline-block; min-width: 20px; margin-right: 6px; font-weight: 700; color: var(--muted-foreground); }
 	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 	.tgl span { display: grid; gap: 2px; }
-	.tgl small { font-size: var(--fs-sm); color: var(--mute); }
+	.tgl small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.nm { display: grid; gap: 4px; }
-	.nm span { font-size: var(--fs-md); color: var(--mute); }
+	.nm span { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.nm input { font-size: var(--fs-lg); min-height: var(--control-h); }
 	.err { margin: 0; color: var(--destructive-ink); font-size: var(--fs-md); }
-	.mute { margin: 0; color: var(--mute); font-size: var(--fs-md); }
+	.mute { margin: 0; color: var(--muted-foreground); font-size: var(--fs-md); }
 </style>

@@ -114,20 +114,20 @@
 </BottomSheet>
 
 <style>
-	.extabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 0 0 14px; padding: 4px; background: var(--soft); border-radius: var(--radius-control); }
+	.extabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 0 0 14px; padding: 4px; background: var(--muted); border-radius: var(--radius-control); }
 	.extabs button { border: 0; background: transparent; padding: 0; min-width: 0; font-size: var(--fs-md); }
-	.extabs button[aria-selected='true'] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--control-border), 0 1px 3px var(--shadow-color); }
+	.extabs button[aria-selected='true'] { background: var(--card); color: var(--foreground); font-weight: 700; box-shadow: inset 0 0 0 1px var(--control-border), 0 1px 3px var(--shadow-color); }
 	.sec { margin: 20px 0 8px; font-size: var(--fs-lg); }
 	.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--soft); border-radius: var(--radius-control); }
-	.hist small { color: var(--mute); font-size: var(--fs-sm); }
+	.hist li { display: grid; gap: 2px; padding: 8px 10px; background: var(--muted); border-radius: var(--radius-control); }
+	.hist small { color: var(--muted-foreground); font-size: var(--fs-sm); }
 	.notefield { display: grid; gap: 4px; margin-top: 16px; font-size: var(--fs-base); }
-	.review { margin: 0 0 10px; font-size: var(--fs-md); color: var(--mute); }
-	.mute { margin: 0; color: var(--mute); font-size: var(--fs-md); }
+	.review { margin: 0 0 10px; font-size: var(--fs-md); color: var(--muted-foreground); }
+	.mute { margin: 0; color: var(--muted-foreground); font-size: var(--fs-md); }
 	/* Tabellen und Kachel-Beschriftung der Reiter Verlauf und Bestwerte (ExerciseTrend, ExerciseRecords) einmal hier */
 	#ex-panel :global(.tablewrap) { overflow-x: auto; }
 	#ex-panel :global(table) { width: 100%; border-collapse: collapse; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
-	#ex-panel :global(th) { text-align: left; font-weight: 600; color: var(--mute); font-size: var(--fs-sm); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
-	#ex-panel :global(td) { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
-	#ex-panel :global(.k) { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--mute); }
+	#ex-panel :global(th) { text-align: left; font-weight: 600; color: var(--muted-foreground); font-size: var(--fs-sm); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--border); }
+	#ex-panel :global(td) { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--border); white-space: nowrap; }
+	#ex-panel :global(.k) { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted-foreground); }
 </style>

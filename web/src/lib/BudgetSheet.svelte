@@ -95,15 +95,15 @@
 
 <style>
 	p { margin: 0; }
-	.sub { font-size: var(--fs-base); color: var(--mute); }
+	.sub { font-size: var(--fs-base); color: var(--muted-foreground); }
 	.chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 	.chips :global(.tl-chip) { padding: 0 4px; font-variant-numeric: tabular-nums; }
-	.preview { display: grid; gap: 8px; padding: 12px; border-radius: var(--card-radius); background: var(--soft); font-size: var(--fs-base); }
+	.preview { display: grid; gap: 8px; padding: 12px; border-radius: var(--card-radius); background: var(--muted); font-size: var(--fs-base); }
 	.preview ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.preview li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; line-height: 1.35; overflow-wrap: anywhere; }
-	.preview li :global(svg) { width: 18px; height: 18px; margin-top: 1px; color: var(--mute); }
+	.preview li :global(svg) { width: 18px; height: 18px; margin-top: 1px; color: var(--muted-foreground); }
 	.preview :global(.prepwarn) { font-size: var(--fs-base); }
 	.limit { font-weight: 600; }
-	.foot { font-size: var(--fs-sm); color: var(--mute); }
+	.foot { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.go { min-height: var(--btn-height); font-size: var(--fs-xl); }
 </style>

@@ -97,7 +97,7 @@
 <style>
 	.consent-set { display: grid; gap: 8px; }
 	.row { display: grid; gap: 2px; margin: 0; }
-	.mute { color: var(--mute); margin: 0; font-size: var(--fs-md); }
+	.mute { color: var(--muted-foreground); margin: 0; font-size: var(--fs-md); }
 	.small { font-size: var(--fs-sm); }
 	.err { color: var(--destructive-ink); margin: 0; font-size: var(--fs-md); }
 	.go { justify-self: start; margin-left: -4px; display: inline-flex; align-items: center; gap: 4px; }

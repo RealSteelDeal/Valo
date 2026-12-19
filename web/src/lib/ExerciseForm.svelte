@@ -399,7 +399,7 @@
 	.mchips :global(.mchip) { max-width: 100%; min-height: 44px; height: auto; padding: 6px 12px; font-size: var(--fs-md); text-align: left; line-height: 1.25; }
 	:global(.warn) p { margin: 0; }
 	:global(.warn) p + p { margin-top: 6px; }
-	.help { font-size: var(--fs-sm); font-weight: 400; color: var(--mute); margin-top: -4px; }
+	.help { font-size: var(--fs-sm); font-weight: 400; color: var(--muted-foreground); margin-top: -4px; }
 	.tcards { display: grid; gap: 6px; }
 	.perr { color: var(--destructive-ink); font-size: var(--fs-sm); font-weight: 400; }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
@@ -409,16 +409,16 @@
 		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
 		display: grid; gap: 4px;
 		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
-		background: var(--card); border-top: 1px solid var(--line);
+		background: var(--card); border-top: 1px solid var(--border);
 	}
 	.acts .primary { width: 100%; min-height: var(--btn-height); font-size: var(--fs-xl); white-space: nowrap; }
 	.actline { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: var(--fs-md); }
 	.miss { color: var(--destructive-ink); font-weight: 600; }
 	.lblrow { display: flex; align-items: center; gap: 2px; }
 	.prog { display: flex; gap: 6px; }
-	.prog i { flex: 1; height: 4px; border-radius: var(--radius-control); background: var(--line); }
+	.prog i { flex: 1; height: 4px; border-radius: var(--radius-control); background: var(--border); }
 	.prog i.on { background: var(--primary); }
-	.stepno { margin: -6px 0 -10px; font-size: var(--fs-md); color: var(--mute); }
+	.stepno { margin: -6px 0 -10px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.q { margin: 0; font-size: var(--fs-xl); font-weight: 700; }
 	.groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 	.gtile { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 108px; padding: 8px 4px; border: 1px solid var(--control-border); border-radius: var(--card-radius); background: var(--card); font-size: var(--fs-md); font-weight: 600; text-align: center; line-height: 1.2; }

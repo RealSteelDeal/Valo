@@ -283,19 +283,19 @@
 	.sech span { font-weight: 600; letter-spacing: 0; }
 	section:first-of-type .sech { margin-top: var(--section-gap); }
 	.list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
-	.list li + li { border-top: 1px solid var(--line); }
+	.list li + li { border-top: 1px solid var(--border); }
 	.row { flex: 1; min-width: 0; width: 100%; min-height: 80px; justify-content: flex-start; gap: 12px; padding: 8px 12px 8px 8px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }
 	.orow { display: flex; align-items: center; padding-right: 6px; }
 	.txt { flex: 1; display: grid; gap: 2px; min-width: 0; line-height: 1.3; }
 	.txt b { font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
-	.txt small { font-size: var(--fs-md); color: var(--mute); }
-	.txt .used { color: var(--ink); }
-	.row :global(.chev) { width: 20px; height: 20px; color: var(--mute); flex: none; }
+	.txt small { font-size: var(--fs-md); color: var(--muted-foreground); }
+	.txt .used { color: var(--foreground); }
+	.row :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	.flag { display: flex; align-items: flex-start; gap: 4px; min-width: 0; font-weight: 600; }
 	.flag span { min-width: 0; overflow-wrap: anywhere; color: var(--info-ink); }
 	.flag :global(svg) { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--info-ink); }
 	.flag.avoid span, .flag.avoid :global(svg) { color: var(--destructive-ink); }
-	.ib { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--mute); }
+	.ib { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted-foreground); }
 	.ib :global(svg) { width: 20px; height: 20px; }
 	.del { color: var(--destructive-ink); }
 	.tiles { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -305,8 +305,8 @@
 	.tile-ic :global(svg) { width: 36px; height: 36px; }
 	.tile-txt { display: grid; align-content: start; gap: 2px; padding: 10px 12px 12px; }
 	.tile-txt b { font-size: var(--fs-lg); font-weight: 700; }
-	.tile-txt small { font-size: var(--fs-md); color: var(--mute); }
-	.credit { margin: 12px 0 0; font-size: var(--fs-sm); color: var(--mute); }
+	.tile-txt small { font-size: var(--fs-md); color: var(--muted-foreground); }
+	.credit { margin: 12px 0 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.fsheet { display: grid; }
 	.fsheet .tl-group-label:first-child { margin-top: 4px; }
 	.fchoices { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -314,12 +314,12 @@
 	.freset { justify-self: start; margin-top: 16px; }
 	:global(.tl-empty.none) { margin: 16px 0; }
 	@media (hover: hover) and (pointer: fine) {
-		.row:hover, .tile:hover { background: var(--soft); }
+		.row:hover, .tile:hover { background: var(--muted); }
 	}
 	@media (min-width: 1024px) {
 		.list { display: grid; grid-template-columns: 1fr 1fr; }
 		.list li + li { border-top: 0; }
-		.list li { border-bottom: 1px solid var(--line); }
-		.list li:nth-child(odd) { border-right: 1px solid var(--line); }
+		.list li { border-bottom: 1px solid var(--border); }
+		.list li:nth-child(odd) { border-right: 1px solid var(--border); }
 	}
 </style>

@@ -405,14 +405,14 @@
 	.easeacts { display: flex; gap: 8px; margin: 0 0 0 26px; }
 	.easebtn { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--info-ink); font-size: var(--fs-base); font-weight: 600; }
 	.head > :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
-	.offlbar { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--mute); }
+	.offlbar { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.offlbar :global(svg) { width: 16px; height: 16px; flex: none; }
 	.rc, .res, .emptyc { margin-top: 14px; }
 	/* Anzahl als eigene Zeile unter dem Titel: beim Umbruch stünde sonst „· 2 Vorschläge“ am Zeilenanfang. Der Trennpunkt
 	   bleibt nur für Screenreader („Ganzkörper · Krafttag · 2 Vorschläge“). */
 	.rch { display: flex; align-items: center; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; margin: 0 0 4px; overflow-wrap: break-word; }
-	.rch small { flex-basis: 100%; font: 400 var(--fs-md)/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--mute); }
-	.note { margin: 10px 2px 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); }
+	.rch small { flex-basis: 100%; font: 400 var(--fs-md)/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; color: var(--muted-foreground); }
+	.note { margin: 10px 2px 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); }
 	.rc .note { margin: 6px 0 0; }
 	.res ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.res li { display: grid; gap: 4px; font-size: var(--fs-base); line-height: 1.4; }
@@ -421,27 +421,27 @@
 	.retry { justify-self: start; min-height: 44px; margin-top: 4px; font-size: var(--fs-base); }
 	.emptyc { display: grid; gap: 10px; }
 	.big { margin: 0; font-size: var(--fs-xl); font-weight: 600; line-height: 1.35; }
-	.waitl { margin: 0; padding-left: 18px; font-size: var(--fs-base); line-height: 1.4; color: var(--mute); }
-	.offtxt { margin: 0; display: grid; gap: 2px; font-size: var(--fs-base); font-weight: 600; color: var(--mute); }
+	.waitl { margin: 0; padding-left: 18px; font-size: var(--fs-base); line-height: 1.4; color: var(--muted-foreground); }
+	.offtxt { margin: 0; display: grid; gap: 2px; font-size: var(--fs-base); font-weight: 600; color: var(--muted-foreground); }
 	.offtxt small { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); font-weight: 400; }
 	.offtxt :global(svg) { width: 16px; height: 16px; flex: none; }
 	.hold { margin: 10px 2px 0; }
 	.soll { margin-top: 14px; display: grid; gap: 4px; }
 	.sollh { margin: 0; display: flex; align-items: center; gap: 8px; font-size: var(--fs-lg); }
 	.sollh :global(svg) { width: 18px; height: 18px; flex: none; color: var(--info-ink); }
-	.solltx { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); }
+	.solltx { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); }
 	/* Leichte Aktion als Textknopf in --primary-ink (N6, Korrektur B12); --info-ink nur in Hinweisen und Tipps */
 	.tb { justify-self: start; padding: 0; text-align: left; }
-	.lvl2 { margin-top: 20px; display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; }
-	.l2tx { margin: 4px 0 8px; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); }
+	.lvl2 { margin-top: 20px; display: grid; gap: 4px; border-top: 1px solid var(--border); padding-top: 6px; }
+	.l2tx { margin: 4px 0 8px; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); }
 	.l2list { margin: 4px 0 8px; padding-left: 18px; font-size: var(--fs-md); line-height: 1.4; display: grid; gap: 4px; }
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
 		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
+		background: color-mix(in oklch, var(--background) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border);
 	}
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
 	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
-	.savebar button:disabled { background: var(--soft); color: var(--mute); opacity: 1; }
+	.savebar button:disabled { background: var(--muted); color: var(--muted-foreground); opacity: 1; }
 	.pickhint { margin: 0; text-align: center; font-size: var(--fs-md); color: var(--muted-foreground); }
 </style>

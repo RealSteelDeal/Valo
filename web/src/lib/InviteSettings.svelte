@@ -135,5 +135,5 @@
 	.rows .t { font-weight: 600; font-size: var(--fs-base); overflow-wrap: anywhere; }
 	.rows .s { font-size: var(--fs-sm); overflow-wrap: anywhere; }
 	.rows button { justify-self: start; }
-	.rows li[data-state='expired'] .t { color: var(--mute); }
+	.rows li[data-state='expired'] .t { color: var(--muted-foreground); }
 </style>

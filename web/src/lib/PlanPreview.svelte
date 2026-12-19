@@ -204,33 +204,33 @@
 	.pp-why { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(44px, auto); column-gap: 4px; align-items: center; font-size: var(--fs-base); line-height: 1.4; overflow-wrap: anywhere; }
 	.pp-ease { display: grid; justify-items: start; }
 	.pp-not { padding: 0 2px; }
-	.pp-warn { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--soft); }
+	.pp-warn { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--muted); }
 	.pp-warn :global(svg) { width: 20px; height: 20px; color: var(--info-ink); }
 	.pp-warn ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: var(--fs-md); line-height: 1.4; overflow-wrap: anywhere; }
 	.pp-sec { display: grid; gap: var(--section-head-gap); }
 	.pp-sec h2 { margin: 0; }
-	.pp-weeklist { list-style: none; margin: 0; padding: 0 var(--card-pad); display: grid; border: var(--card-border-width, 1px) solid var(--line); border-radius: var(--card-radius); background: var(--card); }
-	.pp-weeklist li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--fs-base); overflow-wrap: anywhere; }
+	.pp-weeklist { list-style: none; margin: 0; padding: 0 var(--card-pad); display: grid; border: var(--card-border-width, 1px) solid var(--border); border-radius: var(--card-radius); background: var(--card); }
+	.pp-weeklist li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--border); font-size: var(--fs-base); overflow-wrap: anywhere; }
 	.pp-weeklist li:first-child { border-top: 0; }
-	.pp-weeklist b { color: var(--mute); }
-	.pp-weeklist small { font-size: var(--fs-sm); color: var(--mute); font-variant-numeric: tabular-nums; }
-	.pp-weeklist .rest span { color: var(--mute); }
+	.pp-weeklist b { color: var(--muted-foreground); }
+	.pp-weeklist small { font-size: var(--fs-sm); color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+	.pp-weeklist .rest span { color: var(--muted-foreground); }
 	.pp-weeklist .restline { grid-template-columns: minmax(0, 1fr); }
 	.pp-weeklist .replaced span { font-weight: 600; }
 	.pp-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min-sub); cursor: pointer; }
 	.pp-switch b { display: block; font-size: var(--fs-lg); }
-	.pp-switch small { display: block; font-size: var(--fs-sm); color: var(--mute); line-height: 1.4; }
+	.pp-switch small { display: block; font-size: var(--fs-sm); color: var(--muted-foreground); line-height: 1.4; }
 	.pp-blocks { list-style: none; margin: 0; padding: 0; display: grid; }
-	.pp-btx { padding: 6px 0; font-size: var(--fs-md); color: var(--mute); overflow-wrap: anywhere; }
+	.pp-btx { padding: 6px 0; font-size: var(--fs-md); color: var(--muted-foreground); overflow-wrap: anywhere; }
 	.pp-bname { padding: 6px 0 2px; font-size: var(--fs-md); font-weight: 600; }
-	.pp-item { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(44px, auto); column-gap: 4px; align-items: center; min-height: 44px; border-top: 1px solid var(--line); font-size: var(--fs-base); }
-	.pp-grp { font-weight: 600; color: var(--mute); }
+	.pp-item { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(44px, auto); column-gap: 4px; align-items: center; min-height: 44px; border-top: 1px solid var(--border); font-size: var(--fs-base); }
+	.pp-grp { font-weight: 600; color: var(--muted-foreground); }
 	.pp-itx { overflow-wrap: anywhere; padding: 4px 0; }
 	.pp :global(.pp-i) { margin: 0; justify-self: end; }
 	.pp-more { display: grid; gap: 4px; }
-	.pp-notes { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); overflow-wrap: anywhere; }
+	.pp-notes { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); overflow-wrap: anywhere; }
 	.pp-notes small { font-size: var(--fs-sm); }
-	.pp-text { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--mute); }
+	.pp-text { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); }
 	.pp-lines { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-md); line-height: 1.4; overflow-wrap: anywhere; }
-	.pp-lines .info { color: var(--mute); }
+	.pp-lines .info { color: var(--muted-foreground); }
 </style>

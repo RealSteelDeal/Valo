@@ -654,7 +654,7 @@
 	.wide { width: 100%; gap: 8px; }
 	.wide :global(svg), .racts :global(svg) { width: 18px; height: 18px; }
 	.add { border-style: dashed; background: transparent; min-height: 52px; }
-	.rest { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-control); min-width: 0; }
+	.rest { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-control); min-width: 0; }
 	.rest b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 	.legacy { border-style: dashed; border-width: 2px; }
 	.badge { justify-self: start; padding: 1px 8px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 600; }
@@ -665,7 +665,7 @@
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.two button { padding: 0 8px; }
 	.txtacts { display: grid; gap: 2px; justify-items: start; }
-	.offrow { color: var(--mute); }
+	.offrow { color: var(--muted-foreground); }
 	.offtxt { display: flex; align-items: center; gap: 6px; }
 	.offtxt :global(svg) { width: 16px; height: 16px; flex: none; }
 	.textbtn { border: 0; background: transparent; padding: 0 4px; font-size: var(--fs-lg); }
@@ -676,13 +676,13 @@
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
 		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
+		background: color-mix(in oklch, var(--background) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border);
 	}
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
 	.sbacts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
 	.sbhint { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	.savebar button { min-height: var(--control-h-lg); }
 	.okmsg { margin: 0; font-size: var(--fs-md); min-height: var(--control-h-lg); display: flex; align-items: center; }
-	.offl { display: flex; align-items: center; gap: 6px; color: var(--mute); }
+	.offl { display: flex; align-items: center; gap: 6px; color: var(--muted-foreground); }
 	.offl :global(svg) { width: 16px; height: 16px; flex: none; }
 </style>

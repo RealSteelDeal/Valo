@@ -892,19 +892,19 @@
 	/* Klebt unter der Titelleiste (F2 b, --mini-bar-h), sonst verdeckte die Leiste die Reiter */
 	.tabs {
 		position: sticky; top: calc(env(safe-area-inset-top) + var(--veil-pad) + var(--mini-bar-h)); z-index: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
-		margin: 16px 0 4px; padding: 4px; background: var(--soft); border-radius: var(--radius-control);
+		margin: 16px 0 4px; padding: 4px; background: var(--muted); border-radius: var(--radius-control);
 	}
 	/* fünf Segmente (seit „Ausdauer“): Schrift folgt der Breite, damit „Überblick“ und „Einheiten“ bei 360 px passen */
 	.tabs button { border: 0; background: transparent; padding: 0; font-size: clamp(12px, 3.4vw, 14px); min-width: 0; }
 	/* Gewähltes Segment auch im dunklen Theme erkennbar (UX-Prüfung V31): Rand wie das neutrale Segment, kräftigere Schrift */
-	.tabs button[aria-selected='true'] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--control-border), 0 1px 3px var(--shadow-color); }
+	.tabs button[aria-selected='true'] { background: var(--card); color: var(--foreground); font-weight: 700; box-shadow: inset 0 0 0 1px var(--control-border), 0 1px 3px var(--shadow-color); }
 	.status { margin: 10px 0 0; }
 	:global(.sec-tip) { margin-top: 12px; }
 	.pend-note::before, tr.pending td:first-child::after { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }
 	.pend-note::before { margin-right: 6px; }
-	tr.pending td:first-child::after { margin-left: 5px; color: var(--mute); }
+	tr.pending td:first-child::after { margin-left: 5px; color: var(--muted-foreground); }
 	section { margin-top: var(--section-gap); }
-	h2 .sub, h3 .sub { font: 500 var(--fs-md) var(--font-sans); color: var(--mute); }
+	h2 .sub, h3 .sub { font: 500 var(--fs-md) var(--font-sans); color: var(--muted-foreground); }
 	/* Kopf der Woche (V17 b): Satz, Kennzahlenzeile, Zeile mit dem WHO-Richtwert */
 	.sentence { margin: 6px 0 12px; font-size: var(--fs-xl); font-weight: 600; line-height: 1.35; color: var(--foreground); }
 	.wmore { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground);  display: flex; align-items: center; gap: 4px; }
@@ -980,10 +980,10 @@
 	.volsub { margin: 0 0 8px; }
 	.goalline { margin: 12px 0 0; }
 	.ctl :global(.crole) { margin-top: 8px; }
-	.focusnote { margin: 8px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--mute); }
+	.focusnote { margin: 8px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }
 	h3 { font-size: var(--fs-xl); margin: 0 0 10px; }
 	.now h2 { font-size: var(--card-title-size); }
-	.k { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--mute); }
+	.k { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--muted-foreground); }
 	.k :global(svg) { width: 14px; height: 14px; flex: none; }
 	:global(.vempty), :global(.vskel) { margin-top: 16px; }
 	.small { font-size: var(--fs-sm); margin: 8px 0 0; }
@@ -1005,14 +1005,14 @@
 	.ctrend { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--foreground); }
 	.ctrend :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
 	.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
-	.facts div { background: var(--soft); border: 0; border-radius: var(--radius-control); padding: 8px 10px; display: grid; }
+	.facts div { background: var(--muted); border: 0; border-radius: var(--radius-control); padding: 8px 10px; display: grid; }
 	.facts b { font-size: var(--fs-xl); }
 	main :global(details.disclosure) { margin-top: 16px; }
 	.more > :global(details.disclosure) { margin-top: 0; }
 	.tablewrap { overflow-x: auto; }
 	table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
-	th { text-align: left; font-weight: 600; color: var(--mute); font-size: var(--fs-sm); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
-	td { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+	th { text-align: left; font-weight: 600; color: var(--muted-foreground); font-size: var(--fs-sm); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--border); }
+	td { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--border); white-space: nowrap; }
 	td.nm { white-space: normal; overflow-wrap: anywhere; }
 	/* sieben Spalten: bei 360 px reicht der Platz nur mit schmalerem Abstand */
 	table.weeks th, table.weeks td { padding-right: 4px; }
@@ -1020,13 +1020,13 @@
 	:global(details.wdet) .tablewrap { margin: 0 -14px; padding: 0 8px; }
 	:global(details.wdet) table.weeks td { font-size: var(--fs-sm); }
 	:global(details.wdet) table.weeks th { font-size: var(--fs-xs); }
-	.outs { display: block; font-size: var(--fs-xs); line-height: 1.2; color: var(--mute); white-space: normal; }
+	.outs { display: block; font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); white-space: normal; }
 	.reps :global(.cup) { width: 18px; height: 18px; flex: none; color: var(--record-ink); }
 	.exlist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
-	.exrow { width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'n c' 's c'; align-items: center; gap: 2px 8px; min-height: var(--row-min-sub); padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; color: var(--ink); }
+	.exrow { width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'n c' 's c'; align-items: center; gap: 2px 8px; min-height: var(--row-min-sub); padding: 8px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; text-align: left; color: var(--foreground); }
 	.exn { grid-area: n; font-size: var(--fs-lg); font-weight: 600; }
-	.exrow small { grid-area: s; font-size: var(--fs-md); color: var(--mute); }
-	.exrow :global(svg) { grid-area: c; width: 18px; height: 18px; color: var(--mute); }
+	.exrow small { grid-area: s; font-size: var(--fs-md); color: var(--muted-foreground); }
+	.exrow :global(svg) { grid-area: c; width: 18px; height: 18px; color: var(--muted-foreground); }
 	.exportlink { margin: 24px 0 0; font-size: var(--fs-md); }
 	.exportlink a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); }
 </style>

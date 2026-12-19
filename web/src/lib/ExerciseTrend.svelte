@@ -88,7 +88,7 @@
 	.sthelp { display: flex; align-items: center; gap: 4px; }
 	.sthelp h3 { margin: 0; }
 	.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
-	.facts div { background: var(--soft); border-radius: var(--radius-control); padding: 8px 10px; display: grid; }
+	.facts div { background: var(--muted); border-radius: var(--radius-control); padding: 8px 10px; display: grid; }
 	.facts b { font-size: var(--fs-xl); }
 	.trend + :global(details.disclosure) { margin-top: 16px; }
 	tr.pending td:first-child::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }

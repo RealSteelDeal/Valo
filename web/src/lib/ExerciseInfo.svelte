@@ -96,14 +96,14 @@
 <style>
 	.swap { margin-top: 8px; width: 100%; }
 	section { margin-top: 16px; }
-	.meta { margin: 2px 0 0; font-size: var(--fs-md); color: var(--mute); }
+	.meta { margin: 2px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.body > section:first-child { margin-top: 4px; }
-	h3 { font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 6px; }
+	h3 { font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); margin: 0 0 6px; }
 	p { margin: 0; }
 	.gear { font-weight: 600; }
 	.gear + p { margin-top: 4px; }
 	ol, ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
-	.shoulder { background: var(--soft); border-left: 4px solid var(--primary); border-radius: var(--radius-control); padding: 10px 12px; }
-	.shoulder h3 { color: var(--ink); }
-	.note { margin-top: 18px; font-size: var(--fs-sm); color: var(--mute); }
+	.shoulder { background: var(--muted); border-left: 4px solid var(--primary); border-radius: var(--radius-control); padding: 10px 12px; }
+	.shoulder h3 { color: var(--foreground); }
+	.note { margin-top: 18px; font-size: var(--fs-sm); color: var(--muted-foreground); }
 </style>

@@ -295,7 +295,8 @@ export function colorTokens(t, m, choice) {
 	const dir = md.dark ? 1 : -1;
 	(md.dark ? COUNTDOWN.dark : COUNTDOWN.light).forEach((c, i) => {
 		tok[`--count-${i + 1}`] = f(toGamut(c));
-		tok[`--count-${i + 1}-ink`] = f(fitAgainst(toGamut(c), [md.card, md.bg], 4.5, dir));
+		// Zahl in Stufenfarbe erst ab Stufe 2 (Stufe 1 zeigt die Zahl in --foreground)
+		if (i > 0) tok[`--count-${i + 1}-ink`] = f(fitAgainst(toGamut(c), [md.card, md.bg], 4.5, dir));
 		tok[`--count-${i + 1}-bright`] = f(toGamut(COUNTDOWN.dark[i]));
 		tok[`--count-${i + 1}-on`] = f(onColor(toGamut(c), md.onPreferred));
 	});
