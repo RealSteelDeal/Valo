@@ -4,6 +4,8 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 19. 12. 2026
 
+- **Landkarte der App:** Neues Werkzeug `npm run atlas` (nicht Teil der E2E-Tests) fotografiert jede Seite, jedes Sheet, Menü, Popup und jeden Zustand hell und dunkel am iPhone 12. Damit ist das Designsystem „Valo“ auf den Stand vom 19. 12. gebracht: Tokens neu, 32 Bausteine (16 neu), Abschnitt „Landkarte“ mit 633 Ansichten in vier Bereichen, 494 davon mit Bild. Am App-Code ändert sich nichts.
+
 - **Ruhigeres Signal in der Einheit (Lukas, Variante A):** Die orange Box „Zeit um · weiter mit …“ über dem Timer-Ring entfällt; „Geschafft“ steht im Ring, was als Nächstes kommt, im Panel („Gleich: …“). Ist eine Pause vorbei oder alles erledigt, wird nur noch das Panel orange, nicht mehr der ganze Hintergrund (Revision von M-02/B1 vom 15. 12.).
 
 - **Einheit öffnet auch mit altem App-Stand:** Lief eine Einheit und wartete ein Update, lud „Heute machen“ bzw. „Einheit fortsetzen“ die Einheit-Seite aus dem alten Stand, den es am Server nicht mehr gab; die App blieb auf Start stehen, bis man sie neu öffnete. Jetzt wird der Wechsel auch mit laufender Einheit ein vollständiger Seitenaufruf mit dem neuen Stand, und scheitert das Nachladen eines Programmteils trotzdem, lädt die App das Ziel selbst neu (höchstens einmal je Minute). Nachgezogen zur Überzeit: Der Hinweis unter dem Timer sagt jetzt „Die Zeit zählt weiter, bis du pausierst oder abhakst.“ (vorher „… oder weitergehst“, das stimmt seit dem Weiterlaufen nicht mehr).
