@@ -195,12 +195,13 @@ test('Timer-Karte: Gerät als Titel mit „Gerät ändern“, Dauer erst nach Ti
 test('Abschluss (N19): Kennzahlenzeile, Anstrengung vor Schulter, Teile und Notiz als Akkordeon, feste Leiste', () => {
 	const fin = page.slice(page.indexOf('<section class="card fin"'), page.indexOf('<div class="finbar"') + 400);
 	assert.match(fin, /<p class="kpis">/);
-	assert.ok(fin.indexOf('class="rpegrid"') < fin.indexOf('<ShoulderField'), 'Anstrengung zuerst');
-	assert.match(fin, /Anstrengung <b>\{`\$\{s\.fin\.rpe\}\/10 · \$\{rpeLabel/);
+	assert.ok(fin.indexOf('<EffortField') < fin.indexOf('<ShoulderField'), 'Anstrengung zuerst');
+	assert.match(fin, /<EffortField bind:value=\{s\.fin\.rpe\} suggested=\{Math\.max\(0, s\.fin\.rpeSug \|\| 0\)\} onchange=\{effortChanged\}/); // Regler mit Vorschlag (19. 12. 2026)
+	assert.match(fin, /\{#if asksShoulder\(coachV\) \|\| s\.fin\.shoulder != null\}<ShoulderField/); // nur mit Schulter im Profil
 	assert.match(fin, /\.\.\.\(p\.device \|\| !\(partMinutes\(id\) > 0\) \? \[\] : \[\{ text: 'Gerät wählen', tone: 'info' \}\]\)/); // nicht gemacht: keine Aufforderung (UX-Prüfung E21)
 	// Überzeit: Rückfrage „20 statt 15 min?“ als Markierung, bis sie beantwortet ist
 	assert.match(fin, /oq && !s\.fin\.overOk\?\.\[id\] \? \[\{ text: `\$\{oq\.ran\} statt \$\{oq\.plan\}\\u00a0min\?`, tone: 'info' \}\]/);
-	assert.match(fin, /variant="teaser" title="Notiz"/);
+	assert.match(fin, /variant="teaser" title=\{takeEdits\.length \|\| \(freeBlocks && !freeSaved\) \? 'Notiz und mehr' : 'Notiz'\}/);
 	assert.match(fin, /<button class="secondary" onclick=\{resumeTraining\} aria-label="Zurück zur Einheit">Zurück<\/button>/);
 	assert.match(fin, /<button class="primary save"/);
 	assert.equal(fin.match(/class="primary/g).length, 1, 'genau eine Hauptaktion');

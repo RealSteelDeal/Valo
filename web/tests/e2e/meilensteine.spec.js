@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetSessions, startRoutine, endTraining } from '../helpers/mock-api.js';
+import { mockApi, login, presetSessions, startRoutine, endTraining, setShoulder } from '../helpers/mock-api.js';
 import { mondayIn, addDays, dateIn } from '../helpers/clock.js';
 
 // Meilensteine (Erfolge EF-2 = Paket 3 P3-5, docs/konzepte/erfolge.md C1, auswertung-p3.md 3.7; Bewegung C3 d aus
@@ -29,7 +29,7 @@ const successes = (page) => page.evaluate(() => (window.__tlHaptics || []).filte
 async function finish(page, { shoulder } = {}) {
 	await startRoutine(page);
 	await endTraining(page);
-	if (shoulder != null) await page.locator('.shoulder').getByRole('radio', { name: String(shoulder), exact: true }).click();
+	if (shoulder != null) await setShoulder(page, shoulder);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await page.locator('main.done h1').waitFor();
 }

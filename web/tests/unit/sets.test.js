@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SET_TYPES, isWork, isWarmup, isDrop, countsAsSet, countsToVolume, normalizeSet, rirToRpe, rpeToRir, rirLabel, effortText, RIR_OPTIONS } from '../../src/lib/sets.js';
+import { SET_TYPES, isWork, isWarmup, isDrop, countsAsSet, countsToVolume, normalizeSet, rirToRpe, rpeToRir, rirLabel, effortText, RIR_OPTIONS, effortSuggestion } from '../../src/lib/sets.js';
 
 test('Satztypen: fehlender Typ ist Arbeitssatz; Volumen ohne Aufw채rms채tze', () => {
 	assert.deepEqual(SET_TYPES, ['', 'warmup', 'drop']);
@@ -44,4 +44,12 @@ test('normalizeSet: unbekannter Typ, Aufw채rmsatz ohne Versagen und RIR, rpe au�
 	assert.deepEqual(normalizeSet({ type: 'drop', failure: 1, rpe: 12 }), { type: 'drop', failure: true, rpe: 0 });
 	assert.deepEqual(normalizeSet({ rpe: 'x' }), { type: '', failure: false, rpe: 0 });
 	assert.deepEqual(normalizeSet({}), { type: '', failure: false, rpe: 0 });
+});
+
+test('effortSuggestion: Mittel der Reserve-Angaben ab zwei Arbeitss채tzen, Versagen = 10, Aufw채rmen z채hlt nicht', () => {
+	assert.equal(effortSuggestion({}), 0);
+	assert.equal(effortSuggestion({ a: [{ rpe: 8 }] }), 0);
+	assert.equal(effortSuggestion({ a: [{ rpe: 7 }, { rpe: 0 }], b: [{ rpe: 8 }] }), 8);
+	assert.equal(effortSuggestion({ a: [{ rpe: 6 }, { failure: true, rpe: 10 }] }), 8);
+	assert.equal(effortSuggestion({ a: [{ type: 'warmup', rpe: 0 }, { type: 'drop', rpe: 10 }, { rpe: 7 }, { rpe: 7 }] }), 7);
 });

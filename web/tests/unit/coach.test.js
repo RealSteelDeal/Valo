@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
+	asksShoulder,
 	validCoach, coach, hasCoach, restrictionsDecided, restrictionsOf, hasSavedArea, avoidTags, askTags, exerciseFlags, ageOf, defaultKraftDays,
 	coachSummary, saveCoach, clearCoach, setEase, easeState, clearRestrictions, setRestrictions, restrictionsState, restoreRestrictions, legacyOpen, showLegacyCard, toCoachForm, fromCoachForm, validateCoachForm, coachTeasers, changedQuestions,
 	LEGACY_AVOID, LEGACY_SHOULDER, LEGACY_BEFORE, STRESS_TAGS, AREAS, isLegacyAccount, legacyAccount, parsePbDate
@@ -429,4 +430,12 @@ test('changedQuestions: markiert nur die Fragen, deren Antwort sich gegenüber d
 	assert.deepEqual(changedQuestions(form, base), ['time', 'goal', 'pref']);
 	form.kraft = 2; // zurückgesetzt: nicht mehr geändert
 	assert.deepEqual(changedQuestions(form, base), ['goal', 'pref']);
+});
+
+test('asksShoulder: Schulter-Abfrage nur mit Schulter-Einschränkung (auch Rückfall des offenen Vorschlags)', () => {
+	assert.equal(asksShoulder({ v: 1, restrictions: [] }, false), false);
+	assert.equal(asksShoulder({ v: 1, restrictions: [{ area: 'knie', avoid: [], ask: [] }] }, false), false);
+	assert.equal(asksShoulder({ v: 1, restrictions: [{ area: 'schulter', avoid: [], ask: [] }] }, false), true);
+	assert.equal(asksShoulder({}, true), true); // Bestandskonto ohne Entscheidung: Rückfall Schulter
+	assert.equal(asksShoulder({}, false), false);
 });

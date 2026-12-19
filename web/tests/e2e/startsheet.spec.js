@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, saveSession, startRoutine, openNoteMore } from '../helpers/mock-api.js';
 
 // L-S08 (Paket C3): Sheet „Einheit starten“ auf Start mit Routinen und „Ohne Routine starten“; läuft schon eine
 // Einheit, oben „Läuft: …“ mit „Fortsetzen“ und alle Zeilen gesperrt (M-11).
@@ -114,7 +114,8 @@ test('Freie Einheit: „Als Routine speichern“ im Abschluss legt eine Kraft-Ro
 	await it.locator('.set.next').first().click();
 	await it.locator('.set.next').first().click();
 	await endTraining(page);
-
+	await expect(page.locator('.fin details.notepart summary')).toContainText('Als Routine speichern');
+	await openNoteMore(page);
 	const line = page.getByTestId('als-routine');
 	await expect(line).toBeVisible();
 	await line.getByRole('button', { name: 'Als Routine speichern' }).click();

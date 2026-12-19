@@ -1041,7 +1041,7 @@ Kartenkopf mit Buchstabe, Name, Planzeile („dann direkt …“ bzw. „danach 
 *Ersetzt:* CLAUDE.md „Einheit“ (RIR-Zeile unter dem Raster, Knöpfe „Aufwärmsätze“/„Drop-Satz“, Hilfe-Knopf auf der Karte); design.md 11.7 (Stepper 44 × 56); E8 (Scrollen zur Partnerkarte, Drop-Schalter in `DEVICE_KEYS`); Paket 2 (Ort der Reserve-Frage, siehe Zusatzfrage).
 
 **N19 Abschluss: zwei Fragen, feste Leiste (G)** – gilt bei V16 b
-Kopf mit Kennzahlenzeile (Dauer · Sätze x/y · Zone 2). Auf Ebene 1 nur Anstrengung (Raster 5 × 2, darunter „Anstrengung 7/10 · <Ankertext>“) und „Schulter (0 = keine, 10 = stark)“ mit i. Cardio-Teile und Notiz als Akkordeon mit Teaser „<Aktivität> · <min>“, ohne Aktivität Markierung „Gerät wählen“. Fest unten „Zurück“ und „Einheit speichern“.
+Kopf mit Kennzahlenzeile (Dauer · Sätze x/y · Zone 2). Auf Ebene 1 nur Anstrengung (Raster 5 × 2; seit 19. 12. 2026 ein Regler mit Vorschlag, Schulter nur mit Schulter im Profil, Protokoll `2026-12-19-abschluss.md`; darunter „Anstrengung 7/10 · <Ankertext>“) und „Schulter (0 = keine, 10 = stark)“ mit i. Cardio-Teile und Notiz als Akkordeon mit Teaser „<Aktivität> · <min>“, ohne Aktivität Markierung „Gerät wählen“. Fest unten „Zurück“ und „Einheit speichern“.
 *Ersetzt:* CLAUDE.md Fachliches „Abschlussfragen … Cardio-Teile zugeklappt (Kurzzeile, ‚Ändern‘)“; E8.
 
 **N20 Auswertung: Satz → Zahlen → ein Diagramm → Akkordeons (G)** – gilt bei V17 b

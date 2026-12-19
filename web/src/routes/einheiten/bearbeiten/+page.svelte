@@ -2,6 +2,7 @@
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { routineLabel } from '$lib/routineName.js';
 	import Skeleton from '$lib/Skeleton.svelte';
+	import { asksShoulder, coach } from '$lib/coach';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -142,6 +143,12 @@
 	/** „Abbrechen“ im Bearbeiten-Modus: zurück zur Leseansicht an derselben Stelle; mit Änderungen erst nachfragen. */
 	let askCancel = $state(false);
 	let shoulderWhy = $state(false);
+	// Schulter nur mit Schulter-Einschränkung im Profil oder wenn die Einheit schon einen Wert hat (19. 12. 2026)
+	let coachV = $state(coach.get());
+	$effect(() => coach.on((v) => (coachV = v)));
+	let hadShoulder = $state(false);
+	$effect(() => { if (form?.shoulder !== '' && form?.shoulder != null) hadShoulder = true; });
+	const showShoulder = $derived(asksShoulder(coachV) || hadShoulder);
 	async function cancelEdit(force = false) {
 		if (dirty && !force) { askCancel = true; return; }
 		askCancel = false;
@@ -799,13 +806,13 @@
 	}
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
-	import Check from '@lucide/svelte/icons/check';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import ShoulderField from '$lib/ShoulderField.svelte';
+	import EffortField from '$lib/EffortField.svelte';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Activity from '@lucide/svelte/icons/activity';
@@ -887,7 +894,7 @@
 			<dl class="rvlist">
 				<div><dt>Datum und Startzeit</dt><dd>{whenText(form.started)}</dd></div>
 				<div><dt>Dauer</dt><dd>{form.duration_min === '' || form.duration_min == null ? 'keine Angabe' : `${form.duration_min}\u00a0min`}</dd></div>
-				<div class="rvshoulder"><dt>Schulter<InfoButton title="Schulter" controls="rv-why" bind:open={shoulderWhy} /></dt><dd>{form.shoulder === '' || form.shoulder == null ? 'nicht angegeben' : `${form.shoulder} von 10`}</dd></div>
+				{#if showShoulder}<div class="rvshoulder"><dt>Schulter<InfoButton title="Schulter" controls="rv-why" bind:open={shoulderWhy} /></dt><dd>{form.shoulder === '' || form.shoulder == null ? 'nicht angegeben' : `${form.shoulder} von 10`}</dd></div>{/if}
 				<div><dt>Anstrengung</dt><dd>{form.rpe ? `${form.rpe}/10 · ${rpeLabel(form.rpe)}` : 'keine Angabe'}</dd></div>
 				{#if String(form.note || '').trim()}<div class="rvnote"><dt>Notiz</dt><dd>{form.note}</dd></div>{/if}
 			</dl>
@@ -953,17 +960,9 @@
 				<input inputmode="numeric" bind:value={form.duration_min} aria-invalid={!!show('duration_min')} />
 				{#if show('duration_min')}<small class="err">{errors.duration_min}</small>{/if}
 			</label>
-			<ShoulderField bind:value={form.shoulder} />
-			<div class="field">
-				<!-- wie im Abschluss: Frage oben, Raster, darunter die Skala bzw. der gewählte Wert (Korrektur B2, B27; UX-Prüfung V5) -->
-				<span class="rq" id="rpe-q">Anstrengung</span>
-				<div class="rpegrid" role="radiogroup" use:radioGroup aria-labelledby="rpe-q">
-					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
-						<button role="radio" aria-checked={form.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => (form.rpe = form.rpe === v ? 0 : v)}>{#if form.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
-					{/each}
-				</div>
-				<p class="rv">{#if form.rpe}Anstrengung <b>{`${form.rpe}/10 · ${rpeLabel(form.rpe)}`}</b>{:else}1 = sehr, sehr leicht · 10 = maximal{/if}</p>
-			</div>
+			{#if showShoulder}<ShoulderField bind:value={form.shoulder} />{/if}
+			<!-- wie im Abschluss: Regler mit Zahl und Ankerwort (19. 12. 2026; vorher Raster, Korrektur B2, B27) -->
+			<EffortField bind:value={form.rpe} class="field" />
 			<label>Notiz <textarea rows="2" maxlength="1000" bind:value={form.note}></textarea></label>
 		</section>
 
@@ -1228,16 +1227,9 @@
 	label input, label textarea { width: 100%; }
 	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.rq { font-weight: 600; }
-	.rv { color: var(--mute); font-size: var(--fs-base); margin: 0; }
-	.rv b { color: var(--ink); }
 	.takeline { display: grid; gap: 2px; justify-items: start; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
 	.takeline p { margin: 0; font-size: var(--fs-md); }
 	.takebtns { display: flex; flex-wrap: wrap; column-gap: 16px; }
-	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-	.rpegrid button { min-height: 44px; padding: 0; font: 700 var(--fs-2xl) var(--disp); gap: 2px; }
-	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
-	.rpegrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); } /* N7 */
 	:global(.tl-section-head.sec) { margin: var(--section-gap) 0 var(--section-head-gap); }
 	.vol { margin: 10px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	.exhead { display: flex; align-items: center; gap: 4px; }

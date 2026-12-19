@@ -2,7 +2,7 @@
 // scripts/stockphotos/selection.json gewählten Fotos von images.unsplash.com in fester Größe und als WebP und schreibt
 //   static/fotos/<key>.webp       die Fotos,
 //   static/fotos/LICENSES.md      Nachweis je Foto (Unsplash-Lizenz, Fotograf, Seite),
-//   src/lib/stockPhotos.data.js     Zuordnung Stelle → Datei und Maße (klein, steckt im Erstaufruf),
+//   src/lib/stockPhotos.data.js     Zuordnung Stelle → Datei, Maße und bei Ausdauer-Fotos das Gerät (klein, steckt im Erstaufruf),
 //   src/lib/stockPhotos.login.js    nur das Anmeldefoto (Startseite lädt es sofort),
 //   src/lib/stockPhotos.credits.js  Nachweis je Foto (nur Bildnachweise),
 //   scripts/stockphotos/checksums.json  Prüfsumme und Größe je Datei (nur Tests, nicht im Bundle).
@@ -21,7 +21,7 @@ const QUALITY = { hero: 58, wide: 60, routine: 70 };
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 export const photoUrl = (p, [w, h]) =>
-	`https://images.unsplash.com/photo-${p.id}?w=${w}&h=${h}&fit=crop&crop=${p.focus === 'top' ? 'top' : 'center'}&fm=webp&q=${QUALITY[p.size]}`;
+	`https://images.unsplash.com/photo-${p.id}?w=${w}&h=${h}&fit=crop&crop=${p.focus === 'top' ? 'top' : 'center'}&fm=webp&q=${p.quality ?? QUALITY[p.size]}`;
 
 mkdirSync(OUT, { recursive: true });
 for (const f of readdirSync(OUT)) rmSync(join(OUT, f));
@@ -44,7 +44,7 @@ for (const p of SEL.photos) {
 	const buf = Buffer.from(await res.arrayBuffer());
 	writeFileSync(join(OUT, `${p.key}.webp`), buf);
 	const hash = sha(buf);
-	out[p.key] = { src: `/fotos/${p.key}.webp?v=${hash.slice(0, 10)}`, w, h };
+	out[p.key] = { src: `/fotos/${p.key}.webp?v=${hash.slice(0, 10)}`, w, h, ...(p.device ? { device: p.device } : {}) };
 	credits[p.key] = { title: p.title, creator: p.creator, page: p.page };
 	sums[p.key] = { sha256: hash, bytes: buf.length };
 	lines.push(`- \`${p.key}.webp\` – „${p.title}“, Foto: ${p.creator}, ${p.page} · ${SEL.license.name}`);

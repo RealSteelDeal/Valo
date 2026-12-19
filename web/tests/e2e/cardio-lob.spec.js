@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, chooseAct, skipBlock } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, chooseAct, skipBlock, openSummaryMore } from '../helpers/mock-api.js';
 
 // Cardio-Rückmeldung (9. 12. 2026): „Wieder geschafft“ bzw. „Besser als zuletzt“ in der Zusammenfassung, Anstoß
 // „Nächstes Mal“ und beim nächsten Mal „Ziel heute“ auf der Timer-Karte.
@@ -44,6 +44,7 @@ for (const width of [390, 360]) {
 		await expect(page.locator('.goalline')).toHaveText(/Ziel heute: 50\smin statt 45/);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 		await finish(page, { minutes: 45, level: 8, spm: 150 });
+		await openSummaryMore(page); // seit „Ein Blick“ (19. 12. 2026) unter „Alles zur Einheit“
 		const card = page.getByTestId('cardio-feedback');
 		await expect(card.getByRole('heading', { name: 'Ausdauer' })).toBeVisible();
 		await expect(card.locator('li')).toHaveAttribute('data-state', 'held');

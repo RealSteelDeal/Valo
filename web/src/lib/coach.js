@@ -192,6 +192,9 @@ export const restrictionsOf = (c = coach.get(), legacy = legacyAccount()) => {
 	const saved = restrictionsDecided(c) ? c.restrictions : [];
 	return legacyOpen(c, legacy) ? [...saved, LEGACY_AVOID] : saved;
 };
+/** Schulter-Abfrage im Abschluss und im Bearbeiten (Lukas, 19. 12. 2026): nur mit Schulter-Einschränkung im Profil
+ * (auch dem Rückfall des offenen Vorschlags). Gesperrtes Profil zählt als „ja“, weil unbekannt nicht leer ist. */
+export const asksShoulder = (c = coach.get(), legacy = legacyAccount()) => coach.locked?.() || restrictionsOf(c, legacy).some((r) => r.area === 'schulter');
 /** Gespeicherte Einschränkung eines Bereichs (nicht der Rückfall). */
 export const hasSavedArea = (area, c = coach.get()) => restrictionsDecided(c) && c.restrictions.some((r) => r.area === area);
 export const avoidTags = (c = coach.get(), legacy = legacyAccount()) => new Set(restrictionsOf(c, legacy).flatMap((r) => r.avoid));

@@ -7,7 +7,7 @@
 	import { onMount, tick } from 'svelte';
 	import { readOutbox, onOutbox } from './outbox.js';
 	import { routineLabel } from './routineName.js';
-	import { recordText, recordCompare, summaryKpis } from './summary.js';
+	import { recordText, recordCompare } from './summary.js';
 	import TipCard from './TipCard.svelte';
 	import ReportButton from './ReportButton.svelte';
 	import { pickTips, readTipContext } from './tips.js';
@@ -34,6 +34,8 @@
 	import { cachedCatalog } from './data.js';
 	import { dayLabel, WEEK_STRIP_LABEL } from './today.js';
 	import ShareSheet from './ShareSheet.svelte';
+	import Disclosure from './Disclosure.svelte';
+	import PhotoBackdrop from './PhotoBackdrop.svelte';
 	import MonthBars from './MonthBars.svelte';
 	import { fileOutMode } from './fileOut.js';
 	import Share2 from '@lucide/svelte/icons/share-2';
@@ -53,10 +55,12 @@
 	// Cardio-Bestwerte je Gerät stehen in derselben Karte (gleiche Dämpfung); Teilen und Meilensteine zählen sie nicht
 	const records = [...(sum?.records?.filter((r) => r.type !== 'first') ?? []), ...(sum?.cardioRecords ?? []).map((r) => ({ ...r, name: `${r.name} · ${METRICS[r.metric]?.title || ''}` }))];
 	const firsts = sum?.records?.filter((r) => r.type === 'first') ?? [];
+	// Bestwerte als eine Zeile (S1): Namen kurz im Teaser, Werte aufgeklappt; ein einzelner Bestwert steht gleich offen
+	const recordsTeaser = records.map((r) => r.name).join(' · ');
+	let recsOpen = $state(records.length === 1);
+	let moreOpen = $state(false);
 	const fmt = (v) => Math.round(v).toLocaleString('de-AT');
 	const date = sum ? new Date(sum.started).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
-	// Höchstens 4 Kennzahlen (Ebene 1 (3)): sonst steht der Puls als Zeile darunter (Korrektur B2, B24)
-	const hrBelow = sum ? summaryKpis(sum).hrLine : false;
 
 	// Puls aus Apple Health (Web-App ohne Gurt): Die Kachel bleibt beim Stand des Speicherns, die Zeile darunter
 	// zeigt nach dem Abholen, was angekommen ist – Anzahl und Abstand verraten, ob Polar Flow dicht genug schreibt.
@@ -165,9 +169,11 @@
 	// Cardio-Rückmeldung (9. 12. 2026): „wieder geschafft“ bzw. „besser als zuletzt“ je Gerät und ein Anstoß fürs
 	// nächste Mal. Nur bei „Erfolge zeigen“; gedämpft (J3) ohne Anstoß zu mehr und ohne Lob-Farbe.
 	const cardioFb = show ? (sum?.cardioFeedback ?? []).map((f) => ({ ...f, nudge: sum?.calm && f.state !== 'less' ? null : f.nudge })) : [];
+	const moreTeaser = [sum?.next && 'Als Nächstes', cardioFb.length && 'Ausdauer', firsts.length && 'Zum ersten Mal', (sum?.kcal || sum?.hr) && (sum?.hr ? 'Puls' : 'kcal'), shareOk && 'Teilen', 'Alle Einheiten'].filter(Boolean).join(' · ');
 	let recsEl = $state();
 	function glowRecords() {
-		const rows = allGold ? [recsEl] : [...(recsEl?.querySelectorAll('li[data-gold]') || [])];
+		// zugeklappt (mehrere Bestwerte) leuchtet die Zeile selbst, nicht die verborgenen Einträge
+		const rows = allGold || !recsOpen ? [recsEl] : [...(recsEl?.querySelectorAll('li[data-gold]') || [])];
 		rows.forEach((el) => glowOnce(el, { tone: 'record', ms: 900 }));
 		return 900;
 	}
@@ -255,43 +261,43 @@
 
 {#if sum}
 	<main class="done" bind:this={mainEl}>
+		<!-- Foto hinter Häkchen und Titel (19. 12. 2026, F1): Stimmung, gleiches Foto wie Heute-Karte und Schritt 1 dieser Einheit, Ausdauer nach dem genutzten Gerät -->
+		<PhotoBackdrop kind={sum.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} turn={sum.photo?.turn ?? 0} device={sum.photo?.device ?? ''} height="340px" class="sumphoto" />
 		<ReportButton float />
-		<!-- Desktop: Bestätigung links, Woche, Bestwerte und „Fertig“ rechts (Mockup DeskZ) -->
+		<!-- „Ein Blick“ (19. 12. 2026, S1): Titel, drei Zahlen, Bestwerte als eine Zeile, Woche kurz; der Rest in „Alles zur Einheit“.
+		     Desktop: Bestätigung links, Woche, Bestwerte und „Fertig“ rechts (Mockup DeskZ) -->
 		<div class="tl-cols"><div class="tl-col sumhead">
 		<div class="check" aria-hidden="true" bind:this={checkEl}><Check strokeWidth={3} /></div>
 		<h1 data-trainer={trainer ? '' : undefined}>{trainer?.title || 'Einheit gespeichert'}</h1>
-		<p class="mute sub">{routineLabel(sum.name)} · {date}</p>
-		<!-- Ein Wort zur Leistung und der nächste Plantag statt nur der Systemmeldung (UX-Prüfung E22) -->
-		{#if trainer?.line}<p class="verdict" data-testid="verdict" data-trainer>{trainer.line}</p>
-		{:else if verdict}<p class="verdict" data-testid="verdict">{verdict}</p>{/if}
-		{#if sum.next}<p class="mute sub nextup">Als Nächstes: {sum.next}</p>{/if}
-		{#if sum.budget}<p class="mute sub cut">Gekürzt auf {sum.budget.minutes}&nbsp;min (geplant ca. {sum.budget.from}&nbsp;min)</p>{/if}
-		{#if shareOk}<button type="button" class="secondary share" onclick={() => (shareOpen = true)} data-share-open><Share2 aria-hidden="true" />Teilen</button>{/if}
-		<p class="up" class:wait={waiting} role="status">{#if waiting}<CloudUpload aria-hidden="true" />Wird hochgeladen, sobald Netz da ist{:else}<CloudCheck aria-hidden="true" />Hochgeladen{/if}</p>
+		<p class="sub">{routineLabel(sum.name)} · {date}</p>
+		<!-- Ein Wort zur Leistung (UX-Prüfung E22); steht der Bestwert schon darunter, entfällt die Zeile (Dublette, Ebene 1 (8)) -->
+		{#if !records.length}
+			{#if trainer?.line}<p class="verdict" data-testid="verdict" data-trainer>{trainer.line}</p>
+			{:else if verdict}<p class="verdict" data-testid="verdict">{verdict}</p>{/if}
+		{/if}
+		<!-- Upload-Status nie verstecken, solange die Einheit wartet; „Hochgeladen“ steht in „Alles zur Einheit“ -->
+		{#if waiting}<p class="up wait" role="status"><CloudUpload aria-hidden="true" />Wird hochgeladen, sobald Netz da ist</p>{/if}
 
 		<section class="tiles" aria-label="Kennzahlen">
 			<div><span class="k">Dauer</span><b>{#if sum.duration_min < 1}&lt;&nbsp;1{:else}<span use:countUp={count(sum.duration_min)}>{sum.duration_min}</span>{/if}<small>&nbsp;min</small></b></div>
 			{#if sum.kind === 'kraft' || sum.sets}<div><span class="k">Sätze</span><b><span use:countUp={count(sum.sets)}>{sum.sets}</span><small>/{sum.setsPlanned}</small></b></div>{/if}
 			{#if sum.zone2}<div><span class="k">Ausdauer</span><b><span use:countUp={count(Math.round(sum.zone2), 0, fmt)}>{fmt(sum.zone2)}</span><small>&nbsp;min</small></b></div>{/if}
-			{#if sum.kcal}<div><span class="k">Aktiv</span><b>≈ <span use:countUp={count(Math.round(sum.kcal), 0, fmt)}>{fmt(sum.kcal)}</span><small>&nbsp;kcal</small></b></div>{/if}
-			{#if sum.hr && !hrBelow}<div><span class="k">Puls</span><b>{sum.hr.avg}<small>&nbsp;Ø · max {sum.hr.max}</small></b></div>{/if}
 		</section>
-		{#if sum.brisk}<p class="mute brisk" data-testid="brisk-line">{fmt(sum.brisk)}&nbsp;min zügig · zählen für dein Soll doppelt</p>{/if}
-		{#if sum.hr && hrBelow}<p class="mute hrline" data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</p>{/if}
-		{#if healthOk}
-			<HealthHrButton session={hrSession} onresult={hrResult} />
-			{#if hrNote}<p class="hrnote" role="status">{hrNote}</p>{/if}
-		{/if}
-
 		</div><div class="tl-col">
+		{#if records.length}
+			<div class="recwrap" class:gold={allGold} bind:this={recsEl} data-gold={gold ? '' : undefined}>
+				<Disclosure class="card recs-acc" variant="teaser" title={records.length === 1 ? 'Neuer Bestwert' : `${records.length} neue Bestwerte`} icon={Trophy} teaser={recordsTeaser} bind:open={recsOpen}>
+					<ul class="reclist">
+						{#each records as r (r.key)}
+							<li data-gold={golden.has(r.key) ? '' : undefined}><b>{#if gold && !allGold && golden.has(r.key)}<Trophy class="rti" aria-hidden="true" />{/if}{r.name}</b><span>{recordCompare(r)}</span></li>
+						{/each}
+					</ul>
+				</Disclosure>
+			</div>
+		{/if}
 		{#if wk}
-			<!-- „Woche hakt ab“ (Refresh 8. 12. 2026): eigene kleine Leiste (nicht die WeekStrip von Start und Plan, ohne Tag-Sheet),
-			     der heutige Tag hakt sich ab, darunter zwei Balken; Namen wie die WeekStrip (`WEEK_STRIP_LABEL`, `dayLabel`) -->
+			<!-- Woche kurz: Leiste, darunter eine Zeile (geschafft bzw. Stand); der heutige Tag hakt sich ab. Namen wie die WeekStrip -->
 			<section class="card wk" data-testid="week-card" aria-label={WEEK_STRIP_LABEL}>
-				<div class="wkhead">
-					<span class="tl-eyebrow">Diese Woche</span>
-					{#if showAchievements(progress.get()) && wk.streak && !sum.week}<!-- mit dem Wochen-Satz darunter keine Dublette --><span class="wkstreak"><Flame aria-hidden="true" />{wk.streak}&nbsp;{wk.streak === 1 ? 'Woche' : 'Wochen'}</span>{/if}
-				</div>
 				<ol class="wkdays">
 					{#each wk.days as d, i (i)}
 						<!-- Zeichen wie früher der Kalender auf Start (G-W10): Datum, geplant gestrichelt in der Farbe der Art, Ruhetage neutral -->
@@ -301,28 +307,14 @@
 						</li>
 					{/each}
 				</ol>
-				<div class="wkbars">
-					{#if wk.kraftSoll}{@render bar('Kraft', `${wk.kraft}/${wk.kraftSoll}`, wk.kraft / wk.kraftSoll, 'bk')}{/if}
-					{#if wk.soll}{@render bar('Ausdauer', `${wk.zone2}/${wk.soll}\u00a0min`, wk.zone2 / wk.soll, 'ba')}{/if}
-				</div>
-				{#if wk.month}
-					<!-- Statistik, Moment 1 (18. 12. 2026): sachlich (T3), auch gedämpft; die Zahl rollt einmal auf den neuen Stand -->
-					<p class="wkmonth" data-testid="month-line">
-						<MonthBars values={wk.month.bars} cur={wk.month.bars.length - 1} grow />
-						<span class="wkmtext">
-							<b>{#if wk.month.n > 1}<span class="roll" aria-hidden="true"><span>{wk.month.n - 1}.</span><span>{wk.month.n}.</span></span><span class="sr-only">{wk.month.n}.</span>{:else}{wk.month.n}.{/if} Einheit im {wk.month.name}</b>
-							{#if wk.month.compare}<small>{wk.month.compare}</small>{/if}
-						</span>
-					</p>
-				{/if}
+				<p class="wkline" data-testid="week-line">
+					{#if reached}<span class="reached" class:calm={!reachedFeier} data-testid="week-reached" data-kind={reached.kind}><span class="rico" bind:this={weekIco}><CalendarCheck aria-hidden="true" /></span><b class="rtext">{reachedFeier ? reached.text : reached.plain || reached.text}</b></span>
+					{:else if showAchievements(progress.get()) && wk.streak}<span class="wkstreak"><Flame aria-hidden="true" />{wk.streak}&nbsp;{wk.streak === 1 ? 'Woche' : 'Wochen'} in Folge</span>{/if}
+					<span class="wkvals">{[wk.kraftSoll ? `Kraft ${wk.kraft}/${wk.kraftSoll}` : '', wk.soll ? `Ausdauer ${wk.zone2}/${wk.soll}\u00a0min` : ''].filter(Boolean).join(' · ')}</span>
+				</p>
 			</section>
-		{/if}
-		{#snippet bar(label, value, frac, cls)}
-			<span class="wkrow"><span>{label}</span><b>{value}</b></span>
-			<span class="wktrack {cls}" aria-hidden="true"><span class="wkfill" style:transform="scaleX({Math.min(1, frac)})"></span></span>
-		{/snippet}
-		{#if reached}
-			<p class="reached" class:calm={!reachedFeier} data-testid="week-reached" data-kind={reached.kind}><span class="rico" bind:this={weekIco}><CalendarCheck aria-hidden="true" /></span><span class="rtext">{reachedFeier ? reached.text : reached.plain || reached.text}</span></p>
+		{:else if reached}
+			<p class="reached solo" class:calm={!reachedFeier} data-testid="week-reached" data-kind={reached.kind}><span class="rico" bind:this={weekIco}><CalendarCheck aria-hidden="true" /></span><span class="rtext">{reachedFeier ? reached.text : reached.plain || reached.text}</span></p>
 		{/if}
 		{#if reserve}
 			<div class="feier-slot" bind:this={slot} style:min-height={feierState !== 'wait' && slotH ? `${slotH}px` : null} data-feier={feierState}>
@@ -353,29 +345,6 @@
 				{/if}
 			</div>
 		{/if}
-		{#if records.length}
-			<section class="card recs" class:gold={allGold} bind:this={recsEl} data-gold={gold ? '' : undefined}>
-				<h2><Trophy class="ti" aria-hidden="true" />{sum.records.length + (sum.cardioRecords?.length || 0) === 1 ? 'Neuer Bestwert' : 'Neue Bestwerte'}</h2>
-				<ul>
-					{#each records as r (r.key)}
-						<li data-gold={golden.has(r.key) ? '' : undefined}><b>{#if gold && !allGold && golden.has(r.key)}<Trophy class="rti" aria-hidden="true" />{/if}{r.name}</b><span>{recordCompare(r)}</span></li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-		{#if cardioFb.length}
-			<section class="card recs cfb" data-testid="cardio-feedback">
-				<h2><HeartPulse class="ti" aria-hidden="true" />Ausdauer</h2>
-				<ul>
-					{#each cardioFb as f (f.key)}
-						<li data-state={f.state} class:praise={f.state !== 'less' && !sum?.calm}>
-							<b>{f.name}</b><span>{f.text}</span>
-							{#if f.nudge}<span class="next"><ArrowRight aria-hidden="true" />Nächstes Mal: {f.nudge.text}</span>{/if}
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
 		{#if offer}
 			<section class="card offer" aria-labelledby="offer-h" data-offer={support}>
 				<h2 id="offer-h"><Bell class="ti" aria-hidden="true" />{support === 'install' ? 'Erst zum Home-Bildschirm' : 'Mitteilungen einschalten?'}</h2>
@@ -397,19 +366,64 @@
 				{/if}
 			</section>
 		{/if}
+		<!-- Ebene 2: alles Weitere zur Einheit; zugeklappt nennt der Teaser, was drinsteht -->
+		<Disclosure class="card more" variant="teaser" title="Alles zur Einheit" teaser={moreTeaser} bind:open={moreOpen}>
+			<div class="morebody">
+				{#if records.length}
+					{#if trainer?.line}<p class="verdict" data-testid="verdict" data-trainer>{trainer.line}</p>
+					{:else if verdict}<p class="verdict" data-testid="verdict">{verdict}</p>{/if}
+				{/if}
+				{#if sum.next}<p class="mute nextup">Als Nächstes: {sum.next}</p>{/if}
+				{#if sum.budget}<p class="mute cut">Gekürzt auf {sum.budget.minutes}&nbsp;min (geplant ca. {sum.budget.from}&nbsp;min)</p>{/if}
+				{#if !waiting}<p class="up" role="status"><CloudCheck aria-hidden="true" />Hochgeladen</p>{/if}
+				{#if sum.kcal || sum.hr}
+					<p class="mute morekpi">{#if sum.kcal}Aktiv ≈&nbsp;{fmt(sum.kcal)}&nbsp;kcal{/if}{#if sum.kcal && sum.hr}{' · '}{/if}{#if sum.hr}<span data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</span>{/if}</p>
+				{/if}
+				{#if sum.brisk}<p class="mute brisk" data-testid="brisk-line">{fmt(sum.brisk)}&nbsp;min zügig · zählen für dein Soll doppelt</p>{/if}
+				{#if healthOk}
+					<HealthHrButton session={hrSession} onresult={hrResult} />
+					{#if hrNote}<p class="hrnote" role="status">{hrNote}</p>{/if}
+				{/if}
+				{#if wk?.month}
+					<!-- Statistik, Moment 1 (18. 12. 2026): sachlich (T3), auch gedämpft -->
+					<p class="wkmonth" data-testid="month-line">
+						<MonthBars values={wk.month.bars} cur={wk.month.bars.length - 1} grow />
+						<span class="wkmtext">
+							<b>{wk.month.n}. Einheit im {wk.month.name}</b>
+							{#if wk.month.compare}<small>{wk.month.compare}</small>{/if}
+						</span>
+					</p>
+				{/if}
+				{#if cardioFb.length}
+					<section class="recs cfb" data-testid="cardio-feedback">
+						<h2><HeartPulse class="ti" aria-hidden="true" />Ausdauer</h2>
+						<ul>
+							{#each cardioFb as f (f.key)}
+								<li data-state={f.state} class:praise={f.state !== 'less' && !sum?.calm}>
+									<b>{f.name}</b><span>{f.text}</span>
+									{#if f.nudge}<span class="next"><ArrowRight aria-hidden="true" />Nächstes Mal: {f.nudge.text}</span>{/if}
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+				{#if firsts.length}
+					<section class="recs first">
+						<h2><Sparkles class="ti" aria-hidden="true" />Zum ersten Mal</h2>
+						<ul>
+							{#each firsts as r (r.key)}
+								<li><b>{r.name}</b><span>{recordText(r)}</span></li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+				<div class="morerow">
+					{#if shareOk}<button type="button" class="secondary share" onclick={() => (shareOpen = true)} data-share-open><Share2 aria-hidden="true" />Teilen</button>{/if}
+					<a class="secondary allsess" href="/verlauf?tab=einheiten">Alle Einheiten</a>
+				</div>
+			</div>
+		</Disclosure>
 		<TipCard {tip} compact />
-		{#if firsts.length}
-			<section class="card recs first">
-				<h2><Sparkles class="ti" aria-hidden="true" />Zum ersten Mal</h2>
-				<ul>
-					{#each firsts as r (r.key)}
-						<li><b>{r.name}</b><span>{recordText(r)}</span></li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-
-		<a class="btn go" href="/verlauf?tab=einheiten">Alle Einheiten</a>
 		<!-- L-E17: „Fertig“ als feste Leiste unten (wie .finbar der Einheit), Karten scrollen darüber -->
 		<div class="sumspace" aria-hidden="true"></div>
 		</div></div>
@@ -420,20 +434,10 @@
 
 <style>
 	.wk { margin-top: 16px; display: grid; gap: 12px; text-align: left; }
-	.wkmonth { margin: 0; display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+	.wkmonth { margin: 0; display: flex; align-items: center; gap: 12px; text-align: left; }
 	.wkmtext { display: flex; flex-direction: column; min-width: 0; }
 	.wkmtext b { font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
 	.wkmtext small { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.roll { display: inline-grid; overflow: hidden; vertical-align: bottom; font-variant-numeric: tabular-nums; }
-	.roll > span { grid-area: 1 / 1; }
-	.roll > span:first-child { transform: translateY(-100%); opacity: 0; }
-	@media (prefers-reduced-motion: no-preference) {
-		.roll > span:first-child { animation: rollout var(--dur-slow) var(--ease-out) 500ms backwards; }
-		.roll > span:last-child { animation: rollin var(--dur-slow) var(--ease-out) 500ms backwards; }
-	}
-	@keyframes rollout { from { transform: none; opacity: 1; } }
-	@keyframes rollin { from { transform: translateY(100%); opacity: 0; } }
-	.wkhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 	.wkstreak { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--record-ink); }
 	.wkstreak :global(svg) { width: 16px; height: 16px; }
 	.wkdays { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
@@ -451,16 +455,12 @@
 	[data-kind='kraft'] .wkc { border: 2px solid var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
 	[data-kind='ausdauer'] .wkc { border: 2px solid var(--info); background: var(--info-soft); color: var(--info-ink); }
 	.wkc :global(svg) { width: 16px; height: 16px; stroke-width: 3; }
-	.wkbars { display: grid; gap: 6px; }
-	.wkrow { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
-	.wkrow b { color: var(--foreground); font-variant-numeric: tabular-nums; }
-	.wktrack { display: block; height: 8px; border-radius: 4px; overflow: hidden; }
-	.wktrack.bk { background: var(--primary-soft); }
-	.wktrack.ba { background: var(--info-soft); }
-	.wkfill { display: block; height: 100%; transform-origin: left; }
-	.bk .wkfill { background: var(--primary); }
-	.ba .wkfill { background: var(--info); }
-	.done { position: relative; text-align: center; display: grid; gap: 12px; padding-top: 32px; }
+	.wkline { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; font-size: var(--fs-md); }
+	.wkvals { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+	.done { position: relative; text-align: center; display: grid; gap: 12px; padding-top: 132px; }
+	/* über dem Foto: .tl-cols/.tl-col sind am Handy display: contents, deshalb ihre Kinder */
+	.done .tl-col > :global(*) { position: relative; z-index: 1; }
+	.sumhead h1 { text-shadow: 0 1px 12px color-mix(in oklab, var(--bg) 60%, transparent); }
 	@media (min-width: 1024px) {
 		.done { max-width: 1064px; }
 		/* ohne Navigation volle Breite: zwei Spalten nebeneinander wie vorher (Flex), nicht das Raster der Tab-Seiten, sonst klebt die Bestätigung (sticky) nicht bzw. über dem Rest */
@@ -472,23 +472,26 @@
 	.check { width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 700; color: var(--on-success); background: var(--success); box-shadow: 0 0 0 8px color-mix(in oklch, var(--success) 20%, transparent); }
 	.check :global(svg) { width: 38px; height: 38px; }
 	:global(.ti) { width: 22px; height: 22px; color: var(--icon); vertical-align: -3px; margin-right: 6px; }
-	.sub { margin: -6px 0 0; font-size: var(--fs-base); }
+	.sub { margin: -6px 0 0; font-size: var(--fs-base); color: var(--foreground); }
 	.verdict { margin: 0; font-size: var(--fs-lg); font-weight: 700; color: var(--ink); }
-	.nextup { margin: 0; }
-	.cut { margin-top: -10px; }
-	.share { justify-self: center; display: inline-flex; align-items: center; gap: 8px; }
+	.share, .allsess { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1 1 140px; }
 	.share :global(svg) { width: 18px; height: 18px; }
 	.up { margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--success-ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 	.up :global(svg) { width: 18px; height: 18px; }
 	.up.wait { color: var(--info-ink); }
 	.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-top: 8px; }
 	.tiles div { background: var(--card); border: 1px solid var(--line); border-radius: var(--card-radius); padding: 12px 8px; display: grid; gap: 4px; }
-	.hrline, .brisk { margin: 6px 0 0; text-align: center; font-size: var(--fs-md); }
+	.brisk, .morekpi, .nextup, .cut { margin: 0; font-size: var(--fs-md); }
 	.k { font-size: var(--fs-xs); font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
 	.tiles b { font: var(--num-weight) var(--num-md)/1 var(--num-font); letter-spacing: var(--num-tracking); font-variant-numeric: tabular-nums; }
 	.tiles small { font: 500 var(--fs-sm) var(--font-sans); color: var(--mute); }
 	.recs { text-align: left; display: grid; gap: 8px; }
-	.recs h2 { font-size: 22px; }
+	.recwrap { display: grid; text-align: left; }
+	.reclist { list-style: none; margin: 0; padding: 0 0 4px; display: grid; gap: 8px; }
+	.reclist li { display: grid; }
+	.reclist li b { display: flex; align-items: center; gap: 6px; }
+	.reclist li span { font-size: var(--fs-md); color: var(--mute); }
+	.reclist :global(.rti) { width: 16px; height: 16px; flex: none; color: var(--record-ink); }
 	.recs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.recs li { display: grid; }
 	.recs li span { font-size: var(--fs-md); color: var(--mute); }
@@ -498,11 +501,12 @@
 	.cfb .next { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-weight: 600; color: var(--info-ink); }
 	.cfb .next :global(svg) { width: 16px; height: 16px; flex: none; }
 	/* Gold für Bestwerte (D2, Designkonzept Prinzip 5): nur das Symbol, Text bleibt in Satzfarbe */
-	.recs.gold :global(.ti) { color: var(--record-ink); }
+	.recwrap.gold :global(.dc-icon) { color: var(--record-ink); }
 	/* gemischt (eine Meiden-Übung dabei): Gold nur an den Zeilen, die gefeiert werden; Titel-Symbol neutral */
 	.recs:not(.first) li b { display: flex; align-items: center; gap: 6px; }
 	.recs :global(.rti) { width: 16px; height: 16px; flex: none; color: var(--record-ink); }
-	.reached { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--fs-lg); font-weight: 600; color: var(--foreground); }
+	.reached { margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
+	.reached.solo { display: flex; font-size: var(--fs-lg); }
 	.rico { display: inline-grid; place-items: center; color: var(--success-ink); }
 	.rico :global(svg) { width: 22px; height: 22px; }
 	.reached .rtext { text-align: left; min-width: 0; }
@@ -510,6 +514,10 @@
 	.reached.calm .rico { color: var(--icon); }
 	.first :global(.ti) { width: 18px; height: 18px; color: var(--mute); }
 	.go { width: 100%; min-height: 52px; font-size: var(--fs-xl); }
+	.done :global(.more) { text-align: left; }
+	.morebody { display: grid; gap: 12px; text-align: left; }
+	.morebody .up { justify-content: flex-start; }
+	.morerow { display: flex; flex-wrap: wrap; gap: 8px; }
 	.hrnote { margin: 0; font-size: var(--fs-md); text-align: left; }
 	.go.primary { margin-top: 0; }
 	.sumbar {

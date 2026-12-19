@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, startEditing, showTab } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, startEditing, showTab, setShoulder, shoulderSlider } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -71,8 +71,8 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	await third.getByRole('button', { name: 'Fertig' }).click();
 	await page.getByLabel('Minuten Eintrag 2').fill('30');
 	// Schulterwert mit Skala in der Beschriftung und Info-Knopf wie im Abschluss
-	await expect(page.locator('.shoulder [role=radio][aria-checked=true]')).toHaveText('2');
-	await page.locator('.shoulder').getByRole('radio', { name: '4', exact: true }).click();
+	await expect(shoulderSlider(page)).toHaveAttribute('aria-valuetext', 'Schulter 2');
+	await setShoulder(page, 4);
 	await expect(page.locator('.shoulder').getByRole('button', { name: 'Warum: Schulter' })).toHaveAttribute('aria-expanded', 'false');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 

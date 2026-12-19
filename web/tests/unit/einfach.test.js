@@ -49,8 +49,11 @@ test('Wortliste: „Anstrengung 7/10“ in Listen, Abschluss und Bearbeiten', ()
 	// Start zeigt seit E3 neu (V12 b) nur noch „Zuletzt“ als eine Zeile ohne Anstrengung; die Liste behält sie
 	assert.doesNotMatch(read('src/routes/+page.svelte'), /Anstrengung/);
 	assert.match(read('src/lib/SessionList.svelte'), /`Anstrengung \$\{r\.rpe\}\/10`/);
-	assert.match(einheit, /`\$\{s\.fin\.rpe\}\/10 · \$\{rpeLabel/);
-	assert.match(edit, /`\$\{form\.rpe\}\/10 · \$\{rpeLabel/);
+	// Abschluss 19. 12. 2026: ein Regler (EffortField) in Abschluss und Bearbeiten, Wert „7/10 · <Wort>“
+	const effort = read('src/lib/EffortField.svelte');
+	assert.match(effort, /`Anstrengung \$\{v\}\/10 · \$\{rpeLabel\(v\)\}`/);
+	assert.match(einheit, /<EffortField bind:value=\{s\.fin\.rpe\}/);
+	assert.match(edit, /<EffortField bind:value=\{form\.rpe\}/);
 });
 
 test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss und Bearbeiten, Listen unverändert', () => {
@@ -59,17 +62,17 @@ test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss un
 	assert.match(field, /<InfoButton label="Warum: Schulter" controls=/);
 	assert.match(field, /class="tl-bubble[^"]*"/);
 	assert.doesNotMatch(field, /<Disclosure|>Warum\?</); // kein sichtbares „Warum?“ mehr
-	// L-E16: Knopfraster als Radiogruppe, benannt über die Beschriftung (Knopf nicht im Namen)
+	// Regler statt Knopfraster (19. 12. 2026), benannt mit der sichtbaren Beschriftung
 	assert.match(field, /<span class="sh-lbl" id="\{uid\}-lbl">/);
-	assert.match(field, /role="radiogroup" aria-labelledby="\{uid\}-lbl" use:radioGroup/);
+	assert.match(field, /<ScaleSlider bind:value min=\{0\} max=\{10\} label="Schulter \(0 = keine, 10 = stark\)"/);
 	assert.match(field, /Keine Diagnose\./);
 	for (const [name, src] of [['Abschluss', einheit], ['Bearbeiten', edit]]) {
-		assert.match(src, /<ShoulderField bind:value=/, name);
+		assert.match(src, /\{#if [^}]*\}<ShoulderField bind:value=/, name); // nur mit Schulter im Profil (19. 12. 2026)
 		assert.doesNotMatch(src, /Schulter heute|' \/ 10'/, name);
 	}
 	assert.match(read('src/lib/SessionList.svelte'), /`Schulter \$\{r\.shoulder\}`/); // „nicht angegeben“ fehlt in der Zeile (UX-Prüfung E2)
 	assert.match(read('src/routes/+page.svelte'), /`Schulter \$\{last\.shoulder\}`/);
-	assert.match(field, /Noch nicht angegeben\./); // startet leer (UX-Prüfung E2) // Zeile „Zuletzt“ behält den Schulterwert
+	assert.match(field, /Noch offen\. Zum Angeben antippen oder schieben\./); // startet leer (UX-Prüfung E2) // Zeile „Zuletzt“ behält den Schulterwert
 });
 
 test('Dubletten in der Einheit: kein Schrittzähler im Kopf, Übersicht ohne doppelten Bereichsnamen', () => {

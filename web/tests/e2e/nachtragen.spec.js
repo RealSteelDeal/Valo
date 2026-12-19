@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines, presetSessions, presetNewAccount, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetSessions, presetNewAccount, startEditing, setEffort, setShoulder } from '../helpers/mock-api.js';
 import { addDays, dateIn } from '../helpers/clock.js';
 
 // Einheit nachtragen (/einheiten/bearbeiten?neu): gleiches Formular wie beim Bearbeiten, gespeichert über die Outbox.
@@ -64,8 +64,8 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	await expect(page.getByRole('button', { name: 'Einheit löschen' })).toHaveCount(0);
 
 	await page.getByLabel('Gewicht Beinpresse Satz 1').fill('62,5');
-	await page.locator('.shoulder').getByRole('radio', { name: '2', exact: true }).click();
-	await page.getByRole('radio', { name: /^6 – / }).click();
+	await setShoulder(page, 2);
+	await setEffort(page, 6);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 
 	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&nachgetragen/);
@@ -135,13 +135,13 @@ test('Ohne Routine: Ausdauer mit einem Cardio-Eintrag, Titel leer', async ({ pag
 	await expect(page.getByText('Kein Ausdauer-Eintrag.')).toBeVisible();
 	// Leerwerte als Satz bzw. Handlung statt „–“ (Korrektur B2, B27)
 	await expect(page.getByText('Keine Übung erfasst.')).toBeVisible();
-	await expect(page.locator('.field .rv')).toContainText('1 = sehr, sehr leicht · 10 = maximal');
-	await expect(page.locator('.field .rv')).not.toContainText('–');
+	await expect(page.locator('.effort .ef-note')).toHaveText('Noch offen. Zum Angeben antippen oder schieben.');
+	await expect(page.locator('.effort')).not.toContainText('–');
 	await page.getByRole('button', { name: 'Ausdauer-Eintrag' }).click();
 	await expect(page.getByLabel('Aktivität Eintrag 1').locator('option').first()).toHaveText('Gerät wählen');
 	await expect(page.getByLabel('Aktivität Eintrag 1').locator('option', { hasText: /^–$/ })).toHaveCount(0);
-	await page.getByRole('radio', { name: /^6 – / }).click();
-	await expect(page.getByRole('radio', { name: /^6 – / }).locator('.rck')).toHaveCount(1);
+	await setEffort(page, 6);
+	await expect(page.locator('.effort .ef-val')).toHaveText('6schwer');
 	await page.getByLabel('Minuten Eintrag 1').fill('30');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	// L-V03: schon am Server → Leseansicht der neuen Einheit
@@ -393,8 +393,8 @@ test('iPhone-App: nach dem Nachtragen für heute entfällt die heutige Erinnerun
 	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('12');
 	await page.getByLabel('Gewicht Beinpresse Satz 2').fill('60');
 	await page.getByLabel('Wiederholungen Beinpresse Satz 2').fill('12');
-	await page.locator('.shoulder').getByRole('radio', { name: '2', exact: true }).click();
-	await page.getByRole('radio', { name: /^6 – / }).click();
+	await setShoulder(page, 2);
+	await setEffort(page, 6);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await expect(page).toHaveURL(/nachgetragen|bearbeiten\?id=/);
 	await expect.poll(async () => (await refs()).some((r) => r.startsWith('reminder|2026-11-30|'))).toBe(false);

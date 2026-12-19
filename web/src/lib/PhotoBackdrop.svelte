@@ -1,0 +1,39 @@
+<!--
+	Stockfoto als Hintergrund oben (Wunsch Lukas 19. 12. 2026, Varianten E1 und F1): auf Schritt 1 der Einheit und hinter
+	Titel und Häkchen der Zusammenfassung. Dasselbe Foto wie die Heute-Karte (`heroPhoto` je Art und Geschlecht, `turn` =
+	gespeicherte Einheiten beim Start, `device` = Gerät des Ausdauer-Teils), nach unten in den Seitenhintergrund
+	verlaufend; Deko (`alt=""`, `aria-hidden`). Das Modul lädt erst nach dem ersten Bild (Bundle-Budget), mit ihm die
+	Fotos der anderen Geschlechter (`heroSrcs`, damit die Anfrage das Geschlecht nicht verrät).
+	Liegt absolut in seinem positionierten Elternteil; der Inhalt darüber braucht `position: relative`.
+-->
+<script>
+	import { onMount } from 'svelte';
+	import { readProfile, profileField } from './profile.js';
+
+	let { kind = 'kraft', turn = 0, device = '', height = '300px', class: cls = '' } = $props();
+	let sex = $state(readProfile().sex);
+	let photo = $state(null);
+	onMount(() => {
+		const off = profileField.on((v) => (sex = readProfile(v).sex));
+		let live = true;
+		import('./stockPhotos.js').then((m) => {
+			if (!live) return;
+			photo = m.heroPhoto(kind, sex, { turn, device });
+			m.loadSiblings([], m.heroSrcs(kind, { turn, device }));
+		}).catch(() => {});
+		return () => { live = false; off?.(); };
+	});
+</script>
+
+<span class="pb {cls}" style:--pb-h={height} aria-hidden="true">
+	{#if photo}<img src={photo.src} width={photo.w} height={photo.h} alt="" decoding="async" />{/if}
+</span>
+
+<style>
+	.pb { position: absolute; inset: 0 0 auto; height: var(--pb-h); overflow: hidden; pointer-events: none; z-index: 0; }
+	.pb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+	.pb::after {
+		content: ''; position: absolute; inset: 0;
+		background: linear-gradient(180deg, color-mix(in oklab, var(--bg) 35%, transparent) 0%, color-mix(in oklab, var(--bg) 10%, transparent) 30%, color-mix(in oklab, var(--bg) 70%, transparent) 70%, var(--bg) 100%);
+	}
+</style>

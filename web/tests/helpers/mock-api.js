@@ -1122,3 +1122,24 @@ export async function pickerFilter(sheet, group, label) {
 	await sheet.getByRole('radiogroup', { name: group }).getByRole('radio', { name: label, exact: true }).click();
 	await sheet.getByRole('button', { name: /Übungen? zeigen$/ }).click();
 }
+
+/** Regler „Anstrengung“ bzw. „Schulter“ (ScaleSlider, 19. 12. 2026) über das versteckte Range-Feld setzen. */
+export const effortSlider = (scope) => scope.getByRole('slider', { name: 'Wie anstrengend war die Einheit?' });
+export const shoulderSlider = (scope) => scope.getByRole('slider', { name: 'Schulter (0 = keine, 10 = stark)' });
+export async function setEffort(scope, v) {
+	await effortSlider(scope).fill(String(v));
+}
+export async function setShoulder(scope, v) {
+	await shoulderSlider(scope).fill(String(v));
+}
+
+/** Zusammenfassung „Ein Blick“ (19. 12. 2026): Akkordeon „Alles zur Einheit“ öffnen. */
+export async function openSummaryMore(page) {
+	const d = page.locator('main.done details.more');
+	if (!(await d.evaluate((el) => el.open))) await d.locator('summary').click();
+}
+/** Abschluss: Akkordeon „Notiz“ bzw. „Notiz und mehr“ öffnen. */
+export async function openNoteMore(page) {
+	const d = page.locator('.fin details.notepart');
+	if (!(await d.evaluate((el) => el.open))) await d.locator('summary').click();
+}

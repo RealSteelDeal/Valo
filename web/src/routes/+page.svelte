@@ -89,6 +89,7 @@
 	import { pickTips, tipContext } from '$lib/tips';
 	import { coach } from '$lib/coach';
 	import { introTrack, INTRO_STEP } from '$lib/intro';
+	import { photoTurn, plannedDevice } from '$lib/photoTurn';
 	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, staggerDelay, pressWave } from '$lib/motion';
 	import { planStart, startCalm, readSeen, writeSeen, showAchievements, feierLocked, weightFlash, doneId } from '$lib/achieve';
 
@@ -438,8 +439,11 @@
 	const firstLoad = !statsData;
 	let statsLoading = $state(firstLoad);
 
-	// Stockfoto der Heute-Karte (18. 12. 2026): je Art und Geschlecht, jede Woche ein anderes (stockPhotos.js)
+	// Stockfoto der Heute-Karte (18. 12. 2026): je Art und Geschlecht, nach jeder gespeicherten Einheit ein anderes,
+	// Ausdauer passend zum geplanten Gerät (19. 12. 2026, stockPhotos.js, photoTurn.js)
 	let sex = $state(readProfile().sex);
+	const turnNow = photoTurn();
+	const heroOpts = $derived(todayRoutine ? { turn: turnNow, device: plannedDevice(resolveTemplate(todayRoutine, phaseKey, catalog.exercises).blocks) } : null);
 
 	pb.authStore.onChange(() => {
 		user = pb.authStore.isValid ? pb.authStore.record : null;
@@ -655,7 +659,7 @@
 	/** @type {typeof import('$lib/stockPhotos') | null} */
 	let photos = $state(null);
 	onMount(() => { import('$lib/stockPhotos').then((m) => (photos = m)); });
-	$effect(() => { if (photos && todayRoutine) photos.loadSiblings([photos.heroPhoto(todayRoutine.kind, sex, today)]); });
+	$effect(() => { if (photos && todayRoutine) photos.loadSiblings([], photos.heroSrcs(todayRoutine.kind, heroOpts)); });
 
 	onMount(() => {
 		showHandoff(moveToast);
@@ -852,7 +856,7 @@
 			{/if}
 			{#if todayRoutine && !pausedHero}
 				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
-				{@const photo = photos?.heroPhoto(todayRoutine.kind, sex, today)}
+				{@const photo = photos?.heroPhoto(todayRoutine.kind, sex, heroOpts)}
 				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad) has-photo" data-state="planned">
 					<span class="hero-photo" aria-hidden="true">{#if photo}<img src={photo.src} width={photo.w} height={photo.h} alt="" decoding="async" />{/if}</span>
 					<span class="hero-gloss" aria-hidden="true"><i></i></span>

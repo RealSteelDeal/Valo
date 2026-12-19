@@ -1,7 +1,7 @@
 // Teilen (P56-2, docs/konzepte/extras-p56.md 3.4): Teilkarte aus Zusammenfassung und Bearbeiten, gefangenes PNG
 // 1080 × 1350, Whitelist, „Bild sichern“ ohne Teilen-Blatt, gesperrt mit ungespeicherten Änderungen.
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetSessions, startRoutine, endTraining, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, presetSessions, startRoutine, endTraining, startEditing, openSummaryMore } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -63,6 +63,7 @@ test('Zusammenfassung: Teilen ohne Teilen-Blatt heißt „Bild sichern“ und l�
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await page.locator('main.done h1').waitFor();
 	await expect(page.getByRole('link', { name: 'Fertig' })).toBeVisible();
+	await openSummaryMore(page); // „Ein Blick“: Teilen unter „Alles zur Einheit“
 	await page.getByRole('button', { name: 'Teilen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Teilen' });
 	await expect(sheet.locator('img[data-share-preview]')).toBeVisible();
