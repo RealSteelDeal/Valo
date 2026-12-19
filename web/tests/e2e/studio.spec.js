@@ -85,9 +85,10 @@ test('Kein nachträglicher Ton: Pause und Timer, die während Sperre oder vor de
 		return id;
 	});
 	await page.reload();
-	const live = () => page.evaluate((id) => { const s = JSON.parse(localStorage.getItem('tl-live')); return { rang: !!s.rest?.rang, since: s.timers[id].since, left: s.timers[id].left }; }, warm);
-	// M-02 (B1): die abgelaufene Pause bleibt als „vorbei“ stehen, aber still
-	await expect.poll(live).toEqual({ rang: true, since: null, left: 0 });
+	const live = () => page.evaluate((id) => { const s = JSON.parse(localStorage.getItem('tl-live')); return { rang: !!s.rest?.rang, running: !!s.timers[id].since, over: !!s.timers[id].over }; }, warm);
+	// M-02 (B1): die abgelaufene Pause bleibt als „vorbei“ stehen, aber still; der Timer zählt still in der Überzeit
+	// weiter, auch wenn sein Schritt nicht angezeigt wird (Lukas 19. 12. 2026)
+	await expect.poll(live).toEqual({ rang: true, running: true, over: true });
 	await page.waitForTimeout(1200);
 	expect(await sounds(page)).toEqual([]);
 	expect(await haptics(page)).not.toContain('success');
