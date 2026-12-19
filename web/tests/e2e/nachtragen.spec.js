@@ -266,7 +266,7 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	// Fehler in einer zugeklappten Übung: der Speicherversuch klappt sie auf
 	const ru = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Rudern' }) });
 	await ru.getByRole('button', { name: /^Wie geplant: Rudern/ }).click();
-	await expect(page.locator('p.vol')).toHaveText(/^Volumen: 480 kg$/);
+	await expect(page.locator('p.vol')).toHaveText(/^Volumen: 480\skg$/);
 	const ruReps = page.getByLabel(/^Wiederholungen Rudern.* Satz 1$/);
 	await ruReps.fill('');
 	await ru.locator('.extoggle').click();

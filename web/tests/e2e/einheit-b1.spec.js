@@ -64,7 +64,7 @@ test('M-02: Pausenende bleibt als „Los: …“ mit „seit“ stehen, bis zur 
 test('L-E08: Tipp auf Satz 3 fragt „Sätze 1 bis 3 … erfassen?“; L-E10: „+ Satz“ legt einen Satz an, × entfernt ihn', async ({ page }) => {
 	await start(page);
 	await set(page, 2).click();
-	const ask = page.getByRole('dialog', { name: /^Sätze 1 bis 3 mit 60 kg × \d+ erfassen\?$/ });
+	const ask = page.getByRole('dialog', { name: /^Sätze 1 bis 3 mit 60\skg × \d+ erfassen\?$/ });
 	await expect(ask).toBeVisible();
 	await expect(ask.locator('button.primary')).toHaveText(/3 Sätze erfassen/i);
 	await ask.getByRole('button', { name: 'Nur Satz 1' }).click();
@@ -120,5 +120,5 @@ test('M-04: „Beenden“ im Kopf; vergessene Einheit (L-G01) endet bei der letz
 	await expect(page.getByRole('heading', { name: 'Einheit abschließen' })).toBeVisible();
 	await expect(page.locator('.endline')).toContainText(/^Ende \d{1,2}:\d\d/);
 	// Dauer: Beginn bis letzter Satz, nicht 4 h
-	await expect(page.locator('.kpis')).not.toContainText(/\b2\d\d min\b/);
+	await expect(page.locator('.kpis')).not.toContainText(/\b2\d\d\smin\b/);
 });

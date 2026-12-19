@@ -183,7 +183,7 @@ test('Erster Blick (neu): Einheit, erster Schritt – eine Hauptaktion, Zähler 
 	// der fast gleiche Übungshinweis nicht unter dem Blockhinweis
 	await expect(page.locator('header.bar')).not.toContainText(/Schritt \d/);
 	await expect(page.getByRole('button', { name: /^1\/\d+ Übersicht: Schritt 1 von \d+$/ })).toBeVisible();
-	await expect(page.locator('.crumb')).toHaveText(/^\s*10 min\s*$/);
+	await expect(page.locator('.crumb')).toHaveText(/^\s*10\smin\s*$/);
 	// Blockhinweis nur hinter dem i (ruhige Einheit 18. 12. 2026)
 	await expect(page.locator('.bhint')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Hinweis: Aufwärmen' }).click();

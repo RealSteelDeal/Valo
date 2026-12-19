@@ -75,7 +75,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(exs.getByRole('img', { name: 'Beinpresse: Gewicht über 2 Einheiten' })).toBeVisible();
 	await expect(page.locator('.facts')).toContainText('62,5 kg');
 	await page.getByRole('radio', { name: 'Volumen' }).click();
-	await expect(page.locator('.facts')).toContainText(/1\s?\.?875 kg/);
+	await expect(page.locator('.facts')).toContainText(/1\s?\.?875\skg/);
 	const svg = page.getByRole('img', { name: /Beinpresse/ });
 	const box = await svg.boundingBox();
 	await page.touchscreen.tap(box.x + box.width - 20, box.y + box.height / 2);

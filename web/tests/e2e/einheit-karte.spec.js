@@ -102,7 +102,7 @@ test('Bild am Namen und Menü ⋯: Anleitung, Verlauf und Notiz, Scheiben und Ge
 	await expect(plus).toHaveCount(0);
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await plusMenu(page, 'Beinpresse', 'Aufwärmsätze');
-	await expect(bp.getByRole('button', { name: /^Aufw\. 1: Aufwärmsatz 1 Beinpresse, 30 kg × 10/ })).toBeVisible();
+	await expect(bp.getByRole('button', { name: /^Aufw\. 1: Aufwärmsatz 1 Beinpresse, 30\skg × 10/ })).toBeVisible();
 	await bp.locator('.set[data-set$=":0"]').click();
 	await bp.getByRole('radio', { name: '2 in Reserve' }).click();
 	await plusMenu(page, 'Beinpresse', 'Drop-Satz');

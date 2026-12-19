@@ -283,7 +283,7 @@ test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und 
 	// Korrektur A8: ohne goal_log kein Phantom-Soll („Kraft 0/2 · Zone 2 0/56 min“) für ein neues Konto
 	await expect(page.locator('.days li')).toHaveCount(7);
 	await expect(page.getByTestId('week-line').filter({ hasText: '/' })).toHaveCount(0);
-	await expect(page.getByText(/56 min/)).toHaveCount(0);
+	await expect(page.getByText(/56\smin/)).toHaveCount(0);
 	// die globalen Standardvorlagen bleiben startbar (über den Tab „Plan“, Refresh 7. 12.)
 	await expect(page.getByTestId('other-routine')).toContainText('Einheit starten');
 	await card.getByRole('link', { name: 'Plan einrichten' }).click();

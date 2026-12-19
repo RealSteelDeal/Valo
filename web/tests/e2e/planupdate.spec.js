@@ -79,7 +79,7 @@ test('Vorschläge je Routine und Woche, nur Sicherheit vorab angehakt, Warum? mi
 	await gk.getByRole('button', { name: `Warum: ${LZ}` }).click();
 	const why = page.getByRole('dialog', { name: LZ });
 	await expect(why).toContainText('Im Trainingsprofil als fehlend markiert.');
-	await expect(why).toContainText('Routine: Ganzkörper · Kraft · Kraft');
+	await expect(why).toContainText('Routine: Ganzkörper · Kraft');
 	await expect(why).toContainText('Von der App festgelegt, ohne Studie');
 	// Korrektur B2, B16: „Nicht jetzt“ (shadcn outline) wie .secondary ohne eigene Fläche, auch dunkel;
 	// „Nicht mehr vorschlagen“ als Textknopf

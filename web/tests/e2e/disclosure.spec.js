@@ -179,7 +179,7 @@ test('Cardio-Teile im Abschluss als Akkordeon (N19): Piktogramm, Teaser, „Ger�
 	await hr.fill('128');
 	await hr.blur();
 	// Trenner mit Leerzeichen auf beiden Seiten (Svelte kürzt Leerraum am Anfang eines {#if})
-	await expect(part.locator('summary .dc-teaser')).toHaveText(/^Rad · \d+ min$/);
+	await expect(part.locator('summary .dc-teaser')).toHaveText(/^Rad · \d+\smin$/);
 	await expect(part.locator('summary')).not.toContainText('♥');
 });
 

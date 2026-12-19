@@ -35,10 +35,10 @@ test('Bearbeiten: Bestwert-Karte teilen, Whitelist im Alt-Text, gesperrt mit ung
 	await btn.click();
 	const sheet = page.getByRole('dialog', { name: 'Teilen' });
 	const img = sheet.locator('img[data-share-preview]');
-	await expect(img).toHaveAttribute('alt', /Kraft · Ganzkörper · Beine · 52 min · 2 Sätze · 20 min Ausdauer · Neuer Bestwert: Beinpresse 80 kg × 8/);
+	await expect(img).toHaveAttribute('alt', /Kraft · Ganzkörper · Beine · 52\smin · 2 Sätze · 20\smin Ausdauer · Neuer Bestwert: Beinpresse 80\skg × 8/);
 	await expect(sheet).toContainText('Ohne Puls, Körperdaten und Profil.');
 	await sheet.getByRole('radio', { name: 'Bestwert' }).click();
-	await expect(img).toHaveAttribute('alt', /Neuer Bestwert · Beinpresse · 80 kg × 8 · vorher 77,5 kg/);
+	await expect(img).toHaveAttribute('alt', /Neuer Bestwert · Beinpresse · 80\skg × 8 · vorher 77,5\skg/);
 	await sheet.getByRole('radio', { name: 'Einheit' }).click();
 	await sheet.getByText('Routinenname').click();
 	await expect(img).not.toHaveAttribute('alt', /Ganzkörper/);

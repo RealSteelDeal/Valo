@@ -141,7 +141,7 @@ test('Spur: vom Zeitbudget weggelassene Blöcke stehen getrennt von eigenem Wegl
 	await sheet.getByRole('radio', { name: 'Eigene' }).click();
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
 	await expect(sheet.getByRole('status')).toContainText('Weggelassen: Aufwärmen (weglassbar)');
-	await sheet.getByRole('button', { name: /starten · ca\. 15 min$/ }).click();
+	await sheet.getByRole('button', { name: /starten · ca\. 15\smin$/ }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.budget.skip)).toEqual(['warm', 'prep']);
 
@@ -170,7 +170,7 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	// 60 min reichen ohne die Vorbereitung wegzulassen (realistische Schätzung ca. 75 min)
 	await sheet.getByRole('radio', { name: '60 min' }).click();
-	await sheet.getByRole('button', { name: /^Gekürzt starten · ca\. \d+ min$/ }).click();
+	await sheet.getByRole('button', { name: /^Gekürzt starten · ca\. \d+\smin$/ }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	// rv = inhaltlicher Stand der Routine (Blöcke vor dem Kürzen), nicht templates.updated
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.rv)).toBe(routineFingerprint(gk));

@@ -214,3 +214,17 @@ test('L-T06/L-T12: Text-Migrationen im Mock; Hilfetext „warm“ ohne Gedankens
 	runMigration('1798646400_texts_help_punct.js', fakeApp(out), { down: true });
 	assert.equal(geraet(), 'Crosstrainer, Fahrrad-Ergometer oder Laufband – was gerade frei ist.');
 });
+
+test('Gegenprüfung 19. 12. 2026: Routinenname ohne Art nur mit Tag und Ersatz, Drop-Satz und Picker-Formular fragen nach', () => {
+	// `routineLabel(…, { kind: false })` ohne `day` zeigt bei „Mittwoch · Ausdauer“ nur „Mittwoch“: nur mit Tag und mit
+	// der Art als Ersatz (`|| KIND…`) erlaubt
+	const bad = [];
+	for (const f of files(['.svelte', '.js'])) {
+		for (const m of strip(read(f)).matchAll(/routineLabel\([^)]*\{ kind: false(?![^}]*day)[^}]*\}\)/g)) bad.push(`${f}: ${m[0]}`);
+	}
+	assert.deepEqual(bad, []);
+	assert.match(read(join(SRC, 'lib/DropForm.svelte')), /dirty = \$bindable\(false\)/);
+	assert.match(read(join(SRC, 'lib/DropSheet.svelte')), /<BottomSheet \{open\} \{onclose\} dirty=/);
+	assert.match(read(join(SRC, 'routes/einheit/PlusSheet.svelte')), /<BottomSheet \{open\} \{onclose\} dirty=/);
+	assert.match(read(join(SRC, 'lib/ExercisePicker.svelte')), /dirty=\{!!editing && formDirty\} backAsks=/);
+});

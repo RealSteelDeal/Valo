@@ -229,7 +229,7 @@ test('Timer am Höchstwert 180 min abgelaufen: „Verlängern“ gesperrt mit Hi
 	await mockApi(page, { preset: kraft3() });
 	await login(page);
 	await startRoutine(page);
-	await page.getByRole('button', { name: /^Anpassen – Dauer .*, 10 min$/ }).click();
+	await page.getByRole('button', { name: /^Anpassen – Dauer .*, 10\smin$/ }).click();
 	const more = page.getByRole('button', { name: /5 Minuten länger$/ });
 	for (let i = 0; i < 34; i++) await more.click();
 	await expect(page.locator('.dur .dv')).toHaveText('180 min');

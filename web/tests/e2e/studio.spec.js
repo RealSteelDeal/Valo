@@ -103,7 +103,7 @@ test('Rückstufung: zweimal in Folge meist unter der Untergrenze → leichter; �
 	await expect(bp.locator('.prog-hint')).toContainText('Leichter: 57,5 kg');
 	// Begründung in der Blase am Info-Knopf (N18), nicht als eigene Zeile
 	await expect(bp.locator('.prog-hint')).not.toContainText('Zweimal in Folge');
-	await bp.getByRole('button', { name: /^Leichter: 57,5 kg: Warum/ }).click();
+	await bp.getByRole('button', { name: /^Leichter: 57,5\skg: Warum/ }).click();
 	await expect(bp.locator('.prog-hint .tl-bubble')).toHaveText('Zweimal in Folge meist unter 12 Wdh');
 	await expect(bp.locator('.ph-row > svg').first()).toBeVisible(); // Icon statt Text-Glyphe
 	await expect(bp.locator('.ph-row')).not.toContainText('↓');
@@ -351,8 +351,8 @@ test('Scheibenrechner: je Übung einrichten (am Konto, offline nachgereicht), Ka
 	await expect(sheet).toContainText('Je Seite: 25 + 5');
 	await sheet.getByRole('textbox', { name: 'Zielgewicht' }).fill('63');
 	await expect(sheet).toContainText('63 kg geht mit deinen Scheiben nicht genau.');
-	await sheet.getByRole('button', { name: /65 kg übernehmen/ }).waitFor();
-	await sheet.getByRole('button', { name: /62,5 kg übernehmen/ }).click();
+	await sheet.getByRole('button', { name: /65\skg übernehmen/ }).waitFor();
+	await sheet.getByRole('button', { name: /62,5\skg übernehmen/ }).click();
 	await expect(page.locator('[aria-label="Gewicht Beinpresse"]')).toHaveValue('62,5');
 	expect(await platesText(page, 'Beinpresse')).toBe('je Seite 25 + 5 + 1,25');
 
@@ -414,7 +414,7 @@ test('Kürzer: Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, in d
 	await expect(preview).toContainText('Weggelassen: Aufwärmen (weglassbar)');
 	await expect(preview.locator('.tl-msg--warning')).toContainText('Schulter-Vorbereitung fällt weg – nur, weil es sonst nicht reicht.'); // Warnbox (Konzept 11.4), nicht in der Fehlerfarbe
 	await expect(preview.locator('li', { hasText: 'Schulter-Vorbereitung' })).toHaveCount(0);
-	await sheet.getByRole('button', { name: /starten · ca\. 15 min$/ }).click();
+	await sheet.getByRole('button', { name: /starten · ca\. 15\smin$/ }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	await goToStep(page, 'Schulter-Vorbereitung');
 	await expect(page.getByText('Heute weggelassen.')).toBeVisible();

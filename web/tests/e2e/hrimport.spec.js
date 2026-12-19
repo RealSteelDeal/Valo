@@ -98,7 +98,7 @@ test('Server-Einheit ohne Puls: Import wird beim Start übernommen, Bearbeiten z
 	const hr = page.locator('.hrinfo');
 	await expect(hr).toContainText('Ø 120 · max 122 /min');
 	await expect(hr).toContainText('Aus Apple Health übernommen (Quelle: Polar Flow), nicht änderbar.');
-	await expect(hr).toContainText(/3\s?600 Werte · Abstand 1 s/);
+	await expect(hr).toContainText(/3\s?600 Werte · Abstand 1\ss/);
 
 	await hr.getByRole('button', { name: 'Puls entfernen' }).click();
 	await page.getByRole('dialog', { name: 'Puls entfernen?' }).getByRole('button', { name: 'Puls entfernen' }).click();
@@ -173,7 +173,7 @@ test('Gurt-Puls vorhanden: nie still ersetzt – Rückfrage beim Bearbeiten, „
 	await startEditing(page);
 	const hr = page.locator('.hrinfo');
 	await expect(hr).toContainText('Vom Pulsgurt aufgezeichnet');
-	await expect(hr).toContainText(/Puls aus Apple Health liegt vor \(Ø 120\) · 3\s?600 Werte · Abstand 1 s\. Gurt-Werte ersetzen\?/);
+	await expect(hr).toContainText(/Puls aus Apple Health liegt vor \(Ø 120\) · 3\s?600 Werte · Abstand 1\ss\. Gurt-Werte ersetzen\?/);
 	expect(db.sessions[0].hr_avg).toBe(140);
 	expect(db.hr_imports).toHaveLength(1);
 	await hr.getByRole('button', { name: 'Verwerfen' }).click();
@@ -221,7 +221,7 @@ test('Wartende Einheit: Puls landet im Outbox-Eintrag und geht mit dem Upload ho
 	// Bearbeiten der wartenden Einheit zeigt die Herkunft
 	await page.goto('/einheiten/bearbeiten?pending=wartet-1');
 	await startEditing(page);
-	await expect(page.locator('.hrinfo')).toContainText(/Aus Apple Health übernommen.*600 Werte · Abstand 1 s/s);
+	await expect(page.locator('.hrinfo')).toContainText(/Aus Apple Health übernommen.*600 Werte · Abstand 1\ss/s);
 
 	failing = false;
 	await page.goto('/');

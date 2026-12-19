@@ -18,7 +18,7 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	const neu = sheet(page, 'Neue Routine');
 	// Einfach 3.9: Standardvorlagen unter „Weitere Startpunkte“
 	await neu.getByText('Weitere Startpunkte').click();
-	await neu.getByRole('radio', { name: /Standard Kraft – Aufbau \(3 Sätze, Ausdauer 30 min\)/ }).click();
+	await neu.getByRole('radio', { name: /Standard Kraft – Aufbau \(3 Sätze, Ausdauer 30\smin\)/ }).click();
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(neu.getByText('1–60 Zeichen')).toBeVisible();
 	await neu.getByLabel('Name').fill('Kraft B');
@@ -507,4 +507,22 @@ test('Editor: „Kopieren“ mit Rückgängig wie im Plan – Kopie archiviert, 
 	await expect.poll(() => copy.archived).toBe(true);
 	await expect(page).toHaveURL(new RegExp(`id=${orig.id}$`));
 	await expect(page.getByLabel('Name der Routine')).toHaveValue(orig.name);
+});
+
+test('Editor: „Kopieren“ – nach einer Eingabe in der Kopie nimmt Rückgängig nichts weg (Gegenprüfung 19. 12. 2026)', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	const orig = db.templates.find((t) => t.user);
+	await page.goto(`/plan/routine?id=${orig.id}`);
+	await expect(page.getByLabel('Name der Routine')).toHaveValue(orig.name);
+	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Kopieren' }).click();
+	await expect(page.locator('.toast')).toContainText('Kopie angelegt');
+	const copy = db.templates.find((t) => t.name === `${orig.name} (Kopie)`);
+	await page.getByLabel('Name der Routine').fill('Meine Kopie');
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.locator('.toast')).toContainText('Kopie schon geändert, sie bleibt.');
+	expect(copy.archived).toBeFalsy();
+	await expect(page).toHaveURL(new RegExp(`id=${copy.id}$`));
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Meine Kopie');
 });

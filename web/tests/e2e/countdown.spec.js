@@ -15,7 +15,7 @@ async function ausdauer10(page) {
 		await skipBlock(page); // „Weglassen“ steht seit der ruhigen Einheit im ⋯
 		await page.getByRole('button', { name: 'Nächster Schritt' }).click();
 	}
-	await page.getByRole('button', { name: /^Anpassen – Dauer Ausdauer, 45 min$/ }).click();
+	await page.getByRole('button', { name: /^Anpassen – Dauer Ausdauer, 45\smin$/ }).click();
 	for (let i = 0; i < 7; i++) await page.getByRole('button', { name: /^−5: Dauer Ausdauer/ }).click();
 	await expect(page.locator('.tm')).toHaveText('10:00');
 	await chooseAct(page, 'Ausdauer', 'Crosstrainer');

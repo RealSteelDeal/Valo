@@ -16,7 +16,7 @@ async function toMain(page) {
 	await page.locator('ul.recent').waitFor();
 	await startRoutine(page, 'Mittwoch · Ausdauer');
 	// Ruhige Einheit (18. 12. 2026): mit vorbelegtem Gerät heißt der Schritt wie das Gerät, der Block steht darunter
-	await expect(page.locator('section.step .crumb')).toContainText(/\d+ min/);
+	await expect(page.locator('section.step .crumb')).toContainText(/\d+\smin/);
 	await skipBlock(page);
 	await page.getByRole('button', { name: 'Nächster Schritt' }).click();
 	await skipBlock(page);

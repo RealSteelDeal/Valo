@@ -348,14 +348,14 @@ test('Ruhepuls messen: erst der Gurt-Status, die 2 min laufen ab dem ersten Wert
 	await page.evaluate(() => window.__tlBelt.emit('connected'));
 	await expect(belt.locator('.bs-state')).toHaveCount(0);
 	await expect(belt).toContainText('Ruhig sitzen');
-	await expect(belt).toContainText(/noch 1[12]\d s · 120 \/min/);
+	await expect(belt).toContainText(/noch 1[12]\d\ss · 120 \/min/);
 	// Gurt fällt aus: Messung beginnt neu, wieder nur der Status mit „Neu verbinden“
 	await page.evaluate(() => window.__tlBelt.emit('noData'));
 	await expect(belt).not.toContainText('Ruhig sitzen');
 	await expect(belt.locator('.bs-state')).toHaveText(/keine Werte/);
 	await expect(belt.getByRole('button', { name: 'Neu verbinden' })).toBeVisible();
 	await page.evaluate(() => window.__tlBelt.emit('connected'));
-	await expect(belt).toContainText(/noch 120 s|noch 119 s/);
+	await expect(belt).toContainText(/noch 120\ss|noch 119\ss/);
 	await belt.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(page.getByRole('button', { name: 'Ruhepuls messen' })).toBeVisible();
 });
