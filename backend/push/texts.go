@@ -74,7 +74,8 @@ func (t text) message(url string, pairs ...string) Message {
 	return Message{Title: r.Replace(t.Title), Body: r.Replace(t.Body), URL: url}
 }
 
-// ReminderMessage ist der Text der Trainingserinnerung für den Tag `day`; ohne Routinenname „Kraft“ bzw. „Ausdauer“.
+// ReminderMessage ist der Text der Trainingserinnerung für den Tag `day`; Routinenname als Anzeigename (M-13),
+// ohne Namen „Kraft“ bzw. „Ausdauer“.
 // Die Bonus-Fassung nur an einem Ausdauertag, der nicht zum Soll zählt (Korrektur A30).
 func ReminderMessage(kind, name string, optional bool, day time.Time) Message {
 	list, fallback := kraftTexts, "Kraft"
@@ -84,6 +85,7 @@ func ReminderMessage(kind, name string, optional bool, day time.Time) Message {
 			list = bonusTexts
 		}
 	}
+	name = RoutineLabel(name, RoutineLabelOpts{})
 	if name == "" {
 		name = fallback
 	}
@@ -104,7 +106,7 @@ func WithPlanTime(m Message, hm string) Message {
 
 // CatchUpMessage ist der Text der Mitteilung „Woche umplanen“ am Morgen `day`.
 func CatchUpMessage(c CatchUp, day time.Time) Message {
-	return pick(catchUpTexts, dayIndex(day)).message("/?umplanen", "{name}", c.Name, "{label}", c.Label, "{when}", c.When)
+	return pick(catchUpTexts, dayIndex(day)).message("/?umplanen", "{name}", RoutineLabel(c.Name, RoutineLabelOpts{}), "{label}", c.Label, "{when}", c.When)
 }
 
 // WeeklyMessage ist der Text des Wochenrückblicks: die Zahlen der Woche mit einem Satz je nach Stand.

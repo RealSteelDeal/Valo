@@ -66,6 +66,17 @@ test('M-13: Routinenname im Satz – „· Kraft“ statt „· Krafttag“, ohn
 	assert.equal(routineLabel('Ausdauer', { kind: false }), 'Ausdauer');
 });
 
+test('M-13: dieselben Fälle wie RoutineLabel in Go (backend/push/testdata/routine_labels.json)', () => {
+	const cases = JSON.parse(readFileSync(new URL('../../../backend/push/testdata/routine_labels.json', import.meta.url), 'utf8'));
+	assert.ok(cases.length >= 10);
+	for (const c of cases) {
+		const opts = {};
+		if (c.kind === false) opts.kind = false;
+		if (c.day) opts.day = c.day;
+		assert.equal(routineLabel(c.name, opts), c.want, JSON.stringify(c));
+	}
+});
+
 test('Zahl und Einheit bleiben zusammen (L-V21-Helfer)', () => {
 	assert.equal(unit(76, 'min'), `76${NB}min`);
 	assert.equal(unit(308, 'kcal', { approx: true }), `≈${NB}308${NB}kcal`);
