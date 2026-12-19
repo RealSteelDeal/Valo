@@ -29,7 +29,7 @@ test('Health verbinden, Gewicht vorschlagen und übernehmen, Einheit wird einget
 	await expect(page.locator('#puls > summary')).toContainText('Health nicht verbunden');
 	await page.getByRole('button', { name: 'Mit Health verbinden' }).click();
 	await expect(page.getByText('Verbunden', { exact: true })).toBeVisible();
-	await expect(page.getByText(/Health: 84,6 kg vom 28\.11\.2026/)).toBeVisible();
+	await expect(page.getByText(/Health: 84,6\skg vom 28\.11\.2026/)).toBeVisible();
 	await expect(page.locator('#puls > summary')).toContainText('Health: Gewicht zum Übernehmen');
 	await page.getByRole('button', { name: 'Gewicht übernehmen' }).click();
 	await expect.poll(() => db.user.profile.weight_kg).toBe(84.6);

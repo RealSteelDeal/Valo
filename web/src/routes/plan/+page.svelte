@@ -1,5 +1,6 @@
 <script>
 	import { radioGroup } from '$lib/radioGroup.js';
+	import { routineLabel } from '$lib/routineName.js';
 	// Plan: Wochenplan (welche Routine an welchem Tag) und die Routinen selbst. Alles hier speichert
 	// sofort (nur online) und bietet 5 s „Rückgängig“ statt Rückfragen.
 	import Skeleton from '$lib/Skeleton.svelte';
@@ -102,7 +103,7 @@
 	const meta = (r) => {
 		const st = routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises);
 		const days = routineDays(plan, r, list);
-		return [r.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${st.minutes} min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
+		return [r.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${st.minutes}\u00a0min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
 	};
 	const offlineMsg = 'Geht nur mit Netz.';
 	let shareOpen = $state(false);
@@ -135,7 +136,7 @@
 		const count = updateCount(result);
 		const top = topRow(result);
 		// Teaser ohne Routinennamen vor dem Titel (S23): der Name steht erst auf der Seite „Plan aktualisieren“, wenn es mehrere gibt
-		return { count, top: top ? rowTitle(top, list.length > 1 ? Object.fromEntries(list.map((r) => [r.id, r.name])) : {}) : '' };
+		return { count, top: top ? rowTitle(top, list.length > 1 ? Object.fromEntries(list.map((r) => [r.id, routineLabel(r.name)])) : {}) : '' };
 	});
 
 	// L-S11: Gibt „Plan aktualisieren“ Vorschläge, verweisen Befunde zu Gruppen und Bein/Zug/Druck dorthin, statt den
@@ -270,7 +271,7 @@
 			const undo = await removeRoutine(r, { templates: catalog.templates, exercises: catalog.exercises });
 			notify = readNotify();
 			gLog = goalLog.get();
-			toast.show(`${r.name} gelöscht`, async () => {
+			toast.show(`${routineLabel(r.name)} gelöscht`, async () => {
 				try {
 					await undo();
 				} catch (e) {
@@ -392,7 +393,7 @@
 	// Vorschlag aus dem Plan beim Öffnen: „Übernehmen“ ändert `plan` sofort, das Sheet soll beim Ausblenden aber stehen bleiben.
 	const abProposal = $derived(abView ? abPlan(abView.plan, list, abView.a, abView.b, { wedCounts }) : null);
 	const abGoal = $derived(abProposal ? goalFromPlan(abProposal.plan, list, abPhase()) : null);
-	const routineName = (r) => r?.name || 'Ruhetag';
+	const routineName = (r) => routineLabel(r?.name) || 'Ruhetag';
 
 	async function createAB() {
 		// Gesperrtes Trainingsprofil (F-E4): ohne Einschränkungen gewählt käme ein gemiedener Platz in die Routinen
@@ -598,18 +599,18 @@
 			<Skeleton kind="list" rows={2} label="Routinen werden geladen …" testid="routines-skeleton" />
 		{/if}
 		{#if own.length}
-			<SortList items={own} key={(r) => r.id} label={(r) => r.name} onmove={reorder} class="rlist" insetBottom={100} {sorting}>
+			<SortList items={own} key={(r) => r.id} label={(r) => routineLabel(r.name)} onmove={reorder} class="rlist" insetBottom={100} {sorting}>
 				{#snippet row(r, _i, grip)}
 					<div class="rcard">
 						<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
 							{@render thumb(r)}
 							<span class="rtx">
-								<b>{r.name}</b>
+								<b>{routineLabel(r.name)}</b>
 								<small>{meta(r)}{#if hasDraft(r.id)}<span class="draft">Entwurf</span>{/if}</small>
 							</span>
 						</a>
 						{#if grip}<button {...grip}><GripVertical aria-hidden="true" /></button>{:else}{@render goBtn(r)}{/if}
-						<button class="more" aria-label="Mehr zu {r.name}" onclick={() => (menuFor = r)}><Ellipsis aria-hidden="true" /></button>
+						<button class="more" aria-label="Mehr zu {routineLabel(r.name)}" onclick={() => (menuFor = r)}><Ellipsis aria-hidden="true" /></button>
 					</div>
 				{/snippet}
 			</SortList>
@@ -620,7 +621,7 @@
 						<div class="rcard">
 							<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
 								{@render thumb(r)}
-								<span class="rtx"><b>{r.name}</b><small>{meta(r)}</small></span>
+								<span class="rtx"><b>{routineLabel(r.name)}</b><small>{meta(r)}</small></span>
 							</a>
 							{@render goBtn(r)}
 						</div>
@@ -646,10 +647,10 @@
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
 
-<BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} title={menu?.name || ''}>
+<BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} close={!delAsk} title={routineLabel(menu?.name)}>
 	{#if menu && delAsk}
 		<div class="delask" role="group" aria-labelledby="delask-q">
-			<p id="delask-q">{removeQuestion(menu.name, delDays)}</p>
+			<p id="delask-q">{removeQuestion(routineLabel(menu.name), delDays)}</p>
 			<div class="acts">
 				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Routine löschen</button>
 				<button use:focusNow onclick={() => (delAsk = false)}>Abbrechen</button>
@@ -685,7 +686,7 @@
 
 {#snippet goBtn(r)}
 	<!-- Starten mit Wort statt nur ▷ (L-S13); gesperrt bei laufender Einheit mit Satz unter der Liste (L-S05, M-11) -->
-	<button class="go tl-textbtn" disabled={!!live.s} aria-label={live.s ? `Starten: ${r.name} – ${LIVE_BLOCKED}` : `Starten: ${r.name}`} onclick={() => startRoutine(r)}><Play aria-hidden="true" />Starten</button>
+	<button class="go tl-textbtn" disabled={!!live.s} aria-label={live.s ? `Starten: ${routineLabel(r.name)} – ${LIVE_BLOCKED}` : `Starten: ${routineLabel(r.name)}`} onclick={() => startRoutine(r)}><Play aria-hidden="true" />Starten</button>
 {/snippet}
 
 {#snippet starterCard(o)}
@@ -732,7 +733,7 @@
 					<li>
 						<b class="abday">{dayShort(c.day)}</b>
 						<span class="abtx">
-							<span class="abline"><span class="abold">{routineName(c.before)}</span><ArrowRight aria-hidden="true" /><span>{c.after.name}</span></span>
+							<span class="abline"><span class="abold">{routineName(c.before)}</span><ArrowRight aria-hidden="true" /><span>{routineLabel(c.after.name)}</span></span>
 							<small>{c.time} · zählt zum Soll</small>
 						</span>
 					</li>
@@ -744,7 +745,7 @@
 					<input type="checkbox" role="switch" class="switch" bind:checked={wedCounts} />
 				</label>
 			{/if}
-			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2} min.</p>
+			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2}&nbsp;min.</p>
 			<button class="primary big" onclick={adoptAB}>Übernehmen</button>
 			<button class="abskip" onclick={() => (abFor = null)}>Nicht jetzt</button>
 		</div>

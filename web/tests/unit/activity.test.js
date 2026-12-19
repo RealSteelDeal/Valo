@@ -104,8 +104,8 @@ test('Formular ↔ Datensatz, Vorgaben und Texte', () => {
 	assert.equal(rec.started, new Date('2026-12-05T10:00').toISOString());
 	assert.equal(activityFromForm(form()).km, 0);
 	assert.deepEqual(activityToForm({ ...rec, started: rec.started.replace('T', ' ') }), form({ km: '14,5', note: 'Donauinsel' }));
-	assert.equal(activityLine({ duration_min: 45, intensity: 'mittel', km: 14 }), '45 min · mittel · 14 km');
-	assert.equal(activityLine({ duration_min: 20, intensity: 'leicht', km: 0 }), '20 min · leicht');
+	assert.equal(activityLine({ duration_min: 45, intensity: 'mittel', km: 14 }), '45\u00a0min · mittel · 14\u00a0km');
+	assert.equal(activityLine({ duration_min: 20, intensity: 'leicht', km: 0 }), '20\u00a0min · leicht');
 	assert.equal(activityWhen(new Date(2026, 11, 3, 17, 30)), 'Do., 3.12. · 17:30');
 	assert.equal(parseNumber(''), null);
 	assert.ok(Number.isNaN(parseNumber('1,2,3')));

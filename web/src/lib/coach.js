@@ -192,6 +192,9 @@ export const restrictionsOf = (c = coach.get(), legacy = legacyAccount()) => {
 	const saved = restrictionsDecided(c) ? c.restrictions : [];
 	return legacyOpen(c, legacy) ? [...saved, LEGACY_AVOID] : saved;
 };
+/** Schulter-Abfrage im Abschluss und im Bearbeiten (Lukas, 19. 12. 2026): nur mit Schulter-Einschränkung im Profil
+ * (auch dem Rückfall des offenen Vorschlags). Gesperrtes Profil zählt als „ja“, weil unbekannt nicht leer ist. */
+export const asksShoulder = (c = coach.get(), legacy = legacyAccount()) => coach.locked?.() || restrictionsOf(c, legacy).some((r) => r.area === 'schulter');
 /** Gespeicherte Einschränkung eines Bereichs (nicht der Rückfall). */
 export const hasSavedArea = (area, c = coach.get()) => restrictionsDecided(c) && c.restrictions.some((r) => r.area === area);
 export const avoidTags = (c = coach.get(), legacy = legacyAccount()) => new Set(restrictionsOf(c, legacy).flatMap((r) => r.avoid));
@@ -256,7 +259,7 @@ export function coachSummary(c = coach.get()) {
 	const parts = [];
 	if (hasCoach(c)) {
 		if (c.days?.kraft) parts.push(`${c.days.kraft}× Kraft`);
-		if (c.minutes) parts.push(`${c.minutes} min`);
+		if (c.minutes) parts.push(`${c.minutes}\u00a0min`);
 		const split = SPLIT.find((s) => s.key === c.prefs?.split && s.key !== 'egal');
 		if (split) parts.push(split.label);
 		if (c.equipment === 'zuhause') parts.push(`Zuhause · ${homeGearText(c.gear)}`);
@@ -290,12 +293,12 @@ export function coachTeasers(form = {}, { kraftDefault = 2 } = {}) {
 	const time = [
 		f.kraft !== '' && f.kraft != null ? `${Number(f.kraft)}× Kraft` : '',
 		f.ausdauer !== '' && f.ausdauer != null ? `${Number(f.ausdauer)}× Ausdauer` : '',
-		f.minutes ? `${f.minutes} min` : ''
+		f.minutes ? `${f.minutes}\u00a0min` : ''
 	].filter(Boolean);
 	const goals = GOALS.filter((g) => f.goals?.[g.key] > 0).sort((a, b) => f.goals[b.key] - f.goals[a.key]).map((g) => g.label);
 	const day = [
 		label(WORK, f.work),
-		f.work === 'sitzend' && f.sit_hours !== '' && f.sit_hours != null ? `${f.sit_hours} h Sitzen` : '',
+		f.work === 'sitzend' && f.sit_hours !== '' && f.sit_hours != null ? `${f.sit_hours}\u00a0h Sitzen` : '',
 		f.activity ? `Bewegung: ${label(ACTIVITY, f.activity).toLowerCase()}` : ''
 	].filter(Boolean);
 	const own = f.equipment === 'studio_klein' || f.equipment === 'zuhause';

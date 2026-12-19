@@ -5,7 +5,7 @@
 // `users.progress.celebrated` merkt nur, welche Feier schon gezeigt wurde. Sonstige Aktivitäten zählen nicht (P3-A19).
 // Nie in Mitteilungen, CSV, Health oder Push (Tests).
 
-import { weekSummary, streakSpan, weekMet } from './stats.js';
+import { weekSummary, streakSpan, weekMet, countsFor } from './stats.js';
 import { findRecords } from './records.js';
 import { isWork } from './sets.js';
 import { dayKey } from './phase.js';
@@ -135,10 +135,24 @@ function weekRows(entries, { goal, now, activities = [] }) {
  * Serie wie `weekStreak` mit Pausen, aber über die ganze Zeit: erreicht, sobald sie einmal so lang war; `value` ist die
  * laufende Serie (für „noch n“). → [{ id, series, threshold, value, reached, reachedAt ('YYYY-MM-DD' | null), celebrated }]
  */
-export function milestoneState(entries, { goal, now = new Date(), paused, tracking, progress, activities } = {}) {
-	const list = [...(entries || [])]
+export function milestoneState(entries, opts = {}) {
+	const { now = new Date(), progress } = opts;
+	const all = [...(entries || [])]
 		.filter((e) => { const d = parse(e.started); return !Number.isNaN(d.getTime()) && d <= now; })
 		.sort((a, b) => parse(a.started) - parse(b.started));
+	// Eine leer gestartete Einheit (`countsFor`) zählt nirgends, seit 19. 12. 2026 auch nicht für Meilensteine
+	const list = all.filter((e) => countsFor(e));
+	// fehlt `celebrated` (erster Start, noch nicht still eingetragen), gilt alles als gefeiert: nie „Neu“ für Bestand
+	const celebrated = progress?.celebrated && typeof progress.celebrated === 'object' ? progress.celebrated : null;
+	const state = rawState(list, opts, celebrated);
+	if (list.length === all.length || !celebrated) return state;
+	// Schon gefeierte Meilensteine, die nur mit leeren Einheiten erreicht waren (Zählung vor dem 19. 12. 2026), bleiben
+	// erreicht: Die neue Regel nimmt nichts zurück und feiert nichts doppelt. Gelöschte Einheiten öffnen sie wie bisher.
+	const before = rawState(all, opts, celebrated);
+	return state.map((m, i) => (!m.reached && before[i].reached && celebrated[m.id] ? { ...m, reached: true, reachedAt: before[i].reachedAt } : m));
+}
+
+function rawState(list, { goal, now = new Date(), paused, tracking, activities } = {}, celebrated) {
 	const at = { serie: {}, soll: {}, einheiten: {}, bestwerte: {}, zone2: {} };
 	const value = { serie: 0, soll: 0, einheiten: list.length, bestwerte: 0, zone2: 0 };
 	const stepsOf = (s) => MILESTONES.find((r) => r.series === s).steps;
@@ -168,8 +182,6 @@ export function milestoneState(entries, { goal, now = new Date(), paused, tracki
 		}
 		value.serie = run;
 	}
-	// fehlt `celebrated` (erster Start, noch nicht still eingetragen), gilt alles als gefeiert: nie „Neu“ für Bestand
-	const celebrated = progress?.celebrated && typeof progress.celebrated === 'object' ? progress.celebrated : null;
 	return MILESTONES.flatMap((r) => r.steps.map((n) => {
 		const id = `${r.series}-${n}`;
 		const reachedAt = at[r.series][n] || null;

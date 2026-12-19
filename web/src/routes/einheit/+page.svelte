@@ -1,5 +1,6 @@
 <script>
 	import { isBriskCardio, briskHintField, briskHint, BRISK_MEASURE } from '$lib/brisk';
+	import { routineLabel } from '$lib/routineName.js';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, tick } from 'svelte';
 	import { toaster, UNDO_SET_MS } from '$lib/toast.svelte.js';
@@ -9,11 +10,11 @@
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, breakHold, warmupSets, dropLoad, routines } from '$lib/data';
-	import { nextPlanned, nextLine, weekDays } from '$lib/today';
+	import { nextPlanned, nextLine, weekDays, countsFor } from '$lib/today';
 	import { parsePbDate } from '$lib/legacy.js';
 	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
-	import { isWork, isWarmup, isDrop, countsToVolume, effortText, setVsLast } from '$lib/sets';
+	import { isWork, isWarmup, isDrop, countsToVolume, effortText, setVsLast, effortSuggestion } from '$lib/sets';
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
 	import { pb } from '$lib/pb';
 	import ExerciseSheet from '$lib/ExerciseSheet.svelte';
@@ -25,12 +26,11 @@
 	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
 	import { baseOf, targetAt, shiftOf, varies, variesKg, variesReps, planRun, hintForBase } from '$lib/setTargets';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush, pushSupport, deviceEnabled, permission, enablePush } from '$lib/push';
-	import { restTitle, timerMessage } from '$lib/notifyText.js';
+	import { restTitle, timerMessage, countdownMessage, countdownPushes } from '$lib/notifyText.js';
 	import Message from '$lib/Message.svelte';
 	import { activitiesFor, activityFields, editFields, splitFields, lastWhen, cardioDetails, detailLabel, lastSuggestion, applySuggestion, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
 	import { cardioParts, partsOf, findCardioRecords, lastCardioValues } from '$lib/cardioStats';
 	import { cardioFeedback, todayNudge } from '$lib/cardioFeedback';
-	import { rpeLabel } from '$lib/metrics';
 	import { LIMIT, validKg, validReps, validSeconds } from '$lib/edit';
 	import * as hrm from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
@@ -46,6 +46,9 @@
 	import { loadSteps, loadStep, nextLoad, DEFAULT_STEP } from '$lib/loadsteps';
 	import RirPicker from '$lib/RirPicker.svelte';
 	import ShoulderField from '$lib/ShoulderField.svelte';
+	import EffortField from '$lib/EffortField.svelte';
+	import PhotoBackdrop from '$lib/PhotoBackdrop.svelte';
+	import { photoTurn, nextPhotoTurn, plannedDevice, photoDevice } from '$lib/photoTurn';
 	import WarmupRow from '$lib/WarmupRow.svelte';
 	import DropSheet from '$lib/DropSheet.svelte';
 	import PlateSheet from '$lib/PlateSheet.svelte';
@@ -72,7 +75,7 @@
 	import { failReason } from '$lib/safeSend.js';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
 	import { RIR_ASK, cardLine, nextSet, lastLabel, lastHint, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
-	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
+	import { asksShoulder, coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions } from '$lib/swap.js';
 	import { homeAvailable } from '$lib/gear.js';
 	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, editsLine, planWithAdded, stripAdded, removeText } from '$lib/liveEdit.js';
@@ -231,6 +234,8 @@
 		showToast('Notiz gespeichert', () => { notes = setNote(key, before); });
 	}
 	let summary = $state(null); // nach dem Speichern: Zusammenfassung statt Einheit
+	// Foto auf Schritt 1 und in der Zusammenfassung: dasselbe wie die Heute-Karte (Zähler erst nach dem Speichern weiter)
+	const photoTurnNow = photoTurn();
 	let toastTop = $state(null); // Hinweis oben statt unten (px ab Bildschirmrand), siehe placeToast
 	const TOAST_BOTTOM = 84; // Abstand des Hinweises über dem unteren Rand (über der Schrittnavigation)
 	const TOAST_H = 60; // Höhe des Hinweises mit Knopf
@@ -784,9 +789,9 @@
 				// Stand am Server zählt (die Änderungen prüfen ihren Ausgangswert), nicht das `updated` des Katalogs im Gerät
 				const res = await saveRoutineChanges({ ...r, updated: '' }, [{ key: `out:${r.id}`, routineId: r.id, edits }], { templates: catalog.templates, exercises: catalog.exercises });
 				if (res.ok) undos.push(res.undo);
-				else if (res.reason === 'draft') throw new Error(`„${r.name}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`);
-				else if (res.reason === 'invalid') throw new Error(`„${r.name}“ wäre danach leer – die Routine im Plan bearbeiten.`);
-				else changed.push(r.name);
+				else if (res.reason === 'draft') throw new Error(`„${routineLabel(r.name)}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`);
+				else if (res.reason === 'invalid') throw new Error(`„${routineLabel(r.name)}“ wäre danach leer – die Routine im Plan bearbeiten.`);
+				else changed.push(routineLabel(r.name));
 			}
 			if (dislike) {
 				const before = $state.snapshot(coachV) || {};
@@ -1252,6 +1257,24 @@
 		cancelPush(restRef());
 	}
 
+	const headPhoto = $derived(band === 'off' && !!s && !s.ended && stepIdx === 0 && !previewStep);
+	// Fotostreifen auf Schritt 1: erst unsichtbar messen, dann zeigen oder weglassen (nie danach wieder einblenden)
+	let band = $state('measure');
+	$effect(() => {
+		if (band !== 'measure' || !s || s.ended || stepIdx !== 0 || previewStep) return;
+		const id = requestAnimationFrame(() => {
+			const act = document.querySelector('section.step button.go, section.step button.primary');
+			const nav = document.querySelector('.stepnav');
+			const over = act && nav && act.getBoundingClientRect().bottom > nav.getBoundingClientRect().top;
+			band = over ? 'off' : 'on';
+		});
+		return () => cancelAnimationFrame(id);
+	});
+	// „Wert entfernen“ gilt auch nach erneutem Beenden: -1 merkt, dass kein Vorschlag mehr kommt
+	function effortChanged() {
+		if (!(s.fin.rpe > 0)) s.fin.rpeSug = -1;
+		persist();
+	}
 	/** `at`: Ende (ms); bei einer vergessenen Einheit die letzte Eingabe (L-G01), sonst jetzt. */
 	function endTraining(at = Date.now()) {
 		cancelPush(`${s.startedAt}|`, true);
@@ -1264,6 +1287,12 @@
 		// L-E20: Zusatzteile, die nie liefen, verschwinden still
 		for (const id of [...(s.extra || [])]) if (removable(itemOf(id)) && !(num(s.fin.parts?.[id]?.minutes) > 0)) removeSection(id, false);
 		initParts();
+		// Vorschlag für die Anstrengung (Variante B, F): nur, solange nichts gewählt ist oder noch der alte Vorschlag steht
+		if (s.fin.rpeSug !== -1 && (!(s.fin.rpe > 0) || s.fin.rpe === s.fin.rpeSug)) {
+			const g = effortSuggestion(s.sets);
+			s.fin.rpe = g || (s.fin.rpe === s.fin.rpeSug ? 0 : s.fin.rpe);
+			s.fin.rpeSug = g;
+		}
 		openParts = {}; // alle Teile zugeklappt (N19), ein Teil ohne Gerät trägt „Gerät wählen“
 		// Ausnahme: Lief ein Timer länger als geplant, steht die Rückfrage „20 statt 15 min?“ offen da.
 		for (const x of sections) if (overOf(x.id)) openParts[x.id] = true;
@@ -1350,7 +1379,7 @@
 		const unit = loadUnit(exByKey[it.key] ?? it, it.tracking);
 		const k = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
 		if (x.check === 'nokg') return 'Satz ohne Gewicht erfasst. Stimmt das?';
-		if (x.check === 'reps') return `${x.reps} Wdh, deutlich mehr als bisher. Stimmt das?`;
+		if (x.check === 'reps') return `${x.reps}\u00a0Wdh, deutlich mehr als bisher. Stimmt das?`;
 		const f = Number(x.checkLast) > 0 ? x.kg / x.checkLast : 0;
 		const how = f >= 1.9 && f <= 2.1 ? 'doppelt so viel wie' : x.check === 'down' ? 'deutlich weniger als' : 'deutlich mehr als';
 		return `${k(x.kg)}\u00a0${unit}, ${how} zuletzt (${k(x.checkLast)}). Stimmt das?`;
@@ -1678,7 +1707,7 @@
 		const kg = num(inp.kg);
 		if (!(kg > 0)) return 'Scheiben';
 		const r = loadFor(kg, setup, plateCfg.avail);
-		if (!r.exact) return `${kgIn(kg)} kg nicht genau – Scheiben`;
+		if (!r.exact) return `${kgIn(kg)}\u00a0kg nicht genau – Scheiben`;
 		if (!r.perSide.length) return 'Ohne Scheiben';
 		if (perDumbbell(it)) return `An jedem Ende ${perSideText(r.perSide)}`;
 		return `${setup.sides === 1 ? 'Scheiben' : 'Je Seite'} ${perSideText(r.perSide)}`;
@@ -1768,8 +1797,9 @@
 		const t = s.timers[it.id];
 		const name = timerName(it);
 		schedulePush('timer', timerRef(it), t.since + t.left * 1000, timerMessage(name, timerCount++));
-		// Hinweise auch bei gesperrtem Handy: je Marke eine Mitteilung, immer ohne Werte und ohne Puls (E6, Regel 11). Erst
-		// die alten stornieren, dann planen (sonst storniert ein spät ankommendes Storno die neuen); nur noch kommende Marken.
+		// Hinweise auch bei gesperrtem Handy: nur Halbzeit und noch 3 min als Mitteilung (Lukas 19. 12. 2026), immer ohne Werte
+		// und ohne Puls (E6, Regel 11). Erst die alten stornieren, dann planen (sonst storniert ein spät ankommendes Storno die
+		// neuen); nur noch kommende Marken.
 		if (!hintTimer(it)) return;
 		const since = t.since;
 		Promise.resolve(cancelPush(`${timerRef(it)}|h`, true)).then(() => {
@@ -1777,9 +1807,9 @@
 			if (!cur || cur.since !== since || !hintTimer(it)) return;
 			const total = secOf(it), rest = timerLeft(cur, Date.now());
 			for (const m of hintMarks(total)) {
-				if (!(m.at > 0) || !(rest > m.at)) continue;
+				if (!countdownPushes(m) || !(rest > m.at)) continue;
 				const h = cdText(it, m, { left: m.at, ran: total - m.at, plain: true });
-				schedulePush('timer', `${timerRef(it)}|h${Math.round(m.at)}`, Date.now() + (rest - m.at) * 1000, { title: h.plainTitle, body: h.plainSub, url: '/einheit' });
+				schedulePush('timer', `${timerRef(it)}|h${Math.round(m.at)}`, Date.now() + (rest - m.at) * 1000, countdownMessage(m.spot, m.at, h));
 			}
 		});
 	}
@@ -1914,12 +1944,13 @@
 		const z2 = Math.round(sections.filter((x) => !skipped(x.block)).reduce((a, x) => a + partMinutes(x.id), 0)); // Ausdauer: alle Cardio-Teile
 		const min = Math.round(elapsed / 60);
 		return [
-			min < 1 ? '< 1 min' : `${min} min`,
+			min < 1 ? '< 1\u00a0min' : `${min}\u00a0min`,
 			...(plannedSets ? [`${loggedSets}/${plannedSets} Sätze`] : loggedSets ? [`${loggedSets} ${loggedSets === 1 ? 'Satz' : 'Sätze'}`] : []),
-			...(z2 > 0 ? [`Ausdauer ${z2} min`] : []) // wie die Zusammenfassung: keine „Ausdauer 0 min“ ohne Soll (Korrektur B2, B24)
+			...(z2 > 0 ? [`Ausdauer ${z2}\u00a0min`] : []) // wie die Zusammenfassung: keine „Ausdauer 0 min“ ohne Soll (Korrektur B2, B24)
 		];
 	});
 	let noteOpen = $state(false);
+	const noteTeaser = $derived(s ? [...(takeEdits.length ? [`Heute anders: ${takeEdits.length} ${takeEdits.length === 1 ? 'Änderung' : 'Änderungen'}`] : []), ...(freeBlocks && !freeSaved ? ['Als Routine speichern'] : []), `Notiz: ${s.fin.note?.trim() || 'keine'}`].join(' · ') : '');
 
 
 	// Nie mit gesperrtem „Einheit speichern“ hängen bleiben (A5): jeder Ausgang gibt den Knopf wieder frei.
@@ -2022,6 +2053,7 @@
 			return;
 		}
 		saveError = '';
+		nextPhotoTurn();
 		if (s.hr) hrm.stopRecording().catch(() => {});
 		saveSummary({
 			client_id: clientId,
@@ -2042,6 +2074,8 @@
 			// Vergleich mit dem letzten Mal derselben Routine und Ausblick auf den nächsten Plantag (UX-Prüfung E22)
 			...summaryContext(entry, before),
 			voice: voiceFacts(before, !!cache.at, sets),
+			// Foto der Zusammenfassung: Wahl vom Start der Einheit, Ausdauer passend zum genutzten Gerät
+			photo: { turn: photoTurnNow, device: photoDevice(firstDev('main') || cardio[0]?.device) },
 			...milestonesOf({ entry, before, known, cache, tracking })
 		});
 		writeSession(entry, profile).catch(() => {});
@@ -2076,7 +2110,7 @@
 			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => new Date(e.started) <= now)), locked: feierLocked() });
 			// Monatsaufgabe (EF-5): geschafft durch diese Einheit → einmal gefeiert wie ein Meilenstein
 			const month = monthCelebration({ prog, before, after, now, ctx: { goal: opts.goal, activities, paused: (w) => opts.paused(w), tracking, planDays: planDaysOf(readNotify().plan) } });
-			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(month ? { monthTask: month } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: new Date(entry.session.started), now, opts }), calm };
+			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(month ? { monthTask: month } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: new Date(entry.session.started), now, opts, counts: !!countsFor(after.find((e) => e.id === entry.client_id) || entry.session) }), calm };
 		} catch {
 			return { calm: true }; // eine Feier darf das Speichern nie aufhalten; unbekannt = nicht feiern
 		}
@@ -2085,13 +2119,14 @@
 	// Karte „Diese Woche“ der Zusammenfassung (Refresh 8. 12. 2026, „Woche hakt ab“): derselbe Kalender wie auf Start
 	// (`weekDays`: Datum, geplante und erledigte Tage, Ruhetage; UX-Prüfung G-W10), der Tag dieser Einheit, Kraft und
 	// Ausdauer gegen das Soll und die Serie; gerechnet wie Start (weekSummary, streakFor).
-	function weekCardOf({ after, at, now, opts }) {
+	function weekCardOf({ after, at, now, opts, counts = true }) {
 		const w = weekSummary(after, { goal: opts.goal, now: at, weeks: 1, activities: opts.activities }).at(-1);
 		const created = parsePbDate(pb.authStore.record?.created);
 		const since = Number.isFinite(created) ? new Date(created) : null;
 		const days = weekDays({ entries: after, plan: readNotify().plan, list: routines(catalog.templates), now: at, activities: opts.activities, since });
-		// „9. Einheit im Dezember“ (Statistik, Moment 1, 18. 12. 2026): Monat der Einheit, sonstige Aktivitäten zählen nicht
-		const month = monthLine(after, at);
+		// „9. Einheit im Dezember“ (Statistik, Moment 1, 18. 12. 2026): Monat der Einheit, sonstige Aktivitäten zählen nicht;
+		// eine Einheit, die für keinen Termin zählt (`countsFor`), zählt auch hier nicht und bekommt keine Zeile
+		const month = counts ? monthLine(after, at) : null;
 		return { days, kraft: w.kraft, kraftSoll: w.kraftSoll, zone2: Math.round(w.zone2 || 0), soll: w.soll || 0, streak: streakFor(after, { goal: opts.goal, now, paused: opts.paused }), ...(month ? { month } : {}) };
 	}
 
@@ -2265,15 +2300,19 @@
 	</div>
 {/snippet}
 
-<svelte:head><title>{summary ? 'Einheit gespeichert' : plan?.name || 'Einheit'} · {APP_NAME}</title></svelte:head>
+<svelte:head><title>{summary ? 'Einheit gespeichert' : plan?.name ? routineLabel(plan.name) : 'Einheit'} · {APP_NAME}</title></svelte:head>
 
 {#if summary}
 	<SessionSummary sum={summary} />
 {:else if s && plan}
 	<!-- Ruhige Kopfzeile (18. 12. 2026, Lukas): Name klein, Zeit mit Pause/Fortsetzen, ✕ öffnet Beenden, Zum Start und Verwerfen;
 	     Fortschritt nur als Balken, „gekürzt“ in der Übersicht -->
-	<header class="bar" class:compact>
-		<div class="ttl"><h1 class="rn">{plan.name}</h1></div>
+	<header class="bar" class:compact class:photohead={headPhoto}>
+		{#if headPhoto}
+			<!-- Lukas 19. 12. 2026: fehlt auf Schritt 1 der Platz für den Fotostreifen, liegt das Foto hinter der Kopfzeile -->
+			<span class="headphoto" data-testid="head-photo"><PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} turn={photoTurnNow} device={plannedDevice(blocks)} height="100%" /></span>
+		{/if}
+		<div class="ttl"><h1 class="rn">{routineLabel(plan.name)}</h1></div>
 		<div class="hbtns">
 			{#if !net.online}<button class="hpill netoff" aria-expanded={netOpen} aria-controls="netbub" aria-label="Kein Netz" onclick={() => (netOpen = !netOpen)}><WifiOff aria-hidden="true" /></button>{/if}
 			{#if s.hr}<button class="hpill hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={beltProblem} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `${liveBpm} – Puls vom Gurt${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : beltProblem ? `Gurt? – Pulsgurt verbinden: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text}` : `– Kein Puls: ${hrm.beltStatus(hr.state).text}, Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{liveBpm}{:else}<HeartOff class="hr-off" aria-hidden="true" />{beltProblem ? 'Gurt?' : '–'}{/if}</button>{/if}
@@ -2285,7 +2324,7 @@
 			{/if}
 		</div>
 		{#if netOpen && !net.online}<p class="tl-bubble netbub" id="netbub">Sätze sind sicher gespeichert. Das Pausenende meldet sich nur bei offener App, andere Geräte sehen den Stand später.</p>{/if}
-		<div class="prog" role="progressbar" aria-label="Fortschritt der Einheit" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(prog.pct * 100)} aria-valuetext="{Math.round(prog.pct * 100)} %, {progressText(prog)}, {prog.done} von {prog.total} Schritten erledigt">
+		<div class="prog" role="progressbar" aria-label="Fortschritt der Einheit" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(prog.pct * 100)} aria-valuetext="{Math.round(prog.pct * 100)}&nbsp;%, {progressText(prog)}, {prog.done} von {prog.total} Schritten erledigt">
 			{#each prog.steps as p, i (p.id)}
 				{#if !p.skipped}<span class="seg" data-seg={p.id} class:cur={i === stepIdx && !s.ended} class:split={i === stepIdx && !s.ended && curSplit.n > 1} class:full={p.done} style:flex-grow={p.weight}>{#if i === stepIdx && !s.ended && curSplit.n > 1}{#each Array(curSplit.n) as _, k (k)}<b class="sk" class:on={k < curSplit.d}></b>{/each}{:else}<i style:transform="scaleX({p.frac})"></i>{/if}</span>{/if}
 			{/each}
@@ -2295,6 +2334,14 @@
 	<main bind:this={mainEl} class:focus={!s.ended} class:finmain={!!s.ended} class:resting={restShown} class:signal={restMode === 'over' || restMode === 'done'}>
 		{#if !s.ended}
 		{#if cur}
+			{#if stepIdx === 0 && !previewStep && band !== 'off'}
+				<!-- Foto-Kopf nur auf Schritt 1 (Lukas 19. 12. 2026, E1): Stimmung zum Start, ab Schritt 2 volle Fläche für die Bedienung.
+				     Schiebt er die Hauptaktion unter die Schrittleiste, entfällt er (Regel „Fotos“: Hauptaktion bleibt ganz sichtbar). -->
+				<div class="startband" class:measure={band === 'measure'} data-testid="start-photo">
+					<PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} turn={photoTurnNow} device={plannedDevice(blocks)} height="100%" />
+					<p class="sb-txt"><span class="sb-eye">Los geht's · Schritt 1 von {steps.length}</span><span class="sb-flow">{blocks.filter((b) => !skipped(b.id)).map((b) => b.name).filter(Boolean).join(' · ')}</span></p>
+				</div>
+			{/if}
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
 				{#if previewStep}
 					{@const pt = previewStep.kind === 'timer' ? timer(previewStep.items[0]) : null}
@@ -2329,7 +2376,7 @@
 					{@const ckDone = ckAll.filter((x) => isDone(x)).length}
 					<p class="crumb"><span class="cl"><span><b>{ckDone} von {ckAll.length}</b>{#if bh && bh.length <= 40}{' · '}{bh}{/if}</span>{#if bh && bh.length > 40}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span></p>
 				{:else if cur.kind === 'timer' || !solo}
-					<p class="crumb"><span class="cl"><span>{#if crumb}<b>{crumb}</b>{' · '}{/if}{stepMinutes(cur)} min</span>{#if bh}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span>
+					<p class="crumb"><span class="cl"><span>{#if crumb}<b>{crumb}</b>{' · '}{/if}{stepMinutes(cur)}&nbsp;min</span>{#if bh}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span>
 						{#if solo?.type === 'timer' && soloDev && !actsOpen[solo.id]}<button class="tl-textbtn devchange" aria-expanded="false" aria-label="{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}: Aktivität {sectionLabel(solo.id)}, {activityLabel(soloDev)}" onclick={() => (actsOpen[solo.id] = true)}>{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}</button>{/if}
 					</p>
 				{/if}
@@ -2580,13 +2627,13 @@
 									</svg>
 									{#if left <= 0}
 										<span class="donec"><Check strokeWidth={3} aria-hidden="true" />Geschafft</span>
-										{#if over >= 1}<span class="otc" role="timer" aria-label="+{clock(over)} Überzeit">+{clock(over)} Überzeit</span>{:else}<span class="tot">{mins} min</span>{/if}
+										{#if over >= 1}<span class="otc" role="timer" aria-label="+{clock(over)} Überzeit">+{clock(over)} Überzeit</span>{:else}<span class="tot">{mins}&nbsp;min</span>{/if}
 									{:else}
 										<span class="tm" data-len={clock(left).length} role="timer" aria-label="Restzeit {clock(left)}" style:color={stage >= 2 ? `var(--count-${stage}-ink)` : null}>{clock(left)}</span>
-										<span class="tot">von {mins} min</span>
+										<span class="tot">von {mins}&nbsp;min</span>
 									{/if}
 									<!-- Dauer ändern erst nach einem Tipp auf den Ring (E8; ruhige Einheit 18. 12. 2026 ohne sichtbares „Anpassen“), nur solange der Timer steht (Lukas 18. 12. 2026) -->
-									{#if !timer(it).since}<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="Anpassen – Dauer {sectionLabel(it.id)}, {mins} min" onclick={() => (durOpen[it.id] = !durOpen[it.id])}><span class="sr-only">Anpassen</span></button>{/if}
+									{#if !timer(it).since}<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="Anpassen – Dauer {sectionLabel(it.id)}, {mins}&nbsp;min" onclick={() => (durOpen[it.id] = !durOpen[it.id])}><span class="sr-only">Anpassen</span></button>{/if}
 								</div>
 								<div class="tbtns">
 									<button class={isDone(it) || restOn ? 'secondary go' : 'primary go'} disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left <= 0 ? 'Verlängern' : left < secOf(it) ? 'Fortsetzen' : 'Start'}</button>
@@ -2600,8 +2647,8 @@
 									<div><button onclick={() => askMore(it)}>+5&nbsp;min</button><button onclick={(e) => toggleCheck(it, e)}>Fertig</button></div>
 								</div>
 							{:else if over >= 1 && !atMax && timer(it).since}<p class="hintline overnote">Die Zeit zählt weiter, bis du pausierst oder abhakst.</p>
-							{:else if over >= 60 && !atMax}<p class="hintline overnote" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins} min – im Abschluss kannst du das bestätigen.</p>{/if}
-							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60} min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“ im Menü ⋯.{/if}</p>{/if}
+							{:else if over >= 60 && !atMax}<p class="hintline overnote" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins}&nbsp;min – im Abschluss kannst du das bestätigen.</p>{/if}
+							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60}&nbsp;min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“ im Menü ⋯.{/if}</p>{/if}
 							{#if durOpen[it.id]}
 								<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
 									<button onclick={() => adjustDur(it, -5)} aria-label="−5: Dauer {sectionLabel(it.id)} 5 Minuten kürzer">−5</button>
@@ -2698,37 +2745,15 @@
 			{#each checkList as c (`${c.it.id}:${c.i}`)}
 				<div class="checkq" role="note"><p>{shortName(c.it.name)}, Satz {c.i + 1}: {c.x.check === 'nokg' ? 'ohne Gewicht · prüfen' : `${formatSet(c.x, c.it.tracking)} prüfen`}</p><button onclick={() => confirmSet(c.it, c.i)}>Stimmt</button><button onclick={() => tapSet(c.it, c.i)}>Ändern</button></div>
 			{/each}
-			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to} min</p>{/if}
-			{#if takeEdits.length}
-				<div class="takeline" data-testid="heute-anders">
-					<p>Heute anders: {editsLine(takeEdits)}</p>
-					<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (takeOpen = true)}>In die Routine übernehmen</button>
-					{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{/if}
-				</div>
-			{/if}
-			{#if freeBlocks && !freeSaved}
-				<div class="takeline" data-testid="als-routine">
-					<p>Diese Übungen öfter machen?</p>
-					<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (freeOpen = true)}>Als Routine speichern</button>
-					{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen anlegen geht nur mit Netz.</p>{/if}
-				</div>
-			{/if}
+			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to}&nbsp;min</p>{/if}
 			<!-- L-G01: Ende einer vergessenen Einheit steht auf der letzten Eingabe und lässt sich ändern -->
 			{#if forgotAt}<p class="endline">Ende {clockText(Date.parse(s.ended))}{' · '}<label class="tl-textbtn">Ändern<input class="endin" type="datetime-local" min={localInput(Date.parse(s.startedAt))} max={localInput(Date.now())} value={localInput(Date.parse(s.ended))} onchange={(e) => setEnd(e.currentTarget.value)} aria-label="Ändern: Ende der Einheit" /></label></p>{/if}
-			{#if pushSetup}<p class="mute">Pausenende auch bei gesperrtem Handy melden? <a class="tl-textbtn" href="/einstellungen#mitteilungen">Mitteilungen einrichten</a></p>{/if}
 			{#if hrSum}
 				<p class="hrsum" role="status"><Heart aria-hidden="true" />Puls Ø {hrSum.avg} · max {hrSum.max}{' '}/min{zones ? ` · ${hrSum.zones.z2} min im Ausdauer-Puls, ${hrSum.zones.above} min darüber` : ''}</p>
 			{/if}
-			<div class="rpe">
-				<span class="rq" id="rpe-q">Anstrengung der Einheit</span>
-				<div class="rpegrid" role="radiogroup" use:radioGroup aria-labelledby="rpe-q">
-					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
-						<button role="radio" aria-checked={s.fin.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => { s.fin.rpe = s.fin.rpe === v ? 0 : v; persist(); }}>{#if s.fin.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
-					{/each}
-				</div>
-				<p class="rv">{#if s.fin.rpe}Anstrengung <b>{`${s.fin.rpe}/10 · ${rpeLabel(s.fin.rpe)}`}</b>{:else}1 = sehr, sehr leicht · 10 = maximal{/if}</p>
-			</div>
-			<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />
+			<!-- Abschluss 19. 12. 2026 (Variante B): Regler mit Vorschlag aus der Reserve der Sätze (F) -->
+			<EffortField bind:value={s.fin.rpe} suggested={Math.max(0, s.fin.rpeSug || 0)} onchange={effortChanged} class="fin-ef" />
+			{#if asksShoulder(coachV) || s.fin.shoulder != null}<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />{/if}
 			<div class="tl-acc finacc">
 				{#if s.fin.parts}
 					{#if noneParts.length > 1 && !showNone}
@@ -2741,11 +2766,17 @@
 						{#if s.fin.parts[id] && !skipped(x.block) && (showNone || noneParts.length < 2 || !noneParts.includes(id))}
 							{@const p = s.fin.parts[id]}
 							{@const oq = overOf(id)}
-							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device || !(partMinutes(id) > 0) ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(plannedOnly(id) ? [{ text: 'Minuten prüfen', tone: 'info' }] : []), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan} min?`, tone: 'info' }] : [])]}>
+							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device || !(partMinutes(id) > 0) ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(plannedOnly(id) ? [{ text: 'Minuten prüfen', tone: 'info' }] : []), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan}\u00a0min?`, tone: 'info' }] : [])]}>
 								{#snippet lead()}<ActivityIcon key={p.device || 'gemischt'} />{/snippet}
 								<!-- Nicht gemacht (0 min) ohne Handlungsaufforderung: gespeichert werden nur Teile mit Minuten (UX-Prüfung E21) -->
-								{#snippet teaser()}{#if !(partMinutes(id) > 0) && !p.device}{WORD_NOT_DONE}{:else}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{/if}{#if plannedOnly(id)}{' '}(geplant, Timer lief nicht){/if}{/snippet}
+								{#snippet teaser()}{#if !(partMinutes(id) > 0) && !p.device}{WORD_NOT_DONE}{:else}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)}&nbsp;min</b>{#if num(p.avg_hr) > 0}{' · Ø '}<b>{num(p.avg_hr)}</b>{'\u00a0/min'}{/if}{/if}{#if plannedOnly(id)}{' '}(geplant, Timer lief nicht){/if}{/snippet}
 								<div class="partbody">
+									<!-- Ø Puls je Teil im Akkordeon (19. 12. 2026, Lukas „weniger zu lesen“; vorher offen darunter, L-E03); der Teaser nennt ihn -->
+									{#if partMinutes(id) > 0 || p.device}
+										<div class="parthr" data-parthr={id}>
+											<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="vom Gerät" /><span class="mute">/min</span></label>
+										</div>
+									{/if}
 									{#if oq}
 										<div class="overq" data-overq={id}>
 											<p>Der Timer lief länger als geplant. Was soll zählen?</p>
@@ -2771,20 +2802,30 @@
 									{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="Gerät entfernen: {label}">Gerät entfernen</button>{/if}
 								</div>
 							</Disclosure>
-							<!-- L-E03: Puls je Teil offen unter der Zeile (nicht im Akkordeon): gespeicherter Wert bzw. leeres Feld -->
-							{#if partMinutes(id) > 0 || p.device}
-								<div class="parthr" data-parthr={id}>
-									<label>Ø Puls <input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="vom Gerät" /><span class="mute">/min</span></label>
-								</div>
-							{/if}
 						{/if}
 					{/each}
 				{/if}
-				<Disclosure class="notepart" variant="teaser" title="Notiz" icon={NotebookPen} teaser={s.fin.note?.trim() || 'keine'} bind:open={noteOpen}>
+				<!-- „Notiz und mehr“ (19. 12. 2026): Notiz, „Heute anders“ und „Als Routine speichern“ auf Ebene 2, der Teaser nennt sie -->
+				<Disclosure class="notepart" variant="teaser" title={takeEdits.length || (freeBlocks && !freeSaved) ? 'Notiz und mehr' : 'Notiz'} icon={NotebookPen} teaser={noteTeaser} flags={takeEdits.length ? [{ text: 'Heute anders', tone: 'changed' }] : []} bind:open={noteOpen}>
+				{#if takeEdits.length}
+					<div class="takeline" data-testid="heute-anders">
+						<p>Heute anders: {editsLine(takeEdits)}</p>
+						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (takeOpen = true)}>In die Routine übernehmen</button>
+						{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{/if}
+					</div>
+				{/if}
+				{#if freeBlocks && !freeSaved}
+					<div class="takeline" data-testid="als-routine">
+						<p>Diese Übungen öfter machen?</p>
+						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (freeOpen = true)}>Als Routine speichern</button>
+						{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen anlegen geht nur mit Netz.</p>{/if}
+					</div>
+				{/if}
 					<label class="notelbl">Notiz zur Einheit <textarea rows="3" maxlength="1000" bind:value={s.fin.note} onchange={persist} placeholder="z.&nbsp;B. Brustpresse links leichtes Ziehen"></textarea></label>
 				</Disclosure>
 			</div>
 			{#if s.fin.parts}<button class="tl-textbtn addpart" onclick={() => addSection()}><Plus aria-hidden="true" />Weiteres Gerät</button>{/if}
+			{#if pushSetup}<p class="mute">Pausenende auch bei gesperrtem Handy melden? <a class="tl-textbtn" href="/einstellungen#mitteilungen">Mitteilungen einrichten</a></p>{/if}
 		</section>
 		<!-- Feste Leiste (N19). Felder darüber bleiben über scroll-padding sichtbar; in iOS liegt die Leiste bei offener
 		     Tastatur hinter ihr (fest am Layout-Viewport) und verdeckt kein Feld. -->
@@ -2832,8 +2873,8 @@
 			{#if restNextName}<p class="rnext" class:sr-only={restNextShown}>Gleich: <b>{restNextName}</b></p>{/if}
 			{@render restRir()}
 			<div class="rbtns">
-				<button onclick={() => adjustRest(-15)} aria-label="−15 s: Pause kürzer">−15 s</button>
-				<button onclick={() => adjustRest(15)} aria-label="+15 s: Pause länger">+15 s</button>
+				<button onclick={() => adjustRest(-15)} aria-label="−15&nbsp;s: Pause kürzer">−15&nbsp;s</button>
+				<button onclick={() => adjustRest(15)} aria-label="+15&nbsp;s: Pause länger">+15&nbsp;s</button>
 				<button class="skip primary" onclick={skipRest} aria-label={restStep ? `Weiter zu ${titleOf(restStep)}` : undefined}>Weiter</button>
 			</div>
 		{/if}
@@ -2946,7 +2987,6 @@
 				{#if editView.err}<p class="err" role="alert">{editView.err}</p>{/if}
 				<button class="primary" onclick={saveEdit}>Speichern</button>
 				<button class="danger-out" onclick={deleteEdit}>Satz löschen</button>
-				<button onclick={() => (editSet = null)}>Abbrechen</button>
 			
 		{/if}
 	</BottomSheet>
@@ -3005,13 +3045,14 @@
 <style>
 	.bar {
 		position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center;
-		padding: calc(8px + env(safe-area-inset-top)) 16px 10px; margin-top: calc(-1 * env(safe-area-inset-top));
+		padding: calc(8px + var(--veil-pad) + env(safe-area-inset-top)) 16px 10px; margin-top: calc(-1 * env(safe-area-inset-top));
 		background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 		border-bottom: 1px solid var(--line);
 	}
 	.ttl { position: relative; display: grid; line-height: 1.25; }
 	.ttl { min-width: 0; }
-	/* Routinenname klein und gedämpft (ruhiger Kopf 18. 12. 2026), höchstens 2 Zeilen */
+	/* Routinenname klein und gedämpft (ruhiger Kopf 18. 12. 2026), höchstens 2 Zeilen (Korrektur B5, kein „…“); Anzeigename
+	   nach M-13 („· Kraft“ statt „· Krafttag“), damit er neben „Kein Netz“, Zeit und ✕ bei 360/390 px in eine Zeile passt */
 	.ttl .rn { margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-sans); color: var(--muted-foreground); text-transform: none; letter-spacing: normal; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 	@media (max-width: 380px) {
 		.bar { padding-inline: 12px; column-gap: 6px; }
@@ -3027,7 +3068,7 @@
 	.xbtn :global(svg) { width: 22px; height: 22px; }
 	.netbub { grid-column: 1 / -1; margin: 0; }
 	.hbtns { display: flex; gap: 6px; align-items: center; }
-	.bar.compact { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 6px; }
+	.bar.compact { padding-top: calc(4px + var(--veil-pad) + env(safe-area-inset-top)); padding-bottom: 6px; }
 	.bar.compact .ttl .rn { font-size: var(--fs-base); }
 	.hrv :global(svg) { width: 13px; height: 13px; margin-right: 2px; fill: currentColor; }
 	.hrv :global(.hr-off) { fill: none; }
@@ -3049,6 +3090,15 @@
 	/* Platz unter einer neu erscheinenden Zeile (RIR): Leiste + Rückgängig-Hinweis, mit Pause zusätzlich das Panel */
 	main.focus { --reveal-bottom: calc(176px + env(safe-area-inset-bottom)); }
 	.step { margin-top: 10px; }
+	.startband.measure { visibility: hidden; }
+	.bar.photohead { background: var(--bg); overflow: hidden; }
+	.bar.photohead > :global(*:not(.headphoto)) { position: relative; z-index: 1; }
+	.headphoto { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+	.headphoto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 82%, transparent) 0%, color-mix(in srgb, var(--bg) 45%, transparent) 70%, color-mix(in srgb, var(--bg) 70%, transparent) 100%); }
+	.startband { position: relative; height: 112px; margin: 0 calc(-1 * max(4vw, 16px)); display: flex; align-items: flex-end; overflow: hidden; }
+	.sb-txt { position: relative; z-index: 1; margin: 0; padding: 0 max(4vw, 16px) 4px; display: grid; gap: 2px; text-align: left; }
+	.sb-eye { font: var(--eyebrow-weight, 700) var(--fs-xs) var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
+	.sb-flow { font-size: var(--fs-sm); color: var(--foreground); }
 	/* Ruhige Einheit (18. 12. 2026): Titelzeile mit Bild, Name und ⋯, darunter leise Zeile „Block · n min“ (Satzschrift) */
 	.thead { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 	.thead h2 { flex: 1; min-width: 0; }
@@ -3153,15 +3203,6 @@
 	.hl .note :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapped :global(svg), .hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
 	.swapped { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--info-ink); font-weight: 600; }
-	.rpe { display: grid; gap: 8px; font-size: var(--fs-base); }
-	.rq { font-weight: 600; }
-	.rv { font-size: var(--fs-base); color: var(--mute); }
-	.rv b { color: var(--ink); }
-	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-	.rpegrid button { min-height: 44px; padding: 0; font: 700 var(--fs-2xl) var(--disp); gap: 2px; }
-	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
-	/* Gewählt getönt, nicht gefüllt (Verschlanken N7): Anstrengung, Aktivität, erfasste Sätze und Haken */
-	.rpegrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); }
 	.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 	/* Icon links, Name daneben (bricht bei 360 px nicht um); das Piktogramm ist dekorativ, der Name bleibt der Name des Knopfs */
 	.acts button { min-height: 48px; font-size: var(--fs-base); padding: 0 8px; justify-content: flex-start; gap: 8px; text-align: left; }
@@ -3355,13 +3396,11 @@
 	.checkq button { min-height: 44px; }
 	.fin label { display: grid; gap: 6px; font-size: var(--fs-base); }
 	.fin p { margin: 0; }
-	.fin :global(.fin-sh) { --sv-size: 34px; }
 	.finacc :global(.act-ico) { width: 22px; height: 22px; }
 	.partbody { display: grid; gap: 10px; }
-	.parthr { padding: 0 14px 10px 58px; }
+	.parthr { padding: 0 0 10px; }
 	.parthr label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--mute); }
 	.parthr input { width: 8em; min-height: var(--control-h); text-align: center; font-weight: 600; color: var(--ink); }
-	.finacc > .parthr + :global(.disclosure) { border-top: 1px solid var(--border); }
 	.morevals { display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin-top: 2px; }
 	.morevals :global(svg) { width: 16px; height: 16px; }
 	.overq { display: grid; gap: 8px; }

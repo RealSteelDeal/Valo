@@ -81,7 +81,7 @@ test('Plan: Wochenrückblick am Sonntag 19:00, Schalter werden beachtet', () => 
 	assert.equal(list.length, 1);
 	assert.equal(list[0].ref, 'weekly|2026-W49');
 	assert.equal(new Date(list[0].at).toString(), new Date(2026, 11, 6, 19, 0).toString());
-	assert.equal(list[0].body, 'Kraft 1/2 · Ausdauer 28/56 min · Schulter Ø 1,5. Jede Einheit zählt.');
+	assert.equal(list[0].body, 'Kraft 1/2 · Ausdauer 28/56\u00a0min · Schulter Ø 1,5. Jede Einheit zählt.');
 	assert.equal(planNotifications({ notify: { ...DEFAULT_NOTIFY, reminder: false, weekly: false }, sessionDays: new Set(), week, now }).length, 0);
 	// Sonntag nach 19:00: kein Rückblick mehr für diese Woche
 	assert.equal(planNotifications({ notify: { ...DEFAULT_NOTIFY, reminder: false }, sessionDays: new Set(), week, now: new Date(2026, 11, 6, 20) }).length, 0);
@@ -89,9 +89,9 @@ test('Plan: Wochenrückblick am Sonntag 19:00, Schalter werden beachtet', () => 
 
 test('Texte wie im Go-Backend', () => {
 	const mon = new Date(2026, 10, 30, 16); // Montag 30. 11. 2026: Kraft-Variante 3, Ausdauer 3, Bonus 1 (wie push_test.go)
-	assert.equal(reminderMessage('kraft', '', false, mon).title, '⚡ Heute wird’s stark: Kraft');
-	assert.equal(reminderMessage('ausdauer', '', false, mon).title, '🌤️ Runde drehen? Ausdauer');
-	assert.deepEqual(reminderMessage('kraft', 'Kraft A', false, mon), { title: '⚡ Heute wird’s stark: Kraft A', body: 'Einmal anfangen, dein Plan führt dich durch.', url: '/' });
+	assert.equal(reminderMessage('kraft', '', false, mon).title, '🏋️ Kraft wartet');
+	assert.equal(reminderMessage('ausdauer', '', false, mon).title, '🏃 Runde drehen? Ausdauer');
+	assert.deepEqual(reminderMessage('kraft', 'Kraft A', false, mon), { title: '🏋️ Kraft A wartet', body: 'Einmal anfangen, dein Plan führt dich durch.', url: '/' });
 	assert.equal(reminderMessage('ausdauer', 'Rad lang', true, mon).body, 'Rad lang zählt heute als Bonus. Nur wenn du Lust hast.');
 	// Ausdauertag, der zum Soll zählt: ohne Bonus-Fassung, wie ReminderMessage in texts.go (A30)
 	assert.doesNotMatch(reminderMessage('ausdauer', '', false, mon).body, /Bonus/);
@@ -101,8 +101,8 @@ test('Texte wie im Go-Backend', () => {
 	assert.match(plan(true), /Bonus/);
 	assert.equal(plan(false), 'Gemütlich reicht völlig. Hauptsache, du bewegst dich.');
 	const w = { week: 49, sessions: 2, kraft: 1, kraftSoll: 3, zone2: 40.4, warm: 0, soll: 50, shoulder: 2 };
-	assert.deepEqual(weeklyMessage(w), { title: '👊 Dran geblieben, KW 49', body: 'Kraft 1/3 · Ausdauer 40/50 min · Schulter Ø 2. Jede Einheit zählt.', url: '/auswertung' });
-	assert.equal(weeklyMessage({ ...w, kraftSoll: 0, soll: 0 }).body, 'Kraft 1 · Ausdauer 40 min · Schulter Ø 2. Schau dir die Details an.');
+	assert.deepEqual(weeklyMessage(w), { title: '📊 Dran geblieben, KW 49', body: 'Kraft 1/3 · Ausdauer 40/50\u00a0min · Schulter Ø 2. Jede Einheit zählt.', url: '/auswertung' });
+	assert.equal(weeklyMessage({ ...w, kraftSoll: 0, soll: 0 }).body, 'Kraft 1 · Ausdauer 40\u00a0min · Schulter Ø 2. Schau dir die Details an.');
 	assert.equal(weeklyMessage({ week: 49, sessions: 0 }).body, 'KW 49 blieb ohne Einheit. Die nächste gehört wieder dir.');
 	assert.equal(weeklyMessage({ week: 49, sessions: 0 }).url, '/auswertung');
 });
@@ -121,11 +121,11 @@ test('Erinnerung trägt den Namen der Routine aus dem Wochenplan', () => {
 	] };
 	const list = planNotifications({ notify, sessionDays: new Set(), routines, now: new Date(2026, 11, 6, 9) });
 	assert.deepEqual(list.slice(0, 3).map((n) => [n.ref, n.title]), [
-		['reminder|2026-12-07|16:00', '😎 Kraft B? Läuft bei dir.'],
+		['reminder|2026-12-07|16:00', '🏋️ Kraft B? Läuft bei dir.'],
 		['reminder|2026-12-09|08:00', '✨ Bonus heute: Rad lang'], // archiviert → erste aktive Ausdauer-Routine
 		['reminder|2026-12-11|16:00', '🏋️ Kraft A ruft'] // ohne routine → erste Kraft-Routine
 	]);
-	assert.equal(planNotifications({ notify, sessionDays: new Set(), now: new Date(2026, 11, 6, 9) })[0].title, '😎 Kraft? Läuft bei dir.');
+	assert.equal(planNotifications({ notify, sessionDays: new Set(), now: new Date(2026, 11, 6, 9) })[0].title, '🏋️ Kraft? Läuft bei dir.');
 });
 
 test('Woche: Soll aus goal_log, Kraft-Soll im Rückblick, Ausdauer aus allen Cardio-Teilen', () => {
@@ -137,7 +137,7 @@ test('Woche: Soll aus goal_log, Kraft-Soll im Rückblick, Ausdauer aus allen Car
 	const log = [{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: '2026-11-30', kraft: 3, zone2: 50 }];
 	const w = currentWeek(entries, log, new Date(2026, 11, 2, 12));
 	assert.deepEqual(w, { key: '2026-W49', week: 49, sessions: 2, kraft: 1, kraftSoll: 3, zone2: 83, warm: 0, soll: 50, shoulder: 1.5 });
-	assert.equal(weeklyMessage(w).body, 'Kraft 1/3 · Ausdauer 83/50 min · Schulter Ø 1,5. Da geht nächste Woche noch was.');
+	assert.equal(weeklyMessage(w).body, 'Kraft 1/3 · Ausdauer 83/50\u00a0min · Schulter Ø 1,5. Da geht nächste Woche noch was.');
 	assert.equal(currentWeek(entries, log, new Date(2026, 10, 27, 12)).soll, 56);
 });
 
@@ -307,7 +307,7 @@ test('P4-2: Teilausfall beim Abruf der Aktivitäten behält den bekannten Stand 
 		}
 	});
 	await refreshLocalPlan();
-	assert.deepEqual(asked.sort(), ['activities', 'cardio_logs', 'sessions']);
+	assert.deepEqual(asked.sort(), ['activities', 'cardio_logs', 'sessions', 'set_logs']);
 	const week = JSON.parse(localStorage.getItem('tl-local-week'));
 	assert.equal(week.monday, monday);
 	assert.deepEqual(week.data.activities, [known]);
@@ -315,7 +315,7 @@ test('P4-2: Teilausfall beim Abruf der Aktivitäten behält den bekannten Stand 
 	const now = new Date();
 	if (now.getDay() !== 0 || now.getHours() < 19) {
 		const weekly = [...pending.values()].find((n) => n.extra.ref.startsWith('weekly|'));
-		assert.match(weekly.body, /Ausdauer 60 min/);
+		assert.match(weekly.body, /Ausdauer 60\u00a0min/);
 	}
 	// Anderer Montag im Speicher: nichts Fremdes übernehmen
 	localStorage.setItem('tl-local-week', JSON.stringify({ monday: '2020-01-06', data: { sessions: [], sets: [], cardio: [], activities: [known] } }));
@@ -334,7 +334,7 @@ test('P4-2: eben hochgeladene Aktivität zählt im lokalen Rückblick, auch wenn
 	const now = new Date();
 	if (now.getDay() !== 0 || now.getHours() < 19) {
 		const weekly = [...pending.values()].find((n) => n.extra.ref.startsWith('weekly|'));
-		assert.match(weekly.body, /Ausdauer 40 min/);
+		assert.match(weekly.body, /Ausdauer 40\u00a0min/);
 	}
 });
 
@@ -342,8 +342,8 @@ test('P4-2: eben hochgeladene Aktivität zählt im lokalen Rückblick, auch wenn
 // Bestandskonten (und Konten ohne lesbares created) behalten den Text.
 test('F3: Wochenrückblick ohne Schulterwert für Konten ab dem Stichtag, gleicher Stichtag wie im Go-Backend', async () => {
 	const w = { week: 49, sessions: 2, kraft: 1, kraftSoll: 2, zone2: 25, soll: 40, warm: 0, shoulder: 3 };
-	assert.equal(weeklyMessage(w).body, 'Kraft 1/2 · Ausdauer 25/40 min · Schulter Ø 3. Jede Einheit zählt.');
-	assert.equal(weeklyMessage({ ...w, noShoulder: true }).body, 'Kraft 1/2 · Ausdauer 25/40 min. Jede Einheit zählt.');
+	assert.equal(weeklyMessage(w).body, 'Kraft 1/2 · Ausdauer 25/40\u00a0min · Schulter Ø 3. Jede Einheit zählt.');
+	assert.equal(weeklyMessage({ ...w, noShoulder: true }).body, 'Kraft 1/2 · Ausdauer 25/40\u00a0min. Jede Einheit zählt.');
 	assert.equal(weeklyMessage({ week: 49, sessions: 0, noShoulder: true }).body, weeklyMessage({ week: 49, sessions: 0 }).body);
 	const { readFileSync } = await import('node:fs');
 	const { LEGACY_BEFORE } = await import('../../src/lib/legacy.js');
@@ -494,4 +494,15 @@ test('Wochenrückblick: zügiger Ausdauer-Teil zählt doppelt (wie Go TestWeekly
 	] }];
 	const w = currentWeek(entries, [{ from: '2026-11-30', kraft: 0, zone2: 50 }], new Date(2026, 11, 2, 12));
 	assert.equal(w.zone2, 60);
+});
+
+test('Wochenrückblick: leere Einheit zählt nicht als Einheit und nicht für den Schulterwert (wie Go SummarizeWeek)', () => {
+	const now = new Date(2026, 11, 2, 12);
+	const full = { started: new Date(2026, 11, 1, 17).toISOString(), kind: 'kraft', duration: 60, shoulder: 2, sets: [{ type: '' }], cardio: [] };
+	const empty = { started: new Date(2026, 11, 2, 9).toISOString(), kind: 'kraft', duration: 3, shoulder: 8, sets: [], cardio: [] };
+	const w = currentWeek([full, empty], [{ from: '2026-11-30', kraft: 2, zone2: 0 }], now);
+	assert.equal(w.sessions, 1);
+	assert.equal(w.kraft, 1);
+	assert.equal(w.shoulder, 2);
+	assert.equal(currentWeek([empty], [{ from: '2026-11-30', kraft: 2, zone2: 0 }], now).sessions, 0);
 });

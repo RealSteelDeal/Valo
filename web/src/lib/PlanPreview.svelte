@@ -7,6 +7,7 @@
 -->
 <script>
 	import InfoButton from './InfoButton.svelte';
+	import { routineLabel } from './routineName.js';
 	import WhySheet from './WhySheet.svelte';
 	import VolumeTable from './VolumeTable.svelte';
 	import Disclosure from './Disclosure.svelte';
@@ -23,14 +24,14 @@
 	let why = $state(null);
 
 	const byKey = $derived(Object.fromEntries(exercises.map((e) => [e.key, e])));
-	const routineName = (e) => (e.routineId ? list.find((r) => r.id === e.routineId)?.name || 'Ausdauer' : result.routines[e.routineIndex]?.name || '');
+	const routineName = (e) => routineLabel(e.routineId ? list.find((r) => r.id === e.routineId)?.name || 'Ausdauer' : result.routines[e.routineIndex]?.name || '');
 	// „zählt zum Soll“ sagt der Schalter darunter; die Zeile nennt nur die Ausnahme „(Bonus)“ (K8)
 	const week = $derived(
 		WEEK_ORDER.map((day) => {
 			const e = result.plan.find((x) => x.day === day);
 			if (e) return { day, text: `${routineName(e)}${e.kind === 'ausdauer' && !counts ? ' (Bonus)' : ''}`, time: e.time, kind: e.kind };
 			const r = result.replaced.find((x) => x.day === day);
-			if (r) return { day, text: `${r.routine?.name || 'Trainingstag'} → wird Ruhetag`, replaced: true };
+			if (r) return { day, text: `${routineLabel(r.routine?.name) || 'Trainingstag'} → wird Ruhetag`, replaced: true };
 			return { day, text: 'Ruhetag', rest: true };
 		})
 	);
@@ -58,10 +59,10 @@
 	const itemText = (it) => {
 		const ex = byKey[it.exercise];
 		const time = trackingOf(ex) === 'time';
-		return `${ex?.name || it.exercise} · ${it.sets} × ${it.reps}${time ? ' s' : ''}`;
+		return `${ex?.name || it.exercise} · ${it.sets} × ${it.reps}${time ? '\u00a0s' : ''}`;
 	};
 	const blockText = (b) => {
-		if (b.type === 'cardio') return `${b.name} · ${Math.round((b.items[0]?.seconds || 0) / 60)} min`;
+		if (b.type === 'cardio') return `${b.name} · ${Math.round((b.items[0]?.seconds || 0) / 60)}\u00a0min`;
 		if (b.type === 'check') return `${b.name} · ${b.items.map((it) => byKey[it.exercise]?.name || it.exercise).join(', ')}`;
 		return b.name;
 	};
@@ -141,7 +142,7 @@
 		<div class="tl-acc">
 			{#each result.routines as r, ri (ri)}
 				{@const n = exerciseCount(r)}
-				<Disclosure variant="teaser" level={3} title={r.name} teaser={`ca.\u00a0${result.minutes[ri]}\u00a0min${n ? ` · ${n} ${n === 1 ? 'Übung' : 'Übungen'}` : ''}${result.sets[ri] ? ` · ${result.sets[ri]} Sätze` : ''}`}>
+				<Disclosure variant="teaser" level={3} title={routineLabel(r.name)} teaser={`ca.\u00a0${result.minutes[ri]}\u00a0min${n ? ` · ${n} ${n === 1 ? 'Übung' : 'Übungen'}` : ''}${result.sets[ri] ? ` · ${result.sets[ri]} Sätze` : ''}`}>
 					<ul class="pp-blocks">
 						{#each r.blocks as b, bi (bi)}
 							{#if b.type === 'sets'}
@@ -178,7 +179,7 @@
 		{/if}
 		<Disclosure variant="info" summary="Sätze je Muskelgruppe">
 			<!-- Ohne eigenen Plan (erstes Onboarding) keine Spalte „Aktuell“ voller Nullen (Ebene 1 (7)) -->
-			<VolumeTable {rows} cols={currentCheck ? ['cur', 'new'] : ['new']} labels={{ name: 'Gruppe', cur: 'Aktuell', new: 'Vorschlag' }} />
+			<VolumeTable {rows} cols={currentCheck ? ['cur', 'new'] : ['new']} labels={{ name: 'Muskelgruppe', cur: 'Aktuell', new: 'Vorschlag' }} />
 		</Disclosure>
 		<!-- Ohne eigenen Plan und ohne Hinweis kein „Plan-Check: 0 Hinweise“: mit Info-Zeilen „keine Hinweise“, sonst weg
 		     (Ebene 1 (6)/(7), Korrektur B2, B43) -->

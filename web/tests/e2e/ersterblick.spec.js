@@ -78,7 +78,7 @@ for (const [state, preset] of Object.entries(STATES)) {
 			if (p.ready) await expect(page.getByRole('heading', { name: p.ready })).toBeVisible();
 			if (p.next) {
 				// Krafttag mit 7 Übungen: im neuen Konto ohne Vorwerte 28 leere kg-/Wdh-Felder
-				await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+				await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
 				await page.getByRole('button', { name: 'Weiter' }).click();
 				await expect(page.getByRole('heading', { name: 'Einheit nachtragen' })).toBeVisible();
 				await expect(page.locator('section.ex .extoggle')).toHaveCount(7); // Kurzzeilen (E9)
@@ -183,7 +183,7 @@ test('Erster Blick (neu): Einheit, erster Schritt – eine Hauptaktion, Zähler 
 	// der fast gleiche Übungshinweis nicht unter dem Blockhinweis
 	await expect(page.locator('header.bar')).not.toContainText(/Schritt \d/);
 	await expect(page.getByRole('button', { name: /^1\/\d+ Übersicht: Schritt 1 von \d+$/ })).toBeVisible();
-	await expect(page.locator('.crumb')).toHaveText(/^\s*10 min\s*$/);
+	await expect(page.locator('.crumb')).toHaveText(/^\s*10\smin\s*$/);
 	// Blockhinweis nur hinter dem i (ruhige Einheit 18. 12. 2026)
 	await expect(page.locator('.bhint')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Hinweis: Aufwärmen' }).click();
@@ -204,12 +204,12 @@ for (const width of [390, 360]) {
 		await mockApi(page, { preset: p });
 		await login(page);
 		await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
-		const start = page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag' });
+		const start = page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft' });
 		await expect(start).toBeVisible();
 		await settle(page);
 		const v = await firstView(page);
 		checkView(v, { name: `Start Trainingstag ${width}`, exact: true });
-		expect(v.primaries[0].text).toBe('Starten: Ganzkörper · Krafttag');
+		expect(v.primaries[0].text).toBe('Starten: Ganzkörper · Kraft');
 		const look = (l) => l.evaluate((el) => { const c = getComputedStyle(el); return { tt: c.textTransform, h: el.getBoundingClientRect().height, bg: c.backgroundColor }; });
 		expect((await look(start)).tt).toBe('uppercase');
 		for (const l of [page.getByRole('button', { name: 'Eintragen' }), page.locator('.today-card').getByRole('button', { name: /^Kürzer:/ })]) {

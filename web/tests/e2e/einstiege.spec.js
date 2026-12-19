@@ -55,7 +55,7 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	// V18 b: eine Zeile „n Vorschläge, z. B. <erste Zeile>“ bzw. „1 Vorschlag: …“ (S23)
 	await expect(card.locator('small')).toHaveText(/^\d+ Vorschläge, z\.\u00a0B\. /);
 	// Sicherheit zuerst; außerhalb der Routinenkarte trägt die Zeile den Routinennamen
-	await expect(card.locator('.uptop')).toHaveText(`Ganzkörper · Krafttag: ${LZ}`);
+	await expect(card.locator('.uptop')).toHaveText(`Ganzkörper · Kraft: ${LZ}`);
 	// Karte direkt über „Plan vorschlagen“, beide Wege bleiben; mit Kraft-Routine ist der Vorschlag der zweite Weg
 	await expect(page.locator('a.suggest')).toHaveText('Ganz neuen Plan vorschlagen');
 	await expect(page.locator('a.suggest')).toHaveAttribute('href', '/willkommen?neustart=neu');
@@ -170,7 +170,7 @@ test('Tipp „Weniger Sätze als geplant“ (im Verlauf) öffnet die Seite mit d
 	await expect(intro).toContainText('Wo und warum, steht in der Karte „Woche“.');
 	const cards = await page.locator('main section.rc').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
 	expect(cards[0]).toBe('Woche');
-	expect(cards).toContain('Ganzkörper · Krafttag');
+	expect(cards).toContain('Ganzkörper · Kraft');
 	const week = page.getByRole('region', { name: 'Woche', exact: true });
 	await expect(week.locator('li.cl-row').first()).toHaveAttribute('data-signal', 'S14');
 	// alle S14-Zeilen sichtbar (nicht unter „Weitere Vorschläge“), wählbare Wochen-Zeilen wie S24 danach

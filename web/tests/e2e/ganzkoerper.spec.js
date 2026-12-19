@@ -67,7 +67,7 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	const rows = ab.locator('.abchanges li');
 	await expect(rows).toHaveCount(2);
 	await expect(rows.nth(0)).toContainText('Mo');
-	await expect(rows.nth(0)).toContainText('Ganzkörper · Krafttag');
+	await expect(rows.nth(0)).toContainText('Ganzkörper · Kraft');
 	await expect(rows.nth(0)).toContainText('Ganzkörper · Beine');
 	await expect(rows.nth(0)).toContainText('17:30 · zählt zum Soll');
 	await expect(rows.nth(1)).toContainText('Fr');
@@ -97,14 +97,14 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Beine 17:30 – Montag: \w+, zählt zum Soll/);
 	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName(/^Mi \d+, Mittwoch · Ausdauer 08:00 – Mittwoch: \w+, zählt zum Soll/);
 	await expect(dayRow(page, 'Freitag')).toHaveAccessibleName(/^Fr \d+, Ganzkörper · Rücken 16:00 – Freitag: \w+, zählt zum Soll/);
-	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' })).toBeVisible();
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' })).toBeVisible();
 	await expect.poll(() => db.user.goal_log?.at(-1)?.kraft).toBe(2);
 
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => byDay(db.user.notify?.plan)).toEqual(PLAN);
-	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Krafttag 17:30 – Montag: \w+, zählt zum Soll/);
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Kraft 17:30 – Montag: \w+, zählt zum Soll/);
 	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName(/^Mi \d+, Mittwoch · Ausdauer 08:00 – Mittwoch: \w+, Bonus/);
-	await expect(dayRow(page, 'Freitag')).toHaveAccessibleName(/^Fr \d+, Ganzkörper · Krafttag 16:00 – Freitag: \w+, zählt zum Soll/);
+	await expect(dayRow(page, 'Freitag')).toHaveAccessibleName(/^Fr \d+, Ganzkörper · Kraft 16:00 – Freitag: \w+, zählt zum Soll/);
 });
 
 test('Ganzkörper A/B: „Nicht jetzt“ lässt den Wochenplan unverändert; ohne Ausdauer am Mittwoch kein Schalter', async ({ page }) => {
@@ -121,7 +121,7 @@ test('Ganzkörper A/B: „Nicht jetzt“ lässt den Wochenplan unverändert; ohn
 	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Rücken' })).toBeVisible();
 	expect(db.patches.filter((p) => 'notify' in p)).toHaveLength(0);
 	expect(db.user.notify.plan).toEqual(plan);
-	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Krafttag 17:30 – Montag: \w+, zählt zum Soll/);
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Kraft 17:30 – Montag: \w+, zählt zum Soll/);
 });
 
 test('Ganzkörper A/B: offline Hinweis, nichts angelegt', async ({ page, context }) => {

@@ -30,6 +30,23 @@ export const rirLabel = (rpe) => {
 /** Kurztext der Satzangaben im Alltagswort: „2 in Reserve“, „4+ in Reserve“, „Versagen“ oder ''. Die CSV-Spalte „RIR“ nutzt rirLabel. */
 export const effortText = (s) => (s?.failure ? 'Versagen' : rirLabel(s?.rpe) ? `${rirLabel(s.rpe)} in Reserve` : '');
 
+/**
+ * Vorschlag für die Anstrengung der Einheit (Abschluss, 19. 12. 2026, Variante B): Mittel der Reserve-Angaben aller
+ * Arbeitssätze (rpe = 10 − RIR, Versagen = 10), gerundet, ab zwei Sätzen mit Angabe, sonst 0. (F) Faustregel: Die
+ * Satz-Anstrengung ist nicht dasselbe wie die Anstrengung der ganzen Einheit; der Regler zeigt den Wert als Vorschlag.
+ * `byItem`: { [itemId]: Satzliste } wie `live.s.sets`.
+ */
+export function effortSuggestion(byItem) {
+	const vals = [];
+	for (const list of Object.values(byItem || {})) for (const x of list || []) {
+		if (!isWork(x)) continue;
+		const v = x.failure ? 10 : Number(x.rpe);
+		if (v >= 1 && v <= 10) vals.push(v);
+	}
+	if (vals.length < 2) return 0;
+	return Math.min(10, Math.max(1, Math.round(vals.reduce((a, b) => a + b, 0) / vals.length)));
+}
+
 const fmtKg = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
 /**
  * Satz gegen denselben Arbeitssatz vom letzten Mal (UX-Prüfung E14): nur eine Verbesserung oder Gleichstand, sonst

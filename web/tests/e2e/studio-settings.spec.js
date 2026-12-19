@@ -73,11 +73,11 @@ test('Scheiben: 1,25 abwählen ändert den Rechner, Scheiben-Übung entfernen (m
 	await goToStep(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '62,5');
 	// Skizze komplett-08: Scheiben nur im Menü ⋯
-	expect(await platesText(page, 'Beinpresse')).toBe('62,5 kg nicht genau');
+	expect(await platesText(page, 'Beinpresse')).toBe('62,5\u00a0kg nicht genau');
 	await openPlates(page, 'Beinpresse');
 	const sheet = page.getByRole('dialog', { name: 'Scheiben – Beinpresse' });
-	await expect(sheet.getByRole('button', { name: /^60 kg übernehmen/ })).toBeVisible();
-	await expect(sheet.getByRole('button', { name: /^65 kg übernehmen/ })).toBeVisible();
+	await expect(sheet.getByRole('button', { name: /^60\skg übernehmen/ })).toBeVisible();
+	await expect(sheet.getByRole('button', { name: /^65\skg übernehmen/ })).toBeVisible();
 	await page.keyboard.press('Escape');
 
 	await page.goto('/einstellungen#scheiben');

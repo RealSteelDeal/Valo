@@ -224,7 +224,7 @@ export function shortcutUrl(session) {
 /** Kurzbeschreibung „3 412 Werte · Abstand 1 s“. */
 export function importInfo({ n, every }) {
 	const count = `${Number(n || 0).toLocaleString('de-AT')} ${n === 1 ? 'Wert' : 'Werte'}`;
-	return every ? `${count} · Abstand ${every} s` : count;
+	return every ? `${count} · Abstand ${every}\u00a0s` : count;
 }
 
 /** Hinweis, wenn für die Einheit nichts angekommen ist. Der Grund ist offen (am Gerät nicht getestet). */

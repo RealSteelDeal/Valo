@@ -73,8 +73,10 @@ export const formatCount = (v, digits) => v.toLocaleString('de-AT', { minimumFra
 
 const WRAP = /(^|\s)(tl-cols|tl-col)(\s|$)/;
 const UNIT = '.card, [data-slot="card"], .tl-acc, .tl-hero, .tl-kpi, ul, ol';
-// Formulare (und Blöcke mit Feldern) bleiben stehen: Felder dürfen über der Tastatur nicht wandern.
-const SKIP = '.tl-page-head, .tl-mini-bar, script, style, template, [hidden], [aria-hidden="true"], .tl-stage, form';
+// Formulare (und Blöcke mit Feldern) bleiben stehen: Felder dürfen über der Tastatur nicht wandern. `[data-depth-still]`
+// hält eine ganze Formularseite still (Anmeldung auf „/“): sonst blieben die Links unter dem Formular blass, weil die
+// Seite kaum scrollt (Landkarte 19. 12. 2026).
+const SKIP = '.tl-page-head, .tl-mini-bar, script, style, template, [hidden], [aria-hidden="true"], .tl-stage, form, [data-depth-still]';
 const FIELDS = ':has(input:not([type="checkbox"]):not([type="radio"]), select, textarea)';
 // :has fehlt vor Safari 15.4: dort wirft matches, dann zählt nur SKIP
 const hasFields = (el) => { try { return el.matches(FIELDS); } catch { return false; } };

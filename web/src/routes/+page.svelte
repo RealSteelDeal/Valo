@@ -89,6 +89,7 @@
 	import { pickTips, tipContext } from '$lib/tips';
 	import { coach } from '$lib/coach';
 	import { introTrack, INTRO_STEP } from '$lib/intro';
+	import { photoTurn, plannedDevice } from '$lib/photoTurn';
 	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, staggerDelay, pressWave } from '$lib/motion';
 	import { planStart, startCalm, readSeen, writeSeen, showAchievements, feierLocked, weightFlash, doneId } from '$lib/achieve';
 
@@ -116,7 +117,7 @@
 	const kgText = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 	function quickSave() {
 		const kg = measureValue('kg', quickKg);
-		if (kg == null) { quickErr = 'Bitte ein Gewicht zwischen 30 und 250 kg.'; return; }
+		if (kg == null) { quickErr = 'Bitte ein Gewicht zwischen 30 und 250\u00a0kg.'; return; }
 		body = logWeight(kg);
 		quickKg = '';
 		quickErr = '';
@@ -387,7 +388,7 @@
 		// nur die Zahl, nicht der Info-Knopf daneben (countUp ersetzt den Inhalt)
 		const el = card.querySelector('[data-part="zone2"] .num');
 		const z = Math.round(week?.zone2 || 0);
-		if (el && week?.soll) countUp(el, { to: z, ms: 300, format: (v) => `Ausdauer ${v}/${week.soll} min` });
+		if (el && week?.soll) countUp(el, { to: z, ms: 300, format: (v) => `Ausdauer ${v}/${week.soll}\u00a0min` });
 		glowOnce(card, { tone: 'ok', ms: 900 });
 		return 900;
 	}
@@ -438,8 +439,11 @@
 	const firstLoad = !statsData;
 	let statsLoading = $state(firstLoad);
 
-	// Stockfoto der Heute-Karte (18. 12. 2026): je Art und Geschlecht, jede Woche ein anderes (stockPhotos.js)
+	// Stockfoto der Heute-Karte (18. 12. 2026): je Art und Geschlecht, nach jeder gespeicherten Einheit ein anderes,
+	// Ausdauer passend zum geplanten Gerät (19. 12. 2026, stockPhotos.js, photoTurn.js)
 	let sex = $state(readProfile().sex);
+	const turnNow = photoTurn();
+	const heroOpts = $derived(todayRoutine ? { turn: turnNow, device: plannedDevice(resolveTemplate(todayRoutine, phaseKey, catalog.exercises).blocks) } : null);
 
 	pb.authStore.onChange(() => {
 		user = pb.authStore.isValid ? pb.authStore.record : null;
@@ -655,7 +659,7 @@
 	/** @type {typeof import('$lib/stockPhotos') | null} */
 	let photos = $state(null);
 	onMount(() => { import('$lib/stockPhotos').then((m) => (photos = m)); });
-	$effect(() => { if (photos && todayRoutine) photos.loadSiblings([photos.heroPhoto(todayRoutine.kind, sex, today)]); });
+	$effect(() => { if (photos && todayRoutine) photos.loadSiblings([], photos.heroSrcs(todayRoutine.kind, heroOpts)); });
 
 	onMount(() => {
 		showHandoff(moveToast);
@@ -699,7 +703,8 @@
 	{#if !user || loginGate.pending}
 		<!-- Bühne gleich im Markup statt später aus depth.js: die nachgereichte Kopie wurde sonst zum LCP-Element (Lighthouse) -->
 		{#if loginPhoto && !gone && !outbox.length}<div class="tl-stage" aria-hidden="true"><img src={loginPhoto.src} alt="" decoding="async" /></div>{/if}
-		<div class="login-wrap">
+		<!-- Formularseite: ohne Scroll-Bewegung (depth.js), Links unter dem Formular in voller Farbe -->
+		<div class="login-wrap" data-depth-still>
 			<h1 class="brand"><Wordmark mark /></h1>
 			{#if loginPhoto && !gone && !outbox.length}<img class="login-photo" src={loginPhoto.src} width={loginPhoto.w} height={loginPhoto.h} alt="" decoding="async" fetchpriority="high" />{/if}
 			{#if gone}<Message kind="ok" box title="Konto gelöscht" text={gone} class="gone" />{/if}
@@ -772,7 +777,7 @@
 						</div>
 						<button type="button" class="setup-x" aria-label="Karte „Plan einrichten“ ausblenden" onclick={hideSetup}><X aria-hidden="true" /></button>
 					</div>
-					<p class="flow">Fragen zu Zeit, Zielen und Geräten, danach schlägt die App Routinen und einen Wochenplan vor. Jede Frage lässt sich überspringen.</p>
+					<p class="flow">Fragen zu Zeit, Zielen und Geräten, danach schlägt die App Routinen und einen Wochenplan vor. Jede Frage ist freiwillig.</p>
 					<Button href="/willkommen" size="lg" variant={live.s ? 'outline' : 'default'} class="{live.s ? '' : 'primary'} h-12">Plan einrichten</Button>
 				</Card.Content>
 			</Card.Root>
@@ -800,8 +805,8 @@
 					<Card.Content class="grid gap-2 px-(--card-pad)">
 						<p class="tl-eyebrow">Heute · {earlySlot.entry.time}</p>
 						<h3><OkText text="Schon erledigt ({DAY_SHORT_MO[earlySlot.doneOn]})" ok /></h3>
-						{#if earlySlot.routine}<p class="flow">{routineLabel(earlySlot.routine.name, { kind: false })}</p>{/if}
-						{#if earlySlot.routine && !live.s}<Button variant="outline" class="secondary h-11" aria-label="Trotzdem starten: {earlySlot.routine.name}" onclick={() => start(earlySlot.routine)}><Play class="size-5" />Trotzdem starten</Button>{/if}
+						{#if earlySlot.routine}<p class="flow">{routineLabel(earlySlot.routine.name)}</p>{/if}
+						{#if earlySlot.routine && !live.s}<Button variant="outline" class="secondary h-11" aria-label="Trotzdem starten: {routineLabel(earlySlot.routine.name)}" onclick={() => start(earlySlot.routine)}><Play class="size-5" />Trotzdem starten</Button>{/if}
 					</Card.Content>
 				</Card.Root>
 			</section>
@@ -843,15 +848,15 @@
 					</ul>
 					{#if againRoutine && !live.s}
 						<div class="again">
-							<Button variant="outline" class="h-11 flex-1 text-(length:--fs-base)" aria-label="Nochmal starten: {againRoutine.name}" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
-							<Button variant="outline" class="h-11" aria-label="Kürzer: {againRoutine.name} gekürzt starten" onclick={() => (budgetFor = againRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
+							<Button variant="outline" class="h-11 flex-1 text-(length:--fs-base)" aria-label="Nochmal starten: {routineLabel(againRoutine.name)}" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
+							<Button variant="outline" class="h-11" aria-label="Kürzer: {routineLabel(againRoutine.name)} gekürzt starten" onclick={() => (budgetFor = againRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 						</div>
 					{/if}
 				</Card.Root>
 			{/if}
 			{#if todayRoutine && !pausedHero}
 				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
-				{@const photo = photos?.heroPhoto(todayRoutine.kind, sex, today)}
+				{@const photo = photos?.heroPhoto(todayRoutine.kind, sex, heroOpts)}
 				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad) has-photo" data-state="planned">
 					<span class="hero-photo" aria-hidden="true">{#if photo}<img src={photo.src} width={photo.w} height={photo.h} alt="" decoding="async" />{/if}</span>
 					<span class="hero-gloss" aria-hidden="true"><i></i></span>
@@ -860,8 +865,8 @@
 							<KindIcon kind={todayRoutine.kind} />
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
-								<h3>{todayRoutine.name}</h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)} min</span>
+								<h3>{routineLabel(todayRoutine.name)}</h3>
+								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min</span>
 							</div>
 						</div>
 						<p class="flow">{flowText(r)}</p>
@@ -872,8 +877,8 @@
 							{#if !runningToday}<p class="livenote" role="note">{LIVE_BLOCKED}.</p>{/if}
 						{:else}
 							<div class="startrow">
-								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {todayRoutine.name}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
-								<Button variant="outline" class="short h-12" aria-label="Kürzer: {todayRoutine.name} gekürzt starten" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
+								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {routineLabel(todayRoutine.name)}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
+								<Button variant="outline" class="short h-12" aria-label="Kürzer: {routineLabel(todayRoutine.name)} gekürzt starten" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 							</div>
 						{/if}
 					</Card.Content>
@@ -893,8 +898,8 @@
 							<KindIcon kind={hero.routine.kind} />
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{hero.eyebrow}</p>
-								<h3>{hero.routine.name}</h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)} min</span>
+								<h3>{routineLabel(hero.routine.name)}</h3>
+								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min</span>
 							</div>
 						</div>
 						<p class="flow">{flowText(r)}</p>
@@ -906,8 +911,8 @@
 						{/if}
 						{#if !live.s}
 							<div class="startrow">
-								<Button variant="outline" class="secondary flex-1" aria-label="{hero.action}: {hero.routine.name}" onclick={() => start(hero.routine)}><Play class="size-5" />{hero.action}</Button>
-								<Button variant="outline" class="short h-11" aria-label="Kürzer: {hero.routine.name} gekürzt starten" onclick={() => (budgetFor = hero.routine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
+								<Button variant="outline" class="secondary flex-1" aria-label="{hero.action}: {routineLabel(hero.routine.name)}" onclick={() => start(hero.routine)}><Play class="size-5" />{hero.action}</Button>
+								<Button variant="outline" class="short h-11" aria-label="Kürzer: {routineLabel(hero.routine.name)} gekürzt starten" onclick={() => (budgetFor = hero.routine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 							</div>
 						{/if}
 						{#if hero.catchUp}
@@ -938,7 +943,7 @@
 				</a>
 			{:else if k === 'missed'}
 				<button type="button" class="hintrow card" data-testid="catch-up" data-hint="missed" aria-haspopup="dialog" onclick={openMove}>
-					<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>„{routineLabel(caught.miss.name, { kind: false })}“ noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
+					<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>„{routineLabel(caught.miss.name, { kind: false, day: caught.miss.label }) || (caught.miss.slot.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft')}“ noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
 					<span class="cgo">Umplanen</span><ChevronRight class="cchev" aria-hidden="true" />
 				</button>
 			{:else if k === 'start_plan'}
@@ -1036,7 +1041,7 @@
 						{#if todayKg != null}
 							<a class="qrow bodyrow" class:flash={weightFx} href="/koerper">
 								<Scale class="ico" aria-hidden="true" />
-								<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)} kg</span>{/if}</span>
+								<span class="txt">Heute <b>{kgText(todayKg)}&nbsp;kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)}&nbsp;kg</span>{/if}</span>
 								<span class="okc-wrap" class:tl-draw={weightFx}><Check class="okc" aria-label="eingetragen" /></span>
 								<ChevronRight class="chev" aria-hidden="true" />
 							</a>
@@ -1116,7 +1121,7 @@
 		{/if}
 		</div></div>
 	{/if}
-	<BottomSheet open={!!switchAsk} onclose={cancelSwitch} title="Daten eines anderen Kontos">
+	<BottomSheet open={!!switchAsk} onclose={cancelSwitch} close={false} title="Daten eines anderen Kontos">
 		{#if switchView}
 			<div class="switch">
 			<p>Auf diesem Gerät warten noch Daten des Kontos, das hier zuletzt angemeldet war. Sie sind noch nicht am Server. Damit sie hochgeladen werden, erst mit dem bisherigen Konto anmelden.</p>

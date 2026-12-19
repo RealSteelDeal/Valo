@@ -4,7 +4,7 @@ import { dayKey } from './phase.js';
 import { planOn, routineFor, isOptional } from './schedule.js';
 import { countsAsSet } from './sets.js';
 import { summaryParts } from './metrics.js';
-import { weekStart } from './stats.js';
+import { weekStart, COUNT_MIN, countsFor } from './stats.js';
 import { unit, times } from './format.js';
 
 // Startseite: Wochenkalender und Heute-Karte lesen „erledigt“ aus derselben Quelle, den Einträgen aus
@@ -20,23 +20,8 @@ export function entriesOn(entries = [], date = new Date()) {
 /** Art eines Tages im Kalender: Kraft geht vor, sonst Ausdauer, ohne Einheit ''. */
 export const dayKind = (list = []) => (list.some((e) => e.kind === 'kraft') ? 'kraft' : list.length ? 'ausdauer' : '');
 
-/** (G) Ab so vielen Minuten Ausdauer erledigt eine Einheit ohne Arbeitssatz einen Termin (L-S02, von der App festgelegt). */
-export const COUNT_MIN = 10;
-
-/**
- * Zählt die Einheit für einen Termin (L-S02)? Nicht, wenn sie erkennbar leer ist: kein Arbeitssatz, weniger als
- * `COUNT_MIN` Minuten Cardio und eine bekannte Dauer unter `COUNT_MIN` Minuten (versehentlich gestartet). Ohne Dauer
- * (Altdaten) bzw. mit längerer Dauer zählt sie nach ihrer Art, damit Sätze, die der Katalog noch nicht kennt, nichts
- * zurücknehmen. → 'kraft' | 'ausdauer' | null
- */
-export function countsFor(e) {
-	if (!e) return null;
-	const sets = (e.sets || []).filter(countsAsSet).length;
-	const cardio = (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0);
-	const short = e.duration > 0 && e.duration < COUNT_MIN; // 0 = unbekannt (Outbox ohne Ende), wie Go `weekSessions`
-	if (!sets && cardio < COUNT_MIN && short) return null;
-	return e.kind === 'kraft' || e.kind === 'ausdauer' ? e.kind : null;
-}
+// Termin-Zählung (L-S02) steht in stats.js, damit auch `weekSummary` sie nutzt; hier für bestehende Importe.
+export { COUNT_MIN, countsFor };
 
 const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
@@ -148,7 +133,7 @@ export function weekDays({ entries = [], plan = [], list = [], now = new Date(),
 			outside: activitiesOn(activities, d.date).length,
 			planned: entry ? slot.kind : '',
 			bonus: !!entry && slot.bonus,
-			plan: entry ? `${label}: ${routine?.name || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, ${entry.time}` : '',
+			plan: entry ? `${label}: ${routineLabel(routine?.name) || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, ${entry.time}` : '',
 			early,
 			moved: entry && Number.isInteger(entry.movedFrom) ? DAY_SHORT[entry.movedFrom] : '',
 			slot
@@ -190,7 +175,7 @@ export function dayLabel(d, i) {
 	const time = d.slot.entry?.time ? ` ${d.slot.entry.time}` : '';
 	const done = state === 'done' ? ', erledigt' : state === 'early' ? `, schon am ${d.early} erledigt` : '';
 	const moved = d.moved ? `, verschoben von ${d.moved}` : '';
-	return `${head}, ${d.slot.routine?.name || word(d.slot.kind)}${time} – ${wd}: ${word(d.slot.kind)}, ${d.bonus ? 'Bonus' : 'zählt zum Soll'}${moved}${done}${also ? `, ${word(also)} erledigt` : ''}${outside}`;
+	return `${head}, ${routineLabel(d.slot.routine?.name) || word(d.slot.kind)}${time} – ${wd}: ${word(d.slot.kind)}, ${d.bonus ? 'Bonus' : 'zählt zum Soll'}${moved}${done}${also ? `, ${word(also)} erledigt` : ''}${outside}`;
 }
 
 /**
@@ -203,8 +188,8 @@ export function weekLine(week) {
 	if (week.kraftSoll) parts.push(`Kraft ${week.kraft}/${week.kraftSoll}`);
 	else if (week.kraft) parts.push(`Kraft ${week.kraft}`);
 	const z = Math.round(week.zone2 || 0);
-	if (week.soll) parts.push(`Ausdauer ${z}/${week.soll} min`);
-	else if (z) parts.push(`Ausdauer ${z} min`);
+	if (week.soll) parts.push(`Ausdauer ${z}/${week.soll}\u00a0min`);
+	else if (z) parts.push(`Ausdauer ${z}\u00a0min`);
 	return parts;
 }
 
@@ -244,7 +229,7 @@ export function todayPlan({ entries = [], plan = [], list = [], now = new Date()
 export function doneParts(e) {
 	const zone2 = (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0);
 	const sets = (e.sets || []).filter(countsAsSet).length;
-	return [e.duration ? `${e.duration} min` : '< 1\u00a0min', ...summaryParts({ kind: e.kind, sets, setsPlanned: e.setsPlanned, zone2 })];
+	return [e.duration ? `${e.duration}\u00a0min` : '< 1\u00a0min', ...summaryParts({ kind: e.kind, sets, setsPlanned: e.setsPlanned, zone2 })];
 }
 export const doneLine = (e) => doneParts(e).join(' · ');
 
@@ -262,13 +247,13 @@ export const shortName = (name = '') => {
 
 /**
  * Ein Termin in einem Satz, überall im selben Format (L-T17/L-T18, Gegenprüfung GP-20): „Fr 16:00 · Ganzkörper ·
- * Kraft“ = „<Tag> <Uhrzeit> · <Routine> · <Art>“; Routinenname ohne Vorlagen-Endung (Muster M-13), ohne Routine nur die
- * Art. `date` = Kalendertag des Termins.
+ * Kraft“ = „<Tag> <Uhrzeit> · <Routine> · <Art>“; Routinenname ohne Vorlagen-Endung (Muster M-13) und ohne den Wochentag
+ * des Termins („Mittwoch · Ausdauer“ am Mi), ohne Routine nur die Art. `date` = Kalendertag des Termins.
  */
 export function slotText(slot, date) {
 	if (!slot) return '';
 	const kind = KIND_WORD[slot.kind] || 'Kraft';
-	const name = slot.routine ? routineLabel(slot.routine.name, { kind: false }) : '';
+	const name = slot.routine ? routineLabel(slot.routine.name, { kind: false, day: DAY_LONG[date.getDay()] }) : '';
 	return [`${DAY_SHORT[date.getDay()]} ${slot.entry.time}`, name && name !== kind ? name : '', kind].filter(Boolean).join(' · ');
 }
 

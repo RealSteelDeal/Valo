@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 // Simuliert die PocketBase-API im Browser-Test. Gibt das In-Memory-„db“ zurück.
 import { loadSeed, fakeApp, runMigration } from './seed.js';
 import { BLOCK } from '../../src/lib/voice.js';
+import { routineLabel } from '../../src/lib/routineName.js';
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 // Token des angemeldeten Kontos (u1 bzw. mit presetFriend() u2).
@@ -812,15 +813,16 @@ export async function login(page) {
 	await page.fill('input[type=password]', 'x');
 	await page.click('button:text-is("Anmelden")');
 	// Ist die heute geplante Einheit schon gespeichert, steht die Routine nur noch an „Nochmal starten“ (Heute erledigt).
-	const name = 'Ganzkörper · Krafttag';
+	const name = 'Ganzkörper · Kraft'; // Anzeigename (M-13) von „Ganzkörper · Krafttag“
 	// Seit dem Refresh (7. 12.) steht nicht jede Routine auf Start; geladen ist der Katalog, sobald die Zeile „Andere Routine starten“ steht.
-	await page.getByText(name).or(page.getByRole('button', { name: `Nochmal starten: ${name}`, exact: true })).or(page.getByTestId('other-routine')).first().waitFor();
+	await page.getByText(name).or(page.getByRole('button', { name: `Nochmal starten: ${name}`, exact: true })).or(page.getByTestId('other-routine')).filter({ visible: true }).first().waitFor(); // nur Sichtbares: der Anzeigename steht auch in verborgenen Elementen
 	// Neues Konto: die Startseite legt die Standardroutinen an und lädt neu; erst danach starten.
 	await page.waitForLoadState('networkidle');
 }
 
 /** Routine starten: auf Start (Heute-Karte, „Nochmal starten“), sonst im Tab „Plan“. */
-export async function startRoutine(page, name = 'Ganzkörper · Krafttag') {
+export async function startRoutine(page, stored = 'Ganzkörper · Krafttag') {
+	const name = routineLabel(stored); // angezeigt wird der Anzeigename nach M-13 („Ganzkörper · Kraft“)
 	// Auf Start steht nur die Routine des Tages (Heute bzw. Nochmal); alle anderen startet der Tab „Plan“ (Refresh 7. 12.)
 	// Start: „Starten: <Name>“ bzw. „Nochmal starten: <Name>“; steht der Test schon im Tab „Plan“, dessen Knopf „<Name> starten“
 	const here = page.getByRole('button', { name: `Starten: ${name}`, exact: true }).or(page.getByRole('button', { name: `Nochmal starten: ${name}`, exact: true })).or(page.locator('#routinen').getByRole('button', { name: `${name} starten`, exact: true })).first();
@@ -831,7 +833,8 @@ export async function startRoutine(page, name = 'Ganzkörper · Krafttag') {
 }
 
 /** „Kürzer“ einer Routine, die nicht heute dran ist: im Tab „Plan“ über das Menü „⋯“ (Refresh 7. 12.). */
-export async function openBudget(page, name) {
+export async function openBudget(page, stored) {
+	const name = routineLabel(stored);
 	await page.locator('nav a[href="/plan"]').first().click();
 	await page.getByRole('button', { name: `Mehr zu ${name}`, exact: true }).click();
 	await page.getByRole('dialog', { name }).getByRole('button', { name: 'Kürzer: Einheit kürzen' }).click();
@@ -972,7 +975,7 @@ export async function plusOffers(page, name) {
 		return (await b.count()) > 0 && (await b.isEnabled());
 	};
 	const res = { warm: await state('Aufwärmsätze'), drop: await state('Drop-Satz') };
-	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+	await sheet.getByRole('button', { name: 'Schließen' }).click();
 	await sheet.waitFor({ state: 'detached' });
 	await page.waitForFunction(() => !document.body.style.overflow);
 	return res;
@@ -1118,4 +1121,25 @@ export async function pickerFilter(sheet, group, label) {
 	await sheet.getByRole('button', { name: /Filter ändern$/ }).click();
 	await sheet.getByRole('radiogroup', { name: group }).getByRole('radio', { name: label, exact: true }).click();
 	await sheet.getByRole('button', { name: /Übungen? zeigen$/ }).click();
+}
+
+/** Regler „Anstrengung“ bzw. „Schulter“ (ScaleSlider, 19. 12. 2026) über das versteckte Range-Feld setzen. */
+export const effortSlider = (scope) => scope.getByRole('slider', { name: 'Wie anstrengend war die Einheit?' });
+export const shoulderSlider = (scope) => scope.getByRole('slider', { name: 'Schulter (0 = keine, 10 = stark)' });
+export async function setEffort(scope, v) {
+	await effortSlider(scope).fill(String(v));
+}
+export async function setShoulder(scope, v) {
+	await shoulderSlider(scope).fill(String(v));
+}
+
+/** Zusammenfassung „Ein Blick“ (19. 12. 2026): Akkordeon „Alles zur Einheit“ öffnen. */
+export async function openSummaryMore(page) {
+	const d = page.locator('main.done details.more');
+	if (!(await d.evaluate((el) => el.open))) await d.locator('summary').click();
+}
+/** Abschluss: Akkordeon „Notiz“ bzw. „Notiz und mehr“ öffnen. */
+export async function openNoteMore(page) {
+	const d = page.locator('.fin details.notepart');
+	if (!(await d.evaluate((el) => el.open))) await d.locator('summary').click();
 }

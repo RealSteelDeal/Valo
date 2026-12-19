@@ -3,7 +3,7 @@
 // Meilensteine), Ausdauer und die längste Serie. Nie Körper-, Puls-, Schulter- oder Kalorienwerte, keine Mitteilung, kein
 // Vergleich mit anderen; nie in Mitteilungen, CSV, Health oder Push (Tests). Zeitfenster und Mindestanzahl sind (G).
 
-import { weekSummary, weekMet, isoWeek, weekStart } from './stats.js';
+import { weekSummary, weekMet, isoWeek, weekStart, countsFor } from './stats.js';
 import { recordTimeline } from './milestones.js';
 import { pausedOf } from './progressField.js';
 import { dayKey } from './phase.js';
@@ -48,12 +48,13 @@ export function markYearSeen(prog, year, today = new Date()) {
 	return { ...(prog || {}), year: dayKey(today) };
 }
 
+// Einheiten zählen wie beim Termin und in „Deine Zahlen“ (`countsFor`): versehentlich gestartete leere nicht
 const inYear = (entries, year, now) => {
 	const from = new Date(year, 0, 1);
 	const to = new Date(year + 1, 0, 1);
 	return (entries || []).filter((e) => {
 		const d = parse(e.started);
-		return !Number.isNaN(d.getTime()) && d >= from && d < to && d <= now;
+		return !Number.isNaN(d.getTime()) && d >= from && d < to && d <= now && !!countsFor(e);
 	});
 };
 

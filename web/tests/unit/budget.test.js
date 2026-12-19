@@ -34,7 +34,7 @@ test('Krafttag Aufbau → 60 min: Aufwärmen 5, je Supersatz ein Satz weniger, Z
 	assert.equal(r.warn, false);
 	assert.deepEqual(r.skip, {});
 	assert.deepEqual(texts(r), [
-		'Kürzer: Aufwärmen 10 → 5 min',
+		'Kürzer: Aufwärmen 10 → 5\u00a0min',
 		'Weniger Sätze: Hyperextension 3 → 2',
 		'Weniger Sätze: Supersatz C (Bizeps-Curls am Kabel + Trizeps-Pushdown am Kabel) 3 → 2',
 		'Weniger Sätze: Supersatz B (Brustpresse Maschine, neutraler Griff + Rudern am Kabel, neutral) 3 → 2',
@@ -66,7 +66,7 @@ test('Krafttag Aufbau → 45 bzw. 30 min: nicht erreichbar, Minimum ca. 53 min, 
 test('Ausdauertag 62 → 30 min: Aufwärmen weg, Zone 2 45 → 24 min, Vorbereitung bleibt', () => {
 	const r = cutPlan(ausdauer(), 30);
 	assert.deepEqual(r.skip, { warm: true });
-	assert.deepEqual(texts(r), ['Weggelassen: Aufwärmen (weglassbar)', 'Kürzer: Ausdauer 45 → 24 min']);
+	assert.deepEqual(texts(r), ['Weggelassen: Aufwärmen (weglassbar)', 'Kürzer: Ausdauer 45 → 24\u00a0min']);
 	assert.equal(r.after, 315 + 1440); // Vorbereitung inkl. Wechsel + Zone 2, nach dem letzten Block kein Wechsel
 	assert.equal(r.fits, true);
 	assert.equal(r.warn, false);

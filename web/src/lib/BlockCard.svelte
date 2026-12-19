@@ -62,14 +62,14 @@
 		const time = trackingOf(byKey[it.exercise]) === 'time';
 		if (block.type === 'stretch') {
 			const s = Number(it.sets) > 1 ? `${n(it.sets)} × ` : '';
-			return `${s}${n(it.hold) || '?'} s${it.side ? ' je Seite' : ''}`;
+			return `${s}${n(it.hold) || '?'}\u00a0s${it.side ? ' je Seite' : ''}`;
 		}
-		const reps = `${n(it.sets) || '?'} × ${range(it.repsFrom, it.repsTo) || '?'}${time ? ' s' : ''}`;
+		const reps = `${n(it.sets) || '?'} × ${range(it.repsFrom, it.repsTo) || '?'}${time ? '\u00a0s' : ''}`;
 		if (block.type === 'check') return reps;
 		const head = time ? `${reps} halten` : reps;
 		if (linked(block.items, ii)) return `${head} · direkt weiter`;
 		const rest = Number(n(it.rest)) || 0;
-		return rest ? `${head} · ${rest} s Pause` : `${head} · ohne Pause`;
+		return rest ? `${head} · ${rest}\u00a0s Pause` : `${head} · ohne Pause`;
 	}
 	const letterOf = (it) => (block.type === 'sets' && it.group ? it.group : '');
 	const groupPos = (ii) => {

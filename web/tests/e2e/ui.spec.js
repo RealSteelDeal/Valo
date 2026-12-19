@@ -518,7 +518,7 @@ for (const width of [390, 360]) {
 		for (const title of ['Über dich', 'Erfahrung und Zeit', 'Deine Ziele', 'Gesundheit']) {
 			await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 			await check();
-			await page.locator('.ob-bar').getByRole('button', { name: 'Überspringen' }).click();
+			await page.locator('.ob-bar').getByRole('button', { name: 'Ohne Angaben weiter' }).click();
 		}
 		await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan' })).toBeVisible();
 		await check();
@@ -535,7 +535,7 @@ for (const width of [390, 360]) {
 		await loginOnly(page);
 		await expect(page).toHaveURL(/\/willkommen$/);
 		// Konto mit A (F6): „Deine Daten“ steht als /einwilligung im eigenen Test (Einwilligung bei 390/360 px)
-		const steps = [['Willkommen', 'Los geht’s'], ['Über dich', 'Überspringen'], ['Erfahrung und Zeit', 'Überspringen'], ['Deine Ziele', 'Überspringen'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Überspringen'], ['Dein Plan', null]];
+		const steps = [['Willkommen', 'Los geht’s'], ['Über dich', 'Ohne Angaben weiter'], ['Erfahrung und Zeit', 'Ohne Angaben weiter'], ['Deine Ziele', 'Ohne Angaben weiter'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Ohne Angaben weiter'], ['Dein Plan', null]];
 		for (const [title, go] of steps) {
 			await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), title).toBeLessThanOrEqual(width);
@@ -751,7 +751,7 @@ for (const width of [390, 360]) {
 		await noScroll();
 		expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 		expect(await smallIn(page, '[role=dialog] button, [role=dialog] input')).toEqual([]);
-		await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+		await sheet.getByRole('button', { name: 'Schließen' }).click();
 		await page.waitForFunction(() => !document.body.style.overflow);
 
 		await startRoutine(page);
@@ -790,7 +790,7 @@ for (const width of [390, 360]) {
 		await noScroll();
 		expect(await smallIn(page, targets)).toEqual([]);
 
-		await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+		await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
 		await page.getByRole('button', { name: 'Weiter' }).click();
 		await expect(page.locator('section.ex .extoggle').first()).toBeVisible();
 		await noScroll();
@@ -889,7 +889,7 @@ for (const width of [390, 360]) {
 		await login(page);
 		await page.goto('/plan');
 		const card = page.locator('a.updcard');
-		await expect(card.locator('.uptop')).toContainText('Ganzkörper · Krafttag: Latzug');
+		await expect(card.locator('.uptop')).toContainText('Ganzkörper · Kraft: Latzug');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect(await smallIn(page, 'a.updcard, button.suggest')).toEqual([]);
 		const box = await card.boundingBox();
@@ -1060,9 +1060,10 @@ test('U6: Segmente in Verlauf und Tage im Wochenplan mit Pfeiltasten, Eltern-Tab
 	// E43: die Einheit hat genau ein h1 (Routinenname), Titel mit Routine
 	await page.goto('/');
 	await startRoutine(page);
-	await expect(page.getByRole('heading', { level: 1, name: 'Ganzkörper · Krafttag' })).toBeVisible();
+	// Anzeigename nach M-13 (`routineLabel`), wie im Abschluss
+	await expect(page.getByRole('heading', { level: 1, name: 'Ganzkörper · Kraft' })).toBeVisible();
 	await expect(page.locator('h1')).toHaveCount(1);
-	await expect(page).toHaveTitle('Ganzkörper · Krafttag · Valo');
+	await expect(page).toHaveTitle('Ganzkörper · Kraft · Valo');
 });
 
 test('L-Z04: Links außerhalb langer Lesetexte sind Knöpfe oder Zeilen ≥ 44 px, Fließtext-Links in der Akzentfarbe', async ({ page }) => {

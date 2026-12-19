@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, saveSession, startRoutine } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, saveSession, startRoutine, openNoteMore } from '../helpers/mock-api.js';
 
 // L-S08 (Paket C3): Sheet „Einheit starten“ auf Start mit Routinen und „Ohne Routine starten“; läuft schon eine
 // Einheit, oben „Läuft: …“ mit „Fortsetzen“ und alle Zeilen gesperrt (M-11).
@@ -12,7 +12,7 @@ test('Start-Sheet: Routinen, ohne Routine starten (ohne Netz), speichern ohne Vo
 	await page.getByTestId('other-routine').click();
 	const s = sheet(page);
 	await expect(s).toBeVisible();
-	await expect(s.getByRole('button', { name: 'Ganzkörper · Krafttag starten' })).toBeVisible();
+	await expect(s.getByRole('button', { name: 'Ganzkörper · Kraft starten' })).toBeVisible();
 	await expect(s.locator('.primary')).toHaveCount(0); // Listenknöpfe, keine zweite Hauptaktion
 	for (const width of [390, 360]) {
 		await page.setViewportSize({ width, height: 844 });
@@ -56,7 +56,7 @@ test('Start-Sheet bei laufender Einheit: Fortsetzen, Zeilen gesperrt; Leerzustan
 	const s = sheet(page);
 	await expect(s).toBeVisible();
 	await expect(page).toHaveURL(/\/$/);
-	await expect(s.getByTestId('start-sheet-live')).toContainText('Läuft: Ganzkörper · Krafttag');
+	await expect(s.getByTestId('start-sheet-live')).toContainText('Läuft: Ganzkörper · Kraft');
 	await expect(s.getByRole('link', { name: 'Fortsetzen' })).toHaveAttribute('href', '/einheit');
 	await expect(s.getByTestId('start-free')).toBeDisabled();
 	await expect(s.getByTestId('start-free')).toHaveAttribute('aria-label', /Erst die laufende Einheit beenden/);
@@ -114,7 +114,8 @@ test('Freie Einheit: „Als Routine speichern“ im Abschluss legt eine Kraft-Ro
 	await it.locator('.set.next').first().click();
 	await it.locator('.set.next').first().click();
 	await endTraining(page);
-
+	await expect(page.locator('.fin details.notepart summary')).toContainText('Als Routine speichern');
+	await openNoteMore(page);
 	const line = page.getByTestId('als-routine');
 	await expect(line).toBeVisible();
 	await line.getByRole('button', { name: 'Als Routine speichern' }).click();

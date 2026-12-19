@@ -5,14 +5,14 @@
 
 	/** view: { title, name, kg, reps, failure, label, step?, edit } (siehe DropForm); onsave({ kg, reps, failure }). */
 	let { open = false, view = null, onsave, ondelete, onclose } = $props();
+	let dirty = $state(false);
 </script>
 
-<BottomSheet {open} {onclose} title={view?.title ?? ''}>
+<BottomSheet {open} {onclose} dirty={open && dirty} title={view?.title ?? ''}>
 	{#if view}
 		<p class="mute">{view.name}</p>
-		<DropForm {view} saveText={view.edit ? 'Speichern' : 'Erfassen'} {onsave}>
+		<DropForm {view} saveText={view.edit ? 'Speichern' : 'Erfassen'} {onsave} bind:dirty>
 			{#if view.edit}<button class="danger-out" onclick={() => ondelete?.()}>Drop-Satz löschen</button>{/if}
-			<button onclick={() => onclose?.()}>Abbrechen</button>
 		</DropForm>
 	{/if}
 </BottomSheet>

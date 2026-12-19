@@ -73,7 +73,7 @@ test('Bug melden aus der Einheit: Text, Technik und Zustand gehen mit, keine Tra
 	await expect(ctx).toContainText('Seite');
 	await expect(ctx).toContainText('/einheit');
 	await expect(ctx).toContainText('Laufende Einheit');
-	await expect(ctx).toContainText(/Kraft, \d+ min, \d+ Blöcke/);
+	await expect(ctx).toContainText(/Kraft, \d+\smin, \d+ Blöcke/);
 	await expect(ctx).toContainText('Keine seit dem Öffnen der App.');
 	await s.getByRole('button', { name: 'Senden' }).click();
 	await expect(s.getByText('Danke, der Fehler ist gemeldet.')).toBeVisible();

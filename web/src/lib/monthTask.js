@@ -4,7 +4,7 @@
 // Fortschritt wird aus den Einheiten gerechnet. Nicht geschafft endet sie still (kein „verfehlt“, keine Fehlerfarbe);
 // geschafft wird sie einmal in der Zusammenfassung gefeiert wie ein Meilenstein. Nie in Mitteilungen, CSV, Health, Push.
 
-import { weekSummary, weekStart } from './stats.js';
+import { weekSummary, weekStart, countsFor } from './stats.js';
 import { isWork } from './sets.js';
 import { dayKey } from './phase.js';
 import { validMonth, MONTH_TASK_IDS } from './progressField.js';
@@ -118,7 +118,7 @@ export function taskProgress(task, m, ctx, now = new Date()) {
 		const target = rows.length;
 		return { value: met.length, target, done: target > 0 && met.length === target, over, text: `${met.length} von ${target} ${target === 1 ? 'Woche' : 'Wochen'}` };
 	}
-	const mine = entries.filter((e) => inMonth(e, m) && parse(e.started) <= now);
+	const mine = entries.filter((e) => inMonth(e, m) && parse(e.started) <= now && countsFor(e)); // leere zählen nirgends
 	const weeks = monthWeekRows(m, ctx);
 	if (task === 'anstrengung') {
 		const target = planDays * weeks.length;
@@ -167,7 +167,8 @@ export function monthRow(prog, ctx, now = new Date()) {
 	}
 	const p = taskProgress(choice.task, m, ctx, now);
 	const t = taskOf(choice.task);
-	return { state: p?.done ? 'done' : 'open', m, name: monthName(m), task: t && { ...t, hint: taskHint(t.id, monthNumbers(m, ctx)) }, progress: p };
+	// einmal geschafft und gefeiert (`done`) bleibt geschafft, auch wenn eine spätere Zählregel weniger zählt
+	return { state: p?.done || choice.done ? 'done' : 'open', m, name: monthName(m), task: t && { ...t, hint: taskHint(t.id, monthNumbers(m, ctx)) }, progress: p };
 }
 
 /**

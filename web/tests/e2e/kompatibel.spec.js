@@ -32,7 +32,7 @@ test('Laufende Einheit im alten Format (Phase, ohne Plan) läuft weiter und spei
 	}, { 'warm-warm-0': part('rad', 10), 'cardio-z2-0': part('laufband_gehen', 22), 'cardio-x-1': part('rudern', 10) });
 	await page.goto('/einheit');
 
-	await expect(page.locator('header .rn')).toHaveText('Ganzkörper · Krafttag');
+	await expect(page.locator('header .rn')).toHaveText('Ganzkörper · Kraft');
 	await goToStep(page, 'Beinpresse');
 	await expect(item(page, 'Beinpresse').locator('.set[data-set$=":0"]')).toHaveAttribute('aria-pressed', 'true');
 	await expect(item(page, 'Beinpresse').locator('.sets .set')).toHaveCount(2); // Phase a: 2 Sätze

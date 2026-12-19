@@ -3,8 +3,9 @@
 	Neu beginnt ohne Bereich und ohne Art (Konzept Einfach 3.7): Seite, Art und Belastungen erscheinen erst nach der Wahl
 	des Bereichs, dann sind die zum Bereich vorgeschlagenen Belastungen vorgewählt (G); die übrigen unter „Weitere
 	Belastungen“. „Übernehmen“ steht fest unten im Sheet und bleibt bis zur Wahl des Bereichs gesperrt; es nennt die Zahl der
-	Belastungen, die übernommen werden, und ein Satz unter dem Bereich die Vorbelegung (L-Z09). Speicherart a (M-05):
-	„Abbrechen“ links oben, ungespeicherte Änderungen fragen beim Schließen nach.
+	Belastungen, die übernommen werden, und ein Satz unter dem Bereich die Vorbelegung (L-Z09). Kopf (M-05):
+	nur das × (seit 19. 12. 2026 ohne zweiten Ausgang „Abbrechen“, wie alle Sheets mit Eingaben), ungespeicherte Änderungen
+	fragen beim Schließen nach.
 	value: vorhandene Einschränkung oder null (neu); onsave(restriction) übernimmt, das Speichern macht die Seite.
 -->
 <script>
@@ -91,7 +92,7 @@
 	</div>
 {/snippet}
 
-<BottomSheet {open} onclose={() => onclose?.()} title="Einschränkung" cancel {dirty} discard={{ title: 'Einschränkung verwerfen?', label: 'Eingabe verwerfen' }}>
+<BottomSheet {open} onclose={() => onclose?.()} title="Einschränkung" {dirty} discard={{ title: 'Einschränkung verwerfen?', label: 'Eingabe verwerfen' }}>
 	{#if view}
 		<div class="rs">
 			<div class="fld">

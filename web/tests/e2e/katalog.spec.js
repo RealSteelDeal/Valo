@@ -145,7 +145,7 @@ test('Tauschen zuhause mit wenigen Geräten (V19 b): Vorschläge nur ohne Gerät
 	await expect(picker.getByRole('searchbox')).toBeVisible();
 	await picker.getByRole('button', { name: /Filter ändern$/ }).click();
 	await expect(picker.getByRole('radiogroup', { name: 'Gerät' }).getByRole('radio', { name: 'Meine Geräte' })).toBeVisible();
-	await picker.getByRole('button', { name: 'Zurück zur Liste' }).click();
+	await picker.getByRole('button', { name: 'Zurück', exact: true }).click();
 	// In der Suche bleiben Übungen mit Gerät wählbar (Beinstrecker ist eine Alternative der Beinpresse)
 	await expect(picker.locator('section.psec').first()).toContainText('Beinstrecker an der Maschine');
 	await page.keyboard.press('Escape');
@@ -170,7 +170,7 @@ test('Picker: Filter „Gerät“ – Ohne Gerät, Langhantel & SZ, Meine Gerät
 	const picker = await openPicker(page);
 	await picker.getByRole('button', { name: /Filter ändern$/ }).click();
 	await expect(picker.getByRole('radiogroup', { name: 'Gerät' }).getByRole('radio')).toHaveText(['Alle', 'Meine Geräte', 'Ohne Gerät', 'Kurzhantel', 'Kettlebell', 'Band', 'Klimmzugstange', 'Langhantel & SZ', 'Kabelzug', 'Maschine']);
-	await picker.getByRole('button', { name: 'Zurück zur Liste' }).click();
+	await picker.getByRole('button', { name: 'Zurück', exact: true }).click();
 	const names = picker.locator('.pick b');
 	await expect(picker.locator('.pick .tl-thumb').first()).toBeVisible();
 
@@ -199,7 +199,7 @@ test('Picker im Studio ohne „Meine Geräte“; Bestandskonto: Meiden bei Bankd
 	const picker = await openPicker(page);
 	await picker.getByRole('button', { name: /Filter ändern$/ }).click();
 	await expect(picker.getByRole('radiogroup', { name: 'Gerät' }).getByRole('radio', { name: 'Meine Geräte' })).toHaveCount(0);
-	await picker.getByRole('button', { name: 'Zurück zur Liste' }).click();
+	await picker.getByRole('button', { name: 'Zurück', exact: true }).click();
 	await picker.getByRole('searchbox', { name: 'Übung suchen' }).fill('Bankdrücken (Langhantel)');
 	await expect(picker.getByRole('button', { name: /^Bankdrücken \(Langhantel\)/ })).toContainText('Meiden (Schulter)');
 	await picker.getByRole('searchbox', { name: 'Übung suchen' }).fill('Pike');
@@ -272,7 +272,7 @@ test('Picker ohne Art (Lieblingsübungen): Knopf heißt „Filter“, ohne Tönu
 	await pickerFilter(picker, 'Art', 'Dehnen');
 	await expect(picker.getByRole('button', { name: 'Dehnen: Filter ändern', exact: true })).toHaveClass(/\bon\b/);
 	await picker.getByRole('button', { name: 'Dehnen: Filter ändern' }).click();
-	await expect(picker.getByRole('button', { name: 'Zurück zur Liste' })).toBeFocused();
+	await expect(picker.getByRole('button', { name: 'Zurück', exact: true })).toBeFocused();
 	await picker.getByRole('button', { name: 'Filter zurücksetzen' }).click();
 	await picker.getByRole('button', { name: /Übungen zeigen$/ }).click();
 	await expect(fbtn).toBeVisible();
@@ -282,4 +282,20 @@ test('Picker ohne Art (Lieblingsübungen): Knopf heißt „Filter“, ohne Tönu
 	await picker.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Dehnen', exact: true }).click();
 	await picker.getByRole('radiogroup', { name: 'Gerät' }).getByRole('radio', { name: 'Langhantel & SZ', exact: true }).click();
 	await expect(picker.getByRole('button', { name: 'Keine Übung – zurück zur Liste' })).toBeVisible();
+	// Zurück im Kopf führt zur Liste; eine gewählte Zeile ist getönt wie N7 (--primary-soft, 2 px --primary), nicht gedämpft
+	await picker.getByRole('button', { name: 'Zurück', exact: true }).click();
+	await picker.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+	const pick = picker.locator('.pick').first();
+	await pick.click();
+	await expect(pick).toHaveClass(/\bsel\b/);
+	const tint = await pick.evaluate((el) => {
+		const probe = document.createElement('i');
+		probe.style.color = 'var(--primary-soft)';
+		el.append(probe);
+		const soft = getComputedStyle(probe).color;
+		probe.remove();
+		const cs = getComputedStyle(el);
+		return { bg: cs.backgroundColor === soft, ring: cs.boxShadow.includes('inset') };
+	});
+	expect(tint).toEqual({ bg: true, ring: true });
 });

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetSessions, startRoutine, endTraining, logSet } from '../helpers/mock-api.js';
+import { mockApi, login, presetSessions, startRoutine, endTraining, logSet, setShoulder } from '../helpers/mock-api.js';
 import { mondayIn } from '../helpers/clock.js';
 
 // Erfolge EF-3 (docs/konzepte/erfolge.md B3, D2, J3, K1) und Schnitt M3a der Animationen (animationen.md 14.5):
@@ -40,7 +40,7 @@ async function finish(page, { shoulder } = {}) {
 	await startRoutine(page);
 	await logSet(page); // ohne Arbeitssatz zählt die Einheit nicht als Kraft (Entscheidung 14. 12. 2026)
 	await endTraining(page);
-	if (shoulder != null) await page.locator('.shoulder').getByRole('radio', { name: String(shoulder), exact: true }).click();
+	if (shoulder != null) await setShoulder(page, shoulder);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await page.locator('main.done h1').waitFor();
 }
@@ -226,7 +226,7 @@ test('Zusammenfassung „Woche hakt ab“: Kalender mit dem heutigen Tag abgehak
 	await expect(today).toHaveAttribute('aria-label', /^[A-Z][a-z] \d{1,2}(, .+)? – [A-Z][a-z]+: .*Kraft.*erledigt, heute$/); // Name wie die WeekStrip (dayLabel)
 	// wie auf Start (G-W10): offene Tage zeigen ihr Datum, geplante tragen ihre Art
 	await expect(card.locator('.wkdays li:not([data-kind="kraft"]):not([data-kind="ausdauer"]) .wkc').first()).toHaveText(/^\d{1,2}$/);
-	await expect(card.locator('.wkrow').first()).toContainText(/Kraft\s*2\/2/);
+	await expect(card.getByTestId('week-line')).toContainText(/Kraft\s*2\/2/); // „Ein Blick“: eine Zeile statt Balken
 	await expect(card.locator('.wkstreak')).toHaveCount(0); // die Serie nennt schon die Zeile „Woche geschafft“ darunter
 	for (const w of [390, 360]) {
 		await page.setViewportSize({ width: w, height: 844 });

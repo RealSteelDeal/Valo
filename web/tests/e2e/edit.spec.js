@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, startEditing, showTab } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, startEditing, showTab, setShoulder, shoulderSlider } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -71,8 +71,8 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	await third.getByRole('button', { name: 'Fertig' }).click();
 	await page.getByLabel('Minuten Eintrag 2').fill('30');
 	// Schulterwert mit Skala in der Beschriftung und Info-Knopf wie im Abschluss
-	await expect(page.locator('.shoulder [role=radio][aria-checked=true]')).toHaveText('2');
-	await page.locator('.shoulder').getByRole('radio', { name: '4', exact: true }).click();
+	await expect(shoulderSlider(page)).toHaveAttribute('aria-valuetext', 'Schulter 2');
+	await setShoulder(page, 4);
 	await expect(page.locator('.shoulder').getByRole('button', { name: 'Warum: Schulter' })).toHaveAttribute('aria-expanded', 'false');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 
@@ -296,7 +296,7 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	const db = await mockApi(page, { preset: p });
 	await openEdit(page);
 	const vol = page.locator('.vol');
-	await expect(vol).toHaveText(/^Volumen: 2.985 kg$/); // 60 × (15 + 14 + 12) + 35 × 15; Kontrollzeile am Ende der Sätze (Einfach 3.3)
+	await expect(vol).toHaveText(/^Volumen: 2.985\skg$/); // 60 × (15 + 14 + 12) + 35 × 15; Kontrollzeile am Ende der Sätze (Einfach 3.3)
 	const open = (label) => openSet(page, 'Beinpresse', label);
 	const done = async (sheet) => {
 		await sheet.getByRole('button', { name: 'Fertig' }).click();
@@ -324,7 +324,7 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	// Beschriftung zählt nur Arbeitssätze
 	const labels = page.locator('section.ex', { has: page.getByRole('heading', { name: 'Beinpresse' }) }).locator('button.tile > b');
 	await expect(labels).toHaveText(['Aufw. 1', 'Satz 1', 'Satz 2']);
-	await expect(vol).toHaveText(/^Volumen: 2.085 kg$/);
+	await expect(vol).toHaveText(/^Volumen: 2.085\skg$/);
 
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByTestId('session-view')).toBeVisible(); // L-V03: bleibt in der Leseansicht

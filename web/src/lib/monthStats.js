@@ -1,8 +1,10 @@
 // Kennzahlen „Deine Zahlen“ (Statistik, Wahl des Nutzers 18. 12. 2026, Variante B): Einheiten je Monat, Schnitt pro Woche,
 // Vergleich mit dem Vormonat bis zum gleichen Tag. Rein. Gezählt werden gespeicherte Einheiten (Kraft und Ausdauer im
-// Studio, auch wartende); sonstige Aktivitäten nicht (Entscheidung des Nutzers 18. 12. 2026). Alle Grenzen (G).
+// Studio, auch wartende); sonstige Aktivitäten nicht (Entscheidung des Nutzers 18. 12. 2026). Eine Einheit zählt wie
+// beim Termin (`countsFor`, L-S02): versehentlich gestartete leere Einheiten zählen nirgends (auch nicht in
+// `weekSummary`, also nicht für „Woche geschafft“, Ringe, Serie und Meilensteine; seit 19. 12. 2026). Alle Grenzen (G).
 import { isWork } from './sets.js';
-import { weekStart, weekMet } from './stats.js';
+import { weekStart, weekMet, countsFor } from './stats.js';
 
 export const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 export const MONTH_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
@@ -18,7 +20,7 @@ export const CHART_MONTHS = 6;
 export const REVIEW_DAYS = 7;
 
 const at = (e) => new Date(String(e?.started ?? '').replace(' ', 'T'));
-const valid = (entries) => (entries || []).filter((e) => !Number.isNaN(at(e).getTime()));
+const valid = (entries) => (entries || []).filter((e) => !Number.isNaN(at(e).getTime()) && countsFor(e));
 const inMonth = (d, y, m) => d.getFullYear() === y && d.getMonth() === m;
 const shiftMonth = (y, m, by) => { const d = new Date(y, m + by, 1); return [d.getFullYear(), d.getMonth()]; };
 const lastDay = (y, m) => new Date(y, m + 1, 0).getDate();

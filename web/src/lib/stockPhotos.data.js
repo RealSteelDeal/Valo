@@ -1,7 +1,7 @@
 // Erzeugt von scripts/stockphotos.mjs aus scripts/stockphotos/selection.json – nicht von Hand ändern.
 export const PHOTOS = {
 	"login": {
-		"src": "/fotos/login.webp?v=441dd73262",
+		"src": "/fotos/login.webp?v=42e4f7b624",
 		"w": 780,
 		"h": 420
 	},
@@ -35,13 +35,58 @@ export const PHOTOS = {
 		"w": 720,
 		"h": 640
 	},
+	"hero_kraft_f_5": {
+		"src": "/fotos/hero_kraft_f_5.webp?v=324b817e49",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_f_6": {
+		"src": "/fotos/hero_kraft_f_6.webp?v=b289b90f52",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_f_7": {
+		"src": "/fotos/hero_kraft_f_7.webp?v=df77970c48",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_f_8": {
+		"src": "/fotos/hero_kraft_f_8.webp?v=1ade9f84b0",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_f_9": {
+		"src": "/fotos/hero_kraft_f_9.webp?v=1a38d21763",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_f_10": {
+		"src": "/fotos/hero_kraft_f_10.webp?v=a71c9496c2",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_f_11": {
+		"src": "/fotos/hero_kraft_f_11.webp?v=9b0674914f",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_f_12": {
+		"src": "/fotos/hero_kraft_f_12.webp?v=593c79f0f9",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_f_13": {
+		"src": "/fotos/hero_kraft_f_13.webp?v=310b44f748",
+		"w": 720,
+		"h": 640
+	},
 	"hero_kraft_m_1": {
 		"src": "/fotos/hero_kraft_m_1.webp?v=c9681cc1a8",
 		"w": 720,
 		"h": 640
 	},
 	"hero_kraft_m_2": {
-		"src": "/fotos/hero_kraft_m_2.webp?v=f46fa811d0",
+		"src": "/fotos/hero_kraft_m_2.webp?v=0f61fd1529",
 		"w": 720,
 		"h": 640
 	},
@@ -55,45 +100,220 @@ export const PHOTOS = {
 		"w": 720,
 		"h": 640
 	},
-	"hero_ausdauer_f_1": {
-		"src": "/fotos/hero_ausdauer_f_1.webp?v=ebc404009a",
+	"hero_kraft_m_5": {
+		"src": "/fotos/hero_kraft_m_5.webp?v=bf0e4738cd",
 		"w": 720,
 		"h": 640
 	},
-	"hero_ausdauer_f_2": {
-		"src": "/fotos/hero_ausdauer_f_2.webp?v=d73ed51e7b",
+	"hero_kraft_m_6": {
+		"src": "/fotos/hero_kraft_m_6.webp?v=637627f8c8",
 		"w": 720,
 		"h": 640
+	},
+	"hero_kraft_m_7": {
+		"src": "/fotos/hero_kraft_m_7.webp?v=2def90e3d8",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_m_8": {
+		"src": "/fotos/hero_kraft_m_8.webp?v=4c13850df7",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_m_9": {
+		"src": "/fotos/hero_kraft_m_9.webp?v=402910e2d3",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_m_10": {
+		"src": "/fotos/hero_kraft_m_10.webp?v=e0771c4fba",
+		"w": 720,
+		"h": 640
+	},
+	"hero_kraft_m_11": {
+		"src": "/fotos/hero_kraft_m_11.webp?v=f24b4a73ce",
+		"w": 720,
+		"h": 640
+	},
+	"hero_ausdauer_f_1": {
+		"src": "/fotos/hero_ausdauer_f_1.webp?v=ebc404009a",
+		"w": 720,
+		"h": 640,
+		"device": "laufband"
+	},
+	"hero_ausdauer_f_2": {
+		"src": "/fotos/hero_ausdauer_f_2.webp?v=bcda0d7bb4",
+		"w": 720,
+		"h": 640,
+		"device": "stepper"
 	},
 	"hero_ausdauer_f_3": {
 		"src": "/fotos/hero_ausdauer_f_3.webp?v=ad81cc1206",
 		"w": 720,
-		"h": 640
+		"h": 640,
+		"device": "rad"
 	},
 	"hero_ausdauer_f_4": {
 		"src": "/fotos/hero_ausdauer_f_4.webp?v=314b52540d",
 		"w": 720,
-		"h": 640
+		"h": 640,
+		"device": "laufen"
+	},
+	"hero_ausdauer_f_5": {
+		"src": "/fotos/hero_ausdauer_f_5.webp?v=97c3788e1b",
+		"w": 720,
+		"h": 640,
+		"device": "crosstrainer"
+	},
+	"hero_ausdauer_f_6": {
+		"src": "/fotos/hero_ausdauer_f_6.webp?v=9fec5652da",
+		"w": 720,
+		"h": 640,
+		"device": "crosstrainer"
+	},
+	"hero_ausdauer_f_7": {
+		"src": "/fotos/hero_ausdauer_f_7.webp?v=5988682a1c",
+		"w": 720,
+		"h": 640,
+		"device": "crosstrainer"
+	},
+	"hero_ausdauer_f_8": {
+		"src": "/fotos/hero_ausdauer_f_8.webp?v=8fcaf88f40",
+		"w": 720,
+		"h": 640,
+		"device": "stepper"
+	},
+	"hero_ausdauer_f_9": {
+		"src": "/fotos/hero_ausdauer_f_9.webp?v=76defcca85",
+		"w": 720,
+		"h": 640,
+		"device": "rad"
+	},
+	"hero_ausdauer_f_10": {
+		"src": "/fotos/hero_ausdauer_f_10.webp?v=c1415ea2a4",
+		"w": 720,
+		"h": 640,
+		"device": "rad"
+	},
+	"hero_ausdauer_f_11": {
+		"src": "/fotos/hero_ausdauer_f_11.webp?v=ffdd354e2a",
+		"w": 720,
+		"h": 640,
+		"device": "rudern"
+	},
+	"hero_ausdauer_f_12": {
+		"src": "/fotos/hero_ausdauer_f_12.webp?v=f3f7f7c325",
+		"w": 720,
+		"h": 640,
+		"device": "rudern"
+	},
+	"hero_ausdauer_f_13": {
+		"src": "/fotos/hero_ausdauer_f_13.webp?v=60c71837fe",
+		"w": 720,
+		"h": 640,
+		"device": "laufband"
+	},
+	"hero_ausdauer_f_14": {
+		"src": "/fotos/hero_ausdauer_f_14.webp?v=b3d792565b",
+		"w": 720,
+		"h": 640,
+		"device": "gehen"
+	},
+	"hero_ausdauer_f_15": {
+		"src": "/fotos/hero_ausdauer_f_15.webp?v=7e64be9e69",
+		"w": 720,
+		"h": 640,
+		"device": "laufen"
+	},
+	"hero_ausdauer_f_16": {
+		"src": "/fotos/hero_ausdauer_f_16.webp?v=08db97affc",
+		"w": 720,
+		"h": 640,
+		"device": "laufen"
+	},
+	"hero_ausdauer_f_17": {
+		"src": "/fotos/hero_ausdauer_f_17.webp?v=fd3370948f",
+		"w": 720,
+		"h": 640,
+		"device": "rad"
 	},
 	"hero_ausdauer_m_1": {
 		"src": "/fotos/hero_ausdauer_m_1.webp?v=2f5677a857",
 		"w": 720,
-		"h": 640
+		"h": 640,
+		"device": "laufband"
 	},
 	"hero_ausdauer_m_2": {
 		"src": "/fotos/hero_ausdauer_m_2.webp?v=5c7adfd99d",
 		"w": 720,
-		"h": 640
+		"h": 640,
+		"device": "rudern"
 	},
 	"hero_ausdauer_m_3": {
 		"src": "/fotos/hero_ausdauer_m_3.webp?v=e8a4b4c120",
 		"w": 720,
-		"h": 640
+		"h": 640,
+		"device": "rad"
 	},
 	"hero_ausdauer_m_4": {
 		"src": "/fotos/hero_ausdauer_m_4.webp?v=f9405ee090",
 		"w": 720,
-		"h": 640
+		"h": 640,
+		"device": "laufen"
+	},
+	"hero_ausdauer_m_5": {
+		"src": "/fotos/hero_ausdauer_m_5.webp?v=3bdc413069",
+		"w": 720,
+		"h": 640,
+		"device": "rad"
+	},
+	"hero_ausdauer_m_6": {
+		"src": "/fotos/hero_ausdauer_m_6.webp?v=af0e152ec7",
+		"w": 720,
+		"h": 640,
+		"device": "rad"
+	},
+	"hero_ausdauer_m_7": {
+		"src": "/fotos/hero_ausdauer_m_7.webp?v=1e688f43c8",
+		"w": 720,
+		"h": 640,
+		"device": "rad"
+	},
+	"hero_ausdauer_m_8": {
+		"src": "/fotos/hero_ausdauer_m_8.webp?v=99143e934d",
+		"w": 720,
+		"h": 640,
+		"device": "rudern"
+	},
+	"hero_ausdauer_m_9": {
+		"src": "/fotos/hero_ausdauer_m_9.webp?v=d53378eab5",
+		"w": 720,
+		"h": 640,
+		"device": "stepper"
+	},
+	"hero_ausdauer_m_10": {
+		"src": "/fotos/hero_ausdauer_m_10.webp?v=a19c098e6a",
+		"w": 720,
+		"h": 640,
+		"device": "crosstrainer"
+	},
+	"hero_ausdauer_m_11": {
+		"src": "/fotos/hero_ausdauer_m_11.webp?v=910b994a51",
+		"w": 720,
+		"h": 640,
+		"device": "laufen"
+	},
+	"hero_ausdauer_m_12": {
+		"src": "/fotos/hero_ausdauer_m_12.webp?v=89b2249020",
+		"w": 720,
+		"h": 640,
+		"device": "laufen"
+	},
+	"hero_ausdauer_m_13": {
+		"src": "/fotos/hero_ausdauer_m_13.webp?v=bd5c6d58bc",
+		"w": 720,
+		"h": 640,
+		"device": "gehen"
 	},
 	"routine_kraft_f": {
 		"src": "/fotos/routine_kraft_f.webp?v=3870885751",

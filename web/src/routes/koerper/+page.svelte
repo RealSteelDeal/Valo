@@ -197,7 +197,7 @@
 		const tr = shown === 'kg' ? movingAverage(all).filter(inRange).map(toPt) : null;
 		const g = shown === 'kg' ? pv.goal_kg : null;
 		const vals = pts.concat(tr ?? []).map((p) => p.value).concat(g ?? []);
-		const marks = shown === 'kg' ? chartMilestones(miles).map((x) => ({ value: x.kg, label: `Zwischenziel ${fmt(x.kg)} kg${x.reached ? ' erreicht' : ''}`, reached: !!x.reached })) : [];
+		const marks = shown === 'kg' ? chartMilestones(miles).map((x) => ({ value: x.kg, label: `Zwischenziel ${fmt(x.kg)}\u00a0kg${x.reached ? ' erreicht' : ''}`, reached: !!x.reached })) : [];
 		return { pts, tr, goal: g, marks, yMin: vals.length ? Math.floor(Math.min(...vals) - 1) : 0, older: all.length > pts.length };
 	});
 
@@ -630,7 +630,7 @@
 	{#if compact}
 		<section class="card entry todayrow" class:flash={entryFx} data-entered="">
 			<PencilLine class="tico" aria-hidden="true" />
-			<p class="ttext">Heute{' '}<b>{todayDay.std.kg != null ? `${fmt(todayDay.std.kg)} kg` : entryText(todayDay)}</b></p>
+			<p class="ttext">Heute{' '}<b>{todayDay.std.kg != null ? `${fmt(todayDay.std.kg)}\u00a0kg` : entryText(todayDay)}</b></p>
 			<button type="button" class="tl-textbtn" onclick={() => openForm(today())} aria-label="Ändern: heutiger Eintrag">Ändern</button>
 			<button type="button" class="tl-textbtn addday" onclick={() => openForm(yesterday())} aria-label="Tag: anderen Tag eintragen"><Plus aria-hidden="true" />Tag</button>
 		</section>
@@ -938,7 +938,7 @@
 		<ul class="method">
 			<li><b>Ø 7 Tage:</b> je Eintrag der Durchschnitt aller Einträge der 7 Tage bis zu diesem Tag. Glättet Schwankungen von Tag zu Tag.</li>
 			<li><b>Tempo und Prognose:</b> Ausgleichsgerade durch die Einträge der letzten 4 Wochen (ab 14 Tagen Abstand und 4 Einträgen). Die Prognose teilt den Rest bis zum Ziel durch dieses Tempo – nur, wenn es in die richtige Richtung geht. Eine Schätzung, keine Zusage.</li>
-			<li><b>Zwischenziele</b> liegen alle 2 kg zwischen deinem Gewicht beim Festlegen des Ziels (Ø 7 Tage) und dem Ziel, mit mindestens 1 kg Abstand zu beiden. Erreicht ist eines, sobald Ø 7 Tage es erreicht – einzelne Tage zählen nicht, weil Wasser und Mahlzeiten das Gewicht schwanken lassen. Einmal erreicht, bleibt es erreicht. Die Schritte legt die App fest; sie sind keine Empfehlung zum Tempo.</li>
+			<li><b>Zwischenziele</b> liegen alle 2&nbsp;kg zwischen deinem Gewicht beim Festlegen des Ziels (Ø 7 Tage) und dem Ziel, mit mindestens 1&nbsp;kg Abstand zu beiden. Erreicht ist eines, sobald Ø 7 Tage es erreicht – einzelne Tage zählen nicht, weil Wasser und Mahlzeiten das Gewicht schwanken lassen. Einmal erreicht, bleibt es erreicht. Die Schritte legt die App fest; sie sind keine Empfehlung zum Tempo.</li>
 			<li><b>BMI</b> = Gewicht ÷ Größe² (WHO-Faktenblatt „Obesity and overweight“). Einordnung nach der Leitlinie NICE NG246, Empfehlung 1.9.10: 18,5–24,9 gesundes Gewicht, 25–29,9 Übergewicht, 30–34,9 / 35–39,9 / ab 40 Adipositas Grad 1 / 2 / 3. Für Menschen südasiatischer, chinesischer, anderer asiatischer, nahöstlicher, schwarzafrikanischer oder afrokaribischer Herkunft gelten niedrigere Schwellen: Übergewicht 23–27,4, Adipositas ab 27,5 (1.9.11). Mit viel Muskelmasse (1.9.12) und ab 65 Jahren (1.9.13) ist der BMI nur mit Vorsicht zu deuten.</li>
 			<li><b>Taille/Größe</b> nach NICE NG246, Empfehlung 1.9.14: 0,4–0,49 kein erhöhtes Gesundheitsrisiko, 0,5–0,59 erhöhtes, ab 0,6 weiter erhöhtes Risiko. Gilt bei einem BMI unter 35, für alle Geschlechter und Herkünfte, auch bei viel Muskelmasse.{#if bmiV != null && bmiV >= 35}{' '}Bei deinem BMI gilt diese Einordnung laut Leitlinie nicht.{/if}</li>
 			<li><b>Taille messen</b> (NICE NG246, Box 1): unterste Rippe und Oberkante des Beckens ertasten, Maßband in der Mitte dazwischen anlegen (knapp über dem Bauchnabel), normal ausatmen, dann messen.</li>
@@ -953,7 +953,7 @@
 	</div></div>
 </main>
 
-<BottomSheet open={!!edit} onclose={() => (edit = null)} title={ev ? fmtDay(ev.date, { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }) : ''}>
+<BottomSheet open={!!edit} onclose={() => (edit = null)} close={!edit?.confirm} title={ev ? fmtDay(ev.date, { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }) : ''}>
 	{#if ev}
 		<form class="grid2" onsubmit={(e) => { e.preventDefault(); saveEdit(); }}>
 			{#each [...MEASURES, ...ev.own] as x (x.key)}
@@ -994,8 +994,8 @@
 					</div>
 				</div>
 				<Disclosure summary={rangeSummary(av)} bind:open={rangeOpen} class="rangedc" style="--dc-size: var(--fs-md)">
-					<div class="unitf" role="group" aria-labelledby="range-l">
-						<span id="range-l" class="ulabel">Möglicher Bereich</span>
+					<!-- Gruppe heißt wie die Kurzfassung im Akkordeon; der Name steht dort schon sichtbar (keine Dublette) -->
+					<div class="unitf" role="group" aria-label="Erlaubter Bereich">
 						<div class="grid2">
 							<label>{fieldLabel({ label: 'Von', unit: av.unit })} <input inputmode="decimal" bind:value={av.min} aria-invalid={!!addErr.min} />{#if addErr.min}<small class="perr" role="alert">{addErr.min}</small>{/if}</label>
 							<label>{fieldLabel({ label: 'Bis', unit: av.unit })} <input inputmode="decimal" bind:value={av.max} aria-invalid={!!addErr.max} />{#if addErr.max}<small class="perr" role="alert">{addErr.max}</small>{/if}</label>

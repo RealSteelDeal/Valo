@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { routineLabel } from './routineName.js';
 import { ROUTINE_FORMAT, fromLegacy, ownKey } from './data.js';
 import { ACTIVITIES, presetFields, cardioDetails } from './cardio.js';
 import { newId, trackingOf, createWithKey, defaultTarget } from './exercises.js';
@@ -357,7 +358,7 @@ export function fromForm(form, exercises = null) {
 const isInt = (v) => /^\d+$/.test(String(v ?? '').trim());
 const between = (v, a, b) => isInt(v) && int(v) >= a && int(v) <= b;
 const decBetween = (v, a, b) => Number.isFinite(num(v)) && num(v) >= a && num(v) <= b;
-const INTENSITY = { watts: [1, 1000, '1–1000 W'], speed_kmh: [0, 30, '0–30\u00a0km/h'], incline_pct: [0, 30, '0–30\u00a0%'] };
+const INTENSITY = { watts: [1, 1000, '1–1000\u00a0W'], speed_kmh: [0, 30, '0–30\u00a0km/h'], incline_pct: [0, 30, '0–30\u00a0%'] };
 
 /** Fehlertexte nach Pfad, z. B. { 'blocks.2.items.1.repsFrom': '1–99' }; leer = gültig. */
 export function validateRoutine(form, exercises) {
@@ -448,16 +449,16 @@ export function starterOptions(templates, own = []) {
 	const gk = globalTpl(templates, 'gk');
 	const ph = (k) => (gk?.phases || []).find((p) => p.key === k);
 	// Ausdauer = alle Cardio-Blöcke der Kopie (ein Topf, 7. 12. 2026): Aufwärmen + Zone 2 der Phase
-	const label = (title, p) => (p ? `${title} (${p.sets} Sätze, Ausdauer ${Math.round(cardioMinutes(fromLegacy(gk, p.key, [])))} min)` : title);
+	const label = (title, p) => (p ? `${title} (${p.sets} Sätze, Ausdauer ${Math.round(cardioMinutes(fromLegacy(gk, p.key, [])))}\u00a0min)` : title);
 	// L-S09 (G): oben „Leer“, die Kopie der ersten eigenen Kraft-Routine und der Vorschlag A/B (zwei Routinen),
 	// alles Übrige unter „Weitere Startpunkte“ (`more`). A/B kommt aus dem Planvorschlag (suggest.js: starterAB).
 	const kraftCopy = own.find((r) => r.kind === 'kraft');
 	const out = [{ key: 'empty', label: 'Leer' }];
-	if (kraftCopy) out.push({ key: `copy:${kraftCopy.id}`, label: `Kopie von ${kraftCopy.name}` });
+	if (kraftCopy) out.push({ key: `copy:${kraftCopy.id}`, label: `Kopie von ${routineLabel(kraftCopy.name)}` });
 	out.push({ key: 'ab', label: 'Vorschlag: Ganzkörper A/B (2 Routinen)', hint: 'Zwei verschiedene Kraft-Einheiten, jeder Muskel 2× pro Woche' });
 	if (gk) out.push({ key: 'einstieg', label: label('Standard Kraft – Einstieg', ph('a')), more: true }, { key: 'aufbau', label: label('Standard Kraft – Aufbau', ph('b')), more: true });
 	if (globalTpl(templates, 'mi')) out.push({ key: 'ausdauer', label: 'Standard Ausdauer', more: true });
-	for (const r of own) if (r !== kraftCopy) out.push({ key: `copy:${r.id}`, label: `Kopie von ${r.name}`, more: true });
+	for (const r of own) if (r !== kraftCopy) out.push({ key: `copy:${r.id}`, label: `Kopie von ${routineLabel(r.name)}`, more: true });
 	return out;
 }
 

@@ -104,6 +104,7 @@ for (const width of [390, 360]) {
 		const nav = page.locator('.stepnav');
 		const [g, n] = await Promise.all([go.boundingBox(), nav.boundingBox()]);
 		expect(g.y + g.height).toBeLessThanOrEqual(n.y);
+		await expect(page.getByTestId('start-photo')).toHaveCount(0); // Fotostreifen entfällt, wenn er den Start-Knopf verdrängt
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 	});
 }

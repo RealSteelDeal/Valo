@@ -341,8 +341,8 @@ test('stagnation: Bestwert seit 4 Einheiten und 21 Tagen gleich, je Übung (arg)
 	const t = tip(ctxOf(list), 'stagnation', 'einheit', { arg: 'bp' });
 	assert.equal(t.key, 'stagnation:bp');
 	assert.equal(t.title, 'Seit 4 Einheiten gleich');
-	// L-T10: Kriterium mit der Zahl aus der Routine (obere Grenze + 1), Zeile ohne „nicht vorschnell wechseln“, Datum ohne Jahr
-	assert.match(t.text, /^Erst in allen Sätzen \d+\u00a0Wdh schaffen, dann 2–10\u00a0% mehr\. Die Übung nicht vorschnell wechseln\.$/);
+	// L-T10: Kriterium mit der oberen Grenze aus der Routine („mehr als 15“), Zeile ohne „nicht vorschnell wechseln“, Datum ohne Jahr
+	assert.match(t.text, /^Erst in allen Sätzen mehr als \d+\u00a0Wdh schaffen, dann 2–10\u00a0% mehr\. Die Übung nicht vorschnell wechseln\.$/);
 	assert.equal(t.short, t.text.replace(' Die Übung nicht vorschnell wechseln.', ''));
 	assert.match(t.data.lines[0], /letzter Bestwert am \d{1,2}\.\d{1,2}\.(\d{4})?$/);
 	// Beinpresse ist mehrgelenkig: Schlaf-Satz im „Warum?“ und Quelle [59] (P56-1)
@@ -363,7 +363,7 @@ test('far_from_failure: Erfahrene mit Ziel Muskelaufbau, 2/3 genau mit RIR 4+ ja
 	const coach = { v: 1, experience: 'gt2y', goals: [{ key: 'muskel', weight: 2 }] };
 	const sets = (far) => [...ws('bp', 100, 12, far, { rpe: 6 }), ...ws('bp', 100, 12, 12 - far, { rpe: 8 })];
 	const t = tip(ctxOf(kraftSets(sets(8)), { coach }), 'far_from_failure', 'summary');
-	assert.equal(t.text, '67 % deiner Sätze endeten mit 4 oder mehr in Reserve. Für Muskelaufbau eher näher ans Versagen gehen – bis dahin muss es nicht.');
+	assert.equal(t.text, '67\u00a0% deiner Sätze endeten mit 4 oder mehr in Reserve. Für Muskelaufbau eher näher ans Versagen gehen – bis dahin muss es nicht.');
 	assert.equal(tip(ctxOf(kraftSets(sets(7)), { coach }), 'far_from_failure', 'summary'), null);
 	assert.equal(tip(ctxOf(kraftSets(sets(8)), { coach: { ...coach, goals: [{ key: 'kraft', weight: 2 }] } }), 'far_from_failure', 'summary'), null);
 	assert.equal(tip(ctxOf(kraftSets(sets(8)), { coach: { ...coach, experience: 'lt6m' } }), 'far_from_failure', 'summary'), null);
@@ -374,7 +374,7 @@ test('often_failure: 50 % genau ja, ab 12 Arbeitssätzen', () => {
 	const sets = (fail, n = 12) => [...ws('bp', 100, 12, fail, { failure: true, rpe: 10 }), ...ws('bp', 100, 12, n - fail)];
 	const t = tip(ctxOf(kraftSets(sets(6))), 'often_failure', 'start');
 	assert.equal(t.title, 'Oft bis zum Versagen');
-	assert.match(t.text, /^50 % deiner Sätze gingen bis zum Versagen\./);
+	assert.match(t.text, /^50\u00a0% deiner Sätze gingen bis zum Versagen\./);
 	assert.equal(tip(ctxOf(kraftSets(sets(5))), 'often_failure', 'start'), null);
 	assert.equal(tip(ctxOf(kraftSets(sets(6, 11))), 'often_failure', 'start'), null);
 	// Aufwärmsätze zählen nicht

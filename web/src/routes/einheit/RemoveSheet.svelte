@@ -3,6 +3,7 @@
 	// Übung, auf Wunsch „Lieber nicht“ im Trainingsprofil. Nur mit Netz (Muster M-06, kein Vormerken); „Lieber nicht“
 	// nur mit Einwilligung B und entsperrtem Trainingsprofil (Gesundheitsangabe, nur mit dieser ausdrücklichen Handlung).
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import { routineLabel } from '$lib/routineName.js';
 	import NetOnly from '$lib/NetOnly.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import { radioGroup } from '$lib/radioGroup.js';
@@ -22,7 +23,7 @@
 		wasOpen = open;
 	});
 	const n = $derived(view?.routines?.length || 0);
-	const where = $derived(n ? `Aus ${n === 1 ? '1 Routine' : `${n} Routinen`} entfernen: ${view.routines.map((r) => r.name).join(', ')}` : 'Die Übung steht in keiner eigenen Routine.');
+	const where = $derived(n ? `Aus ${n === 1 ? '1 Routine' : `${n} Routinen`} entfernen: ${view.routines.map((r) => routineLabel(r.name)).join(', ')}` : 'Die Übung steht in keiner eigenen Routine.');
 	const canSave = $derived(net.online && !busy && (n > 0 || dislike) && (mode === 'remove' || !!to));
 	const label = $derived(mode === 'replace' && n ? 'In Routinen ersetzen' : n ? 'Aus Routinen entfernen' : 'Lieber nicht merken');
 </script>

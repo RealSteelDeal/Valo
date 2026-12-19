@@ -39,7 +39,7 @@ function recorders() {
 	};
 	window.__glows = [];
 	window.__overlap = 0;
-	const what = (el) => (el.matches('.prog .seg') ? 'seg' : el.matches('.set') ? 'set' : el.matches('.dial') ? 'dial' : el.matches('.rest') ? 'rest' : el.matches('.recs, .recs li') ? 'recs' : el.matches('button') ? el.textContent.trim() : el.className);
+	const what = (el) => (el.matches('.prog .seg') ? 'seg' : el.matches('.set') ? 'set' : el.matches('.dial') ? 'dial' : el.matches('.rest') ? 'rest' : el.matches('.recwrap, .reclist li') ? 'recs' : el.matches('button') ? el.textContent.trim() : el.className);
 	const lit = new WeakSet(); // classList.remove/add erzeugen je einen Eintrag: je Leuchten nur einmal zählen
 	new MutationObserver((list) => {
 		for (const m of list) {
@@ -254,7 +254,7 @@ test.describe('normal', () => {
 		expect(rows.some((a) => /\b(go|card)\b/.test(String(a.target)))).toBe(false); // Karten und „Fertig“ stehen still
 		expect(list.filter((a) => String(a.target).includes('check') && a.ms === 300)).toEqual([expect.objectContaining({ props: ['transform'] })]);
 		expect(list.some((a) => a.target === 'path' && a.props.includes('strokeDashoffset'))).toBe(true);
-		await expect(page.locator('.recs li span')).toHaveText(/^62,5 kg × 12 – vorher 60 kg \(\d{1,2}\.\d{1,2}\.(?:\d{4})?\)$/);
+		await expect(page.locator('.reclist li span')).toHaveText(/^62,5 kg × 12 – vorher 60 kg \(\d{1,2}\.\d{1,2}\.(?:\d{4})?\)$/);
 		await expect.poll(() => get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'recs', tone: 'record' }));
 		expect(await get(page, '__overlap')).toBe(0);
 	});
@@ -273,7 +273,7 @@ test.describe('normal', () => {
 			check();
 		}));
 		await reset(page);
-		await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).click();
+		await page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft', exact: true }).click();
 		await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 		expect((await animsOn(page, 'tl-wave')).map((a) => [a.ms, a.props.join()])).toEqual([[550, 'opacity,transform']]);
 		expect(await get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'Starten', tone: 'primary', ms: '550ms' }));
@@ -392,7 +392,7 @@ test.describe('reduziert', () => {
 		await reset(page);
 		await page.waitForLoadState('networkidle');
 		await expect(page.locator('.tl-glow')).toHaveCount(0); // Trainingstag-Moment der Startseite (D3 b) ist vorbei
-		await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).click();
+		await page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft', exact: true }).click();
 		await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 		expect(await get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'Starten', ms: '400ms' }));
 		await endTraining(page);

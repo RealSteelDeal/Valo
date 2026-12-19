@@ -306,6 +306,20 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 	if err != nil {
 		return w, err
 	}
+	// Eine leer gestartete Einheit (SessionCounts) zählt nirgends: nicht als Einheit, nicht für Kraft, Ausdauer und
+	// Schulterwert (wie weekSummary und currentWeek im Client, seit 19. 12. 2026).
+	counts, err := s.countingSessions(sessions)
+	if err != nil {
+		return w, err
+	}
+	n := 0
+	for _, x := range sessions {
+		if counts[x.Id] {
+			sessions[n] = x
+			n++
+		}
+	}
+	sessions = sessions[:n]
 	w.Sessions = len(sessions)
 	sum, rated := 0.0, 0
 	for _, x := range sessions {
@@ -331,6 +345,9 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 	// Ausdauer = alle Cardio-Teile (ein Topf seit 7. 12. 2026, wie weekSummary in stats.js); zügige zählen doppelt
 	// (seit 15. 12. 2026, BriskCardio)
 	for _, c := range cardio {
+		if !counts[c.GetString("session")] {
+			continue
+		}
 		m := c.GetFloat("minutes")
 		w.Zone2 += m
 		if BriskCardio(c.GetString("device"), c.GetString("role"), c.GetString("phase"), c.GetFloat("speed_kmh"), c.GetFloat("incline_pct"), c.GetFloat("watts"), c.GetFloat("spm")) {

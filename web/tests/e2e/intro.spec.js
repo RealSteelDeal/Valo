@@ -27,17 +27,26 @@ const watchAnims = () => {
 	document.addEventListener('animationstart', seen, true);
 	document.addEventListener('animationend', seen, true);
 };
-// Alle Texte der Ladezeile mit Zeitpunkt (der schnelle Start aus dem Cache am iPhone zeigte nur „Bereit“, 14. 12. 2026)
+// Alle Texte der Ladezeile mit Zeitpunkt (der schnelle Start aus dem Cache am iPhone zeigte nur „Bereit“, 14. 12. 2026).
+// Zeitpunkt beim Setzen des Texts, nicht über einen MutationObserver: setzt die Startfläche den Text innerhalb einer langen
+// Aufgabe der App, meldet der Observer ihn erst an deren Ende, und der gemessene Abstand zum nächsten Schritt schrumpft
+// (WebKit in der CI: 436 statt 500 ms, 19. 12. 2026).
 const watchTexts = () => {
 	window.__introTexts = [];
 	const t0 = performance.now();
-	const seen = () => {
-		const s = document.querySelector('#tl-intro .t span');
-		if (!s) return;
-		const last = window.__introTexts.at(-1);
-		if (!last || last.text !== s.textContent) window.__introTexts.push({ text: s.textContent, at: Math.round(performance.now() - t0) });
-	};
-	new MutationObserver(seen).observe(document, { subtree: true, childList: true, characterData: true });
+	const desc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+	Object.defineProperty(Node.prototype, 'textContent', {
+		...desc,
+		set(v) {
+			const intro = this.matches?.('#tl-intro .t span');
+			// der erste Text steht schon im HTML
+			if (intro && !window.__introTexts.length) window.__introTexts.push({ text: desc.get.call(this), at: Math.round(performance.now() - t0) });
+			desc.set.call(this, v);
+			if (!intro) return;
+			const last = window.__introTexts.at(-1);
+			if (last.text !== v) window.__introTexts.push({ text: v, at: Math.round(performance.now() - t0) });
+		}
+	});
 };
 const introAnimations = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.animationName?.startsWith('tl-intro')).map((a) => a.animationName).sort());
 

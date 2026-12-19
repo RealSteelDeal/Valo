@@ -2,6 +2,7 @@
 // sichtbare Zeilen, Art der Änderung, Vorschau (Plan und Routinen nach den angehakten Änderungen), Texte für
 // Ergebnis und Teilfehler. Ändert nichts; gespeichert wird über planActions.applyPlanUpdate.
 import { applyChanges, applyPlanChanges } from './planupdate.js';
+import { routineLabel } from './routineName.js';
 
 export const VISIBLE_ROWS = 3; // je Karte höchstens 3 Zeilen auf den ersten Blick, Rest unter „Weitere“ (G)
 // Sicherheit nie hinter „Weitere“ (Konzept, Leitlinie „Nie verstecken“): gemiedene Belastung, archiviert/fehlend, Schulterwert
@@ -51,7 +52,7 @@ export function opOf(row) {
 export function goalLine(row) {
 	const g = row?.goal;
 	if (!g?.before || !g?.after) return '';
-	return `Soll: Kraft ${g.before.kraft} → ${g.after.kraft} · Ausdauer ${g.before.zone2} → ${g.after.zone2} min`;
+	return `Soll: Kraft ${g.before.kraft} → ${g.after.kraft} · Ausdauer ${g.before.zone2} → ${g.after.zone2}\u00a0min`;
 }
 
 /** Angehakte Änderungen zum Speichern: je Routine (Reihenfolge der Karten) und die Woche. */
@@ -98,12 +99,12 @@ export function outcomeLine(o) {
 			o.stale?.length ? `${n_(o.stale.length, 'Vorschlag', 'Vorschläge')} veraltet` : '',
 			o.rejected?.length ? `${n_(o.rejected.length, 'Vorschlag', 'Vorschläge')} nicht möglich` : ''
 		].filter(Boolean);
-		return { ok: true, text: `${o.name}: übernommen${extra.length ? ` · ${extra.join(' · ')}` : ''}`, retry: false, recheck: extra.length > 0 };
+		return { ok: true, text: `${routineLabel(o.name)}: übernommen${extra.length ? ` · ${extra.join(' · ')}` : ''}`, retry: false, recheck: extra.length > 0 };
 	}
 	if (o.reason === 'error') {
-		return { ok: false, text: `${o.name}: ${o.net ? 'Kein Netz – nicht gespeichert. Mit Netz noch einmal versuchen.' : `Nicht gespeichert. ${o.message || 'Unerwarteter Fehler – bitte noch einmal versuchen'}.`}`, retry: true, recheck: false };
+		return { ok: false, text: `${routineLabel(o.name)}: ${o.net ? 'Kein Netz – nicht gespeichert. Mit Netz noch einmal versuchen.' : `Nicht gespeichert. ${o.message || 'Unerwarteter Fehler – bitte noch einmal versuchen'}.`}`, retry: true, recheck: false };
 	}
-	return { ok: false, text: `${o.name}: ${REASONS[o.reason] || REASONS.changed}`, retry: false, recheck: o.reason !== 'draft' && o.reason !== 'invalid' };
+	return { ok: false, text: `${routineLabel(o.name)}: ${REASONS[o.reason] || REASONS.changed}`, retry: false, recheck: o.reason !== 'draft' && o.reason !== 'invalid' };
 }
 
 /** Text des Rückgängig-Hinweises nach dem Übernehmen. */
@@ -118,11 +119,11 @@ export function doneText({ applied = 0, failed = 0 } = {}) {
  * Änderung): [{ id, name, missing }] mit `missing` = noch nötige Einheiten.
  */
 export const waiting = (result) =>
-	(result?.routines || []).filter((r) => r.planned && r.data.traced < r.data.needed).map((r) => ({ id: r.id, name: r.name, missing: r.data.needed - r.data.traced }));
+	(result?.routines || []).filter((r) => r.planned && r.data.traced < r.data.needed).map((r) => ({ id: r.id, name: routineLabel(r.name), missing: r.data.needed - r.data.traced }));
 
 /** „Was die App ausgewertet hat“: je Routine Einheiten und Spur, dazu nicht ausgewertete Einheiten. */
 export function dataLines(result) {
-	const lines = (result?.routines || []).map((r) => `${r.name}: ${n_(r.data.entries, 'Einheit', 'Einheiten')}, davon ${r.data.traced} seit der letzten Änderung der Routine`);
+	const lines = (result?.routines || []).map((r) => `${routineLabel(r.name)}: ${n_(r.data.entries, 'Einheit', 'Einheiten')}, davon ${r.data.traced} seit der letzten Änderung der Routine`);
 	const { unknown = 0, older = 0 } = result?.skipped || {};
 	if (unknown) lines.push(`${n_(unknown, 'Einheit', 'Einheiten')} ohne Angaben zum Ablauf (nachgetragen oder mit einer älteren App-Version) – zählen nur für die Woche`);
 	if (older) lines.push(`${n_(older, 'Einheit', 'Einheiten')} vor der letzten Änderung einer Routine`);

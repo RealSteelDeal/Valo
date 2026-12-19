@@ -106,9 +106,9 @@
 		{@const k = weeks[active]}
 		<div class="tip" style="left:{tipLeft}px" role="status" bind:offsetWidth={tipW}>
 			<b>KW {k.week} · ab {fmtShort(k.start)}</b>
-			<span>{k.soll ? `Ausdauer: ${k.zone2} von ${k.soll} min` : `Ausdauer: ${k.zone2} min`}</span>
+			<span>{k.soll ? `Ausdauer: ${k.zone2} von ${k.soll}\u00a0min` : `Ausdauer: ${k.zone2}\u00a0min`}</span>
 			{#if k.extra}<span class="outs">davon {k.extra}&nbsp;min zügig ×2</span>{/if}
-			{#if k.outside}<span class="outs">davon sonstige Aktivitäten:&nbsp;{k.outside}&nbsp;min</span>{/if}
+			{#if k.outside}<span class="outs">davon sonstige Aktivitäten: {k.outside}&nbsp;min</span>{/if}
 			{#if k.pending}<span class="pend">inkl. noch nicht hochgeladen</span>{/if}
 		</div>
 	{/if}

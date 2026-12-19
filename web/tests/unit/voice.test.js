@@ -113,7 +113,7 @@ test('Prüfung 18. 12. 2026 (T4): Zahl und Einheit mit geschütztem Leerzeichen 
 	assert.match(blockLine('kraft', 'nb', { n: 12, k: 4 }) || '', /\S/);
 	// Ansage (say) bekommt nur plain, die Mitteilung nur plainTitle und plainSub
 	const page = readFileSync(new URL('../../src/routes/einheit/+page.svelte', import.meta.url), 'utf8');
-	assert.match(page, /\{ title: h\.plainTitle, body: h\.plainSub, url: '\/einheit' \}/);
+	assert.match(page, /countdownMessage\(m\.spot, m\.at, h\)/);
 	assert.match(page, /say\(h\.plain\)/);
 	assert.match(page, /ended\(end, done\?\.plain \|\| timerSpeech\(it\)\)/);
 	assert.doesNotMatch(page, /say\(h\.(title|sub)\)|schedulePush\([^\n]*(body: h\.sub\b|title: h\.title\b)/);

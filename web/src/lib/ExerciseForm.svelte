@@ -20,7 +20,9 @@
 	import ExerciseThumb from '$lib/ExerciseThumb.svelte';
 	import { EX_SECTIONS } from './exerciseSections.js';
 
-	let { exercise = null, name = '', kind = 'kraft', onsaved, oncancel, ondirty } = $props();
+	// `step` (bindbar) und `prev()` gehören dem Sheet: „Zurück“ zum vorigen Schritt steht im Sheet-Kopf (`onback`, M-05),
+	// nicht mehr im Fuß des Formulars (Landkarte 19. 12. 2026).
+	let { exercise = null, name = '', kind = 'kraft', onsaved, ondirty, step = $bindable(1) } = $props();
 
 	const KINDS = [
 		{ key: 'kraft', label: 'Kraft' },
@@ -63,7 +65,6 @@
 	const STEPS = 3;
 	const STEP_FIELDS = [['name', 'kind'], ['muscles'], ['primary', 'pattern', 'tracking', 'gear', 'hint', 'steps']];
 	const MORE_FIELDS = ['primary', 'pattern', 'tracking', 'hint', 'steps'];
-	let step = $state(1);
 	let moreOpen = $state(false);
 	// Ohne Vorbelegung (z. B. Ganzkörper) steht die Pflichtangabe „Bewegung“ in Schritt 3 offen statt im Akkordeon
 	let patternUp = $state(false);
@@ -98,13 +99,20 @@
 		step++;
 		if (step === STEPS) patternUp = form.kind === 'kraft' && !form.pattern;
 		await tick();
-		root?.scrollIntoView({ block: 'start' });
+		toTop();
 	}
-	async function prev() {
+	export async function prev() {
 		tried = false;
 		step--;
 		await tick();
-		root?.scrollIntoView({ block: 'start' });
+		toTop();
+	}
+	// Neuer Schritt beginnt oben: im Sheet scrollt der ganze Inhalt mit Titel (BottomSheet), also das Sheet an den
+	// Anfang statt das Formular an die Oberkante (sonst stünde der Sheet-Titel halb abgeschnitten darüber)
+	function toTop() {
+		const box = root?.closest('.bsheet');
+		if (box) box.scrollTop = 0;
+		else root?.scrollIntoView({ block: 'start' });
 	}
 	async function jumpToError(keys) {
 		// L-S10: zum ersten fehlenden Feld scrollen und es fokussieren; im Fuß steht, wie viele Angaben fehlen
@@ -369,11 +377,9 @@
 
 	{#if msg}<p class="msg" role="alert"><OkText text={msg} /></p>{/if}
 	<div class="acts">
-		{#if missing || oncancel || (!exercise && step > 1)}
+		{#if missing}
 			<p class="actline">
-				{#if missing}<span class="miss" role="alert">{missing === 1 ? '1 Angabe fehlt' : `${missing} Angaben fehlen`}</span>{/if}
-				{#if !exercise && step > 1}<button type="button" class="tl-textbtn cancel" onclick={prev}>Zurück</button>
-				{:else if oncancel}<button type="button" class="tl-textbtn cancel" onclick={() => oncancel()}>Abbrechen</button>{/if}
+				<span class="miss" role="alert">{missing === 1 ? '1 Angabe fehlt' : `${missing} Angaben fehlen`}</span>
 			</p>
 		{/if}
 		{#if !exercise && step < STEPS}
@@ -408,7 +414,6 @@
 	.acts .primary { width: 100%; min-height: var(--btn-height); font-size: var(--fs-xl); white-space: nowrap; }
 	.actline { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: var(--fs-md); }
 	.miss { color: var(--destructive-ink); font-weight: 600; }
-	.cancel { margin-left: auto; min-height: 44px; }
 	.lblrow { display: flex; align-items: center; gap: 2px; }
 	.prog { display: flex; gap: 6px; }
 	.prog i { flex: 1; height: 4px; border-radius: var(--radius-control); background: var(--line); }

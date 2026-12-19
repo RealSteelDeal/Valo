@@ -1,6 +1,7 @@
 <script>
 	// Monatskalender im Segment „Einheiten“ (L-W01, G38 A): gleiche Zeilen wie die Liste, also auch ohne Netz (L-V13).
 	import { goto } from '$app/navigation';
+	import { routineLabel } from '$lib/routineName.js';
 	import { WEEKDAYS, monthGrid, dayMarks, monthLine, monthTitle, dayKey, dayLabel } from './monthCalendar.js';
 	import { withFrom } from './backTarget.js';
 	import { activityLabel } from './activity.js';
@@ -35,7 +36,7 @@
 		const d = new Date(`${k}T12:00:00`);
 		return `${d.toLocaleDateString('de-AT', { weekday: 'short' })}, ${d.getDate()}.${d.getMonth() + 1}.`;
 	};
-	const rowName = (r) => (r.act ? activityLabel(r.act.type) : r.name);
+	const rowName = (r) => (r.act ? activityLabel(r.act.type) : routineLabel(r.name));
 </script>
 
 <section class="cal card" data-testid="month-calendar">

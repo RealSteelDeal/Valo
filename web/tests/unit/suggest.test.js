@@ -98,14 +98,14 @@ test('Beispiel 1 (5.5): 2 Krafttage, 75 min, Schwerpunkt Rücken – Tabelle, Ze
 	const ask = r.check.items.filter((i) => i.id === 'ask_tag');
 	assert.equal(ask.length, 1);
 	assert.deepEqual([...ask[0].data.exercises].sort(), ['fp', 'lz', 'lzk']);
-	assert.equal(r.check.items.find((i) => i.id === 'endurance').title, 'Ausdauer im Plan: 115 min pro Woche');
+	assert.equal(r.check.items.find((i) => i.id === 'endurance').title, 'Ausdauer im Plan: 115\u00a0min pro Woche');
 	assert.equal(r.check.items.find((i) => i.id === 'push_pull').title, 'Drücken 6 : Ziehen 12 Sätze');
 
 	// Vergleich mit dem aktuellen Plan
 	const before = planCheck({ plan: STANDARD, list: own, exercises, coach: COACH, profile: {}, phaseKey: PHASE, hidden: new Set(), now: NOW });
 	const cmp = compareChecks(before.items, r.check.items);
 	assert.deepEqual([cmp.before, cmp.after], [2, 0]);
-	assert.deepEqual(cmp.lines.map((l) => l.text), ['Erledigt: Keine Rumpf-Übung (Bauch, Stütz) am Mo und Fr', 'Bleibt als Info: Ausdauer im Plan: 115 min pro Woche']);
+	assert.deepEqual(cmp.lines.map((l) => l.text), ['Erledigt: Keine Rumpf-Übung (Bauch, Stütz) am Mo und Fr', 'Bleibt als Info: Ausdauer im Plan: 115\u00a0min pro Woche']);
 	assert.deepEqual(cmp.infos.map((i) => i.id).sort(), ['ask_tag', 'push_pull']);
 
 	// Begründungen: Verlauf, Variante, Hauptübung, Klären-Hinweis
@@ -117,7 +117,7 @@ test('Beispiel 1 (5.5): 2 Krafttage, 75 min, Schwerpunkt Rücken – Tabelle, Ze
 	assert.ok(why(r.routines[1], 'bd').includes('je Seite'));
 	assert.match(setsBlock(r.routines[1]).hint, /Bird-Dog am Boden: 8 je Seite\./);
 	assert.equal(r.intro.length, 3);
-	assert.match(r.intro[1].text, /1–2 Wdh mehr als die obere Grenze.*2–10\u00a0%/);
+	assert.match(r.intro[1].text, /1–2\u00a0Wdh mehr als die obere Grenze.*2–10\u00a0%/);
 });
 
 test('Beispiel 1 mit 60 min: gekürzt wie „Kürzer“ (Aufwärmen 5, dann Sätze, Schwerpunkt zuletzt), Schwerpunkt bleibt bei 10', () => {
@@ -173,10 +173,10 @@ test('Beispiel 3 (5.5): 45 min – Aufwärmen 5, Zone 2 passt nicht (Warnung), U
 		assert.ok(setsBlock(x).items.every((it) => it.sets >= 2));
 	}
 	assert.deepEqual(rows(r.routines[0]).map((x) => [x[0], x[2]]), [['bp', 2], ['lz', 3], ['br', 2], ['ru', 3], ['hy', 2], ['plk', 2], ['tr', 2], ['bi', 2]]);
-	assert.deepEqual(r.warnings.map((w) => [w.id, w.text]), [['zone2_dropped', 'Ausdauer passt nicht in 45 min – Ausdauer dann an eigenen Tagen']]);
+	assert.deepEqual(r.warnings.map((w) => [w.id, w.text]), [['zone2_dropped', 'Ausdauer passt nicht in 45\u00a0min – Ausdauer dann an eigenen Tagen']]);
 	assert.equal(r.volume.focus.ruecken.sets, 12);
 	const hy = setsBlock(r.routines[1]).items.find((it) => it.exercise === 'hy');
-	assert.ok(r.routines[1].reasons[hy.id].some((x) => x.text === 'gekürzt wegen 45 min, Reihenfolge wie ‚Kürzer‘ (von der App festgelegt)'));
+	assert.ok(r.routines[1].reasons[hy.id].some((x) => x.text === 'gekürzt wegen 45\u00a0min, Reihenfolge wie ‚Kürzer‘ (von der App festgelegt)'));
 	for (const g of ['brust', 'ruecken', 'beine', 'rumpf', 'arme']) assert.ok(r.volume.groups[g].sets >= 4, g);
 });
 

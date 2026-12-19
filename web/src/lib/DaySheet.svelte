@@ -8,6 +8,7 @@
 	ohne Netz ist die Hauptaktion gesperrt (M-06). Namen nach Muster M-13 (`routineLabel`), Wörter nach M-09.
 -->
 <script>
+	import { tick } from 'svelte';
 	import BottomSheet from './BottomSheet.svelte';
 	import KindIcon from './KindIcon.svelte';
 	import NetOnly from './NetOnly.svelte';
@@ -45,7 +46,8 @@
 	const dayLong = (x) => WEEKDAYS[x.date.getDay()];
 	const dateText = (x) => `${x.date.getDate()}.${x.date.getMonth() + 1}.`;
 	const KIND = { kraft: 'Kraft', ausdauer: 'Ausdauer' };
-	const nameOf = (s) => (s?.routine ? routineLabel(s.routine.name, { kind: false }) : KIND[s?.kind] || 'Kraft');
+	// Routinenname ohne Art und ohne den Wochentag, der schon daneben steht („Mittwoch · Ausdauer“ am Mittwoch → Art)
+	const nameOf = (s, day = '') => (s?.routine && routineLabel(s.routine.name, { kind: false, day })) || KIND[s?.kind] || 'Kraft';
 	// Einträge, die diese Woche von hier weg verschoben bzw. ausgelassen sind (Zurück, Doch machen)
 	const away = $derived(d ? dayEntries(plan, d.date.getDay()).map((e) => ({ e, o: onceFor(e, week) })).filter((x) => x.o) : []);
 
@@ -83,9 +85,9 @@
 			busy = false;
 		}
 	}
-	const moveTo = (s, target) => save(withOnce(plan, s.entry, week, { day: target.date.getDay() }), `${nameOf(s)} auf ${target.long} verschoben, nur diese Woche`);
-	const skip = (s) => save(withOnce(plan, s.entry, week, { skip: true }), `${nameOf(s)} am ${dayLong(days[s.i])} ausgelassen, nur diese Woche`);
-	const restore = (e) => save(withOnce(plan, e, week, null), `${nameOf({ routine: routineFor(e, list), kind: e.kind })} wieder am ${WEEKDAYS[e.day]}`);
+	const moveTo = (s, target) => save(withOnce(plan, s.entry, week, { day: target.date.getDay() }), `${nameOf(s, dayLong(days[s.i]))} auf ${target.long} verschoben, nur diese Woche`);
+	const skip = (s) => save(withOnce(plan, s.entry, week, { skip: true }), `${nameOf(s, dayLong(days[s.i]))} am ${dayLong(days[s.i])} ausgelassen, nur diese Woche`);
+	const restore = (e) => save(withOnce(plan, e, week, null), `${nameOf({ routine: routineFor(e, list), kind: e.kind }, WEEKDAYS[e.day])} wieder am ${WEEKDAYS[e.day]}`);
 
 	// ---------- Jede Woche (L-S04): sammeln, einmal speichern ----------
 	let form = $state(null); // { routine (id|''), time, counts }
@@ -95,6 +97,14 @@
 	const baseForm = $derived(base ? { routine: routineFor(base, list)?.id || KEEP, time: base.time, counts: !isOptional(base) } : { routine: '', time: '', counts: true });
 	const dirty = $derived(step === 'plan' && !!form && (form.routine !== baseForm.routine || form.time !== baseForm.time || form.counts !== baseForm.counts));
 	const lastTime = $derived(plan.find((e) => e && /^\d{2}:\d{2}$/.test(e.time))?.time || '16:00');
+	// Zurück zum Tag: Fokus auf den Knopf, der den Schritt geöffnet hat („Verschieben …“ bzw. „Im Wochenplan ändern“)
+	async function backToDay() {
+		const from = step;
+		step = 'day';
+		err = '';
+		await tick();
+		document.querySelector(`[data-testid="day-sheet"] [data-step="${from}"]`)?.focus();
+	}
 	function openPlan() {
 		form = { ...baseForm };
 		step = 'plan';
@@ -112,14 +122,14 @@
 		const made = r ? planEntry(wd, form.time, r, !form.counts) : planEntry(wd, form.time, null, !form.counts, base);
 		const entry = { ...made, ...(base?.once ? { once: base.once } : {}) };
 		const soll = form.counts ? 'zählt zum Soll' : base && baseForm.counts ? 'zählt nicht mehr zum Soll' : 'Bonus';
-		save(setDay(plan, wd, entry), `Jeden ${WEEKDAYS[wd]}: ${r ? routineLabel(r.name, { kind: false }) : KIND[base.kind] || 'Kraft'} um ${form.time}, ${soll}`);
+		save(setDay(plan, wd, entry), `Jeden ${WEEKDAYS[wd]}: ${(r && routineLabel(r.name, { kind: false, day: WEEKDAYS[wd] })) || KIND[r?.kind || base.kind] || 'Kraft'} um ${form.time}, ${soll}`);
 	}
 
 	const title = $derived(!d ? '' : step === 'plan' ? `Jeden ${dayLong(d)}` : `${dayLong(d)}, ${dateText(d)}${slot ? '' : ' · frei'}`);
-	const headLine = $derived(slot ? [nameOf(slot), KIND[slot.kind], slot.entry.time, slot.bonus ? 'Bonus' : 'zählt zum Soll', slot.routine && minutes ? `ca. ${minutes(slot.routine)} min` : ''].filter(Boolean).join(' · ') : '');
+	const headLine = $derived(slot ? [nameOf(slot, dayLong(d)) === KIND[slot.kind] ? '' : nameOf(slot, dayLong(d)), KIND[slot.kind], slot.entry.time, slot.bonus ? 'Bonus' : 'zählt zum Soll', slot.routine && minutes ? `ca. ${minutes(slot.routine)} min` : ''].filter(Boolean).join(' · ') : '');
 </script>
 
-<BottomSheet {open} {onclose} {title} dirty={dirty} onback={step !== 'day' ? () => { step = 'day'; err = ''; } : undefined}>
+<BottomSheet {open} {onclose} {title} dirty={dirty} onback={step !== 'day' ? backToDay : undefined}>
 	{#if d}
 		<div class="dsheet" data-testid="day-sheet" data-day={d.key}>
 			{#if step === 'day'}
@@ -135,15 +145,15 @@
 					{#if running}
 						<a class="primary dmain" href="/einheit">{LIVE_RESUME}</a>
 					{:else if slot.routine}
-						<button type="button" class="primary dmain" aria-label="Starten: {slot.routine.name}" onclick={() => onstart?.(slot.routine)}><Play aria-hidden="true" />Starten</button>
+						<button type="button" class="primary dmain" aria-label="Starten: {routineLabel(slot.routine.name)}" onclick={() => onstart?.(slot.routine)}><Play aria-hidden="true" />Starten</button>
 					{/if}
-					{#if canMove}<button type="button" class="secondary" onclick={() => (step = 'move')}>Verschieben …</button>{/if}
+					{#if canMove}<button type="button" class="secondary" data-step="move" onclick={() => (step = 'move')}>Verschieben …</button>{/if}
 					<button type="button" class="tl-textbtn dskip" disabled={!net.online || busy} onclick={() => skip(slot)}>{WORD_SKIP_WEEK}<small>{skipText(days, slot)}</small></button>
 				{:else if slot && !slot.done}
 					<section class="dsec" aria-labelledby="only-week">
 						<h3 id="only-week" class="tl-group-label">Nur diese Woche</h3>
 						{#if missed}
-							<p class="dlead">{dayLong(d)} ist ausgefallen. Wann passt „{nameOf(slot)}“ noch?</p>
+							<p class="dlead">{dayLong(d)} ist ausgefallen. Wann passt „{nameOf(slot, dayLong(d))}“ noch?</p>
 						{/if}
 						{@render dayChips()}
 						{#if todayFree && !missed && d.i > ti}
@@ -158,7 +168,7 @@
 
 				{#each away as x (x.e.day + x.e.time)}
 					<div class="daway">
-						<p>{nameOf({ routine: routineFor(x.e, list), kind: x.e.kind })}{x.o.skip ? ' ist diese Woche ausgelassen.' : ` ist diese Woche am ${WEEKDAYS[x.o.day]}.`}</p>
+						<p>{nameOf({ routine: routineFor(x.e, list), kind: x.e.kind }, WEEKDAYS[x.e.day])}{x.o.skip ? ' ist diese Woche ausgelassen.' : ` ist diese Woche am ${WEEKDAYS[x.o.day]}.`}</p>
 						<button type="button" class="tl-textbtn" disabled={!net.online || busy} onclick={() => restore(x.e)}><Undo2 aria-hidden="true" />{x.o.skip ? 'Doch machen' : `Zurück auf ${WEEKDAYS[x.e.day]}`}</button>
 					</div>
 				{/each}
@@ -172,7 +182,7 @@
 						<ul class="dlist">
 							{#each fetchable as s (s.i + s.entry.time)}
 								<li><button type="button" class="drow" disabled={!net.online || busy} onclick={() => moveTo(s, { date: d.date, long: dayLong(d) })}>
-									<KindIcon kind={s.kind} size="sm" /><span>{dayLong(days[s.i])} · {nameOf(s)}</span><ChevronRight class="chev" aria-hidden="true" />
+									<KindIcon kind={s.kind} size="sm" /><span>{dayLong(days[s.i])} · {nameOf(s, dayLong(days[s.i]))}</span><ChevronRight class="chev" aria-hidden="true" />
 								</button></li>
 							{/each}
 						</ul>
@@ -181,7 +191,7 @@
 
 				<section class="dsec" aria-labelledby="every-week">
 					<h3 id="every-week" class="tl-group-label">Jede Woche</h3>
-					<button type="button" class="drow" onclick={openPlan}><span>{base ? 'Im Wochenplan ändern' : 'Einheit einplanen'}</span><ChevronRight class="chev" aria-hidden="true" /></button>
+					<button type="button" class="drow" data-step="plan" onclick={openPlan}><span>{base ? 'Im Wochenplan ändern' : 'Einheit einplanen'}</span><ChevronRight class="chev" aria-hidden="true" /></button>
 				</section>
 
 				{#if err}<Message kind="error">{err}</Message>{/if}
@@ -204,7 +214,7 @@
 				<div class="opts" role="radiogroup" use:radioGroup={{ follow: false }} aria-label="Routine am {dayLong(d)}">
 					{#each list as r (r.id)}
 						<button type="button" role="radio" class="opt" aria-checked={form.routine === r.id} onclick={() => pickRoutine(r)}>
-							<KindIcon kind={r.kind} size="sm" /><span class="otx">{r.name}</span>{#if form.routine === r.id}<Check class="ok" aria-hidden="true" />{/if}
+							<KindIcon kind={r.kind} size="sm" /><span class="otx">{routineLabel(r.name)}</span>{#if form.routine === r.id}<Check class="ok" aria-hidden="true" />{/if}
 						</button>
 					{/each}
 					{#if base && !routineFor(base, list)}

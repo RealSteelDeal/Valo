@@ -117,7 +117,7 @@ export function validateActivity(form, now = Date.now()) {
 		const [lo, hi] = kmRange(form.type);
 		const fmt = (v) => String(v).replace('.', ',');
 		const twoPlaces = /^\d+([.,]\d{1,2})?$/.test(String(form.km).trim());
-		if (Number.isNaN(km) || !twoPlaces || km < lo || km > hi) err.km = `Strecke ${fmt(lo)}–${fmt(hi)} km, höchstens zwei Nachkommastellen.`;
+		if (Number.isNaN(km) || !twoPlaces || km < lo || km > hi) err.km = `Strecke ${fmt(lo)}–${fmt(hi)}\u00a0km, höchstens zwei Nachkommastellen.`;
 	}
 	const hr = rangeError(form.avg_hr, 'pulse');
 	if (hr) err.avg_hr = hr;
@@ -142,7 +142,7 @@ export function activityFromForm(form) {
 export function activityLine(a) {
 	const km = Number(a.km) || 0;
 	const hr = Number(a.avg_hr) || 0;
-	return [`${a.duration_min} min`, intensityOf(a.intensity)?.label, km ? `${fmtKm(km)} km` : '', hr ? `Ø Puls ${hr}` : ''].filter(Boolean).join(' · ');
+	return [`${a.duration_min}\u00a0min`, intensityOf(a.intensity)?.label, km ? `${fmtKm(km)}\u00a0km` : '', hr ? `Ø Puls ${hr}` : ''].filter(Boolean).join(' · ');
 }
 
 /** Tag und Uhrzeit wie bei den Einheiten in /einheiten: „Do., 3.12. · 17:30“. */

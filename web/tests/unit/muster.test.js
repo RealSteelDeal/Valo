@@ -58,6 +58,23 @@ test('M-13: Routinenname im Satz – „· Kraft“ statt „· Krafttag“, ohn
 	assert.equal(routineLabel('Krafttag'), 'Kraft');
 	assert.equal(routineLabel('Beine'), 'Beine');
 	assert.equal(routineLabel('Mittwoch · Ausdauer'), 'Mittwoch · Ausdauer');
+	// schon kurze Endung fällt mit { kind: false } ebenso weg; { day } streicht den Wochentag, der daneben steht
+	assert.equal(routineLabel('Mittwoch · Ausdauer', { kind: false }), 'Mittwoch');
+	assert.equal(routineLabel('Mittwoch · Ausdauer', { kind: false, day: 'Mittwoch' }), '');
+	assert.equal(routineLabel('Mittwoch · Ausdauer', { kind: false, day: 'Montag' }), 'Mittwoch');
+	assert.equal(routineLabel('Ganzkörper · Rücken', { kind: false, day: 'Montag' }), 'Ganzkörper · Rücken');
+	assert.equal(routineLabel('Ausdauer', { kind: false }), 'Ausdauer');
+});
+
+test('M-13: dieselben Fälle wie RoutineLabel in Go (backend/push/testdata/routine_labels.json)', () => {
+	const cases = JSON.parse(readFileSync(new URL('../../../backend/push/testdata/routine_labels.json', import.meta.url), 'utf8'));
+	assert.ok(cases.length >= 10);
+	for (const c of cases) {
+		const opts = {};
+		if (c.kind === false) opts.kind = false;
+		if (c.day) opts.day = c.day;
+		assert.equal(routineLabel(c.name, opts), c.want, JSON.stringify(c));
+	}
 });
 
 test('Zahl und Einheit bleiben zusammen (L-V21-Helfer)', () => {
@@ -135,7 +152,7 @@ test('M-14: kein Knopf beginnt mit „Ja, …“ (außer Antworten auf echte Ja/
 	assert.match(read(join(SRC, 'lib/ConfirmSheet.svelte')), /close=\{false\}/);
 });
 
-test('M-05/G37: Sheet-Kopf mit × „Schließen“, Zurück/Abbrechen links, Rückfrage im selben Sheet', () => {
+test('M-05/G37: Sheet-Kopf mit × „Schließen“, Zurück links, Rückfrage im selben Sheet', () => {
 	const bs = read(join(SRC, 'lib/BottomSheet.svelte'));
 	assert.match(bs, /aria-label="Schließen"/);
 	assert.match(bs, /Änderungen verwerfen\?/);
@@ -144,6 +161,41 @@ test('M-05/G37: Sheet-Kopf mit × „Schließen“, Zurück/Abbrechen links, Rü
 	assert.doesNotMatch(strip(bs), /ConfirmSheet/); // keine gestapelten Sheets
 	// kein zweiter reiner Ausgang „Schließen“ im Fuß eines Sheets
 	for (const f of files(['.svelte'])) assert.doesNotMatch(strip(read(f)), />Schließen<\/button>/, f);
+});
+
+test('M-05 (Landkarte 19. 12. 2026): Sheets mit Eingaben haben einen Ausgang (×), kein zusätzliches „Abbrechen“', () => {
+	// `cancel` am BottomSheet nutzt kein Sheet mehr; Fuß-„Abbrechen“ neben dem × gibt es in diesen Sheets nicht
+	for (const f of files(['.svelte'])) assert.doesNotMatch(strip(read(f)), /<BottomSheet[^>]*\scancel[\s=>]/, f);
+	for (const f of ['lib/RestrictionSheet.svelte', 'lib/BudgetSheet.svelte', 'lib/DropSheet.svelte', 'lib/ExerciseForm.svelte', 'routes/einheit/PlusSheet.svelte']) {
+		assert.doesNotMatch(strip(read(join(SRC, f))), />Abbrechen</, f);
+	}
+	// die Rückfrage „Änderungen verwerfen?“ bleibt (dirty)
+	assert.match(read(join(SRC, 'lib/RestrictionSheet.svelte')), /\{dirty\}/);
+	// Gegenprüfung 19. 12. 2026: kein Sheet zeigt „Abbrechen“ neben dem ×. Ein Sheet mit „Abbrechen“ im Inhalt (Rückfrage
+	// als Zustand im Sheet) blendet das × aus (`close={false}` bzw. `close={!delAsk}` u. Ä.); der Prop `cancel` ist weg.
+	const bs = read(join(SRC, 'lib/BottomSheet.svelte'));
+	assert.doesNotMatch(bs, /oncancel|bs-cancel|cancel = false/);
+	const sheets = (src) => {
+		const out = [];
+		for (let i = src.indexOf('<BottomSheet'); i >= 0; i = src.indexOf('<BottomSheet', i + 1)) {
+			let j = i + 12;
+			for (let d = 0; j < src.length; j++) {
+				if (src[j] === '{') d++;
+				else if (src[j] === '}') d--;
+				else if (src[j] === '>' && d === 0) break;
+			}
+			const end = src.indexOf('</BottomSheet>', j);
+			out.push({ attrs: src.slice(i, j), body: src.slice(j + 1, end < 0 ? j + 1 : end) });
+		}
+		return out;
+	};
+	const bad = [];
+	for (const f of files(['.svelte'])) {
+		for (const { attrs, body } of sheets(strip(read(f)))) {
+			if (!/\sclose=/.test(attrs) && />[^<>{}]*Abbrechen[^<>]*</.test(body)) bad.push(`${f}: ${attrs.slice(0, 80)}`);
+		}
+	}
+	assert.deepEqual(bad, []);
 });
 
 test('M-03/L-T00: Info-Knopf mit „Info:“/„Warum:“, Blase mit Kurztitel, Schrift über Token', () => {
@@ -172,4 +224,18 @@ test('L-T06/L-T12: Text-Migrationen im Mock; Hilfetext „warm“ ohne Gedankens
 	assert.equal(out.exercises.find((e) => e.key === 'z2').hint, 'Locker: Du kannst noch in ganzen Sätzen sprechen');
 	runMigration('1798646400_texts_help_punct.js', fakeApp(out), { down: true });
 	assert.equal(geraet(), 'Crosstrainer, Fahrrad-Ergometer oder Laufband – was gerade frei ist.');
+});
+
+test('Gegenprüfung 19. 12. 2026: Routinenname ohne Art nur mit Tag und Ersatz, Drop-Satz und Picker-Formular fragen nach', () => {
+	// `routineLabel(…, { kind: false })` ohne `day` zeigt bei „Mittwoch · Ausdauer“ nur „Mittwoch“: nur mit Tag und mit
+	// der Art als Ersatz (`|| KIND…`) erlaubt
+	const bad = [];
+	for (const f of files(['.svelte', '.js'])) {
+		for (const m of strip(read(f)).matchAll(/routineLabel\([^)]*\{ kind: false(?![^}]*day)[^}]*\}\)/g)) bad.push(`${f}: ${m[0]}`);
+	}
+	assert.deepEqual(bad, []);
+	assert.match(read(join(SRC, 'lib/DropForm.svelte')), /dirty = \$bindable\(false\)/);
+	assert.match(read(join(SRC, 'lib/DropSheet.svelte')), /<BottomSheet \{open\} \{onclose\} dirty=/);
+	assert.match(read(join(SRC, 'routes/einheit/PlusSheet.svelte')), /<BottomSheet \{open\} \{onclose\} dirty=/);
+	assert.match(read(join(SRC, 'lib/ExercisePicker.svelte')), /dirty=\{!!editing && formDirty\} backAsks=/);
 });

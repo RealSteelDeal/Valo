@@ -57,8 +57,8 @@ test('Vorschläge je Routine und Woche, nur Sicherheit vorab angehakt, Warum? mi
 	// Kopfzeile nur mit Erreichtem: ohne Bestwert und ohne erfülltes Soll keine Zeile mit Nullen
 	await expect(page.getByText(/^Seit \d+\. \d+\.:/)).toHaveCount(0);
 
-	const gk = card(page, 'Ganzkörper · Krafttag');
-	await expect(gk.getByRole('heading')).toHaveText('Ganzkörper · Krafttag · 2 Vorschläge');
+	const gk = card(page, 'Ganzkörper · Kraft');
+	await expect(gk.getByRole('heading')).toHaveText('Ganzkörper · Kraft · 2 Vorschläge');
 	await expect(box(gk, LZ)).toHaveAttribute('aria-checked', 'true'); // S2 Sicherheit (A4)
 	await expect(box(gk, S4)).toHaveAttribute('aria-checked', 'false');
 	await expect(card(page, 'Kraft B').getByRole('checkbox')).toHaveAttribute('aria-checked', 'true'); // auch außerhalb des Plans
@@ -79,7 +79,7 @@ test('Vorschläge je Routine und Woche, nur Sicherheit vorab angehakt, Warum? mi
 	await gk.getByRole('button', { name: `Warum: ${LZ}` }).click();
 	const why = page.getByRole('dialog', { name: LZ });
 	await expect(why).toContainText('Im Trainingsprofil als fehlend markiert.');
-	await expect(why).toContainText('Routine: Ganzkörper · Krafttag · Kraft');
+	await expect(why).toContainText('Routine: Ganzkörper · Kraft');
 	await expect(why).toContainText('Von der App festgelegt, ohne Studie');
 	// Korrektur B2, B16: „Nicht jetzt“ (shadcn outline) wie .secondary ohne eigene Fläche, auch dunkel;
 	// „Nicht mehr vorschlagen“ als Textknopf
@@ -105,7 +105,7 @@ test('Übernehmen schreibt format: 2 mit gleichen Item-IDs, Woche und plan_appli
 	await page.getByRole('button', { name: '3 Änderungen übernehmen' }).click();
 
 	const res = page.getByRole('region', { name: 'Ergebnis' });
-	await expect(res).toContainText('Ganzkörper · Krafttag: übernommen');
+	await expect(res).toContainText('Ganzkörper · Kraft: übernommen');
 	await expect(res).toContainText('Kraft B: übernommen');
 	await expect(res).toContainText('Wochenplan: übernommen');
 	expect(patches.length).toBe(2);
@@ -142,7 +142,7 @@ test('Teilfehler: andere Routinen bleiben übernommen, „Erneut versuchen“ nu
 	await open(page);
 	await page.getByRole('button', { name: '2 Änderungen übernehmen' }).click();
 	const res = page.getByRole('region', { name: 'Ergebnis' });
-	await expect(res).toContainText('Ganzkörper · Krafttag: übernommen');
+	await expect(res).toContainText('Ganzkörper · Kraft: übernommen');
 	await expect(res).toContainText('Kraft B: Nicht gespeichert. Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.');
 	await expect(page.locator('[data-undo-toast]')).toContainText('1 Änderung übernommen, 1 Teil nicht');
 	expect(lzOf(db.templates.find((x) => x.id === 'own_gk')).exercise).toBe('lzk');
@@ -171,7 +171,7 @@ test('„Nicht jetzt“ ruht nach Neuladen, Rückgängig im Hinweis, „Nicht me
 	const db = await mockApi(page, { preset: preset() });
 	await login(page);
 	await open(page);
-	const gk = card(page, 'Ganzkörper · Krafttag');
+	const gk = card(page, 'Ganzkörper · Kraft');
 	await dismiss(page, gk, S4);
 	await expect(box(page, S4)).toHaveCount(0);
 	await expect(page.locator('[data-undo-toast]')).toContainText('Ruht 8 Wochen');
@@ -205,7 +205,7 @@ test('Offline: ansehen ja, Übernehmen gesperrt mit Hinweis', async ({ page }) =
 	await expect(page.getByText('Übernehmen nur mit Netz')).toBeVisible();
 	await expect(page.getByText(/^Offline – ansehen geht/)).toHaveCount(0); // ein Hinweis, an der gesperrten Aktion
 	// Ablehnen geht offline (am Konto lokal zuerst); der Hinweis steht über der höheren Leiste
-	await dismiss(page, card(page, 'Ganzkörper · Krafttag'), S4);
+	await dismiss(page, card(page, 'Ganzkörper · Kraft'), S4);
 	await expect(box(page, S4)).toHaveCount(0);
 	const t = await page.locator('[data-undo-toast]').boundingBox();
 	const bar = await page.locator('.savebar').boundingBox();
@@ -220,7 +220,7 @@ test('Leerzustand: zu wenig Daten, Link zum ganz neuen Plan öffnet den Vorschla
 	await login(page);
 	await page.goto('/plan/aktualisieren');
 	await expect(page.getByText('Noch zu wenig Einheiten seit der letzten Änderung.')).toBeVisible();
-	await expect(page.getByText('Ganzkörper · Krafttag: noch 3 Einheiten, dann vergleicht die App Dauer, Tausch und Weglassen.')).toBeVisible();
+	await expect(page.getByText('Ganzkörper · Kraft: noch 3 Einheiten, dann vergleicht die App Dauer, Tausch und Weglassen.')).toBeVisible();
 	await expect(page.locator('.savebar')).toHaveCount(0);
 	await page.getByRole('link', { name: 'Ganz neuen Plan vorschlagen' }).click();
 	// Neustart des Onboardings (E7, A17) statt Sheet

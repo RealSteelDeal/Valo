@@ -50,7 +50,7 @@ test('Standardplan ohne Profil: keine Rumpf-Übung (L-S11), Mittwoch als Bonus, 
 	assert.equal(e.cat, 'plan');
 	assert.equal(e.title, 'Mittwoch zählt als Bonus');
 	assert.deepEqual(e.action, { kind: 'count_endurance', days: [3], label: 'Zum Soll zählen' });
-	assert.match(e.text, /115 min Ausdauer, davon 60 min an Soll-Tagen/);
+	assert.match(e.text, /115\u00a0min Ausdauer, davon 60\u00a0min an Soll-Tagen/);
 	assert.equal(find(r, 'push_pull').title, 'Drücken 6 : Ziehen 12 Sätze');
 	assert.equal(r.volume.kraftDays, 2);
 	assert.deepEqual(r.cardio, { zone2: 40, other: 20, bonus: 55, soll: 60, total: 115, bonusDays: [3] });
@@ -202,7 +202,7 @@ test('endurance (b): ohne Bonus unter 150 min Info ohne Aktion, ab 150 nichts', 
 	const r = planCheck({ plan: [entry(1, 'k'), entry(3, 'k')], list, exercises, phaseKey: PHASE, now: NOW });
 	const e = find(r, 'endurance');
 	assert.equal(e.cat, 'info');
-	assert.equal(e.title, 'Ausdauer im Plan: 100 min pro Woche');
+	assert.equal(e.title, 'Ausdauer im Plan: 100\u00a0min pro Woche');
 	assert.equal(e.action, undefined);
 	const r150 = planCheck({ plan: [entry(1, 'k'), entry(3, 'k'), entry(5, 'k')], list, exercises, phaseKey: PHASE, now: NOW });
 	assert.ok(!ids(r150).includes('endurance'));

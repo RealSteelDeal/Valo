@@ -48,7 +48,7 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 	await expect(page.locator('#who-why')).toHaveText('Zählt zur Ausdauer ab mittlerer Anstrengung (WHO); „Sonstiges“ ab „mittel“; „anstrengend“ zählt doppelt.');
 	await page.getByRole('button', { name: 'Warum: Ausdauer' }).click();
 	await expect(page.getByText('Die Auswertung rechnet Aktivitäten erst mit einem späteren Update mit.')).toHaveCount(0); // P4-2 rechnet sie mit
-	await expect(page.locator('.kcal')).toContainText(/ca\. \d+–\d+ kcal/);
+	await expect(page.locator('.kcal')).toContainText(/ca\. \d+–\d+\skcal/);
 	// „Gehen leicht“ liegt unter 3 MET und zählt nicht
 	await types(page).getByRole('radio', { name: 'Gehen' }).click();
 	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: 'leicht' }).click();
@@ -399,7 +399,7 @@ test('Auswertung: Unterzeile, Tooltip „davon sonstige Aktivitäten“, Tabelle
 	await svg.scrollIntoViewIfNeeded();
 	const box = await svg.boundingBox();
 	await page.touchscreen.tap(box.x + box.width - 16, box.y + box.height / 2);
-	await expect(page.locator('.tip')).toContainText(/Ausdauer: 45( von \d+)? min/);
+	await expect(page.locator('.tip')).toContainText(/Ausdauer: 45( von \d+)?\smin/);
 	await expect(page.locator('.tip')).toContainText('davon sonstige Aktivitäten: 45 min');
 	// Jede Zeile des Tooltips einzeilig (Wert nicht allein in der nächsten Zeile), Tooltip ganz in der Diagrammfläche
 	for (const h of await page.locator('.tip > *').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeLessThan(24);

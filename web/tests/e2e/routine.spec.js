@@ -18,7 +18,7 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	const neu = sheet(page, 'Neue Routine');
 	// Einfach 3.9: Standardvorlagen unter „Weitere Startpunkte“
 	await neu.getByText('Weitere Startpunkte').click();
-	await neu.getByRole('radio', { name: /Standard Kraft – Aufbau \(3 Sätze, Ausdauer 30 min\)/ }).click();
+	await neu.getByRole('radio', { name: /Standard Kraft – Aufbau \(3 Sätze, Ausdauer 30\smin\)/ }).click();
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(neu.getByText('1–60 Zeichen')).toBeVisible();
 	await neu.getByLabel('Name').fill('Kraft B');
@@ -43,6 +43,14 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	await sheet(page, 'Schulter-Vorbereitung').getByRole('button', { name: 'Block löschen' }).click();
 	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Kraft', 'Ausdauer']);
 	await settled(page);
+	// Duplizieren hat wie Entfernen ein Rückgängig (Landkarte 19. 12. 2026)
+	await page.getByRole('button', { name: 'Block Ausdauer bearbeiten' }).click();
+	await sheet(page, 'Ausdauer').getByRole('button', { name: 'Duplizieren' }).click();
+	await expect(page.locator('.toast')).toContainText('Ausdauer dupliziert');
+	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Kraft', 'Ausdauer', 'Ausdauer']);
+	await settled(page);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Kraft', 'Ausdauer']);
 
 	// Aufwärmen: Rad, 100 W, 8 min
 	await block(page, 'Aufwärmen').locator('.crow').click();
@@ -194,8 +202,8 @@ test('Entwurf übersteht Neuladen; offline ist Speichern gesperrt, der Entwurf b
 	await expect(page.getByRole('button', { name: 'Speichern' })).toBeEnabled();
 	await page.getByRole('button', { name: 'Zurück zum Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
-	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.draft')).toHaveText('Entwurf');
-	await page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.rlink').click();
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' }).locator('.draft')).toHaveText('Entwurf');
+	await page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' }).locator('.rlink').click();
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
@@ -317,7 +325,7 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	await page.getByRole('link', { name: 'Übungen verwalten' }).click();
 	await expect(page).toHaveURL(/\/plan\/uebungen$/);
 	const own = page.locator('.orow', { hasText: 'Plank 2' });
-	await expect(own).toContainText('Wird in Ganzkörper · Krafttag verwendet – bleibt dort, bis du sie tauschst.');
+	await expect(own).toContainText('Wird in Ganzkörper · Kraft verwendet – bleibt dort, bis du sie tauschst.');
 	await own.getByRole('button', { name: 'Plank 2 bearbeiten' }).click();
 	const edit = sheet(page, 'Übung bearbeiten');
 	await edit.getByLabel('Hinweis (optional)').fill('Ellbogen unter den Schultern');
@@ -349,7 +357,7 @@ test('Neue Routine „Leer“: Editor mit leerem Zustand, am Server erst mit dem
 	// L-S09: Name zuerst, darunter „Beginnen mit“: „Leer“ (mit eigener Kraft-Routine vorgewählt), Kopie, Vorschlag A/B
 	await expect(neu.getByLabel('Name')).toBeFocused();
 	await expect(neu.getByRole('radio', { name: 'Leer' })).toHaveAttribute('aria-checked', 'true');
-	await expect(neu.locator('.starts > [role=radio]')).toHaveText(['Leer', 'Kopie von Ganzkörper · Krafttag', /^\s*Vorschlag: Ganzkörper A\/B \(2 Routinen\)/]);
+	await expect(neu.locator('.starts > [role=radio]')).toHaveText(['Leer', 'Kopie von Ganzkörper · Kraft', /^\s*Vorschlag: Ganzkörper A\/B \(2 Routinen\)/]);
 	await expect(neu.getByRole('radio', { name: /Standard Ausdauer/ })).toBeHidden();
 	await neu.getByRole('radio', { name: 'Leer' }).click();
 	await neu.getByLabel('Name').fill('Kraft C');
@@ -419,7 +427,7 @@ test('Entwurf: die letzte Eingabe direkt vor „Zurück“ bleibt erhalten', asy
 	await page.getByRole('button', { name: 'Zurück zum Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Neu X');
-	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.draft')).toHaveText('Entwurf');
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' }).locator('.draft')).toHaveText('Entwurf');
 });
 
 test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft hervorgehoben), nicht im Routineneditor; nichts darunter verdeckt', async ({ page }) => {
@@ -465,7 +473,7 @@ test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft he
 	await page.goto('/plan');
 	await expect(tab('Plan')).toHaveAttribute('aria-current', 'page');
 
-	await page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.rlink').click();
+	await page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' }).locator('.rlink').click();
 	await expect(page).toHaveURL(/\/plan\/routine\?id=/);
 	await expect(page.getByLabel('Name der Routine')).toBeVisible();
 	await expect(nav).toHaveCount(0);
@@ -482,4 +490,39 @@ test('Blockhinweis bündig mit dem Blocknamen, auch im Modus „Sortieren“ (Ko
 	await page.getByRole('button', { name: 'Sortieren', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Kraft verschieben', exact: true })).toBeVisible();
 	expect((await aligned()).every((d) => Math.abs(d) <= 1)).toBe(true);
+});
+
+test('Editor: „Kopieren“ mit Rückgängig wie im Plan – Kopie archiviert, zurück zum Original (Landkarte 19. 12. 2026)', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	const orig = db.templates.find((t) => t.user);
+	await page.goto(`/plan/routine?id=${orig.id}`);
+	await expect(page.getByLabel('Name der Routine')).toHaveValue(orig.name);
+	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Kopieren' }).click();
+	await expect(page.locator('.toast')).toContainText('Kopie angelegt');
+	await expect(page.getByLabel('Name der Routine')).toHaveValue(`${orig.name} (Kopie)`);
+	const copy = db.templates.find((t) => t.name === `${orig.name} (Kopie)`);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => copy.archived).toBe(true);
+	await expect(page).toHaveURL(new RegExp(`id=${orig.id}$`));
+	await expect(page.getByLabel('Name der Routine')).toHaveValue(orig.name);
+});
+
+test('Editor: „Kopieren“ – nach einer Eingabe in der Kopie nimmt Rückgängig nichts weg (Gegenprüfung 19. 12. 2026)', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	const orig = db.templates.find((t) => t.user);
+	await page.goto(`/plan/routine?id=${orig.id}`);
+	await expect(page.getByLabel('Name der Routine')).toHaveValue(orig.name);
+	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Kopieren' }).click();
+	await expect(page.locator('.toast')).toContainText('Kopie angelegt');
+	const copy = db.templates.find((t) => t.name === `${orig.name} (Kopie)`);
+	await page.getByLabel('Name der Routine').fill('Meine Kopie');
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.locator('.toast')).toContainText('Kopie schon geändert, sie bleibt.');
+	expect(copy.archived).toBeFalsy();
+	await expect(page).toHaveURL(new RegExp(`id=${copy.id}$`));
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Meine Kopie');
 });

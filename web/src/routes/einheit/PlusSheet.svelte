@@ -1,7 +1,8 @@
 <script>
 	// Aufwärm- oder Drop-Satz zu einer Übung hinzufügen (aus +page.svelte gelöst, Prüfung B4)
 	// L-E25: „Drop-Satz“ klappt im selben Sheet auf (keine gestapelten Sheets), Gewicht vorbelegt (dropLoad, G),
-	// Hauptaktion „Drop-Satz erfassen“; Ändern eines erfassten Drop-Satzes bleibt im DropSheet.
+	// Hauptaktion „Drop-Satz erfassen“; Ändern eines erfassten Drop-Satzes bleibt im DropSheet. Ausgang nur das × (M-05,
+	// seit 19. 12. 2026 ohne Fuß-„Abbrechen“).
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import DropForm from '$lib/DropForm.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -11,13 +12,13 @@
 	 *   drop?: { kg, reps, label, step } (aufgeklappt, siehe DropForm) }; onsavedrop({ kg, reps, failure })
 	 */
 	let { open = false, view = null, onwarm, ondrop, onsavedrop, onclose } = $props();
+	let dirty = $state(false);
 </script>
 
-<BottomSheet {open} {onclose} title={view?.drop ? `Drop-Satz nach Satz ${view.after}` : 'Aufwärm- oder Drop-Satz'}>
+<BottomSheet {open} {onclose} dirty={open && !!view?.drop && dirty} title={view?.drop ? `Drop-Satz nach Satz ${view.after}` : 'Aufwärm- oder Drop-Satz'}>
 	{#if view?.drop}
 		<p class="mute">{view.it.name}</p>
-		<DropForm view={view.drop} saveText="Drop-Satz erfassen" onsave={onsavedrop} />
-		<button class="tl-textbtn mclose" onclick={onclose}>Abbrechen</button>
+		<DropForm view={view.drop} saveText="Drop-Satz erfassen" onsave={onsavedrop} bind:dirty />
 	{:else if view}
 		{@const o = view.opts}
 		<p class="mute">{view.it.name}</p>
@@ -27,7 +28,6 @@
 			{/if}
 			<button class="secondary plusopt" disabled={!o.drop.ok} onclick={ondrop}><Plus aria-hidden="true" /><span><b>Drop-Satz</b><small>{o.drop.ok ? `nach Satz ${view.after}` : o.drop.why}</small></span></button>
 		</div>
-		<button class="tl-textbtn mclose" onclick={onclose}>Abbrechen</button>
 	{/if}
 </BottomSheet>
 
@@ -42,5 +42,4 @@
 	/* Gesperrt: nur Titel und Icon gedimmt, der Grund bleibt voll lesbar (wie .tl-choice:disabled) */
 	.plusopt:disabled { opacity: 1; cursor: not-allowed; }
 	.plusopt:disabled b, .plusopt:disabled > :global(svg) { opacity: .45; }
-	.mclose { justify-self: center; }
 </style>

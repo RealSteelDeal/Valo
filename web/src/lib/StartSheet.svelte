@@ -8,6 +8,7 @@
 <script>
 	import BottomSheet from './BottomSheet.svelte';
 	import KindIcon from './KindIcon.svelte';
+	import { routineLabel } from './routineName.js';
 	import { live, elapsedSec } from './live.svelte.js';
 	import { LIVE_BLOCKED } from './words.js';
 	import { routineDays } from './schedule.js';
@@ -40,16 +41,16 @@
 	<div class="ss" data-testid="start-sheet">
 		{#if running}
 			<div class="ss-live" data-testid="start-sheet-live">
-				<span class="ss-tx"><b>Läuft: {live.s.plan?.name || 'Einheit'}</b><small>{clock(elapsedSec(live.s.clock, now))} · seit {since(live.s.startedAt)}</small></span>
+				<span class="ss-tx"><b>Läuft: {routineLabel(live.s.plan?.name) || 'Einheit'}</b><small>{clock(elapsedSec(live.s.clock, now))} · seit {since(live.s.startedAt)}</small></span>
 				<a class="secondary ss-resume" href="/einheit" onclick={() => onclose?.()}>Fortsetzen</a>
 			</div>
 		{/if}
 		<ul class="ss-list">
 			{#each list as r (r.id)}
 				<li>
-					<button type="button" class="ss-row" disabled={running} aria-label={label(`${r.name} starten`)} onclick={() => onstart?.(r)}>
+					<button type="button" class="ss-row" disabled={running} aria-label={label(`${routineLabel(r.name)} starten`)} onclick={() => onstart?.(r)}>
 						<KindIcon kind={r.kind} size="sm" />
-						<span class="ss-tx"><b>{r.name}</b><small>{meta(r)}</small></span>
+						<span class="ss-tx"><b>{routineLabel(r.name)}</b><small>{meta(r)}</small></span>
 						<span class="ss-go" aria-hidden="true"><Play />Starten</span>
 					</button>
 				</li>

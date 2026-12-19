@@ -15,6 +15,7 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test \"tests/unit/*.test.js\"",
     "test:e2e": "playwright test",
+    "atlas": "playwright test -c playwright.atlas.config.js",
     "inventar": "playwright test -c playwright.inventar.config.js --reporter=line"
   },
   "devDependencies": {

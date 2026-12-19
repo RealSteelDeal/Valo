@@ -1,5 +1,6 @@
 <script>
 	import { radioGroup } from '$lib/radioGroup.js';
+	import { routineLabel } from '$lib/routineName.js';
 	// Onboarding (Einfach E7, Konzept docs/konzepte/einfach-onboarding.md 4.3–4.6): freiwillige Fragen in kurzen
 	// Bildschirmen, dann ein Planvorschlag (PlanPreview) mit „Plan übernehmen“; der Standardplan ist nur die Alternative,
 	// „Später“ legt nichts an. Antworten speichern je Bildschirm lokal zuerst (Profil, Körperdaten, Trainingsprofil),
@@ -141,7 +142,7 @@
 
 	function aboutErrors(p) {
 		const err = validateProfile(p);
-		if (p.waist !== '' && measureValue('waist', p.waist) == null) err.waist = `${MEASURE.waist.min}–${MEASURE.waist.max} cm`;
+		if (p.waist !== '' && measureValue('waist', p.waist) == null) err.waist = `${MEASURE.waist.min}–${MEASURE.waist.max}\u00a0cm`;
 		return err;
 	}
 
@@ -228,7 +229,7 @@
 		savedForm = JSON.stringify($state.snapshot(form));
 	}
 	const STEP_FIELDS = { training: ['experience', 'kraft', 'minutes', 'work', 'sit_hours'], ziele: ['goals', 'ausdauer', 'focus'], gesundheit: ['medical_clearance'] };
-	// „Überspringen“: die Fragen dieses Bildschirms bleiben, wie sie gespeichert sind
+	// „Ohne Angaben weiter“ (bis 19. 12. 2026 „Überspringen“, Wortliste M-09): die Fragen dieses Bildschirms bleiben, wie sie gespeichert sind
 	function skip() {
 		const saved = JSON.parse(savedForm);
 		for (const k of STEP_FIELDS[step] || []) form[k] = saved[k];
@@ -480,7 +481,7 @@
 			const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
 			const e = planForDay(plan, d);
 			const r = e && routineFor(e, list);
-			if (r) return `${dayShort(d.getDay())} ${e.time} · ${r.name}`;
+			if (r) return `${dayShort(d.getDay())} ${e.time} · ${routineLabel(r.name)}`;
 		}
 		return '';
 	});
@@ -591,7 +592,7 @@
 				<ol class="ob-stages" aria-label="Etappen">
 					{#each stagesIn(steps) as s, i (s)}<li><span class="ob-num" aria-hidden="true">{i + 1}</span>{s}</li>{/each}
 				</ol>
-				<p class="ob-note">Alles lässt sich später ändern. Überspringst du alles, startest du mit 2× Kraft und 1× Ausdauer pro Woche.</p>
+				<p class="ob-note">Alles lässt sich später ändern. Lässt du alles offen, startest du mit 2× Kraft und 1× Ausdauer pro Woche.</p>
 				<!-- Ohne Einwilligung A legt die App nichts an (F6, Server-Sperre): der Standardplan erst danach -->
 				{#if legacy || consentA === true}<button type="button" class="tl-textbtn ob-alt" disabled={busy} onclick={standard}>Ohne Fragen: Standardplan nehmen</button>{/if}
 				<button type="button" class="tl-textbtn ob-alt" onclick={later}>Später einrichten</button>
@@ -751,7 +752,7 @@
 				<div class="ob-q" role="group" aria-labelledby="ob-res">
 					<p class="ob-qhead"><b id="ob-res">Einschränkungen</b>{@render info('res', 'Einschränkungen')}</p>
 					{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}
-					<p class="ob-small">Einschränkungen speichert die App gleich, auch wenn du danach überspringst.</p>
+					<p class="ob-small">Einschränkungen speichert die App gleich, auch wenn du danach ohne Angaben weitergehst.</p>
 					{#if showLegacyCard(coachV)}
 						<div class="ob-rest">
 							<b>Vorschlag: Schulter · operiert</b>
@@ -800,7 +801,7 @@
 			</section>
 		{:else if step === 'fertig'}
 			<section class="ob-body">
-				<p class="ob-lead"><OkText ok saved text={[`${done?.kind === 'standard' ? 'Standardplan angelegt' : 'Routinen und Wochenplan angelegt'}${planLine ? ':' : '.'}`, planLine, todayRoutine ? `Heute ist ${todayRoutine.name} dran.` : ''].filter(Boolean).join(' ')} /></p>
+				<p class="ob-lead"><OkText ok saved text={[`${done?.kind === 'standard' ? 'Standardplan angelegt' : 'Routinen und Wochenplan angelegt'}${planLine ? ':' : '.'}`, planLine, todayRoutine ? `Heute ist ${routineLabel(todayRoutine.name)} dran.` : ''].filter(Boolean).join(' ')} /></p>
 				{#if done?.kind === 'standard'}<p class="ob-small">Alles lässt sich im Tab „Plan“ ändern.</p>{/if}
 				<ul class="ob-week" data-week-done>
 					{#each weekDone.filter((w) => w.name) as w (w.day)}
@@ -834,7 +835,7 @@
 				{:else if step === 'plan' && !own.length}
 					<button type="button" class="secondary" disabled={busy} onclick={standard}>Lieber den Standardplan</button>
 				{:else if step === 'ueber' || step === 'training' || step === 'ziele' || step === 'gesundheit'}
-					<button type="button" class="secondary" onclick={skip}>Überspringen</button>
+					<button type="button" class="secondary" onclick={skip}>Ohne Angaben weiter</button>
 				{/if}
 			</div>
 		</div>

@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions, openPart, showTab } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, presetSessions, openPart, showTab, setShoulder } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 import { mondayIn } from '../helpers/clock.js';
 
@@ -75,11 +75,11 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	await expect(exs.getByRole('img', { name: 'Beinpresse: Gewicht über 2 Einheiten' })).toBeVisible();
 	await expect(page.locator('.facts')).toContainText('62,5 kg');
 	await page.getByRole('radio', { name: 'Volumen' }).click();
-	await expect(page.locator('.facts')).toContainText(/1\s?\.?875 kg/);
+	await expect(page.locator('.facts')).toContainText(/1\s?\.?875\skg/);
 	const svg = page.getByRole('img', { name: /Beinpresse/ });
 	const box = await svg.boundingBox();
 	await page.touchscreen.tap(box.x + box.width - 20, box.y + box.height / 2);
-	await expect(page.locator('.tip')).toContainText(/1\s?\.?875 kg/);
+	await expect(page.locator('.tip')).toContainText(/1\s?\.?875\skg/);
 	await page.keyboard.press('Escape');
 	await expect(exs).toHaveCount(0);
 	await expect(page).toHaveURL(/tab=uebung$/);
@@ -126,7 +126,7 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	await showTab(page, 'Beinpresse');
 	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
-	await page.locator('.shoulder').getByRole('radio', { name: '5', exact: true }).click();
+	await setShoulder(page, 5);
 	await openPart(page, 'Ausdauer');
 	await page.getByLabel('Ausdauer-Minuten').fill('30');
 	failWrites = true;
@@ -219,8 +219,10 @@ test('Sätze je Muskelgruppe: Arbeitssätze dieser Woche, Haupt- und Nebenmuskel
 	await expect(beine).toHaveAttribute('aria-expanded', 'false');
 	// Spalten Soll · diese Woche · Ø; Soll aus dem Standardplan (Mo/Fr Kraft, Phase a: 2 Sätze, Mi Bonus)
 	await expect(sec.locator('.vt-head')).toContainText('Soll');
-	await expect(beine.locator('.vt-num')).toHaveText(['8', '2', '–']); // je Tag bp 2 + hy 2
-	await expect(sec.getByRole('button', { name: /Brust/ }).locator('.vt-num')).toHaveText(['4', '2', '–']);
+	// Tabellen-Semantik (Landkarte 19. 12. 2026): Spaltenköpfe, je Gruppe eine Zeile mit Kopfzelle und Zellen
+	await expect(sec.getByRole('table', { name: 'Sätze je Muskelgruppe' }).getByRole('columnheader')).toHaveText(['Muskelgruppe', 'Soll', 'Diese Woche', /^Ø/]);
+	await expect(sec.getByRole('row', { name: /Beine & Gesäß/ }).getByRole('cell')).toHaveText(['8', '2', '–']); // je Tag bp 2 + hy 2
+	await expect(sec.getByRole('row', { name: /Brust/ }).getByRole('cell')).toHaveText(['4', '2', '–']);
 	await expect(sec.getByText('Oberschenkel vorne')).toHaveCount(0);
 	await beine.click();
 	await expect(beine).toHaveAttribute('aria-expanded', 'true');
@@ -289,6 +291,8 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 		await page.goto(`/verlauf?tab=uebung&u=${key}`);
 		await expect(page.locator('#panel')).toBeVisible();
 		await expect(page.getByText('Werte als Tabelle')).toBeVisible();
+		// Wortliste (Prüfung 18. 12. 2026): Werte einer Übung heißen „Letztes Mal“, nicht „Zuletzt“
+		await expect(page.getByRole('dialog').locator('.facts .k').first()).toHaveText('Letztes Mal');
 		await best();
 		await expect(sec).toHaveCount(0);
 		await expect(page.getByText('Meiste Wdh je Gewicht')).toHaveCount(0);

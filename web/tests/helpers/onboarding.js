@@ -11,7 +11,7 @@ export async function openPlanPreview(page, { link = /^(Ganz neuen )?Plan vorsch
 	for (let i = 0; i < 8; i++) {
 		await expect(page.locator('main.ob')).toHaveAttribute('data-step', /.+/);
 		if (await plan.isVisible()) break;
-		await bar.getByRole('button', { name: /^(Überspringen|Ohne Angaben zu Körper und Gesundheit weiter|Ohne Gesundheitsangaben weiter)$/ }).click();
+		await bar.getByRole('button', { name: /^(Ohne Angaben weiter|Ohne Gesundheitsangaben weiter)$/ }).click();
 	}
 	await expect(plan).toBeVisible();
 	return page.locator('[data-plan-preview]');

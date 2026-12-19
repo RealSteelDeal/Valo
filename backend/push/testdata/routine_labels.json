@@ -1,0 +1,18 @@
+[
+  { "name": "Ganzkörper · Krafttag", "want": "Ganzkörper · Kraft" },
+  { "name": "Mittwoch · Ausdauertag", "want": "Mittwoch · Ausdauer" },
+  { "name": "Ganzkörper · Krafttag", "kind": false, "want": "Ganzkörper" },
+  { "name": "Krafttag", "want": "Kraft" },
+  { "name": "Ausdauertag", "want": "Ausdauer" },
+  { "name": "Beine", "want": "Beine" },
+  { "name": "  Beine  ", "want": "Beine" },
+  { "name": "", "want": "" },
+  { "name": "Mittwoch · Ausdauer", "want": "Mittwoch · Ausdauer" },
+  { "name": "Mittwoch · Ausdauer", "kind": false, "want": "Mittwoch" },
+  { "name": "Mittwoch · Ausdauer", "kind": false, "day": "Mittwoch", "want": "" },
+  { "name": "Mittwoch · Ausdauer", "kind": false, "day": "Montag", "want": "Mittwoch" },
+  { "name": "Ganzkörper · Rücken", "kind": false, "day": "Montag", "want": "Ganzkörper · Rücken" },
+  { "name": "Ausdauer", "kind": false, "want": "Ausdauer" },
+  { "name": "Montag · Oberkörper · Krafttag", "day": "Montag", "want": "Oberkörper · Kraft" },
+  { "name": "A · B · Krafttag", "want": "A · B · Kraft" }
+]

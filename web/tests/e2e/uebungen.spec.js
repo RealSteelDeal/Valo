@@ -167,7 +167,9 @@ test('Neue Übung in drei Schritten: Name, Muskelgruppe, Gerät; „Drücken sen
 	await groups.getByRole('radio', { name: 'Schultern' }).click();
 	await expect(groups.getByRole('radio', { name: 'Schultern' })).toHaveAttribute('aria-checked', 'true');
 	await form.getByRole('group', { name: 'Welcher Teil?' }).getByRole('button', { name: 'Schultern' }).click();
-	// Zurück behält die Eingaben
+	// Zurück behält die Eingaben; es steht im Sheet-Kopf (M-05, Landkarte 19. 12. 2026), nicht im Fuß des Formulars
+	await expect(form.getByRole('button', { name: 'Zurück' })).toHaveCount(1);
+	await expect(form.locator('.bs-lead').getByRole('button', { name: 'Zurück' })).toBeVisible();
 	await form.getByRole('button', { name: 'Zurück' }).click();
 	await expect(form.getByLabel('Name')).toHaveValue('Seitheben am Kabel');
 	await form.getByRole('button', { name: 'Weiter' }).click();
@@ -286,4 +288,25 @@ test('Neue Übung: Schließen mit Eingaben fragt; Art zurück auf Kraft setzt di
 	await form.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(form).toBeHidden();
 	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Testdrücken', muscles: ['brust'], pattern: 'druck_h', tracking: 'weight_reps', stress: [] })]);
+});
+
+// Landkarte 19. 12. 2026: Ein neuer Schritt beginnt am Anfang des Sheets – der Titel steht ganz da, auch wenn man im
+// Schritt davor nach unten gescrollt hatte (vorher schob scrollIntoView das Formular an die Oberkante).
+test('Neue Übung: Schrittwechsel zeigt den Sheet-Titel ganz', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 560 });
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/uebungen');
+	await page.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click();
+	const form = page.getByRole('dialog', { name: 'Neue Übung' });
+	await form.getByLabel('Name').fill('Rudern am Baum');
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await form.getByRole('radiogroup', { name: 'Welche Muskelgruppe?' }).getByRole('radio', { name: 'Rücken' }).click();
+	await page.waitForTimeout(600); // Sheet eingeblendet
+	await form.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+	expect(await form.evaluate((el) => el.scrollTop)).toBeGreaterThan(40);
+	await form.getByRole('button', { name: 'Zurück' }).last().click();
+	await expect(form.getByLabel('Name')).toBeVisible();
+	expect(await form.evaluate((el) => el.scrollTop)).toBe(0);
+	await expect(form.locator('.bs-title')).toBeInViewport({ ratio: 1 });
 });

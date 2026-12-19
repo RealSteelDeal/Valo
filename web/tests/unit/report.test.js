@@ -141,7 +141,7 @@ test('contextRows: zeigt genau, was gesendet wird', () => {
 	assert.equal(flat['Bildschirm'], '390×844, 3-fach');
 	assert.equal(flat['Darstellung'], 'studio, dunkel, Bewegung reduziert');
 	assert.equal(flat['Wartende Einheiten'], '2, davon 1 mit Fehler (400)');
-	assert.equal(flat['Laufende Einheit'], 'Kraft, 12 min, 5 Blöcke, in der Pause');
+	assert.equal(flat['Laufende Einheit'], 'Kraft, 12\u00a0min, 5 Blöcke, in der Pause');
 	assert.equal(flat['Fehler'], 'TypeError · x · auf /plan');
 	// jeder gesendete Wert hat eine Zeile: Technik und Zustand vollständig
 	assert.equal(groups[0].rows.length, 11);

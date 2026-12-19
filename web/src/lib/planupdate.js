@@ -9,6 +9,13 @@
 // Herkunft des Weggelassenen offen. Nie geändert: Pausen, die Schulter-Vorbereitung (Checklisten), Einschränkungen.
 // Ziele (U6, E5) über coachGoals.js; „Was fällt schwer?“ und BMI-Automatik (U6, E6) über ease.js nur in der Kandidatenwahl
 // (S1, S2, S3, S18 (c), S25): sortiert um, schließt nichts aus, kein eigenes Signal „BMI“.
+import { routineLabel } from './routineName.js';
+
+// „Routine: Ganzkörper · Kraft · Kraft“ vermeiden: der Block steht nur dabei, wenn der Anzeigename nicht schon auf ihn endet
+const routineLine = (r, b) => {
+	const name = routineLabel(r.name);
+	return `Routine: ${b?.name && !name.endsWith(` · ${b.name}`) && name !== b.name ? `${name} · ${b.name}` : name}`;
+};
 import { isWork } from './sets.js';
 import { countRecords } from './milestones.js';
 import { weekStart } from './stats.js';
@@ -258,7 +265,7 @@ function s1s2(c) {
 					? `Belastung „${bad.map(stressLabel).join('“, „')}“ steht unter „Meiden“${fallback ? ' (bisherige Schulterregel)' : ''}.`
 					: !ex ? 'Die Übung gibt es nicht mehr.' : ex.archived ? 'Die Übung ist gelöscht.' : 'Im Trainingsprofil als fehlend markiert.';
 				const sources = bad.length ? (fallback ? ['regel', 'G'] : ['eigen', 'G']) : ['G'];
-				const lines = [`Routine: ${r.name} · ${b.name}`];
+				const lines = [routineLine(r, b)];
 				// Checklisten (Schulter-Vorbereitung) und Dehnen nie automatisch: nur Hinweis
 				const cand = b.type === 'sets' && ex ? candidateFor(c, ex, r, { without: bad }) : null;
 				if (cand) {
@@ -359,8 +366,8 @@ function s4(c) {
 		const r = routineFor(pick, c.own);
 		const edit = { type: 'dayOptional', day: pick.day, routine: r.id, from: false, to: true };
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits: [edit] }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
-		out.push(row('S4', { id: `bonus:${pick.day}`, cat: 'plan', label: 'Bonus', title: `${onDay(r.name, pick.day)} als Bonus`, reason,
-			lines: [...lines, `Soll Kraft ${before.kraft} → ${after.kraft}`, `Soll Ausdauer ${before.zone2} → ${after.zone2} min (Bonus-Tage zählen nicht zum Soll)`],
+		out.push(row('S4', { id: `bonus:${pick.day}`, cat: 'plan', label: 'Bonus', title: `${onDay(routineLabel(r.name), pick.day)} als Bonus`, reason,
+			lines: [...lines, `Soll Kraft ${before.kraft} → ${after.kraft}`, `Soll Ausdauer ${before.zone2} → ${after.zone2}\u00a0min (Bonus-Tage zählen nicht zum Soll)`],
 			note, sources: [6, 3, 35, 10, 'G'], edits: [edit], goal: { before, after } }));
 	} else if (before.kraft === 2) {
 		// Soll 2: kürzer statt seltener, Sätze bis mindestens 2 [1]. Nur Wochen nach der letzten inhaltlichen Änderung
@@ -373,7 +380,7 @@ function s4(c) {
 			if (!edits.length) continue;
 			c.shortened.add(r.id);
 			out.push(row('S4', { routine: r, cat: 'plan', label: 'Kürzen', title: 'Je Übung 1 Satz weniger', reason: `${since.reason} Kürzer statt seltener; Gewicht halten.`,
-				lines: [`Routine: ${r.name}`, ...since.lines, `${edits.length} Übungen mit mehr als ${MIN_SETS} Sätzen, je −1 (mindestens ${MIN_SETS})`], note, sources: [6, 35, 1, 86, 'G'], edits, rest: true }));
+				lines: [`Routine: ${routineLabel(r.name)}`, ...since.lines, `${edits.length} Übungen mit mehr als ${MIN_SETS} Sätzen, je −1 (mindestens ${MIN_SETS})`], note, sources: [6, 35, 1, 86, 'G'], edits, rest: true }));
 		}
 	}
 	// Halteplan nur auf ausdrücklichen Wunsch, nie ab 65 [35]; unter der Leitlinie [6][3]
@@ -381,7 +388,7 @@ function s4(c) {
 		const edits = kraftDays.slice(1).map((e) => ({ type: 'dayOptional', day: e.day, routine: routineFor(e, c.own).id, from: false, to: true }));
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
 		out.push(row('S4', { id: 'halten', cat: 'plan', label: 'Bonus', title: 'Halteplan: 1× Kraft', reason: 'Unter der Leitlinie von mindestens 2× Kraft – nur zum Halten.',
-			lines: [...lines, `Soll Kraft ${before.kraft} → ${after.kraft}`, `Soll Ausdauer ${before.zone2} → ${after.zone2} min`],
+			lines: [...lines, `Soll Kraft ${before.kraft} → ${after.kraft}`, `Soll Ausdauer ${before.zone2} → ${after.zone2}\u00a0min`],
 			note: 'Halten reicht Jüngeren laut Übersichtsarbeit mit 1 Einheit pro Woche, solange die Last bleibt; Ältere brauchen dafür womöglich 2.', sources: [35, 6, 3, 'G'], edits, goal: { before, after }, hold: true }));
 	}
 	return out;
@@ -408,7 +415,7 @@ function s5(c) {
 		const m = Math.round(median(mins) / 15) * 15 % 1440;
 		const time = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 		const edit = { type: 'dayMove', routine: r.id, fromDay: day, toDay: Number(to), time, fromTime: entriesOfR[0].time };
-		out.push(row('S5', { id: `tag:${r.id}`, cat: 'plan', label: 'Verschieben', title: `${r.name}: ${dayShort(day)} → ${dayShort(Number(to))} ${time}`,
+		out.push(row('S5', { id: `tag:${r.id}`, cat: 'plan', label: 'Verschieben', title: `${routineLabel(r.name)}: ${dayShort(day)} → ${dayShort(Number(to))} ${time}`,
 			reason: `In ${n} von ${perWeek.length} Wochen am ${DAY_NAMES[to]} trainiert.`, lines: perWeek.map((e) => `${dm(new Date(e.started))} ${DAY_NAMES[new Date(e.started).getDay()]}`),
 			note: 'Uhrzeit = Median der Startzeiten, auf 15\u00a0min gerundet (von der App festgelegt).', sources: [55, 'G'], edits: [edit] }));
 	}
@@ -444,9 +451,9 @@ function s6(c) {
 			c.s6Blocks.add(`${r.id}:${b.id}`);
 			const changed = applyChanges(r, [{ routineId: r.id, key: 'x', edits: [edit] }], c.exercises).routine;
 			const after = goalFromPlan(c.plan, c.own.map((x) => (x.id === r.id ? changed : x)), { phaseKey: c.phaseKey, exercises: c.exercises });
-			out.push(row('S6', { routine: r, id: b.id, cat: 'plan', label: 'Kürzen', title: `${b.name}: ${from} → ${to} min`,
+			out.push(row('S6', { routine: r, id: b.id, cat: 'plan', label: 'Kürzen', title: `${b.name}: ${from} → ${to}\u00a0min`,
 				reason: `Ausdauer in ${low.length} von ${stats.length} Wochen unter 70\u00a0% des Solls – kürzer statt streichen.`,
-				lines: [...stats.map((x) => `Woche ab ${dm(x.w.start)}: Ausdauer ${x.ist} von ${x.soll} min`), `Soll Ausdauer ${c.goalNow.zone2} → ${after.zone2} min (das Soll folgt dem Plan)`, `Ausdauer Ø ${Math.round(avgTotal)} min pro Woche (WHO: 150–300\u00a0min)`, ...(c.gw.endurance ? [`Ausdauer-Ziel aus deinen Zielen: ${c.gw.endurance} min pro Woche`] : [])],
+				lines: [...stats.map((x) => `Woche ab ${dm(x.w.start)}: Ausdauer ${x.ist} von ${x.soll}\u00a0min`), `Soll Ausdauer ${c.goalNow.zone2} → ${after.zone2}\u00a0min (das Soll folgt dem Plan)`, `Ausdauer Ø ${Math.round(avgTotal)}\u00a0min pro Woche (WHO: 150–300\u00a0min)`, ...(c.gw.endurance ? [`Ausdauer-Ziel aus deinen Zielen: ${c.gw.endurance}\u00a0min pro Woche`] : [])],
 				note: 'Abschnitte jeder Länge zählen; 70\u00a0% und 15\u00a0min sind von der App festgelegt.', sources: [6, 35, 'G'], edits: [edit], goal: { before: c.goalNow, after } }));
 		}
 	}
@@ -479,9 +486,9 @@ function s7(c, r) {
 	if (!(med > target + LONG_MIN)) return [];
 	c.long.add(r.id);
 	const excess = (med - target) * 60;
-	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration} min`).join(', ')} (Median ${Math.round(med)} min)`, `Ziel: ${Math.round(target)} min (${[30, 45, 60, 75, 90].includes(c.coach.minutes) ? 'Trainingsprofil' : 'Schätzung der Routine'})`,
+	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration}\u00a0min`).join(', ')} (Median ${Math.round(med)}\u00a0min)`, `Ziel: ${Math.round(target)}\u00a0min (${[30, 45, 60, 75, 90].includes(c.coach.minutes) ? 'Trainingsprofil' : 'Schätzung der Routine'})`,
 		...(c.gw.zone2First ? ['Kraft bzw. Muskelaufbau ist dir laut deinen Zielen wichtiger als Ausdauer: Ausdauer (bis 15\u00a0min) kommt vor den Sätzen dran.'] : [])];
-	const reason = `In ${list.filter((e) => e.duration > target + LONG_MIN).length} von ${list.length} Einheiten über ${Math.round(target + LONG_MIN)} min.`;
+	const reason = `In ${list.filter((e) => e.duration > target + LONG_MIN).length} von ${list.length} Einheiten über ${Math.round(target + LONG_MIN)}\u00a0min.`;
 	const note = 'Einheiten mit Zeitbudget und über der doppelten Schätzung („vergessen zu beenden“) zählen nicht. „Ziel + 10\u00a0min“ und die Reihenfolge sind von der App festgelegt; Pausen und die Vorbereitung bleiben.';
 	const out = [];
 	let saved = 0;
@@ -492,7 +499,7 @@ function s7(c, r) {
 	};
 	for (const b of r.blocks.filter((x) => roleOf(x) === 'warm')) {
 		const from = minutesOf(b);
-		if (from > WARM_FLOOR) add(b.id, 'Kürzen', `${b.name}: ${from} → ${WARM_FLOOR} min`, [{ type: 'minutes', blockId: b.id, from, to: WARM_FLOOR }], (from - WARM_FLOOR) * 60, [11, 'G']);
+		if (from > WARM_FLOOR) add(b.id, 'Kürzen', `${b.name}: ${from} → ${WARM_FLOOR}\u00a0min`, [{ type: 'minutes', blockId: b.id, from, to: WARM_FLOOR }], (from - WARM_FLOOR) * 60, [11, 'G']);
 	}
 	for (const b of r.blocks.filter((x) => x.type === 'stretch')) {
 		const many = b.items.filter((it) => Number(it.sets) > 1);
@@ -517,7 +524,7 @@ function s7(c, r) {
 	if (c.gw.zone2First) {
 		for (const b of r.blocks.filter((x) => isZone2(x) && !c.s6Blocks.has(`${r.id}:${x.id}`))) {
 			const from = minutesOf(b);
-			if (from > ZONE2_FLOOR) add(b.id, 'Kürzen', `${b.name}: ${from} → ${ZONE2_FLOOR} min`, [{ type: 'minutes', blockId: b.id, from, to: ZONE2_FLOOR }], (from - ZONE2_FLOOR) * 60, ['G']);
+			if (from > ZONE2_FLOOR) add(b.id, 'Kürzen', `${b.name}: ${from} → ${ZONE2_FLOOR}\u00a0min`, [{ type: 'minutes', blockId: b.id, from, to: ZONE2_FLOOR }], (from - ZONE2_FLOOR) * 60, ['G']);
 		}
 	}
 	for (const b of [...setsBlocks(r)].reverse()) {
@@ -545,8 +552,8 @@ function s8(c, r) {
 	const to = from + ZONE2_STEP;
 	const afterWeek = c.goalNow.zone2 + ZONE2_STEP * countedDays(c, r);
 	const lose = c.gw.direction === 'lose';
-	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration} min`).join(', ')} (Median ${Math.round(med)} min)`, `Schätzung der Routine: ${Math.round(est)} min`];
-	if (c.gw.endurance) lines.push(`Ausdauer-Ziel aus deinen Zielen: ${c.gw.endurance} min pro Woche`);
+	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration}\u00a0min`).join(', ')} (Median ${Math.round(med)}\u00a0min)`, `Schätzung der Routine: ${Math.round(est)}\u00a0min`];
+	if (c.gw.endurance) lines.push(`Ausdauer-Ziel aus deinen Zielen: ${c.gw.endurance}\u00a0min pro Woche`);
 	if (lose) lines.push('Mehr Ausdauer, Kraft bleibt, um Muskelmasse zu halten.');
 	if (c.gw.endurance && afterWeek < need) {
 		// „Ein weiterer Ausdauertag“ = die Zone 2 der eigenen Ausdauer-Routine, sonst die übliche Länge (G)
@@ -554,10 +561,10 @@ function s8(c, r) {
 		const freeDay = new Set(c.plan.map((e) => e.day)).size < 7;
 		lines.push(enduranceGapText(afterWeek, need, { dayMin: aus ? zone2Minutes(aus) : DAY_MIN, freeDay, existing: !!aus }));
 	}
-	return [row('S8', { routine: r, id: b.id, cat: 'plan', label: 'Mehr', title: `${b.name}: ${from} → ${to} min`,
-		reason: `Einheiten meist ${Math.round(est - med)} min kürzer als geplant; Ausdauer im Plan ${c.goalNow.zone2} von ${need} min pro Woche.`,
+	return [row('S8', { routine: r, id: b.id, cat: 'plan', label: 'Mehr', title: `${b.name}: ${from} → ${to}\u00a0min`,
+		reason: `Einheiten meist ${Math.round(est - med)}\u00a0min kürzer als geplant; Ausdauer im Plan ${c.goalNow.zone2} von ${need}\u00a0min pro Woche.`,
 		lines,
-		note: `Obergrenze ${ZONE2_MAX} min je Kraft-Einheit; mehr Ausdauer über eigene Ausdauer-Einheiten (von der App festgelegt).`, sources: lose ? [6, 71, 61, 'G'] : [6, 'G'], edits: [{ type: 'minutes', blockId: b.id, from, to }] })];
+		note: `Obergrenze ${ZONE2_MAX}\u00a0min je Kraft-Einheit; mehr Ausdauer über eigene Ausdauer-Einheiten (von der App festgelegt).`, sources: lose ? [6, 71, 61, 'G'] : [6, 'G'], edits: [{ type: 'minutes', blockId: b.id, from, to }] })];
 }
 
 function s9(c, r) {
@@ -569,8 +576,8 @@ function s9(c, r) {
 	for (const e of with_) counts[e.planTrace.budget.minutes] = (counts[e.planTrace.budget.minutes] || 0) + 1;
 	const minutes = Number(Object.entries(counts).sort((a, b) => b[1] - a[1] || Number(b[0]) - Number(a[0]))[0][0]);
 	const cut = cutPlan(r.blocks.map((b) => ({ ...b, items: (b.items || []).map((it) => ({ ...it, name: exName(c, it.exercise) })) })), minutes, { minSets: MIN_SETS, tracking: c.mctx.est.tracking, zone2First: c.gw.zone2First });
-	const reason = `„Kürzer“ in ${with_.length} von ${recent.length} Einheiten genutzt, meist ${minutes} min.`;
-	const lines = [`Routine dauerhaft auf etwa ${minutes} min (Schätzung jetzt ${Math.round(cut.before / 60)} min)`];
+	const reason = `„Kürzer“ in ${with_.length} von ${recent.length} Einheiten genutzt, meist ${minutes}\u00a0min.`;
+	const lines = [`Routine dauerhaft auf etwa ${minutes}\u00a0min (Schätzung jetzt ${Math.round(cut.before / 60)}\u00a0min)`];
 	const note = `Gekürzt in derselben Reihenfolge wie „Kürzer“, aber nie unter ${MIN_SETS} Sätze je Übung; die Schulter-Vorbereitung bleibt.`;
 	const out = [];
 	for (const ch of cut.changes) {
@@ -578,7 +585,7 @@ function s9(c, r) {
 		if (!b || ch.kind === 'prep' || b.type === 'check') continue;
 		let edits = [];
 		let label = 'Kürzen';
-		let title = `${ch.label}: ${ch.from} → ${ch.to} min`;
+		let title = `${ch.label}: ${ch.from} → ${ch.to}\u00a0min`;
 		if (ch.kind === 'skip') {
 			if (!removableBlock(r.blocks, b)) continue;
 			edits = [{ type: 'removeBlock', blockId: b.id, blockType: b.type }];
@@ -652,19 +659,19 @@ function s12(c, r) {
 		});
 		if (skipped.length < HITS) continue;
 		const reason = `In ${skipped.length} von ${recent.length} Einheiten weggelassen.`;
-		const lines = [`Routine: ${r.name} · ${b.name}`, 'Vom Zeitbudget Weggelassenes zählt hier nicht.'];
+		const lines = [routineLine(r, b), 'Vom Zeitbudget Weggelassenes zählt hier nicht.'];
 		const base = { routine: r, id: b.id, cat: 'plan', reason, lines };
 		if (b.type === 'check') {
 			out.push(row('S12', { ...base, label: 'Hinweis', title: `${b.name} oft ausgelassen`, reason: `${reason} Die Vorbereitung bleibt im Plan.`, sources: ['regel'] }));
 		} else if (isZone2(b)) {
 			const from = minutesOf(b);
-			if (from > ZONE2_FLOOR) out.push(row('S12', { ...base, label: 'Kürzen', title: `${b.name}: ${from} → ${ZONE2_FLOOR} min`, sources: [6, 35, 'G'], edits: [{ type: 'minutes', blockId: b.id, from, to: ZONE2_FLOOR }] }));
+			if (from > ZONE2_FLOOR) out.push(row('S12', { ...base, label: 'Kürzen', title: `${b.name}: ${from} → ${ZONE2_FLOOR}\u00a0min`, sources: [6, 35, 'G'], edits: [{ type: 'minutes', blockId: b.id, from, to: ZONE2_FLOOR }] }));
 			else if (!b.optional) out.push(row('S12', { ...base, label: 'Weglassbar', title: `${b.name}: weglassbar`, sources: ['G'], edits: [{ type: 'optional', blockId: b.id, from: false, to: true }] }));
 		} else if (!b.optional) {
 			out.push(row('S12', { ...base, label: 'Weglassbar', title: `${b.name}: weglassbar`, sources: srcOf, edits: [{ type: 'optional', blockId: b.id, from: false, to: true }] }));
 		} else if (roleOf(b) === 'warm' && minutesOf(b) > WARM_FLOOR) {
 			const from = minutesOf(b);
-			out.push(row('S12', { ...base, label: 'Kürzen', title: `${b.name}: ${from} → ${WARM_FLOOR} min`, sources: [11, 'G'], edits: [{ type: 'minutes', blockId: b.id, from, to: WARM_FLOOR }] }));
+			out.push(row('S12', { ...base, label: 'Kürzen', title: `${b.name}: ${from} → ${WARM_FLOOR}\u00a0min`, sources: [11, 'G'], edits: [{ type: 'minutes', blockId: b.id, from, to: WARM_FLOOR }] }));
 		} else if (b.type === 'stretch' && b.items.some((it) => Number(it.sets) > 1)) {
 			out.push(row('S12', { ...base, label: 'Kürzen', title: `${b.name}: je 1 Satz`, sources: [11, 'G'], edits: b.items.filter((it) => Number(it.sets) > 1).map((it) => ({ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: 1 })) }));
 		} else if (removableBlock(r.blocks, b)) {
@@ -790,7 +797,7 @@ function s16(c, taken) {
 
 function s17(c, r) {
 	return setsBlocks(r).flatMap((b) => b.items.filter((it) => Number(it.sets) === 1).map((it) =>
-		row('S17', { routine: r, id: it.id, cat: 'plan', label: 'Hinzu', title: `${exName(c, it.exercise)}: 1 → 2 Sätze`, reason: 'Empfohlen sind mindestens 2 Sätze je Übung.', lines: [`Routine: ${r.name} · ${b.name}`], sources: [1],
+		row('S17', { routine: r, id: it.id, cat: 'plan', label: 'Hinzu', title: `${exName(c, it.exercise)}: 1 → 2 Sätze`, reason: 'Empfohlen sind mindestens 2 Sätze je Übung.', lines: [routineLine(r, b)], sources: [1],
 			edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: 1, to: 2 }] })));
 }
 
@@ -920,7 +927,7 @@ function s25(c) {
 			const plus = Math.max(1, Math.round(runSeconds([item], { last: false, tracking: c.mctx.est.tracking }) / 60));
 			raised.push({ name: ex.name, groups: fx.groups });
 			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name} ergänzen (${dose(cand.sets, cand.reps, time, cand.perSide)})`, ...withEase(cand, reason, [...sources, 'G']),
-				lines: [...why, `Routine: ${orig.name} · ${block.name}`, ...lines, `Wie im Planvorschlag; die Einheit wird etwa ${plus} min länger.`],
+				lines: [...why, `Routine: ${orig.name} · ${block.name}`, ...lines, `Wie im Planvorschlag; die Einheit wird etwa ${plus}\u00a0min länger.`],
 				note: `Übernommen wird nur diese eine Übung${cand.perSide ? ' (mit „je Seite“ im Hinweis des Blocks)' : ''}; alles andere in der Routine bleibt.`,
 				edits: [{ type: 'add', blockId: block.id, item, before, ...(cand.perSide ? { note: sideNote(ex, cand.reps) } : {}) }] }));
 			return true;
@@ -1011,7 +1018,7 @@ function s21(c, r) {
 	const [da, db] = [median(cur.map((e) => e.duration)), median(prev.map((e) => e.duration))];
 	if (!(ra >= rb + RPE_RISE) || !(da < db)) return [];
 	return [row('S21', { routine: r, cat: 'leistung', label: 'Hinweis', title: 'Anstrengung höher, Einheit kürzer', reason: 'Mit Supersätzen fühlt sich eine Einheit oft anstrengender an, dauert aber kürzer. Keine Änderung nötig.',
-		lines: [`Anstrengung (Median): ${fmt1(rb)} → ${fmt1(ra)}`, `Dauer (Median): ${Math.round(db)} → ${Math.round(da)} min`], note: 'Die Übertragung auf die Anstrengung je Einheit ist eine Annahme.', sources: [27, 80] })];
+		lines: [`Anstrengung (Median): ${fmt1(rb)} → ${fmt1(ra)}`, `Dauer (Median): ${Math.round(db)} → ${Math.round(da)}\u00a0min`], note: 'Die Übertragung auf die Anstrengung je Einheit ist eine Annahme.', sources: [27, 80] })];
 }
 
 // ---------- S22: Erfolge ----------
@@ -1064,8 +1071,8 @@ function s24(c) {
 		if (done < HITS) continue;
 		const edit = { type: 'dayOptional', day: e.day, routine: r.id, from: true, to: false };
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits: [edit] }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
-		out.push(row('S24', { id: `soll:${e.day}`, cat: 'plan', label: 'Zum Soll', title: `${onDay(r.name, e.day)} zählt zum Soll`, reason: `In ${done} von ${weeks.length} Wochen gemacht.`,
-			lines: [`Soll Kraft ${c.goalNow.kraft} → ${after.kraft}`, `Soll Ausdauer ${c.goalNow.zone2} → ${after.zone2} min`, 'Empfohlen sind 150–300\u00a0min Ausdauer pro Woche.'], sources: [6, 'G'], edits: [edit], goal: { before: c.goalNow, after } }));
+		out.push(row('S24', { id: `soll:${e.day}`, cat: 'plan', label: 'Zum Soll', title: `${onDay(routineLabel(r.name), e.day)} zählt zum Soll`, reason: `In ${done} von ${weeks.length} Wochen gemacht.`,
+			lines: [`Soll Kraft ${c.goalNow.kraft} → ${after.kraft}`, `Soll Ausdauer ${c.goalNow.zone2} → ${after.zone2}\u00a0min`, 'Empfohlen sind 150–300\u00a0min Ausdauer pro Woche.'], sources: [6, 'G'], edits: [edit], goal: { before: c.goalNow, after } }));
 	}
 	return out;
 }

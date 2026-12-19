@@ -193,3 +193,9 @@ test('Datenschutz: „Dein Jahr“ nie in Mitteilungen, CSV, Health, Push oder S
 	const code = (await src('lib/yearReview.js')).replace(/^\s*\/\/.*$/gm, '').replace(/\/\*\*[\s\S]*?\*\//g, '');
 	assert.equal(/profile|body_log|bodyLog|bodyMore|hr_|hrAvg|shoulder|kcal|energy/.test(code), false);
 });
+
+test('leere Einheit (unter 10 min, ohne Satz und Ausdauer) zählt nicht zu den Einheiten des Jahres', () => {
+	const list = [ent(week(0)), ent(week(1)), ent(week(2), { duration: 3 })];
+	const r = yearReview(list, 2026, { goal: KRAFT1, tracking, now: new Date(2026, 11, 20) });
+	assert.equal(r.einheiten.value, 2);
+});

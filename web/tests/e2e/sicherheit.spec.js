@@ -39,7 +39,7 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 	const db = await setup(page);
 	await page.getByLabel('Gewicht heute in kg').fill('88,6');
 	await page.getByRole('button', { name: 'Eintragen' }).click();
-	await expect(page.getByRole('link', { name: /Heute 88,6 kg/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Heute 88,6\skg/ })).toBeVisible();
 	await page.waitForTimeout(400);
 	expect(db.patches.flatMap(plainIn)).toEqual([]);
 	expect(db.vaultRejects || 0).toBe(0);

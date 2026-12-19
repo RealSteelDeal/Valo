@@ -59,7 +59,7 @@ Alle vier sprechen per du und halten sich an die Wortliste. Sie unterscheiden si
 
 Vorrang, wenn zwei passen: T4 schlägt alles. Ein Fehler, eine Schulter-Warnung oder eine Einschränkung im selben Moment ersetzt den Trainersatz, statt neben ihm zu stehen. Danach gilt T2 vor T1: Mitten im Satz spricht kein Trainer, er wartet bis zum Übergang. In einem Element (Karte, Sheet, Mitteilung) steht nur eine Tonlage.
 
-Mitteilungen sind T1 mit eigener Form: ein Emoji am Anfang des Titels, Text ohne Emoji, wie im Konzept Benachrichtigungen entschieden. Mails sind durchweg T4, weil sie heute alle Konto und Sicherheit betreffen; ihr Emoji im Betreff ist ein Zeichen (Brief, Schlüssel, Warnung), kein Jubel.
+Mitteilungen sind T1 mit eigener Form: ein Emoji am Anfang des Titels, fest je Art (seit 19. 12. 2026), Text ohne Emoji, wie im Konzept Benachrichtigungen entschieden. Das gilt auch für Countdown-Hinweise, deren Satz aus dem Vorrat der Einheit kommt: Die Mitteilung setzt „⏳ 🔟 Minuten übrig“ als Titel davor (`countdownMessage`; bis 10 als Zahlen-Emoji, die einzige Mitteilung mit zwei Emojis), der Vorrat selbst bleibt ohne Emoji. Als Mitteilung kommen nur Halbzeit und noch 3 min, Karte und Ansage behalten alle Marken. Mails sind durchweg T4, weil sie heute alle Konto und Sicherheit betreffen; ihr Emoji im Betreff ist ein Zeichen (Brief, Schlüssel, Warnung), kein Jubel.
 
 ## Tonkarte je Stelle
 
@@ -67,7 +67,7 @@ Die Karte legt für 30 Stellen fest, welche Tonlage gilt; 19 davon bekommen den 
 
 | Stelle | Heute (Beispiel) | Tonlage | Künftig |
 | --- | --- | --- | --- |
-| Countdown-Hinweise am Ausdauer-Timer ab 5 min | gibt es noch nicht | T1 | Vorrat „Countdown“ |
+| Countdown-Hinweise am Ausdauer-Timer ab 5 min | seit 18. 12. 2026 (Karte, Ansage, Mitteilung) | T1 | Vorrat „Countdown“ |
 | Dehn-Timer | Ring mit Zahl | T2 | keine Hinweise |
 | Pause zwischen Sätzen | im Panel „Gleich: Rudern · Satz 2“ (seit der Prüfung 18. 12. 2026 auch im Vorlauf, vorher „Weiter mit Rudern.“), als Mitteilung „Weiter mit Rudern.“ bzw. „Zeit für den nächsten Satz.“ | T2 | bleibt |
 | Pause vor dem letzten Satz einer Übung | wie oben | T1, ein Satz | Vorrat „Letzter Satz“ |
@@ -91,11 +91,11 @@ Die Karte legt für 30 Stellen fest, welche Tonlage gilt; 19 davon bekommen den 
 | Körper: eigenes Ziel erreicht | „Ziel 80 kg erreicht – stark!“ | T1 | ohne Ausrufezeichen, Lob fürs Dranbleiben, nie für den Körper |
 | Onboarding fertig | „Dein Startplan steht“ mit „In 2 Minuten an dich anpassen.“ | T1 | Titel bleibt, Aktion bleibt |
 | Teilen-Karte | „Neuer Bestwert: …“ | T3 | bleibt sachlich, andere lesen sie |
-| Abschluss-Fragen (Anstrengung, Schulter) | „Anstrengung der Einheit“ | T3 | bleibt; nie Lob, das an einem Gesundheitswert hängt |
+| Abschluss-Fragen (Anstrengung, Schulter) | „Wie anstrengend war die Einheit?“ (seit 19. 12. 2026, Regler; vorher „Anstrengung der Einheit“) | T3 | bleibt; nie Lob, das an einem Gesundheitswert hängt |
 | Leere Zustände | „Noch keine Bestwerte. Nach der ersten Einheit mit … stehen sie hier.“ | T3 | bleibt: ein Satz, eine Aktion |
 | Gesundheit (Schulter, Meiden, klären, Tipps) | „Schulter (0 = keine, 10 = stark)“ | T4 | bleibt |
 | Fehler, Hochladen, kein Netz | „Nicht gespeichert – bitte noch einmal versuchen.“ | T4 | bleibt (Regel A3) |
-| Mitteilungen | „💪 Oberkörper A steht an“ | T1 mit Emoji | bleibt; Anpassungen in Paket WK4 |
+| Mitteilungen | „🏋️ Oberkörper A steht an“ | T1 mit Emoji | bleibt; Anpassungen in Paket WK4 |
 | Mails | „🔑 …“ im Betreff | T4 | bleibt |
 
 ## So spricht der Trainer
@@ -155,7 +155,7 @@ Die Vorräte für Countdown, Bereich und Einheit bauen auf den Sätzen aus dem T
 | Zwischenstand (alle 15 min, ab 20 min) | Läuft gut. · Genau so weiter. · Du bleibst dran. · {m} Minuten geschafft. · Gleichmäßig unterwegs. · Ruhig und konstant. · Schön locker. | Noch {n} Minuten. {Puls} | Noch {n} Minuten. Dazu eins von: Schultern locker lassen. · Ruhig weiteratmen. · Ganze Sätze gehen noch? Dann passt das Tempo. |
 | Halbzeit | Halbzeit. · Die Hälfte hast du. · Halbzeit, läuft bei dir. | Etwa {km} km in {m} Minuten. Die zweite Hälfte genauso. | Noch {n} Minuten, gleiches Tempo. |
 | Letztes Viertel (ab 60 min) | Letztes Viertel. · Ab ins letzte Viertel. · Das letzte Stück. | Noch {n} Minuten. {Puls} | Noch {n} Minuten, bleib in deinem Tempo. |
-| Noch 3 min | Noch 3 Minuten. · Gleich am Ziel. · Fast da. | {Puls} | Gleiches Tempo bis zum Schluss. · Bleib locker, du bist fast da. · 3 Minuten, so wie bisher. |
+| Noch 3 min | Noch 3 Minuten. · Gleich am Ziel. · Fast da. | {Puls} | Gleiches Tempo bis zum Schluss. · Bleib locker, du bist fast da. · So wie bisher bis zum Ende. |
 | Noch 1 min (bleibt bis 0) | Letzte Minute. · Noch eine Minute. · Die letzte Minute. |  | Gleich hast du es. · Nur noch diese eine. · Ruhig zu Ende bringen. |
 | Ziel geschafft (bleibt in der Überzeit) | Ziel geschafft. · Geschafft. · Alle {Dauer} Minuten gemacht. | Etwa {km} km in {n} Minuten. | Jede Minute ab jetzt kommt dazu. · Ausrollen oder weiter, beides passt. |
 

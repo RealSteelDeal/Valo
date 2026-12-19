@@ -75,5 +75,5 @@ export function sessionProgress(steps, s = {}, now = Date.now()) {
 export function progressText(p) {
 	if (p.sets.total) return `${p.sets.done}/${p.sets.total} Sätze`;
 	if (p.mins?.total) return `${p.mins.done} von ${p.mins.total}\u00a0min`;
-	return `${Math.round(p.pct * 100)} %`;
+	return `${Math.round(p.pct * 100)}\u00a0%`;
 }

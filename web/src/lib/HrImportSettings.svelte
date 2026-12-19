@@ -133,7 +133,7 @@
 					<div class="sb">
 						<b>Einmal ausführen</b>
 						<p class="mute" data-last-import>{status.last_used ? `Letzter Import: ${fmtShort(status.last_used)}` : 'Noch kein Import'}</p>
-						{#if status.exists}<a class="btn test" href={shortcutUrl(null)}>Kurzbefehl jetzt starten (letzte 6 h)</a>{/if}
+						{#if status.exists}<a class="btn test" href={shortcutUrl(null)}>Kurzbefehl jetzt starten (letzte 6&nbsp;h)</a>{/if}
 					</div>
 				</li>
 			{/if}

@@ -25,7 +25,7 @@ test('Offline-Start: Startseite und verschachtelte Route kommen aus dem Cache de
 	await page.goto('/einheiten/bearbeiten?neu');
 	await expect(page.getByRole('heading', { name: 'Einheit nachtragen' })).toBeVisible();
 	await page.goto('/plan');
-	await expect(page.getByText('Ganzkörper · Krafttag').first()).toBeVisible();
+	await expect(page.getByText('Ganzkörper · Kraft').first()).toBeVisible();
 	await context.setOffline(false);
 });
 

@@ -12,7 +12,7 @@
 	import {
 		fromLegacy, toForm, fromForm, validateRoutine, routineStats, moveItem, moveBlock, dissolvedGroups, linkNext, unlink,
 		normalizeGroups, NEW_BLOCKS, newBlock, newItem, newId, saveRoutine, createRoutine, readDraft, writeDraft, clearDraft, draftConflict,
-		NEW_ROUTINE, emptyForm, blockMinutesList, trackingLookup
+		NEW_ROUTINE, emptyForm, blockMinutesList, trackingLookup, archiveRoutine
 	} from '$lib/routine';
 	import { trackingOf, recentKeys } from '$lib/exercises';
 	import { cachedStatsData, knownEntries } from '$lib/stats';
@@ -259,7 +259,11 @@
 		copy.items = copy.items.map((it) => ({ ...it, id: newId('i', 6) }));
 		form.blocks.splice(bi + 1, 0, copy);
 		blockSel = null;
-		toast.show(`${copy.name} dupliziert`);
+		// Rückgängig wie beim Entfernen (Landkarte 19. 12. 2026): nimmt genau die Kopie wieder heraus
+		toast.show(`${copy.name || 'Block'} dupliziert`, () => {
+			const i = form.blocks.findIndex((b) => b.id === copy.id);
+			if (i >= 0) form.blocks.splice(i, 1);
+		});
 	}
 	function removeBlock() {
 		const bi = blockSel;
@@ -400,9 +404,31 @@
 			const rec = await createRoutine({ name: `${data.name} (Kopie)`.slice(0, 60), kind: data.kind, blocks: data.blocks }, own);
 			await reloadCatalog();
 			offer = null;
+			const fromId = routine?.id;
 			goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`);
-			open(catalog.templates.find((t) => t.id === rec.id) || rec);
-			toast.show('Kopie angelegt');
+			const opened = catalog.templates.find((t) => t.id === rec.id) || rec;
+			open(opened);
+			// Rückgängig wie „Kopie angelegt“ im Plan (Landkarte 19. 12. 2026): Kopie archivieren, zurück zum Original. Nur
+			// solange die Kopie unverändert ist (Gegenprüfung): nichts eingetippt, kein Entwurf, nicht gespeichert – sonst
+			// gingen Eingaben verloren; dann bleibt sie und der Hinweis sagt, wie sie sich löschen lässt.
+			toast.show('Kopie angelegt', async () => {
+				flushDraft();
+				const now = routine?.id === rec.id ? routine : catalog.templates.find((t) => t.id === rec.id);
+				const changed = (routineId === rec.id && dirty) || !!readDraft(rec.id) || (now?.updated || '') !== (opened.updated || '');
+				if (changed) return toast.show('Kopie schon geändert, sie bleibt. Löschen geht über ⋯.', null, { kind: 'info' });
+				try {
+					await archiveRoutine(rec);
+					clearDraft(rec.id);
+					await reloadCatalog();
+					const orig = catalog.templates.find((t) => t.id === fromId);
+					if (orig) {
+						goto(`/plan/routine?id=${encodeURIComponent(orig.id)}`, { replaceState: true });
+						open(orig);
+					} else goto('/plan');
+				} catch (e) {
+					toast.show(failedText('Kopie nicht entfernt', e));
+				}
+			});
 		} catch (e) {
 			toast.show(networkError(e) ? 'Kopieren geht nur mit Netz.' : `Nicht kopiert: ${failReason(e)}`);
 		}
@@ -418,7 +444,7 @@
 	// L-Z02 Teil 3: dieselbe Rückfrage wie im Plan, wenn die Routine im Wochenplan steht; sonst sofort mit Rückgängig
 	let delAsk = $state(false);
 	$effect(() => { if (!menu) delAsk = false; });
-	const delText = $derived(menu && routine?.id ? removeQuestion(routine.name, routineDays(readNotify().plan, routine, routines(catalog.templates))) : '');
+	const delText = $derived(menu && routine?.id ? removeQuestion(routineLabel(routine.name), routineDays(readNotify().plan, routine, routines(catalog.templates))) : '');
 	const focusNow = (node) => { node.focus(); };
 	const askRemove = () => (delText ? (delAsk = true) : remove());
 	async function remove() {
@@ -436,7 +462,7 @@
 	}
 
 	// ---------- Speichern ----------
-	const goalText = (g) => `Wochen-Soll jetzt ${g.kraft}× Kraft · Ausdauer ${g.zone2} min (ab dieser Woche)`;
+	const goalText = (g) => `Wochen-Soll jetzt ${g.kraft}× Kraft · Ausdauer ${g.zone2}\u00a0min (ab dieser Woche)`;
 	async function save() {
 		msg = '';
 		ok = '';
@@ -623,7 +649,7 @@
 
 <UndoToast toast={toast.current} bottom={dirty ? 104 : 24} onundo={() => toast.undo()} />
 
-<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title={`Sätze je Muskelgruppe: ${routineLabel(form?.name || 'Routine', { kind: false }).replace(/ · /g, '\u00a0· ')}`}>
+<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title={`Sätze je Muskelgruppe: ${routineLabel(form?.name || 'Routine').replace(/ · /g, '\u00a0· ')}`}>
 	{#if vol || volChecks.length}
 		<div class="volsheet">
 			{#if vol}<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Muskelgruppe', soll: 'Diese Routine' }} />{/if}
@@ -638,7 +664,7 @@
 
 <PlanShareSheet open={!!share} content={share} onclose={() => (share = null)} />
 
-<BottomSheet open={menu} onclose={() => (menu = false)} title={form?.name || 'Routine'}>
+<BottomSheet open={menu} onclose={() => (menu = false)} close={!delAsk} title={routineLabel(form?.name) || 'Routine'}>
 	{#if form && delAsk}
 		<div class="delask" role="group" aria-labelledby="edelask-q">
 			<p id="edelask-q">{delText}</p>
@@ -681,7 +707,7 @@
 				<textarea rows="2" maxlength="300" placeholder="z.&nbsp;B. Sitzhöhe 4" value={b.hint} aria-invalid={!!errs[`blocks.${bi}.hint`]} oninput={(e) => setBlock(bi, { hint: e.currentTarget.value })}></textarea>
 			</label>
 			<label class="switchrow">
-				<span><b>In der Einheit weglassbar</b><small>{b.optional ? 'Lässt sich in der Einheit überspringen' : 'Gehört immer dazu'}</small></span>
+				<span><b>In der Einheit weglassbar</b><small>{b.optional ? 'Lässt sich in der Einheit weglassen' : 'Gehört immer dazu'}</small></span>
 				<input type="checkbox" role="switch" class="switch" checked={b.optional} onchange={(e) => setBlock(bi, { optional: e.currentTarget.checked })} />
 			</label>
 			<div class="acts">
@@ -747,7 +773,7 @@
 	.editor.withbar { padding-bottom: 120px; }
 	.ehead {
 		position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px;
-		margin: 0 calc(-1 * max(4vw, 16px)); padding: calc(8px + env(safe-area-inset-top)) max(4vw, 16px) 8px; margin-top: calc(-1 * env(safe-area-inset-top));
+		margin: 0 calc(-1 * max(4vw, 16px)); padding: calc(8px + var(--veil-pad) + env(safe-area-inset-top)) max(4vw, 16px) 8px; margin-top: calc(-1 * env(safe-area-inset-top));
 		background: color-mix(in oklch, var(--bg) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 		border-bottom: 1px solid var(--line);
 	}

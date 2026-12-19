@@ -1,0 +1,10 @@
+[
+  { "note": "leer gestartet", "kind": "kraft", "duration": 3, "workSets": 0, "cardio": 0, "counts": false },
+  { "note": "kurz, aber mit Arbeitssatz", "kind": "kraft", "duration": 5, "workSets": 1, "cardio": 0, "counts": true },
+  { "note": "kurz mit 10 min Cardio", "kind": "ausdauer", "duration": 9, "workSets": 0, "cardio": 10, "counts": true },
+  { "note": "kurz mit 9 min Cardio", "kind": "ausdauer", "duration": 9, "workSets": 0, "cardio": 9, "counts": false },
+  { "note": "Dauer unbekannt (wartend, Altdaten)", "kind": "kraft", "duration": 0, "workSets": 0, "cardio": 0, "counts": true },
+  { "note": "ab 10 min ohne Satz", "kind": "kraft", "duration": 10, "workSets": 0, "cardio": 0, "counts": true },
+  { "note": "nur Aufwärmsätze, kurz", "kind": "kraft", "duration": 4, "workSets": 0, "cardio": 0, "counts": false },
+  { "note": "unbekannte Art", "kind": "", "duration": 30, "workSets": 3, "cardio": 0, "counts": false }
+]

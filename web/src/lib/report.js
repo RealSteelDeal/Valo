@@ -183,7 +183,7 @@ export function contextRows(ctx, { appText = (v) => v, timeText = (v) => v } = {
 		{ label: 'Einwilligung', value: CONSENT[s.consent] },
 		{ label: 'Konto vor dem 4.12.2026', value: JA(s.legacy) },
 		{ label: 'Verschlüsselung', value: s.e2e ? 'an' : 'aus' },
-		{ label: 'Laufende Einheit', value: s.live ? [s.live.kind === 'ausdauer' ? 'Ausdauer' : s.live.kind === 'kraft' ? 'Kraft' : 'ja', `${s.live.minutes} min`, `${s.live.blocks} Blöcke`, s.live.paused ? 'pausiert' : '', s.live.resting ? 'in der Pause' : '', s.live.ended ? 'im Abschluss' : '', s.live.budget ? 'gekürzt' : ''].filter(Boolean).join(', ') : 'keine' }
+		{ label: 'Laufende Einheit', value: s.live ? [s.live.kind === 'ausdauer' ? 'Ausdauer' : s.live.kind === 'kraft' ? 'Kraft' : 'ja', `${s.live.minutes}\u00a0min`, `${s.live.blocks} Blöcke`, s.live.paused ? 'pausiert' : '', s.live.resting ? 'in der Pause' : '', s.live.ended ? 'im Abschluss' : '', s.live.budget ? 'gekürzt' : ''].filter(Boolean).join(', ') : 'keine' }
 	];
 	const errs = ctx.errors.map((e) => ({
 		label: `${ERR_TYPE[e.type] || 'Fehler'}${e.status ? ` ${e.status}` : ''}`,

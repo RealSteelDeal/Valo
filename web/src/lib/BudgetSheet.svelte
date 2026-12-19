@@ -4,6 +4,7 @@
 	// Funktion (cutPlan) und denselben Eingaben wie startSession, zeigt also genau das, was startet.
 	import { untrack } from 'svelte';
 	import BottomSheet from './BottomSheet.svelte';
+	import { routineLabel } from './routineName.js';
 	import NumStepper from './NumStepper.svelte';
 	import { sessionPlan } from './data.js';
 	import { cutPlan, changeText, planSeconds, BUDGET_CHOICES } from './budget.js';
@@ -51,12 +52,12 @@
 	const prepCut = $derived(cut ? cut.changes.filter((c) => c.kind === 'prep') : []);
 </script>
 
-<BottomSheet {open} {onclose} cancel title="Wie viel Zeit hast du?" class="budgetsheet">
+<BottomSheet {open} {onclose} title="Wie viel Zeit hast du?" class="budgetsheet">
 	{#if plan && cut}
-		<p class="sub">{plan.name} – geplant ca. {planned} min</p>
+		<p class="sub">{routineLabel(plan.name)} – geplant ca. {planned}&nbsp;min</p>
 		<div class="chips" role="radiogroup" use:radioGroup aria-label="Zeit">
 			{#each BUDGET_CHOICES as c (c)}
-				<Chip checked={choice === c} onclick={() => (choice = c)}>{c} min</Chip>
+				<Chip checked={choice === c} onclick={() => (choice = c)}>{c}&nbsp;min</Chip>
 			{/each}
 			<Chip checked={choice === 'own'} onclick={() => (choice = 'own')}>Eigene</Chip>
 		</div>
@@ -65,11 +66,11 @@
 		{/if}
 		<div class="preview" role="status">
 			{#if unchanged && cut.fits}
-				<p>Passt ohne Kürzen (ca. {planned} min).</p>
+				<p>Passt ohne Kürzen (ca. {planned}&nbsp;min).</p>
 			{:else if unchanged}
-				<p class="limit">Kürzer als ca. {after} min geht es mit dieser Routine nicht.</p>
+				<p class="limit">Kürzer als ca. {after}&nbsp;min geht es mit dieser Routine nicht.</p>
 			{:else}
-				{#if !cut.fits}<p class="limit">Kürzer als ca. {after} min geht es mit dieser Routine nicht.</p>{/if}
+				{#if !cut.fits}<p class="limit">Kürzer als ca. {after}&nbsp;min geht es mit dieser Routine nicht.</p>{/if}
 				{#if listed.length}
 					<ul>
 						{#each listed as c, i (i)}
@@ -81,13 +82,13 @@
 				{#each prepCut as c, i (i)}
 					<Message kind="warning" box class="prepwarn" text={changeText(c)} />
 				{/each}
-				<p class="foot">Gekürzt ca. {after} min · Pausen bleiben gleich · Wochen-Soll bleibt</p>
+				<p class="foot">Gekürzt ca. {after}&nbsp;min · Pausen bleiben gleich · Wochen-Soll bleibt</p>
 			{/if}
 		</div>
 		{#if unchanged}
-			<button class="primary go" onclick={() => onstart?.(null)}>{cut.fits ? 'Starten' : `Mit ca. ${after} min starten`}</button>
+			<button class="primary go" onclick={() => onstart?.(null)}>{cut.fits ? 'Starten' : `Mit ca. ${after}\u00a0min starten`}</button>
 		{:else}
-			<button class="primary go" onclick={() => onstart?.(minutes)}>{cut.fits ? `Gekürzt starten · ca. ${after} min` : `Mit ca. ${after} min starten`}</button>
+			<button class="primary go" onclick={() => onstart?.(minutes)}>{cut.fits ? `Gekürzt starten · ca. ${after}\u00a0min` : `Mit ca. ${after}\u00a0min starten`}</button>
 		{/if}
 	{/if}
 </BottomSheet>

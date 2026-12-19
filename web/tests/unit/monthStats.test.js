@@ -129,3 +129,13 @@ test('monthLine: Zahl des Monats, Vergleich, Balken; ohne Einheit im Monat null'
 	assert.equal(monthLine(list.slice(0, 3), NOW), null);
 	assert.equal(monthLine([e(2026, 11, 1)], NOW).compare, '');
 });
+
+test('leere Einheit (zählt für keinen Termin, countsFor) zählt auch im Monat nicht: Rückblick, Zeile, Zahlen', () => {
+	const empty = (y, m, d) => e(y, m, d, { sets: [], cardio: [], duration: 3 });
+	const list = [e(2026, 10, 3), e(2026, 10, 10), empty(2026, 10, 12), e(2026, 11, 1), empty(2026, 11, 2)];
+	assert.equal(monthReview(list, { now: new Date(2026, 11, 3, 9) }).n, 2);
+	assert.equal(monthLine(list, new Date(2026, 11, 3, 9)).n, 1);
+	assert.equal(monthStats(list, { now: new Date(2026, 11, 3, 9) }).cur, 1);
+	assert.equal(monthStats(list, { now: new Date(2026, 11, 3, 9) }).total, 3);
+	assert.equal(monthReview([empty(2026, 10, 12)], { now: new Date(2026, 11, 3, 9) }), null);
+});

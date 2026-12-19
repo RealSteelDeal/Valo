@@ -102,7 +102,7 @@ test('nur in der Outbox (wartend, offline): zählt wie eine Server-Einheit, Link
 	assert.equal(e.pending, true);
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?pending=20261203160500-ab12');
 	// Aufwärmsätze zählen nicht zu den Sätzen
-	assert.equal(doneLine(e), '58 min · Sätze 1/21 · Ausdauer\u00a020\u00a0min');
+	assert.equal(doneLine(e), '58\u00a0min · Sätze 1/21 · Ausdauer\u00a020\u00a0min');
 });
 
 test('laufende Einheit ist nicht gespeichert und erledigt nichts', () => {
@@ -182,7 +182,7 @@ test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute
 
 test('Kurzzeile und Link: Dauer, Sätze x/y, Ausdauer (alle Cardio-Teile); unter einer Minute „< 1 min“', () => {
 	const e = entry(NOW.toISOString(), { id: 'abc', sets: [{ type: '' }, { type: 'drop' }, { type: 'warmup' }, { type: '' }], cardio: [{ phase: 'aufwaermen', minutes: 10 }, { phase: 'ausdauer', minutes: 20 }] });
-	assert.equal(doneLine(e), '62 min · Sätze 2/21 · Ausdauer\u00a030\u00a0min');
+	assert.equal(doneLine(e), '62\u00a0min · Sätze 2/21 · Ausdauer\u00a030\u00a0min');
 	assert.equal(doneLine({ ...e, duration: 0, kind: 'ausdauer', sets: [], setsPlanned: 0 }), '< 1\u00a0min · Ausdauer\u00a030\u00a0min');
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?id=abc');
 });
@@ -250,11 +250,11 @@ test('weekDays mit since: Tage vor der Kontoerstellung neutral, ohne Plan; Schl�
 });
 
 test('weekLine: Satzzeile statt Kacheln, ohne Nullen ohne Soll, nur Kraft und Ausdauer (seit 7. 12. 2026)', () => {
-	assert.deepEqual(weekLine({ kraft: 1, kraftSoll: 2, zone2: 20.4, soll: 40, bonus: 1, outsideCount: 0 }), ['Kraft 1/2', 'Ausdauer 20/40 min']);
-	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 2, zone2: 0, soll: 40, bonus: 0 }), ['Kraft 0/2', 'Ausdauer 0/40 min']);
+	assert.deepEqual(weekLine({ kraft: 1, kraftSoll: 2, zone2: 20.4, soll: 40, bonus: 1, outsideCount: 0 }), ['Kraft 1/2', 'Ausdauer 20/40\u00a0min']);
+	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 2, zone2: 0, soll: 40, bonus: 0 }), ['Kraft 0/2', 'Ausdauer 0/40\u00a0min']);
 	assert.deepEqual(weekLine({ kraft: 2, kraftSoll: 0, zone2: 0, soll: 0, bonus: 3, outsideCount: 2 }), ['Kraft 2']);
 	// ohne Kraft-Soll keine nackte Null (Ebene 1, Regel 4): Kraft nur mit Einheit
-	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 15, soll: 0, bonus: 0 }), ['Ausdauer 15 min']);
+	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 15, soll: 0, bonus: 0 }), ['Ausdauer 15\u00a0min']);
 	assert.deepEqual(weekLine({ kraft: 0, kraftSoll: 0, zone2: 0, soll: 0, bonus: 0 }), []);
 	assert.deepEqual(weekLine(null), []);
 });
@@ -279,6 +279,7 @@ test('Kurzname und Termin im gemeinsamen Format „<Tag> <Uhrzeit> · <Routine> 
 	assert.equal(slotText({ entry: week[2], routine: { name: 'Ganzkörper · Krafttag' }, kind: 'kraft' }, fr), 'Fr 16:00 · Ganzkörper · Kraft');
 	assert.equal(slotText({ entry: week[2], routine: null, kind: 'kraft' }, fr), 'Fr 16:00 · Kraft');
 	assert.equal(slotText({ entry: week[1], routine: { name: 'Ausdauer' }, kind: 'ausdauer' }, new Date(2026, 11, 9)), 'Mi 08:00 · Ausdauer');
+	assert.equal(slotText({ entry: week[1], routine: { name: 'Mittwoch · Ausdauer' }, kind: 'ausdauer' }, new Date(2026, 11, 9)), 'Mi 08:00 · Ausdauer');
 });
 
 test('Kopf auf Start: nächster Termin ohne Zahlen, „alles erledigt“ nur mit erfülltem Soll (L-T18, L-S02)', () => {

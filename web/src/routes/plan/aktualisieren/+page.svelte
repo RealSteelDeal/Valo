@@ -5,6 +5,7 @@
 	// Einstiege (U5): Karte auf /plan, Tipps plan_review und soll_missed (`?von=soll`: Sätze je Gruppe zuerst, S14),
 	// Trainingsprofil.
 	import InfoButton from '$lib/InfoButton.svelte';
+	import { routineLabel } from '$lib/routineName.js';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
@@ -337,8 +338,8 @@
 		{/snippet}
 		{#if fromSoll}{@render weekCard()}{/if}
 		{#each withChanges as r (r.id)}
-			<section class="card rc" aria-label={r.name}>
-				<h2 class="rch tl-card-title">{r.name}<small><span class="sr-only">{' · '}</span>{routineCount(r.changes)}</small></h2>
+			<section class="card rc" aria-label={routineLabel(r.name)}>
+				<h2 class="rch tl-card-title">{routineLabel(r.name)}<small><span class="sr-only">{' · '}</span>{routineCount(r.changes)}</small></h2>
 				<ChangeList rows={r.changes} {picks} onpick={pick} onwhy={openWhy} {editorHref} />
 				{#if r.planned && r.data.traced < r.data.needed}
 					<p class="note">Dauer, Tausch, Weglassen: erst nach {r.data.needed - r.data.traced} {r.data.needed - r.data.traced === 1 ? 'weiteren Einheit' : 'weiteren Einheiten'}.</p>
@@ -350,7 +351,7 @@
 			<button class="tl-textbtn tb hold" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1× Kraft zeigen</button>
 		{/if}
 		{#if quiet.length}
-			<p class="note">Ohne Vorschläge: {quiet.map((r) => r.name).join(', ')}</p>
+			<p class="note">Ohne Vorschläge: {quiet.map((r) => routineLabel(r.name)).join(', ')}</p>
 		{/if}
 		<p class="note">Vorab angehakt sind nur Änderungen für die Sicherheit. Erst „Änderungen übernehmen“ speichert.</p>
 	{/if}

@@ -111,7 +111,6 @@
 	const easeOn = (k) => !!ease[k];
 	const autoKeys = $derived(['floor', 'impact'].filter((k) => ease[k] === 'auto'));
 	const kraftView = $derived(form.kraft === '' ? String(defaultKraftDays({ experience: form.experience })) : String(form.kraft));
-	// Teaser je Frage aus dem Formularstand, „geändert“ gegen den gespeicherten Stand (N15)
 	// Teaser zeigen den gespeicherten Stand (L-Z03); offene Änderungen sagt die Markierung „geändert“
 	const savedForm = $derived(JSON.parse(saved));
 	const teasers = $derived(coachTeasers(savedForm, { kraftDefault: defaultKraftDays({ experience: savedForm.experience }) }));

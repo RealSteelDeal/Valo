@@ -8,14 +8,16 @@
 
 	/**
 	 * view: { kg, reps, failure?, step?, label } (kg/reps als Text, step = kleinster Gewichtsschritt der Übung, sonst 2,5);
-	 * onsave({ kg, reps, failure }); saveText: Text der Hauptaktion; children: weitere Knöpfe unter der Hauptaktion.
+	 * onsave({ kg, reps, failure }); saveText: Text der Hauptaktion; children: weitere Knöpfe unter der Hauptaktion;
+	 * bind:dirty: geändert gegenüber dem Vorschlag (das Sheet fragt dann vor dem Schließen nach).
 	 */
-	let { view, saveText, onsave, children } = $props();
+	let { view, saveText, onsave, children, dirty = $bindable(false) } = $props();
 
 	let kg = $state('');
 	let reps = $state('');
 	let failure = $state(false);
 	let err = $state('');
+	let start = $state('');
 	$effect.pre(() => {
 		const v = view;
 		untrack(() => {
@@ -24,7 +26,11 @@
 			reps = v.reps;
 			failure = !!v.failure;
 			err = '';
+			start = JSON.stringify([String(kg), String(reps), failure]);
 		});
+	});
+	$effect(() => {
+		dirty = !!start && JSON.stringify([String(kg), String(reps), failure]) !== start;
 	});
 	const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
 	function save() {

@@ -32,7 +32,8 @@
 	const trendPath = $derived(trend?.length > 1 ? line(trend) : '');
 	const showGoal = $derived(goal != null && goal >= bottom && goal <= top);
 	const textW = (s) => s.length * 7; // 12 px, halbfett: etwa 7 px je Zeichen (lieber zu breit)
-	const unitText = (v) => `${fmt(v)}${unit ? ` ${unit}` : ''}`;
+	// geschütztes Leerzeichen zwischen Zahl und Einheit (Texte in der App, B7)
+	const unitText = (v) => `${fmt(v)}${unit ? `\u00a0${unit}` : ''}`;
 	const endPoint = $derived(trend?.length > 1 ? trend[trend.length - 1] : points[points.length - 1]);
 	// Rechteck schneidet Strecke (Liang–Barsky), mit 3 px Rand um den Text
 	function hits(a, b, r) {
@@ -171,20 +172,20 @@
 		{#if trendPath}<path class="line" d={trendPath} pathLength="1" />{/if}
 		{#if points.length}
 			{@const last = trendPath ? trend[trend.length - 1] : points[points.length - 1]}
-			<text class="end" x={Math.min(x(last), w - P.r)} y={y(last.value) - 12} text-anchor="end">{fmt(last.value)}{unit ? ` ${unit}` : ''}</text>
+			<text class="end" x={Math.min(x(last), w - P.r)} y={y(last.value) - 12} text-anchor="end">{unitText(last.value)}</text>
 		{/if}
 		{#each markLines.list as mk (mk.value)}
 			{#if mk.text}<text class="marktx" x={P.l + 4} y={mk.ty}>{mk.label}</text>{/if}
 		{/each}
 		{#if showGoal}
-			<text class="goaltx" x={P.l + 4} y={markLines.goalTy}>Ziel {fmt(goal)}{unit ? ` ${unit}` : ''}</text>
+			<text class="goaltx" x={P.l + 4} y={markLines.goalTy}>Ziel {unitText(goal)}</text>
 		{/if}
 	</svg>
 	{#if active != null}
 		{@const p = points[active]}
 		<div class="tip" style="left:{tipLeft}px" role="status">
-			<b>{fmt(p.value)}{unit ? ` ${unit}` : ''}</b>
-			{#if trend?.[active]}<span>{trendLabel} {fmt(trend[active].value)}{unit ? ` ${unit}` : ''}</span>{/if}
+			<b>{unitText(p.value)}</b>
+			{#if trend?.[active]}<span>{trendLabel} {unitText(trend[active].value)}</span>{/if}
 			<span>{p.date.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}</span>
 			{#if p.pending}<span class="pend">noch nicht hochgeladen</span>{/if}
 		</div>

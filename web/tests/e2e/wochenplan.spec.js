@@ -46,7 +46,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await openDay(page, 'Montag');
 	const mo = sheet(page, 'Jeden Montag');
 	await expect(mo.getByRole('button', { name: 'Speichern' })).toBeDisabled(); // erst mit einer Änderung
-	await mo.getByRole('radio', { name: 'Ganzkörper · Krafttag' }).click();
+	await mo.getByRole('radio', { name: 'Ganzkörper · Kraft' }).click();
 	await expect(mo.getByRole('switch', { name: /Zählt zum Soll/ })).toBeChecked();
 	await mo.getByLabel('Uhrzeit').fill('17:30');
 	expect(db.user.notify?.plan || []).toHaveLength(0); // nichts speichert sofort (L-S04)
@@ -79,7 +79,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 		{ day: 5, time: '16:00', kind: 'kraft', routine: 'own_b', optional: false }
 	]);
 	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: mondayIn(), kraft: 2, zone2: 88 }]); // Ausdauer = alle Cardio-Blöcke (Aufwärmen 2 × 10 min dazu)
-	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Krafttag 17:30 – Montag: Kraft, zählt zum Soll$/);
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Kraft 17:30 – Montag: Kraft, zählt zum Soll$/);
 	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName(/^Mi \d+, Mittwoch · Ausdauer 16:00 – Mittwoch: Ausdauer, Bonus$/);
 	await expect(page.locator('.goalnote')).toContainText('Soll: 2× Kraft · Ausdauer 88 min. Gilt ab Mo');
 	await expect(page.locator('.dayrow')).toHaveCount(3);
@@ -108,7 +108,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 
 	// Seit V20 b steht der Wochenplan nur noch im Tab „Plan“ (keine Kurzfassung mehr in den Einstellungen)
 	await page.goto('/plan');
-	await expect.poll(() => page.locator('.dayrow').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').replace(/ \d+,/, ',')))).toEqual(['Mo, Ganzkörper · Krafttag 17:30 – Montag: Kraft, zählt zum Soll', 'Mi, Mittwoch · Ausdauer 16:00 – Mittwoch: Ausdauer, Bonus', 'Fr, Kraft B 16:00 – Freitag: Kraft, zählt zum Soll']);
+	await expect.poll(() => page.locator('.dayrow').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').replace(/ \d+,/, ',')))).toEqual(['Mo, Ganzkörper · Kraft 17:30 – Montag: Kraft, zählt zum Soll', 'Mi, Mittwoch · Ausdauer 16:00 – Mittwoch: Ausdauer, Bonus', 'Fr, Kraft B 16:00 – Freitag: Kraft, zählt zum Soll']);
 });
 
 test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen über den Tab „Plan“', async ({ page }) => {
@@ -172,7 +172,7 @@ test('Wochenplan: „Rückgängig“ im Hinweis nimmt die ganze Änderung zurüc
 	await page.goto('/plan');
 	await openDay(page, 'Dienstag');
 	const di = sheet(page, 'Jeden Dienstag');
-	await di.getByRole('radio', { name: 'Ganzkörper · Krafttag' }).click();
+	await di.getByRole('radio', { name: 'Ganzkörper · Kraft' }).click();
 	await di.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.locator('.toast')).toContainText('Jeden Dienstag: Ganzkörper um 16:00, zählt zum Soll');
 	await expect.poll(() => db.user.notify?.plan?.length).toBe(1);

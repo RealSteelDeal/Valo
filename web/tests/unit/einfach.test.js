@@ -24,8 +24,8 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 	const chart = read('src/lib/WeekChart.svelte');
 	assert.doesNotMatch(chart, /Aufwärmen/);
 	assert.match(chart, /<i class="sw z2"><\/i>Ausdauer</);
-	assert.match(chart, /Ausdauer: \$\{k\.zone2\} von \$\{k\.soll\} min/);
-	assert.match(chart, /davon sonstige Aktivitäten:&nbsp;\{k\.outside\}/);
+	assert.match(chart, /Ausdauer: \$\{k\.zone2\} von \$\{k\.soll\}\\u00a0min/);
+	assert.match(chart, /davon sonstige Aktivitäten: \{k\.outside\}&nbsp;min/);
 	const auswertung = read('src/routes/verlauf/+page.svelte');
 	assert.match(auswertung, /<th>KW<\/th><th>Kraft<\/th><th>Ausdauer<\/th><th>Last<\/th>/);
 	assert.match(auswertung, /label: 'Kraft', value/);
@@ -37,7 +37,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 		assert.doesNotMatch(strip(src), /Summe/);
 		assert.doesNotMatch(strip(src), /Weiteres Cardio|Weitere Einheiten|Ausdauer zusammen|Zone 2|Zone&nbsp;2/);
 	}
-	assert.match(activity, /zählen zur Ausdauer und damit auch zum Soll \(WHO-Richtwert 150 min\)/);
+	assert.match(activity, /zählen zur Ausdauer und damit auch zum Soll \(WHO-Richtwert 150&nbsp;min\)/);
 	const start = read('src/routes/+page.svelte');
 	assert.doesNotMatch(start, />Extra</);
 	// Satzzeile der Woche (V12 b): nur Kraft und Ausdauer
@@ -49,8 +49,11 @@ test('Wortliste: „Anstrengung 7/10“ in Listen, Abschluss und Bearbeiten', ()
 	// Start zeigt seit E3 neu (V12 b) nur noch „Zuletzt“ als eine Zeile ohne Anstrengung; die Liste behält sie
 	assert.doesNotMatch(read('src/routes/+page.svelte'), /Anstrengung/);
 	assert.match(read('src/lib/SessionList.svelte'), /`Anstrengung \$\{r\.rpe\}\/10`/);
-	assert.match(einheit, /`\$\{s\.fin\.rpe\}\/10 · \$\{rpeLabel/);
-	assert.match(edit, /`\$\{form\.rpe\}\/10 · \$\{rpeLabel/);
+	// Abschluss 19. 12. 2026: ein Regler (EffortField) in Abschluss und Bearbeiten, Wert „7/10 · <Wort>“
+	const effort = read('src/lib/EffortField.svelte');
+	assert.match(effort, /`Anstrengung \$\{v\}\/10 · \$\{rpeLabel\(v\)\}`/);
+	assert.match(einheit, /<EffortField bind:value=\{s\.fin\.rpe\}/);
+	assert.match(edit, /<EffortField bind:value=\{form\.rpe\}/);
 });
 
 test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss und Bearbeiten, Listen unverändert', () => {
@@ -59,17 +62,17 @@ test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss un
 	assert.match(field, /<InfoButton label="Warum: Schulter" controls=/);
 	assert.match(field, /class="tl-bubble[^"]*"/);
 	assert.doesNotMatch(field, /<Disclosure|>Warum\?</); // kein sichtbares „Warum?“ mehr
-	// L-E16: Knopfraster als Radiogruppe, benannt über die Beschriftung (Knopf nicht im Namen)
+	// Regler statt Knopfraster (19. 12. 2026), benannt mit der sichtbaren Beschriftung
 	assert.match(field, /<span class="sh-lbl" id="\{uid\}-lbl">/);
-	assert.match(field, /role="radiogroup" aria-labelledby="\{uid\}-lbl" use:radioGroup/);
+	assert.match(field, /<ScaleSlider bind:value min=\{0\} max=\{10\} label="Schulter \(0 = keine, 10 = stark\)"/);
 	assert.match(field, /Keine Diagnose\./);
 	for (const [name, src] of [['Abschluss', einheit], ['Bearbeiten', edit]]) {
-		assert.match(src, /<ShoulderField bind:value=/, name);
+		assert.match(src, /\{#if [^}]*\}<ShoulderField bind:value=/, name); // nur mit Schulter im Profil (19. 12. 2026)
 		assert.doesNotMatch(src, /Schulter heute|' \/ 10'/, name);
 	}
 	assert.match(read('src/lib/SessionList.svelte'), /`Schulter \$\{r\.shoulder\}`/); // „nicht angegeben“ fehlt in der Zeile (UX-Prüfung E2)
 	assert.match(read('src/routes/+page.svelte'), /`Schulter \$\{last\.shoulder\}`/);
-	assert.match(field, /Noch nicht angegeben\./); // startet leer (UX-Prüfung E2) // Zeile „Zuletzt“ behält den Schulterwert
+	assert.match(field, /Noch offen\. Zum Angeben antippen oder schieben\./); // startet leer (UX-Prüfung E2) // Zeile „Zuletzt“ behält den Schulterwert
 });
 
 test('Dubletten in der Einheit: kein Schrittzähler im Kopf, Übersicht ohne doppelten Bereichsnamen', () => {
@@ -119,6 +122,24 @@ const sourceFiles = async () => {
 		.map((d) => `${d.parentPath ?? d.path}/${d.name}`);
 };
 const withoutComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+
+// Gegenprüfung 19. 12. 2026: zwischen Zahl und Einheit ein geschütztes Leerzeichen, auch in Mitteilungen; das CSV
+// behält normale Leerzeichen (Tabellenprogramme), Stepper-Attribute wie `min={1}` sind keine Einheit.
+const UNIT_SPACE = /\} (min|kg|km|kcal|cm|Wdh)\b(?![=-])/g;
+const UNIT_SPACE_ALLOW = {
+	// Datei (relativ zu src/) → Grund
+	'lib/csv.js': 'CSV-Export, normale Leerzeichen für Tabellenprogramme'
+};
+test('Zahl und Einheit: `${…} min`, `{…} kg` usw. nie mit normalem Leerzeichen (Gegenprüfung 19. 12. 2026)', async () => {
+	const bad = [];
+	for (const f of await sourceFiles()) {
+		const rel = f.slice(f.indexOf('/src/') + 5);
+		if (UNIT_SPACE_ALLOW[rel]) continue;
+		const src = withoutComments(readFileSync(f, 'utf8'));
+		for (const m of src.matchAll(UNIT_SPACE)) bad.push(`${rel}: …${src.slice(Math.max(0, m.index - 30), m.index + 6)}`);
+	}
+	assert.deepEqual(bad, []);
+});
 
 test('Wortliste: „Mitteilungen“, „Wochenplan“, „Datum und Startzeit“, Schulter „0 = keine, 10 = stark“ (B21)', async () => {
 	for (const f of await sourceFiles()) {
@@ -170,10 +191,48 @@ test('L-G03: Zurückkommen frischt die Anmeldung auf und lädt hoch; abgelaufen 
 	assert.equal(expiredTitle(2), 'Anmeldung abgelaufen · 2 Einheiten warten');
 });
 
+// Landkarte 19. 12. 2026: auch feste Zahlen („1–3 Wdh“, „150 min“, „−15 s“, „40–59 %“) und Endungen in Bedingungen
+// („' s'“) mit geschütztem Leerzeichen, in Skript-Texten `\u00a0`, im Markup `&nbsp;`. Nicht geprüft: Kommentare, CSS,
+// CSV (`lib/csv.js`), Rechnungen wie `x % 7` (Ziffer danach) und Attribute wie `min={1}`.
+const blank = (m) => m.replace(/[^\n]/g, ' ');
+const codeOnly = (src) => src.replace(/<style[\s\S]*?<\/style>/g, blank).replace(/\/\*[\s\S]*?\*\//g, blank).replace(/<!--[\s\S]*?-->/g, blank)
+	.replace(/^[ \t]*\/\/.*$/gm, blank).replace(/[ \t]\/\/ .*$/gm, blank);
+const UNITS = 'min|kg|km|kcal|cm|Wdh|s|m|h|W|%|km\\/h|bpm';
+const FIXED_UNIT = [
+	new RegExp(`\\d (${UNITS})(?![\\w=\\-])(?! ?\\d)`, 'g'), // feste Zahl: „150 min“
+	new RegExp(`\\} (${UNITS})(?![\\w=\\-])(?! ?\\d)`, 'g'), // Ausdruck: „{p} %“
+	new RegExp(`['"\`] (${UNITS})(?=['"\`\\s.,)])`, 'g') // Endung als eigener Text: „' s'“
+];
+const FIXED_UNIT_ALLOW = {
+	// Datei (relativ zu src/) → Grund
+	'lib/csv.js': 'CSV-Export, normale Leerzeichen für Tabellenprogramme'
+};
+test('Zahl und Einheit: auch feste Zahlen und Endungen mit geschütztem Leerzeichen (Landkarte 19. 12. 2026)', async () => {
+	const bad = [];
+	for (const f of await sourceFiles()) {
+		const rel = f.slice(f.indexOf('/src/') + 5);
+		if (FIXED_UNIT_ALLOW[rel]) continue;
+		const src = codeOnly(readFileSync(f, 'utf8'));
+		for (const re of FIXED_UNIT) for (const m of src.matchAll(re)) bad.push(`${rel}: …${src.slice(Math.max(0, m.index - 30), m.index + 8).replace(/\s+/g, ' ')}`);
+	}
+	assert.deepEqual(bad, []);
+	// das Muster selbst: findet die typischen Fälle, lässt Rechnungen und Attribute stehen
+	const hit = (t) => FIXED_UNIT.some((re) => [...t.matchAll(re)].length);
+	assert.ok(hit("'1–3 Wdh Reserve'") && hit('>−15 s<') && hit('`${p} % deiner`') && hit("time ? ' s' : ''"));
+	assert.ok(!hit('i % 7') && !hit('x = 15 % 1440') && !hit('min={1}') && !hit("'1–3\u00a0Wdh'"));
+});
+
 test('L-N04: Vorlauf als eigenes Kontofeld, Segment „Wann“ unter der Erinnerung', () => {
 	assert.match(read('src/routes/+layout.svelte'), /import '\$lib\/remindLead';/);
 	const s = read('src/routes/einstellungen/+page.svelte');
 	assert.match(s, /<span class="leadlabel" id="lead-label">Wann<\/span>/);
 	assert.match(s, /help=\{key === 'reminder' \? reminderHint\(leadV\) : hint\}/);
 	assert.match(read('src/lib/storageInfo.js'), /'tl-remind_lead'/);
+});
+
+test('Diagramme: geschütztes Leerzeichen zwischen Zahl und Einheit (B7, Landkarte 19. 12. 2026)', () => {
+	for (const f of ['src/lib/LineChart.svelte', 'src/lib/WeekChart.svelte']) {
+		const src = read(f);
+		assert.doesNotMatch(src, /` \$\{unit\}`|\} (min|kg|Wdh|kcal|cm)\b/, f);
+	}
 });

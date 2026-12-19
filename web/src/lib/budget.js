@@ -127,7 +127,7 @@ export function changeText(c) {
 		case 'skip': return `Weggelassen: ${c.label} (weglassbar)`;
 		case 'warm':
 		case 'cool':
-		case 'zone2': return `Kürzer: ${c.label} ${c.from} → ${c.to} min`;
+		case 'zone2': return `Kürzer: ${c.label} ${c.from} → ${c.to}\u00a0min`;
 		case 'stretch':
 		case 'sets': return `Weniger Sätze: ${c.label} ${c.from} → ${c.to}`;
 		case 'prep': return `${c.label} fällt weg – nur, weil es sonst nicht reicht.`;

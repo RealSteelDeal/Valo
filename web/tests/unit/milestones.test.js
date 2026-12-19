@@ -301,3 +301,27 @@ test('syncCelebrated: Soll-Meilensteine vor „zügig zählt doppelt“ still ei
 	assert.deepEqual(next.celebrated, { 'einheiten-1': '2026-10-01', 'soll-1': '2026-11-30' });
 	assert.equal(syncCelebrated(next, st), null, 'idempotent');
 });
+
+test('Leere Einheiten zählen nicht für Meilensteine; schon gefeierte bleiben erreicht (19. 12. 2026)', () => {
+	// 9 echte Einheiten und 1 leer gestartete (3 min, kein Satz): früher „10 Einheiten“, jetzt 9
+	const real = Array.from({ length: 9 }, (_, i) => ent(at(5, i % 5, 10 + i)));
+	const empty = ent(at(0, 1), { duration: 3 });
+	const list = [...real, empty];
+	const fresh = byId(milestoneState(list, { goal: KRAFT2, now: NOW, progress: { celebrated: {} } }), 'einheiten-10');
+	assert.equal(fresh.value, 9);
+	assert.equal(fresh.reached, false, 'nicht gefeiert: zählt nach der neuen Regel nicht');
+	// schon gefeiert (vor der Regel): bleibt erreicht, mit seinem Datum, und wird nicht noch einmal neu
+	const prog = { celebrated: { 'einheiten-10': key(at(0, 1)) } };
+	const kept = milestoneState(list, { goal: KRAFT2, now: NOW, progress: prog });
+	assert.equal(byId(kept, 'einheiten-10').reached, true);
+	assert.equal(byId(kept, 'einheiten-10').reachedAt, key(at(0, 1)));
+	assert.deepEqual(freshOf(kept).map((m) => m.id), []);
+	const next = [...list, ent(at(0, 2))];
+	assert.deepEqual(newlyReached(kept, milestoneState(next, { goal: KRAFT2, now: NOW, progress: prog }), prog.celebrated).map((m) => m.id), []);
+	// ohne leere Einheit öffnet ein Löschen den Meilenstein wie bisher (P3-A14)
+	assert.equal(byId(milestoneState(real.slice(0, 8), { goal: KRAFT2, now: NOW, progress: prog }), 'einheiten-10').reached, false);
+	// Serie: eine leere Kraft-Einheit erfüllt das Kraft-Soll nicht
+	const wk = [ent(at(1, 0)), ent(at(1, 2, 9), { duration: 2 })];
+	assert.equal(streakFor(wk, { goal: KRAFT2, now: NOW }), 0);
+	assert.equal(streakFor([...wk, ent(at(1, 3))], { goal: KRAFT2, now: NOW }), 1);
+});

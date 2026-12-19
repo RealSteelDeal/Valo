@@ -1,6 +1,8 @@
 <script>
 	import { radioGroup } from '$lib/radioGroup.js';
+	import { routineLabel } from '$lib/routineName.js';
 	import Skeleton from '$lib/Skeleton.svelte';
+	import { asksShoulder, coach } from '$lib/coach';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -141,6 +143,12 @@
 	/** „Abbrechen“ im Bearbeiten-Modus: zurück zur Leseansicht an derselben Stelle; mit Änderungen erst nachfragen. */
 	let askCancel = $state(false);
 	let shoulderWhy = $state(false);
+	// Schulter nur mit Schulter-Einschränkung im Profil oder wenn die Einheit schon einen Wert hat (19. 12. 2026)
+	let coachV = $state(coach.get());
+	$effect(() => coach.on((v) => (coachV = v)));
+	let hadShoulder = $state(false);
+	$effect(() => { if (form?.shoulder !== '' && form?.shoulder != null) hadShoulder = true; });
+	const showShoulder = $derived(asksShoulder(coachV) || hadShoulder);
 	async function cancelEdit(force = false) {
 		if (dirty && !force) { askCancel = true; return; }
 		askCancel = false;
@@ -798,13 +806,13 @@
 	}
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
-	import Check from '@lucide/svelte/icons/check';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import ShoulderField from '$lib/ShoulderField.svelte';
+	import EffortField from '$lib/EffortField.svelte';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Activity from '@lucide/svelte/icons/activity';
@@ -817,7 +825,7 @@
 
 {#snippet routineSub()}
 	<!-- „Ändern“ (Name „Routine ändern“, enthält den sichtbaren Text, WCAG 2.5.3) im Untertitel statt als eingerückter Link (Einfach 3.3) -->
-	<p class="tl-page-sub sub routinesub">{form.tplName}{' · '}<button class="tl-textbtn subbtn" aria-label="Ändern: Routine" onclick={() => otherRoutine()}>Ändern</button></p>
+	<p class="tl-page-sub sub routinesub">{routineLabel(form.tplName)}{' · '}<button class="tl-textbtn subbtn" aria-label="Ändern: Routine" onclick={() => otherRoutine()}>Ändern</button></p>
 {/snippet}
 
 <main onfocusout={leave}>
@@ -848,7 +856,7 @@
 			<label>Routine
 				<select bind:value={pick.routineId} onchange={() => { pick.kind = picked?.kind === 'ausdauer' ? 'ausdauer' : pick.kind; pickDefaults(); }}>
 					<option value="">Ohne Routine</option>
-					{#each routineList as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+					{#each routineList as r (r.id)}<option value={r.id}>{routineLabel(r.name)}</option>{/each}
 				</select>
 			</label>
 			{/if}
@@ -886,7 +894,7 @@
 			<dl class="rvlist">
 				<div><dt>Datum und Startzeit</dt><dd>{whenText(form.started)}</dd></div>
 				<div><dt>Dauer</dt><dd>{form.duration_min === '' || form.duration_min == null ? 'keine Angabe' : `${form.duration_min}\u00a0min`}</dd></div>
-				<div class="rvshoulder"><dt>Schulter<InfoButton title="Schulter" controls="rv-why" bind:open={shoulderWhy} /></dt><dd>{form.shoulder === '' || form.shoulder == null ? 'nicht angegeben' : `${form.shoulder} von 10`}</dd></div>
+				{#if showShoulder}<div class="rvshoulder"><dt>Schulter<InfoButton title="Schulter" controls="rv-why" bind:open={shoulderWhy} /></dt><dd>{form.shoulder === '' || form.shoulder == null ? 'nicht angegeben' : `${form.shoulder} von 10`}</dd></div>{/if}
 				<div><dt>Anstrengung</dt><dd>{form.rpe ? `${form.rpe}/10 · ${rpeLabel(form.rpe)}` : 'keine Angabe'}</dd></div>
 				{#if String(form.note || '').trim()}<div class="rvnote"><dt>Notiz</dt><dd>{form.note}</dd></div>{/if}
 			</dl>
@@ -952,17 +960,9 @@
 				<input inputmode="numeric" bind:value={form.duration_min} aria-invalid={!!show('duration_min')} />
 				{#if show('duration_min')}<small class="err">{errors.duration_min}</small>{/if}
 			</label>
-			<ShoulderField bind:value={form.shoulder} />
-			<div class="field">
-				<!-- wie im Abschluss: Frage oben, Raster, darunter die Skala bzw. der gewählte Wert (Korrektur B2, B27; UX-Prüfung V5) -->
-				<span class="rq" id="rpe-q">Anstrengung</span>
-				<div class="rpegrid" role="radiogroup" use:radioGroup aria-labelledby="rpe-q">
-					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as v (v)}
-						<button role="radio" aria-checked={form.rpe === v} aria-label="{v} – {rpeLabel(v)}" onclick={() => (form.rpe = form.rpe === v ? 0 : v)}>{#if form.rpe === v}<Check class="rck" aria-hidden="true" />{/if}{v}</button>
-					{/each}
-				</div>
-				<p class="rv">{#if form.rpe}Anstrengung <b>{`${form.rpe}/10 · ${rpeLabel(form.rpe)}`}</b>{:else}1 = sehr, sehr leicht · 10 = maximal{/if}</p>
-			</div>
+			{#if showShoulder}<ShoulderField bind:value={form.shoulder} />{/if}
+			<!-- wie im Abschluss: Regler mit Zahl und Ankerwort (19. 12. 2026; vorher Raster, Korrektur B2, B27) -->
+			<EffortField bind:value={form.rpe} class="field" />
 			<label>Notiz <textarea rows="2" maxlength="1000" bind:value={form.note}></textarea></label>
 		</section>
 
@@ -1044,7 +1044,7 @@
 			{/each}
 			<button class="add addex" onclick={openPicker}><Plus aria-hidden="true" />Übung hinzufügen</button>
 			<!-- Volumen als Kontrollzeile am Ende der Sätze, ohne Werte nicht (Einfach 3.3) -->
-			{#if volumeOf(form) > 0}<p class="vol">Volumen: {volumeOf(form).toLocaleString('de-AT')} kg</p>{/if}
+			{#if volumeOf(form) > 0}<p class="vol">Volumen: {volumeOf(form).toLocaleString('de-AT')}&nbsp;kg</p>{/if}
 		{/if}
 
 		<SectionTitle icon={HeartPulse} title="Ausdauer" class="sec" />
@@ -1089,10 +1089,10 @@
 			<SectionTitle icon={Activity} title="Puls" class="sec" />
 			<section class="card hrinfo">
 				{#if hrInfo}
-					<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Ausdauer-Puls ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2} min · darüber {hrInfo.zones.above} min · darunter {hrInfo.zones.below} min</small>{/if}</p>
+					<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Ausdauer-Puls ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2}&nbsp;min · darüber {hrInfo.zones.above}&nbsp;min · darunter {hrInfo.zones.below}&nbsp;min</small>{/if}</p>
 					{#if hrInfo.source === 'health'}
 						<p class="mute src">Aus Apple Health übernommen{hrInfo.meta?.source ? ` (Quelle: ${hrInfo.meta.source})` : ''}, nicht änderbar.</p>
-						{#if hrInfo.meta}<p class="mute src">{importInfo(hrInfo.meta)}{hrInfo.meta.filled ? ' · Lücken bis 60 s mit dem letzten Wert gefüllt' : ''}</p>{/if}
+						{#if hrInfo.meta}<p class="mute src">{importInfo(hrInfo.meta)}{hrInfo.meta.filled ? ' · Lücken bis 60\u00a0s mit dem letzten Wert gefüllt' : ''}</p>{/if}
 						{#if !viewing}<button class="danger-out hrclear" disabled={hrBusy} onclick={() => (hrClear = true)}>Puls entfernen</button>{/if}
 					{:else}
 						<p class="mute src">Vom Pulsgurt aufgezeichnet, nicht änderbar.</p>
@@ -1132,7 +1132,7 @@
 				<Disclosure class="ecalc" summary="Wie wird gerechnet?">
 					<ul class="eparts">
 						{#each energy.parts as p, i (i)}
-							<li><span>{p.label}{#if p.assumed}{' (angenommen)'}{/if}{' · '}<span class="nobr">{fk(p.minutes)} min</span>{' · '}<span class="nobr">{String(p.met).replace('.', ',')} MET</span>{#if p.low !== p.high}{' '}<span class="nobr">({String(p.low).replace('.', ',')}–{String(p.high).replace('.', ',')})</span>{/if}</span><b>{fk(p.active)} kcal</b></li>
+							<li><span>{p.label}{#if p.assumed}{' (angenommen)'}{/if}{' · '}<span class="nobr">{fk(p.minutes)}&nbsp;min</span>{' · '}<span class="nobr">{String(p.met).replace('.', ',')} MET</span>{#if p.low !== p.high}{' '}<span class="nobr">({String(p.low).replace('.', ',')}–{String(p.high).replace('.', ',')})</span>{/if}</span><b>{fk(p.active)}&nbsp;kcal</b></li>
 						{/each}
 					</ul>
 					<p class="mute src">Aktiv = MET-Wert × Gewicht × Dauer minus Grundumsatz in dieser Zeit; mit Grundumsatz ≈ {fk(energy.gross)}&nbsp;kcal. MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
@@ -1227,16 +1227,9 @@
 	label input, label textarea { width: 100%; }
 	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.rq { font-weight: 600; }
-	.rv { color: var(--mute); font-size: var(--fs-base); margin: 0; }
-	.rv b { color: var(--ink); }
 	.takeline { display: grid; gap: 2px; justify-items: start; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--soft); }
 	.takeline p { margin: 0; font-size: var(--fs-md); }
 	.takebtns { display: flex; flex-wrap: wrap; column-gap: 16px; }
-	.rpegrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-	.rpegrid button { min-height: 44px; padding: 0; font: 700 var(--fs-2xl) var(--disp); gap: 2px; }
-	.rpegrid :global(.rck) { width: 14px; height: 14px; flex: none; }
-	.rpegrid button[aria-checked='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); box-shadow: inset 0 0 0 1px var(--primary); } /* N7 */
 	:global(.tl-section-head.sec) { margin: var(--section-gap) 0 var(--section-head-gap); }
 	.vol { margin: 10px 0 0; font-size: var(--fs-md); color: var(--mute); }
 	.exhead { display: flex; align-items: center; gap: 4px; }

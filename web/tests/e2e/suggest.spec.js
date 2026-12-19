@@ -36,7 +36,7 @@ async function openPreview(page, cards = 2) {
 	for (let i = 0; i < 6 && !(await plan.isVisible()); i++) {
 		await expect(page.locator('main.ob')).toHaveAttribute('data-step', /.+/);
 		if (await plan.isVisible()) break;
-		await bar(page).getByRole('button', { name: 'Überspringen' }).click();
+		await bar(page).getByRole('button', { name: 'Ohne Angaben weiter' }).click();
 	}
 	await expect(plan).toBeVisible();
 	return preview(page);
@@ -99,7 +99,7 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	await expect.poll(() => db.user.coach?.plan_applied).toBeUndefined();
 	expect(db.templates.slice(2).every((t) => t.archived)).toBe(true);
 	await page.goto('/plan');
-	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Krafttag 16:00 – Montag: \w+, zählt zum Soll/);
+	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Kraft 16:00 – Montag: \w+, zählt zum Soll/);
 });
 
 test('Plan vorschlagen: zusätzliche Kraft-Einheit Di wird Ruhetag; Zählen abwählen; zweiter Durchlauf mit eindeutigen Namen', async ({ page }) => {
@@ -107,7 +107,7 @@ test('Plan vorschlagen: zusätzliche Kraft-Einheit Di wird Ruhetag; Zählen abw�
 	const db = await mockApi(page, { preset: preset(plan) });
 	await login(page);
 	const s = await openPreview(page);
-	await expect(s.locator('[data-week-preview] li').nth(1)).toContainText('Ganzkörper · Krafttag → wird Ruhetag');
+	await expect(s.locator('[data-week-preview] li').nth(1)).toContainText('Ganzkörper · Kraft → wird Ruhetag');
 	await s.getByRole('switch', { name: /Ausdauer zählt zum Soll/ }).click();
 	await expect(s.locator('[data-week-preview] li').nth(2)).toContainText('(Bonus)');
 	await bar(page).getByRole('button', { name: 'Wochenplan ersetzen' }).click();

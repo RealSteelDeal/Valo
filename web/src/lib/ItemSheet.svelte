@@ -78,7 +78,7 @@
 						<Stepper value={v.it.rest} min={0} max={600} steps={[15]} unit="s" label="Pause" invalid={!!err('rest')} onchange={(x) => onset?.({ rest: x })} />
 						<div class="rchips" role="group" aria-label="Pause schnell wählen">
 							{#each RESTS as r (r)}
-								<Chip class="chip" pressed={Number(v.it.rest) === r} onclick={() => onset?.({ rest: String(r) })}>{r} s</Chip>
+								<Chip class="chip" pressed={Number(v.it.rest) === r} onclick={() => onset?.({ rest: String(r) })}>{r}&nbsp;s</Chip>
 							{/each}
 						</div>
 						{#if lastOfGroup}<small class="note">Pause nach dem ganzen Supersatz</small>{/if}

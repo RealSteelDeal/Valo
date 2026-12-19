@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines, cardMenu, showTab, skipBlock, blockSkippable } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, openBudget, presetRoutines, cardMenu, showTab, skipBlock, blockSkippable, setShoulder, shoulderSlider, openSummaryMore } from '../helpers/mock-api.js';
 import { routineFingerprint } from '../../src/lib/plantrace.js';
 
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
@@ -41,10 +41,10 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await page.getByLabel('Notiz zur Einheit').fill('Test-Notiz');
 	// Schulterwert: Skala in der Beschriftung, Info-Knopf mit Blase unter der Zeile (Verschlanken N10)
 	// L-E16: Knopfraster 0–10 als Radiogruppe statt Regler, leer bis zum ersten Tipp
-	const shoulder = page.getByRole('radiogroup', { name: 'Schulter (0 = keine, 10 = stark)' });
-	await expect(shoulder.getByRole('radio')).toHaveCount(11);
-	await expect(shoulder.locator('[aria-checked=true]')).toHaveCount(0);
-	await expect(page.locator('.shoulder')).toContainText('Noch nicht angegeben. Tipp auf eine Zahl.');
+	// Regler statt Raster (19. 12. 2026): leer bis zur Wahl
+	const shoulder = shoulderSlider(page);
+	await expect(shoulder).toHaveAttribute('aria-valuetext', 'Noch nicht angegeben');
+	await expect(page.locator('.shoulder')).toContainText('Noch offen. Zum Angeben antippen oder schieben.');
 	await expect(page.getByText('0 keine Beschwerden')).toHaveCount(0);
 	const info = page.locator('.shoulder').getByRole('button', { name: 'Warum: Schulter' });
 	await expect(info).toHaveAttribute('aria-expanded', 'false');
@@ -55,9 +55,9 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await page.keyboard.press('Escape'); // schließt die Blase, Fokus zurück auf den Knopf
 	await expect(page.locator('.shoulder .tl-bubble')).toHaveCount(0);
 	await expect(info).toBeFocused();
-	await shoulder.getByRole('radio', { name: '3', exact: true }).click();
+	await setShoulder(page, 3);
 	await expect(page.locator('.shoulder').getByRole('button', { name: 'Wert entfernen' })).toBeVisible();
-	await expect(page.locator('.shoulder [role=radio][aria-checked=true]')).toHaveText('3');
+	await expect(shoulder).toHaveAttribute('aria-valuetext', 'Schulter 3');
 	await saveSession(page);
 	await expect(page).toHaveURL(/\/$/);
 	await expect.poll(() => db.set_logs.length).toBe(2);
@@ -119,12 +119,14 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 	await page.evaluate((id) => localStorage.setItem('tl-stats', JSON.stringify({ at: 'x', user: 'u1', sessions: [{ id: 's0', kind: 'kraft', started: '2026-01-05 16:00:00.000Z', duration_min: 60, shoulder: 0 }], sets: [{ session: 's0', exercise: id, set_no: 1, kg: 60, reps: 15 }], cardio: [] })), bp);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await expect(page.locator('main.done h1')).toBeVisible();
-	const recs = page.locator('.recs').first();
+	const recs = page.locator('.recs-acc'); // „Ein Blick“: Akkordeon, bei einem Bestwert offen
+	await expect(recs).toHaveAttribute('open', '');
 	await expect(recs).toContainText('Neuer Bestwert');
 	await expect(recs).toContainText('Beinpresse');
 	// Vorher/Nachher mit Datum des bisherigen Bestwerts (Erfolge D2, Animationen M2)
 	await expect(recs.locator('li span')).toHaveText(/^62,5\u00a0kg\u00a0×\u00a015 – vorher 60\u00a0kg \(5\.1\.(?:2026)?\)$/);
 	await expect.poll(() => db.sessions.length).toBe(1);
+	await openSummaryMore(page);
 	await expect(page.getByText('Hochgeladen', { exact: true })).toBeVisible();
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
@@ -141,7 +143,7 @@ test('Spur: vom Zeitbudget weggelassene Blöcke stehen getrennt von eigenem Wegl
 	await sheet.getByRole('radio', { name: 'Eigene' }).click();
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
 	await expect(sheet.getByRole('status')).toContainText('Weggelassen: Aufwärmen (weglassbar)');
-	await sheet.getByRole('button', { name: /starten · ca\. 15 min$/ }).click();
+	await sheet.getByRole('button', { name: /starten · ca\. 15\smin$/ }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.budget.skip)).toEqual(['warm', 'prep']);
 
@@ -170,7 +172,7 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	// 60 min reichen ohne die Vorbereitung wegzulassen (realistische Schätzung ca. 75 min)
 	await sheet.getByRole('radio', { name: '60 min' }).click();
-	await sheet.getByRole('button', { name: /^Gekürzt starten · ca\. \d+ min$/ }).click();
+	await sheet.getByRole('button', { name: /^Gekürzt starten · ca\. \d+\smin$/ }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	// rv = inhaltlicher Stand der Routine (Blöcke vor dem Kürzen), nicht templates.updated
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.rv)).toBe(routineFingerprint(gk));
