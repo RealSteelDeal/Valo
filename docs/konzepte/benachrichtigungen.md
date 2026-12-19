@@ -1,11 +1,17 @@
 # Benachrichtigungen: Ton und Texte
 
-**Stand 18. 12. 2026**, gilt laufend. Entschieden am 11. 12. 2026 (Nutzer: „kann alles so bleiben und auch mit Lob je nach Stand“). Anlass: Die Erinnerung „Heute: <Routine> – Noch keine Einheit erfasst. Tippen, um zu starten.“ wirkte generisch und wenig motivierend. Seit 16. 12. 2026 gibt es die Erinnerung ans Wiegen (L-W04), seit 18. 12. 2026 folgen die Texte den Regeln des Wording-Konzepts ([`wording.md`](wording.md), Paket WK4: keine Sinnsprüche, keine Gesundheitsversprechen, kein Englisch, Timer-Text passt auch zum Dehnen).
+**Stand 19. 12. 2026**, gilt laufend. Entschieden am 11. 12. 2026 (Nutzer: „kann alles so bleiben und auch mit Lob je nach Stand“). Anlass: Die Erinnerung „Heute: <Routine> – Noch keine Einheit erfasst. Tippen, um zu starten.“ wirkte generisch und wenig motivierend. Seit 16. 12. 2026 gibt es die Erinnerung ans Wiegen (L-W04), seit 18. 12. 2026 folgen die Texte den Regeln des Wording-Konzepts ([`wording.md`](wording.md), Paket WK4: keine Sinnsprüche, keine Gesundheitsversprechen, kein Englisch, Timer-Text passt auch zum Dehnen).
 
 ## Leitlinien
 
 - **Titel zieht, Text hilft.** Der Titel trägt Emoji und Routinenname, der Text sagt, was ein Tipp bewirkt.
-- **Ein Emoji je Mitteilung**, am Anfang des Titels; der Text bleibt ohne (Test `notifyText.test.js`).
+- **Ein Emoji je Mitteilung**, am Anfang des Titels; der Text bleibt ohne (Test `notifyText.test.js`). Seit 19. 12. 2026 (Lukas, Prüfung der Mitteilungen) ist das Emoji **fest je Art**, damit man am Zeichen erkennt, worum es geht; die Worte wechseln weiter. Kein Emoji gehört zwei Arten (Test):
+
+  | 🏋️ Kraft | 🏃 Ausdauer | ✨ Bonus | 🗓️ Umplanen | ⚖️ Wiegen | 📊 Wochenrückblick | ⏱️ Pause vorbei | ⏳ Countdown | ✅ Timer fertig | ☁️ Hochladen | 👋 Test |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+- **Name vorn, wo es geht.** Ein langer Routinenname am Ende des Titels wird auf dem Sperrbildschirm abgeschnitten („Ganzkör…“); deshalb „🏋️ {name} wartet“ statt „Heute wird’s stark: {name}“.
+- **„from Valo“** unter dem Titel schreibt iOS/iPadOS selbst unter jede Mitteilung einer Web-App vom Home-Bildschirm ; die App kann die Zeile nicht abschalten (laut Hilfe des PWA-Anbieters Progressier, von Apple nicht dokumentiert). In der iPhone-App (lokale Mitteilungen) gibt es sie nicht.
 - **Locker, ohne Druck.** Kein schlechtes Gewissen, keine Serien-Drohung. Ausdauer bleibt „locker im Sprechtempo“. Tonlage T1 (Trainer) mit eigener Form; höchstens ein Ausrufezeichen je Mitteilung (`wording.md`).
 - **Keine Gesundheitswerte.** Puls (live und Ø), Schulterwert, Körperwerte und Trainingsprofil stehen nie in einer Mitteilung (Ausnahme: der Schulter-Ø im Wochenrückblick bei Bestandskonten, siehe unten); Tests `push_test.go`, `localNotify.test.js`.
 - **In der Einheit kurz.** Pause und Timer liest man in einer Sekunde; bei der Pause wechselt nur der Titel.
@@ -24,9 +30,11 @@
 | Erinnerung ans Wiegen | gewählte Wochentage und Uhrzeit, nur mit Schalter (`users.weigh_remind`); die iPhone-App lässt Tage mit Eintrag aus, der Server liest die Körperdaten nicht | 1 | Server und App |
 | Pause vorbei | Ende der Satzpause | 4 Titel | Gerät |
 | Timer abgelaufen | Ende eines Timers | 2 | Gerät |
-| Countdown-Hinweis (gehört zu „Timer abgelaufen“, keine eigene Art) | an den Marken des Ausdauer-Timers ab 5 min Sollzeit (Viertel, Hälfte, … , seit 18. 12. 2026), je Marke `schedulePush('timer', '<timerRef>|h<s>', …)` aus der Einheit | Vorrat „Countdown“ in `voice.js`, ohne Werte und ohne Puls (`plainTitle`/`plainSub`, mit normalen Leerzeichen über `spoken`) | Gerät |
+| Countdown-Hinweis (eigenes Zeichen ⏳, am Server Art und Kennung `timer` wie „Timer abgelaufen“) | am Ausdauer-Timer ab 5 min Sollzeit nur noch bei Halbzeit (ab 10 min Sollzeit, damit sie mindestens 2 min vor „noch 3“ kommt) und 3 min Rest (`COUNTDOWN_PUSH`, `countdownPushes`, Lukas 19. 12. 2026; vorher jede Marke, bei 20 min also 5 Mitteilungen in 10 min), je Marke `schedulePush('timer', '<timerRef>|h<s>', …)` aus der Einheit; Karte und Sprachansage in der App behalten alle Marken | Titel „⏳ 🔟 Minuten übrig“, Zahl gleich nach der Sanduhr, bis 10 als Zahlen-Emoji, darüber Ziffern („⏳ 30 Minuten übrig“; `countdownMessage`; einzige Mitteilung mit zwei Emojis im Titel, Lukas 19. 12. 2026), darunter der Satz aus dem Vorrat „Countdown“ in `voice.js` ohne die Zahl, ohne Werte und ohne Puls | Gerät |
 | Einheit noch nicht hochgeladen | 12 h nach dem Start | 1 | Gerät |
 | Testmitteilung | Einstellungen | 1 | Server bzw. App |
+
+Server-Mitteilungen tragen als Kennung (`tag`) ihre Art; Umplanen und Wiegen laufen am Server als Art „reminder“, bekommen aber die Kennung `catchup` bzw. `weigh` (`jobTag` in `jobs.go`, seit 19. 12. 2026), damit sie die Trainingserinnerung nicht ersetzen.
 
 Der Wortlaut steht einmal in `backend/push/testdata/messages.json`; `backend/push/texts.go` und `web/src/lib/notifyText.js` tragen dieselben Tabellen und werden von `texts_test.go` bzw. `notifyText.test.js` dagegen geprüft.
 
@@ -34,9 +42,9 @@ Der Wortlaut steht einmal in `backend/push/testdata/messages.json`; `backend/pus
 
 Die Zahlen („Kraft 2/3 · Ausdauer 45/90 min“, bei Bestandskonten „· Schulter Ø …“) bleiben; dazu kommt ein Satz:
 
-- alle gesetzten Ziele erreicht: „🎯 Volle Woche! KW n“
-- eines von zwei Zielen: „📈 Starke Woche, KW n“
-- keines: „👊 Dran geblieben, KW n“
+- alle gesetzten Ziele erreicht: „📊 Volle Woche! KW n“
+- eines von zwei Zielen: „📊 Starke Woche, KW n“
+- keines: „📊 Dran geblieben, KW n“
 - kein Ziel gesetzt: „📊 Deine Woche, KW n“ (neutral)
 
 Ausdauer gilt als erreicht, wenn die gerundete, angezeigte Minutenzahl das Soll erreicht. **Prinzip 12:** Bei Bestandskonten mit Schulter Ø ab 4 immer die neutrale Fassung. Konten ab dem Stichtag (ohne Schulterwert im Text, Freunde-Paket 5.5) bleiben ohne diese Regel, damit kein Wort ihrer Mitteilung an einer Gesundheitsangabe hängt (G).

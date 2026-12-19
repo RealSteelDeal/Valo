@@ -85,6 +85,8 @@ self.addEventListener('push', (e) => {
 		self.registration.showNotification(n.title || 'Valo', {
 			body: n.body || '',
 			tag: n.tag,
+			// gleiche Kennung ersetzt die ältere; ohne renotify käme die neue (z. B. Timer fertig nach „noch 3“) lautlos
+			renotify: !!n.tag,
 			lang: 'de-AT',
 			icon: '/icon-192.png',
 			badge: '/badge-96.png',

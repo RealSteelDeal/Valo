@@ -16,37 +16,37 @@ type text struct{ Title, Body string }
 
 var (
 	kraftTexts = []text{
-		{"💪 {name} steht an", "Die Hanteln warten schon. Tippen und los."},
-		{"🔥 Zeit für {name}", "Eine Stunde nur für dich. Tippen, um zu starten."},
+		{"🏋️ {name} steht an", "Die Hanteln warten schon. Tippen und los."},
+		{"🏋️ Zeit für {name}", "Eine Stunde nur für dich. Tippen, um zu starten."},
 		{"🏋️ {name} ruft", "Alles vorbereitet, du musst nur anfangen. Tippen, um zu starten."},
-		{"⚡ Heute wird’s stark: {name}", "Einmal anfangen, dein Plan führt dich durch."},
-		{"😎 {name}? Läuft bei dir.", "Der Plan steht, du musst nur noch auftauchen."},
-		{"🚀 Bereit für {name}?", "Heute legst du wieder einen Stein auf dein Fundament. Tippen und los."},
+		{"🏋️ {name} wartet", "Einmal anfangen, dein Plan führt dich durch."},
+		{"🏋️ {name}? Läuft bei dir.", "Der Plan steht, du musst nur noch auftauchen."},
+		{"🏋️ Bereit für {name}?", "Heute legst du wieder einen Stein auf dein Fundament. Tippen und los."},
 	}
 	ausdauerTexts = []text{
-		{"🚴 {name} steht an", "Locker im Sprechtempo, Kopf frei kriegen. Tippen und los."},
-		{"❤️ Herz-Zeit: {name}", "Gemütlich reicht völlig. Hauptsache, du bewegst dich."},
-		{"🎧 Kopfhörer rein, {name} los", "Sprechtempo, kein Stress. Tippen, um zu starten."},
-		{"🌤️ Runde drehen? {name}", "Locker bleiben, im Sprechtempo. Tippen, um zu starten."},
+		{"🏃 {name} steht an", "Locker im Sprechtempo, Kopf frei kriegen. Tippen und los."},
+		{"🏃 Herz-Zeit: {name}", "Gemütlich reicht völlig. Hauptsache, du bewegst dich."},
+		{"🏃 Kopfhörer rein, {name} los", "Sprechtempo, kein Stress. Tippen, um zu starten."},
+		{"🏃 Runde drehen? {name}", "Locker bleiben, im Sprechtempo. Tippen, um zu starten."},
 	}
 	bonusTexts = []text{
 		{"✨ Bonus heute: {name}", "Kein Muss, aber ein Plus. Locker im Sprechtempo."},
-		{"🎁 Extra-Runde gefällig?", "{name} zählt heute als Bonus. Nur wenn du Lust hast."},
+		{"✨ Extra-Runde gefällig?", "{name} zählt heute als Bonus. Nur wenn du Lust hast."},
 	}
 	catchUpTexts = []text{
-		{"🔁 {name} nachholen?", "{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen."},
-		{"🧩 Plan B für {name}", "{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen."},
+		{"🗓️ {name} nachholen?", "{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen."},
+		{"🗓️ Plan B für {name}", "{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen."},
 		{"🗓️ Neuer Termin für {name}?", "Kein Problem. Wie wär’s {when}? Tippen zum Umplanen."},
 	}
 	weeklyEmptyTexts = []text{
-		{"🌱 Neue Woche, neuer Anlauf", "Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit."},
-		{"🔄 Frischer Start", "KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir."},
+		{"📊 Neue Woche, neuer Anlauf", "Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit."},
+		{"📊 Frischer Start", "KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir."},
 	}
 	// Wochenrückblick mit Einheiten, je Stand: alle gesetzten Ziele erreicht, eines von zweien, keines, neutral
 	// (kein Ziel gesetzt bzw. bei Bestandskonten Schulter Ø ab 4: kein Lob, Prinzip 12).
-	weeklyAll     = text{"🎯 Volle Woche! KW {kw}", "Alles abgeliefert: {z}."}
-	weeklySome    = text{"📈 Starke Woche, KW {kw}", "{z}. Da geht nächste Woche noch was."}
-	weeklyNone    = text{"👊 Dran geblieben, KW {kw}", "{z}. Jede Einheit zählt."}
+	weeklyAll     = text{"📊 Volle Woche! KW {kw}", "Alles abgeliefert: {z}."}
+	weeklySome    = text{"📊 Starke Woche, KW {kw}", "{z}. Da geht nächste Woche noch was."}
+	weeklyNone    = text{"📊 Dran geblieben, KW {kw}", "{z}. Jede Einheit zählt."}
 	weeklyNeutral = text{"📊 Deine Woche, KW {kw}", "{z}. Schau dir die Details an."}
 	testText      = text{"👋 Valo meldet sich", "Läuft! So klingt es, wenn deine Einheit ruft."}
 	// Erinnerung ans Wiegen (L-W04): ohne Zahl, ohne Ziel, ohne Namen eines Werts.

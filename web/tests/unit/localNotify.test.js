@@ -89,9 +89,9 @@ test('Plan: Wochenrückblick am Sonntag 19:00, Schalter werden beachtet', () => 
 
 test('Texte wie im Go-Backend', () => {
 	const mon = new Date(2026, 10, 30, 16); // Montag 30. 11. 2026: Kraft-Variante 3, Ausdauer 3, Bonus 1 (wie push_test.go)
-	assert.equal(reminderMessage('kraft', '', false, mon).title, '⚡ Heute wird’s stark: Kraft');
-	assert.equal(reminderMessage('ausdauer', '', false, mon).title, '🌤️ Runde drehen? Ausdauer');
-	assert.deepEqual(reminderMessage('kraft', 'Kraft A', false, mon), { title: '⚡ Heute wird’s stark: Kraft A', body: 'Einmal anfangen, dein Plan führt dich durch.', url: '/' });
+	assert.equal(reminderMessage('kraft', '', false, mon).title, '🏋️ Kraft wartet');
+	assert.equal(reminderMessage('ausdauer', '', false, mon).title, '🏃 Runde drehen? Ausdauer');
+	assert.deepEqual(reminderMessage('kraft', 'Kraft A', false, mon), { title: '🏋️ Kraft A wartet', body: 'Einmal anfangen, dein Plan führt dich durch.', url: '/' });
 	assert.equal(reminderMessage('ausdauer', 'Rad lang', true, mon).body, 'Rad lang zählt heute als Bonus. Nur wenn du Lust hast.');
 	// Ausdauertag, der zum Soll zählt: ohne Bonus-Fassung, wie ReminderMessage in texts.go (A30)
 	assert.doesNotMatch(reminderMessage('ausdauer', '', false, mon).body, /Bonus/);
@@ -101,7 +101,7 @@ test('Texte wie im Go-Backend', () => {
 	assert.match(plan(true), /Bonus/);
 	assert.equal(plan(false), 'Gemütlich reicht völlig. Hauptsache, du bewegst dich.');
 	const w = { week: 49, sessions: 2, kraft: 1, kraftSoll: 3, zone2: 40.4, warm: 0, soll: 50, shoulder: 2 };
-	assert.deepEqual(weeklyMessage(w), { title: '👊 Dran geblieben, KW 49', body: 'Kraft 1/3 · Ausdauer 40/50 min · Schulter Ø 2. Jede Einheit zählt.', url: '/auswertung' });
+	assert.deepEqual(weeklyMessage(w), { title: '📊 Dran geblieben, KW 49', body: 'Kraft 1/3 · Ausdauer 40/50 min · Schulter Ø 2. Jede Einheit zählt.', url: '/auswertung' });
 	assert.equal(weeklyMessage({ ...w, kraftSoll: 0, soll: 0 }).body, 'Kraft 1 · Ausdauer 40 min · Schulter Ø 2. Schau dir die Details an.');
 	assert.equal(weeklyMessage({ week: 49, sessions: 0 }).body, 'KW 49 blieb ohne Einheit. Die nächste gehört wieder dir.');
 	assert.equal(weeklyMessage({ week: 49, sessions: 0 }).url, '/auswertung');
@@ -121,11 +121,11 @@ test('Erinnerung trägt den Namen der Routine aus dem Wochenplan', () => {
 	] };
 	const list = planNotifications({ notify, sessionDays: new Set(), routines, now: new Date(2026, 11, 6, 9) });
 	assert.deepEqual(list.slice(0, 3).map((n) => [n.ref, n.title]), [
-		['reminder|2026-12-07|16:00', '😎 Kraft B? Läuft bei dir.'],
+		['reminder|2026-12-07|16:00', '🏋️ Kraft B? Läuft bei dir.'],
 		['reminder|2026-12-09|08:00', '✨ Bonus heute: Rad lang'], // archiviert → erste aktive Ausdauer-Routine
 		['reminder|2026-12-11|16:00', '🏋️ Kraft A ruft'] // ohne routine → erste Kraft-Routine
 	]);
-	assert.equal(planNotifications({ notify, sessionDays: new Set(), now: new Date(2026, 11, 6, 9) })[0].title, '😎 Kraft? Läuft bei dir.');
+	assert.equal(planNotifications({ notify, sessionDays: new Set(), now: new Date(2026, 11, 6, 9) })[0].title, '🏋️ Kraft? Läuft bei dir.');
 });
 
 test('Woche: Soll aus goal_log, Kraft-Soll im Rückblick, Ausdauer aus allen Cardio-Teilen', () => {

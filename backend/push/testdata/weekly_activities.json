@@ -33,7 +33,7 @@
 				{ "day": 2, "kind": "ausdauer", "shoulder": 1, "zone2": 45, "warm": 10 }
 			],
 			"activities": [],
-			"title": "📈 Starke Woche, KW 48",
+			"title": "📊 Starke Woche, KW 48",
 			"body": "Kraft 1/2 · Ausdauer 85/40 min · Schulter Ø 1,5. Da geht nächste Woche noch was."
 		},
 		{
@@ -49,7 +49,7 @@
 				{ "day": 5, "type": "sonstiges", "intensity": "mittel", "minutes": 20 },
 				{ "day": 6, "type": "sonstiges", "intensity": "leicht", "minutes": 15 }
 			],
-			"title": "📈 Starke Woche, KW 48",
+			"title": "📊 Starke Woche, KW 48",
 			"body": "Kraft 1/2 · Ausdauer 150/40 min · Schulter Ø 1,5. Da geht nächste Woche noch was."
 		},
 		{
@@ -62,7 +62,7 @@
 				{ "day": -1, "type": "laufen", "intensity": "mittel", "minutes": 30 },
 				{ "day": 4, "type": "wandern", "intensity": "anstrengend", "minutes": 120 }
 			],
-			"title": "📈 Starke Woche, KW 48",
+			"title": "📊 Starke Woche, KW 48",
 			"body": "Kraft 1/3 · Ausdauer 268/50 min · Schulter Ø 0. Da geht nächste Woche noch was."
 		},
 		{
@@ -72,7 +72,7 @@
 			"activities": [
 				{ "day": 2, "type": "schwimmen", "intensity": "anstrengend", "minutes": 40 }
 			],
-			"title": "🌱 Neue Woche, neuer Anlauf",
+			"title": "📊 Neue Woche, neuer Anlauf",
 			"body": "Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit."
 		}
 	]
