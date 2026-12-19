@@ -25,7 +25,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 	assert.doesNotMatch(chart, /Aufwärmen/);
 	assert.match(chart, /<i class="sw z2"><\/i>Ausdauer</);
 	assert.match(chart, /Ausdauer: \$\{k\.zone2\} von \$\{k\.soll\}\\u00a0min/);
-	assert.match(chart, /davon sonstige Aktivitäten:&nbsp;\{k\.outside\}/);
+	assert.match(chart, /davon sonstige Aktivitäten: \{k\.outside\}&nbsp;min/);
 	const auswertung = read('src/routes/verlauf/+page.svelte');
 	assert.match(auswertung, /<th>KW<\/th><th>Kraft<\/th><th>Ausdauer<\/th><th>Last<\/th>/);
 	assert.match(auswertung, /label: 'Kraft', value/);
@@ -119,6 +119,24 @@ const sourceFiles = async () => {
 		.map((d) => `${d.parentPath ?? d.path}/${d.name}`);
 };
 const withoutComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+
+// Gegenprüfung 19. 12. 2026: zwischen Zahl und Einheit ein geschütztes Leerzeichen, auch in Mitteilungen; das CSV
+// behält normale Leerzeichen (Tabellenprogramme), Stepper-Attribute wie `min={1}` sind keine Einheit.
+const UNIT_SPACE = /\} (min|kg|km|kcal|cm|Wdh)\b(?![=\-])/g;
+const UNIT_SPACE_ALLOW = {
+	// Datei (relativ zu src/) → Grund
+	'lib/csv.js': 'CSV-Export, normale Leerzeichen für Tabellenprogramme'
+};
+test('Zahl und Einheit: `${…} min`, `{…} kg` usw. nie mit normalem Leerzeichen (Gegenprüfung 19. 12. 2026)', async () => {
+	const bad = [];
+	for (const f of await sourceFiles()) {
+		const rel = f.slice(f.indexOf('/src/') + 5);
+		if (UNIT_SPACE_ALLOW[rel]) continue;
+		const src = withoutComments(readFileSync(f, 'utf8'));
+		for (const m of src.matchAll(UNIT_SPACE)) bad.push(`${rel}: …${src.slice(Math.max(0, m.index - 30), m.index + 6)}`);
+	}
+	assert.deepEqual(bad, []);
+});
 
 test('Wortliste: „Mitteilungen“, „Wochenplan“, „Datum und Startzeit“, Schulter „0 = keine, 10 = stark“ (B21)', async () => {
 	for (const f of await sourceFiles()) {

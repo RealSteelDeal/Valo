@@ -167,7 +167,7 @@ test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Dr
 	assert.match(page, /grid-template-areas: 'thumb name more'; \}/);
 	// Zone 2 im Abschluss ganzzahlig
 	assert.match(page, /const z2 = Math\.round\(sections\.filter/);
-	assert.match(page, /z2 > 0 \? \[`Ausdauer \$\{z2\} min`\]/);
+	assert.match(page, /z2 > 0 \? \[`Ausdauer \$\{z2\}\\u00a0min`\]/);
 });
 
 test('Kompakte Reserve-Frage: „Was heißt das?“ als Info-Knopf mit Blase, Erklärung mit [13] bleibt', () => {
@@ -185,8 +185,8 @@ test('Timer-Karte: Gerät als Titel mit „Gerät ändern“, Dauer erst nach Ti
 	assert.match(page, /const cardTitle = \(it\) => \(devOf\(it\) \? activityLabel\(devOf\(it\)\)/);
 	assert.match(page, /<button class="tl-textbtn devchange"[^\n]*>\{outdoorItem\(solo\) \? 'Aktivität ändern' : 'Gerät ändern'\}<\/button>/);
 	assert.ok(page.indexOf('<ActivityThumb key={soloDev}') < page.indexOf('<h2 id="step-title"'), 'Bild links vom Titel');
-	assert.match(page, /<span class="tot">von \{mins\} min<\/span>/);
-	assert.match(page, /aria-label="Anpassen – Dauer \{sectionLabel\(it\.id\)\}, \{mins\} min"[^\n]*><span class="sr-only">Anpassen<\/span><\/button>/);
+	assert.match(page, /<span class="tot">von \{mins\}&nbsp;min<\/span>/);
+	assert.match(page, /aria-label="Anpassen – Dauer \{sectionLabel\(it\.id\)\}, \{mins\}&nbsp;min"[^\n]*><span class="sr-only">Anpassen<\/span><\/button>/);
 	assert.match(page, /\{#if durOpen\[it\.id\]\}\s*<div class="dur"/);
 	assert.doesNotMatch(page, />\+ Weiteres Gerät</);
 	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /<Plus aria-hidden="true" \/>Weiteres Gerät/);
@@ -199,12 +199,12 @@ test('Abschluss (N19): Kennzahlenzeile, Anstrengung vor Schulter, Teile und Noti
 	assert.match(fin, /Anstrengung <b>\{`\$\{s\.fin\.rpe\}\/10 · \$\{rpeLabel/);
 	assert.match(fin, /\.\.\.\(p\.device \|\| !\(partMinutes\(id\) > 0\) \? \[\] : \[\{ text: 'Gerät wählen', tone: 'info' \}\]\)/); // nicht gemacht: keine Aufforderung (UX-Prüfung E21)
 	// Überzeit: Rückfrage „20 statt 15 min?“ als Markierung, bis sie beantwortet ist
-	assert.match(fin, /oq && !s\.fin\.overOk\?\.\[id\] \? \[\{ text: `\$\{oq\.ran\} statt \$\{oq\.plan\} min\?`, tone: 'info' \}\]/);
+	assert.match(fin, /oq && !s\.fin\.overOk\?\.\[id\] \? \[\{ text: `\$\{oq\.ran\} statt \$\{oq\.plan\}\\u00a0min\?`, tone: 'info' \}\]/);
 	assert.match(fin, /variant="teaser" title="Notiz"/);
 	assert.match(fin, /<button class="secondary" onclick=\{resumeTraining\} aria-label="Zurück zur Einheit">Zurück<\/button>/);
 	assert.match(fin, /<button class="primary save"/);
 	assert.equal(fin.match(/class="primary/g).length, 1, 'genau eine Hauptaktion');
-	assert.match(page, /min < 1 \? '< 1 min'/);
+	assert.match(page, /min < 1 \? '< 1\\u00a0min'/);
 });
 
 // Korrektur A10: gleiche Zerlegung wie vorher mit Lookbehind, aber ohne – WebKit kennt `(?<=…)`/`(?<!…)` erst ab

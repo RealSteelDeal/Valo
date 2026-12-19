@@ -1045,7 +1045,7 @@
 			{/each}
 			<button class="add addex" onclick={openPicker}><Plus aria-hidden="true" />Übung hinzufügen</button>
 			<!-- Volumen als Kontrollzeile am Ende der Sätze, ohne Werte nicht (Einfach 3.3) -->
-			{#if volumeOf(form) > 0}<p class="vol">Volumen: {volumeOf(form).toLocaleString('de-AT')} kg</p>{/if}
+			{#if volumeOf(form) > 0}<p class="vol">Volumen: {volumeOf(form).toLocaleString('de-AT')}&nbsp;kg</p>{/if}
 		{/if}
 
 		<SectionTitle icon={HeartPulse} title="Ausdauer" class="sec" />
@@ -1090,7 +1090,7 @@
 			<SectionTitle icon={Activity} title="Puls" class="sec" />
 			<section class="card hrinfo">
 				{#if hrInfo}
-					<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Ausdauer-Puls ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2} min · darüber {hrInfo.zones.above} min · darunter {hrInfo.zones.below} min</small>{/if}</p>
+					<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Ausdauer-Puls ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2}&nbsp;min · darüber {hrInfo.zones.above}&nbsp;min · darunter {hrInfo.zones.below}&nbsp;min</small>{/if}</p>
 					{#if hrInfo.source === 'health'}
 						<p class="mute src">Aus Apple Health übernommen{hrInfo.meta?.source ? ` (Quelle: ${hrInfo.meta.source})` : ''}, nicht änderbar.</p>
 						{#if hrInfo.meta}<p class="mute src">{importInfo(hrInfo.meta)}{hrInfo.meta.filled ? ' · Lücken bis 60 s mit dem letzten Wert gefüllt' : ''}</p>{/if}
@@ -1133,7 +1133,7 @@
 				<Disclosure class="ecalc" summary="Wie wird gerechnet?">
 					<ul class="eparts">
 						{#each energy.parts as p, i (i)}
-							<li><span>{p.label}{#if p.assumed}{' (angenommen)'}{/if}{' · '}<span class="nobr">{fk(p.minutes)} min</span>{' · '}<span class="nobr">{String(p.met).replace('.', ',')} MET</span>{#if p.low !== p.high}{' '}<span class="nobr">({String(p.low).replace('.', ',')}–{String(p.high).replace('.', ',')})</span>{/if}</span><b>{fk(p.active)} kcal</b></li>
+							<li><span>{p.label}{#if p.assumed}{' (angenommen)'}{/if}{' · '}<span class="nobr">{fk(p.minutes)}&nbsp;min</span>{' · '}<span class="nobr">{String(p.met).replace('.', ',')} MET</span>{#if p.low !== p.high}{' '}<span class="nobr">({String(p.low).replace('.', ',')}–{String(p.high).replace('.', ',')})</span>{/if}</span><b>{fk(p.active)}&nbsp;kcal</b></li>
 						{/each}
 					</ul>
 					<p class="mute src">Aktiv = MET-Wert × Gewicht × Dauer minus Grundumsatz in dieser Zeit; mit Grundumsatz ≈ {fk(energy.gross)}&nbsp;kcal. MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>

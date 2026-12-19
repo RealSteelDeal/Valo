@@ -81,7 +81,7 @@ export const withPlanTime = (m, hm) => ({ ...m, body: `Heute um ${hm}. ${m.body}
 export function weeklyMessage(w) {
 	if (!w.sessions) return fill(pick(TEXTS.weeklyEmpty, w.week), '/auswertung', { kw: w.week });
 	const kraft = w.kraftSoll ? `Kraft ${w.kraft}/${w.kraftSoll}` : `Kraft ${w.kraft}`;
-	const zone2 = w.soll ? `Ausdauer ${fmtNum(w.zone2)}/${w.soll} min` : `Ausdauer ${fmtNum(w.zone2)} min`;
+	const zone2 = w.soll ? `Ausdauer ${fmtNum(w.zone2)}/${w.soll}\u00a0min` : `Ausdauer ${fmtNum(w.zone2)}\u00a0min`;
 	// Konten ab dem Stichtag ohne Schulterwert (Freunde-Paket 5.5, D22): weder im Text noch für die Wahl der Fassung.
 	const shoulder = w.noShoulder ? '' : ` · Schulter Ø ${fmtNum(w.shoulder, 1)}`;
 	const goals = (w.kraftSoll ? 1 : 0) + (w.soll ? 1 : 0);

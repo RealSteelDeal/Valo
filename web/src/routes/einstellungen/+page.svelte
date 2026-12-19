@@ -693,13 +693,13 @@
 				</div>
 				<p class="save" aria-live="polite"><OkText text={profFrom === 'body' ? profText(profState) : ''} ok={profState === 'gespeichert'} saved /></p>
 				{#if need}
-					<p class="need" role="status"><span>Grundumsatz <b>≈ {fmtK(need.bmr)} kcal</b></span>{' · '}<span>Alltag ohne Einheiten <b>{fmtK(need.low)}–{fmtK(need.high)} kcal</b></span></p>
+					<p class="need" role="status"><span>Grundumsatz <b>≈ {fmtK(need.bmr)}&nbsp;kcal</b></span>{' · '}<span>Alltag ohne Einheiten <b>{fmtK(need.low)}–{fmtK(need.high)}&nbsp;kcal</b></span></p>
 				{:else}
 					<p class="mute">Geschlecht, Geburtsjahr und Gewicht eintragen, dann rechnet die App Grundumsatz und die kcal deiner Einheiten.</p>
 				{/if}
 				<Disclosure summary="Wie wird gerechnet?">
 					<ul class="method">
-						<li><b>Grundumsatz</b> nach Schofield aus Geschlecht, Alter und Gewicht (FAO/WHO/UNU 2004, Tabelle 5.2), mit dem dort angegebenen Standardfehler{#if need}{' '}(± {need.see} kcal je Tag){/if}.</li>
+						<li><b>Grundumsatz</b> nach Schofield aus Geschlecht, Alter und Gewicht (FAO/WHO/UNU 2004, Tabelle 5.2), mit dem dort angegebenen Standardfehler{#if need}{' '}(± {need.see}&nbsp;kcal je Tag){/if}.</li>
 						<li><b>Alltag ohne Einheiten:</b> Grundumsatz × 1,40–1,53 – Untergrenze „sitzend/leicht aktiv“ (Tabelle 5.3) bis zum FAO-Beispiel Büroarbeit (Tabelle 5.1). An Tagen mit Einheit kommen die aktiven kcal der Einheit dazu.</li>
 						<li><b>Einheiten und Aktivitäten:</b> MET-Werte des 2024 Adult Compendium je Aktivität und Intensität (Watt, km/h, Steigung). Angezeigt werden <b>aktive</b> kcal: Brutto minus dein Grundumsatz in derselben Zeit. Ohne Intensitätsangabe wird ein Bereich gezeigt. Liegt dein Tempo oder deine Wattzahl zwischen zwei Einträgen, nimmt die App den niedrigeren; Steigung auf dem Laufband rechnet sie wie Bergaufgehen. Diese Zuordnung ist von der App festgelegt.</li>
 						<li><b>Körperfett</b> wird gespeichert, fließt aber noch nicht ein: Die dafür nötige Formel (fettfreie Masse) ist noch nicht am Original geprüft.</li>
@@ -742,7 +742,7 @@
 						<h4 class="tl-group-label">Pulsgurt</h4>
 						{#if measuring}
 							{#if measuring.since}
-								<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left} s · {measuring.bpm ?? '–'} /min</p>
+								<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left}&nbsp;s · {measuring.bpm ?? '–'} /min</p>
 							{:else}
 								<p class="mute">Die 2 Minuten beginnen mit dem ersten Messwert.</p>
 								<BeltStatus status={measuring.state} />
@@ -777,7 +777,7 @@
 							<p class="on"><span class="dot" aria-hidden="true"></span>Verbunden</p>
 							<p class="mute">Gespeicherte Einheiten kommen als Workout mit Dauer und geschätzten aktiven kcal in Health, mit Gurt auch mit Pulsverlauf. Spätere Änderungen oder Löschen hier erreichen Health nicht.</p>
 							{#if weightHint}
-								<p role="status">Health: <b>{String(weightHint.kg).replace('.', ',')} kg</b> vom {weightHint.date.toLocaleDateString('de-AT')} · Profil: {prof.weight_kg || '–'} kg</p>
+								<p role="status">Health: <b>{String(weightHint.kg).replace('.', ',')}&nbsp;kg</b> vom {weightHint.date.toLocaleDateString('de-AT')} · Profil: {prof.weight_kg || '–'}&nbsp;kg</p>
 								<button onclick={takeWeight}>Gewicht übernehmen</button>
 							{/if}
 							<button onclick={disconnectHealth}>Health trennen</button>
@@ -819,7 +819,7 @@
 				<div class="pchips" role="group" aria-labelledby="plates-avail">
 					{#each PLATE_CHOICES as p (p)}
 						{@const on = plateCfg.avail.includes(p)}
-						<Chip pressed={on} label="{fmtKg(p)} kg" aria-disabled={on && plateCfg.avail.length === 1 ? 'true' : undefined} onclick={() => togglePlate(p)}>{fmtKg(p)}</Chip>
+						<Chip pressed={on} label="{fmtKg(p)}&nbsp;kg" aria-disabled={on && plateCfg.avail.length === 1 ? 'true' : undefined} onclick={() => togglePlate(p)}>{fmtKg(p)}</Chip>
 					{/each}
 				</div>
 				{#if plateHint}<Message class="msg" text={plateHint} />{/if}

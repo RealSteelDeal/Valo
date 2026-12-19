@@ -103,7 +103,7 @@
 	const meta = (r) => {
 		const st = routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises);
 		const days = routineDays(plan, r, list);
-		return [r.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${st.minutes} min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
+		return [r.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${st.minutes}\u00a0min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
 	};
 	const offlineMsg = 'Geht nur mit Netz.';
 	let shareOpen = $state(false);
@@ -745,7 +745,7 @@
 					<input type="checkbox" role="switch" class="switch" bind:checked={wedCounts} />
 				</label>
 			{/if}
-			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2} min.</p>
+			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2}&nbsp;min.</p>
 			<button class="primary big" onclick={adoptAB}>Übernehmen</button>
 			<button class="abskip" onclick={() => (abFor = null)}>Nicht jetzt</button>
 		</div>

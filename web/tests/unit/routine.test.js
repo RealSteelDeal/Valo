@@ -259,7 +259,7 @@ test('Startpunkte (L-S09): Leer, Kopie der Kraft-Routine, Vorschlag A/B; der Res
 	];
 	const opts = starterOptions(templates, own);
 	assert.deepEqual(opts.filter((o) => !o.more).map((o) => o.label), ['Leer', 'Kopie von Kraft A', 'Vorschlag: Ganzkörper A/B (2 Routinen)']);
-	assert.deepEqual(opts.filter((o) => o.more).map((o) => o.label), ['Standard Kraft – Einstieg (2 Sätze, Ausdauer 38 min)', 'Standard Kraft – Aufbau (3 Sätze, Ausdauer 30 min)', 'Standard Ausdauer', 'Kopie von Ausdauer', 'Kopie von Kraft B']);
+	assert.deepEqual(opts.filter((o) => o.more).map((o) => o.label), ['Standard Kraft – Einstieg (2 Sätze, Ausdauer 38\u00a0min)', 'Standard Kraft – Aufbau (3 Sätze, Ausdauer 30\u00a0min)', 'Standard Ausdauer', 'Kopie von Ausdauer', 'Kopie von Kraft B']);
 	assert.equal(opts.find((o) => o.key === 'ab').hint, 'Zwei verschiedene Kraft-Einheiten, jeder Muskel 2× pro Woche');
 	assert.deepEqual(starterOptions(templates.filter((t) => t.key !== 'gk')).map((o) => o.key), ['empty', 'ab', 'ausdauer'], 'A/B kommt aus dem Planvorschlag, braucht keine Standardvorlage');
 	assert.deepEqual(starterRoutine('empty', templates, exercises), { kind: 'kraft', blocks: [] });

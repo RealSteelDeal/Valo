@@ -83,8 +83,8 @@ export function restDue(items, it, logged, isDone) {
 /** „45 s“, „90 s“, „2 min“, „2:30 min“ */
 export function pauseLabel(sec) {
 	sec = Math.max(0, Math.round(Number(sec) || 0));
-	if (sec < 120) return `${sec} s`;
-	return sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} min` : `${sec / 60} min`;
+	if (sec < 120) return `${sec}\u00a0s`;
+	return sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}\u00a0min` : `${sec / 60}\u00a0min`;
 }
 
 /** Bereichsname über dem Titel nur, wenn er nicht schon im Titel steht (Timer und Checklisten heißen wie ihr Block). */

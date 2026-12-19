@@ -567,7 +567,7 @@
 					</div>
 					<KpiRow items={weekKpis} class="wkpis" />
 					<!-- L-T26: WHO und Bonus als Info statt Satz unter den Kacheln -->
-					<p class="wmore"><span>{now.soll ? `Warum ${now.soll}\u00a0min?` : 'Warum Ausdauer?'}</span><InfoButton small title={now.soll ? `${now.soll} min` : 'Ausdauer'} controls="who-why" bind:open={whoOpen} /></p>
+					<p class="wmore"><span>{now.soll ? `Warum ${now.soll}\u00a0min?` : 'Warum Ausdauer?'}</span><InfoButton small title={now.soll ? `${now.soll}\u00a0min` : 'Ausdauer'} controls="who-why" bind:open={whoOpen} /></p>
 					{#if whoOpen}<p class="tl-bubble whob" id="who-why"><b class="tl-bubble-title">{now.soll ? `Warum ${now.soll}\u00a0min?` : 'Warum Ausdauer?'}</b>{whoNote(now.soll)}</p>{/if}
 				</section>
 
@@ -721,7 +721,7 @@
 						</div>
 						<Disclosure class="info" variant="info" summary="Wie wird das Soll berechnet?">
 							<p class="mute small">
-								Soll aus deinem Wochenplan: {now.kraftSoll}× Kraft und {now.soll} min Ausdauer pro Woche (Tage mit „Bonus“ zählen nicht).
+								Soll aus deinem Wochenplan: {now.kraftSoll}× Kraft und {now.soll}&nbsp;min Ausdauer pro Woche (Tage mit „Bonus“ zählen nicht).
 								{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
 								Zur Ausdauer zählen alle Cardio-Minuten deiner Einheiten (auch Aufwärmen und Cool-down) und sonstige Aktivitäten ab mittlerer Anstrengung (WHO; „Sonstiges“ ab „mittel“). Zügige Minuten im Ausdauer-Teil zählen doppelt: am Gerät mit eingetragenem Tempo, Watt, Schritten pro Minute oder Steigung über der Grenze, bei Aktivitäten „anstrengend“ (WHO: 75&nbsp;min zügig entsprechen 150&nbsp;min in mittlerem Tempo). Sie zählen auch zum Soll; der WHO-Richtwert ist 150 min pro Woche.
 							</p>

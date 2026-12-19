@@ -39,15 +39,15 @@ test('Rotation: fest je Datum, nie zwei Tage gleich, ein Wochentag sieht alle Va
 
 test('Wochenrückblick: Lob je nach Stand, neutral ohne Ziel und bei Bestandskonten ab Schulter Ø 4', () => {
 	const w = { week: 50, sessions: 3, kraft: 3, kraftSoll: 3, zone2: 90, soll: 90, shoulder: 1, noShoulder: true };
-	assert.deepEqual(weeklyMessage(w), { title: '🎯 Volle Woche! KW 50', body: 'Alles abgeliefert: Kraft 3/3 · Ausdauer 90/90 min.', url: '/auswertung' });
+	assert.deepEqual(weeklyMessage(w), { title: '🎯 Volle Woche! KW 50', body: 'Alles abgeliefert: Kraft 3/3 · Ausdauer 90/90\u00a0min.', url: '/auswertung' });
 	assert.equal(weeklyMessage({ ...w, zone2: 89.6 }).title, '🎯 Volle Woche! KW 50');
-	assert.equal(weeklyMessage({ ...w, zone2: 45 }).body, 'Kraft 3/3 · Ausdauer 45/90 min. Da geht nächste Woche noch was.');
+	assert.equal(weeklyMessage({ ...w, zone2: 45 }).body, 'Kraft 3/3 · Ausdauer 45/90\u00a0min. Da geht nächste Woche noch was.');
 	assert.equal(weeklyMessage({ ...w, kraft: 1, zone2: 30 }).title, '👊 Dran geblieben, KW 50');
-	assert.equal(weeklyMessage({ ...w, kraft: 2, kraftSoll: 2, zone2: 20, soll: 0 }).body, 'Alles abgeliefert: Kraft 2/2 · Ausdauer 20 min.');
+	assert.equal(weeklyMessage({ ...w, kraft: 2, kraftSoll: 2, zone2: 20, soll: 0 }).body, 'Alles abgeliefert: Kraft 2/2 · Ausdauer 20\u00a0min.');
 	assert.equal(weeklyMessage({ ...w, kraftSoll: 0, soll: 0 }).title, '📊 Deine Woche, KW 50');
 	// Prinzip 12 nur, wo der Schulterwert ohnehin im Text steht; neue Konten ohne jeden Bezug dazu
 	assert.equal(weeklyMessage({ ...w, shoulder: 4 }).title, '🎯 Volle Woche! KW 50');
-	assert.deepEqual(weeklyMessage({ ...w, shoulder: 4, noShoulder: false }), { title: '📊 Deine Woche, KW 50', body: 'Kraft 3/3 · Ausdauer 90/90 min · Schulter Ø 4. Schau dir die Details an.', url: '/auswertung' });
+	assert.deepEqual(weeklyMessage({ ...w, shoulder: 4, noShoulder: false }), { title: '📊 Deine Woche, KW 50', body: 'Kraft 3/3 · Ausdauer 90/90\u00a0min · Schulter Ø 4. Schau dir die Details an.', url: '/auswertung' });
 	assert.notEqual(weeklyMessage({ week: 50, sessions: 0 }).title, weeklyMessage({ week: 51, sessions: 0 }).title);
 });
 

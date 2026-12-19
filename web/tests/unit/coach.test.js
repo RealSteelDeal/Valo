@@ -94,7 +94,7 @@ test('Vorgabe Krafttage, Alter, Kurzfassung', () => {
 	assert.equal(ageOf({ birth_year: '' }), null);
 	assert.equal(ageOf({}), null);
 	assert.equal(coachSummary({}), 'Noch nicht ausgefüllt');
-	assert.equal(coachSummary({ v: 1, days: { kraft: 2 }, minutes: 60, prefs: { split: 'ganzkoerper' }, restrictions: [LEGACY_SHOULDER] }), '2× Kraft · 60 min · Ganzkörper · 1 Einschränkung');
+	assert.equal(coachSummary({ v: 1, days: { kraft: 2 }, minutes: 60, prefs: { split: 'ganzkoerper' }, restrictions: [LEGACY_SHOULDER] }), '2× Kraft · 60\u00a0min · Ganzkörper · 1 Einschränkung');
 	assert.equal(coachSummary({ v: 1, days: { kraft: 1 }, prefs: { split: 'egal' } }), '1× Kraft');
 	assert.equal(coachSummary({ v: 1, experience: 'lt6m' }), 'Ausgefüllt');
 	assert.equal(coachSummary({ v: 1, cleared: true, restrictions: [] }), 'Noch nicht ausgefüllt');
@@ -403,12 +403,12 @@ test('coachTeasers (N15): Antwort als Kurzfassung, leer = noch offen, Vorgaben g
 	});
 	const t = coachTeasers(form);
 	assert.equal(t.exp, 'Weniger als 6 Monate');
-	assert.equal(t.time, '2× Kraft · 1× Ausdauer · 60 min');
+	assert.equal(t.time, '2× Kraft · 1× Ausdauer · 60\u00a0min');
 	assert.equal(t.goal, 'Muskelaufbau · Gesundheit', 'nach Gewicht');
 	assert.equal(t.med, 'Gesundheitliche Gründe genannt', 'bei „Ja“ trägt die Markierung „Ärztlich klären“, der Teaser wiederholt sie nicht');
 	assert.equal(coachTeasers({ medical_clearance: 'nein' }).med, 'Nichts ärztlich zu klären');
 	assert.equal(coachTeasers({ medical_clearance: 'geklaert' }).med, 'Ärztlich geklärt');
-	assert.equal(t.day, 'Sitzend · 8 h Sitzen · Bewegung: etwas');
+	assert.equal(t.day, 'Sitzend · 8\u00a0h Sitzen · Bewegung: etwas');
 	assert.match(t.focus, /^Rücken/);
 	assert.equal(t.eq, 'Kleines Studio · 3 Geräte · 2 Übungen ausgeschlossen');
 	assert.equal(coachTeasers({ equipment: 'zuhause', gear: [] }).eq, 'Zuhause · ohne Gerät');

@@ -218,7 +218,7 @@ test('S4: Soll 3 → ein Kraft-Tag als Bonus (Soll bleibt ≥ 2), Ausdauer-Soll 
 	assert.equal(res.holdOffer, true);
 	assert.equal(run(entries, { plan, goalLog, profile: { birth_year: 1950 } }).holdOffer, false, 'ab 65 kein Halteplan, auch kein Knopf');
 	assert.deepEqual(s4.edits, [{ type: 'dayOptional', day: 3 + 1, routine: kraftR.id, from: false, to: true }]);
-	assert.ok(s4.data.lines.some((l) => l === 'Soll Ausdauer 90 → 60 min (Bonus-Tage zählen nicht zum Soll)'));
+	assert.ok(s4.data.lines.some((l) => l === 'Soll Ausdauer 90 → 60\u00a0min (Bonus-Tage zählen nicht zum Soll)'));
 	const next = applyPlanChanges(plan, [s4], own).plan;
 	assert.equal(goalFromPlan(next, own, { exercises }).kraft, 2);
 });
@@ -350,7 +350,7 @@ test('S7: Median über Ziel + 10 min → Aufwärmen, dann −1 Satz je Supersatz
 	const entries = [1, 2, 3].map((k) => ent(wk(k, 0), kraftR, { duration: 90 }));
 	const res = run(entries);
 	const s7 = rows(res, 'S7');
-	assert.equal(s7[0].title, 'Aufwärmen: 10 → 5 min');
+	assert.equal(s7[0].title, 'Aufwärmen: 10 → 5\u00a0min');
 	assert.ok(s7.every((x) => x.checked === false && !x.edits.some((e) => e.blockId === 'prep')));
 	assert.ok(s7.slice(1).every((x) => x.edits.every((e) => e.type === 'sets' && e.to === e.from - 1 && e.to >= MIN_SETS)));
 	const done = applyChanges(kraftR, s7, exercises);
@@ -413,10 +413,10 @@ test('S9: Zeitbudget in 3 von 4 Einheiten → Kürzungen wie cutPlan als Zeilen,
 	const res = run(entries.sort((a, b) => a.started.localeCompare(b.started)));
 	const s9 = rows(res, 'S9');
 	assert.ok(s9.length >= 3);
-	assert.equal(s9[0].title, 'Aufwärmen: 10 → 5 min');
+	assert.equal(s9[0].title, 'Aufwärmen: 10 → 5\u00a0min');
 	assert.ok(s9.every((x) => !x.edits.some((e) => e.blockId === 'prep')));
 	assert.deepEqual(rows(res, 'S7'), []);
-	assert.match(s9[0].reason, /3 von 4 Einheiten genutzt, meist 45 min/);
+	assert.match(s9[0].reason, /3 von 4 Einheiten genutzt, meist 45\u00a0min/);
 	const done = applyChanges(kraftR, s9, exercises);
 	assert.ok(done.ok);
 });

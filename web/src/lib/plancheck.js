@@ -403,14 +403,14 @@ function unitSets(volume, unit, byKey) {
 }
 
 function enduranceItems(cardio) {
-	const data = { lines: [`Ausdauer an Soll-Tagen: ${cardio.soll} min`, `Ausdauer an Bonus-Tagen: ${cardio.bonus} min`], ...cardio };
+	const data = { lines: [`Ausdauer an Soll-Tagen: ${cardio.soll}\u00a0min`, `Ausdauer an Bonus-Tagen: ${cardio.bonus}\u00a0min`], ...cardio };
 	if (cardio.bonusDays.length && cardio.soll < WHO_MIN) {
 		const names = cardio.bonusDays.map(dayName);
 		return [
 			item('endurance', {
 				key: 'endurance:bonus',
 				title: `${names.join(', ')} ${names.length === 1 ? 'zählt' : 'zählen'} als Bonus`,
-				text: `Im Plan stehen ${cardio.total} min Ausdauer, davon ${cardio.soll} min an Soll-Tagen. WHO: 150–300\u00a0min moderate Ausdauer pro Woche, wer viel sitzt, eher mehr. Fest eingeplant hilft die Ausdauer-Einheit, sie zu erreichen.`,
+				text: `Im Plan stehen ${cardio.total}\u00a0min Ausdauer, davon ${cardio.soll}\u00a0min an Soll-Tagen. WHO: 150–300\u00a0min moderate Ausdauer pro Woche, wer viel sitzt, eher mehr. Fest eingeplant hilft die Ausdauer-Einheit, sie zu erreichen.`,
 				data,
 				action: { kind: 'count_endurance', days: cardio.bonusDays, label: 'Zum Soll zählen' }
 			})
@@ -419,7 +419,7 @@ function enduranceItems(cardio) {
 	if (cardio.total < WHO_MIN) {
 		const it = item('endurance', {
 			key: 'endurance:total',
-			title: `Ausdauer im Plan: ${cardio.total} min pro Woche`,
+			title: `Ausdauer im Plan: ${cardio.total}\u00a0min pro Woche`,
 			text: 'WHO: 150–300\u00a0min moderate Ausdauer pro Woche, wer viel sitzt, eher mehr. Alltagsbewegung zählt mit.',
 			data
 		});

@@ -52,7 +52,7 @@ export function opOf(row) {
 export function goalLine(row) {
 	const g = row?.goal;
 	if (!g?.before || !g?.after) return '';
-	return `Soll: Kraft ${g.before.kraft} → ${g.after.kraft} · Ausdauer ${g.before.zone2} → ${g.after.zone2} min`;
+	return `Soll: Kraft ${g.before.kraft} → ${g.after.kraft} · Ausdauer ${g.before.zone2} → ${g.after.zone2}\u00a0min`;
 }
 
 /** Angehakte Änderungen zum Speichern: je Routine (Reihenfolge der Karten) und die Woche. */

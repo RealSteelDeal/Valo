@@ -117,9 +117,9 @@ func WeeklyMessage(w Week) Message {
 	if w.KraftSoll == 0 {
 		kraft = fmt.Sprintf("Kraft %d", w.Kraft)
 	}
-	aus := fmt.Sprintf("Ausdauer %s/%d min", fmtNum(w.Zone2, 0), w.Soll)
+	aus := fmt.Sprintf("Ausdauer %s/%d\u00a0min", fmtNum(w.Zone2, 0), w.Soll)
 	if w.Soll == 0 {
-		aus = fmt.Sprintf("Ausdauer %s min", fmtNum(w.Zone2, 0))
+		aus = fmt.Sprintf("Ausdauer %s\u00a0min", fmtNum(w.Zone2, 0))
 	}
 	z := kraft + " · " + aus
 	if !w.NoShoulder {

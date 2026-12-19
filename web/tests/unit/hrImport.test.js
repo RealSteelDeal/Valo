@@ -143,7 +143,7 @@ test('nearbyText: angekommen, aber nicht zugeordnet – Anzahl und Abstand, sons
 	const text = nearbyText([{ imp: one, info: { n: 1, every: 0 }, state: 'unmatched' }], s);
 	assert.match(text, /^Angekommen: 1 Wert – zu wenig oder außerhalb der Einheit/);
 	assert.match(text, /Offene Puls-Importe/);
-	assert.match(nearbyText([{ imp: imp({ id: 'm' }), info: { n: 60, every: 1 }, state: 'ambiguous' }], s), /60 Werte · Abstand 1 s – passt zu mehreren Einheiten/);
+	assert.match(nearbyText([{ imp: imp({ id: 'm' }), info: { n: 60, every: 1 }, state: 'ambiguous' }], s), /60 Werte · Abstand 1\u00a0s – passt zu mehreren Einheiten/);
 	const far = imp({ id: 'f', fromMs: T0 + 5 * 3600000 });
 	assert.equal(nearbyText([{ imp: far, info: { n: 60, every: 1 }, state: 'unmatched' }], s), '', 'außerhalb des Knopf-Zeitraums');
 	assert.equal(nearbyText([{ imp: one, info: { n: 1 }, state: 'unmatched', dropped: true }], s), '');
@@ -162,7 +162,7 @@ test('Kurzbefehl-Link: Name und Zeitraum Start − 10 min bis Ende + 30 min', ()
 	assert.match(json.from, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
 	assert.equal(shortcutUrl(null), 'shortcuts://run-shortcut?name=Valo%20Puls');
 	assert.equal(Date.parse(isoLocal(T0)), T0);
-	assert.equal(importInfo({ n: 3412, every: 1 }), `${(3412).toLocaleString('de-AT')} Werte · Abstand 1 s`);
+	assert.equal(importInfo({ n: 3412, every: 1 }), `${(3412).toLocaleString('de-AT')} Werte · Abstand 1\u00a0s`);
 	assert.equal(importInfo({ n: 1, every: 0 }), '1 Wert');
 });
 

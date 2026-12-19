@@ -1351,7 +1351,7 @@
 		const unit = loadUnit(exByKey[it.key] ?? it, it.tracking);
 		const k = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
 		if (x.check === 'nokg') return 'Satz ohne Gewicht erfasst. Stimmt das?';
-		if (x.check === 'reps') return `${x.reps} Wdh, deutlich mehr als bisher. Stimmt das?`;
+		if (x.check === 'reps') return `${x.reps}\u00a0Wdh, deutlich mehr als bisher. Stimmt das?`;
 		const f = Number(x.checkLast) > 0 ? x.kg / x.checkLast : 0;
 		const how = f >= 1.9 && f <= 2.1 ? 'doppelt so viel wie' : x.check === 'down' ? 'deutlich weniger als' : 'deutlich mehr als';
 		return `${k(x.kg)}\u00a0${unit}, ${how} zuletzt (${k(x.checkLast)}). Stimmt das?`;
@@ -1679,7 +1679,7 @@
 		const kg = num(inp.kg);
 		if (!(kg > 0)) return 'Scheiben';
 		const r = loadFor(kg, setup, plateCfg.avail);
-		if (!r.exact) return `${kgIn(kg)} kg nicht genau – Scheiben`;
+		if (!r.exact) return `${kgIn(kg)}\u00a0kg nicht genau – Scheiben`;
 		if (!r.perSide.length) return 'Ohne Scheiben';
 		if (perDumbbell(it)) return `An jedem Ende ${perSideText(r.perSide)}`;
 		return `${setup.sides === 1 ? 'Scheiben' : 'Je Seite'} ${perSideText(r.perSide)}`;
@@ -1915,9 +1915,9 @@
 		const z2 = Math.round(sections.filter((x) => !skipped(x.block)).reduce((a, x) => a + partMinutes(x.id), 0)); // Ausdauer: alle Cardio-Teile
 		const min = Math.round(elapsed / 60);
 		return [
-			min < 1 ? '< 1 min' : `${min} min`,
+			min < 1 ? '< 1\u00a0min' : `${min}\u00a0min`,
 			...(plannedSets ? [`${loggedSets}/${plannedSets} Sätze`] : loggedSets ? [`${loggedSets} ${loggedSets === 1 ? 'Satz' : 'Sätze'}`] : []),
-			...(z2 > 0 ? [`Ausdauer ${z2} min`] : []) // wie die Zusammenfassung: keine „Ausdauer 0 min“ ohne Soll (Korrektur B2, B24)
+			...(z2 > 0 ? [`Ausdauer ${z2}\u00a0min`] : []) // wie die Zusammenfassung: keine „Ausdauer 0 min“ ohne Soll (Korrektur B2, B24)
 		];
 	});
 	let noteOpen = $state(false);
@@ -2331,7 +2331,7 @@
 					{@const ckDone = ckAll.filter((x) => isDone(x)).length}
 					<p class="crumb"><span class="cl"><span><b>{ckDone} von {ckAll.length}</b>{#if bh && bh.length <= 40}{' · '}{bh}{/if}</span>{#if bh && bh.length > 40}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span></p>
 				{:else if cur.kind === 'timer' || !solo}
-					<p class="crumb"><span class="cl"><span>{#if crumb}<b>{crumb}</b>{' · '}{/if}{stepMinutes(cur)} min</span>{#if bh}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span>
+					<p class="crumb"><span class="cl"><span>{#if crumb}<b>{crumb}</b>{' · '}{/if}{stepMinutes(cur)}&nbsp;min</span>{#if bh}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span>
 						{#if solo?.type === 'timer' && soloDev && !actsOpen[solo.id]}<button class="tl-textbtn devchange" aria-expanded="false" aria-label="{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}: Aktivität {sectionLabel(solo.id)}, {activityLabel(soloDev)}" onclick={() => (actsOpen[solo.id] = true)}>{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}</button>{/if}
 					</p>
 				{/if}
@@ -2582,13 +2582,13 @@
 									</svg>
 									{#if left <= 0}
 										<span class="donec"><Check strokeWidth={3} aria-hidden="true" />Geschafft</span>
-										{#if over >= 1}<span class="otc" role="timer" aria-label="+{clock(over)} Überzeit">+{clock(over)} Überzeit</span>{:else}<span class="tot">{mins} min</span>{/if}
+										{#if over >= 1}<span class="otc" role="timer" aria-label="+{clock(over)} Überzeit">+{clock(over)} Überzeit</span>{:else}<span class="tot">{mins}&nbsp;min</span>{/if}
 									{:else}
 										<span class="tm" data-len={clock(left).length} role="timer" aria-label="Restzeit {clock(left)}" style:color={stage >= 2 ? `var(--count-${stage}-ink)` : null}>{clock(left)}</span>
-										<span class="tot">von {mins} min</span>
+										<span class="tot">von {mins}&nbsp;min</span>
 									{/if}
 									<!-- Dauer ändern erst nach einem Tipp auf den Ring (E8; ruhige Einheit 18. 12. 2026 ohne sichtbares „Anpassen“), nur solange der Timer steht (Lukas 18. 12. 2026) -->
-									{#if !timer(it).since}<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="Anpassen – Dauer {sectionLabel(it.id)}, {mins} min" onclick={() => (durOpen[it.id] = !durOpen[it.id])}><span class="sr-only">Anpassen</span></button>{/if}
+									{#if !timer(it).since}<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="Anpassen – Dauer {sectionLabel(it.id)}, {mins}&nbsp;min" onclick={() => (durOpen[it.id] = !durOpen[it.id])}><span class="sr-only">Anpassen</span></button>{/if}
 								</div>
 								<div class="tbtns">
 									<button class={isDone(it) || restOn ? 'secondary go' : 'primary go'} disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left <= 0 ? 'Verlängern' : left < secOf(it) ? 'Fortsetzen' : 'Start'}</button>
@@ -2602,8 +2602,8 @@
 									<div><button onclick={() => askMore(it)}>+5&nbsp;min</button><button onclick={(e) => toggleCheck(it, e)}>Fertig</button></div>
 								</div>
 							{:else if over >= 1 && !atMax && timer(it).since}<p class="hintline overnote">Die Zeit zählt weiter, bis du pausierst oder abhakst.</p>
-							{:else if over >= 60 && !atMax}<p class="hintline overnote" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins} min – im Abschluss kannst du das bestätigen.</p>{/if}
-							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60} min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“ im Menü ⋯.{/if}</p>{/if}
+							{:else if over >= 60 && !atMax}<p class="hintline overnote" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins}&nbsp;min – im Abschluss kannst du das bestätigen.</p>{/if}
+							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60}&nbsp;min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“ im Menü ⋯.{/if}</p>{/if}
 							{#if durOpen[it.id]}
 								<div class="dur" role="group" aria-label="Dauer {sectionLabel(it.id)}">
 									<button onclick={() => adjustDur(it, -5)} aria-label="−5: Dauer {sectionLabel(it.id)} 5 Minuten kürzer">−5</button>
@@ -2700,7 +2700,7 @@
 			{#each checkList as c (`${c.it.id}:${c.i}`)}
 				<div class="checkq" role="note"><p>{shortName(c.it.name)}, Satz {c.i + 1}: {c.x.check === 'nokg' ? 'ohne Gewicht · prüfen' : `${formatSet(c.x, c.it.tracking)} prüfen`}</p><button onclick={() => confirmSet(c.it, c.i)}>Stimmt</button><button onclick={() => tapSet(c.it, c.i)}>Ändern</button></div>
 			{/each}
-			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to} min</p>{/if}
+			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to}&nbsp;min</p>{/if}
 			{#if takeEdits.length}
 				<div class="takeline" data-testid="heute-anders">
 					<p>Heute anders: {editsLine(takeEdits)}</p>
@@ -2743,10 +2743,10 @@
 						{#if s.fin.parts[id] && !skipped(x.block) && (showNone || noneParts.length < 2 || !noneParts.includes(id))}
 							{@const p = s.fin.parts[id]}
 							{@const oq = overOf(id)}
-							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device || !(partMinutes(id) > 0) ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(plannedOnly(id) ? [{ text: 'Minuten prüfen', tone: 'info' }] : []), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan} min?`, tone: 'info' }] : [])]}>
+							<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device || !(partMinutes(id) > 0) ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(plannedOnly(id) ? [{ text: 'Minuten prüfen', tone: 'info' }] : []), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan}\u00a0min?`, tone: 'info' }] : [])]}>
 								{#snippet lead()}<ActivityIcon key={p.device || 'gemischt'} />{/snippet}
 								<!-- Nicht gemacht (0 min) ohne Handlungsaufforderung: gespeichert werden nur Teile mit Minuten (UX-Prüfung E21) -->
-								{#snippet teaser()}{#if !(partMinutes(id) > 0) && !p.device}{WORD_NOT_DONE}{:else}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)} min</b>{/if}{#if plannedOnly(id)}{' '}(geplant, Timer lief nicht){/if}{/snippet}
+								{#snippet teaser()}{#if !(partMinutes(id) > 0) && !p.device}{WORD_NOT_DONE}{:else}{#if p.device}<b>{activityLabel(p.device)}</b>{' · '}{/if}<b>{fmtKg(Math.round(partMinutes(id) * 10) / 10)}&nbsp;min</b>{/if}{#if plannedOnly(id)}{' '}(geplant, Timer lief nicht){/if}{/snippet}
 								<div class="partbody">
 									{#if oq}
 										<div class="overq" data-overq={id}>

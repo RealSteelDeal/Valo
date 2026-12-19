@@ -197,7 +197,7 @@
 		const tr = shown === 'kg' ? movingAverage(all).filter(inRange).map(toPt) : null;
 		const g = shown === 'kg' ? pv.goal_kg : null;
 		const vals = pts.concat(tr ?? []).map((p) => p.value).concat(g ?? []);
-		const marks = shown === 'kg' ? chartMilestones(miles).map((x) => ({ value: x.kg, label: `Zwischenziel ${fmt(x.kg)} kg${x.reached ? ' erreicht' : ''}`, reached: !!x.reached })) : [];
+		const marks = shown === 'kg' ? chartMilestones(miles).map((x) => ({ value: x.kg, label: `Zwischenziel ${fmt(x.kg)}\u00a0kg${x.reached ? ' erreicht' : ''}`, reached: !!x.reached })) : [];
 		return { pts, tr, goal: g, marks, yMin: vals.length ? Math.floor(Math.min(...vals) - 1) : 0, older: all.length > pts.length };
 	});
 
@@ -630,7 +630,7 @@
 	{#if compact}
 		<section class="card entry todayrow" class:flash={entryFx} data-entered="">
 			<PencilLine class="tico" aria-hidden="true" />
-			<p class="ttext">Heute{' '}<b>{todayDay.std.kg != null ? `${fmt(todayDay.std.kg)} kg` : entryText(todayDay)}</b></p>
+			<p class="ttext">Heute{' '}<b>{todayDay.std.kg != null ? `${fmt(todayDay.std.kg)}\u00a0kg` : entryText(todayDay)}</b></p>
 			<button type="button" class="tl-textbtn" onclick={() => openForm(today())} aria-label="Ändern: heutiger Eintrag">Ändern</button>
 			<button type="button" class="tl-textbtn addday" onclick={() => openForm(yesterday())} aria-label="Tag: anderen Tag eintragen"><Plus aria-hidden="true" />Tag</button>
 		</section>

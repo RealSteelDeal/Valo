@@ -142,7 +142,7 @@
 
 	function aboutErrors(p) {
 		const err = validateProfile(p);
-		if (p.waist !== '' && measureValue('waist', p.waist) == null) err.waist = `${MEASURE.waist.min}–${MEASURE.waist.max} cm`;
+		if (p.waist !== '' && measureValue('waist', p.waist) == null) err.waist = `${MEASURE.waist.min}–${MEASURE.waist.max}\u00a0cm`;
 		return err;
 	}
 

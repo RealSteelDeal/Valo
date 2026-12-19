@@ -16,9 +16,9 @@
 	</div>
 	<div class="sets wgrid" style="--n:{Math.min(list.length, 4)}">
 		{#each list as w, i (i)}
-			<button type="button" class="wset" aria-pressed={!!w.done} aria-label="Aufw. {i + 1}: Aufwärmsatz {i + 1} {name}, {kg(w.kg)} kg × {w.reps}" onclick={() => ontap?.(i)}>
+			<button type="button" class="wset" aria-pressed={!!w.done} aria-label="Aufw. {i + 1}: Aufwärmsatz {i + 1} {name}, {kg(w.kg)}&nbsp;kg × {w.reps}" onclick={() => ontap?.(i)}>
 				<span>{#if w.done}<Check aria-hidden="true" />{/if}Aufw. {i + 1}</span>
-				<small>{kg(w.kg)} kg × {w.reps}</small>
+				<small>{kg(w.kg)}&nbsp;kg × {w.reps}</small>
 			</button>
 		{/each}
 	</div>

@@ -449,7 +449,7 @@ export function starterOptions(templates, own = []) {
 	const gk = globalTpl(templates, 'gk');
 	const ph = (k) => (gk?.phases || []).find((p) => p.key === k);
 	// Ausdauer = alle Cardio-Blöcke der Kopie (ein Topf, 7. 12. 2026): Aufwärmen + Zone 2 der Phase
-	const label = (title, p) => (p ? `${title} (${p.sets} Sätze, Ausdauer ${Math.round(cardioMinutes(fromLegacy(gk, p.key, [])))} min)` : title);
+	const label = (title, p) => (p ? `${title} (${p.sets} Sätze, Ausdauer ${Math.round(cardioMinutes(fromLegacy(gk, p.key, [])))}\u00a0min)` : title);
 	// L-S09 (G): oben „Leer“, die Kopie der ersten eigenen Kraft-Routine und der Vorschlag A/B (zwei Routinen),
 	// alles Übrige unter „Weitere Startpunkte“ (`more`). A/B kommt aus dem Planvorschlag (suggest.js: starterAB).
 	const kraftCopy = own.find((r) => r.kind === 'kraft');

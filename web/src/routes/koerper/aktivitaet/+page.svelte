@@ -255,7 +255,7 @@
 					<div class="whorow"><Message kind="neutral" text={whoLine(form)} /><InfoButton label="Warum: Ausdauer" controls="who-why" bind:open={whoOpen} /></div>
 					{#if whoOpen}<div class="tl-bubble" id="who-why">{WHO_WHY}</div>{/if}
 					{#if energy}
-						<p class="kcal"><b>ca. {fk(energy.low)}–{fk(energy.high)} kcal</b> aktiv</p>
+						<p class="kcal"><b>ca. {fk(energy.low)}–{fk(energy.high)}&nbsp;kcal</b> aktiv</p>
 					{:else if met}
 						<p class="kcal mute">Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
 						<a class="tl-textbtn proflink" href="/einstellungen#koerperprofil">Körperprofil ausfüllen</a>

@@ -94,7 +94,7 @@ export function enduranceGapText(planned, target, { dayMin = DAY_MIN, freeDay = 
 	if (freeDay && p + d >= target) how = 'mit einer weiteren Ausdauer-Einheit erreichbar';
 	else if (freeDay) how = existing ? 'mehr geht mit weiteren Ausdauer-Einheiten oder einer längeren Ausdauer-Routine' : 'mehr geht mit weiteren oder längeren Ausdauer-Einheiten';
 	else how = existing ? 'mehr geht mit einer längeren Ausdauer-Routine' : 'mehr geht mit längeren Ausdauer-Einheiten';
-	return `Ausdauer: ${p} von ${target} min pro Woche – ${how}`;
+	return `Ausdauer: ${p} von ${target}\u00a0min pro Woche – ${how}`;
 }
 
 const LABEL = Object.fromEntries(GOALS.map((g) => [g.key, g.label]));
@@ -112,7 +112,7 @@ export function weightReason(gw) {
 	if (!gw?.w.gewicht) return null;
 	switch (gw.direction) {
 		case 'lose':
-			return { text: `Ziel Gewicht: mehr Ausdauer (Ziel ${LOSE_BY_WEIGHT[gw.w.gewicht]} min pro Woche), Kraft bleibt, um Muskelmasse zu halten. Einheiten allein bringen im Mittel höchstens 2–3\u00a0kg.`, sources: [71, 61, 'G'] };
+			return { text: `Ziel Gewicht: mehr Ausdauer (Ziel ${LOSE_BY_WEIGHT[gw.w.gewicht]}\u00a0min pro Woche), Kraft bleibt, um Muskelmasse zu halten. Einheiten allein bringen im Mittel höchstens 2–3\u00a0kg.`, sources: [71, 61, 'G'] };
 		case 'reached':
 			return { text: 'Zielgewicht erreicht – das Ziel Gewicht bringt nur das Gesundheits-Minimum ein (150\u00a0min Ausdauer pro Woche).', sources: [6, 'G'] };
 		case 'gain':

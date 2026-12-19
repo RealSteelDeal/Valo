@@ -75,7 +75,7 @@ test('Nächster offener Schritt: erst danach, sonst davor, alles erledigt -1', (
 });
 
 test('Pausen-Text: Sekunden bis 2 min, danach Minuten', () => {
-	assert.deepEqual([0, 45, 90, 119, 120, 150, 180, -5, 'x'].map(pauseLabel), ['0 s', '45 s', '90 s', '119 s', '2 min', '2:30 min', '3 min', '0 s', '0 s']);
+	assert.deepEqual([0, 45, 90, 119, 120, 150, 180, -5, 'x'].map(pauseLabel), ['0\u00a0s', '45\u00a0s', '90\u00a0s', '119\u00a0s', '2\u00a0min', '2:30\u00a0min', '3\u00a0min', '0\u00a0s', '0\u00a0s']);
 });
 
 test('Dubletten im Schritt: Bereichsname nur, wenn er nicht schon im Titel steht', () => {

@@ -226,8 +226,8 @@ test('knownState: Stand für eine frisch geöffnete Anzeige, „disconnected“ 
 });
 
 test('profileLine: Kurzfassung des Körperprofils für den Teaser, ungültige Werte fehlen', () => {
-	assert.equal(profileLine({ weight_kg: '78.4', height_cm: 180, birth_year: 1990, sex: 'm' }), '78,4 kg · 180 cm · Jahrgang 1990');
-	assert.equal(profileLine({ weight_kg: 78, height_cm: '' }), '78 kg');
+	assert.equal(profileLine({ weight_kg: '78.4', height_cm: 180, birth_year: 1990, sex: 'm' }), '78,4\u00a0kg · 180\u00a0cm · Jahrgang 1990');
+	assert.equal(profileLine({ weight_kg: 78, height_cm: '' }), '78\u00a0kg');
 	assert.equal(profileLine({ weight_kg: 900, birth_year: 1990 }, { weight_kg: 'zu hoch' }), 'Jahrgang 1990');
 	assert.equal(profileLine({}), '');
 });

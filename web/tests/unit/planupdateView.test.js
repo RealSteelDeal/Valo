@@ -86,8 +86,8 @@ test('Art der Zeile: weg, mehr, ändern, Hinweis', () => {
 });
 
 test('Soll-Zeile nennt Kraft und Ausdauer vorher → nachher', () => {
-	assert.equal(goalLine(row('S4', { goal: { before: { kraft: 3, zone2: 60 }, after: { kraft: 2, zone2: 40 } } })), 'Soll: Kraft 3 → 2 · Ausdauer 60 → 40 min');
-	assert.equal(goalLine(row('S24', { goal: { before: { kraft: 2, zone2: 40 }, after: { kraft: 1, zone2: 70 } } })), 'Soll: Kraft 2 → 1 · Ausdauer 40 → 70 min');
+	assert.equal(goalLine(row('S4', { goal: { before: { kraft: 3, zone2: 60 }, after: { kraft: 2, zone2: 40 } } })), 'Soll: Kraft 3 → 2 · Ausdauer 60 → 40\u00a0min');
+	assert.equal(goalLine(row('S24', { goal: { before: { kraft: 2, zone2: 40 }, after: { kraft: 1, zone2: 70 } } })), 'Soll: Kraft 2 → 1 · Ausdauer 40 → 70\u00a0min');
 	assert.equal(goalLine(row('S7')), '');
 });
 

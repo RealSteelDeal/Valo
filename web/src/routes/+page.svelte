@@ -387,7 +387,7 @@
 		// nur die Zahl, nicht der Info-Knopf daneben (countUp ersetzt den Inhalt)
 		const el = card.querySelector('[data-part="zone2"] .num');
 		const z = Math.round(week?.zone2 || 0);
-		if (el && week?.soll) countUp(el, { to: z, ms: 300, format: (v) => `Ausdauer ${v}/${week.soll} min` });
+		if (el && week?.soll) countUp(el, { to: z, ms: 300, format: (v) => `Ausdauer ${v}/${week.soll}\u00a0min` });
 		glowOnce(card, { tone: 'ok', ms: 900 });
 		return 900;
 	}
@@ -862,7 +862,7 @@
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
 								<h3>{routineLabel(todayRoutine.name)}</h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)} min</span>
+								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min</span>
 							</div>
 						</div>
 						<p class="flow">{flowText(r)}</p>
@@ -895,7 +895,7 @@
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{hero.eyebrow}</p>
 								<h3>{routineLabel(hero.routine.name)}</h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)} min</span>
+								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min</span>
 							</div>
 						</div>
 						<p class="flow">{flowText(r)}</p>
@@ -1037,7 +1037,7 @@
 						{#if todayKg != null}
 							<a class="qrow bodyrow" class:flash={weightFx} href="/koerper">
 								<Scale class="ico" aria-hidden="true" />
-								<span class="txt">Heute <b>{kgText(todayKg)} kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)} kg</span>{/if}</span>
+								<span class="txt">Heute <b>{kgText(todayKg)}&nbsp;kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)}&nbsp;kg</span>{/if}</span>
 								<span class="okc-wrap" class:tl-draw={weightFx}><Check class="okc" aria-label="eingetragen" /></span>
 								<ChevronRight class="chev" aria-hidden="true" />
 							</a>

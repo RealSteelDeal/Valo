@@ -454,7 +454,7 @@
 	}
 
 	// ---------- Speichern ----------
-	const goalText = (g) => `Wochen-Soll jetzt ${g.kraft}× Kraft · Ausdauer ${g.zone2} min (ab dieser Woche)`;
+	const goalText = (g) => `Wochen-Soll jetzt ${g.kraft}× Kraft · Ausdauer ${g.zone2}\u00a0min (ab dieser Woche)`;
 	async function save() {
 		msg = '';
 		ok = '';

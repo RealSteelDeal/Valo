@@ -111,7 +111,7 @@ test('L-E40: Ø Puls bei sonstigen Aktivitäten (30–230 /min), 0 = keine Angab
 	assert.equal(activityFromForm(base).avg_hr, 142);
 	assert.equal(activityFromForm({ ...base, avg_hr: '' }).avg_hr, 0);
 	assert.equal(activityToForm({ ...activityFromForm(base) }).avg_hr, '142');
-	assert.equal(activityLine({ duration_min: 40, intensity: 'mittel', km: 0, avg_hr: 142 }), '40 min · mittel · Ø Puls 142');
+	assert.equal(activityLine({ duration_min: 40, intensity: 'mittel', km: 0, avg_hr: 142 }), '40\u00a0min · mittel · Ø Puls 142');
 	// Mitteilungen und Health lesen den Puls der Aktivität nie
 	for (const f of ['lib/push.js', 'lib/health.js']) assert.doesNotMatch(src(f), /avg_hr/);
 	assert.doesNotMatch(src('lib/localNotify.js'), /avg_hr/);

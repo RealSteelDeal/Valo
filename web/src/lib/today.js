@@ -203,8 +203,8 @@ export function weekLine(week) {
 	if (week.kraftSoll) parts.push(`Kraft ${week.kraft}/${week.kraftSoll}`);
 	else if (week.kraft) parts.push(`Kraft ${week.kraft}`);
 	const z = Math.round(week.zone2 || 0);
-	if (week.soll) parts.push(`Ausdauer ${z}/${week.soll} min`);
-	else if (z) parts.push(`Ausdauer ${z} min`);
+	if (week.soll) parts.push(`Ausdauer ${z}/${week.soll}\u00a0min`);
+	else if (z) parts.push(`Ausdauer ${z}\u00a0min`);
 	return parts;
 }
 
@@ -244,7 +244,7 @@ export function todayPlan({ entries = [], plan = [], list = [], now = new Date()
 export function doneParts(e) {
 	const zone2 = (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0);
 	const sets = (e.sets || []).filter(countsAsSet).length;
-	return [e.duration ? `${e.duration} min` : '< 1\u00a0min', ...summaryParts({ kind: e.kind, sets, setsPlanned: e.setsPlanned, zone2 })];
+	return [e.duration ? `${e.duration}\u00a0min` : '< 1\u00a0min', ...summaryParts({ kind: e.kind, sets, setsPlanned: e.setsPlanned, zone2 })];
 }
 export const doneLine = (e) => doneParts(e).join(' · ');
 

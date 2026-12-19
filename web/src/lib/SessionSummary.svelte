@@ -265,7 +265,7 @@
 		{#if trainer?.line}<p class="verdict" data-testid="verdict" data-trainer>{trainer.line}</p>
 		{:else if verdict}<p class="verdict" data-testid="verdict">{verdict}</p>{/if}
 		{#if sum.next}<p class="mute sub nextup">Als Nächstes: {sum.next}</p>{/if}
-		{#if sum.budget}<p class="mute sub cut">Gekürzt auf {sum.budget.minutes} min (geplant ca. {sum.budget.from} min)</p>{/if}
+		{#if sum.budget}<p class="mute sub cut">Gekürzt auf {sum.budget.minutes}&nbsp;min (geplant ca. {sum.budget.from}&nbsp;min)</p>{/if}
 		{#if shareOk}<button type="button" class="secondary share" onclick={() => (shareOpen = true)} data-share-open><Share2 aria-hidden="true" />Teilen</button>{/if}
 		<p class="up" class:wait={waiting} role="status">{#if waiting}<CloudUpload aria-hidden="true" />Wird hochgeladen, sobald Netz da ist{:else}<CloudCheck aria-hidden="true" />Hochgeladen{/if}</p>
 

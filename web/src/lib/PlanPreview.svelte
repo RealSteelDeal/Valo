@@ -62,7 +62,7 @@
 		return `${ex?.name || it.exercise} · ${it.sets} × ${it.reps}${time ? ' s' : ''}`;
 	};
 	const blockText = (b) => {
-		if (b.type === 'cardio') return `${b.name} · ${Math.round((b.items[0]?.seconds || 0) / 60)} min`;
+		if (b.type === 'cardio') return `${b.name} · ${Math.round((b.items[0]?.seconds || 0) / 60)}\u00a0min`;
 		if (b.type === 'check') return `${b.name} · ${b.items.map((it) => byKey[it.exercise]?.name || it.exercise).join(', ')}`;
 		return b.name;
 	};

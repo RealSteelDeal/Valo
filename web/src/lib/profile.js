@@ -69,7 +69,7 @@ export function profileLine(p, err = {}) {
 	const v = profileValues(p);
 	const de = (x) => String(x).replace('.', ',');
 	const ok = (k) => v[k] && !err[k];
-	return [ok('weight_kg') ? `${de(v.weight_kg)} kg` : '', ok('height_cm') ? `${de(v.height_cm)} cm` : '', ok('birth_year') ? `Jahrgang ${v.birth_year}` : ''].filter(Boolean).join(' · ');
+	return [ok('weight_kg') ? `${de(v.weight_kg)}\u00a0kg` : '', ok('height_cm') ? `${de(v.height_cm)}\u00a0cm` : '', ok('birth_year') ? `Jahrgang ${v.birth_year}` : ''].filter(Boolean).join(' · ');
 }
 
 /** Feldnamen für Texte („Geburtsjahr ist nicht gespeichert.“), L-Z03. */

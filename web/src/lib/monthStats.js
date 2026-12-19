@@ -1,7 +1,9 @@
 // Kennzahlen „Deine Zahlen“ (Statistik, Wahl des Nutzers 18. 12. 2026, Variante B): Einheiten je Monat, Schnitt pro Woche,
 // Vergleich mit dem Vormonat bis zum gleichen Tag. Rein. Gezählt werden gespeicherte Einheiten (Kraft und Ausdauer im
 // Studio, auch wartende); sonstige Aktivitäten nicht (Entscheidung des Nutzers 18. 12. 2026). Eine Einheit zählt wie
-// beim Termin (`countsFor`, L-S02): versehentlich gestartete leere Einheiten zählen nirgends. Alle Grenzen (G).
+// beim Termin (`countsFor`, L-S02): versehentlich gestartete leere Einheiten zählen in den Monats- und Jahreszahlen
+// nicht. „Woche geschafft“ kommt aus `weekSummary` und zählt sie (wie Ringe, Serie und Meilensteine) noch mit. Alle
+// Grenzen (G).
 import { isWork } from './sets.js';
 import { weekStart, weekMet } from './stats.js';
 import { countsFor } from './today.js';
