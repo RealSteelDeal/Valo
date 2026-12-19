@@ -663,3 +663,153 @@ test('Anderes Gerät: Zwei Einheiten laufen', async ({ browser }, ti) => {
 	await ipad.ctx.close();
 	await iphone.ctx.close();
 });
+
+// ── Gegenprüfung 19. 12. 2026: Blasen, WhySheets, Akkordeons und Hinweise, die der erste Lauf nicht hatte ─────────
+/** Hält die Uhr an, damit ein Hinweis mit Frist (UndoToast) im Bild bleibt; danach `page.clock.resume()`. */
+async function hold(page) {
+	const t = await page.evaluate(() => Date.now());
+	await page.clock.pauseAt(t + 50);
+}
+const S2 = (page, ti, id, titel, art, route, quelle, ausloeser, full = false) => shot(page, ti, { bereich: B, id, titel, art, route, quelle, ausloeser, full });
+
+test('Gegenprüfung: Hinweis-Blasen am Schritt, Reserve „Was heißt das?“, Gerät „Wozu?“, „Einrichtung entfernt“', async ({ page }, ti) => {
+	await startKraft(page, { preset: withHistory() });
+	await goToStep(page, 'Ausdauer');
+	const ab = page.locator('section.step .bhinfo').first();
+	if (await ab.count()) {
+		await ab.click();
+		await page.locator('section.step .bhbub').waitFor();
+		await snap(page, ti, 'ausdauer-hinweis-blase', 'Hinweis-Blase am Ausdauer-Schritt', 'Popup', PAGE, 'Ausdauer › Info (Hinweis)');
+		await ab.click();
+	}
+	await goToStep(page, 'Beinpresse');
+	const kb = page.locator('section.step .bhinfo').first();
+	if (await kb.count()) {
+		await kb.click();
+		await page.locator('section.step .bhbub').waitFor();
+		await snap(page, ti, 'kraft-hinweis-blase', 'Hinweis-Blase am Kraft-Schritt', 'Popup', PAGE, 'Beinpresse + Latzug › Info (Hinweis)');
+		await kb.click();
+	}
+	await logSet(page, 'Beinpresse', 65);
+	await item(page, 'Beinpresse').getByRole('button', { name: 'Was heißt das?' }).click();
+	await page.locator('section.step .rir .tl-bubble').waitFor();
+	await snap(page, ti, 'reserve-blase', 'Reserve: „Was heißt das?“ (Blase an der Reserve-Frage)', 'Popup', 'src/lib/RirPicker.svelte', 'Beinpresse › Satz erfassen › Was heißt das?');
+	await item(page, 'Beinpresse').getByRole('button', { name: 'Was heißt das?' }).click();
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	const ed = page.getByRole('dialog').last();
+	await ed.waitFor();
+	await ed.locator('summary', { hasText: 'Was heißt das?' }).click();
+	await page.waitForTimeout(300);
+	await snap(page, ti, 'reserve-akkordeon', 'Reserve: „Was heißt das?“ (Akkordeon in Satz ändern)', 'Akkordeon', 'src/lib/RirPicker.svelte', 'Beinpresse › erfassten Satz antippen › Was heißt das?', true);
+	await ed.getByRole('button', { name: 'Abbrechen' }).click();
+	await page.waitForFunction(() => !document.body.style.overflow);
+	await cardMenu(page, 'Beinpresse', 'Scheiben und Gewicht');
+	const gear = dialog(page, 'Gewicht: Beinpresse');
+	await gear.waitFor();
+	await gear.getByRole('button', { name: 'Info: Wozu?' }).click();
+	await gear.locator('#gear-why').waitFor();
+	await snap(page, ti, 'gewicht-wozu', 'Gerät einrichten: „Wozu?“', 'Popup', 'src/lib/GearSheet.svelte', 'Beinpresse › ⋯ › Scheiben und Gewicht › Info');
+	await gear.getByRole('button', { name: 'Info: Wozu?' }).click();
+	const chips = gear.locator('.stepchips [role=radio]');
+	for (let i = (await chips.count()) - 1; i >= 0 && !(await gear.getByRole('button', { name: 'Einrichtung entfernen' }).count()); i--) await chips.nth(i).click();
+	await gear.getByRole('button', { name: 'Einrichtung entfernen' }).click();
+	await hold(page);
+	await page.locator('[data-undo-toast]').waitFor();
+	await snap(page, ti, 'gewicht-einrichtung-entfernt', 'Hinweis „Einrichtung entfernt“ mit Rückgängig', 'Hinweis', 'src/lib/GearSheet.svelte', 'Gewicht › Einrichtung entfernen');
+	await page.clock.resume();
+});
+
+test('Gegenprüfung: Tipp-Zeile und ihr WhySheet', async ({ page }, ti) => {
+	const p = presetRoutines();
+	const ago = (d) => new Date(new Date(MONDAY).getTime() - d * 86400000 - 3600000).toISOString();
+	const three = (key, kg) => [0, 1, 2].map(() => ({ key, kg, reps: 12 }));
+	await begin(page, { preset: { ...p, ...presetSessions([29, 22, 15, 8, 1].map((d) => ({ started: ago(d), title: ROUTINE, template: 'own_gk', sets: [...three('bp', 100), ...three('lz', 50)] }))) } });
+	await startRoutine(page);
+	await page.locator('section.step').waitFor();
+	await goToStep(page, 'Beinpresse');
+	const line = page.locator('section.step .tipline').first();
+	await line.waitFor({ timeout: 8000 });
+	await snap(page, ti, 'tipp-zeile', 'Tipp-Zeile an der Übung (Seit 4 Einheiten gleich)', 'Zustand', 'src/lib/TipLine.svelte', 'Beinpresse mit gleichen Werten seit 4 Einheiten');
+	await line.getByRole('button', { name: /^Warum: / }).click();
+	await page.getByRole('dialog').last().waitFor();
+	await snap(page, ti, 'tipp-zeile-warum', 'WhySheet der Tipp-Zeile (Verstanden, Nicht mehr zeigen)', 'Sheet', 'src/lib/TipLine.svelte', 'Tipp-Zeile › Warum');
+});
+
+test('Gegenprüfung: Anleitung mit Volumen-Info, Tabelle, Bestwerte-Hilfe, alle Gewichte, Bildnachweis', async ({ page }, ti) => {
+	const p = presetRoutines();
+	const ago = (d) => new Date(new Date(MONDAY).getTime() - d * 86400000).toISOString().replace('T', ' ');
+	const sessions = [2, 5, 9, 12, 16, 19].map((d, i) => ({ started: ago(d), kind: 'kraft', title: 'Arme', sets: [{ key: 'kc', kg: 4 + i * 2, reps: 12 }, { key: 'kc', kg: 5 + i * 2, reps: 10 }] }));
+	await begin(page, { preset: { ...p, ...presetSessions(sessions) } });
+	await page.goto('/plan/uebungen');
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('Kurzhantel-Curls');
+	await page.getByRole('button', { name: /^Kurzhantel-Curls.*: Anleitung/ }).first().click();
+	const sh = page.getByRole('dialog').last();
+	await expect(sh.getByRole('tab').first()).toBeVisible();
+	await page.waitForTimeout(500);
+	const cred = sh.locator('summary', { hasText: 'Bildnachweis' }).first();
+	await cred.scrollIntoViewIfNeeded();
+	await cred.click();
+	await page.waitForTimeout(300);
+	await S2(page, ti, 'anleitung-bildnachweis', 'Anleitung: „Bildnachweis“ aufgeklappt', 'Akkordeon', '/plan/uebungen', 'src/lib/ExerciseMedia.svelte', 'Anleitung › unter dem Bild › Bildnachweis');
+	await sh.getByRole('tab', { name: 'Verlauf' }).click();
+	await page.waitForTimeout(400);
+	const vol = sh.getByRole('radio', { name: /Volumen/ }).first();
+	if (await vol.count()) await vol.click();
+	await sh.getByRole('button', { name: 'Info: So wird das Volumen gerechnet' }).click();
+	await sh.locator('#vol-help').waitFor();
+	await S2(page, ti, 'anleitung-volumen-info', 'Volumen: „So wird das Volumen gerechnet“', 'Popup', '/plan/uebungen', 'src/lib/ExerciseTrend.svelte', 'Anleitung › Verlauf › Volumen › Info');
+	await sh.getByRole('button', { name: 'Info: So wird das Volumen gerechnet' }).click();
+	const tab = sh.locator('summary', { hasText: 'Werte als Tabelle' }).first();
+	await tab.scrollIntoViewIfNeeded();
+	await tab.click();
+	await page.waitForTimeout(300);
+	await S2(page, ti, 'anleitung-werte-tabelle', 'Anleitung › Verlauf: „Werte als Tabelle“', 'Akkordeon', '/plan/uebungen', 'src/lib/ExerciseTrend.svelte', 'Anleitung › Verlauf › Werte als Tabelle');
+	await sh.getByRole('tab', { name: 'Bestwerte' }).click();
+	await page.waitForTimeout(400);
+	const rh = sh.getByRole('button', { name: 'Info: So liest du die Tabelle' });
+	await rh.scrollIntoViewIfNeeded();
+	await rh.click();
+	await sh.locator('#rep-help').waitFor();
+	await S2(page, ti, 'bestwerte-tabelle-hilfe', 'Bestwerte: „So liest du die Tabelle“', 'Popup', '/plan/uebungen', 'src/lib/ExerciseRecords.svelte', 'Anleitung › Bestwerte › Info');
+	await rh.click();
+	const all = sh.locator('summary', { hasText: /^Alle Gewichte/ }).first();
+	await all.scrollIntoViewIfNeeded();
+	await all.click();
+	await page.waitForTimeout(300);
+	await S2(page, ti, 'bestwerte-alle-gewichte', 'Bestwerte: „Alle Gewichte (n weitere)“', 'Akkordeon', '/plan/uebungen', 'src/lib/ExerciseRecords.svelte', 'Anleitung › Bestwerte › Alle Gewichte');
+});
+
+test('Gegenprüfung: Zusammenfassung „Warum: Meilensteine“', async ({ page }, ti) => {
+	const at = (d) => new Date(new Date(MONDAY).getTime() - (63 - d) * 86400000).toISOString().slice(0, 10) + ' 15:00:00.000Z';
+	const db = await begin(page, { preset: presetSessions(Array.from({ length: 9 }, (_, i) => ({ started: at(i), title: 'Kraft' }))) });
+	db.user.progress = { v: 1, pauses: [], celebrated: {} };
+	await page.goto('/');
+	await startRoutine(page);
+	await endTraining(page);
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.locator('main.done h1').waitFor();
+	const feier = page.getByTestId('milestone-feier');
+	await feier.waitFor({ timeout: 10000 });
+	await page.waitForTimeout(1200);
+	await feier.getByRole('button', { name: 'Warum: Meilensteine' }).click();
+	await page.locator('#feier-why').waitFor();
+	await snap(page, ti, 'zusammenfassung-warum-meilensteine', 'Zusammenfassung: „Warum: Meilensteine“', 'Popup', 'src/lib/SessionSummary.svelte', 'Zusammenfassung › Info am Meilenstein');
+});
+
+test('Ausdauer: Weiteres Gerät und Höchstens 180 min', async ({ page }, ti) => {
+	await startKraft(page);
+	await goToStep(page, 'Ausdauer');
+	await chooseAct(page, 'Ausdauer', 'Laufband gehen');
+	await page.locator('section.step .thead .more').click();
+	await page.getByRole('dialog').last().getByRole('button', { name: 'Weiteres Gerät' }).click();
+	await page.waitForFunction(() => !document.body.style.overflow);
+	await page.waitForTimeout(300);
+	await snap(page, ti, 'ausdauer-weiteres-geraet', 'Ausdauer – Weiteres Gerät (zweiter Teil, Gerät wählen)', 'Zustand', PAGE, 'Ausdauer › ⋯ › Weiteres Gerät', true);
+	await goToStep(page, 'Aufwärmen');
+	await chooseAct(page, 'Aufwärmen', /^Rad/);
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await page.clock.runFor(2000);
+	await page.clock.fastForward('03:00:30');
+	await page.clock.runFor(2000);
+	await snap(page, ti, 'timer-hoechstens-180', 'Hinweis „Höchstens 180 min je Teil – die Zeit ist um.“', 'Hinweis', PAGE, 'Aufwärmen › Timer bis 180 min', true);
+});

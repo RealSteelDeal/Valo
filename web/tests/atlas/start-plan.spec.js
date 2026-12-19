@@ -670,3 +670,199 @@ test('Übungen: eigene Übung in drei Schritten, Rückfrage, Bearbeiten, Lösche
 		await S(page, ti, { id: 'uebung-geloescht', titel: 'Eigene Übung gelöscht – Hinweis mit Rückgängig', art: 'Popup', route: '/plan/uebungen', quelle: 'src/lib/UndoToast.svelte', ausloeser: 'Eigene Übung › Papierkorb' });
 	}
 });
+
+// ───────────────────────── Gegenprüfung 19. 12. 2026 und weitere Zustände ─────────────────────────
+/** Hält die Uhr an, damit ein Hinweis mit Frist (UndoToast) im Bild bleibt; danach `page.clock.resume()`. */
+async function hold(page) {
+	const t = await page.evaluate(() => Date.now());
+	await page.clock.pauseAt(t + 50);
+}
+const toast = async (page, o) => {
+	await hold(page);
+	await page.locator('[data-undo-toast]').waitFor();
+	await S(page, o.ti, o);
+	await page.clock.resume();
+	await page.locator('[data-undo-toast]').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+};
+
+test('Gegenprüfung: Plan-Check WhySheet, Routine kopiert', async ({ page }, ti) => {
+	await open(page, { goto: '/plan' });
+	await page.locator('#routinen').waitFor();
+	const pc = page.locator('details.pc-acc > summary, .pc-acc summary').first();
+	await pc.scrollIntoViewIfNeeded();
+	await pc.click();
+	await page.locator('.pc .ck-why').first().click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.waitForTimeout(300);
+	await S(page, ti, { id: 'plan-check-warum', titel: 'WhySheet eines Plan-Check-Hinweises', art: 'Sheet', route: '/plan', quelle: 'src/lib/PlanCheck.svelte', ausloeser: 'Plan › Plan-Check › Hinweis › Warum' });
+	await closeSheet(page);
+	await page.getByRole('button', { name: `Mehr zu ${GK}` }).click();
+	await dialog(page, GK).getByRole('button', { name: 'Kopieren' }).click();
+	await toast(page, { ti, id: 'plan-routine-kopiert', titel: 'Hinweis „Kopie angelegt“ mit Umbenennen und Rückgängig', art: 'Hinweis', route: '/plan', quelle: PLAN, ausloeser: 'Plan › Routine › ⋯ › Kopieren' });
+});
+
+test('Gegenprüfung: Editor – Warum zu den Sätzen (Übung mit 1 Satz)', async ({ page }, ti) => {
+	const p = presetRoutines();
+	const kr = p.templates.find((t) => t.id === 'own_gk').blocks.find((b) => b.id === 'kraft');
+	kr.items[0].sets = 1;
+	await edOpen(page, { preset: p });
+	await page.locator('button.volbtn').click();
+	const vs = page.locator('[role=dialog]');
+	await expect(vs).toBeVisible();
+	await vs.locator('.ck-why').first().click();
+	await expect(page.getByRole('dialog')).toHaveCount(1);
+	await page.waitForTimeout(400);
+	await S(page, ti, { id: 'editor-saetze-warum', titel: 'Editor: Warum zu den Sätzen je Muskelgruppe', art: 'Sheet', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine › Sätze je Muskelgruppe › Hinweis › Warum' });
+});
+
+test('Gegenprüfung: Editor – dupliziert, Block entfernt, Kopie angelegt, ohne Netz', async ({ page, context }, ti) => {
+	await edOpen(page);
+	const kraft = page.locator('.bcard').filter({ has: page.locator('.ibtn') }).first();
+	await kraft.locator('.bmore').click();
+	await page.locator('[role=dialog]').getByRole('button', { name: 'Duplizieren' }).click();
+	await expect(page.locator('[role=dialog]')).toHaveCount(0);
+	await toast(page, { ti, id: 'editor-block-dupliziert', titel: 'Editor: „… dupliziert“', art: 'Hinweis', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine › Block › ⋯ › Duplizieren' });
+	await kraft.locator('.bmore').click();
+	await page.locator('[role=dialog]').getByRole('button', { name: 'Block löschen' }).click();
+	await expect(page.locator('[role=dialog]')).toHaveCount(0);
+	await toast(page, { ti, id: 'editor-block-entfernt', titel: 'Editor: „Block entfernt“ mit Rückgängig', art: 'Hinweis', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine › Block › ⋯ › Block löschen' });
+	await page.goto('/plan/routine?id=own_gk');
+	await page.locator('.banner').getByRole('button', { name: 'Verwerfen' }).click().catch(() => {});
+	await expect(page.locator('.bcard').first()).toBeVisible();
+	await context.setOffline(true);
+	await page.evaluate(() => dispatchEvent(new Event('offline')));
+	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
+	await dialog(page, GK).getByRole('button', { name: 'Kopieren' }).click();
+	await toast(page, { ti, id: 'editor-kopieren-ohne-netz', titel: 'Editor: „Kopieren geht nur mit Netz.“', art: 'Hinweis', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine › ⋯ › Kopieren ohne Netz' });
+	await page.locator('input.ename').fill('Ganzkörper · Krafttag neu');
+	await page.locator('input.ename').blur();
+	await page.waitForTimeout(300);
+	await S(page, ti, { id: 'editor-speichern-ohne-netz', titel: 'Editor: Speichern ohne Netz gesperrt', art: 'Zustand', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine ändern ohne Netz' });
+	await context.setOffline(false);
+	await page.evaluate(() => dispatchEvent(new Event('online')));
+	await page.locator('input.ename').fill('Ganzkörper · Krafttag');
+	await page.locator('input.ename').blur();
+	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
+	await dialog(page, GK).getByRole('button', { name: 'Kopieren' }).click();
+	await toast(page, { ti, id: 'editor-kopie-angelegt', titel: 'Editor: „Kopie angelegt“', art: 'Hinweis', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine › ⋯ › Kopieren' });
+});
+
+test('Editor: Routine nicht gefunden', async ({ page }, ti) => {
+	await open(page, { goto: '/plan/routine?id=gibtsnicht' });
+	await page.getByText(/nicht gefunden/).first().waitFor();
+	await S(page, ti, { id: 'editor-nicht-gefunden', titel: 'Editor: „Routine nicht gefunden“', art: 'Zustand', route: '/plan/routine?id=falsch', quelle: ED, ausloeser: '/plan/routine?id=falsch' });
+});
+
+test('Gegenprüfung: Plan aktualisieren – Reihenfolge, Weitere Vorschläge', async ({ page }, ti) => {
+	const p = updPreset({ missing: ['lz', 'br', 'bpk', 'ru', 'bi', 'tr'] });
+	p.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 95, height_cm: 170 };
+	await open(page, { preset: p, goto: '/plan/aktualisieren' });
+	const line = page.locator('[data-ease-line]');
+	await line.waitFor();
+	await line.getByRole('button', { name: 'Warum: Reihenfolge der Übungen' }).click();
+	await expect(dialog(page, 'Reihenfolge der Übungen')).toBeVisible();
+	await page.waitForTimeout(300);
+	await S(page, ti, { id: 'aktualisieren-reihenfolge-warum', titel: 'Plan aktualisieren: „Warum: Reihenfolge der Übungen“', art: 'Sheet', route: '/plan/aktualisieren', quelle: UPD, ausloeser: 'Plan aktualisieren › Reihenfolge › Info' });
+	await closeSheet(page);
+	const more = page.locator('summary', { hasText: /^Weitere Vorschläge/ }).first();
+	await more.scrollIntoViewIfNeeded();
+	await more.click();
+	await page.waitForTimeout(400);
+	await more.evaluate((e) => e.scrollIntoView({ block: 'start' }));
+	await S(page, ti, { id: 'aktualisieren-weitere-vorschlaege', titel: 'Plan aktualisieren: „Weitere Vorschläge (n)“ aufgeklappt', art: 'Akkordeon', route: '/plan/aktualisieren', quelle: 'src/lib/ChangeList.svelte', ausloeser: 'Plan aktualisieren › Weitere Vorschläge' });
+});
+
+test('Gegenprüfung: Neue Übung – Info „Bewegung“ und „Besondere Belastung“', async ({ page }, ti) => {
+	await open(page, { goto: '/plan/uebungen' });
+	await page.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click();
+	const sh = page.locator('[role=dialog]');
+	await sh.locator('input').first().fill('Rudern am Baum');
+	await sh.getByRole('button', { name: 'Weiter' }).click();
+	await sh.getByRole('radio', { name: /Rücken/ }).first().click();
+	await sh.getByText('Latissimus', { exact: true }).click();
+	await sh.getByRole('button', { name: 'Weiter' }).click();
+	await sh.locator('summary', { hasText: 'Genauer einstellen' }).click();
+	await page.waitForTimeout(300);
+	const mv = sh.getByRole('button', { name: 'Info: Bewegung' });
+	await mv.click();
+	await sh.locator('#xf-move').waitFor();
+	await sh.locator('#xf-move').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await S(page, ti, { id: 'uebung-neu-bewegung-info', titel: 'Neue Übung: Info „Bewegung“', art: 'Popup', route: '/plan/uebungen', quelle: 'src/lib/ExerciseForm.svelte', ausloeser: 'Neue Übung › Schritt 3 › Info an Bewegung' });
+	await mv.click();
+	const st = sh.getByRole('button', { name: 'Info: Besondere Belastung' });
+	await st.click();
+	await sh.locator('#xf-stress-why').waitFor();
+	await sh.locator('#xf-stress-why').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await S(page, ti, { id: 'uebung-neu-belastung-info', titel: 'Neue Übung: Info „Besondere Belastung“', art: 'Popup', route: '/plan/uebungen', quelle: 'src/lib/ExerciseForm.svelte', ausloeser: 'Neue Übung › Schritt 3 › Info an Besondere Belastung' });
+});
+
+test('Übungen: Suche mit Art („Weitere Übungen“)', async ({ page }, ti) => {
+	await open(page, { goto: '/plan/uebungen' });
+	await page.getByRole('button', { name: /Filter ändern$/ }).click();
+	const f = dialog(page, 'Filter');
+	await f.getByRole('radiogroup', { name: 'Art' }).getByRole('radio').nth(1).click();
+	await closeSheet(page);
+	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('Rad');
+	await page.waitForTimeout(500);
+	await page.getByText('Weitere Übungen').first().scrollIntoViewIfNeeded();
+	await S(page, ti, { id: 'uebungen-suche-weitere', titel: 'Übungen – Suche mit Art: „Weitere Übungen“', art: 'Zustand', route: '/plan/uebungen', quelle: CAT, ausloeser: 'Filter Art › Übung suchen' });
+});
+
+test('Start: Einheit abschließen, vergessen (über 3 Stunden)', async ({ page }, ti) => {
+	await open(page);
+	await startRoutine(page, GK);
+	await page.waitForURL(/\/einheit/);
+	await logSet(page, 'Beinpresse');
+	await page.goto('/');
+	await page.clock.fastForward('03:30:00');
+	await page.reload();
+	await expect(page.getByTestId('live-forgotten')).toBeVisible();
+	await S(page, ti, { id: 'start-einheit-vergessen', titel: 'Start – „Seit über 3 Stunden keine Eingabe. Vergessen?“', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Einheit läuft über 3 h ohne Eingabe › Start' });
+	await page.goto('/einheit?ende=letzte');
+	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
+	await page.goto('/');
+	await expect(page.getByRole('link', { name: /Einheit abschließen/ })).toBeVisible();
+	await S(page, ti, { id: 'start-einheit-abschliessen', titel: 'Start – „Einheit abschließen“ (beendete, nicht gespeicherte Einheit)', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Einheit beenden › Start' });
+});
+
+test('Start: Hinweise – leere Einheit, Monatsrückblick, Noch n Hinweise, Willkommen zurück, Startplan', async ({ page }, ti) => {
+	const DEC2 = '2026-12-02T10:00:00+01:00';
+	const nov = [3, 5, 7, 10, 12, 14, 17, 19, 21, 24, 26].map((d) => krSession(`2026-11-${String(d).padStart(2, '0')}T16:00:00.000Z`));
+	const empty = { started: '2026-11-30T16:00:00.000Z', kind: 'kraft', title: GK, template: 'own_gk', duration_min: 4, sets: [] };
+	await open(page, { time: DEC2, preset: { ...presetRoutines(), ...presetSessions([...nov, empty]) } });
+	const hints = page.getByTestId('start-hints');
+	await hints.waitFor();
+	await hints.scrollIntoViewIfNeeded();
+	await S(page, ti, { id: 'start-hinweis-leere-einheit', titel: 'Start – Hinweis „Einheit ohne Sätze vom …“ mit „Noch 1 Hinweis“', art: 'Hinweis', route: '/', quelle: START, ausloeser: 'Start nach einer Einheit ohne Sätze' });
+	const more = hints.locator('.morehints');
+	if (await more.count()) {
+		await more.click();
+		await page.waitForTimeout(300);
+		await S(page, ti, { id: 'start-hinweise-mehr', titel: 'Start – „Noch n Hinweise“ aufgeklappt (Monatsrückblick)', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Start › Noch 1 Hinweis' });
+	}
+});
+
+test('Start: Monatsrückblick allein', async ({ page }, ti) => {
+	const DEC1 = '2026-12-01T10:00:00+01:00';
+	const nov = [3, 5, 7, 10, 12, 14, 17, 19, 21, 24, 30].map((d) => krSession(`2026-11-${String(d).padStart(2, '0')}T15:00:00.000Z`));
+	await open(page, { time: DEC1, preset: { ...presetRoutines(), ...presetSessions(nov) } });
+	await page.getByTestId('month-review').waitFor();
+	await page.getByTestId('month-review').scrollIntoViewIfNeeded();
+	await S(page, ti, { id: 'start-monatsrueckblick', titel: 'Start – Monatsrückblick „11 Einheiten im November“', art: 'Hinweis', route: '/', quelle: START, ausloeser: 'Start in der ersten Woche des Monats' });
+});
+
+test('Start: Willkommen zurück', async ({ page }, ti) => {
+	await open(page, { preset: { ...presetRoutines(), ...presetSessions([krSession(at(MON, 20)), krSession(at(MON, 23))]) } });
+	const h = page.locator('[data-hint="welcome_back"]');
+	await h.waitFor();
+	await h.scrollIntoViewIfNeeded();
+	await S(page, ti, { id: 'start-willkommen-zurueck', titel: 'Start – Hinweis „Willkommen zurück“ (über 14 Tage ohne Einheit)', art: 'Hinweis', route: '/', quelle: START, ausloeser: 'Start nach über 14 Tagen ohne Einheit' });
+});
+
+test('Start: Startplan-Hinweis (neues Konto mit Standardplan)', async ({ page }, ti) => {
+	await open(page, { preset: presetNewAccount({ standard: true }) });
+	const h = page.locator('[data-hint="start_plan"]');
+	await h.waitFor();
+	await h.scrollIntoViewIfNeeded();
+	await S(page, ti, { id: 'start-hinweis-startplan', titel: 'Start – Hinweis „Dein Startplan steht“', art: 'Hinweis', route: '/', quelle: START, ausloeser: 'neues Konto mit Standardplan › Start' });
+});

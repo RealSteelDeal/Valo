@@ -35,6 +35,11 @@ async function openAcc(page, id) {
 	return acc;
 }
 // Navigation innerhalb der App wie über einen Link (SvelteKit fängt den Klick ab, beforeNavigate fragt nach)
+/** Hält die Uhr an, damit ein Hinweis mit Frist (UndoToast, Leiste „Hochgeladen“) im Bild bleibt; danach `page.clock.resume()`. */
+async function hold(page) {
+	const t = await page.evaluate(() => Date.now());
+	await page.clock.pauseAt(t + 50);
+}
 const navLink = (page, href) => page.evaluate((h) => { const a = document.createElement('a'); a.href = h; document.body.append(a); a.click(); a.remove(); }, href);
 const nested = (acc, text) => acc.locator('details > summary', { hasText: text }).first();
 
@@ -446,6 +451,7 @@ test('Einstellungen: Gesundheitsangaben widerrufen mit Rückgängig', async ({ p
 	const sw = acc.getByRole('switch', { name: /Gesundheitsangaben/ });
 	await expect(sw).toBeChecked();
 	await S(page, ti, 'einstellungen-datenschutz-erteilt', 'Datenschutz mit erteilten Einwilligungen', 'Zustand', '/einstellungen#datenschutz', 'src/lib/ConsentSettings.svelte', 'Einstellungen › Datenschutz');
+	await hold(page);
 	await sw.click();
 	await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 });
 	await S(page, ti, 'rueckgaengig-hinweis', 'Rückgängig-Hinweis (Einwilligung widerrufen)', 'Popup', '/einstellungen#datenschutz', 'src/lib/UndoToast.svelte', 'Datenschutz › Gesundheitsangaben aus');
@@ -626,6 +632,11 @@ test('Verschlüsselung: aus (Bestandskonto)', async ({ page }, ti) => {
 });
 
 test('Verschlüsselung: einrichten Schritt für Schritt', async ({ page }, ti) => {
+	// fester Zufall (nur Landkarte): gleicher Wiederherstellungscode in jedem Lauf und beiden Themes
+	await page.addInitScript(() => {
+		let x = 0x9e3779b9;
+		crypto.getRandomValues = (a) => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; b[i] = x & 255; } return a; };
+	});
 	await vaultSetup(page);
 	await page.goto(SR);
 	await expect(page.getByText('Noch nicht eingerichtet', { exact: true })).toBeVisible();
@@ -769,20 +780,38 @@ test('Datenschutz und Über ohne Anmeldung', async ({ page }, ti) => {
 
 // ——— Globale Elemente ———
 
-test('AppBanner: Hochladen wartet', async ({ page }, ti) => {
-	await settings(page);
-	await page.route(/\/api\/batch/, (r) => r.fulfill({ status: 503, json: { message: 'Wartung' } }));
+test('AppBanner: Hochladen wartet, nicht geklappt, Hochgeladen', async ({ page }, ti) => {
+	const net = { fail: false, hang: true };
+	await settings(page, presetRoutines(), { failWrites: () => net.fail });
+	// erst hängt das Hochladen (Leiste „wartet“), dann antwortet der Server 503, dann klappt es
+	let release;
+	const gate = new Promise((r) => (release = r));
+	await page.route(/\/api\/(batch|collections\/(sessions|set_logs|cardio_logs)\/records)/, async (r) => {
+		if (r.request().method() !== 'GET' && net.hang) await gate;
+		return r.fallback();
+	});
 	await page.evaluate(() => localStorage.setItem('tl-outbox', JSON.stringify([{
-		client_id: 'p1', tplKey: 'gk', doneSets: 0, doneCardio: 0, sessionId: null,
+		client_id: 'p1', user: 'u1', tplKey: 'gk', doneSets: 0, doneCardio: 0, sessionId: null,
 		session: { kind: 'kraft', started: new Date(Date.now() - 2 * 3600e3).toISOString(), duration_min: 60, phase: '', shoulder: 0, rpe: 0, note: '' },
 		sets: [{ key: 'bp', set_no: 1, kg: 60, reps: 12 }], cardio: []
 	}])));
 	await page.goto('/einstellungen');
-	await page.getByTestId('upload-bar').waitFor({ timeout: 10000 });
+	const bar = page.getByTestId('upload-bar');
+	await bar.waitFor({ timeout: 10000 });
+	await page.waitForTimeout(600);
 	await S(page, ti, 'banner-hochladen', 'Leiste „Hochladen“ (Einheit wartet)', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte', 'Einheit nicht hochgeladen');
-	await page.getByTestId('upload-bar').getByRole('button').click().catch(() => {});
-	await page.waitForTimeout(800);
-	await S(page, ti, 'banner-hochladen-fehler', 'Leiste „Hochladen“ nach Fehlversuch', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte', 'Hochladen › Jetzt hochladen (Server-Fehler)');
+	net.fail = true;
+	net.hang = false;
+	release();
+	await expect(bar).toHaveAttribute('data-state', 'failed', { timeout: 8000 });
+	await page.waitForTimeout(300);
+	await S(page, ti, 'banner-hochladen-fehler', 'Leiste „Hochladen hat nicht geklappt“ (Erneut versuchen)', 'Hinweis', '/einstellungen', 'src/lib/banner.js', 'Hochladen › Server-Fehler');
+	net.fail = false;
+	await bar.getByRole('button').click();
+	await page.getByTestId('upload-done').waitFor({ timeout: 10000 });
+	await hold(page);
+	await S(page, ti, 'banner-hochgeladen', 'Leiste „Hochgeladen“', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte', 'Hochladen › Erneut versuchen (geklappt)');
+	await page.clock.resume();
 });
 
 test('AppBanner: neue Version', async ({ page }, ti) => {
@@ -823,4 +852,242 @@ test('Desktop 1280 px: Einstellungen', async ({ page }, ti) => {
 	await expect(page.locator('.profcard')).toBeVisible();
 	await page.waitForTimeout(400);
 	await S(page, ti, 'desktop-einstellungen', 'Einstellungen am Desktop (1280 px)', 'Seite', '/einstellungen', 'src/routes/einstellungen/+page.svelte', 'Einstellungen bei 1280 px Breite', true);
+});
+
+// ——— Gegenprüfung 19. 12. 2026 und weitere Zustände ———
+
+/** Klappt alle zugeklappten Akkordeons in `root` auf (auch verschachtelte), höchstens `max`. */
+async function openAll(root, max = 12) {
+	for (let n = 0; n < max; n++) {
+		const s = root.locator('details:not([open]) > summary').filter({ visible: true }).first();
+		if (!(await s.count())) break;
+		await s.click();
+		await root.page().waitForTimeout(150);
+	}
+	await still(root.page());
+}
+
+// Programmfehler und „Technische Details“ lassen sich ohne Eingriff in die App nicht auslösen: fehlt ein Chunk, lädt
+// SvelteKit die Seite neu, statt die Fehlerseite zu zeigen.
+test('Fehlerseite: 404', async ({ page }, ti) => {
+	await settings(page);
+	await page.goto('/gibt-es-nicht');
+	await expect(page.locator('main.errpage')).toBeVisible();
+	await S(page, ti, 'fehlerseite-404', 'Fehlerseite: Seite nicht gefunden (404)', 'Seite', '/gibt-es-nicht', 'src/routes/+error.svelte', 'Unbekannter Pfad');
+});
+
+test('Anmelden: Daten eines anderen Kontos', async ({ page }, ti) => {
+	await clock(page);
+	const db = await mockApi(page);
+	db.otherAccounts = ['u0'];
+	await page.goto('/');
+	await page.evaluate(() => {
+		localStorage.setItem('tl-owner', 'u0');
+		localStorage.setItem('tl-activity-outbox', JSON.stringify([{ client_id: 'a-wartet', started: '2026-12-05T08:00:00.000Z', duration_min: 30, type: 'gehen', intensity: 'mittel', km: 0, note: '' }]));
+	});
+	await page.fill('input[type=email]', 'test@example.at');
+	await page.fill('input[type=password]', 'x');
+	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Daten eines anderen Kontos' })).toBeVisible();
+	await S(page, ti, 'anderes-konto-daten', '„Daten eines anderen Kontos“', 'Rückfrage', '/', 'src/routes/+page.svelte:1119', 'Anmelden mit wartenden Daten eines anderen Kontos');
+});
+
+test('Passwort vergessen: Info „Verschlüsselte Angaben?“', async ({ page }, ti) => {
+	await clock(page);
+	await mockApi(page);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Passwort vergessen?' }).click();
+	const fs = page.getByRole('dialog', { name: 'Passwort vergessen?' });
+	await expect(fs).toBeVisible();
+	const i = fs.getByRole('button', { name: 'Info: Verschlüsselte Angaben?' });
+	await i.scrollIntoViewIfNeeded();
+	await i.click();
+	await fs.locator('#fg-enc').waitFor();
+	await fs.locator('#fg-enc').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await S(page, ti, 'passwort-vergessen-verschluesselt', 'Passwort vergessen: „Verschlüsselte Angaben?“', 'Popup', '/', 'src/lib/ForgotSheet.svelte:106', 'Anmelden › Passwort vergessen? › Info');
+});
+
+test('Gegenprüfung: Einschränkung – Belastungen, Akkordeons, Verwerfen?', async ({ page }, ti) => {
+	await settings(page);
+	await page.goto(TR);
+	await page.getByRole('button', { name: 'Einschränkung hinzufügen' }).click();
+	const sh = page.getByRole('dialog', { name: 'Einschränkung' });
+	await expect(sh).toBeVisible();
+	await sh.getByRole('radio', { name: 'Schulter', exact: true }).click();
+	await page.waitForTimeout(300);
+	const bi = sh.getByRole('button', { name: /^(Info|Warum): Belastungen/ }).first();
+	if (await bi.count()) {
+		await bi.scrollIntoViewIfNeeded();
+		await bi.click();
+		await page.waitForTimeout(300);
+		await S(page, ti, 'einschraenkung-belastungen-info', 'Einschränkung: Info „Belastungen“', 'Popup', TR, 'src/lib/RestrictionSheet.svelte:116', 'Einschränkung › Schulter › Info an Belastungen');
+		await bi.click();
+	}
+	await openAll(sh);
+	await sh.locator('summary', { hasText: 'Weitere Belastungen' }).first().evaluate((e) => e.scrollIntoView({ block: 'start' })).catch(() => {});
+	await S(page, ti, 'einschraenkung-akkordeons', 'Einschränkung: „Weitere Belastungen“ und „Notiz (optional)“ aufgeklappt', 'Akkordeon', TR, 'src/lib/RestrictionSheet.svelte:123', 'Einschränkung › Weitere Belastungen, Notiz');
+	const note = sh.locator('textarea').first();
+	if (await note.count()) {
+		await note.fill('Nach Physio nur leicht');
+		await sh.locator('[data-sheet-close], button:has-text("Abbrechen")').first().click();
+		if (await page.locator('[data-sheet-discard]').waitFor({ timeout: 3000 }).then(() => true, () => false)) await S(page, ti, 'einschraenkung-verwerfen', 'Einschränkung verwerfen? (im Sheet)', 'Rückfrage', TR, 'src/lib/BottomSheet.svelte', 'Einschränkung › Notiz eingeben › Abbrechen');
+	}
+});
+
+test('Gegenprüfung: Trainingsprofil – Hinweise Einwilligung, verworfen, fällt schwer, Reihenfolge', async ({ page }, ti) => {
+	const p = presetNewAccount({ standard: true });
+	await settings(page, { ...p, user: { ...p.user, profile: { sex: 'm', birth_year: 1985, weight_kg: 98, height_cm: 172 } } });
+	await page.goto(TR);
+	await expect(page.getByText('Alle Fragen sind freiwillig.')).toBeVisible();
+	const give = page.getByRole('button', { name: 'Einwilligen' }).first();
+	if (await give.count()) {
+		await give.scrollIntoViewIfNeeded();
+		await hold(page);
+		await give.click();
+		await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 });
+		await S(page, ti, 'trainingsprofil-einwilligung-erteilt', 'Trainingsprofil: Hinweis „Gesundheitsangaben: Einwilligung erteilt“', 'Hinweis', TR, `${TQ}:90`, 'Trainingsprofil › Einschränkungen › Einwilligen');
+		await page.clock.resume();
+	}
+	const ease = page.locator('details#q-ease');
+	await ease.locator(':scope > summary').click();
+	await toView(ease);
+	const auto = ease.getByRole('button', { name: 'Nicht nötig' });
+	if (await auto.count()) {
+		await hold(page);
+		await auto.click();
+		await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 });
+		await S(page, ti, 'trainingsprofil-reihenfolge-wie-immer', 'Trainingsprofil: Hinweis „Reihenfolge wieder wie immer“', 'Hinweis', `${TR}#q-ease`, `${TQ}:271`, 'Was fällt schwer? › automatisch an (BMI ≥ 30) › Nicht nötig');
+		await page.clock.resume();
+		await page.waitForTimeout(400);
+	}
+	const sw = ease.getByRole('switch').first();
+	await hold(page);
+	await sw.click();
+	await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 });
+	await S(page, ti, 'trainingsprofil-faellt-schwer', 'Trainingsprofil: Hinweis „Am Boden: fällt schwer / kein Problem“', 'Hinweis', `${TR}#q-ease`, `${TQ}:266`, 'Was fällt schwer? › Schalter');
+	await page.clock.resume();
+	await ease.locator(':scope > summary').click();
+	const exp = page.locator('details#q-exp');
+	await exp.locator(':scope > summary').click();
+	await exp.locator('[role=radio], button').filter({ hasText: /Monate|Jahre/ }).first().click();
+	await page.locator('.savebar').waitFor();
+	await hold(page);
+	await page.locator('.savebar').getByRole('button', { name: 'Verwerfen' }).click();
+	await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 });
+	await S(page, ti, 'trainingsprofil-verworfen', 'Trainingsprofil: „… verworfen. Einschränkungen sind schon gespeichert.“', 'Hinweis', TR, `${TQ}:216`, 'Trainingsprofil › Änderung › Verwerfen');
+	await page.clock.resume();
+});
+
+test('Gegenprüfung: Verschlüsselung, Datenschutz, Über die App – Akkordeons', async ({ page }, ti) => {
+	await settings(page);
+	await page.goto(SR);
+	await expect(page.getByRole('heading', { level: 1, name: 'Verschlüsselung' })).toBeVisible();
+	for (const t of ['Was wird verschlüsselt?', 'Was ist mit Sicherungen?']) {
+		const s = page.locator('main summary', { hasText: t }).first();
+		if (!(await s.count())) continue;
+		await s.scrollIntoViewIfNeeded();
+		await s.click();
+		await page.waitForTimeout(200);
+	}
+	await still(page);
+	await page.locator('main summary', { hasText: 'Was wird verschlüsselt?' }).first().evaluate((e) => e.scrollIntoView({ block: 'start' })).catch(() => {});
+	await S(page, ti, 'verschluesselung-akkordeons', 'Verschlüsselung: „Was wird verschlüsselt?“ und „Was ist mit Sicherungen?“', 'Akkordeon', SR, `${SQ}:419`, 'Verschlüsselung › Akkordeons', true);
+	await page.goto('/datenschutz');
+	const neu = page.locator('main summary', { hasText: /^Neu in Fassung/ }).first();
+	await neu.scrollIntoViewIfNeeded();
+	await neu.click();
+	await still(page);
+	await neu.evaluate((e) => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -64); });
+	await S(page, ti, 'datenschutz-neu-in-fassung', 'Datenschutz: „Neu in Fassung …“ aufgeklappt', 'Akkordeon', '/datenschutz', 'src/routes/datenschutz/+page.svelte:124', 'Datenschutz › Neu in Fassung');
+	await page.goto('/ueber');
+	const q = page.locator('main summary', { hasText: 'Quellen' }).first();
+	await q.scrollIntoViewIfNeeded();
+	await q.click();
+	await still(page);
+	await q.evaluate((e) => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -64); });
+	await S(page, ti, 'ueber-quellen', 'Über die App: „Quellen“ aufgeklappt', 'Akkordeon', '/ueber', 'src/routes/ueber/+page.svelte:71', 'Über die App › Quellen');
+});
+
+test('Gegenprüfung: Willkommen – Warum je Frage, Akkordeons, Dein Plan', async ({ page }, ti) => {
+	await clock(page);
+	await mockApi(page, { preset: presetNewAccount() });
+	await loginOnly(page);
+	await expect(page).toHaveURL(/\/willkommen$/);
+	const R = '/willkommen';
+	const Q = 'src/routes/willkommen/+page.svelte';
+	const main = page.locator('main.ob');
+	const bar = page.locator('.ob-bar');
+	const next = (name = 'Weiter') => bar.getByRole('button', { name, exact: true }).click();
+	const h1 = (name) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+	await next('Los geht’s');
+	await h1('Über dich');
+	await openAll(main);
+	await S(page, ti, 'willkommen-ueber-dich-mehr', 'Über dich: „Mehr angeben: Taille, Ruhepuls“ aufgeklappt', 'Akkordeon', R, `${Q}:634`, 'Über dich › Mehr angeben', true);
+	await page.getByLabel('Geburtsjahr').fill('1985');
+	await page.getByRole('radio', { name: 'Mann' }).click();
+	await page.getByLabel('Gewicht').fill('98');
+	await page.getByLabel(/^Größe/).first().fill('172');
+	await next();
+	await h1('Erfahrung und Zeit');
+	await page.getByRole('radio', { name: /Weniger als 6 Monate/ }).click();
+	const why = main.getByRole('button', { name: /^Warum/ }).first();
+	await why.click();
+	await page.waitForTimeout(300);
+	await S(page, ti, 'willkommen-warum', 'Willkommen: Warum je Frage (Blase)', 'Popup', R, `${Q}:561`, 'Erfahrung und Zeit › Info an der Frage');
+	await why.click();
+	await openAll(main);
+	await S(page, ti, 'willkommen-erfahrung-mehr', 'Erfahrung und Zeit: Akkordeons aufgeklappt (Arbeit sitzend?, Tage und Minuten ändern)', 'Akkordeon', R, `${Q}:672`, 'Erfahrung und Zeit › Akkordeons', true);
+	await next();
+	await h1('Deine Ziele');
+	await page.getByRole('button', { name: 'Gesundheit' }).click();
+	await page.getByRole('button', { name: 'Kraft' }).click().catch(() => {});
+	await openAll(main);
+	await S(page, ti, 'willkommen-ziele-mehr', 'Deine Ziele: Akkordeons aufgeklappt (Gewichten, Etwas besonders trainieren?)', 'Akkordeon', R, `${Q}:700`, 'Deine Ziele › Akkordeons', true);
+	await next();
+	await h1('Gesundheitsangaben');
+	await next('Einverstanden');
+	await h1('Gesundheit');
+	await page.getByRole('radio', { name: 'Nein' }).click();
+	await page.getByRole('button', { name: 'Keine', exact: true }).click();
+	await next();
+	await h1('Dein Plan');
+	const pp = 'src/lib/PlanPreview.svelte';
+	for (const [name, id, titel, line] of [['Warum: Deine Ziele', 'willkommen-plan-warum-ziele', 'Dein Plan: „Warum: Deine Ziele“', 94], ['Warum: Reihenfolge der Übungen', 'willkommen-plan-warum-reihenfolge', 'Dein Plan: „Warum: Reihenfolge der Übungen“', 101]]) {
+		const b = main.getByRole('button', { name, exact: true });
+		if (!(await b.count())) continue;
+		await b.scrollIntoViewIfNeeded();
+		await b.click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		await page.waitForTimeout(300);
+		await S(page, ti, id, titel, 'Sheet', R, `${pp}:${line}`, `Dein Plan › ${name}`);
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+	}
+	await openAll(main, 20);
+	await S(page, ti, 'willkommen-plan-aufgeklappt', 'Dein Plan: alle Akkordeons aufgeklappt (Routinen, Weitere Hinweise, So trainierst du, Sätze, Plan-Check)', 'Akkordeon', R, `${pp}:144`, 'Dein Plan › alle Akkordeons', true);
+	const ex = main.locator('.pp-i').filter({ hasNotText: 'x' }).last();
+	const exw = main.getByRole('button', { name: /^Warum: / }).filter({ hasNot: page.locator('[data-ease-line]') }).last();
+	const target = (await exw.count()) ? exw : ex;
+	await target.scrollIntoViewIfNeeded();
+	await target.click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.waitForTimeout(300);
+	await S(page, ti, 'willkommen-plan-warum-uebung', 'Dein Plan: „Warum: <Übung>“', 'Sheet', R, `${pp}:153`, 'Dein Plan › Routine › Übung › Info');
+});
+
+test('AppBanner: Einheit läuft', async ({ page }, ti) => {
+	await settings(page);
+	await startRoutine(page);
+	await page.locator('section.step').waitFor();
+	await page.goto('/einstellungen');
+	await page.getByTestId('live-bar').waitFor({ timeout: 8000 });
+	await S(page, ti, 'banner-einheit-laeuft', 'Leiste „Einheit läuft“ (andere Seite)', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte:139', 'laufende Einheit › andere Seite');
+});
+
+test('Einstellungen: Körperprofil ausgefüllt mit Tagesbedarf', async ({ page }, ti) => {
+	const p = presetRoutines();
+	await settings(page, { ...p, user: { ...p.user, profile: { sex: 'm', birth_year: 1985, weight_kg: 84, height_cm: 180 } } });
+	await openAcc(page, 'koerperprofil');
+	await page.waitForTimeout(400);
+	await S(page, ti, 'einstellungen-koerperprofil-ausgefuellt', 'Körperprofil ausgefüllt mit Tagesbedarf', 'Zustand', '/einstellungen#koerperprofil', 'src/routes/einstellungen/+page.svelte:672', 'Einstellungen › Körperprofil (ausgefüllt)', true);
 });
