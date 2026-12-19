@@ -1253,6 +1253,7 @@
 		cancelPush(restRef());
 	}
 
+	const headPhoto = $derived(band === 'off' && !!s && !s.ended && stepIdx === 0 && !previewStep);
 	// Fotostreifen auf Schritt 1: erst unsichtbar messen, dann zeigen oder weglassen (nie danach wieder einblenden)
 	let band = $state('measure');
 	$effect(() => {
@@ -2297,7 +2298,11 @@
 {:else if s && plan}
 	<!-- Ruhige Kopfzeile (18. 12. 2026, Lukas): Name klein, Zeit mit Pause/Fortsetzen, ✕ öffnet Beenden, Zum Start und Verwerfen;
 	     Fortschritt nur als Balken, „gekürzt“ in der Übersicht -->
-	<header class="bar" class:compact>
+	<header class="bar" class:compact class:photohead={headPhoto}>
+		{#if headPhoto}
+			<!-- Lukas 19. 12. 2026: fehlt auf Schritt 1 der Platz für den Fotostreifen, liegt das Foto hinter der Kopfzeile -->
+			<span class="headphoto" data-testid="head-photo"><PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} height="100%" /></span>
+		{/if}
 		<div class="ttl"><h1 class="rn">{plan.name}</h1></div>
 		<div class="hbtns">
 			{#if !net.online}<button class="hpill netoff" aria-expanded={netOpen} aria-controls="netbub" aria-label="Kein Netz" onclick={() => (netOpen = !netOpen)}><WifiOff aria-hidden="true" /></button>{/if}
@@ -3079,6 +3084,10 @@
 	main.focus { --reveal-bottom: calc(176px + env(safe-area-inset-bottom)); }
 	.step { margin-top: 10px; }
 	.startband.measure { visibility: hidden; }
+	.bar.photohead { background: var(--bg); overflow: hidden; }
+	.bar.photohead > :global(*:not(.headphoto)) { position: relative; z-index: 1; }
+	.headphoto { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+	.headphoto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 82%, transparent) 0%, color-mix(in srgb, var(--bg) 45%, transparent) 70%, color-mix(in srgb, var(--bg) 70%, transparent) 100%); }
 	.startband { position: relative; height: 112px; margin: 0 calc(-1 * max(4vw, 16px)); display: flex; align-items: flex-end; overflow: hidden; }
 	.sb-txt { position: relative; z-index: 1; margin: 0; padding: 0 max(4vw, 16px) 4px; display: grid; gap: 2px; text-align: left; }
 	.sb-eye { font: var(--eyebrow-weight, 700) var(--fs-xs) var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }

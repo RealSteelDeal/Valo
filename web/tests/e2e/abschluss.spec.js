@@ -11,6 +11,7 @@ test('Fotostreifen nur auf Schritt 1, nicht ab Schritt 2; entfällt, wenn er den
 	await expect(band).toBeVisible();
 	await expect(band).toContainText(/Schritt 1 von \d+/);
 	await expect(band.locator('img')).toHaveAttribute('alt', '');
+	await expect(page.getByTestId('head-photo')).toHaveCount(0); // Streifen passt: kein zweites Foto im Kopf
 	await goToStep(page, 'Beinpresse');
 	await expect(band).toHaveCount(0);
 });
@@ -22,6 +23,15 @@ test('Fotostreifen entfällt bei 390 × 844, wenn der Aufwärm-Schritt den Platz
 	await startRoutine(page);
 	await expect(page.locator('section.step button.go')).toBeInViewport({ ratio: 1 });
 	await expect(page.getByTestId('start-photo')).toHaveCount(0);
+	// Lukas 19. 12. 2026: dann liegt das Foto hinter der Kopfzeile, Name, Zeit und ✕ bleiben bedienbar
+	const head = page.getByTestId('head-photo');
+	await expect(head.locator('img')).toHaveAttribute('alt', '');
+	await expect(page.locator('header.bar').getByRole('button', { name: 'Beenden' })).toBeVisible();
+	await page.locator('header.bar').getByRole('button', { name: 'Beenden' }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await goToStep(page, 'Beinpresse');
+	await expect(head).toHaveCount(0);
 });
 
 test('Regler: Tipp setzt den Wert, Ziehen folgt dem Finger, leer per Tastatur gleich der kleinste Wert', async ({ page }) => {
