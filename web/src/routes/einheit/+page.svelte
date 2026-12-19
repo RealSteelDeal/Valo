@@ -365,9 +365,9 @@
 		return `Satz ${n} war ${fmtKg(Math.abs(d))}\u00a0kg ${d > 0 ? 'schwerer' : 'leichter'} als letztes Mal: die restlichen Sätze auch.`;
 	}
 	const secOf = (it) => s.dur?.[it.id] ?? it.seconds;
-	const shownItem = (it) => !s.ended && !!steps[stepIdx]?.items.some((x) => x.id === it.id);
 	const timer = (it) => s.timers[it.id] || { left: secOf(it), since: null };
-	// Überzeit: Ein Timer zählt über die Sollzeit weiter, solange sein Schritt angezeigt wird (höchstens 180 min).
+	// Überzeit: Ein Timer zählt über die Sollzeit weiter, auch auf anderen Schritten (Lukas 19. 12. 2026), bis Pause,
+	// Erledigt, „Einheit beenden“ oder 180 min; der Abschluss fragt dann „20 statt 15 min?“.
 	const ranSec = (it, at = now) => timerRan(s.timers[it.id], secOf(it), at);
 	const overSec = (it, at = now) => timerOver(s.timers[it.id], secOf(it), at);
 	const overOf = (id) => { const it = itemOf(id); return it && s.timers[it.id] && !skipped(it.block) ? overQuestion(s.timers[it.id], secOf(it), now) : null; };
@@ -522,8 +522,6 @@
 		const n = Math.max(0, Math.min(steps.length - 1, i));
 		if (n === stepIdx) return;
 		const dir = Math.sign(n - stepIdx);
-		// Überzeit endet mit dem Verlassen des Schritts (sonst liefe ein vergessener Timer durch die ganze Einheit)
-		for (const it of steps[stepIdx]?.items || []) if (it.type === 'timer' && s.timers[it.id]?.since && overSec(it, Date.now()) > 0) { haltTimer(it); cancelTimerPush(it); }
 		s.step = n;
 		rirAsk = null;
 		closeToast(); // der Hinweis gehört zum alten Schritt und läge sonst über dem neuen (UX-Prüfung E35, G-W8)
@@ -2189,13 +2187,13 @@
 				if (t?.since) warn(it.id, t.since + t.left * 1000, secOf(it));
 				if (t?.since) tickCount(it, t);
 				if (t?.since && t.over && timerLeft(t, now) <= 0) {
-					// Überzeit läuft nur, solange der Schritt angezeigt wird, und höchstens bis 180 min
-					if (!shownItem(it) || ranSec(it, now) >= MAX_SECONDS) { haltTimer(it, now); persist(); }
+					// Überzeit läuft höchstens bis 180 min
+					if (ranSec(it, now) >= MAX_SECONDS) { haltTimer(it, now); persist(); }
 				} else if (t?.since && timerLeft(t, now) <= 0) {
 					const end = t.since + t.left * 1000;
 					t.over = true;
-					// Sollzeit erreicht: Auf dem angezeigten Schritt zählt der Timer weiter (Überzeit), sonst endet er hier.
-					if (!shownItem(it) || s.checks[it.id]) { closeRun(t, end); t.left = 0; t.since = null; }
+					// Sollzeit erreicht: Der Timer zählt weiter (Überzeit), auch wenn ein anderer Schritt angezeigt wird; abgehakt endet er hier.
+					if (s.checks[it.id]) { closeRun(t, end); t.left = 0; t.since = null; }
 					// Übergang nur für ein gerade erreichtes Ende (sonst lief die Pause unbemerkt ab, wie Ton und Haptik)
 					if (endFresh((now - end) / 1000) && !s.checks[it.id]) {
 						// Ziel erreicht (Lukas 18. 12. 2026): Funken aus dem Ring statt des grünen Scheins (D12 b); schließt der
