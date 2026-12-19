@@ -307,7 +307,7 @@ test('P4-2: Teilausfall beim Abruf der Aktivitäten behält den bekannten Stand 
 		}
 	});
 	await refreshLocalPlan();
-	assert.deepEqual(asked.sort(), ['activities', 'cardio_logs', 'sessions']);
+	assert.deepEqual(asked.sort(), ['activities', 'cardio_logs', 'sessions', 'set_logs']);
 	const week = JSON.parse(localStorage.getItem('tl-local-week'));
 	assert.equal(week.monday, monday);
 	assert.deepEqual(week.data.activities, [known]);
@@ -494,4 +494,15 @@ test('Wochenrückblick: zügiger Ausdauer-Teil zählt doppelt (wie Go TestWeekly
 	] }];
 	const w = currentWeek(entries, [{ from: '2026-11-30', kraft: 0, zone2: 50 }], new Date(2026, 11, 2, 12));
 	assert.equal(w.zone2, 60);
+});
+
+test('Wochenrückblick: leere Einheit zählt nicht als Einheit und nicht für den Schulterwert (wie Go SummarizeWeek)', () => {
+	const now = new Date(2026, 11, 2, 12);
+	const full = { started: new Date(2026, 11, 1, 17).toISOString(), kind: 'kraft', duration: 60, shoulder: 2, sets: [{ type: '' }], cardio: [] };
+	const empty = { started: new Date(2026, 11, 2, 9).toISOString(), kind: 'kraft', duration: 3, shoulder: 8, sets: [], cardio: [] };
+	const w = currentWeek([full, empty], [{ from: '2026-11-30', kraft: 2, zone2: 0 }], now);
+	assert.equal(w.sessions, 1);
+	assert.equal(w.kraft, 1);
+	assert.equal(w.shoulder, 2);
+	assert.equal(currentWeek([empty], [{ from: '2026-11-30', kraft: 2, zone2: 0 }], now).sessions, 0);
 });

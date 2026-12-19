@@ -4,7 +4,7 @@ import { readNotify } from './notify.js';
 import { readOutbox } from './outbox.js';
 import { cachedCatalog, routines } from './data.js';
 import { cachedPhaseLog, dayKey } from './phase.js';
-import { knownEntries, buildActivities, weekSummary, weekStart, isoWeek, ACTIVITY_FIELDS } from './stats.js';
+import { knownEntries, buildActivities, weekSummary, weekStart, isoWeek, countsFor, ACTIVITY_FIELDS } from './stats.js';
 import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
 import { goalLog, goalAt } from './goal.js';
 import { routineFor, isOptional, planOn } from './schedule.js';
@@ -185,7 +185,8 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 export function currentWeek(entries, log, now = new Date(), fallback = {}, activities = []) {
 	const start = weekStart(now);
 	const [w] = weekSummary(entries, { goal: goalAt(log, start, fallback), now, weeks: 1, activities });
-	const inWeek = entries.filter((e) => new Date(e.started) >= start);
+	// eine leer gestartete Einheit (`countsFor`) zählt nirgends, auch nicht für „keine Einheit“ und den Schulterwert
+	const inWeek = entries.filter((e) => new Date(e.started) >= start && countsFor(e));
 	const rated = inWeek.filter((e) => e.shoulder != null);
 	const { year, week } = isoWeek(start);
 	return {
@@ -210,14 +211,16 @@ async function weekData(monday) {
 		return c?.monday === dayKey(monday) ? c.data : null;
 	};
 	try {
-		const [sessions, cardio, fetched] = await Promise.all([
+		const [sessions, cardio, sets, fetched] = await Promise.all([
 			pb.collection('sessions').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: 'id,template,title,kind,phase,started,duration_min,shoulder,shoulder_none,rpe,client_id' }),
 			pb.collection('cardio_logs').getFullList({ filter: pb.filter('session.started >= {:d}', { d: since }), fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,spm' }),
+			// nur Arbeitssätze und nur ihre Einheit: ob eine kurze Einheit zählt (`countsFor`), keine Gewichte oder Übungen
+			pb.collection('set_logs').getFullList({ filter: pb.filter("session.started >= {:d} && type = ''", { d: since }), fields: 'session' }),
 			// Scheitert nur dieser Abruf, bleibt der zuletzt bekannte Stand derselben Woche (wie in `loadStatsData`).
 			pb.collection('activities').getFullList({ filter: pb.filter('started >= {:d}', { d: since }), fields: ACTIVITY_FIELDS }).catch(() => undefined)
 		]);
 		const activities = Array.isArray(fetched) ? fetched : cached()?.activities || [];
-		const data = { at, sessions, sets: [], cardio, activities };
+		const data = { at, sessions, sets, cardio, activities };
 		store.set('tl-local-week', { monday: dayKey(monday), data });
 		return data;
 	} catch {

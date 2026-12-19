@@ -111,12 +111,67 @@ func weekPlan(plan []PlanDay, monday time.Time) [7][]PlanDay {
 	return out
 }
 
-// weekSessions sind die Einheiten der Woche ab `monday` je Tag. Gezählt wird ohne Blick auf die Sätze (der Client prüft
-// zusätzlich, ob ein Satz zählt): nur eine Einheit mit bekannter Dauer unter CountMin zählt nicht.
+// SessionCounts entspricht countsFor in web/src/lib/today.js (L-S02, G): Eine Einheit zählt nach ihrer Art, außer sie
+// ist erkennbar leer (kein Arbeitssatz, weniger als CountMin Minuten Cardio und eine bekannte Dauer unter CountMin).
+// Gemeinsame Testfälle: testdata/session_counts.json.
+func SessionCounts(kind string, durationMin float64, workSets int, cardioMin float64) bool {
+	if kind != "kraft" && kind != "ausdauer" {
+		return false
+	}
+	short := durationMin > 0 && durationMin < CountMin
+	return workSets > 0 || cardioMin >= CountMin || !short
+}
+
+// countingSessions prüft je Einheit SessionCounts. Gelesen werden nur Anzahl der Arbeitssätze und Cardio-Minuten.
+func (s *Service) countingSessions(list []*core.Record) (map[string]bool, error) {
+	out := map[string]bool{}
+	if len(list) == 0 {
+		return out, nil
+	}
+	ids := make([]any, 0, len(list))
+	for _, x := range list {
+		ids = append(ids, x.Id)
+	}
+	var sets []struct {
+		Session string `db:"session"`
+		N       int    `db:"n"`
+	}
+	if err := s.app.DB().Select("session", "COUNT(*) AS n").From("set_logs").
+		Where(dbx.In("session", ids...)).AndWhere(dbx.NewExp("COALESCE([[type]], '') = ''")).
+		GroupBy("session").All(&sets); err != nil {
+		return out, err
+	}
+	var cardio []struct {
+		Session string  `db:"session"`
+		Minutes float64 `db:"m"`
+	}
+	if err := s.app.DB().Select("session", "COALESCE(SUM([[minutes]]), 0) AS m").From("cardio_logs").
+		Where(dbx.In("session", ids...)).GroupBy("session").All(&cardio); err != nil {
+		return out, err
+	}
+	work := map[string]int{}
+	for _, r := range sets {
+		work[r.Session] = r.N
+	}
+	minutes := map[string]float64{}
+	for _, r := range cardio {
+		minutes[r.Session] = r.Minutes
+	}
+	for _, x := range list {
+		out[x.Id] = SessionCounts(x.GetString("kind"), x.GetFloat("duration_min"), work[x.Id], minutes[x.Id])
+	}
+	return out, nil
+}
+
+// weekSessions sind die Einheiten der Woche ab `monday` je Tag; ob eine zählt, entscheidet SessionCounts.
 func (s *Service) weekSessions(userID string, monday time.Time) ([7][]SlotSession, error) {
 	var out [7][]SlotSession
 	list, err := s.app.FindRecordsByFilter("sessions", "user = {:u} && started >= {:a} && started < {:b}", "started", 0, 0,
 		dbx.Params{"u": userID, "a": dt(monday), "b": dt(monday.AddDate(0, 0, 7))})
+	if err != nil {
+		return out, err
+	}
+	counts, err := s.countingSessions(list)
 	if err != nil {
 		return out, err
 	}
@@ -125,9 +180,7 @@ func (s *Service) weekSessions(userID string, monday time.Time) ([7][]SlotSessio
 		if i < 0 || i > 6 {
 			continue
 		}
-		dur := x.GetFloat("duration_min")
-		kind := x.GetString("kind")
-		out[i] = append(out[i], SlotSession{Kind: kind, Template: x.GetString("template"), Counts: (kind == "kraft" || kind == "ausdauer") && !(dur > 0 && dur < CountMin)})
+		out[i] = append(out[i], SlotSession{Kind: x.GetString("kind"), Template: x.GetString("template"), Counts: counts[x.Id]})
 	}
 	// Sonstige Aktivitäten: nur Art, Stufe und Start, nie die Notiz
 	var acts []struct {

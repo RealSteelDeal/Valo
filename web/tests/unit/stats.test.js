@@ -483,3 +483,22 @@ test('knownEntries: eben hochgeladene Einheit zählt, solange der Stand sie nich
 		assert.ok(src.includes('knownEntries('), f);
 	}
 });
+
+test('Leere Einheit zählt in keiner Woche (weekSummary, Ringe, „Woche geschafft“, Serie), gleiche Fälle wie Go', async () => {
+	const { countsFor } = await import('../../src/lib/stats.js');
+	const { readFileSync } = await import('node:fs');
+	const cases = JSON.parse(readFileSync(new URL('../../../backend/push/testdata/session_counts.json', import.meta.url), 'utf8'));
+	for (const c of cases) {
+		const e = { kind: c.kind, duration: c.duration, sets: Array.from({ length: c.workSets }, () => ({ type: '' })), cardio: c.cardio ? [{ minutes: c.cardio }] : [] };
+		assert.equal(!!countsFor(e), c.counts, c.note);
+	}
+	const now = new Date('2026-11-27T12:00:00Z');
+	const full = { started: '2026-11-24T16:00:00Z', kind: 'kraft', duration: 60, rpe: 7, sets: [{ type: '' }], cardio: [{ minutes: 20, role: 'main' }] };
+	const empty = { started: '2026-11-25T16:00:00Z', kind: 'kraft', duration: 3, rpe: 0, sets: [{ type: 'warmup' }], cardio: [{ minutes: 2, role: 'main' }] };
+	const [w] = weekSummary([full, empty], { goal: { kraft: 2, zone2: 20 }, now, weeks: 1 });
+	assert.equal(w.kraft, 1);
+	assert.equal(w.zone2, 20);
+	assert.equal(weekMet(w), false);
+	const [b] = weekSummary([{ ...empty, kind: 'ausdauer' }], { goal: { kraft: 2, zone2: 20 }, now, weeks: 1 });
+	assert.equal(b.bonus, 0);
+});

@@ -299,6 +299,26 @@ export function legacyZone2Soll(templates, phaseKey) {
 	return KRAFT_SOLL * Math.round(day / 60);
 }
 
+/** (G) Ab so vielen Minuten Ausdauer erledigt eine Einheit ohne Arbeitssatz einen Termin (L-S02, von der App festgelegt). */
+export const COUNT_MIN = 10;
+
+/**
+ * Zählt die Einheit für einen Termin (L-S02)? Nicht, wenn sie erkennbar leer ist: kein Arbeitssatz, weniger als
+ * `COUNT_MIN` Minuten Cardio und eine bekannte Dauer unter `COUNT_MIN` Minuten (versehentlich gestartet). Ohne Dauer
+ * (Altdaten) bzw. mit längerer Dauer zählt sie nach ihrer Art, damit Sätze, die der Katalog noch nicht kennt, nichts
+ * zurücknehmen. Eine leere Einheit zählt nirgends (seit 19. 12. 2026): kein Termin, keine Woche (`weekSummary`), keine
+ * Serie, kein Meilenstein, keine Monatszahl, kein Wochenrückblick (Go `SessionCounts`, gemeinsame Fälle in
+ * backend/push/testdata/session_counts.json). → 'kraft' | 'ausdauer' | null
+ */
+export function countsFor(e) {
+	if (!e) return null;
+	const sets = (e.sets || []).filter(isWork).length;
+	const cardio = (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0);
+	const short = e.duration > 0 && e.duration < COUNT_MIN; // 0 = unbekannt (Outbox ohne Ende), wie Go `weekSessions`
+	if (!sets && cardio < COUNT_MIN && short) return null;
+	return e.kind === 'kraft' || e.kind === 'ausdauer' ? e.kind : null;
+}
+
 /**
  * Die letzten `weeks` Wochen bis einschließlich der aktuellen, älteste zuerst.
  * `goal`: { kraft, zone2 } oder (Wochenstart) => { kraft, zone2 } – das Soll, das in der Woche galt.
@@ -318,7 +338,7 @@ export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, n
 		start.setDate(start.getDate() - i * 7);
 		const end = new Date(start);
 		end.setDate(end.getDate() + 7);
-		const inWeek = entries.filter((e) => { const d = new Date(e.started); return d >= start && d < end; });
+		const inWeek = entries.filter((e) => { const d = new Date(e.started); return d >= start && d < end && countsFor(e); });
 		const studio = inWeek.reduce((a, e) => a + e.cardio.reduce((b, c) => b + c.minutes, 0), 0);
 		const acts = activities ? activities.filter((a) => { const d = parseDate(a.started); return d >= start && d < end; }) : [];
 		const outside = acts.filter((a) => a.counts).reduce((x, a) => x + a.duration, 0);

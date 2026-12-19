@@ -4,7 +4,7 @@ import { dayKey } from './phase.js';
 import { planOn, routineFor, isOptional } from './schedule.js';
 import { countsAsSet } from './sets.js';
 import { summaryParts } from './metrics.js';
-import { weekStart } from './stats.js';
+import { weekStart, COUNT_MIN, countsFor } from './stats.js';
 import { unit, times } from './format.js';
 
 // Startseite: Wochenkalender und Heute-Karte lesen „erledigt“ aus derselben Quelle, den Einträgen aus
@@ -20,23 +20,8 @@ export function entriesOn(entries = [], date = new Date()) {
 /** Art eines Tages im Kalender: Kraft geht vor, sonst Ausdauer, ohne Einheit ''. */
 export const dayKind = (list = []) => (list.some((e) => e.kind === 'kraft') ? 'kraft' : list.length ? 'ausdauer' : '');
 
-/** (G) Ab so vielen Minuten Ausdauer erledigt eine Einheit ohne Arbeitssatz einen Termin (L-S02, von der App festgelegt). */
-export const COUNT_MIN = 10;
-
-/**
- * Zählt die Einheit für einen Termin (L-S02)? Nicht, wenn sie erkennbar leer ist: kein Arbeitssatz, weniger als
- * `COUNT_MIN` Minuten Cardio und eine bekannte Dauer unter `COUNT_MIN` Minuten (versehentlich gestartet). Ohne Dauer
- * (Altdaten) bzw. mit längerer Dauer zählt sie nach ihrer Art, damit Sätze, die der Katalog noch nicht kennt, nichts
- * zurücknehmen. → 'kraft' | 'ausdauer' | null
- */
-export function countsFor(e) {
-	if (!e) return null;
-	const sets = (e.sets || []).filter(countsAsSet).length;
-	const cardio = (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0);
-	const short = e.duration > 0 && e.duration < COUNT_MIN; // 0 = unbekannt (Outbox ohne Ende), wie Go `weekSessions`
-	if (!sets && cardio < COUNT_MIN && short) return null;
-	return e.kind === 'kraft' || e.kind === 'ausdauer' ? e.kind : null;
-}
+// Termin-Zählung (L-S02) steht in stats.js, damit auch `weekSummary` sie nutzt; hier für bestehende Importe.
+export { COUNT_MIN, countsFor };
 
 const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 

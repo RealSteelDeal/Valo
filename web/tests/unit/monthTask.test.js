@@ -151,3 +151,16 @@ test('L-T37: Hinweise mit der Zahl aus dem Plan, Zähltext „Kraft n von m“, 
 	for (const t of offers) assert.doesNotMatch(t.hint, /Krafttraining|–/);
 	assert.match(taskProgress('reserve', '2026-12', ctx([]), new Date(2026, 11, 15)).text, /^Kraft \d+ von \d+$/);
 });
+
+test('Leere Einheiten zählen nicht; eine geschaffte und gefeierte Aufgabe bleibt geschafft (19. 12. 2026)', () => {
+	const now = new Date(2026, 11, 9, 20);
+	const empty = kraft(day(2026, 12, 8), { sets: [], rpe: 0, duration: 3 });
+	// „Anstrengung“: die leere Einheit ohne Angabe macht die Aufgabe nicht unerreichbar
+	assert.equal(taskProgress('anstrengung', '2026-12', ctx([kraft(day(2026, 12, 1)), empty]), now).over, false);
+	// Kraft-Soll: eine leere Einheit zählt nicht als zweite Kraft-Einheit
+	const p = taskProgress('kraft', '2026-12', ctx([kraft(day(2026, 12, 7)), empty]), now);
+	assert.equal(p.value, 0);
+	// schon gefeiert (`done`): bleibt „geschafft“, auch wenn die neue Zählung weniger zählt
+	const prog = { month: { ...chooseTask({}, 'kraft', now).month, done: '2026-12-08' } };
+	assert.equal(monthRow(prog, ctx([kraft(day(2026, 12, 7)), empty]), now).state, 'done');
+});

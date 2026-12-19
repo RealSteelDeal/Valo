@@ -3,11 +3,10 @@
 // Meilensteine), Ausdauer und die längste Serie. Nie Körper-, Puls-, Schulter- oder Kalorienwerte, keine Mitteilung, kein
 // Vergleich mit anderen; nie in Mitteilungen, CSV, Health oder Push (Tests). Zeitfenster und Mindestanzahl sind (G).
 
-import { weekSummary, weekMet, isoWeek, weekStart } from './stats.js';
+import { weekSummary, weekMet, isoWeek, weekStart, countsFor } from './stats.js';
 import { recordTimeline } from './milestones.js';
 import { pausedOf } from './progressField.js';
 import { dayKey } from './phase.js';
-import { countsFor } from './today.js';
 
 /** Ab so vielen Einheiten im Jahr gibt es „Dein Jahr“ (G). */
 export const YEAR_MIN_SESSIONS = 10;
