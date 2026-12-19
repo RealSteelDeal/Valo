@@ -67,11 +67,12 @@ let navTarget = '';
 export const noteNavTarget = (href) => { navTarget = href || ''; };
 
 /**
- * Gescheitertes Nachladen: das Ziel als vollständigen Seitenaufruf öffnen (holt den neuen Stand). Nie in der iPhone-App
+ * Gescheitertes Nachladen: das Ziel als vollständigen Seitenaufruf öffnen (holt den neuen Stand). Nur mit Netz, nie in der iPhone-App
  * (gebündelter Build). true = neu geladen.
  */
-export function chunkReload(err, { native = false, assign = (url) => globalThis.location.assign(url), here = globalThis.location?.href, now = Date.now, storage = globalThis.sessionStorage } = {}) {
-	if (native || !chunkFailed(err)) return false;
+export function chunkReload(err, { native = false, online = globalThis.navigator?.onLine !== false, assign = (url) => globalThis.location.assign(url), here = globalThis.location?.href, now = Date.now, storage = globalThis.sessionStorage } = {}) {
+	// Ohne Netz bleibt die Fehlerseite „Ohne Netz nicht verfügbar“ (Neuladen zeigte nur die Fehlerseite des Browsers)
+	if (native || !online || !chunkFailed(err)) return false;
 	let last = 0;
 	try { last = Number(storage?.getItem(RELOAD_KEY)) || 0; } catch { /* gesperrt */ }
 	const t = now();

@@ -231,4 +231,5 @@ test('Gescheitertes Nachladen eines Programmteils: Ziel neu laden, höchstens ei
 	assert.deepEqual(went, ['https://a/einheit', 'https://a/']);
 	assert.equal(chunkReload(new Error('anders'), { ...opts, now: () => 9_000_000 }), false);
 	assert.equal(chunkReload(new TypeError('Importing a module script failed.'), { ...opts, native: true, now: () => 9_000_000 }), false);
+	assert.equal(chunkReload(new TypeError('Failed to fetch dynamically imported module: x'), { ...opts, online: false, now: () => 9_000_000 }), false);
 });
