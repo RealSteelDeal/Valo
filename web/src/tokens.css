@@ -380,6 +380,7 @@
 		--tab-active-fg: var(--foreground);
 		--tab-active-icon: var(--primary-ink);
 		--tab-pill-bg: transparent;
+		--tab-pill-ring: none;
 		--tab-pill-radius: 0px;
 		--tab-bar-h: 3px;
 		--tab-label-font: 700 11px/1.1 var(--font-sans);
@@ -905,8 +906,8 @@
 		--tabbar-blur: 18px;
 		--tabbar-border: 0 solid transparent;
 		--tab-active-fg: var(--primary-ink);
-		--tab-active-icon: var(--primary-foreground);
-		--tab-pill-bg: var(--primary);
+		--tab-pill-bg: var(--primary-soft);
+		--tab-pill-ring: inset 0 0 0 2px var(--primary);
 		--tab-pill-radius: 999px;
 		--tab-bar-h: 0px;
 		--tab-label-font: 650 11px/1.1 var(--font-sans);

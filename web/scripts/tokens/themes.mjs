@@ -229,6 +229,7 @@ const STUDIO = {
 	'--tab-active-fg': 'var(--foreground)',
 	'--tab-active-icon': 'var(--primary-ink)',
 	'--tab-pill-bg': 'transparent',
+	'--tab-pill-ring': 'none',
 	'--tab-pill-radius': '0px',
 	'--tab-bar-h': '3px',
 	'--tab-label-font': '700 11px/1.1 var(--font-sans)',
@@ -335,10 +336,12 @@ const PULS = {
 	'--tabbar-border': '0 solid transparent',
 	'--tab-fg': 'var(--muted-foreground)',
 	'--tab-active-fg': 'var(--primary-ink)',
-	// Pille als volle Akzentfläche (19. 12. 2026, WCAG 1.4.11): die Tönung --primary-soft hob sich mit 1,15 bzw. 1,28 : 1
-	// kaum von der Leiste ab; --primary steht ≥ 3 : 1 gegen Karte und Hintergrund, das Icon darauf ≥ 4,5 : 1
-	'--tab-active-icon': 'var(--primary-foreground)',
-	'--tab-pill-bg': 'var(--primary)',
+	// Pille getönt mit Ring (19. 12. 2026, WCAG 1.4.11 und N7 „Gewählt ist nie eine Aktionsfläche“): die Tönung
+	// --primary-soft allein hob sich mit 1,15 bzw. 1,28 : 1 kaum von der Leiste ab; der 2-px-Ring in --primary steht
+	// ≥ 3 : 1 gegen Karte und Hintergrund, das Icon in --primary-ink ≥ 4,5 : 1 auf der Tönung
+	'--tab-active-icon': 'var(--primary-ink)',
+	'--tab-pill-bg': 'var(--primary-soft)',
+	'--tab-pill-ring': 'inset 0 0 0 2px var(--primary)',
 	'--tab-pill-radius': '999px',
 	'--tab-bar-h': '0px',
 	'--tab-label-font': '650 11px/1.1 var(--font-sans)',
@@ -443,6 +446,7 @@ const KLAR = {
 	'--tab-active-fg': 'var(--foreground)',
 	'--tab-active-icon': 'var(--foreground)',
 	'--tab-pill-bg': 'transparent',
+	'--tab-pill-ring': 'none',
 	'--tab-pill-radius': '10px',
 	'--tab-bar-h': '0px',
 	'--tab-label-font': '600 11px/1.1 var(--font-sans)',

@@ -421,7 +421,7 @@ test('Bewegung (M1): Restzeit, Leuchten, Tab-Anzeiger und Lade-Gerüst nur über
 	assert.doesNotMatch(toast, /\.left \{[^}]*--primary/, 'Orange hat auf der Umkehrfläche zu wenig Kontrast');
 	const tab = styleOf(read('src/lib/TabBar.svelte'));
 	assert.match(tab, /\.ind::before \{[^}]*background: var\(--primary\)/);
-	assert.match(tab, /\.ind-pill \{[^}]*background: var\(--tab-pill-bg\)/);
+	assert.match(tab, /\.ind-pill \{[^}]*background: var\(--tab-pill-bg\); box-shadow: var\(--tab-pill-ring\)/);
 	const app = read('src/app.css');
 	assert.match(app, /input\.switch::before \{[^}]*var\(--primary\)/);
 	assert.match(app, /\.tl-ok-mark::after \{[^}]*var\(--success\)/);
@@ -493,7 +493,7 @@ test('R4: Vorschau der Theme-Karten = Farben des jeweiligen Themes im Modus', ()
 	assert.match(picker, /role="radiogroup"/);
 });
 
-// Tab-Leiste (19. 12. 2026, WCAG 1.4.11): Die Fläche des aktiven Tabs hebt sich ≥ 3 : 1 von der Leiste ab (Glas = Karte
+// Tab-Leiste (19. 12. 2026, WCAG 1.4.11): Die Pille des aktiven Tabs (Ring bzw. Fläche) hebt sich ≥ 3 : 1 von der Leiste ab (Glas = Karte
 // mit 90 % Deckkraft über dem Hintergrund, deshalb gegen beide), das Icon darauf ≥ 4,5 : 1. Themes ohne Pille zeigen den
 // aktiven Tab über Balken (Studio) bzw. Punkt (Klar), ebenfalls ≥ 3 : 1; die Beschriftung bleibt ≥ 4,5 : 1 auf der Leiste.
 test('Tab-Leiste: Pille ≥ 3 : 1 gegen die Leiste, Icon darauf ≥ 4,5 : 1 (alle Themes, beide Modi)', async () => {
@@ -512,10 +512,15 @@ test('Tab-Leiste: Pille ≥ 3 : 1 gegen die Leiste, Icon darauf ≥ 4,5 : 1 (all
 				if (f['--tab-dot'] !== '0px') need(ref(f['--tab-active-icon']), bar, 3, 'Punkt');
 			} else {
 				assert.ok(ref(pill), `${t}: --tab-pill-bg verweist auf ein Farb-Token`);
-				need(ref(pill), bar, 3, 'Pille');
+				const ring = /^inset 0 0 0 2px var\((--[\w-]+)\)$/.exec(f['--tab-pill-ring'] || '')?.[1];
+				need(ring || ref(pill), bar, 3, ring ? 'Ring der Pille' : 'Pille');
 			}
 		}
-		if (pill !== 'transparent') need(ref(f['--tab-active-icon']), ref(pill), 4.5, 'Icon auf der Pille');
+		if (pill !== 'transparent') {
+			need(ref(f['--tab-active-icon']), ref(pill), 4.5, 'Icon auf der Pille');
+			// N7: gewählt ist nie eine Aktionsfläche, die Pille bleibt getönt
+			assert.notEqual(pill, 'var(--primary)', `${t}: Pille nicht in der Farbe der Hauptaktion`);
+		}
 	}
 	assert.deepEqual(bad, []);
 });

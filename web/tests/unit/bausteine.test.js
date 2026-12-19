@@ -459,3 +459,8 @@ test('Schleier unter der Statusleiste (iPadOS/iOS 26, Web-App vom Home-Bildschir
 		['src/app.css', /\.tl-mini-bar \{[^}]*height: calc\(env\(safe-area-inset-top\) \+ var\(--veil-pad\)/],
 	]) assert.match(read(p), re, p);
 });
+
+// Info-Blase (19. 12. 2026): steht sie als span in einem Absatz (Plan, Soll), zeigte sie den Hintergrund nur hinter den Zeilen
+test('Info-Blase ist immer ein Block', () => {
+	assert.match(read('src/app.css'), /\.tl-bubble \{ display: block;/);
+});
