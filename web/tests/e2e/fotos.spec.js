@@ -500,7 +500,7 @@ test('Detail: „Ändern“ fokussiert die Ansicht statt des Datums, gleiche Sch
 	const edit = page.getByRole('dialog', { name: 'Datum und Ansicht' });
 	await expect(edit.getByRole('radio', { name: 'Vorne' })).toBeFocused();
 	expect(await page.evaluate(() => document.activeElement?.type)).not.toBe('date');
-	await edit.getByRole('button', { name: 'Abbrechen' }).click();
+	await edit.getByRole('button', { name: 'Zurück' }).click();
 	await page.keyboard.press('Escape');
 
 	await page.getByRole('button', { name: 'Alle Fotos sichern' }).click();

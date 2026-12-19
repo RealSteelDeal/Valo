@@ -679,7 +679,8 @@
 	{/if}
 </BottomSheet>
 
-<BottomSheet open={detailOpen} onclose={closeDetail} title={mode === 'delete' ? 'Foto löschen?' : mode === 'edit' ? 'Datum und Ansicht' : 'Foto'} class="photosheet">
+<!-- „Datum und Ansicht“ ist ein Schritt im selben Sheet: zurück über „Zurück“ im Kopf (M-05), kein Fuß-„Abbrechen“ -->
+<BottomSheet open={detailOpen} onclose={closeDetail} onback={mode === 'edit' ? () => (mode = 'view') : undefined} title={mode === 'delete' ? 'Foto löschen?' : mode === 'edit' ? 'Datum und Ansicht' : 'Foto'} class="photosheet">
 	{@const p = cur}
 	{#if p}
 		{#if mode === 'delete'}
@@ -700,7 +701,6 @@
 			{#if !p.pending && offline}<p class="mute small">Ändern geht nur mit Netz.</p>{/if}
 			{#if detailErr}<Message kind="error" text={detailErr} />{/if}
 			<button class="primary big" disabled={busy || (!p.pending && offline)} onclick={saveEdit}>{busy ? 'Speichert …' : 'Speichern'}</button>
-			<button class="big" onclick={() => (mode = 'view')}>Abbrechen</button>
 			</div>
 		{:else}
 			<div class="sheetimg">

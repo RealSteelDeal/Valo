@@ -10,7 +10,7 @@
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, breakHold, warmupSets, dropLoad, routines } from '$lib/data';
-	import { nextPlanned, nextLine, weekDays } from '$lib/today';
+	import { nextPlanned, nextLine, weekDays, countsFor } from '$lib/today';
 	import { parsePbDate } from '$lib/legacy.js';
 	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
@@ -2077,7 +2077,7 @@
 			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => new Date(e.started) <= now)), locked: feierLocked() });
 			// Monatsaufgabe (EF-5): geschafft durch diese Einheit → einmal gefeiert wie ein Meilenstein
 			const month = monthCelebration({ prog, before, after, now, ctx: { goal: opts.goal, activities, paused: (w) => opts.paused(w), tracking, planDays: planDaysOf(readNotify().plan) } });
-			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(month ? { monthTask: month } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: new Date(entry.session.started), now, opts }), calm };
+			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(month ? { monthTask: month } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: new Date(entry.session.started), now, opts, counts: !!countsFor(after.find((e) => e.id === entry.client_id) || entry.session) }), calm };
 		} catch {
 			return { calm: true }; // eine Feier darf das Speichern nie aufhalten; unbekannt = nicht feiern
 		}
@@ -2086,13 +2086,14 @@
 	// Karte „Diese Woche“ der Zusammenfassung (Refresh 8. 12. 2026, „Woche hakt ab“): derselbe Kalender wie auf Start
 	// (`weekDays`: Datum, geplante und erledigte Tage, Ruhetage; UX-Prüfung G-W10), der Tag dieser Einheit, Kraft und
 	// Ausdauer gegen das Soll und die Serie; gerechnet wie Start (weekSummary, streakFor).
-	function weekCardOf({ after, at, now, opts }) {
+	function weekCardOf({ after, at, now, opts, counts = true }) {
 		const w = weekSummary(after, { goal: opts.goal, now: at, weeks: 1, activities: opts.activities }).at(-1);
 		const created = parsePbDate(pb.authStore.record?.created);
 		const since = Number.isFinite(created) ? new Date(created) : null;
 		const days = weekDays({ entries: after, plan: readNotify().plan, list: routines(catalog.templates), now: at, activities: opts.activities, since });
-		// „9. Einheit im Dezember“ (Statistik, Moment 1, 18. 12. 2026): Monat der Einheit, sonstige Aktivitäten zählen nicht
-		const month = monthLine(after, at);
+		// „9. Einheit im Dezember“ (Statistik, Moment 1, 18. 12. 2026): Monat der Einheit, sonstige Aktivitäten zählen nicht;
+		// eine Einheit, die für keinen Termin zählt (`countsFor`), zählt auch hier nicht und bekommt keine Zeile
+		const month = counts ? monthLine(after, at) : null;
 		return { days, kraft: w.kraft, kraftSoll: w.kraftSoll, zone2: Math.round(w.zone2 || 0), soll: w.soll || 0, streak: streakFor(after, { goal: opts.goal, now, paused: opts.paused }), ...(month ? { month } : {}) };
 	}
 
@@ -2947,7 +2948,6 @@
 				{#if editView.err}<p class="err" role="alert">{editView.err}</p>{/if}
 				<button class="primary" onclick={saveEdit}>Speichern</button>
 				<button class="danger-out" onclick={deleteEdit}>Satz löschen</button>
-				<button onclick={() => (editSet = null)}>Abbrechen</button>
 			
 		{/if}
 	</BottomSheet>

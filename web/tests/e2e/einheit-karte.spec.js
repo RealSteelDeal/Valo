@@ -98,7 +98,7 @@ test('Bild am Namen und Menü ⋯: Anleitung, Verlauf und Notiz, Scheiben und Ge
 	expect(await plus.getByRole('button', { name: /^Drop-Satz/ }).evaluate((b) => getComputedStyle(b).opacity)).toBe('1');
 	// Auswahlzeilen mit Untertitel mindestens --row-min-sub (52 px, N1; Korrektur B2, B26)
 	for (const name of [/^Aufwärmsätze/, /^Drop-Satz/]) expect(Math.round((await plus.getByRole('button', { name }).boundingBox()).height)).toBeGreaterThanOrEqual(52); // Subpixel: 51,9999 ist 52
-	await plus.getByRole('button', { name: 'Abbrechen' }).click();
+	await plus.getByRole('button', { name: 'Schließen' }).click();
 	await expect(plus).toHaveCount(0);
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await plusMenu(page, 'Beinpresse', 'Aufwärmsätze');

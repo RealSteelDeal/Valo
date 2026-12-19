@@ -20,7 +20,7 @@
 	import ExerciseThumb from '$lib/ExerciseThumb.svelte';
 	import { EX_SECTIONS } from './exerciseSections.js';
 
-	let { exercise = null, name = '', kind = 'kraft', onsaved, oncancel, ondirty } = $props();
+	let { exercise = null, name = '', kind = 'kraft', onsaved, ondirty } = $props();
 
 	const KINDS = [
 		{ key: 'kraft', label: 'Kraft' },
@@ -376,11 +376,10 @@
 
 	{#if msg}<p class="msg" role="alert"><OkText text={msg} /></p>{/if}
 	<div class="acts">
-		{#if missing || oncancel || (!exercise && step > 1)}
+		{#if missing || (!exercise && step > 1)}
 			<p class="actline">
 				{#if missing}<span class="miss" role="alert">{missing === 1 ? '1 Angabe fehlt' : `${missing} Angaben fehlen`}</span>{/if}
-				{#if !exercise && step > 1}<button type="button" class="tl-textbtn cancel" onclick={prev}>Zurück</button>
-				{:else if oncancel}<button type="button" class="tl-textbtn cancel" onclick={() => oncancel()}>Abbrechen</button>{/if}
+				{#if !exercise && step > 1}<button type="button" class="tl-textbtn cancel" onclick={prev}>Zurück</button>{/if}
 			</p>
 		{/if}
 		{#if !exercise && step < STEPS}

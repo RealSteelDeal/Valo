@@ -126,7 +126,7 @@ test('Ohne Gesundheitsangaben (B): „Gesundheit“ entfällt, im Trainingsprofi
 	const db = await start(page);
 	await next(page, 'Los geht’s');
 	await h1(page, 'Über dich');
-	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
+	await bar(page).getByRole('button', { name: 'Ohne Angaben weiter' }).click();
 	await h1(page, 'Erfahrung und Zeit');
 	await next(page);
 	await h1(page, 'Deine Ziele');
@@ -244,7 +244,7 @@ test('Standardplan nur als Wahl: legt Kraft und Ausdauer an, Rückgängig archiv
 	await expect.poll(() => db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(0);
 	// Auf dem Vorschlag als Rahmenknopf daneben
 	await next(page, 'Los geht’s');
-	for (let i = 0; i < 3; i++) await bar(page).getByRole('button', { name: 'Überspringen' }).click();
+	for (let i = 0; i < 3; i++) await bar(page).getByRole('button', { name: 'Ohne Angaben weiter' }).click();
 	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
 	await expect(bar(page).getByRole('button', { name: 'Lieber den Standardplan' })).toBeVisible();
@@ -266,7 +266,7 @@ test('Rückgängig des Standardplans ohne Verbindung zum Konto: nichts archivier
 test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und /plan, führt zum gemerkten Schritt; Neuladen setzt fort', async ({ page }) => {
 	const db = await start(page);
 	await next(page, 'Los geht’s');
-	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
+	await bar(page).getByRole('button', { name: 'Ohne Angaben weiter' }).click();
 	await h1(page, 'Erfahrung und Zeit');
 	await page.reload();
 	await h1(page, 'Erfahrung und Zeit'); // Neuladen: derselbe Schritt
@@ -316,7 +316,7 @@ test('Offline: Fragen gehen, Anlegen nicht – Hinweis an der Hauptaktion', asyn
 	const db = await start(page);
 	await next(page, 'Los geht’s');
 	await context.setOffline(true);
-	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
+	await bar(page).getByRole('button', { name: 'Ohne Angaben weiter' }).click();
 	await page.getByRole('radio', { name: /Mehr als 2 Jahre/ }).click();
 	await next(page);
 	await next(page);
@@ -338,7 +338,7 @@ test('Offline: Fragen gehen, Anlegen nicht – Hinweis an der Hauptaktion', asyn
 test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag rechnet neu', async ({ page }) => {
 	await start(page);
 	await next(page, 'Los geht’s');
-	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
+	await bar(page).getByRole('button', { name: 'Ohne Angaben weiter' }).click();
 	// Vorgabe der Minuten = Rahmen des Vorschlags (dieselbe Rechnung), ohne sie zu speichern
 	const minutes = await page.getByRole('radiogroup', { name: 'Minuten je Kraft-Einheit' }).getByRole('radio', { checked: true }).textContent();
 	await next(page);
@@ -446,7 +446,7 @@ test('Neustart: mit Kraft-Routine zu „Plan aktualisieren“, „Ganz neuen Pla
 	// Profil leer: erst „Über dich“ (G), dann „Training“
 	await h1(page, 'Über dich');
 	await expect(page.locator('main.ob')).toHaveAttribute('data-onboarding', 'restart');
-	await bar(page).getByRole('button', { name: 'Überspringen' }).click();
+	await bar(page).getByRole('button', { name: 'Ohne Angaben weiter' }).click();
 	await h1(page, 'Erfahrung und Zeit');
 	await expect(page.getByRole('button', { name: 'Los geht’s' })).toHaveCount(0);
 	// alter Einstieg leitet weiter
@@ -469,9 +469,9 @@ test('Neustart eines Bestandskontos mit widerrufener Einwilligung B: kein Schrit
 	await expect(page).toHaveURL(/\/willkommen\?neustart=neu$/);
 	await h1(page, 'Erfahrung und Zeit');
 	await expect(page.locator('main.ob')).toHaveAttribute('data-step', 'training');
-	await next(page, 'Überspringen');
+	await next(page, 'Ohne Angaben weiter');
 	await h1(page, 'Deine Ziele');
-	await next(page, 'Überspringen');
+	await next(page, 'Ohne Angaben weiter');
 	// direkt „Dein Plan“: weder „Gesundheit“ noch eine neue Frage nach B
 	await h1(page, 'Dein Plan');
 	await expect(page.getByRole('heading', { level: 1, name: /^Gesundheit/ })).toHaveCount(0);

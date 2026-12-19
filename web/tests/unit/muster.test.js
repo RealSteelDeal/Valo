@@ -152,6 +152,16 @@ test('M-05/G37: Sheet-Kopf mit × „Schließen“, Zurück/Abbrechen links, Rü
 	for (const f of files(['.svelte'])) assert.doesNotMatch(strip(read(f)), />Schließen<\/button>/, f);
 });
 
+test('M-05 (Landkarte 19. 12. 2026): Sheets mit Eingaben haben einen Ausgang (×), kein zusätzliches „Abbrechen“', () => {
+	// `cancel` am BottomSheet nutzt kein Sheet mehr; Fuß-„Abbrechen“ neben dem × gibt es in diesen Sheets nicht
+	for (const f of files(['.svelte'])) assert.doesNotMatch(strip(read(f)), /<BottomSheet[^>]*\scancel[\s=>]/, f);
+	for (const f of ['lib/RestrictionSheet.svelte', 'lib/BudgetSheet.svelte', 'lib/DropSheet.svelte', 'lib/ExerciseForm.svelte', 'routes/einheit/PlusSheet.svelte']) {
+		assert.doesNotMatch(strip(read(join(SRC, f))), />Abbrechen</, f);
+	}
+	// die Rückfrage „Änderungen verwerfen?“ bleibt (dirty)
+	assert.match(read(join(SRC, 'lib/RestrictionSheet.svelte')), /\{dirty\}/);
+});
+
 test('M-03/L-T00: Info-Knopf mit „Info:“/„Warum:“, Blase mit Kurztitel, Schrift über Token', () => {
 	const ib = read(join(SRC, 'lib/InfoButton.svelte'));
 	assert.match(ib, /kind === 'info' \? 'Info' : 'Warum'/);

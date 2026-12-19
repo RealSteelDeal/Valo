@@ -39,14 +39,14 @@ test('anlegen mit Fehler erst nach dem Versuch, eintragen, Feldfehler, Einträge
 	await expect(sheet.getByRole('radio', { name: 'cm' })).toHaveAttribute('aria-checked', 'true');
 	await sheet.getByRole('button', { name: 'Hinzufügen' }).click();
 	await expect(sheet.getByText('Bitte einen Namen eingeben.')).toBeVisible();
-	// L-V16: Bereich nach der Einheit vorbelegt, zugeklappt mit Kurzfassung; die Gruppe heißt „Möglicher Bereich“
+	// L-V16: Bereich nach der Einheit vorbelegt, zugeklappt mit Kurzfassung; die Gruppe heißt wie die Kurzfassung „Erlaubter Bereich“
 	await expect(sheet.getByText('Erlaubter Bereich: 10–200 cm')).toBeVisible();
 	await expect(sheet.getByLabel('Von (cm)')).toBeHidden();
 	await sheet.getByLabel('Name').fill('taille');
 	await expect(sheet.getByText('„taille“ gibt es schon.')).toBeVisible();
 	await sheet.getByLabel('Name').fill('Wade');
 	await sheet.getByText('Erlaubter Bereich: 10–200 cm').click();
-	await expect(sheet.getByRole('group', { name: 'Möglicher Bereich' })).toBeVisible();
+	await expect(sheet.getByRole('group', { name: 'Erlaubter Bereich' })).toBeVisible();
 	await expect(sheet.getByLabel('Von (cm)')).toHaveValue('10');
 	await sheet.getByLabel('Von (cm)').fill('60');
 	await sheet.getByLabel('Bis (cm)').fill('20');

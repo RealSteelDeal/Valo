@@ -341,8 +341,8 @@ test('stagnation: Bestwert seit 4 Einheiten und 21 Tagen gleich, je Übung (arg)
 	const t = tip(ctxOf(list), 'stagnation', 'einheit', { arg: 'bp' });
 	assert.equal(t.key, 'stagnation:bp');
 	assert.equal(t.title, 'Seit 4 Einheiten gleich');
-	// L-T10: Kriterium mit der Zahl aus der Routine (obere Grenze + 1), Zeile ohne „nicht vorschnell wechseln“, Datum ohne Jahr
-	assert.match(t.text, /^Erst in allen Sätzen \d+\u00a0Wdh schaffen, dann 2–10\u00a0% mehr\. Die Übung nicht vorschnell wechseln\.$/);
+	// L-T10: Kriterium mit der oberen Grenze aus der Routine („mehr als 15“), Zeile ohne „nicht vorschnell wechseln“, Datum ohne Jahr
+	assert.match(t.text, /^Erst in allen Sätzen mehr als \d+\u00a0Wdh schaffen, dann 2–10\u00a0% mehr\. Die Übung nicht vorschnell wechseln\.$/);
 	assert.equal(t.short, t.text.replace(' Die Übung nicht vorschnell wechseln.', ''));
 	assert.match(t.data.lines[0], /letzter Bestwert am \d{1,2}\.\d{1,2}\.(\d{4})?$/);
 	// Beinpresse ist mehrgelenkig: Schlaf-Satz im „Warum?“ und Quelle [59] (P56-1)

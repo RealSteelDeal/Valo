@@ -681,7 +681,7 @@
 				<textarea rows="2" maxlength="300" placeholder="z.&nbsp;B. Sitzhöhe 4" value={b.hint} aria-invalid={!!errs[`blocks.${bi}.hint`]} oninput={(e) => setBlock(bi, { hint: e.currentTarget.value })}></textarea>
 			</label>
 			<label class="switchrow">
-				<span><b>In der Einheit weglassbar</b><small>{b.optional ? 'Lässt sich in der Einheit überspringen' : 'Gehört immer dazu'}</small></span>
+				<span><b>In der Einheit weglassbar</b><small>{b.optional ? 'Lässt sich in der Einheit weglassen' : 'Gehört immer dazu'}</small></span>
 				<input type="checkbox" role="switch" class="switch" checked={b.optional} onchange={(e) => setBlock(bi, { optional: e.currentTarget.checked })} />
 			</label>
 			<div class="acts">

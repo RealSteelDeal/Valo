@@ -7,6 +7,7 @@ import { weekSummary, weekMet, isoWeek, weekStart } from './stats.js';
 import { recordTimeline } from './milestones.js';
 import { pausedOf } from './progressField.js';
 import { dayKey } from './phase.js';
+import { countsFor } from './today.js';
 
 /** Ab so vielen Einheiten im Jahr gibt es „Dein Jahr“ (G). */
 export const YEAR_MIN_SESSIONS = 10;
@@ -48,12 +49,13 @@ export function markYearSeen(prog, year, today = new Date()) {
 	return { ...(prog || {}), year: dayKey(today) };
 }
 
+// Einheiten zählen wie beim Termin und in „Deine Zahlen“ (`countsFor`): versehentlich gestartete leere nicht
 const inYear = (entries, year, now) => {
 	const from = new Date(year, 0, 1);
 	const to = new Date(year + 1, 0, 1);
 	return (entries || []).filter((e) => {
 		const d = parse(e.started);
-		return !Number.isNaN(d.getTime()) && d >= from && d < to && d <= now;
+		return !Number.isNaN(d.getTime()) && d >= from && d < to && d <= now && !!countsFor(e);
 	});
 };
 

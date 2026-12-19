@@ -251,7 +251,7 @@
 <BottomSheet open={!!editing} onclose={() => ((editing = null), (formDirty = false))} dirty={formDirty} title={editView?.exercise ? 'Übung bearbeiten' : 'Neue Übung'}>
 	{#if editView}
 		{#key editView}
-			<ExerciseForm exercise={editView.exercise} name={editView.name || ''} kind={editView.kind || 'kraft'} onsaved={saved} oncancel={() => (editing = null)} ondirty={(d) => (formDirty = d)} />
+			<ExerciseForm exercise={editView.exercise} name={editView.name || ''} kind={editView.kind || 'kraft'} onsaved={saved} ondirty={(d) => (formDirty = d)} />
 		{/key}
 	{/if}
 </BottomSheet>

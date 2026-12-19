@@ -228,7 +228,7 @@
 		savedForm = JSON.stringify($state.snapshot(form));
 	}
 	const STEP_FIELDS = { training: ['experience', 'kraft', 'minutes', 'work', 'sit_hours'], ziele: ['goals', 'ausdauer', 'focus'], gesundheit: ['medical_clearance'] };
-	// „Überspringen“: die Fragen dieses Bildschirms bleiben, wie sie gespeichert sind
+	// „Ohne Angaben weiter“ (bis 19. 12. 2026 „Überspringen“, Wortliste M-09): die Fragen dieses Bildschirms bleiben, wie sie gespeichert sind
 	function skip() {
 		const saved = JSON.parse(savedForm);
 		for (const k of STEP_FIELDS[step] || []) form[k] = saved[k];
@@ -591,7 +591,7 @@
 				<ol class="ob-stages" aria-label="Etappen">
 					{#each stagesIn(steps) as s, i (s)}<li><span class="ob-num" aria-hidden="true">{i + 1}</span>{s}</li>{/each}
 				</ol>
-				<p class="ob-note">Alles lässt sich später ändern. Überspringst du alles, startest du mit 2× Kraft und 1× Ausdauer pro Woche.</p>
+				<p class="ob-note">Alles lässt sich später ändern. Lässt du alles offen, startest du mit 2× Kraft und 1× Ausdauer pro Woche.</p>
 				<!-- Ohne Einwilligung A legt die App nichts an (F6, Server-Sperre): der Standardplan erst danach -->
 				{#if legacy || consentA === true}<button type="button" class="tl-textbtn ob-alt" disabled={busy} onclick={standard}>Ohne Fragen: Standardplan nehmen</button>{/if}
 				<button type="button" class="tl-textbtn ob-alt" onclick={later}>Später einrichten</button>
@@ -751,7 +751,7 @@
 				<div class="ob-q" role="group" aria-labelledby="ob-res">
 					<p class="ob-qhead"><b id="ob-res">Einschränkungen</b>{@render info('res', 'Einschränkungen')}</p>
 					{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}
-					<p class="ob-small">Einschränkungen speichert die App gleich, auch wenn du danach überspringst.</p>
+					<p class="ob-small">Einschränkungen speichert die App gleich, auch wenn du danach ohne Angaben weitergehst.</p>
 					{#if showLegacyCard(coachV)}
 						<div class="ob-rest">
 							<b>Vorschlag: Schulter · operiert</b>
@@ -834,7 +834,7 @@
 				{:else if step === 'plan' && !own.length}
 					<button type="button" class="secondary" disabled={busy} onclick={standard}>Lieber den Standardplan</button>
 				{:else if step === 'ueber' || step === 'training' || step === 'ziele' || step === 'gesundheit'}
-					<button type="button" class="secondary" onclick={skip}>Überspringen</button>
+					<button type="button" class="secondary" onclick={skip}>Ohne Angaben weiter</button>
 				{/if}
 			</div>
 		</div>

@@ -593,10 +593,11 @@ export const TIPS = [
 			if (tracking !== 'weight_reps') return null; // Text spricht von Gewicht
 			const r = sinceBest(ctx.entries, key, tracking, ctx.now);
 			if (!r.since || r.n < 4 || daysBetween(r.since, ctx.now) < 21) return null;
-			// L-T10: Steigerungskriterium wie in Plan aktualisieren („in allen Sätzen 16 Wdh“ = obere Grenze + 1); die Zeile
+			// L-T10: Steigerungskriterium wie in Plan aktualisieren (obere Grenze + 1, bei 12–15 also 16); der Text nennt die
+			// obere Grenze aus der Routine („mehr als 15“), sonst wirkt die 16 neben 12–15 wie ein Fehler (A8). Die Zeile
 			// in der Einheit zeigt nur den ersten Satz (short), das Warum-Sheet den ganzen Text.
 			const top = upperReps(ctx.repsOf(key));
-			const first = top > 0 ? `Erst in allen Sätzen ${top + 1}\u00a0Wdh schaffen, dann 2–10\u00a0% mehr.` : 'Erst in allen Sätzen über die obere Grenze kommen, dann 2–10\u00a0% mehr.';
+			const first = top > 0 ? `Erst in allen Sätzen mehr als ${top}\u00a0Wdh schaffen, dann 2–10\u00a0% mehr.` : 'Erst in allen Sätzen über die obere Grenze kommen, dann 2–10\u00a0% mehr.';
 			const sinceDay = `${r.since.getDate()}.${r.since.getMonth() + 1}.${r.since.getFullYear() !== ctx.now.getFullYear() ? r.since.getFullYear() : ''}`;
 			return {
 				arg: key,

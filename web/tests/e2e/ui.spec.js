@@ -518,7 +518,7 @@ for (const width of [390, 360]) {
 		for (const title of ['Über dich', 'Erfahrung und Zeit', 'Deine Ziele', 'Gesundheit']) {
 			await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 			await check();
-			await page.locator('.ob-bar').getByRole('button', { name: 'Überspringen' }).click();
+			await page.locator('.ob-bar').getByRole('button', { name: 'Ohne Angaben weiter' }).click();
 		}
 		await expect(page.getByRole('heading', { level: 1, name: 'Dein Plan' })).toBeVisible();
 		await check();
@@ -535,7 +535,7 @@ for (const width of [390, 360]) {
 		await loginOnly(page);
 		await expect(page).toHaveURL(/\/willkommen$/);
 		// Konto mit A (F6): „Deine Daten“ steht als /einwilligung im eigenen Test (Einwilligung bei 390/360 px)
-		const steps = [['Willkommen', 'Los geht’s'], ['Über dich', 'Überspringen'], ['Erfahrung und Zeit', 'Überspringen'], ['Deine Ziele', 'Überspringen'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Überspringen'], ['Dein Plan', null]];
+		const steps = [['Willkommen', 'Los geht’s'], ['Über dich', 'Ohne Angaben weiter'], ['Erfahrung und Zeit', 'Ohne Angaben weiter'], ['Deine Ziele', 'Ohne Angaben weiter'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Ohne Angaben weiter'], ['Dein Plan', null]];
 		for (const [title, go] of steps) {
 			await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), title).toBeLessThanOrEqual(width);
@@ -751,7 +751,7 @@ for (const width of [390, 360]) {
 		await noScroll();
 		expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 		expect(await smallIn(page, '[role=dialog] button, [role=dialog] input')).toEqual([]);
-		await sheet.getByRole('button', { name: 'Abbrechen' }).click();
+		await sheet.getByRole('button', { name: 'Schließen' }).click();
 		await page.waitForFunction(() => !document.body.style.overflow);
 
 		await startRoutine(page);

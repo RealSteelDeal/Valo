@@ -148,6 +148,11 @@ test('Neue Einschränkung: Vorschläge des Bereichs vorgewählt, Notiz', async (
 	await sheet.getByRole('radio', { name: 'Chronisch' }).click();
 	await sheet.getByText('Notiz (optional)').click();
 	await sheet.getByLabel('Notiz', { exact: true }).fill('Notiz-Probe');
+	// ein Ausgang (M-05, Landkarte 19. 12. 2026): nur ×, kein „Abbrechen“; mit Eingaben fragt × „Einschränkung verwerfen?“
+	await expect(sheet.getByRole('button', { name: 'Abbrechen' })).toHaveCount(0);
+	await sheet.getByRole('button', { name: 'Schließen' }).click();
+	await expect(sheet.getByText('Einschränkung verwerfen?')).toBeVisible();
+	await sheet.getByRole('button', { name: 'Weiter bearbeiten' }).click();
 	// Fußzeile fest unten im Sheet
 	const foot = sheet.locator('.pbar');
 	await expect(foot).toHaveCSS('position', 'sticky');

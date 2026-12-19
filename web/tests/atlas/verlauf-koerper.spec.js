@@ -889,7 +889,7 @@ test('Gegenprüfung: Körper – Bereichswahl, Feldfehler, ausgeblendet', async 
 	await expect(nm).toBeVisible();
 	await nm.locator('details.rangedc > summary').click();
 	await still(page);
-	await shot(page, ti, { id: 'koerper-messwert-bereich', titel: 'Neuer Messwert: „Möglicher Bereich“ aufgeklappt', art: 'Akkordeon', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:996', ausloeser: 'Körper › Messwert hinzufügen › Bereich' });
+	await shot(page, ti, { id: 'koerper-messwert-bereich', titel: 'Neuer Messwert: „Erlaubter Bereich“ aufgeklappt', art: 'Akkordeon', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:996', ausloeser: 'Körper › Messwert hinzufügen › Bereich' });
 	await nm.getByRole('button', { name: 'Hinzufügen' }).click();
 	await still(page);
 	await shot(page, ti, { id: 'koerper-messwert-fehler', titel: 'Neuer Messwert mit Feldfehlern', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:983', ausloeser: 'Neuer Messwert › Hinzufügen (leer)' });

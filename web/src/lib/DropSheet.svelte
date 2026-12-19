@@ -12,7 +12,6 @@
 		<p class="mute">{view.name}</p>
 		<DropForm {view} saveText={view.edit ? 'Speichern' : 'Erfassen'} {onsave}>
 			{#if view.edit}<button class="danger-out" onclick={() => ondelete?.()}>Drop-Satz löschen</button>{/if}
-			<button onclick={() => onclose?.()}>Abbrechen</button>
 		</DropForm>
 	{/if}
 </BottomSheet>

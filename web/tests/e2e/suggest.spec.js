@@ -36,7 +36,7 @@ async function openPreview(page, cards = 2) {
 	for (let i = 0; i < 6 && !(await plan.isVisible()); i++) {
 		await expect(page.locator('main.ob')).toHaveAttribute('data-step', /.+/);
 		if (await plan.isVisible()) break;
-		await bar(page).getByRole('button', { name: 'Überspringen' }).click();
+		await bar(page).getByRole('button', { name: 'Ohne Angaben weiter' }).click();
 	}
 	await expect(plan).toBeVisible();
 	return preview(page);
