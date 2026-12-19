@@ -123,7 +123,7 @@ for (const [label, use] of [['iPhone 390 px', iphone12], ['Desktop 1280 px', { .
 			await mockApi(page, { preset: presetRoutines() });
 			await login(page);
 			await page.goto('/plan'); // „Starten“ auf Start nur am Trainingstag: über den Tab „Plan“, unabhängig vom Wochentag
-			await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).first().click();
+			await page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft', exact: true }).first().click();
 			await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 			await sheet(page, 'Übersicht').locator('.ovrow', { hasText: 'Beinpresse' }).first().click();
 			await settled(page);

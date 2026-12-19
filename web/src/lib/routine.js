@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { routineLabel } from './routineName.js';
 import { ROUTINE_FORMAT, fromLegacy, ownKey } from './data.js';
 import { ACTIVITIES, presetFields, cardioDetails } from './cardio.js';
 import { newId, trackingOf, createWithKey, defaultTarget } from './exercises.js';
@@ -453,11 +454,11 @@ export function starterOptions(templates, own = []) {
 	// alles Übrige unter „Weitere Startpunkte“ (`more`). A/B kommt aus dem Planvorschlag (suggest.js: starterAB).
 	const kraftCopy = own.find((r) => r.kind === 'kraft');
 	const out = [{ key: 'empty', label: 'Leer' }];
-	if (kraftCopy) out.push({ key: `copy:${kraftCopy.id}`, label: `Kopie von ${kraftCopy.name}` });
+	if (kraftCopy) out.push({ key: `copy:${kraftCopy.id}`, label: `Kopie von ${routineLabel(kraftCopy.name)}` });
 	out.push({ key: 'ab', label: 'Vorschlag: Ganzkörper A/B (2 Routinen)', hint: 'Zwei verschiedene Kraft-Einheiten, jeder Muskel 2× pro Woche' });
 	if (gk) out.push({ key: 'einstieg', label: label('Standard Kraft – Einstieg', ph('a')), more: true }, { key: 'aufbau', label: label('Standard Kraft – Aufbau', ph('b')), more: true });
 	if (globalTpl(templates, 'mi')) out.push({ key: 'ausdauer', label: 'Standard Ausdauer', more: true });
-	for (const r of own) if (r !== kraftCopy) out.push({ key: `copy:${r.id}`, label: `Kopie von ${r.name}`, more: true });
+	for (const r of own) if (r !== kraftCopy) out.push({ key: `copy:${r.id}`, label: `Kopie von ${routineLabel(r.name)}`, more: true });
 	return out;
 }
 

@@ -1,6 +1,7 @@
 import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
+import { routineLabel } from '../../src/lib/routineName.js';
 import assert from 'node:assert/strict';
 import {
 	planUpdate, applyChanges, applyPlanChanges, validUpdKey, appliedMarks, slotOf, isOwnRoutine,
@@ -196,7 +197,7 @@ test('S4: Soll 2 verfehlt in 3 von 4 Wochen → Routine kürzen (mind. 2 Sätze)
 	const [s4] = rows(res, 'S4');
 	assert.equal(s4.key, `S4:${kraftR.id}`);
 	assert.equal(s4.title, 'Je Übung 1 Satz weniger'); // steht in der Karte der Routine, Name nicht doppelt
-	assert.equal(s4.data.lines[0], `Routine: ${kraftR.name}`); // im Warum-Sheet bleibt die Routine erkennbar
+	assert.equal(s4.data.lines[0], `Routine: ${routineLabel(kraftR.name)}`); // im Warum-Sheet bleibt die Routine erkennbar
 	assert.equal(s4.checked, false);
 	assert.equal(s4.edits.length, 7);
 	assert.ok(s4.edits.every((e) => e.type === 'sets' && e.from === 3 && e.to === MIN_SETS));
@@ -212,7 +213,7 @@ test('S4: Soll 3 → ein Kraft-Tag als Bonus (Soll bleibt ≥ 2), Ausdauer-Soll 
 	const res = run(entries, { plan, goalLog });
 	const [s4] = rows(res, 'S4');
 	assert.equal(s4.routineId, null);
-	assert.equal(s4.title, `${kraftR.name} am Donnerstag als Bonus`);
+	assert.equal(s4.title, `${routineLabel(kraftR.name)} am Donnerstag als Bonus`);
 	assert.deepEqual(s4.goal, { before: { kraft: 3, zone2: 90 }, after: { kraft: 2, zone2: 60 } }); // Ausdauer: Aufwärmen 10 + Zone 2 20 je Tag
 	assert.equal(res.holdOffer, true);
 	assert.equal(run(entries, { plan, goalLog, profile: { birth_year: 1950 } }).holdOffer, false, 'ab 65 kein Halteplan, auch kein Knopf');
@@ -292,7 +293,7 @@ test('S5: in 3 von 4 Wochen an einem anderen Tag → verschieben, Uhrzeit = Medi
 	const entries = [ent(wk(1, 1, 17, 10), kraftR), ent(wk(2, 1, 17, 20), kraftR), ent(wk(3, 1, 17, 40), kraftR), ent(wk(4, 0, 16), kraftR)];
 	const [s5] = rows(run(entries, { plan, goalLog }), 'S5');
 	assert.deepEqual(s5.edits, [{ type: 'dayMove', routine: kraftR.id, fromDay: 1, toDay: 2, time: '17:15', fromTime: '16:00' }]);
-	assert.equal(s5.title, `${kraftR.name}: Mo → Di 17:15`);
+	assert.equal(s5.title, `${routineLabel(kraftR.name)}: Mo → Di 17:15`);
 	const moved = applyPlanChanges(plan, [s5], own);
 	assert.deepEqual(moved.plan.find((e) => e.routine === kraftR.id), { day: 2, time: '17:15', kind: 'kraft', routine: kraftR.id, optional: false });
 	assert.deepEqual(applyPlanChanges(moved.plan, [s5], own).noop, [s5.key]);

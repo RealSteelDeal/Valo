@@ -4,6 +4,8 @@
 // backend/push/testdata/messages.json. Platzhalter: {name} Routine bzw. „Kraft“/„Ausdauer“, {label} ausgefallener
 // Tag, {when} Vorschlag, {kw} Kalenderwoche, {z} Zahlen der Woche.
 
+import { routineLabel } from './routineName.js';
+
 export const TEXTS = Object.freeze({
 	kraft: [
 	{ title: '💪 {name} steht an', body: 'Die Hanteln warten schon. Tippen und los.' },
@@ -62,13 +64,14 @@ const fill = (t, url, vars = {}) => {
 const fmtNum = (v, digits = 0) => String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',');
 
 /**
- * Trainingserinnerung für den Tag `day`; ohne Routinenname „Kraft“ bzw. „Ausdauer“. Die Bonus-Fassung nur an einem
+ * Trainingserinnerung für den Tag `day`; Routinenname als Anzeigename (M-13, „Ganzkörper · Kraft“), ohne Routine
+ * „Kraft“ bzw. „Ausdauer“. Die Bonus-Fassung nur an einem
  * Ausdauertag, der nicht zum Soll zählt (`isOptional`, Korrektur A30).
  */
 export function reminderMessage(kind, name = '', optional = true, day = new Date()) {
 	const ausdauer = kind === 'ausdauer';
 	const list = ausdauer ? (optional ? TEXTS.bonus : TEXTS.ausdauer) : TEXTS.kraft;
-	return fill(pick(list, dayIndex(day)), '/', { name: name || (ausdauer ? 'Ausdauer' : 'Kraft') });
+	return fill(pick(list, dayIndex(day)), '/', { name: routineLabel(name) || (ausdauer ? 'Ausdauer' : 'Kraft') });
 }
 
 /** Erinnerung mit Vorlauf (L-N04): Uhrzeit vorangestellt, wie WithPlanTime in Go. */
@@ -90,7 +93,7 @@ export function weeklyMessage(w) {
 
 /** Mitteilung „Woche umplanen“ am Morgen `day` (wie CatchUpMessage in Go); `c` aus `catchUp`. */
 export function catchUpMessage(c, day = new Date()) {
-	return fill(pick(TEXTS.catchup, dayIndex(day)), '/?umplanen', { name: c.miss.name, label: c.miss.label, when: c.options[c.pick].when });
+	return fill(pick(TEXTS.catchup, dayIndex(day)), '/?umplanen', { name: routineLabel(c.miss.name), label: c.miss.label, when: c.options[c.pick].when });
 }
 
 /** Titel „Pause vorbei“: wechselt je Pause der Einheit (`n` = laufende Nummer). */

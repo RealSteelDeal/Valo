@@ -7,6 +7,7 @@
 -->
 <script>
 	import InfoButton from './InfoButton.svelte';
+	import { routineLabel } from './routineName.js';
 	import WhySheet from './WhySheet.svelte';
 	import VolumeTable from './VolumeTable.svelte';
 	import Disclosure from './Disclosure.svelte';
@@ -23,14 +24,14 @@
 	let why = $state(null);
 
 	const byKey = $derived(Object.fromEntries(exercises.map((e) => [e.key, e])));
-	const routineName = (e) => (e.routineId ? list.find((r) => r.id === e.routineId)?.name || 'Ausdauer' : result.routines[e.routineIndex]?.name || '');
+	const routineName = (e) => routineLabel(e.routineId ? list.find((r) => r.id === e.routineId)?.name || 'Ausdauer' : result.routines[e.routineIndex]?.name || '');
 	// „zählt zum Soll“ sagt der Schalter darunter; die Zeile nennt nur die Ausnahme „(Bonus)“ (K8)
 	const week = $derived(
 		WEEK_ORDER.map((day) => {
 			const e = result.plan.find((x) => x.day === day);
 			if (e) return { day, text: `${routineName(e)}${e.kind === 'ausdauer' && !counts ? ' (Bonus)' : ''}`, time: e.time, kind: e.kind };
 			const r = result.replaced.find((x) => x.day === day);
-			if (r) return { day, text: `${r.routine?.name || 'Trainingstag'} → wird Ruhetag`, replaced: true };
+			if (r) return { day, text: `${routineLabel(r.routine?.name) || 'Trainingstag'} → wird Ruhetag`, replaced: true };
 			return { day, text: 'Ruhetag', rest: true };
 		})
 	);
@@ -141,7 +142,7 @@
 		<div class="tl-acc">
 			{#each result.routines as r, ri (ri)}
 				{@const n = exerciseCount(r)}
-				<Disclosure variant="teaser" level={3} title={r.name} teaser={`ca.\u00a0${result.minutes[ri]}\u00a0min${n ? ` · ${n} ${n === 1 ? 'Übung' : 'Übungen'}` : ''}${result.sets[ri] ? ` · ${result.sets[ri]} Sätze` : ''}`}>
+				<Disclosure variant="teaser" level={3} title={routineLabel(r.name)} teaser={`ca.\u00a0${result.minutes[ri]}\u00a0min${n ? ` · ${n} ${n === 1 ? 'Übung' : 'Übungen'}` : ''}${result.sets[ri] ? ` · ${result.sets[ri]} Sätze` : ''}`}>
 					<ul class="pp-blocks">
 						{#each r.blocks as b, bi (bi)}
 							{#if b.type === 'sets'}

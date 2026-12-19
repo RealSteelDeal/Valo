@@ -9,6 +9,13 @@
 // Herkunft des Weggelassenen offen. Nie geändert: Pausen, die Schulter-Vorbereitung (Checklisten), Einschränkungen.
 // Ziele (U6, E5) über coachGoals.js; „Was fällt schwer?“ und BMI-Automatik (U6, E6) über ease.js nur in der Kandidatenwahl
 // (S1, S2, S3, S18 (c), S25): sortiert um, schließt nichts aus, kein eigenes Signal „BMI“.
+import { routineLabel } from './routineName.js';
+
+// „Routine: Ganzkörper · Kraft · Kraft“ vermeiden: der Block steht nur dabei, wenn der Anzeigename nicht schon auf ihn endet
+const routineLine = (r, b) => {
+	const name = routineLabel(r.name);
+	return `Routine: ${b?.name && !name.endsWith(` · ${b.name}`) && name !== b.name ? `${name} · ${b.name}` : name}`;
+};
 import { isWork } from './sets.js';
 import { countRecords } from './milestones.js';
 import { weekStart } from './stats.js';
@@ -258,7 +265,7 @@ function s1s2(c) {
 					? `Belastung „${bad.map(stressLabel).join('“, „')}“ steht unter „Meiden“${fallback ? ' (bisherige Schulterregel)' : ''}.`
 					: !ex ? 'Die Übung gibt es nicht mehr.' : ex.archived ? 'Die Übung ist gelöscht.' : 'Im Trainingsprofil als fehlend markiert.';
 				const sources = bad.length ? (fallback ? ['regel', 'G'] : ['eigen', 'G']) : ['G'];
-				const lines = [`Routine: ${r.name} · ${b.name}`];
+				const lines = [routineLine(r, b)];
 				// Checklisten (Schulter-Vorbereitung) und Dehnen nie automatisch: nur Hinweis
 				const cand = b.type === 'sets' && ex ? candidateFor(c, ex, r, { without: bad }) : null;
 				if (cand) {
@@ -359,7 +366,7 @@ function s4(c) {
 		const r = routineFor(pick, c.own);
 		const edit = { type: 'dayOptional', day: pick.day, routine: r.id, from: false, to: true };
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits: [edit] }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
-		out.push(row('S4', { id: `bonus:${pick.day}`, cat: 'plan', label: 'Bonus', title: `${onDay(r.name, pick.day)} als Bonus`, reason,
+		out.push(row('S4', { id: `bonus:${pick.day}`, cat: 'plan', label: 'Bonus', title: `${onDay(routineLabel(r.name), pick.day)} als Bonus`, reason,
 			lines: [...lines, `Soll Kraft ${before.kraft} → ${after.kraft}`, `Soll Ausdauer ${before.zone2} → ${after.zone2} min (Bonus-Tage zählen nicht zum Soll)`],
 			note, sources: [6, 3, 35, 10, 'G'], edits: [edit], goal: { before, after } }));
 	} else if (before.kraft === 2) {
@@ -373,7 +380,7 @@ function s4(c) {
 			if (!edits.length) continue;
 			c.shortened.add(r.id);
 			out.push(row('S4', { routine: r, cat: 'plan', label: 'Kürzen', title: 'Je Übung 1 Satz weniger', reason: `${since.reason} Kürzer statt seltener; Gewicht halten.`,
-				lines: [`Routine: ${r.name}`, ...since.lines, `${edits.length} Übungen mit mehr als ${MIN_SETS} Sätzen, je −1 (mindestens ${MIN_SETS})`], note, sources: [6, 35, 1, 86, 'G'], edits, rest: true }));
+				lines: [`Routine: ${routineLabel(r.name)}`, ...since.lines, `${edits.length} Übungen mit mehr als ${MIN_SETS} Sätzen, je −1 (mindestens ${MIN_SETS})`], note, sources: [6, 35, 1, 86, 'G'], edits, rest: true }));
 		}
 	}
 	// Halteplan nur auf ausdrücklichen Wunsch, nie ab 65 [35]; unter der Leitlinie [6][3]
@@ -408,7 +415,7 @@ function s5(c) {
 		const m = Math.round(median(mins) / 15) * 15 % 1440;
 		const time = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 		const edit = { type: 'dayMove', routine: r.id, fromDay: day, toDay: Number(to), time, fromTime: entriesOfR[0].time };
-		out.push(row('S5', { id: `tag:${r.id}`, cat: 'plan', label: 'Verschieben', title: `${r.name}: ${dayShort(day)} → ${dayShort(Number(to))} ${time}`,
+		out.push(row('S5', { id: `tag:${r.id}`, cat: 'plan', label: 'Verschieben', title: `${routineLabel(r.name)}: ${dayShort(day)} → ${dayShort(Number(to))} ${time}`,
 			reason: `In ${n} von ${perWeek.length} Wochen am ${DAY_NAMES[to]} trainiert.`, lines: perWeek.map((e) => `${dm(new Date(e.started))} ${DAY_NAMES[new Date(e.started).getDay()]}`),
 			note: 'Uhrzeit = Median der Startzeiten, auf 15\u00a0min gerundet (von der App festgelegt).', sources: [55, 'G'], edits: [edit] }));
 	}
@@ -652,7 +659,7 @@ function s12(c, r) {
 		});
 		if (skipped.length < HITS) continue;
 		const reason = `In ${skipped.length} von ${recent.length} Einheiten weggelassen.`;
-		const lines = [`Routine: ${r.name} · ${b.name}`, 'Vom Zeitbudget Weggelassenes zählt hier nicht.'];
+		const lines = [routineLine(r, b), 'Vom Zeitbudget Weggelassenes zählt hier nicht.'];
 		const base = { routine: r, id: b.id, cat: 'plan', reason, lines };
 		if (b.type === 'check') {
 			out.push(row('S12', { ...base, label: 'Hinweis', title: `${b.name} oft ausgelassen`, reason: `${reason} Die Vorbereitung bleibt im Plan.`, sources: ['regel'] }));
@@ -790,7 +797,7 @@ function s16(c, taken) {
 
 function s17(c, r) {
 	return setsBlocks(r).flatMap((b) => b.items.filter((it) => Number(it.sets) === 1).map((it) =>
-		row('S17', { routine: r, id: it.id, cat: 'plan', label: 'Hinzu', title: `${exName(c, it.exercise)}: 1 → 2 Sätze`, reason: 'Empfohlen sind mindestens 2 Sätze je Übung.', lines: [`Routine: ${r.name} · ${b.name}`], sources: [1],
+		row('S17', { routine: r, id: it.id, cat: 'plan', label: 'Hinzu', title: `${exName(c, it.exercise)}: 1 → 2 Sätze`, reason: 'Empfohlen sind mindestens 2 Sätze je Übung.', lines: [routineLine(r, b)], sources: [1],
 			edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: 1, to: 2 }] })));
 }
 
@@ -1064,7 +1071,7 @@ function s24(c) {
 		if (done < HITS) continue;
 		const edit = { type: 'dayOptional', day: e.day, routine: r.id, from: true, to: false };
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits: [edit] }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
-		out.push(row('S24', { id: `soll:${e.day}`, cat: 'plan', label: 'Zum Soll', title: `${onDay(r.name, e.day)} zählt zum Soll`, reason: `In ${done} von ${weeks.length} Wochen gemacht.`,
+		out.push(row('S24', { id: `soll:${e.day}`, cat: 'plan', label: 'Zum Soll', title: `${onDay(routineLabel(r.name), e.day)} zählt zum Soll`, reason: `In ${done} von ${weeks.length} Wochen gemacht.`,
 			lines: [`Soll Kraft ${c.goalNow.kraft} → ${after.kraft}`, `Soll Ausdauer ${c.goalNow.zone2} → ${after.zone2} min`, 'Empfohlen sind 150–300\u00a0min Ausdauer pro Woche.'], sources: [6, 'G'], edits: [edit], goal: { before: c.goalNow, after } }));
 	}
 	return out;

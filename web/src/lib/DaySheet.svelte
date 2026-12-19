@@ -84,7 +84,7 @@
 			busy = false;
 		}
 	}
-	const moveTo = (s, target) => save(withOnce(plan, s.entry, week, { day: target.date.getDay() }), `${nameOf(s)} auf ${target.long} verschoben, nur diese Woche`);
+	const moveTo = (s, target) => save(withOnce(plan, s.entry, week, { day: target.date.getDay() }), `${nameOf(s, dayLong(days[s.i]))} auf ${target.long} verschoben, nur diese Woche`);
 	const skip = (s) => save(withOnce(plan, s.entry, week, { skip: true }), `${nameOf(s, dayLong(days[s.i]))} am ${dayLong(days[s.i])} ausgelassen, nur diese Woche`);
 	const restore = (e) => save(withOnce(plan, e, week, null), `${nameOf({ routine: routineFor(e, list), kind: e.kind }, WEEKDAYS[e.day])} wieder am ${WEEKDAYS[e.day]}`);
 
@@ -136,7 +136,7 @@
 					{#if running}
 						<a class="primary dmain" href="/einheit">{LIVE_RESUME}</a>
 					{:else if slot.routine}
-						<button type="button" class="primary dmain" aria-label="Starten: {slot.routine.name}" onclick={() => onstart?.(slot.routine)}><Play aria-hidden="true" />Starten</button>
+						<button type="button" class="primary dmain" aria-label="Starten: {routineLabel(slot.routine.name)}" onclick={() => onstart?.(slot.routine)}><Play aria-hidden="true" />Starten</button>
 					{/if}
 					{#if canMove}<button type="button" class="secondary" onclick={() => (step = 'move')}>Verschieben …</button>{/if}
 					<button type="button" class="tl-textbtn dskip" disabled={!net.online || busy} onclick={() => skip(slot)}>{WORD_SKIP_WEEK}<small>{skipText(days, slot)}</small></button>
@@ -205,7 +205,7 @@
 				<div class="opts" role="radiogroup" use:radioGroup={{ follow: false }} aria-label="Routine am {dayLong(d)}">
 					{#each list as r (r.id)}
 						<button type="button" role="radio" class="opt" aria-checked={form.routine === r.id} onclick={() => pickRoutine(r)}>
-							<KindIcon kind={r.kind} size="sm" /><span class="otx">{r.name}</span>{#if form.routine === r.id}<Check class="ok" aria-hidden="true" />{/if}
+							<KindIcon kind={r.kind} size="sm" /><span class="otx">{routineLabel(r.name)}</span>{#if form.routine === r.id}<Check class="ok" aria-hidden="true" />{/if}
 						</button>
 					{/each}
 					{#if base && !routineFor(base, list)}

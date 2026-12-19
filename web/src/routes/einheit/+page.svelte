@@ -785,9 +785,9 @@
 				// Stand am Server zählt (die Änderungen prüfen ihren Ausgangswert), nicht das `updated` des Katalogs im Gerät
 				const res = await saveRoutineChanges({ ...r, updated: '' }, [{ key: `out:${r.id}`, routineId: r.id, edits }], { templates: catalog.templates, exercises: catalog.exercises });
 				if (res.ok) undos.push(res.undo);
-				else if (res.reason === 'draft') throw new Error(`„${r.name}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`);
-				else if (res.reason === 'invalid') throw new Error(`„${r.name}“ wäre danach leer – die Routine im Plan bearbeiten.`);
-				else changed.push(r.name);
+				else if (res.reason === 'draft') throw new Error(`„${routineLabel(r.name)}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`);
+				else if (res.reason === 'invalid') throw new Error(`„${routineLabel(r.name)}“ wäre danach leer – die Routine im Plan bearbeiten.`);
+				else changed.push(routineLabel(r.name));
 			}
 			if (dislike) {
 				const before = $state.snapshot(coachV) || {};

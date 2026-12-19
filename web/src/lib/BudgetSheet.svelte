@@ -4,6 +4,7 @@
 	// Funktion (cutPlan) und denselben Eingaben wie startSession, zeigt also genau das, was startet.
 	import { untrack } from 'svelte';
 	import BottomSheet from './BottomSheet.svelte';
+	import { routineLabel } from './routineName.js';
 	import NumStepper from './NumStepper.svelte';
 	import { sessionPlan } from './data.js';
 	import { cutPlan, changeText, planSeconds, BUDGET_CHOICES } from './budget.js';
@@ -53,7 +54,7 @@
 
 <BottomSheet {open} {onclose} title="Wie viel Zeit hast du?" class="budgetsheet">
 	{#if plan && cut}
-		<p class="sub">{plan.name} – geplant ca. {planned} min</p>
+		<p class="sub">{routineLabel(plan.name)} – geplant ca. {planned} min</p>
 		<div class="chips" role="radiogroup" use:radioGroup aria-label="Zeit">
 			{#each BUDGET_CHOICES as c (c)}
 				<Chip checked={choice === c} onclick={() => (choice = c)}>{c} min</Chip>

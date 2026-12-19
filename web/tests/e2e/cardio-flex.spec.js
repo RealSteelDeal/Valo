@@ -84,7 +84,7 @@ test('Weiteres Gerät im Abschluss nachtragen und wieder entfernen', async ({ pa
 });
 
 test('Krafttag: Aufwärmen bleibt Pflicht, Dauer aber frei', async ({ page }) => {
-	await start(page, 'Ganzkörper · Krafttag');
+	await start(page, 'Ganzkörper · Kraft');
 	expect(await blockSkippable(page)).toBe(false);
 	await page.getByRole('button', { name: 'Anpassen – Dauer Aufwärmen, 10 min' }).click();
 	await page.getByRole('button', { name: '−5: Dauer Aufwärmen 5 Minuten kürzer' }).click();

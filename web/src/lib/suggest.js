@@ -3,6 +3,7 @@
 // wie im Plan-Check: Zahlen = Quellen aus sources.js, 'G' = Gestaltungsentscheidung (ohne Beleg),
 // 'F' = Faustregel (ohne Beleg), 'eigen' = Angabe im Trainingsprofil. Die Übungsauswahl je Platz ist
 // allgemeines Trainingswissen, nicht fachlich geprüft.
+import { routineLabel } from './routineName.js';
 import { fromLegacy, routines as routineList } from './data.js';
 import { patternOf, stressOf, trackingOf, newId } from './exercises.js';
 import { primaryOf, planVolume, FOCUS_UNITS, COUNTED, GROUPS, MAJOR_GROUPS, fmtSets } from './volume.js';
@@ -605,7 +606,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 		if (res.fits) continue;
 		r.blocks = r.blocks.filter((b) => !(b.type === 'cardio' && b.cardio?.zone2));
 		warn({ id: 'zone2_dropped', text: `Ausdauer passt nicht in ${minutes} min – Ausdauer dann an eigenen Tagen`, sources: ['G'] });
-		if (seconds(r) > target) warn({ id: `too_long:${r.tplKey}`, text: `${r.name}: ca. ${Math.round(seconds(r) / 60)} min – kürzer geht nur mit weniger Übungen`, sources: ['G'] });
+		if (seconds(r) > target) warn({ id: `too_long:${r.tplKey}`, text: `${routineLabel(r.name)}: ca. ${Math.round(seconds(r) / 60)} min – kürzer geht nur mit weniger Übungen`, sources: ['G'] });
 	}
 
 	// 7. Schwerpunkt (Bericht 7.3 Schritt 5): etwa 10 Sätze je Muskelgruppe (ACSM 2026). Ziel Muskelaufbau (A6):

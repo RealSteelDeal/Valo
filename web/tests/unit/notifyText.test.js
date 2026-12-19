@@ -64,3 +64,11 @@ test('Umplanen, Pause, Timer, Upload, Test', () => {
 	assert.equal(uploadMessage().url, '/');
 	assert.match(testMessage().title, /Valo/);
 });
+
+test('Routinenname in Mitteilungen als Anzeigename (M-13, Gegenprüfung 19. 12. 2026)', () => {
+	const day = new Date(2026, 11, 7);
+	assert.match(reminderMessage('kraft', 'Ganzkörper · Krafttag', false, day).title, /Ganzkörper · Kraft(?!tag)/);
+	assert.ok(!reminderMessage('ausdauer', 'Mittwoch · Ausdauertag', false, day).title.includes('Ausdauertag'));
+	const c = { miss: { name: 'Ganzkörper · Krafttag', label: 'Montag' }, options: [{ when: 'am Donnerstag' }], pick: 0 };
+	assert.ok(!JSON.stringify(catchUpMessage(c, day)).includes('Krafttag'));
+});

@@ -70,7 +70,7 @@ for (const width of [360, 390]) {
 		await page.keyboard.press('Escape');
 
 		await page.goto('/einheiten/bearbeiten?neu');
-		await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+		await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
 		await page.getByRole('button', { name: 'Weiter' }).click();
 		await expect(page.getByRole('radiogroup', { name: 'Art Eintrag 1' })).toBeVisible();
 		await settle(page);
@@ -136,9 +136,9 @@ test('Plan aktualisieren: Anzahl der Vorschläge als eigene Zeile unter dem Kart
 	await mockApi(page, { preset: p });
 	await login(page);
 	await page.goto('/plan/aktualisieren');
-	const head = page.getByRole('region', { name: 'Ganzkörper · Krafttag', exact: true }).getByRole('heading');
+	const head = page.getByRole('region', { name: 'Ganzkörper · Kraft', exact: true }).getByRole('heading');
 	// Anzahl offen (seit U5 kommt S25 „Lücke im Plan-Check“ dazu); Screenreader hören den Trennpunkt weiter
-	await expect(head).toHaveText(/^Ganzkörper · Krafttag · \d+ Vorschläge?$/);
+	await expect(head).toHaveText(/^Ganzkörper · Kraft · \d+ Vorschläge?$/);
 	const count = head.locator('small');
 	await expect(count).toBeVisible();
 	// sichtbar nur die Anzahl, der Trennpunkt steht visuell verborgen davor
@@ -180,7 +180,7 @@ test('Karten: die shadcn-Karte hat in Studio einen Rand von 1 px, die Heute-Kart
 	expect(await px(hero, 'borderTopWidth')).toBe(2);
 	// „Heute“ steht nur einmal als Wort im Titel der Karte: Uhrzeit als Überzeile, Titel = Routinenname
 	await expect(hero.locator('.tl-eyebrow')).toHaveText('Heute · 23:59'); // spät am Tag stünde „geplant“ davor (G-W23)
-	await expect(hero.getByRole('heading', { level: 3 })).toHaveText('Ganzkörper · Krafttag');
+	await expect(hero.getByRole('heading', { level: 3 })).toHaveText('Ganzkörper · Kraft');
 	await expect(hero.getByText('Heute geplant')).toHaveCount(0);
 });
 
@@ -384,7 +384,7 @@ for (const width of [360, 390]) {
 		await login(page);
 		// über den Tab „Plan“: Start zeigt „Starten“ nur am Trainingstag (sonst hinge der Test vom Wochentag ab)
 		await page.goto('/plan');
-		await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).first().click();
+		await page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft', exact: true }).first().click();
 		const title = page.locator('.bar .ttl .rn');
 		await expect(title).toHaveText('Ganzkörper · Kraft');
 		await settle(page);

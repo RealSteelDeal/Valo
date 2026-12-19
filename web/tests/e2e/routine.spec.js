@@ -202,8 +202,8 @@ test('Entwurf übersteht Neuladen; offline ist Speichern gesperrt, der Entwurf b
 	await expect(page.getByRole('button', { name: 'Speichern' })).toBeEnabled();
 	await page.getByRole('button', { name: 'Zurück zum Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
-	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.draft')).toHaveText('Entwurf');
-	await page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.rlink').click();
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' }).locator('.draft')).toHaveText('Entwurf');
+	await page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' }).locator('.rlink').click();
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
@@ -325,7 +325,7 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	await page.getByRole('link', { name: 'Übungen verwalten' }).click();
 	await expect(page).toHaveURL(/\/plan\/uebungen$/);
 	const own = page.locator('.orow', { hasText: 'Plank 2' });
-	await expect(own).toContainText('Wird in Ganzkörper · Krafttag verwendet – bleibt dort, bis du sie tauschst.');
+	await expect(own).toContainText('Wird in Ganzkörper · Kraft verwendet – bleibt dort, bis du sie tauschst.');
 	await own.getByRole('button', { name: 'Plank 2 bearbeiten' }).click();
 	const edit = sheet(page, 'Übung bearbeiten');
 	await edit.getByLabel('Hinweis (optional)').fill('Ellbogen unter den Schultern');
@@ -357,7 +357,7 @@ test('Neue Routine „Leer“: Editor mit leerem Zustand, am Server erst mit dem
 	// L-S09: Name zuerst, darunter „Beginnen mit“: „Leer“ (mit eigener Kraft-Routine vorgewählt), Kopie, Vorschlag A/B
 	await expect(neu.getByLabel('Name')).toBeFocused();
 	await expect(neu.getByRole('radio', { name: 'Leer' })).toHaveAttribute('aria-checked', 'true');
-	await expect(neu.locator('.starts > [role=radio]')).toHaveText(['Leer', 'Kopie von Ganzkörper · Krafttag', /^\s*Vorschlag: Ganzkörper A\/B \(2 Routinen\)/]);
+	await expect(neu.locator('.starts > [role=radio]')).toHaveText(['Leer', 'Kopie von Ganzkörper · Kraft', /^\s*Vorschlag: Ganzkörper A\/B \(2 Routinen\)/]);
 	await expect(neu.getByRole('radio', { name: /Standard Ausdauer/ })).toBeHidden();
 	await neu.getByRole('radio', { name: 'Leer' }).click();
 	await neu.getByLabel('Name').fill('Kraft C');
@@ -427,7 +427,7 @@ test('Entwurf: die letzte Eingabe direkt vor „Zurück“ bleibt erhalten', asy
 	await page.getByRole('button', { name: 'Zurück zum Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Neu X');
-	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.draft')).toHaveText('Entwurf');
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' }).locator('.draft')).toHaveText('Entwurf');
 });
 
 test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft hervorgehoben), nicht im Routineneditor; nichts darunter verdeckt', async ({ page }) => {
@@ -473,7 +473,7 @@ test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft he
 	await page.goto('/plan');
 	await expect(tab('Plan')).toHaveAttribute('aria-current', 'page');
 
-	await page.locator('.rcard', { hasText: 'Ganzkörper · Krafttag' }).locator('.rlink').click();
+	await page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' }).locator('.rlink').click();
 	await expect(page).toHaveURL(/\/plan\/routine\?id=/);
 	await expect(page.getByLabel('Name der Routine')).toBeVisible();
 	await expect(nav).toHaveCount(0);

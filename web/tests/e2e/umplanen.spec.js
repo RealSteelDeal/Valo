@@ -33,7 +33,7 @@ test('Montag ausgefallen: Vorschlag heute, verschiebt nur diese Woche, Rückgän
 	const db = await open(page);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nachholen?');
 	await expect(page.locator('main')).toContainText('Ausgefallen · Montag');
-	await expect(page.getByRole('button', { name: 'Heute nachholen: Ganzkörper · Krafttag' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Heute nachholen: Ganzkörper · Kraft' })).toBeVisible();
 	await entry(page).click();
 	const sheet = daySheet(page);
 	await expect(page.getByRole('dialog', { name: 'Montag, 7.12.' })).toBeVisible();
@@ -108,6 +108,19 @@ test('Tag der Woche: freier Tag holt einen Termin her, heute „Starten“ bleib
 	await expect(sheet).toContainText('verschoben von Fr');
 	await sheet.getByRole('button', { name: 'Zurück auf Freitag' }).first().click();
 	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 5).once).toBeUndefined();
+});
+
+// Gegenprüfung 19. 12. 2026: „Mittwoch · Ausdauer“ verschoben nennt nicht den alten Tag, sondern die Art
+test('Routine mit Wochentag im Namen verschieben: Hinweis nennt die Art, nicht den alten Tag', async ({ page }) => {
+	const db = await open(page);
+	await page.locator('ol.days li').nth(2).getByRole('button').click(); // Mi
+	const sheet = daySheet(page);
+	await expect(page.getByRole('dialog', { name: 'Mittwoch, 9.12.' })).toBeVisible();
+	await sheet.locator('.dchips').getByRole('radio').nth(3).click(); // Do
+	await sheet.getByRole('button', { name: 'Nur diese Woche verschieben' }).click();
+	await expect(page.locator('.toast')).toContainText('Ausdauer auf Donnerstag verschoben, nur diese Woche');
+	await expect(page.locator('.toast')).not.toContainText('Mittwoch');
+	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 3).once).toEqual({ week: '2026-12-07', day: 4 });
 });
 
 for (const scheme of ['light', 'dark']) {

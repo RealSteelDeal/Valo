@@ -223,8 +223,8 @@ test('Laufender Schreibzugriff am Server: der nächste Link bleibt eine SvelteKi
 	await expect(page).toHaveURL(/\/plan\/?$/);
 	// Ein offenes Sheet (Umbenennen einer Routine) hält das Neuladen auf; das Speichern am Server hängt danach
 	// (schlechter Empfang). Seit dem Tag-Sheet (L-S04) wartet der Wochenplan im Sheet aufs Speichern, deshalb hier die Routine.
-	await page.getByRole('button', { name: 'Mehr zu Ganzkörper · Krafttag', exact: true }).click();
-	await page.getByRole('dialog', { name: 'Ganzkörper · Krafttag' }).getByRole('button', { name: 'Umbenennen' }).click();
+	await page.getByRole('button', { name: 'Mehr zu Ganzkörper · Kraft', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Ganzkörper · Kraft' }).getByRole('button', { name: 'Umbenennen' }).click();
 	const mo = page.getByRole('dialog', { name: 'Umbenennen' });
 	await expect(mo).toBeVisible();
 	// Update erkannt, aber das Sheet ist offen: kein Neuladen.

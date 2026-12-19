@@ -1,5 +1,6 @@
 <script>
 	import { radioGroup } from '$lib/radioGroup.js';
+	import { routineLabel } from '$lib/routineName.js';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { onMount, tick } from 'svelte';
@@ -817,7 +818,7 @@
 
 {#snippet routineSub()}
 	<!-- „Ändern“ (Name „Routine ändern“, enthält den sichtbaren Text, WCAG 2.5.3) im Untertitel statt als eingerückter Link (Einfach 3.3) -->
-	<p class="tl-page-sub sub routinesub">{form.tplName}{' · '}<button class="tl-textbtn subbtn" aria-label="Ändern: Routine" onclick={() => otherRoutine()}>Ändern</button></p>
+	<p class="tl-page-sub sub routinesub">{routineLabel(form.tplName)}{' · '}<button class="tl-textbtn subbtn" aria-label="Ändern: Routine" onclick={() => otherRoutine()}>Ändern</button></p>
 {/snippet}
 
 <main onfocusout={leave}>
@@ -848,7 +849,7 @@
 			<label>Routine
 				<select bind:value={pick.routineId} onchange={() => { pick.kind = picked?.kind === 'ausdauer' ? 'ausdauer' : pick.kind; pickDefaults(); }}>
 					<option value="">Ohne Routine</option>
-					{#each routineList as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+					{#each routineList as r (r.id)}<option value={r.id}>{routineLabel(r.name)}</option>{/each}
 				</select>
 			</label>
 			{/if}

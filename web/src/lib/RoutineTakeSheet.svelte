@@ -3,6 +3,7 @@
 	// nur mit Netz (Muster M-06, kein Vormerken). „Als neue Routine speichern“ legt eine Kopie mit den Änderungen an
 	// (Name vorbelegt „<Routine> (Kopie)“). Aus dem Abschluss der Einheit und aus der Leseansicht im Verlauf.
 	import BottomSheet from './BottomSheet.svelte';
+	import { routineLabel } from './routineName.js';
 	import NetOnly from './NetOnly.svelte';
 	import PencilLine from '@lucide/svelte/icons/pencil-line';
 	import { net } from './net.svelte.js';
@@ -45,7 +46,7 @@
 				const res = await saveRoutineChanges({ ...routine, updated: '' }, takeChanges(routine.id, $state.snapshot(view.edits)), { templates, exercises });
 				if (!res.ok) {
 					error = res.reason === 'draft'
-						? `„${routine.name}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`
+						? `„${routineLabel(routine.name)}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`
 						: res.reason === 'invalid' ? 'Die Routine wäre so nicht gültig – im Plan bearbeiten.' : 'Die Routine hat sich inzwischen geändert – nichts mehr zu übernehmen.';
 					busy = false;
 					return;
@@ -59,7 +60,7 @@
 	}
 </script>
 
-<BottomSheet {open} {onclose} title={routine ? `In „${routine.name}“ übernehmen` : ''} class="takesheet">
+<BottomSheet {open} {onclose} title={routine ? `In „${routineLabel(routine.name)}“ übernehmen` : ''} class="takesheet">
 	{#if routine}
 		{#if !view.routine}
 			<p class="mute">Schon in der Routine, nichts mehr zu übernehmen.</p>
@@ -82,7 +83,7 @@
 					</li>
 				{/each}
 			</ol>
-			<label class="tgl"><span>Als neue Routine speichern<small>{routine.name} bleibt, wie sie ist</small></span><input type="checkbox" role="switch" class="switch" bind:checked={copy} /></label>
+			<label class="tgl"><span>Als neue Routine speichern<small>{routineLabel(routine.name)} bleibt, wie sie ist</small></span><input type="checkbox" role="switch" class="switch" bind:checked={copy} /></label>
 			{#if copy}
 				<label class="nm"><span>Name</span><input type="text" bind:value={name} maxlength="60" autocomplete="off" /></label>
 			{/if}

@@ -641,7 +641,7 @@
 
 <UndoToast toast={toast.current} bottom={dirty ? 104 : 24} onundo={() => toast.undo()} />
 
-<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title={`Sätze je Muskelgruppe: ${routineLabel(form?.name || 'Routine', { kind: false }).replace(/ · /g, '\u00a0· ')}`}>
+<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title={`Sätze je Muskelgruppe: ${routineLabel(form?.name || 'Routine').replace(/ · /g, '\u00a0· ')}`}>
 	{#if vol || volChecks.length}
 		<div class="volsheet">
 			{#if vol}<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Muskelgruppe', soll: 'Diese Routine' }} />{/if}

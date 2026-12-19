@@ -12,7 +12,7 @@ test('Start-Sheet: Routinen, ohne Routine starten (ohne Netz), speichern ohne Vo
 	await page.getByTestId('other-routine').click();
 	const s = sheet(page);
 	await expect(s).toBeVisible();
-	await expect(s.getByRole('button', { name: 'Ganzkörper · Krafttag starten' })).toBeVisible();
+	await expect(s.getByRole('button', { name: 'Ganzkörper · Kraft starten' })).toBeVisible();
 	await expect(s.locator('.primary')).toHaveCount(0); // Listenknöpfe, keine zweite Hauptaktion
 	for (const width of [390, 360]) {
 		await page.setViewportSize({ width, height: 844 });
@@ -56,7 +56,7 @@ test('Start-Sheet bei laufender Einheit: Fortsetzen, Zeilen gesperrt; Leerzustan
 	const s = sheet(page);
 	await expect(s).toBeVisible();
 	await expect(page).toHaveURL(/\/$/);
-	await expect(s.getByTestId('start-sheet-live')).toContainText('Läuft: Ganzkörper · Krafttag');
+	await expect(s.getByTestId('start-sheet-live')).toContainText('Läuft: Ganzkörper · Kraft');
 	await expect(s.getByRole('link', { name: 'Fortsetzen' })).toHaveAttribute('href', '/einheit');
 	await expect(s.getByTestId('start-free')).toBeDisabled();
 	await expect(s.getByTestId('start-free')).toHaveAttribute('aria-label', /Erst die laufende Einheit beenden/);

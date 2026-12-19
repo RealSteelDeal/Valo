@@ -1,5 +1,6 @@
 <script>
 	import { radioGroup } from '$lib/radioGroup.js';
+	import { routineLabel } from '$lib/routineName.js';
 	// Onboarding (Einfach E7, Konzept docs/konzepte/einfach-onboarding.md 4.3–4.6): freiwillige Fragen in kurzen
 	// Bildschirmen, dann ein Planvorschlag (PlanPreview) mit „Plan übernehmen“; der Standardplan ist nur die Alternative,
 	// „Später“ legt nichts an. Antworten speichern je Bildschirm lokal zuerst (Profil, Körperdaten, Trainingsprofil),
@@ -480,7 +481,7 @@
 			const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
 			const e = planForDay(plan, d);
 			const r = e && routineFor(e, list);
-			if (r) return `${dayShort(d.getDay())} ${e.time} · ${r.name}`;
+			if (r) return `${dayShort(d.getDay())} ${e.time} · ${routineLabel(r.name)}`;
 		}
 		return '';
 	});
@@ -800,7 +801,7 @@
 			</section>
 		{:else if step === 'fertig'}
 			<section class="ob-body">
-				<p class="ob-lead"><OkText ok saved text={[`${done?.kind === 'standard' ? 'Standardplan angelegt' : 'Routinen und Wochenplan angelegt'}${planLine ? ':' : '.'}`, planLine, todayRoutine ? `Heute ist ${todayRoutine.name} dran.` : ''].filter(Boolean).join(' ')} /></p>
+				<p class="ob-lead"><OkText ok saved text={[`${done?.kind === 'standard' ? 'Standardplan angelegt' : 'Routinen und Wochenplan angelegt'}${planLine ? ':' : '.'}`, planLine, todayRoutine ? `Heute ist ${routineLabel(todayRoutine.name)} dran.` : ''].filter(Boolean).join(' ')} /></p>
 				{#if done?.kind === 'standard'}<p class="ob-small">Alles lässt sich im Tab „Plan“ ändern.</p>{/if}
 				<ul class="ob-week" data-week-done>
 					{#each weekDone.filter((w) => w.name) as w (w.day)}

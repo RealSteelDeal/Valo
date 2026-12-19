@@ -801,8 +801,8 @@
 					<Card.Content class="grid gap-2 px-(--card-pad)">
 						<p class="tl-eyebrow">Heute · {earlySlot.entry.time}</p>
 						<h3><OkText text="Schon erledigt ({DAY_SHORT_MO[earlySlot.doneOn]})" ok /></h3>
-						{#if earlySlot.routine}<p class="flow">{routineLabel(earlySlot.routine.name, { kind: false })}</p>{/if}
-						{#if earlySlot.routine && !live.s}<Button variant="outline" class="secondary h-11" aria-label="Trotzdem starten: {earlySlot.routine.name}" onclick={() => start(earlySlot.routine)}><Play class="size-5" />Trotzdem starten</Button>{/if}
+						{#if earlySlot.routine}<p class="flow">{routineLabel(earlySlot.routine.name)}</p>{/if}
+						{#if earlySlot.routine && !live.s}<Button variant="outline" class="secondary h-11" aria-label="Trotzdem starten: {routineLabel(earlySlot.routine.name)}" onclick={() => start(earlySlot.routine)}><Play class="size-5" />Trotzdem starten</Button>{/if}
 					</Card.Content>
 				</Card.Root>
 			</section>
@@ -844,8 +844,8 @@
 					</ul>
 					{#if againRoutine && !live.s}
 						<div class="again">
-							<Button variant="outline" class="h-11 flex-1 text-(length:--fs-base)" aria-label="Nochmal starten: {againRoutine.name}" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
-							<Button variant="outline" class="h-11" aria-label="Kürzer: {againRoutine.name} gekürzt starten" onclick={() => (budgetFor = againRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
+							<Button variant="outline" class="h-11 flex-1 text-(length:--fs-base)" aria-label="Nochmal starten: {routineLabel(againRoutine.name)}" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
+							<Button variant="outline" class="h-11" aria-label="Kürzer: {routineLabel(againRoutine.name)} gekürzt starten" onclick={() => (budgetFor = againRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 						</div>
 					{/if}
 				</Card.Root>
@@ -861,7 +861,7 @@
 							<KindIcon kind={todayRoutine.kind} />
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
-								<h3>{todayRoutine.name}</h3>
+								<h3>{routineLabel(todayRoutine.name)}</h3>
 								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)} min</span>
 							</div>
 						</div>
@@ -873,8 +873,8 @@
 							{#if !runningToday}<p class="livenote" role="note">{LIVE_BLOCKED}.</p>{/if}
 						{:else}
 							<div class="startrow">
-								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {todayRoutine.name}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
-								<Button variant="outline" class="short h-12" aria-label="Kürzer: {todayRoutine.name} gekürzt starten" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
+								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {routineLabel(todayRoutine.name)}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
+								<Button variant="outline" class="short h-12" aria-label="Kürzer: {routineLabel(todayRoutine.name)} gekürzt starten" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 							</div>
 						{/if}
 					</Card.Content>
@@ -894,7 +894,7 @@
 							<KindIcon kind={hero.routine.kind} />
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{hero.eyebrow}</p>
-								<h3>{hero.routine.name}</h3>
+								<h3>{routineLabel(hero.routine.name)}</h3>
 								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)} min</span>
 							</div>
 						</div>
@@ -907,8 +907,8 @@
 						{/if}
 						{#if !live.s}
 							<div class="startrow">
-								<Button variant="outline" class="secondary flex-1" aria-label="{hero.action}: {hero.routine.name}" onclick={() => start(hero.routine)}><Play class="size-5" />{hero.action}</Button>
-								<Button variant="outline" class="short h-11" aria-label="Kürzer: {hero.routine.name} gekürzt starten" onclick={() => (budgetFor = hero.routine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
+								<Button variant="outline" class="secondary flex-1" aria-label="{hero.action}: {routineLabel(hero.routine.name)}" onclick={() => start(hero.routine)}><Play class="size-5" />{hero.action}</Button>
+								<Button variant="outline" class="short h-11" aria-label="Kürzer: {routineLabel(hero.routine.name)} gekürzt starten" onclick={() => (budgetFor = hero.routine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 							</div>
 						{/if}
 						{#if hero.catchUp}

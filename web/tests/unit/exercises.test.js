@@ -75,6 +75,16 @@ test('Suche im Hinweis nur am Wortanfang: „rad“ findet nicht „Rücken gera
 	assert.deepEqual(names(searchExercises(ex, { query: 'gerade' })), ['Liegestütz']);
 });
 
+test('Suche in Geräten und Muskeln auch mitten im Wort: „Rack“, „Stange“, „Hantel“, „Barren“ (Gegenprüfung 19. 12. 2026)', () => {
+	const hit = (q) => names(searchExercises(all, { query: q }));
+	assert.ok(hit('Rack').includes('Kniebeuge (Langhantel)'), 'Ständer (Rack)');
+	assert.ok(hit('Stange').some((n) => /Klimmz/.test(n)), 'Klimmzugstange');
+	assert.ok(hit('Hantel').includes('Einarmiges Kurzhantelrudern'), 'Kurzhanteln');
+	assert.ok(hit('Hantel').length > 20);
+	assert.ok(hit('Barren').includes('Dips (Barren)'));
+	assert.ok(hit('Rad').length > 0 && !hit('Rad').some((n) => /Liegestütz/.test(n)), '„Rad“ findet keinen Liegestütz');
+});
+
 test('Filter nach Art und Muskelgruppe', () => {
 	assert.deepEqual(searchExercises(all, { kind: 'dehnen' }).map((e) => e.key).sort(), ['dh_bb', 'dh_ge', 'dh_hb', 'dh_wa']);
 	const ruecken = searchExercises(all, { group: 'ruecken' });

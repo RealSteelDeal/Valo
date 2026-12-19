@@ -377,7 +377,7 @@ test('Kürzer: Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = Start
 	await login(page);
 	await page.locator('.today-card').getByRole('button', { name: /^Kürzer:/ }).click();
 	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
-	await expect(sheet).toContainText('Ganzkörper · Krafttag – geplant ca. 75 min');
+	await expect(sheet).toContainText('Ganzkörper · Kraft – geplant ca. 75 min');
 	await expect(sheet.getByRole('radio', { name: '60 min' })).toHaveAttribute('aria-checked', 'true');
 	const preview = sheet.getByRole('status');
 	await expect(preview).toContainText('Kürzer: Aufwärmen 10 → 5 min');

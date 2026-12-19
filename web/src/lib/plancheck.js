@@ -1,6 +1,7 @@
 // Plan-Check: neutrale Hinweise zu Wochenplan und Routinen (keine Ampel, keine Sperre). Jeder Hinweis
 // nennt seine Grundlage: Quellennummern aus dem Trainer-Bericht, 'G' (Gestaltungsentscheidung der App,
 // ohne Beleg), 'regel' (bisherige Regel der App), 'eigen' (Angabe im Trainingsprofil), 'none' (ohne Beleg).
+import { routineLabel } from './routineName.js';
 import { fromLegacy } from './data.js';
 import { routineFor, isOptional, WEEK_ORDER } from './schedule.js';
 import { planVolume, MAJOR_GROUPS, GROUPS, FOCUS_UNITS, COUNTED, primaryOf, fmtSets } from './volume.js';
@@ -78,7 +79,7 @@ function tagFindings(routines, byKey, coach, legacy) {
 			if (a) {
 				const from = list.find((x) => x.avoid.includes(a));
 				const cur = avoided.get(ex.key) || { tag: a, area: from?.area || 'schulter', legacy: !!from?.legacy, routines: [] };
-				if (!cur.routines.includes(r.name)) cur.routines.push(r.name);
+				if (!cur.routines.includes(routineLabel(r.name))) cur.routines.push(routineLabel(r.name));
 				avoided.set(ex.key, cur);
 				continue;
 			}
@@ -131,7 +132,7 @@ function min2Items(r, byKey) {
 			key: `min2_sets:${r.id}`,
 			title: low.length === 1 ? lines[0] : `${low.length} Übungen mit weniger als 2 Sätzen`,
 			text: 'ACSM nennt mindestens 2 Sätze pro Übung.',
-			data: { lines: [`Routine: ${r.name}`, ...lines] }
+			data: { lines: [`Routine: ${routineLabel(r.name)}`, ...lines] }
 		})
 	];
 }
@@ -146,7 +147,7 @@ function orderItems(r, byKey) {
 		return [
 			item('order', {
 				key: `order:${r.id}`,
-				title: `Reihenfolge in ${r.name}`,
+				title: `Reihenfolge in ${routineLabel(r.name)}`,
 				text: 'Mehrgelenkige vor eingelenkigen Übungen, große vor kleinen Gruppen.',
 				data: { lines: [`${iso.map((it) => nameOf(byKey, it.exercise)).join(', ')} vor ${nameOf(byKey, items[firstMulti].exercise)}`] }
 			})
@@ -166,7 +167,7 @@ function cardioFirstItems(r) {
 			key: `cardio_first:${r.id}`,
 			title: 'Ausdauer vor der Kraft',
 			text: 'Kraft vor Ausdauer bringt etwas mehr Beinkraft, die Ausdauer hängt nicht von der Reihenfolge ab. Kleiner Effekt.',
-			data: { lines: [`${r.name}: ${z2.name || 'Ausdauer'} vor ${blocks[firstSets].name || 'den Übungen'}`] }
+			data: { lines: [`${routineLabel(r.name)}: ${z2.name || 'Ausdauer'} vor ${blocks[firstSets].name || 'den Übungen'}`] }
 		})
 	];
 }
@@ -186,7 +187,7 @@ function supersetItems(r, byKey) {
 					key: `superset_same:${r.id}:${b.id}:${g}`,
 					title: `Supersatz ${g}: zweimal ${muscleLabel(dup)}`,
 					text: 'Gegenspieler-Paare halten das Volumen am besten, Paare für denselben Muskel senken es.',
-					data: { lines: [`${r.name}: ${run.map((i) => nameOf(byKey, items[i].exercise)).join(' + ')}`] }
+					data: { lines: [`${routineLabel(r.name)}: ${run.map((i) => nameOf(byKey, items[i].exercise)).join(' + ')}`] }
 				})
 			);
 		}
@@ -209,7 +210,7 @@ function unknownPatternItems(routines, byKey) {
 						title: `Bewegung fehlt: ${ex.name}`,
 						text: 'Ohne Angabe der Bewegung zählt der Plan-Check die Übung nur über ihre Muskelgruppen. Ergänzen unter Eigene Übungen.',
 						link: { href: '/plan/uebungen', label: 'Eigene Übungen' },
-						data: { lines: [`${ex.name} in: ${r.name}`] }
+						data: { lines: [`${ex.name} in: ${routineLabel(r.name)}`] }
 					})
 				);
 			}

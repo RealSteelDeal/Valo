@@ -790,7 +790,7 @@ for (const width of [390, 360]) {
 		await noScroll();
 		expect(await smallIn(page, targets)).toEqual([]);
 
-		await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+		await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
 		await page.getByRole('button', { name: 'Weiter' }).click();
 		await expect(page.locator('section.ex .extoggle').first()).toBeVisible();
 		await noScroll();
@@ -889,7 +889,7 @@ for (const width of [390, 360]) {
 		await login(page);
 		await page.goto('/plan');
 		const card = page.locator('a.updcard');
-		await expect(card.locator('.uptop')).toContainText('Ganzkörper · Krafttag: Latzug');
+		await expect(card.locator('.uptop')).toContainText('Ganzkörper · Kraft: Latzug');
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect(await smallIn(page, 'a.updcard, button.suggest')).toEqual([]);
 		const box = await card.boundingBox();

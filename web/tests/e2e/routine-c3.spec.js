@@ -125,8 +125,8 @@ test('Plan teilen: Bild zuerst, Text als zweite Wahl; Routine aus dem Editor-Men
 
 	await page.goto('/plan/routine?id=own_gk');
 	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
-	await sheet(page, 'Ganzkörper · Krafttag').getByRole('button', { name: 'Teilen' }).click();
-	await expect(sheet(page, 'Ganzkörper · Krafttag')).toHaveCount(0); // keine gestapelten Sheets
+	await sheet(page, 'Ganzkörper · Kraft').getByRole('button', { name: 'Teilen' }).click();
+	await expect(sheet(page, 'Ganzkörper · Kraft')).toHaveCount(0); // keine gestapelten Sheets
 	const r = page.getByRole('dialog', { name: 'Teilen' });
 	await r.getByRole('radio', { name: 'Als Text' }).click();
 	await expect(r.locator('[data-plan-text]')).toContainText(/^Ganzkörper · Krafttag\nKraft · ca\. \d+ min\n/);

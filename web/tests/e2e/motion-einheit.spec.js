@@ -273,7 +273,7 @@ test.describe('normal', () => {
 			check();
 		}));
 		await reset(page);
-		await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).click();
+		await page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft', exact: true }).click();
 		await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 		expect((await animsOn(page, 'tl-wave')).map((a) => [a.ms, a.props.join()])).toEqual([[550, 'opacity,transform']]);
 		expect(await get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'Starten', tone: 'primary', ms: '550ms' }));
@@ -392,7 +392,7 @@ test.describe('reduziert', () => {
 		await reset(page);
 		await page.waitForLoadState('networkidle');
 		await expect(page.locator('.tl-glow')).toHaveCount(0); // Trainingstag-Moment der Startseite (D3 b) ist vorbei
-		await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag', exact: true }).click();
+		await page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft', exact: true }).click();
 		await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 		expect(await get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'Starten', ms: '400ms' }));
 		await endTraining(page);

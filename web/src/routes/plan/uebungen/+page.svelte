@@ -3,6 +3,7 @@
 	// Abschnitte je Muskelgruppe) und „Muskelgruppen“ (Kacheln, ein Tipp öffnet die Liste der Gruppe). Muskelgruppe,
 	// Art und Gerät liegen hinter „Filter“ (Ebene 1 (10), der Knopf nennt die Wahl). Eigene Übungen stehen als erste
 	// Gruppe mit Bearbeiten und Löschen (archivieren, mit Rückgängig); „Neu“ oben rechts legt eine an.
+	import { routineLabel } from '$lib/routineName.js';
 	import { onMount } from 'svelte';
 	import { goto, pushState } from '$app/navigation';
 	import { page } from '$app/state';
@@ -92,7 +93,7 @@
 	function usedIn(key) {
 		return routines(catalog.templates)
 			.filter((r) => fromLegacy(r, 'a', catalog.exercises).blocks.some((b) => (b.items || []).some((it) => it.exercise === key)))
-			.map((r) => r.name);
+			.map((r) => routineLabel(r.name));
 	}
 
 	let editing = $state(null); // { exercise } oder { exercise: null } für neu

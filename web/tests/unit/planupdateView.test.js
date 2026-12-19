@@ -1,6 +1,7 @@
 import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
+import { routineLabel } from '../../src/lib/routineName.js';
 import assert from 'node:assert/strict';
 import {
 	selectable, isChecked, allRows, selectedRows, splitRows, opOf, goalLine, groupForSave, previewOf, applyLabel,
@@ -137,9 +138,9 @@ test('Wartende Routinen und „Was die App ausgewertet hat“ aus dem echten Erg
 	const plan = [planEntry(1, '16:00', kraftR, false), planEntry(3, '08:00', ausdauerR, true)];
 	const entry = { id: 'e1', started: new Date(2026, 10, 23, 16).toISOString(), kind: 'kraft', template: kraftR.id, duration: 60, sets: [], cardio: [], planTrace: null, prepDone: [] };
 	const res = planUpdate({ list: own, exercises, coach: {}, goalLog: [], plan, entries: [entry], tips: {}, now: new Date(2026, 11, 2, 12), legacy: false, profile: {}, phaseKey: 'b' });
-	assert.deepEqual(waiting(res).map((w) => [w.name, w.missing]).sort(), [[kraftR.name, 3], [ausdauerR.name, 3]].sort());
+	assert.deepEqual(waiting(res).map((w) => [w.name, w.missing]).sort(), [[routineLabel(kraftR.name), 3], [routineLabel(ausdauerR.name), 3]].sort());
 	const lines = dataLines(res);
-	assert.ok(lines.includes(`${kraftR.name}: 1 Einheit, davon 0 seit der letzten Änderung der Routine`));
+	assert.ok(lines.includes(`${routineLabel(kraftR.name)}: 1 Einheit, davon 0 seit der letzten Änderung der Routine`));
 	assert.ok(lines.some((l) => l.startsWith('1 Einheit ohne Angaben zum Ablauf (nachgetragen oder mit einer älteren App-Version)')));
 	assert.ok(!lines.some((l) => /Plan-Spur|Item/.test(l)));
 	assert.ok(!lines.some((l) => l.includes('vor der letzten Änderung einer Routine')));

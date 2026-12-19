@@ -148,7 +148,7 @@ export function weekDays({ entries = [], plan = [], list = [], now = new Date(),
 			outside: activitiesOn(activities, d.date).length,
 			planned: entry ? slot.kind : '',
 			bonus: !!entry && slot.bonus,
-			plan: entry ? `${label}: ${routine?.name || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, ${entry.time}` : '',
+			plan: entry ? `${label}: ${routineLabel(routine?.name) || (entry.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, ${entry.time}` : '',
 			early,
 			moved: entry && Number.isInteger(entry.movedFrom) ? DAY_SHORT[entry.movedFrom] : '',
 			slot
@@ -190,7 +190,7 @@ export function dayLabel(d, i) {
 	const time = d.slot.entry?.time ? ` ${d.slot.entry.time}` : '';
 	const done = state === 'done' ? ', erledigt' : state === 'early' ? `, schon am ${d.early} erledigt` : '';
 	const moved = d.moved ? `, verschoben von ${d.moved}` : '';
-	return `${head}, ${d.slot.routine?.name || word(d.slot.kind)}${time} – ${wd}: ${word(d.slot.kind)}, ${d.bonus ? 'Bonus' : 'zählt zum Soll'}${moved}${done}${also ? `, ${word(also)} erledigt` : ''}${outside}`;
+	return `${head}, ${routineLabel(d.slot.routine?.name) || word(d.slot.kind)}${time} – ${wd}: ${word(d.slot.kind)}, ${d.bonus ? 'Bonus' : 'zählt zum Soll'}${moved}${done}${also ? `, ${word(also)} erledigt` : ''}${outside}`;
 }
 
 /**
