@@ -2287,7 +2287,7 @@
 			{/if}
 		</div>
 		{#if netOpen && !net.online}<p class="tl-bubble netbub" id="netbub">Sätze sind sicher gespeichert. Das Pausenende meldet sich nur bei offener App, andere Geräte sehen den Stand später.</p>{/if}
-		<div class="prog" role="progressbar" aria-label="Fortschritt der Einheit" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(prog.pct * 100)} aria-valuetext="{Math.round(prog.pct * 100)} %, {progressText(prog)}, {prog.done} von {prog.total} Schritten erledigt">
+		<div class="prog" role="progressbar" aria-label="Fortschritt der Einheit" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(prog.pct * 100)} aria-valuetext="{Math.round(prog.pct * 100)}&nbsp;%, {progressText(prog)}, {prog.done} von {prog.total} Schritten erledigt">
 			{#each prog.steps as p, i (p.id)}
 				{#if !p.skipped}<span class="seg" data-seg={p.id} class:cur={i === stepIdx && !s.ended} class:split={i === stepIdx && !s.ended && curSplit.n > 1} class:full={p.done} style:flex-grow={p.weight}>{#if i === stepIdx && !s.ended && curSplit.n > 1}{#each Array(curSplit.n) as _, k (k)}<b class="sk" class:on={k < curSplit.d}></b>{/each}{:else}<i style:transform="scaleX({p.frac})"></i>{/if}</span>{/if}
 			{/each}
@@ -2834,8 +2834,8 @@
 			{#if restNextName}<p class="rnext" class:sr-only={restNextShown}>Gleich: <b>{restNextName}</b></p>{/if}
 			{@render restRir()}
 			<div class="rbtns">
-				<button onclick={() => adjustRest(-15)} aria-label="−15 s: Pause kürzer">−15 s</button>
-				<button onclick={() => adjustRest(15)} aria-label="+15 s: Pause länger">+15 s</button>
+				<button onclick={() => adjustRest(-15)} aria-label="−15&nbsp;s: Pause kürzer">−15&nbsp;s</button>
+				<button onclick={() => adjustRest(15)} aria-label="+15&nbsp;s: Pause länger">+15&nbsp;s</button>
 				<button class="skip primary" onclick={skipRest} aria-label={restStep ? `Weiter zu ${titleOf(restStep)}` : undefined}>Weiter</button>
 			</div>
 		{/if}

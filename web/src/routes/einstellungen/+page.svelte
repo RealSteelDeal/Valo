@@ -730,8 +730,8 @@
 				{/if}
 				<Disclosure summary="Wie wird der Ausdauer-Puls berechnet?">
 					<ul class="method">
-						<li><b>HFmax</b> geschätzt nach Tanaka (2001): 208 − 0,7 × Alter. Einzelne Menschen weichen um etwa ±11 Schläge ab. Misst der Gurt in einer Einheit mehr (Mittel über 5 s, damit Ausreißer nicht zählen), gilt der gemessene Wert. Eine eigene Angabe, etwa aus einem Belastungstest, hat Vorrang.</li>
-						<li><b>Ausdauer-Puls</b> = moderater Bereich nach ACSM: mit Ruhepuls 40–59 % der Herzfrequenzreserve (Karvonen), sonst 64–76 % der HFmax. Diese Prozentwerte stammen aus Sekundärquellen und sind nicht am Original geprüft.</li>
+						<li><b>HFmax</b> geschätzt nach Tanaka (2001): 208 − 0,7 × Alter. Einzelne Menschen weichen um etwa ±11 Schläge ab. Misst der Gurt in einer Einheit mehr (Mittel über 5&nbsp;s, damit Ausreißer nicht zählen), gilt der gemessene Wert. Eine eigene Angabe, etwa aus einem Belastungstest, hat Vorrang.</li>
+						<li><b>Ausdauer-Puls</b> = moderater Bereich nach ACSM: mit Ruhepuls 40–59&nbsp;% der Herzfrequenzreserve (Karvonen), sonst 64–76&nbsp;% der HFmax. Diese Prozentwerte stammen aus Sekundärquellen und sind nicht am Original geprüft.</li>
 						<li><b>Ruhepuls</b> morgens nach dem Aufwachen messen – oder mit dem Gurt: 2 Minuten ruhig sitzen, die App nimmt das niedrigste 30-Sekunden-Mittel.</li>
 						<li><b>Sprechtest:</b> Im Ausdauer-Puls kannst du in ganzen Sätzen sprechen, aber nicht singen. Passt das nicht zum Bereich, gilt dein Gefühl.</li>
 					</ul>

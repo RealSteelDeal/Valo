@@ -37,7 +37,7 @@ export function validateProfile(p, now = new Date()) {
 	const w = n(p.weight_kg);
 	if (p.weight_kg !== '' && !(w >= 30 && w <= 250)) err.weight_kg = '30–250\u00a0kg';
 	const bf = n(p.body_fat_pct);
-	if (p.body_fat_pct !== '' && !(bf >= 3 && bf <= 60)) err.body_fat_pct = '3–60 %';
+	if (p.body_fat_pct !== '' && !(bf >= 3 && bf <= 60)) err.body_fat_pct = '3–60\u00a0%';
 	const r = n(p.hr_rest);
 	if ((p.hr_rest ?? '') !== '' && !(Number.isInteger(r) && r >= 30 && r <= 110)) err.hr_rest = '30–110 Schläge/min';
 	const mx = n(p.hr_max);

@@ -37,7 +37,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 		assert.doesNotMatch(strip(src), /Summe/);
 		assert.doesNotMatch(strip(src), /Weiteres Cardio|Weitere Einheiten|Ausdauer zusammen|Zone 2|Zone&nbsp;2/);
 	}
-	assert.match(activity, /zählen zur Ausdauer und damit auch zum Soll \(WHO-Richtwert 150 min\)/);
+	assert.match(activity, /zählen zur Ausdauer und damit auch zum Soll \(WHO-Richtwert 150&nbsp;min\)/);
 	const start = read('src/routes/+page.svelte');
 	assert.doesNotMatch(start, />Extra</);
 	// Satzzeile der Woche (V12 b): nur Kraft und Ausdauer
@@ -186,6 +186,37 @@ test('L-G03: Zurückkommen frischt die Anmeldung auf und lädt hoch; abgelaufen 
 	const { expiredTitle } = await import('../../src/lib/account.js');
 	assert.equal(expiredTitle(1), 'Anmeldung abgelaufen · 1 Einheit wartet');
 	assert.equal(expiredTitle(2), 'Anmeldung abgelaufen · 2 Einheiten warten');
+});
+
+// Landkarte 19. 12. 2026: auch feste Zahlen („1–3 Wdh“, „150 min“, „−15 s“, „40–59 %“) und Endungen in Bedingungen
+// („' s'“) mit geschütztem Leerzeichen, in Skript-Texten `\u00a0`, im Markup `&nbsp;`. Nicht geprüft: Kommentare, CSS,
+// CSV (`lib/csv.js`), Rechnungen wie `x % 7` (Ziffer danach) und Attribute wie `min={1}`.
+const blank = (m) => m.replace(/[^\n]/g, ' ');
+const codeOnly = (src) => src.replace(/<style[\s\S]*?<\/style>/g, blank).replace(/\/\*[\s\S]*?\*\//g, blank).replace(/<!--[\s\S]*?-->/g, blank)
+	.replace(/^[ \t]*\/\/.*$/gm, blank).replace(/[ \t]\/\/ .*$/gm, blank);
+const UNITS = 'min|kg|km|kcal|cm|Wdh|s|m|h|W|%|km\\/h|bpm';
+const FIXED_UNIT = [
+	new RegExp(`\\d (${UNITS})(?![\\w=\\-])(?! ?\\d)`, 'g'), // feste Zahl: „150 min“
+	new RegExp(`\\} (${UNITS})(?![\\w=\\-])(?! ?\\d)`, 'g'), // Ausdruck: „{p} %“
+	new RegExp(`['"\`] (${UNITS})(?=['"\`\\s.,)])`, 'g') // Endung als eigener Text: „' s'“
+];
+const FIXED_UNIT_ALLOW = {
+	// Datei (relativ zu src/) → Grund
+	'lib/csv.js': 'CSV-Export, normale Leerzeichen für Tabellenprogramme'
+};
+test('Zahl und Einheit: auch feste Zahlen und Endungen mit geschütztem Leerzeichen (Landkarte 19. 12. 2026)', async () => {
+	const bad = [];
+	for (const f of await sourceFiles()) {
+		const rel = f.slice(f.indexOf('/src/') + 5);
+		if (FIXED_UNIT_ALLOW[rel]) continue;
+		const src = codeOnly(readFileSync(f, 'utf8'));
+		for (const re of FIXED_UNIT) for (const m of src.matchAll(re)) bad.push(`${rel}: …${src.slice(Math.max(0, m.index - 30), m.index + 8).replace(/\s+/g, ' ')}`);
+	}
+	assert.deepEqual(bad, []);
+	// das Muster selbst: findet die typischen Fälle, lässt Rechnungen und Attribute stehen
+	const hit = (t) => FIXED_UNIT.some((re) => [...t.matchAll(re)].length);
+	assert.ok(hit("'1–3 Wdh Reserve'") && hit('>−15 s<') && hit('`${p} % deiner`') && hit("time ? ' s' : ''"));
+	assert.ok(!hit('i % 7') && !hit('x = 15 % 1440') && !hit('min={1}') && !hit("'1–3\u00a0Wdh'"));
 });
 
 test('L-N04: Vorlauf als eigenes Kontofeld, Segment „Wann“ unter der Erinnerung', () => {

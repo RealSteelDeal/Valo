@@ -59,7 +59,7 @@
 	const itemText = (it) => {
 		const ex = byKey[it.exercise];
 		const time = trackingOf(ex) === 'time';
-		return `${ex?.name || it.exercise} · ${it.sets} × ${it.reps}${time ? ' s' : ''}`;
+		return `${ex?.name || it.exercise} · ${it.sets} × ${it.reps}${time ? '\u00a0s' : ''}`;
 	};
 	const blockText = (b) => {
 		if (b.type === 'cardio') return `${b.name} · ${Math.round((b.items[0]?.seconds || 0) / 60)}\u00a0min`;

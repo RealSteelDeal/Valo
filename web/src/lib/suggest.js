@@ -46,7 +46,7 @@ const SLOT_LABEL = {
 };
 // Minimum je eine Bein-, Zug- und Druckübung (Iversen 2021)
 const REQUIRED = ['knie', 'huefte', 'druck_h', 'zug_h', 'zug_v'];
-const RESERVE = 'Sätze mit 1–3 Wdh Reserve beenden.';
+const RESERVE = 'Sätze mit 1–3\u00a0Wdh Reserve beenden.';
 
 const slot = (slotKey, variant, group, sets, reps, rest) => ({ slot: slotKey, variant, group, sets, ...(reps ? { reps } : {}), ...(rest ? { rest } : {}) });
 const toB = (slots) => slots.map((s) => ({ ...s, variant: s.slot === 'huefte' ? 1 : 2 })); // Hauptübung Hüfte bleibt (Kassiano 2022)
@@ -471,7 +471,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 		if (target.perSide) add(id, reason('je Seite', ['G']));
 		if (solo) add(id, reason('Kein Supersatz: nur Übungen mit demselben Hauptmuskel übrig', [27]));
 		add(id, reason('2–3 Sätze pro Übung', [1]));
-		if (z2 === 'heavy') add(id, reason(`${heavy.reps}\u00a0Wdh mit 1–3 Wdh Reserve, ${heavy.why}: Maximalkraft steigt mehr mit schweren Lasten und wenn die Übung früh in der Einheit kommt. Den belegten Bereich (ab 80\u00a0% der Maximallast) erreicht es nur teilweise; das genaue Fenster ist eine Faustregel.`, [1, 72, 'F']));
+		if (z2 === 'heavy') add(id, reason(`${heavy.reps}\u00a0Wdh mit 1–3\u00a0Wdh Reserve, ${heavy.why}: Maximalkraft steigt mehr mit schweren Lasten und wenn die Übung früh in der Einheit kommt. Den belegten Bereich (ab 80\u00a0% der Maximallast) erreicht es nur teilweise; das genaue Fenster ist eine Faustregel.`, [1, 72, 'F']));
 		if (z2 === 'ask') add(id, reason('Hier bleibt der übliche Wdh-Bereich, weil die Übung eine Belastung hat, die du mit deinem Behandlungsteam klären willst.', ['G']));
 		if (z2 === 'plain') add(id, reason('Hier bleibt der übliche Wdh-Bereich: ohne Zusatzgewicht bzw. bei Wiederholungen oder Zeit gibt es keinen schwereren Bereich.', ['G']));
 	}
@@ -767,8 +767,8 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 
 	// 11./12. Begründungstext im Kopf der Vorschau
 	const intro = [
-		{ text: 'Sätze mit etwas Reserve beenden, nicht bis zum Versagen – als Faustregel 1–3 Wdh.', sources: [1, 15, 56, 'F'] },
-		{ text: 'Steigern, wenn in allen Sätzen 1–2 Wdh mehr als die obere Grenze gehen, dann 2–10\u00a0% mehr Gewicht.', sources: [2] }
+		{ text: 'Sätze mit etwas Reserve beenden, nicht bis zum Versagen – als Faustregel 1–3\u00a0Wdh.', sources: [1, 15, 56, 'F'] },
+		{ text: 'Steigern, wenn in allen Sätzen 1–2\u00a0Wdh mehr als die obere Grenze gehen, dann 2–10\u00a0% mehr Gewicht.', sources: [2] }
 	];
 	if (['none', 'lt6m'].includes(coach?.experience)) intro.push({ text: 'Reserve anfangs nur schätzen und üben.', sources: [13] });
 	intro.push({ text: 'Nach etwa 8 Wochen Plan-Check ansehen; eine Entlastung schlägt bei Bedarf ein Tipp vor.', sources: ['G', 14] });

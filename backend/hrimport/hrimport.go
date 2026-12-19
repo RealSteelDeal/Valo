@@ -454,7 +454,7 @@ func (s *Service) handleImport(e *core.RequestEvent) error {
 		return e.JSON(http.StatusOK, res)
 	}
 	if time.Duration(secs[len(secs)-1]-secs[0])*time.Second > MaxSpan {
-		return e.BadRequestError("Zeitraum zu lang (höchstens 6 h).", nil)
+		return e.BadRequestError("Zeitraum zu lang (höchstens 6\u00a0h).", nil)
 	}
 	vals := make(map[int64]int, len(secs))
 	for _, k := range secs {

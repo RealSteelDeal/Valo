@@ -358,7 +358,7 @@ export function fromForm(form, exercises = null) {
 const isInt = (v) => /^\d+$/.test(String(v ?? '').trim());
 const between = (v, a, b) => isInt(v) && int(v) >= a && int(v) <= b;
 const decBetween = (v, a, b) => Number.isFinite(num(v)) && num(v) >= a && num(v) <= b;
-const INTENSITY = { watts: [1, 1000, '1–1000 W'], speed_kmh: [0, 30, '0–30\u00a0km/h'], incline_pct: [0, 30, '0–30\u00a0%'] };
+const INTENSITY = { watts: [1, 1000, '1–1000\u00a0W'], speed_kmh: [0, 30, '0–30\u00a0km/h'], incline_pct: [0, 30, '0–30\u00a0%'] };
 
 /** Fehlertexte nach Pfad, z. B. { 'blocks.2.items.1.repsFrom': '1–99' }; leer = gültig. */
 export function validateRoutine(form, exercises) {

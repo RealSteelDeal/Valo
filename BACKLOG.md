@@ -71,6 +71,7 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 
 ## Später bzw. optional
 
+- [ ] **Geschütztes Leerzeichen in Übungstexten vom Server** (Landkarte 19. 12. 2026): Hilfetexte, Gerätehinweise und Hinweise der globalen Übungen kommen aus den Migrationen (z. B. „meist 20 kg“, „ohne Hanteln 0 kg“ in `1797091200_exercise_catalog_3.js`, rund 20 Stellen) und haben noch normale Leerzeichen; die App-Texte sind seit 19. 12. 2026 durch `einfach.test.js` geschützt. Lösung: neue Daten-Migration, die nur diese Textfelder der globalen Übungen ersetzt (`down` setzt zurück), alte Migrationen bleiben.
 - [ ] **Einheiten aus einer anderen App übernehmen (L-Z17):** erst, wenn Freunde mit Vorgeschichte dazukommen: Einstellungen → „Daten“, Zeile „Aus anderer App übernehmen“ (Strong- oder Hevy-CSV), Vorschau, Übungen zuordnen, Import als nachgetragene Einheiten über die Outbox mit `client_id`, „Import zurücknehmen“ mit Rückfrage.
 - [ ] **E-Mail-Adresse selbst ändern (L-N03, Rest):** bis SMTP für Bestätigungsmails im Konto-Ablauf geprüft ist (F9), fragt die App beim Betreiber an (mailto); danach eigener Ablauf mit Bestätigung an die neue Adresse.
 - [x] **Bedienung C1 „Einheit-Ablauf“** (16. 12. 2026, Protokoll `docs/protokoll/2026-12-16-bedienung-c1.md`): 12 von 12 Einträgen (L-E09, L-E11, L-E12, L-E13, L-E39, L-S06, L-E21, L-S05 teilweise, L-S20, Reste L-E20, L-E25, L-E32).

@@ -328,7 +328,7 @@ func TestImportLimits(t *testing.T) {
 	if r := e.post(payload(k, strings.Repeat("x", MaxBody))); r.code != 413 {
 		t.Fatalf("Body über 1 MB: %d", r.code)
 	}
-	if r := e.post(payload(k, at(0, 0)+";90", time.Date(2026, 12, 4, 9, 59, 0, 0, vienna).Format(time.RFC3339)+";90")); r.code != 400 || !strings.Contains(r.body, "6 h") {
+	if r := e.post(payload(k, at(0, 0)+";90", time.Date(2026, 12, 4, 9, 59, 0, 0, vienna).Format(time.RFC3339)+";90")); r.code != 400 || !strings.Contains(r.body, "6\u00a0h") {
 		t.Fatalf("Spanne über 6 h: %d %s", r.code, r.body)
 	}
 	old := now.Add(-15 * 24 * time.Hour).Format(time.RFC3339)

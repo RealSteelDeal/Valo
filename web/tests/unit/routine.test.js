@@ -222,7 +222,7 @@ test('validateRoutine: Fehler direkt am Feld', () => {
 	assert.deepEqual(validateRoutine(form, exercises), {
 		name: '1–60 Zeichen',
 		'blocks.0.minutes': '1–180\u00a0min',
-		'blocks.0.watts': '1–1000 W',
+		'blocks.0.watts': '1–1000\u00a0W',
 		'blocks.1.name': '1–60 Zeichen',
 		'blocks.2.items.0.sets': '1–10',
 		'blocks.2.items.0.repsFrom': '1–99',
@@ -421,7 +421,7 @@ test('starterAB (Planvorschlag, 2 Krafttage, 75 min): Supersätze A–D, Sätze,
 		assert.ok(kraft.items.every((it) => /^i[a-z0-9]{6}$/.test(it.id)), 'neue Item-IDs');
 		assert.equal(new Set(kraft.items.map((it) => it.id)).size, kraft.items.length);
 		assert.ok(kraft.items.every((it) => byKey[it.exercise] && !byKey[it.exercise].archived), 'alle Übungen im Katalog');
-		assert.match(kraft.hint, d ? /^Schwerpunkt Gesäß, Oberschenkel hinten und Rücken.*Bird-Dog am Boden: 8 je Seite/ : /^Schwerpunkt Oberschenkel vorne.*1–3 Wdh Reserve/);
+		assert.match(kraft.hint, d ? /^Schwerpunkt Gesäß, Oberschenkel hinten und Rücken.*Bird-Dog am Boden: 8 je Seite/ : /^Schwerpunkt Oberschenkel vorne.*1–3\u00a0Wdh Reserve/);
 		assert.equal(kraft.minutes, estimateMinutes(kraft, { tracking: trackingLookup(exercises) }));
 		assert.equal(kraft.minutes, 38, 'Kraft ca. 38 min inkl. Pausen und Wechsel');
 		assert.equal(routineStats(r, exercises).minutes, 75, 'Tabelle 5.5 passt in 75 min');

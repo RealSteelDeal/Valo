@@ -43,7 +43,7 @@ export function formatSet(x, tracking = 'weight_reps') {
 }
 
 /** Kurzbeschreibung der Vorgabe: „3 × 12–15 Wdh“ bzw. „3 × 30–45 s halten“. */
-export const targetText = (sets, reps, tracking) => `${sets} × ${reps}${tracking === 'time' ? ' s halten' : ' Wdh'}`;
+export const targetText = (sets, reps, tracking) => `${sets} × ${reps}${tracking === 'time' ? '\u00a0s halten' : '\u00a0Wdh'}`;
 /** Standard-Zielbereich einer neuen Zeile: Sekunden bei Zeit, sonst Wiederholungen. */
 export const defaultTarget = (tracking) => (tracking === 'time' ? { from: '30', to: '45' } : { from: '10', to: '12' });
 /**

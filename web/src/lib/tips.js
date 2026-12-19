@@ -622,7 +622,7 @@ export const TIPS = [
 			const p = Math.round((100 * far) / rated.length);
 			return {
 				title: 'Mehr Reserve als nötig?',
-				text: `${p} % deiner Sätze endeten mit 4 oder mehr in Reserve. Für Muskelaufbau eher näher ans Versagen gehen – bis dahin muss es nicht.`,
+				text: `${p}\u00a0% deiner Sätze endeten mit 4 oder mehr in Reserve. Für Muskelaufbau eher näher ans Versagen gehen – bis dahin muss es nicht.`,
 				data: { lines: [`Letzte 3 Kraft-Einheiten: ${rated.length} Arbeitssätze mit Reserve, davon ${far} mit 4 oder mehr`] }
 			};
 		}
@@ -637,7 +637,7 @@ export const TIPS = [
 			const p = Math.round((100 * fail) / work.length);
 			return {
 				title: 'Oft bis zum Versagen',
-				text: `${p} % deiner Sätze gingen bis zum Versagen. Das ist nicht nötig, der Vorteil von Versagen ist sehr klein. Mit etwas Reserve aufhören reicht.`,
+				text: `${p}\u00a0% deiner Sätze gingen bis zum Versagen. Das ist nicht nötig, der Vorteil von Versagen ist sehr klein. Mit etwas Reserve aufhören reicht.`,
 				data: { lines: [`Letzte 3 Kraft-Einheiten: ${work.length} Arbeitssätze, davon ${fail} bis zum Versagen`] }
 			};
 		}

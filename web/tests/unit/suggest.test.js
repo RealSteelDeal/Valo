@@ -117,7 +117,7 @@ test('Beispiel 1 (5.5): 2 Krafttage, 75 min, Schwerpunkt Rücken – Tabelle, Ze
 	assert.ok(why(r.routines[1], 'bd').includes('je Seite'));
 	assert.match(setsBlock(r.routines[1]).hint, /Bird-Dog am Boden: 8 je Seite\./);
 	assert.equal(r.intro.length, 3);
-	assert.match(r.intro[1].text, /1–2 Wdh mehr als die obere Grenze.*2–10\u00a0%/);
+	assert.match(r.intro[1].text, /1–2\u00a0Wdh mehr als die obere Grenze.*2–10\u00a0%/);
 });
 
 test('Beispiel 1 mit 60 min: gekürzt wie „Kürzer“ (Aufwärmen 5, dann Sätze, Schwerpunkt zuletzt), Schwerpunkt bleibt bei 10', () => {

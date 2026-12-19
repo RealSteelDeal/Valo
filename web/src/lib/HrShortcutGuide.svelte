@@ -24,7 +24,7 @@
 		<li><b>Selbsttest beim ersten Lauf:</b> <b>Anzahl</b> / <i>Count</i> der Messungen, dann <b>Ergebnis anzeigen</b> / <i>Show Result</i>. Den Schritt später löschen. Je Stunde Training:
 			<ul>
 				<li>etwa 3600: ideal (1 Wert je Sekunde – ob Polar Flow so dicht schreibt, ist offen),</li>
-				<li>ab etwa 60 (ein Wert je Minute): trägt noch, die App füllt Lücken bis 60 s mit dem letzten Wert,</li>
+				<li>ab etwa 60 (ein Wert je Minute): trägt noch, die App füllt Lücken bis 60&nbsp;s mit dem letzten Wert,</li>
 				<li>nur einzelne Werte: erst Zeitraum und Quellfilter aus Schritt 3 und 4 prüfen. Bleibt es dabei, schreibt Polar Flow wohl nur Mittelwerte – dann trägt dieser Weg wahrscheinlich nicht.</li>
 			</ul>
 		</li>

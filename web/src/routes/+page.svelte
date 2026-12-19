@@ -116,7 +116,7 @@
 	const kgText = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 	function quickSave() {
 		const kg = measureValue('kg', quickKg);
-		if (kg == null) { quickErr = 'Bitte ein Gewicht zwischen 30 und 250 kg.'; return; }
+		if (kg == null) { quickErr = 'Bitte ein Gewicht zwischen 30 und 250\u00a0kg.'; return; }
 		body = logWeight(kg);
 		quickKg = '';
 		quickErr = '';

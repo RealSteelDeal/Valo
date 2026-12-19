@@ -1093,7 +1093,7 @@
 					<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Ausdauer-Puls ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2}&nbsp;min · darüber {hrInfo.zones.above}&nbsp;min · darunter {hrInfo.zones.below}&nbsp;min</small>{/if}</p>
 					{#if hrInfo.source === 'health'}
 						<p class="mute src">Aus Apple Health übernommen{hrInfo.meta?.source ? ` (Quelle: ${hrInfo.meta.source})` : ''}, nicht änderbar.</p>
-						{#if hrInfo.meta}<p class="mute src">{importInfo(hrInfo.meta)}{hrInfo.meta.filled ? ' · Lücken bis 60 s mit dem letzten Wert gefüllt' : ''}</p>{/if}
+						{#if hrInfo.meta}<p class="mute src">{importInfo(hrInfo.meta)}{hrInfo.meta.filled ? ' · Lücken bis 60\u00a0s mit dem letzten Wert gefüllt' : ''}</p>{/if}
 						{#if !viewing}<button class="danger-out hrclear" disabled={hrBusy} onclick={() => (hrClear = true)}>Puls entfernen</button>{/if}
 					{:else}
 						<p class="mute src">Vom Pulsgurt aufgezeichnet, nicht änderbar.</p>

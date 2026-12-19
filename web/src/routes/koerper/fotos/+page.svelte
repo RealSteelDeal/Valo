@@ -612,7 +612,7 @@
 						<span class="lbl l">Vorher · {shortDate(cmp[0].date, today())}</span>
 						<span class="lbl r">Nachher · {shortDate(cmp[1].date, today())}</span>
 						<span class="line" aria-hidden="true"><span class="grip"></span></span>
-						<input class="slider" type="range" min="0" max="100" step="1" bind:value={pos} aria-label="Vergleich verschieben" aria-valuetext="{pos} % neueres Foto verdeckt" />
+						<input class="slider" type="range" min="0" max="100" step="1" bind:value={pos} aria-label="Vergleich verschieben" aria-valuetext="{pos}&nbsp;% neueres Foto verdeckt" />
 					</div>
 					{/if}
 					{#if cmpErr}<Message kind="error" text={cmpErr} />{/if}
@@ -664,7 +664,7 @@
 <BottomSheet open={draftOpen} onclose={() => (draftOpen = false)} title="Foto speichern" class="photosheet">
 	{#if draft}
 		<div class="sheetimg draftimg"><img src={draft.url} alt="Vorschau des neuen Fotos" />{#if overlay && prevShot && fulls[tid(prevShot)]}<img class="ovl" src={fulls[tid(prevShot)].url} alt="" style:opacity={ovlOpacity / 100} />{/if}</div>
-		{#if overlay && prevShot}<label class="fld">Deckkraft des alten Fotos <input type="range" min="0" max="100" step="5" bind:value={ovlOpacity} aria-valuetext="{ovlOpacity} %" /></label>{/if}
+		{#if overlay && prevShot}<label class="fld">Deckkraft des alten Fotos <input type="range" min="0" max="100" step="5" bind:value={ovlOpacity} aria-valuetext="{ovlOpacity}&nbsp;%" /></label>{/if}
 		<label class="fld">Datum
 			<input type="date" max={today()} bind:value={draft.date} aria-invalid={draftTried && !draftDateOk ? 'true' : undefined} />
 			{#if draftTried && !draftDateOk}<small class="err">Datum bis heute wählen.</small>{/if}
