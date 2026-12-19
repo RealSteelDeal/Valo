@@ -747,7 +747,7 @@
 	.editor.withbar { padding-bottom: 120px; }
 	.ehead {
 		position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px;
-		margin: 0 calc(-1 * max(4vw, 16px)); padding: calc(8px + env(safe-area-inset-top)) max(4vw, 16px) 8px; margin-top: calc(-1 * env(safe-area-inset-top));
+		margin: 0 calc(-1 * max(4vw, 16px)); padding: calc(8px + var(--veil-pad) + env(safe-area-inset-top)) max(4vw, 16px) 8px; margin-top: calc(-1 * env(safe-area-inset-top));
 		background: color-mix(in oklch, var(--bg) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 		border-bottom: 1px solid var(--line);
 	}

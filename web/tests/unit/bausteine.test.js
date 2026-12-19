@@ -447,3 +447,15 @@ test('KindIcon: Flächen und Farben nur über --kind-*-Tokens, Klar ohne Kachel 
 	assert.equal(FORM.klar['--kind-outside-bg'], 'transparent');
 	for (const t of ['studio', 'puls']) assert.equal(FORM[t]['--kind-outside-bg'], 'var(--muted)', t);
 });
+
+test('Schleier unter der Statusleiste (iPadOS/iOS 26, Web-App vom Home-Bildschirm): feste Kopfleisten rücken um --veil-pad tiefer', () => {
+	assert.match(app, /:root \{ --veil-pad: 0px; \}/);
+	assert.match(app, /@media \(display-mode: standalone\) \{ @supports \(-webkit-touch-callout: none\) \{ :root \{ --veil-pad: 16px; \} \} \}/);
+	for (const [p, re] of [
+		['src/routes/einheit/+page.svelte', /\.bar \{[^}]*padding: calc\(8px \+ var\(--veil-pad\) \+ env\(safe-area-inset-top\)\)/],
+		['src/routes/einheit/+page.svelte', /\.bar\.compact \{ padding-top: calc\(4px \+ var\(--veil-pad\)/],
+		['src/routes/plan/routine/+page.svelte', /\.ehead \{[^}]*padding: calc\(8px \+ var\(--veil-pad\)/],
+		['src/routes/verlauf/+page.svelte', /top: calc\(env\(safe-area-inset-top\) \+ var\(--veil-pad\) \+ var\(--mini-bar-h\)\)/],
+		['src/app.css', /\.tl-mini-bar \{[^}]*height: calc\(env\(safe-area-inset-top\) \+ var\(--veil-pad\)/],
+	]) assert.match(read(p), re, p);
+});

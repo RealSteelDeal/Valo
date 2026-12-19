@@ -3039,7 +3039,7 @@
 <style>
 	.bar {
 		position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center;
-		padding: calc(8px + env(safe-area-inset-top)) 16px 10px; margin-top: calc(-1 * env(safe-area-inset-top));
+		padding: calc(8px + var(--veil-pad) + env(safe-area-inset-top)) 16px 10px; margin-top: calc(-1 * env(safe-area-inset-top));
 		background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 		border-bottom: 1px solid var(--line);
 	}
@@ -3061,7 +3061,7 @@
 	.xbtn :global(svg) { width: 22px; height: 22px; }
 	.netbub { grid-column: 1 / -1; margin: 0; }
 	.hbtns { display: flex; gap: 6px; align-items: center; }
-	.bar.compact { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 6px; }
+	.bar.compact { padding-top: calc(4px + var(--veil-pad) + env(safe-area-inset-top)); padding-bottom: 6px; }
 	.bar.compact .ttl .rn { font-size: var(--fs-base); }
 	.hrv :global(svg) { width: 13px; height: 13px; margin-right: 2px; fill: currentColor; }
 	.hrv :global(.hr-off) { fill: none; }
