@@ -6,44 +6,44 @@
 
 export const TEXTS = Object.freeze({
 	kraft: [
-	{ title: '💪 {name} steht an', body: 'Die Hanteln warten schon. Tippen und los.' },
-	{ title: '🔥 Zeit für {name}', body: 'Eine Stunde nur für dich. Tippen, um zu starten.' },
+	{ title: '🏋️ {name} steht an', body: 'Die Hanteln warten schon. Tippen und los.' },
+	{ title: '🏋️ Zeit für {name}', body: 'Eine Stunde nur für dich. Tippen, um zu starten.' },
 	{ title: '🏋️ {name} ruft', body: 'Alles vorbereitet, du musst nur anfangen. Tippen, um zu starten.' },
-	{ title: '⚡ Heute wird’s stark: {name}', body: 'Einmal anfangen, dein Plan führt dich durch.' },
-	{ title: '😎 {name}? Läuft bei dir.', body: 'Der Plan steht, du musst nur noch auftauchen.' },
-	{ title: '🚀 Bereit für {name}?', body: 'Heute legst du wieder einen Stein auf dein Fundament. Tippen und los.' }
+	{ title: '🏋️ {name} wartet', body: 'Einmal anfangen, dein Plan führt dich durch.' },
+	{ title: '🏋️ {name}? Läuft bei dir.', body: 'Der Plan steht, du musst nur noch auftauchen.' },
+	{ title: '🏋️ Bereit für {name}?', body: 'Heute legst du wieder einen Stein auf dein Fundament. Tippen und los.' }
 ],
 	ausdauer: [
-	{ title: '🚴 {name} steht an', body: 'Locker im Sprechtempo, Kopf frei kriegen. Tippen und los.' },
-	{ title: '❤️ Herz-Zeit: {name}', body: 'Gemütlich reicht völlig. Hauptsache, du bewegst dich.' },
-	{ title: '🎧 Kopfhörer rein, {name} los', body: 'Sprechtempo, kein Stress. Tippen, um zu starten.' },
-	{ title: '🌤️ Runde drehen? {name}', body: 'Locker bleiben, im Sprechtempo. Tippen, um zu starten.' }
+	{ title: '🏃 {name} steht an', body: 'Locker im Sprechtempo, Kopf frei kriegen. Tippen und los.' },
+	{ title: '🏃 Herz-Zeit: {name}', body: 'Gemütlich reicht völlig. Hauptsache, du bewegst dich.' },
+	{ title: '🏃 Kopfhörer rein, {name} los', body: 'Sprechtempo, kein Stress. Tippen, um zu starten.' },
+	{ title: '🏃 Runde drehen? {name}', body: 'Locker bleiben, im Sprechtempo. Tippen, um zu starten.' }
 ],
 	bonus: [
 	{ title: '✨ Bonus heute: {name}', body: 'Kein Muss, aber ein Plus. Locker im Sprechtempo.' },
-	{ title: '🎁 Extra-Runde gefällig?', body: '{name} zählt heute als Bonus. Nur wenn du Lust hast.' }
+	{ title: '✨ Extra-Runde gefällig?', body: '{name} zählt heute als Bonus. Nur wenn du Lust hast.' }
 ],
 	catchup: [
-	{ title: '🔁 {name} nachholen?', body: '{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen.' },
-	{ title: '🧩 Plan B für {name}', body: '{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen.' },
+	{ title: '🗓️ {name} nachholen?', body: '{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen.' },
+	{ title: '🗓️ Plan B für {name}', body: '{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen.' },
 	{ title: '🗓️ Neuer Termin für {name}?', body: 'Kein Problem. Wie wär’s {when}? Tippen zum Umplanen.' }
 ],
 	weeklyEmpty: [
-	{ title: '🌱 Neue Woche, neuer Anlauf', body: 'Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit.' },
-	{ title: '🔄 Frischer Start', body: 'KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir.' }
+	{ title: '📊 Neue Woche, neuer Anlauf', body: 'Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit.' },
+	{ title: '📊 Frischer Start', body: 'KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir.' }
 ],
-	weeklyAll: { title: '🎯 Volle Woche! KW {kw}', body: 'Alles abgeliefert: {z}.' },
-	weeklySome: { title: '📈 Starke Woche, KW {kw}', body: '{z}. Da geht nächste Woche noch was.' },
-	weeklyNone: { title: '👊 Dran geblieben, KW {kw}', body: '{z}. Jede Einheit zählt.' },
+	weeklyAll: { title: '📊 Volle Woche! KW {kw}', body: 'Alles abgeliefert: {z}.' },
+	weeklySome: { title: '📊 Starke Woche, KW {kw}', body: '{z}. Da geht nächste Woche noch was.' },
+	weeklyNone: { title: '📊 Dran geblieben, KW {kw}', body: '{z}. Jede Einheit zählt.' },
 	weeklyNeutral: { title: '📊 Deine Woche, KW {kw}', body: '{z}. Schau dir die Details an.' },
 	test: { title: '👋 Valo meldet sich', body: 'Läuft! So klingt es, wenn deine Einheit ruft.' },
 	// Erinnerung ans Wiegen (L-W04): ohne Zahl, ohne Ziel, ohne Namen eines Werts
 	weigh: { title: '⚖️ Kurz auf die Waage?', body: 'Eintragen dauert ein paar Sekunden.' },
 	// nur am Gerät geplant (Einheit, Upload)
-	rest: ['⏱️ Pause vorbei', '🔔 Und weiter!', '💥 Nächster Satz', '👊 Zurück an die Übung'],
+	rest: ['⏱️ Pause vorbei', '⏱️ Und weiter!', '⏱️ Nächster Satz', '⏱️ Zurück an die Übung'],
 	timer: [
 	{ title: '✅ {name}: geschafft!', body: 'Zeit ist um. Tippen, um weiterzumachen.' },
-	{ title: '🏁 {name}: im Ziel', body: 'Zeit ist um. Tippen für den nächsten Schritt.' }
+	{ title: '✅ {name}: im Ziel', body: 'Zeit ist um. Tippen für den nächsten Schritt.' }
 ],
 	upload: { title: '☁️ Deine Einheit wartet noch', body: 'Öffne die App kurz mit Netz, dann ist sie gesichert. Verworfen? Einfach ignorieren.' }
 });
@@ -97,6 +97,23 @@ export function catchUpMessage(c, day = new Date()) {
 export const restTitle = (n = 0) => pick(TEXTS.rest, n);
 /** Timer eines Blocks abgelaufen: wechselt je Timer (`n` = laufende Nummer). */
 export const timerMessage = (name, n = 0) => fill(pick(TEXTS.timer, n), '/einheit', { name });
+/** Countdown am Ausdauer-Timer als Mitteilung nur an diesen Marken; das Ende meldet `timerMessage` (Lukas 19. 12. 2026). */
+export const COUNTDOWN_PUSH = Object.freeze(['half', 'three']);
+/** Marke als Mitteilung? Die Halbzeit nur mit mindestens 2 min Abstand zu „noch 3“ (also ab 10 min Sollzeit). */
+export const countdownPushes = (m) => COUNTDOWN_PUSH.includes(m.spot) && (m.spot !== 'half' || m.at >= 300);
+// Zahlen-Emojis gibt es nur für 0 bis 10 (Lukas 19. 12. 2026: bis 10 als Emoji, darüber Ziffern)
+const KEYCAP = [...'0123456789'].map((d) => `${d}\uFE0F\u20E3`).concat('🔟');
+/**
+ * Countdown-Hinweis als Mitteilung (Prüfung Mitteilungen 19. 12. 2026): Restzeit gleich nach ⏳ im Titel, darunter der
+ * Trainersatz ohne die Zahl. `h` ist der Hinweis aus `countdownHint` (Fassung ohne Werte und ohne Puls).
+ */
+export function countdownMessage(spot, secLeft, h) {
+	const n = Math.max(1, Math.round(secLeft / 60));
+	const tip = String(h?.plainSub || '').replace(/^Noch \d+ Minuten?[,.]?\s*/, '');
+	const head = spot === 'half' && !/^Noch \d/.test(h?.plainTitle || '') ? h?.plainTitle || '' : '';
+	const body = [head, tip && tip[0].toUpperCase() + tip.slice(1)].filter(Boolean).join(' ');
+	return { title: `⏳ ${KEYCAP[n] ?? n} ${n === 1 ? 'Minute' : 'Minuten'} übrig`, body, url: '/einheit' };
+}
 export const uploadMessage = () => fill(TEXTS.upload, '/');
 export const testMessage = () => fill(TEXTS.test, '/einstellungen');
 /** Erinnerung ans Wiegen; der Tipp öffnet Körper mit dem Gewichtsfeld (wie WeighMessage in Go). */

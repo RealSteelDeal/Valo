@@ -75,11 +75,11 @@ func TestWeeklyStates(t *testing.T) {
 		shoulder         float64
 		title, body      string
 	}{
-		{"beide Ziele", 3, 3, 90, 90, 1, "🎯 Volle Woche! KW 50", "Alles abgeliefert: Kraft 3/3 · Ausdauer 90/90 min."},
-		{"gerundet erreicht", 3, 3, 89.6, 90, 1, "🎯 Volle Woche! KW 50", "Alles abgeliefert: Kraft 3/3 · Ausdauer 90/90 min."},
-		{"ein Ziel", 3, 3, 45, 90, 1, "📈 Starke Woche, KW 50", "Kraft 3/3 · Ausdauer 45/90 min. Da geht nächste Woche noch was."},
-		{"kein Ziel erreicht", 1, 3, 30, 90, 1, "👊 Dran geblieben, KW 50", "Kraft 1/3 · Ausdauer 30/90 min. Jede Einheit zählt."},
-		{"nur Kraftziel, erreicht", 2, 2, 20, 0, 1, "🎯 Volle Woche! KW 50", "Alles abgeliefert: Kraft 2/2 · Ausdauer 20 min."},
+		{"beide Ziele", 3, 3, 90, 90, 1, "📊 Volle Woche! KW 50", "Alles abgeliefert: Kraft 3/3 · Ausdauer 90/90 min."},
+		{"gerundet erreicht", 3, 3, 89.6, 90, 1, "📊 Volle Woche! KW 50", "Alles abgeliefert: Kraft 3/3 · Ausdauer 90/90 min."},
+		{"ein Ziel", 3, 3, 45, 90, 1, "📊 Starke Woche, KW 50", "Kraft 3/3 · Ausdauer 45/90 min. Da geht nächste Woche noch was."},
+		{"kein Ziel erreicht", 1, 3, 30, 90, 1, "📊 Dran geblieben, KW 50", "Kraft 1/3 · Ausdauer 30/90 min. Jede Einheit zählt."},
+		{"nur Kraftziel, erreicht", 2, 2, 20, 0, 1, "📊 Volle Woche! KW 50", "Alles abgeliefert: Kraft 2/2 · Ausdauer 20 min."},
 		{"kein Ziel gesetzt", 2, 0, 45, 0, 1, "📊 Deine Woche, KW 50", "Kraft 2 · Ausdauer 45 min. Schau dir die Details an."},
 		{"Schulter ab 4: kein Lob", 3, 3, 90, 90, 4, "📊 Deine Woche, KW 50", calm},
 	}
@@ -87,7 +87,7 @@ func TestWeeklyStates(t *testing.T) {
 		w := base
 		w.Kraft, w.KraftSoll, w.Zone2, w.Soll, w.Shoulder = c.kraft, c.kraftSoll, c.zone2, c.soll, c.shoulder
 		if c.shoulder >= WeeklyCalmShoulder { // nur Bestandskonten: dort steht der Wert im Text
-			if m := WeeklyMessage(w); m.Title != "🎯 Volle Woche! KW 50" {
+			if m := WeeklyMessage(w); m.Title != "📊 Volle Woche! KW 50" {
 				t.Errorf("%s: neues Konto ohne Bezug zum Schulterwert, %q", c.name, m.Title)
 			}
 			w.NoShoulder = false
@@ -104,13 +104,27 @@ func TestWeeklyStates(t *testing.T) {
 func TestCatchUpTexts(t *testing.T) {
 	c := CatchUp{Label: "Montag", Name: "Kraft A", When: "am Donnerstag"}
 	for i, want := range []string{
-		"🔁 Kraft A nachholen?|Montag hat nicht geklappt, kein Drama. Vorschlag: am Donnerstag. Tippen zum Umplanen.",
-		"🧩 Plan B für Kraft A|Montag ist geplatzt, am Donnerstag wäre frei. Tippen, um die Woche umzuplanen.",
+		"🗓️ Kraft A nachholen?|Montag hat nicht geklappt, kein Drama. Vorschlag: am Donnerstag. Tippen zum Umplanen.",
+		"🗓️ Plan B für Kraft A|Montag ist geplatzt, am Donnerstag wäre frei. Tippen, um die Woche umzuplanen.",
 		"🗓️ Neuer Termin für Kraft A?|Kein Problem. Wie wär’s am Donnerstag? Tippen zum Umplanen.",
 	} {
 		m := CatchUpMessage(c, time.Date(2026, 12, 9+i, 7, 30, 0, 0, vienna)) // 9. 12. 2026 = Variante 0
 		if m.Title+"|"+m.Body != want || m.URL != "/?umplanen" {
 			t.Errorf("Variante %d: %q / %q", i, m.Title, m.Body)
+		}
+	}
+}
+
+func TestJobTag(t *testing.T) {
+	for _, c := range [][3]string{
+		{"reminder", "reminder|2026-12-21|16:00", "reminder"},
+		{"reminder", "catchup|2026-12-21", "catchup"},
+		{"reminder", "weigh|2026-12-21", "weigh"},
+		{"timer", "S|t1|h600", "timer"},
+		{"weekly", "weekly|2026-W51", "weekly"},
+	} {
+		if got := jobTag(c[0], c[1]); got != c[2] {
+			t.Errorf("jobTag(%q, %q) = %q, want %q", c[0], c[1], got, c[2])
 		}
 	}
 }

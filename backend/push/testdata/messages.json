@@ -2,11 +2,11 @@
 	"_": "Texte der Mitteilungen (Konzept Benachrichtigungen, 11. 12. 2026). Gelesen von backend/push/texts_test.go (texts.go) und web/tests/unit/notifyText.test.js (notifyText.js): beide Tabellen müssen dieser Datei gleichen. rest, timer und upload plant nur der Client.",
 	"kraft": [
 		{
-			"title": "💪 {name} steht an",
+			"title": "🏋️ {name} steht an",
 			"body": "Die Hanteln warten schon. Tippen und los."
 		},
 		{
-			"title": "🔥 Zeit für {name}",
+			"title": "🏋️ Zeit für {name}",
 			"body": "Eine Stunde nur für dich. Tippen, um zu starten."
 		},
 		{
@@ -14,33 +14,33 @@
 			"body": "Alles vorbereitet, du musst nur anfangen. Tippen, um zu starten."
 		},
 		{
-			"title": "⚡ Heute wird’s stark: {name}",
+			"title": "🏋️ {name} wartet",
 			"body": "Einmal anfangen, dein Plan führt dich durch."
 		},
 		{
-			"title": "😎 {name}? Läuft bei dir.",
+			"title": "🏋️ {name}? Läuft bei dir.",
 			"body": "Der Plan steht, du musst nur noch auftauchen."
 		},
 		{
-			"title": "🚀 Bereit für {name}?",
+			"title": "🏋️ Bereit für {name}?",
 			"body": "Heute legst du wieder einen Stein auf dein Fundament. Tippen und los."
 		}
 	],
 	"ausdauer": [
 		{
-			"title": "🚴 {name} steht an",
+			"title": "🏃 {name} steht an",
 			"body": "Locker im Sprechtempo, Kopf frei kriegen. Tippen und los."
 		},
 		{
-			"title": "❤️ Herz-Zeit: {name}",
+			"title": "🏃 Herz-Zeit: {name}",
 			"body": "Gemütlich reicht völlig. Hauptsache, du bewegst dich."
 		},
 		{
-			"title": "🎧 Kopfhörer rein, {name} los",
+			"title": "🏃 Kopfhörer rein, {name} los",
 			"body": "Sprechtempo, kein Stress. Tippen, um zu starten."
 		},
 		{
-			"title": "🌤️ Runde drehen? {name}",
+			"title": "🏃 Runde drehen? {name}",
 			"body": "Locker bleiben, im Sprechtempo. Tippen, um zu starten."
 		}
 	],
@@ -50,17 +50,17 @@
 			"body": "Kein Muss, aber ein Plus. Locker im Sprechtempo."
 		},
 		{
-			"title": "🎁 Extra-Runde gefällig?",
+			"title": "✨ Extra-Runde gefällig?",
 			"body": "{name} zählt heute als Bonus. Nur wenn du Lust hast."
 		}
 	],
 	"catchup": [
 		{
-			"title": "🔁 {name} nachholen?",
+			"title": "🗓️ {name} nachholen?",
 			"body": "{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen."
 		},
 		{
-			"title": "🧩 Plan B für {name}",
+			"title": "🗓️ Plan B für {name}",
 			"body": "{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen."
 		},
 		{
@@ -70,24 +70,24 @@
 	],
 	"weeklyEmpty": [
 		{
-			"title": "🌱 Neue Woche, neuer Anlauf",
+			"title": "📊 Neue Woche, neuer Anlauf",
 			"body": "Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit."
 		},
 		{
-			"title": "🔄 Frischer Start",
+			"title": "📊 Frischer Start",
 			"body": "KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir."
 		}
 	],
 	"weeklyAll": {
-		"title": "🎯 Volle Woche! KW {kw}",
+		"title": "📊 Volle Woche! KW {kw}",
 		"body": "Alles abgeliefert: {z}."
 	},
 	"weeklySome": {
-		"title": "📈 Starke Woche, KW {kw}",
+		"title": "📊 Starke Woche, KW {kw}",
 		"body": "{z}. Da geht nächste Woche noch was."
 	},
 	"weeklyNone": {
-		"title": "👊 Dran geblieben, KW {kw}",
+		"title": "📊 Dran geblieben, KW {kw}",
 		"body": "{z}. Jede Einheit zählt."
 	},
 	"weeklyNeutral": {
@@ -104,9 +104,9 @@
 	},
 	"rest": [
 		"⏱️ Pause vorbei",
-		"🔔 Und weiter!",
-		"💥 Nächster Satz",
-		"👊 Zurück an die Übung"
+		"⏱️ Und weiter!",
+		"⏱️ Nächster Satz",
+		"⏱️ Zurück an die Übung"
 	],
 	"timer": [
 		{
@@ -114,7 +114,7 @@
 			"body": "Zeit ist um. Tippen, um weiterzumachen."
 		},
 		{
-			"title": "🏁 {name}: im Ziel",
+			"title": "✅ {name}: im Ziel",
 			"body": "Zeit ist um. Tippen für den nächsten Schritt."
 		}
 	],
