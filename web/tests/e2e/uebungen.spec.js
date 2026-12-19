@@ -287,3 +287,24 @@ test('Neue Übung: Schließen mit Eingaben fragt; Art zurück auf Kraft setzt di
 	await expect(form).toBeHidden();
 	expect(db.exercises).toEqual([expect.objectContaining({ name: 'Testdrücken', muscles: ['brust'], pattern: 'druck_h', tracking: 'weight_reps', stress: [] })]);
 });
+
+// Landkarte 19. 12. 2026: Ein neuer Schritt beginnt am Anfang des Sheets – der Titel steht ganz da, auch wenn man im
+// Schritt davor nach unten gescrollt hatte (vorher schob scrollIntoView das Formular an die Oberkante).
+test('Neue Übung: Schrittwechsel zeigt den Sheet-Titel ganz', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 560 });
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/uebungen');
+	await page.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click();
+	const form = page.getByRole('dialog', { name: 'Neue Übung' });
+	await form.getByLabel('Name').fill('Rudern am Baum');
+	await form.getByRole('button', { name: 'Weiter' }).click();
+	await form.getByRole('radiogroup', { name: 'Welche Muskelgruppe?' }).getByRole('radio', { name: 'Rücken' }).click();
+	await page.waitForTimeout(600); // Sheet eingeblendet
+	await form.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+	expect(await form.evaluate((el) => el.scrollTop)).toBeGreaterThan(40);
+	await form.getByRole('button', { name: 'Zurück' }).last().click();
+	await expect(form.getByLabel('Name')).toBeVisible();
+	expect(await form.evaluate((el) => el.scrollTop)).toBe(0);
+	await expect(form.locator('.bs-title')).toBeInViewport({ ratio: 1 });
+});

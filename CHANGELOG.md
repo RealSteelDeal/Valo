@@ -4,6 +4,8 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 19. 12. 2026
 
+- **Stellen aus der Landkarte behoben:** Im Tag-Sheet steht der Wochentag nicht mehr doppelt („Mittwoch · Ausdauer“ statt „Mittwoch · Mittwoch · Ausdauer“), ebenso in „Als Nächstes“, „Nachholen?“ und den Hinweisen nach dem Verschieben. Beim Anlegen einer eigenen Übung springt jeder Schritt an den Anfang des Sheets, der Titel bleibt ganz sichtbar. In der Einheit heißt die Routine oben wie im Abschluss („Ganzkörper · Kraft“) und bleibt auch mit „Kein Netz“ einzeilig. Das Sheet „Routine wählen“ im Verlauf hat nur noch das ×, kein zusätzliches „Abbrechen“ (die Wahl gilt sofort). Auf der Anmeldung ist „Mit Einladungscode registrieren“ nicht mehr blasser als „Passwort vergessen?“: die Anmeldung bewegt sich beim Scrollen nicht mehr.
+
 - **Landkarte der App:** Neues Werkzeug `npm run atlas` (nicht Teil der E2E-Tests) fotografiert jede Seite, jedes Sheet, Menü, Popup und jeden Zustand hell und dunkel am iPhone 12. Damit ist das Designsystem „Valo“ auf den Stand vom 19. 12. gebracht: Tokens neu, 32 Bausteine (16 neu), Abschnitt „Landkarte“ mit 633 Ansichten in vier Bereichen, 494 davon mit Bild. Am App-Code ändert sich nichts.
 
 - **Ruhigeres Signal in der Einheit (Lukas, Variante A):** Die orange Box „Zeit um · weiter mit …“ über dem Timer-Ring entfällt; „Geschafft“ steht im Ring, was als Nächstes kommt, im Panel („Gleich: …“). Ist eine Pause vorbei oder alles erledigt, wird nur noch das Panel orange, nicht mehr der ganze Hintergrund (Revision von M-02/B1 vom 15. 12.).

@@ -112,3 +112,16 @@ test.describe('reduziert', () => {
 		expect(await page.locator('nav.tabbar').evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
 	});
 });
+
+// Landkarte 19. 12. 2026: Die Anmeldung ist eine Formularseite – nichts darauf bleibt blass oder verschoben, auch die
+// Links unter dem Formular („Mit Einladungscode registrieren“ in derselben Farbe wie „Passwort vergessen?“).
+test('Anmeldung: keine Scroll-Bewegung, Links unter dem Formular voll sichtbar', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await page.goto('/');
+	await expect(page.locator('[data-register]')).toBeVisible();
+	await page.waitForTimeout(800);
+	const styled = await page.evaluate(() => [...document.querySelectorAll('.login-wrap, .login-wrap > *')].filter((e) => e.style.opacity || e.style.transform).map((e) => e.className));
+	expect(styled).toEqual([]);
+	const color = (sel) => page.locator(sel).evaluate((e) => getComputedStyle(e).color);
+	expect(await color('[data-register]')).toBe(await color('.forgot'));
+});
