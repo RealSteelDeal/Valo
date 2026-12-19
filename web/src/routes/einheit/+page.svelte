@@ -26,7 +26,7 @@
 	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
 	import { baseOf, targetAt, shiftOf, varies, variesKg, variesReps, planRun, hintForBase } from '$lib/setTargets';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush, pushSupport, deviceEnabled, permission, enablePush } from '$lib/push';
-	import { restTitle, timerMessage } from '$lib/notifyText.js';
+	import { restTitle, timerMessage, countdownMessage, countdownPushes } from '$lib/notifyText.js';
 	import Message from '$lib/Message.svelte';
 	import { activitiesFor, activityFields, editFields, splitFields, lastWhen, cardioDetails, detailLabel, lastSuggestion, applySuggestion, ROWING_HINT, activityLabel, isOutdoor } from '$lib/cardio';
 	import { cardioParts, partsOf, findCardioRecords, lastCardioValues } from '$lib/cardioStats';
@@ -1797,8 +1797,9 @@
 		const t = s.timers[it.id];
 		const name = timerName(it);
 		schedulePush('timer', timerRef(it), t.since + t.left * 1000, timerMessage(name, timerCount++));
-		// Hinweise auch bei gesperrtem Handy: je Marke eine Mitteilung, immer ohne Werte und ohne Puls (E6, Regel 11). Erst
-		// die alten stornieren, dann planen (sonst storniert ein spät ankommendes Storno die neuen); nur noch kommende Marken.
+		// Hinweise auch bei gesperrtem Handy: nur Halbzeit und noch 3 min als Mitteilung (Lukas 19. 12. 2026), immer ohne Werte
+		// und ohne Puls (E6, Regel 11). Erst die alten stornieren, dann planen (sonst storniert ein spät ankommendes Storno die
+		// neuen); nur noch kommende Marken.
 		if (!hintTimer(it)) return;
 		const since = t.since;
 		Promise.resolve(cancelPush(`${timerRef(it)}|h`, true)).then(() => {
@@ -1806,9 +1807,9 @@
 			if (!cur || cur.since !== since || !hintTimer(it)) return;
 			const total = secOf(it), rest = timerLeft(cur, Date.now());
 			for (const m of hintMarks(total)) {
-				if (!(m.at > 0) || !(rest > m.at)) continue;
+				if (!countdownPushes(m) || !(rest > m.at)) continue;
 				const h = cdText(it, m, { left: m.at, ran: total - m.at, plain: true });
-				schedulePush('timer', `${timerRef(it)}|h${Math.round(m.at)}`, Date.now() + (rest - m.at) * 1000, { title: h.plainTitle, body: h.plainSub, url: '/einheit' });
+				schedulePush('timer', `${timerRef(it)}|h${Math.round(m.at)}`, Date.now() + (rest - m.at) * 1000, countdownMessage(m.spot, m.at, h));
 			}
 		});
 	}

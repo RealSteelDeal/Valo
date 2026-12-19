@@ -116,7 +116,7 @@ func (s *Service) runJob(ctx context.Context, j *core.Record, now time.Time) {
 			return
 		}
 	}
-	_, err = s.SendToUser(ctx, userID, Message{Title: j.GetString("title"), Body: j.GetString("body"), URL: j.GetString("url"), Tag: kind})
+	_, err = s.SendToUser(ctx, userID, Message{Title: j.GetString("title"), Body: j.GetString("body"), URL: j.GetString("url"), Tag: jobTag(kind, j.GetString("ref"))})
 	if err != nil {
 		finish(false, err.Error())
 		return
@@ -149,4 +149,16 @@ func (s *Service) worker(ctx context.Context, every time.Duration) {
 			}
 		}
 	}
+}
+
+// jobTag ist die Kennung der Mitteilung (`tag`): gleiche Kennung ersetzt eine noch sichtbare ältere. Umplanen und Wiegen
+// laufen als Art „reminder“ (ohne eigene Art in push_jobs), bekommen aber eine eigene Kennung, damit sie die
+// Trainingserinnerung nicht verdrängen und umgekehrt (Prüfung Mitteilungen 19. 12. 2026).
+func jobTag(kind, ref string) string {
+	if kind == "reminder" {
+		if p, _, ok := strings.Cut(ref, "|"); ok && (p == "catchup" || p == "weigh") {
+			return p
+		}
+	}
+	return kind
 }

@@ -139,5 +139,5 @@ test('Variante C: lokale Mitteilung am Morgen danach, Text wie im Go-Backend', a
 	assert.ok(go.includes(`const CatchUpTime = "${CATCHUP_TIME}"`));
 	// Texte: drei Varianten je Datum, Platzhalter gefüllt (Tabellen gegen messages.json in notifyText.test.js)
 	const m = catchUpMessage({ miss: { name: 'X', label: 'Y' }, options: [{ when: 'Z' }], pick: 0 }, new Date(2026, 11, 9));
-	assert.deepEqual(m, { title: '🔁 X nachholen?', body: 'Y hat nicht geklappt, kein Drama. Vorschlag: Z. Tippen zum Umplanen.', url: '/?umplanen' });
+	assert.deepEqual(m, { title: '🗓️ X nachholen?', body: 'Y hat nicht geklappt, kein Drama. Vorschlag: Z. Tippen zum Umplanen.', url: '/?umplanen' });
 });

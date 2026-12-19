@@ -317,14 +317,14 @@ func TestReminders(t *testing.T) {
 	for _, o := range f.out {
 		byEndpoint[o.endpoint] = o.payload["notification"].(map[string]any)["title"].(string)
 	}
-	if byEndpoint["https://push.example/n"] != "⚡ Heute wird’s stark: Kraft B" || byEndpoint["https://push.example/f"] != "⚡ Heute wird’s stark: Kraft" || byEndpoint["https://push.example/g"] != "⚡ Heute wird’s stark: Kraft" {
+	if byEndpoint["https://push.example/n"] != "🏋️ Kraft B wartet" || byEndpoint["https://push.example/f"] != "🏋️ Kraft wartet" || byEndpoint["https://push.example/g"] != "🏋️ Kraft wartet" {
 		t.Fatalf("Routinenname: %v", byEndpoint)
 	}
-	if m := ReminderMessage("ausdauer", "Rad locker", true, mon16); m.Title != "🎁 Extra-Runde gefällig?" || !strings.HasPrefix(m.Body, "Rad locker zählt heute als Bonus") {
+	if m := ReminderMessage("ausdauer", "Rad locker", true, mon16); m.Title != "✨ Extra-Runde gefällig?" || !strings.HasPrefix(m.Body, "Rad locker zählt heute als Bonus") {
 		t.Fatalf("Text richtet sich nach der Art: %+v", m)
 	}
 	// Ausdauertag, der zum Soll zählt: ohne Bonus-Fassung (A30)
-	if m := ReminderMessage("ausdauer", "", false, mon16); m.Title != "🌤️ Runde drehen? Ausdauer" || strings.Contains(m.Title+m.Body, "Bonus") {
+	if m := ReminderMessage("ausdauer", "", false, mon16); m.Title != "🏃 Runde drehen? Ausdauer" || strings.Contains(m.Title+m.Body, "Bonus") {
 		t.Fatalf("Ausdauertag im Soll: %+v", m)
 	}
 	// ohne `optional` gilt ein Ausdauertag wie im Client als Bonus, ein Krafttag nicht
@@ -338,7 +338,7 @@ func TestReminders(t *testing.T) {
 	s.Now = func() time.Time { return wed8 }
 	s.RunScheduled(wed8)
 	s.RunDue(context.Background())
-	if got := strings.Join(f.titles(), ","); got != "🎁 Extra-Runde gefällig?,🎁 Extra-Runde gefällig?" {
+	if got := strings.Join(f.titles(), ","); got != "✨ Extra-Runde gefällig?,✨ Extra-Runde gefällig?" {
 		t.Fatalf("Mittwoch 08:00 an beide Nutzer ohne Einheit: %q", got)
 	}
 }
@@ -383,7 +383,7 @@ func TestWeekly(t *testing.T) {
 		t.Fatalf("genau ein Rückblick, gesendet: %d", len(f.out))
 	}
 	n := f.out[0].payload["notification"].(map[string]any)
-	if n["title"] != "📈 Starke Woche, KW 48" || n["body"] != "Kraft 1/2 · Ausdauer 85/60\u00a0min · Schulter Ø 1,5. Da geht nächste Woche noch was." {
+	if n["title"] != "📊 Starke Woche, KW 48" || n["body"] != "Kraft 1/2 · Ausdauer 85/60\u00a0min · Schulter Ø 1,5. Da geht nächste Woche noch was." {
 		t.Fatalf("Rückblick: %v / %v", n["title"], n["body"])
 	}
 

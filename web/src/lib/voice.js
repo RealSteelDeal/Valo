@@ -19,7 +19,7 @@ export const COUNTDOWN = {
 	},
 	half: { titles: ['Halbzeit.', 'Die Hälfte hast du.', 'Halbzeit, läuft bei dir.'], neutral: ['Halbzeit.'], vals: ['Etwa {km}' + NB + 'km in {m}\u00a0Minuten. Die zweite Hälfte genauso.'], plain: ['Noch {n}\u00a0Minuten, gleiches Tempo.'] },
 	last: { titles: ['Letztes Viertel.', 'Ab ins letzte Viertel.', 'Das letzte Stück.'], neutral: ['Letztes Viertel.'], vals: ['Noch {n}\u00a0Minuten. {puls}'], plain: ['Noch {n}\u00a0Minuten, bleib in deinem Tempo.'] },
-	three: { titles: ['Noch 3\u00a0Minuten.', 'Gleich am Ziel.', 'Fast da.'], neutral: ['Noch 3\u00a0Minuten.'], vals: ['{puls}'], plain: ['Gleiches Tempo bis zum Schluss.', 'Bleib locker, du bist fast da.', '3\u00a0Minuten, so wie bisher.'] },
+	three: { titles: ['Noch 3\u00a0Minuten.', 'Gleich am Ziel.', 'Fast da.'], neutral: ['Noch 3\u00a0Minuten.'], vals: ['{puls}'], plain: ['Gleiches Tempo bis zum Schluss.', 'Bleib locker, du bist fast da.', 'So wie bisher bis zum Ende.'] },
 	one: { titles: ['Letzte Minute.', 'Noch eine Minute.', 'Die letzte Minute.'], neutral: ['Letzte Minute.'], vals: [], plain: ['Gleich hast du es.', 'Nur noch diese eine.', 'Ruhig zu Ende bringen.'] },
 	done: { titles: ['Ziel geschafft.', 'Geschafft.', 'Alle {t}\u00a0Minuten gemacht.'], neutral: ['Geschafft.'], vals: ['Etwa {km}' + NB + 'km in {t}\u00a0Minuten.'], plain: ['Jede Minute ab jetzt kommt dazu.', 'Ausrollen oder weiter, beides passt.'] }
 };
