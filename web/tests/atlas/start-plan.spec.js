@@ -12,6 +12,7 @@ const MON = '2026-12-14T16:55:00+01:00';
 const TUE = '2026-12-15T10:00:00+01:00';
 const WED = '2026-12-16T07:30:00+01:00';
 const GK = 'Ganzkörper · Krafttag';
+const GKL = 'Ganzkörper · Kraft';
 
 /** Startzeit (ISO) relativ zu `base`: Tage zurück, Uhrzeit fest. */
 const at = (base, daysBack, hh = 17) => {
@@ -183,7 +184,7 @@ test('Start: Tag-Sheet heute, Verschieben, Jeden Montag, freier Tag', async ({ p
 
 test('Start: Kürzer (Wie viel Zeit hast du?)', async ({ page }, ti) => {
 	await open(page);
-	await page.getByRole('button', { name: `Kürzer: ${GK} gekürzt starten` }).click();
+	await page.getByRole('button', { name: `Kürzer: ${GKL} gekürzt starten` }).click();
 	const sheet = dialog(page, 'Wie viel Zeit hast du?');
 	await expect(sheet).toBeVisible();
 	await S(page, ti, { id: 'start-kuerzer', titel: 'Wie viel Zeit hast du? (Einheit kürzen)', art: 'Sheet', route: '/', quelle: 'src/lib/BudgetSheet.svelte', ausloeser: 'Start › Heute-Karte › Kürzer' });
@@ -318,8 +319,8 @@ test('Plan: Routinen-Menü ⋯, Umbenennen, Löschen-Rückfrage, Kürzer, Sortie
 	const p = presetRoutines();
 	p.templates.push({ ...structuredClone(p.templates[0]), id: 'own_b', key: 'rbbbbbbbb.u.u1', name: 'Kraft B', sort: 3 });
 	await open(page, { preset: p, goto: '/plan' });
-	await page.getByRole('button', { name: `Mehr zu ${GK}` }).click();
-	const m = dialog(page, GK);
+	await page.getByRole('button', { name: `Mehr zu ${GKL}` }).click();
+	const m = dialog(page, GKL);
 	await expect(m).toBeVisible();
 	await S(page, ti, { id: 'plan-routine-menue', titel: 'Menü ⋯ einer Routine (Kürzer, Umbenennen, Kopieren, Löschen)', art: 'Menü', route: '/plan', quelle: PLAN, ausloeser: 'Plan › Routine › ⋯' });
 	await m.getByRole('button', { name: 'Löschen', exact: true }).click();
@@ -363,8 +364,8 @@ test('Plan: laufende Einheit, kein Netz', async ({ page }, ti) => {
 	await full(page, ti, { id: 'plan-laufende-einheit', titel: 'Plan – Einheit läuft (Starten gesperrt)', art: 'Zustand', route: '/plan', quelle: PLAN, ausloeser: 'Einheit läuft › Tab Plan' });
 	off = true;
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
-	await page.getByRole('button', { name: `Mehr zu ${GK}` }).click();
-	await expect(dialog(page, GK)).toBeVisible();
+	await page.getByRole('button', { name: `Mehr zu ${GKL}` }).click();
+	await expect(dialog(page, GKL)).toBeVisible();
 	await S(page, ti, { id: 'plan-routine-menue-offline', titel: 'Menü ⋯ einer Routine – kein Netz, Einheit läuft', art: 'Menü', route: '/plan', quelle: PLAN, ausloeser: 'Plan › Routine › ⋯ (ohne Netz)' });
 });
 
@@ -398,7 +399,7 @@ test('Editor: Seite, ganze Seite, Sätze je Muskelgruppe, Sortieren', async ({ p
 test('Editor: Menü ⋯, Löschen-Rückfrage, Teilen', async ({ page }, ti) => {
 	await edOpen(page);
 	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
-	const m = dialog(page, GK);
+	const m = dialog(page, GKL);
 	await expect(m).toBeVisible();
 	await S(page, ti, { id: 'editor-menue', titel: 'Menü ⋯ der Routine (Art, Starten, Kopieren, Teilen, Verwerfen, Löschen)', art: 'Menü', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Editor › ⋯' });
 	await m.getByRole('button', { name: 'Löschen', exact: true }).click();
@@ -696,8 +697,8 @@ test('Gegenprüfung: Plan-Check WhySheet, Routine kopiert', async ({ page }, ti)
 	await page.waitForTimeout(300);
 	await S(page, ti, { id: 'plan-check-warum', titel: 'WhySheet eines Plan-Check-Hinweises', art: 'Sheet', route: '/plan', quelle: 'src/lib/PlanCheck.svelte', ausloeser: 'Plan › Plan-Check › Hinweis › Warum' });
 	await closeSheet(page);
-	await page.getByRole('button', { name: `Mehr zu ${GK}` }).click();
-	await dialog(page, GK).getByRole('button', { name: 'Kopieren' }).click();
+	await page.getByRole('button', { name: `Mehr zu ${GKL}` }).click();
+	await dialog(page, GKL).getByRole('button', { name: 'Kopieren' }).click();
 	await toast(page, { ti, id: 'plan-routine-kopiert', titel: 'Hinweis „Kopie angelegt“ mit Umbenennen und Rückgängig', art: 'Hinweis', route: '/plan', quelle: PLAN, ausloeser: 'Plan › Routine › ⋯ › Kopieren' });
 });
 
@@ -732,7 +733,7 @@ test('Gegenprüfung: Editor – dupliziert, Block entfernt, Kopie angelegt, ohne
 	await context.setOffline(true);
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
 	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
-	await dialog(page, GK).getByRole('button', { name: 'Kopieren' }).click();
+	await dialog(page, GKL).getByRole('button', { name: 'Kopieren' }).click();
 	await toast(page, { ti, id: 'editor-kopieren-ohne-netz', titel: 'Editor: „Kopieren geht nur mit Netz.“', art: 'Hinweis', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine › ⋯ › Kopieren ohne Netz' });
 	await page.locator('input.ename').fill('Ganzkörper · Krafttag neu');
 	await page.locator('input.ename').blur();
@@ -743,7 +744,7 @@ test('Gegenprüfung: Editor – dupliziert, Block entfernt, Kopie angelegt, ohne
 	await page.locator('input.ename').fill('Ganzkörper · Krafttag');
 	await page.locator('input.ename').blur();
 	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
-	await dialog(page, GK).getByRole('button', { name: 'Kopieren' }).click();
+	await dialog(page, GKL).getByRole('button', { name: 'Kopieren' }).click();
 	await toast(page, { ti, id: 'editor-kopie-angelegt', titel: 'Editor: „Kopie angelegt“', art: 'Hinweis', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine › ⋯ › Kopieren' });
 });
 

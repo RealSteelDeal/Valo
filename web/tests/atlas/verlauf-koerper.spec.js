@@ -430,7 +430,7 @@ test('Nachtragen: Schritt 1, Fehler, Schritt 2, Nicht gemacht, Routine ändern',
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await shot(page, ti, { id: 'nachtragen-fehler', titel: 'Nachtragen · Feldfehler nach „Weiter“', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:872', ausloeser: 'Nachtragen › Dauer leer › Weiter' });
 	await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Gestern' }).click();
-	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
 	await page.getByLabel('Dauer (Minuten)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.locator('.routinesub')).toBeVisible();
@@ -838,7 +838,7 @@ test('Gegenprüfung: Nachtragen – „wie geplant“ und „Einheit nachgetrage
 	await gotoVerlauf(page, '?tab=einheiten');
 	await page.getByRole('link', { name: 'Nachtragen: Einheit' }).click();
 	await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Gestern' }).click();
-	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Krafttag' });
+	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
 	await page.getByLabel('Dauer (Minuten)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.locator('.routinesub')).toBeVisible();
