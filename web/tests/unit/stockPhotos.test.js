@@ -76,8 +76,14 @@ test('Heute-Karte, Schritt 1, Zusammenfassung: nach jeder Einheit das nächste F
 		const seen = new Set(Array.from({ length: n }, (_, t) => heroPhoto(kind, sex, { turn: t })));
 		assert.equal(seen.size, n, `${kind}/${sex}`);
 	}
-	// Ohne Angabe: Frau und Mann wechseln sich ab; unbekannte Art zählt als Kraft; ohne Zähler das erste Foto
+	// Ohne Angabe: Frau und Mann wechseln sich ab, und über zwei Durchläufe kommt jedes Foto beider Pools vor (auch bei
+	// gerader Poolgröße); unbekannte Art zählt als Kraft; ohne Zähler das erste Foto
 	assert.deepEqual([0, 1].map((t) => keyOf(heroPhoto('kraft', '', { turn: t })).split('_')[2]).sort(), ['f', 'm']);
+	for (const device of ['', 'rad', 'laufen']) {
+		const want = new Set(['f', 'm'].flatMap((x) => poolOf('ausdauer', x).filter((k) => !device || PHOTOS[k].device === device)));
+		const seen = new Set(Array.from({ length: 2 * want.size }, (_, t) => keyOf(heroPhoto('ausdauer', '', { turn: t, device }))));
+		assert.deepEqual([...seen].sort(), [...want].sort(), `ohne Angabe, ${device || 'alle'}`);
+	}
 	assert.match(keyOf(heroPhoto('egal', 'm')), /^hero_kraft_m_1$/);
 });
 
@@ -93,6 +99,24 @@ test('Ausdauer-Foto passt zum Gerät, ohne passendes Foto aus dem ganzen Pool', 
 		assert.match(keyOf(heroPhoto('ausdauer', sex, { turn: 0, device: 'schwimmen' })), /^hero_ausdauer_/);
 		// Kraft kennt kein Gerät
 		assert.equal(heroPhoto('kraft', sex, { turn: 2, device: 'rad' }), heroPhoto('kraft', sex, { turn: 2 }));
+	}
+});
+
+test('Zähler: ungültige Werte zählen als 0, nach dem Speichern eins weiter', async () => {
+	const store = new Map();
+	globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+	try {
+		const { photoTurn, nextPhotoTurn, PHOTO_TURN } = await import('../../src/lib/photoTurn.js');
+		assert.equal(photoTurn(), 0);
+		for (const bad of ['-1', 'abc', '1.5', '']) {
+			store.set(PHOTO_TURN, bad);
+			assert.equal(photoTurn(), 0, bad);
+		}
+		store.set(PHOTO_TURN, '4');
+		nextPhotoTurn();
+		assert.equal(photoTurn(), 5);
+	} finally {
+		delete globalThis.localStorage;
 	}
 });
 
@@ -122,7 +146,8 @@ test('Datenschutz: zu jedem Foto nach Geschlecht lädt die App dieselbe Wahl fü
 		for (const opts of [{ turn: 0 }, { turn: 7 }, { turn: 3, device: 'crosstrainer' }, { turn: 5, device: 'laufband' }]) {
 			const set = heroSet(kind, opts);
 			const srcs = heroSrcs(kind, opts);
-			assert.deepEqual(srcs, [set.f.src, set.m.src]);
+			assert.ok(srcs.includes(set.f.src) && srcs.includes(set.m.src));
+			assert.ok(srcs.length <= 4);
 			// Wer auch immer schaut (Frau, Mann, ohne Angabe): das gezeigte Foto steckt in denselben Anfragen
 			for (const sex of ['f', 'm', '']) assert.ok(srcs.includes(heroPhoto(kind, sex, opts).src), `${kind}/${sex}`);
 		}

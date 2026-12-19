@@ -17,23 +17,30 @@ const pool = (kind, sex) => Object.keys(PHOTOS).filter((k) => k.startsWith(`hero
  * Gerät bekannt und gibt es Fotos dazu, wählt die App nur unter ihnen, sonst aus dem ganzen Pool (Wunsch Lukas 19. 12. 2026:
  * das Foto passt zur Einheit).
  */
-export function heroSet(kind, { turn = 0, device = '' } = {}) {
-	const k = kindOf(kind);
-	const t = Math.max(0, Math.floor(Number(turn) || 0));
-	const pick = (s) => {
-		const all = pool(k, s);
-		const fit = k === 'ausdauer' && device ? all.filter((x) => PHOTOS[x].device === device) : [];
-		const keys = fit.length ? fit : all;
-		return keys.length ? PHOTOS[keys[t % keys.length]] : null;
-	};
-	return { f: pick('f'), m: pick('m') };
+const turnOf = (turn) => Math.max(0, Math.floor(Number(turn) || 0));
+
+function pickAt(kind, sex, i, device) {
+	const all = pool(kind, sex);
+	const fit = kind === 'ausdauer' && device ? all.filter((x) => PHOTOS[x].device === device) : [];
+	const keys = fit.length ? fit : all;
+	return keys.length ? PHOTOS[keys[i % keys.length]] : null;
 }
 
-/** Das Foto zum Geschlecht; ohne Angabe wechseln Frau und Mann von Einheit zu Einheit. */
+export function heroSet(kind, { turn = 0, device = '' } = {}) {
+	const k = kindOf(kind);
+	const t = turnOf(turn);
+	return { f: pickAt(k, 'f', t, device), m: pickAt(k, 'm', t, device) };
+}
+
+/**
+ * Das Foto zum Geschlecht. Ohne Angabe wechseln Frau und Mann von Einheit zu Einheit, der Index im Pool nur jede zweite
+ * Einheit, sonst sähe man bei gerader Poolgröße je Geschlecht nur die Hälfte.
+ */
 export function heroPhoto(kind, sex, opts = {}) {
-	const set = heroSet(kind, opts);
-	const t = Math.max(0, Math.floor(Number(opts.turn) || 0));
-	return set[sexOf(sex) || (t % 2 ? 'f' : 'm')];
+	const s = sexOf(sex);
+	if (s) return heroSet(kind, opts)[s];
+	const t = turnOf(opts.turn);
+	return pickAt(kindOf(kind), t % 2 ? 'f' : 'm', Math.floor(t / 2), opts.device || '');
 }
 
 /** Festes Foto je Routinen-Art (Plan), ohne Angabe zum Geschlecht gemischt bzw. neutral. */
@@ -56,10 +63,15 @@ export function siblingSrcs(photo) {
 }
 
 /**
- * Adressen für Heute-Karte, Einheit und Zusammenfassung: immer die Fotos aller Geschlechter derselben Wahl (`heroSet`),
- * gleich ob das Profil eins nennt, damit die Anfragen an den Server nicht verraten, was im Körperprofil steht.
+ * Adressen für Heute-Karte, Einheit und Zusammenfassung: immer die Fotos, die Frau, Mann und „ohne Angabe“ bei dieser
+ * Wahl sehen würden, gleich ob das Profil ein Geschlecht nennt, damit die Anfragen an den Server es nicht verraten.
  */
-export const heroSrcs = (kind, opts) => Object.values(heroSet(kind, opts)).filter(Boolean).map((p) => p.src);
+export function heroSrcs(kind, opts = {}) {
+	const t = turnOf(opts.turn);
+	const half = { ...opts, turn: Math.floor(t / 2) };
+	const all = [...Object.values(heroSet(kind, opts)), ...Object.values(heroSet(kind, half))].filter(Boolean).map((p) => p.src);
+	return [...new Set(all)];
+}
 
 /** Lädt die Geschwister-Fotos im Hintergrund (Service Worker legt sie in den Medien-Cache). */
 export function loadSiblings(photos, srcs = []) {
