@@ -37,12 +37,15 @@ test('M-02: Pausenende bleibt als „Los: …“ mit „seit“ stehen, bis zur 
 	await expect(toast).toBeVisible();
 	await page.clock.runFor(11000);
 	await expect(toast).toHaveCount(0);
-	// Pause vorbei: kein Selbstsprung, Zustand bleibt mit „seit“ hochzählend; der Hintergrund trägt das Signal
+	// Pause vorbei: kein Selbstsprung, Zustand bleibt mit „seit“ hochzählend; das Panel trägt das Signal
 	await page.clock.runFor(180000);
 	await expect(rest).toHaveAttribute('data-mode', 'over');
 	await expect(rest.locator('.rlos')).toHaveText(/^Los: Beinpresse · Satz 2$/);
 	await expect(rest.locator('.rsince')).toHaveText(/^seit \d+:\d\d$/);
 	await expect(page.locator('main.signal')).toHaveCount(1);
+	// Seit 19. 12. 2026 trägt nur das Panel das Signal, der Hintergrund bleibt (voll orange war Lukas zu aggressiv)
+	const bg = (sel) => page.locator(sel).evaluate((el) => getComputedStyle(el).backgroundColor);
+	expect(await bg('body')).not.toBe(await bg('.rest'));
 	await expect(page.locator('section.step h2')).toHaveText('Beinpresse');
 	// Der nächste Satzknopf liegt frei: der Tipp erfasst Satz 2 und beendet „vorbei“
 	await set(page, 1).scrollIntoViewIfNeeded();

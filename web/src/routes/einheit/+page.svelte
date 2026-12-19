@@ -2558,9 +2558,7 @@
 							{@const atMax = !timer(it).since && left <= 0 && ranSec(it) >= MAX_SECONDS}
 							{@const stage = stageOf(it, left)}
 							{@const hint = hintTimer(it) ? hintShown(it, left, over) : null}
-							<!-- M-02 beim Timer: „Zeit um“ steht über dem Ring (L-E01), bleibt bis zur nächsten Handlung am Timer; die Überzeit
-							     zählt seit 18. 12. 2026 klein im Ring („Geschafft“), am Ausdauer-Timer ab 5 min sagt es der Hinweis -->
-							{#if over >= 1 && !atMax && timer(it).since && !hint}<p class="timeup" data-over={it.id} role="status">Zeit um{#if thenIdx >= 0}{' · '}weiter mit {titleOf(steps[thenIdx])}{/if}</p>{/if}
+							<!-- Überzeit (Lukas 19. 12. 2026): keine Box „Zeit um · weiter mit …“ mehr; „Geschafft“ steht im Ring, das Ziel im Panel („Gleich: …“) -->
 							<!-- Countdown-Hinweise (Lukas 18. 12. 2026): Platz reserviert, solange der Timer läuft, damit der Ring nicht springt -->
 							{#if hintTimer(it)}
 								<div class="cdslot" data-hints={it.id} role="status">
@@ -2601,7 +2599,7 @@
 									<p id="ask-{it.id}">Noch etwas dranhängen?</p>
 									<div><button onclick={() => askMore(it)}>+5&nbsp;min</button><button onclick={(e) => toggleCheck(it, e)}>Fertig</button></div>
 								</div>
-							{:else if over >= 1 && !atMax && timer(it).since}<p class="hintline overnote">Die Zeit zählt weiter, bis du pausierst oder weitergehst.</p>
+							{:else if over >= 1 && !atMax && timer(it).since}<p class="hintline overnote">Die Zeit zählt weiter, bis du pausierst oder abhakst.</p>
 							{:else if over >= 60 && !atMax}<p class="hintline overnote" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins} min – im Abschluss kannst du das bestätigen.</p>{/if}
 							{#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60} min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“ im Menü ⋯.{/if}</p>{/if}
 							{#if durOpen[it.id]}
@@ -3174,9 +3172,6 @@
 	.endline { margin: 0; }
 	.endline label { position: relative; display: inline-flex; align-items: center; min-height: 44px; }
 	.endin { position: absolute; inset: 0; opacity: 0; }
-	/* L-E01 Timer „Zeit um“: Fläche --primary über dem Ring, Text in seiner Schrift (Zustand, keine Animation) */
-	.timeup { margin: 0 0 8px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font-weight: 700; font-size: var(--fs-lg); }
-	.timeup::first-line { text-transform: uppercase; }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
 	/* Cardio-Werte (18. 12. 2026): drei Spalten (Ø Puls + zwei Hauptwerte), Beschriftung einzeilig; „Zuletzt“ als Fläche */
 	.vals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -3437,12 +3432,6 @@
 	.rest.over .skip { border: 2px solid currentColor; }
 	.rlos { margin: 0; font: 800 var(--fs-3xl)/1.15 var(--font-display, inherit); text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; }
 	.rsince { margin: 0; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
-	:global(body:has(main.signal)), :global(body:has(main.signal) header.bar) { background: var(--primary); }
-	main.signal { color: var(--primary-foreground); }
-	main.signal .crumb, main.signal :global(.crumb *) { color: var(--primary-foreground); }
-	main.signal :global(.card), main.signal .it { color: var(--ink); }
-	/* Kopfzeile auf --primary: Titel, Zeile 2 und „Beenden“ in --primary-foreground (Kontrast in beiden Modi) */
-	:global(body:has(main.signal) header.bar) { color: var(--primary-foreground); }
 	.err { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	/* L-E26 (mit L-V17, L-Z13): iPad quer und breite Fenster – Kopf, Schrittleiste, Pausen-Panel und Speicherleiste in
 	   der Spalte von main (760 px), mittig; der Hintergrund der Leisten bleibt randlos */

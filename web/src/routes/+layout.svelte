@@ -34,7 +34,7 @@
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';
 	import { pb, pendingWrites, onAuthRejected, onOtherTabAccount } from '$lib/pb';
 	import { page, updated } from '$app/state';
-	import { appUpdater, fullNavigation } from '$lib/appUpdate';
+	import { appUpdater, fullNavigation, noteNavTarget } from '$lib/appUpdate';
 	import { live } from '$lib/live.svelte.js';
 	import { loginGate } from '$lib/loginGate.svelte.js';
 	import { isNative } from '$lib/platform';
@@ -114,6 +114,7 @@
 	const updater = appUpdater({ check: () => updated.check(), isUpdated: () => updated.current, state: updateState, reload: () => location.reload() });
 	beforeNavigate((nav) => {
 		const to = nav.to?.url;
+		noteNavTarget(to?.origin === location.origin ? to.href : '');
 		if (!fullNavigation({ pending: updated.current, type: nav.type, willUnload: nav.willUnload, sameOrigin: to?.origin === location.origin, state: updateState() })) return;
 		nav.cancel();
 		location.href = to.href;
