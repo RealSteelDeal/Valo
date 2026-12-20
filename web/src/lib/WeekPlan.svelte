@@ -6,16 +6,33 @@
 	// anderen Tag erledigte einen hellen Haken (Termin-Modell L-S02). Gespeichert wird über `onsave(plan, text)` (Promise).
 	import DaySheet from './DaySheet.svelte';
 	import WeekStrip from './WeekStrip.svelte';
-	import { weekDays } from './today.js';
+	import { weekDays, weekSlots, moveChoices } from './today.js';
+	import { withOnce, mondayKey } from './schedule.js';
+	import { routineLabel } from './routineName.js';
 
 	let { plan = [], list = [], entries = [], activities = [], since = null, paused = () => false, reminder = true, running = false, onstart, onsave, minutes = null, now = new Date() } = $props();
 
 	const days = $derived(weekDays({ entries, plan, list, now, since, activities, paused }));
+	// Ziehen (WP4): wie „Verschieben“ im Tag-Sheet, nur diese Woche (`once`), dieselben erlaubten Tage (moveChoices)
+	const slots = $derived(weekSlots({ entries, plan, list, now, since, activities, paused }));
+	const slotOf = (i) => slots[i]?.slots.find((s) => !s.done) || null;
+	const canDrag = (i) => !running && !slots[i]?.paused && !!slotOf(i) && moveChoices(slots, slotOf(i), now).some((c) => c.ok);
+	const canDrop = (from, to) => {
+		const s = slotOf(from);
+		return !!s && !slots[to]?.paused && !!moveChoices(slots, s, now).find((c) => c.i === to)?.ok;
+	};
+	function drop(from, to) {
+		const s = slotOf(from);
+		const c = s && moveChoices(slots, s, now).find((x) => x.i === to);
+		if (!c?.ok) return;
+		const name = routineLabel(s.routine?.name, { kind: false }) || (s.kind === 'kraft' ? 'Kraft' : 'Ausdauer');
+		onsave?.(withOnce(plan, s.entry, mondayKey(now), { day: c.date.getDay() }), `${name} auf ${c.long} verschoben, nur diese Woche`)?.catch?.(() => {});
+	}
 	let open = $state(null);
 </script>
 
 <div class="week card" data-week>
-	<WeekStrip {days} onpick={(i) => (open = i)} />
+	<WeekStrip {days} onpick={(i) => (open = i)} {canDrag} {canDrop} ondrop={drop} />
 </div>
 
 <DaySheet von="plan" open={open != null} onclose={() => (open = null)} day={open} {entries} {activities} {plan} {list} {now} {since} {paused} {running} {reminder} {onstart} {onsave} {minutes} />

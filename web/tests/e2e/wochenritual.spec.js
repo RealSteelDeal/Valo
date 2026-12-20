@@ -89,3 +89,32 @@ test('Termin auslassen und „Doch machen“; ohne Netz kein Festlegen mit Ände
 	await expect(page.locator('button.row')).toHaveCount(3);
 	await expect(page.locator('main')).not.toHaveAttribute('data-unsaved', '');
 });
+
+// WP4: in der Leiste „Diese Woche“ einen Termin halten und auf einen anderen Tag ziehen; erlaubte Tage leuchten,
+// gespeichert wird nur diese Woche (`once`), der Hinweis bietet Rückgängig
+test('Ziehen in der Wochenleiste verschiebt nur diese Woche, mit Rückgängig', async ({ page }) => {
+	const mon = mondayIn();
+	await page.clock.install({ time: new Date(`${mon}T07:00:00+01:00`) }); // Montag früh: alle Tage der Woche liegen vor uns
+	const db = await mockApi(page, { preset: presetRoutines({ notify: { plan } }) });
+	await login(page);
+	await page.goto('/plan');
+	await page.clock.runFor(1500); // Eingangsbewegung abwarten
+	const strip = page.locator('[data-week] ol.days');
+	const monBtn = strip.locator('li').nth(0).locator('button');
+	const box = await monBtn.boundingBox();
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.clock.runFor(400);
+	await expect(strip.locator('li[data-drag="from"]')).toHaveCount(1);
+	await expect(strip.locator('li[data-drag="can"]').first()).toBeVisible();
+	const target = strip.locator('li').nth(1); // Dienstag (frei, direkt nach Montag)
+	const tb = await target.boundingBox();
+	await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 4 });
+	await expect(target).toHaveAttribute('data-drag', 'ok');
+	await page.mouse.up();
+	await expect(page.getByRole('dialog')).toHaveCount(0); // kein Tag-Sheet nach dem Ziehen
+	await expect(page.locator('.toast')).toContainText('auf Dienstag verschoben, nur diese Woche');
+	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 1)?.once).toEqual({ week: mon, day: 2 });
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 1)?.once).toBeUndefined();
+});
