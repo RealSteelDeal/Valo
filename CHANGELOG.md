@@ -4,7 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 20. 12. 2026
 
-- **Auffälligkeiten aus der Landkarte:** Eine Übung ohne Bild zeigt im Katalog und in der Anleitung keinen Pfeil mehr als Platzhalter (er wirkte wie ein Knopf), sondern Hantel bzw. Griff. Stehen mehrere Hinweisleisten unten (Hochladen, Einheit läuft, Kein Netz), bekommt die Seite unten so viel Platz, dass am Ende nichts mehr darunter liegt. Der Milchglas-Kopf der Einstellungen bleibt (Tiefe 3).
+- **Auffälligkeiten aus der Landkarte:** Eine Übung ohne Bild zeigt im Katalog und in der Anleitung keinen Pfeil mehr als Platzhalter (er wirkte wie ein Knopf), sondern Hantel bzw. Griff. Neuer Test sichert, dass am Seitenende kein Inhalt unter den Hinweisleisten liegt. Milchglas-Kopf der Einstellungen und Leiste „Kein Netz“ beim Scrollen bleiben (gewollt).
 
 - **Uhrzeiten immer zweistellig:** Auf Lukas' Wunsch stehen Uhrzeiten überall als „09:05“, auch in „Als Nächstes“ (Revision von L-T17/L-T83, vorher „Mi 8:00“), in „Stand vom“, „Nicht gespeicherte Änderungen von …“, der Erinnerung ans Wiegen („Mo · Mi · Fr um 07:00“), im Banner „Noch nicht geklappt, …“, bei „Zuletzt am iPhone · …“ und beim Teilen des Wochenplans. Dauern wie „2:30“ bleiben. Ein Test verhindert den Rückfall, Prüfkatalog B7 nennt die Regel.
 
