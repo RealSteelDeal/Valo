@@ -126,11 +126,11 @@
 	.hol { position: absolute; left: -3px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--destructive); box-shadow: 0 0 0 2px var(--card); }
 	.mv { position: absolute; right: -5px; top: -5px; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; background: var(--muted); color: var(--foreground); }
 	.mv :global(svg) { width: 12px; height: 12px; }
-	/* Ziehen: halten hebt den Tag an, erlaubte Ziele mit Rand in der Farbe der Art, das Ziel unter dem Finger gefüllt */
+	/* Ziehen: halten hebt den Tag an, erlaubte Ziele mit hellem Ring, das Ziel unter dem Finger getönt (gestrichelt bleibt „geplant“) */
 	.days .dbtn { -webkit-touch-callout: none; user-select: none; touch-action: pan-y; }
 	[data-dragging] { cursor: grabbing; }
 	li[data-drag='from'] .dm { transform: scale(1.15); box-shadow: 0 4px 12px var(--shadow-strong); }
-	li[data-drag='can'] .dm { outline: 2px dashed var(--primary); outline-offset: 2px; }
+	li[data-drag='can'] .dm { outline: 2px solid var(--primary-soft); outline-offset: 2px; }
 	li[data-drag='ok'] .dm { outline: 2px solid var(--primary); outline-offset: 2px; background: var(--primary-soft); }
 	li[data-drag='no'] .dm { outline: 2px solid var(--destructive); outline-offset: 2px; }
 	@media (prefers-reduced-motion: no-preference) { .dm { transition: transform 150ms var(--ease-out); } }

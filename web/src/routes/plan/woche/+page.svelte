@@ -40,6 +40,8 @@
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 
 	const now = new Date();
+	const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+	const longDay = (d) => WEEKDAYS[d.getDay()];
 	let catalog = $state(cachedCatalog());
 	let saved = $state.raw(readNotify().plan || []);
 	let draft = $state.raw(readNotify().plan || []);
@@ -109,7 +111,7 @@
 		const r = moveView;
 		draft = patchWeek(draft, r.slot.entry, monday, { day: picked.day }, now);
 		moveFor = null;
-		toast.show(`${routineLabel(r.name, { kind: false }) || (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} auf ${picked.long} verschoben`);
+		toast.show(`${routineLabel(r.name, { kind: false, day: longDay(r.date) }) || (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} auf ${picked.long} verschoben`);
 	}
 	function doSkip() {
 		const r = moveView;
@@ -218,7 +220,7 @@
 						<KindIcon kind={r.kind} />
 						<span class="tx">
 							<b>{r.label}</b>
-							<small>{[routineLabel(r.name, { kind: false }), r.bonus ? 'Bonus' : r.kind === 'kraft' ? 'Kraft' : 'Ausdauer', r.minutes ? `${r.cut ? 'höchstens' : 'ca.'} ${r.minutes}\u00a0min` : ''].filter(Boolean).join(' · ')}</small>
+							<small>{[routineLabel(r.name, { kind: false, day: longDay(r.date) }), r.bonus ? 'Bonus' : r.kind === 'kraft' ? 'Kraft' : 'Ausdauer', r.minutes ? `${r.cut ? 'höchstens' : 'ca.'} ${r.minutes}\u00a0min` : ''].filter(Boolean).join(' · ')}</small>
 							{#if r.paused}<small class="flag">Pausiert</small>
 							{:else if r.holiday}<small class="flag warn">Feiertag{#if r.suggest}{' · '}Vorschlag: {r.suggest.short}., {r.suggest.date.getDate()}.{r.suggest.date.getMonth() + 1}.{/if}</small>
 							{:else if r.movedFrom}<small class="flag">Nur diese Woche, sonst {r.movedFrom}</small>{/if}
@@ -233,7 +235,7 @@
 					<KindIcon kind={s.kind} />
 					<span class="tx">
 						<b>{s.label}</b>
-						<small>{routineLabel(s.routine?.name, { kind: false }) || (s.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} · in KW {kw} ausgelassen</small>
+						<small>{routineLabel(s.routine?.name, { kind: false, day: WEEKDAYS[s.entry.day] }) || (s.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} · in KW {kw} ausgelassen</small>
 					</span>
 					<button type="button" class="tl-textbtn" onclick={() => unskip(s.entry)}>Doch machen</button>
 				</li>
@@ -255,7 +257,7 @@
 
 <BottomSheet open={!!moveFor} onclose={() => (moveFor = null)} title="Termin verschieben">
 	{#if moveView}
-		<p class="lead"><b>{routineLabel(moveView.name, { kind: false }) || (moveView.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, {moveView.label}</b><br />Nur in KW {kw}, danach wieder wie immer.</p>
+		<p class="lead"><b>{routineLabel(moveView.name, { kind: false, day: longDay(moveView.date) }) || (moveView.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, {moveView.label}</b><br />Nur in KW {kw}, danach wieder wie immer.</p>
 		<div class="grid" role="radiogroup" aria-label="Neuer Tag" use:radioGroup>
 			{#each choices as c (c.key)}
 				<button type="button" role="radio" class="day" aria-checked={target === c.key} disabled={!free(c)} data-pick={c.pick ? '' : undefined} onclick={() => (target = c.key)}>

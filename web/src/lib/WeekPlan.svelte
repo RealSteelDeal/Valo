@@ -25,7 +25,7 @@
 		const s = slotOf(from);
 		const c = s && moveChoices(slots, s, now).find((x) => x.i === to);
 		if (!c?.ok) return;
-		const name = routineLabel(s.routine?.name, { kind: false }) || (s.kind === 'kraft' ? 'Kraft' : 'Ausdauer');
+		const name = routineLabel(s.routine?.name, { kind: false, day: slots[from].date.toLocaleDateString('de-AT', { weekday: 'long' }) }) || (s.kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 		onsave?.(withOnce(plan, s.entry, mondayKey(now), { day: c.date.getDay() }), `${name} auf ${c.long} verschoben, nur diese Woche`)?.catch?.(() => {});
 	}
 	let open = $state(null);
