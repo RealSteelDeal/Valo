@@ -51,6 +51,18 @@ var (
 	testText      = text{"👋 Valo meldet sich", "Läuft! So klingt es, wenn deine Einheit ruft."}
 	// Erinnerung ans Wiegen (L-W04): ohne Zahl, ohne Ziel, ohne Namen eines Werts.
 	weighText = text{"⚖️ Kurz auf die Waage?", "Eintragen dauert ein paar Sekunden."}
+	// Wochenplanung neu (20. 12. 2026): ganz pausierte Woche ohne Einheit, Erinnerung „Woche planen“ ({tage} nur Tag
+	// und Art, {termine} „3 Termine“, Emoji 🗓️ wie „Woche umplanen“), Satz am Wochenrückblick und „Pause endet morgen“
+	// (W4: gehört zur Trainingserinnerung, deren Schalter und Emoji; {name} Routine, {time} Planzeit).
+	weeklyPaused = text{"📊 Pause-Woche, KW {kw}", "Diese Woche war pausiert, deine Serie bleibt."}
+	planTexts    = []text{
+		{"🗓️ Deine Woche planen?", "{tage}. Passt das? Tippen zum Planen."},
+		{"🗓️ Neue Woche, KW {kw}", "{termine} stehen bereit. Kurz prüfen, dann läuft die Woche."},
+		{"🗓️ Dein Plan für KW {kw}", "{tage}. Tippen, um die Woche festzulegen."},
+	}
+	planAppend       = " Tippen, um KW {kw} zu planen."
+	pauseEndKraft    = text{"🏋️ Morgen geht’s weiter", "{name} um {time}. Die Pause ist vorbei, dein Plan läuft wieder."}
+	pauseEndAusdauer = text{"🏃 Morgen geht’s weiter", "{name} um {time}. Die Pause ist vorbei, dein Plan läuft wieder."}
 )
 
 // WeeklyCalmShoulder: ab diesem Schulter-Durchschnitt lobt der Wochenrückblick nicht (Prinzip 12). Nur für Konten, deren
@@ -112,6 +124,9 @@ func CatchUpMessage(c CatchUp, day time.Time) Message {
 // WeeklyMessage ist der Text des Wochenrückblicks: die Zahlen der Woche mit einem Satz je nach Stand.
 func WeeklyMessage(w Week) Message {
 	kw := fmt.Sprint(w.Number)
+	if w.Sessions == 0 && w.Paused {
+		return weeklyPaused.message("/auswertung", "{kw}", kw)
+	}
 	if w.Sessions == 0 {
 		return pick(weeklyEmptyTexts, w.Number).message("/auswertung", "{kw}", kw)
 	}

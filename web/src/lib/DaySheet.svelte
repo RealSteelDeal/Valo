@@ -33,13 +33,13 @@
 
 	let {
 		open = false, onclose, day = null, entries = [], plan = [], list = [], now = new Date(), since = null,
-		running = false, reminder = true, onstart, onsave, minutes = null, von = '', activities = []
+		running = false, reminder = true, onstart, onsave, minutes = null, von = '', activities = [], paused = () => false
 	} = $props();
 
 	const keep = holder();
 	// holder hält nur Wahres fest: Montag ist Index 0, deshalb als Objekt
 	const sel = $derived(keep(open && day != null ? { day } : null)?.day ?? null);
-	const days = $derived(weekSlots({ entries, plan, list, now, since, activities }));
+	const days = $derived(weekSlots({ entries, plan, list, now, since, activities, paused }));
 	const ti = $derived((now.getDay() + 6) % 7);
 	const d = $derived(sel == null ? null : days[sel]);
 	const slot = $derived(d?.slots[0] || null);
@@ -121,7 +121,7 @@
 		if (!r && form.routine !== KEEP) return save(setDay(plan, wd, null), `Jeden ${WEEKDAYS[wd]}: Ruhetag`);
 		if (!/^\d{2}:\d{2}$/.test(form.time)) { err = 'Bitte eine Uhrzeit wählen.'; return; }
 		const made = r ? planEntry(wd, form.time, r, !form.counts) : planEntry(wd, form.time, null, !form.counts, base);
-		const entry = { ...made, ...(base?.once ? { once: base.once } : {}) };
+		const entry = { ...made, ...(base?.once ? { once: base.once } : {}), ...(base?.ahead ? { ahead: base.ahead } : {}) };
 		const soll = form.counts ? 'zählt zum Soll' : base && baseForm.counts ? 'zählt nicht mehr zum Soll' : 'Bonus';
 		save(setDay(plan, wd, entry), `Jeden ${WEEKDAYS[wd]}: ${(r && routineLabel(r.name, { kind: false, day: WEEKDAYS[wd] })) || KIND[r?.kind || base.kind] || 'Kraft'} um ${form.time}, ${soll}`);
 	}

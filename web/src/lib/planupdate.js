@@ -9,6 +9,7 @@
 // Herkunft des Weggelassenen offen. Nie geändert: Pausen, die Schulter-Vorbereitung (Checklisten), Einschränkungen.
 // Ziele (U6, E5) über coachGoals.js; „Was fällt schwer?“ und BMI-Automatik (U6, E6) über ease.js nur in der Kandidatenwahl
 // (S1, S2, S3, S18 (c), S25): sortiert um, schließt nichts aus, kein eigenes Signal „BMI“.
+import { breakGoal } from './progressField.js';
 import { routineLabel } from './routineName.js';
 
 // „Routine: Ganzkörper · Kraft · Kraft“ vermeiden: der Block steht nur dabei, wenn der Anzeigename nicht schon auf ihn endet
@@ -204,7 +205,9 @@ function context(input) {
 		const r = routineFor(e, own);
 		if (r) planned.set(r.id, [...(planned.get(r.id) || []), e]);
 	}
-	const goalOfWeek = (start) => goalAt(goalLog, start, { templates: list });
+	// Pausen (20. 12. 2026): pausierte Termine fallen aus dem Soll, ganz pausierte Wochen zählen nicht als verfehlt
+	const baseGoal = (start) => goalAt(goalLog, start, { templates: list });
+	const goalOfWeek = input.progress ? breakGoal(baseGoal, input.progress) : baseGoal;
 	const goalNow = goalFromPlan(plan, own, { phaseKey, exercises });
 	const volume = planVolume(plan, own, exercises, { phaseKey });
 	const data = Object.fromEntries(own.map((r) => [r.id, routineData(r, past)]));
@@ -1290,7 +1293,7 @@ export function applyPlanChanges(plan, changes, list = []) {
 			const r = list.find((x) => x.id === e.routine);
 			if (e.type === 'dayOptional') {
 				const [entry] = own(e.day, e.routine);
-				next = next.map((x) => (x === entry ? planEntry(e.day, entry.time, r, !!e.to) : x));
+				next = next.map((x) => (x === entry ? { ...planEntry(e.day, entry.time, r, !!e.to), ...(entry.once ? { once: entry.once } : {}), ...(entry.ahead ? { ahead: entry.ahead } : {}) } : x));
 			} else {
 				const [entry] = own(e.fromDay, e.routine);
 				next = [...next.filter((x) => x !== entry), planEntry(e.toDay, e.time, r, isOptional(entry))];

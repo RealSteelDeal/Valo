@@ -6,7 +6,8 @@ import { dayKey } from './phase.js';
 // letzten Änderung) }] }; seit EF-2 (P3-5) `celebrated` { <Meilenstein-ID>: Tag der Feier }; seit EF-3 `show` (Bool,
 // Schalter „Erfolge zeigen“, fehlt = an; Abgleich wie jeder übrige Schlüssel: hier geändert gewinnt); seit EF-4 `year`
 // ('YYYY-MM-DD', Tag, an dem „Dein Jahr“ zuletzt geöffnet wurde; Abgleich: der spätere Tag gewinnt, damit „Neu“ auf
-// keinem Gerät zurückkommt). Schlüssel, die dieser Stand nicht kennt, bleiben unverändert.
+// keinem Gerät zurückkommt); seit 20. 12. 2026 `breaks` (Pausen auf den Tag genau, siehe unten). Schlüssel, die dieser
+// Stand nicht kennt, bleiben unverändert.
 // Kein Pausengrund (P3 B7a: „Krank“ wäre ein Gesundheitsdatum) – das Feld enthält nur Datumswerte und bleibt Klartext.
 // Nie in Mitteilungen, CSV, Health oder Push (Tests). Heißt nicht progress.js: das ist der Fortschritt der Einheit.
 
@@ -15,7 +16,7 @@ export const PAUSE_MAX_WEEKS = 4;
 /**
  * Höchstens so viele Pausen bleiben gespeichert, die ältesten fallen weg (G). Eine weggefallene Pause könnte eine Serie
  * rückwirkend brechen; mit 80 liegt sie aber mindestens 159 Wochen zurück (je Pause ≥ 1 Woche, dazwischen ≥ 1 Woche
- * Wartezeit), weit hinter dem höchsten Serien-Meilenstein (52 Wochen). 80 Pausen ≈ 7 kB von 10 000 (Test).
+ * Wartezeit), weit hinter dem höchsten Serien-Meilenstein (52 Wochen). 80 Pausen ≈ 7 kB von 40 000 (Test).
  */
 export const PAUSES_MAX = 80;
 /** Höchstens so viele gefeierte Meilensteine (EF-2: 25 bekannte, Rest Reserve für spätere Stufen; G). */
@@ -93,7 +94,7 @@ export function validProgress(v) {
 		if (!old || time(p) > time(old)) byFrom.set(p.from, p);
 	}
 	const pauses = [...byFrom.values()].sort((a, b) => ord(a.from) - ord(b.from)).slice(-PAUSES_MAX);
-	const out = { ...src, v: 1, pauses };
+	const out = { ...src, v: 1, pauses, breaks: validBreaks(src.breaks) };
 	if ('celebrated' in src) out.celebrated = validCelebrated(src.celebrated);
 	// Schalter „Erfolge zeigen“ (EF-3, K1): nur als Bool, sonst fällt er weg (fehlt = an)
 	if ('show' in src && typeof src.show !== 'boolean') delete out.show;
@@ -116,17 +117,9 @@ export function validProgress(v) {
  * gilt für alle, keine geht verloren. `year` (EF-4): der spätere Tag. Übrige Schlüssel: hier geändert gewinnt, sonst
  * der Server.
  */
-export function mergeProgress(base, local, server) {
-	base = validProgress(base);
-	local = validProgress(local);
-	server = validProgress(server);
-	const out = { ...server };
-	for (const k of new Set([...Object.keys(base), ...Object.keys(local)])) {
-		if (k === 'pauses' || k === 'v' || k === 'celebrated' || k === 'year' || same(base[k], local[k])) continue;
-		if (local[k] === undefined) delete out[k];
-		else out[k] = local[k];
-	}
-	const map = (x) => new Map(x.pauses.map((p) => [p.from, p]));
+// Drei-Wege-Abgleich einer Liste mit Schlüssel `from` und Zeitpunkt `at` (Pausen, Pausen auf den Tag genau)
+function mergeList(base, local, server) {
+	const map = (x) => new Map(x.map((p) => [p.from, p]));
 	const b = map(base), l = map(local), s = map(server);
 	const res = new Map(s);
 	for (const from of new Set([...b.keys(), ...l.keys()])) {
@@ -140,7 +133,21 @@ export function mergeProgress(base, local, server) {
 		if (serverChanged && time(sp) > time(lp)) continue;
 		res.set(from, lp);
 	}
-	out.pauses = [...res.values()];
+	return [...res.values()];
+}
+
+export function mergeProgress(base, local, server) {
+	base = validProgress(base);
+	local = validProgress(local);
+	server = validProgress(server);
+	const out = { ...server };
+	for (const k of new Set([...Object.keys(base), ...Object.keys(local)])) {
+		if (k === 'pauses' || k === 'breaks' || k === 'v' || k === 'celebrated' || k === 'year' || same(base[k], local[k])) continue;
+		if (local[k] === undefined) delete out[k];
+		else out[k] = local[k];
+	}
+	out.pauses = mergeList(base.pauses, local.pauses, server.pauses);
+	out.breaks = mergeList(base.breaks, local.breaks, server.breaks);
 	if ('celebrated' in local || 'celebrated' in server) {
 		const c = { ...(server.celebrated || {}) };
 		for (const [k, d] of Object.entries(local.celebrated || {})) if (!c[k] || ord(d) < ord(c[k])) c[k] = d;
@@ -159,100 +166,226 @@ export function mergeProgress(base, local, server) {
 
 export const progress = userField('progress', {}, validProgress, { merge: mergeProgress });
 
-/** Ist die Woche mit dem Montag `monday` (Date oder 'YYYY-MM-DD') pausiert? */
-export function pausedWeek(prog, monday) {
-	const k = typeof monday === 'string' ? monday : dayKey(monday);
-	return validProgress(prog).pauses.some((p) => p.from <= k && k <= p.to);
+// ---------- Pausen auf den Tag genau (Wochenplanung neu, Lukas 20. 12. 2026, Konzept docs/konzepte/wochenplan-pause.md) ----------
+// `breaks: [{ from, to, at, off }]`: Beginn und Ende auf den Tag genau (höchstens `BREAK_MAX_DAYS`), `off` = beim Anlegen
+// eingefrorene Abzüge vom Soll je Woche { '<Montag>': { kraft, zone2 } } (eine spätere Planänderung ändert vergangene
+// Wochen nicht). Ältere Clients kennen `breaks` nicht und behalten den Schlüssel; damit sie die Serie bei vollen Wochen
+// richtig sehen, steht jede ganz pausierte Woche zusätzlich als Spiegel in `pauses` (je Eintrag höchstens 4 Wochen,
+// gleiches `at` wie die Pause). Einträge in `pauses` ohne Pause mit gleichem `at` stammen von älteren Ständen und gelten
+// weiter (ganze Wochen). Alle Regeln (G).
+
+/** Längste Pause in Tagen (8 Wochen, D3). */
+export const BREAK_MAX_DAYS = 56;
+/** So weit darf eine Pause zurückreichen (Ausgefallenes pausieren). */
+export const BREAK_BACK_DAYS = 14;
+/** So weit im Voraus darf eine Pause beginnen. */
+export const BREAK_AHEAD_DAYS = 56;
+/** Höchstens so viele Pausen bleiben gespeichert (die jüngsten). */
+export const BREAKS_MAX = 40;
+const OFF_MAX = 14;
+const ZONE_MAX = 3000;
+
+const keyAdd = (k, n) => dayKey(addDays(toDate(k), n));
+const mondayKeyOf = (k) => dayKey(mondayOf(toDate(k)));
+
+function validOff(o) {
+	const out = {};
+	if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+	for (const [k, v] of Object.entries(o)) {
+		if (!validDay(k) || toDate(k).getDay() !== 1 || !v || typeof v !== 'object') continue;
+		const kraft = Number.isInteger(v.kraft) && v.kraft >= 0 && v.kraft <= OFF_MAX ? v.kraft : 0;
+		const zone2 = Number.isInteger(v.zone2) && v.zone2 >= 0 && v.zone2 <= ZONE_MAX ? v.zone2 : 0;
+		if (kraft || zone2) out[k] = { kraft, zone2 };
+	}
+	return out;
 }
 
-/** Für `weekStreak(weeks, { paused })`: Woche aus `weekSummary` (Montag in `start`) → pausiert? */
-export function pausedOf(prog) {
-	const pauses = validProgress(prog).pauses;
-	return (w) => {
-		const k = dayKey(w.start);
-		return pauses.some((p) => p.from <= k && k <= p.to);
+/** Eine Pause auf den Tag genau oder null. */
+export function validBreak(b) {
+	if (!b || typeof b !== 'object' || !validDay(b.from) || !validDay(b.to) || b.to < b.from) return null;
+	if (ord(b.to) - ord(b.from) + 1 > BREAK_MAX_DAYS) return null;
+	if (typeof b.at !== 'string' || b.at.length > 40 || !Number.isFinite(Date.parse(b.at))) return null;
+	return { from: b.from, to: b.to, at: b.at, off: validOff(b.off) };
+}
+
+function validBreaks(list) {
+	const byFrom = new Map();
+	for (const raw of Array.isArray(list) ? list : []) {
+		const b = validBreak(raw);
+		if (!b) continue;
+		const old = byFrom.get(b.from);
+		if (!old || time(b) > time(old)) byFrom.set(b.from, b);
+	}
+	return [...byFrom.values()].sort((a, b) => ord(a.from) - ord(b.from)).slice(-BREAKS_MAX);
+}
+
+/**
+ * Alle Pausen als Zeiträume (rein): die neuen auf den Tag genau und die älteren Wochen-Pausen ohne Spiegel-Partner
+ * (`legacy`). → [{ from, to, at, off, legacy }], nach Beginn sortiert.
+ */
+export function pauseSpans(prog) {
+	const v = validProgress(prog);
+	const ats = new Set(v.breaks.map((b) => b.at));
+	const legacy = v.pauses.filter((p) => !ats.has(p.at)).map((p) => ({ ...p, off: {}, legacy: true }));
+	return [...v.breaks.map((b) => ({ ...b, legacy: false })), ...legacy].sort((a, b) => ord(a.from) - ord(b.from));
+}
+
+/** Ist der Tag `key` (YYYY-MM-DD oder Date) pausiert? */
+export function pausedDay(prog, key) {
+	const k = typeof key === 'string' ? key : dayKey(key);
+	return pauseSpans(prog).some((p) => p.from <= k && k <= p.to);
+}
+
+/** Prüfer Tag → pausiert, für Termin-Modell und Erinnerungen (einmal gerechnet). */
+export function pausedDays(prog) {
+	const spans = pauseSpans(prog);
+	return (key) => {
+		const k = typeof key === 'string' ? key : dayKey(key);
+		return spans.some((p) => p.from <= k && k <= p.to);
 	};
 }
 
-const weeksOf = (p) => (ord(p.to) - ord(p.from) + 1) / 7;
-const sundayAfter = (monday, weeks) => dayKey(addDays(monday, weeks * 7 - 1));
+/** Ist die ganze Woche mit dem Montag `monday` (Date oder 'YYYY-MM-DD') pausiert, Montag bis Sonntag? */
+export function pausedWeek(prog, monday) {
+	const k = typeof monday === 'string' ? monday : dayKey(monday);
+	const day = pausedDays(prog);
+	for (let i = 0; i < 7; i++) if (!day(keyAdd(k, i))) return false;
+	return true;
+}
 
 /**
- * Was „Serie pausieren“ gerade anbietet (rein, Regeln P3 A9, G):
- * - `paused`: die laufende Woche ist pausiert (`current`); `extend` = längere Gesamtdauern bis 4 Wochen ab Beginn,
- *   `canEnd` = die Pause reicht über diese Woche hinaus („Pause beenden“ lässt die laufende Woche pausiert).
- * - `wait`: eine neue Pause frühestens eine volle Woche nach dem Ende der letzten (`next` = dieser Montag).
- * - `free`: neue Pause ab Montag dieser Woche, `options` 1–4 Wochen mit Ende (Sonntag).
+ * Für `weekStreak(weeks, { paused })` und Auswertungen: Woche aus `weekSummary` (Montag in `start`) → ganz pausiert?
+ * Eine ganz pausierte Woche ist neutral (sie bricht die Serie nicht und zählt nicht mit, D3); eine teilweise pausierte
+ * zählt gegen ihr verringertes Soll (`breakGoal`).
  */
-export function pauseState(prog, now = new Date()) {
-	const monday = mondayOf(now);
-	const mon = dayKey(monday);
-	const sun = sundayAfter(monday, 1);
-	const pauses = validProgress(prog).pauses;
-	const current = pauses.filter((p) => p.from <= mon && mon <= p.to).sort((a, b) => ord(b.to) - ord(a.to))[0] || null;
-	if (current) {
-		const start = toDate(current.from);
-		const extend = [];
-		for (let n = weeksOf(current) + 1; n <= PAUSE_MAX_WEEKS; n++) extend.push({ weeks: n, to: sundayAfter(start, n) });
-		return { mode: 'paused', current, weeks: weeksOf(current), extend, canEnd: current.to > sun };
+export function pausedOf(prog) {
+	const day = pausedDays(prog);
+	return (w) => {
+		const k = dayKey(w.start);
+		for (let i = 0; i < 7; i++) if (!day(keyAdd(k, i))) return false;
+		return true;
+	};
+}
+
+/** Abzüge vom Soll der Woche `monday` aus allen Pausen: { kraft, zone2 }. */
+export function offOf(prog, monday) {
+	const k = typeof monday === 'string' ? monday : dayKey(monday);
+	let kraft = 0, zone2 = 0;
+	for (const b of validProgress(prog).breaks) {
+		const o = b.off[k];
+		if (o) { kraft += o.kraft; zone2 += o.zone2; }
 	}
-	const last = pauses.filter((p) => p.to < mon).at(-1);
-	const next = last ? dayKey(addDays(toDate(last.to), 8)) : null;
-	if (next && next > mon) return { mode: 'wait', next, last };
-	const options = [];
-	for (let n = 1; n <= PAUSE_MAX_WEEKS; n++) options.push({ weeks: n, to: sundayAfter(monday, n) });
-	return { mode: 'free', from: mon, options };
+	return { kraft, zone2 };
+}
+
+/**
+ * Soll mit Pausen (D2, rein): `goal` wie bei `weekSummary` (Objekt oder Wochenstart → { kraft, zone2 }). Eine ganz
+ * pausierte Woche hat kein Soll, eine teilweise pausierte das Soll ohne die pausierten Termine (eingefroren beim
+ * Anlegen), nie unter 0.
+ */
+export function breakGoal(goal, prog) {
+	const full = pausedOf(prog);
+	return (start) => {
+		const g = typeof goal === 'function' ? goal(start) : goal;
+		if (!g) return g;
+		if (full({ start })) return { ...g, kraft: 0, zone2: 0 };
+		const o = offOf(prog, mondayOf(start));
+		if (!o.kraft && !o.zone2) return g;
+		return { ...g, kraft: Math.max(0, (Number(g.kraft) || 0) - o.kraft), zone2: Math.max(0, (Number(g.zone2) || 0) - o.zone2) };
+	};
+}
+
+/**
+ * Pause heute bzw. die nächste geplante (rein): `current` deckt heute, `next` beginnt später. Beide als Zeitraum aus
+ * `pauseSpans`.
+ */
+export function pauseNow(prog, now = new Date()) {
+	const today = dayKey(now);
+	const spans = pauseSpans(prog);
+	const current = spans.filter((p) => p.from <= today && today <= p.to).sort((a, b) => ord(b.to) - ord(a.to))[0] || null;
+	const next = spans.find((p) => p.from > today) || null;
+	return { current, next };
+}
+
+/** Grenzen für eine neue Pause ab `now`: frühester Beginn, spätester Beginn. */
+export function breakBounds(now = new Date()) {
+	const today = dayKey(now);
+	return { min: keyAdd(today, -BREAK_BACK_DAYS), max: keyAdd(today, BREAK_AHEAD_DAYS), today };
+}
+
+/** Erlaubt die Regel den Zeitraum? Überschneidung mit anderen Pausen (außer `skip`) ist nicht erlaubt. */
+export function breakAllowed(prog, from, to, now = new Date(), skip = null) {
+	if (!validDay(from) || !validDay(to) || to < from) return false;
+	const { min, max } = breakBounds(now);
+	if (from < min || from > max || ord(to) - ord(from) + 1 > BREAK_MAX_DAYS) return false;
+	return !pauseSpans(prog).some((p) => p !== skip && !(skip && p.from === skip.from && p.at === skip.at) && p.from <= to && from <= p.to);
+}
+
+/** Volle Wochen Mo–So im Zeitraum als Spiegel für ältere Clients (je Eintrag höchstens 4 Wochen). */
+export function mirrorOf(b) {
+	let mon = toDate(b.from).getDay() === 1 ? b.from : keyAdd(mondayKeyOf(b.from), 7);
+	const out = [];
+	let run = null;
+	while (keyAdd(mon, 6) <= b.to) {
+		if (run && ord(mon) - ord(run.from) < PAUSE_MAX_WEEKS * 7) run.to = keyAdd(mon, 6);
+		else {
+			run = { from: mon, to: keyAdd(mon, 6), at: b.at };
+			out.push(run);
+		}
+		mon = keyAdd(mon, 7);
+	}
+	return out;
 }
 
 const stamp = (now) => now.toISOString();
-const withPause = (prog, pause) => {
-	const v = validProgress(prog);
-	return validProgress({ ...v, pauses: [...v.pauses.filter((p) => p.from !== pause.from), pause] });
-};
 
-/** Neue Pause ab Montag dieser Woche über `weeks` Wochen (rein); null, wenn es die Regeln nicht erlauben. */
-export function startPause(prog, weeks, now = new Date()) {
-	const st = pauseState(prog, now);
-	const opt = st.mode === 'free' && st.options.find((o) => o.weeks === weeks);
-	return opt ? withPause(prog, { from: st.from, to: opt.to, at: stamp(now) }) : null;
+/** Pause `old` (aus `pauseSpans`, null = neu) durch `next` (null = weg) ersetzen, samt Spiegel (rein). */
+function replaceBreak(prog, old, next) {
+	const v = validProgress(prog);
+	let breaks = v.breaks;
+	let pauses = v.pauses;
+	if (old) {
+		breaks = breaks.filter((b) => !(b.from === old.from && b.at === old.at));
+		pauses = pauses.filter((p) => p.at !== old.at && !(old.legacy && p.from === old.from));
+	}
+	if (next) {
+		breaks = [...breaks.filter((b) => b.from !== next.from), next];
+		pauses = [...pauses.filter((p) => !mirrorOf(next).some((m) => m.from === p.from)), ...mirrorOf(next)];
+	}
+	return validProgress({ ...v, breaks, pauses });
+}
+
+/** Neue Pause `from`–`to` mit den Abzügen `off` (rein); null, wenn die Regeln es nicht erlauben. */
+export function addBreak(prog, { from, to, off = {} }, now = new Date()) {
+	if (!breakAllowed(prog, from, to, now)) return null;
+	return replaceBreak(prog, null, { from, to, at: stamp(now), off: validOff(off) });
 }
 
 /**
- * Vorwoche nachträglich pausieren (L-S07 Variante B, G15; von der App festgelegt, G): nur in der Woche nach einer
- * verpassten Woche (`missed`: Kraft-Soll der Vorwoche nicht erreicht), nur die Vorwoche (genau eine Woche) und nur,
- * solange keine Pause die Vorwoche oder spätere Tage deckt (also einmal); die Wartezeit gilt wie sonst (die Vorwoche
- * beginnt frühestens eine volle Woche nach dem Ende der letzten Pause). → { from, to } bzw. null.
+ * Ende einer Pause ändern (rein): `span` aus `pauseSpans`, `to` neues Ende, `off` die neuen Abzüge des ganzen
+ * Zeitraums. Eine ältere Wochen-Pause wird dabei zur Pause auf den Tag genau. null, wenn nicht erlaubt.
  */
-export function lastWeekOption(prog, missed, now = new Date()) {
-	if (!missed) return null;
-	const monday = mondayOf(now);
-	const from = dayKey(addDays(monday, -7));
-	const to = dayKey(addDays(monday, -1));
-	const pauses = validProgress(prog).pauses;
-	if (pauses.some((p) => p.to >= from)) return null;
-	const last = pauses.at(-1);
-	if (last && ord(from) - ord(last.to) < 8) return null;
-	return { from, to };
+export function changeBreakEnd(prog, span, to, off = {}, now = new Date()) {
+	if (!span || !validDay(to) || to < span.from || ord(to) - ord(span.from) + 1 > BREAK_MAX_DAYS) return null;
+	if (pauseSpans(prog).some((p) => !(p.from === span.from && p.at === span.at) && p.from <= to && span.from <= p.to)) return null;
+	return replaceBreak(prog, span, { from: span.from, to, at: stamp(now), off: validOff(off) });
 }
 
-/** Vorwoche pausieren (rein); null, wenn `lastWeekOption` es nicht anbietet. */
-export function pauseLastWeek(prog, missed, now = new Date()) {
-	const opt = lastWeekOption(prog, missed, now);
-	return opt ? withPause(prog, { ...opt, at: stamp(now) }) : null;
+/** Pause `span` ganz entfernen (rein), z. B. eine geplante, die noch nicht begonnen hat. */
+export function dropBreak(prog, span) {
+	if (!span) return null;
+	return replaceBreak(prog, span, null);
 }
 
-/** Laufende Pause auf insgesamt `weeks` Wochen ab ihrem Beginn verlängern (rein); null, wenn nicht erlaubt. */
-export function extendPause(prog, weeks, now = new Date()) {
-	const st = pauseState(prog, now);
-	const opt = st.mode === 'paused' && st.extend.find((o) => o.weeks === weeks);
-	return opt ? withPause(prog, { ...st.current, to: opt.to, at: stamp(now) }) : null;
-}
-
-/** Laufende Pause mit dem Sonntag dieser Woche enden lassen (rein); die laufende Woche bleibt pausiert. */
-export function endPause(prog, now = new Date()) {
-	const st = pauseState(prog, now);
-	if (st.mode !== 'paused' || !st.canEnd) return null;
-	return withPause(prog, { ...st.current, to: sundayAfter(mondayOf(now), 1), at: stamp(now) });
+/**
+ * „Pause heute beenden“ (rein): Die Pause endet gestern, heute zählt wieder. Beginnt sie erst heute oder später, fällt
+ * sie weg. `offFor(from, to)` rechnet die Abzüge des kürzeren Zeitraums neu.
+ */
+export function endBreak(prog, span, now = new Date(), offFor = () => ({})) {
+	if (!span) return null;
+	const yesterday = keyAdd(dayKey(now), -1);
+	if (span.from > yesterday) return dropBreak(prog, span);
+	return replaceBreak(prog, span, { from: span.from, to: yesterday, at: stamp(now), off: validOff(offFor(span.from, yesterday)) });
 }
 
 /**
@@ -267,26 +400,41 @@ export function changePauses(fn) {
 	return { prev, next };
 }
 
-/**
- * „Rückgängig“ als Gegenoperation auf dem aktuellen Stand `cur` (rein): jede Pause, die die eigene Änderung (`prev` →
- * `next`) angelegt oder geändert hat, kehrt zu ihrer Fassung in `prev` zurück bzw. fällt weg – aber nur, solange sie
- * noch genau der eigenen neuen Fassung entspricht (gleiches `at`). Hat ein anderes Gerät sie inzwischen geändert, bleibt
- * dessen Fassung; übrige Pausen und Schlüssel bleiben unberührt. null = nichts zurückzunehmen.
- */
-export function undoPauses(cur, prev, next) {
-	const v = validProgress(cur);
-	const p = new Map(validProgress(prev).pauses.map((x) => [x.from, x]));
-	const n = new Map(validProgress(next).pauses.map((x) => [x.from, x]));
-	const res = new Map(v.pauses.map((x) => [x.from, x]));
+// Rückgängig je Liste (Schlüssel `from`): kehrt zur Fassung in `prev` zurück, solange der Eintrag noch genau der
+// eigenen neuen Fassung entspricht
+function undoList(cur, prev, next) {
+	const p = new Map(prev.map((x) => [x.from, x]));
+	const n = new Map(next.map((x) => [x.from, x]));
+	const res = new Map(cur.map((x) => [x.from, x]));
 	let changed = false;
 	for (const from of new Set([...p.keys(), ...n.keys()])) {
 		const mine = n.get(from), before = p.get(from);
-		if (same(mine, before) || !mine || !same(res.get(from), mine)) continue;
+		if (same(mine, before)) continue;
+		if (!mine) {
+			// eigene Änderung hat den Eintrag entfernt: zurückholen, solange der Server keinen neuen hat
+			if (before && !res.has(from)) { res.set(from, before); changed = true; }
+			continue;
+		}
+		if (!same(res.get(from), mine)) continue;
 		if (before) res.set(from, before);
 		else res.delete(from);
 		changed = true;
 	}
-	return changed ? validProgress({ ...v, pauses: [...res.values()] }) : null;
+	return { list: [...res.values()], changed };
+}
+
+/**
+ * „Rückgängig“ als Gegenoperation auf dem aktuellen Stand `cur` (rein): jede Pause (und jeder Spiegel), die die eigene
+ * Änderung (`prev` → `next`) angelegt, geändert oder entfernt hat, kehrt zu ihrer Fassung in `prev` zurück – aber nur,
+ * solange sie noch genau der eigenen neuen Fassung entspricht. Hat ein anderes Gerät sie inzwischen geändert, bleibt
+ * dessen Fassung; übrige Pausen und Schlüssel bleiben unberührt. null = nichts zurückzunehmen.
+ */
+export function undoPauses(cur, prev, next) {
+	const v = validProgress(cur);
+	const p = validProgress(prev), n = validProgress(next);
+	const a = undoList(v.pauses, p.pauses, n.pauses);
+	const b = undoList(v.breaks, p.breaks, n.breaks);
+	return a.changed || b.changed ? validProgress({ ...v, pauses: a.list, breaks: b.list }) : null;
 }
 
 /** „Rückgängig“ für `changePauses` ausführen (speichert nur, wenn sich etwas ändert). */

@@ -337,15 +337,15 @@ test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hi
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 17: Änderungsliste nennt den Ø Puls bei Aktivitäten; laufende Einheit, Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
+test('Datenschutz Fassung 18: Änderungsliste nennt „Woche planen“ und tagesgenaue Pausen; laufende Einheit, Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
-	// Die Seite zeigt die Liste der Fassung 17 (Ø Puls bei sonstigen Aktivitäten, L-E40); die älteren Fassungen 2–16
+	// Die Seite zeigt die Liste der Fassung 18 (Wochenplanung und Pause, 20. 12. 2026); die älteren Fassungen 2–17
 	// (u. a. Fotos, Verschlüsselung, Erfolge, „sonstige Aktivitäten“, Monatsaufgabe, Passkeys, laufende Einheit) prüft consentText.test.js
-	await page.getByText('Neu in Fassung 17').click();
+	await page.getByText('Neu in Fassung 18').click();
 	const list = page.getByTestId('policy-changes');
-	await expect(list).toContainText('Ø Puls bei sonstigen Aktivitäten');
-	await expect(list).toContainText('nie in Mitteilungen');
+	await expect(list).toContainText('Erinnerung „Woche planen“');
+	await expect(list).toContainText('Pausen sind jetzt tagesgenau');
 	await expect(page.getByText(/Andere Konten sehen sie nicht\./).first()).toBeVisible();
 	await expect(page.getByText(/→/)).toHaveCount(0); // keine Pfeilketten mehr im Text (Wortliste)
 	await expect(page.getByText(/die laufende Einheit, solange sie läuft, mit der Art des Geräts/)).toBeVisible();
@@ -353,7 +353,7 @@ test('Datenschutz Fassung 17: Änderungsliste nennt den Ø Puls bei Aktivitäten
 	await expect(page.getByText(/^Cloudflare, Inc\. \(USA\) als Auftragsverarbeiter/)).toBeVisible();
 	await expect(page.getByText(/welche Monatsaufgabe du gewählt hast/).first()).toBeVisible();
 	await expect(page.getByText(/sonstige Aktivitäten \(Bewegung außerhalb deines Wochenplans\)/).first()).toBeVisible();
-	await expect(page.getByText(/Pausen deiner Wochenserie \(nur Datum\); welche Meilensteine dir schon gezeigt wurden \(Kennung und Datum\); ob dir Erfolge gezeigt werden \(an\/aus\); wann du „Dein Jahr“ zuletzt geöffnet hast/)).toBeVisible();
+	await expect(page.getByText(/Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine, kein Grund\); welche Meilensteine dir schon gezeigt wurden \(Kennung und Datum\); ob dir Erfolge gezeigt werden \(an\/aus\); wann du „Dein Jahr“ zuletzt geöffnet hast/)).toBeVisible();
 	await expect(page.getByText(/Angaben zu Körper und Gesundheit \(Trainingsprofil, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen\) und Fortschrittsfotos verschlüsselt die App/)).toBeVisible();
 });
 

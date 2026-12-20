@@ -14,7 +14,10 @@ test('Tabellen gleichen messages.json (dieselbe Datei prüft texts_test.go)', ()
 
 test('Jeder Titel beginnt mit genau einem Emoji, kein Text enthält eines', () => {
 	const emoji = /\p{Extended_Pictographic}/gu;
-	const all = Object.values(TEXTS).flat().map((t) => (typeof t === 'string' ? { title: t, body: '' } : t));
+	// planAppend ist kein eigener Text, sondern ein Satz am Ende des Wochenrückblicks (dessen Titel trägt das Emoji)
+	const { planAppend, ...own } = TEXTS;
+	assert.equal(planAppend.match(/\p{Extended_Pictographic}/gu), null);
+	const all = Object.values(own).flat().map((t) => (typeof t === 'string' ? { title: t, body: '' } : t));
 	assert.ok(all.length >= 25);
 	for (const t of all) {
 		assert.equal(t.title.match(emoji)?.length, 1, t.title);
@@ -77,7 +80,7 @@ test('Routinenname in Mitteilungen als Anzeigename (M-13, Gegenprüfung 19. 12. 
 
 test('Prüfung Mitteilungen 19. 12. 2026: ein festes Emoji je Art, keines doppelt belegt', () => {
 	const first = (t) => (typeof t === 'string' ? t : t.title).split(' ')[0];
-	const kinds = { kraft: ['kraft'], ausdauer: ['ausdauer'], bonus: ['bonus'], catchup: ['catchup'], weigh: ['weigh'], weekly: ['weeklyEmpty', 'weeklyAll', 'weeklySome', 'weeklyNone', 'weeklyNeutral'], rest: ['rest'], timer: ['timer'], upload: ['upload'], test: ['test'] };
+	const kinds = { kraft: ['kraft', 'pauseEndKraft'], ausdauer: ['ausdauer', 'pauseEndAusdauer'], bonus: ['bonus'], plan: ['catchup', 'plan'], weigh: ['weigh'], weekly: ['weeklyEmpty', 'weeklyAll', 'weeklySome', 'weeklyNone', 'weeklyNeutral', 'weeklyPaused'], rest: ['rest'], timer: ['timer'], upload: ['upload'], test: ['test'] };
 	const byKind = {};
 	for (const [kind, keys] of Object.entries(kinds)) {
 		const set = new Set(keys.flatMap((k) => [TEXTS[k]].flat().map(first)));
@@ -87,7 +90,9 @@ test('Prüfung Mitteilungen 19. 12. 2026: ein festes Emoji je Art, keines doppel
 	const used = Object.values(byKind);
 	assert.ok(!used.includes('⏳'), '⏳ gehört dem Countdown');
 	assert.equal(new Set(used).size, used.length, used.join(' '));
-	assert.deepEqual(Object.keys(TEXTS).sort(), Object.values(kinds).flat().sort());
+	// Art „Plan“ (Umplanen, Woche planen; Wochenplanung 20. 12. 2026): 🗓️, kein neues Emoji; „Morgen geht’s weiter“ wie die Erinnerung
+	assert.equal(byKind.plan, '🗓️');
+	assert.deepEqual(Object.keys(TEXTS).filter((k) => k !== 'planAppend').sort(), Object.values(kinds).flat().sort());
 });
 
 test('Countdown als Mitteilung: nur Halbzeit und noch 3 min, Restzeit gleich nach ⏳ (bis 10 als Zahlen-Emoji), Zahl nicht doppelt', () => {

@@ -141,6 +141,16 @@ test('Woche: Soll aus goal_log, Kraft-Soll im Rückblick, Ausdauer aus allen Car
 	assert.equal(currentWeek(entries, log, new Date(2026, 10, 27, 12)).soll, 56);
 });
 
+test('Woche: teilweise pausiert ohne übriges Soll gilt im Rückblick als Pause-Woche (wie applyPause in Go)', () => {
+	const log = [{ from: '2000-01-03', kraft: 1, zone2: 30 }];
+	localStorage.setItem('tl-progress', JSON.stringify({ value: { v: 1, breaks: [{ from: '2026-11-30', to: '2026-12-04', at: '2026-11-29T10:00:00Z', off: { '2026-11-30': { kraft: 1, zone2: 30 } } }] } }));
+	const w = currentWeek([], log, new Date(2026, 11, 6, 12));
+	assert.equal(w.paused, true);
+	assert.match(weeklyMessage(w).title, /Pause-Woche/);
+	localStorage.setItem('tl-progress', JSON.stringify({ value: { v: 1, breaks: [{ from: '2026-11-30', to: '2026-12-01', at: '2026-11-29T10:00:00Z', off: { '2026-11-30': { kraft: 0, zone2: 10 } } }] } }));
+	assert.equal(currentWeek([], log, new Date(2026, 11, 6, 12)).paused, undefined, 'Soll bleibt: keine Pause-Woche');
+});
+
 test('Woche: ohne goal_log Rückfall auf die Phase', () => {
 	const blocks = [
 		{ id: 'warm', items: [{ exercise: 'warm', seconds: 600 }] },
@@ -474,7 +484,12 @@ test('Erinnerung nur für offene Termine (L-T46) und nicht in der Pause (L-S07)'
 	const entries = [{ id: 'a', kind: 'kraft', started: new Date(2026, 11, 7, 6, 0).toISOString(), duration: 40, sets: [], cardio: [] }];
 	assert.deepEqual(refs({ entries }), ['reminder|2026-12-11|16:00', 'reminder|2026-12-14|16:00', 'reminder|2026-12-18|16:00']);
 	// diese Woche pausiert: erst nächste Woche wieder
-	assert.deepEqual(refs({ paused: (monday) => monday.getDate() === 7 }), ['reminder|2026-12-14|16:00', 'reminder|2026-12-18|16:00']);
+	const week = (k) => k >= '2026-12-07' && k <= '2026-12-13';
+	assert.deepEqual(refs({ paused: week }), ['reminder|2026-12-14|16:00', 'reminder|2026-12-18|16:00']);
+	// Pause auf den Tag genau (20. 12. 2026): nur der Freitag pausiert, Montag 14. erinnert wieder
+	assert.deepEqual(refs({ paused: (k) => k === '2026-12-11' }), ['reminder|2026-12-07|16:00', 'reminder|2026-12-14|16:00', 'reminder|2026-12-18|16:00']);
+	// mit Einheiten: pausierter Tag fällt auch im Termin-Modell weg
+	assert.deepEqual(refs({ entries, paused: (k) => k === '2026-12-11' }), ['reminder|2026-12-14|16:00', 'reminder|2026-12-18|16:00']);
 });
 
 test('Lauf draußen am Ausdauer-Tag: keine Erinnerung mehr (wie Go TestReminderActivityDone)', () => {

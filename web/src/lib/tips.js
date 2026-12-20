@@ -1,3 +1,4 @@
+import { breakGoal, progress as progressField } from './progressField.js';
 import { pb } from './pb.js';
 import { userField } from './userField.js';
 import { isWork } from './sets.js';
@@ -384,7 +385,7 @@ export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = 
  * plan = users.notify.plan, goalLog = users.goal_log, phaseKey = phaseAt(cachedPhaseLog(), now), now Pflicht.
  * running: laufende Einheit hat heute begonnen. stepOf(key): kleinster Gewichtsschritt (Vorgabe loadStep).
  */
-export function tipContext({ entries = [], catalog = { exercises: [], templates: [] }, coach = {}, profile = {}, plan = [], list = [], now, goalLog = [], phaseKey, running = false, goal, stepOf } = {}) {
+export function tipContext({ entries = [], catalog = { exercises: [], templates: [] }, coach = {}, profile = {}, plan = [], list = [], now, goalLog = [], phaseKey, running = false, goal, stepOf, progress: prog } = {}) {
 	const exercises = catalog.exercises || [];
 	const past = entries.filter((e) => new Date(e.started) <= now).sort((a, b) => new Date(a.started) - new Date(b.started));
 	const c = isObj(coach) && !coach.cleared ? coach : {};
@@ -393,7 +394,9 @@ export function tipContext({ entries = [], catalog = { exercises: [], templates:
 		const rr = fromLegacy(r, phaseKey, exercises);
 		for (const b of rr?.blocks || []) if (b?.type === 'sets') for (const it of b.items || []) repsBy[it.exercise] ??= it.reps;
 	}
-	const goalOfWeek = goal || ((d) => goalAt(goalLog, d, { templates: catalog.templates || [] }));
+	// Pausen (20. 12. 2026): pausierte Termine zählen nicht zum Soll (`soll_missed` u. a.); ein übergebenes `goal` hat
+	// die Pausen schon (`breakGoal` an der Aufrufstelle)
+	const goalOfWeek = goal || breakGoal((d) => goalAt(goalLog, d, { templates: catalog.templates || [] }), prog ?? progressField.get());
 	return {
 		entries: past,
 		exercises,

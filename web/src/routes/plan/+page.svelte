@@ -21,7 +21,7 @@
 	import { goalLog, goalFromPlan, goalSince, adoptPlanGoal, goalOf } from '$lib/goal';
 	import { routineStats, routineParts, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, archiveRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { starterAB, DAY_TEMPLATES } from '$lib/suggest';
-	import { knownEntries, cachedStatsData, whoNote, weekSummary, buildActivities } from '$lib/stats';
+	import { knownEntries, cachedStatsData, whoNote, buildActivities } from '$lib/stats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { move } from '$lib/reorder';
 	import { changePlan as savePlanChange, removeRoutine, removeQuestion } from '$lib/planActions';
@@ -42,8 +42,15 @@
 	import { toaster, takeToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import WeekPlan from '$lib/WeekPlan.svelte';
+	import WeekStrip from '$lib/WeekStrip.svelte';
+	import { weekDays } from '$lib/today';
+	import { planRemind } from '$lib/planRemind';
+	import { mondayKey } from '$lib/schedule';
+	import { ritualRows, holidayNote } from '$lib/weekRitual';
+	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
 	import InfoButton from '$lib/InfoButton.svelte';
 	import PauseSheet from '$lib/PauseSheet.svelte';
+	import { progress, pausedDays } from '$lib/progressField';
 	import CalendarOff from '@lucide/svelte/icons/calendar-off';
 	import { LIVE_BLOCKED } from '$lib/words.js';
 	import { listIn, listOut, listFlip } from '$lib/motion';
@@ -93,6 +100,7 @@
 	// Festes Stockfoto je Routinen-Art und Geschlecht (18. 12. 2026, Konzept fotos.md)
 	const sex = $derived(readProfile(profileV).sex);
 	let bodyV = $state(bodyLog.get());
+	let progV = $state(progress.get());
 	const toast = toaster();
 
 	const list = $derived(routines(catalog.templates));
@@ -160,7 +168,7 @@
 	const entry = $derived(planEntry(list));
 	const update = $derived.by(() => {
 		if (entry.mode !== 'update') return null;
-		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: knownEntries(cachedStatsData(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
+		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: knownEntries(cachedStatsData(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey: phaseAt(cachedPhaseLog(), new Date()), progress: progV });
 		const count = updateCount(result);
 		const top = topRow(result);
 		// Teaser ohne Routinennamen vor dem Titel (S23): der Name steht erst auf der Seite „Plan aktualisieren“, wenn es mehrere gibt
@@ -207,18 +215,24 @@
 	const weekEntries = $derived(knownEntries(cachedStatsData(), catalog));
 	// Sonstige Aktivitäten erledigen einen Ausdauer-Termin am selben Tag (weekSlots)
 	const weekActivities = $derived(buildActivities(cachedStatsData(), readActivityQueue(), recentActivityUploads(readUploadedActivities(), cachedStatsData()?.at)));
-	// L-S07 B: Vorwoche verpasst (Kraft-Soll nicht erreicht) → „Pause einlegen“ bietet einmal „Letzte Woche“
-	const lastMissed = $derived.by(() => {
-		if (!pauseOpen) return false;
-		const w = weekSummary(weekEntries, { goal: goalOf(gLog, catalog.templates), now: new Date(), weeks: 2 })[0];
-		return !!w && w.kraftSoll > 0 && w.kraft < w.kraftSoll;
-	});
 	const accountSince = $derived.by(() => {
 		const t = parsePbDate(pb.authStore.record?.created);
 		return Number.isFinite(t) ? new Date(t) : null;
 	});
 	let whoOpen = $state(false);
 	let pauseOpen = $state(false);
+
+	// Nächste Woche (Wochenplanung neu, Lukas 20. 12. 2026): ab Freitag als zweite Leiste mit „Woche planen“ (Tipp auf
+	// einen Tag öffnet das Ritual), Mo–Do nur der Textknopf „Nächste Woche planen“. Festgelegt = plan_remind.done.
+	let prV = $state(planRemind.get());
+	const today = new Date();
+	// immer der Montag nach dieser Woche (planWeek liefert montags die laufende Woche, hier heißt es „Nächste Woche“)
+	const nextMonday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) + 7);
+	const nextHref = `/plan/woche?w=${mondayKey(nextMonday)}`;
+	const showNext = today.getDay() === 5 || today.getDay() === 6 || today.getDay() === 0;
+	const nextDays = $derived(showNext ? weekDays({ plan, list, now: nextMonday, paused: pausedDays(progV) }).map((d) => ({ ...d, today: false })) : []);
+	const nextNote = $derived(showNext ? holidayNote(ritualRows({ plan, list, monday: nextMonday, paused: pausedDays(progV) }).rows) : '');
+	const nextDone = $derived(prV.done === mondayKey(nextMonday));
 
 	// ---------- Routinen ----------
 	let menuFor = $state(null);
@@ -481,6 +495,11 @@
 			return;
 		}
 		online = navigator.onLine;
+		// /plan?pause (Hinweis „Länger nicht da?“ auf Start, Mitteilung „Pause endet“): Pausen-Sheet gleich offen
+		if (new URLSearchParams(location.search).has('pause')) {
+			pauseOpen = true;
+			history.replaceState(history.state, '', location.pathname);
+		}
 		const v = new URLSearchParams(location.search).get('v');
 		const openOld = () => {
 			if (!v) return false;
@@ -528,6 +547,8 @@
 		const unTips = tipsState.on((v) => (tipsV = v));
 		const unProfile = profileField.on((v) => (profileV = v));
 		const unBody = bodyLog.on((v) => (bodyV = v));
+		const unProg = progress.on((v) => (progV = v));
+		const unPr = planRemind.on((v) => (prV = v));
 		const unOnb = onboarding.on((v) => (onbV = v));
 		return () => {
 			unOnb();
@@ -535,6 +556,8 @@
 			unTips();
 			unProfile();
 			unBody();
+			unProg();
+			unPr();
 			removeEventListener('online', on);
 			removeEventListener('offline', off);
 			unGoal();
@@ -552,11 +575,11 @@
 		{/snippet}
 	</PageHeader>
 
-	<!-- Desktop: Woche, Plan-Check und Plan aktualisieren links, Routinen rechts (Spalten etwa gleich hoch, 18. 12. 2026; vorher Mockup DeskP) -->
+	<!-- Desktop: Woche links; Plan-Check, Plan aktualisieren und Routinen rechts (Spalten etwa gleich hoch, 18. 12. 2026, seit der Tagesliste 20. 12. 2026 so geteilt; vorher Mockup DeskP) -->
 	<div class="tl-cols"><div class="tl-col">
 	<section aria-labelledby="week-h">
 		<SectionTitle icon={CalendarDays} title="Diese Woche" id="week-h" />
-		<WeekPlan {plan} {list} entries={weekEntries} activities={weekActivities} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onstart={(r) => startRoutine(r)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
+		<WeekPlan {plan} {list} paused={pausedDays(progV)} entries={weekEntries} activities={weekActivities} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onfail={(e) => toast.show(failedText('Wochenplan nicht gespeichert', e))} onstart={(r) => startRoutine(r)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
 				<!-- WHO-Satz als Blase hinter „i“ (L-S01/Ebene 1 (4)): die Zeile nennt nur das Soll -->
@@ -569,8 +592,23 @@
 		</p>
 		<!-- Urlaub oder krank (L-S07): nur hier, nicht im Tag-Sheet -->
 		<button type="button" class="tl-textbtn pausebtn" onclick={() => (pauseOpen = true)}><CalendarOff aria-hidden="true" />Pause einlegen</button>
+		{#if !showNext && plan.length}<a class="tl-textbtn pausebtn" href={nextHref} data-plan-next><CalendarCheck aria-hidden="true" />Nächste Woche planen</a>{/if}
 	</section>
 
+	{#if showNext && plan.length}
+		<section aria-labelledby="next-h" data-next-week>
+			<SectionTitle icon={CalendarDays} title="Nächste Woche" id="next-h" />
+			<div class="week card nextweek">
+				<WeekStrip days={nextDays} label="Nächste Woche" />
+			</div>
+			{#if nextNote}<p class="nextnote">{nextNote}</p>{/if}
+			<a class="btn secondary wide nextbtn" href={nextHref}>{#if nextDone}<CalendarCheck aria-hidden="true" />Woche ansehen{:else}Woche planen{/if}</a>
+		</section>
+	{/if}
+
+	<!-- Desktop (20. 12. 2026): seit der Tagesliste ist „Diese Woche“ hoch, daher stehen Plan einrichten/Plan-Check/Plan aktualisieren
+	     rechts über den Routinen; am Handy bleibt die Reihenfolge des Codes -->
+	</div><div class="tl-col">
 	{#if setup}
 		<a class="updcard card" href="/willkommen" data-setup>
 			<WandSparkles class="ui" aria-hidden="true" />
@@ -619,7 +657,6 @@
 		</a>
 	{/if}
 
-	</div><div class="tl-col">
 	<section id="routinen" aria-labelledby="routines-h">
 		<SectionTitle icon={Dumbbell} title="Routinen" id="routines-h">
 			{#snippet action()}
@@ -687,7 +724,7 @@
 
 <PlanShareSheet open={shareOpen} content={shareContent} onclose={() => (shareOpen = false)} />
 
-<PauseSheet open={pauseOpen} missed={lastMissed} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
+<PauseSheet open={pauseOpen} {plan} {list} {catalog} since={accountSince} goal={goalOf(gLog, catalog.templates)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
 
@@ -823,6 +860,10 @@
 	section { margin-top: var(--section-gap); }
 	.goalnote { margin: 8px 2px 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.pausebtn { gap: 6px; margin-top: 4px; }
+	.nextweek { padding: 2px 4px; overflow: hidden; }
+	.nextnote { margin: 8px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
+	.nextbtn { gap: 6px; margin-top: 10px; }
+	.nextbtn :global(svg) { width: 18px; height: 18px; }
 	.pausebtn :global(svg) { width: 18px; height: 18px; }
 	.goalrow { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
 	:global(.rlist) { gap: 8px; }

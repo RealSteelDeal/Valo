@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -149,7 +150,7 @@ func TestParseSettings(t *testing.T) {
 	if !d.Rest || !d.Reminder || !d.Upload || !d.Weekly || d.TZ != "Europe/Vienna" || len(d.Plan) != 3 {
 		t.Fatalf("Standard falsch: %+v", d)
 	}
-	if d.Plan[0] != (PlanDay{Day: 1, Time: "16:00", Kind: "kraft"}) || d.Plan[1] != (PlanDay{Day: 3, Time: "08:00", Kind: "ausdauer", Optional: true}) || d.Plan[2] != (PlanDay{Day: 5, Time: "16:00", Kind: "kraft"}) {
+	if !reflect.DeepEqual(d.Plan, []PlanDay{{Day: 1, Time: "16:00", Kind: "kraft"}, {Day: 3, Time: "08:00", Kind: "ausdauer", Optional: true}, {Day: 5, Time: "16:00", Kind: "kraft"}}) {
 		t.Fatalf("Standardplan falsch: %+v", d.Plan)
 	}
 	s := ParseSettings([]byte(`{"rest":false,"tz":"Mars/Olympus","plan":[{"day":2,"time":"18:30","kind":"kraft"},{"day":9,"time":"18:00","kind":"kraft"},{"day":4,"time":"25:00","kind":"kraft"},{"day":6,"time":"09:00","kind":"yoga"}]}`))
@@ -161,7 +162,7 @@ func TestParseSettings(t *testing.T) {
 	}
 	r := ParseSettings([]byte(`{"plan":[{"day":1,"time":"17:30","kind":"kraft","routine":"abc123","optional":false},{"day":3,"time":"08:00","kind":"ausdauer","routine":"def456","optional":true},{"day":5,"time":"16:00","kind":"kraft"}]}`))
 	want := []PlanDay{{Day: 1, Time: "17:30", Kind: "kraft", Routine: "abc123"}, {Day: 3, Time: "08:00", Kind: "ausdauer", Routine: "def456", Optional: true}, {Day: 5, Time: "16:00", Kind: "kraft"}}
-	if len(r.Plan) != 3 || r.Plan[0] != want[0] || r.Plan[1] != want[1] || r.Plan[2] != want[2] {
+	if !reflect.DeepEqual(r.Plan, want) {
 		t.Fatalf("Routine und Bonus nicht gelesen: %+v", r.Plan)
 	}
 	// Falscher Typ: wie bei jedem kaputten Wert gelten die kompletten Standardwerte (dokumentiertes Verhalten).
@@ -383,7 +384,7 @@ func TestWeekly(t *testing.T) {
 		t.Fatalf("genau ein Rückblick, gesendet: %d", len(f.out))
 	}
 	n := f.out[0].payload["notification"].(map[string]any)
-	if n["title"] != "📊 Starke Woche, KW 48" || n["body"] != "Kraft 1/2 · Ausdauer 85/60\u00a0min · Schulter Ø 1,5. Da geht nächste Woche noch was." {
+	if n["title"] != "📊 Starke Woche, KW 48" || n["body"] != "Kraft 1/2 · Ausdauer 85/60\u00a0min · Schulter Ø 1,5. Da geht nächste Woche noch was. Tippen, um KW 49 zu planen." || !strings.HasSuffix(n["navigate"].(string), "/plan/woche") {
 		t.Fatalf("Rückblick: %v / %v", n["title"], n["body"])
 	}
 
