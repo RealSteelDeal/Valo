@@ -228,7 +228,9 @@ test('saveRoutineChanges: nur ohne Konflikt, speichert mit format 2 und Item-IDs
 	localStorage.clear();
 	server.blocks[0].items[0].sets = 4;
 	const stale = await saveRoutineChanges(fresh, [change], { templates: tpls, exercises: seed.exercises });
-	assert.deepEqual(stale, { ok: false, reason: 'stale', stale: ['S17:rr:a'], rejected: [] });
+	const { current: cur1, ...staleRest } = stale;
+	assert.ok(cur1?.id, 'Serverstand im Ergebnis (Hinweis nach 2× Tausch: schon übernommen?)');
+	assert.deepEqual(staleRest, { ok: false, reason: 'stale', stale: ['S17:rr:a'], rejected: [] });
 });
 
 test('saveRoutineChanges: abgewiesene Änderungen (Alt-ID würde wandern) stehen im Ergebnis', async () => {
@@ -246,7 +248,8 @@ test('saveRoutineChanges: abgewiesene Änderungen (Alt-ID würde wandern) stehen
 	const remove = { key: 'S12:rw:warm', routineId: 'rw', edits: [{ type: 'removeBlock', blockId: 'warm', blockType: 'cardio' }] };
 	const sets = { key: 'S7:rw:a', routineId: 'rw', edits: [{ type: 'sets', blockId: 'kraft', itemId: 'a', from: 3, to: 2 }] };
 	const only = await saveRoutineChanges(routine, [remove], { templates: [], exercises: seed.exercises });
-	assert.deepEqual(only, { ok: false, reason: 'rejected', stale: [], rejected: ['S12:rw:warm'] });
+	const { current: _cur2, ...onlyRest } = only;
+	assert.deepEqual(onlyRest, { ok: false, reason: 'rejected', stale: [], rejected: ['S12:rw:warm'] });
 	assert.equal(calls.filter((c) => c.name === 'templates').length, 0);
 	const mixed = await saveRoutineChanges(routine, [remove, sets], { templates: [], exercises: seed.exercises });
 	assert.equal(mixed.ok, true);

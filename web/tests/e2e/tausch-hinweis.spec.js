@@ -25,7 +25,7 @@ test('2× gleich getauscht: Hinweis an der Übung, „Heute tauschen“ tauscht 
 	await expect(hint(page)).toContainText('Die letzten 2 Male: Unterstützte Klimmzüge statt Latzug');
 	await hint(page).getByRole('button', { name: /^Heute tauschen/ }).click();
 	await expect(hint(page)).toHaveCount(0);
-	expect((await live(page)).swaps).toMatchObject({ 'kraft-lz-1': 'kz' });
+	await expect.poll(() => live(page)).toMatchObject({ swaps: { 'kraft-lz-1': 'kz' }, swapHint: { 'kraft-lz-1': 'today' } });
 	await expect(page.locator('article.it h3', { hasText: 'Unterstützte Klimmzüge' })).toBeVisible();
 	expect(db.templates.find((t) => t.id === 'own_gk').blocks.find((b) => b.id === 'kraft').items[1].exercise).toBe('lz');
 });
@@ -41,7 +41,7 @@ test('„Immer tauschen“ übernimmt in die Routine und tauscht heute; Rückgä
 	await expect(page.locator('[data-undo-toast]')).toContainText('In „Ganzkörper · Kraft“ übernommen');
 	const lzItem = () => db.templates.find((t) => t.id === 'own_gk').blocks.find((b) => b.id === 'kraft').items.find((x) => x.id === 'kraft-lz-1');
 	await expect.poll(() => lzItem().exercise).toBe('kz');
-	expect((await live(page)).swaps).toMatchObject({ 'kraft-lz-1': 'kz' });
+	await expect.poll(async () => (await live(page)).swaps).toMatchObject({ 'kraft-lz-1': 'kz' });
 	await expect(hint(page)).toHaveCount(0);
 	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => lzItem().exercise).toBe('lz');

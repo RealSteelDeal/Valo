@@ -405,7 +405,7 @@ test('Hinweis nach 2× gleichem Tausch an der Übung', async ({ page }, ti) => {
 		{ started: '2026-12-10 16:00:00.000Z', kind: 'kraft', title: ROUTINE, template: 'own_gk', plan_trace: trace, sets: [{ key: 'eg_superman', reps: 12 }] }
 	]) } });
 	await goToStep(page, 'Hyperextension');
-	await page.locator('[data-swaphint]').waitFor({ timeout: 5000 }).catch(() => {});
+	await page.locator('[data-swaphint]').waitFor({ timeout: 5000 });
 	await snap(page, ti, 'tausch-hinweis', 'Hinweis „Die letzten 2 Male: … statt …“ mit Heute tauschen und Immer tauschen', 'Zustand', PAGE, 'Zweimal gleich getauscht › Übung', true);
 });
 

@@ -23,7 +23,7 @@
 	import { activityThumb, exerciseThumb } from '$lib/media';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
+	import { trackingOf, formatSet, targetText, recentKeys, swapReps, defaultTarget } from '$lib/exercises';
 	import { baseOf, targetAt, shiftOf, varies, variesKg, variesReps, planRun, hintForBase } from '$lib/setTargets';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush, pushSupport, deviceEnabled, permission, enablePush } from '$lib/push';
 	import { restTitle, timerMessage, countdownMessage, countdownPushes } from '$lib/notifyText.js';
@@ -76,7 +76,8 @@
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
 	import { RIR_ASK, cardLine, nextSet, lastLabel, lastHint, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
 	import { asksShoulder, coach, exerciseFlag, legacyAccount } from '$lib/coach';
-	import { swapSuggestions } from '$lib/swap.js';
+	import { swapSuggestions, swapTargetOk } from '$lib/swap.js';
+	import NetOnly from '$lib/NetOnly.svelte';
 	import { homeAvailable } from '$lib/gear.js';
 	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, planWithAdded, stripAdded, removeText, repeatSwap, REPEAT_SWAPS } from '$lib/liveEdit.js';
 	import { loadUnit, defaultStepFor, loadRefOf, volumeFactor, dropLabel } from '$lib/loadRef.js';
@@ -693,11 +694,12 @@
 	const repeatTo = $derived.by(() => {
 		const out = {};
 		if (!s || s.ended || !plan?.tplId) return out;
-		const inSession = new Set(items.map((x) => x.key));
+		const opts = { exercises: catalog.exercises, coach: coachV, legacy: legacyAccount(), exclude: items.map((x) => x.key).filter(Boolean), locked: coach.locked(), ...(s.home ? { avail: homeAvail } : {}) };
 		for (const it of items) {
 			if (it.type !== 'sets' || it.added || it.swappedFrom) continue;
 			const to = repeatSwap(pastEntries, { routineId: plan.tplId, itemId: it.id, planKey: it.key });
-			if (to && exByKey[to] && !exByKey[to].archived && !inSession.has(to)) out[it.id] = to;
+			// wie die Tausch-Vorschläge: nie gemieden, „Lieber nicht“, ohne Gerät oder mit Klären-Frage
+			if (to && swapTargetOk(exByKey[it.key], to, opts)) out[it.id] = to;
 		}
 		return out;
 	});
@@ -712,30 +714,49 @@
 		if (s.swapHint?.[it.id]) delete s.swapHint[it.id];
 		persist();
 	}
+	// Hinweis und Tausch in einem persist(): zwei direkt hintereinander verlieren sonst den Tausch
+	function swapToday(it, to) {
+		if (!s.swapHint) s.swapHint = {};
+		s.swapHint[it.id] = 'today';
+		swap(it, to);
+	}
 	async function swapAlways(it, to) {
 		const r = ownRoutine;
 		if (!r || !net.online || alwaysBusy) return;
 		alwaysBusy = true;
 		let res;
+		// Wechselt die Erfassung zwischen Zeit und Wiederholungen, auch der Zielbereich (wie swapEdit in planupdate.js)
+		const time = (k) => trackingOf(exByKey[k]) === 'time';
+		const edit = { type: 'swap', blockId: it.block, itemId: it.id, from: it.key, to, ...(time(it.key) !== time(to) ? { reps: defaultTarget(time(to) ? 'time' : '') } : {}) };
 		try {
 			// Stand am Server zählt (die Änderung prüft ihren Ausgangswert), nicht das `updated` des Katalogs im Gerät
-			res = await saveRoutineChanges({ ...r, updated: '' }, [{ key: `keep:${r.id}`, routineId: r.id, edits: [{ type: 'swap', blockId: it.block, itemId: it.id, from: it.key, to }] }], { templates: catalog.templates, exercises: catalog.exercises });
+			res = await saveRoutineChanges({ ...r, updated: '' }, [{ key: `keep:${r.id}`, routineId: r.id, edits: [edit] }], { templates: catalog.templates, exercises: catalog.exercises });
 		} catch (e) {
 			showToast(actionError(e));
 			return;
 		} finally {
 			alwaysBusy = false;
 		}
-		if (!res.ok) {
+		// Steht die Übung schon in der Routine (Antwort beim ersten Versuch verloren, anderes Gerät), gilt es als erledigt
+		const done = !res.ok && res.reason === 'stale' && (res.current?.blocks || []).some((b) => (b.items || []).some((x) => x.id === it.id && x.exercise === to));
+		if (!res.ok && !done) {
 			showToast(res.reason === 'draft' ? `„${routineLabel(r.name)}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.` : `„${routineLabel(r.name)}“ hat sich inzwischen geändert. Im Plan nachsehen.`);
 			return;
 		}
 		closeSwapHint(it, 'kept');
 		swap(it, to);
-		showToast(`In „${routineLabel(r.name)}“ übernommen`, async () => {
-			if (!setsOf(it).length && s.swaps?.[it.id] === to) swap(it, null);
+		takeTick++;
+		showToast(`In „${routineLabel(r.name)}“ übernommen`, done ? undefined : async () => {
+			// erst die Routine am Server zurück, dann die Einheit: scheitert das ohne Netz, bleibt beides beim Tausch
+			try {
+				await res.undo();
+			} catch (e) {
+				showToast(`Rückgängig ging nicht: ${failReason(e)} Mit Netz noch einmal im Plan ändern.`);
+				return;
+			}
+			takeTick++;
+			if (!s.ended && !setsOf(it).length && s.swaps?.[it.id] === to) swap(it, null);
 			reopenSwapHint(it);
-			await res.undo().catch((e) => showToast(`Rückgängig ging nicht: ${failReason(e)}`));
 		});
 	}
 	const flagOf = (it) => (exByKey[it.key] ? exerciseFlag(exByKey[it.key], coachV) : null);
@@ -2606,10 +2627,10 @@
 										<p><b>Die letzten {REPEAT_SWAPS} Male:</b>{' '}{toName} statt {shortName(it.name)}</p>
 										<button class="shx" aria-label="Hinweis schließen: {toName} statt {shortName(it.name)}" onclick={() => closeSwapHint(it)}><X aria-hidden="true" /></button>
 										<div class="shrow">
-											<button class="secondary" onclick={() => swap(it, to)} aria-label="Heute tauschen: {toName} statt {shortName(it.name)}">Heute tauschen</button>
+											<button class="secondary" onclick={() => swapToday(it, to)} aria-label="Heute tauschen: {toName} statt {shortName(it.name)}">Heute tauschen</button>
 											{#if ownRoutine}<button class="secondary" disabled={!net.online || alwaysBusy} onclick={() => swapAlways(it, to)} aria-label="Immer tauschen: {toName} in die Routine übernehmen">Immer tauschen</button>{/if}
 										</div>
-										{#if ownRoutine && !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz.</p>{/if}
+										{#if ownRoutine}<NetOnly verb="Routinen ändern" />{/if}
 									</div>
 								{:else if line === 'load'}
 									{@const h = hintFor(it)}
@@ -2829,7 +2850,7 @@
 						{/each}
 					</ul>
 					<button class="secondary" disabled={!net.online} aria-haspopup="dialog" onclick={() => (takeOpen = true)}>In die Routine übernehmen …</button>
-					{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{:else}<p class="mute tk-note">Nur heute so? Dann reicht Speichern.</p>{/if}
+					{#if !net.online}<p class="tl-netonly mute" role="status"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{:else}<p class="mute tk-note">Nur heute so? Dann reicht Speichern.</p>{/if}
 				</div>
 			{/if}
 			<div class="tl-acc finacc">
@@ -3318,7 +3339,6 @@
 	.swaphint .shx :global(svg) { width: 18px; height: 18px; }
 	.swaphint .shrow { display: flex; gap: 8px; }
 	.swaphint .shrow button { flex: 1 1 0; min-width: 0; min-height: var(--control-h); white-space: normal; line-height: 1.2; }
-	.swaphint .tl-netonly { margin: 0; }
 	/* Steigerung/Rückstufung in der Hinweiszeile: Titel mit Wert und „i“ (Begründung in der Blase), darunter „Übernehmen“.
 	   Ohne Fläche, damit die Zeile so hoch bleibt wie die Reserve-Frage (N18). */
 	.prog-hint { display: grid; gap: 8px; }
