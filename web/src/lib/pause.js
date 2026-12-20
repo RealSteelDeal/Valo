@@ -26,9 +26,10 @@ const days = (from, to) => Math.round((toDate(to) - toDate(from)) / 86400000) + 
 
 /**
  * Termine im Zeitraum `from`–`to` nach dem Plan (mit Umplanen und Vorplanen): Anzahl je Art, Pflicht-Kraft und
- * geplante Minuten der Ausdauer-Termine, die zum Soll zählen, je Woche (Montag). `minutes(routine)` = Schätzung.
+ * Ausdauer-Minuten der Termine, die zum Soll zählen, je Woche (Montag). `minutes(routine)` = Schätzung; `soll(routine)` =
+ * Ausdauer-Minuten wie im Soll (`sollMinutes`, auch das Aufwärmen in Kraft-Routinen), fehlt es, zählt die Schätzung der Ausdauer-Termine.
  */
-export function slotsIn({ from, to, plan = [], list = [], minutes = () => 0 }) {
+export function slotsIn({ from, to, plan = [], list = [], minutes = () => 0, soll = null }) {
 	const out = { total: 0, kraft: 0, ausdauer: 0, weeks: {}, days: new Set() };
 	for (let k = from; k <= to; k = add(k, 1)) {
 		for (const e of planOn(plan, toDate(k))) {
@@ -41,7 +42,8 @@ export function slotsIn({ from, to, plan = [], list = [], minutes = () => 0 }) {
 			if (isOptional(e)) continue;
 			const w = (out.weeks[mondayOf(k)] ||= { kraft: 0, zone2: 0 });
 			if (kind === 'kraft') w.kraft++;
-			else w.zone2 += Math.max(0, Math.round(Number(r ? minutes(r) : 0) || 0));
+			const z = soll ? (r ? soll(r) : 0) : kind === 'kraft' ? 0 : r ? minutes(r) : 0;
+			w.zone2 += Math.max(0, Math.round(Number(z) || 0));
 		}
 	}
 	return out;

@@ -14,7 +14,7 @@
 	import RangeCalendar from './RangeCalendar.svelte';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { radioGroup } from './radioGroup.js';
-	import { dayKey } from './phase.js';
+	import { dayKey, phaseAt, cachedPhaseLog } from './phase.js';
 	import { pb } from './pb.js';
 	import { parsePbDate } from './legacy.js';
 	import { holidayOn } from './holidays.js';
@@ -25,6 +25,7 @@
 		progress, pausedDays, breakGoal, breakBounds, breakAllowed, addBreak, changeBreakEnd, endBreak, dropBreak,
 		changePauses, revertPauses, weekdayDay, BREAK_MAX_DAYS
 	} from './progressField.js';
+	import { sollMinutes } from './goal.js';
 	import { pauseSuggestions, missedKraft, trainedDays, hasTrained, slotsIn, slotsText, spanText, spanShort, offFor } from './pause.js';
 
 	/**
@@ -55,7 +56,9 @@
 	// beim Öffnen neu: das Sheet kann über Mitternacht offen bleiben, die Seite nicht
 	const now = $derived(open ? new Date() : new Date(0));
 	const today = $derived(dayKey(now));
-	const ctx = $derived({ plan, list, minutes });
+	// Abzüge vom Ausdauer-Soll wie das Soll selbst (`sollMinutes`, aktuelle Phase), nicht die ganze Zeitschätzung
+	const soll = (r) => sollMinutes(r, { phaseKey: phaseAt(cachedPhaseLog(), new Date()), exercises: catalog?.exercises || [] });
+	const ctx = $derived({ plan, list, minutes, soll });
 	const paused = $derived(pausedDays(prog));
 	const entries = $derived(catalog ? knownEntries(data, catalog) : []);
 	const activities = $derived(buildActivities(data, readActivityQueue(), recentActivityUploads(readUploadedActivities(), data?.at)));

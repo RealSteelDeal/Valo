@@ -77,6 +77,16 @@ test('Termine im Zeitraum: Bonus zählt mit, aber nicht zum Soll; Abzüge je Woc
 	assert.equal(spanShort('2026-12-21', '2026-12-27'), '21.12. bis 27.12.');
 });
 
+test('Abzüge vom Ausdauer-Soll wie das Soll (Sammel-Release 20. 12.): mit `soll` zählen die Cardio-Minuten je Pflicht-Termin, auch bei Kraft', () => {
+	const soll = (r) => (r.kind === 'kraft' ? 8 : 25);
+	const s = slotsIn({ from: '2026-12-21', to: '2026-12-27', plan, list, minutes, soll });
+	assert.equal(s.weeks['2026-12-21'].kraft, 2);
+	const mandatory = slotsIn({ from: '2026-12-21', to: '2026-12-27', plan, list, minutes });
+	assert.notDeepEqual(s.weeks, mandatory.weeks);
+	assert.equal(s.weeks['2026-12-21'].zone2 % 1, 0);
+	assert.ok(s.weeks['2026-12-21'].zone2 >= 16, 'Aufwärmen der zwei Kraft-Termine zählt mit');
+});
+
 test('Ausfall-Erkennung: nur echte Ausfälle der letzten 14 Tage, erfüllte Wochen und pausierte Tage nicht', () => {
 	const now = new Date(2026, 11, 20, 12); // So
 	const goal = { kraft: 2, zone2: 150 };

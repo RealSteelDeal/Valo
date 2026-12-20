@@ -40,7 +40,7 @@
 	import { monthLine, monthReview, reviewText, everyWeekIn, einheiten } from '$lib/monthStats';
 	import MonthBars from '$lib/MonthBars.svelte';
 	import { readNotify } from '$lib/notify';
-	import { goalLog, goalOf, adoptPlanGoal } from '$lib/goal';
+	import { goalLog, goalOf, adoptPlanGoal, sollMinutes } from '$lib/goal';
 	import { weekDays, todayPlan, doneParts, entryHref, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, catchUp, lateToday, countsFor, shortName } from '$lib/today';
 	import { backLine, BACK_DAYS } from '$lib/trainerLines.js';
 	import { activitySavedLine } from '$lib/momentLines.js';
@@ -359,7 +359,7 @@
 	function stopPause() {
 		const at = new Date();
 		const span = pz.current;
-		const change = changePauses((p) => endBreak(p, span, at, (f, t) => offFor({ plan, list: shown, minutes: minutesOf }, f, t)));
+		const change = changePauses((p) => endBreak(p, span, at, (f, t) => offFor({ plan, list: shown, minutes: minutesOf, soll: (r) => sollMinutes(r, { phaseKey, exercises: catalog.exercises }) }, f, t)));
 		if (change) moveToast.show('Pause beendet, ab heute gilt dein Plan', () => revertPauses(change));
 	}
 	let adopted = $state(false);
@@ -901,7 +901,7 @@
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
 								<h3>{routineLabel(todayRoutine.name)}</h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min{#if todayBudget && todayBudget < rawMin(r)}{' · '}diese Woche {todayBudget}&nbsp;min{/if}</span>
+								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min{#if todayBudget && todayBudget < estMin(r)}{' · '}diese Woche {todayBudget}&nbsp;min{/if}</span>
 							</div>
 						</div>
 						<p class="flow">{flowText(r)}</p>

@@ -87,6 +87,9 @@ export const lastPlanGoal = (log) => (Array.isArray(log) ? [...log].reverse().fi
  * Kraft-Routine, zone2 = Ausdauer-Minuten dieser Routinen (alle Cardio-Blöcke, seit 7. 12. 2026). Vorlagen im Format 1 werden mit
  * `phaseKey` umgerechnet (Rückfall offline, bevor die eigenen Routinen angelegt sind).
  */
+/** Ausdauer-Minuten einer Routine fürs Soll (wie `goalFromPlan`: Cardio-Minuten, auch das Aufwärmen in Kraft-Routinen). */
+export const sollMinutes = (r, { phaseKey = 'a', exercises = [] } = {}) => (r ? cardioMinutes(isRoutine(r) ? r : fromLegacy(r, phaseKey, exercises)) : 0);
+
 export function goalFromPlan(plan, list, { phaseKey = 'a', exercises = [] } = {}) {
 	let kraft = 0;
 	let zone2 = 0;
@@ -95,7 +98,7 @@ export function goalFromPlan(plan, list, { phaseKey = 'a', exercises = [] } = {}
 		const r = routineFor(e, list);
 		if (!r) continue;
 		if (r.kind === 'kraft') kraft++;
-		zone2 += cardioMinutes(isRoutine(r) ? r : fromLegacy(r, phaseKey, exercises));
+		zone2 += sollMinutes(r, { phaseKey, exercises });
 	}
 	return { kraft, zone2: Math.round(zone2) };
 }
