@@ -954,7 +954,7 @@ test('Verlauf: Info „Warum: … Ziel/geschätzt“ und Tipp-Karte ⓘ / ⋯', 
 	await jb.click();
 	await page.locator('.jb').first().waitFor();
 	await page.locator('.jb').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
-	await shot(page, ti, { id: 'verlauf-ausdauer-ziel-warum', titel: 'Info „Warum: … Ziel/geschätzt“ (Von Anfang bis heute)', art: 'Popup', route: '/verlauf?tab=ausdauer&g=rad', quelle: 'src/routes/verlauf/+page.svelte:762', ausloeser: 'Verlauf › Ausdauer › Von Anfang bis heute › ⓘ' });
+	await shot(page, ti, { id: 'verlauf-ausdauer-ziel-warum-rad', titel: 'Info „Warum: … Ziel/geschätzt“ (Von Anfang bis heute, Rad)', art: 'Popup', route: '/verlauf?tab=ausdauer&g=rad', quelle: 'src/routes/verlauf/+page.svelte:762', ausloeser: 'Verlauf › Ausdauer › Von Anfang bis heute › ⓘ' });
 
 	await gotoVerlauf(page);
 	const tip = page.locator('main article.tipcard').first();

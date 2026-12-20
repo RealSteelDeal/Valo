@@ -606,6 +606,11 @@ test('Trainingsprofil: Löschen-Rückfrage und Übungsauswahl', async ({ page },
 	await S(page, ti, 'trainingsprofil-loeschen', 'Trainingsprofil löschen?', 'Rückfrage', `${TR}#q-data`, TQ, 'Trainingsprofil › Löschen › Trainingsprofil löschen');
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await del.getByRole('button', { name: 'Einschränkungen löschen' }).click();
+	await expect(dialog(page)).toBeVisible();
+	await S(page, ti, 'einschraenkungen-loeschen', 'Alle Einschränkungen löschen?', 'Rückfrage', `${TR}#q-data`, TQ, 'Trainingsprofil › Löschen › Einschränkungen löschen');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 	const pref = page.locator('details#q-pref');
 	await pref.locator(':scope > summary').click();
 	await pref.getByRole('button', { name: /Lieblingsübungen/ }).click();

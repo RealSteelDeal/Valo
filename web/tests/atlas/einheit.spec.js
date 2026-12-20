@@ -339,6 +339,13 @@ test('Menü ⋯ Übung: Aufwärm-/Drop-Satz, Aufwärmsätze, Drop-Satz', async (
 		await warm.click();
 		await page.waitForFunction(() => !document.body.style.overflow);
 		await snap(page, ti, 'aufwaermsaetze', 'Aufwärmsätze auf der Karte', 'Zustand', 'src/lib/WarmupRow.svelte', 'Aufwärm-/Drop-Satz › Aufwärmsätze', true);
+		const w1 = page.locator('button.wset').first();
+		await w1.click();
+		await expect(w1).toHaveAttribute('aria-pressed', 'true');
+		await w1.click();
+		await expect(page.getByRole('dialog', { name: /^Aufwärmsatz 1 ändern/ })).toBeVisible();
+		await snap(page, ti, 'aufwaermsatz-aendern', 'Aufwärmsatz 1 ändern', 'Sheet', PAGE, 'Aufwärmsatz erfassen › erfassten Aufwärmsatz antippen');
+		await closeSheet(page);
 	} else await closeSheet(page);
 	await logSet(page, 'Beinpresse', 60);
 	const m2 = await openMore(page, 'Beinpresse');
