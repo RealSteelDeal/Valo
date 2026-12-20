@@ -23,6 +23,8 @@ const hint = (page) => page.locator('[data-swaphint="kraft-lz-1"]');
 test('2× gleich getauscht: Hinweis an der Übung, „Heute tauschen“ tauscht nur für heute', async ({ page }) => {
 	const db = await start(page);
 	await expect(hint(page)).toContainText('Die letzten 2 Male: Unterstützte Klimmzüge statt Latzug');
+	// direkt unter dem Namen, vor Planzeile und Reglern (Lukas 20. 12. 2026)
+	await expect(page.locator('[data-swaphint="kraft-lz-1"] + p.plan')).toBeVisible();
 	await hint(page).getByRole('button', { name: /^Heute tauschen/ }).click();
 	await expect(hint(page)).toHaveCount(0);
 	await expect.poll(() => live(page)).toMatchObject({ swaps: { 'kraft-lz-1': 'kz' }, swapHint: { 'kraft-lz-1': 'today' } });

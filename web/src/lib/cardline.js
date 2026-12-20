@@ -5,14 +5,12 @@
 export const RIR_ASK = 'Wie viele hättest du noch geschafft?';
 
 /**
- * Genau eine Hinweiszeile je Karte, Vorrang (G): Reserve-Frage direkt nach einem Satz → wiederholter Tausch („Die letzten
- * 2 Male: …“, nur vor dem ersten Satz, Lukas 20. 12. 2026) → Steigerung bzw. Rückstufung →
+ * Genau eine Hinweiszeile je Karte, Vorrang (G): Reserve-Frage direkt nach einem Satz → Steigerung bzw. Rückstufung →
  * Tipp → „Letztes Mal …“. „Meiden“ und „Mit Behandlungsteam klären“ stehen nie hier, sondern als Markierung am Namen,
- * damit die Reserve-Frage sie nie verdrängt. → 'rir' | 'swap' | 'load' | 'tip' | 'last'
+ * damit die Reserve-Frage sie nie verdrängt. → 'rir' | 'load' | 'tip' | 'last'
  */
-export function cardLine({ ask = false, swap = false, hint = null, tip = null } = {}) {
+export function cardLine({ ask = false, hint = null, tip = null } = {}) {
 	if (ask) return 'rir';
-	if (swap) return 'swap';
 	if (hint) return 'load';
 	if (tip) return 'tip';
 	return 'last';

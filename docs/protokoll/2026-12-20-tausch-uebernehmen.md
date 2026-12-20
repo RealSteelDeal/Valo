@@ -15,13 +15,13 @@ Skizzen hell und dunkel bei 390 px in den Projektdateien `routine-uebernehmen-20
 
 - `repeatSwap` in `liveEdit.js` (`REPEAT_SWAPS = 2`, G): die letzten n Einheiten der Routine haben dieselbe Übung jedes Mal gegen dieselbe getauscht (`plan_trace.swaps`).
 - `swapTargetOk` in `swap.js`: das Ziel muss dieselben Filter bestehen wie die Tauschvorschläge (Meiden, Abneigungen, fehlende Geräte, zu Hause, gesperrt, nichts zu klären); sonst kein Hinweis.
-- `cardLine` kennt `swap` (nach der Reserve-Frage, vor Gewicht und Tipp): eine Hinweiszeile je Übung bleibt.
+- Der Hinweis steht direkt unter dem Namen der Übung, über Planzeile und Reglern (Lukas 20. 12. nach den Bildern; erst gebaut als Teil der einen Hinweiszeile `cardLine` unter den Kacheln). Die Hinweiszeile darunter („Letztes Mal …“, Steigern) bleibt dabei stehen.
 - Einheit: Hinweis nur ohne Satz, ohne Aufwärmsatz, nicht weggelassen, nicht schon getauscht; geschlossen bleibt er über `live.s.swapHint` (`off` | `today` | `kept`, in `MAP_KEYS`, geht also auf andere Geräte mit). „Immer tauschen“ nur in eigenen Routinen und mit Netz (`NetOnly`), ändert die Routine über `saveRoutineChanges` (bei anderer Zählweise Wiederholungen bzw. Zeit aus `defaultTarget`), Rückgängig nimmt Routine und Tausch von heute zurück (Tausch nur, solange die Einheit läuft und kein Satz steht). War die Routine am Server schon so, gilt das als erledigt (`planActions` liefert dafür `current`).
 - Abschluss: Karte `data-testid=heute-anders` mit je Änderung einer Zeile, „In die Routine übernehmen …“ (ohne Netz gesperrt mit Hinweis) bzw. „Nur heute so? Dann reicht Speichern.“; das Akkordeon heißt nur noch „Notiz“ bzw. „Notiz und mehr“ bei freien Blöcken.
 
 ## Regelbrüche (vorher genannt)
 
-- Ruhige Einheit (18. 12.): Übungshinweise nur im Menü ⋯. Ausnahme von Lukas gewählt (B2), in CLAUDE.md vermerkt.
+- Ruhige Einheit (18. 12.): Übungshinweise nur im Menü ⋯ und genau eine Hinweiszeile je Karte. Ausnahme von Lukas gewählt (B2, unter dem Namen), in CLAUDE.md vermerkt; solange der Hinweis steht, hat die Karte zwei Hinweise (Tausch oben, „Letztes Mal“ bzw. Steigern unten).
 - Karte im Abschluss steht zwischen Feldern und Akkordeons, also eine Karte mehr im Abschluss; Ebene 1 (höchstens 3 Karten) bleibt laut `ersterblick.spec.js` eingehalten.
 
 ## Folgenprüfung

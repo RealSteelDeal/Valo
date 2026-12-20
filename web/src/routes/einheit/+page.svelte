@@ -687,7 +687,7 @@
 	const hintValue = (h) => (h.type === 'time' ? `${h.seconds}\u00a0s` : h.type === 'reps' ? `${h.reps}\u00a0Wdh` : `${fmtKg(h.kg)}\u00a0kg`);
 	// Übungskarte (Verschlanken N18): genau eine Hinweiszeile, Vorrang in cardLine (Reserve → Steigerung/Rückstufung → Tipp → Letztes Mal)
 	const tipOn = (it) => !!lineTip && lineTip.itemId === it.id && lineTip.exKey === it.key && !s.rest && stillShown(lineTip.tip, tipsV);
-	const lineOf = (it) => cardLine({ ask: askable(it), swap: !!swapHintOf(it), hint: hintFor(it), tip: tipOn(it) });
+	const lineOf = (it) => cardLine({ ask: askable(it), hint: hintFor(it), tip: tipOn(it) });
 	// Hinweis an der Übung (Lukas 20. 12. 2026, Skizze B2): in den letzten 2 Einheiten der Routine jedes Mal gegen dieselbe
 	// Übung getauscht → „Heute tauschen“ bzw. „Immer tauschen“ (in die eigene Routine, nur mit Netz); nur vor dem ersten Satz
 	const ownRoutine = $derived(plan?.tplId ? routines(catalog.templates).find((t) => t.id === plan.tplId && isOwnRoutine(t)) || null : null);
@@ -2491,6 +2491,20 @@
 									<h3 class:sr-only={it === solo}>{#if cardSuffix(it)}<span class="sr-only">{titleOf(cur)}{', '}</span>{cardSuffix(it)}{:else}{cardTitle(it)}{/if}</h3>
 								{/if}
 								{#if it.swappedFrom}<p class="swapped"><ArrowLeftRight aria-hidden="true" /> statt {it.swappedFrom.name}</p>{/if}
+								{#if swapHintOf(it)}
+									{@const to = swapHintOf(it)}
+								{@const toName = shortName(exByKey[to].name)}
+								<!-- Hinweis nach 2× gleichem Tausch (Lukas 20. 12. 2026, Skizze B2; Ausnahme der ruhigen Einheit; direkt unter dem Namen, Lukas 20. 12.) -->
+								<div class="swaphint" data-swaphint={it.id}>
+									<p><b>Die letzten {REPEAT_SWAPS} Male:</b>{' '}{toName} statt {shortName(it.name)}</p>
+									<button class="shx" aria-label="Hinweis schließen: {toName} statt {shortName(it.name)}" onclick={() => closeSwapHint(it)}><X aria-hidden="true" /></button>
+									<div class="shrow">
+										<button class="secondary" onclick={() => swapToday(it, to)} aria-label="Heute tauschen: {toName} statt {shortName(it.name)}">Heute tauschen</button>
+										{#if ownRoutine}<button class="secondary" disabled={!net.online || alwaysBusy} onclick={() => swapAlways(it, to)} aria-label="Immer tauschen: {toName} in die Routine übernehmen">Immer tauschen</button>{/if}
+									</div>
+									{#if ownRoutine}<NetOnly verb="Routinen ändern" />{/if}
+								</div>
+								{/if}
 								{#if isSets}
 									<p class="plan">{planLine(it)}{#if flag}{' '}<!-- Meiden/Klären als Symbol neben der Planzeile (ruhige Karte 18. 12. 2026), voller Text in der Blase (Nie verstecken: die Markierung bleibt sichtbar) --><button class="tl-flag tl-flag--{flag.tone} exflag" aria-expanded={!!flagOpen[it.id]} aria-controls={flagOpen[it.id] ? `flag-${it.id}` : undefined} aria-label={flag.tone === 'avoid' ? flag.text : `Klären – ${flag.text}`} title={flag.title} onclick={() => (flagOpen[it.id] = !flagOpen[it.id])}>{#if flag.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}</button>{/if}</p>
 									<!-- mit nächstem Schritt: tauschen, solange noch kein Satz erfasst ist (UX-Prüfung E24) -->
@@ -2619,19 +2633,6 @@
 									<span class="rirwait" aria-hidden="true"></span>
 								{:else if line === 'rir'}
 									<RirPicker compact reveal title="Satz {rirAsk.index + 1}: {RIR_ASK}" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {it.name}" onpick={(v) => pickRir(it, rirAsk.index, v)} />
-								{:else if line === 'swap'}
-									{@const to = swapHintOf(it)}
-									{@const toName = shortName(exByKey[to].name)}
-									<!-- Hinweis nach 2× gleichem Tausch (Lukas 20. 12. 2026, Skizze B2; Ausnahme der ruhigen Einheit) -->
-									<div class="swaphint" data-swaphint={it.id}>
-										<p><b>Die letzten {REPEAT_SWAPS} Male:</b>{' '}{toName} statt {shortName(it.name)}</p>
-										<button class="shx" aria-label="Hinweis schließen: {toName} statt {shortName(it.name)}" onclick={() => closeSwapHint(it)}><X aria-hidden="true" /></button>
-										<div class="shrow">
-											<button class="secondary" onclick={() => swapToday(it, to)} aria-label="Heute tauschen: {toName} statt {shortName(it.name)}">Heute tauschen</button>
-											{#if ownRoutine}<button class="secondary" disabled={!net.online || alwaysBusy} onclick={() => swapAlways(it, to)} aria-label="Immer tauschen: {toName} in die Routine übernehmen">Immer tauschen</button>{/if}
-										</div>
-										{#if ownRoutine}<NetOnly verb="Routinen ändern" />{/if}
-									</div>
 								{:else if line === 'load'}
 									{@const h = hintFor(it)}
 									{@const taken = hintTaken(it, h)}
@@ -3269,7 +3270,7 @@
 	.it.sc .ttl2 { display: contents; }
 	.it.sc h3 { grid-area: name; }
 	.it.sc .more { grid-area: more; }
-	.it.sc .ttl2 > p { grid-column: 1 / -1; }
+	.it.sc .ttl2 > p, .it.sc .ttl2 > .swaphint { grid-column: 1 / -1; }
 	.it.sc .info { margin-block: -6px; }
 	/* Markierung als Kurzwort mit 44-px-Ziel in der Kopfzeile (wie die Rundknöpfe −6 px, damit die Zeile nicht wächst) */
 	/* Meiden/Klären als Kurzwort am Ende der Planzeile (die Karte wird nicht höher), volles Label in der Blase (Review E8) */
@@ -3332,7 +3333,7 @@
 	.last :global(svg) { width: 16px; height: 16px; flex: none; }
 	.sec { margin: 8px 0 0; font-size: var(--fs-lg); }
 	/* Hinweis nach 2× gleichem Tausch (20. 12. 2026): getönt wie „Erstes Mal“, ✕ schließt (war nur besetzt) */
-	.swaphint { position: relative; display: grid; gap: 8px; padding: 10px 12px 12px; background: var(--primary-soft); color: var(--foreground); border-radius: var(--radius-control); }
+	.swaphint { position: relative; display: grid; gap: 8px; margin: 8px 0 4px; padding: 10px 12px 12px; background: var(--primary-soft); color: var(--foreground); border-radius: var(--radius-control); }
 	.swaphint p { margin: 0; padding-right: 36px; font-size: var(--fs-md); line-height: 1.35; }
 	.swaphint b { font-weight: 600; color: var(--primary-ink); }
 	.swaphint .shx { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted-foreground); }

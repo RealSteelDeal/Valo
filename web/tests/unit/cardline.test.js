@@ -13,8 +13,6 @@ test('Hinweiszeile: Vorrang Reserve-Frage → Steigerung/Rückstufung → Tipp �
 	const tip = { id: 'stagnation' };
 	assert.equal(cardLine({ ask: true, hint, tip }), 'rir');
 	assert.equal(cardLine({ ask: false, hint, tip }), 'load');
-	assert.equal(cardLine({ ask: false, swap: true, hint, tip }), 'swap'); // wiederholter Tausch vor Steigerung (20. 12. 2026)
-	assert.equal(cardLine({ ask: true, swap: true, hint, tip }), 'rir');
 	assert.equal(cardLine({ ask: false, hint: { type: 'down', kg: 20 }, tip }), 'load');
 	assert.equal(cardLine({ ask: false, hint: null, tip }), 'tip');
 	assert.equal(cardLine({ ask: false, hint: null, tip: null }), 'last');
