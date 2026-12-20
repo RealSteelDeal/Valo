@@ -954,7 +954,7 @@ test('Verlauf: Info „Warum: … Ziel/geschätzt“ und Tipp-Karte ⓘ / ⋯', 
 	await jb.click();
 	await page.locator('.jb').first().waitFor();
 	await page.locator('.jb').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
-	await shot(page, ti, { id: 'verlauf-ausdauer-ziel-warum', titel: 'Info „Warum: … Ziel/geschätzt“ (Von Anfang bis heute)', art: 'Popup', route: '/verlauf?tab=ausdauer&g=rad', quelle: 'src/routes/verlauf/+page.svelte:762', ausloeser: 'Verlauf › Ausdauer › Von Anfang bis heute › ⓘ' });
+	await shot(page, ti, { id: 'verlauf-ausdauer-ziel-warum-rad', titel: 'Info „Warum: … Ziel/geschätzt“ (Von Anfang bis heute, Rad)', art: 'Popup', route: '/verlauf?tab=ausdauer&g=rad', quelle: 'src/routes/verlauf/+page.svelte:762', ausloeser: 'Verlauf › Ausdauer › Von Anfang bis heute › ⓘ' });
 
 	await gotoVerlauf(page);
 	const tip = page.locator('main article.tipcard').first();
@@ -1154,4 +1154,84 @@ test('Fotos: „werden verschlüsselt“ und „Nicht mehr lesbar“', async ({ 
 	await dead.click();
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await shot(page, ti, { id: 'fotos-nicht-mehr-lesbar-detail', titel: '„Nicht mehr lesbar“: Detail nur mit Löschen', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:91', ausloeser: 'Fotos › Kachel „Nicht mehr lesbar“' });
+});
+
+// ---------------- Apple Health und Teilen (Stubs wie tests/e2e) ----------------
+
+test('Einheit bearbeiten: „Puls aus Apple Health holen“ (Web-App mit Puls-Import-Schlüssel)', async ({ page }, ti) => {
+	// Web-App mit eingerichtetem Schlüssel für den Kurzbefehl (tests/e2e/hrimport.spec.js)
+	await page.addInitScript(() => localStorage.setItem('tl-hr-key', JSON.stringify({ exists: true, created: '2026-12-01 10:00:00.000Z', last_used: '' })));
+	const db = await setup(page, { preset: full() });
+	db.hrKey = { created: '2026-12-01 10:00:00.000Z', last_used: '' };
+	const id = db.sessions.at(-1).id;
+	await gotoVerlauf(page, '?tab=einheiten');
+	await page.goto(`/einheiten/bearbeiten?id=${id}`);
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	const link = page.getByRole('link', { name: 'Puls aus Apple Health holen' });
+	await expect(link).toBeVisible({ timeout: 5000 });
+	await link.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await shot(page, ti, { id: 'einheit-puls-health-holen', titel: 'Puls aus Apple Health holen (Kurzbefehl)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/lib/HealthHrButton.svelte (bearbeiten:1101)', ausloeser: 'Web-App mit Puls-Import-Schlüssel › Einheit ohne Puls › Bearbeiten' });
+});
+
+test('Nachtragen: „In Apple Health eintragen“ (iPhone-App mit Health)', async ({ page }, ti) => {
+	// iPhone-App mit verbundenem Apple Health (tests/e2e/nachtragen.spec.js)
+	await page.addInitScript(() => {
+		window.Capacitor = { isNativePlatform: () => true };
+		window.__tlHaptic = async () => {};
+		localStorage.setItem('tl-health', 'true');
+		window.__tlHealth = {
+			isAvailable: async () => ({ available: true }),
+			requestAuthorization: async () => ({ ok: true, canWrite: true }),
+			saveWorkout: async () => ({ saved: true }),
+			latestWeight: async () => null
+		};
+	});
+	await setup(page, { preset: full() });
+	await gotoVerlauf(page, '?tab=einheiten');
+	await page.getByRole('link', { name: 'Nachtragen: Einheit' }).click();
+	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
+	await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Gestern' }).click();
+	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
+	await page.getByLabel('Dauer (Minuten)').fill('60');
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	const sw = page.getByRole('switch', { name: /In Apple Health eintragen/ });
+	await expect(sw).toBeChecked();
+	await page.locator('section.healthrow').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await shot(page, ti, { id: 'nachtragen-in-health-eintragen', titel: 'Nachtragen · In Apple Health eintragen', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1144', ausloeser: 'iPhone-App mit Apple Health verbunden › Nachtragen › Weiter' });
+});
+
+test('Fotos: Alle Fotos sichern – Fehler, Bereit, Teil 2 von 2, gesichert', async ({ page }, ti) => {
+	// Teilen mit Dateien wie tests/e2e/share.spec.js (das Teilen-Blatt des Systems kommt nicht ins Bild)
+	await page.addInitScript(() => {
+		navigator.canShare = (d) => !!d?.files?.length;
+		navigator.share = async () => {};
+	});
+	const db = await setup(page, {});
+	const dates = ['2026-06-01', '2026-06-15', '2026-07-01', '2026-07-15', '2026-08-01', '2026-08-15', '2026-09-01', '2026-09-15', '2026-10-01', '2026-10-15', '2026-11-01', '2026-12-01'];
+	await presetPhotos(page, db, dates.map((date) => ({ date })));
+	await page.goto('/koerper/fotos');
+	const tiles = page.locator('ul.grid:not(.pickgrid) .tile:not(.add)');
+	await expect(tiles.first().locator('img')).toBeVisible();
+	const backup = page.locator('section.backup');
+	const Q = 'src/routes/koerper/fotos/+page.svelte';
+	// große Dateien vorübergehend nicht abrufbar: „Erneut versuchen“
+	const broken = (route) => route.fulfill({ status: 503, json: { message: 'Wartung' } });
+	await page.route(/\/api\/files\/[^/]+\/[^/]+\/foto_/, broken);
+	await page.getByRole('button', { name: 'Alle Fotos sichern' }).click();
+	await expect(backup.getByRole('button', { name: 'Erneut versuchen' })).toBeVisible();
+	await backup.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await shot(page, ti, { id: 'fotos-sichern-fehler', titel: 'Alle Fotos sichern · Laden gescheitert (Erneut versuchen)', art: 'Zustand', route: '/koerper/fotos', quelle: `${Q}:646`, ausloeser: 'Fotos › Alle Fotos sichern, Fotos nicht abrufbar' });
+	await page.unroute(/\/api\/files\/[^/]+\/[^/]+\/foto_/, broken);
+	await backup.getByRole('button', { name: 'Erneut versuchen' }).click();
+	await expect(backup.getByRole('button', { name: 'Fotos 1–10 sichern' })).toBeVisible();
+	await expect(backup).toContainText('Teil 1 von 2');
+	await backup.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await shot(page, ti, { id: 'fotos-sichern-bereit', titel: 'Alle Fotos sichern · Bereit – antippen (Teil 1 von 2)', art: 'Zustand', route: '/koerper/fotos', quelle: `${Q}:642`, ausloeser: 'Fotos › Alle Fotos sichern (mehr als 10 Fotos)' });
+	await backup.getByRole('button', { name: 'Fotos 1–10 sichern' }).click();
+	await expect(backup.getByRole('button', { name: 'Fotos 11–12 sichern' })).toBeVisible();
+	await expect(backup).toContainText('Teil 2 von 2');
+	await shot(page, ti, { id: 'fotos-sichern-teil-2', titel: 'Alle Fotos sichern · Teil 2 von 2', art: 'Zustand', route: '/koerper/fotos', quelle: `${Q}:642`, ausloeser: 'Alle Fotos sichern › Fotos 1–10 sichern' });
+	await backup.getByRole('button', { name: 'Fotos 11–12 sichern' }).click();
+	await expect(backup.locator('.ok[role=status]')).toBeVisible();
+	await shot(page, ti, { id: 'fotos-sichern-fertig', titel: 'Alle Fotos sichern · gesichert', art: 'Zustand', route: '/koerper/fotos', quelle: `${Q}:636`, ausloeser: 'Alle Fotos sichern › letzte Gruppe sichern' });
 });

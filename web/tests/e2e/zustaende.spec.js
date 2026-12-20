@@ -112,7 +112,7 @@ test('Leiste „Hochladen“ (L-S20): fehlgeschlagen mit Grund und „Erneut ver
 	await expect(page.getByTestId('tab-waiting')).toHaveText('1');
 	// erneuter Versuch scheitert: „Noch nicht geklappt, HH:MM“
 	await bar.getByRole('button', { name: 'Erneut versuchen' }).click();
-	await expect(bar).toContainText(/Noch nicht geklappt, \d{1,2}:\d\d/);
+	await expect(bar).toContainText(/Noch nicht geklappt, \d\d:\d\d/);
 	fail = false;
 	await bar.getByRole('button', { name: 'Erneut versuchen' }).click();
 	await expect(bar).toHaveCount(0);

@@ -6,7 +6,7 @@ import { bodyLog } from './body.js';
 // Eigenes Kontofeld, weil saveNotify unbekannte Schlüssel in `notify` verwirft (wie remind_lead). Hält nur die
 // Einstellung, nie einen Körperwert und keinen Merker „heute gewogen“ (Einzelfrage G39, Empfehlung B).
 
-/** Vorgabe (G), von der App festgelegt: aus; beim Einschalten Mo · Mi · Fr um 7:00. */
+/** Vorgabe (G), von der App festgelegt: aus; beim Einschalten Mo · Mi · Fr um 07:00. */
 export const WEIGH_DEFAULT = Object.freeze({ on: false, days: [1, 3, 5], time: '07:00' });
 /** Reihenfolge der Chips: Montag zuerst. */
 export const WEIGH_DAYS = [[1, 'Mo'], [2, 'Di'], [3, 'Mi'], [4, 'Do'], [5, 'Fr'], [6, 'Sa'], [0, 'So']];
@@ -34,7 +34,7 @@ export function weighHint(w) {
 	const v = validWeigh(w);
 	if (!v.on) return 'Erinnert an festen Tagen ans Eintragen. Vorgabe: aus.';
 	if (!v.days.length) return 'Keine Tage gewählt: Es kommt keine Erinnerung.';
-	return `${weighDaysText(v.days)} um ${v.time.replace(/^0/, '')}. Die App fragt nur, ob du dich wiegen willst.`;
+	return `${weighDaysText(v.days)} um ${v.time}. Die App fragt nur, ob du dich wiegen willst.`;
 }
 
 /**

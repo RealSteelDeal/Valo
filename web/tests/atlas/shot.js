@@ -22,4 +22,74 @@ export async function shot(page, testInfo, { bereich, id, titel, art, route, que
 	await page.screenshot({ path: file, fullPage: full, animations: 'disabled', caret: 'hide' });
 	const line = { bereich, id, titel, art, route, quelle, ausloeser, full, png: `${bereich}/${id}.png` };
 	appendFileSync(join(ROOT, mode, 'manifest.jsonl'), JSON.stringify(line) + '\n');
+	if (process.env.ATLAS_PARTS) await parts(page, testInfo, { bereich, id, titel });
+}
+
+/**
+ * Bausteine der Ansicht ausschneiden (nur mit ATLAS_PARTS=1 gegen `vite dev`, das `__svelte_meta` setzt):
+ * jedes sichtbare oberste Element einer Komponente aus src/lib, höchstens 3 je Baustein und Ansicht.
+ * Ausgabe build-stats/atlas/<modus>/teile/<Baustein>/<bereich>__<id>__<n>.png, Register teile.jsonl.
+ */
+async function parts(page, testInfo, { bereich, id, titel }) {
+	const found = await page.evaluate(() => {
+		const fileOf = (el) => el?.__svelte_meta?.loc?.file || '';
+		const re = /src\/lib\/(?:components\/ui\/([\w-]+)\/)?([\w-]+)\.svelte$/;
+		const groups = new Map();
+		for (const el of document.querySelectorAll('body *')) {
+			const f = fileOf(el);
+			const m = f.match(re);
+			if (!m) continue;
+			let p = el.parentElement;
+			while (p && !p.__svelte_meta) p = p.parentElement;
+			if (p && fileOf(p) === f) continue;
+			// Mehrere oberste Elemente einer Komponente (Fragment) unter demselben Elternelement = ein Baustein;
+			// kehrt eine Stelle im Quelltext wieder, beginnt die nächste Instanz (Listen gleicher Bausteine)
+			const loc = `${el.__svelte_meta.loc.line}:${el.__svelte_meta.loc.column}`;
+			const byParent = groups.get(el.parentElement) || new Map();
+			groups.set(el.parentElement, byParent);
+			const list = byParent.get(f) || [];
+			byParent.set(f, list);
+			let g = list.at(-1);
+			if (!g || g.locs.has(loc)) list.push((g = { f, m, els: [], locs: new Set() }));
+			g.locs.add(loc);
+			g.els.push(el);
+		}
+		const out = [];
+		for (const byParent of groups.values()) for (const list of byParent.values()) for (const { f, m, els } of list) {
+			const rs = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+			if (!rs.length) continue;
+			const r = { left: Math.min(...rs.map((q) => q.left)), top: Math.min(...rs.map((q) => q.top)), right: Math.max(...rs.map((q) => q.right)), bottom: Math.max(...rs.map((q) => q.bottom)) };
+			const w = r.right - r.left, h = r.bottom - r.top;
+			if (w < 8 || h < 8) continue;
+			const top = Math.max(r.top, 0), bottom = Math.min(r.bottom, innerHeight), left = Math.max(r.left, 0), right = Math.min(r.right, innerWidth);
+			if (bottom - top < 8 || right - left < 8) continue;
+			if (bottom - top < Math.min(h, innerHeight) * 0.6) continue;
+			if (els.every((el) => { const cs = getComputedStyle(el); return cs.visibility === 'hidden' || Number(cs.opacity) === 0; })) continue;
+			const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+			// Trifft die Mitte ein Kind-Baustein neben den eigenen Elementen oder liegt Deko ohne Zeiger (Foto hinter dem Titel) darunter,
+			// genügt das gemeinsame Elternelement, solange es nicht body ist (sonst zählte auch Verdecktes unter einem Sheet)
+			const par = els[0].parentElement;
+			const inParent = par && par !== document.body && par.contains(hit);
+			if (!hit || !(els.some((el) => el === hit || el.contains(hit)) || inParent)) continue;
+			const name = m[1] ? `ui-${m[2] === m[1] ? m[1] : m[2]}` : m[2];
+			const text = els.map((el) => el.innerText || el.getAttribute('aria-label') || '').join(' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+			out.push({ name, file: f.replace(/^.*?src\//, 'src/'), x: left, y: top, w: right - left, h: bottom - top, text });
+		}
+		return out;
+	});
+	const mode = testInfo.project.name;
+	const per = {};
+	for (const p of found) {
+		const n = (per[p.name] = (per[p.name] || 0) + 1);
+		if (n > 3) continue;
+		const pad = 6;
+		const clip = { x: Math.max(0, p.x - pad), y: Math.max(0, p.y - pad) };
+		clip.width = Math.min(390, p.x + p.w + pad) - clip.x;
+		clip.height = Math.min(844, p.y + p.h + pad) - clip.y;
+		const rel = join('teile', p.name, `${bereich}__${id}__${n}.png`);
+		const file = join(ROOT, mode, rel);
+		mkdirSync(dirname(file), { recursive: true });
+		await page.screenshot({ path: file, clip, animations: 'disabled', caret: 'hide' }).catch(() => {});
+		appendFileSync(join(ROOT, mode, 'teile.jsonl'), JSON.stringify({ ...p, bereich, view: id, titel, n, png: rel }) + '\n');
+	}
 }

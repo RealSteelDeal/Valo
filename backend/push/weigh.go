@@ -16,7 +16,7 @@ type Weigh struct {
 	Time string
 }
 
-// WeighDefault: Vorgabe beim Einschalten, (G) von der App festgelegt: Mo · Mi · Fr um 7:00, aus.
+// WeighDefault: Vorgabe beim Einschalten, (G) von der App festgelegt: Mo · Mi · Fr um 07:00, aus.
 var WeighDefault = Weigh{Days: []int{1, 3, 5}, Time: "07:00"}
 
 // ParseWeigh liest users.weigh_remind tolerant: Fehlt ein Wert oder hat er den falschen Typ, gilt die Vorgabe;

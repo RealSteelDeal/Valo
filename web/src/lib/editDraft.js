@@ -50,10 +50,10 @@ export function draftWriter(ref, delay = DRAFT_DELAY) {
 	};
 }
 
-/** „Nicht gespeicherte Änderungen von 9:12“ (heute) bzw. „… vom 12.12., 9:12“. */
+/** „Nicht gespeicherte Änderungen von 09:12“ (heute) bzw. „… vom 12.12., 09:12“. */
 export function draftText(at, now = new Date()) {
 	const d = new Date(at);
-	const hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+	const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 	const today = d.toDateString() === now.toDateString();
 	return today ? `Nicht gespeicherte Änderungen von ${hm}` : `Nicht gespeicherte Änderungen vom ${d.getDate()}.${d.getMonth() + 1}., ${hm}`;
 }

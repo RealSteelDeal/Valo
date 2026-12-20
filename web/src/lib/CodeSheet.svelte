@@ -21,7 +21,8 @@
 	const open = $derived(!!(show || confirm));
 	let copied = $state(false);
 	let copyFail = $state(false);
-	$effect(() => { if (!open) { copied = false; copyFail = false; } });
+	let shareFail = $state(false);
+	$effect(() => { if (!open) { copied = false; copyFail = false; shareFail = false; } });
 
 	const title = $derived(view?.mode === 'confirm' ? view.title : view?.kind === 'reset' ? 'Code zum Zurücksetzen' : 'Einladung');
 	const canShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -39,7 +40,8 @@
 		}
 	}
 	async function share() {
-		try { await navigator.share({ text: shareText(view.kind, view.code, view.expires) }); } catch { /* abgebrochen */ }
+		shareFail = false;
+		try { await navigator.share({ text: shareText(view.kind, view.code, view.expires) }); } catch (e) { if (e?.name !== 'AbortError') shareFail = true; }
 	}
 </script>
 
@@ -60,7 +62,8 @@
 				{#if canShare()}<button class="secondary" onclick={share}><Share aria-hidden="true" />Teilen</button>{/if}
 			</div>
 			{#if copied}<p class="mute" role="status"><OkText text="Kopiert" ok /></p>{/if}
-			{#if copyFail}<p class="mute" role="status" data-copy-fail>{COPY_FAIL[view.kind === 'reset' ? 'reset' : 'invite']}</p>{/if}
+			{#if shareFail}<p class="mute" role="status">Teilen ging nicht. Mit „{view.kind === 'reset' ? 'Code kopieren' : 'Link kopieren'}“ geht es auch.</p>{/if}
+			{#if copyFail}<p class="mute" role="status" data-copy-fail>{COPY_FAIL[!canShare() ? 'plain' : view.kind === 'reset' ? 'reset' : 'invite']}</p>{/if}
 		</div>
 	{:else if view?.mode === 'confirm'}
 		<div class="code-sheet">

@@ -52,7 +52,7 @@ export function weekShare({ plan = [], list = [], goal = null, resolve = () => n
 		const res = r ? resolve(r) : null;
 		days.push({
 			day: dayShort(d),
-			time: /^\d{1,2}:\d{2}$/.test(String(e.time || '')) ? e.time : '',
+			time: /^\d{1,2}:\d{2}$/.test(String(e.time || '')) ? String(e.time).padStart(5, '0') : '',
 			name: r?.name || (e.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft'),
 			bonus: isOptional(e),
 			minutes: r ? Number(minutes(r)) || 0 : 0,

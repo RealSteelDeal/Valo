@@ -382,7 +382,7 @@
 	const takeEdits = $derived(takeRoutine ? openEdits(takeRoutine, traceEdits(takeSrc.trace, takeRoutine.blocks, (k) => catalog.exercises.find((e) => e.key === k)?.name || k), catalog.exercises).edits : []);
 	const offlineText = (at) => {
 		const d = new Date(at);
-		return `Stand vom ${d.getDate()}.${d.getMonth() + 1}., ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+		return `Stand vom ${d.getDate()}.${d.getMonth() + 1}., ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 	};
 
 	async function load() {

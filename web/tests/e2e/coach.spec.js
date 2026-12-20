@@ -64,13 +64,19 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await infoGoal.click();
 
 	await page.getByRole('radio', { name: '6 Monate bis 2 Jahre' }).click();
-	// L-Z03: der Teaser zeigt den gespeicherten Stand, „geändert“ die offene Änderung
-	await expect(page.locator('#q-exp > summary')).toContainText('Noch offen');
+	// Teaser zeigt die aktuelle Antwort, „geändert“ die offene Änderung (Lukas 20. 12. 2026, Revision L-Z03)
+	await expect(page.locator('#q-exp > summary')).toContainText('6 Monate bis 2 Jahre');
+	await expect(page.locator('#q-exp > summary')).not.toContainText('Noch offen');
 	await expect(saveBtn(page)).toHaveText('1 Antwort speichern');
 	await expect(page.locator('#q-exp > summary')).toContainText('geändert');
 	await expect(saveBtn(page)).toBeVisible();
 	await question(page, 'time');
 	await expect(page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung
+	// ungültige Eingabe: Teaser zeigt sie nicht („9× Kraft“), nur „Eingabe prüfen“ (Gegenprüfung 20. 12. 2026)
+	await page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' }).fill('9');
+	await expect(page.locator('#q-time > summary')).toContainText('Eingabe prüfen');
+	await expect(page.locator('#q-time > summary')).not.toContainText('9×');
+	await page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' }).fill('3');
 	await page.getByRole('button', { name: 'Kraft: Tage pro Woche: 1 weniger' }).click();
 	await page.getByRole('radio', { name: '60', exact: true }).click();
 	await expect(page.locator('#q-time > summary')).toContainText('2× Kraft');
@@ -497,8 +503,10 @@ test('Ziele: Chips mit Häkchen, Gewichten aufklappbar, Zielgewicht-Zeile, Tease
 	await expect(goal.getByRole('radio', { name: 'keine Angabe: Kraft' })).toHaveCount(0);
 	await goal.getByRole('radio', { name: 'am wichtigsten: Gewicht' }).click();
 	await expect(page.locator('#q-goal > summary')).toContainText('geändert');
+	await expect(page.locator('#q-goal > summary')).toContainText('Gewicht · Kraft'); // gleich, nicht erst nach dem Speichern
 	await saveBtn(page).click();
-	await expect(page.locator('#q-goal > summary')).toContainText('Gewicht · Kraft'); // L-Z03: nach dem Speichern
+	await expect(page.locator('#q-goal > summary')).toContainText('Gewicht · Kraft');
+	await expect(page.locator('#q-goal > summary')).not.toContainText('geändert');
 	await expect.poll(() => coachPatches(db).at(-1)?.goals).toEqual([{ key: 'kraft', weight: 2 }, { key: 'gewicht', weight: 3 }]);
 	// Abwählen entfernt das Ziel
 	await kraft.click();

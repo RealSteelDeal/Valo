@@ -179,6 +179,8 @@ export function registerError(e) {
 
 /** Kopieren schlägt fehl (z. B. ohne Freigabe der Zwischenablage): nächster Schritt statt Stille (L-Z19). */
 export const COPY_FAIL = {
-	invite: 'Kopieren ging nicht. Bitte den Link teilen oder den Code abschreiben.',
-	reset: 'Kopieren ging nicht. Bitte den Code teilen oder abschreiben.'
+	invite: 'Kopieren ging nicht. Teile den Link oder schreib den Code ab.',
+	reset: 'Kopieren ging nicht. Teile den Code oder schreib ihn ab.',
+	// ohne „Teilen“ (kein navigator.share) nennt die Meldung nur den Weg, den es gibt
+	plain: 'Kopieren ging nicht. Schreib den Code ab.'
 };

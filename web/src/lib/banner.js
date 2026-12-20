@@ -63,7 +63,7 @@ const clock = (sec) => {
 	const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
 	return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`;
 };
-const hhmm = (t) => new Date(t).toLocaleTimeString('de-AT', { hour: 'numeric', minute: '2-digit' });
+const hhmm = (t) => new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
 
 /**
  * Leiste „Einheit läuft“ (L-S05) aus `live.s`: { text, time, mode: 'run' | 'rest' | 'over' | 'ended', kind }.

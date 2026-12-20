@@ -308,8 +308,10 @@ test('L-S20/M-07: laufende Einheit und wartende Einheit – Start höchstens zwe
 	await start(page, 'Beinpresse');
 	// Start und Verlauf einmal mit Netz im selben Dokument laden (ohne Netz fehlte sonst der Code der Seiten)
 	await page.goto('/');
-	await page.locator('nav.tabbar a[href="/verlauf"]').click();
-	await expect(page).toHaveURL(/\/verlauf$/);
+	for (const tab of ['/einstellungen', '/koerper', '/verlauf']) {
+		await page.locator(`nav.tabbar a[href="${tab}"]`).click();
+		await expect(page).toHaveURL(new RegExp(`${tab}$`));
+	}
 	await context.setOffline(true);
 	await page.evaluate(() => {
 		const started = new Date(Date.now() - 86400000).toISOString();
@@ -327,6 +329,17 @@ test('L-S20/M-07: laufende Einheit und wartende Einheit – Start höchstens zwe
 	// andere Tabs: Hochladen, Einheit läuft, Kein Netz (von oben nach unten)
 	await page.locator('nav.tabbar a[href="/verlauf"]').click();
 	await expect.poll(() => page.locator('.tl-bars > .tl-banner').evaluateAll((l) => l.map((x) => x.dataset.testid))).toEqual(['upload-bar', 'live-bar', 'offline-bar']);
+	// E6 (Landkarte 20. 12. 2026): am Seitenende liegt kein Inhalt unter dem Stapel, die Seite hat Platz für ihn
+	for (const tab of ['/einstellungen', '/koerper']) {
+		await page.locator(`nav.tabbar a[href="${tab}"]`).click();
+		await expect(page.locator('.tl-bars > .tl-banner')).toHaveCount(3);
+		await expect.poll(() => page.evaluate(() => {
+			scrollTo(0, document.documentElement.scrollHeight);
+			const top = document.querySelector('.tl-bars').getBoundingClientRect().top;
+			const els = [...document.querySelectorAll('main *')].filter((e) => e.checkVisibility({ visibilityProperty: true }) && getComputedStyle(e).position !== 'fixed');
+			return Math.max(...els.map((e) => e.getBoundingClientRect().bottom)) - top;
+		}), tab).toBeLessThanOrEqual(0);
+	}
 });
 
 test('Übung hinzufügen (Variante B, 18. 12. 2026): gestrichelte Fläche ohne Füllung auf jedem Kraft-Schritt, auch in der Übersicht', async ({ page }) => {

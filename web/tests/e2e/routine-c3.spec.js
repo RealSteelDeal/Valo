@@ -117,7 +117,7 @@ test('Plan teilen: Bild zuerst, Text als zweite Wahl; Routine aus dem Editor-Men
 	await s.getByRole('radio', { name: 'Als Text' }).click();
 	const text = s.locator('[data-plan-text]');
 	await expect(text).toContainText('Mein Wochenplan');
-	await expect(text).toContainText(/Mo \d{1,2}:\d{2} Ganzkörper · Krafttag: .*Beinpresse \d × /);
+	await expect(text).toContainText(/Mo \d\d:\d{2} Ganzkörper · Krafttag: .*Beinpresse \d × /);
 	await expect(text).toContainText('Ruhetage:');
 	await expect(text).not.toContainText(/Meiden|klären|Hinweis/);
 	await page.keyboard.press('Escape');

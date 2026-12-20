@@ -217,7 +217,7 @@ test('L-E21: Zeile unter „Einheit fortsetzen“ und Text zum Ende anderswo', a
 	const at = '2026-12-16 15:03:00.000Z';
 	const now = Date.parse('2026-12-16T15:04:00Z');
 	const r = fromLine({ sid: 'a', device: 'iPhone', at, mine: false }, s, { own: 'iPad', now });
-	assert.match(r.line, /^Zuletzt am iPhone · \d{1,2}:03 · 2 Sätze$/);
+	assert.match(r.line, /^Zuletzt am iPhone · \d\d:03 · 2 Sätze$/);
 	assert.equal(r.more, '');
 	assert.equal(fromLine({ sid: 'a', device: 'iPhone', at, mine: false }, s, { own: 'iPad', now: now + QUIET_MS }).more, 'Am iPhone ist vielleicht mehr eingetragen.');
 	assert.match(fromLine({ sid: 'a', device: 'iPhone', at }, s, { own: 'iPhone', now }).line, /^Zuletzt am anderen iPhone/);
