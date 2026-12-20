@@ -21,6 +21,7 @@
 
 	let online = $state(true);
 	let copied = $state(false);
+	let copyFail = $state(false);
 	let h1 = $state(null);
 	const kind = $derived(errorKind({ status: page.status, message: page.error?.message, online }));
 	const t = $derived(ERROR_TEXTS[kind]);
@@ -41,7 +42,8 @@
 	afterNavigate(() => requestAnimationFrame(() => h1?.focus({ preventScroll: true })));
 
 	async function copy() {
-		try { await navigator.clipboard.writeText(details); copied = true; } catch { copied = false; }
+		copyFail = false;
+		try { await navigator.clipboard.writeText(details); copied = true; } catch { copied = false; copyFail = true; }
 	}
 </script>
 
@@ -66,6 +68,7 @@
 			<Disclosure summary="Technische Details" class="det">
 				<pre>{details}</pre>
 				<button class="secondary" onclick={copy}><Copy aria-hidden="true" />{copied ? 'Kopiert' : 'Kopieren'}</button>
+				{#if copyFail}<p class="mute" role="status">Kopieren ging nicht. Markiere die Details und kopiere sie.</p>{/if}
 			</Disclosure>
 		{/if}
 	</div>

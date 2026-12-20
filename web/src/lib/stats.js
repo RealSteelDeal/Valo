@@ -417,7 +417,9 @@ export function loadAverage(weeks, from = null) {
 }
 
 const pad = (n) => String(n).padStart(2, '0');
-export const fmtDate = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+/** CSV behält zweistellige Tage und Monate („06.12.2026“), die Anzeige nicht („6.12.2026“). */
+const csvDate = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+export const fmtDate = (d) => `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
 const dec = (n) => (n === '' || n == null ? '' : String(n).replace('.', ','));
 const cell = csvCell;
 
@@ -451,10 +453,10 @@ export function toCsv(entries, exercises, activities = []) {
 		.sort((x, y) => x.at - y.at);
 	for (const { e, a, at } of items) {
 		if (a) {
-			rows.push([fmtDate(at), '', '', CSV_OUTSIDE, outsideLabel(a.type), '', '', '', dec(a.duration), '', a.pending ? 'nicht hochgeladen' : '', '', '', '', a.avg_hr > 0 ? a.avg_hr : '', '', '', '', '', '', '', '', a.km ? dec(a.km) : '', intensityOf(a.intensity)?.label || '', '', '', '', '', '', '', '', '']);
+			rows.push([csvDate(at), '', '', CSV_OUTSIDE, outsideLabel(a.type), '', '', '', dec(a.duration), '', a.pending ? 'nicht hochgeladen' : '', '', '', '', a.avg_hr > 0 ? a.avg_hr : '', '', '', '', '', '', '', '', a.km ? dec(a.km) : '', intensityOf(a.intensity)?.label || '', '', '', '', '', '', '', '', '']);
 			continue;
 		}
-		const base = [fmtDate(new Date(e.started)), e.name, e.phase];
+		const base = [csvDate(new Date(e.started)), e.name, e.phase];
 		const tail = [e.shoulder == null ? '' : dec(e.shoulder), e.pending ? 'nicht hochgeladen' : ''];
 		const rpe = e.rpe >= 1 ? e.rpe : '';
 		const hr = [e.hrAvg || '', e.hrMax || ''];

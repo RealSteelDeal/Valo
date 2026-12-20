@@ -67,9 +67,10 @@
 		try {
 			await navigator.clipboard.writeText(newKey);
 			copied = true;
+			msg = '';
 		} catch {
 			document.getElementById('hr-key')?.select();
-			msg = 'Kopieren ging nicht – Schlüssel ist markiert, bitte selbst kopieren.';
+			msg = 'Kopieren ging nicht. Der Schlüssel ist markiert, kopiere ihn selbst.';
 		}
 	}
 	const drop = (row) => run(async () => { await discardImport(row.id); open = open.filter((x) => x.id !== row.id); });

@@ -19,7 +19,7 @@
 			await navigator.clipboard.writeText(code);
 			copied = 'Kopiert';
 		} catch {
-			copied = 'Kopieren ging nicht – bitte abschreiben oder als Datei sichern.';
+			copied = 'Kopieren ging nicht. Schreib den Code ab oder sichere ihn als Datei.';
 		}
 	}
 	function saveFile() {

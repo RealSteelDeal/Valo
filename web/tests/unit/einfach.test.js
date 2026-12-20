@@ -150,11 +150,12 @@ test('Wortliste: „Mitteilungen“, „Wochenplan“, „Datum und Startzeit“
 
 test('Datum: Tag und Monat ohne führende Null und ohne Leerzeichen (B19)', async () => {
 	for (const f of await sourceFiles()) {
-		const src = withoutComments(readFileSync(f, 'utf8'));
-		assert.doesNotMatch(src, /(day|month): '2-digit'/, f);
+		// einzige Ausnahme: das CSV behält zweistellige Werte (`csvDate` in stats.js)
+		const src = withoutComments(readFileSync(f, 'utf8')).split('\n').filter((l) => !/const csvDate = /.test(l)).join('\n');
+		assert.doesNotMatch(src, /(day|month): ['"]2-digit['"]/, f);
 		assert.doesNotMatch(src, /getDate\(\)\}\. \$\{|\$\{d\}\. \$\{m\}\. /, f);
 		// von Hand gebaute Daten mit führender Null („07.12.“): auf zwei Stellen aufgefüllt, dann ein Punkt
-		assert.doesNotMatch(src, /padStart\(2, '0'\)\}\.|\bpad\([^)]*\)\}\./, f);
+		assert.doesNotMatch(src, /padStart\(2, '0'\)\}\.|\bpad\((?:[^()]|\([^)]*\))*\)\}\./, f);
 		// feste Daten in Texten ebenso („4.12.2026“, nicht „4. 12. 2026“)
 		assert.doesNotMatch(src, /\b\d{1,2}\. \d{1,2}\. \d{4}\b/, f);
 	}
@@ -254,4 +255,15 @@ test('Übungskatalog: Zahl und Einheit in Hinweis und Hilfe mit geschütztem Lee
 	const back = seed.exercises.filter((e) => !e.user).flatMap((e) => texts(e).filter((t) => SPACE.test(t)));
 	assert.equal(back.length, 24);
 	assert.equal(seed.exercises.find((e) => e.key === 'gb').hint, 'Ohne Zusatzgewicht 0 kg eintragen');
+});
+
+test('Kopieren gescheitert: überall „Kopieren ging nicht.“ und der nächste Schritt (20. 12. 2026)', async () => {
+	let n = 0;
+	for (const f of await sourceFiles()) {
+		for (const m of readFileSync(f, 'utf8').matchAll(/Kopieren ging nicht[^'`<\n]*/g)) {
+			n++;
+			assert.match(m[0], /^Kopieren ging nicht\. [A-ZÄÖÜ][^–!]*\.$/, f);
+		}
+	}
+	assert.ok(n >= 6, `nur ${n} Meldungen gefunden`);
 });
