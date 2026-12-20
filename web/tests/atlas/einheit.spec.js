@@ -135,13 +135,6 @@ test('Schulter-Vorbereitung: Haken, Hinweis, Menüs, Warnung beim Weglassen', as
 	const chk = page.locator('section.step button.chk').first();
 	await chk.click();
 	await snap(page, ti, 'vorbereitung-haken', 'Schulter-Vorbereitung – erster Haken gesetzt', 'Zustand', PAGE, 'Schulter-Vorbereitung › Haken');
-	const hold = page.locator('section.step button.ring').first();
-	if (await hold.count()) {
-		await hold.click();
-		await page.clock.runFor(3000);
-		await snap(page, ti, 'vorbereitung-halten', 'Halten-Timer einer Dehnung', 'Zustand', 'src/lib/HoldTimer.svelte', 'Schulter-Vorbereitung › s halten starten');
-		await hold.click().catch(() => {});
-	}
 	const itemMore = page.locator('section.step').getByRole('button', { name: /: Mehr$/ }).last();
 	await itemMore.click();
 	const m = page.getByRole('dialog').last();
@@ -152,6 +145,29 @@ test('Schulter-Vorbereitung: Haken, Hinweis, Menüs, Warnung beim Weglassen', as
 	await m.getByRole('button', { name: / heute weglassen$/ }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await snap(page, ti, 'vorbereitung-uebung-weggelassen', 'Übung der Vorbereitung weggelassen (Doch machen)', 'Zustand', PAGE, 'Mehr › Heute weglassen › … heute weglassen', true);
+});
+
+// ── Dehnen (Block `stretch` mit Halte-Timer) ─────────────────────────────────────────────────────────────────
+// Die Vorlagen haben keinen Dehn-Block; Items mit `hold` wie in tests/e2e/dehnen.spec.js
+function withStretch() {
+	const preset = presetRoutines();
+	preset.templates.find((t) => t.id === 'own_gk').blocks.push({ id: 'dehn', type: 'stretch', name: 'Dehnen', optional: true, items: [
+		{ id: 'dehn-hb-0', exercise: 'dh_hb', sets: 1, hold: 30, side: true },
+		{ id: 'dehn-bb-1', exercise: 'dh_bb', sets: 1, hold: 30, side: false }
+	] });
+	return preset;
+}
+
+test('Dehnen: Halte-Timer bereit und laufend', async ({ page }, ti) => {
+	await startKraft(page, { preset: withStretch() });
+	await goToStep(page, 'Dehnen');
+	const ring = page.locator('section.step .hold button.ring').first();
+	await ring.waitFor();
+	await snap(page, ti, 'dehnen-halten-bereit', 'Dehnen – Halte-Timer „30 s“ je Seite', 'Seite', 'src/lib/HoldTimer.svelte', 'Liste (Übersicht) › Dehnen');
+	await ring.click();
+	await page.locator('section.step .hold button.ring.running').waitFor();
+	await page.clock.runFor(16000);
+	await snap(page, ti, 'dehnen-halten', 'Dehnen – Halte-Timer läuft (Seite 1)', 'Zustand', 'src/lib/HoldTimer.svelte', 'Dehnen › 30 s: Seite 1 halten starten');
 });
 
 test('Ausdauer-Einheit: Menü ⋯ des Blocks, Block weggelassen', async ({ page }, ti) => {

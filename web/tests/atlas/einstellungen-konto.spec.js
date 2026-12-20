@@ -262,6 +262,9 @@ test('Einstellungen: verschachtelte Akkordeons', async ({ page }, ti) => {
 	await sum.click();
 	await toView(sum);
 	await S(page, ti, 'einstellungen-puls-kurzbefehl', 'Puls-Import › Kurzbefehl selbst bauen', 'Akkordeon', '/einstellungen#puls', 'src/lib/HrImportSettings.svelte', 'Puls & Verbindungen › Kurzbefehl selbst bauen', true);
+	// Anleitung selbst im ersten Blick (die ganze Seite oben schneidet die Teile nur im Fenster aus)
+	await toView(acc.locator('.guide').first());
+	await S(page, ti, 'einstellungen-puls-kurzbefehl-anleitung', 'Puls-Import › Kurzbefehl selbst bauen – Anleitung', 'Akkordeon', '/einstellungen#puls', 'src/lib/HrShortcutGuide.svelte', 'Puls & Verbindungen › Kurzbefehl selbst bauen');
 	acc = await openAcc(page, 'tipps');
 	sum = acc.locator('details#tipp-arten > summary');
 	await sum.click();
