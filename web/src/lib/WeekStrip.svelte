@@ -11,17 +11,18 @@
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 
-	let { days = [], onpick } = $props();
+	let { days = [], onpick = undefined, label = WEEK_STRIP_LABEL } = $props();
 
 	import { stripState, dayLabel, WEEK_STRIP_LABEL } from './today.js';
 </script>
 
-<ol class="days" aria-label={WEEK_STRIP_LABEL}>
+<ol class={onpick ? 'days' : 'dstatic'} aria-label={label}>
 	{#each days as d, i (d.key)}
 		{@const st = stripState(d)}
 		<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-state={st.state} data-tone={st.tone} data-before={d.before ? '' : undefined} data-early={d.early ? '' : undefined} data-paused={d.paused ? '' : undefined} data-holiday={d.holiday ? '' : undefined}>
-			<button type="button" class="dbtn" class:dayrow={!!d.slot} data-done={d.slot?.done ? (d.early ? 'early' : 'yes') : null} aria-haspopup="dialog" aria-label={dayLabel(d, i)} onclick={() => onpick?.(i)}>
-				<span class="dl">{d.label} {d.date}</span>
+			<svelte:element this={onpick ? 'button' : 'span'} type={onpick ? 'button' : undefined} class={onpick ? 'dbtn' : 'dcell'} class:dayrow={!!d.slot && !!onpick} data-done={d.slot?.done ? (d.early ? 'early' : 'yes') : null} aria-haspopup={onpick ? 'dialog' : undefined} aria-label={onpick ? dayLabel(d, i) : undefined} onclick={onpick ? () => onpick(i) : undefined}>
+				{#if !onpick}<span class="sr">{dayLabel(d, i)}</span>{/if}
+				<span class="dl" aria-hidden={onpick ? undefined : 'true'}>{d.label} {d.date}</span>
 				<span class="dm" aria-hidden="true">
 					{#if st.state === 'done' || st.state === 'early'}<Check strokeWidth={3} />{:else if (st.state === 'planned' || st.state === 'paused') && d.slot}{#if d.slot.kind === 'kraft'}<Dumbbell />{:else}<HeartPulse />{/if}{/if}
 					{#if d.moved}<span class="mv"><ArrowRight /></span>{/if}
@@ -29,16 +30,17 @@
 					{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}
 					{#if d.holiday}<span class="hol"></span>{/if}
 				</span>
-				<span class="dt">{d.slot ? d.slot.entry.time : ''}</span>
-			</button>
+				<span class="dt" aria-hidden={onpick ? undefined : 'true'}>{d.slot ? d.slot.entry.time : ''}</span>
+			</svelte:element>
 		</li>
 	{/each}
 </ol>
 
 <style>
 	/* sieben gleich breite Spalten; die ganze Spalte ist der Knopf, damit jeder Tag auch bei 360 px ≥ 44 px breit ist */
-	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; text-align: center; }
-	.dbtn { width: 100%; min-height: 76px; display: grid; gap: 8px; justify-items: center; align-content: center; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; }
+	/* ohne onpick (nächste Woche im Plan-Tab): nur zum Ansehen, ein Knopf darunter führt ins Ritual; Klasse `dstatic`, Zellen ohne Knopf */
+	.days, .dstatic { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; text-align: center; }
+	.dbtn, .dcell { width: 100%; min-height: 76px; display: grid; gap: 8px; justify-items: center; align-content: center; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; }
 	.dl { font-size: var(--fs-xs); font-weight: 600; color: var(--muted-foreground); white-space: nowrap; }
 	.today .dl { color: var(--foreground); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 	.dm { position: relative; box-sizing: border-box; width: var(--day-size); height: var(--day-size); border-radius: 50%; display: grid; place-items: center; border: 2px solid transparent; background: var(--muted); color: var(--foreground); }
@@ -66,4 +68,5 @@
 	.hol { position: absolute; left: -3px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--destructive); box-shadow: 0 0 0 2px var(--card); }
 	.mv { position: absolute; right: -5px; top: -5px; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; background: var(--muted); color: var(--foreground); }
 	.mv :global(svg) { width: 12px; height: 12px; }
+	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

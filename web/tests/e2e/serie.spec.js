@@ -2,9 +2,10 @@ import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetSessions } from '../helpers/mock-api.js';
 import { mondayIn, addDays } from '../helpers/clock.js';
 
-// Serie pausieren (Erfolge EF-1 = Paket 3 P3-4, docs/konzepte/erfolge.md, Regeln auswertung-p3.md 3.5): Zeile „Serie“
-// in Auswertung → Woche öffnet das Sheet, Pause speichert sofort mit Rückgängig, offline nachgereicht; die Startseite
-// zeigt nur ein Badge ohne eigenes Bedienelement. Kalenderdaten in Wien (tests/helpers/clock.js).
+// Serie pausieren (Erfolge EF-1 = Paket 3 P3-4, docs/konzepte/erfolge.md; seit der Wochenplanung neu 20. 12. 2026 über
+// das Pausen-Sheet mit zwei Vorschlägen und eigenem Zeitraum, docs/konzepte/wochenplan-pause.md): Zeile „Serie“ im Verlauf
+// öffnet das Sheet, Pause speichert sofort mit Rückgängig, offline nachgereicht; die Startseite zeigt nur ein Badge ohne
+// eigenes Bedienelement. Kalenderdaten in Wien (tests/helpers/clock.js).
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -15,7 +16,20 @@ const at = (ymd, h = 15) => `${ymd} ${String(h).padStart(2, '0')}:00:00.000Z`;
 // Zwei Krafteinheiten je Woche (Soll ohne Wochenplan-Verlauf: 2 Krafttage) in den Wochen mit den Montagen `mondays`
 const kraftWeeks = (mondays) => presetSessions(mondays.flatMap((m) => [{ started: at(m), title: 'Kraft' }, { started: at(addDays(m, 2)), title: 'Kraft' }]));
 
-test('Pause anlegen mit Rückgängig, danach pausiert mit Verlängern; Startseiten-Badge ohne eigenes Bedienelement', async ({ page }) => {
+// Eigener Zeitraum im Pausen-Sheet (Wochenplanung neu, 20. 12. 2026): Kalender, erster Tipp Beginn, zweiter Ende
+async function pickRange(page, from, to) {
+	const sheet = page.getByRole('dialog', { name: 'Pause einlegen' });
+	await sheet.getByTestId('pause-custom').click();
+	const cal = page.getByRole('dialog', { name: 'Eigener Zeitraum' }).getByTestId('range-calendar');
+	for (const k of [from, to]) {
+		for (let i = 0; i < 3 && !(await cal.locator(`[data-day="${k}"]`).count()); i++) await cal.getByRole('button', { name: 'Nächster Monat' }).click();
+		await cal.locator(`[data-day="${k}"]`).click();
+	}
+	await page.getByRole('dialog', { name: 'Eigener Zeitraum' }).getByTestId('pause-go').click();
+}
+const spans = (db) => (db.user.progress?.breaks || []).map((b) => [b.from, b.to]);
+
+test('Pause über den eigenen Zeitraum mit Rückgängig, danach verlängern; Startseiten-Badge ohne eigenes Bedienelement', async ({ page }) => {
 	const mon = mondayIn();
 	const db = await mockApi(page, { preset: kraftWeeks([addDays(mon, -14), addDays(mon, -7)]) });
 	await login(page);
@@ -31,48 +45,45 @@ test('Pause anlegen mit Rückgängig, danach pausiert mit Verlängern; Startseit
 	await row.click();
 	const sheet = page.getByRole('dialog', { name: 'Serie pausieren' });
 	await expect(sheet.getByTestId('streak-band')).toHaveAttribute('aria-label', /2 mit Kraft-Soll geschafft/);
-	await expect(sheet).toContainText('Deine Serie von 2 Wochen bleibt stehen, solange die Pause läuft. Schaffst du dein Soll trotzdem, zählt die Woche mit.');
-	await expect(sheet.getByRole('radio', { name: '1 Woche' })).toHaveAttribute('aria-checked', 'true');
-	await expect(sheet.getByRole('button', { name: `Pausieren bis So., ${dm(addDays(mon, 6))}` })).toBeVisible();
-	await expect(sheet.getByRole('textbox')).toHaveCount(0); // kein Grund-Feld
-	await sheet.getByRole('radio', { name: '2 Wochen' }).click();
-	await sheet.getByRole('button', { name: `Pausieren bis So., ${dm(addDays(mon, 13))}` }).click();
-	await expect(sheet).toBeHidden();
-	await expect(page.getByText(`Serie pausiert bis So., ${dm(addDays(mon, 13))}`)).toBeVisible();
-	await expect.poll(() => db.user.progress?.pauses?.map((p) => [p.from, p.to])).toEqual([[mon, addDays(mon, 13)]]);
-	expect(Object.keys(db.user.progress.pauses[0]).sort()).toEqual(['at', 'from', 'to']);
+	await expect(sheet).toContainText('Deine Serie von 2 Wochen bleibt, solange die Pause läuft.');
+	await sheet.getByTestId('streak-pause').click();
+	await expect(sheet).toBeHidden(); // keine gestapelten Sheets
+	await pickRange(page, mon, addDays(mon, 13));
+	await expect.poll(() => spans(db)).toEqual([[mon, addDays(mon, 13)]]);
+	expect(Object.keys(db.user.progress.breaks[0]).sort()).toEqual(['at', 'from', 'off', 'to']);
+	// Spiegel für ältere Stände: volle Wochen in `pauses`
+	expect(db.user.progress.pauses.map((p) => [p.from, p.to])).toEqual([[mon, addDays(mon, 13)]]);
 	await expect(row).toContainText(`pausiert bis So., ${dm(addDays(mon, 13))}`);
 
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(row).toContainText('Pausieren, wenn eine Woche ausfällt');
-	await expect.poll(() => db.user.progress?.pauses).toEqual([]);
+	await expect.poll(() => spans(db)).toEqual([]);
+	expect(db.user.progress.pauses).toEqual([]);
 
-	// erneut, diesmal 1 Woche; danach bietet das Sheet Verlängern bis insgesamt 4 Wochen, Beenden erst bei mehr als einer
+	// erneut, diesmal 1 Woche; danach bietet das Sheet „1 Woche länger“ und „Pause heute beenden“
 	await row.click();
-	await sheet.getByRole('button', { name: `Pausieren bis So., ${dm(addDays(mon, 6))}` }).click();
-	await expect.poll(() => db.user.progress?.pauses?.length).toBe(1);
+	await sheet.getByTestId('streak-pause').click();
+	await pickRange(page, mon, addDays(mon, 6));
+	await expect.poll(() => spans(db)).toEqual([[mon, addDays(mon, 6)]]);
 	await row.click();
-	await expect(sheet.getByTestId('pause-status')).toHaveText(`Pausiert bis So., ${dm(addDays(mon, 6))}`);
-	await expect(sheet.getByRole('radio')).toHaveText(['2 Wochen', '3 Wochen', '4 Wochen']);
-	await expect(sheet.getByRole('button', { name: 'Pause beenden' })).toHaveCount(0);
-	await sheet.getByRole('radio', { name: '4 Wochen' }).click();
-	await sheet.getByRole('button', { name: `Verlängern bis So., ${dm(addDays(mon, 27))}` }).click();
-	await expect.poll(() => db.user.progress?.pauses?.[0]?.to).toBe(addDays(mon, 27));
-	await row.click();
-	await expect(sheet.getByRole('radio')).toHaveCount(0);
-	await expect(sheet).toContainText('Länger als 4 Wochen am Stück geht nicht.');
-	await sheet.getByRole('button', { name: 'Pause beenden' }).click();
-	await expect.poll(() => db.user.progress?.pauses?.[0]?.to).toBe(addDays(mon, 6));
+	await expect(sheet.getByTestId('streak-pause')).toHaveText('Pause ändern');
+	await sheet.getByTestId('streak-pause').click();
+	const ps = page.getByRole('dialog', { name: 'Pause einlegen' });
+	await expect(ps.getByTestId('pause-status')).toHaveText(`Pause bis So., ${dm(addDays(mon, 6))}.`);
+	await expect(ps.getByRole('radio')).toHaveCount(2);
+	await ps.getByTestId('pause-longer').click();
+	await ps.getByTestId('pause-go').click();
+	await expect.poll(() => spans(db)).toEqual([[mon, addDays(mon, 13)]]);
 
 	// Startseite: Zeile mit Pause-Symbol unter den Ringen (seit 18. 12. 2026 statt der Ringmitte); ohne Link oder Knopf darin
 	await page.goto('/');
-	await expect(badge).toHaveText(`Serie: 2\u00a0Wochen · pausiert bis ${dm(addDays(mon, 6))}`);
+	await expect(badge).toHaveText(`Serie: 2\u00a0Wochen · pausiert bis ${dm(addDays(mon, 13))}`);
 	await expect(badge.locator('[data-icon="pause"] svg')).toHaveCount(1);
 	await expect(badge.locator('a, button, [role=button], [tabindex]')).toHaveCount(0);
 	expect(await badge.evaluate((el) => !!el.closest('a, button'))).toBe(false);
 });
 
-test('Pausierte Woche ohne Einheiten bricht die Serie nicht; neue Pause erst eine volle Woche nach der letzten', async ({ page }) => {
+test('Pausierte Woche ohne Einheiten bricht die Serie nicht; ohne Wartezeit gleich wieder pausierbar', async ({ page }) => {
 	const mon = mondayIn();
 	const lastMon = addDays(mon, -7);
 	const db = await mockApi(page, { preset: { ...kraftWeeks([addDays(mon, -21), addDays(mon, -14)]) } });
@@ -82,13 +93,11 @@ test('Pausierte Woche ohne Einheiten bricht die Serie nicht; neue Pause erst ein
 	await page.goto('/verlauf');
 	const row = page.getByTestId('streak-row');
 	await expect(row).toContainText('Serie · 2 Wochen in Folge');
-	await expect(row).toContainText(`Pausieren wieder ab Mo., ${dm(addDays(mon, 7))}`);
+	await expect(row).toContainText('Pausieren, wenn eine Woche ausfällt');
 	await row.click();
 	const sheet = page.getByRole('dialog', { name: 'Serie pausieren' });
-	await expect(sheet.getByTestId('pause-wait')).toHaveText(`Eine neue Pause geht ab Mo., ${dm(addDays(mon, 7))} wieder, eine Woche nach dem Ende der letzten (So., ${dm(addDays(lastMon, 6))}).`);
-	await expect(sheet.getByTestId('pause-wait')).not.toContainText('..');
 	await expect(sheet.getByTestId('streak-band')).toHaveAttribute('aria-label', /1 pausiert/);
-	await expect(sheet.locator('button.primary')).toHaveCount(0);
+	await expect(sheet.getByTestId('streak-pause')).toHaveText('Pause einlegen');
 	await sheet.getByRole('button', { name: 'Schließen' }).click();
 	await expect(sheet).toBeHidden();
 	expect(db.patches.some((p) => 'progress' in p)).toBe(false);
@@ -113,13 +122,14 @@ test('Offline gesetzte Pause wird bei „online“ nachgereicht', async ({ page,
 	await expect(row).toContainText('Serie · 1 Woche in Folge');
 	await context.setOffline(true);
 	await row.click();
-	await page.getByRole('dialog', { name: 'Serie pausieren' }).getByRole('button', { name: `Pausieren bis So., ${dm(addDays(mon, 6))}` }).click();
+	await page.getByRole('dialog', { name: 'Serie pausieren' }).getByTestId('streak-pause').click();
+	await pickRange(page, mon, addDays(mon, 6));
 	await expect(row).toContainText(`pausiert bis So., ${dm(addDays(mon, 6))}`);
 	await page.waitForTimeout(300);
 	// seit EF-2 legt die Auswertung beim ersten Öffnen still `celebrated` an (online, vor der Pause); die Pause selbst fehlt
-	expect(db.user.progress?.pauses ?? []).toEqual([]);
+	expect(db.user.progress?.breaks ?? []).toEqual([]);
 	await context.setOffline(false);
-	await expect.poll(() => db.user.progress?.pauses?.map((p) => p.from)).toEqual([mon]);
+	await expect.poll(() => spans(db).map(([f]) => f)).toEqual([mon]);
 });
 
 test('360 px hell und dunkel: Zeile, Sheet und Badge ohne Überlauf', async ({ page }) => {
@@ -142,8 +152,8 @@ test('360 px hell und dunkel: Zeile, Sheet und Badge ohne Überlauf', async ({ p
 		expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(48);
 		await row.click();
 		const sheet = page.getByRole('dialog', { name: 'Serie pausieren' });
-		await expect(sheet.getByRole('button', { name: 'Pause beenden' })).toBeVisible();
-		for (const r of await sheet.getByRole('radio').all()) expect((await r.boundingBox()).height).toBeGreaterThanOrEqual(44);
+		await expect(sheet.getByTestId('streak-pause')).toHaveText('Pause ändern');
+		expect((await sheet.getByTestId('streak-pause').boundingBox()).height).toBeGreaterThanOrEqual(44);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 		await sheet.getByRole('button', { name: 'Schließen', exact: true }).click();
 		await expect(sheet).toBeHidden();
@@ -160,7 +170,7 @@ test('Lange Serie: Startseite und Auswertung zeigen dieselbe Zahl, auch über 8 
 	await expect(row).toContainText('Serie · 12 Wochen in Folge');
 	await row.click();
 	const sheet = page.getByRole('dialog', { name: 'Serie pausieren' });
-	await expect(sheet).toContainText('Deine Serie von 12 Wochen bleibt stehen');
+	await expect(sheet).toContainText('Deine Serie von 12 Wochen bleibt, solange die Pause läuft.');
 	await expect(sheet.getByTestId('streak-band')).toHaveAttribute('aria-label', /^Letzte 8 Wochen: 7 mit Kraft-Soll geschafft$/);
 });
 

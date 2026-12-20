@@ -41,6 +41,12 @@
 	import { toaster, takeToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import WeekPlan from '$lib/WeekPlan.svelte';
+	import WeekStrip from '$lib/WeekStrip.svelte';
+	import { weekDays } from '$lib/today';
+	import { planWeek, planRemind } from '$lib/planRemind';
+	import { mondayKey } from '$lib/schedule';
+	import { ritualRows, holidayNote } from '$lib/weekRitual';
+	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
 	import InfoButton from '$lib/InfoButton.svelte';
 	import PauseSheet from '$lib/PauseSheet.svelte';
 	import { progress, pausedDays } from '$lib/progressField';
@@ -187,6 +193,17 @@
 	});
 	let whoOpen = $state(false);
 	let pauseOpen = $state(false);
+
+	// Nächste Woche (Wochenplanung neu, Lukas 20. 12. 2026): ab Freitag als zweite Leiste mit „Woche planen“ (Tipp auf
+	// einen Tag öffnet das Ritual), Mo–Do nur der Textknopf „Nächste Woche planen“. Festgelegt = plan_remind.done.
+	let prV = $state(planRemind.get());
+	const today = new Date();
+	const nextMonday = planWeek(today);
+	const nextHref = `/plan/woche?w=${mondayKey(nextMonday)}`;
+	const showNext = today.getDay() === 5 || today.getDay() === 6 || today.getDay() === 0;
+	const nextDays = $derived(showNext ? weekDays({ plan, list, now: nextMonday, paused: pausedDays(progV) }).map((d) => ({ ...d, today: false })) : []);
+	const nextNote = $derived(showNext ? holidayNote(ritualRows({ plan, list, monday: nextMonday, paused: pausedDays(progV) }).rows) : '');
+	const nextDone = $derived(prV.done === mondayKey(nextMonday));
 
 	// ---------- Routinen ----------
 	let menuFor = $state(null);
@@ -493,6 +510,7 @@
 		const unProfile = profileField.on((v) => (profileV = v));
 		const unBody = bodyLog.on((v) => (bodyV = v));
 		const unProg = progress.on((v) => (progV = v));
+		const unPr = planRemind.on((v) => (prV = v));
 		const unOnb = onboarding.on((v) => (onbV = v));
 		return () => {
 			unOnb();
@@ -501,6 +519,7 @@
 			unProfile();
 			unBody();
 			unProg();
+			unPr();
 			removeEventListener('online', on);
 			removeEventListener('offline', off);
 			unGoal();
@@ -535,7 +554,19 @@
 		</p>
 		<!-- Urlaub oder krank (L-S07): nur hier, nicht im Tag-Sheet -->
 		<button type="button" class="tl-textbtn pausebtn" onclick={() => (pauseOpen = true)}><CalendarOff aria-hidden="true" />Pause einlegen</button>
+		{#if !showNext && plan.length}<a class="tl-textbtn pausebtn" href={nextHref} data-plan-next><CalendarCheck aria-hidden="true" />Nächste Woche planen</a>{/if}
 	</section>
+
+	{#if showNext && plan.length}
+		<section aria-labelledby="next-h" data-next-week>
+			<SectionTitle icon={CalendarDays} title="Nächste Woche" id="next-h" />
+			<div class="week card nextweek">
+				<WeekStrip days={nextDays} label="Nächste Woche" />
+			</div>
+			{#if nextNote}<p class="nextnote">{nextNote}</p>{/if}
+			<a class="btn secondary wide nextbtn" href={nextHref}>{#if nextDone}<CalendarCheck aria-hidden="true" />Woche ansehen{:else}Woche planen{/if}</a>
+		</section>
+	{/if}
 
 	{#if setup}
 		<a class="updcard card" href="/willkommen" data-setup>
@@ -759,6 +790,10 @@
 	section { margin-top: var(--section-gap); }
 	.goalnote { margin: 8px 2px 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.pausebtn { gap: 6px; margin-top: 4px; }
+	.nextweek { padding: 2px 4px; overflow: hidden; }
+	.nextnote { margin: 8px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
+	.nextbtn { gap: 6px; margin-top: 10px; }
+	.nextbtn :global(svg) { width: 18px; height: 18px; }
 	.pausebtn :global(svg) { width: 18px; height: 18px; }
 	.goalrow { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
 	:global(.rlist) { gap: 8px; }

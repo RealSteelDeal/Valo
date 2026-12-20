@@ -201,3 +201,38 @@ test('lokale Mitteilungen (iPhone-App): Anhang am Rückblick, eigener Tag, ohne 
 	// endet Di 22., Mi 23. Ausdauer
 	assert.equal(endsOf('2026-12-22')[0].title, '🏃 Morgen geht’s weiter');
 });
+
+test('Wochen-Ritual: Zeilen mit Feiertag und Vorschlag, Wenig Zeit, Feiertage verschieben, nur diese Woche', async () => {
+	const { ritualRows, applyKind, patchWeek, weekTitle, holidayNote, kindOf, ritualLine, shortChoice } = await import('../../src/lib/weekRitual.js');
+	const mon = new Date(2026, 11, 21);
+	const p2 = [plan[0], plan[1], { day: 5, time: '16:00', kind: 'kraft', routine: 'r_gk', optional: false }];
+	assert.equal(weekTitle(mon, 52), 'KW 52 · 21.–27.12.');
+	assert.equal(weekTitle(new Date(2026, 11, 28), 53), 'KW 53 · 28.12.–3.1.');
+	const { rows } = ritualRows({ plan: p2, list, monday: mon, minutes });
+	assert.deepEqual(rows.map((r) => [r.label, r.minutes, r.holiday]), [['Mo 21.12. · 17:00', 60, ''], ['Mi 23.12. · 17:00', 40, ''], ['Fr 25.12. · 16:00', 60, 'Christtag']]);
+	assert.equal(rows[2].suggest.day, 4, 'Vorschlag: Do (Sa ist Stefanitag)');
+	assert.equal(holidayNote(rows), 'Fr.,\u00a025.12. ist ein Feiertag.');
+	assert.equal(shortChoice(rows), 45);
+	const short = applyKind(p2, 'short', { list, monday: mon, minutes, choice: 45 });
+	const sr = ritualRows({ plan: short, list, monday: mon, minutes }).rows;
+	assert.deepEqual(sr.map((r) => [r.minutes, r.cut]), [[45, true], [40, false], [45, true]]);
+	assert.equal(kindOf(sr), 'short');
+	assert.equal(planOn(short, new Date(2026, 11, 28)).length, 1, 'nächste Woche unverändert');
+	assert.equal(kindOf(ritualRows({ plan: applyKind(short, 'normal', { list, monday: mon, minutes }), list, monday: mon, minutes }).rows), 'normal');
+	const hol = applyKind(p2, 'holidays', { list, monday: mon, minutes });
+	assert.deepEqual(ritualRows({ plan: hol, list, monday: mon, minutes }).rows.map((r) => [r.label, r.movedFrom]), [['Mo 21.12. · 17:00', ''], ['Mi 23.12. · 17:00', ''], ['Do 24.12. · 16:00', 'Freitag']]);
+	// von Hand auslassen und zurückholen
+	const skip = patchWeek(p2, p2[0], mon, { skip: true });
+	const sk = ritualRows({ plan: skip, list, monday: mon, minutes });
+	assert.equal(sk.rows.length, 2);
+	assert.deepEqual(sk.skipped.map((x) => x.label), ['Montag · 17:00']);
+	assert.equal(ritualRows({ plan: patchWeek(skip, skip[0], mon, { skip: null }), list, monday: mon, minutes }).rows.length, 3);
+	// Budget bleibt beim Verschieben erhalten
+	const both = patchWeek(patchWeek(p2, p2[0], mon, { budget: 30 }), p2[0], mon, { day: 2 });
+	assert.deepEqual(both.find((e) => e.day === 1).ahead, [{ week: '2026-12-21', day: 2, budget: 30 }]);
+	// Kraft direkt nach Kraft
+	const close = ritualRows({ plan: patchWeek(p2, p2[0], mon, { day: 4 }), list, monday: mon, minutes }).rows;
+	assert.equal(close.find((r) => r.label.startsWith('Fr')).close, 'Donnerstag');
+	assert.equal(ritualLine({ kraft: 2, kraftSoll: 2 }), 'Letzte Woche alles geschafft. Genau so weiter.');
+	assert.equal(ritualLine({ kraft: 2, kraftSoll: 2 }, { show: false }), 'Kurz prüfen, dann steht deine Woche.');
+});

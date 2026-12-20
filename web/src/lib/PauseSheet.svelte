@@ -27,8 +27,11 @@
 	} from './progressField.js';
 	import { pauseSuggestions, missedKraft, slotsIn, slotsText, spanText, spanShort, offFor } from './pause.js';
 
-	/** plan, list: Wochenplan und Routinen; minutes(routine): geschätzte Dauer; goal: Wochenstart → Soll (goalOf). */
-	let { open = false, plan = [], list = [], minutes = () => 0, catalog = null, since: sinceProp = null, goal = null, onclose, ondone } = $props();
+	/**
+	 * plan, list: Wochenplan und Routinen; minutes(routine): geschätzte Dauer; goal: Wochenstart → Soll (goalOf);
+	 * preset { from, to }: gleich „Eigener Zeitraum“ mit diesem Zeitraum (Wochenart „Pause“ im Wochen-Ritual).
+	 */
+	let { open = false, plan = [], list = [], minutes = () => 0, catalog = null, since: sinceProp = null, goal = null, preset = null, onclose, ondone } = $props();
 	// Tage vor der Kontoerstellung zählen nie als ausgefallen
 	const since = $derived(sinceProp || (Number.isFinite(parsePbDate(pb.authStore.record?.created)) ? new Date(parsePbDate(pb.authStore.record?.created)) : null));
 
@@ -41,10 +44,10 @@
 	let to = $state('');
 	$effect(() => {
 		if (!open) return;
-		view = 'main';
+		view = preset ? 'range' : 'main';
 		pick = 0;
-		from = '';
-		to = '';
+		from = preset?.from || '';
+		to = preset?.to || '';
 		data = cachedStatsData();
 		if (typeof navigator === 'undefined' || navigator.onLine) loadStatsData().then((d) => { if (open) data = d; });
 	});
@@ -115,7 +118,7 @@
 	const status = $derived(sug.span ? (sug.span.from <= today ? `Pause bis ${weekdayDay(sug.span.to)}.` : `Pause geplant: ${spanText(sug.span.from, sug.span.to)}.`) : '');
 </script>
 
-<BottomSheet {open} {onclose} title={view === 'range' ? 'Eigener Zeitraum' : 'Pause einlegen'} onback={view === 'range' ? () => (view = 'main') : undefined}>
+<BottomSheet {open} {onclose} title={view === 'range' ? 'Eigener Zeitraum' : 'Pause einlegen'} onback={view === 'range' && !preset ? () => (view = 'main') : undefined}>
 	<div class="psheet" data-testid="pause-sheet" data-view={view}>
 		{#if view === 'main'}
 			<p class="plead">Urlaub, krank oder viel los: Pausierte Termine erinnern nicht und zählen nicht zum Soll. Deine Serie bleibt.</p>

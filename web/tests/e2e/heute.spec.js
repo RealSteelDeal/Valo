@@ -438,7 +438,8 @@ test('Neues Gerät: Hinweis im Hinweisplatz, „Später“ blendet ihn aus', asy
 	await expect(hints).toHaveAttribute('data-first', 'new_device');
 	await expect(hints.locator('[data-device-setup]')).toContainText('Neues Gerät: Mitteilungen und Ton einrichten');
 	await hints.getByRole('button', { name: 'Später' }).click();
-	await expect(page.getByTestId('start-hints')).toHaveCount(0);
+	// Fr–So kann danach „KW … planen“ stehen (Wochenplanung neu): nur der Gerätehinweis ist weg
+	await expect(page.locator('[data-device-setup]')).toHaveCount(0);
 	await page.reload();
 	await expect(page.locator('[data-device-setup]')).toHaveCount(0);
 });

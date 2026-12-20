@@ -75,7 +75,7 @@ for (const [state, preset] of Object.entries(STATES)) {
 			if (p.only && p.only !== state) continue;
 			await page.goto(p.url);
 			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-			if (p.ready) await expect(page.getByRole('heading', { name: p.ready })).toBeVisible();
+			if (p.ready) await expect(page.getByRole('heading', { name: p.ready }).first()).toBeVisible();
 			if (p.next) {
 				// Krafttag mit 7 Übungen: im neuen Konto ohne Vorwerte 28 leere kg-/Wdh-Felder
 				await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });

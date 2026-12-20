@@ -53,6 +53,8 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseSpans, breakGoal, shortDay, weekdayDay, endBreak, changePauses, revertPauses } from '$lib/progressField';
 	import { offFor, missedKraft } from '$lib/pause.js';
+	import { budgetFor as aheadBudget, mondayKey } from '$lib/schedule';
+	import { planRemind, planWeek, planDue } from '$lib/planRemind';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
@@ -211,6 +213,8 @@
 	const last = $derived(entries.at(-1) || null);
 	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today, since, activities, paused: pdays }));
 	const todayEntry = $derived(todayState.next?.entry || null);
+	// „Wenig Zeit“ aus dem Wochen-Ritual (20. 12. 2026): der Termin startet diese Woche gekürzt
+	const todayBudget = $derived(todayEntry ? aheadBudget(todayEntry, mondayKey(today)) : null);
 	const usedBefore = $derived(entries.some((e) => new Date(e.started) < weekStart(today)));
 	// Abends nach dem geplanten Termin (G-W23): Überzeile „geplant 16:00“ und ein Satz, was jetzt noch geht
 	const late = $derived(todayEntry ? lateToday({ entry: todayEntry, entries, plan, list: shown, now: today, since }) : null);
@@ -323,7 +327,17 @@
 		writeSeen({ ...readSeen(), month: review.key });
 		seenMonth = review.key;
 	}
-	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', away.length >= 2 && 'away', newDevice && 'new_device', startPlanCard && 'start_plan', welcomeBack && 'welcome_back', review && 'month_review'].filter(Boolean)));
+	// „KW xx planen“ (Wochenplanung neu, Lukas 20. 12. 2026): Fr–So, bis die nächste Woche im Ritual festgelegt ist
+	// (plan_remind.done); nicht bei ganz pausierter Woche, ohne Termin oder mit ausgeschalteter Erinnerung (planDue)
+	let prV = $state(planRemind.get());
+	const planWeekDue = $derived.by(() => {
+		const n = new Date();
+		if (![5, 6, 0].includes(n.getDay())) return null;
+		const mon = planWeek(n);
+		const due = planDue(prV, plan, mon, pausedDays(prog));
+		return due ? { ...due, key: mondayKey(mon) } : null;
+	});
+	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', away.length >= 2 && 'away', newDevice && 'new_device', startPlanCard && 'start_plan', planWeekDue && 'plan_week', welcomeBack && 'welcome_back', review && 'month_review'].filter(Boolean)));
 	let moreHints = $state(false);
 	const planCount = $derived.by(() => {
 		const k = plan.filter((e) => e && !(typeof e.optional === 'boolean' ? e.optional : e.kind === 'ausdauer') && e.kind === 'kraft').length;
@@ -695,6 +709,7 @@
 		const unBody = bodyLog.on((v, st) => { body = v; bodyLocked = !!st?.locked; });
 		const unMore = bodyMore.on((v, st) => { more = v; moreLocked = !!st?.locked; });
 		const unProg = progress.on((v) => (prog = v));
+		const unPr = planRemind.on((v) => (prV = v));
 		const unOnb = onboarding.on((v) => (onbV = v));
 		const unProf = profileField.on((v) => (sex = readProfile(v).sex));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
@@ -705,7 +720,7 @@
 		// laden“ sonst vor „Anmeldung prüfen“ in der Ladezeile
 		const planLoad = load();
 		queueMicrotask(() => introTrack(INTRO_STEP.plan, planLoad));
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unOnb(); unProf(); offWait(); document.removeEventListener('visibilitychange', wake); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unPr(); unOnb(); unProf(); offWait(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 
@@ -876,7 +891,7 @@
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
 								<h3>{routineLabel(todayRoutine.name)}</h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min</span>
+								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min{#if todayBudget && todayBudget < estMin(r)}{' · '}diese Woche {todayBudget}&nbsp;min{/if}</span>
 							</div>
 						</div>
 						<p class="flow">{flowText(r)}</p>
@@ -887,7 +902,7 @@
 							{#if !runningToday}<p class="livenote" role="note">{LIVE_BLOCKED}.</p>{/if}
 						{:else}
 							<div class="startrow">
-								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {routineLabel(todayRoutine.name)}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine)}><Play class="size-5" />Starten</Button>
+								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {routineLabel(todayRoutine.name)}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine, todayBudget && todayBudget < estMin(r) ? todayBudget : null)}><Play class="size-5" />Starten</Button>
 								<Button variant="outline" class="short h-12" aria-label="Kürzer: {routineLabel(todayRoutine.name)} gekürzt starten" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 							</div>
 						{/if}
@@ -961,6 +976,11 @@
 					<span class="ctx"><b>Länger nicht da?</b><small>{away.length}× Kraft ausgefallen. Als Pause zählt das nicht gegen dein Soll.</small></span>
 					<span class="cgo">Pausieren</span><ChevronRight class="cchev" aria-hidden="true" />
 				</a>
+			{:else if k === 'plan_week'}
+				<a class="hintrow card" href="/plan/woche?w={planWeekDue.key}" data-hint="plan_week">
+					<span class="ctx"><b>KW {planWeekDue.kw} planen</b><small>{planWeekDue.text}. Kurz prüfen, dann steht die Woche.</small></span>
+					<span class="cgo">Planen</span><ChevronRight class="cchev" aria-hidden="true" />
+				</a>
 			{:else if k === 'start_plan'}
 				<div class="hintrow card col" data-hint="start_plan">
 					<span class="ctx"><b>Dein Startplan steht</b><small>{planCount ? `${planCount}. ` : ''}In 2 Minuten an dich anpassen.</small></span>
@@ -1001,14 +1021,15 @@
 				{#if fresh}
 					<!-- steht der Plan schon als Satz im Kopf, nicht noch einmal (Ebene 1, Regel 8) -->
 					{#if pline && !sub && !restDay}<p class="wline" data-testid="week-line">{pline}</p>{/if}
-				{:else if rings}
+				{:else if rings || wstatus.length}
+					<!-- ganz pausierte Woche (Soll 0, Wochenplanung neu 20. 12. 2026): ohne Ringe, aber mit Serie und Pause -->
 					<!-- Ringe (Variante C): außen Kraft, innen Ausdauer; daneben Werte und Stand mit Serie als Zeilen (18. 12. 2026) -->
 					<div class="wrings">
 						<!-- leerer grauer Ring erst, wenn er etwas zeigt: ein Wert dieser Woche; Serie und Pause stehen seit 18. 12. 2026
 						     als Zeile daneben, nicht mehr in der Ringmitte (vorher S29), deshalb `show={false}` -->
-						{#if rings.kraft || rings.ausdauer}<WeekRings {rings} show={false} />{/if}
+						{#if rings?.kraft || rings?.ausdauer}<WeekRings {rings} show={false} />{/if}
 						<div class="wlegend">
-							<p class="wline" data-testid="week-line">{#each wline as part, i (i)}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : 'kraft'}><span class="num">{part}</span>{#if part.startsWith('Ausdauer') && week?.extra > 0}<InfoButton small kind="info" title="zügig zählt doppelt" controls="brisk-bubble" bind:open={briskOpen} />{/if}</span>{#if i < wline.length - 1}<span class="sr-only">{' · '}</span>{/if}{/each}</p>
+							{#if wline.length}<p class="wline" data-testid="week-line">{#each wline as part, i (i)}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : 'kraft'}><span class="num">{part}</span>{#if part.startsWith('Ausdauer') && week?.extra > 0}<InfoButton small kind="info" title="zügig zählt doppelt" controls="brisk-bubble" bind:open={briskOpen} />{/if}</span>{#if i < wline.length - 1}<span class="sr-only">{' · '}</span>{/if}{/each}</p>{/if}
 							{#if briskOpen && week?.extra > 0}<div class="tl-bubble" id="brisk-bubble"><b class="tl-bubble-title">Was zählt doppelt?</b>Zügige Ausdauer-Minuten zählen fürs Soll doppelt. Welche das waren, steht im Verlauf.</div>{/if}
 							{#if wstatus.length}
 								<ul class="wstat" data-testid="week-status">
