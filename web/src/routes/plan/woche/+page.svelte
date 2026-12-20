@@ -109,7 +109,7 @@
 		const r = moveView;
 		draft = patchWeek(draft, r.slot.entry, monday, { day: picked.day }, now);
 		moveFor = null;
-		toast.show(`${routineLabel(r.name) || (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} auf ${picked.long} verschoben`);
+		toast.show(`${routineLabel(r.name, { kind: false }) || (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} auf ${picked.long} verschoben`);
 	}
 	function doSkip() {
 		const r = moveView;
@@ -192,7 +192,8 @@
 <main class="page ritual" data-unsaved={dirty ? '' : undefined} style:padding-bottom="{barIn + 68}px" data-week={mondayKey(monday)}>
 	<PhotoBackdrop kind={photoKind} height="300px" class="ritphoto" />
 	<div class="over">
-		<PageHeader title="Deine neue Woche" eyebrow={weekTitle(monday, kw)} back="/plan" backText="Plan" sub={line} />
+		<PageHeader title="Deine neue Woche" back="/plan" backLabel="Zurück zum Plan" sub={weekTitle(monday, kw)} />
+		<p class="line" data-testid="ritual-line">{line}</p>
 
 		<Segment options={WEEK_KINDS} value={kind} label="Art der Woche" size="sm" onchange={setKind} class="kinds" />
 		{#if kind === 'short'}
@@ -217,7 +218,7 @@
 						<KindIcon kind={r.kind} />
 						<span class="tx">
 							<b>{r.label}</b>
-							<small>{[routineLabel(r.name), r.bonus ? 'Bonus' : r.kind === 'kraft' ? 'Kraft' : 'Ausdauer', r.minutes ? `${r.cut ? 'höchstens' : 'ca.'} ${r.minutes}\u00a0min` : ''].filter(Boolean).join(' · ')}</small>
+							<small>{[routineLabel(r.name, { kind: false }), r.bonus ? 'Bonus' : r.kind === 'kraft' ? 'Kraft' : 'Ausdauer', r.minutes ? `${r.cut ? 'höchstens' : 'ca.'} ${r.minutes}\u00a0min` : ''].filter(Boolean).join(' · ')}</small>
 							{#if r.paused}<small class="flag">Pausiert</small>
 							{:else if r.holiday}<small class="flag warn">Feiertag{#if r.suggest}{' · '}Vorschlag: {r.suggest.short}., {r.suggest.date.getDate()}.{r.suggest.date.getMonth() + 1}.{/if}</small>
 							{:else if r.movedFrom}<small class="flag">Nur diese Woche, sonst {r.movedFrom}</small>{/if}
@@ -232,7 +233,7 @@
 					<KindIcon kind={s.kind} />
 					<span class="tx">
 						<b>{s.label}</b>
-						<small>{routineLabel(s.routine?.name) || (s.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} · in KW {kw} ausgelassen</small>
+						<small>{routineLabel(s.routine?.name, { kind: false }) || (s.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} · in KW {kw} ausgelassen</small>
 					</span>
 					<button type="button" class="tl-textbtn" onclick={() => unskip(s.entry)}>Doch machen</button>
 				</li>
@@ -252,14 +253,14 @@
 
 <UndoToast toast={toast.current} bottom={barIn + 52} onundo={() => toast.undo()} />
 
-<BottomSheet open={!!moveFor} onclose={() => (moveFor = null)} title={moveView ? `${routineLabel(moveView.name) || (moveView.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} verschieben` : ''}>
+<BottomSheet open={!!moveFor} onclose={() => (moveFor = null)} title="Termin verschieben">
 	{#if moveView}
-		<p class="lead">Nur in KW {kw}, danach wieder wie immer.</p>
+		<p class="lead"><b>{routineLabel(moveView.name, { kind: false }) || (moveView.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, {moveView.label}</b><br />Nur in KW {kw}, danach wieder wie immer.</p>
 		<div class="grid" role="radiogroup" aria-label="Neuer Tag" use:radioGroup>
 			{#each choices as c (c.key)}
 				<button type="button" role="radio" class="day" aria-checked={target === c.key} disabled={!free(c)} data-pick={c.pick ? '' : undefined} onclick={() => (target = c.key)}>
 					<b>{c.short} {c.date.getDate()}.</b>
-					<small>{c.paused ? 'pausiert' : c.holiday ? 'Feiertag' : c.ok ? (c.pick ? 'Vorschlag' : 'frei') : c.why}</small>
+					<small>{c.paused ? 'pausiert' : !c.ok ? c.why : c.holiday ? 'Feiertag' : c.pick ? 'Vorschlag' : 'frei'}</small>
 				</button>
 			{/each}
 		</div>
@@ -275,9 +276,11 @@
 
 <style>
 	.ritual { position: relative; }
-	.over { position: relative; z-index: 1; padding-top: 110px; }
+	.over { position: relative; z-index: 1; padding-top: 150px; }
 	:global(.ritphoto) { height: 300px; }
 	:global(.ritual .kinds) { margin: 4px 0 0; }
+	.line { margin: 6px 0 14px; font-size: var(--fs-lg); line-height: 1.4; }
+	.lead b { color: var(--foreground); font-weight: 600; }
 	.short { display: grid; gap: 6px; margin-top: 12px; }
 	.shortl { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.hint, .empty { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); }
