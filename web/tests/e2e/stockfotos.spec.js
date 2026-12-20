@@ -42,8 +42,8 @@ test('Plan: festes Foto je Routinen-Art statt Symbol', async ({ page }) => {
 	await expect(kraft).toHaveAttribute('src', /\/fotos\/routine_kraft_m\.webp/);
 	await expect(ausdauer).toHaveAttribute('src', /\/fotos\/routine_ausdauer_m\.webp/);
 	await expect(kraft).toHaveAttribute('alt', '');
-	// Das Foto ersetzt das Art-Icon, die erste Zeile darunter nennt die Art
-	await expect(page.locator('.rcard', { hasText: 'Ganzkörper' }).first().locator('.rmeta small').first()).toHaveText('Kraft');
+	// Das Foto ersetzt das Art-Icon; die Art steht im Namen „Ganzkörper · Kraft“, darunter keine eigene Zeile dafür
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper' }).first().locator('.rmeta small').first()).toHaveText(/^ca\. \d+\u00a0min$/);
 });
 
 test('Verlauf ohne Einheit: Foto statt Symbol; Bildnachweise nennen die Fotos', async ({ page }) => {

@@ -18,12 +18,12 @@ for (const width of [390, 360]) for (const mode of ['dark', 'light']) {
 		expect(box.width).toBeGreaterThanOrEqual(44);
 		expect(box.height).toBeGreaterThanOrEqual(44);
 		const lines = card.locator('.rmeta small');
-		await expect(lines).toHaveText(['Kraft', /^ca\. \d+\u00a0min$/, /^\d+ Blöcke?$/, 'Mo, Fr']);
-		// jede Zeile einzeilig, nichts abgeschnitten
+		// „Kraft“ steht schon im Namen: keine eigene Zeile; Wochentage ausgeschrieben; je Zeile ein Icon
+		await expect(lines).toHaveText([/^ca\. \d+\u00a0min$/, /^\d+ Blöcke?$/, 'Montag, Freitag']);
 		for (const el of await lines.all()) {
-			const { h, lh, cut } = await el.evaluate((e) => ({ h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight), cut: e.scrollWidth > e.clientWidth }));
+			await expect(el.locator('svg')).toHaveCount(1);
+			const { h, lh } = await el.evaluate((e) => ({ h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight) }));
 			expect(h).toBeLessThan(lh * 1.5);
-			expect(cut).toBe(false);
 		}
 		if (width === 390) await oneLine(page, ['Ganzkörper · Kraft', 'Mittwoch · Ausdauer']);
 	});
@@ -39,6 +39,9 @@ for (const width of [390, 360]) for (const mode of ['dark', 'light']) {
 		await login(page);
 		await page.goto('/plan');
 		await oneLine(page, ['Ganzkörper · Kraft', 'Ausdauer', 'Ganzkörper · Beine', 'Ganzkörper · Rücken']);
+		// Art nur, wo der Name sie nicht nennt: „Ausdauer“ nicht doppelt, „Ganzkörper · Beine“ mit „Kraft“
+		await expect(page.locator('#routinen .rcard', { hasText: 'Ausdauer' }).locator('.rmeta small').first()).not.toHaveText('Ausdauer');
+		await expect(page.locator('#routinen .rcard', { hasText: 'Ganzkörper · Beine' }).locator('.rmeta small').first()).toHaveText('Kraft');
 	});
 }
 

@@ -52,6 +52,8 @@
 	import { unlockAudio } from '$lib/sound';
 	import Play from '@lucide/svelte/icons/play';
 	import Timer from '@lucide/svelte/icons/timer';
+	import Layers from '@lucide/svelte/icons/layers';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import KindIcon from '$lib/KindIcon.svelte';
@@ -100,11 +102,18 @@
 	const since = $derived(goalSince(gLog, new Date()));
 	const sinceText = $derived(since && since.getFullYear() >= new Date().getFullYear() - 1 ? `Gilt ab Mo ${since.getDate()}.${since.getMonth() + 1}., frühere Wochen bleiben.` : 'Änderungen gelten ab dieser Woche, frühere Wochen bleiben.');
 	$effect(() => loadSiblings(list.map((r) => routinePhoto(r.kind, sex))));
-	// Jede Angabe in einer eigenen Zeile (Lukas 20. 12. 2026): Art, Dauer, Blöcke, Tage; nichts bricht mitten drin um
+	// Jede Angabe in einer eigenen Zeile mit Icon (Lukas 20. 12. 2026): Art nur, wenn der Name sie nicht schon nennt
+	// („Ausdauer“, „Ganzkörper · Kraft“), Dauer, Blöcke, Wochentage ausgeschrieben
 	const meta = (r) => {
 		const st = routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises);
-		const days = routineDays(plan, r, list);
-		return [r.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${st.minutes}\u00a0min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean);
+		const kind = r.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft';
+		const days = routineDays(plan, r, list, dayName);
+		return [
+			!routineLabel(r.name).split(/[\s·]+/).includes(kind) && { icon: r.kind === 'ausdauer' ? HeartPulse : Dumbbell, text: kind },
+			{ icon: Timer, text: `ca. ${st.minutes}\u00a0min` },
+			{ icon: Layers, text: `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}` },
+			days && { icon: CalendarDays, text: days }
+		].filter(Boolean);
 	};
 	const offlineMsg = 'Geht nur mit Netz.';
 	let shareOpen = $state(false);
@@ -686,7 +695,7 @@
 {/snippet}
 
 {#snippet metaLines(r)}
-	<span class="rmeta">{#each meta(r) as line, i (i)}<small>{line}</small>{/each}</span>
+	<span class="rmeta">{#each meta(r) as m, i (i)}<small><m.icon aria-hidden="true" />{m.text}</small>{/each}</span>
 {/snippet}
 
 {#snippet goBtn(r)}
@@ -781,7 +790,9 @@
 	.rtx small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.rmeta { display: grid; }
 	.rtx > .draft { justify-self: start; margin: 2px 0 0; }
-	.rmeta small { line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	/* Icon in der ersten Zeile; mehrere Wochentage brechen nur nach dem Komma um */
+	.rmeta small { display: flex; align-items: flex-start; gap: 6px; line-height: 1.35; }
+	.rmeta small :global(svg) { width: 14px; height: 14px; flex: none; margin-top: calc((1.35em - 14px) / 2); color: var(--icon); }
 	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 600; }
 	/* Starten: nur ▷ in --primary-ink, 44 × 44, nie gefüllt */
 	.go { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; color: var(--primary-ink); }

@@ -4,7 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 20. 12. 2026
 
-- **Routinenliste im Plan aufgeräumt (Lukas):** Starten ist jetzt nur das ▷ ohne Wort, damit der Name Platz hat und nicht mehr umbricht. Unter dem Namen steht jede Angabe in einer eigenen Zeile (Art, Dauer, Blöcke, Tage) statt mitten im Wort getrennt. Die Routinen heißen einheitlich „Bereich · Schwerpunkt“ ohne Wochentag: „Ganzkörper · Kraft“, „Ausdauer“, „Ganzkörper · Beine“, „Ganzkörper · Rücken“; die Standardvorlagen und alte Vorgabenamen („Mittwoch · Ausdauer“, „Ganzkörper A · Knie“, „Ganzkörper B · Hüfte“) werden einmal umbenannt, selbst gewählte Namen bleiben.
+- **Routinenliste im Plan aufgeräumt (Lukas):** Starten ist jetzt nur das ▷ ohne Wort, damit der Name Platz hat und nicht mehr umbricht. Unter dem Namen steht jede Angabe in einer eigenen Zeile mit Icon (Dauer, Blöcke, Wochentage ausgeschrieben); die Art steht nur da, wenn der Name sie nicht schon nennt („Ausdauer“ also nicht zweimal). Die Routinen heißen einheitlich „Bereich · Schwerpunkt“ ohne Wochentag: „Ganzkörper · Kraft“, „Ausdauer“, „Ganzkörper · Beine“, „Ganzkörper · Rücken“; die Standardvorlagen und alte Vorgabenamen („Mittwoch · Ausdauer“, „Ganzkörper A · Knie“, „Ganzkörper B · Hüfte“) werden einmal umbenannt, selbst gewählte Namen bleiben.
 
 ## 19. 12. 2026
 
