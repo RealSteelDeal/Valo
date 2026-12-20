@@ -439,7 +439,9 @@ func TestRoutinesDataMigration(t *testing.T) {
 	}
 
 	fresh := must(testApp.FindRecordById("users", u.Id))
-	if got := fresh.GetString("goal_log"); got != `[{"from":"2000-01-03","kraft":2,"zone2":56},{"from":"2020-01-06","kraft":2,"zone2":40}]` {
+	// zone2 60 = 2 × cardio_min der Phase a; seit 1798819901_cardio_five.js 30 statt 28 (der Test spielt die Migration mit
+	// den heutigen Vorlagen nach, live lief sie vorher mit 28)
+	if got := fresh.GetString("goal_log"); got != `[{"from":"2000-01-03","kraft":2,"zone2":60},{"from":"2020-01-06","kraft":2,"zone2":40}]` {
 		t.Fatalf("goal_log: %s", got)
 	}
 	set := userSettings(fresh)
@@ -449,7 +451,8 @@ func TestRoutinesDataMigration(t *testing.T) {
 	if s := userSettings(must(testApp.FindRecordById("users", plain.Id))); len(s.Plan) != 3 || s.Plan[2].Routine != own(plain.Id)["gk.u."+plain.Id].Id {
 		t.Fatalf("Standardplan mit Routine: %+v", s.Plan)
 	}
-	if title := must(testApp.FindRecordById("sessions", sess.Id)).GetString("title"); title != "Ganzkörper · Krafttag" {
+	// Titel = Name der Vorlage; seit 1798819801_routine_names.js heißt sie „Ganzkörper · Kraft“ (vorher „· Krafttag“)
+	if title := must(testApp.FindRecordById("sessions", sess.Id)).GetString("title"); title != gk.GetString("name") {
 		t.Fatalf("Titel: %q", title)
 	}
 

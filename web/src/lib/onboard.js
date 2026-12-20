@@ -83,8 +83,8 @@ export function standardWeek(plan, list, created) {
 }
 
 /**
- * Standardplan als ausdrückliche Wahl im Onboarding (Konzept 4.4, nur online): Kopien von „Ganzkörper · Krafttag“ und
- * „Mittwoch · Ausdauer“, Wochenplan Mo/Mi/Fr damit verknüpft (`standardWeek`; ein leerer Plan, z. B. nach „Später“,
+ * Standardplan als ausdrückliche Wahl im Onboarding (Konzept 4.4, nur online): Kopien von „Ganzkörper · Kraft“ und
+ * „Ausdauer“ (bis 20. 12. 2026 „Ganzkörper · Krafttag“ und „Mittwoch · Ausdauer“), Wochenplan Mo/Mi/Fr damit verknüpft (`standardWeek`; ein leerer Plan, z. B. nach „Später“,
  * bekommt den Standard), Soll aus diesem Plan ab dieser Woche (`refreshGoal`; nur ohne jeden Eintrag wie bei
  * Bestandskonten ab 2000-01-03). Scheitert das Anlegen oder das Speichern des Wochenplans, werden schon angelegte Kopien archiviert und der Fehler geht
  * weiter. Liefert { created, catalog, undo } – `undo()` archiviert die Kopien und stellt Wochenplan und Soll wieder her.

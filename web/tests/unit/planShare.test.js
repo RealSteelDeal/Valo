@@ -20,10 +20,10 @@ const user = { coach: { limits: [SECRET] }, body_more: { goal: SECRET }, body_lo
 test('Routine: Blöcke mit Übungen und Vorgabe, ohne Hinweise und Profil', () => {
 	const c = routineShare(routine, 71);
 	assert.equal(c.title, 'Ganzkörper');
-	assert.equal(c.eyebrow, 'Kraft · ca. 71 min');
+	assert.equal(c.eyebrow, 'Kraft · ca. 70 min');
 	assert.equal(shareText(c), [
 		'Ganzkörper',
-		'Kraft · ca. 71 min',
+		'Kraft · ca. 70 min',
 		'Aufwärmen: Rad 10 min',
 		'Kraft: Beinpresse 3 × 10–12, Unterarmstütz 2 × 30–45 s',
 		'Dehnen: Brustdehnung 1 × 30 s je Seite'

@@ -108,7 +108,7 @@
 	const stats = $derived(shown ? (dirty || !routine ? routineStats(fromForm(shown), catalog.exercises) : { ...routineStats(fromForm(shown), catalog.exercises), minutes: routineStats(fromLegacy(routine, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises), catalog.exercises).minutes }) : null);
 	// Geschätzte Minuten je Block (inkl. Pausen und Wechsel zum nächsten Block) für die Kopfzeile der Blockkarten;
 	// zusammen ergeben sie die Gesamtschätzung der Kopfzeile
-	const blockMin = $derived(shown ? blockMinutesList(fromForm(shown, catalog.exercises).blocks, { tracking: trackingLookup(catalog.exercises) }) : []);
+	const blockMin = $derived(shown ? blockMinutesList(fromForm(shown, catalog.exercises).blocks, { tracking: trackingLookup(catalog.exercises) }, { step: 5 }) : []);
 	const metaText = $derived(form ? headText(form.kind, stats) : '');
 	const exName = (key) => byKey[key]?.name || key;
 	// Sätze je Gruppe und Hinweise zur Routine, live aus dem Formular

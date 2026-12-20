@@ -155,6 +155,15 @@ test('adoptPlanGoal: Soll von vor „ein Topf“ folgt dem Plan ab dieser Woche,
 	server.goal_log = kept;
 	assert.equal((await adoptPlanGoal({ templates: [A, B, M], exercises }, { now: mon, plan })).changed, false);
 	assert.deepEqual(goalLog.get(), kept);
+	// krummes Ausdauer-Soll von vor den 5er-Schritten (20. 12. 2026) folgt einmal dem Plan, ein späteres bleibt
+	const odd = [...log, { from: '2026-12-07', kraft: 2, zone2: 76 }];
+	localStorage.setItem('tl-goal_log', JSON.stringify({ value: odd, dirty: false }));
+	server.goal_log = odd;
+	assert.deepEqual(await adoptPlanGoal({ templates: [A, B, M], exercises }, { now: mon, plan }), { goal: { kraft: 2, zone2: 60 }, changed: true });
+	const later = [...log, { from: '2026-12-21', kraft: 2, zone2: 76 }];
+	localStorage.setItem('tl-goal_log', JSON.stringify({ value: later, dirty: false }));
+	server.goal_log = later;
+	assert.equal((await adoptPlanGoal({ templates: [A, B, M], exercises }, { now: new Date(2026, 11, 21), plan })).changed, false);
 });
 
 test('Soll liegt am Konto: offline gemerkt, später hochgeladen; anderes Gerät übernimmt es', async () => {

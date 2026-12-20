@@ -1,11 +1,12 @@
 <!--
 	Vorschau eines Planvorschlags (suggestPlan) für das Onboarding und seinen Neustart (Einfach E7, Konzept 3.8; früher die
 	Vorschau im Sheet „Plan vorschlagen“, A17). Ebene 1: Kopfzeile, Ziel- und BMI-Zeile mit Info-Knopf (N10), Warnungen,
-	Woche mit dem Schalter „Ausdauer zählt zum Soll“. Ebene 2: je Routine zugeklappt („ca. 62 min · 8 Übungen“) mit
+	Woche mit dem Schalter „Ausdauer zählt zum Soll“. Ebene 2: je Routine zugeklappt („ca. 60 min · 8 Übungen“) mit
 	„Warum?“ je Übung, Hinweise, „So trainierst du mit diesem Plan“, Sätze je Muskelgruppe und Plan-Check vorher/nachher.
 	Ändert nichts; das „Warum?“-Sheet ist das einzige Sheet (nichts gestapelt).
 -->
 <script>
+	import { approxMin } from './format.js';
 	import InfoButton from './InfoButton.svelte';
 	import { routineLabel } from './routineName.js';
 	import WhySheet from './WhySheet.svelte';
@@ -38,7 +39,7 @@
 	// Ruhetage in einer Zeile „Ruhetage: Di · Do · So“ wie im Wochenplan (N25, Korrektur B14); „→ wird Ruhetag“ bleibt einzeln
 	const restDays = $derived(week.filter((w) => w.rest).map((w) => w.day));
 	const hasEndurance = $derived(result.plan.some((e) => e.kind === 'ausdauer'));
-	const kraftMinutes = $derived(result.minutes.filter((_, i) => result.routines[i].kind === 'kraft'));
+	const kraftMinutes = $derived(result.minutes.filter((_, i) => result.routines[i].kind === 'kraft').map(approxMin));
 	const sameMinutes = $derived(new Set(kraftMinutes).size === 1);
 	const headLine = $derived(
 		`${result.frame.kraft}× Kraft · ${result.splitLabel} · ${sameMinutes ? 'je ' : ''}ca.\u00a0${sameMinutes ? kraftMinutes[0] : `${Math.min(...kraftMinutes)}–${Math.max(...kraftMinutes)}`}\u00a0min`
@@ -142,7 +143,7 @@
 		<div class="tl-acc">
 			{#each result.routines as r, ri (ri)}
 				{@const n = exerciseCount(r)}
-				<Disclosure variant="teaser" level={3} title={routineLabel(r.name)} teaser={`ca.\u00a0${result.minutes[ri]}\u00a0min${n ? ` · ${n} ${n === 1 ? 'Übung' : 'Übungen'}` : ''}${result.sets[ri] ? ` · ${result.sets[ri]} Sätze` : ''}`}>
+				<Disclosure variant="teaser" level={3} title={routineLabel(r.name)} teaser={`ca.\u00a0${approxMin(result.minutes[ri])}\u00a0min${n ? ` · ${n} ${n === 1 ? 'Übung' : 'Übungen'}` : ''}${result.sets[ri] ? ` · ${result.sets[ri]} Sätze` : ''}`}>
 					<ul class="pp-blocks">
 						{#each r.blocks as b, bi (bi)}
 							{#if b.type === 'sets'}

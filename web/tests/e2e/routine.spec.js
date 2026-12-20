@@ -219,9 +219,8 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Krafttag');
 
 	await page.goto('/plan');
-	// Sortiermodus (N22) endet, wenn „Fertig“ verschwindet (nur noch eine Routine) – keine Griffe ohne „Fertig“
-	await page.locator('.sortbtn').click();
-	await expect(page.locator('.sorthint')).toBeVisible();
+	// Beide stehen im Wochenplan: keine Gruppe „Nicht im Wochenplan“, keine Griffe (Variante B, 20. 12. 2026)
+	await expect(page.getByTestId('routines-unplanned')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
 	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
 	// Steht im Wochenplan: Rückfrage im selben Sheet, Fokus auf „Abbrechen“ (S41)
@@ -232,9 +231,7 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
 	await expect(page.locator('.dbtn[aria-label*="– Mittwoch: frei"]')).toHaveCount(1);
-	await expect(page.locator('.sortbtn')).toHaveCount(0);
-	await expect(page.locator('.sorthint')).toHaveCount(0);
-	await expect(page.locator('ul.sortlist[data-sorting]')).toHaveCount(0);
+	await expect(page.locator('#routinen .grip')).toHaveCount(0);
 	await settled(page);
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(false);

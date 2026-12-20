@@ -17,6 +17,7 @@
 	import { holder } from './gesture.js';
 	import { net } from './net.svelte.js';
 	import { routineLabel } from './routineName.js';
+	import { approxMin } from './format.js';
 	import { WORD_SKIP_WEEK, LIVE_RESUME } from './words.js';
 	import { actionError } from './safeSend.js';
 	import { WEEKDAYS, planEntry } from './notify.js';
@@ -126,7 +127,7 @@
 	}
 
 	const title = $derived(!d ? '' : step === 'plan' ? `Jeden ${dayLong(d)}` : `${dayLong(d)}, ${dateText(d)}${slot ? '' : ' · frei'}`);
-	const headLine = $derived(slot ? [nameOf(slot, dayLong(d)) === KIND[slot.kind] ? '' : nameOf(slot, dayLong(d)), KIND[slot.kind], slot.entry.time, slot.bonus ? 'Bonus' : 'zählt zum Soll', slot.routine && minutes ? `ca. ${minutes(slot.routine)} min` : ''].filter(Boolean).join(' · ') : '');
+	const headLine = $derived(slot ? [nameOf(slot, dayLong(d)) === KIND[slot.kind] ? '' : nameOf(slot, dayLong(d)), KIND[slot.kind], slot.entry.time, slot.bonus ? 'Bonus' : 'zählt zum Soll', slot.routine && minutes ? `ca. ${approxMin(minutes(slot.routine))} min` : ''].filter(Boolean).join(' · ') : '');
 </script>
 
 <BottomSheet {open} {onclose} {title} dirty={dirty} onback={step !== 'day' ? backToDay : undefined}>

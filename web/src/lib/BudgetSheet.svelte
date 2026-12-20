@@ -1,4 +1,5 @@
 <script>
+	import { approxMin, approxMinUp } from './format.js';
 	import { radioGroup } from './radioGroup.js';
 	// „Kürzer“: Routine vor dem Start auf eine Dauer kürzen. Die Vorschau rechnet mit derselben reinen
 	// Funktion (cutPlan) und denselben Eingaben wie startSession, zeigt also genau das, was startet.
@@ -33,7 +34,7 @@
 		const r = routine;
 		untrack(() => {
 			if (!r) return;
-			choice = BUDGET_CHOICES.filter((c) => c < p).at(-1) ?? BUDGET_CHOICES[0];
+			choice = BUDGET_CHOICES.filter((c) => c < approxMin(p)).at(-1) ?? BUDGET_CHOICES[0];
 			own = '40';
 		});
 	});
@@ -44,6 +45,8 @@
 	const minutes = $derived(choice === 'own' ? ownMin : choice);
 	const cut = $derived(plan ? cutPlan(plan.blocks, minutes) : null);
 	const after = $derived(cut ? Math.round(cut.after / 60) : 0);
+	// Untergrenze gerundet wie überall, aber nie auf oder unter dem gewählten Budget (47 bei 45 gewählt: „ca. 50“)
+	const floorMin = $derived(approxMin(after) > minutes ? approxMin(after) : approxMinUp(after));
 	// Nichts zu kürzen heißt nicht „passt“: Ohne Kürzbares (z. B. nur Cardio ohne Zone 2) bleibt die Dauer über
 	// dem Budget. Gestartet wird dann ungekürzt, sonst stünde „Gekürzt auf …“ an einer unveränderten Einheit.
 	const unchanged = $derived(!!cut && !cut.changes.length);
@@ -54,7 +57,7 @@
 
 <BottomSheet {open} {onclose} title="Wie viel Zeit hast du?" class="budgetsheet">
 	{#if plan && cut}
-		<p class="sub">{routineLabel(plan.name)} – geplant ca. {planned}&nbsp;min</p>
+		<p class="sub">{routineLabel(plan.name)} – geplant ca. {approxMin(planned)}&nbsp;min</p>
 		<div class="chips" role="radiogroup" use:radioGroup aria-label="Zeit">
 			{#each BUDGET_CHOICES as c (c)}
 				<Chip checked={choice === c} onclick={() => (choice = c)}>{c}&nbsp;min</Chip>
@@ -66,11 +69,11 @@
 		{/if}
 		<div class="preview" role="status">
 			{#if unchanged && cut.fits}
-				<p>Passt ohne Kürzen (ca. {planned}&nbsp;min).</p>
+				<p>Passt ohne Kürzen (ca. {approxMin(planned)}&nbsp;min).</p>
 			{:else if unchanged}
-				<p class="limit">Kürzer als ca. {after}&nbsp;min geht es mit dieser Routine nicht.</p>
+				<p class="limit">Kürzer als ca. {floorMin}&nbsp;min geht es mit dieser Routine nicht.</p>
 			{:else}
-				{#if !cut.fits}<p class="limit">Kürzer als ca. {after}&nbsp;min geht es mit dieser Routine nicht.</p>{/if}
+				{#if !cut.fits}<p class="limit">Kürzer als ca. {floorMin}&nbsp;min geht es mit dieser Routine nicht.</p>{/if}
 				{#if listed.length}
 					<ul>
 						{#each listed as c, i (i)}
@@ -82,13 +85,13 @@
 				{#each prepCut as c, i (i)}
 					<Message kind="warning" box class="prepwarn" text={changeText(c)} />
 				{/each}
-				<p class="foot">Gekürzt ca. {after}&nbsp;min · Pausen bleiben gleich · Wochen-Soll bleibt</p>
+				<p class="foot">Gekürzt ca. {approxMin(after)}&nbsp;min · Pausen bleiben gleich · Wochen-Soll bleibt</p>
 			{/if}
 		</div>
 		{#if unchanged}
-			<button class="primary go" onclick={() => onstart?.(null)}>{cut.fits ? 'Starten' : `Mit ca. ${after}\u00a0min starten`}</button>
+			<button class="primary go" onclick={() => onstart?.(null)}>{cut.fits ? 'Starten' : `Mit ca. ${floorMin}\u00a0min starten`}</button>
 		{:else}
-			<button class="primary go" onclick={() => onstart?.(minutes)}>{cut.fits ? `Gekürzt starten · ca. ${after}\u00a0min` : `Mit ca. ${after}\u00a0min starten`}</button>
+			<button class="primary go" onclick={() => onstart?.(minutes)}>{cut.fits ? `Gekürzt starten · ca. ${approxMin(after)}\u00a0min` : `Mit ca. ${floorMin}\u00a0min starten`}</button>
 		{/if}
 	{/if}
 </BottomSheet>

@@ -71,6 +71,8 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Datei-Ausgabe vereinheitlichen:** Fotos „Sichern“ und Datenexport auf `fileOut.js` umstellen (P56-2 hat es angelegt).
 - [x] **Erfolge EF-5:** selbst gewählte Monatsaufgaben. Konzept [`erfolge.md`](docs/konzepte/erfolge.md).
 
+- [x] **Routinen nach Wochenplan gruppiert, Zeiten in 5er-Schritten** (20. 12. 2026): Gruppen „Im Wochenplan“ (nach Tag) und „Nicht im Wochenplan“ (Griff), Kraft- und Ausdauer-Minuten je Routine, `approxMin` für jede Schätzung.
+- [x] **Routinenliste im Plan aufgeräumt** (20. 12. 2026): ▷ ohne Wort, je Angabe eine Zeile mit Icon, Wochentage ausgeschrieben, Art nicht doppelt, Routinennamen „Bereich · Schwerpunkt“ (Migration `1798819801_routine_names.js`). Das Sheet „Einheit starten“ behält „Starten“ am Zeilenende (dort ist die ganze Zeile der Knopf, kein Platzmangel).
 - [x] **Stockfotos von Menschen** (18. 12. 2026, Protokoll `docs/protokoll/2026-12-18-stockfotos.md`): Anmelden, Willkommen, Heute-Karte (wöchentlich, je Art und Geschlecht), Verlauf ohne Einheit, Routinen im Plan. Neue Seiten und Umbauten prüfen die Regel „wo genug Platz ist“ (`pruefkatalog.md` D7).
 - [ ] **Stockfotos am iPhone ansehen:** Heute-Karte in Studio hell/dunkel und Puls/Klar, Ladezeit der Fotos auf schlechtem Netz, Wechsel nach jeder gespeicherten Einheit (Heute-Karte, Schritt 1, Zusammenfassung zeigen dasselbe Foto).
 

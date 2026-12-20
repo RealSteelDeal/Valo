@@ -15,10 +15,11 @@
 	import { weekShare } from '$lib/planShare.js';
 	import Share from '@lucide/svelte/icons/share';
 	import { readNotify } from '$lib/notify';
-	import { routineDays, abPlan, dayShort, AB_WEEKDAYS, routineFor } from '$lib/schedule';
+	import { routineDays, routineWeekdays, WEEK_ORDER, abPlan, dayShort, AB_WEEKDAYS, routineFor } from '$lib/schedule';
+	import { approxMin } from '$lib/format';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { goalLog, goalFromPlan, goalSince, adoptPlanGoal, goalOf } from '$lib/goal';
-	import { routineStats, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, archiveRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
+	import { routineStats, routineParts, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, archiveRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { starterAB, DAY_TEMPLATES } from '$lib/suggest';
 	import { knownEntries, cachedStatsData, whoNote, weekSummary, buildActivities } from '$lib/stats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
@@ -52,6 +53,8 @@
 	import { unlockAudio } from '$lib/sound';
 	import Play from '@lucide/svelte/icons/play';
 	import Timer from '@lucide/svelte/icons/timer';
+	import Layers from '@lucide/svelte/icons/layers';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import KindIcon from '$lib/KindIcon.svelte';
@@ -100,11 +103,36 @@
 	const since = $derived(goalSince(gLog, new Date()));
 	const sinceText = $derived(since && since.getFullYear() >= new Date().getFullYear() - 1 ? `Gilt ab Mo ${since.getDate()}.${since.getMonth() + 1}., frühere Wochen bleiben.` : 'Änderungen gelten ab dieser Woche, frühere Wochen bleiben.');
 	$effect(() => loadSiblings(list.map((r) => routinePhoto(r.kind, sex))));
+	// Jede Angabe in einer eigenen Zeile mit Icon (Lukas 20. 12. 2026): Kraft- und Ausdauer-Minuten je Teil (steht
+	// Ausdauer mit Minuten da, dann auch Kraft), Gesamtdauer, Blöcke. Ausdauer ist geplant, nicht geschätzt, und steht
+	// genau wie im Soll; Kraft und Insgesamt sind Schätzungen in 5-Minuten-Schritten (`approxMin`). Die Wochentage stehen
+	// in der Tagesspalte, nicht als Zeile.
 	const meta = (r) => {
-		const st = routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises);
-		const days = routineDays(plan, r, list);
-		return [r.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${st.minutes}\u00a0min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
+		const res = fromLegacy(r, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises);
+		const parts = routineParts(res, catalog.exercises);
+		const blocks = routineStats(res, catalog.exercises).blocks;
+		const total = approxMin(parts.total);
+		const aus = Math.round(parts.ausdauer);
+		const kraft = parts.kraft >= 2.5 ? approxMin(parts.kraft) : 0;
+		// Gesamtdauer nur, wenn sie mehr sagt als der einzige Teil (keine Dublette „Kraft ca. 50 min · Insgesamt ca. 50 min“)
+		const single = !kraft !== !aus ? kraft || aus : 0;
+		return [
+			kraft > 0 && { icon: Dumbbell, text: `Kraft ca. ${kraft}\u00a0min` },
+			aus > 0 && { icon: HeartPulse, text: `Ausdauer ${aus}\u00a0min` },
+			total > 0 && total !== single && { icon: Timer, text: `Insgesamt ca. ${total}\u00a0min` },
+			{ icon: Layers, text: `${blocks} ${blocks === 1 ? 'Block' : 'Blöcke'}` }
+		].filter(Boolean);
 	};
+	// Zwei Gruppen (Lukas 20. 12. 2026, Variante B): „Im Wochenplan“ fest nach dem ersten Wochentag (der Tag ändert sich
+	// im Wochenplan oben), „Nicht im Wochenplan“ in der eigenen Reihenfolge, am Griff sortierbar
+	const shown = $derived(own.length ? own : list);
+	const weekdaysOf = $derived.by(() => {
+		const m = new Map();
+		for (const r of shown) m.set(r.id, routineWeekdays(plan, r, list));
+		return m;
+	});
+	const planned = $derived(shown.filter((r) => weekdaysOf.get(r.id)?.length).sort((a, b) => WEEK_ORDER.indexOf(weekdaysOf.get(a.id)[0]) - WEEK_ORDER.indexOf(weekdaysOf.get(b.id)[0])));
+	const unplanned = $derived(shown.filter((r) => !weekdaysOf.get(r.id)?.length));
 	const offlineMsg = 'Geht nur mit Netz.';
 	let shareOpen = $state(false);
 	const shareContent = $derived(shareOpen ? weekShare({ plan, list, goal, resolve: (r) => resolveRoutine(r, catalog.exercises, phaseAt(cachedPhaseLog(), new Date())), minutes: (r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes }) : null);
@@ -194,10 +222,9 @@
 
 	// ---------- Routinen ----------
 	let menuFor = $state(null);
-	// Sortieren als Modus (Verschlanken N22): Griffe erst nach „Sortieren“, „Fertig“ beendet ihn
-	let sorting = $state(false);
-	// Verschwindet „Sortieren/Fertig“ (weniger als zwei Routinen), endet auch der Modus – sonst blieben Griffe ohne „Fertig“
-	$effect(() => { if (own.length < 2 && sorting) sorting = false; });
+	// Griffe immer sichtbar, nur in „Nicht im Wochenplan“ (Lukas 20. 12. 2026; Revision von N22 „Sortieren als Modus“ für
+	// diese Liste: die geplanten Routinen stehen fest nach Wochentag, Ziehen gibt es nur dort, wo die Reihenfolge zählt)
+	const unownedOnly = $derived(!own.length);
 	const keepMenu = holder();
 	const menu = $derived(keepMenu(menuFor));
 	let renaming = $state(null);
@@ -208,9 +235,19 @@
 	async function reload() {
 		catalog = await loadCatalog();
 	}
+	// Verschieben innerhalb „Nicht im Wochenplan“: die geplanten Routinen behalten ihren Platz in der Gesamtreihenfolge
+	// (sie bestimmt die Reihenfolge im Starten-Sheet und bei neuen Kopien)
+	function reorderUnplanned(from, to) {
+		if (from === to) return;
+		const moved = move(unplanned, from, to);
+		let k = 0;
+		return saveOrder(own.map((r) => (weekdaysOf.get(r.id)?.length ? r : moved[k++])));
+	}
 	async function reorder(from, to) {
 		if (from === to) return;
-		const next = move(own, from, to);
+		return saveOrder(move(own, from, to));
+	}
+	async function saveOrder(next) {
 		const snap = next.map((r) => ({ id: r.id, sort: r.sort }));
 		const prevSorts = Object.fromEntries(own.map((r) => [r.id, r.sort]));
 		next.forEach((r, i) => (r.sort = i + 1));
@@ -253,9 +290,9 @@
 		});
 	const moveBy = (d) =>
 		act(async (r) => {
-			const i = own.findIndex((x) => x.id === r.id);
-			const to = Math.max(0, Math.min(own.length - 1, i + d));
-			if (i !== to) await reorder(i, to);
+			const i = unplanned.findIndex((x) => x.id === r.id);
+			const to = Math.max(0, Math.min(unplanned.length - 1, i + d));
+			if (i >= 0 && i !== to) await reorderUnplanned(i, to);
 		});
 	// Löschen mit Rückfrage im selben Sheet, wenn die Routine im Wochenplan steht (UX-Prüfung S41): sonst würden
 	// ihre Tage still zu Ruhetagen; ohne Plantag reicht das Rückgängig im Hinweis
@@ -587,47 +624,54 @@
 		<SectionTitle icon={Dumbbell} title="Routinen" id="routines-h">
 			{#snippet action()}
 				<!-- „Neu“ und „Übungen“ oben im Kopf statt unter der Liste (L-S16): unten lagen sie hinter der Tab-Leiste -->
-				{#if own.length > 1}
-					<button class="tl-textbtn sortbtn" onclick={() => (sorting = !sorting)}>{sorting ? 'Fertig' : 'Sortieren'}</button>
-				{/if}
-				<a class="tl-textbtn headbtn" href="/plan/uebungen">Übungen</a>
-				<button class="tl-textbtn headbtn" onclick={openCreate} aria-label="Neu: Routine anlegen"><Plus aria-hidden="true" />Neu</button>
+				<!-- in einer Spanne: zwei Kinder im Raster des Abschnittstitels brachen in eine zweite Zeile um -->
+				<span class="headacts">
+					<a class="tl-textbtn headbtn" href="/plan/uebungen">Übungen</a>
+					<button class="tl-textbtn headbtn" onclick={openCreate} aria-label="Neu: Routine anlegen"><Plus aria-hidden="true" />Neu</button>
+				</span>
 			{/snippet}
 		</SectionTitle>
-		{#if sorting}<p class="sorthint mute">Ziehen am Griff ändert die Reihenfolge.</p>{/if}
 		{#if !list.length}
 			<Skeleton kind="list" rows={2} label="Routinen werden geladen …" testid="routines-skeleton" />
 		{/if}
-		{#if own.length}
-			<SortList items={own} key={(r) => r.id} label={(r) => routineLabel(r.name)} onmove={reorder} class="rlist" insetBottom={100} {sorting}>
-				{#snippet row(r, _i, grip)}
-					<div class="rcard">
-						<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
-							{@render thumb(r)}
-							<span class="rtx">
-								<b>{routineLabel(r.name)}</b>
-								<small>{meta(r)}{#if hasDraft(r.id)}<span class="draft">Entwurf</span>{/if}</small>
-							</span>
-						</a>
-						{#if grip}<button {...grip}><GripVertical aria-hidden="true" /></button>{:else}{@render goBtn(r)}{/if}
-						<button class="more" aria-label="Mehr zu {routineLabel(r.name)}" onclick={() => (menuFor = r)}><Ellipsis aria-hidden="true" /></button>
-					</div>
-				{/snippet}
-			</SortList>
-		{:else}
-			<ul class="rlist plain">
-				{#each list as r (r.id)}
-					<li in:listIn out:listOut animate:listFlip>
-						<div class="rcard">
-							<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
-								{@render thumb(r)}
-								<span class="rtx"><b>{routineLabel(r.name)}</b><small>{meta(r)}</small></span>
-							</a>
-							{@render goBtn(r)}
-						</div>
-					</li>
-				{/each}
-			</ul>
+		{#if planned.length}
+			<div class="rgroup" data-testid="routines-planned">
+				<h3 class="rgh" id="rg-planned">Im Wochenplan{' '}<small>nach Wochentag</small></h3>
+				<ul class="rlist plain" aria-labelledby="rg-planned">
+					{#each planned as r (r.id)}
+						<li in:listIn out:listOut animate:listFlip>
+							<div class="rcard">
+								<span class="rday" data-kind={r.kind} aria-hidden="true">
+									<span class="rdl">{#each weekdaysOf.get(r.id) as d (d)}<span>{dayShort(d)}</span>{/each}</span>
+									<span class="rdm">{#if r.kind === 'ausdauer'}<HeartPulse />{:else}<Dumbbell />{/if}</span>
+								</span>
+								{@render cardBody(r, weekdaysOf.get(r.id))}
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+		{#if unplanned.length}
+			<div class="rgroup" data-testid="routines-unplanned">
+				<h3 class="rgh" id="rg-unplanned">Nicht im Wochenplan{#if !unownedOnly && unplanned.length > 1}{' '}<small>am Griff sortieren</small>{/if}</h3>
+				{#if unownedOnly}
+					<ul class="rlist plain" aria-labelledby="rg-unplanned">
+						{#each unplanned as r (r.id)}
+							<li in:listIn out:listOut animate:listFlip><div class="rcard free">{@render cardBody(r, [])}</div></li>
+						{/each}
+					</ul>
+				{:else}
+					<SortList items={unplanned} key={(r) => r.id} label={(r) => routineLabel(r.name)} onmove={reorderUnplanned} class="rlist" insetBottom={100} sorting={unplanned.length > 1}>
+						{#snippet row(r, _i, grip)}
+							<div class="rcard free">
+								{#if grip}<button {...grip}><GripVertical aria-hidden="true" /></button>{/if}
+								{@render cardBody(r, [])}
+							</div>
+						{/snippet}
+					</SortList>
+				{/if}
+			</div>
 		{/if}
 		<!-- L-S08: Einheit ohne Routine, Übungen unterwegs wählen; geht ohne Netz -->
 		<button class="freestart" data-testid="plan-free" disabled={!!live.s} aria-label={live.s ? `Ohne Routine starten – ${LIVE_BLOCKED}` : 'Ohne Routine starten'} onclick={startFreeNow}><Play aria-hidden="true" /><span class="rtx"><b>Ohne Routine starten</b><small>Übungen unterwegs wählen</small></span></button>
@@ -662,8 +706,11 @@
 			{#if live.s}<p class="mute blockedm">{LIVE_BLOCKED}.</p>{/if}
 			<button onclick={startRename}><Pencil aria-hidden="true" />Umbenennen</button>
 			<button onclick={copy}><Copy aria-hidden="true" />Kopieren</button>
-			<button onclick={() => moveBy(-1)} disabled={own[0]?.id === menu.id}><ArrowUp aria-hidden="true" />Nach oben</button>
-			<button onclick={() => moveBy(1)} disabled={own.at(-1)?.id === menu.id}><ArrowDown aria-hidden="true" />Nach unten</button>
+			{#if unplanned.length > 1 && unplanned.some((x) => x.id === menu.id)}
+				<!-- Nur in „Nicht im Wochenplan“: geplante Routinen stehen nach Wochentag -->
+				<button onclick={() => moveBy(-1)} disabled={unplanned[0]?.id === menu.id}><ArrowUp aria-hidden="true" />Nach oben</button>
+				<button onclick={() => moveBy(1)} disabled={unplanned.at(-1)?.id === menu.id}><ArrowDown aria-hidden="true" />Nach unten</button>
+			{/if}
 			<button class="danger-text" onclick={askRemove}><Trash aria-hidden="true" />Löschen</button>
 		</div>
 		{#if !online}<p class="mute">Änderungen an Routinen gehen nur mit Netz.</p>{/if}
@@ -684,9 +731,29 @@
 	{#if p}<img class="rphoto" src={p.src} width={p.w} height={p.h} alt="" decoding="async" loading="lazy" />{:else}<KindIcon kind={r.kind} />{/if}
 {/snippet}
 
+{#snippet metaLines(r)}
+	<span class="rmeta">{#each meta(r) as m, i (i)}<small><m.icon aria-hidden="true" />{m.text}</small>{/each}</span>
+{/snippet}
+
+{#snippet cardBody(r, days)}
+	<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
+		{@render thumb(r)}
+		<span class="rtx">
+			<b>{routineLabel(r.name)}</b>
+			{#if days.length}<span class="sr-only">Im Wochenplan: {days.map(dayName).join(', ')}</span>{/if}
+			{@render metaLines(r)}{#if hasDraft(r.id)}<span class="draft">Entwurf</span>{/if}
+		</span>
+	</a>
+	<span class="racts">
+		{@render goBtn(r)}
+		{#if r.user}<button class="more" aria-label="Mehr zu {routineLabel(r.name)}" onclick={() => (menuFor = r)}><Ellipsis aria-hidden="true" /></button>{/if}
+	</span>
+{/snippet}
+
 {#snippet goBtn(r)}
-	<!-- Starten mit Wort statt nur ▷ (L-S13); gesperrt bei laufender Einheit mit Satz unter der Liste (L-S05, M-11) -->
-	<button class="go tl-textbtn" disabled={!!live.s} aria-label={live.s ? `Starten: ${routineLabel(r.name)} – ${LIVE_BLOCKED}` : `Starten: ${routineLabel(r.name)}`} onclick={() => startRoutine(r)}><Play aria-hidden="true" />Starten</button>
+	<!-- Nur ▷ ohne Wort (Lukas 20. 12. 2026, vorher „▷ Starten“): das Wort nahm dem Namen den Platz; der Name des Knopfs
+	     sagt „Starten: …“. Gesperrt bei laufender Einheit mit Satz unter der Liste (L-S05, M-11) -->
+	<button class="go tl-textbtn" disabled={!!live.s} aria-label={live.s ? `Starten: ${routineLabel(r.name)} – ${LIVE_BLOCKED}` : `Starten: ${routineLabel(r.name)}`} onclick={() => startRoutine(r)}><Play aria-hidden="true" /></button>
 {/snippet}
 
 {#snippet starterCard(o)}
@@ -760,17 +827,28 @@
 	.goalrow { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
 	:global(.rlist) { gap: 8px; }
 	.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-	.rcard { display: flex; align-items: center; gap: 2px; min-height: 72px; padding: 0 4px 0 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--card-radius); }
-	.rlink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 6px 10px 12px; color: var(--foreground); text-decoration: none; border-radius: var(--card-radius); }
+	.rcard { display: flex; align-items: stretch; gap: 0; min-height: 72px; padding: 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--card-radius); }
+	.rlink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 4px 10px 12px; color: var(--foreground); text-decoration: none; border-radius: var(--card-radius); }
 	.rlink:active { background: var(--muted); }
 	.rphoto { width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: calc(var(--radius) * 0.9 + 4px); background: var(--muted); }
 	.rtx { display: grid; min-width: 0; gap: 2px; }
-	.rtx b { font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+	.rtx b { font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; overflow-wrap: break-word; }
+	/* Schmale Geräte (360 px): „Ganzkörper · Rücken“ passt neben Tagesspalte bzw. Griff, Foto und ▷/⋯ (übereinander) in eine Zeile (Lukas 20. 12. 2026) */
+	@media (max-width: 380px) {
+		.rlink { gap: 10px; padding-left: 10px; }
+		.rphoto { width: 48px; height: 48px; }
+		.rlink .rtx b { font-size: var(--fs-lg); }
+	}
 	.rtx small { font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.rmeta { display: grid; }
+	.rtx > .draft { justify-self: start; margin: 2px 0 0; }
+	/* Icon in der ersten Zeile; mehrere Wochentage brechen nur nach dem Komma um */
+	.rmeta small { display: flex; align-items: flex-start; gap: 6px; line-height: 1.35; }
+	.rmeta small :global(svg) { width: 14px; height: 14px; flex: none; margin-top: calc((1.35em - 14px) / 2); color: var(--icon); }
 	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 600; }
-	/* Starten: Rahmen in --control-border, Symbol in --primary-ink, nie gefüllt (wie früher auf Start, V13 b) */
-	.go { flex: none; min-height: 44px; padding: 0 8px; gap: 4px; margin-right: 2px; color: var(--primary-ink); }
-	.go :global(svg) { width: 18px; height: 18px; }
+	/* Starten: nur ▷ in --primary-ink, 44 × 44, nie gefüllt */
+	.go { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; color: var(--primary-ink); }
+	.go :global(svg) { width: 22px; height: 22px; }
 	.sharebtn { min-height: 44px; gap: 6px; }
 	.sharebtn :global(svg) { width: 18px; height: 18px; }
 	.freestart { display: flex; align-items: center; width: 100%; margin-top: 8px; gap: 12px; padding: 10px 12px; min-height: var(--row-min-sub); background: var(--card); border: 1px dashed var(--border); border-radius: var(--card-radius); color: var(--foreground); font: inherit; text-align: left; justify-content: flex-start; }
@@ -791,10 +869,23 @@
 	.suggest.row { display: flex; align-items: center; min-height: 52px; margin-top: 10px; padding: 6px 14px; gap: 10px; border: var(--btn-secondary-border) solid var(--btn-secondary-line); border-radius: var(--radius-control); color: var(--btn-secondary-fg); text-decoration: none; font-size: var(--fs-lg); }
 	.suggest.row:active { background: var(--muted); }
 	a.suggest.tl-textbtn { margin-top: 4px; }
-	.sortbtn, .headbtn { margin: -8px -4px -8px 0; gap: 2px; }
-	.sortbtn :global(svg), .headbtn :global(svg) { width: 18px; height: 18px; }
+	.headacts { display: flex; align-items: center; gap: 12px; }
+	.headbtn { margin: -8px -4px -8px 0; gap: 2px; }
+	.headbtn :global(svg) { width: 18px; height: 18px; }
 	.blocked, .blockedm { margin: 8px 2px 0; font-size: var(--fs-md); }
-	.sorthint { margin: -2px 2px 8px; font-size: var(--fs-md); }
+	.rgroup + .rgroup { margin-top: 20px; }
+	.rgh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 8px; font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground); }
+	.rgh small { font-size: var(--fs-sm); font-weight: 400; letter-spacing: 0; text-transform: none; }
+	/* Tagesspalte wie die Wochenleiste: Kürzel groß, darunter der Kreis „geplant“ (gestrichelt, Symbol der Art) */
+	.rday { flex: none; align-self: stretch; width: 56px; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 10px 0; border-right: 1px solid var(--border); }
+	.rdl { display: grid; justify-items: center; font-size: var(--fs-base); font-weight: 800; line-height: 1.2; }
+	.rdm { box-sizing: border-box; width: var(--day-size); height: var(--day-size); border-radius: 50%; display: grid; place-items: center; border: 2px dashed var(--primary); color: var(--primary-ink); }
+	.rday[data-kind='ausdauer'] .rdm { border-color: var(--info); color: var(--info-ink); }
+	.rdm :global(svg) { width: 16px; height: 16px; }
+	/* Nicht im Wochenplan: gestrichelt wie ein freier Tag, Griff links */
+	.rcard.free { border-style: dashed; }
+	.rcard :global(.grip) { align-self: stretch; height: auto; }
+	.racts { flex: none; display: grid; align-content: center; padding-right: 2px; }
 	button.suggest { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 10px; padding: 6px 14px; background: transparent; font-family: inherit; }
 	.suggest :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.suggest :global(.chev) { margin-left: auto; color: var(--muted-foreground); }

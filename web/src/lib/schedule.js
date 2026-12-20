@@ -34,10 +34,14 @@ export function setDay(plan = [], day, entry) {
 }
 
 /** Wochentage (Montag zuerst), an denen die Routine geplant ist, als Kurzform: „Mo, Fr“. */
-export function routineDays(plan = [], routine, list = []) {
+export function routineDays(plan = [], routine, list = [], name = dayShort) {
 	if (!routine) return '';
-	return WEEK_ORDER.filter((d) => routineFor(dayEntries(plan, d)[0], list)?.id === routine.id).map(dayShort).join(', ');
+	return WEEK_ORDER.filter((d) => routineFor(dayEntries(plan, d)[0], list)?.id === routine.id).map(name).join(', ');
 }
+
+/** Wochentage (0 = So, in Wochenreihenfolge Mo–So), an denen `routine` geplant ist; leer = nicht im Wochenplan. */
+export const routineWeekdays = (plan = [], routine, list = []) =>
+	routine ? WEEK_ORDER.filter((d) => routineFor(dayEntries(plan, d)[0], list)?.id === routine.id) : [];
 
 /** Ohne die Tage, an denen `routineId` geplant ist (Routine gelöscht → Ruhetag). */
 export const withoutRoutine = (plan = [], routineId, list = []) => plan.filter((e) => routineFor(e, list)?.id !== routineId);
