@@ -100,10 +100,11 @@
 	const since = $derived(goalSince(gLog, new Date()));
 	const sinceText = $derived(since && since.getFullYear() >= new Date().getFullYear() - 1 ? `Gilt ab Mo ${since.getDate()}.${since.getMonth() + 1}., frühere Wochen bleiben.` : 'Änderungen gelten ab dieser Woche, frühere Wochen bleiben.');
 	$effect(() => loadSiblings(list.map((r) => routinePhoto(r.kind, sex))));
+	// Jede Angabe in einer eigenen Zeile (Lukas 20. 12. 2026): Art, Dauer, Blöcke, Tage; nichts bricht mitten drin um
 	const meta = (r) => {
 		const st = routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises);
 		const days = routineDays(plan, r, list);
-		return [r.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${st.minutes}\u00a0min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean).join(' · ');
+		return [r.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft', `ca. ${st.minutes}\u00a0min`, `${st.blocks} ${st.blocks === 1 ? 'Block' : 'Blöcke'}`, days].filter(Boolean);
 	};
 	const offlineMsg = 'Geht nur mit Netz.';
 	let shareOpen = $state(false);
@@ -606,7 +607,7 @@
 							{@render thumb(r)}
 							<span class="rtx">
 								<b>{routineLabel(r.name)}</b>
-								<small>{meta(r)}{#if hasDraft(r.id)}<span class="draft">Entwurf</span>{/if}</small>
+								{@render metaLines(r)}{#if hasDraft(r.id)}<span class="draft">Entwurf</span>{/if}
 							</span>
 						</a>
 						{#if grip}<button {...grip}><GripVertical aria-hidden="true" /></button>{:else}{@render goBtn(r)}{/if}
@@ -621,7 +622,7 @@
 						<div class="rcard">
 							<a class="rlink" href="/plan/routine?id={encodeURIComponent(r.id)}">
 								{@render thumb(r)}
-								<span class="rtx"><b>{routineLabel(r.name)}</b><small>{meta(r)}</small></span>
+								<span class="rtx"><b>{routineLabel(r.name)}</b>{@render metaLines(r)}</span>
 							</a>
 							{@render goBtn(r)}
 						</div>
@@ -684,9 +685,14 @@
 	{#if p}<img class="rphoto" src={p.src} width={p.w} height={p.h} alt="" decoding="async" loading="lazy" />{:else}<KindIcon kind={r.kind} />{/if}
 {/snippet}
 
+{#snippet metaLines(r)}
+	<span class="rmeta">{#each meta(r) as line, i (i)}<small>{line}</small>{/each}</span>
+{/snippet}
+
 {#snippet goBtn(r)}
-	<!-- Starten mit Wort statt nur ▷ (L-S13); gesperrt bei laufender Einheit mit Satz unter der Liste (L-S05, M-11) -->
-	<button class="go tl-textbtn" disabled={!!live.s} aria-label={live.s ? `Starten: ${routineLabel(r.name)} – ${LIVE_BLOCKED}` : `Starten: ${routineLabel(r.name)}`} onclick={() => startRoutine(r)}><Play aria-hidden="true" />Starten</button>
+	<!-- Nur ▷ ohne Wort (Lukas 20. 12. 2026, vorher „▷ Starten“): das Wort nahm dem Namen den Platz; der Name des Knopfs
+	     sagt „Starten: …“. Gesperrt bei laufender Einheit mit Satz unter der Liste (L-S05, M-11) -->
+	<button class="go tl-textbtn" disabled={!!live.s} aria-label={live.s ? `Starten: ${routineLabel(r.name)} – ${LIVE_BLOCKED}` : `Starten: ${routineLabel(r.name)}`} onclick={() => startRoutine(r)}><Play aria-hidden="true" /></button>
 {/snippet}
 
 {#snippet starterCard(o)}
@@ -760,17 +766,26 @@
 	.goalrow { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
 	:global(.rlist) { gap: 8px; }
 	.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-	.rcard { display: flex; align-items: center; gap: 2px; min-height: 72px; padding: 0 4px 0 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--card-radius); }
-	.rlink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 6px 10px 12px; color: var(--foreground); text-decoration: none; border-radius: var(--card-radius); }
+	.rcard { display: flex; align-items: center; gap: 0; min-height: 72px; padding: 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--card-radius); }
+	.rlink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 4px 10px 12px; color: var(--foreground); text-decoration: none; border-radius: var(--card-radius); }
 	.rlink:active { background: var(--muted); }
 	.rphoto { width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: calc(var(--radius) * 0.9 + 4px); background: var(--muted); }
 	.rtx { display: grid; min-width: 0; gap: 2px; }
-	.rtx b { font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+	.rtx b { font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; overflow-wrap: break-word; }
+	/* Schmale Geräte (360 px): „Ganzkörper · Rücken“ passt neben Foto, ▷ und ⋯ in eine Zeile (Lukas 20. 12. 2026) */
+	@media (max-width: 380px) {
+		.rlink { gap: 10px; padding-left: 10px; }
+		.rphoto { width: 48px; height: 48px; }
+		.rlink .rtx b { font-size: var(--fs-lg); }
+	}
 	.rtx small { font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.rmeta { display: grid; }
+	.rtx > .draft { justify-self: start; margin: 2px 0 0; }
+	.rmeta small { line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 600; }
-	/* Starten: Rahmen in --control-border, Symbol in --primary-ink, nie gefüllt (wie früher auf Start, V13 b) */
-	.go { flex: none; min-height: 44px; padding: 0 8px; gap: 4px; margin-right: 2px; color: var(--primary-ink); }
-	.go :global(svg) { width: 18px; height: 18px; }
+	/* Starten: nur ▷ in --primary-ink, 44 × 44, nie gefüllt */
+	.go { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; color: var(--primary-ink); }
+	.go :global(svg) { width: 22px; height: 22px; }
 	.sharebtn { min-height: 44px; gap: 6px; }
 	.sharebtn :global(svg) { width: 18px; height: 18px; }
 	.freestart { display: flex; align-items: center; width: 100%; margin-top: 8px; gap: 12px; padding: 10px 12px; min-height: var(--row-min-sub); background: var(--card); border: 1px dashed var(--border); border-radius: var(--card-radius); color: var(--foreground); font: inherit; text-align: left; justify-content: flex-start; }

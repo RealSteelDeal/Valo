@@ -449,7 +449,8 @@ func TestRoutinesDataMigration(t *testing.T) {
 	if s := userSettings(must(testApp.FindRecordById("users", plain.Id))); len(s.Plan) != 3 || s.Plan[2].Routine != own(plain.Id)["gk.u."+plain.Id].Id {
 		t.Fatalf("Standardplan mit Routine: %+v", s.Plan)
 	}
-	if title := must(testApp.FindRecordById("sessions", sess.Id)).GetString("title"); title != "Ganzkörper · Krafttag" {
+	// Titel = Name der Vorlage; seit 1798819801_routine_names.js heißt sie „Ganzkörper · Kraft“ (vorher „· Krafttag“)
+	if title := must(testApp.FindRecordById("sessions", sess.Id)).GetString("title"); title != gk.GetString("name") {
 		t.Fatalf("Titel: %q", title)
 	}
 

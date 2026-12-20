@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 20. 12. 2026
+
+- **Routinenliste im Plan aufgeräumt (Lukas):** Starten ist jetzt nur das ▷ ohne Wort, damit der Name Platz hat und nicht mehr umbricht. Unter dem Namen steht jede Angabe in einer eigenen Zeile (Art, Dauer, Blöcke, Tage) statt mitten im Wort getrennt. Die Routinen heißen einheitlich „Bereich · Schwerpunkt“ ohne Wochentag: „Ganzkörper · Kraft“, „Ausdauer“, „Ganzkörper · Beine“, „Ganzkörper · Rücken“; die Standardvorlagen und alte Vorgabenamen („Mittwoch · Ausdauer“, „Ganzkörper A · Knie“, „Ganzkörper B · Hüfte“) werden einmal umbenannt, selbst gewählte Namen bleiben.
+
 ## 19. 12. 2026
 
 - **Offene Punkte geklärt:** Im Theme Puls hebt sich der gewählte Tab jetzt deutlich von der Tab-Leiste ab: die getönte Pille bekommt einen Ring in der Akzentfarbe (Kontrast 5,0 bis 5,4 : 1 hell und 4,0 bis 4,4 : 1 dunkel statt 1,15 bzw. 1,28 : 1), bleibt aber getönt, weil gefüllt nur die Hauptaktion ist; das Symbol darauf bleibt gut lesbar (4,6 bzw. 4,7 : 1). Ein Test prüft das für alle sechs Themes. Die Info-Blase „Warum … min Ausdauer?“ im Plan zeigt ihren Hintergrund wieder als ganze Fläche statt nur hinter den Textzeilen. Alte Farbnamen und nie genutzte Bewegungswerte sind aus den Design-Tokens entfernt, sichtbar ändert sich dadurch nichts. Hilfetexte und Hinweise der mitgelieferten Übungen trennen Zahl und Einheit nicht mehr am Zeilenende („20 kg“, „30 s“; neue Migration, 24 Texte in 17 Übungen). Die Landkarte der App zeigt jetzt fast jede Ansicht als Bild (637 von 649); die übrigen erreicht die Test-App nicht (Pulsgurt, Apple Health, Teilen-Blatt, Web Push, Fehlerseite bei einem Programmfehler) oder es gibt sie nicht mehr, der Grund steht jeweils dabei.

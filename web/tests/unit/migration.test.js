@@ -472,3 +472,29 @@ test('Cardio draußen: up ergänzt gehen und laufen, down schreibt sie auf das L
 	assert.ok(!field.values.includes('gehen') && !field.values.includes('laufen'));
 	for (const a of ['gehen', 'laufen']) assert.ok(CARDIO_ACTIVITIES.some((c) => c.key === a), a);
 });
+
+test('Routinennamen „Bereich · Schwerpunkt“: Vorlagen und alte Vorgabenamen, ohne Dubletten; down nur Vorlagen und Kopien', () => {
+	const out = loadSeed();
+	out.templates.push(
+		{ id: 'a1', user: 'u1', key: 'gk.u.u1', name: 'Ganzkörper · Krafttag', kind: 'kraft' },
+		{ id: 'a2', user: 'u1', key: 'mi.u.u1', name: 'Mittwoch · Ausdauer', kind: 'ausdauer' },
+		{ id: 'a3', user: 'u1', key: 'r1.u1', name: 'Ganzkörper A · Knie', kind: 'kraft' },
+		{ id: 'a4', user: 'u1', key: 'r2.u1', name: 'Ganzkörper B · Hüfte', kind: 'kraft' },
+		{ id: 'a5', user: 'u1', key: 'r3.u1', name: 'Mein Rücken', kind: 'kraft' },
+		{ id: 'b1', user: 'u2', key: 'mi.u.u2', name: 'Mittwoch · Ausdauertag', kind: 'ausdauer' },
+		{ id: 'b2', user: 'u2', key: 'r4.u2', name: 'Ausdauer', kind: 'ausdauer' },
+		{ id: 'b3', user: 'u2', key: 'r5.u2', name: 'Ganzkörper A · Knie', kind: 'kraft', archived: true }
+	);
+	const name = (id) => out.templates.find((t) => t.id === id).name;
+	const global = (key) => out.templates.find((t) => !t.user && t.key === key).name;
+	runMigration('1798819801_routine_names.js', fakeApp(out));
+	assert.equal(global('gk'), 'Ganzkörper · Kraft');
+	assert.equal(global('mi'), 'Ausdauer');
+	assert.deepEqual(['a1', 'a2', 'a3', 'a4', 'a5'].map(name), ['Ganzkörper · Kraft', 'Ausdauer', 'Ganzkörper · Beine', 'Ganzkörper · Rücken', 'Mein Rücken']);
+	assert.equal(name('b1'), 'Mittwoch · Ausdauertag', 'u2 hat schon eine Routine „Ausdauer“');
+	assert.equal(name('b3'), 'Ganzkörper A · Knie', 'archiviert bleibt');
+	runMigration('1798819801_routine_names.js', fakeApp(out), { down: true });
+	assert.equal(global('gk'), 'Ganzkörper · Krafttag');
+	assert.equal(global('mi'), 'Mittwoch · Ausdauer');
+	assert.deepEqual(['a1', 'a2', 'a3', 'a4', 'b2'].map(name), ['Ganzkörper · Krafttag', 'Mittwoch · Ausdauer', 'Ganzkörper · Beine', 'Ganzkörper · Rücken', 'Ausdauer']);
+});

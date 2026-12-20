@@ -173,7 +173,7 @@ test('Ohne Routine nachgetragen: kein „Nochmal starten“; die Plan-Routine st
 	const go = page.locator('#routinen').getByRole('button', { name: `Starten: ${SHOWN}`, exact: true });
 	for (const width of [390, 360]) {
 		await page.setViewportSize({ width, height: 844 });
-		await expect(go).toHaveText('Starten'); // mit Wort statt nur ▷ (L-S13)
+		await expect(go).toHaveText(''); // nur ▷, der Name sagt „Starten: …“ (Lukas 20. 12. 2026, vorher „▷ Starten“)
 		const box = await go.boundingBox();
 		expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
 		const look = await go.evaluate((el) => {
