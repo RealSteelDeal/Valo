@@ -42,15 +42,20 @@ async function parts(page, testInfo, { bereich, id, titel }) {
 			let p = el.parentElement;
 			while (p && !p.__svelte_meta) p = p.parentElement;
 			if (p && fileOf(p) === f) continue;
-			// Mehrere oberste Elemente einer Komponente (Fragment) unter demselben Elternelement = ein Baustein
+			// Mehrere oberste Elemente einer Komponente (Fragment) unter demselben Elternelement = ein Baustein;
+			// kehrt eine Stelle im Quelltext wieder, beginnt die nächste Instanz (Listen gleicher Bausteine)
+			const loc = `${el.__svelte_meta.loc.line}:${el.__svelte_meta.loc.column}`;
 			const byParent = groups.get(el.parentElement) || new Map();
 			groups.set(el.parentElement, byParent);
-			const g = byParent.get(f) || { f, m, els: [] };
-			byParent.set(f, g);
+			const list = byParent.get(f) || [];
+			byParent.set(f, list);
+			let g = list.at(-1);
+			if (!g || g.locs.has(loc)) list.push((g = { f, m, els: [], locs: new Set() }));
+			g.locs.add(loc);
 			g.els.push(el);
 		}
 		const out = [];
-		for (const byParent of groups.values()) for (const { f, m, els } of byParent.values()) {
+		for (const byParent of groups.values()) for (const list of byParent.values()) for (const { f, m, els } of list) {
 			const rs = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
 			if (!rs.length) continue;
 			const r = { left: Math.min(...rs.map((q) => q.left)), top: Math.min(...rs.map((q) => q.top)), right: Math.max(...rs.map((q) => q.right)), bottom: Math.max(...rs.map((q) => q.bottom)) };
@@ -61,7 +66,11 @@ async function parts(page, testInfo, { bereich, id, titel }) {
 			if (bottom - top < Math.min(h, innerHeight) * 0.6) continue;
 			if (els.every((el) => { const cs = getComputedStyle(el); return cs.visibility === 'hidden' || Number(cs.opacity) === 0; })) continue;
 			const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
-			if (!hit || !els.some((el) => el === hit || el.contains(hit))) continue;
+			// Trifft die Mitte ein Kind-Baustein neben den eigenen Elementen oder liegt Deko ohne Zeiger (Foto hinter dem Titel) darunter,
+			// genügt das gemeinsame Elternelement, solange es nicht body ist (sonst zählte auch Verdecktes unter einem Sheet)
+			const par = els[0].parentElement;
+			const inParent = par && par !== document.body && par.contains(hit);
+			if (!hit || !(els.some((el) => el === hit || el.contains(hit)) || inParent)) continue;
 			const name = m[1] ? `ui-${m[2] === m[1] ? m[1] : m[2]}` : m[2];
 			const text = els.map((el) => el.innerText || el.getAttribute('aria-label') || '').join(' ').replace(/\s+/g, ' ').trim().slice(0, 100);
 			out.push({ name, file: f.replace(/^.*?src\//, 'src/'), x: left, y: top, w: right - left, h: bottom - top, text });
