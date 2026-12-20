@@ -158,7 +158,7 @@ export function onDevice(label, own) {
 export function clockOf(at) {
 	const t = Date.parse(String(at || '').replace(' ', 'T'));
 	if (Number.isNaN(t)) return '';
-	return new Date(t).toLocaleTimeString('de-AT', { hour: 'numeric', minute: '2-digit' });
+	return new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
 }
 
 /**

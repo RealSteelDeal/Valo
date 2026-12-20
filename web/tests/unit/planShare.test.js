@@ -36,7 +36,7 @@ test('Woche: „Mo 16:00 Ganzkörper: …“, Ruhetage in einer Zeile, Soll; nie
 	const c = weekShare({ plan, list: [routine], goal: { kraft: 2, zone2: 150, ...user }, resolve: (r) => r, minutes: () => 71, ...user });
 	const text = shareText(c);
 	assert.match(text, /^Mein Wochenplan\nSoll: 2× Kraft · Ausdauer 150 min\nMo 16:00 Ganzkörper: .*Beinpresse 3 × 10–12/);
-	assert.match(text, /\nMi 7:30 Ausdauer \(Bonus\)\n/); // Routine fehlt: nur die Art
+	assert.match(text, /\nMi 07:30 Ausdauer \(Bonus\)\n/); // Routine fehlt: nur die Art; Uhrzeit zweistellig
 	assert.match(text, /Ruhetage: Di · Do · Fr · Sa · So$/);
 	assert.ok(!JSON.stringify(c).includes(SECRET));
 	assert.ok(!text.includes(SECRET));

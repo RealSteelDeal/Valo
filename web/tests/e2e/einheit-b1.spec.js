@@ -118,7 +118,7 @@ test('M-04: „Beenden“ im Kopf; vergessene Einheit (L-G01) endet bei der letz
 	await expect(forgot).toBeVisible();
 	await forgot.getByRole('button', { name: 'Einheit beenden' }).click();
 	await expect(page.getByRole('heading', { name: 'Einheit abschließen' })).toBeVisible();
-	await expect(page.locator('.endline')).toContainText(/^Ende \d{1,2}:\d\d/);
+	await expect(page.locator('.endline')).toContainText(/^Ende \d\d:\d\d/);
 	// Dauer: Beginn bis letzter Satz, nicht 4 h
 	await expect(page.locator('.kpis')).not.toContainText(/\b2\d\d\smin\b/);
 });

@@ -326,7 +326,7 @@
 	// Vergessene Einheit (L-G01, 3 h (G)): vor dem ersten persist() prüfen, das `touched` neu setzt
 	const forgotAt = live.s && !live.s.ended && liveState(live.s) === 'forgotten' ? lastInput(live.s) : null;
 	const dayText = (t) => { const d = new Date(t), n = new Date(); const y = new Date(n); y.setDate(n.getDate() - 1); return d.toDateString() === n.toDateString() ? 'heute' : d.toDateString() === y.toDateString() ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.`; };
-	const clockText = (t) => new Date(t).toLocaleTimeString('de-AT', { hour: 'numeric', minute: '2-digit' });
+	const clockText = (t) => new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
 	// Beenden-Sheet (M-04): ohne zählenden Satz und unter 10 min Ausdauer gleich die Rückfrage zum Verwerfen (L-S02, (G))
 	const EMPTY_MIN = 10;
 	const cardioMin = $derived(prog?.mins?.done ?? 0);
@@ -1472,7 +1472,7 @@
 			const prev = before.filter((e) => e.template && e.template === plan.tplId && new Date(e.started) < new Date(entry.session.started)).at(-1);
 			if (prev && entry.session.kind === 'kraft') out.prevSets = prev.sets.filter(isWork).length;
 			const nx = nextPlanned({ plan: readNotify().plan, list: routines(catalog.templates), now: new Date(entry.session.started) });
-			if (nx) out.next = nextLine(nx); // L-T83: „Mi 8:00 · Ausdauer“, Tag nur einmal
+			if (nx) out.next = nextLine(nx); // L-T83: „Mi 08:00 · Ausdauer“, Tag nur einmal
 		} catch { /* nur Zusatz: ohne Daten keine Zeile */ }
 		return out;
 	}

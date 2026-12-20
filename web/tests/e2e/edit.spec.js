@@ -485,7 +485,7 @@ test('Entwurf (L-V05): Änderungen überstehen ein Neuladen, „Weiter bearbeite
 	await page.evaluate(() => addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true));
 	await page.reload();
 	const box = page.locator('[data-draft]');
-	await expect(box).toContainText(/^Nicht gespeicherte Änderungen von \d{1,2}:\d{2}/);
+	await expect(box).toContainText(/^Nicht gespeicherte Änderungen von \d\d:\d{2}/);
 	await box.getByRole('button', { name: 'Änderungen verwerfen' }).click();
 	await expect(box).toHaveCount(0);
 	await page.getByRole('button', { name: 'Rückgängig' }).click();

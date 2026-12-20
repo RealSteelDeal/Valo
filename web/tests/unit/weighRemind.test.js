@@ -24,7 +24,7 @@ beforeEach(() => {
 	pb.collection = () => ({ getFullList: async () => { throw new Error('offline'); }, update: async () => { throw new Error('offline'); } });
 });
 
-test('L-W04: Werte tolerant wie ParseWeigh in Go, Vorgabe aus mit Mo · Mi · Fr um 7:00', () => {
+test('L-W04: Werte tolerant wie ParseWeigh in Go, Vorgabe aus mit Mo · Mi · Fr um 07:00', () => {
 	assert.deepEqual(validWeigh(null), WEIGH_DEFAULT);
 	assert.deepEqual(validWeigh({ on: true }), { on: true, days: [1, 3, 5], time: '07:00' });
 	assert.deepEqual(validWeigh({ on: 'ja', days: [0, 6, 6, 7, '1', 1.5], time: '7:00' }), { on: false, days: [0, 6], time: '07:00' });
@@ -32,7 +32,7 @@ test('L-W04: Werte tolerant wie ParseWeigh in Go, Vorgabe aus mit Mo · Mi · Fr
 	assert.deepEqual(validWeigh([1, 2]), WEIGH_DEFAULT);
 	assert.equal(weighDaysText([5, 1, 3]), 'Mo · Mi · Fr');
 	assert.equal(weighDaysText([0, 1, 2, 3, 4, 5, 6]), 'Jeden Tag');
-	assert.match(weighHint({ on: true, days: [1, 3, 5], time: '07:00' }), /^Mo · Mi · Fr um 7:00\./);
+	assert.match(weighHint({ on: true, days: [1, 3, 5], time: '07:00' }), /^Mo · Mi · Fr um 07:00\./);
 	assert.match(weighHint({}), /Vorgabe: aus/);
 });
 

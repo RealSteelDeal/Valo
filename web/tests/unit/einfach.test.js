@@ -172,9 +172,9 @@ test('L-Z21: ein Wort für eine Sache in Profil, Onboarding und Mitteilungen', (
 	assert.match(read('src/routes/einstellungen/+page.svelte'), /'Erinnerung an die Einheit'/);
 });
 
-test('L-T17/L-T83: Zeile „Als Nächstes“ mit Tag einmal, Uhrzeit ohne führende Null, Titel ohne „Krafttag“', async () => {
+test('L-T17/L-T83: Zeile „Als Nächstes“ mit Tag einmal, Uhrzeit immer zweistellig (Lukas 20. 12. 2026), Titel ohne „Krafttag“', async () => {
 	const { nextLine } = await import('../../src/lib/today.js');
-	assert.equal(nextLine({ entry: { time: '08:00' }, routine: { name: 'Mittwoch · Ausdauertag' }, label: 'Mi 08:00' }), 'Mi 8:00 · Ausdauer');
+	assert.equal(nextLine({ entry: { time: '08:00' }, routine: { name: 'Mittwoch · Ausdauertag' }, label: 'Mi 08:00' }), 'Mi 08:00 · Ausdauer');
 	assert.equal(nextLine({ entry: { time: '16:00' }, routine: { name: 'Ganzkörper · Krafttag' }, label: 'Morgen 16:00' }), 'morgen 16:00 · Ganzkörper · Kraft');
 	assert.equal(nextLine({ entry: {}, routine: { name: 'Ausdauertag' }, label: 'Mi ' }), 'Mi · Ausdauer');
 	assert.match(read('src/lib/SessionSummary.svelte'), /\{routineLabel\(sum\.name\)\} · \{date\}/);
@@ -266,4 +266,15 @@ test('Kopieren gescheitert: überall „Kopieren ging nicht.“ und der nächste
 		}
 	}
 	assert.ok(n >= 6, `nur ${n} Meldungen gefunden`);
+});
+
+test('Uhrzeit immer zweistellig „09:05“ (Lukas 20. 12. 2026)', async () => {
+	for (const f of await sourceFiles()) {
+		const src = withoutComments(readFileSync(f, 'utf8'));
+		assert.doesNotMatch(src, /hour: ['"]numeric['"]/, f);
+		assert.doesNotMatch(src, /\$\{\w+\.getHours\(\)\}:/, f);
+		assert.doesNotMatch(src, /time\)?\.replace\(\/\^0/, f);
+	}
+	const { nextLine } = await import('../../src/lib/today.js');
+	assert.equal(nextLine({ entry: { time: '07:30' }, routine: { name: 'Ausdauertag' }, label: 'Mo 07:30' }), 'Mo 07:30 · Ausdauer');
 });

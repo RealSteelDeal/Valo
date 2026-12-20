@@ -26,3 +26,9 @@ Auftrag (Lukas, 20. 12.): alle Ansichten mit Bild und für jeden Baustein eine e
 - Offen (keine Regel, für Lukas): Uhrzeiten stehen teils mit („09:05“), teils ohne führende Null („9:05“).
 
 iOS: nur Texte und Datumsformat, gleiches Verhalten in WKWebView.
+
+## Uhrzeiten (Lukas 20. 12., 12:14Z: „immer gleich sein mit 09:05“)
+
+- Revision L-T17/L-T83 („Uhrzeit ohne führende Null“ in „Als Nächstes“), vorher genannt. 8 Stellen umgestellt (banner.js, liveMerge.js, einheit clockText, SessionList, bearbeiten, editDraft, weighRemind, today.js), dazu Plan teilen (Gegenprüfung). Server-Texte waren schon zweistellig (Eingaben `HH:MM` geprüft).
+- Tests: L-T17, deleteWait, weighRemind, planShare, push.spec angepasst; neue Prüfung in `einfach.test.js`; lockere Muster `\d{1,2}` in 6 Specs auf `\d\d` geschärft. CLAUDE.md und Prüfkatalog B7 nennen die Regel.
+- Gegenprüfung: Plan teilen übernahm „7:30“ ungeändert, 6 Kommentare veraltet, Tests zu locker; eingearbeitet.
