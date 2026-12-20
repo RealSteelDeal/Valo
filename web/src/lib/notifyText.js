@@ -115,7 +115,7 @@ export const withPlanAppend = (m, kw) => ({ ...m, body: m.body + TEXTS.planAppen
 /** „Morgen geht’s weiter“ am letzten Pausentag für den ersten Pflicht-Termin von morgen (W4, wie PauseEndMessage in Go). */
 export function pauseEndMessage(kind, name = '', hm = '') {
 	const ausdauer = kind === 'ausdauer';
-	return fill(ausdauer ? TEXTS.pauseEndAusdauer : TEXTS.pauseEndKraft, '/', { name: routineLabel(name) || (ausdauer ? 'Ausdauer' : 'Kraft'), time: hm.replace(/^0/, '') });
+	return fill(ausdauer ? TEXTS.pauseEndAusdauer : TEXTS.pauseEndKraft, '/', { name: routineLabel(name) || (ausdauer ? 'Ausdauer' : 'Kraft'), time: hm });
 }
 
 /** Mitteilung „Woche umplanen“ am Morgen `day` (wie CatchUpMessage in Go); `c` aus `catchUp`. */

@@ -273,7 +273,7 @@ test('Uhrzeit immer zweistellig „09:05“ (Lukas 20. 12. 2026)', async () => {
 		const src = withoutComments(readFileSync(f, 'utf8'));
 		assert.doesNotMatch(src, /hour: ['"]numeric['"]/, f);
 		assert.doesNotMatch(src, /\$\{\w+\.getHours\(\)\}:/, f);
-		assert.doesNotMatch(src, /time\)?\.replace\(\/\^0/, f);
+		assert.doesNotMatch(src, /\.replace\(\/\^0\/, ''\)/, f);
 	}
 	const { nextLine } = await import('../../src/lib/today.js');
 	assert.equal(nextLine({ entry: { time: '07:30' }, routine: { name: 'Ausdauertag' }, label: 'Mo 07:30' }), 'Mo 07:30 · Ausdauer');

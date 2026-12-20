@@ -83,5 +83,5 @@ export function planRemindText(pr, weekly = true) {
 	const v = validPlanRemind(pr);
 	if (!v.on) return 'Aus';
 	if (v.mode === 'review') return weekly ? 'Mit dem Wochenrückblick, So 19:00' : 'So um 19:00';
-	return `${DAY_SHORT[v.day]} um ${v.time.replace(/^0/, '')}`;
+	return `${DAY_SHORT[v.day]} um ${v.time}`;
 }

@@ -167,7 +167,7 @@ test('Erinnerung „Woche planen“: Feld tolerant, Woche ab Montag bzw. nächst
 	assert.deepEqual(validPlanRemind({ mode: 'x', day: 3, time: '25:00', done: 5 }), { ...PLAN_REMIND_DEFAULT });
 	assert.equal(planRemindText({}), 'Mit dem Wochenrückblick, So 19:00');
 	assert.equal(planRemindText({}, false), 'So um 19:00', 'Rückblick aus: allein zur selben Zeit');
-	assert.equal(planRemindText({ mode: 'day', day: 6, time: '09:00' }), 'Sa um 9:00');
+	assert.equal(planRemindText({ mode: 'day', day: 6, time: '09:00' }), 'Sa um 09:00');
 	const key = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 	assert.equal(key(planWeek(new Date(2026, 11, 20, 19))), '2026-12-21');
 	assert.equal(key(planWeek(new Date(2026, 11, 21, 8))), '2026-12-21', 'am Montag diese Woche');

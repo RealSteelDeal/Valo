@@ -9,7 +9,8 @@
 	import { routineStats } from '$lib/routine';
 	import { planSeconds } from '$lib/budget';
 	// Geschätzte Dauer aus den aufgelösten Blöcken (realistische Schätzung, nicht die gespeicherten Block-Minuten)
-	const estMin = (r) => approxMin(Math.round(planSeconds(r.blocks) / 60));
+	const rawMin = (r) => Math.round(planSeconds(r.blocks) / 60);
+	const estMin = (r) => approxMin(rawMin(r));
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
@@ -900,7 +901,7 @@
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
 								<h3>{routineLabel(todayRoutine.name)}</h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min{#if todayBudget && todayBudget < estMin(r)}{' · '}diese Woche {todayBudget}&nbsp;min{/if}</span>
+								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min{#if todayBudget && todayBudget < rawMin(r)}{' · '}diese Woche {todayBudget}&nbsp;min{/if}</span>
 							</div>
 						</div>
 						<p class="flow">{flowText(r)}</p>
@@ -911,7 +912,7 @@
 							{#if !runningToday}<p class="livenote" role="note">{LIVE_BLOCKED}.</p>{/if}
 						{:else}
 							<div class="startrow">
-								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {routineLabel(todayRoutine.name)}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine, todayBudget && todayBudget < estMin(r) ? todayBudget : null)}><Play class="size-5" />Starten</Button>
+								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {routineLabel(todayRoutine.name)}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine, todayBudget && todayBudget < rawMin(r) ? todayBudget : null)}><Play class="size-5" />Starten</Button>
 								<Button variant="outline" class="short h-12" aria-label="Kürzer: {routineLabel(todayRoutine.name)} gekürzt starten" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 							</div>
 						{/if}

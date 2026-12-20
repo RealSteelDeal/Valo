@@ -7,6 +7,7 @@
 	// die Seite scrollt am Rand mit. Name je Zeile aus `dayLabel` (beginnt mit dem sichtbaren „Mo 21“), Name der Liste
 	// `WEEK_STRIP_LABEL`. `days` aus `weekDays`, `minutes(routine)` für „ca. 75 min“.
 	import Check from '@lucide/svelte/icons/check';
+	import { approxMin } from './format.js';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
@@ -23,7 +24,7 @@
 		const s = d.slot;
 		const min = s.routine && minutes ? minutes(s.routine) : 0;
 		const state = st.state === 'done' ? 'erledigt' : st.state === 'early' ? `schon am ${d.early} erledigt` : st.state === 'paused' ? 'pausiert' : '';
-		return [s.entry.time, min ? `ca. ${min}\u00a0min` : '', s.bonus ? 'Bonus' : '', d.moved ? `verschoben von ${d.moved}` : '', state].filter(Boolean).join(' · ');
+		return [s.entry.time, min ? `ca. ${approxMin(min)}\u00a0min` : '', s.bonus ? 'Bonus' : '', d.moved ? `verschoben von ${d.moved}` : '', state].filter(Boolean).join(' · ');
 	}
 	const freeOf = (d, st) => (st.state === 'done' ? `${KIND[d.kind]} erledigt` : st.state === 'paused' ? 'pausiert' : 'frei');
 	const extraOf = (d, st) => [st.also ? `${KIND[st.also]} erledigt` : '', outsideText(d.outside)].filter(Boolean).join(' · ');

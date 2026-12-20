@@ -121,7 +121,7 @@ func TestPlanTexts(t *testing.T) {
 	if m := WeeklyMessage(Week{Number: 52, Paused: true}); m.Title != "📊 Pause-Woche, KW 52" || !strings.Contains(m.Body, "Serie bleibt") {
 		t.Fatalf("Pause-Woche: %+v", m)
 	}
-	if m := PauseEndMessage("kraft", "", "07:30"); m.Title != "🏋️ Morgen geht’s weiter" || m.Body != "Kraft um 7:30. Die Pause ist vorbei, dein Plan läuft wieder." || m.URL != "/" {
+	if m := PauseEndMessage("kraft", "", "07:30"); m.Title != "🏋️ Morgen geht’s weiter" || m.Body != "Kraft um 07:30. Die Pause ist vorbei, dein Plan läuft wieder." || m.URL != "/" {
 		t.Fatalf("Pause endet: %+v", m)
 	}
 	if m := PauseEndMessage("ausdauer", "Lauf", "17:00"); !strings.HasPrefix(m.Title, "🏃 ") || !strings.HasPrefix(m.Body, "Lauf um 17:00.") {

@@ -254,7 +254,7 @@ func PauseEndMessage(kind, name, hm string) Message {
 	if name == "" {
 		name = fallback
 	}
-	return t.message("/", "{name}", name, "{time}", strings.TrimPrefix(hm, "0"))
+	return t.message("/", "{name}", name, "{time}", hm)
 }
 
 // PauseEndsToday: heute ist der letzte Tag einer Pause, morgen gilt wieder der Plan (pauseEndsToday in planRemind.js).
