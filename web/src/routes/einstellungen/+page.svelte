@@ -919,7 +919,7 @@
 					{/each}
 				</div>
 				<div class="list weigh" data-plan-remind>
-					<SettingRow title="Woche planen" help={planV.on ? `${planRemindText(planV)}. Fragt, ob die nächste Woche so passt.` : 'Erinnert einmal pro Woche ans Planen. Vorgabe: mit dem Wochenrückblick.'} checked={planV.on} onchange={(e) => setPlan({ on: e.currentTarget.checked })} />
+					<SettingRow title="Woche planen" help={planV.on ? `${planRemindText(planV, n.weekly !== false)}. Fragt, ob die nächste Woche so passt.` : 'Erinnert einmal pro Woche ans Planen. Vorgabe: mit dem Wochenrückblick.'} checked={planV.on} onchange={(e) => setPlan({ on: e.currentTarget.checked })} />
 					{#if planV.on}
 						<div class="leadrow">
 							<span class="leadlabel" id="plan-mode">Wann</span>

@@ -52,7 +52,7 @@
 	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseSpans, breakGoal, shortDay, weekdayDay, endBreak, changePauses, revertPauses } from '$lib/progressField';
-	import { offFor, missedKraft } from '$lib/pause.js';
+	import { offFor, missedKraft, trainedDays } from '$lib/pause.js';
 	import { budgetFor as aheadBudget, mondayKey } from '$lib/schedule';
 	import { planRemind, planWeek, planDue } from '$lib/planRemind';
 	import { Button } from '$lib/components/ui/button';
@@ -313,7 +313,15 @@
 	});
 	// „Länger nicht da?“ (Wochenplanung neu, 20. 12. 2026): ab 2× Kraft ausgefallen in den letzten 14 Tagen ohne Pause (G);
 	// die Zeile führt zum Pausen-Sheet, ausgefallene Tage werden dort pausiert und fallen damit hier weg
-	const away = $derived(setup || !statsData?.at || pz.current ? [] : missedKraft({ entries, plan, list: shown, now: today, since, activities, goal: breakGoal(goalOf(gLog, catalog.templates), prog), paused: pdays }));
+	// „Länger nicht da?“ (Konzept Abschnitt 4, G): seit mindestens 7 Tagen keine Einheit und dabei ≥ 2 Kraft-Termine ausgefallen
+	const away = $derived.by(() => {
+		if (setup || !statsData?.at || pz.current) return [];
+		const missed = missedKraft({ entries, plan, list: shown, now: today, since, activities, goal: breakGoal(goalOf(gLog, catalog.templates), prog), paused: pdays });
+		const last = trainedDays({ entries, plan, list: shown, now: today, since, activities }).at(-1);
+		const weekAgo = dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7));
+		if (last && last > weekAgo) return [];
+		return last ? missed.filter((k) => k > last) : missed;
+	});
 	const startPlanCard = $derived(!setup && onbV?.state === 'standard' && !onbV?.hide);
 	// L-Z16: Zeile „Neues Gerät“ nach einer Anmeldung ohne Gerätedaten (B4), eingereiht nach Vorrang (M-07)
 	let newDevice = $state(false);
@@ -331,7 +339,7 @@
 	// (plan_remind.done); nicht bei ganz pausierter Woche, ohne Termin oder mit ausgeschalteter Erinnerung (planDue)
 	let prV = $state(planRemind.get());
 	const planWeekDue = $derived.by(() => {
-		const n = new Date();
+		const n = today;
 		if (![5, 6, 0].includes(n.getDay())) return null;
 		const mon = planWeek(n);
 		const due = planDue(prV, plan, mon, pausedDays(prog));

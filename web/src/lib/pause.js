@@ -86,6 +86,25 @@ export function missedKraft({ entries = [], plan = [], list = [], now = new Date
 	return [...new Set(out)].sort();
 }
 
+/**
+ * Tage der letzten 14 Tage vor heute mit einer Einheit oder zählenden Aktivität (Abschnitt 4: was trainiert wurde,
+ * wird nie pausiert). → aufsteigende Liste YYYY-MM-DD.
+ */
+export function trainedDays({ entries = [], plan = [], list = [], now = new Date(), since = null, activities = [] }) {
+	const today = dayKey(now);
+	const first = add(today, -BREAK_BACK_DAYS);
+	const out = new Set();
+	for (const back of [14, 7, 0]) {
+		for (const d of weekSlots({ entries, plan, list, now: toDate(add(today, -back)), since, activities })) {
+			if (d.key >= first && d.key < today && (d.entries.length || d.acts.length)) out.add(d.key);
+		}
+	}
+	return [...out].sort();
+}
+
+/** Liegt ein trainierter Tag im Zeitraum? */
+export const hasTrained = (trained, from, to) => trained.some((k) => k >= from && k <= to);
+
 const longerTo = (span, now) => {
 	const cap = add(span.from, BREAK_MAX_DAYS - 1);
 	const base = span.to < dayKey(now) ? dayKey(now) : span.to;
@@ -95,14 +114,17 @@ const longerTo = (span, now) => {
 
 /**
  * Die zwei Vorschläge (Abschnitt 3.2, erste zutreffende Lage gewinnt). ctx: { prog, now, plan, list, minutes, missed,
- * weekOpen (heute bis Sonntag noch offene Termine dieser Woche) }.
+ * weekOpen (heute bis Sonntag noch offene Termine dieser Woche), trained (`trainedDays`) }.
  * → { lage: 'laeuft'|'ausgefallen'|'woche'|'naechste', span (laufende bzw. geplante Pause oder null),
  *     items: [{ id, title, from, to, count, kind: 'new'|'extend'|'end'|'drop', note }] } (höchstens zwei, nie ohne Termin)
  */
-export function pauseSuggestions({ prog, now = new Date(), plan = [], list = [], minutes = () => 0, missed = [], weekOpen = false }) {
+export function pauseSuggestions({ prog, now = new Date(), plan = [], list = [], minutes = () => 0, missed: missedAll = [], weekOpen = false, trained = [] }) {
 	const today = dayKey(now);
 	const count = (from, to) => slotsIn({ from, to, plan, list, minutes });
-	const ok = (from, to) => breakAllowed(prog, from, to, now) && count(from, to).total > 0;
+	const ok = (from, to) => breakAllowed(prog, from, to, now) && !hasTrained(trained, from, to) && count(from, to).total > 0;
+	// nur Ausfälle nach dem letzten trainierten Tag: davor wurde trainiert, das bleibt ungepaust (G)
+	const lastTrained = trained.filter((k) => k < today).at(-1);
+	const missed = lastTrained ? missedAll.filter((k) => k > lastTrained) : missedAll;
 	const item = (id, title, from, to, kind = 'new', note = '') => ({ id, title, from, to, kind, note, count: count(from, to) });
 	const { current, next } = pauseNow(prog, now);
 	const span = current || next;

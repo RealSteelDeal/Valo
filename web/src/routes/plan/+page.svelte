@@ -43,7 +43,7 @@
 	import WeekPlan from '$lib/WeekPlan.svelte';
 	import WeekStrip from '$lib/WeekStrip.svelte';
 	import { weekDays } from '$lib/today';
-	import { planWeek, planRemind } from '$lib/planRemind';
+	import { planRemind } from '$lib/planRemind';
 	import { mondayKey } from '$lib/schedule';
 	import { ritualRows, holidayNote } from '$lib/weekRitual';
 	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
@@ -198,7 +198,8 @@
 	// einen Tag öffnet das Ritual), Mo–Do nur der Textknopf „Nächste Woche planen“. Festgelegt = plan_remind.done.
 	let prV = $state(planRemind.get());
 	const today = new Date();
-	const nextMonday = planWeek(today);
+	// immer der Montag nach dieser Woche (planWeek liefert montags die laufende Woche, hier heißt es „Nächste Woche“)
+	const nextMonday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) + 7);
 	const nextHref = `/plan/woche?w=${mondayKey(nextMonday)}`;
 	const showNext = today.getDay() === 5 || today.getDay() === 6 || today.getDay() === 0;
 	const nextDays = $derived(showNext ? weekDays({ plan, list, now: nextMonday, paused: pausedDays(progV) }).map((d) => ({ ...d, today: false })) : []);
@@ -541,7 +542,7 @@
 	<div class="tl-cols"><div class="tl-col">
 	<section aria-labelledby="week-h">
 		<SectionTitle icon={CalendarDays} title="Diese Woche" id="week-h" />
-		<WeekPlan {plan} {list} paused={pausedDays(progV)} entries={weekEntries} activities={weekActivities} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onstart={(r) => startRoutine(r)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
+		<WeekPlan {plan} {list} paused={pausedDays(progV)} entries={weekEntries} activities={weekActivities} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onfail={(e) => toast.show(failedText('Wochenplan nicht gespeichert', e))} onstart={(r) => startRoutine(r)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
 				<!-- WHO-Satz als Blase hinter „i“ (L-S01/Ebene 1 (4)): die Zeile nennt nur das Soll -->

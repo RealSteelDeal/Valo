@@ -10,7 +10,7 @@ import { goalLog, goalAt } from './goal.js';
 import { routineFor, isOptional, planOn } from './schedule.js';
 import { isLegacyAccount, parsePbDate } from './legacy.js';
 import { catchUp, weekSlots } from './today.js';
-import { progress, pausedDays, pausedWeek, breakGoal } from './progressField.js';
+import { progress, pausedDays, pausedWeek, breakGoal, offOf } from './progressField.js';
 import { planRemind, planDue, planWeek, pauseEndsToday } from './planRemind.js';
 import { reminderMessage, weeklyMessage, catchUpMessage, testMessage, withPlanTime, weighMessage, planMessage, withPlanAppend, pauseEndMessage } from './notifyText.js';
 import { remindLead, validLead } from './remindLead.js';
@@ -205,6 +205,12 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 	return out;
 }
 
+// Hat eine Pause in dieser Woche Termine vom Soll abgezogen? (teilweise pausiert, wie applyPause in Go)
+const offCut = (prog, start) => {
+	const o = offOf(prog, start);
+	return !!(o.kraft || o.zone2);
+};
+
 /**
  * Wochenzahlen wie im Rückblick des Servers (inkl. wartender Einheiten), Soll aus `goal_log`.
  * `fallback` ({ templates, phaseLog }) gilt für Konten ohne goal_log. `activities` (aus `buildActivities`, P4-2):
@@ -227,7 +233,7 @@ export function currentWeek(entries, log, now = new Date(), fallback = {}, activ
 		zone2: w.zone2,
 		warm: w.warm,
 		soll: w.soll,
-		...(pausedWeek(progress.get(), start) ? { paused: true } : {}),
+		...(pausedWeek(progress.get(), start) || (offCut(progress.get(), start) && !w.kraftSoll && !w.soll) ? { paused: true } : {}),
 		shoulder: rated.length ? rated.reduce((a, e) => a + e.shoulder, 0) / rated.length : 0,
 		...(inWeek.length && !rated.length ? { noShoulder: true } : {})
 	};

@@ -147,14 +147,16 @@ export function withAhead(plan = [], entry, week, change, now = new Date()) {
 		if (e !== src) return e;
 		const { ahead, ...rest } = e;
 		let list = (Array.isArray(ahead) ? ahead : []).filter((a) => a && AHEAD_WEEK.test(a?.week) && a.week >= cur && a.week !== week);
+		list = list.sort((a, b) => (a.week < b.week ? -1 : 1));
 		if (change) {
 			const item = { week };
 			if (change.skip === true) item.skip = true;
 			else if (Number.isInteger(change.day) && change.day !== e.day) item.day = change.day;
 			if (validBudget(change.budget)) item.budget = change.budget;
-			if (Object.keys(item).length > 1) list = [...list, item];
+			// die neue Änderung bleibt immer; über der Grenze fällt die fernste andere Woche weg
+			if (Object.keys(item).length > 1) list = [...list.slice(0, AHEAD_MAX - 1), item].sort((a, b) => (a.week < b.week ? -1 : 1));
 		}
-		list = list.sort((a, b) => (a.week < b.week ? -1 : 1)).slice(0, AHEAD_MAX);
+		list = list.slice(0, AHEAD_MAX);
 		return list.length ? { ...rest, ahead: list } : rest;
 	});
 }

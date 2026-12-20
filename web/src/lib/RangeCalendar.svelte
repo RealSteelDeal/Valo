@@ -45,6 +45,7 @@
 		if (m.planned) parts.push(m.planned === 1 ? '1 Termin' : `${m.planned} Termine`);
 		if (m.holiday) parts.push(m.holiday);
 		if (m.paused) parts.push('schon pausiert');
+		if (m.trained) parts.push('trainiert');
 		return parts.join(', ');
 	}
 </script>
@@ -60,7 +61,7 @@
 		{#each cells as k, i (k || `x${i}`)}
 			{#if k}
 				{@const m = mark(k)}
-				<button type="button" class="day" disabled={k < min || k > max} aria-label={label(k, m)}
+				<button type="button" class="day" disabled={k < min || k > max || m.trained} aria-label={label(k, m)}
 					data-day={k} data-edge={k === from || k === to ? '' : undefined} data-in={from && to && k > from && k < to ? '' : undefined}
 					data-today={k === today ? '' : undefined} data-paused={m.paused ? '' : undefined} onclick={() => onpick?.(k)}>
 					<span class="num">{Number(k.slice(8))}</span>

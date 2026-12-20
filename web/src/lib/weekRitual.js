@@ -8,7 +8,6 @@ import { weekdayDay } from './progressField.js';
 // Termine der geplanten Woche mit Feiertag, Pause und Erholung, die Wochenarten und das Verschieben nur für diese
 // Woche über `ahead` (schedule.js). Alle Regeln (G), von der App festgelegt.
 
-const DAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const DAY_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
 /** Wochenarten (wirken nur auf die eine Woche). */
@@ -64,7 +63,7 @@ export function ritualRows({ plan = [], list = [], monday, paused = () => false,
 				date: d.date,
 				slot: s,
 				day: d,
-				label: `${DAY_SHORT[d.date.getDay()]} ${d.date.getDate()}.${d.date.getMonth() + 1}. · ${s.entry.time}`,
+				label: `${weekdayDay(d.key)} · ${s.entry.time}`,
 				kind: s.kind,
 				name: s.routine?.name || '',
 				bonus: s.bonus,

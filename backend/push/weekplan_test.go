@@ -28,6 +28,22 @@ func TestPausedDayBreaksAndLegacy(t *testing.T) {
 	if k, z := BreakOff(raw, "2026-12-08"); k != 0 || z != 0 {
 		t.Fatal("Abzug nur je Montag gelesen, aber nie über die Woche verteilt")
 	}
+	// Abzüge: bleibt Soll übrig, keine Pause-Woche; ist alles abgezogen, im Rückblick wie pausiert
+	w := Week{KraftSoll: 2, Soll: 60}
+	applyPause(raw, &w, "2026-12-07")
+	if w.Paused || w.KraftSoll != 1 || w.Soll != 30 {
+		t.Fatalf("teilweise: %+v", w)
+	}
+	w = Week{KraftSoll: 1, Soll: 30}
+	applyPause(raw, &w, "2026-12-07")
+	if !w.Paused || w.KraftSoll != 0 || w.Soll != 0 {
+		t.Fatalf("kein Soll übrig: %+v", w)
+	}
+	w = Week{}
+	applyPause(raw, &w, "2026-12-14")
+	if w.Paused {
+		t.Fatal("ohne Pause und ohne Soll keine Pause-Woche")
+	}
 	if PausedDay([]byte(`{"breaks":"x"}`), "2026-12-10") || PausedDay(nil, "2026-12-10") {
 		t.Fatal("ungültig zählt nicht")
 	}

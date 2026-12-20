@@ -75,10 +75,13 @@ export function pauseEndsToday(paused, day) {
 	return !!paused(dayKey(day)) && !paused(dayKey(tomorrow));
 }
 
-/** Kurzfassung für die Einstellungen: „Mit dem Wochenrückblick, So 19:00“ bzw. „Sa um 9:00“ bzw. „Aus“. */
-export function planRemindText(pr) {
+/**
+ * Kurzfassung für die Einstellungen: „Mit dem Wochenrückblick, So 19:00“ bzw. „Sa um 9:00“ bzw. „Aus“. Ist der
+ * Wochenrückblick aus (`weekly` false), kommt die Erinnerung allein zur selben Zeit: „So um 19:00“.
+ */
+export function planRemindText(pr, weekly = true) {
 	const v = validPlanRemind(pr);
 	if (!v.on) return 'Aus';
-	if (v.mode === 'review') return 'Mit dem Wochenrückblick, So 19:00';
+	if (v.mode === 'review') return weekly ? 'Mit dem Wochenrückblick, So 19:00' : 'So um 19:00';
 	return `${DAY_SHORT[v.day]} um ${v.time.replace(/^0/, '')}`;
 }

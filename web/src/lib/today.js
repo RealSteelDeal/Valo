@@ -403,6 +403,7 @@ export function moveChoices(days, slot, now = new Date()) {
 		const base = { i: d.i, key: d.key, date: d.date, day: d.date.getDay(), short: DAYS[d.i], long: dn, label: d.i === ti ? `Heute, ${dn}` : d.i === ti + 1 ? `Morgen, ${dn}` : dn, when: d.i === ti ? 'heute' : d.i === ti + 1 ? 'morgen' : `am ${dn}` };
 		if (slot && d.slots.includes(slot)) return { ...base, ok: false, why: 'hier geplant' };
 		if (d.i < ti || d.before) return { ...base, ok: false, why: 'vorbei' };
+		if (d.paused) return { ...base, ok: false, why: 'pausiert' };
 		const other = d.slots.find((x) => x !== slot) || null;
 		if (other) return { ...base, ok: false, why: `schon ${KIND_WORD[other.kind] || 'geplant'}` };
 		if (d.entries.length) return { ...base, ok: false, why: `schon ${KIND_WORD[dayKind(d.entries)]}` };

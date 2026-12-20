@@ -448,7 +448,7 @@ test('Einstellungen: Freunde gesperrt (ohne Betreiberangaben)', async ({ page },
 
 test('Einstellungen: Gesundheitsangaben widerrufen mit Rückgängig', async ({ page }, ti) => {
 	const p = presetRoutines();
-	await settings(page, { ...p, consent: [{ kind: 'a', given: true, text: 'a1', policy: 17, source: 'onboarding', at: '2026-12-05T09:00:00Z' }, { kind: 'b', given: true, text: 'b1', policy: 17, source: 'onboarding', at: '2026-12-05T09:00:00Z' }] });
+	await settings(page, { ...p, consent: [{ kind: 'a', given: true, text: 'a1', policy: 18, source: 'onboarding', at: '2026-12-05T09:00:00Z' }, { kind: 'b', given: true, text: 'b1', policy: 18, source: 'onboarding', at: '2026-12-05T09:00:00Z' }] });
 	const acc = await openAcc(page, 'datenschutz');
 	const sw = acc.getByRole('switch', { name: /Gesundheitsangaben/ });
 	await expect(sw).toBeChecked();

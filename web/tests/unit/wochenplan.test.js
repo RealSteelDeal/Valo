@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { easter, holidaysOf, holidayOn, holidaySeason } from '../../src/lib/holidays.js';
-import { slotsIn, slotsText, offFor, missedKraft, pauseSuggestions, spanShort } from '../../src/lib/pause.js';
+import { slotsIn, slotsText, offFor, missedKraft, pauseSuggestions, spanShort, hasTrained, trainedDays } from '../../src/lib/pause.js';
 import { addBreak, pausedDays } from '../../src/lib/progressField.js';
 import { planOn, withAhead, aheadFor, budgetFor, AHEAD_MAX } from '../../src/lib/schedule.js';
 import { weekDays, catchUp, headLine, nextPlanned, todayPlan, stripState } from '../../src/lib/today.js';
@@ -98,6 +98,12 @@ test('zwei Vorschläge je Lage: ausgefallen, Woche, nächste Woche (mit Feiertag
 	assert.equal(a.lage, 'ausgefallen');
 	assert.deepEqual(a.items.map((i) => [i.title, i.from, i.to]), [['Ausgefallenes pausieren', '2026-12-17', '2026-12-19'], ['Ab heute 1 Woche', '2026-12-20', '2026-12-26']]);
 	assert.match(a.items[0].note, /Do\.,\u00a017\.12\. ausgefallen/);
+	// trainiert am Fr 18.: Ausgefallenes reicht nicht über den trainierten Tag zurück, Zeitraum mit Einheit nie
+	const t = pauseSuggestions({ ...ctx, prog: {}, now: new Date(2026, 11, 20, 12), missed: ['2026-12-17'], trained: ['2026-12-18'] });
+	assert.notEqual(t.lage, 'ausgefallen');
+	const t2 = pauseSuggestions({ ...ctx, prog: {}, now: new Date(2026, 11, 20, 12), missed: ['2026-12-15', '2026-12-17'], trained: ['2026-12-16'] });
+	assert.deepEqual(t2.items[0] && [t2.items[0].from, t2.items[0].to], ['2026-12-17', '2026-12-19']);
+	assert.equal(hasTrained(['2026-12-16'], '2026-12-15', '2026-12-17'), true);
 	// Di 22.12., offene Termine: Rest dieser Woche, über die Feiertage
 	const w = pauseSuggestions({ ...ctx, prog: {}, now: new Date(2026, 11, 22, 9), weekOpen: true });
 	assert.equal(w.lage, 'woche');
@@ -141,6 +147,7 @@ test('Vorplanen (`ahead`): verschieben, auslassen, Zeitbudget je Woche; `once` g
 	let many = plan;
 	for (let i = 0; i < AHEAD_MAX + 2; i++) many = withAhead(many, many[0], `2027-0${1 + Math.floor(i / 4)}-${String(4 + (i % 4) * 7).padStart(2, '0')}`, { skip: true }, now);
 	assert.equal(many[0].ahead.length, AHEAD_MAX);
+	assert.ok(many[0].ahead.some((a) => a.week === '2027-03-11'), 'die neueste Änderung bleibt');
 	// ungültige Einträge stören nicht
 	assert.equal(planOn([{ ...plan[0], ahead: 'x' }], new Date(2026, 11, 21)).length, 1);
 	assert.equal(planOn([{ ...plan[0], ahead: [{ week: '2026-12-21', day: 9 }] }], new Date(2026, 11, 21)).length, 1);
@@ -159,6 +166,7 @@ test('Erinnerung „Woche planen“: Feld tolerant, Woche ab Montag bzw. nächst
 	assert.deepEqual(validPlanRemind({ on: false, mode: 'day', day: 6, time: '09:30', done: '2026-12-21' }), { on: false, mode: 'day', day: 6, time: '09:30', done: '2026-12-21' });
 	assert.deepEqual(validPlanRemind({ mode: 'x', day: 3, time: '25:00', done: 5 }), { ...PLAN_REMIND_DEFAULT });
 	assert.equal(planRemindText({}), 'Mit dem Wochenrückblick, So 19:00');
+	assert.equal(planRemindText({}, false), 'So um 19:00', 'Rückblick aus: allein zur selben Zeit');
 	assert.equal(planRemindText({ mode: 'day', day: 6, time: '09:00' }), 'Sa um 9:00');
 	const key = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 	assert.equal(key(planWeek(new Date(2026, 11, 20, 19))), '2026-12-21');
@@ -209,7 +217,7 @@ test('Wochen-Ritual: Zeilen mit Feiertag und Vorschlag, Wenig Zeit, Feiertage ve
 	assert.equal(weekTitle(mon, 52), 'KW 52 · 21.–27.12.');
 	assert.equal(weekTitle(new Date(2026, 11, 28), 53), 'KW 53 · 28.12.–3.1.');
 	const { rows } = ritualRows({ plan: p2, list, monday: mon, minutes });
-	assert.deepEqual(rows.map((r) => [r.label, r.minutes, r.holiday]), [['Mo 21.12. · 17:00', 60, ''], ['Mi 23.12. · 17:00', 40, ''], ['Fr 25.12. · 16:00', 60, 'Christtag']]);
+	assert.deepEqual(rows.map((r) => [r.label, r.minutes, r.holiday]), [['Mo.,\u00a021.12. · 17:00', 60, ''], ['Mi.,\u00a023.12. · 17:00', 40, ''], ['Fr.,\u00a025.12. · 16:00', 60, 'Christtag']]);
 	assert.equal(rows[2].suggest.day, 4, 'Vorschlag: Do (Sa ist Stefanitag)');
 	assert.equal(holidayNote(rows), 'Fr.,\u00a025.12. ist ein Feiertag.');
 	assert.equal(shortChoice(rows), 45);
@@ -220,7 +228,7 @@ test('Wochen-Ritual: Zeilen mit Feiertag und Vorschlag, Wenig Zeit, Feiertage ve
 	assert.equal(planOn(short, new Date(2026, 11, 28)).length, 1, 'nächste Woche unverändert');
 	assert.equal(kindOf(ritualRows({ plan: applyKind(short, 'normal', { list, monday: mon, minutes }), list, monday: mon, minutes }).rows), 'normal');
 	const hol = applyKind(p2, 'holidays', { list, monday: mon, minutes });
-	assert.deepEqual(ritualRows({ plan: hol, list, monday: mon, minutes }).rows.map((r) => [r.label, r.movedFrom]), [['Mo 21.12. · 17:00', ''], ['Mi 23.12. · 17:00', ''], ['Do 24.12. · 16:00', 'Freitag']]);
+	assert.deepEqual(ritualRows({ plan: hol, list, monday: mon, minutes }).rows.map((r) => [r.label, r.movedFrom]), [['Mo.,\u00a021.12. · 17:00', ''], ['Mi.,\u00a023.12. · 17:00', ''], ['Do.,\u00a024.12. · 16:00', 'Freitag']]);
 	// von Hand auslassen und zurückholen
 	const skip = patchWeek(p2, p2[0], mon, { skip: true });
 	const sk = ritualRows({ plan: skip, list, monday: mon, minutes });
@@ -235,4 +243,10 @@ test('Wochen-Ritual: Zeilen mit Feiertag und Vorschlag, Wenig Zeit, Feiertage ve
 	assert.equal(close.find((r) => r.label.startsWith('Fr')).close, 'Donnerstag');
 	assert.equal(ritualLine({ kraft: 2, kraftSoll: 2 }), 'Letzte Woche alles geschafft. Genau so weiter.');
 	assert.equal(ritualLine({ kraft: 2, kraftSoll: 2 }, { show: false }), 'Kurz prüfen, dann steht deine Woche.');
+});
+
+test('trainedDays: Tage mit Einheit der letzten 14 Tage vor heute', () => {
+	const now = new Date(2026, 11, 20, 12);
+	const es = [new Date(2026, 11, 3, 17), new Date(2026, 11, 10, 17), new Date(2026, 11, 18, 17), new Date(2026, 11, 20, 8)].map((d) => entry(d));
+	assert.deepEqual(trainedDays({ entries: es, plan, list, now }), ['2026-12-10', '2026-12-18']);
 });

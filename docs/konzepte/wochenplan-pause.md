@@ -161,7 +161,7 @@ Regeln für B (alle (G)):
 - „Woche festlegen“ speichert die Änderungen der Woche und merkt sie als geplant. Danach entfallen Erinnerung und Start-Hinweis.
 - Ein Stockfoto ist erlaubt, weil das Ritual eine ganze Seite ist, kein Sheet, und die Hauptaktion fest unten sichtbar bleibt. Es folgt den Regeln aus `stockPhotos.js`.
 - **Daten:**
-  - `once` hält nur eine Woche je Eintrag. Neu kommt das Feld `ahead: [{ week, day?, time?, skip?, budget? }]` in den Plan-Eintrag, additiv.
+  - `once` hält nur eine Woche je Eintrag. Neu kommt das Feld `ahead: [{ week, day?, skip?, budget? }]` in den Plan-Eintrag, additiv.
   - Go muss es in `planIn` als `json.RawMessage` lesen und in `PlanDay`/`DayIn`/`weekPlan` auswerten, sonst kommen in einer vorgeplanten Woche falsche Erinnerungen.
   - Alte Clients ignorieren `ahead` und zeigen die Woche wie den normalen Plan. Die Erinnerung des Servers stimmt dann trotzdem.
   - `budget` ist neu ein gespeicherter Wert. Die Regel „Zeitbudget: kein DB-Feld“ in `fachliches.md` wird dafür ergänzt.
@@ -170,7 +170,7 @@ Regeln für B (alle (G)):
 ## 6. Erinnerung „Woche planen“ (Skizze 8)
 
 - **Einstellung:** In Einstellungen › Mitteilungen gibt es den Schalter „Woche planen“ mit „Wann“ als Segment: „Mit dem Rückblick“ (Vorgabe) oder „Eigener Tag“ (dann Sa · So · Mo und Uhrzeit).
-  - **Mit dem Rückblick:** keine zweite Mitteilung. Der Wochenrückblick (So. 19:00, 📊) bekommt den Satz „Tippen, um KW 52 zu planen.“ angehängt und öffnet das Ritual (`/plan?woche`) statt Verlauf. Ist der Rückblick aus, kommt die eigene Mitteilung zur selben Zeit.
+  - **Mit dem Rückblick:** keine zweite Mitteilung. Der Wochenrückblick (So. 19:00, 📊) bekommt den Satz „Tippen, um KW 52 zu planen.“ angehängt und öffnet das Ritual (`/plan/woche`) statt Verlauf. Ist der Rückblick aus, kommt die eigene Mitteilung zur selben Zeit.
   - **Eigener Tag:** eine eigene Mitteilung der Art „Plan“.
   - Die Vorgabe für Bestandskonten und neue Konten ist offen (D4).
 - **Text (nach `wording.md`: T1, Emoji nur am Anfang des Titels und fest je Art, Titel höchstens 5 Wörter, Wahl fest je Datum, Server und App gleich):**

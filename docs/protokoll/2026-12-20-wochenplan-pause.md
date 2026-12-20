@@ -47,4 +47,22 @@ iOS: Die Erinnerung läuft am iPhone über `localNotify` (ohne Web Push), wie di
 
 ## Gegenprüfung
 
-Siehe unten (wird nach dem unabhängigen Durchgang ergänzt).
+Ein unabhängiger Prüfer ohne Kenntnis des ersten Durchgangs hat 12 Funde gemeldet.
+
+Behoben:
+- Nachholen und Verschieben schlagen nie einen pausierten Tag vor (`moveChoices` mit `why: 'pausiert'`, Go `CatchUpDay.Paused`).
+- Trainierte Tage lassen sich nicht pausieren (`trainedDays`, `hasTrained`). „Ausgefallenes pausieren“ beginnt erst nach dem letzten trainierten Tag. Im Kalender sind Tage mit Einheit gesperrt und heißen „trainiert“.
+- „Länger nicht da?“ kommt nur, wenn seit mindestens 7 Tagen keine Einheit war und dabei mindestens 2 Kraft-Termine ausgefallen sind (Konzept Abschnitt 4).
+- „Jeden X“ im Tag-Sheet und „Plan aktualisieren“ (nur Bonus/Soll) behalten `ahead` und `once`.
+- Scheitert das Ziehen in der Wochenleiste (etwa ohne Netz), zeigt die Seite „Wochenplan nicht gespeichert …“ an (`onfail`).
+- „Nächste Woche planen“ öffnet auch am Montag die nächste Woche.
+- Datenschutz Fassung 18 (20. 12. 2026): nennt die Erinnerung „Woche planen“ und die tagesgenauen Pausen mit Abzügen; `tl-progress` und die Kategorie „Trainings“ ebenso. `POLICY_VERSION` ist in JS und Go erhöht, deshalb fragt die App einmal nach.
+- Über der Grenze von 8 vorgeplanten Wochen bleibt immer die neueste Änderung; weg fällt die fernste andere Woche.
+- Ritual mitten in der laufenden Woche: Ziel ist nur ein Tag ab heute.
+- Wochenrückblick: Bleibt nach Abzug der Pause kein Soll, ist die Woche eine „Pause-Woche“ (JS und Go).
+- Doku: `fachliches.md` (Zeitbudget je Woche), Konzept (`/plan/woche`, kein `ahead[].time`), Kurzfassung der Erinnerung bei ausgeschaltetem Rückblick („So um 19:00“), Datumsform der Ritual-Zeilen „Mo., 21.12.“.
+
+Bewusst offen:
+- Die eigene Variante „🗓️ Pause endet Sonntag“ für die letzte Pausenwoche (Konzept Abschnitt 6) ist nicht gebaut. Wie bisher kommt „🏋️ Morgen geht's weiter“ am letzten Pausentag. Steht im Backlog.
+- Zwei Geräte, die gleichzeitig verschiedene Pausen mit überlappenden Tagen anlegen, ergeben beim Zusammenführen beide Einträge. Die Abzüge zählen dann doppelt, das Soll fällt aber nie unter 0. Das ist selten und steht im Backlog.
+- Langes Halten in WKWebView wird erst am Gerät geprüft (iOS-Zeile oben).

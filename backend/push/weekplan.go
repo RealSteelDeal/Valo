@@ -123,16 +123,20 @@ func BreakOff(raw []byte, monday string) (kraft, zone2 int) {
 }
 
 // pauseGoal zieht die Pausen vom Soll der Woche ab `from` ab (breakGoal in progressField.js): ganz pausiert = kein Soll
-// und `Paused`, sonst ohne die eingefrorenen Abzüge, nie unter 0. Nur die Zahlen gehen in den Rückblick, nie Zeiträume.
+// und `Paused`, sonst ohne die eingefrorenen Abzüge, nie unter 0 (bleibt so kein Soll, auch `Paused`). Nur die Zahlen gehen in den Rückblick, nie Zeiträume.
 func pauseGoal(user *core.Record, w *Week, from time.Time) {
-	progress := []byte(user.GetString("progress"))
-	key := from.Format("2006-01-02")
+	applyPause([]byte(user.GetString("progress")), w, from.Format("2006-01-02"))
+}
+
+func applyPause(progress []byte, w *Week, key string) {
 	if PausedWeek(progress, key) {
 		w.Paused, w.KraftSoll, w.Soll = true, 0, 0
 		return
 	}
 	k, z := BreakOff(progress, key)
 	w.KraftSoll, w.Soll = max(0, w.KraftSoll-k), max(0, w.Soll-z)
+	// teilweise pausiert und dadurch kein Soll mehr: im Rückblick wie eine Pause-Woche, nicht „keine Einheit“
+	w.Paused = (k > 0 || z > 0) && w.KraftSoll == 0 && w.Soll == 0
 }
 
 // PlanRemind ist die Erinnerung „Woche planen“ (users.plan_remind): Mode "review" hängt sie an den Wochenrückblick

@@ -99,7 +99,7 @@
 	}
 
 	// Verschieben nur in dieser Woche (Sheet je Termin): Tage mit Grund, Vorschlag vorausgewählt
-	const choices = $derived(moveView ? moveChoices(week.days, moveView.slot, monday).map((c) => ({ ...c, holiday: holidayOn(c.key), paused: paused(c.key) })) : []);
+	const choices = $derived(moveView ? moveChoices(week.days, moveView.slot, monday > new Date() ? monday : new Date()).map((c) => ({ ...c, holiday: holidayOn(c.key), paused: paused(c.key) })) : []);
 	const free = (c) => c.ok && !c.paused;
 	function openMove(row) {
 		moveFor = row;

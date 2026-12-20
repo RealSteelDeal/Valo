@@ -161,7 +161,7 @@ type Week struct {
 	// NoShoulder: ohne „Schulter Ø“ im Text – Konten ab LegacyBefore (Freunde-Paket 5.5, D22), damit die Aussage der
 	// Datenschutzseite „keine Gesundheitsangaben in Mitteilungen“ für sie stimmt; Bestandskonten behalten den Text.
 	NoShoulder bool
-	// Paused: die ganze Woche war pausiert (Soll 0, Serie bleibt; Wochenplanung neu, 20. 12. 2026)
+	// Paused: die Woche war pausiert, ganz oder so weit, dass kein Soll blieb (Soll 0, Serie bleibt; Wochenplanung neu, 20. 12. 2026)
 	Paused bool
 }
 

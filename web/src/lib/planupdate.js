@@ -1290,7 +1290,7 @@ export function applyPlanChanges(plan, changes, list = []) {
 			const r = list.find((x) => x.id === e.routine);
 			if (e.type === 'dayOptional') {
 				const [entry] = own(e.day, e.routine);
-				next = next.map((x) => (x === entry ? planEntry(e.day, entry.time, r, !!e.to) : x));
+				next = next.map((x) => (x === entry ? { ...planEntry(e.day, entry.time, r, !!e.to), ...(entry.once ? { once: entry.once } : {}), ...(entry.ahead ? { ahead: entry.ahead } : {}) } : x));
 			} else {
 				const [entry] = own(e.fromDay, e.routine);
 				next = [...next.filter((x) => x !== entry), planEntry(e.toDay, e.time, r, isOptional(entry))];

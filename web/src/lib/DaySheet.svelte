@@ -120,7 +120,7 @@
 		if (!r && form.routine !== KEEP) return save(setDay(plan, wd, null), `Jeden ${WEEKDAYS[wd]}: Ruhetag`);
 		if (!/^\d{2}:\d{2}$/.test(form.time)) { err = 'Bitte eine Uhrzeit wählen.'; return; }
 		const made = r ? planEntry(wd, form.time, r, !form.counts) : planEntry(wd, form.time, null, !form.counts, base);
-		const entry = { ...made, ...(base?.once ? { once: base.once } : {}) };
+		const entry = { ...made, ...(base?.once ? { once: base.once } : {}), ...(base?.ahead ? { ahead: base.ahead } : {}) };
 		const soll = form.counts ? 'zählt zum Soll' : base && baseForm.counts ? 'zählt nicht mehr zum Soll' : 'Bonus';
 		save(setDay(plan, wd, entry), `Jeden ${WEEKDAYS[wd]}: ${(r && routineLabel(r.name, { kind: false, day: WEEKDAYS[wd] })) || KIND[r?.kind || base.kind] || 'Kraft'} um ${form.time}, ${soll}`);
 	}

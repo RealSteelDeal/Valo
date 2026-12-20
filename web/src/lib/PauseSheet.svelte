@@ -25,7 +25,7 @@
 		progress, pausedDays, breakGoal, breakBounds, breakAllowed, addBreak, changeBreakEnd, endBreak, dropBreak,
 		changePauses, revertPauses, weekdayDay, BREAK_MAX_DAYS
 	} from './progressField.js';
-	import { pauseSuggestions, missedKraft, slotsIn, slotsText, spanText, spanShort, offFor } from './pause.js';
+	import { pauseSuggestions, missedKraft, trainedDays, hasTrained, slotsIn, slotsText, spanText, spanShort, offFor } from './pause.js';
 
 	/**
 	 * plan, list: Wochenplan und Routinen; minutes(routine): geschätzte Dauer; goal: Wochenstart → Soll (goalOf);
@@ -63,15 +63,17 @@
 	// Ohne Netz nur mit einem Stand, der jünger ist als der letzte fragliche Tag (sonst fehlt vielleicht eine Einheit)
 	const missed = $derived(missedAll.length && data?.offline && !(data.at && data.at.slice(0, 10) > missedAll.at(-1)) ? [] : missedAll);
 	const weekOpen = $derived(open ? weekSlots({ entries, plan, list, now, since, activities, paused }).some((d) => d.key >= today && d.slots.some((s) => !s.done && !s.paused)) : false);
-	const sug = $derived(open ? pauseSuggestions({ prog, now, plan, list, minutes, missed, weekOpen }) : { items: [], span: null });
+	const trained = $derived(open ? trainedDays({ entries, plan, list, now, since, activities }) : []);
+	const sug = $derived(open ? pauseSuggestions({ prog, now, plan, list, minutes, missed, weekOpen, trained }) : { items: [], span: null });
 	const bounds = $derived(breakBounds(now));
 	const chosen = $derived(view === 'range' ? null : sug.items[pick] || null);
 	const rangeCount = $derived(from && to ? slotsIn({ ...ctx, from, to }) : null);
-	const rangeOk = $derived(!!(from && to && breakAllowed(prog, from, to, now)));
+	const rangeTrained = $derived(!!(from && to && hasTrained(trained, from, to)));
+	const rangeOk = $derived(!!(from && to && !rangeTrained && breakAllowed(prog, from, to, now)));
 
 	function mark(k) {
 		const n = slotsIn({ ...ctx, from: k, to: k }).total;
-		return { planned: n, holiday: holidayOn(k), paused: paused(k) };
+		return { planned: n, holiday: holidayOn(k), paused: paused(k), trained: trained.includes(k) };
 	}
 	// Erster Tipp = Beginn, zweiter = Ende; ein früherer Tag oder ein Zeitraum über 8 Wochen beginnt neu
 	const span = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000) + 1;
@@ -140,7 +142,7 @@
 					<span><b>Eigener Zeitraum</b><small>Von und bis im Kalender wählen</small></span>
 					<ChevronRight aria-hidden="true" />
 				</button>
-				{#if missed.length}<p class="pnote">Dieser Vorschlag kommt nur, wenn in den letzten 14 Tagen ein Krafttermin ohne Einheit blieb.</p>{/if}
+				{#if sug.lage === 'ausgefallen'}<p class="pnote">Dieser Vorschlag kommt nur, wenn in den letzten 14 Tagen ein Krafttermin ohne Einheit blieb.</p>{/if}
 			{/if}
 		{:else}
 			<div class="pfields" aria-live="polite">
@@ -148,8 +150,8 @@
 				<span class="pf" data-on={from && to && from !== to ? '' : undefined}><small>Bis</small><b>{to ? weekdayDay(to) : '–'}</b></span>
 			</div>
 			<RangeCalendar {from} {to} min={bounds.min} max={bounds.max} {today} {mark} onpick={pickDay} />
-			<p class="pnote">Punkte: geplante Termine · roter Punkt: Feiertag. Rückwirkend bis 14 Tage, höchstens 8 Wochen.</p>
-			{#if from && to && !rangeOk}<p class="pnote warn">Der Zeitraum überschneidet sich mit einer Pause.</p>{/if}
+			<p class="pnote">Punkte: geplante Termine · roter Punkt: Feiertag. Rückwirkend bis 14 Tage, ohne Tage mit Einheit, höchstens 8 Wochen.</p>
+			{#if rangeTrained}<p class="pnote warn">Im Zeitraum liegt ein Tag mit Einheit, der lässt sich nicht pausieren.</p>{:else if from && to && !rangeOk}<p class="pnote warn">Der Zeitraum überschneidet sich mit einer Pause.</p>{/if}
 		{/if}
 		<div class="pbar">
 			{#if view === 'range' && rangeCount}<p class="pnote">{rangeCount.total ? `${slotsText(rangeCount).replace(':', ' pausiert:')}` : 'Keine Termine in diesem Zeitraum'}</p>{/if}

@@ -82,7 +82,7 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	await openSetting(page, 'mitteilungen', { goto: false });
 	// nicht installiert: die Arten stehen vorab hinter „Arten vorab wählen“ (UX-Prüfung K10)
 	await page.getByText('Arten vorab wählen').click();
-	await page.getByRole('switch', { name: /Wochenrückblick/ }).uncheck();
+	await page.getByRole('switch', { name: /^Wochenrückblick/ }).uncheck();
 	await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
 	await expect.poll(() => db.user.notify?.weekly).toBe(false);
 	expect(db.user.notify).toMatchObject({ weekly: false, rest: true, reminder: true, upload: true, tz: 'Europe/Vienna' });
@@ -91,7 +91,7 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	await page.reload();
 	await openSetting(page, 'mitteilungen', { goto: false });
 	await page.getByText('Arten vorab wählen').click();
-	await expect(page.getByRole('switch', { name: /Wochenrückblick/ })).not.toBeChecked();
+	await expect(page.getByRole('switch', { name: /^Wochenrückblick/ })).not.toBeChecked();
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
 	await expect(page.getByRole('button', { name: /Ganzkörper.* – Montag: Kraft/ })).toBeVisible(); // Wochenleiste seit B2 mit Tag-Sheet

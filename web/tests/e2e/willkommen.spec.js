@@ -374,7 +374,7 @@ test('Bestandskonto noch nie gefragt: „Deine Daten“ einmal, freiwillig, ohne
 	// ohne Sperre: Hochladen und Schreiben gehen weiter (alte App des Betreibers, D10)
 	await bar.getByRole('button', { name: 'Nicht jetzt' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await expect.poll(() => db.user.onboarding?.privacy).toBe(17); // aktuelle Fassung (seit 16. 12. 2026, Ø Puls bei Aktivitäten)
+	await expect.poll(() => db.user.onboarding?.privacy).toBe(18); // aktuelle Fassung (seit 20. 12. 2026, Wochenplanung und Pause)
 	expect(db.consent).toEqual([]);
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -431,7 +431,7 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	expect(boxA.y + boxA.height).toBeLessThanOrEqual(barTop);
 	await page.locator('label[data-consent="a"]').click();
 	await page.locator('.cs-bar').getByRole('button', { name: 'Zustimmen' }).click();
-	await expect.poll(() => db.consent.slice(2).map((c) => `${c.kind}:${c.policy}:${c.source}`)).toEqual(['a:17:policy']);
+	await expect.poll(() => db.consent.slice(2).map((c) => `${c.kind}:${c.policy}:${c.source}`)).toEqual(['a:18:policy']);
 	await expect(page).toHaveURL(/\/$/);
 });
 
@@ -459,8 +459,8 @@ test('Neustart eines Bestandskontos mit widerrufener Einwilligung B: kein Schrit
 	p.user.coach = { v: 1, restrictions: [] };
 	p.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80 };
 	p.consent = [
-		{ kind: 'a', given: true, text: 'a1', policy: 17, source: 'settings', at: '2026-12-05T09:00:00Z' },
-		{ kind: 'b', given: false, text: 'b1', policy: 17, source: 'settings', at: '2026-12-05T09:01:00Z' }
+		{ kind: 'a', given: true, text: 'a1', policy: 18, source: 'settings', at: '2026-12-05T09:00:00Z' },
+		{ kind: 'b', given: false, text: 'b1', policy: 18, source: 'settings', at: '2026-12-05T09:01:00Z' }
 	];
 	const db = await mockApi(page, { preset: p });
 	await login(page);
