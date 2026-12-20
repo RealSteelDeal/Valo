@@ -5,65 +5,13 @@
 	// erledigt = getönt mit Haken in der Farbe der Art (Kraft --primary, Ausdauer --info), schon an einem anderen Tag
 	// erledigt = Rand mit Haken, geplant = gestrichelt mit Symbol der Art, frei = leer (Zustand aus `stripState`: mit Termin
 	// zählt der Termin), pausiert = gestreift, roter Punkt = Feiertag. Pfeil = verschoben, kleiner Haken = Einheit der anderen Art, Punkt = sonstige Aktivität. `days` aus `weekDays` (today.js), Name der Leiste und je Tag aus `WEEK_STRIP_LABEL` bzw. `dayLabel` (today.js, überall
-	// gleich), `onpick(i)` öffnet das Tag-Sheet.
+	// gleich), `onpick(i)` öffnet das Tag-Sheet. Verschieben per Ziehen gibt es nur im Tab Plan (`WeekAgenda`, 20. 12. 2026).
 	import Check from '@lucide/svelte/icons/check';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 
-	let { days = [], onpick = undefined, label = WEEK_STRIP_LABEL, canDrag = undefined, canDrop = undefined, ondrop = undefined } = $props();
-	import { haptic } from './haptic.js';
-
-	// Ziehen (Wochenplanung neu, Lukas 20. 12. 2026, WP4): einen Termin halten (350 ms, ein Tick Haptik), dann auf einen
-	// anderen Tag ziehen; erlaubte Tage leuchten, `ondrop(von, nach)` speichert (die Seite zeigt Rückgängig). Bewegt sich
-	// der Finger vor dem Halten, bleibt es ein Scrollen bzw. Tipp. Ohne Maus und Finger bleibt das Tag-Sheet der Weg.
-	const HOLD_MS = 350;
-	let list = $state();
-	let drag = $state(null); // { from, to }
-	let press = null; // { id, x, y, i, timer }
-	let swallow = false; // Klick nach einem Ziehen nicht als Tipp werten
-	const indexAt = (x) => {
-		const r = list.getBoundingClientRect();
-		return Math.max(0, Math.min(days.length - 1, Math.floor(((x - r.left) / r.width) * days.length)));
-	};
-	function down(e, i) {
-		if (!ondrop || !canDrag?.(i) || e.button > 0) return;
-		const p = { id: e.pointerId, x: e.clientX, y: e.clientY, i, timer: 0 };
-		p.timer = setTimeout(() => {
-			drag = { from: i, to: i };
-			haptic('light');
-			try { e.target.setPointerCapture?.(p.id); } catch { /* schon losgelassen */ }
-		}, HOLD_MS);
-		press = p;
-	}
-	function move(e) {
-		if (!press || e.pointerId !== press.id) return;
-		if (!drag) {
-			if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) cancel();
-			return;
-		}
-		e.preventDefault();
-		const to = indexAt(e.clientX);
-		if (to !== drag.to) drag = { ...drag, to };
-	}
-	function up(e) {
-		if (!press || e.pointerId !== press.id) return;
-		const d = drag;
-		cancel();
-		if (!d) return;
-		swallow = true;
-		setTimeout(() => (swallow = false), 0);
-		if (d.to !== d.from && canDrop?.(d.from, d.to)) ondrop(d.from, d.to);
-	}
-	function cancel() {
-		if (press) clearTimeout(press.timer);
-		press = null;
-		drag = null;
-	}
-	const pick = (i) => {
-		if (swallow) return;
-		onpick?.(i);
-	};
+	let { days = [], onpick = undefined, label = WEEK_STRIP_LABEL } = $props();
 
 	import { stripState, dayLabel, WEEK_STRIP_LABEL } from './today.js';
 </script>
@@ -80,12 +28,12 @@
 	<span class="dt">{d.slot ? d.slot.entry.time : ''}</span>
 {/snippet}
 
-<ol class={onpick ? 'days' : 'dstatic'} aria-label={label} bind:this={list} data-dragging={drag ? '' : undefined}>
+<ol class={onpick ? 'days' : 'dstatic'} aria-label={label}>
 	{#each days as d, i (d.key)}
 		{@const st = stripState(d)}
-		<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-state={st.state} data-tone={st.tone} data-before={d.before ? '' : undefined} data-early={d.early ? '' : undefined} data-paused={d.paused ? '' : undefined} data-holiday={d.holiday ? '' : undefined} data-drag={drag?.from === i ? 'from' : drag && drag.to === i ? (canDrop?.(drag.from, i) ? 'ok' : 'no') : drag && canDrop?.(drag.from, i) ? 'can' : undefined}>
+		<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-state={st.state} data-tone={st.tone} data-before={d.before ? '' : undefined} data-early={d.early ? '' : undefined} data-paused={d.paused ? '' : undefined} data-holiday={d.holiday ? '' : undefined}>
 			{#if onpick}
-				<button type="button" class="dbtn" class:dayrow={!!d.slot} data-done={d.slot?.done ? (d.early ? 'early' : 'yes') : null} aria-haspopup="dialog" aria-label={dayLabel(d, i)} onclick={() => pick(i)} onpointerdown={ondrop ? (e) => down(e, i) : undefined} onpointermove={ondrop ? move : undefined} onpointerup={ondrop ? up : undefined} onpointercancel={ondrop ? cancel : undefined} oncontextmenu={ondrop ? (e) => drag && e.preventDefault() : undefined}>{@render cell(d, st)}</button>
+				<button type="button" class="dbtn" class:dayrow={!!d.slot} data-done={d.slot?.done ? (d.early ? 'early' : 'yes') : null} aria-haspopup="dialog" aria-label={dayLabel(d, i)} onclick={() => onpick(i)}>{@render cell(d, st)}</button>
 			{:else}
 				<span class="dcell"><span class="sr">{dayLabel(d, i)}</span><span class="cellin" aria-hidden="true">{@render cell(d, st)}</span></span>
 			{/if}
@@ -126,13 +74,5 @@
 	.hol { position: absolute; left: -3px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--destructive); box-shadow: 0 0 0 2px var(--card); }
 	.mv { position: absolute; right: -5px; top: -5px; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; background: var(--muted); color: var(--foreground); }
 	.mv :global(svg) { width: 12px; height: 12px; }
-	/* Ziehen: halten hebt den Tag an, erlaubte Ziele mit hellem Ring, das Ziel unter dem Finger getönt (gestrichelt bleibt „geplant“) */
-	.days .dbtn { -webkit-touch-callout: none; user-select: none; touch-action: pan-y; }
-	[data-dragging] { cursor: grabbing; }
-	li[data-drag='from'] .dm { transform: scale(1.15); box-shadow: 0 4px 12px var(--shadow-strong); }
-	li[data-drag='can'] .dm { outline: 2px solid var(--primary-soft); outline-offset: 2px; }
-	li[data-drag='ok'] .dm { outline: 2px solid var(--primary); outline-offset: 2px; background: var(--primary-soft); }
-	li[data-drag='no'] .dm { outline: 2px solid var(--destructive); outline-offset: 2px; }
-	@media (prefers-reduced-motion: no-preference) { .dm { transition: transform 150ms var(--ease-out); } }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

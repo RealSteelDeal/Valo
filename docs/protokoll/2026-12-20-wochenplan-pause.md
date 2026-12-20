@@ -11,7 +11,7 @@ Wahl Lukas (10:24 Uhr UTC): „Ja bitte alles in Grün bauen“.
 - Plan-Tab: die nächste Woche ab Freitag sichtbar, mit „Woche planen“ (Mo–Do als Textknopf „Nächste Woche planen“).
 - Ritual „Deine neue Woche“ (`/plan/woche`), mit Wochenart „Wie immer | Wenig Zeit | Feiertage | Pause“ und der Hauptaktion „Woche festlegen“.
 - Einen Termin einer künftigen Woche verschieben oder „In KW n auslassen“.
-- In der Wochenleiste ziehen (halten 350 ms), danach 5 s Rückgängig.
+- In der Wochenleiste ziehen (halten 350 ms), danach 5 s Rückgängig. Revision siehe „Tagesliste K3“: seit dem Nachmittag nur im Plan-Tab, am Griff, ohne Halten.
 - Pausen-Sheet mit zwei Vorschlägen und „Eigener Zeitraum“ (Kalender, bis 8 Wochen, keine Wartezeit).
 - „Ausgefallenes pausieren“ nur für echte Ausfälle.
 - Mitteilung „Woche planen“ als Anhang am Wochenrückblick (So 19:00), Art „Plan“ mit 🗓️; auf Wunsch eigener Tag und eigene Uhrzeit.
@@ -25,7 +25,7 @@ Ausdrücklich nicht gebaut: zweite eigene Sonntags-Mitteilung, Emoji 📝, W3 (o
 
 - Daten (Migration `1798819801_week_plan.js`, nur additiv): `progress.breaks` `[{from,to,at,off}]` tagesgenau (1–56 Tage, rückwirkend bis 14 Tage, im Voraus bis 56 Tage, ohne Überschneidung). Ganze Wochen (Mo–So) spiegelt die App in `pauses` (alte Clients sehen die Pause weiter). Im Plan-Eintrag `ahead` `[{week, day?, skip?, budget?}]` (höchstens 8, `once` geht vor). Neues Kontofeld `users.plan_remind` `{on, mode, day, time, done}`, eigenes Feld statt eines Schlüssels in `notify` (`saveNotify` löscht unbekannte Schlüssel). Export ist eingeordnet (`export.go`).
 - Logik: `pause.js` (Vorschläge, Echte Ausfälle, `breakGoal`), `holidays.js` (Ostern nach Gauß, feste und bewegliche Feiertage AT), `weekRitual.js`, `planRemind.js`, `schedule.js`/`today.js` (ahead, Pausen).
-- Oberfläche: `PauseSheet` neu (Vorschläge, Eigener Zeitraum mit `RangeCalendar`). `WeekStrip` hat eine statische Form ohne Knöpfe und eine zum Ziehen (Pointer-Events, `touch-action: pan-y`, `haptic('light')`). `/plan/woche` als neue Seite, in `GUARDED_PATHS` und `GATE_LATER`. Plan-Tab mit Abschnitt „Nächste Woche“, Start mit dem Hinweis `plan_week` („KW n planen“, Fr–So). „Woche planen“ als Zeile in den Einstellungen.
+- Oberfläche: `PauseSheet` neu (Vorschläge, Eigener Zeitraum mit `RangeCalendar`). `WeekStrip` hat eine statische Form ohne Knöpfe (das Ziehen lag zuerst hier, jetzt in `WeekAgenda`). `/plan/woche` als neue Seite, in `GUARDED_PATHS` und `GATE_LATER`. Plan-Tab mit Abschnitt „Nächste Woche“, Start mit dem Hinweis `plan_week` („KW n planen“, Fr–So). „Woche planen“ als Zeile in den Einstellungen.
 - Backend: `push/weekplan.go` und `slots.go` lesen `progress`, `plan_remind` und `ahead`. `scheduled.go` bleibt ohne Gesundheitsdaten (`TestScheduledIgnoresCoachAndTips`). Catch-up und Umplanen beachten jetzt Pausen. Texte gleich in `texts.go`, `notifyText.js` und `testdata/messages.json`.
 
 ## Regelbrüche und Revisionen (vorher genannt)
@@ -36,7 +36,7 @@ Ausdrücklich nicht gebaut: zweite eigene Sonntags-Mitteilung, Emoji 📝, W3 (o
 - Wortliste ergänzt (CLAUDE.md): „pausieren“, „Woche planen“, „Woche festlegen“, Wochenart, „Termin verschieben“, „In KW n auslassen“, „Eigener Zeitraum“.
 - Fachregeln sind als (G) markiert: zwei Vorschläge, 8 Wochen, 14 Tage rückwirkend, Ritual ab Freitag.
 
-iOS: Die Erinnerung läuft am iPhone über `localNotify` (ohne Web Push), wie die Trainings-Erinnerung. Das Haptik-Feedback beim Ziehen kommt über Capacitor. Ob das lange Halten in WKWebView das Kontextmenü bzw. die Textauswahl auslöst, ist am Gerät noch zu prüfen (`-webkit-touch-callout: none` und `user-select: none` sind gesetzt). Es gibt keine nativen Änderungen.
+iOS: Die Erinnerung läuft am iPhone über `localNotify` (ohne Web Push), wie die Trainings-Erinnerung. Das Haptik-Feedback beim Ziehen kommt über Capacitor. Seit K3 zieht der Griff ohne Halten (`touch-action: none` nur am Griff), damit fällt die offene Frage zum Kontextmenü beim langen Halten in WKWebView weg; am Gerät bleibt zu prüfen, ob das Mitscrollen am Rand flüssig läuft. Es gibt keine nativen Änderungen.
 
 ## Folgenprüfung
 
@@ -66,3 +66,13 @@ Bewusst offen:
 - Die eigene Variante „🗓️ Pause endet Sonntag“ für die letzte Pausenwoche (Konzept Abschnitt 6) ist nicht gebaut. Wie bisher kommt „🏋️ Morgen geht's weiter“ am letzten Pausentag. Steht im Backlog.
 - Zwei Geräte, die gleichzeitig verschiedene Pausen mit überlappenden Tagen anlegen, ergeben beim Zusammenführen beide Einträge. Die Abzüge zählen dann doppelt, das Soll fällt aber nie unter 0. Das ist selten und steht im Backlog.
 - Langes Halten in WKWebView wird erst am Gerät geprüft (iOS-Zeile oben).
+
+## Tagesliste K3 (Revision, Lukas 20. 12. 2026 nachmittags)
+
+- Anlass: Lukas nach Bildern und Video: „so wie es jetzt dargestellt ist versteht man nicht, dass man etwas drücken und halten und verschieben kann … Wenn dann müsste es schon etwas mehr nach Kalender aussehen.“ Drei Skizzen (K1 Tagesspalten, K2 Zeitraster, K3 Tagesliste, Projektdateien `wochenplan-2026-12-20/kalender/`), Lukas wählte K3.
+- **Revision** von WP4 „Ziehen in der Wochenleiste“: Im Plan-Tab steht „Diese Woche“ jetzt als Tagesliste (`WeekAgenda.svelte`): eine Zeile je Tag mit Datum wie im Kalender (heute gefüllt, Feiertag rot mit Namen), der Termin als Karte mit Name, Uhrzeit, Dauer und Griff. Gezogen wird am Griff nach oben oder unten, ohne Halten; die Seite scrollt am Rand mit. Tippen auf die Zeile öffnet wie bisher das Tag-Sheet, dort bleibt „Nur diese Woche verschieben“ für Tastatur und Screenreader.
+- Start behält die runde Leiste (`WeekStrip`), nur zum Tippen; das Ziehen dort ist entfernt. „Nächste Woche“ im Plan-Tab bleibt die kleine Leiste zum Ansehen.
+- Gleich geblieben: Regeln des Verschiebens (`moveChoices`, `withOnce`), Hinweis mit Rückgängig, `onfail` ohne Netz, Name je Tag aus `dayLabel`.
+- Dauer „ca. X min“ kommt aus `routineStats`; nach dem Sammel-Release mit PR 216 auch hier über `approxMin` (5er-Schritte).
+- Tests: `wochenritual.spec.js` (Ziehen am Griff, Rückgängig, Tippen öffnet den Tag, im Plan keine runde Leiste), `wochenplan.spec.js` (Start und Plan gleicher Zustand und Name je Tag, Zeile „Uhrzeit · Dauer“).
+

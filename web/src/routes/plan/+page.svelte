@@ -538,7 +538,7 @@
 		{/snippet}
 	</PageHeader>
 
-	<!-- Desktop: Woche, Plan-Check und Plan aktualisieren links, Routinen rechts (Spalten etwa gleich hoch, 18. 12. 2026; vorher Mockup DeskP) -->
+	<!-- Desktop: Woche links; Plan-Check, Plan aktualisieren und Routinen rechts (Spalten etwa gleich hoch, 18. 12. 2026, seit der Tagesliste 20. 12. 2026 so geteilt; vorher Mockup DeskP) -->
 	<div class="tl-cols"><div class="tl-col">
 	<section aria-labelledby="week-h">
 		<SectionTitle icon={CalendarDays} title="Diese Woche" id="week-h" />
@@ -569,6 +569,9 @@
 		</section>
 	{/if}
 
+	<!-- Desktop (20. 12. 2026): seit der Tagesliste ist „Diese Woche“ hoch, daher stehen Plan einrichten/Plan-Check/Plan aktualisieren
+	     rechts über den Routinen; am Handy bleibt die Reihenfolge des Codes -->
+	</div><div class="tl-col">
 	{#if setup}
 		<a class="updcard card" href="/willkommen" data-setup>
 			<WandSparkles class="ui" aria-hidden="true" />
@@ -617,7 +620,6 @@
 		</a>
 	{/if}
 
-	</div><div class="tl-col">
 	<section id="routinen" aria-labelledby="routines-h">
 		<SectionTitle icon={Dumbbell} title="Routinen" id="routines-h">
 			{#snippet action()}

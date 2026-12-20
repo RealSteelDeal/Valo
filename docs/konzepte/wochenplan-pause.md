@@ -249,7 +249,7 @@ Regeln für B (alle (G)):
 - **WP1 Pause neu** (Abschnitte 3 und 4): Sheet, Tagespausen, Wirkung aufs Soll, Erkennung mit frischem Stand, Umplanen still in der Pause
 - **WP2 Erinnerung „Woche planen“** (Abschnitt 6), Vorgabe im Wochenrückblick
 - **WP3 Wochen-Ritual** (Abschnitt 5, Variante B) mit `ahead` und Feiertagen (W2)
-- **WP4 Ziehen in der Wochenleiste** (W1)
+- **WP4 Ziehen in der Wochenleiste** (W1); Revision 20. 12. nachmittags: im Plan-Tab als Tagesliste mit Griff (K3, `WeekAgenda`), Start ohne Ziehen
 - **WP5 nach Wahl:** W3–W7
 
 ## 11. Entscheidungen

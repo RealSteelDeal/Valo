@@ -90,26 +90,28 @@ test('Termin auslassen und „Doch machen“; ohne Netz kein Festlegen mit Ände
 	await expect(page.locator('main')).not.toHaveAttribute('data-unsaved', '');
 });
 
-// WP4: in der Leiste „Diese Woche“ einen Termin halten und auf einen anderen Tag ziehen; erlaubte Tage leuchten,
-// gespeichert wird nur diese Woche (`once`), der Hinweis bietet Rückgängig
-test('Ziehen in der Wochenleiste verschiebt nur diese Woche, mit Rückgängig', async ({ page }) => {
+// WP4/K3: in der Tagesliste „Diese Woche“ (Plan) den Termin am Griff auf einen anderen Tag ziehen; erlaubte Tage
+// leuchten, gespeichert wird nur diese Woche (`once`), der Hinweis bietet Rückgängig. Tippen auf die Zeile öffnet den Tag.
+test('Ziehen am Griff verschiebt nur diese Woche, mit Rückgängig', async ({ page }) => {
 	const mon = mondayIn();
 	await page.clock.install({ time: new Date(`${mon}T07:00:00+01:00`) }); // Montag früh: alle Tage der Woche liegen vor uns
 	const db = await mockApi(page, { preset: presetRoutines({ notify: { plan } }) });
 	await login(page);
 	await page.goto('/plan');
 	await page.clock.runFor(1500); // Eingangsbewegung abwarten
-	const strip = page.locator('[data-week] ol.days');
-	const monBtn = strip.locator('li').nth(0).locator('button');
-	const box = await monBtn.boundingBox();
+	const agenda = page.locator('[data-week] ol.agenda');
+	await expect(agenda.locator('li')).toHaveCount(7);
+	await expect(page.locator('[data-week] ol.days')).toHaveCount(0); // runde Leiste nur auf Start
+	const grip = agenda.locator('li').nth(0).locator('[data-grip]');
+	const box = await grip.boundingBox();
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 	await page.mouse.down();
-	await page.clock.runFor(400);
-	await expect(strip.locator('li[data-drag="from"]')).toHaveCount(1);
-	await expect(strip.locator('li[data-drag="can"]').first()).toBeVisible();
-	const target = strip.locator('li').nth(1); // Dienstag (frei, direkt nach Montag)
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 10, { steps: 2 });
+	await expect(agenda.locator('li[data-drag="from"]')).toHaveCount(1);
+	await expect(agenda.locator('li[data-drag="can"]').first()).toBeVisible();
+	const target = agenda.locator('li').nth(1); // Dienstag (frei, direkt nach Montag)
 	const tb = await target.boundingBox();
-	await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 4 });
+	await page.mouse.move(box.x + box.width / 2, tb.y + tb.height / 2, { steps: 4 });
 	await expect(target).toHaveAttribute('data-drag', 'ok');
 	await page.mouse.up();
 	await expect(page.getByRole('dialog')).toHaveCount(0); // kein Tag-Sheet nach dem Ziehen
@@ -117,4 +119,6 @@ test('Ziehen in der Wochenleiste verschiebt nur diese Woche, mit Rückgängig', 
 	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 1)?.once).toEqual({ week: mon, day: 2 });
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 1)?.once).toBeUndefined();
+	await agenda.locator('li').nth(0).getByRole('button').click(); // Tippen öffnet weiter das Tag-Sheet
+	await expect(page.getByRole('dialog')).toBeVisible();
 });
