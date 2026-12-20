@@ -78,6 +78,7 @@
 	import { asksShoulder, coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions, swapTargetOk } from '$lib/swap.js';
 	import NetOnly from '$lib/NetOnly.svelte';
+	import TakeCard from '$lib/TakeCard.svelte';
 	import { homeAvailable } from '$lib/gear.js';
 	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, planWithAdded, stripAdded, removeText, repeatSwap, REPEAT_SWAPS } from '$lib/liveEdit.js';
 	import { loadUnit, defaultStepFor, loadRefOf, volumeFactor, dropLabel } from '$lib/loadRef.js';
@@ -2843,16 +2844,7 @@
 			<!-- „Heute anders“ offen als Karte (Lukas 20. 12. 2026, Skizze A; vorher seit 19. 12. im Akkordeon „Notiz und mehr“):
 			     getauschte Übungen sollen am Ende auffallen, „Nur heute so?“ sagt, dass Speichern die Routine nicht ändert -->
 			{#if takeEdits.length}
-				<div class="takecard" data-testid="heute-anders">
-					<p class="tk-title"><ArrowLeftRight aria-hidden="true" />Heute anders</p>
-					<ul class="tk-list">
-						{#each takeEdits as e, i (i)}
-							<li>{#if e.type === 'swap'}<ArrowLeftRight aria-hidden="true" />{:else if e.type === 'rest'}<Timer aria-hidden="true" />{:else}<Plus aria-hidden="true" />{/if}{e.text}</li>
-						{/each}
-					</ul>
-					<button class="secondary" disabled={!net.online} aria-haspopup="dialog" onclick={() => (takeOpen = true)}>In die Routine übernehmen …</button>
-					{#if !net.online}<p class="tl-netonly mute" role="status"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{:else}<p class="mute tk-note">Nur heute so? Dann reicht Speichern.</p>{/if}
-				</div>
+				<TakeCard testid="heute-anders" title="Heute anders" edits={takeEdits} ontake={() => (takeOpen = true)} note="Nur heute so? Dann reicht Speichern." offline="Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit." />
 			{/if}
 			<div class="tl-acc finacc">
 				{#if s.fin.parts}
@@ -3509,16 +3501,6 @@
 	.overopts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.addpart { justify-self: start; gap: 6px; }
 	.nonepart { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--row-min-sub); margin: 0; padding: 0 12px; font-size: var(--fs-lg); color: var(--muted-foreground); }
-	.takecard { display: grid; gap: 8px; margin: 16px 0 12px; padding: 12px 14px 14px; border: 1.5px solid var(--primary); border-radius: var(--radius-control); background: var(--card); }
-	.takecard .tk-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-lg); font-weight: 600; }
-	.takecard .tk-title :global(svg) { width: 18px; height: 18px; flex: none; }
-	.takecard .tk-list { margin: 0; padding: 0; list-style: none; }
-	.takecard .tk-list li { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: var(--fs-md); }
-	.takecard .tk-list li:first-child { border-top: 0; }
-	.takecard .tk-list li :global(svg) { width: 14px; height: 14px; flex: none; color: var(--primary-ink); transform: translateY(2px); }
-	.takecard .tk-note { margin: 0; font-size: var(--fs-sm); }
-	.takecard .tl-netonly { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted-foreground); }
-	.takecard .tl-netonly :global(svg) { width: 16px; height: 16px; flex: none; }
 	.takeline { display: grid; gap: 2px; justify-items: start; margin: 8px 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--muted); }
 	.takeline p { margin: 0; font-size: var(--fs-md); }
 	.takeline .tl-netonly { display: flex; align-items: center; gap: 6px; color: var(--muted-foreground); }

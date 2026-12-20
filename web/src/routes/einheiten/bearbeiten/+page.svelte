@@ -56,7 +56,7 @@
 	import InfoButton from '$lib/InfoButton.svelte';
 	import RoutineTakeSheet from '$lib/RoutineTakeSheet.svelte';
 	import { readPlanTrace } from '$lib/plantrace.js';
-	import { traceEdits, openEdits, editsLine } from '$lib/liveEdit.js';
+	import { traceEdits, openEdits } from '$lib/liveEdit.js';
 	import { isOwnRoutine } from '$lib/planentry.js';
 	import { readUploaded } from '$lib/outbox';
 	const toast = toaster();
@@ -809,6 +809,7 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
+	import TakeCard from '$lib/TakeCard.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import ShoulderField from '$lib/ShoulderField.svelte';
@@ -900,14 +901,7 @@
 			</dl>
 			{#if shoulderWhy}<p class="tl-bubble rvwhy" id="rv-why"><b class="tl-bubble-title">Schulter</b>Der Wert (0 = keine, 10 = stark) zeigt Veränderungen über Wochen – im Verlauf unter „Schulter“ und als Hinweis, wenn er steigt. Keine Diagnose.</p>{/if}
 					{#if takeEdits.length && !offlineAt}
-				<div class="takeline" data-testid="anders-als-routine">
-					<p>Anders als die Routine: {editsLine(takeEdits)}</p>
-					<span class="takebtns">
-						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (take = { asCopy: false })}>In die Routine übernehmen</button>
-						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (take = { asCopy: true })}>Als neue Routine speichern</button>
-					</span>
-					{#if !net.online}<p class="mute">{netOnly('Routinen ändern')}</p>{/if}
-				</div>
+				<TakeCard testid="anders-als-routine" title="Anders als die Routine" edits={takeEdits} ontake={() => (take = { asCopy: false })} oncopy={() => (take = { asCopy: true })} offline={netOnly('Routinen ändern')} />
 			{/if}
 		</section>
 		{#if form.exercises.length || form.kind === 'kraft'}
@@ -1227,9 +1221,6 @@
 	label input, label textarea { width: 100%; }
 	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	.takeline { display: grid; gap: 2px; justify-items: start; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--muted); }
-	.takeline p { margin: 0; font-size: var(--fs-md); }
-	.takebtns { display: flex; flex-wrap: wrap; column-gap: 16px; }
 	:global(.tl-section-head.sec) { margin: var(--section-gap) 0 var(--section-head-gap); }
 	.vol { margin: 10px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.exhead { display: flex; align-items: center; gap: 4px; }

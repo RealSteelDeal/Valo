@@ -199,7 +199,9 @@ test('L-E12: Leseansicht im Verlauf – „Anders als die Routine“ und „Als 
 	expect(db.sessions[0].plan_trace.add).toHaveLength(1);
 	await page.goto(`/einheiten/bearbeiten?id=${db.sessions[0].id}`);
 	const line = page.getByTestId('anders-als-routine');
-	await expect(line).toContainText('Anders als die Routine: Beinbeuger-Maschine dazu');
+	// seit 20. 12. 2026 dieselbe Karte wie im Abschluss: Titel und je Änderung eine Zeile
+	await expect(line).toContainText('Anders als die Routine');
+	await expect(line.locator('li')).toHaveText(['Beinbeuger-Maschine dazu', 'Pause 1:45 statt 1:30']);
 	await line.getByRole('button', { name: 'Als neue Routine speichern' }).click();
 	const sheet = page.getByRole('dialog', { name: /^In „Ganzkörper/ });
 	await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('Ganzkörper · Krafttag (Kopie)');

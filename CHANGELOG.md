@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 20. 12. 2026
 
+- **Reste aus dem Tausch-Hinweis (Lukas):** Lange Übungsnamen im Titel der Einheit (z. B. nach einem Tausch auf „Unterstützte Klimmzüge“) werden wieder verkleinert bzw. umbrochen statt hart abgeschnitten (`fitLine` maß den alten Text). Verlauf ▸ Einheit zeigt „Anders als die Routine“ jetzt als dieselbe Karte wie „Heute anders“ im Abschluss (`TakeCard`), je Änderung eine Zeile statt einer langen Zeile. Protokoll `docs/protokoll/2026-12-20-tausch-uebernehmen.md`.
 - **Getauschte Übungen in die Routine übernehmen (Lukas):** Im Abschluss steht „Heute anders“ jetzt offen als Karte über den Akkordeons, je Änderung eine Zeile („Unterstützte Klimmzüge statt Latzug“), mit „In die Routine übernehmen …“ und „Nur heute so? Dann reicht Speichern.“ (vorher zugeklappt unter „Notiz und mehr“). Hast du eine Übung deiner Routine die letzten 2 Male gegen dieselbe getauscht, fragt die Einheit vor dem ersten Satz direkt unter dem Namen dieser Übung: „Die letzten 2 Male: … statt …“ mit „Heute tauschen“, „Immer tauschen“ (ändert die Routine, nur mit Netz, Rückgängig nimmt auch den Tausch von heute zurück) und ✕, wenn das Gerät nur besetzt war. Nicht bei jedem Start, damit ein einmal besetztes Gerät keine Frage nach sich zieht. Lukas' Wahl A und B2 nach Skizzen. Protokoll `docs/protokoll/2026-12-20-tausch-uebernehmen.md`.
 
 ## 19. 12. 2026

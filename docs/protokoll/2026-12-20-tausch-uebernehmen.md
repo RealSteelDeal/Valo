@@ -39,7 +39,10 @@ Unabhängiger Prüfer ohne Kenntnis des ersten Durchgangs: 12 Funde.
 - Bewusst so: Knöpfe „Heute tauschen“/„Immer tauschen“ ohne Gegenstand im sichtbaren Text (Name nennt ihn im `aria-label`, Platz an der Übung).
 - Offen: Einheit bearbeiten (siehe oben); WebKit-Lauf des neuen Specs nur in der CI; Höhe des Hinweises in Supersatz-Karten nicht eigens getestet.
 
-## Prüfung
+## Nachtrag: Reste (Lukas 20. 12., „alles angehen“)
+
+- Titel: `fitLine` rechnete beim Textwechsel (`update`) noch mit dem alten Text, ein langer Name blieb dann bei voller Größe abgeschnitten (auch nach Neuladen, weil der Titel vom ersten Schritt her lebt). Jetzt misst `update` im nächsten Frame. Test in `tausch-hinweis.spec.js` (Titel nach dem Tausch ohne Überlauf). Folgenprüfung: die anderen Actions mit `update` (`radioGroup`, `glowWhen`) messen keinen Text, keine weiteren Fundstellen.
+- Verlauf ▸ Einheit: „Anders als die Routine“ als Karte `TakeCard` (gemeinsam mit dem Abschluss, vorher eigene Zeile mit `editsLine`). Tests `einheit-c1.spec.js` (Zeilen der Karte), `cardline.test.js`; Atlas `verlauf-koerper.spec.js` findet die Knöpfe weiter.
 
 Unit 1664/1664, svelte-check und ESLint ohne Befund, E2E (Chromium) 116/116 in `tausch-hinweis`, `einheit-c1`, `planupdate`, `ruhige-einheit`, `ersterblick`, `ui` u. a.; Sichtprüfung hell/dunkel bei 390 und 360 px.
 

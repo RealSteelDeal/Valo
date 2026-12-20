@@ -29,6 +29,8 @@ test('2× gleich getauscht: Hinweis an der Übung, „Heute tauschen“ tauscht 
 	await expect(hint(page)).toHaveCount(0);
 	await expect.poll(() => live(page)).toMatchObject({ swaps: { 'kraft-lz-1': 'kz' }, swapHint: { 'kraft-lz-1': 'today' } });
 	await expect(page.locator('article.it h3', { hasText: 'Unterstützte Klimmzüge' })).toBeVisible();
+	// langer Name nach dem Tausch: Titel verkleinert bzw. umbrochen, nie abgeschnitten (fitLine nach dem Textwechsel)
+	await expect.poll(() => page.locator('#step-title .tmain').evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1);
 	expect(db.templates.find((t) => t.id === 'own_gk').blocks.find((b) => b.id === 'kraft').items[1].exercise).toBe('lz');
 });
 
