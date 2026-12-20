@@ -104,24 +104,21 @@
 	const sinceText = $derived(since && since.getFullYear() >= new Date().getFullYear() - 1 ? `Gilt ab Mo ${since.getDate()}.${since.getMonth() + 1}., frühere Wochen bleiben.` : 'Änderungen gelten ab dieser Woche, frühere Wochen bleiben.');
 	$effect(() => loadSiblings(list.map((r) => routinePhoto(r.kind, sex))));
 	// Jede Angabe in einer eigenen Zeile mit Icon (Lukas 20. 12. 2026): Kraft- und Ausdauer-Minuten je Teil (steht
-	// Ausdauer mit Minuten da, dann auch Kraft), Gesamtdauer, Blöcke; Schätzungen in 5-Minuten-Schritten (`approxMin`),
-	// Ausdauer ist die geplante Dauer. Die Wochentage stehen in der Tagesspalte, nicht als Zeile.
+	// Ausdauer mit Minuten da, dann auch Kraft), Gesamtdauer, Blöcke. Ausdauer ist geplant, nicht geschätzt, und steht
+	// genau wie im Soll; Kraft und Insgesamt sind Schätzungen in 5-Minuten-Schritten (`approxMin`). Die Wochentage stehen
+	// in der Tagesspalte, nicht als Zeile.
 	const meta = (r) => {
-		const res = fromLegacy(r, 'a', catalog.exercises);
+		const res = fromLegacy(r, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises);
 		const parts = routineParts(res, catalog.exercises);
 		const blocks = routineStats(res, catalog.exercises).blocks;
 		const total = approxMin(parts.total);
-		// Ausdauer ist geplant, nicht geschätzt: genau, solange sie auf 5 aufgeht, sonst „ca.“ in 5er-Schritten. Kraft ist
-		// der Rest der angezeigten Gesamtdauer, damit Kraft + Ausdauer die Gesamtdauer ergeben (nicht „35 + 40 = 70“)
 		const aus = Math.round(parts.ausdauer);
-		const ausShown = aus % 5 ? approxMin(aus) : aus;
-		// Bleibt nach dem Runden weniger als 5 min Kraft, keine Kraft-Zeile (sonst stimmte die Summe nicht)
-		const kraft = parts.kraft > 0 ? (aus > 0 ? total - ausShown : approxMin(parts.kraft)) : 0;
+		const kraft = parts.kraft >= 2.5 ? approxMin(parts.kraft) : 0;
 		// Gesamtdauer nur, wenn sie mehr sagt als der einzige Teil (keine Dublette „Kraft ca. 50 min · Insgesamt ca. 50 min“)
-		const single = kraft >= 5 !== aus > 0 ? (kraft >= 5 ? kraft : ausShown) : 0;
+		const single = !kraft !== !aus ? kraft || aus : 0;
 		return [
-			kraft >= 5 && { icon: Dumbbell, text: `Kraft ca. ${kraft}\u00a0min` },
-			aus > 0 && { icon: HeartPulse, text: `Ausdauer ${aus % 5 ? 'ca. ' : ''}${ausShown}\u00a0min` },
+			kraft > 0 && { icon: Dumbbell, text: `Kraft ca. ${kraft}\u00a0min` },
+			aus > 0 && { icon: HeartPulse, text: `Ausdauer ${aus}\u00a0min` },
 			total > 0 && total !== single && { icon: Timer, text: `Insgesamt ca. ${total}\u00a0min` },
 			{ icon: Layers, text: `${blocks} ${blocks === 1 ? 'Block' : 'Blöcke'}` }
 		].filter(Boolean);

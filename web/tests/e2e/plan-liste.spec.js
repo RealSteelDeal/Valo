@@ -41,17 +41,17 @@ for (const width of [390, 360]) for (const mode of ['dark', 'light']) {
 			expect(box.height).toBeGreaterThanOrEqual(44);
 		}
 		const lines = card.locator('.rmeta small');
-		await expect(lines).toHaveText([/^Kraft ca\. \d+\u00a0min$/, /^Ausdauer (ca\. )?\d+\u00a0min$/, /^Insgesamt ca\. \d+\u00a0min$/, /^\d+ Blöcke?$/]);
-		const [k, a, sum] = (await lines.allTextContents()).map((t) => (t.includes('min') ? minutesOf(t) : 0));
-		expect([k % 5, a % 5, sum % 5]).toEqual([0, 0, 0]);
-		expect(k + a).toBe(sum);
+		// Ausdauer genau (geplant, wie im Soll), Kraft und Insgesamt geschätzt in 5er-Schritten
+		await expect(lines).toHaveText([/^Kraft ca\. \d+\u00a0min$/, /^Ausdauer \d+\u00a0min$/, /^Insgesamt ca\. \d+\u00a0min$/, /^\d+ Blöcke?$/]);
+		const [k, , sum] = (await lines.allTextContents()).map((t) => (t.includes('min') ? minutesOf(t) : 0));
+		expect([k % 5, sum % 5]).toEqual([0, 0]);
 		for (const el of await lines.all()) {
 			await expect(el.locator('svg')).toHaveCount(1);
 			const { h, lh } = await el.evaluate((e) => ({ h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight) }));
 			expect(h).toBeLessThan(lh * 1.5);
 		}
 		// Reine Ausdauer-Routine: keine Kraft-Zeile
-		await expect(planned.locator('.rcard').nth(1).locator('.rmeta small').first()).toHaveText(/^Ausdauer (ca\. )?\d+\u00a0min$/);
+		await expect(planned.locator('.rcard').nth(1).locator('.rmeta small').first()).toHaveText(/^Ausdauer \d+\u00a0min$/);
 		await oneLine(page, ['Ganzkörper · Kraft', 'Ausdauer', 'Ganzkörper · Beine', 'Ganzkörper · Rücken']);
 		// Kopf: „Übungen“ und „Neu“ in derselben Zeile wie der Titel
 		const head = await page.locator('#routines-h').boundingBox();

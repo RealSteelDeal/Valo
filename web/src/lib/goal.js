@@ -117,16 +117,20 @@ export function refreshGoal({ plan = readNotify().plan, templates = cachedCatalo
 
 /**
  * Start und Plan zeigen dasselbe Soll (Prüfung 14. 12. 2026, S1): Stammt das Soll der laufenden Woche aus der Zeit vor
- * „ein Topf“ (7. 12. 2026, damals ohne Aufwärmen), gilt ab dieser Woche das Soll des Wochenplans.
+ * „ein Topf“ (7. 12. 2026, damals ohne Aufwärmen) oder ist es ein krummes Ausdauer-Soll von vor `FIVE_STEP`, gilt ab
+ * dieser Woche das Soll des Wochenplans.
  * Nur mit frisch vom Server geholtem Katalog (`fresh`) und nach dem Abgleich des Kontofelds.
  */
 export const ONE_POT = '2026-12-07';
+// Ausdauer in 5er-Schritten (Lukas 20. 12. 2026, Migration `cardio_five`): ein krummes Soll von davor (28 min Zone 2 →
+// z. B. 76 min) folgt einmal dem Plan mit den gerundeten Routinen
+export const FIVE_STEP = '2026-12-21';
 export async function adoptPlanGoal(fresh, { now = new Date(), plan = readNotify().plan } = {}) {
 	if (!fresh) return { goal: null, changed: false };
 	await goalLog.sync();
 	// Nur Soll-Einträge aus der Zeit vor „ein Topf“: ein später gespeichertes Soll bleibt, wie es ist
 	const g = goalEntryAt(goalLog.get(), now);
-	if (!g || g.from >= ONE_POT) return { goal: null, changed: false };
+	if (!g || (g.from >= ONE_POT && !(g.from < FIVE_STEP && g.zone2 % 5))) return { goal: null, changed: false };
 	return refreshGoal({ plan, templates: fresh.templates, exercises: fresh.exercises, now, auto: true });
 }
 
