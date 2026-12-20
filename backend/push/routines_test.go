@@ -439,7 +439,9 @@ func TestRoutinesDataMigration(t *testing.T) {
 	}
 
 	fresh := must(testApp.FindRecordById("users", u.Id))
-	if got := fresh.GetString("goal_log"); got != `[{"from":"2000-01-03","kraft":2,"zone2":56},{"from":"2020-01-06","kraft":2,"zone2":40}]` {
+	// zone2 60 = 2 × cardio_min der Phase a; seit 1798819901_cardio_five.js 30 statt 28 (der Test spielt die Migration mit
+	// den heutigen Vorlagen nach, live lief sie vorher mit 28)
+	if got := fresh.GetString("goal_log"); got != `[{"from":"2000-01-03","kraft":2,"zone2":60},{"from":"2020-01-06","kraft":2,"zone2":40}]` {
 		t.Fatalf("goal_log: %s", got)
 	}
 	set := userSettings(fresh)
