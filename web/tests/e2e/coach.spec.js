@@ -72,6 +72,11 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await expect(saveBtn(page)).toBeVisible();
 	await question(page, 'time');
 	await expect(page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung
+	// ungültige Eingabe: Teaser zeigt sie nicht („9× Kraft“), nur „Eingabe prüfen“ (Gegenprüfung 20. 12. 2026)
+	await page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' }).fill('9');
+	await expect(page.locator('#q-time > summary')).toContainText('Eingabe prüfen');
+	await expect(page.locator('#q-time > summary')).not.toContainText('9×');
+	await page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' }).fill('3');
 	await page.getByRole('button', { name: 'Kraft: Tage pro Woche: 1 weniger' }).click();
 	await page.getByRole('radio', { name: '60', exact: true }).click();
 	await expect(page.locator('#q-time > summary')).toContainText('2× Kraft');

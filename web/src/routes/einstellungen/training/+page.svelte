@@ -114,7 +114,9 @@
 	// Teaser zeigen die aktuelle Antwort, noch nicht Gespeichertes markiert „geändert“ (Lukas 20. 12. 2026, Revision
 	// von L-Z03 „gespeicherter Stand“: sonst stand „Noch offen“ neben „geändert“)
 	const savedForm = $derived(JSON.parse(saved));
-	const teasers = $derived(coachTeasers(form, { kraftDefault: defaultKraftDays({ experience: form.experience }) }));
+	// ein ungültiges Feld zeigt im Teaser den gespeicherten Wert (kein „NaN× Kraft“), „Eingabe prüfen“ steht daneben
+	const shownForm = $derived({ ...form, ...Object.fromEntries(Object.keys(err).filter((k) => err[k]).map((k) => [k, savedForm[k]])) });
+	const teasers = $derived(coachTeasers(shownForm, { kraftDefault: defaultKraftDays({ experience: shownForm.experience }) }));
 	const changed = $derived(new Set(changedQuestions(form, savedForm)));
 	// Die Speicherleiste nennt ihren Umfang (L-Z02): nur die Fragen, nicht die sofort gespeicherten Einschränkungen
 	const answersText = (n) => (n === 1 ? '1 Antwort' : `${n} Antworten`);
