@@ -1,7 +1,7 @@
 // Paket C1 „Einheit-Ablauf“ (16. 12. 2026): Übung hinzufügen und nach Satz 1 tauschen (L-E09), im Wechsel (L-E13),
 // heute weglassen und aus Routinen entfernen (L-E11), „Heute ohne Studio“ (L-E39), Übersicht mit Kürzung (L-E32).
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, goToStep, presetRoutines, startRoutine, openBudget, endTraining, saveSession, cardMenu, showTab, moreAction, openNoteMore } from '../helpers/mock-api.js';
+import { mockApi, login, goToStep, presetRoutines, startRoutine, openBudget, endTraining, saveSession, cardMenu, showTab, moreAction } from '../helpers/mock-api.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -167,10 +167,12 @@ test('L-E12: „Heute anders“ im Abschluss, Vorschau mit Markierung, In die Ro
 	const db = await start(page);
 	await addAndRest(page);
 	await endTraining(page);
-	await expect(page.locator('.fin details.notepart summary')).toContainText('Heute anders'); // Markierung im Teaser
-	await openNoteMore(page);
+	// offen als Karte, nicht im Akkordeon (Lukas 20. 12. 2026, Skizze A)
 	const line = page.getByTestId('heute-anders');
-	await expect(line).toContainText('Heute anders: Beinbeuger-Maschine dazu, Pause 1:45 statt 1:30');
+	await expect(line).toBeVisible();
+	await expect(page.locator('.fin details.notepart [data-testid="heute-anders"]')).toHaveCount(0);
+	await expect(line.locator('li')).toHaveText(['Beinbeuger-Maschine dazu', 'Pause 1:45 statt 1:30']);
+	await expect(line).toContainText('Nur heute so? Dann reicht Speichern.');
 	await context.setOffline(true);
 	await expect(line.getByRole('button', { name: 'In die Routine übernehmen' })).toBeDisabled();
 	await expect(line).toContainText('Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.');
@@ -197,7 +199,9 @@ test('L-E12: Leseansicht im Verlauf – „Anders als die Routine“ und „Als 
 	expect(db.sessions[0].plan_trace.add).toHaveLength(1);
 	await page.goto(`/einheiten/bearbeiten?id=${db.sessions[0].id}`);
 	const line = page.getByTestId('anders-als-routine');
-	await expect(line).toContainText('Anders als die Routine: Beinbeuger-Maschine dazu');
+	// seit 20. 12. 2026 dieselbe Karte wie im Abschluss: Titel und je Änderung eine Zeile
+	await expect(line).toContainText('Anders als die Routine');
+	await expect(line.locator('li')).toHaveText(['Beinbeuger-Maschine dazu', 'Pause 1:45 statt 1:30']);
 	await line.getByRole('button', { name: 'Als neue Routine speichern' }).click();
 	const sheet = page.getByRole('dialog', { name: /^In „Ganzkörper/ });
 	await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('Ganzkörper · Krafttag (Kopie)');

@@ -420,6 +420,18 @@ test('Übung tauschen, Rest mit …?, heute weglassen, nicht mehr in meinen Rout
 	}
 });
 
+test('Hinweis nach 2× gleichem Tausch an der Übung', async ({ page }, ti) => {
+	const p = presetRoutines();
+	const trace = { v: 1, swaps: [{ item: 'kraft-hy-6', from: 'hy', to: 'eg_superman' }] };
+	await startKraft(page, { preset: { ...p, ...presetSessions([
+		{ started: '2026-12-07 16:00:00.000Z', kind: 'kraft', title: ROUTINE, template: 'own_gk', plan_trace: trace, sets: [{ key: 'eg_superman', reps: 12 }] },
+		{ started: '2026-12-10 16:00:00.000Z', kind: 'kraft', title: ROUTINE, template: 'own_gk', plan_trace: trace, sets: [{ key: 'eg_superman', reps: 12 }] }
+	]) } });
+	await goToStep(page, 'Hyperextension');
+	await page.locator('[data-swaphint]').waitFor({ timeout: 5000 });
+	await snap(page, ti, 'tausch-hinweis', 'Hinweis „Die letzten 2 Male: … statt …“ mit Heute tauschen und Immer tauschen', 'Zustand', PAGE, 'Zweimal gleich getauscht › Übung', true);
+});
+
 test('Übung hinzufügen, Übersicht, Heute anders mit In die Routine übernehmen', async ({ page }, ti) => {
 	await startKraft(page, { preset: withHistory() });
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
@@ -453,10 +465,9 @@ test('Übung hinzufügen, Übersicht, Heute anders mit In die Routine übernehme
 	await goToStep(page, 'Beinpresse');
 	await logSet(page, 'Beinpresse', 60);
 	await endTraining(page);
-	await openNoteMore(page);
 	await page.locator('[data-testid="heute-anders"]').scrollIntoViewIfNeeded().catch(() => {});
 	await page.waitForTimeout(300);
-	await snap(page, ti, 'abschluss-heute-anders', 'Abschluss mit „Notiz und mehr“ offen (Heute anders: …)', 'Zustand', PAGE, 'Übung hinzufügen › Einheit beenden › Notiz und mehr', true);
+	await snap(page, ti, 'abschluss-heute-anders', 'Abschluss mit Karte „Heute anders“', 'Zustand', PAGE, 'Übung hinzufügen › Einheit beenden', true);
 	const take = page.getByRole('button', { name: 'In die Routine übernehmen' });
 	{
 		await take.click();

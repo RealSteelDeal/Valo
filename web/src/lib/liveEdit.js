@@ -10,6 +10,7 @@
 //   Sätze (die erfassten), die neue Übung übernimmt die offenen.
 // s.pairs[itemId] = nextItemId (nur für diese Einheit im Wechsel, Pausen wie im Supersatz)
 // s.restSel[itemId] = Sekunden (mit −15/+15 s gewählte Pause)
+// s.swapHint[itemId] = 'off' | 'kept' (Hinweis „Die letzten 2 Male …“ geschlossen bzw. in die Routine übernommen)
 
 import { trackingOf, defaultTarget, swapReps, newId } from './exercises.js';
 import { applyChanges } from './planupdate.js';
@@ -19,6 +20,7 @@ export { stripAdded };
 
 export const ADD_SETS = 3; // (G) Sätze einer hinzugefügten Übung
 export const ADD_REST = 90; // (G) Pause einer hinzugefügten Übung, wie eine neue Zeile im Editor
+export const REPEAT_SWAPS = 2; // (G) so oft hintereinander getauscht, bis die Einheit an der Übung fragt (Lukas 20. 12. 2026)
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // Einzelübung: ohne Buchstaben oder allein in ihrer Gruppe (der Editor vergibt auch Einzelnen einen Buchstaben)
 const solo = (items, x) => !x.group || items.filter((z) => z.block === x.block && z.group === x.group).length === 1;
@@ -231,4 +233,24 @@ export function openEdits(routine, edits, exercises = []) {
 		(marks[id] ||= []).push(e.type === 'add' ? 'neu' : e.text);
 	}
 	return { edits: keep, routine: res.ok && keep.length ? res.routine : null, marks };
+}
+
+/**
+ * Hinweis an der Übung (Lukas 20. 12. 2026): Wurde das Item in den letzten `n` Einheiten derselben Routine jedes Mal
+ * gegen dieselbe Übung getauscht (auch nach Satz 1), deren Key, sonst ''. Zählt nur Einheiten mit lesbarer Spur
+ * (`planTrace`); eine Einheit ohne Spur oder ohne diesen Tausch unterbricht die Reihe. Der Tausch muss von der Übung
+ * ausgehen, die heute im Plan steht (sonst hat sich die Routine inzwischen geändert).
+ * entries: buildEntries/knownEntries (aufsteigend nach Start).
+ */
+export function repeatSwap(entries, { routineId, itemId, planKey, n = REPEAT_SWAPS } = {}) {
+	if (!routineId || !itemId || !planKey || !(n > 0)) return '';
+	const last = (entries || []).filter((e) => e?.template === routineId).slice(-n);
+	if (last.length < n) return '';
+	let to = '';
+	for (const e of last) {
+		const x = (e.planTrace?.swaps || []).find((w) => w?.item === itemId);
+		if (!x || x.from !== planKey || !x.to || x.to === planKey || (to && x.to !== to)) return '';
+		to = x.to;
+	}
+	return to;
 }

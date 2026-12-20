@@ -53,6 +53,21 @@ export function swapSuggestions(ex, { exercises = [], coach = {}, entries = [], 
 	};
 }
 
+/**
+ * Darf `to` statt `ex` angeboten werden, ohne dass jemand danach sucht (Hinweis nach 2× gleichem Tausch, 20. 12. 2026)?
+ * Gleiche Filter wie die Vorschläge (gemieden, fehlendes Gerät, „Lieber nicht“, „Heute ohne Studio“, schon in der
+ * Einheit, gesperrtes Profil) und zusätzlich keine Klären-Markierung, weil der Hinweis keine Markierung trägt.
+ */
+export function swapTargetOk(ex, to, { exercises = [], coach = {}, legacy = false, exclude = [], locked = false, avail = undefined } = {}) {
+	if (!ex || !to || locked) return false;
+	const ctx = makeCtx({ coach, exercises, entries: [], now: new Date(), legacy });
+	if (avail !== undefined) ctx.avail = avail;
+	const x = ctx.byKey[to];
+	return !!x && !x.archived && x.key !== ex.key && !exclude.includes(x.key) &&
+		!ctx.missing.has(x.key) && !ctx.dislikes.has(x.key) && gearOk(x, ctx.avail) &&
+		!stressOf(x).some((t) => ctx.avoid.has(t) || ctx.ask.has(t)) && !exerciseFlag(x, coach, legacy);
+}
+
 function flagOf(x, coach, legacy) {
 	const f = exerciseFlag(x, coach, legacy);
 	return f && f.tone === 'ask' ? f : null;
