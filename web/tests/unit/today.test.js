@@ -171,7 +171,7 @@ test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute
 	assert.deepEqual(days.map((d) => d.date), [30, 1, 2, 3, 4, 5, 6]);
 	const thu = days[3];
 	const { slot, ...rest } = thu;
-	assert.deepEqual(rest, { label: 'Do', key: '2026-12-03', date: 3, today: true, before: false, kind: 'kraft', outside: 0, planned: 'kraft', bonus: false, plan: 'Do: Ganzkörper A, 16:00', early: '', moved: '' });
+	assert.deepEqual(rest, { label: 'Do', key: '2026-12-03', date: 3, today: true, before: false, kind: 'kraft', outside: 0, planned: 'kraft', bonus: false, plan: 'Do: Ganzkörper A, 16:00', early: '', moved: '', paused: false, holiday: '' });
 	assert.equal(slot.done, e);
 	assert.equal(days.filter((d) => d.today).length, 1);
 	assert.equal(dayKind(entriesOn([e], NOW)), 'kraft');

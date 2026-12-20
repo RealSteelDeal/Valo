@@ -1,6 +1,7 @@
 import { weekDoneLine } from './trainerLines.js';
 import { routineLabel } from './routineName.js';
 import { dayKey } from './phase.js';
+import { holidayOn } from './holidays.js';
 import { planOn, routineFor, isOptional } from './schedule.js';
 import { countsAsSet } from './sets.js';
 import { summaryParts } from './metrics.js';
@@ -52,7 +53,7 @@ const DAY_INDEX = (d) => (d.getDay() + 6) % 7;
  * `AssignSlots` in Go (backend/push) für die Erinnerung.
  * → [{ i, date, key, before, entries (zählende Einheiten des Tags), slots: [{ entry, routine, kind, bonus, i, done, doneOn, act }] }]
  */
-export function weekSlots({ entries = [], plan = [], list = [], now = new Date(), since = null, activities = [] }) {
+export function weekSlots({ entries = [], plan = [], list = [], now = new Date(), since = null, activities = [], paused = () => false }) {
 	const monday = weekStart(now);
 	const first = since instanceof Date && !Number.isNaN(+since) ? dayKey(since) : '';
 	const days = DAYS.map((_, i) => {
@@ -60,11 +61,12 @@ export function weekSlots({ entries = [], plan = [], list = [], now = new Date()
 		date.setDate(date.getDate() + i);
 		const key = dayKey(date);
 		const before = !!first && key < first;
+		const isPaused = !!paused(key);
 		const slots = (before ? [] : planOn(plan, date)).map((entry) => {
 			const routine = routineFor(entry, list);
-			return { entry, routine, kind: routine?.kind || entry.kind, bonus: isOptional(entry), i, done: null, doneOn: null, act: false };
+			return { entry, routine, kind: routine?.kind || entry.kind, bonus: isOptional(entry), i, done: null, doneOn: null, act: false, paused: isPaused };
 		});
-		return { i, date, key, before, slots, entries: entriesOn(entries, date).filter((e) => countsFor(e)), acts: activitiesOn(activities, date).filter((a) => a.counts && !(a.duration > 0 && a.duration < COUNT_MIN)) };
+		return { i, date, key, before, paused: isPaused, slots, entries: entriesOn(entries, date).filter((e) => countsFor(e)), acts: activitiesOn(activities, date).filter((a) => a.counts && !(a.duration > 0 && a.duration < COUNT_MIN)) };
 	});
 	const all = days.flatMap((d) => d.slots);
 	const open = (ok) => all.find((s) => !s.done && ok(s));
@@ -116,8 +118,8 @@ export function weekSlots({ entries = [], plan = [], list = [], now = new Date()
  * Termin-Modell: `early` = Kurzname des Tags, an dem der Termin dieses Tags schon erledigt wurde (heller Kreis mit
  * Haken), `moved` = Kurzname des ursprünglichen Tags eines verschobenen Termins, `slot` = erster Termin des Tags.
  */
-export function weekDays({ entries = [], plan = [], list = [], now = new Date(), activities = [], since = null }) {
-	return weekSlots({ entries, plan, list, now, since, activities }).map((d) => {
+export function weekDays({ entries = [], plan = [], list = [], now = new Date(), activities = [], since = null, paused = () => false }) {
+	return weekSlots({ entries, plan, list, now, since, activities, paused }).map((d) => {
 		const label = DAYS[d.i];
 		const slot = d.slots[0] || null;
 		const entry = slot?.entry || null;
@@ -129,6 +131,8 @@ export function weekDays({ entries = [], plan = [], list = [], now = new Date(),
 			date: d.date.getDate(),
 			today: d.key === dayKey(now),
 			before: d.before,
+			paused: d.paused,
+			holiday: holidayOn(d.key),
 			kind: dayKind(d.entries),
 			outside: activitiesOn(activities, d.date).length,
 			planned: entry ? slot.kind : '',
@@ -145,12 +149,13 @@ export function weekDays({ entries = [], plan = [], list = [], now = new Date(),
  * Zustand eines Tags der Wochenleiste (`WeekStrip`, 18. 12. 2026), aus `weekDays`. Mit Termin entscheidet der Termin
  * (erledigt, schon an einem anderen Tag erledigt, geplant), auch wenn er durch eine sonstige Aktivität erledigt ist;
  * eine Einheit der anderen Art an einem Tag mit offenem Termin steht als kleine Marke daneben (`also`). Ohne Termin
- * zählt, was gemacht wurde. { state: done|early|planned|free, tone: kraft|ausdauer|'', also: kraft|ausdauer|'' }
+ * zählt, was gemacht wurde. Ein offener Termin an einem pausierten Tag ist `paused` (gestreift).
+ * { state: done|early|planned|paused|free, tone: kraft|ausdauer|'', also: kraft|ausdauer|'' }
  */
 export function stripState(d) {
 	const s = d.slot;
-	if (!s) return { state: d.kind ? 'done' : 'free', tone: d.kind || '', also: '' };
-	const state = s.done ? (d.early ? 'early' : 'done') : 'planned';
+	if (!s) return { state: d.kind ? 'done' : d.paused ? 'paused' : 'free', tone: d.kind || '', also: '' };
+	const state = s.done ? (d.early ? 'early' : 'done') : d.paused ? 'paused' : 'planned';
 	const also = d.kind && (state !== 'done' || d.kind !== s.kind) ? d.kind : '';
 	return { state, tone: s.kind, also };
 }
@@ -171,11 +176,12 @@ export function dayLabel(d, i) {
 	const { state, also } = stripState(d);
 	const outside = d.outside ? `, ${outsideText(d.outside)}` : '';
 	const head = `${d.label ?? DAYS[i]} ${d.date ?? ''}`.trim(); // ältere Abschluss-Daten ohne label/date
-	if (!d.slot) return `${head} – ${wd}: ${state === 'done' ? `${word(d.kind)} erledigt` : 'frei'}${outside}`;
+	const extra = `${d.paused ? ', pausiert' : ''}${d.holiday ? `, ${d.holiday}` : ''}`;
+	if (!d.slot) return `${head} – ${wd}: ${state === 'done' ? `${word(d.kind)} erledigt` : 'frei'}${extra}${outside}`;
 	const time = d.slot.entry?.time ? ` ${d.slot.entry.time}` : '';
 	const done = state === 'done' ? ', erledigt' : state === 'early' ? `, schon am ${d.early} erledigt` : '';
 	const moved = d.moved ? `, verschoben von ${d.moved}` : '';
-	return `${head}, ${routineLabel(d.slot.routine?.name) || word(d.slot.kind)}${time} – ${wd}: ${word(d.slot.kind)}, ${d.bonus ? 'Bonus' : 'zählt zum Soll'}${moved}${done}${also ? `, ${word(also)} erledigt` : ''}${outside}`;
+	return `${head}, ${routineLabel(d.slot.routine?.name) || word(d.slot.kind)}${time} – ${wd}: ${word(d.slot.kind)}, ${d.bonus ? 'Bonus' : 'zählt zum Soll'}${moved}${done}${also ? `, ${word(also)} erledigt` : ''}${extra}${outside}`;
 }
 
 /**
@@ -214,9 +220,9 @@ export function plannedLine(days = []) {
  * z. B. am Donnerstag vorgezogen). → { slots, next (erster offener Eintrag oder null), done (heute erledigt),
  *   early (an einem anderen Tag erledigt; `doneOn` = Tag 0–6 ab Montag) }
  */
-export function todayPlan({ entries = [], plan = [], list = [], now = new Date(), since = null, activities = [] }) {
+export function todayPlan({ entries = [], plan = [], list = [], now = new Date(), since = null, activities = [], paused = () => false }) {
 	const ti = DAY_INDEX(now);
-	const slots = weekSlots({ entries, plan, list, now, since, activities })[ti].slots;
+	const slots = weekSlots({ entries, plan, list, now, since, activities, paused })[ti].slots;
 	return {
 		slots,
 		next: slots.find((s) => !s.done) || null,
@@ -264,9 +270,9 @@ export function slotText(slot, date) {
  * „Danach: Fr 16:00 · Ganzkörper · Kraft“ (`lead` 'Danach', Vorgabe) bzw. „Als Nächstes: …“. `skip` = so viele offene
  * Termine überspringen (die Karte „Als Nächstes“ nennt den ersten schon). Ohne weiteren Termin ''.
  */
-export function headLine({ entries = [], plan = [], list = [], now = new Date(), since = null, week = null, lead = 'Danach', skip = 0, activities = [] }) {
-	const days = weekSlots({ entries, plan, list, now, since, activities });
-	const all = days.flatMap((d) => d.slots).filter((x) => !x.bonus);
+export function headLine({ entries = [], plan = [], list = [], now = new Date(), since = null, week = null, lead = 'Danach', skip = 0, activities = [], paused = () => false }) {
+	const days = weekSlots({ entries, plan, list, now, since, activities, paused });
+	const all = days.flatMap((d) => d.slots).filter((x) => !x.bonus && !x.paused);
 	if (!all.length) return '';
 	const kSoll = week?.kraftSoll || 0;
 	const zSoll = week?.soll || 0;
@@ -281,10 +287,11 @@ export function headLine({ entries = [], plan = [], list = [], now = new Date(),
  * Nächster Plan-Eintrag nach dem heutigen Tag (auch Bonus, auch in der nächsten Woche), für die Karte „Als Nächstes“
  * am Ruhetag → { entry, routine, label „Di 16:00“ bzw. „Morgen 16:00“ } oder null (kein Plan, keine Routine).
  */
-export function nextPlanned({ plan = [], list = [], now = new Date() }) {
+export function nextPlanned({ plan = [], list = [], now = new Date(), paused = () => false }) {
 	for (let i = 1; i <= 7; i++) {
 		const d = new Date(now);
 		d.setDate(d.getDate() + i);
+		if (paused(dayKey(d))) continue;
 		const entry = planOn(plan, d)[0];
 		const routine = entry && routineFor(entry, list);
 		if (routine) return { entry, routine, label: `${i === 1 ? 'Morgen' : DAY_SHORT[d.getDay()]} ${entry.time}` };
@@ -437,11 +444,11 @@ export function skipText(days, slot) {
  * → { miss: { date, label „Montag“, entry, routine, name, slot }, options: [{ date, key, day, label, when, text, pick }],
  *     pick (Index), week (Montag), missed (Tage YYYY-MM-DD aller ausgefallenen Termine), skipText } | null
  */
-export function catchUp({ entries = [], plan = [], list = [], now = new Date(), since = null, endurance = false, activities = [] }) {
+export function catchUp({ entries = [], plan = [], list = [], now = new Date(), since = null, endurance = false, activities = [], paused = () => false }) {
 	if (now.getDay() === 0) return null;
 	const ti = DAY_INDEX(now);
-	const days = weekSlots({ entries, plan, list, now, since, activities });
-	const missed = days.flatMap((d) => d.slots).filter((x) => x.i < ti && !x.bonus && !x.done && (x.kind === 'kraft' || (endurance && x.kind === 'ausdauer')));
+	const days = weekSlots({ entries, plan, list, now, since, activities, paused });
+	const missed = days.flatMap((d) => d.slots).filter((x) => x.i < ti && !x.bonus && !x.done && !x.paused && (x.kind === 'kraft' || (endurance && x.kind === 'ausdauer')));
 	const slot = missed[0];
 	if (!slot) return null;
 	const options = moveChoices(days, slot, now).filter((o) => o.ok);

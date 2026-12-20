@@ -22,6 +22,9 @@ type PlanDay struct {
 	// Once ist eine einmalige Änderung für eine Woche („Woche umplanen“, 8. 12. 2026): Week = Montag YYYY-MM-DD,
 	// Day = Wochentag nur in dieser Woche bzw. Skip = diese Woche ausgelassen. Nil, wenn nicht gesetzt oder ungültig.
 	Once *Once `json:"once,omitempty"`
+	// Ahead sind vorgeplante Änderungen für kommende Wochen (Wochen-Ritual, 20. 12. 2026; `ahead` in schedule.js).
+	// `Once` gilt zuerst; ein ungültiger Eintrag zählt nicht, macht aber nie den Plan ungültig.
+	Ahead []Once `json:"-"`
 }
 
 // Once ist die einmalige Änderung eines Plan-Eintrags (wie `once` in schedule.js).
@@ -56,15 +59,49 @@ func parseOnce(raw json.RawMessage) *Once {
 	return &Once{Week: o.Week, Day: d}
 }
 
-// DayIn ist der Wochentag des Eintrags in der Woche von `local` nach einer einmaligen Änderung; false = ausgelassen.
+// aheadMax: höchstens so viele vorgeplante Wochen liest der Server (AHEAD_MAX in schedule.js).
+const aheadMax = 8
+
+// parseAhead liest `ahead` tolerant: nur gültige Einträge mit Tag oder Auslassen, ein reines Zeitbudget ändert den Tag
+// nicht und fällt hier weg.
+func parseAhead(raw json.RawMessage) []Once {
+	if len(raw) == 0 {
+		return nil
+	}
+	var list []json.RawMessage
+	if json.Unmarshal(raw, &list) != nil {
+		return nil
+	}
+	var out []Once
+	for _, item := range list {
+		if o := parseOnce(item); o != nil && len(out) < aheadMax {
+			out = append(out, *o)
+		}
+	}
+	return out
+}
+
+// DayIn ist der Wochentag des Eintrags in der Woche von `local` nach einer einmaligen bzw. vorgeplanten Änderung;
+// false = ausgelassen.
 func (p PlanDay) DayIn(local time.Time) (int, bool) {
-	if p.Once == nil || p.Once.Week != MondayKey(local) {
+	week := MondayKey(local)
+	o := p.Once
+	if o == nil || o.Week != week {
+		o = nil
+		for i := range p.Ahead {
+			if p.Ahead[i].Week == week {
+				o = &p.Ahead[i]
+				break
+			}
+		}
+	}
+	if o == nil {
 		return p.Day, true
 	}
-	if p.Once.Skip {
+	if o.Skip {
 		return 0, false
 	}
-	return p.Once.Day, true
+	return o.Day, true
 }
 
 // MondayKey ist der Montag der Woche von `t` (in dessen Zeitzone) als YYYY-MM-DD.
@@ -113,6 +150,7 @@ type planIn struct {
 	Routine  string          `json:"routine"`
 	Optional *bool           `json:"optional"`
 	Once     json.RawMessage `json:"once"`
+	Ahead    json.RawMessage `json:"ahead"`
 }
 
 var hhmm = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
@@ -157,7 +195,7 @@ func ParseSettings(raw []byte) Settings {
 				if d.Optional != nil {
 					optional = *d.Optional
 				}
-				s.Plan = append(s.Plan, PlanDay{Day: d.Day, Time: d.Time, Kind: d.Kind, Routine: d.Routine, Optional: optional, Once: parseOnce(d.Once)})
+				s.Plan = append(s.Plan, PlanDay{Day: d.Day, Time: d.Time, Kind: d.Kind, Routine: d.Routine, Optional: optional, Once: parseOnce(d.Once), Ahead: parseAhead(d.Ahead)})
 			}
 		}
 	}

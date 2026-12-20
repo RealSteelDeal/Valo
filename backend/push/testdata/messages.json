@@ -102,6 +102,33 @@
 		"title": "⚖️ Kurz auf die Waage?",
 		"body": "Eintragen dauert ein paar Sekunden."
 	},
+	"weeklyPaused": {
+		"title": "📊 Pause-Woche, KW {kw}",
+		"body": "Diese Woche war pausiert, deine Serie bleibt."
+	},
+	"plan": [
+		{
+			"title": "🗓️ Deine Woche planen?",
+			"body": "{tage}. Passt das? Tippen zum Planen."
+		},
+		{
+			"title": "🗓️ Neue Woche, KW {kw}",
+			"body": "{termine} stehen bereit. Kurz prüfen, dann läuft die Woche."
+		},
+		{
+			"title": "🗓️ Dein Plan für KW {kw}",
+			"body": "{tage}. Tippen, um die Woche festzulegen."
+		}
+	],
+	"planAppend": " Tippen, um KW {kw} zu planen.",
+	"pauseEndKraft": {
+		"title": "🏋️ Morgen geht’s weiter",
+		"body": "{name} um {time}. Die Pause ist vorbei, dein Plan läuft wieder."
+	},
+	"pauseEndAusdauer": {
+		"title": "🏃 Morgen geht’s weiter",
+		"body": "{name} um {time}. Die Pause ist vorbei, dein Plan läuft wieder."
+	},
 	"rest": [
 		"⏱️ Pause vorbei",
 		"⏱️ Und weiter!",

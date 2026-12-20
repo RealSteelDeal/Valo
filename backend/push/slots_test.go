@@ -90,8 +90,8 @@ func TestWeekDayDST(t *testing.T) {
 }
 
 func TestPausedWeek(t *testing.T) {
-	raw := []byte(`{"v":1,"pauses":[{"from":"2026-12-07","to":"2026-12-20","at":"x"}]}`)
-	if !PausedWeek(raw, "2026-12-14") || PausedWeek(raw, "2026-12-21") || PausedWeek([]byte(`{"pauses":"x"}`), "2026-12-14") || PausedWeek(nil, "2026-12-14") {
+	raw := []byte(`{"v":1,"pauses":[{"from":"2026-12-07","to":"2026-12-20","at":"x"}],"breaks":[{"from":"2026-12-21","to":"2026-12-26","at":"y"}]}`)
+	if !PausedWeek(raw, "2026-12-14") || PausedWeek(raw, "2026-12-21") || !PausedDay(raw, "2026-12-26") || PausedDay(raw, "2026-12-27") || PausedWeek([]byte(`{"pauses":"x"}`), "2026-12-14") || PausedWeek(nil, "2026-12-14") {
 		t.Fatal("PausedWeek falsch")
 	}
 }

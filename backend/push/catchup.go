@@ -129,8 +129,13 @@ func (s *Service) catchUp(user *core.Record, set Settings, local time.Time) erro
 		return err
 	}
 	var days [7]CatchUpDay
+	progress := []byte(user.GetString("progress"))
 	for i := range days {
 		date := monday.AddDate(0, 0, i)
+		// pausierte Tage haben keinen Termin: nichts ausgefallen, kein Vorschlag (L-S07, tagesgenau seit 20. 12. 2026)
+		if PausedDay(progress, date.Format("2006-01-02")) {
+			continue
+		}
 		for _, p := range set.Plan {
 			if wd, ok := p.DayIn(date); ok && wd == int(date.Weekday()) {
 				days[i].Planned = append(days[i].Planned, p)

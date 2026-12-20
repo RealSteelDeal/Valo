@@ -2,7 +2,7 @@
 
 /** Hinweise auf Start in fester Rangfolge (L-S27): nur der erste zutreffende steht als Karte, die übrigen als „Noch n Hinweise“. */
 // 'month_review' (Statistik, 18. 12. 2026): „11 Einheiten im November“ in der ersten Woche des Monats, ganz hinten (G)
-export const START_HINTS = ['unlock', 'empty_session', 'missed', 'new_device', 'start_plan', 'welcome_back', 'month_review'];
+export const START_HINTS = ['unlock', 'empty_session', 'missed', 'away', 'new_device', 'start_plan', 'plan_week', 'welcome_back', 'month_review'];
 
 /** hints: Schlüssel aus START_HINTS (Reihenfolge egal) → { first, rest, moreText }. */
 export function startHints(hints = []) {

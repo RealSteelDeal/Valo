@@ -38,9 +38,14 @@ func TestMigrationSchema(t *testing.T) {
 	if f, ok := users.Fields.GetByName("body_more").(*core.JSONField); !ok || f.MaxSize != 1000000 {
 		t.Fatalf("users.body_more: JSON mit maxSize 1000000 erwartet, ist %#v", users.Fields.GetByName("body_more"))
 	}
-	// progress (Erfolge EF-1): Pausen der Serie, später Meilensteine; 10 000 Byte wie load_steps
-	if f, ok := users.Fields.GetByName("progress").(*core.JSONField); !ok || f.MaxSize != 10000 {
-		t.Fatalf("users.progress: JSON mit maxSize 10000 erwartet, ist %#v", users.Fields.GetByName("progress"))
+	// progress (Erfolge EF-1): Pausen der Serie, Meilensteine; seit der Wochenplanung (20. 12. 2026) Pausen auf den Tag
+	// genau mit Abzügen, 40 000 Byte
+	if f, ok := users.Fields.GetByName("progress").(*core.JSONField); !ok || f.MaxSize != 40000 {
+		t.Fatalf("users.progress: JSON mit maxSize 40000 erwartet, ist %#v", users.Fields.GetByName("progress"))
+	}
+	// plan_remind: Erinnerung „Woche planen“ (an, Art, Tag, Uhrzeit, festgelegte Woche), 2 kB
+	if f, ok := users.Fields.GetByName("plan_remind").(*core.JSONField); !ok || f.MaxSize != 2000 {
+		t.Fatalf("users.plan_remind: JSON mit maxSize 2000 erwartet, ist %#v", users.Fields.GetByName("plan_remind"))
 	}
 	// onboarding (Einfach E7): nur der Stand des Ablaufs, 2 kB.
 	if f, ok := users.Fields.GetByName("onboarding").(*core.JSONField); !ok || f.MaxSize != 2000 {

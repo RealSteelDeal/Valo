@@ -52,6 +52,15 @@ func (s *Service) RunScheduled(now time.Time) error {
 		if set.Weekly && local.Weekday() == WeeklyDay && hm == WeeklyTime {
 			errs = append(errs, s.weekly(user, local))
 		}
+		// Wochenplanung (20. 12. 2026): „Woche planen“ am eigenen Tag bzw. ohne Rückblick zu dessen Zeit; „Morgen geht’s
+		// weiter“ am letzten Pausentag
+		pr := ParsePlanRemind([]byte(user.GetString("plan_remind")))
+		if pr.On && ((pr.Mode == "day" && int(local.Weekday()) == pr.Day && hm == pr.Time) || (pr.Mode == "review" && !set.Weekly && local.Weekday() == WeeklyDay && hm == WeeklyTime)) {
+			errs = append(errs, s.planRemind(user, set, pr, local))
+		}
+		if set.Reminder && hm == PauseEndTime {
+			errs = append(errs, s.pauseEnd(user, set, local))
+		}
 		if ParseWeigh([]byte(user.GetString("weigh_remind"))).Due(local) {
 			errs = append(errs, s.weigh(user, local))
 		}
@@ -152,6 +161,8 @@ type Week struct {
 	// NoShoulder: ohne „Schulter Ø“ im Text – Konten ab LegacyBefore (Freunde-Paket 5.5, D22), damit die Aussage der
 	// Datenschutzseite „keine Gesundheitsangaben in Mitteilungen“ für sie stimmt; Bestandskonten behalten den Text.
 	NoShoulder bool
+	// Paused: die ganze Woche war pausiert (Soll 0, Serie bleibt; Wochenplanung neu, 20. 12. 2026)
+	Paused bool
 }
 
 // LegacyBefore ist der Stichtag der Bestandskonten, gleich LEGACY_BEFORE im Trainingsprofil des Clients
@@ -301,6 +312,8 @@ func (s *Service) SummarizeWeek(user *core.Record, local time.Time) (Week, error
 	}
 	// Neues Konto ohne goal_log (z. B. „Später“ im Onboarding): kein Soll statt des Rückfalls älterer Konten
 	// (Korrektur A8, wie goalAt in goal.js)
+	// Pausen (D2): ganz pausierte Woche ohne Soll, sonst ohne die eingefrorenen Abzüge
+	pauseGoal(user, &w, from)
 	sessions, err := s.app.FindRecordsByFilter("sessions", "user = {:u} && started >= {:a} && started < {:b}", "", 0, 0,
 		dbx.Params{"u": user.Id, "a": dt(from), "b": dt(to)})
 	if err != nil {
@@ -464,6 +477,13 @@ func (s *Service) weekly(user *core.Record, local time.Time) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.Schedule(user.Id, "weekly", ref, local, WeeklyMessage(w))
+	m := WeeklyMessage(w)
+	// „Mit dem Rückblick“ (Vorgabe): die Planung der nächsten Woche als ein Satz am Rückblick, keine zweite Mitteilung
+	if pr := ParsePlanRemind([]byte(user.GetString("plan_remind"))); pr.Mode == "review" {
+		if _, _, ok := planDue(user, userSettings(user), pr, PlanWeek(local)); ok {
+			m = WithPlanAppend(m, PlanWeek(local))
+		}
+	}
+	_, err = s.Schedule(user.Id, "weekly", ref, local, m)
 	return err
 }

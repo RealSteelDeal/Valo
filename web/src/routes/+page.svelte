@@ -4,7 +4,8 @@
 	import { goto, afterNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loginError } from '$lib/safeSend';
-	import { fetchCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines } from '$lib/data';
+	import { fetchCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines, fromLegacy } from '$lib/data';
+	import { routineStats } from '$lib/routine';
 	import { planSeconds } from '$lib/budget';
 	// Geschätzte Dauer aus den aufgelösten Blöcken (realistische Schätzung, nicht die gespeicherten Block-Minuten)
 	const estMin = (r) => Math.round(planSeconds(r.blocks) / 60);
@@ -50,7 +51,8 @@
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import { progress, pausedOf, pauseState, shortDay, weekdayDay, endPause, changePauses, revertPauses } from '$lib/progressField';
+	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseSpans, breakGoal, shortDay, weekdayDay, endBreak, changePauses, revertPauses } from '$lib/progressField';
+	import { offFor, missedKraft } from '$lib/pause.js';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
@@ -176,13 +178,16 @@
 	let actUploaded = $state(readUploadedActivities());
 	const activities = $derived(buildActivities(statsData, actQueue, recentActivityUploads(actUploaded, statsData?.at)));
 	const actHref = (a) => `/koerper/aktivitaet?${a.pending ? 'pending' : 'id'}=${encodeURIComponent(a.id)}&von=start`;
-	const week = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), now: today, weeks: 1, activities }).at(-1));
+	const week = $derived(weekSummary(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), now: today, weeks: 1, activities }).at(-1));
 	// Serie mit Pausen (Erfolge EF-1): pausierte Wochen ohne erfülltes Kraft-Soll unterbrechen nicht
 	let prog = $state(progress.get());
 	// dieselbe Rechnung wie Auswertung und Meilensteine „Serie“: Fenster bis zur ersten Einheit (`streakFor`)
-	const streak = $derived(streakFor(entries, { goal: goalOf(gLog, catalog.templates), now: today, paused: pausedOf(prog) }));
+	const streak = $derived(streakFor(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), now: today, paused: pausedOf(prog) }));
 	// Laufende Pause: Badge „8 Wochen · pausiert bis 13.12.“ (nur Anzeige; pausieren über Auswertung → Woche, P3 A21)
-	const pausedTo = $derived.by(() => { const st = pauseState(prog, today); return st.mode === 'paused' ? st.current.to : null; });
+	const pz = $derived(pauseSpanNow(prog, today));
+	const pausedTo = $derived(pz.current?.to || null);
+	// Tage in einer Pause: keine Termine fällig, nichts „ausgefallen“ (Wochenplanung neu, 20. 12. 2026)
+	const pdays = $derived(pausedDays(prog));
 	const plan = $derived(readNotify(user?.notify).plan);
 	const shown = $derived(routines(catalog.templates));
 	// Phase nur noch für Vorlagen im Format 1 (Konto ohne eigene Routinen).
@@ -190,7 +195,7 @@
 	// Kalender und Heute-Karte aus denselben Einträgen (today.js), damit „erledigt“ überall gleich ist.
 	// Tage vor der Kontoerstellung neutral (Einfach 3.1); ohne `created` (älterer Datensatz) wie bisher.
 	const since = $derived(Number.isFinite(parsePbDate(user?.created)) ? new Date(parsePbDate(user?.created)) : null);
-	const days = $derived(weekDays({ entries, plan, list: shown, now: today, activities, since }));
+	const days = $derived(weekDays({ entries, plan, list: shown, now: today, activities, since, paused: pdays }));
 	// Bis zur ersten Einheit statt der Satzzeile: was diese Woche geplant ist (keine Nullen, Einfach 3.1).
 	const fresh = $derived(!entries.length && !activities.length);
 	const wline = $derived(weekLine(week));
@@ -204,7 +209,7 @@
 	const monthRowStart = $derived(statsData?.at && weekMet(week) ? monthLine(entries, today) : null);
 	// „Zuletzt“: die jüngste Einheit aus Server + Outbox (auch offline und wartend), eine Zeile (V12 b).
 	const last = $derived(entries.at(-1) || null);
-	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today, since, activities }));
+	const todayState = $derived(todayPlan({ entries, plan, list: shown, now: today, since, activities, paused: pdays }));
 	const todayEntry = $derived(todayState.next?.entry || null);
 	const usedBefore = $derived(entries.some((e) => new Date(e.started) < weekStart(today)));
 	// Abends nach dem geplanten Termin (G-W23): Überzeile „geplant 16:00“ und ein Satz, was jetzt noch geht
@@ -229,14 +234,13 @@
 	const earlySlot = $derived(setup || todayState.next || todayState.done.length ? null : todayState.early[0] || null);
 	const DAY_SHORT_MO = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 	// Pause (L-S07): statt STARTEN die Karte „Pause bis …“ mit „Pause beenden“; starten bleibt über „Andere Routine starten“
-	const pauseNow = $derived.by(() => { const st = pauseState(prog, today); return st.mode === 'paused' ? st : null; });
-	const pausedHero = $derived(!!pauseNow && !live.s && !setup);
+	const pausedHero = $derived(!!pz.current && !live.s && !setup);
 	// Kopf am Ruhetag (Refresh 7. 12. 2026): „Ruhetag“, dazu die Karte „Als Nächstes“.
 	const restDay = $derived(!setup && !hasToday && !earlySlot && !pausedHero && plan.some(Boolean));
-	const nextUp = $derived(restDay ? nextPlanned({ plan, list: shown, now: today }) : null);
+	const nextUp = $derived(restDay ? nextPlanned({ plan, list: shown, now: today, paused: pdays }) : null);
 	// Woche umplanen, jetzt im Tag-Sheet (L-S01/L-T23): ein ausgefallener Termin dieser Woche, der zum Soll zählt (Kraft
 	// und Ausdauer), als Hinweis; das Sheet verschiebt ihn nur für diese Woche bzw. lässt ihn aus (`once`).
-	const caught = $derived(setup || !statsData ? null : catchUp({ entries, plan, list: shown, now: today, since, endurance: true, activities }));
+	const caught = $derived(setup || !statsData ? null : catchUp({ entries, plan, list: shown, now: today, since, endurance: true, activities, paused: pdays }));
 	// Ruhetag nach einem ausgefallenen Termin mit dem Vorschlag „heute“: eine Aussage statt drei (Prüfung 14. 12. 2026,
 	// S2/G-W1). Die Karte bietet dann das Nachholen an.
 	const catchToday = $derived(!!caught?.miss.routine && !hasToday && !earlySlot && !pausedHero && caught.options[caught.pick]?.key === dayKey(today));
@@ -251,7 +255,7 @@
 	);
 	// Kopf (L-T18/L-T19/L-T20/L-T75): nie ein Rest mit Zahlen, nur der nächste Termin bzw. „Diese Woche ist alles erledigt.“;
 	// nennt die Karte „Als Nächstes“ den ersten schon, der Kopf den danach (keine zwei „Als Nächstes“).
-	const sub = $derived(setup ? '' : headLine({ entries, plan, list: shown, now: today, since, week, activities, lead: hasToday || earlySlot || (hero && !hero.catchUp) ? 'Danach' : 'Als Nächstes', skip: hero && !hero.catchUp && !nextUp?.entry?.optional ? 1 : 0 }));
+	const sub = $derived(setup ? '' : headLine({ entries, plan, list: shown, now: today, since, week, activities, paused: pdays, lead: hasToday || earlySlot || (hero && !hero.catchUp) ? 'Danach' : 'Als Nächstes', skip: hero && !hero.catchUp && !nextUp?.entry?.optional ? 1 : 0 }));
 	// Tag-Sheet (L-S01): Tipp auf einen Tag der Woche, „Umplanen“, „Anderer Tag“ und die Mitteilung „/?umplanen“
 	let dayOpen = $state(null);
 	let briskOpen = $state(false);
@@ -294,15 +298,18 @@
 	// Hinweisplatz (L-S27, Muster M-07): nur der erste zutreffende als Karte bzw. Zeile, die übrigen hinter „Noch n Hinweise“
 	const emptyEntry = $derived(entries.find((e) => new Date(e.started) >= weekStart(today) && !countsFor(e)) || null);
 	const welcomeBack = $derived.by(() => {
-		const st = pauseState(prog, today);
-		if (st.mode !== 'wait' && st.mode !== 'free') return false;
+		if (pz.current) return false;
 		if (entries.some((e) => new Date(e.started) >= weekStart(today))) return false;
-		const last = (prog?.pauses || []).map((p) => p.to).sort().at(-1);
-		if (last === dayKey(new Date(weekStart(today).getTime() - 86400000))) return true;
+		// Pause endete vor dem Montag dieser Woche bzw. gestern
+		const last = pauseSpans(prog).map((p) => p.to).filter((t) => t < dayKey(today)).sort().at(-1);
+		if (last && last >= dayKey(new Date(weekStart(today).getTime() - 86400000))) return true;
 		// ohne geplante Pause: letzte Einheit vor mehr als 14 Tagen, auch keine sonstige Aktivität seither (G)
 		const lastAt = Math.max(...entries.map((e) => +new Date(e.started)), ...activities.map((a) => +new Date(a.started)));
 		return entries.length > 0 && today - lastAt > BACK_DAYS * 86400000;
 	});
+	// „Länger nicht da?“ (Wochenplanung neu, 20. 12. 2026): ab 2× Kraft ausgefallen in den letzten 14 Tagen ohne Pause (G);
+	// die Zeile führt zum Pausen-Sheet, ausgefallene Tage werden dort pausiert und fallen damit hier weg
+	const away = $derived(setup || !statsData?.at || pz.current ? [] : missedKraft({ entries, plan, list: shown, now: today, since, activities, goal: breakGoal(goalOf(gLog, catalog.templates), prog), paused: pdays }));
 	const startPlanCard = $derived(!setup && onbV?.state === 'standard' && !onbV?.hide);
 	// L-Z16: Zeile „Neues Gerät“ nach einer Anmeldung ohne Gerätedaten (B4), eingereiht nach Vorrang (M-07)
 	let newDevice = $state(false);
@@ -316,17 +323,20 @@
 		writeSeen({ ...readSeen(), month: review.key });
 		seenMonth = review.key;
 	}
-	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', newDevice && 'new_device', startPlanCard && 'start_plan', welcomeBack && 'welcome_back', review && 'month_review'].filter(Boolean)));
+	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', away.length >= 2 && 'away', newDevice && 'new_device', startPlanCard && 'start_plan', welcomeBack && 'welcome_back', review && 'month_review'].filter(Boolean)));
 	let moreHints = $state(false);
 	const planCount = $derived.by(() => {
 		const k = plan.filter((e) => e && !(typeof e.optional === 'boolean' ? e.optional : e.kind === 'ausdauer') && e.kind === 'kraft').length;
 		const a = plan.filter((e) => e && e.kind === 'ausdauer').length;
 		return [k ? `${k}× Kraft` : '', a ? `${a}× Ausdauer` : ''].filter(Boolean).join(', ');
 	});
+	// „Pause heute beenden“: die Pause endet gestern, heute gilt wieder der Plan (Abzüge neu für den kürzeren Zeitraum)
+	const minutesOf = (r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes;
 	function stopPause() {
 		const at = new Date();
-		const change = changePauses((p) => endPause(p, at));
-		if (change) moveToast.show(`Pause endet am ${weekdayDay(pauseState(progress.get(), at).current.to)}`, () => revertPauses(change));
+		const span = pz.current;
+		const change = changePauses((p) => endBreak(p, span, at, (f, t) => offFor({ plan, list: shown, minutes: minutesOf }, f, t)));
+		if (change) moveToast.show('Pause beendet, ab heute gilt dein Plan', () => revertPauses(change));
 	}
 	let adopted = $state(false);
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });
@@ -640,7 +650,7 @@
 		if (!pb.authStore.isValid) return;
 		const now = new Date();
 		const running = !!live.s && dayKey(new Date(live.s.startedAt)) === dayKey(now);
-		const ctx = tipContext({ entries, catalog, coach: coach.get(), profile: readProfile(), plan, list: shown, now, goalLog: gLog, phaseKey, running, goal: goalOf(gLog, catalog.templates) });
+		const ctx = tipContext({ entries, catalog, coach: coach.get(), profile: readProfile(), plan, list: shown, now, goalLog: gLog, phaseKey, running, goal: breakGoal(goalOf(gLog, catalog.templates), prog) });
 		startTip = pickTips(ctx, 'start')[0] || null;
 	}
 
@@ -791,9 +801,9 @@
 				<Card.Root class="tpl pause-card gap-3 pb-(--card-pad)" data-state="paused">
 					<Card.Content class="grid gap-2 px-(--card-pad)">
 						<p class="tl-eyebrow">Pause</p>
-						<h3>Pause bis {weekdayDay(pauseNow.current.to)}</h3>
-						<p class="flow">Keine Erinnerungen, die Serie bleibt stehen.</p>
-						{#if pauseNow.canEnd}<Button variant="outline" class="secondary h-11" onclick={stopPause}>Pause beenden</Button>{/if}
+						<h3>Pause bis {weekdayDay(pz.current.to)}</h3>
+						<p class="flow">Keine Erinnerungen, pausierte Termine zählen nicht zum Soll. Deine Serie bleibt.</p>
+						<Button variant="outline" class="secondary h-11" onclick={stopPause}>Pause heute beenden</Button>
 					</Card.Content>
 				</Card.Root>
 			</section>
@@ -946,6 +956,11 @@
 					<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>„{routineLabel(caught.miss.name, { kind: false, day: caught.miss.label }) || (caught.miss.slot.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft')}“ noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
 					<span class="cgo">Umplanen</span><ChevronRight class="cchev" aria-hidden="true" />
 				</button>
+			{:else if k === 'away'}
+				<a class="hintrow card" href="/plan?pause" data-hint="away" data-testid="away-hint">
+					<span class="ctx"><b>Länger nicht da?</b><small>{away.length}× Kraft ausgefallen. Als Pause zählt das nicht gegen dein Soll.</small></span>
+					<span class="cgo">Pausieren</span><ChevronRight class="cchev" aria-hidden="true" />
+				</a>
 			{:else if k === 'start_plan'}
 				<div class="hintrow card col" data-hint="start_plan">
 					<span class="ctx"><b>Dein Startplan steht</b><small>{planCount ? `${planCount}. ` : ''}In 2 Minuten an dich anpassen.</small></span>
@@ -1134,7 +1149,7 @@
 	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 </main>
 
-<DaySheet von="start" open={dayOpen != null} onclose={() => (dayOpen = null)} day={dayOpen} {entries} {activities} {plan} list={shown} now={today} {since} running={!!live.s} reminder={readNotify(user?.notify).reminder} onstart={(r) => { dayOpen = null; start(r); }} onsave={saveDayPlan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} />
+<DaySheet von="start" open={dayOpen != null} onclose={() => (dayOpen = null)} day={dayOpen} {entries} {activities} {plan} list={shown} now={today} {since} paused={pdays} running={!!live.s} reminder={readNotify(user?.notify).reminder} onstart={(r) => { dayOpen = null; start(r); }} onsave={saveDayPlan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} />
 {#if StartSheet}<StartSheet open={startOpen} list={shown} {plan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} onstart={(r) => start(r)} onfree={startFreeNow} onclose={() => (startOpen = false)} />{/if}
 <UndoToast toast={moveToast.current} onundo={() => moveToast.undo()} />
 

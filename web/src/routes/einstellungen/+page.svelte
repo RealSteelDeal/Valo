@@ -82,6 +82,16 @@
 		doneArea('mitteilungen');
 		refreshPush();
 	}
+	// Erinnerung „Woche planen“ (Wochenplanung neu, 20. 12. 2026): eigenes Kontofeld, wirkt sofort, auch ohne Netz
+	let planV = $state(planRemind.get());
+	function setPlan(patch) {
+		planV = validPlanRemind({ ...$state.snapshot(planV), ...patch });
+		planRemind.set(planV);
+		doneArea('mitteilungen');
+		refreshPush();
+	}
+	const PLAN_MODES = [{ value: 'review', label: 'Mit dem Rückblick' }, { value: 'day', label: 'Eigener Tag' }];
+	const PLAN_DAY_CHOICES = PLAN_REMIND_DAYS.map(([value, label]) => ({ value, label }));
 	const toggleWeighDay = (d) => setWeigh({ days: weighV.days.includes(d) ? weighV.days.filter((x) => x !== d) : [...weighV.days, d] });
 	let support = $state('ok');
 	let perm = $state('default');
@@ -468,11 +478,13 @@
 		remindLead.sync();
 		const unWeigh = weighRemind.on((v) => (weighV = v));
 		weighRemind.sync();
+		const unPlan = planRemind.on((v) => (planV = v));
+		planRemind.sync();
 		const onMode = () => { modeV = modePref(); modeNow = resolvedMode(); };
 		window.addEventListener('tl-mode', onMode);
 		openFromHash();
 		window.addEventListener('hashchange', openFromHash);
-		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unLead(); unWeigh(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unLead(); unWeigh(); unPlan(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -499,6 +511,7 @@
 	import Segment from '$lib/Segment.svelte';
 	import { remindLead, validLead, LEAD_CHOICES, reminderHint } from '$lib/remindLead';
 	import { weighRemind, validWeigh, weighHint, WEIGH_DAYS } from '$lib/weighRemind';
+	import { planRemind, validPlanRemind, planRemindText, PLAN_REMIND_DAYS } from '$lib/planRemind';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import Message from '$lib/Message.svelte';
@@ -904,6 +917,22 @@
 							</div>
 						{/if}
 					{/each}
+				</div>
+				<div class="list weigh" data-plan-remind>
+					<SettingRow title="Woche planen" help={planV.on ? `${planRemindText(planV)}. Fragt, ob die nächste Woche so passt.` : 'Erinnert einmal pro Woche ans Planen. Vorgabe: mit dem Wochenrückblick.'} checked={planV.on} onchange={(e) => setPlan({ on: e.currentTarget.checked })} />
+					{#if planV.on}
+						<div class="leadrow">
+							<span class="leadlabel" id="plan-mode">Wann</span>
+							<Segment options={PLAN_MODES} value={planV.mode} labelledby="plan-mode" size="sm" onchange={(v) => setPlan({ mode: v })} />
+						</div>
+						{#if planV.mode === 'day'}
+							<div class="leadrow">
+								<span class="leadlabel" id="plan-day">Tag</span>
+								<Segment options={PLAN_DAY_CHOICES} value={planV.day} labelledby="plan-day" size="sm" onchange={(v) => setPlan({ day: v })} />
+								<label class="leadlabel weightime">Uhrzeit <input type="time" lang="de-AT" value={planV.time} onchange={(e) => e.currentTarget.value && setPlan({ time: e.currentTarget.value })} /></label>
+							</div>
+						{/if}
+					{/if}
 				</div>
 				<div class="list weigh" data-weigh>
 					<SettingRow title="Ans Wiegen erinnern" help={weighHint(weighV)} checked={weighV.on} onchange={(e) => setWeigh({ on: e.currentTarget.checked })} />

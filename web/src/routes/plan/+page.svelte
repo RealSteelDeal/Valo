@@ -20,7 +20,7 @@
 	import { goalLog, goalFromPlan, goalSince, adoptPlanGoal, goalOf } from '$lib/goal';
 	import { routineStats, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, archiveRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
 	import { starterAB, DAY_TEMPLATES } from '$lib/suggest';
-	import { knownEntries, cachedStatsData, whoNote, weekSummary, buildActivities } from '$lib/stats';
+	import { knownEntries, cachedStatsData, whoNote, buildActivities } from '$lib/stats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { move } from '$lib/reorder';
 	import { changePlan as savePlanChange, removeRoutine, removeQuestion } from '$lib/planActions';
@@ -43,6 +43,7 @@
 	import WeekPlan from '$lib/WeekPlan.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
 	import PauseSheet from '$lib/PauseSheet.svelte';
+	import { progress, pausedDays } from '$lib/progressField';
 	import CalendarOff from '@lucide/svelte/icons/calendar-off';
 	import { LIVE_BLOCKED } from '$lib/words.js';
 	import { listIn, listOut, listFlip } from '$lib/motion';
@@ -90,6 +91,7 @@
 	// Festes Stockfoto je Routinen-Art und Geschlecht (18. 12. 2026, Konzept fotos.md)
 	const sex = $derived(readProfile(profileV).sex);
 	let bodyV = $state(bodyLog.get());
+	let progV = $state(progress.get());
 	const toast = toaster();
 
 	const list = $derived(routines(catalog.templates));
@@ -132,7 +134,7 @@
 	const entry = $derived(planEntry(list));
 	const update = $derived.by(() => {
 		if (entry.mode !== 'update') return null;
-		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: knownEntries(cachedStatsData(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey: phaseAt(cachedPhaseLog(), new Date()) });
+		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: knownEntries(cachedStatsData(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey: phaseAt(cachedPhaseLog(), new Date()), progress: progV });
 		const count = updateCount(result);
 		const top = topRow(result);
 		// Teaser ohne Routinennamen vor dem Titel (S23): der Name steht erst auf der Seite „Plan aktualisieren“, wenn es mehrere gibt
@@ -179,12 +181,6 @@
 	const weekEntries = $derived(knownEntries(cachedStatsData(), catalog));
 	// Sonstige Aktivitäten erledigen einen Ausdauer-Termin am selben Tag (weekSlots)
 	const weekActivities = $derived(buildActivities(cachedStatsData(), readActivityQueue(), recentActivityUploads(readUploadedActivities(), cachedStatsData()?.at)));
-	// L-S07 B: Vorwoche verpasst (Kraft-Soll nicht erreicht) → „Pause einlegen“ bietet einmal „Letzte Woche“
-	const lastMissed = $derived.by(() => {
-		if (!pauseOpen) return false;
-		const w = weekSummary(weekEntries, { goal: goalOf(gLog, catalog.templates), now: new Date(), weeks: 2 })[0];
-		return !!w && w.kraftSoll > 0 && w.kraft < w.kraftSoll;
-	});
 	const accountSince = $derived.by(() => {
 		const t = parsePbDate(pb.authStore.record?.created);
 		return Number.isFinite(t) ? new Date(t) : null;
@@ -444,6 +440,11 @@
 			return;
 		}
 		online = navigator.onLine;
+		// /plan?pause (Hinweis „Länger nicht da?“ auf Start, Mitteilung „Pause endet“): Pausen-Sheet gleich offen
+		if (new URLSearchParams(location.search).has('pause')) {
+			pauseOpen = true;
+			history.replaceState(history.state, '', location.pathname);
+		}
 		const v = new URLSearchParams(location.search).get('v');
 		const openOld = () => {
 			if (!v) return false;
@@ -491,6 +492,7 @@
 		const unTips = tipsState.on((v) => (tipsV = v));
 		const unProfile = profileField.on((v) => (profileV = v));
 		const unBody = bodyLog.on((v) => (bodyV = v));
+		const unProg = progress.on((v) => (progV = v));
 		const unOnb = onboarding.on((v) => (onbV = v));
 		return () => {
 			unOnb();
@@ -498,6 +500,7 @@
 			unTips();
 			unProfile();
 			unBody();
+			unProg();
 			removeEventListener('online', on);
 			removeEventListener('offline', off);
 			unGoal();
@@ -519,7 +522,7 @@
 	<div class="tl-cols"><div class="tl-col">
 	<section aria-labelledby="week-h">
 		<SectionTitle icon={CalendarDays} title="Diese Woche" id="week-h" />
-		<WeekPlan {plan} {list} entries={weekEntries} activities={weekActivities} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onstart={(r) => startRoutine(r)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
+		<WeekPlan {plan} {list} paused={pausedDays(progV)} entries={weekEntries} activities={weekActivities} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onstart={(r) => startRoutine(r)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
 				<!-- WHO-Satz als Blase hinter „i“ (L-S01/Ebene 1 (4)): die Zeile nennt nur das Soll -->
@@ -643,7 +646,7 @@
 
 <PlanShareSheet open={shareOpen} content={shareContent} onclose={() => (shareOpen = false)} />
 
-<PauseSheet open={pauseOpen} missed={lastMissed} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
+<PauseSheet open={pauseOpen} {plan} {list} {catalog} since={accountSince} goal={goalOf(gLog, catalog.templates)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
 

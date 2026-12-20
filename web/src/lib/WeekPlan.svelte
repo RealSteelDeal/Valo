@@ -8,9 +8,9 @@
 	import WeekStrip from './WeekStrip.svelte';
 	import { weekDays } from './today.js';
 
-	let { plan = [], list = [], entries = [], activities = [], since = null, reminder = true, running = false, onstart, onsave, minutes = null, now = new Date() } = $props();
+	let { plan = [], list = [], entries = [], activities = [], since = null, paused = () => false, reminder = true, running = false, onstart, onsave, minutes = null, now = new Date() } = $props();
 
-	const days = $derived(weekDays({ entries, plan, list, now, since, activities }));
+	const days = $derived(weekDays({ entries, plan, list, now, since, activities, paused }));
 	let open = $state(null);
 </script>
 
@@ -18,7 +18,7 @@
 	<WeekStrip {days} onpick={(i) => (open = i)} />
 </div>
 
-<DaySheet von="plan" open={open != null} onclose={() => (open = null)} day={open} {entries} {activities} {plan} {list} {now} {since} {running} {reminder} {onstart} {onsave} {minutes} />
+<DaySheet von="plan" open={open != null} onclose={() => (open = null)} day={open} {entries} {activities} {plan} {list} {now} {since} {paused} {running} {reminder} {onstart} {onsave} {minutes} />
 
 <style>
 	.week { padding: 2px 4px; overflow: hidden; }

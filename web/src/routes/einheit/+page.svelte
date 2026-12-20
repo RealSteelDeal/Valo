@@ -116,7 +116,7 @@
 	import { monthCelebration, planDaysOf } from '$lib/monthTask';
 	import { readNotify } from '$lib/notify';
 	import { weekMoment, feierLocked, liveFeier, avoidedKeys, showAchievements } from '$lib/achieve';
-	import { progress as progressField, pausedOf } from '$lib/progressField';
+	import { progress as progressField, pausedOf, pausedDays, breakGoal } from '$lib/progressField';
 	import { goalLog, goalOf } from '$lib/goal';
 	import { celebrationAllowed, play, moments, glowOnce, fillFrom, drawIcon, pressWave, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
 	import { recordShine, sparks } from '$lib/fx';
@@ -2100,7 +2100,7 @@
 			const now = new Date(entry.session.ended);
 			const prog = progressField.get();
 			const activities = buildActivities(cache, readActivityQueue(), recentActivityUploads(readUploadedActivities(), cache.at));
-			const opts = { goal: goalOf(goalLog.get(), catalog.templates), paused: pausedOf(prog), tracking, now, activities };
+			const opts = { goal: breakGoal(goalOf(goalLog.get(), catalog.templates), prog), paused: pausedOf(prog), tracking, now, activities };
 			const after = buildEntries(cache, [...known, entry], catalog);
 			const seen = tipsState.locked?.() ? null : tipsState.get().seen;
 			const res = summaryCelebration({ before: milestoneState(before, opts), after: milestoneState(after, opts), prog, seen, today: now });
@@ -2123,7 +2123,7 @@
 		const w = weekSummary(after, { goal: opts.goal, now: at, weeks: 1, activities: opts.activities }).at(-1);
 		const created = parsePbDate(pb.authStore.record?.created);
 		const since = Number.isFinite(created) ? new Date(created) : null;
-		const days = weekDays({ entries: after, plan: readNotify().plan, list: routines(catalog.templates), now: at, activities: opts.activities, since });
+		const days = weekDays({ entries: after, plan: readNotify().plan, list: routines(catalog.templates), now: at, activities: opts.activities, since, paused: pausedDays(progressField.get()) });
 		// „9. Einheit im Dezember“ (Statistik, Moment 1, 18. 12. 2026): Monat der Einheit, sonstige Aktivitäten zählen nicht;
 		// eine Einheit, die für keinen Termin zählt (`countsFor`), zählt auch hier nicht und bekommt keine Zeile
 		const month = counts ? monthLine(after, at) : null;
