@@ -196,7 +196,7 @@ Regeln für B (alle (G)):
 ## 7. Weitere Vorschläge
 
 1. **W1 Ziehen in der Wochenleiste** (empfohlen)
-   - Einen Termin halten und auf einen anderen Tag ziehen heißt „nur diese Woche verschieben“, mit Haptik und 5 s Rückgängig.
+   - Einen Termin halten und auf einen anderen Tag ziehen heißt „nur diese Woche verschieben“, mit Haptik und 5 s Rückgängig. (Revision K3, 20. 12. 2026: am Griff der Tagesliste im Plan-Tab, ohne Halten; Start ohne Ziehen.)
    - Ohne Ziehen bleibt das Tag-Sheet der Weg, auch für die Tastatur.
 2. **W2 Feiertage kennen** (empfohlen)
    - Österreichische Feiertage rechnet Valo selbst aus, ohne externe Anfrage; Ostern ergibt sich aus einer Formel.

@@ -275,7 +275,7 @@ test('Plan: Seite, ganze Seite, Plan-Check aufgeklappt, Sätze je Muskelgruppe',
 
 test('Plan: Tag-Sheet aus dem Wochenplan', async ({ page }, ti) => {
 	await open(page, { goto: '/plan' });
-	await page.locator('ol.days .dbtn').nth(4).click();
+	await page.locator('ol.agenda .dbtn').nth(4).click(); // Plan: Tagesliste (K3)
 	await expect(page.getByTestId('day-sheet')).toBeVisible();
 	await S(page, ti, { id: 'plan-tag', titel: 'Tag-Sheet aus dem Plan (Freitag)', art: 'Sheet', route: '/plan', quelle: 'src/lib/DaySheet.svelte', ausloeser: 'Plan › Diese Woche › Fr' });
 	await page.getByTestId('day-sheet').getByRole('button', { name: 'Im Wochenplan ändern' }).click();

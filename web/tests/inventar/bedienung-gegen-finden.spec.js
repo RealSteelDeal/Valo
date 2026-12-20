@@ -258,7 +258,7 @@ test('F Finden: Suchwege mit Tippzählung', async ({ page }) => {
 	// P1 Wochenplan: Tag antippen → „Ändern“ → Sheet
 	await page.goto('/plan');
 	await page.waitForTimeout(700);
-	await page.locator('[data-week] button[data-day="2"]').click();
+	await page.locator('[data-week] li[data-day] .dbtn').nth(2).click();
 	await page.waitForTimeout(200);
 	const detail = await page.locator('[data-detail]').innerText().catch(() => '');
 	await page.locator('[data-detail] button').click();

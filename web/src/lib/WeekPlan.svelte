@@ -17,6 +17,8 @@
 	// Ziehen am Griff (WP4, K3): wie „Verschieben“ im Tag-Sheet, nur diese Woche (`once`), dieselben erlaubten Tage (moveChoices)
 	const slots = $derived(weekSlots({ entries, plan, list, now, since, activities, paused }));
 	const slotOf = (i) => slots[i]?.slots.find((s) => !s.done) || null;
+	// Griff nur an der gezeigten Karte, wenn sie der offene Termin ist (zwei Termine am Tag: der erledigte trägt keinen)
+	const canGrip = (i) => !!slotOf(i) && slotOf(i) === slots[i]?.slots[0];
 	const canDrag = (i) => !running && !slots[i]?.paused && !!slotOf(i) && moveChoices(slots, slotOf(i), now).some((c) => c.ok);
 	const canDrop = (from, to) => {
 		const s = slotOf(from);
@@ -33,7 +35,7 @@
 </script>
 
 <div class="week card" data-week>
-	<WeekAgenda {days} onpick={(i) => (open = i)} {canDrag} {canDrop} ondrop={drop} {minutes} />
+	<WeekAgenda {days} onpick={(i) => (open = i)} {canGrip} {canDrag} {canDrop} ondrop={drop} {minutes} />
 </div>
 
 <DaySheet von="plan" open={open != null} onclose={() => (open = null)} day={open} {entries} {activities} {plan} {list} {now} {since} {paused} {running} {reminder} {onstart} {onsave} {minutes} />

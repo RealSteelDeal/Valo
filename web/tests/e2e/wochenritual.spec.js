@@ -101,7 +101,8 @@ test('Ziehen am Griff verschiebt nur diese Woche, mit Rückgängig', async ({ pa
 	await page.clock.runFor(1500); // Eingangsbewegung abwarten
 	const agenda = page.locator('[data-week] ol.agenda');
 	await expect(agenda.locator('li')).toHaveCount(7);
-	await expect(page.locator('[data-week] ol.days')).toHaveCount(0); // runde Leiste nur auf Start
+	await expect(page.locator('[data-week] ol.days')).toHaveCount(0); // runde Leiste nur auf Start, dort ohne Griff
+	await expect(agenda.locator('[data-grip]')).toHaveCount(3);
 	const grip = agenda.locator('li').nth(0).locator('[data-grip]');
 	const box = await grip.boundingBox();
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -119,6 +120,17 @@ test('Ziehen am Griff verschiebt nur diese Woche, mit Rückgängig', async ({ pa
 	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 1)?.once).toEqual({ week: mon, day: 2 });
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 1)?.once).toBeUndefined();
+	// gesperrtes Ziel (Mittwoch hat schon einen Termin): rot umrandet, Loslassen speichert nichts
+	const b2 = await grip.boundingBox();
+	await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2);
+	await page.mouse.down();
+	const wed = agenda.locator('li').nth(2);
+	const wb = await wed.boundingBox();
+	await page.mouse.move(b2.x + b2.width / 2, wb.y + wb.height / 2, { steps: 6 });
+	await expect(wed).toHaveAttribute('data-drag', 'no');
+	await page.mouse.up();
+	await expect(agenda.locator('li[data-drag]')).toHaveCount(0);
+	expect(db.user.notify.plan.find((e) => e.day === 1)?.once).toBeUndefined();
 	await agenda.locator('li').nth(0).getByRole('button').click(); // Tippen öffnet weiter das Tag-Sheet
 	await expect(page.getByRole('dialog')).toBeVisible();
 });

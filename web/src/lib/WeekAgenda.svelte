@@ -3,7 +3,7 @@
 	// Start, dort war das Ziehen nicht zu erkennen): eine Zeile je Tag mit Datum wie im Kalender (heute gefüllt,
 	// Feiertag mit Namen), der Termin als Karte mit Name, Uhrzeit, Dauer und Griff. Tippen öffnet das Tag-Sheet
 	// (`onpick(i)`), Ziehen am Griff nach oben oder unten verschiebt den Termin nur diese Woche (`ondrop(von, nach)`,
-	// erlaubte Tage aus `canDrop`, gleiche Regeln wie „Verschieben“ im Sheet). Der Griff zieht sofort (kein Halten),
+	// erlaubte Tage aus `canDrop`, Griff nur am offenen Termin, den das Ziehen bewegt (`canGrip`), gleiche Regeln wie „Verschieben“ im Sheet). Der Griff zieht sofort (kein Halten),
 	// die Seite scrollt am Rand mit. Name je Zeile aus `dayLabel` (beginnt mit dem sichtbaren „Mo 21“), Name der Liste
 	// `WEEK_STRIP_LABEL`. `days` aus `weekDays`, `minutes(routine)` für „ca. 75 min“.
 	import Check from '@lucide/svelte/icons/check';
@@ -13,8 +13,9 @@
 	import { haptic } from './haptic.js';
 	import { stripState, dayLabel, outsideText, WEEK_STRIP_LABEL } from './today.js';
 	import { routineLabel } from './routineName.js';
+	import { onDestroy } from 'svelte';
 
-	let { days = [], onpick = undefined, canDrag = undefined, canDrop = undefined, ondrop = undefined, minutes = null } = $props();
+	let { days = [], onpick = undefined, canGrip = undefined, canDrag = undefined, canDrop = undefined, ondrop = undefined, minutes = null } = $props();
 
 	const KIND = { kraft: 'Kraft', ausdauer: 'Ausdauer' };
 	const nameOf = (d) => routineLabel(d.slot.routine?.name) || KIND[d.slot.kind];
@@ -45,17 +46,25 @@
 	}
 	function follow() {
 		if (!drag || !press) return;
-		const dy = lastY + scrollY - (press.y + press.sy);
-		const to = indexAt(lastY);
+		// die Karte bleibt innerhalb der Liste
+		const r = list.getBoundingClientRect();
+		const y = Math.max(r.top, Math.min(r.bottom - 1, lastY));
+		const dy = y + scrollY - (press.y + press.sy);
+		const to = indexAt(y);
+		if (to === drag.to && dy === drag.dy) return;
 		if (to !== drag.to) haptic('light');
 		drag = { ...drag, dy, to };
 	}
 	function edge() {
 		raf = 0;
 		if (!drag) return;
-		const step = lastY < 90 ? -10 : lastY > innerHeight - 130 ? 10 : 0;
+		// Mitscrollen nur in Zugrichtung und nur, solange die Seite sich bewegt
+		const down = lastY > press.y;
+		const step = !down && lastY < 90 ? -10 : down && lastY > innerHeight - 130 ? 10 : 0;
 		if (!step) return;
+		const before = scrollY;
 		scrollBy(0, step);
+		if (scrollY === before) return;
 		follow();
 		raf = requestAnimationFrame(edge);
 	}
@@ -86,6 +95,7 @@
 		press = null;
 		drag = null;
 	}
+	onDestroy(cancel);
 	const pick = (i) => {
 		if (swallow) return;
 		onpick?.(i);
@@ -106,9 +116,9 @@
 						<span class="ev" style:translate={drag?.from === i ? `0 ${drag.dy}px` : null}>
 							<span class="ic">{#if st.state === 'done' || st.state === 'early'}<Check strokeWidth={3} />{:else if d.slot.kind === 'kraft'}<Dumbbell />{:else}<HeartPulse />{/if}</span>
 							<span class="tx"><b>{nameOf(d)}</b><small class="dt">{metaOf(d, st)}</small></span>
-							{#if ondrop && canDrag?.(i)}
+							{#if ondrop && canGrip?.(i) && canDrag?.(i)}
 								<!-- Griff: kein eigener Knopf (Tastatur und Screenreader verschieben im Tag-Sheet) -->
-								<span class="grip" aria-hidden="true" data-grip onpointerdown={(e) => down(e, i)} onpointermove={move} onpointerup={up} onpointercancel={cancel}><GripVertical /></span>
+								<span class="grip" aria-hidden="true" data-grip onpointerdown={(e) => down(e, i)} onpointermove={move} onpointerup={up} onpointercancel={cancel} onlostpointercapture={cancel}><GripVertical /></span>
 							{/if}
 						</span>
 					{:else}
@@ -127,7 +137,7 @@
 	.drow { width: 100%; min-height: var(--row-min-sub); display: flex; align-items: center; gap: 12px; padding: 6px 4px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; -webkit-touch-callout: none; }
 	/* Datum wie im Kalender: Wochentag klein, Tageszahl im Kreis (heute gefüllt, Feiertag in Rot) */
 	.dc { flex: none; align-self: flex-start; padding-top: 2px; width: 40px; display: grid; justify-items: center; gap: 1px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted-foreground); }
-	.dn { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; font-size: var(--fs-xl); font-weight: 700; color: var(--foreground); font-variant-numeric: tabular-nums; }
+	.dn { width: var(--day-size); height: var(--day-size); display: grid; place-items: center; border-radius: 50%; font-size: var(--fs-xl); font-weight: 700; color: var(--foreground); font-variant-numeric: tabular-nums; }
 	.today .wd { color: var(--foreground); font-weight: 800; }
 	.today .dn { background: var(--primary); color: var(--primary-foreground); }
 	[data-holiday]:not(.today) .dn { color: var(--destructive-ink); }
@@ -137,7 +147,7 @@
 	.free :global(svg) { width: 14px; height: 14px; }
 	.extra { font-size: var(--fs-xs); color: var(--muted-foreground); }
 	/* Termin als Karte: geplant getönt mit Balken in der Farbe der Art, erledigt mit Haken, pausiert gestreift */
-	.ev { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0 6px 10px; border-radius: var(--radius-md); border-left: 4px solid var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+	.ev { position: relative; display: flex; align-items: center; gap: 10px; min-height: var(--control-h-lg); padding: 6px 0 6px 10px; border-radius: var(--radius-md); border-left: 4px solid var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
 	[data-tone='ausdauer'] .ev { border-left-color: var(--info); background: var(--info-soft); color: var(--info-ink); }
 	[data-state='early'] .ev { background: transparent; box-shadow: inset 0 0 0 1px var(--control-border); }
 	[data-state='paused'] .ev { border-left-color: var(--control-border); color: var(--muted-foreground); background: repeating-linear-gradient(135deg, var(--muted) 0 3px, transparent 3px 6px); }
@@ -145,16 +155,16 @@
 	.ic :global(svg) { width: 18px; height: 18px; }
 	.tx { flex: 1; min-width: 0; display: grid; gap: 1px; }
 	.tx b { font-size: var(--fs-base); color: var(--foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.tx small { font-size: var(--fs-sm); color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+	.tx small { font-size: var(--fs-sm); color: inherit; font-variant-numeric: tabular-nums; }
 	/* Griff: 44 px breit, nimmt den Finger sofort (kein Scrollen auf dem Griff) */
 	.grip { flex: none; width: 44px; align-self: stretch; display: grid; place-items: center; color: var(--muted-foreground); touch-action: none; cursor: grab; user-select: none; }
 	.grip :global(svg) { width: 20px; height: 20px; }
 	[data-dragging] { cursor: grabbing; }
 	[data-dragging] .grip { cursor: grabbing; }
 	li[data-drag='from'] .ev { z-index: 2; box-shadow: 0 8px 20px var(--shadow-strong); scale: 1.02; }
-	li[data-drag='can'] .bx { outline: 2px dashed var(--primary-soft); outline-offset: 2px; border-radius: var(--radius-md); }
+	li[data-drag='can'] .bx { outline: 1px solid var(--control-border); outline-offset: 2px; border-radius: var(--radius-md); }
 	li[data-drag='ok'] { background: var(--primary-soft); }
 	li[data-drag='ok'] .bx { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-md); }
 	li[data-drag='no'] .bx { outline: 2px solid var(--destructive); outline-offset: 2px; border-radius: var(--radius-md); }
-	@media (prefers-reduced-motion: no-preference) { .ev { transition: scale 150ms var(--ease-out), box-shadow 150ms var(--ease-out); } }
+	@media (prefers-reduced-motion: no-preference) { .ev { transition: scale 150ms var(--ease-out); } }
 </style>
