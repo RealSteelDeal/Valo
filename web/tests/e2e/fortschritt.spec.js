@@ -127,8 +127,9 @@ test('Routineneditor und Startseite: realistische Schätzung je Block und gesamt
 	await expect(page.getByText('ca. 75 min').first()).toBeVisible();
 	await page.goto('/plan/routine?id=own_gk');
 	await expect(page.getByText('Kraft · ca. 75 min · 21 Sätze')).toBeVisible();
-	// Je Block inkl. Wechsel zum nächsten (Aufwärmen 10 min + 90 s), zusammen genau die Kopfzeile; Zone 2 am Ende = reine Dauer
-	await expect(page.locator('.bsum')).toHaveText(['ca. 12 min inkl. Wechsel', 'ca. 5 min', 'ca. 38 min', '20 min']);
+	// Je Block inkl. Wechsel zum nächsten in 5-Minuten-Schritten (Lukas 20. 12. 2026), zusammen genau die Kopfzeile;
+	// Aufwärmen bekommt beim Runden 10 min = reine Dauer (ohne „inkl. Wechsel“), Zone 2 am Ende = reine Dauer
+	await expect(page.locator('.bsum')).toHaveText(['10 min', 'ca. 5 min', 'ca. 40 min', '20 min']);
 	const sum = (await page.locator('.bsum').allTextContents()).reduce((a, x) => a + Number(/(\d+)\s+min/.exec(x)[1]), 0);
 	expect(sum).toBe(75);
 });

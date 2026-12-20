@@ -1,49 +1,81 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, touchDrag } from '../helpers/mock-api.js';
 
-// Routinenliste im Plan (Lukas 20. 12. 2026): Starten nur als ▷ mit Namen „Starten: …“, jede Angabe der
-// Beschreibung in einer eigenen Zeile, Namen bei 390 px einzeilig, nichts ragt über die Karte.
+// Routinenliste im Plan (Lukas 20. 12. 2026, Variante B): zwei Gruppen „Im Wochenplan“ (fest nach Wochentag, Tagesspalte
+// wie die Wochenleiste) und „Nicht im Wochenplan“ (am Griff sortierbar). Starten nur als ▷ mit Namen „Starten: …“, jede
+// Angabe in einer eigenen Zeile: Kraft- und Ausdauer-Minuten, Gesamtdauer, Blöcke; Schätzungen in 5-Minuten-Schritten.
+const fourRoutines = () => {
+	const p = presetRoutines();
+	const kraft = p.templates.find((t) => t.kind === 'kraft');
+	p.templates = p.templates.map((t) => ({ ...t, name: t.kind === 'kraft' ? 'Ganzkörper · Kraft' : 'Ausdauer' }));
+	p.templates.push({ ...kraft, id: 'own_b', key: 'b.u.x', name: 'Ganzkörper · Beine', sort: 3 }, { ...kraft, id: 'own_r', key: 'r.u.x', name: 'Ganzkörper · Rücken', sort: 4 });
+	return p;
+};
+const minutesOf = (t) => Number(t.match(/(\d+)\u00a0min/)[1]);
+
 for (const width of [390, 360]) for (const mode of ['dark', 'light']) {
-	test(`Routinenliste ${width} px ${mode}: ▷ ohne Wort, eine Angabe je Zeile`, async ({ page }) => {
+	test(`Routinenliste ${width} px ${mode}: Gruppen, ▷ ohne Wort, eine Angabe je Zeile`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: mode });
 		await page.setViewportSize({ width, height: 844 });
-		await mockApi(page, { preset: presetRoutines() });
+		await mockApi(page, { preset: fourRoutines() });
 		await login(page);
 		await page.goto('/plan');
-		const card = page.locator('#routinen .rcard', { hasText: 'Ganzkörper · Kraft' });
+		const planned = page.getByTestId('routines-planned');
+		const unplanned = page.getByTestId('routines-unplanned');
+		await expect(planned.locator('h3')).toHaveText(/^Im Wochenplan\s*nach Wochentag$/);
+		await expect(unplanned.locator('h3')).toHaveText(/^Nicht im Wochenplan\s*am Griff sortieren$/);
+		// Geplant nach dem ersten Wochentag, Tage in der Spalte; ungeplant gestrichelt mit Griff
+		await expect(planned.locator('.rtx b')).toHaveText(['Ganzkörper · Kraft', 'Ausdauer']);
+		await expect(planned.locator('.rdl')).toHaveText(['MoFr', 'Mi']);
+		await expect(planned.locator('.rtx .sr-only')).toHaveText(['Im Wochenplan: Montag, Freitag', 'Im Wochenplan: Mittwoch']);
+		await expect(planned.locator('.grip')).toHaveCount(0);
+		await expect(unplanned.locator('.rtx b')).toHaveText(['Ganzkörper · Beine', 'Ganzkörper · Rücken']);
+		await expect(unplanned.getByRole('button', { name: 'Ganzkörper · Beine verschieben' })).toBeVisible();
+
+		const card = planned.locator('.rcard', { hasText: 'Ganzkörper · Kraft' });
 		const go = card.getByRole('button', { name: 'Starten: Ganzkörper · Kraft', exact: true });
-		await expect(go).toBeVisible();
 		await expect(go).toHaveText('');
-		const box = await go.boundingBox();
-		expect(box.width).toBeGreaterThanOrEqual(44);
-		expect(box.height).toBeGreaterThanOrEqual(44);
+		for (const b of [go, card.getByRole('button', { name: 'Mehr zu Ganzkörper · Kraft' })]) {
+			const box = await b.boundingBox();
+			expect(box.width).toBeGreaterThanOrEqual(44);
+			expect(box.height).toBeGreaterThanOrEqual(44);
+		}
 		const lines = card.locator('.rmeta small');
-		// „Kraft“ steht schon im Namen: keine eigene Zeile; Wochentage ausgeschrieben; je Zeile ein Icon
-		await expect(lines).toHaveText([/^ca\. \d+\u00a0min$/, /^\d+ Blöcke?$/, 'Montag, Freitag']);
+		await expect(lines).toHaveText([/^Kraft ca\. \d+\u00a0min$/, /^Ausdauer (ca\. )?\d+\u00a0min$/, /^Insgesamt ca\. \d+\u00a0min$/, /^\d+ Blöcke?$/]);
+		const [k, a, sum] = (await lines.allTextContents()).map((t) => (t.includes('min') ? minutesOf(t) : 0));
+		expect([k % 5, a % 5, sum % 5]).toEqual([0, 0, 0]);
+		expect(k + a).toBe(sum);
 		for (const el of await lines.all()) {
 			await expect(el.locator('svg')).toHaveCount(1);
 			const { h, lh } = await el.evaluate((e) => ({ h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight) }));
 			expect(h).toBeLessThan(lh * 1.5);
 		}
-		if (width === 390) await oneLine(page, ['Ganzkörper · Kraft', 'Mittwoch · Ausdauer']);
-	});
-
-	test(`Namen „Bereich · Schwerpunkt“ ${width} px ${mode}: einzeilig`, async ({ page }) => {
-		await page.emulateMedia({ colorScheme: mode });
-		await page.setViewportSize({ width, height: 844 });
-		const p = presetRoutines();
-		const kraft = p.templates.find((t) => t.kind === 'kraft');
-		p.templates = p.templates.map((t) => ({ ...t, name: t.kind === 'kraft' ? 'Ganzkörper · Kraft' : 'Ausdauer' }));
-		p.templates.push({ ...kraft, id: 'own_b', key: 'b.u.x', name: 'Ganzkörper · Beine', sort: 3 }, { ...kraft, id: 'own_r', key: 'r.u.x', name: 'Ganzkörper · Rücken', sort: 4 });
-		await mockApi(page, { preset: p });
-		await login(page);
-		await page.goto('/plan');
+		// Reine Ausdauer-Routine: keine Kraft-Zeile
+		await expect(planned.locator('.rcard').nth(1).locator('.rmeta small').first()).toHaveText(/^Ausdauer (ca\. )?\d+\u00a0min$/);
 		await oneLine(page, ['Ganzkörper · Kraft', 'Ausdauer', 'Ganzkörper · Beine', 'Ganzkörper · Rücken']);
-		// Art nur, wo der Name sie nicht nennt: „Ausdauer“ nicht doppelt, „Ganzkörper · Beine“ mit „Kraft“
-		await expect(page.locator('#routinen .rcard', { hasText: 'Ausdauer' }).locator('.rmeta small').first()).not.toHaveText('Ausdauer');
-		await expect(page.locator('#routinen .rcard', { hasText: 'Ganzkörper · Beine' }).locator('.rmeta small').first()).toHaveText('Kraft');
+		// Kopf: „Übungen“ und „Neu“ in derselben Zeile wie der Titel
+		const head = await page.locator('#routines-h').boundingBox();
+		const neu = await page.getByRole('button', { name: 'Neu: Routine anlegen' }).boundingBox();
+		expect(Math.abs(neu.y + neu.height / 2 - (head.y + head.height / 2))).toBeLessThan(head.height);
 	});
 }
+
+test('Nicht im Wochenplan: am Griff ziehen sortiert, geplante behalten ihren Platz', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const db = await mockApi(page, { preset: fourRoutines() });
+	await login(page);
+	await page.goto('/plan');
+	const unplanned = page.getByTestId('routines-unplanned');
+	await unplanned.scrollIntoViewIfNeeded();
+	const grip = await unplanned.getByRole('button', { name: 'Ganzkörper · Rücken verschieben' }).boundingBox();
+	const top = await unplanned.locator('.rcard').first().boundingBox();
+	await touchDrag(page, { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2, dy: top.y - grip.y - 30, steps: 12, ms: 400 });
+	await expect(unplanned.locator('.rtx b')).toHaveText(['Ganzkörper · Rücken', 'Ganzkörper · Beine']);
+	await expect.poll(() => db.templates.filter((t) => t.user && !t.archived).sort((x, y) => x.sort - y.sort).map((t) => t.id)).toEqual(['own_gk', 'own_mi', 'own_r', 'own_b']);
+	// Menü: „Nach oben/Nach unten“ nur in der Gruppe zum Sortieren
+	await page.getByRole('button', { name: 'Mehr zu Ganzkörper · Kraft' }).click();
+	await expect(page.getByRole('button', { name: 'Nach oben' })).toHaveCount(0);
+});
 
 async function oneLine(page, names) {
 	for (const name of names) {

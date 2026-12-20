@@ -4,6 +4,8 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 20. 12. 2026
 
+- **Routinen nach Wochenplan gruppiert, Zeiten in 5er-Schritten (Lukas):** Die Routinenliste im Plan zeigt oben „Im Wochenplan“ nach Wochentag mit großem Tageskürzel und dem Kreis aus der Wochenleiste, darunter „Nicht im Wochenplan“ mit sichtbarem Griff zum Sortieren (der Knopf „Sortieren“ entfällt). Je Routine stehen Kraft- und Ausdauer-Minuten und die Gesamtdauer in eigenen Zeilen. Alle geschätzten Zeiten der App („ca. … min“) stehen in 5-Minuten-Schritten (70 statt 71 min); gemessene Dauern bleiben genau. „Übungen“ und „+ Neu“ stehen wieder in einer Zeile mit dem Titel.
+
 - **Routinenliste im Plan aufgeräumt (Lukas):** Starten ist jetzt nur das ▷ ohne Wort, damit der Name Platz hat und nicht mehr umbricht. Unter dem Namen steht jede Angabe in einer eigenen Zeile mit Icon (Dauer, Blöcke, Wochentage ausgeschrieben); die Art steht nur da, wenn der Name sie nicht schon nennt („Ausdauer“ also nicht zweimal). Die Routinen heißen einheitlich „Bereich · Schwerpunkt“ ohne Wochentag: „Ganzkörper · Kraft“, „Ausdauer“, „Ganzkörper · Beine“, „Ganzkörper · Rücken“; die Standardvorlagen und alte Vorgabenamen („Mittwoch · Ausdauer“, „Ganzkörper A · Knie“, „Ganzkörper B · Hüfte“) werden einmal umbenannt, selbst gewählte Namen bleiben.
 
 ## 19. 12. 2026

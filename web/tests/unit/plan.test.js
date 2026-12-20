@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { WEEK_ORDER, dayShort, dayEntries, setDay, routineDays, withoutRoutine, planSummary, abPlan } from '../../src/lib/schedule.js';
+import { WEEK_ORDER, dayShort, dayEntries, setDay, routineDays, routineWeekdays, withoutRoutine, planSummary, abPlan } from '../../src/lib/schedule.js';
 import { planEntry } from '../../src/lib/notify.js';
 import { linkPlan, adoptStandardPlan } from '../../src/lib/onboard.js';
 import { savePlan, removeRoutine, changePlan, saveRoutineChanges, applyPlanUpdate } from '../../src/lib/planActions.js';
@@ -68,6 +68,11 @@ test('Tage einer Routine, Routine entfernen, Kurzfassung für die Einstellungen'
 	const plan = [planEntry(1, '16:00', kraftA, false), planEntry(3, '08:00', ausdauer, true), planEntry(5, '16:00', kraftA, false), { day: 6, time: '10:00', kind: 'kraft' }];
 	assert.equal(routineDays(plan, kraftA, list), 'Mo, Fr, Sa', 'Altdaten ohne routine gehören zur ersten Kraft-Routine');
 	assert.equal(routineDays(plan, kraftB, list), '');
+	// Wochentage als Zahlen in Wochenreihenfolge (Tagesspalte der Routinenliste); So kommt zuletzt
+	assert.deepEqual(routineWeekdays(plan, kraftA, list), [1, 5, 6]);
+	assert.deepEqual(routineWeekdays([...plan, planEntry(0, '09:00', ausdauer, true)], ausdauer, list), [3, 0]);
+	assert.deepEqual(routineWeekdays(plan, kraftB, list), []);
+	assert.deepEqual(routineWeekdays(plan, null, list), []);
 	assert.deepEqual(withoutRoutine(plan, 'rm', list).map((e) => e.day), [1, 5, 6]);
 	assert.equal(planSummary(plan, list), 'Mo Kraft A · Mi Ausdauer · Fr Kraft A · Sa Kraft A');
 	assert.equal(planSummary([], list), '');

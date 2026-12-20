@@ -1,6 +1,6 @@
 <!--
 	Sheet „Einheit starten“ (L-S08, Gruppe G13, Muster M-11): auf Start über die Zeile „Andere Routine starten“ bzw.
-	„Einheit starten“ und über `/?starten` (Leerzustände im Verlauf, START_SHEET_HREF). Liste der Routinen („ca. 71 min ·
+	„Einheit starten“ und über `/?starten` (Leerzustände im Verlauf, START_SHEET_HREF). Liste der Routinen („ca. 70 min ·
 	Mo, Fr“), je Zeile rechts „Starten“; ein Tipp startet sofort. Darunter „Ohne Routine starten“ (leere Einheit, geht ohne
 	Netz). Zeilen sind Listenknöpfe, keine Primärfläche (Ebene 1, ersterblick). Läuft schon eine Einheit: oben „Läuft: …“
 	mit Outline „Fortsetzen“, alle Zeilen gesperrt mit LIVE_BLOCKED (auch im Namen).
@@ -12,6 +12,7 @@
 	import { live, elapsedSec } from './live.svelte.js';
 	import { LIVE_BLOCKED } from './words.js';
 	import { routineDays } from './schedule.js';
+	import { approxMin } from './format.js';
 	import Play from '@lucide/svelte/icons/play';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
 
@@ -33,7 +34,7 @@
 		return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 	};
 	const since = (iso) => new Date(iso).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
-	const meta = (r) => [`ca. ${minutes(r)} min`, routineDays(plan, r, list)].filter(Boolean).join(' · ');
+	const meta = (r) => [`ca. ${approxMin(minutes(r))} min`, routineDays(plan, r, list)].filter(Boolean).join(' · ');
 	const label = (text) => (running ? `${text} – ${LIVE_BLOCKED}` : text);
 </script>
 

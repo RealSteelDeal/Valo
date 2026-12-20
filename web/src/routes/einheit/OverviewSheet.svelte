@@ -1,4 +1,5 @@
 <script>
+	import { approxMin } from '$lib/format.js';
 	// Übersicht der Schritte einer laufenden Einheit (aus +page.svelte gelöst, Prüfung B4)
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -28,7 +29,7 @@
 	</ol>
 	{#if onadd}<button class="ovadd" onclick={onadd} aria-haspopup="dialog"><Plus aria-hidden="true" />Übung hinzufügen</button>{/if}
 	{#if budget}
-		<Disclosure title={cutTitle} teaser={`auf ${budget.to}\u00a0min, geplant ca. ${budget.from}\u00a0min`} variant="teaser" class="budget">
+		<Disclosure title={cutTitle} teaser={`auf ca. ${approxMin(budget.to)}\u00a0min, geplant ca. ${approxMin(budget.from)}\u00a0min`} variant="teaser" class="budget">
 			{#if budget.changes.length}<ul>{#each budget.changes as c, i (i)}<li>{c.replace(/ → /g, ' → ')}</li>{/each}</ul>{/if}
 		</Disclosure>
 	{/if}

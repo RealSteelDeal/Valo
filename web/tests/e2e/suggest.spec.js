@@ -47,12 +47,12 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	await login(page);
 	const s = await openPreview(page);
 
-	await expect(s.locator('[data-head]')).toHaveText('2× Kraft · Ganzkörper A/B · je ca. 64 min');
+	await expect(s.locator('[data-head]')).toHaveText('2× Kraft · Ganzkörper A/B · je ca. 65 min');
 	const a = routine(page, 'Ganzkörper · Beine');
 	const b = routine(page, 'Ganzkörper · Rücken');
-	await expect(a.locator('summary')).toContainText('ca. 64 min · 8 Übungen · 18 Sätze'); // 60 min: realistisch geschätzt gekürzt
+	await expect(a.locator('summary')).toContainText('ca. 65 min · 8 Übungen · 18 Sätze'); // 60 min: realistisch geschätzt gekürzt
 	await expect(a.locator('.pp-item').first()).toContainText('Beinpresse · 3 × 8–12');
-	await expect(b.locator('summary')).toContainText('ca. 64 min');
+	await expect(b.locator('summary')).toContainText('ca. 65 min');
 	await expect(b.locator('.pp-item').first()).toContainText('Goblet-Squat');
 	await expect(s).toContainText('Aktuell 2 Hinweise · Vorschlag 0 Hinweise');
 	await expect(s).toContainText(/Erledigt: Keine Rumpf-Übung \(Bauch, Stütz\) am /);
@@ -175,7 +175,7 @@ test('Plan vorschlagen ohne Ziele: keine Ziel-Zeile', async ({ page }) => {
 	await mockApi(page, { preset: preset() });
 	await login(page);
 	const s = await openPreview(page);
-	await expect(s.locator('[data-head]')).toHaveText('2× Kraft · Ganzkörper A/B · je ca. 64 min');
+	await expect(s.locator('[data-head]')).toHaveText('2× Kraft · Ganzkörper A/B · je ca. 65 min');
 	await expect(s.locator('.pp-head .pp-why')).toHaveCount(0);
 });
 
