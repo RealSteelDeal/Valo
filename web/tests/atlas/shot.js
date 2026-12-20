@@ -34,7 +34,7 @@ async function parts(page, testInfo, { bereich, id, titel }) {
 	const found = await page.evaluate(() => {
 		const fileOf = (el) => el?.__svelte_meta?.loc?.file || '';
 		const re = /src\/lib\/(?:components\/ui\/([\w-]+)\/)?([\w-]+)\.svelte$/;
-		const out = [];
+		const groups = new Map();
 		for (const el of document.querySelectorAll('body *')) {
 			const f = fileOf(el);
 			const m = f.match(re);
@@ -42,17 +42,28 @@ async function parts(page, testInfo, { bereich, id, titel }) {
 			let p = el.parentElement;
 			while (p && !p.__svelte_meta) p = p.parentElement;
 			if (p && fileOf(p) === f) continue;
-			const r = el.getBoundingClientRect();
-			if (r.width < 8 || r.height < 8) continue;
+			// Mehrere oberste Elemente einer Komponente (Fragment) unter demselben Elternelement = ein Baustein
+			const byParent = groups.get(el.parentElement) || new Map();
+			groups.set(el.parentElement, byParent);
+			const g = byParent.get(f) || { f, m, els: [] };
+			byParent.set(f, g);
+			g.els.push(el);
+		}
+		const out = [];
+		for (const byParent of groups.values()) for (const { f, m, els } of byParent.values()) {
+			const rs = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+			if (!rs.length) continue;
+			const r = { left: Math.min(...rs.map((q) => q.left)), top: Math.min(...rs.map((q) => q.top)), right: Math.max(...rs.map((q) => q.right)), bottom: Math.max(...rs.map((q) => q.bottom)) };
+			const w = r.right - r.left, h = r.bottom - r.top;
+			if (w < 8 || h < 8) continue;
 			const top = Math.max(r.top, 0), bottom = Math.min(r.bottom, innerHeight), left = Math.max(r.left, 0), right = Math.min(r.right, innerWidth);
 			if (bottom - top < 8 || right - left < 8) continue;
-			if ((bottom - top) < Math.min(r.height, innerHeight) * 0.6) continue;
-			const cs = getComputedStyle(el);
-			if (cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+			if (bottom - top < Math.min(h, innerHeight) * 0.6) continue;
+			if (els.every((el) => { const cs = getComputedStyle(el); return cs.visibility === 'hidden' || Number(cs.opacity) === 0; })) continue;
 			const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
-			if (!hit || !(el === hit || el.contains(hit))) continue;
+			if (!hit || !els.some((el) => el === hit || el.contains(hit))) continue;
 			const name = m[1] ? `ui-${m[2] === m[1] ? m[1] : m[2]}` : m[2];
-			const text = (el.innerText || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+			const text = els.map((el) => el.innerText || el.getAttribute('aria-label') || '').join(' ').replace(/\s+/g, ' ').trim().slice(0, 100);
 			out.push({ name, file: f.replace(/^.*?src\//, 'src/'), x: left, y: top, w: right - left, h: bottom - top, text });
 		}
 		return out;
