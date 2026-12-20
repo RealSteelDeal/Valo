@@ -1240,3 +1240,111 @@ test('AppBanner: Anmeldung abgelaufen („Neu anmelden“)', async ({ page }, ti
 	await page.waitForTimeout(300);
 	await S(page, ti, 'banner-neu-anmelden', 'Leiste „Anmeldung abgelaufen · Neu anmelden“', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte:128', 'Hochladen mit abgelaufener Anmeldung');
 });
+
+// ——— Native und Browser-Funktionen mit Stubs wie in tests/e2e (hr, health, push, zustaende) ———
+
+/** iPhone-App mit gekoppeltem Pulsgurt (sendet „62“) und Apple Health (noch nicht verbunden). */
+async function fakeNative(page) {
+	await page.addInitScript(() => {
+		window.Capacitor = { isNativePlatform: () => true };
+		window.__tlHaptic = async () => {};
+		localStorage.setItem('tl-hr-device', JSON.stringify({ id: 'H10-1', name: 'Polar H10 ABCD1234' }));
+		const listeners = { hr: [], status: [] };
+		let iv = null;
+		let cur = 'disconnected';
+		const emit = (st) => {
+			cur = st;
+			listeners.status.forEach((f) => f({ state: st, name: 'Polar H10' }));
+			if (st === 'connected' && !iv) iv = setInterval(() => listeners.hr.forEach((f) => f({ bpm: 62, t: Date.now() })), 500);
+			if (st !== 'connected') { clearInterval(iv); iv = null; }
+		};
+		window.__tlSystem = { openSettings: async () => {} };
+		window.__tlHeartRate = {
+			scan: async () => ({ devices: [{ id: 'H10-1', name: 'Polar H10 ABCD1234' }] }),
+			connect: async () => emit('connected'),
+			disconnect: async () => { clearInterval(iv); iv = null; },
+			addListener: async (ev, f) => { listeners[ev].push(f); return { remove: () => { listeners[ev] = listeners[ev].filter((x) => x !== f); } }; },
+			startRecording: async () => {},
+			getSamples: async () => ({ t: [], bpm: [] }),
+			stopRecording: async () => ({ t: [], bpm: [] }),
+			status: async () => ({ state: cur, recording: false, count: 0 })
+		};
+		window.__tlHealth = {
+			isAvailable: async () => ({ available: true }),
+			requestAuthorization: async () => ({ ok: true, canWrite: true }),
+			saveWorkout: async () => ({ saved: true }),
+			latestWeight: async () => ({ kg: 84.63, date: Date.parse('2026-12-12T07:00:00Z') })
+		};
+	});
+}
+
+test('Einstellungen (iPhone-App): Pulsgurt gekoppelt, Ruhepuls messen, Apple Health verbinden', async ({ page }, ti) => {
+	await fakeNative(page);
+	await clock(page);
+	const db = await mockApi(page, { preset: presetRoutines() });
+	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
+	await login(page);
+	const acc = await openAcc(page, 'puls');
+	const belt = acc.locator('#pulsgurt');
+	await expect(belt.getByRole('button', { name: 'Ruhepuls messen' })).toBeEnabled();
+	await toView(belt);
+	await S(page, ti, 'einstellungen-pulsgurt-gekoppelt', 'Puls & Verbindungen › Pulsgurt gekoppelt', 'Zustand', '/einstellungen#pulsgurt', 'src/routes/einstellungen/+page.svelte:752', 'iPhone-App › Einstellungen › Puls & Verbindungen (Gurt gekoppelt)');
+	await belt.getByRole('button', { name: 'Ruhepuls messen' }).click();
+	await expect(belt).toContainText('Ruhig sitzen');
+	await S(page, ti, 'einstellungen-ruhepuls-messen', 'Pulsgurt › Ruhepuls messen (Ruhig sitzen …)', 'Zustand', '/einstellungen#pulsgurt', 'src/routes/einstellungen/+page.svelte:745', 'Puls & Verbindungen › Ruhepuls messen');
+	await belt.getByRole('button', { name: 'Abbrechen' }).click();
+	const health = acc.locator('.belt.health');
+	await expect(health.getByRole('button', { name: 'Mit Health verbinden' })).toBeVisible();
+	await toView(health);
+	await S(page, ti, 'einstellungen-health-verbinden', 'Puls & Verbindungen › Apple Health verbinden', 'Zustand', '/einstellungen#puls', 'src/routes/einstellungen/+page.svelte:786', 'iPhone-App › Einstellungen › Puls & Verbindungen');
+	await health.getByRole('button', { name: 'Mit Health verbinden' }).click();
+	await expect(health.getByRole('button', { name: 'Gewicht übernehmen' })).toBeVisible();
+	await toView(health);
+	await S(page, ti, 'einstellungen-health-verbunden', 'Apple Health verbunden mit Gewicht zum Übernehmen', 'Zustand', '/einstellungen#puls', 'src/routes/einstellungen/+page.svelte:777', 'Puls & Verbindungen › Mit Health verbinden');
+});
+
+test('Einstellungen: Mitteilungen aktiv (Test senden, Arten, Uhrzeiten)', async ({ page }, ti) => {
+	// Installierte Web-App mit Web Push (tests/e2e/push.spec.js); die Landkarte sperrt Service Worker, der Stub bringt ihn mit
+	await page.addInitScript(() => {
+		let state = 'default';
+		Object.defineProperty(Notification, 'permission', { get: () => state, configurable: true });
+		Notification.requestPermission = async () => (state = 'granted');
+		const real = window.matchMedia.bind(window);
+		window.matchMedia = (q) => (q.includes('standalone') ? { matches: true, addEventListener() {}, removeEventListener() {} } : real(q));
+		if (!('PushManager' in window)) window.PushManager = function PushManager() {};
+		let current = null;
+		const sub = {
+			endpoint: 'https://push.example/geraet-1',
+			options: {},
+			toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'p', auth: 'a' } }; },
+			async unsubscribe() { current = null; return true; }
+		};
+		const reg = { pushManager: { getSubscription: async () => current, subscribe: async () => (current = sub) } };
+		Object.defineProperty(navigator, 'serviceWorker', {
+			value: { ready: Promise.resolve(reg), getRegistration: async () => reg, register: async () => reg, addEventListener() {}, controller: null },
+			configurable: true
+		});
+	});
+	await settings(page);
+	const acc = await openAcc(page, 'mitteilungen');
+	await acc.getByRole('button', { name: 'Mitteilungen aktivieren' }).click();
+	await expect(acc.getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
+	await acc.getByRole('button', { name: 'Test senden' }).click();
+	await expect(acc.getByText('Gesendet an 1 Gerät.')).toBeVisible();
+	await toView(acc);
+	await S(page, ti, 'einstellungen-mitteilungen-aktiv', 'Mitteilungen aktiv (Test gesendet)', 'Zustand', '/einstellungen#mitteilungen', 'src/routes/einstellungen/+page.svelte:883', 'installierte Web-App › Mitteilungen aktivieren › Test senden');
+	await S(page, ti, 'einstellungen-mitteilungen-aktiv-ganz', 'Mitteilungen aktiv mit Arten und Uhrzeiten (ganze Seite)', 'Zustand', '/einstellungen#mitteilungen', 'src/routes/einstellungen/+page.svelte:883', 'installierte Web-App › Mitteilungen aktivieren', true);
+});
+
+test('Fehlerseite: unerwarteter Fehler mit „Technische Details“', async ({ page }, ti) => {
+	// wie tests/e2e/zustaende.spec.js: das Modul der nächsten Seite wirft beim Laden (Build: /_app/immutable/nodes/, vite dev: generierte Knoten)
+	let broken = false;
+	await settings(page);
+	await page.route(/\/_app\/immutable\/nodes\/|\/\.svelte-kit\/generated\/client(-optimized)?\/nodes\//, (route) => (broken ? route.fulfill({ contentType: 'text/javascript', body: "throw new Error('Testfehler beim Laden');" }) : route.fallback()));
+	broken = true;
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Einstellungen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Da ist etwas schiefgelaufen' })).toBeVisible();
+	await page.getByText('Technische Details').click();
+	await expect(page.locator('main[data-error="error"] pre')).toContainText('Testfehler beim Laden');
+	await S(page, ti, 'fehlerseite-technische-details', 'Fehlerseite: unerwarteter Fehler, Technische Details aufgeklappt', 'Akkordeon', '/einstellungen', 'src/routes/+error.svelte:66', 'Programmfehler beim Laden einer Seite › Technische Details');
+});

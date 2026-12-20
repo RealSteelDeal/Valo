@@ -943,3 +943,56 @@ test('Übergangs-Pause „Geschafft: … / Gleich: …“, Panel „Geschafft“
 	await page.locator('.saveerr').waitFor();
 	await snap(page, ti, 'speichern-voll', 'Speichern scheitert (voller Speicher)', 'Hinweis', 'src/routes/einheit/+page.svelte:2833', 'Einheit speichern bei vollem Speicher');
 });
+
+// ── Pulsgurt (iPhone-App): Stub des nativen Moduls wie tests/e2e/hr.spec.js ────────────────────────────────────
+// Gekoppelter Gurt in `tl-hr-device`, sendet alle 0,5 s „120“; die Einheit zeigt die Pille im Kopf, ein Tipp öffnet das Sheet.
+async function fakeBelt(page) {
+	await page.addInitScript(() => {
+		window.Capacitor = { isNativePlatform: () => true };
+		window.__tlHaptic = async () => {};
+		localStorage.setItem('tl-hr-device', JSON.stringify({ id: 'H10-1', name: 'Polar H10 ABCD1234' }));
+		const listeners = { hr: [], status: [] };
+		let startT = null;
+		let iv = null;
+		let cur = 'disconnected';
+		const gen = () => {
+			const t = [], bpm = [];
+			for (let x = startT; startT && x <= Date.now(); x += 1000) { t.push(x); bpm.push(120); }
+			return { t, bpm };
+		};
+		const emit = (st) => {
+			cur = st;
+			listeners.status.forEach((f) => f({ state: st, name: 'Polar H10' }));
+			if (st === 'connected' && !iv) iv = setInterval(() => listeners.hr.forEach((f) => f({ bpm: 120, t: Date.now() })), 500);
+			if (st !== 'connected') { clearInterval(iv); iv = null; }
+		};
+		window.__tlSystem = { openSettings: async () => {} };
+		window.__tlHeartRate = {
+			scan: async () => ({ devices: [{ id: 'H10-1', name: 'Polar H10 ABCD1234' }] }),
+			connect: async () => emit('connected'),
+			disconnect: async () => { clearInterval(iv); iv = null; },
+			addListener: async (ev, f) => { listeners[ev].push(f); return { remove: () => { listeners[ev] = listeners[ev].filter((x) => x !== f); } }; },
+			startRecording: async ({ resume }) => { if (!(resume && startT)) startT = Date.now(); },
+			getSamples: async () => gen(),
+			stopRecording: async () => { const r = gen(); startT = null; return r; },
+			status: async () => ({ state: cur, recording: !!startT, count: 0 })
+		};
+	});
+}
+
+test('Pulsgurt: Puls vom Gurt im Kopf und Sheet „Pulsgurt“', async ({ page }, ti) => {
+	await fakeBelt(page);
+	await page.clock.install({ time: new Date(MONDAY) });
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 }; // Zone für die Farbe der Pille
+	await login(page);
+	await startRoutine(page);
+	await page.locator('section.step').waitFor();
+	const pill = page.locator('.bar .hrv');
+	await expect(pill).toHaveText('120');
+	await snap(page, ti, 'puls-vom-gurt', 'Puls vom Gurt (Pille im Kopf)', 'Hinweis', 'src/routes/einheit/+page.svelte:2318', 'iPhone-App mit gekoppeltem Pulsgurt › Einheit starten');
+	await pill.click();
+	const sheet = dialog(page, 'Pulsgurt');
+	await expect(sheet).toContainText('Polar H10 ABCD1234');
+	await snap(page, ti, 'sheet-pulsgurt', 'Pulsgurt (Status, Puls und Zone)', 'Sheet', 'src/lib/BeltStatus.svelte (einheit:3037)', 'Einheit mit Pulsgurt › Puls-Pille im Kopf');
+});
