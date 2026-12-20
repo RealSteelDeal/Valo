@@ -40,11 +40,13 @@
 		if (block.type === 'cardio') {
 			const pure = Number(n(block.minutes)) || 0;
 			if (!minutes || !pure) return `${n(block.minutes) || '?'}\u00a0min`;
-			return minutes === pure ? `${pure}\u00a0min` : `ca. ${minutes}\u00a0min inkl. Wechsel`;
+			return minutes <= pure ? `${pure}\u00a0min` : `ca. ${minutes}\u00a0min inkl. Wechsel`;
 		}
 		const k = block.items.length;
 		// Statt der Anzahl (die Liste darunter zeigt sie); kurz, damit der Blockname auch bei 360 px Platz hat. Ohne Übungen keine Zeit.
-		return k && minutes ? `ca. ${minutes}\u00a0min` : k === 1 ? '1 Übung' : `${k} Übungen`;
+		// `minutes` kommt in 5er-Schritten (Editor); ein kurzer Block mit 0 heißt „unter 5 min“
+		if (k) return minutes ? `ca. ${minutes}\u00a0min` : 'unter 5\u00a0min';
+		return '0 Übungen';
 	});
 
 	const cardioLine = $derived.by(() => {

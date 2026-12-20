@@ -84,7 +84,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await expect(page.locator('.goalnote')).toContainText('Soll: 2× Kraft · Ausdauer 88 min. Gilt ab Mo');
 	await expect(page.locator('.dayrow')).toHaveCount(3);
 	for (const row of await page.locator('.dbtn').all()) { const b = await row.boundingBox(); expect(b.height).toBeGreaterThanOrEqual(56); expect(b.width).toBeGreaterThanOrEqual(44); }
-	await expect(page.locator('.dbtn .dt')).toHaveText(['17:30', '', '16:00', '', '16:00', '', '']);
+	await expect(page.locator('.dbtn .dt')).toHaveText([/^17:30 · ca\. \d+\u00a0min$/, /^16:00 · ca\. \d+\u00a0min · Bonus$/, /^16:00 · ca\. \d+\u00a0min$/]); // Tagesliste (K3): Uhrzeit · Dauer
 	await expectRest(page, 'Dienstag', 'Donnerstag', 'Samstag', 'Sonntag');
 	await expect(page.locator('.rcard', { hasText: 'Kraft B' })).toContainText('Fr');
 
@@ -182,15 +182,16 @@ test('Wochenplan: „Rückgängig“ im Hinweis nimmt die ganze Änderung zurüc
 	await expectRest(page, 'Dienstag');
 });
 
-// Eine Leiste (18. 12. 2026, Variante A): Start und Plan zeigen dieselben Tage mit demselben Zustand und derselben Uhrzeit
-test('Wochenleiste: Start und Plan gleich (Zustand, Beschriftung, Uhrzeit)', async ({ page }) => {
+// Eine Woche, zwei Ansichten (18. 12. 2026 Variante A, seit 20. 12. 2026 im Plan die Tagesliste K3): Start und Plan
+// zeigen dieselben Tage mit demselben Zustand und demselben Namen (aria-label aus `dayLabel`)
+test('Wochenleiste und Tagesliste: Start und Plan gleich (Zustand, Name)', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
-	const read = () => page.locator('ol.days li').evaluateAll((ls) => ls.map((l) => [l.dataset.state, l.dataset.tone, l.querySelector('.dl').textContent, l.querySelector('.dt').textContent]));
+	const read = (sel) => page.locator(`${sel} li`).evaluateAll((ls) => ls.map((l) => [l.dataset.state, l.dataset.tone, l.querySelector('button').getAttribute('aria-label')]));
 	await expect(page.locator('ol.days li')).toHaveCount(7);
-	const start = await read();
+	const start = await read('ol.days');
 	await page.goto('/plan');
-	await expect(page.locator('ol.days li')).toHaveCount(7);
-	expect(await read()).toEqual(start);
+	await expect(page.locator('ol.agenda li')).toHaveCount(7);
+	expect(await read('ol.agenda')).toEqual(start);
 	expect(start.some(([s]) => s === 'planned')).toBe(true);
 });

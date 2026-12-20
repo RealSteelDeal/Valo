@@ -1,6 +1,7 @@
 <script>
 	import { isBriskCardio, briskHintField, briskHint, BRISK_MEASURE } from '$lib/brisk';
 	import { routineLabel } from '$lib/routineName.js';
+	import { approxMin } from '$lib/format.js';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, tick } from 'svelte';
 	import { toaster, UNDO_SET_MS } from '$lib/toast.svelte.js';
@@ -23,7 +24,7 @@
 	import { activityThumb, exerciseThumb } from '$lib/media';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import { trackingOf, formatSet, targetText, recentKeys, swapReps } from '$lib/exercises';
+	import { trackingOf, formatSet, targetText, recentKeys, swapReps, defaultTarget } from '$lib/exercises';
 	import { baseOf, targetAt, shiftOf, varies, variesKg, variesReps, planRun, hintForBase } from '$lib/setTargets';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush, pushSupport, deviceEnabled, permission, enablePush } from '$lib/push';
 	import { restTitle, timerMessage, countdownMessage, countdownPushes } from '$lib/notifyText.js';
@@ -72,13 +73,15 @@
 	import { isOwnRoutine } from '$lib/planentry.js';
 	import { saveRoutineChanges } from '$lib/planActions.js';
 	import { readConsent, bAllowed } from '$lib/consent.js';
-	import { failReason } from '$lib/safeSend.js';
+	import { failReason, actionError } from '$lib/safeSend.js';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
 	import { RIR_ASK, cardLine, nextSet, lastLabel, lastHint, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
 	import { asksShoulder, coach, exerciseFlag, legacyAccount } from '$lib/coach';
-	import { swapSuggestions } from '$lib/swap.js';
+	import { swapSuggestions, swapTargetOk } from '$lib/swap.js';
+	import NetOnly from '$lib/NetOnly.svelte';
+	import TakeCard from '$lib/TakeCard.svelte';
 	import { homeAvailable } from '$lib/gear.js';
-	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, editsLine, planWithAdded, stripAdded, removeText } from '$lib/liveEdit.js';
+	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, planWithAdded, stripAdded, removeText, repeatSwap, REPEAT_SWAPS } from '$lib/liveEdit.js';
 	import { loadUnit, defaultStepFor, loadRefOf, volumeFactor, dropLabel } from '$lib/loadRef.js';
 	import { suspiciousSet } from '$lib/suspicious.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
@@ -116,7 +119,7 @@
 	import { monthCelebration, planDaysOf } from '$lib/monthTask';
 	import { readNotify } from '$lib/notify';
 	import { weekMoment, feierLocked, liveFeier, avoidedKeys, showAchievements } from '$lib/achieve';
-	import { progress as progressField, pausedOf } from '$lib/progressField';
+	import { progress as progressField, pausedOf, pausedDays, breakGoal } from '$lib/progressField';
 	import { goalLog, goalOf } from '$lib/goal';
 	import { celebrationAllowed, play, moments, glowOnce, fillFrom, drawIcon, pressWave, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
 	import { recordShine, sparks } from '$lib/fx';
@@ -326,7 +329,7 @@
 	// Vergessene Einheit (L-G01, 3 h (G)): vor dem ersten persist() prüfen, das `touched` neu setzt
 	const forgotAt = live.s && !live.s.ended && liveState(live.s) === 'forgotten' ? lastInput(live.s) : null;
 	const dayText = (t) => { const d = new Date(t), n = new Date(); const y = new Date(n); y.setDate(n.getDate() - 1); return d.toDateString() === n.toDateString() ? 'heute' : d.toDateString() === y.toDateString() ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.`; };
-	const clockText = (t) => new Date(t).toLocaleTimeString('de-AT', { hour: 'numeric', minute: '2-digit' });
+	const clockText = (t) => new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
 	// Beenden-Sheet (M-04): ohne zählenden Satz und unter 10 min Ausdauer gleich die Rückfrage zum Verwerfen (L-S02, (G))
 	const EMPTY_MIN = 10;
 	const cardioMin = $derived(prog?.mins?.done ?? 0);
@@ -687,6 +690,77 @@
 	// Übungskarte (Verschlanken N18): genau eine Hinweiszeile, Vorrang in cardLine (Reserve → Steigerung/Rückstufung → Tipp → Letztes Mal)
 	const tipOn = (it) => !!lineTip && lineTip.itemId === it.id && lineTip.exKey === it.key && !s.rest && stillShown(lineTip.tip, tipsV);
 	const lineOf = (it) => cardLine({ ask: askable(it), hint: hintFor(it), tip: tipOn(it) });
+	// Hinweis an der Übung (Lukas 20. 12. 2026, Skizze B2): in den letzten 2 Einheiten der Routine jedes Mal gegen dieselbe
+	// Übung getauscht → „Heute tauschen“ bzw. „Immer tauschen“ (in die eigene Routine, nur mit Netz); nur vor dem ersten Satz
+	const ownRoutine = $derived(plan?.tplId ? routines(catalog.templates).find((t) => t.id === plan.tplId && isOwnRoutine(t)) || null : null);
+	const repeatTo = $derived.by(() => {
+		const out = {};
+		if (!s || s.ended || !plan?.tplId) return out;
+		const opts = { exercises: catalog.exercises, coach: coachV, legacy: legacyAccount(), exclude: items.map((x) => x.key).filter(Boolean), locked: coach.locked(), ...(s.home ? { avail: homeAvail } : {}) };
+		for (const it of items) {
+			if (it.type !== 'sets' || it.added || it.swappedFrom) continue;
+			const to = repeatSwap(pastEntries, { routineId: plan.tplId, itemId: it.id, planKey: it.key });
+			// wie die Tausch-Vorschläge: nie gemieden, „Lieber nicht“, ohne Gerät oder mit Klären-Frage
+			if (to && swapTargetOk(exByKey[it.key], to, opts)) out[it.id] = to;
+		}
+		return out;
+	});
+	const swapHintOf = (it) => (repeatTo[it.id] && !s.swapHint?.[it.id] && !s.swaps?.[it.id] && !setsOf(it).length && !warmOf(it).length && !dropped(it) ? repeatTo[it.id] : '');
+	let alwaysBusy = $state(false);
+	function closeSwapHint(it, how = 'off') {
+		if (!s.swapHint) s.swapHint = {};
+		s.swapHint[it.id] = how;
+		persist();
+	}
+	function reopenSwapHint(it) {
+		if (s.swapHint?.[it.id]) delete s.swapHint[it.id];
+		persist();
+	}
+	// Hinweis und Tausch in einem persist(): zwei direkt hintereinander verlieren sonst den Tausch
+	function swapToday(it, to) {
+		if (!s.swapHint) s.swapHint = {};
+		s.swapHint[it.id] = 'today';
+		swap(it, to);
+	}
+	async function swapAlways(it, to) {
+		const r = ownRoutine;
+		if (!r || !net.online || alwaysBusy) return;
+		alwaysBusy = true;
+		let res;
+		// Wechselt die Erfassung zwischen Zeit und Wiederholungen, auch der Zielbereich (wie swapEdit in planupdate.js)
+		const time = (k) => trackingOf(exByKey[k]) === 'time';
+		const edit = { type: 'swap', blockId: it.block, itemId: it.id, from: it.key, to, ...(time(it.key) !== time(to) ? { reps: defaultTarget(time(to) ? 'time' : '') } : {}) };
+		try {
+			// Stand am Server zählt (die Änderung prüft ihren Ausgangswert), nicht das `updated` des Katalogs im Gerät
+			res = await saveRoutineChanges({ ...r, updated: '' }, [{ key: `keep:${r.id}`, routineId: r.id, edits: [edit] }], { templates: catalog.templates, exercises: catalog.exercises });
+		} catch (e) {
+			showToast(actionError(e));
+			return;
+		} finally {
+			alwaysBusy = false;
+		}
+		// Steht die Übung schon in der Routine (Antwort beim ersten Versuch verloren, anderes Gerät), gilt es als erledigt
+		const done = !res.ok && res.reason === 'stale' && (res.current?.blocks || []).some((b) => (b.items || []).some((x) => x.id === it.id && x.exercise === to));
+		if (!res.ok && !done) {
+			showToast(res.reason === 'draft' ? `„${routineLabel(r.name)}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.` : `„${routineLabel(r.name)}“ hat sich inzwischen geändert. Im Plan nachsehen.`);
+			return;
+		}
+		closeSwapHint(it, 'kept');
+		swap(it, to);
+		takeTick++;
+		showToast(`In „${routineLabel(r.name)}“ übernommen`, done ? undefined : async () => {
+			// erst die Routine am Server zurück, dann die Einheit: scheitert das ohne Netz, bleibt beides beim Tausch
+			try {
+				await res.undo();
+			} catch (e) {
+				showToast(`Rückgängig ging nicht: ${failReason(e)} Mit Netz noch einmal im Plan ändern.`);
+				return;
+			}
+			takeTick++;
+			if (!s.ended && !setsOf(it).length && s.swaps?.[it.id] === to) swap(it, null);
+			reopenSwapHint(it);
+		});
+	}
 	const flagOf = (it) => (exByKey[it.key] ? exerciseFlag(exByKey[it.key], coachV) : null);
 	// Nur der nächste Satz in Supersatz-Reihenfolge trägt „antippen“ und den betonten Rahmen
 	const nextUp = $derived(s && cur ? nextSet(cur.items.filter((x) => x.type === 'sets' && !skipped(x.block) && !dropped(x)), (x) => setsOf(x).length) : null);
@@ -1471,8 +1545,8 @@
 		try {
 			const prev = before.filter((e) => e.template && e.template === plan.tplId && new Date(e.started) < new Date(entry.session.started)).at(-1);
 			if (prev && entry.session.kind === 'kraft') out.prevSets = prev.sets.filter(isWork).length;
-			const nx = nextPlanned({ plan: readNotify().plan, list: routines(catalog.templates), now: new Date(entry.session.started) });
-			if (nx) out.next = nextLine(nx); // L-T83: „Mi 8:00 · Ausdauer“, Tag nur einmal
+			const nx = nextPlanned({ plan: readNotify().plan, list: routines(catalog.templates), now: new Date(entry.session.started), paused: pausedDays(progressField.get()) });
+			if (nx) out.next = nextLine(nx); // L-T83: „Mi 08:00 · Ausdauer“, Tag nur einmal
 		} catch { /* nur Zusatz: ohne Daten keine Zeile */ }
 		return out;
 	}
@@ -1950,7 +2024,7 @@
 		];
 	});
 	let noteOpen = $state(false);
-	const noteTeaser = $derived(s ? [...(takeEdits.length ? [`Heute anders: ${takeEdits.length} ${takeEdits.length === 1 ? 'Änderung' : 'Änderungen'}`] : []), ...(freeBlocks && !freeSaved ? ['Als Routine speichern'] : []), `Notiz: ${s.fin.note?.trim() || 'keine'}`].join(' · ') : '');
+	const noteTeaser = $derived(s ? [...(freeBlocks && !freeSaved ? ['Als Routine speichern'] : []), `Notiz: ${s.fin.note?.trim() || 'keine'}`].join(' · ') : '');
 
 
 	// Nie mit gesperrtem „Einheit speichern“ hängen bleiben (A5): jeder Ausgang gibt den Knopf wieder frei.
@@ -2100,7 +2174,7 @@
 			const now = new Date(entry.session.ended);
 			const prog = progressField.get();
 			const activities = buildActivities(cache, readActivityQueue(), recentActivityUploads(readUploadedActivities(), cache.at));
-			const opts = { goal: goalOf(goalLog.get(), catalog.templates), paused: pausedOf(prog), tracking, now, activities };
+			const opts = { goal: breakGoal(goalOf(goalLog.get(), catalog.templates), prog), paused: pausedOf(prog), tracking, now, activities };
 			const after = buildEntries(cache, [...known, entry], catalog);
 			const seen = tipsState.locked?.() ? null : tipsState.get().seen;
 			const res = summaryCelebration({ before: milestoneState(before, opts), after: milestoneState(after, opts), prog, seen, today: now });
@@ -2123,7 +2197,7 @@
 		const w = weekSummary(after, { goal: opts.goal, now: at, weeks: 1, activities: opts.activities }).at(-1);
 		const created = parsePbDate(pb.authStore.record?.created);
 		const since = Number.isFinite(created) ? new Date(created) : null;
-		const days = weekDays({ entries: after, plan: readNotify().plan, list: routines(catalog.templates), now: at, activities: opts.activities, since });
+		const days = weekDays({ entries: after, plan: readNotify().plan, list: routines(catalog.templates), now: at, activities: opts.activities, since, paused: pausedDays(progressField.get()) });
 		// „9. Einheit im Dezember“ (Statistik, Moment 1, 18. 12. 2026): Monat der Einheit, sonstige Aktivitäten zählen nicht;
 		// eine Einheit, die für keinen Termin zählt (`countsFor`), zählt auch hier nicht und bekommt keine Zeile
 		const month = counts ? monthLine(after, at) : null;
@@ -2419,6 +2493,20 @@
 									<h3 class:sr-only={it === solo}>{#if cardSuffix(it)}<span class="sr-only">{titleOf(cur)}{', '}</span>{cardSuffix(it)}{:else}{cardTitle(it)}{/if}</h3>
 								{/if}
 								{#if it.swappedFrom}<p class="swapped"><ArrowLeftRight aria-hidden="true" /> statt {it.swappedFrom.name}</p>{/if}
+								{#if swapHintOf(it)}
+									{@const to = swapHintOf(it)}
+								{@const toName = shortName(exByKey[to].name)}
+								<!-- Hinweis nach 2× gleichem Tausch (Lukas 20. 12. 2026, Skizze B2; Ausnahme der ruhigen Einheit; direkt unter dem Namen, Lukas 20. 12.) -->
+								<div class="swaphint" data-swaphint={it.id}>
+									<p><b>Die letzten {REPEAT_SWAPS} Male:</b>{' '}{toName} statt {shortName(it.name)}</p>
+									<button class="shx" aria-label="Hinweis schließen: {toName} statt {shortName(it.name)}" onclick={() => closeSwapHint(it)}><X aria-hidden="true" /></button>
+									<div class="shrow">
+										<button class="secondary" onclick={() => swapToday(it, to)} aria-label="Heute tauschen: {toName} statt {shortName(it.name)}">Heute tauschen</button>
+										{#if ownRoutine}<button class="secondary" disabled={!net.online || alwaysBusy} onclick={() => swapAlways(it, to)} aria-label="Immer tauschen: {toName} in die Routine übernehmen">Immer tauschen</button>{/if}
+									</div>
+									{#if ownRoutine}<NetOnly verb="Routinen ändern" />{/if}
+								</div>
+								{/if}
 								{#if isSets}
 									<p class="plan">{planLine(it)}{#if flag}{' '}<!-- Meiden/Klären als Symbol neben der Planzeile (ruhige Karte 18. 12. 2026), voller Text in der Blase (Nie verstecken: die Markierung bleibt sichtbar) --><button class="tl-flag tl-flag--{flag.tone} exflag" aria-expanded={!!flagOpen[it.id]} aria-controls={flagOpen[it.id] ? `flag-${it.id}` : undefined} aria-label={flag.tone === 'avoid' ? flag.text : `Klären – ${flag.text}`} title={flag.title} onclick={() => (flagOpen[it.id] = !flagOpen[it.id])}>{#if flag.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}</button>{/if}</p>
 									<!-- mit nächstem Schritt: tauschen, solange noch kein Satz erfasst ist (UX-Prüfung E24) -->
@@ -2745,7 +2833,7 @@
 			{#each checkList as c (`${c.it.id}:${c.i}`)}
 				<div class="checkq" role="note"><p>{shortName(c.it.name)}, Satz {c.i + 1}: {c.x.check === 'nokg' ? 'ohne Gewicht · prüfen' : `${formatSet(c.x, c.it.tracking)} prüfen`}</p><button onclick={() => confirmSet(c.it, c.i)}>Stimmt</button><button onclick={() => tapSet(c.it, c.i)}>Ändern</button></div>
 			{/each}
-			{#if plan.budget}<p class="mute">Gekürzt auf {plan.budget.to}&nbsp;min</p>{/if}
+			{#if plan.budget}<p class="mute">Gekürzt auf ca. {approxMin(plan.budget.to)}&nbsp;min</p>{/if}
 			<!-- L-G01: Ende einer vergessenen Einheit steht auf der letzten Eingabe und lässt sich ändern -->
 			{#if forgotAt}<p class="endline">Ende {clockText(Date.parse(s.ended))}{' · '}<label class="tl-textbtn">Ändern<input class="endin" type="datetime-local" min={localInput(Date.parse(s.startedAt))} max={localInput(Date.now())} value={localInput(Date.parse(s.ended))} onchange={(e) => setEnd(e.currentTarget.value)} aria-label="Ändern: Ende der Einheit" /></label></p>{/if}
 			{#if hrSum}
@@ -2754,6 +2842,11 @@
 			<!-- Abschluss 19. 12. 2026 (Variante B): Regler mit Vorschlag aus der Reserve der Sätze (F) -->
 			<EffortField bind:value={s.fin.rpe} suggested={Math.max(0, s.fin.rpeSug || 0)} onchange={effortChanged} class="fin-ef" />
 			{#if asksShoulder(coachV) || s.fin.shoulder != null}<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />{/if}
+			<!-- „Heute anders“ offen als Karte (Lukas 20. 12. 2026, Skizze A; vorher seit 19. 12. im Akkordeon „Notiz und mehr“):
+			     getauschte Übungen sollen am Ende auffallen, „Nur heute so?“ sagt, dass Speichern die Routine nicht ändert -->
+			{#if takeEdits.length}
+				<TakeCard testid="heute-anders" title="Heute anders" edits={takeEdits} ontake={() => (takeOpen = true)} note="Nur heute so? Dann reicht Speichern." offline="Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit." />
+			{/if}
 			<div class="tl-acc finacc">
 				{#if s.fin.parts}
 					{#if noneParts.length > 1 && !showNone}
@@ -2805,15 +2898,8 @@
 						{/if}
 					{/each}
 				{/if}
-				<!-- „Notiz und mehr“ (19. 12. 2026): Notiz, „Heute anders“ und „Als Routine speichern“ auf Ebene 2, der Teaser nennt sie -->
-				<Disclosure class="notepart" variant="teaser" title={takeEdits.length || (freeBlocks && !freeSaved) ? 'Notiz und mehr' : 'Notiz'} icon={NotebookPen} teaser={noteTeaser} flags={takeEdits.length ? [{ text: 'Heute anders', tone: 'changed' }] : []} bind:open={noteOpen}>
-				{#if takeEdits.length}
-					<div class="takeline" data-testid="heute-anders">
-						<p>Heute anders: {editsLine(takeEdits)}</p>
-						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (takeOpen = true)}>In die Routine übernehmen</button>
-						{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{/if}
-					</div>
-				{/if}
+				<!-- „Notiz und mehr“ (19. 12. 2026): Notiz und „Als Routine speichern“ auf Ebene 2, der Teaser nennt sie -->
+				<Disclosure class="notepart" variant="teaser" title={freeBlocks && !freeSaved ? 'Notiz und mehr' : 'Notiz'} icon={NotebookPen} teaser={noteTeaser} bind:open={noteOpen}>
 				{#if freeBlocks && !freeSaved}
 					<div class="takeline" data-testid="als-routine">
 						<p>Diese Übungen öfter machen?</p>
@@ -3177,7 +3263,7 @@
 	.it.sc .ttl2 { display: contents; }
 	.it.sc h3 { grid-area: name; }
 	.it.sc .more { grid-area: more; }
-	.it.sc .ttl2 > p { grid-column: 1 / -1; }
+	.it.sc .ttl2 > p, .it.sc .ttl2 > .swaphint { grid-column: 1 / -1; }
 	.it.sc .info { margin-block: -6px; }
 	/* Markierung als Kurzwort mit 44-px-Ziel in der Kopfzeile (wie die Rundknöpfe −6 px, damit die Zeile nicht wächst) */
 	/* Meiden/Klären als Kurzwort am Ende der Planzeile (die Karte wird nicht höher), volles Label in der Blase (Review E8) */
@@ -3239,6 +3325,14 @@
 	.last.first .lt { white-space: normal; }
 	.last :global(svg) { width: 16px; height: 16px; flex: none; }
 	.sec { margin: 8px 0 0; font-size: var(--fs-lg); }
+	/* Hinweis nach 2× gleichem Tausch (20. 12. 2026): getönt wie „Erstes Mal“, ✕ schließt (war nur besetzt) */
+	.swaphint { position: relative; display: grid; gap: 8px; margin: 8px 0 4px; padding: 10px 12px 12px; background: var(--primary-soft); color: var(--foreground); border-radius: var(--radius-control); }
+	.swaphint p { margin: 0; padding-right: 36px; font-size: var(--fs-md); line-height: 1.35; }
+	.swaphint b { font-weight: 600; color: var(--primary-ink); }
+	.swaphint .shx { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted-foreground); }
+	.swaphint .shx :global(svg) { width: 18px; height: 18px; }
+	.swaphint .shrow { display: flex; gap: 8px; }
+	.swaphint .shrow button { flex: 1 1 0; min-width: 0; min-height: var(--control-h); white-space: normal; line-height: 1.2; }
 	/* Steigerung/Rückstufung in der Hinweiszeile: Titel mit Wert und „i“ (Begründung in der Blase), darunter „Übernehmen“.
 	   Ohne Fläche, damit die Zeile so hoch bleibt wie die Reserve-Frage (N18). */
 	.prog-hint { display: grid; gap: 8px; }

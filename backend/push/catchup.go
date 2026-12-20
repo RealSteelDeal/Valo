@@ -28,12 +28,13 @@ type CatchUpDay struct {
 	Planned   []PlanDay
 	Sessions  int
 	DoneKraft bool
+	Paused    bool
 }
 
 // FindCatchUp rechnet wie catchUp in web/src/lib/today.js (alles G): `days` sind Montag bis Sonntag, `ti` der Index von
 // heute, `first` der erste Tag des Kontos (Index, davor zählt nichts). Ausgefallen = Tag vor heute mit Krafttag zum
 // Soll ohne Kraft-Einheit; eine Kraft-Einheit an einem Tag ohne Kraft-Plan holt einen nach. Frei = ab heute ohne
-// Plan-Eintrag und ohne Einheit. Vorschlag = erster freier Tag mit einem Tag Pause zu jedem anderen Krafttag, sonst der
+// Pause, Plan-Eintrag und Einheit. Vorschlag = erster freier Tag mit einem Tag Pause zu jedem anderen Krafttag, sonst der
 // mit dem größten Abstand. Sonntags bzw. ohne freien Tag: ok = false.
 func FindCatchUp(days [7]CatchUpDay, ti, first int, weekday func(i int) int) (miss int, when string, missed []int, ok bool) {
 	if ti == 6 {
@@ -73,7 +74,7 @@ func FindCatchUp(days [7]CatchUpDay, ti, first int, weekday func(i int) int) (mi
 	best, bestGap, pick := -1, -1, -1
 	for i := ti; i < 7; i++ {
 		d := days[i]
-		if i < first || len(d.Planned) > 0 || d.Sessions > 0 {
+		if i < first || d.Paused || len(d.Planned) > 0 || d.Sessions > 0 {
 			continue
 		}
 		gp, gn := math.Inf(1), math.Inf(1)
@@ -129,8 +130,14 @@ func (s *Service) catchUp(user *core.Record, set Settings, local time.Time) erro
 		return err
 	}
 	var days [7]CatchUpDay
+	progress := []byte(user.GetString("progress"))
 	for i := range days {
 		date := monday.AddDate(0, 0, i)
+		// pausierte Tage haben keinen Termin: nichts ausgefallen, kein Vorschlag (L-S07, tagesgenau seit 20. 12. 2026)
+		if PausedDay(progress, date.Format("2006-01-02")) {
+			days[i].Paused = true
+			continue
+		}
 		for _, p := range set.Plan {
 			if wd, ok := p.DayIn(date); ok && wd == int(date.Weekday()) {
 				days[i].Planned = append(days[i].Planned, p)

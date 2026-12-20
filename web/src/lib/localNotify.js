@@ -10,8 +10,9 @@ import { goalLog, goalAt } from './goal.js';
 import { routineFor, isOptional, planOn } from './schedule.js';
 import { isLegacyAccount, parsePbDate } from './legacy.js';
 import { catchUp, weekSlots } from './today.js';
-import { progress, pausedWeek } from './progressField.js';
-import { reminderMessage, weeklyMessage, catchUpMessage, testMessage, withPlanTime, weighMessage } from './notifyText.js';
+import { progress, pausedDays, pausedWeek, breakGoal, offOf } from './progressField.js';
+import { planRemind, planDue, planWeek, pauseEndsToday } from './planRemind.js';
+import { reminderMessage, weeklyMessage, catchUpMessage, testMessage, withPlanTime, weighMessage, planMessage, withPlanAppend, pauseEndMessage } from './notifyText.js';
 import { remindLead, validLead } from './remindLead.js';
 import { weighRemind, weighNotifications, weighedDays, onWeighChange } from './weighRemind.js';
 
@@ -25,6 +26,9 @@ const ENABLED = 'tl-local-notify';
 const REGISTRY = 'tl-local-refs';
 const DAYS_AHEAD = 14;
 const WEEKLY = { day: 0, hour: 19 };
+const WEEKLY_TIME = '19:00';
+/** „Morgen geht’s weiter“ am letzten Pausentag um 18:00 (PauseEndTime in Go, G). */
+const PAUSE_END_TIME = [18, 0];
 /** Woche umplanen per Mitteilung (Variante C): am Morgen nach dem ausgefallenen Krafttag (G), wie CatchUpTime in Go. */
 export const CATCHUP_TIME = '07:30';
 
@@ -121,14 +125,14 @@ export { reminderMessage, weeklyMessage, catchUpMessage };
  * `CATCHUP_TIME`, nur wenn `catchUp` an diesem Morgen einen freien Tag findet. Künftige Einheiten kennt das Gerät
  * nicht: Wird der Tag doch trainiert, plant die Outbox-Änderung neu und die Mitteilung fällt weg.
  */
-function catchUpNotifications({ notify, entries, routines: list, now, since, today }) {
+function catchUpNotifications({ notify, entries, routines: list, now, since, today, paused }) {
 	const out = [];
 	const [h, m] = CATCHUP_TIME.split(':').map(Number);
 	for (let d = 0; d < DAYS_AHEAD; d++) {
 		const at = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, h, m);
 		if (at <= now) continue;
 		const yesterday = new Date(at.getFullYear(), at.getMonth(), at.getDate() - 1);
-		const c = catchUp({ entries, plan: notify.plan, list, now: at, since });
+		const c = catchUp({ entries, plan: notify.plan, list, now: at, since, paused });
 		if (!c || !c.missed.includes(dayKey(yesterday))) continue;
 		out.push({ ref: `catchup|${dayKey(yesterday)}`, at: at.getTime(), ...catchUpMessage(c, at) });
 	}
@@ -141,20 +145,20 @@ function catchUpNotifications({ notify, entries, routines: list, now, since, tod
  * nächste Wochenrückblick (So 19:00).
  * Liefert [{ ref, at, title, body, url }].
  */
-export function planNotifications({ notify, sessionDays, week, routines: list = [], now = new Date(), entries = [], since = null, paused = () => false, liveDay = '', lead = 0, activities = [] }) {
+export function planNotifications({ notify, sessionDays, week, routines: list = [], now = new Date(), entries = [], since = null, paused = () => false, liveDay = '', lead = 0, activities = [], plan: pr = null }) {
 	const early = validLead(lead);
 	const out = [];
 	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 	if (notify.reminder) {
 		// Termin-Modell (L-S02/L-T46): in dieser Woche nur offene Termine (auch nachgeholt oder vorgezogen erledigt zählt),
-		// in einer Pause (L-S07) keine; wie `slotOpen` in Go. Ohne `entries` (ältere Aufrufer) gilt der Tag mit Einheit.
+		// an pausierten Tagen (L-S07, seit 20. 12. 2026 tagesgenau) keine; wie `slotOpen` in Go. Ohne `entries` (ältere Aufrufer) gilt der Tag mit Einheit.
 		// Eine zählende sonstige Aktivität erledigt einen Ausdauer-Termin am selben Tag (weekSlots, 18. 12. 2026).
-		const slots = entries.length || activities.length ? weekSlots({ entries, plan: notify.plan, list, now, since, activities }) : null;
+		const slots = entries.length || activities.length ? weekSlots({ entries, plan: notify.plan, list, now, since, activities, paused }) : null;
 		const thisWeek = dayKey(weekStart(now));
 		for (let d = 0; d < DAYS_AHEAD; d++) {
 			const day = new Date(today);
 			day.setDate(day.getDate() + d);
-			if (paused(weekStart(day))) continue;
+			if (paused(dayKey(day))) continue;
 			const inWeek = slots && dayKey(weekStart(day)) === thisWeek ? slots.find((x) => x.key === dayKey(day)) : null;
 			for (const p of planOn(notify.plan, day)) {
 				const [h, m] = p.time.split(':').map(Number);
@@ -170,11 +174,42 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 		const sunday = new Date(weekStart(now));
 		sunday.setDate(sunday.getDate() + 6);
 		const at = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate(), WEEKLY.hour);
-		if (at > now) out.push({ ref: `weekly|${week.key}`, at: at.getTime(), ...weeklyMessage(week) });
+		// „Woche planen“ mit dem Rückblick (Vorgabe, D4): ein Satz am Ende, Tipp ins Ritual
+		const due = pr && pr.mode === 'review' ? planDue(pr, notify.plan, planWeek(at), paused) : null;
+		if (at > now) out.push({ ref: `weekly|${week.key}`, at: at.getTime(), ...(due ? withPlanAppend(weeklyMessage(week), due.kw) : weeklyMessage(week)) });
 	}
-	if (notify.catchup) out.push(...catchUpNotifications({ notify, entries, routines: list, now, since, today }));
+	// „Woche planen“ allein: am eigenen Tag bzw. ohne Rückblick So 19:00 (wie planRemind in Go, höchstens einmal je Woche)
+	if (pr?.on) {
+		for (let d = 0; d < DAYS_AHEAD; d++) {
+			const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d);
+			const [h, m] = (pr.mode === 'day' ? pr.time : WEEKLY_TIME).split(':').map(Number);
+			const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
+			const fits = pr.mode === 'day' ? day.getDay() === pr.day : !(notify.weekly && week) && day.getDay() === 0;
+			if (!fits || at <= now) continue;
+			const monday = planWeek(at);
+			const due = planDue(pr, notify.plan, monday, paused);
+			if (due) out.push({ ref: `plan|${dayKey(monday)}`, at: at.getTime(), ...planMessage(due.text, due.n, due.kw, at) });
+		}
+	}
+	// „Morgen geht’s weiter“ am letzten Pausentag (W4), wie pauseEnd in Go: nur mit Pflicht-Termin morgen
+	if (notify.reminder) {
+		for (let d = 0; d < DAYS_AHEAD; d++) {
+			const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d);
+			const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), ...PAUSE_END_TIME);
+			if (at <= now || !pauseEndsToday(paused, day)) continue;
+			const p = planOn(notify.plan, new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)).find((e) => !isOptional(e));
+			if (p) out.push({ ref: `pauseend|${dayKey(day)}`, at: at.getTime(), ...pauseEndMessage(p.kind, routineFor(p, list)?.name || '', p.time) });
+		}
+	}
+	if (notify.catchup) out.push(...catchUpNotifications({ notify, entries, routines: list, now, since, today, paused }));
 	return out;
 }
+
+// Hat eine Pause in dieser Woche Termine vom Soll abgezogen? (teilweise pausiert, wie applyPause in Go)
+const offCut = (prog, start) => {
+	const o = offOf(prog, start);
+	return !!(o.kraft || o.zone2);
+};
 
 /**
  * Wochenzahlen wie im Rückblick des Servers (inkl. wartender Einheiten), Soll aus `goal_log`.
@@ -184,7 +219,7 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
  */
 export function currentWeek(entries, log, now = new Date(), fallback = {}, activities = []) {
 	const start = weekStart(now);
-	const [w] = weekSummary(entries, { goal: goalAt(log, start, fallback), now, weeks: 1, activities });
+	const [w] = weekSummary(entries, { goal: breakGoal((s) => goalAt(log, s, fallback), progress.get()), now, weeks: 1, activities });
 	// eine leer gestartete Einheit (`countsFor`) zählt nirgends, auch nicht für „keine Einheit“ und den Schulterwert
 	const inWeek = entries.filter((e) => new Date(e.started) >= start && countsFor(e));
 	const rated = inWeek.filter((e) => e.shoulder != null);
@@ -198,6 +233,7 @@ export function currentWeek(entries, log, now = new Date(), fallback = {}, activ
 		zone2: w.zone2,
 		warm: w.warm,
 		soll: w.soll,
+		...(pausedWeek(progress.get(), start) || (offCut(progress.get(), start) && !w.kraftSoll && !w.soll) ? { paused: true } : {}),
 		shoulder: rated.length ? rated.reduce((a, e) => a + e.shoulder, 0) / rated.length : 0,
 		...(inWeek.length && !rated.length ? { noShoulder: true } : {})
 	};
@@ -283,12 +319,16 @@ async function doRefresh(now) {
 	await localCancel('weekly|', true);
 	await localCancel('catchup|', true);
 	await localCancel('weigh|', true);
+	await localCancel('plan|', true);
+	await localCancel('pauseend|', true);
 	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);
 	const list = routines(catalog.templates);
-	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: (monday) => pausedWeek(progress.get(), monday), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '', lead: remindLead.get(), activities })) await localSchedule(n.ref, n.at, n);
+	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: pausedDays(progress.get()), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '', lead: remindLead.get(), activities, plan: planRemind.get() })) await localSchedule(n.ref, n.at, n);
 	// Wiegen (L-W04): an Tagen mit Eintrag nicht; die Körperdaten bleiben auf dem Gerät. Gesperrt (verschlüsselt, ohne
 	// Schlüssel) zählt als „kein Eintrag“: dann kommt die Erinnerung wie im Web.
 	for (const n of weighNotifications(weighRemind.get(), { now, days: DAYS_AHEAD, weighed: weighedDays(), message: weighMessage })) await localSchedule(n.ref, n.at, n);
 }
 
 onWeighChange(() => { if (localEnabled()) refreshLocalPlan(); });
+planRemind.on(() => { if (localEnabled()) refreshLocalPlan(); });
+progress.on(() => { if (localEnabled()) refreshLocalPlan(); });

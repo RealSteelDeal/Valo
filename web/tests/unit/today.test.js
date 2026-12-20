@@ -171,7 +171,7 @@ test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute
 	assert.deepEqual(days.map((d) => d.date), [30, 1, 2, 3, 4, 5, 6]);
 	const thu = days[3];
 	const { slot, ...rest } = thu;
-	assert.deepEqual(rest, { label: 'Do', key: '2026-12-03', date: 3, today: true, before: false, kind: 'kraft', outside: 0, planned: 'kraft', bonus: false, plan: 'Do: Ganzkörper A, 16:00', early: '', moved: '' });
+	assert.deepEqual(rest, { label: 'Do', key: '2026-12-03', date: 3, today: true, before: false, kind: 'kraft', outside: 0, planned: 'kraft', bonus: false, plan: 'Do: Ganzkörper A, 16:00', early: '', moved: '', paused: false, holiday: '' });
 	assert.equal(slot.done, e);
 	assert.equal(days.filter((d) => d.today).length, 1);
 	assert.equal(dayKind(entriesOn([e], NOW)), 'kraft');
@@ -303,6 +303,11 @@ test('Tag-Sheet: Zieltage mit Grund, Vorschlag und Folge des Auslassens (L-S01)'
 	assert.deepEqual(ch.map((c) => c.ok ? c.short : `${c.short}:${c.why}`), ['Mo:vorbei', 'Di:schon Kraft', 'Mi:schon Ausdauer', 'Do', 'Fr:hier geplant', 'Sa', 'So']);
 	assert.deepEqual(ch.filter((c) => c.pick).map((c) => c.short), ['Do']);
 	assert.equal(ch[3].text, 'Nach Kraft am Dienstag bleibt ein Tag Pause.');
+	// pausierter Tag ist kein Ziel (20. 12. 2026)
+	const pd = weekSlots({ plan: week, list: rlist, now: new Date(2026, 11, 8, 9), paused: (k) => k === '2026-12-10' });
+	const cp = moveChoices(pd, pd[4].slots[0], new Date(2026, 11, 8, 9));
+	assert.equal(cp[3].why, 'pausiert');
+	assert.deepEqual(cp.filter((c) => c.pick).map((c) => c.short), ['Sa']);
 	assert.equal(skipText(days, days[4].slots[0]), 'Diese Woche dann 1× Kraft statt 2×.');
 	assert.equal(skipText(days, days[2].slots[0]), 'Der Bonus-Tag zählt nicht zum Soll.');
 });

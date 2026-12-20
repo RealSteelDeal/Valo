@@ -146,4 +146,10 @@ func TestFindCatchUp(t *testing.T) {
 	if _, _, _, ok := FindCatchUp(w, 3, 2, wd); ok {
 		t.Fatal("vor der Kontoerstellung")
 	}
+	// Pausierter Dienstag ist kein freier Tag: Vorschlag rückt weiter (20. 12. 2026)
+	p := w
+	p[1].Paused = true
+	if _, when, _, ok := FindCatchUp(p, 1, 0, wd); !ok || when == "heute" {
+		t.Fatalf("pausiert: %q %v", when, ok)
+	}
 }

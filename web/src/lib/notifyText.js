@@ -41,6 +41,18 @@ export const TEXTS = Object.freeze({
 	test: { title: '👋 Valo meldet sich', body: 'Läuft! So klingt es, wenn deine Einheit ruft.' },
 	// Erinnerung ans Wiegen (L-W04): ohne Zahl, ohne Ziel, ohne Namen eines Werts
 	weigh: { title: '⚖️ Kurz auf die Waage?', body: 'Eintragen dauert ein paar Sekunden.' },
+	// Wochenplanung neu (20. 12. 2026): ganz pausierte Woche ohne Einheit, „Woche planen“ ({tage} nur Tag und Art,
+	// {termine} „3 Termine“, Emoji 🗓️ wie „Woche umplanen“), Satz am Rückblick und „Morgen geht’s weiter“ (W4: gehört
+	// zur Trainingserinnerung, deren Schalter und Emoji; {name} Routine, {time} Planzeit)
+	weeklyPaused: { title: '📊 Pause-Woche, KW {kw}', body: 'Diese Woche war pausiert, deine Serie bleibt.' },
+	plan: [
+	{ title: '🗓️ Deine Woche planen?', body: '{tage}. Passt das? Tippen zum Planen.' },
+	{ title: '🗓️ Neue Woche, KW {kw}', body: '{termine} stehen bereit. Kurz prüfen, dann läuft die Woche.' },
+	{ title: '🗓️ Dein Plan für KW {kw}', body: '{tage}. Tippen, um die Woche festzulegen.' }
+],
+	planAppend: ' Tippen, um KW {kw} zu planen.',
+	pauseEndKraft: { title: '🏋️ Morgen geht’s weiter', body: '{name} um {time}. Die Pause ist vorbei, dein Plan läuft wieder.' },
+	pauseEndAusdauer: { title: '🏃 Morgen geht’s weiter', body: '{name} um {time}. Die Pause ist vorbei, dein Plan läuft wieder.' },
 	// nur am Gerät geplant (Einheit, Upload)
 	rest: ['⏱️ Pause vorbei', '⏱️ Und weiter!', '⏱️ Nächster Satz', '⏱️ Zurück an die Übung'],
 	timer: [
@@ -79,6 +91,7 @@ export const withPlanTime = (m, hm) => ({ ...m, body: `Heute um ${hm}. ${m.body}
 
 /** Wochenrückblick: die Zahlen der Woche mit einem Satz je nach Stand (wie WeeklyMessage in Go). */
 export function weeklyMessage(w) {
+	if (!w.sessions && w.paused) return fill(TEXTS.weeklyPaused, '/auswertung', { kw: w.week });
 	if (!w.sessions) return fill(pick(TEXTS.weeklyEmpty, w.week), '/auswertung', { kw: w.week });
 	const kraft = w.kraftSoll ? `Kraft ${w.kraft}/${w.kraftSoll}` : `Kraft ${w.kraft}`;
 	const zone2 = w.soll ? `Ausdauer ${fmtNum(w.zone2)}/${w.soll}\u00a0min` : `Ausdauer ${fmtNum(w.zone2)}\u00a0min`;
@@ -89,6 +102,20 @@ export function weeklyMessage(w) {
 	const calm = !w.noShoulder && w.shoulder >= WEEKLY_CALM_SHOULDER;
 	const t = !goals || calm ? TEXTS.weeklyNeutral : reached === goals ? TEXTS.weeklyAll : reached ? TEXTS.weeklySome : TEXTS.weeklyNone;
 	return fill(t, '/auswertung', { kw: w.week, z: `${kraft} · ${zone2}${shoulder}` });
+}
+
+/** Eigene Mitteilung „Woche planen“ am Tag `day` (wie PlanMessage in Go); `kw` der geplanten Woche. */
+export function planMessage(tage, n, kw, day = new Date()) {
+	return fill(pick(TEXTS.plan, dayIndex(day)), '/plan/woche', { tage, termine: n === 1 ? '1 Termin' : `${n} Termine`, kw });
+}
+
+/** Planung als Satz am Wochenrückblick (Vorgabe „Mit dem Rückblick“, wie WithPlanAppend in Go). */
+export const withPlanAppend = (m, kw) => ({ ...m, body: m.body + TEXTS.planAppend.replace('{kw}', kw), url: '/plan/woche' });
+
+/** „Morgen geht’s weiter“ am letzten Pausentag für den ersten Pflicht-Termin von morgen (W4, wie PauseEndMessage in Go). */
+export function pauseEndMessage(kind, name = '', hm = '') {
+	const ausdauer = kind === 'ausdauer';
+	return fill(ausdauer ? TEXTS.pauseEndAusdauer : TEXTS.pauseEndKraft, '/', { name: routineLabel(name) || (ausdauer ? 'Ausdauer' : 'Kraft'), time: hm });
 }
 
 /** Mitteilung „Woche umplanen“ am Morgen `day` (wie CatchUpMessage in Go); `c` aus `catchUp`. */

@@ -20,7 +20,9 @@
 // „Einheiten“ statt „Trainings“ in den Kernpunkten (L-Z21), Weg zu den Passkeys als Satz (L-Z20); keine neuen Daten,
 // die Einwilligungstexte a1/b1 bleiben wortgleich. Fassung 17 (16. 12. 2026, Bedienung C2, L-E40, M-10): Ø Puls bei
 // sonstigen Aktivitäten (`activities.avg_hr`) und je Ausdauer-Teil einer Einheit (`cardio_logs.avg_hr`, selbst eingetragen),
-// Klartext wie die Aktivität bzw. Einheit; a1/b1 bleiben wortgleich.
+// Klartext wie die Aktivität bzw. Einheit; a1/b1 bleiben wortgleich. Fassung 18 (20. 12. 2026, Wochenplanung und Pause):
+// Erinnerung „Woche planen“ (`users.plan_remind`) und tagesgenaue Pausen mit je Woche ausgesetzten Terminen
+// (`progress.breaks`); a1/b1 bleiben wortgleich.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -94,11 +96,15 @@ export const POLICY_CHANGES = {
 		'Neu: Wo deine letzte Einheit endete. Nach dem Speichern oder Verwerfen einer laufenden Einheit merkt sich der Server bis zum nächsten Ende, auf welcher Art von Gerät (etwa „iPhone“) und wann sie endete und ob sie gespeichert oder verworfen wurde, damit dein anderes Gerät das anzeigen kann. Das steht im Datenexport und wird mit dem Konto gelöscht.',
 		'Neu: Erinnerung ans Wiegen. Schaltest du sie ein, liegen an deinem Konto nur die gewählten Tage und die Uhrzeit, kein Gewicht. Die Mitteilung nennt keine Werte.',
 		'Löschst du ein Fortschrittsfoto, löscht die App es am Server erst, wenn die Zeit zum Rückgängigmachen um ist (5 Sekunden), ohne Netz sobald wieder Netz da ist.'
+	],
+	18: [
+		'Neu: Erinnerung „Woche planen“. Schaltest du sie ein, liegen an deinem Konto der gewählte Tag, die Uhrzeit und welche Woche du zuletzt festgelegt hast. Die Mitteilung nennt keine Körper- oder Gesundheitsangaben.',
+		'Pausen sind jetzt tagesgenau: Am Konto liegen Beginn und Ende, wann du die Pause eingelegt hast und je Woche, wie viele Termine (Kraft) bzw. Minuten (Ausdauer) sie aussetzt, damit dein Soll auf allen Geräten gleich ist. Einen Grund speichert die App nicht. Sie gehören zu den Trainings.'
 	]
 };
 
 /** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (ab F6 fragt die App dann erneut, D9). */
-export const POLICY_DATE = '2026-12-16';
+export const POLICY_DATE = '2026-12-20';
 /**
  * Satz unter „Stand“: Seit F6 fragt die App bei einer neuen Fassung einmal nach (Bildschirm „Die Datenschutzerklärung
  * hat sich geändert“, /einwilligung; consentText.test.js).
@@ -191,11 +197,11 @@ export const REVOKE_B = 'Widerrufen kannst du jederzeit in den Einstellungen unt
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse, Passwort (nur als Hash gespeichert, nicht lesbar), optional ein Name, Zeitpunkt der Anlage; bei einem eingeladenen Konto, wer eingeladen hat und wann die Einladung angenommen wurde; je Passkey ein öffentlicher Schlüssel, eine Kennung, ein Name und wann er zuletzt benutzt wurde.', why: 'Anmelden, dein Konto von anderen trennen und dein Passwort zurücksetzen können.' },
-	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans); Pausen deiner Wochenserie (nur Datum); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus); wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum); welche Monatsaufgabe du gewählt hast und ob sie gefeiert wurde; die laufende Einheit, solange sie läuft, mit der Art des Geräts, auf dem zuletzt eingetragen wurde; nach dem Ende bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete und ob sie gespeichert oder verworfen wurde.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps; eine laufende Einheit auf einem anderen Gerät fortsetzen.' },
+	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans); Pausen (Beginn und Ende, je Woche die ausgesetzten Termine, kein Grund); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus); wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum); welche Monatsaufgabe du gewählt hast und ob sie gefeiert wurde; die laufende Einheit, solange sie läuft, mit der Art des Geräts, auf dem zuletzt eingetragen wurde; nach dem Ende bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete und ob sie gespeichert oder verworfen wurde.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps; eine laufende Einheit auf einem anderen Gerät fortsetzen.' },
 	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health, Ø Puls, den du je Ausdauer-Teil oder bei einer sonstigen Aktivität selbst einträgst.', why: 'Verlauf, Kalorien als Bereich, Ausdauer-Puls.' },
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },
-	{ title: 'Mitteilungen', text: 'Mitteilungs-Abo deines Geräts sowie geplante und gesendete Mitteilungen mit Titel und Text (Pausen- und Timer-Ende, Erinnerung, Wochenrückblick); ob, an welchen Tagen und um wie viel Uhr dich die App ans Wiegen erinnert (ohne Werte).', why: 'Dich zur richtigen Zeit erinnern.' },
+	{ title: 'Mitteilungen', text: 'Mitteilungs-Abo deines Geräts sowie geplante und gesendete Mitteilungen mit Titel und Text (Pausen- und Timer-Ende, Erinnerung, Wochenrückblick); ob, an welchen Tagen und um wie viel Uhr dich die App ans Wiegen erinnert (ohne Werte); ob, an welchem Tag und um wie viel Uhr sie dich an „Woche planen“ erinnert und welche Woche zuletzt festgelegt ist.', why: 'Dich zur richtigen Zeit erinnern.' },
 	{ title: 'Meldungen', text: 'Fehler und Ideen, die du über „Melden“ schickst: dein Text, optional ein Bild (verkleinert, ohne Standort- und Kameradaten) und technische Angaben (Stand der App, Gerät und Browser, Seite, letzte Fehlermeldungen, Zustand der App) – ohne Trainings-, Körper- und Gesundheitsdaten, solange du sie nicht selbst hineinschreibst oder im Bild zeigst.', why: 'Fehler finden und die App verbessern. Nur der Betreiber liest sie.' },
 	{ title: 'Einwilligungen', text: 'Wann du welcher Fassung zugestimmt oder widersprochen hast.', why: 'Nachweis der Einwilligung (Art. 7 Abs. 1 DSGVO).' }
 ];

@@ -133,6 +133,19 @@ test('Start: Woche geschafft (Samstag)', async ({ page }, ti) => {
 	await full(page, ti, { id: 'start-woche-geschafft', titel: 'Start – Woche geschafft (Ringe voll, Serie, Monatszeile)', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Start, Soll der Woche erreicht' });
 });
 
+test('Start: Tag-Sheet ohne Netz („Verschieben geht nur mit Netz“)', async ({ page }, ti) => {
+	let off = false;
+	await open(page, { offline: () => off });
+	off = true;
+	await page.evaluate(() => dispatchEvent(new Event('offline')));
+	await page.locator('ol.days .dbtn').nth(0).click();
+	const sheet = page.getByTestId('day-sheet');
+	await expect(sheet).toBeVisible();
+	await sheet.getByRole('button', { name: 'Verschieben …' }).click();
+	await expect(sheet.locator('.tl-netonly')).toBeVisible();
+	await S(page, ti, { id: 'start-tag-verschieben-offline', titel: 'Tag-Sheet – Verschieben ohne Netz („Verschieben geht nur mit Netz“)', art: 'Sheet', route: '/', quelle: 'src/lib/NetOnly.svelte', ausloeser: 'Start ohne Netz › Diese Woche › Mo › Verschieben …' });
+});
+
 test('Start: Termin schon erledigt („Schon erledigt“, Freitag)', async ({ page }, ti) => {
 	const FRI = '2026-12-18T10:00:00+01:00';
 	await open(page, { time: FRI, preset: { ...presetRoutines(), ...presetSessions([krSession(at(FRI, 4)), krSession(at(FRI, 1))]) } });
@@ -275,7 +288,7 @@ test('Plan: Seite, ganze Seite, Plan-Check aufgeklappt, Sätze je Muskelgruppe',
 
 test('Plan: Tag-Sheet aus dem Wochenplan', async ({ page }, ti) => {
 	await open(page, { goto: '/plan' });
-	await page.locator('ol.days .dbtn').nth(4).click();
+	await page.locator('ol.agenda .dbtn').nth(4).click(); // Plan: Tagesliste (K3)
 	await expect(page.getByTestId('day-sheet')).toBeVisible();
 	await S(page, ti, { id: 'plan-tag', titel: 'Tag-Sheet aus dem Plan (Freitag)', art: 'Sheet', route: '/plan', quelle: 'src/lib/DaySheet.svelte', ausloeser: 'Plan › Diese Woche › Fr' });
 	await page.getByTestId('day-sheet').getByRole('button', { name: 'Im Wochenplan ändern' }).click();
@@ -847,7 +860,9 @@ test('Start: Hinweise – leere Einheit, Monatsrückblick, Noch n Hinweise, Will
 test('Start: Monatsrückblick allein', async ({ page }, ti) => {
 	const DEC1 = '2026-12-01T10:00:00+01:00';
 	const nov = [3, 5, 7, 10, 12, 14, 17, 19, 21, 24, 30].map((d) => krSession(`2026-11-${String(d).padStart(2, '0')}T15:00:00.000Z`));
-	await open(page, { time: DEC1, preset: { ...presetRoutines(), ...presetSessions(nov) } });
+	// Monate davor, sonst steht nur ein Balken (6 px breit) und der Baustein MonthBars fehlt in den Teilen
+	const before = ['2026-08-12', '2026-09-08', '2026-09-22', '2026-10-06', '2026-10-13', '2026-10-27'].map((d) => krSession(`${d}T15:00:00.000Z`));
+	await open(page, { time: DEC1, preset: { ...presetRoutines(), ...presetSessions([...before, ...nov]) } });
 	await page.getByTestId('month-review').waitFor();
 	await page.getByTestId('month-review').scrollIntoViewIfNeeded();
 	await S(page, ti, { id: 'start-monatsrueckblick', titel: 'Start – Monatsrückblick „11 Einheiten im November“', art: 'Hinweis', route: '/', quelle: START, ausloeser: 'Start in der ersten Woche des Monats' });

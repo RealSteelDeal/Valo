@@ -1,3 +1,4 @@
+import { approxMin } from './format.js';
 // Anzeige im Routinen-Editor (L-S18, Paket C3): Kopf (Dauer, Sätze) und Blockliste zeigen nur gültige Werte. Ein
 // ungültiges Feld (z. B. 9999 Sätze) bleibt rot am Feld; die Zusammenfassung nimmt dafür den letzten gültigen Wert
 // derselben Zeile. Gibt es keinen (neue Zeile), bleibt der Wert stehen – das Feld zeigt den Fehler.
@@ -38,7 +39,7 @@ export function validView(form, errs = {}, good = null) {
 /** Kopfzeile: Art, Dauer und Sätze nur mit Inhalt (leere Routine: nur die Art, keine „ca. 0 min“). */
 export function headText(kind, stats) {
 	const parts = [kind === 'ausdauer' ? 'Ausdauer' : 'Kraft'];
-	if (stats?.blocks && stats.minutes > 0) parts.push(`ca. ${stats.minutes}\u00a0min`);
+	if (stats?.blocks && stats.minutes > 0) parts.push(`ca. ${approxMin(stats.minutes)}\u00a0min`);
 	if (stats?.blocks && stats.sets > 0) parts.push(`${stats.sets} Sätze`);
 	return parts.join(' · ');
 }

@@ -88,11 +88,12 @@
 	}
 	async function copy() {
 		fail = '';
+		done = '';
 		try {
 			await navigator.clipboard.writeText(text);
 			done = 'Kopiert';
 		} catch {
-			fail = 'Kopieren ging nicht. Den Text markieren und kopieren.';
+			fail = 'Kopieren ging nicht. Markiere den Text und kopiere ihn.';
 		}
 	}
 </script>

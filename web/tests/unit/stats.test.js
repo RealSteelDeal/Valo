@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEntries, knownEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, cachedStatsData, loadStatsData, loadAverage, weekMet, streakFor, streakSpan } from '../../src/lib/stats.js';
+import { buildEntries, knownEntries, buildActivities, exerciseSeries, shoulderSeries, weekSummary, weekStart, isoWeek, legacyZone2Soll, cardioType, toCsv, CSV_HEADER, fmtDate, cachedStatsData, loadStatsData, loadAverage, weekMet, streakFor, streakSpan } from '../../src/lib/stats.js';
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import { weekStreak } from '../../src/lib/records.js';
@@ -501,4 +501,9 @@ test('Leere Einheit zählt in keiner Woche (weekSummary, Ringe, „Woche geschaf
 	assert.equal(weekMet(w), false);
 	const [b] = weekSummary([{ ...empty, kind: 'ausdauer' }], { goal: { kraft: 2, zone2: 20 }, now, weeks: 1 });
 	assert.equal(b.bonus, 0);
+});
+
+test('fmtDate zeigt Tag und Monat ohne führende Null (das CSV prüft der Test oben)', () => {
+	assert.equal(fmtDate(new Date(2026, 11, 1)), '1.12.2026');
+	assert.equal(fmtDate(new Date(2026, 2, 7)), '7.3.2026');
 });

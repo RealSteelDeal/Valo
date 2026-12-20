@@ -82,7 +82,7 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	await openSetting(page, 'mitteilungen', { goto: false });
 	// nicht installiert: die Arten stehen vorab hinter „Arten vorab wählen“ (UX-Prüfung K10)
 	await page.getByText('Arten vorab wählen').click();
-	await page.getByRole('switch', { name: /Wochenrückblick/ }).uncheck();
+	await page.getByRole('switch', { name: /^Wochenrückblick/ }).uncheck();
 	await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
 	await expect.poll(() => db.user.notify?.weekly).toBe(false);
 	expect(db.user.notify).toMatchObject({ weekly: false, rest: true, reminder: true, upload: true, tz: 'Europe/Vienna' });
@@ -91,7 +91,7 @@ test('Schalter werden am Konto gespeichert, der Wochenplan bleibt unverändert',
 	await page.reload();
 	await openSetting(page, 'mitteilungen', { goto: false });
 	await page.getByText('Arten vorab wählen').click();
-	await expect(page.getByRole('switch', { name: /Wochenrückblick/ })).not.toBeChecked();
+	await expect(page.getByRole('switch', { name: /^Wochenrückblick/ })).not.toBeChecked();
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
 	await expect(page.getByRole('button', { name: /Ganzkörper.* – Montag: Kraft/ })).toBeVisible(); // Wochenleiste seit B2 mit Tag-Sheet
@@ -288,7 +288,7 @@ test('Erinnerung an die Einheit: „Wann“ 30 min vorher speichert remind_lead,
 	await expect(page.locator('[data-remind-lead]').getByRole('radio', { name: '30\u00a0min vorher' })).toHaveAttribute('aria-checked', 'true');
 });
 
-// L-W04: Erinnerung ans Wiegen als eigenes Kontofeld, Vorgabe aus; an: Tage Mo · Mi · Fr und 7:00, änderbar.
+// L-W04: Erinnerung ans Wiegen als eigenes Kontofeld, Vorgabe aus; an: Tage Mo · Mi · Fr und 07:00, änderbar.
 test('Ans Wiegen erinnern: Schalter, Tage und Uhrzeit speichern weigh_remind, Mitteilung öffnet das Gewichtsfeld', async ({ page }) => {
 	await fakeInstalledPush(page);
 	const db = await mockApi(page);
@@ -299,12 +299,12 @@ test('Ans Wiegen erinnern: Schalter, Tage und Uhrzeit speichern weigh_remind, Mi
 	await expect(sw).not.toBeChecked();
 	await expect(box.getByRole('button', { name: 'Mo' })).toHaveCount(0);
 	await sw.check();
-	await expect(box.getByText(/^Mo · Mi · Fr um 7:00\./)).toBeVisible();
+	await expect(box.getByText(/^Mo · Mi · Fr um 07:00\./)).toBeVisible();
 	await expect(box.getByRole('button', { name: 'Mi' })).toHaveAttribute('aria-pressed', 'true');
 	await box.getByRole('button', { name: 'Mi' }).click();
 	await box.getByRole('button', { name: 'So' }).click();
 	await box.getByLabel('Uhrzeit').fill('06:30');
-	await expect(box.getByText(/^Mo · Fr · So um 6:30\./)).toBeVisible();
+	await expect(box.getByText(/^Mo · Fr · So um 06:30\./)).toBeVisible();
 	await expect.poll(() => db.patches.some((p) => p.weigh_remind?.on === true && p.weigh_remind.time === '06:30' && [...p.weigh_remind.days].sort().join() === '0,1,5')).toBe(true);
 	await page.goto('/koerper?wiegen');
 	await expect(page.locator('#f-kg')).toBeFocused();

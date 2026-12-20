@@ -50,7 +50,8 @@ export function fitLine(node, opts = {}) {
 	fit();
 	document.fonts?.ready?.then(fit);
 	return {
-		update(next = {}) { min = next.min ?? 18; fit(); },
+		// Svelte ruft update, bevor der neue Text im DOM steht (Tausch, Schrittwechsel): erst im nächsten Frame messen
+		update(next = {}) { min = next.min ?? 18; cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); },
 		destroy() { ro?.disconnect(); cancelAnimationFrame(frame); }
 	};
 }

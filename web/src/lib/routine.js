@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { approxMin } from './format.js';
 import { routineLabel } from './routineName.js';
 import { ROUTINE_FORMAT, fromLegacy, ownKey } from './data.js';
 import { ACTIVITIES, presetFields, cardioDetails } from './cardio.js';
@@ -118,18 +119,21 @@ export function routineSeconds(blocks, skip = {}, opts) {
 
 /**
  * Minuten je Block für die Blockkarten im Editor, inklusive Wechsel zum nächsten Block (nach dem letzten nicht).
- * Gerundet nach größtem Rest, damit die Summe genau die Gesamtschätzung (`routineSeconds`) ergibt.
+ * Gerundet nach größtem Rest, damit die Summe genau die Gesamtschätzung (`routineSeconds`) ergibt. `step` 5 rechnet
+ * in 5-Minuten-Schritten gegen die angezeigte Gesamtschätzung (`approxMin`); ein kurzer Block kann dann 0 bekommen.
  */
-export function blockMinutesList(blocks, opts) {
+export function blockMinutesList(blocks, opts, { step = 1 } = {}) {
 	const list = blocks || [];
+	const unit = 60 * step;
 	const sec = list.map((b, i) => Math.max(0, blockSeconds(b, opts) - (i === list.length - 1 && list.length ? BLOCK_CHANGE_SEC : 0)));
-	const target = Math.round(routineSeconds(list, {}, opts) / 60);
-	const out = sec.map((x) => Math.floor(x / 60));
+	const total = Math.round(routineSeconds(list, {}, opts) / 60);
+	const target = step === 1 ? total : approxMin(total) / step;
+	const out = sec.map((x) => Math.floor(x / unit));
 	let rest = target - out.reduce((a, x) => a + x, 0);
-	const order = sec.map((x, i) => [x / 60 - out[i], i]).sort((p, q) => q[0] - p[0]);
+	const order = sec.map((x, i) => [x / unit - out[i], i]).sort((p, q) => q[0] - p[0]);
 	for (let k = 0; rest > 0 && k < order.length; k++, rest--) out[order[k][1]]++;
 	for (let k = order.length - 1; rest < 0 && k >= 0; k--) if (out[order[k][1]] > 0) { out[order[k][1]]--; rest++; }
-	return out;
+	return out.map((x) => x * step);
 }
 
 /** Erfassungsart je Item aus dem Katalog (für Routinen, deren Items sie nicht tragen). */
@@ -151,6 +155,19 @@ export const cardioMinutes = (r) =>
 	blocksOf(r)
 		.filter((b) => b.type === 'cardio')
 		.reduce((a, b) => a + (b.items || []).reduce((s, it) => s + (Number(it.seconds) || 0) / 60, 0), 0);
+
+/**
+ * Minuten einer Routine nach Teil für die Routinenliste (Lukas 20. 12. 2026: steht Ausdauer mit Minuten da, dann auch
+ * Kraft): `ausdauer` = alle Cardio-Blöcke wie fürs Soll (`cardioMinutes`), `kraft` = der Rest der Schätzung (Übungen,
+ * Vorbereitung, Dehnen, Wechsel), nur wenn die Routine einen Übungsblock hat (G). Ungerundet; die Anzeige rundet
+ * Schätzungen mit `approxMin`.
+ */
+export function routineParts(r, exercises = null) {
+	const blocks = blocksOf(r);
+	const total = routineSeconds(blocks, {}, { tracking: exercises ? trackingLookup(exercises) : null }) / 60;
+	const ausdauer = cardioMinutes(blocks);
+	return { total, ausdauer, kraft: blocks.some((b) => b.type === 'sets') ? Math.max(0, total - ausdauer) : 0 };
+}
 
 /** Art beim Anlegen: mit Übungsblock (oder leer) Kraft, sonst Ausdauer. */
 export const deriveKind = (blocks) => (!blocks.length || blocks.some((b) => b.type === 'sets') ? 'kraft' : 'ausdauer');

@@ -38,12 +38,12 @@ test('Plan: festes Foto je Routinen-Art statt Symbol', async ({ page }) => {
 	await login(page);
 	await page.goto('/plan');
 	const kraft = page.locator('.rcard', { hasText: 'Ganzkörper' }).first().locator('img.rphoto');
-	const ausdauer = page.locator('.rcard', { hasText: 'Ausdauer' }).first().locator('img.rphoto');
+	const ausdauer = page.locator('.rcard').filter({ has: page.locator('.rtx b', { hasText: /Ausdauer$/ }) }).first().locator('img.rphoto');
 	await expect(kraft).toHaveAttribute('src', /\/fotos\/routine_kraft_m\.webp/);
 	await expect(ausdauer).toHaveAttribute('src', /\/fotos\/routine_ausdauer_m\.webp/);
 	await expect(kraft).toHaveAttribute('alt', '');
-	// Das Foto ersetzt das Art-Icon, die Unterzeile nennt die Art
-	await expect(page.locator('.rcard', { hasText: 'Ganzkörper' }).first()).toContainText('Kraft · ca.');
+	// Das Foto ersetzt das Art-Icon; darunter die Minuten je Teil, Kraft zuerst
+	await expect(page.locator('.rcard', { hasText: 'Ganzkörper' }).first().locator('.rmeta small').first()).toHaveText(/^Kraft ca\. \d+\u00a0min$/);
 });
 
 test('Verlauf ohne Einheit: Foto statt Symbol; Bildnachweise nennen die Fotos', async ({ page }) => {

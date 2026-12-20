@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	ADD_SETS, ADD_REST, addedId, openEdits, addEntry, splitEntry, withAdded, withPairs, restOf, pairCandidate, traceEdits, editsLine, takeChanges, planWithAdded, stripAdded, takeLine, removeText
+	ADD_SETS, ADD_REST, addedId, openEdits, addEntry, splitEntry, withAdded, withPairs, restOf, pairCandidate, traceEdits, editsLine, takeChanges, planWithAdded, stripAdded, takeLine, removeText, repeatSwap, REPEAT_SWAPS
 } from '../../src/lib/liveEdit.js';
 import { planTrace } from '../../src/lib/plantrace.js';
 import { applyChanges } from '../../src/lib/planupdate.js';
@@ -217,7 +217,7 @@ test('L-E21: Zeile unter „Einheit fortsetzen“ und Text zum Ende anderswo', a
 	const at = '2026-12-16 15:03:00.000Z';
 	const now = Date.parse('2026-12-16T15:04:00Z');
 	const r = fromLine({ sid: 'a', device: 'iPhone', at, mine: false }, s, { own: 'iPad', now });
-	assert.match(r.line, /^Zuletzt am iPhone · \d{1,2}:03 · 2 Sätze$/);
+	assert.match(r.line, /^Zuletzt am iPhone · \d\d:03 · 2 Sätze$/);
 	assert.equal(r.more, '');
 	assert.equal(fromLine({ sid: 'a', device: 'iPhone', at, mine: false }, s, { own: 'iPad', now: now + QUIET_MS }).more, 'Am iPhone ist vielleicht mehr eingetragen.');
 	assert.match(fromLine({ sid: 'a', device: 'iPhone', at }, s, { own: 'iPhone', now }).line, /^Zuletzt am anderen iPhone/);
@@ -296,4 +296,32 @@ test('removeText (Gegenprüfung F8): geänderte Routinen werden genannt, nie „
 	assert.equal(removeText({ mode: 'replace', n: 0 }), 'In keiner Routine ersetzt');
 	assert.equal(removeText({ mode: 'none', n: 0 }), 'Steht unter „Lieber nicht“');
 	for (const n of [0, 1, 2]) assert.doesNotMatch(removeText({ mode: 'remove', n, changed: ['X'] }), /Aus 0/);
+});
+
+// Hinweis an der Übung nach 2× gleichem Tausch (Lukas 20. 12. 2026, Skizze B2)
+test('repeatSwap: 2× hintereinander gegen dieselbe Übung getauscht; Lücke, andere Übung oder geänderte Routine brechen die Reihe', () => {
+	const tr = (swaps) => ({ v: 1, swaps });
+	const e = (template, trace, started) => ({ template, planTrace: trace, started });
+	const sw = { item: 'kraft-lz-1', from: 'lz', to: 'kz' };
+	const q = { routineId: 'r1', itemId: 'kraft-lz-1', planKey: 'lz' };
+	assert.equal(REPEAT_SWAPS, 2);
+	assert.equal(repeatSwap([e('r1', tr([sw])), e('r1', tr([sw]))], q), 'kz');
+	// andere Routine dazwischen zählt nicht mit
+	assert.equal(repeatSwap([e('r1', tr([sw])), e('r2', tr([])), e('r1', tr([sw]))], q), 'kz');
+	// nur einmal getauscht
+	assert.equal(repeatSwap([e('r1', tr([sw]))], q), '');
+	assert.equal(repeatSwap([e('r1', tr([sw])), e('r1', tr([]))], q), '');
+	// die letzte Einheit ohne Spur (alter Stand, nachgetragen) unterbricht
+	assert.equal(repeatSwap([e('r1', tr([sw])), e('r1', null)], q), '');
+	// zweimal getauscht, aber gegen verschiedene Übungen
+	assert.equal(repeatSwap([e('r1', tr([sw])), e('r1', tr([{ ...sw, to: 'ba_latzug' }]))], q), '');
+	// die Routine hat inzwischen eine andere Übung an dieser Stelle
+	assert.equal(repeatSwap([e('r1', tr([sw])), e('r1', tr([sw]))], { ...q, planKey: 'kz' }), '');
+	// nur die letzten zwei zählen: früher gewechselt, zuletzt zweimal gleich
+	assert.equal(repeatSwap([e('r1', tr([{ ...sw, to: 'ba_latzug' }])), e('r1', tr([sw])), e('r1', tr([sw]))], q), 'kz');
+	assert.equal(repeatSwap([e('r1', tr([sw])), e('r1', tr([sw])), e('r1', tr([]))], q), '');
+	// ohne Routine oder Item kein Hinweis
+	assert.equal(repeatSwap([e('', tr([sw])), e('', tr([sw]))], { ...q, routineId: '' }), '');
+	assert.equal(repeatSwap(null, q), '');
+	assert.ok(MAP_KEYS.has('swapHint'), 'geschlossener Hinweis geht mit der laufenden Einheit');
 });

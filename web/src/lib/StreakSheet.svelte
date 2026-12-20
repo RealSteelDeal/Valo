@@ -1,19 +1,17 @@
 <script>
-	import { radioGroup } from './radioGroup.js';
-	// „Serie pausieren“ (Erfolge EF-1, Konzept docs/konzepte/erfolge.md, Regeln auswertung-p3.md 3.5, alle (G)):
-	// Pause ab Montag dieser Woche über 1–4 Wochen, laufende verlängern bis insgesamt 4, beenden zum Sonntag dieser
-	// Woche, neue Pause frühestens eine volle Woche nach der letzten. Kein Grund-Feld (ein Grund wie „Krank“ wäre ein
-	// Gesundheitsdatum). Speichern übernimmt die Seite (sofort, 5 s Rückgängig); das Sheet zeigt nur die Wahl.
+	// „Serie pausieren“ (Erfolge EF-1, Konzept docs/konzepte/erfolge.md): Band der letzten 8 Wochen und Stand der Pause.
+	// Seit der Wochenplanung neu (20. 12. 2026) gibt es eine Pause an einem Ort: „Pause einlegen“ öffnet dasselbe Sheet
+	// wie im Plan (`PauseSheet`, zwei Vorschläge und eigener Zeitraum); die Seite schließt dieses Sheet vorher (keine
+	// gestapelten Sheets). Kein Grund-Feld (ein Grund wie „Krank“ wäre ein Gesundheitsdatum).
 	import BottomSheet from './BottomSheet.svelte';
-	import Chip from './Chip.svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import CirclePause from '@lucide/svelte/icons/circle-pause';
-	import { pauseState, streakWeeks, weekdayDay } from './progressField.js';
+	import { pauseNow, streakWeeks, weekdayDay } from './progressField.js';
 
-	/** weeks: aus `weekSummary`; paused: (w) => bool; streak: Serie mit Pausen; onpause(n) | onextend(n) | onend(). */
-	let { open = false, prog, weeks = [], paused, streak = 0, now = new Date(), onpause, onextend, onend, onclose } = $props();
+	/** weeks: aus `weekSummary`; paused: (w) => bool; streak: Serie mit Pausen; onpause(): Pause-Sheet öffnen. */
+	let { open = false, prog, weeks = [], paused, streak = 0, now = new Date(), onpause, onclose } = $props();
 
-	const st = $derived(pauseState(prog, now));
+	const pz = $derived(pauseNow(prog, now));
 	const band = $derived(streakWeeks(weeks, paused, 8));
 	const counts = $derived({
 		met: band.filter((b) => b.state === 'met').length,
@@ -21,15 +19,7 @@
 	});
 	const bandLabel = $derived(`Letzte ${band.length} Wochen: ${counts.met} mit Kraft-Soll geschafft${counts.paused ? `, ${counts.paused} pausiert` : ''}`);
 	const STATE_TEXT = { met: 'geschafft', paused: 'pausiert', open: 'läuft', rest: '' };
-	const wochen = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
-
-	let pick = $state(1);
-	// Vorgabe je Öffnen: 1 Woche bzw. beim Verlängern die nächste Stufe
-	$effect.pre(() => {
-		if (!open) return;
-		pick = st.mode === 'paused' ? st.extend[0]?.weeks ?? 0 : 1;
-	});
-	const choice = $derived(st.mode === 'free' ? st.options.find((o) => o.weeks === pick) : st.mode === 'paused' ? st.extend.find((o) => o.weeks === pick) : null);
+	const wochen = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
 </script>
 
 <BottomSheet {open} {onclose} title="Serie pausieren" class="streaksheet">
@@ -42,38 +32,14 @@
 		{/each}
 	</div>
 
-	{#if st.mode === 'paused'}
-		<p class="lead" data-testid="pause-status"><CirclePause aria-hidden="true" /><span>Pausiert bis {weekdayDay(st.current.to)}</span></p>
-		<p class="text">Deine Serie{streak ? ` von ${wochen(streak)}` : ''} bleibt stehen, solange die Pause läuft. Schaffst du dein Soll trotzdem, zählt die Woche mit.</p>
-		{#if st.extend.length}
-			<p class="label" id="streak-extend">Insgesamt pausieren</p>
-			<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="streak-extend">
-				{#each st.extend as o (o.weeks)}
-					<Chip checked={pick === o.weeks} onclick={() => (pick = o.weeks)}>{wochen(o.weeks)}</Chip>
-				{/each}
-			</div>
-			{#if choice}<button type="button" class="primary go" onclick={() => onextend?.(choice.weeks)}>Verlängern bis {weekdayDay(choice.to)}</button>{/if}
-		{:else}
-			<p class="text mute">Länger als {wochen(st.weeks)} am Stück geht nicht.</p>
-		{/if}
-		{#if st.canEnd}
-			<button type="button" class="secondary" onclick={() => onend?.()}>Pause beenden</button>
-			<p class="hint">Die laufende Woche bleibt pausiert.</p>
-		{/if}
-	{:else if st.mode === 'wait'}
-		<!-- kein Datum am Satzende: es endet selbst mit Punkt („So., 29.11.“) -->
-		<p class="text" data-testid="pause-wait">Eine neue Pause geht ab {weekdayDay(st.next)} wieder, eine Woche nach dem Ende der letzten ({weekdayDay(st.last.to)}).</p>
-	{:else}
-		<p class="text">Deine Serie{streak ? ` von ${wochen(streak)}` : ''} bleibt stehen, solange die Pause läuft. Schaffst du dein Soll trotzdem, zählt die Woche mit.</p>
-		<p class="label" id="streak-dur">Dauer ab dieser Woche</p>
-		<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="streak-dur">
-			{#each st.options as o (o.weeks)}
-				<Chip checked={pick === o.weeks} onclick={() => (pick = o.weeks)}>{wochen(o.weeks)}</Chip>
-			{/each}
-		</div>
-		{#if choice}<button type="button" class="primary go" onclick={() => onpause?.(choice.weeks)}>Pausieren bis {weekdayDay(choice.to)}</button>{/if}
+	{#if pz.current}
+		<p class="lead" data-testid="pause-status"><CirclePause aria-hidden="true" /><span>Pausiert bis {weekdayDay(pz.current.to)}</span></p>
+	{:else if pz.next}
+		<p class="lead" data-testid="pause-status"><CirclePause aria-hidden="true" /><span>Pause ab {weekdayDay(pz.next.from)}</span></p>
 	{/if}
-	<!-- Ausgang nur das × im Kopf (Muster M-05): die Wochen-Chips schalten nur die Hauptaktion frei, sind keine Eingabe -->
+	<p class="text">Deine Serie{streak ? ` von ${wochen(streak)}` : ''} bleibt, solange die Pause läuft. Pausierte Termine zählen nicht zum Soll; eine ganz pausierte Woche zählt nicht mit.</p>
+	<button type="button" class="primary go" onclick={() => onpause?.()} data-testid="streak-pause">{pz.current || pz.next ? 'Pause ändern' : 'Pause einlegen'}</button>
+	<!-- Ausgang nur das × im Kopf (Muster M-05) -->
 </BottomSheet>
 
 <style>
@@ -92,9 +58,4 @@
 	.lead { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--foreground); }
 	.lead :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.text { font-size: var(--fs-base); line-height: 1.45; color: var(--foreground); }
-	.text.mute { color: var(--muted-foreground); }
-	.label { font-size: var(--fs-sm); font-weight: 600; color: var(--muted-foreground); }
-	.hint { font-size: var(--fs-sm); color: var(--muted-foreground); margin-top: -4px; }
-	.chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
-	.chips :global(.tl-chip) { padding: 0 4px; white-space: nowrap; }
 </style>

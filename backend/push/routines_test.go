@@ -38,9 +38,14 @@ func TestMigrationSchema(t *testing.T) {
 	if f, ok := users.Fields.GetByName("body_more").(*core.JSONField); !ok || f.MaxSize != 1000000 {
 		t.Fatalf("users.body_more: JSON mit maxSize 1000000 erwartet, ist %#v", users.Fields.GetByName("body_more"))
 	}
-	// progress (Erfolge EF-1): Pausen der Serie, später Meilensteine; 10 000 Byte wie load_steps
-	if f, ok := users.Fields.GetByName("progress").(*core.JSONField); !ok || f.MaxSize != 10000 {
-		t.Fatalf("users.progress: JSON mit maxSize 10000 erwartet, ist %#v", users.Fields.GetByName("progress"))
+	// progress (Erfolge EF-1): Pausen der Serie, Meilensteine; seit der Wochenplanung (20. 12. 2026) Pausen auf den Tag
+	// genau mit Abzügen, 40 000 Byte
+	if f, ok := users.Fields.GetByName("progress").(*core.JSONField); !ok || f.MaxSize != 40000 {
+		t.Fatalf("users.progress: JSON mit maxSize 40000 erwartet, ist %#v", users.Fields.GetByName("progress"))
+	}
+	// plan_remind: Erinnerung „Woche planen“ (an, Art, Tag, Uhrzeit, festgelegte Woche), 2 kB
+	if f, ok := users.Fields.GetByName("plan_remind").(*core.JSONField); !ok || f.MaxSize != 2000 {
+		t.Fatalf("users.plan_remind: JSON mit maxSize 2000 erwartet, ist %#v", users.Fields.GetByName("plan_remind"))
 	}
 	// onboarding (Einfach E7): nur der Stand des Ablaufs, 2 kB.
 	if f, ok := users.Fields.GetByName("onboarding").(*core.JSONField); !ok || f.MaxSize != 2000 {
@@ -439,7 +444,9 @@ func TestRoutinesDataMigration(t *testing.T) {
 	}
 
 	fresh := must(testApp.FindRecordById("users", u.Id))
-	if got := fresh.GetString("goal_log"); got != `[{"from":"2000-01-03","kraft":2,"zone2":56},{"from":"2020-01-06","kraft":2,"zone2":40}]` {
+	// zone2 60 = 2 × cardio_min der Phase a; seit 1798819901_cardio_five.js 30 statt 28 (der Test spielt die Migration mit
+	// den heutigen Vorlagen nach, live lief sie vorher mit 28)
+	if got := fresh.GetString("goal_log"); got != `[{"from":"2000-01-03","kraft":2,"zone2":60},{"from":"2020-01-06","kraft":2,"zone2":40}]` {
 		t.Fatalf("goal_log: %s", got)
 	}
 	set := userSettings(fresh)
@@ -449,7 +456,8 @@ func TestRoutinesDataMigration(t *testing.T) {
 	if s := userSettings(must(testApp.FindRecordById("users", plain.Id))); len(s.Plan) != 3 || s.Plan[2].Routine != own(plain.Id)["gk.u."+plain.Id].Id {
 		t.Fatalf("Standardplan mit Routine: %+v", s.Plan)
 	}
-	if title := must(testApp.FindRecordById("sessions", sess.Id)).GetString("title"); title != "Ganzkörper · Krafttag" {
+	// Titel = Name der Vorlage; seit 1798819801_routine_names.js heißt sie „Ganzkörper · Kraft“ (vorher „· Krafttag“)
+	if title := must(testApp.FindRecordById("sessions", sess.Id)).GetString("title"); title != gk.GetString("name") {
 		t.Fatalf("Titel: %q", title)
 	}
 

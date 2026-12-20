@@ -4,40 +4,49 @@
 	// darunter der Kreis nach Zustand, darunter die Uhrzeit des Termins:
 	// erledigt = getönt mit Haken in der Farbe der Art (Kraft --primary, Ausdauer --info), schon an einem anderen Tag
 	// erledigt = Rand mit Haken, geplant = gestrichelt mit Symbol der Art, frei = leer (Zustand aus `stripState`: mit Termin
-	// zählt der Termin). Pfeil = verschoben, kleiner Haken = Einheit der anderen Art, Punkt = sonstige Aktivität. `days` aus `weekDays` (today.js), Name der Leiste und je Tag aus `WEEK_STRIP_LABEL` bzw. `dayLabel` (today.js, überall
-	// gleich), `onpick(i)` öffnet das Tag-Sheet.
+	// zählt der Termin), pausiert = gestreift, roter Punkt = Feiertag. Pfeil = verschoben, kleiner Haken = Einheit der anderen Art, Punkt = sonstige Aktivität. `days` aus `weekDays` (today.js), Name der Leiste und je Tag aus `WEEK_STRIP_LABEL` bzw. `dayLabel` (today.js, überall
+	// gleich), `onpick(i)` öffnet das Tag-Sheet. Verschieben per Ziehen gibt es nur im Tab Plan (`WeekAgenda`, 20. 12. 2026).
 	import Check from '@lucide/svelte/icons/check';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 
-	let { days = [], onpick } = $props();
+	let { days = [], onpick = undefined, label = WEEK_STRIP_LABEL } = $props();
 
 	import { stripState, dayLabel, WEEK_STRIP_LABEL } from './today.js';
 </script>
 
-<ol class="days" aria-label={WEEK_STRIP_LABEL}>
+{#snippet cell(d, st)}
+	<span class="dl">{d.label} {d.date}</span>
+	<span class="dm" aria-hidden="true">
+		{#if st.state === 'done' || st.state === 'early'}<Check strokeWidth={3} />{:else if (st.state === 'planned' || st.state === 'paused') && d.slot}{#if d.slot.kind === 'kraft'}<Dumbbell />{:else}<HeartPulse />{/if}{/if}
+		{#if d.moved}<span class="mv"><ArrowRight /></span>{/if}
+		{#if st.also}<span class="also" data-tone={st.also}><Check strokeWidth={3} /></span>{/if}
+		{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}
+		{#if d.holiday}<span class="hol"></span>{/if}
+	</span>
+	<span class="dt">{d.slot ? d.slot.entry.time : ''}</span>
+{/snippet}
+
+<ol class={onpick ? 'days' : 'dstatic'} aria-label={label}>
 	{#each days as d, i (d.key)}
 		{@const st = stripState(d)}
-		<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-state={st.state} data-tone={st.tone} data-before={d.before ? '' : undefined} data-early={d.early ? '' : undefined}>
-			<button type="button" class="dbtn" class:dayrow={!!d.slot} data-done={d.slot?.done ? (d.early ? 'early' : 'yes') : null} aria-haspopup="dialog" aria-label={dayLabel(d, i)} onclick={() => onpick?.(i)}>
-				<span class="dl">{d.label} {d.date}</span>
-				<span class="dm" aria-hidden="true">
-					{#if st.state === 'done' || st.state === 'early'}<Check strokeWidth={3} />{:else if st.state === 'planned'}{#if d.slot.kind === 'kraft'}<Dumbbell />{:else}<HeartPulse />{/if}{/if}
-					{#if d.moved}<span class="mv"><ArrowRight /></span>{/if}
-					{#if st.also}<span class="also" data-tone={st.also}><Check strokeWidth={3} /></span>{/if}
-					{#if d.outside}<span class="tl-art-dot" data-outside={d.outside}></span>{/if}
-				</span>
-				<span class="dt">{d.slot ? d.slot.entry.time : ''}</span>
-			</button>
+		<li class:today={d.today} data-day={d.key} data-kind={d.kind} data-planned={d.planned} data-state={st.state} data-tone={st.tone} data-before={d.before ? '' : undefined} data-early={d.early ? '' : undefined} data-paused={d.paused ? '' : undefined} data-holiday={d.holiday ? '' : undefined}>
+			{#if onpick}
+				<button type="button" class="dbtn" class:dayrow={!!d.slot} data-done={d.slot?.done ? (d.early ? 'early' : 'yes') : null} aria-haspopup="dialog" aria-label={dayLabel(d, i)} onclick={() => onpick(i)}>{@render cell(d, st)}</button>
+			{:else}
+				<span class="dcell"><span class="sr">{dayLabel(d, i)}</span><span class="cellin" aria-hidden="true">{@render cell(d, st)}</span></span>
+			{/if}
 		</li>
 	{/each}
 </ol>
 
 <style>
 	/* sieben gleich breite Spalten; die ganze Spalte ist der Knopf, damit jeder Tag auch bei 360 px ≥ 44 px breit ist */
-	.days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; text-align: center; }
-	.dbtn { width: 100%; min-height: 76px; display: grid; gap: 8px; justify-items: center; align-content: center; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; }
+	/* ohne onpick (nächste Woche im Plan-Tab): nur zum Ansehen, ein Knopf darunter führt ins Ritual; Klasse `dstatic`, Zellen ohne Knopf */
+	.days, .dstatic { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; text-align: center; }
+	.cellin { display: contents; }
+	.dbtn, .dcell { width: 100%; min-height: 76px; display: grid; gap: 8px; justify-items: center; align-content: center; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; }
 	.dl { font-size: var(--fs-xs); font-weight: 600; color: var(--muted-foreground); white-space: nowrap; }
 	.today .dl { color: var(--foreground); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 	.dm { position: relative; box-sizing: border-box; width: var(--day-size); height: var(--day-size); border-radius: 50%; display: grid; place-items: center; border: 2px solid transparent; background: var(--muted); color: var(--foreground); }
@@ -59,6 +68,11 @@
 	.also[data-tone='kraft'] { background: var(--primary-soft); color: var(--primary-ink); }
 	.also[data-tone='ausdauer'] { background: var(--info-soft); color: var(--info-ink); }
 	.also :global(svg) { width: 11px; height: 11px; }
+	/* pausiert (Wochenplanung neu, 20. 12. 2026): gestreift, offener Termin ohne Farbe der Art */
+	li[data-paused]:is([data-state='paused'], [data-state='free']) .dm { background: repeating-linear-gradient(135deg, var(--muted) 0 3px, transparent 3px 6px); border-color: var(--control-border); color: var(--muted-foreground); }
+	/* Feiertag (W2): roter Punkt oben links, Name im aria-label */
+	.hol { position: absolute; left: -3px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--destructive); box-shadow: 0 0 0 2px var(--card); }
 	.mv { position: absolute; right: -5px; top: -5px; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; background: var(--muted); color: var(--foreground); }
 	.mv :global(svg) { width: 12px; height: 12px; }
+	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

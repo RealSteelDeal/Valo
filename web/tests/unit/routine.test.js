@@ -1,4 +1,5 @@
 import '../helpers/env.js';
+import { approxMin, approxMinUp } from '../../src/lib/format.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
@@ -10,7 +11,7 @@ import {
 	normalizeGroups, linkNext, unlink, linked, moveItem, moveBlock, dissolvedGroups, newBlock, newItem, starterOptions, starterRoutine, createRoutines,
 	saveRoutine, createRoutine, copyRoutine, archiveRoutine, restoreRoutine, saveRoutineOrder, ensureRoutines,
 	readDraft, writeDraft, clearDraft, hasDraft, draftConflict, emptyForm, trackingLookup,
-	setSeconds, runSeconds, routineSeconds, blockMinutesList, REP_SEC, SET_SETUP_SEC, PARTNER_SEC, WARMUP_SEC, BLOCK_CHANGE_SEC, TRANSITION_SEC
+	setSeconds, runSeconds, routineSeconds, blockMinutesList, routineParts, cardioMinutes, REP_SEC, SET_SETUP_SEC, PARTNER_SEC, WARMUP_SEC, BLOCK_CHANGE_SEC, TRANSITION_SEC
 } from '../../src/lib/routine.js';
 import { starterAB } from '../../src/lib/suggest.js';
 
@@ -523,4 +524,33 @@ test('blockMinutesList: Minuten je Block inkl. Wechsel ergeben zusammen genau di
 	const sum = blockMinutesList(tiny).reduce((a, x) => a + x, 0);
 	assert.equal(sum, Math.round(routineSeconds(tiny) / 60));
 	assert.deepEqual(blockMinutesList([]), []);
+});
+
+test('routineParts: Ausdauer = alle Cardio-Blöcke, Kraft = Rest der Schätzung, nur mit Übungsblock', () => {
+	const tl = trackingLookup(exercises);
+	for (const phase of ['a', 'b']) {
+		const r = fromLegacy(gk, phase, exercises);
+		const p = routineParts(r, exercises);
+		assert.equal(p.ausdauer, cardioMinutes(r));
+		assert.ok(p.ausdauer > 0 && p.kraft > 0);
+		assert.ok(Math.abs(p.kraft + p.ausdauer - p.total) < 1e-9);
+		assert.equal(Math.round(p.total), Math.round(routineSeconds(r.blocks, {}, { tracking: tl }) / 60));
+	}
+	const cardioOnly = [{ type: 'cardio', items: [{ seconds: 2700 }] }, { type: 'stretch', items: [{ sets: 1, hold: 30, side: true }] }];
+	assert.equal(routineParts(cardioOnly).kraft, 0, 'ohne Übungsblock keine Kraft-Minuten, auch wenn Dehnen Zeit kostet');
+	assert.equal(routineParts(cardioOnly).ausdauer, 45);
+	assert.deepEqual(routineParts([]), { total: 0, ausdauer: 0, kraft: 0 });
+});
+
+test('approxMin und blockMinutesList mit step 5: Schätzungen in 5-Minuten-Schritten (Lukas 20. 12. 2026)', () => {
+	assert.deepEqual([0, 1, 2, 3, 7, 62, 64, 71, 72.5, 73].map(approxMin), [0, 5, 5, 5, 5, 60, 65, 70, 75, 75]);
+	assert.equal(approxMin(undefined), 0);
+	assert.deepEqual([0, 41, 45, 46, 58].map(approxMinUp), [0, 45, 45, 50, 60]);
+	const tl = trackingLookup(exercises);
+	for (const phase of ['a', 'b']) {
+		const r = fromLegacy(gk, phase, exercises);
+		const list = blockMinutesList(r.blocks, { tracking: tl }, { step: 5 });
+		assert.ok(list.every((x) => x % 5 === 0), `Phase ${phase}: ${list}`);
+		assert.equal(list.reduce((a, x) => a + x, 0), approxMin(routineStats(r, exercises).minutes), `Phase ${phase}`);
+	}
 });

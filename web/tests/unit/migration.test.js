@@ -472,3 +472,51 @@ test('Cardio draußen: up ergänzt gehen und laufen, down schreibt sie auf das L
 	assert.ok(!field.values.includes('gehen') && !field.values.includes('laufen'));
 	for (const a of ['gehen', 'laufen']) assert.ok(CARDIO_ACTIVITIES.some((c) => c.key === a), a);
 });
+
+test('Routinennamen „Bereich · Schwerpunkt“: Vorlagen und alte Vorgabenamen, ohne Dubletten; down nur Vorlagen und Kopien', () => {
+	const out = loadSeed();
+	out.templates.push(
+		{ id: 'a1', user: 'u1', key: 'gk.u.u1', name: 'Ganzkörper · Krafttag', kind: 'kraft' },
+		{ id: 'a2', user: 'u1', key: 'mi.u.u1', name: 'Mittwoch · Ausdauer', kind: 'ausdauer' },
+		{ id: 'a3', user: 'u1', key: 'r1.u1', name: 'Ganzkörper A · Knie', kind: 'kraft' },
+		{ id: 'a4', user: 'u1', key: 'r2.u1', name: 'Ganzkörper B · Hüfte', kind: 'kraft' },
+		{ id: 'a5', user: 'u1', key: 'r3.u1', name: 'Mein Rücken', kind: 'kraft' },
+		{ id: 'b1', user: 'u2', key: 'mi.u.u2', name: 'Mittwoch · Ausdauertag', kind: 'ausdauer' },
+		{ id: 'b2', user: 'u2', key: 'r4.u2', name: 'Ausdauer', kind: 'ausdauer' },
+		{ id: 'b3', user: 'u2', key: 'r5.u2', name: 'Ganzkörper A · Knie', kind: 'kraft', archived: true }
+	);
+	const name = (id) => out.templates.find((t) => t.id === id).name;
+	const global = (key) => out.templates.find((t) => !t.user && t.key === key).name;
+	runMigration('1798819801_routine_names.js', fakeApp(out));
+	assert.equal(global('gk'), 'Ganzkörper · Kraft');
+	assert.equal(global('mi'), 'Ausdauer');
+	assert.deepEqual(['a1', 'a2', 'a3', 'a4', 'a5'].map(name), ['Ganzkörper · Kraft', 'Ausdauer', 'Ganzkörper · Beine', 'Ganzkörper · Rücken', 'Mein Rücken']);
+	assert.equal(name('b1'), 'Mittwoch · Ausdauertag', 'u2 hat schon eine Routine „Ausdauer“');
+	assert.equal(name('b3'), 'Ganzkörper A · Knie', 'archiviert bleibt');
+	runMigration('1798819801_routine_names.js', fakeApp(out), { down: true });
+	assert.equal(global('gk'), 'Ganzkörper · Krafttag');
+	assert.equal(global('mi'), 'Mittwoch · Ausdauer');
+	assert.deepEqual(['a1', 'a2', 'a3', 'a4', 'b2'].map(name), ['Ganzkörper · Krafttag', 'Mittwoch · Ausdauer', 'Ganzkörper · Beine', 'Ganzkörper · Rücken', 'Ausdauer']);
+});
+
+test('Ausdauer in 5er-Schritten: Vorlage Phase a 30/20, eigene Format-2-Routinen gerundet, archivierte bleiben; down nur Vorlage', () => {
+	const out = loadSeed();
+	const cardio = (sec, minutes) => ({ id: 'z', type: 'cardio', minutes, items: [{ exercise: 'z2', seconds: sec }] });
+	out.templates.push(
+		{ id: 'o1', user: 'u1', key: 'gk.u.u1', name: 'Ganzkörper · Kraft', kind: 'kraft', format: 2, blocks: [cardio(600, 10), { id: 'kraft', type: 'sets', items: [] }, cardio(1680, 28)] },
+		{ id: 'o2', user: 'u1', key: 'mi.u.u1', name: 'Ausdauer', kind: 'ausdauer', format: 2, blocks: [cardio(2700, 45), cardio(130, 2)] },
+		{ id: 'o3', user: 'u1', key: 'x.u1', name: 'Alt', kind: 'kraft', format: 2, archived: true, blocks: [cardio(1680, 28)] }
+	);
+	const gk = () => out.templates.find((t) => !t.user && t.key === 'gk');
+	const phaseA = () => (typeof gk().phases === 'string' ? JSON.parse(gk().phases) : gk().phases).find((p) => p.key === 'a');
+	const blocks = (id) => { const b = out.templates.find((t) => t.id === id).blocks; return typeof b === 'string' ? JSON.parse(b) : b; };
+	assert.deepEqual([phaseA().kraft_min, phaseA().cardio_min], [22, 28]);
+	runMigration('1798819901_cardio_five.js', fakeApp(out));
+	assert.deepEqual([phaseA().kraft_min, phaseA().cardio_min], [20, 30]);
+	assert.deepEqual(blocks('o1').filter((b) => b.type === 'cardio').map((b) => [b.items[0].seconds, b.minutes]), [[600, 10], [1800, 30]]);
+	assert.deepEqual(blocks('o2').map((b) => [b.items[0].seconds, b.minutes]), [[2700, 45], [300, 5]], 'mindestens 5 min');
+	assert.equal(blocks('o3')[0].items[0].seconds, 1680, 'archiviert bleibt');
+	runMigration('1798819901_cardio_five.js', fakeApp(out), { down: true });
+	assert.deepEqual([phaseA().kraft_min, phaseA().cardio_min], [22, 28]);
+	assert.equal(blocks('o1')[2].items[0].seconds, 1800, 'eigene Werte bleiben gerundet');
+});

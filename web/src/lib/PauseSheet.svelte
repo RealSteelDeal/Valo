@@ -1,99 +1,186 @@
 <!--
-	„Pause einlegen“ (L-S07, Gruppe G15, ganze Wochen): Urlaub oder krank. Dieselbe Pause wie „Serie pausieren“ im
-	Verlauf (`users.progress.pauses`, Regeln in progressField.js: ab Montag dieser Woche, höchstens 4 Wochen, danach eine
-	Woche Wartezeit), kein Grund-Feld (wäre eine Gesundheitsangabe). Wirkung: keine Erinnerungen (Go `slotOpen`, lokal
-	`planNotifications`), Serie bleibt stehen. Nur im Tab Plan, nicht im Tag-Sheet. Speichert lokal zuerst (Kontofeld,
-	offline nachgereicht); die Seite zeigt den Hinweis mit Rückgängig (`ondone(text, undo)`).
-	Nachträglich (L-S07 Variante B, G15): `missed` = Kraft-Soll der Vorwoche nicht erreicht; dann bietet das Sheet einmal
-	zusätzlich den Chip „Letzte Woche“ (nur die Vorwoche, Wartezeit gilt, `lastWeekOption`).
+	„Pause einlegen“ (Wochenplanung neu, Lukas 20. 12. 2026, Konzept docs/konzepte/wochenplan-pause.md Abschnitt 3;
+	vorher L-S07 mit fünf Wochen-Kacheln). Oben ein Satz, was die Pause tut, darunter genau zwei Vorschläge (`pauseSuggestions`,
+	der erste vorgewählt mit Marke „Vorschlag“) und „Eigener Zeitraum“ (Monatskalender im selben Sheet, „Zurück“ führt
+	zurück). Auf den Tag genau, bis 8 Wochen, rückwirkend bis 14 Tage, ohne Wartezeit (`progressField.js`, alle (G)).
+	„Ausgefallenes pausieren“ nur bei echten Ausfällen (`missedKraft`): mit Netz lädt das Sheet den Auswertungsstand neu,
+	ohne Netz nur, wenn der lokale Stand jünger ist als der letzte fragliche Tag. Kein Grund-Feld (wäre eine
+	Gesundheitsangabe). Speichert lokal zuerst (Kontofeld, offline nachgereicht); die Seite zeigt den Hinweis mit
+	Rückgängig (`ondone(text, undo)`). Dasselbe Sheet im Plan und im Verlauf (Serie).
 -->
 <script>
 	import BottomSheet from './BottomSheet.svelte';
+	import ChoiceCard from './ChoiceCard.svelte';
+	import RangeCalendar from './RangeCalendar.svelte';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { radioGroup } from './radioGroup.js';
-	import { progress, pauseState, startPause, extendPause, endPause, changePauses, revertPauses, weekdayDay, lastWeekOption, pauseLastWeek } from './progressField.js';
+	import { dayKey, phaseAt, cachedPhaseLog } from './phase.js';
+	import { pb } from './pb.js';
+	import { parsePbDate } from './legacy.js';
+	import { holidayOn } from './holidays.js';
+	import { weekSlots } from './today.js';
+	import { knownEntries, cachedStatsData, loadStatsData, buildActivities } from './stats.js';
+	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
+	import {
+		progress, pausedDays, breakGoal, breakBounds, breakAllowed, addBreak, changeBreakEnd, endBreak, dropBreak,
+		changePauses, revertPauses, weekdayDay, BREAK_MAX_DAYS
+	} from './progressField.js';
+	import { sollMinutes } from './goal.js';
+	import { pauseSuggestions, missedKraft, trainedDays, hasTrained, slotsIn, slotsText, spanText, spanShort, offFor } from './pause.js';
 
-	let { open = false, missed = false, onclose, ondone } = $props();
+	/**
+	 * plan, list: Wochenplan und Routinen; minutes(routine): geschätzte Dauer; goal: Wochenstart → Soll (goalOf);
+	 * preset { from, to }: gleich „Eigener Zeitraum“ mit diesem Zeitraum (Wochenart „Pause“ im Wochen-Ritual).
+	 */
+	let { open = false, plan = [], list = [], minutes = () => 0, catalog = null, since: sinceProp = null, goal = null, preset = null, onclose, ondone } = $props();
+	// Tage vor der Kontoerstellung zählen nie als ausgefallen
+	const since = $derived(sinceProp || (Number.isFinite(parsePbDate(pb.authStore.record?.created)) ? new Date(parsePbDate(pb.authStore.record?.created)) : null));
 
 	let prog = $state(progress.get());
 	$effect(() => progress.on((v) => (prog = v)));
-	const st = $derived(pauseState(prog, new Date()));
-	let weeks = $state(null);
+	let data = $state(cachedStatsData());
+	let view = $state('main');
+	let pick = $state(0);
+	let from = $state('');
+	let to = $state('');
 	$effect(() => {
-		if (open) weeks = null;
+		if (!open) return;
+		view = preset ? 'range' : 'main';
+		pick = 0;
+		from = preset?.from || '';
+		to = preset?.to || '';
+		data = cachedStatsData();
+		if (typeof navigator === 'undefined' || navigator.onLine) loadStatsData().then((d) => { if (open) data = d; });
 	});
-	const last = $derived(st.mode === 'free' ? lastWeekOption(prog, missed, new Date()) : null);
-	const opts = $derived(st.mode === 'free' ? st.options : st.mode === 'paused' ? st.extend : []);
-	const picked = $derived(weeks === 'last' && last ? { weeks: 'last', to: last.to } : opts.find((o) => o.weeks === weeks) || null);
+
+	// beim Öffnen neu: das Sheet kann über Mitternacht offen bleiben, die Seite nicht
+	const now = $derived(open ? new Date() : new Date(0));
+	const today = $derived(dayKey(now));
+	// Abzüge vom Ausdauer-Soll wie das Soll selbst (`sollMinutes`, aktuelle Phase), nicht die ganze Zeitschätzung
+	const soll = (r) => sollMinutes(r, { phaseKey: phaseAt(cachedPhaseLog(), new Date()), exercises: catalog?.exercises || [] });
+	const ctx = $derived({ plan, list, minutes, soll });
+	const paused = $derived(pausedDays(prog));
+	const entries = $derived(catalog ? knownEntries(data, catalog) : []);
+	const activities = $derived(buildActivities(data, readActivityQueue(), recentActivityUploads(readUploadedActivities(), data?.at)));
+	const missedAll = $derived(open ? missedKraft({ entries, plan, list, now, since, activities, goal: goal ? breakGoal(goal, prog) : null, paused }) : []);
+	// Ohne Netz nur mit einem Stand, der jünger ist als der letzte fragliche Tag (sonst fehlt vielleicht eine Einheit)
+	const missed = $derived(missedAll.length && data?.offline && !(data.at && data.at.slice(0, 10) > missedAll.at(-1)) ? [] : missedAll);
+	const weekOpen = $derived(open ? weekSlots({ entries, plan, list, now, since, activities, paused }).some((d) => d.key >= today && d.slots.some((s) => !s.done && !s.paused)) : false);
+	const trained = $derived(open ? trainedDays({ entries, plan, list, now, since, activities }) : []);
+	const sug = $derived(open ? pauseSuggestions({ prog, now, plan, list, minutes, missed, weekOpen, trained }) : { items: [], span: null });
+	const bounds = $derived(breakBounds(now));
+	const chosen = $derived(view === 'range' ? null : sug.items[pick] || null);
+	const rangeCount = $derived(from && to ? slotsIn({ ...ctx, from, to }) : null);
+	const rangeTrained = $derived(!!(from && to && hasTrained(trained, from, to)));
+	const rangeOk = $derived(!!(from && to && !rangeTrained && breakAllowed(prog, from, to, now)));
+
+	function mark(k) {
+		const n = slotsIn({ ...ctx, from: k, to: k }).total;
+		return { planned: n, holiday: holidayOn(k), paused: paused(k), trained: trained.includes(k) };
+	}
+	// Erster Tipp = Beginn, zweiter = Ende; ein früherer Tag oder ein Zeitraum über 8 Wochen beginnt neu
+	const span = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000) + 1;
+	function pickDay(k) {
+		if (from && from === to && k > from && span(from, k) <= BREAK_MAX_DAYS) to = k;
+		else {
+			from = k;
+			to = k;
+		}
+	}
 
 	function save(fn, text) {
 		const at = new Date();
 		const change = changePauses((p) => fn(p, at));
 		if (!change) return;
 		onclose?.();
-		ondone?.(text(pauseState(progress.get(), at)), () => revertPauses(change));
+		ondone?.(text, () => revertPauses(change));
 	}
-	// Text vorher festhalten: nach dem Speichern bietet das Sheet „Letzte Woche“ nicht mehr an (`picked` wird null)
-	const lastText = (to) => () => `Letzte Woche pausiert, bis ${weekdayDay(to)}`;
-	const go = () =>
-		picked && (picked.weeks === 'last'
-			? save((p, at) => pauseLastWeek(p, missed, at), lastText(picked.to))
-			: st.mode === 'free'
-			? save((p, at) => startPause(p, picked.weeks, at), (s) => `Pause bis ${weekdayDay(s.current.to)}`)
-			: save((p, at) => extendPause(p, picked.weeks, at), (s) => `Pause verlängert bis ${weekdayDay(s.current.to)}`));
-	const end = () => save((p, at) => endPause(p, at), (s) => `Pause endet am ${weekdayDay(s.current.to)}`);
+	const off = (f, t) => offFor(ctx, f, t);
+	function go() {
+		if (view === 'range') {
+			if (!rangeOk) return;
+			const [f, t] = [from, to];
+			return save((p, at) => addBreak(p, { from: f, to: t, off: off(f, t) }, at), f < today ? `Pausiert: ${spanText(f, t)}` : `Pause ${spanText(f, t)}`);
+		}
+		const it = chosen;
+		if (!it) return;
+		const span = sug.span;
+		if (it.kind === 'extend') return save((p, at) => changeBreakEnd(p, span, it.to, off(span.from, it.to), at), `Pause verlängert bis ${weekdayDay(it.to)}`);
+		if (it.kind === 'end') return save((p, at) => endBreak(p, span, at, off), 'Pause beendet, ab heute gilt dein Plan');
+		if (it.kind === 'drop') return save((p) => dropBreak(p, span), 'Geplante Pause gelöscht');
+		save((p, at) => addBreak(p, { from: it.from, to: it.to, off: off(it.from, it.to) }, at), it.from < today ? `Pausiert: ${spanText(it.from, it.to)}` : `Pause ${spanText(it.from, it.to)}`);
+	}
+	const goLabel = $derived.by(() => {
+		if (view === 'range') return from && to ? (from < today ? `${spanShort(from, to)} pausieren` : `Pause ${spanShort(from, to)}`) : 'Zeitraum wählen';
+		const it = chosen;
+		if (!it) return 'Pause einlegen';
+		if (it.kind === 'extend') return `Bis ${weekdayDay(it.to)} verlängern`;
+		if (it.kind === 'end') return 'Pause heute beenden';
+		if (it.kind === 'drop') return 'Geplante Pause löschen';
+		return it.from < today ? `${spanShort(it.from, it.to)} pausieren` : `Pause ${spanShort(it.from, it.to)}`;
+	});
+	const hint = (it) => (it.note ? (it.kind === 'end' || it.kind === 'drop' ? it.note || spanText(it.from, it.to) : `${spanText(it.from, it.to)} · ${it.note}`) : `${spanText(it.from, it.to)} · ${slotsText(it.count)}`);
+	const status = $derived(sug.span ? (sug.span.from <= today ? `Pause bis ${weekdayDay(sug.span.to)}.` : `Pause geplant: ${spanText(sug.span.from, sug.span.to)}.`) : '');
 </script>
 
-<BottomSheet {open} {onclose} title="Pause einlegen">
-	<div class="psheet" data-testid="pause-sheet">
-		{#if st.mode === 'wait'}
-			<p class="plead">Nächste Pause ab {weekdayDay(st.next)}. Nach einer Pause kommt erst eine Woche ohne.</p>
-		{:else}
-			{#if st.mode === 'paused'}<p class="plead">Pause bis {weekdayDay(st.current.to)}.{#if opts.length}{' '}Verlängern?{/if}</p>{/if}
-			{#if opts.length}
-				<p class="tl-group-label" id="pause-until">Bis wann?</p>
-				<div class="pchips" role="radiogroup" aria-labelledby="pause-until" use:radioGroup>
-					{#if last}
-						<button type="button" role="radio" class="pchip" aria-checked={weeks === 'last'} onclick={() => (weeks = 'last')} data-testid="pause-last">
-							<b>Letzte Woche</b>{' '}<small>bis {weekdayDay(last.to)}</small>
-						</button>
-					{/if}
-					{#each opts as o (o.weeks)}
-						<button type="button" role="radio" class="pchip" aria-checked={weeks === o.weeks} aria-label="{o.weeks === 1 ? 'Diese Woche' : `${o.weeks} Wochen`}, bis {weekdayDay(o.to)}" onclick={() => (weeks = o.weeks)}>
-							<b>{o.weeks === 1 ? 'Diese Woche' : `${o.weeks} Wochen`}</b><small>bis {weekdayDay(o.to)}</small>
-						</button>
+<BottomSheet {open} {onclose} title={view === 'range' ? 'Eigener Zeitraum' : 'Pause einlegen'} onback={view === 'range' && !preset ? () => (view = 'main') : undefined}>
+	<div class="psheet" data-testid="pause-sheet" data-view={view}>
+		{#if view === 'main'}
+			<p class="plead">Urlaub, krank oder viel los: Pausierte Termine erinnern nicht und zählen nicht zum Soll. Deine Serie bleibt.</p>
+			{#if status}<p class="pstatus" data-testid="pause-status">{status}</p>{/if}
+			{#if sug.items.length}
+				<p class="tl-group-label" id="pause-sug">{sug.span ? 'Deine Pause' : 'Vorschläge'}</p>
+				<div class="plist" role="radiogroup" aria-labelledby="pause-sug" use:radioGroup>
+					{#each sug.items as it, i (it.id)}
+						<ChoiceCard checked={pick === i} title={it.title} hint={hint(it)} onclick={() => (pick = i)} data-testid="pause-{it.id}">
+							{#if i === 0 && !sug.span}<span class="pbadge">Vorschlag</span>{/if}
+						</ChoiceCard>
 					{/each}
 				</div>
+			{:else if !sug.span}
+				<p class="pnote">Gerade keine Termine, die eine Pause bräuchten.</p>
 			{/if}
-			<p class="tl-group-label">In der Pause</p>
-			<ul class="plist">
-				<li>Keine Erinnerungen</li>
-				<li>Serie bleibt stehen</li>
-			</ul>
-			{#if weeks === 'last'}<p class="pnote">Die verpasste Woche bricht deine Serie dann nicht. Danach kommt erst eine Woche ohne Pause.</p>{/if}
-			{#if st.mode === 'paused' && st.canEnd}
-				<button type="button" class="secondary" onclick={end}>Pause beenden</button>
+			{#if !sug.span}
+				<button type="button" class="prow" onclick={() => (view = 'range')} data-testid="pause-custom">
+					<span><b>Eigener Zeitraum</b><small>Von und bis im Kalender wählen</small></span>
+					<ChevronRight aria-hidden="true" />
+				</button>
+				{#if sug.lage === 'ausgefallen'}<p class="pnote">Dieser Vorschlag kommt nur, wenn in den letzten 14 Tagen ein Krafttermin ohne Einheit blieb.</p>{/if}
 			{/if}
-			{#if opts.length}
-				<div class="pbar">
-					{#if !picked}<p class="pnote">Wähle, wie lange.</p>{/if}
-					<button type="button" class="primary" disabled={!picked} onclick={go}>{picked?.weeks === 'last' ? 'Letzte Woche pausieren' : picked ? `Pause bis ${weekdayDay(picked.to)}` : 'Pause einlegen'}</button>
-				</div>
-			{/if}
+		{:else}
+			<div class="pfields" aria-live="polite">
+				<span class="pf" data-on={!to || from === to ? '' : undefined}><small>Von</small><b>{from ? weekdayDay(from) : 'Tippen'}</b></span>
+				<span class="pf" data-on={from && to && from !== to ? '' : undefined}><small>Bis</small><b>{to ? weekdayDay(to) : '–'}</b></span>
+			</div>
+			<RangeCalendar {from} {to} min={bounds.min} max={bounds.max} {today} {mark} onpick={pickDay} />
+			<p class="pnote">Punkte: geplante Termine · roter Punkt: Feiertag. Rückwirkend bis 14 Tage, ohne Tage mit Einheit, höchstens 8 Wochen.</p>
+			{#if rangeTrained}<p class="pnote warn">Im Zeitraum liegt ein Tag mit Einheit, der lässt sich nicht pausieren.</p>{:else if from && to && !rangeOk}<p class="pnote warn">Der Zeitraum überschneidet sich mit einer Pause.</p>{/if}
 		{/if}
+		<div class="pbar">
+			{#if view === 'range' && rangeCount}<p class="pnote">{rangeCount.total ? `${slotsText(rangeCount).replace(':', ' pausiert:')}` : 'Keine Termine in diesem Zeitraum'}</p>{/if}
+			<button type="button" class="primary" disabled={view === 'range' ? !rangeOk : !chosen} onclick={go} data-testid="pause-go">{goLabel}</button>
+		</div>
 	</div>
 </BottomSheet>
 
 <style>
 	.psheet { display: grid; gap: 12px; }
 	.plead { margin: 0; font-size: var(--fs-base); line-height: 1.4; }
-	.pchips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-	.pchip { min-height: 56px; display: grid; justify-items: start; align-content: center; gap: 2px; padding: 6px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); text-align: left; }
-	.pchip b { font-size: var(--fs-lg); font-weight: 600; }
-	.pchip small { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.pchip[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-	.pchip[aria-checked='true'] small { color: var(--primary-ink); }
-	.plist { margin: 0; padding-left: 20px; font-size: var(--fs-md); color: var(--muted-foreground); line-height: 1.6; }
+	.pstatus { margin: 0; font-size: var(--fs-base); font-weight: 600; }
+	.plist { display: grid; gap: 8px; }
+	.pbadge { display: inline-block; margin-top: 4px; padding: 1px 6px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .02em; }
+	.prow { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); color: var(--foreground); text-align: left; font: inherit; }
+	.prow span { display: grid; gap: 2px; }
+	.prow b { font-size: var(--fs-lg); font-weight: 600; }
+	.prow small { font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.prow :global(svg) { width: 20px; height: 20px; color: var(--muted-foreground); }
+	.pfields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	.pf { display: grid; gap: 2px; padding: 8px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); }
+	.pf small { font-size: var(--fs-xs); color: var(--muted-foreground); }
+	.pf b { font-size: var(--fs-lg); font-weight: 600; }
+	.pf[data-on] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); display: grid; gap: 8px; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
 	.pbar .primary { width: 100%; }
 	.pnote { margin: 0; font-size: var(--fs-md); color: var(--muted-foreground); }
+	.pnote.warn { color: var(--destructive-ink); }
 </style>

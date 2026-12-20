@@ -135,13 +135,6 @@ test('Schulter-Vorbereitung: Haken, Hinweis, Menüs, Warnung beim Weglassen', as
 	const chk = page.locator('section.step button.chk').first();
 	await chk.click();
 	await snap(page, ti, 'vorbereitung-haken', 'Schulter-Vorbereitung – erster Haken gesetzt', 'Zustand', PAGE, 'Schulter-Vorbereitung › Haken');
-	const hold = page.locator('section.step button.ring').first();
-	if (await hold.count()) {
-		await hold.click();
-		await page.clock.runFor(3000);
-		await snap(page, ti, 'vorbereitung-halten', 'Halten-Timer einer Dehnung', 'Zustand', 'src/lib/HoldTimer.svelte', 'Schulter-Vorbereitung › s halten starten');
-		await hold.click().catch(() => {});
-	}
 	const itemMore = page.locator('section.step').getByRole('button', { name: /: Mehr$/ }).last();
 	await itemMore.click();
 	const m = page.getByRole('dialog').last();
@@ -152,6 +145,29 @@ test('Schulter-Vorbereitung: Haken, Hinweis, Menüs, Warnung beim Weglassen', as
 	await m.getByRole('button', { name: / heute weglassen$/ }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await snap(page, ti, 'vorbereitung-uebung-weggelassen', 'Übung der Vorbereitung weggelassen (Doch machen)', 'Zustand', PAGE, 'Mehr › Heute weglassen › … heute weglassen', true);
+});
+
+// ── Dehnen (Block `stretch` mit Halte-Timer) ─────────────────────────────────────────────────────────────────
+// Die Vorlagen haben keinen Dehn-Block; Items mit `hold` wie in tests/e2e/dehnen.spec.js
+function withStretch() {
+	const preset = presetRoutines();
+	preset.templates.find((t) => t.id === 'own_gk').blocks.push({ id: 'dehn', type: 'stretch', name: 'Dehnen', optional: true, items: [
+		{ id: 'dehn-hb-0', exercise: 'dh_hb', sets: 1, hold: 30, side: true },
+		{ id: 'dehn-bb-1', exercise: 'dh_bb', sets: 1, hold: 30, side: false }
+	] });
+	return preset;
+}
+
+test('Dehnen: Halte-Timer bereit und laufend', async ({ page }, ti) => {
+	await startKraft(page, { preset: withStretch() });
+	await goToStep(page, 'Dehnen');
+	const ring = page.locator('section.step .hold button.ring').first();
+	await ring.waitFor();
+	await snap(page, ti, 'dehnen-halten-bereit', 'Dehnen – Halte-Timer „30 s“ je Seite', 'Seite', 'src/lib/HoldTimer.svelte', 'Liste (Übersicht) › Dehnen');
+	await ring.click();
+	await page.locator('section.step .hold button.ring.running').waitFor();
+	await page.clock.runFor(16000);
+	await snap(page, ti, 'dehnen-halten', 'Dehnen – Halte-Timer läuft (Seite 1)', 'Zustand', 'src/lib/HoldTimer.svelte', 'Dehnen › 30 s: Seite 1 halten starten');
 });
 
 test('Ausdauer-Einheit: Menü ⋯ des Blocks, Block weggelassen', async ({ page }, ti) => {
@@ -323,6 +339,13 @@ test('Menü ⋯ Übung: Aufwärm-/Drop-Satz, Aufwärmsätze, Drop-Satz', async (
 		await warm.click();
 		await page.waitForFunction(() => !document.body.style.overflow);
 		await snap(page, ti, 'aufwaermsaetze', 'Aufwärmsätze auf der Karte', 'Zustand', 'src/lib/WarmupRow.svelte', 'Aufwärm-/Drop-Satz › Aufwärmsätze', true);
+		const w1 = page.locator('button.wset').first();
+		await w1.click();
+		await expect(w1).toHaveAttribute('aria-pressed', 'true');
+		await w1.click();
+		await expect(page.getByRole('dialog', { name: /^Aufwärmsatz 1 ändern/ })).toBeVisible();
+		await snap(page, ti, 'aufwaermsatz-aendern', 'Aufwärmsatz 1 ändern', 'Sheet', PAGE, 'Aufwärmsatz erfassen › erfassten Aufwärmsatz antippen');
+		await closeSheet(page);
 	} else await closeSheet(page);
 	await logSet(page, 'Beinpresse', 60);
 	const m2 = await openMore(page, 'Beinpresse');
@@ -397,6 +420,18 @@ test('Übung tauschen, Rest mit …?, heute weglassen, nicht mehr in meinen Rout
 	}
 });
 
+test('Hinweis nach 2× gleichem Tausch an der Übung', async ({ page }, ti) => {
+	const p = presetRoutines();
+	const trace = { v: 1, swaps: [{ item: 'kraft-hy-6', from: 'hy', to: 'eg_superman' }] };
+	await startKraft(page, { preset: { ...p, ...presetSessions([
+		{ started: '2026-12-07 16:00:00.000Z', kind: 'kraft', title: ROUTINE, template: 'own_gk', plan_trace: trace, sets: [{ key: 'eg_superman', reps: 12 }] },
+		{ started: '2026-12-10 16:00:00.000Z', kind: 'kraft', title: ROUTINE, template: 'own_gk', plan_trace: trace, sets: [{ key: 'eg_superman', reps: 12 }] }
+	]) } });
+	await goToStep(page, 'Hyperextension');
+	await page.locator('[data-swaphint]').waitFor({ timeout: 5000 });
+	await snap(page, ti, 'tausch-hinweis', 'Hinweis „Die letzten 2 Male: … statt …“ mit Heute tauschen und Immer tauschen', 'Zustand', PAGE, 'Zweimal gleich getauscht › Übung', true);
+});
+
 test('Übung hinzufügen, Übersicht, Heute anders mit In die Routine übernehmen', async ({ page }, ti) => {
 	await startKraft(page, { preset: withHistory() });
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
@@ -430,10 +465,9 @@ test('Übung hinzufügen, Übersicht, Heute anders mit In die Routine übernehme
 	await goToStep(page, 'Beinpresse');
 	await logSet(page, 'Beinpresse', 60);
 	await endTraining(page);
-	await openNoteMore(page);
 	await page.locator('[data-testid="heute-anders"]').scrollIntoViewIfNeeded().catch(() => {});
 	await page.waitForTimeout(300);
-	await snap(page, ti, 'abschluss-heute-anders', 'Abschluss mit „Notiz und mehr“ offen (Heute anders: …)', 'Zustand', PAGE, 'Übung hinzufügen › Einheit beenden › Notiz und mehr', true);
+	await snap(page, ti, 'abschluss-heute-anders', 'Abschluss mit Karte „Heute anders“', 'Zustand', PAGE, 'Übung hinzufügen › Einheit beenden', true);
 	const take = page.getByRole('button', { name: 'In die Routine übernehmen' });
 	{
 		await take.click();
@@ -942,4 +976,57 @@ test('Übergangs-Pause „Geschafft: … / Gleich: …“, Panel „Geschafft“
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await page.locator('.saveerr').waitFor();
 	await snap(page, ti, 'speichern-voll', 'Speichern scheitert (voller Speicher)', 'Hinweis', 'src/routes/einheit/+page.svelte:2833', 'Einheit speichern bei vollem Speicher');
+});
+
+// ── Pulsgurt (iPhone-App): Stub des nativen Moduls wie tests/e2e/hr.spec.js ────────────────────────────────────
+// Gekoppelter Gurt in `tl-hr-device`, sendet alle 0,5 s „120“; die Einheit zeigt die Pille im Kopf, ein Tipp öffnet das Sheet.
+async function fakeBelt(page) {
+	await page.addInitScript(() => {
+		window.Capacitor = { isNativePlatform: () => true };
+		window.__tlHaptic = async () => {};
+		localStorage.setItem('tl-hr-device', JSON.stringify({ id: 'H10-1', name: 'Polar H10 ABCD1234' }));
+		const listeners = { hr: [], status: [] };
+		let startT = null;
+		let iv = null;
+		let cur = 'disconnected';
+		const gen = () => {
+			const t = [], bpm = [];
+			for (let x = startT; startT && x <= Date.now(); x += 1000) { t.push(x); bpm.push(120); }
+			return { t, bpm };
+		};
+		const emit = (st) => {
+			cur = st;
+			listeners.status.forEach((f) => f({ state: st, name: 'Polar H10' }));
+			if (st === 'connected' && !iv) iv = setInterval(() => listeners.hr.forEach((f) => f({ bpm: 120, t: Date.now() })), 500);
+			if (st !== 'connected') { clearInterval(iv); iv = null; }
+		};
+		window.__tlSystem = { openSettings: async () => {} };
+		window.__tlHeartRate = {
+			scan: async () => ({ devices: [{ id: 'H10-1', name: 'Polar H10 ABCD1234' }] }),
+			connect: async () => emit('connected'),
+			disconnect: async () => { clearInterval(iv); iv = null; },
+			addListener: async (ev, f) => { listeners[ev].push(f); return { remove: () => { listeners[ev] = listeners[ev].filter((x) => x !== f); } }; },
+			startRecording: async ({ resume }) => { if (!(resume && startT)) startT = Date.now(); },
+			getSamples: async () => gen(),
+			stopRecording: async () => { const r = gen(); startT = null; return r; },
+			status: async () => ({ state: cur, recording: !!startT, count: 0 })
+		};
+	});
+}
+
+test('Pulsgurt: Puls vom Gurt im Kopf und Sheet „Pulsgurt“', async ({ page }, ti) => {
+	await fakeBelt(page);
+	await page.clock.install({ time: new Date(MONDAY) });
+	const db = await mockApi(page);
+	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 }; // Zone für die Farbe der Pille
+	await login(page);
+	await startRoutine(page);
+	await page.locator('section.step').waitFor();
+	const pill = page.locator('.bar .hrv');
+	await expect(pill).toHaveText('120');
+	await snap(page, ti, 'puls-vom-gurt', 'Puls vom Gurt (Pille im Kopf)', 'Hinweis', 'src/routes/einheit/+page.svelte:2318', 'iPhone-App mit gekoppeltem Pulsgurt › Einheit starten');
+	await pill.click();
+	const sheet = dialog(page, 'Pulsgurt');
+	await expect(sheet).toContainText('Polar H10 ABCD1234');
+	await snap(page, ti, 'sheet-pulsgurt', 'Pulsgurt (Status, Puls und Zone)', 'Sheet', 'src/lib/BeltStatus.svelte (einheit:3037)', 'Einheit mit Pulsgurt › Puls-Pille im Kopf');
 });

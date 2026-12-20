@@ -201,7 +201,9 @@ test('Abschluss (N19): Kennzahlenzeile, Anstrengung vor Schulter, Teile und Noti
 	assert.match(fin, /\.\.\.\(p\.device \|\| !\(partMinutes\(id\) > 0\) \? \[\] : \[\{ text: 'Gerät wählen', tone: 'info' \}\]\)/); // nicht gemacht: keine Aufforderung (UX-Prüfung E21)
 	// Überzeit: Rückfrage „20 statt 15 min?“ als Markierung, bis sie beantwortet ist
 	assert.match(fin, /oq && !s\.fin\.overOk\?\.\[id\] \? \[\{ text: `\$\{oq\.ran\} statt \$\{oq\.plan\}\\u00a0min\?`, tone: 'info' \}\]/);
-	assert.match(fin, /variant="teaser" title=\{takeEdits\.length \|\| \(freeBlocks && !freeSaved\) \? 'Notiz und mehr' : 'Notiz'\}/);
+	assert.match(fin, /variant="teaser" title=\{freeBlocks && !freeSaved \? 'Notiz und mehr' : 'Notiz'\}/);
+	// „Heute anders“ offen als Karte vor dem Akkordeon (Lukas 20. 12. 2026, Skizze A), nie im Akkordeon
+	assert.ok(fin.indexOf('<TakeCard testid="heute-anders"') > 0 && fin.indexOf('<TakeCard') < fin.indexOf('<Disclosure class="notepart"'));
 	assert.match(fin, /<button class="secondary" onclick=\{resumeTraining\} aria-label="Zurück zur Einheit">Zurück<\/button>/);
 	assert.match(fin, /<button class="primary save"/);
 	assert.equal(fin.match(/class="primary/g).length, 1, 'genau eine Hauptaktion');

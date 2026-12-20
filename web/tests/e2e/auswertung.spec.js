@@ -267,7 +267,7 @@ test('Meiste Wdh je Gewicht: Tabelle mit Pokal und „übertroffen“, Rest aufk
 	await expect(sec.locator('table.reps .cup')).toHaveCount(1); // dazu die Legende „Pokal: aktueller Bestwert“ (L-T27)
 	await expect(sec.locator('.legend')).toContainText('Pokal: aktueller Bestwert');
 	await expect(sec).not.toContainText('80 kg');
-	await expect(rows.nth(0).locator('td').nth(2)).toHaveText(/^\d{2}\.\d{2}\.\d{4}$/);
+	await expect(rows.nth(0).locator('td').nth(2)).toHaveText(/^[1-9]\d?\.[1-9]\d?\.\d{4}$/);
 	await sec.getByText('Alle Gewichte (2 weitere)').click();
 	await expect(sec.locator('table.reps').nth(1).locator('tbody tr')).toHaveCount(2);
 	await expect(sec.locator('table.reps').nth(1)).toContainText('20 kg');

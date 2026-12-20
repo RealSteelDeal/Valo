@@ -41,8 +41,8 @@ const PAGES = [
 	// Fortschrittsfotos (P4-6): bis P4-7 nur Bestandskonten ohne Verschlüsselung; leer genau „Erstes Foto“. Bereit erst mit
 	// dem Serverstand (R7: Leerzustand mit Titel), sonst träfe „Fotos“ Seitentitel und Leerzustand zugleich je nach Zeitpunkt
 	{ url: '/koerper/fotos', exact: true, only: 'aktiv', ready: 'Noch keine Fotos' },
-	// E9 (Verschlanken V18 b): /plan ohne gefüllte Fläche – „Neue Routine“, „Sortieren“ und „+ Tag“ sind Nebenaktionen
-	{ url: '/plan', none: true, ready: 'Woche' },
+	// E9 (Verschlanken V18 b): /plan ohne gefüllte Fläche – „Neue Routine“ und „+ Tag“ sind Nebenaktionen
+	{ url: '/plan', none: true, ready: 'Diese Woche' },
 	// R7: Fehlerseite (404) mit genau einer Hauptaktion „Zur Startseite“
 	{ url: '/gibt-es-nicht', ready: 'Seite nicht gefunden', exact: true, name: 'Fehlerseite 404' },
 	{ url: '/einheiten/bearbeiten?neu', ready: 'Was hast du gemacht?', exact: true, name: 'Nachtragen Schritt 1' },
@@ -75,7 +75,7 @@ for (const [state, preset] of Object.entries(STATES)) {
 			if (p.only && p.only !== state) continue;
 			await page.goto(p.url);
 			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-			if (p.ready) await expect(page.getByRole('heading', { name: p.ready })).toBeVisible();
+			if (p.ready) await expect(page.getByRole('heading', { name: p.ready }).first()).toBeVisible();
 			if (p.next) {
 				// Krafttag mit 7 Übungen: im neuen Konto ohne Vorwerte 28 leere kg-/Wdh-Felder
 				await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });

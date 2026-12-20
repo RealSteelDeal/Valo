@@ -23,6 +23,7 @@
 	import '$lib/loadsteps';
 	import '$lib/remindLead';
 	import '$lib/weighRemind';
+	import '$lib/planRemind';
 	import '$lib/coach';
 	import '$lib/tips';
 	import '$lib/progressField';
@@ -80,7 +81,7 @@
 	// Onboarding: A vor jeder Eingabe; dessen Schritt „Deine Daten“ bleibt nur für einen ohne Netz unbekannten Stand).
 	// Öffentliche Seiten bleiben frei, Seiten mit offenen Eingaben bis zur nächsten Navigation.
 	const GATE_FREE = ['/einwilligung', '/registrieren', '/datenschutz', '/ueber', '/ueber/lizenzen', '/einstellungen/bildnachweise'];
-	const GATE_LATER = ['/einheit', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/plan/routine', '/plan/aktualisieren', '/einstellungen/training', '/einstellungen/sicherheit'];
+	const GATE_LATER = ['/einheit', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/plan/routine', '/plan/aktualisieren', '/plan/woche', '/einstellungen/training', '/einstellungen/sicherheit'];
 	function checkGate(st = readConsent()) {
 		if (!pb.authStore.isValid) return;
 		const path = location.pathname.replace(/\/$/, '') || '/';

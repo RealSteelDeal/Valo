@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { WEEK_ORDER, dayShort, dayEntries, setDay, routineDays, withoutRoutine, planSummary, abPlan } from '../../src/lib/schedule.js';
+import { WEEK_ORDER, dayShort, dayEntries, setDay, routineDays, routineWeekdays, withoutRoutine, planSummary, abPlan } from '../../src/lib/schedule.js';
 import { planEntry } from '../../src/lib/notify.js';
 import { linkPlan, adoptStandardPlan } from '../../src/lib/onboard.js';
 import { savePlan, removeRoutine, changePlan, saveRoutineChanges, applyPlanUpdate } from '../../src/lib/planActions.js';
@@ -68,6 +68,11 @@ test('Tage einer Routine, Routine entfernen, Kurzfassung für die Einstellungen'
 	const plan = [planEntry(1, '16:00', kraftA, false), planEntry(3, '08:00', ausdauer, true), planEntry(5, '16:00', kraftA, false), { day: 6, time: '10:00', kind: 'kraft' }];
 	assert.equal(routineDays(plan, kraftA, list), 'Mo, Fr, Sa', 'Altdaten ohne routine gehören zur ersten Kraft-Routine');
 	assert.equal(routineDays(plan, kraftB, list), '');
+	// Wochentage als Zahlen in Wochenreihenfolge (Tagesspalte der Routinenliste); So kommt zuletzt
+	assert.deepEqual(routineWeekdays(plan, kraftA, list), [1, 5, 6]);
+	assert.deepEqual(routineWeekdays([...plan, planEntry(0, '09:00', ausdauer, true)], ausdauer, list), [3, 0]);
+	assert.deepEqual(routineWeekdays(plan, kraftB, list), []);
+	assert.deepEqual(routineWeekdays(plan, null, list), []);
 	assert.deepEqual(withoutRoutine(plan, 'rm', list).map((e) => e.day), [1, 5, 6]);
 	assert.equal(planSummary(plan, list), 'Mo Kraft A · Mi Ausdauer · Fr Kraft A · Sa Kraft A');
 	assert.equal(planSummary([], list), '');
@@ -228,7 +233,9 @@ test('saveRoutineChanges: nur ohne Konflikt, speichert mit format 2 und Item-IDs
 	localStorage.clear();
 	server.blocks[0].items[0].sets = 4;
 	const stale = await saveRoutineChanges(fresh, [change], { templates: tpls, exercises: seed.exercises });
-	assert.deepEqual(stale, { ok: false, reason: 'stale', stale: ['S17:rr:a'], rejected: [] });
+	const { current: cur1, ...staleRest } = stale;
+	assert.ok(cur1?.id, 'Serverstand im Ergebnis (Hinweis nach 2× Tausch: schon übernommen?)');
+	assert.deepEqual(staleRest, { ok: false, reason: 'stale', stale: ['S17:rr:a'], rejected: [] });
 });
 
 test('saveRoutineChanges: abgewiesene Änderungen (Alt-ID würde wandern) stehen im Ergebnis', async () => {
@@ -246,7 +253,8 @@ test('saveRoutineChanges: abgewiesene Änderungen (Alt-ID würde wandern) stehen
 	const remove = { key: 'S12:rw:warm', routineId: 'rw', edits: [{ type: 'removeBlock', blockId: 'warm', blockType: 'cardio' }] };
 	const sets = { key: 'S7:rw:a', routineId: 'rw', edits: [{ type: 'sets', blockId: 'kraft', itemId: 'a', from: 3, to: 2 }] };
 	const only = await saveRoutineChanges(routine, [remove], { templates: [], exercises: seed.exercises });
-	assert.deepEqual(only, { ok: false, reason: 'rejected', stale: [], rejected: ['S12:rw:warm'] });
+	const { current: _cur2, ...onlyRest } = only;
+	assert.deepEqual(onlyRest, { ok: false, reason: 'rejected', stale: [], rejected: ['S12:rw:warm'] });
 	assert.equal(calls.filter((c) => c.name === 'templates').length, 0);
 	const mixed = await saveRoutineChanges(routine, [remove, sets], { templates: [], exercises: seed.exercises });
 	assert.equal(mixed.ok, true);

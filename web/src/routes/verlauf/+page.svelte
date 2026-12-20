@@ -3,7 +3,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { goto, replaceState, afterNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { loadCatalog, cachedCatalog, routines } from '$lib/data';
+	import { loadCatalog, cachedCatalog, routines, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { coach } from '$lib/coach';
@@ -17,7 +17,9 @@
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
 	import { recentRecords } from '$lib/records';
-	import { progress, pausedOf, pauseState, changePauses, revertPauses, startPause, extendPause, endPause, weekdayDay } from '$lib/progressField';
+	import { progress, pausedOf, pauseNow, breakGoal, weekdayDay } from '$lib/progressField';
+	import PauseSheet from '$lib/PauseSheet.svelte';
+	import { routineStats } from '$lib/routine';
 	import { showAchievements, startCalm, feierLocked, avoidedKeys } from '$lib/achieve';
 	import YearSheet from '$lib/YearSheet.svelte';
 	import { yearOffer, yearReview, yearCards, markYearSeen, endText } from '$lib/yearReview';
@@ -99,21 +101,21 @@
 	const entries = $derived(data ? knownEntries(data, catalog, { outbox, uploaded }) : []);
 	// Sonstige Aktivitäten (P4-2): ihre zählenden Minuten gehen in die Ausdauer (ein Topf seit 7. 12. 2026).
 	const activities = $derived(data ? buildActivities(data, actQueue, recentActivityUploads(actUploaded, data.at)) : []);
-	const weeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), activities }));
+	const weeks = $derived(weekSummary(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), activities }));
 	const now = $derived(weeks[weeks.length - 1]);
 	const paused = $derived(pausedOf(prog));
 	// dieselbe Serie wie Startseite und Tipp: über alle Wochen seit der ersten Einheit, nicht nur die 8 der Tabelle
-	const streak = $derived(streakFor(entries, { goal: goalOf(gLog, catalog.templates), paused }));
-	const pause = $derived(pauseState(prog, new Date()));
+	const streak = $derived(streakFor(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), paused }));
+	const pause = $derived(pauseNow(prog, new Date()));
 	// Meilensteine (Erfolge EF-2): immer neu aus Server + Outbox; Zeile erst ab dem ersten erreichten (Einfach 6)
 	const byKey = $derived(Object.fromEntries(catalog.exercises.map((e) => [e.key, e])));
-	const miles = $derived(data ? milestoneState(entries, { goal: goalOf(gLog, catalog.templates), paused, tracking: (k) => trackingOf(byKey[k]), progress: prog, activities }) : []);
+	const miles = $derived(data ? milestoneState(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), paused, tracking: (k) => trackingOf(byKey[k]), progress: prog, activities }) : []);
 	// Schalter „Erfolge zeigen“ aus (Erfolge K1): keine Zeile „Meilensteine“ und kein „Neu“; Serie und Tabelle bleiben
 	const milesSum = $derived(showAchievements(prog) ? milestoneSummary(miles) : null);
 	// „Dein Jahr“ (Erfolge EF-4, H2): Zeile vom 15. 12. bis 31. 1. ab 10 Einheiten im Jahr, nur bei „Erfolge zeigen“
 	const yearRow = $derived(data ? yearOffer(entries, { now: new Date(), progress: prog, show: showAchievements(prog) }) : null);
 	// Monatsaufgabe (Erfolge EF-5, G2): Zeile bei den Meilensteinen, nur bei „Erfolge zeigen“; Vorschläge nur aus dem Plan
-	const monthCtx = $derived({ entries, goal: goalOf(gLog, catalog.templates), activities, paused, tracking: (k) => trackingOf(byKey[k]), planDays: planDaysOf(notifyV.plan) });
+	const monthCtx = $derived({ entries, goal: breakGoal(goalOf(gLog, catalog.templates), prog), activities, paused, tracking: (k) => trackingOf(byKey[k]), planDays: planDaysOf(notifyV.plan) });
 	const monthRowV = $derived(data && showAchievements(prog) ? monthRow(prog, monthCtx, new Date()) : null);
 	const monthOffers = $derived(monthRowV ? offerTasks(monthRowV.m, monthCtx) : []);
 	function chooseMonth(task) {
@@ -154,7 +156,7 @@
 	});
 	const medalTotal = MILESTONE_IDS.length;
 	// Zeile „Serie“ (A21): nur ab Serie ≥ 1 oder bei laufender Pause – ohne Serie gibt es nichts zu schützen (G)
-	const showStreak = $derived(streak > 0 || pause.mode === 'paused');
+	const showStreak = $derived(streak > 0 || !!pause.current);
 	// Tabelle ab der Woche der ersten Einheit bzw. Aktivität statt Zeilen voller Nullen.
 	const firstAt = $derived(Math.min(...[entries[0], activities[0]].filter(Boolean).map((x) => +new Date(String(x.started).replace(' ', 'T')))));
 	const firstWeek = $derived(Number.isFinite(firstAt) ? weekStart(new Date(firstAt)) : null);
@@ -203,7 +205,7 @@
 		return { n: done.length, avg: done.length ? done.reduce((a, k) => a + (k.zone2 || 0), 0) / done.length : 0 };
 	});
 	// Karte „Deine Zahlen“ (Statistik B, 18. 12. 2026): „Soll erreicht“ über bis zu 12 abgeschlossene Wochen
-	const statWeeks = $derived(weekSummary(entries, { goal: goalOf(gLog, catalog.templates), activities, weeks: 13 }));
+	const statWeeks = $derived(weekSummary(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), activities, weeks: 13 }));
 	// Sätze je Muskelgruppe: große Gruppen mit Soll, die diese Woche schon erreicht sind
 	const volTeaserText = $derived.by(() => {
 		const withSoll = volume.rows.filter((r) => r.soll > 0);
@@ -322,7 +324,7 @@
 	let exTipKey = null;
 	function tipCtx() {
 		const today = new Date();
-		return tipContext({ entries, catalog, coach: coachV, profile: readProfile(), plan: notifyV.plan, list: routines(catalog.templates), now: today, goalLog: gLog, phaseKey: phaseAt(cachedPhaseLog(), today), goal: goalOf(gLog, catalog.templates) });
+		return tipContext({ entries, catalog, coach: coachV, profile: readProfile(), plan: notifyV.plan, list: routines(catalog.templates), now: today, goalLog: gLog, phaseKey: phaseAt(cachedPhaseLog(), today), goal: breakGoal(goalOf(gLog, catalog.templates), prog) });
 	}
 	$effect(() => {
 		if (!data || tipsPicked) return;
@@ -387,7 +389,7 @@
 		try { await synced; } catch { return; }
 		if (!data || data.offline || !data.at) return;
 		const cur = progress.get();
-		const state = milestoneState(knownEntries(data, catalog), { goal: goalOf(goalLog.get(), catalog.templates), paused: pausedOf(cur), tracking: (k) => trackingOf(byKey[k]), progress: cur, activities });
+		const state = milestoneState(knownEntries(data, catalog), { goal: breakGoal(goalOf(goalLog.get(), catalog.templates), cur), paused: pausedOf(cur), tracking: (k) => trackingOf(byKey[k]), progress: cur, activities });
 		const next = syncCelebrated(cur, state, { seen: tipsState.locked?.() ? null : tipsState.get().seen });
 		if (next) progress.set(next);
 	}
@@ -402,7 +404,7 @@
 	// gerechnet beim Öffnen; „Neu“ gilt ab dann als gesehen (am Konto, alle Geräte)
 	function openYear() {
 		if (!yearRow) return;
-		const goal = goalOf(gLog, catalog.templates);
+		const goal = breakGoal(goalOf(gLog, catalog.templates), prog);
 		const review = yearReview(entries, yearRow.year, { goal, progress: prog, tracking: (k) => trackingOf(byKey[k]), activities });
 		yearView = { year: yearRow.year, cards: yearCards(review), calm: startCalm({ entries, week: now, locked: feierLocked() }) };
 		yearOpen = true;
@@ -420,18 +422,12 @@
 		sheetNow = new Date();
 		streakOpen = true;
 	}
-	// Sofort speichern, 5 s Rückgängig als Gegenoperation (`revertPauses`): nur die eigene Änderung, und nur solange
-	// kein anderes Gerät dieselbe Pause inzwischen geändert hat; der Abgleich (mergeProgress) zieht es am Server nach
-	function savePause(fn, text) {
-		const at = new Date();
-		const change = changePauses((p) => fn(p, at));
+	// Eine Pause an einem Ort (20. 12. 2026): das Serien-Sheet schließt, das Pause-Sheet öffnet (keine gestapelten Sheets)
+	let pauseOpen = $state(false);
+	function onpause() {
 		streakOpen = false;
-		if (!change) return;
-		toast.show(text(pauseState(progress.get(), at)), () => revertPauses(change));
+		pauseOpen = true;
 	}
-	const onpause = (n) => savePause((p, at) => startPause(p, n, at), (st) => `Serie pausiert bis ${weekdayDay(st.current.to)}`);
-	const onextend = (n) => savePause((p, at) => extendPause(p, n, at), (st) => `Pause verlängert bis ${weekdayDay(st.current.to)}`);
-	const onend = () => savePause((p, at) => endPause(p, at), (st) => `Pause endet am ${weekdayDay(st.current.to)}`);
 	const fmtDay = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
 
 	// Segment und Übung folgen der Adresse bei jeder Navigation, nicht nur beim ersten Aufbau: Der Tab „Verlauf“ führt
@@ -526,10 +522,10 @@
 					{#if showStreak}
 						<!-- Kopf als Zeile „Serie“ (A21, Ebene 2): einziger Einstieg in „Serie pausieren“ -->
 						<button type="button" class="streakrow top" aria-haspopup="dialog" onclick={openStreak} data-testid="streak-row">
-							<span class="sico" aria-hidden="true">{#if pause.mode === 'paused'}<CirclePause />{:else}<Flame />{/if}</span>
+							<span class="sico" aria-hidden="true">{#if pause.current}<CirclePause />{:else}<Flame />{/if}</span>
 							<span class="sbody">
 								<span class="stitle">Serie · {streak}&nbsp;{streak === 1 ? 'Woche' : 'Wochen'} in Folge</span>
-								<span class="ssub">{#if pause.mode === 'paused'}pausiert bis {weekdayDay(pause.current.to)}{:else if pause.mode === 'wait'}Pausieren wieder ab {weekdayDay(pause.next)}{:else}Pausieren, wenn eine Woche ausfällt{/if}</span>
+								<span class="ssub">{#if pause.current}pausiert bis {weekdayDay(pause.current.to)}{:else if pause.next}Pause ab {weekdayDay(pause.next.from)}{:else}Pausieren, wenn eine Woche ausfällt{/if}</span>
 							</span>
 							<ChevronRight class="schev" aria-hidden="true" />
 						</button>
@@ -880,7 +876,8 @@
 		<YearSheet open={yearOpen} year={yearView.year} cards={yearView.cards} calm={yearView.calm} onclose={() => (yearOpen = false)} />
 		<MilestoneSheet open={milesOpen} list={miles} fresh={milesFresh} records={recs} avoided={recAvoided} names={recNames} units={recUnits} onrecord={(k) => { milesOpen = false; openTrend(k, 'bestwerte'); }} onclose={() => (milesOpen = false)} />
 		<WhySheet item={briskSheet} onclose={() => (briskSheet = null)} onok={() => (briskSheet = null)} />
-		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} {onextend} {onend} onclose={() => (streakOpen = false)} />
+		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} onclose={() => (streakOpen = false)} />
+		<PauseSheet open={pauseOpen} plan={notifyV.plan} list={routines(catalog.templates)} {catalog} goal={goalOf(gLog, catalog.templates)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
 		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">CSV-Export in den Einstellungen</a></p>{/if}
 	{/if}
 </main>

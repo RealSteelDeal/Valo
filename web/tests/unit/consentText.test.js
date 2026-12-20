@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '16.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '20.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -183,7 +183,7 @@ test('Fassung 4 (Erfolge EF-1): Pausen der Serie gehören zu den Trainings, nur 
 	assert.ok(pause, 'Änderung „Serie pausieren“ steht in der Liste');
 	assert.match(pause, /nur Datum, kein Grund/);
 	assert.match(pause, /Trainings/);
-	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen deiner Wochenserie \(nur Datum\)/.test(c.text)));
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine, kein Grund\)/.test(c.text)));
 	// Fassung und Datum gehören zusammen (neue Fassung = neues Datum)
 	assert.ok(POLICY_DATE >= '2026-12-07');
 });
@@ -240,10 +240,10 @@ test('Fassung 5 (Erfolge EF-2): gezeigte Meilensteine (nur Kennung und Datum) ge
 	assert.match(m, /anderen Gerät/);
 	assert.match(m, /Trainings/);
 	assert.doesNotMatch(m, /verschlüsselt/, 'progress bleibt Klartext, kein Versprechen');
-	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen deiner Wochenserie \(nur Datum\)/.test(c.text) && /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/.test(c.text)));
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine, kein Grund\)/.test(c.text) && /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/.test(c.text)));
 	// die Speicherliste „Auf deinem Gerät“ nennt beim Spiegel tl-progress dasselbe wie die Kategorie
 	const mirror = entryFor('tl-progress');
-	assert.match(mirror.purpose, /Pausen deiner Wochenserie \(nur Datum\)/);
+	assert.match(mirror.purpose, /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine, kein Grund\)/);
 	assert.match(mirror.purpose, /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/);
 	assert.ok(POLICY_DATE >= '2026-12-07');
 });
@@ -475,8 +475,6 @@ test('Fassung 16 (15. 12. 2026, Bedienung B4, G30 A): „Wo“ vollständig, Ein
 });
 
 test('Fassung 17 (16. 12. 2026, Bedienung C2, L-E40): Ø Puls bei sonstigen Aktivitäten benannt, nie in Mitteilungen oder Health', () => {
-	assert.equal(POLICY_VERSION, 17);
-	assert.equal(POLICY_DATE, '2026-12-16');
 	const ch = POLICY_CHANGES[17].join(' ');
 	assert.match(ch, /^Neu: Ø Puls bei sonstigen Aktivitäten/);
 	assert.match(ch, /unverschlüsselt am Server/);
@@ -486,9 +484,6 @@ test('Fassung 17 (16. 12. 2026, Bedienung C2, L-E40): Ø Puls bei sonstigen Akti
 	// Kategorie und Speicherort nennen den Puls der Aktivität
 	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Körper und Puls').text, /bei einer sonstigen Aktivität selbst einträgst/);
 	assert.ok(ENCRYPTION.some((t) => t.includes('sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans) mit Puls und Notiz')));
-	// Go hält dieselbe Fassung
-	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
-	assert.match(go, /const PolicyVersion = 17\b/);
 });
 
 test('Fassung 17 auch für C1 und C4 (Zusammenführen 16. 12. 2026): Ende der laufenden Einheit, Erinnerung ans Wiegen, Foto-Löschen', () => {
@@ -522,4 +517,16 @@ test('Seite Verschlüsselung (L-T63): Grenze des Unverschlüsselten vollständig
 	assert.match(vaultPage, /Ausschalten nur über Zurücksetzen, dann sind die Angaben weg\./);
 	assert.match(vaultPage, /Ältere Fassungen der iPhone-App zeigen diese Angaben danach leer\.<\/p>/);
 	assert.match(vaultPage, /<Disclosure summary="Was wird verschlüsselt\?"/);
+});
+
+test('Fassung 18 (20. 12. 2026, Wochenplanung und Pause): Erinnerung „Woche planen“ und Pausen mit Abzügen benannt', () => {
+	assert.equal(POLICY_VERSION, 18);
+	assert.equal(POLICY_DATE, '2026-12-20');
+	const ch = POLICY_CHANGES[18].join(' ');
+	assert.match(ch, /Woche planen/);
+	assert.match(ch, /Pausen sind jetzt tagesgenau/);
+	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Mitteilungen').text, /Woche planen/);
+	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Trainings').text, /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine, kein Grund\)/);
+	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
+	assert.match(go, /const PolicyVersion = 18\b/);
 });

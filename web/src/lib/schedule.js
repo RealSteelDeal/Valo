@@ -34,10 +34,14 @@ export function setDay(plan = [], day, entry) {
 }
 
 /** Wochentage (Montag zuerst), an denen die Routine geplant ist, als Kurzform: „Mo, Fr“. */
-export function routineDays(plan = [], routine, list = []) {
+export function routineDays(plan = [], routine, list = [], name = dayShort) {
 	if (!routine) return '';
-	return WEEK_ORDER.filter((d) => routineFor(dayEntries(plan, d)[0], list)?.id === routine.id).map(dayShort).join(', ');
+	return WEEK_ORDER.filter((d) => routineFor(dayEntries(plan, d)[0], list)?.id === routine.id).map(name).join(', ');
 }
+
+/** Wochentage (0 = So, in Wochenreihenfolge Mo–So), an denen `routine` geplant ist; leer = nicht im Wochenplan. */
+export const routineWeekdays = (plan = [], routine, list = []) =>
+	routine ? WEEK_ORDER.filter((d) => routineFor(dayEntries(plan, d)[0], list)?.id === routine.id) : [];
 
 /** Ohne die Tage, an denen `routineId` geplant ist (Routine gelöscht → Ruhetag). */
 export const withoutRoutine = (plan = [], routineId, list = []) => plan.filter((e) => routineFor(e, list)?.id !== routineId);
@@ -108,6 +112,59 @@ export function onceFor(entry, week) {
 	return Number.isInteger(o.day) && o.day >= 0 && o.day <= 6 ? { day: o.day } : null;
 }
 
+// Vorplanen (Wochen-Ritual, 20. 12. 2026): `ahead` = [{ week, day?, skip?, budget? }] im Plan-Eintrag hält Änderungen
+// für kommende Wochen (höchstens `AHEAD_MAX`, vergangene fallen beim nächsten Schreiben weg). `once` gilt vor `ahead`
+// (ältere Clients schreiben nur `once`). `budget` = Minuten für „Wenig Zeit“ in dieser Woche (startet gekürzt). Ältere
+// Clients und Server reichen das Feld durch; ein ungültiger Eintrag wird ignoriert.
+export const AHEAD_MAX = 8;
+const AHEAD_WEEK = /^\d{4}-\d{2}-\d{2}$/;
+const validBudget = (b) => (Number.isInteger(b) && b >= 15 && b <= 180 ? b : null);
+
+/** Eintrag aus `ahead` für die Woche `week` (Montag) oder null. */
+function aheadItem(entry, week) {
+	const list = Array.isArray(entry?.ahead) ? entry.ahead : [];
+	return list.find((a) => a && typeof a === 'object' && AHEAD_WEEK.test(a.week) && a.week === week) || null;
+}
+
+/** Vorgeplante Änderung des Eintrags für `week`: { skip: true } | { day } | null (ohne Zeitbudget). */
+export function aheadFor(entry, week) {
+	const a = aheadItem(entry, week);
+	if (!a) return null;
+	if (a.skip === true) return { skip: true };
+	return Number.isInteger(a.day) && a.day >= 0 && a.day <= 6 ? { day: a.day } : null;
+}
+
+/** Zeitbudget (Minuten) des Eintrags in der Woche `week` oder null. */
+export const budgetFor = (entry, week) => validBudget(aheadItem(sourceEntry(entry), week)?.budget);
+
+/** Änderung für `week` nach `once` und `ahead`. */
+const changeFor = (entry, week) => onceFor(entry, week) || aheadFor(entry, week);
+
+/**
+ * Plan mit der vorgeplanten Änderung `change` ({ day } | { skip: true } | { budget } | Kombination, null = keine) am
+ * Eintrag `entry` für die Woche `week`. Vergangene Wochen (vor `now`) fallen weg, höchstens `AHEAD_MAX` bleiben.
+ */
+export function withAhead(plan = [], entry, week, change, now = new Date()) {
+	const src = sourceEntry(entry);
+	const cur = mondayKey(now);
+	return plan.map((e) => {
+		if (e !== src) return e;
+		const { ahead, ...rest } = e;
+		let list = (Array.isArray(ahead) ? ahead : []).filter((a) => a && AHEAD_WEEK.test(a?.week) && a.week >= cur && a.week !== week);
+		list = list.sort((a, b) => (a.week < b.week ? -1 : 1));
+		if (change) {
+			const item = { week };
+			if (change.skip === true) item.skip = true;
+			else if (Number.isInteger(change.day) && change.day !== e.day) item.day = change.day;
+			if (validBudget(change.budget)) item.budget = change.budget;
+			// die neue Änderung bleibt immer; über der Grenze fällt die fernste andere Woche weg
+			if (Object.keys(item).length > 1) list = [...list.slice(0, AHEAD_MAX - 1), item].sort((a, b) => (a.week < b.week ? -1 : 1));
+		}
+		list = list.slice(0, AHEAD_MAX);
+		return list.length ? { ...rest, ahead: list } : rest;
+	});
+}
+
 /**
  * Einträge am Kalendertag `date` nach den einmaligen Änderungen seiner Woche, früheste Uhrzeit zuerst: verschobene
  * stehen am neuen Tag (Kopie mit `movedFrom`, der gespeicherte Eintrag über `sourceEntry`), ausgelassene fehlen.
@@ -118,7 +175,7 @@ export function planOn(plan = [], date = new Date()) {
 	const out = [];
 	for (const e of plan) {
 		if (!e) continue;
-		const o = onceFor(e, week);
+		const o = changeFor(e, week);
 		if (o?.skip) continue;
 		const target = o ? o.day : e.day;
 		if (target !== day) continue;

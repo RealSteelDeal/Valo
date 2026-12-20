@@ -173,7 +173,7 @@ test('Ohne Routine nachgetragen: kein „Nochmal starten“; die Plan-Routine st
 	const go = page.locator('#routinen').getByRole('button', { name: `Starten: ${SHOWN}`, exact: true });
 	for (const width of [390, 360]) {
 		await page.setViewportSize({ width, height: 844 });
-		await expect(go).toHaveText('Starten'); // mit Wort statt nur ▷ (L-S13)
+		await expect(go).toHaveText(''); // nur ▷, der Name sagt „Starten: …“ (Lukas 20. 12. 2026, vorher „▷ Starten“)
 		const box = await go.boundingBox();
 		expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
 		const look = await go.evaluate((el) => {
@@ -438,7 +438,8 @@ test('Neues Gerät: Hinweis im Hinweisplatz, „Später“ blendet ihn aus', asy
 	await expect(hints).toHaveAttribute('data-first', 'new_device');
 	await expect(hints.locator('[data-device-setup]')).toContainText('Neues Gerät: Mitteilungen und Ton einrichten');
 	await hints.getByRole('button', { name: 'Später' }).click();
-	await expect(page.getByTestId('start-hints')).toHaveCount(0);
+	// Fr–So kann danach „KW … planen“ stehen (Wochenplanung neu): nur der Gerätehinweis ist weg
+	await expect(page.locator('[data-device-setup]')).toHaveCount(0);
 	await page.reload();
 	await expect(page.locator('[data-device-setup]')).toHaveCount(0);
 });

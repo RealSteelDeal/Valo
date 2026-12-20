@@ -36,7 +36,7 @@ test('validView: ohne Fehler, ohne guten Stand oder bei neuer Zeile unverändert
 test('headText: leere Routine ohne Dauer, sonst Dauer und Sätze', () => {
 	assert.equal(headText('kraft', { minutes: 0, sets: 0, blocks: 0 }), 'Kraft');
 	assert.equal(headText('ausdauer', null), 'Ausdauer');
-	assert.equal(headText('kraft', { minutes: 71, sets: 14, blocks: 4 }), 'Kraft · ca. 71\u00a0min · 14 Sätze');
+	assert.equal(headText('kraft', { minutes: 71, sets: 14, blocks: 4 }), 'Kraft · ca. 70\u00a0min · 14 Sätze');
 	assert.equal(headText('ausdauer', { minutes: 30, sets: 0, blocks: 1 }), 'Ausdauer · ca. 30\u00a0min');
 });
 

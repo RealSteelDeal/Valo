@@ -1,3 +1,4 @@
+import { approxMin } from './format.js';
 // Plan und Routine teilen (L-S22, Paket C3): „Als Bild“ (Karte wie beim Teilen einer Einheit, zuerst) und „Als Text“
 // (zum Einfügen in Nachrichten). Inhalt nur über die Whitelist hier: Wochentage mit Uhrzeit und Routinenname, Soll,
 // je Routine Blöcke mit Übungsnamen und Vorgabe (Sätze × Wdh, Minuten). Nie Gesundheitsangaben: kein Trainingsprofil
@@ -33,7 +34,7 @@ export function routineShare(r, minutes = 0) {
 	return {
 		kind: 'routine',
 		title: String(r?.name || 'Routine'),
-		eyebrow: `${r?.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft'}${minutes > 0 ? ` · ca. ${minutes}${NBSP}min` : ''}`,
+		eyebrow: `${r?.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft'}${minutes > 0 ? ` · ca. ${approxMin(minutes)}${NBSP}min` : ''}`,
 		blocks: (r?.blocks || []).map(blockLine).filter((x) => x.text)
 	};
 }
@@ -52,7 +53,7 @@ export function weekShare({ plan = [], list = [], goal = null, resolve = () => n
 		const res = r ? resolve(r) : null;
 		days.push({
 			day: dayShort(d),
-			time: /^\d{1,2}:\d{2}$/.test(String(e.time || '')) ? e.time : '',
+			time: /^\d{1,2}:\d{2}$/.test(String(e.time || '')) ? String(e.time).padStart(5, '0') : '',
 			name: r?.name || (e.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft'),
 			bonus: isOptional(e),
 			minutes: r ? Number(minutes(r)) || 0 : 0,
@@ -111,7 +112,7 @@ export function planLayout(c, measure, fonts) {
 		for (const d of c.days) {
 			const head = `${d.day}${d.time ? ` ${d.time}` : ''}  ${d.name}`;
 			if (!text(head, fonts.sans, 44, 'fg', { after: 4 })) break;
-			const sub = [d.minutes ? `ca. ${d.minutes}${NBSP}min` : '', d.bonus ? 'Bonus' : ''].filter(Boolean).join(' · ');
+			const sub = [d.minutes ? `ca. ${approxMin(d.minutes)}${NBSP}min` : '', d.bonus ? 'Bonus' : ''].filter(Boolean).join(' · ');
 			if (sub && !text(sub, fonts.sans, 34, 'muted', { weight: 500, after: 24 })) break;
 		}
 		if (c.rest) text(c.rest, fonts.sans, 34, 'muted', { weight: 500 });

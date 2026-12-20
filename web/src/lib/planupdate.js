@@ -9,6 +9,7 @@
 // Herkunft des Weggelassenen offen. Nie geändert: Pausen, die Schulter-Vorbereitung (Checklisten), Einschränkungen.
 // Ziele (U6, E5) über coachGoals.js; „Was fällt schwer?“ und BMI-Automatik (U6, E6) über ease.js nur in der Kandidatenwahl
 // (S1, S2, S3, S18 (c), S25): sortiert um, schließt nichts aus, kein eigenes Signal „BMI“.
+import { breakGoal } from './progressField.js';
 import { routineLabel } from './routineName.js';
 
 // „Routine: Ganzkörper · Kraft · Kraft“ vermeiden: der Block steht nur dabei, wenn der Anzeigename nicht schon auf ihn endet
@@ -36,6 +37,7 @@ import { routineFingerprint } from './plantrace.js';
 import { isOwnRoutine } from './planentry.js';
 import { median, sinceBest, exerciseSessions, shoulderRise, SHOULDER_TAGS, changeResting } from './tips.js';
 import { briskExtra } from './brisk.js';
+import { approxMin } from './format.js';
 
 // ---------- Schwellen (alle G, A2: wie vorgeschlagen) ----------
 export const WINDOW = 4; // letzte 4 Einheiten bzw. Wochen mit Einheit
@@ -203,7 +205,9 @@ function context(input) {
 		const r = routineFor(e, own);
 		if (r) planned.set(r.id, [...(planned.get(r.id) || []), e]);
 	}
-	const goalOfWeek = (start) => goalAt(goalLog, start, { templates: list });
+	// Pausen (20. 12. 2026): pausierte Termine fallen aus dem Soll, ganz pausierte Wochen zählen nicht als verfehlt
+	const baseGoal = (start) => goalAt(goalLog, start, { templates: list });
+	const goalOfWeek = input.progress ? breakGoal(baseGoal, input.progress) : baseGoal;
 	const goalNow = goalFromPlan(plan, own, { phaseKey, exercises });
 	const volume = planVolume(plan, own, exercises, { phaseKey });
 	const data = Object.fromEntries(own.map((r) => [r.id, routineData(r, past)]));
@@ -486,9 +490,11 @@ function s7(c, r) {
 	if (!(med > target + LONG_MIN)) return [];
 	c.long.add(r.id);
 	const excess = (med - target) * 60;
-	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration}\u00a0min`).join(', ')} (Median ${Math.round(med)}\u00a0min)`, `Ziel: ${Math.round(target)}\u00a0min (${[30, 45, 60, 75, 90].includes(c.coach.minutes) ? 'Trainingsprofil' : 'Schätzung der Routine'})`,
+	// Schätzung der Routine in 5er-Schritten wie überall (Lukas 20. 12. 2026), Trainingsprofil-Minuten genau
+	const shownTarget = target === est ? approxMin(est) : Math.round(target);
+	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration}\u00a0min`).join(', ')} (Median ${Math.round(med)}\u00a0min)`, `Ziel: ${shownTarget}\u00a0min (${[30, 45, 60, 75, 90].includes(c.coach.minutes) ? 'Trainingsprofil' : 'Schätzung der Routine'})`,
 		...(c.gw.zone2First ? ['Kraft bzw. Muskelaufbau ist dir laut deinen Zielen wichtiger als Ausdauer: Ausdauer (bis 15\u00a0min) kommt vor den Sätzen dran.'] : [])];
-	const reason = `In ${list.filter((e) => e.duration > target + LONG_MIN).length} von ${list.length} Einheiten über ${Math.round(target + LONG_MIN)}\u00a0min.`;
+	const reason = `In ${list.filter((e) => e.duration > target + LONG_MIN).length} von ${list.length} Einheiten über ${shownTarget + LONG_MIN}\u00a0min.`;
 	const note = 'Einheiten mit Zeitbudget und über der doppelten Schätzung („vergessen zu beenden“) zählen nicht. „Ziel + 10\u00a0min“ und die Reihenfolge sind von der App festgelegt; Pausen und die Vorbereitung bleiben.';
 	const out = [];
 	let saved = 0;
@@ -552,7 +558,7 @@ function s8(c, r) {
 	const to = from + ZONE2_STEP;
 	const afterWeek = c.goalNow.zone2 + ZONE2_STEP * countedDays(c, r);
 	const lose = c.gw.direction === 'lose';
-	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration}\u00a0min`).join(', ')} (Median ${Math.round(med)}\u00a0min)`, `Schätzung der Routine: ${Math.round(est)}\u00a0min`];
+	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration}\u00a0min`).join(', ')} (Median ${Math.round(med)}\u00a0min)`, `Schätzung der Routine: ${approxMin(est)}\u00a0min`];
 	if (c.gw.endurance) lines.push(`Ausdauer-Ziel aus deinen Zielen: ${c.gw.endurance}\u00a0min pro Woche`);
 	if (lose) lines.push('Mehr Ausdauer, Kraft bleibt, um Muskelmasse zu halten.');
 	if (c.gw.endurance && afterWeek < need) {
@@ -562,7 +568,7 @@ function s8(c, r) {
 		lines.push(enduranceGapText(afterWeek, need, { dayMin: aus ? zone2Minutes(aus) : DAY_MIN, freeDay, existing: !!aus }));
 	}
 	return [row('S8', { routine: r, id: b.id, cat: 'plan', label: 'Mehr', title: `${b.name}: ${from} → ${to}\u00a0min`,
-		reason: `Einheiten meist ${Math.round(est - med)}\u00a0min kürzer als geplant; Ausdauer im Plan ${c.goalNow.zone2} von ${need}\u00a0min pro Woche.`,
+		reason: `Einheiten meist ${approxMin(est) - Math.round(med)}\u00a0min kürzer als geplant; Ausdauer im Plan ${c.goalNow.zone2} von ${need}\u00a0min pro Woche.`,
 		lines,
 		note: `Obergrenze ${ZONE2_MAX}\u00a0min je Kraft-Einheit; mehr Ausdauer über eigene Ausdauer-Einheiten (von der App festgelegt).`, sources: lose ? [6, 71, 61, 'G'] : [6, 'G'], edits: [{ type: 'minutes', blockId: b.id, from, to }] })];
 }
@@ -577,7 +583,7 @@ function s9(c, r) {
 	const minutes = Number(Object.entries(counts).sort((a, b) => b[1] - a[1] || Number(b[0]) - Number(a[0]))[0][0]);
 	const cut = cutPlan(r.blocks.map((b) => ({ ...b, items: (b.items || []).map((it) => ({ ...it, name: exName(c, it.exercise) })) })), minutes, { minSets: MIN_SETS, tracking: c.mctx.est.tracking, zone2First: c.gw.zone2First });
 	const reason = `„Kürzer“ in ${with_.length} von ${recent.length} Einheiten genutzt, meist ${minutes}\u00a0min.`;
-	const lines = [`Routine dauerhaft auf etwa ${minutes}\u00a0min (Schätzung jetzt ${Math.round(cut.before / 60)}\u00a0min)`];
+	const lines = [`Routine dauerhaft auf etwa ${minutes}\u00a0min (Schätzung jetzt ${approxMin(Math.round(cut.before / 60))}\u00a0min)`];
 	const note = `Gekürzt in derselben Reihenfolge wie „Kürzer“, aber nie unter ${MIN_SETS} Sätze je Übung; die Schulter-Vorbereitung bleibt.`;
 	const out = [];
 	for (const ch of cut.changes) {
@@ -927,7 +933,7 @@ function s25(c) {
 			const plus = Math.max(1, Math.round(runSeconds([item], { last: false, tracking: c.mctx.est.tracking }) / 60));
 			raised.push({ name: ex.name, groups: fx.groups });
 			out.push(row('S25', { routine: r, id, cat: 'plan', label: 'Hinzu', title: `${ex.name} ergänzen (${dose(cand.sets, cand.reps, time, cand.perSide)})`, ...withEase(cand, reason, [...sources, 'G']),
-				lines: [...why, `Routine: ${orig.name} · ${block.name}`, ...lines, `Wie im Planvorschlag; die Einheit wird etwa ${plus}\u00a0min länger.`],
+				lines: [...why, `Routine: ${orig.name} · ${block.name}`, ...lines, `Wie im Planvorschlag; die Einheit wird etwa ${approxMin(plus)}\u00a0min länger.`],
 				note: `Übernommen wird nur diese eine Übung${cand.perSide ? ' (mit „je Seite“ im Hinweis des Blocks)' : ''}; alles andere in der Routine bleibt.`,
 				edits: [{ type: 'add', blockId: block.id, item, before, ...(cand.perSide ? { note: sideNote(ex, cand.reps) } : {}) }] }));
 			return true;
@@ -1287,7 +1293,7 @@ export function applyPlanChanges(plan, changes, list = []) {
 			const r = list.find((x) => x.id === e.routine);
 			if (e.type === 'dayOptional') {
 				const [entry] = own(e.day, e.routine);
-				next = next.map((x) => (x === entry ? planEntry(e.day, entry.time, r, !!e.to) : x));
+				next = next.map((x) => (x === entry ? { ...planEntry(e.day, entry.time, r, !!e.to), ...(entry.once ? { once: entry.once } : {}), ...(entry.ahead ? { ahead: entry.ahead } : {}) } : x));
 			} else {
 				const [entry] = own(e.fromDay, e.routine);
 				next = [...next.filter((x) => x !== entry), planEntry(e.toDay, e.time, r, isOptional(entry))];

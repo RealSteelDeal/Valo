@@ -388,3 +388,12 @@ test('Medien: Namen der Nachweis-Seite fest im Code, gleich den Migrationen, Sei
 	assert.doesNotMatch(page, /loadCatalog|cachedCatalog/);
 	assert.match(page, /EXERCISE_NAMES/);
 });
+
+test('Platzhalter ohne Bild: Symbol je Bewegung ohne Pfeile (Landkarte 20. 12. 2026)', () => {
+	const src = readFileSync(join(root, 'src/lib/patternIcons.js'), 'utf8');
+	// Ein Pfeil im Kasten wirkt wie ein Knopf („nach unten“); Katalog-Vorschau und Anleitung zeigen dasselbe Symbol
+	assert.doesNotMatch(src, /icons\/(?:move|arrow|chevron)/);
+	for (const f of ['src/lib/ExerciseThumb.svelte', 'src/lib/ExerciseMedia.svelte']) {
+		assert.match(readFileSync(join(root, f), 'utf8'), /patternIcon\(ex\)/, f);
+	}
+});

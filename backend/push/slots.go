@@ -1,7 +1,6 @@
 package push
 
 import (
-	"encoding/json"
 	"sort"
 	"time"
 
@@ -82,26 +81,6 @@ func AssignSlots(planned [7][]PlanDay, sessions [7][]SlotSession) [7][]bool {
 		}
 	}
 	return done
-}
-
-// PausedWeek: die Woche mit dem Montag `monday` (YYYY-MM-DD) liegt in einer Pause aus users.progress.pauses
-// (pausedWeek in web/src/lib/progressField.js). Ungültige Werte zählen nicht.
-func PausedWeek(raw []byte, monday string) bool {
-	var v struct {
-		Pauses []struct {
-			From string `json:"from"`
-			To   string `json:"to"`
-		} `json:"pauses"`
-	}
-	if len(raw) == 0 || json.Unmarshal(raw, &v) != nil {
-		return false
-	}
-	for _, p := range v.Pauses {
-		if len(p.From) == 10 && len(p.To) == 10 && p.From <= monday && monday <= p.To {
-			return true
-		}
-	}
-	return false
 }
 
 // weekPlan sind die Termine der Woche ab `monday` je Tag (nach `once`), früheste Uhrzeit zuerst.
@@ -228,7 +207,7 @@ func weekDay(t, monday time.Time) int {
 // (Erinnerung nur, „wenn der Termin noch nicht erledigt ist“, L-T46).
 func (s *Service) slotOpen(user *core.Record, plan []PlanDay, p PlanDay, local time.Time) (bool, error) {
 	monday := WeekStart(local)
-	if PausedWeek([]byte(user.GetString("progress")), MondayKey(local)) {
+	if PausedDay([]byte(user.GetString("progress")), local.Format("2006-01-02")) {
 		return false, nil
 	}
 	planned := weekPlan(plan, monday)

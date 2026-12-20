@@ -20,10 +20,10 @@ const user = { coach: { limits: [SECRET] }, body_more: { goal: SECRET }, body_lo
 test('Routine: Blöcke mit Übungen und Vorgabe, ohne Hinweise und Profil', () => {
 	const c = routineShare(routine, 71);
 	assert.equal(c.title, 'Ganzkörper');
-	assert.equal(c.eyebrow, 'Kraft · ca. 71 min');
+	assert.equal(c.eyebrow, 'Kraft · ca. 70 min');
 	assert.equal(shareText(c), [
 		'Ganzkörper',
-		'Kraft · ca. 71 min',
+		'Kraft · ca. 70 min',
 		'Aufwärmen: Rad 10 min',
 		'Kraft: Beinpresse 3 × 10–12, Unterarmstütz 2 × 30–45 s',
 		'Dehnen: Brustdehnung 1 × 30 s je Seite'
@@ -36,7 +36,7 @@ test('Woche: „Mo 16:00 Ganzkörper: …“, Ruhetage in einer Zeile, Soll; nie
 	const c = weekShare({ plan, list: [routine], goal: { kraft: 2, zone2: 150, ...user }, resolve: (r) => r, minutes: () => 71, ...user });
 	const text = shareText(c);
 	assert.match(text, /^Mein Wochenplan\nSoll: 2× Kraft · Ausdauer 150 min\nMo 16:00 Ganzkörper: .*Beinpresse 3 × 10–12/);
-	assert.match(text, /\nMi 7:30 Ausdauer \(Bonus\)\n/); // Routine fehlt: nur die Art
+	assert.match(text, /\nMi 07:30 Ausdauer \(Bonus\)\n/); // Routine fehlt: nur die Art; Uhrzeit zweistellig
 	assert.match(text, /Ruhetage: Di · Do · Fr · Sa · So$/);
 	assert.ok(!JSON.stringify(c).includes(SECRET));
 	assert.ok(!text.includes(SECRET));

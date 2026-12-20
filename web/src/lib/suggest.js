@@ -17,6 +17,7 @@ import { gearAvailable, gearOk, gearMissing, missingText, gearOf, HOME_GEAR } fr
 import { isOutdoor } from './cardio.js';
 import { goalWeights, currentWeight, heavyTarget, enduranceDays, enduranceGapText, goalsLine, weightReason, MUSCLE_REST_MIN, MUSCLE_SETS } from './coachGoals.js';
 import { easeOf, isFloor, floorReason, floorKept, easeLine, easeWhy, NO_EASE } from './ease.js';
+import { approxMinUp } from './format.js';
 
 // ---------- Daten ----------
 
@@ -606,7 +607,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 		if (res.fits) continue;
 		r.blocks = r.blocks.filter((b) => !(b.type === 'cardio' && b.cardio?.zone2));
 		warn({ id: 'zone2_dropped', text: `Ausdauer passt nicht in ${minutes}\u00a0min – Ausdauer dann an eigenen Tagen`, sources: ['G'] });
-		if (seconds(r) > target) warn({ id: `too_long:${r.tplKey}`, text: `${routineLabel(r.name)}: ca. ${Math.round(seconds(r) / 60)}\u00a0min – kürzer geht nur mit weniger Übungen`, sources: ['G'] });
+		if (seconds(r) > target) warn({ id: `too_long:${r.tplKey}`, text: `${routineLabel(r.name)}: ca. ${approxMinUp(seconds(r) / 60)}\u00a0min – kürzer geht nur mit weniger Übungen`, sources: ['G'] });
 	}
 
 	// 7. Schwerpunkt (Bericht 7.3 Schritt 5): etwa 10 Sätze je Muskelgruppe (ACSM 2026). Ziel Muskelaufbau (A6):

@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { swapSuggestions, SWAP_LIMIT } from '../../src/lib/swap.js';
+import { swapSuggestions, swapTargetOk, SWAP_LIMIT } from '../../src/lib/swap.js';
 import { stressOf } from '../../src/lib/exercises.js';
 import { gearOk, gearAvailable } from '../../src/lib/gear.js';
 import { LEGACY_SHOULDER } from '../../src/lib/coach.js';
@@ -100,4 +100,21 @@ test('Übungen, die in der Einheit ohnehin noch dran sind, schlägt der Tausch n
 	const r = sug('bp', {}, { exclude: inSession });
 	for (const k of inSession) assert.ok(!keys(r).includes(k), k);
 	assert.equal(r.list.length, 3, 'aus dem Platz aufgefüllt');
+});
+
+// Hinweis nach 2× gleichem Tausch (20. 12. 2026): bietet die Übung nur an, wenn sie auch ein Vorschlag sein dürfte
+test('swapTargetOk: nie gemieden, „Lieber nicht“, mit Klären-Frage, schon in der Einheit, archiviert oder bei gesperrtem Profil', () => {
+	const ok = (to, coach = {}, more = {}) => swapTargetOk(byKey.lz, to, { exercises, coach, ...more });
+	assert.equal(ok('kz'), true);
+	assert.equal(ok('lz'), false, 'nie die Übung selbst');
+	assert.equal(ok('gibt-es-nicht'), false);
+	assert.equal(ok('kz', {}, { exclude: ['kz'] }), false, 'schon in der Einheit');
+	assert.equal(ok('kz', {}, { locked: true }), false, 'gesperrtes Profil');
+	assert.equal(ok('kz', { v: 1, prefs: { dislikes: ['kz'] } }), false, 'Lieber nicht');
+	const tags = stressOf(byKey.kz);
+	assert.ok(tags.length, 'kz trägt Belastungs-Tags');
+	assert.equal(ok('kz', { v: 1, restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: [tags[0]], ask: [] }] }), false, 'gemieden');
+	assert.equal(ok('kz', { v: 1, restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: [], ask: [tags[0]] }] }), false, 'Klären-Frage');
+	assert.equal(ok('kz', {}, { avail: new Set() }), gearOk(byKey.kz, new Set()), 'Heute ohne Studio: nur mit Ausrüstung');
+	assert.equal(swapTargetOk(byKey.lz, { ...byKey.kz, archived: true }.key, { exercises: exercises.map((e) => (e.key === 'kz' ? { ...e, archived: true } : e)) }), false, 'archiviert');
 });
