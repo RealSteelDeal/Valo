@@ -75,7 +75,8 @@
 		color: var(--foreground);
 		font: 16px/1.55 var(--font-sans);
 		overflow-x: clip;
-		padding: env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom));
+		/* --banner-lift (AppBanner): Platz für die Hinweisleisten, sonst endet die Seite unter ihnen (E6, 20. 12. 2026) */
+		padding: env(safe-area-inset-top) 0 calc(96px + var(--banner-lift, 0px) + env(safe-area-inset-bottom));
 	}
 	main { max-width: 760px; margin: 0 auto; padding: 16px max(4vw, 16px); }
 	/* Desktop (ab 1024 px, Mockups Desk*): Navigation links statt unten (TabBar), Inhalt breiter in zwei Spalten
@@ -84,7 +85,7 @@
 	   dritte .tl-col steht unter der linken (Reihenfolge am Handy bleibt die des Codes). */
 	.tl-cols, .tl-col { display: contents; }
 	@media (min-width: 1024px) {
-		body:has(nav.tabbar) { --nav-w: 220px; padding-left: var(--nav-w); padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+		body:has(nav.tabbar) { --nav-w: 220px; padding-left: var(--nav-w); padding-bottom: calc(32px + var(--banner-lift, 0px) + env(safe-area-inset-bottom)); }
 		body:has(nav.tabbar) main { max-width: 1064px; padding: 40px 32px; }
 		.tl-cols { display: block; margin-top: var(--section-gap); }
 		.tl-col { display: block; min-width: 0; }
