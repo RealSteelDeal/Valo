@@ -13,6 +13,8 @@ test('Hinweiszeile: Vorrang Reserve-Frage → Steigerung/Rückstufung → Tipp �
 	const tip = { id: 'stagnation' };
 	assert.equal(cardLine({ ask: true, hint, tip }), 'rir');
 	assert.equal(cardLine({ ask: false, hint, tip }), 'load');
+	assert.equal(cardLine({ ask: false, swap: true, hint, tip }), 'swap'); // wiederholter Tausch vor Steigerung (20. 12. 2026)
+	assert.equal(cardLine({ ask: true, swap: true, hint, tip }), 'rir');
 	assert.equal(cardLine({ ask: false, hint: { type: 'down', kg: 20 }, tip }), 'load');
 	assert.equal(cardLine({ ask: false, hint: null, tip }), 'tip');
 	assert.equal(cardLine({ ask: false, hint: null, tip: null }), 'last');
@@ -201,7 +203,9 @@ test('Abschluss (N19): Kennzahlenzeile, Anstrengung vor Schulter, Teile und Noti
 	assert.match(fin, /\.\.\.\(p\.device \|\| !\(partMinutes\(id\) > 0\) \? \[\] : \[\{ text: 'Gerät wählen', tone: 'info' \}\]\)/); // nicht gemacht: keine Aufforderung (UX-Prüfung E21)
 	// Überzeit: Rückfrage „20 statt 15 min?“ als Markierung, bis sie beantwortet ist
 	assert.match(fin, /oq && !s\.fin\.overOk\?\.\[id\] \? \[\{ text: `\$\{oq\.ran\} statt \$\{oq\.plan\}\\u00a0min\?`, tone: 'info' \}\]/);
-	assert.match(fin, /variant="teaser" title=\{takeEdits\.length \|\| \(freeBlocks && !freeSaved\) \? 'Notiz und mehr' : 'Notiz'\}/);
+	assert.match(fin, /variant="teaser" title=\{freeBlocks && !freeSaved \? 'Notiz und mehr' : 'Notiz'\}/);
+	// „Heute anders“ offen als Karte vor dem Akkordeon (Lukas 20. 12. 2026, Skizze A), nie im Akkordeon
+	assert.ok(fin.indexOf('class="takecard" data-testid="heute-anders"') > 0 && fin.indexOf('class="takecard"') < fin.indexOf('<Disclosure class="notepart"'));
 	assert.match(fin, /<button class="secondary" onclick=\{resumeTraining\} aria-label="Zurück zur Einheit">Zurück<\/button>/);
 	assert.match(fin, /<button class="primary save"/);
 	assert.equal(fin.match(/class="primary/g).length, 1, 'genau eine Hauptaktion');

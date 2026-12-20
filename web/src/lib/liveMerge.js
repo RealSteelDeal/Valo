@@ -17,8 +17,8 @@ export const ADOPT_MAX_MS = 24 * 3600 * 1000;
 /** Sammlungen, die je Schlüssel (Übung bzw. Feld) zusammengeführt werden. */
 // more: weitere Arbeitssätze je Item (L-E10), added: hinzugefügte Übungen je Item-ID (L-E09), pairs: spontaner Wechsel je
 // Item (L-E13), restSel: gewählte Pause je Item (L-E12), switched: Teil nach „Gerät wechseln“ → vorheriger Teil (L-E20),
-// omit: weggelassene Haken eines Dehn-Blocks (L-E27).
-export const MAP_KEYS = new Set(['sets', 'warm', 'inputs', 'checks', 'timers', 'skip', 'swaps', 'fin', 'dur', 'more', 'added', 'pairs', 'restSel', 'switched', 'omit']);
+// omit: weggelassene Haken eines Dehn-Blocks (L-E27), swapHint: Hinweis „Die letzten 2 Male …“ je Item erledigt (20. 12. 2026).
+export const MAP_KEYS = new Set(['sets', 'warm', 'inputs', 'checks', 'timers', 'skip', 'swaps', 'fin', 'dur', 'more', 'added', 'pairs', 'restSel', 'switched', 'omit', 'swapHint']);
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 

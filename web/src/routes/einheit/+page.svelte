@@ -72,13 +72,13 @@
 	import { isOwnRoutine } from '$lib/planentry.js';
 	import { saveRoutineChanges } from '$lib/planActions.js';
 	import { readConsent, bAllowed } from '$lib/consent.js';
-	import { failReason } from '$lib/safeSend.js';
+	import { failReason, actionError } from '$lib/safeSend.js';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
 	import { RIR_ASK, cardLine, nextSet, lastLabel, lastHint, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
 	import { asksShoulder, coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions } from '$lib/swap.js';
 	import { homeAvailable } from '$lib/gear.js';
-	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, editsLine, planWithAdded, stripAdded, removeText } from '$lib/liveEdit.js';
+	import { withAdded, withPairs, addEntry, splitEntry, addedId, restOf, pairCandidate, traceEdits, openEdits, planWithAdded, stripAdded, removeText, repeatSwap, REPEAT_SWAPS } from '$lib/liveEdit.js';
 	import { loadUnit, defaultStepFor, loadRefOf, volumeFactor, dropLabel } from '$lib/loadRef.js';
 	import { suspiciousSet } from '$lib/suspicious.js';
 	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
@@ -686,7 +686,58 @@
 	const hintValue = (h) => (h.type === 'time' ? `${h.seconds}\u00a0s` : h.type === 'reps' ? `${h.reps}\u00a0Wdh` : `${fmtKg(h.kg)}\u00a0kg`);
 	// Übungskarte (Verschlanken N18): genau eine Hinweiszeile, Vorrang in cardLine (Reserve → Steigerung/Rückstufung → Tipp → Letztes Mal)
 	const tipOn = (it) => !!lineTip && lineTip.itemId === it.id && lineTip.exKey === it.key && !s.rest && stillShown(lineTip.tip, tipsV);
-	const lineOf = (it) => cardLine({ ask: askable(it), hint: hintFor(it), tip: tipOn(it) });
+	const lineOf = (it) => cardLine({ ask: askable(it), swap: !!swapHintOf(it), hint: hintFor(it), tip: tipOn(it) });
+	// Hinweis an der Übung (Lukas 20. 12. 2026, Skizze B2): in den letzten 2 Einheiten der Routine jedes Mal gegen dieselbe
+	// Übung getauscht → „Heute tauschen“ bzw. „Immer tauschen“ (in die eigene Routine, nur mit Netz); nur vor dem ersten Satz
+	const ownRoutine = $derived(plan?.tplId ? routines(catalog.templates).find((t) => t.id === plan.tplId && isOwnRoutine(t)) || null : null);
+	const repeatTo = $derived.by(() => {
+		const out = {};
+		if (!s || s.ended || !plan?.tplId) return out;
+		const inSession = new Set(items.map((x) => x.key));
+		for (const it of items) {
+			if (it.type !== 'sets' || it.added || it.swappedFrom) continue;
+			const to = repeatSwap(pastEntries, { routineId: plan.tplId, itemId: it.id, planKey: it.key });
+			if (to && exByKey[to] && !exByKey[to].archived && !inSession.has(to)) out[it.id] = to;
+		}
+		return out;
+	});
+	const swapHintOf = (it) => (repeatTo[it.id] && !s.swapHint?.[it.id] && !s.swaps?.[it.id] && !setsOf(it).length && !warmOf(it).length && !dropped(it) ? repeatTo[it.id] : '');
+	let alwaysBusy = $state(false);
+	function closeSwapHint(it, how = 'off') {
+		if (!s.swapHint) s.swapHint = {};
+		s.swapHint[it.id] = how;
+		persist();
+	}
+	function reopenSwapHint(it) {
+		if (s.swapHint?.[it.id]) delete s.swapHint[it.id];
+		persist();
+	}
+	async function swapAlways(it, to) {
+		const r = ownRoutine;
+		if (!r || !net.online || alwaysBusy) return;
+		alwaysBusy = true;
+		let res;
+		try {
+			// Stand am Server zählt (die Änderung prüft ihren Ausgangswert), nicht das `updated` des Katalogs im Gerät
+			res = await saveRoutineChanges({ ...r, updated: '' }, [{ key: `keep:${r.id}`, routineId: r.id, edits: [{ type: 'swap', blockId: it.block, itemId: it.id, from: it.key, to }] }], { templates: catalog.templates, exercises: catalog.exercises });
+		} catch (e) {
+			showToast(actionError(e));
+			return;
+		} finally {
+			alwaysBusy = false;
+		}
+		if (!res.ok) {
+			showToast(res.reason === 'draft' ? `„${routineLabel(r.name)}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.` : `„${routineLabel(r.name)}“ hat sich inzwischen geändert. Im Plan nachsehen.`);
+			return;
+		}
+		closeSwapHint(it, 'kept');
+		swap(it, to);
+		showToast(`In „${routineLabel(r.name)}“ übernommen`, async () => {
+			if (!setsOf(it).length && s.swaps?.[it.id] === to) swap(it, null);
+			reopenSwapHint(it);
+			await res.undo().catch((e) => showToast(`Rückgängig ging nicht: ${failReason(e)}`));
+		});
+	}
 	const flagOf = (it) => (exByKey[it.key] ? exerciseFlag(exByKey[it.key], coachV) : null);
 	// Nur der nächste Satz in Supersatz-Reihenfolge trägt „antippen“ und den betonten Rahmen
 	const nextUp = $derived(s && cur ? nextSet(cur.items.filter((x) => x.type === 'sets' && !skipped(x.block) && !dropped(x)), (x) => setsOf(x).length) : null);
@@ -1950,7 +2001,7 @@
 		];
 	});
 	let noteOpen = $state(false);
-	const noteTeaser = $derived(s ? [...(takeEdits.length ? [`Heute anders: ${takeEdits.length} ${takeEdits.length === 1 ? 'Änderung' : 'Änderungen'}`] : []), ...(freeBlocks && !freeSaved ? ['Als Routine speichern'] : []), `Notiz: ${s.fin.note?.trim() || 'keine'}`].join(' · ') : '');
+	const noteTeaser = $derived(s ? [...(freeBlocks && !freeSaved ? ['Als Routine speichern'] : []), `Notiz: ${s.fin.note?.trim() || 'keine'}`].join(' · ') : '');
 
 
 	// Nie mit gesperrtem „Einheit speichern“ hängen bleiben (A5): jeder Ausgang gibt den Knopf wieder frei.
@@ -2547,6 +2598,19 @@
 									<span class="rirwait" aria-hidden="true"></span>
 								{:else if line === 'rir'}
 									<RirPicker compact reveal title="Satz {rirAsk.index + 1}: {RIR_ASK}" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {it.name}" onpick={(v) => pickRir(it, rirAsk.index, v)} />
+								{:else if line === 'swap'}
+									{@const to = swapHintOf(it)}
+									{@const toName = shortName(exByKey[to].name)}
+									<!-- Hinweis nach 2× gleichem Tausch (Lukas 20. 12. 2026, Skizze B2; Ausnahme der ruhigen Einheit) -->
+									<div class="swaphint" data-swaphint={it.id}>
+										<p><b>Die letzten {REPEAT_SWAPS} Male:</b>{' '}{toName} statt {shortName(it.name)}</p>
+										<button class="shx" aria-label="Hinweis schließen: {toName} statt {shortName(it.name)}" onclick={() => closeSwapHint(it)}><X aria-hidden="true" /></button>
+										<div class="shrow">
+											<button class="secondary" onclick={() => swap(it, to)} aria-label="Heute tauschen: {toName} statt {shortName(it.name)}">Heute tauschen</button>
+											{#if ownRoutine}<button class="secondary" disabled={!net.online || alwaysBusy} onclick={() => swapAlways(it, to)} aria-label="Immer tauschen: {toName} in die Routine übernehmen">Immer tauschen</button>{/if}
+										</div>
+										{#if ownRoutine && !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz.</p>{/if}
+									</div>
 								{:else if line === 'load'}
 									{@const h = hintFor(it)}
 									{@const taken = hintTaken(it, h)}
@@ -2754,6 +2818,20 @@
 			<!-- Abschluss 19. 12. 2026 (Variante B): Regler mit Vorschlag aus der Reserve der Sätze (F) -->
 			<EffortField bind:value={s.fin.rpe} suggested={Math.max(0, s.fin.rpeSug || 0)} onchange={effortChanged} class="fin-ef" />
 			{#if asksShoulder(coachV) || s.fin.shoulder != null}<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />{/if}
+			<!-- „Heute anders“ offen als Karte (Lukas 20. 12. 2026, Skizze A; vorher seit 19. 12. im Akkordeon „Notiz und mehr“):
+			     getauschte Übungen sollen am Ende auffallen, „Nur heute so?“ sagt, dass Speichern die Routine nicht ändert -->
+			{#if takeEdits.length}
+				<div class="takecard" data-testid="heute-anders">
+					<p class="tk-title"><ArrowLeftRight aria-hidden="true" />Heute anders</p>
+					<ul class="tk-list">
+						{#each takeEdits as e, i (i)}
+							<li>{#if e.type === 'swap'}<ArrowLeftRight aria-hidden="true" />{:else if e.type === 'rest'}<Timer aria-hidden="true" />{:else}<Plus aria-hidden="true" />{/if}{e.text}</li>
+						{/each}
+					</ul>
+					<button class="secondary" disabled={!net.online} aria-haspopup="dialog" onclick={() => (takeOpen = true)}>In die Routine übernehmen …</button>
+					{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{:else}<p class="mute tk-note">Nur heute so? Dann reicht Speichern.</p>{/if}
+				</div>
+			{/if}
 			<div class="tl-acc finacc">
 				{#if s.fin.parts}
 					{#if noneParts.length > 1 && !showNone}
@@ -2805,15 +2883,8 @@
 						{/if}
 					{/each}
 				{/if}
-				<!-- „Notiz und mehr“ (19. 12. 2026): Notiz, „Heute anders“ und „Als Routine speichern“ auf Ebene 2, der Teaser nennt sie -->
-				<Disclosure class="notepart" variant="teaser" title={takeEdits.length || (freeBlocks && !freeSaved) ? 'Notiz und mehr' : 'Notiz'} icon={NotebookPen} teaser={noteTeaser} flags={takeEdits.length ? [{ text: 'Heute anders', tone: 'changed' }] : []} bind:open={noteOpen}>
-				{#if takeEdits.length}
-					<div class="takeline" data-testid="heute-anders">
-						<p>Heute anders: {editsLine(takeEdits)}</p>
-						<button class="tl-textbtn" disabled={!net.online} aria-haspopup="dialog" onclick={() => (takeOpen = true)}>In die Routine übernehmen</button>
-						{#if !net.online}<p class="tl-netonly mute"><CloudOff aria-hidden="true" />Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.</p>{/if}
-					</div>
-				{/if}
+				<!-- „Notiz und mehr“ (19. 12. 2026): Notiz und „Als Routine speichern“ auf Ebene 2, der Teaser nennt sie -->
+				<Disclosure class="notepart" variant="teaser" title={freeBlocks && !freeSaved ? 'Notiz und mehr' : 'Notiz'} icon={NotebookPen} teaser={noteTeaser} bind:open={noteOpen}>
 				{#if freeBlocks && !freeSaved}
 					<div class="takeline" data-testid="als-routine">
 						<p>Diese Übungen öfter machen?</p>
@@ -3239,6 +3310,15 @@
 	.last.first .lt { white-space: normal; }
 	.last :global(svg) { width: 16px; height: 16px; flex: none; }
 	.sec { margin: 8px 0 0; font-size: var(--fs-lg); }
+	/* Hinweis nach 2× gleichem Tausch (20. 12. 2026): getönt wie „Erstes Mal“, ✕ schließt (war nur besetzt) */
+	.swaphint { position: relative; display: grid; gap: 8px; padding: 10px 12px 12px; background: var(--primary-soft); color: var(--foreground); border-radius: var(--radius-control); }
+	.swaphint p { margin: 0; padding-right: 36px; font-size: var(--fs-md); line-height: 1.35; }
+	.swaphint b { font-weight: 600; color: var(--primary-ink); }
+	.swaphint .shx { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted-foreground); }
+	.swaphint .shx :global(svg) { width: 18px; height: 18px; }
+	.swaphint .shrow { display: flex; gap: 8px; }
+	.swaphint .shrow button { flex: 1 1 0; min-width: 0; min-height: var(--control-h); white-space: normal; line-height: 1.2; }
+	.swaphint .tl-netonly { margin: 0; }
 	/* Steigerung/Rückstufung in der Hinweiszeile: Titel mit Wert und „i“ (Begründung in der Blase), darunter „Übernehmen“.
 	   Ohne Fläche, damit die Zeile so hoch bleibt wie die Reserve-Frage (N18). */
 	.prog-hint { display: grid; gap: 8px; }
@@ -3408,6 +3488,16 @@
 	.overopts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.addpart { justify-self: start; gap: 6px; }
 	.nonepart { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--row-min-sub); margin: 0; padding: 0 12px; font-size: var(--fs-lg); color: var(--muted-foreground); }
+	.takecard { display: grid; gap: 8px; margin: 16px 0 12px; padding: 12px 14px 14px; border: 1.5px solid var(--primary); border-radius: var(--radius-control); background: var(--card); }
+	.takecard .tk-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+	.takecard .tk-title :global(svg) { width: 18px; height: 18px; flex: none; }
+	.takecard .tk-list { margin: 0; padding: 0; list-style: none; }
+	.takecard .tk-list li { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: var(--fs-md); }
+	.takecard .tk-list li:first-child { border-top: 0; }
+	.takecard .tk-list li :global(svg) { width: 14px; height: 14px; flex: none; color: var(--primary-ink); transform: translateY(2px); }
+	.takecard .tk-note { margin: 0; font-size: var(--fs-sm); }
+	.takecard .tl-netonly { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted-foreground); }
+	.takecard .tl-netonly :global(svg) { width: 16px; height: 16px; flex: none; }
 	.takeline { display: grid; gap: 2px; justify-items: start; margin: 8px 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--muted); }
 	.takeline p { margin: 0; font-size: var(--fs-md); }
 	.takeline .tl-netonly { display: flex; align-items: center; gap: 6px; color: var(--muted-foreground); }
