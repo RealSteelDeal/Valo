@@ -15,6 +15,9 @@ import { isLegacyAccount } from './legacy.js';
 // und nichts herunter, Änderungen bleiben „dirty“. Ohne lokalen Stand ist das Feld dann gesperrt: `get()` liefert den
 // leeren Wert, `locked()` sagt, dass er unbekannt ist (gesperrt ≠ leer), und `set()` wirft. Ohne Verschlüsselung am
 // Konto verhält sich alles wie zuvor.
+//
+// `encryptedOnly` (Pausengrund, 22. 12. 2026): nie Klartext am Server, auch bei Bestandskonten ohne Verschlüsselung;
+// bis sie eingerichtet ist, bleibt der Wert nur auf dem Gerät (wie bei neuen Konten, `vaultPolicy.requireNewAccounts`).
 
 const fields = new Set();
 
@@ -126,7 +129,7 @@ export function discardSecretValues() {
 	for (const f of fields) if (f.secret) f.discard();
 }
 
-export function userField(field, fallback, normalize = (v) => v ?? fallback, { merge, secret = false, beforeUpload } = {}) {
+export function userField(field, fallback, normalize = (v) => v ?? fallback, { merge, secret = false, encryptedOnly = false, beforeUpload } = {}) {
 	const key = `tl-${field}`;
 	const ef = encField(field);
 	const listeners = new Set();
@@ -148,6 +151,7 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 	};
 	const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 	const users = () => pb.collection('users');
+	const encrypted = () => encryptedOnly || mustEncrypt();
 	// `beforeUpload(value)` (Freunde F6, coach): Wert, der hochgeht (z. B. ohne Gesundheitsangaben nach einem Widerruf),
 	// oder null = in diesem Durchgang nicht hochladen (Stand unbekannt); er bleibt dann „dirty“.
 	let running = null;
@@ -216,7 +220,7 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 			noteVault(uid, rec);
 			if (!rec.e2e_on) {
 				// Neues Konto ohne eingerichtete Verschlüsselung: nur auf dem Gerät, nie Klartext an den Server.
-				if (mustEncrypt() || hop) return;
+				if (encrypted() || hop) return;
 				return plainSync(uid, gone, true); // zurückgesetzt (Bestandskonto): wieder Klartext wie vorher
 			}
 			const k = await loadVaultKey(uid);
@@ -264,11 +268,11 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 		// Nach Abmelden oder Kontowechsel nichts mehr schreiben (Daten gehören dann nicht mehr hierher).
 		const gone = () => !pb.authStore.isValid || pb.authStore.record?.id !== uid;
 		try {
-			if (secret && mustEncrypt()) await secretSync(uid, gone);
+			if (secret && encrypted()) await secretSync(uid, gone);
 			else await plainSync(uid, gone);
 		} catch (e) {
 			// Klartext abgewiesen (die Verschlüsselung wurde auf einem anderen Gerät eingerichtet): Stand holen, verschlüsselt weiter.
-			if (!secret || e?.status !== 400 || gone() || mustEncrypt()) return; // sonst offline: später
+			if (!secret || e?.status !== 400 || gone() || encrypted()) return; // sonst offline: später
 			try {
 				const rec = await users().getOne(uid, { fields: 'e2e_on,crypt' });
 				if (gone()) return;

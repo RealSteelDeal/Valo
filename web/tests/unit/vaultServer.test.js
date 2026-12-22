@@ -10,6 +10,7 @@ const migDir = new URL('pb_migrations/', root);
 const migFile = readdirSync(migDir).filter((f) => f.endsWith('_user_vault.js'));
 const MIG = readFileSync(new URL(migFile[0], migDir), 'utf8');
 const GO = readFileSync(new URL('vault/vault.go', root), 'utf8');
+const NOTES_MIG = readFileSync(new URL(readdirSync(migDir).find((f) => f.endsWith('_user_break_notes.js')), migDir), 'utf8');
 
 const goConst = (name) => {
 	const m = GO.match(new RegExp(`\\b${name}\\s*=\\s*([0-9_]+)`));
@@ -23,6 +24,8 @@ test('genau eine Migration *_user_vault.js', () => {
 
 test('Migration: Größe je enc_* und crypt wie ENC_LIMITS/CRYPT_LIMIT', () => {
 	const sizes = Object.fromEntries([...MIG.matchAll(/\["(\w+)",\s*(\d+)\]/g)].map((m) => [m[1], Number(m[2])]));
+	// break_notes kam später mit eigener Migration (Pausengrund, 22. 12. 2026)
+	for (const m of NOTES_MIG.matchAll(/name: "(enc_\w+)", maxSize: (\d+)/g)) sizes[m[1]] = Number(m[2]);
 	assert.equal(sizes.crypt, v.CRYPT_LIMIT);
 	for (const f of v.SECRET_FIELDS) assert.equal(sizes[v.encField(f)], v.ENC_LIMITS[f], f);
 	// body_more ist seit F-E3 auch in vault.js das sechste geheime Feld (koerper-p4.md 3.2.2), gleiche Grenze wie body_log
@@ -30,6 +33,11 @@ test('Migration: Größe je enc_* und crypt wie ENC_LIMITS/CRYPT_LIMIT', () => {
 	assert.equal(sizes.enc_body_more, v.ENC_LIMITS.body_log);
 	assert.deepEqual(Object.keys(sizes).filter((k) => k.startsWith('enc_')).sort(), v.SECRET_FIELDS.map(v.encField).sort());
 	assert.match(MIG, /BoolField\(\{ name: "e2e_on" \}\)/);
+});
+
+test('Hook: break_notes nie als Klartext, auch ohne e2e_on (encryptedOnly)', () => {
+	assert.match(GO, /var encryptedOnly = \[\]string\{"break_notes"\}/);
+	assert.match(NOTES_MIG, /name: "break_notes", maxSize: 4000/);
 });
 
 test('Hook: geheime Felder = SECRET_FIELDS (seit F-E3 mit body_more)', () => {

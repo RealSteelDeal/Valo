@@ -96,10 +96,13 @@ export function monthLine(rows, y, m) {
 	return `${monthName(y, m)}: ${parts.join(' · ')}`;
 }
 
-/** Wörter eines Tages für den Screenreader, beginnt mit der sichtbaren Zahl: „3.12., Do.: Kraft, Ausdauer“. */
-export function dayLabel(d, mark) {
+/**
+ * Wörter eines Tages für den Screenreader, beginnt mit der sichtbaren Zahl: „3.12., Do.: Kraft, Ausdauer“; `pause`:
+ * Wort der Pause an diesem Tag („Krank“, „Pause“) bzw. ''.
+ */
+export function dayLabel(d, mark, pause = '') {
 	const base = `${d.getDate()}.${d.getMonth() + 1}., ${d.toLocaleDateString('de-AT', { weekday: 'short' })}`;
-	if (!mark) return `${base}: keine Einheit`;
-	const what = [mark.kraft && 'Kraft', mark.ausdauer && 'Ausdauer', mark.outside && 'sonstige Aktivität', mark.pending && 'noch nicht hochgeladen'].filter(Boolean);
+	if (!mark) return `${base}: ${pause || 'keine Einheit'}`;
+	const what = [pause, mark.kraft && 'Kraft', mark.ausdauer && 'Ausdauer', mark.outside && 'sonstige Aktivität', mark.pending && 'noch nicht hochgeladen'].filter(Boolean);
 	return `${base}: ${what.join(', ')}`;
 }

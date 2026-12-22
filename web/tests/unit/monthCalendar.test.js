@@ -42,3 +42,8 @@ test('Filter nach Routine (L-W01, GP-30): Wahl aus den Zeilen, â€Ohne Routineâ€
 	assert.deepEqual(filterRows(rows, NO_ROUTINE).map((r) => r.href), ['d']);
 	assert.equal(filterRows(rows, '').length, 5);
 });
+
+test('dayLabel nennt eine Pause an diesem Tag (22. 12. 2026)', () => {
+	assert.match(dayLabel(new Date(2026, 11, 18), undefined, 'Krank'), /^18\.12\., .+: Krank$/);
+	assert.match(dayLabel(new Date(2026, 11, 18), { kraft: true, rows: [] }, 'Pause'), /: Pause, Kraft$/);
+});

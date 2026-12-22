@@ -12,7 +12,7 @@ import { pb } from './pb.js';
 import { isLegacyAccount } from './legacy.js';
 
 /** Fassung der Datenschutzerklärung; gleich `PolicyVersion` in backend/account (Test). Höher = erneut fragen (D9). */
-export const POLICY_VERSION = 18;
+export const POLICY_VERSION = 19;
 export const CONSENT_KEY = 'tl-consent';
 
 /** Wortlaut je Kennung; gespeichert wird nur die Kennung. Neue Fassung = neue Kennung (auch im Go-Paket). */
@@ -21,13 +21,18 @@ export const CONSENT_TEXTS = {
 		kind: 'a',
 		text: 'Ich willige ein, dass meine Trainingsdaten (Einheiten, Sätze, Ausdauer, Schulterwert), Körperdaten (Gewicht, Maße, Körperprofil) und Pulswerte in dieser App gespeichert und für Trainingslog, Auswertung, Planvorschläge und Tipps verarbeitet werden. Diese Angaben können Gesundheitsdaten sein.'
 	},
+	// a2 (Fassung 19, 22. 12. 2026): Pausen mit freiwilligem Grund wie „krank“ ausdrücklich genannt; a1 bleibt wortgleich.
+	a2: {
+		kind: 'a',
+		text: 'Ich willige ein, dass meine Trainingsdaten (Einheiten, Sätze, Ausdauer, Schulterwert, Pausen mit freiwilligem Grund wie „krank“), Körperdaten (Gewicht, Maße, Körperprofil) und Pulswerte in dieser App gespeichert und für Trainingstagebuch, Auswertung, Planvorschläge und Tipps verarbeitet werden. Diese Angaben können Gesundheitsdaten sein.'
+	},
 	b1: {
 		kind: 'b',
 		text: 'Ich willige ein, dass meine Angaben zu Einschränkungen und Verletzungen sowie zur ärztlichen Klärung gespeichert und für Planvorschläge, Plan-Check und Hinweise verarbeitet werden.'
 	}
 };
 /** Aktuelle Kennung je Art. */
-export const CURRENT_TEXT = { a: 'a1', b: 'b1' };
+export const CURRENT_TEXT = { a: 'a2', b: 'b1' };
 /** Herkunft, die die App schreibt; „register“ schreibt nur die Registrierung am Server. */
 export const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 const ALL_SOURCES = ['register', ...CONSENT_SOURCES];

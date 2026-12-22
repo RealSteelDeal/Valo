@@ -90,12 +90,15 @@ export function vaultStatus(rec = pb.authStore.record) {
 	return rec && !isLegacyAccount(rec) ? 'needed' : 'off';
 }
 
-/** Kurzfassung für die Zeile in den Einstellungen. */
-export function vaultSummary(status, pending = pendingUserFields()) {
+/**
+ * Kurzfassung für die Zeile in den Einstellungen. `localNotes`: Pausengründe liegen nur auf diesem Gerät (das Feld geht
+ * nie als Klartext hoch, 22. 12. 2026), auch bei Bestandskonten mit freiwilliger Verschlüsselung.
+ */
+export function vaultSummary(status, pending = pendingUserFields(), localNotes = false) {
 	if (status === 'open') return 'Eingerichtet · auf diesem Gerät entsperrt';
 	if (status === 'locked') return 'Eingerichtet · auf diesem Gerät gesperrt';
 	if (status === 'needed') return pending ? 'Noch nicht eingerichtet · Angaben nur auf diesem Gerät' : 'Noch nicht eingerichtet';
-	return 'Aus · freiwillig';
+	return localNotes ? 'Aus · Pausengründe nur auf diesem Gerät' : 'Aus · freiwillig';
 }
 
 /**
@@ -410,7 +413,7 @@ export async function resetPhotoCount({ count = countSealedPhotos, pending = pen
 	return server === null ? null : server + (waiting || 0);
 }
 
-const LOST = ['Trainingsprofil mit Einschränkungen', 'Körperprofil', 'Körperdaten mit eigenen Messwerten', 'Notizen zu Übungen', 'Tipp-Einstellungen'];
+const LOST = ['Trainingsprofil mit Einschränkungen', 'Körperprofil', 'Körperdaten mit eigenen Messwerten', 'Notizen zu Übungen', 'Tipp-Einstellungen', 'Pausengründe'];
 /** Was „Zurücksetzen“ löscht, als Aufzählung mit den Fotos (`n` = Anzahl; null = unbekannt). */
 export function resetLostText(n) {
 	const head = LOST.slice(0, -1).join(', ');

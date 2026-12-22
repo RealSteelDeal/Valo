@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"reflect"
 	"sort"
 	"strings"
@@ -599,6 +600,30 @@ func TestPushIgnoresBodyAndEase(t *testing.T) {
 		}
 		lower := strings.ToLower(string(src))
 		for _, word := range []string{"body_log", "body_more", "height_cm", "goal_kg", "zwischenziel", "messwert", "defs", `"profile"`, "floor", "impact", "bmi", "boden", "stoßbelastung", "body_photos", "photo", "foto"} {
+			if strings.Contains(lower, word) {
+				t.Errorf("%s enthält %s", f, word)
+			}
+		}
+	}
+}
+
+// Grund einer Pause (users.break_notes, „Krank“ ist eine Gesundheitsangabe; Datenschutz-Fassung 19) gehört nie in
+// Mitteilungen: kein Go-Paket der Mitteilungen liest ihn, kein Text nennt „krank“.
+func TestPushIgnoresBreakReason(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lower := strings.ToLower(string(src))
+		for _, word := range []string{"break_notes", "krank", "urlaub"} {
 			if strings.Contains(lower, word) {
 				t.Errorf("%s enthält %s", f, word)
 			}

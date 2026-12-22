@@ -10,7 +10,7 @@
 	import { checkInvite, normalizeCode, formatCode, fmtDay, registerError, codeFromHash } from '$lib/invite';
 	import { readRegDraft, writeRegDraft, clearRegDraft } from '$lib/regDraft';
 	import { registerPrecheck, registerAccount, PASSWORD_MIN } from '$lib/accountApi';
-	import { CONSENT_TEXTS, POLICY_VERSION, loadConsent } from '$lib/consent';
+	import { CONSENT_TEXTS, CURRENT_TEXT, POLICY_VERSION, loadConsent } from '$lib/consent';
 	import { NEW_ACCOUNT_POINTS, REVOKE_A } from '$lib/privacy';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Message from '$lib/Message.svelte';
@@ -115,7 +115,7 @@
 		try {
 			res = await registerAccount({
 				code: normalizeCode(code).code, email, password: pw, name,
-				consent: { a: true, text: 'a1', policy: POLICY_VERSION }
+				consent: { a: true, text: CURRENT_TEXT.a, policy: POLICY_VERSION }
 			});
 		} catch (err) {
 			fail = registerError(err);
@@ -193,7 +193,7 @@
 				<a class="lnk" href="/datenschutz">Datenschutzerklärung lesen</a>
 				<label class="check" data-consent="a">
 					<input type="checkbox" bind:checked={agreeA} bind:this={agreeBox} aria-invalid={agreeTried && !agreeA ? 'true' : undefined} aria-describedby={agreeTried && !agreeA ? 'rg-agree-err' : undefined} />
-					<span>{CONSENT_TEXTS.a1.text}</span>
+					<span>{CONSENT_TEXTS[CURRENT_TEXT.a].text}</span>
 				</label>
 				{#if agreeTried && !agreeA}<small id="rg-agree-err" class="perr" role="alert">Bitte zustimmen, um das Konto anzulegen.</small>{/if}
 				<p class="small">{REVOKE_A} Konto ab 14 Jahren.</p>

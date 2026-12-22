@@ -79,6 +79,7 @@ test('Stand und Kurzfassung: Bestandskonto freiwillig, neues Konto „noch nicht
 	login({});
 	assert.equal(vaultStatus(), 'off');
 	assert.equal(vaultSummary('off', 0), 'Aus · freiwillig');
+	assert.equal(vaultSummary('off', 1, true), 'Aus · Pausengründe nur auf diesem Gerät');
 	login({ created: NEW });
 	assert.equal(vaultStatus(), 'needed');
 	assert.equal(vaultSummary('needed', 0), 'Noch nicht eingerichtet');
@@ -579,9 +580,9 @@ test('Schlüssel neu erzeugen hält Abgleiche an; ein Abgleich mit der alten Ken
 });
 
 test('Texte und Prüfungen der Abläufe: was Zurücksetzen löscht, Passphrase- und Code-Fehler', () => {
-	assert.equal(resetLostText(0), 'Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen und Tipp-Einstellungen');
-	assert.equal(resetLostText(1), 'Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und ein Fortschrittsfoto');
-	assert.match(resetLostText(12), /Tipp-Einstellungen und 12 Fortschrittsfotos$/);
+	assert.equal(resetLostText(0), 'Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und Pausengründe');
+	assert.equal(resetLostText(1), 'Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen, Pausengründe und ein Fortschrittsfoto');
+	assert.match(resetLostText(12), /Pausengründe und 12 Fortschrittsfotos$/);
 	assert.match(resetLostText(null), /und alle verschlüsselten Fortschrittsfotos$/);
 	assert.deepEqual(passphraseErrors('kurz', 'kurz'), { first: 'Mindestens 12 Zeichen.', second: '' });
 	assert.deepEqual(passphraseErrors(PASS, `${PASS}x`), { first: '', second: 'Die beiden Eingaben sind nicht gleich.' });

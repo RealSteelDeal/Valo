@@ -29,8 +29,14 @@ import (
 	"valo/push"
 )
 
-// PlainFields: geheime Kontofelder (vault.js SECRET_FIELDS plus body_more, koerper-p4.md 3.2.2).
-var PlainFields = []string{"coach", "profile", "body_log", "body_more", "ex_notes", "tips"}
+// PlainFields: geheime Kontofelder (vault.js SECRET_FIELDS plus body_more, koerper-p4.md 3.2.2, und seit 22. 12. 2026
+// break_notes, Grund einer Pause, wochenplan-pause.md 3.5).
+var PlainFields = []string{"coach", "profile", "body_log", "body_more", "ex_notes", "tips", "break_notes"}
+
+// encryptedOnly: geheime Felder, die nie als Klartext am Server stehen, auch nicht bei Bestandskonten ohne
+// Verschlüsselung (der Pausengrund „Krank“ kam nach dem Stichtag; ohne eingerichtete Verschlüsselung bleibt er auf dem
+// Gerät, userField `encryptedOnly`).
+var encryptedOnly = []string{"break_notes"}
 
 // Grenzen wie vault.js (KDF_ITER_MIN/MAX, SALT_BYTES, IV_BYTES); Test vaultServer.test.js gleicht sie ab.
 const (
@@ -171,6 +177,11 @@ func Check(r *core.Record) (field, code, msg string) {
 			if !empty(rawOf(r, f)) && (changed(f) || turningOn) {
 				return f, "vault_plain", msgPlain
 			}
+		}
+	}
+	for _, f := range encryptedOnly {
+		if !empty(rawOf(r, f)) && changed(f) {
+			return f, "vault_plain", msgPlain
 		}
 	}
 

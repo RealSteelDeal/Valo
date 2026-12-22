@@ -38,7 +38,7 @@
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
 	import { planForDay, routineFor, dayShort, WEEK_ORDER } from '$lib/schedule';
 	import { hasOwnKraft, UPDATE_PATH } from '$lib/planentry';
-	import { CONSENT_TEXTS, loadConsent, readConsent, setConsent, hasA, hasB, consentStatus, bAllowed } from '$lib/consent';
+	import { CONSENT_TEXTS, CURRENT_TEXT, loadConsent, readConsent, setConsent, hasA, hasB, consentStatus, bAllowed } from '$lib/consent';
 	import { onboarding, withOnboarding, stepsFor, nextStep, stageProgress, stagesIn, resumeStep, profileEmpty, TITLES } from '$lib/onboarding';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { toaster } from '$lib/toast.svelte.js';
@@ -606,7 +606,7 @@
 				<div class="ob-consent" data-consent="a">
 					<p class="ob-qhead"><b>Einwilligung</b>{@render info('daten', 'Deine Daten')}</p>
 					{@render why('Trainings-, Körper- und Pulsdaten können Gesundheitsdaten sein; die App speichert sie nur mit deiner Einwilligung. Ohne sie speichert die App nichts am Server.', 'daten')}
-					<p class="ob-text">{CONSENT_TEXTS.a1.text}</p>
+					<p class="ob-text">{CONSENT_TEXTS[CURRENT_TEXT.a].text}</p>
 					<p class="ob-small">{REVOKE_A}</p>
 					<a class="ob-link" href="/datenschutz">Datenschutz lesen</a>
 				</div>

@@ -94,6 +94,8 @@
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext } from '$lib/tips';
 	import { coach } from '$lib/coach';
+	import { breakNotes, reasonOf, reasonLabel, reasonLine } from '$lib/breakNotes';
+	import ReasonIcon from '$lib/ReasonIcon.svelte';
 	import { introTrack, INTRO_STEP } from '$lib/intro';
 	import { photoTurn, plannedDevice } from '$lib/photoTurn';
 	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, staggerDelay, pressWave } from '$lib/motion';
@@ -185,6 +187,7 @@
 	const week = $derived(weekSummary(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), now: today, weeks: 1, activities }).at(-1));
 	// Serie mit Pausen (Erfolge EF-1): pausierte Wochen ohne erfülltes Kraft-Soll unterbrechen nicht
 	let prog = $state(progress.get());
+	let notes = $state(breakNotes.get());
 	// dieselbe Rechnung wie Auswertung und Meilensteine „Serie“: Fenster bis zur ersten Einheit (`streakFor`)
 	const streak = $derived(streakFor(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), now: today, paused: pausedOf(prog) }));
 	// Laufende Pause: Badge „8 Wochen · pausiert bis 13.12.“ (nur Anzeige; pausieren über Auswertung → Woche, P3 A21)
@@ -241,6 +244,8 @@
 	const DAY_SHORT_MO = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 	// Pause (L-S07): statt STARTEN die Karte „Pause bis …“ mit „Pause beenden“; starten bleibt über „Andere Routine starten“
 	const pausedHero = $derived(!!pz.current && !live.s && !setup);
+	// Freiwilliger Grund (22. 12. 2026): steht statt „Pause“ über der Karte, „krank“ mit „Gute Besserung.“
+	const pauseWhy = $derived(pz.current ? reasonOf(notes, pz.current.from) : '');
 	// Kopf am Ruhetag (Refresh 7. 12. 2026): „Ruhetag“, dazu die Karte „Als Nächstes“.
 	const restDay = $derived(!setup && !hasToday && !earlySlot && !pausedHero && plan.some(Boolean));
 	const nextUp = $derived(restDay ? nextPlanned({ plan, list: shown, now: today, paused: pdays }) : null);
@@ -719,6 +724,7 @@
 		const unBody = bodyLog.on((v, st) => { body = v; bodyLocked = !!st?.locked; });
 		const unMore = bodyMore.on((v, st) => { more = v; moreLocked = !!st?.locked; });
 		const unProg = progress.on((v) => (prog = v));
+		const unNotes = breakNotes.on((v) => (notes = v));
 		const unPr = planRemind.on((v) => (prV = v));
 		const unOnb = onboarding.on((v) => (onbV = v));
 		const unProf = profileField.on((v) => (sex = readProfile(v).sex));
@@ -730,7 +736,7 @@
 		// laden“ sonst vor „Anmeldung prüfen“ in der Ladezeile
 		const planLoad = load();
 		queueMicrotask(() => introTrack(INTRO_STEP.plan, planLoad));
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unPr(); unOnb(); unProf(); offWait(); document.removeEventListener('visibilitychange', wake); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unNotes(); unPr(); unOnb(); unProf(); offWait(); document.removeEventListener('visibilitychange', wake); };
 	});
 </script>
 
@@ -825,9 +831,9 @@
 			<section class="heute" data-today="paused">
 				<Card.Root class="tpl pause-card gap-3 pb-(--card-pad)" data-state="paused">
 					<Card.Content class="grid gap-2 px-(--card-pad)">
-						<p class="tl-eyebrow">Pause</p>
+						<p class="tl-eyebrow why" data-reason={pauseWhy || undefined}>{#if pauseWhy}<ReasonIcon id={pauseWhy} />{reasonLabel(pauseWhy)}{:else}Pause{/if}</p>
 						<h3>Pause bis {weekdayDay(pz.current.to)}</h3>
-						<p class="flow">Keine Erinnerungen, pausierte Termine zählen nicht zum Soll. Deine Serie bleibt.</p>
+						<p class="flow">{reasonLine(pauseWhy)}Keine Erinnerungen, pausierte Termine zählen nicht zum Soll. Deine Serie bleibt.</p>
 						<Button variant="outline" class="secondary h-11" onclick={stopPause}>Pause heute beenden</Button>
 					</Card.Content>
 				</Card.Root>
@@ -1294,6 +1300,8 @@
 	.dtx small { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.dtx .nw { white-space: nowrap; }
 	.dtx .tl-eyebrow { color: var(--success-ink); }
+	.why { display: inline-flex; align-items: center; gap: 6px; }
+	.why :global(.tl-reason-icon) { width: 14px; height: 14px; }
 	.done-list :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	.again { display: flex; align-items: center; gap: 8px; padding: 0 10px 12px 14px; }
 	:global(.start-tip) { margin-top: var(--section-gap); }

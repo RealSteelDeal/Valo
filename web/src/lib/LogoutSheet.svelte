@@ -23,7 +23,7 @@
 			{#if view.activities}<li>{view.activities === 1 ? 'eine gespeicherte Aktivität' : `${view.activities} gespeicherte Aktivitäten`}</li>{/if}
 			{#if view.photos}<li>{view.photos === 1 ? 'ein Fortschrittsfoto' : `${view.photos} Fortschrittsfotos`}</li>{/if}
 			{#if view.running}<li>die laufende Einheit</li>{/if}
-			{#if view.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Wochen-Soll</li>{/if}
+			{#if view.unsent}<li>Änderungen an Profil, Gewicht, Notizen, Wochen-Soll oder Pausengrund</li>{/if}
 		</ul>
 		{@render children?.(view)}
 		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen.{' '}{hint}</p>

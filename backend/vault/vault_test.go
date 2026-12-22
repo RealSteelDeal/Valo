@@ -181,12 +181,13 @@ func reload(t *testing.T, u *core.Record) *core.Record {
 }
 
 var plain = map[string]any{
-	"coach":     map[string]any{"v": 1, "restrictions": []any{}},
-	"profile":   map[string]any{"sex": "m", "birth_year": 1990, "weight_kg": 80},
-	"body_log":  []any{map[string]any{"date": "2026-12-05", "kg": 80}},
-	"body_more": map[string]any{"v": 1, "defs": []any{}, "hide": []any{}, "log": []any{}, "goal": map[string]any{"kg": 76, "start": 80, "from": "2026-12-05", "seen": []any{}}},
-	"ex_notes":  map[string]any{"bp": "Sitz 4"},
-	"tips":      map[string]any{"v": 1, "on": true, "cats": map[string]any{}, "seen": map[string]any{}},
+	"coach":       map[string]any{"v": 1, "restrictions": []any{}},
+	"profile":     map[string]any{"sex": "m", "birth_year": 1990, "weight_kg": 80},
+	"body_log":    []any{map[string]any{"date": "2026-12-05", "kg": 80}},
+	"body_more":   map[string]any{"v": 1, "defs": []any{}, "hide": []any{}, "log": []any{}, "goal": map[string]any{"kg": 76, "start": 80, "from": "2026-12-05", "seen": []any{}}},
+	"ex_notes":    map[string]any{"bp": "Sitz 4"},
+	"tips":        map[string]any{"v": 1, "on": true, "cats": map[string]any{}, "seen": map[string]any{}},
+	"break_notes": map[string]any{"2026-12-18": "krank"},
 }
 
 func TestFixtureMatchesServerForm(t *testing.T) {
@@ -216,7 +217,7 @@ func TestFixtureMatchesServerForm(t *testing.T) {
 func TestMigrationFields(t *testing.T) {
 	c, _ := testApp.FindCollectionByNameOrId("users")
 	want := map[string]int64{"crypt": 4000, "enc_coach": 30000, "enc_profile": 4000, "enc_body_log": 1500000,
-		"enc_body_more": 1500000, "enc_ex_notes": 30000, "enc_tips": 30000}
+		"enc_body_more": 1500000, "enc_ex_notes": 30000, "enc_tips": 30000, "enc_break_notes": 8000}
 	for name, size := range want {
 		f, ok := c.Fields.GetByName(name).(*core.JSONField)
 		if !ok {
@@ -241,6 +242,9 @@ func TestMigrationFields(t *testing.T) {
 func TestLegacyUnchanged(t *testing.T) {
 	u := newUser(t, true, map[string]any{"coach": plain["coach"], "body_log": plain["body_log"]})
 	for f, v := range plain {
+		if onlyEncrypted(f) {
+			continue
+		}
 		code, errs := patch(t, u, map[string]any{f: v})
 		expect(t, "Bestandskonto "+f, code, errs, 200, "", "")
 	}
@@ -248,7 +252,7 @@ func TestLegacyUnchanged(t *testing.T) {
 	expect(t, "Bestandskonto notify", code, errs, 200, "", "")
 	r := reload(t, u)
 	for f := range plain {
-		if empty(rawOf(r, f)) {
+		if !onlyEncrypted(f) && empty(rawOf(r, f)) {
 			t.Errorf("Bestandskonto: %s verloren", f)
 		}
 	}
@@ -285,12 +289,15 @@ func TestNewAccountGuardOn(t *testing.T) {
 	withoutNewAccountGuard(t)
 	v := newUser(t, false, nil)
 	for f, val := range plain {
+		if onlyEncrypted(f) {
+			continue
+		}
 		code, errs := patch(t, v, map[string]any{f: val})
 		expect(t, "ohne Sperre "+f, code, errs, 200, "", "")
 	}
 	r := reload(t, v)
 	for f := range plain {
-		if empty(rawOf(r, f)) {
+		if !onlyEncrypted(f) && empty(rawOf(r, f)) {
 			t.Errorf("ohne Sperre: %s nicht gespeichert", f)
 		}
 	}
@@ -637,4 +644,30 @@ func TestMustEncryptAndKey(t *testing.T) {
 			t.Errorf("Key %s: ok", what)
 		}
 	}
+}
+
+func onlyEncrypted(f string) bool {
+	for _, e := range encryptedOnly {
+		if e == f {
+			return true
+		}
+	}
+	return false
+}
+
+// Pausengrund (break_notes, 22. 12. 2026): nie Klartext, auch beim Bestandskonto ohne e2e_on und ohne Sperre für neue
+// Konten; leer geht, ein älterer Wert blockiert keine andere Änderung. Verschlüsselt nur mit e2e_on wie die übrigen.
+func TestBreakNotesEncryptedOnly(t *testing.T) {
+	if len(encryptedOnly) != 1 || encryptedOnly[0] != "break_notes" {
+		t.Fatalf("encryptedOnly = %v", encryptedOnly)
+	}
+	legacy := newUser(t, true, nil)
+	code, errs := patch(t, legacy, map[string]any{"break_notes": plain["break_notes"]})
+	expect(t, "Bestandskonto break_notes", code, errs, 400, "break_notes", "vault_plain")
+	code, errs = patch(t, legacy, map[string]any{"break_notes": map[string]any{}})
+	expect(t, "Bestandskonto break_notes leer", code, errs, 200, "", "")
+	withoutNewAccountGuard(t)
+	fresh := newUser(t, false, nil)
+	code, errs = patch(t, fresh, map[string]any{"break_notes": plain["break_notes"]})
+	expect(t, "ohne Sperre break_notes", code, errs, 400, "break_notes", "vault_plain")
 }

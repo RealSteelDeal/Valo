@@ -55,6 +55,7 @@
 	import { isNative } from '$lib/platform';
 	import { APP_NAME, NATIVE_APP_NAME } from '$lib/brand.js';
 	import { vaultStatus, vaultSummary, refreshVaultStatus, onVaultChange } from '$lib/vaultSetup';
+	import { breakNotes } from '$lib/breakNotes';
 	import { tipsState, ACTIVE_TIP_CATS, setTipsOn, setCat, resetHidden, hiddenCount, tipsOn, catOn } from '$lib/tips';
 
 	const TOGGLES = [
@@ -564,6 +565,9 @@
 	let authRec = $state(pb.authStore.record);
 	// Verschlüsselung (F-E4): eigene Unterseite, hier nur der Stand als Kurzfassung.
 	let vaultSt = $state(vaultStatus());
+	// Pausengründe nur auf diesem Gerät (nie Klartext am Server): in der Kurzfassung auch bei „Aus“ nennen
+	let notesLocal = $state(breakNotes.pending() && Object.keys(breakNotes.get()).length > 0);
+	$effect(() => breakNotes.on((v) => (notesLocal = breakNotes.pending() && Object.keys(v).length > 0)));
 	const email = $derived(authRec?.email || '');
 	// Freunde (F7): Stand der Einladungen; das Akkordeon steht mit Kontingent bzw. Einladungen, ohne Stand beim Bestandskonto
 	let inviteList = $state(null);
@@ -1005,7 +1009,7 @@
 		<a class="tl-acc-link" id="verschluesselung" href="/einstellungen/sicherheit" data-vault={vaultSt}>
 			<!-- Symbol je Stand wie auf der Seite selbst (Korrektur B2, B41) -->
 			<span class="dc-icon" aria-hidden="true" data-icon={{ off: 'lock-open', needed: 'shield-exclamation-point', locked: 'lock' }[vaultSt] || 'shield-check'}>{#if vaultSt === 'off'}<LockOpen />{:else if vaultSt === 'needed'}<ShieldAlert />{:else if vaultSt === 'locked'}<LockIcon />{:else}<ShieldCheck />{/if}</span>
-			<span class="dc-body"><span class="dc-title">Verschlüsselung</span><span class="dc-teaser">{vaultSummary(vaultSt)}</span></span>
+			<span class="dc-body"><span class="dc-title">Verschlüsselung</span><span class="dc-teaser">{vaultSummary(vaultSt, undefined, notesLocal)}</span></span>
 			<ChevronRight class="dc-chev" aria-hidden="true" />
 		</a>
 		<Disclosure variant="teaser" id="datenschutz" level={3} icon={FileLock} title="Datenschutz" teaser={consentTeaser} bind:open={acc.datenschutz}>

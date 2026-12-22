@@ -16,7 +16,7 @@ import (
 const consentLimit = 20 // Einträge je Konto und Stunde (G)
 
 // consentTexts: Kennung des Wortlauts → Art. Gleiche Liste wie CONSENT_TEXTS in web/src/lib/consent.js (Test).
-var consentTexts = map[string]string{"a1": "a", "b1": "b"}
+var consentTexts = map[string]string{"a1": "a", "a2": "a", "b1": "b"}
 
 // clientSources: Quellen, die die App über die Route schreibt. „register“ schreibt nur die Registrierung (F8).
 var clientSources = map[string]bool{"onboarding": true, "settings": true, "policy": true}
