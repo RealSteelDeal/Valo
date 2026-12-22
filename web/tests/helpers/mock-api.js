@@ -251,7 +251,7 @@ function consentBlocked(db) {
 }
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
 const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 19, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
-const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
+const CONSENT_TEXTS = { a1: 'a', a2: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
 /** /api/account/consent wie backend/account/consent.go: jüngster Eintrag je Art, nur anhängen, A nicht widerrufbar. */

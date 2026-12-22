@@ -12,7 +12,7 @@ import { flush, readOutbox } from './outbox.js';
 import { flushActivities, pendingActivities } from './activityOutbox.js';
 import { flushPhotosIfWaiting, countServerPhotos } from './photos.js';
 import { pendingPhotoCount } from './photoQueue.js';
-import { syncUserFields, pendingUserFields } from './userField.js';
+import { syncUserFields, pendingUserFields, localOnlyUserFields } from './userField.js';
 import { stopRecording } from './hr.js';
 import { deviceEnabled, disablePush, releaseDevice, refreshPush } from './push.js';
 import { disableLocal, cancelAllLocal } from './localNotify.js';
@@ -37,10 +37,12 @@ export async function devicePending() {
 		activities: pendingActivities(),
 		photos: await pendingPhotoCount().catch(() => 0),
 		running: !!liveSession(),
-		unsent: pendingUserFields() > 0
+		unsent: pendingUserFields() > 0,
+		// Pausengründe ohne Verschlüsselung (22. 12. 2026): gehen beim Abmelden verloren, laden aber nie von selbst hoch
+		localOnly: localOnlyUserFields().length > 0
 	};
 }
-export const hasPending = (p) => !!p && !!(p.waiting || p.activities || p.photos || p.running || p.unsent);
+export const hasPending = (p) => !!p && !!(p.waiting || p.activities || p.photos || p.running || p.unsent || p.localOnly);
 
 /**
  * Gerät verlassen: laufende Puls-Aufzeichnung beenden, Mitteilungen dieses Geräts abmelden, Kontodaten löschen

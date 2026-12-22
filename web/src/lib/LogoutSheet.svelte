@@ -23,10 +23,11 @@
 			{#if view.activities}<li>{view.activities === 1 ? 'eine gespeicherte Aktivität' : `${view.activities} gespeicherte Aktivitäten`}</li>{/if}
 			{#if view.photos}<li>{view.photos === 1 ? 'ein Fortschrittsfoto' : `${view.photos} Fortschrittsfotos`}</li>{/if}
 			{#if view.running}<li>die laufende Einheit</li>{/if}
-			{#if view.unsent}<li>Änderungen an Profil, Gewicht, Notizen, Wochen-Soll oder Pausengrund</li>{/if}
+			{#if view.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Wochen-Soll</li>{/if}
+			{#if view.localOnly}<li>Gründe deiner Pausen (nur auf diesem Gerät, bis du die Verschlüsselung einrichtest)</li>{/if}
 		</ul>
 		{@render children?.(view)}
-		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen.{' '}{hint}</p>
+		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen.{#if view.waiting || view.activities || view.photos || view.running || view.unsent}{' '}{hint}{/if}</p>
 		<button class="danger" onclick={onconfirm} disabled={busy}>Abmelden und löschen</button>
 		<button class="secondary" onclick={onclose}>Abbrechen</button>
 	{/if}

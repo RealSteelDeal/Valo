@@ -566,8 +566,8 @@
 	// Verschlüsselung (F-E4): eigene Unterseite, hier nur der Stand als Kurzfassung.
 	let vaultSt = $state(vaultStatus());
 	// Pausengründe nur auf diesem Gerät (nie Klartext am Server): in der Kurzfassung auch bei „Aus“ nennen
-	let notesLocal = $state(breakNotes.pending() && Object.keys(breakNotes.get()).length > 0);
-	$effect(() => breakNotes.on((v) => (notesLocal = breakNotes.pending() && Object.keys(v).length > 0)));
+	let notesLocal = $state(breakNotes.localOnly());
+	$effect(() => breakNotes.on(() => (notesLocal = breakNotes.localOnly())));
 	const email = $derived(authRec?.email || '');
 	// Freunde (F7): Stand der Einladungen; das Akkordeon steht mit Kontingent bzw. Einladungen, ohne Stand beim Bestandskonto
 	let inviteList = $state(null);

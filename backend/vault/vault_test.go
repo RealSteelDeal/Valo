@@ -671,3 +671,38 @@ func TestBreakNotesEncryptedOnly(t *testing.T) {
 	code, errs = patch(t, fresh, map[string]any{"break_notes": plain["break_notes"]})
 	expect(t, "ohne Sperre break_notes", code, errs, 400, "break_notes", "vault_plain")
 }
+
+// Ältere Clients kennen enc_break_notes nicht: Zurücksetzen und neuer Schlüssel verwerfen den alten Umschlag (G).
+func TestBreakNotesOldClients(t *testing.T) {
+	oldReset := func(on bool) map[string]any {
+		b := map[string]any{"crypt": nil, "e2e_on": on}
+		for _, f := range PlainFields {
+			if !onlyEncrypted(f) {
+				b[EncField(f)] = nil
+			}
+		}
+		return b
+	}
+	for _, legacy := range []bool{true, false} {
+		u := newUser(t, legacy, nil)
+		code, errs := patch(t, u, enableBody())
+		expect(t, "Einschalten", code, errs, 200, "", "")
+		if empty(rawOf(reload(t, u), "enc_break_notes")) {
+			t.Fatal("enc_break_notes nicht gespeichert")
+		}
+		code, errs = patch(t, u, oldReset(!legacy))
+		expect(t, fmt.Sprintf("Zurücksetzen ohne enc_break_notes (legacy %v)", legacy), code, errs, 200, "", "")
+		if r := reload(t, u); !empty(rawOf(r, "enc_break_notes")) || !allEmpty(r) {
+			t.Fatalf("enc_break_notes blieb nach dem Zurücksetzen (legacy %v)", legacy)
+		}
+	}
+	// Gleicher Schlüssel, nur ein anderes Feld: der Umschlag bleibt
+	u := newUser(t, true, nil)
+	code, errs := patch(t, u, enableBody())
+	expect(t, "Einschalten", code, errs, 200, "", "")
+	code, errs = patch(t, u, map[string]any{"enc_coach": blobOf("coach")})
+	expect(t, "anderes Feld", code, errs, 200, "", "")
+	if empty(rawOf(reload(t, u), "enc_break_notes")) {
+		t.Fatal("enc_break_notes ohne Schlüsselwechsel verworfen")
+	}
+}

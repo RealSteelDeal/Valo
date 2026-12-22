@@ -45,9 +45,9 @@ export const reasonOf = (notes, from) => (from && notes?.[from]) || '';
 /** Neue Gründe mit `id` für die Pause ab `from` ('' löscht), ohne Gründe zu Pausen, die es nicht mehr gibt (rein). */
 export function withReason(notes, from, id, keep = null) {
 	const out = { ...notes };
-	if (IDS.has(id)) out[from] = id;
+	if (IDS.has(id) && (!keep || keep.has(from))) out[from] = id;
 	else delete out[from];
-	if (keep) for (const k of Object.keys(out)) if (k !== from && !keep.has(k)) delete out[k];
+	if (keep) for (const k of Object.keys(out)) if (!keep.has(k)) delete out[k];
 	return validNotes(out);
 }
 
@@ -75,11 +75,17 @@ export function setReason(from, id, keep = null) {
  */
 export const reasonAllowed = (st = readConsent()) => hasA(st) && st.a.text === CURRENT_TEXT.a && !breakNotes.locked();
 
-/** Rückgängig: früheren Stand zurückschreiben (nicht bei gesperrtem Feld). */
-export function restoreNotes(before) {
-	if (!before || breakNotes.locked()) return;
+/**
+ * Rückgängig: den Grund der Pause `from` wie in `before` zurückschreiben; andere Gründe bleiben, wie sie jetzt sind
+ * (ein anderes Gerät kann inzwischen welche geändert haben). Nicht bei gesperrtem Feld.
+ */
+export function restoreNotes(before, from) {
+	if (!before || !from || breakNotes.locked()) return;
+	const next = { ...breakNotes.get() };
+	if (before[from]) next[from] = before[from];
+	else delete next[from];
 	try {
-		breakNotes.set(before);
+		breakNotes.set(next);
 	} catch (e) {
 		if (!(e instanceof LockedError)) throw e;
 	}

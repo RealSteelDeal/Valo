@@ -27,7 +27,9 @@ const fields = new Set();
  */
 export const syncUserFields = ({ rerun = false } = {}) => Promise.all([...fields].map((f) => f.sync(rerun === true)));
 /** Felder mit Änderungen, die noch nicht am Server sind (auch gesperrte bzw. nur auf dem Gerät gehaltene). */
-export const pendingUserFields = () => [...fields].filter((f) => f.pending()).length;
+export const pendingUserFields = () => [...fields].filter((f) => f.pending() && !f.localOnly()).length;
+/** Felder, die nie als Klartext hochgehen und ohne Verschlüsselung nur auf diesem Gerät liegen (`encryptedOnly`). */
+export const localOnlyUserFields = () => [...fields].filter((f) => f.localOnly()).map((f) => f.field);
 /** Namen der geheimen Felder (Test: gleich `SECRET_FIELDS` aus vault.js). */
 export const secretUserFields = () => [...fields].filter((f) => f.secret).map((f) => f.field);
 
@@ -313,6 +315,8 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 		},
 		/** Noch nicht am Server (offline geändert, gesperrt oder nur auf dem Gerät). */
 		pending: () => read().dirty,
+		/** Nur auf diesem Gerät, bis die Verschlüsselung eingerichtet ist (lädt von selbst nie hoch). */
+		localOnly: () => encryptedOnly && !e2eOn() && read().dirty && !emptyValue(read().value),
 		sync,
 		prepare(rec) {
 			const st = read();

@@ -163,6 +163,7 @@ func Check(r *core.Record) (field, code, msg string) {
 	on := r.GetBool("e2e_on")
 	wasOn := !isNew && orig.GetBool("e2e_on")
 	turningOn := on && !wasOn
+	dropStale(r, changed, wasOn && !on)
 
 	// Ausschalten gibt es nicht (Konzept 7.7, G); Zurücksetzen leert crypt und alle enc_* zugleich.
 	if wasOn && !on && !allEmpty(r) {
@@ -218,6 +219,26 @@ func Check(r *core.Record) (field, code, msg string) {
 		}
 	}
 	return "", "", ""
+}
+
+// dropStale: Ältere Clients kennen die Felder aus `encryptedOnly` nicht (Pausengrund, 22. 12. 2026). Setzen sie die
+// Verschlüsselung zurück bzw. erzeugen den Schlüssel neu, ohne das Feld anzufassen, fiele der alte Umschlag sonst als
+// „vault_off“ bzw. „vault_form“ durch. Der Inhalt ist freiwillig, also verwerfen statt abweisen (G).
+func dropStale(r *core.Record, changed func(string) bool, reset bool) {
+	if r.IsNew() {
+		return
+	}
+	kid, cryptOK := validCrypt(rawOf(r, "crypt"))
+	for _, f := range encryptedOnly {
+		ef := EncField(f)
+		raw := rawOf(r, ef)
+		if empty(raw) || changed(ef) {
+			continue
+		}
+		if reset || (changed("crypt") && (!cryptOK || !validBlob(raw, kid))) {
+			r.Set(ef, nil)
+		}
+	}
 }
 
 // allEmpty: crypt und alle enc_* leer (Zurücksetzen).

@@ -67,6 +67,7 @@ Der Nutzer entscheidet nichts mehr. Es gilt jeweils die Empfehlung. Eine Handlun
 | `users.goal_log`, `phase_log`, `notify` | Wochen-Soll, Wochenplan, Uhrzeiten, Zeitzone | nein (Auslegung) | **ja**: Wochenrückblick, Erinnerungen, Zeitzone im Puls-Import (`scheduled.go:230-233`, `settings.go:104`, `hrimport.go:314`) | – | bleibt Klartext |
 | `users.plates`, `load_steps` | Scheiben, Gewichtsschritte | nein | nein | Einheit | bleibt Klartext (G, kein Nutzen) |
 | `users.progress` (neu, Erfolge EF-1) | Pausen der Wochenserie (nur Datum, kein Grund); später gefeierte Meilensteine, Schalter „Erfolge zeigen“ | nein | nein | Auswertung, Startseite | bleibt Klartext (G): nur Datumswerte und Kennungen, kein Gesundheitsdatum ([`erfolge.md`](erfolge.md) 7) |
+| `users.break_notes` (neu, 22. 12. 2026) | Grund einer Pause (Krank, Urlaub, Viel los, Anderes) | ja bei „Krank“ | nein (`push_test.go`) | Pausen-Sheet, Start, Verlauf | **1**, nie Klartext am Server (`encryptedOnly`), ohne Verschlüsselung nur auf dem Gerät |
 | `sessions.note` | Freitext (max. 1000) | möglich | nein | Bearbeiten, Liste | **2** |
 | `sessions.shoulder` | Beschwerden 0–10 | wahrscheinlich: Skala „0 keine Beschwerden … 10 stark“ (Auslegung, unbelegt) | **ja**: „Schulter Ø“ im Wochenrückblick (`scheduled.go:246`, Text `:147`) | `stats.js`, Liste, Auswertung „Schulter“, Tipp `shoulder_rise`, CSV, `localNotify.js:119` | **2** |
 | `sessions.hr_avg`/`hr_max`/`hr_series`/`hr_source`, `cardio_logs.avg_hr` | Puls | wahrscheinlich (unbelegt) | nein | Bearbeiten, Zusammenfassung, Liste, Health, CSV (Ø/max), `hrImport.js` | **2** |
@@ -208,6 +209,7 @@ Feld = AES-GCM(DEK, iv 12 Byte zufällig je Schreiben, AAD "tl|<uid>|<feld>|1").
 | `enc_body_log` | JSON | 1 500 000 | dto. (Klartext ≤ 1 MB, `1796659200_body_log_size.js`; Base64 plus GCM ≈ × 1,34) |
 | `enc_ex_notes` | JSON | 30 000 | dto. |
 | `enc_tips` | JSON | 30 000 | dto. |
+| `enc_break_notes` | JSON | 8 000 | dto. (seit 22. 12. 2026, Grund einer Pause; `break_notes` geht nie als Klartext hoch, auch ohne `e2e_on`) |
 
 - **Ein Feld je Wert**, nicht ein gemeinsames `vault`-Feld. Jedes `userField` schreibt sein Feld einzeln (`userField.js:52`). Bei einem gemeinsamen Feld würden zwei gleichzeitige Abgleiche sich gegenseitig überschreiben.
 - **Keine Datenmigration.** Der Server hat keinen Schlüssel. Verschlüsselt wird nur im Client, durch eine Handlung des Kontoinhabers.

@@ -288,7 +288,7 @@
 			</div>
 		{/if}
 		{#if view === 'kalender'}
-			<MonthCalendar rows={shown} {pauseDay} />
+			<MonthCalendar rows={shown} pauseDay={picked ? undefined : pauseDay} />
 		{:else}
 		{#each rows as m (m.label)}
 			<section>
@@ -336,7 +336,7 @@
 			<p class="rwhen">{reasonFor.when}</p>
 			{#if reasonOk}
 				<ReasonPicker id="pause-reason-later" value={reasonFor.reason} onchange={pickReason} />
-				{#if reasonUndo}<button type="button" class="tl-textbtn rundo" onclick={() => { restoreNotes(reasonUndo); reasonFor = { ...reasonFor, reason: breakNotes.get()[reasonFor.from] || '' }; reasonUndo = null; }}>Rückgängig</button>{/if}
+				{#if reasonUndo}<button type="button" class="tl-textbtn rundo" onclick={() => { restoreNotes(reasonUndo, reasonFor.from); reasonFor = { ...reasonFor, reason: breakNotes.get()[reasonFor.from] || '' }; reasonUndo = null; }}>Rückgängig</button>{/if}
 			{:else if breakNotes.locked()}
 				<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 			{:else}

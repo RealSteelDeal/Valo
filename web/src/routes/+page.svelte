@@ -94,7 +94,7 @@
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext } from '$lib/tips';
 	import { coach } from '$lib/coach';
-	import { breakNotes, reasonOf, reasonLabel, reasonLine } from '$lib/breakNotes';
+	import { breakNotes, reasonOf, reasonLabel, reasonLine, setReason, restoreNotes } from '$lib/breakNotes';
 	import ReasonIcon from '$lib/ReasonIcon.svelte';
 	import { introTrack, INTRO_STEP } from '$lib/intro';
 	import { photoTurn, plannedDevice } from '$lib/photoTurn';
@@ -365,7 +365,13 @@
 		const at = new Date();
 		const span = pz.current;
 		const change = changePauses((p) => endBreak(p, span, at, (f, t) => offFor({ plan, list: shown, minutes: minutesOf, soll: (r) => sollMinutes(r, { phaseKey, exercises: catalog.exercises }) }, f, t)));
-		if (change) moveToast.show('Pause beendet, ab heute gilt dein Plan', () => revertPauses(change));
+		if (!change) return;
+		// Fällt die Pause ganz weg (Beginn heute), fällt ihr Grund mit
+		const before = setReason(span.from, reasonOf(notes, span.from), new Set(pauseSpans(progress.get()).map((p) => p.from)));
+		moveToast.show('Pause beendet, ab heute gilt dein Plan', () => {
+			revertPauses(change);
+			if (before) restoreNotes(before, span.from);
+		});
 	}
 	let adopted = $state(false);
 	const greeting = $derived.by(() => { const h = today.getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; });

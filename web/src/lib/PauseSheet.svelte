@@ -16,6 +16,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ReasonPicker from './ReasonPicker.svelte';
 	import ReasonWay from './ReasonWay.svelte';
+	import LockedNote from './LockedNote.svelte';
 	import { breakNotes, reasonOf, reasonAllowed, setReason, restoreNotes } from './breakNotes.js';
 	import { radioGroup } from './radioGroup.js';
 	import { dayKey, phaseAt, cachedPhaseLog } from './phase.js';
@@ -53,6 +54,7 @@
 	let reasonOn = $state(false);
 	// Ohne passende Einwilligung (a2) bzw. gesperrt: Hinweis statt Chips, damit der Weg zum Grund sichtbar bleibt
 	let reasonWay = $state('');
+	let here = $state('/plan'); // Rückweg nach der Einwilligung
 	$effect(() => {
 		if (!open) return;
 		view = preset ? 'range' : 'main';
@@ -61,6 +63,7 @@
 		to = preset?.to || '';
 		reasonOn = reasonAllowed();
 		reasonWay = reasonOn ? '' : breakNotes.locked() ? 'locked' : 'consent';
+		here = typeof location === 'undefined' ? '/plan' : location.pathname + location.search;
 		data = cachedStatsData();
 		if (typeof navigator === 'undefined' || navigator.onLine) loadStatsData().then((d) => { if (open) data = d; });
 	});
@@ -114,7 +117,7 @@
 		onclose?.();
 		ondone?.(text, () => {
 			revertPauses(change);
-			if (notesBefore) restoreNotes(notesBefore);
+			if (notesBefore) restoreNotes(notesBefore, start);
 		});
 	}
 	const off = (f, t) => offFor(ctx, f, t);
@@ -169,7 +172,7 @@
 				</button>
 				{#if sug.lage === 'ausgefallen'}<p class="pnote">Dieser Vorschlag kommt nur, wenn in den letzten 14 Tagen ein Krafttermin ohne Einheit blieb.</p>{/if}
 			{/if}
-			{#if askReason}<ReasonPicker value={reason} onchange={(v) => (reason = v)} />{:else if reasonWay === 'consent' && !sug.span}<ReasonWay />{/if}
+			{#if askReason}<ReasonPicker value={reason} onchange={(v) => (reason = v)} />{:else if reasonWay === 'consent' && !sug.span}<ReasonWay ziel={here} />{:else if reasonWay === 'locked' && !sug.span}<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 		{:else}
 			<div class="pfields" aria-live="polite">
 				<span class="pf" data-on={!to || from === to ? '' : undefined}><small>Von</small><b>{from ? weekdayDay(from) : 'Tippen'}</b></span>

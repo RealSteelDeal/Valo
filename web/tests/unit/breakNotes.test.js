@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { pb } from '../../src/lib/pb.js';
-import { REASONS, NOTES_MAX, validNotes, mergeNotes, withReason, reasonOf, reasonLabel, reasonAllowed, breakNotes } from '../../src/lib/breakNotes.js';
+import { REASONS, NOTES_MAX, validNotes, mergeNotes, withReason, reasonOf, reasonLabel, reasonAllowed, breakNotes, setReason, restoreNotes } from '../../src/lib/breakNotes.js';
 import { CONSENT_KEY } from '../../src/lib/consent.js';
 
 // Pausengrund (Lukas 22. 12. 2026, Konzept wochenplan-pause.md 3.5): rein, Abgleich, Einwilligung, nie nach außen.
@@ -32,6 +32,7 @@ test('withReason: setzen, löschen, verwaiste Gründe weg; reasonOf und reasonLa
 	assert.deepEqual(n, { '2026-11-02': 'urlaub', '2026-12-18': 'krank' });
 	assert.deepEqual(withReason(n, '2026-12-18', ''), { '2026-11-02': 'urlaub' });
 	assert.deepEqual(withReason(n, '2026-12-18', 'viel', new Set(['2026-12-18'])), { '2026-12-18': 'viel' });
+	assert.deepEqual(withReason(n, '2026-12-18', 'krank', new Set(['2026-11-02'])), { '2026-11-02': 'urlaub' }, 'Pause gibt es nicht mehr: kein Grund');
 	assert.equal(reasonOf(n, '2026-12-18'), 'krank');
 	assert.equal(reasonOf(n, '2026-12-19'), '');
 	assert.equal(reasonLabel('viel'), 'Viel los');
@@ -48,6 +49,21 @@ test('reasonAllowed: nur mit Einwilligung A in der Fassung a2', () => {
 	localStorage.setItem(CONSENT_KEY, JSON.stringify({ user: 'u1', ...st('a2') }));
 	assert.equal(reasonAllowed(), true, 'liest den Spiegel');
 	assert.equal(breakNotes.secret, true);
+	pb.authStore.clear();
+	localStorage.clear();
+});
+
+test('setReason und restoreNotes: Rückgängig nur für die eine Pause, ohne Verschlüsselung nur auf dem Gerät', () => {
+	pb.authStore.save('t', { id: 'u1', created: '2025-11-01 08:00:00.000Z' });
+	localStorage.clear();
+	const keep = new Set(['2026-12-01', '2026-12-18']);
+	assert.equal(setReason('2026-12-01', 'urlaub', keep) !== null, true);
+	const before = setReason('2026-12-18', 'krank', keep);
+	assert.deepEqual(before, { '2026-12-01': 'urlaub' });
+	breakNotes.set({ ...breakNotes.get(), '2026-12-01': 'viel' }); // inzwischen anderswo geändert
+	restoreNotes(before, '2026-12-18');
+	assert.deepEqual(breakNotes.get(), { '2026-12-01': 'viel' }, 'nur der Grund dieser Pause zurück');
+	assert.equal(breakNotes.localOnly(), true, 'Bestandskonto ohne Verschlüsselung: nur auf dem Gerät');
 	pb.authStore.clear();
 	localStorage.clear();
 });

@@ -19,6 +19,17 @@ Skizzen A, B, C (Projektdateien `pausengrund-2026-12-22/`): A nur Sichtbarkeit i
 - Datenschutzseite, Speicherliste (`tl-break_notes`), Seite Verschlüsselung, Verlust-Liste beim Zurücksetzen, Abmelde-Sheet und Kurzfassung in den Einstellungen („Aus · Pausengründe nur auf diesem Gerät“) nennen den Grund.
 - Smoke-Test der CI erwartet sieben `enc_*`.
 
+## Gegenprüfung (unabhängig, Subagent)
+
+Behoben:
+- Bestandskonto ohne Verschlüsselung: Der Grund galt dauerhaft als „nicht hochgeladen“ (Abmelden sagte „lädt von selbst hoch“, Passwort ändern und Kontowechsel warteten). Jetzt `localOnly()` im `userField`, eigene Zeile im Abmelde-Sheet ohne den Satz zum Hochladen, `pendingUserFields` zählt es nicht.
+- Ältere Clients kennen `enc_break_notes` nicht: Zurücksetzen bzw. neuer Schlüssel ohne das Feld wären mit 400 gescheitert. Der Hook verwirft den alten Umschlag dann (`dropStale`, G; `TestBreakNotesOldClients`).
+- Grund einer weggefallenen Pause blieb stehen („Pause heute beenden“ am Beginntag, `stopPause` auf Start): `withReason` mit `keep` löscht ihn, Start räumt mit auf.
+- Rückgängig schreibt nur den Grund der einen Pause zurück, nicht den ganzen Stand.
+- Schlüssel der Zeile mit `at` (Alt-Pause mit gleichem Beginn), Kalender zeigt Pausen nur unter „Alle Routinen“ wie die Liste, gesperrtes Feld im Pausen-Sheet mit `LockedNote`, Rückweg nach der Einwilligung zur aufrufenden Seite, veraltete „kein Grund“-Stellen (StreakSheet, Konzepte, CLAUDE.md, `freunde-e2e.md`).
+
+Bewusst gelassen: „heute“ der Verlauf-Liste friert über Mitternacht ein (wie die übrigen Listen); `LEGACY_PLAIN_POINT` verspricht weniger, nicht mehr. Text a2 sagt „Trainingstagebuch“ statt des alten App-Namens „Trainingslog“ (Regel „Zweck ohne Namen“, neue Fassung ohnehin neu unterschrieben).
+
 ## Prüfungen
 
 - Unit (`npm run test:unit`), Lint, `npm run check`, Build mit Bundle-Budget (Skripte 854,7 von 860 kB gzip), `go vet`, `go test ./...`, E2E Chromium (neu `pausengrund.spec.js`).

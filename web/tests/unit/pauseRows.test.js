@@ -17,7 +17,7 @@ test('pauseRows: begonnene Pausen mit Grund, Zeitraum und Ausgesetztem; geplante
 	const rows = pauseRows(prog, { '2026-12-18': 'krank' }, '2026-12-22');
 	assert.equal(rows.length, 1);
 	const [r] = rows;
-	assert.equal(r.href, 'pause:2026-12-18');
+	assert.equal(r.href, `pause:2026-12-18:${at}`);
 	assert.equal(r.started.getDate(), 18);
 	assert.equal(r.pause.title, 'Krank');
 	assert.equal(r.pause.when, 'Fr.,\u00a018.12. bis So.,\u00a027.12.');

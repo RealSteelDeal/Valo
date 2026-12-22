@@ -23,7 +23,7 @@ export function offText(off) {
 
 /**
  * Zeilen für die Liste (rein): → [{ pause: { from, to, reason, title, when, line, current }, href, started }], `started`
- * ist der Beginn (sortiert wie eine Einheit an diesem Tag), `href` nur als eindeutiger Schlüssel.
+ * ist der Beginn (sortiert wie eine Einheit an diesem Tag), `href` nur als eindeutiger Schlüssel (Beginn und `at`: eine ältere Wochen-Pause kann denselben Beginn haben).
  */
 export function pauseRows(prog, notes, today) {
 	return pauseSpans(prog)
@@ -33,7 +33,7 @@ export function pauseRows(prog, notes, today) {
 			const when = p.from === p.to ? weekdayDay(p.from) : `${weekdayDay(p.from)} bis ${weekdayDay(p.to)}`;
 			return {
 				pause: { from: p.from, to: p.to, reason, title: reasonLabel(reason) || 'Pause', when, line: [offText(p.off), 'Serie bleibt'].filter(Boolean).join(' · '), current: p.to >= today },
-				href: `pause:${p.from}`,
+				href: `pause:${p.from}:${p.at}`,
 				started: day(p.from)
 			};
 		});
