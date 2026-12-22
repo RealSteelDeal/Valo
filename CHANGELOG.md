@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 22. 12. 2026
 
+- **CI:** `npm audit` meldet seit 22. 12. GHSA-rwwr-mcmf-whxp in `plist` 3 (nur über `@capacitor/cli` am Entwicklerrechner); begründet und bis 31. 3. 2027 in `web/audit-allow.json` ausgenommen wie `tar`. `wochenplan.spec.js` läuft auch in Wochen mit Feiertag (die Zeile nennt ihn seit der Wochenplanung neu).
 - **Pause mit Grund und im Verlauf (Lukas war krank, Variante B):** Im Pausen-Sheet lässt sich freiwillig ein Grund wählen (Krank, Urlaub, Viel los, Anderes). Er liegt nur verschlüsselt am Konto, ohne eingerichtete Verschlüsselung nur auf dem Gerät, und steht nie in Mitteilungen, CSV oder Health. Start zeigt „Krank · Pause bis …“ mit „Gute Besserung.“, Verlauf ▸ Einheiten zeigt jede begonnene Pause als gestreifte Zeile (Grund antippen und ändern), der Kalender gestreifte Tage. Neues Kontofeld `break_notes` mit `enc_break_notes`, Einwilligungstext a2 und Datenschutz-Fassung 19 (die App fragt einmal neu). Protokoll `docs/protokoll/2026-12-22-pausengrund.md`.
 
 ## 20. 12. 2026
