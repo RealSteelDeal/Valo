@@ -63,7 +63,7 @@ Mitteilungen sind T1 mit eigener Form: ein Emoji am Anfang des Titels, fest je A
 
 ## Tonkarte je Stelle
 
-Die Karte legt für 30 Stellen fest, welche Tonlage gilt; 19 davon bekommen den Trainer (Stand 18. 12. 2026 nach dem Bau; „Start: heutige Einheit“ entfällt und zählt nicht mit). Was hier fehlt, folgt der Tonlage seines Bereichs aus dem Inventar, Gesundheitstexte immer T4.
+Die Karte legt für 32 Stellen fest, welche Tonlage gilt; 21 davon bekommen den Trainer (Stand 23. 12. 2026: 33 Zeilen, eine davon entfallen; am 18. 12. 2026 nach dem Bau waren es 30 und 19, seither kamen das Wochen-Ritual, „Pause einlegen“ und die Mitteilung „Woche planen“ dazu; „Start: heutige Einheit“ entfällt und zählt nicht mit). Was hier fehlt, folgt der Tonlage seines Bereichs aus dem Inventar, Gesundheitstexte immer T4.
 
 | Stelle | Heute (Beispiel) | Tonlage | Künftig |
 | --- | --- | --- | --- |
@@ -86,7 +86,7 @@ Die Karte legt für 30 Stellen fest, welche Tonlage gilt; 19 davon bekommen den 
 | Dein Jahr | Zahlen ohne Satz | T1 | ein Satz zu den Zahlen |
 | Verlauf, Karte „Deine Zahlen“: Monat vor dem Vormonat | gibt es seit der Statistik (18. 12. 2026) | T1, ein Satz | `aheadText` in `monthStats.js`: „Starker Dezember. Du liegst vor dem November.“, „Knapp vor dem November. Genau so weiter.“; sonst kein Satz |
 | Start, Hinweis am Monatsanfang | „11 Einheiten im November“ | T1, ein Satz | `reviewText` in `monthStats.js`: „Dein stärkster Monat bisher.“, „Keine Woche ausgelassen.“, sonst „Jede davon zählt.“ |
-| Serie pausieren | „Deine Serie bleibt stehen, solange die Pause läuft.“ | T3 | bleibt |
+| Serie pausieren | bis 20. 12. 2026 „Deine Serie bleibt stehen, solange die Pause läuft.“; seither in „Pause einlegen“ aufgegangen (Zeile darunter, „Deine Serie bleibt.“) | T3 | bleibt |
 | Wochen-Ritual „Deine neue Woche“ (20. 12. 2026) | Satz unter dem Titel | T1, ein Satz | `ritualLine` in `weekRitual.js`: „Letzte Woche alles geschafft. Genau so weiter.“, „Pause vorbei. Schön, dass du wieder einsteigst.“, „Neue Woche, neuer Anlauf. Du bestimmst, was reinpasst.“, „Eine Woche, ein Plan. Kurz prüfen, dann läuft es.“; mit „Erfolge zeigen“ aus nur „Kurz prüfen, dann steht deine Woche.“ |
 | Pause einlegen (20. 12. 2026) | „Urlaub, krank oder viel los: Pausierte Termine erinnern nicht und zählen nicht zum Soll. Deine Serie bleibt.“ | T3 | Wort „pausieren“ (nicht „nachtragen“, „ruhen“); Vorschläge „Ausgefallenes pausieren“, „Ab heute 1 Woche“, „Rest dieser Woche“, „Nächste Woche“, „Über die Feiertage“, „1 Woche länger“, „Pause heute beenden“ |
 | Mitteilung „Woche planen“ (20. 12. 2026) | „🗓️ Deine Woche planen?“ · „Mo Kraft · Mi Ausdauer. Passt das? Tippen zum Planen.“ bzw. Satz am Rückblick „Tippen, um KW 52 zu planen.“ | T1 mit Emoji | Zeichen 🗓️ wie Umplanen (kein neues Emoji), drei Fassungen in `notifyText.js`/`texts.go`; Pausenende „🏋️ Morgen geht’s weiter“ · „{Routine} um {Zeit}. Die Pause ist vorbei, dein Plan läuft wieder.“ (🏃 bei Ausdauer); Pause-Woche im Rückblick „📊 Pause-Woche, KW n“ · „Diese Woche war pausiert, deine Serie bleibt.“ |
@@ -183,7 +183,7 @@ Puls, nur auf der Karte und nur mit verbundenem Gurt: „Puls {bpm}, passt zu de
 | gekürzt | Kurz, aber gemacht. · Zählt genauso. · Trotzdem trainiert. | {m} statt {g} Minuten, und trotzdem {S} Sätze. · Gekürzt, aber {S} Sätze sind drin. · Du hast trainiert, obwohl die Zeit knapp war. |
 | erste Einheit | Deine erste Einheit. · Der Anfang ist gemacht. · Erste Einheit geschafft. | Ab jetzt hast du Vergleichswerte für {k} Übungen. · {S} Sätze zum Start. · Beim nächsten Mal siehst du, was du heute geschafft hast. |
 | wieder da | Schön, dass du zurück bist. · Wieder eingestiegen. · Zurück im Studio. | Nach {t} Tagen wieder {S} Sätze. · {t} Tage Pause, jetzt bist du wieder dabei. · Der Wiedereinstieg ist geschafft. |
-| gedämpft (E3) | Einheit gespeichert. | kein Satz; bei Schulter ab 4 sachlich: „Schulter {w} steht im Verlauf.“ |
+| gedämpft (E3) | Einheit gespeichert. | kein Satz; bei Schulter ab 4 sachlich: „Schulter {w} steht im Verlauf.“ (nicht gebaut, Stand 23. 12. 2026; Entscheidung offen, siehe BACKLOG) |
 
 „Gekürzt“ gilt nur, wenn die Einheit zählt (mindestens ein Arbeitssatz oder Ausdauer-Minuten). Darunter immer sachlich: „{Routine} · {Datum} · gespeichert“ und die Zahlen.
 

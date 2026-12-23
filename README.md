@@ -122,6 +122,7 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Im Studio: Steigerungs- und Rückstufungshinweis, Bestwert live, Reserve (RIR) je Satz, Aufwärm- und Drop-Sätze, Zeitbudget „Wenig Zeit?“, Scheibenrechner und kleinster Gewichtsschritt (Sheet „Gewicht“), Tauschen mit drei Vorschlägen, Einheit nachtragen, bearbeiten, löschen
 - [x] Routinen frei aus Blöcken (Cardio, Übungen mit Supersätzen, Checkliste, Dehnen), Wochenplan mit „Bonus“, Wochen-Soll aus dem Plan; Tab „Plan“
 - [x] Woche umplanen: ausgefallener Krafttag mit Vorschlag nur für diese Woche, auf Wunsch als Mitteilung am Morgen danach
+- [x] Wochenplanung und Pause (20. 12. 2026): Ritual „Deine neue Woche“ mit Wochenart (Wie immer, Wenig Zeit, Feiertage, Pause), Termin für eine Woche verschieben oder auslassen, Pause mit Zeitraum und freiwilligem Grund (22. 12. 2026, nur verschlüsselt), Pausen im Verlauf
 - [x] Übungskatalog mit 132 Übungen (Studio und zuhause), Ausrüstung, Gerätefilter, eigene Übungen, Übungsbilder mit Nachweis, Piktogramme der Cardio-Geräte
 - [x] Trainer: Trainingsprofil mit Einschränkungen („Meiden“, „mit Behandlungsteam klären“), Sätze je Muskelgruppe, Plan-Check, Tipps mit Quellen, Planvorschlag, Plan aktualisieren, Ziele als Stellschrauben, „Was fällt schwer?“
 - [x] Onboarding für neue Konten mit Plan-Vorschlag

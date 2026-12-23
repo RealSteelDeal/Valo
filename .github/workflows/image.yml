@@ -213,7 +213,7 @@ jobs:
           FILE_TOKEN=$(curl -fs -X POST http://127.0.0.1:8090/api/files/token -H "Authorization: $UTOKEN" | jq -r .token)
           PHOTO_NOTOKEN=$(curl -s -o /dev/null -w '%{http_code}' "$PHOTO_URL")
           PHOTO_OWN=$(curl -s -o /dev/null -w '%{http_code}' "$PHOTO_URL?token=$FILE_TOKEN")
-          # Freunde-Paket F7: Einladungen und Reset-Codes nur angemeldet; Einladen bleibt bis F8 zu (409, keine Registrierung);
+          # Freunde-Paket F7: Einladungen und Reset-Codes nur angemeldet; Einladen antwortet im Testcontainer mit 409 (seit F8 wegen fehlender Betreiberangaben, vorher weil die Registrierung zu war);
           # ein falscher Reset-Code ergibt 400 (nicht 500) und legt das Code-Pepper in tl_private an (nur für den Server lesbar)
           INVITE_ANON=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/invite -H 'Content-Type: application/json' -d '{}')
           INVITE_LIST_ANON=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/api/invite/list)
