@@ -25,7 +25,7 @@
 // (`progress.breaks`); a1/b1 bleiben wortgleich.
 // Fassung 19 (22. 12. 2026, Pausengrund): freiwilliger Grund je Pause, nur verschlüsselt (`users.break_notes`); neue
 // Kennung a2 mit „Pausen mit freiwilligem Grund wie „krank““, a1/b1 bleiben wortgleich.
-// Fassung 20 (23. 12. 2026, Abgleich Code und Doku): zwei Klarstellungen ohne neue Daten: Protokolle des Servers liegen
+// Fassung 20 (23. 12. 2026, Abgleich Code und Doku): kürzere Aufbewahrung gesendeter Mitteilungen (30 Tage, `Cleanup` in backend/push/jobs.go, PR 227) und zwei Klarstellungen ohne neue Daten: Protokolle des Servers liegen
 // auch in den Sicherungen, und von beendeten Einheiten bleiben die Kennungen von bis zu 40 früheren (Listen `ended` und `stale`, je höchstens 20; meist mit Startzeitpunkt, wie
 // schon Fassung 14 sagte); a1/a2/b1 bleiben wortgleich.
 import { pb } from './pb.js';
@@ -111,6 +111,7 @@ export const POLICY_CHANGES = {
 		'Die Einwilligung für Trainings-, Körper- und Pulsdaten nennt dafür jetzt ausdrücklich Pausen mit freiwilligem Grund wie „krank“.'
 	],
 	20: [
+		'Neu: Gesendete und abgesagte Mitteilungen (Titel und Text) löscht der Server nach 30 Tagen. Bisher blieben sie, bis das Konto gelöscht wurde.',
 		'Klarstellung, keine neuen Daten: Die Protokolle des Servers (Anfragen mit IP-Adresse) hält der Server 5 Tage. Sie stecken aber auch in seinen Sicherungen, bis diese überschrieben werden. Das stand bisher nicht im Text.',
 		'Klarstellung, keine neuen Daten: Nach dem Ende einer laufenden Einheit bleiben am Server außer Geräteart und Zeitpunkt auch die Kennungen von bis zu 40 früheren Einheiten (beendet oder durch eine neue ersetzt), damit kein Gerät eine schon beendete wieder aufnimmt. Eine Kennung enthält den Zeitpunkt, zu dem sie vergeben wurde, meist den Start der Einheit. Fassung 14 nannte die letzten 20, die späteren Texte nichts mehr.'
 	]
@@ -249,7 +250,7 @@ export const RETENTION = [
 	'Wo deine letzte laufende Einheit endete (Art des Geräts, Zeitpunkt, gespeichert oder verworfen): bis zum nächsten Ende einer Einheit, spätestens bis dein Konto gelöscht wird.',
 	'Kennungen von bis zu 40 früheren Einheiten (meist mit Startzeitpunkt): bis neuere sie verdrängen, spätestens bis dein Konto gelöscht wird.',
 	'Protokolle des Servers (Anfragen mit IP-Adresse, zum Schutz vor Missbrauch): 5 Tage am Server; Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird.',
-	'Gesendete Mitteilungen (Titel und Text): bis dein Konto gelöscht wird.',
+	'Gesendete und abgesagte Mitteilungen (Titel und Text): 30 Tage, der Server räumt einmal täglich auf; geplante, bis sie gesendet oder abgesagt sind.',
 	'Meldungen (Text, Bild, technische Angaben): bis der Betreiber sie löscht, spätestens bis dein Konto gelöscht wird; Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird.',
 	'Einwilligungen: bis dein Konto gelöscht wird.',
 	'Liste gelöschter Konten (nur Konto-ID und Zeitpunkt, ohne E-Mail): bis keine Sicherung das Konto mehr enthält, plus 7 Tage, damit ein zurückgespieltes Konto wieder gelöscht wird.'

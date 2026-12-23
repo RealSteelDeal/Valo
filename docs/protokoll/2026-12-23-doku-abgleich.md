@@ -17,11 +17,11 @@ Nur Doku und Texte. Kein Verhalten geändert, keine Migration, kein natives Teil
 
 ## Datenschutz Fassung 20
 
-Zwei Klarstellungen, keine neuen Daten (`POLICY_VERSION` JS und Go 20, `POLICY_DATE` 23. 12. 2026). Die App fragt jedes Konto einmal neu („Die Datenschutzerklärung hat sich geändert“). Die Einwilligungstexte a1, a2, b1 bleiben wortgleich.
+Eine kürzere Frist und zwei Klarstellungen, keine neuen Daten (`POLICY_VERSION` JS und Go 20, `POLICY_DATE` 23. 12. 2026). Die App fragt jedes Konto einmal neu („Die Datenschutzerklärung hat sich geändert“). Die Einwilligungstexte a1, a2, b1 bleiben wortgleich.
 
 - Protokolle des Servers: bisher „5 Tage“. PocketBase sichert `auxiliary.db` mit (`core/backup_restore.go` schließt nur Sicherungen, Temp-Ordner und Zertifikate aus; so auch der Kommentar in `backend/account/deletedlist.go`). Neu: „5 Tage am Server; Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird.“
 - Nach dem Ende einer Einheit: bisher „Geräteart und Zeitpunkt“. `live_sessions` behält zusätzlich Kennungen früherer Einheiten in zwei Listen (`ended`, `stale`, je höchstens `MaxEnded` = 20), und eine Kennung enthält meist den Startzeitpunkt. Neu in „Was gespeichert wird“, „Wie lange“ und im Absatz zur Verschlüsselung: „Kennungen von bis zu 40 früheren Einheiten“.
-- Nicht in dieser Fassung: das Löschen erledigter Mitteilungs-Jobs nach 30 Tagen (Prüfung Server); es ist noch nicht gebaut und kommt mit eigener Fassung.
+- Gesendete und abgesagte Mitteilungen: bisher „bis dein Konto gelöscht wird“. PR 227 (Prüfung Server) löscht Datensätze in `push_jobs`, die gesendet oder storniert sind, täglich, sobald ihre letzte Änderung älter als 30 Tage ist (`Cleanup`, `jobKeep` in `backend/push/jobs.go`); geplante bleiben bis dahin. Der Text nennt die 30 Tage, damit die App nur einmal neu fragt. Dieser PR und PR 227 gehen deshalb nur gemeinsam live; allein verspräche der Text mehr, als der Server tut.
 
 ## Gegenprüfung (unabhängig, Subagent)
 

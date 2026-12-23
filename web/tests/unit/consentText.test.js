@@ -107,7 +107,7 @@ test('Betreiber, Standort, Version: ohne Werte „Angaben folgen“', () => {
 	assert.match(appBuild(String(new Date(2026, 11, 5, 14, 3).getTime())), /^5\.12\.2026, 14:03$/);
 });
 
-test('Empfänger und Speicherdauer: Push-Dienste lesen keine Inhalte, gesendete Mitteilungen bleiben am Konto', () => {
+test('Empfänger und Speicherdauer: Push-Dienste lesen keine Inhalte, gesendete Mitteilungen bleiben 30 Tage', () => {
 	// backend/push/push.go verschlüsselt den Inhalt für das Abo (RFC 8291); der Push-Dienst sieht nur Zeitpunkt und Größe.
 	const push = RECIPIENTS.find((r) => /Push-Dienste/.test(r));
 	assert.match(push, /nicht lesen/);
@@ -116,7 +116,7 @@ test('Empfänger und Speicherdauer: Push-Dienste lesen keine Inhalte, gesendete 
 	assert.doesNotMatch(ALL().join(' '), /sehen Titel und Text|Geräthersteller/);
 	// push_jobs räumt der Server nicht auf (nur mit dem Konto gelöscht): ehrlich benennen
 	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Mitteilungen').text, /geplante und gesendete Mitteilungen mit Titel und Text/);
-	assert.ok(RETENTION.some((r) => /^Gesendete Mitteilungen[^:]*: bis dein Konto gelöscht wird/.test(r)));
+	assert.ok(RETENTION.some((r) => /^Gesendete und abgesagte Mitteilungen \(Titel und Text\): 30 Tage/.test(r)));
 });
 
 test('Server-Angaben: „wird geladen …“ bis zur Antwort, ohne Netz eigener Text, „Angaben folgen“ nur nach einer Antwort', () => {
@@ -554,6 +554,7 @@ test('Fassung 20 (23. 12. 2026, Abgleich): Protokolle auch in Sicherungen, Kennu
 	assert.equal(POLICY_DATE, '2026-12-23');
 	const ch = POLICY_CHANGES[20].join(' ');
 	assert.match(ch, /Protokolle des Servers .* auch in seinen Sicherungen/);
+	assert.match(ch, /Gesendete und abgesagte Mitteilungen \(Titel und Text\) löscht der Server nach 30 Tagen/);
 	assert.match(ch, /Kennungen von bis zu 40 früheren Einheiten \(beendet oder durch eine neue ersetzt\)/);
 	// Frist am Server und Hinweis auf die Sicherungen in einem Satz (backend/account/deletedlist.go: _logs steckt in jeder Sicherung)
 	assert.match(RETENTION.find((r) => r.startsWith('Protokolle des Servers')), /5 Tage am Server; Sicherungen des Servers enthalten sie/);
