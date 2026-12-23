@@ -26,7 +26,11 @@ func TestKnownPushHost(t *testing.T) {
 		"https://updates.push.services.mozilla.com/wpush/v2/abc":  true,
 		"https://web.push.apple.com/QabC":                         true,
 		"https://wns2-par02p.notify.windows.com/w/?token=abc":     true,
-		"https://WEB.PUSH.APPLE.COM:443/x":                        true,
+		"https://WEB.PUSH.APPLE.COM/x":                            false,
+		"https://web.push.apple.com:443/x":                        false,
+		"https://web.push.apple.com./x":                           false,
+		"https://.push.apple.com/x":                               false,
+		"https://web.push.apple.com":                              false,
 		"https://127.0.0.1:1/intern":                              false,
 		"https://caddy/":                                          false,
 		"https://push.example/a":                                  false,
@@ -36,7 +40,7 @@ func TestKnownPushHost(t *testing.T) {
 		"https://user:pw@fcm.googleapis.com/x":                    false,
 		"https://fcm.googleapis.com:8443/x":                       false,
 		"http://fcm.googleapis.com/x":                             false,
-		"https://fcm.googleapis.com/" + strings.Repeat("a", 1000): false,
+		"https://fcm.googleapis.com/" + strings.Repeat("a", 2000): false,
 		"https://notify.windows.com/x":                            false,
 		"":                                                        false,
 	} {
@@ -60,6 +64,12 @@ func TestPublicAddr(t *testing.T) {
 		"[fe80::1]:443":            false,
 		"[::ffff:10.0.0.1]:443":    false,
 		"0.0.0.0:443":              false,
+		"100.64.0.1:443":           false,
+		"198.18.0.1:443":           false,
+		"240.0.0.1:443":            false,
+		"[64:ff9b::a00:1]:443":     false,
+		"[2002:a00:1::1]:443":      false,
+		"[fec0::1]:443":            false,
 		"caddy:443":                false,
 	} {
 		if err := publicAddr(addr); (err == nil) != ok {
@@ -165,8 +175,13 @@ func TestSubscriptionCap(t *testing.T) {
 		if rec := a.post("/api/push/subscribe", subBody(ep)); rec.Code != http.StatusOK {
 			t.Fatalf("%d: %d %s", i, rec.Code, rec.Body)
 		}
-		// „updated“ je Abo eindeutig, damit „das älteste“ feststeht
-		if _, err := testApp.DB().NewQuery("UPDATE push_subscriptions SET updated = {:t} WHERE endpoint = {:e}").Bind(map[string]any{"t": dt(now.Add(time.Duration(i) * time.Minute)), "e": ep}).Execute(); err != nil {
+		// „created“ je Abo eindeutig, damit „das älteste“ feststeht; das jüngste der ersten zwölf hat Fehler
+		if i == maxSubscriptions {
+			if _, err := testApp.DB().NewQuery("UPDATE push_subscriptions SET failures = 3 WHERE endpoint = {:e}").Bind(map[string]any{"e": ep}).Execute(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := testApp.DB().NewQuery("UPDATE push_subscriptions SET created = {:t} WHERE endpoint = {:e}").Bind(map[string]any{"t": dt(now.Add(time.Duration(i) * time.Minute)), "e": ep}).Execute(); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -180,7 +195,8 @@ func TestSubscriptionCap(t *testing.T) {
 			mine[r.GetString("endpoint")] = true
 		}
 	}
-	if len(mine) != maxSubscriptions || mine["https://push.example/cap-00"] || mine["https://push.example/cap-01"] || !mine["https://push.example/cap-11"] {
+	// zuerst weicht das Abo mit Fehlern (cap-10), dann das älteste (cap-00)
+	if len(mine) != maxSubscriptions || mine["https://push.example/cap-10"] || mine["https://push.example/cap-00"] || !mine["https://push.example/cap-01"] || !mine["https://push.example/cap-11"] {
 		t.Fatalf("Abos: %v", mine)
 	}
 	if len(subs) != maxSubscriptions+1 {
@@ -217,22 +233,20 @@ func TestTestRouteHidesErrorAndIsLimited(t *testing.T) {
 	}
 }
 
-func TestRejectedSubscriptionIsDeleted(t *testing.T) {
+// Eine Ablehnung des Dienstes (403) zählt nur: Sie kann am eigenen Server liegen (VAPID-Schlüssel, Uhr) und der
+// Client meldet ein gelöschtes Abo nicht von selbst neu an.
+func TestRejectedSubscriptionStays(t *testing.T) {
 	s, f := setup(t, time.Now())
 	u := newUser(t, nil, "ab", "ok")
 	f.status["https://push.example/ab"] = http.StatusForbidden
-	for i := 0; i < maxFailures-1; i++ {
+	for i := 0; i < maxFailures+2; i++ {
 		if n, err := s.SendToUser(context.Background(), u.Id, Message{Title: "x"}); n != 1 || err != nil {
 			t.Fatalf("%d %v", n, err)
 		}
 	}
-	if n, _ := testApp.CountRecords("push_subscriptions"); n != 2 {
-		t.Fatalf("zu früh gelöscht: %d", n)
-	}
-	_, _ = s.SendToUser(context.Background(), u.Id, Message{Title: "x"})
-	left, _ := testApp.FindAllRecords("push_subscriptions")
-	if len(left) != 1 || left[0].GetString("endpoint") != "https://push.example/ok" {
-		t.Fatalf("übrig: %d", len(left))
+	bad, err := testApp.FindFirstRecordByData("push_subscriptions", "endpoint", "https://push.example/ab")
+	if err != nil || bad.GetInt("failures") != maxFailures+2 {
+		t.Fatalf("Abo gelöscht oder nicht gezählt: %v", err)
 	}
 }
 
@@ -320,7 +334,7 @@ func TestScheduleLimits(t *testing.T) {
 	if rec := a.post("/api/push/schedule", body("rest|1")); rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("121.: %d", rec.Code)
 	}
-	if n, _ := s.openJobs(u.Id); n != 1 {
+	if n, _ := s.openJobs(u.Id, ""); n != 1 {
 		t.Fatalf("offene Jobs: %d", n)
 	}
 	// Deckel offener Jobs: eigenes Limit, damit die Minute nicht stört

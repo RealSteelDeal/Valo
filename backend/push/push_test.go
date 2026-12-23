@@ -87,7 +87,7 @@ func setup(t *testing.T, now time.Time) (*Service, *fake) {
 	s := New(testApp)
 	s.Send = f.send
 	s.Now = func() time.Time { return now }
-	// Die Testabos liegen bei push.example; die echte Liste prüft endpoint_test.go.
+	// Die Testabos liegen bei push.example; die echte Liste prüft harden_test.go.
 	s.KnownHost = func(string) bool { return true }
 	return s, f
 }

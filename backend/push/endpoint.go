@@ -24,20 +24,25 @@ var pushHosts = []string{
 	".notify.windows.com",        // Edge unter Windows
 }
 
-const maxEndpointLen = 1000
+// maxEndpointLen wie das Feld push_subscriptions.endpoint (Migration 1796054400_push.js).
+const maxEndpointLen = 2000
 
-// knownPushHost: https, Standard-Port, keine Zugangsdaten in der Adresse und ein Rechner aus pushHosts.
+// knownPushHost: https, keine Zugangsdaten in der Adresse und ein Rechner aus pushHosts, in genau einer Schreibweise
+// (klein, ohne Port und Schlusspunkt), damit dasselbe Abo nicht mehrfach gespeichert und beliefert wird.
 func knownPushHost(endpoint string) bool {
 	if len(endpoint) > maxEndpointLen {
 		return false
 	}
 	u, err := url.Parse(endpoint)
-	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" && u.Port() != "443" {
+	if err != nil || u.Scheme != "https" || u.User != nil {
 		return false
 	}
-	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	host := u.Host
+	if host != strings.ToLower(host) || !strings.HasPrefix(endpoint, "https://"+host+"/") {
+		return false
+	}
 	for _, h := range pushHosts {
-		if host == h || strings.HasPrefix(h, ".") && strings.HasSuffix(host, h) {
+		if sub := strings.HasPrefix(h, "."); !sub && host == h || sub && len(host) > len(h) && strings.HasSuffix(host, h) {
 			return true
 		}
 	}
@@ -65,8 +70,23 @@ func publicAddr(address string) error {
 	if !a.IsGlobalUnicast() || a.IsPrivate() || a.IsLoopback() || a.IsLinkLocalUnicast() {
 		return errPrivateAddr
 	}
+	for _, p := range reservedNets {
+		if p.Contains(a) {
+			return errPrivateAddr
+		}
+	}
 	return nil
 }
+
+// reservedNets: Bereiche, die netip nicht als privat führt, aber nicht ins öffentliche Netz zeigen (Carrier-NAT,
+// Test- und reservierte Netze, NAT64, 6to4, alte standortlokale Adressen).
+var reservedNets = func() []netip.Prefix {
+	var out []netip.Prefix
+	for _, s := range []string{"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4", "64:ff9b::/96", "64:ff9b:1::/48", "2002::/16", "2001:db8::/32", "fec0::/10"} {
+		out = append(out, netip.MustParsePrefix(s))
+	}
+	return out
+}()
 
 // pushClient folgt keinen Weiterleitungen und verbindet nur zu öffentlichen Adressen; geprüft wird die aufgelöste
 // Adresse beim Verbinden, nicht der Name.

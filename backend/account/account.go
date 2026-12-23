@@ -52,6 +52,7 @@ type Service struct {
 	codeGlobal  *limit.Limiter // abgewiesene Code-Prüfungen insgesamt (Deckel gegen verteiltes Raten)
 	resetFails  *limit.Limiter // falsche Reset-Codes je gefundenem Konto
 	takenHits   *limit.Limiter // „E-Mail schon vergeben“ je Einladungscode
+	capWarned   *limit.Limiter // eine Log-Warnung je Stunde und Weg, wenn der Deckel erreicht ist
 
 	// Open: Einladungen dürfen erzeugt werden (Registrierung offen). Vorgabe RegistrationOpen; Tests setzen es selbst.
 	Open bool
@@ -85,6 +86,7 @@ func New(app core.App, cfg Config) *Service {
 		codeGlobal:  limit.New(codeGlobalLimit, time.Hour),
 		resetFails:  limit.New(resetFailLimit, resetTTL),
 		takenHits:   limit.New(takenLimit, time.Hour),
+		capWarned:   limit.New(1, time.Hour),
 		Open:        RegistrationOpen,
 	}
 }

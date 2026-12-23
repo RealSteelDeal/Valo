@@ -25,10 +25,12 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 0 hoch, 6 mittel, 13 niedrig; Umsetzung im [Protokoll](docs/protokoll/2026-12-23-pruefung-server.md). Lukas wählte „erst Ausrollen, dann Push, dann Obergrenzen“.
 
 - [x] **P3 Ausrollen und CI** (M6, N1, N13, von N3 Rechte und Zeitlimits).
-- [x] **P1 Push härten** (M1, M2, M3 a/b/d, N6, N10).
+- [x] **P1 Push härten** (M1, M2, M3 a/d, M3 b nur für unbekannte Dienste, N6, N10).
 - [x] **P2 Obergrenzen** (M4, M5, N4, N8, N9).
 - [ ] **Erledigte Mitteilungs-Jobs löschen (M3 c):** `push_jobs` wächst weiter; Löschen nach 30 Tagen ändert die Speicherdauer in der Datenschutzerklärung („bis dein Konto gelöscht wird“) und gehört deshalb in die nächste Fassung.
 - [ ] **Actions und Basis-Images auf Commit bzw. Digest festlegen (Rest von N3):** aus der Cloud-Sitzung nicht nachschlagbar (kein Zugriff auf fremde Repositories).
+- [ ] **Abo regelmäßig neu melden:** `refreshPush` meldet ein Abo nur bei geänderter Adresse. Meldet es der Client z. B. täglich neu, darf der Server vom Dienst abgelehnte Abos (401/403) löschen statt nur zu zählen.
+- [ ] **Client: `uniqueKeyError`** (`exercises.js`) auf den Code `validation_not_unique` prüfen statt auf jeden Fehler am Feld `key` (sonst gelten `key_owner`/`key_fixed` als doppelter Schlüssel).
 - [ ] **Neuer Push-Dienst:** Meldet das Log „Abo mit unbekanntem Push-Dienst abgelehnt“, den Rechnernamen in `pushHosts` (`backend/push/endpoint.go`) ergänzen.
 - [ ] **`IMAGE` auf dem VPS auf den Commit festlegen (Rest von N1):** heute zieht das Update `latest`; der Rückweg steht in der README.
 - [ ] Noch nicht gewählt: P4 Container und Sicherung (N2, N11, N12), P5 Anmeldung (N5, N7), P6 Doku (D1 bis D9, im Doku-Abgleich).

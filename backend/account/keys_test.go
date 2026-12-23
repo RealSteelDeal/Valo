@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -131,6 +133,30 @@ func TestRedeemEmailTakenLimited(t *testing.T) {
 	e.s.Now = func() time.Time { return now.Add(time.Hour) }
 	if r := e.redeem(redeemBody(code, "frei-limit@example.com", "geheim-12345", ""), "203.0.113.99"); r.code != http.StatusOK {
 		t.Fatalf("nach einer Stunde: %d %s", r.code, r.body)
+	}
+}
+
+// Gleichzeitige Anfragen kommen nicht an der Sperre vorbei (der Platz ist vor der Prüfung belegt).
+func TestRedeemEmailTakenConcurrent(t *testing.T) {
+	e := setup(t)
+	e.openInvites()
+	op := legacyUser(t)
+	code := e.invite(op.Id)
+	var wg sync.WaitGroup
+	var taken atomic.Int32
+	for i := 0; i < 30; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			r := e.redeem(redeemBody(code, op.Email(), "geheim-12345", ""), fmt.Sprintf("198.51.100.%d", i))
+			if r.code == http.StatusBadRequest {
+				taken.Add(1)
+			}
+		}(i)
+	}
+	wg.Wait()
+	if n := taken.Load(); n < 1 || n > takenLimit {
+		t.Fatalf("%d Antworten „vergeben“, Limit %d", n, takenLimit)
 	}
 }
 

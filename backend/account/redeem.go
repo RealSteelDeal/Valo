@@ -63,7 +63,10 @@ func (s *Service) codeGate(e *core.RequestEvent, way string) (func(bool), error)
 	}
 	if !s.codeGlobal.Allow(way, now) {
 		s.codeFails.Undo(ip, now)
-		s.app.Logger().Warn("account: Deckel für abgewiesene Codes erreicht, der Weg ist bis zu einer Stunde gesperrt", "weg", way)
+		// eine Warnung je Stunde und Weg, nicht je abgewiesener Anfrage
+		if s.capWarned.Allow(way, now) {
+			s.app.Logger().Warn("account: Deckel für abgewiesene Codes erreicht, der Weg ist bis zu einer Stunde gesperrt", "weg", way)
+		}
 		return nil, e.TooManyRequestsError("Gerade zu viele Versuche – in einer Stunde noch einmal versuchen.", nil)
 	}
 	return func(ok bool) {
@@ -184,7 +187,9 @@ func (s *Service) handleInviteRedeem(e *core.RequestEvent) error {
 
 	now := s.Now()
 	// Mit einem gültigen Code ließe sich sonst beliebig oft fragen, ob eine E-Mail schon ein Konto hat (N4).
-	if s.takenHits.Blocked(inv.Id, now) {
+	// Der Platz wird vor der Prüfung belegt und nur zurückgegeben, wenn die E-Mail frei war: Sonst kämen gleichzeitige
+	// Anfragen alle an einer leeren Sperre vorbei.
+	if !s.takenHits.Allow(inv.Id, now) {
 		return e.TooManyRequestsError("Zu viele Versuche mit diesem Code – in einer Stunde noch einmal versuchen.", nil)
 	}
 	var user *core.Record
@@ -233,12 +238,14 @@ func (s *Service) handleInviteRedeem(e *core.RequestEvent) error {
 		user = u
 		return nil
 	})
+	if !errors.Is(err, errEmailTaken) {
+		s.takenHits.Undo(inv.Id, now)
+	}
 	var verr validationErr
 	switch {
 	case errors.Is(err, errCodeUsed):
 		return badField(e, "code", "invite_code", msgInviteCode)
 	case errors.Is(err, errEmailTaken):
-		s.takenHits.Allow(inv.Id, now)
 		return badField(e, "email", "email_taken", msgEmailTaken)
 	case errors.As(err, &verr):
 		return verr.respond(e)

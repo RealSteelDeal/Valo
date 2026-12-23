@@ -184,6 +184,9 @@ var ErrNoDevice = errors.New("kein Gerät angemeldet")
 // sein Geheimnis) und Namen aus dem internen Netz; er geht nur gekürzt ins Log, nie in die Antwort oder in push_jobs.
 var errUnreachable = errors.New("Push-Dienst nicht erreichbar")
 
+// errInternal: Fehler am eigenen Server (Datenbank, Schlüssel); Einzelheiten stehen nur im Log.
+var errInternal = errors.New("Serverfehler")
+
 // cause nimmt dem Fehler des HTTP-Clients die Adresse.
 func cause(err error) error {
 	var ue *url.Error
@@ -194,16 +197,18 @@ func cause(err error) error {
 }
 
 // SendToUser stellt eine Nachricht an alle Geräte eines Nutzers zu.
-// Abgelaufene Abos (404/410) werden gelöscht, ebenso Abos, die der Dienst maxFailures-mal in Folge ablehnt oder deren
-// Dienst nicht (mehr) in der Liste steht. Liefert die Zahl erfolgreicher Zustellungen.
+// Abgelaufene Abos (404/410) werden gelöscht, ebenso nach maxFailures Versuchen Abos, deren Dienst nicht in der Liste
+// steht. Liefert die Zahl erfolgreicher Zustellungen.
 func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int, error) {
 	keys, err := s.VAPIDKeys()
 	if err != nil {
-		return 0, err
+		s.app.Logger().Error("push: Schlüssel nicht verfügbar", "error", err)
+		return 0, errInternal
 	}
 	subs, err := s.app.FindAllRecords("push_subscriptions", dbx.HashExp{"user": userID})
 	if err != nil {
-		return 0, err
+		s.app.Logger().Error("push: Abos nicht lesbar", "error", err)
+		return 0, errInternal
 	}
 	if len(subs) == 0 {
 		return 0, ErrNoDevice
@@ -242,10 +247,10 @@ func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int
 			}
 			lastErr = err
 			n := sub.GetInt("failures") + 1
-			// Zeitüberschreitung, 429 und Fehler des Dienstes (5xx) gehen vorüber; der Client meldet ein gelöschtes
-			// Abo erst wieder an, wenn der Browser es erneuert.
-			rejected := !known || status >= 400 && status < 500 && status != http.StatusRequestTimeout && status != http.StatusTooManyRequests
-			if rejected && n >= maxFailures {
+			// Gelöscht wird nur ein Abo, das der Server nie aufrufen wird. Alle anderen Fehler zählen bloß: 401/403
+			// kommen auch von der eigenen Seite (geänderter VAPID-Schlüssel, falsche Uhr) und träfen dann alle Konten,
+			// und der Client meldet ein gelöschtes Abo erst wieder an, wenn der Browser es erneuert.
+			if !known && n >= maxFailures {
 				_ = s.app.Delete(sub)
 				break
 			}

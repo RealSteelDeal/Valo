@@ -62,12 +62,12 @@ func (s *Service) handleSubscribe(e *core.RequestEvent) error {
 	if !strings.HasPrefix(in.Endpoint, "https://") || in.Keys.P256dh == "" || in.Keys.Auth == "" || !validOrigin(in.Origin) {
 		return e.BadRequestError("Abo unvollständig", nil)
 	}
+	if !s.subLimit.Allow(e.Auth.Id, s.Now()) {
+		return e.TooManyRequestsError(tooMany, nil)
+	}
 	if !s.KnownHost(in.Endpoint) {
 		s.app.Logger().Warn("push: Abo mit unbekanntem Push-Dienst abgelehnt", "host", clip(endpointHost(in.Endpoint), 100))
 		return e.BadRequestError("Dieser Browser nutzt einen Push-Dienst, den die App noch nicht kennt. Bitte über „Fehler oder Idee melden“ Bescheid geben.", nil)
-	}
-	if !s.subLimit.Allow(e.Auth.Id, s.Now()) {
-		return e.TooManyRequestsError(tooMany, nil)
 	}
 	rec, err := s.app.FindFirstRecordByFilter("push_subscriptions", "endpoint = {:e}", dbx.Params{"e": in.Endpoint})
 	if errors.Is(err, sql.ErrNoRows) {
@@ -111,10 +111,11 @@ func (s *Service) handleUnsubscribe(e *core.RequestEvent) error {
 	return e.JSON(http.StatusOK, map[string]bool{"ok": true})
 }
 
-// trimSubscriptions hält vor einem neuen Abo Platz frei: Bei maxSubscriptions weicht das am längsten unveränderte
-// (ein Browser, der sein Abo erneuert, hinterlässt das alte).
+// trimSubscriptions hält vor einem neuen Abo Platz frei: Bei maxSubscriptions weicht zuerst das mit den meisten
+// Fehlern in Folge (ein Browser, der sein Abo erneuert, hinterlässt das alte), bei Gleichstand das ältere. Nach
+// `updated` allein träfe es das gesunde Gerät: Ein Erfolg ändert den Datensatz nicht, ein Fehlversuch schon.
 func (s *Service) trimSubscriptions(userID string) error {
-	subs, err := s.app.FindRecordsByFilter("push_subscriptions", "user = {:u}", "-updated", 0, 0, dbx.Params{"u": userID})
+	subs, err := s.app.FindRecordsByFilter("push_subscriptions", "user = {:u}", "failures,-created", 0, 0, dbx.Params{"u": userID})
 	if err != nil {
 		return err
 	}
@@ -136,7 +137,7 @@ func (s *Service) handleTest(e *core.RequestEvent) error {
 	}
 	if err != nil {
 		// Nie der Text des Fehlers: Er nennt Adressen und Namen aus dem Netz des Servers (M1).
-		return e.BadRequestError("Der Push-Dienst hat die Mitteilung nicht angenommen. Mitteilungen auf diesem Gerät aus- und wieder einschalten, dann noch einmal versuchen.", nil)
+		return e.BadRequestError("Die Mitteilung kam beim Push-Dienst nicht an. Später noch einmal versuchen; hilft das nicht, Mitteilungen auf diesem Gerät aus- und wieder einschalten.", nil)
 	}
 	return e.JSON(http.StatusOK, map[string]int{"sent": n})
 }
@@ -167,7 +168,7 @@ func (s *Service) handleSchedule(e *core.RequestEvent) error {
 	if !s.schedLimit.Allow(e.Auth.Id, now) {
 		return e.TooManyRequestsError(tooMany, nil)
 	}
-	if n, err := s.openJobs(e.Auth.Id); err != nil {
+	if n, err := s.openJobs(e.Auth.Id, in.Ref); err != nil {
 		return e.InternalServerError("", err)
 	} else if n >= maxOpenJobs {
 		return e.TooManyRequestsError("Zu viele geplante Mitteilungen.", nil)

@@ -87,12 +87,11 @@ func (s *Service) runJob(ctx context.Context, j *core.Record, now time.Time) {
 		}
 		j.Set("error", clip(msg, maxJobError))
 		if err := s.app.Save(j); err != nil {
-			// Ein Job, der sich nicht abschließen lässt, liefe sonst alle 2 s erneut und hielte die anderen auf (M2).
+			// Ein Job, der sich wegen seines Fehlertexts nicht abschließen lässt, liefe alle 2 s erneut und hielte die
+			// anderen auf (M2): ohne Text noch einmal. Löschen wäre falsch, die Erinnerung würde neu geplant.
 			s.app.Logger().Error("push: Job nicht abgeschlossen", "job", j.Id, "error", err)
 			j.Set("error", "")
-			if err := s.app.Save(j); err != nil {
-				_ = s.app.Delete(j)
-			}
+			_ = s.app.Save(j)
 		}
 	}
 	kind := j.GetString("kind")
@@ -148,9 +147,9 @@ func clip(s string, max int) string {
 	return string(r[:max])
 }
 
-// openJobs zählt die offenen Jobs eines Kontos.
-func (s *Service) openJobs(userID string) (int64, error) {
-	return s.app.CountRecords("push_jobs", dbx.NewExp("user = {:u} AND sent = '' AND cancelled = false", dbx.Params{"u": userID}))
+// openJobs zählt die offenen Jobs eines Kontos ohne die mit `ref` (die ersetzt Schedule).
+func (s *Service) openJobs(userID, ref string) (int64, error) {
+	return s.app.CountRecords("push_jobs", dbx.NewExp("user = {:u} AND sent = '' AND cancelled = false AND ref != {:r}", dbx.Params{"u": userID, "r": ref}))
 }
 
 func (s *Service) sessionExists(userID, startedISO string) (bool, error) {
