@@ -140,7 +140,7 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [x] Eigene Piktogramme für die Anleitung (bis 18. 12. 2026 „Übungshilfe“; Stufe 2 der Übungsmedien): überholt, die Lücken sind mit eigenen KI-Zeichnungen geschlossen (siehe „Letzte Bildlücke füllen“); erledigt 16. 12. 2026: Bilder für Brustpresse Maschine, Rückenstrecker-Maschine, Beinbeuger-Dehnung im Sitzen und Crunch (Maschine) aus den bisherigen Quellen (`docs/konzepte/medien.md`, „Lücken geschlossen“), 18. 12. 2026: Reverse Fly (Everkinetic, ähnlich) sowie mit eigenen KI-Zeichnungen Brustpresse am Kabelturm, Superman, Turkish Get-up, Trizepsstrecken an der Tischkante, Brustdrücken (Band) und Gesäß-Dehnung in Rückenlage.
 - [ ] „Konto & Daten“ als eigene Unterseite der Einstellungen.
 - [ ] **SvelteKit 3 und Capacitor 9:** bis 31. 3. 2027 (Ablauf der Ausnahmen in `web/audit-allow.json`) umsteigen oder die Ausnahmen neu bewerten; Capacitor 9 mit der iOS-Phase.
-- [ ] **Erstaufruf verkleinern:** Die Startseite lädt rund 411 kB gzip vor (gemessen 411,2 am 20. 12. 2026, Budget 415 in `web/bundle-budget.json`; am 18. 12. 2026 waren es 402 von 405); jedes weitere Paket stößt an die Grenze.
+- [ ] **Erstaufruf verkleinern:** Die Startseite lädt rund 415 kB gzip vor (gemessen 415,2 am 23. 12. 2026, Budget seitdem 420 in `web/bundle-budget.json`; am 20. 12. 2026 waren es 411,2 von 415, am 18. 12. 2026 402 von 405). Ein Hebel: die Änderungsliste der Datenschutzerklärung (`POLICY_CHANGES`) erst mit der Rückfrage nachladen; jedes weitere Paket stößt an die Grenze.
 
 ## Ideen
 

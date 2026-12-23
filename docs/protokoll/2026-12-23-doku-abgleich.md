@@ -37,6 +37,7 @@ Bewusst gelassen: „5 Tage“ ist der PocketBase-Standard und im Dashboard änd
 
 - Folgenprüfung Fassung 20: alle Stellen mit `policy: 19`, „Fassung 19“ und „22.12.2026“ als heutigem Stand in Tests, Mock, Doku und Go gesucht und nachgezogen; danach keine weiteren Fundstellen.
 - Unit, Lint, `npm run check`, Build, `go vet`, `go test ./...`, E2E Chromium.
+- Bundle: Die neuen Sätze der Fassung 20 heben den Erstaufruf auf 415,2 kB gzip, 0,2 über dem Budget; der erste CI-Lauf scheiterte daran. Budget 415 → 420 (`bundle-budget.json`), „Erstaufruf verkleinern“ steht im BACKLOG.
 - Nicht geprüft: WebKit (nur CI), ein echtes Backup auf `auxiliary.db`, die Live-Instanz (aus der Cloud-Sitzung nicht erreichbar).
 
 iOS: gleicher Build in WKWebView, nur Texte. Die neue Fassung fragt auch in der iPhone-App einmal nach; kein natives Gegenstück nötig.
