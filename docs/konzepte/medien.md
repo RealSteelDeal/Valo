@@ -64,7 +64,7 @@ Eigene Videos bzw. Piktogramme bleiben eine spätere Stufe.
 ## Laden und Cache
 
 - Dateien unter `/media/<ordner>/<n>.svg`, im Web-Build und im Bundle der iPhone-App; kein externes Laden zur Laufzeit.
-- **Nicht vorab** im Service Worker: `/media/` ist aus dem App-Shell-Cache ausgenommen. Ein Bild wird beim ersten Ansehen geladen und landet im eigenen Cache `media` (cache-first), der App-Updates überdauert.
+- **Nicht vorab** im Service Worker: `/media/` ist aus dem App-Shell-Cache ausgenommen. Ein Bild wird beim ersten Ansehen geladen und landet im eigenen Cache `media` (cache-first), der App-Updates überdauert. Ausnahme seit 23. 12. 2026 (Lukas, Revision von „nicht vorab“ nur für diesen Fall): Start holt die Bilder der Routine von heute (alle Bilder der Folgen und das Gerätebild des Ausdauer-Teils, im Standardplan rund 25 Dateien) 1,5 s nach dem Laden über normale Anfragen, höchstens 3 zugleich (`mediaWarm.js`); sie landen auf demselben Weg im Cache `media`. Nicht im Datensparmodus des Browsers, nicht ohne aktiven Service Worker, nicht in der iPhone-App (Bilder im Bundle). Fehlt danach etwas, steht auf Start „n Bilder für heute fehlen noch“ mit „Jetzt laden“. Nie der ganze Katalog, nie die Routine von morgen.
 - `?v=<prüfsumme>` im Query: Ein geändertes Bild kommt nie aus einem alten Cache; ältere Stände derselben Datei werden beim Nachladen gelöscht.
 - Ohne Netz und ohne Cache: Hinweis „Bild noch nicht geladen – es braucht einmal Netz.“ in einer niedrigen Fläche statt leerer Fläche; Text und Nachweis bleiben.
 

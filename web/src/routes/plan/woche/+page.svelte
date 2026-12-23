@@ -27,6 +27,8 @@
 	import { BUDGET_CHOICES } from '$lib/budget';
 	import { routineLabel } from '$lib/routineName.js';
 	import { approxMin } from '$lib/format.js';
+	import { shownDuration } from '$lib/duration.js';
+	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { toaster, passToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
@@ -63,7 +65,10 @@
 	const moveView = $derived(keepMove(moveFor));
 
 	const list = $derived(routines(catalog.templates));
-	const minutes = (r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes;
+	// gerechnet (Kürzen, Wochenart) wird mit dem Modell in der aktuellen Phase, angezeigt die Dauer aus den eigenen Einheiten
+	const minutes = (r) => routineStats(fromLegacy(r, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises), catalog.exercises).minutes;
+	const doneEntries = $derived(knownEntries(cachedStatsData(), catalog));
+	const shownMin = (r) => (r.slot?.routine ? shownDuration(r.slot.routine, doneEntries, r.minutes).minutes : r.minutes);
 	const paused = $derived(pausedDays(progV));
 	const kw = $derived(isoWeek(monday).week);
 	const kindWord = (r) => (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer');
@@ -227,7 +232,7 @@
 						<KindIcon kind={r.kind} />
 						<span class="tx">
 							<b>{r.label}</b>
-							<small>{[rowName(r), r.bonus ? 'Bonus' : kindWord(r), r.minutes ? (r.cut ? `höchstens ${r.minutes}\u00a0min` : `ca. ${approxMin(r.minutes)}\u00a0min`) : ''].filter(Boolean).join(' · ')}</small>
+							<small>{[rowName(r), r.bonus ? 'Bonus' : kindWord(r), r.minutes ? (r.cut ? `höchstens ${r.minutes}\u00a0min` : `ca. ${approxMin(shownMin(r))}\u00a0min`) : ''].filter(Boolean).join(' · ')}</small>
 							{#if r.paused}<small class="flag">Pausiert</small>
 							{:else if r.holiday}<small class="flag warn">Feiertag{#if r.suggest}{' · '}Vorschlag: {r.suggest.short}., {r.suggest.date.getDate()}.{r.suggest.date.getMonth() + 1}.{/if}</small>
 							{:else if r.movedFrom}<small class="flag">Nur diese Woche, sonst {r.movedFrom}</small>{/if}

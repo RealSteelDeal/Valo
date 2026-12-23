@@ -11,6 +11,7 @@
 	// Geschätzte Dauer aus den aufgelösten Blöcken (realistische Schätzung, nicht die gespeicherten Block-Minuten)
 	const rawMin = (r) => Math.round(planSeconds(r.blocks) / 60);
 	const estMin = (r) => approxMin(rawMin(r));
+	import { shownDuration, durationWhy } from '$lib/duration.js';
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
@@ -48,6 +49,8 @@
 	import { APP_NAME } from '$lib/brand.js';
 	import { LIVE_BLOCKED } from '$lib/words.js';
 	import { startHints } from '$lib/priority.js';
+	import { net } from '$lib/net.svelte.js';
+	import { isNative } from '$lib/platform';
 	import { routineLabel } from '$lib/routineName.js';
 	import { changePlan } from '$lib/planActions';
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
@@ -97,7 +100,7 @@
 	import { breakNotes, reasonOf, reasonLabel, reasonLine, setReason, restoreNotes } from '$lib/breakNotes';
 	import ReasonIcon from '$lib/ReasonIcon.svelte';
 	import { introTrack, INTRO_STEP } from '$lib/intro';
-	import { photoTurn, plannedDevice } from '$lib/photoTurn';
+	import { photoTurn, plannedDevice, cardioLast } from '$lib/photoTurn';
 	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, staggerDelay, pressWave } from '$lib/motion';
 	import { planStart, startCalm, readSeen, writeSeen, showAchievements, feierLocked, weightFlash, doneId } from '$lib/achieve';
 
@@ -352,7 +355,7 @@
 		const due = planDue(prV, plan, mon, pausedDays(prog));
 		return due ? { ...due, key: mondayKey(mon) } : null;
 	});
-	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', away.length >= 2 && 'away', newDevice && 'new_device', startPlanCard && 'start_plan', planWeekDue && 'plan_week', welcomeBack && 'welcome_back', review && 'month_review'].filter(Boolean)));
+	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', mediaHint && 'media_missing', away.length >= 2 && 'away', newDevice && 'new_device', startPlanCard && 'start_plan', planWeekDue && 'plan_week', welcomeBack && 'welcome_back', review && 'month_review'].filter(Boolean)));
 	let moreHints = $state(false);
 	const planCount = $derived.by(() => {
 		const k = plan.filter((e) => e && !(typeof e.optional === 'boolean' ? e.optional : e.kind === 'ausdauer') && e.kind === 'kraft').length;
@@ -702,6 +705,41 @@
 	// Fotos sind Deko: Modul erst nach dem ersten Rendern laden (Bundle-Budget Erstaufruf). Das Anmeldefoto steht sofort
 	// (LCP, kein Springen) und lädt über app.html vorab.
 	const loginPhoto = LOGIN_PHOTO;
+	// Dauer lernt mit (Lukas 23. 12. 2026): angezeigt wird der Median der eigenen letzten Einheiten, gerechnet weiter mit dem Modell
+	const durOf = (routine) => shownDuration(routine, entries, rawMin(resolveTemplate(routine, phaseKey, catalog.exercises)));
+	const todayDur = $derived(todayRoutine ? durOf(todayRoutine) : { minutes: 0 });
+	const todayDurWhy = $derived(durationWhy(todayDur));
+	let durOpen = $state(false);
+
+	// Bereit fürs Studio (Lukas 23. 12. 2026): Bilder der Routine von heute vorab in den Bilder-Cache, sobald sie
+	// feststeht und Netz da ist. Nur mit aktivem Service Worker (er merkt sich die Antworten), nie in der iPhone-App
+	// (Bilder im Bundle). Die Zeile im Hinweisplatz steht nur, solange danach noch Bilder fehlen.
+	let mediaHint = $state(null); // { title } | null
+	let mediaBusy = $state(false);
+	let warmRun = 0; // ein älterer Lauf (Timer) überschreibt nicht das Ergebnis eines neueren (Tipp auf „Jetzt laden“)
+	async function warmToday(force = false) {
+		const run = ++warmRun;
+		if (!todayRoutine || isNative() || !navigator.serviceWorker?.controller) { mediaHint = null; return; }
+		try {
+			const m = await import('$lib/mediaWarm.js');
+			const urls = m.routineMediaUrls(resolveTemplate(todayRoutine, phaseKey, catalog.exercises).blocks, cardioLast());
+			let left = (await m.missingMedia(urls)).length;
+			if (left && net.online && (force || !m.saveData())) {
+				mediaBusy = true;
+				left = await m.warmMedia(urls).finally(() => (mediaBusy = false));
+			}
+			if (run === warmRun) mediaHint = left ? { title: m.missingTitle(left) } : null;
+		} catch {
+			// Modul nicht ladbar (kein Netz, neuer Stand): der Hinweis bleibt, wie er ist; der nächste Lauf versucht es wieder
+		}
+	}
+	$effect(() => {
+		void [todayRoutine?.id, phaseKey, net.online, catalog.exercises.length];
+		// nach dem ersten Bild der Seite, damit Start auf schwachem Netz Vorrang hat (G)
+		const t = setTimeout(() => untrack(() => warmToday()), 1500);
+		return () => clearTimeout(t);
+	});
+
 	/** @type {typeof import('$lib/stockPhotos') | null} */
 	let photos = $state(null);
 	onMount(() => { import('$lib/stockPhotos').then((m) => (photos = m)); });
@@ -914,7 +952,9 @@
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
 								<h3>{routineLabel(todayRoutine.name)}</h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min{#if todayBudget && todayBudget < estMin(r)}{' · '}diese Woche {todayBudget}&nbsp;min{/if}</span>
+								<!-- Dauer aus den eigenen letzten Einheiten (23. 12. 2026); das Zeitbudget vergleicht weiter mit dem Modell -->
+								<span class="meta"><Clock class="size-3.5" />ca. {approxMin(todayDur.minutes)}&nbsp;min{#if todayBudget && todayBudget < estMin(r)}{' · '}diese Woche {todayBudget}&nbsp;min{/if}{#if todayDurWhy}<InfoButton small title="ca. {approxMin(todayDur.minutes)}&nbsp;min" controls="dur-why" bind:open={durOpen} />{/if}</span>
+								{#if todayDurWhy && durOpen}<div class="tl-bubble durwhy" id="dur-why" data-testid="dur-why"><b class="tl-bubble-title">Warum ca.&nbsp;{approxMin(todayDur.minutes)}&nbsp;min?</b>{todayDurWhy}</div>{/if}
 							</div>
 						</div>
 						<p class="flow">{flowText(r)}</p>
@@ -947,7 +987,7 @@
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{hero.eyebrow}</p>
 								<h3>{routineLabel(hero.routine.name)}</h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {estMin(r)}&nbsp;min</span>
+								<span class="meta"><Clock class="size-3.5" />ca. {approxMin(durOf(hero.routine).minutes)}&nbsp;min</span>
 							</div>
 						</div>
 						<p class="flow">{flowText(r)}</p>
@@ -994,6 +1034,16 @@
 					<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>„{routineLabel(caught.miss.name, { kind: false, day: caught.miss.label }) || (caught.miss.slot.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft')}“ noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
 					<span class="cgo">Umplanen</span><ChevronRight class="cchev" aria-hidden="true" />
 				</button>
+			{:else if k === 'media_missing'}
+				<!-- T3; ohne Netz nur der Satz (M-06), der Knopf kommt mit dem Netz -->
+				{#if net.online}
+					<button type="button" class="hintrow card" data-hint="media_missing" disabled={mediaBusy} onclick={() => warmToday(true)}>
+						<span class="ctx"><b>{mediaHint.title}</b><small>Ohne Empfang fehlen im Studio sonst die Bilder der Übungen.</small></span>
+						<span class="cgo">{mediaBusy ? 'Lädt …' : 'Jetzt laden'}</span><ChevronRight class="cchev" aria-hidden="true" />
+					</button>
+				{:else}
+					<div class="hintrow card" data-hint="media_missing"><span class="ctx"><b>{mediaHint.title}</b><small>Laden geht nur mit Netz.</small></span></div>
+				{/if}
 			{:else if k === 'away'}
 				<a class="hintrow card" href="/plan?pause" data-hint="away" data-testid="away-hint">
 					<span class="ctx"><b>Länger nicht da?</b><small>{away.length}× Kraft ausgefallen. Als Pause zählt das nicht gegen dein Soll.</small></span>
@@ -1193,8 +1243,8 @@
 	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 </main>
 
-<DaySheet von="start" open={dayOpen != null} onclose={() => (dayOpen = null)} day={dayOpen} {entries} {activities} {plan} list={shown} now={today} {since} paused={pdays} running={!!live.s} reminder={readNotify(user?.notify).reminder} onstart={(r) => { dayOpen = null; start(r); }} onsave={saveDayPlan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} />
-{#if StartSheet}<StartSheet open={startOpen} list={shown} {plan} minutes={(r) => estMin(resolveTemplate(r, phaseKey, catalog.exercises))} onstart={(r) => start(r)} onfree={startFreeNow} onclose={() => (startOpen = false)} />{/if}
+<DaySheet von="start" open={dayOpen != null} onclose={() => (dayOpen = null)} day={dayOpen} {entries} {activities} {plan} list={shown} now={today} {since} paused={pdays} running={!!live.s} reminder={readNotify(user?.notify).reminder} onstart={(r) => { dayOpen = null; start(r); }} onsave={saveDayPlan} minutes={(r) => durOf(r).minutes} />
+{#if StartSheet}<StartSheet open={startOpen} list={shown} {plan} minutes={(r) => durOf(r).minutes} onstart={(r) => start(r)} onfree={startFreeNow} onclose={() => (startOpen = false)} />{/if}
 <UndoToast toast={moveToast.current} onundo={() => moveToast.undo()} />
 
 <BottomSheet open={quickOpen} onclose={() => (quickOpen = false)} title="Schnellzugriff anpassen">
@@ -1246,9 +1296,11 @@
 	/* Die ganze Karte ist der Link zur Auswertung (gestreckter Link über den Titel, V12 b) */
 	/* Trefferfläche des Links selbst ≥ 44 px, ohne die Kopfzeile zu vergrößern */
 	.wlink { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -12px 0; color: inherit; text-decoration: none; }
+	.durwhy { margin: 6px 0 0; }
 	.hints { display: grid; gap: 8px; margin-top: 12px; }
 	.hintrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--foreground); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 	.hintrow.col { display: grid; cursor: default; }
+	div.hintrow { cursor: default; }
 	.hintrow[data-hint='month_review'] { gap: 12px; }
 	.hintrow :global(.cchev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	.morehints { justify-self: start; min-height: 44px; }

@@ -17,6 +17,7 @@
 	import { readNotify } from '$lib/notify';
 	import { routineDays, routineWeekdays, WEEK_ORDER, abPlan, dayShort, AB_WEEKDAYS, routineFor } from '$lib/schedule';
 	import { approxMin } from '$lib/format';
+	import { shownDuration } from '$lib/duration.js';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { goalLog, goalFromPlan, goalSince, adoptPlanGoal, goalOf } from '$lib/goal';
 	import { routineStats, routineParts, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, archiveRoutine, renameRoutine, saveRoutineOrder, hasDraft, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
@@ -115,13 +116,21 @@
 	// Ausdauer mit Minuten da, dann auch Kraft), Gesamtdauer, Blöcke. Ausdauer ist geplant, nicht geschätzt, und steht
 	// genau wie im Soll; Kraft und Insgesamt sind Schätzungen in 5-Minuten-Schritten (`approxMin`). Die Wochentage stehen
 	// in der Tagesspalte, nicht als Zeile.
+	// Dauer einer Routine: `modelMin` rechnet (aktuelle Phase, wie auf Start), `shownMin` zeigt den Median der eigenen
+	// letzten Einheiten, sobald es drei gibt (duration.js, 23. 12. 2026)
+	const modelMin = (r) => routineStats(fromLegacy(r, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises), catalog.exercises).minutes;
+	const shownMin = (r) => shownDuration(r, weekEntries, modelMin(r)).minutes;
 	const meta = (r) => {
 		const res = fromLegacy(r, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises);
 		const parts = routineParts(res, catalog.exercises);
 		const blocks = routineStats(res, catalog.exercises).blocks;
-		const total = approxMin(parts.total);
+		const learned = shownDuration(r, weekEntries, parts.total);
+		// bliebe neben der geplanten Ausdauer keine Kraft-Zeit übrig, gilt die gerechnete Dauer
+		const dur = learned.learned && parts.kraft >= 2.5 && learned.minutes - parts.ausdauer < 5 ? { ...learned, minutes: parts.total, learned: false } : learned;
+		const total = approxMin(dur.minutes);
 		const aus = Math.round(parts.ausdauer);
-		const kraft = parts.kraft >= 2.5 ? approxMin(parts.kraft) : 0;
+		// gelernt: Kraft ist der Rest neben der geplanten Ausdauer, damit die Zeilen zur Gesamtdauer passen
+		const kraft = dur.learned ? (parts.kraft >= 2.5 ? approxMin(Math.max(5, dur.minutes - parts.ausdauer)) : 0) : parts.kraft >= 2.5 ? approxMin(parts.kraft) : 0;
 		// Gesamtdauer nur, wenn sie mehr sagt als der einzige Teil (keine Dublette „Kraft ca. 50 min · Insgesamt ca. 50 min“)
 		const single = !kraft !== !aus ? kraft || aus : 0;
 		return [
@@ -143,7 +152,7 @@
 	const unplanned = $derived(shown.filter((r) => !weekdaysOf.get(r.id)?.length));
 	const offlineMsg = 'Geht nur mit Netz.';
 	let shareOpen = $state(false);
-	const shareContent = $derived(shareOpen ? weekShare({ plan, list, goal, resolve: (r) => resolveRoutine(r, catalog.exercises, phaseAt(cachedPhaseLog(), new Date())), minutes: (r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes }) : null);
+	const shareContent = $derived(shareOpen ? weekShare({ plan, list, goal, resolve: (r) => resolveRoutine(r, catalog.exercises, phaseAt(cachedPhaseLog(), new Date())), minutes: shownMin }) : null);
 	const check = $derived(planCheck({ plan, list, exercises: catalog.exercises, coach: coachV, profile: profileV, phaseKey: phaseAt(cachedPhaseLog(), new Date()), hidden: hiddenOf(tipsV), now: new Date() }));
 
 	// „Zum Soll zählen“: Ausdauer-Tage aus dem Hinweis zählen zum Soll – über changePlan mit Rückgängig
@@ -579,7 +588,7 @@
 	<div class="tl-cols"><div class="tl-col">
 	<section aria-labelledby="week-h">
 		<SectionTitle icon={CalendarDays} title="Diese Woche" id="week-h" />
-		<WeekPlan {plan} {list} paused={pausedDays(progV)} entries={weekEntries} activities={weekActivities} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onfail={(e) => toast.show(failedText('Wochenplan nicht gespeichert', e))} onstart={(r) => startRoutine(r)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} />
+		<WeekPlan {plan} {list} paused={pausedDays(progV)} entries={weekEntries} activities={weekActivities} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onfail={(e) => toast.show(failedText('Wochenplan nicht gespeichert', e))} onstart={(r) => startRoutine(r)} minutes={shownMin} />
 		<p class="goalnote">
 			{#if goal.kraft || goal.zone2}
 				<!-- WHO-Satz als Blase hinter „i“ (L-S01/Ebene 1 (4)): die Zeile nennt nur das Soll -->
@@ -724,7 +733,7 @@
 
 <PlanShareSheet open={shareOpen} content={shareContent} onclose={() => (shareOpen = false)} />
 
-<PauseSheet open={pauseOpen} {plan} {list} {catalog} since={accountSince} goal={goalOf(gLog, catalog.templates)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
+<PauseSheet open={pauseOpen} {plan} {list} {catalog} since={accountSince} goal={goalOf(gLog, catalog.templates)} minutes={modelMin} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
 
