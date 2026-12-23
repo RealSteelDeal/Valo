@@ -9,7 +9,7 @@ import { dateIn, addDays } from '../helpers/clock.js';
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
-const consent = (text) => [{ kind: 'a', given: true, text, policy: 19, source: 'policy', at: '2026-12-22T08:00:00Z' }];
+const consent = (text) => [{ kind: 'a', given: true, text, policy: 20, source: 'policy', at: '2026-12-22T08:00:00Z' }];
 
 async function customRange(page, from, to) {
 	await page.getByRole('dialog', { name: 'Pause einlegen' }).getByTestId('pause-custom').click();

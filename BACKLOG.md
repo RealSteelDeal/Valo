@@ -1,6 +1,6 @@
 # Backlog
 
-Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHANGELOG.md), Hintergründe in den [Konzepten](docs/konzepte/README.md). Reihenfolge innerhalb eines Abschnitts = Vorschlag zur Priorität. Ideen sind noch nicht entschieden.
+Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHANGELOG.md), Hintergründe in den [Konzepten](docs/konzepte/README.md). Reihenfolge innerhalb eines Abschnitts = Vorschlag zur Priorität. Ideen sind noch nicht entschieden.
 
 ## Braucht dich (Nutzerhandlung)
 
@@ -52,6 +52,23 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Reste zu Paket D:** Markierung im Teaser „Mitteilungen“, wenn das Neu-Abonnieren scheitert; `pushsubscriptionchange` im Service Worker; Test mit zwei echten Ständen für das Neuladen.
 - [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen F Verschlüsselung und Fotos, G Tests wie am Server, H Tempo, I iOS-Phase (Web-Teil), Aufräumen (85 P3).
 - [ ] „Dein Jahr“: Einheiten vom 1.–3. Jänner zählen zum neuen Jahr, ihre Woche zum alten (LOG2-15); Entscheidung offen.
+
+## Abgleich Code und Doku (23. 12. 2026)
+
+64 Funde, Belege in den Projektdateien `abgleich-2026-12-23/`, nachgezogen im [Protokoll](docs/protokoll/2026-12-23-doku-abgleich.md) (Lukas: „in einem Zug nachziehen“). Die Doku und die zwei Stellen im Datenschutztext sind erledigt; offen ist, was Verhalten ändert oder eine Entscheidung braucht.
+
+- [x] **Referenz, CLAUDE.md, README, Regelwerke auf den Stand des Codes**, Prüfkatalog um J (Doku und Code) und K (Code) ergänzt.
+- [x] **Datenschutz Fassung 20:** gesendete Mitteilungen 30 Tage (mit #227); Protokolle des Servers liegen in Sicherungen; Kennungen von bis zu 40 früheren Einheiten, meist mit Startzeitpunkt.
+- [ ] **Einwilligung A am Server lückenhaft:** Push-Abos, Passkeys und Kontofelder, die nicht als JSON kommen, nimmt der Server auch ohne Einwilligung A an (`guard.go`, `consentGuarded`); der Client hält sie zurück. Sperre ergänzen.
+- [ ] **„Was gespeichert wird“ vervollständigen (neue Fassung):** `DATA_CATEGORIES` nennt nicht: Import-Schlüssel für den Puls (`hr_keys`), Einladungen, Zeitzone und Vorlauf der Erinnerung, Scheiben und Gewichtsschritte, Ziel-Verlauf, Onboarding-Stand, Herkunft des Push-Abos; der Mailversand (Reset, Adresswechsel) fehlt im Text.
+- [ ] **Fassung an den Wortlaut binden:** Der Server speichert die Nummer der Fassung, prüft aber nicht, welchen Text das Konto gesehen hat.
+- [ ] **`/registrieren` in `GUARDED_PATHS`:** Ein Update der Web-App während der Registrierung lädt neu; der Entwurf in `sessionStorage` fängt das meiste ab, die Regel in `CLAUDE.md` verlangt den Eintrag.
+- [ ] **Feste px-Schriftgrößen:** 14 Zeilen in Komponenten mit festen px (Zählung 23. 12. 2026, ohne Tab-Leiste und 16-px-Eingaben; meist große Anzeigen wie 22, 26, 56, 72 px ohne eigenes Token, dazu `clamp(12px, …)` im Verlauf). Klären, welche als „große Anzeige“ ein Token bekommen.
+- [ ] **Wortliste:** „Überspringen“ am ›-Knopf der Einheit, „Intensität (optional)“ im `CardioBlockSheet`, „ruhen“ in `plan/woche`.
+- [ ] **`push_test.go` prüft eine feste Dateiliste** statt des Ergebnisses; ein neues Paket, das Gesundheitsfelder läse, fiele nicht auf (Prüfkatalog K9).
+- [ ] **Passkeys nach Passwort-Reset** bleiben gültig (Prüfung Server N5); entweder entwerten oder im Text nennen.
+- [ ] **Prozess:** CHANGELOG seit #136 ohne PR-Nummern, Protokolle seit 18. 12. 2026 nicht für jeden PR (Prüfkatalog J5). Vorschlag: die Prüfskripte des Abgleichs (`abgleich-2026-12-23/werkzeug/`: Pfade, Kennungen, Rückrichtung) als Unit-Test, damit J1 und J2 maschinell laufen.
+- [ ] **Prüfkatalog:** 86 Vorschläge der Prüfung „Oberfläche und Texte“ sind nur zum Teil übernommen (siehe dort „Vorschläge, noch nicht übernommen“); Abschnitt „S Server und Betrieb“ (S1–S8) kommt mit dem PR der Server-Prüfung bzw. danach.
 
 ## Geplant
 
@@ -142,13 +159,13 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [x] Eigene Piktogramme für die Anleitung (bis 18. 12. 2026 „Übungshilfe“; Stufe 2 der Übungsmedien): überholt, die Lücken sind mit eigenen KI-Zeichnungen geschlossen (siehe „Letzte Bildlücke füllen“); erledigt 16. 12. 2026: Bilder für Brustpresse Maschine, Rückenstrecker-Maschine, Beinbeuger-Dehnung im Sitzen und Crunch (Maschine) aus den bisherigen Quellen (`docs/konzepte/medien.md`, „Lücken geschlossen“), 18. 12. 2026: Reverse Fly (Everkinetic, ähnlich) sowie mit eigenen KI-Zeichnungen Brustpresse am Kabelturm, Superman, Turkish Get-up, Trizepsstrecken an der Tischkante, Brustdrücken (Band) und Gesäß-Dehnung in Rückenlage.
 - [ ] „Konto & Daten“ als eigene Unterseite der Einstellungen.
 - [ ] **SvelteKit 3 und Capacitor 9:** bis 31. 3. 2027 (Ablauf der Ausnahmen in `web/audit-allow.json`) umsteigen oder die Ausnahmen neu bewerten; Capacitor 9 mit der iOS-Phase.
-- [ ] **Erstaufruf verkleinern:** Die Startseite lädt rund 402 kB gzip vor (Sammel-Release 18. 12. 2026, Budget 405 in `web/bundle-budget.json`); jedes weitere Paket stößt an die Grenze.
+- [ ] **Erstaufruf verkleinern:** Die Startseite lädt rund 415 kB gzip vor (gemessen 415,2 am 23. 12. 2026, Budget seitdem 420 in `web/bundle-budget.json`; am 20. 12. 2026 waren es 411,2 von 415, am 18. 12. 2026 402 von 405). Ein Hebel: die Änderungsliste der Datenschutzerklärung (`POLICY_CHANGES`) erst mit der Rückfrage nachladen; jedes weitere Paket stößt an die Grenze.
 
 ## Ideen
 
 - [x] **Desktop ab etwa 1600 px:** bleibt bei zwei Spalten mit 1064 px (Lukas, 18. 12. 2026).
 
-- [ ] **Nächste Woche planen:** Sonntags ein Sheet „Nächste Woche“, Tage nur für eine Woche verschieben (gleiche Technik wie `once` bei „Woche umplanen“).
+- [x] **Nächste Woche planen:** gebaut am 20. 12. 2026 als Ritual „Deine neue Woche“ (`/plan/woche`, Erinnerung „Woche planen“, Termin für eine Woche verschieben oder auslassen).
 - [ ] **Wochenrückblick mit Ausblick:** Am Sonntag zusätzlich „Nächste Woche: Mo Beine, Fr Rücken“, bei einem ausgefallenen Tag mit Link zum Umplanen.
 - [ ] **Tagesform vor dem Start:** Frage „Wie fühlst du dich?“ (1–5); bei schlechtem Wert „Wenig Zeit?“ oder eine leichtere Variante anbieten. Braucht eine Quelle für die Regel oder wird als (G) gekennzeichnet.
 - [ ] **Was liegt nur auf dem Gerät:** Unter Einstellungen → Daten wartende Einheiten, Fotos und Kontofelder samt letztem Abgleich anzeigen.

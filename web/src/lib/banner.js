@@ -34,7 +34,7 @@ export function bannerText(kind) {
 }
 
 /**
- * Deutscher Grund unter „Upload hat nicht geklappt“ nach dem HTTP-Status (`errorStatus` am Outbox-Eintrag). Der
+ * Deutscher Grund unter „Hochladen hat nicht geklappt“ nach dem HTTP-Status (`errorStatus` am Outbox-Eintrag). Der
  * Fehlertext selbst kommt vom PocketBase-SDK bzw. Server und ist meist englisch, deshalb nie roh zeigen.
  * Ohne Status (Eintrag eines älteren Stands, Fehler ohne HTTP-Antwort): allgemeiner Satz.
  */
