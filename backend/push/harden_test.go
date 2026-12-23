@@ -347,3 +347,35 @@ func TestScheduleLimits(t *testing.T) {
 		t.Fatalf("Deckel: %d", rec.Code)
 	}
 }
+
+// M3 c: Erledigte Jobs verschwinden nach 30 Tagen, offene und jüngere bleiben.
+func TestCleanupFinishedJobs(t *testing.T) {
+	now := time.Date(2026, 12, 23, 3, 27, 0, 0, time.UTC)
+	s, _ := setup(t, now)
+	u := newUser(t, nil)
+	old, fresh := now.Add(-31*24*time.Hour), now.Add(-29*24*time.Hour)
+	mk := func(ref string, updated time.Time, data map[string]any) {
+		data["user"], data["kind"], data["ref"], data["fire_at"] = u.Id, "reminder", ref, updated
+		r := save(t, "push_jobs", data)
+		if _, err := testApp.DB().NewQuery("UPDATE push_jobs SET updated = {:t} WHERE id = {:id}").Bind(map[string]any{"t": dt(updated), "id": r.Id}).Execute(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mk("alt-gesendet", old, map[string]any{"sent": old})
+	mk("alt-storniert", old, map[string]any{"cancelled": true})
+	mk("alt-offen", old, map[string]any{})
+	mk("neu-gesendet", fresh, map[string]any{"sent": fresh})
+	mk("neu-storniert", fresh, map[string]any{"cancelled": true})
+	n, err := s.Cleanup(now)
+	if err != nil || n != 2 {
+		t.Fatalf("gelöscht: %d %v", n, err)
+	}
+	left, _ := testApp.FindAllRecords("push_jobs")
+	got := map[string]bool{}
+	for _, r := range left {
+		got[r.GetString("ref")] = true
+	}
+	if len(got) != 3 || !got["alt-offen"] || !got["neu-gesendet"] || !got["neu-storniert"] {
+		t.Fatalf("übrig: %v", got)
+	}
+}

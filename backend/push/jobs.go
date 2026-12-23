@@ -136,6 +136,21 @@ func (s *Service) runJob(ctx context.Context, j *core.Record, now time.Time) {
 	finish(false, "")
 }
 
+// jobKeep: So lange bleibt ein erledigter Job (gesendet oder storniert) nach seiner letzten Änderung stehen (G,
+// Prüfung Server 23. 12. 2026, M3 c; Speicherdauer in der Datenschutzerklärung ab Fassung 20). Der Zeitplan erkennt
+// schon Verschicktes an der `ref` (Tag bzw. Kalenderwoche), dafür reichen wenige Tage.
+const jobKeep = 30 * 24 * time.Hour
+
+// Cleanup löscht erledigte Jobs, die älter als jobKeep sind; offene bleiben immer. Liefert die Anzahl.
+func (s *Service) Cleanup(now time.Time) (int64, error) {
+	res, err := s.app.DB().NewQuery("DELETE FROM push_jobs WHERE (sent != '' OR cancelled = TRUE) AND updated < {:t}").
+		Bind(dbx.Params{"t": dt(now.Add(-jobKeep))}).Execute()
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
 // maxJobError: Länge von push_jobs.error (Migration 1796054400_push.js).
 const maxJobError = 500
 

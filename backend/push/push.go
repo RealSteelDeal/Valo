@@ -100,6 +100,14 @@ func Register(app core.App) *Service {
 			app.Logger().Error("push: Zeitplan", "error", err)
 		}
 	})
+	app.Cron().MustAdd("push_jobs_cleanup", "27 3 * * *", func() {
+		n, err := s.Cleanup(s.Now())
+		if err != nil {
+			app.Logger().Error("push: Aufräumen", "error", err)
+		} else if n > 0 {
+			app.Logger().Info("push: erledigte Jobs gelöscht", "count", n)
+		}
+	})
 	return s
 }
 
