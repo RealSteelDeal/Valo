@@ -292,7 +292,11 @@ test('Vom Server abgewiesen: Formular bleibt mit Fehler, Liste zeigt „Nicht ho
 	await types(page).getByRole('radio', { name: 'Wandern' }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.locator('.tl-msg--error')).toContainText('Der Server hat diese Aktivität nicht angenommen.');
-	await expect(page.locator('.savebar .msg')).toHaveText('Nicht hochgeladen – der Server hat die Aktivität nicht angenommen.');
+	// Prüfung 23. 12. 2026 (V-001): ein Text statt drei, und „erneut hochladen“ geht ohne Änderung
+	await expect(page.locator('.tl-msg--error')).toHaveText('Der Server hat diese Aktivität nicht angenommen. Angaben prüfen und erneut hochladen, oder die Aktivität löschen.');
+	await expect(page.locator('.savebar .msg')).toHaveCount(0);
+	await expect(page.getByText('noch nicht hochgeladen')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Erneut hochladen' })).toBeEnabled();
 	await expect(page).toHaveURL(/\?pending=/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität bearbeiten' })).toBeVisible();
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-activity-outbox')).length)).toBe(1); // kein zweiter Eintrag

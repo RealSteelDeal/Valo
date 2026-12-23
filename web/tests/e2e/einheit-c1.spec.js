@@ -113,7 +113,9 @@ test('Prüfung 18. 12. 2026 (C1): im weglassbaren Block bietet das Menü einer �
 	// nur die Übung: Rückfrage mit derselben Warnung, die übrigen Übungen bleiben
 	menu = await openMenu();
 	await menu.getByRole('button', { name: 'Heute weglassen', exact: true }).click();
-	await expect(page.getByRole('dialog').last().locator('.prepwarn')).toContainText('fällt heute weg');
+	// Prüfung 23. 12. 2026 (E-009): nur eine Übung, also nicht „Vorbereitung fällt heute weg“
+	await expect(page.getByRole('dialog').last().locator('.prepwarn')).toContainText(/gehört zu „.*Vorbereitung“\. Wenn es zeitlich geht, lieber kurz machen\./);
+	await expect(page.getByRole('dialog').last().locator('.prepwarn')).not.toContainText('fällt heute weg');
 	await page.getByRole('dialog').last().getByRole('button', { name: /heute weglassen$/ }).click();
 	await expect(first).toHaveClass(/dropped/);
 	await expect(page.locator('section.step article.it').nth(1)).not.toHaveClass(/dropped/);

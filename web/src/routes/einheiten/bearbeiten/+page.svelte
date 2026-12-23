@@ -107,6 +107,8 @@
 
 	let catalog = $state(null);
 	let mode = $state(null); // 'server' | 'pending' | 'new' (nachtragen)
+	// Wartende Einheit, die der Server abgewiesen hat: „neu speichern“ geht dann auch ohne Änderung (Prüfung 23. 12. 2026, V-001)
+	let rejected = $state(false);
 	// Eine gespeicherte Einheit öffnet erst als Leseansicht, das Formular erst über „Bearbeiten“ (UX-Prüfung G-W15):
 	// wer nur nachsehen will, ändert nichts aus Versehen (z. B. mit einem Wisch über den Schulter-Schieber)
 	let editing = $state(false);
@@ -409,6 +411,8 @@
 			const entry = readOutbox().find((o) => o.client_id === ref);
 			if (!entry) { loadError = deletedHere(ref) ? 'Diese Einheit wurde gelöscht.' : 'Diese Einheit wurde inzwischen hochgeladen oder gelöscht.'; return; }
 			mode = 'pending';
+			// teilweise hochgeladen (`sessionId`) lässt sich nicht ändern, nur löschen: dort kein „Erneut hochladen“
+			rejected = !!entry.error && !entry.sessionId;
 			form = pendingToForm(entry, catalog);
 			takeSrc = { tpl: entry.tplId || entry.session?.template || '', trace: readPlanTrace(entry.session?.plan_trace) };
 			hrInfo = hrOf(entry.session);
@@ -644,7 +648,25 @@
 				updateUploaded(id, (u) => applyToPending(u, f));
 			} else {
 				const before = readOutbox().find((o) => o.client_id === ref)?.session.started;
-				changePending(ref, (entry) => applyToPending(entry, f));
+				// reiner Neuversuch: der Eintrag bleibt, wie er ist (nichts geht über das Formular verloren), nur der Fehler fällt
+				const retry = rejected && !dirty;
+				changePending(ref, (entry) => ({ ...(retry ? entry : applyToPending(entry, f)), error: '', errorStatus: 0 }));
+				rejected = false;
+				if (retry) {
+					await Promise.race([flush().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+					const left = readOutbox().find((o) => o.client_id === ref);
+					if (left?.error) {
+						rejected = !left.sessionId;
+						msg = 'Der Server hat die Einheit wieder nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen.';
+						saving = false;
+						return;
+					}
+					refreshPush();
+					editing = false;
+					saving = false;
+					toast.show(left ? 'Die Einheit wartet aufs Hochladen.' : 'Einheit hochgeladen.', null, { kind: 'info' });
+					return;
+				}
 				const after = readOutbox().find((o) => o.client_id === ref)?.session.started;
 				if (before && after !== before) {
 					cancelPush(uploadRef(before));
@@ -1061,8 +1083,9 @@
 					</span>
 					<!-- × am Zeilenende, weg vom Segment (L-E24); Löschen mit Rückgängig -->
 					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => removeCardio(i)}><X /></button>
-					{#if c.from && c.device}<small class="from mute">wie am {new Date(c.from).getDate()}.{new Date(c.from).getMonth() + 1}.</small>{/if}
-					<label class="min"><input inputmode="decimal" bind:value={c.minutes} placeholder={c.plannedMin ? `geplant ${c.plannedMin}` : undefined} aria-label="Minuten Eintrag {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
+					<!-- „geplant 28 min“ steht hier statt im Platzhalter: der schnitt bei 360 px auf „geplant 2“ ab (Prüfung 23. 12. 2026, V-003) -->
+					{#if c.plannedMin || (c.from && c.device)}<small class="from mute">{#if c.plannedMin}geplant {c.plannedMin}&nbsp;min{/if}{#if c.plannedMin && c.from && c.device}{' · '}{/if}{#if c.from && c.device}wie am {new Date(c.from).getDate()}.{new Date(c.from).getMonth() + 1}.{/if}</small>{/if}
+					<label class="min"><input inputmode="decimal" bind:value={c.minutes} placeholder={c.plannedMin ? String(c.plannedMin) : undefined} aria-label="Minuten Eintrag {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
 					<!-- Ø Puls in der Hauptzeile wie auf der Timer-Karte (L-E03), daneben die Minuten -->
 					<label class="min hr"><input inputmode="numeric" bind:value={c.avg_hr} placeholder="Ø Puls" aria-label="Ø Puls Eintrag {i + 1}" />/min</label>
 					<!-- „Gerätewerte“ (L-V14, seit der Puls in der Hauptzeile steht): meist leer, deshalb zu; offen, sobald ein Wert gesetzt ist -->
@@ -1166,7 +1189,7 @@
 			{:else}
 				<div class="editbtns">
 					<button type="button" class="secondary" onclick={() => cancelEdit()}>{WORD_CANCEL}</button>
-					<button class="primary" disabled={saving || !dirty} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : 'Keine Änderungen'}</button>
+					<button class="primary" disabled={saving || (!dirty && !rejected)} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : rejected ? 'Erneut hochladen' : 'Keine Änderungen'}</button>
 				</div>
 			{/if}
 		</div>

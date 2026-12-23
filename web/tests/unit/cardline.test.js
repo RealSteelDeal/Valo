@@ -267,7 +267,9 @@ test('Prüfung ruhige Einheit 18. 12.: Danach im Supersatz, Anleitung am Bild, e
 	assert.match(page, /onhistory=\{\(\) => openHistory\(moreView\)\}/);
 	assert.equal(page.match(/fällt heute weg/g).length, 1);
 	assert.match(page, /text=\{prepWarnText\(sb\.name\)\}/);
-	assert.match(page, /prepWarnText\(prepNameOf\(moreView\)\)/);
+	// Prüfung 23. 12. 2026 (E-009): eine einzelne Übung warnt mit eigenem Satz, der Blocktext nur, wenn der ganze Block wegfällt
+	assert.match(page, /prepWarn=\{moreView && prepItem\(moreView\) \? prepItemWarn\(moreView\) : ''\}/);
+	assert.match(page, /text=\{prepItemWarn\(it\)\}/);
 	// C3: kein toter Code und keine toten Regeln mehr
 	assert.doesNotMatch(page, /dh\.hint|\{@const dh /);
 	assert.doesNotMatch(page, /^\t\.(badge|tap|danger|block|addkg|unit|stepper|lbl|grpnext) \{/m);

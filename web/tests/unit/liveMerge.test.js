@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeLive, dataChanged, planSync, ADOPT_MAX_MS, deviceLabel, fromDevice, onDevice, conflictText, same } from '../../src/lib/liveMerge.js';
+import { mergeLive, dataChanged, planSync, ADOPT_MAX_MS, deviceLabel, fromDevice, onDevice, conflictText, setCount, same } from '../../src/lib/liveMerge.js';
 
 const base = {
 	sid: 's1', startedAt: '2026-12-14T11:00:00.000Z', step: 1, rest: null, clock: { acc: 0, since: 1 },
@@ -137,6 +137,13 @@ test('deviceLabel und Texte', () => {
 		assert.doesNotMatch(t.text, /→|Training\b|Offline|Upload/, 'Wortliste');
 	}
 	assert.match(conflictText('other', { device: 'iPad', own: 'iPhone', at: '12:03', name: 'Kraft A' }).text, /^Auf dem iPad läuft seit 12:03 auch eine Einheit \(„Kraft A“\)/);
+	// Prüfung 23. 12. 2026 (E-006): beide Einheiten mit Name und Sätzen, Knöpfe nennen das Gerät, kein „die andere“
+	const two = conflictText('other', { device: 'iPad', own: 'iPhone', at: '09:35', name: 'Kraft A', sets: 3, here: 'Kraft B', hereSets: 1 });
+	assert.equal(two.text, 'Auf dem iPad läuft seit 09:35 auch eine Einheit („Kraft A“, 3 Sätze). Auf diesem Gerät: „Kraft B“, 1 Satz. Nur eine kann laufen, die nicht gewählte wird verworfen.');
+	assert.deepEqual([two.primary, two.secondary], ['Einheit vom iPad fortsetzen', 'Einheit von diesem Gerät behalten']);
+	assert.equal(conflictText('other', { device: 'iPhone', own: 'iPhone' }).primary, 'Einheit von deinem anderen iPhone fortsetzen');
+	for (const k of ['text', 'primary', 'secondary']) assert.doesNotMatch(conflictText('other', {})[k], /andere (wird|fortsetzen)|Diese hier/);
+	assert.equal(setCount({ sets: { a: [1, 2], b: [3] } }), 3);
 });
 
 test('planSync: Gegenprüfung – auf altem Stand beendet, ungemeldete Eingabe, alte Einheit, hier beendete', () => {

@@ -168,7 +168,9 @@
 			rejected = true;
 			original = structuredClone($state.snapshot(form));
 			history.replaceState(history.state, '', `${location.pathname}?pending=${encodeURIComponent(id)}${back === '/verlauf?tab=einheiten' ? '&von=einheiten' : back === '/' ? '&von=start' : ''}`);
-			msg = 'Nicht hochgeladen – der Server hat die Aktivität nicht angenommen.';
+			// ein Text statt drei: der Kasten oben sagt es, die Zeile über dem Knopf bleibt leer (Prüfung 23. 12. 2026, V-001)
+			msg = '';
+			scrollTo({ top: 0 });
 		} catch (e) {
 			msg = e?.code === 'full' ? FULL_TEXT : e?.message === 'busy' ? 'Wird gerade hochgeladen – gleich noch einmal speichern.' : e?.message === 'missing' ? 'Diese Aktivität ist inzwischen hochgeladen – bitte in der Liste neu öffnen.' : failText(e);
 		} finally {
@@ -198,7 +200,7 @@
 </script>
 
 <main>
-	<PageHeader {title} {back} backLabel="Zurück" sub={mode === 'pending' && form ? 'noch nicht hochgeladen' : undefined} />
+	<PageHeader {title} {back} backLabel="Zurück" sub={mode === 'pending' && form && !rejected ? 'noch nicht hochgeladen' : undefined} />
 
 	{#if loadError}
 		<Message kind="error" box text={loadError} class="loaderr" />
@@ -206,7 +208,7 @@
 	{:else if !form}
 		<Skeleton kind="form" rows={4} label="Aktivität wird geladen …" testid="form-skeleton" class="fskel" />
 	{:else}
-		{#if rejected}<Message kind="error" box class="loaderr" text="Der Server hat diese Aktivität nicht angenommen. Bitte die Angaben prüfen und neu speichern – oder die Aktivität löschen." />{/if}
+		{#if rejected}<Message kind="error" box class="loaderr" text="Der Server hat diese Aktivität nicht angenommen. Angaben prüfen und erneut hochladen, oder die Aktivität löschen." />{/if}
 		<section class="card fields" data-unsaved={dirty ? '' : undefined}>
 			<div class="field">
 				<span id="atype-label">Art</span>
@@ -287,7 +289,7 @@
 
 		<div class="savebar">
 			{#if msg || invalidMsg}<p class="msg" role="alert">{msg || invalidMsg}</p>{/if}
-			<button class="primary" disabled={saving || (mode !== 'new' && !dirty)} onclick={save}>{saving ? 'Speichert …' : mode === 'new' ? 'Aktivität speichern' : dirty ? 'Änderungen speichern' : 'Keine Änderungen'}</button>
+			<button class="primary" disabled={saving || (mode !== 'new' && !dirty && !rejected)} onclick={save}>{saving ? 'Speichert …' : mode === 'new' ? 'Aktivität speichern' : dirty ? 'Änderungen speichern' : rejected ? 'Erneut hochladen' : 'Keine Änderungen'}</button>
 		</div>
 	{/if}
 </main>

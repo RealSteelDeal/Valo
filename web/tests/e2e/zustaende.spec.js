@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, login, presetNewAccount } from '../helpers/mock-api.js';
+import { mockApi, login, presetNewAccount, startEditing } from '../helpers/mock-api.js';
 import { firstView } from '../helpers/firstview.js';
 
 // Redesign R7 (Querschnitt): Fehlerseite, Hinweisleiste (offline, wieder online, Upload-Fehler, neue Version),
@@ -134,6 +134,19 @@ test('Hinweisleiste: englische Meldung des SDK bei 400 erscheint deutsch', async
 	const bar = page.getByTestId('upload-bar');
 	await expect(bar).toContainText('Der Server hat die Einheit nicht angenommen.');
 	await expect(bar).not.toContainText('Something went wrong');
+
+	// Prüfung 23. 12. 2026 (V-001): „neu speichern“ geht ohne Änderung, der Knopf heißt dann „Erneut hochladen“
+	const id = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0].client_id);
+	await page.goto(`/einheiten/bearbeiten?pending=${id}`);
+	await startEditing(page);
+	const again = page.getByRole('button', { name: 'Erneut hochladen' });
+	await expect(again).toBeEnabled();
+	await again.click();
+	await expect(page.locator('.msg[role="alert"]')).toHaveText('Der Server hat die Einheit wieder nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen.');
+	await expect(again).toBeEnabled();
+	await page.unroute('**/api/collections/sessions/records*');
+	await again.click();
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox') || '[]').length)).toBe(0);
 });
 
 test('Hinweisleiste: neue Version mit „Neu laden“; wartet auf ungespeicherte Eingaben', async ({ page }) => {

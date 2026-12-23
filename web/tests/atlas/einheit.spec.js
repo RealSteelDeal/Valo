@@ -870,8 +870,11 @@ test.describe('Android (Web Push direkt möglich)', () => {
 			if (typeof Notification !== 'undefined') Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' });
 		});
 		await startKraft(page);
-		await expect(page.getByText('Pausenende auch bei gesperrtem Handy melden?')).toBeVisible();
-		await snap(page, ti, 'pausenende-mitteilung-angebot', 'Hinweis „Pausenende auch bei gesperrtem Handy melden?“ (Einschalten)', 'Hinweis', 'src/routes/einheit/+page.svelte:335', 'Einheit öffnen, einmal je Gerät (Web Push möglich, z. B. Android)');
+		// seit der Prüfung 23. 12. 2026 (E-008) als Zeile im ersten Pausen-Panel, nicht mehr als Hinweis beim Öffnen
+		await goToStep(page, 'Hyperextension');
+		await logSet(page, 'Hyperextension', 10);
+		await expect(page.locator('.rest .rpush')).toBeVisible();
+		await snap(page, ti, 'pausenende-mitteilung-angebot', 'Hinweis „Pausenende auch bei gesperrtem Handy melden?“ (Einschalten)', 'Hinweis', 'src/routes/einheit/+page.svelte:335', 'erste Pause einer Einheit, einmal je Gerät (Web Push möglich, z. B. Android)');
 	});
 });
 

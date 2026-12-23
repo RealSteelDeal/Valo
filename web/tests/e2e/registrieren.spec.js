@@ -42,6 +42,8 @@ test('F8 Link mit Code: Code aus der Adresse entfernt, Fehler erst nach dem Vers
 	await expect(page.getByText('Bitte eine gültige E-Mail eingeben.')).toBeVisible();
 	await expect(page.getByText('Mindestens 10 Zeichen.').first()).toBeVisible();
 	expect(db.regCalls).toBe(1); // nur die Prüfung des Codes
+	// Prüfung 23. 12. 2026 (U-001): der Name ist nicht „nur für die Begrüßung“, Einladende und Eingeladene sehen ihn
+	await expect(page.locator('#rg-name-hint')).toHaveText('Für die Begrüßung. Wer dich eingeladen hat und wen du einlädst, sieht ihn.');
 	await page.getByLabel('Name (optional)').fill('Sam');
 	await page.getByLabel('E-Mail').fill('sam@example.at');
 	await page.locator('#rg-pw').fill('geheim-12345');

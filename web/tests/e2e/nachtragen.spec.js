@@ -56,7 +56,9 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	await expect(page.getByRole('radiogroup', { name: 'Art Eintrag 2' }).getByRole('radio', { name: 'Ausdauer' })).toHaveAttribute('aria-checked', 'true');
 	// L-V08: Minuten nur als Platzhalter
 	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveValue('');
-	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveAttribute('placeholder', 'geplant 28');
+	// Prüfung 23. 12. 2026 (V-003): nur die Zahl im Platzhalter (bei 360 px stand „geplant 2“), das Wort in der Zeile darüber
+	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveAttribute('placeholder', '28');
+	await expect(page.locator('[data-edit="cardio:1"] .from')).toContainText('geplant 28 min');
 	await page.getByLabel('Minuten Eintrag 2').fill('28');
 	// leere Übungen werden angekündigt und weggelassen (G20 A)
 	await expect(page.locator('[data-dropped]')).toContainText('7 Einträge ohne Werte werden weggelassen');

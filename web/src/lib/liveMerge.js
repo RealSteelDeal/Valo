@@ -210,7 +210,7 @@ export function fromLine(from, s, { own = '', now = Date.now() } = {}) {
 	if (!from || from.mine || !s || s.ended || from.sid !== s.sid) return null;
 	const at = Date.parse(String(from.at || '').replace(' ', 'T'));
 	const where = !from.device ? 'auf einem anderen Gerät' : from.device === own ? `am anderen ${from.device}` : `am ${from.device}`;
-	const n = Object.values(s.sets || {}).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0);
+	const n = setCount(s);
 	const line = [`Zuletzt ${where}`, clockOf(from.at), n ? `${n} ${n === 1 ? 'Satz' : 'Sätze'}` : ''].filter(Boolean).join(' · ');
 	const quiet = Number.isFinite(at) && now - at > QUIET_MS && !!s.clock?.since;
 	const More = where[0].toUpperCase() + where.slice(1);
@@ -220,8 +220,20 @@ export function fromLine(from, s, { own = '', now = Date.now() } = {}) {
 /** Titel, wenn die Einheit anderswo endete: nach `saved` (unbekannt = „gespeichert“, wie bisher). */
 export const endedTitle = (saved) => (saved === false ? 'Einheit schon verworfen' : 'Einheit schon gespeichert');
 
-/** Texte des Konflikt-Sheets je Art (`both` | `ended` | `other`). */
-export function conflictText(kind, { device = '', own = '', at = '', name = '', saved = null } = {}) {
+const setsWord = (n) => `${n} ${n === 1 ? 'Satz' : 'Sätze'}`;
+/** Anzahl erfasster Sätze eines Stands der laufenden Einheit. */
+export const setCount = (s) => Object.values(s?.sets || {}).reduce((a, l) => a + (Array.isArray(l) ? l.length : 0), 0);
+const inParens = (name, sets) => {
+	const parts = [name ? `„${name}“` : '', sets == null ? '' : setsWord(sets)].filter(Boolean);
+	return parts.length ? ` (${parts.join(', ')})` : '';
+};
+const hereLine = (name, sets) => [name ? `„${name}“` : '', sets == null ? '' : setsWord(sets)].filter(Boolean).join(', ') || 'die Einheit, die du gerade siehst';
+
+/**
+ * Texte des Konflikt-Sheets je Art (`both` | `ended` | `other`). `sets`/`here`/`hereSets` (nur `other`): Sätze der
+ * anderen Einheit, Name und Sätze der Einheit auf diesem Gerät.
+ */
+export function conflictText(kind, { device = '', own = '', at = '', name = '', saved = null, sets = null, here = '', hereSets = null } = {}) {
 	const from = fromDevice(device, own);
 	const on = onDevice(device, own);
 	const when = at ? ` (${at})` : '';
@@ -246,9 +258,10 @@ export function conflictText(kind, { device = '', own = '', at = '', name = '', 
 	if (kind === 'other') {
 		return {
 			title: 'Zwei Einheiten laufen',
-			text: `${on[0].toUpperCase()}${on.slice(1)} läuft${at ? ` seit ${at}` : ''} auch eine Einheit${name ? ` („${name}“)` : ''}. Es kann nur eine laufen; die andere wird verworfen.`,
-			primary: 'Die andere fortsetzen',
-			secondary: 'Diese hier behalten'
+			// Beide Seiten beim Namen (Prüfung 23. 12. 2026, E-006): „die andere“ hieß im Satz die nicht gewählte, im Knopf die vom iPad
+			text: `${on[0].toUpperCase()}${on.slice(1)} läuft${at ? ` seit ${at}` : ''} auch eine Einheit${inParens(name, sets)}. Auf diesem Gerät: ${hereLine(here, hereSets)}. Nur eine kann laufen, die nicht gewählte wird verworfen.`,
+			primary: `Einheit ${from} fortsetzen`,
+			secondary: 'Einheit von diesem Gerät behalten'
 		};
 	}
 	return {

@@ -115,7 +115,7 @@ Einstieg: Link aus der Einladung, oder Login → „Einladungscode? Konto anlege
    - `POST /api/invite/check` → `{ ok, inviter, expires }` bzw. Feldfehler „Code nicht gefunden oder schon verwendet“ oder „Code ist abgelaufen“.
    - Rate-Limit je IP, siehe 5.3.
 2. **Formular** „Einladung von <Name> · gültig bis …“
-   - Name optional („Nur für die Begrüßung“; Datenminimierung, Art. 25 [Q23])
+   - Name optional („Für die Begrüßung. Wer dich eingeladen hat und wen du einlädst, sieht ihn.“, Prüfung 23. 12. 2026 U-001, vorher „Nur für die Begrüßung“; Datenminimierung, Art. 25 [Q23])
    - E-Mail (`autocomplete="email"`)
    - Passwort mindestens 10 Zeichen (`new-password`, mit Anzeigen-Knopf)
    - Kurzinfo in drei Punkten mit Icon und Link „Datenschutzerklärung“ (öffnet `/datenschutz` im selben Tab, Formular bleibt über `sessionStorage` erhalten, G)

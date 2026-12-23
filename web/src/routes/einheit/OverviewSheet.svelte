@@ -1,5 +1,5 @@
 <script>
-	import { approxMin } from '$lib/format.js';
+	import { approxMin, cutMin } from '$lib/format.js';
 	// Übersicht der Schritte einer laufenden Einheit (aus +page.svelte gelöst, Prüfung B4)
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -12,7 +12,7 @@
 	 * L-E09: onadd öffnet „Übung hinzufügen“ (fehlt es, kein Knopf).
 	 */
 	let { open = false, budget = null, rows = [], onpick, onadd = null, onend, endPrimary = false, onclose } = $props();
-	const cutTitle = $derived(budget ? (budget.cut ? `${budget.cut} ${budget.cut === 1 ? 'Übung' : 'Übungen'} gekürzt` : `Gekürzt auf ${budget.to}\u00a0min`) : '');
+	const cutTitle = $derived(budget ? (budget.cut ? `${budget.cut} ${budget.cut === 1 ? 'Übung' : 'Übungen'} gekürzt` : `Gekürzt auf ca. ${cutMin(budget.to, budget.minutes)}\u00a0min`) : '');
 </script>
 
 <BottomSheet {open} {onclose} title="Übersicht" class="ovsheet">
@@ -29,7 +29,7 @@
 	</ol>
 	{#if onadd}<button class="ovadd" onclick={onadd} aria-haspopup="dialog"><Plus aria-hidden="true" />Übung hinzufügen</button>{/if}
 	{#if budget}
-		<Disclosure title={cutTitle} teaser={`auf ca. ${approxMin(budget.to)}\u00a0min, geplant ca. ${approxMin(budget.from)}\u00a0min`} variant="teaser" class="budget">
+		<Disclosure title={cutTitle} teaser={`auf ca. ${cutMin(budget.to, budget.minutes)}\u00a0min, geplant ca. ${approxMin(budget.from)}\u00a0min`} variant="teaser" class="budget">
 			{#if budget.changes.length}<ul>{#each budget.changes as c, i (i)}<li>{c.replace(/ → /g, ' → ')}</li>{/each}</ul>{/if}
 		</Disclosure>
 	{/if}
