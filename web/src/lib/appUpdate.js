@@ -85,6 +85,8 @@ export function chunkReload(err, { native = false, online = globalThis.navigator
 
 /** So lange wartet ein Neuladen höchstens auf den neuen Service Worker (G). */
 export const SW_WAIT_MS = 10_000;
+/** Ergebnisse von `swFresh`, nach denen ein Neuladen den neuen Stand bringt. */
+export const SW_READY = ['none', 'current', 'taken'];
 /**
  * Vor einem Neuladen wegen einer neuen Version (Code-Review 23. 12. 2026, SW-02): den neuen Service Worker holen und
  * warten, bis er die Seite übernommen hat. Sonst lieferte der alte nach dem Neuladen wieder die alte Start-Seite, und
@@ -102,8 +104,11 @@ export async function swFresh({ sw = globalThis.navigator?.serviceWorker, wait =
 		const taken = new Promise((resolve) => sw.addEventListener('controllerchange', () => resolve('taken'), { once: true }));
 		await reg.update();
 		if (sw.controller !== before) return 'taken';
-		if (!reg.installing && !reg.waiting) return 'current';
-		return taken;
+		const next = reg.installing || reg.waiting;
+		if (!next) return 'current';
+		// Installation gescheitert (Speicher voll, Netz weg): nicht bis zur Zeitgrenze warten
+		const failed = new Promise((resolve) => next.addEventListener?.('statechange', () => { if (next.state === 'redundant') resolve('failed'); }));
+		return Promise.race([taken, failed]);
 	})().catch(() => 'failed');
 	try { return await Promise.race([work, late]); } finally { clearTimeout(timer); }
 }

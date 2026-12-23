@@ -251,6 +251,13 @@ test('swFresh: wartet auf den neuen Service Worker, nie länger als die Zeitgren
 	assert.equal(done, '');
 	sw.listeners.forEach((f) => f());
 	assert.equal(await p, 'taken');
+	// Installation scheitert: nicht bis zur Zeitgrenze warten
+	const worker = { state: 'installing', addEventListener(_, f) { this.f = f; } };
+	const bad = swFresh({ sw: mk({ update: async () => {}, installing: worker, waiting: null }), wait: 5000 });
+	await new Promise((r) => setTimeout(r, 10));
+	worker.state = 'redundant';
+	worker.f();
+	assert.equal(await bad, 'failed');
 	// hängt: Zeitgrenze
 	assert.equal(await swFresh({ sw: mk({ update: () => new Promise(() => {}) }), wait: 20 }), 'late');
 	// SW-01: Dateien sind keine Seiten

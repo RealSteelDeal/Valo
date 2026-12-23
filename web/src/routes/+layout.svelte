@@ -37,7 +37,7 @@
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';
 	import { pb, pendingWrites, onAuthRejected, onOtherTabAccount } from '$lib/pb';
 	import { page, updated } from '$app/state';
-	import { appUpdater, fullNavigation, noteNavTarget, swFresh, chunkReload } from '$lib/appUpdate';
+	import { appUpdater, fullNavigation, noteNavTarget, swFresh, SW_READY } from '$lib/appUpdate';
 	import { live } from '$lib/live.svelte.js';
 	import { loginGate } from '$lib/loginGate.svelte.js';
 	import { isNative } from '$lib/platform';
@@ -114,20 +114,23 @@
 		unsaved: !!document.querySelector('[data-unsaved]'),
 		toast: !!document.querySelector('[data-undo-toast]')
 	});
-	const updater = appUpdater({ check: async () => { const found = await updated.check(); if (found) await swFresh(); return found; }, isUpdated: () => updated.current, state: updateState, reload: () => location.reload() });
+	// Neu laden erst, wenn der neue Service Worker übernommen hat (SW-02). Kam er nicht rechtzeitig (schwaches Netz,
+	// Installation gescheitert), bleibt die Seite; die nächste Prüfung versucht es wieder.
+	let swReady = false;
+	const updater = appUpdater({ check: async () => { const found = await updated.check(); if (found) swReady = SW_READY.includes(await swFresh()); return found && swReady; }, isUpdated: () => updated.current && swReady, state: updateState, reload: () => location.reload() });
 	beforeNavigate((nav) => {
 		const to = nav.to?.url;
 		noteNavTarget(to?.origin === location.origin ? to.href : '');
-		if (!fullNavigation({ pending: updated.current, type: nav.type, willUnload: nav.willUnload, sameOrigin: to?.origin === location.origin, state: updateState() })) return;
+		if (!fullNavigation({ pending: updated.current && swReady, type: nav.type, willUnload: nav.willUnload, sameOrigin: to?.origin === location.origin, state: updateState() })) return;
 		nav.cancel();
-		swFresh({ wait: 3000 }).finally(() => { location.href = to.href; });
+		location.href = to.href;
 	});
 	// Nach einer Navigation (z. B. weg von der Einheit): gleich bzw. nach dem Ausblenden eines Sheets (1 s, G).
 	let retry;
 	// Prüfen und neu laden; hält gerade nur ein laufender Schreibzugriff auf (Anmeldung auffrischen, Kontofelder), kurz
 	// danach noch einmal versuchen, sonst bliebe der alte Stand bis zum nächsten Anlass (SW-02).
 	const checkUpdate = () => updater.run().then((done) => {
-		if (done || !updated.current) return;
+		if (done || !updated.current || !swReady) return;
 		clearTimeout(retry);
 		retry = setTimeout(updater.maybeReload, 1500);
 	}, () => {});
@@ -240,8 +243,9 @@
 		// Während einer laufenden Einheit im Vordergrund den Stand anderer Geräte holen (Gerätewechsel ohne Neustart).
 		const poll = setInterval(() => { if (live.s && document.visibilityState === 'visible') syncLive(); }, POLL_MS);
 		document.addEventListener('visibilitychange', visible);
-		// Nachgeladene Programmteile außerhalb eines Seitenwechsels (Sheets, depth.js): alter Stand → Seite neu laden (SW-03)
-		const preloadFailed = (e) => { chunkReload(e.payload, { native: isNative() }); };
+		// Nachgeladene Programmteile außerhalb eines Seitenwechsels (Sheets, depth.js) scheitern meist an einem alten Stand:
+		// nach der neuen Version sehen; neu geladen wird nur über den üblichen Weg, also nie mitten in einer Eingabe (SW-03)
+		const preloadFailed = () => { checkUpdate(); };
 		addEventListener('vite:preloadError', preloadFailed);
 		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu, ebenso jede Änderung
 		// der Aktivitäten-Warteschlange (der lokale Wochenrückblick zählt ihre Minuten bei der Ausdauer).

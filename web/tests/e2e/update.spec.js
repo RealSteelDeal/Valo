@@ -202,7 +202,7 @@ test('Eingetippt, aber nicht gespeichert: kein Neuladen, auch ohne Fokus im Feld
 	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))); // Antwort im Client verarbeitet
 	const load = page.waitForEvent('load');
 	// Lädt ggf. schon beim Vorstellen der Uhr neu (Wiederholung kurz nach einem aufgehaltenen Neuladen, SW-02)
-	await backToForeground(page).catch(() => {});
+	await backToForeground(page).catch((e) => { if (!/context was destroyed|navigation/i.test(String(e?.message))) throw e; });
 	await load;
 	v.on = false;
 	await expect.poll(() => marked(page)).toBe(false);

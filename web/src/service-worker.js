@@ -49,7 +49,8 @@ self.addEventListener('fetch', (e) => {
 		e.respondWith(page(req));
 		return;
 	}
-	if (isMediaPath(url.pathname)) {
+	// Der Bilder-Cache überdauert Stände: nur für eingebettete Bilder, nicht für eine geöffnete Datei (Lizenztext ohne ?v=)
+	if (isMediaPath(url.pathname) && req.mode !== 'navigate') {
 		e.respondWith(mediaResponse(caches, req, fetch));
 		return;
 	}

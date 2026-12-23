@@ -98,10 +98,15 @@ export async function refreshPush() {
 		// Abo vom Browser verworfen (iOS u. a. nach unsichtbaren Meldungen), Erlaubnis besteht noch: neu abonnieren
 		// statt still abzuschalten (Code-Review 23. 12. 2026, SW-06). Geht das nicht, gilt das Gerät als abgemeldet.
 		if (!sub) {
-			try { if (!reg) throw new Error('kein Service Worker'); await subscribeDevice(reg); } catch { localStorage.removeItem(DEVICE); }
-			return;
-		}
-		if (sub.endpoint !== localStorage.getItem(DEVICE)) await register(sub);
+			if (!reg) { localStorage.removeItem(DEVICE); return; }
+			try {
+				await subscribeDevice(reg);
+			} catch (e) {
+				// nur wenn es wirklich nicht geht (Erlaubnis weg, Server lehnt ab); ohne Netz beim nächsten Start noch einmal
+				if (e?.name === 'NotAllowedError' || e?.status >= 400) localStorage.removeItem(DEVICE);
+				return;
+			}
+		} else if (sub.endpoint !== localStorage.getItem(DEVICE)) await register(sub);
 		// Aufträge, die ohne Netz liegen blieben: nicht nur beim Ereignis „online“ nachholen (SW-14)
 		flushPushQueue();
 	} catch { /* nächster Versuch beim nächsten Start */ }
