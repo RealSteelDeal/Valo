@@ -20,6 +20,19 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Mitteilungen am iPhone prüfen (L-Z08):** Lage des Teilen-Symbols und die Schritte „Zum Home-Bildschirm“ in Safari (iOS 18) gegen die Anleitung in Einstellungen → Mitteilungen.
 
 
+## Prüfung Server und Sicherheit (23. 12. 2026)
+
+0 hoch, 6 mittel, 13 niedrig; Umsetzung im [Protokoll](docs/protokoll/2026-12-23-pruefung-server.md). Lukas wählte „erst Ausrollen, dann Push, dann Obergrenzen“.
+
+- [x] **P3 Ausrollen und CI** (M6, N1, N13, von N3 Rechte und Zeitlimits).
+- [x] **P1 Push härten** (M1, M2, M3 a/b/d, N6, N10).
+- [x] **P2 Obergrenzen** (M4, M5, N4, N8, N9).
+- [ ] **Erledigte Mitteilungs-Jobs löschen (M3 c):** `push_jobs` wächst weiter; Löschen nach 30 Tagen ändert die Speicherdauer in der Datenschutzerklärung („bis dein Konto gelöscht wird“) und gehört deshalb in die nächste Fassung.
+- [ ] **Actions und Basis-Images auf Commit bzw. Digest festlegen (Rest von N3):** aus der Cloud-Sitzung nicht nachschlagbar (kein Zugriff auf fremde Repositories).
+- [ ] **Neuer Push-Dienst:** Meldet das Log „Abo mit unbekanntem Push-Dienst abgelehnt“, den Rechnernamen in `pushHosts` (`backend/push/endpoint.go`) ergänzen.
+- [ ] **`IMAGE` auf dem VPS auf den Commit festlegen (Rest von N1):** heute zieht das Update `latest`; der Rückweg steht in der README.
+- [ ] Noch nicht gewählt: P4 Container und Sicherung (N2, N11, N12), P5 Anmeldung (N5, N7), P6 Doku (D1 bis D9, im Doku-Abgleich).
+
 ## Code-Review Frontend (23. 12. 2026)
 
 172 Funde, Belege in den Projektdateien `code-review-2026-12-23/frontend/`, Umsetzung im [Protokoll](docs/protokoll/2026-12-23-code-review-frontend.md). Lukas wählte „B sofort, dann A und E“.
