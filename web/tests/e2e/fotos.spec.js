@@ -337,15 +337,15 @@ test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hi
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 19: Änderungsliste nennt den Grund einer Pause; laufende Einheit, Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
+test('Datenschutz Fassung 20: Änderungsliste nennt Protokolle in Sicherungen und die Kennungen beendeter Einheiten; laufende Einheit, Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
-	// Die Seite zeigt die Liste der Fassung 19 (Grund einer Pause, 22. 12. 2026); die älteren Fassungen 2–18
+	// Die Seite zeigt die Liste der Fassung 20 (zwei Klarstellungen, 23. 12. 2026); die älteren Fassungen 2–19
 	// (u. a. Fotos, Verschlüsselung, Erfolge, „sonstige Aktivitäten“, Monatsaufgabe, Passkeys, laufende Einheit) prüft consentText.test.js
-	await page.getByText('Neu in Fassung 19').click();
+	await page.getByText('Neu in Fassung 20').click();
 	const list = page.getByTestId('policy-changes');
-	await expect(list).toContainText('Neu: Grund einer Pause.');
-	await expect(list).toContainText('Pausen mit freiwilligem Grund wie „krank“');
+	await expect(list).toContainText('Sie stecken aber auch in seinen Sicherungen');
+	await expect(list).toContainText('Kennungen der letzten bis zu 20 beendeten Einheiten');
 	await expect(page.getByText(/Andere Konten sehen sie nicht\./).first()).toBeVisible();
 	await expect(page.getByText(/→/)).toHaveCount(0); // keine Pfeilketten mehr im Text (Wortliste)
 	await expect(page.getByText(/die laufende Einheit, solange sie läuft, mit der Art des Geräts/)).toBeVisible();

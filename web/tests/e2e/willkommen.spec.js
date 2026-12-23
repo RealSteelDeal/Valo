@@ -459,8 +459,8 @@ test('Neustart eines Bestandskontos mit widerrufener Einwilligung B: kein Schrit
 	p.user.coach = { v: 1, restrictions: [] };
 	p.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80 };
 	p.consent = [
-		{ kind: 'a', given: true, text: 'a2', policy: 19, source: 'settings', at: '2026-12-05T09:00:00Z' },
-		{ kind: 'b', given: false, text: 'b1', policy: 19, source: 'settings', at: '2026-12-05T09:01:00Z' }
+		{ kind: 'a', given: true, text: 'a2', policy: 20, source: 'settings', at: '2026-12-05T09:00:00Z' },
+		{ kind: 'b', given: false, text: 'b1', policy: 20, source: 'settings', at: '2026-12-05T09:01:00Z' }
 	];
 	const db = await mockApi(page, { preset: p });
 	await login(page);

@@ -25,6 +25,9 @@
 // (`progress.breaks`); a1/b1 bleiben wortgleich.
 // Fassung 19 (22. 12. 2026, Pausengrund): freiwilliger Grund je Pause, nur verschlüsselt (`users.break_notes`); neue
 // Kennung a2 mit „Pausen mit freiwilligem Grund wie „krank““, a1/b1 bleiben wortgleich.
+// Fassung 20 (23. 12. 2026, Abgleich Code und Doku): zwei Klarstellungen ohne neue Daten: Protokolle des Servers liegen
+// auch in den Sicherungen, und von beendeten Einheiten bleiben die Kennungen der letzten 20 (mit Startzeitpunkt, wie
+// schon Fassung 14 sagte); a1/a2/b1 bleiben wortgleich.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -106,11 +109,15 @@ export const POLICY_CHANGES = {
 	19: [
 		'Neu: Grund einer Pause. Beim Pausieren kannst du freiwillig einen Grund wählen: Krank, Urlaub, Viel los oder Anderes. „Krank“ ist eine Gesundheitsangabe, deshalb liegt der Grund am Server nur verschlüsselt, auch bei älteren Konten; bis du die Verschlüsselung einrichtest, bleibt er nur auf diesem Gerät. Er steht im Verlauf, auf der Startseite und im Datenexport, wird mit dem Konto gelöscht und geht nie in Mitteilungen, in eine CSV-Datei oder nach Apple Health.',
 		'Die Einwilligung für Trainings-, Körper- und Pulsdaten nennt dafür jetzt ausdrücklich Pausen mit freiwilligem Grund wie „krank“.'
+	],
+	20: [
+		'Klarstellung, keine neuen Daten: Die Protokolle des Servers (Anfragen mit IP-Adresse) hält der Server 5 Tage. Sie stecken aber auch in seinen Sicherungen, bis diese überschrieben werden. Das stand bisher nicht im Text.',
+		'Klarstellung, keine neuen Daten: Nach dem Ende einer laufenden Einheit bleiben am Server außer Geräteart und Zeitpunkt auch die Kennungen der letzten bis zu 20 beendeten Einheiten, damit kein Gerät eine schon beendete wieder aufnimmt. Eine Kennung enthält den Startzeitpunkt der Einheit. Fassung 14 nannte das, die späteren Texte nicht mehr.'
 	]
 };
 
 /** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (ab F6 fragt die App dann erneut, D9). */
-export const POLICY_DATE = '2026-12-22';
+export const POLICY_DATE = '2026-12-23';
 /**
  * Satz unter „Stand“: Seit F6 fragt die App bei einer neuen Fassung einmal nach (Bildschirm „Die Datenschutzerklärung
  * hat sich geändert“, /einwilligung; consentText.test.js).
@@ -172,7 +179,7 @@ export const ENCRYPTION = [
 	'Zwischen App und Server ist jede Verbindung verschlüsselt (HTTPS).',
 	'Angaben zu Körper und Gesundheit (Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen, Grund einer Pause) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest (in den Einstellungen unter „Verschlüsselung“). Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du, geschützt mit deiner Passphrase und einem Wiederherstellungscode. Ohne Passphrase und Code sind sie verloren – auch für den Betreiber.',
 	'Konten, die ab dem 4.12.2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig; ohne sie liegen die Angaben lesbar am Server, nur den Grund einer Pause lädt die App auch dann erst nach dem Einrichten hoch. Schaltet ein älteres Konto sie ein, bleiben frühere Stände in Sicherungen des Servers, bis diese überschrieben werden.',
-	'Trainings (Sätze, Gewichte, Dauer, Ausdauer-Minuten) sowie Puls, Schulterwert und Notiz je Einheit liegen am Server unverschlüsselt, weil der Server daraus den Wochenrückblick berechnet; ebenso sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans) mit Puls und Notiz und die laufende Einheit, solange sie läuft (danach bis zum nächsten Ende nur, auf welcher Art von Gerät und wann sie endete).',
+	'Trainings (Sätze, Gewichte, Dauer, Ausdauer-Minuten) sowie Puls, Schulterwert und Notiz je Einheit liegen am Server unverschlüsselt, weil der Server daraus den Wochenrückblick berechnet; ebenso sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans) mit Puls und Notiz und die laufende Einheit, solange sie läuft (danach bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete, dazu die Kennungen der letzten bis zu 20 beendeten Einheiten mit ihrem Startzeitpunkt).',
 	'Puls aus Apple Health über den Kurzbefehl liegt bis zur Zuordnung zu einer Einheit, höchstens 14 Tage, unverschlüsselt am Server.',
 	'Der Server sieht, dass und wann du verschlüsselte Angaben speicherst; bei Fortschrittsfotos bleiben Datum, Ansicht, Bildmaße, Dateigröße, Anzahl und Zeitpunkt des Hochladens lesbar.',
 	'Meldungen über „Melden“ (Text, Bild, technische Angaben) liegen am Server unverschlüsselt, damit der Betreiber sie lesen kann.',
@@ -203,7 +210,7 @@ export const REVOKE_B = 'Widerrufen kannst du jederzeit in den Einstellungen unt
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse, Passwort (nur als Hash gespeichert, nicht lesbar), optional ein Name, Zeitpunkt der Anlage; bei einem eingeladenen Konto, wer eingeladen hat und wann die Einladung angenommen wurde; je Passkey ein öffentlicher Schlüssel, eine Kennung, ein Name und wann er zuletzt benutzt wurde.', why: 'Anmelden, dein Konto von anderen trennen und dein Passwort zurücksetzen können.' },
-	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans); Pausen (Beginn und Ende, je Woche die ausgesetzten Termine) und ihr freiwilliger Grund (Krank, Urlaub, Viel los oder Anderes); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus); wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum); welche Monatsaufgabe du gewählt hast und ob sie gefeiert wurde; die laufende Einheit, solange sie läuft, mit der Art des Geräts, auf dem zuletzt eingetragen wurde; nach dem Ende bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete und ob sie gespeichert oder verworfen wurde.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps; eine laufende Einheit auf einem anderen Gerät fortsetzen.' },
+	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz; Routinen, Wochenplan, eigene Übungen; sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans); Pausen (Beginn und Ende, je Woche die ausgesetzten Termine) und ihr freiwilliger Grund (Krank, Urlaub, Viel los oder Anderes); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus); wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum); welche Monatsaufgabe du gewählt hast und ob sie gefeiert wurde; die laufende Einheit, solange sie läuft, mit der Art des Geräts, auf dem zuletzt eingetragen wurde; nach dem Ende bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete und ob sie gespeichert oder verworfen wurde; dazu die Kennungen der letzten bis zu 20 beendeten Einheiten (eine Kennung enthält den Startzeitpunkt), damit kein Gerät eine schon beendete wieder aufnimmt.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps; eine laufende Einheit auf einem anderen Gerät fortsetzen.' },
 	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health, Ø Puls, den du je Ausdauer-Teil oder bei einer sonstigen Aktivität selbst einträgst.', why: 'Verlauf, Kalorien als Bereich, Ausdauer-Puls.' },
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },
@@ -240,7 +247,8 @@ export const RETENTION = [
 	'Puls aus Apple Health, der noch keiner Einheit zugeordnet ist: höchstens 14 Tage nach dem letzten Import.',
 	'Fortschrittsfotos: bis du sie löschst bzw. dein Konto gelöscht wird (am Server nach den 5 Sekunden zum Rückgängigmachen, ohne Netz sobald wieder Netz da ist); Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird.',
 	'Wo deine letzte laufende Einheit endete (Art des Geräts, Zeitpunkt, gespeichert oder verworfen): bis zum nächsten Ende einer Einheit, spätestens bis dein Konto gelöscht wird.',
-	'Protokolle des Servers (Anfragen mit IP-Adresse, zum Schutz vor Missbrauch): 5 Tage.',
+	'Kennungen der letzten bis zu 20 beendeten Einheiten (mit Startzeitpunkt): bis neuere sie verdrängen, spätestens bis dein Konto gelöscht wird.',
+	'Protokolle des Servers (Anfragen mit IP-Adresse, zum Schutz vor Missbrauch): 5 Tage am Server; Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird.',
 	'Gesendete Mitteilungen (Titel und Text): bis dein Konto gelöscht wird.',
 	'Meldungen (Text, Bild, technische Angaben): bis der Betreiber sie löscht, spätestens bis dein Konto gelöscht wird; Sicherungen des Servers enthalten sie, bis die Sicherung überschrieben wird.',
 	'Einwilligungen: bis dein Konto gelöscht wird.',
