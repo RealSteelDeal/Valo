@@ -171,7 +171,7 @@ function registerRoute(db, req, url) {
 	const norm = String(b.code || '').toUpperCase().replace(/[\s-]/g, '');
 	const redeem = /redeem/.test(url);
 	if (redeem) {
-		if (!b.consent?.a || b.consent.text !== 'a1') return bad(400, 'consent', 'consent_required', 'Ohne Einwilligung kann die App nichts speichern.');
+		if (!b.consent?.a || !['a1', 'a2'].includes(b.consent.text)) return bad(400, 'consent', 'consent_required', 'Ohne Einwilligung kann die App nichts speichern.');
 		if (b.consent.policy !== db.about.policy) return bad(400, 'consent', 'consent_policy_outdated', 'Die Datenschutzerklärung wurde inzwischen geändert.');
 		if (!/^\S+@\S+$/.test(String(b.email || '').trim())) return bad(400, 'email', 'email_invalid', 'Bitte eine gültige E-Mail eingeben.');
 		if (String(b.password || '').length < 10) return bad(400, 'password', 'password_short', 'Mindestens 10 Zeichen.');
@@ -187,7 +187,7 @@ function registerRoute(db, req, url) {
 	db.user = { id: 'u4', email, name: String(b.name || '').trim(), collectionId: '_pb_users_auth_', collectionName: 'users', created: now.toISOString().replace('T', ' '), phase_log: [] };
 	db.password = b.password;
 	db.tokenVersion = 0;
-	db.consent = [{ kind: 'a', given: true, text: 'a1', policy: db.about.policy, source: 'register', at: now.toISOString() }];
+	db.consent = [{ kind: 'a', given: true, text: b.consent.text, policy: db.about.policy, source: 'register', at: now.toISOString() }];
 	db.registered = { email, name: db.user.name };
 	return { json: { token: tokenFor('u4', 0), record: db.user } };
 }
@@ -210,7 +210,9 @@ function resetRoute(db, req) {
 }
 const pbNow = () => new Date().toISOString().replace('T', ' ');
 // Geheime Kontofelder (vault.js SECRET_FIELDS): bei e2e_on nur als enc_<feld>
-const VAULT_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips', 'body_more'];
+const VAULT_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips', 'body_more', 'break_notes'];
+// Nie als Klartext, auch bei Bestandskonten ohne Verschlüsselung (backend/vault encryptedOnly)
+const ENCRYPTED_ONLY = ['break_notes'];
 // created vor dem Stichtag LEGACY_BEFORE (coach.js): Bestandskonto mit Meiden-Rückfall und Schulter-Vorschlag.
 // `onboarding.privacy` = Fassung, zu der die App schon gefragt hat (Freunde F6): Das Bestandskonto sieht „Deine Daten“
 // sonst beim ersten Start; Tests dafür nehmen presetAskPrivacy().
@@ -248,8 +250,8 @@ function consentBlocked(db) {
 	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
 }
 // GET /api/about wie backend/account ohne Umgebungswerte (Betreiberangaben fehlen → „Freund einladen“ gesperrt).
-const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 18, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
-const CONSENT_TEXTS = { a1: 'a', b1: 'b' };
+const ABOUT = { operator: { name: '', contact: '', place: '' }, operator_ok: false, server_location: '', policy: 19, backups: { cron: '17 2 * * *', keep: 7, last: '', verified: '', offsite: '', offsite_last: '', offsite_verified: '' }, host_backup_days: null, ip_header: true, version: 'test' };
+const CONSENT_TEXTS = { a1: 'a', a2: 'a', b1: 'b' };
 const CONSENT_SOURCES = ['onboarding', 'settings', 'policy'];
 
 /** /api/account/consent wie backend/account/consent.go: jüngster Eintrag je Art, nur anhängen, A nicht widerrufbar. */
@@ -649,7 +651,8 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 				// Vault-Hook (backend/vault): mit e2e_on und (seit F-E4, guardNewAccounts) bei neuen Konten kein Klartext in
 				// den geheimen Feldern; Einschalten nur mit Schlüsseldaten, Ausschalten nur als Zurücksetzen (crypt und enc_* leer).
 				const vaultErr = (field, code) => route.fulfill({ status: 400, json: { status: 400, message: 'Failed to update record.', data: { [field]: { code, message: 'Nur verschlüsselt.' } } } });
-				const plainSecret = (db.user.e2e_on || d.e2e_on === true || !photoLegacy(db)) && VAULT_FIELDS.find((f) => d[f] != null && d[f] !== '' && !(typeof d[f] === 'object' && !Object.keys(d[f]).length));
+				const filled = (f) => d[f] != null && d[f] !== '' && !(typeof d[f] === 'object' && !Object.keys(d[f]).length);
+				const plainSecret = ((db.user.e2e_on || d.e2e_on === true || !photoLegacy(db)) && VAULT_FIELDS.find(filled)) || ENCRYPTED_ONLY.find(filled);
 				if (plainSecret) {
 					db.vaultRejects = (db.vaultRejects || 0) + 1;
 					return vaultErr(plainSecret, 'vault_plain');
@@ -742,7 +745,7 @@ export function presetNewAccount({ onboarding, standard = false, consent = true 
 		...base,
 		user: { ...plain, created: '2026-12-04 10:00:00.000Z', phase_log: [], ...(state ? { onboarding: { v: 1, ...state } } : {}) },
 		// Seit F6 kommt ein neues Konto mit Einwilligung A (Registrierung, F8); consent: false = im Dashboard angelegt
-		consent: consent ? [{ kind: 'a', given: true, text: 'a1', policy: ABOUT.policy, source: 'register', at: '2026-12-04T10:00:00Z' }] : []
+		consent: consent ? [{ kind: 'a', given: true, text: 'a2', policy: ABOUT.policy, source: 'register', at: '2026-12-04T10:00:00Z' }] : []
 	};
 }
 
@@ -781,7 +784,7 @@ export async function loginOnly(page) {
 export function presetFriend() {
 	return {
 		user: { ...user, id: 'u2', email: 'freund@example.at', created: '2026-12-05 09:00:00.000Z', phase_log: [] },
-		consent: [{ kind: 'a', given: true, text: 'a1', policy: 18, source: 'register', at: '2026-12-05T09:00:00Z' }]
+		consent: [{ kind: 'a', given: true, text: 'a2', policy: ABOUT.policy, source: 'register', at: '2026-12-05T09:00:00Z' }]
 	};
 }
 

@@ -137,6 +137,19 @@
 				"iv": "oKGio6Slpqeoqaqr",
 				"ct": "nToKD3_6Lp0GAOGgJUCbg1yOMXn20mBWx1MKpBPEEiPoLRrTjUU8XDO-PrMrEeTbfS1wZECjbh8zKilkk0CrhZie4x1fyMba1tDPKrnj_YjgO5qG6ePqH4sbHKDqxzDpJ-TkLc_T8z_Hb7yvZq4Vqw"
 			}
+		},
+		{
+			"field": "break_notes",
+			"value": {
+				"2026-12-18": "krank"
+			},
+			"ivHex": "b0b1b2b3b4b5b6b7b8b9babb",
+			"blob": {
+				"v": 1,
+				"kid": "0123456789abcdef",
+				"iv": "sLGys7S1tre4ubq7",
+				"ct": "4ndom977lm511aaa72eqqfZdJ7k3U0-mHyQaNUzkMLAF9A-d3p8"
+			}
 		}
 	]
 }

@@ -290,7 +290,7 @@ jobs:
           test "$CONSENT_USER" = '[null,null]'
           test "$GATE_NO_A" = 403
           test "$CONSENT_A" = 200
-          test "$VAULT_FIELDS" = '["crypt","e2e_on","enc_body_log","enc_body_more","enc_coach","enc_ex_notes","enc_profile","enc_tips"]'
+          test "$VAULT_FIELDS" = '["crypt","e2e_on","enc_body_log","enc_body_more","enc_break_notes","enc_coach","enc_ex_notes","enc_profile","enc_tips"]'
           test "$VAULT_NEW_PLAIN" = 400
           test "$VAULT_ON" = 200
           test "$VAULT_PLAIN" = 400

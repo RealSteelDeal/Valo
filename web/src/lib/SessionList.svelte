@@ -31,6 +31,14 @@
 	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
+	import { progress } from '$lib/progressField';
+	import { breakNotes, reasonAllowed, setReason, restoreNotes } from '$lib/breakNotes';
+	import { pauseRows, pauseOnDay } from '$lib/pauseRows.js';
+	import { dayKey } from '$lib/phase';
+	import ReasonIcon from '$lib/ReasonIcon.svelte';
+	import ReasonPicker from '$lib/ReasonPicker.svelte';
+	import LockedNote from '$lib/LockedNote.svelte';
+	import ReasonWay from '$lib/ReasonWay.svelte';
 	// `cache`: Server-Stand je Seitenaufruf von /verlauf (Abrufe als Promises), damit ein Segmentwechsel nicht neu lädt
 	let { cache = null } = $props();
 	const profile = profileValues(readProfile());
@@ -60,6 +68,12 @@
 	// Filter nach Routine (L-W01, GP-30): über Liste und Kalender, Wahl je Gerät; der Knopf heißt wie die Wahl
 	let routineV = $state(readListRoutine());
 	let filterOpen = $state(false);
+	// Pausen (22. 12. 2026): als gestreifte Zeile in der Liste (nur „Alle Routinen“) und gestreifte Tage im Kalender
+	let prog = $state(progress.get());
+	let notes = $state(breakNotes.get());
+	let reasonFor = $state(null); // Pause, deren Grund das Sheet zeigt
+	let reasonOk = $state(false);
+	let reasonUndo = $state(null);
 
 	/** Server-Einheiten und ihre Kennzahlen aus dem Auswertungs-Cache (ohne Netz). */
 	function fromCache() {
@@ -141,6 +155,20 @@
 	// Eine gemerkte Routine ohne Einheiten (z. B. alle gelöscht) gilt als „Alle Routinen“
 	const picked = $derived(choices.find((c) => c.key === routineV) ?? null);
 	const shown = $derived(picked ? filterRows(flat, picked.key) : flat);
+	const pauses = $derived(picked ? [] : pauseRows(prog, notes, dayKey(new Date())));
+	const listed = $derived(pauses.length ? [...shown, ...pauses].sort((a, b) => b.started - a.started) : shown);
+	const pauseDay = $derived(pauseOnDay(prog, notes));
+	function openReason(p) {
+		reasonFor = p;
+		reasonOk = reasonAllowed();
+		reasonUndo = null;
+	}
+	function pickReason(id) {
+		const keep = new Set(pauseRows(prog, notes, '9999-12-31').map((r) => r.pause.from));
+		const before = setReason(reasonFor.from, id, keep);
+		if (before && !reasonUndo) reasonUndo = before;
+		reasonFor = { ...reasonFor, reason: id };
+	}
 	function pickRoutine(key) {
 		routineV = key;
 		writeListRoutine(key);
@@ -148,7 +176,7 @@
 	}
 	const rows = $derived.by(() => {
 		const months = [];
-		for (const r of shown) {
+		for (const r of listed) {
 			const label = r.started.toLocaleDateString('de-AT', { month: 'long', year: 'numeric' });
 			if (months.at(-1)?.label !== label) months.push({ label, rows: [] });
 			months.at(-1).rows.push(r);
@@ -224,10 +252,12 @@
 			if (gone) refetch();
 		});
 		const offWait = onDeleteWait(() => (hidden = hiddenIds()));
+		const offProg = progress.on((v) => (prog = v));
+		const offNotes = breakNotes.on((v) => (notes = v));
 		const online = () => offline && refetch();
 		window.addEventListener('online', online);
 		flushActivitiesIfWaiting();
-		return () => { alive = false; offAct(); offOut(); offWait(); window.removeEventListener('online', online); };
+		return () => { alive = false; offAct(); offOut(); offWait(); offProg(); offNotes(); window.removeEventListener('online', online); };
 	});
 	import KindIcon from '$lib/KindIcon.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -258,7 +288,7 @@
 			</div>
 		{/if}
 		{#if view === 'kalender'}
-			<MonthCalendar rows={shown} />
+			<MonthCalendar rows={shown} pauseDay={picked ? undefined : pauseDay} />
 		{:else}
 		{#each rows as m (m.label)}
 			<section>
@@ -266,7 +296,17 @@
 				<ul class="list">
 					{#each m.rows as r (r.href)}
 						<li class:tl-stagger={stagger && order.has(r.href)} style:--stagger={stagger && order.has(r.href) ? `${order.get(r.href)}ms` : null}>
-							{#if r.act}
+							{#if r.pause}
+								<button type="button" class="prow" data-pause={r.pause.from} data-reason={r.pause.reason || undefined} aria-haspopup="dialog" onclick={() => openReason(r.pause)}>
+									<span class="picon"><ReasonIcon id={r.pause.reason} /></span>
+									<span class="what">
+										<span class="top"><b>{r.pause.title}</b></span>
+										<small>{r.pause.when}</small>
+										<small>{r.pause.line}</small>
+									</span>
+									<ChevronRight class="chev" aria-hidden="true" />
+								</button>
+							{:else if r.act}
 								<ActivityRow a={{ ...r.act, pending: r.href.includes('pending=') }} href={r.href} />
 							{:else}
 								<a href={r.href}>
@@ -288,6 +328,24 @@
 		{/if}
 	{/if}
 </div>
+
+<!-- Grund einer Pause nachtragen bzw. ändern: Wahl gilt sofort, Rückgängig im Sheet -->
+<BottomSheet open={!!reasonFor} onclose={() => (reasonFor = null)} title="Grund der Pause">
+	{#if reasonFor}
+		<div class="rsheet" data-testid="pause-reason-sheet">
+			<p class="rwhen">{reasonFor.when}</p>
+			{#if reasonOk}
+				<ReasonPicker id="pause-reason-later" value={reasonFor.reason} onchange={pickReason} />
+				{#if reasonUndo}<button type="button" class="tl-textbtn rundo" onclick={() => { restoreNotes(reasonUndo, reasonFor.from); reasonFor = { ...reasonFor, reason: breakNotes.get()[reasonFor.from] || '' }; reasonUndo = null; }}>Rückgängig</button>{/if}
+			{:else if breakNotes.locked()}
+				<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />
+			{:else}
+				<ReasonWay ziel="/verlauf?tab=einheiten" />
+			{/if}
+			{#if reasonFor.current}<a class="tl-textbtn rundo" href="/plan?pause">Pause ändern oder beenden</a>{/if}
+		</div>
+	{/if}
+</BottomSheet>
 
 <!-- Wahl gilt sofort (keine Speicherart a): nur × zum Schließen, kein „Abbrechen“ (M-05) -->
 <BottomSheet open={filterOpen} onclose={() => (filterOpen = false)} title="Routine wählen">
@@ -326,5 +384,12 @@
 	.what b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 	.when { white-space: nowrap; flex: none; }
 	.what :global(.hi) { width: 12px; height: 12px; vertical-align: -1px; margin-right: 2px; fill: currentColor; }
+	.prow { -webkit-touch-callout: none; width: 100%; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); border: 0; border-radius: 0; background: repeating-linear-gradient(135deg, var(--muted) 0 6px, transparent 6px 12px); color: var(--foreground); font: inherit; text-align: left; }
+	.prow:active { background: var(--muted); }
+	.picon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 1px solid var(--border); border-radius: var(--radius-md, 10px); background: var(--card); color: var(--muted-foreground); }
+	.picon :global(svg) { width: 20px; height: 20px; }
+	.rsheet { display: grid; gap: 12px; }
+	.rwhen { margin: 0; font-size: var(--fs-base); font-weight: 600; }
+	.rundo { justify-self: start; }
 	.list :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 </style>

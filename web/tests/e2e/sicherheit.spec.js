@@ -429,7 +429,7 @@ test('Schlüssel neu erzeugen: neue kid, alle Angaben und das Foto mit dem neuen
 	await page.getByRole('button', { name: 'Verschlüsselte Angaben zurücksetzen' }).click();
 	const sheet = page.getByRole('dialog');
 	await expect(sheet).toContainText('Dieses Gerät ist entsperrt.');
-	await expect(sheet).toContainText('Tipp-Einstellungen und ein Fortschrittsfoto');
+	await expect(sheet).toContainText('Tipp-Einstellungen, Pausengründe und ein Fortschrittsfoto');
 	await sheet.getByRole('button', { name: 'Schlüssel neu erzeugen' }).click();
 	await expect(sheet).toBeHidden();
 	await expect(page.getByRole('heading', { name: 'Schlüssel neu erzeugen' })).toBeVisible();
@@ -473,7 +473,7 @@ test('Zurücksetzen auf einem gesperrten Gerät: zwei Fragen, Login-Passwort, da
 	await page.getByRole('button', { name: 'Verschlüsselte Angaben zurücksetzen' }).click();
 	const sheet = page.getByRole('dialog');
 	await expect(sheet.getByRole('heading', { name: 'Verschlüsselte Angaben zurücksetzen?' })).toBeVisible();
-	await expect(sheet).toContainText('Tipp-Einstellungen und ein Fortschrittsfoto');
+	await expect(sheet).toContainText('Tipp-Einstellungen, Pausengründe und ein Fortschrittsfoto');
 	await expect(sheet).toContainText('Einheiten, Routinen, Wochenplan und Wochen-Soll bleiben.');
 	await expect(sheet).not.toContainText('Dieses Gerät ist entsperrt.');
 	await shot(page, 'zuruecksetzen-frage');

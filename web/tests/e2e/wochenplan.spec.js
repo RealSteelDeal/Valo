@@ -108,7 +108,8 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 
 	// Seit V20 b steht der Wochenplan nur noch im Tab „Plan“ (keine Kurzfassung mehr in den Einstellungen)
 	await page.goto('/plan');
-	await expect.poll(() => page.locator('.dayrow').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').replace(/ \d+,/, ',')))).toEqual(['Mo, Ganzkörper · Kraft 17:30 – Montag: Kraft, zählt zum Soll', 'Mi, Mittwoch · Ausdauer 16:00 – Mittwoch: Ausdauer, Bonus', 'Fr, Kraft B 16:00 – Freitag: Kraft, zählt zum Soll']);
+	// Feiertage der laufenden Woche (z. B. „Christtag“) hängt die Zeile hinten an; der Test läuft in jeder Woche
+	await expect.poll(() => page.locator('.dayrow').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').replace(/ \d+,/, ',').replace(/, (Neujahr|Heilige Drei Könige|Staatsfeiertag|Mariä Himmelfahrt|Nationalfeiertag|Allerheiligen|Mariä Empfängnis|Christtag|Stefanitag|Ostermontag|Christi Himmelfahrt|Pfingstmontag|Fronleichnam)$/, '')))).toEqual(['Mo, Ganzkörper · Kraft 17:30 – Montag: Kraft, zählt zum Soll', 'Mi, Mittwoch · Ausdauer 16:00 – Mittwoch: Ausdauer, Bonus', 'Fr, Kraft B 16:00 – Freitag: Kraft, zählt zum Soll']);
 });
 
 test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen über den Tab „Plan“', async ({ page }) => {

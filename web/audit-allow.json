@@ -34,5 +34,13 @@
     ],
     "until": "2027-03-31",
     "reason": "Nur über @capacitor/cli 8 (tar ^7), ein Werkzeug am Entwicklerrechner für das iOS-Projekt; entpackt keine fremden Archive und ist weder im Web-Bundle noch im Image. Behoben mit Capacitor 9 (tar 8) in der iOS-Phase."
+  },
+  {
+    "package": "plist",
+    "ids": [
+      "GHSA-rwwr-mcmf-whxp"
+    ],
+    "until": "2027-03-31",
+    "reason": "Nur über @capacitor/cli 8 (plist 3, auch über native-run und xcode/simple-plist), ein Werkzeug am Entwicklerrechner für das iOS-Projekt; liest nur die eigenen Info.plist-Dateien des Repos, keine fremden binären Property-Lists, und ist weder im Web-Bundle noch im Image. Behoben mit plist 5; Umstieg mit Capacitor 9 in der iOS-Phase."
   }
 ]

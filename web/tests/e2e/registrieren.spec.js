@@ -52,7 +52,7 @@ test('F8 Link mit Code: Code aus der Adresse entfernt, Fehler erst nach dem Vers
 	await submit.click();
 	await expect(page).toHaveURL(/\/willkommen/);
 	expect(db.registered).toEqual({ email: 'sam@example.at', name: 'Sam' });
-	expect(db.consent).toMatchObject([{ kind: 'a', given: true, text: 'a1', policy: db.about.policy, source: 'register' }]);
+	expect(db.consent).toMatchObject([{ kind: 'a', given: true, text: 'a2', policy: db.about.policy, source: 'register' }]);
 	expect(await page.evaluate(() => sessionStorage.getItem('tl-reg-draft'))).toBeNull();
 	expect(await page.evaluate(() => JSON.parse(localStorage.pocketbase_auth).record.id)).toBe('u4');
 	// das neue Konto hat A: kein Pflichtbildschirm „Deine Daten“

@@ -29,8 +29,14 @@ import (
 	"valo/push"
 )
 
-// PlainFields: geheime Kontofelder (vault.js SECRET_FIELDS plus body_more, koerper-p4.md 3.2.2).
-var PlainFields = []string{"coach", "profile", "body_log", "body_more", "ex_notes", "tips"}
+// PlainFields: geheime Kontofelder (vault.js SECRET_FIELDS plus body_more, koerper-p4.md 3.2.2, und seit 22. 12. 2026
+// break_notes, Grund einer Pause, wochenplan-pause.md 3.5).
+var PlainFields = []string{"coach", "profile", "body_log", "body_more", "ex_notes", "tips", "break_notes"}
+
+// encryptedOnly: geheime Felder, die nie als Klartext am Server stehen, auch nicht bei Bestandskonten ohne
+// Verschlüsselung (der Pausengrund „Krank“ kam nach dem Stichtag; ohne eingerichtete Verschlüsselung bleibt er auf dem
+// Gerät, userField `encryptedOnly`).
+var encryptedOnly = []string{"break_notes"}
 
 // Grenzen wie vault.js (KDF_ITER_MIN/MAX, SALT_BYTES, IV_BYTES); Test vaultServer.test.js gleicht sie ab.
 const (
@@ -157,6 +163,7 @@ func Check(r *core.Record) (field, code, msg string) {
 	on := r.GetBool("e2e_on")
 	wasOn := !isNew && orig.GetBool("e2e_on")
 	turningOn := on && !wasOn
+	dropStale(r, changed, wasOn && !on)
 
 	// Ausschalten gibt es nicht (Konzept 7.7, G); Zurücksetzen leert crypt und alle enc_* zugleich.
 	if wasOn && !on && !allEmpty(r) {
@@ -171,6 +178,11 @@ func Check(r *core.Record) (field, code, msg string) {
 			if !empty(rawOf(r, f)) && (changed(f) || turningOn) {
 				return f, "vault_plain", msgPlain
 			}
+		}
+	}
+	for _, f := range encryptedOnly {
+		if !empty(rawOf(r, f)) && changed(f) {
+			return f, "vault_plain", msgPlain
 		}
 	}
 
@@ -207,6 +219,26 @@ func Check(r *core.Record) (field, code, msg string) {
 		}
 	}
 	return "", "", ""
+}
+
+// dropStale: Ältere Clients kennen die Felder aus `encryptedOnly` nicht (Pausengrund, 22. 12. 2026). Setzen sie die
+// Verschlüsselung zurück bzw. erzeugen den Schlüssel neu, ohne das Feld anzufassen, fiele der alte Umschlag sonst als
+// „vault_off“ bzw. „vault_form“ durch. Der Inhalt ist freiwillig, also verwerfen statt abweisen (G).
+func dropStale(r *core.Record, changed func(string) bool, reset bool) {
+	if r.IsNew() {
+		return
+	}
+	kid, cryptOK := validCrypt(rawOf(r, "crypt"))
+	for _, f := range encryptedOnly {
+		ef := EncField(f)
+		raw := rawOf(r, ef)
+		if empty(raw) || changed(ef) {
+			continue
+		}
+		if reset || (changed("crypt") && (!cryptOK || !validBlob(raw, kid))) {
+			r.Set(ef, nil)
+		}
+	}
 }
 
 // allEmpty: crypt und alle enc_* leer (Zurücksetzen).

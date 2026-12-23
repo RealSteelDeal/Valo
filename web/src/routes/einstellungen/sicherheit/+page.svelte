@@ -340,7 +340,7 @@
 		{#if !persistent}<Message kind="neutral" box text="Dieser Browser merkt sich den Schlüssel nicht. Nach dem Neuladen fragt die App noch einmal nach der Passphrase." />{/if}
 		<section>
 			<SectionTitle icon={LockKeyhole} title="Was geschützt ist" />
-			<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und Fortschrittsfotos liegen am Server nur verschlüsselt. Den Schlüssel hast nur du.</p>
+			<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen, Pausengründe und Fortschrittsfotos liegen am Server nur verschlüsselt. Den Schlüssel hast nur du.</p>
 			<p class="mute">Einheiten, Puls, Schulterwert und Notiz je Einheit sowie sonstige Aktivitäten liegen weiter unverschlüsselt am Server, weil der Server daraus den Wochenrückblick rechnet.</p>
 		</section>
 		<section data-testid="vault-keys">
@@ -417,7 +417,7 @@
 			     nur die Liste des Verschlüsselten und der Satz zu Sicherungen liegen in Disclosures (Ebene 2). -->
 			<p data-vault-key>Den Schlüssel kennst nur du, auch der Betreiber nicht.</p>
 			<Disclosure summary="Was wird verschlüsselt?" variant="info">
-				<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen und Fortschrittsfotos werden auf diesem Gerät verschlüsselt, bevor sie gespeichert werden.</p>
+				<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen, Pausengründe und Fortschrittsfotos werden auf diesem Gerät verschlüsselt, bevor sie gespeichert werden.</p>
 			</Disclosure>
 			<p class="mute" data-vault-plain>{VAULT_PLAIN}</p>
 			<p class="mute">Vergisst du Passphrase <b>und</b> Code, sind die verschlüsselten Angaben weg; deine Einheiten bleiben. Ausschalten nur über Zurücksetzen, dann sind die Angaben weg.</p>

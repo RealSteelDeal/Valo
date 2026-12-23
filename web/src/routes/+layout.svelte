@@ -27,6 +27,7 @@
 	import '$lib/coach';
 	import '$lib/tips';
 	import '$lib/progressField';
+	import '$lib/breakNotes';
 	import { onboarding } from '$lib/onboarding';
 	import { loadConsent, readConsent, onConsent, consentGate, requiresA, uploadsHeld } from '$lib/consent';
 	import { progress as progressField } from '$lib/progressField';

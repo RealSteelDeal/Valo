@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '20.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '22.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -183,7 +183,7 @@ test('Fassung 4 (Erfolge EF-1): Pausen der Serie gehören zu den Trainings, nur 
 	assert.ok(pause, 'Änderung „Serie pausieren“ steht in der Liste');
 	assert.match(pause, /nur Datum, kein Grund/);
 	assert.match(pause, /Trainings/);
-	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine, kein Grund\)/.test(c.text)));
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine\)/.test(c.text)));
 	// Fassung und Datum gehören zusammen (neue Fassung = neues Datum)
 	assert.ok(POLICY_DATE >= '2026-12-07');
 });
@@ -240,10 +240,10 @@ test('Fassung 5 (Erfolge EF-2): gezeigte Meilensteine (nur Kennung und Datum) ge
 	assert.match(m, /anderen Gerät/);
 	assert.match(m, /Trainings/);
 	assert.doesNotMatch(m, /verschlüsselt/, 'progress bleibt Klartext, kein Versprechen');
-	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine, kein Grund\)/.test(c.text) && /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/.test(c.text)));
+	assert.ok(DATA_CATEGORIES.some((c) => c.title === 'Trainings' && /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine\)/.test(c.text) && /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/.test(c.text)));
 	// die Speicherliste „Auf deinem Gerät“ nennt beim Spiegel tl-progress dasselbe wie die Kategorie
 	const mirror = entryFor('tl-progress');
-	assert.match(mirror.purpose, /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine, kein Grund\)/);
+	assert.match(mirror.purpose, /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine\)/);
 	assert.match(mirror.purpose, /Meilensteine dir schon gezeigt wurden \(Kennung und Datum\)/);
 	assert.ok(POLICY_DATE >= '2026-12-07');
 });
@@ -520,13 +520,33 @@ test('Seite Verschlüsselung (L-T63): Grenze des Unverschlüsselten vollständig
 });
 
 test('Fassung 18 (20. 12. 2026, Wochenplanung und Pause): Erinnerung „Woche planen“ und Pausen mit Abzügen benannt', () => {
-	assert.equal(POLICY_VERSION, 18);
-	assert.equal(POLICY_DATE, '2026-12-20');
+	assert.ok(POLICY_VERSION >= 18);
+	assert.ok(POLICY_DATE >= '2026-12-20');
 	const ch = POLICY_CHANGES[18].join(' ');
 	assert.match(ch, /Woche planen/);
 	assert.match(ch, /Pausen sind jetzt tagesgenau/);
 	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Mitteilungen').text, /Woche planen/);
-	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Trainings').text, /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine, kein Grund\)/);
+	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Trainings').text, /Pausen \(Beginn und Ende, je Woche die ausgesetzten Termine\)/);
+});
+
+test('Fassung 19 (22. 12. 2026, Pausengrund): freiwilliger Grund, nur verschlüsselt bzw. nur auf dem Gerät, nie in Mitteilungen, CSV, Health', async () => {
+	assert.equal(POLICY_VERSION, 19);
+	assert.equal(POLICY_DATE, '2026-12-22');
+	const ch = POLICY_CHANGES[19].join(' ');
+	assert.match(ch, /Krank, Urlaub, Viel los oder Anderes/);
+	assert.match(ch, /am Server nur verschlüsselt, auch bei älteren Konten; bis du die Verschlüsselung einrichtest, bleibt er nur auf diesem Gerät/);
+	assert.match(ch, /nie in Mitteilungen, in eine CSV-Datei oder nach Apple Health/);
+	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Trainings').text, /ihr freiwilliger Grund \(Krank, Urlaub, Viel los oder Anderes\)/);
+	assert.match(ENCRYPTION.join(' '), /Tipp-Einstellungen, Grund einer Pause\)/);
+	assert.match(ENCRYPTION.join(' '), /nur den Grund einer Pause lädt die App auch dann erst nach dem Einrichten hoch/);
+	assert.match(ONBOARDING_FACTS.find((f) => f.label === 'Was').text, /Pausen mit freiwilligem Grund/);
+	const { CONSENT_TEXTS, CURRENT_TEXT } = await import('../../src/lib/consent.js');
+	assert.equal(CURRENT_TEXT.a, 'a2');
+	assert.match(CONSENT_TEXTS.a2.text, /Pausen mit freiwilligem Grund wie „krank“/);
+	assert.match(entryFor('tl-break_notes').purpose, /Am Server nur verschlüsselt; bis die Verschlüsselung eingerichtet ist, nur auf diesem Gerät/);
 	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
-	assert.match(go, /const PolicyVersion = 18\b/);
+	assert.match(go, /const PolicyVersion = 19\b/);
+	const exp = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
+	assert.match(exp, /"break_notes"/);
+	assert.match(exp, /"enc_break_notes"/);
 });

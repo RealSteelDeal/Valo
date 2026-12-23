@@ -35,7 +35,7 @@ Umsetzung in **5 PR-Schnitten** (P3-1 … P3-5, Abschnitt 7). Paket 3 ist der er
 | B5c | ACWR: Quotient akut (7 Tage) : chronisch (28 Tage), „üblicher Bereich“/„Sweet Spot“, Hinweis „über deinem üblichen Bereich“, Risiko- oder Ampeltexte | **verworfen**, Grund: kein Beleg für Nutzen in Steuerung oder Empfehlungen, statistische Mängel (Abschnitt 3.3); Projektregeln „Fachliche Regeln nur mit geprüfter Quelle“ und „keine Ampel“ | – |
 | B6a | Muskelgruppen: „Zuletzt belastet“ (Tage seit letzter Belastung, Sätze in 7 Tagen) mit Körperkarte vorn/hinten und Liste | **bauen** (P3-2) | reine Daten, Stufen (G) |
 | B6b | „Erholung“ je Muskel (frisch/teilweise/erholt), Erholungszeiten, „bereit“-Anzeige | **verworfen**, Grund: keine geprüfte Quelle für Erholungszeiten; die bekannte 48-h-Regel ist am Original nicht prüfbar (Abschnitt 3.4) | – |
-| B7 | Serie pausieren | **bauen** (P3-4) | neu; ohne Grund-Feld (Abschnitt 3.5) |
+| B7 | Serie pausieren | **bauen** (P3-4) | neu; ohne Grund-Feld (Abschnitt 3.5; Revision 22. 12. 2026: freiwilliger Grund verschlüsselt, `wochenplan-pause.md` 3.5) |
 | B7a | Grund der Pause (Urlaub/Krank/Sonstiges) | **verworfen**, Grund: hat keine Funktion; „Krank“ wäre ein Gesundheitsdatum (Art. 9 DSGVO), Datenminimierung | – |
 | B8 | Meilensteine/Abzeichen (Raster, Feier-Moment) | **bauen** (P3-5) | neu; der Serien-Tipp `streak` geht darin auf |
 | B8a | Serien-Meilenstein als Tipp `streak` (`tips.js:506-521`) | **erledigt durch** P3-5 (in Meilensteine überführt, Regel aus `TIPS` entfernt, gezeigte Stände übernommen) | eine Sache, ein Ort (Einfach-Leitlinie 8 „Keine Dubletten“) |

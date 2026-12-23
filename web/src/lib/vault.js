@@ -35,12 +35,13 @@ export const VAULT_STORE = 'keys';
 
 /**
  * Die Kontofelder der Stufe 1 (Konzept 2) und ihre verschlüsselten Gegenstücke: die fünf aus dem Konzept und seit F-E3
- * `body_more` (weitere Körperdaten, koerper-p4.md 3.2.2; Feld `enc_body_more` seit der Migration aus F-E2).
+ * `body_more` (weitere Körperdaten, koerper-p4.md 3.2.2; Feld `enc_body_more` seit der Migration aus F-E2), seit 22. 12. 2026
+ * `break_notes` (Grund einer Pause, wochenplan-pause.md 3.5; am Server nie Klartext, `encryptedOnly`).
  */
-export const SECRET_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips', 'body_more'];
+export const SECRET_FIELDS = ['coach', 'profile', 'body_log', 'ex_notes', 'tips', 'body_more', 'break_notes'];
 export const encField = (field) => `enc_${field}`;
 /** Höchstgröße je verschlüsseltem Feld als JSON (Konzept 6.1, gleiche Werte wie die Migration in F-E2). */
-export const ENC_LIMITS = { coach: 30_000, profile: 4_000, body_log: 1_500_000, ex_notes: 30_000, tips: 30_000, body_more: 1_500_000 };
+export const ENC_LIMITS = { coach: 30_000, profile: 4_000, body_log: 1_500_000, ex_notes: 30_000, tips: 30_000, body_more: 1_500_000, break_notes: 8_000 };
 export const CRYPT_LIMIT = 4_000;
 
 const UID_RE = /^[a-z0-9]{15}$/;

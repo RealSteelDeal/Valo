@@ -304,6 +304,10 @@ test('Datenschutz: Kontodatum, Seiteneffekt-Import im Layout, nie in Mitteilunge
 	assert.equal(CSV_HEADER.some((h) => /paus|serie/i.test(h)), false, 'CSV unverändert');
 	// kein Grund-Feld in Modul und Sheet (ein Grund wie „Krank“ wäre ein Gesundheitsdatum)
 	for (const f of ['lib/progressField.js', 'lib/StreakSheet.svelte']) assert.equal(/grund|reason|krank|urlaub/i.test((await src(f)).replace(/\/\/.*|<!--[\s\S]*?-->/g, '')), false, f);
-	// das Pausen-Sheet nennt Anlässe nur im Einleitungssatz, speichert aber keinen
-	for (const f of ['lib/PauseSheet.svelte', 'lib/pause.js']) assert.equal(/grund|reason/i.test((await src(f)).replace(/\/\/.*|<!--[\s\S]*?-->/g, '')), false, f);
+	// Seit 22. 12. 2026 (Revision, Konzept 3.5) wählt das Pausen-Sheet einen freiwilligen Grund, gespeichert nur im
+	// verschlüsselten Kontofeld `break_notes` (breakNotes.js), nie in progress und nie in pause.js
+	assert.equal(/grund|reason/i.test((await src('lib/pause.js')).replace(/\/\/.*|<!--[\s\S]*?-->/g, '')), false, 'lib/pause.js');
+	const sheet = await src('lib/PauseSheet.svelte');
+	assert.match(sheet, /from '\.\/breakNotes\.js'/);
+	assert.equal(/addBreak\([^)]*reason/.test(sheet), false, 'kein Grund im Pausen-Eintrag');
 });

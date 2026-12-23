@@ -2,7 +2,7 @@
 	// „Serie pausieren“ (Erfolge EF-1, Konzept docs/konzepte/erfolge.md): Band der letzten 8 Wochen und Stand der Pause.
 	// Seit der Wochenplanung neu (20. 12. 2026) gibt es eine Pause an einem Ort: „Pause einlegen“ öffnet dasselbe Sheet
 	// wie im Plan (`PauseSheet`, zwei Vorschläge und eigener Zeitraum); die Seite schließt dieses Sheet vorher (keine
-	// gestapelten Sheets). Kein Grund-Feld (ein Grund wie „Krank“ wäre ein Gesundheitsdatum).
+	// gestapelten Sheets). Den freiwilligen Grund (seit 22. 12. 2026, verschlüsselt) wählt nur das `PauseSheet`.
 	import BottomSheet from './BottomSheet.svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import CirclePause from '@lucide/svelte/icons/circle-pause';

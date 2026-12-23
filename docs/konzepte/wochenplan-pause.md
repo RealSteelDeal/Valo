@@ -92,10 +92,26 @@ Beispiel heute (So., 20. 12., Plan Mo Kraft · Mi Ausdauer · Fr Kraft, diese Wo
   - Bleibt ein Rest-Soll, zählt die Woche gegen dieses Rest-Soll.
   - Eine Woche mit Rest-Soll 0 ist neutral: Sie bricht die Serie nicht und zählt nicht mit, auch wenn trainiert wurde. Das ist eine Revision von „wird ihr Soll trotzdem erfüllt, zählt sie mit“.
   - Damit wächst eine Dauerpause die Serie nicht, und die **Wartezeit kann entfallen** (D3).
-- Wie bisher gibt es kein Feld für den Grund, denn „krank“ wäre eine Gesundheitsangabe.
+- ~~Wie bisher gibt es kein Feld für den Grund, denn „krank“ wäre eine Gesundheitsangabe.~~ **Revision 22. 12. 2026:** Ein freiwilliger Grund ist möglich, verschlüsselt und nur mit Einwilligung a2 (Abschnitt 3.5).
 - **Sichtbarkeit:**
   - In der Wochenleiste sind pausierte Tage gestreift.
   - Die Start-Karte „Pause bis …“ mit „Pause beenden“ gibt es schon und bleibt.
+  - Seit 22. 12. 2026 auch in Verlauf ▸ Einheiten (Abschnitt 3.5).
+
+### 3.5 Grund der Pause und Pause im Verlauf (22. 12. 2026)
+
+Anlass: Lukas war krank und wollte das in Valo eintragen und später sehen können. Bis dahin stand die Pause nur auf Start, in der Wochenleiste, in der Zeile „Serie“ im Verlauf ▸ Überblick und im Wochenrückblick, nicht in Verlauf ▸ Einheiten. Skizzen A, B, C in den Projektdateien `pausengrund-2026-12-22/`; Lukas wählte **B** („Grund verschlüsselt am Konto“).
+
+- **Grund (G):** Chips „Grund (freiwillig)“ im Pausen-Sheet: Krank · Urlaub · Viel los · Anderes, einer oder keiner, ein zweiter Tipp nimmt die Wahl zurück. Kein Freitext (er könnte Diagnosen enthalten).
+  - Bei einer neuen und bei einer verlängerten Pause; „Pause beenden“ behält den Grund, „Geplante Pause löschen“ löscht ihn.
+  - Nachtragen und ändern: Zeile der Pause in Verlauf ▸ Einheiten antippen, Sheet „Grund der Pause“ (Wahl gilt sofort, „Rückgängig“ im Sheet).
+- **Speicher:** eigenes Kontofeld `users.break_notes` `{ "<Beginn>": "krank" | "urlaub" | "viel" | "anders" }`, geheim (`enc_break_notes`), **nie als Klartext am Server**, auch bei Bestandskonten ohne Verschlüsselung (`encryptedOnly`; der Hook `backend/vault` weist Klartext immer ab). Ohne eingerichtete Verschlüsselung bleibt der Grund auf dem Gerät; das Sheet sagt das, die Einstellungen zeigen „Aus · Pausengründe nur auf diesem Gerät“. Nicht in `progress`, weil `progress` Klartext ist und alte Clients es mitschreiben.
+- **Einwilligung:** Der Grund kann eine Gesundheitsangabe sein. Text a1 nennt Pausen nicht; neuer Text **a2** nennt „Pausen mit freiwilligem Grund wie „krank““, Datenschutz-Fassung 19, die App fragt einmal neu. Chips nur mit Einwilligung A im Text a2 (`reasonAllowed`), sonst ein Satz mit „Einwilligung ansehen“. Einschätzung, keine Rechtsberatung.
+- **Nie nach außen:** nicht in Mitteilungen, Push, CSV, Health oder Wochenrückblick (Tests `breakNotes.test.js`, `push_test.go`).
+- **Verlauf ▸ Einheiten:** begonnene Pausen als gestreifte Zeile zwischen den Einheiten (Titel Grund bzw. „Pause“, Zeitraum, „2× Kraft pausiert · Serie bleibt“), nur unter „Alle Routinen“; im Kalender gestreifte Tage, der Tag nennt den Grund.
+- **Start:** Die Pause-Karte nennt den Grund statt „Pause“ über dem Titel, bei „Krank“ mit „Gute Besserung.“, bei „Urlaub“ mit „Schönen Urlaub.“.
+- **Alte Clients:** kennen `break_notes` nicht und lassen es stehen; ältere Exporte und Sicherungen enthalten nur `enc_break_notes`.
+- iOS: gleicher Build in WKWebView, nur Chips, Sheet und CSS; kein natives Gegenstück nötig.
 
 ### 3.4 Daten und alte Clients
 

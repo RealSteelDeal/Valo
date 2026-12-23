@@ -11,6 +11,7 @@ import { bodyLog, validLog, mergeLog, profileFromLog } from '../../src/lib/body.
 import { tipsState, validTips, mergeTips, markShown, pickTips } from '../../src/lib/tips.js';
 import { profileField, saveProfile } from '../../src/lib/profile.js';
 import '../../src/lib/exNotes.js';
+import { breakNotes } from '../../src/lib/breakNotes.js';
 import { bodyMore, syncGoalStart, markSeen, addDef, saveMoreEntry, deleteDay } from '../../src/lib/bodyMore.js';
 import { consentPolicy } from '../../src/lib/consent.js';
 
@@ -582,4 +583,24 @@ test('eigene Messwerte (body_more, P4-3): verschlüsselt herunter und hoch, gesp
 	assert.deepEqual(await dec('body_log'), []);
 	assert.deepEqual((await dec('body_more')).log.map((e) => e.date), ['2026-12-02']);
 	assert.equal(server.body_log, undefined);
+});
+
+test('Pausengrund (break_notes, encryptedOnly): Bestandskonto ohne Verschlüsselung nur auf dem Gerät, mit Schlüssel verschlüsselt hoch', async () => {
+	login({ created: LEGACY });
+	fakeServer();
+	breakNotes.set({ '2026-12-18': 'krank' });
+	await syncUserFields();
+	assert.deepEqual(updates().filter((u) => /break_notes/.test(u[1])), [], 'nie Klartext, auch beim Bestandskonto');
+	assert.equal(server.break_notes, undefined);
+	assert.equal(breakNotes.pending(), true, 'Abmelden warnt');
+	assert.deepEqual(breakNotes.get(), { '2026-12-18': 'krank' });
+	// eingerichtet und entsperrt: geht verschlüsselt hoch
+	login({ created: LEGACY, e2e_on: true, crypt: vault.crypt });
+	server.e2e_on = true;
+	server.crypt = vault.crypt;
+	await setVaultKey(UID, KEY);
+	await breakNotes.sync();
+	assert.equal(server.break_notes, undefined);
+	assert.deepEqual(await dec('break_notes'), { '2026-12-18': 'krank' });
+	assert.equal(breakNotes.pending(), false);
 });

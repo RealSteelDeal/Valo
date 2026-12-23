@@ -349,7 +349,7 @@ func TestUsersPrivate(t *testing.T) {
 	}
 	// Ende-zu-Ende-Verschlüsselung (1797436800_user_vault.js): Schlüsseldaten, Schalter und verschlüsselte Felder
 	// gehören wie das übrige Konto nur dem Besitzer; lesen deckt die list/view-Regel oben für den ganzen Datensatz ab.
-	for _, f := range []string{"crypt", "e2e_on", "enc_coach", "enc_profile", "enc_body_log", "enc_body_more", "enc_ex_notes", "enc_tips"} {
+	for _, f := range []string{"crypt", "e2e_on", "enc_coach", "enc_profile", "enc_body_log", "enc_body_more", "enc_ex_notes", "enc_tips", "enc_break_notes"} {
 		if c.Fields.GetByName(f) == nil {
 			t.Fatalf("users.%s fehlt", f)
 		}

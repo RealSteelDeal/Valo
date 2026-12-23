@@ -9,7 +9,9 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 
-	let { rows = [], now = new Date() } = $props();
+	import { reasonLabel } from './breakNotes.js';
+	// pauseDay(dayKey) → { from, reason } | null: pausierte Tage gestreift (22. 12. 2026)
+	let { rows = [], now = new Date(), pauseDay = () => null } = $props();
 	let y = $state(now.getFullYear());
 	let m = $state(now.getMonth());
 	let picked = $state('');
@@ -18,6 +20,8 @@
 	const weeks = $derived(monthGrid(y, m));
 	const line = $derived(monthLine(rows, y, m));
 	const pickedMark = $derived(picked ? marks.get(picked) : null);
+	const pickedPause = $derived(picked ? pauseDay(picked) : null);
+	const pauseWord = (p) => reasonLabel(p.reason) || 'Pause';
 	const atNow = $derived(y === now.getFullYear() && m === now.getMonth());
 
 	function shift(dir) {
@@ -55,7 +59,8 @@
 					<span class="day future" aria-hidden="true"><span class="num">{d.getDate()}</span></span>
 				{:else}
 					{@const mk = marks.get(dayKey(d))}
-					<button type="button" class="day" class:today={dayKey(d) === todayKey} class:sel={picked === dayKey(d)} aria-label={dayLabel(d, mk)} aria-expanded={mk?.rows.length === 1 ? undefined : picked === dayKey(d)} data-day={dayKey(d)} onclick={() => pick(d)}>
+					{@const pz = pauseDay(dayKey(d))}
+					<button type="button" class="day" class:today={dayKey(d) === todayKey} class:sel={picked === dayKey(d)} class:paused={!!pz} data-paused={pz ? '' : undefined} aria-label={dayLabel(d, mk, pz ? pauseWord(pz) : '')} aria-expanded={mk?.rows.length === 1 ? undefined : picked === dayKey(d)} data-day={dayKey(d)} onclick={() => pick(d)}>
 						<span class="num">{d.getDate()}</span>
 						<span class="dots" aria-hidden="true">
 							{#if mk?.kraft}<span class="dot k"></span>{/if}
@@ -72,12 +77,12 @@
 	{#if picked}
 		<div class="pick" data-testid="day-pick">
 			{#if pickedMark}
-				<p class="phead">{fmtDay(picked)}</p>
+				<p class="phead">{fmtDay(picked)}{#if pickedPause}{' · '}{pauseWord(pickedPause)}{/if}</p>
 				<ul class="plist">
 					{#each pickedMark.rows as r (r.href)}<li><a href={r.href}>{rowName(r)}<ChevronRight class="pchev" aria-hidden="true" /></a></li>{/each}
 				</ul>
 			{:else}
-				<p class="pnone">{fmtDay(picked)}: Keine Einheit{' · '}<a class="tl-textbtn" href={withFrom(`/einheiten/bearbeiten?neu&tag=${picked}`, 'verlauf')}>Nachtragen</a></p>
+				<p class="pnone">{fmtDay(picked)}: {pickedPause ? pauseWord(pickedPause) : 'Keine Einheit'}{' · '}<a class="tl-textbtn" href={withFrom(`/einheiten/bearbeiten?neu&tag=${picked}`, 'verlauf')}>Nachtragen</a></p>
 			{/if}
 		</div>
 	{/if}
@@ -95,6 +100,7 @@
 	.day { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 44px; min-width: 0; padding: 2px 0; border: 0; border-radius: var(--radius-md, 10px); background: transparent; color: var(--foreground); font: inherit; }
 	.day.future, .day.out { color: var(--muted-foreground); opacity: 0.5; }
 	.day.today .num { font-weight: 700; color: var(--primary-ink); }
+	.day.paused { background: repeating-linear-gradient(135deg, var(--muted) 0 4px, transparent 4px 8px); }
 	.day.sel { background: var(--accent); }
 	.num { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 	.dots { display: flex; gap: 3px; align-items: center; height: 10px; }

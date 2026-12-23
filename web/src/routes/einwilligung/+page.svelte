@@ -11,7 +11,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { CONSENT_TEXTS, POLICY_VERSION, readConsent, loadConsent, setConsent, consentGate, changesSince, hasA, hasB, requiresA } from '$lib/consent';
+	import { CONSENT_TEXTS, CURRENT_TEXT, POLICY_VERSION, readConsent, loadConsent, setConsent, consentGate, changesSince, hasA, hasB, requiresA } from '$lib/consent';
 	import { onboarding, markPrivacyAsked } from '$lib/onboarding';
 	import { POLICY_CHANGES, POLICY_DATE, ONBOARDING_FACTS, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B, corePoints, fmtDate } from '$lib/privacy';
 	import { isLegacyAccount } from '$lib/legacy';
@@ -167,7 +167,7 @@
 				</ul>
 				<div class="cs-box" data-consent="a">
 					<b>Einwilligung</b>
-					<p class="cs-text">{CONSENT_TEXTS.a1.text}</p>
+					<p class="cs-text">{CONSENT_TEXTS[CURRENT_TEXT.a].text}</p>
 					<p class="cs-small">{REVOKE_A}</p>
 					<a class="cs-link" href="/datenschutz">Datenschutz lesen</a>
 				</div>
@@ -185,7 +185,7 @@
 				<div class="cs-box">
 					<label class="cs-check" data-consent="a">
 						<input type="checkbox" bind:checked={checkA} />
-						<span>{CONSENT_TEXTS.a1.text}</span>
+						<span>{CONSENT_TEXTS[CURRENT_TEXT.a].text}</span>
 					</label>
 					<p class="cs-small">{REVOKE_A}</p>
 				</div>
