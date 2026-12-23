@@ -8,7 +8,7 @@
 	import { goto, replaceState } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { failReason, failedText, networkError } from '$lib/safeSend';
-	import { cachedCatalog, loadCatalog, routines, baseKey, resolveRoutine } from '$lib/data';
+	import { cachedCatalog, loadCatalog, fetchCatalog, cacheTemplate, routines, baseKey, resolveRoutine } from '$lib/data';
 	import {
 		fromLegacy, toForm, fromForm, validateRoutine, routineStats, moveItem, moveBlock, dissolvedGroups, linkNext, unlink,
 		normalizeGroups, NEW_BLOCKS, newBlock, newItem, newId, saveRoutine, createRoutine, readDraft, writeDraft, clearDraft, draftConflict,
@@ -82,6 +82,7 @@
 	let online = $state(true);
 	let saving = $state(false);
 	let msg = $state('');
+	let clash = $state(false); // anderswo geändert: vor dem Speichern fragen
 	let ok = $state('');
 	const toast = toaster();
 	let coachV = $state(coach.get());
@@ -210,6 +211,22 @@
 		const write = pendingDraft;
 		pendingDraft = null;
 		write?.();
+	}
+	// „Anderen Stand laden“ (SEITEN-05): den neueren Stand vom Server öffnen, der eigene Entwurf entfällt.
+	async function loadOther() {
+		msg = '';
+		try {
+			catalog = await fetchCatalog();
+			const fresh = catalog.templates.find((t) => t.id === routineId);
+			if (!fresh) throw new Error('Routine nicht gefunden');
+			flushDraft();
+			clearDraft(routineId);
+			offer = null;
+			clash = false;
+			open(fresh);
+		} catch (e) {
+			msg = networkError(e) ? 'Kein Netz. Mit Netz noch einmal versuchen.' : `Nicht geladen: ${failReason(e)}`;
+		}
 	}
 	$effect(() => {
 		if (!form || offer) return;
@@ -463,7 +480,7 @@
 
 	// ---------- Speichern ----------
 	const goalText = (g) => `Wochen-Soll jetzt ${g.kraft}× Kraft · Ausdauer ${g.zone2}\u00a0min (ab dieser Woche)`;
-	async function save() {
+	async function save(force = false) {
 		msg = '';
 		ok = '';
 		if (Object.keys(errs).length) {
@@ -477,17 +494,35 @@
 		saving = true;
 		try {
 			const data = snap(form);
+			// Anderswo inzwischen geändert (anderes Gerät, zweiter Tab): erst fragen, sonst ginge jener Stand still verloren (SEITEN-05)
+			if (!force && routine?.id && routine.user && base) {
+				const now = await pb.collection('templates').getOne(routine.id, { fields: 'updated' });
+				if ((now.updated || '') !== base) {
+					clash = true;
+					return;
+				}
+			}
+			clash = false;
 			const rec = await saveRoutine(routine, data, own, catalog.exercises);
 			const oldId = routineId;
 			try {
-				catalog = await loadCatalog();
+				catalog = await fetchCatalog();
 			} catch {
-				catalog.templates = [...catalog.templates.filter((t) => t.id !== rec.id), rec];
+				// Nachladen gescheitert: den gespeicherten Datensatz selbst in Katalog und Cache legen (SEITEN-03)
+				const cached = cacheTemplate(rec);
+				catalog = { ...catalog, templates: cached.templates.length ? cached.templates : [...catalog.templates.filter((t) => t.id !== rec.id), rec] };
 			}
 			const fresh = catalog.templates.find((t) => t.id === rec.id) || rec;
 			clearDraft(oldId);
 			if (rec.id !== oldId) goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`, { replaceState: true });
-			open(fresh);
+			// Während des Speicherns weitergetippt: Formular behalten, nur den gespeicherten Stand nachführen (SEITEN-04)
+			if (JSON.stringify(snap(form)) === JSON.stringify(data)) open(fresh);
+			else {
+				routine = fresh;
+				routineId = fresh.id;
+				base = fresh.updated || '';
+				saved = JSON.stringify(data);
+			}
 			const g = refreshGoal({ templates: catalog.templates, exercises: catalog.exercises });
 			refreshPush();
 			ok = g.changed && g.goal ? `Gespeichert · gilt ab der nächsten Einheit. ${goalText(g.goal)}` : 'Gespeichert · gilt ab der nächsten Einheit';
@@ -638,10 +673,14 @@
 			{#if dirty && !form.blocks.length}
 				<!-- L-S18: nur der Name – „Speichern“ als Outline, die Hauptaktion bleibt „Block hinzufügen“ -->
 				<p class="offl" id="empty-note">Noch leer</p>
-				<button class="secondary" aria-describedby="empty-note" onclick={save}>Speichern</button>
+				<button class="secondary" aria-describedby="empty-note" onclick={() => save()}>Speichern</button>
+			{:else if dirty && clash}
+				<p class="msg" role="alert">Diese Routine wurde inzwischen auf einem anderen Gerät geändert. Welcher Stand soll gelten?</p>
+				<button class="primary" disabled={!online || saving} onclick={() => save(true)}>Meinen Stand speichern</button>
+				<button class="secondary" disabled={!online || saving} onclick={loadOther}>Anderen Stand laden</button>
 			{:else if dirty}
 				{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Kein Netz – der Entwurf bleibt auf diesem Gerät</p>{/if}
-				<button class="primary" disabled={!online || saving} onclick={save}>{saving ? 'Speichert …' : 'Speichern'}</button>
+				<button class="primary" disabled={!online || saving} onclick={() => save()}>{saving ? 'Speichert …' : 'Speichern'}</button>
 			{/if}
 		</div>
 	</div>

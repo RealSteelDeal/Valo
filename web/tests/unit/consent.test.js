@@ -362,3 +362,12 @@ test('onConsent meldet geladene und gesetzte Stände; Onboarding merkt die gefra
 	assert.equal(onboarding.get().privacy, POLICY_VERSION);
 	assert.equal(onboarding.get().state, undefined, 'kein Ablauf-Stand');
 });
+
+// Code-Review 23. 12. 2026, GEGEN-03
+test('normalizeConsent: Kennung einer neueren Fassung zählt als Einwilligung ihrer Art', () => {
+	const st = normalizeConsent({ policy: POLICY_VERSION + 1, a: entry({ text: 'a9', policy: POLICY_VERSION + 1 }), b: entry({ text: 'b7', given: true, source: 'settings' }) });
+	assert.equal(hasA(st), true);
+	assert.equal(st.a.text, 'a9');
+	assert.equal(st.b.given, true);
+	for (const bad of ['b9', 'a', 'a1x', 'xa3', 'a12345', 9]) assert.equal(normalizeConsent({ a: entry({ text: bad }) }).a, null, String(bad));
+});

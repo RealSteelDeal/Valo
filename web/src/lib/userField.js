@@ -131,6 +131,28 @@ export function discardSecretValues() {
 	for (const f of fields) if (f.secret) f.discard();
 }
 
+const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Drei-Wege-Zusammenführen je oberstem Schlüssel (SYNC-05, rein): Hat nur eine Seite einen Schlüssel seit `base`
+ * geändert, gilt sie; haben beide ihn geändert, gewinnt dieses Gerät. So überschreibt ein Gerät mit altem Stand nicht
+ * mehr das ganze Feld (z. B. das Ziel am iPhone die am iPad eingetragene Einschränkung). `deep`: Schlüssel, deren
+ * Objekt eine Ebene tiefer genauso zusammengeführt wird (z. B. `plates.ex` je Übung).
+ */
+export function mergeKeys(base, local, server, deep = []) {
+	if (!plain(local) || !plain(server)) return local;
+	const b = plain(base) ? base : {};
+	const out = {};
+	for (const k of new Set([...Object.keys(server), ...Object.keys(local)])) {
+		let v;
+		if (deep.includes(k) && plain(local[k]) && plain(server[k])) v = mergeKeys(b[k], local[k], server[k]);
+		else v = sameJson(local[k], b[k]) ? server[k] : local[k];
+		if (v !== undefined) out[k] = v;
+	}
+	return out;
+}
+
 export function userField(field, fallback, normalize = (v) => v ?? fallback, { merge, secret = false, encryptedOnly = false, beforeUpload } = {}) {
 	const key = `tl-${field}`;
 	const ef = encField(field);

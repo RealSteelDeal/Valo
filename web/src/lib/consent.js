@@ -40,7 +40,10 @@ const ALL_SOURCES = ['register', ...CONSENT_SOURCES];
 function entryOf(raw, kind) {
 	if (!raw || typeof raw !== 'object') return null;
 	const { given, text, policy, source, at } = raw;
-	if (typeof given !== 'boolean' || CONSENT_TEXTS[text]?.kind !== kind) return null;
+	// Kennung einer neueren App-Fassung (a3, b2 …): als Einwilligung dieser Art lesen, sonst hielte ein älterer Stand
+	// der App alles an, sobald ein neueres Gerät eine neue Fassung unterschrieben hat (Code-Review 23. 12. 2026, GEGEN-03).
+	const known = CONSENT_TEXTS[text]?.kind === kind || (typeof text === 'string' && new RegExp(`^${kind}\\d{1,4}$`).test(text));
+	if (typeof given !== 'boolean' || !known) return null;
 	if (!Number.isInteger(policy) || policy < 1 || !ALL_SOURCES.includes(source)) return null;
 	if (typeof at !== 'string' || Number.isNaN(Date.parse(at))) return null;
 	return { given, text, policy, source, at };

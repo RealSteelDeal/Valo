@@ -15,7 +15,7 @@
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import {
 		coach, EXPERIENCE, WORK, MINUTES, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, MED_QUESTION, MED_EXAMPLES, LEGACY_SHOULDER, SIDES, RESTRICTION_KINDS,
-		MAX_RESTRICTIONS, areaLabel, stressShort, defaultKraftDays, toCoachForm, fromCoachForm, saveCoach, setRestrictions, restrictionsState,
+		MAX_RESTRICTIONS, areaLabel, stressShort, defaultKraftDays, toCoachForm, adoptCoachForm, fromCoachForm, saveCoach, setRestrictions, restrictionsState,
 		restoreRestrictions, restrictionsDecided, showLegacyCard, setEase, easeState, hasCoach, legacyAccount
 	} from '$lib/coach';
 	import { profileField, readProfile, validateProfile, saveProfile } from '$lib/profile';
@@ -223,6 +223,9 @@
 
 	// Nur geänderte Antworten speichern: Formular gegen den gespeicherten Stand (Konzept 4.3)
 	function saveAnswers() {
+		// Kontostand seit dem Öffnen neuer (anderes Gerät): unberührte Antworten folgen ihm, sonst überschriebe sie das Speichern (SEITEN-07)
+		const next = adoptCoachForm($state.snapshot(form), JSON.parse(savedForm), toCoachForm(coach.get()));
+		if (next) { form = next.form; savedForm = next.saved; }
 		if (JSON.stringify($state.snapshot(form)) === savedForm) return;
 		saveCoach($state.snapshot(form));
 		form = toCoachForm(coach.get());

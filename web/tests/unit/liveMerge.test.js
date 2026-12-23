@@ -179,3 +179,26 @@ test('conflictText ended (Gegenprüfung F5): Titel und Text nach `saved`, wie da
 	assert.equal(conflictText('ended', { device: 'iPad', own: 'iPhone' }).title, 'Einheit schon gespeichert');
 	for (const v of [true, false, null]) assert.equal(conflictText('ended', { saved: v }).title, endedTitle(v));
 });
+
+// Code-Review 23. 12. 2026, SYNC-10
+test('mergeLive: Abschluss je Ausdauer-Teil und zusätzliche Teile als Menge', () => {
+	const base = { sid: 's', extra: ['x1'], fin: { parts: { a: { minutes: '' }, x1: { minutes: '' } } } };
+	const local = { sid: 's', extra: ['x1', 'x2'], fin: { parts: { a: { minutes: 10 }, x1: { minutes: '' }, x2: { minutes: 5 } } } };
+	const remote = { sid: 's', extra: ['x1', 'x3'], fin: { parts: { a: { minutes: '' }, x1: { minutes: 8 }, x3: { minutes: 3 } } } };
+	const m = mergeLive(base, local, remote);
+	assert.deepEqual(m.conflicts, []);
+	assert.deepEqual(m.state.extra, ['x1', 'x2', 'x3']);
+	assert.deepEqual(m.state.fin.parts, { a: { minutes: 10 }, x1: { minutes: 8 }, x2: { minutes: 5 }, x3: { minutes: 3 } });
+	// derselbe Teil verschieden: fragen, mit Pfad bis zum Teil
+	const clash = mergeLive(base, { ...local, fin: { parts: { ...local.fin.parts, x1: { minutes: 9 } } } }, remote);
+	assert.deepEqual(clash.conflicts, ['fin.parts.x1']);
+	// entfernt gilt, wenn das andere Gerät an dem Teil nichts eingetragen hat
+	const gone = mergeLive(base, { sid: 's', extra: [], fin: { parts: { a: { minutes: '' } } } }, { ...base, fin: { parts: { a: { minutes: 12 }, x1: { minutes: '' } } } });
+	assert.deepEqual(gone.conflicts, []);
+	assert.deepEqual(gone.state.extra, []);
+	assert.deepEqual(gone.state.fin.parts, { a: { minutes: 12 } });
+	// entfernt hier, dort ausgefüllt: der Teil bleibt in der Liste, die App fragt zu dem Teil
+	const kept = mergeLive(base, { sid: 's', extra: [], fin: { parts: { a: { minutes: '' } } } }, remote);
+	assert.ok(kept.state.extra.includes('x1'));
+	assert.deepEqual(kept.conflicts, ['fin.parts.x1']);
+});

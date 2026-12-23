@@ -51,11 +51,28 @@ export function readNotify(raw = pb.authStore.record?.notify) {
 	};
 }
 
+const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Vienna';
+
+/**
+ * Zeitzone des Kontos still nachziehen (Code-Review 23. 12. 2026, GEGEN-06): Sie stand bisher nur beim Speichern der
+ * Mitteilungen, nach einer Reise kamen Erinnerungen zur alten Ortszeit. Nur direkt nach `refreshAuth` aufrufen (der
+ * Datensatz ist dann frisch), nur wenn schon Einstellungen gespeichert sind; geändert wird allein `tz`.
+ */
+export async function syncNotifyZone({ zone = deviceZone(), held = false } = {}) {
+	const rec = pb.authStore.record;
+	const raw = rec?.notify;
+	if (!pb.authStore.isValid || !rec?.id || held || !raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+	if (typeof raw.tz !== 'string' || !raw.tz || raw.tz === zone) return false;
+	try {
+		await pb.collection('users').update(rec.id, { notify: { ...raw, tz: zone } });
+		return true;
+	} catch { return false; /* beim nächsten Start bzw. Vordergrund */ }
+}
+
 export async function saveNotify(n) {
 	const uid = pb.authStore.record?.id;
 	if (!uid) throw new Error('Nicht angemeldet');
-	const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Vienna';
-	const notify = { tz, rest: n.rest, reminder: n.reminder, upload: n.upload, weekly: n.weekly, catchup: !!n.catchup, plan: sortPlan(n.plan.filter(validDay)) };
+	const notify = { tz: deviceZone(), rest: n.rest, reminder: n.reminder, upload: n.upload, weekly: n.weekly, catchup: !!n.catchup, plan: sortPlan(n.plan.filter(validDay)) };
 	await pb.collection('users').update(uid, { notify });
 	return notify;
 }

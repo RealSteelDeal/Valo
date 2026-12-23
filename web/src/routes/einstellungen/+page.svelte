@@ -396,6 +396,14 @@
 		enabled = deviceEnabled();
 	}
 
+	// Seite verlassen oder App in den Hintergrund, bevor die Wartezeit um ist (Code-Review 23. 12. 2026, SEITEN-06):
+	// den umgelegten Schalter bzw. die letzte Eingabe im Körperprofil sofort speichern, wie beim Abmelden.
+	function flushPending() {
+		if (timer) { clearTimeout(timer); timer = null; persist(); }
+		if (profTimer) { clearTimeout(profTimer); profTimer = null; try { if (saveProfNow()) profileField.sync(); } catch { /* beim Verlassen nichts mehr zu melden */ } }
+	}
+	const onHide = () => { if (document.visibilityState === 'hidden') flushPending(); };
+
 	async function persist() {
 		saveState = 'speichert';
 		try {
@@ -413,7 +421,7 @@
 		devTick++;
 		clearTimeout(timer);
 		saveState = 'speichert';
-		timer = setTimeout(persist, 500);
+		timer = setTimeout(() => { timer = null; persist(); }, 500);
 	}
 
 	async function run(fn, ok) {
@@ -485,7 +493,9 @@
 		window.addEventListener('tl-mode', onMode);
 		openFromHash();
 		window.addEventListener('hashchange', openFromHash);
-		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unLead(); unWeigh(); unPlan(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		document.addEventListener('visibilitychange', onHide);
+		addEventListener('pagehide', flushPending);
+		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unLead(); unWeigh(); unPlan(); unVault(); unConsent(); toast.clear(); document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', flushPending); flushPending(); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';

@@ -30,6 +30,7 @@
 	import '$lib/breakNotes';
 	import { onboarding } from '$lib/onboarding';
 	import { loadConsent, readConsent, onConsent, consentGate, requiresA, uploadsHeld } from '$lib/consent';
+	import { syncNotifyZone } from '$lib/notify';
 	import { progress as progressField } from '$lib/progressField';
 	import { showAchievements } from '$lib/achieve';
 	import { refreshPush, releaseDevice, cancelPush } from '$lib/push';
@@ -185,7 +186,9 @@
 		(async () => {
 			if (pb.authStore.isValid && navigator.onLine) {
 				// 401: abgemeldet; gibt es das Konto nicht mehr (anderswo gelöscht), ist auch dieses Gerät danach leer (F4, 3.9)
-				if ((await introTrack(INTRO_STEP.auth, refreshAuth())) === 'deleted') { location.replace(GONE_URL); return; }
+				const r = await introTrack(INTRO_STEP.auth, refreshAuth());
+				if (r === 'deleted') { location.replace(GONE_URL); return; }
+				if (r === 'ok') syncNotifyZone({ held: uploadsHeld() });
 			} else if (!pb.authStore.isValid && navigator.onLine) {
 				// Abgemeldet, aber noch Kontodaten auf dem Gerät: ist das Konto inzwischen gelöscht, jetzt leeren
 				// Hat jemand schon angefangen, sich anzumelden (data-unsaved), bleibt die Eingabe: geleert ist das Gerät trotzdem
@@ -224,7 +227,7 @@
 			const r = await refreshAuth();
 			if (r === 'deleted') { location.replace(GONE_URL); return; }
 			// Auch Kontofelder und vorgemerkte Löschen: ohne „online“-Ereignis blieben sie bis zum nächsten Kaltstart liegen (SYNC-09)
-			if (r === 'ok') { flush(); syncUserFields(); runDueDeletes(); }
+			if (r === 'ok') { flush(); syncUserFields(); runDueDeletes(); syncNotifyZone({ held: uploadsHeld() }); }
 			else if (r === 'expired' && !live.s && page.url.pathname !== '/') goto('/');
 		};
 		// Während einer laufenden Einheit im Vordergrund den Stand anderer Geräte holen (Gerätewechsel ohne Neustart).

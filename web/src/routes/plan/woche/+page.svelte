@@ -1,4 +1,5 @@
 <script>
+	import { refreshAuthOrLeave } from '$lib/accountApi';
 	// „Deine neue Woche“ (Wochenplanung neu, Lukas 20. 12. 2026, Konzept docs/konzepte/wochenplan-pause.md, Variante B):
 	// die nächste Woche (bzw. am Montag diese, `planWeek`) in einem Blick, Wochenart (Wie immer · Wenig Zeit · Feiertage ·
 	// Pause), Termine nur für diese Woche verschieben oder auslassen (`ahead` im Plan-Eintrag) und „Woche festlegen“.
@@ -173,6 +174,17 @@
 			if (pick.getDay() === 1 && mondayKey(pick) >= mondayKey(now)) monday = pick;
 		}
 		online = navigator.onLine;
+		// Erst den Kontostand holen (Code-Review 23. 12. 2026, SEITEN-08): „Woche festlegen“ schreibt alle Einstellungen
+		// der Mitteilungen samt Plan; ohne frischen Stand überschriebe es, was ein anderes Gerät inzwischen geändert hat.
+		if (online) {
+			refreshAuthOrLeave().then((r) => {
+				if (r !== 'ok' || dirty) return;
+				const p = readNotify().plan || [];
+				saved = p;
+				draft = p;
+				kind = kindOf(ritualRows({ plan: draft, list: routines(catalog.templates), monday, paused, minutes, now }).rows);
+			});
+		}
 		loadCatalog().then((c) => {
 			catalog = c;
 			const p = readNotify().plan || [];
