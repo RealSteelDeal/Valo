@@ -407,8 +407,9 @@
 		const card = mainEl?.querySelector('.week');
 		if (!card) return 0;
 		if (reducedMotion()) { glowOnce(card, { tone: 'record', ms: 400 }); return 400; }
-		// nur erledigte Tage (Zustand der Wochenleiste, auch durch eine sonstige Aktivität erledigte Termine)
-		const dms = [...card.querySelectorAll(".days li[data-state='done'] .dm")].slice(0, 7);
+		// nur Tage mit Haken (Zustand der Wochenleiste, auch durch eine sonstige Aktivität erledigte Termine und Termine,
+		// die schon an einem anderen Tag erledigt sind: sonst bliebe die Welle aus, wenn alle Einheiten an anderen Tagen lagen)
+		const dms = [...card.querySelectorAll(".days li:is([data-state='done'], [data-state='early']) .dm")].slice(0, 7);
 		dms.forEach((el, i) => play(el, HOP, { duration: 300, delay: i * 60, easing: EASE_OUT }));
 		const lights = dms.length ? 300 + (dms.length - 1) * 60 : 0;
 		traceBorder(card, { mode: 'two', ms: 900, delay: lights, color: 'var(--record)' });

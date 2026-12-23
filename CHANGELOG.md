@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 23. 12. 2026
+
+- **Wochenziel-Feier auf Start:** Die Welle läuft jetzt auch über Termine, die schon an einem anderen Tag erledigt wurden (Rand mit Haken). Lagen alle Einheiten der Woche neben ihren Terminen, blieb sie bisher aus; daran scheiterte am Mittwoch `erfolge.spec.js` auf `main` und das Ausrollen des Pausengrunds. Der Test zählt jetzt nach dem Zustand der Wochenleiste und läuft an jedem Wochentag.
+
 ## 22. 12. 2026
 
 - **CI:** `npm audit` meldet seit 22. 12. GHSA-rwwr-mcmf-whxp in `plist` 3 (nur über `@capacitor/cli` am Entwicklerrechner); begründet und bis 31. 3. 2027 in `web/audit-allow.json` ausgenommen wie `tar`. `wochenplan.spec.js` läuft auch in Wochen mit Feiertag (die Zeile nennt ihn seit der Wochenplanung neu).
