@@ -16,6 +16,8 @@ import { syncUserFields, pendingUserFields, localOnlyUserFields } from './userFi
 import { stopRecording } from './hr.js';
 import { deviceEnabled, disablePush, releaseDevice, refreshPush } from './push.js';
 import { disableLocal, cancelAllLocal } from './localNotify.js';
+import { runDueDeletes } from './deleteWait.js';
+import { pendingDeletes } from './deleteHidden.js';
 
 /** Mindestlänge des Passworts (Migration `*_users_auth_hardening.js`, D13). */
 export const PASSWORD_MIN = 10;
@@ -28,7 +30,11 @@ function liveSession() {
 }
 
 /** Alles Wartende hochladen (Einheiten, Aktivitäten, Fotos, Kontofelder); Fehler halten nicht auf. */
-export const uploadAll = () => Promise.all([flush(), flushActivities(), flushPhotosIfWaiting(), syncUserFields()].map((p) => Promise.resolve(p).catch(() => {})));
+export async function uploadAll({ leaving = false } = {}) {
+	// Vorgemerkte Löschen zuerst; beim Abmelden auch innerhalb der 5 s Rückgängig, sonst bliebe der Eintrag am Server
+	await runDueDeletes({ force: leaving }).catch(() => {});
+	return Promise.all([flush(), flushActivities(), flushPhotosIfWaiting(), syncUserFields()].map((p) => Promise.resolve(p).catch(() => {})));
+}
 
 /** Was auf diesem Gerät noch nicht am Server ist. */
 export async function devicePending() {
@@ -38,11 +44,13 @@ export async function devicePending() {
 		photos: await pendingPhotoCount().catch(() => 0),
 		running: !!liveSession(),
 		unsent: pendingUserFields() > 0,
+		// Löschen, die der Server noch nicht kennt: nach dem Abmelden bliebe der Eintrag dort stehen
+		deletes: pendingDeletes(),
 		// Pausengründe ohne Verschlüsselung (22. 12. 2026): gehen beim Abmelden verloren, laden aber nie von selbst hoch
 		localOnly: localOnlyUserFields().length > 0
 	};
 }
-export const hasPending = (p) => !!p && !!(p.waiting || p.activities || p.photos || p.running || p.unsent || p.localOnly);
+export const hasPending = (p) => !!p && !!(p.waiting || p.activities || p.photos || p.running || p.unsent || p.deletes || p.localOnly);
 
 /**
  * Gerät verlassen: laufende Puls-Aufzeichnung beenden, Mitteilungen dieses Geräts abmelden, Kontodaten löschen
@@ -70,7 +78,7 @@ export async function leaveDevice({ server = true, keepOwner = false } = {}) {
  */
 export async function signOut({ force = false } = {}) {
 	if (!force) {
-		await uploadAll();
+		await uploadAll({ leaving: true });
 		const p = await devicePending();
 		if (hasPending(p)) return p;
 	}

@@ -223,7 +223,8 @@
 			lastAuth = Date.now();
 			const r = await refreshAuth();
 			if (r === 'deleted') { location.replace(GONE_URL); return; }
-			if (r === 'ok') flush();
+			// Auch Kontofelder und vorgemerkte Löschen: ohne „online“-Ereignis blieben sie bis zum nächsten Kaltstart liegen (SYNC-09)
+			if (r === 'ok') { flush(); syncUserFields(); runDueDeletes(); }
 			else if (r === 'expired' && !live.s && page.url.pathname !== '/') goto('/');
 		};
 		// Während einer laufenden Einheit im Vordergrund den Stand anderer Geräte holen (Gerätewechsel ohne Neustart).

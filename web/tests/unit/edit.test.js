@@ -517,3 +517,37 @@ test('L-E24/L-V19: „Satz ändern“ nennt Feld und Bereich, Kachel zeigt den S
 	assert.equal(setTileText({ kg: '62,5', reps: '9' }, 'weight_reps'), '62,5 kg × 9');
 	assert.equal(setTileText({ kg: '', reps: '' }, 'weight_reps'), 'offen');
 });
+
+test('EINHEIT-01: nach dem Speichern eines neuen Satzes löscht das zweite Speichern keine „undefined“-ID', () => {
+	const orig = serverToForm(server, catalog);
+	const f = clone(orig);
+	f.exercises[0].sets.push({ id: null, kg: '60', reps: '12' });
+	f.cardio.push({ id: null, phase: 'ausdauer', role: 'haupt', device: 'rad', minutes: '5' });
+	assert.equal(buildChanges('s1', orig, f, exIdByKey).filter((o) => o.op === 'create').length, 2);
+	// Stand nach dem Speichern als neue Grundlage (ohne Server-IDs der neuen Einträge), dann nur die Notiz ändern
+	const again = clone(f);
+	again.note = 'neu';
+	const ops = buildChanges('s1', f, again, exIdByKey);
+	assert.deepEqual(ops.filter((o) => o.op === 'delete'), [], 'kein Löschen ohne ID (der Batch scheiterte daran ganz)');
+	// Gegen den frischen Stand am Server (so rechnet die Seite nach einem Create): ersetzt, nichts doppelt
+	const fresh = serverToForm({ ...server, sets: [...server.sets, { id: 'l9', exercise: exId('bp'), set_no: 3, kg: 60, reps: 12 }] }, catalog);
+	const swap = buildChanges('s1', fresh, again, exIdByKey).filter((o) => o.col === 'set_logs');
+	assert.deepEqual(swap.map((o) => [o.op, o.id || o.data.set_no]), [['delete', 'l9'], ['create', 3]]);
+});
+
+test('SYNC-08: „Bitte prüfen“ eines wartenden Satzes bleibt beim Bearbeiten, bis sein Wert geändert wird', () => {
+	const entry = { client_id: 'c-9', tplKey: 'gk', session: { kind: 'kraft', phase: 'a', started: '2026-11-27T16:00:00.000Z', duration_min: 60, shoulder: 1, note: '' },
+		sets: [{ key: 'bp', set_no: 1, kg: 600, reps: 15, unsure: true }, { key: 'bp', set_no: 2, kg: 60, reps: 15 }], cardio: [] };
+	const f = pendingToForm(entry, catalog);
+	f.note = 'nur die Notiz';
+	assert.deepEqual(applyToPending(entry, f).sets.map((s) => s.unsure), [true, undefined]);
+	f.exercises[0].sets[0].kg = '60';
+	assert.deepEqual(applyToPending(entry, f).sets.map((s) => s.unsure), [undefined, undefined]);
+});
+
+test('Bearbeiten gegen den frischen Stand: am Server inzwischen gelöschter Satz wird neu angelegt statt zu werfen', () => {
+	const f = serverToForm(server, catalog);
+	const fresh = serverToForm({ ...server, sets: server.sets.filter((s) => s.id !== 'l2'), cardio: server.cardio.filter((c) => c.id !== 'c2') }, catalog);
+	const ops = buildChanges('s1', fresh, f, exIdByKey);
+	assert.deepEqual(ops.filter((o) => o.col !== 'sessions').map((o) => [o.col, o.op]), [['set_logs', 'create'], ['cardio_logs', 'create']]);
+});

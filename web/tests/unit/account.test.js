@@ -395,3 +395,30 @@ test('Auffrischen über eine Hilfsinstanz: 401 erreicht onAuthLost mit dem Konto
 	assert.equal(localStorage.getItem('tl-outbox'), null);
 	assert.equal(pb.authStore.token, '');
 });
+
+test('Abmelden (SYNC-04): vorgemerkte Löschen laufen vor dem Hochladen, ohne Netz zählen sie als wartend', async () => {
+	const { uploadAll, devicePending } = await import('../../src/lib/accountApi.js');
+	const { scheduleDelete } = await import('../../src/lib/deleteWait.js');
+	const { readWait } = await import('../../src/lib/deleteHidden.js');
+	pb.authStore.save('token', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
+	const deleted = [];
+	let down = true;
+	const offline = Object.assign(new Error('offline'), { status: 0 });
+	const rest = { getOne: async () => { throw offline; }, update: async () => { throw offline; }, create: async () => { throw offline; }, getFullList: async () => [], getList: async () => ({ items: [], totalItems: 0 }) };
+	pb.collection = (name) => ({ ...rest, delete: async (id) => { if (down) throw offline; deleted.push([name, id]); } });
+	const undo = scheduleDelete('session', 's1', 60_000);
+	await uploadAll({ leaving: true });
+	assert.deepEqual(deleted, [], 'ohne Netz bleibt das Löschen stehen');
+	const p = await devicePending();
+	assert.equal(p.deletes, 1);
+	assert.equal(hasPending(p), true, 'Abmelden fragt nach');
+	down = false;
+	await uploadAll();
+	assert.deepEqual(deleted, [], 'Export und Passwort ändern lassen die Rückgängig-Frist stehen');
+	await uploadAll({ leaving: true });
+	assert.deepEqual(deleted, [['sessions', 's1']], 'Abmelden: auch innerhalb der Rückgängig-Frist');
+	assert.equal(readWait().wait.length, 0);
+	assert.equal((await devicePending()).deletes, 0);
+	assert.equal(undo(), false);
+	pb.authStore.clear();
+});

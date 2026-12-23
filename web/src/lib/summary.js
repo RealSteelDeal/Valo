@@ -5,8 +5,11 @@ import { metricText } from './cardioStats.js';
 
 const KEY = 'tl-last-summary';
 
+/** Legt die Zusammenfassung ab und gibt sie zurück, wie `readSummary` sie läse: auch bei vollem Speicher (EINHEIT-03). */
 export function saveSummary(sum) {
-	try { localStorage.setItem(KEY, JSON.stringify({ ...sum, at: new Date().toISOString() })); } catch { /* voll */ }
+	const json = JSON.stringify({ ...sum, at: new Date().toISOString() });
+	try { localStorage.setItem(KEY, json); } catch { /* voll: die Seite zeigt den Rückgabewert */ }
+	return JSON.parse(json);
 }
 export function readSummary() {
 	try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }

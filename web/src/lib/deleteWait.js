@@ -1,5 +1,5 @@
 import { pb } from './pb.js';
-import { reachedServer } from './safeSend.js';
+import { reachedServer, transientError } from './safeSend.js';
 import { updateUploaded, deletePending, enqueue, readOutbox } from './outbox.js';
 import { refreshPush } from './push.js';
 import { changePendingActivity, enqueueActivity, readActivityQueue, updateUploadedActivity } from './activityOutbox.js';
@@ -35,9 +35,18 @@ async function removePhoto(id) {
 const RUN = { session: removeSession, activity: removeActivity, photo: removePhoto };
 
 function settle(id, more = []) {
+	clearTimeout(timers.get(id));
+	timers.delete(id);
 	const v = readWait();
 	const ids = [...new Set([id, ...(Array.isArray(more) ? more : [])])];
 	writeWait({ wait: v.wait.filter((x) => x.id !== id), gone: [...v.gone.filter((g) => !ids.includes(g)), ...ids] });
+}
+
+function drop(id) {
+	clearTimeout(timers.get(id));
+	timers.delete(id);
+	const v = readWait();
+	writeWait({ wait: v.wait.filter((x) => x.id !== id), gone: v.gone });
 }
 
 /** Fällige Löschen ausführen (force: alle, z. B. vor dem Hochladen beim Abmelden). Fehler bleiben für später stehen. */
@@ -46,7 +55,11 @@ export async function runDueDeletes({ force = false, now = Date.now() } = {}) {
 		if (!force && item.due > now) continue;
 		try {
 			settle(item.id, await RUN[item.kind]?.(item.id));
-		} catch { /* ohne Netz: beim nächsten Versuch */ }
+		} catch (e) {
+			// Ohne Netz: beim nächsten Versuch. Lehnt der Server das Löschen endgültig ab (z. B. 403), kommt der Eintrag
+			// zurück in die Listen, statt für immer ausgeblendet am Server zu stehen (SYNC-09).
+			if (Number(e?.status) > 0 && !transientError(e)) drop(item.id);
+		}
 	}
 }
 
