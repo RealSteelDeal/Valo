@@ -60,8 +60,13 @@ func (s *Service) Cancel(userID, ref string, prefix bool) error {
 	return nil
 }
 
-// RunDue verschickt alle fälligen Jobs.
+// RunDue verschickt alle fälligen Jobs. Läuft schon ein Lauf, kehrt der zweite sofort zurück; was er verpasst, nimmt
+// der Worker im nächsten Takt.
 func (s *Service) RunDue(ctx context.Context) error {
+	if !s.runMu.TryLock() {
+		return nil
+	}
+	defer s.runMu.Unlock()
 	now := s.Now()
 	due, err := s.app.FindRecordsByFilter("push_jobs", "sent = '' && cancelled = false && fire_at <= {:now}", "fire_at", 100, 0, dbx.Params{"now": dt(now)})
 	if err != nil {
@@ -80,8 +85,15 @@ func (s *Service) runJob(ctx context.Context, j *core.Record, now time.Time) {
 		} else {
 			j.Set("sent", now.UTC())
 		}
-		j.Set("error", msg)
-		_ = s.app.Save(j)
+		j.Set("error", clip(msg, maxJobError))
+		if err := s.app.Save(j); err != nil {
+			// Ein Job, der sich nicht abschließen lässt, liefe sonst alle 2 s erneut und hielte die anderen auf (M2).
+			s.app.Logger().Error("push: Job nicht abgeschlossen", "job", j.Id, "error", err)
+			j.Set("error", "")
+			if err := s.app.Save(j); err != nil {
+				_ = s.app.Delete(j)
+			}
+		}
 	}
 	kind := j.GetString("kind")
 	userID := j.GetString("user")
@@ -108,7 +120,8 @@ func (s *Service) runJob(ctx context.Context, j *core.Record, now time.Time) {
 		}
 		uploaded, err := s.sessionExists(userID, strings.TrimPrefix(j.GetString("ref"), "upload|"))
 		if err != nil {
-			finish(false, err.Error())
+			s.app.Logger().Error("push: Einheit nicht lesbar", "job", j.Id, "error", err)
+			finish(false, "Einheit nicht lesbar")
 			return
 		}
 		if uploaded {
@@ -122,6 +135,22 @@ func (s *Service) runJob(ctx context.Context, j *core.Record, now time.Time) {
 		return
 	}
 	finish(false, "")
+}
+
+// maxJobError: Länge von push_jobs.error (Migration 1796054400_push.js).
+const maxJobError = 500
+
+func clip(s string, max int) string {
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	return string(r[:max])
+}
+
+// openJobs zählt die offenen Jobs eines Kontos.
+func (s *Service) openJobs(userID string) (int64, error) {
+	return s.app.CountRecords("push_jobs", dbx.NewExp("user = {:u} AND sent = '' AND cancelled = false", dbx.Params{"u": userID}))
 }
 
 func (s *Service) sessionExists(userID, startedISO string) (bool, error) {
