@@ -220,12 +220,6 @@ jobs:
           FILE_TOKEN=$(curl -fs -X POST http://127.0.0.1:8090/api/files/token -H "Authorization: $UTOKEN" | jq -r .token)
           PHOTO_NOTOKEN=$(curl -s -o /dev/null -w '%{http_code}' "$PHOTO_URL")
           PHOTO_OWN=$(curl -s -o /dev/null -w '%{http_code}' "$PHOTO_URL?token=$FILE_TOKEN")
-          # Prüfung Server 23. 12. 2026: /api/batch nimmt ohne Anmeldung keine 6 MB mehr an (Grenze 5 MB); ein Push-Abo
-          # auf eine Adresse im eigenen Netz und eine eigene Übung mit fremdem Schlüssel weist der Server ab
-          { printf '{"requests":[],"pad":"'; head -c 6291456 /dev/zero | tr '\0' x; printf '"}'; } > /tmp/smoke-big.json
-          BATCH_BIG=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/batch -H 'Content-Type: application/json' --data-binary @/tmp/smoke-big.json)
-          PUSH_INTERN=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/push/subscribe -H "Authorization: $UTOKEN" -H 'Content-Type: application/json' -d '{"endpoint":"https://127.0.0.1:1/intern","keys":{"p256dh":"p","auth":"a"},"origin":"https://training.example"}')
-          KEY_FOREIGN=$(curl -s -X POST http://127.0.0.1:8090/api/collections/exercises/records -H "Authorization: $UTOKEN" -H 'Content-Type: application/json' -d "{\"user\":\"$SMOKE_ID\",\"key\":\"zukunft_global\",\"name\":\"Smoke\",\"kind\":\"kraft\"}" | jq -r '.data.key.code // .status')
           # Freunde-Paket F7: Einladungen und Reset-Codes nur angemeldet; Einladen bleibt bis F8 zu (409, keine Registrierung);
           # ein falscher Reset-Code ergibt 400 (nicht 500) und legt das Code-Pepper in tl_private an (nur für den Server lesbar)
           INVITE_ANON=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/invite -H 'Content-Type: application/json' -d '{}')
@@ -338,9 +332,6 @@ jobs:
           echo "$PHOTO_NAME" | grep -Eq '^photo_[a-z0-9]{10}\.bin$'
           test "$PHOTO_NOTOKEN" = 404
           test "$PHOTO_OWN" = 200
-          test "$BATCH_BIG" = 413
-          test "$PUSH_INTERN" = 400
-          test "$KEY_FOREIGN" = key_owner
           test "$PHOTO_GONE" = weg
           test "$XFF_ONE" = 429
           test "$XFF_TWO" = 401
@@ -355,6 +346,33 @@ jobs:
           test "$CC_VER" = no-cache
           test "$CC_IMM" = "public, max-age=31536000, immutable"
           test "$CHUNK_GONE" = 404
+      # Eigener Schritt: GitHub lehnt einen Workflow ab, sobald ein `run` länger als 21 000 Zeichen ist (der Schritt
+      # darüber liegt knapp darunter; neue Prüfungen deshalb hier anhängen).
+      - name: Smoke-Test (Grenzen, Prüfung Server 23. 12. 2026)
+        run: |
+          trap "docker logs tlsmoke 2>&1 | tail -30" ERR
+          B=http://127.0.0.1:8090
+          J='Content-Type: application/json'
+          # /api/batch nimmt ohne Anmeldung keine 6 MB mehr an (Grenze 5 MB)
+          { printf '{"requests":[],"pad":"'; head -c 6291456 /dev/zero | tr '\0' x; printf '"}'; } > /tmp/smoke-big.json
+          BATCH_BIG=$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/batch -H "$J" --data-binary @/tmp/smoke-big.json)
+          # ein Konto mit Einwilligung A: Push-Abo auf eine Adresse im eigenen Netz und eine eigene Übung mit fremdem
+          # Schlüssel weist der Server ab, ein Abo bei einem bekannten Push-Dienst nimmt er an
+          TOKEN=$(curl -fs -X POST $B/api/collections/_superusers/auth-with-password -H "$J" -d '{"identity":"ci@example.com","password":"ci-Passwort-123"}' | jq -r .token)
+          ID=$(curl -fs -X POST $B/api/collections/users/records -H "Authorization: $TOKEN" -H "$J" -d '{"email":"smoke-grenzen@example.com","password":"smoke-Passwort-123","passwordConfirm":"smoke-Passwort-123"}' | jq -r .id)
+          UTOKEN=$(curl -fs -X POST $B/api/collections/users/auth-with-password -H "$J" -d '{"identity":"smoke-grenzen@example.com","password":"smoke-Passwort-123"}' | jq -r .token)
+          POLICY=$(curl -fs $B/api/about | jq -r .policy)
+          curl -fs -o /dev/null -X POST $B/api/account/consent -H "Authorization: $UTOKEN" -H "$J" -d "{\"kind\":\"a\",\"given\":true,\"text\":\"a1\",\"policy\":$POLICY,\"source\":\"onboarding\"}"
+          sub() { curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/push/subscribe -H "Authorization: $UTOKEN" -H "$J" -d "{\"endpoint\":\"$1\",\"keys\":{\"p256dh\":\"p\",\"auth\":\"a\"},\"origin\":\"https://training.example\"}"; }
+          PUSH_INTERN=$(sub https://127.0.0.1:1/intern)
+          PUSH_KNOWN=$(sub https://web.push.apple.com/smoke)
+          KEY_FOREIGN=$(curl -s -X POST $B/api/collections/exercises/records -H "Authorization: $UTOKEN" -H "$J" -d "{\"user\":\"$ID\",\"key\":\"zukunft_global\",\"name\":\"Smoke\",\"kind\":\"kraft\"}" | jq -r '.data.key.code // .status')
+          curl -fs -o /dev/null -X DELETE "$B/api/collections/users/records/$ID" -H "Authorization: $TOKEN"
+          echo "batch=$BATCH_BIG push_intern=$PUSH_INTERN push_known=$PUSH_KNOWN key=$KEY_FOREIGN"
+          test "$BATCH_BIG" = 413
+          test "$PUSH_INTERN" = 400
+          test "$PUSH_KNOWN" = 200
+          test "$KEY_FOREIGN" = key_owner
       - name: Trivy-Datenbank zwischenspeichern
         uses: actions/cache@v6
         with:
