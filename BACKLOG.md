@@ -39,7 +39,7 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 64 Funde, Belege in den Projektdateien `abgleich-2026-12-23/`, nachgezogen im [Protokoll](docs/protokoll/2026-12-23-doku-abgleich.md) (Lukas: „in einem Zug nachziehen“). Die Doku und die zwei Stellen im Datenschutztext sind erledigt; offen ist, was Verhalten ändert oder eine Entscheidung braucht.
 
 - [x] **Referenz, CLAUDE.md, README, Regelwerke auf den Stand des Codes**, Prüfkatalog um J (Doku und Code) und K (Code) ergänzt.
-- [x] **Datenschutz Fassung 20:** Protokolle des Servers liegen in Sicherungen; Kennungen der letzten bis zu 20 beendeten Einheiten samt Startzeitpunkt.
+- [x] **Datenschutz Fassung 20:** Protokolle des Servers liegen in Sicherungen; Kennungen von bis zu 40 früheren Einheiten, meist mit Startzeitpunkt.
 - [ ] **Einwilligung A am Server lückenhaft:** Push-Abos, Passkeys und Kontofelder, die nicht als JSON kommen, nimmt der Server auch ohne Einwilligung A an (`guard.go`, `consentGuarded`); der Client hält sie zurück. Sperre ergänzen.
 - [ ] **„Was gespeichert wird“ vervollständigen (neue Fassung):** `DATA_CATEGORIES` nennt nicht: Import-Schlüssel für den Puls (`hr_keys`), Einladungen, Zeitzone und Vorlauf der Erinnerung, Scheiben und Gewichtsschritte, Ziel-Verlauf, Onboarding-Stand, Herkunft des Push-Abos; der Mailversand (Reset, Adresswechsel) fehlt im Text.
 - [ ] **Fassung an den Wortlaut binden:** Der Server speichert die Nummer der Fassung, prüft aber nicht, welchen Text das Konto gesehen hat.

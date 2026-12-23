@@ -345,7 +345,7 @@ test('Datenschutz Fassung 20: Änderungsliste nennt Protokolle in Sicherungen un
 	await page.getByText('Neu in Fassung 20').click();
 	const list = page.getByTestId('policy-changes');
 	await expect(list).toContainText('Sie stecken aber auch in seinen Sicherungen');
-	await expect(list).toContainText('Kennungen der letzten bis zu 20 beendeten Einheiten');
+	await expect(list).toContainText('Kennungen von bis zu 40 früheren Einheiten');
 	await expect(page.getByText(/Andere Konten sehen sie nicht\./).first()).toBeVisible();
 	await expect(page.getByText(/→/)).toHaveCount(0); // keine Pfeilketten mehr im Text (Wortliste)
 	await expect(page.getByText(/die laufende Einheit, solange sie läuft, mit der Art des Geräts/)).toBeVisible();

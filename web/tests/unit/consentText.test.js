@@ -494,7 +494,7 @@ test('Fassung 17 auch für C1 und C4 (Zusammenführen 16. 12. 2026): Ende der la
 	assert.match(ch, /im Datenexport und wird mit dem Konto gelöscht/);
 	assert.match(DATA_CATEGORIES.find((d) => d.title === 'Trainings').text, /bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete/);
 	assert.ok(RETENTION.some((r) => /^Wo deine letzte laufende Einheit endete/.test(r) && /bis zum nächsten Ende/.test(r)));
-	assert.match(ENCRYPTION.join(' '), /danach bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete, dazu die Kennungen der letzten bis zu 20 beendeten Einheiten/);
+	assert.match(ENCRYPTION.join(' '), /danach bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete; länger bleiben die Kennungen von bis zu 40 früheren Einheiten/);
 	const live = readFileSync(new URL('../../../backend/live/live.go', import.meta.url), 'utf8');
 	assert.match(live, /r\.Set\("last_end", LastEnd\{Sid: b\.Sid, Device: b\.Device, Saved: b\.Saved, At:/, 'genau diese Angaben');
 	const go = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
@@ -544,7 +544,6 @@ test('Fassung 19 (22. 12. 2026, Pausengrund): freiwilliger Grund, nur verschlüs
 	assert.equal(CURRENT_TEXT.a, 'a2');
 	assert.match(CONSENT_TEXTS.a2.text, /Pausen mit freiwilligem Grund wie „krank“/);
 	assert.match(entryFor('tl-break_notes').purpose, /Am Server nur verschlüsselt; bis die Verschlüsselung eingerichtet ist, nur auf diesem Gerät/);
-	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
 	const exp = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
 	assert.match(exp, /"break_notes"/);
 	assert.match(exp, /"enc_break_notes"/);
@@ -555,12 +554,12 @@ test('Fassung 20 (23. 12. 2026, Abgleich): Protokolle auch in Sicherungen, Kennu
 	assert.equal(POLICY_DATE, '2026-12-23');
 	const ch = POLICY_CHANGES[20].join(' ');
 	assert.match(ch, /Protokolle des Servers .* auch in seinen Sicherungen/);
-	assert.match(ch, /Kennungen der letzten bis zu 20 beendeten Einheiten/);
+	assert.match(ch, /Kennungen von bis zu 40 früheren Einheiten \(beendet oder durch eine neue ersetzt\)/);
 	// Frist am Server und Hinweis auf die Sicherungen in einem Satz (backend/account/deletedlist.go: _logs steckt in jeder Sicherung)
 	assert.match(RETENTION.find((r) => r.startsWith('Protokolle des Servers')), /5 Tage am Server; Sicherungen des Servers enthalten sie/);
-	assert.ok(RETENTION.some((r) => /^Kennungen der letzten bis zu 20 beendeten Einheiten \(mit Startzeitpunkt\)/.test(r)));
-	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Trainings').text, /Kennungen der letzten bis zu 20 beendeten Einheiten \(eine Kennung enthält den Startzeitpunkt\)/);
-	// die Grenze im Text ist die des Servers
+	assert.ok(RETENTION.some((r) => /^Kennungen von bis zu 40 früheren Einheiten \(meist mit Startzeitpunkt\)/.test(r)));
+	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Trainings').text, /Kennungen von bis zu 40 früheren Einheiten, beendet oder durch eine neue ersetzt \(eine Kennung enthält meist den Startzeitpunkt\)/);
+	// 40 = zwei Listen des Servers (`ended`, `stale`) mit je höchstens MaxEnded
 	const live = readFileSync(new URL('../../../backend/live/live.go', import.meta.url), 'utf8');
 	assert.match(live, /MaxEnded\s+= 20\b/);
 	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');

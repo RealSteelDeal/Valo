@@ -89,6 +89,20 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `umplanen.spec.js` (6 Tests): Woche umplanen (Variante B, 8. 12. 2026; seit L-S01 im Tag-Sheet): Montag fiel aus, Dienstag 10 Uhr in Wien. Hinweis
 - `willkommen.spec.js` (17 Tests): Onboarding (Einfach E7, Konzept docs/konzepte/einfach-onboarding.md 4.3–4.6): neues Konto → /willkommen, freiwillige
 
+**Nachtrag aus der Gegenprüfung (die erste Suche prüfte den Namen ohne Endung, der als Wort schon vorkam), 9 Tests und 2 Helfer:**
+
+- `web/tests/unit/coach.test.js` (23 Tests): validCoach: Müll, Enums, Bereiche, unbekannte Schlüssel bleiben
+- `web/tests/unit/passkey.test.js` (8 Tests): base64url hin und zurück, ohne Füllzeichen
+- `web/tests/unit/plancheck.test.js` (18 Tests): Standardplan ohne Profil: keine Rumpf-Übung (L-S11), Mittwoch als Bonus, Drücken : Ziehen
+- `web/tests/unit/planupdate.test.js` (58 Tests): „Plan aktualisieren“, beginnend mit den Grundlagen
+- `web/tests/unit/suggest.test.js` (31 Tests): Planvorschlag, je 6 Einheiten der letzten 12 Wochen mit dem Standardplan
+- `web/tests/unit/tips.test.js` (34 Tests): Tipps, beginnend mit dem Zustand
+- `web/tests/e2e/edit.spec.js` (18 Tests): Einheit bearbeiten; Korrektur A13: Während die Seite offen ist, lädt die Outbox die Einheit hoch, Speichern ändert dann die Server-Einheit
+- `web/tests/e2e/health.spec.js` (2 Tests): Health verbinden, Gewicht vorschlagen und übernehmen, Einheit wird eingetragen; Browser ohne App: kein Health-Bereich
+- `web/tests/e2e/push.spec.js` (12 Tests): simuliert ein installiertes iPhone mit Push-Unterstützung (im Test läuft kein Service Worker)
+- `web/tests/helpers/env.js`: Browser-Umgebung für Node-Tests, `localStorage` im Speicher
+- `web/tests/helpers/settings.js`: Helfer für die Einstellungen als eine Seite mit Akkordeons (ein Anker öffnet sein Akkordeon)
+
 **Werkzeuge außerhalb von `test:e2e`:**
 
 - `web/playwright.inventar.config.js` mit `web/tests/inventar/`: Inventar-Bilder und Nutzerwege für Prüfdurchgänge nach `docs/pruefkatalog.md` (iPhone 12 als installierte Web-App und 360 px).
