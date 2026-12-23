@@ -64,8 +64,9 @@ test('Woche geschafft: Zeile in der Zusammenfassung mit einmal Haptik, danach Wo
 	// Serie als Zeile mit Flamme unter den Ringen (18. 12. 2026), nicht mehr in der Ringmitte
 	await expect(page.getByTestId('week-status').locator('[data-icon="flame"]')).toHaveText(/^1\sWoche in Folge$/);
 	await expect.poll(async () => hop(await anims(page))).toBe(true);
-	// die Welle läuft nur über die erledigten Tage, nicht über offene oder geplante
-	const doneDays = await page.locator(".week .days li:is([data-kind='kraft'], [data-kind='ausdauer'])").count();
+	// die Welle läuft nur über die Tage mit Haken (erledigt bzw. schon an einem anderen Tag erledigt), nicht über offene
+	// oder geplante; je nach Wochentag des Laufs liegen die zwei Einheiten auf einem Termin oder daneben
+	const doneDays = await page.locator(".week .days li:is([data-state='done'], [data-state='early'])").count();
 	expect(doneDays).toBeGreaterThan(0);
 	expect(doneDays).toBeLessThan(7);
 	expect(hops(await anims(page))).toBe(doneDays);
