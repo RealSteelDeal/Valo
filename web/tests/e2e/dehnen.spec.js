@@ -54,6 +54,8 @@ test('Halte-Timer: zwei Tipps für beide Seiten, danach Haken von selbst; „Res
 	// nach dem ersten Haken: Rest weglassen statt ganzen Block
 	await skipBlock(page);
 	await expect(page.getByText('Rest heute weggelassen.')).toBeVisible();
+	// Prüfung 23. 12. 2026 (E-003): gezählt wird nur Abgehaktes, „Rest weglassen“ macht daraus kein „3 von 3“
+	await expect(step.locator('.crumb')).toContainText('1 von 3');
 	await expect(done).toHaveAttribute('aria-pressed', 'true');
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	await expect(page.getByRole('dialog', { name: 'Übersicht' })).toContainText('nicht gemacht');

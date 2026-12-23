@@ -1,5 +1,5 @@
 // Prüfung Oberfläche 23. 12. 2026: die schweren Funde der Einheit (E-001 bis E-003, E-008) als Prüfungen.
-// E-004 steht in studio.spec.js und format.test.js, E-005 in countdown.spec.js, E-006 in liveMerge.test.js und
+// E-004 steht in studio.spec.js und routine.test.js, E-005 in countdown.spec.js, E-006 in liveMerge.test.js und
 // geraete.spec.js, E-007 in dehnen.spec.js, E-009 in einheit-c1.spec.js.
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, goToStep, presetRoutines, startRoutine, cardMenu, skipBlock } from '../helpers/mock-api.js';
