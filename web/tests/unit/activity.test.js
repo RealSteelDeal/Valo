@@ -340,7 +340,7 @@ test('Hochladen beim Öffnen von Start, Körper und Einheiten, nach dem Anmelden
 	assert.match(readFileSync(new URL('../../src/lib/SessionList.svelte', import.meta.url), 'utf8'), /flushActivitiesIfWaiting\(\)/);
 	const layout = src('+layout.svelte');
 	assert.match(layout, /authed && !was\) \{ hrStart\(\); flushActivitiesIfWaiting\(\);[^}]*\}/);
-	assert.match(layout, /visibilityState === 'visible'\) \{ updater\.run\(\); flushActivitiesIfWaiting\(\);[^}]*\}/);
+	assert.match(layout, /visibilityState === 'visible'\) \{ checkUpdate\(\); flushActivitiesIfWaiting\(\);[^}]*\}/);
 });
 
 // Nachprüfung P4-2: eben hochgeladene Aktivitäten zählen wie `recentUploads` bei Einheiten weiter, bis der

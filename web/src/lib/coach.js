@@ -1,4 +1,4 @@
-import { userField } from './userField.js';
+import { userField, mergeKeys } from './userField.js';
 import { pb } from './pb.js';
 import { coachForUpload } from './consent.js';
 import { LEGACY_BEFORE, parsePbDate, isLegacyAccount } from './legacy.js';
@@ -169,7 +169,17 @@ export function validCoach(v) {
 }
 
 // Vor jedem Hochladen (Freunde F6, 3.6): ohne erteilte B gehen Einschränkungen und ärztliche Klärung nicht mehr hoch.
-export const coach = userField('coach', {}, validCoach, { secret: true, beforeUpload: (v) => coachForUpload(v) });
+/**
+ * Zusammenführen je Schlüssel (SYNC-05), `prefs` und `days` eine Ebene tiefer. Der Grabstein `cleared` („Trainingsprofil
+ * löschen“ auf einem anderen Gerät) fällt, wenn hier danach etwas gespeichert wurde und er hier nicht steht: Speichern
+ * und Einschränkungen nehmen ihn ausdrücklich weg, sonst wirkte eine neu eingetragene Einschränkung nicht.
+ */
+export function mergeCoach(base, local, server) {
+	const out = mergeKeys(base, local, server, ['prefs', 'days']);
+	if (out && typeof out === 'object' && local && typeof local === 'object' && local.cleared !== true) delete out.cleared;
+	return out;
+}
+export const coach = userField('coach', {}, validCoach, { merge: mergeCoach, secret: true, beforeUpload: (v) => coachForUpload(v) });
 /**
  * Nur „Was fällt schwer?“ gesetzt (z. B. „Nicht nötig“ ohne Trainingsprofil): gilt nicht als ausgefülltes Profil,
  * sonst stünde in den Einstellungen „Ausgefüllt“ und „Übernehmen“ schriebe `plan_applied` (G).
@@ -361,6 +371,18 @@ const FORM_KEYS = ['experience', 'activity', 'work', 'sit_hours', 'days', 'minut
  * Formular → Profil auf dem gespeicherten Stand `base` (unbekannte Schlüssel, plan_applied bleiben).
  * Einschränkungen nur, wenn im Formular berührt; sonst bleibt der gespeicherte Wert bzw. kein Schlüssel.
  */
+/**
+ * Formular gegen einen neuen Kontostand nachführen (SEITEN-07): Antworten, die seit `saved` nicht angefasst wurden,
+ * übernehmen den neuen Wert, geänderte bleiben. → { form, saved } oder null, wenn sich am Kontostand nichts geändert hat.
+ */
+export function adoptCoachForm(form, saved, next) {
+	const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+	if (eq(saved, next)) return null;
+	const out = { ...form };
+	for (const k of Object.keys(next)) if (eq(form[k], saved[k])) out[k] = next[k];
+	return { form: out, saved: JSON.stringify(next) };
+}
+
 export function fromCoachForm(form, base = {}) {
 	const o = { ...base };
 	delete o.cleared;

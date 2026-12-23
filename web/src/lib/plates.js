@@ -1,4 +1,4 @@
-import { userField } from './userField.js';
+import { userField, mergeKeys } from './userField.js';
 import { gearKeys } from './gear.js';
 
 // Scheibenrechner (users.plates, am Konto, offline nachgereicht): verfügbare Scheiben und je Übung
@@ -46,7 +46,7 @@ export function validPlates(v) {
 	return { avail: avail.length ? avail : [...DEFAULT_AVAIL], ex };
 }
 
-export const plates = userField('plates', { avail: DEFAULT_AVAIL, ex: {} }, validPlates);
+export const plates = userField('plates', { avail: DEFAULT_AVAIL, ex: {} }, validPlates, { merge: (b, l, s) => mergeKeys(b, l, s, ['ex']) });
 export const plateSetup = (key, v = plates.get()) => v.ex[key] || null;
 
 /** Übung einrichten (setup { base, sides }) oder mit null entfernen. */

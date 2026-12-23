@@ -310,3 +310,16 @@ test('Ans Wiegen erinnern: Schalter, Tage und Uhrzeit speichern weigh_remind, Mi
 	await expect(page.locator('#f-kg')).toBeFocused();
 	await expect(page).toHaveURL(/\/koerper$/);
 });
+
+// Code-Review 23. 12. 2026, SEITEN-06: Schalter umlegen und sofort weg → trotzdem gespeichert
+test('Schalter kurz vor dem Verlassen der Einstellungen umgelegt: wird gespeichert', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen');
+	await openSetting(page, 'mitteilungen', { goto: false });
+	await page.getByText('Arten vorab wählen').click();
+	await page.getByRole('switch', { name: /^Wochenrückblick/ }).uncheck();
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click(); // ohne die 500 ms abzuwarten
+	await expect(page).toHaveURL(/\/plan$/);
+	await expect.poll(() => db.user.notify?.weekly).toBe(false);
+});

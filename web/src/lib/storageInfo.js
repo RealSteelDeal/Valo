@@ -83,6 +83,7 @@ export const STORAGE = [
 	{ key: 'tl-sound-warn', store: 'local', scope: 'geraet', purpose: 'Schalter „Vorwarnung“.', until: DEVICE_STAYS },
 	{ key: 'tl-voice-last', store: 'local', scope: 'geraet', purpose: 'Letzter Trainersatz je Stelle (Countdown, Bereich und Einheit fertig), damit die nächste Einheit mit einem anderen beginnt.', until: DEVICE_STAYS },
 	{ key: 'tl-photo-turn', store: 'local', scope: 'geraet', purpose: 'Zähler der hier gespeicherten Einheiten: welches Foto auf Start, Schritt 1 und in der Zusammenfassung dran ist.', until: DEVICE_STAYS },
+	{ key: 'tl-zone', store: 'local', scope: 'geraet', purpose: 'Zeitzone, in der dieses Gerät zuletzt war: Nach einer Reise richten sich die Erinnerungen nach der neuen Ortszeit.', until: DEVICE_STAYS },
 	{ key: 'tl-vol-dumbbell', store: 'local', scope: 'geraet', purpose: 'Merkt, dass der Hinweis „Volumen zählt jetzt beide Hanteln.“ im Verlauf schon einmal kam.', until: DEVICE_STAYS },
 	{ key: 'tl-push-offer', store: 'local', scope: 'geraet', purpose: 'Merkt, dass das Angebot „Pausenende auch bei gesperrtem Handy melden?“ schon einmal kam.', until: DEVICE_STAYS },
 	{ key: 'tl-speech', store: 'local', scope: 'geraet', purpose: 'Schalter „Ansage am Pausenende“.', until: DEVICE_STAYS },

@@ -96,7 +96,7 @@ test('Abmelden mit nicht hochgeladener Einheit fragt nach und löscht dann die D
 	await page.getByRole('dialog', { name: 'Trotzdem abmelden?' }).getByRole('button', { name: 'Abmelden und löschen' }).click();
 	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tl-')).sort());
-	expect(keys).toEqual(['tl-device-setup', 'tl-hr-device', 'tl-owner']); // Besitzer bleibt: spät zurückgeschriebene Daten gehören weiter dem alten Konto
+	expect(keys).toEqual(['tl-device-setup', 'tl-hr-device', 'tl-owner', 'tl-zone']); // Besitzer bleibt: spät zurückgeschriebene Daten gehören weiter dem alten Konto
 });
 
 test('Anmelden mit einem anderen Konto: lokale Daten des vorigen Kontos verschwinden (nach Rückfrage, F4)', async ({ page }) => {
@@ -369,7 +369,7 @@ test('F4 Konto löschen: zweimal fragen, Passwort, Gerät leer (tl-vault, tl-pho
 	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	await expect(page.locator('.gone')).toContainText('Dein Konto ist gelöscht.');
 	expect(db.deleted).toBe(true);
-	expect(await tlKeys(page)).toEqual(['tl-device-setup', 'tl-hr-device', 'tl-owner']); // Besitzer bleibt wie beim Abmelden (spät Zurückgeschriebenes)
+	expect(await tlKeys(page)).toEqual(['tl-device-setup', 'tl-hr-device', 'tl-owner', 'tl-zone']); // Besitzer bleibt wie beim Abmelden (spät Zurückgeschriebenes)
 	await expect.poll(() => idbNames(page)).toEqual([]);
 	expect(await page.evaluate(() => localStorage.getItem('pocketbase_auth'))).toBeNull();
 	await expect(page).toHaveURL(/\/$/); // Hinweis nur einmal: der Parameter ist weg

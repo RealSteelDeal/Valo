@@ -95,6 +95,20 @@ export function mergeLive(base, local, remote, { prefer = null, remoteNewer = tr
 			if (v !== undefined) out.plan = v;
 			continue;
 		}
+		// Zusätzliche Ausdauer-Teile (`extra`, Liste von IDs) als Menge: Neues beider Geräte bleibt, Entferntes gilt nur,
+		// wenn das andere Gerät an dem Teil nichts eingetragen hat (SYNC-10).
+		if (k === 'extra' && (Array.isArray(l) || l == null) && (Array.isArray(r) || r == null)) {
+			const la = l || [], ra = r || [], oa = Array.isArray(o) ? o : [];
+			// „eingetragen“ = Abschluss, Timer, Haken, Dauer oder Eingaben des Teils anders als im gemeinsamen Stand
+			const partOf = (st, id) => [st?.fin?.parts?.[id], ...['timers', 'checks', 'dur', 'inputs', 'switched'].map((m) => st?.[m]?.[id])];
+			out.extra = [...new Set([...la, ...ra])].filter((id) => {
+				if (la.includes(id) && ra.includes(id)) return true;
+				if (!oa.includes(id)) return true;
+				const kept = la.includes(id) ? local : remote;
+				return !same(partOf(kept, id), partOf(b, id));
+			});
+			continue;
+		}
 		const top = pick3(o, l, r);
 		if (!top.clash) { if (top.v !== undefined) out[k] = top.v; continue; }
 		if (MAP_KEYS.has(k) && (isObj(l) || l == null) && (isObj(r) || r == null)) {
@@ -102,6 +116,19 @@ export function mergeLive(base, local, remote, { prefer = null, remoteNewer = tr
 			const lo = l || {}, ro = r || {}, oo = isObj(o) ? o : {};
 			for (const j of new Set([...Object.keys(lo), ...Object.keys(ro)])) {
 				const one = pick3(oo[j], lo[j], ro[j]);
+				// Abschluss je Ausdauer-Teil (`fin.parts[id]`): eine Ebene tiefer, sonst fragt die App, wenn zwei Geräte
+				// verschiedene Teile ausfüllen (Code-Review 23. 12. 2026, SYNC-10).
+				if (one.clash && k === 'fin' && j === 'parts' && isObj(lo[j]) && isObj(ro[j])) {
+					const parts = {};
+					const op = isObj(oo[j]) ? oo[j] : {};
+					for (const id of new Set([...Object.keys(lo[j]), ...Object.keys(ro[j])])) {
+						const p = pick3(op[id], lo[j][id], ro[j][id]);
+						const v = p.clash ? take(`fin.parts.${id}`, false, lo[j][id], ro[j][id]) : p.v;
+						if (v !== undefined) parts[id] = v;
+					}
+					sub[j] = parts;
+					continue;
+				}
 				const v = one.clash ? take(`${k}.${j}`, VOLATILE.has(k), lo[j], ro[j]) : one.v;
 				if (v !== undefined) sub[j] = v;
 			}

@@ -285,12 +285,14 @@ export function refreshLocalPlan(now = new Date()) {
 }
 
 let plannedDay = '';
+let plannedOffset = null;
 /**
  * Zurück im Vordergrund (Korrektur A31): Bleibt die App tagelang im Speicher, läuft der Plan aus (14 Tage,
  * Rückblick nur für die laufende Woche). An einem neuen Kalendertag deshalb neu planen, sonst nicht (gedrosselt).
  */
 export function refreshIfNewDay(now = new Date()) {
-	return plannedDay === dayKey(now) ? Promise.resolve() : refreshLocalPlan(now);
+	// Auch nach einem Wechsel der Zeitzone (Reise, Sommerzeit): Die Uhrzeiten des Plans gelten in der Ortszeit (GEGEN-06).
+	return plannedDay === dayKey(now) && plannedOffset === now.getTimezoneOffset() ? Promise.resolve() : refreshLocalPlan(now);
 }
 
 const sinceOf = (record) => { const t = parsePbDate(record?.created); return Number.isFinite(t) ? new Date(t) : null; };
@@ -298,6 +300,7 @@ const sinceOf = (record) => { const t = parsePbDate(record?.created); return Num
 async function doRefresh(now) {
 	if (!(await api()) || !localEnabled() || !pb.authStore.isValid) return;
 	plannedDay = dayKey(now);
+	plannedOffset = now.getTimezoneOffset();
 	const catalog = cachedCatalog();
 	const monday = weekStart(now);
 	const data = await weekData(monday);

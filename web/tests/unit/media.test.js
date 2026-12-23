@@ -397,3 +397,13 @@ test('Platzhalter ohne Bild: Symbol je Bewegung ohne Pfeile (Landkarte 20. 12. 2
 		assert.match(readFileSync(join(root, f), 'utf8'), /patternIcon\(ex\)/, f);
 	}
 });
+
+// Code-Review 23. 12. 2026, SW-07: voller oder gesperrter Cache kostet nie das Bild
+test('Service Worker: Bild kommt auch, wenn der Cache nicht geht', async () => {
+	const res = { ok: true, headers: { get: () => 'image/svg+xml' }, clone() { return this; } };
+	const fetcher = async () => res;
+	const req = { url: 'https://x/media/bp/1.svg?v=a' };
+	const full = { match: async () => undefined, keys: async () => [], delete: async () => true, put: async () => { throw new Error('QuotaExceededError'); } };
+	assert.equal(await mediaResponse({ open: async () => full }, req, fetcher), res);
+	assert.equal(await mediaResponse({ open: async () => { throw new Error('SecurityError'); } }, req, fetcher), res);
+});

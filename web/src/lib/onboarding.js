@@ -1,4 +1,4 @@
-import { userField } from './userField.js';
+import { userField, mergeKeys } from './userField.js';
 import { isLegacyAccount } from './legacy.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -33,7 +33,7 @@ export function validOnboarding(v) {
 	return { ...o, v: 1 };
 }
 
-export const onboarding = userField('onboarding', {}, validOnboarding);
+export const onboarding = userField('onboarding', {}, validOnboarding, { merge: mergeKeys });
 
 /**
  * Einwilligungs-Bildschirm gezeigt (Freunde F6, `consentGate`): `privacy` = Fassung der Datenschutzerklärung, zu der die
