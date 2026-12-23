@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 23. 12. 2026
 
+- **Jahreswechsel (Code-Review Frontend, Paket B):** Ab 1. 1. 2027 wäre `loadRefReview.test.js` gescheitert und die CI hätte nichts mehr ausgerollt: „Alte Einträge prüfen“ bekommt die Uhr jetzt von außen (`reviewRows(…, now)`), `altdaten.spec.js` hält die Uhr fest. Die Monatsaufgabe läuft in ganzen Wochen (`taskMonth`): Ziel und Zählung nutzen dasselbe Raster, vorher waren „Anstrengung“ und „Reserve“ im Dezember 2026 mit Plan Mo + Fr nicht zu schaffen (8 von 10), und Termine vom 1.–3. 1. zählten für keinen Monat. Der Zeittest des Scheibenrechners hat Luft (250 ms statt 20 ms). Protokoll `docs/protokoll/2026-12-23-code-review-frontend.md`.
 - **Wochenziel-Feier auf Start:** Die Welle läuft jetzt auch über Termine, die schon an einem anderen Tag erledigt wurden (Rand mit Haken). Lagen alle Einheiten der Woche neben ihren Terminen, blieb sie bisher aus; daran scheiterte am Mittwoch `erfolge.spec.js` auf `main` und das Ausrollen des Pausengrunds. Der Test zählt jetzt nach dem Zustand der Wochenleiste und läuft an jedem Wochentag.
 
 ## 22. 12. 2026

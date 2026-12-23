@@ -19,6 +19,17 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Mitteilungen am Gerät (Prüfung 19. 12. 2026):** ob Umplanen bzw. Wiegen mit eigener Kennung neben der Trainingserinnerung stehen bleiben, Countdown „⏳ 🔟 Minuten übrig“ und „⏳ 3️⃣ Minuten übrig“ beim Radeln mit gesperrtem Handy, ob „Timer fertig“ nach „noch 3“ hörbar kommt (gleiche Kennung `timer`, `renotify`). Unabhängig davon: `cancelTimerPush` bestellt Hinweise nur ab, solange der Trainer spricht; wird er mitten im Timer stumm, bleiben geplante Hinweise stehen. Nicht änderbar: „from Valo“ setzt iOS bei Web-Apps selbst.
 - [ ] **Mitteilungen am iPhone prüfen (L-Z08):** Lage des Teilen-Symbols und die Schritte „Zum Home-Bildschirm“ in Safari (iOS 18) gegen die Anleitung in Einstellungen → Mitteilungen.
 
+
+## Code-Review Frontend (23. 12. 2026)
+
+172 Funde, Belege in den Projektdateien `code-review-2026-12-23/frontend/`, Umsetzung im [Protokoll](docs/protokoll/2026-12-23-code-review-frontend.md). Lukas wählte „B sofort, dann A und E“.
+
+- [x] **Paket B Jahreswechsel** (TEST-01, LOG2-01, TEST-09).
+- [ ] **Paket A Nichts geht verloren:** Satz doppelt bei Abbruch im Hochladen (SYNC-01), Sätze unbekannter Übungen still gestrichen (SYNC-02), zwei Tabs (SYNC-03), „Letztes Mal“ vor leerer Outbox überschrieben (GEGEN-01, GEGEN-04), vorgemerkte Löschungen beim Abmelden (SYNC-04), zweites Speichern im Bearbeiten (EINHEIT-01), doppelte Einheit nach Fehler im Abschluss (SYNC-07), voller Speicher (SYNC-06, EINHEIT-03), Puls-Modul ohne Zeitlimit (EINHEIT-04).
+- [ ] **Paket E Rechenfehler:** Steigerung mit dem Standardschritt der Übung (LOG1-01), Bestwert bei Gegengewicht 0 kg (LOG1-02), kcal der Zusammenfassung (GEGEN-05), Feiertags-Vorschlag (LOG2-04), leere Einheiten in „Plan aktualisieren“ (LOG2-07), Tipp „Sitzen unterbrechen“ (LOG2-08), Pulsgrenzen (LOG1-08/09), `countUp` (BAUST-01), Stepper begrenzen (BAUST-07).
+- [ ] Noch nicht gewählt: C Zwei Geräte, D Update und Service Worker, F Verschlüsselung und Fotos, G Tests wie am Server, H Tempo, I iOS-Phase, Aufräumen (85 P3).
+- [ ] „Dein Jahr“: Einheiten vom 1.–3. Jänner zählen zum neuen Jahr, ihre Woche zum alten (LOG2-15); Entscheidung offen.
+
 ## Geplant
 
 - [x] **Wochenplanung und Pause neu** (20. 12. 2026, Konzept `docs/konzepte/wochenplan-pause.md`, Protokoll `docs/protokoll/2026-12-20-wochenplan-pause.md`): Pause tagesgenau mit zwei Vorschlägen und eigenem Zeitraum, Wirkung aufs Soll, Wochen-Ritual, Ziehen, Feiertage, Erinnerung „Woche planen“, „Morgen geht’s weiter“.

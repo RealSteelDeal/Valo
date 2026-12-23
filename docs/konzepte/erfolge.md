@@ -348,6 +348,7 @@ Stand vor der Entscheidung; entschieden ist, was oben unter „Entscheidung 5. 1
 **Entscheidungen des Nutzers (8. 12. 2026):**
 - **Aufgaben „Plan-nah“**, höchstens fünf, alle aus dem eigenen Wochenplan: jede Woche das Kraft-Soll · jede Woche das Ausdauer-Soll · bei jeder Einheit die Anstrengung eintragen · bei jedem Arbeitssatz die Reserve notieren · eine neue Übung ausprobieren. Ursprünglich gewählt war „bei jeder Einheit den Schulterwert eintragen“; der Regler hat aber keinen leeren Zustand (immer mindestens 0), die Aufgabe wäre ab der ersten Einheit erfüllt. Ersetzt durch die Anstrengung (Rückfrage, Zustimmung 9. 12. 2026).
 - **Ort:** Verlauf → Überblick, Zeile in der Karte bei den Meilensteinen, Sheet zum Wählen. Start bleibt unverändert.
+- **Monat in ganzen Wochen (Revision 23. 12. 2026, Prüfung LOG2-01):** Die Aufgabe gehört zu den Wochen, deren Donnerstag im Monat liegt (`taskMonth`), nicht zum Kalendermonat; Ziel und Zählung nutzen dasselbe Raster. Vorher kam das Ziel aus den Wochen, gezählt wurde nach Kalendermonat: Mit Plan Mo + Fr stand im Dezember 2026 „8 von 10“, obwohl jeder Termin gemacht war. Die Zeile heißt vom 1. bis 3. 1. 2027 deshalb noch „Monatsaufgabe Dezember“ (G).
 - **Nicht geschafft:** endet still mit dem Monat; kein „verfehlt“, keine Fehlerfarbe; im neuen Monat nur „Neue Monatsaufgabe wählen?“.
 - **Geschafft:** einmal in der Zusammenfassung gefeiert wie ein Meilenstein (Medaille, dieselbe Dämpfung J3 und Schalter K1), keine eigene Sammlung.
 
