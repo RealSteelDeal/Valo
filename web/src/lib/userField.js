@@ -149,7 +149,9 @@ export function mergeKeys(base, local, server, deep = []) {
 	for (const k of new Set([...Object.keys(server), ...Object.keys(local)])) {
 		let v;
 		if (deep.includes(k) && plain(local[k]) && plain(server[k])) v = mergeKeys(b[k], local[k], server[k]);
-		else v = sameJson(local[k], b[k]) ? server[k] : local[k];
+		// unverändert: der Server gilt; eine leere eigene Antwort bleibt stehen, wenn der Server den Schlüssel nicht hat (gleiche Form wie bisher)
+		else if (sameJson(local[k], b[k])) v = server[k] === undefined && blank(local[k]) === undefined ? local[k] : server[k];
+		else v = local[k];
 		if (v !== undefined) out[k] = v;
 	}
 	return out;
