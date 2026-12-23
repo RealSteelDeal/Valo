@@ -48,21 +48,28 @@ type redeemInput struct {
 	Consent  regConsent `json:"consent"`
 }
 
-// codeGate belegt vor der Prüfung einen Platz je IP und im globalen Deckel; `done(true)` gibt ihn zurück.
-func (s *Service) codeGate(e *core.RequestEvent) (func(bool), error) {
+// Schlüssel im globalen Deckel `codeGlobal`: je Weg ein eigener Zähler.
+const (
+	capInvite = "invite"
+	capReset  = "reset"
+)
+
+// codeGate belegt vor der Prüfung einen Platz je IP und im globalen Deckel des Wegs `way`; `done(true)` gibt ihn zurück.
+func (s *Service) codeGate(e *core.RequestEvent, way string) (func(bool), error) {
 	now := s.Now()
 	ip := limit.IPKey(e.RealIP())
 	if !s.codeFails.Allow(ip, now) {
 		return nil, e.TooManyRequestsError("Zu viele Versuche – in 10 Minuten noch einmal versuchen.", nil)
 	}
-	if !s.codeGlobal.Allow("*", now) {
+	if !s.codeGlobal.Allow(way, now) {
 		s.codeFails.Undo(ip, now)
+		s.app.Logger().Warn("account: Deckel für abgewiesene Codes erreicht, der Weg ist bis zu einer Stunde gesperrt", "weg", way)
 		return nil, e.TooManyRequestsError("Gerade zu viele Versuche – in einer Stunde noch einmal versuchen.", nil)
 	}
 	return func(ok bool) {
 		if ok {
 			s.codeFails.Undo(ip, now)
-			s.codeGlobal.Undo("*", now)
+			s.codeGlobal.Undo(way, now)
 		}
 	}, nil
 }
@@ -113,7 +120,7 @@ func (s *Service) handleInviteCheck(e *core.RequestEvent) error {
 	if err := e.BindBody(&in); err != nil {
 		return e.BadRequestError("Anfrage unlesbar", nil)
 	}
-	done, err := s.codeGate(e)
+	done, err := s.codeGate(e, capInvite)
 	if err != nil {
 		return err
 	}
@@ -162,7 +169,7 @@ func (s *Service) handleInviteRedeem(e *core.RequestEvent) error {
 	case utf8.RuneCountInString(name) > nameMax:
 		return badField(e, "name", "name_long", "Höchstens 60 Zeichen.")
 	}
-	done, err := s.codeGate(e)
+	done, err := s.codeGate(e, capInvite)
 	if err != nil {
 		return err
 	}
@@ -176,6 +183,10 @@ func (s *Service) handleInviteRedeem(e *core.RequestEvent) error {
 	done(true) // der Code stimmt; was jetzt scheitert, ist kein Raten
 
 	now := s.Now()
+	// Mit einem gültigen Code ließe sich sonst beliebig oft fragen, ob eine E-Mail schon ein Konto hat (N4).
+	if s.takenHits.Blocked(inv.Id, now) {
+		return e.TooManyRequestsError("Zu viele Versuche mit diesem Code – in einer Stunde noch einmal versuchen.", nil)
+	}
 	var user *core.Record
 	err = s.app.RunInTransaction(func(tx core.App) error {
 		r, err := tx.FindRecordById("invites", inv.Id)
@@ -227,6 +238,7 @@ func (s *Service) handleInviteRedeem(e *core.RequestEvent) error {
 	case errors.Is(err, errCodeUsed):
 		return badField(e, "code", "invite_code", msgInviteCode)
 	case errors.Is(err, errEmailTaken):
+		s.takenHits.Allow(inv.Id, now)
 		return badField(e, "email", "email_taken", msgEmailTaken)
 	case errors.As(err, &verr):
 		return verr.respond(e)

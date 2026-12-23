@@ -51,6 +51,7 @@ type Service struct {
 	codeFails   *limit.Limiter // abgewiesene Code-Prüfungen je IP
 	codeGlobal  *limit.Limiter // abgewiesene Code-Prüfungen insgesamt (Deckel gegen verteiltes Raten)
 	resetFails  *limit.Limiter // falsche Reset-Codes je gefundenem Konto
+	takenHits   *limit.Limiter // „E-Mail schon vergeben“ je Einladungscode
 
 	// Open: Einladungen dürfen erzeugt werden (Registrierung offen). Vorgabe RegistrationOpen; Tests setzen es selbst.
 	Open bool
@@ -83,6 +84,7 @@ func New(app core.App, cfg Config) *Service {
 		codeFails:   limit.New(codeFailLimit, codeFailWindow),
 		codeGlobal:  limit.New(codeGlobalLimit, time.Hour),
 		resetFails:  limit.New(resetFailLimit, resetTTL),
+		takenHits:   limit.New(takenLimit, time.Hour),
 		Open:        RegistrationOpen,
 	}
 }
@@ -134,6 +136,7 @@ func RegisterHooks(app core.App) {
 		return errConsentLocked
 	})
 	registerConsentGuard(app)
+	registerKeyGuard(app)
 }
 
 // PrivateDir legt pb_data/tl_private bei Bedarf an (nur für den Server lesbar).
