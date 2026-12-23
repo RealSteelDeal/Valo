@@ -1,6 +1,7 @@
 import { isWork } from './sets.js';
 import { trackingOf } from './exercises.js';
-import { loadUnit } from './loadRef.js';
+import { loadUnit, loadRefOf } from './loadRef.js';
+import { REVIEW_BEFORE, REVIEW_REFS } from './loadRefReview.js';
 
 /** Spanne, in der Anstrengung „etwa wie sonst“ gilt: ±15 % um den Schnitt (G). */
 export const LOAD_BAND = 0.15;
@@ -71,6 +72,54 @@ export function strengthTrend(entries, exercises, { now = Date.now(), damped = f
 	const up = rows.filter((r) => r.dir > 0).length;
 	const headline = !rows.length ? '' : damped ? 'Verlauf deiner Hauptübungen' : up ? `${up} von ${rows.length} Übungen stärker` : 'Gehalten – das zählt auch';
 	return { rows, up, headline, damped };
+}
+
+/** Karte „Kraft · von Anfang bis heute“ (Lukas 23. 12. 2026, G): erst, wenn die erste Einheit der Übung vor dem Fenster der letzten 4 Wochen liegt. */
+export const JOURNEY_MAX = 4;
+
+/**
+ * Der lange Bogen je Hauptübung (Gegenstück zu „Von Anfang bis heute“ bei Ausdauer, nur gemessene Werte): bester
+ * Arbeitssatz der ersten Einheit gegen den besten der letzten 28 Tage. Nur Übungen, deren erste Einheit älter als
+ * dieses Fenster ist und die darin vorkommen; die häufigsten zuerst. `gain` nur bei einer Verbesserung (Rückschritte
+ * hebt die Karte nicht hervor, Erfolge-Prinzip „nie bestrafen“); `damped` wie bei `strengthTrend`.
+ * → { rows: [{ key, name, unit, first, now, dir, gain }], since (Date der frühesten ersten Einheit) | null, up, damped }
+ */
+export function strengthJourney(entries, exercises, { now = Date.now(), damped = false, max = JOURNEY_MAX, checked = {} } = {}) {
+	const from = now - TREND_DAYS * DAY;
+	const byKey = new Map();
+	for (const e of entries || []) {
+		const t = +new Date(e.started);
+		if (!Number.isFinite(t) || t > now) continue;
+		for (const key of new Set((e.sets || []).filter(isWork).map((s) => s.key))) {
+			const ex = exercises.find((x) => x.key === key);
+			if (!ex || ex.kind !== 'kraft') continue;
+			const assisted = trackingOf(ex) === 'assisted';
+			const b = bestSet(e, key, assisted);
+			if (!b) continue;
+			const row = byKey.get(key) || { key, name: ex.name, unit: loadUnit(ex, trackingOf(ex)), assisted, review: !checked?.[key] && REVIEW_REFS.includes(loadRefOf(ex, trackingOf(ex))), n: 0, firstAt: Infinity, first: null, now: null };
+			row.n++;
+			if (t < row.firstAt) { row.firstAt = t; row.first = b; }
+			if (t >= from && (!row.now || compare(b, row.now, assisted) > 0)) row.now = b;
+			byKey.set(key, row);
+		}
+	}
+	const rows = [...byKey.values()]
+		.filter((r) => r.now && r.firstAt < from && !(r.review && r.firstAt < REVIEW_BEFORE))
+		.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'de'))
+		.slice(0, max)
+		.map((r) => {
+			const dir = compare(r.now, r.first, r.assisted);
+			return { key: r.key, name: r.name, unit: r.unit, first: r.first, firstAt: r.firstAt, now: r.now, dir, gain: dir > 0 ? gainText(r.first, r.now) : '' };
+		});
+	return { rows, since: rows.length ? new Date(Math.min(...rows.map((r) => r.firstAt))) : null, up: rows.filter((r) => r.dir > 0).length, damped };
+}
+
+const NB = '\u00a0';
+const num = (v) => Math.abs(v).toLocaleString('de-AT', { maximumFractionDigits: 2 });
+/** „+22,5 kg“ bzw. bei gleichem Gewicht „+3 Wdh“; Gegengewicht sinkt („−10 kg“). */
+function gainText(a, b) {
+	if (a.kg !== b.kg) return `${b.kg > a.kg ? '+' : '−'}${num(b.kg - a.kg)}${NB}kg`;
+	return `+${b.reps - a.reps}${NB}Wdh`;
 }
 
 /** „40 kg × 8“ bzw. „× 12“ ohne Gewicht; `unit` nach dem Gewichtsbezug (M-08, z. B. „kg je Hantel“); geschützte Leerzeichen. */

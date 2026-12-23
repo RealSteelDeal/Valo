@@ -34,6 +34,8 @@ import { cutPlan, planSeconds } from './budget.js';
 import { planCheck, groupGapTitle } from './plancheck.js';
 import { toForm, fromForm, validateRoutine, assignBlockIds, legacyId, linkNext, normalizeGroups, runs, blockSeconds, runSeconds, zone2Minutes } from './routine.js';
 import { routineFingerprint } from './plantrace.js';
+import { sampleDurations } from './duration.js';
+export { FORGOT_FACTOR } from './duration.js'; // über 2 × Schätzung: vergessen zu beenden (eine Grenze für Vorschlag und Anzeige)
 import { isOwnRoutine } from './planentry.js';
 import { median, sinceBest, exerciseSessions, shoulderRise, SHOULDER_TAGS, changeResting } from './tips.js';
 import { briskExtra } from './brisk.js';
@@ -46,7 +48,6 @@ export const MIN_SESSIONS = 3; // Mindestdaten je Routine
 export const BACK_WEEKS = 8; // Wochenfenster höchstens 8 Wochen zurück
 export const LONG_MIN = 10; // „Ziel + 10 min“
 export const SHORT_MIN = 15; // deutlich kürzer als geplant
-export const FORGOT_FACTOR = 2; // über 2 × Schätzung: vergessen zu beenden
 export const ZONE2_RATIO = 0.7; // Zone 2 unter 70 % des Solls
 export const ZONE2_FLOOR = 15; // Zone 2 nie unter 15 min ([35]: 13–26 min erhalten; Grenze G)
 export const ZONE2_MAX = 30; // wie im Planvorschlag
@@ -468,8 +469,8 @@ function s6(c) {
 
 function durationData(c, r) {
 	const est = planSeconds(r.blocks, {}, c.mctx.est) / 60;
-	const list = c.data[r.id].traced.filter((e) => !e.planTrace.budget && e.duration > 0 && e.duration <= FORGOT_FACTOR * est).slice(-WINDOW);
-	return { est, list, med: list.length >= MIN_SESSIONS ? median(list.map((e) => e.duration)) : null };
+	// dieselbe Stichprobe wie die angezeigte Dauer (duration.js, 23. 12. 2026)
+	return { est, ...sampleDurations(c.data[r.id].traced, est) };
 }
 
 /** Einzelübungen nebeneinander, verschiedener Hauptmuskel, keine schweren Grundübungen (Knie/Hüfte, G). */

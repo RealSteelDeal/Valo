@@ -5,7 +5,8 @@ export const PREFIX = 'shell-';
 /**
  * Übungsbilder (/media/, etwa 5,7 MB) und Stockfotos (/fotos/, etwa 1 MB, 18. 12. 2026) liegen nicht im Vorab-Cache
  * eines Stands, sondern kommen beim ersten Ansehen in einen eigenen Cache, der Stände überdauert; die Prüfsumme im
- * Query (`?v=`) trennt geänderte Dateien.
+ * Query (`?v=`) trennt geänderte Dateien. Seit 23. 12. 2026 holt Start die Übungsbilder der Routine von heute vorab
+ * über normale Anfragen (mediaWarm.js), sie landen auf demselben Weg hier.
  */
 export const MEDIA_CACHE = 'media';
 export const isMediaPath = (path) => path.startsWith('/media/') || path.startsWith('/fotos/');

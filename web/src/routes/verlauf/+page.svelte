@@ -35,7 +35,9 @@
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import StartEmpty from '$lib/StartEmpty.svelte';
 	import { placePhoto } from '$lib/stockPhotos';
-	import { loadCompare, strengthTrend, setShort } from '$lib/strengthTrend.js';
+	import { loadCompare, strengthTrend, strengthJourney, setShort } from '$lib/strengthTrend.js';
+	import { readChecked } from '$lib/loadRefReview.js';
+	import { journeyLine } from '$lib/momentLines.js';
 	import { loadUnit } from '$lib/loadRef.js';
 	import LoadRefReview from '$lib/LoadRefReview.svelte';
 	import ExerciseSheet from '$lib/ExerciseSheet.svelte';
@@ -255,6 +257,10 @@
 	const trend = $derived(strengthTrend(entries, catalog.exercises, { damped: (shoulder.at(-1)?.value ?? 0) >= 4 || coachV?.medical_clearance === 'ja' }));
 	function openTrend(key, which = 'verlauf') { setTab('uebung'); if (key) openEx(key, which); }
 	// Letzte Bestwerte im Sheet „Meilensteine“ (L-W02): fehlen gedämpft wie die übrige Feier
+	// Kraft · von Anfang bis heute (Lukas 23. 12. 2026): gleiche Dämpfung; Trainersatz nur mit „Erfolge zeigen“ und ungedämpft
+	const journey = $derived(strengthJourney(entries, catalog.exercises, { damped: trend.damped, checked: readChecked() }));
+	const journeySince = $derived(journey.since ? journey.since.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
+	const journeyTrainer = $derived(journeyLine({ key: `${new Date().getFullYear()}-${new Date().getMonth() + 1}`, up: journey.up, show: showAchievements(prog) && !journey.damped && !startCalm({ entries, week: now, locked: feierLocked() }) }));
 	const recDamped = $derived((shoulder.at(-1)?.value ?? 0) >= 4 || feierLocked());
 	const recs = $derived(milesOpen && !recDamped ? recentRecords(entries, (k) => trackingOf(byKey[k])) : []);
 	const recAvoided = $derived(new Set(avoidedKeys([...new Set(recs.map((r) => r.key))], catalog.exercises, coachV)));
@@ -589,6 +595,26 @@
 					</section>
 				{/if}
 
+				{#if journey.rows.length}
+					<!-- Der lange Bogen (Lukas 23. 12. 2026): erster Arbeitssatz gegen den besten der letzten 4 Wochen; Tipp öffnet die Übung -->
+					<section class="card strend" data-testid="strength-journey" data-damped={journey.damped || undefined}>
+						<h2 class="sthead">Kraft · von Anfang bis heute <span class="sub">seit {journeySince}</span></h2>
+						<ul class="strows jrows">
+							{#each journey.rows as r (r.key)}
+								<li><button type="button" class="strow" aria-label="{r.name}: am Anfang {setShort(r.first, r.unit)}, jetzt {setShort(r.now, r.unit)}{!journey.damped && r.gain ? `, ${r.gain}` : ''}" onclick={() => openTrend(r.key)}>
+									<span class="jbody">
+										<span class="stname">{r.name}</span>
+										<span class="jsub">Am Anfang {setShort(r.first, r.unit)} · jetzt {setShort(r.now, r.unit)}</span>
+									</span>
+									{#if !journey.damped && r.gain}<span class="stval up">{r.gain}</span>{/if}
+									<ChevronRight class="schev" aria-hidden="true" />
+								</button></li>
+							{/each}
+						</ul>
+						{#if journeyTrainer}<p class="jline" data-testid="journey-line">{journeyTrainer}</p>{/if}
+					</section>
+				{/if}
+
 				{#if noSeries}{@render seriesCard()}{/if}
 				</div><div class="tl-col">
 
@@ -919,6 +945,13 @@
 	.stval .up { color: var(--record-ink); }
 	.strow :global(.schev) { flex: none; width: 18px; height: 18px; color: var(--info-ink); }
 	.stall { margin-top: 4px; }
+	/* Kraft · von Anfang bis heute: zweizeilige Zeilen, Zuwachs rechts */
+	.sthead .sub { font-weight: 400; white-space: nowrap; text-transform: none; }
+	.jrows { margin-top: 8px; }
+	.jbody { flex: 1; min-width: 0; display: grid; gap: 2px; }
+	.jsub { font-size: var(--fs-sm); line-height: 1.35; color: var(--muted-foreground); }
+	.stval.up { color: var(--record-ink); }
+	.jline { margin: 10px 0 0; font-size: var(--fs-base); line-height: 1.4; color: var(--foreground); }
 	/* Zeile „Serie“ im Look einer Akkordeon-Zeile (.tl-acc-link), unten in der Wochenkarte */
 	.streakrow {
 		display: flex; width: calc(100% + 2 * var(--card-pad)); margin: 12px calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); gap: 12px;

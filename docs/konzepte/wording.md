@@ -4,7 +4,7 @@ Stand 18. 12. 2026. Entschieden vom Nutzer am 18. 12. 2026 (E1–E6, alle wie vo
 
 ## Kurzfassung und Entscheidungen
 
-Valo spricht künftig in vier Tonlagen, und welche gilt, hängt an der Stelle, nicht an der Seite. Der Trainer meldet sich nur in Momenten, in denen etwas geschafft ist oder gleich geschafft wird; die Tonkarte nennt alle 19 Stellen (bis zur Prüfung 18. 12. 2026 18; dazu kamen die beiden Monatssätze, „Start: heutige Einheit“ entfiel). Überall sonst bleibt die App knapp (in der Einheit) oder sachlich (Plan, Einstellungen). Gesundheit, Fehler, Konto und alle Mails bleiben ruhig-sachlich.
+Valo spricht künftig in vier Tonlagen, und welche gilt, hängt an der Stelle, nicht an der Seite. Der Trainer meldet sich nur in Momenten, in denen etwas geschafft ist oder gleich geschafft wird; die Tonkarte nennt alle 22 Stellen (bis zur Prüfung 18. 12. 2026 18; dazu kamen die beiden Monatssätze, „Start: heutige Einheit“ entfiel; seither das Wochen-Ritual und die Mitteilung „Woche planen“, seit 23. 12. 2026 „Kraft von Anfang bis heute“; Zählung in der Tonkarte). Überall sonst bleibt die App knapp (in der Einheit) oder sachlich (Plan, Einstellungen). Gesundheit, Fehler, Konto und alle Mails bleiben ruhig-sachlich.
 
 Heute ist die App fast durchgehend sachlich. Von 3 171 Sätzen im Inventar klingen fast nur die 40 der Mitteilungen nach Trainer. Außerhalb davon gibt es einzelne Ansätze wie „Ziel 80 kg erreicht – stark!“ (Körper) und „Gehalten – das zählt auch“ (Verlauf). Umgesetzt wird in den Paketen WK1–WK4; Stand und Abweichungen stehen im letzten Abschnitt.
 
@@ -63,7 +63,7 @@ Mitteilungen sind T1 mit eigener Form: ein Emoji am Anfang des Titels, fest je A
 
 ## Tonkarte je Stelle
 
-Die Karte legt für 32 Stellen fest, welche Tonlage gilt; 21 davon bekommen den Trainer (Stand 23. 12. 2026: 33 Zeilen, eine davon entfallen; am 18. 12. 2026 nach dem Bau waren es 30 und 19, seither kamen das Wochen-Ritual, „Pause einlegen“ und die Mitteilung „Woche planen“ dazu; „Start: heutige Einheit“ entfällt und zählt nicht mit). Was hier fehlt, folgt der Tonlage seines Bereichs aus dem Inventar, Gesundheitstexte immer T4.
+Die Karte legt für 33 Stellen fest, welche Tonlage gilt; 22 davon bekommen den Trainer (Stand 23. 12. 2026: 34 Zeilen, eine davon entfallen; am 18. 12. 2026 nach dem Bau waren es 30 und 19, seither kamen das Wochen-Ritual, „Pause einlegen“, die Mitteilung „Woche planen“ und „Kraft von Anfang bis heute“ dazu; „Start: heutige Einheit“ entfällt und zählt nicht mit). Was hier fehlt, folgt der Tonlage seines Bereichs aus dem Inventar, Gesundheitstexte immer T4.
 
 | Stelle | Heute (Beispiel) | Tonlage | Künftig |
 | --- | --- | --- | --- |
@@ -78,6 +78,7 @@ Die Karte legt für 32 Stellen fest, welche Tonlage gilt; 21 davon bekommen den 
 | Einheit gekürzt | „Gekürzt auf 30 min“ | T1 | eigener Vorrat: zählt, ohne Schuld |
 | Ausdauer gegen zuletzt | „Besser als zuletzt: 120 W.“ | T1 | bleibt konkret |
 | Kraft-Trend im Verlauf | „Gehalten – das zählt auch“ | T1 | bleibt (gutes Vorbild) |
+| Verlauf, Karte „Kraft · von Anfang bis heute“ (23. 12. 2026) | gibt es seit den Vorschlägen 1–3 | T1, ein Satz unter den Zeilen | `journeyLine` in `momentLines.js` (Vorrat `JOURNEY`, fest je Monat): „Das hast du dir Satz für Satz geholt.“; nur wenn mindestens eine Übung zugelegt hat, schweigt gedämpft und bei „Erfolge zeigen“ aus; die Zeilen selbst T3 („Am Anfang 40 kg × 8 · jetzt 62,5 kg × 8“) |
 | Start: heutige Einheit | „Heute · Oberkörper A“ | – | entfällt (Lukas 18. 12. 2026, siehe „Stand der Umsetzung“) |
 | Start und Zusammenfassung: Woche geschafft | „Woche geschafft – 3 in Folge.“ | T1 | Vorrat „Woche“, an beiden Stellen derselbe Satz |
 | Start: noch offen | „Noch 1× Kraft – dann 4 in Folge.“ | T1 | bleibt (konkret, zeigt nach vorn) |
