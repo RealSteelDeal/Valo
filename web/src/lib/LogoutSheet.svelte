@@ -2,7 +2,9 @@
 	Rückfrage „Trotzdem abmelden?“ (F4, accountApi.signOut): listet, was auf dem Gerät noch nicht am Server liegt
 	(`devicePending`). Geteilt von den Einstellungen und dem Pflichtbildschirm /einwilligung (F6: ohne Einwilligung A
 	wartet alles auf dem Gerät). `children` = zusätzlicher Hinweis (z. B. Verschlüsselung), `hint` = was vor dem Abmelden
-	hilft (Vorgabe: Hochladen abwarten; ohne Einwilligung A lädt die App nichts hoch, Review F6).
+	hilft (Vorgabe: Hochladen abwarten; ohne Einwilligung A lädt die App nichts hoch, Review F6). `after` = Handlung
+	unter diesem Satz (z. B. „Verschlüsselung einrichten“). Wartet etwas auf die Verschlüsselung, muss `hint` das sagen:
+	„auf Netz warten, dann abmelden“ führte dort zu Datenverlust (Prüfung 23. 12. 2026, K-002).
 	Rückfrage wie ConfirmSheet (L-Z22, M-05): kein ×, „Abbrechen“ als Rahmen neben der Aktion.
 -->
 <script>
@@ -10,7 +12,7 @@
 	import { holder } from './gesture.js';
 
 	const UPLOAD_HINT = 'Gespeichertes lädt die App von selbst hoch, sobald Netz da ist – dann erst abmelden.';
-	let { ask = null, busy = false, onconfirm, onclose, children = undefined, hint = UPLOAD_HINT } = $props();
+	let { ask = null, busy = false, onconfirm, onclose, children = undefined, after = undefined, hint = UPLOAD_HINT } = $props();
 	const keep = holder();
 	const view = $derived(keep(ask));
 </script>
@@ -28,7 +30,8 @@
 			{#if view.localOnly}<li>Gründe deiner Pausen (nur auf diesem Gerät, bis du die Verschlüsselung einrichtest)</li>{/if}
 		</ul>
 		{@render children?.(view)}
-		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen.{#if view.deletes}{' '}Gelöschtes bleibt dann am Server und taucht nach dem Anmelden wieder auf.{/if}{#if view.waiting || view.activities || view.photos || view.running || view.unsent || view.deletes}{' '}{hint}{/if}</p>
+		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen.{#if view.deletes}{' '}Gelöschtes bleibt dann am Server und taucht nach dem Anmelden wieder auf.{/if}{#if view.waiting || view.activities || view.photos || view.running || view.unsent || view.deletes || (view.localOnly && hint !== UPLOAD_HINT)}{' '}{hint}{/if}</p>
+		{@render after?.(view)}
 		<button class="danger" onclick={onconfirm} disabled={busy}>Abmelden und löschen</button>
 		<button class="secondary" onclick={onclose}>Abbrechen</button>
 	{/if}

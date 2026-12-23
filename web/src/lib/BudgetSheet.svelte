@@ -1,5 +1,5 @@
 <script>
-	import { approxMin, approxMinUp } from './format.js';
+	import { approxMin, cutMin } from './format.js';
 	import { radioGroup } from './radioGroup.js';
 	// „Kürzer“: Routine vor dem Start auf eine Dauer kürzen. Die Vorschau rechnet mit derselben reinen
 	// Funktion (cutPlan) und denselben Eingaben wie startSession, zeigt also genau das, was startet.
@@ -45,8 +45,10 @@
 	const minutes = $derived(choice === 'own' ? ownMin : choice);
 	const cut = $derived(plan ? cutPlan(plan.blocks, minutes) : null);
 	const after = $derived(cut ? Math.round(cut.after / 60) : 0);
-	// Untergrenze gerundet wie überall, aber nie auf oder unter dem gewählten Budget (47 bei 45 gewählt: „ca. 50“)
-	const floorMin = $derived(approxMin(after) > minutes ? approxMin(after) : approxMinUp(after));
+	// Untergrenze gerundet wie überall, aber nie auf oder unter dem gewählten Budget (47 bei 45 gewählt: „ca. 50“);
+	// reicht die Kürzung nicht, nennen Fußzeile und Knopf dieselbe Zahl wie die Untergrenze (Prüfung 23. 12. 2026, E-004)
+	const floorMin = $derived(cutMin(after, minutes));
+	const shownMin = $derived(cut?.fits ? approxMin(after) : floorMin);
 	// Nichts zu kürzen heißt nicht „passt“: Ohne Kürzbares (z. B. nur Cardio ohne Zone 2) bleibt die Dauer über
 	// dem Budget. Gestartet wird dann ungekürzt, sonst stünde „Gekürzt auf …“ an einer unveränderten Einheit.
 	const unchanged = $derived(!!cut && !cut.changes.length);
@@ -85,7 +87,7 @@
 				{#each prepCut as c, i (i)}
 					<Message kind="warning" box class="prepwarn" text={changeText(c)} />
 				{/each}
-				<p class="foot">Gekürzt ca. {approxMin(after)}&nbsp;min · Pausen bleiben gleich · Wochen-Soll bleibt</p>
+				<p class="foot">Gekürzt ca. {shownMin}&nbsp;min · Pausen bleiben gleich · Wochen-Soll bleibt</p>
 			{/if}
 		</div>
 		{#if unchanged}

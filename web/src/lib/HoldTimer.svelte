@@ -82,7 +82,9 @@
 {/if}
 
 <style>
-	.hold { display: flex; align-items: center; gap: 6px; flex: none; }
+	/* „Seite 1“ unter dem Ring statt daneben (Prüfung 23. 12. 2026, E-007): daneben lag der Timer bei 360 px auf dem
+	   Übungsnamen, und die Ringe zweier Zeilen standen nicht in einer Flucht */
+	.hold { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; width: 52px; }
 	.ring {
 		position: relative; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
 		border: 2px solid var(--border); background: var(--card); color: var(--foreground); font: 700 var(--fs-xs) var(--font-sans); font-variant-numeric: tabular-nums;
@@ -93,5 +95,5 @@
 	.track { stroke: var(--border); }
 	.fill { stroke: var(--hc, var(--primary)); stroke-linecap: round; transition: stroke 600ms var(--ease-out); }
 	.running .num { font-size: var(--fs-md); }
-	.side { font-size: var(--fs-sm); color: var(--muted-foreground); white-space: nowrap; }
+	.side { font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); text-align: center; }
 </style>

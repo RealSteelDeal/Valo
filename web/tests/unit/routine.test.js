@@ -1,5 +1,5 @@
 import '../helpers/env.js';
-import { approxMin, approxMinUp } from '../../src/lib/format.js';
+import { approxMin, approxMinUp, cutMin } from '../../src/lib/format.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
@@ -546,6 +546,8 @@ test('approxMin und blockMinutesList mit step 5: Schätzungen in 5-Minuten-Schri
 	assert.deepEqual([0, 1, 2, 3, 7, 62, 64, 71, 72.5, 73].map(approxMin), [0, 5, 5, 5, 5, 60, 65, 70, 75, 75]);
 	assert.equal(approxMin(undefined), 0);
 	assert.deepEqual([0, 41, 45, 46, 58].map(approxMinUp), [0, 45, 45, 50, 60]);
+	// Prüfung 23. 12. 2026 (E-004): reicht die Kürzung nicht, nie auf oder unter der Wunschzeit, sonst gerundet wie „geplant ca. …“
+	assert.deepEqual([cutMin(42, 40), cutMin(42, 30), cutMin(47, 30), cutMin(47, 45), cutMin(42, 45), cutMin(58, 60), cutMin(42, undefined)], [45, 40, 45, 50, 40, 60, 40]);
 	const tl = trackingLookup(exercises);
 	for (const phase of ['a', 'b']) {
 		const r = fromLegacy(gk, phase, exercises);

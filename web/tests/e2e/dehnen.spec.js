@@ -31,6 +31,13 @@ test('Halte-Timer: zwei Tipps für beide Seiten, danach Haken von selbst; „Res
 	const start = item.getByRole('button', { name: /^30\ss: Seite 1 halten starten, Hüftbeuger/ });
 	await expect(start).toBeVisible();
 	const box = await start.boundingBox();
+	// Prüfung 23. 12. 2026 (E-007): bei 360 px liegt der Timer nicht mehr auf dem Namen, „Seite 1“ steht unter dem Ring
+	await page.setViewportSize({ width: 360, height: 740 });
+	const [nameBox, ringBox, sideBox] = await Promise.all([item.locator('h3').boundingBox(), start.boundingBox(), item.locator('.hold .side').boundingBox()]);
+	expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(ringBox.x);
+	expect(await item.locator('h3').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+	expect(sideBox.y).toBeGreaterThanOrEqual(ringBox.y + ringBox.height);
+	await page.setViewportSize({ width: 390, height: 844 });
 	expect(box.width).toBeGreaterThanOrEqual(44);
 	expect(box.height).toBeGreaterThanOrEqual(44);
 	await start.click();

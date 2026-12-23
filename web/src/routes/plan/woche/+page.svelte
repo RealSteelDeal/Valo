@@ -15,6 +15,7 @@
 	import { routineStats } from '$lib/routine';
 	import { changePlan } from '$lib/planActions';
 	import { mondayKey } from '$lib/schedule';
+	import { dayKey } from '$lib/phase.js';
 	import { moveChoices } from '$lib/today';
 	import { holidayOn } from '$lib/holidays';
 	import { isoWeek, knownEntries, cachedStatsData } from '$lib/stats';
@@ -281,7 +282,7 @@
 	{/if}
 </BottomSheet>
 
-<PauseSheet open={pauseOpen} plan={saved} {list} {catalog} goal={goalOf(gLog, catalog.templates)} {minutes} preset={{ from: mondayKey(monday), to: mondayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)) }} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
+<PauseSheet open={pauseOpen} plan={saved} {list} {catalog} goal={goalOf(gLog, catalog.templates)} {minutes} preset={{ from: mondayKey(monday), to: dayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)) }} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
 
 <style>
 	.ritual { position: relative; }

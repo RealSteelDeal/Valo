@@ -35,6 +35,7 @@
 	let status = $state(vaultStatus());
 	let online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
 	const able = canEncrypt();
+	const NO_CRYPTO = 'Verschlüsselung geht in diesem Browser nicht. Öffne die App in einem aktuellen Browser über eine sichere Verbindung (https).';
 	const legacy = $derived(isLegacyAccount(pb.authStore.record));
 	// pb.authStore.record ist nicht reaktiv: nach Einschalten, Entsperren und jeder Meldung neu lesen
 	const sinceOf = () => {
@@ -368,12 +369,13 @@
 			<Lock class="state-ico" aria-hidden="true" />
 			<div>
 				<b>Gesperrt auf diesem Gerät</b>
-				<small>Einmal entsperren, danach bleibt es entsperrt, bis du dich abmeldest – außer der Browser löscht seine gespeicherten Daten.</small>
+				<!-- Prüfung 23. 12. 2026 (K-003): ohne Web Crypto kein „Einmal entsperren“ ohne Feld, sondern Grund und nächster Schritt -->
+				<small>{able ? 'Einmal entsperren, danach bleibt es entsperrt, bis du dich abmeldest – außer der Browser löscht seine gespeicherten Daten.' : 'Dieser Browser kann nicht entschlüsseln.'}</small>
 			</div>
 		</section>
 		{#if notice}<Message kind="info" box text={notice} />{/if}
 		{#if !able}
-			<Message kind="error" box text="Verschlüsselung ist in diesem Browser nicht verfügbar." />
+			<Message kind="error" box text={`${NO_CRYPTO} Dort kannst du entsperren. Deine Angaben bleiben verschlüsselt am Server.`} />
 		{:else}
 			<form class="vform" onsubmit={unlock} novalidate>
 				{#if useCode}
@@ -393,14 +395,15 @@
 				<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Entsperrt …' : 'Entsperren'}</button>
 				<button type="button" class="tl-textbtn" onclick={switchUnlock}>{useCode ? 'Mit Passphrase' : 'Mit Wiederherstellungscode'}</button>
 			</form>
+			<!-- nur wo Entsperren ginge: in einem Browser ohne Verschlüsselung wäre Zurücksetzen der einzige sichtbare Ausweg -->
+			<Disclosure summary="Passphrase und Code vergessen?">
+				<div class="forgot">
+					<p>Ist ein anderes Gerät noch entsperrt, erzeuge dort den Schlüssel neu (unter „Verschlüsselung“) – deine Angaben bleiben.</p>
+					<p class="mute">Sonst bleibt nur Zurücksetzen. Die verschlüsselten Angaben und Fortschrittsfotos gehen dabei verloren – auch für den Betreiber. Einheiten, Routinen und Wochenplan bleiben.</p>
+					<button type="button" class="danger-out" disabled={!online} onclick={() => (resetOpen = true)}>Verschlüsselte Angaben zurücksetzen</button>
+				</div>
+			</Disclosure>
 		{/if}
-		<Disclosure summary="Passphrase und Code vergessen?">
-			<div class="forgot">
-				<p>Ist ein anderes Gerät noch entsperrt, erzeuge dort den Schlüssel neu (unter „Verschlüsselung“) – deine Angaben bleiben.</p>
-				<p class="mute">Sonst bleibt nur Zurücksetzen. Die verschlüsselten Angaben und Fortschrittsfotos gehen dabei verloren – auch für den Betreiber. Einheiten, Routinen und Wochenplan bleiben.</p>
-				<button type="button" class="danger-out" disabled={!online} onclick={() => (resetOpen = true)}>Verschlüsselte Angaben zurücksetzen</button>
-			</div>
-		</Disclosure>
 	{:else}
 		<section class="state card" data-state={status}>
 			{#if status === 'needed'}<ShieldAlert class="state-ico" aria-hidden="true" />{:else}<LockOpen class="state-ico" aria-hidden="true" />{/if}
@@ -429,7 +432,7 @@
 			{/if}
 		</section>
 		{#if !able}
-			<Message kind="error" box text="Verschlüsselung ist in diesem Browser nicht verfügbar." />
+			<Message kind="error" box text={`${NO_CRYPTO} Dort kannst du sie einrichten.`} />
 		{:else}
 			<!-- Fest unten (Ebene 1, Regel 2): bei Bestandskonten mit dem Hinweis zur älteren iPhone-App sonst unter dem Falz -->
 			<div class="startbar">

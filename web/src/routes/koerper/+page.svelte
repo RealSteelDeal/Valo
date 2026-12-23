@@ -149,9 +149,9 @@
 	const avg = $derived(movingAverage(kgS));
 	const rate = $derived(weeklyRate(kgS));
 	const change = $derived(trend(log, 30));
-	const goal = $derived(goalForecast(lastKg?.value, pv.goal_kg, rate));
 	// Zwischenziele nur zum gespeicherten Start desselben Ziels; sonst setzt der $effect unten erst einen neuen Start.
 	const goalStart = $derived(more.goal && pv.goal_kg != null && Math.round(more.goal.kg * 100) === Math.round(pv.goal_kg * 100) ? more.goal : null);
+	const goal = $derived(goalForecast(lastKg?.value, pv.goal_kg, rate, new Date(), { start: goalStart?.start ?? null }));
 	const miles = $derived(milestoneState(avg, goalStart, { rate }));
 	// Kachel misst „erreicht“ am letzten Eintrag, die Zwischenziele am Ø 7 Tage: Ist das Ziel laut Kachel erreicht,
 	// entfällt die Unterzeile, sonst stünde „erreicht“ neben einem offenen Zwischenziel.
@@ -277,7 +277,7 @@
 	const goalLine = $derived.by(() => {
 		if (pv.goal_kg == null) return null;
 		// erreicht am letzten Eintrag (wie bisher die Ziel-Kachel); die Zwischenziele messen weiter am Ø 7 Tage
-		if (goal?.reached) return { eyebrow: '', value: 'Erreicht', sub: ['am letzten Eintrag'], ok: true };
+		if (goal?.reached) return { eyebrow: '', value: 'Erreicht', sub: [goal.past ? `${fmt(goal.past)}\u00a0kg ${goal.rest > 0 ? 'unter' : 'über'} dem Ziel` : 'am letzten Eintrag'], ok: true };
 		if (ring) {
 			const rest = Math.round(Math.abs(ring.current - ring.next.kg) * 10) / 10;
 			const when = ring.next.date ? weeksUntil(ring.next.date) : '';
