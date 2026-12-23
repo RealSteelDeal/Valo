@@ -1,6 +1,6 @@
 import { pb } from './pb.js';
 import { uploadsHeld } from './consent.js';
-import { cachedCatalog } from './data.js';
+import { cachedCatalog, fetchCatalog } from './data.js';
 import { traceForUpload } from './plantrace.js';
 import { reachedServer, transientError } from './safeSend.js';
 
@@ -84,7 +84,15 @@ export const newClientId = (startedIso) => String(startedIso).replace(/[^0-9]/g,
  */
 export function enqueue(entry) {
 	const items = readOutbox();
-	items.push({ ...entry, user: entry.user || pb.authStore.record?.id || '', sessionId: null, doneSets: 0, doneCardio: 0, error: '' });
+	const fresh = { ...entry, user: entry.user || pb.authStore.record?.id || '', sessionId: null, doneSets: 0, doneCardio: 0, error: '' };
+	// Dieselbe Einheit noch einmal (zweiter Tipp auf „Speichern“ nach einem Fehler dahinter, SYNC-07): ersetzen statt
+	// doppelt ablegen; lädt sie schon hoch (`sessionId`), bleibt der Eintrag, wie er ist.
+	const i = items.findIndex((x) => x.client_id === entry.client_id);
+	// Inzwischen ganz hochgeladen: ein neuer Eintrag legte alle Sätze noch einmal in dieselbe Einheit
+	if (i < 0 && readUploaded().some((u) => u.client_id === entry.client_id)) return;
+	if (i < 0) items.push(fresh);
+	else if (!items[i].sessionId) items[i] = fresh;
+	else return;
 	writeOutbox(items);
 }
 
@@ -134,8 +142,23 @@ export async function deletePending(clientId, removeServer) {
 /** Laufender Upload (Promise) oder null: Wer die Outbox liest und danach ändern will, wartet ihn ab. */
 export const uploading = () => running;
 
+/**
+ * Nur ein Tab lädt hoch (Web Locks, SYNC-03): Zwei Tabs lasen sonst denselben Fortschritt und legten jeden Satz
+ * doppelt an. Hält ein anderer Tab die Sperre, tut dieser nichts; ohne `navigator.locks` wie bisher.
+ */
+function oneTab(fn) {
+	const locks = typeof navigator !== 'undefined' ? navigator.locks : null;
+	if (!locks?.request) return fn();
+	let ran = false;
+	// Lehnt der Browser die Sperre selbst ab (Dokument nicht aktiv), lädt dieser Tab wie ohne Web Locks hoch
+	return locks.request('tl-outbox', { ifAvailable: true }, (lock) => { ran = true; return lock ? fn() : undefined; }).catch((e) => {
+		if (ran) throw e;
+		return fn();
+	});
+}
+
 export function flush() {
-	if (!running) running = doFlush().finally(() => (running = null));
+	if (!running) running = oneTab(doFlush).finally(() => (running = null));
 	return running;
 }
 
@@ -150,7 +173,8 @@ async function findSession(clientId) {
  * Antwort ganz (Status 0: Netz weg nach dem Absenden), ist offen, ob der Server ihn angelegt hat; der Eintrag merkt
  * sich die Stelle (`unsure`), und der nächste Versuch zählt am Server nach (Korrektur A3): Gibt es dort mehr gleiche
  * Datensätze als davor in der Liste, ist er angelegt. Sätze und Cardio-Teile gehen der Reihe nach hoch, deshalb ist
- * höchstens dieser eine unklar.
+ * höchstens dieser eine unklar. Die Stelle wird schon vor dem Senden gemerkt (SYNC-01): Stirbt die Seite, während die
+ * Anfrage unterwegs ist (App geschlossen, Tab beendet), zählt der Neustart ebenfalls nach statt doppelt anzulegen.
  */
 async function created(it, col, bodies, i, save) {
 	const body = bodies[i];
@@ -161,13 +185,17 @@ async function created(it, col, bodies, i, save) {
 		it.unsure = null;
 		if (server.filter(same).length > before) return;
 	}
+	it.unsure = { col, i };
+	save();
 	try {
 		await pb.collection(col).create(body);
 	} catch (e) {
+		// Mit Status hat der Server geantwortet: angelegt (Antwort riss ab) oder abgewiesen, beides ist nicht unklar.
+		if (reachedServer(e) || Number(e?.status) > 0) it.unsure = null;
 		if (reachedServer(e)) return;
-		if (e?.status === 0 && !e?.isAbort) { it.unsure = { col, i }; save(); }
 		throw e;
 	}
+	it.unsure = null;
 }
 
 function ownerOf() {
@@ -185,6 +213,8 @@ async function sessionGone(id) {
 	}
 }
 
+const catalogOf = (c) => ({ exercises: Array.isArray(c?.exercises) ? c.exercises : [], templates: Array.isArray(c?.templates) ? c.templates : [] });
+
 async function doFlush() {
 	if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 	if (!pb.authStore.isValid) return;
@@ -194,8 +224,10 @@ async function doFlush() {
 	// entfernt: nichts unter dem neuen Konto hochladen, die Warteschlange gehört dem Besitzer in `tl-owner` (A12).
 	const owner = ownerOf();
 	if (!uid || (owner && owner !== uid)) return;
-	const { exercises, templates } = cachedCatalog();
-	const exId = Object.fromEntries(exercises.map((e) => [e.key, e.id]));
+	const { templates } = catalogOf(cachedCatalog());
+	let { exercises } = catalogOf(cachedCatalog());
+	let exId = Object.fromEntries(exercises.map((e) => [e.key, e.id]));
+	let asked = false;
 	const tplId = Object.fromEntries(templates.map((t) => [t.key, t.id]));
 	const tplById = Object.fromEntries(templates.map((t) => [t.id, t]));
 	// Einheiten seit den Routinen merken sich die Vorlage per id (tplId), ältere nur per Schlüssel.
@@ -225,6 +257,16 @@ async function doFlush() {
 		let retried = false;
 		for (;;) {
 			try {
+				// Übung, die der Katalog dieses Geräts nicht kennt (am anderen Gerät angelegt, Cache unlesbar; SYNC-02):
+				// einmal frisch holen. Fehlt sie danach noch, bleibt der Eintrag mit Fehler stehen; früher fielen ihre
+				// Sätze still weg und die Einheit galt als hochgeladen.
+				const unknown = () => it.sets.slice(it.doneSets).some((s) => !exId[s.key]);
+				if (unknown() && !asked) {
+					asked = true;
+					({ exercises } = catalogOf(await fetchCatalog()));
+					exId = Object.fromEntries(exercises.map((e) => [e.key, e.id]));
+				}
+				if (unknown()) throw Object.assign(new Error('unknown exercise'), { status: 422 });
 				if (!it.sessionId) {
 					try {
 						const template = templateOf(it);
@@ -240,10 +282,10 @@ async function doFlush() {
 					}
 					save();
 				}
-				// Einträge älterer Stände ohne Satztyp/Reserve: Arbeitssatz ohne Angabe. Sätze ohne bekannte Übung entfallen.
-				const sets = it.sets.map((s) => (exId[s.key] ? { session: it.sessionId, exercise: exId[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0, rpe: Number(s.rpe) || 0, type: s.type || '', failure: !!s.failure, unsure: !!s.unsure } : null));
+				// Einträge älterer Stände ohne Satztyp/Reserve: Arbeitssatz ohne Angabe.
+				const sets = it.sets.map((s) => ({ session: it.sessionId, exercise: exId[s.key] || '', set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0, rpe: Number(s.rpe) || 0, type: s.type || '', failure: !!s.failure, unsure: !!s.unsure }));
 				while (it.doneSets < it.sets.length) {
-					if (sets[it.doneSets]) await created(it, 'set_logs', sets, it.doneSets, save);
+					await created(it, 'set_logs', sets, it.doneSets, save);
 					it.doneSets++;
 					save();
 				}

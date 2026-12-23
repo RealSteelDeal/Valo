@@ -2,6 +2,7 @@ import { pb } from './pb.js';
 import { trackingOf } from './exercises.js';
 import { validGear } from './gear.js';
 import { isWork, isWarmup, normalizeSet } from './sets.js';
+import { readOutbox, readUploaded } from './outbox.js';
 
 const CAT_KEY = 'tl-catalog';
 const LAST_KEY = 'tl-last';
@@ -344,23 +345,62 @@ export function dropLoad(workKg, { assisted = false, step = DEFAULT_LOAD_STEP, s
 
 const lastRow = (l) => normalizeSet({ set_no: l.set_no, kg: l.kg, reps: l.reps, seconds: Number(l.seconds) || 0, type: l.type, rpe: l.rpe, failure: l.failure });
 
+const timeOf = (iso) => Date.parse(String(iso || '').replace(' ', 'T')) || 0;
+
+/**
+ * Wartende und eben hochgeladene Einheiten dieses Geräts über den Serverstand legen (GEGEN-01): Der Abruf kennt sie
+ * noch nicht bzw. nur zum Teil; ohne sie fiele „Letztes Mal“ auf die Einheit davor zurück, solange die Outbox wartet.
+ * Je Übung gewinnt die Einheit mit dem späteren Beginn.
+ */
+function overlayLocal(last, startedOf) {
+	const uid = pb.authStore.record?.id || '';
+	// Schon Hochgeladenes gewinnt nur, wenn der Server die Einheit noch nicht liefert: bei gleichem Beginn gilt sein Stand
+	// (am anderen Gerät geändert). Wartendes gewinnt auch bei gleichem Beginn.
+	const done = new Set(readUploaded());
+	const local = [...done, ...readOutbox()]
+		.filter((e) => e?.session?.started && Array.isArray(e.sets) && (!e.user || !uid || e.user === uid))
+		.sort((a, b) => timeOf(a.session.started) - timeOf(b.session.started));
+	for (const e of local) {
+		const t = timeOf(e.session.started);
+		const byKey = {};
+		for (const s of e.sets) {
+			if (!s?.key || isWarmup(s)) continue;
+			(byKey[s.key] ||= []).push(lastRow(s));
+		}
+		for (const k in byKey) {
+			if (startedOf[k] && (t < startedOf[k] || (t === startedOf[k] && done.has(e)))) continue;
+			last[k] = byKey[k].sort((a, b) => a.set_no - b.set_no);
+			startedOf[k] = t;
+		}
+	}
+	return last;
+}
+
 /** Sätze der letzten Einheit pro Übung (für Vorwerte), ohne Aufwärmsätze. */
 export async function loadLastValues() {
 	try {
 		// Nach Datum der Einheit, nicht nach Anlage: Ein nachträglich ergänzter Satz einer alten Einheit darf nicht als „letztes Mal“ gelten.
 		const logs = await pb.collection('set_logs').getList(1, 400, { sort: '-session.started,-created', expand: 'session,exercise' });
-		const last = {};
+		// Reicht der Abruf nicht über alle Sätze (GEGEN-04), behalten Übungen, die länger nicht dran waren, ihren Stand.
+		const last = Number(logs.totalItems) > logs.items.length ? { ...read(LAST_KEY, {}) } : {};
 		const sessionOf = {};
+		const startedOf = {};
+		const seen = new Set();
 		for (const l of logs.items) {
 			const key = l.expand?.exercise?.key;
 			// Aufwärmsätze vor der Wahl der Einheit überspringen: nur Aufwärmen gilt nicht als „letztes Mal“.
 			if (!key || isWarmup(l)) continue;
 			if (!sessionOf[key]) sessionOf[key] = l.session;
 			if (sessionOf[key] !== l.session) continue;
-			if (!last[key]) last[key] = [];
+			if (!seen.has(key)) {
+				seen.add(key);
+				last[key] = [];
+				startedOf[key] = timeOf(l.expand?.session?.started);
+			}
 			last[key].push(lastRow(l));
 		}
-		for (const k in last) last[k].sort((a, b) => a.set_no - b.set_no);
+		for (const k of seen) last[k].sort((a, b) => a.set_no - b.set_no);
+		overlayLocal(last, startedOf);
 		write(LAST_KEY, last);
 		return last;
 	} catch {

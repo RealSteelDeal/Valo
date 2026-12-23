@@ -70,3 +70,43 @@ test('Fotos löschen mit Rückgängig (C4): gleiche Warteliste, Datei erst nach 
 	assert.match(src, /photo: removePhoto/);
 	assert.match(src, /await import\('\.\/photos\.js'\)/, 'photos.js erst beim Ausführen laden');
 });
+
+test('SYNC-09: endgültig abgelehntes Löschen (403) kommt zurück in die Listen, ohne Netz bleibt es vorgemerkt', async () => {
+	const { runDueDeletes } = await import('../../src/lib/deleteWait.js');
+	const { pb } = await import('../../src/lib/pb.js');
+	let status = 0;
+	pb.collection = () => ({ delete: async () => { throw Object.assign(new Error('x'), { status }); } });
+	scheduleDelete('session', 's7', 60_000);
+	await runDueDeletes({ force: true });
+	assert.equal(pendingDeletes(), 1, 'Status 0: später noch einmal');
+	status = 503;
+	await runDueDeletes({ force: true });
+	assert.equal(pendingDeletes(), 1);
+	status = 403;
+	await runDueDeletes({ force: true });
+	assert.equal(pendingDeletes(), 0);
+	assert.equal(hiddenIds().has('s7'), false);
+	assert.equal(deletedHere('s7'), false, 'gilt nicht als gelöscht');
+});
+
+test('EINHEIT-04: hängendes Puls-Modul hält das Speichern höchstens die Frist auf', async () => {
+	const { samplesWithin } = await import('../../src/lib/hr.js');
+	assert.deepEqual(await samplesWithin(20, () => new Promise(() => {})), []);
+	assert.deepEqual(await samplesWithin(20, async () => [{ t: 1, bpm: 120 }]), [{ t: 1, bpm: 120 }]);
+	assert.deepEqual(await samplesWithin(20, async () => { throw new Error('x'); }), []);
+});
+
+test('EINHEIT-03: saveSummary gibt die Zusammenfassung auch bei vollem Speicher zurück', async () => {
+	const { saveSummary, readSummary } = await import('../../src/lib/summary.js');
+	saveSummary({ name: 'Alt' });
+	const real = localStorage.setItem;
+	localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
+	try {
+		const shown = saveSummary({ name: 'Neu', kcal: undefined });
+		assert.equal(shown.name, 'Neu');
+		assert.ok(shown.at);
+		assert.equal(readSummary().name, 'Alt', 'im Speicher steht noch die vorige');
+	} finally {
+		localStorage.setItem = real;
+	}
+});

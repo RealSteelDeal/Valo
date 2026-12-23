@@ -101,7 +101,10 @@ function groupSets(sets, exercises, tpl) {
 		}
 		raw[s.key].push(s);
 		const { type, failure, rpe } = normalizeSet(s);
-		groups[s.key].sets.push({ id: s.id || null, kg: numIn(s.kg ?? ''), reps: String(s.reps ?? ''), seconds: Number(s.seconds) > 0 ? String(s.seconds) : '', type, failure, rpe });
+		const row = { id: s.id || null, kg: numIn(s.kg ?? ''), reps: String(s.reps ?? ''), seconds: Number(s.seconds) > 0 ? String(s.seconds) : '', type, failure, rpe };
+		// „Bitte prüfen“ (auffälliger Satz ohne „Stimmt“) reist mit, solange die Werte dieselben bleiben (SYNC-08)
+		if (s.unsure) row.unsure = { kg: row.kg, reps: row.reps, seconds: row.seconds };
+		groups[s.key].sets.push(row);
 	}
 	for (const g of Object.values(groups)) g.tracking = recordedTracking(g.tracking, raw[g.key]);
 	return Object.values(groups).sort(exerciseOrder(tpl, exercises));
@@ -214,7 +217,9 @@ const setsOf = (form) =>
 			const s = normalizeSet(raw);
 			const t = ex.tracking;
 			const kg = t === 'bodyweight' || t === 'time' ? num(s.kg) || 0 : num(s.kg);
-			return { id: s.id, key: ex.key, set_no: i + 1, kg, reps: t === 'time' ? 0 : num(s.reps), seconds: t === 'time' ? num(s.seconds) : 0, type: s.type, failure: s.failure, rpe: s.rpe };
+			const u = raw.unsure;
+			const unsure = !!u && u.kg === raw.kg && u.reps === raw.reps && u.seconds === raw.seconds;
+			return { id: s.id, key: ex.key, set_no: i + 1, kg, reps: t === 'time' ? 0 : num(s.reps), seconds: t === 'time' ? num(s.seconds) : 0, type: s.type, failure: s.failure, rpe: s.rpe, unsure };
 		})
 	);
 const withSeconds = (data, sec) => (sec ? { ...data, seconds: sec } : data);
@@ -274,12 +279,14 @@ export function buildChanges(sessionId, original, form, exIdByKey) {
 	if (patch.started === undefined && patch.duration_min === undefined) delete patch.ended;
 	if (Object.keys(patch).length) ops.push({ col: 'sessions', op: 'update', id: sessionId, data: patch });
 
-	const oldSets = Object.fromEntries(setsOf(original).map((s) => [s.id, s]));
+	// Nur Einträge mit Server-ID: ein nach dem Speichern übernommener Stand kennt die IDs neuer Sätze nicht (EINHEIT-01)
+	const oldSets = Object.fromEntries(setsOf(original).filter((s) => s.id).map((s) => [s.id, s]));
 	const newSets = setsOf(form);
 	const keep = new Set(newSets.filter((s) => s.id).map((s) => s.id));
 	for (const id of Object.keys(oldSets)) if (!keep.has(id)) ops.push({ col: 'set_logs', op: 'delete', id });
 	for (const s of newSets) {
-		if (!s.id) {
+		// Ohne ID oder am Server inzwischen weg (anderes Gerät): neu anlegen
+		if (!s.id || !oldSets[s.id]) {
 			ops.push({ col: 'set_logs', op: 'create', data: { ...withSeconds({ session: sessionId, exercise: exIdByKey[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps }, s.seconds), ...kindFields(s) } });
 			continue;
 		}
@@ -291,12 +298,12 @@ export function buildChanges(sessionId, original, form, exIdByKey) {
 		if (moved || o.type !== s.type || o.failure !== s.failure || o.rpe !== s.rpe) ops.push({ col: 'set_logs', op: 'update', id: s.id, data });
 	}
 
-	const oldCardio = Object.fromEntries(original.cardio.map((c) => [c.id, c]));
+	const oldCardio = Object.fromEntries(original.cardio.filter((c) => c.id).map((c) => [c.id, c]));
 	const keepC = new Set(form.cardio.filter((c) => c.id).map((c) => c.id));
 	for (const id of Object.keys(oldCardio)) if (!keepC.has(id)) ops.push({ col: 'cardio_logs', op: 'delete', id });
 	for (const c of form.cardio) {
 		const details = cardioDetails(c.device, c);
-		if (!c.id) {
+		if (!c.id || !oldCardio[c.id]) {
 			ops.push({ col: 'cardio_logs', op: 'create', data: { session: sessionId, phase: c.phase, role: c.role, device: c.device, minutes: num(c.minutes), ...details } });
 			continue;
 		}
@@ -346,7 +353,7 @@ export function applyToPending(entry, form) {
 	return {
 		...entry,
 		session: { ...entry.session, ...f },
-		sets: setsOf(form).map(({ key, set_no, kg, reps, seconds, type, failure, rpe }) => ({ ...withSeconds({ key, set_no, kg, reps }, seconds), type, failure, rpe })),
+		sets: setsOf(form).map(({ key, set_no, kg, reps, seconds, type, failure, rpe, unsure }) => ({ ...withSeconds({ key, set_no, kg, reps }, seconds), type, failure, rpe, ...(unsure ? { unsure: true } : {}) })),
 		cardio: form.cardio.map((c) => ({ phase: c.phase, role: c.role, device: c.device, minutes: num(c.minutes), ...cardioDetails(c.device, c) }))
 	};
 }

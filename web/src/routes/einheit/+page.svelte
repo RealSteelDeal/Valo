@@ -40,7 +40,7 @@
 	import { sessionProgress, progressText, itemWeight } from '$lib/progress';
 	import { haptic } from '$lib/haptic';
 	import { findRecords, liveRecord, recordSetIndex, prevBestDate } from '$lib/records';
-	import { saveSummary, readSummary, recordValue } from '$lib/summary';
+	import { saveSummary, recordValue } from '$lib/summary';
 	import { beep, warnDue, endFresh, unlockAudio, say, soundEnabled, restSpeech, timerSpeech as timerSpeechText } from '$lib/sound';
 	import { keepAwake } from '$lib/wakeLock';
 	import { plates, plateSetup, loadFor, perSideText, snapDown } from '$lib/plates';
@@ -139,6 +139,7 @@
 	let netOpen = $state(false); // Blase an „Kein Netz“ (L-E02)
 	let menu = $state(null); // null | 'menu' | 'end' | 'discard'
 	let saving = $state(false);
+	const savingId = {}; // client_id je laufender Einheit, über mehrere Speicher-Versuche gleich
 	// Ablegen gescheitert (Speicher voll, A5): Meldung an der Leiste
 	let saveError = $state('');
 	let exSheet = $state(null); // gemeinsame Übungsseite (18. 12. 2026): { ex, tab }
@@ -2078,14 +2079,15 @@
 		if (s.hr) {
 			// Erst lesen, gestoppt wird nach dem Ablegen: Scheitert es (Speicher voll, A5), läuft die Aufzeichnung weiter,
 			// auch nach „Zurück“ ins Training, und ein zweiter Versuch hat alle Werte.
-			const sum = applyHr(await hrm.samples().catch(() => []));
+			const sum = applyHr(await hrm.samplesWithin());
 			if (sum) {
 				hrData = { hr_avg: sum.avg, hr_max: sum.max, hr_series: sum.series, hr_source: 'gurt' };
 				hrm.rememberSeenMax(sum.max);
 			}
 			cardio.forEach((c, i) => { const p = s.fin.parts[used[i]]; Object.assign(c, cardioDetails(p.device, p)); });
 		}
-		const clientId = newClientId(s.startedAt);
+		// Ein zweiter Tipp nach einem Fehler legt dieselbe Einheit unter derselben Kennung ab (ersetzt statt doppelt, SYNC-07)
+		const clientId = (savingId[s.sid] ||= newClientId(s.startedAt));
 		const trace = planTrace($state.snapshot(s));
 		const entry = {
 			client_id: clientId,
@@ -2115,9 +2117,6 @@
 		const trackingByKey = Object.fromEntries(items.filter((it) => it.type === 'sets').map((it) => [it.key, it.tracking]));
 		const profile = profileValues(readProfile());
 		const tracking = (key) => trackingByKey[key] || trackingOf(exByKey[key]);
-		const cache = cachedStatsData();
-		const known = [...readOutbox(), ...recentUploads(readUploaded(), cache.at)];
-		const before = buildEntries(cache, known, catalog);
 		// Erst ablegen, dann Zusammenfassung, Meilensteine und Verwerfen der laufenden Einheit: Ist der Speicher voll,
 		// bleibt die Einheit stehen und die Meldung steht an der Leiste, statt dass „Einheit speichern“ grau hängt (A5).
 		try {
@@ -2129,7 +2128,9 @@
 		saveError = '';
 		nextPhotoTurn();
 		if (s.hr) hrm.stopRecording().catch(() => {});
-		saveSummary({
+		// Die Einheit liegt ab hier in der Outbox. Scheitert das Rechnen der Zusammenfassung (z. B. an einem beschädigten
+		// Verlauf im Speicher), zeigt die Seite die Kerndaten, statt „Nicht gespeichert“ zu melden (EINHEIT-02).
+		const core = {
 			client_id: clientId,
 			name: plan.name,
 			kind: plan.kind,
@@ -2139,23 +2140,37 @@
 			setsPlanned: entry.session.sets_planned,
 			zone2: cardio.reduce((a, c) => a + c.minutes, 0), // Ausdauer: alle Cardio-Teile (ein Topf)
 			brisk: cardio.filter(isBriskCardio).reduce((a, c) => a + c.minutes, 0), // zügig: zählt fürs Soll doppelt (brisk.js)
-			kcal: sessionEnergy({ kind: plan.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
+			kcal: null,
 			hr: entry.session.hr_avg ? { avg: entry.session.hr_avg, max: entry.session.hr_max } : null,
-			records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before), tracking: tracking(r.key) })),
-			cardioRecords: findCardioRecords(partsOf(cardio, s.startedAt), cardioParts(before)).slice(0, 3),
-			cardioFeedback: cardioFeedback(partsOf(cardio, s.startedAt, plan.kind), cardioParts(before), { quiet: nudgeQuiet() || Number(entry.session.shoulder) >= 4 }),
-			...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {}),
-			// Vergleich mit dem letzten Mal derselben Routine und Ausblick auf den nächsten Plantag (UX-Prüfung E22)
-			...summaryContext(entry, before),
-			voice: voiceFacts(before, !!cache.at, sets),
-			// Foto der Zusammenfassung: Wahl vom Start der Einheit, Ausdauer passend zum genutzten Gerät
-			photo: { turn: photoTurnNow, device: photoDevice(firstDev('main') || cardio[0]?.device) },
-			...milestonesOf({ entry, before, known, cache, tracking })
-		});
+			records: [],
+			cardioRecords: []
+		};
+		let sum = core;
+		try {
+			const cache = cachedStatsData();
+			const known = [...readOutbox().filter((o) => o.client_id !== clientId), ...recentUploads(readUploaded(), cache.at)];
+			const before = buildEntries(cache, known, catalog);
+			sum = {
+				...core,
+				kcal: sessionEnergy({ kind: plan.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
+				records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before), tracking: tracking(r.key) })),
+				cardioRecords: findCardioRecords(partsOf(cardio, s.startedAt), cardioParts(before)).slice(0, 3),
+				cardioFeedback: cardioFeedback(partsOf(cardio, s.startedAt, plan.kind), cardioParts(before), { quiet: nudgeQuiet() || Number(entry.session.shoulder) >= 4 }),
+				...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {}),
+				// Vergleich mit dem letzten Mal derselben Routine und Ausblick auf den nächsten Plantag (UX-Prüfung E22)
+				...summaryContext(entry, before),
+				voice: voiceFacts(before, !!cache.at, sets),
+				// Foto der Zusammenfassung: Wahl vom Start der Einheit, Ausdauer passend zum genutzten Gerät
+				photo: { turn: photoTurnNow, device: photoDevice(firstDev('main') || cardio[0]?.device) },
+				...milestonesOf({ entry, before, known, cache, tracking })
+			};
+		} catch { /* Kerndaten */ }
+		// Aus dem Speicher der Seite, nicht zurückgelesen: bei vollem Speicher stünde dort die vorige Einheit (EINHEIT-03)
+		const shown = saveSummary(sum);
+		try { rememberLastValues(sets); } catch { /* nur Vorbelegung */ }
 		writeSession(entry, profile).catch(() => {});
-		rememberLastValues(sets);
 		scheduleUploadCheck(s.startedAt);
-		summary = readSummary();
+		summary = shown;
 		discardSession({ saved: true });
 		flush();
 		scrollTo({ top: 0 });

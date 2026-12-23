@@ -400,3 +400,44 @@ test('Aufwärmsätze mit dem Schritt der Übung (ohne Scheiben)', () => {
 	assert.deepEqual(warmupSets(42, snap(1)), [{ kg: 21, reps: 10 }, { kg: 32, reps: 5 }]);
 	assert.deepEqual(warmupSets(42), [{ kg: 20, reps: 10 }, { kg: 32.5, reps: 5 }], 'ohne snap weiter 2,5');
 });
+
+// Code-Review 23. 12. 2026, Paket A (GEGEN-01, GEGEN-04)
+test('Letztes Mal: wartende und eben hochgeladene Einheit liegen über dem Serverstand, ältere nicht', async () => {
+	localStorage.clear();
+	const row = (session, started, key, set_no, kg, reps) => ({ session, set_no, kg, reps, expand: { exercise: { key }, session: { started } } });
+	const items = [row('s1', '2026-12-17 17:00:00.000Z', 'bp', 1, 60, 10), row('s1', '2026-12-17 17:00:00.000Z', 'bp', 2, 60, 9), row('s1', '2026-12-17 17:00:00.000Z', 'lz', 1, 35, 12)];
+	localStorage.setItem('tl-outbox', JSON.stringify([
+		{ client_id: 'neu', session: { started: '2026-12-21T17:00:00.000Z' }, sets: [{ key: 'bp', set_no: 1, kg: 70, reps: 8 }, { key: 'bp', set_no: 2, kg: 70, reps: 8 }, { key: 'bp', set_no: 0, kg: 30, reps: 10, type: 'warmup' }] },
+		{ client_id: 'alt', session: { started: '2026-12-10T17:00:00.000Z' }, sets: [{ key: 'lz', set_no: 1, kg: 30, reps: 12 }] }
+	]));
+	localStorage.setItem('tl-outbox-done', JSON.stringify([{ client_id: 'hoch', sessionId: 'x', uploadedAt: '2026-12-22T10:00:00.000Z', session: { started: '2026-12-22T09:00:00.000Z' }, sets: [{ key: 'kb', set_no: 1, kg: 80, reps: 5 }] }]));
+	const orig = pb.collection;
+	pb.collection = () => ({ getList: async () => ({ items, totalItems: items.length }) });
+	try {
+		const last = await loadLastValues();
+		assert.deepEqual(last.bp.map((x) => [x.kg, x.reps]), [[70, 8], [70, 8]], 'wartende Einheit ist neuer');
+		assert.deepEqual(last.lz.map((x) => [x.kg, x.reps]), [[35, 12]], 'ältere wartende Einheit überschreibt den Server nicht');
+		assert.deepEqual(last.kb.map((x) => [x.kg, x.reps]), [[80, 5]], 'eben hochgeladen, Abruf kennt sie noch nicht');
+		assert.deepEqual(cachedLastValues(), last);
+	} finally {
+		pb.collection = orig;
+	}
+});
+
+test('Letztes Mal: reicht der Abruf nicht über alle Sätze, behalten länger nicht gemachte Übungen ihren Stand', async () => {
+	localStorage.clear();
+	localStorage.setItem('tl-last', JSON.stringify({ selten: [{ set_no: 1, kg: 40, reps: 8 }], bp: [{ set_no: 1, kg: 50, reps: 10 }] }));
+	const items = [{ session: 's1', set_no: 1, kg: 60, reps: 10, expand: { exercise: { key: 'bp' }, session: { started: '2026-12-17 17:00:00.000Z' } } }];
+	const orig = pb.collection;
+	try {
+		pb.collection = () => ({ getList: async () => ({ items, totalItems: 900 }) });
+		let last = await loadLastValues();
+		assert.equal(last.selten[0].kg, 40);
+		assert.deepEqual(last.bp.map((x) => x.kg), [60]);
+		pb.collection = () => ({ getList: async () => ({ items, totalItems: 1 }) });
+		last = await loadLastValues();
+		assert.equal(last.selten, undefined, 'vollständiger Abruf gilt allein');
+	} finally {
+		pb.collection = orig;
+	}
+});

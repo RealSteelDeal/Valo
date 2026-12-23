@@ -8,12 +8,13 @@ import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { guardSend, reachedServer } from '../../src/lib/safeSend.js';
 
 const seed = loadSeed();
-let db, failAt, failStatus, lostAt, goneAt, calls, lostError, rejectClient;
+let db, failAt, failStatus, lostAt, goneAt, calls, lostError, rejectClient, catalogCalls, catalogDown, moreExercises, onCreate;
 
 function mockApi() {
 	pb.collection = (name) => ({
 		create: async (d) => {
 			calls++;
+			onCreate?.(name, d);
 			if (calls === failAt) { const e = new Error(failStatus ? 'Something went wrong while processing your request.' : 'Netz weg'); e.status = failStatus; throw e; }
 			if (name === 'sessions' && db.sessions.some((s) => s.client_id === d.client_id)) { const e = new Error('unique'); e.status = 400; throw e; }
 			if (name === 'sessions' && rejectClient === d.client_id) { const e = new Error('Forbidden'); e.status = 403; throw e; }
@@ -30,6 +31,11 @@ function mockApi() {
 			return r;
 		},
 		getFullList: async ({ filter }) => {
+			if (name === 'exercises' || name === 'templates') {
+				catalogCalls++;
+				if (catalogDown) { const e = new Error('Netz weg'); e.status = 0; throw e; }
+				return name === 'exercises' ? [...seed.exercises, ...moreExercises] : seed.templates;
+			}
 			const id = /session="(.+)"/.exec(filter)[1];
 			return db[name].filter((x) => x.session === id).map((x) => ({ ...x }));
 		},
@@ -53,6 +59,10 @@ beforeEach(() => {
 	lostAt = -1;
 	goneAt = -1;
 	rejectClient = '';
+	catalogCalls = 0;
+	catalogDown = false;
+	moreExercises = [];
+	onCreate = null;
 	calls = 0;
 	localStorage.removeItem('tl-owner');
 	mockApi();
@@ -422,4 +432,112 @@ test('Eintrag eines anderen Kontos bzw. fremder Besitzer: nichts hochgeladen', a
 	await flush();
 	assert.deepEqual(db.sessions.map((x) => x.client_id), ['o1']);
 	assert.deepEqual(readOutbox().map((x) => x.client_id), ['o2']);
+});
+
+// Code-Review 23. 12. 2026, Paket A
+test('SYNC-01: die Stelle ist vor dem Senden gemerkt; nach einem Neustart mitten in der Anfrage kein doppelter Satz', async () => {
+	const seen = [];
+	onCreate = (name) => { if (name !== 'sessions') seen.push(readOutbox()[0].unsure); };
+	enqueue(entry('s1'));
+	await flush();
+	assert.deepEqual(seen, [{ col: 'set_logs', i: 0 }, { col: 'set_logs', i: 1 }, { col: 'set_logs', i: 2 }, { col: 'cardio_logs', i: 0 }]);
+	assert.equal(readOutbox().length, 0);
+	// Stand, wie ihn ein Neustart vorfindet: Satz 2 kam am Server an, die Seite starb vor der Antwort
+	const sid = db.sessions[0].id;
+	db.set_logs = db.set_logs.slice(0, 2);
+	db.cardio_logs = [];
+	localStorage.setItem('tl-outbox', JSON.stringify([{ ...entry('s1'), user: 'u1', sessionId: sid, doneSets: 1, doneCardio: 0, error: '', unsure: { col: 'set_logs', i: 1 } }]));
+	onCreate = null;
+	await flush();
+	assert.equal(readOutbox().length, 0);
+	assert.deepEqual(db.set_logs.map((x) => [x.set_no, x.reps]), [[1, 15], [2, 14], [1, 13]]);
+	assert.equal(db.cardio_logs.length, 1);
+});
+
+test('SYNC-01: abgewiesener Satz (4xx) gilt nicht als unklar', async () => {
+	failAt = 3;
+	failStatus = 400;
+	enqueue(entry('s4'));
+	await flush();
+	assert.equal(readOutbox()[0].unsure, null);
+	assert.equal(readOutbox()[0].doneSets, 1);
+});
+
+test('SYNC-02: unbekannte Übung holt den Katalog einmal frisch; fehlt sie weiter, bleibt der Eintrag mit Fehler statt Sätze zu streichen', async () => {
+	const e = entry('u1');
+	e.sets[1] = { key: 'neu_am_anderen_geraet', set_no: 1, kg: 20, reps: 10 };
+	enqueue(e);
+	enqueue(entry('u2'));
+	await flush();
+	assert.equal(catalogCalls, 2, 'Übungen und Vorlagen je einmal');
+	assert.deepEqual(readOutbox().map((x) => [x.client_id, x.errorStatus]), [['u1', 422]]);
+	assert.equal(db.sessions.length, 1, 'keine halbe Einheit am Server, die nächste geht hoch');
+	assert.equal(db.set_logs.length, 3);
+	// der frische Katalog kennt sie: alles geht hoch
+	moreExercises = [{ id: 'exneu', key: 'neu_am_anderen_geraet', name: 'Neu', kind: 'kraft' }];
+	await flush();
+	assert.equal(readOutbox().length, 0);
+	assert.equal(db.set_logs.filter((x) => x.exercise === 'exneu').length, 1);
+	assert.equal(db.set_logs.length, 6);
+});
+
+test('SYNC-02: Katalog-Cache unlesbar und kein Netz: nichts hochgeladen, nichts verworfen', async () => {
+	localStorage.setItem('tl-catalog', '{}');
+	catalogDown = true;
+	enqueue(entry('k1'));
+	await flush();
+	assert.equal(db.sessions.length, 0);
+	assert.equal(readOutbox().length, 1);
+	assert.equal(readOutbox()[0].error, '');
+	catalogDown = false;
+	await flush();
+	assert.equal(readOutbox().length, 0);
+	assert.equal(db.set_logs.length, 3);
+});
+
+test('SYNC-07: dieselbe client_id noch einmal ablegen ersetzt den wartenden Eintrag', () => {
+	enqueue(entry('d1'));
+	enqueue({ ...entry('d1'), session: { kind: 'kraft', started: '2026-11-27T18:00:00Z', notes: 'zweiter Versuch' } });
+	assert.equal(readOutbox().length, 1);
+	assert.equal(readOutbox()[0].session.notes, 'zweiter Versuch');
+});
+
+test('SYNC-03: hält ein anderer Tab die Sperre, lädt dieser nichts hoch', async () => {
+	const desc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+	const asked = [];
+	Object.defineProperty(globalThis, 'navigator', { value: { onLine: true, locks: { request: async (name, opts, fn) => { asked.push([name, opts.ifAvailable]); return fn(null); } } }, configurable: true });
+	try {
+		enqueue(entry('l1'));
+		await flush();
+		assert.deepEqual(asked, [['tl-outbox', true]]);
+		assert.equal(db.sessions.length, 0);
+		assert.equal(readOutbox().length, 1);
+	} finally {
+		if (desc) Object.defineProperty(globalThis, 'navigator', desc);
+		else delete globalThis.navigator;
+	}
+});
+
+test('SYNC-07: nach dem vollständigen Hochladen legt ein zweites Ablegen derselben client_id nichts mehr an', async () => {
+	enqueue(entry('d2'));
+	await flush();
+	const sets = db.set_logs.length;
+	assert.equal(readOutbox().length, 0);
+	enqueue(entry('d2'));
+	assert.equal(readOutbox().length, 0, 'schon am Server');
+	await flush();
+	assert.equal(db.set_logs.length, sets);
+});
+
+test('SYNC-03: lehnt der Browser die Sperre ab, lädt der Tab wie ohne Web Locks hoch', async () => {
+	const desc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+	Object.defineProperty(globalThis, 'navigator', { value: { onLine: true, locks: { request: async () => { throw new DOMException('x', 'InvalidStateError'); } } }, configurable: true });
+	try {
+		enqueue(entry('l2'));
+		await flush();
+		assert.equal(readOutbox().length, 0);
+	} finally {
+		if (desc) Object.defineProperty(globalThis, 'navigator', desc);
+		else delete globalThis.navigator;
+	}
 });

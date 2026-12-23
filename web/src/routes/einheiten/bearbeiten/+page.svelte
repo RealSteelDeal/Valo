@@ -623,11 +623,15 @@
 				// Ein zweites Speichern legte neue Sätze doppelt an bzw. scheiterte an schon gelöschten. Fehlte die Antwort
 				// beim letzten Versuch ganz (Status 0), rechnet dieser gegen den frischen Stand am Server (A3).
 				const base = unsure ? (await loadServerForm(ref, catalog)).form : original;
-				await saveServer(buildChanges(ref, base, f, exIdByKey)).catch((e) => {
+				const ops = buildChanges(ref, base, f, exIdByKey);
+				await saveServer(ops).catch((e) => {
 					if (reachedServer(e)) return;
 					if (e?.status === 0 && !e?.isAbort) unsure = true;
 					throw e;
 				});
+				// Neu angelegte Sätze und Teile haben im Formular keine Server-ID: das nächste Speichern rechnet gegen den
+				// Stand am Server und ersetzt sie in einem Schritt, statt sie doppelt anzulegen (EINHEIT-01)
+				unsure = ops.some((o) => o.op === 'create');
 				updateUploaded(ref, (u) => applyToPending(u, f));
 			} else if (!readOutbox().some((o) => o.client_id === ref)) {
 				// Während der Bearbeitung hochgeladen (A13): als Server-Einheit speichern, gegen ihren frischen Stand. Die

@@ -145,6 +145,13 @@ export async function startRecording(resume = false) {
 	return true;
 }
 
+/** Wie `samples()`, aber höchstens `ms` lang: ein hängendes Puls-Modul hält „Einheit speichern“ nicht auf (EINHEIT-04). */
+export function samplesWithin(ms = 3000, read = samples) {
+	let timer;
+	const late = new Promise((resolve) => { timer = setTimeout(() => resolve([]), ms); });
+	return Promise.race([Promise.resolve().then(read).catch(() => []), late]).finally(() => clearTimeout(timer));
+}
+
 export async function samples() {
 	const p = await plugin();
 	return p ? toSamples(await p.getSamples({ since: 0 })) : [];

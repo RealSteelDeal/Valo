@@ -33,7 +33,7 @@
 	let waiting = $state(false);
 	$effect(() => {
 		if (!open) { oldPw = ''; newPw = ''; showNew = false; tried = false; fail = null; busy = false; waiting = false; return; }
-		devicePending().then((p) => (waiting = !!(p.waiting || p.activities || p.photos || p.unsent))).catch(() => {});
+		devicePending().then((p) => (waiting = !!(p.waiting || p.activities || p.photos || p.unsent || p.deletes))).catch(() => {});
 	});
 
 	async function submit(e) {
