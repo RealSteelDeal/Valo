@@ -77,6 +77,9 @@
 	const curEmpty = $derived(tried && needsCurrent && !(viaCode ? curCode.trim() : cur) ? (viaCode ? 'Bitte den Code eingeben.' : 'Bitte die Passphrase eingeben.') : '');
 	const curShown = $derived(curEmpty || curErr);
 	const unsaved = $derived(!!flow && (step === 'code' || !!(pass1 || pass2 || cur || curCode)));
+	// Ändern packt denselben Schlüssel nur neu ein (Konzept 7.7): Wer die alte Passphrase bzw. den alten Code und einen
+	// alten Stand des Kontos hat, käme weiter an die Daten. Ehrlich sagen und den Weg nennen (Code-Review KRYPT-05).
+	const LEAK_HINT = 'Kennt jemand anderes deine Passphrase oder deinen Code, reicht das nicht. Dann unten bei „Passphrase und Code vergessen?“ den Schlüssel neu erzeugen.';
 	const TITLES = { setup: 'Passphrase festlegen', pass: 'Passphrase ändern', code: 'Neuen Code erzeugen', rekey: 'Schlüssel neu erzeugen', repass: 'Neue Passphrase festlegen' };
 	const COMMIT = { setup: 'Verschlüsselung einschalten', pass: 'Passphrase und Code speichern', repass: 'Passphrase und Code speichern', code: 'Neuen Code speichern', rekey: 'Schlüssel neu erzeugen' };
 	const DONE = {
@@ -300,8 +303,10 @@
 				<p>Du hast mit dem Wiederherstellungscode entsperrt. Leg eine neue Passphrase fest. Danach bekommst du auch einen neuen Code, weil du den bisherigen gerade benutzt hast.</p>
 			{:else if flow === 'code'}
 				<p class="mute">Der bisherige Code gilt danach nicht mehr. Deine Passphrase bleibt.</p>
+				<p class="mute">{LEAK_HINT}</p>
 			{:else}
 				<p class="mute">Deine Angaben und deine anderen Geräte bleiben, wie sie sind.</p>
+				<p class="mute">{LEAK_HINT}</p>
 			{/if}
 			{#if needsCurrent}
 				<div class="fld">

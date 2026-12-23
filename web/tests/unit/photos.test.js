@@ -506,7 +506,7 @@ test('Upload wie bei der Outbox: App-Start, Anmelden, „online“, Vordergrund,
 	const settings = src('einstellungen/+page.svelte');
 	// Abmelden über die gemeinsame Funktion (F4, accountApi.js): zählt wartende Fotos mit
 	assert.match(settings, /await signOut\(/);
-	assert.match(readFileSync(new URL('../../src/lib/accountApi.js', import.meta.url), 'utf8'), /photos: await pendingPhotoCount\(\)/);
+	assert.match(readFileSync(new URL('../../src/lib/accountApi.js', import.meta.url), 'utf8'), /const photos = await pendingPhotoCountOrNull\(\)/);
 	// die Rückfrage teilen Einstellungen und /einwilligung (F6) in LogoutSheet
 	assert.match(settings, /<LogoutSheet/);
 	assert.match(readFileSync(new URL('../../src/lib/LogoutSheet.svelte', import.meta.url), 'utf8'), /Fortschrittsfotos/);

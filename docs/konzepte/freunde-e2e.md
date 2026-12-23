@@ -340,6 +340,8 @@ Keine Wirkung auf die Verschlüsselung. Der Text in „Passwort ändern“ bekom
 | **(c)** beides vergessen, kein entsperrtes Gerät | Die verschlüsselten Angaben sind verloren. **„Verschlüsselte Angaben zurücksetzen“** (Gefahrenzone, zweistufig wie „Konto löschen“, mit Login-Passwort): setzt `crypt` und alle `enc_*` auf `null`. Danach ist das Konto ohne diese Angaben; bei neuen Konten folgt sofort „Einrichten“. Trainings, Routinen, Wochenplan und Soll bleiben |
 | Ausschalten | Gibt es nicht (G). Der Nutzen ist klein, und es entstünde wieder Klartext am Server samt Backups. „Zurücksetzen“ deckt den Notfall ab |
 
+**Grenze von „ändern“ (Code-Review 23. 12. 2026, KRYPT-05):** „Passphrase ändern“ und „Neuen Code erzeugen“ packen denselben Datenschlüssel (DEK) nur neu ein. Wer die alte Passphrase bzw. den alten Code kennt **und** einen alten Stand von `crypt` hat (z. B. aus einer Sicherung), öffnet damit weiter alle Angaben, auch später geschriebene. Ist Passphrase oder Code jemand anderem bekannt geworden, hilft nur **Schlüssel neu erzeugen** (Fall b, neuer DEK). Die Oberfläche sagt das in beiden Abläufen mit einem Satz und nennt den Weg („Passphrase und Code vergessen?“).
+
 Der Betreiber kann in keinem Fall helfen. Text wie im Musterbuch:
 > „Ohne Passphrase und Code sind verschlüsselte Daten verloren – auch für den Betreiber.“
 

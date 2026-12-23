@@ -3,7 +3,8 @@
 	Titel und Häkchen der Zusammenfassung. Dasselbe Foto wie die Heute-Karte (`heroPhoto` je Art und Geschlecht, `turn` =
 	gespeicherte Einheiten beim Start, `device` = Gerät des Ausdauer-Teils), nach unten in den Seitenhintergrund
 	verlaufend; Deko (`alt=""`, `aria-hidden`). Das Modul lädt erst nach dem ersten Bild (Bundle-Budget), mit ihm die
-	Fotos der anderen Geschlechter (`heroSrcs`, damit die Anfrage das Geschlecht nicht verrät).
+	Fotos der anderen Geschlechter (`heroSrcs` über `photoSrc`: alle in fester Reihenfolge, damit weder Menge noch
+	Reihenfolge der Anfragen das Geschlecht verraten).
 	Liegt absolut in seinem positionierten Elternteil; der Inhalt darüber braucht `position: relative`.
 -->
 <script>
@@ -13,20 +14,22 @@
 	let { kind = 'kraft', turn = 0, device = '', height = '300px', class: cls = '' } = $props();
 	let sex = $state(readProfile().sex);
 	let photo = $state(null);
+	/** @type {typeof import('./stockPhotos.js') | null} */
+	let mod = $state(null);
 	onMount(() => {
 		const off = profileField.on((v) => (sex = readProfile(v).sex));
 		let live = true;
 		import('./stockPhotos.js').then((m) => {
 			if (!live) return;
+			mod = m;
 			photo = m.heroPhoto(kind, sex, { turn, device });
-			m.loadSiblings([], m.heroSrcs(kind, { turn, device }));
 		}).catch(() => {});
 		return () => { live = false; off?.(); };
 	});
 </script>
 
 <span class="pb {cls}" style:--pb-h={height} aria-hidden="true">
-	{#if photo}<img src={photo.src} width={photo.w} height={photo.h} alt="" decoding="async" />{/if}
+	{#if photo && mod}<img use:mod.photoSrc={{ photo, srcs: mod.heroSrcs(kind, { turn, device }) }} width={photo.w} height={photo.h} alt="" decoding="async" />{/if}
 </span>
 
 <style>

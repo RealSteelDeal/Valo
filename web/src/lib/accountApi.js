@@ -11,7 +11,7 @@ import { claimDevice, clearAccountData, accountCleared, deviceOwner, switchDecis
 import { flush, readOutbox } from './outbox.js';
 import { flushActivities, pendingActivities } from './activityOutbox.js';
 import { flushPhotosIfWaiting, countServerPhotos } from './photos.js';
-import { pendingPhotoCount } from './photoQueue.js';
+import { pendingPhotoCountOrNull } from './photoQueue.js';
 import { syncUserFields, pendingUserFields, localOnlyUserFields } from './userField.js';
 import { stopRecording } from './hr.js';
 import { deviceEnabled, disablePush, releaseDevice, refreshPush } from './push.js';
@@ -38,10 +38,13 @@ export async function uploadAll({ leaving = false } = {}) {
 
 /** Was auf diesem Gerät noch nicht am Server ist. */
 export async function devicePending() {
+	const photos = await pendingPhotoCountOrNull();
 	return {
 		waiting: readOutbox().length,
 		activities: pendingActivities(),
-		photos: await pendingPhotoCount().catch(() => 0),
+		photos: photos ?? 0,
+		// Foto-Warteschlange nicht lesbar: als wartend behandeln (Rückfrage), nie als leer (KRYPT-04)
+		photosUnknown: photos === null,
 		running: !!liveSession(),
 		unsent: pendingUserFields() > 0,
 		// Löschen, die der Server noch nicht kennt: nach dem Abmelden bliebe der Eintrag dort stehen
@@ -50,7 +53,7 @@ export async function devicePending() {
 		localOnly: localOnlyUserFields().length > 0
 	};
 }
-export const hasPending = (p) => !!p && !!(p.waiting || p.activities || p.photos || p.running || p.unsent || p.deletes || p.localOnly);
+export const hasPending = (p) => !!p && !!(p.waiting || p.activities || p.photos || p.photosUnknown || p.running || p.unsent || p.deletes || p.localOnly);
 
 /**
  * Gerät verlassen: laufende Puls-Aufzeichnung beenden, Mitteilungen dieses Geräts abmelden, Kontodaten löschen

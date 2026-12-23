@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PHOTOS } from '../../src/lib/stockPhotos.data.js';
 import { PHOTO_CREDITS, PHOTO_LICENSE } from '../../src/lib/stockPhotos.credits.js';
-import { heroPhoto, heroSet, heroSrcs, routinePhoto, placePhoto, siblingSrcs } from '../../src/lib/stockPhotos.js';
+import { heroPhoto, heroSet, heroSrcs, routinePhoto, placePhoto, siblingSrcs, photoGroup, photoSrc } from '../../src/lib/stockPhotos.js';
 import { photoDevice, plannedDevice } from '../../src/lib/photoTurn.js';
 import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { isMediaPath, precacheFiles } from '../../src/lib/swCache.js';
@@ -170,4 +170,28 @@ test('Anmeldefoto: app.html lädt genau die aktuelle Datei früh (LCP), sonst l�
 test('Anmeldefoto: eigenes kleines Modul stimmt mit den Fotodaten überein', async () => {
 	const { LOGIN_PHOTO } = await import('../../src/lib/stockPhotos.login.js');
 	assert.deepEqual(LOGIN_PHOTO, PHOTOS.login);
+});
+
+test('photoGroup und photoSrc: alle Varianten in fester Reihenfolge, erst dann das sichtbare Foto (KRYPT-03)', () => {
+	const groups = ['f', 'm', ''].map((sex) => photoGroup(routinePhoto('kraft', sex)));
+	assert.equal(groups[0].length, 3);
+	assert.deepEqual(groups[1], groups[0]);
+	assert.deepEqual(groups[2], groups[0]);
+	assert.deepEqual(photoGroup(null), []);
+	const asked = [];
+	const had = globalThis.Image;
+	globalThis.Image = class { set src(v) { asked.push(v); } };
+	try {
+		const attrs = {};
+		const node = { getAttribute: (k) => attrs[k] ?? null, removeAttribute: (k) => delete attrs[k], set src(v) { asked.push('node:' + v); attrs.src = v; } };
+		const own = routinePhoto('kraft', 'f');
+		const act = photoSrc(node, { photo: own });
+		assert.deepEqual(asked, [...groups[0], 'node:' + own.src]);
+		act.update({ photo: own });
+		assert.equal(asked.length, 4, 'gleiches Foto: nichts neu');
+		act.update({ photo: null });
+		assert.equal(attrs.src, undefined);
+	} finally {
+		globalThis.Image = had;
+	}
 });

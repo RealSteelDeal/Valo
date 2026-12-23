@@ -744,7 +744,6 @@
 	/** @type {typeof import('$lib/stockPhotos') | null} */
 	let photos = $state(null);
 	onMount(() => { import('$lib/stockPhotos').then((m) => (photos = m)); });
-	$effect(() => { if (photos && todayRoutine) photos.loadSiblings([], photos.heroSrcs(todayRoutine.kind, heroOpts)); });
 
 	onMount(() => {
 		showHandoff(moveToast);
@@ -945,7 +944,7 @@
 				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
 				{@const photo = photos?.heroPhoto(todayRoutine.kind, sex, heroOpts)}
 				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad) has-photo" data-state="planned">
-					<span class="hero-photo" aria-hidden="true">{#if photo}<img src={photo.src} width={photo.w} height={photo.h} alt="" decoding="async" />{/if}</span>
+					<span class="hero-photo" aria-hidden="true">{#if photo && photos}<img use:photos.photoSrc={{ photo, srcs: photos.heroSrcs(todayRoutine.kind, heroOpts) }} width={photo.w} height={photo.h} alt="" decoding="async" />{/if}</span>
 					<span class="hero-gloss" aria-hidden="true"><i></i></span>
 					<Card.Content class="grid gap-3 px-(--card-pad)">
 						<div class="tpl-head">

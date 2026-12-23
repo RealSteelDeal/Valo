@@ -4,7 +4,7 @@ import {
 	vaultErrorText, formatCode, normalizeCode, toStorable, rewrapPassphrase, newRecoveryCode, passphraseStrength, validPassphrase,
 	codeBlock, pickBlock, checkBlock, CODE_BLOCKS, MIN_PASSPHRASE
 } from './vault.js';
-import { setVaultKey, loadVaultKey, dropVaultKey, onVaultKey, pauseVault } from './vaultKey.js';
+import { setVaultKey, loadVaultKey, dropVaultKey, onVaultKey, pauseVault, keepOldVaultKey, oldVaultKey, dropOldVaultKey } from './vaultKey.js';
 import {
 	secretValues, readyForUpload, settleSecretValues, discardSecretValues, noteVault, vaultState, emptyValue, pendingUserFields
 } from './userField.js';
@@ -39,6 +39,7 @@ const TEXTS = {
 	not_on: 'Die Verschlüsselung ist für dein Konto nicht eingerichtet.',
 	changed: 'Die Verschlüsselung wurde inzwischen auf einem anderen Gerät geändert. Es wurde nichts gespeichert – bitte noch einmal versuchen.',
 	locked: 'Erst auf diesem Gerät entsperren.',
+	photos_gone: 'Die Fortschrittsfotos sind gelöscht, die übrigen verschlüsselten Angaben noch nicht. Mit Netz bitte noch einmal tippen.',
 	photos: 'Nicht alle Fortschrittsfotos ließen sich löschen. Die übrigen verschlüsselten Angaben sind noch da – bitte noch einmal versuchen.',
 	password: 'Das Passwort stimmt nicht.',
 	limit: 'Zu viele Versuche – in ein paar Minuten noch einmal versuchen.',
@@ -332,7 +333,12 @@ export async function commitKeyChange(prep, { photos = PHOTO_KEY } = {}) {
 		const crypt = { ...prep.crypt, created: rec.crypt?.created || prep.crypt.created };
 		// Schon gespeichert (beim ersten Versuch kam nur die Antwort nicht an): neuen Schlüssel ablegen, der Abgleich führt
 		// lokal Geändertes danach zusammen.
-		if (rec.crypt?.kid === crypt.kid) return await keyChanged(uid, prep, rec.crypt, null, null, photos);
+		if (rec.crypt?.kid === crypt.kid) {
+			// Auch auf diesem Weg umpacken, was ein anderes Gerät im Zwischenfenster mit der alten Kennung hochgeladen hat
+			const old = await loadVaultKey(uid);
+			if (old && old.kid !== crypt.kid) await rewrapOrKeep(uid, photos, { key: old.key, kid: old.kid, nextKey: prep.key, nextKid: crypt.kid });
+			return await keyChanged(uid, prep, rec.crypt, null, null, photos);
+		}
 		const cur = await loadVaultKey(uid);
 		if (!cur) throw new VaultError('locked');
 		if (rec.crypt?.kid !== cur.kid) {
@@ -384,14 +390,45 @@ export async function commitKeyChange(prep, { photos = PHOTO_KEY } = {}) {
 		// Ein Foto, das ein anderes Gerät zwischen Vorbereiten und Update noch mit der alten `kid` hochgeladen hat, wird
 		// jetzt direkt auf die neue `kid` umgepackt, solange der alte Schlüssel im Speicher liegt (ein `next` nähme der
 		// Server nicht mehr an, er verlangt die Kennung des Kontos).
-		try {
-			n += (await photos.rewrap?.(photoKeys)) || 0;
-		} catch { /* ohne Netz: ein solches Foto bliebe mit der alten `kid` (selten; das Konto ist schon umgestellt) */ }
+		n += await rewrapOrKeep(uid, photos, photoKeys);
 		return await keyChanged(uid, prep, crypt, list, n, photos);
 	} finally {
 		release();
 	}
 }
+
+// Scheitert das Umpacken (kein Netz), bleibt der alte Schlüssel unter einem eigenen Eintrag liegen und
+// `retryPhotoRewrap` holt es nach; sonst wären solche Fotos mit dem Überschreiben des Schlüssels endgültig unlesbar.
+async function rewrapOrKeep(uid, photos, keys) {
+	try {
+		return (await photos.rewrap?.(keys)) || 0;
+	} catch {
+		await keepOldVaultKey(uid, { kid: keys.kid, key: keys.key }).catch(() => {});
+		return 0;
+	}
+}
+
+/**
+ * Nachholen von `rewrapOrKeep` (beim Öffnen der Seiten „Verschlüsselung“ und „Fortschrittsfotos“ mit Netz): → Anzahl.
+ * Der alte Schlüssel wird erst gelöscht, wenn das Umpacken einmal ohne Fehler lief oder er nicht mehr zum Konto passt.
+ */
+export async function retryPhotoRewrap(uid, { photos = PHOTO_KEY } = {}) {
+	const old = await oldVaultKey(uid);
+	if (!old) return 0;
+	const cur = await loadVaultKey(uid);
+	const rec = pb.authStore.record;
+	if (!cur || rec?.id !== uid) return 0; // gesperrt: später
+	if (!rec.e2e_on || rec.crypt?.kid !== cur.kid || old.kid === cur.kid) { await dropOldVaultKey(uid); return 0; }
+	let n;
+	try {
+		n = (await photos.rewrap({ key: old.key, kid: old.kid, nextKey: cur.key, nextKid: cur.kid })) || 0;
+	} catch { return 0; }
+	await dropOldVaultKey(uid);
+	return n;
+}
+
+/** Liegt noch ein alter Schlüssel zum Umpacken? Dann ist ein Foto mit alter Kennung rettbar, nicht verloren. */
+export const photoRescuePending = async (uid) => !!(uid && (await oldVaultKey(uid)));
 
 // Nach dem Update: Stand merken, Hochgeladenes als abgeglichen merken, neuen Schlüssel ablegen, bei den Fotos `next`
 // zu `kid` machen (scheitert das, übernimmt es das Umladen beim nächsten Öffnen, `promoteNext`).
@@ -466,7 +503,13 @@ export async function resetVault(password, { verify = checkPassword, photos = de
 		try {
 			await users().update(uid, body);
 		} catch (e) {
-			await settleUpdate(uid, e, off);
+			try {
+				await settleUpdate(uid, e, off);
+			} catch (err) {
+				// Fotos sind schon gelöscht: nicht „Es wurde nichts geändert“ melden (Code-Review 23. 12. 2026, KRYPT-01)
+				if (gone.deleted > 0 && err instanceof VaultError && (err.code === 'server' || err.code === 'offline')) throw Object.assign(new VaultError('photos_gone'), { cause: e });
+				throw err;
+			}
 		}
 		await clearLocal(uid, queue);
 		return { photos: gone.deleted };
@@ -479,6 +522,7 @@ async function clearLocal(uid, queue) {
 	discardSecretValues();
 	await queue().catch(() => 0);
 	await dropVaultKey(uid);
+	await dropOldVaultKey(uid);
 	noteVault(uid, { e2e_on: false, crypt: null });
 }
 
@@ -518,12 +562,14 @@ export const RECOVERY_FILE = 'valo-wiederherstellung.txt';
  */
 export async function refreshVaultStatus() {
 	const rec = pb.authStore.isValid ? pb.authStore.record : null;
-	if (!rec?.id) return;
+	if (!rec?.id) return false;
 	await loadVaultKey(rec.id);
-	if (!online()) return;
+	if (!online()) return false;
 	try {
 		noteVault(rec.id, await users().getOne(rec.id, { fields: 'e2e_on,crypt' }));
-	} catch { /* offline bzw. später */ }
+		await retryPhotoRewrap(rec.id).catch(() => 0);
+		return true; // Stand vom Server geholt
+	} catch { return false; /* offline bzw. später */ }
 }
 
 /** Meldet jede Änderung, die `vaultStatus()` betrifft (neuer bzw. vergessener Schlüssel, Kontodatensatz). */

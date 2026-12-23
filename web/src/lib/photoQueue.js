@@ -85,12 +85,13 @@ export const notifyPhotoQueue = (uploaded = null) => listeners.forEach((f) => f(
 const valid = (x) => x && typeof x.client_id === 'string' && x.file && x.thumb;
 
 /** Wartende Fotos, neueste zuerst nach Datum; [] ohne Datenbank oder bei einem Lesefehler. */
-export async function readPhotoQueue() {
+export async function readPhotoQueue({ strict = false } = {}) {
 	try {
 		const s = photoStore();
 		if (!(await s.exists())) return [];
 		return ((await s.all()) || []).filter(valid).sort((a, b) => (a.date === b.date ? (a.client_id < b.client_id ? 1 : -1) : a.date < b.date ? 1 : -1));
-	} catch {
+	} catch (e) {
+		if (strict) throw e;
 		return [];
 	}
 }
@@ -114,6 +115,11 @@ export async function removePendingPhoto(clientId, uploaded = null) {
 }
 /** Anzahl wartender Fotos (Abmelden fragt nach, wenn etwas wartet). */
 export const pendingPhotoCount = async () => (await readPhotoQueue()).length;
+/**
+ * Wie `pendingPhotoCount`, aber ein Lesefehler ist „unbekannt“ (null), nicht 0 (Code-Review 23. 12. 2026, KRYPT-04):
+ * Abmelden löschte sonst wartende Fotos ohne Rückfrage, wenn die Datenbank gerade nicht lesbar war.
+ */
+export const pendingPhotoCountOrNull = () => readPhotoQueue({ strict: true }).then((l) => l.length, () => null);
 
 /**
  * Alle wartenden Fotos entfernen, die Datenbank bleibt („Verschlüsselte Angaben zurücksetzen“, F-E5: sie wurden unter

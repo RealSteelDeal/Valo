@@ -400,6 +400,13 @@ test('Zurücksetzen: Passwort prüfen, erst Fotos, dann ein Update ohne Schlüss
 	assert.equal(calls.filter((c) => c[0] === 'update').length, 0, 'Fotos nicht alle gelöscht: Konto bleibt');
 	assert.equal(server.e2e_on, true);
 
+	// KRYPT-01: Fotos schon gelöscht, das Update scheitert → nicht „Es wurde nichts geändert“
+	server.failUpdate = true;
+	await assert.rejects(resetVault('richtig', { verify: async () => true, photos }), (e) => e.code === 'photos_gone' && /Fortschrittsfotos sind gelöscht/.test(setupErrorText(e)) && !/nichts geändert/.test(setupErrorText(e)));
+	server.failUpdate = false;
+	calls = [];
+	deleted = 0;
+
 	let seen = null;
 	const res = await resetVault('richtig', { verify: async (email, pw) => { seen = [email, pw]; return true; }, photos });
 	assert.deepEqual(seen, ['test@example.at', 'richtig']);
@@ -615,4 +622,24 @@ test('Einrichten: abgerissene Antwort nach dem Speichern gilt als gespeichert, e
 	assert.equal(typeof again.persistent, 'boolean');
 	assert.equal(vaultKey(UID)?.kid, prep2.crypt.kid);
 	assert.equal(calls.filter((c) => c[0] === 'update').length, 1, 'kein zweites Update');
+});
+
+test('Schlüssel neu erzeugen: scheitert das Umpacken der Fotos, bleibt der alte Schlüssel bis zum Nachholen (KRYPT-09)', async () => {
+	const { oldVaultKey } = await import('../../src/lib/vaultKey.js');
+	const { retryPhotoRewrap } = await import('../../src/lib/vaultSetup.js');
+	const made = await vaultAccount({ coach: { v: 1, experience: 'gt2y' } });
+	await setVaultKey(UID, { kid: made.crypt.kid, key: made.key });
+	const prep = await prepareKeyChange(PASS2);
+	const photos = { prepare: async () => 0, rewrap: async () => { throw new Error('kein Netz'); }, finish: async () => 0, ...quiet };
+	await commitKeyChange(prep, { photos });
+	assert.equal(vaultKey(UID).kid, prep.crypt.kid);
+	assert.equal((await oldVaultKey(UID))?.kid, made.crypt.kid, 'alter Schlüssel liegt noch');
+	// Nachholen scheitert noch einmal: bleibt liegen
+	assert.equal(await retryPhotoRewrap(UID, { photos }), 0);
+	assert.equal((await oldVaultKey(UID))?.kid, made.crypt.kid);
+	const seen = [];
+	assert.equal(await retryPhotoRewrap(UID, { photos: { rewrap: async (a) => { seen.push([a.kid, a.nextKid]); return 2; } } }), 2);
+	assert.deepEqual(seen, [[made.crypt.kid, prep.crypt.kid]]);
+	assert.equal(await oldVaultKey(UID), null, 'nach dem Umpacken gelöscht');
+	assert.equal(await retryPhotoRewrap(UID, { photos }), 0, 'nichts mehr nachzuholen');
 });

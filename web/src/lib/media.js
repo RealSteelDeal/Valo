@@ -175,8 +175,10 @@ export function altText(name, item, frame) {
 export function safeSvg(text) {
 	const svg = String(text ?? '').replace(/^\s*<\?xml[^>]*>\s*/, '').trim();
 	// Prüfung C4 (13. 12. 2026): Verweise in jeder Schreibweise (", ', ohne Anführung, xlink:), Links, Animationen
-	// (können Attribute nachträglich setzen) und javascript:/data: nirgends
-	if (!svg.startsWith('<svg') || /<script|<foreignObject|<iframe|<embed|<object|<a[\s>]|<animate|<set[\s>]|<handler|\son\w+\s*=|(?:href|src)\s*=\s*(?!["']?#)|javascript:|data:/i.test(svg)) return '';
+	// (können Attribute nachträglich setzen) und javascript:/data: nirgends. Code-Review 23. 12. 2026 (BAUST-05):
+	// Ereignis-Attribute auch ohne Leerzeichen davor (`"onload=`), CSS-Verweise nach außen (`url(…)` außer `#…`, `@import`, `image-set(`);
+	// Zeichen-Verweise (`&#`) und CSS-Escapes (`\\`) gar nicht, sie würden jede dieser Prüfungen umgehen.
+	if (!svg.startsWith('<svg') || /<script|<foreignObject|<iframe|<embed|<object|<a[\s>]|<animate|<set[\s>]|<handler|(?:^|[\s/"'])on\w+\s*=|(?:href|src)\s*=\s*(?!["']?#)|url\(\s*(?!["']?#)|@import|image-set\(|&#|\\|javascript:|data:/i.test(svg)) return '';
 	return svg
 		.replace(/<title>[\s\S]*?<\/title>/g, '')
 		.replace(/^<svg\b/, '<svg aria-hidden="true" focusable="false"');

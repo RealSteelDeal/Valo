@@ -70,6 +70,8 @@
 		const c = content;
 		if (!c) return;
 		const n = ++seq;
+		// Bis das neue Bild steht, gibt es keins zum Teilen: sonst ginge kurz das alte hinaus (BAUST-04)
+		file = null;
 		clearTimeout(timer);
 		timer = setTimeout(async () => {
 			const f = await render($state.snapshot(c)).catch(() => null);

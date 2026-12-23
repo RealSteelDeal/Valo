@@ -26,6 +26,7 @@
 			{#if view.waiting}<li>{view.waiting === 1 ? 'eine gespeicherte Einheit' : `${view.waiting} gespeicherte Einheiten`}</li>{/if}
 			{#if view.activities}<li>{view.activities === 1 ? 'eine gespeicherte Aktivität' : `${view.activities} gespeicherte Aktivitäten`}</li>{/if}
 			{#if view.photos}<li>{view.photos === 1 ? 'ein Fortschrittsfoto' : `${view.photos} Fortschrittsfotos`}</li>{/if}
+			{#if view.photosUnknown}<li>vielleicht Fortschrittsfotos (ließ sich gerade nicht prüfen)</li>{/if}
 			{#if view.running}<li>die laufende Einheit</li>{/if}
 			{#if view.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Wochen-Soll</li>{/if}
 			{#if view.deletes}<li>{view.deletes === 1 ? 'ein gelöschter Eintrag, der am Server noch steht' : `${view.deletes} gelöschte Einträge, die am Server noch stehen`}</li>{/if}

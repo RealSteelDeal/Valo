@@ -407,3 +407,21 @@ test('Service Worker: Bild kommt auch, wenn der Cache nicht geht', async () => {
 	assert.equal(await mediaResponse({ open: async () => full }, req, fetcher), res);
 	assert.equal(await mediaResponse({ open: async () => { throw new Error('SecurityError'); } }, req, fetcher), res);
 });
+
+// Code-Review 23. 12. 2026, BAUST-05
+test('Medien: safeSvg lehnt Ereignisse ohne Leerzeichen davor und CSS-Verweise nach außen ab', () => {
+	for (const bad of [
+		'<svg viewBox="0 0 1 1"><path d="M0 0"onload="x()"/></svg>',
+		'<svg viewBox="0 0 1 1"><path d="M0 0"/onclick=x></svg>',
+		'<svg viewBox="0 0 1 1"><path style="fill:url(https://x.example/a)"/></svg>',
+		'<svg viewBox="0 0 1 1"><style>@import "https://x.example/a.css";</style></svg>',
+		"<svg viewBox=\"0 0 1 1\"><path fill=\"url('//x.example/a')\"/></svg>"
+	]) assert.equal(safeSvg(bad), '', bad);
+	assert.ok(safeSvg('<svg viewBox="0 0 1 1"><defs><clipPath id="c"><path d="M0 0"/></clipPath></defs><path clip-path="url(#c)" d="M0 0"/></svg>'));
+});
+
+test('safeSvg: Zeichen-Verweise, CSS-Escapes und image-set gehen nicht durch (Gegenprüfung Paket F)', () => {
+	for (const bad of ['<svg><rect style="fill:&#117;rl(https://x.example/a)"/></svg>', '<svg><style>a{fill:\\75rl(https://x.example/a)}</style></svg>', '<svg><style>@\\69mport "https://x.example/a.css";</style></svg>', "<svg><rect style=\"background:image-set('https://x.example/a.png' 1x)\"/></svg>"]) {
+		assert.equal(safeSvg(bad), '', bad);
+	}
+});
