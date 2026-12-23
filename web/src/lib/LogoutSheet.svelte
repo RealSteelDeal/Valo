@@ -15,6 +15,8 @@
 	let { ask = null, busy = false, onconfirm, onclose, children = undefined, after = undefined, hint = UPLOAD_HINT } = $props();
 	const keep = holder();
 	const view = $derived(keep(ask));
+	// `hint` auch als Funktion des gezeigten Stands: bleibt beim Schließen stehen, statt auf die Vorgabe zu springen
+	const hintText = $derived(typeof hint === 'function' ? (view ? hint(view) || UPLOAD_HINT : UPLOAD_HINT) : hint);
 </script>
 
 <BottomSheet open={!!ask} {onclose} close={false} title="Trotzdem abmelden?">
@@ -30,7 +32,7 @@
 			{#if view.localOnly}<li>Gründe deiner Pausen (nur auf diesem Gerät, bis du die Verschlüsselung einrichtest)</li>{/if}
 		</ul>
 		{@render children?.(view)}
-		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen.{#if view.deletes}{' '}Gelöschtes bleibt dann am Server und taucht nach dem Anmelden wieder auf.{/if}{#if view.waiting || view.activities || view.photos || view.running || view.unsent || view.deletes || (view.localOnly && hint !== UPLOAD_HINT)}{' '}{hint}{/if}</p>
+		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen.{#if view.deletes}{' '}Gelöschtes bleibt dann am Server und taucht nach dem Anmelden wieder auf.{/if}{#if view.waiting || view.activities || view.photos || view.running || view.unsent || view.deletes || (view.localOnly && hintText !== UPLOAD_HINT)}{' '}{hintText}{/if}</p>
 		{@render after?.(view)}
 		<button class="danger" onclick={onconfirm} disabled={busy}>Abmelden und löschen</button>
 		<button class="secondary" onclick={onclose}>Abbrechen</button>

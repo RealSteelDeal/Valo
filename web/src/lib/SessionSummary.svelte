@@ -4,7 +4,7 @@
 </script>
 
 <script>
-	import { approxMin } from './format.js';
+	import { approxMin, cutMin } from './format.js';
 	import { onMount, tick } from 'svelte';
 	import { readOutbox, onOutbox } from './outbox.js';
 	import { routineLabel } from './routineName.js';
@@ -204,7 +204,7 @@
 	const trainer = lively && vf && (lage === 'record' || (!gold && !reachedFeier && !reserve))
 		? sessionVoice(lage, vf.sid, {
 			s: sum.sets || null, a: Math.round(sum.zone2) || null, d: setDiff > 0 ? setDiff : null, same: setDiff === 0, all: vf.all, k: vf.k || null,
-			t: vf.gapDays || null, m: sum.budget ? approxMin(sum.budget.minutes) : null, g: sum.budget ? approxMin(sum.budget.from) : null,
+			t: vf.gapDays || null, m: sum.budget ? cutMin(sum.budget.minutes, sum.budget.wanted) : null, g: sum.budget ? approxMin(sum.budget.from) : null,
 			x: topRec?.name ?? null, kg: topRec ? num(topRec.kg) : null, w: topRec?.type === 'reps' ? topRec.reps : null
 		})
 		: null;
@@ -375,7 +375,7 @@
 					{:else if verdict}<p class="verdict" data-testid="verdict">{verdict}</p>{/if}
 				{/if}
 				{#if sum.next}<p class="mute nextup">Als Nächstes: {sum.next}</p>{/if}
-				{#if sum.budget}<p class="mute cut">Gekürzt auf ca. {approxMin(sum.budget.minutes)}&nbsp;min (geplant ca. {approxMin(sum.budget.from)}&nbsp;min)</p>{/if}
+				{#if sum.budget}<p class="mute cut">Gekürzt auf ca. {cutMin(sum.budget.minutes, sum.budget.wanted)}&nbsp;min (geplant ca. {approxMin(sum.budget.from)}&nbsp;min)</p>{/if}
 				{#if !waiting}<p class="up" role="status"><CloudCheck aria-hidden="true" />Hochgeladen</p>{/if}
 				{#if sum.kcal || sum.hr}
 					<p class="mute morekpi">{#if sum.kcal}Aktiv ≈&nbsp;{fmt(sum.kcal)}&nbsp;kcal{/if}{#if sum.kcal && sum.hr}{' · '}{/if}{#if sum.hr}<span data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</span>{/if}</p>

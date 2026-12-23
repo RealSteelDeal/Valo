@@ -59,7 +59,8 @@
 
 <BottomSheet {open} {onclose} title="Wie viel Zeit hast du?" class="budgetsheet">
 	{#if plan && cut}
-		<p class="sub">{routineLabel(plan.name)} – geplant ca. {approxMin(planned)}&nbsp;min</p>
+		<!-- ohne Kürzbares ist „geplant“ dieselbe Dauer wie die Untergrenze: eine Zahl (Prüfung 23. 12. 2026, E-004) -->
+		<p class="sub">{routineLabel(plan.name)} – geplant ca. {unchanged && !cut.fits ? floorMin : approxMin(planned)}&nbsp;min</p>
 		<div class="chips" role="radiogroup" use:radioGroup aria-label="Zeit">
 			{#each BUDGET_CHOICES as c (c)}
 				<Chip checked={choice === c} onclick={() => (choice = c)}>{c}&nbsp;min</Chip>

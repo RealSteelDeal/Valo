@@ -1058,7 +1058,7 @@
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
 <!-- Prüfung 23. 12. 2026 (K-002): wartet etwas auf die Verschlüsselung, rät der Hinweis nicht mehr zum Warten aufs Netz -->
-<LogoutSheet ask={logoutAsk} busy={loggingOut} onconfirm={() => logout(true)} onclose={() => (logoutAsk = null)} hint={logoutAsk && vaultHolds(logoutAsk) ? (vaultSt === 'locked' ? 'Erst dieses Gerät entsperren, dann lädt die App alles von selbst hoch, sobald Netz da ist.' : 'Erst die Verschlüsselung einrichten, dann lädt die App alles von selbst hoch, sobald Netz da ist.') : undefined}>
+<LogoutSheet ask={logoutAsk} busy={loggingOut} onconfirm={() => logout(true)} onclose={() => (logoutAsk = null)} hint={(view) => (vaultHolds(view) ? (vaultSt === 'locked' ? 'Erst dieses Gerät entsperren, dann lädt die App alles von selbst hoch, sobald Netz da ist.' : 'Erst die Verschlüsselung einrichten, dann lädt die App alles von selbst hoch, sobald Netz da ist.') : '')}>
 	{#snippet children(view)}
 		{#if view.unsent && vaultSt !== 'off' && vaultSt !== 'open'}
 			<!-- F-E4, Konzept 7.10: verschlüsselte Angaben gehen erst nach Einrichten bzw. Entsperren an den Server -->

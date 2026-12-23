@@ -209,8 +209,9 @@
 			const n = sets.reduce((a, x) => a + setsOf(x).length, 0);
 			status = n || done ? `${n} von ${sets.reduce((a, x) => a + x.sets, 0)}` : 'offen';
 		} else if (st.kind === 'check') {
-			const n = st.items.filter(isDone).length;
-			status = n || done ? `${n} von ${st.items.length}` : 'offen';
+			const open = st.items.filter((x) => !dropped(x));
+			const n = open.filter((x) => !!s.checks[x.id]).length;
+			status = n || done ? `${n} von ${open.length}` : 'offen';
 		} else status = `${stepMinutes(st)}\u00a0min`;
 		// Minuten eines Kraft-Schritts standen früher unter dem Titel (Nichts streichen): jetzt hier als Unterzeile
 		const sub = [sets.length && !pr.skipped ? `${stepMinutes(st)}\u00a0min` : '', !pr.skipped && off ? `${off} weggelassen` : '', !pr.skipped && left.length ? `${left.map((x) => splitTitle(x.name).main).join(', ')} ${WORD_NOT_DONE}` : ''].filter(Boolean).join(' · ');
@@ -821,6 +822,7 @@
 		const none = steps[i].items.every((x) => dropped(x));
 		const j = none && !was && i === stepIdx && !(restLeft > 0) ? nextOpenStep(steps, i, isDone) : -1;
 		if (j >= 0) go(j);
+		if (s.rest?.from === it.id || s.rest?.step === steps[i].id) { aimRest(); persist(); }
 		showToast(`${shortName(it.name)} heute weggelassen`, () => { undrop(it); if (j >= 0) go(i); });
 		if (!none) startTransition(i, was);
 	}
@@ -828,6 +830,7 @@
 		if (!s.skip?.[it.id]) return;
 		delete s.skip[it.id];
 		celebrated.delete(steps[stepIndexOf(it)]?.id);
+		if (s.rest?.from === it.id) aimRest();
 		persist();
 	}
 	// L-E11: „Nicht mehr in meinen Routinen“ – entfernen bzw. ersetzen in allen eigenen Routinen (nur mit Netz, M-06)
@@ -1032,6 +1035,7 @@
 			delete s.swaps[it.id];
 			ensureInput(plan.key, plan.reps, plan.tracking ?? trackingOf(exByKey[plan.key]));
 		}
+		if (s.rest?.from === it.id) aimRest();
 		persist();
 		swapFor = null;
 	}
@@ -1063,12 +1067,29 @@
 	let swapAsk = $state(null); // { it, key, n }
 	const keepSwapAsk = holder();
 	const swapAskView = $derived(keepSwapAsk(swapAsk));
-	function aimRest(id) {
-		const to = items.find((x) => x.id === id);
-		if (!to || !s.rest) return;
-		s.rest.from = id;
-		s.rest.next = `${shortName(to.name)} · Satz ${setsOf(to).length + 1}`;
-		s.rest.body = `Weiter mit ${shortName(to.name)}.`;
+	/**
+	 * Ziel der laufenden Pause nachziehen (Prüfung 23. 12. 2026, E-001/E-002): nach Tausch, „Rest mit …“ und Weglassen
+	 * nennen Panel, Ansage und Mitteilung die Übung bzw. den Schritt, der jetzt wirklich folgt. `id`: neues Ziel der Satzpause.
+	 */
+	function aimRest(id = s.rest?.from) {
+		if (!s.rest) return;
+		if (s.rest.step) {
+			// Übergangspause: ist ihr Schritt inzwischen weggelassen, zeigt sie auf den nächsten offenen
+			const i = steps.findIndex((st) => st.id === s.rest.step);
+			if (i < 0 || !stepDone(steps[i])) return;
+			const j = nextOpenStep(steps, i, isDone);
+			if (j < 0) { clearRest(); return; }
+			s.rest.step = steps[j].id;
+			s.rest.next = titleOf(steps[j]);
+			s.rest.body = `Weiter mit ${titleOf(steps[j])}.`;
+		} else {
+			if (!id) return;
+			const to = items.find((x) => x.id === id);
+			const gone = !to || dropped(to) || skipped(to.block);
+			s.rest.from = id;
+			s.rest.next = gone ? '' : `${shortName(to.name)} · Satz ${setsOf(to).length + 1}`;
+			s.rest.body = gone ? 'Zeit für den nächsten Satz.' : `Weiter mit ${shortName(to.name)}.`;
+		}
 		if (!s.rest.rang && s.rest.until > Date.now()) schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title || restTitle(), body: s.rest.body, url: '/einheit' });
 	}
 	function swapRest() {
@@ -2186,7 +2207,7 @@
 				records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before), tracking: tracking(r.key) })),
 				cardioRecords: findCardioRecords(partsOf(cardio, s.startedAt), cardioParts(before)).slice(0, 3),
 				cardioFeedback: cardioFeedback(partsOf(cardio, s.startedAt, plan.kind), cardioParts(before), { quiet: nudgeQuiet() || Number(entry.session.shoulder) >= 4 }),
-				...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {}),
+				...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from, wanted: plan.budget.minutes } } : {}),
 				// Vergleich mit dem letzten Mal derselben Routine und Ausblick auf den nächsten Plantag (UX-Prüfung E22)
 				...summaryContext(entry, before),
 				voice: voiceFacts(before, !!cache.at, sets),
@@ -2493,7 +2514,8 @@
 					<!-- weggelassen ist nicht gemacht: keine Zählzeile „3 von 3“, die Zeile „Heute weggelassen.“ darunter sagt es -->
 				{:else if cur.kind === 'check'}
 					{@const ckAll = cur.items.filter((x) => !dropped(x))}
-					{@const ckDone = ckAll.filter((x) => isDone(x)).length}
+					<!-- gezählt wird, was abgehakt ist: „Rest weglassen“ macht aus 1 von 3 kein 3 von 3 (Prüfung 23. 12. 2026, E-003) -->
+					{@const ckDone = ckAll.filter((x) => !!s.checks[x.id]).length}
 					<p class="crumb"><span class="cl"><span><b>{ckDone} von {ckAll.length}</b>{#if bh && bh.length <= 40}{' · '}{bh}{/if}</span>{#if bh && bh.length > 40}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span></p>
 				{:else if cur.kind === 'timer' || !solo}
 					<p class="crumb"><span class="cl"><span>{#if crumb}<b>{crumb}</b>{' · '}{/if}{stepMinutes(cur)}&nbsp;min</span>{#if bh}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span>

@@ -411,7 +411,8 @@
 			const entry = readOutbox().find((o) => o.client_id === ref);
 			if (!entry) { loadError = deletedHere(ref) ? 'Diese Einheit wurde gelöscht.' : 'Diese Einheit wurde inzwischen hochgeladen oder gelöscht.'; return; }
 			mode = 'pending';
-			rejected = !!entry.error;
+			// teilweise hochgeladen (`sessionId`) lässt sich nicht ändern, nur löschen: dort kein „Erneut hochladen“
+			rejected = !!entry.error && !entry.sessionId;
 			form = pendingToForm(entry, catalog);
 			takeSrc = { tpl: entry.tplId || entry.session?.template || '', trace: readPlanTrace(entry.session?.plan_trace) };
 			hrInfo = hrOf(entry.session);
@@ -647,8 +648,25 @@
 				updateUploaded(id, (u) => applyToPending(u, f));
 			} else {
 				const before = readOutbox().find((o) => o.client_id === ref)?.session.started;
-				changePending(ref, (entry) => ({ ...applyToPending(entry, f), error: '', errorStatus: 0 }));
+				// reiner Neuversuch: der Eintrag bleibt, wie er ist (nichts geht über das Formular verloren), nur der Fehler fällt
+				const retry = rejected && !dirty;
+				changePending(ref, (entry) => ({ ...(retry ? entry : applyToPending(entry, f)), error: '', errorStatus: 0 }));
 				rejected = false;
+				if (retry) {
+					await Promise.race([flush().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+					const left = readOutbox().find((o) => o.client_id === ref);
+					if (left?.error) {
+						rejected = !left.sessionId;
+						msg = 'Der Server hat die Einheit wieder nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen.';
+						saving = false;
+						return;
+					}
+					refreshPush();
+					editing = false;
+					saving = false;
+					toast.show(left ? 'Die Einheit wartet aufs Hochladen.' : 'Einheit hochgeladen.', null, { kind: 'info' });
+					return;
+				}
 				const after = readOutbox().find((o) => o.client_id === ref)?.session.started;
 				if (before && after !== before) {
 					cancelPush(uploadRef(before));
