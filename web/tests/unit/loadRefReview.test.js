@@ -16,9 +16,11 @@ const entries = [
 ];
 
 test('L-E05: nur Einträge vor dem Stichtag, neueste zuerst, Gewichte der Arbeitssätze', () => {
-	const rows = reviewRows(entries, 'kh_bank');
+	const rows = reviewRows(entries, 'kh_bank', REVIEW_BEFORE, new Date(2026, 11, 20));
 	assert.deepEqual(rows.map((r) => r.id), ['s1', 'c9']);
 	assert.equal(rows[0].day, '14.12.');
+	// Prüfung 23. 12. 2026 (TEST-01): im Folgejahr steht das Jahr dabei, die Uhr kommt von außen
+	assert.equal(reviewRows(entries, 'kh_bank', REVIEW_BEFORE, new Date(2027, 0, 1))[0].day, '14.12.2026');
 	assert.equal(rows[0].text, '32 kg · 30 kg (3 Sätze)');
 	assert.equal(rows[1].pending, true);
 	assert.ok(REVIEW_BEFORE > Date.parse('2026-12-16T22:00:00Z') && REVIEW_BEFORE <= Date.parse('2026-12-16T23:00:00Z'));

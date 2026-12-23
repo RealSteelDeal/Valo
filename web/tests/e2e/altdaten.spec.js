@@ -23,6 +23,11 @@ const preset = () => ({
 	cardio_logs: []
 });
 
+// Die Zeilen nennen das Jahr nur, wenn es nicht das laufende ist: Uhr im Jahr der Testdaten festhalten (TEST-01).
+test.beforeEach(async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-12-20T12:00:00+01:00'));
+});
+
 test('Verlauf je Übung: alte Einträge prüfen, einen Tag halbieren, Rückgängig stellt ihn wieder her', async ({ page }) => {
 	const db = await mockApi(page, { preset: preset() });
 	await login(page);

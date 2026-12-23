@@ -66,10 +66,11 @@ test('snapDown: nächstes erreichbares Gewicht darunter, mindestens das Leergewi
 	assert.equal(snapDown(31, bar, [10]), 20);
 });
 
-test('Laufzeit: 300 kg je Seite unter 20 ms', () => {
+// Grenze mit Luft: unter Last (parallele Testläufe) lag der Lauf über 20 ms, allein bei wenigen (TEST-09).
+test('Laufzeit: 300 kg je Seite unter 250 ms', () => {
 	const t = performance.now();
 	loadFor(20 + 600 - 0.25, bar);
-	assert.ok(performance.now() - t < 20, `${performance.now() - t} ms`);
+	assert.ok(performance.now() - t < 250, `${performance.now() - t} ms`);
 });
 
 test('Einstellung am Konto: lokal gespeichert, Übung einrichten und entfernen', () => {

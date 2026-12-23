@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
 	MONTH_TASKS, monthWeeks, validMonth, currentChoice, chooseTask, markMonthDone, taskProgress, offerTasks, monthRow,
-	monthCelebration, planDaysOf
+	monthCelebration, planDaysOf, taskMonth
 } from '../../src/lib/monthTask.js';
 import { validProgress, mergeProgress } from '../../src/lib/progressField.js';
 
@@ -34,7 +34,7 @@ test('Wahl am Konto: gültig, nur der laufende Monat, Beenden, gefeiert merken',
 	assert.equal(validMonth({ m: '2026-13', task: 'kraft' }), null);
 	const p = chooseTask({ v: 1, pauses: [] }, 'kraft', now);
 	assert.equal(currentChoice(p, now).task, 'kraft');
-	assert.equal(currentChoice(p, new Date(2027, 0, 2)), null, 'im neuen Monat keine Wahl');
+	assert.equal(currentChoice(p, new Date(2027, 0, 4)), null, 'in der ersten Woche des neuen Monats keine Wahl');
 	assert.equal(chooseTask(p, null, now).month, undefined);
 	const done = markMonthDone(p, '2026-12', now);
 	assert.equal(done.month.done, '2026-12-09');
@@ -163,4 +163,34 @@ test('Leere Einheiten zählen nicht; eine geschaffte und gefeierte Aufgabe bleib
 	// schon gefeiert (`done`): bleibt „geschafft“, auch wenn die neue Zählung weniger zählt
 	const prog = { month: { ...chooseTask({}, 'kraft', now).month, done: '2026-12-08' } };
 	assert.equal(monthRow(prog, ctx([kraft(day(2026, 12, 7)), empty]), now).state, 'done');
+});
+
+// Prüfung 23. 12. 2026 (LOG2-01): Ziel und Zählung im selben Raster, auch wenn die Wochen über den Monat hinausreichen
+test('Plan Mo + Fr: alle Termine der Wochen des Monats gemacht → Anstrengung und Reserve geschafft', () => {
+	const plan = (mons) => mons.flatMap((d) => [0, 4].map((off) => kraft(new Date(d.getFullYear(), d.getMonth(), d.getDate() + off, 17).toISOString())));
+	for (const m of ['2026-12', '2027-04', '2027-07']) {
+		const list = plan(monthWeeks(m));
+		const last = monthWeeks(m).at(-1);
+		const now = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 6, 20);
+		const c = ctx(list, { planDays: 2 });
+		const a = taskProgress('anstrengung', m, c, now);
+		assert.deepEqual([a.value, a.target, a.done], [list.length, list.length, true], m);
+		const r = taskProgress('reserve', m, c, now);
+		assert.deepEqual([r.value, r.target, r.done], [list.length, list.length, true], m);
+	}
+});
+
+test('Die Aufgabe gehört zum Monat der Woche: 30. 11. und 1.–3. 1. zählen zum Dezember', () => {
+	assert.equal(taskMonth(new Date(2026, 10, 29, 12)), '2026-11');
+	assert.equal(taskMonth(new Date(2026, 10, 30, 12)), '2026-12');
+	assert.equal(taskMonth(new Date(2027, 0, 3, 23)), '2026-12');
+	assert.equal(taskMonth(new Date(2027, 0, 4, 0)), '2027-01');
+	assert.equal(taskMonth(new Date(2027, 2, 28, 12)), '2027-03', 'Sommerzeit');
+	const prog = chooseTask({}, 'kraft', new Date(2026, 11, 10));
+	assert.equal(currentChoice(prog, new Date(2027, 0, 1, 18))?.task, 'kraft', 'am 1. 1. läuft die Dezember-Aufgabe noch');
+	assert.equal(currentChoice(prog, new Date(2027, 0, 4, 8)), null);
+	// letzte Einheit der Woche am Fr 1. 1.: Kraft-Soll der fünften Woche zählt noch
+	const list = monthWeeks('2026-12').flatMap((d) => [0, 4].map((off) => kraft(new Date(d.getFullYear(), d.getMonth(), d.getDate() + off, 17).toISOString())));
+	const row = monthRow(prog, ctx(list), new Date(2027, 0, 1, 20));
+	assert.deepEqual([row.m, row.state, row.progress.text], ['2026-12', 'done', '5 von 5 Wochen']);
 });

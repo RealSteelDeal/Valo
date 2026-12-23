@@ -1,5 +1,5 @@
 // Monatsaufgabe (Erfolge EF-5, Konzept docs/konzepte/erfolge.md G2 und Abschnitt „EF-5“; rein bis auf Importe, alle
-// Regeln (G)): eine selbst gewählte Aufgabe je Kalendermonat aus höchstens fünf Vorschlägen, alle aus dem eigenen Plan,
+// Regeln (G)): eine selbst gewählte Aufgabe je Monat (in ganzen Wochen, `taskMonth`) aus höchstens fünf Vorschlägen, alle aus dem eigenen Plan,
 // nie über ihm. Gespeichert wird nur die Wahl am Konto (`progress.month` = { m: 'YYYY-MM', task, at, done? }); der
 // Fortschritt wird aus den Einheiten gerechnet. Nicht geschafft endet sie still (kein „verfehlt“, keine Fehlerfarbe);
 // geschafft wird sie einmal in der Zusammenfassung gefeiert wie ein Meilenstein. Nie in Mitteilungen, CSV, Health, Push.
@@ -52,20 +52,29 @@ const NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'Au
 
 /** 'YYYY-MM' in Ortszeit. */
 export const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+/**
+ * Monat, zu dem die laufende Woche gehört (ISO: ihr Donnerstag), als 'YYYY-MM'. Die Aufgabe zählt in ganzen Wochen
+ * (`monthWeeks`); liefe sie nach dem Kalendermonat ab, wären Termine vom 1.–3. eines Monats nicht mehr zu schaffen
+ * (Prüfung 23. 12. 2026, LOG2-01: Dezember 2026 reicht von Mo 30. 11. bis So 3. 1.).
+ */
+export function taskMonth(now = new Date()) {
+	const mon = weekStart(now);
+	return monthKey(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 3));
+}
 export const monthName = (m) => NAMES[Number(String(m).slice(5, 7)) - 1] || '';
 export { validMonth };
 
 /** Die Wahl dieses Monats (null = keine bzw. aus einem früheren Monat). */
 export function currentChoice(prog, now = new Date()) {
 	const c = validMonth(prog?.month);
-	return c && c.m === monthKey(now) ? c : null;
+	return c && c.m === taskMonth(now) ? c : null;
 }
 
 /** Wahl setzen (rein): neue Aufgabe für den laufenden Monat; `null` = Aufgabe beenden. */
 export function chooseTask(prog, task, now = new Date()) {
 	const out = { ...(prog || {}) };
 	if (!task) delete out.month;
-	else out.month = { m: monthKey(now), task, at: now.toISOString() };
+	else out.month = { m: taskMonth(now), task, at: now.toISOString() };
 	return out;
 }
 
@@ -90,7 +99,6 @@ export function monthWeeks(m) {
 }
 
 const parse = (s) => new Date(String(s).replace(' ', 'T'));
-const inMonth = (e, m) => monthKey(parse(e.started)) === m;
 
 /**
  * Wochen des Monats mit Soll und Ist (`weekSummary`), pausierte Wochen (Serie pausieren) zählen nicht (Pausen nie
@@ -118,8 +126,14 @@ export function taskProgress(task, m, ctx, now = new Date()) {
 		const target = rows.length;
 		return { value: met.length, target, done: target > 0 && met.length === target, over, text: `${met.length} von ${target} ${target === 1 ? 'Woche' : 'Wochen'}` };
 	}
-	const mine = entries.filter((e) => inMonth(e, m) && parse(e.started) <= now && countsFor(e)); // leere zählen nirgends
+	// Gezählt wird im selben Raster wie das Ziel: Einheiten in den Wochen des Monats, ohne pausierte Wochen (LOG2-01).
 	const weeks = monthWeekRows(m, ctx);
+	const weekEnd = (w) => new Date(w.start.getFullYear(), w.start.getMonth(), w.start.getDate() + 7).getTime();
+	const inWeeks = (e) => {
+		const t = parse(e.started).getTime();
+		return weeks.some((w) => t >= w.start.getTime() && t < weekEnd(w));
+	};
+	const mine = entries.filter((e) => inWeeks(e) && parse(e.started) <= now && countsFor(e)); // leere zählen nirgends
 	if (task === 'anstrengung') {
 		const target = planDays * weeks.length;
 		const ok = mine.filter((e) => Number(e.rpe) >= 1).length;
@@ -135,7 +149,7 @@ export function taskProgress(task, m, ctx, now = new Date()) {
 		return { value: ok, target, done: target > 0 && !over && ok >= target, over, text: `Kraft ${Math.min(ok, target)} von ${target}` };
 	}
 	if (task === 'neu') {
-		const start = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1);
+		const start = monthWeeks(m)[0] || new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1);
 		const known = new Set(entries.filter((e) => parse(e.started) < start).flatMap((e) => (e.sets || []).filter(isWork).map((s) => s.key)));
 		const fresh = [...new Set(mine.flatMap((e) => (e.sets || []).filter(isWork).map((s) => s.key)))].filter((k) => !known.has(k));
 		return { value: fresh.length ? 1 : 0, target: 1, done: fresh.length > 0, over: false, keys: fresh, text: fresh.length ? 'geschafft' : 'noch offen' };
@@ -158,7 +172,7 @@ export function offerTasks(m, ctx) {
  * `choose` = noch keine Wahl in diesem Monat („Neue Monatsaufgabe wählen?“, wenn es im Vormonat eine gab).
  */
 export function monthRow(prog, ctx, now = new Date()) {
-	const m = monthKey(now);
+	const m = taskMonth(now);
 	const choice = currentChoice(prog, now);
 	if (!choice) {
 		if (!offerTasks(m, ctx).length) return null;

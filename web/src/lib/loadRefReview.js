@@ -14,17 +14,18 @@ export const REVIEW_BEFORE = new Date(2026, 11, 17).getTime();
 /** Bezüge, deren Wort sich geändert hat (vorher nur „kg“). */
 export const REVIEW_REFS = ['per_dumbbell', 'total'];
 
-const day = (iso) => {
+const day = (iso, now) => {
 	const d = new Date(String(iso).replace(' ', 'T'));
-	return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear()}`;
+	return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear() === now.getFullYear() ? '' : d.getFullYear()}`;
 };
 const kgText = (kg) => `${String(Math.round(kg * 100) / 100).replace('.', ',')} kg`;
 
 /**
  * Einträge einer Übung vor `before`, neueste zuerst: [{ id, pending, started, day, text, kgs }]. `text` fasst die Gewichte
- * der Arbeitssätze zusammen („32 kg · 30 kg“), ohne Arbeitssatz die aller Sätze.
+ * der Arbeitssätze zusammen („32 kg · 30 kg“), ohne Arbeitssatz die aller Sätze. `day` nennt das Jahr nur, wenn es
+ * nicht das von `now` ist.
  */
-export function reviewRows(entries, key, before = REVIEW_BEFORE) {
+export function reviewRows(entries, key, before = REVIEW_BEFORE, now = new Date()) {
 	return (entries || [])
 		.filter((e) => Date.parse(String(e.started).replace(' ', 'T')) < before && (e.sets || []).some((s) => s.key === key))
 		.sort((a, b) => Date.parse(b.started) - Date.parse(a.started))
@@ -33,7 +34,7 @@ export function reviewRows(entries, key, before = REVIEW_BEFORE) {
 			const work = sets.filter(isWork);
 			const kgs = [...new Set((work.length ? work : sets).map((s) => Number(s.kg) || 0))].sort((a, b) => b - a);
 			const n = sets.length;
-			return { id: e.id, pending: !!e.pending, started: e.started, day: day(e.started), kgs, text: `${kgs.map(kgText).join(' · ')} (${n === 1 ? '1 Satz' : `${n} Sätze`})` };
+			return { id: e.id, pending: !!e.pending, started: e.started, day: day(e.started, now), kgs, text: `${kgs.map(kgText).join(' · ')} (${n === 1 ? '1 Satz' : `${n} Sätze`})` };
 		});
 }
 
