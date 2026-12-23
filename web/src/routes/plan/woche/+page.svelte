@@ -72,7 +72,7 @@
 		const n = routineLabel(r.name, { kind: false, day: longDay(r.date) });
 		return !r.bonus && n === kindWord(r) ? '' : n;
 	};
-	const week = $derived(ritualRows({ plan: draft, list, monday, paused, minutes }));
+	const week = $derived(ritualRows({ plan: draft, list, monday, paused, minutes, now }));
 	const allPaused = $derived(week.days.every((d) => d.paused));
 	const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(saved));
 	const note = $derived(holidayNote(week.rows));
@@ -180,7 +180,7 @@
 				saved = p;
 				draft = p;
 			}
-			kind = kindOf(ritualRows({ plan: draft, list: routines(c.templates), monday, paused, minutes }).rows);
+			kind = kindOf(ritualRows({ plan: draft, list: routines(c.templates), monday, paused, minutes, now }).rows);
 		}).catch(() => {});
 		kind = kindOf(week.rows);
 		const on = () => (online = true);

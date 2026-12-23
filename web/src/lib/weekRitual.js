@@ -46,7 +46,9 @@ export function patchWeek(plan, entry, monday, patch, now = new Date()) {
  * verschoben, wenig Erholung (Kraft direkt nach Kraft). Dazu die ausgelassenen Einträge.
  * minutes(routine) = geschätzte Dauer.
  */
-export function ritualRows({ plan = [], list = [], monday, paused = () => false, minutes = () => 0 }) {
+export function ritualRows({ plan = [], list = [], monday, paused = () => false, minutes = () => 0, now = monday }) {
+	// Läuft die Woche schon, schlägt ein Feiertag keinen vergangenen Tag vor (LOG2-04)
+	const from = now > monday ? now : monday;
 	const days = ritualDays({ plan, list, monday, paused });
 	const week = mondayKey(monday);
 	const kraftDays = new Set(days.filter((d) => d.slots.some((s) => s.kind === 'kraft' && !s.bonus && !d.paused)).map((d) => d.i));
@@ -54,7 +56,7 @@ export function ritualRows({ plan = [], list = [], monday, paused = () => false,
 	for (const d of days) {
 		for (const s of d.slots) {
 			const holiday = holidayOn(d.key);
-			const pick = holiday && !d.paused ? moveChoices(days, s, monday).find((c) => c.pick && !holidayOn(c.key)) || null : null;
+			const pick = holiday && !d.paused ? moveChoices(days, s, from).find((c) => c.pick && !holidayOn(c.key)) || null : null;
 			const est = s.routine ? Math.round(minutes(s.routine)) : 0;
 			const budget = budgetFor(s.entry, week);
 			rows.push({
@@ -96,7 +98,7 @@ export function shortChoice(rows) {
  */
 export function applyKind(plan, kind, { list = [], monday, paused = () => false, minutes = () => 0, choice = 45, now = new Date() }) {
 	let next = plan;
-	const { rows } = ritualRows({ plan, list, monday, paused, minutes });
+	const { rows } = ritualRows({ plan, list, monday, paused, minutes, now });
 	const week = mondayKey(monday);
 	for (const r of rows) {
 		const src = sourceOf(next, r.slot.entry);
@@ -106,7 +108,7 @@ export function applyKind(plan, kind, { list = [], monday, paused = () => false,
 		if ((budgetFor(src, week) || null) !== want) next = patchWeek(next, src, monday, { budget: want }, now);
 	}
 	if (kind === 'holidays') {
-		for (const r of ritualRows({ plan: next, list, monday, paused, minutes }).rows) {
+		for (const r of ritualRows({ plan: next, list, monday, paused, minutes, now }).rows) {
 			if (!r.holiday || !r.suggest || r.paused) continue;
 			const src = sourceOf(next, r.slot.entry);
 			if (src) next = patchWeek(next, src, monday, { day: r.suggest.day }, now);

@@ -645,7 +645,7 @@
 	};
 	const hintFor = (it) => {
 		if (it.type !== 'sets') return null;
-		const h = loadHint(last[it.key], recentOf(it.key), it.reps, { tracking: it.tracking, step: stepOf(it.key), next: (from, min) => nextLoad(from, min, { key: it.key, plates: plateCfg, steps: stepCfg }) });
+		const h = loadHint(last[it.key], recentOf(it.key), it.reps, { tracking: it.tracking, step: stepOf(it.key), next: (from, min) => nextLoad(from, min, { key: it.key, plates: plateCfg, steps: stepCfg, def: defaultStepFor(exByKey[it.key]) }) });
 		return hintForBase(breakHold(h, breakDays(it.key)), baseFor(it));
 	};
 	function applyHint(it, h) {
@@ -2152,7 +2152,8 @@
 			const before = buildEntries(cache, known, catalog);
 			sum = {
 				...core,
-				kcal: sessionEnergy({ kind: plan.kind, duration_min: entry.session.duration_min, cardio }, profile)?.active ?? null,
+				// Dieselben Eingaben wie Verlauf und Apple Health: gespeicherte Art und Vorbereitungs-Haken (GEGEN-05)
+				kcal: sessionEnergy({ kind: entry.session.kind, duration_min: entry.session.duration_min, prep_done: entry.session.prep_done, cardio }, profile)?.active ?? null,
 				records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before), tracking: tracking(r.key) })),
 				cardioRecords: findCardioRecords(partsOf(cardio, s.startedAt), cardioParts(before)).slice(0, 3),
 				cardioFeedback: cardioFeedback(partsOf(cardio, s.startedAt, plan.kind), cardioParts(before), { quiet: nudgeQuiet() || Number(entry.session.shoulder) >= 4 }),

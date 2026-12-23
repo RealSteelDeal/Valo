@@ -572,3 +572,39 @@ test('M2 Einheit: Moment je Leuchten, kein Breiten-Übergang, Fortschritt über 
 	assert.ok(!/width:\{s\.rest/.test(page), 'Pausenbalken über scaleX');
 	for (const f of ['lib/Stepper.svelte', 'lib/NumStepper.svelte']) assert.ok(!/fillFrom|pressWave|glowOnce|animate\(/.test(readFileSync(join(SRC, f), 'utf8')), `${f}: E2 a, Stepper bleiben sofort`);
 });
+
+test('BAUST-01: countUp behält den Textknoten von Svelte im DOM; ein inzwischen neu gesetzter Wert bleibt stehen', () => {
+	const frames = [];
+	globalThis.requestAnimationFrame = (f) => frames.push(f);
+	globalThis.cancelAnimationFrame = () => {};
+	const el = () => ({ attrs: {}, className: '', kids: [], text: '', setAttribute(k, v) { this.attrs[k] = v; }, append(c) { this.kids.push(c); c.parent = this; }, set textContent(v) { this.text = v; }, get textContent() { return this.text; } });
+	const make = (value) => {
+		const text = { nodeType: 3, data: value, parent: null };
+		const node = { ownerDocument: { createElement: el }, childNodes: [text], get firstChild() { return this.childNodes[0]; }, replaceChildren(...c) { this.childNodes = c; for (const k of c) k.parent = k.parent || this; if (c.length === 1) c[0].parent = this; } };
+		text.parent = node;
+		return { node, text };
+	};
+	try {
+		const a = make('150');
+		countUp(a.node, { to: 150, ms: 100 });
+		assert.equal(a.text.data, '0');
+		assert.equal(a.node.childNodes[0].kids[0], a.text, 'umgehängt, nicht ersetzt');
+		frames.shift()(1000);
+		frames.shift()(1050);
+		assert.ok(Number(a.text.data) > 0 && Number(a.text.data) < 150);
+		frames.shift()(1100);
+		assert.deepEqual(a.node.childNodes, [a.text], 'am Ende wieder einziges Kind');
+		assert.equal(a.text.data, '150');
+		const b = make('150');
+		countUp(b.node, { to: 150, ms: 100 });
+		frames.shift()(1000);
+		b.text.data = '30'; // Svelte schreibt mitten im Zählen einen neuen Wert
+		frames.shift()(1050);
+		assert.equal(b.text.data, '30');
+		assert.deepEqual(b.node.childNodes, [b.text]);
+		assert.equal(frames.length, 0);
+	} finally {
+		delete globalThis.requestAnimationFrame;
+		delete globalThis.cancelAnimationFrame;
+	}
+});

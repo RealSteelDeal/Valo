@@ -229,6 +229,9 @@ test('Wochen-Ritual: Zeilen mit Feiertag und Vorschlag, Wenig Zeit, Feiertage ve
 	const { rows } = ritualRows({ plan: p2, list, monday: mon, minutes });
 	assert.deepEqual(rows.map((r) => [r.label, r.minutes, r.holiday]), [['Mo.,\u00a021.12. · 17:00', 60, ''], ['Mi.,\u00a023.12. · 17:00', 40, ''], ['Fr.,\u00a025.12. · 16:00', 60, 'Christtag']]);
 	assert.equal(rows[2].suggest.day, 4, 'Vorschlag: Do (Sa ist Stefanitag)');
+	// LOG2-04: läuft die Woche schon (Freitag früh), liegt der Vorschlag nicht in der Vergangenheit
+	const late = ritualRows({ plan: p2, list, monday: mon, minutes, now: new Date(2026, 11, 25, 7) }).rows[2].suggest;
+	assert.ok(!late || late.key > '2026-12-25', 'kein vergangener Tag');
 	assert.equal(holidayNote(rows), 'Fr.,\u00a025.12. ist ein Feiertag.');
 	assert.equal(shortChoice(rows), 45);
 	const short = applyKind(p2, 'short', { list, monday: mon, minutes, choice: 45 });

@@ -24,11 +24,14 @@ export const loadSteps = userField('load_steps', {}, validSteps);
 
 const round2 = (v) => Math.round(v * 100) / 100;
 
-/** Kleinster Schritt: Scheiben-Übung → Seiten × kleinste verfügbare Scheibe; sonst Eintrag der Übung; sonst 2,5. */
-export function loadStep(key, { plates = platesField.get(), steps = loadSteps.get() } = {}) {
+/**
+ * Kleinster Schritt: Scheiben-Übung → Seiten × kleinste verfügbare Scheibe; sonst Eintrag der Übung; sonst `def`, der
+ * Standard der Übung (`defaultStepFor`: Kurzhantel 2 kg, Kettlebell 4 kg), ohne Angabe 2,5.
+ */
+export function loadStep(key, { plates = platesField.get(), steps = loadSteps.get(), def = DEFAULT_STEP } = {}) {
 	const setup = plateSetup(key, plates);
 	if (setup) return round2(setup.sides * Math.min(...plates.avail));
-	return steps?.[key] || DEFAULT_STEP;
+	return steps?.[key] || def || DEFAULT_STEP;
 }
 
 /** Schritt setzen (kg aus STEP_CHOICES) oder mit null auf den Standard zurück; `def` = Standard der Übung (M-08, defaultStepFor). */
@@ -43,7 +46,7 @@ export function setLoadStep(key, kg, def = DEFAULT_STEP) {
  * Kleinstes erreichbares Gewicht L > from mit L ≥ min: Scheiben-Übung über loadFor (genau, sonst das
  * nächste darüber), sonst im Raster from + k × Schritt (k ≥ 1). Nichts erreichbar → null.
  */
-export function nextLoad(from, min, { key, plates = platesField.get(), steps = loadSteps.get() } = {}) {
+export function nextLoad(from, min, { key, plates = platesField.get(), steps = loadSteps.get(), def = DEFAULT_STEP } = {}) {
 	const f = Number(from);
 	const target = Math.max(Number(min), f);
 	const setup = plateSetup(key, plates);
@@ -55,7 +58,7 @@ export function nextLoad(from, min, { key, plates = platesField.get(), steps = l
 		const up = loadFor(target + 0.25, setup, plates.avail);
 		return (up.exact ? up.kg : up.above?.kg) ?? null;
 	}
-	return gridNext(f, target, loadStep(key, { plates, steps }));
+	return gridNext(f, target, loadStep(key, { plates, steps, def }));
 }
 
 /** Raster from + k × step (k ≥ 1) mit Ergebnis ≥ min. */

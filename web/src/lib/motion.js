@@ -156,21 +156,36 @@ export function countValue(from, to, t, digits = 0) {
 export function countUp(node, { to, from = 0, ms = 700, delay = 0, digits = 0, format = (v) => String(v), label = format(to) } = {}) {
 	if (reducedMotion() || !Number.isFinite(to) || to === from || typeof requestAnimationFrame !== 'function') return {};
 	const doc = node.ownerDocument;
+	// Der Textknoten gehört oft Svelte (`{wert}`): er bleibt im DOM und wird nur umgehängt, sonst schriebe Svelte spätere
+	// Werte in einen abgehängten Knoten und die Zahl bliebe stehen (BAUST-01)
+	const own = node.childNodes?.length === 1 && node.firstChild.nodeType === 3 ? node.firstChild : null;
 	const shown = doc.createElement('span');
 	shown.setAttribute('aria-hidden', 'true');
-	shown.textContent = format(from);
+	let last = format(from);
+	if (own) {
+		own.data = last;
+		shown.append(own);
+	} else shown.textContent = last;
 	const said = doc.createElement('span');
 	said.className = 'sr-only';
 	said.textContent = label;
 	node.replaceChildren(shown, said);
 	let raf = 0;
 	let start = 0;
-	const finish = () => { node.textContent = format(to); };
+	// Hat Svelte inzwischen einen neuen Wert geschrieben, gilt seiner
+	const foreign = () => !!own && own.data !== last;
+	const write = (v) => { if (own) own.data = last = v; else shown.textContent = v; };
+	const finish = () => {
+		if (!own) { node.textContent = format(to); return; }
+		if (!foreign()) own.data = format(to);
+		node.replaceChildren(own);
+	};
 	const step = (now) => {
+		if (foreign()) { finish(); return; }
 		start ||= now + delay;
 		const t = (now - start) / ms;
 		if (t >= 1) { finish(); return; }
-		shown.textContent = format(t <= 0 ? from : countValue(from, to, t, digits));
+		write(format(t <= 0 ? from : countValue(from, to, t, digits)));
 		raf = requestAnimationFrame(step);
 	};
 	raf = requestAnimationFrame(step);
