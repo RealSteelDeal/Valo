@@ -36,11 +36,16 @@ export function saveDevice(d) {
 }
 
 /** Höchster gemessener Puls (5-s-Mittel) aller Einheiten, lokal gemerkt. */
+// Obergrenze wie die eigene HFmax im Profil (profile.js): ein Messfehler des Gurts hebt die HFmax nicht dauerhaft (LOG1-08)
+const SEEN_LIMIT = 230;
 export function seenMax() {
-	try { return Number(localStorage.getItem(SEEN)) || 0; } catch { return 0; }
+	try {
+		const v = Number(localStorage.getItem(SEEN)) || 0;
+		return v > SEEN_LIMIT ? 0 : v;
+	} catch { return 0; }
 }
 export function rememberSeenMax(v) {
-	if (!(v > seenMax())) return;
+	if (!(v > seenMax()) || v > SEEN_LIMIT) return;
 	try { localStorage.setItem(SEEN, String(Math.round(v))); } catch { /* voll */ }
 }
 
@@ -240,14 +245,14 @@ export function zoneMinutes(series, zones) {
 	return out;
 }
 
-/** Ruhepuls aus Live-Werten: niedrigstes gleitendes 30-s-Mittel. */
+/** Ruhepuls aus Live-Werten: niedrigstes gleitendes 30-s-Mittel; Fenster nach einer Lücke (unter 20 s Messzeit) zählen nicht. */
 export function restingFrom(list, windowMs = 30000) {
 	let best = null;
 	let j = 0, sum = 0;
 	for (let i = 0; i < list.length; i++) {
 		sum += list[i].bpm;
 		while (list[i].t - list[j].t > windowMs) sum -= list[j++].bpm;
-		if (list[i].t - list[0].t >= windowMs) {
+		if (list[i].t - list[0].t >= windowMs && list[i].t - list[j].t >= windowMs * (2 / 3)) {
 			const avg = sum / (i - j + 1);
 			if (best === null || avg < best) best = avg;
 		}

@@ -217,3 +217,14 @@ test('Auffälliger Satz ohne „Stimmt“ ist kein Bestwert (L-E07, set_logs.uns
 	assert.equal(findRecords([{ key: 'bp', kg: 32, reps: 10, unsure: true }], history).length, 0);
 	assert.ok(findRecords([{ key: 'bp', kg: 18, reps: 10 }], [...history, { key: 'bp', kg: 40, reps: 10, unsure: true }]).length > 0);
 });
+
+test('LOG1-02: Gegengewicht – 0 kg (ohne Unterstützung) ist der beste Wert und der Vergleich', () => {
+	const assisted = () => 'assisted';
+	assert.deepEqual(findRecords([s('kz', 0, 8)], [s('kz', 10, 8)], assisted), [{ key: 'kz', type: 'kg', kg: 0, reps: 8, prevKg: 10 }]);
+	assert.deepEqual(findRecords([s('kz', 8, 8)], [s('kz', 0, 8), s('kz', 10, 8)], assisted), [], '8 kg ist kein Bestwert, wenn 0 kg schon da war');
+	assert.deepEqual(findRecords([s('kz', 0, 9)], [s('kz', 0, 8)], assisted), [{ key: 'kz', type: 'reps', kg: 0, reps: 9, prevReps: 8 }]);
+	const rows = repRecords([{ started: '2026-12-01T10:00:00Z', sets: [s('kz', 10, 8)] }, { started: '2026-12-08T10:00:00Z', sets: [s('kz', 0, 6)] }], 'kz', 'assisted');
+	assert.deepEqual(rows.map((r) => [r.kg, r.reps]), [[0, 6], [10, 8]]);
+	// Gewicht × Wdh unverändert: 0 kg zählt dort nicht
+	assert.deepEqual(repRecords([{ started: '2026-12-01T10:00:00Z', sets: [s('bp', 0, 8)] }], 'bp', 'weight_reps'), []);
+});

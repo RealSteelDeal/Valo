@@ -65,7 +65,7 @@
 			<Chip checked={choice === 'own'} onclick={() => (choice = 'own')}>Eigene</Chip>
 		</div>
 		{#if choice === 'own'}
-			<NumStepper bind:value={own} step={5} min={OWN_MIN} max={OWN_MAX} decimal={false} label="Eigene Zeit (min)" name="Eigene Zeit in Minuten" />
+			<NumStepper bind:value={own} step={5} clamp min={OWN_MIN} max={OWN_MAX} decimal={false} label="Eigene Zeit (min)" name="Eigene Zeit in Minuten" />
 		{/if}
 		<div class="preview" role="status">
 			{#if unchanged && cut.fits}

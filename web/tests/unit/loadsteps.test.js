@@ -50,3 +50,12 @@ test('nextLoad: Raster ab dem Ausgangsgewicht bzw. nächstes Scheibengewicht', (
 	assert.equal(gridNext(17.5, 17.5, 2.5), 20);
 	assert.equal(gridNext(0.5, 0.51, 0.5), 1);
 });
+
+test('LOG1-01: ohne eigenen Schritt gilt der Standard der Übung (Kurzhantel 2 kg, Kettlebell 4 kg)', () => {
+	assert.equal(loadStep('kc', { def: 2 }), 2);
+	assert.equal(loadStep('kc', { steps: { kc: 1 }, def: 2 }), 1, 'eigener Schritt geht vor');
+	assert.equal(loadStep('kc'), DEFAULT_STEP);
+	assert.equal(nextLoad(20, 20 * 1.025, { key: 'kc', def: 2 }), 22);
+	assert.equal(nextLoad(40, 40 * 1.025, { key: 'kt', def: 4 }), 44);
+	assert.equal(nextLoad(30, 30 * 1.025, { key: 'bp' }), 32.5);
+});

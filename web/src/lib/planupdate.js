@@ -19,7 +19,7 @@ const routineLine = (r, b) => {
 };
 import { isWork } from './sets.js';
 import { countRecords } from './milestones.js';
-import { weekStart } from './stats.js';
+import { weekStart, countsFor } from './stats.js';
 import { goalAt, goalFromPlan, lastPlanGoal } from './goal.js';
 import { routineFor, isOptional, dayEntries, dayShort, WEEK_ORDER } from './schedule.js';
 import { planEntry } from './notify.js';
@@ -337,7 +337,7 @@ function lastPlanChange(c) {
 function kraftMissed(c, since) {
 	const weeks = dataWeeks(c.weeks).filter((w) => (!since || w.start > since) && c.goalOfWeek(w.start).kraft > 0);
 	if (weeks.length < HITS) return null;
-	const stats = weeks.map((w) => ({ w, soll: c.goalOfWeek(w.start).kraft, ist: w.entries.filter((e) => e.kind === 'kraft').length }));
+	const stats = weeks.map((w) => ({ w, soll: c.goalOfWeek(w.start).kraft, ist: w.entries.filter((e) => countsFor(e) === 'kraft').length }));
 	const missed = stats.filter((x) => x.ist < x.soll);
 	if (missed.length < HITS) return null;
 	return {

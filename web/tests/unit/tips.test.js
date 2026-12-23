@@ -560,3 +560,12 @@ test('Cardio-Werte: Tipp erst ab 3 Teilen ohne Werte in 4 Wochen, nicht mehr mit
 	assert.equal(tip.link.href, '/verlauf?tab=ausdauer');
 	assert.equal(pick([part(20), part(24), part(27, { level: 8 })]).length, 0);
 });
+
+test('LOG2-08: „Sitzen unterbrechen“ kennt verschobene Termine (once)', () => {
+	const sit = { coach: { work: 'sitzend' } };
+	const week = '2026-11-30';
+	const movedHere = [{ day: 5, time: '16:00', kind: 'kraft', routine: kraftR.id, optional: false, once: { week, day: 3 } }];
+	const movedAway = [{ day: 3, time: '16:00', kind: 'kraft', routine: kraftR.id, optional: false, once: { week, day: 5 } }];
+	assert.equal(tip(ctxOf([], { ...sit, plan: movedHere }), 'sitting', 'start'), null, 'heute ist der verschobene Termin');
+	assert.equal(tip(ctxOf([], { ...sit, plan: movedAway }), 'sitting', 'start')?.id, 'sitting', 'der Termin von heute liegt am Freitag');
+});

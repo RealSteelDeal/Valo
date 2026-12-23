@@ -93,7 +93,7 @@
 			</div>
 		{/if}
 		{#if mode === 'plates' && setup}
-			<NumStepper value={fmtKg(setup.base)} step={2.5} max={300} label="Leergewicht (Stange oder Schlitten, kg)" name="Leergewicht {view.name}" onchange={setBase} />
+			<NumStepper value={fmtKg(setup.base)} step={2.5} clamp max={300} label="Leergewicht (Stange oder Schlitten, kg)" name="Leergewicht {view.name}" onchange={setBase} />
 			<p class="mute">Zählst du Stange oder Schlitten nicht mit, 0.</p>
 			<div class="fld">
 				<span class="lbl" id="gear-sides">Beladen</span>

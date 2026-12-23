@@ -33,3 +33,7 @@ test('rangeFor: erlaubter Bereich aus der Einheit (L-V16, G)', () => {
 	assert.deepEqual(rangeFor('kg'), [1, 300]);
 	assert.deepEqual(rangeFor(''), [0, 10000]);
 });
+
+test('LOG2-02: wartende (ISO mit T) und Server-Einträge (Leerzeichen) am selben Tag sortieren nach Zeit', () => {
+	assert.deepEqual(recentTypes([{ type: 'rad', started: '2026-12-20T08:00:00.000Z' }, { type: 'gehen', started: '2026-12-20 18:00:00.000Z' }], 1), ['gehen']);
+});

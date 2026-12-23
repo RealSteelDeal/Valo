@@ -8,6 +8,13 @@
 import { isWork } from './sets.js';
 
 const best = (sets, assisted) => {
+	// Gegengewicht: 0 kg (ohne Unterstützung) ist der beste Wert, kein fehlendes Gewicht (LOG1-02)
+	if (assisted) {
+		const done = sets.filter((s) => s.reps > 0);
+		if (!done.length) return { kg: 0, reps: 0 };
+		const kg = Math.min(...done.map((s) => Number(s.kg) || 0));
+		return { kg, reps: Math.max(...done.filter((s) => (Number(s.kg) || 0) === kg).map((s) => s.reps)) };
+	}
 	const loaded = sets.filter((s) => s.kg > 0);
 	if (!loaded.length) return { kg: 0, reps: Math.max(0, ...sets.map((s) => s.reps)) };
 	const kg = assisted ? Math.min(...loaded.map((s) => s.kg)) : Math.max(...loaded.map((s) => s.kg));
@@ -65,7 +72,7 @@ export function findRecords(sets, history, tracking = new Set()) {
 		const n = best(now, assisted);
 		if (!prev.length) { out.push({ key, type: 'first', ...n }); continue; }
 		const p = best(prev, assisted);
-		const heavier = n.kg > 0 && (p.kg === 0 || (assisted ? n.kg < p.kg : n.kg > p.kg));
+		const heavier = assisted ? n.kg < p.kg : n.kg > 0 && (p.kg === 0 || n.kg > p.kg);
 		if (heavier) { out.push({ key, type: 'kg', ...n, prevKg: p.kg }); continue; }
 		if (n.kg === p.kg) {
 			const repsAt = Math.max(0, ...now.filter((s) => s.kg === p.kg).map((s) => s.reps));
@@ -121,7 +128,7 @@ export function repRecords(entries, key, tracking = 'weight_reps') {
 			if (set.key !== key || !isWork(set)) continue;
 			const kg = Math.round((Number(set.kg) || 0) * 4) / 4;
 			const reps = Number(set.reps) || 0;
-			if (kg <= 0 || reps <= 0) continue;
+			if (kg < 0 || reps <= 0 || (kg === 0 && !assisted)) continue;
 			const row = byKg.get(kg);
 			// Gleicher Wert später: das Datum des ersten Erreichens bleibt.
 			if (!row || reps > row.reps) byKg.set(kg, { kg, reps, date, pending: !!e.pending });

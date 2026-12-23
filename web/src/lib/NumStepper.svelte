@@ -4,13 +4,28 @@
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 
-	let { value = $bindable(''), step = 1, min = 0, max = 999, label, name = label, decimal = true, onchange } = $props();
+	let { value = $bindable(''), step = 1, min = 0, max = 999, label, name = label, decimal = true, clamp: clampTyped = false, onchange } = $props();
 
-	const num = (v) => parseFloat(String(v).replace(',', '.'));
+	// Streng lesen: „12abc“ oder „1.250,5“ sind keine Zahl (parseFloat läse den Anfang, BAUST-07)
+	const num = (v) => (/^-?\d+([.,]\d+)?$/.test(String(v).trim()) ? Number(String(v).trim().replace(',', '.')) : NaN);
 	const fmt = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+	const clamp = (n) => Math.min(max, Math.max(min, n));
+	// Letzter lesbarer Wert, auch wenn ihn die Seite von außen setzt
+	let lastOk = min;
+	$effect(() => {
+		const n = num(value);
+		if (Number.isFinite(n)) lastOk = clamp(n);
+	});
 	function add(d) {
 		const n = num(value);
-		value = fmt(Math.min(max, Math.max(min, (Number.isFinite(n) ? n : min) + d)));
+		value = fmt(clamp(Number.isFinite(n) ? n + d : min));
+		onchange?.(value);
+	}
+	// `clamp`: Getipptes begrenzen und zurückschreiben, damit Feld und gespeicherter Wert gleich sind (Unlesbares → letzter
+	// Wert) – für Sheets, die still begrenzen. Formulare mit eigener Prüfung (Satz ändern, L-V19) lassen den Wert stehen
+	// und nennen Feld und Bereich.
+	function typed() {
+		if (clampTyped && String(value).trim() !== '') value = fmt(lastOk);
 		onchange?.(value);
 	}
 </script>
@@ -19,7 +34,7 @@
 	<span class="lbl" aria-hidden="true">{label}</span>
 	<div class="row">
 		<button type="button" class="st" aria-label="{name} weniger" onclick={() => add(-step)}><Minus /></button>
-		<input inputmode={decimal ? 'decimal' : 'numeric'} enterkeyhint="done" bind:value aria-label={name} onchange={() => onchange?.(value)} />
+		<input inputmode={decimal ? 'decimal' : 'numeric'} enterkeyhint="done" bind:value aria-label={name} onchange={typed} />
 		<button type="button" class="st" aria-label="{name} mehr" onclick={() => add(step)}><Plus /></button>
 	</div>
 </div>

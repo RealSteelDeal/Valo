@@ -5,9 +5,10 @@ import { isWork } from './sets.js';
 import { findRecords } from './records.js';
 import { regressionHint, fromLegacy, cachedCatalog, routines } from './data.js';
 import { loadStep } from './loadsteps.js';
-import { knownEntries, cachedStatsData, weekStart } from './stats.js';
+import { defaultStepFor } from './loadRef.js';
+import { knownEntries, cachedStatsData, weekStart, countsFor } from './stats.js';
 import { planVolume, entriesVolume, fmtSets } from './volume.js';
-import { planForDay, routineFor } from './schedule.js';
+import { planOn, routineFor } from './schedule.js';
 import { trackingOf, stressOf, patternOf, MULTI_JOINT } from './exercises.js';
 import { ageOf, coach as coachField, parsePbDate } from './coach.js';
 import { goalAt, goalLog as goalLogField, lastPlanGoal } from './goal.js';
@@ -263,8 +264,10 @@ export function declined(newer, older, tracking) {
  * rein nachgerechnet, weil das Übernehmen nirgends gespeichert wird). repsOf(key): Wdh-Vorgabe der Routine;
  * stepOf(key): kleinster Gewichtsschritt wie in der Einheit, sonst rechnet die Nachprüfung anders als der Hinweis.
  */
-export function declines(entries, { exercises = [], now = new Date(), repsOf = () => '', stepOf = (key) => loadStep(key) } = {}) {
+export function declines(entries, { exercises = [], now = new Date(), repsOf = () => '', stepOf } = {}) {
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
+	// Ohne eigenen Schritt der Standard der Übung (Kurzhantel 2 kg, Kettlebell 4 kg), wie in der Einheit (LOG1-01)
+	stepOf ||= (key) => loadStep(key, { def: defaultStepFor(byKey[key]) });
 	const from = new Date(now - 14 * DAY);
 	const keys = new Set();
 	for (const e of entries || []) {
@@ -411,7 +414,7 @@ export function tipContext({ entries = [], catalog = { exercises: [], templates:
 		running,
 		goal: goalOfWeek,
 		repsOf: (key) => repsBy[key] || '',
-		stepOf: stepOf || ((key) => loadStep(key)),
+		stepOf: stepOf || ((key) => loadStep(key, { def: defaultStepFor(exercises.find((e) => e.key === key)) })),
 		kraft: past.filter((e) => e.kind === 'kraft')
 	};
 }
@@ -517,7 +520,7 @@ export const TIPS = [
 			// Waren alle Kraft-Einheiten da, fehlen Sätze in den Einheiten selbst; der Tipp sagt das, statt neben „Serie“
 			// und „Kraft-Soll erreicht“ von „weniger geschafft“ zu sprechen (Prüfung 14. 12. 2026, V4/G-W4).
 			const weeks = completedWeeks(ctx.entries, ctx.now, 3);
-			const allThere = weeks.every((w) => ctx.entries.filter((e) => e.kind === 'kraft' && new Date(e.started) >= w && new Date(e.started) < addDays(w, 7)).length >= (ctx.goal(w)?.kraft || 0));
+			const allThere = weeks.every((w) => ctx.entries.filter((e) => countsFor(e) === 'kraft' && new Date(e.started) >= w && new Date(e.started) < addDays(w, 7)).length >= (ctx.goal(w)?.kraft || 0));
 			const sets = `${fmtSets(ist)} von ${fmtSets(soll)} geplanten Sätzen`;
 			return {
 				title: 'Weniger Sätze als geplant', // wie der Kopf der Zielseite; der Text unterscheidet die Lage
@@ -683,7 +686,7 @@ export const TIPS = [
 		minData: (ctx) => ctx.coach.work === 'sitzend',
 		when(ctx) {
 			const today = dayKey(ctx.now);
-			if (ctx.running || ctx.entries.some((e) => dayKey(new Date(e.started)) === today) || planForDay(ctx.plan, ctx.now)) return null;
+			if (ctx.running || ctx.entries.some((e) => dayKey(new Date(e.started)) === today) || planOn(ctx.plan, ctx.now).length) return null;
 			return {
 				title: 'Sitzen unterbrechen',
 				text: 'Du arbeitest im Sitzen und hast heute keine Einheit. Steh zwischendurch auf und geh ein paar Schritte.',

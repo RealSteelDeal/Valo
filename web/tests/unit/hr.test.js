@@ -231,3 +231,14 @@ test('profileLine: Kurzfassung des Körperprofils für den Teaser, ungültige We
 	assert.equal(profileLine({ weight_kg: 900, birth_year: 1990 }, { weight_kg: 'zu hoch' }), 'Jahrgang 1990');
 	assert.equal(profileLine({}), '');
 });
+
+test('LOG1-08/09: unplausibler Höchstpuls wird nicht gemerkt; Ruhepuls wertet kein Fenster mit einem Einzelwert nach einer Lücke', () => {
+	rememberSeenMax(185);
+	rememberSeenMax(250);
+	assert.equal(seenMax(), 185);
+	localStorage.setItem('tl-hr-seen', '250');
+	assert.equal(seenMax(), 0, 'ein früher gemerkter Messfehler gilt nicht mehr');
+	assert.equal(restingFrom([{ t: 0, bpm: 70 }, { t: 1000, bpm: 70 }, { t: 100000, bpm: 40 }]), null);
+	const steady = Array.from({ length: 60 }, (_, i) => ({ t: i * 1000, bpm: 60 }));
+	assert.equal(restingFrom(steady), 60);
+});
