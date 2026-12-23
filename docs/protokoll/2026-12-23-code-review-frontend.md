@@ -69,3 +69,18 @@ Gegenprüfung (unabhängig, ohne Kenntnis des ersten Durchgangs): kein P1, 5 P2,
 Folgenprüfung: `userField(` ohne `merge`: nur noch `goal_log` (Liste), `remind_lead` (Zahl) und Felder mit eigenem Zusammenführen (`tips`, `body_log`, `body_more`, `progress`, `break_notes`). `saveNotify(`: 6 Aufrufer, alle lesen `readNotify()` unmittelbar davor; frisch ist der Stand nach `refreshAuthOrLeave` auf /plan, /plan/aktualisieren, /einstellungen und jetzt /plan/woche, das Onboarding schreibt nur beim Anlegen. Wartezeiten vor dem Speichern (`setTimeout` mit Speichern) in Seiten: nur die zwei in /einstellungen. `onclick={save}` im Editor auf `() => save()` umgestellt (sonst gälte das Klick-Ereignis als „trotzdem speichern“). `einfach.test.js` prüft die geänderte Zeile im Layout.
 
 iOS: gleicher Build. `syncNotifyZone` schreibt nur am Konto; die lokalen Mitteilungen der iPhone-App rechnen ohnehin in Ortszeit und planen jetzt nach einem Zonenwechsel neu. Kein natives Gegenstück nötig.
+
+## Paket D: Update und Service Worker
+
+- **SW-01 (P2):** Mit Service Worker öffnete ein Link auf eine Datei („Lizenztext“ unter Bildnachweise, ein Bild in neuem Tab) die Start-Seite der App. Navigationen auf Dateien des Stands oder mit Dateiendung gehen jetzt wie andere Dateien an Cache bzw. Netz (`isFilePath`).
+- **SW-02 (P2):** Das automatische Neuladen lief unter dem alten Service Worker, der wieder die alte Start-Seite lieferte; danach sperrte die 5-Minuten-Grenze. Vor dem Neuladen holt die App den neuen Service Worker und wartet auf seine Übernahme (`swFresh`, höchstens 10 s (G); beim Knopf „Neue Version“ und beim Link 3 s). Hält nur ein laufender Schreibzugriff das Neuladen auf, versucht es das Layout nach 1,5 s noch einmal; `update.spec.js` rechnet damit.
+- **SW-03 (P2):** Ein gescheitertes Nachladen außerhalb eines Seitenwechsels (Sheet „Einheit starten“, `depth.js`) blieb stumm. `vite:preloadError` führt jetzt in dieselbe Behandlung wie beim Seitenwechsel (mit Netz Seite neu laden, höchstens einmal je Minute); „Einheit starten“ zeigt sonst einen Hinweis.
+- **SW-06 (P2):** Hatte der Browser das Web-Push-Abo verworfen, schaltete die App das Gerät still ab. Mit bestehender Erlaubnis abonniert sie neu.
+- **SW-07 (P3):** Ein voller oder gesperrter Bilder-Cache kostete das Bild. **SW-12 (P3):** `/registrieren` ist vor dem automatischen Neuladen geschützt. **SW-14 (P3):** Wartende Push-Aufträge gehen auch beim Start hinaus, nicht nur beim Ereignis „online“.
+- **Nicht umgesetzt, SW-15 (P3):** Fehlerseite „Ohne Netz nicht verfügbar“ trotz Netz. `navigator.onLine` meldet im Funkloch des Studios oft „online“; „Failed to fetch“ heißt dort wirklich kein Netz, der Text stimmt dann. Den Fall „neue Version“ fängt seit SW-03 das Neuladen ab. Eine eigene Art brächte im häufigeren Fall den falschen Text.
+- **Offen (Backlog):** Markierung im Teaser „Mitteilungen“, wenn das Neu-Abonnieren scheitert; `pushsubscriptionchange` im Service Worker; Test mit zwei echten Ständen für SW-02 (in `offline-sw.spec.js` gibt es nur einen Build).
+
+Folgenprüfung: `location.reload()` wegen einer neuen Version: Layout (über `appUpdater`), `AppBanner` und die volle Navigation im Layout, alle mit `swFresh`; die übrigen Aufrufe (Fehlerseite, Kontowechsel) laden nicht wegen einer Version. Dynamische `import()` in Seiten und Komponenten laufen alle über Vite und damit über `vite:preloadError`. Cache-Zugriffe im Service Worker: `cachedResponse` wirft bei gesperrtem Cache weiter (dann antwortet der Browser mit dem Netzfehler; unverändert, selten).
+
+iOS: Die iPhone-App hat keinen Service Worker und lädt nie wegen einer Version neu (`native`); `swFresh` meldet dort „none“. Web Push gibt es dort nicht. Kein natives Gegenstück.
+

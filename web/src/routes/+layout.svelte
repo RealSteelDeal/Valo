@@ -37,7 +37,7 @@
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';
 	import { pb, pendingWrites, onAuthRejected, onOtherTabAccount } from '$lib/pb';
 	import { page, updated } from '$app/state';
-	import { appUpdater, fullNavigation, noteNavTarget } from '$lib/appUpdate';
+	import { appUpdater, fullNavigation, noteNavTarget, swFresh, chunkReload } from '$lib/appUpdate';
 	import { live } from '$lib/live.svelte.js';
 	import { loginGate } from '$lib/loginGate.svelte.js';
 	import { isNative } from '$lib/platform';
@@ -114,16 +114,23 @@
 		unsaved: !!document.querySelector('[data-unsaved]'),
 		toast: !!document.querySelector('[data-undo-toast]')
 	});
-	const updater = appUpdater({ check: () => updated.check(), isUpdated: () => updated.current, state: updateState, reload: () => location.reload() });
+	const updater = appUpdater({ check: async () => { const found = await updated.check(); if (found) await swFresh(); return found; }, isUpdated: () => updated.current, state: updateState, reload: () => location.reload() });
 	beforeNavigate((nav) => {
 		const to = nav.to?.url;
 		noteNavTarget(to?.origin === location.origin ? to.href : '');
 		if (!fullNavigation({ pending: updated.current, type: nav.type, willUnload: nav.willUnload, sameOrigin: to?.origin === location.origin, state: updateState() })) return;
 		nav.cancel();
-		location.href = to.href;
+		swFresh({ wait: 3000 }).finally(() => { location.href = to.href; });
 	});
 	// Nach einer Navigation (z. B. weg von der Einheit): gleich bzw. nach dem Ausblenden eines Sheets (1 s, G).
 	let retry;
+	// Prüfen und neu laden; hält gerade nur ein laufender Schreibzugriff auf (Anmeldung auffrischen, Kontofelder), kurz
+	// danach noch einmal versuchen, sonst bliebe der alte Stand bis zum nächsten Anlass (SW-02).
+	const checkUpdate = () => updater.run().then((done) => {
+		if (done || !updated.current) return;
+		clearTimeout(retry);
+		retry = setTimeout(updater.maybeReload, 1500);
+	}, () => {});
 	// Tiefe und Bewegung (depth.js, 18. 12. 2026): Bühne, Eingang B und Scrollen 3 auf den Übersichtsseiten.
 	// Nachgeladen, nicht im Erstaufruf (Budget, bundle-budget.json); die Startanimation läuft ohnehin davor.
 	let detachDepth = () => {}, depthLoad, depthNav = 0;
@@ -210,12 +217,12 @@
 			Promise.resolve(uploaded).finally(hrStart);
 		})();
 		// Wie beim Start erst hochladen, dann zuordnen (sonst träfe der Abgleich wartende Einheiten mitten im Upload).
-		const online = () => { runDueDeletes(); refreshConsent(); syncUserFields(); wakeLive(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); updater.run(); };
+		const online = () => { runDueDeletes(); refreshConsent(); syncUserFields(); wakeLive(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); checkUpdate(); };
 		addEventListener('online', online);
-		updater.run();
+		checkUpdate();
 		// Zurück im Vordergrund (PWA bleibt oft tagelang im Speicher, ohne „online“-Ereignis): Wartendes hochladen.
 		const visible = () => {
-			if (document.visibilityState === 'visible') { updater.run(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); wakeLive(); if (isNative()) refreshIfNewDay(); backAgain(); }
+			if (document.visibilityState === 'visible') { checkUpdate(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); wakeLive(); if (isNative()) refreshIfNewDay(); backAgain(); }
 			else flushLiveNow();
 		};
 		// L-G03: Zurück nach Stunden oder Tagen: Anmeldung auffrischen wie beim Kaltstart, dann die Outbox hochladen.
@@ -233,6 +240,9 @@
 		// Während einer laufenden Einheit im Vordergrund den Stand anderer Geräte holen (Gerätewechsel ohne Neustart).
 		const poll = setInterval(() => { if (live.s && document.visibilityState === 'visible') syncLive(); }, POLL_MS);
 		document.addEventListener('visibilitychange', visible);
+		// Nachgeladene Programmteile außerhalb eines Seitenwechsels (Sheets, depth.js): alter Stand → Seite neu laden (SW-03)
+		const preloadFailed = (e) => { chunkReload(e.payload, { native: isNative() }); };
+		addEventListener('vite:preloadError', preloadFailed);
 		// iPhone-App: Mitteilung antippen öffnet ihre Seite; Upload/Speichern plant Erinnerungen neu, ebenso jede Änderung
 		// der Aktivitäten-Warteschlange (der lokale Wochenrückblick zählt ihre Minuten bei der Ausdauer).
 		let t;
@@ -245,7 +255,7 @@
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { clearInterval(poll); unSwitch(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); document.removeEventListener('touchstart', noop); };
+		return () => { clearInterval(poll); unSwitch(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); removeEventListener('vite:preloadError', preloadFailed); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 

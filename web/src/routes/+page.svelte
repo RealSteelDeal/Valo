@@ -670,7 +670,8 @@
 	let StartSheet = $state(null);
 	function openStart() {
 		if (StartSheet) { startOpen = true; return; }
-		import('$lib/StartSheet.svelte').then((m) => { StartSheet = m.default; startOpen = true; }, () => {});
+		// Nachladen gescheitert: mit Netz lädt das Layout die Seite neu (vite:preloadError), ohne Netz bleibt der Hinweis (SW-03)
+		import('$lib/StartSheet.svelte').then((m) => { StartSheet = m.default; startOpen = true; }, () => moveToast.show('Die Auswahl hat nicht geladen. Mit Netz noch einmal versuchen.', null, { kind: 'info' }));
 	}
 	function startFreeNow() {
 		unlockAudio();

@@ -1,6 +1,6 @@
 /// <reference types="@sveltejs/kit" />
 import { build, files, version } from '$service-worker';
-import { PREFIX, cachesToDelete, cachedResponse, isMediaPath, mediaResponse, precacheFiles } from '$lib/swCache.js';
+import { PREFIX, cachesToDelete, cachedResponse, isFilePath, isMediaPath, mediaResponse, precacheFiles } from '$lib/swCache.js';
 
 // App-Shell offline verfügbar machen. API-Aufrufe (/api) gehen immer ans Netz;
 // Schreibzugriffe ohne Netz übernimmt die Outbox der App (lib/outbox.js).
@@ -14,6 +14,7 @@ const CACHE = `${PREFIX}${version}`;
 const SHELL = '/'; // alle Routen laden dieselbe Start-Seite (ssr = false), der Router wählt nach der URL
 const ASSETS = [...build, ...precacheFiles(files)];
 const IMMUTABLE = new Set(build);
+const FILES = new Set([...build, ...files]);
 /** Funkloch im Studio: eine hängende Seitenanfrage nicht ewig abwarten (G). */
 const NAV_TIMEOUT_MS = 4000;
 /** Nie aus dem Cache: Versionsprüfung, Service Worker selbst. */
@@ -43,7 +44,8 @@ self.addEventListener('fetch', (e) => {
 	const url = new URL(req.url);
 	if (req.method !== 'GET' || url.origin !== location.origin) return;
 	if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_/') || NETWORK_ONLY.has(url.pathname)) return;
-	if (req.mode === 'navigate') {
+	// Ein Link auf eine Datei (Lizenztext, Bild) bekommt die Datei, nicht die Start-Seite der App (SW-01)
+	if (req.mode === 'navigate' && !isFilePath(url.pathname, FILES)) {
 		e.respondWith(page(req));
 		return;
 	}

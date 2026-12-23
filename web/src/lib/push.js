@@ -54,7 +54,11 @@ async function register(sub) {
 export async function enablePush() {
 	const perm = await Notification.requestPermission();
 	if (perm !== 'granted') throw new Error(perm === 'denied' ? 'denied' : 'dismissed');
-	const [reg, { publicKey }] = await Promise.all([navigator.serviceWorker.ready, pb.send('/api/push/key', {})]);
+	await subscribeDevice(await navigator.serviceWorker.ready);
+}
+
+async function subscribeDevice(reg) {
+	const { publicKey } = await pb.send('/api/push/key', {});
 	let sub = await reg.pushManager.getSubscription();
 	if (sub && !sameKey(sub, publicKey)) {
 		await sub.unsubscribe();
@@ -91,8 +95,15 @@ export async function refreshPush() {
 	try {
 		const reg = await navigator.serviceWorker.getRegistration();
 		const sub = await reg?.pushManager.getSubscription();
-		if (!sub) { localStorage.removeItem(DEVICE); return; }
+		// Abo vom Browser verworfen (iOS u. a. nach unsichtbaren Meldungen), Erlaubnis besteht noch: neu abonnieren
+		// statt still abzuschalten (Code-Review 23. 12. 2026, SW-06). Geht das nicht, gilt das Gerät als abgemeldet.
+		if (!sub) {
+			try { if (!reg) throw new Error('kein Service Worker'); await subscribeDevice(reg); } catch { localStorage.removeItem(DEVICE); }
+			return;
+		}
 		if (sub.endpoint !== localStorage.getItem(DEVICE)) await register(sub);
+		// Aufträge, die ohne Netz liegen blieben: nicht nur beim Ereignis „online“ nachholen (SW-14)
+		flushPushQueue();
 	} catch { /* nächster Versuch beim nächsten Start */ }
 }
 

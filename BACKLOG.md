@@ -33,7 +33,9 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Reste zu Paket E:** Steigerung bei Gegengewicht bis „ohne Unterstützung“ (heute kein Vorschlag von 2,5 kg auf 0), Pausentage im Tipp „Sitzen unterbrechen“, getippte Werte in `Stepper.svelte` (leer gilt als 0, „2,5“ wird 3).
 - [x] **Paket C Zwei Geräte** (SYNC-05/10, GEGEN-03/06, SEITEN-03 bis 08).
 - [ ] **Reste zu Paket C:** `client_id` der Einheit aus der laufenden Einheit ableiten (zwei Geräte ohne Netz speichern sonst doppelt; ändert die Festlegung aus `einheit-geraete.md`, Entscheidung Lukas); Einschränkungen je Kennung zusammenführen (heute gilt bei Änderungen auf beiden Geräten dieses Gerät); Schalter und Plan der Mitteilungen getrennt speichern (braucht das Backend); neue iPhone-App mit der toleranten Einwilligungs-Kennung vor der ersten neuen Fassung verteilen (iOS-Phase). Aus der Gegenprüfung: eindeutige ID für ein in der Einheit hinzugefügtes Gerät (`nextExtraId` vergibt auf zwei Geräten ohne Netz dieselbe); „Deine neue Woche“ bei Änderung vor der Antwort des Servers; Hinweis beim Speichern in eine anderswo archivierte Routine.
-- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen D Update und Service Worker, F Verschlüsselung und Fotos, G Tests wie am Server, H Tempo, I iOS-Phase (Web-Teil), Aufräumen (85 P3).
+- [x] **Paket D Update und Service Worker** (SW-01/02/03/06/07/12/14; SW-15 bewusst nicht, siehe Protokoll).
+- [ ] **Reste zu Paket D:** Markierung im Teaser „Mitteilungen“, wenn das Neu-Abonnieren scheitert; `pushsubscriptionchange` im Service Worker; Test mit zwei echten Ständen für das Neuladen.
+- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen F Verschlüsselung und Fotos, G Tests wie am Server, H Tempo, I iOS-Phase (Web-Teil), Aufräumen (85 P3).
 - [ ] „Dein Jahr“: Einheiten vom 1.–3. Jänner zählen zum neuen Jahr, ihre Woche zum alten (LOG2-15); Entscheidung offen.
 
 ## Geplant
