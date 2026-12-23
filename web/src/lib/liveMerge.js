@@ -95,6 +95,20 @@ export function mergeLive(base, local, remote, { prefer = null, remoteNewer = tr
 			if (v !== undefined) out.plan = v;
 			continue;
 		}
+		// Zusätzliche Ausdauer-Teile (`extra`, Liste von IDs) als Menge: Neues beider Geräte bleibt, Entferntes gilt nur,
+		// wenn das andere Gerät an dem Teil nichts eingetragen hat (SYNC-10).
+		if (k === 'extra' && (Array.isArray(l) || l == null) && (Array.isArray(r) || r == null)) {
+			const la = l || [], ra = r || [], oa = Array.isArray(o) ? o : [];
+			// „eingetragen“ = Abschluss, Timer, Haken, Dauer oder Eingaben des Teils anders als im gemeinsamen Stand
+			const partOf = (st, id) => [st?.fin?.parts?.[id], ...['timers', 'checks', 'dur', 'inputs', 'switched'].map((m) => st?.[m]?.[id])];
+			out.extra = [...new Set([...la, ...ra])].filter((id) => {
+				if (la.includes(id) && ra.includes(id)) return true;
+				if (!oa.includes(id)) return true;
+				const kept = la.includes(id) ? local : remote;
+				return !same(partOf(kept, id), partOf(b, id));
+			});
+			continue;
+		}
 		const top = pick3(o, l, r);
 		if (!top.clash) { if (top.v !== undefined) out[k] = top.v; continue; }
 		if (MAP_KEYS.has(k) && (isObj(l) || l == null) && (isObj(r) || r == null)) {
@@ -119,19 +133,6 @@ export function mergeLive(base, local, remote, { prefer = null, remoteNewer = tr
 				if (v !== undefined) sub[j] = v;
 			}
 			out[k] = sub;
-			continue;
-		}
-		// Zusätzliche Ausdauer-Teile (`extra`, Liste von IDs) als Menge: Neues beider Geräte bleibt, Entferntes gilt nur,
-		// wenn das andere Gerät an dem Teil nichts eingetragen hat (SYNC-10).
-		if (k === 'extra' && (Array.isArray(l) || l == null) && (Array.isArray(r) || r == null)) {
-			const la = l || [], ra = r || [], oa = Array.isArray(o) ? o : [];
-			const partOf = (st, id) => st?.fin?.parts?.[id];
-			out.extra = [...new Set([...la, ...ra])].filter((id) => {
-				if (la.includes(id) && ra.includes(id)) return true;
-				if (!oa.includes(id)) return true;
-				const kept = la.includes(id) ? local : remote;
-				return !same(partOf(kept, id), partOf(b, id));
-			});
 			continue;
 		}
 		const v = take(k, VOLATILE.has(k), l, r);

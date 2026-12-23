@@ -48,7 +48,8 @@ export async function fetchCatalog() {
  * gleich nach dem Speichern, stünde sonst überall wieder der alte Stand. → Katalog aus dem Cache mit dem Datensatz.
  */
 export function cacheTemplate(rec) {
-	const cat = read(CAT_KEY, { exercises: [], templates: [] });
+	const cat = read(CAT_KEY, null);
+	if (!cat || !Array.isArray(cat.templates)) return null; // ohne Cache nichts anlegen: ein Katalog nur aus dieser Routine wäre falsch
 	const t = templateOf(rec);
 	const at = cat.templates.findIndex((x) => x.id === t.id);
 	cat.templates = at < 0 ? [...cat.templates, t] : cat.templates.map((x, i) => (i === at ? t : x));

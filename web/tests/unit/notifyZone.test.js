@@ -9,6 +9,8 @@ Object.defineProperty(pb.authStore, 'isValid', { get: () => !!pb.authStore.recor
 let sent;
 const login = (notify) => pb.authStore.save('t', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', notify });
 beforeEach(() => {
+	localStorage.clear();
+	localStorage.setItem('tl-zone', 'Europe/Vienna');
 	pb.authStore.clear();
 	sent = [];
 	pb.collection = () => ({ async update(id, data) { sent.push([id, data]); return {}; } });
@@ -38,5 +40,17 @@ test('Fehler beim Schreiben bleibt still', async () => {
 	login({ tz: 'Europe/Vienna', plan: [] });
 	pb.collection = () => ({ async update() { throw new Error('offline'); } });
 	assert.equal(await syncNotifyZone({ zone: 'Europe/Lisbon' }), false);
+	pb.authStore.clear();
+});
+
+test('zwei Geräte in verschiedenen Zonen schreiben nicht abwechselnd: nur wer selbst gewechselt hat', async () => {
+	login({ tz: 'Europe/Vienna', plan: [] });
+	localStorage.removeItem('tl-zone'); // erster Start mit diesem Stand: nur merken
+	assert.equal(await syncNotifyZone({ zone: 'UTC' }), false);
+	assert.equal(localStorage.getItem('tl-zone'), 'UTC');
+	assert.equal(await syncNotifyZone({ zone: 'UTC' }), false);
+	assert.deepEqual(sent, []);
+	assert.equal(await syncNotifyZone({ zone: 'Europe/Lisbon' }), true); // dieses Gerät ist gereist
+	assert.equal(localStorage.getItem('tl-zone'), 'Europe/Lisbon');
 	pb.authStore.clear();
 });

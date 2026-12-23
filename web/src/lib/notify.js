@@ -53,27 +53,41 @@ export function readNotify(raw = pb.authStore.record?.notify) {
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Vienna';
 
+/** Zeitzone, in der dieses Gerät zuletzt war (Gerätedaten). */
+export const ZONE_KEY = 'tl-zone';
+
 /**
  * Zeitzone des Kontos still nachziehen (Code-Review 23. 12. 2026, GEGEN-06): Sie stand bisher nur beim Speichern der
- * Mitteilungen, nach einer Reise kamen Erinnerungen zur alten Ortszeit. Nur direkt nach `refreshAuth` aufrufen (der
- * Datensatz ist dann frisch), nur wenn schon Einstellungen gespeichert sind; geändert wird allein `tz`.
+ * Mitteilungen, nach einer Reise kamen Erinnerungen zur alten Ortszeit. Geschrieben wird nur, wenn dieses Gerät selbst
+ * die Zone gewechselt hat (gegen `tl-zone`), sonst schrieben zwei Geräte in verschiedenen Zonen abwechselnd ihre.
+ * Nur direkt nach `refreshAuth` aufrufen (der Datensatz ist dann frisch), nur wenn schon Einstellungen gespeichert
+ * sind; geändert wird allein `tz`.
  */
 export async function syncNotifyZone({ zone = deviceZone(), held = false } = {}) {
 	const rec = pb.authStore.record;
 	const raw = rec?.notify;
-	if (!pb.authStore.isValid || !rec?.id || held || !raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
-	if (typeof raw.tz !== 'string' || !raw.tz || raw.tz === zone) return false;
+	if (!pb.authStore.isValid || !rec?.id || held) return false;
+	let last;
+	try { last = localStorage.getItem(ZONE_KEY) || ''; } catch { return false; }
+	if (last === zone) return false;
+	const remember = () => { try { localStorage.setItem(ZONE_KEY, zone); } catch { /* voll oder gesperrt */ } };
+	const saved = raw && typeof raw === 'object' && !Array.isArray(raw) && typeof raw.tz === 'string' && raw.tz;
+	// erster Start mit diesem Stand, nichts gespeichert oder schon richtig: nur merken
+	if (!last || !saved || raw.tz === zone) { remember(); return false; }
 	try {
 		await pb.collection('users').update(rec.id, { notify: { ...raw, tz: zone } });
+		remember();
 		return true;
 	} catch { return false; /* beim nächsten Start bzw. Vordergrund */ }
 }
 
-export async function saveNotify(n) {
+/** `keepalive`: beim Verlassen der Seite, damit die Anfrage das Schließen übersteht. */
+export async function saveNotify(n, { keepalive = false } = {}) {
 	const uid = pb.authStore.record?.id;
 	if (!uid) throw new Error('Nicht angemeldet');
 	const notify = { tz: deviceZone(), rest: n.rest, reminder: n.reminder, upload: n.upload, weekly: n.weekly, catchup: !!n.catchup, plan: sortPlan(n.plan.filter(validDay)) };
-	await pb.collection('users').update(uid, { notify });
+	await pb.collection('users').update(uid, { notify }, keepalive ? { keepalive: true } : undefined);
+	try { localStorage.setItem(ZONE_KEY, notify.tz); } catch { /* voll oder gesperrt */ }
 	return notify;
 }
 

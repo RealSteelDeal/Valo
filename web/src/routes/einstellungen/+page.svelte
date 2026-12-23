@@ -399,15 +399,15 @@
 	// Seite verlassen oder App in den Hintergrund, bevor die Wartezeit um ist (Code-Review 23. 12. 2026, SEITEN-06):
 	// den umgelegten Schalter bzw. die letzte Eingabe im Körperprofil sofort speichern, wie beim Abmelden.
 	function flushPending() {
-		if (timer) { clearTimeout(timer); timer = null; persist(); }
+		if (timer) { clearTimeout(timer); timer = null; persist(true); }
 		if (profTimer) { clearTimeout(profTimer); profTimer = null; try { if (saveProfNow()) profileField.sync(); } catch { /* beim Verlassen nichts mehr zu melden */ } }
 	}
 	const onHide = () => { if (document.visibilityState === 'hidden') flushPending(); };
 
-	async function persist() {
+	async function persist(leaving = false) {
 		saveState = 'speichert';
 		try {
-			await saveNotify($state.snapshot(n));
+			await saveNotify($state.snapshot(n), { keepalive: leaving });
 			saveState = 'gespeichert';
 			refreshPush();
 		} catch {

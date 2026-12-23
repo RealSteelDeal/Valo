@@ -202,3 +202,15 @@ test('mergeLive: Abschluss je Ausdauer-Teil und zusätzliche Teile als Menge', (
 	assert.ok(kept.state.extra.includes('x1'));
 	assert.deepEqual(kept.conflicts, ['fin.parts.x1']);
 });
+
+// Gegenprüfung Paket C: entfernt gilt nicht, wenn das andere Gerät den Teil schon läuft (Timer, Haken)
+test('mergeLive: entfernter Zusatzteil bleibt, wenn das andere Gerät ihn gestartet hat', () => {
+	const base = { sid: 's', extra: ['x1'], fin: { parts: { x1: { minutes: '' } } }, timers: {}, checks: {} };
+	const removed = { sid: 's', extra: [], fin: { parts: {} }, timers: {}, checks: {} };
+	const running = { ...base, timers: { x1: { runs: [[1, 2]] } }, checks: { x1: true } };
+	for (const [l, r] of [[removed, running], [running, removed]]) {
+		const m = mergeLive(base, l, r);
+		assert.deepEqual(m.state.extra, ['x1']);
+		assert.deepEqual(m.state.timers.x1, { runs: [[1, 2]] });
+	}
+});

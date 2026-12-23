@@ -496,10 +496,15 @@
 			const data = snap(form);
 			// Anderswo inzwischen geändert (anderes Gerät, zweiter Tab): erst fragen, sonst ginge jener Stand still verloren (SEITEN-05)
 			if (!force && routine?.id && routine.user && base) {
-				const now = await pb.collection('templates').getOne(routine.id, { fields: 'updated' });
+				const now = await pb.collection('templates').getOne(routine.id, { fields: 'updated,name,kind,blocks' });
 				if ((now.updated || '') !== base) {
-					clash = true;
-					return;
+					// nur umsortiert oder aus dem Cache geöffnet: Inhalt gleich → kein Streit, Stand nachführen
+					const content = (r) => JSON.stringify([r.name, r.kind, r.blocks]);
+					if (content(now) !== content(routine)) {
+						clash = true;
+						return;
+					}
+					base = now.updated || '';
 				}
 			}
 			clash = false;
@@ -509,8 +514,8 @@
 				catalog = await fetchCatalog();
 			} catch {
 				// Nachladen gescheitert: den gespeicherten Datensatz selbst in Katalog und Cache legen (SEITEN-03)
-				const cached = cacheTemplate(rec);
-				catalog = { ...catalog, templates: cached.templates.length ? cached.templates : [...catalog.templates.filter((t) => t.id !== rec.id), rec] };
+				cacheTemplate(rec);
+				catalog = { ...catalog, templates: catalog.templates.some((t) => t.id === rec.id) ? catalog.templates.map((t) => (t.id === rec.id ? rec : t)) : [...catalog.templates, rec] };
 			}
 			const fresh = catalog.templates.find((t) => t.id === rec.id) || rec;
 			clearDraft(oldId);

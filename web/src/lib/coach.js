@@ -169,7 +169,17 @@ export function validCoach(v) {
 }
 
 // Vor jedem Hochladen (Freunde F6, 3.6): ohne erteilte B gehen Einschränkungen und ärztliche Klärung nicht mehr hoch.
-export const coach = userField('coach', {}, validCoach, { merge: mergeKeys, secret: true, beforeUpload: (v) => coachForUpload(v) });
+/**
+ * Zusammenführen je Schlüssel (SYNC-05), `prefs` und `days` eine Ebene tiefer. Der Grabstein `cleared` („Trainingsprofil
+ * löschen“ auf einem anderen Gerät) fällt, wenn hier danach etwas gespeichert wurde und er hier nicht steht: Speichern
+ * und Einschränkungen nehmen ihn ausdrücklich weg, sonst wirkte eine neu eingetragene Einschränkung nicht.
+ */
+export function mergeCoach(base, local, server) {
+	const out = mergeKeys(base, local, server, ['prefs', 'days']);
+	if (out && typeof out === 'object' && local && typeof local === 'object' && local.cleared !== true) delete out.cleared;
+	return out;
+}
+export const coach = userField('coach', {}, validCoach, { merge: mergeCoach, secret: true, beforeUpload: (v) => coachForUpload(v) });
 /**
  * Nur „Was fällt schwer?“ gesetzt (z. B. „Nicht nötig“ ohne Trainingsprofil): gilt nicht als ausgefülltes Profil,
  * sonst stünde in den Einstellungen „Ausgefüllt“ und „Übernehmen“ schriebe `plan_applied` (G).

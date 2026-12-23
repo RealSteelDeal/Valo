@@ -60,3 +60,19 @@ test('cacheTemplate ersetzt bzw. ergänzt die Routine in tl-catalog', async () =
 	assert.equal('collectionId' in c.templates[0], false);
 	assert.equal(c.exercises.length, 1);
 });
+
+// Gegenprüfung Paket C
+test('mergeKeys: leer und fehlend sind gleich; mergeCoach nimmt den Grabstein weg und führt prefs je Schlüssel zusammen', async () => {
+	const { mergeCoach } = await import('../../src/lib/coach.js');
+	// Körperprofil: erstes Speichern schreibt leere Antworten mit, sie überschreiben das andere Gerät nicht
+	assert.deepEqual(mergeKeys({}, { weight_kg: 80, height_cm: null, sex: '' }, { height_cm: 180, sex: 'm' }), { weight_kg: 80, height_cm: 180, sex: 'm' });
+	// bewusst geleert bleibt geleert
+	assert.deepEqual(mergeKeys({ sex: 'm' }, { sex: '' }, { sex: 'm', height_cm: 180 }), { sex: '', height_cm: 180 });
+	const knee = [{ area: 'knie', kind: 'meiden' }];
+	const out = mergeCoach({ v: 1, experience: 'anfaenger' }, { v: 1, experience: 'anfaenger', restrictions: knee }, { v: 1, cleared: true });
+	assert.equal('cleared' in out, false);
+	assert.deepEqual(out.restrictions, knee);
+	// hier selbst gelöscht: der Grabstein bleibt
+	assert.equal(mergeCoach({ v: 1, minutes: 45 }, { v: 1, cleared: true }, { v: 1, minutes: 45 }).cleared, true);
+	assert.deepEqual(mergeCoach({ v: 1 }, { v: 1, prefs: { supersets: false } }, { v: 1, prefs: { floor: true } }).prefs, { supersets: false, floor: true });
+});

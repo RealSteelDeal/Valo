@@ -132,7 +132,9 @@ export function discardSecretValues() {
 }
 
 const plain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Leer (null, '') und fehlend gelten als gleich: Formulare schreiben leere Antworten mit, das ist keine Änderung.
+const blank = (v) => (v === null || v === '' ? undefined : v);
+const sameJson = (a, b) => JSON.stringify(blank(a)) === JSON.stringify(blank(b));
 
 /**
  * Drei-Wege-Zusammenführen je oberstem Schlüssel (SYNC-05, rein): Hat nur eine Seite einen Schlüssel seit `base`
