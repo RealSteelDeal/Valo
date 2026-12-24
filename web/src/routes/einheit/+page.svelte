@@ -1,7 +1,7 @@
 <script>
 	import { isBriskCardio, briskHintField, briskHint, BRISK_MEASURE } from '$lib/brisk';
 	import { routineLabel } from '$lib/routineName.js';
-	import { cutMin } from '$lib/format.js';
+	import { cutMin, keepRange } from '$lib/format.js';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { toaster, UNDO_SET_MS } from '$lib/toast.svelte.js';
@@ -95,6 +95,7 @@
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import CircleSlash from '@lucide/svelte/icons/circle-slash';
 	import { splitTitle, fitLine } from '$lib/fitLine';
+	import Dots from '$lib/Dots.svelte';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import Target from '@lucide/svelte/icons/target';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -419,7 +420,7 @@
 		const side = hintParts.sides.has(it.name) ? ' je Seite' : '';
 		if (d >= n) return `${n} von ${n} Sätzen`;
 		const what = it.tracking === 'time' || !it.reps ? targetText(it.sets, it.reps, it.tracking).replace(/^\d+\s*×\s*/, '') : `${it.reps} Wiederholungen`;
-		return `Satz ${d + 1} von ${n} · ${what}${side}`;
+		return keepRange(`Satz ${d + 1} von ${n} · ${what}${side}`);
 	}
 	const tileText = (x, tracking) => ((tracking === 'weight_reps' || tracking === 'assisted') && x.kg != null && x.reps ? `${fmtKg(x.kg)} ×\u00a0${x.reps}` : formatSet(x, tracking));
 	const sollText = (t, tracking) => (tracking === 'bodyweight' ? formatSet(t, tracking) : `${fmtKg(t.kg)} ×\u00a0${t.reps}`);
@@ -1011,6 +1012,8 @@
 	const restRef = () => `${s.startedAt}|rest`;
 	const timerRef = (it) => `${s.startedAt}|timer|${it.id}`;
 	const shortName = (name) => name.split(',')[0];
+	// Reiter „im Wechsel“ (E-012): der kurze Name aus dem Titel; heißen zwei Übungen kurz gleich, der Name bis zum Komma
+	const tabName = (st, g) => { const m = splitTitle(g.name).main; return st.items.filter((x) => splitTitle(x.name).main === m).length > 1 ? shortName(g.name) : m; };
 
 	// Nach der Pause geht es in der eigenen Supersatz-Gruppe weiter, sonst mit der nächsten offenen Übung.
 
@@ -1797,7 +1800,7 @@
 	function editDrop(it, i, j) {
 		const d = s.sets[it.id][i].drops[j];
 		editSet = null;
-		dropFor = { it, i, j, title: `Drop-Satz ${j + 1} ändern`, name: it.name, kg: kgIn(d.kg), reps: String(d.reps), failure: !!d.failure, label: dropLabel(exByKey[it.key] ?? it, it.tracking), step: stepOf(it.key), edit: true };
+		dropFor = { it, i, j, title: `Drop-Satz\u00a0${j + 1} ändern`, name: it.name, kg: kgIn(d.kg), reps: String(d.reps), failure: !!d.failure, label: dropLabel(exByKey[it.key] ?? it, it.tracking), step: stepOf(it.key), edit: true };
 	}
 	function saveDrop(v) {
 		const { it, i, j, edit } = dropFor;
@@ -2075,7 +2078,7 @@
 		];
 	});
 	let noteOpen = $state(false);
-	const noteTeaser = $derived(s ? [...(freeBlocks && !freeSaved ? ['Als Routine speichern'] : []), `Notiz: ${s.fin.note?.trim() || 'keine'}`].join(' · ') : '');
+	const noteTeaser = $derived(s ? [...(freeBlocks && !freeSaved ? ['Als Routine speichern'] : []), `Notiz:\u00a0${s.fin.note?.trim() || 'keine'}`].join(' · ') : '');
 
 
 	// Nie mit gesperrtem „Einheit speichern“ hängen bleiben (A5): jeder Ausgang gibt den Knopf wieder frei.
@@ -2451,7 +2454,7 @@
 			<!-- Lukas 19. 12. 2026: fehlt auf Schritt 1 der Platz für den Fotostreifen, liegt das Foto hinter der Kopfzeile -->
 			<span class="headphoto" data-testid="head-photo"><PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} turn={photoTurnNow} device={plannedDevice(blocks)} height="100%" /></span>
 		{/if}
-		<div class="ttl"><h1 class="rn">{routineLabel(plan.name)}</h1></div>
+		<div class="ttl"><h1 class="rn"><Dots text={routineLabel(plan.name)} /></h1></div>
 		<div class="hbtns">
 			{#if !net.online}<button class="hpill netoff" aria-expanded={netOpen} aria-controls="netbub" aria-label="Kein Netz" onclick={() => (netOpen = !netOpen)}><WifiOff aria-hidden="true" /></button>{/if}
 			{#if s.hr}<button class="hpill hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={beltProblem} onclick={() => (beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `${liveBpm} – Puls vom Gurt${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : beltProblem ? `Gurt? – Pulsgurt verbinden: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text}` : `– Kein Puls: ${hrm.beltStatus(hr.state).text}, Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{liveBpm}{:else}<HeartOff class="hr-off" aria-hidden="true" />{beltProblem ? 'Gurt?' : '–'}{/if}</button>{/if}
@@ -2484,7 +2487,7 @@
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
 				{#if previewStep}
 					{@const pt = previewStep.kind === 'timer' ? timer(previewStep.items[0]) : null}
-					<button class="backto" onclick={() => { const i = steps.indexOf(previewStep); previewFrom = null; go(i); }}><Undo2 aria-hidden="true" /><span>{pt?.since ? 'Läuft' : 'Angefangen'}: <b>{titleOf(previewStep)}</b>{#if pt?.since}{' · '}<span class="num">{fmt(timerLeft(pt, now))}</span>{/if}</span><em>zurück</em></button>
+					<button class="backto" onclick={() => { const i = steps.indexOf(previewStep); previewFrom = null; go(i); }}><Undo2 aria-hidden="true" /><span>{pt?.since ? 'Läuft' : 'Angefangen'}: <b>{titleOf(previewStep)}</b>{#if pt?.since}{' · '}<span class="num">{fmt(timerLeft(pt, now))}</span>{/if}</span><em>Zurück</em></button>
 				{/if}
 				<!-- Ruhige Einheit (18. 12. 2026): Bild, Name der gezeigten Übung bzw. des Geräts und ⋯ in einer Zeile (Lukas: A); Zeile 1 des Namens
 				     ohne Umbruch (Schrift passt sich an), Ergänzung kleiner darunter; Block mit Minuten darunter, der Block-Hinweis über das i -->
@@ -2493,7 +2496,7 @@
 					{@const shownId = grpShown(cur)}
 					<div class="grptabs" role="group" aria-label="Übungen im Wechsel">
 						{#each cur.items as g, gi (g.id)}
-							<button class:on={g.id === shownId} class:ok={isDone(g)} class:gone={dropped(g)} aria-pressed={g.id === shownId} onclick={() => (grpView[cur.id] = g.id)}><b class="gl">{String.fromCharCode(65 + gi)}<span class="sr-only">:{' '}</span></b><span>{shortName(g.name)}</span>{#if isDone(g)}<Check class="gdone" aria-hidden="true" /><span class="sr-only">, erledigt</span>{/if}{#if flagOf(g)}{@const gf = flagOf(g)}<span class="tabflag"><span class="sr-only">, {gf.tone === 'avoid' ? 'Meiden' : 'Klären'}</span>{#if gf.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}</span>{/if}</button>
+							<button class:on={g.id === shownId} class:ok={isDone(g)} class:gone={dropped(g)} aria-pressed={g.id === shownId} onclick={() => (grpView[cur.id] = g.id)}><b class="gl">{String.fromCharCode(65 + gi)}<span class="sr-only">:{' '}</span></b><span>{tabName(cur, g)}</span>{#if isDone(g)}<Check class="gdone" aria-hidden="true" /><span class="sr-only">, erledigt</span>{/if}{#if flagOf(g)}{@const gf = flagOf(g)}<span class="tabflag"><span class="sr-only">, {gf.tone === 'avoid' ? 'Meiden' : 'Klären'}</span>{#if gf.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}</span>{/if}</button>
 						{/each}
 					</div>
 				{/if}
@@ -2504,7 +2507,7 @@
 						{@const withImage = !!activityThumb(soloDev)}
 						<ActivityThumb key={soloDev} label={activityLabel(soloDev)} help="Anleitung: {solo.name}" onopen={withImage || !outdoorItem(solo) ? () => openHelp(solo, exByKey[solo.key], withImage ? soloDev : '') : null} />
 					{/if}
-					<h2 id="step-title"><span class="tmain" use:fitLine={{ key: headSplit.main }}>{headSplit.main}</span>{#if headSplit.sub}<span class="sr-only">{headSplit.sep}</span><span class="tsub">{headSplit.sub}</span>{/if}</h2>
+					<h2 id="step-title" class:nohyph={headSplit.main.includes('-')}><span class="tmain" use:fitLine={{ key: headSplit.main }}>{headSplit.main}</span>{#if headSplit.sub}<span class="sr-only">{headSplit.sep}</span><span class="tsub">{headSplit.sub}</span>{/if}</h2>
 					{#if solo}<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {solo.name}" onclick={() => openMore(solo)}><Ellipsis /></button>
 					{:else if blockSkipOf(cur.blockId)}<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {head}" onclick={() => (blockMore = cur.blockId)}><Ellipsis /></button>{/if}
 				</div>
@@ -2853,7 +2856,7 @@
 				{#if grpThen}
 					<!-- Supersatz ohne Pause dazwischen: „Danach B Latzug (gleich, ohne Pause)“, Tipp wechselt den Reiter (E5) -->
 					<button class="then" onclick={() => (grpView[cur.id] = grpThen.it.id)}>
-						<small>Danach</small>{' '}<b>{grpThen.letter}{' '}{shortName(grpThen.it.name)} (gleich, ohne Pause)</b>
+						<small>Danach</small>{' '}<b>{grpThen.letter}{' '}{shortName(grpThen.it.name)}</b><span class="nopause">· ohne Pause</span>
 						<ChevronRight class="tc" aria-hidden="true" />
 					</button>
 				{:else if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
@@ -2903,7 +2906,7 @@
 			{/each}
 			{#if plan.budget}<p class="mute">Gekürzt auf ca. {cutMin(plan.budget.to, plan.budget.minutes)}&nbsp;min</p>{/if}
 			<!-- L-G01: Ende einer vergessenen Einheit steht auf der letzten Eingabe und lässt sich ändern -->
-			{#if forgotAt}<p class="endline">Ende {clockText(Date.parse(s.ended))}{' · '}<label class="tl-textbtn">Ändern<input class="endin" type="datetime-local" min={localInput(Date.parse(s.startedAt))} max={localInput(Date.now())} value={localInput(Date.parse(s.ended))} onchange={(e) => setEnd(e.currentTarget.value)} aria-label="Ändern: Ende der Einheit" /></label></p>{/if}
+			{#if forgotAt}<p class="endline"><span>Ende {clockText(Date.parse(s.ended))}</span><label class="tl-textbtn">Ändern<input class="endin" type="datetime-local" min={localInput(Date.parse(s.startedAt))} max={localInput(Date.now())} value={localInput(Date.parse(s.ended))} onchange={(e) => setEnd(e.currentTarget.value)} aria-label="Ändern: Ende der Einheit" /></label></p>{/if}
 			{#if hrSum}
 				<p class="hrsum" role="status"><Heart aria-hidden="true" />Puls Ø {hrSum.avg} · max {hrSum.max}{' '}/min{zones ? ` · ${hrSum.zones.z2} min im Ausdauer-Puls, ${hrSum.zones.above} min darüber` : ''}</p>
 			{/if}
@@ -3081,7 +3084,7 @@
 		{/if}
 	</BottomSheet>
 
-	<BottomSheet open={!!editSet} onclose={() => (editSet = null)} title={editView ? `${editView.kind === 'warm' ? 'Aufwärmsatz' : 'Satz'} ${editView.i + 1} ändern` : ''}>
+	<BottomSheet open={!!editSet} onclose={() => (editSet = null)} title={editView ? `${editView.kind === 'warm' ? 'Aufwärmsatz' : 'Satz'}\u00a0${editView.i + 1} ändern` : ''}>
 		{#if editView}
 				{@const t = editView.it.tracking}
 				<p class="mute">{editView.it.name}</p>
@@ -3132,7 +3135,7 @@
 						<ul class="drops">
 							{#each drops as d, j (j)}
 								<li>
-									<span>Drop {j + 1} · {formatSet(d, t)}{d.failure ? ' · Versagen' : ''}</span>
+									<span>Drop{'\u00a0'}{j + 1}: {formatSet(d, t)}{d.failure ? ' · Versagen' : ''}</span>
 									<button onclick={() => editDrop(editView.it, editView.i, j)} aria-label="Ändern: Drop {j + 1}">Ändern</button>
 									<button class="danger-out" onclick={() => deleteDrop(editView.it, editView.i, j)} aria-label="Löschen: Drop {j + 1}">Löschen</button>
 								</li>
@@ -3268,6 +3271,8 @@
 	.crumb .devchange { min-height: 44px; margin-block: -6px; }
 	.bhbub { margin: 6px 0 4px; }
 	.step h2 { font: 700 26px/1.1 var(--font-display); margin: 4px 0 0; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+	/* Name mit eigenem Bindestrich: dort teilen, nicht mitten im Wort (E-047) */
+	.step h2.nohyph { hyphens: manual; -webkit-hyphens: manual; }
 	/* Name in einer Zeile: fitLine verkleinert bis 18 px, erst darunter darf er umbrechen (Silbentrennung über lang="de") */
 	.step h2 .tmain { display: block; white-space: nowrap; overflow: hidden; }
 	.step h2 .tmain:global(.wrap) { white-space: normal; }
@@ -3276,6 +3281,9 @@
 	.then { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 16px; padding: 0 14px; text-align: left; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius-control); font: inherit; }
 	.then small { font-size: var(--fs-lg); color: var(--muted-foreground); flex: none; }
 	.then b { flex: 1; min-width: 0; font-size: var(--fs-lg); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.then .nopause { flex: none; font-size: var(--fs-lg); color: var(--muted-foreground); white-space: nowrap; }
+	.then b:has(+ .nopause) { flex: 0 1 auto; }
+	.then .nopause + :global(.tc) { margin-left: auto; }
 	.then :global(.tc) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	.stepnav, .rest, .dial { -webkit-user-select: none; user-select: none; }
 	.stepnav {
@@ -3366,7 +3374,8 @@
 	.acts button span { min-width: 0; line-height: 1.15; text-wrap: balance; }
 	.acts button[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.hintline { margin: 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.endline { margin: 0; }
+	.endline { margin: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+	.endline > span { white-space: nowrap; }
 	.endline label { position: relative; display: inline-flex; align-items: center; min-height: 44px; }
 	.endin { position: absolute; inset: 0; opacity: 0; }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
@@ -3402,7 +3411,8 @@
 	.swaphint .shx { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted-foreground); }
 	.swaphint .shx :global(svg) { width: 18px; height: 18px; }
 	.swaphint .shrow { display: flex; gap: 8px; }
-	.swaphint .shrow button { flex: 1 1 0; min-width: 0; min-height: var(--control-h); white-space: normal; line-height: 1.2; }
+	.swaphint .shrow button { flex: 1 1 0; min-width: 0; min-height: var(--control-h); padding-inline: 8px; white-space: nowrap; line-height: 1.2; }
+	@media (max-width: 379px) { .swaphint .shrow button { font-size: var(--fs-md); } }
 	/* Steigerung/Rückstufung in der Hinweiszeile: Titel mit Wert und „i“ (Begründung in der Blase), darunter „Übernehmen“.
 	   Ohne Fläche, damit die Zeile so hoch bleibt wie die Reserve-Frage (N18). */
 	.prog-hint { display: grid; gap: 8px; }
@@ -3573,6 +3583,8 @@
 	.overq p { margin: 0; font-size: var(--fs-md); }
 	.overopts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.addpart { justify-self: start; gap: 6px; }
+	.nonepart > span { min-width: 0; }
+	.nonepart > button { flex: none; white-space: nowrap; }
 	.nonepart { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--row-min-sub); margin: 0; padding: 0 12px; font-size: var(--fs-lg); color: var(--muted-foreground); }
 	.takeline { display: grid; gap: 2px; justify-items: start; margin: 8px 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--muted); }
 	.takeline p { margin: 0; font-size: var(--fs-md); }

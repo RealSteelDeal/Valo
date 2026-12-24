@@ -3,6 +3,7 @@
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { sheetDrag } from '$lib/gesture';
 	import { WORD_KEEP_EDITING } from '$lib/words.js';
+	import Dots from '$lib/Dots.svelte';
 	import X from '@lucide/svelte/icons/x';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 
@@ -97,7 +98,8 @@
 			</div>
 		{/if}
 		<div class="flex shrink-0 items-start gap-3">
-			<Sheet.Title class="bs-title flex-1 text-balance">{asking ? ask.title : title}</Sheet.Title>
+			<!-- Titel mit „ · “ (Routinenname) brechen am Punkt, nie davor oder danach (Prüfung 23. 12. 2026, S-033) -->
+			<Sheet.Title class="bs-title flex-1 text-balance">{#if !asking && String(title).includes(' · ')}<Dots text={title} />{:else}{asking ? ask.title : title}{/if}</Sheet.Title>
 			{#if !asking}{@render head?.()}{/if}
 			{#if close && !asking}
 				<button type="button" class="bs-close" aria-label="Schließen" onclick={requestClose} data-sheet-close><X aria-hidden="true" /></button>

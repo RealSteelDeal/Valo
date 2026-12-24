@@ -23,7 +23,7 @@
 		wasOpen = open;
 	});
 	const n = $derived(view?.routines?.length || 0);
-	const where = $derived(n ? `Steht in: ${view.routines.map((r) => routineLabel(r.name)).join(', ')}` : 'Die Übung steht in keiner eigenen Routine.');
+	const where = $derived(n ? `Steht in: ${view.routines.map((r) => routineLabel(r.name).replace(/ · /g, '\u00a0·\u00a0')).join(', ')}` : 'Die Übung steht in keiner eigenen Routine.');
 	const canSave = $derived(net.online && !busy && (n > 0 || dislike) && (mode === 'remove' || !!to));
 	const label = $derived(mode === 'replace' && n ? (n === 1 ? 'In der Routine ersetzen' : `In ${n} Routinen ersetzen`) : n ? (n === 1 ? 'Aus der Routine entfernen' : `Aus ${n} Routinen entfernen`) : 'Lieber nicht merken');
 </script>

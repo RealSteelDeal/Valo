@@ -60,8 +60,9 @@
 	}
 </script>
 
-<BottomSheet {open} {onclose} title={routine ? `In „${routineLabel(routine.name)}“ übernehmen` : ''} class="takesheet">
+<BottomSheet {open} {onclose} title="In die Routine übernehmen" class="takesheet">
 	{#if routine}
+		<p class="tk-name">{routineLabel(routine.name).replace(/ · /g, '\u00a0·\u00a0')}</p>
 		{#if !view.routine}
 			<p class="mute">Schon in der Routine, nichts mehr zu übernehmen.</p>
 		{:else}
@@ -95,6 +96,7 @@
 </BottomSheet>
 
 <style>
+	.tk-name { margin: 0; font-weight: 600; font-size: var(--fs-lg); }
 	.what { margin: 0; font-size: var(--fs-base); }
 	.pv { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 42vh; overflow-y: auto; }
 	.pb > b { font-size: var(--fs-md); color: var(--muted-foreground); }

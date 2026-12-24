@@ -37,7 +37,7 @@ export function nextSet(items, count) {
  * sonst „Notiz zur Übung“ (Scheiben und Gewichtsschritt liegen im Menü ⋯). Mit Verlauf gilt lastHint.
  */
 export function lastLabel({ tracking = 'weight_reps', reps = '' } = {}) {
-	if (reps && (tracking === 'weight_reps' || tracking === 'assisted')) return `Erstes Mal: ${tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} für ${String(reps).replace('-', '–')}\u00a0Wiederholungen wählen`;
+	if (reps && (tracking === 'weight_reps' || tracking === 'assisted')) return `Erstes Mal: ${tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} für ${String(reps).replace('-', '–\u2060')}\u00a0Wiederholungen wählen`;
 	return 'Notiz zur Übung';
 }
 
