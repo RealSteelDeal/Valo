@@ -20,6 +20,7 @@ import { live, onLive, replaceLive, newSid } from './live.svelte.js';
 import { uploadsHeld } from './consent.js';
 import { planSync, mergeLive, same, deviceLabel, clockOf, DEVICE_ONLY } from './liveMerge.js';
 import { transientError } from './safeSend.js';
+import { storeQuiet } from './storage.js';
 
 export const SYNC_KEY = 'tl-live-sync';
 /** Wartezeit nach der letzten Änderung, bevor sie hochgeht (G: fasst schnelle Tipps zusammen). */
@@ -40,7 +41,7 @@ function readMeta() {
 	} catch { return empty(); }
 }
 function writeMeta(m) {
-	try { localStorage.setItem(SYNC_KEY, JSON.stringify(m)); return true; } catch { return false; }
+	return storeQuiet(SYNC_KEY, JSON.stringify(m));
 }
 const patchMeta = (p) => writeMeta({ ...readMeta(), ...p });
 

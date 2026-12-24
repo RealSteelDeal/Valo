@@ -13,7 +13,7 @@
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, breakHold, warmupSets, dropLoad, routines } from '$lib/data';
 	import { nextPlanned, nextLine, weekDays, countsFor } from '$lib/today';
 	import { parsePbDate } from '$lib/legacy.js';
-	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT } from '$lib/outbox';
+	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT, onStorageFull, fullTextFor, FULL_HINT_MS } from '$lib/outbox';
 	import { planTrace } from '$lib/plantrace';
 	import { isWork, isWarmup, isDrop, countsToVolume, effortText, setVsLast, effortSuggestion } from '$lib/sets';
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
@@ -140,7 +140,6 @@
 	let netOpen = $state(false); // Blase an „Kein Netz“ (L-E02)
 	let menu = $state(null); // null | 'menu' | 'end' | 'discard'
 	let saving = $state(false);
-	const savingId = {}; // client_id je laufender Einheit, über mehrere Speicher-Versuche gleich
 	// Ablegen gescheitert (Speicher voll, A5): Meldung an der Leiste
 	let saveError = $state('');
 	let exSheet = $state(null); // gemeinsame Übungsseite (18. 12. 2026): { ex, tab }
@@ -152,6 +151,9 @@
 	// Hinweis unten mit Frist nach Uhrzeit (Muster M-01, toaster() in toast.svelte.js)
 	const toasts = toaster();
 	const toast = $derived(toasts.current);
+	// SYNC-06: voller Speicher; hier im eigenen Hinweis-Platz mit dem Rang „prüfen“: wartet hinter einem
+	// Rückgängig-Hinweis und weicht einem neuen (Rückgängig wird nie verdeckt), kommt nach einer Minute wieder
+	onMount(() => onStorageFull((key) => toasts.show(fullTextFor(key), null, { kind: 'check', ms: FULL_HINT_MS }), { page: true }));
 	let openParts = $state({});
 	let notes = $state(exNotes.get());
 	// Sheets blenden animiert aus: Inhalt bis zum Ende mit dem letzten Wert zeigen.
@@ -685,7 +687,7 @@
 		: h.type === 'time' ? ['Länger halten:', `${h.seconds}\u00a0s`]
 		: h.type === 'reps' ? [h.why === 'step' ? 'Erst mehr Wdh:' : 'Mehr Wdh:', `Ziel ${h.reps}`]
 		: h.type === 'hold' ? [`Nach ${h.weeks} Wochen Pause: erst mit`, `${fmtKg(h.kg)}\u00a0kg`]
-		: [h.assisted ? 'Weniger Unterstützung:' : 'Steigern auf', `${fmtKg(h.kg)}\u00a0kg`];
+		: [h.free ? 'Ohne Unterstützung:' : h.assisted ? 'Weniger Unterstützung:' : 'Steigern auf', `${fmtKg(h.kg)}\u00a0kg`];
 	// ACSM 2009: +2–10 % Last, wenn 1–2 Wdh über der gewünschten Zahl gehen
 	const hintWhy = (h) =>
 		h.type === 'hold' ? 'Nach längerer Pause erst mit dem letzten Gewicht wieder einsteigen, nicht gleich steigern (allgemeines Trainingswissen, nicht fachlich geprüft).'
@@ -2142,8 +2144,10 @@
 			}
 			cardio.forEach((c, i) => { const p = s.fin.parts[used[i]]; Object.assign(c, cardioDetails(p.device, p)); });
 		}
-		// Ein zweiter Tipp nach einem Fehler legt dieselbe Einheit unter derselben Kennung ab (ersetzt statt doppelt, SYNC-07)
-		const clientId = (savingId[s.sid] ||= newClientId(s.startedAt));
+		// Kennung der laufenden Einheit (Lukas 24. 12. 2026): Ein zweiter Tipp nach einem Fehler (SYNC-07) und ein zweites
+		// Gerät, das dieselbe Einheit ohne Netz beendet, legen sie unter derselben Kennung ab; der Server nimmt sie einmal.
+		if (!s.sid) persist({ touch: false });
+		const clientId = s.sid || newClientId(s.startedAt);
 		const trace = planTrace($state.snapshot(s));
 		const entry = {
 			client_id: clientId,

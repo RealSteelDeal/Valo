@@ -3,6 +3,7 @@ import { uploadsHeld } from './consent.js';
 import { encField, encryptField, decryptField } from './vault.js';
 import { loadVaultKey, vaultKey, dropVaultKey, onVaultKey, vaultIdle } from './vaultKey.js';
 import { isLegacyAccount } from './legacy.js';
+import { storeQuiet } from './storage.js';
 
 // JSON-Feld am Benutzerkonto mit lokalem Cache: sofort lokal gespeichert, offline geänderte Werte
 // bleiben „dirty“ und werden beim nächsten Abgleich hochgeladen (wie phase.js).
@@ -174,7 +175,7 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 	};
 	const write = (value, dirty, base) => {
 		const st = merge && base !== undefined ? { value, dirty, base } : { value, dirty };
-		try { localStorage.setItem(key, JSON.stringify(st)); } catch { /* voll */ }
+		storeQuiet(key, JSON.stringify(st)); // voll: Hinweis über `onStorageFull` (SYNC-06)
 		listeners.forEach((f) => f(value, { locked: false }));
 	};
 	const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
