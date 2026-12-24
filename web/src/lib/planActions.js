@@ -3,7 +3,7 @@ import { refreshGoal } from './goal.js';
 import { refreshPush } from './push.js';
 import { archiveRoutine, restoreRoutine, saveRoutine, hasDraft, ROUTINE_FORMAT } from './routine.js';
 import { pb } from './pb.js';
-import { failReason, networkError } from './safeSend.js';
+import { failReason, networkError, reachedServer } from './safeSend.js';
 import { applyChanges, applyPlanChanges, appliedMarks, validUpdKey } from './planupdate.js';
 import { routines } from './data.js';
 import { withoutRoutine } from './schedule.js';
@@ -30,11 +30,23 @@ export async function removeRoutine(r, { templates, exercises }) {
 	const list = routines(templates);
 	const before = readNotify().plan;
 	const after = withoutRoutine(before, r.id, list);
-	await archiveRoutine(r);
+	const changed = after.length !== before.length;
 	const set = (archived) => templates.filter((t) => t.id === r.id).forEach((t) => (t.archived = archived));
+	// Erst der Plan, dann die Routine (LOG2-09): Scheitert der Plan, ist nichts geändert und der Aufrufer zeigt den
+	// Fehler; vorher blieb ein Termin stehen, der auf eine gelöschte Routine zeigt. Scheitert das Archivieren, geht
+	// der Plan zurück.
+	if (changed) await savePlan(after, { templates, exercises });
+	try {
+		await archiveRoutine(r);
+	} catch (e) {
+		// Antwort verloren, am Server aber archiviert: nicht zurückrollen (sonst zeigten Tage auf eine gelöschte Routine)
+		if (reachedServer(e)) { set(true); throw e; }
+		// Scheitert auch der Rückweg, gilt der Plan ohne die Tage (Stand am Server); die Seite liest ihn nach dem Fehler neu
+		if (changed) await savePlan(before, { templates, exercises }).catch(() => {});
+		throw e;
+	}
 	set(true);
-	if (after.length !== before.length) await savePlan(after, { templates, exercises }).catch(() => {});
-	else refreshGoal({ plan: before, templates, exercises });
+	refreshGoal({ plan: changed ? after : before, templates, exercises });
 	return async () => {
 		await restoreRoutine(r);
 		set(false);

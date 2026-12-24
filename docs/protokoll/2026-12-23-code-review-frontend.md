@@ -246,3 +246,23 @@ iOS: gleicher Build, kein natives Gegenstück nötig. `safeTarget` ist für `cap
 
 **Prüfung:** Unit 1831/1831 (13 neue Tests in `target`, `csv`, `wakeLock`, `stepperValue`, dazu Fälle in `planShare`, `routine`, `sections`), Lint und svelte-check ohne Meldung, Build im Budget (Skripte 869,6 von 870 kB, Stile 89,5 von 90, Erstaufruf 421,8 von 425, größte Datei 79,3 von 80). E2E lokal (Chromium) nur die betroffenen Specs: 200/200 vor der Gegenprüfung, danach 49/49 für die geänderten Stellen; der volle Lauf ist die CI.
 
+## Aufräumen Teil 2 (24. 12. 2026)
+
+Auftrag wie oben. Dieser Teil nimmt den toten Code und zwei Abläufe; der Rest der 85 Funde steht mit Kennung im Backlog.
+
+| Fund | Was |
+| --- | --- |
+| TEST-11 (a), BAUST-15, KRYPT-10 | 15 Exporte ohne jeden Aufrufer entfernt (vor dem Löschen je Name über `src`, `tests`, `scripts` gesucht): `uploadingActivities`, `resetBadgeCache`, `ALGO`, `PROGRESSION_STEP_KG`, `revealFirst`, `healthConsentOn`, `RESET_MINUTES`, `TASK_IDS`, `PROTEIN_PLATEAU`, `lastServerCount`, `VARIANT_DAYS`, `EMPTY_PROFILE`, `weekHasPlan`, `ritualSource`, `WORD_SKIP_REST`. `DEFAULT_SETUP` bleibt (in der eigenen Datei genutzt) |
+| TEST-11 (c), TEST-21 | sechs ungenutzte übernommene Bausteine entfernt (`components/ui/input`, `label`, `progress`, `separator`, `switch`, `tabs`, 15 Dateien); `web/edit-toast.png` (304 kB, nirgends verwiesen) entfernt |
+| LOG2-09 | `removeRoutine`: erst der Wochenplan, dann archivieren; scheitert der Plan, ist nichts geändert und die Seite zeigt den Fehler; scheitert das Archivieren, geht der Plan zurück |
+| SEITEN-15 | Verlauf: ein Laden zur Zeit, ein zweiter Aufruf lädt danach noch einmal |
+
+**Folgenprüfung:** Erwähnungen der entfernten Namen in `docs/referenz/struktur-web-lib.md` nachgezogen (sechs: `RESET_MINUTES`, `lastServerCount`, `healthConsentOn`, `WORD_SKIP_REST`, `revealFirst`, `ritualSource`); ältere Konzepte und Protokolle nennen einzelne Namen als Stand ihrer Zeit und bleiben. Nach dem Entfernen ungenutzte Importe (vier) mit entfernt. `VARIANT_DAYS` und `PROTEIN_PLATEAU` hielten Zahlen fest, die kein Code auswertet; die Regeln selbst stehen in `fachliches.md` bzw. im Konzept `extras-p56.md`. Gleiches Muster wie LOG2-09 (zwei Schreibzugriffe, Fehler des zweiten verschluckt): `chooseStandardPlan` hat die Reihenfolge schon, weitere Stellen mit `.catch(() => {})` nach einem Schreibzugriff in `planActions.js`: keine. Gleiches Muster wie SEITEN-15: `DataExport.load()` hat die Sperre schon; Start lädt nur einmal je Besuch.
+
+**Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 2 P2, 5 P3. Behoben: vier weitere Namen standen in der Referenz noch als vorhanden (das Protokoll behauptete, sie sei nachgezogen); ein `@deprecated`-Kommentar und vier Kommentare hingen nach dem Löschen an der falschen Zeile; kam die Antwort des Archivierens nicht an, obwohl der Server archiviert hat, rollte der Rückweg den Plan auf eine gelöschte Routine zurück (jetzt bleibt der Plan ohne die Tage); nach einem Fehler liest `/plan` den Wochenplan neu; Test setzt den Mock auch bei einem Fehlschlag zurück. Bewusst offen: Scheitern Archivieren und Rückweg zugleich, sagt der Hinweis „nichts geändert“, obwohl die Tage schon Ruhetage sind (die Seite zeigt den wahren Stand); hängt im Verlauf ein Abruf, warten weitere `load()` auf ihn (vorher startete ein eigener); `design/musterbuch.html` und zwei ältere Konzepte nennen entfernte Bausteine als Stand ihrer Zeit.
+
+Nicht geprüft: die 51 Exporte, die nur Tests nutzen (je Funktion zu entscheiden, Backlog).
+
+iOS: nichts zu übertragen.
+
+**Prüfung:** Unit 1832/1832 (ein neuer Test zu `removeRoutine`), Lint und svelte-check ohne Meldung, Build im Budget (Skripte 869,7 von 870 kB, Stile 88,2 von 90, Erstaufruf 420,4 von 425, größte Datei 79,3 von 80). E2E lokal (Chromium) nur betroffene Specs: 118/118; der volle Lauf ist die CI.

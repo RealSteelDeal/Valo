@@ -288,6 +288,9 @@
 		try {
 			await fn(r);
 		} catch (e) {
+			// der Plan kann sich trotz Fehler geändert haben (Löschen einer Routine, Rückweg gescheitert)
+			notify = readNotify();
+			gLog = goalLog.get();
 			toast.show(failedText('nichts geändert', e));
 		}
 	}

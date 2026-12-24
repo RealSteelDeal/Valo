@@ -128,13 +128,40 @@ test('removeRoutine: archiviert mit format 2, Tage werden Ruhetage, Rückgängig
 	await savePlan(plan, { templates: tpls, exercises: [] });
 	calls.length = 0;
 	const undo = await removeRoutine(tpls[1], { templates: tpls, exercises: [] });
-	assert.deepEqual(calls[0], { op: 'update', name: 'templates', id: 'rb', d: { archived: true, format: 2 } });
+	const arch = calls.findIndex((c) => c.name === 'templates');
+	assert.deepEqual(calls[arch], { op: 'update', name: 'templates', id: 'rb', d: { archived: true, format: 2 } });
+	assert.ok(calls.findIndex((c) => c.name === 'users') < arch, 'erst der Plan, dann die Routine (LOG2-09)');
 	assert.equal(tpls[1].archived, true);
 	assert.deepEqual(user.notify.plan.map((e) => e.day), [1]);
 	await undo();
 	assert.equal(tpls[1].archived, false);
 	assert.ok(calls.some((c) => c.name === 'templates' && c.d.archived === false && c.d.format === 2));
 	assert.deepEqual(user.notify.plan.map((e) => [e.day, e.routine]), [[1, 'ra'], [5, 'rb']]);
+});
+
+test('removeRoutine: scheitert der Plan, ist nichts geändert; scheitert das Archivieren, geht der Plan zurück (LOG2-09)', async () => {
+	const tpls = list.map((t) => ({ ...t }));
+	const plan = [planEntry(1, '16:00', kraftA, false), planEntry(5, '16:00', kraftB, false)];
+	await savePlan(plan, { templates: tpls, exercises: [] });
+	const col = pb.collection;
+	const failing = (which) => (name) => {
+		const c = col(name);
+		return name === which ? { ...c, update: async () => { throw new Error('kein Netz'); } } : c;
+	};
+	calls.length = 0;
+	try {
+		pb.collection = failing('users');
+		await assert.rejects(removeRoutine(tpls[1], { templates: tpls, exercises: [] }));
+		assert.equal(tpls[1].archived, undefined);
+		assert.equal(calls.some((c) => c.name === 'templates'), false, 'Routine nicht angefasst');
+		assert.deepEqual(user.notify.plan.map((e) => e.day), [1, 5]);
+		pb.collection = failing('templates');
+		await assert.rejects(removeRoutine(tpls[1], { templates: tpls, exercises: [] }));
+		assert.equal(tpls[1].archived, undefined);
+		assert.deepEqual(user.notify.plan.map((e) => [e.day, e.routine]), [[1, 'ra'], [5, 'rb']], 'Plan wieder wie vorher');
+	} finally {
+		pb.collection = col;
+	}
 });
 
 test('abPlan: Mo → A, Fr → B mit bisheriger Uhrzeit (sonst 16:00), zählt; Mittwoch-Ausdauer zählt mit Schalter; andere Tage bleiben', () => {

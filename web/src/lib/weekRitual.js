@@ -1,5 +1,5 @@
 import { weekSlots, moveChoices } from './today.js';
-import { withAhead, aheadFor, budgetFor, mondayKey, dayEntries, routineFor } from './schedule.js';
+import { withAhead, aheadFor, budgetFor, mondayKey, routineFor } from './schedule.js';
 import { holidayOn } from './holidays.js';
 import { BUDGET_CHOICES } from './budget.js';
 import { weekdayDay } from './progressField.js';
@@ -122,7 +122,6 @@ function sourceOf(plan, entry) {
 	const src = Object.getOwnPropertyDescriptor(entry, 'src')?.value || entry;
 	return plan.find((e) => e === src) || plan.find((e) => e && e.day === src.day && e.time === src.time && e.routine === src.routine && e.kind === src.kind) || null;
 }
-export { sourceOf as ritualSource };
 
 /** Wochenart des Entwurfs für die Anzeige: mit Budgets „Wenig Zeit“, sonst „Wie immer“. */
 export const kindOf = (rows) => (rows.some((r) => r.cut) ? 'short' : 'normal');
@@ -134,9 +133,6 @@ export function holidayNote(rows) {
 	const days = [...new Set(hit.map((r) => weekdayDay(r.key)))];
 	return days.length === 1 ? `${days[0]} ist ein Feiertag.` : `${days.slice(0, -1).join(', ')} und ${days.at(-1)} sind Feiertage.`;
 }
-
-/** Plan-Einträge, die in der Woche vorkommen (für „Woche festlegen“ ohne Änderung). */
-export const weekHasPlan = (plan, monday) => [0, 1, 2, 3, 4, 5, 6].some((i) => dayEntries(plan, new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i).getDay()).length);
 
 /** Trainersatz zum Rückblick in einem Satz (T1): nach der letzten Woche; ruhig, wenn Erfolge aus sind. */
 export function ritualLine(last, { show = true } = {}) {

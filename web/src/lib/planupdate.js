@@ -61,7 +61,6 @@ export const GROUP_MIN = 4; // [11] mindestens 4 Sätze je Muskelgruppe und Woch
 export const STAG_SESSIONS = 4; // wie Tipp stagnation
 export const STAG_DAYS = 21;
 export const STAG_ITEM_MAX = 4; // +1 Satz höchstens bis 4 (G)
-export const VARIANT_DAYS = 56; // höchstens 1 Variante je Routine und 8 Wochen
 export const EXPERIENCE_DAYS = 182; // 26 Wochen
 export const EXPERIENCE_RATE = 0.8;
 export const PAUSE_WEEKS = 2; // ab 2 leeren Wochen am Stück: Pause

@@ -6,7 +6,6 @@
 // ausgelassen“; Ergebnis in Übersicht und Abschluss „nicht gemacht“. „Überspringen“ entfällt in der Einheit.
 export const WORD_LATER = 'Später';
 export const WORD_SKIP_TODAY = 'Heute weglassen';
-export const WORD_SKIP_REST = 'Rest weglassen';
 export const WORD_SKIP_WEEK = 'Diese Woche auslassen';
 export const WORD_NOT_DONE = 'nicht gemacht';
 

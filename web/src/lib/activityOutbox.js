@@ -103,8 +103,7 @@ export function changePendingActivity(clientId, fn) {
 	write(items, null, true);
 }
 
-/** Laufender Upload (Promise) oder null. */
-export const uploadingActivities = () => running;
+/** Anzahl der Aktivitäten, die noch auf das Hochladen warten. */
 export const pendingActivities = () => readActivityQueue().length;
 
 /**

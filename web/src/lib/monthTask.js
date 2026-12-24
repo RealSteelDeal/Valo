@@ -7,7 +7,7 @@
 import { weekSummary, weekStart, countsFor } from './stats.js';
 import { isWork } from './sets.js';
 import { dayKey } from './phase.js';
-import { validMonth, MONTH_TASK_IDS } from './progressField.js';
+import { validMonth } from './progressField.js';
 import { isOptional } from './schedule.js';
 import { RIR_ASK } from './cardline.js';
 
@@ -45,7 +45,6 @@ export function taskHint(id, n = {}) {
 	if (id === 'reserve' && n.kraftTotal > 0) return `Bei ${n.kraftTotal}×${NB}Kraft nach jedem Arbeitssatz „${RIR_ASK}“ beantworten.`;
 	return taskOf(id)?.hint || '';
 }
-export const TASK_IDS = MONTH_TASK_IDS;
 export const taskOf = (id) => MONTH_TASKS.find((t) => t.id === id) || null;
 
 const NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
