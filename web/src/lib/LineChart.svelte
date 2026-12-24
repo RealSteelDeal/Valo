@@ -5,12 +5,14 @@
 	 * points: [{ date: Date, value: number, pending?: boolean }]
 	 * trend: optional gleiche Länge/Daten wie points (z. B. 7-Tage-Mittel) – dann ist diese Linie die
 	 * Hauptlinie, die Einzelwerte bleiben als Punkte. goal: optionale Ziellinie (gestrichelt).
+	 * trendDashed: Die Einzelwerte bleiben die Hauptlinie, `trend` liegt gestrichelt darüber und darf weniger Punkte haben
+	 * (Trainingslast mit „Ø 4 Wochen“).
 	 * marks: optionale Meilenstein-Linien [{ value, label, reached }] (Zwischenziele, höchstens zwei übergeben),
 	 * gestrichelt in der Textfarbe; nur im sichtbaren Bereich. Beschriftung links über, sonst unter der Linie – je
 	 * nachdem, wo sie weder Daten (Linien, Punkte, Endwert) noch andere Linien oder Beschriftungen berührt; sonst
 	 * entfällt sie. Beschriftungen liegen über den Daten.
 	 */
-	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel', marks = [], xLabel = (p) => fmtShort(p.date) } = $props();
+	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel', trendDashed = false, marks = [], xLabel = (p) => fmtShort(p.date) } = $props();
 
 	let w = $state(340);
 	// `picked` merkt die Wahl, `active` gilt nur, solange es den Punkt noch gibt (Reihe kann kürzer werden)
@@ -36,7 +38,9 @@
 	const textW = (s) => s.length * 7; // 12 px, halbfett: etwa 7 px je Zeichen (lieber zu breit)
 	// geschütztes Leerzeichen zwischen Zahl und Einheit (Texte in der App, B7)
 	const unitText = (v) => `${fmt(v)}${unit ? `\u00a0${unit}` : ''}`;
-	const endPoint = $derived(trend?.length > 1 ? trend[trend.length - 1] : points[points.length - 1]);
+	const mainTrend = $derived(!trendDashed && trend?.length > 1);
+	const endPoint = $derived(mainTrend ? trend[trend.length - 1] : points[points.length - 1]);
+	const trendAt = (p) => trend?.find((t) => +t.date === +p.date);
 	// Rechteck schneidet Strecke (Liang–Barsky), mit 3 px Rand um den Text
 	function hits(a, b, r) {
 		let t0 = 0, t1 = 1;
@@ -87,7 +91,7 @@
 		});
 		return { list, goalTy };
 	});
-	const dotR = $derived(points.length > 60 ? 2.5 : trend ? 3 : 4);
+	const dotR = $derived(points.length > 60 ? 2.5 : trend && !trendDashed ? 3 : 4);
 	const xLabels = $derived(points.length > 1 ? [points[0], points[points.length - 1]] : points);
 
 	function pick(e) {
@@ -166,14 +170,14 @@
 		{#if showGoal}
 			<line class="goal" x1={P.l} x2={w - P.r} y1={y(goal)} y2={y(goal)} />
 		{/if}
-		<path class="line" class:raw={!!trendPath} d={path} pathLength="1" />
+		<path class="line" class:raw={mainTrend} d={path} pathLength="1" />
 		{#each points as p, i (i)}
-			<circle class="dot" class:pending={p.pending} class:faint={!!trendPath} class:on={i === active} cx={x(p)} cy={y(p.value)} r={i === active ? 6 : dotR} style:--d={drawing ? `${Math.round((800 * i) / points.length)}ms` : undefined} />
+			<circle class="dot" class:pending={p.pending} class:faint={mainTrend} class:on={i === active} cx={x(p)} cy={y(p.value)} r={i === active ? 6 : dotR} style:--d={drawing ? `${Math.round((800 * i) / points.length)}ms` : undefined} />
 		{/each}
 		<!-- Ø-Linie über den blassen Punkten, sonst verdecken sie sie (Korrektur B2, B31) -->
-		{#if trendPath}<path class="line" d={trendPath} pathLength="1" />{/if}
+		{#if trendPath}<path class="line" class:avg={trendDashed} d={trendPath} pathLength={trendDashed ? undefined : 1} />{/if}
 		{#if points.length}
-			{@const last = trendPath ? trend[trend.length - 1] : points[points.length - 1]}
+			{@const last = endPoint}
 			<text class="end" x={Math.min(x(last), w - P.r)} y={y(last.value) - 12} text-anchor="end">{unitText(last.value)}</text>
 		{/if}
 		{#each markLines.list as mk, i (`${i}:${mk.value}`)}
@@ -187,7 +191,7 @@
 		{@const p = points[active]}
 		<div class="tip" style="left:{tipLeft}px" role="status">
 			<b>{unitText(p.value)}</b>
-			{#if trend?.[active]}<span>{trendLabel} {unitText(trend[active].value)}</span>{/if}
+			{#if trendAt(p)}<span>{trendLabel} {unitText(trendAt(p).value)}</span>{/if}
 			<span>{p.date.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}</span>
 			{#if p.pending}<span class="pend">noch nicht hochgeladen</span>{/if}
 		</div>
@@ -206,6 +210,7 @@
 	.dot { fill: var(--chart-1); stroke: var(--card); stroke-width: 2; }
 	.dot.pending { fill: var(--card); stroke: var(--chart-1); }
 	.line.raw { stroke-width: 1; opacity: .35; }
+	.line.avg { stroke: var(--chart-trend); stroke-width: 2; stroke-dasharray: 5 4; }
 	.dot.faint:not(.on) { fill: color-mix(in oklch, var(--chart-1) 45%, var(--card)); stroke-width: 1; }
 	.goal { stroke: var(--success); stroke-width: 1.5; stroke-dasharray: 5 4; }
 	.goaltx { fill: var(--success-ink); font: 600 var(--fs-xs) var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
@@ -221,7 +226,7 @@
 	.pend { opacity: .8; }
 	@keyframes line-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 	@keyframes dot-in { from { opacity: 0; } }
-	.draw .line { stroke-dasharray: 1; animation: line-draw 800ms var(--ease-out) backwards; }
+	.draw .line:not(.avg) { stroke-dasharray: 1; animation: line-draw 800ms var(--ease-out) backwards; }
 	.draw .dot { animation: dot-in 200ms var(--ease-out) backwards; animation-delay: var(--d, 0ms); }
 	@media (prefers-reduced-motion: reduce) {
 		.draw .line, .draw .dot { animation: none; }

@@ -6,6 +6,8 @@ Grundlagen: Designkonzept `docs/konzepte/design.md` (9 Icons, 11.6 Diagramme, 12
 
 Kennzeichnung: **[n]** = Quelle aus `sources.js` (1–21, 24–59) bzw. aus `quellen-neu.md` (61–86, kommen mit Einfach E4 bzw. #29 U2). **(G)** Gestaltungsentscheidung, **(F)** Faustregel, **(UX)** allgemeines UX-Wissen. **A1–A22** = Entscheidungen dieses Konzepts (Abschnitt 6; eigene Buchstaben, damit sie nicht mit den Einfach-Schnitten E1–E9 verwechselt werden). „entschieden (Empfehlung)“ = offene Frage, hier nach der begründeten Empfehlung entschieden; der Nutzer wird nicht mehr gefragt.
 
+**Nachtrag 24. 12. 2026:** Der Rest (B2–B4, Lastkurve, „Zuletzt belastet“) ist gebaut. Was dabei vom Konzept abweicht und warum, steht in [`docs/protokoll/2026-12-24-auswertung-p3.md`](../protokoll/2026-12-24-auswertung-p3.md); der Text unten bleibt der Stand vom 4. 12. 2026.
+
 ---
 
 ## 1 Kurzfazit

@@ -116,7 +116,7 @@ Jeder Lauf schreibt die Xcode-Version des Runners ins Protokoll (`xcodebuild -ve
 
 Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-App). Vor dem Umstieg in der Web-App prüfen, dass nichts mehr auf den Upload wartet. TestFlight-Builds laufen 90 Tage; einen neuen liefert seit 18. 12. 2026 nur ein Start des Workflows von Hand („Run workflow“), nicht mehr jeder Merge.
 
-## Stand (23. 12. 2026)
+## Stand (24. 12. 2026)
 
 Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog](BACKLOG.md).
 
@@ -134,6 +134,7 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Cardio-Werte je Gerät (zwei Hauptwerte und drei weitere aus Stufe, U/min, Schritte/min, Steigung, km/h, Watt, Distanz, Schritte, kcal laut Gerät, Höhenmeter, Stockwerke; dazu Ø Puls) mit Vorschlag „Zuletzt am … · Übernehmen“, Verlauf „Ausdauer“ mit Bestwerten je Gerät
 - [x] Melden: Sprechblase auf jeder Seite für Bug oder Idee mit Text und optionalem Bild; liegt nur am eigenen Server
 - [x] Startseite: Heute bzw. „Als Nächstes“, Woche mit Ringen und Serie, Schnellzugriff; Verlauf mit Serienpfad, Kennzahlen, Übungen, Schulter, Einheiten; CSV- und JSON-Export
+- [x] Auswertung nach Zeitraum (24. 12. 2026): Überblick im Verlauf als Woche, Monat oder Jahr zum Blättern, Kalender im Monat, Jahresbild der Trainingstage, Trainingslast mit Ø 4 Wochen, „Zuletzt belastet“ mit Körperkarte
 - [x] Erfolge: Serie pausieren, Meilensteine, „Woche geschafft“, Bestwerte in Gold, „Dein Jahr“; abschaltbar
 - [x] Körper: Gewicht, Umfänge, eigene Messwerte, Ø 7 Tage, Ziel mit Zwischenzielen, BMI, Fortschrittsfotos, sonstige Aktivitäten
 - [x] Mitteilungen: Web Push bzw. lokal in der iPhone-App (Pause, Timer, Erinnerung, Upload, Wochenrückblick, Woche umplanen)

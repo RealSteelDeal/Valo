@@ -27,7 +27,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 	assert.match(chart, /Ausdauer: \$\{k\.zone2\} von \$\{k\.soll\}\\u00a0min/);
 	assert.match(chart, /davon sonstige Aktivitäten: \{k\.outside\}&nbsp;min/);
 	const auswertung = read('src/routes/verlauf/+page.svelte');
-	assert.match(auswertung, /<th>KW<\/th><th>Kraft<\/th><th>Ausdauer<\/th><th>Last<\/th>/);
+	assert.match(read('src/lib/WeekTable.svelte'), /<th>KW<\/th><th>Kraft<\/th><th>Ausdauer<\/th><th>Last<\/th>/);
 	assert.match(auswertung, /label: 'Kraft', value/);
 	assert.match(auswertung, /label: 'Ausdauer', value/);
 	assert.match(auswertung, /min sonstige Aktivitäten/);

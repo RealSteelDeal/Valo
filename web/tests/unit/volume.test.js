@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	primaryOf, musclesOf, creditByMuscle, creditByGroup, routineVolume, planVolume, entriesVolume, avgVolume, volumeRows, fmtSets, COUNTED, GROUPS, volumeLine, asWeek
+	primaryOf, musclesOf, creditByMuscle, creditByGroup, routineVolume, planVolume, entriesVolume, avgVolume, volumeRows, fmtSets, COUNTED, GROUPS, volumeLine, asWeek, lastByGroup, recencyLevel, recencyText
 } from '../../src/lib/volume.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 
@@ -217,4 +217,38 @@ test('L-S11: Rumpf-Übungen getrennt vom unteren Rücken, gleich gezählt wie di
 	const plan = planVolume([{ day: 1, kind: 'kraft', routine: 'c', optional: false }, { day: 5, kind: 'kraft', routine: 'c', optional: false }], [{ ...r, id: 'c' }], exercises, opts);
 	assert.deepEqual(plan.core, { sets: 4, days: 2 });
 	assert.equal(volumeRows({ soll: plan }).find((x) => x.key === 'rumpf').sollDays, 2);
+});
+
+test('lastByGroup: Tage seit der letzten Belastung und Sätze in 7 Tagen; Rumpf nur mit Rumpf-Übung, nur Arbeitssätze', () => {
+	const now = new Date(2026, 11, 18, 12, 0);
+	const at = (ago, sets) => ({ started: new Date(2026, 11, 18 - ago, 17, 0).toISOString(), sets });
+	const n = (key, count, extra = {}) => Array.from({ length: count }, () => ({ key, ...extra }));
+	const core = exercises.find((x) => x.pattern === 'rumpf' || ['bauch', 'ruecken_unten'].includes(x.primary))?.key;
+	const entries = [
+		at(1, [...n('bp', 3), ...n('bp', 2, { type: 'warmup' })]),
+		at(5, n('bp', 2)),
+		at(12, core ? n(core, 2) : []),
+		at(29, n('lz', 3))
+	];
+	const rows = lastByGroup(entries, exercises, { now });
+	assert.deepEqual(rows.map((r) => r.key), GROUPS.map((g) => g.key));
+	const by = Object.fromEntries(rows.map((r) => [r.key, r]));
+	// Beinpresse: Hauptmuskel in „Beine & Gesäß“, gestern 3 und vor 5 Tagen 2 Arbeitssätze, Aufwärmsätze nie
+	assert.deepEqual([by.beine.daysAgo, by.beine.sets7, by.beine.level], [1, 5, 1]);
+	if (core) assert.deepEqual([by.rumpf.daysAgo, by.rumpf.sets7, by.rumpf.level], [12, 0, 4]);
+	// älter als 28 Tage: nicht mehr dabei
+	assert.deepEqual([by.brust.daysAgo, by.brust.level], [null, 4]);
+	assert.equal(lastByGroup([], exercises, { now }).every((r) => r.daysAgo == null && r.sets7 === 0), true);
+	// Grenze: 28 Tage sind heute und die 27 Tage davor
+	const edge = (ago) => lastByGroup([at(ago, n('bp', 2))], exercises, { now }).find((r) => r.key === 'beine').daysAgo;
+	assert.deepEqual([edge(27), edge(28)], [27, null]);
+});
+
+test('recencyLevel und recencyText: vier Stufen ohne Erholungsbegriff', () => {
+	assert.deepEqual([0, 1, 2, 3, 4, 7, 8, 28, null].map(recencyLevel), [1, 1, 2, 2, 3, 3, 4, 4, 4]);
+	assert.equal(recencyText(0), 'heute');
+	assert.equal(recencyText(1), 'gestern');
+	assert.equal(recencyText(3), 'vor 3\u00a0Tagen');
+	assert.equal(recencyText(null), 'nicht in den letzten 4\u00a0Wochen');
+	for (const d of [0, 1, 5, 20, null]) assert.doesNotMatch(recencyText(d), /erhol|bereit|frisch/i);
 });

@@ -285,3 +285,41 @@ export const asWeek = (v) => ({
 	muscles: Object.fromEntries(Object.entries(v?.muscles || {}).map(([k, n]) => [k, { sets: n }])),
 	groups: Object.fromEntries(Object.entries(v?.groups || {}).map(([k, n]) => [k, { sets: n }]))
 });
+
+// „Zuletzt belastet“ (Paket 3, 3.4): Tage seit der letzten Belastung je Gruppe und Sätze der letzten 7 Tage. Reine
+// Daten, keine Aussage zur Erholung (dafür gibt es keine geprüfte Quelle). Stufen von der App festgelegt (G).
+export const RECENT_DAYS = 28;
+/** 1 = heute oder gestern, 2 = vor 2–3 Tagen, 3 = vor 4–7 Tagen, 4 = länger her bzw. nicht in den letzten 4 Wochen. */
+export const recencyLevel = (daysAgo) => (daysAgo == null ? 4 : daysAgo <= 1 ? 1 : daysAgo <= 3 ? 2 : daysAgo <= 7 ? 3 : 4);
+export const RECENCY_LABELS = ['heute, gestern', 'vor 2–3 Tagen', 'vor 4–7 Tagen', 'länger her'];
+export const recencyText = (daysAgo) => (daysAgo == null ? 'nicht in den letzten 4\u00a0Wochen' : daysAgo === 0 ? 'heute' : daysAgo === 1 ? 'gestern' : `vor ${daysAgo}\u00a0Tagen`);
+
+/**
+ * Je Gruppe aus `GROUPS`: `daysAgo` seit dem letzten Tag, an dem sie gezählt hat (ab 1 gewichteten Satz am Tag, Rumpf
+ * nur mit einer Rumpf-Übung, wie in der Tabelle „Sätze je Muskelgruppe“), null = nicht in den letzten `days` Tagen;
+ * `sets7` = gewichtete Sätze von heute und den sechs Tagen davor. Nur Arbeitssätze.
+ * → [{ key, label, daysAgo, sets7, level }] in der Reihenfolge von `GROUPS`
+ */
+export function lastByGroup(entries, exercises, { now = new Date(), days = RECENT_DAYS } = {}) {
+	const byKey = byKeyOf(exercises);
+	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+	const byDay = new Map();
+	for (const e of entries || []) {
+		const d = new Date(e.started);
+		const ago = Math.round((today - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+		if (!(ago >= 0 && ago < days)) continue;
+		const items = byDay.get(ago) || [];
+		for (const s of e.sets || []) if (isWork(s)) items.push({ key: s.key, sets: 1 });
+		byDay.set(ago, items);
+	}
+	const out = Object.fromEntries(GROUPS.map((g) => [g.key, { daysAgo: null, sets7: 0 }]));
+	for (const ago of [...byDay.keys()].sort((a, b) => a - b)) {
+		const t = tally(byDay.get(ago), byKey);
+		for (const g of GROUPS) {
+			const n = g.key === 'rumpf' ? t.coreSets : t.groups[g.key] || 0;
+			if (ago < 7) out[g.key].sets7 += n;
+			if (n >= 1 && out[g.key].daysAgo == null) out[g.key].daysAgo = ago;
+		}
+	}
+	return GROUPS.map((g) => ({ key: g.key, label: g.label, ...out[g.key], level: recencyLevel(out[g.key].daysAgo) }));
+}
