@@ -406,7 +406,7 @@ test('Kürzer: Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = Start
 test('Kürzer: Ausdauertag auf 15 min: Vorbereitung fällt mit Warnung weg, in der Einheit „Doch machen“', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
-	await openBudget(page, 'Mittwoch · Ausdauer');
+	await openBudget(page, 'Ausdauer');
 	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await sheet.getByRole('radio', { name: 'Eigene' }).click();
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
@@ -430,7 +430,7 @@ test('Kürzer: Routine ohne Kürzbares: zeigt die Minimaldauer statt „Passt“
 		: { ...b, minutes: 40, cardio: { ...b.cardio, zone2: false }, items: [{ ...b.items[0], seconds: 2400 }] });
 	await mockApi(page, { preset: p });
 	await login(page);
-	await openBudget(page, 'Mittwoch · Ausdauer');
+	await openBudget(page, 'Ausdauer');
 	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await expect(sheet).toContainText('geplant ca. 45 min');
 	await sheet.getByRole('radio', { name: '30 min' }).click();

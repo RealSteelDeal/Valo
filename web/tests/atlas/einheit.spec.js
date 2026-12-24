@@ -10,7 +10,7 @@ test.describe.configure({ timeout: 180_000 });
 const B = 'einheit';
 const PAGE = 'src/routes/einheit/+page.svelte';
 const MONDAY = '2026-12-14T16:55:00+01:00';
-const ROUTINE = 'Ganzkörper · Krafttag';
+const ROUTINE = 'Ganzkörper · Kraft';
 const item = (page, name) => page.locator('section.step .it').filter({ has: page.locator('h3, h2', { hasText: name }) }).first();
 const snap = (page, ti, id, titel, art, quelle, ausloeser, full = false) => shot(page, ti, { bereich: B, id, titel, art, route: '/einheit', quelle, ausloeser, full });
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true });
@@ -172,18 +172,18 @@ test('Dehnen: Halte-Timer bereit und laufend', async ({ page }, ti) => {
 
 test('Ausdauer-Einheit: Menü ⋯ des Blocks, Block weggelassen', async ({ page }, ti) => {
 	await begin(page);
-	await startRoutine(page, 'Mittwoch · Ausdauer');
+	await startRoutine(page, 'Ausdauer');
 	await page.locator('section.step').waitFor();
 	await goToStep(page, 'Schulter-Vorbereitung');
 	await page.locator('section.step .thead .more').click();
 	await page.getByRole('dialog').last().waitFor();
-	await snap(page, ti, 'menue-block', 'Menü ⋯ des Blocks (… heute weglassen)', 'Menü', PAGE, 'Mittwoch · Ausdauer › Schulter-Vorbereitung › ⋯');
+	await snap(page, ti, 'menue-block', 'Menü ⋯ des Blocks (… heute weglassen)', 'Menü', PAGE, 'Ausdauer › Schulter-Vorbereitung › ⋯');
 	await page.getByRole('dialog').last().getByRole('button', { name: /( heute weglassen|^Rest weglassen)$/ }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await snap(page, ti, 'block-weggelassen', 'Block heute weggelassen (Doch machen)', 'Zustand', PAGE, 'Schulter-Vorbereitung › ⋯ › heute weglassen', true);
 	await page.locator('section.step .chk').first().click().catch(() => {});
 	await goToStep(page, 'Ausdauer');
-	await snap(page, ti, 'ausdauer-einheit-hauptteil', 'Ausdauer-Einheit – Hauptteil 45 min', 'Seite', PAGE, 'Mittwoch · Ausdauer › Liste › Ausdauer', true);
+	await snap(page, ti, 'ausdauer-einheit-hauptteil', 'Ausdauer-Einheit – Hauptteil 45 min', 'Seite', PAGE, 'Ausdauer › Liste › Ausdauer', true);
 	await chooseAct(page, 'Ausdauer', 'Crosstrainer');
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await page.clock.fastForward('22:29');

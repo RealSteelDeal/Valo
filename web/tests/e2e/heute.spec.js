@@ -6,7 +6,7 @@ import { weekdayIn } from '../helpers/clock.js';
 // Server-Daten oder Outbox; Kalender und Karte aus derselben Quelle. Kalendertag in Wien.
 test.use({ timezoneId: 'Europe/Vienna' });
 
-const NAME = 'Ganzkörper · Krafttag';
+const NAME = 'Ganzkörper · Kraft';
 const SHOWN = 'Ganzkörper · Kraft'; // Anzeigename (M-13); gespeichert bleibt NAME
 const preset = (sessions = []) => {
 	const p = presetRoutines();
@@ -60,7 +60,7 @@ for (const scheme of ['light', 'dark']) {
 		await expect(page.locator('.days li.today')).toHaveAttribute('data-kind', 'kraft');
 		// die anderen Routinen startet der Tab „Plan“; auf Start nur die Zeile dorthin (Refresh 7. 12., Variante B)
 		await expect(page.getByTestId('other-routine')).toContainText('Andere Routine starten');
-		await expect(page.getByRole('button', { name: /^Starten: Mittwoch · Ausdauer/ })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: /^Starten: Ausdauer/ })).toHaveCount(0);
 		await layoutOk(page, 390);
 		await layoutOk(page, 360);
 		// Timer-Knopf wie sein Nachbar: Outline (gleiche Füllung in hell und dunkel), Icon 20 px wie unter „Weitere Routinen“
@@ -81,7 +81,7 @@ for (const scheme of ['light', 'dark']) {
 		await page.evaluate((started) => {
 			localStorage.setItem('tl-outbox', JSON.stringify([{
 				client_id: 'heute-1', tplId: 'own_gk', tplKey: 'gk.u.u1',
-				session: { kind: 'kraft', phase: '', title: 'Ganzkörper · Krafttag', started, ended: started, duration_min: 47, volume_kg: 0, shoulder: 0, note: '', prep_done: [], sets_planned: 14 },
+				session: { kind: 'kraft', phase: '', title: 'Ganzkörper · Kraft', started, ended: started, duration_min: 47, volume_kg: 0, shoulder: 0, note: '', prep_done: [], sets_planned: 14 },
 				sets: [{ key: 'bp', set_no: 1, kg: 40, reps: 12 }],
 				cardio: [],
 				sessionId: null, doneSets: 0, doneCardio: 0, error: ''
@@ -123,7 +123,7 @@ for (const scheme of ['light', 'dark']) {
 test('Andere Art erledigt den Tag nicht; letzte Woche zählt nicht', async ({ page }) => {
 	const yesterday = new Date(Date.now() - 8 * 86400000).toISOString(); // Termin-Modell: in derselben Woche wäre der Tag vorgezogen
 	await mockApi(page, { preset: preset([
-		{ started: justNow(), kind: 'ausdauer', title: 'Mittwoch · Ausdauer', template: 'own_mi', duration_min: 30, cardio: [{ phase: 'ausdauer', role: 'main', minutes: 30 }] },
+		{ started: justNow(), kind: 'ausdauer', title: 'Ausdauer', template: 'own_mi', duration_min: 30, cardio: [{ phase: 'ausdauer', role: 'main', minutes: 30 }] },
 		{ started: yesterday, kind: 'kraft', title: NAME, template: 'own_gk', duration_min: 60 }
 	]) });
 	await login(page);
@@ -148,7 +148,7 @@ test('Laufende Einheit der heutigen Routine: Karte nur mit Textzeile, „fortset
 	await expect(resume).toBeVisible();
 	// Im Tab „Plan“ sind die Start-Knöpfe gesperrt, solange eine Einheit läuft
 	await page.locator('nav a[href="/plan"]').first().click();
-	await expect(page.locator('#routinen').getByRole('button', { name: /^Starten: Mittwoch · Ausdauer/ })).toBeDisabled();
+	await expect(page.locator('#routinen').getByRole('button', { name: /^Starten: Ausdauer/ })).toBeDisabled();
 	await page.locator('nav a[href="/"]').first().click();
 	for (const width of [390, 360]) {
 		await page.setViewportSize({ width, height: 844 });
@@ -409,6 +409,9 @@ test('Vergessene Einheit: Start nennt sie und wo man sie beendet', async ({ page
 	await login(page);
 	await startRoutine(page);
 	await expect(page).toHaveURL(/\/einheit$/);
+	// Erst die Einheit verlassen, dann den Stand ändern: Beim Verlassen sichert die Einheit noch einmal und überschriebe
+	// sonst je nach Zeitpunkt die geänderten Zeiten (der Test scheiterte so gelegentlich).
+	await page.goto('/');
 	await page.evaluate(() => {
 		const s = JSON.parse(localStorage.getItem('tl-live'));
 		s.startedAt = new Date(Date.now() - 5 * 3600e3).toISOString();
@@ -416,7 +419,7 @@ test('Vergessene Einheit: Start nennt sie und wo man sie beendet', async ({ page
 		s.plan = { ...(s.plan || {}), minutes: 60 };
 		localStorage.setItem('tl-live', JSON.stringify(s));
 	});
-	await page.goto('/');
+	await page.reload();
 	await expect(page.getByTestId('live-forgotten')).toHaveText('Seit über 3 Stunden keine Eingabe. Vergessen?');
 	await expect(page.getByTestId('live-forgotten-end')).toHaveAttribute('href', '/einheit?ende=letzte');
 	// B1: der Link beendet die Einheit gleich (Ende = letzte Eingabe), ohne die Rückfrage der Einheit
@@ -453,7 +456,7 @@ test('Wieder da (wording.md): nach mehr als 14 Tagen ohne Einheit ein Trainersat
 	await page.getByTestId('start-hints').waitFor();
 	const more = page.getByRole('button', { name: /^Noch \d Hinweis/ });
 	if (await more.isVisible()) await more.click();
-	await expect(hint).toHaveText(/^(Schön, dass du zurück bist\.Heute Krafttag\.|Neuer Anlauf\.Krafttag ist dran\.)$/);
+	await expect(hint).toHaveText(/^(Schön, dass du zurück bist\.Heute Kraft\.|Neuer Anlauf\.Kraft ist dran\.)$/);
 	await expect(hint).not.toContainText('!');
 	db.user.progress = { v: 1, pauses: [], show: false };
 	await page.reload();

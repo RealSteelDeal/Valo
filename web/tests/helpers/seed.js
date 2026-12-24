@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const dir = new URL('../../../backend/pb_migrations/', import.meta.url);
-const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js', '1796745700_exercise_catalog.js', '1796918400_exercise_traits.js', '1796918500_exercise_catalog_2.js', '1797091200_exercise_catalog_3.js', '1798473600_texts_wortliste.js', '1798646400_texts_help_punct.js', '1798732803_texts_supersatz.js', '1798819701_exercise_text_nbsp.js'];
+export const FILES = ['1764230500_seed_plan.js', '1795795200_exercise_help.js', '1796227200_cardio_alternatives.js', '1796745700_exercise_catalog.js', '1796918400_exercise_traits.js', '1796918500_exercise_catalog_2.js', '1797091200_exercise_catalog_3.js', '1798473600_texts_wortliste.js', '1798646400_texts_help_punct.js', '1798732803_texts_supersatz.js', '1798819701_exercise_text_nbsp.js', '1798819801_routine_names.js', '1798819901_cardio_five.js'];
 
 /** Datensatz wie in der JS-Migration von PocketBase; `d` ist die Zeile in `out`. */
 export class Record {
@@ -90,9 +90,10 @@ export function runMigration(file, app, { down = false, DateImpl = Date } = {}) 
 	(down ? dn : up)(app);
 }
 
-export function loadSeed() {
+/** `before` (Dateiname einer Migration): Stand unmittelbar davor, für Tests dieser Migration. */
+export function loadSeed({ before = '' } = {}) {
 	const out = { exercises: [], templates: [] };
 	const app = fakeApp(out);
-	for (const f of FILES) runMigration(f, app);
+	for (const f of FILES) if (!before || f < before) runMigration(f, app);
 	return out;
 }

@@ -60,7 +60,7 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	const week = s.locator('[data-week-preview] li[data-day]');
 	await expect(week).toHaveCount(3);
 	await expect(week.nth(0)).toContainText('Ganzkörper · Beine');
-	await expect(week.nth(1)).toContainText('Mittwoch · Ausdauer');
+	await expect(week.nth(1)).toContainText('Ausdauer');
 	await expect(week.nth(1)).not.toContainText('zählt zum Soll'); // sagt der Schalter (K8)
 	await expect(week.nth(2)).toContainText('Ganzkörper · Rücken');
 	await expect(s.locator('[data-week-preview] li', { hasText: 'Ruhetag' })).toHaveCount(1);

@@ -30,7 +30,7 @@ const clone = (x) => structuredClone(x);
 test('Server-Einheit → Formular: Ortszeit, Übungen in Vorlagen-Reihenfolge, Sätze sortiert', () => {
 	const f = serverToForm(server, catalog);
 	assert.equal(f.started, '2026-11-23T17:05');
-	assert.equal(f.tplName, 'Ganzkörper · Krafttag');
+	assert.equal(f.tplName, 'Ganzkörper · Kraft');
 	assert.deepEqual(f.exercises.map((e) => [e.key, e.sets.map((s) => s.id)]), [['bp', ['l1', 'l2']], ['lz', ['l3']]]);
 	assert.equal(volumeOf(f), 60 * 15 + 60 * 14 + 35 * 15);
 	assert.equal(toLocalInput('2026-07-01T10:00:00Z'), '2026-07-01T12:00'); // Sommerzeit
@@ -282,7 +282,7 @@ test('Nachtragen mit Routine (L-V06/L-V08): geplante Sätze leer, „geplant …
 	assert.ok(fillPlanned(f.exercises[0]));
 	assert.deepEqual(f.exercises[0].sets.map((x) => [x.kg, x.reps]), [['60', '14'], ['60', '14']]);
 	assert.equal(fillPlanned(f.exercises[1]), false, 'ohne Vorwert nichts zu füllen');
-	assert.deepEqual(f.cardio.map((c) => [c.role, c.phase, c.device, c.minutes, c.plannedMin, c.watts]), [['warm', 'aufwaermen', 'crosstrainer', '', 10, ''], ['main', 'ausdauer', 'rad', '', 28, '']]);
+	assert.deepEqual(f.cardio.map((c) => [c.role, c.phase, c.device, c.minutes, c.plannedMin, c.watts]), [['warm', 'aufwaermen', 'crosstrainer', '', 10, ''], ['main', 'ausdauer', 'rad', '', 30, '']]);
 	// Gerät aus der letzten Einheit derselben Routine und Rolle vor tl-cardio-last, mit Datum für „wie am …“
 	const hist = [{ template: gk.id, started: '2026-11-20T16:00:00Z', cardio: [{ role: 'main', device: 'laufband_gehen' }] }, { template: 'x', started: '2026-11-25T16:00:00Z', cardio: [{ role: 'main', device: 'rudern' }] }];
 	const h = backfillForm({ routine: gk, plan: gkPlan, started: '2026-11-30T16:00:00.000Z', duration_min: 60, cardioLast: { cardio: 'rad' }, exercises: catalog.exercises, history: hist });

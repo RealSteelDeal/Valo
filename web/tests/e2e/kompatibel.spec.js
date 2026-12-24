@@ -47,7 +47,7 @@ test('Laufende Einheit im alten Format (Phase, ohne Plan) läuft weiter und spei
 		{ phase: 'ausdauer', role: 'main', device: 'rudern', minutes: 10 }
 	]);
 	expect(db.set_logs).toEqual([expect.objectContaining({ exercise: exId('bp'), set_no: 1, kg: 60, reps: 15 })]);
-	expect(db.sessions[0]).toMatchObject({ template: seed.templates.find((t) => t.key === 'gk').id, title: 'Ganzkörper · Krafttag', prep_done: ['ar'] });
+	expect(db.sessions[0]).toMatchObject({ template: seed.templates.find((t) => t.key === 'gk').id, title: 'Ganzkörper · Kraft', prep_done: ['ar'] });
 	expect(db.sessions[0].plan_trace).toEqual({ v: 1 }); // Routinenstand beim Start unbekannt: ohne rv
 	expect(errors).toEqual([]);
 });
@@ -89,7 +89,7 @@ test('Alter Outbox-Eintrag ohne title/tplId wird hochgeladen', async ({ page }) 
 	await page.reload();
 	await expect.poll(() => db.sessions.length).toBe(1);
 	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox') || '[]').length)).toBe(0);
-	expect(db.sessions[0]).toMatchObject({ client_id: 'alt-1', template: seed.templates.find((t) => t.key === 'gk').id, title: 'Ganzkörper · Krafttag', phase: 'a' });
+	expect(db.sessions[0]).toMatchObject({ client_id: 'alt-1', template: seed.templates.find((t) => t.key === 'gk').id, title: 'Ganzkörper · Kraft', phase: 'a' });
 	expect(db.sessions[0]).not.toHaveProperty('plan_trace'); // älterer Stand: Feld fehlt = unbekannt
 	expect(db.set_logs).toEqual([expect.objectContaining({ exercise: exId('bp'), kg: 60, reps: 15, seconds: 0 })]);
 	expect(db.cardio_logs).toEqual([expect.objectContaining({ phase: 'ausdauer', device: 'rad', minutes: 22 })]);

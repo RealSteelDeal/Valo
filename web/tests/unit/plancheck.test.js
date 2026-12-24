@@ -220,7 +220,7 @@ test('planCardio: Soll-Tage, Bonus, Format 1', () => {
 	// Standardvorlagen im Format 1 (Phase a: Zone 2 28 min)
 	const legacy = seed.templates.filter((t) => !t.user);
 	const plan = [{ day: 1, time: '16:00', kind: 'kraft' }, { day: 3, time: '08:00', kind: 'ausdauer' }];
-	assert.equal(planCardio(plan, legacy, { phaseKey: 'a', exercises }).zone2, 28);
+	assert.equal(planCardio(plan, legacy, { phaseKey: 'a', exercises }).zone2, 30);
 });
 
 test('push_pull ausblendbar, age65 ab 65', () => {

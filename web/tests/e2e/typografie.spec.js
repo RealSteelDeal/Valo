@@ -256,7 +256,7 @@ test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben 
 	// die beiden der laufenden Woche wenige Sekunden zurück: „2 Tage“ bzw. „1 h“ lägen montags oder kurz nach 0 Uhr in der Vorwoche
 	const at = (w, d) => (w === 0 ? Date.now() - (d + 1) * 1000 : Date.now() - (w * 7 + d) * day - 3600e3);
 	for (let w = 0; w < 5; w++) for (const d of [0, 2]) list.push({
-		started: new Date(at(w, d)).toISOString(), title: 'Ganzkörper · Krafttag', sets_planned: 14, duration_min: 95, rpe: 7,
+		started: new Date(at(w, d)).toISOString(), title: 'Ganzkörper · Kraft', sets_planned: 14, duration_min: 95, rpe: 7,
 		sets: [{ key: 'bp', kg: 60, reps: 12, rpe: 6 }, { key: 'bp', kg: 60, reps: 12, rpe: 8 }, { key: 'bp', kg: 60, reps: 10, rpe: 10, failure: true }],
 		cardio: [{ phase: 'aufwaermen', role: 'warm', minutes: 10 }, { minutes: 20 }]
 	});
@@ -351,7 +351,7 @@ for (const width of [360, 390]) {
 		await login(page);
 		await page.goto('/plan/routine?id=own_gk');
 		const name = page.getByLabel('Name der Routine');
-		await expect(name).toHaveValue('Ganzkörper · Krafttag');
+		await expect(name).toHaveValue('Ganzkörper · Kraft');
 		await settle(page);
 		expect(await overflowing(page, '.ename')).toEqual([]);
 		// sichtbar ist der Stift nur, wenn er ganz in die Zeile neben den Namen passt

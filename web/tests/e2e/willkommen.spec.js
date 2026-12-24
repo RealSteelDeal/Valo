@@ -107,7 +107,7 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	await h1(page, 'Dein Plan');
 	await expect.poll(() => db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(0);
 	await expect.poll(async () => (await localCoach(page)).plan_applied).toBeUndefined();
-	expect(db.user.onboarding.state).toBe('started');
+	await expect.poll(() => db.user.onboarding.state).toBe('started'); // geht nach dem Rückgängig erst hoch
 	// ohne Plan-Spalte „Aktuell“ voller Nullen (kein eigener Plan)
 	await page.locator('[data-plan-preview]').getByText('Sätze je Muskelgruppe').click();
 	await expect(page.locator('[data-plan-preview]').getByText('Aktuell', { exact: true })).toHaveCount(0);
@@ -117,7 +117,7 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	// danach der Standardplan: das Soll folgt den Standardroutinen, nicht dem verworfenen Vorschlag
 	await bar(page).getByRole('button', { name: 'Lieber den Standardplan' }).click();
 	await h1(page, 'Dein Plan steht');
-	await expect.poll(() => db.user.goal_log?.at(-1)).toMatchObject({ kraft: 2, zone2: 76 }); // Ausdauer inkl. Aufwärmen: 2 × (28 + 10)
+	await expect.poll(() => db.user.goal_log?.at(-1)).toMatchObject({ kraft: 2, zone2: 80 }); // Ausdauer inkl. Aufwärmen: 2 × (30 + 10)
 	const std = db.templates.filter((t) => t.user === 'u1' && !t.archived).map((t) => t.id);
 	expect(db.user.notify.plan.map((e) => e.routine).every((id) => std.includes(id))).toBe(true);
 });
@@ -237,7 +237,7 @@ test('Standardplan nur als Wahl: legt Kraft und Ausdauer an, Rückgängig archiv
 	await page.getByRole('button', { name: 'Ohne Fragen: Standardplan nehmen' }).click();
 	await h1(page, 'Dein Plan steht');
 	await expect(page.getByText(/^Standardplan angelegt: 2× Kraft pro Woche, dazu 1× Ausdauer als Bonus\./)).toBeVisible();
-	await expect.poll(() => db.templates.filter((t) => t.user === 'u1').map((t) => t.name)).toEqual(['Ganzkörper · Krafttag', 'Mittwoch · Ausdauer']);
+	await expect.poll(() => db.templates.filter((t) => t.user === 'u1').map((t) => t.name)).toEqual(['Ganzkörper · Kraft', 'Ausdauer']);
 	expect(db.user.onboarding.state).toBe('standard');
 	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
 	await h1(page, 'Willkommen');

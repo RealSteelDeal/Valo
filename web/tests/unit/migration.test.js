@@ -26,7 +26,7 @@ const DEFAULT_PLAN = [{ day: 1, time: '16:00', kind: 'kraft' }, { day: 3, time: 
 const NOTIFY = { tz: 'Europe/Vienna', rest: true, reminder: true, upload: false, weekly: true, plan: DEFAULT_PLAN };
 
 function world() {
-	const out = loadSeed();
+	const out = loadSeed({ before: '1798819801_routine_names.js' });
 	const gk = out.templates.find((t) => t.key === 'gk');
 	const mi = out.templates.find((t) => t.key === 'mi');
 	out.templates.push(
@@ -474,7 +474,7 @@ test('Cardio draußen: up ergänzt gehen und laufen, down schreibt sie auf das L
 });
 
 test('Routinennamen „Bereich · Schwerpunkt“: Vorlagen und alte Vorgabenamen, ohne Dubletten; down nur Vorlagen und Kopien', () => {
-	const out = loadSeed();
+	const out = loadSeed({ before: '1798819801_routine_names.js' });
 	out.templates.push(
 		{ id: 'a1', user: 'u1', key: 'gk.u.u1', name: 'Ganzkörper · Krafttag', kind: 'kraft' },
 		{ id: 'a2', user: 'u1', key: 'mi.u.u1', name: 'Mittwoch · Ausdauer', kind: 'ausdauer' },
@@ -500,7 +500,7 @@ test('Routinennamen „Bereich · Schwerpunkt“: Vorlagen und alte Vorgabenamen
 });
 
 test('Ausdauer in 5er-Schritten: Vorlage Phase a 30/20, eigene Format-2-Routinen gerundet, archivierte bleiben; down nur Vorlage', () => {
-	const out = loadSeed();
+	const out = loadSeed({ before: '1798819901_cardio_five.js' });
 	const cardio = (sec, minutes) => ({ id: 'z', type: 'cardio', minutes, items: [{ exercise: 'z2', seconds: sec }] });
 	out.templates.push(
 		{ id: 'o1', user: 'u1', key: 'gk.u.u1', name: 'Ganzkörper · Kraft', kind: 'kraft', format: 2, blocks: [cardio(600, 10), { id: 'kraft', type: 'sets', items: [] }, cardio(1680, 28)] },

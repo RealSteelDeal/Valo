@@ -63,7 +63,7 @@ test('Einheit erfassen, neu laden, speichern und hochladen', async ({ page }) =>
 	await expect.poll(() => db.set_logs.length).toBe(2);
 
 	const s = db.sessions[0];
-	expect(s).toMatchObject({ kind: 'kraft', phase: '', title: 'Ganzkörper · Krafttag', volume_kg: 60 * 15 + 35 * 13, shoulder: 3, note: 'Test-Notiz', user: 'u1' });
+	expect(s).toMatchObject({ kind: 'kraft', phase: '', title: 'Ganzkörper · Kraft', volume_kg: 60 * 15 + 35 * 13, shoulder: 3, note: 'Test-Notiz', user: 'u1' });
 	expect(s.prep_done).toEqual(['ar']);
 	expect(db.set_logs.map((x) => [x.set_no, x.kg, x.reps])).toEqual([[1, 60, 15], [1, 35, 13]]);
 	await expect(page.locator('.recent li')).toHaveCount(1);
@@ -75,7 +75,7 @@ test('Offline gespeichert, später automatisch hochgeladen', async ({ page, cont
 	let offline = false;
 	const db = await mockApi(page, { offline: () => offline });
 	await login(page);
-	await startRoutine(page, 'Mittwoch · Ausdauer'); // Mittwoch
+	await startRoutine(page, 'Ausdauer'); // Mittwoch
 	// Erst offline, wenn die Einheit geladen ist; sonst lädt ihr Seiten-Chunk nicht mehr (Fehler 500, flackerte).
 	await page.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 	offline = true;
@@ -138,7 +138,7 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 test('Spur: vom Zeitbudget weggelassene Blöcke stehen getrennt von eigenem Weglassen, „Doch machen“ nimmt sie heraus', async ({ page }) => {
 	const db = await mockApi(page, { preset: presetRoutines() });
 	await login(page);
-	await openBudget(page, 'Mittwoch · Ausdauer');
+	await openBudget(page, 'Ausdauer');
 	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await sheet.getByRole('radio', { name: 'Eigene' }).click();
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');

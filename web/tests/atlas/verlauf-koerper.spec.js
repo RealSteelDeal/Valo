@@ -31,7 +31,7 @@ function history() {
 			const last = d === '2026-12-14';
 			const kg = 60 + Math.floor(i / 2) * 2.5;
 			list.push({
-				started: `${d} 16:00:00.000Z`, title: 'Ganzkörper · Krafttag', template: 'own_gk', duration_min: 55 + (i % 3) * 5,
+				started: `${d} 16:00:00.000Z`, title: 'Ganzkörper · Kraft', template: 'own_gk', duration_min: 55 + (i % 3) * 5,
 				shoulder: [1, 2, 1, 3, 2, 0][i % 6], rpe: 6 + (i % 3), note: last ? 'Beinpresse lief gut, Schulter ruhig.' : '',
 				plan_trace: last ? { v: 1, add: [{ id: 'add1', key: 'bbm', block: 'kraft', sets: 3, reps: '10-12', rest: 90 }] } : null,
 				sets: [
@@ -46,7 +46,7 @@ function history() {
 			i++;
 		}
 	}
-	list.push({ started: '2026-12-09 07:00:00.000Z', title: 'Mittwoch · Ausdauer', template: 'own_mi', kind: 'ausdauer', duration_min: 45, shoulder: 1, rpe: 5, cardio: [{ phase: 'ausdauer', role: 'main', device: 'crosstrainer', minutes: 40, level: 9, spm: 140 }] });
+	list.push({ started: '2026-12-09 07:00:00.000Z', title: 'Ausdauer', template: 'own_mi', kind: 'ausdauer', duration_min: 45, shoulder: 1, rpe: 5, cardio: [{ phase: 'ausdauer', role: 'main', device: 'crosstrainer', minutes: 40, level: 9, spm: 140 }] });
 	list.sort((a, b) => a.started.localeCompare(b.started));
 	return presetSessions(list);
 }

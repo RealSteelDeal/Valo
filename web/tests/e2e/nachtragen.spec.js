@@ -24,7 +24,7 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	await login(page);
 	await expect(page.getByTestId('week-line')).toContainText('Kraft 0/2');
 	await openBackfill(page);
-	// L-V07: Tag als Chips; „Heute“ wählt die Routine des Tages (Wochenplan: Mittwoch · Ausdauer)
+	// L-V07: Tag als Chips; „Heute“ wählt die Routine des Tages (Wochenplan: Ausdauer)
 	const days = page.getByRole('radiogroup', { name: 'Tag' });
 	await expect(days.getByRole('radio', { name: 'Gestern' })).toBeVisible();
 	await days.getByRole('radio', { name: 'Heute' }).click();
@@ -57,8 +57,8 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	// L-V08: Minuten nur als Platzhalter
 	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveValue('');
 	// Prüfung 23. 12. 2026 (V-003): nur die Zahl im Platzhalter (bei 360 px stand „geplant 2“), das Wort in der Zeile darüber
-	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveAttribute('placeholder', '28');
-	await expect(page.locator('[data-edit="cardio:1"] .from')).toContainText('geplant 28 min');
+	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveAttribute('placeholder', '30');
+	await expect(page.locator('[data-edit="cardio:1"] .from')).toContainText('geplant 30 min');
 	await page.getByLabel('Minuten Eintrag 2').fill('28');
 	// leere Übungen werden angekündigt und weggelassen (G20 A)
 	await expect(page.locator('[data-dropped]')).toContainText('7 Einträge ohne Werte werden weggelassen');
@@ -76,7 +76,7 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	await expect(page.locator('.list').first()).toContainText('Ganzkörper · Kraft');
 	expect(db.sessions).toHaveLength(1); // nur die frühere Einheit
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
-	expect(entry.session).toMatchObject({ title: 'Ganzkörper · Krafttag', kind: 'kraft', started: '2026-12-01T16:00:00.000Z', duration_min: 60, shoulder: 2, rpe: 6, sets_planned: 14 });
+	expect(entry.session).toMatchObject({ title: 'Ganzkörper · Kraft', kind: 'kraft', started: '2026-12-01T16:00:00.000Z', duration_min: 60, shoulder: 2, rpe: 6, sets_planned: 14 });
 	// Vorwerte: neuer als die frühere Einheit, also übernommen
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-last')).bp[0].kg)).toBe(62.5);
 
@@ -295,7 +295,7 @@ test('Ausdauer: Ø Puls in der Hauptzeile, „Gerätewerte“ zugeklappt; ohne K
 	await login(page);
 	await openBackfill(page);
 	await expect(page.locator('a.tl-choice', { hasText: 'Sonstige Aktivität' })).toBeVisible();
-	await page.getByLabel('Routine').selectOption({ label: 'Mittwoch · Ausdauer' });
+	await page.getByLabel('Routine').selectOption({ label: 'Ausdauer' });
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	// L-E03/L-V14: Puls steht ohne Aufklappen in der Zeile, der Rest heißt „Gerätewerte“ (erst mit gewähltem Gerät)
 	await page.getByLabel('Ø Puls Eintrag 1').fill('120');

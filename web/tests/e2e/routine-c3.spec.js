@@ -90,13 +90,13 @@ test('Löschen im Editor: Rückfrage wie im Plan, wenn die Routine im Wochenplan
 	await login(page);
 	await page.goto('/plan/routine?id=own_mi');
 	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
-	const m = sheet(page, 'Mittwoch · Ausdauer');
+	const m = sheet(page, 'Ausdauer');
 	await m.getByRole('button', { name: 'Löschen' }).click();
-	await expect(m.getByText('„Mittwoch · Ausdauer“ löschen? Sie steht im Wochenplan (Mi); diese Tage werden Ruhetage.')).toBeVisible();
+	await expect(m.getByText('„Ausdauer“ löschen? Sie steht im Wochenplan (Mi); diese Tage werden Ruhetage.')).toBeVisible();
 	await expect(m.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
 	await m.getByRole('button', { name: 'Routine löschen' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
-	await expect(page.locator('.toast')).toContainText('Mittwoch · Ausdauer gelöscht');
+	await expect(page.locator('.toast')).toContainText('Ausdauer gelöscht');
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
@@ -117,7 +117,7 @@ test('Plan teilen: Bild zuerst, Text als zweite Wahl; Routine aus dem Editor-Men
 	await s.getByRole('radio', { name: 'Als Text' }).click();
 	const text = s.locator('[data-plan-text]');
 	await expect(text).toContainText('Mein Wochenplan');
-	await expect(text).toContainText(/Mo \d\d:\d{2} Ganzkörper · Krafttag: .*Beinpresse \d × /);
+	await expect(text).toContainText(/Mo \d\d:\d{2} Ganzkörper · Kraft: .*Beinpresse \d × /);
 	await expect(text).toContainText('Ruhetage:');
 	await expect(text).not.toContainText(/Meiden|klären|Hinweis/);
 	await page.keyboard.press('Escape');
@@ -129,5 +129,5 @@ test('Plan teilen: Bild zuerst, Text als zweite Wahl; Routine aus dem Editor-Men
 	await expect(sheet(page, 'Ganzkörper · Kraft')).toHaveCount(0); // keine gestapelten Sheets
 	const r = page.getByRole('dialog', { name: 'Teilen' });
 	await r.getByRole('radio', { name: 'Als Text' }).click();
-	await expect(r.locator('[data-plan-text]')).toContainText(/^Ganzkörper · Krafttag\nKraft · ca\. \d+ min\n/);
+	await expect(r.locator('[data-plan-text]')).toContainText(/^Ganzkörper · Kraft\nKraft · ca\. \d+ min\n/);
 });

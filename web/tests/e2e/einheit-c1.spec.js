@@ -136,7 +136,7 @@ test('L-E39: „Heute ohne Studio“ im Tauschen zeigt nur Übungen für daheim 
 test('L-E32: Übersicht zeigt zuerst die Schritte, die Kürzung zugeklappt darunter', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
-	await openBudget(page, 'Mittwoch · Ausdauer');
+	await openBudget(page, 'Ausdauer');
 	const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 	await sheet.getByRole('radio', { name: 'Eigene' }).click();
 	await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
@@ -185,7 +185,7 @@ test('L-E12: „Heute anders“ im Abschluss, Vorschau mit Markierung, In die Ro
 	await expect(sheet.locator('[data-changed]')).toContainText('Pause 1:45 statt 1:30');
 	await sheet.getByRole('button', { name: 'In Routine speichern' }).click();
 	await expect(page.locator('[data-undo-toast]')).toContainText('übernommen');
-	const kraft = db.templates.find((t) => t.name === 'Ganzkörper · Krafttag').blocks.find((b) => b.id === 'kraft').items;
+	const kraft = db.templates.find((t) => t.name === 'Ganzkörper · Kraft').blocks.find((b) => b.id === 'kraft').items;
 	expect(kraft.at(-1).exercise).toBe('bbm');
 	expect(String(kraft.at(-1).rest)).toBe('105');
 	// danach ist nichts mehr offen
@@ -206,12 +206,12 @@ test('L-E12: Leseansicht im Verlauf – „Anders als die Routine“ und „Als 
 	await expect(line.locator('li')).toHaveText(['Beinbeuger-Maschine dazu', 'Pause 1:45 statt 1:30']);
 	await line.getByRole('button', { name: 'Als neue Routine speichern' }).click();
 	const sheet = page.getByRole('dialog', { name: /^In „Ganzkörper/ });
-	await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('Ganzkörper · Krafttag (Kopie)');
+	await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('Ganzkörper · Kraft (Kopie)');
 	const n = db.templates.length;
 	await sheet.getByRole('button', { name: 'Als neue Routine speichern' }).click();
 	await expect.poll(() => db.templates.length).toBe(n + 1);
 	const copy = db.templates.at(-1);
-	expect(copy.name).toBe('Ganzkörper · Krafttag (Kopie)');
+	expect(copy.name).toBe('Ganzkörper · Kraft (Kopie)');
 	expect(copy.blocks.find((b) => b.id === 'kraft' || b.type === 'sets').items.some((x) => x.exercise === 'bbm')).toBe(true);
 });
 
@@ -257,7 +257,7 @@ test('L-E20: „Gerät wechseln“ schließt den gelaufenen Teil ab, der neue be
 	await page.clock.install();
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
-	await startRoutine(page, 'Mittwoch · Ausdauer');
+	await startRoutine(page, 'Ausdauer');
 	await goToStep(page, 'Ausdauer');
 	// ruhige Einheit (18. 12. 2026): „Gerät wechseln“ bzw. „Weiteres Gerät“ im Menü ⋯ des Ausdauer-Teils
 	const menu = async () => { await page.locator('section.step .thead').getByRole('button', { name: /^Mehr zu / }).click(); return page.getByRole('dialog'); };
@@ -322,7 +322,7 @@ test('L-S20/M-07: laufende Einheit und wartende Einheit – Start höchstens zwe
 	await page.evaluate(() => {
 		const started = new Date(Date.now() - 86400000).toISOString();
 		localStorage.setItem('tl-outbox', JSON.stringify([{ client_id: 'c1-wait', tplId: 'own_gk', tplKey: 'gk.u.u1',
-			session: { kind: 'kraft', phase: '', title: 'Ganzkörper · Krafttag', started, ended: started, duration_min: 40, volume_kg: 0, shoulder: 0, note: '', prep_done: [], sets_planned: 14 },
+			session: { kind: 'kraft', phase: '', title: 'Ganzkörper · Kraft', started, ended: started, duration_min: 40, volume_kg: 0, shoulder: 0, note: '', prep_done: [], sets_planned: 14 },
 			sets: [{ key: 'bp', set_no: 1, kg: 40, reps: 12 }], cardio: [], sessionId: null, doneSets: 0, doneCardio: 0, error: '' }]));
 	});
 	await page.locator('nav.tabbar a[href="/"]').click();
