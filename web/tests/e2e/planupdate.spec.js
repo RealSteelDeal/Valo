@@ -202,7 +202,7 @@ test('Offline: ansehen ja, Übernehmen gesperrt mit Hinweis', async ({ page }) =
 	await page.context().setOffline(true);
 	const btn = page.getByRole('button', { name: '2 Änderungen übernehmen' });
 	await expect(btn).toBeDisabled();
-	await expect(page.getByText('Übernehmen nur mit Netz')).toBeVisible();
+	await expect(page.getByText('Übernehmen geht nur mit Netz.')).toBeVisible();
 	await expect(page.getByText(/^Offline – ansehen geht/)).toHaveCount(0); // ein Hinweis, an der gesperrten Aktion
 	// Ablehnen geht offline (am Konto lokal zuerst); der Hinweis steht über der höheren Leiste
 	await dismiss(page, card(page, 'Ganzkörper · Kraft'), S4);
@@ -255,7 +255,7 @@ test('Leerzustand offline: kein toter Link; /plan?vorschlagen führt auch offlin
 	await expect(page.getByText('Noch zu wenig Einheiten seit der letzten Änderung.')).toBeVisible();
 	await page.context().setOffline(true);
 	await expect(page.getByRole('link', { name: 'Ganz neuen Plan vorschlagen' })).toHaveCount(0);
-	await expect(page.getByText('Geht nur mit Netz.', { exact: true })).toBeVisible();
+	await expect(page.getByText('Plan vorschlagen geht nur mit Netz.', { exact: true })).toBeVisible();
 	await page.context().setOffline(false);
 
 	// Direkt aufgerufen, ohne Netz: Fragen gehen, Anlegen erst mit Netz (Hinweis an „Plan übernehmen“)

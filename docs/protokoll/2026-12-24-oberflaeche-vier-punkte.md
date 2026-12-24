@@ -46,7 +46,7 @@ Unverändert: Die Marke in der Liste heißt für wartende und abgewiesene gleich
 
 - Neuer Baustein `Dots.svelte`: Punktketten „A · B · C“ brechen je Glied um, der Trennpunkt hängt nie am Zeilenende und steht nie am Zeilenanfang; er bleibt Text (Vorlesen, Kopieren, Name des Sheets). Eingesetzt in Sheet-Titel, Unterzeile des Seitenkopfs, Akkordeon-Teaser, Planvorschau, Einheiten-Liste, Kopf der Einheit, Heute-Karte.
 - `keepRange()` (`format.js`): „8–12“ bricht nicht mehr nach dem Strich (Wortverbinder U+2060).
-- Titel mit Silbentrennung, unter 380 px Breite 3 px kleiner; Segmente mit ausgeglichenem Umbruch; die Reiter im Verlauf lassen sich unter 380 px seitlich schieben (alle fünf bleiben erreichbar, „Schulter“ nach N24 sichtbar), der gewählte rollt in den Blick.
+- Titel mit Silbentrennung (erst ab 15 Buchstaben, damit „Schnellzugriff“ ganz bleibt); Sheet-Titel unter 380 px Breite 3 px kleiner. Revision im Lauf der Arbeit: der Seitentitel wurde zuerst mit verkleinert, bleibt aber bei 24 px, weil die Titeltreppe (`typografie.spec.js`) das verlangt; Segmente mit ausgeglichenem Umbruch; die Reiter im Verlauf lassen sich unter 380 px seitlich schieben (alle fünf bleiben erreichbar, „Schulter“ nach N24 sichtbar), der gewählte rollt in den Blick.
 - Einzelstellen: Planvorschau mit Wert rechts in einer Zeile, Schlüssel des Puls-Imports in zwei Zeilen, Knopfzeilen in Einstellungen und Trainingsprofil einspaltig, Tages-Sheet ohne „· frei“ im Titel (dafür „Kein Termin an diesem Tag.“), „Danach B Latzug · ohne Pause“ mit eigenem, nie gekürztem Glied, geschützte Leerzeichen in „Satz 2 ändern“, „Drop 1“, „Notiz:“.
 
 ## Nicht geändert (bewusst, bleibt im Backlog)
@@ -65,3 +65,4 @@ Unverändert: Die Marke in der Liste heißt für wartende und abgewiesene gleich
 - Doku: `docs/referenz/` (Bausteine, Seiten, Stack, Fachliches), Prüfkatalog (B14, E7), `CLAUDE.md` (Wortliste), `einheit-geraete.md`.
 
 iOS: Alles ist Web-Code im selben Build und läuft in WKWebView. `overflow: clip` (Dots) gibt es ab iOS 16, davor greift `overflow: hidden` aus derselben Regel; `text-wrap: balance` ab iOS 17.5, davor normaler Umbruch; U+2060 und `hyphens: auto` (mit `lang="de"`) unterstützt WebKit. Keine nativen Teile berührt, kein natives Gegenstück nötig.
+- Nachtrag nach dem ersten E2E-Lauf: Kopfzeile sagt bei vorübergehenden Fehlern (401, 429, ab 500) weiter „noch nicht hochgeladen“; „Erneut hochladen“ meldet „Einheit hochgeladen.“ auch, wenn die Einheit inzwischen von selbst hochging; Rückfrage bei zwei Sätzen „Sätze 2 und 3 erfassen?“ (ab drei „bis“). Neuer E2E-Test `abgewiesen.spec.js` (3 Tests: abgewiesen, vorübergehend, teilweise hochgeladen).

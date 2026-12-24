@@ -51,7 +51,7 @@ test('Plan vorschlagen: Vorschau, Warum?, Plan übernehmen und rückgängig', as
 	const a = routine(page, 'Ganzkörper · Beine');
 	const b = routine(page, 'Ganzkörper · Rücken');
 	await expect(a.locator('summary')).toContainText('ca. 65 min · 8 Übungen · 18 Sätze'); // 60 min: realistisch geschätzt gekürzt
-	await expect(a.locator('.pp-item').first()).toContainText('Beinpresse · 3 × 8–12');
+	await expect(a.locator('.pp-item').first()).toContainText('Beinpresse · 3 × 8–\u206012');
 	await expect(b.locator('summary')).toContainText('ca. 65 min');
 	await expect(b.locator('.pp-item').first()).toContainText('Goblet-Squat');
 	await expect(s).toContainText('Aktuell 2 Hinweise · Vorschlag 0 Hinweise');
@@ -136,9 +136,9 @@ test('Plan vorschlagen: offline nur Vorschau, Anlegen mit Hinweis „Anlegen nur
 	await login(page);
 	await openPreview(page);
 	await context.setOffline(true);
-	await expect(bar(page)).toContainText('Anlegen nur mit Netz');
+	await expect(bar(page)).toContainText('Anlegen geht nur mit Netz.');
 	await bar(page).getByRole('button', { name: 'Wochenplan ersetzen' }).click();
-	await expect(bar(page).getByRole('alert')).toContainText('Zum Anlegen brauchst du Netz');
+	await expect(bar(page).getByRole('alert')).toContainText('Anlegen geht nur mit Netz.');
 	await context.setOffline(false);
 	expect(db.templates).toHaveLength(2);
 });
@@ -152,7 +152,7 @@ test('Plan vorschlagen mit Zielen: Ziel-Zeile mit „Warum?“, erste Hauptübun
 	const line = s.locator('.pp-head .pp-why').first();
 	await expect(line).toContainText('Deine Ziele: Kraft (sehr wichtig), Ausdauer (wichtig). Der Vorschlag verschiebt nur Vorgaben, du kannst alles ändern.');
 	const a = routine(page, 'Ganzkörper · Beine');
-	await expect(a.locator('.pp-item').first()).toContainText('Beinpresse · 3 × 6–8');
+	await expect(a.locator('.pp-item').first()).toContainText('Beinpresse · 3 × 6–\u20608');
 	const btn = line.getByRole('button', { name: 'Warum: Deine Ziele' });
 	const box = await btn.boundingBox();
 	expect(box.height).toBeGreaterThanOrEqual(44);

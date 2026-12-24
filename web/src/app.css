@@ -227,11 +227,11 @@
 	.tl-page-head--sub > .tl-report--float { right: -8px; }
 	.tl-page-head--action > .tl-report { margin-inline: -10px; align-self: center; }
 	.tl-page-title--long { font-stretch: var(--title-stretch); }
-	/* Schmale Geräte (360 px, Prüfung 23. 12. 2026 K-007/S-118): Titel eine Stufe kleiner; reicht das nicht, trennt der
-	   Browser nach Silben statt mitten im Wort */
-	.tl-page-title, .bs-title { hyphens: auto; -webkit-hyphens: auto; }
+	/* Schmale Geräte (360 px, Prüfung 23. 12. 2026 K-007/S-118): Sheet-Titel 3 px kleiner (der Seitentitel bleibt bei 24 px,
+	   Titeltreppe); reicht der Platz nicht, trennt der Browser nach Silben statt mitten im Wort */
+	/* erst ab 15 Buchstaben trennen: „Schnellzugriff“ passt in eine Zeile und bliebe sonst als „Schnellzu-griff“ stehen */
+	.tl-page-title, .bs-title { hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 15 4 4; }
 	@media (max-width: 379px) {
-		.tl-page-title { font-size: calc(var(--page-title-size) - 3px); }
 		.bs-title { font-size: calc(var(--sheet-title-size) - 3px); }
 	}
 	.tl-page-head--sub .tl-page-title { font-size: var(--page-title-sub-size); font-stretch: var(--page-title-sub-stretch); }

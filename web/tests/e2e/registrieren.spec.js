@@ -99,7 +99,7 @@ test('F8 ohne Netz gesperrt; ohne Betreiberangaben nicht möglich', async ({ pag
 	const db = await open(page);
 	await page.goto('/registrieren');
 	await context.setOffline(true);
-	await expect(page.getByText('Zum Anlegen brauchst du Netz.')).toBeVisible();
+	await expect(page.getByText('Konto anlegen geht nur mit Netz.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Code prüfen' })).toBeDisabled();
 	await context.setOffline(false);
 	db.about = { ...db.about, operator_ok: false };

@@ -44,8 +44,9 @@ test('L-Z03: ein ungültiges Feld hält nur sich selbst zurück; Verlassen fragt
 	await expect(page.locator('#koerperprofil > summary')).toContainText('Jahrgang 1985');
 	await expect(page.locator('#koerperprofil > summary')).toContainText('Eingabe prüfen');
 	await page.getByRole('link', { name: 'Start' }).click();
-	const ask = page.getByRole('dialog', { name: 'Geburtsjahr ist nicht gespeichert. Verwerfen?' });
+	const ask = page.getByRole('dialog', { name: 'Eingabe verwerfen?' });
 	await expect(ask).toBeVisible();
+	await expect(ask).toContainText('Geburtsjahr ist nicht gespeichert.');
 	await ask.getByRole('button', { name: 'Korrigieren' }).click();
 	await expect(page.getByRole('textbox', { name: 'Geburtsjahr' })).toBeFocused();
 	await expect(page).toHaveURL(/\/einstellungen/);

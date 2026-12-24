@@ -322,12 +322,12 @@ test('Offline: Fragen gehen, Anlegen nicht – Hinweis an der Hauptaktion', asyn
 	await next(page);
 	await h1(page, 'Gesundheitsangaben');
 	await expect(bar(page).getByRole('button', { name: 'Einverstanden' })).toBeDisabled();
-	await expect(bar(page)).toContainText('du kannst die Gesundheitsfragen später im Trainingsprofil beantworten');
+	await expect(bar(page)).toContainText('Die Gesundheitsfragen kannst du später im Trainingsprofil beantworten.');
 	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
-	await expect(bar(page)).toContainText('Anlegen nur mit Netz');
+	await expect(bar(page)).toContainText('Anlegen geht nur mit Netz.');
 	await next(page, 'Plan übernehmen');
-	await expect(bar(page).getByRole('alert')).toContainText('Zum Anlegen brauchst du Netz');
+	await expect(bar(page).getByRole('alert')).toContainText('Anlegen geht nur mit Netz.');
 	expect(db.templates.filter((t) => t.user)).toEqual([]);
 	await context.setOffline(false);
 	// offline gespeichert; neues Konto: bis zum Einrichten der Verschlüsselung nur auf dem Gerät (F-E4)

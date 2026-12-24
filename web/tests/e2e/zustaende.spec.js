@@ -227,7 +227,7 @@ test('Verlauf → Einheiten: offline kein Leerzustand; nach dem Upload bleibt di
 	await expect(page.getByText('Ohne Netz noch keine Daten geladen')).toBeVisible();
 	await expect(page.locator('[data-empty]')).toHaveCount(0);
 	await page.goto('/verlauf?tab=einheiten');
-	await expect(page.getByText('Kein Netz · hier steht nur, was noch nicht hochgeladen ist.')).toBeVisible();
+	await expect(page.getByText('Hier steht nur, was noch nicht hochgeladen ist.')).toBeVisible();
 	await expect(page.locator('[data-empty]')).toHaveCount(0);
 	await expect(page.getByText('Noch keine Einheiten')).toHaveCount(0);
 

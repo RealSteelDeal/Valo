@@ -117,9 +117,10 @@
 	let sent = $state(false);
 	let noUndo = $state(false); // Kopf schon am Server: Löschen geht dort sofort, ohne Rückgängig (deleteWait.js)
 	const REJECT_PARTIAL = 'Der Server hat einen Teil dieser Einheit nicht angenommen. Erneut hochladen oder die Einheit löschen; ändern lässt sie sich nicht mehr.';
+	const softStatus = (st) => st === 401 || st === 429 || st >= 500;
 	const rejectText = (status, again = false) => {
 		const st = Number(status) || 0;
-		if (st === 401 || st === 429 || st >= 500) return `Noch nicht hochgeladen: ${uploadErrorText(st)}`;
+		if (softStatus(st)) return `Noch nicht hochgeladen: ${uploadErrorText(st)}`;
 		if (rejPartial) return REJECT_PARTIAL;
 		return `Der Server hat ${again ? 'die Einheit wieder' : 'diese Einheit'} nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen.`;
 	};
@@ -654,7 +655,8 @@
 	async function retryUpload() {
 		if (saving || !rejected) return;
 		const entry = readOutbox().find((o) => o.client_id === ref);
-		if (!entry) { rejected = false; sent = true; return; }
+		// inzwischen von selbst hochgeladen (z. B. als das Netz zurückkam)
+		if (!entry) { rejected = false; sent = true; toast.show('Einheit hochgeladen.', null, { kind: 'info' }); return; }
 		msg = '';
 		saving = true;
 		try {
@@ -901,7 +903,7 @@
 {/snippet}
 
 <main onfocusout={leave}>
-	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back={backTo.href} backText={backTo.text} backLabel="zurück" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' && !sent ? (rejected && viewing ? ' · nicht hochgeladen' : ' · noch nicht hochgeladen') : ''}${offlineAt ? ` · ${offlineText(offlineAt)}` : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
+	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back={backTo.href} backText={backTo.text} backLabel="zurück" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' && !sent ? (rejected && viewing && !softStatus(rejStatus) ? ' · nicht hochgeladen' : ' · noch nicht hochgeladen') : ''}${offlineAt ? ` · ${offlineText(offlineAt)}` : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
 
 	{#if draft && !loadError}
 		<!-- Entwurf gefunden (L-V05): weiter oder verwerfen (5 s Rückgängig) -->

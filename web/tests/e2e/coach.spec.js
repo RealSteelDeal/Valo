@@ -312,7 +312,7 @@ test('Ungespeicherte Änderungen: Verlassen fragt nach', async ({ page }) => {
 	// Rückfrage als Sheet (R7, statt window.confirm); „Abbrechen“ bleibt auf der Seite
 	await page.getByRole('button', { name: 'Zurück' }).click();
 	const ask = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
-	await ask.getByRole('button', { name: 'Abbrechen' }).click();
+	await ask.getByRole('button', { name: 'Weiter bearbeiten' }).click();
 	await expect(ask).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Trainingsprofil', level: 1 })).toBeVisible();
 	await expect(page.getByRole('radio', { name: 'Mehr als 2 Jahre' })).toHaveAttribute('aria-checked', 'true');

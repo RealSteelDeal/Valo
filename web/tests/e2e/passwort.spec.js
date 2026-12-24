@@ -90,7 +90,7 @@ test('F7 Passwort vergessen: abgelaufener Code sagt es, ohne Netz keine Anfrage'
 	offline = true;
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
 	await expect(fs.getByRole('button', { name: 'Passwort setzen' })).toBeDisabled();
-	await expect(fs).toContainText('Braucht Netz.');
+	await expect(fs).toContainText('Passwort zurücksetzen geht nur mit Netz.');
 });
 
 test('F7 Passwort vergessen auf einem Gerät mit Wartendem eines anderen Kontos: Rückfrage wie beim Anmelden, Abbrechen behält das neue Passwort', async ({ page }) => {

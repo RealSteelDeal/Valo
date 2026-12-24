@@ -77,9 +77,9 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	await expect(card).not.toContainText('Übernehmen nur mit Netz');
 
 	await page.context().setOffline(true);
-	await expect(card).toContainText('· Übernehmen nur mit Netz');
+	await expect(card).toContainText('· Übernehmen geht nur mit Netz.');
 	// Fragen gehen auch offline (Onboarding), nur das Anlegen braucht Netz
-	await expect(page.locator('a.suggest')).toContainText('Anlegen nur mit Netz');
+	await expect(page.locator('a.suggest')).toContainText('Anlegen geht nur mit Netz.');
 	// Hinweis unter dem Knopftext, nicht als eigene Spalte daneben (Review E9); Knopftext bleibt einzeilig
 	const tx = await page.locator('a.suggest .sgtx').evaluate((el) => {
 		const range = document.createRange();
@@ -89,11 +89,11 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	});
 	expect(tx.lines).toBe(1);
 	expect(tx.smallTop).toBeGreaterThan(tx.textTop);
-	await expect(page.locator('a.suggest small')).toHaveText('Anlegen nur mit Netz');
+	await expect(page.locator('a.suggest small')).toHaveText('Anlegen geht nur mit Netz.');
 	await card.click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
 	await expect(page.getByRole('checkbox', { name: `Übernehmen: ${LZ}` }).first()).toBeVisible();
-	await expect(page.getByText('Übernehmen nur mit Netz')).toBeVisible();
+	await expect(page.getByText('Übernehmen geht nur mit Netz.')).toBeVisible();
 	await page.context().setOffline(false);
 });
 
@@ -105,7 +105,7 @@ test('/plan: ohne eigene Kraft-Routine keine Karte, nur „Plan vorschlagen“',
 	await expect(page.locator('a.suggest')).toHaveAttribute('href', '/willkommen?neustart');
 	await expect(page.locator('a.updcard')).toHaveCount(0);
 	await page.context().setOffline(true);
-	await expect(page.locator('a.suggest')).toContainText('Anlegen nur mit Netz');
+	await expect(page.locator('a.suggest')).toContainText('Anlegen geht nur mit Netz.');
 	await page.context().setOffline(false);
 });
 
@@ -211,7 +211,7 @@ test('Trainingsprofil ohne Kraft-Routine: „Plan neu vorschlagen“ öffnet den
 	await page.context().setOffline(true);
 	await expect(link).toHaveCount(0);
 	await expect(page.locator('.offrow')).toContainText('Plan neu vorschlagen');
-	await expect(page.locator('.offrow')).toContainText('Geht nur mit Netz.');
+	await expect(page.locator('.offrow')).toContainText('Plan vorschlagen geht nur mit Netz.');
 	await page.context().setOffline(false);
 	await link.click();
 	await expect(page).toHaveURL(/\/willkommen\?neustart$/);

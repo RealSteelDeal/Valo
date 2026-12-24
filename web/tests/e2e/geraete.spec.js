@@ -62,7 +62,7 @@ test('Am iPad begonnen, am iPhone weiter eingetragen und gespeichert; das iPad f
 	// L-E21: Gerät, gespeichert und Uhrzeit vom beendenden Gerät
 	await expect(gone).toContainText(/Auf deinem iPhone um \d\d:\d\d gespeichert\./);
 	expect(db.live.lastEnd).toMatchObject({ sid, device: 'iPhone', saved: true });
-	await gone.getByRole('button', { name: 'Zur Startseite' }).click();
+	await gone.getByRole('button', { name: 'Zum Start' }).click();
 	await expect(ipad.page).toHaveURL(/\/$/);
 	await expect(ipad.page.getByText('Einheit fortsetzen')).toHaveCount(0);
 	expect(await ipad.page.evaluate(() => localStorage.getItem('tl-live'))).toBeNull();
@@ -164,7 +164,7 @@ test('Zwei Einheiten: „Diese hier behalten“ lädt sie hoch, ohne erneut zu f
 	// Hauptknopf ist die Einheit auf diesem Gerät (Lukas 24. 12. 2026)
 	const mineBtn = sheet.getByRole('button', { name: 'Einheit von diesem Gerät fortsetzen' });
 	await expect(mineBtn).toHaveClass(/primary/);
-	await expect(sheet.locator('button').first()).toHaveText('Einheit von diesem Gerät fortsetzen');
+	await expect(sheet.locator('button[data-live]').first()).toHaveText('Einheit von diesem Gerät fortsetzen');
 	await mineBtn.click();
 	await expect.poll(() => db.live.sid).toBe(mine);
 	expect(db.live.ended).toContain(other);
