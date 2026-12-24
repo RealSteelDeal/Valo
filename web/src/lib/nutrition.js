@@ -5,7 +5,6 @@ import { bmi } from './body.js';
 import { currentWeight } from './coachGoals.js';
 
 export const PROTEIN_G_PER_KG = [1.4, 2.0]; // [58] „1.4-2.0 g protein/kg body weight/day“
-export const PROTEIN_PLATEAU = 1.6; // [57] „greater than ~1.6 g/kg/day do not further contribute“
 export const PROTEIN_PORTION_G = [20, 40]; // [58] „an absolute dose of 20-40 g“
 export const BMI_GRAMS_MAX = 30; // ab hier keine Gramm-Summe (G): die Quelle sagt nichts zu Adipositas
 export const DAYS = 7; // Wochenmittel (G)

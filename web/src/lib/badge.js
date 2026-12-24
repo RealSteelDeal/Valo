@@ -45,4 +45,3 @@ export function installBadge(signedIn) {
 	return () => { clearTimeout(t); offs.forEach((f) => f()); };
 }
 
-export const resetBadgeCache = () => { last = null; };

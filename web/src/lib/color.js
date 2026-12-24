@@ -4,8 +4,6 @@
 // Quellen: OKLab nach Björn Ottosson; relative Leuchtdichte und Kontrast nach WCAG 2.2 (SC 1.4.3 / 1.4.11).
 import { THEMES, THEME_ORDER, SEMANTIC, COUNTDOWN } from '../../scripts/tokens/themes.mjs';
 
-export const ALGO = 4; // 2: -ink gegen die Tönungen aller Rollen (Kreuzpaare); 3: Reserve 0,04 über dem Mindestwert; 4: Flächen auch gegen gedämpft/Sheet/Tönungen
-
 export function toLinear(L, C, H) {
 	const a = C * Math.cos((H * Math.PI) / 180), b = C * Math.sin((H * Math.PI) / 180);
 	const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;

@@ -1,7 +1,7 @@
 // Eingaben prüfen und fehlende Angaben zeigen (Gruppe G08, Leitentscheidung C „Mischregel“; L-V19 mit L-E04, L-V16).
 // - Prüfen beim Verlassen des Felds und beim Absenden, nie während des Tippens rot.
 // - Fehler am Feld mit Feldname und Bereich („Körpergewicht 30–250 kg“, „Satzgewicht 0–1000 kg“).
-// - Hauptknopf: in Formularen mit mehreren Feldern tippbar, ein Tipp springt zum ersten Fehler (revealFirst) und
+// - Hauptknopf: in Formularen mit mehreren Feldern tippbar, ein Tipp springt zum ersten Fehler (die Seite selbst) und
 //   nennt „2 Angaben fehlen“; fehlt nur eine einzige Wahl, ist er gesperrt und der Grund steht direkt darüber.
 // - Ungültige Werte bleiben sichtbar zum Korrigieren, werden nicht still gelöscht; Speichern nimmt sie nicht und sagt es.
 const NB = ' ';
@@ -52,16 +52,4 @@ export const missingText = (n) => (n > 0 ? (n === 1 ? '1 Angabe fehlt' : `${n} A
 export function submitState({ missing = 0, singleChoice = false, reason = '' } = {}) {
 	if (missing > 0 && singleChoice) return { disabled: true, reason };
 	return { disabled: false, reason: '' };
-}
-
-/**
- * Zum ersten ungültigen bzw. fehlenden Feld im Container springen und es fokussieren
- * ([aria-invalid="true"], dann [data-missing]). Rückgabe: das Feld oder null.
- */
-export function revealFirst(root, { smooth = true } = {}) {
-	const el = root?.querySelector?.('[aria-invalid="true"], [data-missing]');
-	if (!el) return null;
-	el.scrollIntoView?.({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
-	el.focus?.({ preventScroll: true });
-	return el;
 }

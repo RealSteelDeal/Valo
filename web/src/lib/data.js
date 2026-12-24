@@ -222,8 +222,6 @@ export const defaultReps = (reps) => Number(String(reps).split(/[–-]/).pop()) 
 export const minReps = (reps) => Number(String(reps).split(/[–-]/)[0]) || 0;
 
 export const DEFAULT_LOAD_STEP = 2.5; // wie DEFAULT_STEP in loadsteps.js
-/** @deprecated nur noch Alias für alte Importe; die Steigerung rechnet in Prozent (progressionHint). */
-export const PROGRESSION_STEP_KG = DEFAULT_LOAD_STEP;
 export const PROGRESSION_STEP_REPS = 2;
 export const PROGRESSION_STEP_SECONDS = 5;
 const LOAD_MIN = 1.02; // ACSM 2009: +2–10 % Last

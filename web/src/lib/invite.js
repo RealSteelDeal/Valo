@@ -9,7 +9,6 @@ import { noConnection, reachedServer, failReason } from './safeSend.js';
 
 /** Alphabet der Codes wie backend/account/codes.go (ohne 0/O, 1/I/L, U). */
 export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
-export const RESET_MINUTES = 30;
 
 /** Code normalisieren: Großbuchstaben, ohne Leerzeichen und Bindestriche. `ok` = 8 Zeichen aus dem Alphabet. */
 export function normalizeCode(input) {

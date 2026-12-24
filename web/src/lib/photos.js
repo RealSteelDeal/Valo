@@ -456,8 +456,6 @@ export async function countServerPhotos() {
 	knownServer = (await pb.collection(COLLECTION).getList(1, 1, { fields: 'id' })).totalItems;
 	return knownServer;
 }
-/** Zuletzt in dieser Seite gelesene Anzahl am Server, sonst null. */
-export const lastServerCount = () => knownServer;
 
 /**
  * Ist die Grenze von 500 erreicht? `server` = Liste vom Server bzw. null (unbekannt), `queue` = wartende. Ohne

@@ -381,14 +381,27 @@
 	// Server-Stand der Einheiten-Liste je Seitenaufruf: Ein Segmentwechsel baut SessionList neu auf, lädt aber nicht neu.
 	const listCache = {};
 
+	// Ein Laden zur Zeit (SEITEN-15): Ein zweiter Aufruf (Outbox leer, Bearbeiten gespeichert) merkt sich nur, dass
+	// danach noch einmal geladen wird; vorher konnte der ältere Stand den neueren überschreiben.
+	let loading = false;
+	let loadAgain = false;
 	async function load() {
-		catalog = await loadCatalog();
-		goalLog.sync();
-		const synced = progress.sync();
-		data = await loadStatsData({ maxAge: STATS_FRESH_MS });
-		uploaded = readUploaded();
-		actUploaded = readUploadedActivities();
-		seedMilestones(synced);
+		if (loading) { loadAgain = true; return; }
+		loading = true;
+		try {
+			do {
+				loadAgain = false;
+				catalog = await loadCatalog();
+				goalLog.sync();
+				const synced = progress.sync();
+				data = await loadStatsData({ maxAge: STATS_FRESH_MS });
+				uploaded = readUploaded();
+				actUploaded = readUploadedActivities();
+				seedMilestones(synced);
+			} while (loadAgain);
+		} finally {
+			loading = false;
+		}
 	}
 	// Erster Start (P3-A22): Fehlt `celebrated`, gelten schon erreichte Meilensteine still als gefeiert; gezeigte
 	// Serien-Tipps (`streak:<n>`) werden übernommen. Nur mit frischem Serverstand und nach dem Abgleich des Kontofelds,

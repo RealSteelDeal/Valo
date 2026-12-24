@@ -3,7 +3,7 @@
 // liest coach.js, deshalb nicht dort. Nur online (Nachweis mit Serverzeit), nur als eigene Handlung.
 import { coach } from './coach.js';
 import { tipsState } from './tips.js';
-import { setConsent, stripB, withoutDerivedB, readConsent, hasB } from './consent.js';
+import { setConsent, stripB, withoutDerivedB } from './consent.js';
 
 /** Fehler „gesperrt“: Trainingsprofil bzw. Tipps auf diesem Gerät nicht entschlüsselt (erst entsperren). */
 export class HealthLockedError extends Error {
@@ -12,9 +12,6 @@ export class HealthLockedError extends Error {
 		this.code = 'locked';
 	}
 }
-
-/** B erteilt (letzter bekannter Stand). */
-export const healthConsentOn = (st = readConsent()) => hasB(st);
 
 /** B erteilen (Quelle 'settings' bzw. 'policy'). */
 export const grantHealth = (source = 'settings') => setConsent('b', true, source);
