@@ -672,6 +672,7 @@
 
 	async function save() {
 		if (mode === 'new') return saveNew();
+		if (saving) return;
 		tried = true;
 		msg = '';
 		if (!valid) return showFirstError();

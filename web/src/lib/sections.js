@@ -106,11 +106,18 @@ export function partWindows(parts, totalSec) {
 	return out;
 }
 
-export function nextExtraId(extra = [], blockId = CARDIO_BLOCK) {
+/**
+ * ID für ein in der Einheit hinzugefügtes Gerät: „<block>-x-<n><drei Zeichen>“. Die Zeichen machen sie eindeutig, wenn
+ * zwei Geräte ohne Netz je eines hinzufügen (vorher bekamen beide „…-x-1“ und das Zusammenführen hielt sie für
+ * dasselbe; Code-Review Rest zu Paket C). Ältere IDs ohne Zeichen bleiben gültig.
+ */
+export function nextExtraId(extra = [], blockId = CARDIO_BLOCK, tag = extraTag()) {
 	const prefix = `${blockId}-x-`;
-	const max = extra.filter((id) => id.startsWith(prefix)).reduce((m, id) => Math.max(m, Number(id.slice(prefix.length)) || 0), 0);
-	return `${prefix}${max + 1}`;
+	const max = extra.filter((id) => id.startsWith(prefix)).reduce((m, id) => Math.max(m, parseInt(id.slice(prefix.length), 10) || 0), 0);
+	return `${prefix}${max + 1}${tag}`;
 }
+// Buchstaben ohne Ziffern: die Nummer davor bleibt lesbar
+const extraTag = () => Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => 'abcdefghijklmnopqrstuvwxyz'[b % 26]).join('');
 
 export const clampSeconds = (sec) => Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, Math.round(sec)));
 

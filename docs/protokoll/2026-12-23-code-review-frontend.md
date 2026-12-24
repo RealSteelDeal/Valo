@@ -212,3 +212,37 @@ Nach dem Zusammenführen mit #236 aufgefallen (E2E `konto.spec.js:507`, 2 von 8 
 
 **Prüfung:** Unit 1810/1810 (7 neue, dazu erweiterte Fälle in `photos`, `sound`, `localNotify`), Lint und svelte-check ohne Meldung, Build im Budget (Skripte 866,0 von 870 kB, Stile 88,9 von 90, Erstaufruf 419,2 von 420, größte Datei 78,9 von 80). Playwright (Chromium) für die betroffenen Specs (fotos, share, konto, sicherheit, koerper, auswertung, csp): 107/107; den vollen Lauf macht die CI.
 
+## Aufräumen Teil 1 (24. 12. 2026)
+
+Auftrag wie oben (Lukas 23. 12. 2026). Inventar: 85 Funde P3 ohne Paket und die Reste der Pakete A bis I im Backlog. Dieser Teil nimmt 17 kleine Punkte, die ohne neue Festlegung gehen; Teil 2 (toter Code, doppelte Helfer, Test-Lücken, übrige Punkte) folgt. Was eine Festlegung braucht (Gegengewicht bis 0 kg, voller Speicher SYNC-06, `client_id` aus der laufenden Einheit), liegt Lukas als eine Frage vor und ist nicht Teil dieses Pakets.
+
+| Fund | Was |
+| --- | --- |
+| Rest E | Stepper rechnet mit dem getippten Wert (`stepperValue.js`): leer ist kein Wert, Kommazahl bleibt; bei leerem Feld beginnen beide Knöpfe beim kleinsten Wert |
+| Rest C | `nextExtraId` mit drei zufälligen Zeichen: zwei Geräte vergeben für ein hinzugefügtes Gerät nicht mehr dieselbe ID (alte IDs bleiben gültig) |
+| GEGEN-08 | Ziel nach der Einwilligung über `safeTarget` (`target.js`): „/\\fremd“ ging durch die alte Prüfung |
+| GEGEN-09 | `/einstellungen#%` warf; Name jetzt über `hashId` und `Object.hasOwn` |
+| LOG2-11 | CSV: Freitext, der mit = + - @ beginnt, bekommt ein Hochkomma; Zahlen bleiben |
+| LOG2-03, KRYPT-06 | Dateiname der Plan-Karte mit dem Datum des Geräts statt UTC |
+| SW-10 | Wake Lock: keine zweite Anforderung, solange eine läuft |
+| BAUST-11 | Linien- und Wochendiagramm: Auswahl gilt nur, solange es den Punkt gibt |
+| SEITEN-12 | DaySheet: eindeutige Schlüssel mit Trenner und Routine |
+| SEITEN-18 | „Plan aktualisieren“: `save` fängt Fehler ab; ein gescheiterter Neuversuch behält „Erneut versuchen“ und ein offenes Rückgängig |
+| SEITEN-19 | „Ruhepuls messen“: scheitert das Anmelden am Modul, endet die Messung mit Meldung |
+| SEITEN-20 | Planvorschau: Kopfzeile ohne Kraft-Routine ohne „Infinity“ (`minutesSpan`) |
+| EINHEIT-08 | Puls-Listener, der erst nach dem Verlassen der Einheit antwortet, wird abgemeldet |
+| EINHEIT-09 | Anmeldung: `try/finally` um die Schritte nach dem Login |
+| EINHEIT-10 | Start und „Ohne Routine starten“ überschreiben keine laufende Einheit; Bearbeiten speichert nicht doppelt |
+| KRYPT-07 | Fortschrittsfotos: Object-URL des alten Entwurfs wird freigegeben, wenn ein neuer kommt (nach dem Speichern bleibt er bis zum Ausblenden stehen, wie festgelegt) |
+| TEST-15, SW-19, SEITEN-25 | Dependabot wartet bei npm und Go 14 Tage; Doku: `/registrieren` in der Liste der geschützten Seiten, `+error.svelte` in der Seitenstruktur |
+
+**Folgenprüfung:** `decodeURIComponent` ohne Schutz: keine weitere Stelle (`invite.js` fängt schon ab). Weitere Ziele aus der Adresse: keine (die übrigen Parameter sind Kennungen, kein Pfad). UTC-Datum in Dateinamen: keine weitere Stelle; `loadRefReview.js` stempelt „geprüft am“ in UTC (kein Dateiname, bleibt). CSV: beide Erzeuger (`stats.js`, `body.js`) gehen über `csvCell`. Wake Lock: nur `wakeLock.js`. Parser der ID „-x-“: `extraBlockId` und `parseInt`, beide lesen alte und neue IDs; ein alter Client liest neue als 0 und vergibt „-x-1“, das stößt nicht zusammen.
+
+**Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 2 P2, 4 P3. Behoben: Bei leerem Feld sprang „−“ auf den größten Wert (jetzt kleinster Wert in beide Richtungen); `safeTarget` verglich mit `location.origin`, das hätte in der iPhone-App vermutlich jedes Ziel verworfen (`URL.origin` ist bei `capacitor://` „null“), jetzt feste Basis; gescheiterter Neuversuch in „Plan aktualisieren“ ließ Rückgängig und „Erneut versuchen“ verschwinden; Doku und Changelog. Bewusst offen: `stepBase` kann nur ganzzahlige Schritte (es gibt keinen anderen Aufrufer); Dependabot-Wartefrist nur bei npm und Go, nicht bei Actions und Docker.
+
+Nicht prüfbar von hier: ob Dependabot `cooldown` annimmt (zeigt erst GitHub auf `main`; die Dokumentation war aus der Sitzung nicht erreichbar); Verhalten in der iPhone-App.
+
+iOS: gleicher Build, kein natives Gegenstück nötig. `safeTarget` ist für `capacitor://localhost` gebaut, am Gerät nicht geprüft.
+
+**Prüfung:** Unit 1831/1831 (13 neue Tests in `target`, `csv`, `wakeLock`, `stepperValue`, dazu Fälle in `planShare`, `routine`, `sections`), Lint und svelte-check ohne Meldung, Build im Budget (Skripte 869,6 von 870 kB, Stile 89,5 von 90, Erstaufruf 421,8 von 425, größte Datei 79,3 von 80). E2E lokal (Chromium) nur die betroffenen Specs: 200/200 vor der Gegenprüfung, danach 49/49 für die geänderten Stellen; der volle Lauf ist die CI.
+

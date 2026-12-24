@@ -6,13 +6,15 @@
 
 	let { value = $bindable(''), min = 0, max = 999, steps = [1], unit = '', label, invalid = false, onchange } = $props();
 
-	const n = $derived(Math.round(Number(String(value).replace(',', '.'))));
+	import { stepValue, stepBase } from './stepperValue.js';
+
+	const n = $derived(stepValue(value));
 	const ok = $derived(Number.isFinite(n));
 	const big = $derived([...steps].sort((a, b) => b - a));
 	const small = $derived([...big].reverse());
 
 	function add(d) {
-		const base = ok ? n : d > 0 ? min - d : max - d;
+		const base = ok ? stepBase(n, d) : min - d; // leeres Feld: beide Knöpfe beginnen beim kleinsten Wert
 		value = String(Math.min(max, Math.max(min, base + d)));
 		onchange?.(value);
 	}

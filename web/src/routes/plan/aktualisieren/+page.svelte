@@ -30,6 +30,7 @@
 	import { volumeRows } from '$lib/volume';
 	import { selectable, selectedRows, groupForSave, previewOf, applyLabel, outcomeLine, doneText, waiting, dataLines } from '$lib/planupdateView';
 	import { toaster } from '$lib/toast.svelte.js';
+	import { actionError } from '$lib/safeSend';
 	import ChangeList from '$lib/ChangeList.svelte';
 	import WhySheet from '$lib/WhySheet.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -144,7 +145,7 @@
 		gLog = goalLog.get();
 	}
 
-	async function save(groups, week, prev = null) {
+	async function save(groups, week, prev = null, again = null) {
 		if (busy) return;
 		if (!navigator.onLine) {
 			online = false;
@@ -193,6 +194,10 @@
 				toast.show(text);
 				lastUndo = null;
 			}
+		} catch (e) {
+			// Neuversuch gescheitert: Die Zeile behält „Erneut versuchen“; ein noch offenes Rückgängig bleibt stehen
+			if (again) lastGroups[again.id] = again.g;
+			if (!prev) toast.show(actionError(e));
 		} finally {
 			busy = false;
 		}
@@ -212,7 +217,8 @@
 		save(
 			g.groups.map((x) => ({ ...x, changes: x.changes.filter((c) => keys.has(c.key)) })).filter((x) => x.changes.length),
 			g.week.filter((c) => keys.has(c.key)),
-			prev
+			prev,
+			{ id, g }
 		);
 	}
 	async function recheck() {

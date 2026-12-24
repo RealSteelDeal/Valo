@@ -242,7 +242,8 @@
 		hrDenied = false;
 		measuring = { left: REST_SEC, bpm: null, state: '', since: 0 };
 		const restart = () => { list = []; measuring.since = 0; measuring.bpm = null; measuring.left = REST_SEC; };
-		const un = await listen({
+		let un = () => {};
+		const handlers = {
 			onHr: (e) => {
 				if (!measuring) return;
 				if (!measuring.since) { restart(); measuring.since = Date.now(); }
@@ -255,8 +256,9 @@
 				measuring.state = e.state;
 				if (e.state !== 'connected' && measuring.since) restart();
 			}
-		});
+		};
 		try {
+			un = await listen(handlers);
 			await connect(hrDev.id);
 		} catch (e) {
 			un();
@@ -533,6 +535,7 @@
 	import Database from '@lucide/svelte/icons/database';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import Trash from '@lucide/svelte/icons/trash-2';
+	import { hashId } from '$lib/target';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import ShieldAlert from '@lucide/svelte/icons/shield-exclamation-point';
 	import LockOpen from '@lucide/svelte/icons/lock-open';
@@ -547,8 +550,8 @@
 	// L-Z11: Ein Anker schließt das zuvor per Anker geöffnete Akkordeon (von Hand geöffnete bleiben offen)
 	let anchorOpened = null;
 	async function openFromHash() {
-		const id = decodeURIComponent(location.hash.slice(1));
-		const key = HASH_ACC[id] || (id in acc ? id : null);
+		const id = hashId(location.hash);
+		const key = (Object.hasOwn(HASH_ACC, id) && HASH_ACC[id]) || (Object.hasOwn(acc, id) ? id : null);
 		if (!key) return;
 		if (anchorOpened && anchorOpened !== key) acc[anchorOpened] = false;
 		anchorOpened = key;

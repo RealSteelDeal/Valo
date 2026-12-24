@@ -168,7 +168,7 @@
 					</section>
 				{/if}
 
-				{#each away as x (x.e.day + x.e.time)}
+				{#each away as x (`${x.e.day}|${x.e.time}|${x.e.routine || ''}`)}
 					<div class="daway">
 						<p>{nameOf({ routine: routineFor(x.e, list), kind: x.e.kind }, WEEKDAYS[x.e.day])}{x.o.skip ? ' ist diese Woche ausgelassen.' : ` ist diese Woche am ${WEEKDAYS[x.o.day]}.`}</p>
 						<button type="button" class="tl-textbtn" disabled={!net.online || busy} onclick={() => restore(x.e)}><Undo2 aria-hidden="true" />{x.o.skip ? 'Doch machen' : `Zurück auf ${WEEKDAYS[x.e.day]}`}</button>
@@ -182,7 +182,7 @@
 					<section class="dsec" aria-labelledby="fetch-h">
 						<h3 id="fetch-h" class="tl-group-label">Hierher holen (nur diese Woche)</h3>
 						<ul class="dlist">
-							{#each fetchable as s (s.i + s.entry.time)}
+							{#each fetchable as s (`${s.i}|${s.entry.time}|${s.entry.routine || ''}`)}
 								<li><button type="button" class="drow" disabled={!net.online || busy} onclick={() => moveTo(s, { date: d.date, long: dayLong(d) })}>
 									<KindIcon kind={s.kind} size="sm" /><span>{dayLong(days[s.i])} · {nameOf(s, dayLong(days[s.i]))}</span><ChevronRight class="chev" aria-hidden="true" />
 								</button></li>

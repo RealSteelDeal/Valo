@@ -2300,6 +2300,7 @@
 		if (forgotAt) { if (new URLSearchParams(location.search).get('ende') === 'letzte') endTraining(forgotAt); else menu = 'forgot'; }
 		refreshPush(); // App: heutige Erinnerung entfällt, sobald eine Einheit läuft
 		let unHr = () => {};
+		let gone = false;
 		if (hrm.hrSupported() && hrm.savedDevice()) {
 			const resume = !!s.hr;
 			if (!resume) { s.hr = { on: true }; persist(); }
@@ -2308,6 +2309,8 @@
 				onHr: (e) => { hr.bpm = e.bpm; hr.at = Date.now(); },
 				onStatus: (e) => { hr.state = e.state; }
 			}).then((un) => {
+				// Seite schon verlassen, bevor das Modul geantwortet hat: gleich wieder abmelden
+				if (gone) { un(); return; }
 				unHr = un;
 				// Schon verbunden (z. B. nach dem Neuladen) meldet das Modul keinen Wechsel mehr: Stand einmal abfragen.
 				hrm.knownState().then((st) => { if (!hr.state && st) hr.state = st; });
@@ -2426,7 +2429,7 @@
 		const onScroll = () => { if (!compact && scrollY > 64) compact = true; else if (compact && scrollY < 8) compact = false; };
 		addEventListener('scroll', onScroll, { passive: true });
 		const releaseWake = keepAwake();
-		return () => { navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); removeEventListener('click', onTapCapture, { capture: true }); removeEventListener('input', onInput, true); removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); clearTimeout(typing); unPlates(); unSteps(); releaseWake(); unHr(); toasts.clear(); };
+		return () => { gone = true; navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); removeEventListener('click', onTapCapture, { capture: true }); removeEventListener('input', onInput, true); removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); clearTimeout(typing); unPlates(); unSteps(); releaseWake(); unHr(); toasts.clear(); };
 	});
 </script>
 

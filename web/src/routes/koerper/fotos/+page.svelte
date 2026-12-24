@@ -214,6 +214,7 @@
 		try {
 			const r = await preparePhoto(file);
 			draftTried = false;
+			if (draft?.url) freeUrl(draft.url);
 			draft = { ...r, date: keepDate || today(), pose, url: toUrl(jpegBlob(r.file)) };
 			keepDate = '';
 			overlay = false;

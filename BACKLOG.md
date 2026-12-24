@@ -59,7 +59,7 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [x] Frontend gepackt ausliefern (`static.Compress`, Zusatz zu Paket H). Rest: am VPS nachsehen, ob das Caddyfile `encode` enthält (Vorlage `caddy-snippet.txt`); Dateien schon beim Bauen packen (Brotli) statt je Anfrage. `manifest.webmanifest` kommt als `text/plain` statt `application/manifest+json` (Go kennt die Endung nicht).
 - [x] **Paket I iOS-Phase, Web-Teil** (SW-05, -08, -09, -11, -16, -17, -18, -20).
 - [ ] **Reste zu Paket I (iOS-Phase, nativ):** Health-Workout auch speichern, wenn nur Puls oder Energie abgelehnt ist (SW-04, `HealthPlugin.swift`); feste deutsche Texte statt `localizedDescription` im Health-Plugin (SW-16); `hr-recording.json` vom Geräte-Backup ausnehmen (SW-20); am Gerät prüfen: Teilen-Blatt für CSV, Export und Wiederherstellungscode, Neuplanen der Erinnerungen in einem Aufruf (gleiche ID ersetzt; kurz alte und neue zugleich, iOS hält höchstens 64), Ton nach einem Anruf, Foto-Sicherung über das Teilen-Blatt.
-- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen Reste, Aufräumen (85 P3).
+- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen: Aufräumen Teil 2 (toter Code, doppelte Helfer, Test-Lücken, übrige kleine Punkte; Teil 1 mit 17 Punkten am 24. 12. gebaut) und die Reste, die eine Festlegung brauchen (Gegengewicht bis 0, voller Speicher, `client_id`; Lukas am 24. 12. vorgelegt).
 - [ ] „Dein Jahr“: Einheiten vom 1.–3. Jänner zählen zum neuen Jahr, ihre Woche zum alten (LOG2-15); Entscheidung offen.
 
 ## Abgleich Code und Doku (23. 12. 2026)
