@@ -448,12 +448,15 @@ export function streakFor(entries, { goal, now = new Date(), paused } = {}) {
  * ohne jedes Soll ist weder erfüllt noch Soll-Woche (false). Rein; gezählt wird über `weekSummary`-Wochen. Die Serie
  * (`weekStreak`) bleibt beim Kraft-Soll; `weekMet` brauchen Meilensteine (EF-2) und „Woche geschafft“ (EF-3).
  */
+/** Ausdauer-Soll der Woche erreicht: gerundet wie die Anzeige (59,6 von 60 min zählt als 60). Eine Regel für „Woche geschafft“ und die Monatsaufgabe (LOG2-05). */
+export const enduranceMet = (w) => Math.round(Number(w?.zone2) || 0) >= Math.round(Number(w?.soll) || 0);
+
 export function weekMet(w) {
 	if (!w) return false;
 	const kSoll = Number(w.kraftSoll) || 0;
 	const zSoll = Number(w.soll) || 0;
 	if (kSoll <= 0 && zSoll <= 0) return false;
-	return (Number(w.kraft) || 0) >= kSoll && Math.round(Number(w.zone2) || 0) >= Math.round(zSoll); // gerundet wie die Anzeige
+	return (Number(w.kraft) || 0) >= kSoll && enduranceMet(w);
 }
 
 /**

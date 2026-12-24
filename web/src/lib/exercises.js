@@ -3,6 +3,7 @@ import { MUSCLE_KEYS, inGroup, muscleLabel } from './muscles.js';
 import { GEAR_KEYS, gearKeys, gearLabel, gearMatches, validGear } from './gear.js';
 // Zyklischer Import (coach.js nutzt stressOf): hier nur innerhalb von Funktionen verwenden.
 import { STRESS_KEYS, restrictionsOf, stressLabel, areaLabel } from './coach.js';
+import { numDe } from './num.js';
 
 // Übungskatalog: Arten, Erfassungsarten, Suche und Abschnitte für den Picker, eigene Übungen
 // anlegen/ändern/archivieren (nur online; Löschen verweigert PocketBase bei benutzten Übungen ohnehin).
@@ -33,7 +34,7 @@ export function trackingOf(ex) {
 }
 
 // Zahl und Einheit bzw. „× Wdh“ mit geschütztem Leerzeichen (L-V21)
-const kgText = (v) => `${String(Math.round(Number(v) * 100) / 100).replace('.', ',')}\u00a0kg`;
+const kgText = (v) => `${numDe(v)}\u00a0kg`;
 
 /** Ein Satz als Kurztext je Erfassungsart: „60 kg × 12“, „12 Wdh“, „45 s“ bzw. „45 s + 10 kg“. */
 export function formatSet(x, tracking = 'weight_reps') {

@@ -36,7 +36,7 @@
 	{#if shown.length}<section>
 		<h3>Grundlage</h3>
 		<ul class="src">
-			{#each shown as s (s)}
+			{#each shown as s, i (`${i}:${s}`)}
 				{@const src = typeof s === 'number' ? sourceOf(s) : null}
 				{#if src}
 					<li>

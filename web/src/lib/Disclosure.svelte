@@ -83,7 +83,7 @@
 				{#if teaser}{#if typeof teaser === 'string' && teaser.includes(' · ')}<span class="dc-teaser dc-dots"><Dots text={teaser} /></span>{:else}<span class="dc-teaser">{@render text(teaser)}</span>{/if}{/if}
 				{#if flags.length}
 					<span class="tl-flags">
-						{#each flags as f (f.text)}
+						{#each flags as f, i (`${i}:${f.text}`)}
 							{@const FlagIcon = TONES[toneOf(f)]}
 							<span class="tl-flag tl-flag--{toneOf(f)}"><FlagIcon aria-hidden="true" />{f.text}</span>
 						{/each}

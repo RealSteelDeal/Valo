@@ -7,6 +7,7 @@ import { unit } from './format.js';
 import { partPrefill, phaseOf, roleOf as itemRole, prefillDevice } from './sections.js';
 import { recordsAt } from './records.js';
 import { shoulderOf } from './stats.js';
+import { dayKey } from './dates.js';
 
 const DETAILS = DETAIL_FIELDS;
 
@@ -579,7 +580,6 @@ export function setsLine(ex) {
 
 // ---------- Nachtragen: Tag wählen (L-V07) ----------
 
-const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const WD_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
 /**

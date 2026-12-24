@@ -1,9 +1,10 @@
 // Sollwerte je Satz (Lukas 18. 12. 2026, „Neu“): jeder offene Satz zeigt, was letztes Mal in diesem Satz stand.
 // Weicht ein erfasster Satz im Gewicht davon ab, rücken die restlichen Sätze um dieselbe Differenz mit (G).
-// Wdh bleiben die vom letzten Mal. Rein, ohne Abhängigkeiten; Zeit-Übungen haben keine Sollwerte.
+// Wdh bleiben die vom letzten Mal. Rein (nur `sets.js` und `num.js`); Zeit-Übungen haben keine Sollwerte.
 import { isWork } from './sets.js';
+import { round2 } from './num.js';
 
-const round = (v) => Math.round(v * 100) / 100;
+const round = round2;
 
 /** Arbeitssätze vom letzten Mal als Grundlage; ohne Verlauf oder bei Zeit-Übungen leer. */
 export function baseOf(lastSets, tracking) {

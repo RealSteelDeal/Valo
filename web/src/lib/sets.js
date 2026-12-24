@@ -1,6 +1,8 @@
-// Satztypen und Reserve je Satz (set_logs.type, failure, rpe). Rein, ohne Abhängigkeiten.
+// Satztypen und Reserve je Satz (set_logs.type, failure, rpe). Rein, einzige Abhängigkeit ist der Zahlen-Helfer `num.js`.
 // type: '' = Arbeitssatz, 'warmup' = Aufwärmsatz (zählt nirgends mit), 'drop' = Drop-Satz (gehört zum
 // vorherigen Arbeitssatz, zählt nur zum Volumen). Alte Sätze ohne Felder sind Arbeitssätze ohne Angabe.
+
+import { numDe } from './num.js';
 
 export const SET_TYPES = ['', 'warmup', 'drop'];
 export const isWork = (s) => !s?.type;
@@ -47,7 +49,7 @@ export function effortSuggestion(byItem) {
 	return Math.min(10, Math.max(1, Math.round(vals.reduce((a, b) => a + b, 0) / vals.length)));
 }
 
-const fmtKg = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+const fmtKg = numDe;
 /**
  * Satz gegen denselben Arbeitssatz vom letzten Mal (UX-Prüfung E14): nur eine Verbesserung oder Gleichstand, sonst
  * '' (kein Vergleich ist besser als ein entmutigender). `assisted`: weniger Gegengewicht ist mehr.

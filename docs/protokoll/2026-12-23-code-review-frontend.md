@@ -266,3 +266,30 @@ Nicht geprüft: die 51 Exporte, die nur Tests nutzen (je Funktion zu entscheiden
 iOS: nichts zu übertragen.
 
 **Prüfung:** Unit 1832/1832 (ein neuer Test zu `removeRoutine`), Lint und svelte-check ohne Meldung, Build im Budget (Skripte 869,7 von 870 kB, Stile 88,2 von 90, Erstaufruf 420,4 von 425, größte Datei 79,3 von 80). E2E lokal (Chromium) nur betroffene Specs: 118/118; der volle Lauf ist die CI.
+
+## Aufräumen Teil 3 (24. 12. 2026)
+
+Auftrag wie oben; der Koordinator hat am 24. 12. bestätigt, dass der Rest des Backlogs ohne Festlegung dazugehört. Dieser Teil nimmt weitere kleine Punkte und den Anfang der doppelten Helfer.
+
+| Fund | Was |
+| --- | --- |
+| LOG1-05, TEST-12 (Teil) | `num.js`: `round2`, `numDe`, `gridNext` an einer Stelle; zwölf Kopien in neun Dateien entfernt. Verhalten gleich (dieselbe Formel), `gridNext` gab es zweimal |
+| LOG2-13 (Teil) | `dates.js`: `dayKey` an einer Stelle statt vier |
+| LOG2-05 | `enduranceMet`: Monatsaufgabe „Ausdauer“ rundet wie „Woche geschafft“ |
+| SEITEN-17 | Übung löschen: Marke auch im Katalog-Cache, Doppeltipp zählt einmal |
+| BAUST-19 | Schlüssel mit Index in Diagramm-Marken, Akkordeon-Markierungen und Quellenliste |
+| EINHEIT-13 | Fehlt der laufenden Einheit eines älteren Stands die Vorgabe einer Übung, legt der erste Tipp sie an und zeigt sie; erfasst wird mit dem nächsten |
+| SYNC-13 (Teil) | `readOutbox` gibt nur eine Liste zurück |
+| TEST-14, KRYPT-11 (Teil) | Kommentar in `audit.mjs` und Kopf von `vault.js` an den Code angepasst |
+| GEGEN-07 | erledigt durch Paket H: Nach einem Schreibzugriff lädt die Auswertung neu (`lastWriteAt`), kein eigener Umbau |
+
+Nicht gebaut und warum: TEST-18 (`npm run inventar` ohne Bedienungs- und Element-Specs) würde den im Prüfkatalog beschriebenen Lauf ändern, bleibt offen. BAUST-13 (Rückfrage bei „Zurück“ im Tages-Sheet) gehört zu den Rückfragen, die der Thread „Oberfläche und Texte“ vereinheitlicht hat. SEITEN-14 („Zurück“ nach „Kopieren“) braucht eine Entscheidung zum Entwurf.
+
+**Folgenprüfung:** weitere Kopien von `round2` als Funktion: keine; derselbe Formatierer (Komma, zwei Stellen) steht noch in `edit.js` (`numIn`, mit eigener Behandlung leerer Werte), `PlateSheet.svelte`, `GearSheet.svelte`, `NumStepper.svelte` und zweimal in `einheit/+page.svelte` (Backlog); einzelne `Math.round(x * 100) / 100` in Ausdrücken (Körper, Cardio, Bericht) bleiben, dort ist es keine Dublette einer Funktion. Weitere Tagesschlüssel: `schedule.js` `mondayKey` baut den Montag (andere Aufgabe), Zeitstempel mit Uhrzeit in `activity.js`, `edit.js`, `hrImport.js` sind ein anderes Format. Weitere Vergleiche gegen das Ausdauer-Soll ohne Runden: keine in `monthTask.js`, `achieve.js`, `milestones.js` (gehen über `weekMet`). Andere Stellen, die den Katalog-Cache nach einem Schreibzugriff nicht nachziehen: Routinen gehen seit Paket A über `cacheTemplate`; Übung anlegen und bearbeiten laden den Katalog neu.
+
+**Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 1 P2, 6 P3. Zurückgenommen: SW-13 (Tipp auf eine Mitteilung ohne Neuladen). Der Vergleich lief über `WindowClient.url`; ob WebKit in der installierten Web-App diese Adresse nach einem Seitenwechsel nachzieht, ist von hier nicht prüfbar, im schlechten Fall täte ein Tipp nichts. Der Punkt bleibt mit dieser Begründung im Backlog. Behoben: EINHEIT-13 erfasste mit dem ersten Tipp Werte vom letzten Mal, die niemand gesehen hat (jetzt nur anlegen und zeigen); die Folgenprüfung nannte „keine weiteren Kopien“, es gibt sechs (oben, eine davon in `plates.js` mit umgestellt); Budget im Changelog und hier; zwei Kommentare. Bewusst offen: Ein vor dem Löschen gestartetes Laden des Katalogs kann die Marke im Cache noch einmal überschreiben (heilt beim nächsten Laden).
+
+**Budget:** „Skripte gesamt“ 870 → 880 kB, gemessen 869,8. Die Summe zählt alle nachgeladenen Seiten; Erstaufruf (420,6 von 425) und größte Datei (79,5 von 80) bleiben im Budget.
+
+iOS: gleicher Build, nichts zu übertragen.
+

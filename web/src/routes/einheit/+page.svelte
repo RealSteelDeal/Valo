@@ -1532,6 +1532,9 @@
 			return;
 		} else {
 			if (it.tracking === 'time' && s.inputs[it.key]?.watch) toggleWatch(it);
+			// laufende Einheit eines älteren Stands ohne Eintrag für diese Übung (EINHEIT-13): erst die Vorgabe anlegen und
+			// zeigen; erfasst wird mit dem nächsten Tipp, nie mit Werten, die noch niemand gesehen hat
+			if (!s.inputs[it.key]) { ensureInput(it.key, it.reps, it.tracking); persist(); return; }
 			const rec = setFrom(it, input(it));
 			if (!rec) return showToast(implausible(it), null);
 			if (i > list.length && !sure) {

@@ -2,8 +2,9 @@
 // (GearSheet) und das Akkordeon „Scheiben und Gewichte“ der Einstellungen. Daten bleiben, wo sie waren:
 // users.plates (Scheiben, Leergewicht, Seiten) und users.load_steps (fester Schritt), kein neuer tl-Schlüssel.
 import { DEFAULT_STEP } from './loadsteps.js';
+import { numDe } from './num.js';
 
-const fmtKg = (v) => String(Math.round(Number(v) * 100) / 100).replace('.', ',');
+const fmtKg = numDe;
 const NB = ' ';
 
 /**

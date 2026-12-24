@@ -12,7 +12,8 @@ const KEY = 'tl-outbox';
 const listeners = new Set();
 
 export const readOutbox = () => {
-	try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+	// nur eine Liste gilt (SYNC-13): Ein Objekt oder Text an der Stelle ließe jeden Aufrufer mit `.filter` scheitern
+	try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch { return []; }
 };
 /** Text, wenn der Speicher des Geräts voll ist (Fehler mit `code: 'full'`, Korrektur A5). */
 export const FULL_TEXT = 'Speicher auf dem Gerät voll – nicht gespeichert. Bitte mit Netz noch einmal versuchen, dann lädt die App Wartendes hoch und macht Platz.';

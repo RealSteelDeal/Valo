@@ -76,3 +76,15 @@ test('mergeKeys: leer und fehlend sind gleich; mergeCoach nimmt den Grabstein we
 	assert.equal(mergeCoach({ v: 1, minutes: 45 }, { v: 1, cleared: true }, { v: 1, minutes: 45 }).cleared, true);
 	assert.deepEqual(mergeCoach({ v: 1 }, { v: 1, prefs: { supersets: false } }, { v: 1, prefs: { floor: true } }).prefs, { supersets: false, floor: true });
 });
+
+test('cacheExerciseArchived zieht die Archiv-Marke im Cache nach, ohne Cache oder ohne die Übung nichts (SEITEN-17)', async () => {
+	const { cacheExerciseArchived, cachedCatalog } = await import('../../src/lib/data.js');
+	localStorage.removeItem('tl-catalog');
+	assert.equal(cacheExerciseArchived('e1', true), false);
+	localStorage.setItem('tl-catalog', JSON.stringify({ exercises: [{ id: 'e1', key: 'a', archived: false }, { id: 'e2', key: 'b', archived: false }], templates: [] }));
+	assert.equal(cacheExerciseArchived('x', true), false);
+	assert.equal(cacheExerciseArchived('e1', true), true);
+	assert.deepEqual(cachedCatalog().exercises.map((e) => e.archived), [true, false]);
+	cacheExerciseArchived('e1', false);
+	assert.deepEqual(cachedCatalog().exercises.map((e) => e.archived), [false, false]);
+});

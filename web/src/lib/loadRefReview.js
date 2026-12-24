@@ -8,6 +8,7 @@ import { trackingOf } from './exercises.js';
 import { isWork } from './sets.js';
 import { num, numIn } from './edit.js';
 import { plateDefault } from './plates.js';
+import { numDe } from './num.js';
 
 /** Einträge vor diesem Zeitpunkt (17. 12. 2026, 0 Uhr Ortszeit), also bis einschließlich 16. 12. (Tag des Ausrollens), gelten als „alt“. */
 export const REVIEW_BEFORE = new Date(2026, 11, 17).getTime();
@@ -18,7 +19,7 @@ const day = (iso, now) => {
 	const d = new Date(String(iso).replace(' ', 'T'));
 	return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear() === now.getFullYear() ? '' : d.getFullYear()}`;
 };
-const kgText = (kg) => `${String(Math.round(kg * 100) / 100).replace('.', ',')} kg`;
+const kgText = (kg) => `${numDe(kg)} kg`;
 
 /**
  * Einträge einer Übung vor `before`, neueste zuerst: [{ id, pending, started, day, text, kgs }]. `text` fasst die Gewichte
