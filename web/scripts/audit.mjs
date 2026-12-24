@@ -1,5 +1,6 @@
 // npm audit mit Ausnahmeliste (CI): bricht bei Lücken ab „high“ ab, außer sie stehen begründet und befristet in
-// audit-allow.json. Abgelaufene oder nicht mehr gebrauchte Einträge brechen ebenfalls ab, damit die Liste nicht veraltet.
+// audit-allow.json. Abgelaufene Einträge brechen ebenfalls ab; nicht mehr gebrauchte melden nur eine Warnung im Lauf (ein Abbruch
+// träfe sonst jeden PR, sobald eine Lücke anderswo behoben ist).
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 

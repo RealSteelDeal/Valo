@@ -507,3 +507,11 @@ test('fmtDate zeigt Tag und Monat ohne führende Null (das CSV prüft der Test o
 	assert.equal(fmtDate(new Date(2026, 11, 1)), '1.12.2026');
 	assert.equal(fmtDate(new Date(2026, 2, 7)), '7.3.2026');
 });
+
+test('enduranceMet: gerundet wie die Anzeige, eine Regel für Woche und Monatsaufgabe (LOG2-05)', async () => {
+	const { enduranceMet } = await import('../../src/lib/stats.js');
+	assert.equal(enduranceMet({ zone2: 59.6, soll: 60 }), true);
+	assert.equal(enduranceMet({ zone2: 59.4, soll: 60 }), false);
+	assert.equal(enduranceMet({ zone2: 60, soll: 60.4 }), true);
+	assert.equal(enduranceMet(null), true, 'ohne Soll nichts zu erreichen; weekMet prüft das Soll selbst');
+});

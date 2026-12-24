@@ -9,7 +9,7 @@
 	import { page } from '$app/state';
 	import { pb } from '$lib/pb';
 	import { failedText } from '$lib/safeSend';
-	import { cachedCatalog, loadCatalog, routines, fromLegacy } from '$lib/data';
+	import { cachedCatalog, loadCatalog, routines, fromLegacy, cacheExerciseArchived } from '$lib/data';
 	import { searchExercises, isOwn, KIND_FILTERS, archiveExercise, noMatchText } from '$lib/exercises';
 	import { coach, exerciseFlag } from '$lib/coach';
 	import { MUSCLE_GROUPS } from '$lib/muscles';
@@ -117,21 +117,28 @@
 		editing = null;
 		await reload();
 	}
+	const removing = new Set(); // Doppeltipp: ein zweites Löschen derselben Übung wartet nicht auf das erste, es entfällt
 	async function remove(ex) {
 		if (!navigator.onLine) return toast.show('Löschen geht nur mit Netz.');
+		if (removing.has(ex.id)) return;
+		removing.add(ex.id);
 		try {
 			await archiveExercise(ex, true);
 			ex.archived = true;
+			cacheExerciseArchived(ex.id, true);
 			toast.show(`${ex.name} gelöscht`, async () => {
 				try {
 					await archiveExercise(ex, false);
 					ex.archived = false;
+					cacheExerciseArchived(ex.id, false);
 				} catch (e) {
 					toast.show(failedText('nicht wiederhergestellt', e));
 				}
 			});
 		} catch (e) {
 			toast.show(failedText('nicht gelöscht', e));
+		} finally {
+			removing.delete(ex.id);
 		}
 	}
 	function setView(v) {

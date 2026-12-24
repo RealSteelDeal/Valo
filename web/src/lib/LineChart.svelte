@@ -160,7 +160,7 @@
 		{#if active != null}
 			<line class="cross" x1={x(points[active])} x2={x(points[active])} y1={P.t} y2={H - P.b} />
 		{/if}
-		{#each markLines.list as mk (mk.value)}
+		{#each markLines.list as mk, i (`${i}:${mk.value}`)}
 			<line class="mark" class:reached={mk.reached} x1={P.l} x2={w - P.r} y1={mk.y} y2={mk.y} />
 		{/each}
 		{#if showGoal}
@@ -176,7 +176,7 @@
 			{@const last = trendPath ? trend[trend.length - 1] : points[points.length - 1]}
 			<text class="end" x={Math.min(x(last), w - P.r)} y={y(last.value) - 12} text-anchor="end">{unitText(last.value)}</text>
 		{/if}
-		{#each markLines.list as mk (mk.value)}
+		{#each markLines.list as mk, i (`${i}:${mk.value}`)}
 			{#if mk.text}<text class="marktx" x={P.l + 4} y={mk.ty}>{mk.label}</text>{/if}
 		{/each}
 		{#if showGoal}

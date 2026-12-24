@@ -5,13 +5,14 @@
 // Nichts wird gespeichert oder gesendet; das Bild verlässt das Gerät nur über das System-Teilen der Person.
 
 import { dayKey } from './phase.js';
+import { numDe } from './num.js';
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
 const NB = ' ';
 const WEEKDAYS = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
 
-const num = (v) => String(Math.round(Number(v) * 100) / 100).replace('.', ',');
+const num = numDe;
 const kgText = (v) => `${num(v)}${NB}kg`;
 
 /** „Fr., 4.12.2026“ (Ortszeit, ohne Uhrzeit, G). */

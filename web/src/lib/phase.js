@@ -1,5 +1,6 @@
 import { pb } from './pb.js';
 import { weekStart } from './stats.js';
+import { dayKey } from './dates.js';
 
 // Trainingsphasen (users.phase_log) gibt es nur noch als Rückfall: Das Wochen-Soll steht in
 // users.goal_log (goal.js), Routinen haben feste Werte. Gelesen wird das Log für Konten ohne
@@ -10,8 +11,7 @@ import { weekStart } from './stats.js';
 const KEY = 'tl-phase-log';
 export const DEFAULT_PHASE = 'a';
 
-const pad = (n) => String(n).padStart(2, '0');
-export const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export { dayKey };
 export const validPhaseLog = (log) => (Array.isArray(log) ? log.filter((e) => e && typeof e.phase === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.from)) : []);
 const sorted = (log) => [...log].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
 

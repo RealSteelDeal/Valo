@@ -3,6 +3,7 @@ import { trackingOf } from './exercises.js';
 import { validGear } from './gear.js';
 import { isWork, isWarmup, normalizeSet } from './sets.js';
 import { readOutbox, readUploaded } from './outbox.js';
+import { round2, gridNext } from './num.js';
 
 const CAT_KEY = 'tl-catalog';
 const LAST_KEY = 'tl-last';
@@ -41,6 +42,18 @@ export async function fetchCatalog() {
 	};
 	write(CAT_KEY, cat);
 	return cat;
+}
+
+/**
+ * Archiv-Marke einer Übung im Cache nachziehen (SEITEN-17): Ohne das zeigte die nächste Seite ohne Netz die gelöschte
+ * Übung wieder. Ohne Cache oder ohne die Übung geschieht nichts.
+ */
+export function cacheExerciseArchived(id, archived) {
+	const cat = read(CAT_KEY, null);
+	if (!cat || !Array.isArray(cat.exercises) || !cat.exercises.some((x) => x.id === id)) return false;
+	cat.exercises = cat.exercises.map((x) => (x.id === id ? { ...x, archived } : x));
+	write(CAT_KEY, cat);
+	return true;
 }
 
 /**
@@ -227,9 +240,8 @@ export const PROGRESSION_STEP_SECONDS = 5;
 const LOAD_MIN = 1.02; // ACSM 2009: +2–10 % Last
 const LOAD_MAX = 1.1;
 
-const round2 = (v) => Math.round(v * 100) / 100;
 /** Raster from + k × step (k ≥ 1), Ergebnis ≥ min. */
-const gridNext = (step) => (from, min) => round2(from + Math.max(1, Math.ceil((min - from) / step - 1e-9)) * step);
+const gridBy = (step) => (from, min) => gridNext(from, min, step);
 
 /**
  * Steigerungsvorschlag (nur Arbeitssätze, nichts automatisch).
@@ -270,7 +282,7 @@ export function progressionHint(lastSets, reps, { step = DEFAULT_LOAD_STEP, assi
 		return { from, kg, pct: null, big: false, reps: bottom, top, threshold, assisted: true };
 	}
 	const from = Math.max(...kgs);
-	const kg = (next || gridNext(step))(from, from * LOAD_MIN);
+	const kg = (next || gridBy(step))(from, from * LOAD_MIN);
 	if (!(kg > from)) return null;
 	const pct = Math.round((kg / from - 1) * 100);
 	if (kg <= from * LOAD_MAX + 1e-9) return { from, kg, pct, big: false, reps: bottom, top, threshold, assisted: false };
@@ -299,7 +311,7 @@ export function regressionHint(sessions, reps, { tracking = '', step = REGRESSIO
 	if (!recent.flat().every((x) => Number(x.kg) > 0)) return null;
 	const kgs = recent[0].map((x) => Number(x.kg));
 	const from = assisted ? Math.min(...kgs) : Math.max(...kgs);
-	const kg = Math.round((from + (assisted ? step : -step)) * 100) / 100;
+	const kg = round2(from + (assisted ? step : -step));
 	if (kg <= 0) return null;
 	return { type: 'down', from, kg, reps: bottom, bottom, assisted };
 }
@@ -335,7 +347,7 @@ export function warmupSets(workKg, snap = null) {
 	const out = [];
 	for (const [pct, reps] of plan) {
 		const raw = work * pct;
-		const kg = Math.round((snap ? snap(raw) : Math.max(2.5, roundTo(raw, 2.5))) * 100) / 100;
+		const kg = round2(snap ? snap(raw) : Math.max(2.5, roundTo(raw, 2.5)));
 		if (kg >= work || out.some((x) => x.kg === kg)) continue;
 		out.push({ kg, reps });
 	}

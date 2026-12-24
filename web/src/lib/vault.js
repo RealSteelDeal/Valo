@@ -2,8 +2,8 @@
 // Abschnitt 5 und 12): Schlüssel erzeugen, ableiten, einpacken, entpacken, Felder mit AAD ver- und entschlüsseln,
 // Wiederherstellungscode (Crockford-Base32), Stärke der Passphrase, Ablage des Schlüssels am Gerät.
 // Nur WebCrypto (`crypto.subtle`), keine Abhängigkeit und keine Importe: Der Unit-Test (Node) und die Browser-Prüfung
-// (`tests/e2e/vault-crypto.spec.js`, Chromium) laden genau diese Datei. Aufrufer: `vaultKey.js` und `userField` (F-E3);
-// die Oberfläche (F-E4) folgt. Gerätetest F-E0 entfällt vorerst (Web zuerst): In der Web-App läuft WebCrypto im sicheren
+// (`tests/e2e/vault-crypto.spec.js`, Chromium) laden genau diese Datei. Aufrufer: `vaultKey.js` und `userField` (F-E3),
+// die Oberfläche über `vaultSetup.js` (F-E4, gebaut). Gerätetest F-E0 entfällt vorerst (Web zuerst): In der Web-App läuft WebCrypto im sicheren
 // Kontext; ob `crypto.subtle` in der iPhone-App (WKWebView unter `capacitor://localhost`) vorhanden ist, ist unbelegt
 // und wird in der iOS-Phase geprüft – bis dahin meldet `available()` dort ehrlich, was die Seite sieht.
 //

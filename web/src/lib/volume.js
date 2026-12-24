@@ -7,6 +7,7 @@ import { fromLegacy } from './data.js';
 import { routineFor, isOptional } from './schedule.js';
 import { weekStart } from './stats.js';
 import { patternOf } from './exercises.js';
+import { dayKey } from './dates.js';
 
 export const PRIMARY_WEIGHT = 1; // (G)
 export const SECONDARY_WEIGHT = 0.5; // [10], Zuordnung der Muskeln (G)
@@ -182,8 +183,7 @@ export function planVolume(plan, list, exercises, { phaseKey, includeBonus = fal
 	return { ...weekFrom([...byDay.values()], byKey), days };
 }
 
-const pad = (n) => String(n).padStart(2, '0');
-const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dateKey = dayKey;
 
 /** Ist aus Einheiten (buildEntries) im Zeitraum [from, to): nur Arbeitssätze, gleiche Form wie planVolume (days = Tage mit Einheit). */
 export function entriesVolume(entries, exercises, { from, to }) {

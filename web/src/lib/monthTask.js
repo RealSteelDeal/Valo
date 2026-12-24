@@ -4,7 +4,7 @@
 // Fortschritt wird aus den Einheiten gerechnet. Nicht geschafft endet sie still (kein „verfehlt“, keine Fehlerfarbe);
 // geschafft wird sie einmal in der Zusammenfassung gefeiert wie ein Meilenstein. Nie in Mitteilungen, CSV, Health, Push.
 
-import { weekSummary, weekStart, countsFor } from './stats.js';
+import { weekSummary, weekStart, countsFor, enduranceMet } from './stats.js';
 import { isWork } from './sets.js';
 import { dayKey } from './phase.js';
 import { validMonth } from './progressField.js';
@@ -120,7 +120,7 @@ export function taskProgress(task, m, ctx, now = new Date()) {
 	const thisWeek = weekStart(now).getTime();
 	if (task === 'kraft' || task === 'ausdauer') {
 		const rows = monthWeekRows(m, ctx).filter((w) => (task === 'kraft' ? w.kraftSoll > 0 : w.soll > 0));
-		const met = rows.filter((w) => (task === 'kraft' ? w.kraft >= w.kraftSoll : w.zone2 >= w.soll));
+		const met = rows.filter((w) => (task === 'kraft' ? w.kraft >= w.kraftSoll : enduranceMet(w)));
 		const over = rows.some((w) => w.start.getTime() < thisWeek && !met.includes(w));
 		const target = rows.length;
 		return { value: met.length, target, done: target > 0 && met.length === target, over, text: `${met.length} von ${target} ${target === 1 ? 'Woche' : 'Wochen'}` };

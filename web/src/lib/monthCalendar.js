@@ -1,4 +1,5 @@
 import { countsForWho } from './activity.js';
+import { dayKey } from './dates.js';
 
 /** Wahl „Liste | Kalender“ im Segment Einheiten (L-W01), je Gerät. */
 export const CAL_KEY = 'tl-list-view';
@@ -47,8 +48,7 @@ export function lastLine(d) {
 	return `Zuletzt: ${d.toLocaleDateString('de-AT', { weekday: 'short' }).replace(/\.?$/, '.')}, ${d.getDate()}.${d.getMonth() + 1}.`;
 }
 
-const pad = (n) => String(n).padStart(2, '0');
-export const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export { dayKey };
 export const monthName = (y, m) => new Date(y, m, 1).toLocaleDateString('de-AT', { month: 'long' });
 export const monthTitle = (y, m) => `${monthName(y, m)} ${y}`;
 

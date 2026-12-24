@@ -1,5 +1,6 @@
 import { userField, mergeKeys } from './userField.js';
 import { plates as platesField, plateSetup, loadFor } from './plates.js';
+import { round2, gridNext } from './num.js';
 
 // Kleinster Gewichtsschritt je Übung (users.load_steps, am Konto, offline nachgereicht) für Geräte ohne
 // Scheiben: Steckgewicht der Maschine, Hantelsprung. Danach richten sich Steigerung, Rückstufung,
@@ -21,8 +22,6 @@ export function validSteps(v) {
 }
 
 export const loadSteps = userField('load_steps', {}, validSteps, { merge: mergeKeys });
-
-const round2 = (v) => Math.round(v * 100) / 100;
 
 /**
  * Kleinster Schritt: Scheiben-Übung → Seiten × kleinste verfügbare Scheibe; sonst Eintrag der Übung; sonst `def`, der
@@ -61,8 +60,4 @@ export function nextLoad(from, min, { key, plates = platesField.get(), steps = l
 	return gridNext(f, target, loadStep(key, { plates, steps, def }));
 }
 
-/** Raster from + k × step (k ≥ 1) mit Ergebnis ≥ min. */
-export function gridNext(from, min, step) {
-	const k = Math.max(1, Math.ceil((min - from) / step - 1e-9));
-	return round2(from + k * step);
-}
+export { gridNext };

@@ -1,5 +1,6 @@
 import { userField, mergeKeys } from './userField.js';
 import { gearKeys } from './gear.js';
+import { round2, numDe } from './num.js';
 
 // Scheibenrechner (users.plates, am Konto, offline nachgereicht): verfügbare Scheiben und je Übung
 // Leergewicht (Stange/Schlitten) und ob beidseitig beladen wird. Nur für Gewicht × Wdh.
@@ -29,7 +30,6 @@ const MAX_SIDE_UNITS = 300 * 4; // höchstens 300 kg je Seite
 
 const units = (kg) => Math.round(Number(kg) * 4);
 const kgOf = (u) => u / 4;
-const round2 = (v) => Math.round(v * 100) / 100;
 
 /** Normalisiert users.plates: unbekannte Scheiben weg, absteigend, mindestens eine; ≤ 200 Übungen, base 0–300, sides 1|2. */
 export function validPlates(v) {
@@ -116,6 +116,6 @@ export function snapDown(kg, setup, avail = DEFAULT_AVAIL) {
 	return r.exact ? r.kg : r.below?.kg ?? base;
 }
 
-const fmtKg = (v) => String(round2(v)).replace('.', ',');
+const fmtKg = numDe;
 /** „20 + 1,25“ */
 export const perSideText = (perSide) => perSide.map(fmtKg).join(' + ');
