@@ -108,6 +108,12 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `web/tests/helpers/env.js`: Browser-Umgebung für Node-Tests, `localStorage` im Speicher
 - `web/tests/helpers/settings.js`: Helfer für die Einstellungen als eine Seite mit Akkordeons (ein Anker öffnet sein Akkordeon)
 
+**Nachtrag 24. 12. 2026 (Tests aus dem Code-Review Frontend und der Prüfung der Oberfläche):**
+
+- `web/tests/unit/statsFresh.test.js` (8 Tests): Start, Verlauf und Pausen-Sheet nehmen den zuletzt geladenen Stand, solange er frisch ist und nichts geschrieben wurde (`loadStatsData`, `cachedStatsData`, `STATS_FRESH_MS`); zwei Aufrufer zugleich teilen sich einen Abruf (EINHEIT-06, SEITEN-01, SEITEN-02)
+- `web/tests/unit/pbFilter.test.js` (3 Tests): der Nachbau der PocketBase-Filter und der Sortierung im Mock (`compileFilter`, `sortRows`, `FilterError` aus `web/tests/helpers/pbFilter.js`)
+- `web/tests/e2e/pruefung-p1.spec.js` (4 Tests): die schweren Funde der Einheit aus der Prüfung der Oberfläche vom 23. 12. 2026 (E-001 bis E-003, E-008); die übrigen stehen bei ihrem Thema
+
 **Werkzeuge außerhalb von `test:e2e`:**
 
 - `web/playwright.inventar.config.js` mit `web/tests/inventar/`: Inventar-Bilder und Nutzerwege für Prüfdurchgänge nach `docs/pruefkatalog.md` (iPhone 12 als installierte Web-App und 360 px).

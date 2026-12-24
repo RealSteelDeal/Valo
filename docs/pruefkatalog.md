@@ -146,6 +146,19 @@ Aus dem Code-Review des Frontends (Projektdateien `code-review-2026-12-23/fronte
 - **K9 Tests:** kein Test ohne Assertion; der Mock bildet Regeln, eindeutige Indizes und Hooks des Servers nach oder ein Test läuft gegen den echten Server; Testdaten folgen den Migrationen; Datenschutzregeln werden am Ergebnis geprüft, nicht an einer festen Dateiliste.
 - **K10 Kein toter Code:** Ein Export ohne Aufrufer außerhalb der Tests, eine Komponente ohne Importeur und ein Kommentar, der ein Verhalten nennt, das es nicht gibt, sind Funde.
 
+### S Server und Betrieb (seit 24. 12. 2026)
+
+Aus der Prüfung Server und Sicherheit (`docs/protokoll/2026-12-23-pruefung-server.md`). Für Prüfungen von `backend/`, CI und Ausrollen.
+
+- **S1 Zugriff:** Jede Route und jede Collection gegen „anonym“, „fremdes Konto“, „eigenes Konto“, geprüft an einer frischen Datenbank mit allen Migrationen.
+- **S2 Fremde Adressen:** Jede Adresse, die der Server selbst aufruft (Push, S3), kommt aus einer festen Liste oder vom Betreiber.
+- **S3 Grenzen:** Jede Route hat Größen-, Mengen- und Ratenlimit; jede Collection, die wächst, hat ein Aufräumen.
+- **S4 Fehlerpfade:** Kein `_ =` bei Speichern in Schleifen und Workern; ein Fehler lässt einen Job nie offen. Kein roher Fehlertext an den Client oder in exportierte Felder.
+- **S5 Global Eindeutiges:** Felder mit eindeutigem Index, die ein Konto frei setzt, tragen die Konto-ID.
+- **S6 Zusagen:** Jede Zusage in Datenschutztext, Export-Beschreibung und `struktur-backend.md` hat einen Test (siehe auch J4, H6).
+- **S7 Ausrollen:** Veröffentlicht wird nur von `main` und nur das getestete Image; es gibt einen dokumentierten Rückweg.
+- **S8 Anmeldung:** Jeder Weg, das Passwort zu ändern, entwertet alle Zugänge (Tokens, Passkeys, Import-Schlüssel) oder nennt, was bleibt.
+
 ### Vorschläge, noch nicht übernommen
 
 Die Prüfung „Oberfläche und Texte“ vom 23. 12. 2026 hat 86 Kriterien vorgeschlagen (Projektdateien `pruefung-2026-12-23/bericht/daten.json`, Schlüssel `kriterien`). Übernommen sind oben die nummerierten (A10, B13, C7, D8, G7–G11, H6, H7, I17). Die übrigen, vor allem zu Umbruch bei 360 px, Breite ab Tablet, Rückfragen-Schema, Diagrammen und Mails, sind Verfeinerungen bestehender Kriterien und kommen dazu, wenn Lukas sie als verbindlich will.

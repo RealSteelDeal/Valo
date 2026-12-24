@@ -1,4 +1,4 @@
-# Konzepte (Stand 23. 12. 2026)
+# Konzepte (Stand 24. 12. 2026)
 
 > Die meisten Konzepte sind Planungsstand vor der Umsetzung und bleiben unverändert (der Code zitiert ihre Nummern). **Laufend gepflegt** werden nur die Regelwerke `design.md`, `animationen.md` (Abschnitte „Auf einen Blick“, 14, 16–18), `wording.md`, `benachrichtigungen.md`, `fotos.md` und `medien.md`; sie stehen in der Spalte „Stand“ als „gilt laufend“. Maßgeblich sind Code und `CLAUDE.md`; Entscheidungen nach Empfehlung, vom Nutzer pauschal freigegeben (4. 12. 2026), spätere Entscheidungen im jeweiligen Konzept bzw. Protokoll. Was davon gebaut ist und was offen bleibt: Spalte „Stand“ und [`BACKLOG.md`](../../BACKLOG.md).
 
