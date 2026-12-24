@@ -63,7 +63,7 @@ test('Zeit-Übung: Sekunden erfassen, Stoppuhr übernimmt die gehaltene Zeit, ge
 	await expect.poll(() => db.set_logs.length).toBe(2);
 	expect(db.set_logs[0]).toMatchObject({ exercise: 'own_plank2', set_no: 1, seconds: 40, reps: 0, kg: 0 });
 	expect(db.set_logs[1]).toMatchObject({ exercise: 'own_plank2', set_no: 2, seconds: held, reps: 0, kg: 5 });
-	expect(db.sessions[0]).toMatchObject({ title: 'Ganzkörper · Krafttag', template: 'own_gk', phase: '' });
+	expect(db.sessions[0]).toMatchObject({ title: 'Ganzkörper · Kraft', template: 'own_gk', phase: '' });
 });
 
 test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung markiert', async ({ page }) => {

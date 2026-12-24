@@ -122,7 +122,7 @@ test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async 
 		expect.objectContaining({ phase: 'ausdauer', device: 'laufband_gehen', minutes: 30, speed_kmh: 5.5, incline_pct: 8, avg_hr: 125 })
 	]);
 
-	await startRoutine(page, 'Mittwoch · Ausdauer');
+	await startRoutine(page, 'Ausdauer');
 	await endTraining(page);
 	// vorbelegte Teile sind zugeklappt und zeigen die Wahl in der Kurzzeile
 	await expect(page.locator('details.part').nth(0)).toContainText('Aufwärmen');

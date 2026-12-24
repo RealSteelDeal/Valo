@@ -36,7 +36,7 @@ test('Katalog: jede Übung hat Muskelgruppen, Erfassungsart passend zur Übung',
 	assert.equal(by.db.tracking, 'bodyweight');
 });
 
-for (const [phase, sets, cardioSec] of [['a', 2, 1680], ['b', 3, 1200]]) {
+for (const [phase, sets, cardioSec] of [['a', 2, 1800], ['b', 3, 1200]]) {
 	test(`Krafttag Phase ${phase}: 64 min, ${sets} Sätze, Ausdauer ${cardioSec / 60} min`, () => {
 		const r = resolveTemplate(gk, phase, exercises);
 		assert.equal(r.totalMin, 64);
@@ -200,7 +200,7 @@ test('Steigerung je Erfassungsart: Eigengewicht mehr Wdh, Zeit länger halten, G
 test('Plan-Kopie der Einheit: aus der Routine bzw. aus Vorlage und Phase eines älteren App-Stands', async () => {
 	const { sessionPlan, legacySessionPlan } = await import('../../src/lib/data.js');
 	const p = sessionPlan(gk, exercises, 'b');
-	assert.deepEqual([p.tplId, p.tplKey, p.name, p.kind], [gk.id, 'gk', 'Ganzkörper · Krafttag', 'kraft']);
+	assert.deepEqual([p.tplId, p.tplKey, p.name, p.kind], [gk.id, 'gk', 'Ganzkörper · Kraft', 'kraft']);
 	assert.deepEqual(p.blocks.map((b) => b.id), ['warm', 'prep', 'kraft', 'cardio']);
 	assert.equal(p.blocks.find((b) => b.id === 'kraft').items[0].sets, 3);
 	assert.equal(sessionPlan(mi, exercises).kind, 'ausdauer');

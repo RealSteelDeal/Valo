@@ -141,7 +141,7 @@ test('Budget ≥ Plan: keine Änderungen, passt; gleiches Ergebnis bei gleichem 
 });
 
 test('estimateMinutes der Standardvorlagen: Cardio = Dauer, sonst Schätzung inkl. Wechsel', () => {
-	assert.deepEqual(plan('gk', 'a').map((b) => estimateMinutes(b)), [10, 5, 26, 28]);
+	assert.deepEqual(plan('gk', 'a').map((b) => estimateMinutes(b)), [10, 5, 26, 30]);
 	assert.deepEqual(kraft().map((b) => estimateMinutes(b)), [10, 5, 38, 20]);
 	assert.deepEqual(ausdauer().map((b) => estimateMinutes(b)), [10, 5, 45]);
 	assert.equal(estimateMinutes({ type: 'check', items: [] }), 2);

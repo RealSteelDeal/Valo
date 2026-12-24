@@ -5,7 +5,7 @@ import { mondayIn, weekdayIn } from '../helpers/clock.js';
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
-/** Konto mit Routinen wie nach der Migration plus „Kraft B“ (Zone 2 40 min statt 28). */
+/** Konto mit Routinen wie nach der Migration plus „Kraft B“ (Zone 2 40 min statt 30). */
 function preset(plan) {
 	const p = presetRoutines({ notify: { plan } });
 	const b = structuredClone(p.templates.find((t) => t.id === 'own_gk'));
@@ -57,7 +57,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 
 	await openDay(page, 'Mittwoch');
 	const mi = sheet(page, 'Jeden Mittwoch');
-	await mi.getByRole('radio', { name: 'Mittwoch · Ausdauer' }).click();
+	await mi.getByRole('radio', { name: 'Ausdauer' }).click();
 	await expect(mi.getByRole('switch', { name: /Zählt zum Soll/ })).not.toBeChecked();
 	await expect(mi.getByText('Bonus – zählt nicht zum Soll')).toBeVisible();
 	await expect(mi.getByLabel('Uhrzeit')).toHaveValue('17:30'); // zuletzt benutzte Uhrzeit
@@ -78,10 +78,10 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 		{ day: 3, time: '16:00', kind: 'ausdauer', routine: 'own_mi', optional: true },
 		{ day: 5, time: '16:00', kind: 'kraft', routine: 'own_b', optional: false }
 	]);
-	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: mondayIn(), kraft: 2, zone2: 88 }]); // Ausdauer = alle Cardio-Blöcke (Aufwärmen 2 × 10 min dazu)
+	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 60 }, { from: mondayIn(), kraft: 2, zone2: 90 }]); // Ausdauer = alle Cardio-Blöcke (Aufwärmen 2 × 10 min dazu)
 	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Kraft 17:30 – Montag: Kraft, zählt zum Soll$/);
-	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName(/^Mi \d+, Mittwoch · Ausdauer 16:00 – Mittwoch: Ausdauer, Bonus$/);
-	await expect(page.locator('.goalnote')).toContainText('Soll: 2× Kraft · Ausdauer 88 min. Gilt ab Mo');
+	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName(/^Mi \d+, Ausdauer 16:00 – Mittwoch: Ausdauer, Bonus$/);
+	await expect(page.locator('.goalnote')).toContainText('Soll: 2× Kraft · Ausdauer 90 min. Gilt ab Mo');
 	await expect(page.locator('.dayrow')).toHaveCount(3);
 	for (const row of await page.locator('.dbtn').all()) { const b = await row.boundingBox(); expect(b.height).toBeGreaterThanOrEqual(56); expect(b.width).toBeGreaterThanOrEqual(44); }
 	await expect(page.locator('.dbtn .dt')).toHaveText([/^17:30 · ca\. \d+\u00a0min$/, /^16:00 · ca\. \d+\u00a0min · Bonus$/, /^16:00 · ca\. \d+\u00a0min$/]); // Tagesliste (K3): Uhrzeit · Dauer
@@ -99,17 +99,17 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await expectRest(page, 'Samstag');
 
 	await page.goto('/verlauf');
-	await expect(page.locator('.now')).toContainText('von 88 min');
+	await expect(page.locator('.now')).toContainText('von 90 min');
 	await page.locator('#wochen > summary').click(); // Wochen im Detail als Akkordeon (V17 b)
 	const soll = await page.locator('tbody tr td:nth-child(3)').allTextContents();
-	expect(soll[0]).toMatch(/\/88$/);
+	expect(soll[0]).toMatch(/\/90$/);
 	expect(soll.length).toBeGreaterThanOrEqual(3);
-	expect(soll.slice(1).every((t) => t.endsWith('/56'))).toBe(true);
+	expect(soll.slice(1).every((t) => t.endsWith('/60'))).toBe(true);
 
 	// Seit V20 b steht der Wochenplan nur noch im Tab „Plan“ (keine Kurzfassung mehr in den Einstellungen)
 	await page.goto('/plan');
 	// Feiertage der laufenden Woche (z. B. „Christtag“) hängt die Zeile hinten an; der Test läuft in jeder Woche
-	await expect.poll(() => page.locator('.dayrow').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').replace(/ \d+,/, ',').replace(/, (Neujahr|Heilige Drei Könige|Staatsfeiertag|Mariä Himmelfahrt|Nationalfeiertag|Allerheiligen|Mariä Empfängnis|Christtag|Stefanitag|Ostermontag|Christi Himmelfahrt|Pfingstmontag|Fronleichnam)$/, '')))).toEqual(['Mo, Ganzkörper · Kraft 17:30 – Montag: Kraft, zählt zum Soll', 'Mi, Mittwoch · Ausdauer 16:00 – Mittwoch: Ausdauer, Bonus', 'Fr, Kraft B 16:00 – Freitag: Kraft, zählt zum Soll']);
+	await expect.poll(() => page.locator('.dayrow').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').replace(/ \d+,/, ',').replace(/, (Neujahr|Heilige Drei Könige|Staatsfeiertag|Mariä Himmelfahrt|Nationalfeiertag|Allerheiligen|Mariä Empfängnis|Christtag|Stefanitag|Ostermontag|Christi Himmelfahrt|Pfingstmontag|Fronleichnam)$/, '')))).toEqual(['Mo, Ganzkörper · Kraft 17:30 – Montag: Kraft, zählt zum Soll', 'Mi, Ausdauer 16:00 – Mittwoch: Ausdauer, Bonus', 'Fr, Kraft B 16:00 – Freitag: Kraft, zählt zum Soll']);
 });
 
 test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen über den Tab „Plan“', async ({ page }) => {
@@ -164,7 +164,7 @@ test('Neues Konto: Standardplan wird übernommen und verknüpft', async ({ page 
 		[3, db.templates[1].id, true],
 		[5, db.templates[0].id, false]
 	]);
-	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 76 }]); // 2 × (28 min + 10 min Aufwärmen)
+	await expect.poll(() => db.user.goal_log).toEqual([{ from: '2000-01-03', kraft: 2, zone2: 80 }]); // 2 × (30 min + 10 min Aufwärmen)
 });
 
 test('Wochenplan: „Rückgängig“ im Hinweis nimmt die ganze Änderung zurück', async ({ page }) => {

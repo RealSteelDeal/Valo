@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 24. 12. 2026
 
+- **Tests wie am Server (Code-Review Frontend, Paket G):** Die Testdaten enthalten jetzt alle Migrationen (Routinen heißen wie live „Ganzkörper · Kraft“ und „Ausdauer“, 30 statt 28 min), ein Test hält das fest. Der Server-Nachbau der Tests beachtet bei Einheiten, Sätzen und Ausdauer-Teilen Filter, Sortierung und Seiten, weist unbekannte Felder und Schreiben ohne Anmeldung ab und behandelt einen Batch als Transaktion. Neu: Tests für die laufende Einheit auf zwei Geräten (`liveSync`, `live`), ein Abgleich Client gegen Schema und die Regel „keine Gesundheitsdaten in Mitteilungen“ am Import-Graphen. Kein App-Code geändert. [Protokoll](docs/protokoll/2026-12-23-code-review-frontend.md)
 - **Verschlüsselung und Fotos (Code-Review Frontend, Paket F):** Die Anfragen für Stockfotos verraten das Geschlecht aus dem Körperprofil auch über ihre Reihenfolge nicht mehr. Fortschrittsfotos heißen erst „nicht mehr lesbar“, wenn der Stand der Verschlüsselung frisch vom Server kommt. Nach „Schlüssel neu erzeugen“ bleibt der alte Schlüssel, bis alle Fotos umgepackt sind. „Passphrase ändern“ und „Neuen Code erzeugen“ sagen, dass sie bei einer bekannt gewordenen Passphrase nicht reichen. Abmelden fragt auch, wenn sich wartende Fotos nicht zählen lassen; „Zurücksetzen“ sagt, was schon gelöscht ist; Teilen gibt nie das alte Bild hinaus; `safeSvg` strenger. Protokoll [`2026-12-23-code-review-frontend.md`](docs/protokoll/2026-12-23-code-review-frontend.md).
 
 ## 23. 12. 2026

@@ -16,7 +16,7 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400e3).toISOString();
 const active = () => ({
 	...presetRoutines(),
 	...presetSessions(Array.from({ length: 11 }, (_, i) => ({
-		started: daysAgo(2 + i * 3), title: 'Ganzkörper · Krafttag', shoulder: 2, rpe: 7, sets_planned: 14,
+		started: daysAgo(2 + i * 3), title: 'Ganzkörper · Kraft', shoulder: 2, rpe: 7, sets_planned: 14,
 		sets: [{ key: 'bp', kg: 60, reps: 12, rpe: 8 }, { key: 'lz', kg: 40, reps: 12 }],
 		cardio: [{ role: 'main', phase: 'ausdauer', device: 'rad', minutes: 20 }]
 	})))
@@ -233,7 +233,7 @@ for (const width of [390, 360]) {
 // bleibt nur der noch offene geplante Tag. Feste Uhr (Mittwoch), damit in der Woche sicher ein erledigter Tag liegt.
 test('Wochenkalender: erledigter geplanter Tag durchgezogen und getönt, offener geplanter gestrichelt', async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-12-02T11:00:00Z')); // Mittwoch 12:00 in Wien
-	const p = { ...presetRoutines(), ...presetSessions([{ started: '2026-11-30T15:00:00Z', title: 'Ganzkörper · Krafttag', sets_planned: 14, sets: [{ key: 'bp', kg: 60, reps: 12 }] }]) };
+	const p = { ...presetRoutines(), ...presetSessions([{ started: '2026-11-30T15:00:00Z', title: 'Ganzkörper · Kraft', sets_planned: 14, sets: [{ key: 'bp', kg: 60, reps: 12 }] }]) };
 	p.user.notify = { ...(p.user.notify || {}), plan: [1, 5].map((day) => ({ day, time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false })) };
 	await mockApi(page, { preset: p });
 	await login(page);

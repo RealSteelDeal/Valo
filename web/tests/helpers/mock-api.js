@@ -1,6 +1,8 @@
 import { expect } from '@playwright/test';
 // Simuliert die PocketBase-API im Browser-Test. Gibt das In-Memory-„db“ zurück.
 import { loadSeed, fakeApp, runMigration } from './seed.js';
+import { compileFilter, sortRows, FilterError } from './pbFilter.js';
+import { loadSchema } from './schema.js';
 import { BLOCK } from '../../src/lib/voice.js';
 import { routineLabel } from '../../src/lib/routineName.js';
 
@@ -13,6 +15,23 @@ const tokenData = (req) => {
 	try { return JSON.parse(Buffer.from((req.headers().authorization || '').split('.')[1], 'base64url').toString()); } catch { return null; }
 };
 // Gültige Anmeldung des Kontos im Mock: richtiges Konto, aktueller Passwort-Stand, nicht gelöscht.
+// Felder, die das Schema der Collection nicht kennt, verwirft PocketBase beim Schreiben still. Der Mock behielt sie,
+// ein Tippfehler im Feldnamen fiel so in keinem Test auf (Code-Review 23. 12. 2026, TEST-04). Hier scheitert der
+// Schreibzugriff stattdessen laut (400, `db.unknownFields`), damit der Test die Stelle zeigt. Feldliste aus den
+// Migrationen (`schema.js`); Collections ohne Migration bleiben unberührt.
+const SCHEMA = loadSchema().schema;
+const unknownFields = (db, c, body) => {
+	const names = SCHEMA[c];
+	if (!names || !body || typeof body !== 'object') return null;
+	// `feld+`/`feld-` (Anhängen, Entfernen) und die Passwortfelder kennt PocketBase neben den Schema-Namen
+	const bad = Object.keys(body).filter((k) => !names.includes(k.replace(/[+-]$/, '')) && !/^(oldPassword|passwordConfirm)$/.test(k));
+	if (!bad.length) return null;
+	db.unknownFields = [...(db.unknownFields || []), ...bad.map((k) => `${c}.${k}`)];
+	// Schluckt der Client die 400 (Warteschlangen fangen Fehler ab), bliebe der Test sonst grün: hier scheitert er sichtbar
+	expect.soft(bad.map((k) => `${c}.${k}`), 'Test-Mock: Feld gibt es im Schema nicht').toEqual([]);
+	return { status: 400, json: { status: 400, message: `Test-Mock: Feld gibt es im Schema nicht: ${bad.map((k) => `${c}.${k}`).join(', ')}`, data: {} } };
+};
+
 const authOk = (db, req) => {
 	const t = tokenData(req);
 	return !!t && !db.deleted && t.id === db.user.id && (t.v || 0) === (db.tokenVersion || 0);
@@ -216,7 +235,7 @@ const ENCRYPTED_ONLY = ['break_notes'];
 // created vor dem Stichtag LEGACY_BEFORE (coach.js): Bestandskonto mit Meiden-Rückfall und Schulter-Vorschlag.
 // `onboarding.privacy` = Fassung, zu der die App schon gefragt hat (Freunde F6): Das Bestandskonto sieht „Deine Daten“
 // sonst beim ersten Start; Tests dafür nehmen presetAskPrivacy().
-const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users', created: '2025-11-27 09:00:00.000Z', onboarding: { v: 1, privacy: 10 } }; // privacy = aktuelle Fassung (ABOUT.policy)
+const user = { id: 'u1', email: 'test@example.at', collectionId: '_pb_users_auth_', collectionName: 'users', created: '2025-11-27 09:00:00.000Z', onboarding: { v: 1, privacy: 10 } }; // privacy = eine frühere Fassung, zu der schon gefragt wurde (nicht ABOUT.policy)
 
 // `db` aus einem früheren Aufruf übergeben, um ein zweites Gerät mit demselben Konto zu simulieren.
 // templates.blocks ist in PocketBase ein Pflicht-JSON-Feld: [] oder null gilt als leer.
@@ -531,6 +550,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		const p = /\/api\/push\/([a-z]+)/.exec(url)?.[1];
 		if (p) {
 			if (p === 'key') return route.fulfill({ json: { publicKey: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U' } });
+			if (!authOk(db, req)) return route.fulfill(UNAUTH); // alle Routen außer `key` nur angemeldet (backend/push/routes.go)
 			db.push.push({ path: p, body: JSON.parse(req.postData() || '{}') });
 			if (p === 'test') return route.fulfill({ json: { sent: 1 } });
 			return route.fulfill({ json: { ok: true } });
@@ -554,11 +574,28 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 				db.consentBlocks = (db.consentBlocks || 0) + 1;
 				return route.fulfill({ status: 400, json: { message: 'Batch transaction failed.', data: { requests: { 0: { code: 'batch_request_failed', message: 'Forbidden', response: CONSENT_403.json } } } } });
 			}
+			if (!authOk(db, req)) return route.fulfill(UNAUTH);
+			for (const r of JSON.parse(json).requests) {
+				const unknown = r.method === 'DELETE' ? null : unknownFields(db, /collections\/([a-z_]+)\/records/.exec(r.url)?.[1], r.body || {});
+				if (unknown) return route.fulfill(unknown);
+			}
 			db.batches.push(JSON.parse(json).requests);
 			for (const r of JSON.parse(json).requests) {
 				const col = /collections\/([a-z_]+)\/records/.exec(r.url)?.[1];
 				const bad = r.method !== 'DELETE' && (badSetLog(col, r.body || {}) || badSession(col, r.body || {}) || badPhoto(db, col, r));
 				if (bad) return route.fulfill({ status: 400, json: { message: 'Batch transaction failed.', data: { requests: { 0: { code: 'batch_request_failed', message: bad.message, response: bad } } } } });
+			}
+			// Ein Batch ist eine Transaktion: eine unbekannte ID bzw. eine vergebene `client_id` lässt alles scheitern (TEST-04)
+			const batchFail = (i, status, message, data = {}) => route.fulfill({ status: 400, json: { message: 'Batch transaction failed.', data: { requests: { [i]: { code: 'batch_request_failed', message, response: { status, message, data } } } } } });
+			const seenCids = new Set(db.sessions.map((x) => x.client_id).filter(Boolean));
+			for (const [i, r] of JSON.parse(json).requests.entries()) {
+				const [, col, id] = /collections\/([a-z_]+)\/records\/?([^/?]*)/.exec(r.url) || [];
+				if (!col || col === 'body_photos') continue;
+				if (r.method !== 'POST' && !(db[col] || []).some((x) => x.id === id)) return batchFail(i, 404, "The requested resource wasn't found.");
+				if (r.method === 'POST' && col === 'sessions' && r.body?.client_id) {
+					if (seenCids.has(r.body.client_id)) return batchFail(i, 400, 'Failed to create record.', { client_id: { code: 'validation_not_unique', message: 'Value must be unique.' } });
+					seenCids.add(r.body.client_id);
+				}
 			}
 			const out = [];
 			for (const r of JSON.parse(json).requests) {
@@ -608,6 +645,12 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 				db.consentBlocks = (db.consentBlocks || 0) + 1;
 				return route.fulfill(CONSENT_403);
 			}
+		}
+		if (req.method() !== 'GET') {
+			// Schreiben nur angemeldet (API-Regeln `@request.auth.id != ""`): Anlegen 400, Ändern und Löschen 404 wie PocketBase
+			if (!authOk(db, req)) return route.fulfill(req.method() === 'POST' ? { status: 400, json: { status: 400, message: 'Failed to create record.', data: {} } } : { status: 404, json: { status: 404, message: "The requested resource wasn't found.", data: {} } });
+			const unknown = req.method() === 'DELETE' ? null : unknownFields(db, c, JSON.parse(req.postData() || '{}'));
+			if (unknown) return route.fulfill(unknown);
 		}
 		if (rid && c !== 'users' && db[c]) {
 			const i = db[c].findIndex((x) => x.id === rid);
@@ -677,8 +720,8 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			if (blankBlocks(c, body)) return route.fulfill({ status: 400, json: BLANK_BLOCKS });
 			if (badSetLog(c, body)) return route.fulfill({ status: 400, json: badSetLog(c, body) });
 			if (badSession(c, body)) return route.fulfill({ status: 400, json: badSession(c, body) });
-			// activities: client_id je Konto eindeutig (Index in 1797177600_activities.js)
-			if (c === 'activities' && body.client_id && db.activities.some((x) => x.client_id === body.client_id)) {
+			// activities und sessions: client_id je Konto eindeutig (Index in 1797177600_activities.js bzw. idx_sessions_client)
+			if ((c === 'activities' || c === 'sessions') && body.client_id && db[c].some((x) => x.client_id === body.client_id)) {
 				return route.fulfill({ status: 400, json: { message: 'Failed to create record.', data: { client_id: { code: 'validation_not_unique', message: 'Value must be unique.' } } } });
 			}
 			if ((c === 'templates' || c === 'exercises') && body.key && [...seed[c], ...db[c]].some((x) => x.key === body.key)) {
@@ -708,7 +751,26 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		// cardio_logs mit `fields` wie PocketBase: nur die genannten Felder (fehlt ein Feld, das die Regel „zügig“ braucht, fällt es auf)
 		const fields = c === 'cardio_logs' ? new URL(url).searchParams.get('fields')?.split(',') : null;
 		const pick = (x) => (fields ? Object.fromEntries(fields.filter((k) => k in x).map((k) => [k, x[k]])) : x);
-		return route.fulfill({ json: list([...(db[c] || [])].reverse().map(withExpand).map(pick)) });
+		// Filter, Sortierung und Seiten wie der Server (Code-Review 23. 12. 2026, TEST-03): Vorher kamen immer alle
+		// Datensätze zurück, `getFirstListItem('client_id="…"')` lieferte so die zuletzt angelegte Einheit, auch wenn
+		// keine passte. Ein nicht lesbarer Filter gibt 400. Ohne `sort` bleibt die Reihenfolge „neueste zuerst“.
+		const q = new URL(url).searchParams;
+		const rel = (field, id) => (field === 'session' ? db.sessions.find((y) => y.id === id) : field === 'exercise' ? [...seed.exercises, ...(db.exercises || [])].find((y) => y.id === id) : null);
+		let rows;
+		try {
+			rows = [...(db[c] || [])].reverse().filter(compileFilter(q.get('filter'), { rel, fields: SCHEMA[c] || null }));
+			rows = sortRows(rows, q.get('sort'), { rel, fields: SCHEMA[c] || null });
+		} catch (e) {
+			if (!(e instanceof FilterError)) throw e;
+			db.badFilters = [...(db.badFilters || []), `${c}: ${q.get('filter') || ''} / ${q.get('sort') || ''}`];
+			// Schluckt der Client die 400, bliebe der Test sonst grün: hier scheitert er sichtbar (`db.allowBadFilters` für Tests, die das prüfen)
+			if (!db.allowBadFilters) expect.soft(`${c}: ${q.get('filter') || ''} / ${q.get('sort') || ''}`, `Test-Mock: Filter oder Sortierung, die der Server ablehnt (${e.message})`).toBe('');
+			return route.fulfill({ status: 400, json: { message: 'Something went wrong while processing your request. Invalid filter.', data: {} } });
+		}
+		const perPage = Math.max(1, Number(q.get('perPage')) || 30);
+		const pageNo = Math.max(1, Number(q.get('page')) || 1);
+		const items = rows.slice((pageNo - 1) * perPage, pageNo * perPage).map(withExpand).map(pick);
+		return route.fulfill({ json: { page: pageNo, perPage, totalItems: rows.length, totalPages: Math.max(1, Math.ceil(rows.length / perPage)), items } });
 	});
 	return db;
 }
@@ -816,7 +878,7 @@ export async function login(page) {
 	await page.fill('input[type=password]', 'x');
 	await page.click('button:text-is("Anmelden")');
 	// Ist die heute geplante Einheit schon gespeichert, steht die Routine nur noch an „Nochmal starten“ (Heute erledigt).
-	const name = 'Ganzkörper · Kraft'; // Anzeigename (M-13) von „Ganzkörper · Krafttag“
+	const name = 'Ganzkörper · Kraft'; // Anzeigename (M-13) von „Ganzkörper · Kraft“
 	// Seit dem Refresh (7. 12.) steht nicht jede Routine auf Start; geladen ist der Katalog, sobald die Zeile „Andere Routine starten“ steht.
 	await page.getByText(name).or(page.getByRole('button', { name: `Nochmal starten: ${name}`, exact: true })).or(page.getByTestId('other-routine')).filter({ visible: true }).first().waitFor(); // nur Sichtbares: der Anzeigename steht auch in verborgenen Elementen
 	// Neues Konto: die Startseite legt die Standardroutinen an und lädt neu; erst danach starten.
@@ -824,7 +886,7 @@ export async function login(page) {
 }
 
 /** Routine starten: auf Start (Heute-Karte, „Nochmal starten“), sonst im Tab „Plan“. */
-export async function startRoutine(page, stored = 'Ganzkörper · Krafttag') {
+export async function startRoutine(page, stored = 'Ganzkörper · Kraft') {
 	const name = routineLabel(stored); // angezeigt wird der Anzeigename nach M-13 („Ganzkörper · Kraft“)
 	// Auf Start steht nur die Routine des Tages (Heute bzw. Nochmal); alle anderen startet der Tab „Plan“ (Refresh 7. 12.)
 	// Start: „Starten: <Name>“ bzw. „Nochmal starten: <Name>“; steht der Test schon im Tab „Plan“, dessen Knopf „<Name> starten“

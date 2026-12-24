@@ -51,8 +51,8 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	await expect(ab).toBeVisible();
 	await expect(page).toHaveURL(/\/plan$/);
 	expect(db.templates.map((t) => [t.name, t.kind, t.format, !!t.archived])).toEqual([
-		['Ganzkörper · Krafttag', 'kraft', 2, false],
-		['Mittwoch · Ausdauer', 'ausdauer', 2, false],
+		['Ganzkörper · Kraft', 'kraft', 2, false],
+		['Ausdauer', 'ausdauer', 2, false],
 		['Ganzkörper · Beine', 'kraft', 2, false],
 		['Ganzkörper · Rücken', 'kraft', 2, false]
 	]);
@@ -95,7 +95,7 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 		{ day: 5, time: '16:00', kind: 'kraft', routine: gb, optional: false }
 	]);
 	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Beine 17:30 – Montag: \w+, zählt zum Soll/);
-	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName(/^Mi \d+, Mittwoch · Ausdauer 08:00 – Mittwoch: \w+, zählt zum Soll/);
+	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName(/^Mi \d+, Ausdauer 08:00 – Mittwoch: \w+, zählt zum Soll/);
 	await expect(dayRow(page, 'Freitag')).toHaveAccessibleName(/^Fr \d+, Ganzkörper · Rücken 16:00 – Freitag: \w+, zählt zum Soll/);
 	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' })).toBeVisible();
 	await expect.poll(() => db.user.goal_log?.at(-1)?.kraft).toBe(2);
@@ -103,7 +103,7 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => byDay(db.user.notify?.plan)).toEqual(PLAN);
 	await expect(dayRow(page, 'Montag')).toHaveAccessibleName(/^Mo \d+, Ganzkörper · Kraft 17:30 – Montag: \w+, zählt zum Soll/);
-	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName(/^Mi \d+, Mittwoch · Ausdauer 08:00 – Mittwoch: \w+, Bonus/);
+	await expect(dayRow(page, 'Mittwoch')).toHaveAccessibleName(/^Mi \d+, Ausdauer 08:00 – Mittwoch: \w+, Bonus/);
 	await expect(dayRow(page, 'Freitag')).toHaveAccessibleName(/^Fr \d+, Ganzkörper · Kraft 16:00 – Freitag: \w+, zählt zum Soll/);
 });
 
@@ -147,7 +147,7 @@ test('Ganzkörper A/B: scheitert die zweite Routine, wird die erste wieder archi
 	const neu = await openAB(page);
 	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 	await expect(neu.getByRole('alert')).toHaveText('Nicht angelegt: Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.');
-	expect(db.templates.map((t) => [t.name, t.archived])).toEqual([['Ganzkörper · Krafttag', undefined], ['Mittwoch · Ausdauer', undefined], ['Ganzkörper · Beine', true]]);
+	expect(db.templates.map((t) => [t.name, t.archived])).toEqual([['Ganzkörper · Kraft', undefined], ['Ausdauer', undefined], ['Ganzkörper · Beine', true]]);
 	await expect(page.locator('.rcard')).toHaveCount(2);
 	await expect(sheet(page, 'Wochenplan anpassen?')).toHaveCount(0);
 });
@@ -172,7 +172,7 @@ test('Ganzkörper A/B: „Anlegen“ ist gesperrt, solange angelegt wird – ein
 	release();
 	const ab = sheet(page, 'Wochenplan anpassen?');
 	await expect(ab.locator('.abchanges li')).toHaveCount(2);
-	expect(db.templates.map((t) => t.name)).toEqual(['Ganzkörper · Krafttag', 'Mittwoch · Ausdauer', 'Ganzkörper · Beine', 'Ganzkörper · Rücken']);
+	expect(db.templates.map((t) => t.name)).toEqual(['Ganzkörper · Kraft', 'Ausdauer', 'Ganzkörper · Beine', 'Ganzkörper · Rücken']);
 	await expect(page.locator('.rcard')).toHaveCount(4);
 });
 

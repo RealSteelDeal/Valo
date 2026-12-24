@@ -98,7 +98,7 @@ test('Tag der Woche: freier Tag holt einen Termin her, heute „Starten“ bleib
 	await page.locator('ol.days li').nth(5).getByRole('button').click(); // Sa
 	const sheet = daySheet(page);
 	await expect(page.getByRole('dialog', { name: 'Samstag, 12.12. · frei' })).toBeVisible();
-	// Der Wochentag steht einmal vorn; „Mittwoch · Ausdauer“ am Mittwoch nennt dann nur die Art (keine Dublette)
+	// Der Wochentag steht einmal vorn; „Ausdauer“ am Mittwoch nennt dann nur die Art (keine Dublette)
 	await expect(sheet.locator('.dlist .drow')).toHaveText(['Montag · Ganzkörper', 'Mittwoch · Ausdauer', 'Freitag · Ganzkörper']);
 	await sheet.getByRole('button', { name: /Freitag · Ganzkörper/ }).click();
 	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 5).once).toEqual({ week: '2026-12-07', day: 6 });
@@ -110,9 +110,15 @@ test('Tag der Woche: freier Tag holt einen Termin her, heute „Starten“ bleib
 	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 5).once).toBeUndefined();
 });
 
-// Gegenprüfung 19. 12. 2026: „Mittwoch · Ausdauer“ verschoben nennt nicht den alten Tag, sondern die Art
+// Gegenprüfung 19. 12. 2026: „Ausdauer“ verschoben nennt nicht den alten Tag, sondern die Art
 test('Routine mit Wochentag im Namen verschieben: Hinweis nennt die Art, nicht den alten Tag', async ({ page }) => {
-	const db = await open(page);
+	// Ein Bestandskonto kann die Routine noch so nennen (die Vorlage heißt seit `routine_names` nur „Ausdauer“)
+	const p = preset();
+	p.templates.find((t) => t.id === 'own_mi').name = 'Mittwoch · Ausdauer';
+	await page.clock.setFixedTime(new Date(TUE));
+	const db = await mockApi(page, { preset: p });
+	await login(page);
+	await expect(entry(page)).toBeVisible();
 	await page.locator('ol.days li').nth(2).getByRole('button').click(); // Mi
 	const sheet = daySheet(page);
 	await expect(page.getByRole('dialog', { name: 'Mittwoch, 9.12.' })).toBeVisible();

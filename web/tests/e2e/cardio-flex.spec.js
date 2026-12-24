@@ -20,7 +20,7 @@ async function start(page, name) {
 }
 
 test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerät', async ({ page }) => {
-	const db = await start(page, 'Mittwoch · Ausdauer');
+	const db = await start(page, 'Ausdauer');
 	await expect(h2(page)).toHaveText(['Aufwärmen']); // Liste: wartet auf die Einheit statt der Startseite (Seitenübergang), genau ein h2
 	await skipBlock(page);
 	await expect(page.getByText('Heute weggelassen.')).toBeVisible();
@@ -69,7 +69,7 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 });
 
 test('Weiteres Gerät im Abschluss nachtragen und wieder entfernen', async ({ page }) => {
-	const db = await start(page, 'Mittwoch · Ausdauer');
+	const db = await start(page, 'Ausdauer');
 	await endTraining(page);
 	await page.locator('.fin').getByRole('button', { name: 'Weiteres Gerät' }).click();
 	await expect(page.getByLabel('Minuten Ausdauer · 2')).toBeVisible();

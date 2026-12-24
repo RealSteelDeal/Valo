@@ -31,7 +31,7 @@ test('Filter nach Routine: Knopf heißt wie die Wahl, Liste und Kalender zeigen 
 	await expect(btn).toHaveText('Alle Routinen');
 	await btn.click();
 	const sheet = page.getByRole('dialog', { name: 'Routine wählen' });
-	await expect(sheet.getByRole('radio')).toHaveText(['Alle Routinen', gk.name, mi.name, 'Ohne Routine']);
+	await expect(sheet.getByRole('radio')).toHaveText(['Alle Routinen', mi.name, gk.name, 'Ohne Routine'] /* nach Namen: „Ausdauer“ vor „Ganzkörper · Kraft“ */);
 	// die Wahl gilt sofort: ein Ausgang (×), kein zweites „Abbrechen“ (M-05, Landkarte 19. 12. 2026)
 	await expect(sheet.getByRole('button', { name: 'Schließen' })).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Abbrechen' })).toHaveCount(0);

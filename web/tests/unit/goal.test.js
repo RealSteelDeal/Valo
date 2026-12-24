@@ -64,7 +64,7 @@ test('goalAt: vor, am und nach einem Wechsel; ohne Log das alte Soll aus der Pha
 	assert.deepEqual(goalAt(log, new Date(2026, 10, 23)), { kraft: 2, zone2: 40 });
 	assert.deepEqual(goalAt(log, new Date(2026, 11, 3)), { kraft: 2, zone2: 40 });
 	const fallback = { templates, phaseLog: [{ phase: 'b', from: '2026-11-23' }] };
-	assert.deepEqual(goalAt([], new Date(2026, 10, 20), fallback), { kraft: 2, zone2: 76 });
+	assert.deepEqual(goalAt([], new Date(2026, 10, 20), fallback), { kraft: 2, zone2: 80 });
 	assert.deepEqual(goalAt([], new Date(2026, 10, 27), fallback), { kraft: 2, zone2: 60 });
 	// Nur ein Eintrag nach dem Datum: dort gilt wie im Go-Backend der Rückfall
 	assert.deepEqual(goalAt([{ from: '2026-11-30', kraft: 3, zone2: 50 }], new Date(2026, 10, 27), fallback), { kraft: 2, zone2: 60 });
@@ -114,7 +114,7 @@ test('goalFromPlan: nur Tage ohne Bonus, Ausdauer aus allen Cardio-Blöcken der 
 	assert.deepEqual(goalFromPlan([], [A]), { kraft: 0, zone2: 0 });
 	assert.deepEqual(goalFromPlan(plan, []), { kraft: 0, zone2: 0 });
 	// Standardvorlagen im Format 1 (noch keine eigenen Routinen) mit Phase a
-	assert.deepEqual(goalFromPlan(DEFAULT_NOTIFY.plan, templates, { exercises }), { kraft: 2, zone2: 76 });
+	assert.deepEqual(goalFromPlan(DEFAULT_NOTIFY.plan, templates, { exercises }), { kraft: 2, zone2: 80 });
 	assert.deepEqual(goalFromPlan(DEFAULT_NOTIFY.plan, templates, { phaseKey: 'b', exercises }), { kraft: 2, zone2: 60 });
 });
 

@@ -44,8 +44,8 @@ test('Outbox-Einträge fließen ein und ersetzen unvollständige Server-Einheite
 	assert.deepEqual(entries.map((e) => [e.id, e.pending]), [['s1', false], ['s2', false], ['c3', true], ['c4', true]]);
 	assert.equal(entries[2].shoulder, 4);
 	assert.deepEqual(entries[2].sets, [{ key: 'bp', set_no: 1, kg: 67.5, reps: 14, seconds: 0, type: '', failure: false, rpe: 0 }]);
-	assert.equal(entries[0].name, 'Ganzkörper · Krafttag');
-	assert.equal(entries[3].name, 'Mittwoch · Ausdauer');
+	assert.equal(entries[0].name, 'Ganzkörper · Kraft');
+	assert.equal(entries[3].name, 'Ausdauer');
 	assert.deepEqual(entries[0].sets.map((s) => s.set_no), [1, 2]);
 });
 
@@ -71,7 +71,7 @@ test('Name: Titel der Einheit vor dem heutigen Vorlagennamen, Cardio mit Rolle',
 		{ client_id: 'x3', tplKey: 'gk', session: { kind: 'kraft', started: '2026-12-05T17:00:00Z' }, sets: [], cardio: [] }
 	];
 	const e = buildEntries(d, ob, cat);
-	assert.deepEqual(e.map((x) => x.name), ['Kraft A (damals)', 'Kraft A', 'Ausdauer', 'Titel', 'Kraft A', 'Ganzkörper · Krafttag']);
+	assert.deepEqual(e.map((x) => x.name), ['Kraft A (damals)', 'Kraft A', 'Ausdauer', 'Titel', 'Kraft A', 'Ganzkörper · Kraft']);
 	assert.deepEqual(e[0].sets, [{ key: 'plk', set_no: 1, kg: 0, reps: 0, seconds: 45, type: '', failure: false, rpe: 0 }]);
 	assert.deepEqual(e[0].cardio.map((c) => c.role), ['cool']);
 	assert.deepEqual(e[1].cardio.map((c) => c.role), ['warm', 'main']); // Altzeilen: aus der Phase
@@ -101,9 +101,9 @@ test('Schulterwert pro Einheit', () => {
 });
 
 test('Rückfall-Soll (ohne goal_log) aus der Phase, nicht aus absolvierten Einheiten', () => {
-	assert.equal(legacyZone2Soll(catalog.templates, 'a'), 76);
+	assert.equal(legacyZone2Soll(catalog.templates, 'a'), 80);
 	assert.equal(legacyZone2Soll(catalog.templates, 'b'), 60);
-	assert.equal(legacyZone2Soll(catalog.templates, 'x'), 76);
+	assert.equal(legacyZone2Soll(catalog.templates, 'x'), 80);
 	assert.equal(legacyZone2Soll([], 'a'), 0);
 });
 
@@ -141,18 +141,18 @@ test('CSV: Langformat, Semikolon, Dezimalkomma, Escaping', () => {
 	const e = [...entries.slice(1, 3), { ...entries[3], name: 'Mittwoch; "lang"' }];
 	const lines = toCsv(e, catalog.exercises).split('\r\n');
 	assert.equal(lines[0], CSV_HEADER.join(';'));
-	assert.equal(lines[1], '19.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;62,5;15;;1;;;;;;;;;;Arbeitssatz;;;;;;;;;kg;;;');
-	assert.equal(lines[3], '19.11.2026;Ganzkörper · Krafttag;a;Ausdauer;Rad;;;;25;1;;;;;;;;;;;;;;;;;;;;;;');
-	assert.equal(lines[4], '23.11.2026;Ganzkörper · Krafttag;a;Satz;Beinpresse;1;67,5;14;;4;nicht hochgeladen;;;;;;;;;Arbeitssatz;;;;;;;;;kg;;;');
-	assert.equal(lines[5], '23.11.2026;Ganzkörper · Krafttag;a;Aufwärmen;;;;;10;4;nicht hochgeladen;;;;;;;;;;;;;;;;;;;;;');
+	assert.equal(lines[1], '19.11.2026;Ganzkörper · Kraft;a;Satz;Beinpresse;1;62,5;15;;1;;;;;;;;;;Arbeitssatz;;;;;;;;;kg;;;');
+	assert.equal(lines[3], '19.11.2026;Ganzkörper · Kraft;a;Ausdauer;Rad;;;;25;1;;;;;;;;;;;;;;;;;;;;;;');
+	assert.equal(lines[4], '23.11.2026;Ganzkörper · Kraft;a;Satz;Beinpresse;1;67,5;14;;4;nicht hochgeladen;;;;;;;;;Arbeitssatz;;;;;;;;;kg;;;');
+	assert.equal(lines[5], '23.11.2026;Ganzkörper · Kraft;a;Aufwärmen;;;;;10;4;nicht hochgeladen;;;;;;;;;;;;;;;;;;;;;');
 	assert.equal(lines[7], '25.11.2026;"Mittwoch; ""lang""";;Aufwärmen;;;;;10;0;nicht hochgeladen;;;;;;;;;;;;;;;;;;;;;');
 	assert.equal(lines.length, 10); // Kopf + 8 Zeilen + abschließendes CRLF
 });
 
 test('CSV: Aktivität als Name, Intensität und Puls in eigenen Spalten', () => {
-	const e = [{ started: '2026-11-25T08:00:00Z', name: 'Mittwoch · Ausdauer', phase: '', shoulder: 0, pending: false, sets: [],
+	const e = [{ started: '2026-11-25T08:00:00Z', name: 'Ausdauer', phase: '', shoulder: 0, pending: false, sets: [],
 		cardio: [{ phase: 'ausdauer', device: 'laufband_gehen', minutes: 45, speed_kmh: 5.5, incline_pct: 8, watts: 0, avg_hr: 122 }] }];
-	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Mittwoch · Ausdauer;;Ausdauer;Laufband gehen;;;;45;0;;5,5;8;;122;;;;;;;;;;;;;;;;;');
+	assert.equal(toCsv(e, catalog.exercises).split('\r\n')[1], '25.11.2026;Ausdauer;;Ausdauer;Laufband gehen;;;;45;0;;5,5;8;;122;;;;;;;;;;;;;;;;;');
 	e[0].hrAvg = 131;
 	e[0].hrMax = 168;
 	assert.ok(toCsv(e, catalog.exercises).split('\r\n')[1].endsWith(';122;;131;168;;;;;;;;;;;;;;'));
@@ -279,7 +279,7 @@ test('CSV: Satzart, RIR und Versagen hinten; Cardio-Zeilen leer', () => {
 });
 
 test('buildEntries: Routine, geplante Sätze, Vorbereitung und plan_trace für „Plan aktualisieren“', () => {
-	const own = { id: 'own_gk', key: 'gk.u.u1', name: 'Ganzkörper · Krafttag', kind: 'kraft', user: 'u1' };
+	const own = { id: 'own_gk', key: 'gk.u.u1', name: 'Ganzkörper · Kraft', kind: 'kraft', user: 'u1' };
 	const cat = { exercises: catalog.exercises, templates: [...catalog.templates, own] };
 	const trace = { v: 1, rv: '2026-11-30 10:00:00.000Z', skip: ['prep'], swaps: [{ item: 'kraft-bp-0', from: 'bp', to: 'gs' }] };
 	const d = {

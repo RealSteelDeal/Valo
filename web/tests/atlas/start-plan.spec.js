@@ -12,7 +12,7 @@ const B = 'start-plan';
 const MON = '2026-12-14T16:55:00+01:00';
 const TUE = '2026-12-15T10:00:00+01:00';
 const WED = '2026-12-16T07:30:00+01:00';
-const GK = 'Ganzkörper · Krafttag';
+const GK = 'Ganzkörper · Kraft';
 const GKL = 'Ganzkörper · Kraft';
 
 /** Startzeit (ISO) relativ zu `base`: Tage zurück, Uhrzeit fest. */
@@ -85,7 +85,7 @@ test('Start: Ausdauertag (Bonus)', async ({ page }, ti) => {
 });
 
 test('Start: Heute erledigt, Woche geschafft mit Monatszeile', async ({ page }, ti) => {
-	const sessions = [krSession(at(MON, 0, 15)), krSession(at(MON, 3)), krSession(at(MON, 5)), { started: at(MON, 4, 8), kind: 'ausdauer', title: 'Mittwoch · Ausdauer', template: 'own_mi', duration_min: 45, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 40 }] }];
+	const sessions = [krSession(at(MON, 0, 15)), krSession(at(MON, 3)), krSession(at(MON, 5)), { started: at(MON, 4, 8), kind: 'ausdauer', title: 'Ausdauer', template: 'own_mi', duration_min: 45, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 40 }] }];
 	await open(page, { preset: { ...presetRoutines(), ...presetSessions(sessions) } });
 	await expect(page.locator('.today-done')).toBeVisible();
 	await S(page, ti, { id: 'start-erledigt', titel: 'Start – Heute erledigt (Nochmal starten)', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Start nach gespeicherter Einheit' });
@@ -126,7 +126,7 @@ test('Start: kein Netz und wartende Einheit', async ({ page }, ti) => {
 
 test('Start: Woche geschafft (Samstag)', async ({ page }, ti) => {
 	const SAT = '2026-12-19T10:00:00+01:00';
-	const sessions = [krSession(at(SAT, 5)), { started: at(SAT, 3, 8), kind: 'ausdauer', title: 'Mittwoch · Ausdauer', template: 'own_mi', duration_min: 50, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 45 }] }, krSession(at(SAT, 1))];
+	const sessions = [krSession(at(SAT, 5)), { started: at(SAT, 3, 8), kind: 'ausdauer', title: 'Ausdauer', template: 'own_mi', duration_min: 50, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 45 }] }, krSession(at(SAT, 1))];
 	await open(page, { time: SAT, preset: { ...presetRoutines(), ...presetSessions(sessions) } });
 	await expect(page.getByTestId('week-line')).toBeVisible();
 	await page.waitForTimeout(2500); // Soll-Moment (≤ 2 s) abgespielt
@@ -491,7 +491,7 @@ test('Editor: Übungen hinzufügen (Picker, Filter, Anleitung, Auswahl, eigene �
 
 test('Editor: geändert (Speicherleiste), Entwurf nach Neuladen, leere Routine', async ({ page }, ti) => {
 	await edOpen(page);
-	await page.locator('input.ename').fill('Ganzkörper · Krafttag neu');
+	await page.locator('input.ename').fill('Ganzkörper · Kraft neu');
 	await page.locator('input.ename').blur();
 	await S(page, ti, { id: 'editor-geaendert', titel: 'Editor – ungespeicherte Änderung (Speichern)', art: 'Zustand', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Editor › Name ändern' });
 	await page.reload();
@@ -518,7 +518,7 @@ function updPreset({ sessions = true, missing = ['lz'], plank = false, birthYear
 	p.user.coach = { v: 1, missing };
 	if (birthYear) p.user.profile = { sex: 'm', birth_year: birthYear, weight_kg: 80 };
 	if (!sessions) return p;
-	return { ...p, ...presetSessions([1, 2, 3, 4].map((k) => ({ started: at(MON, 7 * k - 2, 8), kind: 'ausdauer', template: 'own_mi', title: 'Mittwoch · Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }))) };
+	return { ...p, ...presetSessions([1, 2, 3, 4].map((k) => ({ started: at(MON, 7 * k - 2, 8), kind: 'ausdauer', template: 'own_mi', title: 'Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }))) };
 }
 
 test('Plan aktualisieren: Vorschläge, Warum, Ebene 2, Übernehmen mit Ergebnis', async ({ page }, ti) => {
@@ -749,13 +749,13 @@ test('Gegenprüfung: Editor – dupliziert, Block entfernt, Kopie angelegt, ohne
 	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
 	await dialog(page, GKL).getByRole('button', { name: 'Kopieren' }).click();
 	await toast(page, { ti, id: 'editor-kopieren-ohne-netz', titel: 'Editor: „Kopieren geht nur mit Netz.“', art: 'Hinweis', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine › ⋯ › Kopieren ohne Netz' });
-	await page.locator('input.ename').fill('Ganzkörper · Krafttag neu');
+	await page.locator('input.ename').fill('Ganzkörper · Kraft neu');
 	await page.locator('input.ename').blur();
 	await page.waitForTimeout(300);
 	await S(page, ti, { id: 'editor-speichern-ohne-netz', titel: 'Editor: Speichern ohne Netz gesperrt', art: 'Zustand', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine ändern ohne Netz' });
 	await context.setOffline(false);
 	await page.evaluate(() => dispatchEvent(new Event('online')));
-	await page.locator('input.ename').fill('Ganzkörper · Krafttag');
+	await page.locator('input.ename').fill('Ganzkörper · Kraft');
 	await page.locator('input.ename').blur();
 	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
 	await dialog(page, GKL).getByRole('button', { name: 'Kopieren' }).click();
@@ -925,7 +925,7 @@ test('Start: „Alle Einheiten hochgeladen“ (Warteschlange leert sich)', async
 });
 
 test('Start: „Was zählt doppelt?“ (zügige Ausdauer in der Woche)', async ({ page }, ti) => {
-	const sessions = [krSession(at(MON, 0, 9), { kind: 'ausdauer', title: 'Mittwoch · Ausdauer', template: 'own_mi', sets: [], cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30, watts: 220 }] })];
+	const sessions = [krSession(at(MON, 0, 9), { kind: 'ausdauer', title: 'Ausdauer', template: 'own_mi', sets: [], cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30, watts: 220 }] })];
 	await open(page, { time: '2026-12-14T19:30:00+01:00', preset: { ...presetRoutines(), ...presetSessions(sessions) } });
 	const info = page.getByTestId('week-line').getByRole('button', { name: /zügig zählt doppelt/ });
 	await info.scrollIntoViewIfNeeded();
@@ -976,7 +976,7 @@ test('Start: Ladegerüst „Andere Routine starten“ (Routinen laden langsam)',
 
 test('Start: Moment „Woche geschafft“ mitten in der Bewegung', async ({ page }, ti) => {
 	const SAT = '2026-12-19T10:00:00+01:00';
-	const sessions = [krSession(at(SAT, 5)), { started: at(SAT, 3, 8), kind: 'ausdauer', title: 'Mittwoch · Ausdauer', template: 'own_mi', duration_min: 50, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 45 }] }, krSession(at(SAT, 1))];
+	const sessions = [krSession(at(SAT, 5)), { started: at(SAT, 3, 8), kind: 'ausdauer', title: 'Ausdauer', template: 'own_mi', duration_min: 50, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 45 }] }, krSession(at(SAT, 1))];
 	await open(page, { time: SAT, preset: { ...presetRoutines(), ...presetSessions(sessions) } });
 	await expect(page.getByTestId('week-line')).toBeVisible();
 	await freezeMid(page, 0.45);
@@ -1065,7 +1065,7 @@ test('Plan aktualisieren: Einstieg „Weniger Sätze als geplant“ (?von=soll)'
 	const p = updPreset({ missing: [], sessions: false });
 	const sessions = [1, 2, 3, 4].flatMap((k) => [
 		{ started: at(MON, 7 * k, 10), template: 'own_gk', title: GK, duration_min: 30, sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'bp', kg: 60, reps: 12 }] },
-		{ started: at(MON, 7 * k - 2, 10), kind: 'ausdauer', template: 'own_mi', title: 'Mittwoch · Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }
+		{ started: at(MON, 7 * k - 2, 10), kind: 'ausdauer', template: 'own_mi', title: 'Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }
 	]);
 	await open(page, { preset: { ...p, ...presetSessions(sessions) }, goto: '/plan/aktualisieren?von=soll' });
 	await expect(page.getByText('Weniger Sätze als geplant').first()).toBeVisible();

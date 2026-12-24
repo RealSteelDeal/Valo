@@ -29,8 +29,8 @@ test('M-05: jedes Sheet hat rechts oben × „Schließen“ (44 px), ein Tipp sc
 
 	// Rückfrage im selben Sheet, kein zweiter Dialog; der Knopf sagt die Handlung (M-14)
 	await page.goto('/plan');
-	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
-	const menu = page.getByRole('dialog', { name: 'Mittwoch · Ausdauer', exact: true });
+	await page.getByRole('button', { name: 'Mehr zu Ausdauer' }).click();
+	const menu = page.getByRole('dialog', { name: 'Ausdauer', exact: true });
 	await menu.getByRole('button', { name: 'Löschen', exact: true }).click();
 	await expect(menu.getByRole('button', { name: 'Routine löschen' })).toBeVisible();
 	await expect(page.getByRole('dialog')).toHaveCount(1);
@@ -66,12 +66,12 @@ test('M-01: Rückgängig läuft nach Uhrzeit ab (5 s), auch wenn die App im Hint
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await page.goto('/plan');
-	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
-	const menu = page.getByRole('dialog', { name: 'Mittwoch · Ausdauer', exact: true });
+	await page.getByRole('button', { name: 'Mehr zu Ausdauer' }).click();
+	const menu = page.getByRole('dialog', { name: 'Ausdauer', exact: true });
 	await menu.getByRole('button', { name: 'Löschen', exact: true }).click();
 	await menu.getByRole('button', { name: 'Routine löschen' }).click();
 	const toast = page.locator('.toast');
-	await expect(toast).toContainText('Mittwoch · Ausdauer gelöscht');
+	await expect(toast).toContainText('Ausdauer gelöscht');
 	await page.clock.runFor(3000);
 	await expect(toast.getByRole('button', { name: 'Rückgängig' })).toBeVisible();
 	// App wechselt in den Hintergrund; die Uhr läuft weiter, beim Zurückkommen ist der Hinweis weg

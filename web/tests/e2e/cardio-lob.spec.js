@@ -14,7 +14,7 @@ const h2 = (page) => page.getByRole('heading', { level: 2 });
 async function toMain(page) {
 	// erst der Auswertungsstand (Zeile „Zuletzt“ auf Start), dann starten: die Einheit liest ihn beim Öffnen
 	await page.locator('ul.recent').waitFor();
-	await startRoutine(page, 'Mittwoch · Ausdauer');
+	await startRoutine(page, 'Ausdauer');
 	// Ruhige Einheit (18. 12. 2026): mit vorbelegtem Gerät heißt der Schritt wie das Gerät, der Block steht darunter
 	await expect(page.locator('section.step .crumb')).toContainText(/\d+\smin/);
 	await skipBlock(page);

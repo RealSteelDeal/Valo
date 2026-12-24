@@ -390,10 +390,16 @@ test('Modul ohne Klartext-Lecks: userField schreibt bei e2e_on nie ein geheimes 
 	login({ e2e_on: true, crypt: vault.crypt });
 	fakeServer({ e2e_on: true, crypt: vault.crypt });
 	await setVaultKey(UID, KEY);
+	await syncUserFields(); // erst herunterladen, bis dahin sind die Felder gesperrt
+	calls = [];
+	// Entsperrt: jedes Feld nimmt den Wert an und geht hoch, aber nur als `enc_*`
 	for (const f of [note, log, coach, bodyLog, tipsState]) {
-		try { f.set(f.get()); } catch { /* gesperrt */ }
+		assert.equal(f.locked(), false);
+		f.set(f.get());
 	}
 	await syncUserFields();
+	// Code-Review 23. 12. 2026 (TEST-05): Ohne diese Zeile lief die Schleife darunter nie, der Test prüfte nichts.
+	assert.ok(updates().length > 0, 'es wurde hochgeladen');
 	for (const [, keys] of updates()) for (const k of keys.split(',')) assert.ok(k.startsWith('enc_'), k);
 });
 

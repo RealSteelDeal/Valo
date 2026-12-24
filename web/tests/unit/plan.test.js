@@ -95,9 +95,9 @@ test('adoptStandardPlan: neues Konto bekommt Routinen, verknüpften Plan und Sol
 	const load = async () => ({ exercises: seed.exercises, templates: [...seed.templates, ...templates] });
 	const res = await adoptStandardPlan({ load });
 	assert.equal(res.created, true);
-	assert.deepEqual(templates.map((t) => [t.key, t.format, t.name]), [['gk.u.u1', 2, 'Ganzkörper · Krafttag'], ['mi.u.u1', 2, 'Mittwoch · Ausdauer']]);
+	assert.deepEqual(templates.map((t) => [t.key, t.format, t.name]), [['gk.u.u1', 2, 'Ganzkörper · Kraft'], ['mi.u.u1', 2, 'Ausdauer']]);
 	assert.deepEqual(user.notify.plan.map((e) => [e.day, e.routine, e.optional]), [[1, 'own_0', false], [3, 'own_1', true], [5, 'own_0', false]]);
-	assert.deepEqual(goalLog.get(), [{ from: '2000-01-03', kraft: 2, zone2: 76 }]); // Ausdauer: Aufwärmen 10 + Zone 2 28 je Krafttag
+	assert.deepEqual(goalLog.get(), [{ from: '2000-01-03', kraft: 2, zone2: 80 }]); // Ausdauer: Aufwärmen 10 + Zone 2 30 je Krafttag
 	// Zweiter Start: nichts mehr anzulegen
 	const n = calls.length;
 	assert.equal((await adoptStandardPlan({ load })).created, false);

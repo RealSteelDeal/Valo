@@ -11,7 +11,7 @@ const swapTrace = { v: 1, swaps: [{ item: 'kraft-lz-1', from: 'lz', to: 'kz' }] 
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().replace('T', ' ');
 
 async function start(page, traces = [swapTrace, swapTrace]) {
-	const sessions = presetSessions(traces.map((t, i) => ({ started: daysAgo(9 - i * 3), template: 'own_gk', title: 'Ganzkörper · Krafttag', plan_trace: t, sets: [{ key: 'kz', kg: 20, reps: 10 }] })));
+	const sessions = presetSessions(traces.map((t, i) => ({ started: daysAgo(9 - i * 3), template: 'own_gk', title: 'Ganzkörper · Kraft', plan_trace: t, sets: [{ key: 'kz', kg: 20, reps: 10 }] })));
 	const db = await mockApi(page, { preset: { ...presetRoutines({ phase: 'b' }), ...sessions } });
 	await login(page);
 	await startRoutine(page);

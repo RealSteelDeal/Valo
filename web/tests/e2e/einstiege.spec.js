@@ -154,8 +154,8 @@ test('Tipp „Weniger Sätze als geplant“ (im Verlauf) öffnet die Seite mit d
 	// sieht die App auch das Muster je Muskelgruppe (S14) und zeigt die Karte „Woche“ zuerst
 	// Dazu Bonus-Ausdauer an den letzten 4 Mittwochen: S24 („zählt zum Soll“) ist wählbar und stünde sonst vor S14
 	const sessions = [1, 2, 3, 4].flatMap((k) => [
-		{ started: weekday(k), template: 'own_gk', title: 'Ganzkörper · Krafttag', duration_min: 30, sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'bp', kg: 60, reps: 12 }] },
-		{ started: weekday(k, 2), kind: 'ausdauer', template: 'own_mi', title: 'Mittwoch · Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }
+		{ started: weekday(k), template: 'own_gk', title: 'Ganzkörper · Kraft', duration_min: 30, sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'bp', kg: 60, reps: 12 }] },
+		{ started: weekday(k, 2), kind: 'ausdauer', template: 'own_mi', title: 'Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }
 	]);
 	await mockApi(page, { preset: preset({ missing: [], sessions }) });
 	await login(page);
