@@ -194,3 +194,23 @@ test('Abweichungen vom Plan landen im selben Create: Routinenstand, Zeitbudget, 
 	expect(t.budget.to).toBeLessThanOrEqual(60);
 	expect(db.sessions[0].template).toBe('own_gk');
 });
+
+// SYNC-06 (Lukas 24. 12. 2026): Ist der Speicher des Geräts voll, sagt die Einheit es, statt still nichts zu sichern.
+test('Voller Speicher in der Einheit: Hinweis im Hinweis-Platz, die Einheit läuft weiter', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	await page.evaluate(() => {
+		const real = Storage.prototype.setItem;
+		Storage.prototype.setItem = function (k, v) {
+			if (k === 'tl-live') throw new DOMException('voll', 'QuotaExceededError');
+			return real.call(this, k, v);
+		};
+	});
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await expect(page.getByText('Speicher auf dem Gerät voll – deine Eingaben bleiben nur, solange die App offen ist.')).toBeVisible();
+	await showTab(page, 'Beinpresse');
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await expect(item(page, 'Beinpresse').locator('.set[data-set$=":0"]')).toHaveAttribute('aria-pressed', 'true');
+});

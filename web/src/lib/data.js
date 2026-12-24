@@ -251,7 +251,8 @@ const gridBy = (step) => (from, min) => gridNext(from, min, step);
  * Ist der kleinste Schritt größer (z. B. 15 kg am Kabel, Schritt 2,5 = +17 %), erst Wdh steigern
  * (Faustregel, Bericht 6 ohne Quelle) mit Ziel top + 2 (Setzung); erreichen alle Sätze top + 2, doch der
  * kleinste Schritt mit `big: true`. Alle Sätze mit 0 kg: wie Eigengewicht; gemischt 0 und > 0: nichts.
- * Gegengewicht: gleicher Auslöser, ein Schritt weniger Unterstützung (`step`, Setzung).
+ * Gegengewicht: gleicher Auslöser, ein Schritt weniger Unterstützung (`step`, Setzung); der letzte Schritt führt auf
+ * 0 kg (`free: true`, „Ohne Unterstützung“).
  * Eigengewicht und Zeit unverändert (obere Grenze; +2 Wdh bzw. +5 s), dort gibt es keine Last.
  * → { from, kg, pct, big, reps, top, threshold, assisted } | { type: 'reps', kg, top, reps, threshold, why: 'step', step, pct }
  *   | { type: 'reps', top, reps } | { type: 'time', top, seconds } | null
@@ -277,9 +278,10 @@ export function progressionHint(lastSets, reps, { step = DEFAULT_LOAD_STEP, assi
 	const bottom = minReps(reps) || top;
 	if (assisted) {
 		const from = Math.min(...kgs);
-		const kg = round2(from - step);
-		if (kg <= 0) return null;
-		return { from, kg, pct: null, big: false, reps: bottom, top, threshold, assisted: true };
+		// Letzter Schritt (G, Lukas 24. 12. 2026): Reicht ein Schritt bis 0 oder darunter, lautet der Vorschlag „ohne
+		// Unterstützung“ (0 kg) statt keiner; vorher endete die Steigerung beim kleinsten Gegengewicht.
+		const kg = Math.max(0, round2(from - step));
+		return { from, kg, pct: null, big: false, reps: bottom, top, threshold, assisted: true, ...(kg === 0 ? { free: true } : {}) };
 	}
 	const from = Math.max(...kgs);
 	const kg = (next || gridBy(step))(from, from * LOAD_MIN);

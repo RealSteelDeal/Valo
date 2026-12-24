@@ -11,7 +11,7 @@
 	import { pb } from '$lib/pb';
 	import { reachedServer, noConnection, failReason } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
-	import { readOutbox, changePending, flush, enqueue, newClientId, updateUploaded, FULL_TEXT } from '$lib/outbox';
+	import { readOutbox, changePending, flush, enqueue, newClientId, updateUploaded, splitOff, FULL_TEXT } from '$lib/outbox';
 	import { loadServerForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, prefilled, setsLine, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
 	import { isWarmup, effortText } from '$lib/sets';
 	import { planSeconds } from '$lib/budget';
@@ -698,7 +698,8 @@
 			} else if (!readOutbox().some((o) => o.client_id === ref)) {
 				// Während der Bearbeitung hochgeladen (A13): als Server-Einheit speichern, gegen ihren frischen Stand. Die
 				// Sätze des Formulars haben keine Server-IDs; der Batch ersetzt sie in einem Schritt, nichts doppelt.
-				const id = await uploadedId(ref);
+				// als eigene zweite Einheit abgespalten: unter dieser Kennung steht am Server die des anderen Geräts
+				const id = splitOff(ref) ? null : await uploadedId(ref);
 				if (!id) throw new Error('missing');
 				const exIdByKey = Object.fromEntries(catalog.exercises.map((e) => [e.key, e.id]));
 				const { form: base } = await loadServerForm(id, catalog);
@@ -758,7 +759,7 @@
 					undo = await deleteWaitingSession(ref, removeServer);
 				} else {
 					// Während der Bearbeitung hochgeladen (A13)
-					const serverId = await uploadedId(ref);
+					const serverId = splitOff(ref) ? null : await uploadedId(ref);
 					if (!serverId) throw new Error('missing');
 					undo = scheduleDelete('session', serverId);
 				}

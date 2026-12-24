@@ -106,7 +106,10 @@ test('Steigerung bei unterstützter Übung: weniger Gegengewicht', async () => {
 	const less = (from, kg) => ({ from, kg, pct: null, big: false, reps: 12, top: 15, threshold: 16, assisted: true });
 	assert.deepEqual(progressionHint([{ kg: 30, reps: 16 }, { kg: 27.5, reps: 16 }], '12–15', { assisted: true }), less(27.5, 25));
 	assert.equal(progressionHint([{ kg: 30, reps: 15 }, { kg: 27.5, reps: 15 }], '12–15', { assisted: true }), null);
-	assert.equal(progressionHint([{ kg: 2.5, reps: 16 }], '12–15', { assisted: true }), null); // ohne Unterstützung: kein Vorschlag mehr
+	// letzter Schritt: ohne Unterstützung (0 kg), auch wenn der Schritt größer ist als das Gegengewicht
+	assert.deepEqual(progressionHint([{ kg: 2.5, reps: 16 }], '12–15', { assisted: true }), { ...less(2.5, 0), free: true });
+	assert.deepEqual(progressionHint([{ kg: 2.5, reps: 16 }], '12–15', { assisted: true, step: 5 }), { ...less(2.5, 0), free: true });
+	assert.equal(progressionHint([{ kg: 0, reps: 16 }], '12–15', { tracking: 'assisted' }), null, 'schon ohne Unterstützung: kein Vorschlag');
 	assert.deepEqual(progressionHint([{ kg: 30, reps: 16 }], '12–15', { assisted: true, step: 5 }), less(30, 25), 'Schritt 5 → −5');
 });
 
