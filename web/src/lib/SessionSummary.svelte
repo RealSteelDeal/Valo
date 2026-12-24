@@ -53,7 +53,7 @@
 	const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 	const dayEls = [];
 	let outbox = $state(readOutbox());
-	const waiting = $derived(!!sum && outbox.some((o) => o.client_id === sum.client_id));
+	const waiting = $derived(!!sum && outbox.some((o) => o.client_id === sum.client_id || o.from === sum.client_id));
 	// Cardio-Bestwerte je Gerät stehen in derselben Karte (gleiche Dämpfung); Teilen und Meilensteine zählen sie nicht
 	const records = [...(sum?.records?.filter((r) => r.type !== 'first') ?? []), ...(sum?.cardioRecords ?? []).map((r) => ({ ...r, name: `${r.name} · ${METRICS[r.metric]?.title || ''}` }))];
 	const firsts = sum?.records?.filter((r) => r.type === 'first') ?? [];

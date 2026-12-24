@@ -1,6 +1,6 @@
 # Backlog
 
-Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHANGELOG.md), Hintergründe in den [Konzepten](docs/konzepte/README.md). Reihenfolge innerhalb eines Abschnitts = Vorschlag zur Priorität. Ideen sind noch nicht entschieden.
+Offene Arbeit und Ideen, Stand 24. 12. 2026. Erledigtes steht im [Changelog](CHANGELOG.md), Hintergründe in den [Konzepten](docs/konzepte/README.md). Reihenfolge innerhalb eines Abschnitts = Vorschlag zur Priorität. Ideen sind noch nicht entschieden.
 
 ## Braucht dich (Nutzerhandlung)
 
@@ -41,13 +41,13 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 
 - [x] **Paket B Jahreswechsel** (TEST-01, LOG2-01, TEST-09).
 - [x] **Paket A Nichts geht verloren** (SYNC-01/02/03/04/07/08/09, GEGEN-01/02/04, EINHEIT-01/02/03/04).
-- [ ] **Voller Speicher (SYNC-06):** Kontofelder, laufende Einheit (`persist`) und Abgleich-Stand scheitern still, wenn `localStorage` voll ist; `storeOrFree` dafür und ein Hinweis in der Einheit (Gestaltung offen). Größe von `tl-stats` bei langem Verlauf messen.
+- [x] **Voller Speicher (SYNC-06):** Hinweis statt stillem Scheitern für laufende Einheit, Abgleich-Stand und Kontofelder (24. 12. 2026, `storeQuiet`). Offen: Kontofelder melden den Wert trotzdem an die Seite (kein Fehler aus `set()`), Größe von `tl-stats` bei langem Verlauf messen.
 - [ ] **Reste aus der Gegenprüfung zu Paket A (P3):** „Bitte prüfen“ (`unsure`) beim Bearbeiten auch am Server führen; Hinweis, wenn der Server ein Löschen ablehnt und der Eintrag zurückkommt; eigener Text für einen wartenden Eintrag mit unbekannter Übung (heute „Im Verlauf öffnen und neu speichern“, hilft dort nicht) und Katalog-Abruf dafür begrenzen; Hinweis, wenn eine Einheit wegen des Zeitlimits ohne Puls gespeichert wurde; nach dem Speichern neuer Sätze im Bearbeiten das Formular vom Server neu laden (IDs bekannt, Puls-Import trifft neue Teile).
 - [ ] **Puls-Zeitlimit am Gerät prüfen (iOS-Phase):** `samplesWithin` (3 s) mit ausgeschaltetem Bluetooth in der iPhone-App.
 - [x] **Paket E Rechenfehler** (LOG1-01/02/08/09, LOG2-02/04/07/08, GEGEN-05, BAUST-01/07).
-- [ ] **Reste zu Paket E:** Steigerung bei Gegengewicht bis „ohne Unterstützung“ (heute kein Vorschlag von 2,5 kg auf 0), Pausentage im Tipp „Sitzen unterbrechen“, getippte Werte in `Stepper.svelte` (leer gilt als 0, „2,5“ wird 3).
+- [ ] **Reste zu Paket E:** Pausentage im Tipp „Sitzen unterbrechen“; `stepBase` in `stepperValue.js` rechnet nur mit ganzen Schritten (getippte Werte selbst seit #237 richtig).
 - [x] **Paket C Zwei Geräte** (SYNC-05/10, GEGEN-03/06, SEITEN-03 bis 08).
-- [ ] **Reste zu Paket C:** `client_id` der Einheit aus der laufenden Einheit ableiten (zwei Geräte ohne Netz speichern sonst doppelt; ändert die Festlegung aus `einheit-geraete.md`, Entscheidung Lukas); Einschränkungen je Kennung zusammenführen (heute gilt bei Änderungen auf beiden Geräten dieses Gerät); Schalter und Plan der Mitteilungen getrennt speichern (braucht das Backend); neue iPhone-App mit der toleranten Einwilligungs-Kennung vor der ersten neuen Fassung verteilen (iOS-Phase). Aus der Gegenprüfung: eindeutige ID für ein in der Einheit hinzugefügtes Gerät (`nextExtraId` vergibt auf zwei Geräten ohne Netz dieselbe); „Deine neue Woche“ bei Änderung vor der Antwort des Servers; Hinweis beim Speichern in eine anderswo archivierte Routine.
+- [ ] **Reste zu Paket C:** Einschränkungen je Kennung zusammenführen (heute gilt bei Änderungen auf beiden Geräten dieses Gerät); Schalter und Plan der Mitteilungen getrennt speichern (braucht das Backend); neue iPhone-App mit der toleranten Einwilligungs-Kennung vor der ersten neuen Fassung verteilen (iOS-Phase). Aus der Gegenprüfung: „Deine neue Woche“ bei Änderung vor der Antwort des Servers; Hinweis beim Speichern in eine anderswo archivierte Routine.
 - [x] **Paket D Update und Service Worker** (SW-01/02/03/06/07/12/14; SW-15 bewusst nicht, siehe Protokoll).
 - [ ] **Reste zu Paket D:** Markierung im Teaser „Mitteilungen“, wenn das Neu-Abonnieren scheitert; `pushsubscriptionchange` im Service Worker; Test mit zwei echten Ständen für das Neuladen.
 - [x] **Paket F Verschlüsselung und Fotos** (BAUST-04/05, KRYPT-01 bis -05, KRYPT-09).
@@ -71,13 +71,14 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Einwilligung A am Server lückenhaft:** Push-Abos, Passkeys und Kontofelder, die nicht als JSON kommen, nimmt der Server auch ohne Einwilligung A an (`guard.go`, `consentGuarded`); der Client hält sie zurück. Sperre ergänzen.
 - [ ] **„Was gespeichert wird“ vervollständigen (neue Fassung):** `DATA_CATEGORIES` nennt nicht: Import-Schlüssel für den Puls (`hr_keys`), Einladungen, Zeitzone und Vorlauf der Erinnerung, Scheiben und Gewichtsschritte, Ziel-Verlauf, Onboarding-Stand, Herkunft des Push-Abos; der Mailversand (Reset, Adresswechsel) fehlt im Text.
 - [ ] **Fassung an den Wortlaut binden:** Der Server speichert die Nummer der Fassung, prüft aber nicht, welchen Text das Konto gesehen hat.
-- [ ] **`/registrieren` in `GUARDED_PATHS`:** Ein Update der Web-App während der Registrierung lädt neu; der Entwurf in `sessionStorage` fängt das meiste ab, die Regel in `CLAUDE.md` verlangt den Eintrag.
+- [x] **`/registrieren` in `GUARDED_PATHS`** (erledigt mit dem Sammel-Release vom 23. 12. 2026, #232): Ein Update der Web-App während der Registrierung lädt neu; der Entwurf in `sessionStorage` fängt das meiste ab, die Regel in `CLAUDE.md` verlangt den Eintrag.
 - [ ] **Feste px-Schriftgrößen:** 14 Zeilen in Komponenten mit festen px (Zählung 23. 12. 2026, ohne Tab-Leiste und 16-px-Eingaben; meist große Anzeigen wie 22, 26, 56, 72 px ohne eigenes Token, dazu `clamp(12px, …)` im Verlauf). Klären, welche als „große Anzeige“ ein Token bekommen.
 - [ ] **Wortliste:** „Überspringen“ am ›-Knopf der Einheit, „Intensität (optional)“ im `CardioBlockSheet`, „ruhen“ in `plan/woche`.
 - [ ] **`push_test.go` prüft eine feste Dateiliste** statt des Ergebnisses; ein neues Paket, das Gesundheitsfelder läse, fiele nicht auf (Prüfkatalog K9).
 - [ ] **Passkeys nach Passwort-Reset** bleiben gültig (Prüfung Server N5); entweder entwerten oder im Text nennen.
 - [ ] **Prozess:** CHANGELOG seit #136 ohne PR-Nummern, Protokolle seit 18. 12. 2026 nicht für jeden PR (Prüfkatalog J5). Vorschlag: die Prüfskripte des Abgleichs (`abgleich-2026-12-23/werkzeug/`: Pfade, Kennungen, Rückrichtung) als Unit-Test, damit J1 und J2 maschinell laufen.
-- [ ] **Prüfkatalog:** 86 Vorschläge der Prüfung „Oberfläche und Texte“ sind nur zum Teil übernommen (siehe dort „Vorschläge, noch nicht übernommen“); Abschnitt „S Server und Betrieb“ (S1–S8) kommt mit dem PR der Server-Prüfung bzw. danach.
+- [ ] **Lücken der Referenz (Gegenlesen 24. 12. 2026):** ohne Eintrag sind das Sheet „Einheit beendet“ (`ControlSheet`, „Einheit wieder öffnen“), die Rückfrage „Puls ersetzen“ beim Bearbeiten, der Teaser „n von 7 Arten an“ der Mitteilungen, `LEAK_HINT` auf der Seite Verschlüsselung, der Fall `photosUnknown` im Abmelde-Sheet, `cutMin` in `format.js` und die Reihenfolge in `removeRoutine`; ungenau sind „Passkey entfernen“, „Routine speichern“ (`FreeRoutineSheet`) und die Beschriftungen in `RemoveSheet`.
+- [ ] **Prüfkatalog:** 86 Vorschläge der Prüfung „Oberfläche und Texte“ sind nur zum Teil übernommen (siehe dort „Vorschläge, noch nicht übernommen“); Abschnitt „S Server und Betrieb“ (S1–S8) ist seit 24. 12. 2026 eingetragen.
 
 ## Prüfung Oberfläche und Texte (23. 12. 2026)
 
@@ -188,7 +189,7 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [x] Eigene Piktogramme für die Anleitung (bis 18. 12. 2026 „Übungshilfe“; Stufe 2 der Übungsmedien): überholt, die Lücken sind mit eigenen KI-Zeichnungen geschlossen (siehe „Letzte Bildlücke füllen“); erledigt 16. 12. 2026: Bilder für Brustpresse Maschine, Rückenstrecker-Maschine, Beinbeuger-Dehnung im Sitzen und Crunch (Maschine) aus den bisherigen Quellen (`docs/konzepte/medien.md`, „Lücken geschlossen“), 18. 12. 2026: Reverse Fly (Everkinetic, ähnlich) sowie mit eigenen KI-Zeichnungen Brustpresse am Kabelturm, Superman, Turkish Get-up, Trizepsstrecken an der Tischkante, Brustdrücken (Band) und Gesäß-Dehnung in Rückenlage.
 - [ ] „Konto & Daten“ als eigene Unterseite der Einstellungen.
 - [ ] **SvelteKit 3 und Capacitor 9:** bis 31. 3. 2027 (Ablauf der Ausnahmen in `web/audit-allow.json`) umsteigen oder die Ausnahmen neu bewerten; Capacitor 9 mit der iOS-Phase.
-- [ ] **Erstaufruf verkleinern:** Die Startseite lädt rund 415 kB gzip vor (gemessen 415,2 am 23. 12. 2026, Budget seitdem 420 in `web/bundle-budget.json`; am 20. 12. 2026 waren es 411,2 von 415, am 18. 12. 2026 402 von 405). Ein Hebel: die Änderungsliste der Datenschutzerklärung (`POLICY_CHANGES`) erst mit der Rückfrage nachladen; jedes weitere Paket stößt an die Grenze.
+- [ ] **Erstaufruf verkleinern:** Die Startseite lädt rund 421 kB gzip vor (gemessen 420,6 am 24. 12. 2026 nach „Aufräumen Teil 3“, im Sammel-Release davor 421,6; Budget 425 in `web/bundle-budget.json`; am 23. 12. 2026 waren es 415,2 von 420, am 20. 12. 2026 411,2 von 415, am 18. 12. 2026 402 von 405). Ein Hebel: die Änderungsliste der Datenschutzerklärung (`POLICY_CHANGES`) erst mit der Rückfrage nachladen; jedes weitere Paket stößt an die Grenze.
 
 ## Ideen
 

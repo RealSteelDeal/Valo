@@ -3,7 +3,9 @@
 	import { resumeDeletes, runDueDeletes } from '$lib/deleteWait.js';
 	import { APP_NAME } from '$lib/brand';
 	import { goto, beforeNavigate, afterNavigate, onNavigate } from '$app/navigation';
-	import { flush, onOutbox, uploading } from '$lib/outbox';
+	import { flush, onOutbox, uploading, onStorageFull, fullTextFor, FULL_HINT_MS } from '$lib/outbox';
+	import { toaster } from '$lib/toast.svelte.js';
+	import UndoToast from '$lib/UndoToast.svelte';
 	import { flushActivities, flushActivitiesIfWaiting, onActivityQueue } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
 	import { flushPhotosIfWaiting } from '$lib/photos'; // Fortschrittsfotos (P4-6): Warteschlange in IndexedDB
 	import { onLocalTap, refreshIfNewDay } from '$lib/localNotify';
@@ -179,12 +181,16 @@
 	// (laufende Einheit, Warteschlangen) unter dem neuen speichert; nach dem Laden räumt `claimDevice` wie gewohnt auf.
 	onOtherTabAccount(() => location.reload());
 
+	const fullToast = toaster();
+
 	// L-G03: beim Zurückkommen höchstens einmal je Minute auffrischen (G)
 	const AUTH_RECHECK_MS = 60_000;
 
 	onMount(() => {
 		// E3 c: Schalter leuchten beim Einschalten einmal (ein Listener für alle input.switch)
 		const unSwitch = installSwitchGlow();
+		// SYNC-06: voller Speicher bei laufender Einheit, Abgleich oder Kontofeld, je Schlüssel ein Hinweis
+		const unFull = onStorageFull((key) => fullToast.show(fullTextFor(key), null, { kind: 'info', ms: FULL_HINT_MS }));
 		// iPhone-App: gemerkten Modus ans native Plugin (falls UserDefaults und tl-appearance auseinanderliefen)
 		if (isNative()) applyNative();
 		// iPhone-App: Aufzeichnung des Pulsgurts ohne laufende Einheit beenden (SW-20)
@@ -261,10 +267,13 @@
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { clearInterval(poll); unSwitch(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); removeEventListener('vite:preloadError', preloadFailed); document.removeEventListener('touchstart', noop); };
+		return () => { clearInterval(poll); unSwitch(); unFull(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); removeEventListener('vite:preloadError', preloadFailed); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 
 {@render children()}
+
+<!-- oben, damit er keinen Rückgängig-Hinweis einer Seite verdeckt -->
+<UndoToast toast={fullToast.current} top={64} onundo={() => fullToast.undo()} />
 {#if authed}<ReportSheet update={updated.current} /><LiveSyncSheet />{/if}
 {#if showTabs}<AppBanner update={updated.current} blockState={updateState} quiet={!!page.error} path={page.url.pathname} /><TabBar />{/if}
