@@ -92,7 +92,7 @@
 	</div>
 {/snippet}
 
-<BottomSheet {open} onclose={() => onclose?.()} title="Einschränkung" {dirty} discard={{ title: 'Einschränkung verwerfen?', label: 'Eingabe verwerfen' }}>
+<BottomSheet {open} onclose={() => onclose?.()} title="Einschränkung" {dirty} discard={{ title: 'Einschränkung verwerfen?', label: 'Einschränkung verwerfen' }}>
 	{#if view}
 		<div class="rs">
 			<div class="fld">

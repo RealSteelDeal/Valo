@@ -4,7 +4,8 @@
 	„Abbrechen“. `danger` (Vorgabe): Hauptaktion im Gefahr-Stil, beim Öffnen steht der Fokus auf „Abbrechen“ (nie auf der
 	zerstörenden Aktion; keine Tastatur, weil kein Feld). Escape, Hintergrund und Ziehen schließen wie jedes Sheet; kein ×
 	im Kopf (L-Z22: Rückfragen bleiben mit „Abbrechen“ neben der Aktion). Muster M-14: confirmLabel wiederholt Verb und
-	Objekt der Frage („Einheit löschen“), nie „Ja, …“; „OK“ nur bei reinen Hinweisen. Ungespeicherte Eingaben in einem
+	Objekt der Frage („Einheit löschen“), nie „Ja, …“; `confirmLabel` hat deshalb keine Vorgabe (`vereinheitlichen.test.js`:
+	jede Rückfrage nennt ihn, mindestens zwei Wörter; zu „… verwerfen?“ heißt der Gegenknopf „Weiter bearbeiten“). Ungespeicherte Eingaben in einem
 	Sheet fragt BottomSheet selbst (dirty), nicht über ein ConfirmSheet darüber.
 	Der Inhalt bleibt beim Ausblenden stehen (`holder`), damit nichts wechselt, während das Sheet hinausgleitet.
 -->
@@ -14,7 +15,7 @@
 	import { holder } from './gesture.js';
 
 	let {
-		open = false, title = '', text = '', items = [], confirmLabel = 'Verwerfen', cancelLabel = 'Abbrechen',
+		open = false, title = '', text = '', items = [], confirmLabel, cancelLabel = 'Abbrechen',
 		danger = true, busy = false, onconfirm, onclose, children = undefined, class: cls = ''
 	} = $props();
 	const keep = holder();

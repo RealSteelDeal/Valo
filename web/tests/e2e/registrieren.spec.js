@@ -99,7 +99,7 @@ test('F8 ohne Netz gesperrt; ohne Betreiberangaben nicht möglich', async ({ pag
 	const db = await open(page);
 	await page.goto('/registrieren');
 	await context.setOffline(true);
-	await expect(page.getByText('Zum Anlegen brauchst du Netz.')).toBeVisible();
+	await expect(page.getByText('Konto anlegen geht nur mit Netz.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Code prüfen' })).toBeDisabled();
 	await context.setOffline(false);
 	db.about = { ...db.about, operator_ok: false };
@@ -122,13 +122,13 @@ test('F8 D24: Wartendes eines anderen Kontos → Rückfrage vor dem Anlegen; „
 	await page.locator('#rg-pw').fill('geheim-12345');
 	await page.locator('label[data-consent=a]').click();
 	await page.getByRole('button', { name: 'Konto anlegen' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Daten eines anderen Kontos' });
+	const sheet = page.getByRole('dialog', { name: 'Wartende Daten verwerfen?' });
 	await expect(sheet).toBeVisible();
 	await sheet.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(sheet).toBeHidden();
 	expect(db.registered).toBeUndefined();
 	await page.getByRole('button', { name: 'Konto anlegen' }).click();
-	await page.getByRole('dialog', { name: 'Daten eines anderen Kontos' }).getByRole('button', { name: 'Trotzdem verwerfen' }).click();
+	await page.getByRole('dialog', { name: 'Wartende Daten verwerfen?' }).getByRole('button', { name: 'Wartende Daten verwerfen' }).click();
 	await expect(page).toHaveURL(/\/willkommen/);
 	expect(db.registered?.email).toBe('sam@example.at');
 	expect(await page.evaluate(() => localStorage.getItem('tl-outbox'))).toBeNull();

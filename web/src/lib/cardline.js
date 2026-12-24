@@ -1,5 +1,6 @@
+import { keepRange } from './format.js';
 // Übungskarte der Einheit (Verschlanken V15 b, Regel N18, G): kompakt, damit beide Übungen eines Supersatzes samt
-// Satzraster im ersten Bildschirm stehen. Rein, ohne Abhängigkeiten.
+// Satzraster im ersten Bildschirm stehen. Rein (nur `keepRange` aus format.js).
 
 /** Reserve-Frage nach einem Arbeitssatz, überall gleich (Prüfung 18. 12. 2026, E6): Karte, Pausen-Panel, Satz-Sheets, Monatsaufgabe. */
 export const RIR_ASK = 'Wie viele hättest du noch geschafft?';
@@ -37,7 +38,7 @@ export function nextSet(items, count) {
  * sonst „Notiz zur Übung“ (Scheiben und Gewichtsschritt liegen im Menü ⋯). Mit Verlauf gilt lastHint.
  */
 export function lastLabel({ tracking = 'weight_reps', reps = '' } = {}) {
-	if (reps && (tracking === 'weight_reps' || tracking === 'assisted')) return `Erstes Mal: ${tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} für ${String(reps).replace('-', '–')}\u00a0Wiederholungen wählen`;
+	if (reps && (tracking === 'weight_reps' || tracking === 'assisted')) return `Erstes Mal: ${tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} für ${keepRange(String(reps).replace('-', '–'))}\u00a0Wiederholungen wählen`;
 	return 'Notiz zur Übung';
 }
 

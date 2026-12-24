@@ -157,7 +157,8 @@ test('M-05/G37: Sheet-Kopf mit × „Schließen“, Zurück links, Rückfrage im
 	const bs = read(join(SRC, 'lib/BottomSheet.svelte'));
 	assert.match(bs, /aria-label="Schließen"/);
 	assert.match(bs, /Änderungen verwerfen\?/);
-	assert.match(bs, /Weiter bearbeiten/);
+	assert.match(bs, /class="secondary bs-keep".*\{WORD_KEEP_EDITING\}/); // Rahmenknopf wie in ConfirmSheet (K-008)
+	assert.match(bs, /Deine Eingaben sind noch nicht gespeichert\./);
 	assert.match(bs, /ChevronLeft/);
 	assert.doesNotMatch(strip(bs), /ConfirmSheet/); // keine gestapelten Sheets
 	// kein zweiter reiner Ausgang „Schließen“ im Fuß eines Sheets

@@ -27,7 +27,7 @@ export function bannerKind({ online = true, back = false, failed = false, update
  */
 export function bannerText(kind) {
 	if (kind === 'offline') return 'Kein Netz';
-	if (kind === 'online') return 'Wieder online';
+	if (kind === 'online') return 'Netz ist wieder da';
 	if (kind === 'failed') return 'Hochladen hat nicht geklappt';
 	if (kind === 'update') return 'Neue Version bereit';
 	return '';
@@ -54,7 +54,7 @@ export function uploadErrorText(status) {
 export function reloadWait(blocker) {
 	if (blocker === 'uploading' || blocker === 'saving') return 'Einen Moment – es wird noch gespeichert.';
 	if (blocker === 'unsaved') return 'Erst die Eingabe speichern oder verwerfen.';
-	if (blocker === 'running') return 'Nach der Einheit.';
+	if (blocker === 'running') return 'Neu geladen wird nach der Einheit.';
 	return '';
 }
 

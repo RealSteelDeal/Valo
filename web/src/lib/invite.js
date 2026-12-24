@@ -49,7 +49,7 @@ export function shareText(kind, code, expires) {
  * zugleich gelten; beide werden genannt, damit der Betreiber weiß, was ihm noch zu tun bleibt.
  */
 export function lockReasons(list, online = true) {
-	if (!online) return ['Braucht Netz.'];
+	if (!online) return ['Einladen geht nur mit Netz.'];
 	if (!list) return [];
 	const out = [];
 	if (!list.open) out.push('Eingeladene können sich noch nicht registrieren – Einladen geht ab dem nächsten Update.');
@@ -71,7 +71,7 @@ export const showInvites = (list, legacy) => (list ? list.quota > 0 || list.invi
 
 /** Kurzfassung für den Teaser. */
 export function inviteTeaser(list, online = true) {
-	if (!list) return online ? 'Freunde einladen, Codes zum Zurücksetzen' : 'Freunde einladen – braucht Netz';
+	if (!list) return online ? 'Freunde einladen, Codes zum Zurücksetzen' : 'Einladen geht nur mit Netz.';
 	const accepted = list.invites.filter((r) => r.state === 'used').length;
 	const parts = [!list.open ? 'Einladen noch nicht freigeschaltet' : !list.operator_ok ? 'Einladen noch nicht möglich' : freeText(list.free)];
 	if (accepted) parts.push(`${accepted} eingeladen`);
@@ -132,7 +132,7 @@ export const RESET_SAVED = 'Das neue Passwort ist wahrscheinlich schon gespeiche
  */
 export function resetError(e) {
 	if (reachedServer(e)) return { field: null, text: RESET_SAVED, saved: true };
-	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – zum Zurücksetzen brauchst du Netz.' };
+	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – mit Netz noch einmal versuchen.' };
 	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten noch einmal versuchen.' };
 	const data = e?.response?.data || {};
 	if (data.password) return { field: 'password', text: data.password.message || 'Mindestens 10 Zeichen.' };
@@ -162,7 +162,7 @@ export const REGISTER_SAVED = 'Dein Konto ist wahrscheinlich schon angelegt – 
  */
 export function registerError(e) {
 	if (reachedServer(e)) return { field: null, text: REGISTER_SAVED, saved: true };
-	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – zum Anlegen brauchst du Netz.' };
+	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – mit Netz noch einmal versuchen.' };
 	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten noch einmal versuchen.' };
 	const data = e?.response?.data || {};
 	if (data.invite) return { field: null, text: 'Die Registrierung ist gerade nicht möglich. Frag die Person, die dich eingeladen hat.', closed: true };

@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { readFileSync } from 'node:fs';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { binSeries, seriesStats, rangesAvg, tanakaMax, hrZones, zoneOf, zoneMinutes, restingFrom, rememberSeenMax, seenMax, savedDevice, saveDevice, startRecording, stopRecording, hrSupported, connect, beltStatus, BELT_STATES, openSettings, startErrorOf, knownState } from '../../src/lib/hr.js';
+import { binSeries, seriesStats, rangesAvg, tanakaMax, hrZones, zoneOf, zoneMinutes, restingFrom, rememberSeenMax, seenMax, savedDevice, saveDevice, startRecording, stopRecording, hrSupported, connect, beltStatus, BELT_STATES, openSettings, startErrorOf, knownState, stopOrphanRecording } from '../../src/lib/hr.js';
 import { validateProfile, profileValues, readProfile, profileLine } from '../../src/lib/profile.js';
 
 beforeEach(() => { localStorage.clear(); delete globalThis.__tlHeartRate; delete globalThis.__tlSystem; });
@@ -241,4 +241,26 @@ test('LOG1-08/09: unplausibler Höchstpuls wird nicht gemerkt; Ruhepuls wertet k
 	assert.equal(restingFrom([{ t: 0, bpm: 70 }, { t: 1000, bpm: 70 }, { t: 100000, bpm: 40 }]), null);
 	const steady = Array.from({ length: 60 }, (_, i) => ({ t: i * 1000, bpm: 60 }));
 	assert.equal(restingFrom(steady), 60);
+});
+
+test('Verwaiste Aufzeichnung: ohne laufende Einheit mit Puls beenden, sonst nicht (SW-20)', async () => {
+	let stops = 0;
+	const fake = (recording) => { globalThis.__tlHeartRate = { status: async () => ({ state: 'connected', recording }), stopRecording: async () => { stops++; return { t: [], bpm: [] }; }, disconnect: async () => {} }; };
+	fake(true);
+	assert.equal(await stopOrphanRecording(() => false), false, 'ohne gemerkten Gurt wird das Modul nicht gefragt');
+	assert.equal(stops, 0);
+	saveDevice({ id: 'AA', name: 'Gurt' });
+	assert.equal(await stopOrphanRecording(() => true), false, 'Einheit mit Puls läuft');
+	assert.equal(stops, 0);
+	assert.equal(await stopOrphanRecording(() => false), true);
+	assert.equal(stops, 1);
+	fake(false);
+	assert.equal(await stopOrphanRecording(() => false), false, 'nichts zu beenden');
+	// Einheit beginnt, während der Status gefragt wird: nicht beenden
+	let asked = false;
+	globalThis.__tlHeartRate = { status: async () => { asked = true; return { recording: true }; }, stopRecording: async () => { stops++; return {}; }, disconnect: async () => {} };
+	assert.equal(await stopOrphanRecording(() => asked), false);
+	assert.equal(stops, 1);
+	delete globalThis.__tlHeartRate;
+	assert.equal(await stopOrphanRecording(() => false), false, 'im Browser ohne Modul');
 });

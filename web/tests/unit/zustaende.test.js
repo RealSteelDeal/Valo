@@ -32,7 +32,7 @@ test('Hinweisleiste: Vorrang offline > wieder online > Upload-Fehler > neue Vers
 
 test('Hinweisleiste: Texte deutsch, offline nur „Kein Netz“ (K30)', () => {
 	assert.equal(bannerText('offline'), 'Kein Netz');
-	assert.equal(bannerText('online'), 'Wieder online');
+	assert.equal(bannerText('online'), 'Netz ist wieder da');
 	assert.equal(bannerText('failed'), 'Hochladen hat nicht geklappt');
 	assert.equal(bannerText('update'), 'Neue Version bereit');
 	assert.equal(bannerText(null), '');

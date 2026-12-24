@@ -5,11 +5,13 @@ package static
 
 import (
 	"io/fs"
+	"net/http"
 	"path"
 	"strings"
 
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/hook"
 	"github.com/pocketbase/pocketbase/tools/router"
 )
 
@@ -101,4 +103,37 @@ func SecurityHeaders(e *core.RequestEvent) error {
 		h.Set("Content-Security-Policy", frameAncestors)
 	}
 	return e.Next()
+}
+
+// Endungen, bei denen gzip sich lohnt. Fotos (jpg, webp, png), Schriften (woff2) und Symbole sind schon gepackt:
+// dort kostete es nur Rechenzeit. Ohne Endung liefert der SPA-Fallback die index.html.
+var compressible = map[string]bool{
+	"": true, ".html": true, ".js": true, ".css": true, ".json": true, ".svg": true, ".webmanifest": true, ".txt": true, ".md": true, ".map": true,
+}
+
+// Compressible sagt, ob die Antwort für diesen Pfad (relativ zum Wurzelverzeichnis) gepackt wird.
+func Compressible(name string) bool {
+	if name == "." { // path.Clean("") für die Startseite
+		return true
+	}
+	return compressible[strings.ToLower(path.Ext(name))]
+}
+
+// Compress packt Skripte, Stile, Seiten und Strichzeichnungen mit gzip, wenn der Browser es annimmt (Code-Review
+// Frontend 24. 12. 2026): Der Container lieferte das Frontend ungepackt (Erstaufruf 1,44 MB statt 0,66 MB); ob der
+// Proxy davor packt, liegt außerhalb des Repos. Caddys `encode` lässt Antworten mit gesetztem Content-Encoding
+// unverändert, doppelt gepackt wird also nicht. Teilabrufe (Range) bleiben ungepackt, sonst passten die Bereiche
+// nicht zum Inhalt; HEAD ebenso (behält Content-Length). Nur für die Static-Route binden, nicht für die API.
+func Compress() *hook.Handler[*core.RequestEvent] {
+	gz := apis.GzipWithConfig(apis.GzipConfig{MinLength: 1024})
+	return &hook.Handler[*core.RequestEvent]{
+		Id: "valoStaticGzip",
+		Func: func(e *core.RequestEvent) error {
+			name := path.Clean(strings.TrimPrefix(e.Request.PathValue(apis.StaticWildcardParam), "/"))
+			if e.Request.Method != http.MethodGet || e.Request.Header.Get("Range") != "" || !Compressible(name) {
+				return e.Next()
+			}
+			return gz.Func(e)
+		},
+	}
 }

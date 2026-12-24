@@ -328,7 +328,7 @@
 				<PassphraseFields bind:pass1 bind:pass2 {tried} label={flow === 'setup' ? 'Passphrase' : 'Neue Passphrase'} />
 			{/if}
 			{#if flow === 'pass' && viaCode}<p class="mute">Danach bekommst du auch einen neuen Code.</p>{/if}
-			{#if !online}<p class="mute" role="status">Geht nur mit Netz.</p>{/if}
+			{#if !online}<p class="mute" role="status">Speichern geht nur mit Netz.</p>{/if}
 			{#if fail}<Message kind="error" text={fail} />{#if /Fehler oder Idee melden/.test(fail)}<ReportButton text />{/if}{/if}
 			<button class="primary" disabled={busy || (flow !== 'setup' && !online)} aria-busy={busy}>
 				{busy ? (flow === 'setup' || flow === 'rekey' ? 'Schlüssel wird erzeugt …' : 'Prüft …') : flow === 'pass' && !viaCode ? 'Passphrase ändern' : 'Weiter'}

@@ -2,6 +2,8 @@
 	import { untrack, tick } from 'svelte';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { sheetDrag } from '$lib/gesture';
+	import { WORD_KEEP_EDITING } from '$lib/words.js';
+	import Dots from '$lib/Dots.svelte';
 	import X from '@lucide/svelte/icons/x';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 
@@ -27,7 +29,7 @@
 	let ref = $state(null);
 	let asking = $state(false);
 	let askBack = false; // die Rückfrage kam von „Zurück“ (backAsks): Verwerfen geht dann einen Schritt zurück
-	const ask = $derived({ title: 'Änderungen verwerfen?', text: '', label: 'Änderungen verwerfen', ...discard });
+	const ask = $derived({ title: 'Änderungen verwerfen?', text: 'Deine Eingaben sind noch nicht gespeichert.', label: 'Änderungen verwerfen', ...discard });
 
 	$effect(() => {
 		if (!open) asking = false;
@@ -96,7 +98,8 @@
 			</div>
 		{/if}
 		<div class="flex shrink-0 items-start gap-3">
-			<Sheet.Title class="bs-title flex-1 text-balance">{asking ? ask.title : title}</Sheet.Title>
+			<!-- Titel mit „ · “ (Routinenname) brechen am Punkt, nie davor oder danach (Prüfung 23. 12. 2026, S-033) -->
+			<Sheet.Title class="bs-title flex-1 text-balance">{#if !asking && String(title).includes(' · ')}<Dots text={title} />{:else}{asking ? ask.title : title}{/if}</Sheet.Title>
 			{#if !asking}{@render head?.()}{/if}
 			{#if close && !asking}
 				<button type="button" class="bs-close" aria-label="Schließen" onclick={requestClose} data-sheet-close><X aria-hidden="true" /></button>
@@ -106,7 +109,7 @@
 			<div class="bs-ask mt-2.5 grid gap-2.5" data-sheet-discard>
 				{#if ask.text}<p class="bs-ask-text">{ask.text}</p>{/if}
 				<button type="button" class="danger" onclick={confirmDiscard}>{ask.label}</button>
-				<button type="button" class="tl-textbtn bs-keep" onclick={() => (asking = false)}>Weiter bearbeiten</button>
+				<button type="button" class="secondary bs-keep" onclick={() => (asking = false)}>{WORD_KEEP_EDITING}</button>
 			</div>
 		{/if}
 		<div class="mt-2.5 grid gap-2.5" style:display={asking ? 'none' : undefined}>{@render children?.()}</div>

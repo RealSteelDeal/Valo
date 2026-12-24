@@ -79,8 +79,9 @@ func main() {
 		Func: func(e *core.ServeEvent) error {
 			e.Router.BindFunc(static.SecurityHeaders)
 			if !e.Router.HasRoute(http.MethodGet, "/{path...}") {
-				// wie apis.Static, zusätzlich Cache-Control (static.Handler), damit Updates der Web-App ankommen
-				e.Router.GET("/{path...}", static.Handler(os.DirFS(publicDir), indexFallback))
+				// wie apis.Static, zusätzlich Cache-Control (static.Handler), damit Updates der Web-App ankommen, und gzip
+				// für Skripte, Stile und Seiten (static.Compress)
+				e.Router.GET("/{path...}", static.Handler(os.DirFS(publicDir), indexFallback)).Bind(static.Compress())
 			}
 			return e.Next()
 		},

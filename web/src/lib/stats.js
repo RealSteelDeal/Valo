@@ -1,4 +1,5 @@
 import { pb } from './pb.js';
+import { lastWriteAt } from './writes.js';
 import { csvCell } from './csv.js';
 import { activityLabel } from './cardio.js';
 import { hiddenIds } from './deleteHidden.js';
@@ -35,9 +36,15 @@ export function whoNote(soll) {
 export const KRAFT_SOLL = 2;
 
 // Der Cache gehört zum Konto, das ihn geladen hat: nach einem Kontowechsel nichts Fremdes zeigen.
+// Der zuletzt gelesene Text bleibt samt Ergebnis im Speicher (Code-Review 23. 12. 2026, SEITEN-02): Seiten fragen den
+// Stand in `$derived` und Handlern oft hintereinander ab, jedes Mal wurde der ganze Verlauf neu aus dem Text gelesen.
+// Aufrufer ändern das Ergebnis nicht (wer ändert, schreibt eine Kopie zurück, siehe `patchCachedActivity`).
+let memo = { raw: null, value: null };
 function readCache() {
 	try {
-		const cached = JSON.parse(localStorage.getItem(KEY));
+		const raw = localStorage.getItem(KEY);
+		if (raw !== memo.raw) memo = { raw, value: JSON.parse(raw) };
+		const cached = memo.value;
 		return cached && cached.user === pb.authStore.record?.id ? cached : null;
 	} catch { return null; }
 }
@@ -52,8 +59,34 @@ export function cachedStatsData() {
  * Ein Abruf, der während eines Uploads läuft, kennt die Einheit nicht (oder nur halb), also darf `recentUploads`
  * sie nicht als bekannt ansehen. Kommt eine ältere Antwort nach einer neueren, bleibt die neuere stehen.
  */
-export async function loadStatsData() {
+export function loadStatsData({ maxAge = 0 } = {}) {
+	const user = pb.authStore.record?.id;
+	// Frisch genug (EINHEIT-06, SEITEN-01): seit dem letzten gelungenen Abruf dieses Tabs sind höchstens `maxAge` ms
+	// vergangen und nichts wurde geschrieben. Dann der Stand aus dem Speicher statt vier Abrufen über den ganzen Verlauf.
+	if (maxAge > 0 && fresh.user === user && isFresh(maxAge) && lastWriteAt() < fresh.at && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+		const cached = readCache();
+		if (cached) return Promise.resolve({ ...cached, offline: false });
+	}
+	// Zwei Aufrufer zugleich (Verlauf und seine Liste) teilen sich einen Abruf, wenn seit dessen Beginn nichts
+	// geschrieben wurde. Ohne `maxAge` immer ein eigener Abruf (z. B. gleich nach dem Hochladen).
+	if (maxAge > 0 && running?.user === user && lastWriteAt() < running.started) return running.promise;
+	const promise = fetchStatsData().finally(() => { if (running?.promise === promise) running = null; });
+	running = { user, promise, started: clock() };
+	return promise;
+}
+
+const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+let fresh = { at: -Infinity, wall: 0, user: null };
+// Beide Uhren: `performance.now()` steht in WebKit, solange das Gerät schläft (eine Stunde gesperrt gälte als frisch),
+// die Wanduhr kann springen. Frisch nur, wenn beide es sagen. Ohne Netz nie (die Seite zeigt dann „Kein Netz“).
+const isFresh = (maxAge) => clock() - fresh.at < maxAge && Date.now() - fresh.wall >= 0 && Date.now() - fresh.wall < maxAge;
+let running = null;
+/** Wie lange Start, Verlauf und Pausen-Sheet den zuletzt geladenen Stand ohne neuen Abruf nehmen (G). */
+export const STATS_FRESH_MS = 30000;
+
+async function fetchStatsData() {
 	const at = new Date().toISOString();
+	const started = clock();
 	try {
 		const [sessions, sets, cardio, fetched] = await Promise.all([
 			pb.collection('sessions').getFullList({ fields: 'id,template,title,kind,phase,started,duration_min,shoulder,shoulder_none,rpe,sets_planned,prep_done,client_id,hr_avg,hr_max,plan_trace' }),
@@ -66,7 +99,11 @@ export async function loadStatsData() {
 		const data = { at, user: pb.authStore.record?.id, sessions, sets, cardio, activities };
 		const newer = readCache();
 		if (newer?.at && newer.at > at) return { ...newer, offline: false };
-		try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* voll oder gesperrt */ }
+		// „Frisch“ nur, wenn der Stand auch im Speicher liegt (voll oder gesperrt: sonst käme beim nächsten Mal ein alter)
+		// und alle vier Abrufe gelangen. Beginn des Abrufs zählt: Was währenddessen geschrieben wurde, kennt er vielleicht nicht.
+		let stored = false;
+		try { localStorage.setItem(KEY, JSON.stringify(data)); stored = true; } catch { /* voll oder gesperrt */ }
+		if (stored && Array.isArray(fetched)) fresh = { at: started, wall: Date.parse(at), user: data.user };
 		return { ...data, offline: false };
 	} catch {
 		return { ...(readCache() || EMPTY), offline: true };
@@ -330,17 +367,31 @@ export function countsFor(e) {
  * dazu `outside` (diese Minuten, echt) und `outsideCount` (Anzahl). Nie Kraft oder Trainingslast. Ohne die Option bleibt das
  * Ergebnis ohne `outside`/`outsideCount`.
  */
+// Einträge einmal nach Wochenstart (Montag 00:00 Ortszeit) ordnen (Code-Review 23. 12. 2026, LOG2-12): Vorher lief
+// je Woche ein Filter mit neuem Datum über den ganzen Verlauf, die Serie rechnet über alle Wochen seit der ersten Einheit.
+function byWeek(list, dateOf) {
+	const map = new Map();
+	for (const x of list || []) {
+		const d = dateOf(x);
+		if (Number.isNaN(+d)) continue;
+		const k = weekStart(d).getTime();
+		if (!map.has(k)) map.set(k, []);
+		map.get(k).push(x);
+	}
+	return map;
+}
+
 export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, now = new Date(), weeks = 8, activities } = {}) {
 	const out = [];
+	const entryWeeks = byWeek(entries, (e) => new Date(e.started));
+	const activityWeeks = activities ? byWeek(activities, (a) => parseDate(a.started)) : null;
 	const current = weekStart(now);
 	for (let i = weeks - 1; i >= 0; i--) {
 		const start = new Date(current);
 		start.setDate(start.getDate() - i * 7);
-		const end = new Date(start);
-		end.setDate(end.getDate() + 7);
-		const inWeek = entries.filter((e) => { const d = new Date(e.started); return d >= start && d < end && countsFor(e); });
+		const inWeek = (entryWeeks.get(start.getTime()) || []).filter(countsFor);
 		const studio = inWeek.reduce((a, e) => a + e.cardio.reduce((b, c) => b + c.minutes, 0), 0);
-		const acts = activities ? activities.filter((a) => { const d = parseDate(a.started); return d >= start && d < end; }) : [];
+		const acts = activityWeeks?.get(start.getTime()) || [];
 		const outside = acts.filter((a) => a.counts).reduce((x, a) => x + a.duration, 0);
 		const extra = inWeek.reduce((a, e) => a + e.cardio.reduce((b, c) => b + briskExtra(c), 0), 0)
 			+ acts.filter((a) => a.counts && a.brisk).reduce((x, a) => x + a.duration, 0);

@@ -9,7 +9,7 @@
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox, readUploaded } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, knownEntries, buildActivities, shoulderSeries, weekSummary, loadAverage, whoNote, weekStart, streakFor } from '$lib/stats';
+	import { loadStatsData, STATS_FRESH_MS, knownEntries, buildActivities, shoulderSeries, weekSummary, loadAverage, whoNote, weekStart, streakFor } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues, profileField } from '$lib/profile';
@@ -77,7 +77,7 @@
 	let exPick = $state('');
 	// Reiter der Übungsseite beim Öffnen (18. 12. 2026): aus der Liste „Verlauf“, von einem Bestwert „Bestwerte“
 	let exTab = $state('verlauf');
-	let data = $state(null);
+	let data = $state.raw(null);
 	let catalog = $state(cachedCatalog());
 	let outbox = $state(readOutbox());
 	let uploaded = $state(readUploaded());
@@ -358,6 +358,8 @@
 		replaceState(u, {});
 	}
 	function setTab(t) { tab = t; syncUrl(); ensureData(); }
+	// rollbare Leiste bei 360 px: der gewählte Reiter bleibt im Bild
+	$effect(() => { document.getElementById(`tab-${tab}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); });
 	// Segmentleiste (V30): ein Tab-Stopp, Pfeiltasten und Pos1/Ende wechseln das Segment (ARIA-Muster „Tabs“, Aktivierung folgt dem Fokus)
 	function tabKey(e) {
 		if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -383,7 +385,7 @@
 		catalog = await loadCatalog();
 		goalLog.sync();
 		const synced = progress.sync();
-		data = await loadStatsData();
+		data = await loadStatsData({ maxAge: STATS_FRESH_MS });
 		uploaded = readUploaded();
 		actUploaded = readUploadedActivities();
 		seedMilestones(synced);
@@ -580,7 +582,7 @@
 				{#if trend.rows.length}
 					<!-- L-V01: Kraftverlauf der Hauptübungen; Tipp auf eine Zeile öffnet die Übung -->
 					<section class="card strend" data-testid="strength-trend" data-damped={trend.damped || undefined}>
-						<h2 class="sthead">Kraft · letzte 4 Wochen</h2>
+						<h2 class="sthead">Kraft ·{'\u00a0'}letzte 4{'\u00a0'}Wochen</h2>
 						<p class="stline">{trend.headline}</p>
 						<ul class="strows">
 							{#each trend.rows as r (r.key)}
@@ -919,6 +921,12 @@
 	}
 	/* fünf Segmente (seit „Ausdauer“): Schrift folgt der Breite, damit „Überblick“ und „Einheiten“ bei 360 px passen */
 	.tabs button { border: 0; background: transparent; padding: 0; font-size: clamp(12px, 3.4vw, 14px); min-width: 0; }
+	/* 360 px (V-027): fünf Reiter mit festem Innenabstand, die Leiste rollt waagrecht; der gewählte rollt ins Bild */
+	@media (max-width: 379px) {
+		.tabs { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+		.tabs::-webkit-scrollbar { display: none; }
+		.tabs button { flex: none; padding: 0 12px; font-size: var(--fs-md); scroll-snap-align: center; }
+	}
 	/* Gewähltes Segment auch im dunklen Theme erkennbar (UX-Prüfung V31): Rand wie das neutrale Segment, kräftigere Schrift */
 	.tabs button[aria-selected='true'] { background: var(--card); color: var(--foreground); font-weight: 700; box-shadow: inset 0 0 0 1px var(--control-border), 0 1px 3px var(--shadow-color); }
 	.status { margin: 10px 0 0; }

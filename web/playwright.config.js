@@ -18,6 +18,9 @@ export default defineConfig({
 	// CI-Runner haben 4 Kerne. Mit 4 Workern je Teil liefen Zeit- und Animationstests ins Zeitlimit (PR 191, 18. 12. 2026);
 	// seit Lukas' Wahl 2 je Teil (Playwright-Standard, halbe Kerne) bei 3 Teilen parallel.
 	workers: process.env.CI ? 2 : undefined,
+	// CI: Dauer je Test als Datei (Code-Review 23. 12. 2026, TEST-07), damit sichtbar ist, wo die E2E-Zeit bleibt und
+	// welche Tests erst im Wiederholungslauf grün sind. Der Job legt sie als Artefakt `e2e-dauer-<n>` ab.
+	reporter: process.env.CI ? [['dot'], ['json', { outputFile: 'e2e-dauer.json' }]] : undefined,
 	use: {
 		baseURL: 'http://127.0.0.1:4173',
 		serviceWorkers: 'block'

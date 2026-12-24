@@ -111,7 +111,7 @@ function helperClient() {
  * die Anmeldung in `pb.authStore`. Sonst liefen Upload (`flush`), Kontofelder und Puls-Abgleich schon unter dem neuen
  * Konto, während die Rückfrage offen ist, und Daten des vorigen Kontos landeten beim neuen.
  * Ergebnis `{ decision, commit }`; `commit()` löscht ggf. die Daten des vorigen Kontos und übernimmt die Anmeldung,
- * true = Konto gewechselt (dann neu laden). Bei `ask` ruft die Seite `commit` erst nach „Trotzdem verwerfen“.
+ * true = Konto gewechselt (dann neu laden). Bei `ask` ruft die Seite `commit` erst nach „Wartende Daten verwerfen“.
  * Fehler der Anmeldung werfen wie `authWithPassword`.
  */
 export async function signIn(email, password, { client = helperClient(), ...opts } = {}) {

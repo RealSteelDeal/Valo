@@ -177,7 +177,7 @@ test('L-T17/L-T83: Zeile „Als Nächstes“ mit Tag einmal, Uhrzeit immer zweis
 	assert.equal(nextLine({ entry: { time: '08:00' }, routine: { name: 'Mittwoch · Ausdauertag' }, label: 'Mi 08:00' }), 'Mi 08:00 · Ausdauer');
 	assert.equal(nextLine({ entry: { time: '16:00' }, routine: { name: 'Ganzkörper · Krafttag' }, label: 'Morgen 16:00' }), 'morgen 16:00 · Ganzkörper · Kraft');
 	assert.equal(nextLine({ entry: {}, routine: { name: 'Ausdauertag' }, label: 'Mi ' }), 'Mi · Ausdauer');
-	assert.match(read('src/lib/SessionSummary.svelte'), /\{routineLabel\(sum\.name\)\} · \{date\}/);
+	assert.ok(read('src/lib/SessionSummary.svelte').includes('<Dots text={`${routineLabel(sum.name)} · ${date}`} />'));
 });
 
 test('L-G03: Zurückkommen frischt die Anmeldung auf und lädt hoch; abgelaufen mit wartenden Einheiten ein Satz', async () => {

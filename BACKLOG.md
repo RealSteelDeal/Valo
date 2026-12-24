@@ -54,7 +54,12 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Reste zu Paket F:** Teilen-Sheet ohne Hinweis, wenn das Bild nicht entsteht; alter Schlüssel `<uid>:old` bleibt bei gesperrtem Gerät bis zum Entsperren bzw. Abmelden liegen, ein zweites gescheitertes Neu-Erzeugen überschreibt ihn; eigener Text „wird geprüft“ statt „gesperrt“ auf der Fotos-Seite; Datenschlüssel bei „Passphrase ändern“ wirklich tauschen (heute nur der Hinweis).
 - [x] **Paket G Tests ehrlich** (SYNC-15, TEST-02 bis -06, TEST-08, TEST-10).
 - [ ] **Reste zu Paket G:** Client gegen den echten Go-Server prüfen (TEST-06 Stufe 2, eigener CI-Schritt); Zähler „kein Test ohne ausgeführte Prüfung“; `tests/inventar` nennt noch die alten Routinennamen (17 Dateien, läuft nicht in der CI); Lesen ohne Anmeldung liefert im Mock weiter Daten; Listen von Übungen, Vorlagen, Aktivitäten und Fotos im Mock ohne Filter, Sortierung und Seiten; Mock vergleicht Datumswerte als Text und sortiert ohne `sort` „neueste zuerst“; Batch-Grenze von 100 Anfragen.
-- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen H Tempo, I iOS-Phase (Web-Teil), Aufräumen (85 P3).
+- [x] **Paket H Tempo** (EINHEIT-05 bis -07, SEITEN-01/02, LOG1-06/07, LOG2-12, BAUST-08/09/14, TEST-07 Messung, TEST-13).
+- [ ] **Reste zu Paket H:** Verlauf nur in Änderungen laden und den Auswertungsstand in IndexedDB halten (SEITEN-01, braucht einen Abgleich für Löschungen); E2E schneller, sobald die Dauer je Test vorliegt (Anmeldung vorbelegen, `networkidle` im Helfer ersetzen, Build einmal bauen und weitergeben, WebKit als eigener Job); „Erstaufruf“ zusätzlich aus einem Playwright-Lauf messen; Startseite teilen (Anmeldung und Übersicht getrennt laden, `+page.svelte` lädt für die Anmeldung die ganze Übersicht mit).
+- [x] Frontend gepackt ausliefern (`static.Compress`, Zusatz zu Paket H). Rest: am VPS nachsehen, ob das Caddyfile `encode` enthält (Vorlage `caddy-snippet.txt`); Dateien schon beim Bauen packen (Brotli) statt je Anfrage. `manifest.webmanifest` kommt als `text/plain` statt `application/manifest+json` (Go kennt die Endung nicht).
+- [x] **Paket I iOS-Phase, Web-Teil** (SW-05, -08, -09, -11, -16, -17, -18, -20).
+- [ ] **Reste zu Paket I (iOS-Phase, nativ):** Health-Workout auch speichern, wenn nur Puls oder Energie abgelehnt ist (SW-04, `HealthPlugin.swift`); feste deutsche Texte statt `localizedDescription` im Health-Plugin (SW-16); `hr-recording.json` vom Geräte-Backup ausnehmen (SW-20); am Gerät prüfen: Teilen-Blatt für CSV, Export und Wiederherstellungscode, Neuplanen der Erinnerungen in einem Aufruf (gleiche ID ersetzt; kurz alte und neue zugleich, iOS hält höchstens 64), Ton nach einem Anruf, Foto-Sicherung über das Teilen-Blatt.
+- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen Reste, Aufräumen (85 P3).
 - [ ] „Dein Jahr“: Einheiten vom 1.–3. Jänner zählen zum neuen Jahr, ihre Woche zum alten (LOG2-15); Entscheidung offen.
 
 ## Abgleich Code und Doku (23. 12. 2026)
@@ -79,12 +84,17 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 590 Funde (17 P1, 185 P2, 388 P3), Liste in den Projektdateien `pruefung-2026-12-23/maengelliste.md`, Umsetzung im [Protokoll](docs/protokoll/2026-12-23-pruefung-oberflaeche.md). Lukas wählte zuerst die 17 schweren.
 
 - [x] **17 schwere Funde** (E-001 bis E-009, S-001, V-001 bis V-003, K-001 bis K-003, U-001).
-- [ ] **Entscheidung „Zwei Einheiten laufen“ (E-006):** Hauptaktion ist weiter die Einheit des anderen Geräts; Alternative „Einheit von diesem Gerät behalten“ als Hauptaktion (verwirft nichts auf dem Gerät in der Hand).
-- [ ] **Entscheidung Zielgewicht (V-002, Gegenprüfung):** Wie weit über das Ziel hinaus gilt „Erreicht“ (heute ohne Grenze), was zeigt die Karte nach einem Rückfall über das Ziel („erreicht am …“ neben „noch 1,0 kg“), und der Planvorschlag (`weightDirection` in `coachGoals.js`) steuert jenseits von 0,3 kg wieder in die Gegenrichtung.
-- [ ] **Abgewiesene Einheit (V-001, Rest):** Die Leseansicht einer wartenden Einheit zeigt die Abweisung nicht, erst „Bearbeiten“ bietet „Erneut hochladen“; teilweise hochgeladene bleiben „nur löschen“.
+- [x] **Entscheidung „Zwei Einheiten laufen“ (E-006):** Lukas 24. 12. 2026: Hauptaktion ist die Einheit des Geräts in der Hand („Einheit von diesem Gerät fortsetzen“). [Protokoll](docs/protokoll/2026-12-24-oberflaeche-vier-punkte.md)
+- [x] **Entscheidung Zielgewicht (V-002):** Lukas 24. 12. 2026: „Erreicht“ gilt weiter ohne Obergrenze, auch weit über das Ziel hinaus (`fachliches.md`).
+- [ ] **Zielgewicht, Nebenfragen (Gegenprüfung):** Was zeigt die Karte nach einem Rückfall über das Ziel („erreicht am …“ neben „noch 1,0 kg“), und der Planvorschlag (`weightDirection` in `coachGoals.js`) steuert jenseits von 0,3 kg wieder in die Gegenrichtung.
+- [x] **Abgewiesene Einheit (V-001, Rest):** Lukas 24. 12. 2026: Die Leseansicht zeigt die Abweisung und bietet „Erneut hochladen“.
+- [ ] **Abgewiesene Einheit, Rest:** Die Marke in der Einheiten-Liste heißt für wartende und abgewiesene gleich „noch nicht hochgeladen“.
 - [ ] **Zeitbudget (E-004, Rest):** Die Untergrenze derselben Routine hängt weiter von der Wunschzeit ab (42 min: „ca. 40“ bei Wunsch 30, „ca. 45“ bei Wunsch 40), weil sie nie auf oder unter dem Budget landen darf.
 - [ ] **Hinweis-Platz am Ausdauer-Timer (E-005, Rest):** entsteht jetzt beim Tipp auf START, Ring und Knopf rutschen dabei einmal um 68 px; Alternative: Hinweise als Überlagerung.
-- [ ] Noch nicht gewählt: die Muster (Rückfragen, „Kein Netz“ in 7 Schreibweisen, Umbrüche bei 360 px, Wortliste, Speicherleiste, Desktop) und die übrigen P2/P3.
+- [x] **Muster vereinheitlicht** (Lukas 24. 12. 2026): Rückfragen (19 Funde), Netz-Texte (8), Umbrüche bei 360 px (31). [Protokoll](docs/protokoll/2026-12-24-oberflaeche-vier-punkte.md)
+- [ ] **Reste aus der Gegenprüfung 24. 12.** (Bericht `pruefung-2026-12-23/gegen/vier-punkte-gegenpruefung.md`): G-11, G-12, G-28 bis G-32 (eigene Rückfragen), G-15, G-16, G-19 bis G-26 (Punktketten in Listenzeilen), G-38 (Zustandstexte zum Netz), G-43 (Reiter im Verlauf ohne Rollzeichen).
+- [ ] **Reste der Muster:** E-089 (Hinweis „… mehr als letztes Mal“ dreizeilig bei 360 px), V-087 (Tab-Beschriftung am Rand), K-060/K-023/K-031 (Wortänderungen an Titeln und Teasern der Einstellungen).
+- [ ] Noch nicht gewählt: die Muster Wortliste, Speicherleiste, Desktop und die übrigen P2/P3.
 
 ## Geplant
 

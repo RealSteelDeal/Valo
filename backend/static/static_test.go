@@ -1,14 +1,18 @@
 package static
 
 import (
+	"compress/gzip"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/hook"
 	"github.com/pocketbase/pocketbase/tools/router"
 )
 
@@ -142,6 +146,147 @@ func TestSecurityHeaders(t *testing.T) {
 		}
 		if target != "/_/" && !strings.Contains(csp, "frame-ancestors 'none'") {
 			t.Errorf("%s: frame-ancestors fehlt: %q", target, csp)
+		}
+	}
+}
+
+// Middleware und Handler in einer Kette, wie der Router sie für die Static-Route ausführt.
+func chain(e *core.RequestEvent) error {
+	h := &hook.Hook[*core.RequestEvent]{}
+	h.Bind(Compress())
+	return h.Trigger(e, func(e *core.RequestEvent) error { return Handler(big, true)(e) })
+}
+
+// Antwort der Static-Route mit gzip-Middleware davor, wie in main.go gebunden.
+func serveCompressed(t *testing.T, target string, header map[string]string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, target, nil)
+	req.SetPathValue("path", strings.TrimPrefix(strings.SplitN(target, "?", 2)[0], "/"))
+	for k, v := range header {
+		req.Header.Set(k, v)
+	}
+	rec := httptest.NewRecorder()
+	e := new(core.RequestEvent)
+	e.Request = req
+	e.Response = rec
+	if err := chain(e); err != nil {
+		t.Fatalf("%s: Fehler %v", target, err)
+	}
+	return rec
+}
+
+var long = strings.Repeat("const wert = 'abcdefghij';\n", 200) // über der Mindestlänge von 1024 Bytes
+
+var big = fstest.MapFS{
+	"index.html":                     {Data: []byte("<html>" + long + "</html>")},
+	"_app/immutable/chunks/gross.js": {Data: []byte(long)},
+	"_app/immutable/chunks/klein.js": {Data: []byte("export{}")},
+	"_app/immutable/assets/0.Cd.css": {Data: []byte(strings.Repeat("a{color:red}", 200))},
+	"media/bp/1.svg":                 {Data: []byte("<svg>" + long + "</svg>")},
+	"fotos/login.webp":               {Data: []byte("RIFF" + long)},
+	"fonts/inter-latin.woff2":        {Data: []byte("wOF2" + long)},
+	"icon-192.png":                   {Data: []byte("\x89PNG\r\n\x1a\n" + long)},
+}
+
+func gunzip(t *testing.T, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+	r, err := gzip.NewReader(rec.Body)
+	if err != nil {
+		t.Fatalf("kein gzip: %v", err)
+	}
+	b, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatalf("gzip unlesbar: %v", err)
+	}
+	return string(b)
+}
+
+// Skripte, Stile, Seiten (auch der SPA-Fallback) und Strichzeichnungen kommen gepackt, wenn der Browser gzip annimmt;
+// schon gepackte Formate, kleine Dateien, Teilabrufe und Browser ohne gzip bekommen die Datei unverändert.
+func TestCompress(t *testing.T) {
+	gz := map[string]string{"Accept-Encoding": "gzip, deflate, br"}
+	packed := []struct{ path, want string }{
+		{"/_app/immutable/chunks/gross.js", "const wert"},
+		{"/_app/immutable/assets/0.Cd.css", "a{color:red}"},
+		{"/", "<html>"},
+		{"/plan", "<html>"}, // SPA-Fallback
+		{"/media/bp/1.svg?v=abc", "<svg>"},
+	}
+	for _, c := range packed {
+		rec := serveCompressed(t, c.path, gz)
+		if got := rec.Header().Get("Content-Encoding"); got != "gzip" {
+			t.Errorf("%s: Content-Encoding %q, erwartet gzip", c.path, got)
+			continue
+		}
+		if !strings.Contains(rec.Header().Get("Vary"), "Accept-Encoding") {
+			t.Errorf("%s: Vary ohne Accept-Encoding", c.path)
+		}
+		if rec.Body.Len() >= len(long) {
+			t.Errorf("%s: %d Bytes, nicht kleiner als das Original", c.path, rec.Body.Len())
+		}
+		if body := gunzip(t, rec); !strings.Contains(body, c.want) {
+			t.Errorf("%s: entpackter Inhalt enthält nicht %q", c.path, c.want)
+		}
+	}
+	if got := serveCompressed(t, "/_app/immutable/chunks/gross.js", gz).Header().Get("Cache-Control"); got != Immutable {
+		t.Errorf("gepackt: Cache-Control %q, erwartet %q", got, Immutable)
+	}
+	plain := []struct {
+		path   string
+		header map[string]string
+	}{
+		{"/fotos/login.webp", gz},
+		{"/fonts/inter-latin.woff2", gz},
+		{"/icon-192.png", gz},
+		{"/_app/immutable/chunks/klein.js", gz},  // unter 1024 Bytes
+		{"/_app/immutable/chunks/gross.js", nil}, // Browser ohne gzip
+		{"/_app/immutable/chunks/gross.js", map[string]string{"Accept-Encoding": "br"}}, // nur Brotli
+	}
+	for _, c := range plain {
+		rec := serveCompressed(t, c.path, c.header)
+		if got := rec.Header().Get("Content-Encoding"); got != "" {
+			t.Errorf("%s (%v): Content-Encoding %q, erwartet keines", c.path, c.header, got)
+		}
+		if rec.Code != http.StatusOK || rec.Body.Len() == 0 {
+			t.Errorf("%s (%v): Status %d, %d Bytes", c.path, c.header, rec.Code, rec.Body.Len())
+		}
+	}
+	// Teilabruf: ungepackt und als 206, sonst passten die Bereiche nicht zum Inhalt
+	rec := serveCompressed(t, "/_app/immutable/chunks/gross.js", map[string]string{"Accept-Encoding": "gzip", "Range": "bytes=0-9"})
+	if rec.Code != http.StatusPartialContent || rec.Header().Get("Content-Encoding") != "" || rec.Body.String() != long[:10] {
+		t.Errorf("Range: Status %d, Content-Encoding %q, Inhalt %q", rec.Code, rec.Header().Get("Content-Encoding"), rec.Body.String())
+	}
+	// HEAD: ungepackt, damit Content-Length stehen bleibt
+	head := httptest.NewRequest(http.MethodHead, "/_app/immutable/chunks/gross.js", nil)
+	head.SetPathValue("path", "_app/immutable/chunks/gross.js")
+	head.Header.Set("Accept-Encoding", "gzip")
+	hrec := httptest.NewRecorder()
+	he := new(core.RequestEvent)
+	he.Request = head
+	he.Response = hrec
+	if err := chain(he); err != nil || hrec.Header().Get("Content-Encoding") != "" || hrec.Header().Get("Content-Length") != strconv.Itoa(len(long)) {
+		t.Errorf("HEAD: Fehler %v, Content-Encoding %q, Content-Length %q", err, hrec.Header().Get("Content-Encoding"), hrec.Header().Get("Content-Length"))
+	}
+	// Fehlende Datei unter _app: weiter 404 statt gepackter index.html
+	req := httptest.NewRequest(http.MethodGet, "/_app/immutable/chunks/fehlt.js", nil)
+	req.SetPathValue("path", "_app/immutable/chunks/fehlt.js")
+	req.Header.Set("Accept-Encoding", "gzip")
+	e := new(core.RequestEvent)
+	e.Request = req
+	e.Response = httptest.NewRecorder()
+	if err := chain(e); !errors.Is(err, router.ErrFileNotFound) {
+		t.Errorf("fehlender Chunk: %v, erwartet ErrFileNotFound", err)
+	}
+}
+
+func TestCompressible(t *testing.T) {
+	for name, want := range map[string]bool{
+		"": true, ".": true, "plan": true, "index.html": true, "_app/immutable/chunks/a.JS": true, "media/bp/1.svg": true,
+		"manifest.webmanifest": true, "version.json": true, "fotos/a.webp": false, "fotos/a.jpg": false, "fonts/x.woff2": false,
+		"icon-192.png": false, "favicon.ico": false,
+	} {
+		if got := Compressible(name); got != want {
+			t.Errorf("Compressible(%q) = %v, erwartet %v", name, got, want)
 		}
 	}
 }

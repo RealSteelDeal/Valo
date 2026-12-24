@@ -521,3 +521,70 @@ test('Wochenrückblick: leere Einheit zählt nicht als Einheit und nicht für de
 	assert.equal(w.shoulder, 2);
 	assert.equal(currentWeek([empty], [{ from: '2026-11-30', kraft: 2, zone2: 0 }], now).sessions, 0);
 });
+
+test('Stornieren überschreibt nichts, was währenddessen geplant wurde (SW-08)', async () => {
+	fakePlugin();
+	await enableLocal();
+	await localSchedule('s1|rest', Date.now() + 60000, { title: 'alt' });
+	// Die Brücke braucht für das Storno einen Moment; in der Zeit plant die Einheit ihr Pausenende
+	const cancel = globalThis.__tlLocalNotify.cancel;
+	let during;
+	globalThis.__tlLocalNotify.cancel = async (arg) => {
+		await cancel(arg);
+		if (during || !arg.notifications.some((n) => n.id === idOf('s1|rest'))) return;
+		during = true;
+		await localSchedule('s2|rest', Date.now() + 90000, { title: 'neu' });
+	};
+	await localCancel('s1|', true);
+	assert.ok(pending.has(idOf('s2|rest')));
+	// Das Register kennt die neue Mitteilung noch: Aufräumen nach dem Präfix findet sie
+	await localCancel('s2|', true);
+	assert.ok(!pending.has(idOf('s2|rest')), 'über das Register storniert');
+});
+
+test('Neu planen: ein Aufruf für alle, alter Plan bleibt bis zum Erfolg, Entfallenes wird storniert (SW-09)', async () => {
+	fakePlugin();
+	globalThis.Capacitor = { isNativePlatform: () => true };
+	await enableLocal();
+	const all = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, time: '23:59', kind: 'kraft' }));
+	pb.authStore.record.notify = { plan: all };
+	const at = (offset, hour) => { const d = new Date(); d.setDate(d.getDate() + offset); d.setHours(hour, 0, 0, 0); return d; };
+	await refreshLocalPlan(at(1, 9));
+	const before = new Set([...pending.values()].map((n) => n.extra.ref));
+	assert.ok(before.size > 5);
+	// Zählen: ein schedule mit allen, kein Storno, solange sich nichts ändert
+	const calls = { schedule: 0, cancel: 0 };
+	const { schedule, cancel } = globalThis.__tlLocalNotify;
+	globalThis.__tlLocalNotify.schedule = async (a) => { calls.schedule++; return schedule(a); };
+	globalThis.__tlLocalNotify.cancel = async (a) => { calls.cancel++; return cancel(a); };
+	await refreshLocalPlan(at(1, 10));
+	assert.deepEqual(calls, { schedule: 1, cancel: 0 });
+	assert.deepEqual(new Set([...pending.values()].map((n) => n.extra.ref)), before);
+	// Scheitert das Planen, bleibt der alte Plan stehen, und die Rückkehr am selben Tag versucht es noch einmal
+	globalThis.__tlLocalNotify.schedule = async () => { calls.schedule++; throw new Error('Brücke weg'); };
+	await refreshLocalPlan(at(2, 9));
+	assert.deepEqual(new Set([...pending.values()].map((n) => n.extra.ref)), before, 'nichts storniert');
+	globalThis.__tlLocalNotify.schedule = async (a) => { calls.schedule++; return schedule(a); };
+	const n = calls.schedule;
+	await refreshIfNewDay(at(2, 12));
+	assert.equal(calls.schedule, n + 1, 'derselbe Tag, aber der letzte Versuch war gescheitert');
+	// Bricht das Modul mittendrin ab, kennt das Register schon, was am Gerät liegen kann
+	pb.authStore.record.notify = { plan: all.map((p) => ({ ...p, time: '22:00' })) };
+	globalThis.__tlLocalNotify.schedule = async ({ notifications }) => { pending.set(notifications[0].id, notifications[0]); throw new Error('mittendrin'); };
+	await refreshLocalPlan(at(2, 12));
+	const half = [...pending.values()].map((x) => x.extra.ref).find((r) => r.endsWith('|22:00'));
+	assert.ok(half && JSON.parse(localStorage.getItem('tl-local-refs') || '{}')[half] > 0, 'halb Geplantes steht im Register');
+	globalThis.__tlLocalNotify.schedule = async (a) => { calls.schedule++; return schedule(a); };
+	// Meldungen der laufenden Einheit und Tests überstehen das Neuplanen
+	await localSchedule('2026-12-24T10:00:00.000Z|rest', Date.now() + 60000, { title: 'Pause vorbei' });
+	await localSchedule('test|1', Date.now() + 60000, { title: 'Test' });
+	// Weniger Trainingstage: die entfallenen Erinnerungen werden in einem Aufruf storniert
+	pb.authStore.record.notify = { plan: all.slice(0, 1) };
+	calls.cancel = 0;
+	await refreshLocalPlan(at(2, 13));
+	assert.equal(calls.cancel, 1);
+	const left = [...pending.values()].map((x) => x.extra.ref).filter((r) => r.startsWith('reminder|'));
+	assert.ok(left.length > 0 && left.length <= 3, `nur noch der eine Wochentag: ${left.length}`);
+	assert.ok(!left.some((r) => r.endsWith('|22:00')), 'auch das halb Geplante ist storniert');
+	assert.ok(pending.has(idOf('2026-12-24T10:00:00.000Z|rest')) && pending.has(idOf('test|1')));
+});

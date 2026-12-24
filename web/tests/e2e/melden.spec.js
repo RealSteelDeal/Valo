@@ -166,7 +166,7 @@ test('Ohne Netz: Senden gesperrt mit Hinweis, mit Netz wieder frei', async ({ pa
 	offline = true;
 	await context.setOffline(true);
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
-	await expect(s.getByRole('button', { name: 'Senden – nur mit Netz' })).toBeDisabled();
+	await expect(s.getByRole('button', { name: 'Senden', exact: true })).toBeDisabled();
 	await expect(s.getByText('Senden geht nur mit Netz.')).toBeVisible();
 	offline = false;
 	await context.setOffline(false);

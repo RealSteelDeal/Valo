@@ -46,6 +46,7 @@ Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Proje
 - **B11 Groß- und Kleinschreibung:** Versalien nur für Seitentitel und Hauptaktion; Überschriften, Abschnittstitel und Kicker einheitlich.
 - **B12 Tonlage passt zur Stelle:** Trainersätze (T1) nur an den Stellen der Tonkarte in `wording.md`, höchstens einer je Bildschirm, nie neben einem Fehler oder einer Schulter-Warnung; schweigt bei Dämpfung (`celebrationAllowed`) und bei „Erfolge zeigen“ aus. Kein Ausrufezeichen und kein Emoji in der App (nur Mitteilungen), keine Druck-, Helden- oder Fitness-Englisch-Wörter.
 - **B13 Zitat und Servertexte (seit 23. 12. 2026):** Nennt ein Text eine Frage, einen Knopf oder eine Seite in Anführungszeichen, steht dort genau dieser Wortlaut. Deutsche Texte aus `backend/**/*.go`, die die App wörtlich zeigt, gelten als App-Texte (B8, Wortliste). Netz-Sätze vor der Handlung nur „<Verb> geht nur mit Netz.“.
+- **B14 Rückfragen und Netz-Texte (seit 24. 12. 2026):** Jede Rückfrage folgt einem Muster (Frage im Titel, ein Satz zur Folge, Knopf mit Verb und Gegenstand, Gegenknopf darunter; „Weiter bearbeiten“, wo Eingaben verloren gingen; Rückgängig nur versprechen, wo es das gibt). Netz-Texte haben zwei Formen: „<Verb> geht nur mit Netz.“ vor der Aktion, „Keine Verbindung – …“ nach einem Fehlschlag. `vereinheitlichen.test.js` prüft beides.
 
 ### C Lebendigkeit und Rückmeldung (gegen „statisch“)
 
@@ -76,6 +77,7 @@ Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Proje
 - **E4 Hell und dunkel** geprüft.
 - **E5 Eingaben:** 16 px, passende Tastatur (`inputmode`), Felder und Knöpfe einer Zeile gleich hoch.
 - **E6 Verdeckung:** TabBar, Safe Area, Tastatur und Hinweisleisten verdecken keinen Inhalt und keine Aktion.
+- **E7 Umbruch bei 360 px (seit 24. 12. 2026):** Kein Trennpunkt am Zeilenende oder -anfang (Punktketten über `Dots`), kein Bereich „8–12“ über zwei Zeilen (`keepRange`), kein einzelnes Wort oder Wortrest allein in der letzten Zeile eines Titels oder Knopfs, Zahl und Einheit bzw. „Satz 2“ bleiben zusammen.
 
 ### F Zustände
 

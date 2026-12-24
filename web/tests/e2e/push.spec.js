@@ -50,7 +50,7 @@ test('Aktivieren, Test senden, Ausschalten', async ({ page }) => {
 	// Auch „Aktivieren“ ist auf den Einstellungen eine Nebenaktion (keine gefüllte Fläche, Verschlanken N14)
 	await expect(page.getByRole('button', { name: 'Mitteilungen aktivieren' })).not.toHaveClass(/primary/);
 	await page.getByRole('button', { name: 'Mitteilungen aktivieren' }).click();
-	await expect(page.getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
+	await expect(page.locator('p.on').getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	// Prüfung 23. 12. 2026 (K-001): der Teaser zählt alle sieben Schalter der Liste, auch „Woche planen“ und „Ans Wiegen erinnern“
 	const kinds = page.locator('#mitteilungen');
 	const on = await kinds.getByRole('switch', { checked: true }).count();
@@ -200,7 +200,7 @@ test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt We
 	await openSetting(page, 'mitteilungen');
 	await expect(page.getByText(/plant die Mitteilungen direkt am iPhone/)).toBeVisible();
 	await page.getByRole('button', { name: 'Mitteilungen aktivieren' }).click();
-	await expect(page.getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
+	await expect(page.locator('p.on').getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
 	await expect.poll(async () => (await refs()).filter((r) => r.startsWith('reminder|')).length).toBeGreaterThan(3);
 	expect((await refs()).some((r) => r.startsWith('weekly|')) || weekdayIn() === 0).toBe(true);
@@ -281,7 +281,7 @@ test('Erinnerung an die Einheit: „Wann“ 30 min vorher speichert remind_lead,
 	await login(page);
 	const acc = await openSetting(page, 'mitteilungen');
 	await page.getByRole('button', { name: 'Mitteilungen aktivieren' }).click();
-	await expect(page.getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
+	await expect(page.locator('p.on').getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	const when = acc.locator('[data-remind-lead]');
 	await expect(when.getByRole('radio', { name: 'Zur Uhrzeit' })).toHaveAttribute('aria-checked', 'true');
 	await expect(acc.getByText('Zur Uhrzeit im Wochenplan, solange der Termin nicht erledigt ist.')).toBeVisible();

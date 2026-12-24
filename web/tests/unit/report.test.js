@@ -177,7 +177,7 @@ test('reportForm und sendReport: Felder wie die Route, Bild als JPEG mit neutral
 });
 
 test('reportErrorText: deutscher Text, nie der rohe SDK-Text', () => {
-	assert.match(reportErrorText({ status: 0 }), /keine Verbindung/);
+	assert.equal(reportErrorText({ status: 0 }), 'Keine Verbindung – nicht gesendet. Mit Netz noch einmal versuchen.');
 	assert.match(reportErrorText({ status: 401 }), /neu anmelden/);
 	assert.match(reportErrorText({ status: 429, message: 'Too many' }), /Höchstens 10 Meldungen je Stunde/);
 	assert.match(reportErrorText({ status: 503 }), /Server gerade nicht erreichbar/);

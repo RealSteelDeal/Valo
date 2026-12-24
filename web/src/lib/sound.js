@@ -101,6 +101,10 @@ export function say(text) {
 	} catch { /* ohne Ansage weiter */ }
 }
 
+// WebKit kennt neben 'suspended' auch 'interrupted' (Anruf, Siri, anderes Audio): alles außer laufend und geschlossen
+// braucht resume(), sonst bliebe der Ton danach stumm (SW-11).
+export const needsResume = (c) => c.state !== 'running' && c.state !== 'closed';
+
 /** Bei einer Berührung aufrufen: Kontext anlegen bzw. fortsetzen und einen stillen Puffer spielen (iOS). */
 export function unlockAudio() {
 	unlockSpeech();
@@ -108,7 +112,7 @@ export function unlockAudio() {
 	try {
 		const c = context();
 		if (!c) return;
-		if (c.state === 'suspended') c.resume?.()?.catch?.(() => {});
+		if (needsResume(c)) c.resume?.()?.catch?.(() => {});
 		const buf = c.createBuffer(1, 1, 22050);
 		const src = c.createBufferSource();
 		src.buffer = buf;
@@ -123,7 +127,7 @@ function play(tones) {
 	// Ohne Berührung bleibt der Kontext angehalten (iOS, Autoplay-Sperre) und seine Uhr steht: geplante Töne
 	// kämen erst beim nächsten Tipp, verspätet. Dann lieber still (die Haptik meldet sich trotzdem).
 	if (c.state !== 'running') {
-		if (c.state === 'suspended') c.resume?.()?.catch?.(() => {});
+		if (needsResume(c)) c.resume?.()?.catch?.(() => {});
 		return;
 	}
 	const t0 = c.currentTime;

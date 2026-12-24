@@ -42,6 +42,7 @@
 	import CardioBlockSheet from '$lib/CardioBlockSheet.svelte';
 	import ItemSheet from '$lib/ItemSheet.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import SheetAsk from '$lib/SheetAsk.svelte';
 	import ReportButton from '$lib/ReportButton.svelte';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import ExerciseSheet from '$lib/ExerciseSheet.svelte';
@@ -225,7 +226,7 @@
 			clash = false;
 			open(fresh);
 		} catch (e) {
-			msg = networkError(e) ? 'Kein Netz. Mit Netz noch einmal versuchen.' : `Nicht geladen: ${failReason(e)}`;
+			msg = networkError(e) ? 'Keine Verbindung – nicht geladen. Mit Netz noch einmal versuchen.' : `Nicht geladen: ${failReason(e)}`;
 		}
 	}
 	$effect(() => {
@@ -462,7 +463,6 @@
 	let delAsk = $state(false);
 	$effect(() => { if (!menu) delAsk = false; });
 	const delText = $derived(menu && routine?.id ? removeQuestion(routineLabel(routine.name), routineDays(readNotify().plan, routine, routines(catalog.templates))) : '');
-	const focusNow = (node) => { node.focus(); };
 	const askRemove = () => (delText ? (delAsk = true) : remove());
 	async function remove() {
 		menu = false;
@@ -532,7 +532,7 @@
 			refreshPush();
 			ok = g.changed && g.goal ? `Gespeichert · gilt ab der nächsten Einheit. ${goalText(g.goal)}` : 'Gespeichert · gilt ab der nächsten Einheit';
 		} catch (e) {
-			msg = networkError(e) ? 'Kein Netz – der Entwurf bleibt auf diesem Gerät. Mit Netz noch einmal speichern.' : `Nicht gespeichert: ${failReason(e)}`;
+			msg = networkError(e) ? 'Keine Verbindung – der Entwurf bleibt auf diesem Gerät. Mit Netz noch einmal speichern.' : `Nicht gespeichert: ${failReason(e)}`;
 		} finally {
 			saving = false;
 		}
@@ -684,7 +684,7 @@
 				<button class="primary" disabled={!online || saving} onclick={() => save(true)}>Meinen Stand speichern</button>
 				<button class="secondary" disabled={!online || saving} onclick={loadOther}>Anderen Stand laden</button>
 			{:else if dirty}
-				{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Kein Netz – der Entwurf bleibt auf diesem Gerät</p>{/if}
+				{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Speichern geht nur mit Netz. Der Entwurf bleibt auf diesem Gerät.</p>{/if}
 				<button class="primary" disabled={!online || saving} onclick={() => save()}>{saving ? 'Speichert …' : 'Speichern'}</button>
 			{/if}
 		</div>
@@ -708,15 +708,9 @@
 
 <PlanShareSheet open={!!share} content={share} onclose={() => (share = null)} />
 
-<BottomSheet open={menu} onclose={() => (menu = false)} close={!delAsk} title={routineLabel(form?.name) || 'Routine'}>
+<BottomSheet open={menu} onclose={() => (menu = false)} close={!delAsk} title={delAsk ? 'Routine löschen?' : routineLabel(form?.name) || 'Routine'}>
 	{#if form && delAsk}
-		<div class="delask" role="group" aria-labelledby="edelask-q">
-			<p id="edelask-q">{delText}</p>
-			<div class="acts">
-				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Routine löschen</button>
-				<button use:focusNow onclick={() => (delAsk = false)}>Abbrechen</button>
-			</div>
-		</div>
+		<SheetAsk text={delText} label="Routine löschen" onconfirm={remove} oncancel={() => (delAsk = false)} />
 	{:else if form}
 		<div class="sheetform">
 			<div class="fld">
@@ -868,7 +862,6 @@
 	.emptyr { margin: 18px 2px 12px; color: var(--muted-foreground); }
 	.addfirst { width: 100%; gap: 8px; }
 	.addfirst :global(svg) { width: 20px; height: 20px; }
-	.delask p { margin: 0 0 12px; }
 	.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.tile { min-height: 88px; display: grid; justify-content: stretch; justify-items: start; align-content: center; gap: 2px; padding: 10px 12px; text-align: left; font-weight: 400; }
 	.tile :global(svg) { width: 20px; height: 20px; color: var(--icon); }

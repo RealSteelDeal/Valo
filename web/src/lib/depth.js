@@ -221,6 +221,7 @@ export function attachDepth(path, doc = globalThis.document) {
 	const still = reducedMotion();
 	let blocks = [], tops = [], rises = [], raf = 0, alive = true, stopIntro = () => {};
 	const drawn = new WeakSet();
+	let edge = null, photo = null, photoH = 0; // von `scan` gemessen
 	const head = main.querySelector('.tl-page-head:not(.tl-page-head--sub)');
 
 	// Unterkante: über der Tab-Leiste bzw. Hinweisleiste, nicht hinter ihr
@@ -231,7 +232,10 @@ export function attachDepth(path, doc = globalThis.document) {
 	};
 	const frame = () => {
 		raf = 0;
-		const y = win.scrollY, vh = bottom();
+		// Nur rechnen und schreiben (Code-Review 23. 12. 2026, BAUST-14): Unterkante, Foto und Fotohöhe misst `scan`
+		// (läuft bei jeder Größen- und Inhaltsänderung). Vorher suchte jeder Scroll-Frame im DOM und las nach dem Schreiben
+		// der Blöcke die Fotohöhe, was das Layout mitten im Frame neu berechnen ließ.
+		const y = win.scrollY, vh = edge ?? bottom();
 		blocks.forEach((b, i) => {
 			// Fokus darin (Tastatur, Anker): voll da, nichts verschoben
 			const p = b.matches(':focus-within, :target') ? 1 : scrollProgress(tops[i] - y, vh, rises[i]);
@@ -240,8 +244,7 @@ export function attachDepth(path, doc = globalThis.document) {
 			b.style.opacity = s.opacity;
 			if (draw && p > 0.4 && !drawn.has(b)) { drawn.add(b); drawBlock(b, 0); }
 		});
-		const photo = main.querySelector('.hero-photo img, .tl-hero img');
-		if (photo) photo.style.transform = parallaxStyle(y, photo.parentElement?.clientHeight || photo.clientHeight);
+		if (photo?.isConnected) photo.style.transform = parallaxStyle(y, photoH);
 		if (head) { const s = headStyle(y); head.style.transform = s.transform; head.style.opacity = s.opacity; head.style.pointerEvents = s.pointerEvents; }
 	};
 	const queue = () => { if (!raf) raf = win.requestAnimationFrame(frame); };
@@ -252,7 +255,10 @@ export function attachDepth(path, doc = globalThis.document) {
 		if (still) return;
 		for (const b of blocks) { b.style.transform = ''; b.style.opacity = ''; }
 		blocks = findBlocks(main, win);
-		const y = win.scrollY, vh = bottom();
+		edge = bottom();
+		photo = main.querySelector('.hero-photo img, .tl-hero img');
+		photoH = photo ? photo.parentElement?.clientHeight || photo.clientHeight : 0;
+		const y = win.scrollY, vh = edge;
 		const maxScroll = doc.documentElement.scrollHeight - win.innerHeight;
 		tops = blocks.map((b) => { b.style.transform = ''; return b.getBoundingClientRect().top + y; });
 		rises = tops.map((t) => riseFor(t, vh, maxScroll));

@@ -132,3 +132,83 @@ Auftrag Lukas 23. 12. 2026 („kompletten App-Code nachziehen“). Acht Funde: S
 **Prüfung:** Unit 1795/1795, Lint und svelte-check ohne Meldung, Playwright (Chromium) 830/830 mit dem strengen Mock; kein App-Code geändert, Build und Budget wie main.
 
 iOS: nur Tests und Testhelfer, kein App-Code; nichts zu übertragen.
+
+## Paket H: Tempo
+
+Auftrag Lukas 23. 12. 2026 („kompletten App-Code nachziehen“). 13 Funde: EINHEIT-05 bis -07, SEITEN-01, SEITEN-02, LOG1-06, LOG1-07, LOG2-12, BAUST-08, BAUST-09, BAUST-14, TEST-07, TEST-13.
+
+| Fund | Was | Lösung |
+| --- | --- | --- |
+| SEITEN-01, LOG1-07 | Der Verlauf lud den ganzen Verlauf doppelt: einmal für die Auswertung, einmal für die Liste (Einheiten, Aktivitäten, ab 31 Einheiten alle Sätze und Ausdauer-Teile) | `SessionList` nimmt den Auswertungsstand (`loadStatsData`), zwei Aufrufer zugleich teilen sich einen Abruf; `loadSessionStats` entfällt. 4 statt 8 Abrufe beim Öffnen des Verlaufs (`einstiege.spec.js` zählt sie), solange dazwischen kein Schreibzugriff endet |
+| EINHEIT-06 | Start lud bei jedem Öffnen den ganzen Verlauf | Start, Verlauf und Pausen-Sheet nehmen 30 s lang (`STATS_FRESH_MS`, von der App festgelegt) den zuletzt geladenen Stand, wenn in diesem Tab seitdem nichts geschrieben wurde (`lastWriteAt` in `writes.js`). Ein Neuladen der Seite lädt immer |
+| SEITEN-02, EINHEIT-07 | `cachedStatsData()` las den ganzen Verlauf bei jedem Aufruf neu aus dem Text (32 Stellen, auch in `$derived`) | der gelesene Stand bleibt im Speicher, solange der Text gleich ist; die Einheit nimmt an vier Stellen `pastEntries` statt neu zu bauen |
+| EINHEIT-05 | Start hängte bei jedem Besuch einen Listener an den Auth-Store, der nie wegging | in `onMount` mit Abmelden beim Verlassen |
+| LOG2-12 | Wochenübersicht und Serie filterten je Woche den ganzen Verlauf | Einheiten und Aktivitäten einmal nach Wochenstart geordnet (`byWeek`) |
+| LOG1-06 | „Letzte Bestwerte“ verglich jede Einheit mit allen früheren Sätzen (quadratisch) | frühere Sätze je Übung in einer Map |
+| BAUST-08 | Rückgängig-Hinweis maß jeden Frame das Sheet, bis zu 30 s lang, auch ohne Sheet | misst nur, solange ein Sheet offen ist (MutationObserver startet die Schleife) |
+| BAUST-09 | je Vorschaubild ein eigener IntersectionObserver (132 im Katalog) | ein gemeinsamer; ohne Bild gar keiner |
+| BAUST-14 | Tiefe beim Scrollen: je Frame DOM-Suche und Layout-Lesen nach dem Schreiben | Unterkante, Foto und Fotohöhe misst `scan`, der Frame rechnet und schreibt nur |
+| TEST-13 | Bundle-Messung sah Service Worker und Schriften nicht | zwei Zeilen ohne Budget in `bundle-size.mjs` |
+| TEST-07 | E2E-Dauer: keine Messung je Test | CI schreibt die Dauer je Test (`e2e-dauer-<n>` als Artefakt, die 15 langsamsten in der Zusammenfassung). Die Maßnahmen selbst (Anmeldung vorbelegen, `networkidle` ersetzen, Build einmal bauen) stehen im Backlog, sie brauchen diese Zahlen |
+
+**Nicht umgesetzt:** Verlauf nur noch in Änderungen laden und der Cache in IndexedDB (SEITEN-01 Punkte 1 und 2): eigenes Paket, braucht einen Abgleich für Löschungen. Startseite (Lighthouse-Leistung lag auf main einmal bei 0,79 an der Grenze 0,8): Gemessen liegt es nicht am Web-Code, der Container liefert das Frontend ungepackt aus (1,44 MB statt 0,66 MB mit gzip; lokal 0,90 gegen 0,96). Das ist ein eigenes kleines Paket im Server (folgt). Die Anmeldung und die Übersicht getrennt zu laden steht im Backlog.
+
+**Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 2 P2, 6 P3. Behoben: „frisch“ gilt nur, wenn der Stand auch im Speicher liegt (bei vollem Speicher kam sonst beim zweiten Aufruf ein alter Stand); die 30 s messen mit beiden Uhren (`performance.now()` steht in WebKit, solange das Gerät schläft); ohne Netz laut Browser kein Frische-Treffer (sonst fehlte „Kein Netz · Stand vom“, das zeigte auch `edit.spec.js`); Vorschaubild wird immer beobachtet; der geteilte Stand liegt in Start, Verlauf, Pausen-Sheet und „Plan aktualisieren“ in `$state.raw`; jq in der CI verträgt Tests ohne Ergebnis; zwei Tests mehr (Speicher voll, ohne Netz). Der Differenztest des Prüfers alt gegen neu für `weekSummary` und `recentRecords` (300 Zufallsläufe mit beiden Zeitumstellungen): 0 Abweichungen. Bewusst so: Scheitert nur der Abruf der Sätze oder Ausdauer-Teile, zeigt die Liste jetzt den letzten Stand mit „Kein Netz“ statt der Server-Liste ohne Kennzahlen; Zeilen tragen auch mit Netz den eigenen Titel der Einheit (vorher nur aus dem Cache).
+
+**Folgenprüfung:** Weitere Dauer-Listener am Auth-Store ohne Abmelden: `+layout.svelte` und `pb.js` (leben so lang wie die App, richtig so), `vaultSetup.js`, Einstellungen, Körper, Fotos melden sich ab. Weitere Aufrufer von `loadStatsData` ohne Frist bleiben bewusst bei einem frischen Abruf: Einheit (nach dem Speichern), Einstellungen (nach „Alte Einträge prüfen“), Export, „Plan aktualisieren“. Weitere eigene IntersectionObserver je Zeile: keine (`ExerciseMedia`, `PageHeader`, `MonthStatsCard` je Seite einmal). Tests, die `loadSessionStats` nutzten: `metrics.test.js`, angepasst.
+
+**Prüfung:** Unit 1803/1803 (8 neue in `statsFresh.test.js`), Lint und svelte-check ohne Meldung, Build im Budget (Skripte 865,3 von 870 kB, Stile 88,9 von 90, Erstaufruf 418,9 von 420, größte Datei 78,9 von 80). Playwright (Chromium): voller Lauf 828/830, die zwei Abweichungen waren der Hinweis „Kein Netz“ (behoben) und die Zählung der Abrufe (Erwartung angepasst); danach auf dem neuen Build 14 betroffene Specs 137/137. Den vollen Lauf auf dem Endstand macht die CI.
+
+iOS: gleicher Build in der WKWebView, keine nativen Änderungen. `performance.now()`, MutationObserver und IntersectionObserver gibt es dort.
+
+## Zusatz zu Paket H: Frontend gepackt ausliefern
+
+Anlass: Auf main lag die Lighthouse-Leistung der Startseite einmal bei 0,79 (Grenze 0,8). Gemessen (24. 12. 2026, lokal, Go-Server mit dem Build, je drei Läufe): Der Container liefert das Frontend ungepackt aus, Lighthouse misst deshalb 1,44 MB für die Startseite.
+
+| | ungepackt | mit gzip |
+| --- | ---: | ---: |
+| Startseite, Gesamtgewicht | 1,44 MB | 0,66 MB |
+| Startseite, Leistung (drei Läufe) | 0,90 · 0,92 · 0,89 | 0,96 · 0,93 · 0,93 |
+| Startseite, FCP / LCP | 2,4 s / 2,6 s | 1,5 s / 2,0 s |
+| /datenschutz, Gesamtgewicht | (CI: 1,455 MB) | 0,68 MB |
+
+**Lösung:** `static.Compress` (backend/static), eine Middleware nur an der Static-Route: gzip ab 1024 Bytes für Seiten, Skripte, Stile, JSON, SVG und Textdateien (`.txt`, `.md`, `.webmanifest`, `.map`), wenn der Browser es annimmt. Fotos, Schriften und Icons (schon gepackt), Teilabrufe (Range), HEAD und die API bleiben unberührt. Budget „Gesamtgewicht“ in `web/lighthouserc.json` von 1,48 auf 0,75 MB.
+
+**Was das live bringt, ist ungewiss:** Die Vorlage `caddy-snippet.txt` enthält `encode zstd gzip`. Folgt das Caddyfile am VPS ihr (von hier nicht einsehbar), packt live schon Caddy und für Nutzer ändert sich die Größe nicht. Sicher ist der Gewinn in der CI: Lighthouse misst den Container ohne Caddy und damit jetzt das, was Nutzer bekommen. Caddys `encode` lässt Antworten mit gesetztem `Content-Encoding` unverändert (Quelltext Caddy 2.10, `modules/caddyhttp/encode/encode.go`: nur wenn der Header leer ist), doppelt gepackt wird nicht. Nebenwirkung: Browser, die zstd annehmen, bekommen live gzip statt zstd von Caddy.
+
+**Folgenprüfung:** Service Worker und `fetch` entpacken selbst, die Cache-Regeln (`Cache-Control` je Pfad) gelten unverändert (Test). 304-Antworten bleiben ohne Inhalt, ein fehlender Chunk bleibt 404. Die iPhone-App lädt ihr Frontend aus dem Paket (`capacitor://localhost`), nicht vom Server. Geschützte Dateien (Fortschrittsfotos über `/api/files`) laufen nicht über diese Route.
+
+**Prüfung:** `go vet`, `go test ./...` grün (neu `TestCompress`, `TestCompressible`); Smoke-Test im Image prüft Einstiegs-Chunk und Startseite mit gzip, Schrift ohne; lokal gegen den gebauten Server nachgestellt (auch 304 und `/api/health` ohne gzip).
+
+**Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 1 P2, 8 P3. Er hat alle 576 Text-Dateien des Builds gepackt abgerufen und mit dem Original verglichen (574 gleich, 2 sind die Weiterleitung von `/index.html`, nicht aus diesem Paket), dazu 304, 404, Range, 200 gleichzeitige Abrufe und die API: ohne Befund. Behoben: Die Smoke-Prüfung bestand auch ohne gefundenen Einstiegs-Chunk (jetzt `test -n`, Vergleich entpackt gegen ungepackt, Schrift mit Typ `font/woff2`, `/api/about` ohne gzip); HEAD bleibt ungepackt und behält `Content-Length` (Test); `.md` wird gepackt (die Bildnachweis-Liste hat 164 kB); CLAUDE.md nennt die Prüfung im richtigen Smoke-Schritt. Bewusst so: `Accept-Encoding: gzip;q=0` bekommt gzip (PocketBase prüft nur das Wort, kein Browser sendet das). Nebenbei gesehen, nicht aus diesem Paket: `manifest.webmanifest` kommt als `text/plain` (Backlog).
+
+iOS: nichts zu übertragen (die App lädt das Frontend nicht vom Server).
+
+## Paket I: iOS-Phase (Web-Teil)
+
+Auftrag wie oben (Lukas 23. 12. 2026). Inventar: 9 Funde (SW-04, -05, -08, -09, -11, -16, -17, -18, -20). Gebaut ist, was ohne native Änderung geht (Regel „Web zuerst, iOS danach“); der Rest steht mit Fundnummer im Backlog für die iOS-Phase.
+
+| Fund | Was | Stand |
+| --- | --- | --- |
+| SW-05 | CSV, Datenexport und Datei mit dem Wiederherstellungscode taten in der iPhone-App nichts (Download im WKWebView). Jetzt über `saveFile` (`fileOut.js`): im Browser Download wie bisher, in der App das Teilen-Blatt; ohne Weg ein Hinweis statt eines Knopfs ohne Wirkung | gebaut |
+| SW-08 | `localCancel` schrieb seine alte Kopie des Registers zurück und verlor, was währenddessen geplant wurde | gebaut |
+| SW-09 | Neuplanen stornierte erst alles und plante dann einzeln (rund 90 Brückenaufrufe). Jetzt ein `schedule` für alle, danach ein `cancel` nur für Entfallenes; der Tag gilt erst nach dem Erfolg als geplant | gebaut |
+| SW-11 | Ton blieb nach Anruf oder Siri stumm (`interrupted`): `resume()` bei jedem Zustand außer laufend und geschlossen | gebaut |
+| SW-16 | Englische Capacitor-Meldung bei fehlendem Modul: `failReason` nennt jetzt „Diese App-Version kann das noch nicht – App aktualisieren.“ Die Texte aus `HealthPlugin.swift` (`localizedDescription`) bleiben | Web-Teil gebaut, Rest iOS-Phase |
+| SW-17 | `ios.scheme` in `capacitor.config.json` nannte ein Xcode-Schema, das es nicht gibt (`cap run ios` scheiterte); Zeile entfernt, Standard ist `App` | gebaut |
+| SW-18 | TestFlight nur von `main`: war seit der Server-Prüfung (M6) schon im Workflow, CLAUDE.md sagte noch das Gegenteil | Doku nachgezogen |
+| SW-20 | Verwaiste Puls-Aufzeichnung: beim Start der App ohne laufende Einheit mit Puls fragt `stopOrphanRecording` den Status und beendet sie. Die Datei vom Geräte-Backup ausnehmen ist Swift | Web-Teil gebaut, Rest iOS-Phase |
+| SW-04 | Workout wird nicht in Health gespeichert, wenn nur Puls oder Energie abgelehnt ist (nur `HealthPlugin.swift`) | iOS-Phase |
+
+**Folgenprüfung:** Weitere direkte Aufrufe von `downloadBlob`/`downloadCsv` in Komponenten: keine (Test hält das fest). Gleiches Muster mit eigenem Download-Zweig: `shareFiles` der Fortschrittsfotos (meldete in der App „gesichert“, ohne dass eine Datei entstand; jetzt `'failed'`, die Sicherung bleibt bei der Gruppe und zeigt „Teilen ging nicht. Bitte noch einmal versuchen.“) und „Bild sichern“ im Teilen-Sheet der Einheit (in der App ausgeblendet). `PlanShareSheet` und die Zusammenfassung liefen schon über `fileOutMode`; `window.open` kommt nicht vor. „Teilen“ neben „Herunterladen“ im Datenexport erscheint in der App nicht doppelt. Registerzugriffe in `localNotify.js`: `localSchedule` las schon nach dem Warten, `cancelAllLocal` ersetzt das Register bewusst ganz. `c.state === 'suspended'` kam an zwei Stellen vor, beide umgestellt. `UNIMPLEMENTED` fing `startErrorOf` (Gurt) schon ab. Im Browser ändert sich nichts außer dem Weg über `saveFile` (gleicher Download).
+
+Nicht prüfbar von hier: alles am Gerät (Teilen-Blatt im WKWebView, ob iOS eine gleiche Mitteilungs-ID wirklich ersetzt, Ton nach einem Anruf, Gurt). Apple dokumentiert das Ersetzen bei gleicher Kennung für `UNUserNotificationCenter.add`; am Gerät in der iOS-Phase gegenprüfen.
+
+iOS: Das Paket ist der Web-Teil für die iPhone-App; nativ offen bleiben SW-04, SW-16 (Texte im Health-Plugin), SW-20 (Backup-Ausschluss).
+
+**Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 2 P2, 9 P3. Behoben: die Foto-Sicherung und „Bild sichern“ (oben, von der ersten Folgenprüfung übersehen); das Register wird vor dem Planen geschrieben, weil das Modul die Mitteilungen einzeln anlegt und bei einem Fehler mittendrin abbricht (sonst lägen Erinnerungen am Gerät, die kein Storno mehr findet); wird während des Planens ausgeschaltet oder abgemeldet, storniert der Durchgang gleich wieder; ein Storno trifft nie die ID einer gewünschten Mitteilung; ein gescheitertes Teilen heißt „Teilen ging nicht. Bitte noch einmal versuchen.“ statt „keine Datei“; die Hinweise beim Wiederherstellungscode verweisen nicht mehr im Kreis; `stack.md` und der Kopf von `fileOut.js` nachgezogen; Tests ergänzt (Fehler beim Teilen, halb geplanter Stapel, Meldungen der Einheit überstehen das Neuplanen). In einer Kopie nachgestellt: Mit dem alten Code schlagen die Tests zu SW-08 und SW-09 fehl. Ohne Befund: Nutzeraktivierung (kein `await` vor `share`), Verhalten im Browser unverändert, `stopOrphanRecording` trifft keine frisch gestartete Aufzeichnung, `ios.scheme`.
+
+Nach dem Zusammenführen mit #236 aufgefallen (E2E `konto.spec.js:507`, 2 von 8 Läufen): `stopOrphanRecording` lud das Puls-Modul bei jedem Start der App; jetzt nur mit gemerktem Gurt (ohne ihn gab es nie eine Aufzeichnung). Bewusst so: „Als Datei sichern“ öffnet in der App das Teilen-Blatt auch für den Wiederherstellungscode (dort steht „In Dateien sichern“ neben Nachrichten und Mail); `UNAVAILABLE` meldet wie beim Gurt „App aktualisieren“. Für die Geräteprüfung vorgemerkt (Backlog): Beim Neuplanen liegen kurz alte und neue Erinnerungen zugleich am Gerät, iOS hält höchstens 64.
+
+**Prüfung:** Unit 1810/1810 (7 neue, dazu erweiterte Fälle in `photos`, `sound`, `localNotify`), Lint und svelte-check ohne Meldung, Build im Budget (Skripte 866,0 von 870 kB, Stile 88,9 von 90, Erstaufruf 419,2 von 420, größte Datei 78,9 von 80). Playwright (Chromium) für die betroffenen Specs (fotos, share, konto, sicherheit, koerper, auswertung, csp): 107/107; den vollen Lauf macht die CI.
+

@@ -1,4 +1,3 @@
-import { pb } from './pb.js';
 import { unit } from './format.js';
 import { countsAsSet } from './sets.js';
 
@@ -18,28 +17,6 @@ export function rpeLabel(v) {
 export const cardioMinutes = (list = []) => (list || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0);
 
 export const sessionLoad = (rpe, minutes) => (rpe >= 1 && minutes > 0 ? Math.round(rpe * minutes) : 0);
-
-/** Sätze (nur Arbeitssätze) und Ausdauer-Minuten je Einheit (Server). Ohne Netz: leeres Ergebnis. */
-export async function loadSessionStats(ids) {
-	const out = Object.fromEntries(ids.map((id) => [id, { sets: 0, zone2: 0, cardio: [] }]));
-	if (!ids.length) return out;
-	const filter = ids.length <= 30 ? ids.map((id) => pb.filter('session = {:id}', { id })).join(' || ') : '';
-	try {
-		const [sets, cardio] = await Promise.all([
-			pb.collection('set_logs').getFullList({ filter, fields: 'session,type' }),
-			pb.collection('cardio_logs').getFullList({ filter, fields: 'session,phase,role,device,minutes,speed_kmh,incline_pct,watts,spm' })
-		]);
-		for (const s of sets) if (out[s.session] && countsAsSet(s)) out[s.session].sets++; // nur Arbeitssätze
-		for (const c of cardio) {
-			if (!out[c.session]) continue;
-			out[c.session].cardio.push(c);
-			out[c.session].zone2 += Number(c.minutes) || 0;
-		}
-	} catch {
-		return {}; // offline: Zeile zeigt nur, was an der Einheit selbst hängt
-	}
-	return out;
-}
 
 /** Kennzahlen eines wartenden Outbox-Eintrags. */
 export const pendingStats = (o) => ({

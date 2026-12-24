@@ -85,7 +85,7 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	await wed.click();
 	expect(db.patches.filter((p) => 'notify' in p)).toHaveLength(0);
 
-	await ab.getByRole('button', { name: 'Übernehmen' }).click();
+	await ab.getByRole('button', { name: 'Wochenplan anpassen' }).click();
 	await expect(ab).toBeHidden();
 	await expect(page.locator('.toast')).toContainText('Wochenplan angepasst');
 	const [ga, gb] = [db.templates[2].id, db.templates[3].id];
@@ -130,7 +130,7 @@ test('Ganzkörper A/B: offline Hinweis, nichts angelegt', async ({ page, context
 	const neu = await openAB(page);
 	await context.setOffline(true);
 	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
-	await expect(neu.getByRole('alert')).toHaveText('Routinen lassen sich nur mit Netz anlegen.');
+	await expect(neu.getByRole('alert')).toHaveText('Routinen anlegen geht nur mit Netz.');
 	await expect(sheet(page, 'Wochenplan anpassen?')).toHaveCount(0);
 	expect(db.templates).toHaveLength(2);
 	await context.setOffline(false);
@@ -185,8 +185,8 @@ test('Ganzkörper A/B: nach „Übernehmen“ bleibt der Inhalt des Sheets beim 
 	const before = await ab.locator('.abwrap').evaluate((el) => ({ text: el.textContent, h: el.offsetHeight }));
 	// Erster Frame nach dem Tipp: Dialog blendet noch aus, Mo/Fr und Höhe unverändert
 	const during = await page.evaluate(() => {
-		const dlg = [...document.querySelectorAll('[role=dialog]')].find((d) => d.textContent.includes('Übernehmen'));
-		[...dlg.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Übernehmen').click();
+		const dlg = [...document.querySelectorAll('[role=dialog]')].find((d) => d.textContent.includes('Wochenplan anpassen?'));
+		[...dlg.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Wochenplan anpassen').click();
 		return new Promise((done) => requestAnimationFrame(() => {
 			const wrap = dlg.querySelector('.abwrap');
 			done({ open: dlg.isConnected, rows: dlg.querySelectorAll('.abchanges li').length, text: wrap?.textContent, h: wrap?.offsetHeight });
@@ -217,7 +217,7 @@ for (const width of [390, 360]) {
 		expect(await small(neu)).toEqual([]);
 		await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 		const ab = sheet(page, 'Wochenplan anpassen?');
-		await expect(ab.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
+		await expect(ab.getByRole('button', { name: 'Wochenplan anpassen' })).toBeVisible();
 		await noScroll(ab);
 		expect(await small(ab)).toEqual([]);
 		for (const li of await ab.locator('.abchanges li').all()) expect(await li.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

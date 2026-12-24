@@ -96,6 +96,24 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
       - run: npx playwright test --shard=${{ matrix.shard }}/3
+      - name: Langsamste Tests und Wiederholungen (Zusammenfassung)
+        if: always()
+        run: |
+          test -f e2e-dauer.json || exit 0
+          {
+            echo "### E2E Teil ${{ matrix.shard }}: die 15 langsamsten Tests"
+            echo
+            echo "| s | Versuche | Test |"
+            echo "| ---: | ---: | --- |"
+            jq -r '[.. | objects | select(has("tests") and has("title") and has("file")) | . as $s | .tests[] | {t: ($s.file + " › " + $s.title), n: (.results | length), d: ([.results[].duration] | add // 0)}] | sort_by(-.d) | .[:15][] | "| \(.d / 1000 | floor) | \(.n) | \(.t) |"' e2e-dauer.json
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-dauer-${{ matrix.shard }}
+          path: web/e2e-dauer.json
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -371,8 +389,23 @@ jobs:
           # ersten Phase; ändert eine Migration sie, schlägt hier und in seedComplete.test.js etwas an
           TPL=$(curl -fs "$B/api/collections/templates/records?sort=sort" -H "Authorization: $TOKEN" | jq -r '[.items[] | "\(.key)=\(.name)/\(.phases[0].cardio_min // "")"] | join("|")')
           curl -fs -o /dev/null -X DELETE "$B/api/collections/users/records/$ID" -H "Authorization: $TOKEN"
-          echo "batch=$BATCH_BIG push_intern=$PUSH_INTERN push_known=$PUSH_KNOWN key=$KEY_FOREIGN vorlagen=$TPL"
+          # Frontend gepackt (static.Compress): Einstiegs-Chunk und Startseite kommen mit gzip, die Schrift unverändert
+          CHUNK=$(curl -fs $B/ | grep -o '/_app/immutable/entry/app[^"]*\.js' | head -1)
+          enc() { curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' "$B$1" | tr -d '\r' | awk 'tolower($1)=="content-encoding:"{print $2}'; }
+          test -n "$CHUNK"
+          GZ_JS=$(enc "$CHUNK"); GZ_HTML=$(enc /); GZ_FONT=$(enc /fonts/inter-latin.woff2); GZ_API=$(enc /api/about)
+          FONT_TYPE=$(curl -fs -o /dev/null -w '%{content_type}' $B/fonts/inter-latin.woff2)
+          GZ_OK=$(curl -fs --compressed "$B$CHUNK" | wc -c)
+          curl -fs --compressed "$B$CHUNK" | cmp -s - <(curl -fs "$B$CHUNK") && GZ_SAME=1 || GZ_SAME=0
+          echo "batch=$BATCH_BIG push_intern=$PUSH_INTERN push_known=$PUSH_KNOWN key=$KEY_FOREIGN vorlagen=$TPL gzip=$GZ_JS/$GZ_HTML/${GZ_FONT:-ohne} chunk=$CHUNK ($GZ_OK Bytes entpackt)"
           test "$TPL" = "gk=Ganzkörper · Kraft/30|mi=Ausdauer/"
+          test "$GZ_JS" = gzip
+          test "$GZ_HTML" = gzip
+          test -z "$GZ_FONT"
+          test "$FONT_TYPE" = font/woff2
+          test -z "$GZ_API"
+          test "$GZ_OK" -gt 1000
+          test "$GZ_SAME" = 1
           test "$BATCH_BIG" = 413
           test "$PUSH_INTERN" = 400
           test "$PUSH_KNOWN" = 200

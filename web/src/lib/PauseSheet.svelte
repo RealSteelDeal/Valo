@@ -24,7 +24,7 @@
 	import { parsePbDate } from './legacy.js';
 	import { holidayOn } from './holidays.js';
 	import { weekSlots } from './today.js';
-	import { knownEntries, cachedStatsData, loadStatsData, buildActivities } from './stats.js';
+	import { knownEntries, cachedStatsData, loadStatsData, STATS_FRESH_MS, buildActivities } from './stats.js';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
 	import {
 		progress, pauseSpans, pausedDays, breakGoal, breakBounds, breakAllowed, addBreak, changeBreakEnd, endBreak, dropBreak,
@@ -43,7 +43,7 @@
 
 	let prog = $state(progress.get());
 	$effect(() => progress.on((v) => (prog = v)));
-	let data = $state(cachedStatsData());
+	let data = $state.raw(cachedStatsData());
 	let view = $state('main');
 	let pick = $state(0);
 	let from = $state('');
@@ -65,7 +65,7 @@
 		reasonWay = reasonOn ? '' : breakNotes.locked() ? 'locked' : 'consent';
 		here = typeof location === 'undefined' ? '/plan' : location.pathname + location.search;
 		data = cachedStatsData();
-		if (typeof navigator === 'undefined' || navigator.onLine) loadStatsData().then((d) => { if (open) data = d; });
+		if (typeof navigator === 'undefined' || navigator.onLine) loadStatsData({ maxAge: STATS_FRESH_MS }).then((d) => { if (open) data = d; });
 	});
 
 	// beim Öffnen neu: das Sheet kann über Mitternacht offen bleiben, die Seite nicht

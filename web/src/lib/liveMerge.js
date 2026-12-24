@@ -260,8 +260,10 @@ export function conflictText(kind, { device = '', own = '', at = '', name = '', 
 			title: 'Zwei Einheiten laufen',
 			// Beide Seiten beim Namen (Prüfung 23. 12. 2026, E-006): „die andere“ hieß im Satz die nicht gewählte, im Knopf die vom iPad
 			text: `${on[0].toUpperCase()}${on.slice(1)} läuft${at ? ` seit ${at}` : ''} auch eine Einheit${inParens(name, sets)}. Auf diesem Gerät: ${hereLine(here, hereSets)}. Nur eine kann laufen, die nicht gewählte wird verworfen.`,
-			primary: `Einheit ${from} fortsetzen`,
-			secondary: 'Einheit von diesem Gerät behalten'
+			// Hauptknopf = die Einheit auf dem Gerät in der Hand (Lukas 24. 12. 2026); `first` sagt dem Sheet, welche Wahl er trifft
+			primary: 'Einheit von diesem Gerät fortsetzen',
+			secondary: `Einheit ${from} fortsetzen`,
+			first: 'local'
 		};
 	}
 	return {

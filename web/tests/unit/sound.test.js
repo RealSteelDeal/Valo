@@ -100,6 +100,10 @@ test('Töne laut TONES: Anzahl, Frequenzen und Start-Offsets; stiller Puffer bei
 	inst.state = 'interrupted'; // Safari bei Anruf oder Siri
 	beep('end');
 	assert.equal(oscs.length, 0);
+	assert.equal(resumes, 3, 'auch nach einer Unterbrechung fortsetzen (SW-11)');
+	inst.state = 'closed';
+	beep('end');
+	assert.equal(resumes, 3, 'ein geschlossener Kontext wird nicht fortgesetzt');
 	inst.state = 'running';
 	beep('end');
 	assert.equal(oscs.length, 2);

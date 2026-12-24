@@ -51,7 +51,7 @@ test('Abbrechen bleibt still, Fehler auf Deutsch', () => {
 	assert.ok(cancelled({ name: 'AbortError' }));
 	assert.equal(passkeyError({ name: 'NotAllowedError' }), '');
 	assert.match(passkeyError({ name: 'InvalidStateError' }), /schon einen Passkey/);
-	assert.match(passkeyError({ status: 0 }), /brauchen Netz/);
+	assert.equal(passkeyError({ status: 0 }), 'Keine Verbindung – mit Netz noch einmal versuchen.');
 	assert.equal(passkeyError({ status: 400, url: 'https://x/api/passkey/login/finish', response: { message: 'Diesen Passkey kennt Valo nicht oder nicht mehr.' } }), 'Diesen Passkey kennt Valo nicht oder nicht mehr.');
 	assert.equal(passkeyError({ status: 404, url: 'https://x/api/collections/passkeys/records/a', response: { message: "The requested resource wasn't found." } }), 'Nicht mehr vorhanden – bitte neu laden.');
 	assert.match(passkeyError({ status: 500, message: 'Internal' }), /noch einmal versuchen/);

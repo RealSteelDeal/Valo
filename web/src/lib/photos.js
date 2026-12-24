@@ -10,6 +10,7 @@
 // Schlüssel. Die App wertet Fotos nicht aus (3.4.4). Nie in Mitteilungen, CSV, Apple Health, Tipps oder externe
 // Anfragen (Test in photos.test.js).
 import { pb } from './pb.js';
+import { isNative } from './platform.js';
 import { uploadsHeld } from './consent.js';
 import { reachedServer, transientError } from './safeSend.js';
 import { newClientId } from './outbox.js';
@@ -1099,8 +1100,10 @@ onVaultKey((k) => {
 /**
  * Dateien weitergeben: über das Teilen-Blatt, wenn der Browser Dateien teilen kann (iOS: „In Dateien sichern“,
  * „Bild sichern“), sonst je Datei als Download. Muss direkt aus einem Tipp kommen (Teilen braucht eine Nutzergeste).
+ * In der iPhone-App landet ein Download nirgends (SW-05): dort 'failed' statt eines Downloads ohne Wirkung.
+ * → 'shared' | 'aborted' | 'downloaded' | 'failed'
  */
-export async function shareFiles(files, { nav = globalThis.navigator, doc = globalThis.document } = {}) {
+export async function shareFiles(files, { nav = globalThis.navigator, doc = globalThis.document, native = isNative() } = {}) {
 	if (nav?.canShare?.({ files })) {
 		try {
 			await nav.share({ files });
@@ -1109,6 +1112,7 @@ export async function shareFiles(files, { nav = globalThis.navigator, doc = glob
 			if (e?.name === 'AbortError') return 'aborted';
 		}
 	}
+	if (native) return 'failed';
 	for (const f of files) {
 		const url = URL.createObjectURL(f);
 		const a = doc.createElement('a');

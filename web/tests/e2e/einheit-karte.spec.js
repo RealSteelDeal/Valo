@@ -40,7 +40,8 @@ for (const width of [390, 360]) {
 		// im Supersatz ohne Pause steht die Reserve-Frage auf der Karte, die Übung bleibt bis zur Antwort
 		await expect(bp.locator('.hl[data-line="rir"]')).toBeVisible();
 		await expect(bp.getByRole('radiogroup', { name: /Wiederholungen in Reserve, Satz 1/ })).toBeVisible();
-		await expect(page.locator('.then b')).toHaveText(/^B\sLatzug.*\(gleich, ohne Pause\)$/); // E5: eine Zeile „Danach …“
+		await expect(page.locator('.then b')).toHaveText(/^B\sLatzug/);
+		await expect(page.locator('.then .nopause')).toHaveText('· ohne Pause'); // E5: eine Zeile „Danach …“
 		const toast = page.locator('[data-undo-toast]');
 		await expect(toast).toContainText(/Satz 1( von \d| ·)/);
 		await bp.getByRole('radio', { name: '2 in Reserve' }).click();

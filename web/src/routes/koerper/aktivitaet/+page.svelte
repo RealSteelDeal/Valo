@@ -17,7 +17,7 @@
 	import { patchCachedActivity, cachedStatsData } from '$lib/stats';
 	import { scheduleDelete, deleteWaitingActivity } from '$lib/deleteWait';
 	import { passToast } from '$lib/toast.svelte.js';
-	import { WORD_KEEP_EDITING } from '$lib/words';
+	import { WORD_KEEP_EDITING, UNDO_NOTE } from '$lib/words';
 	import { refreshPush } from '$lib/push';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { ACTIVITY_ICONS } from '$lib/activityTypeIcons';
@@ -101,7 +101,7 @@
 			} catch (e) {
 				loadRetry = e?.status !== 404;
 				loadError = e?.status === 404 ? 'Diese Aktivität wurde gelöscht.'
-					: noConnection(e) || !navigator.onLine ? 'Kein Netz – hochgeladene Aktivitäten lassen sich nur mit Netz öffnen. Mit Netz noch einmal versuchen.'
+					: noConnection(e) || !navigator.onLine ? 'Keine Verbindung – hochgeladene Aktivitäten lassen sich nur mit Netz öffnen.'
 					: `Die Aktivität lädt gerade nicht. ${failReason(e)}`;
 				return;
 			}
@@ -294,7 +294,7 @@
 	{/if}
 </main>
 
-<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Aktivität löschen?" text="Die Aktivität wird gelöscht. Danach kannst du es noch kurz rückgängig machen." confirmLabel="Aktivität löschen" busy={saving} onconfirm={remove} class="delsheet" />
+<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Aktivität löschen?" text="Die Aktivität wird gelöscht. {UNDO_NOTE}" confirmLabel="Aktivität löschen" busy={saving} onconfirm={remove} class="delsheet" />
 <ConfirmSheet open={guard.open} cancelLabel={WORD_KEEP_EDITING} confirmLabel={mode === 'new' ? 'Eingaben verwerfen' : 'Änderungen verwerfen'} title={mode === 'new' ? 'Eingaben verwerfen?' : 'Änderungen verwerfen?'} text={mode === 'new' ? 'Die Aktivität ist noch nicht gespeichert.' : 'Deine Änderungen an der Aktivität sind noch nicht gespeichert.'} onconfirm={guard.confirm} onclose={guard.close} />
 
 <style>

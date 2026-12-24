@@ -35,3 +35,14 @@ export function sinceText(sec) {
 export const WORD_KEEP_EDITING = 'Weiter bearbeiten';
 export const WORD_KEEP_GOING = 'Weitermachen';
 export const WORD_CANCEL = 'Abbrechen';
+
+// Fester Nachsatz jeder Lösch-Rückfrage, auf die ein „Rückgängig“ folgt (Prüfung 23. 12. 2026, V-036).
+export const UNDO_NOTE = 'Das kannst du danach kurz rückgängig machen.';
+
+// Rückfrage vor dem Anmelden bzw. Registrieren, wenn auf dem Gerät noch Daten eines anderen Kontos warten (D24):
+// ein Wortlaut für beide Seiten, Titel als Frage, Knopf mit Gegenstand (M-14).
+export const OTHER_DATA_ASK = {
+	title: 'Wartende Daten verwerfen?',
+	text: 'Auf diesem Gerät warten Daten des zuletzt angemeldeten Kontos. Sie sind noch nicht am Server. Melde dich erst mit dem bisherigen Konto an, dann lädt die App sie hoch. Sonst sind sie weg.',
+	label: 'Wartende Daten verwerfen'
+};

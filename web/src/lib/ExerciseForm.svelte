@@ -195,7 +195,7 @@
 			return;
 		}
 		if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-			msg = exercise ? 'Kein Netz – Änderung nicht gespeichert. Mit Netz noch einmal versuchen.' : 'Kein Netz – Übung nicht angelegt. Mit Netz noch einmal versuchen.';
+			msg = exercise ? 'Keine Verbindung – Änderung nicht gespeichert. Mit Netz noch einmal versuchen.' : 'Keine Verbindung – Übung nicht angelegt. Mit Netz noch einmal versuchen.';
 			return;
 		}
 		saving = true;

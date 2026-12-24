@@ -69,10 +69,8 @@
 		<div class="code-sheet">
 			<p>{view.text}</p>
 			{#if error}<Message kind="error" text={error} />{/if}
-			<div class="acts">
-				<button class="secondary" onclick={onclose}>Abbrechen</button>
-				<button class="danger" disabled={busy} aria-busy={busy} onclick={onconfirm}>{view.label}</button>
-			</div>
+			<button class="danger" disabled={busy} aria-busy={busy} onclick={onconfirm}>{view.label}</button>
+			<button class="secondary" onclick={onclose}>Abbrechen</button>
 		</div>
 	{/if}
 </BottomSheet>

@@ -15,7 +15,8 @@
 	import InfoButton from './InfoButton.svelte';
 	import { holder } from './gesture.js';
 	import { shareContent, shareableRecords, altText, fileName, layout, drawCard, CARD_W, CARD_H, SHARE_DEFAULTS } from './shareCard.js';
-	import { fileOutMode, giveFile } from './fileOut.js';
+	import { fileOutMode, giveFile, SHARE_FAILED } from './fileOut.js';
+	import { isNative } from './platform.js';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import Download from '@lucide/svelte/icons/download';
 
@@ -87,12 +88,14 @@
 	});
 	$effect(() => () => { if (url) URL.revokeObjectURL(url); });
 
+	// In der iPhone-App landet ein Download nirgends (SW-05): dort kein „Bild sichern“
+	const canDownload = !isNative();
 	function give() {
 		if (!file || !mode || busy) return;
 		fail = '';
 		busy = true;
 		// ohne await davor: die Nutzeraktivierung bleibt erhalten
-		giveFile(file, mode).catch(() => { fail = 'Teilen ging nicht. Mit „Bild sichern“ lädst du das Bild stattdessen herunter.'; }).finally(() => { busy = false; });
+		giveFile(file, mode).catch(() => { fail = canDownload ? 'Teilen ging nicht. Mit „Bild sichern“ lädst du das Bild stattdessen herunter.' : SHARE_FAILED; }).finally(() => { busy = false; });
 	}
 	function save() {
 		if (!file) return;
@@ -127,7 +130,7 @@
 			{#if whereOpen}<div class="tl-bubble" id="share-where"><b class="tl-bubble-title">Wo entsteht das Bild?</b>Das Bild entsteht auf diesem Gerät.</div>{/if}
 			{#if fail}
 				<Message kind="error" text={fail} />
-				<button type="button" class="tl-textbtn" onclick={save}>Bild sichern</button>
+				{#if canDownload}<button type="button" class="tl-textbtn" onclick={save}>Bild sichern</button>{/if}
 			{/if}
 			<div class="shbar">
 				<button class="primary" disabled={!file || busy} aria-busy={busy} onclick={give} data-share-go>

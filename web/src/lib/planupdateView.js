@@ -102,7 +102,7 @@ export function outcomeLine(o) {
 		return { ok: true, text: `${routineLabel(o.name)}: übernommen${extra.length ? ` · ${extra.join(' · ')}` : ''}`, retry: false, recheck: extra.length > 0 };
 	}
 	if (o.reason === 'error') {
-		return { ok: false, text: `${routineLabel(o.name)}: ${o.net ? 'Kein Netz – nicht gespeichert. Mit Netz noch einmal versuchen.' : `Nicht gespeichert. ${o.message || 'Unerwarteter Fehler – bitte noch einmal versuchen'}.`}`, retry: true, recheck: false };
+		return { ok: false, text: `${routineLabel(o.name)}: ${o.net ? 'Keine Verbindung – nicht gespeichert. Mit Netz noch einmal versuchen.' : `Nicht gespeichert. ${o.message || 'Unerwarteter Fehler – bitte noch einmal versuchen'}.`}`, retry: true, recheck: false };
 	}
 	return { ok: false, text: `${routineLabel(o.name)}: ${REASONS[o.reason] || REASONS.changed}`, retry: false, recheck: o.reason !== 'draft' && o.reason !== 'invalid' };
 }

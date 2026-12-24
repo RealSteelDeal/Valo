@@ -35,4 +35,7 @@ export const approxMinUp = (m) => {
  * Rundung auf oder unter der Wunschzeit (42 bei 40 gewählt), aufgerundet („ca. 45“). Eine Zahl für Untergrenze,
  * Fußzeile und Knopf im Zeitbudget-Sheet, Übersicht und Abschluss (Prüfung 23. 12. 2026, E-004).
  */
+/** Spanne „12–15“ zusammenhalten: Wortverbinder (U+2060) nach dem Strich, damit keine Zeile mit „12–“ endet (E-045). */
+export const keepRange = (text) => String(text ?? '').replace(/(\d)–(?=\d)/g, '$1–\u2060');
+
 export const cutMin = (to, wanted) => (Number(to) > Number(wanted) && approxMin(to) <= Number(wanted) ? approxMinUp(to) : approxMin(to));

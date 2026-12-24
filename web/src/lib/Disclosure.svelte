@@ -22,6 +22,7 @@
 	import Info from '@lucide/svelte/icons/info';
 	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
 	import PencilLine from '@lucide/svelte/icons/pencil-line';
+	import Dots from './Dots.svelte';
 
 	let {
 		summary, title, teaser, icon: Icon, lead, flags = [], level, trail, children, open = $bindable(), variant = 'default',
@@ -79,7 +80,7 @@
 			{#if lead}<span class="dc-icon" aria-hidden="true">{@render lead()}</span>{:else if Icon}<span class="dc-icon" aria-hidden="true"><Icon /></span>{/if}
 			<span class="dc-body">
 				<span class="dc-title" role={level ? 'heading' : undefined} aria-level={level}>{@render text(heading)}</span>
-				{#if teaser}<span class="dc-teaser">{@render text(teaser)}</span>{/if}
+				{#if teaser}{#if typeof teaser === 'string' && teaser.includes(' · ')}<span class="dc-teaser dc-dots"><Dots text={teaser} /></span>{:else}<span class="dc-teaser">{@render text(teaser)}</span>{/if}{/if}
 				{#if flags.length}
 					<span class="tl-flags">
 						{#each flags as f (f.text)}
@@ -166,6 +167,8 @@
 		line-clamp: 2;
 		overflow: hidden;
 	}
+	/* Punktkette: Glieder bleiben zusammen (Dots); zwei Zeilen über die Höhe statt line-clamp, das mit Blöcken nicht kürzt */
+	.dc-teaser.dc-dots { display: block; max-height: 2.7em; }
 	.dc-teaser :global(b) { font-weight: 700; color: var(--foreground); }
 	.dc-content { padding: 0 14px 14px; }
 </style>

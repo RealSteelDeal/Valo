@@ -48,7 +48,7 @@ test('Sperrgründe: Registrierung zu, Betreiberangaben fehlen, Kontingent leer, 
 	assert.match(lockReasons(list({ open: true }))[0], /Angaben für die Datenschutzerklärung/);
 	assert.deepEqual(lockReasons(list({ open: true, operator_ok: true })), []);
 	assert.match(lockReasons(list({ open: true, operator_ok: true, free: 0 }))[0], /Keine Einladung mehr frei/);
-	assert.deepEqual(lockReasons(list(), false), ['Braucht Netz.']);
+	assert.deepEqual(lockReasons(list(), false), ['Einladen geht nur mit Netz.']);
 	assert.equal(canInvite(list({ open: true, operator_ok: true })), true);
 	assert.equal(canInvite(list({ open: true, operator_ok: true, quota: 0, free: 0 })), false);
 	assert.equal(canInvite(null), false);
@@ -66,7 +66,7 @@ test('Akkordeon nur mit Kontingent, Einladungen bzw. ohne Stand beim Bestandskon
 	assert.equal(inviteTeaser(list({ open: true, operator_ok: false, free: 5 })), 'Einladen noch nicht möglich');
 	assert.equal(freeOfText(3, 5), '3 von 5 Einladungen frei');
 	assert.equal(freeOfText(0, 1), '0 von 1 Einladung frei');
-	assert.match(inviteTeaser(null, false), /braucht Netz/);
+	assert.equal(inviteTeaser(null, false), 'Einladen geht nur mit Netz.');
 });
 
 test('Zeilen: offen, abgelaufen, angenommen mit Reset-Code, gelöschtes Konto', () => {

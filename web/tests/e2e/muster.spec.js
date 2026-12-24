@@ -32,7 +32,7 @@ test('M-05: jedes Sheet hat rechts oben × „Schließen“ (44 px), ein Tipp sc
 	await page.getByRole('button', { name: 'Mehr zu Ausdauer' }).click();
 	const menu = page.getByRole('dialog', { name: 'Ausdauer', exact: true });
 	await menu.getByRole('button', { name: 'Löschen', exact: true }).click();
-	await expect(menu.getByRole('button', { name: 'Routine löschen' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Routine löschen?' }).getByRole('button', { name: 'Routine löschen' })).toBeVisible();
 	await expect(page.getByRole('dialog')).toHaveCount(1);
 });
 
@@ -69,7 +69,7 @@ test('M-01: Rückgängig läuft nach Uhrzeit ab (5 s), auch wenn die App im Hint
 	await page.getByRole('button', { name: 'Mehr zu Ausdauer' }).click();
 	const menu = page.getByRole('dialog', { name: 'Ausdauer', exact: true });
 	await menu.getByRole('button', { name: 'Löschen', exact: true }).click();
-	await menu.getByRole('button', { name: 'Routine löschen' }).click();
+	await page.getByRole('dialog', { name: 'Routine löschen?' }).getByRole('button', { name: 'Routine löschen' }).click();
 	const toast = page.locator('.toast');
 	await expect(toast).toContainText('Ausdauer gelöscht');
 	await page.clock.runFor(3000);

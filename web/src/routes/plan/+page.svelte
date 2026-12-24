@@ -53,7 +53,7 @@
 	import PauseSheet from '$lib/PauseSheet.svelte';
 	import { progress, pausedDays } from '$lib/progressField';
 	import CalendarOff from '@lucide/svelte/icons/calendar-off';
-	import { LIVE_BLOCKED } from '$lib/words.js';
+	import { LIVE_BLOCKED, netOnly } from '$lib/words.js';
 	import { listIn, listOut, listFlip } from '$lib/motion';
 	import SortList from '$lib/SortList.svelte';
 	import { live, startSession, startFreeSession as startFree } from '$lib/live.svelte.js';
@@ -65,6 +65,7 @@
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import SheetAsk from '$lib/SheetAsk.svelte';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -149,7 +150,7 @@
 	});
 	const planned = $derived(shown.filter((r) => weekdaysOf.get(r.id)?.length).sort((a, b) => WEEK_ORDER.indexOf(weekdaysOf.get(a.id)[0]) - WEEK_ORDER.indexOf(weekdaysOf.get(b.id)[0])));
 	const unplanned = $derived(shown.filter((r) => !weekdaysOf.get(r.id)?.length));
-	const offlineMsg = 'Geht nur mit Netz.';
+	const offlineMsg = 'Routinen ändern geht nur mit Netz.';
 	let shareOpen = $state(false);
 	const shareContent = $derived(shareOpen ? weekShare({ plan, list, goal, resolve: (r) => resolveRoutine(r, catalog.exercises, phaseAt(cachedPhaseLog(), new Date())), minutes: shownMin }) : null);
 	const check = $derived(planCheck({ plan, list, exercises: catalog.exercises, coach: coachV, profile: profileV, phaseKey: phaseAt(cachedPhaseLog(), new Date()), hidden: hiddenOf(tipsV), now: new Date() }));
@@ -321,7 +322,6 @@
 	let delAsk = $state(false);
 	const delDays = $derived(menu ? routineDays(plan, menu, list) : '');
 	$effect(() => { if (!menuFor) delAsk = false; });
-	const focusNow = (node) => { node.focus(); };
 	// Name zuerst (L-S09); nach dem Einblenden des Sheets, damit iOS die Tastatur öffnet, ohne dass der Inhalt springt
 	const focusName = (node) => { if (!isAB) setTimeout(() => node.focus({ preventScroll: true }), 300); };
 	const askRemove = () => (delDays ? (delAsk = true) : remove());
@@ -369,7 +369,7 @@
 	const isAB = $derived(cStart === 'ab');
 	let moreStarts = $state(false);
 	const cErr = $derived(isAB ? '' : !cName.trim() || cName.trim().length > 60 ? '1–60 Zeichen' : '');
-	const noNet = 'Routinen lassen sich nur mit Netz anlegen.';
+	const noNet = 'Routinen anlegen geht nur mit Netz.';
 	function openCreate() {
 		cName = '';
 		// gesperrtes Trainingsprofil: Kopie bzw. Leer (Einfach 3.9)
@@ -622,7 +622,7 @@
 			<WandSparkles class="ui" aria-hidden="true" />
 			<span class="uptx">
 				<b>Plan einrichten</b>
-				<small>Ein paar Fragen, dann Routinen und Wochenplan als Vorschlag.{#if !online}{' · Nur mit Netz'}{/if}</small>
+				<small>Ein paar Fragen, dann Routinen und Wochenplan als Vorschlag.{#if !online}{' '}{netOnly('Plan vorschlagen')}{/if}</small>
 			</span>
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
@@ -640,7 +640,7 @@
 				<b>Plan aktualisieren</b>
 				<!-- Zeile mit Teaser (V18 b): „9 Vorschläge · z. B. <erste Zeile>“ -->
 				{#if update.count}
-					<small>{update.count === 1 ? '1 Vorschlag' : `${update.count} Vorschläge`}{#if update.top}{update.count === 1 ? ': ' : ', z.\u00a0B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
+					<small>{update.count === 1 ? '1 Vorschlag' : `${update.count} Vorschläge`}{#if update.top}{update.count === 1 ? ': ' : ', z.\u00a0B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen geht nur mit Netz.'}{/if}</small>
 				{:else}
 					<small>Gerade keine Vorschläge</small>
 				{/if}
@@ -657,10 +657,10 @@
 		</button>
 	{:else if !setup && update}
 		<!-- Mit eigener Kraft-Routine der seltene Weg: Textknopf unter „Plan aktualisieren“ (V18 b) -->
-		<a class="suggest tl-textbtn" href={NEW_PLAN_PATH}><WandSparkles aria-hidden="true" /><span class="sgtx">Ganz neuen Plan vorschlagen{#if !online}<small>Anlegen nur mit Netz</small>{/if}</span></a>
+		<a class="suggest tl-textbtn" href={NEW_PLAN_PATH}><WandSparkles aria-hidden="true" /><span class="sgtx">Ganz neuen Plan vorschlagen{#if !online}<small>Anlegen geht nur mit Netz.</small>{/if}</span></a>
 	{:else if !setup}
 		<a class="suggest row" href={entry.href}>
-			<WandSparkles aria-hidden="true" /><span class="sgtx">Plan vorschlagen{#if !online}<small>Anlegen nur mit Netz</small>{/if}</span>
+			<WandSparkles aria-hidden="true" /><span class="sgtx">Plan vorschlagen{#if !online}<small>Anlegen geht nur mit Netz.</small>{/if}</span>
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
 	{/if}
@@ -736,15 +736,9 @@
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
 
-<BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} close={!delAsk} title={routineLabel(menu?.name)}>
+<BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} close={!delAsk} title={delAsk ? 'Routine löschen?' : routineLabel(menu?.name)}>
 	{#if menu && delAsk}
-		<div class="delask" role="group" aria-labelledby="delask-q">
-			<p id="delask-q">{removeQuestion(routineLabel(menu.name), delDays)}</p>
-			<div class="acts">
-				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Routine löschen</button>
-				<button use:focusNow onclick={() => (delAsk = false)}>Abbrechen</button>
-			</div>
-		</div>
+		<SheetAsk text={removeQuestion(routineLabel(menu.name), delDays)} label="Routine löschen" onconfirm={remove} oncancel={() => (delAsk = false)} />
 	{:else if menu}
 		<div class="acts">
 			<button onclick={openBudget} disabled={!!live.s} aria-label={live.s ? `Kürzer: Einheit kürzen – ${LIVE_BLOCKED}` : 'Kürzer: Einheit kürzen'}><Timer aria-hidden="true" />Kürzer</button>
@@ -758,7 +752,7 @@
 			{/if}
 			<button class="danger-text" onclick={askRemove}><Trash aria-hidden="true" />Löschen</button>
 		</div>
-		{#if !online}<p class="mute">Änderungen an Routinen gehen nur mit Netz.</p>{/if}
+		{#if !online}<p class="mute">{netOnly('Routinen ändern')}</p>{/if}
 	{/if}
 </BottomSheet>
 
@@ -858,7 +852,7 @@
 				</label>
 			{/if}
 			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2}&nbsp;min.</p>
-			<button class="primary big" onclick={adoptAB}>Übernehmen</button>
+			<button class="primary big" onclick={adoptAB}>Wochenplan anpassen</button>
 			<button class="abskip" onclick={() => (abFor = null)}>Nicht jetzt</button>
 		</div>
 	{/if}
@@ -947,7 +941,6 @@
 	.foot :global(.fi) { width: 20px; height: 20px; color: var(--icon); }
 	.foot :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); }
 	.acts { display: grid; gap: 6px; }
-	.delask p { margin: 0 0 12px; }
 	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: var(--fs-lg); }
 	.acts :global(svg) { width: 20px; height: 20px; }
 	.danger-text { color: var(--destructive-ink); }

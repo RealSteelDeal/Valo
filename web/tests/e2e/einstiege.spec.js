@@ -77,9 +77,9 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	await expect(card).not.toContainText('Übernehmen nur mit Netz');
 
 	await page.context().setOffline(true);
-	await expect(card).toContainText('· Übernehmen nur mit Netz');
+	await expect(card).toContainText('· Übernehmen geht nur mit Netz.');
 	// Fragen gehen auch offline (Onboarding), nur das Anlegen braucht Netz
-	await expect(page.locator('a.suggest')).toContainText('Anlegen nur mit Netz');
+	await expect(page.locator('a.suggest')).toContainText('Anlegen geht nur mit Netz.');
 	// Hinweis unter dem Knopftext, nicht als eigene Spalte daneben (Review E9); Knopftext bleibt einzeilig
 	const tx = await page.locator('a.suggest .sgtx').evaluate((el) => {
 		const range = document.createRange();
@@ -89,11 +89,11 @@ test('/plan: Karte „Plan aktualisieren“ mit Anzahl und erster Zeile samt Rou
 	});
 	expect(tx.lines).toBe(1);
 	expect(tx.smallTop).toBeGreaterThan(tx.textTop);
-	await expect(page.locator('a.suggest small')).toHaveText('Anlegen nur mit Netz');
+	await expect(page.locator('a.suggest small')).toHaveText('Anlegen geht nur mit Netz.');
 	await card.click();
 	await expect(page).toHaveURL(/\/plan\/aktualisieren$/);
 	await expect(page.getByRole('checkbox', { name: `Übernehmen: ${LZ}` }).first()).toBeVisible();
-	await expect(page.getByText('Übernehmen nur mit Netz')).toBeVisible();
+	await expect(page.getByText('Übernehmen geht nur mit Netz.')).toBeVisible();
 	await page.context().setOffline(false);
 });
 
@@ -105,7 +105,7 @@ test('/plan: ohne eigene Kraft-Routine keine Karte, nur „Plan vorschlagen“',
 	await expect(page.locator('a.suggest')).toHaveAttribute('href', '/willkommen?neustart');
 	await expect(page.locator('a.updcard')).toHaveCount(0);
 	await page.context().setOffline(true);
-	await expect(page.locator('a.suggest')).toContainText('Anlegen nur mit Netz');
+	await expect(page.locator('a.suggest')).toContainText('Anlegen geht nur mit Netz.');
 	await page.context().setOffline(false);
 });
 
@@ -211,7 +211,7 @@ test('Trainingsprofil ohne Kraft-Routine: „Plan neu vorschlagen“ öffnet den
 	await page.context().setOffline(true);
 	await expect(link).toHaveCount(0);
 	await expect(page.locator('.offrow')).toContainText('Plan neu vorschlagen');
-	await expect(page.locator('.offrow')).toContainText('Nur mit Netz');
+	await expect(page.locator('.offrow')).toContainText('Plan vorschlagen geht nur mit Netz.');
 	await page.context().setOffline(false);
 	await link.click();
 	await expect(page).toHaveURL(/\/willkommen\?neustart$/);
@@ -263,8 +263,9 @@ test('Tab-Leiste mit Plan: Start · Plan · Verlauf · Körper · Einstellungen,
 	await expect(page.getByRole('tab', { name: 'Übungen' })).toHaveAttribute('aria-selected', 'true');
 });
 
-// Prüfung N24: Das Segment „Einheiten“ lädt nur seine Liste (nicht zusätzlich die Auswertungsdaten), ein Segmentwechsel
-// lädt sie nicht neu, und der Tab „Verlauf“ führt innerhalb von /verlauf zum Überblick zurück.
+// Prüfung N24: Das Segment „Einheiten“ lädt nur einmal, ein Segmentwechsel lädt nicht neu, und der Tab „Verlauf“ führt
+// innerhalb von /verlauf zum Überblick zurück. Seit dem Code-Review (Paket H, 24. 12. 2026) nimmt die Liste den
+// Auswertungsstand: ein Abruf für beide, das Auswertungs-Segment danach kommt 30 s lang ohne neuen Abruf aus.
 test('Verlauf: Segment „Einheiten“ ohne doppelte Abrufe, Tab „Verlauf“ springt zum Überblick', async ({ page }) => {
 	await mockApi(page, { preset: preset() });
 	await login(page);
@@ -278,20 +279,20 @@ test('Verlauf: Segment „Einheiten“ ohne doppelte Abrufe, Tab „Verlauf“ s
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	await expect(page.locator('[data-testid="list-skeleton"]')).toHaveCount(0);
 	await page.waitForLoadState('networkidle');
-	expect(calls.sessions).toBe(1); // nur die Liste, nicht dazu die Auswertung
-	expect(calls.sets).toBeLessThanOrEqual(1);
+	expect(calls.sessions).toBe(1); // ein Abruf für Liste und Auswertung
+	expect(calls.sets).toBe(1);
 
-	// Auswertungs-Segment lädt seine Daten erst jetzt
+	// Auswertungs-Segment: der Stand ist frisch, kein zweiter Abruf
 	await page.getByRole('tab', { name: 'Schulter' }).click();
-	await expect.poll(() => calls.sessions).toBe(2);
 	await expect(page.getByText('Daten werden geladen …')).toHaveCount(0);
 	await page.waitForLoadState('networkidle');
+	expect(calls.sessions).toBe(1);
 	const sets = calls.sets;
 	// zurück zu „Einheiten“: kein neuer Abruf der Liste
 	await page.getByRole('tab', { name: 'Einheiten' }).click();
 	await expect(page.getByRole('tabpanel')).toBeVisible();
 	await page.waitForLoadState('networkidle');
-	expect(calls.sessions).toBe(2);
+	expect(calls.sessions).toBe(1);
 	expect(calls.sets).toBe(sets);
 
 	// Tab „Verlauf“ in der Leiste: Adresse und Segment zurück auf den Überblick

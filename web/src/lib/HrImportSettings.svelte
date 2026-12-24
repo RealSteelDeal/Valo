@@ -57,7 +57,7 @@
 			await fn();
 			if (done) { msg = done; ok = true; }
 		} catch (e) {
-			msg = actionError(e, 'Kein Netz – nichts geändert. Mit Netz noch einmal versuchen.');
+			msg = actionError(e, 'Keine Verbindung – nichts geändert. Mit Netz noch einmal versuchen.');
 		}
 		busy = false;
 	}
@@ -100,7 +100,7 @@
 					<b>Schlüssel erzeugen</b>
 					{#if newKey}
 						<p>Dein Import-Schlüssel – wird nur jetzt angezeigt:</p>
-						<input id="hr-key" class="key" readonly value={newKey} aria-label="Import-Schlüssel" onfocus={(e) => e.currentTarget.select()} />
+						<textarea id="hr-key" class="key" rows="2" readonly value={newKey} aria-label="Import-Schlüssel" onfocus={(e) => e.currentTarget.select()}></textarea>
 						<button onclick={copy}><Copy aria-hidden="true" />{copied ? 'Kopiert' : 'Kopieren'}</button>
 						<p class="mute">Nur in deinen Kurzbefehl einfügen. Teile den Kurzbefehl nie mit eingetragenem Schlüssel.</p>
 					{:else if status.exists}
@@ -134,12 +134,12 @@
 					<div class="sb">
 						<b>Einmal ausführen</b>
 						<p class="mute" data-last-import>{status.last_used ? `Letzter Import: ${fmtShort(status.last_used)}` : 'Noch kein Import'}</p>
-						{#if status.exists}<a class="btn test" href={shortcutUrl(null)}>Kurzbefehl jetzt starten (letzte 6&nbsp;h)</a>{/if}
+						{#if status.exists}<a class="btn test" href={shortcutUrl(null)}>Kurzbefehl starten</a><p class="mute">Holt den Puls der letzten 6&nbsp;h.</p>{/if}
 					</div>
 				</li>
 			{/if}
 		</ol>
-		{#if !online}<p class="mute">Nur mit Netz.</p>{/if}
+		{#if !online}<p class="mute">Puls-Import einrichten geht nur mit Netz.</p>{/if}
 		{#if msg}<p class="msg" role="status"><OkText text={msg} {ok} saved /></p>{/if}
 
 		{#if open.length}
@@ -170,7 +170,7 @@
 	open={!!ask}
 	title={ask === 'revoke' ? 'Schlüssel widerrufen?' : 'Neuen Schlüssel erzeugen?'}
 	text={ask === 'revoke' ? 'Der Kurzbefehl kann danach keine Pulswerte mehr senden. Schon übernommene Werte bleiben.' : 'Der alte Kurzbefehl funktioniert dann nicht mehr. Den neuen Schlüssel dort eintragen.'}
-	confirmLabel={ask === 'revoke' ? 'Widerrufen' : 'Neuen Schlüssel erzeugen'}
+	confirmLabel={ask === 'revoke' ? 'Schlüssel widerrufen' : 'Neuen Schlüssel erzeugen'}
 	danger={ask === 'revoke'}
 	{busy}
 	onconfirm={() => (ask === 'revoke' ? revoke() : generate())}
@@ -182,12 +182,13 @@
 	.hri p, .hri h4 { margin: 0; }
 	/* Fließtext im Akkordeon „Puls & Verbindungen“ wie die übrigen Erklärungen dort (14 px) */
 	.hri p { font-size: var(--fs-md); }
-	.key { width: 100%; font: 500 16px ui-monospace, SFMono-Regular, Menlo, monospace; }
+	/* nur einmal sichtbar: der Schlüssel bricht um statt aus dem Feld zu laufen (K-088) */
+	.key { width: 100%; font: 500 16px ui-monospace, SFMono-Regular, Menlo, monospace; resize: none; overflow-wrap: anywhere; word-break: break-all; }
 	.hri button :global(svg) { width: 18px; height: 18px; }
 	.hri button { gap: 6px; }
 	.on { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 	.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); flex: none; }
-	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	.row-btns { display: grid; grid-template-columns: 1fr; gap: 8px; }
 	.wide { width: 100%; }
 	.danger-text { color: var(--destructive-ink); }
 	.msg { font-size: var(--fs-md); color: var(--muted-foreground); }

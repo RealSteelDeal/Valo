@@ -51,9 +51,9 @@ test('L-E09: Tausch nach Satz 1 – „Rest mit …?“, erfasster Satz bleibt, 
 	await cardMenu(page, 'Hyperextension', 'Alternative für Hyperextension');
 	const picker = page.getByRole('dialog').filter({ has: page.locator('[data-swap-suggest]') });
 	await picker.locator('[data-swap-suggest] button.pick').first().click();
-	const ask = page.getByRole('dialog', { name: /^Rest mit / });
+	const ask = page.getByRole('dialog', { name: 'Rest tauschen?' });
 	await expect(ask).toContainText('Der bisherige Satz bleibt');
-	await ask.getByRole('button', { name: /weitermachen$/ }).click();
+	await ask.getByRole('button', { name: 'Rest tauschen' }).click();
 	const s = await live(page);
 	const split = Object.values(s.added)[0];
 	expect(split).toMatchObject({ from: 'kraft-hy-6', keep: 1, sets: 2 });
@@ -79,12 +79,12 @@ test('L-E11: Vorbereitung heute weglassen warnt sichtbar, „Doch machen“ nimm
 	await context.setOffline(true);
 	await page.getByRole('button', { name: 'Mehr zu Hyperextension' }).click();
 	await page.getByRole('button', { name: 'Nicht mehr in meinen Routinen' }).click();
-	const sheet = page.getByRole('dialog', { name: /nicht mehr in/ });
-	await expect(sheet).toContainText('Aus 1 Routine');
+	const sheet = page.getByRole('dialog', { name: 'Nicht mehr in meinen Routinen' });
+	await expect(sheet).toContainText('Steht in: ');
 	await expect(sheet).toContainText('Routinen ändern geht nur mit Netz.');
-	await expect(sheet.getByRole('button', { name: 'Aus Routinen entfernen' })).toBeDisabled();
+	await expect(sheet.getByRole('button', { name: 'Aus der Routine entfernen' })).toBeDisabled();
 	await context.setOffline(false);
-	await expect(sheet.getByRole('button', { name: 'Aus Routinen entfernen' })).toBeEnabled();
+	await expect(sheet.getByRole('button', { name: 'Aus der Routine entfernen' })).toBeEnabled();
 });
 
 test('Prüfung 18. 12. 2026 (C1): im weglassbaren Block bietet das Menü einer Übung beides – „Heute weglassen“ und „<Block> heute weglassen“', async ({ page }) => {
@@ -177,10 +177,10 @@ test('L-E12: „Heute anders“ im Abschluss, Vorschau mit Markierung, In die Ro
 	await expect(line).toContainText('Nur heute so? Dann reicht Speichern.');
 	await context.setOffline(true);
 	await expect(line.getByRole('button', { name: 'In die Routine übernehmen' })).toBeDisabled();
-	await expect(line).toContainText('Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit.');
+	await expect(line).toContainText('Routinen ändern geht nur mit Netz. Später geht es im Verlauf: Einheit öffnen, dann „In die Routine übernehmen“.');
 	await context.setOffline(false);
 	await line.getByRole('button', { name: 'In die Routine übernehmen' }).click();
-	const sheet = page.getByRole('dialog', { name: /^In „Ganzkörper/ });
+	const sheet = page.getByRole('dialog', { name: 'In die Routine übernehmen' });
 	await expect(sheet.locator('[data-changed]')).toHaveCount(1);
 	await expect(sheet.locator('[data-changed]')).toContainText('Pause 1:45 statt 1:30');
 	await sheet.getByRole('button', { name: 'In Routine speichern' }).click();
@@ -205,7 +205,7 @@ test('L-E12: Leseansicht im Verlauf – „Anders als die Routine“ und „Als 
 	await expect(line).toContainText('Anders als die Routine');
 	await expect(line.locator('li')).toHaveText(['Beinbeuger-Maschine dazu', 'Pause 1:45 statt 1:30']);
 	await line.getByRole('button', { name: 'Als neue Routine speichern' }).click();
-	const sheet = page.getByRole('dialog', { name: /^In „Ganzkörper/ });
+	const sheet = page.getByRole('dialog', { name: 'In die Routine übernehmen' });
 	await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('Ganzkörper · Kraft (Kopie)');
 	const n = db.templates.length;
 	await sheet.getByRole('button', { name: 'Als neue Routine speichern' }).click();

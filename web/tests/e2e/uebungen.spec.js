@@ -37,7 +37,7 @@ async function startWithPlank(page) {
 test('Zeit-Übung: Sekunden erfassen, Stoppuhr übernimmt die gehaltene Zeit, gespeichert als seconds', async ({ page }) => {
 	const db = await startWithPlank(page);
 	const plank = card(page, 'Plank 2');
-	await expect(plank.locator('.plan')).toContainText('Satz 1 von 2 · 30–45 s halten');
+	await expect(plank.locator('.plan')).toContainText('Satz 1 von 2 · 30–\u206045 s halten');
 	await expect(plank.getByLabel('Sekunden Plank 2', { exact: true })).toHaveValue('30');
 	await expect(plank.getByLabel('Gewicht Plank 2', { exact: true })).toHaveCount(0); // kein kg-Feld ohne „+ Gewicht“
 
@@ -97,7 +97,7 @@ test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung 
 	await expect(swapped.locator('.swapped')).toHaveText(/statt Brustpresse/);
 	await expect(swapped.getByLabel('Sekunden Unterarmstütz (Plank)', { exact: true })).toBeVisible();
 	// Wdh-Bereich der Brustpresse gilt nicht für Sekunden: Standard 30–45 s, vorbelegt mit 30
-	await expect(swapped.locator('.plan')).toContainText('30–45 s halten');
+	await expect(swapped.locator('.plan')).toContainText('30–\u206045 s halten');
 	await expect(swapped.getByLabel('Sekunden Unterarmstütz (Plank)', { exact: true })).toHaveValue('30');
 });
 
