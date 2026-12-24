@@ -123,7 +123,7 @@ test('Startseite: „Heute“ zeigt genau die geplante Routine, die anderen übe
 	// die anderen startet das Sheet „Einheit starten“ (L-S08): auf Start nur die Zeile dorthin
 	await expect(page.getByTestId('other-routine')).toContainText('3 Routinen oder ohne Routine');
 	await expect(page.getByRole('button', { name: 'Starten: Kraft B' })).toHaveCount(1);
-	await expect(page.locator('.days li.today .dbtn')).toHaveAttribute('aria-label', /, Kraft B 23:30 – [A-Z][a-z]+: Kraft, zählt zum Soll$/);
+	await expect(page.locator('.days li.today .dbtn')).toHaveAttribute('aria-label', /, Kraft B 23:30 – [A-Z][a-z]+: Kraft, zählt zum Soll(, [^,]+)?$/); // an einem Feiertag (25.12.) folgt sein Name
 
 	await page.getByRole('button', { name: 'Starten: Kraft B' }).click();
 	await expect(page).toHaveURL(/\/einheit$/);

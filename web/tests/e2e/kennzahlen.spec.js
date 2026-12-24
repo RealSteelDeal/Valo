@@ -74,8 +74,8 @@ test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async
 	await expect(loadChart.locator('circle.dot')).toHaveCount(2);
 	await expect(loadChart.locator('text.ax').last()).toHaveText(/^KW \d+$/);
 	await page.locator('#wochen > summary').click();
-	await expect(page.locator('tbody tr').first().locator('td').last()).toHaveText('360');
-	await expect(page.locator('tbody tr').nth(1).locator('td').last()).toHaveText('320');
+	await expect(page.locator('#wochen tbody tr').first().locator('td').last()).toHaveText('360');
+	await expect(page.locator('#wochen tbody tr').nth(1).locator('td').last()).toHaveText('320');
 });
 
 test('Satzarten vom Server: Liste zählt nur Arbeitssätze, Bearbeiten lässt Satzart und Reserve unangetastet', async ({ page }) => {

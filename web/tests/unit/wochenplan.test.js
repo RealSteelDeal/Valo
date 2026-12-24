@@ -240,7 +240,8 @@ test('Wochen-Ritual: Zeilen mit Feiertag und Vorschlag, Wenig Zeit, Feiertage ve
 	assert.equal(kindOf(sr), 'short');
 	assert.equal(planOn(short, new Date(2026, 11, 28)).length, 1, 'nächste Woche unverändert');
 	assert.equal(kindOf(ritualRows({ plan: applyKind(short, 'normal', { list, monday: mon, minutes }), list, monday: mon, minutes }).rows), 'normal');
-	const hol = applyKind(p2, 'holidays', { list, monday: mon, minutes });
+	// feste Uhr: ohne `now` rechnet die Funktion mit heute und schlägt in der Woche selbst (ab Do., 24.12.2026) nichts Vergangenes vor
+	const hol = applyKind(p2, 'holidays', { list, monday: mon, minutes, now: mon });
 	assert.deepEqual(ritualRows({ plan: hol, list, monday: mon, minutes }).rows.map((r) => [r.label, r.movedFrom]), [['Mo.,\u00a021.12. · 17:00', ''], ['Mi.,\u00a023.12. · 17:00', ''], ['Do.,\u00a024.12. · 16:00', 'Freitag']]);
 	// von Hand auslassen und zurückholen
 	const skip = patchWeek(p2, p2[0], mon, { skip: true });

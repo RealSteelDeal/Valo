@@ -61,6 +61,12 @@ test('Zeitraum: laufende Woche zuerst, Monat blättern, Tag führt zur Einheit, 
 	await page.getByText('Wochen im Detail').click();
 	await expect(page.locator('table.weeks tbody tr td:first-child')).toHaveText(['48', '47', '46', '45']);
 
+	// Wechsel der Art und zurück bleibt im November: erste Woche des Monats (KW 45), ihr Donnerstag liegt im November
+	await nav.getByRole('radio', { name: 'Woche' }).click();
+	await expect(title(page)).toHaveText(/^KW\u00a045\s+2\.11\.–8\.11\.$/);
+	await nav.getByRole('radio', { name: 'Monat' }).click();
+	await expect(title(page)).toHaveText(/^November 2026/);
+
 	await page.reload();
 	await expect(title(page)).toHaveText(/^November 2026/);
 	await page.getByTestId('month-calendar').locator('[data-day="2026-11-16"]').click();
@@ -87,6 +93,8 @@ test('Jahr: Jahresbild scrollt im Rahmen, Monatstabelle, Monatsname öffnet den 
 
 	const rows = page.getByTestId('year-months').locator('tbody tr');
 	await expect(rows).toHaveCount(3); // ab dem Monat der ersten Einheit
+	expect((await rows.nth(1).getByRole('button').boundingBox()).width).toBeGreaterThanOrEqual(44);
+	await expect(heat.getByRole('button', { name: /^Sep\./ })).toBeDisabled(); // vor der ersten Einheit
 	await expect(rows.nth(1)).toHaveText(/November\s*9\s*9\s*720\u00a0min\s*4\/4/);
 	await rows.nth(1).getByRole('button', { name: 'November: Monat ansehen' }).click();
 	await expect(title(page)).toHaveText(/^November 2026/);

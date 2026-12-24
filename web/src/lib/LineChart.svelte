@@ -229,6 +229,6 @@
 	.draw .line:not(.avg) { stroke-dasharray: 1; animation: line-draw 800ms var(--ease-out) backwards; }
 	.draw .dot { animation: dot-in 200ms var(--ease-out) backwards; animation-delay: var(--d, 0ms); }
 	@media (prefers-reduced-motion: reduce) {
-		.draw .line, .draw .dot { animation: none; }
+		.draw .line:not(.avg), .draw .dot { animation: none; }
 	}
 </style>
