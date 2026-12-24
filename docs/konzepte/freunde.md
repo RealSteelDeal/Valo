@@ -172,6 +172,7 @@ Einstellungen → Konto → Anmeldung → „Passwort ändern“ (Unterseite, nu
 3. `POST /api/account/reset { email, code, password }`:
    - prüft Hash, Ziel-E-Mail, Ablauf und Verwendung
    - setzt das Passwort (`SetPassword`, `RefreshTokenKey`: alle Geräte abgemeldet) und markiert den Code als verwendet
+   - entfernt die Passkeys des Kontos (seit 24. 12. 2026, Prüfung Server N5; die Antwort nennt die Anzahl in `meta.passkeys_removed`, das Sheet sagt es vorher)
    - antwortet mit Token (direkt angemeldet)
    - Rate-Limit wie bei 3.2; zusätzlich je Ziel: Nach 5 Fehlversuchen für eine gefundene E-Mail verfallen deren offene Reset-Codes (5.2)
 4. **Grenze:** Der Betreiber kann damit fremde Konten übernehmen. Das kann er heute schon über das Dashboard. Gesundheitsangaben bleiben durch E2E geschützt (Passphrase ≠ Passwort, `freunde-e2e.md` 5.4). Die Datenschutzseite sagt es offen.
@@ -220,7 +221,7 @@ Zusammenspiel mit Einfach 4.3:
   - **Bestandskonto ohne B-Eintrag** („Nicht jetzt“, alte iPhone-App): `coach` bleibt unverändert, samt Einschränkungen, Entscheidung und `legacy_open` (keine Sperren, D10).
   - Ist der Stand unbekannt (Anfrage scheitert), wird `coach` in diesem Durchgang gar nicht hochgeladen und bleibt wartend. `coach` wird als Ganzes ersetzt; ein Upload „ohne die Felder“ würde sie am Server löschen.
   - Tests in `consent.test.js`: veralteter `tl-consent` mit „B erteilt“, Server sagt `b: false` → keine Einschränkungen hoch; Bestandskonto mit „Nicht jetzt“ behält Einschränkungen und Entscheidung; Stand unbekannt → kein Upload. E2E-Fall in `coach.spec.js`.
-- **Server-Sperre ohne A (G, Sicherheitsnetz, erst mit F6):** Ein Go-Hook weist für Nicht-Bestandskonten ohne erteilte A jedes Anlegen und Ändern in `sessions`, `set_logs`, `cardio_logs`, `templates`, `exercises` und an den JSON-Feldern von `users` mit 403 ab.
+- **Server-Sperre ohne A (G, Sicherheitsnetz, erst mit F6):** Ein Go-Hook weist für Nicht-Bestandskonten ohne erteilte A jedes Anlegen und Ändern in `sessions`, `set_logs`, `cardio_logs`, `templates`, `exercises` und an den JSON-Feldern von `users` mit 403 ab. Seit 24. 12. 2026 gilt die Sperre an `users` für jedes Feld außer den Anmeldefeldern (Passwort, E-Mail), und auch ein neues Push-Abo, eine geplante Mitteilung und ein neuer Passkey brauchen A (Abgleich Code und Doku).
   - Mit Registrierung über die Route tritt der Fall nie ein. Ein im Dashboard angelegtes Konto trifft er; deshalb kommt der Hook erst zusammen mit dem Pflichtbildschirm A (Tabelle oben) in F6, nicht in F1.
   - Der Client sendet ohne A nichts (Outbox und `userField` halten an) und zeigt den Pflichtbildschirm; die 403 des Hooks ist nur das Netz darunter.
   - B ist am Server nicht prüfbar, weil `coach` verschlüsselt ist. Die Sperre für B liegt im Client (siehe oben).

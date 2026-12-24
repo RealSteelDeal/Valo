@@ -51,6 +51,9 @@ type Service struct {
 	Now  func() time.Time
 	// KnownHost prüft die Adresse eines Abos gegen die Liste der Push-Dienste (Tests setzen eine eigene Prüfung).
 	KnownHost func(endpoint string) bool
+	// ConsentOK: darf das Konto Daten am Server ablegen (Bestandskonto bzw. Einwilligung A)? main.go setzt
+	// account.ConsentOK; nil = keine Prüfung (Tests dieses Pakets). Das Paket liest die Einwilligungen nie selbst.
+	ConsentOK func(app core.App, user *core.Record) (bool, error)
 
 	mu   sync.Mutex
 	keys *Keys

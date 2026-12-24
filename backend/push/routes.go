@@ -3,6 +3,7 @@ package push
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -12,6 +13,7 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/router"
 )
 
 func (s *Service) routes(se *core.ServeEvent) {
@@ -39,6 +41,34 @@ func (s *Service) handleKey(e *core.RequestEvent) error {
 	return e.JSON(http.StatusOK, map[string]string{"publicKey": keys.Public})
 }
 
+const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
+
+// consentDenied: Konto ohne Einwilligung A (ab dem Stichtag) → 403 `consent_required` wie die Records-API. Gilt für
+// ein neues Abo und geplante Mitteilungen; Abbestellen und Absagen bleiben frei (Abgleich Code und Doku, 24. 12. 2026).
+func (s *Service) consentDenied(e *core.RequestEvent) error {
+	if s.ConsentOK == nil || e.Auth == nil {
+		return nil
+	}
+	ok, err := s.ConsentOK(s.app, e.Auth)
+	if err != nil {
+		return e.InternalServerError("", err)
+	}
+	if ok {
+		return nil
+	}
+	return e.ForbiddenError(msgConsentA, map[string]router.SafeErrorItem{"consent": consentErr{}})
+}
+
+type consentErr struct{}
+
+func (consentErr) Code() string  { return "consent_required" }
+func (consentErr) Error() string { return msgConsentA }
+
+// MarshalJSON für das Request-Log von PocketBase (wie fieldErr in backend/account).
+func (consentErr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]string{"code": "consent_required", "message": msgConsentA})
+}
+
 func validOrigin(o string) bool {
 	u, err := url.Parse(o)
 	if err != nil || u.Host == "" || u.Path != "" && u.Path != "/" {
@@ -61,6 +91,9 @@ func (s *Service) handleSubscribe(e *core.RequestEvent) error {
 	}
 	if !strings.HasPrefix(in.Endpoint, "https://") || in.Keys.P256dh == "" || in.Keys.Auth == "" || !validOrigin(in.Origin) {
 		return e.BadRequestError("Abo unvollständig", nil)
+	}
+	if err := s.consentDenied(e); err != nil {
+		return err
 	}
 	if !s.subLimit.Allow(e.Auth.Id, s.Now()) {
 		return e.TooManyRequestsError(tooMany, nil)
@@ -164,6 +197,9 @@ func (s *Service) handleSchedule(e *core.RequestEvent) error {
 		return e.BadRequestError("Zeitpunkt außerhalb des erlaubten Bereichs", nil)
 	case in.Title == "" || len(in.Title) > 200 || len(in.Body) > 500 || !strings.HasPrefix(in.URL, "/") || len(in.URL) > 200:
 		return e.BadRequestError("Text oder Ziel ungültig", nil)
+	}
+	if err := s.consentDenied(e); err != nil {
+		return err
 	}
 	if !s.schedLimit.Allow(e.Auth.Id, now) {
 		return e.TooManyRequestsError(tooMany, nil)

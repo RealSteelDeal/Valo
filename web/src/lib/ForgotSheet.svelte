@@ -102,7 +102,7 @@
 				{#if errPw}<small id="fg-err" class="perr">{errPw}</small>{:else}<small id="fg-hint" class="mute">Mindestens {PASSWORD_MIN} Zeichen.</small>{/if}
 			</div>
 			<div class="encrow">
-				<p class="mute">Andere Geräte werden abgemeldet.</p>
+				<p class="mute">Andere Geräte werden abgemeldet, Passkeys entfernt.</p>
 				<InfoButton small kind="info" title="Verschlüsselte Angaben?" controls="fg-enc" bind:open={encOpen} />
 			</div>
 			{#if encOpen}<p id="fg-enc" class="tl-bubble"><b class="tl-bubble-title">Verschlüsselte Angaben?</b>Verschlüsselte Angaben öffnest du weiter mit deiner Passphrase bzw. dem Wiederherstellungscode – das Passwort ändert daran nichts.</p>{/if}

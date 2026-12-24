@@ -69,7 +69,7 @@ func invited(t *testing.T, e *env, by *core.Record) *core.Record {
 func TestInviteRightsDefaults(t *testing.T) {
 	e := setup(t)
 	legacy := legacyUser(t)
-	fresh := newUser(t)
+	fresh := userA(t)
 	r, err := e.s.rightsOf(legacy)
 	if err != nil || r.Quota != 5 || !r.CanReset {
 		t.Fatalf("Bestandskonto: %+v %v", r, err)
@@ -107,7 +107,7 @@ func TestInviteCreateLocks(t *testing.T) {
 		t.Fatalf("ohne Betreiberangaben: %d %s", r.code, r.body)
 	}
 	e.openInvites()
-	if r := e.create(newUser(t)); r.code != http.StatusForbidden || errCode(t, r, "invite") != "invite_forbidden" {
+	if r := e.create(userA(t)); r.code != http.StatusForbidden || errCode(t, r, "invite") != "invite_forbidden" {
 		t.Fatalf("neues Konto ohne Kontingent: %d %s", r.code, r.body)
 	}
 	if n, _ := testApp.CountRecords("invites"); n != 0 {
@@ -217,7 +217,7 @@ func TestNewCodeAndNormalize(t *testing.T) {
 func TestInviteQuota(t *testing.T) {
 	e := setup(t)
 	e.openInvites()
-	u := newUser(t)
+	u := userA(t)
 	mk(t, testApp, "inviters", map[string]any{"user": u.Id, "quota": 3, "can_reset": true})
 	// angenommen (zählt), abgelaufen (zählt nicht), widerrufen (zählt nicht), offener Reset-Code (zählt nie)
 	base := map[string]any{"kind": "invite", "created_by": u.Id}
@@ -231,7 +231,7 @@ func TestInviteQuota(t *testing.T) {
 		}
 		mk(t, testApp, "invites", d)
 	}
-	friend := newUser(t)
+	friend := userA(t)
 	with("a", map[string]any{"expires": pbTime(now.Add(-time.Hour)), "used_at": pbTime(now.Add(-48 * time.Hour)), "used_by": friend.Id})
 	with("b", map[string]any{"expires": pbTime(now.Add(-time.Minute))})
 	with("c", map[string]any{"expires": pbTime(now.Add(time.Hour)), "revoked": true})
@@ -267,7 +267,7 @@ func TestInviteQuota(t *testing.T) {
 func TestInviteCreateLimit(t *testing.T) {
 	e := setup(t)
 	e.openInvites()
-	u := newUser(t)
+	u := userA(t)
 	mk(t, testApp, "inviters", map[string]any{"user": u.Id, "quota": 20})
 	for i := 0; i < 10; i++ {
 		r := e.create(u)
@@ -347,7 +347,7 @@ func TestResetCodeCreate(t *testing.T) {
 	e := setup(t)
 	u := legacyUser(t)
 	friend := invited(t, e, u)
-	stranger := newUser(t)
+	stranger := userA(t)
 	body := func(id string) string { return fmt.Sprintf(`{"user":%q}`, id) }
 	if r := e.do("POST", "/api/invite/reset", body(friend.Id), nil); r.code != http.StatusUnauthorized {
 		t.Fatalf("ohne Anmeldung: %d", r.code)
@@ -363,7 +363,7 @@ func TestResetCodeCreate(t *testing.T) {
 	if r := e.do("POST", "/api/invite/reset", body(friend.Id), other); r.code != http.StatusNotFound {
 		t.Fatalf("Eingeladene eines anderen: %d", r.code)
 	}
-	noReset := newUser(t)
+	noReset := userA(t)
 	mk(t, testApp, "inviters", map[string]any{"user": noReset.Id, "quota": 2, "can_reset": false})
 	f2 := invited(t, e, noReset)
 	if r := e.do("POST", "/api/invite/reset", body(f2.Id), noReset); r.code != http.StatusForbidden || errCode(t, r, "user") != "reset_forbidden" {
@@ -395,5 +395,32 @@ func TestResetCodeCreate(t *testing.T) {
 	}
 	if n, _ := testApp.CountRecords("invites", dbx.HashExp{"kind": "reset", "revoked": false}); n != 1 {
 		t.Fatalf("%d offene Reset-Codes", n)
+	}
+}
+
+// userA: Konto ab dem Stichtag mit erteilter Einwilligung A (wie nach der Registrierung).
+func userA(t *testing.T) *core.Record {
+	t.Helper()
+	u := newUser(t)
+	if err := AppendConsent(testApp, u.Id, "a", true, "a1", PolicyVersion, "register", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	return u
+}
+
+// Ohne Einwilligung A entstehen auch keine Einladungs- und Reset-Codes (Gegenprüfung 24. 12. 2026, Prüfkatalog K11).
+func TestInviteNeedsConsent(t *testing.T) {
+	e := setup(t)
+	e.openInvites()
+	u := newUser(t)
+	mk(t, testApp, "inviters", map[string]any{"user": u.Id, "quota": 2, "can_reset": true})
+	if r := e.create(u); r.code != http.StatusForbidden || errCode(t, r, "consent") != "consent_required" {
+		t.Fatalf("Einladen ohne A: %d %s", r.code, r.body)
+	}
+	if r := e.do("POST", "/api/invite/reset", `{"user":"abcdefghijklmno"}`, u); r.code != http.StatusForbidden || errCode(t, r, "consent") != "consent_required" {
+		t.Fatalf("Reset-Code ohne A: %d %s", r.code, r.body)
+	}
+	if n, _ := testApp.CountRecords("invites"); n != 0 {
+		t.Fatalf("%d Codes trotz Sperre", n)
 	}
 }
