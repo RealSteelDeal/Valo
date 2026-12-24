@@ -7,6 +7,7 @@
 	import { activityLabel } from './cardio.js';
 	import { roleName, ROLES, linked } from './routine.js';
 	import { trackingOf } from './exercises.js';
+	import { keepRange } from './format.js';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
@@ -66,7 +67,7 @@
 			const s = Number(it.sets) > 1 ? `${n(it.sets)} × ` : '';
 			return `${s}${n(it.hold) || '?'}\u00a0s${it.side ? ' je Seite' : ''}`;
 		}
-		const reps = `${n(it.sets) || '?'} × ${range(it.repsFrom, it.repsTo) || '?'}${time ? '\u00a0s' : ''}`;
+		const reps = `${n(it.sets) || '?'}\u00a0×\u00a0${keepRange(range(it.repsFrom, it.repsTo) || '?')}${time ? '\u00a0s' : ''}`;
 		if (block.type === 'check') return reps;
 		const head = time ? `${reps} halten` : reps;
 		if (linked(block.items, ii)) return `${head} · direkt weiter`;

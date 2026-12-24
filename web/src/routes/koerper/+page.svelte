@@ -27,6 +27,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import Chip from '$lib/Chip.svelte';
 	import { lastText } from '$lib/quick';
+	import Dots from '$lib/Dots.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
@@ -641,7 +642,7 @@
 	<section class="card entry" aria-label="Messwerte eintragen">
 		<form novalidate data-unsaved={formDirty ? '' : undefined} onfocusin={() => (formOpen = true)} onsubmit={(e) => { e.preventDefault(); save(); }}>
 			<div class="ehead">
-				<span class="wlab"><label class="wlabel" for="f-kg">Gewicht</label><small class="wlast">{lastText(lastKg, 'kg')}</small></span>
+				<span class="wlab"><label class="wlabel" for="f-kg">Gewicht</label><small class="wlast"><Dots text={lastText(lastKg, 'kg')} /></small></span>
 				<span class="datechip" class:future={fFuture}>
 					<CalendarDays aria-hidden="true" /><span>{chipDay(fDate)}</span><ChevronDown aria-hidden="true" />
 					<input type="date" class="dateinput" bind:value={fDate} max={today()} aria-label="Tag" onclick={openPicker} />
@@ -904,7 +905,7 @@
 	{/if}
 
 	{#if !logLocked && !profLock && !energy.hidden}
-		{#snippet energyTeaser()}{#if energy.need}Alltag <b>{kcal(energy.need.low)}–{kcal(energy.need.high)}{'\u00a0'}kcal</b>{:else}Braucht das Körperprofil{/if}{#if energy.protein && !energy.protein.perKg}{' · '}Eiweiß <b>{energy.protein.low}–{energy.protein.high}{'\u00a0'}g</b>{/if}{/snippet}
+		{#snippet energyTeaser()}<span class="tl-dots"><span class="tl-dots-in"><span class="tl-dot">{#if energy.need}Alltag <b>{kcal(energy.need.low)}–{'\u2060'}{kcal(energy.need.high)}{'\u00a0'}kcal</b>{:else}Braucht das Körperprofil{/if}</span>{#if energy.protein && !energy.protein.perKg}<span class="tl-dot"><span class="tl-dot-sep">{' · '}</span>Eiweiß <b>{energy.protein.low}–{'\u2060'}{energy.protein.high}{'\u00a0'}g</b></span>{/if}</span></span>{/snippet}
 		<div class="tl-acc nutri">
 			<Disclosure variant="teaser" id="energie" icon={Utensils} title="Energie und Eiweiß" teaser={energyTeaser}>
 				<dl class="erows" data-testid="energy">

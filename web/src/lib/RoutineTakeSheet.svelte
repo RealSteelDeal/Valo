@@ -11,6 +11,8 @@
 	import { saveRoutineChanges } from './planActions.js';
 	import { createRoutine } from './routine.js';
 	import { failReason } from './safeSend.js';
+	import Dots from './Dots.svelte';
+	import { keepRange } from './format.js';
 
 	/**
 	 * routine: eigene Routine der Einheit (Katalog, isOwnRoutine), edits: traceEdits(…), templates/exercises: Katalog.
@@ -75,7 +77,7 @@
 								{#each b.items as it (it.id)}
 									{@const m = view.marks[it.id]}
 									<li class="pi" class:chg={!!m} data-changed={m ? '' : undefined}>
-										<span>{#if it.group}<span class="grp">{it.group}</span>{/if}{takeLine(it, exByKey[it.exercise])}</span>
+										<span class="pl">{#if it.group}<span class="grp">{it.group}</span>{/if}<Dots text={keepRange(takeLine(it, exByKey[it.exercise]))} /></span>
 										{#if m}<small><PencilLine aria-hidden="true" />{m.join(', ')}</small>{/if}
 									</li>
 								{/each}
@@ -105,7 +107,9 @@
 	.pi.chg { background: var(--muted); border-left: 3px solid var(--primary); }
 	.pb small { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--primary-ink); }
 	.pb small :global(svg) { width: 14px; height: 14px; flex: none; }
-	.grp { display: inline-block; min-width: 20px; margin-right: 6px; font-weight: 700; color: var(--muted-foreground); }
+	.pl { display: flex; align-items: baseline; min-width: 0; }
+	.pl :global(.tl-dots) { flex: 1; }
+	.grp { flex: none; display: inline-block; min-width: 20px; margin-right: 6px; font-weight: 700; color: var(--muted-foreground); }
 	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 	.tgl span { display: grid; gap: 2px; }
 	.tgl small { font-size: var(--fs-sm); color: var(--muted-foreground); }

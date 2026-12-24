@@ -226,7 +226,7 @@
 			clash = false;
 			open(fresh);
 		} catch (e) {
-			msg = networkError(e) ? 'Kein Netz. Mit Netz noch einmal versuchen.' : `Nicht geladen: ${failReason(e)}`;
+			msg = networkError(e) ? 'Keine Verbindung – nicht geladen. Mit Netz noch einmal versuchen.' : `Nicht geladen: ${failReason(e)}`;
 		}
 	}
 	$effect(() => {

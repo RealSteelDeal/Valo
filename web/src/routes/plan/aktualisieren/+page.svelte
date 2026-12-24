@@ -1,4 +1,5 @@
 <script>
+	import { netOnly } from '$lib/words.js';
 	// „Plan aktualisieren“ (Paket #29, U4): bestehende Routinen und Wochenplan mit den absolvierten Trainings
 	// abgleichen (planupdate.js), einzelne Änderungen anhaken und gemeinsam übernehmen (nur online), ein Rückgängig
 	// für alles. Ansehen geht auch offline (Auswertungs-Cache + Outbox). Ohne TabBar wie der Routineneditor.
@@ -324,7 +325,7 @@
 				<a class="tl-textbtn tb" href={NEW_PLAN_PATH}>Ganz neuen Plan vorschlagen</a>
 			{:else}
 				<!-- Offline-Hinweis nur an der gesperrten Aktion (mit Leiste dort, sonst hier) -->
-				<p class="offtxt" role="status">Ganz neuen Plan vorschlagen<small><CloudOff aria-hidden="true" />Geht nur mit Netz.</small></p>
+				<p class="offtxt" role="status">Ganz neuen Plan vorschlagen<small><CloudOff aria-hidden="true" />{netOnly('Plan vorschlagen')}</small></p>
 			{/if}
 		</section>
 	{:else}

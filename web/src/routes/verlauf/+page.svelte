@@ -582,7 +582,7 @@
 				{#if trend.rows.length}
 					<!-- L-V01: Kraftverlauf der Hauptübungen; Tipp auf eine Zeile öffnet die Übung -->
 					<section class="card strend" data-testid="strength-trend" data-damped={trend.damped || undefined}>
-						<h2 class="sthead">Kraft · letzte 4 Wochen</h2>
+						<h2 class="sthead">Kraft ·{'\u00a0'}letzte 4{'\u00a0'}Wochen</h2>
 						<p class="stline">{trend.headline}</p>
 						<ul class="strows">
 							{#each trend.rows as r (r.key)}

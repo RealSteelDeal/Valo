@@ -2583,7 +2583,7 @@
 									<!-- mit nächstem Schritt: tauschen, solange noch kein Satz erfasst ist (UX-Prüfung E24) -->
 									{#if flag && flagOpen[it.id]}<div class="tl-bubble flagbub" id="flag-{it.id}"><p>{flag.tone === 'avoid' ? `${flag.text}: steht in deinem Trainingsprofil.` : flag.title}</p>{#if !setsOf(it).length}<button class="tl-textbtn" onclick={() => { flagOpen[it.id] = false; openSwap(it); }}>Alternative wählen</button>{/if}</div>{/if}
 								{:else if it.type === 'check' && (it.hold || it.reps)}
-									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold}\u00a0s halten${it.side ? ' je Seite' : ''}` : `${it.sets} × ${it.reps}${dSide ? ' je Seite' : ''}`}{#if omitted(it)}{' · '}<b class="omit">{WORD_NOT_DONE}</b>{/if}</p>
+									<p class="plan">{it.hold ? `${it.sets > 1 ? `${it.sets} × ` : ''}${it.hold}\u00a0s halten${it.side ? ' je Seite' : ''}` : `${it.sets}\u00a0×\u00a0${keepRange(it.reps)}${dSide ? ' je Seite' : ''}`}{#if omitted(it)}{' · '}<b class="omit">{WORD_NOT_DONE}</b>{/if}</p>
 								{:else if omitted(it)}
 									<p class="plan"><b class="omit">{WORD_NOT_DONE}</b></p>
 								{/if}
@@ -2856,7 +2856,7 @@
 				{#if grpThen}
 					<!-- Supersatz ohne Pause dazwischen: „Danach B Latzug (gleich, ohne Pause)“, Tipp wechselt den Reiter (E5) -->
 					<button class="then" onclick={() => (grpView[cur.id] = grpThen.it.id)}>
-						<small>Danach</small>{' '}<b>{grpThen.letter}{' '}{shortName(grpThen.it.name)}</b><span class="nopause">· ohne Pause</span>
+						<small>Danach</small>{' '}<b>{grpThen.letter}{' '}{shortName(grpThen.it.name)}</b>{' '}<span class="nopause">· ohne Pause</span>
 						<ChevronRight class="tc" aria-hidden="true" />
 					</button>
 				{:else if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
@@ -3056,10 +3056,11 @@
 	<RoutineTakeSheet open={takeOpen} routine={takeRoutine} edits={takeEdits} templates={catalog.templates} exercises={catalog.exercises} ondone={tookRoutine} onclose={() => (takeOpen = false)} />
 	<RemoveSheet open={!!removeFor} view={removeView} busy={removeBusy} error={removeErr} onsave={saveRemove} onclose={() => (removeFor = null)} />
 	<!-- L-E09: Tausch nach dem ersten Satz – erfasste Sätze bleiben bei der alten Übung -->
-	<BottomSheet open={!!swapAsk} onclose={() => (swapAsk = null)} title="Rest tauschen?">
+	<BottomSheet open={!!swapAsk} onclose={() => (swapAsk = null)} title="Rest tauschen?" close={false}>
 		{#if swapAskView}
 			<p>{swapAskView.n === 1 ? 'Der bisherige Satz bleibt' : `Die bisherigen ${swapAskView.n} Sätze bleiben`} bei {shortName(swapAskView.it.name)}. {Math.max(1, swapAskView.it.sets - swapAskView.n) === 1 ? 'Den offenen Satz' : 'Die offenen Sätze'} machst du mit {shortName(exByKey[swapAskView.key]?.name || '')}.</p>
 			<button class="primary" onclick={swapRest}>Rest tauschen</button>
+			<button class="secondary" onclick={() => (swapAsk = null)}>Abbrechen</button>
 		{/if}
 	</BottomSheet>
 	<!-- L-Z01: Scheiben und Gewichtsschritt im selben Sheet wie in den Einstellungen (GearSheet), eine Ebene ab ⋯ -->
@@ -3068,7 +3069,7 @@
 	<PlusSheet open={!!plusFor} view={plusView} onwarm={plusWarm} ondrop={plusDrop} onsavedrop={plusSaveDrop} onclose={() => (plusFor = null)} />
 
 	<!-- L-E08: Fehltipp auf einen späteren Satz abfangen (Variante A) -->
-	<BottomSheet open={!!skipAsk} onclose={() => (skipAsk = null)} title={skipView ? `Sätze ${skipView.from + 1} ${skipView.i - skipView.from === 1 ? 'und' : 'bis'} ${skipView.i + 1} erfassen?` : ''}>
+	<BottomSheet open={!!skipAsk} onclose={() => (skipAsk = null)} title={skipView ? `Sätze\u00a0${skipView.from + 1} ${skipView.i - skipView.from === 1 ? 'und' : 'bis'}\u00a0${skipView.i + 1} erfassen?` : ''}>
 		{#if skipView?.plan}
 			<!-- Sollwerte je Satz: verschiedene Sätze wie geplant, wahlweise alle gleich (Lukas 18. 12. 2026) -->
 			<ul class="skipplan">
@@ -3212,7 +3213,7 @@
 	.ttl { min-width: 0; }
 	/* Routinenname klein und gedämpft (ruhiger Kopf 18. 12. 2026), höchstens 2 Zeilen (Korrektur B5, kein „…“); Anzeigename
 	   nach M-13 („· Kraft“ statt „· Krafttag“), damit er neben „Kein Netz“, Zeit und ✕ bei 360/390 px in eine Zeile passt */
-	.ttl .rn { margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-sans); color: var(--muted-foreground); text-transform: none; letter-spacing: normal; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+	.ttl .rn { margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-sans); color: var(--muted-foreground); text-transform: none; letter-spacing: normal; text-wrap: wrap; max-height: 2.4em; overflow: hidden; overflow-wrap: anywhere; }
 	@media (max-width: 380px) {
 		.bar { padding-inline: 12px; column-gap: 6px; }
 		.hbtns { gap: 4px; }

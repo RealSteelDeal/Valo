@@ -9,7 +9,7 @@
 	import { goto } from '$app/navigation';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
-	import { WORD_KEEP_EDITING } from '$lib/words.js';
+	import { WORD_KEEP_EDITING, netOnly } from '$lib/words.js';
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import { planEntry } from '$lib/planentry';
@@ -567,7 +567,7 @@
 		{#if entry.mode === 'suggest' && !online}
 			<div class="tl-acc-link offrow" role="status">
 				<span class="dc-icon" aria-hidden="true"><CARD_ICONS.plan /></span>
-				<span class="dc-body"><span class="dc-title">{entry.label}</span><span class="dc-teaser offtxt"><CloudOff aria-hidden="true" />Geht nur mit Netz.</span></span>
+				<span class="dc-body"><span class="dc-title">{entry.label}</span><span class="dc-teaser offtxt"><CloudOff aria-hidden="true" />{netOnly('Plan vorschlagen')}</span></span>
 			</div>
 		{:else}
 			<a class="tl-acc-link planlink" href={entry.href} data-entry={entry.mode} onclick={openPlan}>

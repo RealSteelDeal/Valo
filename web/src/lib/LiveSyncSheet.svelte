@@ -1,7 +1,7 @@
 <!--
 	Laufende Einheit geräteübergreifend (Konzept docs/konzepte/einheit-geraete.md): Rückfrage, wenn beide Geräte dieselbe
 	Stelle ohne Netz verschieden geändert haben bzw. die Einheit anderswo schon gespeichert wurde, und der Hinweis, wenn
-	eine hier geöffnete Einheit anderswo gespeichert wurde. Einmal im Layout. Hauptaktion = der neuere bzw. sichere Stand
+	eine hier geöffnete Einheit anderswo gespeichert wurde. Einmal im Layout. Hauptaktion = der neuere bzw. sichere Stand, bei zwei verschiedenen Einheiten die des Geräts in der Hand (`view.first`, Lukas 24. 12. 2026)
 	(G); Schließen ohne Wahl fragt beim nächsten Vordergrund erneut (`snoozeConflict`), nichts geht verloren.
 -->
 <script>

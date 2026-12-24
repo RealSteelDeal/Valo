@@ -231,7 +231,7 @@
 	   Browser nach Silben statt mitten im Wort */
 	.tl-page-title, .bs-title { hyphens: auto; -webkit-hyphens: auto; }
 	@media (max-width: 379px) {
-		.tl-page-title, .tl-page-head--sub .tl-page-title { font-size: calc(var(--page-title-size) - 3px); }
+		.tl-page-title { font-size: calc(var(--page-title-size) - 3px); }
 		.bs-title { font-size: calc(var(--sheet-title-size) - 3px); }
 	}
 	.tl-page-head--sub .tl-page-title { font-size: var(--page-title-sub-size); font-stretch: var(--page-title-sub-stretch); }
@@ -610,3 +610,10 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 	.tl-stagger { animation: none; }
 	.tl-mini-bar, .tl-mini-bar--show { transition: none; }
 }
+
+/* Punktkette mit sauberem Umbruch (Dots.svelte, 24. 12. 2026): Glied bleibt zusammen, der Trennpunkt gehört zum
+   folgenden Glied und liegt am Zeilenanfang im abgeschnittenen Rand. */
+.tl-dots { display: block; overflow: hidden; overflow: clip; overflow-clip-margin: 4px; min-width: 0; }
+.tl-dots-in { display: block; margin-left: -0.9em; }
+.tl-dot { position: relative; display: inline-block; max-width: 100%; padding-left: 0.9em; vertical-align: top; box-sizing: border-box; }
+.tl-dot-sep { position: absolute; left: 0; width: 0.9em; text-align: center; white-space: pre; }

@@ -959,7 +959,7 @@
 								{#if todayDurWhy && durOpen}<div class="tl-bubble durwhy" id="dur-why" data-testid="dur-why"><b class="tl-bubble-title">Warum ca.&nbsp;{approxMin(todayDur.minutes)}&nbsp;min?</b>{todayDurWhy}</div>{/if}
 							</div>
 						</div>
-						<p class="flow">{flowText(r)}</p>
+						<p class="flow"><Dots text={flowText(r)} /></p>
 						{#if late && !live.s}<p class="flow late" data-testid="late-note">{late.note}{' '}<button type="button" class="tl-textbtn" aria-haspopup="dialog" onclick={() => (dayOpen = ti)}>Anderer Tag</button></p>{/if}
 						{#if live.s}
 							<!-- Läuft eine Einheit, ist „fortsetzen“ oben die einzige Hauptaktion (M-11); läuft genau diese, kein Satz
@@ -992,7 +992,7 @@
 								<span class="meta"><Clock class="size-3.5" />ca. {approxMin(durOf(hero.routine).minutes)}&nbsp;min</span>
 							</div>
 						</div>
-						<p class="flow">{flowText(r)}</p>
+						<p class="flow"><Dots text={flowText(r)} /></p>
 						{#if ex.names.length}
 							<ul class="exs" aria-label="Übungen">
 								{#each ex.names as n, i (i)}<li>{n}</li>{/each}

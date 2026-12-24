@@ -12,7 +12,16 @@ Entscheidung, keine Änderung am Code: „Erreicht“ gilt weiter auch beliebig 
 
 ## 3 Vom Server abgewiesene Einheit (V-001, Rest)
 
-Die Leseansicht einer abgewiesenen Einheit (`/einheiten/bearbeiten`) zeigt jetzt oben „Der Server hat diese Einheit nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen.“, in der Unterzeile „nicht hochgeladen“ und im Fuß „Bearbeiten“ neben der Hauptaktion „Erneut hochladen“ (ohne Netz gesperrt mit „Hochladen geht nur mit Netz.“). Vorher war die Abweisung erst nach „Bearbeiten“ zu sehen. Unverändert: teilweise hochgeladene Einheiten lassen sich nur löschen, die Marke in der Liste heißt für wartende und abgewiesene gleich „noch nicht hochgeladen“.
+Die Leseansicht einer abgewiesenen Einheit (`/einheiten/bearbeiten`) zeigt jetzt oben „Der Server hat diese Einheit nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen.“, in der Unterzeile „nicht hochgeladen“ und im Fuß „Bearbeiten“ neben der Hauptaktion „Erneut hochladen“ (ohne Netz gesperrt mit „Hochladen geht nur mit Netz.“). Vorher war die Abweisung erst nach „Bearbeiten“ zu sehen.
+
+Nach der Gegenprüfung genauer:
+
+- Ist die Anmeldung abgelaufen (401), bremst der Server (429) oder ist er nicht erreichbar (5xx), sagt die Meldung das („Noch nicht hochgeladen: …“ mit dem Satz aus `uploadErrorText`) statt „nicht angenommen“.
+- Eine teilweise hochgeladene Einheit (Kopf schon am Server) ist jetzt ebenfalls erkennbar: „Der Server hat einen Teil dieser Einheit nicht angenommen. Erneut hochladen oder die Einheit löschen; ändern lässt sie sich nicht mehr.“, im Fuß „Einheit löschen“ neben „Erneut hochladen“ (der Upload setzt beim offenen Teil fort). Die Rückfrage zum Löschen verspricht dort kein Rückgängig.
+- Läuft gerade ein anderer Upload, meldet „Erneut hochladen“ das und bleibt bedienbar (vorher blieb der Knopf auf „Lädt hoch …“ stehen).
+- Nach Erfolg fällt „noch nicht hochgeladen“ aus der Unterzeile.
+
+Unverändert: Die Marke in der Liste heißt für wartende und abgewiesene gleich „noch nicht hochgeladen“.
 
 ## 4 Vereinheitlichen
 
@@ -45,12 +54,13 @@ Die Leseansicht einer abgewiesenen Einheit (`/einheiten/bearbeiten`) zeigt jetzt
 - E-089: Hinweis „Beinpresse: Satz 2 · … mehr als letztes Mal“ läuft bei 360 px weiter über drei Zeilen.
 - V-087: Beschriftung der Tab-Leiste am Rand (eigene Schriftregel).
 - K-060, K-023, K-031: Wortänderungen an Titeln und Teasern der Einstellungen (nur das Umbrechen ist gelöst).
-- Marke der Einheiten-Liste für abgewiesene Einheiten, teilweise hochgeladene Einheiten.
+- Marke der Einheiten-Liste für abgewiesene Einheiten.
+- Aus der Gegenprüfung (50 Funde, Bericht in den Projektdateien `pruefung-2026-12-23/gegen/vier-punkte-gegenpruefung.md`) nicht umgesetzt: „Erst speichern?“ im Trainingsprofil als eigener Bau (G-11), Rückfrage beim Körper-Eintrag unter dem Formular (G-12), Sheets „Einheit anderswo beendet“, „Abmelden“, „Zurücksetzen“ mit eigenen Knopftexten (G-28 bis G-32), weitere Punktketten in Listenzeilen (G-15, G-16, G-19 bis G-26), Zustandstexte zum Netz außerhalb der zwei Formen (G-38), Reiter im Verlauf ohne Rollzeichen (G-43).
 
 ## Folgenprüfung
 
-- Gleiche Muster gesucht: jede `<ConfirmSheet` (18) per Test auf benannten Knopf; freie Netz-Schreibweisen per Test in allen `.svelte` und `.js` unter `src` ausgeschlossen; Punktketten in Titeln und Teasern über `Dots`.
-- Tests mitgezogen: 11 Unit-Tests mit alten Texten, E2E-Specs mit alten Knopf- und Dialognamen; neu `vereinheitlichen.test.js` (8 Regeln).
+- Gleiche Muster gesucht: jede `<ConfirmSheet` (17) per Test auf benannten Knopf; die früheren freien Netz-Schreibweisen per Sperrliste im Test in allen `.svelte` und `.js` unter `src` ausgeschlossen (Zustandstexte wie „… es braucht einmal Netz.“ bei Bildern bleiben, sie sperren keine Aktion); Punktketten in Titeln und Teasern über `Dots`.
+- Tests mitgezogen: Unit-Tests mit alten Texten in 13 Dateien, E2E-Specs mit alten Knopf- und Dialognamen; neu `vereinheitlichen.test.js` (8 Regeln) und E2E für die abgewiesene Einheit in der Leseansicht.
 - Mitteilungen (`notifyText.js`, `backend/push/texts.go`, `messages.json`) und Mails: nicht betroffen, keine der geänderten Formulierungen kommt dort vor.
 - Doku: `docs/referenz/` (Bausteine, Seiten, Stack, Fachliches), Prüfkatalog (B14, E7), `CLAUDE.md` (Wortliste), `einheit-geraete.md`.
 

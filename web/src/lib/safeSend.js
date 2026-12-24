@@ -129,7 +129,7 @@ export function serverReason(e) {
 /** Netzfehler des Browsers („Failed to fetch“, „Load failed“, „NetworkError …“) bzw. Abbruch, ohne Antwort des Servers. */
 export const networkError = (e) => noConnection(e) || e?.name === 'AbortError' || (e?.name === 'TypeError' && /fetch|load failed|network/i.test(e?.message || ''));
 
-export const NO_CONNECTION = 'Keine Verbindung zum Server – mit Netz noch einmal versuchen.';
+export const NO_CONNECTION = 'Keine Verbindung – mit Netz noch einmal versuchen.';
 const UNKNOWN = 'Unerwarteter Fehler – bitte noch einmal versuchen.';
 
 // Fehler der Laufzeit (Browser, SDK) haben englische Texte („Failed to execute 'structuredClone' …“, L-S03): eigene

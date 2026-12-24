@@ -53,7 +53,7 @@
 	import PauseSheet from '$lib/PauseSheet.svelte';
 	import { progress, pausedDays } from '$lib/progressField';
 	import CalendarOff from '@lucide/svelte/icons/calendar-off';
-	import { LIVE_BLOCKED } from '$lib/words.js';
+	import { LIVE_BLOCKED, netOnly } from '$lib/words.js';
 	import { listIn, listOut, listFlip } from '$lib/motion';
 	import SortList from '$lib/SortList.svelte';
 	import { live, startSession, startFreeSession as startFree } from '$lib/live.svelte.js';
@@ -622,7 +622,7 @@
 			<WandSparkles class="ui" aria-hidden="true" />
 			<span class="uptx">
 				<b>Plan einrichten</b>
-				<small>Ein paar Fragen, dann Routinen und Wochenplan als Vorschlag.{#if !online}{' Geht nur mit Netz.'}{/if}</small>
+				<small>Ein paar Fragen, dann Routinen und Wochenplan als Vorschlag.{#if !online}{' '}{netOnly('Plan vorschlagen')}{/if}</small>
 			</span>
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
@@ -752,7 +752,7 @@
 			{/if}
 			<button class="danger-text" onclick={askRemove}><Trash aria-hidden="true" />Löschen</button>
 		</div>
-		{#if !online}<p class="mute">Änderungen an Routinen gehen nur mit Netz.</p>{/if}
+		{#if !online}<p class="mute">{netOnly('Routinen ändern')}</p>{/if}
 	{/if}
 </BottomSheet>
 

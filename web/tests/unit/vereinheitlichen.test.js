@@ -102,7 +102,7 @@ test('Netz-Texte: vor der Aktion „<Verb> geht nur mit Netz.“, nach einem Feh
 	assert.match(failReason({ status: 0 }), /^Keine Verbindung/);
 	// Freie Schreibweisen von früher; erlaubt bleiben die Markierungen „Braucht Netz“/„Datei braucht Netz“ der Einstellungen
 	// (Akkordeon-Teaser, Konzept freunde.md) als Bezeichner ohne Satzpunkt.
-	const old = [/Braucht Netz\./, /[„"'`>]Nur mit Netz/, /Kein Netz –/, /brauchen Netz/, /Wieder online/, /ohne Netz nicht möglich/i];
+	const old = [/Braucht Netz\./, /[„"'`>]Nur mit Netz/, /Kein Netz –/, /Kein Netz\. /, /[>'`]\s*Geht nur mit Netz/, /Verbindung zum Server/, /brauchen Netz/, /Wieder online/, /ohne Netz nicht möglich/i];
 	for (const f of files(['.svelte', '.js'])) {
 		const src = strip(read(f));
 		for (const re of old) assert.doesNotMatch(src, re, `${f}: ${re}`);
@@ -110,9 +110,10 @@ test('Netz-Texte: vor der Aktion „<Verb> geht nur mit Netz.“, nach einem Feh
 });
 
 test('Zwei Einheiten laufen: Hauptknopf setzt die Einheit dieses Geräts fort (Lukas 24. 12. 2026)', () => {
-	const t = conflictText('other', { from: 'vom iPad' });
+	const t = conflictText('other', { device: 'iPad' });
 	assert.equal(t.first, 'local');
 	assert.equal(t.primary, 'Einheit von diesem Gerät fortsetzen');
+	assert.equal(t.secondary, 'Einheit vom iPad fortsetzen');
 	const sheet = read('lib/LiveSyncSheet.svelte');
 	assert.match(sheet, /view\.first/);
 });
@@ -123,7 +124,7 @@ test('Umbrüche: Bereich „8–12“ bricht nicht nach dem Strich, Punktketten 
 	assert.equal(keepRange(null), '');
 	const dots = read('lib/Dots.svelte');
 	assert.match(dots, /\{' · '\}/); // Trennpunkt bleibt Text (Vorlesen, Kopieren, Name des Sheets)
-	assert.match(dots, /inline-block/);
+	assert.match(readFileSync(join(SRC, 'app.css'), 'utf8'), /\.tl-dot \{[^}]*inline-block/); // Regeln global, damit Ketten mit Auszeichnung sie von Hand nutzen
 	for (const f of ['lib/BottomSheet.svelte', 'lib/PageHeader.svelte', 'lib/Disclosure.svelte', 'lib/PlanPreview.svelte', 'lib/SessionList.svelte', 'routes/einheit/+page.svelte', 'routes/+page.svelte']) {
 		assert.match(read(f), /<Dots[\s>]/, f);
 	}
@@ -131,7 +132,9 @@ test('Umbrüche: Bereich „8–12“ bricht nicht nach dem Strich, Punktketten 
 
 test('Abgewiesene Einheit: beim Ansehen erkennbar und dort neu hochladbar', () => {
 	const page = read('routes/einheiten/bearbeiten/+page.svelte');
-	assert.match(page, /Der Server hat diese Einheit nicht angenommen\. Angaben prüfen und erneut hochladen, oder die Einheit löschen\./);
+	assert.match(page, /nicht angenommen\. Angaben prüfen und erneut hochladen, oder die Einheit löschen\./);
+	assert.match(page, /uploadErrorText\(st\)/); // abgelaufene Anmeldung oder Serverfehler heißen nicht „abgewiesen“
+	assert.match(page, /Das lässt sich nicht rückgängig machen\./); // teilweise hochgeladen: Löschen ohne Rückgängig
 	assert.match(page, /nicht hochgeladen/);
 	assert.match(page, /retryUpload/);
 	assert.match(page, /Erneut hochladen/);
