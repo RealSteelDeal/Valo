@@ -13,7 +13,7 @@ const HOUR = 3600 * 1000;
 /** Einheit von vor 3 h bis vor 2 h, optional mit Gurt-Puls. */
 function serverSession(extra = {}) {
 	const start = Math.floor((Date.now() - 3 * HOUR) / 1000) * 1000;
-	const preset = presetSessions([{ started: pbTime(start), ended: pbTime(start + HOUR), duration_min: 60, title: 'Ganzkörper · Krafttag', cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 20 }], ...extra }]);
+	const preset = presetSessions([{ started: pbTime(start), ended: pbTime(start + HOUR), duration_min: 60, title: 'Ganzkörper · Kraft', cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 20 }], ...extra }]);
 	return { start, preset };
 }
 

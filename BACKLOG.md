@@ -52,7 +52,9 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Reste zu Paket D:** Markierung im Teaser „Mitteilungen“, wenn das Neu-Abonnieren scheitert; `pushsubscriptionchange` im Service Worker; Test mit zwei echten Ständen für das Neuladen.
 - [x] **Paket F Verschlüsselung und Fotos** (BAUST-04/05, KRYPT-01 bis -05, KRYPT-09).
 - [ ] **Reste zu Paket F:** Teilen-Sheet ohne Hinweis, wenn das Bild nicht entsteht; alter Schlüssel `<uid>:old` bleibt bei gesperrtem Gerät bis zum Entsperren bzw. Abmelden liegen, ein zweites gescheitertes Neu-Erzeugen überschreibt ihn; eigener Text „wird geprüft“ statt „gesperrt“ auf der Fotos-Seite; Datenschlüssel bei „Passphrase ändern“ wirklich tauschen (heute nur der Hinweis).
-- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen G Tests wie am Server, H Tempo, I iOS-Phase (Web-Teil), Aufräumen (85 P3).
+- [x] **Paket G Tests ehrlich** (SYNC-15, TEST-02 bis -06, TEST-08, TEST-10).
+- [ ] **Reste zu Paket G:** Client gegen den echten Go-Server prüfen (TEST-06 Stufe 2, eigener CI-Schritt); Zähler „kein Test ohne ausgeführte Prüfung“; `tests/inventar` nennt noch die alten Routinennamen (17 Dateien, läuft nicht in der CI); Lesen ohne Anmeldung liefert im Mock weiter Daten; Listen von Übungen, Vorlagen, Aktivitäten und Fotos im Mock ohne Filter, Sortierung und Seiten; Mock vergleicht Datumswerte als Text und sortiert ohne `sort` „neueste zuerst“; Batch-Grenze von 100 Anfragen.
+- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen H Tempo, I iOS-Phase (Web-Teil), Aufräumen (85 P3).
 - [ ] „Dein Jahr“: Einheiten vom 1.–3. Jänner zählen zum neuen Jahr, ihre Woche zum alten (LOG2-15); Entscheidung offen.
 
 ## Abgleich Code und Doku (23. 12. 2026)

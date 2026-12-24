@@ -367,8 +367,12 @@ jobs:
           PUSH_INTERN=$(sub https://127.0.0.1:1/intern)
           PUSH_KNOWN=$(sub https://web.push.apple.com/smoke)
           KEY_FOREIGN=$(curl -s -X POST $B/api/collections/exercises/records -H "Authorization: $UTOKEN" -H "$J" -d "{\"user\":\"$ID\",\"key\":\"zukunft_global\",\"name\":\"Smoke\",\"kind\":\"kraft\"}" | jq -r '.data.key.code // .status')
+          # Vorlagen wie in den Testdaten (web/tests/helpers/seed.js, Code-Review TEST-02): Namen und Ausdauer-Minuten der
+          # ersten Phase; ändert eine Migration sie, schlägt hier und in seedComplete.test.js etwas an
+          TPL=$(curl -fs "$B/api/collections/templates/records?sort=sort" -H "Authorization: $TOKEN" | jq -r '[.items[] | "\(.key)=\(.name)/\(.phases[0].cardio_min // "")"] | join("|")')
           curl -fs -o /dev/null -X DELETE "$B/api/collections/users/records/$ID" -H "Authorization: $TOKEN"
-          echo "batch=$BATCH_BIG push_intern=$PUSH_INTERN push_known=$PUSH_KNOWN key=$KEY_FOREIGN"
+          echo "batch=$BATCH_BIG push_intern=$PUSH_INTERN push_known=$PUSH_KNOWN key=$KEY_FOREIGN vorlagen=$TPL"
+          test "$TPL" = "gk=Ganzkörper · Kraft/30|mi=Ausdauer/"
           test "$BATCH_BIG" = 413
           test "$PUSH_INTERN" = 400
           test "$PUSH_KNOWN" = 200

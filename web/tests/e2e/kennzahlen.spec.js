@@ -79,7 +79,7 @@ test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async
 });
 
 test('Satzarten vom Server: Liste zählt nur Arbeitssätze, Bearbeiten lässt Satzart und Reserve unangetastet', async ({ page }) => {
-	const preset = presetSessions([{ started: new Date(Date.now() - 60e3).toISOString(), title: 'Ganzkörper · Krafttag', sets_planned: 14, sets: [
+	const preset = presetSessions([{ started: new Date(Date.now() - 60e3).toISOString(), title: 'Ganzkörper · Kraft', sets_planned: 14, sets: [
 		{ key: 'bp', kg: 30, reps: 10, type: 'warmup' },
 		{ key: 'bp', kg: 60, reps: 12, rpe: 8 },
 		{ key: 'bp', kg: 45, reps: 8, type: 'drop', failure: true, rpe: 10 },

@@ -744,7 +744,7 @@ for (const width of [390, 360]) {
 		const noScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		await noScroll();
 		expect(await smallIn(page, 'main button, main a')).toEqual([]);
-		await openBudget(page, 'Mittwoch · Ausdauer');
+		await openBudget(page, 'Ausdauer');
 		const sheet = page.getByRole('dialog', { name: 'Wie viel Zeit hast du?' });
 		await sheet.getByRole('radio', { name: 'Eigene' }).click();
 		await sheet.getByRole('textbox', { name: 'Eigene Zeit in Minuten' }).fill('15');
@@ -856,7 +856,7 @@ for (const width of [390, 360]) {
 		p.templates.push({ ...structuredClone(gk), id: 'own_b', key: 'rbbbbbbbb.u.u1', name: 'Kraft B', sort: 3 });
 		p.user.coach = { v: 1, missing: ['lz'] };
 		const wed = (k) => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * k + 2); d.setHours(8, 0, 0, 0); return d.toISOString(); };
-		Object.assign(p, presetSessions([1, 2, 3, 4].map((k) => ({ started: wed(k), kind: 'ausdauer', template: 'own_mi', title: 'Mittwoch · Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }))));
+		Object.assign(p, presetSessions([1, 2, 3, 4].map((k) => ({ started: wed(k), kind: 'ausdauer', template: 'own_mi', title: 'Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }))));
 		await mockApi(page, { preset: p });
 		await login(page);
 		await page.goto('/plan/aktualisieren');

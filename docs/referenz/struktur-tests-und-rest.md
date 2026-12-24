@@ -100,6 +100,11 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `web/tests/e2e/edit.spec.js` (18 Tests): Einheit bearbeiten; Korrektur A13: Während die Seite offen ist, lädt die Outbox die Einheit hoch, Speichern ändert dann die Server-Einheit
 - `web/tests/e2e/health.spec.js` (2 Tests): Health verbinden, Gewicht vorschlagen und übernehmen, Einheit wird eingetragen; Browser ohne App: kein Health-Bereich
 - `web/tests/e2e/push.spec.js` (12 Tests): simuliert ein installiertes iPhone mit Push-Unterstützung (im Test läuft kein Service Worker)
+- `web/tests/helpers/seed.js`: Testdaten aus den Migrationen (`FILES` in Reihenfolge; jede neue Migration, die Vorlagen oder Übungen ändert, dort eintragen, sonst scheitert `seedComplete.test.js`); `loadSeed({ before })` endet vor der genannten Migration (für Tests, die sie selbst ausführen)
+- `web/tests/helpers/pbFilter.js`: kleiner Nachbau der PocketBase-Filter und -Sortierung für den Mock (`compileFilter`, `sortRows`); was er nicht versteht, wirft `FilterError` und der Mock antwortet 400
+- `web/tests/helpers/schema.js`: Feldliste je Collection aus allen Migrationen (`loadSchema()`), für den Mock (unbekanntes Feld beim Schreiben = 400, `db.unknownFields`) und `schemaContract.test.js`
+- `web/tests/helpers/svelteModule.js`: lädt `.svelte.js`-Module in Node (`compileModule`), für `liveState.test.js` und `liveSync.test.js`
+- `web/tests/unit/importGraph.test.js`: welche Module von den Mitteilungen aus erreichbar sind; ein neuer Weg zu `coach.js`, `body.js` oder `profile.js` braucht dort einen begründeten Eintrag
 - `web/tests/helpers/env.js`: Browser-Umgebung für Node-Tests, `localStorage` im Speicher
 - `web/tests/helpers/settings.js`: Helfer für die Einstellungen als eine Seite mit Akkordeons (ein Anker öffnet sein Akkordeon)
 

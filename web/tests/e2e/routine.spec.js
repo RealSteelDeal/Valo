@@ -190,7 +190,7 @@ test('Entwurf übersteht Neuladen; offline ist Speichern gesperrt, der Entwurf b
 	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Kraft A neu');
 	await page.reload();
 	await expect(page.getByText(/^Nicht gespeicherte Änderungen von \d\d:\d\d$/)).toBeVisible();
-	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Krafttag');
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Kraft');
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 	await expect(page.getByLabel('Name der Routine')).toHaveValue('Kraft A neu');
 
@@ -216,18 +216,18 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	await login(page);
 	await page.goto('/plan?v=gk');
 	await expect(page).toHaveURL(/\/plan\/routine\?id=own_gk$/);
-	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Krafttag');
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Kraft');
 
 	await page.goto('/plan');
 	// Beide stehen im Wochenplan: keine Gruppe „Nicht im Wochenplan“, keine Griffe (Variante B, 20. 12. 2026)
 	await expect(page.getByTestId('routines-unplanned')).toHaveCount(0);
-	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
-	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
+	await page.getByRole('button', { name: 'Mehr zu Ausdauer' }).click();
+	await sheet(page, 'Ausdauer').getByRole('button', { name: 'Löschen' }).click();
 	// Steht im Wochenplan: Rückfrage im selben Sheet, Fokus auf „Abbrechen“ (S41)
-	await expect(sheet(page, 'Routine löschen?').getByText('„Mittwoch · Ausdauer“ steht im Wochenplan (Mi); diese Tage werden Ruhetage.')).toBeVisible();
+	await expect(sheet(page, 'Routine löschen?').getByText('„Ausdauer“ steht im Wochenplan (Mi); diese Tage werden Ruhetage.')).toBeVisible();
 	await expect(sheet(page, 'Routine löschen?').getByRole('button', { name: 'Abbrechen' })).toBeFocused();
 	await sheet(page, 'Routine löschen?').getByRole('button', { name: 'Routine löschen' }).click();
-	await expect(page.locator('.toast')).toContainText('Mittwoch · Ausdauer gelöscht');
+	await expect(page.locator('.toast')).toContainText('Ausdauer gelöscht');
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 5]);
 	await expect(page.locator('.dbtn[aria-label*="– Mittwoch: frei"]')).toHaveCount(1);
@@ -236,7 +236,7 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(false);
 	await expect.poll(() => db.user.notify.plan.map((e) => e.day)).toEqual([1, 3, 5]);
-	await expect(page.locator('.rcard', { hasText: 'Mittwoch · Ausdauer' })).toBeVisible();
+	await expect(page.locator('.rcard').filter({ has: page.locator('.rtx b', { hasText: /^Ausdauer$/ }) })).toBeVisible();
 });
 
 for (const width of [390, 360]) {
@@ -419,7 +419,7 @@ test('Entwurf: die letzte Eingabe direkt vor „Zurück“ bleibt erhalten', asy
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await page.goto('/plan/routine?id=own_gk');
-	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Krafttag');
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Kraft');
 	await page.getByLabel('Name der Routine').fill('Neu X');
 	await page.getByRole('button', { name: 'Zurück zum Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
@@ -448,8 +448,8 @@ test('Tab-Leiste auf /plan (eigener Tab) und /plan/uebungen (Tab der Herkunft he
 	await lastClear(page.getByRole('link', { name: 'Übungen verwalten' }));
 
 	// Rückgängig-Hinweis steht über der Leiste
-	await page.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click();
-	await sheet(page, 'Mittwoch · Ausdauer').getByRole('button', { name: 'Löschen' }).click();
+	await page.getByRole('button', { name: 'Mehr zu Ausdauer' }).click();
+	await sheet(page, 'Ausdauer').getByRole('button', { name: 'Löschen' }).click();
 	await sheet(page, 'Routine löschen?').getByRole('button', { name: 'Routine löschen' }).click();
 	await settled(page);
 	const t = await page.locator('.toast').boundingBox();

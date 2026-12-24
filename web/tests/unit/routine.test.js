@@ -70,10 +70,10 @@ function sampleForm() {
 	};
 }
 
-test('fromLegacy(gk): 71/75 min, Sätze je Phase, Zone 2 1680/1200 s, Gruppen, Pausen und Alt-IDs', () => {
-	// Einstieg (2 Sätze, Zone 2 28 min) und Aufbau (3 Sätze, 20 min) waren mit der alten Schätzung gleich lang (64 min);
+test('fromLegacy(gk): 73/75 min, Sätze je Phase, Zone 2 1800/1200 s, Gruppen, Pausen und Alt-IDs', () => {
+	// Einstieg (2 Sätze, Zone 2 30 min seit `cardio_five`) und Aufbau (3 Sätze, 20 min) waren mit der alten Schätzung gleich lang (64 min);
 	// mit Einstellen, Partnerwechsel und Übergängen kostet der dritte Satz mehr als 8 min Zone 2
-	for (const [phase, sets, sec, min] of [['a', 2, 1680, 71], ['b', 3, 1200, 75]]) {
+	for (const [phase, sets, sec, min] of [['a', 2, 1800, 73], ['b', 3, 1200, 75]]) {
 		const r = fromLegacy(gk, phase, exercises);
 		assert.equal(routineStats(r, exercises).minutes, min);
 		const kraft = r.blocks.find((b) => b.type === 'sets');
@@ -260,7 +260,7 @@ test('Startpunkte (L-S09): Leer, Kopie der Kraft-Routine, Vorschlag A/B; der Res
 	];
 	const opts = starterOptions(templates, own);
 	assert.deepEqual(opts.filter((o) => !o.more).map((o) => o.label), ['Leer', 'Kopie von Kraft A', 'Vorschlag: Ganzkörper A/B (2 Routinen)']);
-	assert.deepEqual(opts.filter((o) => o.more).map((o) => o.label), ['Standard Kraft – Einstieg (2 Sätze, Ausdauer 38\u00a0min)', 'Standard Kraft – Aufbau (3 Sätze, Ausdauer 30\u00a0min)', 'Standard Ausdauer', 'Kopie von Ausdauer', 'Kopie von Kraft B']);
+	assert.deepEqual(opts.filter((o) => o.more).map((o) => o.label), ['Standard Kraft – Einstieg (2 Sätze, Ausdauer 40\u00a0min)', 'Standard Kraft – Aufbau (3 Sätze, Ausdauer 30\u00a0min)', 'Standard Ausdauer', 'Kopie von Ausdauer', 'Kopie von Kraft B']);
 	assert.equal(opts.find((o) => o.key === 'ab').hint, 'Zwei verschiedene Kraft-Einheiten, jeder Muskel 2× pro Woche');
 	assert.deepEqual(starterOptions(templates.filter((t) => t.key !== 'gk')).map((o) => o.key), ['empty', 'ab', 'ausdauer'], 'A/B kommt aus dem Planvorschlag, braucht keine Standardvorlage');
 	assert.deepEqual(starterRoutine('empty', templates, exercises), { kind: 'kraft', blocks: [] });
@@ -336,7 +336,7 @@ test('ensureRoutines: legt Kraft- und Ausdauer-Routine an und ist idempotent', a
 	const res = await ensureRoutines(catalog);
 	assert.equal(res.conflict, false);
 	assert.deepEqual(res.created.map((r) => [r.key, r.kind, r.format, r.user, r.name]), [
-		['gk.u.u1', 'kraft', 2, 'u1', 'Ganzkörper · Krafttag'], ['mi.u.u1', 'ausdauer', 2, 'u1', 'Mittwoch · Ausdauer']
+		['gk.u.u1', 'kraft', 2, 'u1', 'Ganzkörper · Kraft'], ['mi.u.u1', 'ausdauer', 2, 'u1', 'Ausdauer']
 	]);
 	assert.deepEqual(res.created[0].blocks, fromLegacy(gk, 'a', exercises).blocks, 'Phase a');
 	assert.deepEqual(res.created[0].phases, gk.phases, 'Phasen bleiben für alte Clients');
@@ -387,7 +387,7 @@ test('ensureRoutines force (Standardplan als Wahl, E7): trotz archivierter Kopie
 	assert.notEqual(res.created[0].key, 'gk.u.u1', 'Zufallsschlüssel statt des vergebenen');
 	assert.match(res.created[0].key, /\.u\.u1$/);
 	assert.equal(res.created[1].key, 'mi.u.u1');
-	assert.deepEqual(res.created.map((r) => [r.name, r.format, r.archived]), [['Ganzkörper · Krafttag', 2, false], ['Mittwoch · Ausdauer', 2, false]]);
+	assert.deepEqual(res.created.map((r) => [r.name, r.format, r.archived]), [['Ganzkörper · Kraft', 2, false], ['Ausdauer', 2, false]]);
 	// aktive eigene Routine: nichts
 	calls = [];
 	assert.deepEqual((await ensureRoutines({ exercises, templates: [...templates, ...db.map((r) => ({ ...r, user: 'u1', format: 2 }))] }, { force: true })).created, []);
@@ -517,7 +517,7 @@ test('blockMinutesList: Minuten je Block inkl. Wechsel ergeben zusammen genau di
 		assert.equal(list.reduce((a, x) => a + x, 0), routineStats(r, exercises).minutes, `Phase ${phase}`);
 		// Aufwärmen 10 min + Wechsel 90 s → ca. 12 min; Zone 2 am Ende ohne Wechsel = reine Dauer
 		assert.equal(list[0], 12);
-		assert.equal(list.at(-1), phase === 'a' ? 28 : 20);
+		assert.equal(list.at(-1), phase === 'a' ? 30 : 20);
 	}
 	// Rundung nach größtem Rest: Die gerundeten Einzelwerte ergeben auch bei kleinen Blöcken die Summe
 	const tiny = [1, 2, 3].map(() => ({ type: 'cardio', items: [{ seconds: 50 }] }));

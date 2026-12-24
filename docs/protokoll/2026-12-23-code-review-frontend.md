@@ -109,3 +109,26 @@ Auftrag Lukas 23. 12. 2026 („kompletten App-Code nachziehen“). Acht Funde: B
 
 iOS: gleicher Build in der WKWebView, keine nativen Änderungen. `new Image()` und IndexedDB für den zweiten Schlüssel-Eintrag gibt es dort; ohne IndexedDB bleibt der alte Schlüssel nur bis zum Neuladen (wie der Hauptschlüssel).
 
+## Paket G: Tests ehrlich
+
+Auftrag Lukas 23. 12. 2026 („kompletten App-Code nachziehen“). Acht Funde: SYNC-15, TEST-02 bis -06, TEST-08, TEST-10. Nur Tests, Testhelfer und ein Smoke-Schritt der CI; kein App-Code.
+
+| Fund | Was | Lösung |
+| --- | --- | --- |
+| TEST-02 | Testdaten liefen ohne die Migrationen `routine_names` und `cardio_five`: Tests prüften „Ganzkörper · Krafttag“ und 28 min, am Server stehen „Ganzkörper · Kraft“ und 30 min | beide in `FILES` (`seed.js`), Erwartungen in Unit- und E2E-Tests nachgezogen; `seedComplete.test.js` vergleicht die Testdaten mit allen Migrationen; `loadSeed({ before })` für Tests, die eine Migration selbst ausführen; Smoke-Test im Image prüft Namen und Minuten der Vorlagen |
+| TEST-03 | Mock lieferte bei Listen immer alles: Filter, Sortierung und Seiten blieben ungeprüft (gilt für Einheiten, Sätze, Ausdauer-Teile; Übungen, Vorlagen, Aktivitäten und Fotos haben eigene Wege) | `pbFilter.js` (Vergleiche, `&&`, `||`, Klammern, Punkt-Pfade über Beziehungen), `sort`, `page`/`perPage`; ein Filter, den der Nachbau nicht versteht, gibt 400 (`db.badFilters`); `sessions.client_id` eindeutig |
+| TEST-04 | weitere Abweichungen Mock ≠ Server | unbekanntes Feld beim Schreiben lässt den Test scheitern (Feldliste aus den Migrationen, `schema.js`, `db.unknownFields`); Batch als Transaktion (unbekannte ID 404, doppelte `client_id`); Schreiben über Records, Batch und Push nur mit gültiger Anmeldung |
+| TEST-05 | `userFieldSecret.test.js` lief ohne eine ausgeführte Prüfung durch | erst synchronisieren, dann `updates().length > 0` als Vorbedingung |
+| TEST-06 | Vertrag Client ↔ Server ungeprüft | Stufe 1: `schemaContract.test.js` prüft Collections, Kontofelder (mit `enc_*` bei geheimen), `fields:` und `sort:` des Clients gegen das Schema aus den Migrationen. Stufe 2 (Client gegen den echten Go-Server) im Backlog |
+| TEST-08, SYNC-15 | `liveSync.svelte.js` und `live.svelte.js` ohne Unit-Test | `svelteModule.js` übersetzt `.svelte.js` mit `svelte/compiler` für Node; `liveState.test.js` (6) und `liveSync.test.js` (13: Hochladen, Übernehmen, Zusammenführen bei 409, ohne Netz, 413, Ende hier und woanders, verlorene Antwort, Kontowechsel) |
+| TEST-10 | Regel „Gesundheitsdaten nie in Mitteilungen“ nur am Quelltext geprüft | `importGraph.test.js`: von `push.js`/`localNotify.js` aus sind `coach.js`, `body.js`, `profile.js` nur über drei begründete Wege erreichbar, von `notifyText.js` und `health.js` gar nicht |
+
+**Was der strengere Mock gefunden hat:** Im App-Code nichts: Kein Schreibzugriff sendet ein Feld, das es im Schema nicht gibt, kein Filter und keine Sortierung nennt ein unbekanntes Feld, kein Test schrieb ohne Anmeldung (830 von 830 mit den neuen Prüfungen). Gefunden hat der Umbau zwei Dinge in den Tests: 12 Erwartungen hingen am alten Stand der Testdaten, und „Vergessene Einheit“ (`heute.spec.js`) war wacklig, weil der Test den Stand änderte, während die Einheit beim Verlassen noch einmal sicherte.
+
+**Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 6 P2, 6 P3. Behoben: Die neuen Mock-Prüfungen blieben wirkungslos, wenn der Client die 400 schluckt (Warteschlangen fangen Fehler ab), jetzt scheitert der Test über `expect.soft` sichtbar; Filter und Sortierung prüfen auch die Feldnamen; `seedComplete.test.js` führt eine feste Liste der 17 Migrationen, die der Nachbau nicht ausführen kann; der Test „Routine mit Wochentag im Namen“ hatte mit den neuen Namen seinen Sinn verloren und legt die Routine jetzt selbst so an; `svelteModule.js` schreibt die übersetzte Datei erst daneben und benennt um (zwei Testprozesse zugleich); `importGraph.test.js` prüft, dass unter `src/lib` nur die Importform vorkommt, die der Graph erkennt. Bewusst offen (Backlog): Listen von Übungen, Vorlagen und Fotos laufen im Mock weiter über eigene Wege ohne Filter und Seiten; Datumsvergleich als Text; ohne `sort` liefert der Mock „neueste zuerst“; Batch-Grenze von 100 Anfragen.
+
+**Folgenprüfung:** Alte Namen und Minuten in `tests/e2e`, `tests/helpers`, `tests/unit`, `tests/atlas`: nachgezogen. `tests/inventar` (Werkzeug der Prüfungen, läuft nicht in der CI) nennt die alten Namen noch in 17 Dateien, steht im Backlog. Weitere Tests ohne ausgeführte Prüfung wie TEST-05: nicht systematisch gesucht (Zähler „kein Test ohne Assertion“ im Backlog). Doku: `struktur-tests-und-rest.md` nennt die neuen Helfer und Tests.
+
+**Prüfung:** Unit 1795/1795, Lint und svelte-check ohne Meldung, Playwright (Chromium) 830/830 mit dem strengen Mock; kein App-Code geändert, Build und Budget wie main.
+
+iOS: nur Tests und Testhelfer, kein App-Code; nichts zu übertragen.

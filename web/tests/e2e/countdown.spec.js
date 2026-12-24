@@ -10,7 +10,7 @@ async function ausdauer10(page) {
 	await page.clock.install();
 	const db = await mockApi(page);
 	await login(page);
-	await startRoutine(page, 'Mittwoch · Ausdauer');
+	await startRoutine(page, 'Ausdauer');
 	for (let i = 0; i < 2; i++) {
 		await skipBlock(page); // „Weglassen“ steht seit der ruhigen Einheit im ⋯
 		await page.getByRole('button', { name: 'Nächster Schritt' }).click();

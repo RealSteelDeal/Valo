@@ -7,8 +7,8 @@ const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const LZ = 'Latzug, enger neutraler Griff → Latzug am Kabelturm, V-Griff';
-const S4 = 'Je Übung 1 Satz weniger'; // steht in der Karte „Ganzkörper · Krafttag“, ohne den Namen zu wiederholen
-const S24 = 'Mittwoch · Ausdauer zählt zum Soll'; // der Tag steckt schon im Routinennamen
+const S4 = 'Je Übung 1 Satz weniger'; // steht in der Karte „Ganzkörper · Kraft“, ohne den Namen zu wiederholen
+const S24 = 'Ausdauer am Mittwoch zählt zum Soll'; // die Routine heißt nur „Ausdauer“, der Tag kommt aus dem Wochenplan (`onDay`)
 
 /** Mittwoch 08:00 Ortszeit, k Wochen vor der laufenden. */
 function wednesday(k) {
@@ -29,7 +29,7 @@ function preset({ missing = ['lz'], sessions = true, birthYear = null, plank = f
 	p.user.coach = { v: 1, missing };
 	if (birthYear) p.user.profile = { sex: 'm', birth_year: birthYear, weight_kg: 80 };
 	if (!sessions) return p;
-	return { ...p, ...presetSessions([1, 2, 3, 4].map((k) => ({ started: wednesday(k), kind: 'ausdauer', template: 'own_mi', title: 'Mittwoch · Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }))) };
+	return { ...p, ...presetSessions([1, 2, 3, 4].map((k) => ({ started: wednesday(k), kind: 'ausdauer', template: 'own_mi', title: 'Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 30 }] }))) };
 }
 
 const box = (page, title) => page.getByRole('checkbox', { name: `Übernehmen: ${title}` });
@@ -66,7 +66,7 @@ test('Vorschläge je Routine und Woche, nur Sicherheit vorab angehakt, Warum? mi
 	await expect(box(week, S24)).toHaveAttribute('aria-checked', 'false');
 	await expect(week).toContainText('Soll: Kraft 2 → 2 · Ausdauer 60 → 115 min');
 	await expect(week.getByRole('heading')).toHaveText('Woche · 1 Vorschlag · 1 Hinweis'); // S17: Gruppen-Hinweise in einer Zeile, deshalb kein „Weitere Vorschläge“ mehr
-	await expect(page.getByText('Ohne Vorschläge: Mittwoch · Ausdauer')).toBeVisible();
+	await expect(page.getByText('Ohne Vorschläge: Ausdauer')).toBeVisible();
 	// je Zeile nur „Warum?“ (Ablehnen im Warum-Sheet), keine Knopfreihe
 	await expect(gk.getByRole('button', { name: /^Nicht (jetzt|mehr vorschlagen)/ })).toHaveCount(0);
 
