@@ -9,6 +9,7 @@ Stand 23. 12. 2026. Drei Arten von Dokumenten: **Regelwerke** gelten laufend und
 | [HANDOFF.md](HANDOFF.md) | Einstieg für eine neue Sitzung: Lesereihenfolge, wo der Stand steht, Arbeitsweise, bekannte Fallen. |
 | [referenz/](referenz/) | Langfassung zu `CLAUDE.md`: Stack, Struktur je Datei (Backend, `web/src/lib`, Seiten, Tests), Datenmodell, Fachliches. |
 | [pruefkatalog.md](pruefkatalog.md) | Fester Kriterienkatalog für Prüf- und Optimierungsaufträge. |
+| [geraetetest.md](geraetetest.md) | Checkliste für den Test an iPhone und iPad: alles, was nur am echten Gerät prüfbar ist, in einem Durchgang, mit Herkunft je Punkt. |
 | [sicherung.md](sicherung.md) | Sicherungen: Prüfung am Server, Kopie außerhalb des VPS, Wiederherstellung. |
 | [kurzbefehl-puls.md](kurzbefehl-puls.md) | Anleitung: Kurzbefehl „Valo Puls“, der Puls aus Apple Health an die Web-App schickt, mit gekennzeichneten ungetesteten Schritten, Selbsttest, Formaten und Grenzen des Servers. |
 | [konzepte/](konzepte/README.md) | Darin gelten laufend: Designsystem (`design.md`), Bewegung (`animationen.md`), Ton (`wording.md`), Mitteilungen (`benachrichtigungen.md`), Fotos (`fotos.md`), Übungsbilder (`medien.md`). Die übrigen Konzepte sind Planungsstände. |

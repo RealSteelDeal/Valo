@@ -4,6 +4,8 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 24. 12. 2026
 
+- **Checkliste für den Gerätetest:** [`docs/geraetetest.md`](docs/geraetetest.md) fasst alle offenen Prüfungen am iPhone und iPad aus Backlog, Protokollen und Konzepten zu einem Durchgang zusammen (acht Teile für die Web-App, Teil 9 sammelt, was erst mit der iPhone-App geht); nur Doku, kein App-Code
+
 - **Code-Review Frontend, Aufräumen Teil 3:** ein Zahlen-Helfer (`num.js`: `round2`, `numDe`, `gridNext`) statt elf Kopien und ein Tagesschlüssel (`dates.js`: `dayKey`) statt vier; „Ausdauer-Soll erreicht“ rechnet in der Monatsaufgabe gerundet wie „Woche geschafft“ (59,6 von 60 min zählt); eine gelöschte Übung ist auch im Zwischenspeicher gelöscht, Doppeltipp auf „Löschen“ zählt einmal; eindeutige Listen-Schlüssel in Diagramm, Akkordeon und „Warum“; laufende Einheit eines älteren Stands legt vor dem ersten Satz die Vorgabe an; unlesbare Warteschlange gilt als leer. Bundle-Budget „Skripte gesamt“ bewusst 870 → 880 kB (gemessen 869,8; Erstaufruf und größte Datei unverändert im Budget). Protokoll `2026-12-23-code-review-frontend.md`, Abschnitt „Aufräumen Teil 3“.
 
 - **Code-Review Frontend, Aufräumen Teil 2:** toter Code entfernt (15 Exporte ohne jeden Aufrufer, sechs ungenutzte übernommene Bausteine `input`, `label`, `progress`, `separator`, `switch`, `tabs`, das lose Bildschirmfoto `web/edit-toast.png`); „Routine löschen“ speichert erst den Wochenplan und archiviert dann (scheitert der Plan, ist nichts geändert, statt eines Termins auf eine gelöschte Routine); der Verlauf lädt nie zweimal zugleich. Protokoll `2026-12-23-code-review-frontend.md`, Abschnitt „Aufräumen Teil 2“.
