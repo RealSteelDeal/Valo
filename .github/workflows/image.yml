@@ -96,6 +96,24 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
       - run: npx playwright test --shard=${{ matrix.shard }}/3
+      - name: Langsamste Tests und Wiederholungen (Zusammenfassung)
+        if: always()
+        run: |
+          test -f e2e-dauer.json || exit 0
+          {
+            echo "### E2E Teil ${{ matrix.shard }}: die 15 langsamsten Tests"
+            echo
+            echo "| s | Versuche | Test |"
+            echo "| ---: | ---: | --- |"
+            jq -r '[.. | objects | select(has("tests") and has("title") and has("file")) | . as $s | .tests[] | {t: ($s.file + " › " + $s.title), n: (.results | length), d: ([.results[].duration] | add // 0)}] | sort_by(-.d) | .[:15][] | "| \(.d / 1000 | floor) | \(.n) | \(.t) |"' e2e-dauer.json
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-dauer-${{ matrix.shard }}
+          path: web/e2e-dauer.json
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

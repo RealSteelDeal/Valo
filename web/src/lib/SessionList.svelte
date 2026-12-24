@@ -8,13 +8,12 @@
 <script>
 	import { onMount } from 'svelte';
 	import { staggerDelay } from '$lib/motion';
-	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog } from '$lib/data';
 	import { readOutbox, onOutbox, readUploaded, recentUploads } from '$lib/outbox';
-	import { loadSessionStats, pendingStats, summaryParts } from '$lib/metrics';
+	import { pendingStats, summaryParts } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
-	import { shoulderOf, cachedStatsData } from '$lib/stats';
+	import { shoulderOf, cachedStatsData, loadStatsData, STATS_FRESH_MS } from '$lib/stats';
 	import { countsAsSet } from '$lib/sets';
 	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
 	import StartEmpty from '$lib/StartEmpty.svelte';
@@ -79,10 +78,15 @@
 	function fromCache() {
 		const c = cachedStatsData();
 		if (!c?.at || !Array.isArray(c.sessions)) return null;
+		return { list: byStart(c.sessions), stats: statsOf(c), acts: Array.isArray(c.activities) ? c.activities : [], at: c.at };
+	}
+	const byStart = (list) => [...list].sort((a, b) => String(b.started).localeCompare(String(a.started)));
+	/** Sätze (nur Arbeitssätze) und Ausdauer-Minuten je Einheit aus dem Auswertungsstand. */
+	function statsOf(c) {
 		const st = Object.fromEntries(c.sessions.map((x) => [x.id, { sets: 0, zone2: 0, cardio: [] }]));
 		for (const x of c.sets || []) if (st[x.session] && countsAsSet(x)) st[x.session].sets++;
 		for (const x of c.cardio || []) if (st[x.session]) { st[x.session].cardio.push(x); st[x.session].zone2 += Number(x.minutes) || 0; }
-		return { list: [...c.sessions].sort((a, b) => String(b.started).localeCompare(String(a.started))), stats: st, acts: Array.isArray(c.activities) ? c.activities : [], at: c.at };
+		return st;
 	}
 	const staleText = (at) => {
 		const d = new Date(at);
@@ -188,15 +192,14 @@
 	let stagger = $state(false);
 	const order = $derived(new Map(rows.flatMap((m) => m.rows).slice(0, 6).map((r, i) => [r.href, staggerDelay(i)])));
 
+	// Ein Abruf für Liste, Kennzahlen und Aktivitäten (Code-Review 23. 12. 2026, SEITEN-01, LOG1-07): Der Verlauf lädt
+	// den Auswertungsstand ohnehin (`loadStatsData`, zwei Aufrufer teilen sich einen Abruf). Vorher holte die Liste
+	// Einheiten und Aktivitäten ein zweites Mal und ab 31 Einheiten alle Sätze und Ausdauer-Teile des Kontos dazu.
 	function fetchList() {
-		const at = new Date().toISOString();
-		const sessions = pb.collection('sessions')
-			.getFullList({ sort: '-started', fields: 'id,template,kind,started,duration_min,shoulder,shoulder_none,rpe,sets_planned,prep_done,client_id,hr_avg' })
-			.then((list) => ({ list, offline: false, at }), () => ({ list: [], offline: true, at: '' }));
-		const stats = sessions.then((r) => (r.offline ? null : loadSessionStats(r.list.map((x) => x.id))));
-		const acts = pb.collection('activities')
-			.getFullList({ sort: '-started', fields: 'id,started,duration_min,type,intensity,km,client_id' })
-			.catch(() => null);
+		const all = loadStatsData({ maxAge: STATS_FRESH_MS });
+		const sessions = all.then((d) => (d.offline ? { list: [], offline: true, at: '' } : { list: byStart(d.sessions), offline: false, at: d.at }), () => ({ list: [], offline: true, at: '' }));
+		const stats = all.then((d) => (d.offline ? null : statsOf(d)), () => null);
+		const acts = all.then((d) => (d.offline || !Array.isArray(d.activities) ? null : byStart(d.activities)), () => null);
 		return { sessions, stats, acts };
 	}
 

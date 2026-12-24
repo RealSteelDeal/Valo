@@ -1042,14 +1042,14 @@
 	// L-E39: „Heute ohne Studio“ gilt bis zum Ende der Einheit (s.home, flüchtig), das Profil bleibt unverändert
 	const homeAvail = $derived(homeAvailable(coachV));
 	function suggestFor(it) {
-		const entries = knownEntries(cachedStatsData(), catalog);
+		const entries = pastEntries;
 		const plan = it.swappedFrom ?? it;
 		// Alle Übungen der Einheit (auch die laufende, schon getauschte) fallen heraus (G); gesperrtes Profil: keine Vorschläge
 		const inSession = items.map((x) => x.key).filter(Boolean);
 		return swapSuggestions(exByKey[plan.key], { exercises: catalog.exercises, coach: coachV, entries, now: new Date(), legacy: legacyAccount(), exclude: inSession, locked: coach.locked(), ...(s.home ? { avail: homeAvail } : {}) });
 	}
 	function openSwap(it) {
-		recent = recentKeys(knownEntries(cachedStatsData(), catalog));
+		recent = recentKeys(pastEntries);
 		swapList = suggestFor(it);
 		swapFor = it;
 	}
@@ -1125,7 +1125,7 @@
 		return cb ? { block: cb.id, after: cur.items.at(-1).id } : null;
 	}
 	function openAdd() {
-		recent = recentKeys(knownEntries(cachedStatsData(), catalog));
+		recent = recentKeys(pastEntries);
 		overview = false;
 		addOpen = true;
 	}
@@ -3146,7 +3146,7 @@
 		{/if}
 	</BottomSheet>
 
-	<ExerciseSheet ex={exSheet?.ex ?? null} tab={exSheet?.tab} history={() => knownEntries(cachedStatsData(), catalog)} onnote={keepNote} onclose={() => (exSheet = null)} onswap={(it) => { exSheet = null; openSwap(it); }} />
+	<ExerciseSheet ex={exSheet?.ex ?? null} tab={exSheet?.tab} history={() => pastEntries} onnote={keepNote} onclose={() => (exSheet = null)} onswap={(it) => { exSheet = null; openSwap(it); }} />
 
 	<DropSheet open={!!dropFor} view={dropView} onsave={saveDrop} ondelete={() => deleteDrop(dropView.it, dropView.i, dropView.j)} onclose={() => (dropFor = null)} />
 

@@ -1,3 +1,25 @@
+<script module>
+	// Ein Beobachter für alle Vorschaubilder (Code-Review 23. 12. 2026, BAUST-09): Vorher legte jede der 132 Zeilen im
+	// Katalog einen eigenen IntersectionObserver an.
+	const waiting = new Map();
+	let shared = null;
+	function watch(node, hit) {
+		shared ||= new IntersectionObserver((list) => {
+			for (const x of list) {
+				if (!x.isIntersecting) continue;
+				waiting.get(x.target)?.();
+				unwatch(x.target);
+			}
+		}, { rootMargin: '200px 0px' });
+		waiting.set(node, hit);
+		shared.observe(node);
+	}
+	function unwatch(node) {
+		if (!waiting.delete(node)) return;
+		shared?.unobserve(node);
+	}
+</script>
+
 <script>
 	// Vorschaubild einer Übung in Listen und Kacheln (Katalog, 18. 12. 2026): erstes Bild der Folge als Maske in der
 	// Textfarbe (die Strichzeichnungen nutzen currentColor, als <img> blieben sie schwarz). Ohne Bild bzw. bevor es
@@ -11,14 +33,8 @@
 	let seen = $state(typeof IntersectionObserver === 'undefined');
 	function lazy(node) {
 		if (seen) return;
-		const io = new IntersectionObserver((list) => {
-			if (list.some((x) => x.isIntersecting)) {
-				seen = true;
-				io.disconnect();
-			}
-		}, { rootMargin: '200px 0px' });
-		io.observe(node);
-		return { destroy: () => io.disconnect() };
+		watch(node, () => (seen = true));
+		return { destroy: () => unwatch(node) };
 	}
 </script>
 

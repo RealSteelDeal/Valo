@@ -210,11 +210,18 @@ export function recordsAt(entry, entries = [], tracking = new Set()) {
  */
 export function recentRecords(entries = [], tracking = new Set()) {
 	const sorted = [...entries].sort((a, b) => new Date(a.started) - new Date(b.started));
-	const history = [];
+	// Frühere Sätze je Übung (Code-Review 23. 12. 2026, LOG1-06): `findRecords` vergleicht nur Sätze derselben Übung,
+	// bekam aber je Einheit den ganzen bisherigen Verlauf und filterte ihn je Übung neu (quadratisch).
+	const byKey = new Map();
 	const out = [];
 	for (const e of sorted) {
-		for (const r of findRecords(e.sets || [], history, tracking)) if (r.type !== 'first') out.push({ ...r, date: new Date(e.started) });
-		history.push(...(e.sets || []));
+		const sets = e.sets || [];
+		const history = [...new Set(sets.map((s) => s.key))].flatMap((k) => byKey.get(k) || []);
+		for (const r of findRecords(sets, history, tracking)) if (r.type !== 'first') out.push({ ...r, date: new Date(e.started) });
+		for (const s of sets) {
+			if (!byKey.has(s.key)) byKey.set(s.key, []);
+			byKey.get(s.key).push(s);
+		}
 	}
 	return out.reverse();
 }

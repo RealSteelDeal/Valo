@@ -24,7 +24,17 @@ const rows = [
 	[`Größte Datei (${largest.f})`, largest.size, budget.largestJsKb]
 ];
 const kb = (b) => (b / 1024).toFixed(1);
-const lines = ['| Messung | kB | Budget kB |', '| --- | ---: | ---: |', ...rows.map(([n, b, max]) => `| ${n} | ${kb(b)} | ${max} |`)];
+// Ohne Budget, nur zur Ansicht (Code-Review 23. 12. 2026, TEST-13): Der Service Worker liegt außerhalb von
+// _app/immutable und Schriften sind schon gepackt (gzip sagt dort nichts, also die Dateigröße); beides lädt der
+// Erstaufruf mit, die Messungen oben sahen es nicht.
+const raw = (file) => readFileSync(file).length;
+const fonts = walk(build).filter((f) => /\.(woff2?|ttf|otf)$/.test(f));
+const sw = walk(build).filter((f) => /(^|\/)service-worker\.js$/.test(f));
+const info = [
+	['Service Worker (gzip)', sw.reduce((a, f) => a + gz(f), 0)],
+	[`Schriften (${fonts.length} Dateien, ungepackt)`, fonts.reduce((a, f) => a + raw(f), 0)]
+];
+const lines = ['| Messung | kB | Budget kB |', '| --- | ---: | ---: |', ...rows.map(([n, b, max]) => `| ${n} | ${kb(b)} | ${max} |`), ...info.map(([n, b]) => `| ${n} | ${kb(b)} | ohne |`)];
 console.log(lines.join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Bundle-Größe\n\n${lines.join('\n')}\n`);
 

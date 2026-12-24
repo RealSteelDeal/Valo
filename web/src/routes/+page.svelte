@@ -37,7 +37,7 @@
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
 	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
-	import { loadStatsData, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekStart, weekMet } from '$lib/stats';
+	import { loadStatsData, STATS_FRESH_MS, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekStart, weekMet } from '$lib/stats';
 	import { monthLine, monthReview, reviewText, everyWeekIn, einheiten } from '$lib/monthStats';
 	import MonthBars from '$lib/MonthBars.svelte';
 	import { readNotify } from '$lib/notify';
@@ -177,7 +177,7 @@
 		if (!r.flash) return;
 		moments.add({ kind: 'gewicht', play: () => { if (reducedMotion()) return 0; weightFx = true; setTimeout(() => (weightFx = false), 1100); return 1000; } });
 	}
-	let statsData = $state(cachedStatsData()); // letzter Stand sofort, damit die Woche nicht erst bei 0 steht
+	let statsData = $state.raw(cachedStatsData()); // letzter Stand sofort, damit die Woche nicht erst bei 0 steht
 	// Gerade hochgeladene zählen, bis der Auswertungsstand sie enthält (sonst springt „erledigt“ kurz zurück).
 	// Gerade gelöscht und noch zurückholbar (L-W05) steht nicht mehr da
 	let hidden = $state(hiddenIds());
@@ -494,7 +494,9 @@
 	const turnNow = photoTurn();
 	const heroOpts = $derived(todayRoutine ? { turn: turnNow, device: plannedDevice(resolveTemplate(todayRoutine, phaseKey, catalog.exercises).blocks) } : null);
 
-	pb.authStore.onChange(() => {
+	// In onMount mit Abmelden beim Verlassen (Code-Review 23. 12. 2026, EINHEIT-05): Vorher blieb je Besuch der Startseite
+	// ein Listener für immer am Auth-Store hängen und schrieb in eine Seite, die es nicht mehr gibt.
+	onMount(() => pb.authStore.onChange(() => {
 		user = pb.authStore.isValid ? pb.authStore.record : null;
 		statsData = cachedStatsData();
 		uploaded = readUploaded();
@@ -506,7 +508,7 @@
 		prog = progress.get();
 		onbV = onboarding.get();
 		sex = readProfile().sex; // Foto der Heute-Karte nach dem Anmelden
-	});
+	}));
 
 	/**
 	 * Neues Konto ohne Routinen, Einheiten und Onboarding-Stand → /willkommen (Konzept 4.6). Nur mit frischem Katalog und
@@ -551,7 +553,7 @@
 		adoptPlanGoal(fresh).then(() => (gLog = goalLog.get())).catch(() => {});
 		bodyLog.sync();
 		progress.sync();
-		statsData = await loadStatsData();
+		statsData = await loadStatsData({ maxAge: STATS_FRESH_MS });
 		statsLoading = false;
 		actUploaded = readUploadedActivities();
 	}

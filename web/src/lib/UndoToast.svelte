@@ -24,16 +24,29 @@
 	let height = $state(0);
 	$effect(() => {
 		if (!toast) return;
-		let id;
-		// Folgt dem Sheet auch beim Ein-/Ausblenden und Ziehen; läuft nur, solange der Hinweis steht (≤ 5 s).
+		let id = 0;
+		// Folgt dem Sheet auch beim Ein-/Ausblenden und Ziehen. Gemessen wird nur, solange ein Sheet offen ist
+		// (Code-Review 23. 12. 2026, BAUST-08): Vorher lief die Messung jeden Frame, bei der 30-s-Frist nach einem Satz
+		// also bis zu 30 s lang, auch ohne Sheet. Ein MutationObserver meldet, wenn eines aufgeht.
 		const tick = () => {
 			const sheet = document.querySelector('[data-slot="sheet-content"][data-state="open"]');
-			const top = sheet?.getBoundingClientRect().top;
-			lift = top != null && top < innerHeight ? Math.round(innerHeight - top + 8) : null;
+			if (!sheet) {
+				lift = null;
+				id = 0;
+				return;
+			}
+			const top = sheet.getBoundingClientRect().top;
+			lift = top < innerHeight ? Math.round(innerHeight - top + 8) : null;
 			id = requestAnimationFrame(tick);
 		};
-		tick();
-		return () => cancelAnimationFrame(id);
+		const start = () => { if (!id) tick(); };
+		const mo = new MutationObserver(start);
+		mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] });
+		start();
+		return () => {
+			mo.disconnect();
+			cancelAnimationFrame(id);
+		};
 	});
 </script>
 

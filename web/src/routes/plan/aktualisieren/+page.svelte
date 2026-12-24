@@ -43,7 +43,7 @@
 
 	const now = new Date();
 	let catalog = $state(cachedCatalog());
-	let stats = $state(cachedStatsData());
+	let stats = $state.raw(cachedStatsData());
 	let outboxV = $state(0);
 	let notify = $state(readNotify());
 	let gLog = $state(goalLog.get());

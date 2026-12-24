@@ -54,7 +54,9 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Reste zu Paket F:** Teilen-Sheet ohne Hinweis, wenn das Bild nicht entsteht; alter Schlüssel `<uid>:old` bleibt bei gesperrtem Gerät bis zum Entsperren bzw. Abmelden liegen, ein zweites gescheitertes Neu-Erzeugen überschreibt ihn; eigener Text „wird geprüft“ statt „gesperrt“ auf der Fotos-Seite; Datenschlüssel bei „Passphrase ändern“ wirklich tauschen (heute nur der Hinweis).
 - [x] **Paket G Tests ehrlich** (SYNC-15, TEST-02 bis -06, TEST-08, TEST-10).
 - [ ] **Reste zu Paket G:** Client gegen den echten Go-Server prüfen (TEST-06 Stufe 2, eigener CI-Schritt); Zähler „kein Test ohne ausgeführte Prüfung“; `tests/inventar` nennt noch die alten Routinennamen (17 Dateien, läuft nicht in der CI); Lesen ohne Anmeldung liefert im Mock weiter Daten; Listen von Übungen, Vorlagen, Aktivitäten und Fotos im Mock ohne Filter, Sortierung und Seiten; Mock vergleicht Datumswerte als Text und sortiert ohne `sort` „neueste zuerst“; Batch-Grenze von 100 Anfragen.
-- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen H Tempo, I iOS-Phase (Web-Teil), Aufräumen (85 P3).
+- [x] **Paket H Tempo** (EINHEIT-05 bis -07, SEITEN-01/02, LOG1-06/07, LOG2-12, BAUST-08/09/14, TEST-07 Messung, TEST-13).
+- [ ] **Reste zu Paket H:** Verlauf nur in Änderungen laden und den Auswertungsstand in IndexedDB halten (SEITEN-01, braucht einen Abgleich für Löschungen); E2E schneller, sobald die Dauer je Test vorliegt (Anmeldung vorbelegen, `networkidle` im Helfer ersetzen, Build einmal bauen und weitergeben, WebKit als eigener Job); „Erstaufruf“ zusätzlich aus einem Playwright-Lauf messen; Startseite teilen (Anmeldung und Übersicht getrennt laden, `+page.svelte` lädt für die Anmeldung die ganze Übersicht mit).
+- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen I iOS-Phase (Web-Teil), Aufräumen (85 P3).
 - [ ] „Dein Jahr“: Einheiten vom 1.–3. Jänner zählen zum neuen Jahr, ihre Woche zum alten (LOG2-15); Entscheidung offen.
 
 ## Abgleich Code und Doku (23. 12. 2026)

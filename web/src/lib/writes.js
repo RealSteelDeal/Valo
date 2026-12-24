@@ -2,9 +2,18 @@
 // Anmelden). Ein Neuladen oder vollständiger Seitenaufruf bräche sie ab, ohne Hinweis und ohne Rückgängig
 // (appUpdate.js wartet deshalb). Rein: Der Client wird übergeben.
 
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+let lastWrite = 0;
+/**
+ * Zeitpunkt (`performance.now()`) des letzten beendeten Schreibzugriffs in diesem Tab. `stats.js` lädt den Verlauf
+ * nicht neu, solange seit seinem letzten Abruf nichts geschrieben wurde (Code-Review 23. 12. 2026, EINHEIT-06).
+ */
+export const lastWriteAt = () => lastWrite;
+
 /** Hängt den Zähler an client.send. Liefert () => Anzahl laufender Schreibzugriffe. */
 export function trackWrites(client) {
 	let n = 0;
+	lastWrite = now();
 	const send = client.send.bind(client);
 	client.send = async (path, options = {}) => {
 		const write = String(options?.method || 'GET').toUpperCase() !== 'GET';
@@ -12,7 +21,10 @@ export function trackWrites(client) {
 		try {
 			return await send(path, options);
 		} finally {
-			if (write) n--;
+			if (write) {
+				n--;
+				lastWrite = now(); // nach dem Ende: Ein Abruf, der während des Schreibens lief, gilt danach als alt
+			}
 		}
 	};
 	return () => n;

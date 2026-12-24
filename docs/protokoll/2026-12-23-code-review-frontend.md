@@ -132,3 +132,31 @@ Auftrag Lukas 23. 12. 2026 („kompletten App-Code nachziehen“). Acht Funde: S
 **Prüfung:** Unit 1795/1795, Lint und svelte-check ohne Meldung, Playwright (Chromium) 830/830 mit dem strengen Mock; kein App-Code geändert, Build und Budget wie main.
 
 iOS: nur Tests und Testhelfer, kein App-Code; nichts zu übertragen.
+
+## Paket H: Tempo
+
+Auftrag Lukas 23. 12. 2026 („kompletten App-Code nachziehen“). 13 Funde: EINHEIT-05 bis -07, SEITEN-01, SEITEN-02, LOG1-06, LOG1-07, LOG2-12, BAUST-08, BAUST-09, BAUST-14, TEST-07, TEST-13.
+
+| Fund | Was | Lösung |
+| --- | --- | --- |
+| SEITEN-01, LOG1-07 | Der Verlauf lud den ganzen Verlauf doppelt: einmal für die Auswertung, einmal für die Liste (Einheiten, Aktivitäten, ab 31 Einheiten alle Sätze und Ausdauer-Teile) | `SessionList` nimmt den Auswertungsstand (`loadStatsData`), zwei Aufrufer zugleich teilen sich einen Abruf; `loadSessionStats` entfällt. 4 statt 8 Abrufe beim Öffnen des Verlaufs (`einstiege.spec.js` zählt sie), solange dazwischen kein Schreibzugriff endet |
+| EINHEIT-06 | Start lud bei jedem Öffnen den ganzen Verlauf | Start, Verlauf und Pausen-Sheet nehmen 30 s lang (`STATS_FRESH_MS`, von der App festgelegt) den zuletzt geladenen Stand, wenn in diesem Tab seitdem nichts geschrieben wurde (`lastWriteAt` in `writes.js`). Ein Neuladen der Seite lädt immer |
+| SEITEN-02, EINHEIT-07 | `cachedStatsData()` las den ganzen Verlauf bei jedem Aufruf neu aus dem Text (32 Stellen, auch in `$derived`) | der gelesene Stand bleibt im Speicher, solange der Text gleich ist; die Einheit nimmt an vier Stellen `pastEntries` statt neu zu bauen |
+| EINHEIT-05 | Start hängte bei jedem Besuch einen Listener an den Auth-Store, der nie wegging | in `onMount` mit Abmelden beim Verlassen |
+| LOG2-12 | Wochenübersicht und Serie filterten je Woche den ganzen Verlauf | Einheiten und Aktivitäten einmal nach Wochenstart geordnet (`byWeek`) |
+| LOG1-06 | „Letzte Bestwerte“ verglich jede Einheit mit allen früheren Sätzen (quadratisch) | frühere Sätze je Übung in einer Map |
+| BAUST-08 | Rückgängig-Hinweis maß jeden Frame das Sheet, bis zu 30 s lang, auch ohne Sheet | misst nur, solange ein Sheet offen ist (MutationObserver startet die Schleife) |
+| BAUST-09 | je Vorschaubild ein eigener IntersectionObserver (132 im Katalog) | ein gemeinsamer; ohne Bild gar keiner |
+| BAUST-14 | Tiefe beim Scrollen: je Frame DOM-Suche und Layout-Lesen nach dem Schreiben | Unterkante, Foto und Fotohöhe misst `scan`, der Frame rechnet und schreibt nur |
+| TEST-13 | Bundle-Messung sah Service Worker und Schriften nicht | zwei Zeilen ohne Budget in `bundle-size.mjs` |
+| TEST-07 | E2E-Dauer: keine Messung je Test | CI schreibt die Dauer je Test (`e2e-dauer-<n>` als Artefakt, die 15 langsamsten in der Zusammenfassung). Die Maßnahmen selbst (Anmeldung vorbelegen, `networkidle` ersetzen, Build einmal bauen) stehen im Backlog, sie brauchen diese Zahlen |
+
+**Nicht umgesetzt:** Verlauf nur noch in Änderungen laden und der Cache in IndexedDB (SEITEN-01 Punkte 1 und 2): eigenes Paket, braucht einen Abgleich für Löschungen. Startseite (Lighthouse-Leistung lag auf main einmal bei 0,79 an der Grenze 0,8): Gemessen liegt es nicht am Web-Code, der Container liefert das Frontend ungepackt aus (1,44 MB statt 0,66 MB mit gzip; lokal 0,90 gegen 0,96). Das ist ein eigenes kleines Paket im Server (folgt). Die Anmeldung und die Übersicht getrennt zu laden steht im Backlog.
+
+**Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 2 P2, 6 P3. Behoben: „frisch“ gilt nur, wenn der Stand auch im Speicher liegt (bei vollem Speicher kam sonst beim zweiten Aufruf ein alter Stand); die 30 s messen mit beiden Uhren (`performance.now()` steht in WebKit, solange das Gerät schläft); ohne Netz laut Browser kein Frische-Treffer (sonst fehlte „Kein Netz · Stand vom“, das zeigte auch `edit.spec.js`); Vorschaubild wird immer beobachtet; der geteilte Stand liegt in Start, Verlauf, Pausen-Sheet und „Plan aktualisieren“ in `$state.raw`; jq in der CI verträgt Tests ohne Ergebnis; zwei Tests mehr (Speicher voll, ohne Netz). Der Differenztest des Prüfers alt gegen neu für `weekSummary` und `recentRecords` (300 Zufallsläufe mit beiden Zeitumstellungen): 0 Abweichungen. Bewusst so: Scheitert nur der Abruf der Sätze oder Ausdauer-Teile, zeigt die Liste jetzt den letzten Stand mit „Kein Netz“ statt der Server-Liste ohne Kennzahlen; Zeilen tragen auch mit Netz den eigenen Titel der Einheit (vorher nur aus dem Cache).
+
+**Folgenprüfung:** Weitere Dauer-Listener am Auth-Store ohne Abmelden: `+layout.svelte` und `pb.js` (leben so lang wie die App, richtig so), `vaultSetup.js`, Einstellungen, Körper, Fotos melden sich ab. Weitere Aufrufer von `loadStatsData` ohne Frist bleiben bewusst bei einem frischen Abruf: Einheit (nach dem Speichern), Einstellungen (nach „Alte Einträge prüfen“), Export, „Plan aktualisieren“. Weitere eigene IntersectionObserver je Zeile: keine (`ExerciseMedia`, `PageHeader`, `MonthStatsCard` je Seite einmal). Tests, die `loadSessionStats` nutzten: `metrics.test.js`, angepasst.
+
+**Prüfung:** Unit 1803/1803 (8 neue in `statsFresh.test.js`), Lint und svelte-check ohne Meldung, Build im Budget (Skripte 865,3 von 870 kB, Stile 88,9 von 90, Erstaufruf 418,9 von 420, größte Datei 78,9 von 80). Playwright (Chromium): voller Lauf 828/830, die zwei Abweichungen waren der Hinweis „Kein Netz“ (behoben) und die Zählung der Abrufe (Erwartung angepasst); danach auf dem neuen Build 14 betroffene Specs 137/137. Den vollen Lauf auf dem Endstand macht die CI.
+
+iOS: gleicher Build in der WKWebView, keine nativen Änderungen. `performance.now()`, MutationObserver und IntersectionObserver gibt es dort.

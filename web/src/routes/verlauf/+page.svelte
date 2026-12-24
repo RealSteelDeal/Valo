@@ -9,7 +9,7 @@
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox, readUploaded } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, knownEntries, buildActivities, shoulderSeries, weekSummary, loadAverage, whoNote, weekStart, streakFor } from '$lib/stats';
+	import { loadStatsData, STATS_FRESH_MS, knownEntries, buildActivities, shoulderSeries, weekSummary, loadAverage, whoNote, weekStart, streakFor } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues, profileField } from '$lib/profile';
@@ -77,7 +77,7 @@
 	let exPick = $state('');
 	// Reiter der Übungsseite beim Öffnen (18. 12. 2026): aus der Liste „Verlauf“, von einem Bestwert „Bestwerte“
 	let exTab = $state('verlauf');
-	let data = $state(null);
+	let data = $state.raw(null);
 	let catalog = $state(cachedCatalog());
 	let outbox = $state(readOutbox());
 	let uploaded = $state(readUploaded());
@@ -383,7 +383,7 @@
 		catalog = await loadCatalog();
 		goalLog.sync();
 		const synced = progress.sync();
-		data = await loadStatsData();
+		data = await loadStatsData({ maxAge: STATS_FRESH_MS });
 		uploaded = readUploaded();
 		actUploaded = readUploadedActivities();
 		seedMilestones(synced);
