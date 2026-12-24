@@ -915,7 +915,7 @@
 	.ob-goalrow { display: grid; gap: 4px; margin-top: 8px; }
 	.ob-rest { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--card); }
 	.ob-racts { display: flex; flex-wrap: wrap; gap: 8px; }
-	.ob-racts button { flex: 1 1 auto; }
+	.ob-racts button { flex: 1 1 auto; white-space: nowrap; }
 	.ob-del { justify-self: start; gap: 6px; color: var(--destructive-ink); }
 	.ob-week { list-style: none; margin: 0; padding: 0 var(--card-pad); display: grid; border: var(--card-border-width, 1px) solid var(--border); border-radius: var(--card-radius); background: var(--card); }
 	.ob-week li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--border); font-size: var(--fs-base); overflow-wrap: anywhere; }

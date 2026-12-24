@@ -670,7 +670,7 @@
 	.legacy { border-style: dashed; border-width: 2px; }
 	.badge { justify-self: start; padding: 1px 8px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 600; }
 	.tags { margin: 0; font-size: var(--fs-md); line-height: 1.4; overflow-wrap: anywhere; }
-	.racts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+	.racts { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 6px; }
 	.racts button { gap: 6px; }
 	.danger-text { color: var(--destructive-ink); }
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

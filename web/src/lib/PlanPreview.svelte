@@ -6,7 +6,8 @@
 	Ändert nichts; das „Warum?“-Sheet ist das einzige Sheet (nichts gestapelt).
 -->
 <script>
-	import { approxMin } from './format.js';
+	import { approxMin, keepRange } from './format.js';
+	import Dots from './Dots.svelte';
 	import InfoButton from './InfoButton.svelte';
 	import { routineLabel } from './routineName.js';
 	import WhySheet from './WhySheet.svelte';
@@ -60,7 +61,7 @@
 	const itemText = (it) => {
 		const ex = byKey[it.exercise];
 		const time = trackingOf(ex) === 'time';
-		return `${ex?.name || it.exercise} · ${it.sets} × ${it.reps}${time ? '\u00a0s' : ''}`;
+		return [ex?.name || it.exercise, `${it.sets}\u00a0×\u00a0${keepRange(it.reps)}${time ? '\u00a0s' : ''}`];
 	};
 	const blockText = (b) => {
 		if (b.type === 'cardio') return `${b.name} · ${Math.round((b.items[0]?.seconds || 0) / 60)}\u00a0min`;
@@ -89,7 +90,7 @@
 
 <div class="pp" data-plan-preview>
 	<div class="pp-head">
-		<b class="pp-line" data-head>{headLine}</b>
+		<b class="pp-line" data-head><Dots text={headLine} /></b>
 		{#if result.goals}
 			<p class="pp-why">
 				<span>{result.goals.line}</span>
@@ -151,7 +152,7 @@
 								{#each b.items as it (it.id)}
 									<li class="pp-item">
 										<span class="pp-grp">{it.group || ''}</span>
-										<span class="pp-itx">{itemText(it)}</span>
+										<span class="pp-itx"><span>{itemText(it)[0]}</span><span class="sr-only">{' · '}</span><span class="pp-val">{itemText(it)[1]}</span></span>
 										<InfoButton class="pp-i" label="Warum: {byKey[it.exercise]?.name || it.exercise}" onclick={() => openWhy(r, it)} />
 									</li>
 								{/each}
@@ -226,7 +227,10 @@
 	.pp-bname { padding: 6px 0 2px; font-size: var(--fs-md); font-weight: 600; }
 	.pp-item { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(44px, auto); column-gap: 4px; align-items: center; min-height: 44px; border-top: 1px solid var(--border); font-size: var(--fs-base); }
 	.pp-grp { font-weight: 600; color: var(--muted-foreground); }
-	.pp-itx { overflow-wrap: anywhere; padding: 4px 0; }
+	/* Name bricht um, die Vorgabe „3 × 10–12“ steht rechts und bleibt zusammen (K-012) */
+	.pp-itx { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 4px 0; }
+	.pp-itx > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+	.pp-val { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.pp :global(.pp-i) { margin: 0; justify-self: end; }
 	.pp-more { display: grid; gap: 4px; }
 	.pp-notes { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); overflow-wrap: anywhere; }

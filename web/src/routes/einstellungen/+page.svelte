@@ -1108,6 +1108,7 @@
 	.on { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 	.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	@media (max-width: 379px) { .row-btns { grid-template-columns: 1fr; } }
 	.wide { width: 100%; }
 	.tobirth { justify-self: start; }
 	.tipsnote { margin: 0; font-size: var(--fs-md); }

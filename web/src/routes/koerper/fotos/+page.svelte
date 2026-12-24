@@ -599,7 +599,7 @@
 								{:else if thumbs[tid(p)]}<img src={thumbs[tid(p)]} alt="" />{:else if failed[tid(p)]}<TriangleAlert class="tfail" aria-hidden="true" />{/if}
 								{#if p.pending}
 									<span class="state" class:err={p.error}>
-										{#if p.error}<TriangleAlert aria-hidden="true" />nicht hochgeladen{:else}<CloudUpload aria-hidden="true" />{uploading && !offline ? 'lädt hoch' : 'wartet'}{/if}
+										{#if p.error}<TriangleAlert aria-hidden="true" />Fehler<span class="sr-only">: nicht hochgeladen</span>{:else}<CloudUpload aria-hidden="true" />{uploading && !offline ? 'lädt hoch' : 'wartet'}{/if}
 									</span>
 								{/if}
 								<span class="date">{shortDate(p.date, today())}</span>

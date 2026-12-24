@@ -7,6 +7,7 @@
 
 <script>
 	import { onMount } from 'svelte';
+	import Dots from './Dots.svelte';
 	import { staggerDelay } from '$lib/motion';
 	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog } from '$lib/data';
@@ -302,7 +303,7 @@
 									<span class="what">
 										<span class="top"><b>{r.pause.title}</b></span>
 										<small>{r.pause.when}</small>
-										<small>{r.pause.line}</small>
+										<small><Dots text={r.pause.line} /></small>
 									</span>
 									<ChevronRight class="chev" aria-hidden="true" />
 								</button>
@@ -312,8 +313,8 @@
 								<a href={r.href}>
 									<KindIcon kind={r.kind} size="sm" />
 									<span class="what">
-										<span class="top"><b>{routineLabel(r.name)}</b><small class="when">{fmtDay(r.started)} · {fmtTime(r.started)}</small></span>
-										<small>{[r.duration < 1 ? '< 1\u00a0min' : `${r.duration}\u00a0min`, ...r.line].join(' · ')}</small>
+										<span class="top"><b>{routineLabel(r.name).replace(/ · /g, '\u00a0·\u00a0')}</b></span>
+										<small><Dots parts={[`${fmtDay(r.started)}, ${fmtTime(r.started)}`, r.duration < 1 ? '< 1\u00a0min' : `${r.duration}\u00a0min`, ...r.line]} /></small>
 										{#if metaOf(r) || r.hr}<small>{metaOf(r)}{#if r.hr}{#if metaOf(r)}{' · '}{/if}<Heart class="hi" aria-hidden="true" />Ø {r.hr}{/if}</small>{/if}
 										{#if r.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
 									</span>
@@ -382,7 +383,6 @@
 	.top b { min-width: 0; }
 	.what small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.what b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
-	.when { white-space: nowrap; flex: none; }
 	.what :global(.hi) { width: 12px; height: 12px; vertical-align: -1px; margin-right: 2px; fill: currentColor; }
 	.prow { -webkit-touch-callout: none; width: 100%; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); border: 0; border-radius: 0; background: repeating-linear-gradient(135deg, var(--muted) 0 6px, transparent 6px 12px); color: var(--foreground); font: inherit; text-align: left; }
 	.prow:active { background: var(--muted); }

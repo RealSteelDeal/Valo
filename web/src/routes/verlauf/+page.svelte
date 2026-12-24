@@ -358,6 +358,8 @@
 		replaceState(u, {});
 	}
 	function setTab(t) { tab = t; syncUrl(); ensureData(); }
+	// rollbare Leiste bei 360 px: der gewählte Reiter bleibt im Bild
+	$effect(() => { document.getElementById(`tab-${tab}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); });
 	// Segmentleiste (V30): ein Tab-Stopp, Pfeiltasten und Pos1/Ende wechseln das Segment (ARIA-Muster „Tabs“, Aktivierung folgt dem Fokus)
 	function tabKey(e) {
 		if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -919,6 +921,12 @@
 	}
 	/* fünf Segmente (seit „Ausdauer“): Schrift folgt der Breite, damit „Überblick“ und „Einheiten“ bei 360 px passen */
 	.tabs button { border: 0; background: transparent; padding: 0; font-size: clamp(12px, 3.4vw, 14px); min-width: 0; }
+	/* 360 px (V-027): fünf Reiter mit festem Innenabstand, die Leiste rollt waagrecht; der gewählte rollt ins Bild */
+	@media (max-width: 379px) {
+		.tabs { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+		.tabs::-webkit-scrollbar { display: none; }
+		.tabs button { flex: none; padding: 0 12px; font-size: var(--fs-md); scroll-snap-align: center; }
+	}
 	/* Gewähltes Segment auch im dunklen Theme erkennbar (UX-Prüfung V31): Rand wie das neutrale Segment, kräftigere Schrift */
 	.tabs button[aria-selected='true'] { background: var(--card); color: var(--foreground); font-weight: 700; box-shadow: inset 0 0 0 1px var(--control-border), 0 1px 3px var(--shadow-color); }
 	.status { margin: 10px 0 0; }
