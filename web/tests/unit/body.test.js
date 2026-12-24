@@ -155,6 +155,13 @@ test('Ziel: Rest, Prognose nur bei passender Richtung, erreicht innerhalb ±0,3 
 	assert.equal(goalForecast(88, 85, -0.01, now).date, null); // zu langsam für eine Aussage
 	assert.equal(goalForecast(85.2, 85, -0.5, now).reached, true);
 	assert.equal(goalForecast(88, null, -0.5, now), null);
+	// Prüfung 23. 12. 2026 (V-002): über das Ziel hinaus ist erreicht, nicht „noch 0,4 kg“; ohne Start bleibt die Spanne
+	const past = goalForecast(77.6, 78, -0.3, now, { start: 84 });
+	assert.deepEqual([past.reached, past.rest, past.past], [true, 0.4, 0.4]);
+	assert.equal(goalForecast(77.6, 78, -0.3, now).reached, false);
+	assert.equal(goalForecast(78.4, 78, -0.3, now, { start: 84 }).reached, false, 'vor dem Ziel bleibt offen');
+	assert.equal(goalForecast(64.5, 64, 0.2, now, { start: 60 }).reached, true, 'Zunehmen symmetrisch');
+	assert.equal(goalForecast(78.2, 78, -0.3, now, { start: 84 }).past, undefined, 'innerhalb der Spanne ohne „darüber hinaus“');
 });
 
 test('BMI und Taille/Größe mit Einordnung nach NICE NG246', () => {

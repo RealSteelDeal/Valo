@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '22.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '23.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -107,7 +107,7 @@ test('Betreiber, Standort, Version: ohne Werte „Angaben folgen“', () => {
 	assert.match(appBuild(String(new Date(2026, 11, 5, 14, 3).getTime())), /^5\.12\.2026, 14:03$/);
 });
 
-test('Empfänger und Speicherdauer: Push-Dienste lesen keine Inhalte, gesendete Mitteilungen bleiben am Konto', () => {
+test('Empfänger und Speicherdauer: Push-Dienste lesen keine Inhalte, gesendete Mitteilungen bleiben 30 Tage', () => {
 	// backend/push/push.go verschlüsselt den Inhalt für das Abo (RFC 8291); der Push-Dienst sieht nur Zeitpunkt und Größe.
 	const push = RECIPIENTS.find((r) => /Push-Dienste/.test(r));
 	assert.match(push, /nicht lesen/);
@@ -116,7 +116,7 @@ test('Empfänger und Speicherdauer: Push-Dienste lesen keine Inhalte, gesendete 
 	assert.doesNotMatch(ALL().join(' '), /sehen Titel und Text|Geräthersteller/);
 	// push_jobs räumt der Server nicht auf (nur mit dem Konto gelöscht): ehrlich benennen
 	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Mitteilungen').text, /geplante und gesendete Mitteilungen mit Titel und Text/);
-	assert.ok(RETENTION.some((r) => /^Gesendete Mitteilungen[^:]*: bis dein Konto gelöscht wird/.test(r)));
+	assert.ok(RETENTION.some((r) => /^Gesendete und abgesagte Mitteilungen \(Titel und Text\): 30 Tage/.test(r)));
 });
 
 test('Server-Angaben: „wird geladen …“ bis zur Antwort, ohne Netz eigener Text, „Angaben folgen“ nur nach einer Antwort', () => {
@@ -494,7 +494,7 @@ test('Fassung 17 auch für C1 und C4 (Zusammenführen 16. 12. 2026): Ende der la
 	assert.match(ch, /im Datenexport und wird mit dem Konto gelöscht/);
 	assert.match(DATA_CATEGORIES.find((d) => d.title === 'Trainings').text, /bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete/);
 	assert.ok(RETENTION.some((r) => /^Wo deine letzte laufende Einheit endete/.test(r) && /bis zum nächsten Ende/.test(r)));
-	assert.match(ENCRYPTION.join(' '), /danach bis zum nächsten Ende nur, auf welcher Art von Gerät und wann sie endete/);
+	assert.match(ENCRYPTION.join(' '), /danach bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete; länger bleiben die Kennungen von bis zu 40 früheren Einheiten/);
 	const live = readFileSync(new URL('../../../backend/live/live.go', import.meta.url), 'utf8');
 	assert.match(live, /r\.Set\("last_end", LastEnd\{Sid: b\.Sid, Device: b\.Device, Saved: b\.Saved, At:/, 'genau diese Angaben');
 	const go = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
@@ -530,8 +530,8 @@ test('Fassung 18 (20. 12. 2026, Wochenplanung und Pause): Erinnerung „Woche pl
 });
 
 test('Fassung 19 (22. 12. 2026, Pausengrund): freiwilliger Grund, nur verschlüsselt bzw. nur auf dem Gerät, nie in Mitteilungen, CSV, Health', async () => {
-	assert.equal(POLICY_VERSION, 19);
-	assert.equal(POLICY_DATE, '2026-12-22');
+	assert.ok(POLICY_VERSION >= 19);
+	assert.ok(POLICY_DATE >= '2026-12-22');
 	const ch = POLICY_CHANGES[19].join(' ');
 	assert.match(ch, /Krank, Urlaub, Viel los oder Anderes/);
 	assert.match(ch, /am Server nur verschlüsselt, auch bei älteren Konten; bis du die Verschlüsselung einrichtest, bleibt er nur auf diesem Gerät/);
@@ -544,9 +544,25 @@ test('Fassung 19 (22. 12. 2026, Pausengrund): freiwilliger Grund, nur verschlüs
 	assert.equal(CURRENT_TEXT.a, 'a2');
 	assert.match(CONSENT_TEXTS.a2.text, /Pausen mit freiwilligem Grund wie „krank“/);
 	assert.match(entryFor('tl-break_notes').purpose, /Am Server nur verschlüsselt; bis die Verschlüsselung eingerichtet ist, nur auf diesem Gerät/);
-	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
-	assert.match(go, /const PolicyVersion = 19\b/);
 	const exp = readFileSync(new URL('../../../backend/account/export.go', import.meta.url), 'utf8');
 	assert.match(exp, /"break_notes"/);
 	assert.match(exp, /"enc_break_notes"/);
+});
+
+test('Fassung 20 (23. 12. 2026, Abgleich): Protokolle auch in Sicherungen, Kennungen beendeter Einheiten benannt', () => {
+	assert.equal(POLICY_VERSION, 20);
+	assert.equal(POLICY_DATE, '2026-12-23');
+	const ch = POLICY_CHANGES[20].join(' ');
+	assert.match(ch, /Protokolle des Servers .* auch in seinen Sicherungen/);
+	assert.match(ch, /Gesendete und abgesagte Mitteilungen \(Titel und Text\) löscht der Server nach 30 Tagen/);
+	assert.match(ch, /Kennungen von bis zu 40 früheren Einheiten \(beendet oder durch eine neue ersetzt\)/);
+	// Frist am Server und Hinweis auf die Sicherungen in einem Satz (backend/account/deletedlist.go: _logs steckt in jeder Sicherung)
+	assert.match(RETENTION.find((r) => r.startsWith('Protokolle des Servers')), /5 Tage am Server; Sicherungen des Servers enthalten sie/);
+	assert.ok(RETENTION.some((r) => /^Kennungen von bis zu 40 früheren Einheiten \(meist mit Startzeitpunkt\)/.test(r)));
+	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Trainings').text, /Kennungen von bis zu 40 früheren Einheiten, beendet oder durch eine neue ersetzt \(eine Kennung enthält meist den Startzeitpunkt\)/);
+	// 40 = zwei Listen des Servers (`ended`, `stale`) mit je höchstens MaxEnded
+	const live = readFileSync(new URL('../../../backend/live/live.go', import.meta.url), 'utf8');
+	assert.match(live, /MaxEnded\s+= 20\b/);
+	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
+	assert.match(go, /const PolicyVersion = 20\b/);
 });

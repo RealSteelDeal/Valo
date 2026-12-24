@@ -1,4 +1,4 @@
-import { userField } from './userField.js';
+import { userField, mergeKeys } from './userField.js';
 import { plates as platesField, plateSetup, loadFor } from './plates.js';
 
 // Kleinster Gewichtsschritt je Übung (users.load_steps, am Konto, offline nachgereicht) für Geräte ohne
@@ -20,7 +20,7 @@ export function validSteps(v) {
 	return out;
 }
 
-export const loadSteps = userField('load_steps', {}, validSteps);
+export const loadSteps = userField('load_steps', {}, validSteps, { merge: mergeKeys });
 
 const round2 = (v) => Math.round(v * 100) / 100;
 

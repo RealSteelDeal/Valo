@@ -396,10 +396,18 @@
 		enabled = deviceEnabled();
 	}
 
-	async function persist() {
+	// Seite verlassen oder App in den Hintergrund, bevor die Wartezeit um ist (Code-Review 23. 12. 2026, SEITEN-06):
+	// den umgelegten Schalter bzw. die letzte Eingabe im Körperprofil sofort speichern, wie beim Abmelden.
+	function flushPending() {
+		if (timer) { clearTimeout(timer); timer = null; persist(true); }
+		if (profTimer) { clearTimeout(profTimer); profTimer = null; try { if (saveProfNow()) profileField.sync(); } catch { /* beim Verlassen nichts mehr zu melden */ } }
+	}
+	const onHide = () => { if (document.visibilityState === 'hidden') flushPending(); };
+
+	async function persist(leaving = false) {
 		saveState = 'speichert';
 		try {
-			await saveNotify($state.snapshot(n));
+			await saveNotify($state.snapshot(n), { keepalive: leaving });
 			saveState = 'gespeichert';
 			refreshPush();
 		} catch {
@@ -413,7 +421,7 @@
 		devTick++;
 		clearTimeout(timer);
 		saveState = 'speichert';
-		timer = setTimeout(persist, 500);
+		timer = setTimeout(() => { timer = null; persist(); }, 500);
 	}
 
 	async function run(fn, ok) {
@@ -485,7 +493,9 @@
 		window.addEventListener('tl-mode', onMode);
 		openFromHash();
 		window.addEventListener('hashchange', openFromHash);
-		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unLead(); unWeigh(); unPlan(); unVault(); unConsent(); toast.clear(); clearTimeout(timer); clearTimeout(profTimer); stopMeasure?.(false); };
+		document.addEventListener('visibilitychange', onHide);
+		addEventListener('pagehide', flushPending);
+		return () => { removeEventListener('online', goOnline); removeEventListener('offline', goOffline); window.removeEventListener('tl-mode', onMode); window.removeEventListener('hashchange', openFromHash); un(); unProf(); unPlates(); unSteps(); unBody(); unCoach(); unTips(); unProg(); unLead(); unWeigh(); unPlan(); unVault(); unConsent(); toast.clear(); document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', flushPending); flushPending(); stopMeasure?.(false); };
 	});
 	import User from '@lucide/svelte/icons/user';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -648,12 +658,16 @@
 		loadAbout().then((a) => { contact = a ? (typeof a.operator?.contact === 'string' ? a.operator.contact.trim() : '') : (online ? '' : null); });
 	});
 	const contactMail = $derived(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact || ''));
-	const kindsOn = $derived(TOGGLES.filter(([k]) => n[k]).length);
-	// Ohne Mitteilungen auf diesem Gerät (nicht installiert, Browser ohne) wirken die Arten noch nicht: kein „4 von 5 an“ (UX-Prüfung K10)
+	// Alle Schalter der Liste zählen, auch „Woche planen“ und „Ans Wiegen erinnern“ mit eigenem Kontofeld (Prüfung 23. 12. 2026, K-001)
+	const KINDS_TOTAL = TOGGLES.length + 2;
+	// Abmelden: liegt etwas nur hier, weil die Verschlüsselung fehlt oder das Gerät gesperrt ist?
+	const vaultHolds = (view) => (!!view.unsent && vaultSt !== 'off' && vaultSt !== 'open') || !!view.localOnly;
+	const kindsOn = $derived(TOGGLES.filter(([k]) => n[k]).length + (planV.on ? 1 : 0) + (weighV.on ? 1 : 0));
+	// Ohne Mitteilungen auf diesem Gerät (nicht installiert, Browser ohne) wirken die Arten noch nicht: kein „5 von 7 an“ (UX-Prüfung K10)
 	const noPush = $derived(support === 'install' || support === 'none');
 	const notifyTeaser = $derived([
 		support === 'none' ? 'Browser ohne Mitteilungen' : support === 'install' || perm === 'denied' ? '' : enabled ? 'Aktiv auf diesem Gerät' : 'Auf diesem Gerät aus',
-		noPush ? '' : `${kindsOn} von ${TOGGLES.length} Arten an`
+		noPush ? '' : `${kindsOn} von ${KINDS_TOTAL} Arten an`
 	].filter(Boolean).join(' · '));
 	// L-Z16: neues Gerät – Bereiche ohne Gerätewert tragen „Auf diesem Gerät einrichten“, bis dort etwas gesetzt ist
 	let devTick = $state(0);
@@ -1053,13 +1067,16 @@
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
-<LogoutSheet ask={logoutAsk} busy={loggingOut} onconfirm={() => logout(true)} onclose={() => (logoutAsk = null)}>
+<!-- Prüfung 23. 12. 2026 (K-002): wartet etwas auf die Verschlüsselung, rät der Hinweis nicht mehr zum Warten aufs Netz -->
+<LogoutSheet ask={logoutAsk} busy={loggingOut} onconfirm={() => logout(true)} onclose={() => (logoutAsk = null)} hint={(view) => (vaultHolds(view) ? (vaultSt === 'locked' ? 'Erst dieses Gerät entsperren, dann lädt die App alles von selbst hoch, sobald Netz da ist.' : 'Erst die Verschlüsselung einrichten, dann lädt die App alles von selbst hoch, sobald Netz da ist.') : '')}>
 	{#snippet children(view)}
 		{#if view.unsent && vaultSt !== 'off' && vaultSt !== 'open'}
 			<!-- F-E4, Konzept 7.10: verschlüsselte Angaben gehen erst nach Einrichten bzw. Entsperren an den Server -->
 			<p>{vaultSt === 'needed' ? 'Deine Angaben zu Körper und Gesundheit sind nur auf diesem Gerät gespeichert, bis du die Verschlüsselung einrichtest.' : 'Geänderte verschlüsselte Angaben lädt die App erst hoch, wenn dieses Gerät entsperrt ist.'}</p>
-			<a class="tl-textbtn" href="/einstellungen/sicherheit">{vaultSt === 'needed' ? 'Verschlüsselung einrichten' : 'Gerät entsperren'}</a>
 		{/if}
+	{/snippet}
+	{#snippet after(view)}
+		{#if vaultHolds(view)}<a class="tl-textbtn" href="/einstellungen/sicherheit">{vaultSt === 'locked' ? 'Gerät entsperren' : 'Verschlüsselung einrichten'}</a>{/if}
 	{/snippet}
 </LogoutSheet>
 

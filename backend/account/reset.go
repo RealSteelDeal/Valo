@@ -10,8 +10,6 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
-
-	"valo/limit"
 )
 
 // Passwort vergessen ohne Mail (docs/konzepte/freunde.md 3.5, 5.2, 5.3, D11; Schnitt F7): POST /api/account/reset
@@ -56,28 +54,22 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 	if len(in.Password) > passwordMaxBytes {
 		return badField(e, "password", "reset_password", msgPasswordBytes)
 	}
-	ip := limit.IPKey(e.RealIP())
-	if !s.codeFails.Allow(ip, now) {
-		return e.TooManyRequestsError("Zu viele Versuche – in 10 Minuten noch einmal versuchen.", nil)
-	}
-	if !s.codeGlobal.Allow("*", now) {
-		s.codeFails.Undo(ip, now)
-		return e.TooManyRequestsError("Gerade zu viele Versuche – in einer Stunde noch einmal versuchen.", nil)
+	done, err := s.codeGate(e, capReset)
+	if err != nil {
+		return err
 	}
 	ok := false
-	defer func() {
-		if ok {
-			s.codeFails.Undo(ip, now)
-			s.codeGlobal.Undo("*", now)
-		}
-	}()
+	defer func() { done(ok) }()
 
 	user, err := findUserByEmail(s.app, in.Email)
 	if err != nil {
 		return e.InternalServerError("", err)
 	}
-	if user == nil {
-		return badField(e, "code", "reset_code", msgResetCode)
+	// Auch ohne Konto zur E-Mail denselben Weg rechnen (Geheimnis lesen, Hash, Abfrage): Sonst verriete die Antwortzeit,
+	// ob es das Konto gibt (Prüfung Server 23. 12. 2026, N9).
+	target := "-"
+	if user != nil {
+		target = user.Id
 	}
 	pepper, err := s.codePepper()
 	if err != nil {
@@ -87,13 +79,16 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 	var inv *core.Record
 	if valid {
 		list, err := s.app.FindRecordsByFilter("invites", "kind = 'reset' && code_hash = {:h} && target = {:t}", "", 1, 0,
-			dbx.Params{"h": codeHash(pepper, code), "t": user.Id})
+			dbx.Params{"h": codeHash(pepper, code), "t": target})
 		if err != nil {
 			return e.InternalServerError("", err)
 		}
 		if len(list) == 1 {
 			inv = list[0]
 		}
+	}
+	if user == nil {
+		return badField(e, "code", "reset_code", msgResetCode)
 	}
 	state := ""
 	if inv != nil {

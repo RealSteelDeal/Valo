@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeLive, dataChanged, planSync, ADOPT_MAX_MS, deviceLabel, fromDevice, onDevice, conflictText, same } from '../../src/lib/liveMerge.js';
+import { mergeLive, dataChanged, planSync, ADOPT_MAX_MS, deviceLabel, fromDevice, onDevice, conflictText, setCount, same } from '../../src/lib/liveMerge.js';
 
 const base = {
 	sid: 's1', startedAt: '2026-12-14T11:00:00.000Z', step: 1, rest: null, clock: { acc: 0, since: 1 },
@@ -137,6 +137,13 @@ test('deviceLabel und Texte', () => {
 		assert.doesNotMatch(t.text, /→|Training\b|Offline|Upload/, 'Wortliste');
 	}
 	assert.match(conflictText('other', { device: 'iPad', own: 'iPhone', at: '12:03', name: 'Kraft A' }).text, /^Auf dem iPad läuft seit 12:03 auch eine Einheit \(„Kraft A“\)/);
+	// Prüfung 23. 12. 2026 (E-006): beide Einheiten mit Name und Sätzen, Knöpfe nennen das Gerät, kein „die andere“
+	const two = conflictText('other', { device: 'iPad', own: 'iPhone', at: '09:35', name: 'Kraft A', sets: 3, here: 'Kraft B', hereSets: 1 });
+	assert.equal(two.text, 'Auf dem iPad läuft seit 09:35 auch eine Einheit („Kraft A“, 3 Sätze). Auf diesem Gerät: „Kraft B“, 1 Satz. Nur eine kann laufen, die nicht gewählte wird verworfen.');
+	assert.deepEqual([two.primary, two.secondary], ['Einheit vom iPad fortsetzen', 'Einheit von diesem Gerät behalten']);
+	assert.equal(conflictText('other', { device: 'iPhone', own: 'iPhone' }).primary, 'Einheit von deinem anderen iPhone fortsetzen');
+	for (const k of ['text', 'primary', 'secondary']) assert.doesNotMatch(conflictText('other', {})[k], /andere (wird|fortsetzen)|Diese hier/);
+	assert.equal(setCount({ sets: { a: [1, 2], b: [3] } }), 3);
 });
 
 test('planSync: Gegenprüfung – auf altem Stand beendet, ungemeldete Eingabe, alte Einheit, hier beendete', () => {
@@ -178,4 +185,39 @@ test('conflictText ended (Gegenprüfung F5): Titel und Text nach `saved`, wie da
 	assert.equal(gone.secondary, 'Hier behalten');
 	assert.equal(conflictText('ended', { device: 'iPad', own: 'iPhone' }).title, 'Einheit schon gespeichert');
 	for (const v of [true, false, null]) assert.equal(conflictText('ended', { saved: v }).title, endedTitle(v));
+});
+
+// Code-Review 23. 12. 2026, SYNC-10
+test('mergeLive: Abschluss je Ausdauer-Teil und zusätzliche Teile als Menge', () => {
+	const base = { sid: 's', extra: ['x1'], fin: { parts: { a: { minutes: '' }, x1: { minutes: '' } } } };
+	const local = { sid: 's', extra: ['x1', 'x2'], fin: { parts: { a: { minutes: 10 }, x1: { minutes: '' }, x2: { minutes: 5 } } } };
+	const remote = { sid: 's', extra: ['x1', 'x3'], fin: { parts: { a: { minutes: '' }, x1: { minutes: 8 }, x3: { minutes: 3 } } } };
+	const m = mergeLive(base, local, remote);
+	assert.deepEqual(m.conflicts, []);
+	assert.deepEqual(m.state.extra, ['x1', 'x2', 'x3']);
+	assert.deepEqual(m.state.fin.parts, { a: { minutes: 10 }, x1: { minutes: 8 }, x2: { minutes: 5 }, x3: { minutes: 3 } });
+	// derselbe Teil verschieden: fragen, mit Pfad bis zum Teil
+	const clash = mergeLive(base, { ...local, fin: { parts: { ...local.fin.parts, x1: { minutes: 9 } } } }, remote);
+	assert.deepEqual(clash.conflicts, ['fin.parts.x1']);
+	// entfernt gilt, wenn das andere Gerät an dem Teil nichts eingetragen hat
+	const gone = mergeLive(base, { sid: 's', extra: [], fin: { parts: { a: { minutes: '' } } } }, { ...base, fin: { parts: { a: { minutes: 12 }, x1: { minutes: '' } } } });
+	assert.deepEqual(gone.conflicts, []);
+	assert.deepEqual(gone.state.extra, []);
+	assert.deepEqual(gone.state.fin.parts, { a: { minutes: 12 } });
+	// entfernt hier, dort ausgefüllt: der Teil bleibt in der Liste, die App fragt zu dem Teil
+	const kept = mergeLive(base, { sid: 's', extra: [], fin: { parts: { a: { minutes: '' } } } }, remote);
+	assert.ok(kept.state.extra.includes('x1'));
+	assert.deepEqual(kept.conflicts, ['fin.parts.x1']);
+});
+
+// Gegenprüfung Paket C: entfernt gilt nicht, wenn das andere Gerät den Teil schon läuft (Timer, Haken)
+test('mergeLive: entfernter Zusatzteil bleibt, wenn das andere Gerät ihn gestartet hat', () => {
+	const base = { sid: 's', extra: ['x1'], fin: { parts: { x1: { minutes: '' } } }, timers: {}, checks: {} };
+	const removed = { sid: 's', extra: [], fin: { parts: {} }, timers: {}, checks: {} };
+	const running = { ...base, timers: { x1: { runs: [[1, 2]] } }, checks: { x1: true } };
+	for (const [l, r] of [[removed, running], [running, removed]]) {
+		const m = mergeLive(base, l, r);
+		assert.deepEqual(m.state.extra, ['x1']);
+		assert.deepEqual(m.state.timers.x1, { runs: [[1, 2]] });
+	}
 });

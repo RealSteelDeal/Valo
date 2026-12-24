@@ -1,9 +1,9 @@
-import { userField } from './userField.js';
+import { userField, mergeKeys } from './userField.js';
 
 // Körperprofil (users.profile) für Grundumsatz, Kalorien und Pulszonen (hr_rest, hr_max: optional).
 // Lokal zuerst gespeichert (userField), damit ein offline eingetragenes Gewicht sofort zählt.
 
-export const profileField = userField('profile', {}, (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), { secret: true });
+export const profileField = userField('profile', {}, (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), { merge: mergeKeys, secret: true });
 
 export const EMPTY_PROFILE = Object.freeze({ sex: '', birth_year: '', weight_kg: '', body_fat_pct: '', hr_rest: '', hr_max: '', height_cm: '', goal_kg: '' });
 

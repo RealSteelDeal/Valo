@@ -474,7 +474,7 @@ Je Vorschlag: Frage, Befund, Varianten mit Tut/Spart/Nervt/Kostet/Bricht, Empfeh
 | Über dich | Puls & Verbindungen | Puls, Puls aus Apple Health (`#health-puls`), Apple Health (App), Pulsgurt (`#pulsgurt`) | „Zone 2 109–133 /min · Apple Health: kein Schlüssel“; Markierung „1 offener Puls-Import“ bzw. „Health: Gewicht zum Übernehmen“ |
 | In der App | Im Studio (`#studio`) | Ton, Vorwarnung, Scheiben, Scheiben-Übungen | „Ton an · Vorwarnung aus · 7 Scheiben“ |
 | In der App | Tipps (`#tipps`) | Hauptschalter, Kategorien, zurücksetzen | „An · alle 5 Arten“ |
-| In der App | Mitteilungen | Benachrichtigungen (Aktivieren, Test, Schalter) | Markierung „Erst installieren“ · „4 Arten an“ |
+| In der App | Mitteilungen | Benachrichtigungen (Aktivieren, Test, Schalter) | Markierung „Erst installieren“ · „5 von 7 Arten an“ (alle Schalter der Liste, Prüfung 23. 12. 2026 K-001) |
 | In der App | Darstellung (`#darstellung`) | Hell/Dunkel | „Automatisch · gerade dunkel“ |
 | Konto | Daten | CSV-Exporte (aus Auswertung und Körper, wie E2) | „Einheiten und Körperdaten als CSV“ |
 | Konto | Über die App | Link Bildnachweise | – |

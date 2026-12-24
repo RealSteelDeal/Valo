@@ -134,3 +134,19 @@ test('Ziehen am Griff verschiebt nur diese Woche, mit Rückgängig', async ({ pa
 	await agenda.locator('li').nth(0).getByRole('button').click(); // Tippen öffnet weiter das Tag-Sheet
 	await expect(page.getByRole('dialog')).toBeVisible();
 });
+
+// Prüfung 23. 12. 2026 (S-001): die Wochenart „Pause“ pausierte nur den Montag (Ende mit `mondayKey` gebildet)
+test('Wochenart „Pause“ schlägt die ganze Woche vor: Montag bis Sonntag, alle Termine', async ({ page }) => {
+	const next = addDays(mondayIn(), 7);
+	await mockApi(page, { preset: presetRoutines({ notify: { plan } }) });
+	await login(page);
+	await page.goto(`/plan/woche?w=${next}`);
+	await page.getByRole('radio', { name: 'Pause' }).click();
+	const sheet = page.getByTestId('pause-sheet');
+	await expect(sheet).toHaveAttribute('data-view', 'range');
+	const day = (ymd) => `${Number(ymd.slice(8))}.${Number(ymd.slice(5, 7))}.`;
+	const fields = sheet.locator('.pf b');
+	await expect(fields.nth(0)).toHaveText(`Mo., ${day(next)}`);
+	await expect(fields.nth(1)).toHaveText(`So., ${day(addDays(next, 6))}`);
+	await expect(sheet.locator('.pbar .pnote')).toContainText('3 Termine pausiert');
+});

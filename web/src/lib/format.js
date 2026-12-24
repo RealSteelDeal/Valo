@@ -29,3 +29,10 @@ export const approxMinUp = (m) => {
 	const n = Number(m) || 0;
 	return n > 0 ? Math.max(5, Math.ceil(n / 5) * 5) : 0;
 };
+
+/**
+ * Dauer einer gekürzten Einheit gegen die Wunschzeit: gerundet wie überall; reicht die Kürzung nicht und landete die
+ * Rundung auf oder unter der Wunschzeit (42 bei 40 gewählt), aufgerundet („ca. 45“). Eine Zahl für Untergrenze,
+ * Fußzeile und Knopf im Zeitbudget-Sheet, Übersicht und Abschluss (Prüfung 23. 12. 2026, E-004).
+ */
+export const cutMin = (to, wanted) => (Number(to) > Number(wanted) && approxMin(to) <= Number(wanted) ? approxMinUp(to) : approxMin(to));

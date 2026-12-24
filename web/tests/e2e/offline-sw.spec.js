@@ -94,3 +94,15 @@ test('Zwei Stände im Cache: statische Dateien aus dem eigenen, Chunks einer alt
 	expect(await read('/_app/immutable/chunks/nur-im-vorigen.js')).toBe('export const alt = 1;');
 	await context.setOffline(false);
 });
+
+// Code-Review 23. 12. 2026, SW-01: ein Link auf eine Datei zeigt die Datei, nicht die Start-Seite der App
+test('Navigation auf eine Datei (Lizenztext) liefert die Datei, auch mit Service Worker', async ({ page }) => {
+	await mockApi(page);
+	await page.goto('/');
+	await controlled(page);
+	const res = await page.goto('/fotos/LICENSES.md');
+	expect(res.status()).toBe(200);
+	const text = await res.text();
+	expect(text).not.toContain('<!doctype html');
+	expect(text).toContain('Unsplash');
+});

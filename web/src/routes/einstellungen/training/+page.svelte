@@ -14,7 +14,7 @@
 	import { planEntry } from '$lib/planentry';
 	import {
 		coach, EXPERIENCE, ACTIVITY, WORK, MINUTES, EQUIPMENT, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, MED_QUESTION, MED_EXAMPLES, SPLIT,
-		SIDES, RESTRICTION_KINDS, MAX_RESTRICTIONS, LEGACY_SHOULDER, areaLabel, stressShort, defaultKraftDays, toCoachForm,
+		SIDES, RESTRICTION_KINDS, MAX_RESTRICTIONS, LEGACY_SHOULDER, areaLabel, stressShort, defaultKraftDays, toCoachForm, adoptCoachForm,
 		validateCoachForm, saveCoach, setRestrictions, restrictionsState, restoreRestrictions, clearCoach, clearRestrictions, showLegacyCard,
 		restrictionsDecided, setEase, easeState, hasCoach, coachTeasers, changedQuestions, QUESTION_FIELDS, legacyAccount
 	} from '$lib/coach';
@@ -145,7 +145,14 @@
 			const was = coachLocked;
 			coachV = v;
 			coachLocked = !!st?.locked;
-			if (was && !coachLocked) { form = toCoachForm(v); saved = JSON.stringify(form); }
+			if (was && !coachLocked) { form = toCoachForm(v); saved = JSON.stringify(form); return; }
+			// Neuer Stand eines anderen Geräts (Code-Review 23. 12. 2026, SEITEN-07): unberührte Antworten folgen ihm,
+			// hier geänderte bleiben; „Speichern“ schreibt sonst den Stand vom Öffnen der Seite über den neueren.
+			if (coachLocked) return;
+			const next = adoptCoachForm($state.snapshot(form), JSON.parse(saved), toCoachForm(v));
+			if (!next) return;
+			form = next.form;
+			saved = next.saved;
 		});
 		const offProfile = profileField.on((v) => (profileV = v));
 		const offBody = bodyLog.on((v) => (bodyV = v));

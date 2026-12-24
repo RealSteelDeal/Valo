@@ -4,9 +4,11 @@ package push
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -15,6 +17,8 @@ import (
 	webpush "github.com/SherClockHolmes/webpush-go"
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
+
+	"valo/limit"
 )
 
 // Message ist der Inhalt einer Benachrichtigung; URL ist ein Pfad der App.
@@ -45,13 +49,37 @@ type Service struct {
 	app  core.App
 	Send Sender
 	Now  func() time.Time
+	// KnownHost prüft die Adresse eines Abos gegen die Liste der Push-Dienste (Tests setzen eine eigene Prüfung).
+	KnownHost func(endpoint string) bool
 
 	mu   sync.Mutex
 	keys *Keys
+
+	// runMu: nur ein Lauf über fällige Jobs zugleich (Worker und der Sofortlauf nach /api/push/schedule), sonst
+	// verschicken zwei Läufe denselben Job doppelt.
+	runMu sync.Mutex
+
+	testLimit  *limit.Limiter
+	schedLimit *limit.Limiter
+	subLimit   *limit.Limiter
 }
 
+// Grenzen je Konto (G, Prüfung Server 23. 12. 2026, M3): Abos, Fehler in Folge bis zum Löschen eines abgelehnten Abos,
+// offene Jobs sowie Anfragen je Minute. Die Einheit plant je Pause einen Job und ersetzt ihn bei „±15 s“; 120 je
+// Minute liegt weit über jedem Tippen.
+const (
+	maxSubscriptions = 10
+	maxFailures      = 10
+	maxOpenJobs      = 200
+)
+
 func New(app core.App) *Service {
-	return &Service{app: app, Send: webpushSender, Now: time.Now}
+	return &Service{
+		app: app, Send: webpushSender, Now: time.Now, KnownHost: knownPushHost,
+		testLimit:  limit.New(5, time.Minute),
+		schedLimit: limit.New(120, time.Minute),
+		subLimit:   limit.New(20, time.Minute),
+	}
 }
 
 // Register hängt Routen, Worker und Zeitplan an die App.
@@ -72,6 +100,14 @@ func Register(app core.App) *Service {
 			app.Logger().Error("push: Zeitplan", "error", err)
 		}
 	})
+	app.Cron().MustAdd("push_jobs_cleanup", "27 3 * * *", func() {
+		n, err := s.Cleanup(s.Now())
+		if err != nil {
+			app.Logger().Error("push: Aufräumen", "error", err)
+		} else if n > 0 {
+			app.Logger().Info("push: erledigte Jobs gelöscht", "count", n)
+		}
+	})
 	return s
 }
 
@@ -87,9 +123,14 @@ func (s *Service) VAPIDKeys() (Keys, error) {
 		s.keys = &Keys{Public: pub, Private: priv}
 		return *s.keys, nil
 	}
-	if rec, err := s.app.FindFirstRecordByFilter("push_keys", ""); err == nil {
-		s.keys = &Keys{Public: rec.GetString("public"), Private: rec.GetString("private")}
+	found, err := s.app.FindFirstRecordByFilter("push_keys", "")
+	if err == nil {
+		s.keys = &Keys{Public: found.GetString("public"), Private: found.GetString("private")}
 		return *s.keys, nil
+	}
+	// Nur wenn es wirklich noch keinen Schlüssel gibt: Ein zweites Paar nach einem Lesefehler machte alle Abos ungültig.
+	if !errors.Is(err, sql.ErrNoRows) {
+		return Keys{}, err
 	}
 	priv, pub, err := webpush.GenerateVAPIDKeys()
 	if err != nil {
@@ -130,6 +171,7 @@ func webpushSender(ctx context.Context, t Target, payload []byte, keys Keys) (in
 		Endpoint: t.Endpoint,
 		Keys:     webpush.Keys{P256dh: t.P256dh, Auth: t.Auth},
 	}, &webpush.Options{
+		HTTPClient:      pushClient,
 		Subscriber:      t.Origin,
 		VAPIDPublicKey:  keys.Public,
 		VAPIDPrivateKey: keys.Private,
@@ -143,27 +185,56 @@ func webpushSender(ctx context.Context, t Target, payload []byte, keys Keys) (in
 	return resp.StatusCode, nil
 }
 
+// ErrNoDevice: Das Konto hat kein Abo.
+var ErrNoDevice = errors.New("kein Gerät angemeldet")
+
+// errUnreachable steht für jeden Verbindungsfehler: Der Text des Fehlers enthielte die Adresse des Abos (ihr Pfad ist
+// sein Geheimnis) und Namen aus dem internen Netz; er geht nur gekürzt ins Log, nie in die Antwort oder in push_jobs.
+var errUnreachable = errors.New("Push-Dienst nicht erreichbar")
+
+// errInternal: Fehler am eigenen Server (Datenbank, Schlüssel); Einzelheiten stehen nur im Log.
+var errInternal = errors.New("Serverfehler")
+
+// cause nimmt dem Fehler des HTTP-Clients die Adresse.
+func cause(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return ue.Err
+	}
+	return err
+}
+
 // SendToUser stellt eine Nachricht an alle Geräte eines Nutzers zu.
-// Abgelaufene Abos (404/410) werden gelöscht. Liefert die Zahl erfolgreicher Zustellungen.
+// Abgelaufene Abos (404/410) werden gelöscht, ebenso nach maxFailures Versuchen Abos, deren Dienst nicht in der Liste
+// steht. Liefert die Zahl erfolgreicher Zustellungen.
 func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int, error) {
 	keys, err := s.VAPIDKeys()
 	if err != nil {
-		return 0, err
+		s.app.Logger().Error("push: Schlüssel nicht verfügbar", "error", err)
+		return 0, errInternal
 	}
 	subs, err := s.app.FindAllRecords("push_subscriptions", dbx.HashExp{"user": userID})
 	if err != nil {
-		return 0, err
+		s.app.Logger().Error("push: Abos nicht lesbar", "error", err)
+		return 0, errInternal
 	}
 	if len(subs) == 0 {
-		return 0, errors.New("kein Gerät angemeldet")
+		return 0, ErrNoDevice
 	}
 	ok := 0
 	var lastErr error
 	for _, sub := range subs {
 		t := Target{Endpoint: sub.GetString("endpoint"), P256dh: sub.GetString("p256dh"), Auth: sub.GetString("auth"), Origin: sub.GetString("origin")}
-		sctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-		status, err := s.Send(sctx, t, Payload(m, t.Origin), keys)
-		cancel()
+		known := s.KnownHost(t.Endpoint)
+		var status int
+		var err error
+		if known {
+			sctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+			status, err = s.Send(sctx, t, Payload(m, t.Origin), keys)
+			cancel()
+		} else {
+			err = errors.New("Push-Dienst unbekannt")
+		}
 		switch {
 		case status == http.StatusNotFound || status == http.StatusGone:
 			_ = s.app.Delete(sub)
@@ -174,11 +245,24 @@ func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int
 				_ = s.app.Save(sub)
 			}
 		default:
-			if err == nil {
+			switch {
+			case !known:
+			case err != nil:
+				s.app.Logger().Warn("push: Zustellung gescheitert", "host", endpointHost(t.Endpoint), "error", cause(err).Error())
+				err = errUnreachable
+			default:
 				err = errors.New("Push-Dienst antwortet " + http.StatusText(status))
 			}
 			lastErr = err
-			sub.Set("failures", sub.GetInt("failures")+1)
+			n := sub.GetInt("failures") + 1
+			// Gelöscht wird nur ein Abo, das der Server nie aufrufen wird. Alle anderen Fehler zählen bloß: 401/403
+			// kommen auch von der eigenen Seite (geänderter VAPID-Schlüssel, falsche Uhr) und träfen dann alle Konten,
+			// und der Client meldet ein gelöschtes Abo erst wieder an, wenn der Browser es erneuert.
+			if !known && n >= maxFailures {
+				_ = s.app.Delete(sub)
+				break
+			}
+			sub.Set("failures", n)
 			_ = s.app.Save(sub)
 		}
 	}

@@ -47,7 +47,8 @@ jobs:
 
       - name: TestFlight-Zugang vorhanden?
         id: asc
-        if: github.event_name != 'pull_request'
+        # Nur von main: ein Lauf auf einem Arbeitszweig lüde sonst ungemergten Code zu TestFlight (Prüfung 23. 12. 2026, M6).
+        if: github.ref == 'refs/heads/main'
         run: |
           if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$APPLE_TEAM_ID" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"

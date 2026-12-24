@@ -169,7 +169,7 @@
 		<form class="rg" onsubmit={submit} novalidate>
 			<label>Name (optional)
 				<input type="text" autocomplete="given-name" bind:value={name} aria-invalid={!!errName} aria-describedby="rg-name-hint" />
-				{#if errName}<small class="perr">{errName}</small>{:else}<small id="rg-name-hint" class="mute">Nur für die Begrüßung.</small>{/if}
+				{#if errName}<small class="perr">{errName}</small>{:else}<small id="rg-name-hint" class="mute">Für die Begrüßung. Wer dich eingeladen hat und wen du einlädst, sieht ihn.</small>{/if}
 			</label>
 			<label>E-Mail
 				<input type="email" autocomplete="email" autocapitalize="off" spellcheck="false" bind:value={email} oninput={() => fail?.field === 'email' && (fail = null)} aria-invalid={!!errMail} />

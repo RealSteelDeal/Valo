@@ -14,7 +14,7 @@ export const RELOAD_KEY = 'tl-update-reload';
  * Seiten mit Eingaben, die ein Neuladen verlieren würde (Einheit, Bearbeiten/Nachtragen, Routineneditor,
  * Trainingsprofil, Auswahl in „Plan aktualisieren“): dort nie neu laden, auch ohne erkennbare Änderung (G).
  */
-export const GUARDED_PATHS = ['/einheit', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/plan/routine', '/plan/aktualisieren', '/plan/woche', '/einstellungen/training', '/einstellungen/sicherheit', '/willkommen'];
+export const GUARDED_PATHS = ['/einheit', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/plan/routine', '/plan/aktualisieren', '/plan/woche', '/einstellungen/training', '/einstellungen/sicherheit', '/willkommen', '/registrieren'];
 
 const norm = (path) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
 export const guardedPath = (path) => GUARDED_PATHS.includes(norm(path || '/'));
@@ -81,6 +81,36 @@ export function chunkReload(err, { native = false, online = globalThis.navigator
 	assign(navTarget || here);
 	navTarget = '';
 	return true;
+}
+
+/** So lange wartet ein Neuladen höchstens auf den neuen Service Worker (G). */
+export const SW_WAIT_MS = 10_000;
+/** Ergebnisse von `swFresh`, nach denen ein Neuladen den neuen Stand bringt. */
+export const SW_READY = ['none', 'current', 'taken'];
+/**
+ * Vor einem Neuladen wegen einer neuen Version (Code-Review 23. 12. 2026, SW-02): den neuen Service Worker holen und
+ * warten, bis er die Seite übernommen hat. Sonst lieferte der alte nach dem Neuladen wieder die alte Start-Seite, und
+ * die Sperre (`RELOAD_GAP_MS`) hielt den alten Stand weitere 5 Minuten. Scheitert nie; → 'none' (kein Service Worker),
+ * 'current' (schon der neue), 'taken' (übernommen), 'late' (Zeit um), 'failed'.
+ */
+export async function swFresh({ sw = globalThis.navigator?.serviceWorker, wait = SW_WAIT_MS } = {}) {
+	if (!sw?.getRegistration) return 'none';
+	let timer;
+	const late = new Promise((resolve) => { timer = setTimeout(() => resolve('late'), wait); });
+	const work = (async () => {
+		const reg = await sw.getRegistration();
+		if (!reg) return 'none';
+		const before = sw.controller;
+		const taken = new Promise((resolve) => sw.addEventListener('controllerchange', () => resolve('taken'), { once: true }));
+		await reg.update();
+		if (sw.controller !== before) return 'taken';
+		const next = reg.installing || reg.waiting;
+		if (!next) return 'current';
+		// Installation gescheitert (Speicher voll, Netz weg): nicht bis zur Zeitgrenze warten
+		const failed = new Promise((resolve) => next.addEventListener?.('statechange', () => { if (next.state === 'redundant') resolve('failed'); }));
+		return Promise.race([taken, failed]);
+	})().catch(() => 'failed');
+	try { return await Promise.race([work, late]); } finally { clearTimeout(timer); }
 }
 
 /**

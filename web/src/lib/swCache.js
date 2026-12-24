@@ -5,7 +5,8 @@ export const PREFIX = 'shell-';
 /**
  * Übungsbilder (/media/, etwa 5,7 MB) und Stockfotos (/fotos/, etwa 1 MB, 18. 12. 2026) liegen nicht im Vorab-Cache
  * eines Stands, sondern kommen beim ersten Ansehen in einen eigenen Cache, der Stände überdauert; die Prüfsumme im
- * Query (`?v=`) trennt geänderte Dateien.
+ * Query (`?v=`) trennt geänderte Dateien. Seit 23. 12. 2026 holt Start die Übungsbilder der Routine von heute vorab
+ * über normale Anfragen (mediaWarm.js), sie landen auf demselben Weg hier.
  */
 export const MEDIA_CACHE = 'media';
 export const isMediaPath = (path) => path.startsWith('/media/') || path.startsWith('/fotos/');
@@ -59,14 +60,27 @@ export function cacheableMedia(path, res) {
  * dann den Hinweis).
  */
 export async function mediaResponse(storage, req, fetcher) {
-	const cache = await storage.open(MEDIA_CACHE);
-	const hit = await cache.match(req);
-	if (hit) return hit;
+	// Cache gesperrt oder voll (Code-Review 23. 12. 2026, SW-07): Das Bild kommt trotzdem, nur ohne Merken.
+	let cache = null;
+	try {
+		cache = await storage.open(MEDIA_CACHE);
+		const hit = await cache.match(req);
+		if (hit) return hit;
+	} catch { cache = null; }
 	const res = await fetcher(req);
-	if (cacheableMedia(new URL(req.url, 'http://x').pathname, res)) {
-		const old = await cache.keys(req, { ignoreSearch: true });
-		await Promise.all(old.map((k) => cache.delete(k)));
-		await cache.put(req, res.clone());
+	if (cache && cacheableMedia(new URL(req.url, 'http://x').pathname, res)) {
+		try {
+			const copy = res.clone();
+			const old = await cache.keys(req, { ignoreSearch: true });
+			await Promise.all(old.map((k) => cache.delete(k)));
+			await cache.put(req, copy);
+		} catch { /* voll: beim nächsten Ansehen wieder aus dem Netz */ }
 	}
 	return res;
 }
+
+/**
+ * Navigation auf eine Datei statt auf eine Seite der App (SW-01: „Lizenztext“, Bilder in neuem Tab): Dateien des
+ * Stands bzw. ein Pfad mit Dateiendung im letzten Teil. Seiten der App haben nie einen Punkt im Pfad.
+ */
+export const isFilePath = (path, known = new Set()) => known.has(path) || /\.[a-z0-9]{1,8}$/i.test(path.split('/').pop() || '');

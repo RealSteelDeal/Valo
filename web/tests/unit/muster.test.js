@@ -44,6 +44,7 @@ test('M-07: ein Hinweisplatz, Rückgängig vor „prüfen“ vor Bestwert', () =
 	assert.equal(admit(null, { kind: 'record' }, { waiting: { kind: 'check' } }), 'drop');
 	assert.deepEqual(startHints(['welcome_back', 'missed', 'unlock']), { first: 'unlock', rest: ['missed', 'welcome_back'], moreText: 'Noch 2 Hinweise' });
 	assert.equal(startHints(['start_plan']).moreText, '');
+	assert.deepEqual(startHints(['away', 'media_missing', 'missed']), { first: 'missed', rest: ['media_missing', 'away'], moreText: 'Noch 2 Hinweise' }); // Bilder für heute nach „ausgefallen“, vor „länger nicht da“
 	assert.deepEqual(startHints(['month_review', 'welcome_back']), { first: 'welcome_back', rest: ['month_review'], moreText: 'Noch 1 Hinweis' });
 	assert.deepEqual(bottomBars({ undo: true, upload: true, live: true, banner: true }, { start: true }), ['undo', 'upload']);
 	assert.deepEqual(bottomBars({ undo: true, upload: true, live: true, banner: true }), ['undo', 'upload', 'live']);

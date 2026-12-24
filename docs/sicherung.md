@@ -10,7 +10,7 @@ Stand 13. 12. 2026. Was gesichert wird, wo es liegt, wie man prüft, dass es lä
 | Dieselbe Sicherung verschlüsselt (age, Passphrase) | gleich danach, ebenso viele | Cloudflare R2, Bucket in der EU-Jurisdiktion | Verlust des VPS oder des Hoster-Kontos |
 | VM-Sicherung des Hosters | wöchentlich (gesehen 28. 11. und 6. 12. 2026), Aufbewahrung unbelegt | beim Hoster, im selben Konto | Defekt der VM |
 
-Verschlüsselt wird, weil die unterschriebene Einwilligung a1 zusagt: „keine deiner Angaben lesbar an andere Dienste“ (Entscheidung des Nutzers 13. 12. 2026). Cloudflare sieht nur Chiffrat. Die eingebaute S3-Ablage von PocketBase lädt unverschlüsselt hoch und ist deshalb gesperrt (Settings → Backups → S3 lehnt der Server ab).
+Verschlüsselt wird, weil die App zusagt: „keine deiner Angaben lesbar an andere Dienste“ (`ONBOARDING_FACTS` in `privacy.js`, gezeigt im Onboarding; nicht der Wortlaut der Einwilligung a1) (Entscheidung des Nutzers 13. 12. 2026). Cloudflare sieht nur Chiffrat. Die eingebaute S3-Ablage von PocketBase lädt unverschlüsselt hoch und ist deshalb gesperrt (Settings → Backups → S3 lehnt der Server ab).
 
 Nicht in der Sicherung: `pb_data/tl_private/` (Lösch-Liste, Server-Geheimnis für Codes). Geht der VPS ganz verloren, sind offene Einladungs- und Reset-Codes ungültig (neu erzeugen), und ein Konto, das nach der letzten Sicherung gelöscht wurde, kommt mit ihr zurück und muss noch einmal gelöscht werden (Dashboard → `users`).
 
@@ -53,7 +53,7 @@ docker exec trainingslog /pb/pocketbase offsite pull <name> --dir=/pb/pb_data   
 
 1. Neuen VPS mit Docker, Caddy und Netzwerk `web` aufsetzen, Projekt `/docker/trainingslog` mit `docker-compose.yml` und `.env` anlegen (README → Deployment), Container starten.
 2. In der Cloudflare-Konsole die jüngste Sicherung (`….zip.age`) herunterladen, Namen nicht ändern, nach `/docker/trainingslog/pb_data/` kopieren.
-3. Entschlüsseln (fragt nach der Passphrase):
+3. Entschlüsseln (fragt nach der Passphrase; ohne Eingabe liest `offsite decrypt` sie aus dem Umgebungswert `TL_BACKUP_PASSPHRASE`):
    `docker exec -it trainingslog /pb/pocketbase offsite decrypt /pb/pb_data/<name>.zip.age /pb/pb_data/backups/<name>.zip`
    Alternativ am eigenen Rechner mit dem Werkzeug `age -d`.
 4. Superuser anlegen: `docker exec trainingslog /pb/pocketbase superuser upsert <mail> <passwort> --dir=/pb/pb_data`, im Dashboard Settings → Backups → „Restore“.

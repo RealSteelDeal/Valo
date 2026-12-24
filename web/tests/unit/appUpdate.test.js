@@ -233,3 +233,37 @@ test('Gescheitertes Nachladen eines Programmteils: Ziel neu laden, höchstens ei
 	assert.equal(chunkReload(new TypeError('Importing a module script failed.'), { ...opts, native: true, now: () => 9_000_000 }), false);
 	assert.equal(chunkReload(new TypeError('Failed to fetch dynamically imported module: x'), { ...opts, online: false, now: () => 9_000_000 }), false);
 });
+
+// Code-Review 23. 12. 2026, Paket D
+test('swFresh: wartet auf den neuen Service Worker, nie länger als die Zeitgrenze, scheitert nie', async () => {
+	const { swFresh } = await import('../../src/lib/appUpdate.js');
+	const { isFilePath } = await import('../../src/lib/swCache.js');
+	assert.equal(await swFresh({ sw: undefined }), 'none');
+	assert.equal(await swFresh({ sw: { getRegistration: async () => undefined } }), 'none');
+	const mk = (reg) => { const sw = { controller: 'alt', listeners: [], addEventListener(_, f) { this.listeners.push(f); }, getRegistration: async () => reg }; return sw; };
+	assert.equal(await swFresh({ sw: mk({ update: async () => {}, installing: null, waiting: null }) }), 'current');
+	assert.equal(await swFresh({ sw: mk({ update: async () => { throw new Error('offline'); } }) }), 'failed');
+	// neuer Stand wird installiert: erst nach controllerchange weiter
+	const sw = mk({ update: async () => {}, installing: {}, waiting: null });
+	let done = '';
+	const p = swFresh({ sw, wait: 5000 }).then((r) => (done = r));
+	await new Promise((r) => setTimeout(r, 10));
+	assert.equal(done, '');
+	sw.listeners.forEach((f) => f());
+	assert.equal(await p, 'taken');
+	// Installation scheitert: nicht bis zur Zeitgrenze warten
+	const worker = { state: 'installing', addEventListener(_, f) { this.f = f; } };
+	const bad = swFresh({ sw: mk({ update: async () => {}, installing: worker, waiting: null }), wait: 5000 });
+	await new Promise((r) => setTimeout(r, 10));
+	worker.state = 'redundant';
+	worker.f();
+	assert.equal(await bad, 'failed');
+	// hängt: Zeitgrenze
+	assert.equal(await swFresh({ sw: mk({ update: () => new Promise(() => {}) }), wait: 20 }), 'late');
+	// SW-01: Dateien sind keine Seiten
+	const known = new Set(['/manifest.webmanifest', '/_app/immutable/x.js']);
+	for (const f of ['/fotos/LICENSES.md', '/media/bp/1.svg', '/manifest.webmanifest', '/icon-192.png']) assert.equal(isFilePath(f, known), true, f);
+	for (const page of ['/', '/plan', '/plan/routine', '/einstellungen/training', '/verlauf/']) assert.equal(isFilePath(page, known), false, page);
+	const { GUARDED_PATHS } = await import('../../src/lib/appUpdate.js');
+	assert.ok(GUARDED_PATHS.includes('/registrieren')); // SW-12
+});

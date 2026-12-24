@@ -1,4 +1,5 @@
 <script>
+	import { refreshAuthOrLeave } from '$lib/accountApi';
 	// „Deine neue Woche“ (Wochenplanung neu, Lukas 20. 12. 2026, Konzept docs/konzepte/wochenplan-pause.md, Variante B):
 	// die nächste Woche (bzw. am Montag diese, `planWeek`) in einem Blick, Wochenart (Wie immer · Wenig Zeit · Feiertage ·
 	// Pause), Termine nur für diese Woche verschieben oder auslassen (`ahead` im Plan-Eintrag) und „Woche festlegen“.
@@ -15,6 +16,7 @@
 	import { routineStats } from '$lib/routine';
 	import { changePlan } from '$lib/planActions';
 	import { mondayKey } from '$lib/schedule';
+	import { dayKey } from '$lib/phase.js';
 	import { moveChoices } from '$lib/today';
 	import { holidayOn } from '$lib/holidays';
 	import { isoWeek, knownEntries, cachedStatsData } from '$lib/stats';
@@ -27,6 +29,8 @@
 	import { BUDGET_CHOICES } from '$lib/budget';
 	import { routineLabel } from '$lib/routineName.js';
 	import { approxMin } from '$lib/format.js';
+	import { shownDuration } from '$lib/duration.js';
+	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { toaster, passToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
@@ -63,7 +67,10 @@
 	const moveView = $derived(keepMove(moveFor));
 
 	const list = $derived(routines(catalog.templates));
-	const minutes = (r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes;
+	// gerechnet (Kürzen, Wochenart) wird mit dem Modell in der aktuellen Phase, angezeigt die Dauer aus den eigenen Einheiten
+	const minutes = (r) => routineStats(fromLegacy(r, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises), catalog.exercises).minutes;
+	const doneEntries = $derived(knownEntries(cachedStatsData(), catalog));
+	const shownMin = (r) => (r.slot?.routine ? shownDuration(r.slot.routine, doneEntries, r.minutes).minutes : r.minutes);
 	const paused = $derived(pausedDays(progV));
 	const kw = $derived(isoWeek(monday).week);
 	const kindWord = (r) => (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer');
@@ -173,6 +180,17 @@
 			if (pick.getDay() === 1 && mondayKey(pick) >= mondayKey(now)) monday = pick;
 		}
 		online = navigator.onLine;
+		// Erst den Kontostand holen (Code-Review 23. 12. 2026, SEITEN-08): „Woche festlegen“ schreibt alle Einstellungen
+		// der Mitteilungen samt Plan; ohne frischen Stand überschriebe es, was ein anderes Gerät inzwischen geändert hat.
+		if (online) {
+			refreshAuthOrLeave().then((r) => {
+				if (r !== 'ok' || dirty) return;
+				const p = readNotify().plan || [];
+				saved = p;
+				draft = p;
+				kind = kindOf(ritualRows({ plan: draft, list: routines(catalog.templates), monday, paused, minutes, now }).rows);
+			});
+		}
 		loadCatalog().then((c) => {
 			catalog = c;
 			const p = readNotify().plan || [];
@@ -227,7 +245,7 @@
 						<KindIcon kind={r.kind} />
 						<span class="tx">
 							<b>{r.label}</b>
-							<small>{[rowName(r), r.bonus ? 'Bonus' : kindWord(r), r.minutes ? (r.cut ? `höchstens ${r.minutes}\u00a0min` : `ca. ${approxMin(r.minutes)}\u00a0min`) : ''].filter(Boolean).join(' · ')}</small>
+							<small>{[rowName(r), r.bonus ? 'Bonus' : kindWord(r), r.minutes ? (r.cut ? `höchstens ${r.minutes}\u00a0min` : `ca. ${approxMin(shownMin(r))}\u00a0min`) : ''].filter(Boolean).join(' · ')}</small>
 							{#if r.paused}<small class="flag">Pausiert</small>
 							{:else if r.holiday}<small class="flag warn">Feiertag{#if r.suggest}{' · '}Vorschlag: {r.suggest.short}., {r.suggest.date.getDate()}.{r.suggest.date.getMonth() + 1}.{/if}</small>
 							{:else if r.movedFrom}<small class="flag">Nur diese Woche, sonst {r.movedFrom}</small>{/if}
@@ -281,7 +299,7 @@
 	{/if}
 </BottomSheet>
 
-<PauseSheet open={pauseOpen} plan={saved} {list} {catalog} goal={goalOf(gLog, catalog.templates)} {minutes} preset={{ from: mondayKey(monday), to: mondayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)) }} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
+<PauseSheet open={pauseOpen} plan={saved} {list} {catalog} goal={goalOf(gLog, catalog.templates)} {minutes} preset={{ from: mondayKey(monday), to: dayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)) }} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
 
 <style>
 	.ritual { position: relative; }

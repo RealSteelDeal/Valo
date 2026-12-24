@@ -2,6 +2,8 @@
 // sonstige Aktivität, Körper-Ziel. Getrennt von `trainerLines.js`, damit sie nicht im Erstaufruf von Start liegen.
 // Regeln wie dort: kein Ausrufezeichen, kein Emoji, keine Gedankenstriche, höchstens 12 Wörter.
 
+import { pick } from './trainerLines.js';
+
 const NB = '\u00a0';
 
 /** Monatsaufgabe geschafft, je Art ein Satz (wording.md „Start, Woche, Erfolge“). */
@@ -28,3 +30,14 @@ export const activitySavedLine = (min, double = false) =>
 
 /** Körper: eigenes Ziel erreicht. Lob fürs Dranbleiben, nie für den Körper (Regel 4). */
 export const bodyGoalLine = (value, show = true) => (show ? `Ziel ${value} erreicht, du bist drangeblieben.` : `Ziel ${value} erreicht.`);
+
+/**
+ * Karte „Kraft · von Anfang bis heute“ im Verlauf (Tonkarte, 23. 12. 2026): je Monat fest, nur wenn mindestens eine
+ * Übung über dem Anfang liegt; schweigt der Trainer (E3) oder ist „Erfolge zeigen“ aus, steht kein Satz.
+ */
+export const JOURNEY = [
+	'Das hast du dir Satz für Satz geholt.',
+	'Schau, wo du angefangen hast. Der Abstand ist deine Arbeit.',
+	'So sieht Dranbleiben aus.'
+];
+export const journeyLine = ({ key = '', up = 0, show = true } = {}) => (show && up > 0 ? pick(JOURNEY, `kraftweg:${key}`) : '');

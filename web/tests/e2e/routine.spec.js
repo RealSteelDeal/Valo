@@ -523,3 +523,27 @@ test('Editor: „Kopieren“ – nach einer Eingabe in der Kopie nimmt Rückgän
 	await expect(page).toHaveURL(new RegExp(`id=${copy.id}$`));
 	await expect(page.getByLabel('Name der Routine')).toHaveValue('Meine Kopie');
 });
+
+// Code-Review 23. 12. 2026, SEITEN-05: anderswo geändert → vor dem Speichern fragen
+test('Editor: auf einem anderen Gerät geändert – Speichern fragt, welcher Stand gilt', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/routine?id=own_gk');
+	const name = page.getByLabel('Name der Routine');
+	await name.fill('Mein Stand');
+	const other = (n) => Object.assign(db.templates.find((t) => t.id === 'own_gk'), { name: n, updated: `2026-12-23 10:00:0${n.length % 10}.000Z` });
+	other('Vom iPad');
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await expect(page.getByText('Diese Routine wurde inzwischen auf einem anderen Gerät geändert. Welcher Stand soll gelten?')).toBeVisible();
+	expect(db.templates.find((t) => t.id === 'own_gk').name).toBe('Vom iPad');
+	await page.getByRole('button', { name: 'Anderen Stand laden' }).click();
+	await expect(name).toHaveValue('Vom iPad');
+	await expect(page.getByRole('button', { name: 'Meinen Stand speichern' })).toHaveCount(0);
+
+	await name.fill('Doch meiner');
+	other('Vom iPad 2');
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await page.getByRole('button', { name: 'Meinen Stand speichern' }).click();
+	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
+	expect(db.templates.find((t) => t.id === 'own_gk').name).toBe('Doch meiner');
+});

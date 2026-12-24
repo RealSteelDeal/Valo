@@ -166,15 +166,19 @@ export const GOAL_TOLERANCE_KG = 0.3;
 /**
  * Ziel: Rest bis zum Ziel und – wenn das Tempo in die richtige Richtung zeigt (mind. 0,05 kg/Woche) –
  * voraussichtliches Datum (höchstens 2 Jahre). Innerhalb ±0,3 kg gilt das Ziel als erreicht (`tolerance`; 0 für
- * Zwischenziele, die erst ab dem Wert selbst erreicht sind).
+ * Zwischenziele, die erst ab dem Wert selbst erreicht sind), mit `start` (Gewicht beim Festlegen) auch jenseits davon
+ * in Zielrichtung.
  */
-export function goalForecast(current, goal, rate, now = new Date(), { tolerance = GOAL_TOLERANCE_KG } = {}) {
+export function goalForecast(current, goal, rate, now = new Date(), { tolerance = GOAL_TOLERANCE_KG, start = null } = {}) {
 	if (current == null || goal == null) return null;
 	const diff = goal - current;
 	const rest = round1(diff);
 	// Ohne Toleranz (Zwischenziele) zählt der ungerundete Abstand, sonst gälte 78,04 → 78 schon als erreicht.
 	const exact = !(tolerance > 0);
 	if ((exact ? Math.abs(diff) : Math.abs(rest)) <= tolerance) return { rest, reached: true, date: null };
+	// Mit bekanntem Start zählt die Richtung: wer über das Ziel hinaus ist (77,6 bei Ziel 78 beim Abnehmen), hat es
+	// erreicht und nicht „noch 0,4 kg“ vor sich (Prüfung 23. 12. 2026, V-002); `past` = so weit darüber hinaus
+	if (Number.isFinite(start) && start !== goal && Math.sign(goal - start) === -Math.sign(diff)) return { rest, reached: true, date: null, past: Math.abs(rest) };
 	if (rate == null || Math.abs(rate) < 0.05 || Math.sign(rate) !== Math.sign(exact ? diff : rest)) return { rest, reached: false, date: null };
 	const weeks = (exact ? diff : rest) / rate;
 	if (weeks > 104) return { rest, reached: false, date: null };
@@ -226,7 +230,7 @@ export function milestoneState(points, goal, { now = new Date(), rate = null } =
 	const seen = new Set((goal.seen || []).map((v) => Math.round(v * 100)));
 	const fresh = list.filter((m) => m.reached && !seen.has(Math.round(m.kg * 100)) && !(m.goal && startReached)).map((m) => m.kg);
 	// Zum Zwischenziel ohne Toleranz: erreicht zählt dort erst ab dem Wert selbst, die Dauer soll bis dahin reichen.
-	const forecast = next && current != null ? goalForecast(current, next.kg, rate, now, next.goal ? {} : { tolerance: 0 }) : null;
+	const forecast = next && current != null ? goalForecast(current, next.kg, rate, now, next.goal ? { start: goal.start } : { tolerance: 0, start: goal.start }) : null;
 	return { list, next: next ? { ...next, date: forecast?.date ?? null } : null, fresh, current };
 }
 

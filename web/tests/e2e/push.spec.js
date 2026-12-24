@@ -51,6 +51,11 @@ test('Aktivieren, Test senden, Ausschalten', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Mitteilungen aktivieren' })).not.toHaveClass(/primary/);
 	await page.getByRole('button', { name: 'Mitteilungen aktivieren' }).click();
 	await expect(page.getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
+	// Prüfung 23. 12. 2026 (K-001): der Teaser zählt alle sieben Schalter der Liste, auch „Woche planen“ und „Ans Wiegen erinnern“
+	const kinds = page.locator('#mitteilungen');
+	const on = await kinds.getByRole('switch', { checked: true }).count();
+	expect(await kinds.getByRole('switch').count()).toBe(7);
+	await expect(kinds).toContainText(`${on} von 7 Arten an`);
 	expect(db.push[0]).toMatchObject({ path: 'subscribe', body: { endpoint: 'https://push.example/geraet-1', keys: { p256dh: 'p', auth: 'a' }, origin: 'http://127.0.0.1:4173' } });
 
 	await page.getByRole('button', { name: 'Test senden' }).click();
@@ -309,4 +314,17 @@ test('Ans Wiegen erinnern: Schalter, Tage und Uhrzeit speichern weigh_remind, Mi
 	await page.goto('/koerper?wiegen');
 	await expect(page.locator('#f-kg')).toBeFocused();
 	await expect(page).toHaveURL(/\/koerper$/);
+});
+
+// Code-Review 23. 12. 2026, SEITEN-06: Schalter umlegen und sofort weg → trotzdem gespeichert
+test('Schalter kurz vor dem Verlassen der Einstellungen umgelegt: wird gespeichert', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await page.goto('/einstellungen');
+	await openSetting(page, 'mitteilungen', { goto: false });
+	await page.getByText('Arten vorab wählen').click();
+	await page.getByRole('switch', { name: /^Wochenrückblick/ }).uncheck();
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click(); // ohne die 500 ms abzuwarten
+	await expect(page).toHaveURL(/\/plan$/);
+	await expect.poll(() => db.user.notify?.weekly).toBe(false);
 });

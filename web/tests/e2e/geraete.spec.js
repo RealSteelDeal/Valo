@@ -158,7 +158,10 @@ test('Zwei Einheiten: „Diese hier behalten“ lädt sie hoch, ohne erneut zu f
 	await iphone.ctx.setOffline(false);
 	const sheet = iphone.page.getByRole('dialog', { name: 'Zwei Einheiten laufen' });
 	await expect(sheet).toContainText('Auf dem iPad läuft seit');
-	await sheet.getByRole('button', { name: 'Diese hier behalten' }).click();
+	// Prüfung 23. 12. 2026 (E-006): beide Seiten beim Namen, kein doppeldeutiges „die andere“
+	await expect(sheet).toContainText(/Auf diesem Gerät: „.+“, \d+ (Satz|Sätze)\. Nur eine kann laufen, die nicht gewählte wird verworfen\./);
+	await expect(sheet.getByRole('button', { name: 'Einheit vom iPad fortsetzen' })).toBeVisible();
+	await sheet.getByRole('button', { name: 'Einheit von diesem Gerät behalten' }).click();
 	await expect.poll(() => db.live.sid).toBe(mine);
 	expect(db.live.ended).toContain(other);
 	await wake(iphone.page);

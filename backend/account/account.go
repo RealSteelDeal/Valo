@@ -25,7 +25,7 @@ import (
 )
 
 // PolicyVersion ist die Fassung der Datenschutzerklärung; gleich `POLICY_VERSION` in web/src/lib/consent.js (Test).
-const PolicyVersion = 19
+const PolicyVersion = 20
 
 // PrivateDirName: Ordner in pb_data außerhalb der PocketBase-Sicherungen (Lösch-Liste, Code-Pepper; 3.9, 5.2).
 const PrivateDirName = "tl_private"
@@ -51,6 +51,8 @@ type Service struct {
 	codeFails   *limit.Limiter // abgewiesene Code-Prüfungen je IP
 	codeGlobal  *limit.Limiter // abgewiesene Code-Prüfungen insgesamt (Deckel gegen verteiltes Raten)
 	resetFails  *limit.Limiter // falsche Reset-Codes je gefundenem Konto
+	takenHits   *limit.Limiter // „E-Mail schon vergeben“ je Einladungscode
+	capWarned   *limit.Limiter // eine Log-Warnung je Stunde und Weg, wenn der Deckel erreicht ist
 
 	// Open: Einladungen dürfen erzeugt werden (Registrierung offen). Vorgabe RegistrationOpen; Tests setzen es selbst.
 	Open bool
@@ -83,6 +85,8 @@ func New(app core.App, cfg Config) *Service {
 		codeFails:   limit.New(codeFailLimit, codeFailWindow),
 		codeGlobal:  limit.New(codeGlobalLimit, time.Hour),
 		resetFails:  limit.New(resetFailLimit, resetTTL),
+		takenHits:   limit.New(takenLimit, time.Hour),
+		capWarned:   limit.New(1, time.Hour),
 		Open:        RegistrationOpen,
 	}
 }
@@ -134,6 +138,7 @@ func RegisterHooks(app core.App) {
 		return errConsentLocked
 	})
 	registerConsentGuard(app)
+	registerKeyGuard(app)
 }
 
 // PrivateDir legt pb_data/tl_private bei Bedarf an (nur für den Server lesbar).

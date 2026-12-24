@@ -1,6 +1,6 @@
 # Backlog
 
-Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHANGELOG.md), Hintergründe in den [Konzepten](docs/konzepte/README.md). Reihenfolge innerhalb eines Abschnitts = Vorschlag zur Priorität. Ideen sind noch nicht entschieden.
+Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHANGELOG.md), Hintergründe in den [Konzepten](docs/konzepte/README.md). Reihenfolge innerhalb eines Abschnitts = Vorschlag zur Priorität. Ideen sind noch nicht entschieden.
 
 ## Braucht dich (Nutzerhandlung)
 
@@ -20,6 +20,21 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Mitteilungen am iPhone prüfen (L-Z08):** Lage des Teilen-Symbols und die Schritte „Zum Home-Bildschirm“ in Safari (iOS 18) gegen die Anleitung in Einstellungen → Mitteilungen.
 
 
+## Prüfung Server und Sicherheit (23. 12. 2026)
+
+0 hoch, 6 mittel, 13 niedrig; Umsetzung im [Protokoll](docs/protokoll/2026-12-23-pruefung-server.md). Lukas wählte „erst Ausrollen, dann Push, dann Obergrenzen“.
+
+- [x] **P3 Ausrollen und CI** (M6, N1, N13, von N3 Rechte und Zeitlimits).
+- [x] **P1 Push härten** (M1, M2, M3 a/c/d, M3 b nur für unbekannte Dienste, N6, N10).
+- [x] **P2 Obergrenzen** (M4, M5, N4, N8, N9).
+- [x] **Erledigte Mitteilungs-Jobs löschen (M3 c):** nach 30 Tagen, täglich; der Satz zur Speicherdauer kommt mit Datenschutz-Fassung 20 (PR 229, nur gemeinsam ausrollen).
+- [ ] **Actions und Basis-Images auf Commit bzw. Digest festlegen (Rest von N3):** aus der Cloud-Sitzung nicht nachschlagbar (kein Zugriff auf fremde Repositories).
+- [ ] **Abo regelmäßig neu melden:** `refreshPush` meldet ein Abo nur bei geänderter Adresse. Meldet es der Client z. B. täglich neu, darf der Server vom Dienst abgelehnte Abos (401/403) löschen statt nur zu zählen.
+- [ ] **Client: `uniqueKeyError`** (`exercises.js`) auf den Code `validation_not_unique` prüfen statt auf jeden Fehler am Feld `key` (sonst gelten `key_owner`/`key_fixed` als doppelter Schlüssel).
+- [ ] **Neuer Push-Dienst:** Meldet das Log „Abo mit unbekanntem Push-Dienst abgelehnt“, den Rechnernamen in `pushHosts` (`backend/push/endpoint.go`) ergänzen.
+- [ ] **`IMAGE` auf dem VPS auf den Commit festlegen (Rest von N1):** heute zieht das Update `latest`; der Rückweg steht in der README.
+- [ ] Noch nicht gewählt: P4 Container und Sicherung (N2, N11, N12), P5 Anmeldung (N5, N7), P6 Doku (D1 bis D9, im Doku-Abgleich).
+
 ## Code-Review Frontend (23. 12. 2026)
 
 172 Funde, Belege in den Projektdateien `code-review-2026-12-23/frontend/`, Umsetzung im [Protokoll](docs/protokoll/2026-12-23-code-review-frontend.md). Lukas wählte „B sofort, dann A und E“.
@@ -31,8 +46,41 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Puls-Zeitlimit am Gerät prüfen (iOS-Phase):** `samplesWithin` (3 s) mit ausgeschaltetem Bluetooth in der iPhone-App.
 - [x] **Paket E Rechenfehler** (LOG1-01/02/08/09, LOG2-02/04/07/08, GEGEN-05, BAUST-01/07).
 - [ ] **Reste zu Paket E:** Steigerung bei Gegengewicht bis „ohne Unterstützung“ (heute kein Vorschlag von 2,5 kg auf 0), Pausentage im Tipp „Sitzen unterbrechen“, getippte Werte in `Stepper.svelte` (leer gilt als 0, „2,5“ wird 3).
-- [ ] Noch nicht gewählt: C Zwei Geräte, D Update und Service Worker, F Verschlüsselung und Fotos, G Tests wie am Server, H Tempo, I iOS-Phase, Aufräumen (85 P3).
+- [x] **Paket C Zwei Geräte** (SYNC-05/10, GEGEN-03/06, SEITEN-03 bis 08).
+- [ ] **Reste zu Paket C:** `client_id` der Einheit aus der laufenden Einheit ableiten (zwei Geräte ohne Netz speichern sonst doppelt; ändert die Festlegung aus `einheit-geraete.md`, Entscheidung Lukas); Einschränkungen je Kennung zusammenführen (heute gilt bei Änderungen auf beiden Geräten dieses Gerät); Schalter und Plan der Mitteilungen getrennt speichern (braucht das Backend); neue iPhone-App mit der toleranten Einwilligungs-Kennung vor der ersten neuen Fassung verteilen (iOS-Phase). Aus der Gegenprüfung: eindeutige ID für ein in der Einheit hinzugefügtes Gerät (`nextExtraId` vergibt auf zwei Geräten ohne Netz dieselbe); „Deine neue Woche“ bei Änderung vor der Antwort des Servers; Hinweis beim Speichern in eine anderswo archivierte Routine.
+- [x] **Paket D Update und Service Worker** (SW-01/02/03/06/07/12/14; SW-15 bewusst nicht, siehe Protokoll).
+- [ ] **Reste zu Paket D:** Markierung im Teaser „Mitteilungen“, wenn das Neu-Abonnieren scheitert; `pushsubscriptionchange` im Service Worker; Test mit zwei echten Ständen für das Neuladen.
+- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen F Verschlüsselung und Fotos, G Tests wie am Server, H Tempo, I iOS-Phase (Web-Teil), Aufräumen (85 P3).
 - [ ] „Dein Jahr“: Einheiten vom 1.–3. Jänner zählen zum neuen Jahr, ihre Woche zum alten (LOG2-15); Entscheidung offen.
+
+## Abgleich Code und Doku (23. 12. 2026)
+
+64 Funde, Belege in den Projektdateien `abgleich-2026-12-23/`, nachgezogen im [Protokoll](docs/protokoll/2026-12-23-doku-abgleich.md) (Lukas: „in einem Zug nachziehen“). Die Doku und die zwei Stellen im Datenschutztext sind erledigt; offen ist, was Verhalten ändert oder eine Entscheidung braucht.
+
+- [x] **Referenz, CLAUDE.md, README, Regelwerke auf den Stand des Codes**, Prüfkatalog um J (Doku und Code) und K (Code) ergänzt.
+- [x] **Datenschutz Fassung 20:** gesendete Mitteilungen 30 Tage (mit #227); Protokolle des Servers liegen in Sicherungen; Kennungen von bis zu 40 früheren Einheiten, meist mit Startzeitpunkt.
+- [ ] **Einwilligung A am Server lückenhaft:** Push-Abos, Passkeys und Kontofelder, die nicht als JSON kommen, nimmt der Server auch ohne Einwilligung A an (`guard.go`, `consentGuarded`); der Client hält sie zurück. Sperre ergänzen.
+- [ ] **„Was gespeichert wird“ vervollständigen (neue Fassung):** `DATA_CATEGORIES` nennt nicht: Import-Schlüssel für den Puls (`hr_keys`), Einladungen, Zeitzone und Vorlauf der Erinnerung, Scheiben und Gewichtsschritte, Ziel-Verlauf, Onboarding-Stand, Herkunft des Push-Abos; der Mailversand (Reset, Adresswechsel) fehlt im Text.
+- [ ] **Fassung an den Wortlaut binden:** Der Server speichert die Nummer der Fassung, prüft aber nicht, welchen Text das Konto gesehen hat.
+- [ ] **`/registrieren` in `GUARDED_PATHS`:** Ein Update der Web-App während der Registrierung lädt neu; der Entwurf in `sessionStorage` fängt das meiste ab, die Regel in `CLAUDE.md` verlangt den Eintrag.
+- [ ] **Feste px-Schriftgrößen:** 14 Zeilen in Komponenten mit festen px (Zählung 23. 12. 2026, ohne Tab-Leiste und 16-px-Eingaben; meist große Anzeigen wie 22, 26, 56, 72 px ohne eigenes Token, dazu `clamp(12px, …)` im Verlauf). Klären, welche als „große Anzeige“ ein Token bekommen.
+- [ ] **Wortliste:** „Überspringen“ am ›-Knopf der Einheit, „Intensität (optional)“ im `CardioBlockSheet`, „ruhen“ in `plan/woche`.
+- [ ] **`push_test.go` prüft eine feste Dateiliste** statt des Ergebnisses; ein neues Paket, das Gesundheitsfelder läse, fiele nicht auf (Prüfkatalog K9).
+- [ ] **Passkeys nach Passwort-Reset** bleiben gültig (Prüfung Server N5); entweder entwerten oder im Text nennen.
+- [ ] **Prozess:** CHANGELOG seit #136 ohne PR-Nummern, Protokolle seit 18. 12. 2026 nicht für jeden PR (Prüfkatalog J5). Vorschlag: die Prüfskripte des Abgleichs (`abgleich-2026-12-23/werkzeug/`: Pfade, Kennungen, Rückrichtung) als Unit-Test, damit J1 und J2 maschinell laufen.
+- [ ] **Prüfkatalog:** 86 Vorschläge der Prüfung „Oberfläche und Texte“ sind nur zum Teil übernommen (siehe dort „Vorschläge, noch nicht übernommen“); Abschnitt „S Server und Betrieb“ (S1–S8) kommt mit dem PR der Server-Prüfung bzw. danach.
+
+## Prüfung Oberfläche und Texte (23. 12. 2026)
+
+590 Funde (17 P1, 185 P2, 388 P3), Liste in den Projektdateien `pruefung-2026-12-23/maengelliste.md`, Umsetzung im [Protokoll](docs/protokoll/2026-12-23-pruefung-oberflaeche.md). Lukas wählte zuerst die 17 schweren.
+
+- [x] **17 schwere Funde** (E-001 bis E-009, S-001, V-001 bis V-003, K-001 bis K-003, U-001).
+- [ ] **Entscheidung „Zwei Einheiten laufen“ (E-006):** Hauptaktion ist weiter die Einheit des anderen Geräts; Alternative „Einheit von diesem Gerät behalten“ als Hauptaktion (verwirft nichts auf dem Gerät in der Hand).
+- [ ] **Entscheidung Zielgewicht (V-002, Gegenprüfung):** Wie weit über das Ziel hinaus gilt „Erreicht“ (heute ohne Grenze), was zeigt die Karte nach einem Rückfall über das Ziel („erreicht am …“ neben „noch 1,0 kg“), und der Planvorschlag (`weightDirection` in `coachGoals.js`) steuert jenseits von 0,3 kg wieder in die Gegenrichtung.
+- [ ] **Abgewiesene Einheit (V-001, Rest):** Die Leseansicht einer wartenden Einheit zeigt die Abweisung nicht, erst „Bearbeiten“ bietet „Erneut hochladen“; teilweise hochgeladene bleiben „nur löschen“.
+- [ ] **Zeitbudget (E-004, Rest):** Die Untergrenze derselben Routine hängt weiter von der Wunschzeit ab (42 min: „ca. 40“ bei Wunsch 30, „ca. 45“ bei Wunsch 40), weil sie nie auf oder unter dem Budget landen darf.
+- [ ] **Hinweis-Platz am Ausdauer-Timer (E-005, Rest):** entsteht jetzt beim Tipp auf START, Ring und Knopf rutschen dabei einmal um 68 px; Alternative: Hinweise als Überlagerung.
+- [ ] Noch nicht gewählt: die Muster (Rückfragen, „Kein Netz“ in 7 Schreibweisen, Umbrüche bei 360 px, Wortliste, Speicherleiste, Desktop) und die übrigen P2/P3.
 
 ## Geplant
 
@@ -40,7 +88,9 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [x] **Grund der Pause und Pause im Verlauf** (22. 12. 2026, Lukas: Variante B, Protokoll `docs/protokoll/2026-12-22-pausengrund.md`): Chips im Pausen-Sheet, verschlüsselt am Konto, Start-Karte, Zeile und Kalender in Verlauf ▸ Einheiten, Einwilligung a2, Fassung 19.
 - [ ] **Pausengrund, später (22. 12. 2026):** Grund in der Wochenart „Pause“ des Rituals (`/plan/woche`, heute nur über das Pausen-Sheet), Zeile der Pause auch im Überblick (Serienpfad); prüfen, ob ein Bestandskonto ohne Verschlüsselung den Hinweis „nur auf diesem Gerät“ beim Gerätewechsel sieht.
 - [ ] **Wochenplanung, später (gelb, 20. 12. 2026):** A „Wochenbrett“ und C „Kalender“ als Alternativen zum Ritual; W3 Wiedereinstieg nach der Pause nur mit Quelle aus `sources.js` oder als (F); W5 Uhrzeit lernen; W6 Termine als `.ics` (iPhone-App: Teilen offen); W7 Wochenmuster. Ziehen auch in der Leiste „Nächste Woche“ (heute nur ansehen, Änderung im Ritual). Eigene Mitteilung „🗓️ Pause endet Sonntag“ für die letzte Pausenwoche (Konzept Abschnitt 6; heute nur „Morgen geht’s weiter“). Gleichzeitig auf zwei Geräten angelegte, überlappende Pausen beim Zusammenführen vereinen (Abzüge zählen sonst doppelt, Soll nie unter 0).
-- [ ] **Dauer je Phase (Gegenprüfung Sammel-Release 20. 12. 2026):** Tagesliste, Tag-Sheet, Pausen-Sheet und Teilen auf /plan schätzen die Dauer alter Vorlagen mit Phasen (Format 1) immer mit Phase `a`, die Routinenliste mit der aktuellen Phase; bei Phase b können „ca. 55 min“ und „Insgesamt ca. 60 min“ nebeneinander stehen. Eine gemeinsame `minutes` mit `phaseAt` für /plan, /plan/woche und Start.
+- [x] **Dauer je Phase (Gegenprüfung Sammel-Release 20. 12. 2026; erledigt 23. 12. 2026 mit „Dauer lernt mit“: /plan, /plan/woche und Start rechnen mit `phaseAt`):** Tagesliste, Tag-Sheet, Pausen-Sheet und Teilen auf /plan schätzen die Dauer alter Vorlagen mit Phasen (Format 1) immer mit Phase `a`, die Routinenliste mit der aktuellen Phase; bei Phase b können „ca. 55 min“ und „Insgesamt ca. 60 min“ nebeneinander stehen. Eine gemeinsame `minutes` mit `phaseAt` für /plan, /plan/woche und Start.
+- [ ] **Gelernte Dauer, Reste (Vorschläge 1–3, 23. 12. 2026):** Das Zeitbudget-Sheet, „Wenig Zeit“ und die Seite /plan/routine (Kopfzeile, Teilen der Routine) zeigen weiter die gerechnete Dauer (dort wird gekürzt bzw. verglichen); wer oft länger braucht, sieht auf der Heute-Karte „ca. 95 min“ und im Budget-Sheet „ca. 70 min“. Entscheiden, ob Kürzen vom gelernten Wert ausgehen soll (dann je Block skalieren).
+- [ ] **Bilder vorab, Reste (Vorschläge 1–3, 23. 12. 2026):** Vorab kommen nur die Bilder der Routine von heute. Wer eine andere Routine startet oder in der Einheit tauscht, sieht ohne Netz weiter kein Bild; bei „Gerät nach Wahl“ auf einem zweiten Gerät kann das Gerätebild fehlen (Vorladen nimmt `tl-cardio-last`, die Einheit zuerst die letzte Einheit der Routine). Möglich: beim Öffnen von „Einheit starten“ die gewählte Routine nachladen.
 - [ ] **Wochenplanung, iOS-Phase:** „Woche planen“ und „Morgen geht’s weiter“ laufen in der iPhone-App lokal (`localNotify.js`); Haptik beim Ziehen über `@capacitor/haptics` ist schon angebunden, am Gerät prüfen: Ziehen am Griff der Tagesliste und Mitscrollen am Rand in WKWebView (seit K3 ohne langes Halten, die Frage zum Kontextmenü entfällt).
 
 - [ ] **Landkarte: Reste** (19. 12. 2026, Designsystem „Valo“, Abschnitt Landkarte, Werkzeug `npm run atlas`): Bilder erledigt – seit 20. 12. 2026 alle 652 Ansichten mit Bild (Einheit 133, Start und Plan 158, Verlauf und Körper 163, Konto 198; Pulsgurt, Apple Health, Teilen-Blatt, Web Push und Fehlerseite im Test nachgestellt, 4 Einträge ohne echte Ansicht gestrichen), dazu 123 Bausteinkarten, 115 davon mit Ausschnitten aus der App (`ATLAS_PARTS=1`). Im Designsystem ebenfalls erledigt: Bild „Soll-Info“ auf /plan (war keine halbe Animation, sondern die Blase als `span` ohne `display: block`, sie zeigte den Hintergrund nur hinter den Textzeilen; `.tl-bubble` ist jetzt immer ein Block), Karten für ExercisePicker, ExerciseSheet, VolumeTable, CiteText, ActivityIcon, SortList und LineChart, Bewegungs-Tokens in `tokens.json`, Kontrasttabelle für `count-*`, `kind-*` und `tab-*` in der README (`tab-*` zusätzlich als Test in `themeColor.test.js`). Offen bleibt nur, die Landkarte nach größeren Umbauten mit `npm run atlas` nachzufotografieren.
@@ -123,13 +173,13 @@ Offene Arbeit und Ideen, Stand 18. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [x] Eigene Piktogramme für die Anleitung (bis 18. 12. 2026 „Übungshilfe“; Stufe 2 der Übungsmedien): überholt, die Lücken sind mit eigenen KI-Zeichnungen geschlossen (siehe „Letzte Bildlücke füllen“); erledigt 16. 12. 2026: Bilder für Brustpresse Maschine, Rückenstrecker-Maschine, Beinbeuger-Dehnung im Sitzen und Crunch (Maschine) aus den bisherigen Quellen (`docs/konzepte/medien.md`, „Lücken geschlossen“), 18. 12. 2026: Reverse Fly (Everkinetic, ähnlich) sowie mit eigenen KI-Zeichnungen Brustpresse am Kabelturm, Superman, Turkish Get-up, Trizepsstrecken an der Tischkante, Brustdrücken (Band) und Gesäß-Dehnung in Rückenlage.
 - [ ] „Konto & Daten“ als eigene Unterseite der Einstellungen.
 - [ ] **SvelteKit 3 und Capacitor 9:** bis 31. 3. 2027 (Ablauf der Ausnahmen in `web/audit-allow.json`) umsteigen oder die Ausnahmen neu bewerten; Capacitor 9 mit der iOS-Phase.
-- [ ] **Erstaufruf verkleinern:** Die Startseite lädt rund 402 kB gzip vor (Sammel-Release 18. 12. 2026, Budget 405 in `web/bundle-budget.json`); jedes weitere Paket stößt an die Grenze.
+- [ ] **Erstaufruf verkleinern:** Die Startseite lädt rund 415 kB gzip vor (gemessen 415,2 am 23. 12. 2026, Budget seitdem 420 in `web/bundle-budget.json`; am 20. 12. 2026 waren es 411,2 von 415, am 18. 12. 2026 402 von 405). Ein Hebel: die Änderungsliste der Datenschutzerklärung (`POLICY_CHANGES`) erst mit der Rückfrage nachladen; jedes weitere Paket stößt an die Grenze.
 
 ## Ideen
 
 - [x] **Desktop ab etwa 1600 px:** bleibt bei zwei Spalten mit 1064 px (Lukas, 18. 12. 2026).
 
-- [ ] **Nächste Woche planen:** Sonntags ein Sheet „Nächste Woche“, Tage nur für eine Woche verschieben (gleiche Technik wie `once` bei „Woche umplanen“).
+- [x] **Nächste Woche planen:** gebaut am 20. 12. 2026 als Ritual „Deine neue Woche“ (`/plan/woche`, Erinnerung „Woche planen“, Termin für eine Woche verschieben oder auslassen).
 - [ ] **Wochenrückblick mit Ausblick:** Am Sonntag zusätzlich „Nächste Woche: Mo Beine, Fr Rücken“, bei einem ausgefallenen Tag mit Link zum Umplanen.
 - [ ] **Tagesform vor dem Start:** Frage „Wie fühlst du dich?“ (1–5); bei schlechtem Wert „Wenig Zeit?“ oder eine leichtere Variante anbieten. Braucht eine Quelle für die Regel oder wird als (G) gekennzeichnet.
 - [ ] **Was liegt nur auf dem Gerät:** Unter Einstellungen → Daten wartende Einheiten, Fotos und Kontofelder samt letztem Abgleich anzeigen.

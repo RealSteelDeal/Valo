@@ -14,6 +14,10 @@ const write = (k, v) => {
 	try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* voll oder gesperrt */ }
 };
 
+const templateOf = ({ id, key, name, kind, sort, phases, blocks, user, format, archived, updated }) => ({
+	id, key, name, kind, sort: sort || 0, phases, blocks, user: user || '', format: format || 0, archived: !!archived, updated: updated || ''
+});
+
 /** Übungen und Vorlagen vom Server holen und zwischenspeichern; wirft ohne Netz (Onboarding entscheidet nur mit frischem Stand, E7). */
 export async function fetchCatalog() {
 	const [exercises, templates] = await Promise.all([
@@ -33,10 +37,22 @@ export async function fetchCatalog() {
 			archived: !!archived,
 			user: user || ''
 		})),
-		templates: templates.map(({ id, key, name, kind, sort, phases, blocks, user, format, archived, updated }) => ({
-			id, key, name, kind, sort: sort || 0, phases, blocks, user: user || '', format: format || 0, archived: !!archived, updated: updated || ''
-		}))
+		templates: templates.map(templateOf)
 	};
+	write(CAT_KEY, cat);
+	return cat;
+}
+
+/**
+ * Eine eben gespeicherte Routine in den Cache legen (Code-Review 23. 12. 2026, SEITEN-03): Scheitert das Nachladen
+ * gleich nach dem Speichern, stünde sonst überall wieder der alte Stand. → Katalog aus dem Cache mit dem Datensatz.
+ */
+export function cacheTemplate(rec) {
+	const cat = read(CAT_KEY, null);
+	if (!cat || !Array.isArray(cat.templates)) return null; // ohne Cache nichts anlegen: ein Katalog nur aus dieser Routine wäre falsch
+	const t = templateOf(rec);
+	const at = cat.templates.findIndex((x) => x.id === t.id);
+	cat.templates = at < 0 ? [...cat.templates, t] : cat.templates.map((x, i) => (i === at ? t : x));
 	write(CAT_KEY, cat);
 	return cat;
 }

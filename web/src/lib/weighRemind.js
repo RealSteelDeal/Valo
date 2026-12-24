@@ -1,4 +1,4 @@
-import { userField } from './userField.js';
+import { userField, mergeKeys } from './userField.js';
 import { dayKey } from './phase.js';
 import { bodyLog } from './body.js';
 
@@ -19,7 +19,7 @@ export function validWeigh(v) {
 	return { on: o.on === true, days, time: typeof o.time === 'string' && HHMM.test(o.time) ? o.time : WEIGH_DEFAULT.time };
 }
 
-export const weighRemind = userField('weigh_remind', { ...WEIGH_DEFAULT }, validWeigh);
+export const weighRemind = userField('weigh_remind', { ...WEIGH_DEFAULT }, validWeigh, { merge: mergeKeys });
 
 /** Kurzfassung der Tage für die Beschreibung: „Mo · Mi · Fr“, „Jeden Tag“ oder „Keine Tage gewählt“. */
 export function weighDaysText(days) {

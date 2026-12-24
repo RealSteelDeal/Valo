@@ -1,9 +1,9 @@
 <script>
 	import { isBriskCardio, briskHintField, briskHint, BRISK_MEASURE } from '$lib/brisk';
 	import { routineLabel } from '$lib/routineName.js';
-	import { approxMin } from '$lib/format.js';
+	import { cutMin } from '$lib/format.js';
 	import { radioGroup } from '$lib/radioGroup.js';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { toaster, UNDO_SET_MS } from '$lib/toast.svelte.js';
 	import { net } from '$lib/net.svelte.js';
 	import { sinceText, LIVE_END, WORD_NOT_DONE } from '$lib/words.js';
@@ -209,8 +209,9 @@
 			const n = sets.reduce((a, x) => a + setsOf(x).length, 0);
 			status = n || done ? `${n} von ${sets.reduce((a, x) => a + x.sets, 0)}` : 'offen';
 		} else if (st.kind === 'check') {
-			const n = st.items.filter(isDone).length;
-			status = n || done ? `${n} von ${st.items.length}` : 'offen';
+			const open = st.items.filter((x) => !dropped(x));
+			const n = open.filter((x) => !!s.checks[x.id]).length;
+			status = n || done ? `${n} von ${open.length}` : 'offen';
 		} else status = `${stepMinutes(st)}\u00a0min`;
 		// Minuten eines Kraft-Schritts standen früher unter dem Titel (Nichts streichen): jetzt hier als Unterzeile
 		const sub = [sets.length && !pr.skipped ? `${stepMinutes(st)}\u00a0min` : '', !pr.skipped && off ? `${off} weggelassen` : '', !pr.skipped && left.length ? `${left.map((x) => splitTitle(x.name).main).join(', ')} ${WORD_NOT_DONE}` : ''].filter(Boolean).join(' · ');
@@ -338,10 +339,16 @@
 	// L-E02 (3): Pausenende auch bei gesperrtem Handy – nur wo das Gerät es direkt einschalten kann, einmal je Gerät
 	const PUSH_OFFER = 'tl-push-offer';
 	const pushOffered = () => { try { return !!localStorage.getItem(PUSH_OFFER); } catch { return true; } };
+	// Als Zeile im ersten Pausen-Panel statt als Hinweis beim Öffnen (Prüfung 23. 12. 2026, E-008: lag dort über START)
+	let pushOffer = $state(false);
 	function offerPush() {
 		if (s.ended || pushSupport() !== 'ok' || deviceEnabled() || permission() === 'denied' || pushOffered()) return;
 		try { localStorage.setItem(PUSH_OFFER, '1'); } catch { /* ohne Speicher kommt das Angebot wieder */ }
-		toasts.show('Pausenende auch bei gesperrtem Handy melden?', null, { ms: 15000, action: { label: 'Einschalten', run: () => enablePush().then(() => refreshPush()).catch(() => {}) } });
+		pushOffer = true;
+	}
+	function takePushOffer() {
+		pushOffer = false;
+		enablePush().then(() => refreshPush()).catch(() => {});
 	}
 	// Im Abschluss: wo es nicht direkt geht (Safari ohne Home-Bildschirm), führt ein Textknopf zur Anleitung (L-Z08)
 	const pushSetup = $derived(!!s?.ended && pushSupport() === 'install');
@@ -799,6 +806,8 @@
 	const prepItem = (it) => blocks.find((b) => b.id === it.block)?.type === 'check';
 	// Warnung beim Weglassen der Vorbereitung, ein Text für Übung, Menü und Block (Prüfung 18. 12. 2026, C7)
 	const prepNameOf = (it) => blocks.find((b) => b.id === it.block)?.name || it.name;
+	// Eine einzelne Übung der Vorbereitung: der Block fällt nicht weg, eigener Satz (Prüfung 23. 12. 2026, E-009)
+	const prepItemWarn = (it) => (items.filter((x) => x.block === it.block && !dropped(x) && x.id !== it.id).length ? `${shortName(it.name)} gehört zu „${prepNameOf(it)}“. Wenn es zeitlich geht, lieber kurz machen.` : prepWarnText(prepNameOf(it)));
 	const prepWarnText = (name) => `${name} fällt heute weg. Sie steht in deinem Plan, weil sie dich auf die Übungen vorbereitet – wenn es zeitlich geht, lieber kurz machen.`;
 	const canDrop = (it) => !dropped(it) && !setsOf(it).some(isWork) && !s.checks[it.id];
 	function dropItem(it) {
@@ -809,13 +818,19 @@
 		if (!s.skip) s.skip = {};
 		s.skip[it.id] = true;
 		persist();
-		showToast(`${shortName(it.name)} heute weggelassen`, () => undrop(it));
-		startTransition(i, was);
+		// Nur weggelassen ist nicht geschafft: kein Lob und keine Pause, gleich weiter zum nächsten offenen Schritt
+		const none = steps[i].items.every((x) => dropped(x));
+		const j = none && !was && i === stepIdx && !(restLeft > 0) ? nextOpenStep(steps, i, isDone) : -1;
+		if (j >= 0) go(j);
+		if (s.rest?.from === it.id || s.rest?.step === steps[i].id) { aimRest(); persist(); }
+		showToast(`${shortName(it.name)} heute weggelassen`, () => { undrop(it); if (j >= 0) go(i); });
+		if (!none) startTransition(i, was);
 	}
 	function undrop(it) {
 		if (!s.skip?.[it.id]) return;
 		delete s.skip[it.id];
 		celebrated.delete(steps[stepIndexOf(it)]?.id);
+		if (s.rest?.from === it.id) aimRest();
 		persist();
 	}
 	// L-E11: „Nicht mehr in meinen Routinen“ – entfernen bzw. ersetzen in allen eigenen Routinen (nur mit Netz, M-06)
@@ -946,6 +961,10 @@
 	// Genau eine gefüllte Hauptaktion je Moment (N6, Korrektur B1): steht das Pausen-Panel, ist seine Aktion die eine;
 	// sonst der Timer, solange er offen ist, und erst danach „Weiter“ bzw. „Beenden“ unten.
 	const restOn = $derived(restShown);
+	$effect(() => {
+		const running = restMode === 'run' || restMode === 'pre';
+		untrack(() => { if (running && !pushOffer) offerPush(); else if (!running) pushOffer = false; });
+	});
 	// Reserve-Frage im Pausen-Panel, solange es da ist (läuft, geschafft; nach abgelaufener Pause gilt der nächste Satz), sonst an der Karte
 	const rirInRest = $derived(restShown);
 	// Name des nächsten Schritts beim Anzeigen aus dem aktuellen Plan (nach einem Tausch steht der neue Name, L-E28)
@@ -954,6 +973,8 @@
 		if (!s?.rest) return '';
 		if (restStep) return titleOf(restStep);
 		const it = s.rest.from ? items.find((x) => x.id === s.rest.from) : null;
+		// Wurde das Ziel der Pause inzwischen weggelassen, nennt sie keine Übung mehr
+		if (it && (dropped(it) || skipped(it.block))) return '';
 		if (it) return `${shortName(it.name)} · Satz ${setsOf(it).length + 1}`;
 		return s.rest.next || '';
 	});
@@ -1014,6 +1035,7 @@
 			delete s.swaps[it.id];
 			ensureInput(plan.key, plan.reps, plan.tracking ?? trackingOf(exByKey[plan.key]));
 		}
+		if (s.rest?.from === it.id) aimRest();
 		persist();
 		swapFor = null;
 	}
@@ -1045,6 +1067,31 @@
 	let swapAsk = $state(null); // { it, key, n }
 	const keepSwapAsk = holder();
 	const swapAskView = $derived(keepSwapAsk(swapAsk));
+	/**
+	 * Ziel der laufenden Pause nachziehen (Prüfung 23. 12. 2026, E-001/E-002): nach Tausch, „Rest mit …“ und Weglassen
+	 * nennen Panel, Ansage und Mitteilung die Übung bzw. den Schritt, der jetzt wirklich folgt. `id`: neues Ziel der Satzpause.
+	 */
+	function aimRest(id = s.rest?.from) {
+		if (!s.rest) return;
+		if (s.rest.step) {
+			// Übergangspause: ist ihr Schritt inzwischen weggelassen, zeigt sie auf den nächsten offenen
+			const i = steps.findIndex((st) => st.id === s.rest.step);
+			if (i < 0 || !stepDone(steps[i])) return;
+			const j = nextOpenStep(steps, i, isDone);
+			if (j < 0) { clearRest(); return; }
+			s.rest.step = steps[j].id;
+			s.rest.next = titleOf(steps[j]);
+			s.rest.body = `Weiter mit ${titleOf(steps[j])}.`;
+		} else {
+			if (!id) return;
+			const to = items.find((x) => x.id === id);
+			const gone = !to || dropped(to) || skipped(to.block);
+			s.rest.from = id;
+			s.rest.next = gone ? '' : `${shortName(to.name)} · Satz ${setsOf(to).length + 1}`;
+			s.rest.body = gone ? 'Zeit für den nächsten Satz.' : `Weiter mit ${shortName(to.name)}.`;
+		}
+		if (!s.rest.rang && s.rest.until > Date.now()) schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title || restTitle(), body: s.rest.body, url: '/einheit' });
+	}
 	function swapRest() {
 		const { it, key, n } = swapAsk;
 		swapAsk = null;
@@ -1056,10 +1103,13 @@
 		syncAdded();
 		const ni = items.find((x) => x.id === id);
 		if (ni) ensureInput(ni.key, ni.reps, ni.tracking);
+		// Läuft die Pause noch auf die alte Übung, kündigt sie ab jetzt die neue an (Panel, Ansage, Mitteilung)
+		const aimed = s.rest?.from === it.id;
+		if (aimed) aimRest(id);
 		persist();
 		const i = steps.findIndex((st) => st.items.some((x) => x.id === id));
 		if (i >= 0 && i !== stepIdx) go(i);
-		showToast(`Weiter mit ${shortName(ex.name)}`, () => { delete s.added[id]; syncAdded(); persist(); });
+		showToast(`Weiter mit ${shortName(ex.name)}`, () => { delete s.added[id]; syncAdded(); if (aimed && s.rest?.from === id) aimRest(it.id); persist(); });
 	}
 	// L-E09: Übung hinzufügen – als neuer Schritt nach dem aktuellen, im aktuellen bzw. nächsten Kraft-Block
 	let addOpen = $state(false);
@@ -2157,7 +2207,7 @@
 				records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before), tracking: tracking(r.key) })),
 				cardioRecords: findCardioRecords(partsOf(cardio, s.startedAt), cardioParts(before)).slice(0, 3),
 				cardioFeedback: cardioFeedback(partsOf(cardio, s.startedAt, plan.kind), cardioParts(before), { quiet: nudgeQuiet() || Number(entry.session.shoulder) >= 4 }),
-				...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from } } : {}),
+				...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from, wanted: plan.budget.minutes } } : {}),
 				// Vergleich mit dem letzten Mal derselben Routine und Ausblick auf den nächsten Plantag (UX-Prüfung E22)
 				...summaryContext(entry, before),
 				voice: voiceFacts(before, !!cache.at, sets),
@@ -2246,7 +2296,6 @@
 		// L-G01: Start bietet „Einheit beenden“ über /einheit?ende=letzte an, sonst fragt die Einheit selbst
 		if (forgotAt) { if (new URLSearchParams(location.search).get('ende') === 'letzte') endTraining(forgotAt); else menu = 'forgot'; }
 		refreshPush(); // App: heutige Erinnerung entfällt, sobald eine Einheit läuft
-		offerPush();
 		let unHr = () => {};
 		if (hrm.hrSupported() && hrm.savedDevice()) {
 			const resume = !!s.hr;
@@ -2461,9 +2510,12 @@
 				</div>
 				<!-- Skizze komplett-02/04/06 (Lukas 18. 12. 2026): Ausdauer „Aufwärmen · 10 min“ mit „Gerät ändern“, Dehnen/Vorbereitung
 				     „1 von 3 · <Hinweis>“, Kraft ohne Zeile (Blockhinweis im ⋯, Minuten in der Übersicht) -->
-				{#if cur.kind === 'check'}
+				{#if skipped(cur.blockId)}
+					<!-- weggelassen ist nicht gemacht: keine Zählzeile „3 von 3“, die Zeile „Heute weggelassen.“ darunter sagt es -->
+				{:else if cur.kind === 'check'}
 					{@const ckAll = cur.items.filter((x) => !dropped(x))}
-					{@const ckDone = ckAll.filter((x) => isDone(x)).length}
+					<!-- gezählt wird, was abgehakt ist: „Rest weglassen“ macht aus 1 von 3 kein 3 von 3 (Prüfung 23. 12. 2026, E-003) -->
+					{@const ckDone = ckAll.filter((x) => !!s.checks[x.id]).length}
 					<p class="crumb"><span class="cl"><span><b>{ckDone} von {ckAll.length}</b>{#if bh && bh.length <= 40}{' · '}{bh}{/if}</span>{#if bh && bh.length > 40}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span></p>
 				{:else if cur.kind === 'timer' || !solo}
 					<p class="crumb"><span class="cl"><span>{#if crumb}<b>{crumb}</b>{' · '}{/if}{stepMinutes(cur)}&nbsp;min</span>{#if bh}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span>
@@ -2545,7 +2597,7 @@
 						{#if dropped(it)}
 							<!-- L-E11: heute weggelassen, durchgestrichen mit „Doch machen“; Vorbereitung warnt sichtbar (Nie verstecken) -->
 							<div class="skip on dropline"><span>Heute weggelassen.</span><button class="tl-textbtn" onclick={() => undrop(it)} aria-label="Doch machen: {it.name}">Doch machen</button></div>
-							{#if prepItem(it)}<Message kind="warning" box class="prepwarn" text={prepWarnText(prepNameOf(it))} />{/if}
+							{#if prepItem(it)}<Message kind="warning" box class="prepwarn" text={prepItemWarn(it)} />{/if}
 						{:else}
 						{#if s.switched?.[it.id] && !isDone(it)}<p class="hint switchline">{switchLine(it)}</p>{/if}
 						{#if isSets}
@@ -2710,8 +2762,8 @@
 							{@const stage = stageOf(it, left)}
 							{@const hint = hintTimer(it) ? hintShown(it, left, over) : null}
 							<!-- Überzeit (Lukas 19. 12. 2026): keine Box „Zeit um · weiter mit …“ mehr; „Geschafft“ steht im Ring, das Ziel im Panel („Gleich: …“) -->
-							<!-- Countdown-Hinweise (Lukas 18. 12. 2026): Platz reserviert, solange der Timer läuft, damit der Ring nicht springt -->
-							{#if hintTimer(it)}
+							<!-- Countdown-Hinweise (Lukas 18. 12. 2026): Platz reserviert, sobald der Timer gestartet ist, damit der Ring nicht springt; vor dem Start nicht, sonst rutscht START aus dem ersten Blick -->
+							{#if hintTimer(it) && (timer(it).since || left < secOf(it))}
 								<div class="cdslot" data-hints={it.id} role="status">
 									{#if hint}
 										{#key hint.n}
@@ -2849,7 +2901,7 @@
 			{#each checkList as c (`${c.it.id}:${c.i}`)}
 				<div class="checkq" role="note"><p>{shortName(c.it.name)}, Satz {c.i + 1}: {c.x.check === 'nokg' ? 'ohne Gewicht · prüfen' : `${formatSet(c.x, c.it.tracking)} prüfen`}</p><button onclick={() => confirmSet(c.it, c.i)}>Stimmt</button><button onclick={() => tapSet(c.it, c.i)}>Ändern</button></div>
 			{/each}
-			{#if plan.budget}<p class="mute">Gekürzt auf ca. {approxMin(plan.budget.to)}&nbsp;min</p>{/if}
+			{#if plan.budget}<p class="mute">Gekürzt auf ca. {cutMin(plan.budget.to, plan.budget.minutes)}&nbsp;min</p>{/if}
 			<!-- L-G01: Ende einer vergessenen Einheit steht auf der letzten Eingabe und lässt sich ändern -->
 			{#if forgotAt}<p class="endline">Ende {clockText(Date.parse(s.ended))}{' · '}<label class="tl-textbtn">Ändern<input class="endin" type="datetime-local" min={localInput(Date.parse(s.startedAt))} max={localInput(Date.now())} value={localInput(Date.parse(s.ended))} onchange={(e) => setEnd(e.currentTarget.value)} aria-label="Ändern: Ende der Einheit" /></label></p>{/if}
 			{#if hrSum}
@@ -2953,7 +3005,7 @@
 	{/snippet}
 	<div class="rest" data-mode={restMode} class:show={restShown} class:ending={restEnding && restLeft > 0} class:over={restMode === 'over' || restMode === 'done'} bind:this={restPanel} bind:clientHeight={restH} inert={!restShown} aria-hidden={!restShown}>
 		{#if restMode === 'done'}
-			<p class="rlos">Geschafft: {s.rest?.done || titleOf(steps[steps.length - 1])}</p>
+			<p class="rlos">Geschafft: {s.rest?.done || titleOf(steps.findLast((st) => st.items.some((x) => !skipped(x.block) && !dropped(x))) ?? steps[steps.length - 1])}</p>
 			{@render restRir()}
 			<button class="skip primary" onclick={() => endTraining()}>{LIVE_END}</button>
 		{:else if restMode === 'over'}
@@ -2974,6 +3026,7 @@
 			     Eine Zeile „Gleich: …“ im Lauf und im Vorlauf (Prüfung 18. 12. 2026, E14) -->
 			{#if restNextName}<p class="rnext" class:sr-only={restNextShown}>Gleich: <b>{restNextName}</b></p>{/if}
 			{@render restRir()}
+			{#if pushOffer}<p class="rpush"><span>Pausenende auch bei gesperrtem Handy melden?</span>{' '}<button onclick={takePushOffer}>Einschalten</button></p>{/if}
 			<div class="rbtns">
 				<button onclick={() => adjustRest(-15)} aria-label="−15&nbsp;s: Pause kürzer">−15&nbsp;s</button>
 				<button onclick={() => adjustRest(15)} aria-label="+15&nbsp;s: Pause länger">+15&nbsp;s</button>
@@ -2990,7 +3043,7 @@
 		onaddsec={moreView?.type === 'timer' && zone2Block(moreView) ? () => { const b = moreView.block; moreFor = null; addSection(b); } : undefined}
 		onswitchdev={moreView?.type === 'timer' && switchable(moreView) ? () => { const it = moreView; moreFor = null; switchDevice(it); } : undefined}
 		onrmsec={moreView?.type === 'timer' && removable(moreView) ? () => { const id = moreView.id; moreFor = null; removeSection(id); } : undefined} plates={moreView?.tracking === 'weight_reps' && !s.ended && !isDone(moreView) && s.inputs[moreView.key] && setupOf(moreView.key) ? plateDetail(plateLabel(moreView, s.inputs[moreView.key])) : ''} onplates={() => { const it = moreView; moreFor = null; openPlates(it); }} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'}
-		pairName={moreView && !s.ended ? pairCandidate(items, moreView)?.name || '' : ''} paired={!!(moreView?.paired || moreView?.pairedWith)} canDrop={!!moreView && moreView.type !== 'timer' && canDrop(moreView)} plusWhy={moreView?.type === 'sets' && !s.ended && plusOf(moreView)?.none ? plusWhy(plusOf(moreView)) : ''} onplus={moreView?.type === 'sets' && !s.ended && plusOf(moreView) && !plusOf(moreView).none ? () => { const it = moreView; moreFor = null; openPlus(it); } : undefined} onswap={moreView?.type === 'sets' && !isDone(moreView) ? () => { const it = moreView; moreFor = null; openSwap(it); } : undefined} prepWarn={moreView && prepItem(moreView) ? prepWarnText(prepNameOf(moreView)) : ''}
+		pairName={moreView && !s.ended ? pairCandidate(items, moreView)?.name || '' : ''} paired={!!(moreView?.paired || moreView?.pairedWith)} canDrop={!!moreView && moreView.type !== 'timer' && canDrop(moreView)} plusWhy={moreView?.type === 'sets' && !s.ended && plusOf(moreView)?.none ? plusWhy(plusOf(moreView)) : ''} onplus={moreView?.type === 'sets' && !s.ended && plusOf(moreView) && !plusOf(moreView).none ? () => { const it = moreView; moreFor = null; openPlus(it); } : undefined} onswap={moreView?.type === 'sets' && !isDone(moreView) ? () => { const it = moreView; moreFor = null; openSwap(it); } : undefined} prepWarn={moreView && prepItem(moreView) ? prepItemWarn(moreView) : ''}
 		onhelp={() => moreHelp(moreView)} onhistory={() => openHistory(moreView)} ongear={() => { gearFor = moreView; moreFor = null; }} onpair={() => pairNext(moreView)} onunpair={() => unpair(moreView)} ondrop={() => dropItem(moreView)} blockSkip={moreView ? blockSkipOf(moreView.block) : null} onskipblock={(bs) => skipBlock(bs)} onremove={moreView && moreView.type !== 'timer' && (moreView.swappedFrom ?? moreView).key && !moreView.added ? () => openRemove(moreView) : undefined} blockHint={moreView && cur?.kind === 'sets' && solo && moreView.id === solo.id && bh ? `${cur.blockName || 'Block'}: ${bh}` : ''} onclose={() => (moreFor = null)} />
 	<BottomSheet open={!!blockMore && !moreFor} onclose={() => (blockMore = null)} title={blockSkipOf(blockMore)?.name ?? ''}>
 		{@const bs = blockSkipOf(blockMore)}
@@ -3472,6 +3525,7 @@
 	.box.chk[aria-pressed='false'] :global(svg) { visibility: hidden; }
 	.it.ok[data-type='check'] { background: var(--primary-soft); border-color: var(--primary); }
 	.it.ok[data-type='check'] h3 { color: var(--primary-ink); }
+	.it[data-type='check'] h3 { overflow-wrap: anywhere; hyphens: auto; }
 	.it[data-type='check'] .ttl2 { position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
 	.rowtxt { all: unset; cursor: pointer; font: inherit; color: inherit; }
 	.rowtxt::after { content: ''; position: absolute; inset: 0; }
@@ -3559,6 +3613,8 @@
 	.rest .skip { background: var(--rest-accent); border: 1px solid var(--rest-accent); color: var(--on-rest-accent); font-weight: 700; margin: 0; justify-content: center; box-shadow: none; }
 	.rest .num { font: var(--num-weight) var(--num-lg)/1 var(--num-font); letter-spacing: var(--num-tracking); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.rdone, .rnext { margin: 0; font-size: var(--fs-base); line-height: 1.3; }
+	.rpush { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--fs-md); line-height: 1.3; }
+	.rpush button { min-height: 44px; padding: 0 14px; }
 	.rdone { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 	.rdone :global(svg) { width: 18px; height: 18px; flex: none; }
 	.rnext b { font-weight: 700; }

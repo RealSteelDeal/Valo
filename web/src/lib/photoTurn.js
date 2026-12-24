@@ -18,6 +18,15 @@ export function nextPhotoTurn() {
 	try { localStorage.setItem(PHOTO_TURN, String((photoTurn() + 1) % 1_000_000)); } catch { /* voll: Foto bleibt */ }
 }
 
+/** Zuletzt gewählte Geräte { cardio, warm } wie in der Einheit (`tl-cardio-last`); {} ohne Eintrag. */
+export function cardioLast() {
+	try {
+		return JSON.parse(localStorage.getItem(CARDIO_LAST)) || {};
+	} catch {
+		return {};
+	}
+}
+
 /** Gerät für die Fotowahl: beide Laufband-Arten zeigen dieselben Fotos. */
 export const photoDevice = (device) => (String(device || '').startsWith('laufband') ? 'laufband' : String(device || ''));
 
@@ -30,10 +39,6 @@ export function plannedDevice(blocks) {
 	const b = cardio.find((x) => x.cardio.role === 'main') || cardio[0];
 	if (!b) return '';
 	if (b.cardio.activity) return photoDevice(b.cardio.activity);
-	try {
-		const last = JSON.parse(localStorage.getItem(CARDIO_LAST)) || {};
-		return photoDevice(b.cardio.role === 'main' ? last.cardio : last.warm);
-	} catch {
-		return '';
-	}
+	const last = cardioLast();
+	return photoDevice(b.cardio.role === 'main' ? last.cardio : last.warm);
 }

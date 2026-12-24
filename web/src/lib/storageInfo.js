@@ -83,6 +83,7 @@ export const STORAGE = [
 	{ key: 'tl-sound-warn', store: 'local', scope: 'geraet', purpose: 'Schalter „Vorwarnung“.', until: DEVICE_STAYS },
 	{ key: 'tl-voice-last', store: 'local', scope: 'geraet', purpose: 'Letzter Trainersatz je Stelle (Countdown, Bereich und Einheit fertig), damit die nächste Einheit mit einem anderen beginnt.', until: DEVICE_STAYS },
 	{ key: 'tl-photo-turn', store: 'local', scope: 'geraet', purpose: 'Zähler der hier gespeicherten Einheiten: welches Foto auf Start, Schritt 1 und in der Zusammenfassung dran ist.', until: DEVICE_STAYS },
+	{ key: 'tl-zone', store: 'local', scope: 'geraet', purpose: 'Zeitzone, in der dieses Gerät zuletzt war: Nach einer Reise richten sich die Erinnerungen nach der neuen Ortszeit.', until: DEVICE_STAYS },
 	{ key: 'tl-vol-dumbbell', store: 'local', scope: 'geraet', purpose: 'Merkt, dass der Hinweis „Volumen zählt jetzt beide Hanteln.“ im Verlauf schon einmal kam.', until: DEVICE_STAYS },
 	{ key: 'tl-push-offer', store: 'local', scope: 'geraet', purpose: 'Merkt, dass das Angebot „Pausenende auch bei gesperrtem Handy melden?“ schon einmal kam.', until: DEVICE_STAYS },
 	{ key: 'tl-speech', store: 'local', scope: 'geraet', purpose: 'Schalter „Ansage am Pausenende“.', until: DEVICE_STAYS },
@@ -95,7 +96,7 @@ export const STORAGE = [
 	{ key: 'tl-update-reload', store: 'session', scope: 'geraet', purpose: 'Zeitpunkt des letzten automatischen Neuladens nach einem Update.', until: 'beim Schließen des Tabs' },
 
 	{ key: 'shell-', prefix: true, store: 'cache', scope: 'geraet', purpose: 'Dateien der App (Seiten, Skripte, Schriften, Symbole), damit sie ohne Netz startet. Keine Trainingsdaten.', until: 'beim nächsten Update (der vorige Stand bleibt einmal stehen)' },
-	{ key: 'media', store: 'cache', scope: 'geraet', purpose: 'Übungsbilder und Fotos der App, die du schon einmal angesehen hast. Keine Trainingsdaten.', until: 'neuere Fassungen ersetzen ältere; weg mit den Website-Daten' },
+	{ key: 'media', store: 'cache', scope: 'geraet', purpose: 'Übungsbilder und Fotos der App, die du schon einmal angesehen hast, dazu die Übungsbilder der Routine von heute. Keine Trainingsdaten.', until: 'neuere Fassungen ersetzen ältere; weg mit den Website-Daten' },
 	{ key: 'hr-recording.json', store: 'app', scope: 'geraet', purpose: 'Pulswerte der laufenden Aufzeichnung mit dem Gurt, damit sie ein Beenden der App im Hintergrund übersteht.', until: 'beim Speichern oder Verwerfen der Einheit' },
 	{ key: 'Darstellung (iOS-Einstellungen der App)', store: 'app', scope: 'geraet', purpose: 'Hell, dunkel oder automatisch, damit die App schon beim Start richtig aussieht.', until: 'mit der App' }
 ];

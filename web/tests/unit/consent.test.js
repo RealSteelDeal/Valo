@@ -42,7 +42,7 @@ test('Fassung, Kennungen und Herkunft wie im Go-Paket', () => {
 	// der eine Topf Kraft/Ausdauer auf 8 („sonstige Aktivitäten“, Ausdauer im Wochenrückblick; 7. 12. 2026), die
 	// Registrierung mit Einladung auf 9 (Freunde F8: Name, wer eingeladen hat, Reset durch die einladende Person), die
 	// Monatsaufgabe auf 10 (Erfolge EF-5: gewählte Aufgabe am Konto), Melden auf 11 (Meldungen als eigene Kategorie), die Sicherung außerhalb des Servers auf 12 (Cloudflare als Empfänger), Passkeys auf 13 (Schlüssel, Name, letzte Benutzung am Konto), die laufende Einheit auf 14, verständlichere Texte auf 15 (Prüfung 14. 12. 2026), Bedienung B4 auf 16, Ø Puls bei sonstigen Aktivitäten auf 17 (C2, L-E40).
-	assert.equal(POLICY_VERSION, 19);
+	assert.equal(POLICY_VERSION, 20);
 	// Der E2E-Mock meldet dieselbe Fassung wie /api/about.
 	const mock = readFileSync(new URL('../helpers/mock-api.js', import.meta.url), 'utf8');
 	assert.match(mock, new RegExp(`server_location: '', policy: ${POLICY_VERSION},`));
@@ -361,4 +361,13 @@ test('onConsent meldet geladene und gesetzte Stände; Onboarding merkt die gefra
 	markPrivacyAsked();
 	assert.equal(onboarding.get().privacy, POLICY_VERSION);
 	assert.equal(onboarding.get().state, undefined, 'kein Ablauf-Stand');
+});
+
+// Code-Review 23. 12. 2026, GEGEN-03
+test('normalizeConsent: Kennung einer neueren Fassung zählt als Einwilligung ihrer Art', () => {
+	const st = normalizeConsent({ policy: POLICY_VERSION + 1, a: entry({ text: 'a9', policy: POLICY_VERSION + 1 }), b: entry({ text: 'b7', given: true, source: 'settings' }) });
+	assert.equal(hasA(st), true);
+	assert.equal(st.a.text, 'a9');
+	assert.equal(st.b.given, true);
+	for (const bad of ['b9', 'a', 'a1x', 'xa3', 'a12345', 9]) assert.equal(normalizeConsent({ a: entry({ text: bad }) }).a, null, String(bad));
 });

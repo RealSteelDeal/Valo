@@ -183,7 +183,7 @@ test('L-T17/L-T83: Zeile „Als Nächstes“ mit Tag einmal, Uhrzeit immer zweis
 test('L-G03: Zurückkommen frischt die Anmeldung auf und lädt hoch; abgelaufen mit wartenden Einheiten ein Satz', async () => {
 	const layout = read('src/routes/+layout.svelte');
 	assert.match(layout, /const r = await refreshAuth\(\);/);
-	assert.match(layout, /if \(r === 'ok'\) \{ flush\(\); syncUserFields\(\); runDueDeletes\(\); \}/);
+	assert.match(layout, /if \(r === 'ok'\) \{ flush\(\); syncUserFields\(\); runDueDeletes\(\); /);
 	assert.match(layout, /r === 'expired' && !live\.s/);
 	const start = read('src/routes/+page.svelte');
 	assert.match(start, /title=\{expiredTitle\(outbox\.length\)\} text="Neu anmelden, dann lädt die App sie hoch\."/);

@@ -11,7 +11,8 @@
 	import { holder } from './gesture.js';
 	import { live } from './live.svelte.js';
 	import { liveSync, resolveConflict, snoozeConflict, ownDevice } from './liveSync.svelte.js';
-	import { conflictText, clockOf, endedText, endedTitle } from './liveMerge.js';
+	import { routineLabel } from './routineName.js';
+	import { conflictText, setCount, clockOf, endedText, endedTitle } from './liveMerge.js';
 
 	let busy = $state(false);
 	const keep = holder();
@@ -21,7 +22,7 @@
 	const endOf = (c) => (c.kind === 'ended' && c.cur?.lastEnd && c.cur.lastEnd.sid === live.s?.sid ? c.cur.lastEnd : null);
 	const view = $derived(keep(c ? (() => {
 		const le = endOf(c);
-		return conflictText(c.kind, { device: le ? le.device : c.cur?.device, own: ownDevice(), at: clockOf(le ? le.at : c.cur?.updated), name: c.cur?.state?.plan?.name || '', saved: le ? !!le.saved : null });
+		return conflictText(c.kind, { device: le ? le.device : c.cur?.device, own: ownDevice(), at: clockOf(le ? le.at : c.cur?.updated), name: routineLabel(c.cur?.state?.plan?.name || ''), saved: le ? !!le.saved : null, ...(c.kind === 'other' ? { sets: setCount(c.cur?.state), here: routineLabel(live.s?.plan?.name || ''), hereSets: setCount(live.s) } : {}) });
 	})() : null));
 	// Nur auf der Einheit-Seite: dort verschwindet die Einheit unter den Fingern; anderswo genügt die Startseite.
 	const gone = $derived(liveSync.endedElsewhere && page.url.pathname.startsWith('/einheit') ? liveSync.endedElsewhere : null);

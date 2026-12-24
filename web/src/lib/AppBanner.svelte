@@ -17,7 +17,7 @@
 	import { pb } from './pb';
 	import { bottomBars } from './priority.js';
 	import { isNative } from './platform';
-	import { reloadBlocker } from './appUpdate';
+	import { reloadBlocker, swFresh } from './appUpdate';
 	import { offlinePlacement } from './motion';
 	import { bannerKind, bannerText, reloadWait, liveBar, uploadBar, BACK_ONLINE_MS } from './banner';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
@@ -112,7 +112,7 @@
 	function reload() {
 		// ausdrücklich gewählt: offenes Sheet, Fokus und Rückgängig-Hinweis halten nicht auf, ungespeicherte Eingaben schon
 		const wait = reloadWait(reloadBlocker({ ...blockState(), sheet: false, typing: false, toast: false }));
-		if (!wait) { location.reload(); return; }
+		if (!wait) { swFresh({ wait: 3000 }).finally(() => location.reload()); return; }
 		note = wait;
 		clearTimeout(noteTimer);
 		noteTimer = setTimeout(() => (note = ''), 4000);

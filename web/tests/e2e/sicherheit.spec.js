@@ -548,3 +548,35 @@ for (const width of [390, 360]) {
 		});
 	}
 }
+
+// Prüfung 23. 12. 2026 (K-003): Browser ohne Web Crypto – Grund und nächster Schritt statt „Einmal entsperren“ ohne Feld
+test('Gesperrt in einem Browser ohne Verschlüsselung: kein Entsperren-Text, kein Zurücksetzen als einziger Ausweg', async ({ page }) => {
+	await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { configurable: true, get: () => false }));
+	await setup(page, { e2e_on: true, crypt: VEC.crypt, enc_coach: blobOf('coach'), enc_profile: blobOf('profile') });
+	await page.goto('/einstellungen/sicherheit');
+	const state = page.locator('[data-state="locked"]');
+	await expect(state).toContainText('Dieser Browser kann nicht entschlüsseln.');
+	await expect(state).not.toContainText('Einmal entsperren');
+	await expect(page.locator('.tl-msg--error')).toHaveText('Verschlüsselung geht in diesem Browser nicht. Öffne die App in einem aktuellen Browser über eine sichere Verbindung (https). Dort kannst du entsperren. Deine Angaben bleiben verschlüsselt am Server.');
+	await expect(page.getByText('Passphrase und Code vergessen?')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Verschlüsselte Angaben zurücksetzen' })).toHaveCount(0);
+});
+
+// Prüfung 23. 12. 2026 (K-002): „auf Netz warten, dann abmelden“ führte ohne Verschlüsselung zu Datenverlust
+test('Neues Konto ohne Verschlüsselung: Abmelden rät zum Einrichten, nicht zum Warten aufs Netz', async ({ page }) => {
+	await setup(page);
+	await page.goto('/');
+	await page.getByLabel('Gewicht heute in kg').fill('88,6');
+	await page.getByRole('button', { name: 'Eintragen' }).click();
+	await page.getByRole('link', { name: 'Einstellungen' }).click();
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+	const sheet = page.getByRole('dialog', { name: 'Trotzdem abmelden?' });
+	await expect(sheet).toContainText('nur auf diesem Gerät gespeichert, bis du die Verschlüsselung einrichtest.');
+	await expect(sheet).toContainText('Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen. Erst die Verschlüsselung einrichten, dann lädt die App alles von selbst hoch, sobald Netz da ist.');
+	await expect(sheet).not.toContainText('dann erst abmelden');
+	const link = sheet.getByRole('link', { name: 'Verschlüsselung einrichten' });
+	await expect(link).toBeVisible();
+	// der Link steht unter dem Satz, über den Knöpfen
+	const [linkBox, btnBox] = await Promise.all([link.boundingBox(), sheet.getByRole('button', { name: 'Abmelden und löschen' }).boundingBox()]);
+	expect(linkBox.y).toBeLessThan(btnBox.y);
+});

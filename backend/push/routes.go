@@ -18,13 +18,18 @@ func (s *Service) routes(se *core.ServeEvent) {
 	g := se.Router.Group("/api/push")
 	g.GET("/key", s.handleKey)
 	auth := g.Group("")
-	auth.Bind(apis.RequireAuth("users"))
+	auth.Bind(apis.RequireAuth("users"), apis.BodyLimit(bodyLimit))
 	auth.POST("/subscribe", s.handleSubscribe)
 	auth.POST("/unsubscribe", s.handleUnsubscribe)
 	auth.POST("/test", s.handleTest)
 	auth.POST("/schedule", s.handleSchedule)
 	auth.POST("/cancel", s.handleCancel)
 }
+
+// bodyLimit: Ein Abo bzw. ein Job ist wenige hundert Bytes groß.
+const bodyLimit = 16 << 10
+
+const tooMany = "Zu viele Anfragen. In einer Minute noch einmal versuchen."
 
 func (s *Service) handleKey(e *core.RequestEvent) error {
 	keys, err := s.VAPIDKeys()
@@ -57,8 +62,18 @@ func (s *Service) handleSubscribe(e *core.RequestEvent) error {
 	if !strings.HasPrefix(in.Endpoint, "https://") || in.Keys.P256dh == "" || in.Keys.Auth == "" || !validOrigin(in.Origin) {
 		return e.BadRequestError("Abo unvollständig", nil)
 	}
+	if !s.subLimit.Allow(e.Auth.Id, s.Now()) {
+		return e.TooManyRequestsError(tooMany, nil)
+	}
+	if !s.KnownHost(in.Endpoint) {
+		s.app.Logger().Warn("push: Abo mit unbekanntem Push-Dienst abgelehnt", "host", clip(endpointHost(in.Endpoint), 100))
+		return e.BadRequestError("Dieser Browser nutzt einen Push-Dienst, den die App noch nicht kennt. Bitte über „Fehler oder Idee melden“ Bescheid geben.", nil)
+	}
 	rec, err := s.app.FindFirstRecordByFilter("push_subscriptions", "endpoint = {:e}", dbx.Params{"e": in.Endpoint})
 	if errors.Is(err, sql.ErrNoRows) {
+		if err := s.trimSubscriptions(e.Auth.Id); err != nil {
+			return e.InternalServerError("", err)
+		}
 		col, cerr := s.app.FindCollectionByNameOrId("push_subscriptions")
 		if cerr != nil {
 			return e.InternalServerError("", cerr)
@@ -96,10 +111,33 @@ func (s *Service) handleUnsubscribe(e *core.RequestEvent) error {
 	return e.JSON(http.StatusOK, map[string]bool{"ok": true})
 }
 
-func (s *Service) handleTest(e *core.RequestEvent) error {
-	n, err := s.SendToUser(e.Request.Context(), e.Auth.Id, Message{Title: testText.Title, Body: testText.Body, URL: "/einstellungen", Tag: "test"})
+// trimSubscriptions hält vor einem neuen Abo Platz frei: Bei maxSubscriptions weicht zuerst das mit den meisten
+// Fehlern in Folge (ein Browser, der sein Abo erneuert, hinterlässt das alte), bei Gleichstand das ältere. Nach
+// `updated` allein träfe es das gesunde Gerät: Ein Erfolg ändert den Datensatz nicht, ein Fehlversuch schon.
+func (s *Service) trimSubscriptions(userID string) error {
+	subs, err := s.app.FindRecordsByFilter("push_subscriptions", "user = {:u}", "failures,-created", 0, 0, dbx.Params{"u": userID})
 	if err != nil {
-		return e.BadRequestError(err.Error(), nil)
+		return err
+	}
+	for i := maxSubscriptions - 1; i < len(subs); i++ {
+		if err := s.app.Delete(subs[i]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Service) handleTest(e *core.RequestEvent) error {
+	if !s.testLimit.Allow(e.Auth.Id, s.Now()) {
+		return e.TooManyRequestsError(tooMany, nil)
+	}
+	n, err := s.SendToUser(e.Request.Context(), e.Auth.Id, Message{Title: testText.Title, Body: testText.Body, URL: "/einstellungen", Tag: "test"})
+	if errors.Is(err, ErrNoDevice) {
+		return e.BadRequestError("Kein Gerät angemeldet. Mitteilungen auf diesem Gerät erst einschalten.", nil)
+	}
+	if err != nil {
+		// Nie der Text des Fehlers: Er nennt Adressen und Namen aus dem Netz des Servers (M1).
+		return e.BadRequestError("Die Mitteilung kam beim Push-Dienst nicht an. Später noch einmal versuchen; hilft das nicht, Mitteilungen auf diesem Gerät aus- und wieder einschalten.", nil)
 	}
 	return e.JSON(http.StatusOK, map[string]int{"sent": n})
 }
@@ -126,6 +164,14 @@ func (s *Service) handleSchedule(e *core.RequestEvent) error {
 		return e.BadRequestError("Zeitpunkt außerhalb des erlaubten Bereichs", nil)
 	case in.Title == "" || len(in.Title) > 200 || len(in.Body) > 500 || !strings.HasPrefix(in.URL, "/") || len(in.URL) > 200:
 		return e.BadRequestError("Text oder Ziel ungültig", nil)
+	}
+	if !s.schedLimit.Allow(e.Auth.Id, now) {
+		return e.TooManyRequestsError(tooMany, nil)
+	}
+	if n, err := s.openJobs(e.Auth.Id, in.Ref); err != nil {
+		return e.InternalServerError("", err)
+	} else if n >= maxOpenJobs {
+		return e.TooManyRequestsError("Zu viele geplante Mitteilungen.", nil)
 	}
 	rec, err := s.Schedule(e.Auth.Id, in.Kind, in.Ref, in.FireAt, Message{Title: in.Title, Body: in.Body, URL: in.URL})
 	if err != nil {

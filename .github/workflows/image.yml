@@ -5,9 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Schreibrecht auf die Registry hat nur der Job image (Prüfung 23. 12. 2026, N3).
 permissions:
   contents: read
-  packages: write
 
 # Ein neuer Push in denselben PR bricht den überholten Lauf ab; auf main läuft jeder Lauf zu Ende (Ausrollen).
 concurrency:
@@ -30,6 +30,7 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web
@@ -76,6 +77,7 @@ jobs:
   e2e:
     name: E2E (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -104,6 +106,7 @@ jobs:
   secrets:
     name: Secret-Scan (gitleaks, ganze Historie)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -118,6 +121,10 @@ jobs:
   image:
     needs: [test, e2e, secrets]
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -213,7 +220,7 @@ jobs:
           FILE_TOKEN=$(curl -fs -X POST http://127.0.0.1:8090/api/files/token -H "Authorization: $UTOKEN" | jq -r .token)
           PHOTO_NOTOKEN=$(curl -s -o /dev/null -w '%{http_code}' "$PHOTO_URL")
           PHOTO_OWN=$(curl -s -o /dev/null -w '%{http_code}' "$PHOTO_URL?token=$FILE_TOKEN")
-          # Freunde-Paket F7: Einladungen und Reset-Codes nur angemeldet; Einladen bleibt bis F8 zu (409, keine Registrierung);
+          # Freunde-Paket F7: Einladungen und Reset-Codes nur angemeldet; Einladen antwortet im Testcontainer mit 409 (seit F8 wegen fehlender Betreiberangaben, vorher weil die Registrierung zu war);
           # ein falscher Reset-Code ergibt 400 (nicht 500) und legt das Code-Pepper in tl_private an (nur für den Server lesbar)
           INVITE_ANON=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8090/api/invite -H 'Content-Type: application/json' -d '{}')
           INVITE_LIST_ANON=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/api/invite/list)
@@ -339,6 +346,33 @@ jobs:
           test "$CC_VER" = no-cache
           test "$CC_IMM" = "public, max-age=31536000, immutable"
           test "$CHUNK_GONE" = 404
+      # Eigener Schritt: GitHub lehnt einen Workflow ab, sobald ein `run` länger als 21 000 Zeichen ist (der Schritt
+      # darüber liegt knapp darunter; neue Prüfungen deshalb hier anhängen).
+      - name: Smoke-Test (Grenzen, Prüfung Server 23. 12. 2026)
+        run: |
+          trap "docker logs tlsmoke 2>&1 | tail -30" ERR
+          B=http://127.0.0.1:8090
+          J='Content-Type: application/json'
+          # /api/batch nimmt ohne Anmeldung keine 6 MB mehr an (Grenze 5 MB)
+          { printf '{"requests":[],"pad":"'; head -c 6291456 /dev/zero | tr '\0' x; printf '"}'; } > /tmp/smoke-big.json
+          BATCH_BIG=$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/batch -H "$J" --data-binary @/tmp/smoke-big.json)
+          # ein Konto mit Einwilligung A: Push-Abo auf eine Adresse im eigenen Netz und eine eigene Übung mit fremdem
+          # Schlüssel weist der Server ab, ein Abo bei einem bekannten Push-Dienst nimmt er an
+          TOKEN=$(curl -fs -X POST $B/api/collections/_superusers/auth-with-password -H "$J" -d '{"identity":"ci@example.com","password":"ci-Passwort-123"}' | jq -r .token)
+          ID=$(curl -fs -X POST $B/api/collections/users/records -H "Authorization: $TOKEN" -H "$J" -d '{"email":"smoke-grenzen@example.com","password":"smoke-Passwort-123","passwordConfirm":"smoke-Passwort-123"}' | jq -r .id)
+          UTOKEN=$(curl -fs -X POST $B/api/collections/users/auth-with-password -H "$J" -d '{"identity":"smoke-grenzen@example.com","password":"smoke-Passwort-123"}' | jq -r .token)
+          POLICY=$(curl -fs $B/api/about | jq -r .policy)
+          curl -fs -o /dev/null -X POST $B/api/account/consent -H "Authorization: $UTOKEN" -H "$J" -d "{\"kind\":\"a\",\"given\":true,\"text\":\"a1\",\"policy\":$POLICY,\"source\":\"onboarding\"}"
+          sub() { curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/push/subscribe -H "Authorization: $UTOKEN" -H "$J" -d "{\"endpoint\":\"$1\",\"keys\":{\"p256dh\":\"p\",\"auth\":\"a\"},\"origin\":\"https://training.example\"}"; }
+          PUSH_INTERN=$(sub https://127.0.0.1:1/intern)
+          PUSH_KNOWN=$(sub https://web.push.apple.com/smoke)
+          KEY_FOREIGN=$(curl -s -X POST $B/api/collections/exercises/records -H "Authorization: $UTOKEN" -H "$J" -d "{\"user\":\"$ID\",\"key\":\"zukunft_global\",\"name\":\"Smoke\",\"kind\":\"kraft\"}" | jq -r '.data.key.code // .status')
+          curl -fs -o /dev/null -X DELETE "$B/api/collections/users/records/$ID" -H "Authorization: $TOKEN"
+          echo "batch=$BATCH_BIG push_intern=$PUSH_INTERN push_known=$PUSH_KNOWN key=$KEY_FOREIGN"
+          test "$BATCH_BIG" = 413
+          test "$PUSH_INTERN" = 400
+          test "$PUSH_KNOWN" = 200
+          test "$KEY_FOREIGN" = key_owner
       - name: Trivy-Datenbank zwischenspeichern
         uses: actions/cache@v6
         with:
@@ -365,30 +399,35 @@ jobs:
           if-no-files-found: ignore
           include-hidden-files: true
           retention-days: 14
+      # Veröffentlicht wird nur von main (ein händischer Lauf auf einem Arbeitszweig überschriebe sonst `latest`,
+      # Prüfung 23. 12. 2026, M6) und genau das Image, das Smoke-Test, Trivy und Lighthouse geprüft haben (N1).
       - name: Bei ghcr.io anmelden
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Image veröffentlichen
-        if: github.event_name != 'pull_request'
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: true
-          build-args: GIT_SHA=${{ github.sha }}
-          tags: |
-            ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:${{ github.sha }}
+      - name: Geprüftes Image veröffentlichen
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag valo:test "$IMAGE:${{ github.sha }}"
+          docker tag valo:test "$IMAGE:latest"
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
 
   deploy:
     needs: image
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     concurrency: deploy
     steps:
+      - name: Laufende Version merken (Rückweg)
+        run: |
+          PREV=$(curl -fs --connect-timeout 5 --max-time 10 "$APP_URL/version.json?t=$(date +%s)" | jq -r .sha || true)
+          echo "PREV=$PREV" >> "$GITHUB_ENV"
+          echo "Vorher live: \`${PREV:-unbekannt}\` (Rückweg: README, Abschnitt „Zurück auf die vorige Version“)" >> "$GITHUB_STEP_SUMMARY"
       - name: Update auf dem VPS anstoßen
         env:
           HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
@@ -413,5 +452,14 @@ jobs:
             fi
             sleep 15
           done
-          echo "::error::Nach 10 Minuten läuft noch Version '$V' statt ${{ github.sha }}."
+          echo "::error::Nach 10 Minuten läuft noch Version '$V' statt ${{ github.sha }} (vorher live: ${PREV:-unbekannt})."
           exit 1
+      - name: /api/about prüfen (Betreiberangaben, echte Client-IP, Version)
+        if: env.SKIP != '1'
+        run: |
+          A=$(curl -fsS --connect-timeout 5 --max-time 10 "$APP_URL/api/about")
+          echo "$A" | jq '{operator_ok, ip_header, version}'
+          echo "$A" | jq -e --arg sha "${{ github.sha }}" '.operator_ok == true and .ip_header == true and .version == $sha' >/dev/null || {
+            echo "::error::/api/about weicht ab: operator_ok und ip_header müssen true sein, version der Commit. Ohne ip_header zählen die Limits je IP falsch, ohne operator_ok sind Einladungen gesperrt."
+            exit 1
+          }

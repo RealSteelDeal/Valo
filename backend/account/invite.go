@@ -27,14 +27,18 @@ import (
 var RegistrationOpen = true
 
 const (
-	inviteTTL       = 14 * 24 * time.Hour // (D4)
-	resetTTL        = 30 * time.Minute    // (3.5)
-	inviteLimit     = 10                  // erzeugte Codes je Konto und Stunde (5.3, G)
-	codeFailLimit   = 10                  // abgewiesene Code-Prüfungen je IP in 10 min (5.2, G)
-	codeFailWindow  = 10 * time.Minute
-	codeGlobalLimit = 100 // abgewiesene Code-Prüfungen insgesamt je Stunde (5.2, G)
-	resetFailLimit  = 5   // falsche Reset-Codes je gefundenem Konto, danach verfallen dessen offene (5.2)
-	legacyQuota     = 5   // Vorgabe für Bestandskonten (3.1, G)
+	inviteTTL      = 14 * 24 * time.Hour // (D4)
+	resetTTL       = 30 * time.Minute    // (3.5)
+	inviteLimit    = 10                  // erzeugte Codes je Konto und Stunde (5.3, G)
+	codeFailLimit  = 10                  // abgewiesene Code-Prüfungen je IP in 10 min (5.2, G)
+	codeFailWindow = 10 * time.Minute
+	// abgewiesene Code-Prüfungen insgesamt je Stunde (5.2, G), getrennt für Einladungen und Reset-Codes: Wer den einen
+	// Deckel füllt, sperrt nicht auch den anderen Weg (Prüfung Server 23. 12. 2026, N8). Ist ein Deckel voll, kann bis
+	// zu einer Stunde niemand diesen Weg nutzen; das steht dann als Warnung im Log.
+	codeGlobalLimit = 100
+	takenLimit      = 5 // Antworten „E-Mail schon vergeben“ je Einladungscode und Stunde (N4, G)
+	resetFailLimit  = 5 // falsche Reset-Codes je gefundenem Konto, danach verfallen dessen offene (5.2)
+	legacyQuota     = 5 // Vorgabe für Bestandskonten (3.1, G)
 	maxQuota        = 20
 	listMax         = 50 // Einträge je Liste (G)
 )

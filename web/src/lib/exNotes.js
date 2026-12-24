@@ -1,11 +1,11 @@
-import { userField } from './userField.js';
+import { userField, mergeKeys } from './userField.js';
 import { formatSet } from './exercises.js';
 import { isWarmup, isDrop, isWork, effortText } from './sets.js';
 
 // Notiz je Übung (z. B. Geräteeinstellung), am Konto: users.ex_notes { key: text }.
 const valid = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([k, v]) => k && typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.slice(0, 300)])) : {});
 
-export const exNotes = userField('ex_notes', {}, valid, { secret: true });
+export const exNotes = userField('ex_notes', {}, valid, { merge: mergeKeys, secret: true });
 export const noteFor = (key) => exNotes.get()[key] || '';
 export function setNote(key, text) {
 	const all = { ...exNotes.get() };

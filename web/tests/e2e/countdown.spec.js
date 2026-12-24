@@ -26,8 +26,14 @@ const titles = (spot) => new RegExp(`^(${COUNTDOWN[spot].titles.map((t) => t.rep
 test('Ausdauer-Timer: Stufen, Hinweiskarte, „Letzte Minute“ bis 0, Geschafft mit Überzeit, „Noch etwas dranhängen?“', async ({ page }) => {
 	await ausdauer10(page);
 	const dial = page.locator('.timer .dial');
-	await expect(page.locator('.cdslot')).toHaveCount(1); // Platz steht schon vor dem Start (nichts springt)
-	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	// Prüfung 23. 12. 2026 (E-005, Revision von „Platz schon vor dem Start“): vor dem Start kein Platzhalter, sonst rutscht
+	// START am Handy aus dem ersten Blick; ab dem Start steht der Platz, im Lauf springt nichts
+	await expect(page.locator('.cdslot')).toHaveCount(0);
+	const startBtn = page.getByRole('button', { name: 'Start', exact: true });
+	const fits = await startBtn.evaluate((el) => el.getBoundingClientRect().bottom <= document.querySelector('.stepnav').getBoundingClientRect().top);
+	expect(fits, 'START ganz über der Fußleiste').toBe(true);
+	await startBtn.click();
+	await expect(page.locator('.cdslot')).toHaveCount(1);
 	await expect(page.getByRole('button', { name: /^Anpassen/ })).toHaveCount(0); // nur am stehenden Timer
 	await expect(dial).toHaveAttribute('data-stage', '1');
 
