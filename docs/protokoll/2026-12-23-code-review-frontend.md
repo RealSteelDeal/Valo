@@ -160,3 +160,26 @@ Auftrag Lukas 23. 12. 2026 („kompletten App-Code nachziehen“). 13 Funde: EIN
 **Prüfung:** Unit 1803/1803 (8 neue in `statsFresh.test.js`), Lint und svelte-check ohne Meldung, Build im Budget (Skripte 865,3 von 870 kB, Stile 88,9 von 90, Erstaufruf 418,9 von 420, größte Datei 78,9 von 80). Playwright (Chromium): voller Lauf 828/830, die zwei Abweichungen waren der Hinweis „Kein Netz“ (behoben) und die Zählung der Abrufe (Erwartung angepasst); danach auf dem neuen Build 14 betroffene Specs 137/137. Den vollen Lauf auf dem Endstand macht die CI.
 
 iOS: gleicher Build in der WKWebView, keine nativen Änderungen. `performance.now()`, MutationObserver und IntersectionObserver gibt es dort.
+
+## Zusatz zu Paket H: Frontend gepackt ausliefern
+
+Anlass: Auf main lag die Lighthouse-Leistung der Startseite einmal bei 0,79 (Grenze 0,8). Gemessen (24. 12. 2026, lokal, Go-Server mit dem Build, je drei Läufe): Der Container liefert das Frontend ungepackt aus, Lighthouse misst deshalb 1,44 MB für die Startseite.
+
+| | ungepackt | mit gzip |
+| --- | ---: | ---: |
+| Startseite, Gesamtgewicht | 1,44 MB | 0,66 MB |
+| Startseite, Leistung (drei Läufe) | 0,90 · 0,92 · 0,89 | 0,96 · 0,93 · 0,93 |
+| Startseite, FCP / LCP | 2,4 s / 2,6 s | 1,5 s / 2,0 s |
+| /datenschutz, Gesamtgewicht | (CI: 1,455 MB) | 0,68 MB |
+
+**Lösung:** `static.Compress` (backend/static), eine Middleware nur an der Static-Route: gzip ab 1024 Bytes für Seiten, Skripte, Stile, JSON, SVG und Textdateien (`.txt`, `.md`, `.webmanifest`, `.map`), wenn der Browser es annimmt. Fotos, Schriften und Icons (schon gepackt), Teilabrufe (Range), HEAD und die API bleiben unberührt. Budget „Gesamtgewicht“ in `web/lighthouserc.json` von 1,48 auf 0,75 MB.
+
+**Was das live bringt, ist ungewiss:** Die Vorlage `caddy-snippet.txt` enthält `encode zstd gzip`. Folgt das Caddyfile am VPS ihr (von hier nicht einsehbar), packt live schon Caddy und für Nutzer ändert sich die Größe nicht. Sicher ist der Gewinn in der CI: Lighthouse misst den Container ohne Caddy und damit jetzt das, was Nutzer bekommen. Caddys `encode` lässt Antworten mit gesetztem `Content-Encoding` unverändert (Quelltext Caddy 2.10, `modules/caddyhttp/encode/encode.go`: nur wenn der Header leer ist), doppelt gepackt wird nicht. Nebenwirkung: Browser, die zstd annehmen, bekommen live gzip statt zstd von Caddy.
+
+**Folgenprüfung:** Service Worker und `fetch` entpacken selbst, die Cache-Regeln (`Cache-Control` je Pfad) gelten unverändert (Test). 304-Antworten bleiben ohne Inhalt, ein fehlender Chunk bleibt 404. Die iPhone-App lädt ihr Frontend aus dem Paket (`capacitor://localhost`), nicht vom Server. Geschützte Dateien (Fortschrittsfotos über `/api/files`) laufen nicht über diese Route.
+
+**Prüfung:** `go vet`, `go test ./...` grün (neu `TestCompress`, `TestCompressible`); Smoke-Test im Image prüft Einstiegs-Chunk und Startseite mit gzip, Schrift ohne; lokal gegen den gebauten Server nachgestellt (auch 304 und `/api/health` ohne gzip).
+
+**Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 1 P2, 8 P3. Er hat alle 576 Text-Dateien des Builds gepackt abgerufen und mit dem Original verglichen (574 gleich, 2 sind die Weiterleitung von `/index.html`, nicht aus diesem Paket), dazu 304, 404, Range, 200 gleichzeitige Abrufe und die API: ohne Befund. Behoben: Die Smoke-Prüfung bestand auch ohne gefundenen Einstiegs-Chunk (jetzt `test -n`, Vergleich entpackt gegen ungepackt, Schrift mit Typ `font/woff2`, `/api/about` ohne gzip); HEAD bleibt ungepackt und behält `Content-Length` (Test); `.md` wird gepackt (die Bildnachweis-Liste hat 164 kB); CLAUDE.md nennt die Prüfung im richtigen Smoke-Schritt. Bewusst so: `Accept-Encoding: gzip;q=0` bekommt gzip (PocketBase prüft nur das Wort, kein Browser sendet das). Nebenbei gesehen, nicht aus diesem Paket: `manifest.webmanifest` kommt als `text/plain` (Backlog).
+
+iOS: nichts zu übertragen (die App lädt das Frontend nicht vom Server).
