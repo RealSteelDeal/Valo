@@ -260,7 +260,7 @@ function badSession(c, body) {
 
 const CLOSED = ['invites', 'inviters', 'consent_log'];
 // Sperre ohne Einwilligung A wie backend/account/guard.go (Freunde F6): Konto ab dem Stichtag ohne erteilte A darf nichts
-// anlegen oder ändern (Collections unten und JSON-Felder am Konto); Bestandskonten frei.
+// anlegen oder ändern (Collections unten und jedes Kontofeld außer den Anmeldefeldern, seit 24. 12. 2026); Bestandskonten frei.
 const CONSENT_GUARDED = ['sessions', 'set_logs', 'cardio_logs', 'templates', 'exercises', 'activities', 'body_photos'];
 const USER_PLAIN = ['password', 'oldPassword', 'passwordConfirm', 'emailVisibility', 'email'];
 const CONSENT_403 = { status: 403, json: { status: 403, message: 'Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen.', data: { consent: { code: 'consent_required', message: 'Einwilligung fehlt' } } } };

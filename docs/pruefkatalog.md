@@ -144,8 +144,8 @@ Aus dem Code-Review des Frontends (Projektdateien `code-review-2026-12-23/fronte
 - **K7 Datenmenge:** Kein ungefilterter Vollabruf von `sessions`/`set_logs`/`cardio_logs` außerhalb der zentralen Ladefunktion; Funktionen über alle Einheiten werden mit 500 Einheiten gemessen.
 - **K8 Verschlüsselung und verdeckte Anfragen:** Fehlt eine Angabe, von der Verschlüsselung oder Einwilligung abhängt, gilt die strengere Regel; endgültige Aussagen („nicht mehr lesbar“) erst nach frischem Abruf; wo Anfragen eine Angabe nicht verraten dürfen, prüft ein Test Menge, Reihenfolge und Ladeattribute.
 - **K9 Tests:** kein Test ohne Assertion; der Mock bildet Regeln, eindeutige Indizes und Hooks des Servers nach oder ein Test läuft gegen den echten Server; Testdaten folgen den Migrationen; Datenschutzregeln werden am Ergebnis geprüft, nicht an einer festen Dateiliste.
-- **K11 Einwilligung am Server:** Jede Route und jeder Hook, der für ein Konto etwas anlegt oder ändert (Records-API, eigene Go-Routen), prüft `ConsentOK`; frei bleiben nur Anmelden, Löschen, Abbestellen und die Einwilligung selbst. Ein Test je Weg belegt die 403 `consent_required` und dass nichts gespeichert wurde.
 - **K10 Kein toter Code:** Ein Export ohne Aufrufer außerhalb der Tests, eine Komponente ohne Importeur und ein Kommentar, der ein Verhalten nennt, das es nicht gibt, sind Funde.
+- **K11 Einwilligung am Server:** Jede Route und jeder Hook, der für ein Konto etwas anlegt oder ändert (Records-API, eigene Go-Routen), prüft `ConsentOK`; frei bleiben nur Anmelden, Löschen, Abbestellen, Absagen, Widerrufen und die Einwilligung selbst. Ein Test je Weg belegt die 403 `consent_required` und dass nichts gespeichert wurde.
 
 ### Vorschläge, noch nicht übernommen
 

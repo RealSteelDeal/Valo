@@ -22,7 +22,8 @@ import (
 // (coach ist verschlüsselt). Seit 24. 12. 2026 (Abgleich Code und Doku) gilt die Sperre am Konto für jedes Feld außer
 // den Anmeldefeldern (vorher nur für JSON-Felder: Name, `remind_lead` und `e2e_on` gingen durch), und die eigenen
 // Routen für Push-Abos, geplante Mitteilungen (backend/push) und neue Passkeys (backend/passkey) prüfen `ConsentOK`
-// ebenso; Anmelden mit Passkey, Abbestellen und Absagen bleiben frei.
+// ebenso, auch Einladen und Reset-Codes erzeugen (invite.go); Anmelden mit Passkey, Abbestellen, Absagen und
+// Widerrufen bleiben frei.
 
 // consentGuarded: Collections, deren Datensätze nur mit A entstehen bzw. sich ändern.
 var consentGuarded = []string{"sessions", "set_logs", "cardio_logs", "templates", "exercises", "activities", "body_photos"}
@@ -48,7 +49,7 @@ func registerConsentGuard(app core.App) {
 	})
 }
 
-// ConsentOK: Das Konto darf Trainings-, Körper- und Pulsdaten am Server ablegen (Bestandskonto oder A erteilt).
+// ConsentOK: Das Konto darf am Server etwas anlegen oder ändern (Bestandskonto oder A erteilt).
 func ConsentOK(app core.App, user *core.Record) (bool, error) {
 	if push.LegacyAccount(user) {
 		return true, nil
@@ -58,6 +59,21 @@ func ConsentOK(app core.App, user *core.Record) (bool, error) {
 
 func requireConsentA(e *core.RecordRequestEvent) error {
 	if e.HasSuperuserAuth() || e.Auth == nil {
+		return nil
+	}
+	ok, err := ConsentOK(e.App, e.Auth)
+	if err != nil {
+		return e.InternalServerError("", err)
+	}
+	if ok {
+		return nil
+	}
+	return e.ForbiddenError(msgConsentA, map[string]router.SafeErrorItem{"consent": fieldErr{"consent_required", msgConsentA}})
+}
+
+// consentDenied: dieselbe Prüfung für eigene Routen dieses Pakets (Einladen, Reset-Code erzeugen).
+func consentDenied(e *core.RequestEvent) error {
+	if e.Auth == nil {
 		return nil
 	}
 	ok, err := ConsentOK(e.App, e.Auth)

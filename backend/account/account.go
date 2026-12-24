@@ -138,6 +138,7 @@ func RegisterHooks(app core.App) {
 		return errConsentLocked
 	})
 	registerConsentGuard(app)
+	registerPasskeyReset(app)
 	registerKeyGuard(app)
 }
 

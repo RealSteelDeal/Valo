@@ -54,7 +54,7 @@ func TestConsentGuardDashboardAccount(t *testing.T) {
 	forbidden("Routine", e.do("POST", "/api/collections/templates/records", fmt.Sprintf(`{"user":%q,"key":"r1.u","name":"R","kind":"kraft","format":2,"blocks":[{"id":"kraft","type":"sets","items":[]}]}`, u.Id), u))
 	forbidden("Aktivität", e.do("POST", "/api/collections/activities/records", fmt.Sprintf(`{"user":%q,"started":"2026-12-05 09:00:00.000Z","duration_min":30,"type":"rad","intensity":"mittel"}`, u.Id), u))
 	forbidden("Kontofeld", e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"notify":{"plan":[]}}`, u))
-	// Erfolge (EF-1 bis EF-4): progress ist ein JSON-Feld am Konto, die Sperre greift über jsonChanged ohne eigene Liste
+	// Erfolge (EF-1 bis EF-4): progress ist ein JSON-Feld am Konto, die Sperre greift über accountDataChanged ohne eigene Liste
 	forbidden("Erfolge", e.do("PATCH", "/api/collections/users/records/"+u.Id, progressBody, u))
 	// Batch: PocketBase meldet 400 mit der 403 der Einzelanfrage
 	if r := e.do("POST", "/api/batch", batchBody(u.Id), u); r.code != http.StatusBadRequest || !strings.Contains(r.body, `"status":403`) || !strings.Contains(r.body, "consent_required") {

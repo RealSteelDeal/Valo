@@ -348,7 +348,7 @@ test('Datenschutz Fassung 21: Änderungsliste nennt die ergänzten Angaben, den 
 	await expect(list).toContainText('Der Mail-Dienst des Betreibers steht jetzt bei den Empfängern.');
 	await expect(list).toContainText('entfernt der Server die Passkeys deines Kontos');
 	await expect(page.getByText(/dein Soll je Woche und ab wann welches galt; welche Scheiben du hast/)).toBeVisible();
-	await expect(page.getByText(/^Der Mail-Dienst des Betreibers stellt E-Mails des Servers zu/)).toBeVisible();
+	await expect(page.getByText(/^Der Mail-Dienst des Betreibers stellt als Auftragsverarbeiter E-Mails des Servers zu/)).toBeVisible();
 	await expect(page.getByText(/Andere Konten sehen sie nicht\./).first()).toBeVisible();
 	await expect(page.getByText(/→/)).toHaveCount(0); // keine Pfeilketten mehr im Text (Wortliste)
 	await expect(page.getByText(/die laufende Einheit, solange sie läuft, mit der Art des Geräts/)).toBeVisible();

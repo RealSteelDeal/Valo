@@ -151,6 +151,9 @@ const (
 // Kontingent; Codes je Konto höchstens 10 je Stunde.
 func (s *Service) handleInviteCreate(e *core.RequestEvent) error {
 	noStore(e)
+	if err := consentDenied(e); err != nil {
+		return err
+	}
 	now := s.Now()
 	if !s.Open {
 		return conflict(e, "invite_closed", msgClosed)
@@ -315,6 +318,9 @@ func revokeOpenResets(app core.App, target, by string, now time.Time) error {
 // die dieses Konto eingeladen hat; 30 min, einmal; ein neuer Code widerruft den vorigen offenen für dasselbe Konto.
 func (s *Service) handleResetCreate(e *core.RequestEvent) error {
 	noStore(e)
+	if err := consentDenied(e); err != nil {
+		return err
+	}
 	now := s.Now()
 	var in idInput
 	if err := e.BindBody(&in); err != nil || !idPattern.MatchString(strings.TrimSpace(in.User)) {
