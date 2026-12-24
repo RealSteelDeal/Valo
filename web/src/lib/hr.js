@@ -174,10 +174,11 @@ export async function stopRecording() {
 /**
  * Verwaiste Aufzeichnung beenden (SW-20): Die native Seite setzt eine Aufzeichnung nach jedem App-Start fort, solange
  * ihre Datei es sagt. Kennt das Gerät keine laufende Einheit mit Puls mehr (`hasHr` liefert false), zeichnete der Gurt
- * sonst bei jedem Start weiter auf. → true, wenn etwas beendet wurde.
+ * sonst bei jedem Start weiter auf. Nur mit gemerktem Gurt. → true, wenn etwas beendet wurde.
  */
 export async function stopOrphanRecording(hasHr) {
-	if (hasHr()) return false;
+	// Ohne gemerkten Gurt gab es nie eine Aufzeichnung: das Modul gar nicht erst laden
+	if (hasHr() || !savedDevice()) return false;
 	const st = await status().catch(() => null);
 	if (!st?.recording || hasHr()) return false;
 	await stopRecording().catch(() => {});

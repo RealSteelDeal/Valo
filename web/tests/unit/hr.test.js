@@ -247,6 +247,9 @@ test('Verwaiste Aufzeichnung: ohne laufende Einheit mit Puls beenden, sonst nich
 	let stops = 0;
 	const fake = (recording) => { globalThis.__tlHeartRate = { status: async () => ({ state: 'connected', recording }), stopRecording: async () => { stops++; return { t: [], bpm: [] }; }, disconnect: async () => {} }; };
 	fake(true);
+	assert.equal(await stopOrphanRecording(() => false), false, 'ohne gemerkten Gurt wird das Modul nicht gefragt');
+	assert.equal(stops, 0);
+	saveDevice({ id: 'AA', name: 'Gurt' });
 	assert.equal(await stopOrphanRecording(() => true), false, 'Einheit mit Puls läuft');
 	assert.equal(stops, 0);
 	assert.equal(await stopOrphanRecording(() => false), true);
