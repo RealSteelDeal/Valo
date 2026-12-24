@@ -324,7 +324,7 @@ test('Energie und Eiweiß (P56-1): Tagesbedarf, Training der letzten 7 Tage, Eiw
 	await page.goto('/koerper');
 	const acc = page.locator('details#energie');
 	await expect(acc).toContainText('Energie und Eiweiß');
-	await expect(acc.locator('summary')).toContainText('Eiweiß 110–160');
+	await expect(acc.locator('summary')).toContainText('Eiweiß 110–\u2060160');
 	await acc.locator('summary').first().click();
 	await expect(page.getByTestId('energy')).toContainText('Alltag ohne Einheiten');
 	await expect(page.getByTestId('energy-protein')).toContainText('110–160 g am Tag');
