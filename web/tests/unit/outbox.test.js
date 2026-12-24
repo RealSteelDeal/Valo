@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { enqueue, flush, readOutbox, readUploaded, recentUploads, updateUploaded, changePending, deletePending, FULL_TEXT } from '../../src/lib/outbox.js';
+import { enqueue, flush, readOutbox, readUploaded, recentUploads, updateUploaded, changePending, deletePending, splitOff, FULL_TEXT } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { guardSend, reachedServer } from '../../src/lib/safeSend.js';
@@ -118,6 +118,8 @@ test('Verknüpft User, Vorlage und Übungen über ihre IDs', async () => {
 test('Schon angelegte Einheit wird über client_id wiederverwendet', async () => {
 	db.sessions.push({ id: 'vorhanden', client_id: 'a3' });
 	enqueue({ ...entry('a3'), sets: [], cardio: [{ phase: 'ausdauer', minutes: 45 }] });
+	// Eintrag eines älteren Stands (ohne `sent`): die Einheit am Server gilt als die eigene, wie bisher
+	localStorage.setItem('tl-outbox', JSON.stringify(readOutbox().map(({ sent: _s, ...x }) => x)));
 	await flush();
 	assert.equal(db.sessions.length, 1);
 	assert.equal(db.cardio_logs[0].session, 'vorhanden');
@@ -540,4 +542,149 @@ test('SYNC-03: lehnt der Browser die Sperre ab, lädt der Tab wie ohne Web Locks
 		if (desc) Object.defineProperty(globalThis, 'navigator', desc);
 		else delete globalThis.navigator;
 	}
+});
+
+/** Einheit, wie sie das andere Gerät vollständig hochgeladen hat (gleicher Inhalt wie `entry`). */
+function otherUploaded(id, { sets = entry(id).sets, created } = {}) {
+	const ex = Object.fromEntries(seed.exercises.map((e) => [e.key, e.id]));
+	db.sessions.push({ id: 'vomAnderen', client_id: id, ...(created ? { created } : {}) });
+	sets.forEach((s, i) => db.set_logs.push({ id: `o${i}`, session: 'vomAnderen', exercise: ex[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: 0, type: '' }));
+	db.cardio_logs.push({ id: 'oc', session: 'vomAnderen', phase: 'ausdauer', minutes: 28 });
+}
+
+test('Zwei Geräte, eine Kennung: steht am Server dieselbe Einheit, lädt dieses Gerät nichts doppelt hoch', async () => {
+	otherUploaded('z1');
+	enqueue(entry('z1'));
+	await flush();
+	assert.equal(db.sessions.length, 1);
+	assert.equal(db.set_logs.length, 3);
+	assert.equal(db.cardio_logs.length, 1);
+	assert.equal(readOutbox().length, 0);
+	assert.equal(readUploaded()[0].sessionId, 'vomAnderen');
+});
+
+test('Zwei Geräte, eine Kennung: weicht die eigene Fassung ab, geht sie als zweite Einheit unter neuer Kennung hoch', async () => {
+	otherUploaded('z5');
+	enqueue({ ...entry('z5'), sets: [...entry('z5').sets, { key: 'lz', set_no: 2, kg: 35, reps: 12 }] });
+	await flush();
+	assert.equal(db.sessions.length, 2);
+	assert.notEqual(db.sessions[1].client_id, 'z5');
+	assert.equal(db.set_logs.filter((s) => s.session === db.sessions[1].id).length, 4);
+	assert.equal(db.set_logs.filter((s) => s.session === 'vomAnderen').length, 3);
+	assert.equal(readOutbox().length, 0);
+	assert.equal(splitOff('z5'), true); // Bearbeiten unter der alten Kennung trifft nicht die Einheit des anderen Geräts
+	assert.equal(splitOff('z1'), false);
+});
+
+test('Zwei Geräte, eine Kennung: reißt der Vergleich ab, bleibt der Eintrag „nie gesendet“ und füllt nicht die fremde Einheit', async () => {
+	db.sessions.push({ id: 'vomAnderen', client_id: 'z7', created: '2026-01-01 00:00:00.000Z' }); // angelegt, noch ohne Sätze
+	enqueue(entry('z7'));
+	const real = pb.collection;
+	pb.collection = (name) => {
+		const c = real(name);
+		return name === 'set_logs' ? { ...c, getFullList: async () => { const e = new Error('Netz weg'); e.status = 0; throw e; } } : c;
+	};
+	await flush();
+	pb.collection = real;
+	assert.equal(readOutbox()[0].sent, false);
+	assert.equal(db.set_logs.length, 0);
+	await flush(); // andere Einheit alt und leer: eigene Fassung als zweite Einheit
+	assert.equal(db.sessions.length, 2);
+	assert.equal(db.set_logs.filter((x) => x.session === 'vomAnderen').length, 0);
+	assert.equal(db.set_logs.length, 3);
+});
+
+test('Zwei Geräte, eine Kennung: jüngster Satz des anderen Geräts ist frisch, also warten, auch wenn die Einheit älter ist', async () => {
+	otherUploaded('z8', { sets: entry('z8').sets.slice(0, 1), created: '2026-01-01 00:00:00.000Z' });
+	db.set_logs[0].created = new Date().toISOString().replace('T', ' ');
+	enqueue(entry('z8'));
+	await flush();
+	assert.equal(db.sessions.length, 1);
+	assert.equal(readOutbox().length, 1);
+});
+
+test('Zwei Geräte, eine Kennung: frisch angelegt und erst ein Teil am Server heißt warten, später gilt der Unterschied', async () => {
+	otherUploaded('z6', { sets: entry('z6').sets.slice(0, 1), created: new Date().toISOString().replace('T', ' ') });
+	enqueue(entry('z6'));
+	await flush();
+	assert.equal(db.sessions.length, 1);
+	assert.equal(readOutbox().length, 1);
+	assert.equal(readOutbox()[0].sent, false);
+	db.sessions[0].created = '2026-01-01 00:00:00.000Z';
+	await flush();
+	assert.equal(db.sessions.length, 2);
+	assert.equal(readOutbox().length, 0);
+});
+
+test('Zwei Geräte, eine Kennung: eigener erster Versuch ohne Antwort, Einheit am Server ohne Sätze gilt als eigene', async () => {
+	enqueue(entry('z2'));
+	goneAt = 1; // Einheit angelegt, Antwort fehlt ganz
+	await flush();
+	assert.equal(readOutbox()[0].sent, true);
+	assert.equal(readOutbox()[0].sessionId, null);
+	await flush();
+	assert.equal(db.sessions.length, 1);
+	assert.equal(db.set_logs.length, 3);
+	assert.equal(readOutbox().length, 0);
+});
+
+test('Zwei Geräte, eine Kennung: eigener Versuch ohne Antwort, inzwischen hat das andere Gerät dieselbe Einheit hochgeladen', async () => {
+	enqueue(entry('z3'));
+	failAt = 1; // Netz weg vor dem Anlegen
+	await flush();
+	assert.equal(readOutbox()[0].sent, true);
+	otherUploaded('z3');
+	await flush();
+	assert.equal(db.sessions.length, 1);
+	assert.equal(db.set_logs.length, 3);
+	assert.equal(readOutbox().length, 0);
+});
+
+test('Eigenes Anlegen ohne Antwort, dann abgewiesen: gesendet bleibt gesendet, die eigene Einheit bekommt ihre Sätze', async () => {
+	enqueue(entry('z4'));
+	goneAt = 1; // angelegt, Antwort fehlt
+	await flush();
+	failAt = 2; failStatus = 503; // nächster Versuch: Server-Fehler
+	await flush();
+	assert.equal(readOutbox()[0].sent, true);
+	// zweiter Tipp auf „Speichern“ bzw. Rückgängig nach dem Löschen legt denselben Eintrag neu ab
+	enqueue(entry('z4'));
+	assert.equal(readOutbox()[0].sent, true);
+	changePending('z4', null);
+	enqueue({ ...entry('z4'), sent: true });
+	assert.equal(readOutbox()[0].sent, true);
+	await flush();
+	assert.equal(db.sessions.length, 1);
+	assert.equal(db.set_logs.length, 3);
+	assert.equal(readOutbox().length, 0);
+});
+
+test('SYNC-06: storeQuiet meldet vollen Speicher je Schlüssel einmal, nach einem Erfolg wieder', async () => {
+	const { storeQuiet, onStorageFull, fullTextFor, LIVE_FULL_TEXT } = await import('../../src/lib/storage.js');
+	const seen = [];
+	const off = onStorageFull((k) => seen.push(k));
+	const real = localStorage.setItem;
+	let full = true;
+	localStorage.setItem = function (k, v) { if (full) throw new Error('QuotaExceededError'); return real.call(this, k, v); };
+	try {
+		assert.equal(storeQuiet('tl-live', '{}'), false);
+		assert.equal(storeQuiet('tl-live', '{}'), false);
+		assert.equal(storeQuiet('tl-coach', '{}'), false);
+		assert.deepEqual(seen, ['tl-live', 'tl-coach']);
+		full = false;
+		assert.equal(storeQuiet('tl-live', '{}'), true);
+		full = true;
+		storeQuiet('tl-live', '{}');
+		assert.deepEqual(seen, ['tl-live', 'tl-coach', 'tl-live']);
+		// Seite mit eigenem Platz (Einheit) hat Vorrang vor dem Layout
+		const page = [];
+		const offPage = onStorageFull((k) => page.push(k), { page: true });
+		storeQuiet('tl-x', '{}');
+		offPage();
+		assert.deepEqual(page, ['tl-x']);
+		assert.equal(seen.includes('tl-x'), false);
+	} finally { localStorage.setItem = real; off(); }
+	assert.equal(fullTextFor('tl-live'), LIVE_FULL_TEXT);
+	assert.equal(fullTextFor('tl-coach'), FULL_TEXT);
+	assert.doesNotMatch(LIVE_FULL_TEXT, /!/);
 });

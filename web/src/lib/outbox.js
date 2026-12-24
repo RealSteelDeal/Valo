@@ -3,6 +3,7 @@ import { uploadsHeld } from './consent.js';
 import { cachedCatalog, fetchCatalog } from './data.js';
 import { traceForUpload } from './plantrace.js';
 import { reachedServer, transientError } from './safeSend.js';
+import { FULL_TEXT, LIVE_FULL_TEXT, FULL_HINT_MS, fullTextFor, storeOrFree, storeQuiet, onStorageFull } from './storage.js';
 
 // Gespeicherte Einheiten landen zuerst hier (localStorage) und werden
 // hochgeladen, sobald Netz und gültige Anmeldung da sind. Jeder Schritt wird
@@ -15,25 +16,7 @@ export const readOutbox = () => {
 	// nur eine Liste gilt (SYNC-13): Ein Objekt oder Text an der Stelle ließe jeden Aufrufer mit `.filter` scheitern
 	try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch { return []; }
 };
-/** Text, wenn der Speicher des Geräts voll ist (Fehler mit `code: 'full'`, Korrektur A5). */
-export const FULL_TEXT = 'Speicher auf dem Gerät voll – nicht gespeichert. Bitte mit Netz noch einmal versuchen, dann lädt die App Wartendes hoch und macht Platz.';
-
-/**
- * In localStorage schreiben; ist der Speicher voll, erst den Auswertungs-Cache `tl-stats` verwerfen (reiner Cache, kommt
- * mit dem nächsten Abruf wieder) und noch einmal. Scheitert auch das, Fehler mit `code: 'full'` statt still nichts.
- */
-export function storeOrFree(key, value) {
-	try {
-		localStorage.setItem(key, value);
-		return;
-	} catch { /* voll: Cache verwerfen */ }
-	try {
-		localStorage.removeItem('tl-stats');
-		localStorage.setItem(key, value);
-	} catch {
-		throw Object.assign(new Error('full'), { code: 'full' });
-	}
-}
+export { FULL_TEXT, LIVE_FULL_TEXT, FULL_HINT_MS, fullTextFor, storeOrFree, storeQuiet, onStorageFull };
 
 const writeOutbox = (items) => {
 	storeOrFree(KEY, JSON.stringify(items));
@@ -85,19 +68,26 @@ export const newClientId = (startedIso) => String(startedIso).replace(/[^0-9]/g,
  */
 export function enqueue(entry) {
 	const items = readOutbox();
-	const fresh = { ...entry, user: entry.user || pb.authStore.record?.id || '', sessionId: null, doneSets: 0, doneCardio: 0, error: '' };
+	const fresh = { ...entry, user: entry.user || pb.authStore.record?.id || '', sessionId: null, doneSets: 0, doneCardio: 0, error: '', sent: entry.sent === true };
 	// Dieselbe Einheit noch einmal (zweiter Tipp auf „Speichern“ nach einem Fehler dahinter, SYNC-07): ersetzen statt
 	// doppelt ablegen; lädt sie schon hoch (`sessionId`), bleibt der Eintrag, wie er ist.
 	const i = items.findIndex((x) => x.client_id === entry.client_id);
 	// Inzwischen ganz hochgeladen: ein neuer Eintrag legte alle Sätze noch einmal in dieselbe Einheit
 	if (i < 0 && readUploaded().some((u) => u.client_id === entry.client_id)) return;
 	if (i < 0) items.push(fresh);
-	else if (!items[i].sessionId) items[i] = fresh;
+	// einmal gesendet bleibt gesendet: sonst gälte die eigene, ohne Antwort angelegte Einheit als die eines anderen Geräts
+	else if (!items[i].sessionId) items[i] = { ...fresh, sent: fresh.sent || items[i].sent === true };
 	else return;
 	writeOutbox(items);
 }
 
 let running = null;
+let waitTimer = null;
+/**
+ * Hat dieses Gerät die Einheit `clientId` als eigene zweite Einheit abgespalten (abweichende Fassung, `from`)? Dann
+ * gehört die Einheit, die unter `clientId` am Server steht, dem anderen Gerät.
+ */
+export const splitOff = (clientId) => [...readOutbox(), ...readUploaded()].some((x) => x.from === clientId);
 
 /**
  * Wartenden Eintrag ändern (fn liefert den neuen Eintrag) oder löschen (fn = null). Wirft 'full' bei vollem Speicher.
@@ -161,6 +151,46 @@ function oneTab(fn) {
 export function flush() {
 	if (!running) running = oneTab(doFlush).finally(() => (running = null));
 	return running;
+}
+
+/** Hat die Einheit am Server schon Sätze oder Ausdauer-Teile? */
+async function hasChildren(sessionId) {
+	const filter = `session="${String(sessionId).replace(/[^0-9A-Za-z_]/g, '')}"`;
+	for (const col of ['set_logs', 'cardio_logs']) {
+		if ((await pb.collection(col).getFullList({ filter })).length) return true;
+	}
+	return false;
+}
+
+/** So lange nach dem Anlegen kann das andere Gerät noch beim Hochladen sein (G). */
+export const OTHER_UPLOAD_MS = 2 * 60000;
+const setSig = (s) => [s.exercise, s.set_no, Number(s.kg) || 0, Number(s.reps) || 0, Number(s.seconds) || 0, s.type || ''].join('|');
+const cardioSig = (c) => [c.phase || '', c.role || '', Number(c.minutes) || 0, c.device || ''].join('|');
+/**
+ * Einheit eines anderen Geräts unter derselben Kennung mit dem eigenen Eintrag vergleichen (Lukas 24. 12. 2026, „Bei
+ * Abweichung beide behalten“): 'same' = am Server steht dasselbe, 'differs' = dort steht etwas anderes oder weniger,
+ * 'wait' = dort steht bisher nur ein Teil des Eigenen und die Einheit ist frisch angelegt (das andere Gerät lädt
+ * vermutlich noch hoch).
+ */
+async function compareServer(it, sessionId, exId, now = Date.now()) {
+	const filter = `session="${String(sessionId).replace(/[^0-9A-Za-z_]/g, '')}"`;
+	const sets = await pb.collection('set_logs').getFullList({ filter });
+	const parts = await pb.collection('cardio_logs').getFullList({ filter });
+	const rows = [...sets, ...parts];
+	const server = [...sets.map((s) => 's:' + setSig(s)), ...parts.map((c) => 'c:' + cardioSig(c))];
+	const mine = [...it.sets.map((s) => 's:' + setSig({ ...s, exercise: exId[s.key] || '' })), ...it.cardio.map((c) => 'c:' + cardioSig(c))];
+	const left = [...mine];
+	for (const x of server) {
+		const i = left.indexOf(x);
+		if (i < 0) return 'differs';
+		left.splice(i, 1);
+	}
+	if (!left.length) return 'same';
+	// jüngste Spur des anderen Geräts: die Einheit selbst oder ihr zuletzt angelegter Satz bzw. Teil
+	const at = (r) => Date.parse(String(r?.created || '').replace(' ', 'T'));
+	const session = await pb.collection('sessions').getOne(sessionId);
+	const latest = Math.max(...[session, ...rows].map(at).filter((t) => !Number.isNaN(t)), -Infinity);
+	return now - latest < OTHER_UPLOAD_MS ? 'wait' : 'differs';
 }
 
 async function findSession(clientId) {
@@ -269,6 +299,11 @@ async function doFlush() {
 				}
 				if (unknown()) throw Object.assign(new Error('unknown exercise'), { status: 422 });
 				if (!it.sessionId) {
+					// `sent`: false = von diesem Stand abgelegt und noch nie gesendet, true = schon einmal gesendet,
+					// fehlt = Eintrag eines älteren Stands. Vor dem Senden gemerkt, damit ein Neustart mitten in der
+					// Anfrage die eigene Einheit von der eines anderen Geräts unterscheidet.
+					const never = it.sent === false;
+					if (it.sent !== undefined) { it.sent = true; save(); }
 					try {
 						const template = templateOf(it);
 						const title = it.session.title || tplById[template]?.name || '';
@@ -277,8 +312,41 @@ async function doFlush() {
 						it.sessionId = rec.id;
 					} catch (e) {
 						// 400 = client_id schon vergeben; reachedServer = angelegt, nur die Antwort kam nicht an.
+						// nie gesendet und abgewiesen: nichts angelegt. Sofort zurückstellen, sonst hielte ein Abbruch im
+						// Folgenden (Suche, Vergleich) die Einheit des anderen Geräts beim nächsten Mal für die eigene.
+						if (never && e?.status === 400 && !reachedServer(e)) { it.sent = false; save(); }
 						const existing = e?.status === 400 || reachedServer(e) ? await findSession(it.client_id) : null;
+						// `sent` bleibt true: Ein früherer Versuch kann die Einheit angelegt haben, auch wenn dieser abgewiesen wurde
 						if (!existing) throw e;
+						// Dieselbe laufende Einheit auf zwei Geräten ohne Netz beendet (Lukas 24. 12. 2026): Die Kennung
+						// ist die der laufenden Einheit, das zweite Gerät findet sie am Server vor. Hat dieses Gerät sie
+						// sicher nicht selbst angelegt (nie gesendet) oder hat sie dort schon Sätze, ist es die des anderen
+						// Geräts; in sie hochladen legte alle Sätze doppelt an. Steht dort dasselbe, gilt sie und der
+						// Eintrag entfällt. Weicht sie ab, geht die eigene Fassung unter einer neuen Kennung als zweite
+						// Einheit hoch (nichts geht verloren, eine lässt sich im Verlauf löschen).
+						if (e?.status === 400 && !reachedServer(e) && (never || (it.sent === true && await hasChildren(existing)))) {
+							const how = await compareServer(it, existing, exId);
+							if (how === 'wait') {
+								// kein anderer Auslöser kommt sicher: nach der Frist selbst noch einmal versuchen
+								if (!waitTimer) {
+									waitTimer = setTimeout(() => { waitTimer = null; flush(); }, OTHER_UPLOAD_MS);
+									waitTimer.unref?.(); // Node-Tests: der Wecker hält den Prozess nicht offen
+								}
+								break;
+							}
+							const rest = readOutbox();
+							if (rest.some((x) => x.client_id === id)) {
+								if (how === 'same') {
+									rememberUploaded({ ...it, sessionId: existing });
+									try { writeOutbox(rest.filter((x) => x.client_id !== id)); } catch { /* kürzer als vorher */ }
+								} else {
+									// neue Kennung, nicht in `tried`: dieselbe Runde lädt sie gleich hoch
+									const own = { ...it, from: id, client_id: newClientId(it.session?.started || new Date().toISOString()), sent: false, sessionId: null, doneSets: 0, doneCardio: 0, unsure: null, error: '' };
+									try { writeOutbox(rest.map((x) => (x.client_id === id ? own : x))); } catch { /* kaum größer */ }
+								}
+							}
+							break;
+						}
 						it.sessionId = existing;
 					}
 					save();

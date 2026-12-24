@@ -1,6 +1,6 @@
 # Dokumentation
 
-Stand 23. 12. 2026. Drei Arten von Dokumenten: **Regelwerke** gelten laufend und werden mit jedem PR gepflegt, **Planungsstände** (Specs, Konzepte) halten fest, was vor der Umsetzung entschieden wurde, und bleiben unverändert (der Code zitiert ihre Nummern), **Protokolle** halten je PR fest, was gebaut und geprüft wurde, und werden nie nachträglich geändert. Maßgeblich ist immer der Code; Abweichungen stehen im jeweiligen Pull Request. Alle Fassungen sind anonymisiert, ohne Personenbezug.
+Stand 24. 12. 2026. Drei Arten von Dokumenten: **Regelwerke** gelten laufend und werden mit jedem PR gepflegt, **Planungsstände** (Specs, Konzepte) halten fest, was vor der Umsetzung entschieden wurde, und bleiben unverändert (der Code zitiert ihre Nummern), **Protokolle** halten je PR fest, was gebaut und geprüft wurde, und werden nie nachträglich geändert. Maßgeblich ist immer der Code; Abweichungen stehen im jeweiligen Pull Request. Alle Fassungen sind anonymisiert, ohne Personenbezug.
 
 ## Gilt laufend
 

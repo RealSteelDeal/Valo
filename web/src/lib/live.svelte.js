@@ -9,6 +9,7 @@ import { sessionPlan, legacySessionPlan } from './data.js';
 import { cutPlan, changeText } from './budget.js';
 import { routineFingerprint } from './plantrace.js';
 import { freePlan } from './freeSession.js';
+import { storeQuiet } from './storage.js';
 
 const KEY = 'tl-live';
 
@@ -19,10 +20,9 @@ const load = () => {
 export const live = $state({ s: typeof localStorage !== 'undefined' ? load() : null });
 
 function save() {
-	try {
-		if (live.s) localStorage.setItem(KEY, JSON.stringify(live.s));
-		else localStorage.removeItem(KEY);
-	} catch { /* voll oder gesperrt */ }
+	// voll: `storeQuiet` meldet es einmal (Hinweis im Layout, SYNC-06); die Einheit läuft im Arbeitsspeicher weiter
+	if (live.s) storeQuiet(KEY, JSON.stringify(live.s));
+	else try { localStorage.removeItem(KEY); } catch { /* gesperrt */ }
 }
 
 const hooks = { change: null, end: null };
