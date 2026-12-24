@@ -183,3 +183,32 @@ Anlass: Auf main lag die Lighthouse-Leistung der Startseite einmal bei 0,79 (Gre
 **Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 1 P2, 8 P3. Er hat alle 576 Text-Dateien des Builds gepackt abgerufen und mit dem Original verglichen (574 gleich, 2 sind die Weiterleitung von `/index.html`, nicht aus diesem Paket), dazu 304, 404, Range, 200 gleichzeitige Abrufe und die API: ohne Befund. Behoben: Die Smoke-Prüfung bestand auch ohne gefundenen Einstiegs-Chunk (jetzt `test -n`, Vergleich entpackt gegen ungepackt, Schrift mit Typ `font/woff2`, `/api/about` ohne gzip); HEAD bleibt ungepackt und behält `Content-Length` (Test); `.md` wird gepackt (die Bildnachweis-Liste hat 164 kB); CLAUDE.md nennt die Prüfung im richtigen Smoke-Schritt. Bewusst so: `Accept-Encoding: gzip;q=0` bekommt gzip (PocketBase prüft nur das Wort, kein Browser sendet das). Nebenbei gesehen, nicht aus diesem Paket: `manifest.webmanifest` kommt als `text/plain` (Backlog).
 
 iOS: nichts zu übertragen (die App lädt das Frontend nicht vom Server).
+
+## Paket I: iOS-Phase (Web-Teil)
+
+Auftrag wie oben (Lukas 23. 12. 2026). Inventar: 9 Funde (SW-04, -05, -08, -09, -11, -16, -17, -18, -20). Gebaut ist, was ohne native Änderung geht (Regel „Web zuerst, iOS danach“); der Rest steht mit Fundnummer im Backlog für die iOS-Phase.
+
+| Fund | Was | Stand |
+| --- | --- | --- |
+| SW-05 | CSV, Datenexport und Datei mit dem Wiederherstellungscode taten in der iPhone-App nichts (Download im WKWebView). Jetzt über `saveFile` (`fileOut.js`): im Browser Download wie bisher, in der App das Teilen-Blatt; ohne Weg ein Hinweis statt eines Knopfs ohne Wirkung | gebaut |
+| SW-08 | `localCancel` schrieb seine alte Kopie des Registers zurück und verlor, was währenddessen geplant wurde | gebaut |
+| SW-09 | Neuplanen stornierte erst alles und plante dann einzeln (rund 90 Brückenaufrufe). Jetzt ein `schedule` für alle, danach ein `cancel` nur für Entfallenes; der Tag gilt erst nach dem Erfolg als geplant | gebaut |
+| SW-11 | Ton blieb nach Anruf oder Siri stumm (`interrupted`): `resume()` bei jedem Zustand außer laufend und geschlossen | gebaut |
+| SW-16 | Englische Capacitor-Meldung bei fehlendem Modul: `failReason` nennt jetzt „Diese App-Version kann das noch nicht – App aktualisieren.“ Die Texte aus `HealthPlugin.swift` (`localizedDescription`) bleiben | Web-Teil gebaut, Rest iOS-Phase |
+| SW-17 | `ios.scheme` in `capacitor.config.json` nannte ein Xcode-Schema, das es nicht gibt (`cap run ios` scheiterte); Zeile entfernt, Standard ist `App` | gebaut |
+| SW-18 | TestFlight nur von `main`: war seit der Server-Prüfung (M6) schon im Workflow, CLAUDE.md sagte noch das Gegenteil | Doku nachgezogen |
+| SW-20 | Verwaiste Puls-Aufzeichnung: beim Start der App ohne laufende Einheit mit Puls fragt `stopOrphanRecording` den Status und beendet sie. Die Datei vom Geräte-Backup ausnehmen ist Swift | Web-Teil gebaut, Rest iOS-Phase |
+| SW-04 | Workout wird nicht in Health gespeichert, wenn nur Puls oder Energie abgelehnt ist (nur `HealthPlugin.swift`) | iOS-Phase |
+
+**Folgenprüfung:** Weitere direkte Aufrufe von `downloadBlob`/`downloadCsv` in Komponenten: keine (Test hält das fest). Gleiches Muster mit eigenem Download-Zweig: `shareFiles` der Fortschrittsfotos (meldete in der App „gesichert“, ohne dass eine Datei entstand; jetzt `'failed'`, die Sicherung bleibt bei der Gruppe und zeigt „Teilen ging nicht. Bitte noch einmal versuchen.“) und „Bild sichern“ im Teilen-Sheet der Einheit (in der App ausgeblendet). `PlanShareSheet` und die Zusammenfassung liefen schon über `fileOutMode`; `window.open` kommt nicht vor. „Teilen“ neben „Herunterladen“ im Datenexport erscheint in der App nicht doppelt. Registerzugriffe in `localNotify.js`: `localSchedule` las schon nach dem Warten, `cancelAllLocal` ersetzt das Register bewusst ganz. `c.state === 'suspended'` kam an zwei Stellen vor, beide umgestellt. `UNIMPLEMENTED` fing `startErrorOf` (Gurt) schon ab. Im Browser ändert sich nichts außer dem Weg über `saveFile` (gleicher Download).
+
+Nicht prüfbar von hier: alles am Gerät (Teilen-Blatt im WKWebView, ob iOS eine gleiche Mitteilungs-ID wirklich ersetzt, Ton nach einem Anruf, Gurt). Apple dokumentiert das Ersetzen bei gleicher Kennung für `UNUserNotificationCenter.add`; am Gerät in der iOS-Phase gegenprüfen.
+
+iOS: Das Paket ist der Web-Teil für die iPhone-App; nativ offen bleiben SW-04, SW-16 (Texte im Health-Plugin), SW-20 (Backup-Ausschluss).
+
+**Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 2 P2, 9 P3. Behoben: die Foto-Sicherung und „Bild sichern“ (oben, von der ersten Folgenprüfung übersehen); das Register wird vor dem Planen geschrieben, weil das Modul die Mitteilungen einzeln anlegt und bei einem Fehler mittendrin abbricht (sonst lägen Erinnerungen am Gerät, die kein Storno mehr findet); wird während des Planens ausgeschaltet oder abgemeldet, storniert der Durchgang gleich wieder; ein Storno trifft nie die ID einer gewünschten Mitteilung; ein gescheitertes Teilen heißt „Teilen ging nicht. Bitte noch einmal versuchen.“ statt „keine Datei“; die Hinweise beim Wiederherstellungscode verweisen nicht mehr im Kreis; `stack.md` und der Kopf von `fileOut.js` nachgezogen; Tests ergänzt (Fehler beim Teilen, halb geplanter Stapel, Meldungen der Einheit überstehen das Neuplanen). In einer Kopie nachgestellt: Mit dem alten Code schlagen die Tests zu SW-08 und SW-09 fehl. Ohne Befund: Nutzeraktivierung (kein `await` vor `share`), Verhalten im Browser unverändert, `stopOrphanRecording` trifft keine frisch gestartete Aufzeichnung, `ios.scheme`.
+
+Bewusst so: „Als Datei sichern“ öffnet in der App das Teilen-Blatt auch für den Wiederherstellungscode (dort steht „In Dateien sichern“ neben Nachrichten und Mail); `UNAVAILABLE` meldet wie beim Gurt „App aktualisieren“. Für die Geräteprüfung vorgemerkt (Backlog): Beim Neuplanen liegen kurz alte und neue Erinnerungen zugleich am Gerät, iOS hält höchstens 64.
+
+**Prüfung:** Unit 1810/1810 (7 neue, dazu erweiterte Fälle in `photos`, `sound`, `localNotify`), Lint und svelte-check ohne Meldung, Build im Budget (Skripte 866,0 von 870 kB, Stile 88,9 von 90, Erstaufruf 419,2 von 420, größte Datei 78,9 von 80). Playwright (Chromium) für die betroffenen Specs (fotos, share, konto, sicherheit, koerper, auswertung, csp): 107/107; den vollen Lauf macht die CI.
+

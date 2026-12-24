@@ -216,3 +216,11 @@ test('Meldungen: englische SDK- und PocketBase-Texte nie, eigene deutsche Texte 
 		assert.doesNotMatch(readFileSync(p, 'utf8'), /response\?\.message \|\| e\?\.message/, rel);
 	}
 });
+
+test('failReason: fehlendes natives Modul (Capacitor) auf Deutsch statt der englischen Meldung (SW-16)', async () => {
+	const { failReason, NATIVE_MISSING } = await import('../../src/lib/safeSend.js');
+	const e = Object.assign(new Error('"HeartRate" plugin is not implemented on ios'), { code: 'UNIMPLEMENTED' });
+	assert.equal(failReason(e), NATIVE_MISSING);
+	assert.equal(failReason(Object.assign(new Error('not available'), { code: 'UNAVAILABLE' })), NATIVE_MISSING);
+	assert.equal(failReason(new Error('Bluetooth ist aus.')), 'Bluetooth ist aus.', 'eigene deutsche Fehler bleiben');
+});

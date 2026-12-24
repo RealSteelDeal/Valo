@@ -57,7 +57,9 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [x] **Paket H Tempo** (EINHEIT-05 bis -07, SEITEN-01/02, LOG1-06/07, LOG2-12, BAUST-08/09/14, TEST-07 Messung, TEST-13).
 - [ ] **Reste zu Paket H:** Verlauf nur in Änderungen laden und den Auswertungsstand in IndexedDB halten (SEITEN-01, braucht einen Abgleich für Löschungen); E2E schneller, sobald die Dauer je Test vorliegt (Anmeldung vorbelegen, `networkidle` im Helfer ersetzen, Build einmal bauen und weitergeben, WebKit als eigener Job); „Erstaufruf“ zusätzlich aus einem Playwright-Lauf messen; Startseite teilen (Anmeldung und Übersicht getrennt laden, `+page.svelte` lädt für die Anmeldung die ganze Übersicht mit).
 - [x] Frontend gepackt ausliefern (`static.Compress`, Zusatz zu Paket H). Rest: am VPS nachsehen, ob das Caddyfile `encode` enthält (Vorlage `caddy-snippet.txt`); Dateien schon beim Bauen packen (Brotli) statt je Anfrage. `manifest.webmanifest` kommt als `text/plain` statt `application/manifest+json` (Go kennt die Endung nicht).
-- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen I iOS-Phase (Web-Teil), Aufräumen (85 P3).
+- [x] **Paket I iOS-Phase, Web-Teil** (SW-05, -08, -09, -11, -16, -17, -18, -20).
+- [ ] **Reste zu Paket I (iOS-Phase, nativ):** Health-Workout auch speichern, wenn nur Puls oder Energie abgelehnt ist (SW-04, `HealthPlugin.swift`); feste deutsche Texte statt `localizedDescription` im Health-Plugin (SW-16); `hr-recording.json` vom Geräte-Backup ausnehmen (SW-20); am Gerät prüfen: Teilen-Blatt für CSV, Export und Wiederherstellungscode, Neuplanen der Erinnerungen in einem Aufruf (gleiche ID ersetzt; kurz alte und neue zugleich, iOS hält höchstens 64), Ton nach einem Anruf, Foto-Sicherung über das Teilen-Blatt.
+- [ ] Auftrag Lukas 23. 12. 2026 „kompletten App-Code nachziehen“: noch offen Reste, Aufräumen (85 P3).
 - [ ] „Dein Jahr“: Einheiten vom 1.–3. Jänner zählen zum neuen Jahr, ihre Woche zum alten (LOG2-15); Entscheidung offen.
 
 ## Abgleich Code und Doku (23. 12. 2026)

@@ -1,4 +1,5 @@
 <script>
+	import { SHARE_FAILED } from '$lib/fileOut';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -381,7 +382,7 @@
 		const f = fulls[tid(cur)];
 		if (!f) return;
 		const [name] = photoFileNames([cur]);
-		await shareFiles([new File([f.blob], name, { type: 'image/jpeg' })]);
+		if ((await shareFiles([new File([f.blob], name, { type: 'image/jpeg' })])) === 'failed') detailErr = SHARE_FAILED;
 	}
 
 	// ——— Vergleich ———
@@ -461,6 +462,9 @@
 	async function shareGroup() {
 		const r = await shareFiles(backup.files);
 		if (r === 'aborted' || !backup) return;
+		// Nicht gesichert (iPhone-App ohne Teilen-Weg): bei dieser Gruppe bleiben, nie „fertig“ melden
+		backup.failed = r === 'failed';
+		if (backup.failed) return;
 		backup.files = null; // Dateien der Gruppe freigeben, bevor die nächste lädt
 		if (backup.i + 1 < backup.groups.length) {
 			backup.i++;
@@ -661,6 +665,7 @@
 				{:else if backup.state === 'ready'}
 					<button class="all" onclick={shareGroup}><Share aria-hidden="true" />Fotos {range(backup)} sichern</button>
 					<p class="mute small" role="status">Bereit – antippen, um die Fotos zu teilen oder zu speichern.{backup.groups.length > 1 ? ` Teil ${backup.i + 1} von ${backup.groups.length}.` : ''}</p>
+					{#if backup.failed}<Message kind="error" text={SHARE_FAILED} />{/if}
 					<button class="linkbtn cancel" onclick={cancelBackup}>Abbrechen</button>
 				{:else}
 					<Message kind="error" text={PHOTO_ERRORS.load} />

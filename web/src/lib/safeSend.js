@@ -130,6 +130,7 @@ export function serverReason(e) {
 export const networkError = (e) => noConnection(e) || e?.name === 'AbortError' || (e?.name === 'TypeError' && /fetch|load failed|network/i.test(e?.message || ''));
 
 export const NO_CONNECTION = 'Keine Verbindung zum Server – mit Netz noch einmal versuchen.';
+export const NATIVE_MISSING = 'Diese App-Version kann das noch nicht – App aktualisieren.';
 const UNKNOWN = 'Unerwarteter Fehler – bitte noch einmal versuchen.';
 
 // Fehler der Laufzeit (Browser, SDK) haben englische Texte („Failed to execute 'structuredClone' …“, L-S03): eigene
@@ -145,6 +146,8 @@ const ownError = (e) => !!e?.message && !RUNTIME_ERRORS.includes(e.name) && !(ty
 export const failReason = (e) => {
 	if (Number(e?.status) >= 400) return serverReason(e);
 	if (networkError(e)) return NO_CONNECTION;
+	// Capacitor: Das native Modul fehlt in diesem App-Stand bzw. auf diesem Gerät, die Meldung ist englisch (SW-16)
+	if (e?.code === 'UNIMPLEMENTED' || e?.code === 'UNAVAILABLE') return NATIVE_MISSING;
 	if (!ownError(e)) return UNKNOWN;
 	return e.message;
 };

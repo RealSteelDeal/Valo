@@ -101,8 +101,41 @@ export async function localCancel(ref, prefix = false) {
 	const refs = prefix ? Object.keys(reg).filter((r) => r.startsWith(ref)) : [ref];
 	if (!refs.length) return;
 	await p.cancel({ notifications: refs.map((r) => ({ id: idOf(r) })) }).catch(() => {});
-	for (const r of refs) delete reg[r];
+	// Neu lesen: Während des Wartens kann die Einheit etwas geplant haben, die alte Kopie überschriebe es (SW-08)
+	const after = store.get(REGISTRY, {});
+	for (const r of refs) delete after[r];
+	store.set(REGISTRY, after);
+}
+
+/**
+ * Mehrere Mitteilungen in einem Aufruf planen (SW-09): Eine gleiche ID ersetzt die bisherige, ein Storno davor ist
+ * nicht nötig. Das Register folgt erst nach dem Erfolg.
+ */
+export async function localScheduleMany(list) {
+	const p = await api();
+	const due = list.filter((n) => n.at > Date.now());
+	if (!p || !localEnabled() || !due.length) return;
+	// Register zuerst: Das Modul legt die Mitteilungen einzeln an und bricht bei einem Fehler mittendrin ab. Was dann
+	// schon geplant ist, muss das Register kennen, sonst findet es kein Storno mehr (eine nicht geplante ID zu stornieren schadet nicht).
+	const reg = store.get(REGISTRY, {});
+	for (const n of due) reg[n.ref] = n.at;
 	store.set(REGISTRY, reg);
+	await p.schedule({ notifications: due.map((n) => ({ id: idOf(n.ref), title: n.title, body: n.body || '', schedule: { at: new Date(n.at), allowWhileIdle: true }, extra: { url: n.url || '/', ref: n.ref } })) });
+	// Währenddessen ausgeschaltet oder abgemeldet (`cancelAllLocal` sah den Stapel noch nicht): gleich wieder stornieren
+	if (!localEnabled() || !pb.authStore.isValid) await cancelAllLocal();
+}
+
+/** Geplantes unter den Präfixen stornieren, das nicht mehr in `keep` steht (ein Aufruf). */
+async function cancelStale(prefixes, keep) {
+	const p = await api();
+	// Nie eine ID stornieren, die eine gewünschte Mitteilung trägt (zwei refs mit gleichem Hash)
+	const keepIds = new Set([...keep].map(idOf));
+	const stale = Object.keys(store.get(REGISTRY, {})).filter((r) => prefixes.some((x) => r.startsWith(x)) && !keep.has(r) && !keepIds.has(idOf(r)));
+	if (!p || !stale.length) return;
+	await p.cancel({ notifications: stale.map((r) => ({ id: idOf(r) })) }).catch(() => {});
+	const after = store.get(REGISTRY, {});
+	for (const r of stale) delete after[r];
+	store.set(REGISTRY, after);
 }
 
 export const localTest = () => localSchedule(`test|${Date.now()}`, Date.now() + 3000, testMessage());
@@ -284,6 +317,7 @@ export function refreshLocalPlan(now = new Date()) {
 	return refreshing;
 }
 
+const PLAN_PREFIXES = ['reminder|', 'weekly|', 'catchup|', 'weigh|', 'plan|', 'pauseend|'];
 let plannedDay = '';
 let plannedOffset = null;
 /**
@@ -299,8 +333,6 @@ const sinceOf = (record) => { const t = parsePbDate(record?.created); return Num
 
 async function doRefresh(now) {
 	if (!(await api()) || !localEnabled() || !pb.authStore.isValid) return;
-	plannedDay = dayKey(now);
-	plannedOffset = now.getTimezoneOffset();
 	const catalog = cachedCatalog();
 	const monday = weekStart(now);
 	const data = await weekData(monday);
@@ -318,18 +350,21 @@ async function doRefresh(now) {
 	const days = new Set(entries.map((e) => dayKey(new Date(e.started))));
 	if (live?.startedAt) days.add(dayKey(new Date(live.startedAt)));
 
-	await localCancel('reminder|', true);
-	await localCancel('weekly|', true);
-	await localCancel('catchup|', true);
-	await localCancel('weigh|', true);
-	await localCancel('plan|', true);
-	await localCancel('pauseend|', true);
 	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);
 	const list = routines(catalog.templates);
-	for (const n of planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: pausedDays(progress.get()), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '', lead: remindLead.get(), activities, plan: planRemind.get() })) await localSchedule(n.ref, n.at, n);
-	// Wiegen (L-W04): an Tagen mit Eintrag nicht; die Körperdaten bleiben auf dem Gerät. Gesperrt (verschlüsselt, ohne
-	// Schlüssel) zählt als „kein Eintrag“: dann kommt die Erinnerung wie im Web.
-	for (const n of weighNotifications(weighRemind.get(), { now, days: DAYS_AHEAD, weighed: weighedDays(), message: weighMessage })) await localSchedule(n.ref, n.at, n);
+	// Erst die neue Liste rechnen und in einem Aufruf setzen, dann nur stornieren, was nicht mehr vorkommt (SW-09):
+	// Wird die App dazwischen angehalten, bleibt der alte Plan stehen statt einer Lücke.
+	const wanted = [
+		...planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: pausedDays(progress.get()), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '', lead: remindLead.get(), activities, plan: planRemind.get() }),
+		// Wiegen (L-W04): an Tagen mit Eintrag nicht; die Körperdaten bleiben auf dem Gerät. Gesperrt (verschlüsselt, ohne
+		// Schlüssel) zählt als „kein Eintrag“: dann kommt die Erinnerung wie im Web.
+		...weighNotifications(weighRemind.get(), { now, days: DAYS_AHEAD, weighed: weighedDays(), message: weighMessage })
+	];
+	await localScheduleMany(wanted);
+	await cancelStale(PLAN_PREFIXES, new Set(wanted.filter((n) => n.at > Date.now()).map((n) => n.ref)));
+	// Erst nach dem Erfolg: Scheitert ein Schritt, versucht es die nächste Rückkehr am selben Tag noch einmal
+	plannedDay = dayKey(now);
+	plannedOffset = now.getTimezoneOffset();
 }
 
 onWeighChange(() => { if (localEnabled()) refreshLocalPlan(); });

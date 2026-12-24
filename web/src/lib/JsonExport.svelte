@@ -7,7 +7,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { runExport, fileSize } from './exportData.js';
-	import { downloadBlob } from './download.js';
+	import { saveFile, saveMode, NO_FILE_WAY, SHARE_FAILED } from './fileOut.js';
 	import OkText from './OkText.svelte';
 	import Message from './Message.svelte';
 	import FileDown from '@lucide/svelte/icons/file-down';
@@ -47,7 +47,10 @@
 		ctrl = null;
 		st = { phase: 'idle', cancelled: true };
 	}
-	const canShare = () => !!file && !!navigator.canShare?.({ files: [file] });
+	// „Teilen“ nur neben einem echten Download: In der iPhone-App ist „Herunterladen“ selbst das Teilen-Blatt (SW-05)
+	const canShare = () => !!file && saveMode(file) === 'download' && !!navigator.canShare?.({ files: [file] });
+	let noWay = $state('');
+	const download = () => saveFile(file, st.name).then((r) => { noWay = r === 'none' ? NO_FILE_WAY : ''; }).catch(() => { noWay = SHARE_FAILED; });
 	async function share() {
 		try { await navigator.share({ files: [file] }); } catch { /* abgebrochen: Datei bleibt zum Herunterladen */ }
 	}
@@ -76,9 +79,10 @@
 		{#if st.decrypted === true}<p class="mute">Angaben, die am Server nur verschlüsselt liegen, stehen lesbar in der Datei.</p>{/if}
 		{#if st.decrypted === false}<p class="mute">Dieses Gerät ist nicht entsperrt: Angaben, die am Server nur verschlüsselt liegen, bleiben in der Datei unlesbar.</p>{/if}
 		<div class="btns">
-			<button class="secondary" onclick={() => downloadBlob(file, st.name)}><Download aria-hidden="true" />Herunterladen</button>
+			<button class="secondary" onclick={download}><Download aria-hidden="true" />Herunterladen</button>
 			{#if canShare()}<button class="secondary" onclick={share}><Share aria-hidden="true" />Teilen</button>{/if}
 		</div>
+		{#if noWay}<p class="mute" role="status" data-no-file-way>{noWay}</p>{/if}
 		<!-- Neuer Stand (z. B. nachdem Wartendes hochgeladen ist), ohne die Seite neu zu laden -->
 		<button class="tl-textbtn" disabled={!online} onclick={start}>Neu exportieren</button>
 	{:else}

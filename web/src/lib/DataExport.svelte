@@ -13,7 +13,8 @@
 	import { loadStatsData, knownEntries, buildActivities, toCsv, fmtDate } from './stats.js';
 	import { bodyLog, bodyCsv } from './body.js';
 	import { bodyMore, moreCsvColumns } from './bodyMore.js';
-	import { downloadCsv, csvName } from './download.js';
+	import { csvBlob, csvName } from './download.js';
+	import { saveFile, NO_FILE_WAY, SHARE_FAILED } from './fileOut.js';
 	import Download from '@lucide/svelte/icons/download';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 
@@ -53,8 +54,11 @@
 	// Ohne Netz zeigt der Export den Cache-Stand (wie die Auswertung „Stand vom …“; „Offline“ sagt die Hinweisleiste, A41); kommt das Netz zurück, neu laden
 	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-	const sessionsCsv = () => downloadCsv(toCsv(entries, catalog.exercises, activities), csvName('valo'));
-	const bodyCsvFile = () => downloadCsv(bodyCsv(log, { columns: moreCsvColumns(more), log: more.log }), csvName('koerper'));
+	// In der iPhone-App über das Teilen-Blatt (SW-05); ohne Weg ein Hinweis statt eines Knopfs ohne Wirkung
+	let noWay = $state({ part: '', text: '' });
+	const save = (text, name, part) => saveFile(csvBlob(text), name).then((r) => { noWay = r === 'none' ? { part, text: NO_FILE_WAY } : { part: '', text: '' }; }).catch(() => { noWay = { part, text: SHARE_FAILED }; });
+	const sessionsCsv = () => save(toCsv(entries, catalog.exercises, activities), csvName('valo'), 'sessions');
+	const bodyCsvFile = () => save(bodyCsv(log, { columns: moreCsvColumns(more), log: more.log }), csvName('koerper'), 'body');
 
 	onMount(() => {
 		const offOutbox = onOutbox((items) => { outbox = items; if (!items.length && data) load(); });
@@ -87,6 +91,7 @@
 			<Skeleton kind="lines" rows={2} label="Daten werden geladen …" testid="export-skeleton" />
 		{/if}
 		{#if !data || rows || data.offline}<button disabled={!rows} onclick={sessionsCsv}><Download aria-hidden="true" />Einheiten als CSV</button>{/if}
+		{#if noWay.part === 'sessions'}<p class="mute" role="status" data-no-file-way>{noWay.text}</p>{/if}
 	</div>
 	<div class="part">
 		<h5>Körperdaten</h5>
@@ -94,6 +99,7 @@
 		{#if log.length}
 			<p class="mute counts">{plural(log.length, 'Eintrag', 'Einträge')}</p>
 			<button onclick={bodyCsvFile}><Download aria-hidden="true" />Körperdaten als CSV</button>
+			{#if noWay.part === 'body'}<p class="mute" role="status" data-no-file-way>{noWay.text}</p>{/if}
 		{:else}
 			<p class="mute" data-body-empty>Noch keine Körperdaten.</p>
 		{/if}

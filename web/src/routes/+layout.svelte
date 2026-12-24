@@ -12,7 +12,7 @@
 	import { claimDevice, leaveOldAccount, accountCleared } from '$lib/account';
 	import { refreshAuth, onAuthLost, leaveIfGone, GONE_URL } from '$lib/accountApi';
 	import { introTrack, introBooted, INTRO_STEP } from '$lib/intro';
-	import { stopRecording } from '$lib/hr';
+	import { stopRecording, stopOrphanRecording } from '$lib/hr';
 	import { applyNative, syncColorCache } from '$lib/appearance';
 	// Kontofelder hier laden: syncUserFields() gleicht nur ab, was schon registriert ist.
 	import '$lib/profile';
@@ -187,6 +187,8 @@
 		const unSwitch = installSwitchGlow();
 		// iPhone-App: gemerkten Modus ans native Plugin (falls UserDefaults und tl-appearance auseinanderliefen)
 		if (isNative()) applyNative();
+		// iPhone-App: Aufzeichnung des Pulsgurts ohne laufende Einheit beenden (SW-20)
+		if (isNative()) stopOrphanRecording(() => !!live.s?.hr).catch(() => {});
 		// R5: Cache der eigenen Farben nach einem Update neu rechnen (lädt lib/color.js nur mit gewählten Farben)
 		syncColorCache().catch(() => {});
 		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) {

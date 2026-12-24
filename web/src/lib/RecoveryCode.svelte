@@ -4,7 +4,7 @@
 	Versuch (`tried`), geprüft über `codeErrors`. `replaces`: ein neuer Code ersetzt den bisherigen.
 -->
 <script>
-	import { downloadBlob } from './download.js';
+	import { saveFile as giveOut, SHARE_FAILED } from './fileOut.js';
 	import { codeBlock, codeErrors, CODE_BLOCKS, recoveryFileText, RECOVERY_FILE } from './vaultSetup.js';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Download from '@lucide/svelte/icons/download';
@@ -19,11 +19,15 @@
 			await navigator.clipboard.writeText(code);
 			copied = 'Kopiert';
 		} catch {
-			copied = 'Kopieren ging nicht. Schreib den Code ab oder sichere ihn als Datei.';
+			copied = 'Kopieren ging nicht. Schreib den Code ab.';
 		}
 	}
 	function saveFile() {
-		downloadBlob(new Blob([recoveryFileText(code)], { type: 'text/plain;charset=utf-8' }), RECOVERY_FILE);
+		// In der iPhone-App über das Teilen-Blatt (SW-05); ohne Weg ein Hinweis: abschreiben oder kopieren
+		const blob = new Blob([recoveryFileText(code)], { type: 'text/plain;charset=utf-8' });
+		giveOut(blob, RECOVERY_FILE)
+			.then((r) => { if (r === 'none') copied = 'In der App lässt sich hier keine Datei sichern. Schreib den Code ab.'; })
+			.catch(() => { copied = SHARE_FAILED; });
 	}
 </script>
 

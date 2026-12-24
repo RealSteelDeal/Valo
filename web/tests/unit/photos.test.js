@@ -177,6 +177,11 @@ test('Sichern: Dateinamen eindeutig, Gruppen zu 10, Teilen-Blatt oder Download',
 	URL.createObjectURL = () => 'blob:x';
 	try {
 		assert.equal(await shareFiles([new Blob(['x']), new Blob(['y'])].map((b, i) => Object.assign(b, { name: `f${i}.jpg` })), { nav: {}, doc }), 'downloaded');
+		// iPhone-App: nie ein Download ohne Wirkung, sondern 'failed' (SW-05)
+		const before = clicked.length;
+		assert.equal(await shareFiles(files, { nav: {}, doc, native: true }), 'failed');
+		assert.equal(await shareFiles(files, { nav: { canShare: () => true, share: async () => { throw new Error('NotAllowedError'); } }, doc, native: true }), 'failed');
+		assert.equal(clicked.length, before);
 	} finally {
 		URL.createObjectURL = origUrl;
 	}
