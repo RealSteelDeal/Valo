@@ -1,7 +1,7 @@
 <!--
 	„Konto löschen“ (Freunde-Paket F4, Konzept freunde.md 3.9): zweimal fragen in einem Sheet (keine gestapelten Sheets).
 	1. „Konto löschen?“ mit Zahlen, was wegfällt, „Erst exportieren“ und „Weiter zum Löschen“; der Fokus liegt nie auf „Löschen“.
-	2. „Wirklich löschen?“ mit Passwort und „Endgültig löschen“ (einziger gefüllter Gefahr-Knopf). Danach ist dieses
+	2. „Wirklich löschen?“ mit Passwort und „Konto endgültig löschen“ (einziger gefüllter Gefahr-Knopf). Danach ist dieses
 	   Gerät leer und die Seite startet neu mit „Konto gelöscht“ (`/?konto=geloescht`). Nur mit Netz.
 -->
 <script>
@@ -83,8 +83,8 @@
 				{#if errPw}<small class="perr">{errPw}</small>{/if}
 			</label>
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
-			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
-			<button class="danger" disabled={busy || !online} aria-busy={busy}>{busy ? 'Löscht …' : 'Endgültig löschen'}</button>
+			{#if !online}<p class="mute" role="status">Konto löschen geht nur mit Netz.</p>{/if}
+			<button class="danger" disabled={busy || !online} aria-busy={busy}>{busy ? 'Löscht …' : 'Konto endgültig löschen'}</button>
 			<button type="button" class="secondary" disabled={busy} onclick={onclose} bind:this={cancelBtn}>Abbrechen</button>
 		</form>
 	{:else if view}
@@ -101,7 +101,7 @@
 			<p class="mute">Auf anderen Geräten werden die Daten beim nächsten Öffnen mit Netz entfernt.</p>
 			<button type="button" class="secondary" onclick={onexport}>Erst exportieren</button>
 			<button type="button" class="danger-out" disabled={!online} onclick={next}>Weiter zum Löschen</button>
-			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
+			{#if !online}<p class="mute" role="status">Konto löschen geht nur mit Netz.</p>{/if}
 			<button type="button" class="secondary" onclick={onclose}>Abbrechen</button>
 		</div>
 	{/if}

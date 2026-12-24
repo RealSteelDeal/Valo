@@ -149,7 +149,7 @@
 	});
 	const planned = $derived(shown.filter((r) => weekdaysOf.get(r.id)?.length).sort((a, b) => WEEK_ORDER.indexOf(weekdaysOf.get(a.id)[0]) - WEEK_ORDER.indexOf(weekdaysOf.get(b.id)[0])));
 	const unplanned = $derived(shown.filter((r) => !weekdaysOf.get(r.id)?.length));
-	const offlineMsg = 'Geht nur mit Netz.';
+	const offlineMsg = 'Routinen ändern geht nur mit Netz.';
 	let shareOpen = $state(false);
 	const shareContent = $derived(shareOpen ? weekShare({ plan, list, goal, resolve: (r) => resolveRoutine(r, catalog.exercises, phaseAt(cachedPhaseLog(), new Date())), minutes: shownMin }) : null);
 	const check = $derived(planCheck({ plan, list, exercises: catalog.exercises, coach: coachV, profile: profileV, phaseKey: phaseAt(cachedPhaseLog(), new Date()), hidden: hiddenOf(tipsV), now: new Date() }));
@@ -369,7 +369,7 @@
 	const isAB = $derived(cStart === 'ab');
 	let moreStarts = $state(false);
 	const cErr = $derived(isAB ? '' : !cName.trim() || cName.trim().length > 60 ? '1–60 Zeichen' : '');
-	const noNet = 'Routinen lassen sich nur mit Netz anlegen.';
+	const noNet = 'Routinen anlegen geht nur mit Netz.';
 	function openCreate() {
 		cName = '';
 		// gesperrtes Trainingsprofil: Kopie bzw. Leer (Einfach 3.9)
@@ -622,7 +622,7 @@
 			<WandSparkles class="ui" aria-hidden="true" />
 			<span class="uptx">
 				<b>Plan einrichten</b>
-				<small>Ein paar Fragen, dann Routinen und Wochenplan als Vorschlag.{#if !online}{' · Nur mit Netz'}{/if}</small>
+				<small>Ein paar Fragen, dann Routinen und Wochenplan als Vorschlag.{#if !online}{' Geht nur mit Netz.'}{/if}</small>
 			</span>
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
@@ -640,7 +640,7 @@
 				<b>Plan aktualisieren</b>
 				<!-- Zeile mit Teaser (V18 b): „9 Vorschläge · z. B. <erste Zeile>“ -->
 				{#if update.count}
-					<small>{update.count === 1 ? '1 Vorschlag' : `${update.count} Vorschläge`}{#if update.top}{update.count === 1 ? ': ' : ', z.\u00a0B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen nur mit Netz'}{/if}</small>
+					<small>{update.count === 1 ? '1 Vorschlag' : `${update.count} Vorschläge`}{#if update.top}{update.count === 1 ? ': ' : ', z.\u00a0B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen geht nur mit Netz.'}{/if}</small>
 				{:else}
 					<small>Gerade keine Vorschläge</small>
 				{/if}
@@ -657,10 +657,10 @@
 		</button>
 	{:else if !setup && update}
 		<!-- Mit eigener Kraft-Routine der seltene Weg: Textknopf unter „Plan aktualisieren“ (V18 b) -->
-		<a class="suggest tl-textbtn" href={NEW_PLAN_PATH}><WandSparkles aria-hidden="true" /><span class="sgtx">Ganz neuen Plan vorschlagen{#if !online}<small>Anlegen nur mit Netz</small>{/if}</span></a>
+		<a class="suggest tl-textbtn" href={NEW_PLAN_PATH}><WandSparkles aria-hidden="true" /><span class="sgtx">Ganz neuen Plan vorschlagen{#if !online}<small>Anlegen geht nur mit Netz.</small>{/if}</span></a>
 	{:else if !setup}
 		<a class="suggest row" href={entry.href}>
-			<WandSparkles aria-hidden="true" /><span class="sgtx">Plan vorschlagen{#if !online}<small>Anlegen nur mit Netz</small>{/if}</span>
+			<WandSparkles aria-hidden="true" /><span class="sgtx">Plan vorschlagen{#if !online}<small>Anlegen geht nur mit Netz.</small>{/if}</span>
 			<ChevronRight class="chev" aria-hidden="true" />
 		</a>
 	{/if}

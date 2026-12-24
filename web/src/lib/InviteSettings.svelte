@@ -10,6 +10,7 @@
 	import CodeSheet from './CodeSheet.svelte';
 	import Message from './Message.svelte';
 	import { loadInvites, createInvite, revokeCode, createResetCode, inviteRows, lockReasons, canInvite, freeOfText, inviteError } from './invite.js';
+	import { netOnly } from './words.js';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 
 	let { online = true, active = false, list = $bindable(null) } = $props();
@@ -67,8 +68,8 @@
 	function askRevoke(id, kind) {
 		confirmErr = '';
 		confirm = kind === 'reset'
-			? { id, kind, title: 'Code widerrufen?', text: 'Der Code zum Zurücksetzen gilt danach nicht mehr. Das Passwort bleibt, wie es ist.', label: 'Widerrufen' }
-			: { id, kind, title: 'Einladung widerrufen?', text: 'Der Code gilt danach nicht mehr; die Einladung ist wieder frei.', label: 'Widerrufen' };
+			? { id, kind, title: 'Code widerrufen?', text: 'Der Code zum Zurücksetzen gilt danach nicht mehr. Das Passwort bleibt, wie es ist.', label: 'Code widerrufen' }
+			: { id, kind, title: 'Einladung widerrufen?', text: 'Der Code gilt danach nicht mehr; die Einladung ist wieder frei.', label: 'Einladung widerrufen' };
 	}
 	async function doRevoke() {
 		busy = true;
@@ -88,7 +89,7 @@
 	{#if loadErr && !list}
 		<Message kind="error" text={loadErr} />
 	{:else if !list}
-		{#if online}<Skeleton kind="lines" rows={2} label="Einladungen werden geladen …" testid="invite-skeleton" />{:else}<p class="mute" role="status">Braucht Netz.</p>{/if}
+		{#if online}<Skeleton kind="lines" rows={2} label="Einladungen werden geladen …" testid="invite-skeleton" />{:else}<p class="mute" role="status">{netOnly('Einladen')}</p>{/if}
 	{:else}
 		{#if list.quota > 0}
 			<p class="free"><b>{freeOfText(list.free, list.quota)}</b></p>

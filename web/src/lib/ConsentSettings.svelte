@@ -85,7 +85,7 @@
 			onchange={toggle}
 			data-consent-b={bOn ? 'on' : 'off'}
 		/>
-		{#if !online}<p class="mute">Ändern braucht Netz.</p>{/if}
+		{#if !online}<p class="mute">Ändern geht nur mit Netz.</p>{/if}
 		{#if locked}<LockedNote text="Widerrufen löscht die Einschränkungen in deinem Trainingsprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 		{#if msg}<p class="err" role="alert">{msg}</p>{/if}
 		<!-- L-Z20: der Satz beschreibt diese Stelle, nicht den Weg hierher (REVOKE_B bleibt in Onboarding und Einwilligung) -->

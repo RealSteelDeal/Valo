@@ -57,7 +57,7 @@
 			await fn();
 			if (done) { msg = done; ok = true; }
 		} catch (e) {
-			msg = actionError(e, 'Kein Netz – nichts geändert. Mit Netz noch einmal versuchen.');
+			msg = actionError(e, 'Keine Verbindung – nichts geändert. Mit Netz noch einmal versuchen.');
 		}
 		busy = false;
 	}
@@ -139,7 +139,7 @@
 				</li>
 			{/if}
 		</ol>
-		{#if !online}<p class="mute">Nur mit Netz.</p>{/if}
+		{#if !online}<p class="mute">Puls-Import einrichten geht nur mit Netz.</p>{/if}
 		{#if msg}<p class="msg" role="status"><OkText text={msg} {ok} saved /></p>{/if}
 
 		{#if open.length}
@@ -170,7 +170,7 @@
 	open={!!ask}
 	title={ask === 'revoke' ? 'Schlüssel widerrufen?' : 'Neuen Schlüssel erzeugen?'}
 	text={ask === 'revoke' ? 'Der Kurzbefehl kann danach keine Pulswerte mehr senden. Schon übernommene Werte bleiben.' : 'Der alte Kurzbefehl funktioniert dann nicht mehr. Den neuen Schlüssel dort eintragen.'}
-	confirmLabel={ask === 'revoke' ? 'Widerrufen' : 'Neuen Schlüssel erzeugen'}
+	confirmLabel={ask === 'revoke' ? 'Schlüssel widerrufen' : 'Neuen Schlüssel erzeugen'}
 	danger={ask === 'revoke'}
 	{busy}
 	onconfirm={() => (ask === 'revoke' ? revoke() : generate())}

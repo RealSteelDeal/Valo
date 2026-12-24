@@ -156,6 +156,6 @@ export const failReason = (e) => {
  */
 export function failedText(what, e) {
 	if (reachedServer(e)) return 'Die Antwort kam nicht ganz an – ob es geklappt hat, ist unklar. Neu laden und prüfen.';
-	if (networkError(e)) return `Kein Netz – ${what}. Mit Netz noch einmal versuchen.`;
+	if (networkError(e)) return `Keine Verbindung – ${what}. Mit Netz noch einmal versuchen.`;
 	return `${what.charAt(0).toUpperCase()}${what.slice(1)}: ${failReason(e)}`;
 }

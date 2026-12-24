@@ -86,7 +86,7 @@
 	}
 	const staleText = (at) => {
 		const d = new Date(at);
-		return `Kein Netz · Stand vom ${d.getDate()}.${d.getMonth() + 1}., ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+		return `Stand vom ${d.getDate()}.${d.getMonth() + 1}., ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 	};
 
 	const metaOf = (r) => [r.rpe ? `Anstrengung ${r.rpe}/10` : '', r.shoulder != null ? `Schulter ${r.shoulder}` : ''].filter(Boolean).join(' · ');
@@ -270,7 +270,7 @@
 
 <div class="sessions">
 	{#if notice}<Message class="notice" kind={notice[0]} box text={notice[1]} />{/if}
-	{#if offline}<p class="mute offline" data-offline="">{#if staleAt}{staleText(staleAt)}<br />{netOnly('Hochgeladene Einheiten ändern und löschen')}{:else}Kein Netz · hier steht nur, was noch nicht hochgeladen ist.{/if}</p>{/if}
+	{#if offline}<p class="mute offline" data-offline="">{#if staleAt}{staleText(staleAt)}<br />{netOnly('Hochgeladene Einheiten ändern und löschen')}{:else}Hier steht nur, was noch nicht hochgeladen ist.{/if}</p>{/if}
 
 	{#if server === null}
 		<!-- A4 c: Gerüst statt Text, sichtbar erst nach 300 ms (kürzere Ladezeiten blitzen nicht) -->

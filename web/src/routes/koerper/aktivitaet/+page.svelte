@@ -101,7 +101,7 @@
 			} catch (e) {
 				loadRetry = e?.status !== 404;
 				loadError = e?.status === 404 ? 'Diese Aktivität wurde gelöscht.'
-					: noConnection(e) || !navigator.onLine ? 'Kein Netz – hochgeladene Aktivitäten lassen sich nur mit Netz öffnen. Mit Netz noch einmal versuchen.'
+					: noConnection(e) || !navigator.onLine ? 'Keine Verbindung – hochgeladene Aktivitäten lassen sich nur mit Netz öffnen.'
 					: `Die Aktivität lädt gerade nicht. ${failReason(e)}`;
 				return;
 			}

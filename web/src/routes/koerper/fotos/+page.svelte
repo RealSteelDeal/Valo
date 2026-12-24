@@ -654,7 +654,7 @@
 			<section class="backup">
 				{#if !backup || backup.state === 'done'}
 					<button class="all" disabled={offline || anyLocked || !readable.length} onclick={startBackup}><Download aria-hidden="true" />Alle Fotos sichern</button>
-					{#if offline}<p class="mute small">Nur mit Netz.</p>{:else if anyLocked}<p class="mute small">{PHOTO_VAULT.backupLocked}</p>{:else if !readable.length}<p class="mute small">{PHOTO_VAULT.backupNone}</p>{:else if backup?.state === 'done'}<p class="small ok" role="status">{backupDoneText(backup.groups.flat().length, backup.skipped)}</p>{:else}<p class="mute small">Als JPEG-Dateien, je 10 auf einmal.</p>{/if}
+					{#if offline}<p class="mute small">Sichern geht nur mit Netz.</p>{:else if anyLocked}<p class="mute small">{PHOTO_VAULT.backupLocked}</p>{:else if !readable.length}<p class="mute small">{PHOTO_VAULT.backupNone}</p>{:else if backup?.state === 'done'}<p class="small ok" role="status">{backupDoneText(backup.groups.flat().length, backup.skipped)}</p>{:else}<p class="mute small">Als JPEG-Dateien, je 10 auf einmal.</p>{/if}
 				{:else if backup.state === 'loading'}
 					<p class="mute small" role="status">Fotos {range(backup)} werden geladen …</p>
 					<button class="linkbtn cancel" onclick={cancelBackup}>Abbrechen</button>

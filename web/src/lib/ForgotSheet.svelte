@@ -107,7 +107,7 @@
 			</div>
 			{#if encOpen}<p id="fg-enc" class="tl-bubble"><b class="tl-bubble-title">Verschlüsselte Angaben?</b>Verschlüsselte Angaben öffnest du weiter mit deiner Passphrase bzw. dem Wiederherstellungscode – das Passwort ändert daran nichts.</p>{/if}
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
-			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
+			{#if !online}<p class="mute" role="status">Passwort zurücksetzen geht nur mit Netz.</p>{/if}
 			<div class="fgbar"><button class="primary wide" disabled={busy || !online} aria-busy={busy}>{busy ? 'Setzt …' : 'Passwort setzen'}</button></div>
 		</form>
 	{/if}

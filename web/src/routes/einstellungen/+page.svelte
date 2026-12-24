@@ -1011,6 +1011,7 @@
 					<p class="mute">Die E-Mail-Adresse lässt sich hier noch nicht ändern.</p>
 				{/if}
 				<button class="secondary" disabled={!online} onclick={() => { pwMsg = ''; pwOpen = true; }}>Passwort ändern</button>
+				<NetOnly verb="Passwort ändern" show={!online} />
 				{#if pwMsg}<p class="mute" role="status"><OkText text={pwMsg} ok saved /></p>{/if}
 				{#if canPasskey}<PasskeySettings {online} active={acc.anmeldung} />{/if}
 			</div>
@@ -1056,7 +1057,7 @@
 	</div></div>
 </main>
 
-<ConfirmSheet open={profGuard.open} title="{unsavedFieldsText(profErr)} Verwerfen?" confirmLabel="Eingabe verwerfen" cancelLabel="Korrigieren" onconfirm={profGuard.confirm} onclose={fixProfile} />
+<ConfirmSheet open={profGuard.open} title="Eingabe verwerfen?" text={unsavedFieldsText(profErr)} confirmLabel="Eingabe verwerfen" cancelLabel="Korrigieren" onconfirm={profGuard.confirm} onclose={fixProfile} />
 
 <GearSheet open={!!gearFor} ex={gearFor} onclose={() => (gearFor = null)} />
 <LoadRefReview exKey={reviewKey} {catalog} entries={reviewEntries} von="einstellungen" onsaved={reviewSaved} onclose={() => (reviewKey = '')} />

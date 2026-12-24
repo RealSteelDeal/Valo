@@ -26,6 +26,7 @@
 	import { loadConsent, readConsent, consentGate } from '$lib/consent';
 	import { loginGate } from '$lib/loginGate.svelte.js';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import Message from '$lib/Message.svelte';
 	import { live, startSession, startFreeSession as startFree } from '$lib/live.svelte.js';
 	import { liveSync, ownDevice } from '$lib/liveSync.svelte.js';
@@ -47,7 +48,8 @@
 	import { activitySavedLine } from '$lib/momentLines.js';
 	import DaySheet from '$lib/DaySheet.svelte';
 	import { APP_NAME } from '$lib/brand.js';
-	import { LIVE_BLOCKED } from '$lib/words.js';
+	import { LIVE_BLOCKED, OTHER_DATA_ASK } from '$lib/words.js';
+	import NetOnly from '$lib/NetOnly.svelte';
 	import { startHints } from '$lib/priority.js';
 	import { net } from '$lib/net.svelte.js';
 	import { isNative } from '$lib/platform';
@@ -559,8 +561,6 @@
 	// Anmelden über eine Hilfsinstanz (accountApi.js, D24): Warten auf dem Gerät noch Daten eines anderen Kontos, fragt die
 	// Seite erst nach, bevor die Anmeldung gilt; „Abbrechen“ verwirft sie, nur „Trotzdem verwerfen“ übernimmt sie.
 	let switchAsk = $state(null);
-	const keepSwitch = holder();
-	const switchView = $derived(keepSwitch(switchAsk));
 	let signing = $state(false);
 	// Stand der Einwilligung gleich nach dem Anmelden (höchstens 4 s, G): fehlt A bzw. gibt es eine neue Fassung, geht es
 	// direkt zu /einwilligung, ohne dass Start erst aufblitzt (Review F6). Ohne Netz bzw. ohne Antwort: letzter Spiegel.
@@ -799,6 +799,7 @@
 			<form class="card login" onsubmit={login} data-unsaved={email || password ? '' : undefined}>
 				<label>E-Mail <input type="email" bind:value={email} autocomplete="username" required /></label>
 				<label>Passwort <input type="password" bind:value={password} autocomplete="current-password" required /></label>
+				<NetOnly verb="Anmelden" />
 				<button class="primary" disabled={signing} aria-busy={signing}>Anmelden</button>
 				{#if canPasskey}<button type="button" class="secondary passkey" disabled={signing} onclick={passkeyLogin}><KeyRound aria-hidden="true" />Mit Passkey anmelden</button>{/if}
 				{#if error}<p role="alert" class="err">{error}</p>{/if}
@@ -1230,16 +1231,7 @@
 		{/if}
 		</div></div>
 	{/if}
-	<BottomSheet open={!!switchAsk} onclose={cancelSwitch} close={false} title="Daten eines anderen Kontos">
-		{#if switchView}
-			<div class="switch">
-			<p>Auf diesem Gerät warten noch Daten des Kontos, das hier zuletzt angemeldet war. Sie sind noch nicht am Server. Damit sie hochgeladen werden, erst mit dem bisherigen Konto anmelden.</p>
-			<p class="mute">Mit „Trotzdem verwerfen“ werden sie gelöscht und lassen sich nicht zurückholen.</p>
-			<button class="danger" onclick={discardAndLogin}>Trotzdem verwerfen</button>
-			<button class="secondary" onclick={cancelSwitch}>Abbrechen</button>
-			</div>
-		{/if}
-	</BottomSheet>
+	<ConfirmSheet open={!!switchAsk} title={OTHER_DATA_ASK.title} text={OTHER_DATA_ASK.text} confirmLabel={OTHER_DATA_ASK.label} onconfirm={discardAndLogin} onclose={cancelSwitch} />
 	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 </main>
 
@@ -1415,8 +1407,6 @@
 	.bodyrow :global(.okc) { width: 18px; height: 18px; color: var(--success-ink); flex: none; }
 	.bodyrow :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	.lockedrow .unlock { flex: none; color: var(--info-ink); font-weight: 600; }
-	.switch { display: grid; gap: 10px; }
-	.switch p { margin: 0; font-size: var(--fs-base); }
 
 	/* D11 b: Glanz über das Band der Heute-Karte (nur als Teil von D3 b): gleiche Lage und Kante wie .tl-hero::before */
 	.hero-gloss { position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise)); clip-path: var(--hero-band-clip); overflow: hidden; pointer-events: none; z-index: 1; }

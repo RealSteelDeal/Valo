@@ -73,7 +73,7 @@
 	{#if loadErr && !list}
 		<Message kind="error" text={loadErr} />
 	{:else if !list}
-		{#if online}<Skeleton kind="lines" rows={1} label="Passkeys werden geladen …" testid="passkey-skeleton" />{:else}<p class="mute" role="status">Braucht Netz.</p>{/if}
+		{#if online}<Skeleton kind="lines" rows={1} label="Passkeys werden geladen …" testid="passkey-skeleton" />{:else}<p class="mute" role="status">Passkey anlegen geht nur mit Netz.</p>{/if}
 	{:else if rows.length}
 		<ul class="rows">
 			{#each rows as r (r.id)}
@@ -94,7 +94,7 @@
 	open={!!confirm}
 	title="Passkey entfernen?"
 	text={confirm ? `„${confirm.title}“ meldet dich danach nicht mehr an. Lösche ihn danach auch in den Passwörtern deines Geräts.` : ''}
-	confirmLabel="Entfernen"
+	confirmLabel="Passkey entfernen"
 	{busy}
 	onconfirm={remove}
 	onclose={() => (confirm = null)}

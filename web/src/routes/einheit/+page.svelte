@@ -2913,7 +2913,7 @@
 			<!-- „Heute anders“ offen als Karte (Lukas 20. 12. 2026, Skizze A; vorher seit 19. 12. im Akkordeon „Notiz und mehr“):
 			     getauschte Übungen sollen am Ende auffallen, „Nur heute so?“ sagt, dass Speichern die Routine nicht ändert -->
 			{#if takeEdits.length}
-				<TakeCard testid="heute-anders" title="Heute anders" edits={takeEdits} ontake={() => (takeOpen = true)} note="Nur heute so? Dann reicht Speichern." offline="Routinen ändern geht nur mit Netz. Später unter Verlauf in der Einheit." />
+				<TakeCard testid="heute-anders" title="Heute anders" edits={takeEdits} ontake={() => (takeOpen = true)} note="Nur heute so? Dann reicht Speichern." offline="Routinen ändern geht nur mit Netz. Später geht es im Verlauf: Einheit öffnen, dann „In die Routine übernehmen“." />
 			{/if}
 			<div class="tl-acc finacc">
 				{#if s.fin.parts}

@@ -188,7 +188,7 @@
 
 			{#if error}<Message kind="error" text={error} />{/if}
 			{#if !online}<Message kind="info" text={REPORT_OFFLINE} />{/if}
-			<button type="submit" class="primary" disabled={sending || !online}>{sending ? 'Wird gesendet …' : online ? 'Senden' : 'Senden – nur mit Netz'}</button>
+			<button type="submit" class="primary" disabled={sending || !online}>{sending ? 'Wird gesendet …' : 'Senden'}</button>
 		</form>
 	{/if}
 </BottomSheet>

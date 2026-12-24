@@ -324,7 +324,7 @@
 				<a class="tl-textbtn tb" href={NEW_PLAN_PATH}>Ganz neuen Plan vorschlagen</a>
 			{:else}
 				<!-- Offline-Hinweis nur an der gesperrten Aktion (mit Leiste dort, sonst hier) -->
-				<p class="offtxt" role="status">Ganz neuen Plan vorschlagen<small><CloudOff aria-hidden="true" />Nur mit Netz</small></p>
+				<p class="offtxt" role="status">Ganz neuen Plan vorschlagen<small><CloudOff aria-hidden="true" />Geht nur mit Netz.</small></p>
 			{/if}
 		</section>
 	{:else}
@@ -379,7 +379,7 @@
 {#if !empty && !coachLocked}
 	<div class="savebar">
 		<div class="sbin" bind:clientHeight={barIn}>
-			{#if !online}<p class="offlbar"><CloudOff aria-hidden="true" />Übernehmen nur mit Netz</p>{/if}
+			{#if !online}<p class="offlbar"><CloudOff aria-hidden="true" />Übernehmen geht nur mit Netz.</p>{/if}
 			{#if online && !chosen.length && !busy}<p class="pickhint" data-testid="pick-hint">Hake an, was du übernehmen willst.</p>{/if}
 			<button class="primary" disabled={!online || busy || !chosen.length} onclick={applySelected}>{busy ? 'Speichert …' : applyLabel(chosen.length)}</button>
 		</div>

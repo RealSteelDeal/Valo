@@ -532,7 +532,7 @@
 			refreshPush();
 			ok = g.changed && g.goal ? `Gespeichert · gilt ab der nächsten Einheit. ${goalText(g.goal)}` : 'Gespeichert · gilt ab der nächsten Einheit';
 		} catch (e) {
-			msg = networkError(e) ? 'Kein Netz – der Entwurf bleibt auf diesem Gerät. Mit Netz noch einmal speichern.' : `Nicht gespeichert: ${failReason(e)}`;
+			msg = networkError(e) ? 'Keine Verbindung – der Entwurf bleibt auf diesem Gerät. Mit Netz noch einmal speichern.' : `Nicht gespeichert: ${failReason(e)}`;
 		} finally {
 			saving = false;
 		}
@@ -684,7 +684,7 @@
 				<button class="primary" disabled={!online || saving} onclick={() => save(true)}>Meinen Stand speichern</button>
 				<button class="secondary" disabled={!online || saving} onclick={loadOther}>Anderen Stand laden</button>
 			{:else if dirty}
-				{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Kein Netz – der Entwurf bleibt auf diesem Gerät</p>{/if}
+				{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Speichern geht nur mit Netz. Der Entwurf bleibt auf diesem Gerät.</p>{/if}
 				<button class="primary" disabled={!online || saving} onclick={() => save()}>{saving ? 'Speichert …' : 'Speichern'}</button>
 			{/if}
 		</div>
