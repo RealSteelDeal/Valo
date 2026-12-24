@@ -10,6 +10,8 @@ updates:
     versioning-strategy: increase
     labels: [abhaengigkeiten]
     commit-message: { prefix: "npm" }
+    # Regel „keine Releases jünger als zwei Wochen“ (CLAUDE.md); Sicherheitsupdates warten nicht
+    cooldown: { default-days: 14 }
     groups:
       npm-klein:
         update-types: [minor, patch]
@@ -24,6 +26,8 @@ updates:
     open-pull-requests-limit: 5
     labels: [abhaengigkeiten]
     commit-message: { prefix: "go" }
+    # Regel „keine Releases jünger als zwei Wochen“ (CLAUDE.md); Sicherheitsupdates warten nicht
+    cooldown: { default-days: 14 }
     groups:
       go-klein:
         update-types: [minor, patch]

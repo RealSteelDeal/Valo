@@ -9,7 +9,9 @@
 	const uid = $props.id();
 
 	let w = $state(340);
-	let active = $state(null);
+	// `picked` merkt die Wahl, `active` gilt nur, solange es den Punkt noch gibt (Reihe kann kürzer werden)
+	let picked = $state(null);
+	const active = $derived(picked != null && picked < weeks.length ? picked : null);
 	const H = 220;
 	const P = { l: 40, r: 12, t: 14, b: 28 };
 
@@ -31,12 +33,12 @@
 	function pick(e) {
 		const r = e.currentTarget.getBoundingClientRect();
 		const i = Math.floor((e.clientX - r.left - P.l) / band);
-		active = i >= 0 && i < weeks.length ? i : null;
+		picked = i >= 0 && i < weeks.length ? i : null;
 	}
 	function key(e) {
-		if (e.key === 'ArrowRight') active = Math.min(weeks.length - 1, (active ?? -1) + 1);
-		else if (e.key === 'ArrowLeft') active = Math.max(0, (active ?? weeks.length) - 1);
-		else if (e.key === 'Escape') active = null;
+		if (e.key === 'ArrowRight') picked = Math.min(weeks.length - 1, (active ?? -1) + 1);
+		else if (e.key === 'ArrowLeft') picked = Math.max(0, (active ?? weeks.length) - 1);
+		else if (e.key === 'Escape') picked = null;
 		else return;
 		e.preventDefault();
 	}
@@ -70,9 +72,9 @@
 		tabindex="0"
 		onpointerdown={pick}
 		onpointermove={pick}
-		onpointerleave={(e) => e.pointerType === 'mouse' && (active = null)}
+		onpointerleave={(e) => e.pointerType === 'mouse' && (picked = null)}
 		onkeydown={key}
-		onblur={() => (active = null)}
+		onblur={() => (picked = null)}
 	>
 		{#if anyExtra}
 			<defs><pattern id="hatch-{uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-bg" width="6" height="6" /><line class="hatch-ln" x1="0" y1="0" x2="0" y2="6" /></pattern></defs>

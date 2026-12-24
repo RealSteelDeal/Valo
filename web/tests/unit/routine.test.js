@@ -1,5 +1,5 @@
 import '../helpers/env.js';
-import { approxMin, approxMinUp, cutMin } from '../../src/lib/format.js';
+import { approxMin, approxMinUp, cutMin, minutesSpan } from '../../src/lib/format.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
@@ -555,4 +555,11 @@ test('approxMin und blockMinutesList mit step 5: Schätzungen in 5-Minuten-Schri
 		assert.ok(list.every((x) => x % 5 === 0), `Phase ${phase}: ${list}`);
 		assert.equal(list.reduce((a, x) => a + x, 0), approxMin(routineStats(r, exercises).minutes), `Phase ${phase}`);
 	}
+});
+
+test('minutesSpan: gleiche Werte, Spanne und leere Liste (SEITEN-20)', () => {
+	assert.equal(minutesSpan([60, 60]), 'je ca.\u00a060\u00a0min');
+	assert.equal(minutesSpan([45, 60, 50]), 'ca.\u00a045–60\u00a0min');
+	assert.equal(minutesSpan([]), '');
+	assert.equal(minutesSpan([0]), '');
 });

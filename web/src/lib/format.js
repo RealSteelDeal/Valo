@@ -24,6 +24,18 @@ export const approxMin = (m) => {
 	return n > 0 ? Math.max(5, Math.round(n / 5) * 5) : 0;
 };
 
+/**
+ * Spanne geschätzter Minuten für eine Kopfzeile: „je ca. 60 min“ bei gleichen Werten, sonst „ca. 45–60 min“;
+ * ohne Werte leer (statt „Infinity–-Infinity“).
+ */
+export const minutesSpan = (list) => {
+	const l = (list || []).filter((n) => n > 0);
+	if (!l.length) return '';
+	const lo = Math.min(...l);
+	const hi = Math.max(...l);
+	return lo === hi ? `je ca.\u00a0${lo}\u00a0min` : `ca.\u00a0${lo}–${hi}\u00a0min`;
+};
+
 /** Wie `approxMin`, aber aufgerundet: für Untergrenzen („Kürzer als ca. … geht nicht“), damit sie nie auf dem Budget landen. */
 export const approxMinUp = (m) => {
 	const n = Number(m) || 0;

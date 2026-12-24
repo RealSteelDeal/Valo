@@ -13,7 +13,9 @@
 	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel', marks = [], xLabel = (p) => fmtShort(p.date) } = $props();
 
 	let w = $state(340);
-	let active = $state(null);
+	// `picked` merkt die Wahl, `active` gilt nur, solange es den Punkt noch gibt (Reihe kann kürzer werden)
+	let picked = $state(null);
+	const active = $derived(picked != null && picked < points.length ? picked : null);
 	const H = 210;
 	const P = { l: 40, r: 16, t: 14, b: 28 };
 
@@ -94,13 +96,13 @@
 		const px = e.clientX - r.left;
 		let best = 0;
 		points.forEach((p, i) => { if (Math.abs(x(p) - px) < Math.abs(x(points[best]) - px)) best = i; });
-		active = best;
+		picked = best;
 	}
 	function key(e) {
 		if (!points.length) return;
-		if (e.key === 'ArrowRight') active = Math.min(points.length - 1, (active ?? -1) + 1);
-		else if (e.key === 'ArrowLeft') active = Math.max(0, (active ?? points.length) - 1);
-		else if (e.key === 'Escape') active = null;
+		if (e.key === 'ArrowRight') picked = Math.min(points.length - 1, (active ?? -1) + 1);
+		else if (e.key === 'ArrowLeft') picked = Math.max(0, (active ?? points.length) - 1);
+		else if (e.key === 'Escape') picked = null;
 		else return;
 		e.preventDefault();
 	}
@@ -144,9 +146,9 @@
 		tabindex="0"
 		onpointerdown={pick}
 		onpointermove={pick}
-		onpointerleave={(e) => e.pointerType === 'mouse' && (active = null)}
+		onpointerleave={(e) => e.pointerType === 'mouse' && (picked = null)}
 		onkeydown={key}
-		onblur={() => (active = null)}
+		onblur={() => (picked = null)}
 	>
 		{#each ticks as t (t)}
 			<line class="gridline" x1={P.l} x2={w - P.r} y1={y(t)} y2={y(t)} />

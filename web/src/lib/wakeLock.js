@@ -7,12 +7,16 @@ export function keepAwake(nav = globalThis.navigator, doc = globalThis.document)
 	if (!nav?.wakeLock?.request || !doc) return () => {};
 	let lock = null;
 	let stopped = false;
+	let pending = false;
 	const request = () => {
-		if (stopped || doc.visibilityState !== 'visible' || (lock && !lock.released)) return;
+		// `pending`: Kommt der Vordergrund-Wechsel vor der ersten Antwort, gäbe es sonst zwei Sperren und nur eine Freigabe
+		if (stopped || pending || doc.visibilityState !== 'visible' || (lock && !lock.released)) return;
+		pending = true;
 		nav.wakeLock.request('screen').then((w) => {
-			if (stopped) { w.release?.().catch?.(() => {}); return; }
+			pending = false;
+			if (stopped || (lock && !lock.released)) { w.release?.()?.catch?.(() => {}); return; }
 			lock = w;
-		}).catch(() => { /* Energiesparmodus, keine Erlaubnis: ohne weiter */ });
+		}, () => { pending = false; /* Energiesparmodus, keine Erlaubnis: ohne weiter */ });
 	};
 	const onVisible = () => { if (doc.visibilityState === 'visible') request(); };
 	doc.addEventListener('visibilitychange', onVisible);

@@ -6,6 +6,7 @@ import { approxMin } from './format.js';
 
 import { WEEK_ORDER, dayShort, dayEntries, routineFor, isOptional } from './schedule.js';
 import { activityLabel } from './cardio.js';
+import { dayKey } from './phase.js';
 import { CARD_W, CARD_H, wrap } from './shareCard.js';
 
 const NBSP = ' ';
@@ -79,7 +80,7 @@ export function shareText(c) {
 /** Bildbeschreibung der Vorschau. */
 export const shareAlt = (c) => (c ? shareText(c).replace(/\n/g, '. ') : '');
 
-export const planFileName = (c, now = new Date()) => `valo-${c?.kind === 'routine' ? 'routine' : 'wochenplan'}-${now.toISOString().slice(0, 10)}.png`;
+export const planFileName = (c, now = new Date()) => `valo-${c?.kind === 'routine' ? 'routine' : 'wochenplan'}-${dayKey(now)}.png`;
 
 const PAD = 96;
 

@@ -17,6 +17,7 @@
 	import { isLegacyAccount } from '$lib/legacy';
 	import { signOut } from '$lib/accountApi';
 	import { actionError } from '$lib/safeSend';
+	import { safeTarget } from '$lib/target';
 	import { revokeHealth, grantHealth, HealthLockedError } from '$lib/healthConsent';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
@@ -90,8 +91,7 @@
 
 	// Ziel nach dem Bildschirm: nur eigene Pfade (kein offener Weiterleiter)
 	function target() {
-		const z = new URLSearchParams(location.search).get('ziel') || '';
-		return /^\/(?!\/)/.test(z) && !z.startsWith('/einwilligung') ? z : '/';
+		return safeTarget(new URLSearchParams(location.search).get('ziel'));
 	}
 	const leave = () => goto(target(), { replaceState: true });
 

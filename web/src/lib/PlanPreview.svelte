@@ -6,7 +6,7 @@
 	Ändert nichts; das „Warum?“-Sheet ist das einzige Sheet (nichts gestapelt).
 -->
 <script>
-	import { approxMin, keepRange } from './format.js';
+	import { approxMin, keepRange, minutesSpan } from './format.js';
 	import Dots from './Dots.svelte';
 	import InfoButton from './InfoButton.svelte';
 	import { routineLabel } from './routineName.js';
@@ -41,9 +41,8 @@
 	const restDays = $derived(week.filter((w) => w.rest).map((w) => w.day));
 	const hasEndurance = $derived(result.plan.some((e) => e.kind === 'ausdauer'));
 	const kraftMinutes = $derived(result.minutes.filter((_, i) => result.routines[i].kind === 'kraft').map(approxMin));
-	const sameMinutes = $derived(new Set(kraftMinutes).size === 1);
 	const headLine = $derived(
-		`${result.frame.kraft}× Kraft · ${result.splitLabel} · ${sameMinutes ? 'je ' : ''}ca.\u00a0${sameMinutes ? kraftMinutes[0] : `${Math.min(...kraftMinutes)}–${Math.max(...kraftMinutes)}`}\u00a0min`
+		[`${result.frame.kraft}× Kraft`, result.splitLabel, minutesSpan(kraftMinutes)].filter(Boolean).join(' · ')
 	);
 	const cmp = $derived(compareChecks(currentCheck?.items || [], result.check.items));
 	// Spalten „Aktuell | Vorschlag“ über die Soll/Ist-Felder von volumeRows

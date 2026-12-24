@@ -46,3 +46,9 @@ test('Woche: „Mo 16:00 Ganzkörper: …“, Ruhetage in einer Zeile, Soll; nie
 	assert.ok(!JSON.stringify(ops).includes(SECRET));
 	assert.equal(planFileName(c, new Date('2026-12-16T10:00:00Z')), 'valo-wochenplan-2026-12-16.png');
 });
+
+test('planFileName: Datum des Geräts, nicht UTC (LOG2-03)', () => {
+	// kurz nach Mitternacht Ortszeit: UTC wäre in Wien noch der Vortag
+	assert.equal(planFileName({ kind: 'routine' }, new Date(2026, 11, 16, 0, 5)), 'valo-routine-2026-12-16.png');
+	assert.equal(planFileName({ kind: 'week' }, new Date(2026, 11, 16, 23, 55)), 'valo-wochenplan-2026-12-16.png');
+});

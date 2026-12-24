@@ -581,16 +581,22 @@
 		password = '';
 		signing = true;
 		loginGate.pending = true;
-		// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
-		const fresh = await commit();
-		markIfNewDevice({ pushOn: deviceEnabled() }); // L-Z16: Gerät ohne Gerätedaten → „Auf diesem Gerät einrichten“
-		checkNewDevice();
-		if (fresh) { location.replace(reset ? '/?passwort=neu' : '/'); return; }
-		if (reset) moveToast.show(RESET_OK, null, { ms: 4000, kind: 'check' });
-		const to = await consentTarget();
-		if (to) await goto(to, { replaceState: true });
-		loginGate.pending = false;
-		signing = false;
+		let to;
+		let fresh = false;
+		// Wirft hier etwas (Speicher voll, Navigation abgebrochen), bliebe die Anmeldung sonst bis zum Neuladen gesperrt
+		try {
+			// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
+			fresh = await commit();
+			markIfNewDevice({ pushOn: deviceEnabled() }); // L-Z16: Gerät ohne Gerätedaten → „Auf diesem Gerät einrichten“
+			checkNewDevice();
+			if (fresh) { location.replace(reset ? '/?passwort=neu' : '/'); return; }
+			if (reset) moveToast.show(RESET_OK, null, { ms: 4000, kind: 'check' });
+			to = await consentTarget();
+			if (to) await goto(to, { replaceState: true });
+		} finally {
+			// beim Neuladen (fresh) bleibt die Sperre, bis die Seite weg ist
+			if (!fresh) { loginGate.pending = false; signing = false; }
+		}
 		if (to) return;
 		pickStartTip();
 		await load();
@@ -662,6 +668,8 @@
 
 	/** budget (Minuten): Plan-Kopie kürzen; ohne Budget wie bisher. */
 	function start(t, budget = null) {
+		// Läuft schon eine Einheit (Doppeltipp, zweiter Weg), wird sie nie überschrieben: dorthin statt neu starten
+		if (live.s) { goto('/einheit'); return; }
 		unlockAudio(); // iOS gibt Web Audio erst nach einer Berührung frei
 		budgetFor = null;
 		startOpen = false;
@@ -680,6 +688,7 @@
 		import('$lib/StartSheet.svelte').then((m) => { StartSheet = m.default; startOpen = true; }, () => moveToast.show('Die Auswahl hat nicht geladen. Mit Netz noch einmal versuchen.', null, { kind: 'info' }));
 	}
 	function startFreeNow() {
+		if (live.s) { goto('/einheit'); return; }
 		unlockAudio();
 		startOpen = false;
 		startFree();

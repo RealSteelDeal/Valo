@@ -28,8 +28,10 @@ test('ohne Ausdauer-Block entsteht einer', () => {
 });
 
 test('IDs, Dauer-Grenzen, Weglassen nur am Ausdauertag', () => {
-	assert.equal(nextExtraId([]), 'cardio-x-1');
-	assert.equal(nextExtraId(['cardio-x-1', 'cardio-x-3']), 'cardio-x-4');
+	assert.equal(nextExtraId([], undefined, ''), 'cardio-x-1');
+	assert.match(nextExtraId([]), /^cardio-x-1[a-z]{3}$/, 'eindeutig über drei Zeichen');
+	assert.equal(nextExtraId(['cardio-x-2abc', 'cardio-x-1'], undefined, 'zzz'), 'cardio-x-3zzz', 'Nummer aus IDs mit Zeichen');
+	assert.equal(nextExtraId(['cardio-x-1', 'cardio-x-3'], undefined, ''), 'cardio-x-4');
 	assert.equal(clampSeconds(0), 60);
 	assert.equal(clampSeconds(10 ** 6), MAX_SECONDS);
 	// Blöcke ohne `optional` (alte Daten): Regel über Art und Block-ID.
@@ -91,8 +93,8 @@ test('Extras je Block: Hauptteil mit den Vorgaben des Blocks, Namen aus dem Bloc
 	]);
 	// Ohne Blöcke nach Rolle: jeder Hauptteil heißt „Ausdauer“ (ein Topf seit 7. 12. 2026), fortlaufend nummeriert.
 	assert.deepEqual(cardioSections(items).map((x) => x.label).slice(-2), ['Ausdauer · 6', 'Cool-down']);
-	assert.equal(nextExtraId(['cardio-x-1', 'b1a2b-x-4'], 'b1a2b'), 'b1a2b-x-5');
-	assert.equal(nextExtraId(['b1a2b-x-4']), 'cardio-x-1');
+	assert.equal(nextExtraId(['cardio-x-1', 'b1a2b-x-4'], 'b1a2b', ''), 'b1a2b-x-5');
+	assert.equal(nextExtraId(['b1a2b-x-4'], undefined, ''), 'cardio-x-1');
 });
 
 test('alte cardio-x-n ohne Block „cardio“ landen am letzten Zone-2-Block', () => {
