@@ -75,6 +75,13 @@ export async function dropVaultKey(uid, kid) {
 	await ks().remove(uid).catch(() => {});
 }
 
+// Alter Schlüssel nach „Schlüssel neu erzeugen“, solange Fotos eines anderen Geräts noch nicht umgepackt sind
+// (Code-Review 23. 12. 2026, KRYPT-09): eigener Eintrag in `tl-vault`, nicht extrahierbar; Abmelden löscht ihn mit.
+const oldId = (uid) => `${uid}:old`;
+export const keepOldVaultKey = (uid, { kid, key }) => ks().put(oldId(uid), { kid, key });
+export const oldVaultKey = (uid) => ks().get(oldId(uid)).catch(() => null);
+export const dropOldVaultKey = (uid) => ks().remove(oldId(uid)).catch(() => {});
+
 /**
  * Abmelden, Kontowechsel: alles weg (Speicher, Inhalt und Datenbank `tl-vault`). `false`, wenn eine fremde Verbindung
  * das Löschen der Datenbank blockiert hat – die Schlüssel sind dann trotzdem schon gelöscht (vault.js `clear`).

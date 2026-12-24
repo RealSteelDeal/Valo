@@ -422,3 +422,16 @@ test('Abmelden (SYNC-04): vorgemerkte Löschen laufen vor dem Hochladen, ohne Ne
 	assert.equal(undo(), false);
 	pb.authStore.clear();
 });
+
+// Code-Review 23. 12. 2026, KRYPT-04
+test('Foto-Warteschlange nicht lesbar: gilt als wartend, Abmelden fragt nach', async () => {
+	const { devicePending, hasPending } = await import('../../src/lib/accountApi.js');
+	const { setPhotoStore } = await import('../../src/lib/photoQueue.js');
+	setPhotoStore({ exists: async () => { throw new Error('IndexedDB gesperrt'); }, all: async () => [] });
+	const p = await devicePending();
+	assert.equal(p.photosUnknown, true);
+	assert.equal(hasPending({ ...p, waiting: 0, activities: 0, running: false, unsent: false, deletes: 0, localOnly: false }), true);
+	setPhotoStore({ exists: async () => false, all: async () => [] });
+	assert.equal((await devicePending()).photosUnknown, false);
+	setPhotoStore(null);
+});

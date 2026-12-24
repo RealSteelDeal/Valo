@@ -64,6 +64,8 @@
 		const x = c;
 		if (!x) return;
 		const n = ++seq;
+		// Bis das neue Bild steht, gibt es keins zum Teilen: sonst ginge kurz das alte hinaus (BAUST-04)
+		file = null;
 		render($state.snapshot(x)).then((f) => {
 			if (n !== seq || !f) return;
 			const old = url;

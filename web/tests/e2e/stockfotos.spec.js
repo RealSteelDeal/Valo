@@ -57,3 +57,32 @@ test('Verlauf ohne Einheit: Foto statt Symbol; Bildnachweise nennen die Fotos', 
 	await expect(credits).toContainText('Foto: Luke Witter');
 	await expect(page.getByRole('link', { name: /Unsplash-Lizenz/ })).toHaveAttribute('href', 'https://unsplash.com/license');
 });
+
+// Code-Review 23. 12. 2026, KRYPT-03: Nicht nur die Menge, auch die Reihenfolge der Foto-Anfragen darf das Geschlecht
+// aus dem (verschlüsselten) Körperprofil nicht verraten.
+for (const where of ['Start', 'Plan']) {
+	test(`${where}: Foto-Anfragen sind für jedes Geschlecht gleich und gleich gereiht`, async ({ browser }) => {
+		const run = async (sex) => {
+			const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+			const page = await context.newPage();
+			await page.clock.install({ time: new Date('2026-12-14T09:00:00+01:00') });
+			const db = await mockApi(page, { preset: where === 'Start' ? presetNewAccount({ standard: true }) : presetRoutines() });
+			db.user.profile = sex ? { sex } : {};
+			const asked = [];
+			page.on('request', (r) => { const p = new URL(r.url()).pathname; if (/^\/fotos\/(hero|routine)_/.test(p)) asked.push(p); });
+			await login(page);
+			if (where === 'Plan') await page.goto('/plan');
+			const img = page.locator(where === 'Start' ? '.today-card .hero-photo img' : 'img.rphoto').first();
+			await expect.poll(() => loaded(img)).toBe(true);
+			await page.waitForLoadState('networkidle');
+			await context.close();
+			return asked;
+		};
+		const f = await run('f');
+		const m = await run('m');
+		const none = await run('');
+		expect(f.length).toBeGreaterThan(1);
+		expect(m).toEqual(f);
+		expect(none).toEqual(f);
+	});
+}

@@ -31,7 +31,7 @@
 	import { coach, legacyAccount } from '$lib/coach';
 	import { readCardioLast } from '$lib/sections';
 	import { profileField, readProfile } from '$lib/profile';
-	import { loadSiblings, routinePhoto } from '$lib/stockPhotos';
+	import { photoSrc, routinePhoto } from '$lib/stockPhotos';
 	import { bodyLog } from '$lib/body';
 	import { tipsState, hide, unhide, hiddenOf } from '$lib/tips';
 	import { planUpdate } from '$lib/planupdate';
@@ -111,7 +111,6 @@
 	// Soll seit der Umstellung (Eintrag ab 2000): kein Datum, nur der Hinweis auf die Wochen
 	const since = $derived(goalSince(gLog, new Date()));
 	const sinceText = $derived(since && since.getFullYear() >= new Date().getFullYear() - 1 ? `Gilt ab Mo ${since.getDate()}.${since.getMonth() + 1}., frühere Wochen bleiben.` : 'Änderungen gelten ab dieser Woche, frühere Wochen bleiben.');
-	$effect(() => loadSiblings(list.map((r) => routinePhoto(r.kind, sex))));
 	// Jede Angabe in einer eigenen Zeile mit Icon (Lukas 20. 12. 2026): Kraft- und Ausdauer-Minuten je Teil (steht
 	// Ausdauer mit Minuten da, dann auch Kraft), Gesamtdauer, Blöcke. Ausdauer ist geplant, nicht geschätzt, und steht
 	// genau wie im Soll; Kraft und Insgesamt sind Schätzungen in 5-Minuten-Schritten (`approxMin`). Die Wochentage stehen
@@ -774,7 +773,7 @@
 
 {#snippet thumb(r)}
 	{@const p = routinePhoto(r.kind, sex)}
-	{#if p}<img class="rphoto" src={p.src} width={p.w} height={p.h} alt="" decoding="async" loading="lazy" />{:else}<KindIcon kind={r.kind} />{/if}
+	{#if p}<img class="rphoto" use:photoSrc={{ photo: p }} width={p.w} height={p.h} alt="" decoding="async" />{:else}<KindIcon kind={r.kind} />{/if}
 {/snippet}
 
 {#snippet metaLines(r)}

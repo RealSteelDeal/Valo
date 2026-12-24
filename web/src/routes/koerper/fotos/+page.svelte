@@ -13,6 +13,7 @@
 		changePendingPhoto, retryPendingPhoto, flushPhotos, flushPhotosIfWaiting, uploadingPhotos, shareFiles, photoLimitReached, waitingText
 	} from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
+	import { refreshVaultStatus, photoRescuePending } from '$lib/vaultSetup';
 	import { scheduleDelete } from '$lib/deleteWait';
 	import { removedIds, onDeleteWait } from '$lib/deleteHidden';
 	import UndoToast from '$lib/UndoToast.svelte';
@@ -50,7 +51,14 @@
 	const upMode = $derived(photoMode(account, keyOf()));
 	const texts = $derived(photoTexts(account));
 	/** 'plain' | 'open' | 'locked' | 'unreadable' – wartende liegen ohne Umschlag auf dem Gerät (IndexedDB). */
-	const viewOf = (p) => (p.pending ? 'plain' : photoView(p.rec?.enc, account, keyOf()));
+	// „Nicht mehr lesbar … nur noch löschen“ erst mit frischem Stand der Verschlüsselung (Code-Review 23. 12. 2026,
+	// KRYPT-02): Mit dem alten Schlüssel im Speicher sähe ein lesbares Foto sonst verloren aus; bis dahin „gesperrt“.
+	let vaultFresh = $state(false);
+	const viewOf = (p) => {
+		if (p.pending) return 'plain';
+		const v = photoView(p.rec?.enc, account, keyOf());
+		return v === 'unreadable' && !vaultFresh ? 'locked' : v;
+	};
 	const viewable = (p) => ['plain', 'open'].includes(viewOf(p));
 	const today = () => dayKey(new Date());
 	const POSE_OPTS = POSES.map((p) => ({ key: p.key, label: p.label }));
@@ -488,7 +496,7 @@
 			// Offline-Hinweis gilt nur, solange etwas wartet (sonst veralteter Status über dem Raster)
 			if (notice?.wait && !queue.some((q) => !q.error)) notice = null;
 		});
-		const online = () => { loadServer(); flushPhotosIfWaiting(); };
+		const online = () => { loadServer(); flushPhotosIfWaiting(); if (!vaultFresh) freshen(); };
 		// Schlüssel bzw. Stand der Verschlüsselung geändert (entsperrt, anderes Gerät): Kacheln neu laden
 		const access = async () => {
 			account = pb.authStore.record;
@@ -505,9 +513,21 @@
 			if (!p) loadServer(); // umgeladen: neue Datensätze und gelöschte Originale holen
 		});
 		access();
+		// Liegt noch ein alter Schlüssel zum Umpacken (KRYPT-09), ist ein Foto mit alter Kennung rettbar: weiter „gesperrt“
+		const freshen = async () => {
+			const ok = await refreshVaultStatus().catch(() => false);
+			if (!ok || (await photoRescuePending(account?.id))) return;
+			vaultFresh = true;
+			loadServer();
+		};
+		freshen();
 		const gone = () => (offline = true);
 		// iOS-PWA bekommt „online“ oft nicht: beim Zurückkehren in den Vordergrund den Serverstand neu holen.
-		const visible = () => { if (document.visibilityState === 'visible' && (offline || server === null)) loadServer(); };
+		const visible = () => {
+			if (document.visibilityState !== 'visible') return;
+			if (offline || server === null) loadServer();
+			if (!vaultFresh) freshen();
+		};
 		addEventListener('online', online);
 		addEventListener('offline', gone);
 		document.addEventListener('visibilitychange', visible);

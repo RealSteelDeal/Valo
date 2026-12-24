@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 24. 12. 2026
+
+- **Verschlüsselung und Fotos (Code-Review Frontend, Paket F):** Die Anfragen für Stockfotos verraten das Geschlecht aus dem Körperprofil auch über ihre Reihenfolge nicht mehr. Fortschrittsfotos heißen erst „nicht mehr lesbar“, wenn der Stand der Verschlüsselung frisch vom Server kommt. Nach „Schlüssel neu erzeugen“ bleibt der alte Schlüssel, bis alle Fotos umgepackt sind. „Passphrase ändern“ und „Neuen Code erzeugen“ sagen, dass sie bei einer bekannt gewordenen Passphrase nicht reichen. Abmelden fragt auch, wenn sich wartende Fotos nicht zählen lassen; „Zurücksetzen“ sagt, was schon gelöscht ist; Teilen gibt nie das alte Bild hinaus; `safeSvg` strenger. Protokoll [`2026-12-23-code-review-frontend.md`](docs/protokoll/2026-12-23-code-review-frontend.md).
+
 ## 23. 12. 2026
 
 - **Sammel-Release der PRs 227 bis 231:** Bundle-Budget gemeinsam gemessen (Erstaufruf 418,1 von 420 kB, Skripte gesamt 863,6 von 870 kB). Lighthouse: Gesamtgewicht 1,45 → 1,48 MB, weil `/datenschutz` mit allen fünf Paketen zusammen bei 1,455 MB liegt (einzeln blieb jedes Paket darunter).

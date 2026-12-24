@@ -86,3 +86,26 @@ Folgenprüfung: `location.reload()` wegen einer neuen Version: Layout (über `ap
 
 iOS: Die iPhone-App hat keinen Service Worker und lädt nie wegen einer Version neu (`native`); `swFresh` meldet dort „none“. Web Push gibt es dort nicht. Kein natives Gegenstück.
 
+## Paket F: Verschlüsselung und Fotos
+
+Auftrag Lukas 23. 12. 2026 („kompletten App-Code nachziehen“). Acht Funde: BAUST-04, BAUST-05, KRYPT-01 bis -05, KRYPT-09.
+
+| Fund | Was | Lösung |
+| --- | --- | --- |
+| KRYPT-01 | „Verschlüsselte Angaben zurücksetzen“ löschte erst die Fotos; scheiterte danach das Update, meldete die App „nichts geändert“ | eigener Fehler `photos_gone` mit Text, was schon gelöscht ist und dass ein zweiter Tipp reicht |
+| KRYPT-02 | Fotos zeigten „nicht mehr lesbar, nur noch löschen“, obwohl nur der Stand der Verschlüsselung auf dem Gerät alt war | Fotos-Seite holt den Stand (`refreshVaultStatus`) und zeigt bis dahin „gesperrt“ (`vaultFresh`); auch beim Zurückkehren in den Vordergrund |
+| KRYPT-03 | Stockfotos: Menge der Anfragen war gleich, die Reihenfolge und `loading="lazy"` verrieten das Geschlecht trotzdem | Aktion `photoSrc` (stockPhotos.js): erst alle Varianten in fester (sortierter) Reihenfolge, dann das sichtbare Foto; Heute-Karte, `PhotoBackdrop`, Routinenliste; kein `lazy` mehr |
+| KRYPT-04 | Abmelden zählte wartende Fotos als 0, wenn sich die Warteschlange nicht lesen ließ | `pendingPhotoCountOrNull`, `devicePending().photosUnknown`; Abmelden und Passwort ändern fragen mit „vielleicht Fortschrittsfotos (ließ sich gerade nicht prüfen)“ |
+| KRYPT-05 | „Passphrase ändern“ und „Neuer Code“ tauschen den Datenschlüssel nicht | ehrlich benannt: Konzept `freunde-e2e.md` 7.7 und ein Satz in beiden Abläufen mit dem Weg zu „Schlüssel neu erzeugen“ |
+| KRYPT-09 | „Schlüssel neu erzeugen“: Scheiterte das Umpacken, war ein Foto eines anderen Geräts aus dem Zwischenfenster endgültig unlesbar | alter Schlüssel bleibt als eigener Eintrag `<uid>:old` in `tl-vault` (nicht extrahierbar), `retryPhotoRewrap` holt nach; auch der Wiederholungsweg packt um |
+| BAUST-04 | Teilen-Sheets gaben kurz das alte Bild hinaus, während das neue entstand | `file = null`, bis das neue Bild steht |
+| BAUST-05 | `safeSvg` ließ `"onload=` ohne Leerzeichen und CSS-Verweise nach außen durch | Regex erweitert (`url(` außer `#`, `@import`, `image-set(`, Zeichen-Verweise `&#`, Backslash) |
+
+**Gegenprüfung** (unabhängiger Prüfer, nur der Diff): kein P1, 2 P2, 5 P3. Behoben: rettbares Foto sah während des Nachholens verloren aus (Seite wartet auf `retryPhotoRewrap`, zeigt „gesperrt“, solange `<uid>:old` liegt, lädt danach neu); `vaultFresh` blieb in der iOS-Web-App hängen (jetzt auch bei „sichtbar“); `safeSvg` mit Zeichen-Verweisen, CSS-Escapes und `image-set`; fehlende Tests für `photoGroup`/`photoSrc`. Offen im BACKLOG: Teilen-Sheet ohne Hinweis, wenn das Bild nicht entsteht; `<uid>:old` bei gesperrtem Gerät bzw. zweitem gescheiterten Neu-Erzeugen; eigener Text „wird geprüft“ statt „gesperrt“.
+
+**Folgenprüfung:** Weitere Stellen mit `src` aus `heroPhoto`/`routinePhoto`: keine (Anmelden, Willkommen, Verlauf nutzen feste Fotos über `placePhoto`). Weitere Aufrufer von `pendingPhotoCount` beim Verlassen des Geräts: nur `accountApi.js`. `safeSvg` gegen alle 281 SVGs (270 Übungsbilder, 11 eigene): keins abgelehnt. `tl-vault` steht schon in `storageInfo.js` (Kontodaten, Abmelden und Zurücksetzen löschen auch `<uid>:old`), kein neuer Schlüssel. `photos.test.js` prüfte den alten Quelltext von `accountApi.js`: nachgezogen.
+
+**Prüfung:** Unit 1745/1745, Lint und svelte-check ohne Meldung, Build im Budget (Zahlen im PR), Playwright (Chromium) stockfotos, fotos, sicherheit, konto, share.
+
+iOS: gleicher Build in der WKWebView, keine nativen Änderungen. `new Image()` und IndexedDB für den zweiten Schlüssel-Eintrag gibt es dort; ohne IndexedDB bleibt der alte Schlüssel nur bis zum Neuladen (wie der Hauptschlüssel).
+

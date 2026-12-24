@@ -73,15 +73,39 @@ export function heroSrcs(kind, opts = {}) {
 	return [...new Set(all)];
 }
 
-/** Lädt die Geschwister-Fotos im Hintergrund (Service Worker legt sie in den Medien-Cache). */
+/**
+ * Alle Adressen, die zu diesem Foto geladen werden (es selbst und seine Geschwister), in fester Reihenfolge: Nicht nur
+ * die Menge, auch die Reihenfolge der Anfragen darf nicht vom Geschlecht abhängen (Code-Review 23. 12. 2026, KRYPT-03).
+ */
+export function photoGroup(photo, srcs = []) {
+	if (!photo?.src) return [];
+	return [...new Set([photo.src, ...siblingSrcs(photo), ...srcs])].sort();
+}
+
+/** Lädt die Geschwister-Fotos im Hintergrund (Service Worker legt sie in den Medien-Cache), in fester Reihenfolge. */
 export function loadSiblings(photos, srcs = []) {
 	if (typeof Image === 'undefined') return;
-	const seen = new Set();
-	for (const src of [...photos.flatMap((p) => siblingSrcs(p)), ...srcs]) {
-		if (seen.has(src)) continue;
-		seen.add(src);
+	const all = new Set([...photos.flatMap((p) => photoGroup(p)), ...srcs]);
+	for (const src of [...all].sort()) {
 		const img = new Image();
 		img.decoding = 'async';
 		img.src = src;
 	}
+}
+
+/**
+ * Aktion für ein Foto, das vom Geschlecht abhängt: `use:photoSrc={{ photo, srcs }}` statt `src`. Erst gehen alle
+ * Varianten in fester Reihenfolge los, dann bekommt das Bild seine Adresse; so fragt das sichtbare Foto nie als erstes
+ * (und nie als einziges, kein `loading="lazy"`) beim Server an.
+ */
+export function photoSrc(node, arg) {
+	const set = (a) => {
+		const photo = a?.photo;
+		if (!photo?.src) { node.removeAttribute('src'); return; }
+		if (node.getAttribute('src') === photo.src) return;
+		loadSiblings([photo], a.srcs || []);
+		node.src = photo.src;
+	};
+	set(arg);
+	return { update: set };
 }
