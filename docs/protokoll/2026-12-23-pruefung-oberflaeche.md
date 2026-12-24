@@ -47,3 +47,7 @@ Unabhängiger Subagent, nur Diff und Regeln (Bericht in den Projektdateien `prue
 Unit-Tests, Lint, `svelte-check`, Build, E2E (Chromium) lokal; WebKit nur in der CI. Bilder nach der Korrektur bei 360 und 390 px, hell und dunkel, für Einheit (Dehnen, Ausdauer, Vorbereitung, Zeitbudget, zwei Einheiten, Angebot in der Pause).
 
 iOS: gleicher Build in WKWebView, kein natives Gegenstück. Das Angebot zur Pausen-Mitteilung erscheint in der iPhone-App nicht (dort lokale Mitteilungen, `pushSupport`), E-008 ändert daran nichts. Web Crypto gibt es unter `capacitor://localhost`, der Zustand K-003 betrifft nur Browser ohne sichere Verbindung.
+
+## Nachtrag: Bundle-Budget
+
+Die CI maß im Erstaufruf 415,0 kB gegen ein Budget von 415 (lokal 414,97; `main` a21d1cb 414,84). Der PR bringt rund 140 Byte in den Erstaufruf (`cutMin`, Zielgewicht über das Ziel hinaus, Text „Zwei Einheiten laufen“). Budget bewusst auf 420 angehoben (`web/bundle-budget.json`), die übrigen Budgets bleiben. Im Sammel-Release neu messen.
