@@ -46,8 +46,9 @@
 <BottomSheet open={!!c} onclose={snoozeConflict} title={view?.title || ''} class="tl-confirm">
 	{#if view}
 		<p class="text">{view.text}</p>
-		<button class="primary" disabled={busy} onclick={() => choose('remote')} data-live="remote">{view.primary}</button>
-		<button class="secondary" disabled={busy} onclick={() => choose('local')} data-live="local">{view.secondary}</button>
+		{@const first = view.first === 'local' ? 'local' : 'remote'}
+		<button class="primary" disabled={busy} onclick={() => choose(first)} data-live={first}>{view.primary}</button>
+		<button class="secondary" disabled={busy} onclick={() => choose(first === 'local' ? 'remote' : 'local')} data-live={first === 'local' ? 'remote' : 'local'}>{view.secondary}</button>
 	{/if}
 </BottomSheet>
 

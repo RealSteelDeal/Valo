@@ -613,6 +613,31 @@
 		}
 	}
 
+	/** Nach dem Löschen des Fehlers: einmal hochladen und sagen, wie es ausging (Prüfung 23. 12. 2026, V-001). */
+	async function afterRetry() {
+		await Promise.race([flush().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+		const left = readOutbox().find((o) => o.client_id === ref);
+		saving = false;
+		if (left?.error) {
+			rejected = !left.sessionId;
+			msg = 'Der Server hat die Einheit wieder nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen.';
+			return;
+		}
+		refreshPush();
+		editing = false;
+		toast.show(left ? 'Die Einheit wartet aufs Hochladen.' : 'Einheit hochgeladen.', null, { kind: 'info' });
+	}
+	/** „Erneut hochladen“ aus der Leseansicht (Lukas 24. 12. 2026): der Eintrag bleibt, wie er ist, nur der Fehler fällt. */
+	async function retryUpload() {
+		if (saving || !rejected) return;
+		if (!readOutbox().some((o) => o.client_id === ref)) { rejected = false; return; }
+		msg = '';
+		saving = true;
+		changePending(ref, (entry) => ({ ...entry, error: '', errorStatus: 0 }));
+		rejected = false;
+		try { await afterRetry(); } catch (e) { fail(e); }
+	}
+
 	async function save() {
 		if (mode === 'new') return saveNew();
 		tried = true;
@@ -653,18 +678,7 @@
 				changePending(ref, (entry) => ({ ...(retry ? entry : applyToPending(entry, f)), error: '', errorStatus: 0 }));
 				rejected = false;
 				if (retry) {
-					await Promise.race([flush().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
-					const left = readOutbox().find((o) => o.client_id === ref);
-					if (left?.error) {
-						rejected = !left.sessionId;
-						msg = 'Der Server hat die Einheit wieder nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen.';
-						saving = false;
-						return;
-					}
-					refreshPush();
-					editing = false;
-					saving = false;
-					toast.show(left ? 'Die Einheit wartet aufs Hochladen.' : 'Einheit hochgeladen.', null, { kind: 'info' });
+					await afterRetry();
 					return;
 				}
 				const after = readOutbox().find((o) => o.client_id === ref)?.session.started;
@@ -833,6 +847,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
+	import Message from '$lib/Message.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import TakeCard from '$lib/TakeCard.svelte';
@@ -856,7 +871,7 @@
 {/snippet}
 
 <main onfocusout={leave}>
-	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back={backTo.href} backText={backTo.text} backLabel="zurück" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}${offlineAt ? ` · ${offlineText(offlineAt)}` : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
+	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back={backTo.href} backText={backTo.text} backLabel="zurück" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' ? (rejected && viewing ? ' · nicht hochgeladen' : ' · noch nicht hochgeladen') : ''}${offlineAt ? ` · ${offlineText(offlineAt)}` : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
 
 	{#if draft && !loadError}
 		<!-- Entwurf gefunden (L-V05): weiter oder verwerfen (5 s Rückgängig) -->
@@ -917,6 +932,7 @@
 		<Skeleton kind="form" rows={3} label="Einheit wird geladen …" testid="form-skeleton" class="fskel" />
 	{:else}
 		{#if viewing}
+		{#if rejected}<Message kind="warning" box class="rejbox" role="status" text="Der Server hat diese Einheit nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen." />{/if}
 		<section class="card fields readview" data-testid="session-view">
 			<dl class="rvlist">
 				<div><dt>Datum und Startzeit</dt><dd>{whenText(form.started)}</dd></div>
@@ -1178,8 +1194,16 @@
 		<div class="savebar">
 			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
 			{#if viewing}
-				{#if offlineAt || !net.online}<p class="mute netonly">{netOnly('Bearbeiten')}</p>{/if}
-				<button class="primary" disabled={!!offlineAt} onclick={() => startEdit()}><Pencil class="size-5" aria-hidden="true" />Bearbeiten</button>
+				{#if offlineAt || !net.online}<p class="mute netonly">{netOnly(rejected ? 'Hochladen' : 'Bearbeiten')}</p>{/if}
+				{#if rejected}
+					<!-- abgewiesen: schon beim Ansehen erkennbar und von hier neu hochzuladen (Lukas 24. 12. 2026) -->
+					<div class="editbtns">
+						<button type="button" class="secondary" disabled={saving} onclick={() => startEdit()}>Bearbeiten</button>
+						<button class="primary" disabled={saving || !net.online} aria-busy={saving} onclick={retryUpload}>{saving ? 'Lädt hoch …' : 'Erneut hochladen'}</button>
+					</div>
+				{:else}
+					<button class="primary" disabled={!!offlineAt} onclick={() => startEdit()}><Pencil class="size-5" aria-hidden="true" />Bearbeiten</button>
+				{/if}
 			{:else if mode === 'new'}
 				{#if dropped.length}
 					<!-- L-V06 (G20 A): leere Übungen fallen weg, angekündigt, mit „Ansehen“ -->
@@ -1362,6 +1386,7 @@
 	.rvshoulder dt { display: inline-flex; align-items: center; gap: 2px; }
 	[data-edit] { scroll-margin-top: 80px; }
 	.draftbox { margin-top: 14px; display: grid; gap: 10px; }
+	:global(.rejbox) { margin-top: 14px; }
 	.draftbox p { margin: 0; font-weight: 600; }
 	.planned { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.dropmark { font-size: var(--fs-md); color: var(--muted-foreground); font-style: italic; }

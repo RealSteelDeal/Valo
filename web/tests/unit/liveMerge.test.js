@@ -140,8 +140,10 @@ test('deviceLabel und Texte', () => {
 	// Prüfung 23. 12. 2026 (E-006): beide Einheiten mit Name und Sätzen, Knöpfe nennen das Gerät, kein „die andere“
 	const two = conflictText('other', { device: 'iPad', own: 'iPhone', at: '09:35', name: 'Kraft A', sets: 3, here: 'Kraft B', hereSets: 1 });
 	assert.equal(two.text, 'Auf dem iPad läuft seit 09:35 auch eine Einheit („Kraft A“, 3 Sätze). Auf diesem Gerät: „Kraft B“, 1 Satz. Nur eine kann laufen, die nicht gewählte wird verworfen.');
-	assert.deepEqual([two.primary, two.secondary], ['Einheit vom iPad fortsetzen', 'Einheit von diesem Gerät behalten']);
-	assert.equal(conflictText('other', { device: 'iPhone', own: 'iPhone' }).primary, 'Einheit von deinem anderen iPhone fortsetzen');
+	assert.deepEqual([two.primary, two.secondary, two.first], ['Einheit von diesem Gerät fortsetzen', 'Einheit vom iPad fortsetzen', 'local']);
+	// nur bei zwei Einheiten wählt der Hauptknopf dieses Gerät (Lukas 24. 12. 2026)
+	for (const k of ['both', 'ended']) assert.equal(conflictText(k, {}).first, undefined);
+	assert.equal(conflictText('other', { device: 'iPhone', own: 'iPhone' }).secondary, 'Einheit von deinem anderen iPhone fortsetzen');
 	for (const k of ['text', 'primary', 'secondary']) assert.doesNotMatch(conflictText('other', {})[k], /andere (wird|fortsetzen)|Diese hier/);
 	assert.equal(setCount({ sets: { a: [1, 2], b: [3] } }), 3);
 });

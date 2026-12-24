@@ -161,7 +161,11 @@ test('Zwei Einheiten: „Diese hier behalten“ lädt sie hoch, ohne erneut zu f
 	// Prüfung 23. 12. 2026 (E-006): beide Seiten beim Namen, kein doppeldeutiges „die andere“
 	await expect(sheet).toContainText(/Auf diesem Gerät: „.+“, \d+ (Satz|Sätze)\. Nur eine kann laufen, die nicht gewählte wird verworfen\./);
 	await expect(sheet.getByRole('button', { name: 'Einheit vom iPad fortsetzen' })).toBeVisible();
-	await sheet.getByRole('button', { name: 'Einheit von diesem Gerät behalten' }).click();
+	// Hauptknopf ist die Einheit auf diesem Gerät (Lukas 24. 12. 2026)
+	const mineBtn = sheet.getByRole('button', { name: 'Einheit von diesem Gerät fortsetzen' });
+	await expect(mineBtn).toHaveClass(/primary/);
+	await expect(sheet.locator('button').first()).toHaveText('Einheit von diesem Gerät fortsetzen');
+	await mineBtn.click();
 	await expect.poll(() => db.live.sid).toBe(mine);
 	expect(db.live.ended).toContain(other);
 	await wake(iphone.page);
