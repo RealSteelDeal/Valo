@@ -181,7 +181,7 @@ test('Einrichten: schon auf einem anderen Gerät eingerichtet bzw. Serverfehler 
 	assert.equal(vaultKey(UID), null, 'kein Schlüssel ohne Server-Stand');
 
 	fakeServer({ offline: true });
-	await assert.rejects(commitSetup(await prepareSetup(PASS)), (e) => e.code === 'offline' && setupErrorText(e) === 'Nur mit Netz.');
+	await assert.rejects(commitSetup(await prepareSetup(PASS)), (e) => e.code === 'offline' && setupErrorText(e) === 'Speichern geht nur mit Netz.');
 });
 
 test('Entsperren: Passphrase bzw. Code, Fehlversuche mit Pause, ältere Runden neu eingepackt', async () => {

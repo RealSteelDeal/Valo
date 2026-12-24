@@ -932,7 +932,7 @@
 		<Skeleton kind="form" rows={3} label="Einheit wird geladen …" testid="form-skeleton" class="fskel" />
 	{:else}
 		{#if viewing}
-		{#if rejected}<Message kind="warning" box class="rejbox" role="status" text="Der Server hat diese Einheit nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen." />{/if}
+		{#if rejected}<Message kind="error" box class="rejbox" role="status" text="Der Server hat diese Einheit nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen." />{/if}
 		<section class="card fields readview" data-testid="session-view">
 			<dl class="rvlist">
 				<div><dt>Datum und Startzeit</dt><dd>{whenText(form.started)}</dd></div>

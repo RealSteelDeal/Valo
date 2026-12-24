@@ -67,7 +67,7 @@ test('Hinweis unter den Kacheln: „Letztes Mal Satz n“, sonst der letzte Satz
 	assert.equal(lastHint({ sets: [], index: 0, format }), null);
 	assert.equal(lastHint(), null);
 	// ohne Verlauf: Einstiegshilfe mit ausgeschriebenem Wort (E13), sonst nur die Notiz (Scheiben und Schritt im Menü ⋯)
-	assert.equal(lastLabel({ tracking: 'weight_reps', reps: '12-15' }), 'Erstes Mal: Gewicht für 12–15\u00a0Wiederholungen wählen');
+	assert.equal(lastLabel({ tracking: 'weight_reps', reps: '12-15' }), 'Erstes Mal: Gewicht für 12–\u206015\u00a0Wiederholungen wählen');
 	assert.equal(lastLabel({ tracking: 'assisted', reps: 10 }), 'Erstes Mal: Gegengewicht für 10\u00a0Wiederholungen wählen');
 	assert.equal(lastLabel({ tracking: 'weight_reps' }), 'Notiz zur Übung');
 	assert.equal(lastLabel({ tracking: 'assisted' }), 'Notiz zur Übung');
@@ -244,7 +244,8 @@ test('Prüfung ruhige Einheit 18. 12.: Danach im Supersatz, Anleitung am Bild, e
 	assert.match(page, /const grpThen = \$derived\.by\(/);
 	assert.match(page, /if \(restDue\(live, solo, logged,/);
 	assert.match(page, /<button class="then" onclick=\{\(\) => \(grpView\[cur\.id\] = grpThen\.it\.id\)\}>/);
-	assert.match(page, /\{grpThen\.letter\}\{' '\}\{shortName\(grpThen\.it\.name\)\} \(gleich, ohne Pause\)<\/b>/);
+	// E-012 (Prüfung 23. 12. 2026): „ohne Pause“ steht als eigenes, nie gekürztes Glied hinter dem Namen
+	assert.match(page, /\{grpThen\.letter\}\{' '\}\{shortName\(grpThen\.it\.name\)\}<\/b><span class="nopause">· ohne Pause<\/span>/);
 	assert.match(page, /\{#if grpThen\}[^]*?\{:else if thenIdx >= 0/);
 	// E11: das Bild am Namen heißt wie der Eintrag im Menü ⋯
 	assert.doesNotMatch(page, /help="(Bild|Hilfe) zu/);

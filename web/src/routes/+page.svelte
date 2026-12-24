@@ -50,6 +50,7 @@
 	import { APP_NAME } from '$lib/brand.js';
 	import { LIVE_BLOCKED, OTHER_DATA_ASK } from '$lib/words.js';
 	import NetOnly from '$lib/NetOnly.svelte';
+	import Dots from '$lib/Dots.svelte';
 	import { startHints } from '$lib/priority.js';
 	import { net } from '$lib/net.svelte.js';
 	import { isNative } from '$lib/platform';
@@ -952,7 +953,7 @@
 							<KindIcon kind={todayRoutine.kind} />
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
-								<h3>{routineLabel(todayRoutine.name)}</h3>
+								<h3><Dots text={routineLabel(todayRoutine.name)} /></h3>
 								<!-- Dauer aus den eigenen letzten Einheiten (23. 12. 2026); das Zeitbudget vergleicht weiter mit dem Modell -->
 								<span class="meta"><Clock class="size-3.5" />ca. {approxMin(todayDur.minutes)}&nbsp;min{#if todayBudget && todayBudget < estMin(r)}{' · '}diese Woche {todayBudget}&nbsp;min{/if}{#if todayDurWhy}<InfoButton small title="ca. {approxMin(todayDur.minutes)}&nbsp;min" controls="dur-why" bind:open={durOpen} />{/if}</span>
 								{#if todayDurWhy && durOpen}<div class="tl-bubble durwhy" id="dur-why" data-testid="dur-why"><b class="tl-bubble-title">Warum ca.&nbsp;{approxMin(todayDur.minutes)}&nbsp;min?</b>{todayDurWhy}</div>{/if}
@@ -987,7 +988,7 @@
 							<KindIcon kind={hero.routine.kind} />
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{hero.eyebrow}</p>
-								<h3>{routineLabel(hero.routine.name)}</h3>
+								<h3><Dots text={routineLabel(hero.routine.name)} /></h3>
 								<span class="meta"><Clock class="size-3.5" />ca. {approxMin(durOf(hero.routine).minutes)}&nbsp;min</span>
 							</div>
 						</div>

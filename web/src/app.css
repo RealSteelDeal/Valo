@@ -266,6 +266,10 @@
 	.tl-seg > button[aria-checked='true'][data-glide] { background: transparent; box-shadow: none; }
 	.tl-seg > button:focus-visible { outline-offset: 1px; }
 	.tl-seg--sm > button { font-size: var(--fs-md); }
+	/* 360 px (K-023, S-118): engerer Innenabstand und kleinere Schrift, damit „Wie immer“, „Wenig Zeit“ oder
+	   „Keine Angabe“ einzeilig bleiben; passt ein Wort trotzdem nicht, bricht es ausgeglichen */
+	.tl-seg > button { text-wrap: balance; }
+	@media (max-width: 379px) { .tl-seg > button { padding-inline: 2px; font-size: var(--fs-sm); letter-spacing: -0.01em; } }
 	/* Mit Icon (Darstellung): Icon über dem Text, damit „Automatisch“ auch bei 360 px im Polster bleibt */
 	.tl-seg--icons > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; font-size: var(--fs-md); letter-spacing: -0.005em; }
 	.tl-seg--icons > button > svg { flex: none; }
