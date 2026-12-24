@@ -62,7 +62,7 @@ func main() {
 		Dir:          migrationsDir,
 	})
 
-	push.Register(app)
+	push.Register(app).ConsentOK = account.ConsentOK
 	hrimport.Register(app, account.ConsentOK)
 	off := offsite.Register(app)
 	offsite.RegisterCommands(app)
@@ -71,7 +71,7 @@ func main() {
 	photos.Register(app)
 	report.Register(app, account.ConsentOK)
 	live.Register(app, account.ConsentOK)
-	passkey.Register(app)
+	passkey.Register(app).ConsentOK = account.ConsentOK
 	admin.Register(app)
 	admin.RegisterCommands(app)
 

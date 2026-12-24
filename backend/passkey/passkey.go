@@ -49,6 +49,9 @@ type Service struct {
 	sessions map[string]pending
 	ipHits   *limit.Limiter
 	regHits  *limit.Limiter
+	// ConsentOK: darf das Konto Daten am Server ablegen (Bestandskonto bzw. Einwilligung A)? main.go setzt
+	// account.ConsentOK; nil = keine Prüfung (Tests dieses Pakets). Gilt nur für das Anlegen, nie für das Anmelden.
+	ConsentOK func(app core.App, user *core.Record) (bool, error)
 }
 
 func New(app core.App) *Service {

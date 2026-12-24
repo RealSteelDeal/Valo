@@ -15,6 +15,7 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/router"
 	"github.com/pocketbase/pocketbase/tools/types"
 
 	"valo/limit"
@@ -133,8 +134,39 @@ func (s *Service) loadUser(id string) (*user, error) {
 
 // ---- Registrieren (angemeldet) ----
 
+const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
+
+// consentDenied: Konto ohne Einwilligung A (ab dem Stichtag) → 403 `consent_required` wie die Records-API; ein neuer
+// Passkey ist ein neuer Datensatz am Konto (Abgleich Code und Doku, 24. 12. 2026).
+func (s *Service) consentDenied(e *core.RequestEvent) error {
+	if s.ConsentOK == nil || e.Auth == nil {
+		return nil
+	}
+	ok, err := s.ConsentOK(s.app, e.Auth)
+	if err != nil {
+		return e.InternalServerError("", err)
+	}
+	if ok {
+		return nil
+	}
+	return e.ForbiddenError(msgConsentA, map[string]router.SafeErrorItem{"consent": consentErr{}})
+}
+
+type consentErr struct{}
+
+func (consentErr) Code() string  { return "consent_required" }
+func (consentErr) Error() string { return msgConsentA }
+
+// MarshalJSON für das Request-Log von PocketBase (wie fieldErr in backend/account).
+func (consentErr) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]string{"code": "consent_required", "message": msgConsentA})
+}
+
 func (s *Service) handleRegisterBegin(e *core.RequestEvent) error {
 	noStore(e)
+	if err := s.consentDenied(e); err != nil {
+		return err
+	}
 	if !s.regHits.Allow(e.Auth.Id, s.Now()) {
 		return e.TooManyRequestsError("Zu viele Versuche – in einer Stunde noch einmal versuchen.", nil)
 	}
@@ -183,6 +215,9 @@ func (s *Service) handleRegisterFinish(e *core.RequestEvent) error {
 	var in finishInput
 	if err := e.BindBody(&in); err != nil {
 		return e.BadRequestError("Anfrage unlesbar", nil)
+	}
+	if err := s.consentDenied(e); err != nil {
+		return err
 	}
 	p, ok := s.take(in.Session, purposeReg)
 	if !ok || p.user != e.Auth.Id {

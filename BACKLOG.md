@@ -33,7 +33,7 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Client: `uniqueKeyError`** (`exercises.js`) auf den Code `validation_not_unique` prüfen statt auf jeden Fehler am Feld `key` (sonst gelten `key_owner`/`key_fixed` als doppelter Schlüssel).
 - [ ] **Neuer Push-Dienst:** Meldet das Log „Abo mit unbekanntem Push-Dienst abgelehnt“, den Rechnernamen in `pushHosts` (`backend/push/endpoint.go`) ergänzen.
 - [ ] **`IMAGE` auf dem VPS auf den Commit festlegen (Rest von N1):** heute zieht das Update `latest`; der Rückweg steht in der README.
-- [ ] Noch nicht gewählt: P4 Container und Sicherung (N2, N11, N12), P5 Anmeldung (N5, N7), P6 Doku (D1 bis D9, im Doku-Abgleich).
+- [ ] Noch nicht gewählt: P4 Container und Sicherung (N2, N11, N12), P5 Anmeldung (N7; N5 ist erledigt, siehe „Abgleich Code und Doku“), P6 Doku (D1 bis D9, im Doku-Abgleich).
 
 ## Code-Review Frontend (23. 12. 2026)
 
@@ -68,14 +68,15 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 
 - [x] **Referenz, CLAUDE.md, README, Regelwerke auf den Stand des Codes**, Prüfkatalog um J (Doku und Code) und K (Code) ergänzt.
 - [x] **Datenschutz Fassung 20:** gesendete Mitteilungen 30 Tage (mit #227); Protokolle des Servers liegen in Sicherungen; Kennungen von bis zu 40 früheren Einheiten, meist mit Startzeitpunkt.
-- [ ] **Einwilligung A am Server lückenhaft:** Push-Abos, Passkeys und Kontofelder, die nicht als JSON kommen, nimmt der Server auch ohne Einwilligung A an (`guard.go`, `consentGuarded`); der Client hält sie zurück. Sperre ergänzen.
-- [ ] **„Was gespeichert wird“ vervollständigen (neue Fassung):** `DATA_CATEGORIES` nennt nicht: Import-Schlüssel für den Puls (`hr_keys`), Einladungen, Zeitzone und Vorlauf der Erinnerung, Scheiben und Gewichtsschritte, Ziel-Verlauf, Onboarding-Stand, Herkunft des Push-Abos; der Mailversand (Reset, Adresswechsel) fehlt im Text.
+- [x] **Einwilligung A am Server:** Push-Abo, geplante Mitteilung, neuer Passkey und jedes Kontofeld außer den Anmeldefeldern brauchen jetzt A (24. 12. 2026, Protokoll `docs/protokoll/2026-12-24-einwilligung-server.md`).
+- [x] **„Was gespeichert wird“ vervollständigt:** Datenschutz-Fassung 21 nennt jede Angabe aus dem Export, den Mailversand und den Mail-Dienst als Empfänger (24. 12. 2026).
 - [ ] **Fassung an den Wortlaut binden:** Der Server speichert die Nummer der Fassung, prüft aber nicht, welchen Text das Konto gesehen hat.
 - [ ] **`/registrieren` in `GUARDED_PATHS`:** Ein Update der Web-App während der Registrierung lädt neu; der Entwurf in `sessionStorage` fängt das meiste ab, die Regel in `CLAUDE.md` verlangt den Eintrag.
 - [ ] **Feste px-Schriftgrößen:** 14 Zeilen in Komponenten mit festen px (Zählung 23. 12. 2026, ohne Tab-Leiste und 16-px-Eingaben; meist große Anzeigen wie 22, 26, 56, 72 px ohne eigenes Token, dazu `clamp(12px, …)` im Verlauf). Klären, welche als „große Anzeige“ ein Token bekommen.
 - [ ] **Wortliste:** „Überspringen“ am ›-Knopf der Einheit, „Intensität (optional)“ im `CardioBlockSheet`, „ruhen“ in `plan/woche`.
 - [ ] **`push_test.go` prüft eine feste Dateiliste** statt des Ergebnisses; ein neues Paket, das Gesundheitsfelder läse, fiele nicht auf (Prüfkatalog K9).
-- [ ] **Passkeys nach Passwort-Reset** bleiben gültig (Prüfung Server N5); entweder entwerten oder im Text nennen.
+- [x] **Passkeys nach Passwort-Reset:** Das Zurücksetzen mit Code entfernt die Passkeys des Kontos, Sheet und Fassung 21 sagen es (24. 12. 2026).
+- [ ] **Passkeys bei einem Passwort aus dem Dashboard:** Setzt der Betreiber im Dashboard `/_/` ein Passwort (Rückfall, `freunde.md` 3.5 Punkt 5), bleiben die Passkeys des Kontos gültig; dort von Hand löschen oder einen Hook ergänzen.
 - [ ] **Prozess:** CHANGELOG seit #136 ohne PR-Nummern, Protokolle seit 18. 12. 2026 nicht für jeden PR (Prüfkatalog J5). Vorschlag: die Prüfskripte des Abgleichs (`abgleich-2026-12-23/werkzeug/`: Pfade, Kennungen, Rückrichtung) als Unit-Test, damit J1 und J2 maschinell laufen.
 - [ ] **Prüfkatalog:** 86 Vorschläge der Prüfung „Oberfläche und Texte“ sind nur zum Teil übernommen (siehe dort „Vorschläge, noch nicht übernommen“); Abschnitt „S Server und Betrieb“ (S1–S8) kommt mit dem PR der Server-Prüfung bzw. danach.
 

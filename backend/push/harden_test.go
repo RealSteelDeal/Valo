@@ -379,3 +379,46 @@ func TestCleanupFinishedJobs(t *testing.T) {
 		t.Fatalf("übrig: %v", got)
 	}
 }
+
+// Ohne Einwilligung A (Konto ab dem Stichtag) nimmt der Server weder ein Abo noch eine geplante Mitteilung an;
+// Abbestellen und Absagen bleiben frei, Bestandskonten ebenso (Abgleich Code und Doku, 24. 12. 2026).
+func TestSubscribeAndScheduleNeedConsent(t *testing.T) {
+	now := time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
+	s, _ := setup(t, now)
+	given := map[string]bool{}
+	s.ConsentOK = func(_ core.App, u *core.Record) (bool, error) { return LegacyAccount(u) || given[u.Id], nil }
+	u := newUser(t, nil)
+	setCreated(t, u, "2026-12-20 08:00:00.000Z")
+	u, _ = testApp.FindRecordById("users", u.Id)
+	a := newAPI(t, s, u)
+	job := fmt.Sprintf(`{"kind":"rest","ref":"r1","fireAt":%q,"title":"Pause vorbei","body":"","url":"/einheit"}`, now.Add(time.Minute).Format(time.RFC3339))
+	for name, rec := range map[string]*httptest.ResponseRecorder{
+		"Abo":  a.post("/api/push/subscribe", subBody("https://push.example/neu")),
+		"Plan": a.post("/api/push/schedule", job),
+	} {
+		if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "consent_required") {
+			t.Fatalf("%s ohne A: %d %s", name, rec.Code, rec.Body)
+		}
+	}
+	for _, c := range []string{"push_subscriptions", "push_jobs"} {
+		if n, _ := testApp.CountRecords(c); n != 0 {
+			t.Fatalf("%s: %d Datensätze trotz Sperre", c, n)
+		}
+	}
+	for _, path := range []string{"/api/push/unsubscribe", "/api/push/cancel"} {
+		if rec := a.post(path, `{"endpoint":"https://push.example/neu","kind":"rest","ref":"r1"}`); rec.Code == http.StatusForbidden {
+			t.Fatalf("%s ohne A gesperrt: %s", path, rec.Body)
+		}
+	}
+	given[u.Id] = true
+	if rec := a.post("/api/push/subscribe", subBody("https://push.example/neu")); rec.Code != http.StatusOK {
+		t.Fatalf("Abo mit A: %d %s", rec.Code, rec.Body)
+	}
+	if rec := a.post("/api/push/schedule", job); rec.Code != http.StatusOK {
+		t.Fatalf("Plan mit A: %d %s", rec.Code, rec.Body)
+	}
+	old := newUser(t, nil) // Bestandskonto
+	if rec := newAPI(t, s, old).post("/api/push/subscribe", subBody("https://push.example/alt")); rec.Code != http.StatusOK {
+		t.Fatalf("Bestandskonto: %d %s", rec.Code, rec.Body)
+	}
+}

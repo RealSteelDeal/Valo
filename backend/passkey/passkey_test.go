@@ -395,3 +395,27 @@ func TestUnknownHostRejected(t *testing.T) {
 		t.Fatalf("fremder Host: %d", code)
 	}
 }
+
+// Ohne Einwilligung A legt ein Konto keinen Passkey an (403 `consent_required`), der Anmeldeweg bleibt offen
+// (Abgleich Code und Doku, 24. 12. 2026).
+func TestRegisterNeedsConsent(t *testing.T) {
+	e := setup(t)
+	ok := false
+	e.s.ConsentOK = func(core.App, *core.Record) (bool, error) { return ok, nil }
+	u := newUser(t)
+	for _, path := range []string{"/api/passkey/register/begin", "/api/passkey/register/finish"} {
+		code, m := e.post(path, map[string]any{"session": "x", "name": "iPhone", "credential": map[string]any{}}, u)
+		data, _ := m["data"].(map[string]any)
+		f, _ := data["consent"].(map[string]any)
+		if code != http.StatusForbidden || f["code"] != "consent_required" {
+			t.Fatalf("%s ohne A: %d %v", path, code, m)
+		}
+	}
+	if code, _ := e.post("/api/passkey/login/begin", map[string]any{}, nil); code != http.StatusOK {
+		t.Fatalf("Anmelden beginnen: %d", code)
+	}
+	ok = true
+	if code, m := e.post("/api/passkey/register/begin", map[string]any{}, u); code != http.StatusOK {
+		t.Fatalf("mit A: %d %v", code, m)
+	}
+}

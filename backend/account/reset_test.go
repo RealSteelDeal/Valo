@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 )
 
@@ -56,6 +57,18 @@ func TestAccountResetFlow(t *testing.T) {
 		t.Fatalf("Anmeldung vorher: %d", c)
 	}
 	code := e.resetCode(op, friend)
+	// Passkeys (Prüfung Server N5): die des Kontos fallen mit dem Zurücksetzen weg, die anderer Konten bleiben
+	pkCol, _ := testApp.FindCollectionByNameOrId("passkeys")
+	for i, owner := range []string{friend.Id, friend.Id, op.Id} {
+		pk := core.NewRecord(pkCol)
+		pk.Set("user", owner)
+		pk.Set("cred_id", fmt.Sprintf("cred-%d", i))
+		pk.Set("name", "iPhone")
+		pk.Set("data", `{"id":"x"}`)
+		if err := testApp.Save(pk); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	// zu kurzes Passwort: Feldfehler, Code bleibt offen
 	if r := e.reset(friend.Email(), code, "kurz", ""); r.code != http.StatusBadRequest || errCode(t, r, "password") != "reset_password" {
@@ -73,6 +86,15 @@ func TestAccountResetFlow(t *testing.T) {
 	}
 	if strings.Contains(r.body, "password") || strings.Contains(r.body, "tokenKey") {
 		t.Fatal("Zugangsdaten in der Antwort")
+	}
+	if meta, _ := m["meta"].(map[string]any); meta["passkeys_removed"] != float64(2) {
+		t.Fatalf("Antwort nennt die entfernten Passkeys nicht: %v", m["meta"])
+	}
+	if n, _ := testApp.CountRecords("passkeys", dbx.HashExp{"user": friend.Id}); n != 0 {
+		t.Fatalf("%d Passkeys des Kontos nach dem Zurücksetzen", n)
+	}
+	if n, _ := testApp.CountRecords("passkeys", dbx.HashExp{"user": op.Id}); n != 1 {
+		t.Fatalf("Passkey eines anderen Kontos entfernt (%d)", n)
 	}
 	u, _ := testApp.FindRecordById("users", friend.Id)
 	if !u.ValidatePassword(newPassword) {

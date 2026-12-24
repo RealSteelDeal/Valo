@@ -108,6 +108,7 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 		return badField(e, "code", "reset_code", msgResetCode)
 	}
 
+	removed := 0
 	err = s.app.RunInTransaction(func(tx core.App) error {
 		r, err := tx.FindRecordById("invites", inv.Id)
 		if err != nil {
@@ -137,6 +138,19 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 			return err
 		}
 		user = u
+		// Passkeys des Kontos entfernen (Prüfung Server 23. 12. 2026, N5): Wer das Passwort zurücksetzt, hat die
+		// Kontrolle über die Anmeldung womöglich verloren; ein fremder Passkey bliebe sonst gültig. Die App sagt es
+		// nach dem Zurücksetzen (`passkeys_removed`), neue legt man in den Einstellungen an.
+		keys, err := tx.FindRecordsByFilter("passkeys", "user = {:u}", "", 0, 0, dbx.Params{"u": u.Id})
+		if err != nil {
+			return err
+		}
+		for _, k := range keys {
+			if err := tx.Delete(k); err != nil {
+				return err
+			}
+		}
+		removed = len(keys)
 		return revokeOpenResets(tx, u.Id, "", now)
 	})
 	switch {
@@ -150,9 +164,9 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 		return e.InternalServerError("Das Passwort konnte nicht gesetzt werden.", err)
 	}
 	ok = true
-	s.app.Logger().Info("account: Passwort mit Reset-Code gesetzt", "id", user.Id)
+	s.app.Logger().Info("account: Passwort mit Reset-Code gesetzt", "id", user.Id, "passkeys", removed)
 	e.Response.Header().Set("Cache-Control", "no-store")
-	return apis.RecordAuthResponse(e, user, "", nil)
+	return apis.RecordAuthResponse(e, user, "", map[string]any{"passkeys_removed": removed})
 }
 
 var (

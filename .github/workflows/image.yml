@@ -380,8 +380,12 @@ jobs:
           ID=$(curl -fs -X POST $B/api/collections/users/records -H "Authorization: $TOKEN" -H "$J" -d '{"email":"smoke-grenzen@example.com","password":"smoke-Passwort-123","passwordConfirm":"smoke-Passwort-123"}' | jq -r .id)
           UTOKEN=$(curl -fs -X POST $B/api/collections/users/auth-with-password -H "$J" -d '{"identity":"smoke-grenzen@example.com","password":"smoke-Passwort-123"}' | jq -r .token)
           POLICY=$(curl -fs $B/api/about | jq -r .policy)
-          curl -fs -o /dev/null -X POST $B/api/account/consent -H "Authorization: $UTOKEN" -H "$J" -d "{\"kind\":\"a\",\"given\":true,\"text\":\"a1\",\"policy\":$POLICY,\"source\":\"onboarding\"}"
           sub() { curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/push/subscribe -H "Authorization: $UTOKEN" -H "$J" -d "{\"endpoint\":\"$1\",\"keys\":{\"p256dh\":\"p\",\"auth\":\"a\"},\"origin\":\"https://training.example\"}"; }
+          # ohne Einwilligung A (24. 12. 2026): kein Push-Abo, kein Passkey, kein Kontofeld, auch keins ohne JSON
+          NOA_PUSH=$(sub https://web.push.apple.com/ohne)
+          NOA_PASSKEY=$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/passkey/register/begin -H "Authorization: $UTOKEN" -H "$J" -d '{}')
+          NOA_NAME=$(curl -s -o /dev/null -w '%{http_code}' -X PATCH "$B/api/collections/users/records/$ID" -H "Authorization: $UTOKEN" -H "$J" -d '{"name":"Smoke"}')
+          curl -fs -o /dev/null -X POST $B/api/account/consent -H "Authorization: $UTOKEN" -H "$J" -d "{\"kind\":\"a\",\"given\":true,\"text\":\"a1\",\"policy\":$POLICY,\"source\":\"onboarding\"}"
           PUSH_INTERN=$(sub https://127.0.0.1:1/intern)
           PUSH_KNOWN=$(sub https://web.push.apple.com/smoke)
           KEY_FOREIGN=$(curl -s -X POST $B/api/collections/exercises/records -H "Authorization: $UTOKEN" -H "$J" -d "{\"user\":\"$ID\",\"key\":\"zukunft_global\",\"name\":\"Smoke\",\"kind\":\"kraft\"}" | jq -r '.data.key.code // .status')
@@ -397,7 +401,7 @@ jobs:
           FONT_TYPE=$(curl -fs -o /dev/null -w '%{content_type}' $B/fonts/inter-latin.woff2)
           GZ_OK=$(curl -fs --compressed "$B$CHUNK" | wc -c)
           curl -fs --compressed "$B$CHUNK" | cmp -s - <(curl -fs "$B$CHUNK") && GZ_SAME=1 || GZ_SAME=0
-          echo "batch=$BATCH_BIG push_intern=$PUSH_INTERN push_known=$PUSH_KNOWN key=$KEY_FOREIGN vorlagen=$TPL gzip=$GZ_JS/$GZ_HTML/${GZ_FONT:-ohne} chunk=$CHUNK ($GZ_OK Bytes entpackt)"
+          echo "ohne_a=$NOA_PUSH/$NOA_PASSKEY/$NOA_NAME batch=$BATCH_BIG push_intern=$PUSH_INTERN push_known=$PUSH_KNOWN key=$KEY_FOREIGN vorlagen=$TPL gzip=$GZ_JS/$GZ_HTML/${GZ_FONT:-ohne} chunk=$CHUNK ($GZ_OK Bytes entpackt)"
           test "$TPL" = "gk=Ganzkörper · Kraft/30|mi=Ausdauer/"
           test "$GZ_JS" = gzip
           test "$GZ_HTML" = gzip
@@ -406,6 +410,9 @@ jobs:
           test -z "$GZ_API"
           test "$GZ_OK" -gt 1000
           test "$GZ_SAME" = 1
+          test "$NOA_PUSH" = 403
+          test "$NOA_PASSKEY" = 403
+          test "$NOA_NAME" = 403
           test "$BATCH_BIG" = 413
           test "$PUSH_INTERN" = 400
           test "$PUSH_KNOWN" = 200
