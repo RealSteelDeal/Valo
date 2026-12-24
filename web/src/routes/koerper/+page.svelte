@@ -10,6 +10,7 @@
 	import Disclosure from '$lib/Disclosure.svelte';
 	import LineChart from '$lib/LineChart.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import SheetAsk from '$lib/SheetAsk.svelte';
 	import { holder } from '$lib/gesture';
 	import { fmtNum } from '$lib/chart';
 	import { dayKey } from '$lib/phase';
@@ -210,7 +211,6 @@
 		...own.filter((d) => day.own[d.key] != null).map((d) => `${d.label} ${fmt(day.own[d.key])}${unitSuffix(d.unit)}`)
 	].join(' · ');
 	// Rückfrage im Sheet (V22): Fokus auf „Abbrechen“, nie auf „Ja, löschen“
-	const focusNow = (node) => { node.focus(); };
 	const shortDay = (key) => fmtDay(key, { day: 'numeric', month: 'numeric' });
 	const lastLabel = (key) => (key === today() ? 'heute' : key === yesterday() ? 'gestern' : `am ${shortDay(key)}`);
 	/** Zeile der Liste „Zwischenziele“: Zustand, Icon und Text (Musterbuch `charts` → „Zwischenziele“). */
@@ -969,11 +969,7 @@
 		<p class="mute small">Ein leeres Feld entfernt diesen Wert.</p>
 		{#if ev.confirm && moreLocked}<p class="mute small">Eigene Messwerte dieses Tags bleiben, bis das Gerät entsperrt ist.</p>{/if}
 		{#if ev.confirm}
-			<div class="delask" role="group" aria-labelledby="delask-q">
-				<p id="delask-q">Eintrag vom {shortDay(ev.date)} löschen?</p>
-				<button class="danger" onclick={removeEdit}><Trash aria-hidden="true" />Eintrag löschen</button>
-				<button class="secondary" use:focusNow onclick={() => (edit.confirm = false)}>Abbrechen</button>
-			</div>
+			<div class="delask"><SheetAsk question="Eintrag vom {shortDay(ev.date)} löschen?" text="Die Werte dieses Tages werden gelöscht. Das lässt sich nicht rückgängig machen." label="Eintrag löschen" onconfirm={removeEdit} oncancel={() => (edit.confirm = false)} /></div>
 		{:else}
 			<button class="delday danger-out" onclick={removeEdit}><Trash aria-hidden="true" />Eintrag löschen</button>
 		{/if}
@@ -1193,8 +1189,6 @@
 	.step.next .stepic { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary-ink); }
 	/* Gefahr außerhalb der Rückfrage als Rahmen in --destructive-ink, Icon mit Abstand zum Text (Korrektur B10) */
 	.delday { gap: 6px; }
-	.delask { display: grid; gap: 8px; margin-top: 12px; }
-	.delask p { margin: 0; font-weight: 600; font-size: var(--fs-base); }
-	.delask :global(svg) { width: 18px; height: 18px; flex: none; }
+	.delask { margin-top: 12px; }
 	.delday :global(svg) { width: 18px; height: 18px; flex: none; }
 </style>

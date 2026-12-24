@@ -54,7 +54,7 @@
 <BottomSheet open={!!gone && !c} onclose={leave} title={endedTitle(gone?.saved)} class="tl-confirm">
 	{#if goneView}
 		<p class="text">{goneView.text}</p>
-		<button class="primary" onclick={leave}>Zur Startseite</button>
+		<button class="primary" onclick={leave}>Zum Start</button>
 	{/if}
 </BottomSheet>
 

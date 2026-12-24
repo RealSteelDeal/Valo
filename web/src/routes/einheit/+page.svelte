@@ -3053,10 +3053,10 @@
 	<RoutineTakeSheet open={takeOpen} routine={takeRoutine} edits={takeEdits} templates={catalog.templates} exercises={catalog.exercises} ondone={tookRoutine} onclose={() => (takeOpen = false)} />
 	<RemoveSheet open={!!removeFor} view={removeView} busy={removeBusy} error={removeErr} onsave={saveRemove} onclose={() => (removeFor = null)} />
 	<!-- L-E09: Tausch nach dem ersten Satz – erfasste Sätze bleiben bei der alten Übung -->
-	<BottomSheet open={!!swapAsk} onclose={() => (swapAsk = null)} title={swapAskView ? `Rest mit ${shortName(exByKey[swapAskView.key]?.name || '')}?` : ''}>
+	<BottomSheet open={!!swapAsk} onclose={() => (swapAsk = null)} title="Rest tauschen?">
 		{#if swapAskView}
 			<p>{swapAskView.n === 1 ? 'Der bisherige Satz bleibt' : `Die bisherigen ${swapAskView.n} Sätze bleiben`} bei {shortName(swapAskView.it.name)}. {Math.max(1, swapAskView.it.sets - swapAskView.n) === 1 ? 'Den offenen Satz' : 'Die offenen Sätze'} machst du mit {shortName(exByKey[swapAskView.key]?.name || '')}.</p>
-			<button class="primary" onclick={swapRest}>Mit {shortName(exByKey[swapAskView.key]?.name || '')} weitermachen</button>
+			<button class="primary" onclick={swapRest}>Rest tauschen</button>
 		{/if}
 	</BottomSheet>
 	<!-- L-Z01: Scheiben und Gewichtsschritt im selben Sheet wie in den Einstellungen (GearSheet), eine Ebene ab ⋯ -->
@@ -3065,7 +3065,7 @@
 	<PlusSheet open={!!plusFor} view={plusView} onwarm={plusWarm} ondrop={plusDrop} onsavedrop={plusSaveDrop} onclose={() => (plusFor = null)} />
 
 	<!-- L-E08: Fehltipp auf einen späteren Satz abfangen (Variante A) -->
-	<BottomSheet open={!!skipAsk} onclose={() => (skipAsk = null)} title={skipView ? (skipView.plan ? `Sätze ${skipView.from + 1} bis ${skipView.i + 1} erfassen?` : `Sätze ${skipView.from + 1} bis ${skipView.i + 1} mit ${skipView.text} erfassen?`) : ''}>
+	<BottomSheet open={!!skipAsk} onclose={() => (skipAsk = null)} title={skipView ? `Sätze ${skipView.from + 1} ${skipView.i - skipView.from === 1 ? 'und' : 'bis'} ${skipView.i + 1} erfassen?` : ''}>
 		{#if skipView?.plan}
 			<!-- Sollwerte je Satz: verschiedene Sätze wie geplant, wahlweise alle gleich (Lukas 18. 12. 2026) -->
 			<ul class="skipplan">
@@ -3075,6 +3075,7 @@
 			<button onclick={() => { const { it, i } = skipAsk; skipAsk = null; tapSet(it, i, null, true); }}>Alle mit {skipView.text}</button>
 			<button onclick={() => { const { it, from } = skipAsk; skipAsk = null; tapSet(it, from, null, true); }}>Nur Satz {skipView.from + 1}</button>
 		{:else if skipView}
+			<p class="skipval">je {skipView.text}</p>
 			<button class="primary" onclick={() => { const { it, i } = skipAsk; skipAsk = null; tapSet(it, i, null, true); }}>{skipView.i - skipView.from + 1} Sätze erfassen</button>
 			<button onclick={() => { const { it, from } = skipAsk; skipAsk = null; tapSet(it, from, null, true); }}>Nur Satz {skipView.from + 1}</button>
 		{/if}
@@ -3461,6 +3462,7 @@
 	.shiftnote { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.skipplan { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; font-size: var(--fs-base); font-variant-numeric: tabular-nums; }
 	.skipplan li { display: flex; align-items: center; gap: 8px; }
+	.skipval { margin: 0 0 12px; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 	.skipplan :global(svg) { width: 16px; height: 16px; color: var(--muted-foreground); }
 	.set[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
 	.set .eff { font-weight: 600; opacity: .85; }

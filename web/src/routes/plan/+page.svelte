@@ -65,6 +65,7 @@
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import SheetAsk from '$lib/SheetAsk.svelte';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -321,7 +322,6 @@
 	let delAsk = $state(false);
 	const delDays = $derived(menu ? routineDays(plan, menu, list) : '');
 	$effect(() => { if (!menuFor) delAsk = false; });
-	const focusNow = (node) => { node.focus(); };
 	// Name zuerst (L-S09); nach dem Einblenden des Sheets, damit iOS die Tastatur öffnet, ohne dass der Inhalt springt
 	const focusName = (node) => { if (!isAB) setTimeout(() => node.focus({ preventScroll: true }), 300); };
 	const askRemove = () => (delDays ? (delAsk = true) : remove());
@@ -736,15 +736,9 @@
 
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
 
-<BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} close={!delAsk} title={routineLabel(menu?.name)}>
+<BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} close={!delAsk} title={delAsk ? 'Routine löschen?' : routineLabel(menu?.name)}>
 	{#if menu && delAsk}
-		<div class="delask" role="group" aria-labelledby="delask-q">
-			<p id="delask-q">{removeQuestion(routineLabel(menu.name), delDays)}</p>
-			<div class="acts">
-				<button class="danger-text" onclick={remove}><Trash aria-hidden="true" />Routine löschen</button>
-				<button use:focusNow onclick={() => (delAsk = false)}>Abbrechen</button>
-			</div>
-		</div>
+		<SheetAsk text={removeQuestion(routineLabel(menu.name), delDays)} label="Routine löschen" onconfirm={remove} oncancel={() => (delAsk = false)} />
 	{:else if menu}
 		<div class="acts">
 			<button onclick={openBudget} disabled={!!live.s} aria-label={live.s ? `Kürzer: Einheit kürzen – ${LIVE_BLOCKED}` : 'Kürzer: Einheit kürzen'}><Timer aria-hidden="true" />Kürzer</button>
@@ -858,7 +852,7 @@
 				</label>
 			{/if}
 			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2}&nbsp;min.</p>
-			<button class="primary big" onclick={adoptAB}>Übernehmen</button>
+			<button class="primary big" onclick={adoptAB}>Wochenplan anpassen</button>
 			<button class="abskip" onclick={() => (abFor = null)}>Nicht jetzt</button>
 		</div>
 	{/if}
@@ -947,7 +941,6 @@
 	.foot :global(.fi) { width: 20px; height: 20px; color: var(--icon); }
 	.foot :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); }
 	.acts { display: grid; gap: 6px; }
-	.delask p { margin: 0 0 12px; }
 	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: var(--fs-lg); }
 	.acts :global(svg) { width: 20px; height: 20px; }
 	.danger-text { color: var(--destructive-ink); }

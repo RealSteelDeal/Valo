@@ -52,7 +52,7 @@
 	import { trackingOf } from '$lib/exercises';
 	import { unit } from '$lib/format.js';
 	import { net } from '$lib/net.svelte.js';
-	import { netOnly, WORD_KEEP_EDITING, WORD_CANCEL } from '$lib/words.js';
+	import { netOnly, WORD_KEEP_EDITING, WORD_CANCEL, UNDO_NOTE } from '$lib/words.js';
 	import InfoButton from '$lib/InfoButton.svelte';
 	import RoutineTakeSheet from '$lib/RoutineTakeSheet.svelte';
 	import { readPlanTrace } from '$lib/plantrace.js';
@@ -1123,10 +1123,10 @@
 				{/if}
 				{#if hrAsk}
 					<div class="hrask" role="status">
-						<p>Puls aus Apple Health liegt vor{hrAsk.avg ? ` (Ø ${hrAsk.avg})` : ''} · {importInfo(hrAsk.info)}. Gurt-Werte ersetzen?</p>
+						<p>Puls aus Apple Health liegt vor{hrAsk.avg ? ` (Ø ${hrAsk.avg})` : ''} · {importInfo(hrAsk.info)}. Den Puls vom Gurt damit ersetzen?</p>
 						<div class="row-btns">
-							<button class="primary" disabled={hrBusy} onclick={replaceHr}>Ersetzen</button>
-							<button disabled={hrBusy} onclick={dropHr}>Verwerfen</button>
+							<button class="primary" disabled={hrBusy} onclick={replaceHr}>Puls ersetzen</button>
+							<button disabled={hrBusy} onclick={dropHr}>Gurt-Werte behalten</button>
 						</div>
 					</div>
 				{/if}
@@ -1238,7 +1238,7 @@
 
 {#if takeRoutine}<RoutineTakeSheet open={!!take} asCopy={!!take?.asCopy} routine={takeRoutine} edits={takeEdits} templates={catalog.templates} exercises={catalog.exercises} ondone={({ kind, name, undo }) => { take = null; toast.show(kind === 'copy' ? `Neue Routine „${name}“ angelegt` : `In „${name}“ übernommen`, undo ? () => undo().catch(() => {}) : null); }} onclose={() => (take = null)} />{/if}
 {#if shareOk}<ShareSheet open={!!shareData} data={shareData} onclose={() => (shareData = null)} />{/if}
-<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht." confirmLabel="Einheit löschen" busy={saving} onconfirm={remove} class="delsheet" />
+<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit wird mit allen Sätzen und Ausdauer-Teilen gelöscht. {UNDO_NOTE}" confirmLabel="Einheit löschen" busy={saving} onconfirm={remove} class="delsheet" />
 
 <style>
 	.errbox { margin-top: 20px; display: grid; gap: 10px; justify-items: start; }
