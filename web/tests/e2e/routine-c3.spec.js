@@ -92,9 +92,10 @@ test('Löschen im Editor: Rückfrage wie im Plan, wenn die Routine im Wochenplan
 	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
 	const m = sheet(page, 'Ausdauer');
 	await m.getByRole('button', { name: 'Löschen' }).click();
-	await expect(m.getByText('„Ausdauer“ löschen? Sie steht im Wochenplan (Mi); diese Tage werden Ruhetage.')).toBeVisible();
-	await expect(m.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
-	await m.getByRole('button', { name: 'Routine löschen' }).click();
+	const del = sheet(page, 'Routine löschen?');
+	await expect(del.getByText('„Ausdauer“ steht im Wochenplan (Mi); diese Tage werden Ruhetage.')).toBeVisible();
+	await expect(del.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
+	await del.getByRole('button', { name: 'Routine löschen' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
 	await expect(page.locator('.toast')).toContainText('Ausdauer gelöscht');
 	await expect.poll(() => db.templates.find((t) => t.id === 'own_mi').archived).toBe(true);

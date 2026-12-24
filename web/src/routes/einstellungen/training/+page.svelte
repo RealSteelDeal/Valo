@@ -9,6 +9,7 @@
 	import { goto } from '$app/navigation';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
+	import { WORD_KEEP_EDITING, netOnly } from '$lib/words.js';
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import { planEntry } from '$lib/planentry';
@@ -438,7 +439,7 @@
 				<p class="small">Gesperrt: Für Einschränkungen und die ärztliche Klärung braucht die App deine Einwilligung zu Gesundheitsangaben.</p>
 				<p class="mute small">{CONSENT_TEXTS.b1.text}</p>
 				<button type="button" class="wide" disabled={!online} onclick={giveB}>Einwilligen</button>
-				{#if !online}<p class="mute small">Braucht Netz.</p>{/if}
+				{#if !online}<p class="mute small">Einwilligen geht nur mit Netz.</p>{/if}
 				{#if bMsg}<p class="err" role="alert">{bMsg}</p>{/if}
 			</div>
 		{:else}
@@ -566,7 +567,7 @@
 		{#if entry.mode === 'suggest' && !online}
 			<div class="tl-acc-link offrow" role="status">
 				<span class="dc-icon" aria-hidden="true"><CARD_ICONS.plan /></span>
-				<span class="dc-body"><span class="dc-title">{entry.label}</span><span class="dc-teaser offtxt"><CloudOff aria-hidden="true" />Nur mit Netz</span></span>
+				<span class="dc-body"><span class="dc-title">{entry.label}</span><span class="dc-teaser offtxt"><CloudOff aria-hidden="true" />{netOnly('Plan vorschlagen')}</span></span>
 			</div>
 		{:else}
 			<a class="tl-acc-link planlink" href={entry.href} data-entry={entry.mode} onclick={openPlan}>
@@ -588,7 +589,7 @@
 	{/if}
 </main>
 
-<ConfirmSheet open={guard.open} title="Änderungen verwerfen?" text="Deine Änderungen am Trainingsprofil sind noch nicht gespeichert." confirmLabel="Änderungen verwerfen" onconfirm={guard.confirm} onclose={guard.close} />
+<ConfirmSheet open={guard.open} title="Änderungen verwerfen?" text="Deine Änderungen am Trainingsprofil sind noch nicht gespeichert." confirmLabel="Änderungen verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={guard.confirm} onclose={guard.close} />
 
 {#if barShown && !coachLocked}
 	<div class="savebar">
@@ -634,7 +635,7 @@
 
 <ConfirmSheet
 	open={!!wipeAsk}
-	title={wipeAsk === 'coach' ? 'Trainingsprofil löschen?' : 'Alle Einschränkungen löschen?'}
+	title={wipeAsk === 'coach' ? 'Trainingsprofil löschen?' : 'Einschränkungen löschen?'}
 	text={wipeAsk === 'coach' ? 'Alle Antworten und Einschränkungen werden am Konto und auf diesem Gerät gelöscht.' : 'Alle gespeicherten Einschränkungen werden am Konto und auf diesem Gerät gelöscht.'}
 	confirmLabel={wipeAsk === 'coach' ? 'Trainingsprofil löschen' : 'Einschränkungen löschen'}
 	onconfirm={wipe}
@@ -669,7 +670,7 @@
 	.legacy { border-style: dashed; border-width: 2px; }
 	.badge { justify-self: start; padding: 1px 8px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); font-size: var(--fs-xs); font-weight: 600; }
 	.tags { margin: 0; font-size: var(--fs-md); line-height: 1.4; overflow-wrap: anywhere; }
-	.racts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+	.racts { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 6px; }
 	.racts button { gap: 6px; }
 	.danger-text { color: var(--destructive-ink); }
 	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

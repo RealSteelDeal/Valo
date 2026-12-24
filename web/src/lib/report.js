@@ -223,7 +223,7 @@ export function reportErrorText(e) {
 	const data = e?.response?.data || e?.data?.data || {};
 	const field = Object.values(data).find((x) => x && typeof x.message === 'string' && /^(report_|consent_)/.test(x.code || ''));
 	if (field) return field.message;
-	if (status === 0) return 'Nicht gesendet: keine Verbindung. Bitte noch einmal versuchen.';
+	if (status === 0) return 'Keine Verbindung – nicht gesendet. Mit Netz noch einmal versuchen.';
 	if (status === 401) return 'Nicht gesendet: Bitte neu anmelden.';
 	if (status === 413) return 'Nicht gesendet: Das Bild ist zu groß.';
 	if (status === 429) return 'Höchstens 10 Meldungen je Stunde – in einer Stunde noch einmal versuchen.';

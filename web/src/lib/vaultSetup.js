@@ -32,7 +32,7 @@ export const MAX_TRIES = 5;
 export const PAUSE_MS = 5 * 60_000;
 
 const TEXTS = {
-	offline: 'Nur mit Netz.',
+	offline: 'Speichern geht nur mit Netz.',
 	already: 'Die Verschlüsselung wurde inzwischen auf einem anderen Gerät eingerichtet. Bitte hier entsperren.',
 	pause: 'Zu viele Versuche. In 5 Minuten noch einmal versuchen.',
 	server: 'Speichern hat nicht geklappt. Es wurde nichts geändert – bitte noch einmal versuchen.',

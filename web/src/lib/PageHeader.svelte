@@ -1,6 +1,7 @@
 <script>
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ReportButton from './ReportButton.svelte';
+	import Dots from './Dots.svelte';
 	import { APP_NAME } from './brand.js';
 
 	// Seitenkopf (Konzept 7, Ebene 1): genau ein h1 je Seite. Unterseite mit Zurück-Knopf (`back` = Link oder Funktion)
@@ -47,7 +48,7 @@
 	<h1 bind:this={heading} class="tl-page-title" class:tl-page-title--long={long}>{title}</h1>
 	{#if action}{@render action()}{/if}
 	<ReportButton float={!action} />
-	{#if sub}<p class="tl-page-sub sub">{sub}</p>{/if}
+	{#if sub}<p class="tl-page-sub sub">{#if String(sub).includes(' · ')}<Dots text={sub} />{:else}{sub}{/if}</p>{/if}
 	{#if extra}<div class="tl-page-extra">{@render extra()}</div>{/if}
 </header>
 

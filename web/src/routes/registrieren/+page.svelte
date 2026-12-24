@@ -15,6 +15,7 @@
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Message from '$lib/Message.svelte';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
+	import { OTHER_DATA_ASK } from '$lib/words.js';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
@@ -68,7 +69,7 @@
 		fail = null;
 		const c = normalizeCode(code);
 		if (!c.ok || busy) return;
-		if (!online) { fail = { field: null, text: 'Keine Verbindung – zum Anlegen brauchst du Netz.' }; return; }
+		if (!online) { fail = { field: null, text: 'Konto anlegen geht nur mit Netz.' }; return; }
 		busy = true;
 		try {
 			const r = await checkInvite(c.code);
@@ -100,7 +101,7 @@
 		if (!agreeA && !errMail && !errPw && !errName) { toConsent(); return; }
 		if (!agreeA) agreeTried = true;
 		if (errMail || errPw || errName || !agreeA || busy) return;
-		if (!online) { fail = { field: null, text: 'Keine Verbindung – zum Anlegen brauchst du Netz.' }; return; }
+		if (!online) { fail = { field: null, text: 'Konto anlegen geht nur mit Netz.' }; return; }
 		busy = true;
 		const pre = await registerPrecheck().catch(() => 'ask');
 		busy = false;
@@ -160,7 +161,7 @@
 			</label>
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
 			<div class="rgbar">
-				{#if !online}<p class="off" role="status"><CloudOff aria-hidden="true" />Zum Anlegen brauchst du Netz.</p>{/if}
+				{#if !online}<p class="off" role="status"><CloudOff aria-hidden="true" />Konto anlegen geht nur mit Netz.</p>{/if}
 				<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Prüft …' : 'Code prüfen'}</button>
 				<button type="button" class="tl-textbtn" onclick={cancel}>Abbrechen</button>
 			</div>
@@ -201,7 +202,7 @@
 
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
 			<div class="rgbar">
-				{#if !online}<p class="off" role="status"><CloudOff aria-hidden="true" />Zum Anlegen brauchst du Netz.</p>
+				{#if !online}<p class="off" role="status"><CloudOff aria-hidden="true" />Konto anlegen geht nur mit Netz.</p>
 				{:else if !agreeA}<button type="button" class="tl-textbtn" data-to-consent onclick={toConsent}><ArrowDown aria-hidden="true" />Zur Einwilligung</button>{/if}
 				<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Legt an …' : 'Konto anlegen'}</button>
 				<button type="button" class="tl-textbtn" onclick={backToCode}>Anderen Code eingeben</button>
@@ -210,8 +211,7 @@
 	{/if}
 </main>
 
-<ConfirmSheet open={askOther} title="Daten eines anderen Kontos" confirmLabel="Trotzdem verwerfen" onconfirm={redeem} onclose={() => (askOther = false)}
-	text="Auf diesem Gerät warten noch Daten des Kontos, das hier zuletzt angemeldet war. Sie sind noch nicht am Server. Mit dem neuen Konto werden sie gelöscht und lassen sich nicht zurückholen – erst mit dem bisherigen Konto anmelden, damit sie hochgeladen werden." />
+<ConfirmSheet open={askOther} title={OTHER_DATA_ASK.title} text={OTHER_DATA_ASK.text} confirmLabel={OTHER_DATA_ASK.label} onconfirm={redeem} onclose={() => (askOther = false)} />
 
 <style>
 	.reg { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }

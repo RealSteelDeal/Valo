@@ -28,7 +28,7 @@ test('E-001: nach „Rest mit …“ kündigt die laufende Pause die neue Übung
 	const picker = page.getByRole('dialog').filter({ has: page.locator('[data-swap-suggest]') });
 	const name = (await picker.locator('[data-swap-suggest] button.pick b, [data-swap-suggest] button.pick').first().innerText()).split('\n')[0].trim();
 	await picker.locator('[data-swap-suggest] button.pick').first().click();
-	await page.getByRole('dialog', { name: /^Rest mit / }).getByRole('button', { name: /weitermachen$/ }).click();
+	await page.getByRole('dialog', { name: 'Rest tauschen?' }).getByRole('button', { name: 'Rest tauschen' }).click();
 	const s = await live(page);
 	const id = Object.keys(s.added)[0];
 	expect(s.rest.from).toBe(id);

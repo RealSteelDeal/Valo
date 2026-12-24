@@ -23,13 +23,14 @@
 		wasOpen = open;
 	});
 	const n = $derived(view?.routines?.length || 0);
-	const where = $derived(n ? `Aus ${n === 1 ? '1 Routine' : `${n} Routinen`} entfernen: ${view.routines.map((r) => routineLabel(r.name)).join(', ')}` : 'Die Übung steht in keiner eigenen Routine.');
+	const where = $derived(n ? `Steht in: ${view.routines.map((r) => routineLabel(r.name).replace(/ · /g, '\u00a0·\u00a0')).join(', ')}` : 'Die Übung steht in keiner eigenen Routine.');
 	const canSave = $derived(net.online && !busy && (n > 0 || dislike) && (mode === 'remove' || !!to));
-	const label = $derived(mode === 'replace' && n ? 'In Routinen ersetzen' : n ? 'Aus Routinen entfernen' : 'Lieber nicht merken');
+	const label = $derived(mode === 'replace' && n ? (n === 1 ? 'In der Routine ersetzen' : `In ${n} Routinen ersetzen`) : n ? (n === 1 ? 'Aus der Routine entfernen' : `Aus ${n} Routinen entfernen`) : 'Lieber nicht merken');
 </script>
 
-<BottomSheet {open} {onclose} title={view ? `${view.name}: nicht mehr in meinen Routinen` : ''}>
+<BottomSheet {open} {onclose} title="Nicht mehr in meinen Routinen">
 	{#if view}
+		<p class="exname">{view.name}</p>
 		<p class="where">{where}</p>
 		{#if n}
 			<div class="modes" role="radiogroup" use:radioGroup aria-label="Statt {view.name}">
@@ -60,7 +61,8 @@
 </BottomSheet>
 
 <style>
-	.where { margin: 0; font-size: var(--fs-lg); }
+	.exname { margin: 0; font-weight: 600; font-size: var(--fs-lg); }
+	.where { margin: 0; font-size: var(--fs-base); color: var(--muted-foreground); }
 	.modes, .tos { display: flex; flex-wrap: wrap; gap: 8px; }
 	.tgl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: var(--fs-lg); cursor: pointer; }
 	.tgl span { display: grid; min-width: 0; }

@@ -45,6 +45,7 @@
 	import { readDraft, clearDraft, draftWriter, draftText, pruneDrafts } from '$lib/editDraft.js';
 	import { scheduleDelete, deleteWaitingSession } from '$lib/deleteWait.js';
 	import { deletedHere } from '$lib/deleteHidden.js';
+	import { uploadErrorText } from '$lib/banner.js';
 	import { setRows, cardioRead, plannedLine, fillPlanned, withoutEmpty, droppedText, exEmpty, cardioEmpty, lastMissedDay, dayChoices, dayKey, setTileText, swapExercise } from '$lib/edit';
 	import { loadLabel, loadUnit, defaultStepFor } from '$lib/loadRef.js';
 	import { loadStep, loadSteps } from '$lib/loadsteps.js';
@@ -52,7 +53,7 @@
 	import { trackingOf } from '$lib/exercises';
 	import { unit } from '$lib/format.js';
 	import { net } from '$lib/net.svelte.js';
-	import { netOnly, WORD_KEEP_EDITING, WORD_CANCEL } from '$lib/words.js';
+	import { netOnly, WORD_KEEP_EDITING, WORD_CANCEL, UNDO_NOTE } from '$lib/words.js';
 	import InfoButton from '$lib/InfoButton.svelte';
 	import RoutineTakeSheet from '$lib/RoutineTakeSheet.svelte';
 	import { readPlanTrace } from '$lib/plantrace.js';
@@ -109,6 +110,20 @@
 	let mode = $state(null); // 'server' | 'pending' | 'new' (nachtragen)
 	// Wartende Einheit, die der Server abgewiesen hat: „neu speichern“ geht dann auch ohne Änderung (Prüfung 23. 12. 2026, V-001)
 	let rejected = $state(false);
+	// Abweisung genauer (Gegenprüfung 24. 12. 2026): Kopf schon am Server (`rejPartial`: nur neu hochladen oder löschen,
+	// nicht ändern), Status der Antwort für den Satz (401/429/5xx sind keine Abweisung der Angaben), nach Erfolg `sent`.
+	let rejPartial = $state(false);
+	let rejStatus = $state(0);
+	let sent = $state(false);
+	let noUndo = $state(false); // Kopf schon am Server: Löschen geht dort sofort, ohne Rückgängig (deleteWait.js)
+	const REJECT_PARTIAL = 'Der Server hat einen Teil dieser Einheit nicht angenommen. Erneut hochladen oder die Einheit löschen; ändern lässt sie sich nicht mehr.';
+	const softStatus = (st) => st === 401 || st === 429 || st >= 500;
+	const rejectText = (status, again = false) => {
+		const st = Number(status) || 0;
+		if (softStatus(st)) return `Noch nicht hochgeladen: ${uploadErrorText(st)}`;
+		if (rejPartial) return REJECT_PARTIAL;
+		return `Der Server hat ${again ? 'die Einheit wieder' : 'diese Einheit'} nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen.`;
+	};
 	// Eine gespeicherte Einheit öffnet erst als Leseansicht, das Formular erst über „Bearbeiten“ (UX-Prüfung G-W15):
 	// wer nur nachsehen will, ändert nichts aus Versehen (z. B. mit einem Wisch über den Schulter-Schieber)
 	let editing = $state(false);
@@ -411,8 +426,11 @@
 			const entry = readOutbox().find((o) => o.client_id === ref);
 			if (!entry) { loadError = deletedHere(ref) ? 'Diese Einheit wurde gelöscht.' : 'Diese Einheit wurde inzwischen hochgeladen oder gelöscht.'; return; }
 			mode = 'pending';
-			// teilweise hochgeladen (`sessionId`) lässt sich nicht ändern, nur löschen: dort kein „Erneut hochladen“
-			rejected = !!entry.error && !entry.sessionId;
+			// teilweise hochgeladen (`sessionId`) lässt sich nicht ändern, aber neu hochladen oder löschen
+			rejected = !!entry.error;
+			rejPartial = rejected && !!entry.sessionId;
+			rejStatus = Number(entry.errorStatus) || 0;
+			noUndo = !!entry.sessionId;
 			form = pendingToForm(entry, catalog);
 			takeSrc = { tpl: entry.tplId || entry.session?.template || '', trace: readPlanTrace(entry.session?.plan_trace) };
 			hrInfo = hrOf(entry.session);
@@ -613,6 +631,45 @@
 		}
 	}
 
+	/** Nach dem Löschen des Fehlers: einmal hochladen und sagen, wie es ausging (Prüfung 23. 12. 2026, V-001). */
+	async function afterRetry() {
+		await Promise.race([flush().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+		const left = readOutbox().find((o) => o.client_id === ref);
+		saving = false;
+		if (left?.error) {
+			rejected = true;
+			rejPartial = !!left.sessionId;
+			rejStatus = Number(left.errorStatus) || 0;
+			noUndo = rejPartial;
+			editing = false;
+			msg = rejectText(rejStatus, true);
+			return;
+		}
+		refreshPush();
+		editing = false;
+		rejPartial = false;
+		sent = !left;
+		toast.show(left ? 'Die Einheit wartet aufs Hochladen.' : 'Einheit hochgeladen.', null, { kind: 'info' });
+	}
+	/** „Erneut hochladen“ aus der Leseansicht (Lukas 24. 12. 2026): der Eintrag bleibt, wie er ist, nur der Fehler fällt. */
+	async function retryUpload() {
+		if (saving || !rejected) return;
+		const entry = readOutbox().find((o) => o.client_id === ref);
+		// inzwischen von selbst hochgeladen (z. B. als das Netz zurückkam)
+		if (!entry) { rejected = false; sent = true; toast.show('Einheit hochgeladen.', null, { kind: 'info' }); return; }
+		msg = '';
+		saving = true;
+		try {
+			// teilweise hochgeladen: der Eintrag bleibt unberührt (`changePending` ließe ihn nicht ändern), der Upload setzt fort
+			if (!entry.sessionId) changePending(ref, (x) => ({ ...x, error: '', errorStatus: 0 }));
+			rejected = false;
+			await afterRetry();
+		} catch (e) {
+			saving = false;
+			fail(e);
+		}
+	}
+
 	async function save() {
 		if (mode === 'new') return saveNew();
 		tried = true;
@@ -653,18 +710,7 @@
 				changePending(ref, (entry) => ({ ...(retry ? entry : applyToPending(entry, f)), error: '', errorStatus: 0 }));
 				rejected = false;
 				if (retry) {
-					await Promise.race([flush().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
-					const left = readOutbox().find((o) => o.client_id === ref);
-					if (left?.error) {
-						rejected = !left.sessionId;
-						msg = 'Der Server hat die Einheit wieder nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen.';
-						saving = false;
-						return;
-					}
-					refreshPush();
-					editing = false;
-					saving = false;
-					toast.show(left ? 'Die Einheit wartet aufs Hochladen.' : 'Einheit hochgeladen.', null, { kind: 'info' });
+					await afterRetry();
 					return;
 				}
 				const after = readOutbox().find((o) => o.client_id === ref)?.session.started;
@@ -833,6 +879,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
+	import Message from '$lib/Message.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import TakeCard from '$lib/TakeCard.svelte';
@@ -856,7 +903,7 @@
 {/snippet}
 
 <main onfocusout={leave}>
-	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back={backTo.href} backText={backTo.text} backLabel="zurück" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' ? ' · noch nicht hochgeladen' : ''}${offlineAt ? ` · ${offlineText(offlineAt)}` : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
+	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back={backTo.href} backText={backTo.text} backLabel="zurück" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' && !sent ? (rejected && viewing && !softStatus(rejStatus) ? ' · nicht hochgeladen' : ' · noch nicht hochgeladen') : ''}${offlineAt ? ` · ${offlineText(offlineAt)}` : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
 
 	{#if draft && !loadError}
 		<!-- Entwurf gefunden (L-V05): weiter oder verwerfen (5 s Rückgängig) -->
@@ -917,6 +964,7 @@
 		<Skeleton kind="form" rows={3} label="Einheit wird geladen …" testid="form-skeleton" class="fskel" />
 	{:else}
 		{#if viewing}
+		{#if rejected}<Message kind="error" box class="rejbox" role="status" text={rejectText(rejStatus)} />{/if}
 		<section class="card fields readview" data-testid="session-view">
 			<dl class="rvlist">
 				<div><dt>Datum und Startzeit</dt><dd>{whenText(form.started)}</dd></div>
@@ -1123,10 +1171,10 @@
 				{/if}
 				{#if hrAsk}
 					<div class="hrask" role="status">
-						<p>Puls aus Apple Health liegt vor{hrAsk.avg ? ` (Ø ${hrAsk.avg})` : ''} · {importInfo(hrAsk.info)}. Gurt-Werte ersetzen?</p>
+						<p>Puls aus Apple Health liegt vor{hrAsk.avg ? ` (Ø ${hrAsk.avg})` : ''} · {importInfo(hrAsk.info)}. Den Puls vom Gurt damit ersetzen?</p>
 						<div class="row-btns">
-							<button class="primary" disabled={hrBusy} onclick={replaceHr}>Ersetzen</button>
-							<button disabled={hrBusy} onclick={dropHr}>Verwerfen</button>
+							<button class="primary" disabled={hrBusy} onclick={replaceHr}>Puls ersetzen</button>
+							<button disabled={hrBusy} onclick={dropHr}>Gurt-Werte behalten</button>
 						</div>
 					</div>
 				{/if}
@@ -1178,12 +1226,20 @@
 		<div class="savebar">
 			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
 			{#if viewing}
-				{#if offlineAt || !net.online}<p class="mute netonly">{netOnly('Bearbeiten')}</p>{/if}
-				<button class="primary" disabled={!!offlineAt} onclick={() => startEdit()}><Pencil class="size-5" aria-hidden="true" />Bearbeiten</button>
+				{#if offlineAt || !net.online}<p class="mute netonly">{netOnly(rejected ? 'Hochladen' : 'Bearbeiten')}</p>{/if}
+				{#if rejected}
+					<!-- abgewiesen: schon beim Ansehen erkennbar und von hier neu hochzuladen (Lukas 24. 12. 2026) -->
+					<div class="editbtns">
+						{#if rejPartial}<button type="button" class="danger-out" disabled={saving} onclick={() => (confirm = true)}>Einheit löschen</button>{:else}<button type="button" class="secondary" disabled={saving} onclick={() => startEdit()}>Bearbeiten</button>{/if}
+						<button class="primary" disabled={saving || !net.online} aria-busy={saving} onclick={retryUpload}>{saving ? 'Lädt hoch …' : 'Erneut hochladen'}</button>
+					</div>
+				{:else}
+					<button class="primary" disabled={!!offlineAt} onclick={() => startEdit()}><Pencil class="size-5" aria-hidden="true" />Bearbeiten</button>
+				{/if}
 			{:else if mode === 'new'}
 				{#if dropped.length}
 					<!-- L-V06 (G20 A): leere Übungen fallen weg, angekündigt, mit „Ansehen“ -->
-					<p class="mute dropnote" data-dropped="">{droppedText(dropped.length)}{' · '}<button type="button" class="tl-textbtn inl" onclick={showDropped}>Ansehen</button></p>
+					<p class="mute dropnote tl-dots" data-dropped=""><span class="tl-dots-in"><span class="tl-dot">{droppedText(dropped.length)}</span><span class="tl-dot"><span class="tl-dot-sep">{' · '}</span><button type="button" class="tl-textbtn inl" onclick={showDropped}>Ansehen</button></span></span></p>
 				{/if}
 				<button class="primary" disabled={saving} onclick={save}>Einheit speichern</button>
 			{:else}
@@ -1196,10 +1252,10 @@
 	{/if}
 </main>
 
-<ConfirmSheet open={guard.open} title={discardText()} text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} onconfirm={guard.confirm} onclose={guard.close} />
-<ConfirmSheet open={askCancel} title="Änderungen verwerfen?" text="Deine Änderungen an der Einheit sind noch nicht gespeichert." confirmLabel="Änderungen verwerfen" onconfirm={() => cancelEdit(true)} onclose={() => (askCancel = false)} />
-<ConfirmSheet open={askProfile} title="Erst speichern?" text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} confirmLabel="Speichern und weiter" onconfirm={saveThenProfile} onclose={() => (askProfile = false)} />
-<ConfirmSheet open={askOther} title="Eingaben verwerfen?" text="Mit einer anderen Routine beginnt das Formular neu." onconfirm={() => otherRoutine(true)} onclose={() => (askOther = false)} />
+<ConfirmSheet open={guard.open} title={discardText()} text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} confirmLabel={mode === 'new' ? 'Eingaben verwerfen' : 'Änderungen verwerfen'} cancelLabel={WORD_KEEP_EDITING} onconfirm={guard.confirm} onclose={guard.close} />
+<ConfirmSheet open={askCancel} title="Änderungen verwerfen?" text="Deine Änderungen an der Einheit sind noch nicht gespeichert." confirmLabel="Änderungen verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={() => cancelEdit(true)} onclose={() => (askCancel = false)} />
+<ConfirmSheet open={askProfile} title="Erst speichern?" text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} confirmLabel="Speichern und weiter" danger={false} onconfirm={saveThenProfile} onclose={() => (askProfile = false)} />
+<ConfirmSheet open={askOther} title="Eingaben verwerfen?" text="Mit einer anderen Routine beginnt das Formular neu." confirmLabel="Eingaben verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={() => otherRoutine(true)} onclose={() => (askOther = false)} />
 
 <UndoToast toast={toast.current} bottom={96} onundo={() => toast.undo()} />
 
@@ -1238,7 +1294,7 @@
 
 {#if takeRoutine}<RoutineTakeSheet open={!!take} asCopy={!!take?.asCopy} routine={takeRoutine} edits={takeEdits} templates={catalog.templates} exercises={catalog.exercises} ondone={({ kind, name, undo }) => { take = null; toast.show(kind === 'copy' ? `Neue Routine „${name}“ angelegt` : `In „${name}“ übernommen`, undo ? () => undo().catch(() => {}) : null); }} onclose={() => (take = null)} />{/if}
 {#if shareOk}<ShareSheet open={!!shareData} data={shareData} onclose={() => (shareData = null)} />{/if}
-<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit mit allen Sätzen und Ausdauer-Einträgen wird gelöscht." confirmLabel="Einheit löschen" busy={saving} onconfirm={remove} class="delsheet" />
+<ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit wird mit allen Sätzen und Ausdauer-Teilen gelöscht. {noUndo ? 'Das lässt sich nicht rückgängig machen.' : UNDO_NOTE}" confirmLabel="Einheit löschen" busy={saving} onconfirm={remove} class="delsheet" />
 
 <style>
 	.errbox { margin-top: 20px; display: grid; gap: 10px; justify-items: start; }
@@ -1362,6 +1418,7 @@
 	.rvshoulder dt { display: inline-flex; align-items: center; gap: 2px; }
 	[data-edit] { scroll-margin-top: 80px; }
 	.draftbox { margin-top: 14px; display: grid; gap: 10px; }
+	:global(.rejbox) { margin-top: 14px; }
 	.draftbox p { margin: 0; font-weight: 600; }
 	.planned { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.dropmark { font-size: var(--fs-md); color: var(--muted-foreground); font-style: italic; }
@@ -1369,6 +1426,7 @@
 	.from { grid-column: 1 / -1; font-size: var(--fs-sm); margin-top: -4px; }
 	.stale b { color: var(--muted-foreground); }
 	.netonly, .dropnote { margin: 0; font-size: var(--fs-md); }
+	.dropnote :global(.tl-dot) { vertical-align: middle; }
 	.inl { min-height: 44px; padding: 0 4px; font-size: inherit; }
 	.editbtns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 	.brisk-mark { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; vertical-align: middle; background: var(--primary-soft); color: var(--primary-ink); }

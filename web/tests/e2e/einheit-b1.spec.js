@@ -64,14 +64,15 @@ test('M-02: Pausenende bleibt als „Los: …“ mit „seit“ stehen, bis zur 
 test('L-E08: Tipp auf Satz 3 fragt „Sätze 1 bis 3 … erfassen?“; L-E10: „+ Satz“ legt einen Satz an, × entfernt ihn', async ({ page }) => {
 	await start(page);
 	await set(page, 2).click();
-	const ask = page.getByRole('dialog', { name: /^Sätze 1 bis 3 mit 60\skg × \d+ erfassen\?$/ });
+	const ask = page.getByRole('dialog', { name: /^Sätze\s1 bis\s3 erfassen\?$/ });
+	await expect(ask.locator('.skipval')).toHaveText(/^je 60\skg\s×\s\d+$/);
 	await expect(ask).toBeVisible();
 	await expect(ask.locator('button.primary')).toHaveText(/3 Sätze erfassen/i);
 	await ask.getByRole('button', { name: 'Nur Satz 1' }).click();
 	await expect(set(page, 0)).toHaveAttribute('aria-pressed', 'true');
 	await expect(set(page, 2)).toHaveAttribute('aria-pressed', 'false');
 	await set(page, 2).click();
-	await page.getByRole('dialog', { name: /^Sätze 2 bis 3/ }).locator('button.primary').click();
+	await page.getByRole('dialog', { name: /^Sätze\s2 und\s3/ }).locator('button.primary').click();
 	await expect(set(page, 2)).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.locator('[data-undo-toast]')).toContainText('Sätze 2–3 erfasst');
 

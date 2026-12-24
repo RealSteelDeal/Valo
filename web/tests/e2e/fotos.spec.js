@@ -230,7 +230,7 @@ test('Löschen mit Rückfrage im selben Sheet, Fokus auf „Abbrechen“; warten
 	expect(new Set(weights).size).toBe(1);
 	await detail.getByRole('button', { name: 'Löschen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Foto löschen?' });
-	await expect(ask).toContainText('am Konto und auf diesem Gerät gelöscht. Danach kannst du es noch kurz rückgängig machen.');
+	await expect(ask).toContainText('am Konto und auf diesem Gerät gelöscht. Das kannst du danach kurz rückgängig machen.');
 	await expect(ask.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
 	await expect(page.getByRole('dialog')).toHaveCount(1); // kein zweites Sheet
 	await ask.getByRole('button', { name: 'Foto löschen' }).click();

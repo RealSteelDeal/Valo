@@ -60,7 +60,7 @@
 </script>
 
 <!-- Rückfrage (L-Z22, M-05): kein ×, „Abbrechen“ unten; im zweiten Schritt „Zurück“ zur ersten Frage -->
-<BottomSheet {open} {onclose} close={false} onback={view?.step === 'confirm' && !busy ? () => (step = 'ask') : undefined} title={view?.step === 'confirm' ? 'Wirklich zurücksetzen?' : 'Verschlüsselte Angaben zurücksetzen?'}>
+<BottomSheet {open} {onclose} close={false} onback={view?.step === 'confirm' && !busy ? () => (step = 'ask') : undefined} title={view?.step === 'confirm' ? 'Wirklich zurücksetzen?' : 'Angaben zurücksetzen?'}>
 	{#if view?.step === 'confirm'}
 		<form class="rs" onsubmit={reset} novalidate data-reset-confirm>
 			<p>Die verschlüsselten Angaben werden am Server und auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.</p>
@@ -70,7 +70,7 @@
 				{#if errPw}<small class="perr">{errPw}</small>{/if}
 			</label>
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
-			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
+			{#if !online}<p class="mute" role="status">Zurücksetzen geht nur mit Netz.</p>{/if}
 			<button class="danger" disabled={busy || !online} aria-busy={busy}>{busy ? 'Setzt zurück …' : 'Endgültig zurücksetzen'}</button>
 			<button type="button" class="secondary" disabled={busy} onclick={onclose} bind:this={cancelBtn}>Abbrechen</button>
 		</form>
@@ -88,7 +88,7 @@
 			<p class="mute">Das lässt sich nicht rückgängig machen – auch nicht durch den Betreiber.</p>
 			{#if view.unlocked}<button type="button" class="secondary" onclick={() => goto('/einstellungen#daten')}>Erst exportieren</button>{/if}
 			<button type="button" class="danger-out" disabled={!online} onclick={next}>Weiter zum Zurücksetzen</button>
-			{#if !online}<p class="mute" role="status">Braucht Netz.</p>{/if}
+			{#if !online}<p class="mute" role="status">Zurücksetzen geht nur mit Netz.</p>{/if}
 			<button type="button" class="secondary" onclick={onclose}>Abbrechen</button>
 		</div>
 	{/if}

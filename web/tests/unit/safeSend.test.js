@@ -193,8 +193,8 @@ test('Meldungen: englische SDK- und PocketBase-Texte nie, eigene deutsche Texte 
 	for (const [s, t] of [[401, /Anmeldung/], [404, /Nicht mehr vorhanden/], [429, /zu viele/], [503, /Server/]]) assert.match(serverReason({ status: s }), t);
 	assert.equal(failReason(new Error('Name fehlt')), 'Name fehlt', 'eigene Fehler der App behalten ihren Text');
 	// Prüfung A3: Netzfehler des Browsers und Programmfehler nie roh (englisch)
-	for (const m of ['Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource.']) assert.equal(failReason(new TypeError(m)), 'Keine Verbindung zum Server – mit Netz noch einmal versuchen.');
-	assert.equal(failReason(Object.assign(new Error('The user aborted a request.'), { name: 'AbortError' })), 'Keine Verbindung zum Server – mit Netz noch einmal versuchen.');
+	for (const m of ['Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource.']) assert.equal(failReason(new TypeError(m)), 'Keine Verbindung – mit Netz noch einmal versuchen.');
+	assert.equal(failReason(Object.assign(new Error('The user aborted a request.'), { name: 'AbortError' })), 'Keine Verbindung – mit Netz noch einmal versuchen.');
 	assert.match(failReason(new TypeError("Cannot read properties of undefined (reading 'x')")), /^Unerwarteter Fehler/);
 	assert.match(failReason(null), /^Unerwarteter Fehler/);
 	// L-S03: englische Fehler der Laufzeit nie im Text („Nichts geändert: Failed to execute 'structuredClone' …“)

@@ -55,7 +55,7 @@
 	<p class="mute">Ändern kannst du sie danach im Plan.</p>
 	<NetOnly verb="Routinen anlegen" />
 	{#if error}<p class="err" role="alert">{error}</p>{/if}
-	<button class="primary" disabled={!canSave} onclick={save}>{busy ? 'Speichert …' : 'Als Routine speichern'}</button>
+	<button class="primary" disabled={!canSave} onclick={save}>{busy ? 'Speichert …' : 'Routine speichern'}</button>
 </BottomSheet>
 
 <style>

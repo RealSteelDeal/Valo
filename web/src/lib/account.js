@@ -89,7 +89,7 @@ export function deviceOwner() {
  * - `same`: gleiches Konto oder Gerät ohne Besitzer, nichts wird gelöscht
  * - `switch`: anderes Konto ohne Wartendes, dessen Daten werden gelöscht (wie bisher)
  * - `discard`: anderes Konto, Wartendes gehört einem gelöschten Konto (hochladen geht nicht mehr): ohne Rückfrage löschen
- * - `ask`: anderes Konto mit Wartendem, Rückfrage „Abbrechen“ / „Trotzdem verwerfen“
+ * - `ask`: anderes Konto mit Wartendem, Rückfrage „Abbrechen“ / „Wartende Daten verwerfen“
  */
 export function switchDecision({ owner, uid, waiting = false, gone = null }) {
 	if (!owner || owner === uid) return 'same';

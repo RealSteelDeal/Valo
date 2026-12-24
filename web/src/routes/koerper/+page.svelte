@@ -10,6 +10,7 @@
 	import Disclosure from '$lib/Disclosure.svelte';
 	import LineChart from '$lib/LineChart.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import SheetAsk from '$lib/SheetAsk.svelte';
 	import { holder } from '$lib/gesture';
 	import { fmtNum } from '$lib/chart';
 	import { dayKey } from '$lib/phase';
@@ -26,6 +27,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import Chip from '$lib/Chip.svelte';
 	import { lastText } from '$lib/quick';
+	import Dots from '$lib/Dots.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
@@ -210,7 +212,6 @@
 		...own.filter((d) => day.own[d.key] != null).map((d) => `${d.label} ${fmt(day.own[d.key])}${unitSuffix(d.unit)}`)
 	].join(' · ');
 	// Rückfrage im Sheet (V22): Fokus auf „Abbrechen“, nie auf „Ja, löschen“
-	const focusNow = (node) => { node.focus(); };
 	const shortDay = (key) => fmtDay(key, { day: 'numeric', month: 'numeric' });
 	const lastLabel = (key) => (key === today() ? 'heute' : key === yesterday() ? 'gestern' : `am ${shortDay(key)}`);
 	/** Zeile der Liste „Zwischenziele“: Zustand, Icon und Text (Musterbuch `charts` → „Zwischenziele“). */
@@ -641,7 +642,7 @@
 	<section class="card entry" aria-label="Messwerte eintragen">
 		<form novalidate data-unsaved={formDirty ? '' : undefined} onfocusin={() => (formOpen = true)} onsubmit={(e) => { e.preventDefault(); save(); }}>
 			<div class="ehead">
-				<span class="wlab"><label class="wlabel" for="f-kg">Gewicht</label><small class="wlast">{lastText(lastKg, 'kg')}</small></span>
+				<span class="wlab"><label class="wlabel" for="f-kg">Gewicht</label><small class="wlast"><Dots text={lastText(lastKg, 'kg')} /></small></span>
 				<span class="datechip" class:future={fFuture}>
 					<CalendarDays aria-hidden="true" /><span>{chipDay(fDate)}</span><ChevronDown aria-hidden="true" />
 					<input type="date" class="dateinput" bind:value={fDate} max={today()} aria-label="Tag" onclick={openPicker} />
@@ -904,7 +905,7 @@
 	{/if}
 
 	{#if !logLocked && !profLock && !energy.hidden}
-		{#snippet energyTeaser()}{#if energy.need}Alltag <b>{kcal(energy.need.low)}–{kcal(energy.need.high)}{'\u00a0'}kcal</b>{:else}Braucht das Körperprofil{/if}{#if energy.protein && !energy.protein.perKg}{' · '}Eiweiß <b>{energy.protein.low}–{energy.protein.high}{'\u00a0'}g</b>{/if}{/snippet}
+		{#snippet energyTeaser()}<span class="tl-dots"><span class="tl-dots-in"><span class="tl-dot">{#if energy.need}Alltag <b>{kcal(energy.need.low)}–{'\u2060'}{kcal(energy.need.high)}{'\u00a0'}kcal</b>{:else}Braucht das Körperprofil{/if}</span>{#if energy.protein && !energy.protein.perKg}<span class="tl-dot"><span class="tl-dot-sep">{' · '}</span>Eiweiß <b>{energy.protein.low}–{'\u2060'}{energy.protein.high}{'\u00a0'}g</b></span>{/if}</span></span>{/snippet}
 		<div class="tl-acc nutri">
 			<Disclosure variant="teaser" id="energie" icon={Utensils} title="Energie und Eiweiß" teaser={energyTeaser}>
 				<dl class="erows" data-testid="energy">
@@ -969,11 +970,7 @@
 		<p class="mute small">Ein leeres Feld entfernt diesen Wert.</p>
 		{#if ev.confirm && moreLocked}<p class="mute small">Eigene Messwerte dieses Tags bleiben, bis das Gerät entsperrt ist.</p>{/if}
 		{#if ev.confirm}
-			<div class="delask" role="group" aria-labelledby="delask-q">
-				<p id="delask-q">Eintrag vom {shortDay(ev.date)} löschen?</p>
-				<button class="danger" onclick={removeEdit}><Trash aria-hidden="true" />Eintrag löschen</button>
-				<button class="secondary" use:focusNow onclick={() => (edit.confirm = false)}>Abbrechen</button>
-			</div>
+			<div class="delask"><SheetAsk question="Eintrag vom {shortDay(ev.date)} löschen?" text="Die Werte dieses Tages werden gelöscht. Das lässt sich nicht rückgängig machen." label="Eintrag löschen" onconfirm={removeEdit} oncancel={() => (edit.confirm = false)} /></div>
 		{:else}
 			<button class="delday danger-out" onclick={removeEdit}><Trash aria-hidden="true" />Eintrag löschen</button>
 		{/if}
@@ -1193,8 +1190,6 @@
 	.step.next .stepic { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary-ink); }
 	/* Gefahr außerhalb der Rückfrage als Rahmen in --destructive-ink, Icon mit Abstand zum Text (Korrektur B10) */
 	.delday { gap: 6px; }
-	.delask { display: grid; gap: 8px; margin-top: 12px; }
-	.delask p { margin: 0; font-weight: 600; font-size: var(--fs-base); }
-	.delask :global(svg) { width: 18px; height: 18px; flex: none; }
+	.delask { margin-top: 12px; }
 	.delday :global(svg) { width: 18px; height: 18px; flex: none; }
 </style>

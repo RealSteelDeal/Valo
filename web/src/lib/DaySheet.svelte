@@ -126,7 +126,7 @@
 		save(setDay(plan, wd, entry), `Jeden ${WEEKDAYS[wd]}: ${(r && routineLabel(r.name, { kind: false, day: WEEKDAYS[wd] })) || KIND[r?.kind || base.kind] || 'Kraft'} um ${form.time}, ${soll}`);
 	}
 
-	const title = $derived(!d ? '' : step === 'plan' ? `Jeden ${dayLong(d)}` : `${dayLong(d)}, ${dateText(d)}${slot ? '' : ' · frei'}`);
+	const title = $derived(!d ? '' : step === 'plan' ? `Jeden ${dayLong(d)}` : `${dayLong(d)}, ${dateText(d)}`);
 	const headLine = $derived(slot ? [nameOf(slot, dayLong(d)) === KIND[slot.kind] ? '' : nameOf(slot, dayLong(d)), KIND[slot.kind], slot.entry.time, slot.bonus ? 'Bonus' : 'zählt zum Soll', slot.routine && minutes ? `ca. ${approxMin(minutes(slot.routine))} min` : ''].filter(Boolean).join(' · ') : '');
 </script>
 
@@ -134,6 +134,7 @@
 	{#if d}
 		<div class="dsheet" data-testid="day-sheet" data-day={d.key}>
 			{#if step === 'day'}
+				{#if !slot}<p class="dfree" data-testid="day-free">Kein Termin an diesem Tag.</p>{/if}
 				{#if slot}
 					<p class="dhead"><KindIcon kind={slot.kind} size="sm" /><span>{headLine}{#if slot.entry.movedFrom != null}<small>verschoben von {WEEKDAYS[slot.entry.movedFrom].slice(0, 2)}</small>{/if}</span></p>
 				{/if}
@@ -270,6 +271,7 @@
 	.dhead { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--fs-base); line-height: 1.35; }
 	.dhead span { display: grid; }
 	.dhead small { font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.dfree { margin: 0; color: var(--muted-foreground); font-size: var(--fs-base); }
 	.dstate { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--success-ink); font-size: var(--fs-base); font-weight: 600; }
 	.dstate :global(svg) { width: 18px; height: 18px; }
 	.dmain { width: 100%; gap: 8px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }

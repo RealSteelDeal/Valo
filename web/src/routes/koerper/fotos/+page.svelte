@@ -24,6 +24,8 @@
 	import Message from '$lib/Message.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import SheetAsk from '$lib/SheetAsk.svelte';
+	import { UNDO_NOTE } from '$lib/words.js';
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import Camera from '@lucide/svelte/icons/camera';
 	import Images from '@lucide/svelte/icons/images';
@@ -275,7 +277,6 @@
 	let busy = $state(false);
 	let detailErr = $state('');
 	let fullState = $state(''); // '' | 'loading' | 'error'
-	let cancelBtn = $state();
 	let editBox = $state();
 	let actsBox = $state();
 	// Zurück aus „Datum und Ansicht“ bzw. „Foto löschen?“: Fokus auf den Knopf, der den Schritt geöffnet hat
@@ -336,8 +337,6 @@
 	async function askDelete() {
 		detailErr = '';
 		mode = 'delete';
-		await tick();
-		cancelBtn?.focus();
 	}
 	// Löschen mit Rückgängig (C4, wie L-W05): Rückfrage bleibt, das Foto verschwindet sofort; am Server gelöscht
 	// (Datei samt Gegenstück) erst nach 5 s bzw. beim nächsten Start, wartende Fotos kommen beim Rückgängig zurück.
@@ -604,7 +603,7 @@
 								{:else if thumbs[tid(p)]}<img src={thumbs[tid(p)]} alt="" />{:else if failed[tid(p)]}<TriangleAlert class="tfail" aria-hidden="true" />{/if}
 								{#if p.pending}
 									<span class="state" class:err={p.error}>
-										{#if p.error}<TriangleAlert aria-hidden="true" />nicht hochgeladen{:else}<CloudUpload aria-hidden="true" />{uploading && !offline ? 'lädt hoch' : 'wartet'}{/if}
+										{#if p.error}<TriangleAlert aria-hidden="true" />Fehler<span class="sr-only">: nicht hochgeladen</span>{:else}<CloudUpload aria-hidden="true" />{uploading && !offline ? 'lädt hoch' : 'wartet'}{/if}
 									</span>
 								{/if}
 								<span class="date">{shortDate(p.date, today())}</span>
@@ -658,7 +657,7 @@
 			<section class="backup">
 				{#if !backup || backup.state === 'done'}
 					<button class="all" disabled={offline || anyLocked || !readable.length} onclick={startBackup}><Download aria-hidden="true" />Alle Fotos sichern</button>
-					{#if offline}<p class="mute small">Nur mit Netz.</p>{:else if anyLocked}<p class="mute small">{PHOTO_VAULT.backupLocked}</p>{:else if !readable.length}<p class="mute small">{PHOTO_VAULT.backupNone}</p>{:else if backup?.state === 'done'}<p class="small ok" role="status">{backupDoneText(backup.groups.flat().length, backup.skipped)}</p>{:else}<p class="mute small">Als JPEG-Dateien, je 10 auf einmal.</p>{/if}
+					{#if offline}<p class="mute small">Sichern geht nur mit Netz.</p>{:else if anyLocked}<p class="mute small">{PHOTO_VAULT.backupLocked}</p>{:else if !readable.length}<p class="mute small">{PHOTO_VAULT.backupNone}</p>{:else if backup?.state === 'done'}<p class="small ok" role="status">{backupDoneText(backup.groups.flat().length, backup.skipped)}</p>{:else}<p class="mute small">Als JPEG-Dateien, je 10 auf einmal.</p>{/if}
 				{:else if backup.state === 'loading'}
 					<p class="mute small" role="status">Fotos {range(backup)} werden geladen …</p>
 					<button class="linkbtn cancel" onclick={cancelBackup}>Abbrechen</button>
@@ -716,10 +715,9 @@
 	{@const p = cur}
 	{#if p}
 		{#if mode === 'delete'}
-			<p>Das Foto vom {shortDate(p.date, today())} wird {p.pending ? 'auf diesem Gerät' : 'am Konto und auf diesem Gerät'} gelöscht. Danach kannst du es noch kurz rückgängig machen.</p>
-			{#if detailErr}<Message kind="error" text={detailErr} />{/if}
-			<button class="danger big" disabled={busy} onclick={remove}>Foto löschen</button>
-			<button class="big" bind:this={cancelBtn} onclick={() => toView('delete')}>Abbrechen</button>
+			<SheetAsk text="Das Foto vom {shortDate(p.date, today())} wird {p.pending ? 'auf diesem Gerät' : 'am Konto und auf diesem Gerät'} gelöscht. {UNDO_NOTE}" label="Foto löschen" {busy} onconfirm={remove} oncancel={() => toView('delete')}>
+				{#if detailErr}<Message kind="error" text={detailErr} />{/if}
+			</SheetAsk>
 		{:else if mode === 'edit'}
 			<div class="editform" bind:this={editBox}>
 			<label class="fld">Datum

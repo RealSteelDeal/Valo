@@ -44,6 +44,7 @@
 	import { toaster } from '$lib/toast.svelte.js';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
+	import { WORD_KEEP_EDITING } from '$lib/words.js';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import { placePhoto } from '$lib/stockPhotos';
 	import LockedNote from '$lib/LockedNote.svelte';
@@ -347,7 +348,7 @@
 	}
 
 	// ---------- Plan übernehmen: Routinen und Wochenplan in einem Schritt, 5 s Rückgängig ----------
-	const noNet = 'Zum Anlegen brauchst du Netz – deine Antworten sind gespeichert.';
+	const noNet = 'Anlegen geht nur mit Netz. Deine Antworten sind gespeichert.';
 	async function applyPlan() {
 		if (!result || busy) return;
 		if (!navigator.onLine) { msg = noNet; return; }
@@ -828,10 +829,10 @@
 		<div class="ob-bar">
 			<div class="ob-bin">
 				{#if msg}<p class="ob-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
-				{:else if step === 'plan' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Anlegen nur mit Netz – deine Antworten sind gespeichert.</p>{/if}
+				{:else if step === 'plan' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Anlegen geht nur mit Netz. Deine Antworten sind gespeichert.</p>{/if}
 				{#if step === 'plan' && mode === 'restart' && !msg}<p class="ob-small ob-replace" data-testid="replace-note">Ersetzt deinen Wochenplan. Deine Routinen bleiben im Tab Plan.</p>{/if}
 				{#if step === 'daten' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Zustimmen geht nur mit Netz.</p>{/if}
-				{#if step === 'gesundheitsangaben' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Braucht Netz – du kannst die Gesundheitsfragen später im Trainingsprofil beantworten.</p>{/if}
+				{#if step === 'gesundheitsangaben' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz. Die Gesundheitsfragen kannst du später im Trainingsprofil beantworten.</p>{/if}
 				<button type="button" class="primary" disabled={busy || ((step === 'daten' || step === 'gesundheitsangaben') && !online)} aria-busy={busy} onclick={primary}>{#if step === 'fertig' && !todayRoutine}<Check aria-hidden="true" />{/if}{primaryLabel}</button>
 				{#if step === 'gesundheitsangaben'}
 					<button type="button" class="secondary" onclick={declineB}>Ohne Gesundheitsangaben weiter</button>
@@ -846,7 +847,7 @@
 </main>
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} bottom={step === 'fertig' ? 96 : 148} />
-<ConfirmSheet open={guard.open} title="Antworten verwerfen?" text="Deine Antworten auf diesem Bildschirm sind noch nicht gespeichert." confirmLabel="Antworten verwerfen" onconfirm={guard.confirm} onclose={guard.close} />
+<ConfirmSheet open={guard.open} title="Antworten verwerfen?" text="Deine Antworten auf diesem Bildschirm sind noch nicht gespeichert." confirmLabel="Antworten verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={guard.confirm} onclose={guard.close} />
 
 <RestrictionSheet open={!!sheet} value={null} onsave={saveRestriction} onclose={() => (sheet = null)} />
 
@@ -914,7 +915,7 @@
 	.ob-goalrow { display: grid; gap: 4px; margin-top: 8px; }
 	.ob-rest { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--card); }
 	.ob-racts { display: flex; flex-wrap: wrap; gap: 8px; }
-	.ob-racts button { flex: 1 1 auto; }
+	.ob-racts button { flex: 1 1 auto; white-space: nowrap; }
 	.ob-del { justify-self: start; gap: 6px; color: var(--destructive-ink); }
 	.ob-week { list-style: none; margin: 0; padding: 0 var(--card-pad); display: grid; border: var(--card-border-width, 1px) solid var(--border); border-radius: var(--card-radius); background: var(--card); }
 	.ob-week li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--border); font-size: var(--fs-base); overflow-wrap: anywhere; }

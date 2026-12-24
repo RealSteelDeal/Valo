@@ -1,7 +1,7 @@
 <!--
 	Laufende Einheit geräteübergreifend (Konzept docs/konzepte/einheit-geraete.md): Rückfrage, wenn beide Geräte dieselbe
 	Stelle ohne Netz verschieden geändert haben bzw. die Einheit anderswo schon gespeichert wurde, und der Hinweis, wenn
-	eine hier geöffnete Einheit anderswo gespeichert wurde. Einmal im Layout. Hauptaktion = der neuere bzw. sichere Stand
+	eine hier geöffnete Einheit anderswo gespeichert wurde. Einmal im Layout. Hauptaktion = der neuere bzw. sichere Stand, bei zwei verschiedenen Einheiten die des Geräts in der Hand (`view.first`, Lukas 24. 12. 2026)
 	(G); Schließen ohne Wahl fragt beim nächsten Vordergrund erneut (`snoozeConflict`), nichts geht verloren.
 -->
 <script>
@@ -46,15 +46,16 @@
 <BottomSheet open={!!c} onclose={snoozeConflict} title={view?.title || ''} class="tl-confirm">
 	{#if view}
 		<p class="text">{view.text}</p>
-		<button class="primary" disabled={busy} onclick={() => choose('remote')} data-live="remote">{view.primary}</button>
-		<button class="secondary" disabled={busy} onclick={() => choose('local')} data-live="local">{view.secondary}</button>
+		{@const first = view.first === 'local' ? 'local' : 'remote'}
+		<button class="primary" disabled={busy} onclick={() => choose(first)} data-live={first}>{view.primary}</button>
+		<button class="secondary" disabled={busy} onclick={() => choose(first === 'local' ? 'remote' : 'local')} data-live={first === 'local' ? 'remote' : 'local'}>{view.secondary}</button>
 	{/if}
 </BottomSheet>
 
 <BottomSheet open={!!gone && !c} onclose={leave} title={endedTitle(gone?.saved)} class="tl-confirm">
 	{#if goneView}
 		<p class="text">{goneView.text}</p>
-		<button class="primary" onclick={leave}>Zur Startseite</button>
+		<button class="primary" onclick={leave}>Zum Start</button>
 	{/if}
 </BottomSheet>
 

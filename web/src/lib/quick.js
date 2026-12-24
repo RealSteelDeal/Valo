@@ -22,7 +22,7 @@ export function quickOptions(more = null) {
 		...std,
 		...own,
 		{ key: 'routine', kind: 'routine', label: 'Andere Routine starten', hint: 'Einheit außerhalb deines Wochenplans' },
-		{ key: 'activity', kind: 'activity', label: 'Aktivität eintragen', hint: 'Spaziergang, Radtour, Schwimmen …' }
+		{ key: 'activity', kind: 'activity', label: 'Aktivität eintragen', hint: 'Spaziergang, Radtour, Schwimmen\u00a0…' }
 	];
 }
 

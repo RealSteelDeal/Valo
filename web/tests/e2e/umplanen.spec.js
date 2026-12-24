@@ -97,7 +97,7 @@ test('Tag der Woche: freier Tag holt einen Termin her, heute „Starten“ bleib
 	const db = await open(page);
 	await page.locator('ol.days li').nth(5).getByRole('button').click(); // Sa
 	const sheet = daySheet(page);
-	await expect(page.getByRole('dialog', { name: 'Samstag, 12.12. · frei' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Samstag, 12.12.' })).toBeVisible();
 	// Der Wochentag steht einmal vorn; „Ausdauer“ am Mittwoch nennt dann nur die Art (keine Dublette)
 	await expect(sheet.locator('.dlist .drow')).toHaveText(['Montag · Ganzkörper', 'Mittwoch · Ausdauer', 'Freitag · Ganzkörper']);
 	await sheet.getByRole('button', { name: /Freitag · Ganzkörper/ }).click();

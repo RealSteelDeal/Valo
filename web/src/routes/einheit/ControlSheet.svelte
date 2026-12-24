@@ -16,7 +16,7 @@
 	 * lastAt: Zeit der letzten Eingabe (Text, z. B. „18:42“), lastDay: „gestern“ | „heute“ | Datum
 	 */
 	let { open = false, view = 'menu', time = '', ended = false, running = false, progress = '', prepOpen = '', empty = false, cardioMin = 0, lastAt = '', lastDay = '', onview, onend, onendlast, ondiscard, onresume, ontoggle, onclose } = $props();
-	const title = $derived(view === 'end' ? 'Einheit beenden?' : view === 'discard' ? 'Einheit verwerfen?' : view === 'forgot' ? `Einheit von ${lastDay} noch offen` : 'Einheit');
+	const title = $derived(view === 'end' ? 'Einheit beenden?' : view === 'discard' ? 'Einheit verwerfen?' : view === 'forgot' ? `Einheit von ${lastDay} noch offen` : ended ? 'Einheit beendet' : 'Einheit');
 </script>
 
 <BottomSheet {open} {onclose} {title} class="ctlsheet">
@@ -30,7 +30,7 @@
 		<!-- ✕ in der Kopfzeile (18. 12. 2026): hier liegen alle Wege aus der Einheit, auch der zum Start ohne Beenden -->
 		<a class="btn secondary home" href="/" onclick={onclose}><House aria-hidden="true" />Zum Start, Einheit läuft weiter</a>
 		<button class="danger-out" onclick={() => onview('discard')}>Einheit verwerfen</button>
-		<button class="tl-textbtn" onclick={onclose}>{WORD_KEEP_GOING}</button>
+		<button class="secondary" onclick={onclose}>{WORD_KEEP_GOING}</button>
 		<ReportButton text before={onclose} />
 	{:else if view === 'discard'}
 		{#if empty}
@@ -39,19 +39,19 @@
 			<p>Alle erfassten Sätze gehen verloren. Das lässt sich nicht rückgängig machen.</p>
 		{/if}
 		<button class="danger" onclick={ondiscard}>Einheit verwerfen</button>
-		{#if empty && !ended}<button class="tl-textbtn" onclick={onend}>Trotzdem speichern</button>
-			<a class="btn secondary home" href="/" onclick={onclose}><House aria-hidden="true" />Zum Start, Einheit läuft weiter</a>
-			<button class="tl-textbtn" onclick={onclose}>{WORD_KEEP_GOING}</button>
-		{:else}<button class="tl-textbtn" onclick={ended ? onclose : () => onview('end')}>{WORD_KEEP_GOING}</button>{/if}
+		{#if empty && !ended}<button class="secondary" onclick={onclose}>{WORD_KEEP_GOING}</button>
+			<button class="tl-textbtn" onclick={onend}>Trotzdem speichern</button>
+			<a class="tl-textbtn home" href="/" onclick={onclose}><House aria-hidden="true" />Zum Start, Einheit läuft weiter</a>
+		{:else}<button class="secondary" onclick={ended ? onclose : () => onview('end')}>{ended ? 'Abbrechen' : WORD_KEEP_GOING}</button>{/if}
 		{#if !ended}<ReportButton text before={onclose} />{/if}
 	{:else if view === 'forgot'}
 		<p>Letzte Eingabe {lastAt}. Beenden setzt das Ende auf diese Zeit; im Abschluss lässt es sich ändern.</p>
 		<button class="primary" onclick={onendlast}>{LIVE_END}</button>
-		<button onclick={onclose}>Fortsetzen</button>
+		<button class="secondary" onclick={onclose}>{WORD_KEEP_GOING}</button>
 	{:else}
 		<p class="big"><span class="num">{time}</span><span class="mute">{ended ? 'beendet' : running ? 'läuft' : 'pausiert'} · {progress}</span></p>
 		{#if ended}
-			<button class="primary" onclick={onresume}>Zurück zur Einheit</button>
+			<button class="primary" onclick={onresume}>Einheit wieder öffnen</button>
 			<a class="btn secondary home" href="/" onclick={onclose}><House aria-hidden="true" />Zum Start, Abschluss wartet</a>
 			<button class="danger-out" onclick={() => onview('discard')}>Einheit verwerfen</button>
 		{:else}

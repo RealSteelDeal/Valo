@@ -122,7 +122,7 @@ test('Freie Einheit: „Als Routine speichern“ im Abschluss legt eine Kraft-Ro
 	const dlg = page.getByRole('dialog', { name: 'Als Routine speichern' });
 	await expect(dlg.getByRole('list', { name: 'Übungen der Routine' })).toContainText('Beinpresse · 2\u00a0×\u00a010–12');
 	await dlg.getByLabel('Name').fill('Beine kurz');
-	await dlg.getByRole('button', { name: 'Als Routine speichern' }).click();
+	await dlg.getByRole('button', { name: 'Routine speichern', exact: true }).click();
 	await expect(dlg).toBeHidden();
 	await expect(page.getByText('Neue Routine „Beine kurz“ angelegt')).toBeVisible();
 	await expect(line).toHaveCount(0);

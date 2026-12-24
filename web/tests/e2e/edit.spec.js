@@ -216,7 +216,7 @@ test('Ungespeicherte Änderungen: Nachfrage beim Verlassen', async ({ page }) =>
 	const ask = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
 	await page.getByRole('link', { name: 'Verlauf: zurück' }).click();
 	await expect(ask).toBeVisible();
-	await ask.getByRole('button', { name: 'Abbrechen' }).click();
+	await ask.getByRole('button', { name: 'Weiter bearbeiten' }).click();
 	await expect(ask).toHaveCount(0);
 	await expect(page).toHaveURL(/bearbeiten\?id=s1/);
 	await expect(page.getByLabel('Notiz')).toHaveValue('geändert');
@@ -247,7 +247,7 @@ test('Zurück-Geste bei offenem Sheet: erst schließt das Sheet, dann genau eine
 	await expect(set).toHaveCount(0);
 	await expect(page.getByRole('dialog')).toHaveCount(1);
 	await expect(page).toHaveURL(/bearbeiten\?id=s1/);
-	await ask.getByRole('button', { name: 'Abbrechen' }).click();
+	await ask.getByRole('button', { name: 'Weiter bearbeiten' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByLabel('Notiz')).toHaveValue('geändert');
 	// danach wieder gefragt
@@ -511,8 +511,8 @@ test('Ohne Netz (L-V13/L-V05): Liste aus dem letzten Stand, Leseansicht aus dem 
 	await page.locator('nav').getByRole('link', { name: 'Start' }).click();
 	await page.locator('nav').getByRole('link', { name: 'Verlauf' }).click();
 	await page.getByRole('tab', { name: 'Einheiten' }).click();
-	await expect(page.locator('[data-offline]')).toContainText(/^Kein Netz · Stand vom /);
-	await expect(page.locator('[data-offline]')).toContainText('Hochgeladene Einheiten ändern und löschen geht nur mit Netz.');
+	await expect(page.locator('[data-offline]')).toContainText(/^Stand vom /);
+	await expect(page.locator('[data-offline]')).toContainText('Hochgeladene Einheiten ändern und löschen gehen nur mit Netz.');
 	await page.locator('a[href*="id=s1"]').click();
 	await expect(page.getByTestId('session-view')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Bearbeiten', exact: true })).toBeDisabled();

@@ -8,6 +8,7 @@
 	import { onMount, tick } from 'svelte';
 	import { readOutbox, onOutbox } from './outbox.js';
 	import { routineLabel } from './routineName.js';
+	import Dots from './Dots.svelte';
 	import { recordText, recordCompare } from './summary.js';
 	import TipCard from './TipCard.svelte';
 	import ReportButton from './ReportButton.svelte';
@@ -270,7 +271,7 @@
 		<div class="tl-cols"><div class="tl-col sumhead">
 		<div class="check" aria-hidden="true" bind:this={checkEl}><Check strokeWidth={3} /></div>
 		<h1 data-trainer={trainer ? '' : undefined}>{trainer?.title || 'Einheit gespeichert'}</h1>
-		<p class="sub">{routineLabel(sum.name)} · {date}</p>
+		<p class="sub"><Dots text={`${routineLabel(sum.name)} · ${date}`} /></p>
 		<!-- Ein Wort zur Leistung (UX-Prüfung E22); steht der Bestwert schon darunter, entfällt die Zeile (Dublette, Ebene 1 (8)) -->
 		{#if !records.length}
 			{#if trainer?.line}<p class="verdict" data-testid="verdict" data-trainer>{trainer.line}</p>

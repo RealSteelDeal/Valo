@@ -71,7 +71,7 @@ export const cancelled = (e) => e?.name === 'NotAllowedError' || e?.name === 'Ab
 export function passkeyError(e) {
 	if (cancelled(e)) return '';
 	if (e?.name === 'InvalidStateError') return 'Auf diesem Gerät gibt es schon einen Passkey für dein Konto.';
-	if (e?.status === 0 || e?.isAbort) return 'Keine Verbindung – Passkeys brauchen Netz.';
+	if (e?.status === 0 || e?.isAbort) return 'Keine Verbindung – mit Netz noch einmal versuchen.';
 	if (e?.status >= 400 && e?.status < 500) return serverReason(e);
 	return 'Passkey hat nicht geklappt. Mit Netz noch einmal versuchen.';
 }
