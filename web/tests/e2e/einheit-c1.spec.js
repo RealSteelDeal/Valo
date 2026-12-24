@@ -51,9 +51,9 @@ test('L-E09: Tausch nach Satz 1 – „Rest mit …?“, erfasster Satz bleibt, 
 	await cardMenu(page, 'Hyperextension', 'Alternative für Hyperextension');
 	const picker = page.getByRole('dialog').filter({ has: page.locator('[data-swap-suggest]') });
 	await picker.locator('[data-swap-suggest] button.pick').first().click();
-	const ask = page.getByRole('dialog', { name: /^Rest mit / });
+	const ask = page.getByRole('dialog', { name: 'Rest tauschen?' });
 	await expect(ask).toContainText('Der bisherige Satz bleibt');
-	await ask.getByRole('button', { name: /weitermachen$/ }).click();
+	await ask.getByRole('button', { name: 'Rest tauschen' }).click();
 	const s = await live(page);
 	const split = Object.values(s.added)[0];
 	expect(split).toMatchObject({ from: 'kraft-hy-6', keep: 1, sets: 2 });

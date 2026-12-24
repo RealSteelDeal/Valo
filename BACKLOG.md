@@ -77,12 +77,16 @@ Offene Arbeit und Ideen, Stand 23. 12. 2026. Erledigtes steht im [Changelog](CHA
 590 Funde (17 P1, 185 P2, 388 P3), Liste in den Projektdateien `pruefung-2026-12-23/maengelliste.md`, Umsetzung im [Protokoll](docs/protokoll/2026-12-23-pruefung-oberflaeche.md). Lukas wählte zuerst die 17 schweren.
 
 - [x] **17 schwere Funde** (E-001 bis E-009, S-001, V-001 bis V-003, K-001 bis K-003, U-001).
-- [ ] **Entscheidung „Zwei Einheiten laufen“ (E-006):** Hauptaktion ist weiter die Einheit des anderen Geräts; Alternative „Einheit von diesem Gerät behalten“ als Hauptaktion (verwirft nichts auf dem Gerät in der Hand).
-- [ ] **Entscheidung Zielgewicht (V-002, Gegenprüfung):** Wie weit über das Ziel hinaus gilt „Erreicht“ (heute ohne Grenze), was zeigt die Karte nach einem Rückfall über das Ziel („erreicht am …“ neben „noch 1,0 kg“), und der Planvorschlag (`weightDirection` in `coachGoals.js`) steuert jenseits von 0,3 kg wieder in die Gegenrichtung.
-- [ ] **Abgewiesene Einheit (V-001, Rest):** Die Leseansicht einer wartenden Einheit zeigt die Abweisung nicht, erst „Bearbeiten“ bietet „Erneut hochladen“; teilweise hochgeladene bleiben „nur löschen“.
+- [x] **Entscheidung „Zwei Einheiten laufen“ (E-006):** Lukas 24. 12. 2026: Hauptaktion ist die Einheit des Geräts in der Hand („Einheit von diesem Gerät fortsetzen“). [Protokoll](docs/protokoll/2026-12-24-oberflaeche-vier-punkte.md)
+- [x] **Entscheidung Zielgewicht (V-002):** Lukas 24. 12. 2026: „Erreicht“ gilt weiter ohne Obergrenze, auch weit über das Ziel hinaus (`fachliches.md`).
+- [ ] **Zielgewicht, Nebenfragen (Gegenprüfung):** Was zeigt die Karte nach einem Rückfall über das Ziel („erreicht am …“ neben „noch 1,0 kg“), und der Planvorschlag (`weightDirection` in `coachGoals.js`) steuert jenseits von 0,3 kg wieder in die Gegenrichtung.
+- [x] **Abgewiesene Einheit (V-001, Rest):** Lukas 24. 12. 2026: Die Leseansicht zeigt die Abweisung und bietet „Erneut hochladen“.
+- [ ] **Abgewiesene Einheit, Reste:** teilweise hochgeladene bleiben „nur löschen“; die Marke in der Einheiten-Liste heißt für wartende und abgewiesene gleich „noch nicht hochgeladen“.
 - [ ] **Zeitbudget (E-004, Rest):** Die Untergrenze derselben Routine hängt weiter von der Wunschzeit ab (42 min: „ca. 40“ bei Wunsch 30, „ca. 45“ bei Wunsch 40), weil sie nie auf oder unter dem Budget landen darf.
 - [ ] **Hinweis-Platz am Ausdauer-Timer (E-005, Rest):** entsteht jetzt beim Tipp auf START, Ring und Knopf rutschen dabei einmal um 68 px; Alternative: Hinweise als Überlagerung.
-- [ ] Noch nicht gewählt: die Muster (Rückfragen, „Kein Netz“ in 7 Schreibweisen, Umbrüche bei 360 px, Wortliste, Speicherleiste, Desktop) und die übrigen P2/P3.
+- [x] **Muster vereinheitlicht** (Lukas 24. 12. 2026): Rückfragen (19 Funde), Netz-Texte (8), Umbrüche bei 360 px (31). [Protokoll](docs/protokoll/2026-12-24-oberflaeche-vier-punkte.md)
+- [ ] **Reste der Muster:** E-089 (Hinweis „… mehr als letztes Mal“ dreizeilig bei 360 px), V-087 (Tab-Beschriftung am Rand), K-060/K-023/K-031 (Wortänderungen an Titeln und Teasern der Einstellungen).
+- [ ] Noch nicht gewählt: die Muster Wortliste, Speicherleiste, Desktop und die übrigen P2/P3.
 
 ## Geplant
 

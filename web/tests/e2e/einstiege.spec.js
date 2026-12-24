@@ -211,7 +211,7 @@ test('Trainingsprofil ohne Kraft-Routine: „Plan neu vorschlagen“ öffnet den
 	await page.context().setOffline(true);
 	await expect(link).toHaveCount(0);
 	await expect(page.locator('.offrow')).toContainText('Plan neu vorschlagen');
-	await expect(page.locator('.offrow')).toContainText('Nur mit Netz');
+	await expect(page.locator('.offrow')).toContainText('Geht nur mit Netz.');
 	await page.context().setOffline(false);
 	await link.click();
 	await expect(page).toHaveURL(/\/willkommen\?neustart$/);

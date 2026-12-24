@@ -51,7 +51,7 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	await expect(sec).toContainText('Noch nicht am iPhone getestet');
 	await expect(sec).toContainText('Selbsttest beim ersten Lauf');
 	await expect(sec.locator('code.url')).toHaveText(new URL('/api/hr/import', page.url()).href);
-	await expect(sec.getByRole('link', { name: 'Kurzbefehl jetzt starten (letzte 6 h)' })).toHaveAttribute('href', 'shortcuts://run-shortcut?name=Valo%20Puls');
+	await expect(sec.getByRole('link', { name: 'Kurzbefehl starten' })).toHaveAttribute('href', 'shortcuts://run-shortcut?name=Valo%20Puls');
 
 	await page.reload();
 	await expect(page.locator('#puls')).toHaveAttribute('open', ''); // Anker bleibt beim Neuladen
@@ -63,7 +63,7 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	await sec.getByRole('button', { name: 'Schlüssel widerrufen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Schlüssel widerrufen?' });
 	await expect(ask.getByRole('button', { name: 'Abbrechen' })).toBeFocused(); // A43: ConfirmSheet, nie auf der Gefahr
-	await ask.getByRole('button', { name: 'Widerrufen' }).click();
+	await ask.getByRole('button', { name: 'Schlüssel widerrufen' }).click();
 	await expect(sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' })).toBeVisible();
 	expect(db.hrKey).toBeNull();
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-hr-key')).exists)).toBe(false);
@@ -76,7 +76,7 @@ test('Einstellungen: Schlüssel erzeugen ohne Verbindung – deutscher Hinweis s
 	await openSetting(page, 'health-puls');
 	const sec = page.locator('#health-puls');
 	await sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' }).click();
-	await expect(sec.getByRole('status')).toHaveText('Kein Netz – nichts geändert. Mit Netz noch einmal versuchen.');
+	await expect(sec.getByRole('status')).toHaveText('Keine Verbindung – nichts geändert. Mit Netz noch einmal versuchen.');
 	await expect(sec).not.toContainText('Something went wrong');
 	await expect(sec.getByLabel('Import-Schlüssel')).toHaveCount(0);
 });
@@ -173,10 +173,10 @@ test('Gurt-Puls vorhanden: nie still ersetzt – Rückfrage beim Bearbeiten, „
 	await startEditing(page);
 	const hr = page.locator('.hrinfo');
 	await expect(hr).toContainText('Vom Pulsgurt aufgezeichnet');
-	await expect(hr).toContainText(/Puls aus Apple Health liegt vor \(Ø 120\) · 3\s?600 Werte · Abstand 1\ss\. Gurt-Werte ersetzen\?/);
+	await expect(hr).toContainText(/Puls aus Apple Health liegt vor \(Ø 120\) · 3\s?600 Werte · Abstand 1\ss\. Den Puls vom Gurt damit ersetzen\?/);
 	expect(db.sessions[0].hr_avg).toBe(140);
 	expect(db.hr_imports).toHaveLength(1);
-	await hr.getByRole('button', { name: 'Verwerfen' }).click();
+	await hr.getByRole('button', { name: 'Gurt-Werte behalten' }).click();
 	await expect(hr).toContainText('Verworfen – die Gurt-Werte bleiben.');
 	expect(db.hr_imports).toHaveLength(0);
 	expect(db.sessions[0]).toMatchObject({ hr_avg: 140, hr_source: 'gurt' });

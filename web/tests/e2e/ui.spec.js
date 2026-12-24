@@ -178,7 +178,8 @@ test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-
 	await expect(page.locator('section.step .grptabs .gl')).toHaveText([/^A/, /^B/]);
 	await expect(item(page, 'Beinpresse').locator('.plan')).toHaveText('Satz 1 von 2 · 12–15 Wiederholungen');
 	// ohne Pause dazwischen nennt „Danach“ die Übung im Wechsel mit dem Buchstaben ihres Reiters (Prüfung 18. 12. 2026, E5)
-	await expect(page.locator('.then b')).toHaveText(/^B\sLatzug.*\(gleich, ohne Pause\)$/);
+	await expect(page.locator('.then b')).toHaveText(/^B\sLatzug/);
+	await expect(page.locator('.then .nopause')).toHaveText('· ohne Pause');
 
 	const bp = item(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');

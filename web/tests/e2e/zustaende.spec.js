@@ -64,7 +64,7 @@ test('Fehlerseite bei unerwartetem Fehler: „Neu laden“, Start und technische
 	await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
 });
 
-test('Hinweisleiste auf jeder Tab-Seite: offline über der Tab-Leiste, „Wieder online“ für 2 s', async ({ page, context }) => {
+test('Hinweisleiste auf jeder Tab-Seite: offline über der Tab-Leiste, „Netz ist wieder da“ für 2 s', async ({ page, context }) => {
 	await mockApi(page);
 	await login(page);
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Plan' }).click();
@@ -83,7 +83,7 @@ test('Hinweisleiste auf jeder Tab-Seite: offline über der Tab-Leiste, „Wieder
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect(bar).toHaveCount(0);
 	const back = page.getByTestId('banner-online');
-	await expect(back).toHaveText('Wieder online');
+	await expect(back).toHaveText('Netz ist wieder da');
 	await expect(back).toHaveCount(0, { timeout: 4000 });
 	// ohne Tab-Leiste (Formular) keine Leiste: dort steht „Nur mit Netz“ am Knopf
 	await page.goto('/koerper/aktivitaet?neu');

@@ -560,7 +560,7 @@
 	}
 
 	// Anmelden über eine Hilfsinstanz (accountApi.js, D24): Warten auf dem Gerät noch Daten eines anderen Kontos, fragt die
-	// Seite erst nach, bevor die Anmeldung gilt; „Abbrechen“ verwirft sie, nur „Trotzdem verwerfen“ übernimmt sie.
+	// Seite erst nach, bevor die Anmeldung gilt; „Abbrechen“ verwirft sie, nur „Wartende Daten verwerfen“ übernimmt sie.
 	let switchAsk = $state(null);
 	let signing = $state(false);
 	// Stand der Einwilligung gleich nach dem Anmelden (höchstens 4 s, G): fehlt A bzw. gibt es eine neue Fassung, geht es

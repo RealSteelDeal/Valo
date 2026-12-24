@@ -111,7 +111,7 @@ test('Anmelden mit einem anderen Konto: lokale Daten des vorigen Kontos verschwi
 	await page.fill('input[type=password]', 'x');
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	// Wartendes eines anderen Kontos, das es (unbekannt) noch geben kann: erst fragen (freunde.md 3.3)
-	await page.getByRole('dialog', { name: 'Daten eines anderen Kontos' }).getByRole('button', { name: 'Trotzdem verwerfen' }).click();
+	await page.getByRole('dialog', { name: 'Wartende Daten verwerfen?' }).getByRole('button', { name: 'Wartende Daten verwerfen' }).click();
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 	await page.waitForLoadState('networkidle');
 	const st = await page.evaluate(() => ({ owner: localStorage.getItem('tl-owner'), outbox: localStorage.getItem('tl-outbox'), body: localStorage.getItem('tl-body_log') }));
@@ -478,9 +478,9 @@ test('F4 Kontowechsel: Rückfrage, solange Daten eines anderen Kontos warten; �
 	await page.fill('input[type=email]', 'test@example.at');
 	await page.fill('input[type=password]', 'x');
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	const sheet = page.getByRole('dialog', { name: 'Daten eines anderen Kontos' });
+	const sheet = page.getByRole('dialog', { name: 'Wartende Daten verwerfen?' });
 	await expect(sheet).toBeVisible();
-	await expect(sheet.getByRole('button', { name: 'Trotzdem verwerfen' })).not.toBeFocused();
+	await expect(sheet.getByRole('button', { name: 'Wartende Daten verwerfen' })).not.toBeFocused();
 	// Während die Rückfrage offen ist, darf nichts unter dem neuen Konto hochgeladen werden (D24)
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await page.waitForTimeout(500);

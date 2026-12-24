@@ -106,7 +106,7 @@ test('F7 Passwort vergessen auf einem Gerät mit Wartendem eines anderen Kontos:
 	await fs.getByLabel('Code').fill('7KQ4M2XD');
 	await fs.getByLabel('Neues Passwort').fill('neues-passwort-1');
 	await fs.getByRole('button', { name: 'Passwort setzen' }).click();
-	const ask = page.getByRole('dialog', { name: 'Daten eines anderen Kontos' });
+	const ask = page.getByRole('dialog', { name: 'Wartende Daten verwerfen?' });
 	await expect(ask).toBeVisible();
 	await ask.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(page.getByRole('status')).toContainText('Neues Passwort gespeichert');

@@ -255,7 +255,7 @@ test('Leerzustand offline: kein toter Link; /plan?vorschlagen führt auch offlin
 	await expect(page.getByText('Noch zu wenig Einheiten seit der letzten Änderung.')).toBeVisible();
 	await page.context().setOffline(true);
 	await expect(page.getByRole('link', { name: 'Ganz neuen Plan vorschlagen' })).toHaveCount(0);
-	await expect(page.getByText('Nur mit Netz', { exact: true })).toBeVisible();
+	await expect(page.getByText('Geht nur mit Netz.', { exact: true })).toBeVisible();
 	await page.context().setOffline(false);
 
 	// Direkt aufgerufen, ohne Netz: Fragen gehen, Anlegen erst mit Netz (Hinweis an „Plan übernehmen“)

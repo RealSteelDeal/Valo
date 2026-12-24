@@ -49,7 +49,7 @@ test('Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur 
 
 	const gs = card(page, 'Goblet-Squat');
 	await expect(gs.locator('.swapped')).toHaveText(/statt Beinpresse/);
-	await expect(page.locator('.then')).toContainText(/Latzug.*\(gleich, ohne Pause\)/); // Supersatz ohne Pause dazwischen (Prüfung 18. 12. 2026, E5)
+	await expect(page.locator('.then')).toContainText(/Latzug.*· ohne Pause/); // Supersatz ohne Pause dazwischen (Prüfung 18. 12. 2026, E5)
 	await page.reload();
 	await expect(card(page, 'Goblet-Squat')).toBeVisible();
 
