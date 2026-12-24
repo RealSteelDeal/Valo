@@ -15,6 +15,7 @@ design/                      Musterbuch des Redesigns als eine Datei (`musterbuc
 web/eslint.config.js, web/jsconfig.json   ESLint- und svelte-check-Einstellungen (siehe Befehle); `web/audit-allow.json` Ausnahmen von `npm run audit`, `web/bundle-budget.json` Budgets der Bundle-Größe, `web/lighthouserc.json` Lighthouse-CI-Budgets; `.gitleaks.toml`, `.trivyignore` im Repo-Root
 .github/workflows/ios.yml    nur von Hand („Run workflow“, seit 18. 12. 2026), macOS-Runner: `xcodebuild -version` ins Protokoll (keine feste Xcode-Version), Swift-Prüfprogramm, Simulator-Build; mit Secrets Archiv + TestFlight TestFlight nur bei Start von `main` (seit 23. 12. 2026 im Workflow geprüft).
 CHANGELOG.md, BACKLOG.md     Änderungen je PR (ab #100) bzw. offene Arbeit, Nutzerhandlungen und Ideen
+docs/geraetetest.md          Checkliste Gerätetest iPhone und iPad (24. 12. 2026): Teile 1–8 Web-App in Safari und vom Home-Bildschirm, Teil 9 erst mit der iPhone-App; Tabelle „Herkunft“ ordnet jeden Punkt Backlog, Protokoll oder Konzept zu; neue „am Gerät prüfen“-Punkte eines Pakets dort nachtragen
 docs/kurzbefehl-puls.md      Anleitung Kurzbefehl „Valo Puls“ (Aktionen de/en, ungetestete Schritte, Selbsttest, Formate und Grenzen des Servers)
 tools/import-artifact.mjs    Import des JSON-Exports aus dem alten claude.ai-Artefakt
 ```

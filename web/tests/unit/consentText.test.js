@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '23.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '24.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -550,8 +550,8 @@ test('Fassung 19 (22. 12. 2026, Pausengrund): freiwilliger Grund, nur verschlüs
 });
 
 test('Fassung 20 (23. 12. 2026, Abgleich): Protokolle auch in Sicherungen, Kennungen beendeter Einheiten benannt', () => {
-	assert.equal(POLICY_VERSION, 20);
-	assert.equal(POLICY_DATE, '2026-12-23');
+	assert.ok(POLICY_VERSION >= 20);
+	assert.ok(POLICY_DATE >= '2026-12-23');
 	const ch = POLICY_CHANGES[20].join(' ');
 	assert.match(ch, /Protokolle des Servers .* auch in seinen Sicherungen/);
 	assert.match(ch, /Gesendete und abgesagte Mitteilungen \(Titel und Text\) löscht der Server nach 30 Tagen/);
@@ -563,6 +563,31 @@ test('Fassung 20 (23. 12. 2026, Abgleich): Protokolle auch in Sicherungen, Kennu
 	// 40 = zwei Listen des Servers (`ended`, `stale`) mit je höchstens MaxEnded
 	const live = readFileSync(new URL('../../../backend/live/live.go', import.meta.url), 'utf8');
 	assert.match(live, /MaxEnded\s+= 20\b/);
+});
+
+test('Fassung 21 (24. 12. 2026): „Was gespeichert wird“ nennt die Angaben aus dem Abgleich, Mailversand und Passkeys beim Zurücksetzen', () => {
+	assert.equal(POLICY_VERSION, 21);
+	assert.equal(POLICY_DATE, '2026-12-24');
+	const ch = POLICY_CHANGES[21].join(' ');
+	assert.match(ch, /Klarstellung, keine neuen Daten: „Was gespeichert wird“ nennt jetzt auch/);
+	assert.match(ch, /entfernt der Server die Passkeys deines Kontos/);
+	const cat = (t) => DATA_CATEGORIES.find((c) => c.title === t).text;
+	// Abgleich Code und Doku (23. 12. 2026): Angaben, die im Export stehen, aber in keiner Kategorie standen
+	assert.match(cat('Konto'), /welche Schritte der Einrichtung du schon gesehen hast/); // users.onboarding
+	assert.match(cat('Konto'), /wie viele Einladungen du vergeben darfst und je Code seine Art, sein Ablauf, .* für welches Konto er gilt \(den Code selbst nur als Hash\), sowie ob du solche Codes erzeugen darfst/); // inviters, invites
+	assert.match(cat('Trainings'), /dein Soll je Woche und ab wann welches galt/); // users.goal_log
+	assert.match(cat('Trainings'), /welche Scheiben du hast und in welchen Schritten du je Übung steigerst/); // users.plates, users.load_steps
+	assert.match(cat('Körper und Puls'), /ein Schlüssel für den Kurzbefehl \(am Server nur als Hash, mit Kennung und letzter Benutzung\) und je Import Zeitraum, Anzahl der Werte und Quelle/); // hr_keys, hr_imports
+	assert.match(cat('Mitteilungen'), /die Adresse der App, über die es entstand, und wie oft die Zustellung zuletzt scheiterte/); // push_subscriptions.origin, failures
+	assert.match(cat('Mitteilungen'), /welche Mitteilungen an sind, deine Zeitzone und wie viele Minuten vor der Einheit die Erinnerung kommt/); // users.notify, users.remind_lead
+	assert.match(cat('Konto'), /dein Schlüssel in verpackter Form, die nur deine Passphrase oder dein Wiederherstellungscode öffnet/); // users.crypt
+	assert.match(cat('Trainings'), /Beginn und Ende sowie die Gerätewerte eines Ausdauer-Teils/); // sessions, cardio_logs
+	assert.match(cat('Trainingsprofil'), /deine Notizen zu Übungen und deine Tipp-Einstellungen/); // users.ex_notes, users.tips
+	assert.ok(RECIPIENTS.some((r) => /^Der Mail-Dienst des Betreibers stellt als Auftragsverarbeiter E-Mails des Servers zu/.test(r)));
 	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
-	assert.match(go, /const PolicyVersion = 20\b/);
+	assert.match(go, /const PolicyVersion = 21\b/);
+	// Der Server entfernt die Passkeys wirklich (sonst verspräche der Text mehr als gebaut)
+	const reset = readFileSync(new URL('../../../backend/account/reset.go', import.meta.url), 'utf8');
+	assert.match(reset, /FindRecordsByFilter\("passkeys", "user = \{:u\}"/);
+	assert.match(reset, /OnRecordConfirmPasswordResetRequest\("users"\)/); // auch der Link aus der Mail
 });

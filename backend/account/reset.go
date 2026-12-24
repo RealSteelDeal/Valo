@@ -108,6 +108,7 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 		return badField(e, "code", "reset_code", msgResetCode)
 	}
 
+	removed := 0
 	err = s.app.RunInTransaction(func(tx core.App) error {
 		r, err := tx.FindRecordById("invites", inv.Id)
 		if err != nil {
@@ -137,6 +138,9 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 			return err
 		}
 		user = u
+		if removed, err = removePasskeys(tx, u.Id); err != nil {
+			return err
+		}
 		return revokeOpenResets(tx, u.Id, "", now)
 	})
 	switch {
@@ -150,9 +154,46 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 		return e.InternalServerError("Das Passwort konnte nicht gesetzt werden.", err)
 	}
 	ok = true
-	s.app.Logger().Info("account: Passwort mit Reset-Code gesetzt", "id", user.Id)
+	s.app.Logger().Info("account: Passwort mit Reset-Code gesetzt", "id", user.Id, "passkeys", removed)
 	e.Response.Header().Set("Cache-Control", "no-store")
-	return apis.RecordAuthResponse(e, user, "", nil)
+	return apis.RecordAuthResponse(e, user, "", map[string]any{"passkeys_removed": removed})
+}
+
+// removePasskeys löscht die Passkeys eines Kontos (Prüfung Server 23. 12. 2026, N5): Wer das Passwort zurücksetzt,
+// hat die Kontrolle über die Anmeldung womöglich verloren; ein fremder Passkey bliebe sonst gültig. Gilt für den Code
+// des Einladenden (hier) und für den Link aus der Mail (`registerPasskeyReset`); „Passwort ändern“ mit dem alten
+// Passwort lässt sie stehen. Das Sheet „Passwort vergessen?“ sagt es vorher, die Antwort nennt die Anzahl.
+func removePasskeys(app core.App, userID string) (int, error) {
+	keys, err := app.FindRecordsByFilter("passkeys", "user = {:u}", "", 0, 0, dbx.Params{"u": userID})
+	if err != nil {
+		return 0, err
+	}
+	for _, k := range keys {
+		if err := app.Delete(k); err != nil {
+			return 0, err
+		}
+	}
+	return len(keys), nil
+}
+
+// registerPasskeyReset: Auch das Zurücksetzen über den Link aus der Mail (PocketBase `confirm-password-reset`, möglich
+// seit SMTP eingetragen ist) entfernt die Passkeys, nachdem das neue Passwort gespeichert ist.
+func registerPasskeyReset(app core.App) {
+	app.OnRecordConfirmPasswordResetRequest("users").BindFunc(func(e *core.RecordConfirmPasswordResetRequestEvent) error {
+		if err := e.Next(); err != nil {
+			return err
+		}
+		if e.Record == nil {
+			return nil
+		}
+		n, err := removePasskeys(e.App, e.Record.Id)
+		if err != nil {
+			e.App.Logger().Error("account: Passkeys nach dem Zurücksetzen per Mail nicht entfernt", "id", e.Record.Id, "error", err)
+			return nil
+		}
+		e.App.Logger().Info("account: Passwort per Mail zurückgesetzt", "id", e.Record.Id, "passkeys", n)
+		return nil
+	})
 }
 
 var (

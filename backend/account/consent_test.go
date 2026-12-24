@@ -54,7 +54,7 @@ func TestConsentGuardDashboardAccount(t *testing.T) {
 	forbidden("Routine", e.do("POST", "/api/collections/templates/records", fmt.Sprintf(`{"user":%q,"key":"r1.u","name":"R","kind":"kraft","format":2,"blocks":[{"id":"kraft","type":"sets","items":[]}]}`, u.Id), u))
 	forbidden("Aktivität", e.do("POST", "/api/collections/activities/records", fmt.Sprintf(`{"user":%q,"started":"2026-12-05 09:00:00.000Z","duration_min":30,"type":"rad","intensity":"mittel"}`, u.Id), u))
 	forbidden("Kontofeld", e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"notify":{"plan":[]}}`, u))
-	// Erfolge (EF-1 bis EF-4): progress ist ein JSON-Feld am Konto, die Sperre greift über jsonChanged ohne eigene Liste
+	// Erfolge (EF-1 bis EF-4): progress ist ein JSON-Feld am Konto, die Sperre greift über accountDataChanged ohne eigene Liste
 	forbidden("Erfolge", e.do("PATCH", "/api/collections/users/records/"+u.Id, progressBody, u))
 	// Batch: PocketBase meldet 400 mit der 403 der Einzelanfrage
 	if r := e.do("POST", "/api/batch", batchBody(u.Id), u); r.code != http.StatusBadRequest || !strings.Contains(r.body, `"status":403`) || !strings.Contains(r.body, "consent_required") {
@@ -63,10 +63,24 @@ func TestConsentGuardDashboardAccount(t *testing.T) {
 	if n, _ := testApp.CountRecords("sessions"); n != 0 {
 		t.Fatalf("%d Einheiten trotz Sperre", n)
 	}
-	// Kein JSON-Feld: bleibt möglich (Passwort ändern u. Ä.), ebenso Lesen
+	// Auch Kontofelder, die kein JSON sind (Abgleich Code und Doku, 24. 12. 2026): Name, Vorlauf der Erinnerung, e2e_on
+	forbidden("Name", e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"name":"Mara"}`, u))
+	forbidden("Vorlauf", e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"remind_lead":30}`, u))
+	forbidden("e2e_on", e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"e2e_on":true}`, u))
+	if r, _ := testApp.FindRecordById("users", u.Id); r.GetString("name") != "" || r.GetInt("remind_lead") != 0 {
+		t.Fatalf("Kontofeld trotz Sperre gespeichert: %q %d", r.GetString("name"), r.GetInt("remind_lead"))
+	}
+	// Anmeldefelder bleiben möglich (Passwort ändern u. Ä.), ebenso eine Anfrage ohne Änderung und Lesen
 	if r := e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"emailVisibility":true}`, u); r.code != http.StatusOK {
 		t.Fatalf("Feld ohne Bezug: %d %s", r.code, r.body)
 	}
+	if r := e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"name":"","remind_lead":0}`, u); r.code != http.StatusOK {
+		t.Fatalf("Anfrage ohne Änderung: %d %s", r.code, r.body)
+	}
+	if r := e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"oldPassword":"geheim-12345","password":"ganz-neues-passwort","passwordConfirm":"ganz-neues-passwort"}`, u); r.code != http.StatusOK {
+		t.Fatalf("Passwort ändern ohne A: %d %s", r.code, r.body)
+	}
+	u, _ = testApp.FindRecordById("users", u.Id) // neuer tokenKey
 	if r := e.do("GET", "/api/collections/sessions/records", "", u); r.code != http.StatusOK {
 		t.Fatalf("Lesen: %d", r.code)
 	}
@@ -79,6 +93,7 @@ func TestConsentGuardDashboardAccount(t *testing.T) {
 		"Einheit":   e.do("POST", "/api/collections/sessions/records", sessionBody(u.Id), u),
 		"Kontofeld": e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"notify":{"plan":[]}}`, u),
 		"Erfolge":   e.do("PATCH", "/api/collections/users/records/"+u.Id, progressBody, u),
+		"Name":      e.do("PATCH", "/api/collections/users/records/"+u.Id, `{"name":"Mara","remind_lead":30}`, u),
 		"Batch":     e.do("POST", "/api/batch", batchBody(u.Id), u),
 	} {
 		if r.code != http.StatusOK {
