@@ -73,6 +73,7 @@ Vorher in Einstellungen → Im Studio „Ton bei Pausen- und Timer-Ende“, „V
 - [ ] **5.11 Gerätewerte in der Pause:** Am Ausdauer-Teil den Timer anhalten und Werte eintragen (Ø Puls, die zwei Hauptwerte, „Weitere Werte“ aufklappen). **Erwartet:** Felder gut zu treffen, Tastatur verdeckt das aktive Feld nicht, „Zuletzt am …“ lässt sich übernehmen.
 - [ ] **5.12 Abschluss-Regler:** Im Abschluss „Anstrengung“ (und, falls gefragt, „Schulter“) erst antippen, dann ziehen. **Erwartet:** Ein Tipp setzt den Wert an der Stelle des Fingers, Ziehen folgt dem Finger, je Stufe ein Tick; die Seite scrollt dabei nicht weg.
 - [ ] **5.13 Speichern und Feier:** Einheit speichern. **Erwartet:** Die Zusammenfassung zeigt dasselbe Foto wie Schritt 1 und die Heute-Karte vor dem Start; die Feier läuft flüssig. Zurück auf Start: bei erfülltem Soll läuft die Wochen-Folge kurz (höchstens etwa 2 s). Die nächste Heute-Karte zeigt ein anderes Foto.
+- [ ] **5.14 Rest kürzen:** Mitten in der Einheit die Liste öffnen → „Rest kürzen“ → 10 min → „Rest kürzen · ca. … min“, danach im Hinweis „Rückgängig“. **Erwartet:** Erst schließt die Liste, dann kommt das Sheet (nie beide übereinander); Erfasstes bleibt stehen, nach „Rückgängig“ ist alles wie vorher.
 
 ## Teil 6: Ohne Netz und Fotos
 
@@ -86,6 +87,7 @@ Vorher in Einstellungen → Im Studio „Ton bei Pausen- und Timer-Ende“, „V
 - [ ] **6.8 Fotos mit Verschlüsselung (nur wenn eingeschaltet):** Nach 6.3 am iPad anmelden. **Erwartet:** Das Foto erscheint dort erst nach dem Entsperren.
 - [ ] **6.9 Verschlüsselung in der Web-App (nur wenn eingeschaltet):** Die App vom Home-Bildschirm ganz schließen und neu öffnen; danach Einstellungen → Verschlüsselung ansehen. Einmal sperren und mit der Passphrase entsperren. **Notieren:** Bleibt das Konto nach dem Kaltstart entsperrt? Steht dort „Dieser Browser merkt sich den Schlüssel nicht. …“? Wie lange dauert das Entsperren ungefähr (Ziel unter 1,5 s), und bietet iOS die Passphrase aus dem Schlüsselbund an?
 - [ ] **6.10 Teilen aus der Web-App:** Nach einer gespeicherten Einheit die Teilkarte teilen, im Plan „Teilen“ antippen. **Erwartet:** Das Teilen-Blatt von iOS erscheint beim ersten Tipp, mit Bild bzw. Text.
+- [ ] **6.11 Bilder ohne Netz:** Mit WLAN Start öffnen und eine halbe Minute warten, dann Flugmodus an und eine Routine starten, die diese Woche im Plan steht, aber nicht heute. **Erwartet:** Die Bilder der Übungen sind da, auch in der Anleitung.
 
 ## Teil 7: Puls aus Apple Health (Kurzbefehl)
 
@@ -165,3 +167,4 @@ Woher jeder Punkt kommt und welcher Backlog-Eintrag damit erledigt ist. Neue Ger
 | 8.4 | Backlog „Pausengrund, später“ |
 | 8.5, 8.8 | Protokolle `2026-12-06-verschlanken-n.md`, `2026-12-20-wochenplan-pause.md` (Web-Teil), Backlog SW-13 (Tipp bei offener App) |
 | Teil 9 | Backlog „Gerätetests am iPhone“ (Pulsgurt), „Puls-Zeitlimit“, „Reste zu Paket I“, „Tiefe in der iPhone-App“, „Wochenplanung, iOS-Phase“, „Bedienung C2, Reste“, „Bedienung, offen nach dem 18. 12.“, „Passkeys in der iPhone-App“ bleibt eigenes Paket; Konzepte `freunde-e2e.md` (F-E0), `freunde.md` (F0), `koerper-p4.md` 8.1 B, `studio-ios-p17.md` 8.1; Protokolle `2026-12-04-pulsgurt-k3.md`, `2026-12-06-korrektur-a1.md`, `-a2.md`, `2026-12-06-freunde-f4.md`, `2026-12-13-pruefung.md` (CSP), `2026-12-04-redesign-r3.md` („Automatisch“), `2026-12-23-code-review-frontend.md`; Konzept `wording.md` (Ansage gesperrt) |
+| 5.14, 6.11 | Paket 5, Protokoll `2026-12-25-kleine-reste.md` |

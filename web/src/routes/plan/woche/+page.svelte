@@ -21,7 +21,8 @@
 	import { holidayOn } from '$lib/holidays';
 	import { isoWeek, knownEntries, cachedStatsData } from '$lib/stats';
 	import { goalLog, goalOf } from '$lib/goal';
-	import { progress, pausedDays } from '$lib/progressField';
+	import { progress, pausedDays, pauseSpans } from '$lib/progressField';
+	import { breakNotes, reasonOf, reasonAllowed, setReason, restoreNotes } from '$lib/breakNotes';
 	import { showAchievements } from '$lib/achieve';
 	import { currentWeek } from '$lib/localNotify';
 	import { planRemind, planWeek } from '$lib/planRemind';
@@ -40,6 +41,9 @@
 	import Segment from '$lib/Segment.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import PauseSheet from '$lib/PauseSheet.svelte';
+	import ReasonPicker from '$lib/ReasonPicker.svelte';
+	import ReasonWay from '$lib/ReasonWay.svelte';
+	import LockedNote from '$lib/LockedNote.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import KindIcon from '$lib/KindIcon.svelte';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -68,10 +72,10 @@
 	const moveView = $derived(keepMove(moveFor));
 
 	const list = $derived(routines(catalog.templates));
-	// gerechnet (Kürzen, Wochenart) wird mit dem Modell in der aktuellen Phase, angezeigt die Dauer aus den eigenen Einheiten
-	const minutes = (r) => routineStats(fromLegacy(r, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises), catalog.exercises).minutes;
+	// Dauer aus den eigenen Einheiten, sonst aus dem Modell der aktuellen Phase; auch „Wenig Zeit“ vergleicht mit ihr
+	// (Lukas 25. 12. 2026, gleiche Zahl wie die Heute-Karte)
 	const doneEntries = $derived(knownEntries(cachedStatsData(), catalog));
-	const shownMin = (r) => (r.slot?.routine ? shownDuration(r.slot.routine, doneEntries, r.minutes).minutes : r.minutes);
+	const minutes = (r) => shownDuration(r, doneEntries, routineStats(fromLegacy(r, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises), catalog.exercises).minutes).minutes;
 	const paused = $derived(pausedDays(progV));
 	const kw = $derived(isoWeek(monday).week);
 	const kindWord = (r) => (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer');
@@ -82,6 +86,17 @@
 	};
 	const week = $derived(ritualRows({ plan: draft, list, monday, paused, minutes, now }));
 	const allPaused = $derived(week.days.every((d) => d.paused));
+	// Grund der Pause, die diese Woche trägt (25. 12. 2026): an der pausierten Woche sichtbar und änderbar, Wahl gilt
+	// sofort (wie im Verlauf), Rückgängig im Hinweis
+	let notes = $state(breakNotes.get());
+	$effect(() => breakNotes.on((v) => (notes = v)));
+	const weekPause = $derived(allPaused ? pauseSpans(progV).find((p) => p.from <= mondayKey(monday) && p.to >= mondayKey(monday)) || null : null);
+	const reasonOk = $derived(!!weekPause && (void notes, reasonAllowed()));
+	function pickReason(id) {
+		const from = weekPause.from;
+		const before = setReason(from, id, new Set(pauseSpans(progress.get()).map((p) => p.from)));
+		if (before) toast.show(id ? 'Grund gespeichert' : 'Grund entfernt', () => restoreNotes(before, from));
+	}
 	const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(saved));
 	const note = $derived(holidayNote(week.rows));
 	const hasHoliday = $derived(week.rows.some((r) => r.holiday && !r.paused));
@@ -235,6 +250,11 @@
 
 		{#if allPaused}
 			<p class="empty">KW {kw} ist pausiert. Die Termine zählen nicht zum Soll, deine Serie bleibt.</p>
+			{#if weekPause}
+				<div class="why">
+					{#if reasonOk}<ReasonPicker id="pause-reason-week" value={reasonOf(notes, weekPause.from)} onchange={pickReason} />{:else if breakNotes.locked()}<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />{:else}<ReasonWay ziel={`/plan/woche${location.search}`} />{/if}
+				</div>
+			{/if}
 		{:else if !week.rows.length}
 			<p class="empty">In KW {kw} steht noch kein Termin. Lege im Plan fest, an welchen Tagen du trainierst.</p>
 		{/if}
@@ -246,7 +266,7 @@
 						<KindIcon kind={r.kind} />
 						<span class="tx">
 							<b>{r.label}</b>
-							<small>{[rowName(r), r.bonus ? 'Bonus' : kindWord(r), r.minutes ? (r.cut ? `höchstens ${r.minutes}\u00a0min` : `ca. ${approxMin(shownMin(r))}\u00a0min`) : ''].filter(Boolean).join(' · ')}</small>
+							<small>{[rowName(r), r.bonus ? 'Bonus' : kindWord(r), r.minutes ? (r.cut ? `höchstens ${r.minutes}\u00a0min` : `ca. ${approxMin(r.minutes)}\u00a0min`) : ''].filter(Boolean).join(' · ')}</small>
 							{#if r.paused}<small class="flag">Pausiert</small>
 							{:else if r.holiday}<small class="flag warn">Feiertag{#if r.suggest}{' · '}Vorschlag: {r.suggest.short}., {r.suggest.date.getDate()}.{r.suggest.date.getMonth() + 1}.{/if}</small>
 							{:else if r.movedFrom}<small class="flag">Nur diese Woche, sonst {r.movedFrom}</small>{/if}
@@ -309,6 +329,7 @@
 	.lead b { color: var(--foreground); font-weight: 600; }
 	.short { display: grid; gap: 6px; margin-top: 12px; }
 	.shortl { font-size: var(--fs-md); color: var(--muted-foreground); }
+	.why { margin-top: 12px; }
 	.hint, .empty { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); }
 	.rows { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
 	.row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: var(--row-min-sub); text-align: left; color: inherit; font: inherit; }

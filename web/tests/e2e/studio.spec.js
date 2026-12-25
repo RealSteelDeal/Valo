@@ -134,7 +134,7 @@ test('Bestwert live: Hinweis und Pokal nur beim Übertreffen, Markierung wandert
 	await page.fill('[aria-label="Wiederholungen Beinpresse"]', '12');
 
 	await bp.locator('.set[data-set$=":0"]').click();
-	await expect(toast).toContainText('Neuer Bestwert: 62,5 kg × 12');
+	await expect(toast).toContainText(/Bestwert.*62,5\skg\s×\s12|62,5\skg\s×\s12.*Bestwert/);
 	await expect(bp.getByRole('button', { name: 'Satz 1, neuer Bestwert' })).toBeVisible();
 	expect(await haptics(page)).toEqual(['success']);
 
@@ -145,7 +145,7 @@ test('Bestwert live: Hinweis und Pokal nur beim Übertreffen, Markierung wandert
 
 	await page.fill('[aria-label="Wiederholungen Beinpresse"]', '13');
 	await bp.locator('.set[data-set$=":2"]').click();
-	await expect(toast).toContainText('Neuer Bestwert: 62,5 kg × 13');
+	await expect(toast).toContainText(/Bestwert.*62,5\skg\s×\s13|62,5\skg\s×\s13.*Bestwert/);
 	await expect(bp.getByRole('button', { name: 'Satz 3, neuer Bestwert' })).toBeVisible();
 	await expect(bp.getByRole('button', { name: /^Satz 1: / })).toBeVisible();
 

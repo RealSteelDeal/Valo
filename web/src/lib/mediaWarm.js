@@ -1,6 +1,7 @@
 // „Bereit fürs Studio“ (Lukas 23. 12. 2026, Revision von „Übungsbilder nie vorab laden“): Die Bilder der Routine von
-// heute kommen schon zuhause in den Bilder-Cache, damit sie im Studio ohne Empfang da sind. Nur diese Routine, nie
-// der Katalog. Geladen wird über normale Anfragen: Der Service Worker merkt sie sich wie beim Ansehen
+// heute kommen schon zuhause in den Bilder-Cache, damit sie im Studio ohne Empfang da sind. Seit 25. 12. 2026 still
+// auch die übrigen Routinen des Wochenplans (Start) und die Übungen der laufenden Einheit samt gewählten Geräten
+// (wer eine andere Routine startet oder tauscht). Nie der Katalog. Geladen wird über normale Anfragen: Der Service Worker merkt sie sich wie beim Ansehen
 // (`mediaResponse`). In der iPhone-App liegen die Bilder im Bundle, dort gibt es nichts zu tun.
 import { mediaOf, activityMediaFor, mediaUrl } from './media.js';
 import { MEDIA_CACHE } from './swCache.js';
@@ -13,10 +14,12 @@ const framesOf = (media) => (media?.item?.frames || []).map(mediaUrl);
 /**
  * Alle Bild-Adressen einer aufgelösten Routine (`resolveTemplate(...).blocks`), ganze Folge je Übung, ohne Dubletten.
  * Ausdauer-Blöcke: das geplante Gerät, bei „Gerät nach Wahl“ das zuletzt genutzte (`last` = { cardio, warm } aus
- * `tl-cardio-last`). Übungen ohne Bild (Lücke, draußen) liefern nichts.
+ * `tl-cardio-last`). `devices` = in der Einheit gewählte Geräte (`fin.parts`), zusätzlich. Übungen ohne Bild (Lücke,
+ * draußen) liefern nichts.
  */
-export function routineMediaUrls(blocks = [], last = {}) {
+export function routineMediaUrls(blocks = [], last = {}, devices = []) {
 	const urls = new Set();
+	for (const d of devices || []) for (const u of framesOf(d ? activityMediaFor(d) : null)) urls.add(u);
 	for (const b of blocks || []) {
 		if (b?.cardio) {
 			const device = b.cardio.activity || (b.cardio.role === 'main' ? last?.cardio : last?.warm) || '';

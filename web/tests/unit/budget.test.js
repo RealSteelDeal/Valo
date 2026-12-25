@@ -1,7 +1,7 @@
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cutPlan, changeText, planSeconds, BUDGET_CHOICES, MIN_ZONE2_SEC } from '../../src/lib/budget.js';
+import { cutPlan, changeText, planSeconds, blockScale, BUDGET_CHOICES, MIN_ZONE2_SEC, MIN_FLEX_SEC } from '../../src/lib/budget.js';
 import { sessionPlan } from '../../src/lib/data.js';
 import { blockSeconds, estimateMinutes } from '../../src/lib/routine.js';
 import { loadSeed } from '../helpers/seed.js';
@@ -182,4 +182,83 @@ test('zone2First (Ziele mit Kraft vor Ausdauer, Z3): Zone 2 bis 15 min vor den S
 	assert.deepEqual(block(first, 'kraft').items.map((it) => it.rest), block(plain, 'kraft').items.map((it) => it.rest));
 	// Reicht schon Aufwärmen, ändert die Option nichts
 	assert.deepEqual(cutPlan(kraft(), 72, { zone2First: true }).changes, cutPlan(kraft(), 72).changes);
+});
+
+// Gelernte Dauer (Lukas 25. 12. 2026): Kürzen rechnet mit der Zahl der Heute-Karte, je Block skaliert
+test('blockScale: Ausdauer bleibt wie geplant, der Rest trägt die Abweichung; die Summe ist die gelernte Dauer', () => {
+	const blocks = kraft();
+	const model = planSeconds(blocks);
+	const scale = blockScale(blocks, 95);
+	assert.equal(blocks.filter((b) => b.type === 'cardio').every((b) => scale(b) === 1), true);
+	const k = scale(blocks.find((b) => b.type === 'sets'));
+	assert.ok(k > 1);
+	const r = cutPlan(blocks, 200, { learned: 95 });
+	assert.equal(Math.round(r.before), 95 * 60);
+	assert.equal(r.changes.length, 0);
+	// ohne gelernte Dauer wie bisher
+	assert.equal(cutPlan(blocks, 200).before, model);
+	assert.equal(blockScale(blocks, null)(blocks[0]), 1);
+	assert.equal(blockScale(blocks, 0)(blocks[2]), 1);
+});
+
+test('blockScale: bleibt neben der Ausdauer zu wenig übrig, skalieren alle Blöcke gleich', () => {
+	const blocks = ausdauer();
+	const model = planSeconds(blocks);
+	const scale = blockScale(blocks, 70);
+	const flex = blocks.filter((b) => b.type !== 'cardio').reduce((a, b) => a + blockSeconds(b), 0);
+	if (flex < MIN_FLEX_SEC) for (const b of blocks) assert.equal(scale(b), (70 * 60) / model);
+	assert.equal(Math.round(cutPlan(blocks, 200, { learned: 70 }).before), 70 * 60);
+});
+
+test('cutPlan mit gelernter Dauer: wer länger braucht, bekommt für dasselbe Budget mehr gekürzt, und es passt in gelernter Zeit', () => {
+	const plain = cutPlan(kraft(), 60);
+	const slow = cutPlan(kraft(), 60, { learned: 95 });
+	// 95 min gelernt: auch ganz gekürzt bleiben ca. 67 min, die Untergrenze liegt höher als nach dem Modell
+	assert.equal(slow.fits, false);
+	assert.equal(Math.round(slow.after / 60), 67);
+	assert.ok(slow.changes.length > plain.changes.length);
+	const fit = cutPlan(kraft(), 65, { learned: 85 });
+	assert.equal(fit.fits, true);
+	assert.ok(fit.after <= 65 * 60);
+	// dieselbe Kürzung wäre nach dem Modell deutlich unter 60 min
+	assert.ok(planSeconds(slow.blocks, slow.skip) < plain.after);
+	// wer schneller ist, muss weniger kürzen
+	const fast = cutPlan(kraft(), 60, { learned: 62 });
+	assert.ok(fast.changes.length < plain.changes.length);
+	assert.equal(fast.fits, true);
+	// die Minuten der Ausdauer-Blöcke in den Zeilen bleiben Planwerte
+	assert.ok(texts(slow).includes('Kürzer: Aufwärmen 10 → 5\u00a0min'));
+});
+
+test('cutPlan: fertiger Faktor (`scale`) und schon gelaufene Zeit (`ran`) für „Rest kürzen“', () => {
+	const warm = { id: 'w', type: 'cardio', name: 'Aufwärmen', cardio: { role: 'warm' }, items: [{ id: 'w1', seconds: 240, ran: 360 }] };
+	const sets = { id: 'k', type: 'sets', name: 'Kraft', items: [{ id: 'a', name: 'Rudern', sets: 2, done: 1, reps: '8-12', rest: 60 }] };
+	const r = cutPlan([warm, sets], 3, { scale: () => 1 });
+	// Untergrenze 5 min gilt für den ganzen Teil: 6 min sind gelaufen, der Rest darf ganz weg
+	assert.equal(block(r, 'w').items[0].seconds, 0);
+	assert.ok(texts(r).includes('Kürzer: Aufwärmen 10 → 6\u00a0min'));
+	assert.ok(texts(r).includes('Weniger Sätze: Rudern 3 → 2'));
+	const double = cutPlan([warm, sets], 100, { scale: () => 2 });
+	assert.equal(double.before, cutPlan([warm, sets], 100).before * 2);
+});
+
+// Gegenprüfung 25. 12. 2026: ein kleiner Rest neben viel Ausdauer bekäme sonst ein Vielfaches seiner Zeit
+test('blockScale: Ausdauer-Routine mit längerer gelernter Dauer skaliert gleichmäßig und kürzt nichts ohne Not', () => {
+	const blocks = ausdauer();
+	const model = planSeconds(blocks);
+	const learned = Math.round(model / 60) + 20;
+	const scale = blockScale(blocks, learned);
+	for (const b of blocks) assert.equal(scale(b), (learned * 60) / model);
+	const r = cutPlan(blocks, learned - 5, { learned });
+	assert.equal(r.changes.some((c) => c.kind === 'prep'), false);
+	assert.equal(r.fits, true);
+});
+
+test('blockScale: Faktor des Rests nie über dem Doppelten, sonst gleichmäßig', () => {
+	const blocks = kraft();
+	const model = planSeconds(blocks);
+	const scale = blockScale(blocks, Math.round((model / 60) * 2.4));
+	const ks = blocks.map(scale);
+	assert.equal(new Set(ks).size, 1);
+	assert.ok(ks[0] > 2);
 });

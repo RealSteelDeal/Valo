@@ -213,7 +213,7 @@ test('M-03/L-T00: Info-Knopf mit „Info:“/„Warum:“, Blase mit Kurztitel, 
 test('Texte B0: Pflichthinweis, Sheet-Titel, Meldung, Code, Monatsaufgabe', () => {
 	for (const f of files(['.svelte', '.js'])) assert.doesNotMatch(strip(read(f)), /Allgemeine Hinweise, nicht fachlich geprüft/, f);
 	assert.match(read(join(SRC, 'lib/ExerciseInfo.svelte')), /Allgemeines Trainingswissen, nicht fachlich geprüft\. Im Zweifel mit dem Behandlungsteam klären\./);
-	assert.match(read(join(SRC, 'lib/BudgetSheet.svelte')), /title="Wie viel Zeit hast du\?"/);
+	assert.match(read(join(SRC, 'lib/BudgetSheet.svelte')), /'Wie viel Zeit hast du\?'/);
 	assert.doesNotMatch(strip(read(join(SRC, 'lib/MonthSheet.svelte'))) + strip(read(join(SRC, 'lib/monthTask.js'))), /Krafttraining/);
 	assert.match(read(join(SRC, 'routes/registrieren/+page.svelte')), /Code aus deiner Einladung eingeben\./);
 });

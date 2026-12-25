@@ -91,7 +91,7 @@ test.describe('normal', () => {
 		await reset(page);
 		await bp.locator('.set[data-set$=":0"]').click({ position: { x: 12, y: 12 } });
 		const toast = page.locator('.toast');
-		await expect(toast).toContainText('Neuer Bestwert: 62,5 kg × 12');
+		await expect(toast).toContainText(/Bestwert.*62,5\skg\s×\s12|62,5\skg\s×\s12.*Bestwert/);
 		await expect(toast).toHaveClass(/record/);
 		await expect(toast.locator('.trophy')).toBeVisible();
 		await expect(toast.getByRole('button', { name: 'Rückgängig' })).toBeVisible(); // Rückgängig bleibt
@@ -323,7 +323,7 @@ test.describe('Schalter und Sicherheit', () => {
 		await fill(page, 'Beinpresse', '62,5');
 		await reset(page);
 		await bp.locator('.set[data-set$=":0"]').click();
-		await expect(page.locator('.toast')).toContainText('Neuer Bestwert: 62,5 kg × 12');
+		await expect(page.locator('.toast')).toContainText(/Bestwert.*62,5\skg\s×\s12|62,5\skg\s×\s12.*Bestwert/);
 		await expect(page.locator('.toast')).not.toHaveClass(/record/);
 		await expect(bp.getByRole('button', { name: 'Satz 1, neuer Bestwert' })).toBeVisible();
 		await page.waitForTimeout(900);
@@ -352,7 +352,7 @@ test.describe('Schalter und Sicherheit', () => {
 		await fill(page, 'Latzug', '42,5');
 		await reset(page);
 		await lz.locator('.set[data-set$=":0"]').click();
-		await expect(page.locator('.toast')).toContainText('Neuer Bestwert: 42,5 kg × 12');
+		await expect(page.locator('.toast')).toContainText(/Bestwert.*42,5\skg\s×\s12|42,5\skg\s×\s12.*Bestwert/);
 		await expect(page.locator('.toast')).not.toHaveClass(/record/);
 		await showTab(page, 'Latzug');
 		await expect(lz.getByRole('button', { name: 'Satz 1, neuer Bestwert' })).toBeVisible();

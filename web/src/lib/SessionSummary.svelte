@@ -377,7 +377,7 @@
 					{:else if verdict}<p class="verdict" data-testid="verdict">{verdict}</p>{/if}
 				{/if}
 				{#if sum.next}<p class="mute nextup">Als Nächstes: {sum.next}</p>{/if}
-				{#if sum.budget}<p class="mute cut">Gekürzt auf ca. {cutMin(sum.budget.minutes, sum.budget.wanted)}&nbsp;min (geplant ca. {approxMin(sum.budget.from)}&nbsp;min)</p>{/if}
+				{#if sum.budget}<p class="mute cut">Gekürzt auf ca. {cutMin(sum.budget.minutes, sum.budget.wanted)}&nbsp;min ({sum.budget.learned ? 'meist' : 'geplant'} ca. {approxMin(sum.budget.from)}&nbsp;min)</p>{/if}
 				{#if !waiting}<p class="up" role="status"><CloudCheck aria-hidden="true" />Hochgeladen</p>{/if}
 				{#if sum.kcal || sum.hr}
 					<p class="mute morekpi">{#if sum.kcal}Aktiv ≈&nbsp;{fmt(sum.kcal)}&nbsp;kcal{/if}{#if sum.kcal && sum.hr}{' · '}{/if}{#if sum.hr}<span data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</span>{/if}</p>

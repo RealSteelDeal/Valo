@@ -118,3 +118,20 @@ test('Prüfung 18. 12. 2026 (T4): Zahl und Einheit mit geschütztem Leerzeichen 
 	assert.match(page, /ended\(end, done\?\.plain \|\| timerSpeech\(it\)\)/);
 	assert.doesNotMatch(page, /say\(h\.(title|sub)\)|schedulePush\([^\n]*(body: h\.sub\b|title: h\.title\b)/);
 });
+
+test('Bestwert nach einem Satz und Pause vor dem letzten Satz (25. 12. 2026): Vorrat, Wert, ohne Wiederholung', async () => {
+	const { RECORD, LAST_SET, recordLine, lastSetLine } = await import('../../src/lib/voice.js');
+	const val = '62,5\u00a0kg\u00a0×\u00a012';
+	const said = [0, 1, 2].map((n) => recordLine('sid-rec', val, n));
+	assert.equal(new Set(said).size, RECORD.length);
+	for (const t of said) {
+		assert.ok(t.includes(val) && t.includes('Bestwert'), t);
+		assert.doesNotMatch(t, /!/);
+		assert.ok(t.split(/\s+/).length <= 9, 'kurz (T1 im Hinweis)');
+	}
+	assert.equal(recordLine('sid-rec', '', 0), null, 'ohne Wert kein Satz');
+	const last = [0, 1, 2].map((n) => lastSetLine('sid-last', 'Rudern', n));
+	assert.equal(new Set(last).size, LAST_SET.length);
+	assert.ok(last.every((t) => /Letzter Satz|Noch ein Satz/.test(t) && !/!/.test(t)));
+	assert.ok(last.some((t) => t.includes('Rudern')));
+});
