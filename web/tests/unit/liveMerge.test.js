@@ -223,3 +223,11 @@ test('mergeLive: entfernter Zusatzteil bleibt, wenn das andere Gerät ihn gestar
 		assert.deepEqual(m.state.timers.x1, { runs: [[1, 2]] });
 	}
 });
+
+test('„Nicht mehr im Studio?“: die Antwort bleibt je Gerät und zählt nicht als Änderung der Einheit', () => {
+	const base = { sid: 'a', sets: {} };
+	const m = mergeLive(base, { ...base, studioAsked: 'stay' }, { ...base, studioAsked: 'end' });
+	assert.equal(m.state.studioAsked, 'stay');
+	assert.equal(m.conflicts.length, 0);
+	assert.equal(dataChanged(base, { ...base, studioAsked: 'stay' }), false);
+});

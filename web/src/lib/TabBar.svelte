@@ -7,7 +7,7 @@
 	import House from '@lucide/svelte/icons/house';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
-	import PersonStanding from '@lucide/svelte/icons/person-standing';
+	import PersonStanding from '@lucide/svelte/icons/person-arms-spread';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Wordmark from '$lib/Wordmark.svelte';
 

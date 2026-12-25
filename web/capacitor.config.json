@@ -1,7 +1,12 @@
 {
 	"appId": "at.schuetters.trainingslog",
-	"appName": "Trainingslog",
+	"appName": "Valo",
 	"webDir": "build",
+	"plugins": {
+		"PushNotifications": {
+			"presentationOptions": ["alert", "sound"]
+		}
+	},
 	"ios": {
 		"contentInset": "never",
 		"allowsLinkPreview": false

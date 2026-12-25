@@ -117,7 +117,7 @@ test('Wochenübersicht: Soll/Ist, weitere Einheiten, Ausdauer aus allen Cardio-T
 	]);
 });
 
-test('Wochenübersicht: Soll je Woche, wie es damals galt', () => {
+test('Wochenübersicht: Soll pro Woche, wie es damals galt', () => {
 	const goal = (start) => (start >= new Date(2026, 10, 23) ? { kraft: 3, zone2: 50 } : { kraft: 2, zone2: 56 });
 	const w = weekSummary(entries, { goal, now: new Date('2026-11-27T12:00:00Z'), weeks: 3 });
 	assert.deepEqual(w.map((k) => [k.kraftSoll, k.soll]), [[2, 56], [2, 56], [3, 50]]);

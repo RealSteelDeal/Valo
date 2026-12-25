@@ -67,7 +67,7 @@ test('pausierte Tage zählen nicht: Umplanen, Kopfzeile, nächster Termin, Heute
 	assert.ok(!/Do|Mi/.test(line?.text || ''), line?.text);
 });
 
-test('Termine im Zeitraum: Bonus zählt mit, aber nicht zum Soll; Abzüge je Woche', () => {
+test('Termine im Zeitraum: Bonus zählt mit, aber nicht zum Soll; Abzüge pro Woche', () => {
 	const s = slotsIn({ from: '2026-12-21', to: '2026-12-27', plan, list, minutes });
 	assert.deepEqual([s.total, s.kraft, s.ausdauer], [4, 2, 2]);
 	assert.deepEqual(s.weeks, { '2026-12-21': { kraft: 2, zone2: 40 } });
@@ -135,7 +135,7 @@ test('zwei Vorschläge je Lage: ausgefallen, Woche, nächste Woche (mit Feiertag
 	assert.deepEqual(pauseSuggestions({ plan: [], list, minutes, prog: {}, now: new Date(2026, 11, 11, 9) }).items, []);
 });
 
-test('Vorplanen (`ahead`): verschieben, auslassen, Zeitbudget je Woche; `once` gilt zuerst, alte Wochen fallen weg', () => {
+test('Vorplanen (`ahead`): verschieben, auslassen, Zeitbudget pro Woche; `once` gilt zuerst, alte Wochen fallen weg', () => {
 	const now = new Date(2026, 11, 20, 12);
 	let p = withAhead(plan, plan[0], '2026-12-21', { day: 2 }, now);
 	assert.deepEqual(p[0].ahead, [{ week: '2026-12-21', day: 2 }]);

@@ -94,6 +94,7 @@ Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Proje
 - **H1** Tests, die Texte per Regex prüfen (`cardline`, `bausteine`, `motion`, `einfach`, E2E-Locators), mitziehen.
 - **H2** `docs/referenz/struktur-web-routes.md` bzw. `struktur-web-lib.md`, Wortliste in `CLAUDE.md`, Konzepte.
 - **H3** Mitteilungstexte an drei Stellen gleich (`backend/push/texts.go`, `web/src/lib/notifyText.js`, `backend/push/testdata/messages.json`).
+- **H8 Mitteilungen, eine Quelle je Art (seit 25. 12. 2026):** Jede neue Art steht in der Tabelle in `docs/konzepte/benachrichtigungen.md` mit ihrer Quelle; kommt sie vom Server, plant `localNotify.js` sie nur ohne `remoteActive()`; kennt nur das Gerät ihre Daten, steht ihre Kennung in `deviceOnly` (`backend/push/apns.go`). Über Apple geht nie Klartext.
 - **H4** iOS: Verhalten in WKWebView, Startbilder, Texte, die nur für die App gelten.
 - **H5** „Nie verstecken“ und „Nichts streichen“ (Leitlinie drei Ebenen) eingehalten.
 - **H6 Vertrauenstexte gegen Code (seit 23. 12. 2026):** Jede Aussage der Art „nur“, „nie“, „niemand“, „vollständig“ in `privacy.js`, auf Einwilligungs- und Registrierungsseiten und an Eingabefeldern ist am Code belegt (Route, Feld, Test). Siehe auch J4.

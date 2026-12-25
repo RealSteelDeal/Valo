@@ -12,7 +12,7 @@ const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3'
 const kraft3 = () => presetRoutines({ phase: 'b' });
 const MONDAY = new Date('2026-12-07T08:00:00Z'); // Montag 9:00 in Wien
 const daysAgo = (n) => new Date(MONDAY.getTime() - n * 86400000 + 7 * 3600000).toISOString();
-const consent = (text) => [{ kind: 'a', given: true, text, policy: 21, source: 'policy', at: '2026-12-22T08:00:00Z' }];
+const consent = (text) => [{ kind: 'a', given: true, text, policy: 22, source: 'policy', at: '2026-12-22T08:00:00Z' }];
 
 test('Kürzer geht von der gelernten Dauer aus: dieselbe Zahl wie die Heute-Karte, mehr gekürzt als nach dem Modell', async ({ page }) => {
 	await page.clock.setFixedTime(MONDAY);

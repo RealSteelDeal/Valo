@@ -1,4 +1,4 @@
-import { isNative } from './platform.js';
+import { isNative, systemPlugin } from './platform.js';
 import { NATIVE_APP_NAME } from './brand.js';
 import { ageOf } from './energy.js';
 
@@ -111,16 +111,9 @@ export function startErrorOf(e, tries = 1) {
 	return { text: own ? `Aufzeichnung startet nicht: ${own}` : 'Aufzeichnung startet nicht. Gurt anfeuchten, anlegen und noch einmal versuchen.', relink: tries >= 2 };
 }
 
-let system = null;
 /** Seite dieser App in den iOS-Einstellungen öffnen (natives Modul „System“, nur in der iPhone-App). */
 export async function openSettings() {
-	if (globalThis.__tlSystem) return globalThis.__tlSystem.openSettings();
-	if (!isNative()) return;
-	if (!system) {
-		const { registerPlugin } = await import('@capacitor/core');
-		system = registerPlugin('System');
-	}
-	await system.openSettings();
+	await (await systemPlugin())?.openSettings();
 }
 
 export async function status() {

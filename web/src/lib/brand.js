@@ -5,7 +5,7 @@
 export const APP_NAME = 'Valo';
 
 /**
- * Anzeigename der iPhone-App, wie ihn iOS in Einstellungen und Health zeigt (CFBundleDisplayName). Er wechselt
- * erst mit der iOS-Phase (Web zuerst); bis dahin nennen Texte, die nur die App betreffen, diesen Namen.
+ * Anzeigename der iPhone-App, wie ihn iOS in Einstellungen und Health zeigt (CFBundleDisplayName, seit der
+ * iOS-Phase 25. 12. 2026 ebenfalls „Valo“). Texte, die nur die App betreffen, nennen diesen Namen.
  */
-export const NATIVE_APP_NAME = 'Trainingslog';
+export const NATIVE_APP_NAME = APP_NAME;

@@ -23,8 +23,26 @@ export const ICONS = [
 	{ file: 'badge-96.png', src: 'a-klein-einfarbig.svg', size: 96, transparent: true, color: '#ffffff' }
 ];
 
-/** Für das iOS-AppIcon der iPhone-App (iOS-Phase): 1024 px ohne Alphakanal, liegt nur in design/logo. */
+/** iOS-AppIcon der iPhone-App: 1024 px ohne Alphakanal, in design/logo und byte-gleich im Xcode-Projekt (`IOS_APP_ICON`). */
 export const APP_ICON_1024 = { file: 'a-app-icon-1024.png', src: 'a-app-icon.svg', size: 1024 };
+
+/** Ziele im Xcode-Projekt (unter web/), seit der iOS-Phase 25. 12. 2026 von `npm run brand` geschrieben. */
+export const IOS_APP_ICON = 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png';
+
+/**
+ * Startbild der iPhone-App: ein Quadrat, das `LaunchScreen.storyboard` füllend zuschneidet (`scaleAspectFill`),
+ * dreimal dieselbe Datei (1x/2x/3x, wie von Capacitor angelegt). `ref` ist die Gerätegröße, an der das Zeichen
+ * bemessen wird: auf dem iPhone 12 ist es so breit wie im Startbild der Web-App (30 % der kurzen Kante), damit
+ * beide Starts gleich aussehen. Die Startanimation läuft in der iPhone-App nicht (`intro.js`).
+ */
+export const IOS_SPLASH = {
+	dir: 'ios/App/App/Assets.xcassets/Splash.imageset',
+	files: ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png'],
+	size: 2732,
+	ref: { w: 390, h: 844 }
+};
+/** Breite des Zeichens im quadratischen Startbild der iPhone-App, in Pixeln. */
+export const iosSplashMark = ({ size, ref } = IOS_SPLASH) => 0.3 * size * (Math.min(ref.w, ref.h) / Math.max(ref.w, ref.h));
 
 /**
  * Startbilder der installierten Web-App auf dem iPhone (`apple-touch-startup-image`, nur Hochformat wie das

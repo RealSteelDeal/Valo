@@ -86,7 +86,7 @@ test('Ziel: Annahme ohne Trend, eigener Trend ab 3 Werten über 3 Wochen, halten
 	assert.equal(Math.round((one.date - now) / 86400000), GOAL_WEEKS * 7);
 	const up = cardioJourney(parts([[28, part('rad', { watts: 100 })], [14, part('rad', { watts: 104 })], [0, part('rad', { watts: 108 })]]), 'rad', { now }).rows[0];
 	assert.equal(up.goal.basis, 'trend');
-	assert.equal(up.goal.value, 125); // 2 W je Woche × 12 = 24 von 108 → über 15 % gedeckelt: 124,2 → 125
+	assert.equal(up.goal.value, 125); // 2 W pro Woche × 12 = 24 von 108 → über 15 % gedeckelt: 124,2 → 125
 	assert.match(goalWhy(up), /3 eingetragenen Werten/);
 	const down = cardioJourney(parts([[28, part('rad', { watts: 120 })], [14, part('rad', { watts: 110 })], [0, part('rad', { watts: 100 })]]), 'rad', { now }).rows[0];
 	assert.equal(down.goal.basis, 'hold');

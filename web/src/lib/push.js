@@ -1,14 +1,13 @@
 import { pb } from './pb.js';
 import { readNotify } from './notify.js';
 import { isNative } from './platform.js';
-import { localSchedule, localCancel, refreshLocalPlan, cancelAllLocal } from './localNotify.js';
+import { localSchedule, localCancel, refreshLocalPlan, cancelAllLocal, localEnabled } from './localNotify.js';
 import { uploadMessage } from './notifyText.js';
+import { DEVICE, syncRemote, dropRemote } from './apnsPush.js';
 
 // Web Push: Gerät an- und abmelden, Pausen-/Timer-/Upload-Meldungen beim Server planen.
 // Geplant wird nur, wenn dieses Gerät angemeldet ist; Fehler (z. B. kein Netz) werden
 // still ignoriert – die App zeigt Pausen und Timer ohnehin selbst an.
-
-const DEVICE = 'tl-push-device';
 
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -83,14 +82,20 @@ export async function disablePush() {
  * beim nächsten Versand 410, dann räumt der Server ihn selbst weg.
  */
 export async function releaseDevice() {
-	if (isNative()) return cancelAllLocal().catch(() => {});
+	// iPhone-App: Das Abo am Server gehört noch dem alten Konto; meldet sich hier ein anderes an, wandert es mit
+	// (gleiche Geräteadresse), bis dahin stellt Apple nach dem Abmelden nichts mehr zu.
+	if (isNative()) return Promise.all([cancelAllLocal(), dropRemote()]).catch(() => {});
 	try { const reg = await navigator.serviceWorker?.getRegistration(); await (await reg?.pushManager.getSubscription())?.unsubscribe(); } catch { /* kein Abo */ }
 	try { localStorage.removeItem(DEVICE); } catch { /* gesperrt */ }
 }
 
 /** Beim Start: Abo des Geräts mit dem Server abgleichen (z. B. nach Erneuerung durch den Browser). */
 export async function refreshPush() {
-	if (isNative()) return refreshLocalPlan();
+	if (isNative()) {
+		// erst am Server nachmelden: Der Plan am Gerät richtet sich danach, was der Server übernimmt
+		if (localEnabled()) await syncRemote();
+		return refreshLocalPlan();
+	}
 	if (!deviceEnabled() || pushSupport() !== 'ok' || permission() !== 'granted' || !pb.authStore.isValid) return;
 	try {
 		const reg = await navigator.serviceWorker.getRegistration();

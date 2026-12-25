@@ -5,12 +5,13 @@
 // Abmelden und Kontowechsel löschen ihn mit (`clearVault`); `vaultCleared()` wartet darauf. Ebenso die Warteschlange der
 // Fortschrittsfotos (IndexedDB `tl-photos`, P4-6, koerper-p4.md 3.4.1): `clearPhotoQueue`, `accountCleared()` wartet
 // auf beides.
+import { isNative } from './platform.js';
 import { forgetVaultKey } from './vaultKey.js';
 import { clearPhotoQueue } from './photoQueue.js';
 
 const OWNER = 'tl-owner';
 // Gerätedaten: bleiben beim Abmelden und Kontowechsel (Pulsgurt, Schalter, Ton, Darstellung samt Farb-Cache ab R5).
-export const DEVICE_KEYS = new Set([OWNER, 'tl-hr-device', 'tl-health', 'tl-local-notify', 'tl-sound', 'tl-sound-warn', 'tl-voice-last', 'tl-photo-turn', 'tl-push-offer', 'tl-speech', 'tl-appearance', 'tl-appearance-css', 'tl-list-view', 'tl-ex-view', 'tl-list-routine', 'tl-device-setup', 'tl-vol-dumbbell', 'tl-zone']);
+export const DEVICE_KEYS = new Set([OWNER, 'tl-hr-device', 'tl-health', 'tl-local-notify', 'tl-sound', 'tl-sound-warn', 'tl-voice-last', 'tl-photo-turn', 'tl-push-offer', 'tl-speech', 'tl-appearance', 'tl-appearance-css', 'tl-list-view', 'tl-ex-view', 'tl-list-routine', 'tl-device-setup', 'tl-vol-dumbbell', 'tl-zone', 'tl-live-activity', 'tl-live-activity-hr']);
 
 function storage() {
 	try { return globalThis.localStorage ?? null; } catch { return null; }
@@ -24,6 +25,7 @@ function storage() {
 export function clearAccountData({ keepOwner = false } = {}) {
 	clearVault();
 	clearPhotos();
+	clearNative();
 	const ls = storage();
 	if (!ls) return 0;
 	const keys = [];
@@ -50,6 +52,24 @@ export function clearVault() {
 	return p;
 }
 
+let nativeClearing = null;
+/**
+ * iPhone-App (Teil von `clearAccountData`): Das Widget „Valo heute“ zeigt nach dem Abmelden nichts vom alten Konto
+ * mehr, eine übrig gebliebene Live-Aktivität endet. Im Browser ohne Wirkung (die Module laden dort gar nicht).
+ */
+export function clearNative() {
+	if (!isNative() && !globalThis.__tlWidget && !globalThis.__tlLiveActivity) return Promise.resolve(true);
+	const p = Promise.all([
+		import('./widgetData.js').then((m) => m.clearWidget()),
+		import('./liveActivity.js').then((m) => m.endLiveActivity())
+	]).then(() => true, () => false);
+	nativeClearing = p;
+	p.finally(() => {
+		if (nativeClearing === p) nativeClearing = null;
+	});
+	return p;
+}
+
 /** Vor dem Neuladen nach Abmelden bzw. Kontowechsel: wartet, bis `tl-vault` gelöscht ist (höchstens ~2 s, vault.js). */
 export const vaultCleared = () => vaultClearing ?? Promise.resolve(true);
 
@@ -64,7 +84,7 @@ export function clearPhotos() {
 	return p;
 }
 /** Vor dem Neuladen nach Abmelden bzw. Kontowechsel: wartet auf `tl-vault` und `tl-photos` (je höchstens ~2 s). */
-export const accountCleared = () => Promise.all([vaultCleared(), photosClearing ?? Promise.resolve(true)]).then(([v, p]) => v && p);
+export const accountCleared = () => Promise.all([vaultCleared(), photosClearing ?? Promise.resolve(true), nativeClearing ?? Promise.resolve(true)]).then(([v, p]) => v && p);
 
 /** Liegen noch Kontodaten (`tl-*` außer Gerätedaten) in localStorage? */
 export function hasAccountData() {

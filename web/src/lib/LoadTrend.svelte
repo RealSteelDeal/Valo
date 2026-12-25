@@ -7,7 +7,7 @@
 	import { loadTrend } from './period.js';
 
 	/** weeks: `weekSummary`-Wochen in zeitlicher Folge; nowStart: Montag der laufenden Woche */
-	let { weeks = [], nowStart, label = 'Trainingslast je Woche' } = $props();
+	let { weeks = [], nowStart, label = 'Trainingslast pro Woche' } = $props();
 	const shown = $derived(weeks.filter((k) => k.load || k.start < nowStart));
 	const trend = $derived(loadTrend(weeks, nowStart));
 	const trendBy = $derived(new Map(trend.map((t) => [+t.date, t.value])));

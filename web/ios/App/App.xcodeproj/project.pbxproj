@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D40000000000000202 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000201 /* PrivacyInfo.xcprivacy */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -23,6 +24,32 @@
 		A1B2C3D4000000000000000B /* HeartRateParse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000A /* HeartRateParse.swift */; };
 		A1B2C3D4000000000000000D /* SystemPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000C /* SystemPlugin.swift */; };
 		A1B2C3D4000000000000000F /* AppearancePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000E /* AppearancePlugin.swift */; };
+		A1B2C3D40000000000000111 /* PasskeyFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000110 /* PasskeyFormat.swift */; };
+		A1B2C3D40000000000000113 /* PasskeyPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000112 /* PasskeyPlugin.swift */; };
+		A1B2C3D40000000000000115 /* PlacePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000114 /* PlacePlugin.swift */; };
+		A1B2C3D40000000000000117 /* WidgetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000116 /* WidgetPlugin.swift */; };
+		A1B2C3D40000000000000119 /* LiveActivityPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000118 /* LiveActivityPlugin.swift */; };
+		B1B2C3D40000000000000011 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000001 /* AppGroup.swift */; };
+		B1B2C3D40000000000000021 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000001 /* AppGroup.swift */; };
+		B1B2C3D40000000000000012 /* WidgetPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000002 /* WidgetPayload.swift */; };
+		B1B2C3D40000000000000022 /* WidgetPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000002 /* WidgetPayload.swift */; };
+		B1B2C3D40000000000000013 /* LiveFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000003 /* LiveFormat.swift */; };
+		B1B2C3D40000000000000023 /* LiveFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000003 /* LiveFormat.swift */; };
+		B1B2C3D40000000000000014 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000004 /* WorkoutActivityAttributes.swift */; };
+		B1B2C3D40000000000000024 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000004 /* WorkoutActivityAttributes.swift */; };
+		B1B2C3D40000000000000041 /* ValoWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000031 /* ValoWidgetsBundle.swift */; };
+		B1B2C3D40000000000000042 /* TodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000032 /* TodayWidget.swift */; };
+		B1B2C3D40000000000000043 /* WorkoutLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000033 /* WorkoutLiveActivity.swift */; };
+		B1B2C3D40000000000000044 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000036 /* PrivacyInfo.xcprivacy */; };
+		C1B2C3D40000000000000024 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1B2C3D40000000000000036 /* PrivacyInfo.xcprivacy */; };
+		B1B2C3D40000000000000051 /* ValoWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000050 /* ValoWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C1B2C3D40000000000000011 /* PushCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D40000000000000001 /* PushCrypto.swift */; };
+		C1B2C3D40000000000000021 /* PushCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D40000000000000001 /* PushCrypto.swift */; };
+		C1B2C3D40000000000000012 /* PushKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D40000000000000002 /* PushKey.swift */; };
+		C1B2C3D40000000000000022 /* PushKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D40000000000000002 /* PushKey.swift */; };
+		C1B2C3D40000000000000023 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000001 /* AppGroup.swift */; };
+		C1B2C3D40000000000000041 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D40000000000000031 /* NotificationService.swift */; };
+		C1B2C3D40000000000000051 /* ValoNotify.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C1B2C3D40000000000000050 /* ValoNotify.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -40,12 +67,68 @@
 		A1B2C3D40000000000000001 /* HeartRatePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartRatePlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000003 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000005 /* HealthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthPlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000201 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1B2C3D40000000000000007 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		A1B2C3D40000000000000008 /* HeartRateRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartRateRecorder.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000A /* HeartRateParse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartRateParse.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000C /* SystemPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000E /* AppearancePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearancePlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000110 /* PasskeyFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasskeyFormat.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000112 /* PasskeyPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasskeyPlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000114 /* PlacePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacePlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000116 /* WidgetPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetPlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000118 /* LiveActivityPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityPlugin.swift; sourceTree = "<group>"; };
+		B1B2C3D40000000000000001 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
+		B1B2C3D40000000000000002 /* WidgetPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetPayload.swift; sourceTree = "<group>"; };
+		B1B2C3D40000000000000003 /* LiveFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveFormat.swift; sourceTree = "<group>"; };
+		B1B2C3D40000000000000004 /* WorkoutActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityAttributes.swift; sourceTree = "<group>"; };
+		B1B2C3D40000000000000031 /* ValoWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValoWidgetsBundle.swift; sourceTree = "<group>"; };
+		B1B2C3D40000000000000032 /* TodayWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWidget.swift; sourceTree = "<group>"; };
+		B1B2C3D40000000000000033 /* WorkoutLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLiveActivity.swift; sourceTree = "<group>"; };
+		B1B2C3D40000000000000034 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B1B2C3D40000000000000035 /* ValoWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ValoWidgets.entitlements; sourceTree = "<group>"; };
+		B1B2C3D40000000000000036 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C1B2C3D40000000000000036 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		B1B2C3D40000000000000050 /* ValoWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ValoWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1B2C3D40000000000000001 /* PushCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushCrypto.swift; sourceTree = "<group>"; };
+		C1B2C3D40000000000000002 /* PushKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushKey.swift; sourceTree = "<group>"; };
+		C1B2C3D40000000000000031 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		C1B2C3D40000000000000034 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C1B2C3D40000000000000035 /* ValoNotify.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ValoNotify.entitlements; sourceTree = "<group>"; };
+		C1B2C3D40000000000000050 /* ValoNotify.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ValoNotify.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		B1B2C3D40000000000000070 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B1B2C3D40000000000000060;
+			remoteInfo = ValoWidgets;
+		};
+		C1B2C3D40000000000000070 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C1B2C3D40000000000000060;
+			remoteInfo = ValoNotify;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B1B2C3D40000000000000052 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B1B2C3D40000000000000051 /* ValoWidgets.appex in Embed Foundation Extensions */,
+				C1B2C3D40000000000000051 /* ValoNotify.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		504EC3011FED79650016851F /* Frameworks */ = {
@@ -56,6 +139,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1B2C3D40000000000000062 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1B2C3D40000000000000062 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -63,6 +160,9 @@
 			isa = PBXGroup;
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
+				B1B2C3D40000000000000090 /* Shared */,
+				B1B2C3D40000000000000091 /* ValoWidgets */,
+				C1B2C3D40000000000000091 /* ValoNotify */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
 			);
@@ -72,6 +172,8 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				B1B2C3D40000000000000050 /* ValoWidgets.appex */,
+				C1B2C3D40000000000000050 /* ValoNotify.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -84,12 +186,18 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				A1B2C3D40000000000000005 /* HealthPlugin.swift */,
 				A1B2C3D40000000000000007 /* App.entitlements */,
+				A1B2C3D40000000000000201 /* PrivacyInfo.xcprivacy */,
 				A1B2C3D40000000000000003 /* MainViewController.swift */,
 				A1B2C3D40000000000000001 /* HeartRatePlugin.swift */,
 				A1B2C3D40000000000000008 /* HeartRateRecorder.swift */,
 				A1B2C3D4000000000000000A /* HeartRateParse.swift */,
 				A1B2C3D4000000000000000C /* SystemPlugin.swift */,
 				A1B2C3D4000000000000000E /* AppearancePlugin.swift */,
+				A1B2C3D40000000000000110 /* PasskeyFormat.swift */,
+				A1B2C3D40000000000000112 /* PasskeyPlugin.swift */,
+				A1B2C3D40000000000000114 /* PlacePlugin.swift */,
+				A1B2C3D40000000000000116 /* WidgetPlugin.swift */,
+				A1B2C3D40000000000000118 /* LiveActivityPlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -98,6 +206,43 @@
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		B1B2C3D40000000000000090 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				B1B2C3D40000000000000001 /* AppGroup.swift */,
+				B1B2C3D40000000000000002 /* WidgetPayload.swift */,
+				B1B2C3D40000000000000003 /* LiveFormat.swift */,
+				B1B2C3D40000000000000004 /* WorkoutActivityAttributes.swift */,
+				C1B2C3D40000000000000001 /* PushCrypto.swift */,
+				C1B2C3D40000000000000002 /* PushKey.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		B1B2C3D40000000000000091 /* ValoWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				B1B2C3D40000000000000031 /* ValoWidgetsBundle.swift */,
+				B1B2C3D40000000000000032 /* TodayWidget.swift */,
+				B1B2C3D40000000000000033 /* WorkoutLiveActivity.swift */,
+				B1B2C3D40000000000000034 /* Info.plist */,
+				B1B2C3D40000000000000035 /* ValoWidgets.entitlements */,
+				B1B2C3D40000000000000036 /* PrivacyInfo.xcprivacy */,
+			);
+			path = ValoWidgets;
+			sourceTree = "<group>";
+		};
+		C1B2C3D40000000000000091 /* ValoNotify */ = {
+			isa = PBXGroup;
+			children = (
+				C1B2C3D40000000000000031 /* NotificationService.swift */,
+				C1B2C3D40000000000000034 /* Info.plist */,
+				C1B2C3D40000000000000035 /* ValoNotify.entitlements */,
+				C1B2C3D40000000000000036 /* PrivacyInfo.xcprivacy */,
+			);
+			path = ValoNotify;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -110,10 +255,13 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				B1B2C3D40000000000000052 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B1B2C3D40000000000000071 /* PBXTargetDependency */,
+				C1B2C3D40000000000000071 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -122,6 +270,40 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B1B2C3D40000000000000060 /* ValoWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1B2C3D40000000000000080 /* Build configuration list for PBXNativeTarget "ValoWidgets" */;
+			buildPhases = (
+				B1B2C3D40000000000000061 /* Sources */,
+				B1B2C3D40000000000000062 /* Frameworks */,
+				B1B2C3D40000000000000063 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ValoWidgets;
+			productName = ValoWidgets;
+			productReference = B1B2C3D40000000000000050 /* ValoWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C1B2C3D40000000000000060 /* ValoNotify */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C1B2C3D40000000000000080 /* Build configuration list for PBXNativeTarget "ValoNotify" */;
+			buildPhases = (
+				C1B2C3D40000000000000061 /* Sources */,
+				C1B2C3D40000000000000062 /* Frameworks */,
+				C1B2C3D40000000000000063 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ValoNotify;
+			productName = ValoNotify;
+			productReference = C1B2C3D40000000000000050 /* ValoNotify.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -135,6 +317,14 @@
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
+						ProvisioningStyle = Automatic;
+					};
+					B1B2C3D40000000000000060 = {
+						CreatedOnToolsVersion = 26.0;
+						ProvisioningStyle = Automatic;
+					};
+					C1B2C3D40000000000000060 = {
+						CreatedOnToolsVersion = 26.0;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -156,6 +346,8 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				B1B2C3D40000000000000060 /* ValoWidgets */,
+				C1B2C3D40000000000000060 /* ValoNotify */,
 			);
 		};
 /* End PBXProject section */
@@ -171,6 +363,23 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				A1B2C3D40000000000000202 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1B2C3D40000000000000063 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1B2C3D40000000000000044 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1B2C3D40000000000000063 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C1B2C3D40000000000000024 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -190,10 +399,59 @@
 				A1B2C3D4000000000000000B /* HeartRateParse.swift in Sources */,
 				A1B2C3D4000000000000000D /* SystemPlugin.swift in Sources */,
 				A1B2C3D4000000000000000F /* AppearancePlugin.swift in Sources */,
+				A1B2C3D40000000000000111 /* PasskeyFormat.swift in Sources */,
+				A1B2C3D40000000000000113 /* PasskeyPlugin.swift in Sources */,
+				A1B2C3D40000000000000115 /* PlacePlugin.swift in Sources */,
+				A1B2C3D40000000000000117 /* WidgetPlugin.swift in Sources */,
+				A1B2C3D40000000000000119 /* LiveActivityPlugin.swift in Sources */,
+				B1B2C3D40000000000000011 /* AppGroup.swift in Sources */,
+				B1B2C3D40000000000000012 /* WidgetPayload.swift in Sources */,
+				B1B2C3D40000000000000013 /* LiveFormat.swift in Sources */,
+				B1B2C3D40000000000000014 /* WorkoutActivityAttributes.swift in Sources */,
+				C1B2C3D40000000000000011 /* PushCrypto.swift in Sources */,
+				C1B2C3D40000000000000012 /* PushKey.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1B2C3D40000000000000061 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1B2C3D40000000000000021 /* AppGroup.swift in Sources */,
+				B1B2C3D40000000000000022 /* WidgetPayload.swift in Sources */,
+				B1B2C3D40000000000000023 /* LiveFormat.swift in Sources */,
+				B1B2C3D40000000000000024 /* WorkoutActivityAttributes.swift in Sources */,
+				B1B2C3D40000000000000041 /* ValoWidgetsBundle.swift in Sources */,
+				B1B2C3D40000000000000042 /* TodayWidget.swift in Sources */,
+				B1B2C3D40000000000000043 /* WorkoutLiveActivity.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1B2C3D40000000000000061 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C1B2C3D40000000000000023 /* AppGroup.swift in Sources */,
+				C1B2C3D40000000000000021 /* PushCrypto.swift in Sources */,
+				C1B2C3D40000000000000022 /* PushKey.swift in Sources */,
+				C1B2C3D40000000000000041 /* NotificationService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B1B2C3D40000000000000071 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B1B2C3D40000000000000060 /* ValoWidgets */;
+			targetProxy = B1B2C3D40000000000000070 /* PBXContainerItemProxy */;
+		};
+		C1B2C3D40000000000000071 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C1B2C3D40000000000000060 /* ValoNotify */;
+			targetProxy = C1B2C3D40000000000000070 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -370,6 +628,106 @@
 			};
 			name = Release;
 		};
+		B1B2C3D40000000000000081 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ValoWidgets/ValoWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ValoWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = at.schuetters.trainingslog.ValoWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B1B2C3D40000000000000082 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ValoWidgets/ValoWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ValoWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = at.schuetters.trainingslog.ValoWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		C1B2C3D40000000000000081 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ValoNotify/ValoNotify.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ValoNotify/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = at.schuetters.trainingslog.NotificationService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C1B2C3D40000000000000082 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ValoNotify/ValoNotify.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ValoNotify/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = at.schuetters.trainingslog.NotificationService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -387,6 +745,24 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1B2C3D40000000000000080 /* Build configuration list for PBXNativeTarget "ValoWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1B2C3D40000000000000081 /* Debug */,
+				B1B2C3D40000000000000082 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C1B2C3D40000000000000080 /* Build configuration list for PBXNativeTarget "ValoNotify" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C1B2C3D40000000000000081 /* Debug */,
+				C1B2C3D40000000000000082 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

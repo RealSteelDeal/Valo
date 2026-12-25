@@ -7,8 +7,8 @@ test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
 const coachPatches = (db) => db.patches.filter((p) => 'coach' in p).map((p) => p.coach);
 // Einwilligungen im Mock-Protokoll (Freunde F6)
-const A = { kind: 'a', given: true, text: 'a2', policy: 21, source: 'register', at: '2026-12-04T10:00:00Z' };
-const B = (given = true, at = '2026-12-04T10:01:00Z') => ({ kind: 'b', given, text: 'b1', policy: 21, source: 'settings', at });
+const A = { kind: 'a', given: true, text: 'a2', policy: 22, source: 'register', at: '2026-12-04T10:00:00Z' };
+const B = (given = true, at = '2026-12-04T10:01:00Z') => ({ kind: 'b', given, text: 'b1', policy: 22, source: 'settings', at });
 const SHOULDER = { area: 'schulter', side: '', kind: 'op', avoid: ['dips'], ask: ['overhead', 'abd_er'], note: '' };
 const legacy = (page) => page.locator('.rest.legacy');
 
@@ -71,13 +71,13 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await expect(page.locator('#q-exp > summary')).toContainText('geändert');
 	await expect(saveBtn(page)).toBeVisible();
 	await question(page, 'time');
-	await expect(page.getByRole('textbox', { name: 'Kraft: Tage je Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung
+	await expect(page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung
 	// ungültige Eingabe: Teaser zeigt sie nicht („9× Kraft“), nur „Eingabe prüfen“ (Gegenprüfung 20. 12. 2026)
-	await page.getByRole('textbox', { name: 'Kraft: Tage je Woche' }).fill('9');
+	await page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' }).fill('9');
 	await expect(page.locator('#q-time > summary')).toContainText('Eingabe prüfen');
 	await expect(page.locator('#q-time > summary')).not.toContainText('9×');
-	await page.getByRole('textbox', { name: 'Kraft: Tage je Woche' }).fill('3');
-	await page.getByRole('button', { name: 'Kraft: Tage je Woche: 1 weniger' }).click();
+	await page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' }).fill('3');
+	await page.getByRole('button', { name: 'Kraft: Tage pro Woche: 1 weniger' }).click();
 	await page.getByRole('radio', { name: '60', exact: true }).click();
 	await expect(page.locator('#q-time > summary')).toContainText('2× Kraft');
 	await (await question(page, 'focus')).getByRole('button', { name: 'Rücken', exact: true }).click();

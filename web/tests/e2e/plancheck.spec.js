@@ -29,7 +29,7 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	await expect(page.locator('#plan-check')).not.toHaveAttribute('open', '');
 	await head.click();
 	// L-S11: Zeilenliste, je Zeile ein Wert; Rumpf zählt nur Rumpf-Übungen (wie „Keine Rumpf-Übung am Mo und Fr“)
-	await expect(card.getByRole('list', { name: 'Sätze je Woche' }).getByRole('listitem')).toHaveText(['Brust6', 'Rücken15', 'Beine & Gesäß12', 'Rumpf-Übungen0', 'Arme21', 'Schultern3']);
+	await expect(card.getByRole('list', { name: 'Sätze pro Woche' }).getByRole('listitem')).toHaveText(['Brust6', 'Rücken15', 'Beine & Gesäß12', 'Rumpf-Übungen0', 'Arme21', 'Schultern3']);
 	await expect(card.getByRole('link', { name: 'Vorschlag dazu in Plan aktualisieren' })).toHaveAttribute('href', '/plan/aktualisieren');
 	await expect(card).toContainText(/Keine Rumpf-Übung \(Bauch, Stütz\) am \w\w und \w\w/); // L-S11
 	await expect(card).toContainText('Mittwoch zählt als Bonus');
@@ -46,8 +46,8 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	await page.keyboard.press('Escape');
 	await settled(page);
 
-	// Sätze je Muskelgruppe als Tabelle; „Sätze je Woche“ als Zeilenliste (L-S11)
-	await card.getByRole('button', { name: /Sätze je Woche/ }).click();
+	// Sätze je Muskelgruppe als Tabelle; „Sätze pro Woche“ als Zeilenliste (L-S11)
+	await card.getByRole('button', { name: /Sätze pro Woche/ }).click();
 	const vol = sheet(page, 'Sätze je Muskelgruppe');
 	await expect(vol.getByRole('row', { name: /Rücken/ }).getByRole('cell')).toHaveText(['15', '2']);
 	await page.keyboard.press('Escape');
@@ -60,7 +60,7 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	await expect.poll(() => db.user.goal_log?.at(-1)?.zone2).toBe(115); // Ausdauer = alle Cardio-Blöcke inkl. Aufwärmen
 	await expect(dayRow(page, 'Mittwoch')).not.toHaveAccessibleName(/Bonus/);
 	await expect(card).not.toContainText('Mittwoch zählt als Bonus');
-	await expect(card).toContainText('Ausdauer im Plan: 115 min je Woche');
+	await expect(card).toContainText('Ausdauer im Plan: 115 min pro Woche');
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 3)).toEqual(before.find((e) => e.day === 3));
 	expect(db.user.notify.plan.find((e) => e.day === 3)).not.toHaveProperty('optional');

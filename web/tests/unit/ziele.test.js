@@ -422,7 +422,7 @@ test('U6 S8: Auslöser mit dem Ausdauer-Ziel statt 150 min; Abnehmen mit Zusatzz
 });
 
 test('U6 S7: Kraft vor Ausdauer → Zone 2 auf 15 min vor dem Sätze-Kürzen; ohne Ziele wie bisher', () => {
-	// Zone 2 erfüllt (40 von 40 min je Woche), damit S6 nicht auslöst
+	// Zone 2 erfüllt (40 von 40 min pro Woche), damit S6 nicht auslöst
 	const entries = [1, 2, 3].map((k) => ent(wk(k, 0), kraftR, { duration: 90, cardio: [{ phase: 'ausdauer', role: 'main', minutes: 40 }] }));
 	const plain = rowsOf(update(entries), 'S7');
 	assert.ok(!plain.some((x) => x.edits.some((e) => e.type === 'minutes' && e.blockId === 'cardio')));
@@ -449,7 +449,7 @@ test('U6 S7 neben S6: dieselbe Zone-2-Kürzung erscheint nur einmal', () => {
 });
 
 test('U6 S7 und S8 widersprechen sich nicht: kürzt S7 die Routine, verlängert S8 Zone 2 dort nicht', () => {
-	// 45 min im Profil, Kraft vor Ausdauer, je Woche 2 Einheiten à 58 min mit 20 min Zone 2 (Soll 40 erfüllt)
+	// 45 min im Profil, Kraft vor Ausdauer, pro Woche 2 Einheiten à 58 min mit 20 min Zone 2 (Soll 40 erfüllt)
 	const z2 = [{ phase: 'ausdauer', role: 'main', minutes: 20 }];
 	const entries = [1, 2, 3].flatMap((k) => [ent(wk(k, 0), kraftR, { duration: 58, cardio: z2 }), ent(wk(k, 4), kraftR, { duration: 58, cardio: z2 })]);
 	const res = update(entries, { coach: { v: 1, minutes: 45, goals: g(['kraft', 2], ['gesundheit', 1]) } });

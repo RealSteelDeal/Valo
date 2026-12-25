@@ -54,6 +54,8 @@ type Service struct {
 	// ConsentOK: darf das Konto Daten am Server ablegen (Bestandskonto bzw. Einwilligung A)? main.go setzt
 	// account.ConsentOK; nil = keine Prüfung (Tests dieses Pakets). Das Paket liest die Einwilligungen nie selbst.
 	ConsentOK func(app core.App, user *core.Record) (bool, error)
+	// APNs: Versand an die iPhone-App; nil, solange der Schlüssel von Apple fehlt (apns.go).
+	APNs *APNs
 
 	mu   sync.Mutex
 	keys *Keys
@@ -88,6 +90,12 @@ func New(app core.App) *Service {
 // Register hängt Routen, Worker und Zeitplan an die App.
 func Register(app core.App) *Service {
 	s := New(app)
+	// Ein kaputter Schlüssel hält den Server nicht auf: Die iPhone-App plant dann weiter selbst.
+	apns, err := APNsFromEnv()
+	if err != nil {
+		app.Logger().Error("push: APNs nicht eingerichtet", "error", err)
+	}
+	s.APNs = apns
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		s.routes(e)
 		ctx, cancel := context.WithCancel(context.Background())
@@ -178,7 +186,7 @@ func webpushSender(ctx context.Context, t Target, payload []byte, keys Keys) (in
 		Subscriber:      t.Origin,
 		VAPIDPublicKey:  keys.Public,
 		VAPIDPrivateKey: keys.Private,
-		TTL:             600,
+		TTL:             pushTTL,
 		Urgency:         webpush.UrgencyHigh,
 	})
 	if err != nil {
@@ -188,12 +196,21 @@ func webpushSender(ctx context.Context, t Target, payload []byte, keys Keys) (in
 	return resp.StatusCode, nil
 }
 
+// pushTTL: So viele Sekunden hält der Push-Dienst eine Mitteilung für ein Gerät ohne Netz bereit.
+const pushTTL = 600
+
 // ErrNoDevice: Das Konto hat kein Abo.
 var ErrNoDevice = errors.New("kein Gerät angemeldet")
 
 // errUnreachable steht für jeden Verbindungsfehler: Der Text des Fehlers enthielte die Adresse des Abos (ihr Pfad ist
 // sein Geheimnis) und Namen aus dem internen Netz; er geht nur gekürzt ins Log, nie in die Antwort oder in push_jobs.
 var errUnreachable = errors.New("Push-Dienst nicht erreichbar")
+
+// errNoAPNs: Das Konto hat ein Abo der iPhone-App, dem Server fehlt aber (wieder) der Schlüssel von Apple.
+// apnsStale: so lange gilt ein Abo der iPhone-App ohne neue Anmeldung des Geräts.
+const apnsStale = 60 * 24 * time.Hour
+
+var errNoAPNs = errors.New("Apple-Push nicht eingerichtet")
 
 // errInternal: Fehler am eigenen Server (Datenbank, Schlüssel); Einzelheiten stehen nur im Log.
 var errInternal = errors.New("Serverfehler")
@@ -207,7 +224,8 @@ func cause(err error) error {
 	return err
 }
 
-// SendToUser stellt eine Nachricht an alle Geräte eines Nutzers zu.
+// SendToUser stellt eine Nachricht an alle Geräte eines Nutzers zu; die iPhone-App (APNs) bekommt nur, was sie nicht
+// selbst am Gerät erzeugt (deviceOnly).
 // Abgelaufene Abos (404/410) werden gelöscht, ebenso nach maxFailures Versuchen Abos, deren Dienst nicht in der Liste
 // steht. Liefert die Zahl erfolgreicher Zustellungen.
 func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int, error) {
@@ -228,12 +246,31 @@ func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int
 	var lastErr error
 	for _, sub := range subs {
 		t := Target{Endpoint: sub.GetString("endpoint"), P256dh: sub.GetString("p256dh"), Auth: sub.GetString("auth"), Origin: sub.GetString("origin")}
-		known := s.KnownHost(t.Endpoint)
+		apns := isAPNs(t.Endpoint)
+		if apns && deviceOnly[m.Tag] {
+			continue
+		}
+		if apns && s.APNs == nil {
+			lastErr = errNoAPNs
+			continue
+		}
+		// Die App meldet ihr Gerät bei jeder Nutzung neu an. Ein Abo, das lange niemand erneuert hat, gehört zu einer
+		// gelöschten App oder einem abgemeldeten Gerät, das den Server nicht mehr erreicht hat: Apple meldet das nicht
+		// verlässlich, also endet es hier (G).
+		if apns && s.Now().Sub(sub.GetDateTime("updated").Time()) > apnsStale {
+			_ = s.app.Delete(sub)
+			continue
+		}
+		known := apns || s.KnownHost(t.Endpoint)
 		var status int
 		var err error
 		if known {
 			sctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-			status, err = s.Send(sctx, t, Payload(m, t.Origin), keys)
+			if apns {
+				status, err = s.APNs.Send(sctx, t, m)
+			} else {
+				status, err = s.Send(sctx, t, Payload(m, t.Origin), keys)
+			}
 			cancel()
 		} else {
 			err = errors.New("Push-Dienst unbekannt")
@@ -250,6 +287,10 @@ func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int
 		default:
 			switch {
 			case !known:
+			case errors.As(err, new(*APNsError)):
+				// z. B. InvalidProviderToken (Key-ID, Team-ID) oder BadTopic: ohne diese Zeile sähe man den Grund nirgends
+				s.app.Logger().Warn("push: Apple lehnt ab", "error", err.Error())
+				err = errors.New("Push-Dienst antwortet " + http.StatusText(status))
 			case err != nil:
 				s.app.Logger().Warn("push: Zustellung gescheitert", "host", endpointHost(t.Endpoint), "error", cause(err).Error())
 				err = errUnreachable

@@ -2,14 +2,14 @@
 	// Piktogramm einer Cardio-Aktivität (Zuordnung in activityIcons.js): eigene Zeichnung oder Lucide-Icon, Linien in
 	// der Textfarbe. Dekorativ (aria-hidden): Die Aktivität steht immer als Text daneben bzw. im Namen der Fläche.
 	import { iconOf, PICTOGRAMS } from './activityIcons.js';
-	import Bike from '@lucide/svelte/icons/bike';
+	import Bike from '@lucide/svelte/icons/person-cycling';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 
 	/** key: Aktivität (cardio_logs.device, '' = keine Vorgabe); class: Größe über CSS (width/height) */
 	let { key = '', class: cls = '' } = $props();
 
-	const LUCIDE = { bike: Bike, 'heart-pulse': HeartPulse, 'rotate-ccw': RotateCcw };
+	const LUCIDE = { 'person-cycling': Bike, 'heart-pulse': HeartPulse, 'rotate-ccw': RotateCcw };
 	const name = $derived(iconOf(key));
 	const Lucide = $derived(name.startsWith('lucide:') ? LUCIDE[name.slice(7)] : null);
 	const nodes = $derived(Lucide ? [] : PICTOGRAMS[name] || []);

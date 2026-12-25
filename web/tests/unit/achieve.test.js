@@ -104,7 +104,7 @@ test('D2/J3: Bestwerte einer Übung unter „Meiden“ ohne Gold', () => {
 	assert.deepEqual([...goldKeys([{ key: 'dp' }], avoided)], [], 'nur gemieden: kein Gold');
 });
 
-test('Startseite: Wochenziel einmal je Woche und dann ohne Trainingstag und Erledigt; Zone 2 nur allein', () => {
+test('Startseite: Wochenziel einmal pro Woche und dann ohne Trainingstag und Erledigt; Zone 2 nur allein', () => {
 	const base = { todayKey: '2026-12-10', planned: true, done: [] };
 	// Kraft-Soll erreicht: Wochenziel läuft, Trainingstag nicht (gilt aber als gezeigt)
 	let r = planStart({ ...base, week: W({ kraft: 2 }), done: [{ started: '2026-12-10T16:00:00.000Z' }] });

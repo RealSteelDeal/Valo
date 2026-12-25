@@ -266,12 +266,12 @@ export function volumeRows({ soll = null, ist = null, avg = null } = {}) {
 /** „4,5“ bzw. „4“ (eine Nachkommastelle, Dezimalkomma). */
 export const fmtSets = (n) => String(Math.round((Number(n) || 0) * 10) / 10).replace('.', ',');
 
-// Reihenfolge der Kurzzeile „Sätze je Woche“ (Plan-Check, Routineneditor)
+// Reihenfolge der Kurzzeile „Sätze pro Woche“ (Plan-Check, Routineneditor)
 export const LINE_ORDER = ['brust', 'ruecken', 'beine', 'rumpf', 'arme', 'schultern'];
 
 const setsIn = (v) => (typeof v === 'number' ? v : v?.sets || 0);
 
-/** Zeilen „Sätze je Woche“ (Plan-Check, L-S11: je Zeile ein Wert) aus einem Volumen ({ groups, core }), alle sechs Gruppen. */
+/** Zeilen „Sätze pro Woche“ (Plan-Check, L-S11: je Zeile ein Wert) aus einem Volumen ({ groups, core }), alle sechs Gruppen. */
 export function volumeLines(vol = {}) {
 	return LINE_ORDER.map((k) => ({ key: k, label: k === 'rumpf' ? CORE_SHORT : GROUPS.find((g) => g.key === k).label, sets: k === 'rumpf' ? coreOf(vol) || 0 : setsIn(vol?.groups?.[k]) }));
 }

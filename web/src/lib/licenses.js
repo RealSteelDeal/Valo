@@ -42,6 +42,7 @@ export const LIBRARIES = [
 	{ name: 'Capacitor iOS', npm: '@capacitor/ios', holder: 'Drifty Co.', license: 'MIT' },
 	{ name: 'Capacitor Haptics', npm: '@capacitor/haptics', holder: 'Ionic', license: 'MIT' },
 	{ name: 'Capacitor Local Notifications', npm: '@capacitor/local-notifications', holder: 'Ionic', license: 'MIT' },
+	{ name: 'Capacitor Push Notifications', npm: '@capacitor/push-notifications', holder: 'Ionic', license: 'MIT' },
 	{ name: 'tslib', npm: 'tslib', holder: 'Microsoft Corporation', license: '0BSD' }
 ];
 

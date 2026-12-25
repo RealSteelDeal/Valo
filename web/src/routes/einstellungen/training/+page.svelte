@@ -47,7 +47,7 @@
 	import SettingRow from '$lib/SettingRow.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
-	import Trash from '@lucide/svelte/icons/trash-2';
+	import Trash from '@lucide/svelte/icons/trash';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Award from '@lucide/svelte/icons/award';
 	import Armchair from '@lucide/svelte/icons/armchair';
@@ -374,12 +374,12 @@
 		<Disclosure variant="teaser" id="q-time" bind:open={accOpen.time} level={3} icon={CARD_ICONS.time} title="Tage und Zeit" teaser={teasers.time || `Noch offen · ${teasers.timeDefault}`} flags={flagsOf('time')}>
 			<div class="qhead"><p class="q">Wie oft und wie lange willst du trainieren?</p>{@render info('time', 'Tage und Zeit')}</div>
 			{@render why('Bei wenig Zeit zählt der Wochenumfang mehr als die Häufigkeit [11].', 'time')}
-			<p class="lbl">Kraft: Tage je Woche</p>
-			<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage je Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
+			<p class="lbl">Kraft: Tage pro Woche</p>
+			<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
 			{#if form.kraft === ''}<p class="mute hint">Vorgabe nach deiner Erfahrung</p>{/if}
 			{#if err.kraft}<p class="err">{err.kraft}</p>{/if}
-			<p class="lbl">Ausdauer: Tage je Woche</p>
-			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauer: Tage je Woche" invalid={!!err.ausdauer} />
+			<p class="lbl">Ausdauer: Tage pro Woche</p>
+			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauer: Tage pro Woche" invalid={!!err.ausdauer} />
 			{#if err.ausdauer}<p class="err">{err.ausdauer}</p>{/if}
 			<p class="lbl" id="c-min">Minuten je Kraft-Einheit</p>
 			<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="c-min">

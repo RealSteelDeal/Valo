@@ -284,7 +284,9 @@ const WORDS = [
 	[/Ausdauer-Eintr|Cardio-Teil/, '„Ausdauer-Teil“'],
 	[/kg (weniger |mehr )?(Hilfe|Unterstützung)|(Mehr|Weniger|Ohne) Unterstützung/, '„Gegengewicht“'],
 	[/\bZug (waagrecht|senkrecht)|Zug- und Druck|Bein, Zug und Druck/, '„Ziehen“ und „Drücken“ (Bewegung)'],
-	[/wird übertragen|Noch nicht übertragen/, '„hochladen“ statt „übertragen“']
+	[/wird übertragen|Noch nicht übertragen/, '„hochladen“ statt „übertragen“'],
+	// Lukas 25. 12. 2026: so, wie es ein Trainer sagt
+	[/\bje Woche\b/, '„pro Woche“ statt „je Woche“']
 ];
 const wordRule = (t) => {
 	for (const [re, hint] of WORDS) if (re.test(t.text)) return hint;
@@ -300,7 +302,9 @@ const WORD_ALLOW = [
 	['lib/stats.js', /^RIR$/, 'Spaltenkopf im CSV (einfach.test.js: rirLabel/CSV behält „RIR“)'],
 	['lib/routine.js', /^Cardio$/, 'frühere automatische Blocknamen (AUTO_NAMES_OLD), nur zum Wiedererkennen alter Routinen'],
 	['lib/privacy.js', 'Wochen-Soll', 'Datenschutzerklärung: Wortlaut der Fassung bleibt, bis eine neue Fassung ansteht'],
-	['lib/storageInfo.js', 'Wochen-Soll', 'Liste „Was gespeichert wird“ gehört zur Datenschutzerklärung (gleiche Fassung)']
+	['lib/storageInfo.js', 'Wochen-Soll', 'Liste „Was gespeichert wird“ gehört zur Datenschutzerklärung (gleiche Fassung)'],
+	['lib/privacy.js', 'je Woche', 'Datenschutzerklärung: Wortlaut der Fassung bleibt; meint dort „für jede Woche einzeln“'],
+	['lib/storageInfo.js', 'je Woche', 'Liste „Was gespeichert wird“ gehört zur Datenschutzerklärung (gleiche Fassung)']
 ];
 
 test('Wortliste: verbotene Wörter in sichtbaren Texten', () => {

@@ -9,6 +9,7 @@
 	import { flushActivities, flushActivitiesIfWaiting, onActivityQueue } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
 	import { flushPhotosIfWaiting } from '$lib/photos'; // Fortschrittsfotos (P4-6): Warteschlange in IndexedDB
 	import { onLocalTap, refreshIfNewDay } from '$lib/localNotify';
+	import { onRemoteTap } from '$lib/apnsPush';
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
 	import { claimDevice, leaveOldAccount, accountCleared } from '$lib/account';
@@ -200,6 +201,8 @@
 		if (isNative()) applyNative();
 		// iPhone-App: Aufzeichnung des Pulsgurts ohne laufende Einheit beenden (SW-20)
 		if (isNative()) stopOrphanRecording(() => !!live.s?.hr).catch(() => {});
+		// iPhone-App: Live-Aktivität ohne laufende Einheit beenden (nur beim Start der App; sonst beendet sie die Einheit selbst)
+		if (isNative() && !live.s) import('$lib/liveActivity.js').then((m) => m.endLiveActivity()).catch(() => {});
 		// R5: Cache der eigenen Farben nach einem Update neu rechnen (lädt lib/color.js nur mit gewählten Farben)
 		syncColorCache().catch(() => {});
 		if (pb.authStore.isValid && claimDevice(pb.authStore.record?.id)) {
@@ -267,12 +270,13 @@
 		const unOutbox = onOutbox(replan);
 		const unActs = onActivityQueue(replan);
 		const unTap = onLocalTap((url) => goto(url));
+		const unRemoteTap = onRemoteTap((url) => goto(url));
 		// W1: Zahl am App-Symbol = noch nicht hochgeladene Einträge (Home-Bildschirm-App mit erlaubten Mitteilungen)
 		const unBadge = installBadge(() => pb.authStore.isValid);
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { clearInterval(poll); unSwitch(); unFull(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); removeEventListener('vite:preloadError', preloadFailed); document.removeEventListener('touchstart', noop); };
+		return () => { clearInterval(poll); unSwitch(); unFull(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); unRemoteTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); removeEventListener('vite:preloadError', preloadFailed); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 

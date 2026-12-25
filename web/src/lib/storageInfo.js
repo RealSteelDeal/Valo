@@ -66,11 +66,13 @@ export const STORAGE = [
 	{ key: 'tl-hr-key', store: 'local', scope: 'konto', purpose: 'Ob ein Schlüssel für den Puls-Import existiert (nie der Schlüssel selbst).', until: ACCOUNT_GONE },
 	{ key: 'tl-hr-seen', store: 'local', scope: 'konto', purpose: 'Höchster gemessener Puls, für den Ausdauer-Puls.', until: ACCOUNT_GONE },
 	{ key: 'tl-health-written', store: 'local', scope: 'konto', purpose: 'Welche Einheiten schon in Apple Health eingetragen sind (nur Kennungen), damit nichts doppelt landet.', until: ACCOUNT_GONE },
-	{ key: 'tl-push-device', store: 'local', scope: 'konto', purpose: 'Adresse des Mitteilungs-Abos dieses Geräts, um es wieder abzumelden.', until: ACCOUNT_GONE },
+	{ key: 'tl-push-device', store: 'local', scope: 'konto', purpose: 'Adresse des Mitteilungs-Abos dieses Geräts, um es wieder abzumelden. In der iPhone-App zeigt sie auch, dass Erinnerungen vom Server kommen.', until: ACCOUNT_GONE },
 	{ key: 'tl-push-queue', store: 'local', scope: 'konto', purpose: 'Pausen- und Timer-Mitteilungen, die ohne Netz noch nicht beim Server angemeldet sind (Zeitpunkt und Text, ohne Angaben zur Gesundheit).', until: 'nach dem Senden bzw. wenn das Ende vorbei ist; sonst ' + ACCOUNT_GONE },
 	{ key: 'tl-local-refs', store: 'local', scope: 'konto', purpose: 'Geplante Mitteilungen in der iPhone-App, um sie wieder zu entfernen.', until: ACCOUNT_GONE },
 	{ key: 'tl-photos', store: 'idb', scope: 'konto', purpose: 'Warteschlange: Fortschrittsfotos (verkleinert, ohne Standort- und Kameradaten) mit Datum und Ansicht, die noch nicht am Server sind. Fotos vom Server speichert die App auf dem Gerät nicht.', until: 'nach dem Hochladen; sonst ' + ACCOUNT_GONE },
 	{ key: 'tl-vault', store: 'idb', scope: 'konto', purpose: 'Schlüssel für deine geschützten Angaben zu Körper und Gesundheit, nicht auslesbar.', until: ACCOUNT_GONE },
+	{ key: 'tl-studio', store: 'local', scope: 'konto', purpose: 'Studio-Erkennung: Schalter und der gemerkte Ort deines Studios (auf etwa 11\u00a0m gerundet, mit Genauigkeit und Datum). Nur auf diesem Gerät, nie am Server; dein aktueller Standort wird nicht gespeichert.', until: 'bei „Ort vergessen“; sonst ' + ACCOUNT_GONE },
+	{ key: 'tl-studio-later', store: 'local', scope: 'konto', purpose: 'Merkt den Tag, an dem du den Hinweis „Im Studio?“ mit „Nicht jetzt“ geschlossen hast.', until: ACCOUNT_GONE },
 	{ key: 'tl-local-week', store: 'local', scope: 'konto', purpose: 'Zahlen der laufenden Woche für den Wochenrückblick in der iPhone-App.', until: ACCOUNT_GONE },
 
 	{ key: 'tl-hr-device', store: 'local', scope: 'geraet', purpose: 'Gekoppelter Pulsgurt (Kennung und Name).', until: DEVICE_STAYS },
@@ -88,6 +90,8 @@ export const STORAGE = [
 	{ key: 'tl-push-offer', store: 'local', scope: 'geraet', purpose: 'Merkt, dass das Angebot „Pausenende auch bei gesperrtem Handy melden?“ schon einmal kam.', until: DEVICE_STAYS },
 	{ key: 'tl-speech', store: 'local', scope: 'geraet', purpose: 'Schalter „Ansage am Pausenende“.', until: DEVICE_STAYS },
 	{ key: 'tl-device-setup', store: 'local', scope: 'geraet', purpose: 'Merkt nach der Anmeldung auf einem neuen Gerät, was hier noch einzurichten ist (Mitteilungen, Ton, Puls).', until: 'sobald alles eingerichtet ist bzw. nach „Später“' },
+	{ key: 'tl-live-activity', store: 'local', scope: 'geraet', purpose: 'Schalter „Live-Aktivität“ in der iPhone-App.', until: DEVICE_STAYS },
+	{ key: 'tl-live-activity-hr', store: 'local', scope: 'geraet', purpose: 'Schalter „Puls in der Live-Aktivität“ in der iPhone-App.', until: DEVICE_STAYS },
 	{ key: 'tl-appearance', store: 'local', scope: 'geraet', purpose: 'Darstellung: Theme (Studio, Puls oder Klar), hell, dunkel oder automatisch und eigene Farben je Theme.', until: DEVICE_STAYS },
 	{ key: 'tl-appearance-css', store: 'local', scope: 'geraet', purpose: 'Eigene Farben der Darstellung als fertige Farbwerte für hell und dunkel, damit die App ohne Rechnen in deinen Farben startet; leer ohne eigene Farben.', until: DEVICE_STAYS },
 
@@ -98,7 +102,9 @@ export const STORAGE = [
 	{ key: 'shell-', prefix: true, store: 'cache', scope: 'geraet', purpose: 'Dateien der App (Seiten, Skripte, Schriften, Symbole), damit sie ohne Netz startet. Keine Trainingsdaten.', until: 'beim nächsten Update (der vorige Stand bleibt einmal stehen)' },
 	{ key: 'media', store: 'cache', scope: 'geraet', purpose: 'Übungsbilder und Fotos der App, die du schon einmal angesehen hast, dazu die Übungsbilder der Routine von heute. Keine Trainingsdaten.', until: 'neuere Fassungen ersetzen ältere; weg mit den Website-Daten' },
 	{ key: 'hr-recording.json', store: 'app', scope: 'geraet', purpose: 'Pulswerte der laufenden Aufzeichnung mit dem Gurt, damit sie ein Beenden der App im Hintergrund übersteht.', until: 'beim Speichern oder Verwerfen der Einheit' },
-	{ key: 'Darstellung (iOS-Einstellungen der App)', store: 'app', scope: 'geraet', purpose: 'Hell, dunkel oder automatisch, damit die App schon beim Start richtig aussieht.', until: 'mit der App' }
+	{ key: 'Widget „Valo heute“ (gemeinsamer Bereich von App und Widget)', store: 'app', scope: 'konto', purpose: 'Was das Widget zeigt: geplante Routinen der nächsten 8 Tage mit Uhrzeit und Art, ob heute erledigt ist und der Stand zum Soll der Woche. Keine Angaben zu Körper oder Gesundheit.', until: ACCOUNT_GONE },
+	{ key: 'Darstellung (iOS-Einstellungen der App)', store: 'app', scope: 'geraet', purpose: 'Hell, dunkel oder automatisch, damit die App schon beim Start richtig aussieht.', until: 'mit der App' },
+	{ key: 'Schlüssel für Mitteilungen (iOS-Schlüsselbund)', store: 'app', scope: 'geraet', purpose: 'Entschlüsselt Mitteilungen, die der Server über Apple an dieses iPhone schickt. Er verlässt das Gerät nur zum Server.', until: 'bis du Mitteilungen ausschaltest oder dich abmeldest; beim nächsten Einschalten entsteht ein neuer' }
 ];
 
 /** Feste Einträge außerhalb der `tl-*`-Schlüssel (Konzept 3.7 Punkt 7); der Test prüft, dass sie da sind. */
@@ -111,7 +117,7 @@ export const entryFor = (key) => STORAGE.find((e) => (e.prefix ? key.startsWith(
 export function storageGroups(all = STORAGE) {
 	const list = all.filter((e) => !e.planned);
 	return [
-		{ id: 'konto', title: 'Kontodaten', note: 'Weg beim Abmelden oder wenn sich ein anderes Konto anmeldet.', items: list.filter((e) => e.scope === 'konto') },
+		{ id: 'konto', title: 'Kontodaten', note: 'Weg beim Abmelden oder wenn sich ein anderes Konto anmeldet.', items: list.filter((e) => e.scope === 'konto' && e.store !== 'app') },
 		{ id: 'geraet', title: 'Gerätedaten', note: 'Einstellungen dieses Geräts; sie bleiben beim Abmelden.', items: list.filter((e) => e.scope === 'geraet' && (e.store === 'local' || e.store === 'session')) },
 		{ id: 'cache', title: 'Caches', note: 'Dateien der App, damit sie ohne Netz läuft.', items: list.filter((e) => e.store === 'cache') },
 		{ id: 'app', title: 'Nur in der iPhone-App', note: '', items: list.filter((e) => e.store === 'app') }

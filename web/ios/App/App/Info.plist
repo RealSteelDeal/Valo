@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Trainingslog</string>
+	<string>Valo</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -27,11 +27,22 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Trainingslog verbindet sich mit deinem Pulsgurt, um den Puls während der Einheit aufzuzeichnen.</string>
+	<string>Valo verbindet sich mit deinem Pulsgurt, um den Puls während der Einheit aufzuzeichnen.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Valo nimmt mit der Kamera ein Foto auf, wenn du ein Fortschrittsfoto oder ein Bild zu einer Meldung hinzufügst.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Trainingslog liest dein neuestes Körpergewicht, um es dir für das Profil vorzuschlagen.</string>
+	<string>Valo liest dein neuestes Körpergewicht, um es dir für das Profil vorzuschlagen.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Trainingslog trägt deine Einheiten mit Dauer, geschätzten aktiven Kalorien und Pulsverlauf in Health ein.</string>
+	<string>Valo trägt deine Einheiten mit Dauer, geschätzten aktiven Kalorien und Pulsverlauf in Health ein.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>StudioOrt</key>
+		<string>Valo braucht einmal den genauen Standort, um den Mittelpunkt deines Studios zu merken.</string>
+	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Valo vergleicht beim Öffnen deinen Standort mit deinem Studio, um dir den Start der Einheit anzubieten. Der Standort bleibt auf dem iPhone.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

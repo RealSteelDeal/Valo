@@ -22,6 +22,7 @@ func (s *Service) routes(se *core.ServeEvent) {
 	auth := g.Group("")
 	auth.Bind(apis.RequireAuth("users"), apis.BodyLimit(bodyLimit))
 	auth.POST("/subscribe", s.handleSubscribe)
+	auth.POST("/apns", s.handleAPNs)
 	auth.POST("/unsubscribe", s.handleUnsubscribe)
 	auth.POST("/test", s.handleTest)
 	auth.POST("/schedule", s.handleSchedule)
@@ -38,7 +39,8 @@ func (s *Service) handleKey(e *core.RequestEvent) error {
 	if err != nil {
 		return e.InternalServerError("Schlüssel nicht verfügbar", err)
 	}
-	return e.JSON(http.StatusOK, map[string]string{"publicKey": keys.Public})
+	// apns: Der Server kann die iPhone-App über Apple erreichen; sonst plant sie ihre Mitteilungen selbst.
+	return e.JSON(http.StatusOK, map[string]any{"publicKey": keys.Public, "apns": s.APNs != nil})
 }
 
 const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
@@ -89,7 +91,8 @@ func (s *Service) handleSubscribe(e *core.RequestEvent) error {
 	if err := e.BindBody(&in); err != nil {
 		return e.BadRequestError("Ungültige Anfrage", err)
 	}
-	if !strings.HasPrefix(in.Endpoint, "https://") || in.Keys.P256dh == "" || in.Keys.Auth == "" || !validOrigin(in.Origin) {
+	// Abos der iPhone-App legt nur /api/push/apns an (geprüfte Geräteadresse, eigener Schlüssel).
+	if !strings.HasPrefix(in.Endpoint, "https://") || isAPNs(in.Endpoint) || in.Keys.P256dh == "" || in.Keys.Auth == "" || !validOrigin(in.Origin) {
 		return e.BadRequestError("Abo unvollständig", nil)
 	}
 	if err := s.consentDenied(e); err != nil {
@@ -102,32 +105,68 @@ func (s *Service) handleSubscribe(e *core.RequestEvent) error {
 		s.app.Logger().Warn("push: Abo mit unbekanntem Push-Dienst abgelehnt", "host", clip(endpointHost(in.Endpoint), 100))
 		return e.BadRequestError("Dieser Browser nutzt einen Push-Dienst, den die App noch nicht kennt. Bitte über „Fehler oder Idee melden“ Bescheid geben.", nil)
 	}
-	rec, err := s.app.FindFirstRecordByFilter("push_subscriptions", "endpoint = {:e}", dbx.Params{"e": in.Endpoint})
+	if err := s.saveSubscription(e.Auth.Id, in.Endpoint, in.Keys.P256dh, in.Keys.Auth, strings.TrimRight(in.Origin, "/")); err != nil {
+		return e.BadRequestError("Abo konnte nicht gespeichert werden", err)
+	}
+	return e.JSON(http.StatusOK, map[string]bool{"ok": true})
+}
+
+// handleAPNs meldet die iPhone-App an: `token` ist die Geräteadresse bei Apple, `key` der Schlüssel, mit dem der Server
+// die Mitteilungen für dieses Gerät verschlüsselt (Base64, 32 Bytes; die App erzeugt ihn und behält ihn im
+// Schlüsselbund). Die Antwort nennt die Adresse des Abos für /api/push/unsubscribe.
+func (s *Service) handleAPNs(e *core.RequestEvent) error {
+	var in struct {
+		Token string `json:"token"`
+		Key   string `json:"key"`
+	}
+	if err := e.BindBody(&in); err != nil {
+		return e.BadRequestError("Ungültige Anfrage", err)
+	}
+	if _, err := apnsDeviceKey(in.Key); err != nil || !apnsTokenRe.MatchString(in.Token) {
+		return e.BadRequestError("Abo unvollständig", nil)
+	}
+	if err := s.consentDenied(e); err != nil {
+		return err
+	}
+	if !s.subLimit.Allow(e.Auth.Id, s.Now()) {
+		return e.TooManyRequestsError(tooMany, nil)
+	}
+	if s.APNs == nil {
+		return e.Error(http.StatusConflict, "Mitteilungen über Apple sind am Server nicht eingerichtet.", nil)
+	}
+	endpoint := apnsPrefix + in.Token
+	if err := s.saveSubscription(e.Auth.Id, endpoint, apnsMarker, in.Key, ""); err != nil {
+		return e.InternalServerError("", err)
+	}
+	return e.JSON(http.StatusOK, map[string]any{"ok": true, "endpoint": endpoint})
+}
+
+// saveSubscription legt ein Abo an oder überschreibt das mit derselben Adresse (auch das eines anderen Kontos: Das
+// Gerät gehört jetzt diesem).
+func (s *Service) saveSubscription(userID, endpoint, p256dh, auth, origin string) error {
+	rec, err := s.app.FindFirstRecordByFilter("push_subscriptions", "endpoint = {:e}", dbx.Params{"e": endpoint})
 	if errors.Is(err, sql.ErrNoRows) {
-		if err := s.trimSubscriptions(e.Auth.Id); err != nil {
-			return e.InternalServerError("", err)
+		if err := s.trimSubscriptions(userID); err != nil {
+			return err
 		}
 		col, cerr := s.app.FindCollectionByNameOrId("push_subscriptions")
 		if cerr != nil {
-			return e.InternalServerError("", cerr)
+			return cerr
 		}
 		rec = core.NewRecord(col)
 	} else if err != nil {
-		return e.InternalServerError("", err)
+		return err
 	}
-	rec.Set("user", e.Auth.Id)
-	rec.Set("endpoint", in.Endpoint)
-	rec.Set("p256dh", in.Keys.P256dh)
-	rec.Set("auth", in.Keys.Auth)
-	rec.Set("origin", strings.TrimRight(in.Origin, "/"))
+	rec.Set("user", userID)
+	rec.Set("endpoint", endpoint)
+	rec.Set("p256dh", p256dh)
+	rec.Set("auth", auth)
+	rec.Set("origin", origin)
 	// Korrektur A38: kein User-Agent mehr (ohne Zweck, nirgends genannt); ältere Clients schicken ihn noch, er wird
 	// verworfen. Das Feld bleibt im Schema.
 	rec.Set("ua", "")
 	rec.Set("failures", 0)
-	if err := s.app.Save(rec); err != nil {
-		return e.BadRequestError("Abo konnte nicht gespeichert werden", err)
-	}
-	return e.JSON(http.StatusOK, map[string]bool{"ok": true})
+	return s.app.Save(rec)
 }
 
 func (s *Service) handleUnsubscribe(e *core.RequestEvent) error {

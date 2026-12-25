@@ -8,6 +8,7 @@
 	import { readNotify, saveNotify, weeklyHint } from '$lib/notify';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
+	import { remoteActive, syncRemote } from '$lib/apnsPush';
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField, profileLine, profileSavable, unsavedFieldsText, weightShown } from '$lib/profile';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
@@ -43,6 +44,7 @@
 	import { readConsent, onConsent, hasB } from '$lib/consent';
 	import PasswordSheet from '$lib/PasswordSheet.svelte';
 	import PasskeySettings from '$lib/PasskeySettings.svelte';
+	import StudioExtras from '$lib/StudioExtras.svelte';
 	import { passkeySupported } from '$lib/passkey';
 	import DeleteAccountSheet from '$lib/DeleteAccountSheet.svelte';
 	import InviteSettings from '$lib/InviteSettings.svelte';
@@ -442,7 +444,11 @@
 	const native = () => support === 'native';
 	const enable = () => run(native() ? enableLocal : enablePush, () => 'Eingeschaltet. Schick dir zum Prüfen eine Testmitteilung.');
 	const disable = () => run(native() ? disableLocal : disablePush, () => 'Auf diesem Gerät ausgeschaltet.');
-	const test = () => run(native() ? localTest : sendTest, (r) => (native() ? 'Kommt in 3 Sekunden – App dafür ruhig schließen.' : `Gesendet an ${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'}.`));
+	// iPhone-App am Server angemeldet: Die Testmitteilung nimmt denselben Weg wie die Erinnerungen (Server, Apple).
+	const viaServer = () => !native() || remoteActive();
+	// Hat der Server das Abo dieses iPhones inzwischen gelöscht, meldet die App es neu an und versucht es noch einmal
+	const serverTest = () => sendTest().catch(async (e) => { if (!native()) throw e; await syncRemote({ force: true }); return sendTest(); });
+	const test = () => run(viaServer() ? serverTest : localTest, (r) => (viaServer() ? `Gesendet an ${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'}.` : 'Kommt in 3 Sekunden – App dafür ruhig schließen.'));
 
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
@@ -534,7 +540,7 @@
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import Database from '@lucide/svelte/icons/database';
 	import KeyRound from '@lucide/svelte/icons/key-round';
-	import Trash from '@lucide/svelte/icons/trash-2';
+	import Trash from '@lucide/svelte/icons/trash';
 	import { hashId } from '$lib/target';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import ShieldAlert from '@lucide/svelte/icons/shield-exclamation-point';
@@ -833,6 +839,7 @@
 				<SettingRow title="Ton bei Pausen- und Timer-Ende" help="Kurzer Piepton, solange die Einheit offen ist. Im Hintergrund meldet sich die Mitteilung. Der Stummschalter am iPhone schaltet den Ton aus." checked={soundOn} onchange={(e) => toggleSound(e.currentTarget.checked)} />
 				<SettingRow title="Vorwarnung 3 Sekunden vorher" help="Ein kurzer, tieferer Ton kurz vor dem Ende." checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
 				{#if canSpeak}<SettingRow title="Ansage am Pausenende" help="Sagt die nächste Übung an, etwa über Kopfhörer, solange die Einheit offen ist." checked={speechOn} onchange={(e) => toggleSpeech(e.currentTarget.checked)} />{/if}
+				<StudioExtras ontoast={(text, undo) => toast.show(text, undo)} />
 			</div>
 		</Disclosure>
 

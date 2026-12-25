@@ -8,4 +8,7 @@ regexes = [
   '''^(ci|smoke|neues)-Passwort-123$''',
   '''^tlhr_0123456789abcdef_geheim$''',
   '''^[a-z]abcdefgh\.u\.u1$''',
+  # Geräteschlüssel der Mitteilungstests (apnsPush.test.js): 0123456789abcdef zweimal, roh und als Base64
+  '''^(0123456789abcdef){2}$''',
+  '''^MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=$''',
 ]

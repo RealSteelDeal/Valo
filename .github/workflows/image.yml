@@ -390,6 +390,16 @@ jobs:
           curl -fs -o /dev/null -X POST $B/api/account/consent -H "Authorization: $UTOKEN" -H "$J" -d "{\"kind\":\"a\",\"given\":true,\"text\":\"a1\",\"policy\":$POLICY,\"source\":\"onboarding\"}"
           PUSH_INTERN=$(sub https://127.0.0.1:1/intern)
           PUSH_KNOWN=$(sub https://web.push.apple.com/smoke)
+          # Mitteilungen der iPhone-App (APNs, 25. 12. 2026): ohne Anmeldung 401, ohne Schlüssel am Server meldet
+          # /api/push/key apns false und die Anmeldung eines Geräts 409, ein kaputtes Token 400; die Adresse von Apple
+          # nimmt /subscribe nicht an (sonst läge dort ein Abo ohne Geräteschlüssel)
+          APNS_BODY="{\"token\":\"$(printf 'ab%.0s' $(seq 1 32))\",\"key\":\"$(head -c 32 /dev/zero | base64)\"}"
+          apns() { curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/push/apns -H "$J" "$@"; }
+          APNS_ANON=$(apns -d "$APNS_BODY")
+          APNS_OFF=$(apns -H "Authorization: $UTOKEN" -d "$APNS_BODY")
+          APNS_BAD=$(apns -H "Authorization: $UTOKEN" -d '{"token":"kaputt","key":"x"}')
+          APNS_KEY=$(curl -fs $B/api/push/key | jq -r .apns)
+          APNS_SUB=$(sub "https://api.push.apple.com/3/device/$(printf 'ab%.0s' $(seq 1 32))")
           KEY_FOREIGN=$(curl -s -X POST $B/api/collections/exercises/records -H "Authorization: $UTOKEN" -H "$J" -d "{\"user\":\"$ID\",\"key\":\"zukunft_global\",\"name\":\"Smoke\",\"kind\":\"kraft\"}" | jq -r '.data.key.code // .status')
           # Vorlagen wie in den Testdaten (web/tests/helpers/seed.js, Code-Review TEST-02): Namen und Ausdauer-Minuten der
           # ersten Phase; ändert eine Migration sie, schlägt hier und in seedComplete.test.js etwas an
@@ -419,9 +429,17 @@ jobs:
           test "$PUSH_INTERN" = 400
           test "$PUSH_KNOWN" = 200
           test "$KEY_FOREIGN" = key_owner
+          echo "apns=$APNS_ANON/$APNS_OFF/$APNS_BAD/$APNS_KEY/$APNS_SUB"
+          test "$APNS_ANON" = 401
+          test "$APNS_OFF" = 409
+          test "$APNS_BAD" = 400
+          test "$APNS_KEY" = false
+          test "$APNS_SUB" = 400
           # Antworten tragen X-Content-Type-Options: nosniff (Seite und API)
           test "$(curl -fs -o /dev/null -D - $B/ | grep -ci '^x-content-type-options: nosniff')" = 1
           test "$(curl -fs -o /dev/null -D - $B/api/health | grep -ci '^x-content-type-options: nosniff')" = 1
+          # Passkeys der iPhone-App: ohne TL_APPLE_TEAM_ID gibt es die Zuordnungsdatei nicht (404, nie die Startseite)
+          test "$(curl -s -o /dev/null -w '%{http_code}' $B/.well-known/apple-app-site-association)" = 404
       - name: Smoke-Test (Container ohne root, Besitz von pb_data)
         run: |
           trap "docker logs tlown 2>&1 | tail -30" ERR

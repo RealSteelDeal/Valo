@@ -435,3 +435,22 @@ test('Foto-Warteschlange nicht lesbar: gilt als wartend, Abmelden fragt nach', a
 	assert.equal((await devicePending()).photosUnknown, false);
 	setPhotoStore(null);
 });
+
+test('Abmelden: Widget „Valo heute“ wird geleert und eine Live-Aktivität beendet (iPhone-App)', async () => {
+	const { clearNative, accountCleared } = await import('../../src/lib/account.js');
+	const calls = [];
+	globalThis.__tlWidget = { set: async () => {}, clear: async () => calls.push('widget') };
+	globalThis.__tlLiveActivity = { end: async () => calls.push('live'), update: async () => {}, status: async () => ({ state: 'on' }) };
+	try {
+		clearAccountData();
+		assert.equal(await accountCleared(), true); // wartet auch auf die nativen Aufrufe
+		assert.deepEqual(calls.sort(), ['live', 'widget']);
+		delete globalThis.__tlWidget;
+		delete globalThis.__tlLiveActivity;
+		assert.equal(await clearNative(), true); // im Browser ohne Wirkung
+		assert.equal(calls.length, 2);
+	} finally {
+		delete globalThis.__tlWidget;
+		delete globalThis.__tlLiveActivity;
+	}
+});

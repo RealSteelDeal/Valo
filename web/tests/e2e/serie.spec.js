@@ -13,7 +13,7 @@ test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 // Schreibweise der App: „13.12.“ bzw. „So., 13.12.“ (wie die übrigen Datumsangaben, de-AT)
 const dm = (ymd) => `${+ymd.slice(8)}.${+ymd.slice(5, 7)}.`;
 const at = (ymd, h = 15) => `${ymd} ${String(h).padStart(2, '0')}:00:00.000Z`;
-// Zwei Krafteinheiten je Woche (Soll ohne Wochenplan-Verlauf: 2 Krafttage) in den Wochen mit den Montagen `mondays`
+// Zwei Krafteinheiten pro Woche (Soll ohne Wochenplan-Verlauf: 2 Krafttage) in den Wochen mit den Montagen `mondays`
 const kraftWeeks = (mondays) => presetSessions(mondays.flatMap((m) => [{ started: at(m), title: 'Kraft' }, { started: at(addDays(m, 2)), title: 'Kraft' }]));
 
 // Eigener Zeitraum im Pausen-Sheet (Wochenplanung neu, 20. 12. 2026): Kalender, erster Tipp Beginn, zweiter Ende

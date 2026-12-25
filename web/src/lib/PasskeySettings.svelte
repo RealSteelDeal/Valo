@@ -1,7 +1,7 @@
 <!--
 	Einstellungen → Konto → „Anmeldung“ (Passkeys W2, 13. 12. 2026): Passkeys dieses Kontos mit Name und letzter
 	Benutzung, „Passkey hinzufügen“ (Face ID bzw. Touch ID bestätigt) und „Entfernen“ mit Rückfrage. Das Passwort bleibt
-	gültig. Alles braucht Netz; nur im Browser bzw. in der Home-Bildschirm-App (nicht in der iPhone-App).
+	gültig. Alles braucht Netz; im Browser und in der Home-Bildschirm-App über WebAuthn, in der iPhone-App über das native Modul (passkey.js).
 -->
 <script>
 	import Skeleton from './Skeleton.svelte';

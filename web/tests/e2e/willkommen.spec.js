@@ -349,7 +349,7 @@ test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag re
 	await expect(page.getByRole('radiogroup', { name: 'Minuten je Kraft-Einheit' }).getByRole('radio', { checked: true })).toHaveText(minutes.trim());
 	await expect(page.locator('[data-head]')).toContainText(`ca. ${minutes.trim()} min`);
 	expect((await localCoach(page)).minutes).toBeUndefined();
-	await page.getByRole('group', { name: 'Kraft: Tage je Woche', exact: true }).getByRole('button', { name: /mehr$/ }).click();
+	await page.getByRole('group', { name: 'Kraft: Tage pro Woche', exact: true }).getByRole('button', { name: /mehr$/ }).click();
 	await expect(page.locator('[data-head]')).toContainText('3× Kraft');
 	await expect.poll(async () => (await localCoach(page)).days?.kraft).toBe(3);
 });
@@ -374,7 +374,7 @@ test('Bestandskonto noch nie gefragt: „Deine Daten“ einmal, freiwillig, ohne
 	// ohne Sperre: Hochladen und Schreiben gehen weiter (alte App des Betreibers, D10)
 	await bar.getByRole('button', { name: 'Nicht jetzt' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await expect.poll(() => db.user.onboarding?.privacy).toBe(21); // aktuelle Fassung (seit 24. 12. 2026, „Was gespeichert wird“ vollständig)
+	await expect.poll(() => db.user.onboarding?.privacy).toBe(22); // aktuelle Fassung (seit 25. 12. 2026, iPhone-App: Mitteilungen vom Server, Studio-Erkennung, Widget, Passkeys)
 	expect(db.consent).toEqual([]);
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -431,7 +431,7 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	expect(boxA.y + boxA.height).toBeLessThanOrEqual(barTop);
 	await page.locator('label[data-consent="a"]').click();
 	await page.locator('.cs-bar').getByRole('button', { name: 'Einwilligen' }).click();
-	await expect.poll(() => db.consent.slice(2).map((c) => `${c.kind}:${c.policy}:${c.source}`)).toEqual(['a:21:policy']);
+	await expect.poll(() => db.consent.slice(2).map((c) => `${c.kind}:${c.policy}:${c.source}`)).toEqual(['a:22:policy']);
 	await expect(page).toHaveURL(/\/$/);
 });
 
@@ -459,8 +459,8 @@ test('Neustart eines Bestandskontos mit widerrufener Einwilligung B: kein Schrit
 	p.user.coach = { v: 1, restrictions: [] };
 	p.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80 };
 	p.consent = [
-		{ kind: 'a', given: true, text: 'a2', policy: 21, source: 'settings', at: '2026-12-05T09:00:00Z' },
-		{ kind: 'b', given: false, text: 'b1', policy: 21, source: 'settings', at: '2026-12-05T09:01:00Z' }
+		{ kind: 'a', given: true, text: 'a2', policy: 22, source: 'settings', at: '2026-12-05T09:00:00Z' },
+		{ kind: 'b', given: false, text: 'b1', policy: 22, source: 'settings', at: '2026-12-05T09:01:00Z' }
 	];
 	const db = await mockApi(page, { preset: p });
 	await login(page);

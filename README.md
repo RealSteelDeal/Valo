@@ -43,7 +43,7 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 | `set_logs` | Satz: Übung, Satznummer (fortlaufend inkl. Aufwärm- und Drop-Sätzen), kg, Wdh oder Sekunden, Satzart (`type`: Arbeitssatz, Aufwärmen, Drop), Versagen (`failure`), Reserve (`rpe` = 10 − RIR) | über die Einheit |
 | `cardio_logs` | Cardio: Rolle (Aufwärmen/Ausdauer/Cool-down), Merkmal Zone 2 (nur noch für alte Clients), Gerät, Minuten, Distanz, Watt, Tempo, Stufe, U/min, Schritte, kcal, Höhenmeter, Stockwerke, Puls | über die Einheit |
 | `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag), `plates` (Scheibenrechner: verfügbare Scheiben, Leergewicht je Übung), `load_steps` (kleinster Gewichtsschritt je Übung), `coach` (Trainingsprofil: Erfahrung, Alltag, Tage und Zeit, Ziele, Schwerpunkt, Geräte, Einschränkungen, Vorlieben), `tips` (Tipps an/aus, gesehen/ausgeblendet); `phase_log` nur noch als Rückfall | nur eigenes; anlegen nur der Admin |
-| `push_subscriptions`, `push_jobs`, `push_keys` | Geräte, geplante Meldungen, VAPID-Schlüssel | nur über `/api/push/*` |
+| `push_subscriptions`, `push_jobs`, `push_keys` | Geräte (Web Push und iPhone-App), geplante Meldungen, VAPID-Schlüssel | nur über `/api/push/*` |
 | `hr_imports` | Puls aus Apple Health, vom Kurzbefehl gesendet und noch keiner Einheit zugeordnet (höchstens 14 Tage) | lesen/löschen nur eigene; anlegen nur über `/api/hr/import` |
 | `hr_keys` | Import-Schlüssel für den Kurzbefehl (nur als SHA-256-Hash) | nur über `/api/hr/key` |
 
@@ -91,7 +91,7 @@ Veröffentlicht wird nur von `main` und genau das Image, das Smoke-Test, Trivy u
 
 ## iPhone-App (TestFlight)
 
-Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul), lokalen Mitteilungen direkt am iPhone (ohne Server) und Apple Health (Workouts eintragen, Gewicht vorschlagen). Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Der Workflow läuft nur von Hand (Actions → „iPhone-App“ → „Run workflow“): Er baut für den Simulator und archiviert, signiert und lädt zu TestFlight hoch, sobald die Secrets da sind. Automatisch läuft er bis zur iOS-Phase nicht, weil GitHub oft keinen freien macOS-Runner hatte und jeder gescheiterte Lauf eine Fehler-Mail schickte.
+Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul), Mitteilungen (Pause und Timer direkt am iPhone, Erinnerungen und Wochenrückblick vom Server über Apples Push-Dienst, verschlüsselt für das Gerät; ohne Schlüssel am Server plant die App alles selbst) und Apple Health (Workouts eintragen, Gewicht vorschlagen). Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Der Workflow läuft nur von Hand (Actions → „iPhone-App“ → „Run workflow“): Er baut für den Simulator und archiviert, signiert und lädt zu TestFlight hoch, sobald die Secrets da sind. Automatisch läuft er vorerst nicht (wieder eingeschaltet wird der Auslöser erst nach einem grünen Handlauf, Backlog), weil GitHub oft keinen freien macOS-Runner hatte und jeder gescheiterte Lauf eine Fehler-Mail schickte.
 
 **Voraussetzungen** (Stand 4. 12. 2026, Quellen: developer.apple.com/programs/enroll, /support/compare-memberships, /help/app-store-connect/get-started/app-store-connect-api, /help/account/manage-your-team/roles):
 
@@ -99,16 +99,49 @@ Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit P
 - **Zugang zur App Store Connect API:** einmalig unter Benutzer und Zugriff → Integrationen „Request Access“ stellen; Apple prüft das im Einzelfall, erst danach lassen sich Team-Schlüssel anlegen.
 - **Ohne Mitgliedschaft nur mit Mac:** Xcode mit kostenlosem „Personal Team“ installiert die App per Kabel direkt aufs eigene iPhone (Entwicklermodus am iPhone einschalten). Das Profil läuft nach 7 Tagen ab, danach neu installieren; Bluetooth-Hintergrundmodus und HealthKit gehen auch so. Eignet sich zum ersten Test des Pulsgurts, nicht auf Dauer.
 
-Einmalig einrichten:
+Einmalig einrichten, in dieser Reihenfolge (jede Stelle nur einmal anfassen; die Schritte 2, 3 und 5 sollte die automatische Signatur der CI auch selbst erledigen, das ist aber nicht geprüft, von Hand ist es sicher):
 
-1. **Bundle-ID registrieren:** developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → „+“ → App IDs → App → Explicit `at.schuetters.trainingslog`, Beschreibung „Trainingslog“.
-2. **App anlegen:** appstoreconnect.apple.com → Apps → „+“ → Neue App: iOS, Name „Trainingslog“ (falls vergeben z. B. „Trainingslog LS“), Sprache Deutsch, Bundle-ID von oben, SKU beliebig (`trainingslog`).
-3. **API-Schlüssel:** App Store Connect → Benutzer und Zugriff → Integrationen → App Store Connect API → Team-Schlüssel → „+“, Zugriff **Admin** empfohlen (damit die CI Zertifikat und Profil selbst anlegen darf; laut Apple-Rollenübersicht nicht zwingend, mit einer kleineren Rolle ist das Signieren in der CI aber ungeprüft). Die `.p8`-Datei lässt sich nur einmal laden; Schlüssel-ID und Aussteller-ID notieren.
-4. **Team-ID:** developer.apple.com → Account → Membership details.
-5. **GitHub-Secrets** (Repo → Settings → Secrets and variables → Actions): `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (kompletter Inhalt der `.p8`-Datei inkl. BEGIN/END-Zeilen), `APPLE_TEAM_ID`.
-6. **Bauen:** Actions → „iPhone-App“ → Run workflow. Nach 10–30 min Verarbeitung erscheint der Build in App Store Connect → TestFlight; dort unter „Interne Tests“ eine Gruppe mit dir selbst anlegen und am iPhone über die TestFlight-App installieren.
+**A. developer.apple.com** (Certificates, Identifiers & Profiles)
+
+1. **Team-ID notieren:** Account → Membership details (10 Zeichen). Sie wird in den Schritten 8 und 9 gebraucht.
+2. **App-Gruppe anlegen:** Identifiers → „+“ → App Groups → `group.at.schuetters.trainingslog`, Beschreibung „Valo“ (gemeinsamer Speicher von App, Widget und Mitteilungs-Erweiterung).
+3. **Bundle-ID der App registrieren:** Identifiers → „+“ → App IDs → App → Explicit `at.schuetters.trainingslog` (die Kennung behält den alten Namen), Beschreibung „Valo“. In einem Durchgang anhaken: **HealthKit**, **Push Notifications**, **Associated Domains** (für Passkeys) und **App Groups** (über „Configure“ die Gruppe aus Schritt 2 wählen).
+4. **Zwei Bundle-IDs für die Erweiterungen**, jeweils Explicit und mit **App Groups** (Gruppe aus Schritt 2): `at.schuetters.trainingslog.ValoWidgets` (Widget „Valo heute“ und Live-Aktivität) und `at.schuetters.trainingslog.NotificationService` (Erweiterung „ValoNotify“, entschlüsselt die Mitteilungen).
+5. **APNs-Schlüssel:** Keys → „+“ → Name „Valo Push“, „Apple Push Notifications service (APNs)“ anhaken, Umgebung „Sandbox & Production“, anlegen und `AuthKey_<Key-ID>.p8` laden (geht nur einmal). Key-ID notieren. Das ist ein anderer Schlüssel als der in Schritt 7.
+
+**B. appstoreconnect.apple.com**
+
+6. **App anlegen:** Apps → „+“ → Neue App: iOS, Name „Valo“ (der Name muss im App Store einmalig sein; falls vergeben z. B. „Valo Training“, auf dem iPhone steht trotzdem „Valo“), Sprache Deutsch, Bundle-ID aus Schritt 3, SKU beliebig (`trainingslog`).
+7. **API-Schlüssel:** Benutzer und Zugriff → Integrationen → App Store Connect API → Zugang anfordern, dann Team-Schlüssel → „+“, Zugriff **Admin** empfohlen (damit die CI Zertifikat und Profil selbst anlegen darf; laut Apple-Rollenübersicht nicht zwingend, mit einer kleineren Rolle ist das Signieren in der CI aber ungeprüft). Die `.p8`-Datei lässt sich nur einmal laden; Schlüssel-ID und Aussteller-ID notieren.
+
+**C. GitHub**
+
+8. **Secrets** (Repo → Settings → Secrets and variables → Actions): `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (kompletter Inhalt der `.p8`-Datei aus Schritt 7 inkl. BEGIN/END-Zeilen), `APPLE_TEAM_ID`.
+
+**D. Server** (nie ins Repo, nie in einen Chat)
+
+9. **Vier Werte am VPS, ein Neustart:** Im Compose-Inhalt des Live-Projekts stehen die Zeilen `TL_APPLE_TEAM_ID`, `TL_APNS_KEY_ID`, `TL_APNS_TEAM_ID`, `TL_APNS_KEY` aus `docker-compose.yml` (wie die Betreiberangaben, siehe „Deployment“); in die `.env` unter `/docker/trainingslog/` kommen die Team-ID (zweimal), die Key-ID aus Schritt 5 und als `TL_APNS_KEY` der Inhalt der `.p8` aus Schritt 5 in einer Zeile (die Zeilen zwischen BEGIN und END ohne Umbrüche aneinander; die ganze Datei mit `\n` statt Zeilenumbrüchen geht auch). Danach den Container einmal neu starten.
+10. **Prüfen:** `https://training.schuetters.at/api/push/key` meldet `"apns": true` (bei `false` fehlt ein Wert; ist der Schlüssel unlesbar, steht der Grund im Log des Containers unter „APNs“ und der Server läuft ohne weiter; `true` heißt nur, dass der Schlüssel lesbar ist, ob Key-ID und Team-ID stimmen, zeigt erst die Testmitteilung in Schritt 13, bei Ablehnung steht im Log „push: Apple lehnt ab“, z. B. `InvalidProviderToken`). `https://training.schuetters.at/.well-known/apple-app-site-association` antwortet mit JSON und nennt `<Team-ID>.at.schuetters.trainingslog` (ohne den Wert 404, die App meldet beim Passkey dann „noch nicht eingerichtet“; Apple holt die Datei über sein eigenes Netz und merkt sie sich, wie schnell eine Änderung am Gerät ankommt, ist nicht geprüft, im Zweifel die App neu installieren).
+
+**E. Bauen und installieren**
+
+11. **Bauen:** Actions → „iPhone-App“ → Run workflow auf `main`. Scheitert der Lauf mit „No profiles for …“ oder an einer Fähigkeit, die Schritte 2 bis 4 prüfen und neu starten.
+12. **TestFlight:** Nach 10–30 min Verarbeitung erscheint der Build in App Store Connect → TestFlight; dort unter „Interne Tests“ eine Gruppe mit dir selbst anlegen und am iPhone über die TestFlight-App installieren.
+13. **Am iPhone:** anmelden, in den Einstellungen Mitteilungen einschalten und „Testmitteilung senden“, einen Passkey anlegen, das Widget „Valo heute“ auf den Home-Bildschirm legen. Prüfliste in [`docs/geraetetest.md`](docs/geraetetest.md), Teil 9.
+
+Ohne die Schritte 5, 9 und 10 läuft die App auch: Mitteilungen plant sie dann wie bisher selbst, Passkeys melden „noch nicht eingerichtet“. Ohne Schritt 4 scheitert dagegen der Bau, weil die Erweiterungen im Projekt liegen.
+
+Was der Upload voraussetzt und schon im Projekt liegt: die Datenschutz-Datei `web/ios/App/App/PrivacyInfo.xcprivacy` (Apple nimmt seit 1. 5. 2024 keinen Upload ohne Gründe für die genutzten Pflicht-APIs an), `ITSAppUsesNonExemptEncryption` = `false` (die App verschlüsselt nur über das System: HTTPS und Web Crypto mit AES-GCM, PBKDF2, HKDF; damit fragt App Store Connect nicht bei jedem Build nach; die Einordnung verantwortet der Kontoinhaber), Erlaubnis-Texte für Bluetooth, Health und Kamera, gebaut mit Xcode 26 (`macos-26`, Pflicht seit 28. 4. 2026).
+
+Nur Builds aus TestFlight und dem App Store bekommen Mitteilungen vom Server; ein Entwicklungsbau direkt aus Xcode nutzt Apples Testumgebung und sollte Mitteilungen ausgeschaltet lassen.
+
+APNs-Schlüssel tauschen: neuen anlegen (Schritt 5), die drei Werte `TL_APNS_…` ersetzen, Container neu starten, alten bei Apple widerrufen. Die Geräte müssen nichts tun.
 
 Apple Health: Die App braucht dafür die HealthKit-Fähigkeit an der Bundle-ID. Die automatische Signatur in der CI sollte sie selbst eintragen (nicht geprüft); scheitert der Upload deswegen, unter developer.apple.com → Identifiers → `at.schuetters.trainingslog` HealthKit anhaken und den Workflow neu starten.
+
+**Native Funktionen (seit 25. 12. 2026): Passkeys, Widget „Valo heute“, Live-Aktivität, Studio-Erkennung.** Gebaut und im Simulator-Bau geprüft; am Gerät noch nicht (Liste in [`docs/geraetetest.md`](docs/geraetetest.md), Teil 9). Was sie im Apple-Konto und am Server brauchen, steht oben in den Schritten 2 bis 4, 9 und 10.
+
+Live-Aktivität und Widget brauchen iOS 16.2; die App selbst läuft weiter ab iOS 15 (die Schalter fehlen dort).
 
 Jeder Lauf schreibt die Xcode-Version des Runners ins Protokoll (`xcodebuild -version`, keine feste Version, damit ein Update des Runner-Images den Bau nicht bricht) und prüft die reine Swift-Logik des Pulsgurts mit einem kleinen Prüfprogramm (`web/ios/checks/main.swift`, über `swiftc`, ohne Xcode-Test-Target).
 
@@ -116,7 +149,7 @@ Jeder Lauf schreibt die Xcode-Version des Runners ins Protokoll (`xcodebuild -ve
 
 Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-App). Vor dem Umstieg in der Web-App prüfen, dass nichts mehr auf den Upload wartet. TestFlight-Builds laufen 90 Tage; einen neuen liefert seit 18. 12. 2026 nur ein Start des Workflows von Hand („Run workflow“), nicht mehr jeder Merge.
 
-## Stand (24. 12. 2026)
+## Stand (25. 12. 2026)
 
 Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog](BACKLOG.md).
 
@@ -145,5 +178,6 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Name Valo, Logo, drei Themes hell und dunkel, eigene Farben, Animationen, Desktop-Fassungen; Fotos von Menschen beim Training (Unsplash), wo genug Platz ist
 - [x] Tests (Unit, Go, Playwright), automatisches Ausrollen; iPhone-App mit TestFlight-Upload ohne Mac
 - [x] Betreiberangaben gesetzt (11. 12. 2026; die Datenschutzerklärung ist in der App weiter als „Entwurf ohne Rechtsberatung“ gekennzeichnet, die Prüfung durch eine Fachperson steht im BACKLOG); die Registrierung für Freunde (F8) ist damit frei. Offen: `TL_HOST_BACKUP_DAYS`
-- [ ] iOS-Phase: Name und Icon, Gerätetests, Studio-Erkennung und Live-Aktivität
+- [x] iOS-Phase, erster Schritt (25. 12. 2026): iPhone-App heißt „Valo“, mit neuem App-Icon und Startbild, Capacitor 8.6.3
+- [ ] iOS-Phase: Gerätetests, Passkeys, Widget, Studio-Erkennung, Live-Aktivität, Mitteilungen vom Server
 - [ ] Auswertung pro Monat/Jahr mit Heatmap, „Zuletzt belastet“; pulsbasierte kcal

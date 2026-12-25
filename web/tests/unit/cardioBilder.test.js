@@ -29,7 +29,7 @@ test('Icons: jede AktivitÃ¤t aus cardio.js, die Altwerte laufband/gemischt und â
 	assert.equal(new Set(own).size, own.length);
 });
 
-test('Icons: nur existierende Lucide-Dateien (1.74.0), Einzelimport in ActivityIcon.svelte', () => {
+test('Icons: nur existierende Lucide-Dateien (1.89.0), Einzelimport in ActivityIcon.svelte', () => {
 	const src = read('src/lib/ActivityIcon.svelte');
 	for (const name of LUCIDE_ICONS) {
 		assert.ok(existsSync(join(LUCIDE_DIR, `${name}.svelte`)), name);
