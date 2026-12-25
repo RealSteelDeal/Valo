@@ -1,4 +1,5 @@
 <script>
+	import { serverDate } from '$lib/dates.js';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { routineLabel } from '$lib/routineName.js';
 	import Skeleton from '$lib/Skeleton.svelte';
@@ -329,7 +330,7 @@
 	// Vorgabe: Dauer aus der Routine, Start = jetzt minus Dauer, auf 5 min abgerundet (solange nicht selbst geändert).
 	// Tag-Chips (L-V07): Heute · Gestern · letzter ausgefallener Plantag; Routine und Uhrzeit folgen dem Tag
 	let days = $state([]);
-	const pickDay = $derived(pick.started ? dayKey(new Date(pick.started)) : '');
+	const pickDay = $derived(pick.started ? dayKey(serverDate(pick.started)) : '');
 	function chooseDay(date) {
 		const plan = readNotify().plan;
 		const entry = planOn(plan, date).find((e) => e.kind === 'kraft') || planOn(plan, date)[0] || null;
@@ -361,7 +362,7 @@
 	function next() {
 		pickTried = true;
 		if (Object.keys(pickErrors).length) return;
-		const date = new Date(pick.started);
+		const date = serverDate(pick.started);
 		newRoutine = picked;
 		newPlan = planOf(picked, date);
 		form = backfillForm({ routine: newRoutine, plan: newPlan, kind: pick.kind, started: date, duration_min: Math.round(num(pick.duration)), last: cachedLastValues(), cardioLast: readCardioLast(), exercises: catalog.exercises, history: safeHistory() });

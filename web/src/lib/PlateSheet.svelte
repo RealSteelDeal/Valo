@@ -2,6 +2,7 @@
 	// Scheibenrechner in der Einheit: welche Scheiben je Seite für ein Zielgewicht (exakt, sonst die nächsten
 	// erreichbaren Gewichte darunter und darüber). „Übernehmen“ setzt die kg-Eingabe der Übung. Bei Kurzhanteln
 	// (`view.dumbbell`, Bezug „je Hantel“, L-E06) heißt es „Scheiben je Hantel“, „An jedem Ende“ und „Griff der Hantel“.
+	import { numDe } from './num.js';
 	import { untrack } from 'svelte';
 	import BottomSheet from './BottomSheet.svelte';
 	import NumStepper from './NumStepper.svelte';
@@ -30,7 +31,7 @@
 		untrack(() => { if (v) target = v.kg || String(v.setup?.base ?? ''); });
 	});
 	const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
-	const kgText = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+	const kgText = numDe;
 	const t = $derived(num(target));
 	const r = $derived(view && Number.isFinite(t) ? loadFor(t, view.setup, list) : null);
 	const sides = $derived(view?.setup?.sides === 1 ? 1 : 2);

@@ -1,3 +1,4 @@
+import { serverDate } from './dates.js';
 // Laufende Einheit geräteübergreifend (Konzept docs/konzepte/einheit-geraete.md; rein): Zusammenführen zweier Stände
 // derselben Einheit gegen den zuletzt gemeinsamen Stand (`base`), Geräteart und Texte.
 //
@@ -185,7 +186,7 @@ export function onDevice(label, own) {
 
 /** Uhrzeit „12:43“ (de-AT) eines ISO- bzw. PocketBase-Zeitpunkts, sonst ''. */
 export function clockOf(at) {
-	const t = Date.parse(String(at || '').replace(' ', 'T'));
+	const t = +serverDate(at);
 	if (Number.isNaN(t)) return '';
 	return new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
 }
@@ -210,7 +211,7 @@ export const QUIET_MS = 2 * 60 * 1000;
  */
 export function fromLine(from, s, { own = '', now = Date.now() } = {}) {
 	if (!from || from.mine || !s || s.ended || from.sid !== s.sid) return null;
-	const at = Date.parse(String(from.at || '').replace(' ', 'T'));
+	const at = +serverDate(from.at);
 	const where = !from.device ? 'auf einem anderen Gerät' : from.device === own ? `am anderen ${from.device}` : `am ${from.device}`;
 	const n = setCount(s);
 	const line = [`Zuletzt ${where}`, clockOf(from.at), n ? `${n} ${n === 1 ? 'Satz' : 'Sätze'}` : ''].filter(Boolean).join(' · ');

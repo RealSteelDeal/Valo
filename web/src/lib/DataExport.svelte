@@ -5,6 +5,7 @@
 	active: erst laden, wenn das Akkordeon offen ist (der Abruf aller Einheiten soll die Einstellungen nicht bremsen).
 -->
 <script>
+	import { serverDate } from './dates.js';
 	import Skeleton from './Skeleton.svelte';
 	import { onMount } from 'svelte';
 	import { loadCatalog, cachedCatalog } from './data.js';
@@ -33,7 +34,7 @@
 	const activities = $derived(data ? buildActivities(data, actQueue, recentActivityUploads(actUploaded, data.at)) : []);
 	const rows = $derived(entries.reduce((a, e) => a + e.sets.length + e.cardio.length, 0) + activities.length);
 	const span = $derived.by(() => {
-		const t = [...entries, ...activities].map((x) => +new Date(String(x.started).replace(' ', 'T'))).filter(Number.isFinite);
+		const t = [...entries, ...activities].map((x) => +serverDate(x.started)).filter(Number.isFinite);
 		return t.length ? [new Date(Math.min(...t)), new Date(Math.max(...t))] : null;
 	});
 	const pending = $derived(entries.some((e) => e.pending) || activities.some((a) => a.pending));

@@ -1,6 +1,7 @@
 <script>
 	// Zahl mit −/+ und direkter Eingabe (Dezimalkomma), wie die Stepper der Einheit. Ohne Animation (häufig benutzt).
 	// Der Wert bleibt ein Text („62,5“); onchange bekommt ihn nach jedem Schritt und nach der Eingabe.
+	import { numDe } from './num.js';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 
@@ -8,7 +9,7 @@
 
 	// Streng lesen: „12abc“ oder „1.250,5“ sind keine Zahl (parseFloat läse den Anfang, BAUST-07)
 	const num = (v) => (/^-?\d+([.,]\d+)?$/.test(String(v).trim()) ? Number(String(v).trim().replace(',', '.')) : NaN);
-	const fmt = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+	const fmt = numDe;
 	const clamp = (n) => Math.min(max, Math.max(min, n));
 	// Letzter lesbarer Wert, auch wenn ihn die Seite von außen setzt
 	let lastOk = min;

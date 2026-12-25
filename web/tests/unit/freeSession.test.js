@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freePlan, isFree, freeItem, withFreeItems, freeRoutineBlocks, FREE_BLOCK } from '../../src/lib/freeSession.js';
+import { freePlan, freeItem, withFreeItems, freeRoutineBlocks, FREE_BLOCK } from '../../src/lib/freeSession.js';
 
 const bench = { key: 'bankdruecken', name: 'Bankdrücken', type: 'kraft' };
 const plank = { key: 'unterarmstuetz', name: 'Unterarmstütz', type: 'kraft', tracking: 'time' };
@@ -10,11 +10,10 @@ test('freePlan: leerer Übungsblock, ohne Vorlage, Art Kraft', () => {
 	assert.equal(p.tplId, '');
 	assert.equal(p.tplKey, '');
 	assert.equal(p.kind, 'kraft');
-	assert.ok(isFree(p));
+	assert.equal(p.free, true);
 	assert.equal(p.blocks.length, 1);
 	assert.equal(p.blocks[0].id, FREE_BLOCK);
 	assert.deepEqual(p.blocks[0].items, []);
-	assert.equal(isFree({ tplId: 'x', blocks: [] }), false);
 });
 
 test('freeItem: Vorgaben wie im Editor (3 Sätze, 90 s Pause)', () => {
@@ -36,7 +35,7 @@ test('withFreeItems: hängt an, rein, ohne Doppelte', () => {
 	const b = withFreeItems(a, [bench, plank, null]);
 	assert.deepEqual(b.blocks[0].items.map((x) => x.key), ['bankdruecken', 'unterarmstuetz']);
 	assert.notEqual(b.blocks[0].items[0].id, b.blocks[0].items[1].id);
-	assert.ok(isFree(b));
+	assert.equal(b.free, true);
 });
 
 test('freeRoutineBlocks: Übungen mit Arbeitssätzen werden eine Kraft-Routine (Sätze wie gemacht)', () => {

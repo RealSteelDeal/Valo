@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fakeApp, runMigration, loadSeed } from '../helpers/seed.js';
-import { MEDIA_ITEMS, MEDIA_BY_KEY, MEDIA_BY_ACTIVITY, MEDIA_GAPS, MEDIA_SOURCES, mediaOf, activityMediaOf, mediaChoices, mediaUrl, creditLine, altText, safeSvg, loadSvg, creditEntries, isMediaGap, plainChanges, creditIndex, originalOf, frameCredit, upstreamNoteLabel, loadProblem } from '../../src/lib/media.js';
+import { MEDIA_ITEMS, MEDIA_BY_KEY, MEDIA_BY_ACTIVITY, MEDIA_GAPS, MEDIA_SOURCES, mediaOf, activityMediaOf, mediaChoices, mediaUrl, creditLine, altText, safeSvg, loadSvg, creditEntries, plainChanges, creditIndex, originalOf, frameCredit, upstreamNoteLabel, loadProblem } from '../../src/lib/media.js';
 import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { roundPath, absolutePoints, parsePath, serializePath, transformSvg, svgBox, cropSvg } from '../../scripts/media/svg.mjs';
 import { MEDIA_CACHE, precacheFiles, isMediaPath, cachesToDelete, mediaResponse, cacheableMedia } from '../../src/lib/swCache.js';
@@ -194,10 +194,10 @@ test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lüc
 	assert.match(mediaOf('dh_ge').note, /Von oben.*Oberschenkel sanft heranziehen/);
 	assert.equal(MEDIA_ITEMS.dh_ge.src, 'valo');
 	assert.equal(MEDIA_ITEMS.dh_ge.frames.length, 1);
-	assert.ok(!isMediaGap('dh_ge') && !isMediaGap('eg_trizeps') && !isMediaGap('ba_druck') && !isMediaGap('bp') && !isMediaGap('lh_bank'));
+	assert.ok(!MEDIA_GAPS.includes('dh_ge') && !MEDIA_GAPS.includes('eg_trizeps') && !MEDIA_GAPS.includes('ba_druck') && !MEDIA_GAPS.includes('bp') && !MEDIA_GAPS.includes('lh_bank'));
 	// Lücken geschlossen (16. 12. 2026): Brustpresse genau, die anderen drei ähnlich mit Hinweis
 	assert.equal(mediaOf('br').fit, 'genau');
-	assert.ok(!isMediaGap('br') && !isMediaGap('rsm') && !isMediaGap('dh_bb') && !isMediaGap('ma_bauch'));
+	assert.ok(!MEDIA_GAPS.includes('br') && !MEDIA_GAPS.includes('rsm') && !MEDIA_GAPS.includes('dh_bb') && !MEDIA_GAPS.includes('ma_bauch'));
 	for (const k of ['rsm', 'dh_bb', 'ma_bauch']) assert.equal(mediaOf(k).fit, 'ähnlich', k);
 	assert.match(mediaOf('rsm').note, /Bank.*statt.*Maschine/);
 	assert.match(mediaOf('dh_bb').note, /aufrechten Sitz/);

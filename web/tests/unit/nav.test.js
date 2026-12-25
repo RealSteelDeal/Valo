@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { showsTabs, showsSideNav, sideTab, activeTab, parentTab, normPath, TAB_PATHS, VERLAUF_TABS, verlaufHref, legacyTarget } from '../../src/lib/nav.js';
+import { showsTabs, showsSideNav, sideTab, activeTab, parentTab, normPath, TAB_PATHS, VERLAUF_TABS, legacyTarget } from '../../src/lib/nav.js';
 
 test('Tabs (Verschlanken V20 b): Start · Plan · Verlauf · Körper · Einstellungen; Schulter bleibt als Segment', () => {
 	assert.deepEqual(TAB_PATHS, ['/', '/plan', '/verlauf', '/koerper', '/einstellungen']);
@@ -28,13 +28,6 @@ test('Aktiver Tab: Tab-Seite selbst, alte Pfade „Verlauf“, Unterseite ihr El
 	assert.equal(activeTab('/koerper/fotos'), '/koerper');
 	assert.equal(parentTab('/einstellungen/training'), '/einstellungen');
 	assert.equal(parentTab('/planx'), '/');
-});
-
-test('verlaufHref: Segment und Hinweis-Parameter ohne Wert', () => {
-	assert.equal(verlaufHref(), '/verlauf');
-	assert.equal(verlaufHref('einheiten'), '/verlauf?tab=einheiten');
-	assert.equal(verlaufHref('einheiten', { gespeichert: '' }), '/verlauf?tab=einheiten&gespeichert');
-	assert.equal(verlaufHref('uebung', { u: 'bp' }), '/verlauf?tab=uebung&u=bp');
 });
 
 test('Weiterleitung alter Pfade: /einheiten und /auswertung bleiben gültig (Links älterer Stände, Mitteilungen)', () => {

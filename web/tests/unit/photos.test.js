@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { pb } from '../../src/lib/pb.js';
 import {
 	stripMetadata, hasMetadata, fitSize, thumbCrop, MAX_EDGE, THUMB_W, THUMB_H, MAX_FILE_BYTES, MAX_THUMB_BYTES, ENCODE_FILE_BYTES, ENCODE_THUMB_BYTES, GCM_TAG_BYTES, conversionRejected, PHOTO_LIMIT, POSES,
-	canUploadPlain, photosAvailable, mergePhotos, photoSummary, shortDate, defaultPair, pickPair, orderPair, photoFileNames, groupsOf,
+	canUploadPlain, photosAvailable, mergePhotos, photoSummary, shortDate, orderPair, photoFileNames, groupsOf,
 	validPhotoDate, enqueuePhoto, flushPhotos, flushPhotosIfWaiting, changePendingPhoto, retryPendingPhoto, transientError, SEALED_RESET_TEXT, photoLimitReached, waitingText, photoForm, rejectText, fetchPhotoBlob, fileToken,
 	forgetFileToken, shareFiles, PhotoError, PHOTO_ERRORS, PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_TIP,
 	photoMode, photoView, photoTexts, photoImage, photoViewOf, PHOTO_VAULT, convertPhotos, conversionProgress, onConversion, convertedId,
@@ -149,10 +149,6 @@ test('Liste: Server und Warteschlange, neueste zuerst, wartende ersetzen gleiche
 	assert.equal(shortDate('2026-10-01', '2026-12-05'), '1.10.');
 	assert.equal(shortDate('2025-10-01', '2026-12-05'), '1.10.25');
 
-	assert.deepEqual(defaultPair(list), ['a', 'q:c9'], 'ältestes und neuestes');
-	assert.equal(defaultPair(list.slice(0, 1)), null);
-	assert.deepEqual(pickPair(['a', 'q:c9'], 'c'), ['q:c9', 'c'], 'das zuerst gewählte fällt heraus');
-	assert.deepEqual(pickPair(['a', 'q:c9'], 'a'), ['a', 'q:c9'], 'gewähltes bleibt');
 	assert.deepEqual(orderPair(['q:c9', 'a'], list).map((p) => p.key), ['a', 'q:c9'], 'links älter');
 
 	assert.equal(validPhotoDate('2026-12-05', '2026-12-05'), true);

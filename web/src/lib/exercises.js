@@ -1,3 +1,4 @@
+import { serverDate } from './dates.js';
 import { pb } from './pb.js';
 import { MUSCLE_KEYS, inGroup, muscleLabel } from './muscles.js';
 import { GEAR_KEYS, gearKeys, gearLabel, gearMatches, validGear } from './gear.js';
@@ -125,7 +126,7 @@ export function searchExercises(exercises, { query = '', kind = '', group = '', 
 /** Zuletzt genutzte Übungen (neueste Einheit zuerst), aus buildEntries (Server-Cache + Outbox). */
 export function recentKeys(entries, limit = 6) {
 	const out = [];
-	const sorted = [...entries].sort((a, b) => new Date(b.started) - new Date(a.started));
+	const sorted = [...entries].sort((a, b) => serverDate(b.started) - serverDate(a.started));
 	for (const e of sorted) {
 		for (const s of e.sets || []) {
 			if (!out.includes(s.key)) out.push(s.key);

@@ -9,6 +9,7 @@
 // Herkunft des Weggelassenen offen. Nie geändert: Pausen, die Schulter-Vorbereitung (Checklisten), Einschränkungen.
 // Ziele (U6, E5) über coachGoals.js; „Was fällt schwer?“ und BMI-Automatik (U6, E6) über ease.js nur in der Kandidatenwahl
 // (S1, S2, S3, S18 (c), S25): sortiert um, schließt nichts aus, kein eigenes Signal „BMI“.
+import { serverDate } from './dates.js';
 import { breakGoal } from './progressField.js';
 import { routineLabel } from './routineName.js';
 
@@ -128,14 +129,14 @@ const exName = (c, key) => c.byKey[key]?.name || key;
 /** Abgeschlossene Wochen (neueste zuerst, höchstens BACK_WEEKS), je mit Einheiten; ab der Woche der ersten Einheit. */
 function weeksOf(entries, now) {
 	if (!entries.length) return [];
-	const first = weekStart(new Date(entries[0].started));
+	const first = weekStart(serverDate(entries[0].started));
 	const cur = weekStart(now);
 	const out = [];
 	for (let i = 1; i <= BACK_WEEKS; i++) {
 		const start = addDays(cur, -7 * i);
 		if (start < first) break;
 		const end = addDays(start, 7);
-		out.push({ start, end, entries: entries.filter((e) => { const d = new Date(e.started); return d >= start && d < end; }) });
+		out.push({ start, end, entries: entries.filter((e) => { const d = serverDate(e.started); return d >= start && d < end; }) });
 	}
 	return out;
 }
@@ -191,7 +192,7 @@ const swapOf = (e, itemId) => (e.planTrace?.swaps || []).find((s) => s.item === 
 
 function context(input) {
 	const { list = [], exercises = [], coach = {}, goalLog = [], plan = [], entries = [], tips = {}, now = new Date(), legacy, profile = {}, body = [], phaseKey = 'a', hold = false } = input;
-	const past = (entries || []).filter((e) => new Date(e.started) <= now).sort((a, b) => new Date(a.started) - new Date(b.started));
+	const past = (entries || []).filter((e) => serverDate(e.started) <= now).sort((a, b) => serverDate(a.started) - serverDate(b.started));
 	const own = list.filter(isOwnRoutine);
 	const coachOk = isObj(coach) && !coach.cleared ? coach : {};
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
@@ -365,7 +366,7 @@ function s4(c) {
 	const before = c.goalNow;
 	if (before.kraft >= 3) {
 		// Der Tag, an dem im Fenster am seltensten Kraft trainiert wurde; bei Gleichstand der spätere (G)
-		const done = (day) => stats.filter(({ w }) => w.entries.some((e) => e.kind === 'kraft' && new Date(e.started).getDay() === day)).length;
+		const done = (day) => stats.filter(({ w }) => w.entries.some((e) => e.kind === 'kraft' && serverDate(e.started).getDay() === day)).length;
 		const pick = [...kraftDays].reverse().reduce((best, e) => (!best || done(e.day) < done(best.day) ? e : best), null);
 		const r = routineFor(pick, c.own);
 		const edit = { type: 'dayOptional', day: pick.day, routine: r.id, from: false, to: true };
@@ -410,17 +411,17 @@ function s5(c) {
 		// pro Woche die erste Einheit mit Spur (nachgetragene haben eine geschätzte Startzeit)
 		const perWeek = c.weeks.map((w) => w.entries.find((e) => e.template === r.id && e.planTrace)).filter(Boolean).slice(0, WINDOW);
 		if (perWeek.length < WINDOW) continue;
-		const days = perWeek.map((e) => new Date(e.started).getDay());
+		const days = perWeek.map((e) => serverDate(e.started).getDay());
 		const counts = {};
 		for (const d of days) if (d !== day) counts[d] = (counts[d] || 0) + 1;
 		const [to, n] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] || [];
 		if (!(n >= HITS) || dayEntries(c.plan, Number(to)).length) continue;
-		const mins = perWeek.filter((e) => new Date(e.started).getDay() === Number(to)).map((e) => { const d = new Date(e.started); return d.getHours() * 60 + d.getMinutes(); });
+		const mins = perWeek.filter((e) => serverDate(e.started).getDay() === Number(to)).map((e) => { const d = serverDate(e.started); return d.getHours() * 60 + d.getMinutes(); });
 		const m = Math.round(median(mins) / 15) * 15 % 1440;
 		const time = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 		const edit = { type: 'dayMove', routine: r.id, fromDay: day, toDay: Number(to), time, fromTime: entriesOfR[0].time };
 		out.push(row('S5', { id: `tag:${r.id}`, cat: 'plan', label: 'Verschieben', title: `${routineLabel(r.name)}: ${dayShort(day)} → ${dayShort(Number(to))} ${time}`,
-			reason: `In ${n} von ${perWeek.length} Wochen am ${DAY_NAMES[to]} trainiert.`, lines: perWeek.map((e) => `${dm(new Date(e.started))} ${DAY_NAMES[new Date(e.started).getDay()]}`),
+			reason: `In ${n} von ${perWeek.length} Wochen am ${DAY_NAMES[to]} trainiert.`, lines: perWeek.map((e) => `${dm(serverDate(e.started))} ${DAY_NAMES[serverDate(e.started).getDay()]}`),
 			note: 'Uhrzeit = Median der Startzeiten, auf 15\u00a0min gerundet (von der App festgelegt).', sources: [55, 'G'], edits: [edit] }));
 	}
 	return out;
@@ -705,7 +706,7 @@ function s13(c, r) {
 			});
 			if (missed.length < HITS) continue;
 			const name = exName(c, it.exercise);
-			const base = { routine: r, id: it.id, cat: 'plan', reason: `In ${missed.length} von ${recent.length} Einheiten ohne Arbeitssatz (weder getauscht noch weggelassen).`, lines: missed.map((e) => `${dm(new Date(e.started))}: kein Arbeitssatz`), sources: ['G'] };
+			const base = { routine: r, id: it.id, cat: 'plan', reason: `In ${missed.length} von ${recent.length} Einheiten ohne Arbeitssatz (weder getauscht noch weggelassen).`, lines: missed.map((e) => `${dm(serverDate(e.started))}: kein Arbeitssatz`), sources: ['G'] };
 			out.push(b.items.length > 1
 				? row('S13', { ...base, label: 'Weg', title: `${name} entfernen`, note: 'Der Plan-Check vorher/nachher zeigt, ob dadurch eine große Muskelgruppe an weniger als 2 Tagen trainiert wird.', edits: [{ type: 'remove', blockId: b.id, itemId: it.id, from: it.exercise }], picker: { blockId: b.id, itemId: it.id } })
 				: row('S13', { ...base, label: 'Hinweis', title: `${name}: entfernen oder tauschen`, picker: { blockId: b.id, itemId: it.id } }));
@@ -1018,8 +1019,8 @@ function s21(c, r) {
 	if (!setsBlocks(r).some((b) => b.items.some((it) => it.group))) return [];
 	const cur = c.data[r.id].traced.filter((e) => e.rpe > 0).slice(-WINDOW);
 	if (cur.length < MIN_SESSIONS) return [];
-	const first = new Date(c.data[r.id].traced[0].started);
-	const prev = c.data[r.id].all.filter((e) => e.rpe > 0 && new Date(e.started) < first).slice(-WINDOW);
+	const first = serverDate(c.data[r.id].traced[0].started);
+	const prev = c.data[r.id].all.filter((e) => e.rpe > 0 && serverDate(e.started) < first).slice(-WINDOW);
 	if (prev.length < MIN_SESSIONS) return [];
 	const [ra, rb] = [median(cur.map((e) => e.rpe)), median(prev.map((e) => e.rpe))];
 	const [da, db] = [median(cur.map((e) => e.duration)), median(prev.map((e) => e.duration))];
@@ -1037,10 +1038,10 @@ function s22(c) {
 	// dieselbe Zählung wie die Meilensteine „Bestwerte“ (P3 B12)
 	const records = countRecords(c.entries, tracking, { from: since });
 	const cur = weekStart(c.now);
-	const first = weekStart(new Date(c.entries[0].started));
+	const first = weekStart(serverDate(c.entries[0].started));
 	const weeks = [];
 	for (let w = weekStart(since); w < cur; w = addDays(w, 7)) if (w >= since && w >= first) weeks.push(w);
-	const counted = weeks.map((w) => ({ soll: c.goalOfWeek(w).kraft, ist: c.entries.filter((e) => { const d = new Date(e.started); return e.kind === 'kraft' && d >= w && d < addDays(w, 7); }).length })).filter((x) => x.soll > 0);
+	const counted = weeks.map((w) => ({ soll: c.goalOfWeek(w).kraft, ist: c.entries.filter((e) => { const d = serverDate(e.started); return e.kind === 'kraft' && d >= w && d < addDays(w, 7); }).length })).filter((x) => x.soll > 0);
 	const met = counted.filter((x) => x.ist >= x.soll).length;
 	// Nur Erreichtes nennen (Leitlinie 7: keine 0 anzeigen); bleibt nichts, keine Kopfzeile
 	const parts = [];
@@ -1055,16 +1056,16 @@ function s22(c) {
 function s23(c) {
 	if (Number.isInteger(c.coach.days?.kraft) || c.goalNow.kraft >= 3) return [];
 	const kraft = c.entries.filter((e) => e.kind === 'kraft');
-	if (!kraft.length || daysBetween(new Date(kraft[0].started), c.now) < EXPERIENCE_DAYS) return [];
+	if (!kraft.length || daysBetween(serverDate(kraft[0].started), c.now) < EXPERIENCE_DAYS) return [];
 	const cur = weekStart(c.now);
 	const weeks = [];
-	for (let w = weekStart(new Date(kraft[0].started)); w < cur; w = addDays(w, 7)) {
+	for (let w = weekStart(serverDate(kraft[0].started)); w < cur; w = addDays(w, 7)) {
 		const soll = c.goalOfWeek(w).kraft;
-		if (soll > 0) weeks.push(kraft.filter((e) => { const d = new Date(e.started); return d >= w && d < addDays(w, 7); }).length >= soll);
+		if (soll > 0) weeks.push(kraft.filter((e) => { const d = serverDate(e.started); return d >= w && d < addDays(w, 7); }).length >= soll);
 	}
 	if (!weeks.length || weeks.filter(Boolean).length / weeks.length < EXPERIENCE_RATE) return [];
 	return [row('S23', { id: 'tage', cat: 'plan', label: 'Hinweis', title: 'Dritte Kraft-Einheit möglich', reason: `Seit über einem halben Jahr dabei, Soll in ${weeks.filter(Boolean).length} von ${weeks.length} Wochen erfüllt. Eine dritte Kraft-Einheit pro Woche ist eine Option, kein Muss.`,
-		lines: [`Erste Kraft-Einheit am ${dm(new Date(kraft[0].started))}`], note: 'Für Muskelaufbau zählt bei gleichem Volumen die Häufigkeit kaum, für Kraft etwas. 80\u00a0% und 26 Wochen sind von der App festgelegt.', sources: [2, 1, 10, 'G'] })];
+		lines: [`Erste Kraft-Einheit am ${dm(serverDate(kraft[0].started))}`], note: 'Für Muskelaufbau zählt bei gleichem Volumen die Häufigkeit kaum, für Kraft etwas. 80\u00a0% und 26 Wochen sind von der App festgelegt.', sources: [2, 1, 10, 'G'] })];
 }
 
 function s24(c) {
@@ -1074,7 +1075,7 @@ function s24(c) {
 	for (const e of c.plan) {
 		const r = routineFor(e, c.own);
 		if (!r || r.kind !== 'ausdauer' || !isOptional(e)) continue;
-		const done = weeks.filter((w) => w.entries.some((x) => x.kind === 'ausdauer' && new Date(x.started).getDay() === e.day)).length;
+		const done = weeks.filter((w) => w.entries.some((x) => x.kind === 'ausdauer' && serverDate(x.started).getDay() === e.day)).length;
 		if (done < HITS) continue;
 		const edit = { type: 'dayOptional', day: e.day, routine: r.id, from: true, to: false };
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits: [edit] }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });

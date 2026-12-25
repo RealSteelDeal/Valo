@@ -1,3 +1,4 @@
+import { serverDate } from './dates.js';
 import { pb } from './pb.js';
 import { binSeries, seriesStats, rangesAvg, rememberSeenMax, STEP_SEC } from './hr.js';
 import { partWindows } from './sections.js';
@@ -33,7 +34,7 @@ export const WINDOW_BEFORE_MIN = 10;
 export const WINDOW_AFTER_MIN = 30;
 
 const KEY_CACHE = 'tl-hr-key';
-const ms = (v) => (typeof v === 'number' ? v : Date.parse(String(v || '').replace(' ', 'T')));
+const ms = (v) => (typeof v === 'number' ? v : +serverDate(v));
 
 /** Messungen eines Imports als [{ t: ms, bpm }], sortiert, nur 25–240 (binSeries prüft nur bpm > 0). */
 export function importSamples(imp) {

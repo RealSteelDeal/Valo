@@ -1,3 +1,4 @@
+import { numDe } from './num.js';
 import { pb } from './pb.js';
 import { cardioDetails, DETAIL_FIELDS, detailsText, activityLabel } from './cardio.js';
 import { trackingOf, formatSet } from './exercises.js';
@@ -7,7 +8,7 @@ import { unit } from './format.js';
 import { partPrefill, phaseOf, roleOf as itemRole, prefillDevice } from './sections.js';
 import { recordsAt } from './records.js';
 import { shoulderOf } from './stats.js';
-import { dayKey } from './dates.js';
+import { dayKey, serverDate } from './dates.js';
 
 const DETAILS = DETAIL_FIELDS;
 
@@ -50,13 +51,13 @@ export const num = (v) => {
 export const numIn = (v) => {
 	const n = Number(v);
 	if (v === '' || v == null || !Number.isFinite(n)) return v == null ? '' : String(v);
-	return String(Math.round(n * 100) / 100).replace('.', ',');
+	return numDe(n);
 };
 
 const pad = (n) => String(n).padStart(2, '0');
 /** ISO/PocketBase-Datum → Wert für <input type="datetime-local"> in Ortszeit. */
 export function toLocalInput(iso) {
-	const d = new Date(String(iso).replace(' ', 'T'));
+	const d = serverDate(iso);
 	if (Number.isNaN(d.getTime())) return '';
 	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -163,7 +164,7 @@ export function pendingToForm(entry, catalog) {
  */
 export function validate(form, now = Date.now(), { backfill = false } = {}) {
 	const err = {};
-	const started = new Date(form.started).getTime();
+	const started = serverDate(form.started).getTime();
 	const dur = num(form.duration_min);
 	const minDur = backfill ? 1 : 0;
 	if (!form.started || Number.isNaN(started)) err.started = 'Datum und Startzeit fehlen.';
@@ -587,7 +588,7 @@ const WD_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
  * `planOn(plan, date)` aus schedule.js; `entries` aus knownEntries. → Date (12:00) oder null.
  */
 export function lastMissedDay(plan, entries, planOn, now = new Date()) {
-	const done = new Set((entries || []).map((e) => dayKey(new Date(e.started))));
+	const done = new Set((entries || []).map((e) => dayKey(serverDate(e.started))));
 	for (let i = 1; i <= 7; i++) {
 		const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12);
 		if (done.has(dayKey(d))) continue;

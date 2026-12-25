@@ -4,6 +4,7 @@
 </script>
 
 <script>
+	import { serverDate } from './dates.js';
 	import { approxMin, cutMin } from './format.js';
 	import { onMount, tick } from 'svelte';
 	import { readOutbox, onOutbox } from './outbox.js';
@@ -63,7 +64,7 @@
 	let recsOpen = $state(records.length === 1);
 	let moreOpen = $state(false);
 	const fmt = (v) => Math.round(v).toLocaleString('de-AT');
-	const date = sum ? new Date(sum.started).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+	const date = sum ? serverDate(sum.started).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 
 	// Puls aus Apple Health (Web-App ohne Gurt): Die Kachel bleibt beim Stand des Speicherns, die Zeile darunter
 	// zeigt nach dem Abholen, was angekommen ist – Anzahl und Abstand verraten, ob Polar Flow dicht genug schreibt.

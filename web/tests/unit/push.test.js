@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { readNotify, saveNotify, sortPlan, nextFreeDay, planEntry, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
+import { readNotify, saveNotify, sortPlan, planEntry, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
 import { schedulePush, cancelPush, scheduleUploadCheck, flushPushQueue, PUSH_QUEUE } from '../../src/lib/push.js';
 
 let calls;
@@ -34,8 +34,6 @@ test('Einstellungen: gespeicherte Werte, ungültige Einträge verworfen, Montag 
 	assert.deepEqual(n.plan.map((d) => `${d.day} ${d.time}`), ['2 07:00', '2 18:30', '0 10:00']);
 	assert.deepEqual(readNotify({ plan: [] }).plan, []);
 	assert.deepEqual(sortPlan([{ day: 0, time: '08:00', kind: 'kraft' }, { day: 1, time: '08:00', kind: 'kraft' }]).map((d) => d.day), [1, 0]);
-	assert.equal(nextFreeDay(DEFAULT_NOTIFY.plan), 2);
-	assert.equal(nextFreeDay([1, 2, 3, 4, 5, 6].map((day) => ({ day }))), 0);
 });
 
 test('Planen nur, wenn dieses Gerät angemeldet ist und die Art eingeschaltet ist', async () => {

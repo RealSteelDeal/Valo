@@ -1,3 +1,4 @@
+import { serverDate } from './dates.js';
 import { pb } from './pb.js';
 import { trackingOf } from './exercises.js';
 import { validGear } from './gear.js';
@@ -373,7 +374,7 @@ export function dropLoad(workKg, { assisted = false, step = DEFAULT_LOAD_STEP, s
 
 const lastRow = (l) => normalizeSet({ set_no: l.set_no, kg: l.kg, reps: l.reps, seconds: Number(l.seconds) || 0, type: l.type, rpe: l.rpe, failure: l.failure });
 
-const timeOf = (iso) => Date.parse(String(iso || '').replace(' ', 'T')) || 0;
+const timeOf = (iso) => +serverDate(iso) || 0;
 
 /**
  * Wartende und eben hochgeladene Einheiten dieses Geräts über den Serverstand legen (GEGEN-01): Der Abruf kennt sie

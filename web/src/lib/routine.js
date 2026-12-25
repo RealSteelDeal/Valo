@@ -169,9 +169,6 @@ export function routineParts(r, exercises = null) {
 	return { total, ausdauer, kraft: blocks.some((b) => b.type === 'sets') ? Math.max(0, total - ausdauer) : 0 };
 }
 
-/** Art beim Anlegen: mit Übungsblock (oder leer) Kraft, sonst Ausdauer. */
-export const deriveKind = (blocks) => (!blocks.length || blocks.some((b) => b.type === 'sets') ? 'kraft' : 'ausdauer');
-
 /** Kopfzeile/Kacheln: geschätzte Minuten (aus den Blöcken, nicht aus den gespeicherten `minutes`), Sätze, Blöcke. */
 export function routineStats(r, exercises = null) {
 	const blocks = blocksOf(r);

@@ -4,6 +4,7 @@
 // Fortschritt wird aus den Einheiten gerechnet. Nicht geschafft endet sie still (kein „verfehlt“, keine Fehlerfarbe);
 // geschafft wird sie einmal in der Zusammenfassung gefeiert wie ein Meilenstein. Nie in Mitteilungen, CSV, Health, Push.
 
+import { serverDate } from './dates.js';
 import { weekSummary, weekStart, countsFor, enduranceMet } from './stats.js';
 import { isWork } from './sets.js';
 import { dayKey } from './phase.js';
@@ -97,7 +98,7 @@ export function monthWeeks(m) {
 	return out;
 }
 
-const parse = (s) => new Date(String(s).replace(' ', 'T'));
+const parse = (s) => serverDate(s);
 
 /**
  * Wochen des Monats mit Soll und Ist (`weekSummary`), pausierte Wochen (Serie pausieren) zählen nicht (Pausen nie

@@ -1,3 +1,5 @@
+import { serverDate } from './dates.js';
+import { numDe } from './num.js';
 import { isWork } from './sets.js';
 import { trackingOf } from './exercises.js';
 import { loadUnit, loadRefOf } from './loadRef.js';
@@ -48,7 +50,7 @@ export function strengthTrend(entries, exercises, { now = Date.now(), damped = f
 	const before = from - TREND_DAYS * DAY;
 	const byKey = new Map();
 	for (const e of entries || []) {
-		const t = +new Date(e.started);
+		const t = +serverDate(e.started);
 		if (!(t >= before) || t > now) continue;
 		const recent = t >= from;
 		for (const key of new Set((e.sets || []).filter(isWork).map((s) => s.key))) {
@@ -88,7 +90,7 @@ export function strengthJourney(entries, exercises, { now = Date.now(), damped =
 	const from = now - TREND_DAYS * DAY;
 	const byKey = new Map();
 	for (const e of entries || []) {
-		const t = +new Date(e.started);
+		const t = +serverDate(e.started);
 		if (!Number.isFinite(t) || t > now) continue;
 		for (const key of new Set((e.sets || []).filter(isWork).map((s) => s.key))) {
 			const ex = exercises.find((x) => x.key === key);
@@ -124,5 +126,5 @@ function gainText(a, b) {
 
 /** „40 kg × 8“ bzw. „× 12“ ohne Gewicht; `unit` nach dem Gewichtsbezug (M-08, z. B. „kg je Hantel“); geschützte Leerzeichen. */
 export function setShort(s, unit = 'kg') {
-	return s.kg ? `${String(s.kg).replace('.', ',')}\u00a0${unit}\u00a0×\u00a0${s.reps}` : `×\u00a0${s.reps}`;
+	return s.kg ? `${numDe(s.kg)}\u00a0${unit}\u00a0×\u00a0${s.reps}` : `×\u00a0${s.reps}`;
 }

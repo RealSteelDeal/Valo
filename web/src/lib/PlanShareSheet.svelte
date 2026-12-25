@@ -9,7 +9,7 @@
 	import Segment from './Segment.svelte';
 	import Message from './Message.svelte';
 	import { holder } from './gesture.js';
-	import { drawCard, CARD_W, CARD_H } from './shareCard.js';
+	import { renderShareImage } from './shareImage.js';
 	import { planLayout, shareText, shareAlt, planFileName } from './planShare.js';
 	import { fileOutMode, giveFile } from './fileOut.js';
 	import Share2 from '@lucide/svelte/icons/share-2';
@@ -37,27 +37,11 @@
 		if (!open) { as = 'bild'; fail = ''; done = ''; }
 	});
 
-	async function colors() {
-		const { parseOklch, toHex } = await import('./color.js');
-		const cs = getComputedStyle(document.documentElement);
-		const get = (v) => { const raw = cs.getPropertyValue(v).trim(); const p = parseOklch(raw); return p ? toHex(p) : raw; };
-		return { bg: get('--background'), card: get('--card'), fg: get('--foreground'), muted: get('--muted-foreground'), primary: get('--primary'), record: get('--record-ink'), line: get('--border') };
-	}
-	const fontOf = (v, fallback) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || fallback;
-
-	async function render(x) {
-		const heading = fontOf('--font-heading', 'sans-serif');
-		const sans = fontOf('--font-sans', 'sans-serif');
-		await Promise.all([document.fonts?.load?.(`700 76px ${heading}`), document.fonts?.load?.(`700 44px ${sans}`)].map((p) => Promise.resolve(p).catch(() => {})));
-		const canvas = document.createElement('canvas');
-		canvas.width = CARD_W;
-		canvas.height = CARD_H;
-		const ctx = canvas.getContext('2d');
-		const measure = (t, f) => { ctx.font = f; return ctx.measureText(t).width; };
-		drawCard(ctx, planLayout(x, measure, { heading, sans }), await colors());
-		const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
-		return blob ? new File([blob], planFileName(x), { type: 'image/png' }) : null;
-	}
+	const render = (x) => renderShareImage({
+		layoutOf: (measure, fonts) => planLayout(x, measure, fonts),
+		preload: (heading, sans) => [`700 76px ${heading}`, `700 44px ${sans}`],
+		name: planFileName(x)
+	});
 
 	let seq = 0;
 	$effect(() => {

@@ -1,4 +1,5 @@
 <script>
+	import { weekdayMon, serverDate } from '$lib/dates.js';
 	import { approxMin } from '$lib/format.js';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick, untrack } from 'svelte';
@@ -227,7 +228,7 @@
 	const todayEntry = $derived(todayState.next?.entry || null);
 	// „Wenig Zeit“ aus dem Wochen-Ritual (20. 12. 2026): der Termin startet diese Woche gekürzt
 	const todayBudget = $derived(todayEntry ? aheadBudget(todayEntry, mondayKey(today)) : null);
-	const usedBefore = $derived(entries.some((e) => new Date(e.started) < weekStart(today)));
+	const usedBefore = $derived(entries.some((e) => serverDate(e.started) < weekStart(today)));
 	// Abends nach dem geplanten Termin (G-W23): Überzeile „geplant 16:00“ und ein Satz, was jetzt noch geht
 	const late = $derived(todayEntry ? lateToday({ entry: todayEntry, entries, plan, list: shown, now: today, since }) : null);
 	// Steht die jüngste Einheit schon auf der Karte „Erledigt“, entfällt die Zeile „Zuletzt“ (keine Dublette, Korrektur B6)
@@ -254,7 +255,7 @@
 	// statt STARTEN, Outline „Trotzdem starten“; keine Zahl (die stehen nur in den Ringen).
 	const earlySlot = $derived(setup || todayState.next || todayState.done.length ? null : todayState.early[0] || null);
 	// Studio-Erkennung (iOS-Phase, 25. 12. 2026): Hinweis nur ohne laufende Einheit und nicht kurz nach einer Einheit; nicht neben „Schon erledigt“
-	const lastEnd = $derived(last ? new Date(last.started).getTime() + (Number(last.duration) || 0) * 60000 : 0);
+	const lastEnd = $derived(last ? serverDate(last.started).getTime() + (Number(last.duration) || 0) * 60000 : 0);
 	const studioArgs = $derived({ running: !!live.s, lastEnd, plannedToday: !!todayRoutine, doneToday: todayState.done.length > 0 && !todayState.next, quiet: setup || !!pz.current || !!earlySlot });
 	const DAY_SHORT_MO = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 	// Pause (L-S07): statt STARTEN die Karte „Pause bis …“ mit „Pause beenden“; starten bleibt über „Andere Routine starten“
@@ -285,7 +286,7 @@
 	// Tag-Sheet (L-S01): Tipp auf einen Tag der Woche, „Umplanen“, „Anderer Tag“ und die Mitteilung „/?umplanen“
 	let dayOpen = $state(null);
 	let briskOpen = $state(false);
-	const ti = $derived((today.getDay() + 6) % 7);
+	const ti = $derived(weekdayMon(today));
 	const openMove = () => (dayOpen = caught?.miss.slot.i ?? null);
 	const moveToast = toaster();
 	const ACT_TOAST = { wartet: 'Aktivität gespeichert, wird hochgeladen, sobald Netz da ist.', geloescht: 'Aktivität gelöscht.' };
@@ -322,15 +323,15 @@
 		if (caught && dayOpen == null) untrack(openMove);
 	});
 	// Hinweisplatz (L-S27, Muster M-07): nur der erste zutreffende als Karte bzw. Zeile, die übrigen hinter „Noch n Hinweise“
-	const emptyEntry = $derived(entries.find((e) => new Date(e.started) >= weekStart(today) && !countsFor(e)) || null);
+	const emptyEntry = $derived(entries.find((e) => serverDate(e.started) >= weekStart(today) && !countsFor(e)) || null);
 	const welcomeBack = $derived.by(() => {
 		if (pz.current) return false;
-		if (entries.some((e) => new Date(e.started) >= weekStart(today))) return false;
+		if (entries.some((e) => serverDate(e.started) >= weekStart(today))) return false;
 		// Pause endete vor dem Montag dieser Woche bzw. gestern
 		const last = pauseSpans(prog).map((p) => p.to).filter((t) => t < dayKey(today)).sort().at(-1);
 		if (last && last >= dayKey(new Date(weekStart(today).getTime() - 86400000))) return true;
 		// ohne geplante Pause: letzte Einheit vor mehr als 14 Tagen, auch keine sonstige Aktivität seither (G)
-		const lastAt = Math.max(...entries.map((e) => +new Date(e.started)), ...activities.map((a) => +new Date(a.started)));
+		const lastAt = Math.max(...entries.map((e) => +serverDate(e.started)), ...activities.map((a) => +serverDate(a.started)));
 		return entries.length > 0 && today - lastAt > BACK_DAYS * 86400000;
 	});
 	// „Länger nicht da?“ (Wochenplanung neu, 20. 12. 2026): ab 2× Kraft ausgefallen in den letzten 14 Tagen ohne Pause (G);
@@ -1060,7 +1061,7 @@
 		{#snippet hint(k)}
 			{#if k === 'empty_session'}
 				<a class="hintrow card" href={entryHref(emptyEntry)} data-hint="empty_session">
-					<span class="ctx"><b>Einheit ohne Sätze vom {['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(emptyEntry.started).getDay()]}</b><small>Sie zählt für keinen Termin.</small></span>
+					<span class="ctx"><b>Einheit ohne Sätze vom {['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][serverDate(emptyEntry.started).getDay()]}</b><small>Sie zählt für keinen Termin.</small></span>
 					<span class="cgo">Löschen</span><ChevronRight class="cchev" aria-hidden="true" />
 				</a>
 			{:else if k === 'missed'}

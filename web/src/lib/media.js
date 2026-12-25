@@ -60,9 +60,6 @@ export function initialChoice(choices, device) {
 	return (dir && choices.find((c) => c.dir === dir)?.id) || choices[0]?.id || 'own';
 }
 
-/** Globale Übung ohne passendes Bild (bewusste Lücke laut Auswahl). */
-export const isMediaGap = (key) => MEDIA_GAPS.includes(key);
-
 /**
  * Auswahl in der Anleitung: das Bild der Übung; bei Cardio-Übungen (Aufwärmen, Ausdauer) zusätzlich je Gerät,
  * weil dort erst in der Einheit feststeht, welches Gerät es wird. Gleiche Ordner erscheinen nur einmal.

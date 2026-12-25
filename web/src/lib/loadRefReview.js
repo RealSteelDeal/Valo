@@ -3,6 +3,7 @@
 // Keine Datenmigration (sie trüge Werte eines Kontos ins Repo und passt nicht zu mehreren Konten): Die App zeigt die
 // alten Einträge je Übung, der Nutzer entscheidet je Tag, korrigiert wird über den Bearbeiten-Weg (edit.js).
 // Rein bis auf nichts: kein Zugriff auf Netz oder Speicher.
+import { serverDate } from './dates.js';
 import { loadRefOf } from './loadRef.js';
 import { trackingOf } from './exercises.js';
 import { isWork } from './sets.js';
@@ -16,7 +17,7 @@ export const REVIEW_BEFORE = new Date(2026, 11, 17).getTime();
 export const REVIEW_REFS = ['per_dumbbell', 'total'];
 
 const day = (iso, now) => {
-	const d = new Date(String(iso).replace(' ', 'T'));
+	const d = serverDate(iso);
 	return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear() === now.getFullYear() ? '' : d.getFullYear()}`;
 };
 const kgText = (kg) => `${numDe(kg)} kg`;
@@ -28,7 +29,7 @@ const kgText = (kg) => `${numDe(kg)} kg`;
  */
 export function reviewRows(entries, key, before = REVIEW_BEFORE, now = new Date()) {
 	return (entries || [])
-		.filter((e) => Date.parse(String(e.started).replace(' ', 'T')) < before && (e.sets || []).some((s) => s.key === key))
+		.filter((e) => +serverDate(e.started) < before && (e.sets || []).some((s) => s.key === key))
 		.sort((a, b) => Date.parse(b.started) - Date.parse(a.started))
 		.map((e) => {
 			const sets = e.sets.filter((s) => s.key === key);

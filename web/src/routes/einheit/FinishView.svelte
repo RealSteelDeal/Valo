@@ -1,4 +1,5 @@
 <script>
+	import { serverDate } from '$lib/dates.js';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import ActionBar from '$lib/ActionBar.svelte';
 	import * as hrm from '$lib/hr';
@@ -108,9 +109,9 @@
 	function summaryContext(entry, before) {
 		const out = {};
 		try {
-			const prev = before.filter((e) => e.template && e.template === plan.tplId && new Date(e.started) < new Date(entry.session.started)).at(-1);
+			const prev = before.filter((e) => e.template && e.template === plan.tplId && serverDate(e.started) < serverDate(entry.session.started)).at(-1);
 			if (prev && entry.session.kind === 'kraft') out.prevSets = prev.sets.filter(isWork).length;
-			const nx = nextPlanned({ plan: readNotify().plan, list: routines(catalog.templates), now: new Date(entry.session.started), paused: pausedDays(progressField.get()) });
+			const nx = nextPlanned({ plan: readNotify().plan, list: routines(catalog.templates), now: serverDate(entry.session.started), paused: pausedDays(progressField.get()) });
 			if (nx) out.next = nextLine(nx); // L-T83: „Mi 08:00 · Ausdauer“, Tag nur einmal
 		} catch { /* nur Zusatz: ohne Daten keine Zeile */ }
 		return out;
@@ -314,11 +315,11 @@
 			const res = summaryCelebration({ before: milestoneState(before, opts), after: milestoneState(after, opts), prog, seen, today: now });
 			if (res.progress) progressField.set(res.progress);
 			// „Woche geschafft“ (Erfolge EF-3, B3): nur beim Übergang durch diese Einheit
-			const week = weekMoment({ before, after, goal: opts.goal, paused: opts.paused, now, at: new Date(entry.session.started), activities });
-			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => new Date(e.started) <= now)), locked: feierLocked() });
+			const week = weekMoment({ before, after, goal: opts.goal, paused: opts.paused, now, at: serverDate(entry.session.started), activities });
+			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => serverDate(e.started) <= now)), locked: feierLocked() });
 			// Monatsaufgabe (EF-5): geschafft durch diese Einheit → einmal gefeiert wie ein Meilenstein
 			const month = monthCelebration({ prog, before, after, now, ctx: { goal: opts.goal, activities, paused: (w) => opts.paused(w), tracking, planDays: planDaysOf(readNotify().plan) } });
-			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(month ? { monthTask: month } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: new Date(entry.session.started), now, opts, counts: !!countsFor(after.find((e) => e.id === entry.client_id) || entry.session) }), calm };
+			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(month ? { monthTask: month } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: serverDate(entry.session.started), now, opts, counts: !!countsFor(after.find((e) => e.id === entry.client_id) || entry.session) }), calm };
 		} catch {
 			return { calm: true }; // eine Feier darf das Speichern nie aufhalten; unbekannt = nicht feiern
 		}

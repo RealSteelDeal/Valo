@@ -2,6 +2,7 @@
 // (docs/konzepte/animationen.md 14.5, M3a): rein bis auf den Gerätespeicher `tl-moments`. Welche Feier wann gezeigt
 // wird, steht hier; wie sie aussieht, in den Seiten über `motion.js`. Nie in Mitteilungen, CSV, Health oder Push (Tests).
 
+import { serverDate } from './dates.js';
 import { weekMet, weekSummary, streakFor } from './stats.js';
 import { weekDoneLine } from './trainerLines.js';
 import { celebrationAllowed } from './motion.js';
@@ -84,7 +85,7 @@ export function goldKeys(records = [], avoided = new Set(), { show = true, calm 
  */
 export function startCalm({ entries = [], week, locked = false } = {}) {
 	const start = week?.start ? new Date(week.start) : null;
-	const inWeek = start ? entries.filter((e) => new Date(e.started) >= start) : [];
+	const inWeek = start ? entries.filter((e) => serverDate(e.started) >= start) : [];
 	const last = inWeek.at(-1) || entries.at(-1);
 	return !celebrationAllowed({ shoulder: last?.shoulder || 0, shoulderRise: !!shoulderRise(entries), locked });
 }
@@ -108,7 +109,7 @@ export function validSeen(v) {
  */
 export const startIso = (v) => {
 	const raw = String(v || '');
-	const t = Date.parse(raw.replace(' ', 'T'));
+	const t = +serverDate(raw);
 	return Number.isNaN(t) ? raw.slice(0, 40) : new Date(t).toISOString();
 };
 export const doneId = (e) => startIso(e?.started);

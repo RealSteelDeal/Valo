@@ -1,6 +1,7 @@
 <script>
 	// Überblick für einen gewählten Zeitraum (Paket 3, 24. 12. 2026): frühere Woche, Monat oder Jahr. Die laufende Woche
 	// zeigt die Seite selbst (Serie, „Deine Zahlen“, Erfolge beziehen sich auf heute).
+	import { serverDate } from './dates.js';
 	import { weekSummary, weekStart } from './stats.js';
 	import { dayTotals, sumDays, metWeeks, yearGrid, monthRows, weeksOfMonth } from './period.js';
 	import { weekRings } from './today.js';
@@ -28,7 +29,7 @@
 	let { range, entries = [], activities = [], goal, exercises = [], first = null, now = new Date(), pauseDay = () => null, onopen } = $props();
 
 	const LOAD_WEEKS = 12;
-	const parse = (v) => (v instanceof Date ? v : new Date(String(v ?? '').replace(' ', 'T')));
+	const parse = (v) => (v instanceof Date ? v : serverDate(v));
 	const nowStart = $derived(weekStart(now));
 	const firstWeek = $derived(first ? weekStart(first) : null);
 	const totals = $derived(dayTotals(entries, activities));

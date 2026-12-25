@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { WEEK_ORDER, dayShort, dayEntries, setDay, routineDays, routineWeekdays, withoutRoutine, planSummary, abPlan } from '../../src/lib/schedule.js';
+import { WEEK_ORDER, dayShort, dayEntries, setDay, routineDays, routineWeekdays, withoutRoutine, abPlan } from '../../src/lib/schedule.js';
 import { planEntry } from '../../src/lib/notify.js';
 import { linkPlan, adoptStandardPlan } from '../../src/lib/onboard.js';
 import { savePlan, removeRoutine, changePlan, saveRoutineChanges, applyPlanUpdate } from '../../src/lib/planActions.js';
@@ -74,9 +74,6 @@ test('Tage einer Routine, Routine entfernen, Kurzfassung für die Einstellungen'
 	assert.deepEqual(routineWeekdays(plan, kraftB, list), []);
 	assert.deepEqual(routineWeekdays(plan, null, list), []);
 	assert.deepEqual(withoutRoutine(plan, 'rm', list).map((e) => e.day), [1, 5, 6]);
-	assert.equal(planSummary(plan, list), 'Mo Kraft A · Mi Ausdauer · Fr Kraft A · Sa Kraft A');
-	assert.equal(planSummary([], list), '');
-	assert.equal(planSummary([{ day: 2, time: '16:00', kind: 'ausdauer' }], []), 'Di Ausdauer');
 });
 
 test('linkPlan: Einträge ohne Routine bekommen sie samt Bonus wie bisher, vorhandene bleiben', () => {

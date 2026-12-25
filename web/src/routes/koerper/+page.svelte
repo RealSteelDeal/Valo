@@ -1,4 +1,5 @@
 <script>
+	import { serverDate } from '$lib/dates.js';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -540,7 +541,7 @@
 			...actQueue.map((a) => ({ ...a, pending: true, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}&von=koerper` })),
 			...(server || []).filter((a) => !waiting.has(a.client_id) && !hiddenActs.has(a.id)).map((a) => ({ ...a, href: `/koerper/aktivitaet?id=${encodeURIComponent(a.id)}&von=koerper` }))
 		]
-			.sort((x, y) => new Date(String(y.started).replace(' ', 'T')) - new Date(String(x.started).replace(' ', 'T')))
+			.sort((x, y) => serverDate(y.started) - serverDate(x.started))
 			.slice(0, 3);
 	});
 	// „Energie und Eiweiß“ (P56-1): nur lokale Daten (Auswertungs-Cache, Outbox, Warteschlange), auch offline.

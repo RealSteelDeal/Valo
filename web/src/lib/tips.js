@@ -1,3 +1,4 @@
+import { serverDate } from './dates.js';
 import { breakGoal, progress as progressField } from './progressField.js';
 import { pb } from './pb.js';
 import { userField } from './userField.js';
@@ -229,8 +230,8 @@ export function median(vals) {
 /** Einheiten einer Übung bis `now` (älteste zuerst): [{ started, sets }] mit Arbeitssätzen dieser Übung. */
 export function exerciseSessions(entries, key, now = new Date()) {
 	return (entries || [])
-		.filter((e) => new Date(e.started) <= now)
-		.map((e) => ({ started: new Date(e.started), sets: (e.sets || []).filter((s) => s.key === key && isWork(s)) }))
+		.filter((e) => serverDate(e.started) <= now)
+		.map((e) => ({ started: serverDate(e.started), sets: (e.sets || []).filter((s) => s.key === key && isWork(s)) }))
 		.filter((x) => x.sets.length);
 }
 
@@ -271,7 +272,7 @@ export function declines(entries, { exercises = [], now = new Date(), repsOf = (
 	const from = new Date(now - 14 * DAY);
 	const keys = new Set();
 	for (const e of entries || []) {
-		const d = new Date(e.started);
+		const d = serverDate(e.started);
 		if (d > from && d <= now) for (const s of e.sets || []) if (isWork(s)) keys.add(s.key);
 	}
 	const out = [];
@@ -302,7 +303,7 @@ export function sinceBest(entries, key, tracking, now = new Date()) {
 
 /** Abgeschlossene Wochen vor der laufenden (Montage, neueste zuerst), frühestens ab der Woche der ersten Einheit. */
 export function completedWeeks(entries, now, n) {
-	const times = (entries || []).map((e) => new Date(e.started).getTime()).filter((t) => !Number.isNaN(t));
+	const times = (entries || []).map((e) => serverDate(e.started).getTime()).filter((t) => !Number.isNaN(t));
 	if (!times.length) return [];
 	const first = weekStart(new Date(Math.min(...times)));
 	const out = [];
@@ -336,7 +337,7 @@ export function shoulderRise(entries) {
 
 /** Mittel der Anstrengung (nur rpe > 0) im Zeitraum (from, to]. */
 export function avgEffort(entries, from, to) {
-	const rated = (entries || []).filter((e) => { const d = new Date(e.started); return e.rpe > 0 && d > from && d <= to; });
+	const rated = (entries || []).filter((e) => { const d = serverDate(e.started); return e.rpe > 0 && d > from && d <= to; });
 	return { n: rated.length, avg: rated.length ? rated.reduce((a, e) => a + e.rpe, 0) / rated.length : null };
 }
 
@@ -361,11 +362,11 @@ export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = 
 	const applied = parseDay(coach?.plan_applied);
 	if (applied) found.push({ at: applied, by: 'applied' });
 	const goal = parseDay(lastPlanGoal(goalLog)?.from);
-	const first = (entries || []).reduce((a, e) => { const d = new Date(e.started); return !Number.isNaN(+d) && (!a || d < a) ? d : a; }, null);
+	const first = (entries || []).reduce((a, e) => { const d = serverDate(e.started); return !Number.isNaN(+d) && (!a || d < a) ? d : a; }, null);
 	if (goal) found.push(first && first > goal ? { at: first, by: 'start' } : { at: goal, by: 'goal' });
 	const own = (list || []).filter(isOwnRoutine);
 	const planned = new Set((plan || []).map((e) => routineFor(e, own)?.id).filter(Boolean));
-	const recent = (r) => (entries || []).some((e) => e.template === r.id && daysBetween(new Date(e.started), now) < REVIEW_DAYS);
+	const recent = (r) => (entries || []).some((e) => e.template === r.id && daysBetween(serverDate(e.started), now) < REVIEW_DAYS);
 	for (const r of own) {
 		const saved = parsePbDate(r.updated);
 		if (Number.isFinite(saved) && saved <= +now) found.push({ at: new Date(saved), by: 'saved' });
@@ -375,7 +376,7 @@ export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = 
 		const lastOld = mine.findLastIndex((e) => e.planTrace.rv !== fp);
 		if (lastOld < 0) continue;
 		const firstNew = mine.slice(lastOld + 1).find((e) => e.planTrace.rv === fp);
-		if (firstNew) found.push({ at: new Date(firstNew.started), by: 'routine' });
+		if (firstNew) found.push({ at: serverDate(firstNew.started), by: 'routine' });
 		else if (!Number.isFinite(saved)) found.push({ at: now, by: 'routine' });
 	}
 	return found.reduce((a, x) => (!a || x.at > a.at ? x : a), null);
@@ -390,7 +391,7 @@ export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = 
  */
 export function tipContext({ entries = [], catalog = { exercises: [], templates: [] }, coach = {}, profile = {}, plan = [], list = [], now, goalLog = [], phaseKey, running = false, goal, stepOf, progress: prog } = {}) {
 	const exercises = catalog.exercises || [];
-	const past = entries.filter((e) => new Date(e.started) <= now).sort((a, b) => new Date(a.started) - new Date(b.started));
+	const past = entries.filter((e) => serverDate(e.started) <= now).sort((a, b) => serverDate(a.started) - serverDate(b.started));
 	const c = isObj(coach) && !coach.cleared ? coach : {};
 	const repsBy = {};
 	for (const r of list) {
@@ -520,7 +521,7 @@ export const TIPS = [
 			// Waren alle Kraft-Einheiten da, fehlen Sätze in den Einheiten selbst; der Tipp sagt das, statt neben „Serie“
 			// und „Kraft-Soll erreicht“ von „weniger geschafft“ zu sprechen (Prüfung 14. 12. 2026, V4/G-W4).
 			const weeks = completedWeeks(ctx.entries, ctx.now, 3);
-			const allThere = weeks.every((w) => ctx.entries.filter((e) => countsFor(e) === 'kraft' && new Date(e.started) >= w && new Date(e.started) < addDays(w, 7)).length >= (ctx.goal(w)?.kraft || 0));
+			const allThere = weeks.every((w) => ctx.entries.filter((e) => countsFor(e) === 'kraft' && serverDate(e.started) >= w && serverDate(e.started) < addDays(w, 7)).length >= (ctx.goal(w)?.kraft || 0));
 			const sets = `${fmtSets(ist)} von ${fmtSets(soll)} geplanten Sätzen`;
 			return {
 				title: 'Weniger Sätze als geplant', // wie der Kopf der Zielseite; der Text unterscheidet die Lage
@@ -540,7 +541,7 @@ export const TIPS = [
 			const change = lastPlanChange(ctx);
 			if (!change) return false;
 			if (change.by === 'applied') return true;
-			return ctx.entries.filter((e) => daysBetween(new Date(e.started), ctx.now) < REVIEW_DAYS).length >= REVIEW_MIN_ENTRIES;
+			return ctx.entries.filter((e) => daysBetween(serverDate(e.started), ctx.now) < REVIEW_DAYS).length >= REVIEW_MIN_ENTRIES;
 		},
 		when(ctx) {
 			const change = lastPlanChange(ctx);
@@ -686,7 +687,7 @@ export const TIPS = [
 		minData: (ctx) => ctx.coach.work === 'sitzend',
 		when(ctx) {
 			const today = dayKey(ctx.now);
-			if (ctx.running || ctx.entries.some((e) => dayKey(new Date(e.started)) === today) || planOn(ctx.plan, ctx.now).length) return null;
+			if (ctx.running || ctx.entries.some((e) => dayKey(serverDate(e.started)) === today) || planOn(ctx.plan, ctx.now).length) return null;
 			return {
 				title: 'Sitzen unterbrechen',
 				text: 'Du arbeitest im Sitzen und hast heute keine Einheit. Steh zwischendurch auf und geh ein paar Schritte.',

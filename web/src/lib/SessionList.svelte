@@ -6,6 +6,7 @@
 </script>
 
 <script>
+	import { serverDate } from './dates.js';
 	import { onMount } from 'svelte';
 	import Dots from './Dots.svelte';
 	import { staggerDelay } from '$lib/motion';
@@ -105,7 +106,7 @@
 		const list = [
 			...(server || []).filter((s) => (!s.client_id || !pendingIds.has(s.client_id)) && !hidden.has(s.id)).map((s) => ({
 				href: `/einheiten/bearbeiten?id=${encodeURIComponent(s.id)}&von=verlauf`,
-				started: new Date(s.started.replace(' ', 'T')),
+				started: serverDate(s.started),
 				name: tplName(s),
 				routine: s.template || '',
 				duration: s.duration_min,
@@ -121,7 +122,7 @@
 				.filter((u) => !pendingIds.has(u.client_id) && !hidden.has(u.sessionId) && !(server || []).some((s) => s.id === u.sessionId || (u.client_id && s.client_id === u.client_id)))
 				.map((u) => ({
 					href: `/einheiten/bearbeiten?id=${encodeURIComponent(u.sessionId)}&von=verlauf`,
-					started: new Date(u.session.started),
+					started: serverDate(u.session.started),
 					name: u.session.title || catalog.templates.find((t) => (u.tplId ? t.id === u.tplId : t.key === u.tplKey))?.name || fallbackName(u.session.kind),
 					routine: tplIdOf(u),
 					duration: u.session.duration_min,
@@ -135,7 +136,7 @@
 				})),
 			...outbox.map((o) => ({
 				href: `/einheiten/bearbeiten?pending=${encodeURIComponent(o.client_id)}&von=verlauf`,
-				started: new Date(o.session.started),
+				started: serverDate(o.session.started),
 				name: o.session.title || catalog.templates.find((t) => (o.tplId ? t.id === o.tplId : t.key === o.tplKey))?.name || o.tplKey || fallbackName(o.session.kind),
 				routine: tplIdOf(o),
 				duration: o.session.duration_min,
@@ -147,11 +148,11 @@
 				z2: pendingStats(o).zone2,
 				pending: true
 			})),
-			...actQueue.filter((a) => !hidden.has(a.client_id)).map((a) => ({ act: a, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}&von=einheiten`, started: new Date(a.started) })),
+			...actQueue.filter((a) => !hidden.has(a.client_id)).map((a) => ({ act: a, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}&von=einheiten`, started: serverDate(a.started) })),
 			...acts.filter((a) => (!a.client_id || !actQueue.some((q) => q.client_id === a.client_id)) && !hidden.has(a.id)).map((a) => ({
 				act: a,
 				href: `/koerper/aktivitaet?id=${encodeURIComponent(a.id)}&von=einheiten`,
-				started: new Date(String(a.started).replace(' ', 'T'))
+				started: serverDate(a.started)
 			}))
 		].sort((a, b) => b.started - a.started);
 		return list;

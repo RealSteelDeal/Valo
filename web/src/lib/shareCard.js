@@ -4,6 +4,7 @@
 // Schulterwert, Anstrengung, RIR, Körper- oder Profildaten, Notizen, Kürzung, Uhrzeit oder Kontodaten (E15, E16).
 // Nichts wird gespeichert oder gesendet; das Bild verlässt das Gerät nur über das System-Teilen der Person.
 
+import { serverDate } from './dates.js';
 import { dayKey } from './phase.js';
 import { numDe } from './num.js';
 
@@ -17,7 +18,7 @@ const kgText = (v) => `${num(v)}${NB}kg`;
 
 /** „Fr., 4.12.2026“ (Ortszeit, ohne Uhrzeit, G). */
 export function cardDate(iso) {
-	const d = new Date(String(iso || '').replace(' ', 'T'));
+	const d = serverDate(iso);
 	if (Number.isNaN(d.getTime())) return '';
 	return `${WEEKDAYS[d.getDay()]}${NB}${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
 }
@@ -88,7 +89,7 @@ export function altText(c) {
 
 /** valo-einheit-2026-12-04.png bzw. valo-bestwert-… (Kalendertag in Ortszeit, ohne Namen). */
 export function fileName(kind, started) {
-	const d = new Date(String(started || '').replace(' ', 'T'));
+	const d = serverDate(started);
 	return `valo-${kind === 'bestwert' ? 'bestwert' : 'einheit'}-${dayKey(Number.isNaN(d.getTime()) ? new Date() : d)}.png`;
 }
 

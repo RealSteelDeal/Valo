@@ -4,6 +4,7 @@
 	// `--record` und Datum, offen mit Schloss und Rest. „Neu“ = erreicht, aber nie gefeiert (z. B. nachgetragen oder
 	// gedämpft); die Seite merkt sie beim Öffnen als gefeiert, `fresh` hält die Markierung, solange das Sheet offen ist.
 	// Keine Punkte, keine Rangliste, kein Vergleich mit anderen.
+	import { numDe } from './num.js';
 	import BottomSheet from './BottomSheet.svelte';
 	import InfoButton from './InfoButton.svelte';
 	import CiteText from './CiteText.svelte';
@@ -18,7 +19,7 @@
 	let { open = false, list = [], fresh = [], records = [], avoided = new Set(), names = {}, units = {}, onrecord = undefined, onclose } = $props();
 	let allRecs = $state(false);
 	const REC_MAX = 5;
-	const recText = (r) => r.type === 'time' ? `${r.seconds}\u00a0s` : r.kg ? `${String(r.kg).replace('.', ',')}\u00a0${units[r.key] || 'kg'}\u00a0×\u00a0${r.reps}` : `${r.reps}\u00a0Wdh`;
+	const recText = (r) => r.type === 'time' ? `${r.seconds}\u00a0s` : r.kg ? `${numDe(r.kg)}\u00a0${units[r.key] || 'kg'}\u00a0×\u00a0${r.reps}` : `${r.reps}\u00a0Wdh`;
 	const recDay = (d) => `${d.toLocaleDateString('de-AT', { weekday: 'short' })}, ${d.getDate()}.${d.getMonth() + 1}.`;
 	const recMonths = $derived.by(() => {
 		const out = [];

@@ -1,4 +1,5 @@
 <script>
+	import { serverDate } from './dates.js';
 	import { onMount } from 'svelte';
 	import Disclosure from './Disclosure.svelte';
 	import ConfirmSheet from './ConfirmSheet.svelte';
@@ -36,10 +37,10 @@
 		ask: 'Gurt-Puls vorhanden – beim Bearbeiten der Einheit entscheiden',
 		busy: 'Einheit wird gerade hochgeladen'
 	};
-	const fmtDate = (v) => (v ? new Date(String(v).replace(' ', 'T')).toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
-	const fmtTime = (v) => new Date(String(v).replace(' ', 'T')).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
-	const fmtShort = (v) => { const d = new Date(String(v).replace(' ', 'T')); return `${d.getDate()}.${d.getMonth() + 1}.`; };
-	const fmtDay = (v) => new Date(String(v).replace(' ', 'T')).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
+	const fmtDate = (v) => (v ? serverDate(v).toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
+	const fmtTime = (v) => serverDate(v).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+	const fmtShort = (v) => { const d = serverDate(v); return `${d.getDate()}.${d.getMonth() + 1}.`; };
+	const fmtDay = (v) => serverDate(v).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
 
 	async function loadOpen() {
 		if (!online) return;

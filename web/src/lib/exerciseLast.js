@@ -2,6 +2,7 @@
 // Sheet einer Übungszeile im Routinen-Editor (ItemSheet). Daten aus dem Auswertungs-Cache plus Outbox
 // (knownEntries), also auch ohne Netz. Nur Arbeitssätze; auffällige Sätze ohne „Stimmt“ (unsure) zählen nicht.
 
+import { serverDate } from './dates.js';
 import { formatSet } from './exercises.js';
 import { isWork } from './sets.js';
 
@@ -32,7 +33,7 @@ const valid = (s, tracking) => (tracking === 'time' ? Number(s.seconds) > 0 : tr
 export function exerciseLast(entries = [], key, tracking = 'weight_reps') {
 	const t = tracking || 'weight_reps';
 	const runs = entries
-		.map((e) => ({ date: new Date(e.started), sets: (e.sets || []).filter((s) => s.key === key && isWork(s) && !s.unsure && valid(s, t)) }))
+		.map((e) => ({ date: serverDate(e.started), sets: (e.sets || []).filter((s) => s.key === key && isWork(s) && !s.unsure && valid(s, t)) }))
 		.filter((r) => r.sets.length && !Number.isNaN(r.date.getTime()))
 		.sort((a, b) => b.date - a.date);
 	if (!runs.length) return null;

@@ -1,7 +1,7 @@
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { saveSummary, readSummary, recordText, recordValue, recordCompare, shortDay, summaryKpis } from '../../src/lib/summary.js';
+import { saveSummary, readSummary, recordText, recordValue, recordCompare, shortDay } from '../../src/lib/summary.js';
 
 // Erwartung mit geschütztem Leerzeichen zwischen Zahl und Einheit und um „×“ (Korrektur B2, B20)
 const nb = (t) => t.replace(/(\d) (kg|s|Wdh)(?![\p{L}])/gu, '$1\u00a0$2').replace(/ × /g, '\u00a0×\u00a0');
@@ -51,9 +51,3 @@ test('Rekord-Texte: Zahl und Einheit bzw. „kg × Wdh“ brechen nicht um (B20)
 	assert.doesNotMatch(recordCompare({ type: 'kg', kg: 40, reps: 15, prevKg: 37.5 }), /\d (kg|s|Wdh)|kg × /);
 });
 
-test('Zusammenfassung: höchstens 4 Kennzahlen, Puls sonst als Zeile; Zone 2 nur ab 1 min (B24)', () => {
-	const full = { kind: 'kraft', sets: 14, zone2: 20, kcal: 300, hr: { avg: 120, max: 150 } };
-	assert.deepEqual(summaryKpis(full), { tiles: ['dauer', 'saetze', 'zone2', 'kcal'], hrLine: true });
-	assert.deepEqual(summaryKpis({ ...full, zone2: 0 }), { tiles: ['dauer', 'saetze', 'kcal', 'puls'], hrLine: false });
-	assert.deepEqual(summaryKpis({ kind: 'ausdauer', sets: 0, zone2: 0 }), { tiles: ['dauer'], hrLine: false });
-});

@@ -1,3 +1,5 @@
+import { serverDate } from './dates.js';
+import { numDe } from './num.js';
 import { outsideMet } from './energy.js';
 import { rangeError } from './fieldCheck.js';
 
@@ -68,7 +70,7 @@ export function parseNumber(v) {
 const pad = (n) => String(n).padStart(2, '0');
 /** ISO bzw. PocketBase-Datum → Wert für <input type="datetime-local"> in Ortszeit. */
 export function toLocalInput(iso) {
-	const d = iso instanceof Date ? iso : new Date(String(iso).replace(' ', 'T'));
+	const d = iso instanceof Date ? iso : serverDate(iso);
 	if (Number.isNaN(d.getTime())) return '';
 	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -84,7 +86,7 @@ export function newActivityForm(now = Date.now()) {
 	return { type: '', started: defaultStart(DEFAULT_MINUTES, now), duration_min: String(DEFAULT_MINUTES), km: '', avg_hr: '', intensity: DEFAULT_INTENSITY, note: '' };
 }
 
-const fmtKm = (km) => (km ? String(Math.round(km * 100) / 100).replace('.', ',') : '');
+const fmtKm = (km) => (km ? numDe(km) : '');
 
 /** Server-Datensatz bzw. Warteschlangen-Eintrag → Formular. */
 export const activityToForm = (a) => ({
@@ -108,7 +110,7 @@ export function validateActivity(form, now = Date.now()) {
 	if (!intensityOf(form.intensity)) err.intensity = 'Bitte eine Anstrengung wählen.';
 	const dur = parseNumber(form.duration_min);
 	if (!Number.isInteger(dur) || dur < 1 || dur > ACTIVITY_LIMIT.minutes) err.duration_min = `Ganze Minuten zwischen 1 und ${ACTIVITY_LIMIT.minutes}.`;
-	const started = form.started ? new Date(form.started).getTime() : NaN;
+	const started = form.started ? serverDate(form.started).getTime() : NaN;
 	if (Number.isNaN(started)) err.started = 'Datum und Startzeit fehlen.';
 	else if (started > now) err.started = 'Liegt in der Zukunft.';
 	else if (Number.isInteger(dur) && started + dur * 60000 > now + 5 * 60000) err.started = 'Endet in der Zukunft.';
@@ -128,7 +130,7 @@ export function validateActivity(form, now = Date.now()) {
 /** Formular → Felder für Server und Warteschlange (Start als ISO, Strecke und Puls 0 = keine Angabe). */
 export function activityFromForm(form) {
 	return {
-		started: new Date(form.started).toISOString(),
+		started: serverDate(form.started).toISOString(),
 		duration_min: parseNumber(form.duration_min),
 		type: form.type,
 		intensity: form.intensity,
@@ -147,12 +149,12 @@ export function activityLine(a) {
 
 /** Tag und Uhrzeit wie bei den Einheiten in /einheiten: „Do., 3.12. · 17:30“. */
 export function activityWhen(started) {
-	const d = started instanceof Date ? started : new Date(String(started).replace(' ', 'T'));
+	const d = started instanceof Date ? started : serverDate(started);
 	return `${d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 // Wartende Einträge tragen ISO mit „T“, Server-Einträge ein Leerzeichen: nach Zeit sortieren, nicht als Text (LOG2-02)
-const startedMs = (a) => Date.parse(String(a?.started || '').replace(' ', 'T')) || 0;
+const startedMs = (a) => +serverDate(a?.started) || 0;
 
 /**
  * Zuletzt genutzte Arten (L-V14), neueste zuerst, ohne Doppelte. items: Aktivitäten mit `type` und `started`.

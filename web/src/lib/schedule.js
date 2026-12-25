@@ -1,3 +1,5 @@
+import { dayKey, weekStart } from './dates.js';
+
 // Wochenplan (users.notify.plan): welcher Tag mit welcher Routine, und ob er zum Wochen-Soll zählt.
 // Einträge alter Clients haben nur `kind`; dann gilt die erste Routine dieser Art und „Bonus“ bei Ausdauer.
 
@@ -46,18 +48,6 @@ export const routineWeekdays = (plan = [], routine, list = []) =>
 /** Ohne die Tage, an denen `routineId` geplant ist (Routine gelöscht → Ruhetag). */
 export const withoutRoutine = (plan = [], routineId, list = []) => plan.filter((e) => routineFor(e, list)?.id !== routineId);
 
-/** Kurzfassung des Wochenplans: „Mo Kraft A · Mi Ausdauer · Fr Kraft B“. */
-export function planSummary(plan = [], list = []) {
-	return WEEK_ORDER.map((d) => {
-		const e = dayEntries(plan, d)[0];
-		if (!e) return '';
-		const r = routineFor(e, list);
-		return `${dayShort(d)} ${r?.name || (e.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}`;
-	})
-		.filter(Boolean)
-		.join(' · ');
-}
-
 const DEFAULT_TIME = '16:00';
 /** Tage, an die „Ganzkörper A/B“ die beiden Routinen legt: Montag A, Freitag B. */
 export const AB_WEEKDAYS = [1, 5];
@@ -96,12 +86,9 @@ export function abPlan(plan = [], list = [], a, b, { wedCounts = true } = {}) {
 // ausgelassen). Der Wochenplan selbst bleibt; Soll, Plan-Check und Editor lesen weiter `day`. Ältere Clients und das
 // Go-Backend vor diesem Stand reichen das Feld unverändert durch. Ein ungültiges `once` wird ignoriert, nie der
 // Eintrag verworfen.
-const pad2 = (n) => String(n).padStart(2, '0');
 /** Montag der Woche von `date` (Ortszeit) als YYYY-MM-DD. */
 export function mondayKey(date = new Date()) {
-	const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-	d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-	return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+	return dayKey(weekStart(date));
 }
 
 /** Einmalige Änderung des Eintrags für die Woche `week` (Montag): { skip: true } | { day } | null. */

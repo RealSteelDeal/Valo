@@ -5,6 +5,7 @@
 // • Zeit: längste Haltezeit bei gleichem oder höherem Zusatzgewicht.
 // Nur Arbeitssätze: Aufwärm- und Drop-Sätze sind weder Bestwert noch Vergleich.
 
+import { serverDate } from './dates.js';
 import { isWork } from './sets.js';
 
 const best = (sets, assisted) => {
@@ -101,7 +102,7 @@ export function prevBestDate(r, entries = []) {
 		return s.reps === r.prevReps && (kgOf(r) === 0 || kgOf(s) === kgOf(r));
 	};
 	// nach der Zeit sortiert, nicht als Text: „… …Z“ (PocketBase) stünde sonst vor „…T…Z“ (Outbox) desselben Tags (A35)
-	const at = (v) => Date.parse(v.replace(' ', 'T'));
+	const at = (v) => +serverDate(v);
 	const found = [...entries].filter((e) => (e.sets || []).some(hit)).map((e) => String(e.started || '')).filter(Boolean).sort((a, b) => at(a) - at(b));
 	return found[0] || '';
 }
@@ -120,9 +121,9 @@ export function repRecords(entries, key, tracking = 'weight_reps') {
 	if (t !== 'weight_reps' && t !== 'assisted') return [];
 	const assisted = t === 'assisted';
 	const byKg = new Map();
-	const list = [...entries].sort((a, b) => new Date(a.started) - new Date(b.started));
+	const list = [...entries].sort((a, b) => serverDate(a.started) - serverDate(b.started));
 	for (const e of list) {
-		const date = new Date(e.started);
+		const date = serverDate(e.started);
 		if (Number.isNaN(date.getTime())) continue;
 		for (const set of e.sets || []) {
 			if (set.key !== key || !isWork(set)) continue;
@@ -198,9 +199,9 @@ export function weekStreak(weeks, { paused } = {}) {
  * unabhängig davon, wann sie gespeichert wurden; die Einheit selbst nie. entry/entries aus `buildEntries`.
  */
 export function recordsAt(entry, entries = [], tracking = new Set()) {
-	const t0 = new Date(entry.started).getTime();
+	const t0 = serverDate(entry.started).getTime();
 	const id = entry.id || entry.client_id;
-	const before = entries.filter((e) => e !== entry && (e.id || e.client_id) !== id && new Date(e.started).getTime() < t0);
+	const before = entries.filter((e) => e !== entry && (e.id || e.client_id) !== id && serverDate(e.started).getTime() < t0);
 	return findRecords(entry.sets || [], before.flatMap((e) => e.sets || []), tracking);
 }
 
@@ -209,7 +210,7 @@ export function recordsAt(entry, entries = [], tracking = new Set()) {
  * ohne „zum ersten Mal“. Neueste zuerst. → [{ key, type, kg, reps, seconds?, date }]
  */
 export function recentRecords(entries = [], tracking = new Set()) {
-	const sorted = [...entries].sort((a, b) => new Date(a.started) - new Date(b.started));
+	const sorted = [...entries].sort((a, b) => serverDate(a.started) - serverDate(b.started));
 	// Frühere Sätze je Übung (Code-Review 23. 12. 2026, LOG1-06): `findRecords` vergleicht nur Sätze derselben Übung,
 	// bekam aber je Einheit den ganzen bisherigen Verlauf und filterte ihn je Übung neu (quadratisch).
 	const byKey = new Map();
@@ -217,7 +218,7 @@ export function recentRecords(entries = [], tracking = new Set()) {
 	for (const e of sorted) {
 		const sets = e.sets || [];
 		const history = [...new Set(sets.map((s) => s.key))].flatMap((k) => byKey.get(k) || []);
-		for (const r of findRecords(sets, history, tracking)) if (r.type !== 'first') out.push({ ...r, date: new Date(e.started) });
+		for (const r of findRecords(sets, history, tracking)) if (r.type !== 'first') out.push({ ...r, date: serverDate(e.started) });
 		for (const s of sets) {
 			if (!byKey.has(s.key)) byKey.set(s.key, []);
 			byKey.get(s.key).push(s);

@@ -68,12 +68,6 @@ export function activeTab(path) {
 // „?tab=einheiten&gespeichert“ statt „gespeichert=“ (Parameter ohne Wert, wie die bisherigen Hinweis-Links)
 const query = (entries) => entries.map(([k, v]) => (v === '' ? encodeURIComponent(k) : `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)).join('&');
 
-/** Link auf ein Segment von „Verlauf“ mit weiteren Parametern (z. B. `{ gespeichert: '' }`). */
-export function verlaufHref(tab = 'woche', params = {}) {
-	const s = query([...(tab !== 'woche' ? [['tab', tab]] : []), ...Object.entries(params)]);
-	return s ? `/verlauf?${s}` : '/verlauf';
-}
-
 /**
  * Ziel der Weiterleitung eines alten Pfads (rein): /einheiten → Segment „Einheiten“ (Hinweise wie
  * `?gespeichert` oder `?aktivitaet=wartet` bleiben), /auswertung → „Verlauf“ mit `tab`/`u`; `?tab=gewicht`

@@ -7,7 +7,7 @@ import { resolveRoutine } from '../../src/lib/data.js';
 import { resolveTemplate as legacyResolve } from '../helpers/legacyResolve.js';
 import { loadSeed } from '../helpers/seed.js';
 import {
-	fromLegacy, toForm, fromForm, validateRoutine, estimateMinutes, blockSeconds, zone2Minutes, deriveKind, routineStats, assignBlockIds,
+	fromLegacy, toForm, fromForm, validateRoutine, estimateMinutes, blockSeconds, zone2Minutes, routineStats, assignBlockIds,
 	normalizeGroups, linkNext, unlink, linked, moveItem, moveBlock, dissolvedGroups, newBlock, newItem, starterOptions, starterRoutine, createRoutines,
 	saveRoutine, createRoutine, copyRoutine, archiveRoutine, restoreRoutine, saveRoutineOrder, ensureRoutines,
 	readDraft, writeDraft, clearDraft, hasDraft, draftConflict, emptyForm, trackingLookup,
@@ -145,9 +145,6 @@ test('Kennzahlen: geschätzte Minuten, Zone 2, Zählt als', () => {
 	assert.equal(zone2Minutes(data), 25);
 	assert.equal(zone2Minutes({ blocks: [...data.blocks, { type: 'cardio', optional: true, cardio: { zone2: true }, items: [{ seconds: 600 }] }] }), 35);
 	assert.deepEqual(routineStats(data, exercises), { minutes: 59, sets: 9, blocks: 5 }); // Summe ohne Wechsel nach dem letzten Block
-	assert.equal(deriveKind(data.blocks), 'kraft');
-	assert.equal(deriveKind(data.blocks.filter((b) => b.type !== 'sets')), 'ausdauer');
-	assert.equal(deriveKind([]), 'kraft');
 });
 
 test('assignBlockIds: Alt-IDs nur für den ersten Block jeder Rolle', () => {

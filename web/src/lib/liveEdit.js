@@ -207,12 +207,6 @@ export function removeText({ mode, n = 0, changed = [] }) {
 	return other ? `${done}; ${other}` : done;
 }
 
-/** „Latzug dazu, 1 Satz mehr“ (erste drei, dann „…“). */
-export function editsLine(edits, max = 3) {
-	const t = edits.map((e) => e.text);
-	return t.length > max ? `${t.slice(0, max).join(', ')} …` : t.join(', ');
-}
-
 /**
  * Änderungen für saveRoutineChanges (planActions.js), je Änderung ein Eintrag: applyChanges prüft jeden auf dem Stand
  * nach den vorigen, so findet „im Wechsel“ die eben hinzugefügte Übung; eine veraltete hält die übrigen nicht auf.

@@ -1,3 +1,4 @@
+import { serverDate } from './dates.js';
 import { pb } from './pb.js';
 import { uploadsHeld } from './consent.js';
 import { cachedCatalog, fetchCatalog } from './data.js';
@@ -187,7 +188,7 @@ async function compareServer(it, sessionId, exId, now = Date.now()) {
 	}
 	if (!left.length) return 'same';
 	// jüngste Spur des anderen Geräts: die Einheit selbst oder ihr zuletzt angelegter Satz bzw. Teil
-	const at = (r) => Date.parse(String(r?.created || '').replace(' ', 'T'));
+	const at = (r) => +serverDate(r?.created);
 	const session = await pb.collection('sessions').getOne(sessionId);
 	const latest = Math.max(...[session, ...rows].map(at).filter((t) => !Number.isNaN(t)), -Infinity);
 	return now - latest < OTHER_UPLOAD_MS ? 'wait' : 'differs';

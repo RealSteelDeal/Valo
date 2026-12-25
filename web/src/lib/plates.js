@@ -8,7 +8,7 @@ import { round2, numDe } from './num.js';
 
 export const PLATE_CHOICES = [50, 25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
 export const DEFAULT_AVAIL = [25, 20, 15, 10, 5, 2.5, 1.25];
-export const DEFAULT_SETUP = { base: 20, sides: 2 };
+const DEFAULT_SETUP = { base: 20, sides: 2 };
 
 /**
  * Vorbelegung beim Einschalten von „Mit Scheiben beladen“ nach der Ausrüstung der Übung (G): Langhantel 20 kg,

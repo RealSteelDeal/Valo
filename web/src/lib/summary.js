@@ -1,4 +1,6 @@
 // Abschlussbildschirm der Einheit (SessionSummary): zuletzt gespeicherte Einheit (lokal, auch offline).
+import { serverDate } from './dates.js';
+import { numDe } from './num.js';
 import { shortDay as dayShort } from './progressField.js';
 import { dayKey } from './phase.js';
 import { metricText } from './cardioStats.js';
@@ -20,7 +22,7 @@ const NB = '\u00a0';
 
 /** Satz für einen Rekord, z. B. „62,5 kg (vorher 60 kg)“ oder „50 s – vorher 45 s“. */
 export function recordText(r) {
-	const kg = (v) => `${String(v).replace('.', ',')}${NB}kg`;
+	const kg = (v) => `${numDe(v)}${NB}kg`;
 	const plus = r.kg ? ` mit ${kg(r.kg)}` : '';
 	if (r.type === 'time') return `${r.seconds}${NB}s${plus} – vorher ${r.prevSeconds}${NB}s`;
 	if (r.type === 'kg') return r.prevKg ? `${kg(r.kg)}${NB}×${NB}${r.reps} – vorher ${kg(r.prevKg)}` : `${kg(r.kg)}${NB}×${NB}${r.reps}`;
@@ -31,7 +33,7 @@ export function recordText(r) {
 
 /** „3.12.“ wie die übrigen Kurzdaten (`shortDay` in progressField.js), aus einem anderen Jahr „3.12.2025“ (Ortszeit; A46). */
 export function shortDay(iso, now = new Date()) {
-	const d = new Date(String(iso || '').replace(' ', 'T'));
+	const d = serverDate(iso);
 	if (!iso || Number.isNaN(d.getTime())) return '';
 	const day = dayShort(dayKey(d));
 	return d.getFullYear() === now.getFullYear() ? day : `${day}${d.getFullYear()}`;
@@ -42,7 +44,7 @@ export function shortDay(iso, now = new Date()) {
  * Datum (ältere gespeicherte Zusammenfassung ohne `prevDate`) ohne Klammer; „Zum ersten Mal“ nur der Wert.
  */
 export function recordCompare(r, now = new Date()) {
-	const kg = (v) => `${String(v).replace('.', ',')}${NB}kg`;
+	const kg = (v) => `${numDe(v)}${NB}kg`;
 	const plus = r.kg ? ` mit ${kg(r.kg)}` : '';
 	const day = shortDay(r.prevDate, now);
 	const when = day ? ` (${day})` : '';
@@ -56,18 +58,8 @@ export function recordCompare(r, now = new Date()) {
 
 /** Kurztext des Werts: „62,5 kg × 12“, „16 Wdh“, „50 s mit 5 kg“. */
 export function recordValue(r) {
-	const kg = (v) => `${String(v).replace('.', ',')}${NB}kg`;
+	const kg = (v) => `${numDe(v)}${NB}kg`;
 	if (r.type === 'time' || (r.seconds && !r.reps)) return `${r.seconds}${NB}s${r.kg ? ` mit ${kg(r.kg)}` : ''}`;
 	return r.kg ? `${kg(r.kg)}${NB}×${NB}${r.reps}` : `${r.reps}${NB}Wdh`;
 }
 
-/**
- * Kennzahlen der Zusammenfassung (Ebene 1 (3): höchstens 4): Dauer, Sätze, Ausdauer, aktive kcal, Puls. Sind schon vier
- * belegt, steht der Puls als Zeile darunter (`hrLine`; Korrektur B2, B24). Ausdauer nur ab mehr als 0 min.
- */
-export function summaryKpis(sum) {
-	const tiles = ['dauer', (sum.kind === 'kraft' || sum.sets) && 'saetze', sum.zone2 && 'zone2', sum.kcal && 'kcal'].filter(Boolean);
-	const hrLine = !!sum.hr && tiles.length >= 4;
-	if (sum.hr && !hrLine) tiles.push('puls');
-	return { tiles, hrLine };
-}

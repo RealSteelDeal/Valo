@@ -5,6 +5,7 @@
 // Bestwerte, Summen, Diagramm, CSV, Mitteilungen oder Apple Health; er hängt nur an echten, unveränderlichen Daten
 // (erste Einheit am Gerät, erster gemessener Wert, Gewichtseinträge) und wandert deshalb nicht.
 import { METRICS, metricValue, metricText, mainMetric } from './cardioStats.js';
+import { dayKey, weekStart } from './dates.js';
 
 const NB = ' ';
 const DAY = 86400000;
@@ -27,11 +28,7 @@ export const TREND_MIN_DAYS = 21;
 // Kennzahlen des Vergleichs: Hauptwert des Geräts und, wo sie nicht dasselbe sagt, die Distanz je 10 min
 const SPEED_KEYS = ['speed', 'pace'];
 
-const mondayKey = (d) => {
-	const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-	m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
-	return `${m.getFullYear()}-${m.getMonth()}-${m.getDate()}`;
-};
+const mondayKey = (d) => dayKey(weekStart(d));
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 /** Runden je Kennzahl: Watt auf 5, Stufe und Schritte/min ganz, sonst wie angezeigt. */

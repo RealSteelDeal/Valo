@@ -101,8 +101,3 @@ export function planEntry(day, time, routine, optional, fallback = null) {
 	return { day, time, kind, routine: routine?.id || (routine ? '' : fallback?.routine) || '', optional: typeof optional === 'boolean' ? optional : kind === 'ausdauer' };
 }
 
-/** Nächster freier Wochentag für einen neuen Planeintrag. */
-export function nextFreeDay(plan) {
-	const used = new Set(plan.map((d) => d.day));
-	return [1, 2, 3, 4, 5, 6, 0].find((d) => !used.has(d)) ?? 1;
-}
