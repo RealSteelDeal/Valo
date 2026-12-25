@@ -33,6 +33,8 @@ type Limiter struct {
 	max  int
 	win  time.Duration
 	hits map[string][]time.Time
+	// swept: letzter Durchgang, der abgelaufene Schlüssel entfernt hat
+	swept time.Time
 }
 
 func New(max int, win time.Duration) *Limiter {
@@ -43,7 +45,9 @@ func New(max int, win time.Duration) *Limiter {
 func (l *Limiter) Allow(k string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if len(l.hits) > 10000 { // Speicher begrenzen: abgelaufene Einträge entfernen
+	// Speicher begrenzen: abgelaufene Schlüssel einmal je Fenster entfernen (vorher erst ab 10 000 Schlüsseln, N12)
+	if now.Sub(l.swept) >= l.win || len(l.hits) > 10000 {
+		l.swept = now
 		for key, list := range l.hits {
 			if len(list) == 0 || now.Sub(list[len(list)-1]) >= l.win {
 				delete(l.hits, key)

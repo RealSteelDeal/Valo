@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -208,5 +209,34 @@ func TestSystemAlertGerman(t *testing.T) {
 	run(other)
 	if other.HTML != "<p>x</p>" {
 		t.Fatal("andere Mail verändert")
+	}
+}
+
+// N11: Scheitert die Sicherung außerhalb des Servers, bekommt jeder Superuser eine Mail im Stil der App; der
+// Fehlertext steht gekürzt und HTML-sicher darin.
+func TestOffsiteAlert(t *testing.T) {
+	app := newApp(t)
+	for _, addr := range []string{"a@example.at", "b@example.at"} {
+		su := core.NewRecord(superusers(t, app))
+		su.SetEmail(addr)
+		su.SetPassword("geheim-12345")
+		if err := app.Save(su); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var sent []*mailer.Message
+	app.OnMailerSend().BindFunc(func(e *core.MailerEvent) error {
+		sent = append(sent, e.Message)
+		return nil // nicht wirklich verschicken
+	})
+	OffsiteAlert(app)(errors.New("upload <b>403</b> " + strings.Repeat("x", 600)))
+	if len(sent) != 2 || sent[0].To[0].Address == sent[1].To[0].Address {
+		t.Fatalf("%d Mails", len(sent))
+	}
+	m := sent[0]
+	if m.Subject != "⚠️ Valo: Sicherung außerhalb des Servers fehlgeschlagen" || !strings.Contains(m.HTML, "upload &lt;b&gt;403&lt;/b&gt;") ||
+		strings.Contains(m.HTML, strings.Repeat("x", 501)) || !strings.Contains(m.HTML, "…") || strings.Contains(m.HTML, "{APP_URL}") ||
+		strings.Contains(m.HTML, "!") {
+		t.Fatalf("%q %q", m.Subject, m.HTML)
 	}
 }

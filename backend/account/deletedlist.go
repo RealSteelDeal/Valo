@@ -167,9 +167,18 @@ func (s *Service) recordDeletion(id string, at time.Time) error {
 	return writeDeletedList(path, list, broken)
 }
 
-// PurgeDeleted läuft beim Start: Konten aus der Lösch-Liste, die wieder existieren (Restore einer älteren
-// Sicherung), werden erneut gelöscht; abgelaufene Einträge fallen weg. Das Log nennt nur Anzahlen.
+// PurgeDeleted: Konten aus der Lösch-Liste, die wieder existieren (Restore einer älteren Sicherung), werden erneut
+// gelöscht; abgelaufene Einträge fallen weg. Das Log nennt nur Anzahlen.
 func (s *Service) PurgeDeleted() (int, error) {
+	n, err := s.deleteAgain()
+	if perr := s.pruneDeletedList(); err == nil {
+		err = perr
+	}
+	return n, err
+}
+
+// deleteAgain löscht wieder aufgetauchte Konten der Lösch-Liste; ohne Abfrage außerhalb des Servers.
+func (s *Service) deleteAgain() (int, error) {
 	s.listMu.Lock()
 	defer s.listMu.Unlock()
 	path, err := s.deletedListPath()
@@ -194,30 +203,56 @@ func (s *Service) PurgeDeleted() (int, error) {
 		}
 		n++
 	}
-	oldest, err := s.oldestBackup(s.Now())
-	if err != nil {
-		oldest = nil
-		s.app.Logger().Warn("account: Sicherungen nicht lesbar, Lösch-Liste ungekürzt", "error", err)
-	}
-	pruned := pruneDeleted(list, oldest)
-	if len(pruned) != len(list) {
-		if err := writeDeletedList(path, pruned, broken); err != nil && firstErr == nil {
-			firstErr = err
-		}
-	}
-	if n > 0 || len(pruned) != len(list) || len(broken) > 0 {
-		s.app.Logger().Info("account: Lösch-Liste geprüft", "deleted_again", n, "expired", len(list)-len(pruned),
-			"entries", len(pruned), "unreadable", len(broken))
+	if n > 0 || len(broken) > 0 {
+		s.app.Logger().Info("account: Lösch-Liste geprüft", "deleted_again", n, "entries", len(list), "unreadable", len(broken))
 	}
 	return n, firstErr
 }
 
-// registerPurge: nach den Migrationen, vor dem ersten Request (OnServe läuft nach dem Migrieren).
+// pruneDeletedList entfernt abgelaufene Einträge. Die älteste Sicherung fragt auch den S3-Speicher ab; das geschieht
+// vor der Sperre, damit ein langsamer Speicher weder den Start noch ein gleichzeitiges Löschen aufhält (N12).
+func (s *Service) pruneDeletedList() error {
+	oldest, err := s.oldestBackup(s.Now())
+	if err != nil {
+		s.app.Logger().Warn("account: Sicherungen nicht lesbar, Lösch-Liste ungekürzt", "error", err)
+		return nil
+	}
+	if oldest == nil {
+		return nil
+	}
+	s.listMu.Lock()
+	defer s.listMu.Unlock()
+	path, err := s.deletedListPath()
+	if err != nil {
+		return err
+	}
+	list, broken, err := readDeletedList(path)
+	if err != nil {
+		return err
+	}
+	pruned := pruneDeleted(list, oldest)
+	if len(pruned) == len(list) {
+		return nil
+	}
+	if err := writeDeletedList(path, pruned, broken); err != nil {
+		return err
+	}
+	s.app.Logger().Info("account: Lösch-Liste gekürzt", "expired", len(list)-len(pruned), "entries", len(pruned))
+	return nil
+}
+
+// registerPurge: nach den Migrationen, vor dem ersten Request (OnServe läuft nach dem Migrieren) die wieder
+// aufgetauchten Konten löschen; das Kürzen der Liste läuft daneben.
 func (s *Service) registerPurge(app core.App) {
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
-		if _, err := s.PurgeDeleted(); err != nil {
+		if _, err := s.deleteAgain(); err != nil {
 			app.Logger().Error("account: Lösch-Liste beim Start", "error", err)
 		}
+		go func() {
+			if err := s.pruneDeletedList(); err != nil {
+				app.Logger().Error("account: Lösch-Liste kürzen", "error", err)
+			}
+		}()
 		return e.Next()
 	})
 }

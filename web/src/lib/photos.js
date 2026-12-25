@@ -208,12 +208,15 @@ export function thumbCrop(w, h) {
 const SOS = 0xda;
 const EOI = 0xd9;
 const APP1 = 0xe1;
+const APP2 = 0xe2;
 const APP13 = 0xed;
+const COM = 0xfe;
 const ascii = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
 const EXIF_ID = ascii('Exif\0');
 const XMP_ID = ascii('http://ns.adobe.com/xap/1.0/\0');
 const XMP_EXT_ID = ascii('http://ns.adobe.com/xmp/extension/\0');
 const IPTC_ID = ascii('Photoshop 3.0\0');
+const ICC_ID = ascii('ICC_PROFILE\0');
 const startsWith = (b, at, id) => at + id.length <= b.length && id.every((x, i) => b[at + i] === x);
 const metaId = (b, at) => startsWith(b, at, EXIF_ID) || startsWith(b, at, XMP_ID) || startsWith(b, at, XMP_EXT_ID);
 const bytesOf = (b) => (b instanceof Uint8Array ? b : new Uint8Array(b));
@@ -239,11 +242,12 @@ function headerSegments(b) {
 	}
 	return { segs, body: i };
 }
-const isMetaSeg = (b, s) => s.marker === APP13 || (s.marker === APP1 && metaId(b, s.at + 4));
+// Kommentar (COM) und APP2 ohne Farbprofil (Mehrbild-Verzeichnis, FlashPix) zählen seit der Server-Prüfung 23. 12. 2026 (N12) dazu
+const isMetaSeg = (b, s) => s.marker === APP13 || s.marker === COM || (s.marker === APP1 && metaId(b, s.at + 4)) || (s.marker === APP2 && !startsWith(b, s.at + 4, ICC_ID));
 
 /**
- * Entfernt im Kopf jedes APP1 mit Exif- oder XMP-Kennung und jedes APP13 (IPTC), falls ein Browser sie beim Kodieren
- * schreibt (3.4.1 Schritt 4). Andere Segmente (JFIF, ICC-Profil, Tabellen) bleiben. Wirft bei unlesbaren Bytes.
+ * Entfernt im Kopf jedes APP1 mit Exif- oder XMP-Kennung, jedes APP13 (IPTC), jeden Kommentar und jedes APP2 ohne
+ * Farbprofil, falls ein Browser sie beim Kodieren schreibt (3.4.1 Schritt 4). Andere Segmente (JFIF, ICC-Profil, Tabellen) bleiben. Wirft bei unlesbaren Bytes.
  */
 export function stripMetadata(bytes) {
 	const b = bytesOf(bytes);

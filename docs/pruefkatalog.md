@@ -159,6 +159,8 @@ Aus der Prüfung Server und Sicherheit (`docs/protokoll/2026-12-23-pruefung-serv
 - **S6 Zusagen:** Jede Zusage in Datenschutztext, Export-Beschreibung und `struktur-backend.md` hat einen Test (siehe auch J4, H6).
 - **S7 Ausrollen:** Veröffentlicht wird nur von `main` und nur das getestete Image; es gibt einen dokumentierten Rückweg.
 - **S8 Anmeldung:** Jeder Weg, das Passwort zu ändern, entwertet alle Zugänge (Tokens, Passkeys, Import-Schlüssel) oder nennt, was bleibt.
+- **S9 Container:** Der Server läuft im Container ohne root und mit Grenzen für Speicher und Prozesse; der Smoke-Test der CI startet ihn mit derselben Härtung wie `docker-compose.yml` (seit 25. 12. 2026).
+- **S10 Abhängigkeiten:** Ein Update prüft die Peer-Angaben, das Alter jedes geänderten Lockfile-Eintrags (14 Tage) und bei Icon- und UI-Paketen, ob sich Gezeichnetes ändert (Vergleich der genutzten Icons alt gegen neu); was das Aussehen ändert, entscheidet Lukas (seit 25. 12. 2026). Nach einem Sprung des Build-Werkzeugs das gebaute CSS gegen den Quelltext zählen (Präfix-Paare, `min-width`/`max-width`, Ersatzwerte) und die Zielbrowser prüfen (iOS 15).
 
 ### Vorschläge, noch nicht übernommen
 

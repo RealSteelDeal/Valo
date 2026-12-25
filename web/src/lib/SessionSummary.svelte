@@ -524,7 +524,7 @@
 	.go.primary { margin-top: 0; }
 	.sumbar {
 		position: fixed; inset: auto 0 0 0; z-index: 4; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 		border-top: 1px solid var(--border);
 	}
 	.sumspace { height: calc(76px + env(safe-area-inset-bottom)); }

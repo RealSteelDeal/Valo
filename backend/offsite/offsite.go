@@ -219,6 +219,8 @@ type Service struct {
 	mu  sync.Mutex // ein Lauf zur Zeit
 	st  sync.Mutex
 	s   Status
+	// Alert meldet einen gescheiterten Upload dem Betreiber (Mail, main.go); nil = nur Log.
+	Alert func(error)
 }
 
 func New(app core.App) *Service { return &Service{app: app} }
@@ -243,9 +245,13 @@ func Register(app core.App) *Service {
 		if err := e.Next(); err != nil {
 			return err
 		}
-		// Ein Fehler hier lässt die lokale Sicherung stehen; das Log meldet ihn, /api/about zeigt den alten Stand.
+		// Ein Fehler hier lässt die lokale Sicherung stehen; das Log meldet ihn, /api/about zeigt den alten Stand,
+		// und der Betreiber bekommt eine Mail (N11: vorher erfuhr es niemand).
 		if err := s.Push(e.Name); err != nil {
 			app.Logger().Error("offsite: Upload fehlgeschlagen", "error", err)
+			if s.Alert != nil {
+				s.Alert(err)
+			}
 		}
 		return nil
 	})
@@ -278,7 +284,8 @@ func (s *Service) logged(fn func() error) {
 
 func localDir(app core.App) string { return filepath.Join(app.DataDir(), core.LocalBackupsDirName) }
 
-// Push verschlüsselt die lokale Sicherung name, lädt sie hoch, räumt alte weg und prüft die jüngste.
+// Push verschlüsselt die lokale Sicherung name, lädt sie hoch, prüft die jüngste und räumt erst danach alte weg
+// (N12: scheitert die Prüfung der neuen, bleiben die alten liegen).
 func (s *Service) Push(name string) error {
 	c, err := Load(s.app)
 	if err != nil || c == nil {
@@ -289,10 +296,13 @@ func (s *Service) Push(name string) error {
 	if err := s.upload(c, name); err != nil {
 		return err
 	}
+	if err := s.verify(c); err != nil {
+		return err
+	}
 	if err := s.prune(c); err != nil {
 		s.app.Logger().Warn("offsite: alte Sicherungen nicht entfernt", "error", err)
 	}
-	return s.verify(c)
+	return nil
 }
 
 // Catchup: nach dem Einrichten bzw. Ändern die jüngste lokale Sicherung hochladen, falls sie fehlt, dann prüfen.

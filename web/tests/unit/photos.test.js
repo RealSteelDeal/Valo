@@ -59,6 +59,8 @@ test('hasMetadata wie HasMetadata in backend/photos/jpeg.go', () => {
 	assert.equal(hasMetadata(jpeg(IPTC)), true, 'IPTC');
 	assert.equal(hasMetadata(jpeg(seg(0xed, 'x'))), true, 'APP13 ohne Kennung');
 	assert.equal(hasMetadata(jpeg(OTHER_APP1)), false, 'APP1 ohne Kennung');
+	assert.equal(hasMetadata(jpeg(APP0, seg(0xfe, 'Notiz'))), true, 'Kommentar');
+	assert.equal(hasMetadata(jpeg(APP0, seg(0xe2, 'MPF\0x'))), true, 'APP2 ohne Farbprofil');
 	assert.equal(hasMetadata(Uint8Array.from([0xff, 0xd8, 0xff, ...jpeg(APP0).slice(2)])), false, 'Füllbyte');
 	// eingebettet hinter den Bilddaten (z. B. Mehrbild-Datei mit eigenen Exif-Daten)
 	const embedded = Uint8Array.from([...jpeg(APP0).slice(0, -2), ...SOI, ...EXIF, ...EOI]);
@@ -76,6 +78,7 @@ test('stripMetadata entfernt Exif, XMP und IPTC im Kopf und lässt den Rest', ()
 	assert.deepEqual(markers(out), [0xe0, 0xe2, 0xe1, 0xdb, 0xda], 'JFIF, ICC, fremdes APP1, Tabellen, Bilddaten bleiben');
 	assert.deepEqual([...out.slice(-SCAN.length - 2)], [...SCAN, ...EOI], 'Bilddaten unverändert');
 	assert.equal(out.length, src.length - EXIF.length - XMP.length - XMP_EXT.length - IPTC.length);
+	assert.deepEqual(markers(stripMetadata(jpeg(APP0, ICC, seg(0xfe, 'Notiz'), seg(0xe2, 'MPF\0x')))), [0xe0, 0xe2, 0xdb, 0xda], 'Kommentar und APP2 ohne Farbprofil fallen weg, das Farbprofil bleibt');
 	const clean = jpeg(APP0);
 	assert.deepEqual(stripMetadata(clean), clean, 'ohne Metadaten byte-gleich');
 	assert.throws(() => stripMetadata(Buffer.from('kein Bild')), (e) => e instanceof PhotoError && e.message === PHOTO_ERRORS.format);

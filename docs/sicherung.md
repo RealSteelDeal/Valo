@@ -31,7 +31,7 @@ Nicht in der Sicherung: `pb_data/tl_private/` (Lösch-Liste, Server-Geheimnis f�
 
 - `last` / `verified`: jüngste lokale Sicherung bzw. die zuletzt geprüfte (Archiv ganz gelesen, Datenbank geöffnet, `PRAGMA integrity_check`, Konten gezählt).
 - `offsite_last` / `offsite_verified`: dasselbe für Cloudflare; geprüft wird nach Zurückholen und Entschlüsseln.
-- Gleiche Zeiten = in Ordnung. `last` älter als etwa 26 Stunden = Lauf ausgefallen. `verified` bleibt zurück = jüngste Sicherung nicht lesbar. Log im Dashboard: „Upload fehlgeschlagen“, „jüngste Sicherung nicht lesbar“, „Prüfung fehlgeschlagen“.
+- Gleiche Zeiten = in Ordnung. `last` älter als etwa 26 Stunden = Lauf ausgefallen. `verified` bleibt zurück = jüngste Sicherung nicht lesbar. Log im Dashboard: „Upload fehlgeschlagen“, „jüngste Sicherung nicht lesbar“, „Prüfung fehlgeschlagen“. Seit 25. 12. 2026 schickt der Server außerdem allen Superusern eine Mail „Sicherung außerhalb des Servers fehlgeschlagen“, wenn Upload oder Prüfung nach einer Sicherung scheitern (braucht den Mail-Versand); alte Sicherungen im Speicher fallen erst weg, wenn die neue geprüft ist.
 
 Geprüft wird nach jeder Sicherung und bei jedem Start. Bei Cloudflare bleiben so viele Sicherungen wie lokal (Max keep), damit die Frist auf `/datenschutz` für beide gilt.
 
