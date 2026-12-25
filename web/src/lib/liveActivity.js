@@ -110,7 +110,7 @@ let sentHr = null;
 
 /**
  * Zustand melden: startet, aktualisiert oder beendet die Aktivität. `zone` = Grenzen des Ausdauer-Pulses [von, bis]
- * als Zahlen (nur für den Zonentext am Gerät), `accent` = Akzentfarbe. Fehler des Moduls (z. B. in iOS abgeschaltet)
+ * als Zahlen (nur für den Zonentext am Gerät), `accent` = Akzentfarbe (Wert oder Funktion, die erst beim Senden rechnet). Fehler des Moduls (z. B. in iOS abgeschaltet)
  * bleiben still: Die Einheit läuft ohne Live-Aktivität weiter.
  */
 export async function syncLiveActivity(state, { zone = null, accent = '' } = {}) {
@@ -121,11 +121,14 @@ export async function syncLiveActivity(state, { zone = null, accent = '' } = {})
 	if (sameState(want, shown) && hr === sentHr) return false;
 	try {
 		if (!want) await p.end();
-		else await p.update({ ...want, hr, zoneLow: zone?.[0] || 0, zoneHigh: zone?.[1] || 0, zoneText: ZONE_TEXT, accent });
+		else await p.update({ ...want, hr, zoneLow: zone?.[0] || 0, zoneHigh: zone?.[1] || 0, zoneText: ZONE_TEXT, accent: typeof accent === 'function' ? accent() : accent });
 		shown = want;
 		sentHr = hr;
 		return true;
 	} catch {
+		// in iOS ausgeschaltet oder älter als 16.2: denselben Zustand nicht im Takt der Uhr wieder versuchen
+		shown = want;
+		sentHr = hr;
 		return false;
 	}
 }

@@ -73,7 +73,8 @@ test('Nur erlaubte Schlüssel und keine Importe von Profil, Körper oder Tipps',
 test('Zonentexte wie in der Einheit', () => {
 	const page = readFileSync(new URL('../../src/routes/einheit/+page.svelte', import.meta.url), 'utf8');
 	const m = /const ZONE_LABEL = (\{[^}]*\});/.exec(page);
-	if (m) assert.deepEqual(ZONE_TEXT, Function(`return ${m[1]}`)());
+	assert.ok(m, 'ZONE_LABEL steht in der Einheit');
+	assert.deepEqual(ZONE_TEXT, Function(`return ${m[1]}`)());
 });
 
 test('Melden: nur bei Änderung, Schalter aus beendet, Puls-Schalter geht mit', async () => {

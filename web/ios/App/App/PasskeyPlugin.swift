@@ -102,6 +102,8 @@ public class PasskeyPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControll
         guard let call = take() else { return }
         let ns = error as NSError
         // Der englische Systemtext geht nur als Diagnose mit; die Seite zeigt eigene deutsche Texte je Code.
-        call.reject(ns.localizedDescription, PasskeyFormat.errorCode(code: ns.code, message: ns.localizedDescription))
+        // Der Hinweis auf die fehlende Zuordnung der Domain steht je nach iOS in Beschreibung, Grund oder userInfo.
+        let detail = [ns.localizedDescription, ns.localizedFailureReason ?? "", String(describing: ns.userInfo)].joined(separator: " ")
+        call.reject(ns.localizedDescription, PasskeyFormat.errorCode(code: ns.code, message: detail))
     }
 }

@@ -127,9 +127,13 @@ final class WorkoutLiveActivityController {
             lastZone = nil
         }
 
+        // Vom System beendet (nach 8 h) oder weggewischt: nicht weiter ins Leere melden, neu starten.
+        if let current = activity, current.activityState != .active {
+            activity = nil
+        }
         // Nach einem Neustart der App läuft die Aktivität weiter: übernehmen statt eine zweite zu starten.
         if activity == nil {
-            let running = Activity<WorkoutActivityAttributes>.activities
+            let running = Activity<WorkoutActivityAttributes>.activities.filter { $0.activityState == .active }
             activity = running.first(where: { $0.attributes.title == input.title && $0.attributes.accentHex == input.accent })
             for other in running where other.id != activity?.id {
                 await other.end(nil, dismissalPolicy: .immediate)
@@ -144,9 +148,15 @@ final class WorkoutLiveActivityController {
         } else {
             let attributes = WorkoutActivityAttributes(title: input.title, accentHex: input.accent)
             activity = try Activity<WorkoutActivityAttributes>.request(attributes: attributes, content: content, pushType: nil)
-            HeartRateRecorder.shared.onLiveHeartRate = { bpm in
-                Task { @MainActor in await WorkoutLiveActivityController.shared.heartRate(bpm) }
-            }
+        }
+        // auch nach dem Übernehmen einer laufenden Aktivität (Neustart der App mitten in der Einheit)
+        HeartRateRecorder.shared.onLiveHeartRate = { bpm in
+            Task { @MainActor in await WorkoutLiveActivityController.shared.heartRate(bpm) }
+        }
+        // ein Pulswert, der während der Wartezeiten oben ankam, bleibt stehen
+        if showHr {
+            next.bpm = state?.bpm ?? next.bpm
+            next.zone = state?.zone ?? next.zone
         }
         state = next
     }

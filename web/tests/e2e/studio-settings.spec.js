@@ -125,7 +125,9 @@ test('Scheiben: die letzte verfügbare Scheibe bleibt ausgewählt', async ({ pag
 	const chip = page.getByRole('button', { name: '20 kg', exact: true });
 	await expect(chip).toHaveAttribute('aria-pressed', 'true');
 	await expect(chip).toHaveAttribute('aria-disabled', 'true');
-	await chip.click({ force: true }); // gesperrt, Antippen erklärt warum
+	// gesperrt, Antippen erklärt warum; in die Mitte geholt, weil ein erzwungener Klick am unteren Rand die Tab-Leiste träfe
+	await chip.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+	await chip.click({ force: true });
 	await expect(chip).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByText('Mindestens eine Scheibe bleibt ausgewählt.')).toBeVisible();
 	await page.getByRole('button', { name: '10 kg', exact: true }).click();

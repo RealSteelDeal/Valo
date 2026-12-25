@@ -98,6 +98,7 @@ export async function locateForSave({ max, tries = 3, budgetMs = 20000, w = glob
 
 let cache = { at: 0, state: 'unknown' };
 let pending = null;
+let gen = 0;
 
 /**
  * Prüfung beim Öffnen: `inside | away | unknown`. Nur mit Schalter an, gemerktem Ort und erteilter Freigabe; höchstens
@@ -108,18 +109,21 @@ export async function checkStudio({ force = false, w = globalThis, now = Date.no
 	if (!on || !place) return 'unknown';
 	if (!force && cache.at && now - cache.at < CHECK_EVERY_MS && now >= cache.at) return cache.state;
 	// zwei Stellen einer Seite fragen gleichzeitig: ein Standort genügt
+	const g = gen;
 	pending ||= (async () => {
 		try {
 			if ((await placeAuth(w)).auth !== 'granted') return 'unknown';
 			const fix = await locate({ w });
-			cache = { at: now, state: placeState(place, fix) };
-			return cache.state;
+			const state = placeState(place, fix);
+			// inzwischen „Ort vergessen“ oder neu gemerkt: das Ergebnis gilt für den alten Ort
+			if (g === gen) cache = { at: now, state };
+			return state;
 		} finally {
-			pending = null;
+			if (g === gen) pending = null;
 		}
 	})();
 	return pending;
 }
 
 /** Nach „Vergessen“, „Neu merken“ oder Ausschalten gilt das alte Ergebnis nicht mehr. */
-export const resetStudioCheck = () => { cache = { at: 0, state: 'unknown' }; pending = null; };
+export const resetStudioCheck = () => { gen++; cache = { at: 0, state: 'unknown' }; pending = null; };

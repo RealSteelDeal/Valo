@@ -73,8 +73,9 @@ private struct ClockView: View {
     let stale: Bool
 
     var body: some View {
-        if (state.mode == "rest" || state.mode == "timer"), !stale, let end = state.endsAt, end > Date() {
-            Text(timerInterval: Date()...end, countsDown: true).multilineTextAlignment(.trailing)
+        let now = Date()
+        if (state.mode == "rest" || state.mode == "timer"), !stale, let end = state.endsAt, end > now {
+            Text(timerInterval: now...end, countsDown: true).multilineTextAlignment(.trailing)
         } else if let start = state.startedAt {
             Text(start, style: .timer).multilineTextAlignment(.trailing)
         } else {
