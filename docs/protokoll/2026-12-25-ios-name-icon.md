@@ -33,6 +33,26 @@ Abdeckung: 8 von 8 Stellen. Bewusst unverändert: Bundle-ID `at.schuetters.train
 - Nicht geändert, gehört dem Paket der nativen Funktionen: die Erlaubnis-Texte für den Standort in `docs/konzepte/studio-ios-p17.md` nennen noch „Trainingslog“ (abgestimmt: dort mit „Valo“ gebaut).
 - Übrige Bilder von `npm run brand` (Web-Icons, Startbilder der Web-App, Mail-Kopf): byte-gleich geblieben.
 
+## Erster Upload zu TestFlight: was scheitern könnte
+
+Auftrag des Koordinators nach Lukas' „bis dahin müssen wir alles picobello vorbereitet haben“ (25. 12. 2026) und „später dann schon“ zum App Store. Geprüft: 9 Punkte, 2 behoben, 7 ohne Änderung.
+
+| Punkt | Befund | Ergebnis |
+| --- | --- | --- |
+| Datenschutz-Datei der App | fehlte; `AppearancePlugin.swift` nutzt `UserDefaults` (Pflicht-API). Apple: seit 1. 5. 2024 Voraussetzung für den Upload | **behoben:** `App/PrivacyInfo.xcprivacy` (CA92.1, kein Tracking, erhobene Daten), im pbxproj als Ressource (IDs `…0201`, `…0202`) |
+| Kamera | Fotos und Meldungen nutzen `<input type="file" accept="image/*">`; „Foto aufnehmen“ beendet die App ohne `NSCameraUsageDescription` | **behoben:** Text in der Info.plist |
+| Signatur | automatisch, `-allowProvisioningUpdates` mit API-Schlüssel, Team aus dem Secret | passt; braucht einen Schlüssel mit Rolle Admin (README) |
+| Entitlements | nur HealthKit; die automatische Signatur schaltet die Fähigkeit an der App-ID ein (ungeprüft, Rückweg in der README) | passt |
+| Verschlüsselung | `ITSAppUsesNonExemptEncryption` = `false`; die App nutzt nur HTTPS und Web Crypto des Systems, keine eigene Krypto-Bibliothek | bleibt; Einordnung nach eigener Lesart der Apple-Hilfe, verantwortet vom Kontoinhaber |
+| Xcode-Version | Apple verlangt seit 28. 4. 2026 Xcode 26; `ios.yml` baut auf `macos-26` | passt |
+| Icon, Startbild, Ausrichtungen | 1024 px ohne Alphakanal, Startansicht vorhanden, iPad alle vier Ausrichtungen | passt |
+| Build-Nummer | `github.run_number`, steigt mit jedem Lauf; Version 1.0 | passt |
+| Hintergrundmodus | nur `bluetooth-central` mit Erlaubnis-Text | passt |
+
+Nicht prüfbar ohne Konto: ob die automatische Signatur Zertifikat, Profil und HealthKit wirklich selbst anlegt. Das zeigt erst der erste Lauf von `main` mit den vier Secrets.
+
+Für die anderen iOS-Pakete: Jede Erweiterung (Widget, Mitteilungen) braucht eine eigene `PrivacyInfo.xcprivacy`, wenn ihr Code eine Pflicht-API nutzt (z. B. `UserDefaults` einer App Group: Grund 1C8F.1), und denselben Wert für `CFBundleVersion`/`CFBundleShortVersionString` wie die App; neue Erlaubnisse brauchen einen Text, der mit „Valo “ beginnt und den Zweck nennt.
+
 ## Prüfung
 
 Siehe Pull Request (Unit-Tests, Lint, Check, Build, E2E in Chromium). Der Bau der iPhone-App selbst läuft nur auf macOS: `ios.yml` von Hand auf dem Zweig (Simulator-Build), Ergebnis im Pull Request.
