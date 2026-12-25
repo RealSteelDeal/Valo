@@ -1,6 +1,6 @@
 // Erzeugt die Bilder der Marke (R6, design.md 2.2) aus design/logo: PWA-Icons, maskable, apple-touch-icon,
 // Favicons (16/32 aus der kleinen Variante, dazu favicon.ico), Mitteilungs-Badge, Kopf der Mails (Zeichen und Wortmarke), Startbilder für das iPhone und
-// das 1024er App-Icon für die iOS-Phase. Gerendert mit dem Chromium von Playwright (vorhandene Abhängigkeit),
+// App-Icon samt Startbild der iPhone-App (web/ios, seit 25. 12. 2026). Gerendert mit dem Chromium von Playwright (vorhandene Abhängigkeit),
 // danach ohne Alphakanal neu kodiert, wo das Bild deckend ist. Schreibt außerdem die Startbild-Links in app.html.
 //
 //   node scripts/brand.mjs            (danach die Dateien einchecken; der Unit-Test prüft Größen und Links)
@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSy
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { ICONS, APP_ICON_1024, SPLASH, splashFile, splashLinks, MARK_BOX, ICON_BG, MAIL_HEAD, inSafeZone } from './brand/assets.mjs';
+import { ICONS, APP_ICON_1024, IOS_APP_ICON, IOS_SPLASH, iosSplashMark, SPLASH, splashFile, splashLinks, MARK_BOX, ICON_BG, MAIL_HEAD, inSafeZone } from './brand/assets.mjs';
 import { decodePng, encodePng, dropOpaqueAlpha, encodeIco } from './brand/png.mjs';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,8 +19,8 @@ const svgOf = (name) => readFileSync(join(LOGO, name), 'utf8');
 /** Inneres eines SVG (ohne Titel), für das Startbild neu zusammengesetzt. */
 const inner = (svg) => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '').replace(/<title>.*?<\/title>/, '');
 
-function splashSvg({ w, h, dpr }) {
-	const W = w * dpr, H = h * dpr, s = (0.3 * Math.min(W, H)) / MARK_BOX.w;
+function splashSvg({ w, h, dpr, mark: markWidth }) {
+	const W = w * dpr, H = h * dpr, s = (markWidth ?? 0.3 * Math.min(W, H)) / MARK_BOX.w;
 	const x = W / 2 - (MARK_BOX.x + MARK_BOX.w / 2) * s, y = H / 2 - (MARK_BOX.y + MARK_BOX.h / 2) * s;
 	// Zeichen aus dem App-Icon ohne dessen Fläche
 	const mark = inner(svgOf('a-app-icon.svg')).replace(/<rect width="1024" height="1024"[^>]*\/>/, '');
@@ -54,7 +54,11 @@ for (const icon of ICONS) {
 	if (icon.src === 'a-klein-favicon.svg') bySize[icon.size] = png;
 }
 out(join(STATIC, 'favicon.ico'), encodeIco([16, 32].map((size) => ({ size, png: bySize[size] }))));
-out(join(LOGO, APP_ICON_1024.file), await render(page, svgOf(APP_ICON_1024.src), 1024, 1024));
+{
+	const png = await render(page, svgOf(APP_ICON_1024.src), 1024, 1024);
+	out(join(LOGO, APP_ICON_1024.file), png);
+	out(join(WEB, IOS_APP_ICON), png);
+}
 
 // Kopf der Mails (backend/admin/mails.go, 17. 12. 2026): Zeichen und Wortmarke als ein Bild auf Studio dunkel, doppelt
 // scharf; als Text las das Postfach „VALO“ in die Vorschauzeile.
@@ -66,6 +70,11 @@ out(join(LOGO, APP_ICON_1024.file), await render(page, svgOf(APP_ICON_1024.src),
 
 rmSync(join(STATIC, 'splash'), { recursive: true, force: true });
 for (const d of SPLASH) out(join(STATIC, splashFile(d)), await render(page, splashSvg(d), d.w * d.dpr, d.h * d.dpr));
+{
+	const { size, dir, files } = IOS_SPLASH;
+	const png = await render(page, splashSvg({ w: size, h: size, dpr: 1, mark: iosSplashMark() }), size, size);
+	for (const file of files) out(join(WEB, dir, file), png);
+}
 await browser.close();
 
 // SVG-Icons: volles App-Icon fürs Manifest, kleine Variante als Favicon
