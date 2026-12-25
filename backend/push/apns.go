@@ -6,12 +6,10 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ecdsa"
-	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -187,15 +185,26 @@ func apnsPayload(m Message, key []byte) ([]byte, error) {
 	})
 }
 
-// apnsCollapse: gleiche Kennung ersetzt am Gerät die ältere Mitteilung (wie `tag` im Web). Apple bekommt nur einen
-// Wert, der aus dem Geräteschlüssel abgeleitet ist, nicht die Art der Mitteilung.
-func apnsCollapse(key []byte, tag string) string {
-	if tag == "" {
-		return ""
+// apnsTTL: wie lange Apple eine Mitteilung für ein Gerät ohne Netz aufhebt (G). Der Rückblick gilt den ganzen Abend,
+// eine Erinnerung nur kurz: Stunden später stimmt sie nicht mehr.
+func apnsTTL(tag string) time.Duration {
+	if tag == "weekly" {
+		return 12 * time.Hour
 	}
-	mac := hmac.New(sha256.New, key)
-	mac.Write([]byte(tag))
-	return hex.EncodeToString(mac.Sum(nil)[:16])
+	return 2 * time.Hour
+}
+
+// apnsMaxPayload ist Apples Grenze für eine Mitteilung.
+const apnsMaxPayload = 4096
+
+// APNsError trägt Apples Grund für eine abgelehnte Mitteilung (kein Geheimnis), damit er im Log steht.
+type APNsError struct {
+	Status int
+	Reason string
+}
+
+func (e *APNsError) Error() string {
+	return "Apple lehnt ab: " + strconv.Itoa(e.Status) + " " + e.Reason
 }
 
 // Send stellt eine Mitteilung zu und liefert den Status. Eine Geräteadresse, die Apple nicht (mehr) kennt, meldet es
@@ -206,42 +215,64 @@ func (a *APNs) Send(ctx context.Context, t Target, m Message) (int, error) {
 		return http.StatusGone, nil
 	}
 	payload, err := apnsPayload(m, key)
+	if err == nil && len(payload) > apnsMaxPayload {
+		// Routinennamen bestimmt der Nutzer: lieber gekürzt als von Apple abgewiesen
+		if r := []rune(m.Body); len(r) > 400 {
+			m.Body = string(r[:400]) + "…"
+		}
+		if r := []rune(m.Title); len(r) > 100 {
+			m.Title = string(r[:100]) + "…"
+		}
+		payload, err = apnsPayload(m, key)
+	}
 	if err != nil {
 		return 0, err
 	}
+	// Ein abgelaufenes Anmelde-Token (Uhr, Neustart bei Apple) kostet keine Mitteilung: einmal mit neuem Token.
+	for attempt := 0; ; attempt++ {
+		status, reason, err := a.post(ctx, t, m, payload)
+		switch {
+		case err != nil:
+			return 0, err
+		case status == http.StatusOK:
+			return status, nil
+		case reason == "ExpiredProviderToken" && attempt == 0:
+			a.forgetToken()
+			continue
+		case reason == "BadDeviceToken" || reason == "Unregistered":
+			return http.StatusGone, nil
+		}
+		// alles andere (falsche Key-ID, Team-ID oder Bundle-ID, auch DeviceTokenNotForTopic) liegt am Server und träfe
+		// jedes Gerät: nur melden, kein Abo löschen
+		return status, &APNsError{Status: status, Reason: reason}
+	}
+}
+
+func (a *APNs) post(ctx context.Context, t Target, m Message, payload []byte) (int, string, error) {
 	token, err := a.providerToken()
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.Base+"/3/device/"+strings.TrimPrefix(t.Endpoint, apnsPrefix), bytes.NewReader(payload))
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	req.Header.Set("authorization", "bearer "+token)
 	req.Header.Set("apns-topic", a.Topic)
 	req.Header.Set("apns-push-type", "alert")
 	req.Header.Set("apns-priority", "10")
-	req.Header.Set("apns-expiration", strconv.FormatInt(a.Now().Add(pushTTL*time.Second).Unix(), 10))
-	if c := apnsCollapse(key, m.Tag); c != "" {
-		req.Header.Set("apns-collapse-id", c)
-	}
+	req.Header.Set("apns-expiration", strconv.FormatInt(a.Now().Add(apnsTTL(m.Tag)).Unix(), 10))
 	resp, err := a.Client.Do(req)
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusOK {
-		return resp.StatusCode, nil
+		return resp.StatusCode, "", nil
 	}
 	var out struct {
 		Reason string `json:"reason"`
 	}
 	_ = json.NewDecoder(io.LimitReader(resp.Body, 4<<10)).Decode(&out)
-	switch out.Reason {
-	case "BadDeviceToken", "DeviceTokenNotForTopic", "Unregistered":
-		return http.StatusGone, nil
-	case "ExpiredProviderToken":
-		a.forgetToken()
-	}
-	return resp.StatusCode, nil
+	return resp.StatusCode, out.Reason, nil
 }

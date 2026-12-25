@@ -172,7 +172,7 @@ func TestAPNsSendEncrypts(t *testing.T) {
 	if c.path != "/3/device/"+apnsDevice {
 		t.Fatalf("Pfad %s", c.path)
 	}
-	for k, want := range map[string]string{"apns-topic": DefaultAPNsTopic, "apns-push-type": "alert", "apns-priority": "10", "apns-expiration": "1798193400"} {
+	for k, want := range map[string]string{"apns-topic": DefaultAPNsTopic, "apns-push-type": "alert", "apns-priority": "10", "apns-expiration": "1798236000"} {
 		if got := c.header.Get(k); got != want {
 			t.Fatalf("%s = %q, erwartet %q", k, got, want)
 		}
@@ -190,7 +190,8 @@ func TestAPNsSendEncrypts(t *testing.T) {
 	if got := apnsOpen(t, c.payload["enc"].(string)); got["title"] != m.Title || got["body"] != m.Body || got["url"] != m.URL || got["tag"] != m.Tag {
 		t.Fatalf("entschlüsselt %v", got)
 	}
-	if id := c.header.Get("apns-collapse-id"); len(id) != 32 || id != apnsCollapse([]byte("0123456789abcdef0123456789abcdef"), "weekly") || id == apnsCollapse([]byte("0123456789abcdef0123456789abcdef"), "reminder") {
+	// keine Sammel-Kennung: Apple erführe sonst, welche Mitteilungen von derselben Art sind
+	if id := c.header.Get("apns-collapse-id"); id != "" {
 		t.Fatalf("Sammel-Kennung %q", id)
 	}
 
@@ -321,6 +322,41 @@ func TestAPNsSubscriptionLifecycle(t *testing.T) {
 			t.Fatalf("stau: failures %d", got.GetInt("failures"))
 		}
 	}
+
+	// Falsche Bundle-ID am Server träfe jedes Gerät: Das Abo bleibt, der Fehler zählt nur.
+	srv.reply[tokens["gut"]] = reply{http.StatusBadRequest, "DeviceTokenNotForTopic"}
+	if n, _ := s.SendToUser(context.Background(), u.Id, Message{Title: "x", URL: "/", Tag: "reminder"}); n != 0 {
+		t.Fatalf("zugestellt %d", n)
+	}
+	if got, err := testApp.FindRecordById("push_subscriptions", subs["gut"].Id); err != nil || got.GetInt("failures") != 1 {
+		t.Fatalf("Abo nach DeviceTokenNotForTopic: %v", err)
+	}
+	// Abgelaufenes Anmelde-Token: genau ein zweiter Versuch
+	srv.reply[tokens["gut"]] = reply{http.StatusForbidden, "ExpiredProviderToken"}
+	before := len(srv.calls)
+	_, _ = s.SendToUser(context.Background(), u.Id, Message{Title: "x", URL: "/", Tag: "reminder"})
+	if got := len(srv.calls) - before; got != 3 {
+		t.Fatalf("Anfragen %d, erwartet 3 (ein Abo einmal, das mit abgelaufenem Token zweimal)", got)
+	}
+	delete(srv.reply, tokens["gut"])
+	delete(srv.reply, tokens["stau"])
+	_, _ = s.SendToUser(context.Background(), u.Id, Message{Title: "x", URL: "/", Tag: "reminder"})
+	if got, _ := testApp.FindRecordById("push_subscriptions", subs["gut"].Id); got.GetInt("failures") != 0 {
+		t.Fatal("Zähler nach Erfolg nicht zurückgesetzt")
+	}
+
+	// Ein Abo, das die App 60 Tage nicht erneuert hat, endet ohne Anfrage an Apple; ein erneuertes bleibt.
+	later := now.Add(61 * 24 * time.Hour)
+	s.Now = func() time.Time { return later }
+	before = len(srv.calls)
+	if n, err := s.SendToUser(context.Background(), u.Id, Message{Title: "x", URL: "/", Tag: "reminder"}); n != 0 || err != nil {
+		t.Fatalf("%d %v", n, err)
+	}
+	if _, err := testApp.FindRecordById("push_subscriptions", subs["gut"].Id); err == nil || len(srv.calls) != before {
+		t.Fatal("altes Abo nicht beendet")
+	}
+	s.Now = func() time.Time { return now }
+	subs["gut"] = apnsSub(t, u, tokens["gut"])
 
 	s.APNs = nil
 	calls := len(srv.calls)
