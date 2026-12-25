@@ -37,6 +37,8 @@
 | Pause endet: „Morgen geht’s weiter“ (seit 20. 12. 2026, `pauseEndKraft`/`pauseEndAusdauer`, Emoji der Erinnerung 🏋️ bzw. 🏃) | am letzten Pausentag um 18:00, nur mit Trainingserinnerung an und Pflicht-Termin am Tag danach | je 1 | Server und App |
 | Wochenrückblick einer ganz pausierten Woche: „📊 Pause-Woche, KW n“ (`weeklyPaused`) | So 19:00 | 1 | Server und App |
 
+„Server und App“ heißt seit 25. 12. 2026: im Browser bzw. in der installierten Web-App der Server (Web Push); in der iPhone-App der Server über Apples Push-Dienst, sobald das iPhone dort angemeldet ist, sonst die App selbst (lokal, 14 Tage im Voraus) – nie beide zugleich (`remoteActive()` in `apnsPush.js`, `doRefresh` in `localNotify.js`). Ausnahme Wiegen: in der iPhone-App immer die App (nur sie kennt die Einträge), der Server schickt es dorthin nie (`deviceOnly` in `backend/push/apns.go`, ebenso Pause, Timer, Hochladen). Über Apple geht der Inhalt verschlüsselt für das Gerät; Apple sieht nur den Ersatztext „Valo meldet sich“ (Lukas 25. 12. 2026, „Verschlüsselt, voller Text“). Der Zusatz „from Valo“ der Web-App entfällt in der iPhone-App.
+
 Server-Mitteilungen tragen als Kennung (`tag`) ihre Art; Umplanen und Wiegen laufen am Server als Art „reminder“, bekommen aber die Kennung `catchup` bzw. `weigh` (`jobTag` in `jobs.go`, seit 19. 12. 2026), damit sie die Trainingserinnerung nicht ersetzen.
 
 Der Wortlaut steht einmal in `backend/push/testdata/messages.json`; `backend/push/texts.go` und `web/src/lib/notifyText.js` tragen dieselben Tabellen und werden von `texts_test.go` bzw. `notifyText.test.js` dagegen geprüft.

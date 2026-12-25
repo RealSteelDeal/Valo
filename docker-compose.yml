@@ -25,6 +25,10 @@ services:
       TL_SERVER_LOCATION: ${TL_SERVER_LOCATION:-}
       TL_HOST_BACKUP_DAYS: ${TL_HOST_BACKUP_DAYS:-}
       TL_CODE_PEPPER: ${TL_CODE_PEPPER:-}
+      # Mitteilungen der iPhone-App über Apple (APNs): Key-ID, Team-ID und Inhalt der .p8-Datei, nur in der .env
+      TL_APNS_KEY_ID: ${TL_APNS_KEY_ID:-}
+      TL_APNS_TEAM_ID: ${TL_APNS_TEAM_ID:-}
+      TL_APNS_KEY: ${TL_APNS_KEY:-}
     volumes:
       - ./pb_data:/pb/pb_data
     networks: [web]

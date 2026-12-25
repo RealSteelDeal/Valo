@@ -31,7 +31,7 @@ test('Datenschutz-Datei der App: im Bundle, ohne Tracking, Gründe für alle gen
 	assert.match(manifest, /NSPrivacyAccessedAPICategoryUserDefaults<\/string>\s*<key>NSPrivacyAccessedAPITypeReasons<\/key>\s*<array>\s*<string>CA92\.1<\/string>/);
 	// Erhobene Daten: alle mit dem Konto verknüpft, nie zum Tracking, nur für die Funktion der App
 	const types = [...manifest.matchAll(/<string>NSPrivacyCollectedDataType([A-Za-z]+)<\/string>/g)].map((m) => m[1]).filter((t) => !t.startsWith('Purpose'));
-	assert.deepEqual(types, ['Name', 'EmailAddress', 'Health', 'Fitness', 'PhotosorVideos', 'OtherUserContent', 'UserID']);
+	assert.deepEqual(types, ['Name', 'EmailAddress', 'Health', 'Fitness', 'PhotosorVideos', 'OtherUserContent', 'UserID', 'DeviceID']);
 	assert.equal((manifest.match(/<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<false\/>/g) || []).length, types.length);
 	assert.equal((manifest.match(/NSPrivacyCollectedDataTypePurposeAppFunctionality/g) || []).length, types.length);
 });

@@ -597,6 +597,11 @@ test('Fassung 22 (25. 12. 2026): Server-Mitteilungen der iPhone-App über Apple,
 	const ch = POLICY_CHANGES[22].join(' ');
 	assert.match(ch, /Apple sieht nur einen neutralen Ersatztext, den Zeitpunkt und die Größe/);
 	assert.match(ch, /löscht die App Adresse und Schlüssel am Server/);
+	// dieselbe Fassung trägt die übrigen nativen Teile (Thread „Native Funktionen“): alles davon bleibt auf dem Gerät
+	assert.equal(POLICY_CHANGES[22].length, 6);
+	assert.match(ch, /Ort und Standort bleiben auf deinem Gerät und gehen nie an den Server/);
+	assert.match(ch, /Widget „Valo heute“[^.]*Live-Aktivität[^.]*\. Beides bleibt auf dem iPhone/);
+	assert.match(ch, /Passkeys gehen jetzt auch in der iPhone-App/);
 	const push = RECIPIENTS.find((r) => r.startsWith('Die Push-Dienste'));
 	assert.doesNotMatch(push, /In der iPhone-App entstehen Mitteilungen nur auf dem Gerät/);
 	// nicht mehr versprochen als gebaut: Der Schlüssel liegt auch am Server (push_subscriptions.auth)
