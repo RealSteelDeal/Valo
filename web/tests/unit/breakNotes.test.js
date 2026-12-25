@@ -41,10 +41,10 @@ test('withReason: setzen, löschen, verwaiste Gründe weg; reasonOf und reasonLa
 
 test('reasonAllowed: nur mit Einwilligung A in der Fassung a2', () => {
 	pb.authStore.save('t', { id: 'u1', created: '2025-11-01 08:00:00.000Z' });
-	const st = (text, given = true) => ({ policy: 21, a: { given, text, policy: 21, source: 'policy', at: '2026-12-22T10:00:00Z' }, b: null });
+	const st = (text, given = true) => ({ policy: 22, a: { given, text, policy: 22, source: 'policy', at: '2026-12-22T10:00:00Z' }, b: null });
 	assert.equal(reasonAllowed(st('a2')), true);
 	assert.equal(reasonAllowed(st('a1')), false, 'alte Fassung: erst neu zustimmen');
-	assert.equal(reasonAllowed({ policy: 21, a: null, b: null }), false);
+	assert.equal(reasonAllowed({ policy: 22, a: null, b: null }), false);
 	assert.equal(reasonAllowed(null), false, 'Stand unbekannt');
 	localStorage.setItem(CONSENT_KEY, JSON.stringify({ user: 'u1', ...st('a2') }));
 	assert.equal(reasonAllowed(), true, 'liest den Spiegel');

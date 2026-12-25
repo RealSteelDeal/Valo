@@ -1,0 +1,247 @@
+package push
+
+import (
+	"bytes"
+	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/ecdsa"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Apples Push-Dienst (APNs) für die iPhone-App (25. 12. 2026). Anders als Web Push verschlüsselt APNs den Inhalt
+// nicht für das Gerät: Der Server verschlüsselt Titel, Text und Ziel deshalb selbst mit einem Schlüssel, den die App
+// bei der Anmeldung erzeugt (AES-256-GCM, liegt im Abo unter `auth`), die Erweiterung der App entschlüsselt am Gerät.
+// Apple sieht nur den neutralen Ersatztext, Zeitpunkt und Größe. Ohne Schlüssel am Server (TL_APNS_*) bleibt alles
+// aus: /api/push/key meldet `apns: false`, die App plant ihre Mitteilungen weiter selbst.
+
+const (
+	apnsOrigin = "https://api.push.apple.com"
+	apnsPrefix = apnsOrigin + "/3/device/"
+	// apnsMarker steht bei einem Abo der iPhone-App in `p256dh` (Pflichtfeld, bei APNs ohne Bedeutung).
+	apnsMarker = "apns"
+	// DefaultAPNsTopic ist die Bundle-ID der iPhone-App.
+	DefaultAPNsTopic = "at.schuetters.trainingslog"
+	// apnsTokenAge: Apple verlangt ein neues Anmelde-Token frühestens nach 20 und spätestens nach 60 Minuten.
+	apnsTokenAge = 45 * time.Minute
+	apnsKeyLen   = 32
+)
+
+// apnsFallback zeigt iOS, wenn das Gerät nicht entschlüsseln kann (G): ohne Angaben des Kontos.
+var apnsFallback = text{"Valo meldet sich", "Tippen, um die App zu öffnen."}
+
+// deviceOnly: Diese Arten erzeugt die iPhone-App selbst am Gerät (ohne Netz im Studio, Wiegen kennt die Einträge);
+// über APNs gehen sie nie, sonst kämen sie doppelt. Die übrigen (Erinnerung, Umplanen, Woche planen, Pausenende,
+// Wochenrückblick, Test) plant die App nicht mehr, solange ihr Gerät am Server angemeldet ist.
+var deviceOnly = map[string]bool{"rest": true, "timer": true, "upload": true, "weigh": true}
+
+var apnsTokenRe = regexp.MustCompile(`^[0-9a-f]{64,200}$`)
+
+func isAPNs(endpoint string) bool { return strings.HasPrefix(endpoint, apnsPrefix) }
+
+// APNs versendet mit einem Anmelde-Token (ES256) aus dem Schlüssel des Apple-Entwicklerkontos.
+type APNs struct {
+	KeyID, TeamID, Topic string
+	// Base und Client ersetzen Tests; sonst Apples Adresse über den gehärteten pushClient.
+	Base   string
+	Client *http.Client
+	Now    func() time.Time
+
+	key *ecdsa.PrivateKey
+
+	mu     sync.Mutex
+	token  string
+	issued time.Time
+}
+
+// APNsFromEnv liest TL_APNS_KEY_ID, TL_APNS_TEAM_ID, TL_APNS_KEY (Inhalt der .p8-Datei, auch einzeilig) und optional
+// TL_APNS_TOPIC. Fehlt alles: nil ohne Fehler (nicht eingerichtet).
+func APNsFromEnv() (*APNs, error) {
+	id, team, key := os.Getenv("TL_APNS_KEY_ID"), os.Getenv("TL_APNS_TEAM_ID"), os.Getenv("TL_APNS_KEY")
+	if id == "" && team == "" && key == "" {
+		return nil, nil
+	}
+	if id == "" || team == "" || key == "" {
+		return nil, errors.New("TL_APNS_KEY_ID, TL_APNS_TEAM_ID und TL_APNS_KEY gehören zusammen")
+	}
+	topic := os.Getenv("TL_APNS_TOPIC")
+	if topic == "" {
+		topic = DefaultAPNsTopic
+	}
+	return NewAPNs(id, team, topic, key)
+}
+
+// NewAPNs nimmt den Schlüssel als PEM, als PEM mit „\n“ statt Zeilenumbrüchen oder nur als dessen Base64-Teil in einer
+// Zeile (so passt er in eine .env).
+func NewAPNs(keyID, teamID, topic, p8 string) (*APNs, error) {
+	body := strings.ReplaceAll(p8, `\n`, "\n")
+	var b64 strings.Builder
+	for _, line := range strings.Split(body, "\n") {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "-----") {
+			b64.WriteString(line)
+		}
+	}
+	der, err := base64.StdEncoding.DecodeString(b64.String())
+	if err != nil {
+		return nil, errors.New("TL_APNS_KEY ist kein .p8-Schlüssel")
+	}
+	parsed, err := x509.ParsePKCS8PrivateKey(der)
+	if err != nil {
+		return nil, errors.New("TL_APNS_KEY ist kein .p8-Schlüssel")
+	}
+	key, ok := parsed.(*ecdsa.PrivateKey)
+	if !ok || key.Curve.Params().BitSize != 256 {
+		return nil, errors.New("TL_APNS_KEY ist kein P-256-Schlüssel")
+	}
+	return &APNs{KeyID: keyID, TeamID: teamID, Topic: topic, Base: apnsOrigin, Client: pushClient, Now: time.Now, key: key}, nil
+}
+
+func b64url(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
+
+// providerToken liefert das Anmelde-Token und erneuert es nach apnsTokenAge.
+func (a *APNs) providerToken() (string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	now := a.Now()
+	if a.token != "" && now.Sub(a.issued) < apnsTokenAge {
+		return a.token, nil
+	}
+	head, _ := json.Marshal(map[string]string{"alg": "ES256", "kid": a.KeyID})
+	claims, _ := json.Marshal(map[string]any{"iss": a.TeamID, "iat": now.Unix()})
+	signing := b64url(head) + "." + b64url(claims)
+	sum := sha256.Sum256([]byte(signing))
+	r, s, err := ecdsa.Sign(rand.Reader, a.key, sum[:])
+	if err != nil {
+		return "", err
+	}
+	sig := make([]byte, 64)
+	r.FillBytes(sig[:32])
+	s.FillBytes(sig[32:])
+	a.token, a.issued = signing+"."+b64url(sig), now
+	return a.token, nil
+}
+
+func (a *APNs) forgetToken() {
+	a.mu.Lock()
+	a.token = ""
+	a.mu.Unlock()
+}
+
+// apnsSeal verschlüsselt mit AES-256-GCM; Ergebnis Nonce, Daten und Prüfsumme hintereinander (wie CryptoKit
+// `AES.GCM.SealedBox(combined:)`).
+func apnsSeal(key, plain []byte) ([]byte, error) {
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, err
+	}
+	return gcm.Seal(nonce, nonce, plain, nil), nil
+}
+
+// apnsDeviceKey liest den Schlüssel des Geräts aus dem Abo (`auth`, Base64, 32 Bytes).
+func apnsDeviceKey(auth string) ([]byte, error) {
+	key, err := base64.StdEncoding.DecodeString(auth)
+	if err != nil || len(key) != apnsKeyLen {
+		return nil, errors.New("Schlüssel des Geräts ungültig")
+	}
+	return key, nil
+}
+
+// apnsPayload: sichtbar für Apple nur der Ersatztext; `enc` trägt Titel, Text, Ziel und Kennung verschlüsselt.
+// `mutable-content` lässt die Erweiterung der App den Inhalt vor der Anzeige ersetzen.
+func apnsPayload(m Message, key []byte) ([]byte, error) {
+	plain, _ := json.Marshal(map[string]string{"title": m.Title, "body": m.Body, "url": m.URL, "tag": m.Tag})
+	sealed, err := apnsSeal(key, plain)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(map[string]any{
+		"aps": map[string]any{
+			"alert":           map[string]string{"title": apnsFallback.Title, "body": apnsFallback.Body},
+			"sound":           "default",
+			"mutable-content": 1,
+		},
+		"enc": base64.StdEncoding.EncodeToString(sealed),
+	})
+}
+
+// apnsCollapse: gleiche Kennung ersetzt am Gerät die ältere Mitteilung (wie `tag` im Web). Apple bekommt nur einen
+// Wert, der aus dem Geräteschlüssel abgeleitet ist, nicht die Art der Mitteilung.
+func apnsCollapse(key []byte, tag string) string {
+	if tag == "" {
+		return ""
+	}
+	mac := hmac.New(sha256.New, key)
+	mac.Write([]byte(tag))
+	return hex.EncodeToString(mac.Sum(nil)[:16])
+}
+
+// Send stellt eine Mitteilung zu und liefert den Status. Eine Geräteadresse, die Apple nicht (mehr) kennt, meldet es
+// als 410, damit der Aufrufer das Abo löscht.
+func (a *APNs) Send(ctx context.Context, t Target, m Message) (int, error) {
+	key, err := apnsDeviceKey(t.Auth)
+	if err != nil {
+		return http.StatusGone, nil
+	}
+	payload, err := apnsPayload(m, key)
+	if err != nil {
+		return 0, err
+	}
+	token, err := a.providerToken()
+	if err != nil {
+		return 0, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.Base+"/3/device/"+strings.TrimPrefix(t.Endpoint, apnsPrefix), bytes.NewReader(payload))
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("authorization", "bearer "+token)
+	req.Header.Set("apns-topic", a.Topic)
+	req.Header.Set("apns-push-type", "alert")
+	req.Header.Set("apns-priority", "10")
+	req.Header.Set("apns-expiration", strconv.FormatInt(a.Now().Add(pushTTL*time.Second).Unix(), 10))
+	if c := apnsCollapse(key, m.Tag); c != "" {
+		req.Header.Set("apns-collapse-id", c)
+	}
+	resp, err := a.Client.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusOK {
+		return resp.StatusCode, nil
+	}
+	var out struct {
+		Reason string `json:"reason"`
+	}
+	_ = json.NewDecoder(io.LimitReader(resp.Body, 4<<10)).Decode(&out)
+	switch out.Reason {
+	case "BadDeviceToken", "DeviceTokenNotForTopic", "Unregistered":
+		return http.StatusGone, nil
+	case "ExpiredProviderToken":
+		a.forgetToken()
+	}
+	return resp.StatusCode, nil
+}

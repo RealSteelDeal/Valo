@@ -9,6 +9,7 @@
 	import { flushActivities, flushActivitiesIfWaiting, onActivityQueue } from '$lib/activityOutbox'; // lädt bei „online“ selbst hoch
 	import { flushPhotosIfWaiting } from '$lib/photos'; // Fortschrittsfotos (P4-6): Warteschlange in IndexedDB
 	import { onLocalTap, refreshIfNewDay } from '$lib/localNotify';
+	import { onRemoteTap } from '$lib/apnsPush';
 	import { adoptPendingPhase } from '$lib/goal';
 	import { syncUserFields } from '$lib/userField';
 	import { claimDevice, leaveOldAccount, accountCleared } from '$lib/account';
@@ -267,12 +268,13 @@
 		const unOutbox = onOutbox(replan);
 		const unActs = onActivityQueue(replan);
 		const unTap = onLocalTap((url) => goto(url));
+		const unRemoteTap = onRemoteTap((url) => goto(url));
 		// W1: Zahl am App-Symbol = noch nicht hochgeladene Einträge (Home-Bildschirm-App mit erlaubten Mitteilungen)
 		const unBadge = installBadge(() => pb.authStore.isValid);
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { clearInterval(poll); unSwitch(); unFull(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); removeEventListener('vite:preloadError', preloadFailed); document.removeEventListener('touchstart', noop); };
+		return () => { clearInterval(poll); unSwitch(); unFull(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); unRemoteTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); removeEventListener('vite:preloadError', preloadFailed); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 

@@ -15,12 +15,13 @@ import { planRemind, planDue, planWeek, pauseEndsToday } from './planRemind.js';
 import { reminderMessage, weeklyMessage, catchUpMessage, testMessage, withPlanTime, weighMessage, planMessage, withPlanAppend, pauseEndMessage } from './notifyText.js';
 import { remindLead, validLead } from './remindLead.js';
 import { weighRemind, weighNotifications, weighedDays, onWeighChange } from './weighRemind.js';
+import { remoteActive, syncRemote, dropRemote, onRemoteChange } from './apnsPush.js';
 
-// Lokale Mitteilungen der iPhone-App: kein Server, kein Apple-Push. Pausen-, Timer- und
-// Upload-Meldungen plant die Einheit direkt (über push.js). Trainingserinnerungen und den
-// Wochenrückblick plant die App für die nächsten 14 Tage im Voraus und rechnet sie bei jedem
-// Start und jeder Änderung neu: Einheiten entstehen in der App, daher stimmen Inhalt und
-// „heute schon trainiert“ nach dem letzten Speichern.
+// Lokale Mitteilungen der iPhone-App. Pausen-, Timer- und Upload-Meldungen plant die Einheit direkt (über push.js),
+// das Wiegen plant die App hier (sie kennt die Einträge). Trainingserinnerungen, Umplanen, „Woche planen“, Pausenende
+// und den Wochenrückblick plant sie für die nächsten 14 Tage im Voraus und rechnet sie bei jedem Start und jeder
+// Änderung neu, solange das Gerät nicht am Server angemeldet ist; sonst kommen genau diese vom Server über Apples
+// Push-Dienst (apnsPush.js, 25. 12. 2026) und die App plant sie nicht, damit keine doppelt kommt.
 
 const ENABLED = 'tl-local-notify';
 const REGISTRY = 'tl-local-refs';
@@ -67,12 +68,13 @@ export async function enableLocal() {
 	const { display } = await p.requestPermissions();
 	if (display !== 'granted') throw new Error(display === 'denied' ? 'denied' : 'dismissed');
 	store.set(ENABLED, true);
+	await syncRemote();
 	await refreshLocalPlan();
 }
 
 export async function disableLocal() {
 	store.set(ENABLED, false);
-	await cancelAllLocal();
+	await Promise.all([cancelAllLocal(), dropRemote()]);
 }
 
 /** Alle geplanten Mitteilungen löschen; der Schalter bleibt (Kontowechsel). */
@@ -354,8 +356,10 @@ async function doRefresh(now) {
 	const list = routines(catalog.templates);
 	// Erst die neue Liste rechnen und in einem Aufruf setzen, dann nur stornieren, was nicht mehr vorkommt (SW-09):
 	// Wird die App dazwischen angehalten, bleibt der alte Plan stehen statt einer Lücke.
+	// Am Server angemeldet: Erinnerungen und Rückblick kommen von dort, hier bleibt nur das Wiegen (und was schon
+	// geplant war, storniert `cancelStale` unten).
 	const wanted = [
-		...planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: pausedDays(progress.get()), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '', lead: remindLead.get(), activities, plan: planRemind.get() }),
+		...(remoteActive() ? [] : planNotifications({ notify: readNotify(), sessionDays: days, week: weekForAccount(week, pb.authStore.record), routines: list, now, entries, since: sinceOf(pb.authStore.record), paused: pausedDays(progress.get()), liveDay: live?.startedAt ? dayKey(new Date(live.startedAt)) : '', lead: remindLead.get(), activities, plan: planRemind.get() })),
 		// Wiegen (L-W04): an Tagen mit Eintrag nicht; die Körperdaten bleiben auf dem Gerät. Gesperrt (verschlüsselt, ohne
 		// Schlüssel) zählt als „kein Eintrag“: dann kommt die Erinnerung wie im Web.
 		...weighNotifications(weighRemind.get(), { now, days: DAYS_AHEAD, weighed: weighedDays(), message: weighMessage })
@@ -370,3 +374,4 @@ async function doRefresh(now) {
 onWeighChange(() => { if (localEnabled()) refreshLocalPlan(); });
 planRemind.on(() => { if (localEnabled()) refreshLocalPlan(); });
 progress.on(() => { if (localEnabled()) refreshLocalPlan(); });
+onRemoteChange(() => { if (localEnabled()) refreshLocalPlan(); });

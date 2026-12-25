@@ -61,7 +61,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '24.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '25.12.2026');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -112,7 +112,8 @@ test('Empfänger und Speicherdauer: Push-Dienste lesen keine Inhalte, gesendete 
 	const push = RECIPIENTS.find((r) => /Push-Dienste/.test(r));
 	assert.match(push, /nicht lesen/);
 	assert.match(push, /Zeitpunkt und Größe/);
-	assert.match(push, /iPhone-App[^.]*nur auf dem Gerät/);
+	// seit Fassung 22 kommen Erinnerungen der iPhone-App über Apple, vom Server verschlüsselt (Test „Fassung 22“)
+	assert.match(push, /iPhone-App[^.]*Apples Push-Dienst/);
 	assert.doesNotMatch(ALL().join(' '), /sehen Titel und Text|Geräthersteller/);
 	// push_jobs räumt der Server nicht auf (nur mit dem Konto gelöscht): ehrlich benennen
 	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Mitteilungen').text, /geplante und gesendete Mitteilungen mit Titel und Text/);
@@ -566,8 +567,6 @@ test('Fassung 20 (23. 12. 2026, Abgleich): Protokolle auch in Sicherungen, Kennu
 });
 
 test('Fassung 21 (24. 12. 2026): „Was gespeichert wird“ nennt die Angaben aus dem Abgleich, Mailversand und Passkeys beim Zurücksetzen', () => {
-	assert.equal(POLICY_VERSION, 21);
-	assert.equal(POLICY_DATE, '2026-12-24');
 	const ch = POLICY_CHANGES[21].join(' ');
 	assert.match(ch, /Klarstellung, keine neuen Daten: „Was gespeichert wird“ nennt jetzt auch/);
 	assert.match(ch, /entfernt der Server die Passkeys deines Kontos/);
@@ -585,9 +584,27 @@ test('Fassung 21 (24. 12. 2026): „Was gespeichert wird“ nennt die Angaben au
 	assert.match(cat('Trainingsprofil'), /deine Notizen zu Übungen und deine Tipp-Einstellungen/); // users.ex_notes, users.tips
 	assert.ok(RECIPIENTS.some((r) => /^Der Mail-Dienst des Betreibers stellt als Auftragsverarbeiter E-Mails des Servers zu/.test(r)));
 	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
-	assert.match(go, /const PolicyVersion = 21\b/);
+	assert.match(go, /const PolicyVersion = 22\b/);
 	// Der Server entfernt die Passkeys wirklich (sonst verspräche der Text mehr als gebaut)
 	const reset = readFileSync(new URL('../../../backend/account/reset.go', import.meta.url), 'utf8');
 	assert.match(reset, /FindRecordsByFilter\("passkeys", "user = \{:u\}"/);
 	assert.match(reset, /OnRecordConfirmPasswordResetRequest\("users"\)/); // auch der Link aus der Mail
+});
+
+test('Fassung 22 (25. 12. 2026): Server-Mitteilungen der iPhone-App über Apple, verschlüsselt; nicht mehr „nur auf dem Gerät“', () => {
+	assert.equal(POLICY_VERSION, 22);
+	assert.equal(POLICY_DATE, '2026-12-25');
+	const ch = POLICY_CHANGES[22].join(' ');
+	assert.match(ch, /Apple sieht nur einen neutralen Ersatztext, den Zeitpunkt und die Größe/);
+	assert.match(ch, /löscht die App Adresse und Schlüssel am Server/);
+	const push = RECIPIENTS.find((r) => r.startsWith('Die Push-Dienste'));
+	assert.doesNotMatch(push, /In der iPhone-App entstehen Mitteilungen nur auf dem Gerät/);
+	// nicht mehr versprochen als gebaut: Der Schlüssel liegt auch am Server (push_subscriptions.auth)
+	assert.match(push, /mit einem Schlüssel, den nur dein iPhone und der Server haben/);
+	assert.match(push, /Pause, Timer, Hochladen und Wiegen entstehen dort weiter nur auf dem Gerät/);
+	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Mitteilungen').text, /die Adresse deines iPhones bei Apple und der Schlüssel, mit dem der Server Mitteilungen für dieses Gerät verschlüsselt/);
+	// Der Server hält sich daran: Apple bekommt nur den Ersatztext, die Arten am Gerät gehen nie über Apple
+	const apns = readFileSync(new URL('../../../backend/push/apns.go', import.meta.url), 'utf8');
+	assert.match(apns, /deviceOnly = map\[string\]bool\{"rest": true, "timer": true, "upload": true, "weigh": true\}/);
+	assert.match(apns, /"alert":\s+map\[string\]string\{"title": apnsFallback\.Title, "body": apnsFallback\.Body\}/);
 });

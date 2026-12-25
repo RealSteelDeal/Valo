@@ -31,6 +31,9 @@
 // Fassung 21 (24. 12. 2026, Abgleich Code und Doku): „Was gespeichert wird“ ergänzt (Soll-Verlauf, Scheiben und Gewichtsschritte, Import-Schlüssel und Importe des
 // Pulses, Zeitzone und Vorlauf der Erinnerung, Angaben am Push-Abo, Onboarding-Stand, Einladungen, Notizen zu Übungen, Tipp-Einstellungen, Gerätewerte, verpackter Schlüssel; Rest im BACKLOG), Mailversand und Mail-Dienst als Empfänger, Passkeys fallen beim
 // Zurücksetzen des Passworts weg (backend/account/reset.go); keine neuen Daten, a1/a2/b1 bleiben wortgleich.
+// Fassung 22 (25. 12. 2026, Server-Mitteilungen in der iPhone-App): Apples Push-Dienst als Empfänger, Inhalt vom Server
+// für das Gerät verschlüsselt (backend/push/apns.go, apnsPush.js); am Abo liegen Geräteadresse bei Apple und Schlüssel
+// des Geräts; a1/a2/b1 bleiben wortgleich.
 import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
 
@@ -122,11 +125,16 @@ export const POLICY_CHANGES = {
 		'Klarstellung, keine neuen Daten: „Was gespeichert wird“ nennt jetzt auch dein Soll je Woche mit seinem Verlauf, Scheiben und Gewichtsschritte, Beginn, Ende und Gerätewerte einer Einheit, Notizen zu Übungen und Tipp-Einstellungen, den Schlüssel für den Puls-Import mit Zeitraum, Anzahl und Quelle je Import, Zeitzone und Vorlauf der Erinnerung, die Angaben am Mitteilungs-Abo, den Stand der Einrichtung, deine Einladungen und den verpackten Schlüssel der Verschlüsselung.',
 		'Klarstellung: Der Server kann E-Mails an deine Adresse schicken, wenn für dein Konto eine angefordert wird (Passwort zurücksetzen, Adresse bestätigen oder ändern). Der Mail-Dienst des Betreibers steht jetzt bei den Empfängern.',
 		'Neu: Setzt du dein Passwort mit einem Code oder über eine E-Mail zurück, entfernt der Server die Passkeys deines Kontos. Neue legst du in den Einstellungen unter „Anmeldung“ an.'
+	],
+	22: [
+		'Neu in der iPhone-App: Erinnerungen und der Wochenrückblick können vom Server über Apples Push-Dienst kommen. So kennen sie auch Einheiten von deinen anderen Geräten. Am Server liegen dafür die Adresse deines iPhones bei Apple und ein Schlüssel, den die App erzeugt.',
+		'Der Server verschlüsselt mit diesem Schlüssel Titel, Text und Ziel jeder dieser Mitteilungen, dein iPhone entschlüsselt sie vor der Anzeige. Apple sieht nur einen neutralen Ersatztext, den Zeitpunkt und die Größe.',
+		'Pause, Timer, Hochladen und Wiegen entstehen in der iPhone-App weiter nur auf dem Gerät. Schaltest du Mitteilungen aus oder meldest du dich ab, löscht die App Adresse und Schlüssel am Server.'
 	]
 };
 
 /** Datum der Fassung `POLICY_VERSION`; neue Fassung = neue Nummer und neues Datum (ab F6 fragt die App dann erneut, D9). */
-export const POLICY_DATE = '2026-12-24';
+export const POLICY_DATE = '2026-12-25';
 /**
  * Satz unter „Stand“: Seit F6 fragt die App bei einer neuen Fassung einmal nach (Bildschirm „Die Datenschutzerklärung
  * hat sich geändert“, /einwilligung; consentText.test.js).
@@ -223,7 +231,7 @@ export const DATA_CATEGORIES = [
 	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health, Ø Puls, den du je Ausdauer-Teil oder bei einer sonstigen Aktivität selbst einträgst; für den Puls aus Apple Health ein Schlüssel für den Kurzbefehl (am Server nur als Hash, mit Kennung und letzter Benutzung) und je Import Zeitraum, Anzahl der Werte und Quelle.', why: 'Verlauf, Kalorien als Bereich, Ausdauer-Puls.' },
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung; dazu deine Notizen zu Übungen und deine Tipp-Einstellungen.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },
-	{ title: 'Mitteilungen', text: 'Mitteilungs-Abo deines Geräts (Adresse beim Push-Dienst, Schlüssel, die Adresse der App, über die es entstand, und wie oft die Zustellung zuletzt scheiterte) sowie geplante und gesendete Mitteilungen mit Titel und Text (Pausen- und Timer-Ende, Erinnerung, Wochenrückblick); welche Mitteilungen an sind, deine Zeitzone und wie viele Minuten vor der Einheit die Erinnerung kommt; ob, an welchen Tagen und um wie viel Uhr dich die App ans Wiegen erinnert (ohne Werte); ob, an welchem Tag und um wie viel Uhr sie dich an „Woche planen“ erinnert und welche Woche zuletzt festgelegt ist.', why: 'Dich zur richtigen Zeit erinnern.' },
+	{ title: 'Mitteilungen', text: 'Mitteilungs-Abo deines Geräts (Adresse beim Push-Dienst, Schlüssel, die Adresse der App, über die es entstand, und wie oft die Zustellung zuletzt scheiterte; in der iPhone-App die Adresse deines iPhones bei Apple und der Schlüssel, mit dem der Server Mitteilungen für dieses Gerät verschlüsselt) sowie geplante und gesendete Mitteilungen mit Titel und Text (Pausen- und Timer-Ende, Erinnerung, Wochenrückblick); welche Mitteilungen an sind, deine Zeitzone und wie viele Minuten vor der Einheit die Erinnerung kommt; ob, an welchen Tagen und um wie viel Uhr dich die App ans Wiegen erinnert (ohne Werte); ob, an welchem Tag und um wie viel Uhr sie dich an „Woche planen“ erinnert und welche Woche zuletzt festgelegt ist.', why: 'Dich zur richtigen Zeit erinnern.' },
 	{ title: 'Meldungen', text: 'Fehler und Ideen, die du über „Melden“ schickst: dein Text, optional ein Bild (verkleinert, ohne Standort- und Kameradaten) und technische Angaben (Stand der App, Gerät und Browser, Seite, letzte Fehlermeldungen, Zustand der App) – ohne Trainings-, Körper- und Gesundheitsdaten, solange du sie nicht selbst hineinschreibst oder im Bild zeigst.', why: 'Fehler finden und die App verbessern. Nur der Betreiber liest sie.' },
 	{ title: 'Einwilligungen', text: 'Wann du welcher Fassung zugestimmt oder widersprochen hast.', why: 'Nachweis der Einwilligung (Art. 7 Abs. 1 DSGVO).' }
 ];
@@ -235,7 +243,7 @@ export const RECIPIENTS = [
 	'Cloudflare, Inc. (USA) als Auftragsverarbeiter für Sicherungen außerhalb des Servers: Der Server verschlüsselt sie, bevor sie ihn verlassen, und sie liegen in einem Speicher in der EU; den Schlüssel hat nur der Betreiber, Cloudflare kann sie nicht lesen. Für Übermittlungen in die USA gelten das EU-US Data Privacy Framework und Standardvertragsklauseln.',
 	'Der Mail-Dienst des Betreibers stellt als Auftragsverarbeiter E-Mails des Servers zu, wenn für dein Konto eine angefordert wird (Passwort zurücksetzen, Adresse bestätigen oder ändern). Er sieht dabei deine Adresse und den Text der Mail.',
 	'Die Person, die dich eingeladen hat, sieht deinen Namen bzw. deine E-Mail und den Tag der Annahme – keine Trainings-, Körper- oder Gesundheitsangaben.',
-	'Die Push-Dienste der Browser- bzw. Gerätehersteller stellen Mitteilungen der Web-App zu, möglicherweise auch außerhalb der EU. Den Inhalt der Mitteilung können sie nicht lesen (Web Push schützt ihn für dein Gerät); sie sehen nur Zeitpunkt und Größe. In der iPhone-App entstehen Mitteilungen nur auf dem Gerät.',
+	'Die Push-Dienste der Browser- bzw. Gerätehersteller stellen Mitteilungen der Web-App zu, möglicherweise auch außerhalb der EU. Den Inhalt der Mitteilung können sie nicht lesen (Web Push schützt ihn für dein Gerät); sie sehen nur Zeitpunkt und Größe. In der iPhone-App stellt Apples Push-Dienst Erinnerungen und den Wochenrückblick zu, sobald dein iPhone am Server angemeldet ist. Titel, Text und Ziel verschlüsselt der Server vorher mit einem Schlüssel, den nur dein iPhone und der Server haben; Apple sieht einen neutralen Ersatztext, Zeitpunkt und Größe. Pause, Timer, Hochladen und Wiegen entstehen dort weiter nur auf dem Gerät.',
 	'Apple Health nur, wenn du es in der iPhone-App selbst verbindest; die Daten bleiben dann auf deinem iPhone.',
 	'Puls aus Apple Health kommt nur über einen Kurzbefehl, den du selbst einrichtest und startest.',
 	'Sonst niemand: keine Werbung, keine Analyse, kein Tracking, keine Schriften oder Bilder von fremden Servern.'
