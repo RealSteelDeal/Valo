@@ -67,7 +67,7 @@
 	import LoadTrend from '$lib/LoadTrend.svelte';
 	import WeekTable from '$lib/WeekTable.svelte';
 	import RecentLoad from '$lib/RecentLoad.svelte';
-	import PersonStanding from '@lucide/svelte/icons/person-standing';
+	import PersonStanding from '@lucide/svelte/icons/person-arms-spread';
 	import { periodRange, parsePeriod, periodKey } from '$lib/period';
 	import { breakNotes } from '$lib/breakNotes';
 	import { pauseOnDay } from '$lib/pauseRows.js';

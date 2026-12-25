@@ -534,7 +534,7 @@
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import Database from '@lucide/svelte/icons/database';
 	import KeyRound from '@lucide/svelte/icons/key-round';
-	import Trash from '@lucide/svelte/icons/trash-2';
+	import Trash from '@lucide/svelte/icons/trash';
 	import { hashId } from '$lib/target';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import ShieldAlert from '@lucide/svelte/icons/shield-exclamation-point';

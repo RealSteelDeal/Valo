@@ -47,7 +47,7 @@
 	import SettingRow from '$lib/SettingRow.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
-	import Trash from '@lucide/svelte/icons/trash-2';
+	import Trash from '@lucide/svelte/icons/trash';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Award from '@lucide/svelte/icons/award';
 	import Armchair from '@lucide/svelte/icons/armchair';

@@ -64,7 +64,7 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
-	import Trash from '@lucide/svelte/icons/trash-2';
+	import Trash from '@lucide/svelte/icons/trash';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Check from '@lucide/svelte/icons/check';
 

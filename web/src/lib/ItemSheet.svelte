@@ -10,7 +10,7 @@
 	import Info from '@lucide/svelte/icons/info';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
-	import Trash from '@lucide/svelte/icons/trash-2';
+	import Trash from '@lucide/svelte/icons/trash';
 	import Chip from '$lib/Chip.svelte';
 	import ExerciseLastLine from './ExerciseLastLine.svelte';
 	import { groupMismatch } from './routineView.js';

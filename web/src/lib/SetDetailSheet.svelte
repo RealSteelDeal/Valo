@@ -8,7 +8,7 @@
 	import NumStepper from './NumStepper.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import Trash2 from '@lucide/svelte/icons/trash';
 	import { setErrors, numIn } from './edit.js';
 	import { RIR_ASK } from './cardline.js';
 
