@@ -31,7 +31,7 @@
 
 	$effect(() => {
 		if (!on) return;
-		const accent = cssToHex(getComputedStyle(document.documentElement).getPropertyValue('--primary'));
-		syncLiveActivity(state, { zone, accent });
+		// die Farbe rechnet erst, wenn wirklich gesendet wird (der Effekt läuft mit der Uhr)
+		syncLiveActivity(state, { zone, accent: () => cssToHex(getComputedStyle(document.documentElement).getPropertyValue('--primary')) });
 	});
 </script>

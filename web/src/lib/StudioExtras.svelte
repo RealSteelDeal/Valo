@@ -12,8 +12,9 @@
 	import OkText from './OkText.svelte';
 	import { readStudio, setStudioOn, savePlace, forgetPlace, placeFrom, studioStatus, accuracyText, SAVE_ACCURACY_M } from './studio.js';
 	import { placeSupported, placeNative, placeAuth, requestPlace, locateForSave, fullAccuracy, resetStudioCheck } from './place.js';
-	import { liveActivitySupported, liveActivityStatus, liveActivityEnabled, liveActivityHr, setLiveActivity, setLiveActivityHr } from './liveActivity.js';
+	import { liveActivitySupported, liveActivityStatus, endLiveActivity, liveActivityEnabled, liveActivityHr, setLiveActivity, setLiveActivityHr } from './liveActivity.js';
 	import { openSettings } from './hr.js';
+	import { NATIVE_APP_NAME } from './brand.js';
 
 	let { ontoast = undefined, onchange = undefined } = $props();
 
@@ -32,11 +33,18 @@
 	let liveHr = $state(liveActivityHr());
 
 	const status = $derived(studioStatus({ on: studio.on, place: studio.place, auth: auth.auth, precise: auth.precise, native }));
-	const blocked = $derived(studio.on && (auth.auth === 'denied' || (native && auth.auth === 'granted' && !auth.precise)));
+	const coarse = $derived(native && auth.auth === 'granted' && !auth.precise);
 
-	onMount(async () => {
+	async function refresh() {
 		if (canPlace) auth = await placeAuth();
 		if (canLive) liveState = await liveActivityStatus();
+	}
+	onMount(() => {
+		refresh();
+		// zurück aus den iOS-Einstellungen: Freigaben neu lesen
+		const onShow = () => { if (document.visibilityState === 'visible') refresh(); };
+		document.addEventListener('visibilitychange', onShow);
+		return () => document.removeEventListener('visibilitychange', onShow);
 	});
 
 	const changed = () => {
@@ -84,7 +92,7 @@
 		} else if (best) {
 			err = `Standort zu ungenau (${accuracyText(best.accuracy)}). Im Studio kurz warten und noch einmal versuchen.`;
 		} else if (auth.auth === 'denied') {
-			err = native ? 'Der Standort ist für Valo nicht erlaubt.' : 'Standort in den Browser-Einstellungen für diese Seite erlauben.';
+			err = native ? `Der Standort ist für ${NATIVE_APP_NAME} nicht erlaubt.` : 'Standort in den Browser-Einstellungen für diese Seite erlauben.';
 		} else {
 			err = 'Kein Standort bekommen. Im Studio kurz warten und noch einmal versuchen.';
 		}
@@ -103,6 +111,7 @@
 	function toggleLive(on) {
 		setLiveActivity(on);
 		liveOn = on;
+		if (!on) endLiveActivity(); // eine laufende verschwindet sofort, nicht erst beim nächsten Blick in die Einheit
 		onchange?.();
 	}
 	function toggleLiveHr(on) {
@@ -131,9 +140,10 @@
 		{#if studio.on}
 			{#if status}<p class="mute" data-testid="studio-status">{status}</p>{/if}
 			<div class="acts">
-				{#if blocked && native}
+				{#if native && (auth.auth === 'denied' || coarse)}
 					<button class="secondary" onclick={() => openSettings().catch(() => {})}>Einstellungen öffnen</button>
-				{:else if auth.auth !== 'denied'}
+				{/if}
+				{#if auth.auth !== 'denied'}
 					<button class="secondary" disabled={busy} onclick={remember}><MapPin aria-hidden="true" />{studio.place ? 'Ort neu merken' : 'Ich bin im Studio: Ort merken'}</button>
 				{/if}
 				{#if studio.place}<button class="tl-textbtn" disabled={busy} onclick={forget}>Ort vergessen</button>{/if}
@@ -151,7 +161,7 @@
 		<SettingRow title="Live-Aktivität" help="Zeigt die laufende Einheit mit Pause und Timer auf dem Sperrbildschirm." checked={liveOn} onchange={(e) => toggleLive(e.currentTarget.checked)} />
 		<SettingRow title="Puls in der Live-Aktivität" help="Mit Pulsgurt. Der Sperrbildschirm ist auch für andere sichtbar." checked={liveOn && liveHr} disabled={!liveOn} onchange={(e) => toggleLiveHr(e.currentTarget.checked)} />
 		{#if liveOn && liveState === 'off'}
-			<p class="mute" data-testid="live-off">Live-Aktivitäten sind für Valo in iOS ausgeschaltet.</p>
+			<p class="mute" data-testid="live-off">Live-Aktivitäten sind für {NATIVE_APP_NAME} in iOS ausgeschaltet.</p>
 			<div class="acts"><button class="secondary" onclick={() => openSettings().catch(() => {})}>Einstellungen öffnen</button></div>
 		{/if}
 	</div>

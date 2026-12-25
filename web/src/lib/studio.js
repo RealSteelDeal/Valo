@@ -106,6 +106,6 @@ export function studioStatus({ on, place, auth, precise = true, native = false }
 	if (native && auth === 'granted' && !precise) return 'Genauer Standort aus – die Erkennung braucht ihn';
 	if (!place) return 'Noch kein Ort gemerkt';
 	if (!native && auth !== 'granted') return 'In diesem Browser nicht automatisch möglich';
-	const [y, m, d] = place.at.slice(0, 10).split('-').map(Number);
-	return y ? `Ort gemerkt am ${d}.${m}.` : 'Ort gemerkt';
+	const at = new Date(place.at);
+	return Number.isFinite(at.getTime()) ? `Ort gemerkt am ${at.getDate()}.${at.getMonth() + 1}.` : 'Ort gemerkt';
 }

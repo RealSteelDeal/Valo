@@ -106,7 +106,7 @@ test('Start: im Studio erscheint „Studio erkannt“ bzw. „Im Studio?“, „
 	}
 });
 
-test('Start: weit weg vom Studio und ohne Schalter erscheint nichts', async ({ page }) => {
+test('Start: weit weg vom Studio erscheint nichts', async ({ page }) => {
 	await fakePlace(page, { auth: 'whenInUse', place: STUDIO, fix: { lat: 47.40, lon: 13.50, accuracy: 20 } });
 	await mockApi(page);
 	await login(page);

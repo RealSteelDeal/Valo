@@ -245,9 +245,6 @@
 	const resumeFrom = $derived(fromLine(liveSync.from, live.s, { own: ownDevice(), now: today instanceof Date ? today.getTime() : Date.now() }));
 	const runningToday = $derived(!!live.s && !!todayRoutine && (live.s.plan?.tplId ? live.s.plan.tplId === todayRoutine.id : live.s.tplKey === todayRoutine.key));
 	const hasToday = $derived(!!todayRoutine || todayState.done.length > 0);
-	// Studio-Erkennung (iOS-Phase, 25. 12. 2026): Hinweis nur ohne laufende Einheit und nicht kurz nach einer Einheit
-	const lastEnd = $derived(last ? new Date(last.started).getTime() + (Number(last.duration) || 0) * 60000 : 0);
-	const studioArgs = $derived({ running: !!live.s, lastEnd, plannedToday: !!todayRoutine, doneToday: todayState.done.length > 0 && !todayState.next, quiet: setup || !!pz.current });
 	// Widget „Valo heute“ (iPhone-App): Stand ablegen, sobald Plan und Routinen da sind; ohne Änderung kein Aufruf
 	$effect(() => {
 		if (!user || !catalog.templates.length) return;
@@ -256,6 +253,9 @@
 	// Termin-Modell (L-S02): Der heutige Termin ist schon an einem anderen Tag erledigt (vorgezogen) – „Schon erledigt (Do)“
 	// statt STARTEN, Outline „Trotzdem starten“; keine Zahl (die stehen nur in den Ringen).
 	const earlySlot = $derived(setup || todayState.next || todayState.done.length ? null : todayState.early[0] || null);
+	// Studio-Erkennung (iOS-Phase, 25. 12. 2026): Hinweis nur ohne laufende Einheit und nicht kurz nach einer Einheit; nicht neben „Schon erledigt“
+	const lastEnd = $derived(last ? new Date(last.started).getTime() + (Number(last.duration) || 0) * 60000 : 0);
+	const studioArgs = $derived({ running: !!live.s, lastEnd, plannedToday: !!todayRoutine, doneToday: todayState.done.length > 0 && !todayState.next, quiet: setup || !!pz.current || !!earlySlot });
 	const DAY_SHORT_MO = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 	// Pause (L-S07): statt STARTEN die Karte „Pause bis …“ mit „Pause beenden“; starten bleibt über „Andere Routine starten“
 	const pausedHero = $derived(!!pz.current && !live.s && !setup);

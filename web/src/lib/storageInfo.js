@@ -71,7 +71,7 @@ export const STORAGE = [
 	{ key: 'tl-local-refs', store: 'local', scope: 'konto', purpose: 'Geplante Mitteilungen in der iPhone-App, um sie wieder zu entfernen.', until: ACCOUNT_GONE },
 	{ key: 'tl-photos', store: 'idb', scope: 'konto', purpose: 'Warteschlange: Fortschrittsfotos (verkleinert, ohne Standort- und Kameradaten) mit Datum und Ansicht, die noch nicht am Server sind. Fotos vom Server speichert die App auf dem Gerät nicht.', until: 'nach dem Hochladen; sonst ' + ACCOUNT_GONE },
 	{ key: 'tl-vault', store: 'idb', scope: 'konto', purpose: 'Schlüssel für deine geschützten Angaben zu Körper und Gesundheit, nicht auslesbar.', until: ACCOUNT_GONE },
-	{ key: 'tl-studio', store: 'local', scope: 'konto', purpose: 'Studio-Erkennung: Schalter und der gemerkte Ort deines Studios (auf etwa 11\u00a0m gerundet, mit Genauigkeit und Datum). Nur auf diesem Gerät, nie am Server; dein aktueller Standort wird nicht gespeichert.', until: 'bei „Vergessen“; sonst ' + ACCOUNT_GONE },
+	{ key: 'tl-studio', store: 'local', scope: 'konto', purpose: 'Studio-Erkennung: Schalter und der gemerkte Ort deines Studios (auf etwa 11\u00a0m gerundet, mit Genauigkeit und Datum). Nur auf diesem Gerät, nie am Server; dein aktueller Standort wird nicht gespeichert.', until: 'bei „Ort vergessen“; sonst ' + ACCOUNT_GONE },
 	{ key: 'tl-studio-later', store: 'local', scope: 'konto', purpose: 'Merkt den Tag, an dem du den Hinweis „Im Studio?“ mit „Nicht jetzt“ geschlossen hast.', until: ACCOUNT_GONE },
 	{ key: 'tl-local-week', store: 'local', scope: 'konto', purpose: 'Zahlen der laufenden Woche für den Wochenrückblick in der iPhone-App.', until: ACCOUNT_GONE },
 
