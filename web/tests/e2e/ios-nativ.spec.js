@@ -125,11 +125,15 @@ test('Einheit: weit weg und 20 min Laufzeit fragt einmal „Nicht mehr im Studio
 	await startRoutine(page);
 	await page.waitForURL(/\/einheit/);
 	await expect(page.getByTestId('studio-ask')).toHaveCount(0); // Erkennung aus
-	await page.evaluate(() => {
-		window.__setStudio();
-		const s = JSON.parse(localStorage.getItem('tl-live'));
+	await page.evaluate(() => window.__setStudio());
+	// Erst beim Laden stellen: Ein Schreiben in die laufende Seite könnte ihr nächstes Speichern überholen.
+	await page.addInitScript(() => {
+		if (sessionStorage.getItem('clockSet')) return;
+		const s = JSON.parse(localStorage.getItem('tl-live') || 'null');
+		if (!s) return;
 		s.clock = { acc: 21 * 60, since: Date.now() };
 		localStorage.setItem('tl-live', JSON.stringify(s));
+		sessionStorage.setItem('clockSet', '1');
 	});
 	await page.reload();
 	const ask = page.getByTestId('studio-ask');
