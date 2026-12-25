@@ -63,7 +63,7 @@ test('Eingang B: beim ersten Öffnen zuerst die Hauptkarte, ein zweites Öffnen 
 	await expect(page.locator('main[data-depth]')).toHaveCount(1);
 	await expect.poll(async () => (await anims(page)).filter((a) => a.id === 'depth-entry').length).toBeGreaterThan(1);
 	await expect(page.locator('.tl-kpi-value[data-counted]').first()).toBeAttached();
-	await page.getByText('Ausdauer pro Woche').click();
+	await page.getByText('Ausdauer pro Woche', { exact: true }).click();
 	await expect.poll(async () => (await anims(page)).filter((a) => a.id === 'depth-draw').length).toBeGreaterThan(0);
 	await page.getByRole('link', { name: 'Start' }).first().click();
 	await expect(page).toHaveURL(/\/$/);
