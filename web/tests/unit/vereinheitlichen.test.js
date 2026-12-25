@@ -6,6 +6,7 @@ import { keepRange } from '../../src/lib/format.js';
 import { netOnly, UNDO_NOTE, OTHER_DATA_ASK, WORD_KEEP_EDITING } from '../../src/lib/words.js';
 import { conflictText } from '../../src/lib/liveMerge.js';
 import { failReason } from '../../src/lib/safeSend.js';
+import { editSource } from '../helpers/editSource.js';
 
 // Vereinheitlichen (Prüfung Oberfläche 23. 12. 2026, Entscheidung Lukas 24. 12. 2026): Rückfragen, Netz-Texte und
 // Umbrüche sind je ein Muster. Diese Tests halten die Muster fest, damit neue Stellen nicht wieder abweichen.
@@ -87,7 +88,7 @@ test('Rückfragen: Hinweis auf Rückgängig und die Frage zu wartenden Daten ste
 	assert.equal(UNDO_NOTE, 'Das kannst du danach kurz rückgängig machen.');
 	assert.deepEqual(Object.keys(OTHER_DATA_ASK), ['title', 'text', 'label']);
 	assert.equal(OTHER_DATA_ASK.label, 'Wartende Daten verwerfen');
-	for (const f of ['routes/+page.svelte', 'routes/registrieren/+page.svelte']) {
+	for (const f of ['lib/start/LoginView.svelte', 'routes/registrieren/+page.svelte']) {
 		const src = read(f);
 		assert.match(src, /OTHER_DATA_ASK/, f);
 		assert.doesNotMatch(src, /Auf diesem Gerät warten Daten/, `${f}: Text nur aus words.js`);
@@ -125,13 +126,13 @@ test('Umbrüche: Bereich „8–12“ bricht nicht nach dem Strich, Punktketten 
 	const dots = read('lib/Dots.svelte');
 	assert.match(dots, /\{' · '\}/); // Trennpunkt bleibt Text (Vorlesen, Kopieren, Name des Sheets)
 	assert.match(readFileSync(join(SRC, 'app.css'), 'utf8'), /\.tl-dot \{[^}]*inline-block/); // Regeln global, damit Ketten mit Auszeichnung sie von Hand nutzen
-	for (const f of ['lib/BottomSheet.svelte', 'lib/PageHeader.svelte', 'lib/Disclosure.svelte', 'lib/PlanPreview.svelte', 'lib/SessionList.svelte', 'routes/einheit/SessionHeader.svelte', 'routes/+page.svelte']) {
+	for (const f of ['lib/BottomSheet.svelte', 'lib/PageHeader.svelte', 'lib/Disclosure.svelte', 'lib/PlanPreview.svelte', 'lib/SessionList.svelte', 'routes/einheit/SessionHeader.svelte', 'lib/start/TodayCards.svelte']) {
 		assert.match(read(f), /<Dots[\s>]/, f);
 	}
 });
 
 test('Abgewiesene Einheit: beim Ansehen erkennbar und dort neu hochladbar', () => {
-	const page = read('routes/einheiten/bearbeiten/+page.svelte');
+	const page = editSource();
 	assert.match(page, /nicht angenommen\. Angaben prüfen und erneut hochladen, oder die Einheit löschen\./);
 	assert.match(page, /uploadErrorText\(st\)/); // abgelaufene Anmeldung oder Serverfehler heißen nicht „abgewiesen“
 	assert.match(page, /Das lässt sich nicht rückgängig machen\./); // teilweise hochgeladen: Löschen ohne Rückgängig

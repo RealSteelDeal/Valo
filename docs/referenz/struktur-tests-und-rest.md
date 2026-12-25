@@ -109,6 +109,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `web/tests/helpers/svelteModule.js`: lädt `.svelte.js`-Module in Node (`compileModule`), für `liveState.test.js` und `liveSync.test.js`
 - `web/tests/unit/importGraph.test.js`: welche Module von den Mitteilungen aus erreichbar sind; ein neuer Weg zu `coach.js`, `body.js` oder `profile.js` braucht dort einen begründeten Eintrag
 - `web/tests/helpers/einheitSource.js`: Quelltext der Einheit als Ganzes (`einheitSource()`: Seite und ihre Teile aus `EINHEIT_PARTS` hintereinander, alle Stile in einem Block), für Unit-Tests, die Markup oder Stile der Einheit lesen; ein neuer Teil der Seite gehört in `EINHEIT_PARTS`
+- `web/tests/helpers/startSource.js`, `editSource.js`, `settingsSource.js` (25. 12. 2026): dasselbe für Start (`START_PARTS`, Teile unter `lib/start/`), „Einheit bearbeiten“ (`EDIT_PARTS`) und Einstellungen (`SETTINGS_PARTS`); ein neuer Teil gehört in die jeweilige Liste
 - `web/tests/helpers/env.js`: Browser-Umgebung für Node-Tests, `localStorage` im Speicher
 - `web/tests/helpers/settings.js`: Helfer für die Einstellungen als eine Seite mit Akkordeons (ein Anker öffnet sein Akkordeon)
 

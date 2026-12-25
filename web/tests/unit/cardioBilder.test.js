@@ -7,6 +7,7 @@ import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { ACTIVITY_ICONS, ICON_KEYS, LUCIDE_ICONS, PICTOGRAMS, iconOf } from '../../src/lib/activityIcons.js';
 import { MEDIA_BY_ACTIVITY, MEDIA_BY_KEY, MEDIA_GAPS, MEDIA_ITEMS, activityMediaFor, activityThumb, exerciseThumb, thumbAlt, initialChoice, mediaChoices } from '../../src/lib/media.js';
 import { einheitSource } from '../helpers/einheitSource.js';
+import { editSource } from '../helpers/editSource.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (p) => readFileSync(join(root, p), 'utf8');
@@ -117,7 +118,7 @@ test('Oberflächen: Piktogramme in jeder Aktivitätswahl, Vorschaubild auf der T
 	assert.match(thumb, /<button [^>]*class="thumb"[^>]*>\{@render inner\(\)\}<span class="tap" aria-hidden="true"><Info \/><\/span><\/button>/);
 	assert.doesNotMatch(thumb.split('{:else}').pop(), /class="tap"/);
 	assert.match(read('src/lib/CardioBlockSheet.svelte'), /<ActivityIcon key=\{a\.key\} \/>/);
-	assert.match(read('src/routes/einheiten/bearbeiten/+page.svelte'), /<ActivityIcon key=\{c\.device\} \/>/);
+	assert.match(editSource(), /<ActivityIcon key=\{c\.device\} \/>/);
 	const credits = read('src/routes/einstellungen/bildnachweise/+page.svelte');
 	assert.match(credits, /Piktogramme/);
 	assert.match(credits, /eigene Zeichnungen/);

@@ -27,7 +27,7 @@ test('L-E05: nur Einträge vor dem Stichtag, neueste zuerst, Gewichte der Arbeit
 	// Gegenprüfung F7: Grenze und Texte nennen denselben Tag – der 16.12. (Ausrollen) zählt noch als alt
 	const d = new Date(REVIEW_BEFORE - 1);
 	assert.equal(`${d.getDate()}.${d.getMonth() + 1}.`, '16.12.');
-	for (const f of ['../../src/lib/LoadRefReview.svelte', '../../src/routes/einstellungen/+page.svelte']) {
+	for (const f of ['../../src/lib/LoadRefReview.svelte', '../../src/routes/einstellungen/GearSettings.svelte']) {
 		const src = readFileSync(new URL(f, import.meta.url), 'utf8');
 		assert.match(src, /Bis zum 16\.12\. stand am/);
 		assert.doesNotMatch(src, /Seit dem 16\.12\./);

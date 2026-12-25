@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { effortText, rirLabel } from '../../src/lib/sets.js';
 import { historyLine } from '../../src/lib/exNotes.js';
+import { startSource } from '../helpers/startSource.js';
 import { einheitSource } from '../helpers/einheitSource.js';
+import { editSource } from '../helpers/editSource.js';
+import { settingsSource } from '../helpers/settingsSource.js';
 
 // Einfach & Onboarding E1: Wortliste (eine Sache, ein Wort), Schulter-Beschriftung, Dubletten in der Einheit.
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const einheit = einheitSource();
-const edit = read('src/routes/einheiten/bearbeiten/+page.svelte');
+const edit = editSource();
 
 test('Wortliste: „2 in Reserve“ auf Satzknöpfen und im Verlauf, die CSV-Spalte „RIR“ bleibt bei rirLabel', () => {
 	assert.equal(effortText({ rpe: 8 }), '2 in Reserve');
@@ -39,7 +42,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 		assert.doesNotMatch(strip(src), /Weiteres Cardio|Weitere Einheiten|Ausdauer zusammen|Zone 2|Zone&nbsp;2/);
 	}
 	assert.match(activity, /zählen zur Ausdauer und zum Soll/);
-	const start = read('src/routes/+page.svelte');
+	const start = startSource();
 	assert.doesNotMatch(start, />Extra</);
 	// Satzzeile der Woche (V12 b): nur Kraft und Ausdauer
 	assert.match(start, /weekLine\(week\)/);
@@ -48,7 +51,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 
 test('Wortliste: „Anstrengung 7/10“ in Listen, Abschluss und Bearbeiten', () => {
 	// Start zeigt seit E3 neu (V12 b) nur noch „Zuletzt“ als eine Zeile ohne Anstrengung; die Liste behält sie
-	assert.doesNotMatch(read('src/routes/+page.svelte'), /Anstrengung/);
+	assert.doesNotMatch(startSource(), /Anstrengung/);
 	assert.match(read('src/lib/SessionList.svelte'), /`Anstrengung \$\{r\.rpe\}\/10`/);
 	// Abschluss 19. 12. 2026: ein Regler (EffortField) in Abschluss und Bearbeiten, Wert „7/10 · <Wort>“
 	const effort = read('src/lib/EffortField.svelte');
@@ -72,7 +75,7 @@ test('Schulter: eine Beschriftung mit Skala und Info-Knopf (N10) in Abschluss un
 		assert.doesNotMatch(src, /Schulter heute|' \/ 10'/, name);
 	}
 	assert.match(read('src/lib/SessionList.svelte'), /`Schulter \$\{r\.shoulder\}`/); // „nicht angegeben“ fehlt in der Zeile (UX-Prüfung E2)
-	assert.match(read('src/routes/+page.svelte'), /`Schulter \$\{last\.shoulder\}`/);
+	assert.match(startSource(), /`Schulter \$\{last\.shoulder\}`/);
 	assert.match(field, /Noch offen\. Zum Angeben antippen oder schieben\./); // startet leer (UX-Prüfung E2) // Zeile „Zuletzt“ behält den Schulterwert
 });
 
@@ -163,14 +166,14 @@ test('Datum: Tag und Monat ohne führende Null und ohne Leerzeichen (B19)', asyn
 });
 
 test('L-Z21: ein Wort für eine Sache in Profil, Onboarding und Mitteilungen', () => {
-	const files = ['src/routes/einstellungen/+page.svelte', 'src/routes/einstellungen/training/+page.svelte', 'src/routes/willkommen/+page.svelte', 'src/lib/coach.js', 'src/lib/suggest.js', 'src/lib/notifyText.js', '../backend/push/texts.go'];
+	const files = ['src/routes/einstellungen/+page.svelte', 'src/routes/einstellungen/ProfileSettings.svelte', 'src/routes/einstellungen/PulseSettings.svelte', 'src/routes/einstellungen/GearSettings.svelte', 'src/routes/einstellungen/NotifySettings.svelte', 'src/routes/einstellungen/training/+page.svelte', 'src/routes/willkommen/+page.svelte', 'src/lib/coach.js', 'src/lib/suggest.js', 'src/lib/notifyText.js', '../backend/push/texts.go'];
 	for (const f of files) {
 		const src = read(f).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
 		assert.doesNotMatch(src, /Trainingserinnerung|Trainings-kcal|An Trainingstagen|außerhalb des Trainings|'Ober\/Unter|dein Training ruft|vor intensivem Training/, f);
 	}
 	assert.match(read('src/lib/coach.js'), /label: 'Ober-\/\\u200bUnterkörper'/);
 	assert.match(read('src/routes/willkommen/+page.svelte'), /label: 'Ober-\/Unterkörper'/);
-	assert.match(read('src/routes/einstellungen/+page.svelte'), /'Erinnerung an die Einheit'/);
+	assert.match(settingsSource(), /'Erinnerung an die Einheit'/);
 });
 
 test('L-T17/L-T83: Zeile „Als Nächstes“ mit Tag einmal, Uhrzeit immer zweistellig (Lukas 20. 12. 2026), Titel ohne „Krafttag“', async () => {
@@ -186,7 +189,7 @@ test('L-G03: Zurückkommen frischt die Anmeldung auf und lädt hoch; abgelaufen 
 	assert.match(layout, /const r = await refreshAuth\(\);/);
 	assert.match(layout, /if \(r === 'ok'\) \{ flush\(\); syncUserFields\(\); runDueDeletes\(\); /);
 	assert.match(layout, /r === 'expired' && !live\.s/);
-	const start = read('src/routes/+page.svelte');
+	const start = startSource();
 	assert.match(start, /title=\{expiredTitle\(outbox\.length\)\} text="Neu anmelden, dann lädt die App sie hoch\."/);
 	const { expiredTitle } = await import('../../src/lib/account.js');
 	assert.equal(expiredTitle(1), 'Anmeldung abgelaufen · 1 Einheit wartet');
@@ -226,7 +229,7 @@ test('Zahl und Einheit: auch feste Zahlen und Endungen mit geschütztem Leerzeic
 
 test('L-N04: Vorlauf als eigenes Kontofeld, Segment „Wann“ unter der Erinnerung', () => {
 	assert.match(read('src/routes/+layout.svelte'), /import '\$lib\/remindLead';/);
-	const s = read('src/routes/einstellungen/+page.svelte');
+	const s = settingsSource();
 	assert.match(s, /<span class="leadlabel" id="lead-label">Wann<\/span>/);
 	assert.match(s, /help=\{key === 'reminder' \? reminderHint\(leadV\) : hint\}/);
 	assert.match(read('src/lib/storageInfo.js'), /'tl-remind_lead'/);
