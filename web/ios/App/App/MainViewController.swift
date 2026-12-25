@@ -8,6 +8,10 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(HealthPlugin())
         bridge?.registerPluginInstance(SystemPlugin())
         bridge?.registerPluginInstance(AppearancePlugin())
+        bridge?.registerPluginInstance(PasskeyPlugin())
+        bridge?.registerPluginInstance(PlacePlugin())
+        bridge?.registerPluginInstance(WidgetPlugin())
+        bridge?.registerPluginInstance(LiveActivityPlugin())
     }
 
     // Gemerkte Darstellung schon vor dem Laden der Web-App (kein Aufblitzen des falschen Hintergrunds)

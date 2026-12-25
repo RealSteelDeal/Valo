@@ -81,4 +81,5 @@ func (s *Service) Bind(r *router.Router[*core.RequestEvent]) {
 	g.POST("/register/finish", s.handleRegisterFinish).Bind(apis.RequireAuth("users"), apis.BodyLimit(32768))
 	g.POST("/login/begin", s.handleLoginBegin).Bind(apis.BodyLimit(1024))
 	g.POST("/login/finish", s.handleLoginFinish).Bind(apis.BodyLimit(32768))
+	r.GET(AssocPath, handleAssoc)
 }

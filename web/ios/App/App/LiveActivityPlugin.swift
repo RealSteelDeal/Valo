@@ -1,0 +1,203 @@
+import Foundation
+import Capacitor
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
+
+// Live-Aktivität „Einheit läuft“ (Sperrbildschirm, Dynamic Island), rein lokal: kein Push-Token, kein Server.
+// Die Seite meldet den Zustand nur bei Ereignissen (liveActivity.js); Countdowns zeichnet iOS selbst. Den Puls gibt
+// der Gurt-Recorder direkt weiter, auch bei gesperrtem Bildschirm, sparsam gedrosselt (LiveFormat.shouldSend).
+@objc(LiveActivityPlugin)
+public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "LiveActivityPlugin"
+    public let jsName = "LiveActivity"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func status(_ call: CAPPluginCall) {
+        if #available(iOS 16.2, *) {
+            call.resolve(["state": ActivityAuthorizationInfo().areActivitiesEnabled ? "on" : "off"])
+        } else {
+            call.resolve(["state": "unsupported"])
+        }
+    }
+
+    @objc func update(_ call: CAPPluginCall) {
+        guard #available(iOS 16.2, *) else {
+            call.reject("Live-Aktivitäten gibt es ab iOS 16.2")
+            return
+        }
+        let input = LiveInput(
+            title: call.getString("title") ?? "Einheit",
+            accent: call.getString("accent") ?? "",
+            step: call.getString("step") ?? "",
+            mode: call.getString("mode") ?? "run",
+            label: call.getString("label") ?? "",
+            startedAt: Self.date(call.getDouble("startedAt")),
+            endsAt: Self.date(call.getDouble("endsAt")),
+            elapsed: call.getInt("elapsed") ?? 0,
+            showHr: call.getBool("hr") ?? false,
+            zoneLow: call.getInt("zoneLow") ?? 0,
+            zoneHigh: call.getInt("zoneHigh") ?? 0,
+            zoneText: (call.getObject("zoneText") ?? [:]).compactMapValues { $0 as? String }
+        )
+        Task { @MainActor in
+            do {
+                try await WorkoutLiveActivityController.shared.update(input)
+                call.resolve()
+            } catch {
+                call.reject("Live-Aktivität ließ sich nicht starten")
+            }
+        }
+    }
+
+    @objc func end(_ call: CAPPluginCall) {
+        guard #available(iOS 16.2, *) else {
+            call.resolve()
+            return
+        }
+        Task { @MainActor in
+            await WorkoutLiveActivityController.shared.end()
+            call.resolve()
+        }
+    }
+
+    /// Millisekunden seit 1970 → Datum; 0 oder fehlend = kein Datum.
+    private static func date(_ ms: Double?) -> Date? {
+        guard let ms, ms > 0 else { return nil }
+        return Date(timeIntervalSince1970: ms / 1000)
+    }
+}
+
+struct LiveInput {
+    var title: String
+    var accent: String
+    var step: String
+    var mode: String
+    var label: String
+    var startedAt: Date?
+    var endsAt: Date?
+    var elapsed: Int
+    var showHr: Bool
+    var zoneLow: Int
+    var zoneHigh: Int
+    var zoneText: [String: String]
+}
+
+@available(iOS 16.2, *)
+@MainActor
+final class WorkoutLiveActivityController {
+    static let shared = WorkoutLiveActivityController()
+
+    private var activity: Activity<WorkoutActivityAttributes>?
+    private var state: WorkoutActivityAttributes.ContentState?
+    private var showHr = false
+    private var zoneLow = 0
+    private var zoneHigh = 0
+    private var zoneText: [String: String] = [:]
+    private var lastBpm: Int?
+    private var lastZone: String?
+    private var lastSent = Date.distantPast
+    private var pulseToken = 0
+
+    private init() {}
+
+    func update(_ input: LiveInput) async throws {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+            await end()
+            throw LiveError.disabled
+        }
+        showHr = input.showHr
+        zoneLow = input.zoneLow
+        zoneHigh = input.zoneHigh
+        zoneText = input.zoneText
+        var next = WorkoutActivityAttributes.ContentState(
+            step: input.step, mode: input.mode, label: input.label,
+            startedAt: input.startedAt, endsAt: input.endsAt, elapsed: input.elapsed,
+            bpm: nil, zone: nil
+        )
+        if showHr {
+            next.bpm = state?.bpm
+            next.zone = state?.zone
+        } else {
+            lastBpm = nil
+            lastZone = nil
+        }
+
+        // Nach einem Neustart der App läuft die Aktivität weiter: übernehmen statt eine zweite zu starten.
+        if activity == nil {
+            let running = Activity<WorkoutActivityAttributes>.activities
+            activity = running.first(where: { $0.attributes.title == input.title && $0.attributes.accentHex == input.accent })
+            for other in running where other.id != activity?.id {
+                await other.end(nil, dismissalPolicy: .immediate)
+            }
+        } else if activity?.attributes.title != input.title || activity?.attributes.accentHex != input.accent {
+            await end()
+        }
+
+        let content = ActivityContent(state: next, staleDate: Self.staleDate(next))
+        if let activity {
+            await activity.update(content)
+        } else {
+            let attributes = WorkoutActivityAttributes(title: input.title, accentHex: input.accent)
+            activity = try Activity<WorkoutActivityAttributes>.request(attributes: attributes, content: content, pushType: nil)
+            HeartRateRecorder.shared.onLiveHeartRate = { bpm in
+                Task { @MainActor in await WorkoutLiveActivityController.shared.heartRate(bpm) }
+            }
+        }
+        state = next
+    }
+
+    func end() async {
+        HeartRateRecorder.shared.onLiveHeartRate = nil
+        pulseToken += 1
+        for running in Activity<WorkoutActivityAttributes>.activities {
+            await running.end(nil, dismissalPolicy: .immediate)
+        }
+        activity = nil
+        state = nil
+        lastBpm = nil
+        lastZone = nil
+    }
+
+    /// Wert vom Gurt. Nach 30 s ohne neuen Wert verschwindet die Pulszeile.
+    func heartRate(_ bpm: Int) async {
+        guard showHr, let activity, var next = state else { return }
+        pulseToken += 1
+        let token = pulseToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + LiveFormat.pulseTimeout) { [weak self] in
+            Task { @MainActor in await self?.pulseLost(token) }
+        }
+        let key = LiveFormat.zoneKey(bpm: bpm, low: zoneLow, high: zoneHigh)
+        let now = Date()
+        guard LiveFormat.shouldSend(bpm: bpm, zone: key, lastBpm: lastBpm, lastZone: lastZone, since: now.timeIntervalSince(lastSent)) else { return }
+        next.bpm = bpm
+        next.zone = key.flatMap { zoneText[$0] }
+        lastBpm = bpm
+        lastZone = key
+        lastSent = now
+        state = next
+        await activity.update(ActivityContent(state: next, staleDate: Self.staleDate(next)))
+    }
+
+    private func pulseLost(_ token: Int) async {
+        guard token == pulseToken, let activity, var next = state, next.bpm != nil else { return }
+        next.bpm = nil
+        next.zone = nil
+        lastBpm = nil
+        lastZone = nil
+        state = next
+        await activity.update(ActivityContent(state: next, staleDate: Self.staleDate(next)))
+    }
+
+    /// Kurz nach dem Ende von Pause bzw. Timer gilt der Stand als überholt: Die Ansicht zeigt dann „Pause vorbei“.
+    private static func staleDate(_ s: WorkoutActivityAttributes.ContentState) -> Date? {
+        guard s.mode == "rest" || s.mode == "timer", let end = s.endsAt else { return nil }
+        return end.addingTimeInterval(2)
+    }
+
+    enum LiveError: Error { case disabled }
+}

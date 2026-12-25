@@ -10,7 +10,7 @@ import { clearPhotoQueue } from './photoQueue.js';
 
 const OWNER = 'tl-owner';
 // Gerätedaten: bleiben beim Abmelden und Kontowechsel (Pulsgurt, Schalter, Ton, Darstellung samt Farb-Cache ab R5).
-export const DEVICE_KEYS = new Set([OWNER, 'tl-hr-device', 'tl-health', 'tl-local-notify', 'tl-sound', 'tl-sound-warn', 'tl-voice-last', 'tl-photo-turn', 'tl-push-offer', 'tl-speech', 'tl-appearance', 'tl-appearance-css', 'tl-list-view', 'tl-ex-view', 'tl-list-routine', 'tl-device-setup', 'tl-vol-dumbbell', 'tl-zone']);
+export const DEVICE_KEYS = new Set([OWNER, 'tl-hr-device', 'tl-health', 'tl-local-notify', 'tl-sound', 'tl-sound-warn', 'tl-voice-last', 'tl-photo-turn', 'tl-push-offer', 'tl-speech', 'tl-appearance', 'tl-appearance-css', 'tl-list-view', 'tl-ex-view', 'tl-list-routine', 'tl-device-setup', 'tl-vol-dumbbell', 'tl-zone', 'tl-live-activity', 'tl-live-activity-hr']);
 
 function storage() {
 	try { return globalThis.localStorage ?? null; } catch { return null; }

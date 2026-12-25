@@ -1,7 +1,7 @@
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { b64url, creationOptions, requestOptions, credentialJSON, deviceName, cancelled, passkeyError, passkeyRows, passkeySupported, addPasskey, passkeyAuth } from '../../src/lib/passkey.js';
+import { b64url, creationOptions, requestOptions, credentialJSON, deviceName, cancelled, passkeyError, passkeyRows, passkeySupported, addPasskey, passkeyAuth, nativeCreation, nativeRequest, nativeError } from '../../src/lib/passkey.js';
 
 const buf = (...b) => Uint8Array.from(b).buffer;
 const bytes = (ab) => [...new Uint8Array(ab)];
@@ -69,8 +69,9 @@ test('Zeilen der Einstellungen: zuletzt benutzt bzw. angelegt', () => {
 	]);
 });
 
-test('Unterstützt nur mit WebAuthn und nicht in der iPhone-App', () => {
+test('Unterstützt mit WebAuthn im Browser bzw. über das native Modul in der iPhone-App', () => {
 	assert.equal(passkeySupported({ navigator: {} }), false);
+	assert.equal(passkeySupported({ navigator: {}, __tlPasskey: {} }), true);
 	assert.equal(passkeySupported({ PublicKeyCredential: function () {}, navigator: { credentials: { get() {} } } }), true);
 });
 
@@ -92,4 +93,46 @@ test('Ablauf: Beginn, Gerät, Abschluss mit derselben Sitzung', async () => {
 	assert.equal(calls[1][1].name, 'Mac');
 	assert.equal(calls[1][1].credential.rawId, 'CQ');
 	assert.equal(calls[3][1].session, 's1');
+});
+
+test('iPhone-App: Aufrufe des nativen Moduls bleiben base64url und tragen nur, was iOS braucht', () => {
+	const reg = nativeCreation({ publicKey: { challenge: 'AQI', rp: { id: 'training.schuetters.at', name: 'Valo' }, user: { id: 'AwQ', name: 'a@b.c', displayName: 'A' }, excludeCredentials: [{ type: 'public-key', id: 'BQ' }] } });
+	assert.deepEqual(reg, { rpId: 'training.schuetters.at', challenge: 'AQI', userId: 'AwQ', userName: 'a@b.c', exclude: ['BQ'] });
+	assert.deepEqual(nativeRequest({ publicKey: { challenge: 'AQI', rpId: 'x' } }), { rpId: 'x', challenge: 'AQI', allow: [] });
+	assert.deepEqual(nativeRequest({ challenge: 'AQI', rpId: 'x', allowCredentials: [{ id: 'BQ' }] }).allow, ['BQ']);
+});
+
+test('iPhone-App: Fehlercodes des Moduls werden zu denselben Fällen wie im Browser', () => {
+	assert.equal(passkeyError(nativeError({ code: 'cancelled', message: 'x' })), '');
+	assert.match(passkeyError(nativeError({ code: 'exists' })), /schon einen Passkey/);
+	assert.match(passkeyError(nativeError({ code: 'domain' })), /noch nicht eingerichtet/);
+	assert.match(passkeyError(nativeError({ code: 'failed', message: 'The operation couldn’t be completed.' })), /noch einmal versuchen/);
+	assert.doesNotMatch(passkeyError(nativeError({ code: 'failed', message: 'The operation couldn’t be completed.' })), /operation/);
+});
+
+test('iPhone-App: Ablauf über das native Modul, die Antwort geht unverändert an den Server', async () => {
+	const calls = [];
+	const client = {
+		send: async (path, { body }) => {
+			calls.push([path, body]);
+			if (path.endsWith('/register/begin')) return { session: 's1', options: { publicKey: { challenge: 'AQ', rp: { id: 'x' }, user: { id: 'Ag', name: 'n' } } } };
+			if (path.endsWith('/login/begin')) return { session: 's2', options: { publicKey: { challenge: 'Aw', rpId: 'x' } } };
+			return { ok: true };
+		}
+	};
+	const seen = [];
+	const w = {
+		__tlPasskey: {
+			create: async (o) => { seen.push(['create', o]); return { credential: { id: 'k', rawId: 'k', type: 'public-key', response: { clientDataJSON: 'c', attestationObject: 'a' } } }; },
+			get: async (o) => { seen.push(['get', o]); return { credential: { id: 'k', rawId: 'k', type: 'public-key', response: { clientDataJSON: 'c', authenticatorData: 'd', signature: 's', userHandle: 'u' } } }; }
+		}
+	};
+	await addPasskey('iPhone', { client, w });
+	await passkeyAuth({ client, w, mediation: 'conditional' });
+	assert.deepEqual(seen[0], ['create', { rpId: 'x', challenge: 'AQ', userId: 'Ag', userName: 'n', exclude: [] }]);
+	assert.deepEqual(seen[1], ['get', { rpId: 'x', challenge: 'Aw', allow: [] }]);
+	assert.equal(calls[1][1].credential.response.attestationObject, 'a');
+	assert.equal(calls[3][1].session, 's2');
+	assert.equal(calls[3][1].credential.response.signature, 's');
+	await assert.rejects(addPasskey('x', { client, w: { __tlPasskey: { create: async () => { throw { code: 'cancelled' }; } } } }), { name: 'NotAllowedError' });
 });
