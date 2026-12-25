@@ -4,7 +4,7 @@
 // AuthenticationServices), das iOS nur zulässt, wenn die Domain die App nennt (Associated Domains,
 // `backend/passkey/assoc.go`). Der Server bekommt nur den öffentlichen Schlüssel, nie Face ID oder Fingerabdruck.
 import { pb } from './pb.js';
-import { isNative } from './platform.js';
+import { isNative, hasPlugin } from './platform.js';
 import { serverReason } from './safeSend.js';
 
 /** Läuft die Zeremonie über das native Modul? (iPhone-App bzw. Test-Hook `__tlPasskey`) */
@@ -17,7 +17,7 @@ export const passkeySupported = (w = globalThis) =>
 let native = null;
 async function plugin(w = globalThis) {
 	if (w.__tlPasskey) return w.__tlPasskey;
-	if (!isNative()) return null;
+	if (!hasPlugin('Passkey')) return null;
 	if (!native) {
 		const { registerPlugin } = await import('@capacitor/core');
 		native = registerPlugin('Passkey');
