@@ -335,7 +335,7 @@ const weeks = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
  * (Entscheidung des Nutzers 14. 12. 2026, wie Feier und Wochenrückblick); die Serie hängt weiter am Kraft-Soll. Seit
  * 18. 12. 2026 (Wahl des Nutzers „Zwei Zeilen, Flamme aus Ring“) stehen Stand und Serie auf zwei Zeilen statt eines
  * Satzes mit Gedankenstrich, die Flamme der Serie steht hier statt in der Ringmitte:
- * `done` Satz aus `weekDoneLine` (Wording WK4, fest je Woche, ohne Schlusspunkt; bei `calm` „Woche geschafft“) +
+ * `done` Satz aus `weekDoneLine` (Wording WK4, fest pro Woche, ohne Schlusspunkt; bei `calm` „Woche geschafft“) +
  * `flame` „6 Wochen in Folge“ (entfällt, wenn der Satz die Serie schon nennt) · `kraft` „Kraft-Soll geschafft, noch 20 min Ausdauer“ +
  * `flame` „6 Wochen in Folge“ · `flame` „Noch 2× Kraft – dann 6 Wochen in Folge“ · `pause` „Serie: 3 Wochen · pausiert
  * bis 13.12.“ (`pausedTo` schon formatiert); sonst keine Zeile (seit 18. 12. 2026: „Noch offen: …“ wiederholte nur

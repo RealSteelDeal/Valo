@@ -80,7 +80,7 @@
 	import Copy from '@lucide/svelte/icons/copy';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
-	import Trash from '@lucide/svelte/icons/trash-2';
+	import Trash from '@lucide/svelte/icons/trash';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -854,7 +854,7 @@
 					<input type="checkbox" role="switch" class="switch" bind:checked={wedCounts} />
 				</label>
 			{/if}
-			<p class="mute abnote">Andere Tage bleiben unverändert. Soll je Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2}&nbsp;min.</p>
+			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2}&nbsp;min.</p>
 			<button class="primary big" onclick={adoptAB}>Wochenplan anpassen</button>
 			<button class="abskip" onclick={() => (abFor = null)}>Nicht jetzt</button>
 		</div>

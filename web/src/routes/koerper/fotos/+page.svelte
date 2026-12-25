@@ -37,7 +37,7 @@
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import Check from '@lucide/svelte/icons/check';
 	import Download from '@lucide/svelte/icons/download';
-	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-exclamation-point';
 
 	// Fortschrittsfotos (P4-6, Konzept koerper-p4.md 3.4.1/3.4.3): Raster je Ansicht, Vergleich mit Schieber, Detail-Sheet,
 	// „Alle Fotos sichern“. Server-Dateien kommen nur als Blob mit Datei-Token (photos.js) und leben als Object-URL, bis

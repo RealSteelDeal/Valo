@@ -179,7 +179,7 @@ test('Karten: 0 entfällt, Einzahl, Ausdauer in Stunden ab 2 h, Zahlen mit Leerz
 	assert.equal(c[3].title, 'Woche längste Serie');
 	assert.equal(c[3].sub, 'im Mai');
 	const big = yearCards({ ...r, zone2: { minutes: 1860, perWeek: 36 } }).find((x) => x.key === 'zone2');
-	assert.deepEqual([big.num, big.title, big.sub], ['31', 'Stunden Ausdauer', 'im Schnitt 36 min je Woche']);
+	assert.deepEqual([big.num, big.title, big.sub], ['31', 'Stunden Ausdauer', 'im Schnitt 36 min pro Woche']);
 	// keine Punkte, Ranglisten oder Vergleiche
 	for (const x of c) assert.equal(/punkte|rang|platz|besser als|andere/i.test(`${x.title} ${x.sub}`), false);
 });

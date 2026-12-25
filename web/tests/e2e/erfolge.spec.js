@@ -3,7 +3,7 @@ import { mockApi, login, presetSessions, startRoutine, endTraining, logSet, setS
 import { mondayIn } from '../helpers/clock.js';
 
 // Erfolge EF-3 (docs/konzepte/erfolge.md B3, D2, J3, K1) und Schnitt M3a der Animationen (animationen.md 14.5):
-// „Woche geschafft“ in der Zusammenfassung mit einmal Haptik, Wochenziel-Moment auf Start einmal je Woche, gedämpft ab
+// „Woche geschafft“ in der Zusammenfassung mit einmal Haptik, Wochenziel-Moment auf Start einmal pro Woche, gedämpft ab
 // Schulterwert 4, Schalter „Erfolge zeigen“ blendet alle Feiern aus, reduzierte Bewegung nur Schein, Zähler der wartenden
 // Einheiten am Tab „Verlauf“, Offline-Hinweis über der Leiste, 390/360 px ohne waagrechtes Scrollen.
 

@@ -64,7 +64,7 @@
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
-	import Trash from '@lucide/svelte/icons/trash-2';
+	import Trash from '@lucide/svelte/icons/trash';
 	import Play from '@lucide/svelte/icons/play';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck } from '$lib/push';

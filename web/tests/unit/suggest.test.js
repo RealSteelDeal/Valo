@@ -98,14 +98,14 @@ test('Beispiel 1 (5.5): 2 Krafttage, 75 min, Schwerpunkt Rücken – Tabelle, Ze
 	const ask = r.check.items.filter((i) => i.id === 'ask_tag');
 	assert.equal(ask.length, 1);
 	assert.deepEqual([...ask[0].data.exercises].sort(), ['fp', 'lz', 'lzk']);
-	assert.equal(r.check.items.find((i) => i.id === 'endurance').title, 'Ausdauer im Plan: 115\u00a0min je Woche');
+	assert.equal(r.check.items.find((i) => i.id === 'endurance').title, 'Ausdauer im Plan: 115\u00a0min pro Woche');
 	assert.equal(r.check.items.find((i) => i.id === 'push_pull').title, 'Drücken 6 : Ziehen 12 Sätze');
 
 	// Vergleich mit dem aktuellen Plan
 	const before = planCheck({ plan: STANDARD, list: own, exercises, coach: COACH, profile: {}, phaseKey: PHASE, hidden: new Set(), now: NOW });
 	const cmp = compareChecks(before.items, r.check.items);
 	assert.deepEqual([cmp.before, cmp.after], [2, 0]);
-	assert.deepEqual(cmp.lines.map((l) => l.text), ['Erledigt: Keine Rumpf-Übung (Bauch, Stütz) am Mo und Fr', 'Bleibt als Info: Ausdauer im Plan: 115\u00a0min je Woche']);
+	assert.deepEqual(cmp.lines.map((l) => l.text), ['Erledigt: Keine Rumpf-Übung (Bauch, Stütz) am Mo und Fr', 'Bleibt als Info: Ausdauer im Plan: 115\u00a0min pro Woche']);
 	assert.deepEqual(cmp.infos.map((i) => i.id).sort(), ['ask_tag', 'push_pull']);
 
 	// Begründungen: Verlauf, Variante, Hauptübung, Klären-Hinweis

@@ -31,7 +31,7 @@
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
-	import Trash from '@lucide/svelte/icons/trash-2';
+	import Trash from '@lucide/svelte/icons/trash';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import List from '@lucide/svelte/icons/list';

@@ -17,7 +17,7 @@ export const WEIGHT_BEARING = ['laufband_gehen', 'laufband_laufen', 'laufband', 
 // Gewichtsfaktor höchstens ±15 %, Gewichtseintrag höchstens 30 Tage vom Stichtag entfernt (G)
 export const WEIGHT_CLAMP = 0.15;
 export const WEIGHT_DAYS = 30;
-// Ziel: 12 Wochen voraus; eigener Trend ab 3 Werten über 21 Tage, sonst Annahme 0,5 % je Woche; höchstens 15 % (G)
+// Ziel: 12 Wochen voraus; eigener Trend ab 3 Werten über 21 Tage, sonst Annahme 0,5 % pro Woche; höchstens 15 % (G)
 export const GOAL_WEEKS = 12;
 export const GOAL_PER_WEEK = 0.005;
 export const GOAL_MAX = 0.15;
@@ -179,5 +179,5 @@ export function goalWhy(row) {
 	if (!g) return '';
 	if (g.basis === 'trend') return `Aus deinen ${g.points} eingetragenen Werten weitergerechnet (${pct(g.rel)} in ${GOAL_WEEKS} Wochen, höchstens 15${NB}%). Kein Versprechen.`;
 	if (g.basis === 'hold') return 'Deine letzten Werte zeigen gerade nicht nach oben. Ziel ist, den Wert zu halten.';
-	return `Für einen eigenen Trend braucht es 3 Werte über 3 Wochen. Bis dahin eine Annahme: 0,5${NB}% je Woche. Kein Versprechen.`;
+	return `Für einen eigenen Trend braucht es 3 Werte über 3 Wochen. Bis dahin eine Annahme: 0,5${NB}% pro Woche. Kein Versprechen.`;
 }

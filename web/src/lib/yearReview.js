@@ -80,7 +80,7 @@ const zone2Of = (e) => (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) 
  * - soll { value (Wochen mit erfülltem Soll), weeks (Wochen mit Soll ab der ersten Einheit des Jahres; die laufende Woche
  *   erst, wenn ihr Soll erfüllt ist) }
  * - bestwerte { value, exercises (Übungen mit Bestwert) } – gegen den ganzen früheren Verlauf gerechnet
- * - zone2 { minutes, perWeek (Ø je Woche ab der ersten Einheit des Jahres, ganze Minuten) }
+ * - zone2 { minutes, perWeek (Ø pro Woche ab der ersten Einheit des Jahres, ganze Minuten) }
  * - serie { value (längste Serie im Jahr wie `weekStreak`: pausierte Wochen und Wochen ohne Kraft-Soll unterbrechen
  *   nicht, die laufende Woche auch nicht), from, to (Montag der ersten bzw. letzten Woche, 'YYYY-MM-DD' oder null) }
  */
@@ -166,7 +166,7 @@ export function yearCards(r) {
 	if (z.minutes) {
 		const hours = Math.round(z.minutes / 60);
 		const big = z.minutes >= 120;
-		cards.push({ key: 'zone2', num: fmt(big ? hours : z.minutes), title: big ? 'Stunden Ausdauer' : 'min Ausdauer', sub: z.perWeek ? `im Schnitt ${fmt(z.perWeek)} min je Woche` : '' });
+		cards.push({ key: 'zone2', num: fmt(big ? hours : z.minutes), title: big ? 'Stunden Ausdauer' : 'min Ausdauer', sub: z.perWeek ? `im Schnitt ${fmt(z.perWeek)} min pro Woche` : '' });
 	}
 	const s = r.serie;
 	if (s.value) {

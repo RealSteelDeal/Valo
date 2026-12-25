@@ -11,7 +11,7 @@ const NOW = new Date('2026-12-18T11:00:00Z');
 const MON = (ymd) => new Date(`${ymd}T12:00:00Z`);
 const day = (d, n) => { const x = new Date(d); x.setUTCDate(x.getUTCDate() + n); return x; };
 const ymd = (d) => d.toISOString().slice(0, 10);
-// Ab 5.10.2026 je Woche Montag und Mittwoch Kraft (60 min, Anstrengung 7, 80 min Rad, also 160 min Ausdauer je Woche), dazu Do, 17.12.
+// Ab 5.10.2026 pro Woche Montag und Mittwoch Kraft (60 min, Anstrengung 7, 80 min Rad, also 160 min Ausdauer pro Woche), dazu Do, 17.12.
 function sessions() {
 	const list = [];
 	const one = (d, extra = {}) => ({ started: `${ymd(d)} 16:00:00.000Z`, title: 'Ganzkörper · Kraft', duration_min: 60, rpe: 7,

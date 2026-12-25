@@ -2,7 +2,7 @@
 // im Cardio-Block-Sheet; Rückfall des Vorschaubilds auf der Timer-Karte). Rein, ohne Svelte.
 // Stil wie Lucide: 24er-Raster, Linien 2 px, runde Enden, `currentColor`, keine Flächen.
 // Eigene Zeichnungen für Valo (G): Lucide 1.74.0 hat weder Laufband noch Crosstrainer, Rudergerät, Treppensteiger
-// oder eine laufende Figur. Rad nimmt Lucide `bike` (passt in Stil und Gegenstand), die Altwerte und „Keine Vorgabe“
+// oder eine laufende Figur. Rad nimmt Lucide `person-cycling` (bis 1.74 `bike`) (passt in Stil und Gegenstand), die Altwerte und „Keine Vorgabe“
 // ebenfalls Lucide-Icons. Lizenz der eigenen Zeichnungen: wie der Code der App (eigene Zeichnung, keine fremde Vorlage).
 import { ACTIVITIES } from './cardio.js';
 
@@ -19,7 +19,7 @@ export const PICTOGRAMS = {
 };
 
 /** Lucide-Icons (Dateiname unter @lucide/svelte/icons/); `ActivityIcon.svelte` importiert genau diese. */
-export const LUCIDE_ICONS = ['bike', 'heart-pulse', 'rotate-ccw'];
+export const LUCIDE_ICONS = ['person-cycling', 'heart-pulse', 'rotate-ccw'];
 
 /**
  * Aktivität (cardio_logs.device bzw. Vorgabe des Blocks) → Icon: eigene Zeichnung (Name in PICTOGRAMS) oder
@@ -27,7 +27,7 @@ export const LUCIDE_ICONS = ['bike', 'heart-pulse', 'rotate-ccw'];
  * '' = keine Vorgabe (zuletzt gewählt).
  */
 export const ACTIVITY_ICONS = {
-	rad: 'lucide:bike',
+	rad: 'lucide:person-cycling',
 	crosstrainer: 'crosstrainer',
 	laufband_gehen: 'laufband_gehen',
 	laufband_laufen: 'laufband_laufen',

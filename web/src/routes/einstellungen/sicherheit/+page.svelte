@@ -31,7 +31,7 @@
 	import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
 	import ShieldAlert from '@lucide/svelte/icons/shield-exclamation-point';
 	import KeyRound from '@lucide/svelte/icons/key-round';
-	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-exclamation-point';
 
 	let status = $state(vaultStatus());
 	let online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);

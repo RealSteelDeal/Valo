@@ -7,14 +7,14 @@
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
 	import Disc from '@lucide/svelte/icons/disc';
 	import Link from '@lucide/svelte/icons/link';
-	import Unlink from '@lucide/svelte/icons/unlink';
+	import Unlink from '@lucide/svelte/icons/link-broken';
 	import CircleSlash from '@lucide/svelte/icons/circle-slash';
 	import ListX from '@lucide/svelte/icons/list-x';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import Layers from '@lucide/svelte/icons/layers';
 	import Check from '@lucide/svelte/icons/check';
 	import Plus from '@lucide/svelte/icons/plus';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import Trash2 from '@lucide/svelte/icons/trash';
 
 	/**
 	 * view: Übung ({ key, name, type }); gear: Eintrag „Scheiben und Gewicht“ (Sheet „Gewicht“, L-Z01); plates/onplates: Zeile

@@ -23,7 +23,7 @@ test('Trainersätze: kein Ausrufezeichen, kein Emoji, sprechbar, höchstens 12 W
 	}
 });
 
-test('„Woche geschafft“: fest je Woche, gleicher Satz mit und ohne Serie, gedämpft sachlich', () => {
+test('„Woche geschafft“: fest pro Woche, gleicher Satz mit und ohne Serie, gedämpft sachlich', () => {
 	const a = weekDoneLine({ key: '2026-W51', streak: 6, kraft: 2, minutes: 90 });
 	assert.equal(weekDoneLine({ key: '2026-W51', streak: 6, kraft: 2, minutes: 90 }), a);
 	assert.equal(weekDoneLine({ key: '2026-W51', streak: 6, kraft: 2, minutes: 90, calm: true }), 'Woche geschafft.');
@@ -52,7 +52,7 @@ test('Aktivität und Körper: Minuten nur, wenn sie zählen; Lob fürs Dranbleib
 	assert.equal(bodyGoalLine('80\u00a0kg', false), 'Ziel 80\u00a0kg erreicht.');
 });
 
-test('Wieder da: fest je Woche, mit Routine, gedämpft sachlich, ohne Ausrufezeichen', async () => {
+test('Wieder da: fest pro Woche, mit Routine, gedämpft sachlich, ohne Ausrufezeichen', async () => {
 	const { backLine } = await import('../../src/lib/trainerLines.js');
 	const a = backLine({ key: '2026-W51', routine: 'Beine' });
 	assert.deepEqual(backLine({ key: '2026-W51', routine: 'Beine' }), a);

@@ -168,7 +168,7 @@ export const progress = userField('progress', {}, validProgress, { merge: mergeP
 
 // ---------- Pausen auf den Tag genau (Wochenplanung neu, Lukas 20. 12. 2026, Konzept docs/konzepte/wochenplan-pause.md) ----------
 // `breaks: [{ from, to, at, off }]`: Beginn und Ende auf den Tag genau (höchstens `BREAK_MAX_DAYS`), `off` = beim Anlegen
-// eingefrorene Abzüge vom Soll je Woche { '<Montag>': { kraft, zone2 } } (eine spätere Planänderung ändert vergangene
+// eingefrorene Abzüge vom Soll pro Woche { '<Montag>': { kraft, zone2 } } (eine spätere Planänderung ändert vergangene
 // Wochen nicht). Ältere Clients kennen `breaks` nicht und behalten den Schlüssel; damit sie die Serie bei vollen Wochen
 // richtig sehen, steht jede ganz pausierte Woche zusätzlich als Spiegel in `pauses` (je Eintrag höchstens 4 Wochen,
 // gleiches `at` wie die Pause). Einträge in `pauses` ohne Pause mit gleichem `at` stammen von älteren Ständen und gelten
@@ -455,7 +455,7 @@ export const shortDay = (k) => {
 export const weekdayDay = (k) => `${WD[toDate(k).getDay()]}.,\u00a0${shortDay(k)}`;
 
 /**
- * Wochen für das Band im Sheet (rein): je Woche aus `weekSummary` 'met' (Kraft-Soll erreicht), 'paused' (pausiert und
+ * Wochen für das Band im Sheet (rein): pro Woche aus `weekSummary` 'met' (Kraft-Soll erreicht), 'paused' (pausiert und
  * nicht erreicht), 'open' (laufende Woche, noch offen) oder 'rest' (kein Soll bzw. nicht erreicht – neutral, kein
  * Verlust-Zustand, Prinzip 2). Höchstens `n` Wochen, die jüngste zuletzt.
  */

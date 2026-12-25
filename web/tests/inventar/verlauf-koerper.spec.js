@@ -11,7 +11,7 @@ const ago = (d, h = 17) => { const t = new Date(Date.now() - d * 86400e3); t.set
 const today = () => new Date().toLocaleDateString('sv-SE');
 const daysAgo = (n) => { const d = new Date(today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 
-// Zwei Krafteinheiten je Woche (Soll 2 erfüllt) → Serie, Meilensteine; Cardio mit Werten (Watt, Puls) für „Ausdauer“.
+// Zwei Krafteinheiten pro Woche (Soll 2 erfüllt) → Serie, Meilensteine; Cardio mit Werten (Watt, Puls) für „Ausdauer“.
 function streakPreset() {
 	const base = presetRoutines();
 	const list = [];

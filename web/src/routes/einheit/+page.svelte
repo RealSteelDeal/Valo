@@ -107,7 +107,7 @@
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import Target from '@lucide/svelte/icons/target';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import History from '@lucide/svelte/icons/history';
+	import History from '@lucide/svelte/icons/rotate-ccw-clock';
 	import Check from '@lucide/svelte/icons/check';
 	import Heart from '@lucide/svelte/icons/heart';
 	import HeartOff from '@lucide/svelte/icons/heart-off';
