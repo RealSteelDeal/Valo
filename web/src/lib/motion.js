@@ -5,7 +5,7 @@
 // (Web Animations, View Transitions) bleibt alles beim sofortigen Wechsel von heute (Prinzip 10).
 
 import { flip } from 'svelte/animate';
-import { normPath, showsTabs, TAB_PATHS, ALIAS_PATHS } from './nav.js';
+import { normPath, showsTabs, showsSideNav, TAB_PATHS, ALIAS_PATHS } from './nav.js';
 
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -41,7 +41,12 @@ export function navTransition({ from, to, type, willUnload = false, supported = 
 }
 
 /** Bleibt die Tab-Leiste bei diesem Wechsel stehen (beide Seiten zeigen sie)? Dann eigene View-Transition-Ebene. */
-export const tabsStay = (from, to) => showsTabs(normPath(from || '')) && showsTabs(normPath(to || ''));
+export const tabsStay = (from, to) => {
+	// breites Fenster: die Navigation links steht auch auf Unterseiten (nav.js)
+	const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 1024px)').matches;
+	const has = (p) => showsTabs(p) || (wide && showsSideNav(p));
+	return has(normPath(from || '')) && has(normPath(to || ''));
+};
 
 /**
  * A2 c: Listen. Eine entfernte Zeile gleitet nach links hinaus (200 ms), danach schließt sich die Lücke (FLIP 150 ms,

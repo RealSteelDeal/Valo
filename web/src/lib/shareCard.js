@@ -25,20 +25,20 @@ export function cardDate(iso) {
 /** Bestwerte, die auf eine Karte dürfen: nur echte Steigerungen, nie „Zum ersten Mal“. */
 export const shareableRecords = (records = []) => (records || []).filter((r) => r && ['kg', 'reps', 'time'].includes(r.type));
 
-/** Wert eines Bestwerts nach Erfassungsart: „80 kg × 8“, „8 Wdh mit 20 kg Unterstützung“, „16 Wdh“, „50 s mit 5 kg“. */
+/** Wert eines Bestwerts nach Erfassungsart: „80 kg × 8“, „8 Wdh mit 20 kg Gegengewicht“, „16 Wdh“, „50 s mit 5 kg“. */
 export function recordValueText(r) {
 	const t = r.tracking || 'weight_reps';
 	if (r.type === 'time' || t === 'time') return `${r.seconds}${NB}s${r.kg ? ` mit ${kgText(r.kg)}` : ''}`;
-	if (t === 'assisted') return r.kg ? `${r.reps}${NB}Wdh mit ${kgText(r.kg)} Unterstützung` : `${r.reps}${NB}Wdh`;
+	if (t === 'assisted') return r.kg ? `${r.reps}${NB}Wdh mit ${kgText(r.kg)} Gegengewicht` : `${r.reps}${NB}Wdh`;
 	if (t === 'bodyweight' || !r.kg) return `${r.reps}${NB}Wdh`;
 	return `${kgText(r.kg)}${NB}×${NB}${r.reps}`;
 }
 
-/** Vergleich: „vorher 77,5 kg“, „vorher 8 Wdh“, „vorher 25 kg Unterstützung“, „vorher 45 s“. */
+/** Vergleich: „vorher 77,5 kg“, „vorher 8 Wdh“, „vorher 25 kg Gegengewicht“, „vorher 45 s“. */
 export function recordPrevText(r) {
 	const t = r.tracking || 'weight_reps';
 	if (r.type === 'time') return `vorher ${r.prevSeconds}${NB}s`;
-	if (r.type === 'kg') return t === 'assisted' ? `vorher ${kgText(r.prevKg)} Unterstützung` : `vorher ${kgText(r.prevKg)}`;
+	if (r.type === 'kg') return t === 'assisted' ? `vorher ${kgText(r.prevKg)} Gegengewicht` : `vorher ${kgText(r.prevKg)}`;
 	if (r.type === 'reps') return `vorher ${r.prevReps}${NB}Wdh`;
 	return '';
 }

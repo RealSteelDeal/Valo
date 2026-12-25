@@ -42,7 +42,7 @@ export const SLOT_ORDER = {
 };
 const SLOT_LABEL = {
 	knie: 'Bein, kniebetont', huefte: 'Bein, hüftbetont', druck_h: 'Drücken waagrecht', druck_v: 'Drücken senkrecht',
-	zug_h: 'Zug waagrecht', zug_v: 'Zug senkrecht', rumpf: 'Rumpf', 'arm:trizeps': 'Arm, Trizeps', 'arm:bizeps': 'Arm, Bizeps',
+	zug_h: 'Ziehen waagrecht', zug_v: 'Ziehen senkrecht', rumpf: 'Rumpf', 'arm:trizeps': 'Arm, Trizeps', 'arm:bizeps': 'Arm, Bizeps',
 	'bein_iso:beinbeuger': 'Beinbeuger', 'bein_iso:waden': 'Waden', 'bein_iso:quadrizeps': 'Beinstrecker', schulterpflege: 'Schulterpflege'
 };
 // Minimum je eine Bein-, Zug- und Druckübung (Iversen 2021)
@@ -450,7 +450,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 		}
 		items.push({ id, exercise: ex.key, group: s.group, sets: s.sets, reps: target.reps, rest: 0, perSide: target.perSide, solo });
 		slots[id] = s.slot;
-		add(id, REQUIRED.includes(s.slot) ? reason(`${SLOT_LABEL[s.slot]} – je eine Bein-, Zug- und Druckübung als Minimum`, [11]) : reason(SLOT_LABEL[s.slot], ['G']));
+		add(id, REQUIRED.includes(s.slot) ? reason(`${SLOT_LABEL[s.slot]} – je eine Übung für Beine, Ziehen und Drücken als Minimum`, [11]) : reason(SLOT_LABEL[s.slot], ['G']));
 		if (ctx.likes.has(ex.key)) add(id, reason('Lieblingsübung', ['eigen']));
 		// Grund nur, wenn die Reihenfolge eine Bodenübung durch eine ohne Boden ersetzt hat; verschiebt sie nur die
 		// Variante (Tag B), sodass eine Bodenübung bleibt, gilt wie sonst „keine weitere passende Übung ohne Boden“
@@ -471,7 +471,7 @@ function buildDay(tplKey, ctx, prep, { supersets, kraftDays, heavy = null, restM
 		for (const t of stressOf(ex).filter((t) => ctx.ask.has(t))) add(id, reason(`${stressShort(t)}: mit Behandlungsteam klären`, tagSources(t)));
 		if (target.perSide) add(id, reason('je Seite', ['G']));
 		if (solo) add(id, reason('Kein Supersatz: nur Übungen mit demselben Hauptmuskel übrig', [27]));
-		add(id, reason('2–3 Sätze pro Übung', [1]));
+		add(id, reason('2–3 Sätze je Übung', [1]));
 		if (z2 === 'heavy') add(id, reason(`${heavy.reps}\u00a0Wdh mit 1–3\u00a0Wdh Reserve, ${heavy.why}: Maximalkraft steigt mehr mit schweren Lasten und wenn die Übung früh in der Einheit kommt. Den belegten Bereich (ab 80\u00a0% der Maximallast) erreicht es nur teilweise; das genaue Fenster ist eine Faustregel.`, [1, 72, 'F']));
 		if (z2 === 'ask') add(id, reason('Hier bleibt der übliche Wdh-Bereich, weil die Übung eine Belastung hat, die du mit deinem Behandlungsteam klären willst.', ['G']));
 		if (z2 === 'plain') add(id, reason('Hier bleibt der übliche Wdh-Bereich: ohne Zusatzgewicht bzw. bei Wiederholungen oder Zeit gibt es keinen schwereren Bereich.', ['G']));
@@ -573,7 +573,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 	let splitKey = String(k);
 	if (k === 2 && frame.split === 'ober_unter') {
 		splitKey = '2u';
-		warn({ id: 'split_once', text: 'Jede Gruppe nur 1× pro Woche – unter der ACSM-Empfehlung, für genau dieses Schema gibt es keine direkte Studie', sources: [3, 30, 31] });
+		warn({ id: 'split_once', text: 'Jede Muskelgruppe nur 1× pro Woche – unter der ACSM-Empfehlung, für genau dieses Schema gibt es keine direkte Studie', sources: [3, 30, 31] });
 	} else if (frame.split === 'ober_unter' && (k === 1 || k === 3))
 		notes.push({ id: 'split_ignored', text: `Ober-/Unterkörper passt nicht zu ${k}× Kraft pro Woche – der Vorschlag nimmt Ganzkörper.`, sources: ['G'] });
 	if (k === 1) warn({ id: 'one_day', text: 'Nur 1× Kraft – Leitlinien nennen mindestens 2 Tage pro Woche.', sources: [3, 35] });
@@ -643,7 +643,7 @@ export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [
 				if (!b) continue;
 				b.items.push({ id, exercise: ex.key, sets: 2, reps: t.reps, rest: restMin || 60 });
 				r.slots = { ...r.slots, [id]: slotKey };
-				(r.reasons[id] ||= []).push(byGoal ? reason(`Zusatz für Muskelaufbau ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1, 9]) : reason(`Zusatz für den Schwerpunkt ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1]), reason('2–3 Sätze pro Übung', [1]));
+				(r.reasons[id] ||= []).push(byGoal ? reason(`Zusatz für Muskelaufbau ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1, 9]) : reason(`Zusatz für den Schwerpunkt ${groupLabel(g)} – etwa 10 Sätze pro Woche`, [1]), reason('2–3 Sätze je Übung', [1]));
 				if (restMin) r.reasons[id].push(reason(`${restMin}\u00a0s Pause für Muskelaufbau: Über 60\u00a0s gibt es eventuell einen kleinen Vorteil, 75\u00a0s sind von der App festgelegt`, [77, 'G']));
 				if (t.perSide) r.reasons[id].push(reason('je Seite', ['G']));
 			}
@@ -826,7 +826,7 @@ function goalsResult(gw, { kraft, seq, a, endurance, enduranceMin, planned, heav
 			sources: heavy.rest ? [1, 72, 75, 'F'] : [1, 72, 'F']
 		});
 	}
-	if (gw.muscle) reasons.push({ text: `Muskelaufbau: etwa ${MUSCLE_SETS} Sätze pro Woche je große Gruppe, soweit die Minuten reichen; Pausen mindestens ${restMin}\u00a0s.`, sources: [1, 9, 77, 'G'] });
+	if (gw.muscle) reasons.push({ text: `Muskelaufbau: etwa ${MUSCLE_SETS} Sätze pro Woche je große Muskelgruppe, soweit die Minuten reichen; Pausen mindestens ${restMin}\u00a0s.`, sources: [1, 9, 77, 'G'] });
 	if (gw.zone2First) {
 		const head = gw.A > 0 ? `${gw.w.kraft >= gw.w.muskel ? 'Kraft' : 'Muskelaufbau'} ist dir wichtiger als Ausdauer` : 'Ausdauer hast du nicht als Ziel gewählt';
 		const kept = seq.some((i) => zone2Minutes(kraft[i]) > 0);

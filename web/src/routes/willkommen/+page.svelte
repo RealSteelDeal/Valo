@@ -44,6 +44,7 @@
 	import { toaster } from '$lib/toast.svelte.js';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import { WORD_KEEP_EDITING } from '$lib/words.js';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import { placePhoto } from '$lib/stockPhotos';
@@ -276,7 +277,7 @@
 
 	// ---------- Einwilligungen: nur über die Route (consent.js), nur online, nie nebenbei ----------
 	async function agree(kind) {
-		if (!navigator.onLine) { msg = kind === 'a' ? 'Zustimmen geht nur mit Netz.' : 'Zustimmen geht nur mit Netz. Du kannst ohne diese Angaben weitermachen.'; return; }
+		if (!navigator.onLine) { msg = kind === 'a' ? 'Einwilligen geht nur mit Netz.' : 'Einwilligen geht nur mit Netz. Du kannst ohne diese Angaben weitermachen.'; return; }
 		busy = true;
 		try {
 			const st = await setConsent(kind, true, 'onboarding');
@@ -501,7 +502,7 @@
 
 	const primaryLabel = $derived(
 		{
-			willkommen: 'Los geht’s', daten: 'Einverstanden', gesundheitsangaben: 'Einverstanden', plan: busy ? 'Legt an …' : mode === 'restart' ? 'Wochenplan ersetzen' : 'Plan übernehmen',
+			willkommen: 'Los geht’s', daten: 'Einwilligen', gesundheitsangaben: 'Einwilligen', plan: busy ? 'Legt an …' : mode === 'restart' ? 'Wochenplan ersetzen' : 'Plan übernehmen',
 			fertig: todayRoutine ? 'Erste Einheit starten' : 'Zur Startseite'
 		}[step] || 'Weiter'
 	);
@@ -612,7 +613,7 @@
 					{@render why('Trainings-, Körper- und Pulsdaten können Gesundheitsdaten sein; die App speichert sie nur mit deiner Einwilligung. Ohne sie speichert die App nichts am Server.', 'daten')}
 					<p class="ob-text">{CONSENT_TEXTS[CURRENT_TEXT.a].text}</p>
 					<p class="ob-small">{REVOKE_A}</p>
-					<a class="ob-link" href="/datenschutz">Datenschutz lesen</a>
+					<a class="ob-link" href="/datenschutz">Datenschutzerklärung lesen</a>
 				</div>
 			</section>
 		{:else if step === 'ueber'}
@@ -662,8 +663,8 @@
 					</div>
 				</div>
 				<div class="ob-q ob-row">
-					<span class="ob-lbl">Kraft: Tage pro Woche</span>
-					<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" onchange={(v) => (form.kraft = v)} />
+					<span class="ob-lbl">Kraft: Tage je Woche</span>
+					<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage je Woche" onchange={(v) => (form.kraft = v)} />
 				</div>
 				{#if Number(kraftView) === 1}<p class="ob-small" role="note">Leitlinien nennen mindestens 2× Kraft pro Woche.</p>{/if}
 				<div class="ob-q">
@@ -698,8 +699,8 @@
 					</label>
 				{/if}
 				<div class="ob-q ob-row">
-					<span class="ob-lbl">Ausdauer: Tage pro Woche</span>
-					<Stepper value={ausdauerView} min={0} max={6} label="Ausdauer: Tage pro Woche" onchange={(v) => (form.ausdauer = v)} />
+					<span class="ob-lbl">Ausdauer: Tage je Woche</span>
+					<Stepper value={ausdauerView} min={0} max={6} label="Ausdauer: Tage je Woche" onchange={(v) => (form.ausdauer = v)} />
 				</div>
 				{#if chosenGoals.length}
 					<Disclosure variant="info" summary="Gewichten">
@@ -787,8 +788,8 @@
 					<PlanPreview {result} exercises={catalog.exercises} {list} {currentCheck} bind:counts onease={bodyOk ? easeNotNeeded : null} />
 					<Disclosure variant="info" summary="Tage und Minuten ändern">
 						<p class="ob-small">Ändert dein Trainingsprofil sofort; der Vorschlag rechnet neu.</p>
-						<div class="ob-row"><span class="ob-lbl">Kraft: Tage pro Woche</span><Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" onchange={(v) => frame('kraft', v)} /></div>
-						<div class="ob-row"><span class="ob-lbl">Ausdauer: Tage pro Woche</span><Stepper value={String(result.frame.ausdauer)} min={0} max={6} label="Ausdauer: Tage pro Woche" onchange={(v) => frame('ausdauer', v)} /></div>
+						<div class="ob-row"><span class="ob-lbl">Kraft: Tage je Woche</span><Stepper value={kraftView} min={1} max={6} label="Kraft: Tage je Woche" onchange={(v) => frame('kraft', v)} /></div>
+						<div class="ob-row"><span class="ob-lbl">Ausdauer: Tage je Woche</span><Stepper value={String(result.frame.ausdauer)} min={0} max={6} label="Ausdauer: Tage je Woche" onchange={(v) => frame('ausdauer', v)} /></div>
 						<span class="ob-lbl" id="ob-fmin">Minuten je Kraft-Einheit</span>
 						<div class="ob-chips" role="radiogroup" use:radioGroup aria-labelledby="ob-fmin">
 							{#each MINUTES as m (m)}<Chip checked={result.frame.minutes === m} onclick={() => frame('minutes', m)}>{m}</Chip>{/each}
@@ -826,23 +827,21 @@
 		{/if}
 
 		<!-- Hauptaktion fest unten (Leitlinie „Einfach“ Ebene 1): genau eine gefüllt, daneben Rahmen- bzw. Textknöpfe -->
-		<div class="ob-bar">
-			<div class="ob-bin">
-				{#if msg}<p class="ob-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
-				{:else if step === 'plan' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Anlegen geht nur mit Netz. Deine Antworten sind gespeichert.</p>{/if}
-				{#if step === 'plan' && mode === 'restart' && !msg}<p class="ob-small ob-replace" data-testid="replace-note">Ersetzt deinen Wochenplan. Deine Routinen bleiben im Tab Plan.</p>{/if}
-				{#if step === 'daten' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Zustimmen geht nur mit Netz.</p>{/if}
-				{#if step === 'gesundheitsangaben' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz. Die Gesundheitsfragen kannst du später im Trainingsprofil beantworten.</p>{/if}
-				<button type="button" class="primary" disabled={busy || ((step === 'daten' || step === 'gesundheitsangaben') && !online)} aria-busy={busy} onclick={primary}>{#if step === 'fertig' && !todayRoutine}<Check aria-hidden="true" />{/if}{primaryLabel}</button>
-				{#if step === 'gesundheitsangaben'}
-					<button type="button" class="secondary" onclick={declineB}>Ohne Gesundheitsangaben weiter</button>
-				{:else if step === 'plan' && !own.length}
-					<button type="button" class="secondary" disabled={busy} onclick={standard}>Lieber den Standardplan</button>
-				{:else if step === 'ueber' || step === 'training' || step === 'ziele' || step === 'gesundheit'}
-					<button type="button" class="secondary" onclick={skip}>Ohne Angaben weiter</button>
-				{/if}
-			</div>
-		</div>
+		<ActionBar class="ob-bar">
+			{#if msg}<p class="ob-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
+			{:else if step === 'plan' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Anlegen geht nur mit Netz. Deine Antworten sind gespeichert.</p>{/if}
+			{#if step === 'plan' && mode === 'restart' && !msg}<p class="ob-small ob-replace" data-testid="replace-note">Ersetzt deinen Wochenplan. Deine Routinen bleiben im Tab Plan.</p>{/if}
+			{#if step === 'daten' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz.</p>{/if}
+			{#if step === 'gesundheitsangaben' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz. Die Gesundheitsfragen kannst du später im Trainingsprofil beantworten.</p>{/if}
+			<button type="button" class="primary" disabled={busy || ((step === 'daten' || step === 'gesundheitsangaben') && !online)} aria-busy={busy} onclick={primary}>{#if step === 'fertig' && !todayRoutine}<Check aria-hidden="true" />{/if}{primaryLabel}</button>
+			{#if step === 'gesundheitsangaben'}
+				<button type="button" class="secondary" onclick={declineB}>Ohne Gesundheitsangaben weiter</button>
+			{:else if step === 'plan' && !own.length}
+				<button type="button" class="secondary" disabled={busy} onclick={standard}>Lieber den Standardplan</button>
+			{:else if step === 'ueber' || step === 'training' || step === 'ziele' || step === 'gesundheit'}
+				<button type="button" class="secondary" onclick={skip}>Ohne Angaben weiter</button>
+			{/if}
+		</ActionBar>
 	{/if}
 </main>
 
@@ -923,13 +922,6 @@
 	.ob-week b { color: var(--muted-foreground); }
 	.ob-week .rest span, .ob-week small { color: var(--muted-foreground); }
 	.ob-week .restline { grid-template-columns: minmax(0, 1fr); }
-	.ob-bar {
-		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--background) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
-	}
-	.ob-bin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
-	.ob-bin button { width: 100%; }
 	.ob-msg { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); line-height: 1.4; color: var(--destructive-ink); }
 	.ob-msg.ob-off { color: var(--muted-foreground); }
 	.ob-msg :global(svg) { width: 16px; height: 16px; flex: none; }

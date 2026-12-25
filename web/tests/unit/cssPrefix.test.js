@@ -27,6 +27,6 @@ test('backdrop-filter: Form mit -webkit- steht vor der ohne Präfix', () => {
 				}
 			});
 	}
-	assert.ok(pairs >= 15, `nur ${pairs} Stellen gefunden, Suchmuster prüfen`);
+	assert.ok(pairs >= 7, `nur ${pairs} Stellen gefunden, Suchmuster prüfen`);
 	assert.deepEqual(bad, []);
 });

@@ -230,7 +230,7 @@ test('offline eintragen und nachreichen; Tag löschen leert body_log und body_mo
 	await page.getByLabel('Gewicht in kg').fill('80');
 	await page.getByRole('textbox', { name: 'Wade (cm)' }).fill('38');
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
-	await expect(page.getByText('Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.')).toBeVisible();
+	await expect(page.getByText('Auf dem Gerät gespeichert – wird hochgeladen, sobald Netz da ist.')).toBeVisible();
 	await openEntries(page);
 	await expect(page.locator('.list').getByText('80 kg · Wade 38 cm')).toBeVisible();
 	expect(db.user.body_more.log).toEqual([]);

@@ -46,7 +46,7 @@
 	<NumStepper bind:value={kg} step={view.step || 2.5} max={500} label={view.label || 'Gewicht (kg)'} name="Gewicht Drop-Satz" onchange={() => (err = '')} />
 	<NumStepper bind:value={reps} step={1} max={100} decimal={false} label="Wiederholungen" name="Wiederholungen Drop-Satz" onchange={() => (err = '')} />
 </div>
-<label class="tgl"><span>Bis Muskelversagen</span><input type="checkbox" role="switch" class="switch" bind:checked={failure} /></label>
+<label class="tgl"><span>Bis zum Versagen</span><input type="checkbox" role="switch" class="switch" bind:checked={failure} /></label>
 {#if err}<p class="err" role="alert">{err}</p>{/if}
 <button class="primary" onclick={save}>{saveText}</button>
 {@render children?.()}

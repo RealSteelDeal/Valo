@@ -598,7 +598,7 @@
 				{#if whoOpen}<span class="tl-bubble" id="who-bubble"><b class="tl-bubble-title">Warum {goal.zone2}&nbsp;min Ausdauer?</b>{whoNote(goal.zone2)}</span>{/if}
 			{:else}
 				<!-- „Noch kein Trainingstag“ steht schon in der Karte; hier nur die Folge (keine Dublette, Ebene 1 (8)) -->
-				Ohne Trainingstag keine Erinnerungen und kein Wochen-Soll.
+				Ohne Trainingstag gibt es keine Erinnerungen und kein Soll.
 			{/if}
 		</p>
 		<!-- Urlaub oder krank (L-S07): nur hier, nicht im Tag-Sheet -->
@@ -854,7 +854,7 @@
 					<input type="checkbox" role="switch" class="switch" bind:checked={wedCounts} />
 				</label>
 			{/if}
-			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2}&nbsp;min.</p>
+			<p class="mute abnote">Andere Tage bleiben unverändert. Soll je Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2}&nbsp;min.</p>
 			<button class="primary big" onclick={adoptAB}>Wochenplan anpassen</button>
 			<button class="abskip" onclick={() => (abFor = null)}>Nicht jetzt</button>
 		</div>

@@ -36,6 +36,7 @@
 	import Disclosure from '$lib/Disclosure.svelte';
 	import VolumeTable from '$lib/VolumeTable.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import LockedNote from '$lib/LockedNote.svelte';
@@ -113,7 +114,7 @@
 	function dismiss(row, state) {
 		const prev = changeEntries([row.key]);
 		dismissChange([row.key], state, new Date(), { valid: (k) => validUpdKey(k, list) });
-		toast.show(state === 'never' ? 'Wird nicht mehr vorgeschlagen' : 'Ruht 8 Wochen', () => restoreChanges(prev));
+		toast.show(state === 'never' ? 'Wird nicht mehr vorgeschlagen' : 'Kommt in 8 Wochen wieder', () => restoreChanges(prev));
 	}
 
 	// BMI-Automatik (B5): Zeile nur, wenn sie einen Kandidaten geändert hat; „Nicht nötig“ (A18) sofort mit Rückgängig
@@ -384,13 +385,11 @@
 </main>
 
 {#if !empty && !coachLocked}
-	<div class="savebar">
-		<div class="sbin" bind:clientHeight={barIn}>
-			{#if !online}<p class="offlbar"><CloudOff aria-hidden="true" />Übernehmen geht nur mit Netz.</p>{/if}
-			{#if online && !chosen.length && !busy}<p class="pickhint" data-testid="pick-hint">Hake an, was du übernehmen willst.</p>{/if}
-			<button class="primary" disabled={!online || busy || !chosen.length} onclick={applySelected}>{busy ? 'Speichert …' : applyLabel(chosen.length)}</button>
-		</div>
-	</div>
+	<ActionBar class="savebar" bind:height={barIn}>
+		{#if !online}<p class="offlbar"><CloudOff aria-hidden="true" />Übernehmen geht nur mit Netz.</p>{/if}
+		{#if online && !chosen.length && !busy}<p class="pickhint" data-testid="pick-hint">Hake an, was du übernehmen willst.</p>{/if}
+		<button class="primary" disabled={!online || busy || !chosen.length} onclick={applySelected}>{busy ? 'Speichert …' : applyLabel(chosen.length)}</button>
+	</ActionBar>
 {/if}
 
 <UndoToast toast={toast.current} bottom={empty ? 24 : barIn + 52} onundo={() => toast.undo()} />
@@ -442,13 +441,5 @@
 	.lvl2 { margin-top: 20px; display: grid; gap: 4px; border-top: 1px solid var(--border); padding-top: 6px; }
 	.l2tx { margin: 4px 0 8px; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); }
 	.l2list { margin: 4px 0 8px; padding-left: 18px; font-size: var(--fs-md); line-height: 1.4; display: grid; gap: 4px; }
-	.savebar {
-		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
-	}
-	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
-	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
-	.savebar button:disabled { background: var(--muted); color: var(--muted-foreground); opacity: 1; }
 	.pickhint { margin: 0; text-align: center; font-size: var(--fs-md); color: var(--muted-foreground); }
 </style>

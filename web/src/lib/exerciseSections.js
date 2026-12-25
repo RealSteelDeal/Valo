@@ -10,7 +10,7 @@ export const EX_SECTIONS = [
 	{ key: 'eigene', label: 'Eigene Übungen' },
 	...MUSCLE_GROUPS.map((g) => ({ key: g.key, label: g.label, rep: REP[g.key] })),
 	{ key: 'mobil', label: 'Mobilität & Dehnen', rep: REP.mobil },
-	{ key: 'cardio', label: 'Cardio', rep: REP.cardio }
+	{ key: 'cardio', label: 'Ausdauer', rep: REP.cardio }
 ];
 
 /** Abschnitt einer Übung (Key aus EX_SECTIONS). */

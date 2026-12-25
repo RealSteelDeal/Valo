@@ -433,7 +433,7 @@ test('Editor: Block-Sheet, Cardio-Sheet, Block hinzufügen', async ({ page }, ti
 	await S(page, ti, { id: 'editor-block', titel: 'Block bearbeiten (Name, Hinweis, weglassbar, Duplizieren …)', art: 'Sheet', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Editor › Block › ⋯' });
 	await closeSheet(page);
 	await page.locator('.crow').first().click();
-	await expect(dialog(page, 'Cardio')).toBeVisible();
+	await expect(dialog(page, 'Ausdauer-Teil')).toBeVisible();
 	await S(page, ti, { id: 'editor-cardio', titel: 'Cardio-Block (Rolle, Aktivität, Minuten)', art: 'Sheet', route: '/plan/routine?id=…', quelle: 'src/lib/CardioBlockSheet.svelte', ausloeser: 'Editor › Cardio-Zeile' });
 	await closeSheet(page);
 	await page.locator('button.addblock').click();

@@ -116,7 +116,7 @@
 	const weightNow = $derived(weightShown(savedProf, bodyV));
 	const need = $derived(Object.keys(profErr).length ? null : dailyNeed(profileValues(prof)));
 	const fmtK = (v) => Math.round(v).toLocaleString('de-AT');
-	const profText = (st) => (st === 'speichert' ? 'Speichert …' : st === 'gespeichert' ? 'Gespeichert' : st === 'lokal' ? 'Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.' : '');
+	const profText = (st) => (st === 'speichert' ? 'Speichert …' : st === 'gespeichert' ? 'Gespeichert' : st === 'lokal' ? 'Auf dem Gerät gespeichert – wird hochgeladen, sobald Netz da ist.' : '');
 	let profFrom = $state('body');
 	// Nur geänderte Gewichts- oder Körperfettangaben kommen in den Verlauf – nicht jede Profiländerung (z. B. Ruhepuls).
 	const bodyOf = (p) => { const v = profileValues(p); return { kg: v.weight_kg, fat: v.body_fat_pct }; };
@@ -440,7 +440,7 @@
 		refreshStatus();
 	}
 	const native = () => support === 'native';
-	const enable = () => run(native() ? enableLocal : enablePush, () => 'Aktiviert. Schick dir zum Prüfen eine Testmitteilung.');
+	const enable = () => run(native() ? enableLocal : enablePush, () => 'Eingeschaltet. Schick dir zum Prüfen eine Testmitteilung.');
 	const disable = () => run(native() ? disableLocal : disablePush, () => 'Auf diesem Gerät ausgeschaltet.');
 	const test = () => run(native() ? localTest : sendTest, (r) => (native() ? 'Kommt in 3 Sekunden – App dafür ruhig schließen.' : `Gesendet an ${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'}.`));
 
@@ -612,7 +612,7 @@
 	const profTeaser = $derived(profLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : profileLine(savedProf) || 'Noch nicht ausgefüllt');
 	const BODY_KEYS = ['birth_year', 'weight_kg', 'body_fat_pct', 'height_cm'];
 	const bodyBad = $derived(BODY_KEYS.some((k) => profErr[k] && touched[k]) || (profState === 'ungültig' && profFrom === 'body'));
-	const profFlags = $derived(bodyBad ? [{ text: 'Eingabe prüfen', tone: 'error' }] : profState === 'lokal' ? [{ text: 'Noch nicht übertragen', tone: 'info' }] : []);
+	const profFlags = $derived(bodyBad ? [{ text: 'Eingabe prüfen', tone: 'error' }] : profState === 'lokal' ? [{ text: 'Noch nicht hochgeladen', tone: 'info' }] : []);
 	// L-Z05: der Teaser nennt die Bereiche (Ruhepuls, Pulsgurt, Puls aus Health) und je Bereich den Stand
 	const pulsTeaser = $derived([
 		profLocked ? 'Ruhepuls gesperrt' : savedProf.hr_rest ? `Ruhepuls ${savedProf.hr_rest}` : 'Ruhepuls offen',
@@ -788,7 +788,7 @@
 								<button onclick={measureRest} disabled={!!live.s || profLocked}>Ruhepuls messen</button>
 								<button onclick={forget}>Gurt entfernen</button>
 							</div>
-							{#if live.s}<p class="mute">Während einer laufenden Einheit nicht möglich.</p>
+							{#if live.s}<p class="mute">Erst die laufende Einheit beenden.</p>
 							{:else if profLocked}<p class="mute">Ruhepuls messen geht erst nach dem Entsperren: Er steht im verschlüsselten Körperprofil.</p>{/if}
 						{:else}
 							<p class="mute">Brustgurt mit Bluetooth (z.&nbsp;B. Polar H10): Puls über die ganze Einheit, auch bei gesperrtem Bildschirm.</p>
@@ -905,13 +905,13 @@
 					<ol>
 						<li>In Safari auf <b class="shr"><Share aria-hidden="true" />Teilen</b> tippen (je nach iOS unten in der Leiste oder im Menü „⋯“).</li>
 						<li><b>Zum Home-Bildschirm</b> wählen.</li>
-						<li>Die App vom Home-Bildschirm öffnen und hier aktivieren.</li>
+						<li>Die App vom Home-Bildschirm öffnen und hier einschalten.</li>
 					</ol>
 				{:else if support === 'none'}
 					<p data-no-push>Dieser Browser kann keine Mitteilungen. Am Handy geht es in Safari (iPhone) bzw. Chrome (Android).</p>
 				{:else if perm === 'denied'}
 					<!-- Web-App: iOS führt sie unter dem Namen vom Hinzufügen zum Home-Bildschirm; vor R6 installiert noch unter dem alten Namen -->
-					<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → {isNative() ? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm (meist „${APP_NAME}“)`}, dann hier erneut aktivieren.</p>
+					<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → {isNative() ? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm (meist „${APP_NAME}“)`}, dann hier noch einmal einschalten.</p>
 					{#if enabled && support === 'native'}<button onclick={disable}>Ausschalten</button>{/if}
 				{:else if enabled}
 					<p class="on"><span class="dot" aria-hidden="true"></span>Aktiv auf diesem Gerät</p>
@@ -920,9 +920,9 @@
 						<button disabled={busy} onclick={disable}>Ausschalten</button>
 					</div>
 				{:else}
-					<p>Pausen-Ende, Erinnerungen und Wochenrückblick als Mitteilung aufs Handy.</p>
+					<p>Pausenende, Erinnerungen und Wochenrückblick als Mitteilung aufs Handy.</p>
 					{#if support === 'native'}<p class="mute">Die App plant die Mitteilungen direkt am iPhone, auch ohne Netz. Ist die Web-App auf diesem iPhone ebenfalls mit Mitteilungen aktiv, dort ausschalten – sonst kommen Erinnerungen doppelt.</p>{/if}
-					<button class="wide" disabled={busy} onclick={enable}>Mitteilungen aktivieren</button>
+					<button class="wide" disabled={busy} onclick={enable}>Mitteilungen einschalten</button>
 				{/if}
 				{#if msg}<Message class="msg" text={msg} />{/if}
 			</div>

@@ -28,7 +28,7 @@
 			{#if view.photos}<li>{view.photos === 1 ? 'ein Fortschrittsfoto' : `${view.photos} Fortschrittsfotos`}</li>{/if}
 			{#if view.photosUnknown}<li>vielleicht Fortschrittsfotos (ließ sich gerade nicht prüfen)</li>{/if}
 			{#if view.running}<li>die laufende Einheit</li>{/if}
-			{#if view.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Wochen-Soll</li>{/if}
+			{#if view.unsent}<li>Änderungen an Profil, Gewicht, Notizen oder Soll</li>{/if}
 			{#if view.deletes}<li>{view.deletes === 1 ? 'ein gelöschter Eintrag, der am Server noch steht' : `${view.deletes} gelöschte Einträge, die am Server noch stehen`}</li>{/if}
 			{#if view.localOnly}<li>Gründe deiner Pausen (nur auf diesem Gerät, bis du die Verschlüsselung einrichtest)</li>{/if}
 		</ul>

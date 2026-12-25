@@ -1,5 +1,6 @@
 <script>
 	import ReportButton from '$lib/ReportButton.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	// Verschlüsselung (Freunde-Paket, Schnitte F-E4 und F-E5, Konzept freunde-e2e.md 5.2, 5.3, 7.2, 7.3, 7.7, 7.8;
 	// Verschlanken V10 a: eigene Unterseite aus Einstellungen → Konto). Einrichten (Passphrase zweimal, Code anzeigen,
 	// Häkchen und einen Block abtippen, dann ein Update am Server), Entsperren auf einem weiteren Gerät mit Passphrase oder
@@ -295,7 +296,7 @@
 		<form class="vform" onsubmit={submitForm} novalidate>
 			<h2 class="steptitle">{TITLES[flow]}</h2>
 			{#if flow === 'setup'}
-				<p class="mute">Am besten vier zufällige Wörter oder vom Passwort-Manager erzeugt. Nicht dein Login-Passwort.</p>
+				<p class="mute">Am besten vier zufällige Wörter oder vom Passwort-Manager erzeugt. Nicht das Passwort, mit dem du dich anmeldest.</p>
 			{:else if flow === 'rekey'}
 				<p>Du weißt Passphrase und Code nicht mehr? Dann erzeugt die App einen neuen Schlüssel. Sie verschlüsselt deine Angaben und Fortschrittsfotos damit neu und gibt dir eine neue Passphrase und einen neuen Code.</p>
 				<p class="mute">Deine anderen Geräte fragen danach einmal nach der neuen Passphrase.</p>
@@ -440,10 +441,10 @@
 			<Message kind="error" box text={`${NO_CRYPTO} Dort kannst du sie einrichten.`} />
 		{:else}
 			<!-- Fest unten (Ebene 1, Regel 2): bei Bestandskonten mit dem Hinweis zur älteren iPhone-App sonst unter dem Falz -->
-			<div class="startbar">
+			<ActionBar class="startbar" sticky>
 				{#if !online}<p class="mute" role="status">Einrichten geht nur mit Netz.</p>{/if}
 				<button class="primary wide" disabled={!online} onclick={() => start('setup')}>Verschlüsselung einrichten</button>
-			</div>
+			</ActionBar>
 		{/if}
 	{/if}
 </main>
@@ -473,10 +474,6 @@
 	.vaultpage section > .danger-out, .forgot > button { justify-self: start; }
 	.vaultpage .tl-textbtn { justify-self: start; }
 	.wide { width: 100%; }
-	.startbar {
-		position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px;
-		margin: 0 calc(-1 * max(4vw, 16px)) -32px; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--border);
-	}
+	.vaultpage :global(.startbar) { margin-block: 0 -32px; }
 	.donemsg { font-weight: 600; }
 </style>

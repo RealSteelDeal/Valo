@@ -37,7 +37,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 		assert.doesNotMatch(strip(src), /Summe/);
 		assert.doesNotMatch(strip(src), /Weiteres Cardio|Weitere Einheiten|Ausdauer zusammen|Zone 2|Zone&nbsp;2/);
 	}
-	assert.match(activity, /zählen zur Ausdauer und damit auch zum Soll \(WHO-Richtwert 150&nbsp;min\)/);
+	assert.match(activity, /zählen zur Ausdauer und zum Soll/);
 	const start = read('src/routes/+page.svelte');
 	assert.doesNotMatch(start, />Extra</);
 	// Satzzeile der Woche (V12 b): nur Kraft und Ausdauer

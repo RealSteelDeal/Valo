@@ -28,11 +28,11 @@
 	const setRole = (role) => role !== b.role && set({ role, zone2: role === 'main' });
 </script>
 
-<BottomSheet {open} {onclose} title="Cardio">
+<BottomSheet {open} {onclose} title="Ausdauer-Teil">
 	{#if b}
 		<div class="cform">
 			<div class="fld">
-				<span class="lbl" id="role-l">Rolle</span>
+				<span class="lbl" id="role-l">Wofür</span>
 				<div class="chips" role="group" aria-labelledby="role-l">
 					{#each ROLES as r (r.key)}
 						<Chip class="chip" pressed={b.role === r.key} onclick={() => setRole(r.key)}>{r.label}</Chip>
@@ -41,9 +41,9 @@
 			</div>
 
 			<div class="fld">
-				<span class="lbl" id="act-l">Aktivität</span>
+				<span class="lbl" id="act-l">Gerät</span>
 				<div class="acts" role="radiogroup" use:radioGroup aria-labelledby="act-l">
-					{#each [{ key: '', label: 'Keine Vorgabe (zuletzt gewählt)' }, ...ACTIVITIES] as a (a.key)}
+					{#each [{ key: '', label: 'Gerät nach Wahl' }, ...ACTIVITIES] as a (a.key)}
 						<button type="button" role="radio" class="act" aria-checked={b.activity === a.key} onclick={() => set({ activity: a.key })}>
 							<ActivityIcon key={a.key} />
 							<span>{a.label}</span>
@@ -51,7 +51,7 @@
 						</button>
 					{/each}
 				</div>
-				{#if b.activity === 'rudern'}<p class="hint">{ROWING_HINT}</p>{/if}
+				{#if b.activity === 'rudern'}<p class="hint">{ROWING_HINT}</p>{:else if !b.activity}<p class="hint">In der Einheit ist das Gerät vom letzten Mal vorgewählt.</p>{/if}
 			</div>
 
 			<div class="fld">
@@ -62,7 +62,7 @@
 
 			{#if presetFields(b.activity).length}
 				<div class="fld">
-					<span class="lbl">Intensität (optional)</span>
+					<span class="lbl">Gerätewerte (optional)</span>
 					<div class="ints">
 						{#each presetFields(b.activity) as f (f)}
 							<label>

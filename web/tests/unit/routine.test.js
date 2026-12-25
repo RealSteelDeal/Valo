@@ -230,7 +230,7 @@ test('validateRoutine: Fehler direkt am Feld', () => {
 		'blocks.2.items.1.repsTo': 'ab „von“ bis 99',
 		'blocks.2.items.1.rest': '0–600\u00a0s',
 		'blocks.2.items.2.repsFrom': '5–600',
-		'blocks.3.items': 'Genau ein Cardio-Teil',
+		'blocks.3.items': 'Genau ein Ausdauer-Teil',
 		'blocks.4.items.0.exercise': 'Übung wählen',
 		'blocks.4.items.0.hold': '5–600\u00a0s'
 	});

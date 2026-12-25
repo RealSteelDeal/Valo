@@ -244,10 +244,10 @@
 		const hasAvg = withSoll.some((r) => r.avg > 0);
 		if (!withSoll.some((r) => r.ist > 0) && hasAvg) {
 			const reachedAvg = withSoll.filter((r) => (r.avg || 0) >= r.soll).length;
-			return `Ø ${volume.avgWeeks} ${volume.avgWeeks === 1 ? 'Woche' : 'Wochen'}: ${reachedAvg} von ${withSoll.length} Gruppen auf Soll`;
+			return `Ø ${volume.avgWeeks} ${volume.avgWeeks === 1 ? 'Woche' : 'Wochen'}: ${reachedAvg} von ${withSoll.length} Muskelgruppen im Soll`;
 		}
 		const reached = withSoll.filter((r) => (r.ist || 0) >= r.soll).length;
-		return `Diese Woche ${reached} von ${withSoll.length} Gruppen auf Soll`;
+		return `Diese Woche ${reached} von ${withSoll.length} Muskelgruppen im Soll`;
 	});
 	// Leerzustand: das Soll aus dem Wochenplan als eine Zeile (Einfach 3.5)
 	const goalLine = $derived.by(() => {
@@ -788,7 +788,7 @@
 							<p class="mute small">
 								Soll aus deinem Wochenplan: {now.kraftSoll}× Kraft und {now.soll}&nbsp;min Ausdauer pro Woche (Tage mit „Bonus“ zählen nicht).
 								{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
-								Zur Ausdauer zählen alle Cardio-Minuten deiner Einheiten (auch Aufwärmen und Cool-down) und sonstige Aktivitäten ab mittlerer Anstrengung (WHO; „Sonstiges“ ab „mittel“). Zügige Minuten im Ausdauer-Teil zählen doppelt: am Gerät mit eingetragenem Tempo, Watt, Schritten pro Minute oder Steigung über der Grenze, bei Aktivitäten „anstrengend“ (WHO: 75&nbsp;min zügig entsprechen 150&nbsp;min in mittlerem Tempo). Sie zählen auch zum Soll; der WHO-Richtwert ist 150&nbsp;min pro Woche.
+								Zur Ausdauer zählen alle Minuten der Ausdauer-Teile deiner Einheiten (auch Aufwärmen und Cool-down) und sonstige Aktivitäten ab mittlerer Anstrengung (WHO; „Sonstiges“ ab „mittel“). Zügige Minuten im Ausdauer-Teil zählen doppelt: am Gerät mit eingetragenem Tempo, Watt, Schritten pro Minute oder Steigung über der Grenze, bei Aktivitäten „anstrengend“ (WHO: 75&nbsp;min zügig entsprechen 150&nbsp;min in mittlerem Tempo). Sie zählen auch zum Soll; der WHO-Richtwert ist 150&nbsp;min pro Woche.
 							</p>
 						</Disclosure>
 					</Disclosure>
@@ -816,7 +816,7 @@
 						{#if cBoth}<Segment options={[{ key: 'main', label: 'Hauptteil' }, { key: 'warm', label: cWarmLabel }]} value={cRole} label="Teil" size="sm" class="crole" onchange={(v) => (cRolePick = v)} />{/if}
 					</section>
 					{#if cRole === 'warm'}<p class="mute cnote" data-testid="cardio-warm">{cWarmLabel} zählt nicht für Bestwerte und Ziele.</p>{/if}
-					{#if cShortMax && !cBests.length}<p class="mute cnote" data-testid="cardio-short">Bestwerte ab 10&nbsp;min · deine Teile dauern {fmtNum(cShortMax, 0)}&nbsp;min</p>{/if}
+					{#if cShortMax && !cBests.length}<p class="mute cnote" data-testid="cardio-short">Bestwerte ab 10&nbsp;min · deine Ausdauer-Teile dauern {fmtNum(cShortMax, 0)}&nbsp;min</p>{/if}
 					{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, Stufe, Tempo oder Distanz ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
 					{#if cJourney}
 						<section class="cjourney" data-testid="cardio-journey">
@@ -868,7 +868,7 @@
 							</div>
 						</section>
 					{:else}
-						<p class="mute cnote">In diesem Zeitraum gibt es keine Teile mit diesem Gerät.</p>
+						<p class="mute cnote">In diesem Zeitraum gibt es keine Ausdauer-Teile mit diesem Gerät.</p>
 					{/if}
 					{#if cTrend}<p class="ctrend" data-testid="cardio-pulse"><HeartPulse aria-hidden="true" /><span>{cTrend}</span></p>{/if}
 					{#if cBests.length}
@@ -910,7 +910,7 @@
 				<TipCard tip={sectionTips.schulter} compact class="sec-tip" />
 				{#if shoulder.length}
 					<section>
-						<h3>Schulterwert pro Einheit <span class="sub">0&nbsp;=&nbsp;keine, 10&nbsp;=&nbsp;stark</span></h3>
+						<h3>Schulterwert je Einheit <span class="sub">0&nbsp;=&nbsp;keine, 10&nbsp;=&nbsp;stark</span></h3>
 						<LineChart
 							points={shoulder}
 							label="Schulterwert über {shoulder.length} Einheiten, Skala 0 bis 10"
@@ -1102,4 +1102,6 @@
 	.exrow :global(svg) { grid-area: c; width: 18px; height: 18px; color: var(--muted-foreground); }
 	.exportlink { margin: 24px 0 0; font-size: var(--fs-md); }
 	.exportlink a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); }
+	/* breites Fenster: Kopf und Reiter bleiben schmal, auch wenn der Überblick zweispaltig wird (kein Springen beim Reiterwechsel) */
+	@media (min-width: 1024px) { main > :global(.tl-page-head), .tabs { max-width: 696px; } }
 </style>

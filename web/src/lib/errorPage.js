@@ -14,7 +14,7 @@ export function errorKind({ status = 500, message = '', online = true } = {}) {
 export const ERROR_TEXTS = {
 	missing: { title: 'Seite nicht gefunden', text: 'Diese Seite gibt es in der App nicht oder nicht mehr. Deine Daten sind davon nicht betroffen.', action: 'Zur Startseite' },
 	offline: { title: 'Ohne Netz nicht verfügbar', text: 'Diese Seite war noch nicht auf dem Gerät gespeichert. Mit Netz lädt sie einmal, danach geht sie auch ohne Netz.', action: 'Erneut versuchen' },
-	error: { title: 'Da ist etwas schiefgelaufen', text: 'Die Seite konnte nicht angezeigt werden. Eine laufende Einheit und Einträge, die aufs Hochladen warten, sind sicher auf dem Gerät gespeichert.', action: 'Neu laden' }
+	error: { title: 'Unerwarteter Fehler', text: 'Die Seite konnte nicht angezeigt werden. Eine laufende Einheit und Einträge, die aufs Hochladen warten, sind sicher auf dem Gerät gespeichert.', action: 'Neu laden' }
 };
 
 /** Technische Details zum Kopieren (keine Kontodaten: nur Meldung, Pfad und App-Stand). */

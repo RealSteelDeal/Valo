@@ -777,6 +777,7 @@
 	.first :global(svg), .all :global(svg), .acts :global(svg) { width: 18px; height: 18px; flex: none; }
 	.ctl { display: grid; gap: 8px; margin-top: 16px; }
 	.grid { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+	@media (min-width: 640px) { .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 	.tile { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; min-height: 44px; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--muted); color: var(--muted-foreground); overflow: hidden; }
 	.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 	.tile.pend img { filter: brightness(0.6); }

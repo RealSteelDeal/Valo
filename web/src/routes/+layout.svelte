@@ -52,7 +52,8 @@
 	import { wakeLive, syncLive, flushLiveNow, onLiveGone, POLL_MS } from '$lib/liveSync.svelte.js';
 	import { reportUi } from '$lib/report.svelte.js';
 	import { installErrorLog } from '$lib/report';
-	import { showsTabs } from '$lib/nav';
+	import { showsTabs, showsSideNav } from '$lib/nav';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { canViewTransition, installSwitchGlow, moments, navTransition, reducedMotion, tabsStay, isFeier } from '$lib/motion';
 	// Schalter „Erfolge zeigen“ (Erfolge K1): aus = jede Feier sofort im Endzustand; Rückmeldungen laufen weiter
 	moments.setEnabled((kind) => !isFeier(kind) || showAchievements(progressField.get()));
@@ -79,6 +80,10 @@
 		refreshPush();
 	});
 	const showTabs = $derived(authed && !loginGate.pending && showsTabs(page.url.pathname));
+	// Breites Fenster: Navigation links auch auf Unterseiten ohne Tab-Leiste (nav.js). Am Handy bleibt sie dort weg, deshalb
+	// nicht per CSS versteckt: Disclosure und depth.js messen an `nav.tabbar`.
+	const wide = new MediaQuery('(min-width: 1024px)', false);
+	const showNav = $derived(showTabs || (authed && !loginGate.pending && wide.current && showsSideNav(page.url.pathname)));
 
 	// Einwilligungen (Freunde F6, Konzept 3.6, D8–D10): Stand vom Server laden (Start, „online“, Anmelden); fehlt A bei
 	// einem Konto ab dem Stichtag, Bestandskonto noch nie gefragt bzw. neue Fassung → /einwilligung (auch vor dem
@@ -271,9 +276,11 @@
 	});
 </script>
 
+{#if showNav && wide.current}<a class="tl-skip" href="#hauptnavigation">Zur Navigation</a>{/if}
 {@render children()}
 
 <!-- oben, damit er keinen Rückgängig-Hinweis einer Seite verdeckt -->
 <UndoToast toast={fullToast.current} top={64} onundo={() => fullToast.undo()} />
 {#if authed}<ReportSheet update={updated.current} /><LiveSyncSheet />{/if}
-{#if showTabs}<AppBanner update={updated.current} blockState={updateState} quiet={!!page.error} path={page.url.pathname} /><TabBar />{/if}
+{#if showTabs}<AppBanner update={updated.current} blockState={updateState} quiet={!!page.error} path={page.url.pathname} />{/if}
+{#if showNav}<TabBar />{/if}

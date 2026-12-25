@@ -1045,7 +1045,7 @@
 			{:else if k === 'missed'}
 				<button type="button" class="hintrow card" data-testid="catch-up" data-hint="missed" aria-haspopup="dialog" onclick={openMove}>
 					<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>„{routineLabel(caught.miss.name, { kind: false, day: caught.miss.label }) || (caught.miss.slot.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft')}“ noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
-					<span class="cgo">Umplanen</span><ChevronRight class="cchev" aria-hidden="true" />
+					<span class="cgo">Verschieben</span><ChevronRight class="cchev" aria-hidden="true" />
 				</button>
 			{:else if k === 'media_missing'}
 				<!-- T3; ohne Netz nur der Satz (M-06), der Knopf kommt mit dem Netz -->
@@ -1116,7 +1116,7 @@
 						{#if rings?.kraft || rings?.ausdauer}<WeekRings {rings} show={false} />{/if}
 						<div class="wlegend">
 							{#if wline.length}<p class="wline" data-testid="week-line">{#each wline as part, i (i)}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : 'kraft'}><span class="num">{part}</span>{#if part.startsWith('Ausdauer') && week?.extra > 0}<InfoButton small kind="info" title="zügig zählt doppelt" controls="brisk-bubble" bind:open={briskOpen} />{/if}</span>{#if i < wline.length - 1}<span class="sr-only">{' · '}</span>{/if}{/each}</p>{/if}
-							{#if briskOpen && week?.extra > 0}<div class="tl-bubble" id="brisk-bubble"><b class="tl-bubble-title">Was zählt doppelt?</b>Zügige Ausdauer-Minuten zählen fürs Soll doppelt. Welche das waren, steht im Verlauf.</div>{/if}
+							{#if briskOpen && week?.extra > 0}<div class="tl-bubble" id="brisk-bubble"><b class="tl-bubble-title">Was zählt doppelt?</b>Zügige Ausdauer-Minuten zählen doppelt zum Soll. Welche das waren, steht im Verlauf.</div>{/if}
 							{#if wstatus.length}
 								<ul class="wstat" data-testid="week-status">
 									{#each wstatus as l (l.icon + l.text)}

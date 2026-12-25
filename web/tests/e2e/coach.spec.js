@@ -71,13 +71,13 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	await expect(page.locator('#q-exp > summary')).toContainText('geändert');
 	await expect(saveBtn(page)).toBeVisible();
 	await question(page, 'time');
-	await expect(page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung
+	await expect(page.getByRole('textbox', { name: 'Kraft: Tage je Woche' })).toHaveValue('3'); // Vorgabe nach Erfahrung
 	// ungültige Eingabe: Teaser zeigt sie nicht („9× Kraft“), nur „Eingabe prüfen“ (Gegenprüfung 20. 12. 2026)
-	await page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' }).fill('9');
+	await page.getByRole('textbox', { name: 'Kraft: Tage je Woche' }).fill('9');
 	await expect(page.locator('#q-time > summary')).toContainText('Eingabe prüfen');
 	await expect(page.locator('#q-time > summary')).not.toContainText('9×');
-	await page.getByRole('textbox', { name: 'Kraft: Tage pro Woche' }).fill('3');
-	await page.getByRole('button', { name: 'Kraft: Tage pro Woche: 1 weniger' }).click();
+	await page.getByRole('textbox', { name: 'Kraft: Tage je Woche' }).fill('3');
+	await page.getByRole('button', { name: 'Kraft: Tage je Woche: 1 weniger' }).click();
 	await page.getByRole('radio', { name: '60', exact: true }).click();
 	await expect(page.locator('#q-time > summary')).toContainText('2× Kraft');
 	await (await question(page, 'focus')).getByRole('button', { name: 'Rücken', exact: true }).click();
@@ -363,7 +363,7 @@ test('Review E2: Prüffehler im zugeklappten Akkordeon ist markiert, „Speicher
 
 	const day = await question(page, 'day');
 	await day.getByRole('radio', { name: 'Sitzend' }).click();
-	await day.getByRole('textbox', { name: 'Stunden Sitzen pro Tag' }).fill('20');
+	await day.getByRole('textbox', { name: 'Stunden Sitzen je Tag' }).fill('20');
 	await expect(day.locator('.err')).toHaveText('0 bis 16 Stunden');
 	await day.locator(':scope > summary').click();
 	await expect(day).not.toHaveAttribute('open', '');
@@ -377,9 +377,9 @@ test('Review E2: Prüffehler im zugeklappten Akkordeon ist markiert, „Speicher
 	expect(box.height).toBeLessThanOrEqual(52);
 	await save.click();
 	await expect(day).toHaveAttribute('open', '');
-	await expect(day.getByRole('textbox', { name: 'Stunden Sitzen pro Tag' })).toBeFocused();
+	await expect(day.getByRole('textbox', { name: 'Stunden Sitzen je Tag' })).toBeFocused();
 	expect(coachPatches(db)).toHaveLength(0);
-	await day.getByRole('textbox', { name: 'Stunden Sitzen pro Tag' }).fill('8');
+	await day.getByRole('textbox', { name: 'Stunden Sitzen je Tag' }).fill('8');
 	await expect(day.locator(':scope > summary .tl-flag--error')).toHaveCount(0);
 	await expect(page.locator('.savebar')).not.toContainText('markierte Feld');
 	await save.click();

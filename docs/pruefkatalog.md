@@ -68,6 +68,7 @@ Fester Kriterienkatalog für jeden Prüf- und Optimierungsauftrag an Valo (Proje
 - **D6 Bausteine:** Gleiches sieht gleich aus (Karten, Akkordeons, Listenzeilen, Knöpfe, Chips); Abweichungen sind begründet.
 - **D7 Fotos von Menschen (seit 18. 12. 2026):** Wo genug Platz ist (Hauptaktion bleibt im ersten Blick ganz sichtbar, nicht in Einheit, Sheets, Formularen mit vielen Feldern, Einstellungen; Anmelden mit zwei Feldern ist erlaubt), zeigt die App ein Stockfoto von echten Menschen beim Training, passend zu Art und Geschlecht (Konzept `docs/konzepte/fotos.md`). Ein großer Bildschirm ohne Menschen, wo eins Platz hätte, zählt als Fund; ein Foto, das Bedienung verdrängt, ebenso.
 - **D8 Ein Baustein je Leiste und Fuß (seit 23. 12. 2026):** Speicher- und Aktionsleisten sowie Sheet-Füße kommen aus einem Baustein; feste Leisten fluchten mit der Inhaltsspalte.
+- **D9 Breites Fenster (seit 25. 12. 2026):** Ab 1024 px steht die Navigation links auf jeder Seite der App (außer Einheit, Onboarding, Einwilligung, Registrierung); der Inhalt beginnt überall an derselben linken Kante, zweispaltig bis 1064 px, einspaltig höchstens 760 px. Nichts wird nur gestreckt: Tabellen, Diagramme, Formulare und Fließtext (höchstens 68 Zeichen je Zeile) bleiben in der Spalte, Leisten und Sheets stehen über der Inhaltsspalte, Hover gibt es nur bei Zeiger mit Hover.
 
 ### E Bedienung am Handy
 
@@ -176,6 +177,8 @@ Was sich als Regel fassen lässt, wird zum Test, damit es nicht wieder einschlei
 
 | Kriterium | Regel im Test |
 | --- | --- |
+| B6 Wortliste (25. 12. 2026) | kein „Cardio“, „Editor“, „Zeitbudget“, „Muskelversagen“, „Login“, „Wochen-Soll“, „Keine Vorgabe“, „aktivieren“, „Pausen-Ende“, „Einverstanden/Zustimmen“, „Hilfe/Unterstützung“ am Gewicht, „Zug/Druck“ als Bewegung, „übertragen“ fürs Hochladen in sichtbaren Texten |
+| D8 Leiste | `vereinheitlichen.test.js`: keine Seite baut eine eigene feste oder klebende Leiste am unteren Rand, alle nutzen `ActionBar` |
 | B2 Floskeln, B8 Fehler | keine „Ups/Oops/Lorem“, kein „Super!“ allein, keine Werbesprache („nahtlos“, „mühelos“, „Entdecke“, „optimal“), kein „Hier kannst du/Diese Seite zeigt/Hier erscheinen“, kein „später erneut“, kein „Weiter geht’s.“ als Rückfall, kein „noch nicht getestet“, kein „nicht nur … sondern auch“, kein „in der Regel/eventuell/individuell“, „Hinweis:“ nicht als Vorspann, „hat nicht geklappt“ nur mit nächstem Schritt oder Grund |
 | B3/B12 Tonlage | kein „!“ nach einem Wort und kein Emoji in App-Texten (Ausnahme `notifyText.js`), keine Wörter wie „Endspurt“, „nicht nachlassen“, „quälen“, „Gains“, „verpasst“; Satzvorräte außerhalb der Einheit in `trainerLines.test.js` (höchstens 12 Wörter, sprechbar) |
 | B5 Satzbau | keine Pfeilketten zwischen Wörtern; „vorher → nachher“ zwischen Werten bleibt |

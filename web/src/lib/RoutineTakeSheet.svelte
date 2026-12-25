@@ -48,7 +48,7 @@
 				const res = await saveRoutineChanges({ ...routine, updated: '' }, takeChanges(routine.id, $state.snapshot(view.edits)), { templates, exercises });
 				if (!res.ok) {
 					error = res.reason === 'draft'
-						? `„${routineLabel(routine.name)}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`
+						? `„${routineLabel(routine.name)}“ hat einen offenen Entwurf. Erst die Routine öffnen und ihn speichern oder verwerfen.`
 						: res.reason === 'invalid' ? 'Die Routine wäre so nicht gültig – im Plan bearbeiten.' : 'Die Routine hat sich inzwischen geändert – nichts mehr zu übernehmen.';
 					busy = false;
 					return;
@@ -92,7 +92,7 @@
 			{/if}
 			<NetOnly verb="Routinen ändern" />
 			{#if error}<p class="err" role="alert">{error}</p>{/if}
-			<button class="primary" disabled={!canSave} onclick={save}>{busy ? 'Speichert …' : copy ? 'Als neue Routine speichern' : 'In Routine speichern'}</button>
+			<button class="primary" disabled={!canSave} onclick={save}>{busy ? 'Speichert …' : copy ? 'Als neue Routine speichern' : 'In die Routine übernehmen'}</button>
 		{/if}
 	{/if}
 </BottomSheet>

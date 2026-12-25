@@ -57,7 +57,7 @@ test('Einheit-Ansicht: Wert, Marke „zügig ×2“ und Satz, wie es fürs Soll 
 	await expect(run).toContainText(/15\s?min.*9\s?km\/h/);
 	await expect(run.locator('.brisk-mark')).toHaveText('zügig ×2');
 	await expect(page.locator('.brisk-mark')).toHaveCount(1);
-	await expect(page.getByText('Zählt für dein Soll als 45 min: 15 min zügig doppelt.')).toBeVisible();
+	await expect(page.getByText('Zählt zum Soll mit 45 min: 15 min zügig doppelt.')).toBeVisible();
 });
 
 test('Start: „zügig zählt doppelt“ hinter dem Info-Knopf an „Ausdauer …“, kein Satz „Noch offen“', async ({ page }) => {
@@ -68,5 +68,5 @@ test('Start: „zügig zählt doppelt“ hinter dem Info-Knopf an „Ausdauer �
 	await expect(line).toContainText('Ausdauer 45/');
 	await expect(card.getByText(/Noch offen|zügig zählt doppelt\)/)).toHaveCount(0);
 	await line.getByRole('button', { name: 'Info: zügig zählt doppelt' }).click();
-	await expect(card.locator('#brisk-bubble')).toContainText('Zügige Ausdauer-Minuten zählen fürs Soll doppelt.');
+	await expect(card.locator('#brisk-bubble')).toContainText('Zügige Ausdauer-Minuten zählen doppelt zum Soll.');
 });

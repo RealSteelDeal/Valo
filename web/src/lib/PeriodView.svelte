@@ -128,7 +128,7 @@
 								<span class="wn">{rowName(r)}</span>
 								<span class="ws">{dayWord(r.started)}{#if r.duration}{' · '}{fmtNum(r.duration, 0)}&nbsp;min{/if}{#if r.act}{' · '}sonstige Aktivität{/if}</span>
 							</span>
-							{#if r.pending || r.act?.pending}<CloudUpload class="wpend" aria-label="noch nicht hochgeladen" />{/if}
+							{#if r.pending || r.act?.pending}<CloudUpload class="wpend" role="img" aria-label="noch nicht hochgeladen" />{/if}
 							<ChevronRight class="wchev" aria-hidden="true" />
 						</a></li>
 					{/each}

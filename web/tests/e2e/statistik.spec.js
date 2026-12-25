@@ -45,7 +45,7 @@ test('Verlauf: Karte „Deine Zahlen“ mit Schnitt, Monaten, Vergleich und „M
 	await card.scrollIntoViewIfNeeded();
 	await expect(card.getByRole('heading', { name: 'Deine Zahlen' })).toBeVisible();
 	await expect(card.getByTestId('month-hero')).toHaveText('2');
-	await expect(card).toContainText('Einheiten pro Woche');
+	await expect(card).toContainText('Einheiten je Woche');
 	await expect(card).toContainText('Ø der letzten 12\u00a0Wochen');
 	await expect(card.getByRole('img')).toHaveAttribute('aria-label', 'Einheiten je Monat: Juli 8, August 9, September 9, Oktober 8, November 9, Dezember 5 (läuft)');
 	await expect(card.locator('.legend')).toContainText('Ø 9\u00a0Einheiten je Monat'); // Ø mit Wort, nicht nur „Ø 9 je Monat“

@@ -269,7 +269,22 @@ const WORDS = [
 	[/\bBugs?\b/, '„Fehler oder Idee melden“ statt „Bug“'],
 	[/Setzung|Gestaltungsentscheidung/, '„von der App festgelegt“'],
 	[/\bTraining (starten|beenden|fortsetzen)/, '„Einheit starten/beenden“'],
-	[/Datum und Uhrzeit/, '„Datum und Startzeit“']
+	[/Datum und Uhrzeit/, '„Datum und Startzeit“'],
+	// Vereinheitlichen der Wortliste (Prüfung Oberfläche 23. 12. 2026, Paket 4 vom 25. 12. 2026)
+	[/\bCardio/, '„Ausdauer“ statt „Cardio“ (Art, Teil, Gerät)'],
+	[/\b(Routinen-?)?Editor\b/, '„Routine bearbeiten“ statt „Editor“'],
+	[/Zeitbudget/, '„Kürzer“ statt „Zeitbudget“'],
+	[/Muskelversagen/, '„Versagen“ (Schalter „Bis zum Versagen“)'],
+	[/\bLogin/, '„anmelden“ statt „Login“'],
+	[/Wochen-Soll/, '„Soll“ statt „Wochen-Soll“'],
+	[/Keine Vorgabe/, '„Gerät nach Wahl“'],
+	[/\b[Aa]ktivier(en|t)\b/, '„einschalten“ statt „aktivieren“'],
+	[/Pausen-Ende/, '„Pausenende“'],
+	[/^Einverstanden$|^Zustimmen( geht|$)/, '„Einwilligen“ als Wort der Hauptaktion'],
+	[/Ausdauer-Eintr|Cardio-Teil/, '„Ausdauer-Teil“'],
+	[/kg (weniger |mehr )?(Hilfe|Unterstützung)|(Mehr|Weniger|Ohne) Unterstützung/, '„Gegengewicht“'],
+	[/\bZug (waagrecht|senkrecht)|Zug- und Druck|Bein, Zug und Druck/, '„Ziehen“ und „Drücken“ (Bewegung)'],
+	[/wird übertragen|Noch nicht übertragen/, '„hochladen“ statt „übertragen“']
 ];
 const wordRule = (t) => {
 	for (const [re, hint] of WORDS) if (re.test(t.text)) return hint;
@@ -282,7 +297,10 @@ const wordRule = (t) => {
 const WORD_ALLOW = [
 	['lib/exerciseNames.js', 'Dead Bug', 'Name einer Übung'],
 	['lib/routine.js', /^Zone 2$/, 'frühere automatische Blocknamen (AUTO_NAMES_OLD), nur zum Wiedererkennen alter Routinen'],
-	['lib/stats.js', /^RIR$/, 'Spaltenkopf im CSV (einfach.test.js: rirLabel/CSV behält „RIR“)']
+	['lib/stats.js', /^RIR$/, 'Spaltenkopf im CSV (einfach.test.js: rirLabel/CSV behält „RIR“)'],
+	['lib/routine.js', /^Cardio$/, 'frühere automatische Blocknamen (AUTO_NAMES_OLD), nur zum Wiedererkennen alter Routinen'],
+	['lib/privacy.js', 'Wochen-Soll', 'Datenschutzerklärung: Wortlaut der Fassung bleibt, bis eine neue Fassung ansteht'],
+	['lib/storageInfo.js', 'Wochen-Soll', 'Liste „Was gespeichert wird“ gehört zur Datenschutzerklärung (gleiche Fassung)']
 ];
 
 test('Wortliste: verbotene Wörter in sichtbaren Texten', () => {
@@ -349,7 +367,7 @@ const DIGIT_ALLOW = [
 	['routes/einstellungen/+page.svelte', 'moderater Bereich nach ACSM', 'TODO U5/U6 parallel'],
 	['routes/koerper/+page.svelte', 'liegen alle 2 kg zwischen', 'TODO U5/U6 parallel'],
 	['routes/koerper/aktivitaet/+page.svelte', '150 min (WHO)', 'TODO U5/U6 parallel'],
-	['routes/verlauf/+page.svelte', 'Zur Ausdauer zählen alle Cardio-Minuten', 'TODO U5/U6 parallel'],
+	['routes/verlauf/+page.svelte', 'Zur Ausdauer zählen alle Minuten der Ausdauer-Teile', 'TODO U5/U6 parallel'],
 	['routes/koerper/aktivitaet/+page.svelte', 'WHO-Richtwert 150 min', 'TODO U5/U6 parallel; einfach.test.js prüft den Satz']
 ];
 

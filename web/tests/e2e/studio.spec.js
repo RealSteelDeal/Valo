@@ -382,7 +382,7 @@ test('Kürzer: Krafttag auf 60 min (realistisch geschätzt 75): Vorschau = Start
 	const preview = sheet.getByRole('status');
 	await expect(preview).toContainText('Kürzer: Aufwärmen 10 → 5 min');
 	await expect(preview).toContainText('Weniger Sätze: Hyperextension 3 → 2');
-	await expect(preview).toContainText('Gekürzt ca. 60 min · Pausen bleiben gleich · Wochen-Soll bleibt');
+	await expect(preview).toContainText('Gekürzt ca. 60 min · Pausen bleiben gleich · Soll bleibt');
 	await sheet.getByRole('button', { name: 'Gekürzt starten · ca. 60 min' }).click();
 
 	await expect(page).toHaveURL(/\/einheit$/);
@@ -598,8 +598,8 @@ test('Hinweistitel ohne Umbruch: Steigern, Erst mehr Wdh, Mehr Wdh, Leichter, L�
 });
 
 for (const [label, history, title] of [
-	['Weniger Unterstützung', [[3, [16, 16]]], 'Weniger Unterstützung: 27,5 kg'],
-	['Mehr Unterstützung', [[7, [9, 10]], [3, [9, 10]]], 'Mehr Unterstützung: 32,5 kg']
+	['Weniger Gegengewicht', [[3, [16, 16]]], 'Weniger Gegengewicht: 27,5 kg'],
+	['Mehr Gegengewicht', [[7, [9, 10]], [3, [9, 10]]], 'Mehr Gegengewicht: 32,5 kg']
 ]) {
 	test(`Hinweistitel ohne Umbruch: ${label} bei 390 und 360 px`, async ({ page }) => {
 		await mockApi(page, { preset: presetSessions(history.map(([d, reps]) => ({ started: daysAgo(d), sets: reps.map((r) => ({ key: 'kz', kg: 30, reps: r })) }))) });

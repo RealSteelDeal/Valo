@@ -24,6 +24,7 @@
 	import { activityThumb, exerciseThumb } from '$lib/media';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import { trackingOf, formatSet, targetText, recentKeys, swapReps, defaultTarget } from '$lib/exercises';
 	import { baseOf, targetAt, shiftOf, varies, variesKg, variesReps, planRun, hintForBase } from '$lib/setTargets';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush, pushSupport, deviceEnabled, permission, enablePush } from '$lib/push';
@@ -682,12 +683,12 @@
 	}
 	// Titel als Text und Wert: der Wert („Ziel 17“, „27,5 kg“) bricht nie in sich um
 	const hintTitle = (h) =>
-		h.per != null ? (h.type === 'hold' ? [`Nach ${h.weeks} Wochen Pause: erst mit`, 'den Werten vom letzten Mal'] : [h.type === 'down' ? (h.assisted ? 'Mehr Unterstützung:' : 'Leichter:') : h.assisted ? 'Weniger Unterstützung:' : 'Steigern:', `${h.per > 0 ? '+' : '−'}${fmtKg(Math.abs(h.per))}\u00a0kg je Satz`])
-		: h.type === 'down' ? [h.assisted ? 'Mehr Unterstützung:' : 'Leichter:', `${fmtKg(h.kg)}\u00a0kg`]
+		h.per != null ? (h.type === 'hold' ? [`Nach ${h.weeks} Wochen Pause: erst mit`, 'den Werten vom letzten Mal'] : [h.type === 'down' ? (h.assisted ? 'Mehr Gegengewicht:' : 'Leichter:') : h.assisted ? 'Weniger Gegengewicht:' : 'Steigern:', `${h.per > 0 ? '+' : '−'}${fmtKg(Math.abs(h.per))}\u00a0kg je Satz`])
+		: h.type === 'down' ? [h.assisted ? 'Mehr Gegengewicht:' : 'Leichter:', `${fmtKg(h.kg)}\u00a0kg`]
 		: h.type === 'time' ? ['Länger halten:', `${h.seconds}\u00a0s`]
 		: h.type === 'reps' ? [h.why === 'step' ? 'Erst mehr Wdh:' : 'Mehr Wdh:', `Ziel ${h.reps}`]
 		: h.type === 'hold' ? [`Nach ${h.weeks} Wochen Pause: erst mit`, `${fmtKg(h.kg)}\u00a0kg`]
-		: [h.free ? 'Ohne Unterstützung:' : h.assisted ? 'Weniger Unterstützung:' : 'Steigern auf', `${fmtKg(h.kg)}\u00a0kg`];
+		: [h.free ? 'Ohne Gegengewicht:' : h.assisted ? 'Weniger Gegengewicht:' : 'Steigern auf', `${fmtKg(h.kg)}\u00a0kg`];
 	// ACSM 2009: +2–10 % Last, wenn 1–2 Wdh über der gewünschten Zahl gehen
 	const hintWhy = (h) =>
 		h.type === 'hold' ? 'Nach längerer Pause erst mit dem letzten Gewicht wieder einsteigen, nicht gleich steigern (allgemeines Trainingswissen, nicht fachlich geprüft).'
@@ -753,7 +754,7 @@
 		// Steht die Übung schon in der Routine (Antwort beim ersten Versuch verloren, anderes Gerät), gilt es als erledigt
 		const done = !res.ok && res.reason === 'stale' && (res.current?.blocks || []).some((b) => (b.items || []).some((x) => x.id === it.id && x.exercise === to));
 		if (!res.ok && !done) {
-			showToast(res.reason === 'draft' ? `„${routineLabel(r.name)}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.` : `„${routineLabel(r.name)}“ hat sich inzwischen geändert. Im Plan nachsehen.`);
+			showToast(res.reason === 'draft' ? `„${routineLabel(r.name)}“ hat einen offenen Entwurf. Erst die Routine öffnen und ihn speichern oder verwerfen.` : `„${routineLabel(r.name)}“ hat sich inzwischen geändert. Im Plan nachsehen.`);
 			return;
 		}
 		closeSwapHint(it, 'kept');
@@ -882,7 +883,7 @@
 				// Stand am Server zählt (die Änderungen prüfen ihren Ausgangswert), nicht das `updated` des Katalogs im Gerät
 				const res = await saveRoutineChanges({ ...r, updated: '' }, [{ key: `out:${r.id}`, routineId: r.id, edits }], { templates: catalog.templates, exercises: catalog.exercises });
 				if (res.ok) undos.push(res.undo);
-				else if (res.reason === 'draft') throw new Error(`„${routineLabel(r.name)}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`);
+				else if (res.reason === 'draft') throw new Error(`„${routineLabel(r.name)}“ hat einen offenen Entwurf. Erst die Routine öffnen und ihn speichern oder verwerfen.`);
 				else if (res.reason === 'invalid') throw new Error(`„${routineLabel(r.name)}“ wäre danach leer – die Routine im Plan bearbeiten.`);
 				else changed.push(routineLabel(r.name));
 			}
@@ -1512,7 +1513,7 @@
 		if (x.check === 'reps') return `${x.reps}\u00a0Wdh, deutlich mehr als bisher. Stimmt das?`;
 		const f = Number(x.checkLast) > 0 ? x.kg / x.checkLast : 0;
 		const how = f >= 1.9 && f <= 2.1 ? 'doppelt so viel wie' : x.check === 'down' ? 'deutlich weniger als' : 'deutlich mehr als';
-		return `${k(x.kg)}\u00a0${unit}, ${how} zuletzt (${k(x.checkLast)}). Stimmt das?`;
+		return `${k(x.kg)}\u00a0${unit}, ${how} letztes Mal (${k(x.checkLast)}\u00a0${unit}). Stimmt das?`;
 	}
 	/** „Stimmt“: Satz gilt wie jeder andere (dann auch als Bestwert). */
 	function confirmSet(it, i) {
@@ -2446,7 +2447,7 @@
 	<div class="lastbox" data-last={id}>
 		<div class="lb-top">
 			<span class="lb-when"><History aria-hidden="true" />{lastWhen(sug.date)}</span>
-			<button class="tl-textbtn" aria-label="Übernehmen: Werte von zuletzt, {label}" onclick={() => takeSuggestion(p, sug)}>Übernehmen</button>
+			<button class="tl-textbtn" aria-label="Übernehmen: Werte vom letzten Mal, {label}" onclick={() => takeSuggestion(p, sug)}>Übernehmen</button>
 		</div>
 		<b class="lb-vals">{sug.text}</b>
 	</div>
@@ -2996,11 +2997,13 @@
 		</section>
 		<!-- Feste Leiste (N19). Felder darüber bleiben über scroll-padding sichtbar; in iOS liegt die Leiste bei offener
 		     Tastatur hinter ihr (fest am Layout-Viewport) und verdeckt kein Feld. -->
-		<div class="finbar">
+		<ActionBar class="finbar">
 			{#if saveError}<p class="saveerr" role="alert">{saveError}</p>{/if}
-			<button class="secondary" onclick={resumeTraining} aria-label="Zurück zur Einheit">Zurück</button>
-			<button class="primary save" disabled={saving} onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={finish}>Einheit speichern</button>
-		</div>
+			<div class="finacts">
+				<button class="secondary" onclick={resumeTraining} aria-label="Zurück zur Einheit">Zurück</button>
+				<button class="primary save" disabled={saving} onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={finish}>Einheit speichern</button>
+			</div>
+		</ActionBar>
 		{/if}
 	</main>
 
@@ -3265,8 +3268,8 @@
 	.bar.photohead > :global(*:not(.headphoto)) { position: relative; z-index: 1; }
 	.headphoto { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 	.headphoto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--background) 82%, transparent) 0%, color-mix(in srgb, var(--background) 45%, transparent) 70%, color-mix(in srgb, var(--background) 70%, transparent) 100%); }
-	.startband { position: relative; height: 112px; margin: 0 calc(-1 * max(4vw, 16px)); display: flex; align-items: flex-end; overflow: hidden; }
-	.sb-txt { position: relative; z-index: 1; margin: 0; padding: 0 max(4vw, 16px) 4px; display: grid; gap: 2px; text-align: left; }
+	.startband { position: relative; height: 112px; margin: 0 calc(-1 * var(--page-pad)); display: flex; align-items: flex-end; overflow: hidden; }
+	.sb-txt { position: relative; z-index: 1; margin: 0; padding: 0 var(--page-pad) 4px; display: grid; gap: 2px; text-align: left; }
 	.sb-eye { font: var(--eyebrow-weight, 700) var(--fs-xs) var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
 	.sb-flow { font-size: var(--fs-sm); color: var(--foreground); }
 	/* Ruhige Einheit (18. 12. 2026): Titelzeile mit Bild, Name und ⋯, darunter leise Zeile „Block · n min“ (Satzschrift) */
@@ -3606,15 +3609,10 @@
 	.it.dropped h3 { text-decoration: line-through; color: var(--muted-foreground); }
 	/* Feste Leiste wie die Schrittnavigation: „Zurück“ als Rahmen, „Einheit speichern“ als einzige Hauptaktion */
 	main.finmain { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
-	.finbar {
-		position: fixed; inset: auto 0 0 0; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 8px;
-		padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-		border-top: 1px solid var(--border);
-	}
+	.finacts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 8px; }
 	:global(html:has(main.finmain)) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 	.save:not(:disabled):active, .stepnav .nav:not(:disabled):active { transform: scale(0.98); }
-	.saveerr { grid-column: 1 / -1; margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
+	.saveerr { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	.discard { background: transparent; color: var(--muted-foreground); }
 
 	.danger-out { color: var(--destructive-ink); background: transparent; }
@@ -3666,7 +3664,9 @@
 	/* L-E26 (mit L-V17, L-Z13): iPad quer und breite Fenster – Kopf, Schrittleiste, Pausen-Panel und Speicherleiste in
 	   der Spalte von main (760 px), mittig; der Hintergrund der Leisten bleibt randlos */
 	@media (min-width: 800px) {
-		.bar, .stepnav, .finbar { padding-inline: max(16px, calc(50% - 364px)); }
+		.bar, .stepnav { padding-inline: max(16px, calc(50% - 364px)); }
+		/* niedrige, breite Fenster: Gerätewahl in zwei statt vier Zeilen, START bleibt über der Leiste */
+		.acts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 		.rest { left: max(12px, calc(50% - 368px)); right: max(12px, calc(50% - 368px)); }
 	}
 	@media (prefers-reduced-motion: reduce) {

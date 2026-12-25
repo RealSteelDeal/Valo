@@ -54,7 +54,7 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 
 	// Aufwärmen: Rad, 100 W, 8 min
 	await block(page, 'Aufwärmen').locator('.crow').click();
-	const cardio = sheet(page, 'Cardio');
+	const cardio = sheet(page, 'Ausdauer-Teil');
 	await expect(cardio.getByRole('button', { name: 'Aufwärmen' })).toHaveAttribute('aria-pressed', 'true');
 	await cardio.getByRole('radio', { name: 'Rad' }).click();
 	await cardio.getByLabel('Watt').fill('100');
@@ -276,7 +276,7 @@ for (const width of [390, 360]) {
 		await page.keyboard.press('Escape');
 		await settled(page);
 		await block(page, 'Aufwärmen').locator('.crow').click();
-		await sheet(page, 'Cardio').waitFor();
+		await sheet(page, 'Ausdauer-Teil').waitFor();
 		await check('[role=dialog]');
 	});
 }

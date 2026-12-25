@@ -1,6 +1,7 @@
 <script>
 	import { radioGroup } from '$lib/radioGroup.js';
 	import Skeleton from '$lib/Skeleton.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
@@ -275,10 +276,10 @@
 
 		<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: var(--fs-base)">
 			<ul class="method">
-				<li><b>150&nbsp;min (WHO):</b> Bewegung zählt ab mittlerer Intensität – nach der WHO ab dem Dreifachen des Ruheumsatzes (3 MET) bzw. ab etwa 5 von 10 auf der Anstrengungsskala; auch kurze Abschnitte zählen. „Gehen leicht“ liegt darunter, bei „Sonstiges“ zählt deine Einschätzung ab „mittel“. Anstrengende Minuten zählen doppelt: 75&nbsp;min anstrengend entsprechen nach der WHO 150&nbsp;min in mittlerem Tempo.</li>
+				<li><b>Was zählt:</b> Minuten ab mittlerer Anstrengung zählen zur Ausdauer und zum Soll, auch kurze Abschnitte. „Gehen leicht“ zählt nicht, „Sonstiges“ ab „mittel“. Anstrengende Minuten zählen doppelt.</li>
+				<li><b>Woher:</b> WHO 2020, 150&nbsp;min pro Woche ab mittlerer Anstrengung (ab dem Dreifachen des Ruheumsatzes, 3 MET, etwa 5 von 10). 75&nbsp;min anstrengend entsprechen 150&nbsp;min in mittlerem Tempo.</li>
 				<li><b>Aktive kcal</b> = MET-Wert × Gewicht × Dauer minus dein Grundumsatz in dieser Zeit (Schofield, FAO/WHO/UNU 2004), als Bereich. MET-Werte: 2024 Adult Compendium.{#if met}{' '}Hier: {activityLabel(form.type)} {intensityOf(form.intensity)?.label}, {metCodes(met.codes)}, {met.low === met.high ? fm(met.met) : `${fm(met.low)}–${fm(met.high)}`} MET.{/if} Die Strecke geht nicht ein.</li>
 				<li>Die Zuordnung der Stufen zu den Einträgen des Compendium ist von der App festgelegt.</li>
-				<li>Die Minuten ab mittlerer Anstrengung zählen zur Ausdauer und damit auch zum Soll (WHO-Richtwert 150&nbsp;min); „Sonstiges“ ab „mittel“.</li>
 			</ul>
 			<p class="mute src">Quellen: WHO 2020 (Bull et al., Br J Sports Med 2020); 2024 Adult Compendium of Physical Activities (pacompendium.com).</p>
 		</Disclosure>
@@ -287,10 +288,10 @@
 			<button class="danger-out" onclick={() => (confirm = true)}>Aktivität löschen</button>
 		{/if}
 
-		<div class="savebar">
+		<ActionBar class="savebar" sticky>
 			{#if msg || invalidMsg}<p class="msg" role="alert">{msg || invalidMsg}</p>{/if}
 			<button class="primary" disabled={saving || (mode !== 'new' && !dirty && !rejected)} onclick={save}>{saving ? 'Speichert …' : mode === 'new' ? 'Aktivität speichern' : dirty ? 'Änderungen speichern' : rejected ? 'Erneut hochladen' : 'Keine Änderungen'}</button>
-		</div>
+		</ActionBar>
 	{/if}
 </main>
 
@@ -334,13 +335,6 @@
 	.method b { color: var(--foreground); }
 	.src { font-size: var(--fs-sm); margin: 8px 0 0; }
 	.danger-out { width: 100%; margin-top: 28px; }
-	.savebar {
-		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--border);
-		display: grid; gap: 8px;
-	}
-	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
-	.savebar button:disabled { background: var(--muted); color: var(--muted-foreground); opacity: 1; }
 	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
 	:global(.delsheet) button { min-height: var(--btn-height); font-size: var(--fs-xl); }

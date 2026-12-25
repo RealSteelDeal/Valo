@@ -183,7 +183,7 @@ test('L-E12: „Heute anders“ im Abschluss, Vorschau mit Markierung, In die Ro
 	const sheet = page.getByRole('dialog', { name: 'In die Routine übernehmen' });
 	await expect(sheet.locator('[data-changed]')).toHaveCount(1);
 	await expect(sheet.locator('[data-changed]')).toContainText('Pause 1:45 statt 1:30');
-	await sheet.getByRole('button', { name: 'In Routine speichern' }).click();
+	await sheet.getByRole('button', { name: 'In die Routine übernehmen' }).click();
 	await expect(page.locator('[data-undo-toast]')).toContainText('übernommen');
 	const kraft = db.templates.find((t) => t.name === 'Ganzkörper · Kraft').blocks.find((b) => b.id === 'kraft').items;
 	expect(kraft.at(-1).exercise).toBe('bbm');

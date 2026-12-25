@@ -98,14 +98,14 @@ test('Beispiel 1 (5.5): 2 Krafttage, 75 min, Schwerpunkt Rücken – Tabelle, Ze
 	const ask = r.check.items.filter((i) => i.id === 'ask_tag');
 	assert.equal(ask.length, 1);
 	assert.deepEqual([...ask[0].data.exercises].sort(), ['fp', 'lz', 'lzk']);
-	assert.equal(r.check.items.find((i) => i.id === 'endurance').title, 'Ausdauer im Plan: 115\u00a0min pro Woche');
+	assert.equal(r.check.items.find((i) => i.id === 'endurance').title, 'Ausdauer im Plan: 115\u00a0min je Woche');
 	assert.equal(r.check.items.find((i) => i.id === 'push_pull').title, 'Drücken 6 : Ziehen 12 Sätze');
 
 	// Vergleich mit dem aktuellen Plan
 	const before = planCheck({ plan: STANDARD, list: own, exercises, coach: COACH, profile: {}, phaseKey: PHASE, hidden: new Set(), now: NOW });
 	const cmp = compareChecks(before.items, r.check.items);
 	assert.deepEqual([cmp.before, cmp.after], [2, 0]);
-	assert.deepEqual(cmp.lines.map((l) => l.text), ['Erledigt: Keine Rumpf-Übung (Bauch, Stütz) am Mo und Fr', 'Bleibt als Info: Ausdauer im Plan: 115\u00a0min pro Woche']);
+	assert.deepEqual(cmp.lines.map((l) => l.text), ['Erledigt: Keine Rumpf-Übung (Bauch, Stütz) am Mo und Fr', 'Bleibt als Info: Ausdauer im Plan: 115\u00a0min je Woche']);
 	assert.deepEqual(cmp.infos.map((i) => i.id).sort(), ['ask_tag', 'push_pull']);
 
 	// Begründungen: Verlauf, Variante, Hauptübung, Klären-Hinweis
@@ -259,14 +259,14 @@ test('Aufteilungen: 1 Tag mit Warnung, 3 = A/B/A, 4 = Ober/Unter × 2, 5/6 = Dr�
 
 	const ou = run({ prefs: { ...COACH.prefs, split: 'ober_unter' } });
 	assert.deepEqual(ou.routines.map((x) => x.name), ['Oberkörper A', 'Unterkörper A']);
-	assert.equal(ou.warnings.find((w) => w.id === 'split_once').text, 'Jede Gruppe nur 1× pro Woche – unter der ACSM-Empfehlung, für genau dieses Schema gibt es keine direkte Studie');
+	assert.equal(ou.warnings.find((w) => w.id === 'split_once').text, 'Jede Muskelgruppe nur 1× pro Woche – unter der ACSM-Empfehlung, für genau dieses Schema gibt es keine direkte Studie');
 	assert.ok(run({ days: { kraft: 3 }, prefs: { ...COACH.prefs, split: 'ober_unter' } }).notes.some((n) => n.id === 'split_ignored'));
 });
 
-test('Einschränkung „Überkopf meiden“: Zug senkrecht entfällt mit Warnung, Bein/Zug/Drücken bleibt erfüllt', () => {
+test('Einschränkung „Überkopf meiden“: Ziehen senkrecht entfällt mit Warnung, Bein/Zug/Drücken bleibt erfüllt', () => {
 	const r = run({ restrictions: [{ ...LEGACY_SHOULDER, avoid: [...LEGACY_SHOULDER.avoid, 'overhead'], ask: ['abd_er'] }] });
 	for (const x of r.routines) assert.ok(!keys(x).some((k) => ['lz', 'lzk', 'kz'].includes(k)));
-	assert.ok(r.warnings.some((w) => w.id === 'no_slot:zug_v' && /Zug senkrecht/.test(w.text)));
+	assert.ok(r.warnings.some((w) => w.id === 'no_slot:zug_v' && /Ziehen senkrecht/.test(w.text)));
 	assert.ok(!r.check.items.some((i) => i.id === 'leg_pull_push'));
 	assert.ok(keys(r.routines[0]).includes('ru'));
 });
@@ -382,7 +382,7 @@ test('Katalog 3 – Zuhause ohne Gerät: Eigengewicht-Plan, Warnungen mit Ursach
 	assert.ok(allItems(r).every((k) => !byKey[k] || !byKey[k].gear || byKey[k].gear.length === 0), 'nur ohne Gerät');
 	assert.deepEqual(r.warnings.map((w) => w.id), ['no_slot:zug_v', 'no_slot:arm:bizeps']);
 	// Ursache und Ausweg in derselben Warnung, ohne Klammern in Klammern
-	assert.equal(r.warnings[0].text, 'Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z.\u00a0B. Latzug (Band) oder Negative Klimmzüge');
+	assert.equal(r.warnings[0].text, 'Keine Übung für Ziehen senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z.\u00a0B. Latzug (Band) oder Negative Klimmzüge');
 	assert.match(r.warnings[1].text, /^Keine Übung für Arm, Bizeps mit deinen Geräten – möglich mit /);
 	assert.ok(!r.notes.some((n) => n.id.startsWith('gear_hint')), 'kein getrennter Absatz mehr');
 	for (const x of r.routines) {
@@ -397,7 +397,7 @@ test('Katalog 3 – Zuhause ohne Gerät: Eigengewicht-Plan, Warnungen mit Ursach
 	const a = home({ days: { kraft: 2, ausdauer: 1 } }, { current: { plan: [], list: [] } });
 	const aus = a.routines.find((x) => x.kind === 'ausdauer');
 	assert.deepEqual(aus.blocks.map((b) => [b.name, b.cardio.activity]), [['Aufwärmen', 'gehen'], ['Ausdauer · draußen', 'gehen']]);
-	// Vorhandene Ausdauer-Routine mit Geräten im Studio passt zuhause ohne Cardiogerät nicht, eine draußen schon
+	// Vorhandene Ausdauer-Routine mit Geräten im Studio passt zuhause ohne Ausdauergerät nicht, eine draußen schon
 	const z2 = (activity) => ({ id: 'cardio', type: 'cardio', name: 'Zone 2', optional: false, minutes: 45, cardio: { role: 'main', zone2: true, activity, watts: 0, speed_kmh: 0, incline_pct: 0 }, items: [{ id: 'i1', exercise: 'z2', seconds: 2700 }] });
 	const studioAus = { id: 'aus1', name: 'Mittwoch · Ausdauer', kind: 'ausdauer', format: 2, blocks: [z2('')] };
 	const b = home({ days: { kraft: 2, ausdauer: 1 } }, { current: { plan: [], list: [studioAus] } });

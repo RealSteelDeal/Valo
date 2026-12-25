@@ -150,13 +150,15 @@
 		   data-[side=bottom]:inset-x-0/bottom-0 spezifischer sind als sm:-Klassen. Zentriert über `translate`,
 		   damit `transform` frei bleibt für Ein-/Ausblenden und Ziehen (sheetDrag). */
 		:global(.bsheet[data-slot='sheet-content'][data-side='bottom']) {
-			inset: auto auto 16px 50%; width: min(480px, calc(100vw - 32px)); translate: -50% 0; border-radius: var(--sheet-radius);
+			inset: auto auto 16px calc(50% + var(--nav-w, 0px) / 2); width: min(480px, calc(100vw - 32px - var(--nav-w, 0px))); translate: -50% 0; border-radius: var(--sheet-radius);
 		}
 		:global(.bsheet[data-slot='sheet-content']), :global([data-slot='sheet-overlay']) { transition-duration: 200ms; }
 		:global(.bsheet[data-slot='sheet-content'][data-starting-style]),
 		:global(.bsheet[data-slot='sheet-content'][data-ending-style]) { transform: translateY(24px); opacity: 0; }
 		:global(.bsheet[data-slot='sheet-content']) { transition-property: transform, opacity; }
 	}
+	/* Mit Maus gibt es nichts zu ziehen: ohne Griff */
+	@media (min-width: 640px) and (hover: hover) and (pointer: fine) { .bs-grip { display: none; } }
 	@media (prefers-reduced-motion: reduce) {
 		:global(.bsheet[data-slot='sheet-content']) { transition: opacity 150ms ease; }
 		:global(.bsheet[data-slot='sheet-content'][data-starting-style]),

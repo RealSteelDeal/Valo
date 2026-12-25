@@ -276,7 +276,7 @@ test('Medien: Nachweis-Seite listet jeden Ordner mit Verwendung (Katalogname, Ca
 	const list = creditEntries({ bp: 'Beinpresse', lz: 'Latzug eng', lzk: 'Latzug Kabelturm', warm: 'Aufwärmen' });
 	assert.equal(list.length, Object.keys(MEDIA_ITEMS).length);
 	assert.deepEqual(list.find((e) => e.dir === 'lz').users, ['Latzug eng', 'Latzug Kabelturm']);
-	assert.deepEqual(list.find((e) => e.dir === 'cardio-crosstrainer').users, ['Aufwärmen', 'Cardio: Crosstrainer']);
+	assert.deepEqual(list.find((e) => e.dir === 'cardio-crosstrainer').users, ['Aufwärmen', 'Ausdauer: Crosstrainer']);
 	assert.ok(list.every((e) => e.users.length && e.source));
 	// Sprungliste: deutsch sortiert, je Anfangsbuchstabe (Umlaut wie Grundbuchstabe) der erste Ordner
 	const idx = creditIndex([

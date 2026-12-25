@@ -96,7 +96,7 @@ test('Verlauf pro Übung mit Gegengewicht: je Einheit das geringste Gegengewicht
 	assert.equal(exerciseSeries(e, 'kz')[0].kg, 30);
 });
 
-test('Schulterwert pro Einheit', () => {
+test('Schulterwert je Einheit', () => {
 	assert.deepEqual(shoulderSeries(entries).map((p) => p.value), [2, 1, 4, 0]);
 });
 

@@ -228,7 +228,7 @@ test('Plan vorschlagen zuhause ohne Gerät: keine Maschinen und Kabel, Ausdauer 
 	const s = await openPlanPreview(page);
 	await expect(s).toContainText('Ausdauer · draußen');
 	await expect(s).toContainText('Kniebeuge');
-	await expect(s.locator('.pp-warn')).toContainText('Keine Übung für Zug senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z.\u00a0B. Latzug (Band) oder Negative Klimmzüge');
+	await expect(s.locator('.pp-warn')).toContainText('Keine Übung für Ziehen senkrecht mit deinen Geräten – möglich mit Widerstandsband oder Klimmzugstange, z.\u00a0B. Latzug (Band) oder Negative Klimmzüge');
 	for (const name of ['Beinpresse', 'Latzug, enger neutraler Griff', 'Rudern am Kabel, neutral', 'Brustpresse']) await expect(s.locator('.pp-itx', { hasText: new RegExp(`^${name} ·`) })).toHaveCount(0);
 });
 

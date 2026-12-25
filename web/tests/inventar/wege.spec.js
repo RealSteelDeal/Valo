@@ -99,7 +99,7 @@ test('W1 neues Konto: Onboarding bis Verlauf', async ({ page }) => {
 	await page.getByRole('button', { name: 'Gesundheit' }).click();
 	await bar.getByRole('button', { name: 'Weiter', exact: true }).click();
 	await snap(page, 'w1-05-gesundheitsangaben');
-	await bar.getByRole('button', { name: 'Einverstanden', exact: true }).click();
+	await bar.getByRole('button', { name: 'Einwilligen', exact: true }).click();
 	await snap(page, 'w1-06-gesundheit');
 	await page.getByRole('radio', { name: 'Nein' }).click();
 	await page.getByRole('button', { name: 'Keine', exact: true }).click();

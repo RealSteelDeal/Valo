@@ -1,7 +1,7 @@
 <script>
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { activeTab, normPath } from '$lib/nav';
+	import { activeTab, sideTab, normPath } from '$lib/nav';
 	import { reducedMotion, glowOnce } from '$lib/motion';
 	import { readOutbox, onOutbox } from '$lib/outbox';
 	import House from '@lucide/svelte/icons/house';
@@ -21,7 +21,7 @@
 		{ href: '/einstellungen', label: 'Einstellungen', icon: Settings }
 	];
 	const path = $derived(normPath(page.url.pathname));
-	const current = $derived(activeTab(path));
+	const current = $derived(activeTab(path) ?? sideTab(path));
 	// Auf einer Unterseite ist der Tab nur hervorgehoben, nicht „die aktuelle Seite“.
 	const aria = (href) => (normPath(href) !== current ? undefined : current === path ? 'page' : 'true');
 
@@ -70,7 +70,7 @@
 	});
 </script>
 
-<nav class="tabbar" class:measured={!!ind} aria-label="Hauptnavigation" bind:this={nav}>
+<nav class="tabbar" id="hauptnavigation" tabindex="-1" class:measured={!!ind} aria-label="Hauptnavigation" bind:this={nav}>
 	<span class="brand" aria-hidden="true"><Wordmark mark /></span>
 	{#if ind}<span class="ind" class:glide aria-hidden="true" style:width="{ind.w}px" style:transform="translateX({ind.x}px)"><span class="ind-pill"></span></span>{/if}
 	{#each TABS as t (t.href)}
@@ -147,7 +147,7 @@
 			display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-left: 3px solid transparent;
 			border-radius: var(--radius-control); font: 600 var(--fs-base)/1.2 var(--font-sans); letter-spacing: 0; color: var(--muted-foreground);
 		}
-		a:hover { color: var(--foreground); }
+		@media (hover: hover) and (pointer: fine) { a:hover { color: var(--foreground); } }
 		a[aria-current] { color: var(--foreground); background: var(--primary-soft); border-left-color: var(--primary); }
 		a::before, a::after, .tabbar:not(.measured) a[aria-current]::after { display: none; }
 		.pill, .tabbar:not(.measured) a[aria-current] .pill { width: 22px; height: 22px; background: none; box-shadow: none; }

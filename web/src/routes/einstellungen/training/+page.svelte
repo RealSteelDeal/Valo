@@ -9,6 +9,7 @@
 	import { goto } from '$app/navigation';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import { WORD_KEEP_EDITING, netOnly } from '$lib/words.js';
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
@@ -373,12 +374,12 @@
 		<Disclosure variant="teaser" id="q-time" bind:open={accOpen.time} level={3} icon={CARD_ICONS.time} title="Tage und Zeit" teaser={teasers.time || `Noch offen · ${teasers.timeDefault}`} flags={flagsOf('time')}>
 			<div class="qhead"><p class="q">Wie oft und wie lange willst du trainieren?</p>{@render info('time', 'Tage und Zeit')}</div>
 			{@render why('Bei wenig Zeit zählt der Wochenumfang mehr als die Häufigkeit [11].', 'time')}
-			<p class="lbl">Kraft: Tage pro Woche</p>
-			<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
+			<p class="lbl">Kraft: Tage je Woche</p>
+			<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage je Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
 			{#if form.kraft === ''}<p class="mute hint">Vorgabe nach deiner Erfahrung</p>{/if}
 			{#if err.kraft}<p class="err">{err.kraft}</p>{/if}
-			<p class="lbl">Ausdauer: Tage pro Woche</p>
-			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauer: Tage pro Woche" invalid={!!err.ausdauer} />
+			<p class="lbl">Ausdauer: Tage je Woche</p>
+			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauer: Tage je Woche" invalid={!!err.ausdauer} />
 			{#if err.ausdauer}<p class="err">{err.ausdauer}</p>{/if}
 			<p class="lbl" id="c-min">Minuten je Kraft-Einheit</p>
 			<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="c-min">
@@ -510,15 +511,15 @@
 			<p class="lbl">Arbeit</p>
 			{@render seg(WORK, form.work, (k) => (form.work = k), 'Arbeit', 2)}
 			{#if form.work === 'sitzend'}
-				<p class="lbl">Stunden Sitzen pro Tag</p>
-				<Stepper bind:value={form.sit_hours} min={0} max={16} unit="h" label="Stunden Sitzen pro Tag" invalid={!!err.sit_hours} />
+				<p class="lbl">Stunden Sitzen je Tag</p>
+				<Stepper bind:value={form.sit_hours} min={0} max={16} unit="h" label="Stunden Sitzen je Tag" invalid={!!err.sit_hours} />
 				{#if err.sit_hours}<p class="err">{err.sit_hours}</p>{/if}
 			{/if}
 		</Disclosure>
 
 		<Disclosure variant="teaser" id="q-focus" bind:open={accOpen.focus} level={3} icon={CARD_ICONS.focus} title="Schwerpunkt" teaser={teasers.focus || 'Noch offen'} flags={flagsOf('focus')}>
 			<div class="qhead"><p class="q">Welche Muskelgruppen sollen mehr bekommen? Höchstens {MAX_FOCUS}.</p>{@render info('focus', 'Schwerpunkt')}</div>
-			{@render why('Für Muskelaufbau in einer Gruppe helfen etwa 10 Sätze pro Woche [1].', 'focus')}
+			{@render why('Für Muskelaufbau in einer Muskelgruppe helfen etwa 10 Sätze pro Woche [1].', 'focus')}
 			<div class="chips">
 				{#each FOCUS_GROUPS as g (g.key)}
 					<Chip check pressed={form.focus.includes(g.key)} onclick={() => toggleFocus(g.key)}>{g.label}</Chip>
@@ -592,21 +593,19 @@
 <ConfirmSheet open={guard.open} title="Änderungen verwerfen?" text="Deine Änderungen am Trainingsprofil sind noch nicht gespeichert." confirmLabel="Änderungen verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={guard.confirm} onclose={guard.close} />
 
 {#if barShown && !coachLocked}
-	<div class="savebar">
-		<div class="sbin">
-			{#if dirty}
-				{#if hasErr}<p class="sbhint" role="status">Bitte das markierte Feld prüfen.</p>{/if}
-				<div class="sbacts">
-					<button type="button" onclick={discard}>Verwerfen</button>
-					<button type="button" class="primary" onclick={save} data-save-count={changed.size}>{changed.size ? `${answersText(changed.size)} speichern` : 'Speichern'}</button>
-				</div>
-			{:else if okText}
-				<p class="okmsg" role="status">
-					{#if pendingUp}<span class="offl"><CloudOff aria-hidden="true" />{okText}</span>{:else}<OkText text={okText} ok saved />{/if}
-				</p>
-			{/if}
-		</div>
-	</div>
+	<ActionBar class="savebar">
+		{#if dirty}
+			{#if hasErr}<p class="sbhint" role="status">Bitte das markierte Feld prüfen.</p>{/if}
+			<div class="sbacts">
+				<button type="button" onclick={discard}>Verwerfen</button>
+				<button type="button" class="primary" onclick={save} data-save-count={changed.size}>{changed.size ? `${answersText(changed.size)} speichern` : 'Speichern'}</button>
+			</div>
+		{:else if okText}
+			<p class="okmsg" role="status">
+				{#if pendingUp}<span class="offl"><CloudOff aria-hidden="true" />{okText}</span>{:else}<OkText text={okText} ok saved />{/if}
+			</p>
+		{/if}
+	</ActionBar>
 {/if}
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} bottom={barShown ? (dirty && hasErr ? 124 : 96) : 16} />
@@ -684,15 +683,8 @@
 	.autoline { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 	.autoline p { margin: 0; font-size: var(--fs-base); }
 	.autoline .textbtn { min-height: 44px; color: var(--info-ink); font-weight: 600; }
-	.savebar {
-		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
-	}
-	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
 	.sbacts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
 	.sbhint { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
-	.savebar button { min-height: var(--control-h-lg); }
 	.okmsg { margin: 0; font-size: var(--fs-md); min-height: var(--control-h-lg); display: flex; align-items: center; }
 	.offl { display: flex; align-items: center; gap: 6px; color: var(--muted-foreground); }
 	.offl :global(svg) { width: 16px; height: 16px; flex: none; }

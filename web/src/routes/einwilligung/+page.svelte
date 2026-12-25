@@ -20,6 +20,7 @@
 	import { safeTarget } from '$lib/target';
 	import { revokeHealth, grantHealth, HealthLockedError } from '$lib/healthConsent';
 	import SettingRow from '$lib/SettingRow.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
@@ -125,7 +126,7 @@
 
 	async function agree() {
 		msg = '';
-		if (!navigator.onLine) { msg = 'Zustimmen geht nur mit Netz.'; return; }
+		if (!navigator.onLine) { msg = 'Einwilligen geht nur mit Netz.'; return; }
 		busy = true;
 		try {
 			const source = mode === 'policy' ? 'policy' : 'onboarding';
@@ -151,7 +152,7 @@
 	}
 
 	const canAgree = $derived(mode === 'required' || (mode === 'offer' ? checkA || checkB : checkA));
-	const primaryLabel = $derived(busy ? 'Speichert …' : mode === 'required' ? 'Einverstanden' : 'Zustimmen');
+	const primaryLabel = $derived(busy ? 'Speichert …' : 'Einwilligen');
 </script>
 
 <svelte:head><title>{mode ? TITLE[mode] : 'Einwilligung'} · Valo</title></svelte:head>
@@ -169,14 +170,14 @@
 					<b>Einwilligung</b>
 					<p class="cs-text">{CONSENT_TEXTS[CURRENT_TEXT.a].text}</p>
 					<p class="cs-small">{REVOKE_A}</p>
-					<a class="cs-link" href="/datenschutz">Datenschutz lesen</a>
+					<a class="cs-link" href="/datenschutz">Datenschutzerklärung lesen</a>
 				</div>
 				{#if unknown}<p class="cs-small">Der Stand deiner Einwilligung ließ sich ohne Netz nicht abrufen.</p>{/if}
 			</section>
 		{:else}
 			<section class="cs-body">
 				{#if mode === 'offer'}
-					<p class="cs-lead">Die App fragt jetzt nach deiner Einwilligung. Für dich ändert sich nichts, auch wenn du nicht zustimmst.</p>
+					<p class="cs-lead">Die App fragt jetzt nach deiner Einwilligung. Für dich ändert sich nichts, auch wenn du nicht einwilligst.</p>
 					<ul class="cs-facts">{#each points as p (p)}<li>{p}</li>{/each}</ul>
 				{:else}
 					<p class="cs-lead">Die Datenschutzerklärung hat sich geändert (Fassung {POLICY_VERSION} vom {fmtDate(POLICY_DATE)}). Was neu ist, steht unter dem Häkchen.</p>
@@ -191,7 +192,7 @@
 				</div>
 				{#if mode === 'policy'}
 					<div class="cs-changes">
-						<p class="cs-lead">Neu seit deiner Zustimmung:</p>
+						<p class="cs-lead">Neu seit deiner Einwilligung:</p>
 						{#each changes as c (c.policy)}
 							<div class="cs-change">
 								<span class="tl-group-label">Fassung {c.policy}</span>
@@ -235,19 +236,17 @@
 			</section>
 		{/if}
 
-		<div class="cs-bar">
-			<div class="cs-bin">
-				{#if msg}<p class="cs-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
-				{:else if !online}<p class="cs-msg cs-off" role="status"><CloudOff aria-hidden="true" />Zustimmen geht nur mit Netz.</p>
-				{:else if !canAgree}<p class="cs-msg cs-off" role="status">{mode === 'offer' ? 'Erst ein Häkchen setzen oder „Nicht jetzt“.' : 'Erst das Häkchen setzen oder „Nicht jetzt“.'}</p>{/if}
-				<button type="button" class="primary" disabled={busy || !online || !canAgree} aria-busy={busy} onclick={agree}>{primaryLabel}</button>
-				{#if mode === 'required'}
-					<button type="button" class="tl-textbtn cs-out" disabled={loggingOut} onclick={() => logout()}><LogOut aria-hidden="true" />Abmelden</button>
-				{:else}
-					<button type="button" class="tl-textbtn cs-later" onclick={notNow}>Nicht jetzt</button>
-				{/if}
-			</div>
-		</div>
+		<ActionBar class="cs-bar">
+			{#if msg}<p class="cs-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
+			{:else if !online}<p class="cs-msg cs-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz.</p>
+			{:else if !canAgree}<p class="cs-msg cs-off" role="status">{mode === 'offer' ? 'Erst ein Häkchen setzen oder „Nicht jetzt“.' : 'Erst das Häkchen setzen oder „Nicht jetzt“.'}</p>{/if}
+			<button type="button" class="primary" disabled={busy || !online || !canAgree} aria-busy={busy} onclick={agree}>{primaryLabel}</button>
+			{#if mode === 'required'}
+				<button type="button" class="tl-textbtn cs-out" disabled={loggingOut} onclick={() => logout()}><LogOut aria-hidden="true" />Abmelden</button>
+			{:else}
+				<button type="button" class="tl-textbtn cs-later" onclick={notNow}>Nicht jetzt</button>
+			{/if}
+		</ActionBar>
 	{/if}
 </main>
 
@@ -269,13 +268,6 @@
 	/* ganze Zeile tippbar, mindestens 44 px hoch (Konzept 3.6) */
 	.cs-check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 44px; padding: 10px 0; font-size: var(--fs-base); line-height: 1.5; cursor: pointer; }
 	.cs-check input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--primary); }
-	.cs-bar {
-		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--background) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
-	}
-	.cs-bin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
-	.cs-bin .primary { width: 100%; }
 	.cs-later { justify-self: center; }
 	.cs-out { justify-self: center; color: var(--destructive-ink); }
 	.cs-msg { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); line-height: 1.4; color: var(--destructive-ink); }

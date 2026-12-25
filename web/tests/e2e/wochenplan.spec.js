@@ -33,7 +33,7 @@ test('Wochenplan: Mo Kraft 17:30, Mi Bonus, Fr Kraft B – am Konto, Soll ab Mon
 	await expect(page).toHaveURL(/\/plan$/);
 	// ohne Trainingstag: sieben leere Tage, darunter „Noch kein Trainingstag“
 	await expect(page.locator('.dayrow')).toHaveCount(0);
-	await expect(page.getByText('Ohne Trainingstag keine Erinnerungen und kein Wochen-Soll.')).toBeVisible();
+	await expect(page.getByText('Ohne Trainingstag gibt es keine Erinnerungen und kein Soll.')).toBeVisible();
 	await expect(page.getByText('Kein Trainingstag geplant')).toHaveCount(0); // keine Dublette zur Karte
 
 	// „Einheit einplanen“: „Ruhetag“ ist dort keine (vorgewählte) Auswahl; Schließen ohne Änderung fragt nicht

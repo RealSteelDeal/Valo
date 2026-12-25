@@ -25,7 +25,7 @@
 	const cmpLine = $derived(s.cur ? compareText(s.compare) : '');
 	const coachLine = $derived(show && s.weekly ? aheadText(s.cur, s.compare, now) : '');
 	const hero = $derived.by(() => {
-		if (s.weekly) return { value: fmtNum(s.weekly.avg, 1), to: s.weekly.avg, digits: 1, lines: ['Einheiten pro Woche', `Ø der letzten ${s.weekly.weeks}${NB}Wochen`] };
+		if (s.weekly) return { value: fmtNum(s.weekly.avg, 1), to: s.weekly.avg, digits: 1, lines: ['Einheiten je Woche', `Ø der letzten ${s.weekly.weeks}${NB}Wochen`] };
 		if (s.cur) return { value: String(s.cur), to: s.cur, digits: 0, lines: [`${s.cur === 1 ? 'Einheit' : 'Einheiten'} im ${s.name}`, 'bis heute'] };
 		return { value: String(s.total), to: s.total, digits: 0, lines: [s.total === 1 ? 'Einheit' : 'Einheiten', `seit ${dateText(s.since)}`] };
 	});

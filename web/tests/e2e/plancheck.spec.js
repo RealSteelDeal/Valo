@@ -60,7 +60,7 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	await expect.poll(() => db.user.goal_log?.at(-1)?.zone2).toBe(115); // Ausdauer = alle Cardio-Blöcke inkl. Aufwärmen
 	await expect(dayRow(page, 'Mittwoch')).not.toHaveAccessibleName(/Bonus/);
 	await expect(card).not.toContainText('Mittwoch zählt als Bonus');
-	await expect(card).toContainText('Ausdauer im Plan: 115 min pro Woche');
+	await expect(card).toContainText('Ausdauer im Plan: 115 min je Woche');
 	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect.poll(() => db.user.notify.plan.find((e) => e.day === 3)).toEqual(before.find((e) => e.day === 3));
 	expect(db.user.notify.plan.find((e) => e.day === 3)).not.toHaveProperty('optional');

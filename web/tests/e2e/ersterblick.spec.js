@@ -261,8 +261,8 @@ test('Erster Blick (neu): Onboarding je Bildschirm', async ({ page }) => {
 	await loginOnly(page);
 	await expect(page).toHaveURL(/\/einwilligung/);
 	const steps = [
-		['Deine Daten', 'Einverstanden'], ['Willkommen', 'Los geht’s'], ['Über dich', 'Weiter'], ['Erfahrung und Zeit', 'Weiter'],
-		['Deine Ziele', 'Weiter'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Weiter'], ['Dein Plan', null]
+		['Deine Daten', 'Einwilligen'], ['Willkommen', 'Los geht’s'], ['Über dich', 'Weiter'], ['Erfahrung und Zeit', 'Weiter'],
+		['Deine Ziele', 'Weiter'], ['Gesundheitsangaben', 'Einwilligen'], ['Gesundheit', 'Weiter'], ['Dein Plan', null]
 	];
 	for (const [title, go] of steps) {
 		await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();

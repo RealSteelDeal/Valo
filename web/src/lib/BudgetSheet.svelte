@@ -88,7 +88,7 @@
 				{#each prepCut as c, i (i)}
 					<Message kind="warning" box class="prepwarn" text={changeText(c)} />
 				{/each}
-				<p class="foot">Gekürzt ca. {shownMin}&nbsp;min · Pausen bleiben gleich · Wochen-Soll bleibt</p>
+				<p class="foot">Gekürzt ca. {shownMin}&nbsp;min · Pausen bleiben gleich · Soll bleibt</p>
 			{/if}
 		</div>
 		{#if unchanged}

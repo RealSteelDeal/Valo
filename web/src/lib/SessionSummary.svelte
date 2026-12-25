@@ -11,6 +11,7 @@
 	import Dots from './Dots.svelte';
 	import { recordText, recordCompare } from './summary.js';
 	import TipCard from './TipCard.svelte';
+	import ActionBar from './ActionBar.svelte';
 	import ReportButton from './ReportButton.svelte';
 	import { pickTips, readTipContext } from './tips.js';
 	import { canFetchHealth, importInfo, nearbyText, NO_HR_TEXT } from './hrImport.js';
@@ -355,10 +356,10 @@
 					<p class="otx">Passen die Uhrzeiten deiner Erinnerungen?</p>
 					<a class="tl-textbtn olink" href="/plan">Wochenplan ansehen</a>
 				{:else if support === 'install'}
-					<p class="otx">Pausen-Ende und Erinnerungen auch bei gesperrtem Bildschirm: In Safari auf „Teilen“ tippen, „Zum Home-Bildschirm“ wählen und die Mitteilungen dann in der installierten App einschalten.</p>
+					<p class="otx">Pausenende und Erinnerungen auch bei gesperrtem Bildschirm: In Safari auf „Teilen“ tippen, „Zum Home-Bildschirm“ wählen und die Mitteilungen dann in der installierten App einschalten.</p>
 					<button type="button" class="tl-textbtn" onclick={closeOffer}>Nicht jetzt</button>
 				{:else}
-					<p class="otx">Pausen-Ende und Erinnerungen auch bei gesperrtem Bildschirm. Die Uhrzeiten kommen aus deinem Wochenplan.</p>
+					<p class="otx">Pausenende und Erinnerungen auch bei gesperrtem Bildschirm. Die Uhrzeiten kommen aus deinem Wochenplan.</p>
 					{#if offerMsg}<p class="otx err" role="alert">{offerMsg}</p>{/if}
 					<div class="orow">
 						<button type="button" class="secondary" disabled={offerBusy} aria-busy={offerBusy} onclick={turnOn}>Einschalten</button>
@@ -381,7 +382,7 @@
 				{#if sum.kcal || sum.hr}
 					<p class="mute morekpi">{#if sum.kcal}Aktiv ≈&nbsp;{fmt(sum.kcal)}&nbsp;kcal{/if}{#if sum.kcal && sum.hr}{' · '}{/if}{#if sum.hr}<span data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</span>{/if}</p>
 				{/if}
-				{#if sum.brisk}<p class="mute brisk" data-testid="brisk-line">{fmt(sum.brisk)}&nbsp;min zügig · zählen für dein Soll doppelt</p>{/if}
+				{#if sum.brisk}<p class="mute brisk" data-testid="brisk-line">{fmt(sum.brisk)}&nbsp;min zügig · zählen doppelt zum Soll</p>{/if}
 				{#if healthOk}
 					<HealthHrButton session={hrSession} onresult={hrResult} />
 					{#if hrNote}<p class="hrnote" role="status">{hrNote}</p>{/if}
@@ -429,7 +430,7 @@
 		<!-- L-E17: „Fertig“ als feste Leiste unten (wie .finbar der Einheit), Karten scrollen darüber -->
 		<div class="sumspace" aria-hidden="true"></div>
 		</div></div>
-		<div class="sumbar"><a class="btn primary go" href="/">Fertig</a></div>
+		<ActionBar class="sumbar"><a class="btn primary go" href="/">Fertig</a></ActionBar>
 	</main>
 	{#if shareOk}<ShareSheet open={shareOpen} data={sum} onclose={() => (shareOpen = false)} />{/if}
 {/if}
@@ -515,18 +516,14 @@
 	.reached.calm { font-weight: 500; }
 	.reached.calm .rico { color: var(--icon); }
 	.first :global(.ti) { width: 18px; height: 18px; color: var(--muted-foreground); }
-	.go { width: 100%; min-height: 52px; font-size: var(--fs-xl); }
+	/* breite Fenster: der Knopf bleibt knopfbreit und mittig statt über die ganze Leiste */
+	.go { justify-self: center; width: min(100%, 420px); }
 	.done :global(.more) { text-align: left; }
 	.morebody { display: grid; gap: 12px; text-align: left; }
 	.morebody .up { justify-content: flex-start; }
 	.morerow { display: flex; flex-wrap: wrap; gap: 8px; }
 	.hrnote { margin: 0; font-size: var(--fs-md); text-align: left; }
 	.go.primary { margin-top: 0; }
-	.sumbar {
-		position: fixed; inset: auto 0 0 0; z-index: 4; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-		border-top: 1px solid var(--border);
-	}
 	.sumspace { height: calc(76px + env(safe-area-inset-bottom)); }
 	.feier-slot { display: grid; }
 	.feier { text-align: left; display: grid; gap: 4px; }

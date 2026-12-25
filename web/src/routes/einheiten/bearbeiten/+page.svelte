@@ -8,6 +8,7 @@
 	import { goto } from '$app/navigation';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import { pb } from '$lib/pb';
 	import { reachedServer, noConnection, failReason } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
@@ -303,7 +304,7 @@
 	// ---------- Nachtragen (?neu): Schritt 1 Routine, Zeit, Dauer; Schritt 2 dasselbe Formular wie beim Bearbeiten ----------
 	// Nachtragen: welche Übung aufgeklappt ist (Key → bool); mit Fehler nach dem Speicherversuch immer offen
 	let exOpen = $state({});
-	// „Anstrengung und Puls“ je Ausdauer-Eintrag: offen, sobald ein Wert gesetzt ist; einmal offen bzw. von Hand
+	// „Anstrengung und Puls“ je Ausdauer-Teil: offen, sobald ein Wert gesetzt ist; einmal offen bzw. von Hand
 	// umgeschaltet, bleibt es so (sonst klappte es beim Wechsel der Aktivität oder beim Leeren eines Felds unter dem Finger zu)
 	const cdetOpen = new SvelteMap();
 	const hasDetail = (c) => DETAIL_FIELDS.some((f) => f !== 'avg_hr' && String(c[f] ?? '').trim() !== '' && Number(String(c[f]).replace(',', '.')) !== 0);
@@ -1017,7 +1018,7 @@
 						{#if !offlineAt}<ChevronRight class="rvchev" aria-hidden="true" />{/if}
 					</button>
 				{/each}
-				{#if briskMin}<p class="vol">Zählt für dein Soll als {cardioMin + briskMin}&nbsp;min: {briskMin}&nbsp;min zügig doppelt.</p>{/if}
+				{#if briskMin}<p class="vol">Zählt zum Soll mit {cardioMin + briskMin}&nbsp;min: {briskMin}&nbsp;min zügig doppelt.</p>{/if}
 			</section>
 		{/if}
 		{:else}
@@ -1132,7 +1133,7 @@
 						</select>
 					</span>
 					<!-- × am Zeilenende, weg vom Segment (L-E24); Löschen mit Rückgängig -->
-					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => removeCardio(i)}><X /></button>
+					<button class="rm" aria-label="Ausdauer-Teil {i + 1} löschen" onclick={() => removeCardio(i)}><X /></button>
 					<!-- „geplant 28 min“ steht hier statt im Platzhalter: der schnitt bei 360 px auf „geplant 2“ ab (Prüfung 23. 12. 2026, V-003) -->
 					{#if c.plannedMin || (c.from && c.device)}<small class="from mute">{#if c.plannedMin}geplant {c.plannedMin}&nbsp;min{/if}{#if c.plannedMin && c.from && c.device}{' · '}{/if}{#if c.from && c.device}wie am {new Date(c.from).getDate()}.{new Date(c.from).getMonth() + 1}.{/if}</small>{/if}
 					<label class="min"><input inputmode="decimal" bind:value={c.minutes} placeholder={c.plannedMin ? String(c.plannedMin) : undefined} aria-label="Minuten Eintrag {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
@@ -1150,9 +1151,9 @@
 					{/if}
 				</div>
 			{:else}
-				<p class="mute none">Kein Ausdauer-Eintrag.</p>
+				<p class="mute none">Kein Ausdauer-Teil.</p>
 			{/each}
-			<button class="add" onclick={addCardio}><Plus aria-hidden="true" />Ausdauer-Eintrag</button>
+			<button class="add" onclick={addCardio}><Plus aria-hidden="true" />Ausdauer-Teil</button>
 		</section>
 		{/if}
 
@@ -1225,7 +1226,7 @@
 			<button class="danger-out" onclick={() => (confirm = true)}>Einheit löschen</button>
 		{/if}
 
-		<div class="savebar">
+		<ActionBar class="savebar" sticky>
 			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
 			{#if viewing}
 				{#if offlineAt || !net.online}<p class="mute netonly">{netOnly(rejected ? 'Hochladen' : 'Bearbeiten')}</p>{/if}
@@ -1250,7 +1251,7 @@
 					<button class="primary" disabled={saving || (!dirty && !rejected)} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : rejected ? 'Erneut hochladen' : 'Keine Änderungen'}</button>
 				</div>
 			{/if}
-		</div>
+		</ActionBar>
 	{/if}
 </main>
 
@@ -1432,13 +1433,6 @@
 	.inl { min-height: 44px; padding: 0 4px; font-size: inherit; }
 	.editbtns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 	.brisk-mark { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; vertical-align: middle; background: var(--primary-soft); color: var(--primary-ink); }
-	.savebar {
-		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--border);
-		display: grid; gap: 8px;
-	}
-	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
-	.savebar button:disabled { background: var(--muted); color: var(--muted-foreground); opacity: 1; }
 	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
 	:global(.delsheet) button { min-height: var(--btn-height); font-size: var(--fs-xl); }

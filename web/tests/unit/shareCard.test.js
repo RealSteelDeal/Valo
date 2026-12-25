@@ -48,8 +48,8 @@ test('Bestwert: nur echte Steigerungen, Texte je Erfassungsart', () => {
 	assert.equal(plain(c.record.prev), 'vorher 77,5 kg');
 	const cases = [
 		[{ type: 'reps', kg: 80, reps: 10, prevReps: 8, tracking: 'weight_reps' }, '80 kg × 10', 'vorher 8 Wdh'],
-		[{ type: 'kg', kg: 20, reps: 8, prevKg: 25, tracking: 'assisted' }, '8 Wdh mit 20 kg Unterstützung', 'vorher 25 kg Unterstützung'],
-		[{ type: 'reps', kg: 20, reps: 10, prevReps: 8, tracking: 'assisted' }, '10 Wdh mit 20 kg Unterstützung', 'vorher 8 Wdh'],
+		[{ type: 'kg', kg: 20, reps: 8, prevKg: 25, tracking: 'assisted' }, '8 Wdh mit 20 kg Gegengewicht', 'vorher 25 kg Gegengewicht'],
+		[{ type: 'reps', kg: 20, reps: 10, prevReps: 8, tracking: 'assisted' }, '10 Wdh mit 20 kg Gegengewicht', 'vorher 8 Wdh'],
 		[{ type: 'reps', kg: 0, reps: 16, prevReps: 14, tracking: 'bodyweight' }, '16 Wdh', 'vorher 14 Wdh'],
 		[{ type: 'time', kg: 5, reps: 0, seconds: 50, prevSeconds: 45, tracking: 'time' }, '50 s mit 5 kg', 'vorher 45 s'],
 		[{ type: 'time', kg: 0, reps: 0, seconds: 50, prevSeconds: 45, tracking: 'time' }, '50 s', 'vorher 45 s'],

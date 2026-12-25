@@ -85,7 +85,7 @@
 		{#if draft.type === 'warmup'}
 			<p class="mute">Zählt nicht zu Sätzen, Bestwerten und Volumen.</p>
 		{:else}
-			<SettingRow class="tgl" title="Bis Muskelversagen" checked={draft.failure} onchange={(e) => setFailure(e.currentTarget.checked)} />
+			<SettingRow class="tgl" title="Bis zum Versagen" checked={draft.failure} onchange={(e) => setFailure(e.currentTarget.checked)} />
 			{#if draft.type === 'drop'}<p class="mute">Gehört zum Arbeitssatz davor und zählt nur zum Volumen.</p>{/if}
 		{/if}
 		{#if !draft.type && t !== 'time'}

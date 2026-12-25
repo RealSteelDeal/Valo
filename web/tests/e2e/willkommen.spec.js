@@ -63,7 +63,7 @@ test('Ganzer Ablauf online: Zustimmung, Über dich, Training, Ziele, Gesundheit,
 	await next(page);
 
 	await h1(page, 'Gesundheitsangaben');
-	await next(page, 'Einverstanden');
+	await next(page, 'Einwilligen');
 	await expect.poll(() => db.consent.map((c) => `${c.kind}:${c.source}`)).toEqual(['a:register', 'b:onboarding']);
 
 	await h1(page, 'Gesundheit');
@@ -187,7 +187,7 @@ test('Konto ohne Einwilligung A (im Dashboard angelegt, u3): Pflichtbildschirm v
 	await ask.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(ask).toBeHidden();
 	// Zustimmen: A mit Serverzeit, danach lädt die Outbox hoch und es geht zum Ziel
-	await page.locator('.cs-bar').getByRole('button', { name: 'Einverstanden' }).click();
+	await page.locator('.cs-bar').getByRole('button', { name: 'Einwilligen' }).click();
 	await expect.poll(() => db.consent.map((c) => `${c.kind}:${c.given}:${c.source}`)).toEqual(['a:true:onboarding']);
 	await expect.poll(() => db.sessions.length).toBe(1);
 	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten$/);
@@ -204,10 +204,10 @@ test('Konto ohne A: ohne Netz erst gesperrt im Onboarding (Pflicht, kein „ohne
 	await loginOnly(page);
 	await expect(page).toHaveURL(/\/einwilligung/);
 	await context.setOffline(true);
-	await expect(page.locator('.cs-bar').getByRole('button', { name: 'Einverstanden' })).toBeDisabled();
-	await expect(page.locator('.cs-bar')).toContainText('Zustimmen geht nur mit Netz.');
+	await expect(page.locator('.cs-bar').getByRole('button', { name: 'Einwilligen' })).toBeDisabled();
+	await expect(page.locator('.cs-bar')).toContainText('Einwilligen geht nur mit Netz.');
 	await context.setOffline(false);
-	await page.locator('.cs-bar').getByRole('button', { name: 'Einverstanden' }).click();
+	await page.locator('.cs-bar').getByRole('button', { name: 'Einwilligen' }).click();
 	await expect.poll(() => db.consent.length).toBe(1);
 	await expect(page).not.toHaveURL(/\/einwilligung/);
 });
@@ -294,7 +294,7 @@ test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und 
 	await expect.poll(() => db.user.onboarding?.hide).toBe(true);
 	await page.goto('/plan');
 	await expect(page.locator('[data-setup]')).toBeVisible();
-	await expect(page.getByText('Ohne Trainingstag keine Erinnerungen und kein Wochen-Soll.')).toBeVisible();
+	await expect(page.getByText('Ohne Trainingstag gibt es keine Erinnerungen und kein Soll.')).toBeVisible();
 	// ein Einstieg statt zwei, kein Plan-Check zu einem nie gewählten Plan
 	await expect(page.locator('a.suggest')).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: /Plan-Check/ })).toHaveCount(0);
@@ -321,7 +321,7 @@ test('Offline: Fragen gehen, Anlegen nicht – Hinweis an der Hauptaktion', asyn
 	await next(page);
 	await next(page);
 	await h1(page, 'Gesundheitsangaben');
-	await expect(bar(page).getByRole('button', { name: 'Einverstanden' })).toBeDisabled();
+	await expect(bar(page).getByRole('button', { name: 'Einwilligen' })).toBeDisabled();
 	await expect(bar(page)).toContainText('Die Gesundheitsfragen kannst du später im Trainingsprofil beantworten.');
 	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
@@ -349,7 +349,7 @@ test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag re
 	await expect(page.getByRole('radiogroup', { name: 'Minuten je Kraft-Einheit' }).getByRole('radio', { checked: true })).toHaveText(minutes.trim());
 	await expect(page.locator('[data-head]')).toContainText(`ca. ${minutes.trim()} min`);
 	expect((await localCoach(page)).minutes).toBeUndefined();
-	await page.getByRole('group', { name: 'Kraft: Tage pro Woche', exact: true }).getByRole('button', { name: /mehr$/ }).click();
+	await page.getByRole('group', { name: 'Kraft: Tage je Woche', exact: true }).getByRole('button', { name: /mehr$/ }).click();
 	await expect(page.locator('[data-head]')).toContainText('3× Kraft');
 	await expect.poll(async () => (await localCoach(page)).days?.kraft).toBe(3);
 });
@@ -370,7 +370,7 @@ test('Bestandskonto noch nie gefragt: „Deine Daten“ einmal, freiwillig, ohne
 	// zweiter Kernpunkt: Bestandskonto ohne Verschlüsselung liest „unverschlüsselt“ statt eines Versprechens
 	await expect(page.getByText(/derzeit unverschlüsselt am Server/)).toBeVisible();
 	const bar = page.locator('.cs-bar');
-	await expect(bar.getByRole('button', { name: 'Zustimmen' })).toBeDisabled();
+	await expect(bar.getByRole('button', { name: 'Einwilligen' })).toBeDisabled();
 	// ohne Sperre: Hochladen und Schreiben gehen weiter (alte App des Betreibers, D10)
 	await bar.getByRole('button', { name: 'Nicht jetzt' }).click();
 	await expect(page).toHaveURL(/\/$/);
@@ -388,7 +388,7 @@ test('Bestandskonto noch nie gefragt: „Deine Daten“ einmal, freiwillig, ohne
 	await expect(page).toHaveURL(/\/einwilligung\?erneut/);
 	await page.locator('label[data-consent="a"]').click();
 	await page.locator('label[data-consent="b"]').click();
-	await bar.getByRole('button', { name: 'Zustimmen' }).click();
+	await bar.getByRole('button', { name: 'Einwilligen' }).click();
 	await expect.poll(() => db.consent.map((c) => `${c.kind}:${c.given}:${c.source}`)).toEqual(['a:true:onboarding', 'b:true:onboarding']);
 	await expect(page).toHaveURL(/\/$/);
 });
@@ -430,7 +430,7 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	const barTop = (await page.locator('.cs-bar').boundingBox()).y;
 	expect(boxA.y + boxA.height).toBeLessThanOrEqual(barTop);
 	await page.locator('label[data-consent="a"]').click();
-	await page.locator('.cs-bar').getByRole('button', { name: 'Zustimmen' }).click();
+	await page.locator('.cs-bar').getByRole('button', { name: 'Einwilligen' }).click();
 	await expect.poll(() => db.consent.slice(2).map((c) => `${c.kind}:${c.policy}:${c.source}`)).toEqual(['a:21:policy']);
 	await expect(page).toHaveURL(/\/$/);
 });
