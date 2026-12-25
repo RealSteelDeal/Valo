@@ -210,7 +210,7 @@ export function creditEntries(names = {}) {
 	return Object.entries(MEDIA_ITEMS).map(([dir, item]) => {
 		const users = [
 			...Object.entries(MEDIA_BY_KEY).filter(([, v]) => v.dir === dir).map(([k]) => names[k] || k),
-			...Object.entries(MEDIA_BY_ACTIVITY).filter(([, v]) => v.dir === dir).map(([k]) => `Cardio: ${ACTIVITIES.find((a) => a.key === k)?.label || k}`)
+			...Object.entries(MEDIA_BY_ACTIVITY).filter(([, v]) => v.dir === dir).map(([k]) => `Ausdauer: ${ACTIVITIES.find((a) => a.key === k)?.label || k}`)
 		];
 		return { dir, item, source: MEDIA_SOURCES[item.src], users };
 	});

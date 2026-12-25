@@ -28,7 +28,7 @@
 		{ key: 'kraft', label: 'Kraft' },
 		{ key: 'schulter', label: 'Mobilität' },
 		{ key: 'dehnen', label: 'Dehnen' },
-		{ key: 'cardio', label: 'Cardio' }
+		{ key: 'cardio', label: 'Ausdauer' }
 	];
 	// Startwerte nur einmal beim Öffnen; danach gehört das Formular der Eingabe.
 	const initial = () => (exercise ? exerciseToForm(exercise) : emptyExerciseForm(name, KIND_LABELS[kind] ? kind : 'kraft'));

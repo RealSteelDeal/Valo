@@ -295,7 +295,7 @@
 		<form class="vform" onsubmit={submitForm} novalidate>
 			<h2 class="steptitle">{TITLES[flow]}</h2>
 			{#if flow === 'setup'}
-				<p class="mute">Am besten vier zufällige Wörter oder vom Passwort-Manager erzeugt. Nicht dein Login-Passwort.</p>
+				<p class="mute">Am besten vier zufällige Wörter oder vom Passwort-Manager erzeugt. Nicht das Passwort, mit dem du dich anmeldest.</p>
 			{:else if flow === 'rekey'}
 				<p>Du weißt Passphrase und Code nicht mehr? Dann erzeugt die App einen neuen Schlüssel. Sie verschlüsselt deine Angaben und Fortschrittsfotos damit neu und gibt dir eine neue Passphrase und einen neuen Code.</p>
 				<p class="mute">Deine anderen Geräte fragen danach einmal nach der neuen Passphrase.</p>

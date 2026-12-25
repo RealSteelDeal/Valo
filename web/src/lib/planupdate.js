@@ -276,7 +276,7 @@ function s1s2(c) {
 					lines.push('Ersatz: gleicher Platz, Reihenfolge wie im Planvorschlag; Platz in der Routine und bisheriger Verlauf bleiben');
 					out.push(row(signal, { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${name} → ${cand.name}`, ...withEase(cand, why, sources), lines, edits: [swapEdit(c, b, it, cand.key)] }));
 				} else {
-					out.push(row(signal, { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${name}: im Editor tauschen`, reason: `${why} Keine passende Übung gefunden.`, lines, sources, picker: { blockId: b.id, itemId: it.id } }));
+					out.push(row(signal, { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${name}: in der Routine tauschen`, reason: `${why} Keine passende Übung gefunden.`, lines, sources, picker: { blockId: b.id, itemId: it.id } }));
 				}
 			}
 		}
@@ -317,7 +317,7 @@ function s3(c) {
 				const itemLines = [...lines, `${ex.name}: neu oder schwerer seit dem Anstieg`];
 				out.push(cand
 					? row('S3', { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${ex.name} → ${cand.name}`, ...withEase(cand, reasonText, sources), lines: itemLines, note, edits: [swapEdit(c, b, it, cand.key)] })
-					: row('S3', { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${ex.name}: im Editor tauschen`, reason: reasonText, lines: itemLines, note, sources, picker: { blockId: b.id, itemId: it.id } }));
+					: row('S3', { routine: r, id: it.id, cat: 'sicherheit', label: 'Tauschen', title: `${ex.name}: in der Routine tauschen`, reason: reasonText, lines: itemLines, note, sources, picker: { blockId: b.id, itemId: it.id } }));
 			}
 		}
 	}
@@ -495,7 +495,7 @@ function s7(c, r) {
 	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration}\u00a0min`).join(', ')} (Median ${Math.round(med)}\u00a0min)`, `Ziel: ${shownTarget}\u00a0min (${[30, 45, 60, 75, 90].includes(c.coach.minutes) ? 'Trainingsprofil' : 'Schätzung der Routine'})`,
 		...(c.gw.zone2First ? ['Kraft bzw. Muskelaufbau ist dir laut deinen Zielen wichtiger als Ausdauer: Ausdauer (bis 15\u00a0min) kommt vor den Sätzen dran.'] : [])];
 	const reason = `In ${list.filter((e) => e.duration > target + LONG_MIN).length} von ${list.length} Einheiten über ${shownTarget + LONG_MIN}\u00a0min.`;
-	const note = 'Einheiten mit Zeitbudget und über der doppelten Schätzung („vergessen zu beenden“) zählen nicht. „Ziel + 10\u00a0min“ und die Reihenfolge sind von der App festgelegt; Pausen und die Vorbereitung bleiben.';
+	const note = 'Über „Kürzer“ gekürzte Einheiten und solche über der doppelten Schätzung („vergessen zu beenden“) zählen nicht. „Ziel + 10\u00a0min“ und die Reihenfolge sind von der App festgelegt; Pausen und die Vorbereitung bleiben.';
 	const out = [];
 	let saved = 0;
 	const add = (id, label, title, edits, save, sources) => {
@@ -665,7 +665,7 @@ function s12(c, r) {
 		});
 		if (skipped.length < HITS) continue;
 		const reason = `In ${skipped.length} von ${recent.length} Einheiten weggelassen.`;
-		const lines = [routineLine(r, b), 'Vom Zeitbudget Weggelassenes zählt hier nicht.'];
+		const lines = [routineLine(r, b), 'Was „Kürzer“ weggelassen hat, zählt hier nicht.'];
 		const base = { routine: r, id: b.id, cat: 'plan', reason, lines };
 		if (b.type === 'check') {
 			out.push(row('S12', { ...base, label: 'Hinweis', title: `${b.name} oft ausgelassen`, reason: `${reason} Die Vorbereitung bleibt im Plan.`, sources: ['regel'] }));
@@ -706,7 +706,7 @@ function s13(c, r) {
 			const name = exName(c, it.exercise);
 			const base = { routine: r, id: it.id, cat: 'plan', reason: `In ${missed.length} von ${recent.length} Einheiten ohne Arbeitssatz (weder getauscht noch weggelassen).`, lines: missed.map((e) => `${dm(new Date(e.started))}: kein Arbeitssatz`), sources: ['G'] };
 			out.push(b.items.length > 1
-				? row('S13', { ...base, label: 'Weg', title: `${name} entfernen`, note: 'Der Plan-Check vorher/nachher zeigt, ob dadurch eine große Gruppe an weniger als 2 Tagen trainiert wird.', edits: [{ type: 'remove', blockId: b.id, itemId: it.id, from: it.exercise }], picker: { blockId: b.id, itemId: it.id } })
+				? row('S13', { ...base, label: 'Weg', title: `${name} entfernen`, note: 'Der Plan-Check vorher/nachher zeigt, ob dadurch eine große Muskelgruppe an weniger als 2 Tagen trainiert wird.', edits: [{ type: 'remove', blockId: b.id, itemId: it.id, from: it.exercise }], picker: { blockId: b.id, itemId: it.id } })
 				: row('S13', { ...base, label: 'Hinweis', title: `${name}: entfernen oder tauschen`, picker: { blockId: b.id, itemId: it.id } }));
 		}
 	}
@@ -774,7 +774,7 @@ function s15(c) {
 					if (!f.unit.includes(primaryOf(c.byKey[it.exercise])) || Number(it.sets) >= FOCUS_ITEM_MAX) continue;
 					sets += countedDays(c, r);
 					out.push(row('S15', { routine: r, id: it.id, cat: 'plan', label: 'Hinzu', title: `${exName(c, it.exercise)}: ${it.sets} → ${Number(it.sets) + 1} Sätze`,
-						reason: `Schwerpunkt ${groupLabel(g)}: ${fmtSets(f.sets)} Sätze pro Woche im Plan, Orientierung etwa ${FOCUS_SETS}.`, lines: [`Nach allen Vorschlägen dieser Art: etwa ${fmtSets(sets)} Sätze`],
+						reason: `Schwerpunkt ${groupLabel(g)}: ${fmtSets(f.sets)} Sätze je Woche im Plan, Orientierung etwa ${FOCUS_SETS}.`, lines: [`Nach allen Vorschlägen dieser Art: etwa ${fmtSets(sets)} Sätze`],
 						note: 'Nur wenn die Einheit nicht ohnehin zu lang ist.', sources: [1, 9, 11, 10], edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) + 1 }] }));
 				}
 			}
@@ -792,7 +792,7 @@ function s16(c, taken) {
 				for (const it of b.items) {
 					if (primaryOf(c.byKey[it.exercise]) !== m || Number(it.sets) <= MIN_SETS || taken.has(it.id)) continue;
 					out.push(row('S16', { routine: r, id: it.id, cat: 'plan', label: 'Kürzen', title: `${exName(c, it.exercise)}: ${it.sets} → ${Number(it.sets) - 1} Sätze`,
-						reason: `Über ${OVER_SETS} Sätze pro Woche für diesen Muskel und die Einheit ist zu lang.`, lines: [`Sätze pro Woche im Plan: ${fmtSets(v.sets)}`],
+						reason: `Über ${OVER_SETS} Sätze pro Woche für diesen Muskel und die Einheit ist zu lang.`, lines: [`Sätze je Woche im Plan: ${fmtSets(v.sets)}`],
 						note: 'Mehr bringt ab hier wenig zusätzlich, schadet aber nicht.', sources: [1, 'G'], edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) - 1 }] }));
 				}
 			}
@@ -812,7 +812,7 @@ function s17(c, r) {
 // (buildDay → slots) die Lücke füllt. Hinzugefügt wird an Kraft-Routinen im Wochenplan (Soll-Tage), die nicht ohnehin zu
 // lang oder gekürzt sind (wie S15); geprüft wird mit dem Plan-Check danach, ob die Lücke wirklich kleiner wird.
 
-const PATTERN_NEEDS = { Bein: ['knie', 'huefte'], Zug: ['zug_h', 'zug_v'], Druck: ['druck_h', 'druck_v'] };
+const PATTERN_NEEDS = { Beine: ['knie', 'huefte'], Ziehen: ['zug_h', 'zug_v'], Drücken: ['druck_h', 'druck_v'] };
 
 /** Lücken laut Plan-Check: fehlende Grundmuster und große Gruppen an weniger als 2 Tagen. */
 function gapsOf(c, list) {
@@ -917,7 +917,7 @@ function s25(c) {
 			const fx = effectsOf(alone);
 			const time = trackingOf(ex) === 'time';
 			const lines = [
-				...fx.miss.map((l) => `Danach: ${l}übung im Plan`),
+				...fx.miss.map((l) => `Danach: Übung für ${l} im Plan`),
 				...fx.groups.map((g) => `Danach: ${groupLabel(g)} an ${alone.days(g)} von 2 Tagen`)
 			];
 			if (gap.group && after.days(gap.group) > alone.days(gap.group)) {
@@ -926,7 +926,7 @@ function s25(c) {
 			}
 			const sources = [...new Set([...(fx.miss.length || gap.miss ? [11] : []), ...(fx.groups.length || gap.group ? [3, 6] : [])])];
 			const reason = gap.miss
-				? `Plan-Check: Im Wochenplan fehlt eine ${gap.miss}übung. Minimum ist je eine Bein-, Zug- und Druckübung.`
+				? `Plan-Check: Im Wochenplan fehlt eine Übung für ${gap.miss}. Minimum ist je eine Übung für Beine, Ziehen und Drücken.`
 				: `Plan-Check: ${start.title(gap.group)}.`;
 			// L-T38/L-T39: die Begründung steht nur im Warum-Sheet (erste Zeile dort), die Seite zeigt den Befund
 			const why = gap.group ? ['Leitlinien: alle großen Muskelgruppen an mindestens 2 Tagen pro Woche.'] : [];
@@ -996,7 +996,7 @@ function s18(c) {
 				const g = groupOfMuscle(primaryOf(ex));
 				if ((c.volume.groups[g]?.sets || 0) < FOCUS_SETS && !c.long.has(r.id) && !c.shortened.has(r.id) && Number(it.sets) < STAG_ITEM_MAX) {
 					out.push(row('S18', { ...base, label: 'Hinzu', title: `${ex.name}: ${it.sets} → ${Number(it.sets) + 1} Sätze`, reason: `Seit ${n} Einheiten gleich, obwohl die Steigerung schon angeboten war.`,
-						lines: [...lines, `${groupLabel(g)}: ${fmtSets(c.volume.groups[g]?.sets || 0)} Sätze pro Woche im Plan`], sources: [1, 'G'], edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) + 1 }], rest: true }));
+						lines: [...lines, `${groupLabel(g)}: ${fmtSets(c.volume.groups[g]?.sets || 0)} Sätze je Woche im Plan`], sources: [1, 'G'], edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) + 1 }], rest: true }));
 					continue;
 				}
 				if (variant || focusMuscles.has(primaryOf(ex))) continue; // Hauptübung des Schwerpunkts bleibt

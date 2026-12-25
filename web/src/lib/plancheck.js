@@ -97,8 +97,8 @@ function avoidItems(avoided, byKey) {
 			// Rückfall LEGACY_AVOID: im Profil ist noch nichts gespeichert, daher nicht „laut deinem Profil“
 			title: f.legacy ? `Meiden (bisherige Schulterregel): ${nameOf(byKey, key)}` : `Meiden laut deinem Profil: ${nameOf(byKey, key)}`,
 			text: f.legacy
-				? `‚${stressLabel(f.tag)}‘ steht in der bisherigen Schulterregel unter ‚Meiden‘ – sie gilt, bis du im Trainingsprofil über den Vorschlag entscheidest. Tauschen in der Einheit oder im Editor.`
-				: `‚${stressLabel(f.tag)}‘ steht unter ‚Meiden‘ (${areaLabel(f.area) || 'Schulter'}). Tauschen in der Einheit oder im Editor.`,
+				? `‚${stressLabel(f.tag)}‘ steht in der bisherigen Schulterregel unter ‚Meiden‘ – sie gilt, bis du im Trainingsprofil über den Vorschlag entscheidest. Tauschen in der Einheit oder beim Bearbeiten der Routine.`
+				: `‚${stressLabel(f.tag)}‘ steht unter ‚Meiden‘ (${areaLabel(f.area) || 'Schulter'}). Tauschen in der Einheit oder beim Bearbeiten der Routine.`,
 			data: { lines: [`${nameOf(byKey, key)} in: ${f.routines.join(', ')}`, `Belastung: ${stressLabel(f.tag)}`, `Bereich: ${areaLabel(f.area) || 'Schulter'}${f.legacy ? ' (bisherige Regel)' : ''}`], tag: f.tag, area: f.area, legacy: f.legacy, routines: f.routines },
 			extraSources: tagSources(f.tag)
 		})
@@ -328,13 +328,13 @@ function weekFindings(ctx, volume, cardio, byKey) {
 	}
 	if (kd >= 1) {
 		const miss = [
-			['Bein', ['knie', 'huefte']],
-			['Zug', ['zug_h', 'zug_v']],
-			['Druck', ['druck_h', 'druck_v']]
+			['Beine', ['knie', 'huefte']],
+			['Ziehen', ['zug_h', 'zug_v']],
+			['Drücken', ['druck_h', 'druck_v']]
 		].filter(([, ps]) => !ps.some((p) => patterns.has(p))).map(([l]) => l);
 		if (miss.length) {
-			const title = miss.length === 1 ? `${miss[0]}übung fehlt` : `${joinAnd(miss.map((m, i) => (i < miss.length - 1 ? `${m}-` : `${m}übung`)))} fehlen`;
-			out.push(item('leg_pull_push', { title, text: 'Zeitsparendes Minimum: je eine Bein-, Zug- und Druckübung.', data: { lines: [`Fehlt im Wochenplan: ${miss.join(', ')}`] } }));
+			const title = miss.length === 1 ? `Übung für ${miss[0]} fehlt` : `Übungen für ${joinAnd(miss)} fehlen`;
+			out.push(item('leg_pull_push', { title, text: 'Zeitsparendes Minimum: je eine Übung für Beine, Ziehen und Drücken.', data: { lines: [`Fehlt im Wochenplan: ${miss.join(', ')}`] } }));
 		}
 	}
 	if (kd >= 1)
@@ -346,16 +346,16 @@ function weekFindings(ctx, volume, cardio, byKey) {
 			out.push(
 				item('focus_min10', {
 					key: `focus_min10:${g}`,
-					title: `Schwerpunkt ${groupLabel(g)}: ${unit}${fmtSets(f.sets)} Sätze pro Woche`,
+					title: `Schwerpunkt ${groupLabel(g)}: ${unit}${fmtSets(f.sets)} Sätze je Woche`,
 					text: 'Für Muskelaufbau helfen etwa 10 Sätze pro Muskelgruppe und Woche. Darunter wächst trotzdem etwas.',
-					data: { lines: (FOCUS_UNITS[g] || []).map((u) => `${u.map(muscleLabel).join(' + ')}: ${fmtSets(unitSets(volume, u, byKey))} Sätze pro Woche`) }
+					data: { lines: (FOCUS_UNITS[g] || []).map((u) => `${u.map(muscleLabel).join(' + ')}: ${fmtSets(unitSets(volume, u, byKey))} Sätze je Woche`) }
 				})
 			);
 		}
 	for (const m of COUNTED) {
 		const n = volume.muscles[m]?.sets || 0;
 		if (n > MAX_USEFUL)
-			out.push(item('over20', { key: `over20:${m}`, title: `${muscleLabel(m)}: ${fmtSets(n)} Sätze pro Woche`, text: 'Über etwa 20 Sätze je Muskelgruppe bringt es laut ACSM kaum zusätzlich.', data: { lines: [`${muscleLabel(m)}: ${fmtSets(n)} gewichtete Sätze im Wochenplan`] } }));
+			out.push(item('over20', { key: `over20:${m}`, title: `${muscleLabel(m)}: ${fmtSets(n)} Sätze je Woche`, text: 'Über etwa 20 Sätze je Muskelgruppe bringt es laut ACSM kaum zusätzlich.', data: { lines: [`${muscleLabel(m)}: ${fmtSets(n)} gewichtete Sätze im Wochenplan`] } }));
 	}
 	if (coach?.work === 'sitzend' && !patterns.has('huefte') && !patterns.has('rumpf'))
 		out.push(
@@ -419,7 +419,7 @@ function enduranceItems(cardio) {
 	if (cardio.total < WHO_MIN) {
 		const it = item('endurance', {
 			key: 'endurance:total',
-			title: `Ausdauer im Plan: ${cardio.total}\u00a0min pro Woche`,
+			title: `Ausdauer im Plan: ${cardio.total}\u00a0min je Woche`,
 			text: 'WHO: 150–300\u00a0min moderate Ausdauer pro Woche, wer viel sitzt, eher mehr. Alltagsbewegung zählt mit.',
 			data
 		});

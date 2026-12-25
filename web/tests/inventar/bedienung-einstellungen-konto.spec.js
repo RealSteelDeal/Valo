@@ -131,9 +131,9 @@ test('Z2 Mitteilungen einrichten', async ({ page }) => {
 		await toSettings(w);
 		await openAcc(w, 'mitteilungen', 'Mitteilungen');
 		await w.snap('01-offen', { full: true });
-		const btn = page.getByRole('button', { name: 'Mitteilungen aktivieren' });
-		if (await btn.count()) { await w.tap(btn, '„Mitteilungen aktivieren“', { wait: 1200 }); await w.snap('02-nach-aktivieren'); }
-		else w.note('Kein Knopf „Mitteilungen aktivieren“ (Browser ohne Push bzw. „Erst installieren“).');
+		const btn = page.getByRole('button', { name: 'Mitteilungen einschalten' });
+		if (await btn.count()) { await w.tap(btn, '„Mitteilungen einschalten“', { wait: 1200 }); await w.snap('02-nach-aktivieren'); }
+		else w.note('Kein Knopf „Mitteilungen einschalten“ (Browser ohne Push bzw. „Erst installieren“).');
 		const pre = acc(page, 'mitteilungen').locator('summary').filter({ hasText: 'Arten vorab wählen' });
 		if (await pre.count()) await w.tap(pre, '„Arten vorab wählen“');
 		const sw = acc(page, 'mitteilungen').getByRole('switch').or(acc(page, 'mitteilungen').locator('input[type=checkbox]')).nth(2);

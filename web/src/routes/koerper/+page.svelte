@@ -359,7 +359,7 @@
 		profileFromLog(log, keys);
 		await Promise.all([bodyLog.sync(), bodyMore.sync()]);
 		profileFromLog(bodyLog.get(), keys); // nach dem Zusammenführen kann ein anderes Gerät Neueres haben
-		if (bodyLog.pending() || bodyMore.pending()) setMsg('Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.');
+		if (bodyLog.pending() || bodyMore.pending()) setMsg('Auf dem Gerät gespeichert – wird hochgeladen, sobald Netz da ist.');
 	}
 
 	/** Nach einem erfolglosen Speicherversuch das markierte Feld zeigen (wie „Nachtragen“): die Meldung steht am Feld. */

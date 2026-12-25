@@ -74,7 +74,7 @@
 			{#if aOn}<b>Eingewilligt am {fmt(st.a.at)}{aOld ? ` (Fassung ${st.a.policy})` : ''}</b>{:else}<b>Noch nicht eingewilligt</b>{/if}
 		</p>
 		{#if !aOn || aOld}
-			<a class="tl-textbtn go" href="/einwilligung?erneut">{aOn ? 'Neue Fassung lesen und zustimmen' : 'Einwilligen'}<ChevronRight aria-hidden="true" /></a>
+			<a class="tl-textbtn go" href="/einwilligung?erneut">{aOn ? 'Neue Fassung lesen und einwilligen' : 'Einwilligen'}<ChevronRight aria-hidden="true" /></a>
 		{/if}
 		<SettingRow
 			title="Gesundheitsangaben"
@@ -91,7 +91,7 @@
 		<!-- L-Z20: der Satz beschreibt diese Stelle, nicht den Weg hierher (REVOKE_B bleibt in Onboarding und Einwilligung) -->
 		<p class="mute small">{bOn ? REVOKE_HERE : CONSENT_TEXTS.b1.text}</p>
 	{/if}
-	<a class="tl-textbtn go" href="/datenschutz">Datenschutzerklärung<ChevronRight aria-hidden="true" /></a>
+	<a class="tl-textbtn go" href="/datenschutz">Datenschutzerklärung lesen<ChevronRight aria-hidden="true" /></a>
 </div>
 
 <style>

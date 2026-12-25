@@ -76,7 +76,7 @@ test('Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr
 	const wed = ab.getByRole('switch', { name: /Mittwoch: Ausdauer zählt zum Soll/ });
 	await expect(wed).toBeChecked();
 	await expect(ab.getByText('Aus: Bonus-Tag, zählt nicht zum Soll')).toBeVisible();
-	await expect(ab.locator('.abnote')).toContainText('Soll pro Woche danach: 2× Kraft · Ausdauer');
+	await expect(ab.locator('.abnote')).toContainText('Soll je Woche danach: 2× Kraft · Ausdauer');
 	const withWed = await ab.locator('.abnote').textContent();
 	await wed.click();
 	await expect(wed).not.toBeChecked();

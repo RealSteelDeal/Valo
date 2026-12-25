@@ -817,10 +817,10 @@ test('Gegenprüfung: Einheit bearbeiten – Teilen-Info, Getauscht, Ausdauer-Tei
 	await picker.getByRole('searchbox').fill('Bankdrücken');
 	await picker.getByRole('button', { name: /^Bankdrücken \(Langhantel\)/ }).first().click();
 	await toastShot(page, ti, { id: 'einheit-getauscht', titel: 'Bearbeiten: „Getauscht: …“ mit Rückgängig', art: 'Hinweis', route: R, quelle: `${Q}:271`, ausloeser: 'Einheit bearbeiten › Tauschen › Übung' });
-	const rm = page.getByRole('button', { name: /^Ausdauer-Eintrag \d+ löschen$/ }).last();
+	const rm = page.getByRole('button', { name: /^Ausdauer-Teil \d+ löschen$/ }).last();
 	await rm.scrollIntoViewIfNeeded();
 	await rm.click();
-	await toastShot(page, ti, { id: 'einheit-ausdauer-geloescht', titel: 'Bearbeiten: „Ausdauer-Teil gelöscht“ mit Rückgängig', art: 'Hinweis', route: R, quelle: `${Q}:514`, ausloeser: 'Einheit bearbeiten › Ausdauer-Eintrag löschen' });
+	await toastShot(page, ti, { id: 'einheit-ausdauer-geloescht', titel: 'Bearbeiten: „Ausdauer-Teil gelöscht“ mit Rückgängig', art: 'Hinweis', route: R, quelle: `${Q}:514`, ausloeser: 'Einheit bearbeiten › Ausdauer-Teil löschen' });
 	await page.getByRole('button', { name: /^Speichern|Änderungen speichern/ }).first().click();
 	await page.getByText('Änderungen gespeichert.').waitFor();
 	await shot(page, ti, { id: 'einheit-gespeichert', titel: 'Hinweis „Änderungen gespeichert.“', art: 'Hinweis', route: R, quelle: `${Q}:651`, ausloeser: 'Einheit bearbeiten › Speichern' });
@@ -1047,7 +1047,7 @@ test('Körper: Ziel erreicht und „Auf dem Gerät gespeichert – wird übertra
 	off = true;
 	await page.getByLabel('Gewicht in kg').fill('77.6');
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
-	await expect(page.getByText('Auf dem Gerät gespeichert – wird übertragen, sobald Netz da ist.')).toBeVisible();
+	await expect(page.getByText('Auf dem Gerät gespeichert – wird hochgeladen, sobald Netz da ist.')).toBeVisible();
 	await page.getByText('Auf dem Gerät gespeichert').scrollIntoViewIfNeeded();
 	await shot(page, ti, { id: 'koerper-offline-gespeichert', titel: 'Hinweis „Auf dem Gerät gespeichert – wird übertragen …“', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:361', ausloeser: 'Kein Netz › Eintragen' });
 });

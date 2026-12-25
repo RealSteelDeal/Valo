@@ -35,7 +35,7 @@ test('Timer-Karte (18. 12. 2026): Gerät als Titel, Ø Puls und zwei Hauptwerte,
 	await expect(last).toContainText('Zuletzt am');
 	await expect(last).toContainText('Stufe 8');
 	await expect(last).not.toContainText('1.400');
-	await last.getByRole('button', { name: /^Übernehmen: Werte von zuletzt/ }).click();
+	await last.getByRole('button', { name: /^Übernehmen: Werte vom letzten Mal/ }).click();
 	await expect(step.getByRole('textbox', { name: /^Stufe / })).toHaveValue('8');
 	await expect(last).toHaveCount(0);
 	// übernommene Werte stehen sichtbar da (Schritte/min, Watt), der Rest bleibt hinter „Weitere Werte (1)“

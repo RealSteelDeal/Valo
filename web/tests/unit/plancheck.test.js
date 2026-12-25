@@ -141,21 +141,21 @@ test('major_twice: Unterarmstütz an Mo und Fr macht Rumpf-Tage', () => {
 test('leg_pull_push: fehlendes Muster', () => {
 	const list = [routine('k', [sets([['bp'], ['lz'], ['bi']])])];
 	const r = planCheck({ plan: [entry(1, 'k'), entry(5, 'k')], list, exercises, phaseKey: PHASE, now: NOW });
-	assert.equal(find(r, 'leg_pull_push').title, 'Druckübung fehlt');
+	assert.equal(find(r, 'leg_pull_push').title, 'Übung für Drücken fehlt');
 	const r2 = planCheck({ plan: [entry(1, 'b')], list: [routine('b', [sets([['bp']])])], exercises, phaseKey: PHASE, now: NOW });
-	assert.equal(find(r2, 'leg_pull_push').title, 'Zug- und Druckübung fehlen');
+	assert.equal(find(r2, 'leg_pull_push').title, 'Übungen für Ziehen und Drücken fehlen');
 	assert.ok(!ids(run()).includes('leg_pull_push'));
 });
 
 test('focus_min10: Schwerpunkt je Einheit, Minimum wird genannt', () => {
 	const list = [routine('a', [sets([['bi', 5], ['tr', 5]])]), routine('r', [sets([['lz'], ['ru'], ['rmb'], ['lzk']])])];
 	const arme = planCheck({ plan: [entry(1, 'a')], list, exercises, coach: { focus: ['arme'] }, phaseKey: PHASE, now: NOW });
-	assert.equal(find(arme, 'focus_min10').title, 'Schwerpunkt Arme: Bizeps 5 Sätze pro Woche');
+	assert.equal(find(arme, 'focus_min10').title, 'Schwerpunkt Arme: Bizeps 5 Sätze je Woche');
 	assert.equal(find(arme, 'focus_min10').cat, 'plan');
 	const ruecken = planCheck({ plan: [entry(1, 'r')], list, exercises, coach: { focus: ['ruecken'] }, phaseKey: PHASE, now: NOW });
 	assert.ok(!ids(ruecken).includes('focus_min10')); // 12
 	const brust = run({ coach: { focus: ['brust'] } });
-	assert.equal(find(brust, 'focus_min10').title, 'Schwerpunkt Brust: 6 Sätze pro Woche');
+	assert.equal(find(brust, 'focus_min10').title, 'Schwerpunkt Brust: 6 Sätze je Woche');
 	assert.ok(!ids(run()).includes('focus_min10'));
 });
 
@@ -167,7 +167,7 @@ test('over20: nur je Muskel, nie je Gruppe', () => {
 	assert.ok(!ids(r).includes('over20'));
 	const arms = [routine('a', [sets([['bi', 10], ['kc', 10], ['bim', 2]])])];
 	const a = planCheck({ plan: [entry(1, 'a')], list: arms, exercises, phaseKey: PHASE, now: NOW });
-	assert.equal(find(a, 'over20').title, 'Bizeps: 22 Sätze pro Woche');
+	assert.equal(find(a, 'over20').title, 'Bizeps: 22 Sätze je Woche');
 });
 
 test('min2_sets, order, superset_same, cardio_first, unknown_pattern je Routine', () => {
@@ -202,7 +202,7 @@ test('endurance (b): ohne Bonus unter 150 min Info ohne Aktion, ab 150 nichts', 
 	const r = planCheck({ plan: [entry(1, 'k'), entry(3, 'k')], list, exercises, phaseKey: PHASE, now: NOW });
 	const e = find(r, 'endurance');
 	assert.equal(e.cat, 'info');
-	assert.equal(e.title, 'Ausdauer im Plan: 100\u00a0min pro Woche');
+	assert.equal(e.title, 'Ausdauer im Plan: 100\u00a0min je Woche');
 	assert.equal(e.action, undefined);
 	const r150 = planCheck({ plan: [entry(1, 'k'), entry(3, 'k'), entry(5, 'k')], list, exercises, phaseKey: PHASE, now: NOW });
 	assert.ok(!ids(r150).includes('endurance'));

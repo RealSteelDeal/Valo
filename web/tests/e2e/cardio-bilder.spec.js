@@ -216,6 +216,6 @@ test('Routineneditor: Cardio-Block-Sheet zeigt je Aktivität ein Piktogramm', as
 	const sheet = page.getByRole('dialog', { name: 'Cardio', exact: true });
 	const group = sheet.getByRole('radiogroup', { name: 'Aktivität' });
 	await expect(group.getByRole('radio')).toHaveCount(ACTIVITIES.length + 1);
-	await expect(group.getByRole('radio', { name: 'Keine Vorgabe (zuletzt gewählt)' }).locator('svg.act-ico')).toHaveAttribute('data-icon', 'lucide:rotate-ccw');
+	await expect(group.getByRole('radio', { name: 'Gerät nach Wahl' }).locator('svg.act-ico')).toHaveAttribute('data-icon', 'lucide:rotate-ccw');
 	for (const a of ACTIVITIES) await expect(group.getByRole('radio', { name: a.label, exact: true }).locator('svg.act-ico')).toHaveAttribute('data-icon', iconOf(a.key));
 });

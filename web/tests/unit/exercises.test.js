@@ -146,7 +146,7 @@ test('Erfassungsart: leer = Gewicht × Wdh, help.assisted = Gegengewicht', () =>
 	assert.equal(trackingOf({ tracking: 'time' }), 'time');
 	assert.equal(trackingOf({ tracking: '' }), 'weight_reps');
 	assert.equal(trackingOf(undefined), 'weight_reps');
-	assert.equal(KIND_LABELS.schulter, 'Mobilität & Vorbereitung');
+	assert.equal(KIND_LABELS.schulter, 'Mobilität');
 });
 
 test('Eigene Übung prüfen: Name, Muskeln bei Kraft, Erfassung, Länge', () => {

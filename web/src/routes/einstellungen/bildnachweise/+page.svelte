@@ -128,7 +128,7 @@
 	<section id="piktogramme">
 		<SectionTitle icon={Shapes} title="Piktogramme" />
 		<div class="card text">
-			<p>Die kleinen Piktogramme der Cardio-Aktivitäten (Auswahl auf der Timer-Karte, im Abschluss, beim Bearbeiten und im Routineneditor) sind eigene Zeichnungen der App, ohne fremde Vorlage. Rad, „Gemischt“ und „Keine Vorgabe“ nutzen Icons aus Lucide (ISC-Lizenz), wie die übrigen Symbole der App. Auch die Figur der Körperkarte „Zuletzt belastet“ im Verlauf ist eine eigene Zeichnung der App, ohne fremde Vorlage.</p>
+			<p>Die kleinen Piktogramme der Ausdauer-Aktivitäten (Auswahl auf der Timer-Karte, im Abschluss, beim Bearbeiten einer Einheit und einer Routine) sind eigene Zeichnungen der App, ohne fremde Vorlage. Rad, „Gemischt“ und „Gerät nach Wahl“ nutzen Icons aus Lucide (ISC-Lizenz), wie die übrigen Symbole der App. Auch die Figur der Körperkarte „Zuletzt belastet“ im Verlauf ist eine eigene Zeichnung der App, ohne fremde Vorlage.</p>
 			<p>Auf der Timer-Karte steht klein das erste Bild des gewählten Geräts aus der Liste oben; Antippen zeigt es groß mit seinem Nachweis. Ohne Bild (draußen) oder bevor es geladen ist, steht dort das Piktogramm.</p>
 			<ul class="picts">
 				{#each ACTIVITIES as a (a.key)}<li><ActivityIcon key={a.key} />{a.label}</li>{/each}

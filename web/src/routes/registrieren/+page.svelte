@@ -196,7 +196,7 @@
 					<input type="checkbox" bind:checked={agreeA} bind:this={agreeBox} aria-invalid={agreeTried && !agreeA ? 'true' : undefined} aria-describedby={agreeTried && !agreeA ? 'rg-agree-err' : undefined} />
 					<span>{CONSENT_TEXTS[CURRENT_TEXT.a].text}</span>
 				</label>
-				{#if agreeTried && !agreeA}<small id="rg-agree-err" class="perr" role="alert">Bitte zustimmen, um das Konto anzulegen.</small>{/if}
+				{#if agreeTried && !agreeA}<small id="rg-agree-err" class="perr" role="alert">Bitte einwilligen, um das Konto anzulegen.</small>{/if}
 				<p class="small">{REVOKE_A} Konto ab 14 Jahren.</p>
 			</section>
 

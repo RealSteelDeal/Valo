@@ -3,9 +3,9 @@
 
 /** Kennzahlen je Erfassungsart: [Schlüssel in der Reihe, Segment, Einheit, Überschrift]. */
 export const EX_METRICS = {
-	weight_reps: [['kg', 'Gewicht', 'kg', 'Bester Satz'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen pro Satz'], ['volume', 'Volumen', 'kg', 'Volumen (kg × Wdh)']],
-	assisted: [['kg', 'Gegengewicht', 'kg', 'Geringstes Gegengewicht'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen pro Satz']],
-	bodyweight: [['maxReps', 'Meiste Wdh', 'Wdh', 'Meiste Wiederholungen'], ['reps', 'Ø Wdh', 'Wdh', 'Ø Wiederholungen pro Satz']],
+	weight_reps: [['kg', 'Gewicht', 'kg', 'Bester Satz'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen je Satz'], ['volume', 'Volumen', 'kg', 'Volumen (kg × Wdh)']],
+	assisted: [['kg', 'Gegengewicht', 'kg', 'Geringstes Gegengewicht'], ['reps', 'Wdh', 'Wdh', 'Ø Wiederholungen je Satz']],
+	bodyweight: [['maxReps', 'Meiste Wdh', 'Wdh', 'Meiste Wiederholungen'], ['reps', 'Ø Wdh', 'Wdh', 'Ø Wiederholungen je Satz']],
 	time: [['seconds', 'Haltezeit', 's', 'Längste Haltezeit (s)'], ['kg', 'Zusatzgewicht', 'kg', 'Zusatzgewicht']]
 };
 

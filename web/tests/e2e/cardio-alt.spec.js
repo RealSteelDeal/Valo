@@ -87,7 +87,7 @@ test('Hilfe nennt die Alternativen, unterstützte Übung schlägt weniger Gegeng
 	const sug = page.getByRole('dialog', { name: 'Statt Latzug' });
 	await expect(sug).toContainText('Letztes Mal: 30 kg × 16 · 30 kg × 16');
 	await sug.locator('button.pick', { hasText: 'Unterstützte Klimmzüge' }).click();
-	await expect(card(page, 'Unterstützte Klimmzüge').locator('.prog-hint')).toContainText('Weniger Unterstützung: 27,5 kg');
+	await expect(card(page, 'Unterstützte Klimmzüge').locator('.prog-hint')).toContainText('Weniger Gegengewicht: 27,5 kg');
 });
 
 test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async ({ page }) => {

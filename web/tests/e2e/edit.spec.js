@@ -123,7 +123,7 @@ test('L-E24: Satz löschen und Ausdauer-Teil löschen mit Rückgängig', async (
 	await expect(page.locator('section[data-ex="bp"] button.tile')).toHaveCount(1);
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(page.locator('section[data-ex="bp"] button.tile')).toHaveCount(2);
-	await page.getByRole('button', { name: 'Ausdauer-Eintrag 2 löschen' }).click();
+	await page.getByRole('button', { name: 'Ausdauer-Teil 2 löschen' }).click();
 	await expect(page.getByText('Ausdauer-Teil gelöscht')).toBeVisible();
 	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
@@ -311,14 +311,14 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	await expect(page.getByRole('button', { name: /^Satz 2 · [^:]+: ändern, Beinpresse$/ })).toContainText('1 in Reserve');
 
 	sheet = await open('Satz 3');
-	await sheet.getByRole('switch', { name: 'Bis Muskelversagen' }).check();
+	await sheet.getByRole('switch', { name: 'Bis zum Versagen' }).check();
 	await expect(sheet.getByRole('radio', { name: '0 in Reserve' })).toHaveAttribute('aria-checked', 'false'); // Versagen statt RIR
 	await done(sheet);
 	await expect(page.getByRole('button', { name: /^Satz 3 · [^:]+: ändern, Beinpresse$/ })).toContainText('Versagen');
 
 	sheet = await open('Satz 1');
 	await sheet.getByRole('radio', { name: 'Aufwärmen' }).click();
-	await expect(sheet.getByRole('switch', { name: 'Bis Muskelversagen' })).toHaveCount(0);
+	await expect(sheet.getByRole('switch', { name: 'Bis zum Versagen' })).toHaveCount(0);
 	await expect(sheet.getByRole('radiogroup', { name: /Wiederholungen in Reserve/ })).toHaveCount(0);
 	await done(sheet);
 	// Beschriftung zählt nur Arbeitssätze
@@ -353,7 +353,7 @@ test('Noch nicht hochgeladene Einheit: Satzart aus dem Satz-Sheet landet im Outb
 	const sheet = await openSet(page, 'Beinpresse', 'Satz 2');
 	await sheet.getByRole('radio', { name: 'Drop' }).click();
 	await expect(sheet.getByRole('radiogroup', { name: /Wiederholungen in Reserve/ })).toHaveCount(0); // Drop: kein RIR
-	await sheet.getByRole('switch', { name: 'Bis Muskelversagen' }).check();
+	await sheet.getByRole('switch', { name: 'Bis zum Versagen' }).check();
 	await sheet.getByRole('button', { name: 'Fertig' }).click();
 	await expect(page.getByRole('button', { name: /^Drop · [^:]+: ändern, Beinpresse$/ })).toContainText('Versagen');
 	await expect(page.getByText('Ein Drop-Satz gehört hinter einen Arbeitssatz.')).toHaveCount(0); // Drop hinter dem Arbeitssatz: kein Hinweis

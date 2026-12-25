@@ -30,7 +30,7 @@
 		{#if items.length}
 			<CheckItems {items} onwhy={(it) => (why = it)} {onaction} {onhide} />
 		{:else}
-			<p class="pc-ok"><Check aria-hidden="true" />{allGood ? 'Keine Hinweise. Bein, Zug und Druck sind dabei, jede große Gruppe kommt an 2 Tagen dran.' : 'Keine Hinweise.'}</p>
+			<p class="pc-ok"><Check aria-hidden="true" />{allGood ? 'Keine Hinweise. Beine, Ziehen und Drücken sind dabei, jede große Muskelgruppe kommt an 2 Tagen dran.' : 'Keine Hinweise.'}</p>
 		{/if}
 		<!-- L-S11: „Sätze je Woche“ als Zeilenliste (Name links, Zahl rechts), Tabelle je Muskelgruppe im Sheet -->
 		<button class="pc-vol" aria-haspopup="dialog" onclick={() => (volOpen = true)}>
@@ -45,7 +45,7 @@
 
 <BottomSheet open={volOpen} onclose={() => (volOpen = false)} title="Sätze je Muskelgruppe">
 	<div class="pc-sheet">
-		<p class="mute">Soll pro Woche aus deinem Wochenplan (ohne Bonus-Tage).</p>
+		<p class="mute">Soll je Woche aus deinem Wochenplan (ohne Bonus-Tage).</p>
 		<VolumeTable {rows} cols={['soll', 'sollDays']} labels={{ name: 'Muskelgruppe', soll: 'Sätze', sollDays: 'Tage' }} />
 		<Disclosure class="info" variant="info" summary="Wie wird gezählt?">
 			<p class="mute small">

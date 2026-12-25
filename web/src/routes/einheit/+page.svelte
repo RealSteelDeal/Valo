@@ -682,12 +682,12 @@
 	}
 	// Titel als Text und Wert: der Wert („Ziel 17“, „27,5 kg“) bricht nie in sich um
 	const hintTitle = (h) =>
-		h.per != null ? (h.type === 'hold' ? [`Nach ${h.weeks} Wochen Pause: erst mit`, 'den Werten vom letzten Mal'] : [h.type === 'down' ? (h.assisted ? 'Mehr Unterstützung:' : 'Leichter:') : h.assisted ? 'Weniger Unterstützung:' : 'Steigern:', `${h.per > 0 ? '+' : '−'}${fmtKg(Math.abs(h.per))}\u00a0kg je Satz`])
-		: h.type === 'down' ? [h.assisted ? 'Mehr Unterstützung:' : 'Leichter:', `${fmtKg(h.kg)}\u00a0kg`]
+		h.per != null ? (h.type === 'hold' ? [`Nach ${h.weeks} Wochen Pause: erst mit`, 'den Werten vom letzten Mal'] : [h.type === 'down' ? (h.assisted ? 'Mehr Gegengewicht:' : 'Leichter:') : h.assisted ? 'Weniger Gegengewicht:' : 'Steigern:', `${h.per > 0 ? '+' : '−'}${fmtKg(Math.abs(h.per))}\u00a0kg je Satz`])
+		: h.type === 'down' ? [h.assisted ? 'Mehr Gegengewicht:' : 'Leichter:', `${fmtKg(h.kg)}\u00a0kg`]
 		: h.type === 'time' ? ['Länger halten:', `${h.seconds}\u00a0s`]
 		: h.type === 'reps' ? [h.why === 'step' ? 'Erst mehr Wdh:' : 'Mehr Wdh:', `Ziel ${h.reps}`]
 		: h.type === 'hold' ? [`Nach ${h.weeks} Wochen Pause: erst mit`, `${fmtKg(h.kg)}\u00a0kg`]
-		: [h.free ? 'Ohne Unterstützung:' : h.assisted ? 'Weniger Unterstützung:' : 'Steigern auf', `${fmtKg(h.kg)}\u00a0kg`];
+		: [h.free ? 'Ohne Gegengewicht:' : h.assisted ? 'Weniger Gegengewicht:' : 'Steigern auf', `${fmtKg(h.kg)}\u00a0kg`];
 	// ACSM 2009: +2–10 % Last, wenn 1–2 Wdh über der gewünschten Zahl gehen
 	const hintWhy = (h) =>
 		h.type === 'hold' ? 'Nach längerer Pause erst mit dem letzten Gewicht wieder einsteigen, nicht gleich steigern (allgemeines Trainingswissen, nicht fachlich geprüft).'
@@ -753,7 +753,7 @@
 		// Steht die Übung schon in der Routine (Antwort beim ersten Versuch verloren, anderes Gerät), gilt es als erledigt
 		const done = !res.ok && res.reason === 'stale' && (res.current?.blocks || []).some((b) => (b.items || []).some((x) => x.id === it.id && x.exercise === to));
 		if (!res.ok && !done) {
-			showToast(res.reason === 'draft' ? `„${routineLabel(r.name)}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.` : `„${routineLabel(r.name)}“ hat sich inzwischen geändert. Im Plan nachsehen.`);
+			showToast(res.reason === 'draft' ? `„${routineLabel(r.name)}“ hat einen offenen Entwurf. Erst die Routine öffnen und ihn speichern oder verwerfen.` : `„${routineLabel(r.name)}“ hat sich inzwischen geändert. Im Plan nachsehen.`);
 			return;
 		}
 		closeSwapHint(it, 'kept');
@@ -882,7 +882,7 @@
 				// Stand am Server zählt (die Änderungen prüfen ihren Ausgangswert), nicht das `updated` des Katalogs im Gerät
 				const res = await saveRoutineChanges({ ...r, updated: '' }, [{ key: `out:${r.id}`, routineId: r.id, edits }], { templates: catalog.templates, exercises: catalog.exercises });
 				if (res.ok) undos.push(res.undo);
-				else if (res.reason === 'draft') throw new Error(`„${routineLabel(r.name)}“ hat einen offenen Entwurf im Editor – dort erst speichern oder verwerfen.`);
+				else if (res.reason === 'draft') throw new Error(`„${routineLabel(r.name)}“ hat einen offenen Entwurf. Erst die Routine öffnen und ihn speichern oder verwerfen.`);
 				else if (res.reason === 'invalid') throw new Error(`„${routineLabel(r.name)}“ wäre danach leer – die Routine im Plan bearbeiten.`);
 				else changed.push(routineLabel(r.name));
 			}
@@ -1512,7 +1512,7 @@
 		if (x.check === 'reps') return `${x.reps}\u00a0Wdh, deutlich mehr als bisher. Stimmt das?`;
 		const f = Number(x.checkLast) > 0 ? x.kg / x.checkLast : 0;
 		const how = f >= 1.9 && f <= 2.1 ? 'doppelt so viel wie' : x.check === 'down' ? 'deutlich weniger als' : 'deutlich mehr als';
-		return `${k(x.kg)}\u00a0${unit}, ${how} zuletzt (${k(x.checkLast)}). Stimmt das?`;
+		return `${k(x.kg)}\u00a0${unit}, ${how} letztes Mal (${k(x.checkLast)}\u00a0${unit}). Stimmt das?`;
 	}
 	/** „Stimmt“: Satz gilt wie jeder andere (dann auch als Bestwert). */
 	function confirmSet(it, i) {
@@ -2446,7 +2446,7 @@
 	<div class="lastbox" data-last={id}>
 		<div class="lb-top">
 			<span class="lb-when"><History aria-hidden="true" />{lastWhen(sug.date)}</span>
-			<button class="tl-textbtn" aria-label="Übernehmen: Werte von zuletzt, {label}" onclick={() => takeSuggestion(p, sug)}>Übernehmen</button>
+			<button class="tl-textbtn" aria-label="Übernehmen: Werte vom letzten Mal, {label}" onclick={() => takeSuggestion(p, sug)}>Übernehmen</button>
 		</div>
 		<b class="lb-vals">{sug.text}</b>
 	</div>

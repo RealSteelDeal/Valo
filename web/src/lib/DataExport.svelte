@@ -77,7 +77,7 @@
 	<p class="mute">Für Excel: Semikolon und Dezimalkomma. Ohne Trainingsprofil und ohne Notizen zu Aktivitäten.</p>
 	<div class="part">
 		<h5>Einheiten</h5>
-		<p>Eine Zeile pro Satz, Cardio-Teil und sonstiger Aktivität, mit Datum in jeder Zeile.</p>
+		<p>Eine Zeile je Satz, Ausdauer-Teil und sonstiger Aktivität, mit Datum in jeder Zeile.</p>
 		{#if data}
 			{#if data.offline}<p class="mute offl" role="status" data-export-offline><CloudOff aria-hidden="true" />{data.at ? `Stand vom ${fmtWhen(data.at)}` : 'Ohne Netz noch keine Einheiten geladen'}</p>{/if}
 			{#if !rows && !data.offline}

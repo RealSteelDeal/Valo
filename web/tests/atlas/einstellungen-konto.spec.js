@@ -1184,11 +1184,11 @@ test('Willkommen: Schritt „Deine Daten“ ohne Netz', async ({ page }, ti) => 
 	await navLink(page, '/willkommen');
 	await expect(page).toHaveURL(/\/willkommen/);
 	const bar = page.locator('.ob-bar');
-	for (let i = 0; i < 3 && !(await page.getByText('Zustimmen geht nur mit Netz.').count()); i++) {
+	for (let i = 0; i < 3 && !(await page.getByText('Einwilligen geht nur mit Netz.').count()); i++) {
 		await bar.locator('button.primary').click();
 		await still(page);
 	}
-	await expect(page.getByText('Zustimmen geht nur mit Netz.')).toBeVisible();
+	await expect(page.getByText('Einwilligen geht nur mit Netz.')).toBeVisible();
 	await S(page, ti, 'willkommen-daten-ohne-netz', 'Willkommen › Deine Daten (Schritt „daten“, ohne Netz)', 'Seite', '/willkommen', 'src/routes/willkommen/+page.svelte:600', 'Onboarding ohne Netz, Einwilligung unbekannt');
 });
 
@@ -1335,13 +1335,13 @@ test('Einstellungen: Mitteilungen aktiv (Test senden, Arten, Uhrzeiten)', async 
 	});
 	await settings(page);
 	const acc = await openAcc(page, 'mitteilungen');
-	await acc.getByRole('button', { name: 'Mitteilungen aktivieren' }).click();
+	await acc.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
 	await expect(acc.getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	await acc.getByRole('button', { name: 'Test senden' }).click();
 	await expect(acc.getByText('Gesendet an 1 Gerät.')).toBeVisible();
 	await toView(acc);
-	await S(page, ti, 'einstellungen-mitteilungen-aktiv', 'Mitteilungen aktiv (Test gesendet)', 'Zustand', '/einstellungen#mitteilungen', 'src/routes/einstellungen/+page.svelte:883', 'installierte Web-App › Mitteilungen aktivieren › Test senden');
-	await S(page, ti, 'einstellungen-mitteilungen-aktiv-ganz', 'Mitteilungen aktiv mit Arten und Uhrzeiten (ganze Seite)', 'Zustand', '/einstellungen#mitteilungen', 'src/routes/einstellungen/+page.svelte:883', 'installierte Web-App › Mitteilungen aktivieren', true);
+	await S(page, ti, 'einstellungen-mitteilungen-aktiv', 'Mitteilungen aktiv (Test gesendet)', 'Zustand', '/einstellungen#mitteilungen', 'src/routes/einstellungen/+page.svelte:883', 'installierte Web-App › Mitteilungen einschalten › Test senden');
+	await S(page, ti, 'einstellungen-mitteilungen-aktiv-ganz', 'Mitteilungen aktiv mit Arten und Uhrzeiten (ganze Seite)', 'Zustand', '/einstellungen#mitteilungen', 'src/routes/einstellungen/+page.svelte:883', 'installierte Web-App › Mitteilungen einschalten', true);
 });
 
 test('Fehlerseite: unerwarteter Fehler mit „Technische Details“', async ({ page }, ti) => {
@@ -1351,7 +1351,7 @@ test('Fehlerseite: unerwarteter Fehler mit „Technische Details“', async ({ p
 	await page.route(/\/_app\/immutable\/nodes\/|\/\.svelte-kit\/generated\/client(-optimized)?\/nodes\//, (route) => (broken ? route.fulfill({ contentType: 'text/javascript', body: "throw new Error('Testfehler beim Laden');" }) : route.fallback()));
 	broken = true;
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Einstellungen' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Da ist etwas schiefgelaufen' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Unerwarteter Fehler' })).toBeVisible();
 	await page.getByText('Technische Details').click();
 	await expect(page.locator('main[data-error="error"] pre')).toContainText('Testfehler beim Laden');
 	await S(page, ti, 'fehlerseite-technische-details', 'Fehlerseite: unerwarteter Fehler, Technische Details aufgeklappt', 'Akkordeon', '/einstellungen', 'src/routes/+error.svelte:66', 'Programmfehler beim Laden einer Seite › Technische Details');

@@ -392,11 +392,11 @@ export function validateRoutine(form, exercises) {
 		if (!bn || bn.length > 60) err[`${p}.name`] = '1–60 Zeichen';
 		if (b.hint.trim().length > 300) err[`${p}.hint`] = 'Höchstens 300 Zeichen';
 		if (b.type === 'cardio') {
-			if (b.items.length !== 1) err[`${p}.items`] = 'Genau ein Cardio-Teil';
+			if (b.items.length !== 1) err[`${p}.items`] = 'Genau ein Ausdauer-Teil';
 			else content++;
 			if (!between(b.minutes, 1, 180)) err[`${p}.minutes`] = '1–180\u00a0min';
-			if (!ROLE_KEYS.includes(b.role)) err[`${p}.role`] = 'Rolle wählen';
-			if (b.activity && !ACTIVITIES.some((a) => a.key === b.activity)) err[`${p}.activity`] = 'Aktivität wählen';
+			if (!ROLE_KEYS.includes(b.role)) err[`${p}.role`] = 'Aufwärmen, Ausdauer oder Cool-down wählen';
+			if (b.activity && !ACTIVITIES.some((a) => a.key === b.activity)) err[`${p}.activity`] = 'Gerät wählen';
 			for (const f of presetFields(b.activity)) {
 				const [lo, hi, text] = INTENSITY[f];
 				if (String(b[f] ?? '').trim() !== '' && !decBetween(b[f], lo, hi)) err[`${p}.${f}`] = text;
@@ -426,9 +426,9 @@ export function validateRoutine(form, exercises) {
 // ---------- Neue Blöcke und Zeilen (Formular) ----------
 
 export const NEW_BLOCKS = [
-	{ key: 'warm', label: 'Aufwärmen', hint: 'Cardio, 10\u00a0min' },
-	{ key: 'zone2', label: 'Ausdauer', hint: 'Cardio, 20\u00a0min, locker im Sprechtempo' },
-	{ key: 'cool', label: 'Cool-down', hint: 'Cardio, 5\u00a0min' },
+	{ key: 'warm', label: 'Aufwärmen', hint: 'Ausdauer, 10\u00a0min' },
+	{ key: 'zone2', label: 'Ausdauer', hint: '20\u00a0min, locker im Sprechtempo' },
+	{ key: 'cool', label: 'Cool-down', hint: 'Ausdauer, 5\u00a0min' },
 	{ key: 'sets', label: 'Übungen', hint: 'Sätze & Supersätze' },
 	{ key: 'check', label: 'Checkliste', hint: 'Mobilität, Vorbereitung' },
 	{ key: 'stretch', label: 'Dehnen', hint: 'Halten in Sekunden' }

@@ -373,12 +373,12 @@
 		<Disclosure variant="teaser" id="q-time" bind:open={accOpen.time} level={3} icon={CARD_ICONS.time} title="Tage und Zeit" teaser={teasers.time || `Noch offen · ${teasers.timeDefault}`} flags={flagsOf('time')}>
 			<div class="qhead"><p class="q">Wie oft und wie lange willst du trainieren?</p>{@render info('time', 'Tage und Zeit')}</div>
 			{@render why('Bei wenig Zeit zählt der Wochenumfang mehr als die Häufigkeit [11].', 'time')}
-			<p class="lbl">Kraft: Tage pro Woche</p>
-			<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
+			<p class="lbl">Kraft: Tage je Woche</p>
+			<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage je Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
 			{#if form.kraft === ''}<p class="mute hint">Vorgabe nach deiner Erfahrung</p>{/if}
 			{#if err.kraft}<p class="err">{err.kraft}</p>{/if}
-			<p class="lbl">Ausdauer: Tage pro Woche</p>
-			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauer: Tage pro Woche" invalid={!!err.ausdauer} />
+			<p class="lbl">Ausdauer: Tage je Woche</p>
+			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauer: Tage je Woche" invalid={!!err.ausdauer} />
 			{#if err.ausdauer}<p class="err">{err.ausdauer}</p>{/if}
 			<p class="lbl" id="c-min">Minuten je Kraft-Einheit</p>
 			<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="c-min">
@@ -510,15 +510,15 @@
 			<p class="lbl">Arbeit</p>
 			{@render seg(WORK, form.work, (k) => (form.work = k), 'Arbeit', 2)}
 			{#if form.work === 'sitzend'}
-				<p class="lbl">Stunden Sitzen pro Tag</p>
-				<Stepper bind:value={form.sit_hours} min={0} max={16} unit="h" label="Stunden Sitzen pro Tag" invalid={!!err.sit_hours} />
+				<p class="lbl">Stunden Sitzen je Tag</p>
+				<Stepper bind:value={form.sit_hours} min={0} max={16} unit="h" label="Stunden Sitzen je Tag" invalid={!!err.sit_hours} />
 				{#if err.sit_hours}<p class="err">{err.sit_hours}</p>{/if}
 			{/if}
 		</Disclosure>
 
 		<Disclosure variant="teaser" id="q-focus" bind:open={accOpen.focus} level={3} icon={CARD_ICONS.focus} title="Schwerpunkt" teaser={teasers.focus || 'Noch offen'} flags={flagsOf('focus')}>
 			<div class="qhead"><p class="q">Welche Muskelgruppen sollen mehr bekommen? Höchstens {MAX_FOCUS}.</p>{@render info('focus', 'Schwerpunkt')}</div>
-			{@render why('Für Muskelaufbau in einer Gruppe helfen etwa 10 Sätze pro Woche [1].', 'focus')}
+			{@render why('Für Muskelaufbau in einer Muskelgruppe helfen etwa 10 Sätze pro Woche [1].', 'focus')}
 			<div class="chips">
 				{#each FOCUS_GROUPS as g (g.key)}
 					<Chip check pressed={form.focus.includes(g.key)} onclick={() => toggleFocus(g.key)}>{g.label}</Chip>

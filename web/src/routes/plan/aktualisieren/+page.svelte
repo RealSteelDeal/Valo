@@ -113,7 +113,7 @@
 	function dismiss(row, state) {
 		const prev = changeEntries([row.key]);
 		dismissChange([row.key], state, new Date(), { valid: (k) => validUpdKey(k, list) });
-		toast.show(state === 'never' ? 'Wird nicht mehr vorgeschlagen' : 'Ruht 8 Wochen', () => restoreChanges(prev));
+		toast.show(state === 'never' ? 'Wird nicht mehr vorgeschlagen' : 'Kommt in 8 Wochen wieder', () => restoreChanges(prev));
 	}
 
 	// BMI-Automatik (B5): Zeile nur, wenn sie einen Kandidaten geändert hat; „Nicht nötig“ (A18) sofort mit Rückgängig

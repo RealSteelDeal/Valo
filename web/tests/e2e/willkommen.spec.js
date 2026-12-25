@@ -205,7 +205,7 @@ test('Konto ohne A: ohne Netz erst gesperrt im Onboarding (Pflicht, kein „ohne
 	await expect(page).toHaveURL(/\/einwilligung/);
 	await context.setOffline(true);
 	await expect(page.locator('.cs-bar').getByRole('button', { name: 'Einverstanden' })).toBeDisabled();
-	await expect(page.locator('.cs-bar')).toContainText('Zustimmen geht nur mit Netz.');
+	await expect(page.locator('.cs-bar')).toContainText('Einwilligen geht nur mit Netz.');
 	await context.setOffline(false);
 	await page.locator('.cs-bar').getByRole('button', { name: 'Einverstanden' }).click();
 	await expect.poll(() => db.consent.length).toBe(1);
@@ -294,7 +294,7 @@ test('„Später“: nichts angelegt, Karte „Plan einrichten“ auf Start und 
 	await expect.poll(() => db.user.onboarding?.hide).toBe(true);
 	await page.goto('/plan');
 	await expect(page.locator('[data-setup]')).toBeVisible();
-	await expect(page.getByText('Ohne Trainingstag keine Erinnerungen und kein Wochen-Soll.')).toBeVisible();
+	await expect(page.getByText('Ohne Trainingstag gibt es keine Erinnerungen und kein Soll.')).toBeVisible();
 	// ein Einstieg statt zwei, kein Plan-Check zu einem nie gewählten Plan
 	await expect(page.locator('a.suggest')).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: /Plan-Check/ })).toHaveCount(0);
@@ -349,7 +349,7 @@ test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag re
 	await expect(page.getByRole('radiogroup', { name: 'Minuten je Kraft-Einheit' }).getByRole('radio', { checked: true })).toHaveText(minutes.trim());
 	await expect(page.locator('[data-head]')).toContainText(`ca. ${minutes.trim()} min`);
 	expect((await localCoach(page)).minutes).toBeUndefined();
-	await page.getByRole('group', { name: 'Kraft: Tage pro Woche', exact: true }).getByRole('button', { name: /mehr$/ }).click();
+	await page.getByRole('group', { name: 'Kraft: Tage je Woche', exact: true }).getByRole('button', { name: /mehr$/ }).click();
 	await expect(page.locator('[data-head]')).toContainText('3× Kraft');
 	await expect.poll(async () => (await localCoach(page)).days?.kraft).toBe(3);
 });

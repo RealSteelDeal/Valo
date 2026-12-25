@@ -83,10 +83,10 @@ export function applyLabel(n) {
 
 const n_ = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const REASONS = {
-	draft: 'Im Editor liegt ein Entwurf – erst dort speichern oder verwerfen.',
+	draft: 'Die Routine hat einen offenen Entwurf. Erst die Routine öffnen und ihn speichern oder verwerfen.',
 	changed: 'Inzwischen geändert – bitte neu prüfen.',
 	stale: 'Vorschläge passen nicht mehr zur Routine – bitte neu prüfen.',
-	rejected: 'Diesen Block kann die App nicht entfernen. Lösch ihn im Routineneditor von Hand.',
+	rejected: 'Diesen Block kann die App nicht entfernen. Lösch ihn von Hand über „Routine bearbeiten“.',
 	invalid: 'Nicht übernommen: Die Routine wäre danach unvollständig.'
 };
 /**

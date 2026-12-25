@@ -47,7 +47,7 @@
 			<p class="cl-reason">{row.reason}</p>
 			{#if goal}<p class="cl-goal">{goal}</p>{/if}
 			{#if row.picker && editorHref}
-				<div class="cl-acts"><a class="cl-link" href={editorHref(row)}>Im Editor öffnen</a></div>
+				<div class="cl-acts"><a class="cl-link" href={editorHref(row)}>Routine bearbeiten</a></div>
 			{/if}
 		</div>
 	</li>

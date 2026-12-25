@@ -174,7 +174,7 @@ test('„Nicht jetzt“ ruht nach Neuladen, Rückgängig im Hinweis, „Nicht me
 	const gk = card(page, 'Ganzkörper · Kraft');
 	await dismiss(page, gk, S4);
 	await expect(box(page, S4)).toHaveCount(0);
-	await expect(page.locator('[data-undo-toast]')).toContainText('Ruht 8 Wochen');
+	await expect(page.locator('[data-undo-toast]')).toContainText('Kommt in 8 Wochen wieder');
 	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(box(page, S4)).toBeVisible();
 
@@ -291,7 +291,7 @@ test('E6: Kopfzeile der BMI-Automatik; Fuß des Warum-Sheets bleibt beim Schlie�
 	const patches = () => db.patches.filter((x) => 'coach' in x).map((x) => x.coach);
 	await expect.poll(() => patches().length).toBe(1);
 	expect(patches()[0].prefs).toEqual({ floor: false, impact: false });
-	await expect(page.getByText('Ruht 8 Wochen')).toHaveCount(0);
+	await expect(page.getByText('Kommt in 8 Wochen wieder')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(line).toBeVisible();
 });

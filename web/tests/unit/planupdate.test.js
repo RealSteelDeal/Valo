@@ -119,7 +119,7 @@ test('S1: gemiedene Belastung → Tausch gegen den nächsten Kandidaten, Item bl
 	assert.equal(done.routine.blocks.find((b) => b.id === 'kraft').items.find((it) => it.id === 'kraft-hy-6').exercise, 'gb');
 });
 
-test('S1: ohne passenden Kandidaten nur „im Editor tauschen“ (Picker), nie vorab angehakt', () => {
+test('S1: ohne passenden Kandidaten nur „in der Routine tauschen“ (Picker), nie vorab angehakt', () => {
 	const coach = { v: 1, restrictions: [{ area: 'schulter', side: '', kind: 'op', avoid: ['overhead'], ask: [] }] };
 	const res = run([], { coach });
 	const lz = rows(res, 'S1').find((x) => x.key.endsWith('kraft-lz-1'));
@@ -814,10 +814,10 @@ test('S25: nur wo der Plan-Check auslöst; Übung aus dem Planvorschlag (Platz),
 	assert.equal(zug.label, 'Hinzu');
 	assert.equal(zug.cat, 'plan');
 	assert.equal(zug.checked, false);
-	assert.match(zug.reason, /fehlt eine Zugübung/);
+	assert.match(zug.reason, /fehlt eine Übung für Ziehen/);
 	// Latzug schließt allein auch die Rücken-Lücke (Rücken an 0 Tagen, die Routine läuft Mo und Fr)
 	assert.deepEqual(zug.sources, [11, 3, 6, 'G']);
-	assert.ok(zug.data.lines.includes('Danach: Zugübung im Plan'));
+	assert.ok(zug.data.lines.includes('Danach: Übung für Ziehen im Plan'));
 	assert.ok(zug.data.lines.includes('Danach: Rücken an 2 von 2 Tagen'));
 	assert.deepEqual(rumpf.sources, [3, 6, 'G']);
 	assert.equal(zug.edits[0].before, 'c', 'Zug (mehrgelenkig) vor dem Bizeps');
@@ -843,7 +843,7 @@ test('S25: nicht an Bonus-Tagen, nicht an zu langen Routinen, ohne Kraft-Routine
 	const r = mk('r1', [setsBlock([item('a', 'bp', 3, '8–12'), item('b', 'br', 3, '10–12')])]);
 	assert.deepEqual(rows(run([], { list: [r], plan: [planEntry(1, '16:00', r, true)], goalLog: [] }), 'S25'), [], 'nur Bonus');
 	const res = run([], { list: [r], plan: [planEntry(1, '16:00', r, false), planEntry(5, '16:00', r, false)], goalLog: [] });
-	const zug = rows(res, 'S25').find((x) => /Zug/.test(x.reason));
+	const zug = rows(res, 'S25').find((x) => /fehlt eine Übung für Ziehen/.test(x.reason));
 	assert.ok(zug);
 	assert.ok(validUpdKey(zug.key, [r]));
 	const tips = { seen: { [`upd:${zug.key}`]: { state: 'never' } } };
@@ -885,7 +885,7 @@ test('S25: Begründung und „Danach“ je Zeile gegen den Ausgangsplan; was ers
 	assert.match(ruecken.reason, /Rücken an 0 von 2 Tagen/);
 	assert.ok(brust.data.lines.includes('Danach: Brust an 1 von 2 Tagen'));
 	assert.ok(brust.data.lines.includes('Zusammen mit „Brustpresse Maschine, neutraler Griff“: Brust an 2 von 2 Tagen'));
-	assert.ok(ruecken.data.lines.includes('Danach: Zugübung im Plan'), 'schließt allein auch die Zug-Lücke');
+	assert.ok(ruecken.data.lines.includes('Danach: Übung für Ziehen im Plan'), 'schließt allein auch die Zug-Lücke');
 	assert.ok(ruecken.data.lines.includes('Zusammen mit „Latzug, enger neutraler Griff“: Rücken an 2 von 2 Tagen'));
 	// jede Zeile allein übernommen: gültig, an der Stelle aus dem Ausgangsblock
 	for (const x of s25) {
@@ -901,7 +901,7 @@ test('S25: abgelehnte Zeile verbraucht die Lücke nicht, es kommt der nächste K
 	const tips = { seen: { 'upd:S25:r3:kraft:lz': { state: 'never' } } };
 	const s25 = rows(run([], { ...g, tips }), 'S25');
 	assert.ok(!s25.some((x) => x.key === 'S25:r3:kraft:lz'));
-	const zug = s25.find((x) => /fehlt eine Zugübung/.test(x.reason));
+	const zug = s25.find((x) => /fehlt eine Übung für Ziehen/.test(x.reason));
 	assert.ok(zug, 'anderer Zug-Vorschlag');
 	assert.equal(patternOf(byKey[zug.edits[0].item.exercise]).startsWith('zug'), true);
 	const ruecken = s25.find((x) => /Rücken an/.test(x.reason));

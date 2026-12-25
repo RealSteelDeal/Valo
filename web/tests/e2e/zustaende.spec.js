@@ -52,7 +52,7 @@ test('Fehlerseite bei unerwartetem Fehler: „Neu laden“, Start und technische
 	await login(page);
 	broken = true;
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Einstellungen' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Da ist etwas schiefgelaufen' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Unerwarteter Fehler' })).toBeVisible();
 	await expect(page.getByText(/laufende Einheit und Einträge, die aufs Hochladen warten, sind sicher/)).toBeVisible();
 	const v = await firstView(page);
 	expect(v.primaries.map((p) => p.text)).toEqual(['Neu laden']);

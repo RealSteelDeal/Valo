@@ -355,10 +355,10 @@
 					<p class="otx">Passen die Uhrzeiten deiner Erinnerungen?</p>
 					<a class="tl-textbtn olink" href="/plan">Wochenplan ansehen</a>
 				{:else if support === 'install'}
-					<p class="otx">Pausen-Ende und Erinnerungen auch bei gesperrtem Bildschirm: In Safari auf „Teilen“ tippen, „Zum Home-Bildschirm“ wählen und die Mitteilungen dann in der installierten App einschalten.</p>
+					<p class="otx">Pausenende und Erinnerungen auch bei gesperrtem Bildschirm: In Safari auf „Teilen“ tippen, „Zum Home-Bildschirm“ wählen und die Mitteilungen dann in der installierten App einschalten.</p>
 					<button type="button" class="tl-textbtn" onclick={closeOffer}>Nicht jetzt</button>
 				{:else}
-					<p class="otx">Pausen-Ende und Erinnerungen auch bei gesperrtem Bildschirm. Die Uhrzeiten kommen aus deinem Wochenplan.</p>
+					<p class="otx">Pausenende und Erinnerungen auch bei gesperrtem Bildschirm. Die Uhrzeiten kommen aus deinem Wochenplan.</p>
 					{#if offerMsg}<p class="otx err" role="alert">{offerMsg}</p>{/if}
 					<div class="orow">
 						<button type="button" class="secondary" disabled={offerBusy} aria-busy={offerBusy} onclick={turnOn}>Einschalten</button>
@@ -381,7 +381,7 @@
 				{#if sum.kcal || sum.hr}
 					<p class="mute morekpi">{#if sum.kcal}Aktiv ≈&nbsp;{fmt(sum.kcal)}&nbsp;kcal{/if}{#if sum.kcal && sum.hr}{' · '}{/if}{#if sum.hr}<span data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</span>{/if}</p>
 				{/if}
-				{#if sum.brisk}<p class="mute brisk" data-testid="brisk-line">{fmt(sum.brisk)}&nbsp;min zügig · zählen für dein Soll doppelt</p>{/if}
+				{#if sum.brisk}<p class="mute brisk" data-testid="brisk-line">{fmt(sum.brisk)}&nbsp;min zügig · zählen doppelt zum Soll</p>{/if}
 				{#if healthOk}
 					<HealthHrButton session={hrSession} onresult={hrResult} />
 					{#if hrNote}<p class="hrnote" role="status">{hrNote}</p>{/if}

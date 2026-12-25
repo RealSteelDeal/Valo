@@ -32,12 +32,12 @@ test('F8 Link mit Code: Code aus der Adresse entfernt, Fehler erst nach dem Vers
 	await page.locator('#rg-pw').fill('geheim-12345');
 	await submit.click();
 	await expect(page.locator('label[data-consent=a] input')).toBeFocused();
-	await expect(page.getByText('Bitte zustimmen, um das Konto anzulegen.')).toBeVisible();
+	await expect(page.getByText('Bitte einwilligen, um das Konto anzulegen.')).toBeVisible();
 	expect(db.regCalls).toBe(1);
 	await page.getByLabel('E-Mail').fill('');
 	await page.locator('#rg-pw').fill('');
 	await page.locator('label[data-consent=a]').click();
-	await expect(page.getByText('Bitte zustimmen, um das Konto anzulegen.')).toHaveCount(0);
+	await expect(page.getByText('Bitte einwilligen, um das Konto anzulegen.')).toHaveCount(0);
 	await submit.click();
 	await expect(page.getByText('Bitte eine gültige E-Mail eingeben.')).toBeVisible();
 	await expect(page.getByText('Mindestens 10 Zeichen.').first()).toBeVisible();

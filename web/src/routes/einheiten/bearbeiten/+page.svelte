@@ -303,7 +303,7 @@
 	// ---------- Nachtragen (?neu): Schritt 1 Routine, Zeit, Dauer; Schritt 2 dasselbe Formular wie beim Bearbeiten ----------
 	// Nachtragen: welche Übung aufgeklappt ist (Key → bool); mit Fehler nach dem Speicherversuch immer offen
 	let exOpen = $state({});
-	// „Anstrengung und Puls“ je Ausdauer-Eintrag: offen, sobald ein Wert gesetzt ist; einmal offen bzw. von Hand
+	// „Anstrengung und Puls“ je Ausdauer-Teil: offen, sobald ein Wert gesetzt ist; einmal offen bzw. von Hand
 	// umgeschaltet, bleibt es so (sonst klappte es beim Wechsel der Aktivität oder beim Leeren eines Felds unter dem Finger zu)
 	const cdetOpen = new SvelteMap();
 	const hasDetail = (c) => DETAIL_FIELDS.some((f) => f !== 'avg_hr' && String(c[f] ?? '').trim() !== '' && Number(String(c[f]).replace(',', '.')) !== 0);
@@ -1017,7 +1017,7 @@
 						{#if !offlineAt}<ChevronRight class="rvchev" aria-hidden="true" />{/if}
 					</button>
 				{/each}
-				{#if briskMin}<p class="vol">Zählt für dein Soll als {cardioMin + briskMin}&nbsp;min: {briskMin}&nbsp;min zügig doppelt.</p>{/if}
+				{#if briskMin}<p class="vol">Zählt zum Soll mit {cardioMin + briskMin}&nbsp;min: {briskMin}&nbsp;min zügig doppelt.</p>{/if}
 			</section>
 		{/if}
 		{:else}
@@ -1132,7 +1132,7 @@
 						</select>
 					</span>
 					<!-- × am Zeilenende, weg vom Segment (L-E24); Löschen mit Rückgängig -->
-					<button class="rm" aria-label="Ausdauer-Eintrag {i + 1} löschen" onclick={() => removeCardio(i)}><X /></button>
+					<button class="rm" aria-label="Ausdauer-Teil {i + 1} löschen" onclick={() => removeCardio(i)}><X /></button>
 					<!-- „geplant 28 min“ steht hier statt im Platzhalter: der schnitt bei 360 px auf „geplant 2“ ab (Prüfung 23. 12. 2026, V-003) -->
 					{#if c.plannedMin || (c.from && c.device)}<small class="from mute">{#if c.plannedMin}geplant {c.plannedMin}&nbsp;min{/if}{#if c.plannedMin && c.from && c.device}{' · '}{/if}{#if c.from && c.device}wie am {new Date(c.from).getDate()}.{new Date(c.from).getMonth() + 1}.{/if}</small>{/if}
 					<label class="min"><input inputmode="decimal" bind:value={c.minutes} placeholder={c.plannedMin ? String(c.plannedMin) : undefined} aria-label="Minuten Eintrag {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
@@ -1150,9 +1150,9 @@
 					{/if}
 				</div>
 			{:else}
-				<p class="mute none">Kein Ausdauer-Eintrag.</p>
+				<p class="mute none">Kein Ausdauer-Teil.</p>
 			{/each}
-			<button class="add" onclick={addCardio}><Plus aria-hidden="true" />Ausdauer-Eintrag</button>
+			<button class="add" onclick={addCardio}><Plus aria-hidden="true" />Ausdauer-Teil</button>
 		</section>
 		{/if}
 

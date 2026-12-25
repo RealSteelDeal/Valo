@@ -69,7 +69,7 @@ export function briskValue(c) {
 	return `${Math.round(Number(c.watts))} W`;
 }
 
-export const BRISK_WHO = 'Nach der WHO entsprechen 75 min zügig 150 min in mittlerem Tempo. Deshalb zählen zügige Minuten für dein Soll doppelt.';
+export const BRISK_WHO = 'Nach der WHO entsprechen 75 min zügig 150 min in mittlerem Tempo. Deshalb zählen zügige Minuten doppelt zum Soll.';
 export const BRISK_SIMPLE = 'Aufwärmen und Cool-down zählen einfach, ohne eingetragenen Wert am Gerät auch.';
 export const BRISK_NOTE = 'Die Grenze je Gerät hat die App aus Tabellen zum Energieverbrauch festgelegt.';
 

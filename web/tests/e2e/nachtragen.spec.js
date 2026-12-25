@@ -44,7 +44,7 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	await expect(page.locator('.routinesub')).toHaveText('Ganzkörper · Kraft · Ändern');
 	await expect(page.getByRole('button', { name: 'Ändern: Routine' })).toHaveText('Ändern');
 	await expect(page.getByLabel('Datum und Startzeit')).toHaveValue('2026-12-01T17:00');
-	// L-V06: keine grauen Vorwerte – Sätze leer, darüber „geplant …“, „Wie geplant“ füllt die Werte von zuletzt
+	// L-V06: keine grauen Vorwerte – Sätze leer, darüber „geplant …“, „Wie geplant“ füllt die Werte vom letzten Mal
 	const toggles = page.locator('section.ex .extoggle');
 	await expect(toggles).toHaveCount(7);
 	await expect(toggles.first()).toHaveAttribute('aria-expanded', 'true');
@@ -134,12 +134,12 @@ test('Ohne Routine: Ausdauer mit einem Cardio-Eintrag, Titel leer', async ({ pag
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 	await expect(page.locator('.routinesub')).toHaveText('Ausdauer · Ändern');
 	await expect(page.locator('section.ex .extoggle')).toHaveCount(0);
-	await expect(page.getByText('Kein Ausdauer-Eintrag.')).toBeVisible();
+	await expect(page.getByText('Kein Ausdauer-Teil.')).toBeVisible();
 	// Leerwerte als Satz bzw. Handlung statt „–“ (Korrektur B2, B27)
 	await expect(page.getByText('Keine Übung erfasst.')).toBeVisible();
 	await expect(page.locator('.effort .ef-note')).toHaveText('Noch offen. Zum Angeben antippen oder schieben.');
 	await expect(page.locator('.effort')).not.toContainText('–');
-	await page.getByRole('button', { name: 'Ausdauer-Eintrag' }).click();
+	await page.getByRole('button', { name: 'Ausdauer-Teil' }).click();
 	await expect(page.getByLabel('Aktivität Eintrag 1').locator('option').first()).toHaveText('Gerät wählen');
 	await expect(page.getByLabel('Aktivität Eintrag 1').locator('option', { hasText: /^–$/ })).toHaveCount(0);
 	await setEffort(page, 6);

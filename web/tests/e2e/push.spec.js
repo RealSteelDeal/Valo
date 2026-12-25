@@ -39,7 +39,7 @@ test('iPhone im Safari-Tab: Hinweis zum Installieren statt Aktivieren', async ({
 	await expect(page.locator('#mitteilungen > summary')).toContainText('Erst installieren');
 	await openSetting(page, 'mitteilungen', { goto: false });
 	await expect(page.getByText('Erst installieren.')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Mitteilungen aktivieren' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Mitteilungen einschalten' })).toHaveCount(0);
 });
 
 test('Aktivieren, Test senden, Ausschalten', async ({ page }) => {
@@ -48,8 +48,8 @@ test('Aktivieren, Test senden, Ausschalten', async ({ page }) => {
 	await login(page);
 	await openSetting(page, 'mitteilungen');
 	// Auch „Aktivieren“ ist auf den Einstellungen eine Nebenaktion (keine gefüllte Fläche, Verschlanken N14)
-	await expect(page.getByRole('button', { name: 'Mitteilungen aktivieren' })).not.toHaveClass(/primary/);
-	await page.getByRole('button', { name: 'Mitteilungen aktivieren' }).click();
+	await expect(page.getByRole('button', { name: 'Mitteilungen einschalten' })).not.toHaveClass(/primary/);
+	await page.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
 	await expect(page.locator('p.on').getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	// Prüfung 23. 12. 2026 (K-001): der Teaser zählt alle sieben Schalter der Liste, auch „Woche planen“ und „Ans Wiegen erinnern“
 	const kinds = page.locator('#mitteilungen');
@@ -62,7 +62,7 @@ test('Aktivieren, Test senden, Ausschalten', async ({ page }) => {
 	await expect(page.getByRole('status')).toHaveText('Gesendet an 1 Gerät.');
 
 	await page.getByRole('button', { name: 'Ausschalten' }).click();
-	await expect(page.getByRole('button', { name: 'Mitteilungen aktivieren' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Mitteilungen einschalten' })).toBeVisible();
 	expect(db.push.at(-1)).toEqual({ path: 'unsubscribe', body: { endpoint: 'https://push.example/geraet-1' } });
 });
 
@@ -199,7 +199,7 @@ test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt We
 	await login(page);
 	await openSetting(page, 'mitteilungen');
 	await expect(page.getByText(/plant die Mitteilungen direkt am iPhone/)).toBeVisible();
-	await page.getByRole('button', { name: 'Mitteilungen aktivieren' }).click();
+	await page.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
 	await expect(page.locator('p.on').getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
 	await expect.poll(async () => (await refs()).filter((r) => r.startsWith('reminder|')).length).toBeGreaterThan(3);
@@ -213,7 +213,7 @@ test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt We
 	await expect.poll(async () => (await refs()).filter((r) => r.startsWith('reminder|')).length).toBe(0);
 
 	await page.getByRole('button', { name: 'Ausschalten' }).click();
-	await expect(page.getByRole('button', { name: 'Mitteilungen aktivieren' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Mitteilungen einschalten' })).toBeVisible();
 	expect(await refs()).toEqual([]);
 	expect(db.push).toEqual([]);
 	expect([...hosts]).toEqual(['https://training.schuetters.at']);
@@ -280,7 +280,7 @@ test('Erinnerung an die Einheit: „Wann“ 30 min vorher speichert remind_lead,
 	const db = await mockApi(page);
 	await login(page);
 	const acc = await openSetting(page, 'mitteilungen');
-	await page.getByRole('button', { name: 'Mitteilungen aktivieren' }).click();
+	await page.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
 	await expect(page.locator('p.on').getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	const when = acc.locator('[data-remind-lead]');
 	await expect(when.getByRole('radio', { name: 'Zur Uhrzeit' })).toHaveAttribute('aria-checked', 'true');

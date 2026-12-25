@@ -63,7 +63,7 @@ export function setVsLast(rec, prev, tracking = 'weight_reps') {
 	}
 	const dr = n(rec.reps) - n(prev.reps);
 	const dk = tracking === 'bodyweight' ? 0 : Math.round((tracking === 'assisted' ? n(prev.kg) - n(rec.kg) : n(rec.kg) - n(prev.kg)) * 100) / 100;
-	if (dk > 0 && dr >= 0) return tracking === 'assisted' ? `${fmtKg(dk)} kg weniger Hilfe als letztes Mal` : `${fmtKg(dk)} kg mehr als letztes Mal`;
+	if (dk > 0 && dr >= 0) return tracking === 'assisted' ? `${fmtKg(dk)} kg weniger Gegengewicht als letztes Mal` : `${fmtKg(dk)} kg mehr als letztes Mal`;
 	if (dk === 0 && dr > 0) return `${dr} Wdh mehr als letztes Mal`;
 	if (dk === 0 && dr === 0) return 'wie letztes Mal';
 	return '';

@@ -125,7 +125,7 @@
 
 	async function agree() {
 		msg = '';
-		if (!navigator.onLine) { msg = 'Zustimmen geht nur mit Netz.'; return; }
+		if (!navigator.onLine) { msg = 'Einwilligen geht nur mit Netz.'; return; }
 		busy = true;
 		try {
 			const source = mode === 'policy' ? 'policy' : 'onboarding';
@@ -151,7 +151,7 @@
 	}
 
 	const canAgree = $derived(mode === 'required' || (mode === 'offer' ? checkA || checkB : checkA));
-	const primaryLabel = $derived(busy ? 'Speichert …' : mode === 'required' ? 'Einverstanden' : 'Zustimmen');
+	const primaryLabel = $derived(busy ? 'Speichert …' : 'Einwilligen');
 </script>
 
 <svelte:head><title>{mode ? TITLE[mode] : 'Einwilligung'} · Valo</title></svelte:head>
@@ -169,7 +169,7 @@
 					<b>Einwilligung</b>
 					<p class="cs-text">{CONSENT_TEXTS[CURRENT_TEXT.a].text}</p>
 					<p class="cs-small">{REVOKE_A}</p>
-					<a class="cs-link" href="/datenschutz">Datenschutz lesen</a>
+					<a class="cs-link" href="/datenschutz">Datenschutzerklärung lesen</a>
 				</div>
 				{#if unknown}<p class="cs-small">Der Stand deiner Einwilligung ließ sich ohne Netz nicht abrufen.</p>{/if}
 			</section>
@@ -238,7 +238,7 @@
 		<div class="cs-bar">
 			<div class="cs-bin">
 				{#if msg}<p class="cs-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
-				{:else if !online}<p class="cs-msg cs-off" role="status"><CloudOff aria-hidden="true" />Zustimmen geht nur mit Netz.</p>
+				{:else if !online}<p class="cs-msg cs-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz.</p>
 				{:else if !canAgree}<p class="cs-msg cs-off" role="status">{mode === 'offer' ? 'Erst ein Häkchen setzen oder „Nicht jetzt“.' : 'Erst das Häkchen setzen oder „Nicht jetzt“.'}</p>{/if}
 				<button type="button" class="primary" disabled={busy || !online || !canAgree} aria-busy={busy} onclick={agree}>{primaryLabel}</button>
 				{#if mode === 'required'}

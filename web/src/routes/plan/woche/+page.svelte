@@ -233,7 +233,7 @@
 		{#if note && kind !== 'holidays'}<p class="hint" data-testid="holiday-note">{note} Mit „Feiertage“ wandern die Termine auf den Vorschlag.</p>{/if}
 
 		{#if allPaused}
-			<p class="empty">KW {kw} ist pausiert. Dein Soll und deine Serie ruhen.</p>
+			<p class="empty">KW {kw} ist pausiert. Die Termine zählen nicht zum Soll, deine Serie bleibt.</p>
 		{:else if !week.rows.length}
 			<p class="empty">In KW {kw} steht noch kein Termin. Lege im Plan fest, an welchen Tagen du trainierst.</p>
 		{/if}

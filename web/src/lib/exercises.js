@@ -8,13 +8,13 @@ import { numDe } from './num.js';
 // Übungskatalog: Arten, Erfassungsarten, Suche und Abschnitte für den Picker, eigene Übungen
 // anlegen/ändern/archivieren (nur online; Löschen verweigert PocketBase bei benutzten Übungen ohnehin).
 
-export const KIND_LABELS = { kraft: 'Kraft', schulter: 'Mobilität & Vorbereitung', dehnen: 'Dehnen', cardio: 'Cardio' };
+export const KIND_LABELS = { kraft: 'Kraft', schulter: 'Mobilität', dehnen: 'Dehnen', cardio: 'Ausdauer' };
 export const KIND_FILTERS = [
 	{ key: '', label: 'Alle Arten' },
 	{ key: 'kraft', label: 'Kraft' },
 	{ key: 'schulter', label: 'Mobilität' },
 	{ key: 'dehnen', label: 'Dehnen' },
-	{ key: 'cardio', label: 'Cardio' }
+	{ key: 'cardio', label: 'Ausdauer' }
 ];
 
 export const TRACKING = [
@@ -208,7 +208,7 @@ export const PATTERNS = [
 	{ key: 'arm', label: 'Arm isoliert' },
 	{ key: 'bein_iso', label: 'Bein isoliert' },
 	{ key: 'schulterpflege', label: 'Schulterpflege' },
-	{ key: 'cardio', label: 'Cardio' },
+	{ key: 'cardio', label: 'Ausdauer' },
 	{ key: 'dehnen', label: 'Dehnen' }
 ];
 const PATTERN_KEYS = PATTERNS.map((p) => p.key);
