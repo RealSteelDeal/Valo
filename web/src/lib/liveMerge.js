@@ -10,8 +10,9 @@
 /** Teile, die sich beim Bedienen von selbst ändern; bei Streit gilt der neuere Stand ohne Rückfrage (G). `touched` = Zeit der
  * letzten Änderung (liveGate.lastInput), `home` = Schalter „Heute ohne Studio“ im Tausch-Sheet (L-E39). */
 export const VOLATILE = new Set(['step', 'rest', 'clock', 'timers', 'touched', 'home']);
-/** Gerätegebunden (Pulsgurt-Aufzeichnung): geht nie an den Server, jedes Gerät behält seinen Wert. */
-export const DEVICE_ONLY = new Set(['hr']);
+/** Gerätegebunden (Pulsgurt-Aufzeichnung; Antwort auf „Nicht mehr im Studio?“, die nur für den Ort dieses Geräts gilt):
+ * geht nie an den Server, jedes Gerät behält seinen Wert. */
+export const DEVICE_ONLY = new Set(['hr', 'studioAsked']);
 /** Höchstalter einer laufenden Einheit, die ein anderes Gerät still übernimmt (G: länger dauert keine Einheit). */
 export const ADOPT_MAX_MS = 24 * 3600 * 1000;
 /** Sammlungen, die je Schlüssel (Übung bzw. Feld) zusammengeführt werden. */

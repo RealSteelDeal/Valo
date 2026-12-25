@@ -65,6 +65,8 @@
 	import TrendingDown from '@lucide/svelte/icons/trending-down';
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import SessionSummary from '$lib/SessionSummary.svelte';
+	import LiveBridge from '$lib/LiveBridge.svelte';
+	import StudioAsk from '$lib/StudioAsk.svelte';
 	import { APP_NAME } from '$lib/brand.js';
 	import TipLine from '$lib/TipLine.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
@@ -2553,6 +2555,7 @@
 
 <svelte:head><title>{summary ? 'Einheit gespeichert' : plan?.name ? routineLabel(plan.name) : 'Einheit'} · {APP_NAME}</title></svelte:head>
 
+<LiveBridge title={plan ? routineLabel(plan.name) : ''} step={cur ? titleOf(cur) : ''} stepNo={stepIdx + 1} stepCount={steps.length} items={cur?.items} zone={zones?.z2} {now} />
 {#if summary}
 	<SessionSummary sum={summary} />
 {:else if s && plan}
@@ -2583,6 +2586,7 @@
 	</header>
 
 	<main bind:this={mainEl} class:focus={!s.ended} class:finmain={!!s.ended} class:resting={restShown} class:signal={restMode === 'over' || restMode === 'done'}>
+		<StudioAsk onend={askEnd} />
 		{#if !s.ended}
 		{#if cur}
 			{#if stepIdx === 0 && !previewStep && band !== 'off'}

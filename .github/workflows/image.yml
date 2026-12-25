@@ -422,6 +422,8 @@ jobs:
           # Antworten tragen X-Content-Type-Options: nosniff (Seite und API)
           test "$(curl -fs -o /dev/null -D - $B/ | grep -ci '^x-content-type-options: nosniff')" = 1
           test "$(curl -fs -o /dev/null -D - $B/api/health | grep -ci '^x-content-type-options: nosniff')" = 1
+          # Passkeys der iPhone-App: ohne TL_APPLE_TEAM_ID gibt es die Zuordnungsdatei nicht (404, nie die Startseite)
+          test "$(curl -s -o /dev/null -w '%{http_code}' $B/.well-known/apple-app-site-association)" = 404
       - name: Smoke-Test (Container ohne root, Besitz von pb_data)
         run: |
           trap "docker logs tlown 2>&1 | tail -30" ERR

@@ -25,6 +25,8 @@ services:
       TL_SERVER_LOCATION: ${TL_SERVER_LOCATION:-}
       TL_HOST_BACKUP_DAYS: ${TL_HOST_BACKUP_DAYS:-}
       TL_CODE_PEPPER: ${TL_CODE_PEPPER:-}
+      # Team-ID des Apple-Developer-Kontos (10 Zeichen): schaltet Passkeys in der iPhone-App frei (/.well-known/apple-app-site-association)
+      TL_APPLE_TEAM_ID: ${TL_APPLE_TEAM_ID:-}
     volumes:
       - ./pb_data:/pb/pb_data
     networks: [web]

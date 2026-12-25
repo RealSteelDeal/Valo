@@ -43,6 +43,7 @@
 	import { readConsent, onConsent, hasB } from '$lib/consent';
 	import PasswordSheet from '$lib/PasswordSheet.svelte';
 	import PasskeySettings from '$lib/PasskeySettings.svelte';
+	import StudioExtras from '$lib/StudioExtras.svelte';
 	import { passkeySupported } from '$lib/passkey';
 	import DeleteAccountSheet from '$lib/DeleteAccountSheet.svelte';
 	import InviteSettings from '$lib/InviteSettings.svelte';
@@ -833,6 +834,7 @@
 				<SettingRow title="Ton bei Pausen- und Timer-Ende" help="Kurzer Piepton, solange die Einheit offen ist. Im Hintergrund meldet sich die Mitteilung. Der Stummschalter am iPhone schaltet den Ton aus." checked={soundOn} onchange={(e) => toggleSound(e.currentTarget.checked)} />
 				<SettingRow title="Vorwarnung 3 Sekunden vorher" help="Ein kurzer, tieferer Ton kurz vor dem Ende." checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
 				{#if canSpeak}<SettingRow title="Ansage am Pausenende" help="Sagt die nächste Übung an, etwa über Kopfhörer, solange die Einheit offen ist." checked={speechOn} onchange={(e) => toggleSpeech(e.currentTarget.checked)} />{/if}
+				<StudioExtras ontoast={(text, undo) => toast.show(text, undo)} />
 			</div>
 		</Disclosure>
 

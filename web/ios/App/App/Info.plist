@@ -35,7 +35,7 @@
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
 	<dict>
 		<key>StudioOrt</key>
-		<string>Für den Mittelpunkt deines Studios braucht Valo einmal den genauen Standort.</string>
+		<string>Valo braucht einmal den genauen Standort, um den Mittelpunkt deines Studios zu merken.</string>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Valo vergleicht beim Öffnen deinen Standort mit deinem Studio, um dir den Start der Einheit anzubieten. Der Standort bleibt auf dem iPhone.</string>
