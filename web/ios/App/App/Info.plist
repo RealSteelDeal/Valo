@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Valo verbindet sich mit deinem Pulsgurt, um den Puls während der Einheit aufzuzeichnen.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Valo nimmt mit der Kamera ein Foto auf, wenn du ein Fortschrittsfoto oder ein Bild zu einer Meldung hinzufügst.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Valo liest dein neuestes Körpergewicht, um es dir für das Profil vorzuschlagen.</string>
 	<key>NSHealthUpdateUsageDescription</key>
