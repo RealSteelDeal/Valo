@@ -379,7 +379,8 @@ test('F4 Konto löschen: zweimal fragen, Passwort, Gerät leer (tl-vault, tl-pho
 	await other.reload();
 	await expect(other.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
 	await expect(other.locator('.gone')).toContainText('Dieses Konto wurde gelöscht.');
-	expect(await other.evaluate(() => localStorage.getItem('tl-activity-outbox'))).toBeNull();
+	// spät Zurückgeschriebenes der vorigen Seite räumt die Hinweis-Seite selbst weg, ohne noch einmal neu zu laden
+	await expect.poll(() => other.evaluate(() => localStorage.getItem('tl-activity-outbox'))).toBeNull();
 	expect(db.existsCalls).toContain('u1');
 	// Anmelden mit dem gelöschten Konto geht nicht mehr
 	await loginWith(other, 'x');

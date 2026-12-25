@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cardLine, nextSet, lastLabel, lastHint, plusOptions, plusWhy, blockHintParts } from '../../src/lib/cardline.js';
 import { exerciseFlag, LEGACY_SHOULDER } from '../../src/lib/coach.js';
+import { einheitSource } from '../helpers/einheitSource.js';
 
 // Einheit, Übungskarte (Verschlanken V15 b, Regel N18) und Abschluss (V16 b, N19)
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-const page = read('src/routes/einheit/+page.svelte');
+const page = einheitSource();
 
 test('Hinweiszeile: Vorrang Reserve-Frage → Steigerung/Rückstufung → Tipp → Letztes Mal', () => {
 	const hint = { type: 'up', kg: 22.5 };
@@ -35,7 +36,9 @@ test('Meiden/Klären nie in der Hinweiszeile, sondern als Markierung am Namen', 
 	assert.equal(exerciseFlag({ key: 'bp', name: 'Beinpresse', kind: 'kraft', stress: [] }, { v: 1, restrictions: [] }, false), null);
 	// unter dem Namen der Karte, vor der Hinweiszeile; als Kurzwort am Ende der Planzeile (die Karte wird nicht höher), volles Label in der Blase
 	assert.match(page, /\{planLine\(it\)\}\{#if flag\}\{' '\}<!--[^]*?-->\s*<button class="tl-flag tl-flag--\{flag\.tone\} exflag"/);
-	assert.ok(page.indexOf('class="tl-flag tl-flag--{flag.tone} exflag"') < page.indexOf('<div class="hl" data-line={line}>'));
+	const own = read('src/routes/einheit/+page.svelte');
+	assert.ok(own.indexOf('class="tl-flag tl-flag--{flag.tone} exflag"') < own.indexOf('<SetsCard {it} />'));
+	assert.match(read('src/routes/einheit/SetsCard.svelte'), /<div class="hl" data-line=\{line\}>/);
 	// ruhige Einheit (18. 12. 2026): nur das Schild, der Name nennt Meiden bzw. Klären; auch am Reiter im Supersatz
 	assert.match(page, /\{#if flag\.tone === 'avoid'\}<ShieldExclamationPoint aria-hidden="true" \/>\{:else\}<ShieldQuestionMark aria-hidden="true" \/>\{\/if\}<\/button>/);
 	assert.match(page, /aria-label=\{flag\.tone === 'avoid' \? flag\.text : `Klären – \$\{flag\.text\}`\}/);
@@ -141,20 +144,22 @@ test('Übungskarte: Hilfe im Menü ⋯, keine Knöpfe „Aufwärmsätze“/„Dr
 	assert.match(read('src/routes/einheit/MoreSheet.svelte'), /aria-label="Aufwärm-\/Drop-Satz zu \{view\.name\}"/);
 	assert.doesNotMatch(page, /aria-label="Aufwärm-\/Drop-Satz zu/);
 	assert.match(page, /<RirPicker compact reveal/);
-	assert.match(page, /\.it \.st, \.it \.fld \{ min-height: 0; height: 56px; \}/);
+	assert.match(page, /:global\(\.it\) \.st, :global\(\.it\) \.fld \{ min-height: 0; height: 56px; \}/);
 	// Zeitübung wie die Kraftkarte (Prüfung 18. 12. 2026, E2): Beschriftung unter dem Feld, keine Einheit im Feld
 	assert.doesNotMatch(page, /<span class="unit"|class="addkg"|\bUNIT\b/);
-	assert.match(page, /<p class="cap" aria-hidden="true">Sekunden<\/p>/);
-	assert.match(page, /<p class="cap" id="ll-\{it\.id\}">\{dropLabel\(exByKey\[it\.key\] \?\? it, it\.tracking\)\}<\/p>/);
+	assert.match(page, /onstep=\{\(d\) => step\(it, 'sec', d\)\} cap="Sekunden" \/>/);
+	assert.match(page, /<p class="cap" id=\{capId\} aria-hidden=\{capId \? undefined : 'true'\}>\{cap\}<\/p>/);
+	assert.match(page, /cap=\{dropLabel\(exByKey\[it\.key\] \?\? it, it\.tracking\)\} capId="ll-\{it\.id\}"/);
 	assert.match(page, /<div class="addrow timerow">\s*<button class="addset watch"/);
 	// Sheet „Satz n ändern“ wie die Karte (E3): Gewicht mit Bezug, Beschriftung unter dem Feld
-	assert.match(page, /<p class="cap" id="edit-kg-cap">\{dropLabel\(exByKey\[editView\.it\.key\] \?\? editView\.it, t\)\}<\/p>/);
+	assert.match(page, /cap=\{dropLabel\(exByKey\[editView\.it\.key\] \?\? editView\.it, t\)\} capId="edit-kg-cap"/);
 	assert.doesNotMatch(page, /class="stepper"|class="lbl"/);
 	// die Reserve-Frage liegt in der Hinweiszeile unter den Kacheln (Skizze komplett-05/06)
 	// Reserve-Frage im Pausen-Panel (Umkehrfläche --foreground): Text und Knöpfe in --background, sonst unlesbar (Vergleich mit der Skizze 18. 12. 2026)
 	assert.match(page, /\.rrir :global\(\.rt\) \{ color: var\(--background\);/);
 	assert.match(page, /return short === headSplit\.main \?/);
-	assert.ok(page.indexOf('<RirPicker compact') > page.indexOf('<div class="setrow"'));
+	const card = read('src/routes/einheit/SetsCard.svelte');
+	assert.ok(card.indexOf('<RirPicker compact') > card.indexOf('<div class="setrow"'));
 	// Wischen bleibt auf Satzraster und „+“ aus
 	assert.match(page, /closest\?\.\('input, textarea, select, \.sets, \.setrow'\)/);
 	// Satz 1 ohne Gewicht: „Ändern“ im Hinweis selbst (der Satz liegt dann oft unter Pausen-Panel und Hinweis)

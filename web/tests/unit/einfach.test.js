@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { effortText, rirLabel } from '../../src/lib/sets.js';
 import { historyLine } from '../../src/lib/exNotes.js';
+import { einheitSource } from '../helpers/einheitSource.js';
 
 // Einfach & Onboarding E1: Wortliste (eine Sache, ein Wort), Schulter-Beschriftung, Dubletten in der Einheit.
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-const einheit = read('src/routes/einheit/+page.svelte');
+const einheit = einheitSource();
 const edit = read('src/routes/einheiten/bearbeiten/+page.svelte');
 
 test('Wortliste: „2 in Reserve“ auf Satzknöpfen und im Verlauf, die CSV-Spalte „RIR“ bleibt bei rirLabel', () => {

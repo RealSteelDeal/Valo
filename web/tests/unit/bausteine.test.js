@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { einheitSource } from '../helpers/einheitSource.js';
 
 // Redesign R2: Schrift, Form-Tokens und Grundbausteine (PageHeader, SectionTitle, Segment, Chip, ChoiceCard, SettingRow, Message)
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -185,7 +186,7 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	const strip = styleOf(read('src/lib/WeekStrip.svelte'));
 	assert.ok(tinted(body(strip, "[data-state='done'][data-tone='kraft'] .dm")), 'Kalender Kraft');
 	assert.ok(tinted(body(strip, "[data-state='done'][data-tone='ausdauer'] .dm"), 'info'), 'Kalender Ausdauer');
-	const unit = styleOf(read('src/routes/einheit/+page.svelte'));
+	const unit = styleOf(einheitSource());
 	for (const sel of [".set[aria-pressed='true']", ".box[aria-pressed='true']", ".acts button[aria-checked='true']"]) assert.ok(tinted(body(unit, sel)), sel);
 	const rir = styleOf(read('src/lib/RirPicker.svelte'));
 	assert.ok(tinted(body(rir, ".rgrid button[aria-checked='true']")), 'RIR');
@@ -194,7 +195,7 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	assert.ok(tinted(body(styleOf(read('src/lib/DaySheet.svelte')), ".dchip[aria-checked='true']")), 'Tageschip im Tag-Sheet');
 	// Häkchen bzw. Auswahlmarke: erledigte Tage und erfasste Sätze tragen ein Häkchen, Mehrfach-Chips ebenso
 	assert.match(read('src/lib/WeekStrip.svelte'), /\{#if st\.state === 'done' \|\| st\.state === 'early'\}<Check /);
-	assert.match(read('src/routes/einheit/+page.svelte'), /\{:else\}<Check class="setok"/);
+	assert.match(einheitSource(), /\{:else\}<Check class="setok"/);
 	assert.match(read('src/lib/Chip.svelte'), /\{#if check && on\}<Check/);
 	// Prüfung S2: ein erledigter Tag bleibt durchgezogen, auch wenn er geplant war (geplant = gestrichelt)
 	// (WeekStrip: gestrichelt nur im Zustand „geplant“; ein erledigter Tag hat den Zustand „done“)
@@ -452,8 +453,8 @@ test('Schleier unter der Statusleiste (iPadOS/iOS 26, Web-App vom Home-Bildschir
 	assert.match(app, /:root \{ --veil-pad: 0px; \}/);
 	assert.match(app, /@media \(display-mode: standalone\) \{ @supports \(-webkit-touch-callout: none\) \{ :root \{ --veil-pad: 16px; \} \} \}/);
 	for (const [p, re] of [
-		['src/routes/einheit/+page.svelte', /\.bar \{[^}]*padding: calc\(8px \+ var\(--veil-pad\) \+ env\(safe-area-inset-top\)\)/],
-		['src/routes/einheit/+page.svelte', /\.bar\.compact \{ padding-top: calc\(4px \+ var\(--veil-pad\)/],
+		['src/routes/einheit/SessionHeader.svelte', /\.bar \{[^}]*padding: calc\(8px \+ var\(--veil-pad\) \+ env\(safe-area-inset-top\)\)/],
+		['src/routes/einheit/SessionHeader.svelte', /\.bar\.compact \{ padding-top: calc\(4px \+ var\(--veil-pad\)/],
 		['src/routes/plan/routine/+page.svelte', /\.ehead \{[^}]*padding: calc\(8px \+ var\(--veil-pad\)/],
 		['src/routes/verlauf/+page.svelte', /top: calc\(env\(safe-area-inset-top\) \+ var\(--veil-pad\) \+ var\(--mini-bar-h\)\)/],
 		['src/app.css', /\.tl-mini-bar \{[^}]*height: calc\(env\(safe-area-inset-top\) \+ var\(--veil-pad\)/],

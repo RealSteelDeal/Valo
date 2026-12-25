@@ -10,6 +10,7 @@ import {
 import { SPARK_MS, CONFETTI_MS, sparks, confetti, recordShine, RECORD_MS } from '../../src/lib/fx.js';
 import { reducedMotion as gestureReduced } from '../../src/lib/gesture.js';
 import { reducedMotion } from '../../src/lib/motion.js';
+import { einheitSource } from '../helpers/einheitSource.js';
 
 // Bewegung (Konzept docs/konzepte/animationen.md, Schnitt M1): reine Regeln in motion.js und eine Prüfung über alle
 // Komponenten (Prinzipien 4, 9, 10 und harte Grenzen aus der Entscheidung vom 5. 12. 2026).
@@ -561,7 +562,7 @@ test('M2 reduziert: Endzustand sofort, Leuchten höchstens als kurzer Schein', (
 });
 
 test('M2 Einheit: Moment je Leuchten, kein Breiten-Übergang, Fortschritt über scaleX, Stepper ohne Bewegung', () => {
-	const page = readFileSync(join(SRC, 'routes/einheit/+page.svelte'), 'utf8');
+	const page = einheitSource();
 	assert.ok(!/seg-done|class:flash/.test(page), 'altes Aufleuchten (scaleY) ersetzt durch D5 c');
 	assert.match(page, /style:transform="scaleX\(\{p\.frac\}\)"/);
 	for (const kind of ['bestwert', 'schritt', 'timer', 'pause']) assert.match(page, new RegExp(`kind: '${kind}'`), `Moment ${kind}`);

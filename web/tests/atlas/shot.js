@@ -1,4 +1,4 @@
-import { mkdirSync, appendFileSync } from 'node:fs';
+import { mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const ROOT = 'build-stats/atlas';
@@ -23,6 +23,46 @@ export async function shot(page, testInfo, { bereich, id, titel, art, route, que
 	const line = { bereich, id, titel, art, route, quelle, ausloeser, full, png: `${bereich}/${id}.png` };
 	appendFileSync(join(ROOT, mode, 'manifest.jsonl'), JSON.stringify(line) + '\n');
 	if (process.env.ATLAS_PARTS) await parts(page, testInfo, { bereich, id, titel });
+	if (process.env.ATLAS_DOM) writeFileSync(file.replace(/\.png$/, '.json'), JSON.stringify(await domDump(page)));
+}
+
+/**
+ * Aufbau der Ansicht als Daten (nur mit ATLAS_DOM=1): je Element Tag, Klassen ohne Svelte-Kennung, Lage und Größe im
+ * Layout (ohne Transformation) und alle berechneten Stile. Für den Vergleich vor und nach einem Umbau, der nichts
+ * Sichtbares ändern soll: Bilder rauschen an Uhr, Ring und Balken, der Aufbau nicht. Ziffern im Text werden zu „#“.
+ */
+async function domDump(page) {
+	return page.evaluate(() => {
+		const SKIP = /^(transform|transition|animation|will-change|stroke-dash|perspective-origin|transform-origin|d$|cx$|cy$|r$|x$|y$|scroll-timeline|view-timeline|offset-)/;
+		const styles = [];
+		const index = new Map();
+		const styleId = (cs) => {
+			const parts = [];
+			for (const k of cs) if (!SKIP.test(k)) parts.push(`${k}:${cs.getPropertyValue(k)}`);
+			const key = parts.join(';');
+			if (!index.has(key)) { index.set(key, styles.length); styles.push(key); }
+			return index.get(key);
+		};
+		const els = [];
+		const walk = (el, depth) => {
+			if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+			const cs = getComputedStyle(el);
+			const cls = [...el.classList].filter((c) => !/^(svelte-|s-)[\w-]+$/.test(c)).sort().join('.');
+			const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).filter(Boolean).join(' ').replace(/\d/g, '#');
+			const row = { d: depth, t: el.tagName.toLowerCase(), c: cls, s: styleId(cs) };
+			if (el instanceof HTMLElement) row.b = [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
+			if (own) row.x = own;
+			for (const ps of ['::before', '::after']) {
+				const p = getComputedStyle(el, ps);
+				if (p.content && p.content !== 'none' && p.content !== 'normal') row[ps] = styleId(p);
+			}
+			els.push(row);
+			if (cs.display === 'none') return;
+			for (const ch of el.children) walk(ch, depth + 1);
+		};
+		walk(document.body, 0);
+		return { els, styles };
+	});
 }
 
 /**
