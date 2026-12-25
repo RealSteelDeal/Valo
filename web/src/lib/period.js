@@ -2,13 +2,13 @@
 // Jahresbild, Trainingslast mit Ø 4 Wochen. Alles rein, aus den Einheiten und Aktivitäten, die der Verlauf schon lädt.
 import { weekStart, isoWeek, weekMet, countsFor } from './stats.js';
 import { briskExtra } from './brisk.js';
-import { dayKey, pad2 } from './dates.js';
+import { dayKey, pad2, serverDate } from './dates.js';
 import { MONTH_NAMES, MONTH_SHORT } from './monthStats.js';
 
 export const PERIOD_KINDS = ['woche', 'monat', 'jahr'];
 export const PERIOD_OPTIONS = [{ key: 'woche', label: 'Woche' }, { key: 'monat', label: 'Monat' }, { key: 'jahr', label: 'Jahr' }];
 
-const parse = (v) => (v instanceof Date ? v : new Date(String(v ?? '').replace(' ', 'T')));
+const parse = (v) => (v instanceof Date ? v : serverDate(v));
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const thursday = (monday) => addDays(monday, 3);
 const dm = (d) => `${d.getDate()}.${d.getMonth() + 1}.`;

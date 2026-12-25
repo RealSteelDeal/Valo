@@ -5,6 +5,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { dayKey } from './phase.js';
+	import { weekdayMon } from './dates.js';
 	import { weekdayDay } from './progressField.js';
 
 	/** from/to: YYYY-MM-DD bzw. ''; mark(key) → { planned: n, holiday: '', paused: bool }; onpick(key). */
@@ -30,7 +31,7 @@
 	const canNext = $derived(first < new Date(maxMonth.getFullYear(), maxMonth.getMonth(), 1));
 	const cells = $derived.by(() => {
 		const out = [];
-		const lead = (first.getDay() + 6) % 7;
+		const lead = weekdayMon(first);
 		for (let i = 0; i < lead; i++) out.push(null);
 		const n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
 		for (let d = 1; d <= n; d++) out.push(dayKey(new Date(first.getFullYear(), first.getMonth(), d)));

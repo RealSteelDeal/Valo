@@ -2,11 +2,12 @@
 	// Aufwärmsätze einer Übung in der Einheit: Vorschläge (done: false) und erfasste Sätze, wie das Satzraster.
 	// Antippen eines Vorschlags erfasst ihn, Antippen eines erfassten öffnet das Satz-Sheet (über ontap).
 	// Klasse `sets`: vom Wischen zwischen den Schritten ausgenommen wie das Satzraster.
+	import { numDe } from './num.js';
 	import Check from '@lucide/svelte/icons/check';
 
 	/** list: [{ kg, reps, done }], name: Übungsname, ontap(i), onremove(): nicht erfasste Vorschläge entfernen. */
 	let { list = [], name, ontap, onremove } = $props();
-	const kg = (v) => String(Math.round(Number(v) * 100) / 100).replace('.', ',');
+	const kg = numDe;
 </script>
 
 <div class="warm">

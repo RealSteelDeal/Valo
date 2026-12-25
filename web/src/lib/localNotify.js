@@ -1,3 +1,4 @@
+import { serverDate } from './dates.js';
 import { isNative } from './platform.js';
 import { pb } from './pb.js';
 import { readNotify } from './notify.js';
@@ -256,7 +257,7 @@ export function currentWeek(entries, log, now = new Date(), fallback = {}, activ
 	const start = weekStart(now);
 	const [w] = weekSummary(entries, { goal: breakGoal((s) => goalAt(log, s, fallback), progress.get()), now, weeks: 1, activities });
 	// eine leer gestartete Einheit (`countsFor`) zählt nirgends, auch nicht für „keine Einheit“ und den Schulterwert
-	const inWeek = entries.filter((e) => new Date(e.started) >= start && countsFor(e));
+	const inWeek = entries.filter((e) => serverDate(e.started) >= start && countsFor(e));
 	const rated = inWeek.filter((e) => e.shoulder != null);
 	const { year, week } = isoWeek(start);
 	return {
@@ -351,7 +352,7 @@ async function doRefresh(now) {
 	const entries = knownEntries(data, catalog, { outbox });
 	// Aktivitäten zählen im Rückblick (Ausdauer) und erledigen einen Ausdauer-Termin am selben Tag (keine Erinnerung mehr).
 	const activities = buildActivities(data, readActivityQueue(), recentActivityUploads(readUploadedActivities(), data.at));
-	const days = new Set(entries.map((e) => dayKey(new Date(e.started))));
+	const days = new Set(entries.map((e) => dayKey(serverDate(e.started))));
 	if (live?.startedAt) days.add(dayKey(new Date(live.startedAt)));
 
 	const week = currentWeek(entries, goalLog.get(), now, { templates: catalog.templates, phaseLog: cachedPhaseLog() }, activities);

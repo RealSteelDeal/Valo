@@ -115,7 +115,7 @@ test('Datenschutz: Teilen nie in Mitteilungen, CSV, Health; keine Hex-Werte in d
 	for (const f of ['push.js', 'localNotify.js', 'stats.js', 'health.js', 'csv.js']) {
 		assert.doesNotMatch(readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8'), /shareCard|ShareSheet/, f);
 	}
-	for (const f of ['shareCard.js', 'ShareSheet.svelte', 'fileOut.js']) {
+	for (const f of ['shareCard.js', 'shareImage.js', 'ShareSheet.svelte', 'PlanShareSheet.svelte', 'fileOut.js']) {
 		assert.doesNotMatch(readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8'), /#[0-9a-fA-F]{3,6}\b|rgb\(|hsl\(/, f);
 	}
 });

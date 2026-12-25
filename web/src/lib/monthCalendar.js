@@ -1,5 +1,5 @@
 import { countsForWho } from './activity.js';
-import { dayKey } from './dates.js';
+import { dayKey, weekdayMon } from './dates.js';
 
 /** Wahl „Liste | Kalender“ im Segment Einheiten (L-W01), je Gerät. */
 export const CAL_KEY = 'tl-list-view';
@@ -55,7 +55,7 @@ export const monthTitle = (y, m) => `${monthName(y, m)} ${y}`;
 /** Raster eines Monats ab Montag; Tage außerhalb des Monats sind null. */
 export function monthGrid(y, m) {
 	const first = new Date(y, m, 1);
-	const lead = (first.getDay() + 6) % 7;
+	const lead = weekdayMon(first);
 	const days = new Date(y, m + 1, 0).getDate();
 	const cells = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => new Date(y, m, i + 1))];
 	while (cells.length % 7) cells.push(null);

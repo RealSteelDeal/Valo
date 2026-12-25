@@ -24,9 +24,6 @@ export const freePlan = () => ({
 	blocks: [{ id: FREE_BLOCK, name: 'Übungen', hint: '', type: 'sets', optional: false, cardio: null, minutes: 0, items: [] }]
 });
 
-/** Ist die laufende Einheit (bzw. ihr Plan) eine Einheit ohne Routine? */
-export const isFree = (plan) => !!plan?.free;
-
 /** Zeile der Plan-Kopie für eine unterwegs gewählte Übung (Form wie resolveRoutine). */
 export function freeItem(ex, id = newId('f', 6)) {
 	const tracking = trackingOf(ex);

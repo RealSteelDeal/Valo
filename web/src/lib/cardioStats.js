@@ -2,6 +2,7 @@
 // der Vorschlag „zuletzt …“. Quelle sind die Cardio-Teile der Einheiten (`knownEntries`: Server + Outbox). Alle
 // Schwellen und die Wahl der Hauptwerte sind Gestaltungsentscheidungen (G); nichts davon geht in Mitteilungen,
 // Apple Health oder Push.
+import { serverDate } from './dates.js';
 import { ACTIVITIES, activityLabel, activityFields, TOTAL_FIELDS } from './cardio.js';
 
 const NB = ' ';
@@ -56,7 +57,7 @@ export function metricText(key, value) {
 	return m.unit ? `${v}${NB}${m.unit}` : v;
 }
 
-const at = (iso) => new Date(String(iso || '').replace(' ', 'T'));
+const at = (iso) => serverDate(iso);
 
 /** Alle Cardio-Teile mit Gerät, älteste zuerst: { date, device, role, minutes, …Werte, pending, session }. */
 export function cardioParts(entries = []) {

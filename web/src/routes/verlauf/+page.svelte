@@ -1,4 +1,5 @@
 <script>
+	import { serverDate } from '$lib/dates.js';
 	import { radioGroup, nextIndex } from '$lib/radioGroup.js';
 	import { onMount, untrack } from 'svelte';
 	import { goto, replaceState, afterNavigate } from '$app/navigation';
@@ -173,7 +174,7 @@
 	// Zeile „Serie“ (A21): nur ab Serie ≥ 1 oder bei laufender Pause – ohne Serie gibt es nichts zu schützen (G)
 	const showStreak = $derived(streak > 0 || !!pause.current);
 	// Tabelle ab der Woche der ersten Einheit bzw. Aktivität statt Zeilen voller Nullen.
-	const firstAt = $derived(Math.min(...[entries[0], activities[0]].filter(Boolean).map((x) => +new Date(String(x.started).replace(' ', 'T')))));
+	const firstAt = $derived(Math.min(...[entries[0], activities[0]].filter(Boolean).map((x) => +serverDate(x.started))));
 	const firstWeek = $derived(Number.isFinite(firstAt) ? weekStart(new Date(firstAt)) : null);
 	const shownWeeks = $derived(firstWeek ? weeks.filter((k) => k.start >= firstWeek) : []);
 	const range = $derived(periodRange(pKind, pKey, { now: new Date(), first: Number.isFinite(firstAt) ? new Date(firstAt) : null }));
@@ -196,7 +197,7 @@
 		const profile = profileValues(readProfile());
 		const end = new Date(now.start);
 		end.setDate(end.getDate() + 7);
-		const inWeek = (iso) => { const d = new Date(String(iso).replace(' ', 'T')); return d >= now.start && d < end; };
+		const inWeek = (iso) => { const d = serverDate(iso); return d >= now.start && d < end; };
 		const list = entries.filter((e) => inWeek(e.started)).map((e) => sessionEnergy({ kind: e.kind, duration_min: e.duration, cardio: e.cardio, ...(e.prepKnown ? { prep_done: e.prepDone } : {}) }, profile));
 		if (list.some((x) => x === null) || !bmr(profile)) return null;
 		// Sonstige Aktivitäten mit ihren kcal; „Sonstiges“ hat keinen MET-Wert und trägt nichts bei (G).
@@ -211,7 +212,7 @@
 	function briskOfWeek(k) {
 		const end = new Date(k.start);
 		end.setDate(end.getDate() + 7);
-		const inWeek = (v) => { const d = v instanceof Date ? v : new Date(String(v ?? '').replace(' ', 'T')); return d >= k.start && d < end; };
+		const inWeek = (v) => { const d = v instanceof Date ? v : serverDate(v); return d >= k.start && d < end; };
 		const parts = entries.filter((e) => inWeek(e.started)).flatMap((e) => e.cardio.filter(isBriskCardio))
 			.map((c) => ({ label: cardioLabel(c.device), minutes: c.minutes, value: briskValue(c), from: BRISK_FROM[c.device] }));
 		const acts = activities.filter((a) => inWeek(a.started) && a.counts && a.brisk).map((a) => ({ label: outsideLabel(a.type), minutes: a.duration }));
@@ -260,7 +261,7 @@
 	// Trainierte Übungen zuerst, nach der letzten Einheit (V18); die Auswahl gruppiert „Trainiert“ und „Alle Übungen“
 	const trainedKeys = $derived.by(() => {
 		const last = new Map();
-		for (const e of entries) for (const st of e.sets || []) if (st.key && !(last.get(st.key) >= +new Date(e.started))) last.set(st.key, +new Date(e.started));
+		for (const e of entries) for (const st of e.sets || []) if (st.key && !(last.get(st.key) >= +serverDate(e.started))) last.set(st.key, +serverDate(e.started));
 		return [...last.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
 	});
 	// zuletzt trainierte Kraft-Übung: Tipp „stagnation“ über der Liste (folgt nicht dem offenen Sheet)
@@ -929,7 +930,7 @@
 								<thead><tr><th>Datum</th><th>Einheit</th><th>Schulter</th></tr></thead>
 								<tbody>
 									{#each [...entries].reverse() as e (e.id)}
-										<tr class:pending={e.pending}><td>{fmtDay(new Date(e.started))}</td><td class="nm">{e.name}</td><td>{e.shoulder ?? 'nicht angegeben'}</td></tr>
+										<tr class:pending={e.pending}><td>{fmtDay(serverDate(e.started))}</td><td class="nm">{e.name}</td><td>{e.shoulder ?? 'nicht angegeben'}</td></tr>
 									{/each}
 								</tbody>
 							</table>

@@ -1,5 +1,6 @@
 import { userField } from './userField.js';
 import { dayKey } from './phase.js';
+import { weekStart } from './dates.js';
 
 // Kontofeld users.progress (Erfolge, Konzept docs/konzepte/erfolge.md; Schnitt EF-1 = Paket 3 P3-4, auswertung-p3.md
 // 3.5). Zuerst nur die Pausen der Wochenserie: { v: 1, pauses: [{ from (Montag), to (Sonntag), at (ISO-Zeitpunkt der
@@ -41,11 +42,7 @@ const addDays = (d, n) => {
 	x.setDate(x.getDate() + n);
 	return x;
 };
-const mondayOf = (d) => {
-	const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-	m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
-	return m;
-};
+const mondayOf = weekStart;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const time = (p) => Date.parse(p?.at) || 0;
 

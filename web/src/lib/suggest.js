@@ -3,6 +3,7 @@
 // wie im Plan-Check: Zahlen = Quellen aus sources.js, 'G' = Gestaltungsentscheidung (ohne Beleg),
 // 'F' = Faustregel (ohne Beleg), 'eigen' = Angabe im Trainingsprofil. Die Übungsauswahl je Platz ist
 // allgemeines Trainingswissen, nicht fachlich geprüft.
+import { serverDate } from './dates.js';
 import { routineLabel } from './routineName.js';
 import { fromLegacy, routines as routineList } from './data.js';
 import { patternOf, stressOf, trackingOf, newId } from './exercises.js';
@@ -212,7 +213,7 @@ export function makeCtx({ coach, exercises, entries, now, legacy, ease = NO_EASE
 	const from = new Date(now.getTime() - HISTORY_DAYS * 86400000);
 	const history = {};
 	for (const e of entries || []) {
-		const d = new Date(e.started);
+		const d = serverDate(e.started);
 		if (!(d >= from && d <= now)) continue;
 		for (const key of new Set((e.sets || []).filter((x) => !x.type).map((x) => x.key))) history[key] = (history[key] || 0) + 1;
 	}

@@ -9,6 +9,7 @@
 -->
 <script>
 	import { tick } from 'svelte';
+	import { weekdayMon } from './dates.js';
 	import BottomSheet from './BottomSheet.svelte';
 	import KindIcon from './KindIcon.svelte';
 	import NetOnly from './NetOnly.svelte';
@@ -40,7 +41,7 @@
 	// holder hält nur Wahres fest: Montag ist Index 0, deshalb als Objekt
 	const sel = $derived(keep(open && day != null ? { day } : null)?.day ?? null);
 	const days = $derived(weekSlots({ entries, plan, list, now, since, activities, paused }));
-	const ti = $derived((now.getDay() + 6) % 7);
+	const ti = $derived(weekdayMon(now));
 	const d = $derived(sel == null ? null : days[sel]);
 	const slot = $derived(d?.slots[0] || null);
 	const week = $derived(mondayKey(now));

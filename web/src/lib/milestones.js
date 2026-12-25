@@ -5,6 +5,7 @@
 // `users.progress.celebrated` merkt nur, welche Feier schon gezeigt wurde. Sonstige Aktivitäten zählen nicht (P3-A19).
 // Nie in Mitteilungen, CSV, Health oder Push (Tests).
 
+import { serverDate } from './dates.js';
 import { weekSummary, streakSpan, weekMet, countsFor } from './stats.js';
 import { findRecords } from './records.js';
 import { isWork } from './sets.js';
@@ -25,7 +26,7 @@ export const MILESTONE_IDS = MILESTONES.flatMap((r) => r.steps.map((n) => `${r.s
 /** Begründung fürs „Warum?“ (P3 3.7, A18; Klammerzitate über CiteText): wie zuvor der Tipp `streak`. */
 export const MILESTONE_WHY = 'Sichtbarer Fortschritt und Rückmeldung helfen beim Dranbleiben [55][84]. Untersucht an chronisch Kranken und Älteren; dass es für dich genauso gilt, ist eine Annahme. Die Stufen sind von der App festgelegt.';
 
-const parse = (v) => new Date(String(v ?? '').replace(' ', 'T'));
+const parse = (v) => serverDate(v);
 const fmt = (n) => Number(n).toLocaleString('de-AT', { maximumFractionDigits: 0 });
 const weeks = (n) => `${fmt(n)}\u00a0${n === 1 ? 'Woche' : 'Wochen'}`;
 

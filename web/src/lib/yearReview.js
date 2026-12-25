@@ -3,6 +3,7 @@
 // Meilensteine), Ausdauer und die längste Serie. Nie Körper-, Puls-, Schulter- oder Kalorienwerte, keine Mitteilung, kein
 // Vergleich mit anderen; nie in Mitteilungen, CSV, Health oder Push (Tests). Zeitfenster und Mindestanzahl sind (G).
 
+import { serverDate } from './dates.js';
 import { weekSummary, weekMet, isoWeek, weekStart, countsFor } from './stats.js';
 import { recordTimeline } from './milestones.js';
 import { pausedOf } from './progressField.js';
@@ -15,7 +16,7 @@ export const YEAR_FIRST = 2026;
 /** Die fünf Kennzahlen in ihrer Reihenfolge; `yearReview` gibt genau diese Schlüssel zurück. */
 export const YEAR_KEYS = ['einheiten', 'soll', 'bestwerte', 'zone2', 'serie'];
 
-const parse = (v) => new Date(String(v ?? '').replace(' ', 'T'));
+const parse = (v) => serverDate(v);
 const DAY = 86400000;
 
 /**

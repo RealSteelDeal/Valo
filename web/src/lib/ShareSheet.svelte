@@ -14,7 +14,8 @@
 	import Message from './Message.svelte';
 	import InfoButton from './InfoButton.svelte';
 	import { holder } from './gesture.js';
-	import { shareContent, shareableRecords, altText, fileName, layout, drawCard, CARD_W, CARD_H, SHARE_DEFAULTS } from './shareCard.js';
+	import { shareContent, shareableRecords, altText, fileName, layout, SHARE_DEFAULTS } from './shareCard.js';
+	import { renderShareImage } from './shareImage.js';
 	import { fileOutMode, giveFile, SHARE_FAILED } from './fileOut.js';
 	import { isNative } from './platform.js';
 	import Share2 from '@lucide/svelte/icons/share-2';
@@ -42,28 +43,11 @@
 		if (!open) { kind = 'einheit'; recIdx = 0; opts = { ...SHARE_DEFAULTS }; fail = ''; }
 	});
 
-	// Farben aus den Tokens des aktuellen Themes und Modus (inkl. eigener Farben) als sRGB für das Canvas
-	async function colors() {
-		const { parseOklch, toHex } = await import('./color.js');
-		const cs = getComputedStyle(document.documentElement);
-		const get = (v) => { const raw = cs.getPropertyValue(v).trim(); const c = parseOklch(raw); return c ? toHex(c) : raw; };
-		return { bg: get('--background'), card: get('--card'), fg: get('--foreground'), muted: get('--muted-foreground'), primary: get('--primary'), record: get('--record-ink'), line: get('--border') };
-	}
-	const fontOf = (v, fallback) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || fallback;
-
-	async function render(c) {
-		const heading = fontOf('--font-heading', 'sans-serif');
-		const sans = fontOf('--font-sans', 'sans-serif');
-		await Promise.all([document.fonts?.load?.(`800 88px ${heading}`), document.fonts?.load?.(`600 40px ${sans}`)].map((p) => Promise.resolve(p).catch(() => {})));
-		const canvas = document.createElement('canvas');
-		canvas.width = CARD_W;
-		canvas.height = CARD_H;
-		const ctx = canvas.getContext('2d');
-		const measure = (t, f) => { ctx.font = f; return ctx.measureText(t).width; };
-		drawCard(ctx, layout(c, measure, { heading, sans }), await colors());
-		const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
-		return blob ? new File([blob], fileName(c.kind, view.started), { type: 'image/png' }) : null;
-	}
+	const render = (c) => renderShareImage({
+		layoutOf: (measure, fonts) => layout(c, measure, fonts),
+		preload: (heading, sans) => [`800 88px ${heading}`, `600 40px ${sans}`],
+		name: fileName(c.kind, view.started)
+	});
 
 	let timer;
 	let seq = 0;

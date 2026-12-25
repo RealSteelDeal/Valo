@@ -4,6 +4,7 @@
 // beim Termin (`countsFor`, L-S02): versehentlich gestartete leere Einheiten zählen nirgends (auch nicht in
 // `weekSummary`, also nicht für „Woche geschafft“, Ringe, Serie und Meilensteine; seit 19. 12. 2026). Alle Grenzen (G).
 import { isWork } from './sets.js';
+import { weekdayMon, serverDate } from './dates.js';
 import { weekStart, weekMet, countsFor } from './stats.js';
 
 export const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -19,7 +20,7 @@ export const CHART_MONTHS = 6;
 /** Hinweis „Dein Vormonat“ auf Start an den ersten Tagen des Monats (G). */
 export const REVIEW_DAYS = 7;
 
-const at = (e) => new Date(String(e?.started ?? '').replace(' ', 'T'));
+const at = (e) => serverDate(e?.started);
 const valid = (entries) => (entries || []).filter((e) => !Number.isNaN(at(e).getTime()) && countsFor(e));
 const inMonth = (d, y, m) => d.getFullYear() === y && d.getMonth() === m;
 const shiftMonth = (y, m, by) => { const d = new Date(y, m + by, 1); return [d.getFullYear(), d.getMonth()]; };
@@ -82,7 +83,7 @@ export function weeklyAverage(entries, now = new Date()) {
  */
 export function topDays(entries) {
 	const c = [0, 0, 0, 0, 0, 0, 0];
-	for (const e of valid(entries)) c[(at(e).getDay() + 6) % 7]++;
+	for (const e of valid(entries)) c[weekdayMon(at(e))]++;
 	const max = Math.max(...c);
 	if (!max) return [];
 	const ranks = [...new Set(c.filter((n) => n > 0))].sort((a, b) => b - a);

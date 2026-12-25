@@ -1,3 +1,4 @@
+import { serverDate } from './dates.js';
 import { userField, mergeKeys } from './userField.js';
 import { formatSet } from './exercises.js';
 import { isWarmup, isDrop, isWork, effortText } from './sets.js';
@@ -27,9 +28,9 @@ function historySet(s) {
 export function exerciseHistory(entries, key, limit = 5) {
 	return entries
 		.filter((e) => e.sets.some((s) => s.key === key))
-		.sort((a, b) => new Date(b.started) - new Date(a.started))
+		.sort((a, b) => serverDate(b.started) - serverDate(a.started))
 		.slice(0, limit)
-		.map((e) => ({ date: new Date(e.started), pending: e.pending, sets: e.sets.filter((s) => s.key === key).sort((a, b) => a.set_no - b.set_no).map(historySet) }));
+		.map((e) => ({ date: serverDate(e.started), pending: e.pending, sets: e.sets.filter((s) => s.key === key).sort((a, b) => a.set_no - b.set_no).map(historySet) }));
 }
 
 /** Arbeitssätze der letzten Einheiten einer Übung (neueste zuerst); Einheiten nur mit Aufwärmsätzen zählen nicht. */

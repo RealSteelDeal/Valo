@@ -1,6 +1,7 @@
 import { weekDoneLine } from './trainerLines.js';
 import { routineLabel } from './routineName.js';
 import { dayKey } from './phase.js';
+import { weekdayMon, serverDate } from './dates.js';
 import { holidayOn } from './holidays.js';
 import { planOn, routineFor, isOptional } from './schedule.js';
 import { countsAsSet } from './sets.js';
@@ -15,7 +16,7 @@ import { unit, times } from './format.js';
 /** Einheiten am Kalendertag von `date` (Ortszeit), nach Start sortiert. */
 export function entriesOn(entries = [], date = new Date()) {
 	const key = dayKey(date);
-	return entries.filter((e) => dayKey(new Date(e.started)) === key).sort((a, b) => new Date(a.started) - new Date(b.started));
+	return entries.filter((e) => dayKey(serverDate(e.started)) === key).sort((a, b) => serverDate(a.started) - serverDate(b.started));
 }
 
 /** Art eines Tages im Kalender: Kraft geht vor, sonst Ausdauer, ohne Einheit ''. */
@@ -33,13 +34,11 @@ const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
  */
 export function activitiesOn(activities = [], date = new Date()) {
 	const key = dayKey(date);
-	return activities.filter((a) => dayKey(new Date(String(a.started).replace(' ', 'T'))) === key);
+	return activities.filter((a) => dayKey(serverDate(a.started)) === key);
 }
 
 /** Text für den Art-Punkt im Kalender (Bildschirmleser, `title`): „1 sonstige Aktivität“. */
 export const outsideText = (n) => (n ? `${n} ${n === 1 ? 'sonstige Aktivität' : 'sonstige Aktivitäten'}` : '');
-
-const DAY_INDEX = (d) => (d.getDay() + 6) % 7;
 
 /**
  * Termin-Modell (L-S02, alles (G)): „Ein Termin ist erledigt, wenn an ihm oder für ihn eine Einheit der gleichen Art
@@ -221,7 +220,7 @@ export function plannedLine(days = []) {
  *   early (an einem anderen Tag erledigt; `doneOn` = Tag 0–6 ab Montag) }
  */
 export function todayPlan({ entries = [], plan = [], list = [], now = new Date(), since = null, activities = [], paused = () => false }) {
-	const ti = DAY_INDEX(now);
+	const ti = weekdayMon(now);
 	const slots = weekSlots({ entries, plan, list, now, since, activities, paused })[ti].slots;
 	return {
 		slots,
@@ -278,7 +277,7 @@ export function headLine({ entries = [], plan = [], list = [], now = new Date(),
 	const zSoll = week?.soll || 0;
 	const met = kSoll || zSoll ? (week.kraft || 0) >= kSoll && Math.round(week.zone2 || 0) >= zSoll : all.every((x) => x.done);
 	if (met) return 'Diese Woche ist alles erledigt.';
-	const ti = DAY_INDEX(now);
+	const ti = weekdayMon(now);
 	const open = all.filter((x) => x.i > ti && !x.done)[skip];
 	return open ? `${lead}: ${slotText(open, days[open.i].date)}` : '';
 }
@@ -396,7 +395,7 @@ const KIND_WORD = { kraft: 'Kraft', ausdauer: 'Ausdauer' };
  * sonst der mit dem größten Abstand). Frei = ab heute, ohne Termin und ohne zählende Einheit. `days` aus `weekSlots`.
  */
 export function moveChoices(days, slot, now = new Date()) {
-	const ti = DAY_INDEX(now);
+	const ti = weekdayMon(now);
 	const kraftAt = days.filter((d) => d.entries.some((e) => e.kind === 'kraft') || (d.i >= ti && d.slots.some((x) => x !== slot && x.kind === 'kraft' && !x.bonus && !x.done))).map((d) => d.i);
 	const out = days.map((d) => {
 		const dn = DAY_LONG[d.date.getDay()];
@@ -447,7 +446,7 @@ export function skipText(days, slot) {
  */
 export function catchUp({ entries = [], plan = [], list = [], now = new Date(), since = null, endurance = false, activities = [], paused = () => false }) {
 	if (now.getDay() === 0) return null;
-	const ti = DAY_INDEX(now);
+	const ti = weekdayMon(now);
 	const days = weekSlots({ entries, plan, list, now, since, activities, paused });
 	const missed = days.flatMap((d) => d.slots).filter((x) => x.i < ti && !x.bonus && !x.done && !x.paused && (x.kind === 'kraft' || (endurance && x.kind === 'ausdauer')));
 	const slot = missed[0];

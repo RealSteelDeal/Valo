@@ -1,4 +1,5 @@
 import { dayKey } from './phase.js';
+import { weekStart, weekdayMon } from './dates.js';
 import { planOn, routineFor, isOptional } from './schedule.js';
 import { weekSlots } from './today.js';
 import { weekSummary } from './stats.js';
@@ -18,10 +19,7 @@ const add = (k, n) => {
 	d.setDate(d.getDate() + n);
 	return dayKey(d);
 };
-const mondayOf = (k) => {
-	const d = toDate(k);
-	return add(k, -((d.getDay() + 6) % 7));
-};
+const mondayOf = (k) => dayKey(weekStart(toDate(k)));
 const days = (from, to) => Math.round((toDate(to) - toDate(from)) / 86400000) + 1;
 
 /**
@@ -142,7 +140,7 @@ export function pauseSuggestions({ prog, now = new Date(), plan = [], list = [],
 	const mon = mondayOf(today);
 	const nextMon = add(mon, 7);
 	const sun = add(mon, 6);
-	const wd = (toDate(today).getDay() + 6) % 7;
+	const wd = weekdayMon(toDate(today));
 	let lage, list2;
 	if (missed.length) {
 		const lastMissed = missed.at(-1);

@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	ADD_SETS, ADD_REST, addedId, openEdits, addEntry, splitEntry, withAdded, withPairs, restOf, pairCandidate, traceEdits, editsLine, takeChanges, planWithAdded, stripAdded, takeLine, removeText, repeatSwap, REPEAT_SWAPS
+	ADD_SETS, ADD_REST, addedId, openEdits, addEntry, splitEntry, withAdded, withPairs, restOf, pairCandidate, traceEdits, takeChanges, planWithAdded, stripAdded, takeLine, removeText, repeatSwap, REPEAT_SWAPS
 } from '../../src/lib/liveEdit.js';
 import { planTrace } from '../../src/lib/plantrace.js';
 import { applyChanges } from '../../src/lib/planupdate.js';
@@ -169,8 +169,6 @@ test('L-E12: Spur der Einheit → Änderungen → applyChanges übernimmt sie in
 	assert.deepEqual(edits.map((e) => e.type), ['add', 'sets', 'link', 'rest']);
 	assert.equal(edits[1].text, '1 Satz mehr');
 	assert.equal(edits[3].text, 'Pause 1:45 statt 1:15');
-	assert.match(editsLine(edits), / …$/);
-	assert.equal(editsLine(edits.slice(0, 2)), `${name('bbm').split(',')[0]} dazu, 1 Satz mehr`);
 
 	const changes = takeChanges(r.id, edits);
 	assert.ok(!('text' in changes[0].edits[0]));

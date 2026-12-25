@@ -1,4 +1,5 @@
 <script>
+	import { numDe } from '$lib/num.js';
 	import { routineLabel } from '$lib/routineName.js';
 	import { keepRange } from '$lib/format.js';
 	import { onMount, tick, untrack } from 'svelte';
@@ -297,7 +298,7 @@
 	const nextStep = $derived(steps[stepIdx + 1]);
 
 	const fmt = (sec) => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
-	const kgIn = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+	const kgIn = numDe;
 	const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
 	// Eingabefelder einmalig beim Laden vorbelegen (nicht während des Renderns). Zeit: Sekunden vom letzten
@@ -1526,7 +1527,7 @@
 	}
 	function checkQuestion(it, x) {
 		const unit = loadUnit(exByKey[it.key] ?? it, it.tracking);
-		const k = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+		const k = numDe;
 		if (x.check === 'nokg') return 'Satz ohne Gewicht erfasst. Stimmt das?';
 		if (x.check === 'reps') return `${x.reps}\u00a0Wdh, deutlich mehr als bisher. Stimmt das?`;
 		const f = Number(x.checkLast) > 0 ? x.kg / x.checkLast : 0;

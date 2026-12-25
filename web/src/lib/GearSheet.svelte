@@ -10,6 +10,7 @@
 	Alte Clients: Gewichtsschritte nur in users.load_steps, nie in plates; plates.ex behält { base, sides }.
 -->
 <script>
+	import { numDe } from './num.js';
 	import BottomSheet from './BottomSheet.svelte';
 	import NumStepper from './NumStepper.svelte';
 	import Segment from './Segment.svelte';
@@ -46,7 +47,7 @@
 
 	const MODES = [{ key: 'plates', label: 'Scheiben' }, { key: 'step', label: 'Fester Schritt' }];
 	const SIDES = [{ key: 2, label: 'Beide Seiten' }, { key: 1, label: 'Eine Seite' }];
-	const fmtKg = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+	const fmtKg = numDe;
 	const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
 	const canPlates = $derived(view?.tracking !== 'assisted');

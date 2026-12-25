@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, pauseLabel, TRANSITION_SEC, BLOCK_CHANGE_SEC, crumbName, sameHint, dosedHint, nextAfterRest, restDue } from '../../src/lib/steps.js';
+import { buildSteps, firstOpenStep, stepTitle, transitionSeconds, nextOpenStep, TRANSITION_SEC, BLOCK_CHANGE_SEC, crumbName, sameHint, dosedHint, nextAfterRest, restDue } from '../../src/lib/steps.js';
 
 const blocks = [
 	{ id: 'warm', name: 'Aufwärmen', minutes: 10, items: [{ id: 'w', type: 'timer', name: 'Rad' }] },
@@ -72,10 +72,6 @@ test('Nächster offener Schritt: erst danach, sonst davor, alles erledigt -1', (
 	assert.equal(nextOpenStep(st, 1, isDone), -1, 'nur der eigene Schritt offen');
 	done.add('p1'); done.add('p2');
 	assert.equal(nextOpenStep(st, 1, isDone), -1);
-});
-
-test('Pausen-Text: Sekunden bis 2 min, danach Minuten', () => {
-	assert.deepEqual([0, 45, 90, 119, 120, 150, 180, -5, 'x'].map(pauseLabel), ['0\u00a0s', '45\u00a0s', '90\u00a0s', '119\u00a0s', '2\u00a0min', '2:30\u00a0min', '3\u00a0min', '0\u00a0s', '0\u00a0s']);
 });
 
 test('Dubletten im Schritt: Bereichsname nur, wenn er nicht schon im Titel steht', () => {

@@ -4,6 +4,7 @@
 // ohne Zeitbudget, nicht über dem Doppelten der Schätzung (vergessen zu beenden). Alle Regeln (G). Rein.
 // Auch „Kürzer“, das Zeitbudget und die Wochenart „Wenig Zeit“ gehen von dieser Dauer aus (Lukas 25. 12. 2026):
 // `learnedMinutes` reicht sie an `cutPlan` bzw. `startSession`, dort je Block skaliert (`blockScale` in budget.js).
+import { serverDate } from './dates.js';
 import { approxMin } from './format.js';
 import { routineFingerprint } from './plantrace.js';
 
@@ -41,7 +42,7 @@ export function shownDuration(routine, entries = [], est = 0) {
 	const fp = routineFingerprint(routine);
 	const traced = entries
 		.filter((e) => e.template === routine.id && e.planTrace?.rv === fp)
-		.sort((a, b) => +new Date(a.started) - +new Date(b.started));
+		.sort((a, b) => +serverDate(a.started) - +serverDate(b.started));
 	const { list, med } = sampleDurations(traced, model);
 	return med == null ? none : { minutes: med, learned: true, model, count: list.length };
 }

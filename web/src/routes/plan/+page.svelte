@@ -1,4 +1,5 @@
 <script>
+	import { weekStart } from '$lib/dates.js';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import { routineLabel } from '$lib/routineName.js';
 	// Plan: Wochenplan (welche Routine an welchem Tag) und die Routinen selbst. Alles hier speichert
@@ -236,7 +237,8 @@
 	let prV = $state(planRemind.get());
 	const today = new Date();
 	// immer der Montag nach dieser Woche (planWeek liefert montags die laufende Woche, hier heißt es „Nächste Woche“)
-	const nextMonday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) + 7);
+	const nextMonday = weekStart(today);
+	nextMonday.setDate(nextMonday.getDate() + 7);
 	const nextHref = `/plan/woche?w=${mondayKey(nextMonday)}`;
 	const showNext = today.getDay() === 5 || today.getDay() === 6 || today.getDay() === 0;
 	const nextDays = $derived(showNext ? weekDays({ plan, list, now: nextMonday, paused: pausedDays(progV) }).map((d) => ({ ...d, today: false })) : []);

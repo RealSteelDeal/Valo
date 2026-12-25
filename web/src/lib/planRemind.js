@@ -1,5 +1,6 @@
 import { userField, mergeKeys } from './userField.js';
 import { dayKey } from './phase.js';
+import { weekStart } from './dates.js';
 import { planOn, isOptional, mondayKey } from './schedule.js';
 import { isoWeek } from './stats.js';
 
@@ -32,9 +33,8 @@ export const planRemind = userField('plan_remind', { ...PLAN_REMIND_DEFAULT }, v
 
 /** Montag der Woche, die eine Planung zu `now` meint: am Montag diese, sonst die nächste (PlanWeek in Go). */
 export function planWeek(now = new Date()) {
-	const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-	const back = (d.getDay() + 6) % 7;
-	d.setDate(d.getDate() - back + (d.getDay() === 1 ? 0 : 7));
+	const d = weekStart(now);
+	if (now.getDay() !== 1) d.setDate(d.getDate() + 7);
 	return d;
 }
 

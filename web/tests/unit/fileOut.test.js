@@ -37,10 +37,10 @@ test('saveFile: Blob wird zur Datei mit Namen; Ergebnis je Weg', async () => {
 	assert.match(NO_FILE_WAY, /training\.schuetters\.at/);
 });
 
-test('Kein Download an saveFile vorbei: Komponenten rufen downloadBlob/downloadCsv nicht direkt', () => {
+test('Kein Download an saveFile vorbei: Komponenten rufen downloadBlob nicht direkt', () => {
 	for (const name of ['DataExport', 'JsonExport', 'RecoveryCode']) {
 		const src = readFileSync(new URL(`../../src/lib/${name}.svelte`, import.meta.url), 'utf8');
-		assert.ok(!/downloadBlob|downloadCsv/.test(src), name);
+		assert.ok(!/downloadBlob/.test(src), name);
 		assert.match(src, /saveFile/, name);
 		assert.match(src, /SHARE_FAILED/, `${name}: Fehler beim Teilen eigens`);
 	}

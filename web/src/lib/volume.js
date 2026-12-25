@@ -7,7 +7,7 @@ import { fromLegacy } from './data.js';
 import { routineFor, isOptional } from './schedule.js';
 import { weekStart } from './stats.js';
 import { patternOf } from './exercises.js';
-import { dayKey } from './dates.js';
+import { dayKey, serverDate } from './dates.js';
 
 export const PRIMARY_WEIGHT = 1; // (G)
 export const SECONDARY_WEIGHT = 0.5; // [10], Zuordnung der Muskeln (G)
@@ -190,7 +190,7 @@ export function entriesVolume(entries, exercises, { from, to }) {
 	const byKey = byKeyOf(exercises);
 	const byDay = new Map();
 	for (const e of entries || []) {
-		const d = new Date(e.started);
+		const d = serverDate(e.started);
 		if (!(d >= from && d < to)) continue;
 		const k = dateKey(d);
 		const items = byDay.get(k) || [];
@@ -209,7 +209,7 @@ const scale = (acc, n) => Object.fromEntries(Object.entries(acc).map(([k, v]) =>
  */
 export function avgVolume(entries, exercises, { now, weeks = 4 }) {
 	const cur = weekStart(now);
-	const times = (entries || []).map((e) => new Date(e.started).getTime()).filter((t) => !Number.isNaN(t));
+	const times = (entries || []).map((e) => serverDate(e.started).getTime()).filter((t) => !Number.isNaN(t));
 	if (!times.length) return { weeks: 0, muscles: {}, groups: {}, core: { sets: 0, days: 0 }, focus: {} };
 	const first = weekStart(new Date(Math.min(...times)));
 	let n = 0;
@@ -305,7 +305,7 @@ export function lastByGroup(entries, exercises, { now = new Date(), days = RECEN
 	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 	const byDay = new Map();
 	for (const e of entries || []) {
-		const d = new Date(e.started);
+		const d = serverDate(e.started);
 		const ago = Math.round((today - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
 		if (!(ago >= 0 && ago < days)) continue;
 		const items = byDay.get(ago) || [];

@@ -404,11 +404,6 @@ export function shortDate(iso, today) {
 	return String(today).slice(0, 4) === String(y) ? `${d}.${m}.` : `${d}.${m}.${String(y).slice(2)}`;
 }
 
-/** Vorauswahl im Vergleich: ältestes und neuestes Foto (Schlüssel), sonst null. */
-export function defaultPair(list) {
-	if (list.length < 2) return null;
-	return [list.at(-1).key, list[0].key];
-}
 /**
  * Vergleich ohne Vorauswahl (L-V23): erneuter Tipp hebt die Wahl auf, bis zwei kommen dazu, ein drittes ersetzt das
  * zuerst gewählte. Die Reihenfolge (Vorher links) ordnet `orderPair` nach Datum.
@@ -416,11 +411,6 @@ export function defaultPair(list) {
 export function togglePick(pair = [], key) {
 	if (pair.includes(key)) return pair.filter((k) => k !== key);
 	return pair.length < 2 ? [...pair, key] : [pair[1], key];
-}
-/** Auswahl ändern: genau zwei bleiben markiert, ein neues ersetzt das zuerst gewählte. */
-export function pickPair(pair, key) {
-	if (!pair || pair.includes(key)) return pair;
-	return [pair[1], key];
 }
 /** Paar in Reihenfolge links (älter) → rechts (neuer). */
 export function orderPair(pair, list) {

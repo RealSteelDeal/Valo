@@ -13,6 +13,9 @@ import { countsForWho, activityLabel as outsideLabel, intensityOf } from './acti
 import { briskExtra, isBriskActivity } from './brisk.js';
 import { weekStreak } from './records.js';
 import { readOutbox, readUploaded, recentUploads } from './outbox.js';
+import { weekStart, serverDate } from './dates.js';
+
+export { weekStart };
 
 const KEY = 'tl-stats';
 /** Felder der Aktivitäten für Auswertungen: nie `note` (Freitext, nicht ins CSV und nicht in den Cache). */
@@ -218,8 +221,8 @@ export function buildEntries(data, outbox, catalog) {
 		cardio: o.cardio.map(cardioRow)
 	}));
 	return [...server, ...pending]
-		.filter((e) => !Number.isNaN(new Date(e.started).getTime()))
-		.sort((a, b) => new Date(a.started) - new Date(b.started));
+		.filter((e) => !Number.isNaN(serverDate(e.started).getTime()))
+		.sort((a, b) => serverDate(a.started) - serverDate(b.started));
 }
 
 /**
@@ -232,7 +235,7 @@ export function knownEntries(data, catalog, { outbox = readOutbox(), uploaded = 
 	return buildEntries(data, [...outbox, ...recentUploads(uploaded, data?.at || '', now)], catalog).filter((e) => !hidden.has(e.id));
 }
 
-const parseDate = (v) => new Date(String(v ?? '').replace(' ', 'T'));
+const parseDate = (v) => serverDate(v);
 
 /**
  * Aktivitäten außerhalb des Studios (P4-2) aus dem Auswertungsstand (`data.activities`, fehlt in älteren Caches),
@@ -287,7 +290,7 @@ export function exerciseSeries(entries, key, tracking = '', factor = 1) {
 		if (!sets.length) continue;
 		const reps = sets.reduce((a, s) => a + s.reps, 0);
 		out.push({
-			date: new Date(e.started),
+			date: serverDate(e.started),
 			kg: best(...sets.map((s) => s.kg)),
 			reps: Math.round((reps / sets.length) * 10) / 10,
 			maxReps: Math.max(...sets.map((s) => s.reps)),
@@ -304,14 +307,7 @@ export function exerciseSeries(entries, key, tracking = '', factor = 1) {
 export const shoulderOf = (s) => (s?.shoulder_none || s?.shoulder == null ? null : Number(s.shoulder) || 0);
 
 export const shoulderSeries = (entries) =>
-	entries.filter((e) => e.shoulder != null).map((e) => ({ date: new Date(e.started), value: e.shoulder, pending: e.pending }));
-
-/** Montag 0:00 Ortszeit der Woche, in der d liegt. */
-export function weekStart(d) {
-	const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-	m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
-	return m;
-}
+	entries.filter((e) => e.shoulder != null).map((e) => ({ date: serverDate(e.started), value: e.shoulder, pending: e.pending }));
 
 /** ISO-Kalenderwoche (Woche mit dem Donnerstag zählt). */
 export function isoWeek(d) {
@@ -383,7 +379,7 @@ function byWeek(list, dateOf) {
 
 export function weekSummary(entries, { goal = { kraft: KRAFT_SOLL, zone2: 0 }, now = new Date(), weeks = 8, activities } = {}) {
 	const out = [];
-	const entryWeeks = byWeek(entries, (e) => new Date(e.started));
+	const entryWeeks = byWeek(entries, (e) => serverDate(e.started));
 	const activityWeeks = activities ? byWeek(activities, (a) => parseDate(a.started)) : null;
 	const current = weekStart(now);
 	for (let i = weeks - 1; i >= 0; i--) {
@@ -503,14 +499,14 @@ export function toCsv(entries, exercises, activities = []) {
 	// Worauf sich die kg beziehen („kg je Hantel“ …), damit Kurzhanteln in Auswertungen nicht als Gesamtgewicht gelten
 	const ref = (s) => loadRefUnit(loadRefOf(byKey[s.key] ?? {}));
 	const rows = [CSV_HEADER];
-	const items = [...entries.map((e) => ({ at: new Date(e.started), e })), ...activities.map((a) => ({ at: parseDate(a.started), a }))]
+	const items = [...entries.map((e) => ({ at: serverDate(e.started), e })), ...activities.map((a) => ({ at: parseDate(a.started), a }))]
 		.sort((x, y) => x.at - y.at);
 	for (const { e, a, at } of items) {
 		if (a) {
 			rows.push([csvDate(at), '', '', CSV_OUTSIDE, outsideLabel(a.type), '', '', '', dec(a.duration), '', a.pending ? 'nicht hochgeladen' : '', '', '', '', a.avg_hr > 0 ? a.avg_hr : '', '', '', '', '', '', '', '', a.km ? dec(a.km) : '', intensityOf(a.intensity)?.label || '', '', '', '', '', '', '', '', '']);
 			continue;
 		}
-		const base = [csvDate(new Date(e.started)), e.name, e.phase];
+		const base = [csvDate(serverDate(e.started)), e.name, e.phase];
 		const tail = [e.shoulder == null ? '' : dec(e.shoulder), e.pending ? 'nicht hochgeladen' : ''];
 		const rpe = e.rpe >= 1 ? e.rpe : '';
 		const hr = [e.hrAvg || '', e.hrMax || ''];
