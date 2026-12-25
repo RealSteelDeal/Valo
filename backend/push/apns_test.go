@@ -16,6 +16,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -451,5 +452,29 @@ func TestAPNsScheduledReminder(t *testing.T) {
 	got := apnsOpen(t, srv.calls[0].payload["enc"].(string))
 	if !strings.HasPrefix(got["title"], "🏋️") || !strings.Contains(got["title"], "Kraft") || got["tag"] != "reminder" || got["url"] != "/" {
 		t.Fatalf("%v", got)
+	}
+}
+
+// Fester Vektor: Dieselbe Zeichenkette entschlüsselt die iPhone-App in web/ios/checks/main.swift (PushCrypto.open).
+// Ändert sich hier das Format, muss die Erweiterung der App mit.
+const apnsVector = "8K/Dviupt9IyHoRex+NwXtWI0qmi0FfczKadED84+6IiWgzBMgZlkXJkxpQj/NwbTAOGf6pq57VulJmaypuPGpg5xlMv1OsfJpfnCclzvWPxfPhf/H1MgwAzt7UF9ecRTEly3uWq/ASDOTidGj+9P3j97N8COyXPynm0k7svu8s+Z9FbI/545EV2GdyJoHBW4JEIiA=="
+
+func TestAPNsVector(t *testing.T) {
+	got := apnsOpen(t, apnsVector)
+	want := map[string]string{"title": "🏋️ Ganzkörper wartet", "body": "Einmal anfangen, dein Plan führt dich durch.", "url": "/", "tag": "reminder"}
+	for k, v := range want {
+		if got[k] != v {
+			t.Fatalf("%s = %q, erwartet %q", k, got[k], v)
+		}
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Felder %v", got)
+	}
+	swift, err := os.ReadFile("../../web/ios/checks/main.swift")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(swift), `let pushEnc = "`+apnsVector+`"`) {
+		t.Fatal("web/ios/checks/main.swift prüft einen anderen Vektor")
 	}
 }

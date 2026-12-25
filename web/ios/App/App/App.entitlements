@@ -14,5 +14,7 @@
 	<array>
 		<string>group.at.schuetters.trainingslog</string>
 	</array>
+	<key>aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>

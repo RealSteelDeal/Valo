@@ -2,7 +2,7 @@ import Foundation
 
 // Prüfprogramm für die reine Swift-Logik (ohne Xcode-Test-Target). Läuft in .github/workflows/ios.yml:
 //   swiftc ios/App/App/HeartRateParse.swift ios/App/App/PasskeyFormat.swift ios/App/Shared/LiveFormat.swift
-//     ios/App/Shared/WidgetPayload.swift ios/checks/main.swift -o "$RUNNER_TEMP/checks" && "$RUNNER_TEMP/checks"
+//     ios/App/Shared/WidgetPayload.swift ios/App/Shared/PushCrypto.swift ios/checks/main.swift -o "$RUNNER_TEMP/checks" && "$RUNNER_TEMP/checks"
 // Jede verletzte Bedingung beendet das Programm mit Fehler und Zeilennummer.
 
 var checks = 0
@@ -112,5 +112,15 @@ if let payload {
 check(WidgetLogic.shift("2026-12-31", by: 1, calendar: utc) == "2027-01-01", "Jahreswechsel")
 check(WidgetLogic.part(1, of: 2) == 0.5 && WidgetLogic.part(5, of: 2) == 1 && WidgetLogic.part(1, of: 0) == 0, "Anteil am Soll")
 check(WidgetLogic.refreshDates(from: Date(timeIntervalSince1970: 1_800_000_000), calendar: utc).count == 9, "jetzt und acht Mitternächte")
+
+// Mitteilung des Servers entschlüsseln: derselbe Vektor wie TestAPNsVector in backend/push/apns_test.go
+let pushKey = Data("0123456789abcdef0123456789abcdef".utf8)
+let pushEnc = "8K/Dviupt9IyHoRex+NwXtWI0qmi0FfczKadED84+6IiWgzBMgZlkXJkxpQj/NwbTAOGf6pq57VulJmaypuPGpg5xlMv1OsfJpfnCclzvWPxfPhf/H1MgwAzt7UF9ecRTEly3uWq/ASDOTidGj+9P3j97N8COyXPynm0k7svu8s+Z9FbI/545EV2GdyJoHBW4JEIiA=="
+let pushOpened = PushCrypto.open(pushEnc, key: pushKey)
+check(pushOpened == PushCrypto.Content(title: "🏋️ Ganzkörper wartet", body: "Einmal anfangen, dein Plan führt dich durch.", url: "/", tag: "reminder"), "Mitteilung entschlüsselt")
+check(PushCrypto.open(pushEnc, key: Data("fedcba9876543210fedcba9876543210".utf8)) == nil, "falscher Schlüssel")
+check(PushCrypto.open(pushEnc, key: Data("zu kurz".utf8)) == nil, "Schlüssel zu kurz")
+check(PushCrypto.open(String(pushEnc.dropLast(8)) + "AAAAAAA=", key: pushKey) == nil, "veränderte Daten")
+check(PushCrypto.open("kein base64", key: pushKey) == nil && PushCrypto.open("", key: pushKey) == nil, "kein Umschlag")
 
 print("Swift-Prüfungen: \(checks) bestanden")
