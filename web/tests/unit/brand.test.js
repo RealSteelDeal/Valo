@@ -12,6 +12,8 @@ import { exportFileName } from '../../src/lib/exportData.js';
 import { photoFileNames } from '../../src/lib/photos.js';
 import { RECOVERY_FILE, recoveryFileText } from '../../src/lib/vaultSetup.js';
 import { FONTS } from '../../src/lib/licenses.js';
+import { startSource } from '../helpers/startSource.js';
+import { settingsSource } from '../helpers/settingsSource.js';
 
 const WEB = new URL('../../', import.meta.url).pathname;
 const ROOT = join(WEB, '..');
@@ -197,7 +199,7 @@ test('Wortmarke „VALO“: Pfad aus design/logo, im Lockup mit Bildmarke A, Liz
 	// Vier Buchstaben: vier Teilpfade, die mit M beginnen, plus die Innenform des A und des O
 	assert.equal((d.match(/M/g) || []).length, 6);
 	assert.match(FONTS.find((f) => f.name === 'Barlow Condensed').use, /Wortmarke „Valo“/);
-	assert.match(read('src/routes/+page.svelte'), /<h1 class="brand"><Wordmark mark \/><\/h1>/);
+	assert.match(startSource(), /<h1 class="brand"><Wordmark mark \/><\/h1>/);
 });
 
 test('Dateinamen beim Herunterladen beginnen mit valo-, das Export-Format bleibt trainingslog-export', () => {
@@ -217,7 +219,7 @@ test('Mitteilungen und Texte nennen Valo; „Trainingslog“ nur in begründeten
 	// Upload-Hinweis und „Blockiert“ ohne festen Namen: eine vor R6 installierte Web-App heißt auf dem
 	// Home-Bildschirm und in den iOS-Mitteilungen weiter wie beim Hinzufügen
 	assert.match(read('src/lib/notifyText.js'), /Öffne die App kurz mit Netz/);
-	assert.match(read('src/routes/einstellungen/+page.svelte'), /Mitteilungen → \{isNative\(\) \? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm \(meist „\$\{APP_NAME\}“\)`\}/);
+	assert.match(settingsSource(), /Mitteilungen → \{isNative\(\) \? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm \(meist „\$\{APP_NAME\}“\)`\}/);
 	assert.match(read('src/service-worker.js'), /n\.title \|\| 'Valo'/);
 	assert.match(readFileSync(join(ROOT, 'backend/push/texts.go'), 'utf8'), /testText\s+= text\{"👋 Valo meldet sich"/);
 	// Ausnahme: der unterschriebene Einwilligungstext a1 (die iPhone-App heißt seit der iOS-Phase 25. 12. 2026 ebenfalls Valo); die Zweckangabe „Wofür“

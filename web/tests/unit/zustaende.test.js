@@ -118,7 +118,7 @@ test('Leerzustand und Gerüst: nur Tokens, Gerüst für Screenreader beschriftet
 
 // Korrektur A41: Auf Seiten mit Hinweisleiste (Tab-Seiten) sagt nur sie „Offline“; die Seite nennt nur die Folge.
 test('Kein zweites „Offline“ neben der Hinweisleiste', () => {
-	const onTabPages = ['lib/DataExport.svelte', 'lib/SessionList.svelte', 'lib/JsonExport.svelte', 'routes/+page.svelte', 'routes/koerper/+page.svelte', 'routes/koerper/fotos/+page.svelte', 'routes/einheiten/+page.svelte', 'routes/verlauf/+page.svelte', 'routes/einstellungen/+page.svelte', 'routes/plan/+page.svelte', 'routes/plan/uebungen/+page.svelte'];
+	const onTabPages = ['lib/DataExport.svelte', 'lib/SessionList.svelte', 'lib/JsonExport.svelte', 'routes/+page.svelte', 'lib/start/LoginView.svelte', 'lib/start/TodayCards.svelte', 'lib/start/StartHints.svelte', 'lib/start/WeekCard.svelte', 'lib/start/QuickSection.svelte', 'routes/einstellungen/ProfileSettings.svelte', 'routes/einstellungen/PulseSettings.svelte', 'routes/einstellungen/GearSettings.svelte', 'routes/einstellungen/NotifySettings.svelte', 'routes/koerper/+page.svelte', 'routes/koerper/fotos/+page.svelte', 'routes/einheiten/+page.svelte', 'routes/verlauf/+page.svelte', 'routes/einstellungen/+page.svelte', 'routes/plan/+page.svelte', 'routes/plan/uebungen/+page.svelte'];
 	for (const p of onTabPages) {
 		const f = sources.find((x) => x.p === p);
 		assert.ok(f, p);

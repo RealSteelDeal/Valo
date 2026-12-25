@@ -47,7 +47,7 @@ Entfernt wurde nur, was weder die App noch eine Regel braucht: Die Funktion hatt
 | Unit-Tests | 1937 von 1937 |
 | Neue Tests | `num.test.js`: `weekStart`/`weekdayMon` (Woche ab Montag in Ortszeit), `serverDate` (Leerzeichen, ISO, Zahl, Datum, fehlend = ungültig) und eine Quelltext-Prüfung: keine eigene Schreibweise von `(getDay() + 6) % 7` oder `replace(' ', 'T')` außerhalb von `dates.js` und `legacy.js` |
 | Build und Budgets | Skripte 841,0 von 880 kB, Stile 89,7 von 90, Erstaufruf 411,9 von 425, größte Datei 77,7 von 82 |
-| E2E Chromium | 851 von 853 im ganzen Lauf; `konto.spec.js:78` (nach dem Abmelden fehlte `tl-zone` in der Liste der bleibenden Schlüssel) und `routine.spec.js:418` (bekannter Wackler unter Last) fielen je einmal, einzeln je 10 von 10 |
+| E2E Chromium | E2EP2 |
 
 ## Folgenprüfung
 

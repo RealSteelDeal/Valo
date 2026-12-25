@@ -1,33 +1,20 @@
 <script>
 	import { weekdayMon, serverDate } from '$lib/dates.js';
-	import { approxMin } from '$lib/format.js';
-	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto, afterNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
-	import { loginError } from '$lib/safeSend';
 	import { fetchCatalog, cachedCatalog, loadLastValues, resolveTemplate, routines, fromLegacy } from '$lib/data';
 	import { routineStats } from '$lib/routine';
 	import { planSeconds } from '$lib/budget';
 	// Geschätzte Dauer aus den aufgelösten Blöcken (realistische Schätzung, nicht die gespeicherten Block-Minuten)
 	const rawMin = (r) => Math.round(planSeconds(r.blocks) / 60);
-	import { shownDuration, durationWhy, learnedMinutes } from '$lib/duration.js';
+	import { shownDuration, durationWhy } from '$lib/duration.js';
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { activityLabel } from '$lib/activity';
-	import { signIn, signInWithPasskey } from '$lib/accountApi';
-	import { expiredTitle } from '$lib/account';
-	import { passkeySupported, passkeyError } from '$lib/passkey';
-	import KeyRound from '@lucide/svelte/icons/key-round';
-	import ForgotSheet from '$lib/ForgotSheet.svelte';
-	import DeviceSetupHint from '$lib/DeviceSetupHint.svelte';
-	import { markIfNewDevice, showStartHint } from '$lib/deviceSetup';
-	import { loadConsent, readConsent, consentGate } from '$lib/consent';
+	import { showStartHint } from '$lib/deviceSetup';
 	import { loginGate } from '$lib/loginGate.svelte.js';
 	import BottomSheet from '$lib/BottomSheet.svelte';
-	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
-	import Message from '$lib/Message.svelte';
 	import { live, startSession, startFreeSession as startFree } from '$lib/live.svelte.js';
 	import StudioHint from '$lib/StudioHint.svelte';
 	import { pushWidget } from '$lib/widgetData.js';
@@ -36,48 +23,34 @@
 	import { liveState } from '$lib/liveGate.js';
 	import { scheduleUploadCheck, deviceEnabled } from '$lib/push';
 	import { readProfile, profileField } from '$lib/profile';
-	import { LOGIN_PHOTO } from '$lib/stockPhotos.login.js';
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
 	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
 	import { loadStatsData, STATS_FRESH_MS, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekStart, weekMet } from '$lib/stats';
-	import { monthLine, monthReview, reviewText, everyWeekIn, einheiten } from '$lib/monthStats';
-	import MonthBars from '$lib/MonthBars.svelte';
+	import { monthLine, monthReview, reviewText, everyWeekIn } from '$lib/monthStats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf, adoptPlanGoal, sollMinutes } from '$lib/goal';
-	import { weekDays, todayPlan, doneParts, entryHref, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, catchUp, lateToday, countsFor, shortName } from '$lib/today';
-	import { backLine, BACK_DAYS } from '$lib/trainerLines.js';
+	import { weekDays, todayPlan, doneParts, entryHref, weekLine, plannedLine, headLine, nextPlanned, weekRings, weekStatus, catchUp, lateToday, countsFor } from '$lib/today';
+	import { BACK_DAYS } from '$lib/trainerLines.js';
 	import { activitySavedLine } from '$lib/momentLines.js';
 	import DaySheet from '$lib/DaySheet.svelte';
-	import { APP_NAME } from '$lib/brand.js';
-	import { LIVE_BLOCKED, OTHER_DATA_ASK } from '$lib/words.js';
-	import NetOnly from '$lib/NetOnly.svelte';
-	import Dots from '$lib/Dots.svelte';
 	import { startHints } from '$lib/priority.js';
 	import { net } from '$lib/net.svelte.js';
 	import { isNative } from '$lib/platform';
-	import { routineLabel } from '$lib/routineName.js';
 	import { changePlan } from '$lib/planActions';
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseSpans, breakGoal, shortDay, weekdayDay, endBreak, changePauses, revertPauses } from '$lib/progressField';
+	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseSpans, breakGoal, shortDay, endBreak, changePauses, revertPauses } from '$lib/progressField';
 	import { offFor, missedKraft, trainedDays } from '$lib/pause.js';
 	import { budgetFor as aheadBudget, mondayKey, routineFor } from '$lib/schedule';
 	import { planRemind, planWeek, planDue } from '$lib/planRemind';
 	import { Button } from '$lib/components/ui/button';
-	import KindIcon from '$lib/KindIcon.svelte';
 	import * as Card from '$lib/components/ui/card';
-	import WeekRings from '$lib/WeekRings.svelte';
-	import WeekStrip from '$lib/WeekStrip.svelte';
-	import InfoButton from '$lib/InfoButton.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
-	import Zap from '@lucide/svelte/icons/zap';
-	import Footprints from '@lucide/svelte/icons/footprints';
 	import { readQuick, writeQuick, toggleQuick, quickOptions, quickRows, lastText, QUICK_MAX } from '$lib/quick';
 	import { bodyMore, moreValue, moreSeries, saveMoreEntry } from '$lib/bodyMore';
 	import Play from '@lucide/svelte/icons/play';
-	import Clock from '@lucide/svelte/icons/clock';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
 	import Flame from '@lucide/svelte/icons/flame';
@@ -85,34 +58,31 @@
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import CloudCheck from '@lucide/svelte/icons/cloud-check';
-	import Check from '@lucide/svelte/icons/check';
-	import Scale from '@lucide/svelte/icons/scale';
 	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 	import X from '@lucide/svelte/icons/x';
-	import Lock from '@lucide/svelte/icons/lock';
 	import { bodyLog, logWeight, saveEntry, measureValue, series, movingAverage, profileFromLog } from '$lib/body';
 	import OkText from '$lib/OkText.svelte';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
-	import Timer from '@lucide/svelte/icons/timer';
 	import History from '@lucide/svelte/icons/rotate-ccw-clock';
 	import PageHeader from '$lib/PageHeader.svelte';
-	import Wordmark from '$lib/Wordmark.svelte';
+	import { setStart } from '$lib/start/context.js';
+	import WeekCard from '$lib/start/WeekCard.svelte';
+	import QuickSection from '$lib/start/QuickSection.svelte';
+	import StartHints from '$lib/start/StartHints.svelte';
+	import TodayCards from '$lib/start/TodayCards.svelte';
+	import LoginView, { RESET_OK } from '$lib/start/LoginView.svelte';
 	import { holder } from '$lib/gesture';
 	import { unlockAudio } from '$lib/sound';
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext } from '$lib/tips';
 	import { coach } from '$lib/coach';
-	import { breakNotes, reasonOf, reasonLabel, reasonLine, setReason, restoreNotes } from '$lib/breakNotes';
-	import ReasonIcon from '$lib/ReasonIcon.svelte';
+	import { breakNotes, reasonOf, setReason, restoreNotes } from '$lib/breakNotes';
 	import { introTrack, INTRO_STEP } from '$lib/intro';
 	import { photoTurn, plannedDevice, cardioLast } from '$lib/photoTurn';
-	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, staggerDelay, pressWave } from '$lib/motion';
-	import { planStart, startCalm, readSeen, writeSeen, showAchievements, feierLocked, weightFlash, doneId } from '$lib/achieve';
+	import { moments, traceBorder, glowOnce, countUp, play, reducedMotion, EASE_OUT, staggerDelay } from '$lib/motion';
+	import { planStart, startCalm, readSeen, writeSeen, showAchievements, feierLocked, weightFlash } from '$lib/achieve';
 
 	let user = $state(pb.authStore.isValid ? pb.authStore.record : null);
-	let email = $state('');
-	let password = $state('');
-	let error = $state('');
 	// Nach „Konto löschen“ (hier bzw. auf einem anderen Gerät) startet die Seite mit ?konto=geloescht bzw. =entfernt (F4)
 	let gone = $state('');
 	let catalog = $state(cachedCatalog());
@@ -571,105 +541,6 @@
 		actUploaded = readUploadedActivities();
 	}
 
-	// Anmelden über eine Hilfsinstanz (accountApi.js, D24): Warten auf dem Gerät noch Daten eines anderen Kontos, fragt die
-	// Seite erst nach, bevor die Anmeldung gilt; „Abbrechen“ verwirft sie, nur „Wartende Daten verwerfen“ übernimmt sie.
-	let switchAsk = $state(null);
-	let signing = $state(false);
-	// Stand der Einwilligung gleich nach dem Anmelden (höchstens 4 s, G): fehlt A bzw. gibt es eine neue Fassung, geht es
-	// direkt zu /einwilligung, ohne dass Start erst aufblitzt (Review F6). Ohne Netz bzw. ohne Antwort: letzter Spiegel.
-	async function consentTarget() {
-		const record = pb.authStore.record;
-		let st = null;
-		if (navigator.onLine) st = await Promise.race([loadConsent().catch(() => null), new Promise((r) => setTimeout(() => r(null), 4000))]);
-		st ||= readConsent();
-		const asked = Math.max(onboarding.get()?.privacy || 0, record?.onboarding?.privacy || 0);
-		return consentGate({ record, st, asked }) ? `/einwilligung?ziel=${encodeURIComponent('/')}` : '';
-	}
-	// L-Z12: nach „Passwort vergessen?“ bestätigt ein Hinweis auf Start das neue Passwort (auch nach dem Neustart)
-	const RESET_OK = 'Neues Passwort gespeichert. Andere Geräte sind abgemeldet.';
-	async function finishLogin(commit, { reset = false } = {}) {
-		password = '';
-		signing = true;
-		loginGate.pending = true;
-		let to;
-		let fresh = false;
-		// Wirft hier etwas (Speicher voll, Navigation abgebrochen), bliebe die Anmeldung sonst bis zum Neuladen gesperrt
-		try {
-			// Anderes Konto als zuletzt auf diesem Gerät: dessen lokale Daten sind weg, also frisch starten.
-			fresh = await commit();
-			markIfNewDevice({ pushOn: deviceEnabled() }); // L-Z16: Gerät ohne Gerätedaten → „Auf diesem Gerät einrichten“
-			checkNewDevice();
-			if (fresh) { location.replace(reset ? '/?passwort=neu' : '/'); return; }
-			if (reset) moveToast.show(RESET_OK, null, { ms: 4000, kind: 'check' });
-			to = await consentTarget();
-			if (to) await goto(to, { replaceState: true });
-		} finally {
-			// beim Neuladen (fresh) bleibt die Sperre, bis die Seite weg ist
-			if (!fresh) { loginGate.pending = false; signing = false; }
-		}
-		if (to) return;
-		pickStartTip();
-		await load();
-	}
-	async function login(e) {
-		e.preventDefault();
-		error = '';
-		gone = '';
-		signing = true;
-		let res;
-		try {
-			res = await signIn(email, password);
-		} catch (e) {
-			error = loginError(e, navigator.onLine);
-			signing = false;
-			return;
-		}
-		signing = false;
-		if (res.decision === 'ask') { switchAsk = res; return; }
-		await finishLogin(res.commit);
-	}
-	// W2: Anmelden mit Passkey (Face ID); nicht in der iPhone-App. Abbrechen bleibt still.
-	const canPasskey = passkeySupported();
-	async function passkeyLogin() {
-		error = '';
-		gone = '';
-		signing = true;
-		let res;
-		try {
-			res = await signInWithPasskey();
-		} catch (e) {
-			error = passkeyError(e);
-			signing = false;
-			return;
-		}
-		signing = false;
-		if (res.decision === 'ask') { switchAsk = res; return; }
-		await finishLogin(res.commit);
-	}
-	// „Passwort vergessen?“ (F7): Das neue Passwort gilt schon am Server; danach wie nach „Anmelden“.
-	let forgotOpen = $state(false);
-	let resetNote = $state('');
-	async function afterReset(res) {
-		forgotOpen = false;
-		password = '';
-		if (res.decision === 'ask') { switchAsk = { ...res, reset: true }; return; }
-		await finishLogin(res.commit, { reset: true });
-	}
-	function resetSaved({ email: mail, text }) {
-		forgotOpen = false;
-		password = '';
-		if (mail) email = mail;
-		resetNote = text;
-	}
-	function cancelSwitch() {
-		if (switchAsk?.reset) resetNote = 'Neues Passwort gespeichert – damit kannst du dich anmelden.';
-		switchAsk = null;
-	}
-	async function discardAndLogin() {
-		const res = switchAsk;
-		switchAsk = null;
-		await finishLogin(res.commit, { reset: !!res.reset });
-	}
 
 	// „Kürzer“: Sheet mit Vorschau; der Inhalt bleibt beim Ausblenden stehen.
 	let budgetFor = $state(null);
@@ -708,6 +579,8 @@
 
 	// Tipp einmal beim Öffnen wählen und bis zum Verlassen halten (markShown macht die Karte selbst).
 	let startTip = $state(null);
+	// nach dem Anmelden (LoginView): Tipp wählen und laden
+	const afterLogin = () => { pickStartTip(); return load(); };
 	function pickStartTip() {
 		if (!pb.authStore.isValid) return;
 		const now = new Date();
@@ -727,7 +600,6 @@
 
 	// Fotos sind Deko: Modul erst nach dem ersten Rendern laden (Bundle-Budget Erstaufruf). Das Anmeldefoto steht sofort
 	// (LCP, kein Springen) und lädt über app.html vorab.
-	const loginPhoto = LOGIN_PHOTO;
 	// Dauer lernt mit (Lukas 23. 12. 2026): angezeigt wird der Median der eigenen letzten Einheiten, auch „Kürzer“ und das Zeitbudget gehen davon aus (25. 12. 2026)
 	const durOf = (routine) => shownDuration(routine, entries, rawMin(resolveTemplate(routine, phaseKey, catalog.exercises)));
 	const todayDur = $derived(todayRoutine ? durOf(todayRoutine) : { minutes: 0 });
@@ -815,36 +687,89 @@
 		queueMicrotask(() => introTrack(INTRO_STEP.plan, planLoad));
 		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unNotes(); unPr(); unOnb(); unProf(); offWait(); document.removeEventListener('visibilitychange', wake); };
 	});
+	setStart({
+		STATUS_ICON,
+		get days() { return days; },
+		set dayOpen(v) { dayOpen = v; },
+		get week() { return week; },
+		get usedBefore() { return usedBefore; },
+		get fresh() { return fresh; },
+		get pline() { return pline; },
+		get sub() { return sub; },
+		get restDay() { return restDay; },
+		get rings() { return rings; },
+		get wstatus() { return wstatus; },
+		get wline() { return wline; },
+		get briskOpen() { return briskOpen; },
+		set briskOpen(v) { briskOpen = v; },
+		get monthRowStart() { return monthRowStart; },
+		qLocked, kgText, quickSave, pointOf, qText, saveQuick, openStart,
+		get allRows() { return allRows; },
+		get firstLocked() { return firstLocked; },
+		get todayKg() { return todayKg; },
+		get weightFx() { return weightFx; },
+		get kgAvg() { return kgAvg; },
+		get quickKg() { return quickKg; },
+		set quickKg(v) { quickKg = v; },
+		get kgSeries() { return kgSeries; },
+		get today() { return today; },
+		get quickErr() { return quickErr; },
+		get todayKey() { return todayKey; },
+		get qv() { return qv; },
+		set qv(v) { qv = v; },
+		get qerr() { return qerr; },
+		get catalog() { return catalog; },
+		get hasToday() { return hasToday; },
+		get nextUp() { return nextUp; },
+		get shown() { return shown; },
+		set quickOpen(v) { quickOpen = v; },
+		openMove, warmToday, openReview,
+		get hints() { return hints; },
+		get moreHints() { return moreHints; },
+		set moreHints(v) { moreHints = v; },
+		get emptyEntry() { return emptyEntry; },
+		get caught() { return caught; },
+		get mediaBusy() { return mediaBusy; },
+		get mediaHint() { return mediaHint; },
+		get away() { return away; },
+		get planWeekDue() { return planWeekDue; },
+		get planCount() { return planCount; },
+		set newDevice(v) { newDevice = v; },
+		get todayRoutine() { return todayRoutine; },
+		get show() { return show; },
+		get entries() { return entries; },
+		get review() { return review; },
+		get reviewLine() { return reviewLine; },
+		stopPause, DAY_SHORT_MO, start, actHref, flowText, mainExercises, durOf,
+		get pausedHero() { return pausedHero; },
+		get pauseWhy() { return pauseWhy; },
+		get pz() { return pz; },
+		get earlySlot() { return earlySlot; },
+		get todayState() { return todayState; },
+		get doneFx() { return doneFx; },
+		get againRoutine() { return againRoutine; },
+		set budgetFor(v) { budgetFor = v; },
+		get phaseKey() { return phaseKey; },
+		get photos() { return photos; },
+		get sex() { return sex; },
+		get heroOpts() { return heroOpts; },
+		get studioArgs() { return studioArgs; },
+		get late() { return late; },
+		get todayEntry() { return todayEntry; },
+		get todayDur() { return todayDur; },
+		get todayShort() { return todayShort; },
+		get todayDurWhy() { return todayDurWhy; },
+		get durOpen() { return durOpen; },
+		set durOpen(v) { durOpen = v; },
+		get ti() { return ti; },
+		get runningToday() { return runningToday; },
+		get hero() { return hero; },
+	});
 </script>
 
 <main bind:this={mainEl}>
 	{#if !user || loginGate.pending}
-		<!-- Bühne gleich im Markup statt später aus depth.js: die nachgereichte Kopie wurde sonst zum LCP-Element (Lighthouse) -->
-		{#if loginPhoto && !gone && !outbox.length}<div class="tl-stage" aria-hidden="true"><img src={loginPhoto.src} alt="" decoding="async" /></div>{/if}
-		<!-- Formularseite: ohne Scroll-Bewegung (depth.js), Links unter dem Formular in voller Farbe -->
-		<div class="login-wrap" data-depth-still>
-			<h1 class="brand"><Wordmark mark /></h1>
-			{#if loginPhoto && !gone && !outbox.length}<img class="login-photo" src={loginPhoto.src} width={loginPhoto.w} height={loginPhoto.h} alt="" decoding="async" fetchpriority="high" />{/if}
-			{#if gone}<Message kind="ok" box title="Konto gelöscht" text={gone} class="gone" />{/if}
-			<!-- L-G03: abgelaufene Anmeldung mit wartenden Einheiten – ein Satz, was zu tun ist; das Formular darunter meldet neu an -->
-			{#if !gone && outbox.length && !switchAsk}<Message kind="info" box title={expiredTitle(outbox.length)} text="Neu anmelden, dann lädt die App sie hoch." class="expired" />{/if}
-			<form class="card login" onsubmit={login} data-unsaved={email || password ? '' : undefined}>
-				<label>E-Mail <input type="email" bind:value={email} autocomplete="username" required /></label>
-				<label>Passwort <input type="password" bind:value={password} autocomplete="current-password" required /></label>
-				<NetOnly verb="Anmelden" />
-				<button class="primary" disabled={signing} aria-busy={signing}>Anmelden</button>
-				{#if canPasskey}<button type="button" class="secondary passkey" disabled={signing} onclick={passkeyLogin}><KeyRound aria-hidden="true" />Mit Passkey anmelden</button>{/if}
-				{#if error}<p role="alert" class="err">{error}</p>{/if}
-				{#if resetNote}<p role="status" class="mute"><OkText text={resetNote} ok /></p>{/if}
-				<button type="button" class="tl-textbtn forgot" onclick={() => { resetNote = ''; forgotOpen = true; }}>Passwort vergessen?</button>
-			</form>
-			<!-- Registrierung nur mit Einladungscode (Freunde F8, Konzept 3.3) -->
-			<div class="invite-note">
-				<p class="mute">Noch kein Konto? Den Code bekommst du von jemandem, der {APP_NAME} nutzt.</p>
-				<a class="tl-textbtn" href="/registrieren" data-register>Mit Einladungscode registrieren</a>
-			</div>
-			<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
-		</div>
+		<LoginView bind:gone {outbox} {online} toast={moveToast} ondevice={checkNewDevice} ondone={afterLogin} />
 	{:else}
 		<!-- Upload-Status nur, solange Einheiten warten (Einfach 3.1, N16); seit L-S20 (16. 12. 2026) steht er als Leiste
 		     „Hochladen“ unten (AppBanner, M-07), die Kopfzeile zeigt nur noch „Alle Einheiten hochgeladen“ -->
@@ -905,338 +830,19 @@
 		<!-- Heute zuerst (Verschlanken V12 b, N16): Erledigt bzw. Heute-Karte direkt unter dem Gruß -->
 		<!-- Nur mit Inhalt: Svelte lässt in einem leeren Zweig Anker und Leerraum stehen, `:empty` griffe dann nie -->
 		<StudioHint show="card" {...studioArgs} onpick={openStart} />
-		{#if pausedHero}
-			<!-- Pause (L-S07): statt STARTEN; die Woche bleibt sichtbar, starten geht über „Andere Routine starten“ -->
-			<section class="heute" data-today="paused">
-				<Card.Root class="tpl pause-card gap-3 pb-(--card-pad)" data-state="paused">
-					<Card.Content class="grid gap-2 px-(--card-pad)">
-						<p class="tl-eyebrow why" data-reason={pauseWhy || undefined}>{#if pauseWhy}<ReasonIcon id={pauseWhy} />{reasonLabel(pauseWhy)}{:else}Pause{/if}</p>
-						<h3>Pause bis {weekdayDay(pz.current.to)}</h3>
-						<p class="flow">{reasonLine(pauseWhy)}Keine Erinnerungen, pausierte Termine zählen nicht zum Soll. Deine Serie bleibt.</p>
-						<Button variant="outline" class="secondary h-11" onclick={stopPause}>Pause heute beenden</Button>
-					</Card.Content>
-				</Card.Root>
-			</section>
-		{/if}
-		{#if earlySlot && !pausedHero}
-			<!-- Termin-Modell (L-S02): heute schon an einem anderen Tag erledigt, ohne Zahl (die stehen in den Ringen) -->
-			<section class="heute" data-today="early">
-				<Card.Root class="tpl early-card gap-3 pb-(--card-pad)" data-state="early">
-					<Card.Content class="grid gap-2 px-(--card-pad)">
-						<p class="tl-eyebrow">Heute · {earlySlot.entry.time}</p>
-						<h3><OkText text="Schon erledigt ({DAY_SHORT_MO[earlySlot.doneOn]})" ok /></h3>
-						{#if earlySlot.routine}<p class="flow">{routineLabel(earlySlot.routine.name)}</p>{/if}
-						{#if earlySlot.routine && !live.s}<Button variant="outline" class="secondary h-11" aria-label="Trotzdem starten: {routineLabel(earlySlot.routine.name)}" onclick={() => start(earlySlot.routine)}><Play class="size-5" />Trotzdem starten</Button>{/if}
-					</Card.Content>
-				</Card.Root>
-			</section>
-		{/if}
-		{#if hasToday && !(pausedHero && !todayState.done.length)}
-		<section class="heute" data-today={todayRoutine ? 'planned' : 'done'}>
-			{#if todayState.done.length}
-				<Card.Root class="today-done gap-0 py-0" data-state="done">
-					<ul class="done-list">
-						{#each todayState.done as slot (slot.done.id)}
-							{@const e = slot.done}
-							{#if slot.act}
-								<!-- Sonstige Aktivität am selben Tag erledigt den Ausdauer-Termin (Entscheidung 18. 12. 2026) -->
-								<li data-done={doneId(e)} data-act="">
-									<a href={actHref(e)}>
-										<KindIcon kind="ausdauer" size="sm" />
-										<span class="dtx">
-											<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
-											<b>{activityLabel(e.type)}</b>
-											<small><span class="nw">{e.duration}&nbsp;min</span>{' · '}<span class="nw">sonstige Aktivität</span></small>
-										</span>
-										<ChevronRight class="chev" aria-hidden="true" />
-									</a>
-								</li>
-							{:else}
-							<li data-done={doneId(e)}>
-								<a href={entryHref(e, 'start')}>
-									<KindIcon kind={e.kind} size="sm" />
-									<span class="dtx">
-										<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
-										<b>{e.name}</b>
-										<small>{#each [...doneParts(e), ...(e.shoulder != null ? [`Schulter ${e.shoulder}`] : [])] as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</small>
-									</span>
-									<ChevronRight class="chev" aria-hidden="true" />
-								</a>
-							</li>
-							{/if}
-						{/each}
-					</ul>
-					{#if againRoutine && !live.s}
-						<div class="again">
-							<Button variant="outline" class="h-11 flex-1 text-(length:--fs-base)" aria-label="Nochmal starten: {routineLabel(againRoutine.name)}" onclick={() => start(againRoutine)}><Play />Nochmal starten</Button>
-							<Button variant="outline" class="h-11" aria-label="Kürzer: {routineLabel(againRoutine.name)} gekürzt starten" onclick={() => (budgetFor = againRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
-						</div>
-					{/if}
-				</Card.Root>
-			{/if}
-			{#if todayRoutine && !pausedHero}
-				{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
-				{@const photo = photos?.heroPhoto(todayRoutine.kind, sex, heroOpts)}
-				<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad) has-photo" data-state="planned">
-					<span class="hero-photo" aria-hidden="true">{#if photo && photos}<img use:photos.photoSrc={{ photo, srcs: photos.heroSrcs(todayRoutine.kind, heroOpts) }} width={photo.w} height={photo.h} alt="" decoding="async" />{/if}</span>
-					<span class="hero-gloss" aria-hidden="true"><i></i></span>
-					<Card.Content class="grid gap-3 px-(--card-pad)">
-						<div class="tpl-head">
-							<KindIcon kind={todayRoutine.kind} />
-							<div class="grid gap-1">
-								<StudioHint {...studioArgs} />
-								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
-								<h3><Dots text={routineLabel(todayRoutine.name)} /></h3>
-								<!-- Dauer aus den eigenen letzten Einheiten (23. 12. 2026); das Zeitbudget der Woche vergleicht mit derselben Zahl (25. 12. 2026) -->
-								<span class="meta"><Clock class="size-3.5" />ca. {approxMin(todayDur.minutes)}&nbsp;min{#if todayShort}{' · '}diese Woche {todayShort}&nbsp;min{/if}{#if todayDurWhy}<InfoButton small title="ca. {approxMin(todayDur.minutes)}&nbsp;min" controls="dur-why" bind:open={durOpen} />{/if}</span>
-								{#if todayDurWhy && durOpen}<div class="tl-bubble durwhy" id="dur-why" data-testid="dur-why"><b class="tl-bubble-title">Warum ca.&nbsp;{approxMin(todayDur.minutes)}&nbsp;min?</b>{todayDurWhy}</div>{/if}
-							</div>
-						</div>
-						<p class="flow"><Dots text={flowText(r)} /></p>
-						{#if late && !live.s}<p class="flow late" data-testid="late-note">{late.note}{' '}<button type="button" class="tl-textbtn" aria-haspopup="dialog" onclick={() => (dayOpen = ti)}>Anderer Tag</button></p>{/if}
-						{#if live.s}
-							<!-- Läuft eine Einheit, ist „fortsetzen“ oben die einzige Hauptaktion (M-11); läuft genau diese, kein Satz
-							     (Dublette, L-T20), sonst der gemeinsame Satz der Sperre -->
-							{#if !runningToday}<p class="livenote" role="note">{LIVE_BLOCKED}.</p>{/if}
-						{:else}
-							<div class="startrow">
-								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {routineLabel(todayRoutine.name)}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine, todayShort, learnedMinutes(todayDur))}><Play class="size-5" />Starten</Button>
-								<Button variant="outline" class="short h-12" aria-label="Kürzer: {routineLabel(todayRoutine.name)} gekürzt starten" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
-							</div>
-						{/if}
-					</Card.Content>
-				</Card.Root>
-			{/if}
-		</section>
-		{/if}
-
-		<!-- Ruhetag: die nächste geplante Routine; nichts zu tun, deshalb keine gefüllte Hauptaktion (Ebene 1, Regel 1) -->
-		{#if hero}
-			{@const r = resolveTemplate(hero.routine, phaseKey, catalog.exercises)}
-			{@const ex = mainExercises(r)}
-			<section class="heute" data-today={hero.catchUp ? 'catch' : 'next'}>
-				<Card.Root class="tpl next-card tl-hero gap-3 pb-(--card-pad)" data-state="next">
-					<Card.Content class="grid gap-3 px-(--card-pad)">
-						<div class="tpl-head">
-							<KindIcon kind={hero.routine.kind} />
-							<div class="grid gap-1">
-								<p class="tl-eyebrow">{hero.eyebrow}</p>
-								<h3><Dots text={routineLabel(hero.routine.name)} /></h3>
-								<span class="meta"><Clock class="size-3.5" />ca. {approxMin(durOf(hero.routine).minutes)}&nbsp;min</span>
-							</div>
-						</div>
-						<p class="flow"><Dots text={flowText(r)} /></p>
-						{#if ex.names.length}
-							<ul class="exs" aria-label="Übungen">
-								{#each ex.names as n, i (i)}<li>{n}</li>{/each}
-								{#if ex.more}<li aria-label="und {ex.more} weitere">+{ex.more}</li>{/if}
-							</ul>
-						{/if}
-						{#if !live.s}
-							<div class="startrow">
-								<Button variant="outline" class="secondary flex-1" aria-label="{hero.action}: {routineLabel(hero.routine.name)}" onclick={() => start(hero.routine)}><Play class="size-5" />{hero.action}</Button>
-								<Button variant="outline" class="short h-11" aria-label="Kürzer: {routineLabel(hero.routine.name)} gekürzt starten" onclick={() => (budgetFor = hero.routine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
-							</div>
-						{/if}
-						{#if hero.catchUp}
-							<button type="button" class="tl-textbtn other-day" aria-haspopup="dialog" onclick={openMove}>Anderer Tag oder auslassen</button>
-						{:else}
-							<button type="button" class="tl-textbtn other-day" aria-haspopup="dialog" onclick={() => (dayOpen = ti)}>Anderer Tag</button>
-						{/if}
-					</Card.Content>
-				</Card.Root>
-			</section>
-		{/if}
+		<TodayCards />
 
 		<!-- Hinweisplatz (L-S27, M-07): genau ein Hinweis, weitere hinter „Noch n Hinweise“ -->
-		{#if hints.first}
-			<div class="hints" data-testid="start-hints" data-first={hints.first}>
-				{@render hint(hints.first)}
-				{#if hints.rest.length}
-					<button type="button" class="tl-textbtn morehints" aria-expanded={moreHints} onclick={() => (moreHints = !moreHints)}>{moreHints ? 'Weniger Hinweise' : hints.moreText}</button>
-					{#if moreHints}{#each hints.rest as k (k)}{@render hint(k)}{/each}{/if}
-				{/if}
-			</div>
-		{/if}
-		{#snippet hint(k)}
-			{#if k === 'empty_session'}
-				<a class="hintrow card" href={entryHref(emptyEntry)} data-hint="empty_session">
-					<span class="ctx"><b>Einheit ohne Sätze vom {['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][serverDate(emptyEntry.started).getDay()]}</b><small>Sie zählt für keinen Termin.</small></span>
-					<span class="cgo">Löschen</span><ChevronRight class="cchev" aria-hidden="true" />
-				</a>
-			{:else if k === 'missed'}
-				<button type="button" class="hintrow card" data-testid="catch-up" data-hint="missed" aria-haspopup="dialog" onclick={openMove}>
-					<span class="ctx"><b>{caught.miss.label} ausgefallen</b><small>„{routineLabel(caught.miss.name, { kind: false, day: caught.miss.label }) || (caught.miss.slot.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft')}“ noch diese Woche? Vorschlag: {caught.options[caught.pick].when}</small></span>
-					<span class="cgo">Verschieben</span><ChevronRight class="cchev" aria-hidden="true" />
-				</button>
-			{:else if k === 'media_missing'}
-				<!-- T3; ohne Netz nur der Satz (M-06), der Knopf kommt mit dem Netz -->
-				{#if net.online}
-					<button type="button" class="hintrow card" data-hint="media_missing" disabled={mediaBusy} onclick={() => warmToday(true)}>
-						<span class="ctx"><b>{mediaHint.title}</b><small>Ohne Empfang fehlen im Studio sonst die Bilder der Übungen.</small></span>
-						<span class="cgo">{mediaBusy ? 'Lädt …' : 'Jetzt laden'}</span><ChevronRight class="cchev" aria-hidden="true" />
-					</button>
-				{:else}
-					<div class="hintrow card" data-hint="media_missing"><span class="ctx"><b>{mediaHint.title}</b><small>Laden geht nur mit Netz.</small></span></div>
-				{/if}
-			{:else if k === 'away'}
-				<a class="hintrow card" href="/plan?pause" data-hint="away" data-testid="away-hint">
-					<span class="ctx"><b>Länger nicht da?</b><small>{away.length}× Kraft ausgefallen. Als Pause zählt das nicht gegen dein Soll.</small></span>
-					<span class="cgo">Pausieren</span><ChevronRight class="cchev" aria-hidden="true" />
-				</a>
-			{:else if k === 'plan_week'}
-				<a class="hintrow card" href="/plan/woche?w={planWeekDue.key}" data-hint="plan_week">
-					<span class="ctx"><b>KW {planWeekDue.kw} planen</b><small>{planWeekDue.text}. Kurz prüfen, dann steht die Woche.</small></span>
-					<span class="cgo">Planen</span><ChevronRight class="cchev" aria-hidden="true" />
-				</a>
-			{:else if k === 'start_plan'}
-				<div class="hintrow card col" data-hint="start_plan">
-					<span class="ctx"><b>Dein Startplan steht</b><small>{planCount ? `${planCount}. ` : ''}In 2 Minuten an dich anpassen.</small></span>
-					<Button href="/willkommen" variant="outline" class="secondary h-11">Plan anpassen</Button>
-				</div>
-			{:else if k === 'new_device'}
-				<DeviceSetupHint onclose={() => (newDevice = false)} />
-			{:else if k === 'welcome_back'}
-				{@const back = backLine({ key: week?.key, routine: todayRoutine ? shortName(todayRoutine.name) : '', calm: !show || startCalm({ entries, week, locked: feierLocked() }) })}
-				<div class="hintrow card" data-hint="welcome_back"><span class="ctx"><b>{back.title}</b>{#if back.sub}<small>{back.sub}</small>{/if}</span></div>
-			{:else if k === 'month_review'}
-				<!-- kein Sheet, das sich selbst öffnet: der Hinweis führt in den Verlauf zu „Deine Zahlen“ (Wunsch 18. 12. 2026) -->
-				<a class="hintrow card" href="/verlauf#deine-zahlen" data-hint="month_review" data-testid="month-review" onclick={openReview}>
-					<MonthBars values={review.months.map((x) => x.n)} grow />
-					<span class="ctx"><b>{einheiten(review.n)} im {review.name}</b>{#if reviewLine}<small>{reviewLine}</small>{/if}</span>
-					<ChevronRight class="cchev" aria-hidden="true" />
-				</a>
-			{/if}
-		{/snippet}
+		<StartHints />
 
 		<!-- Woche: Kalender und eine Satzzeile statt Kacheln; der Titel führt in den Verlauf, die Tage ins Tag-Sheet (L-S01) -->
-		<Card.Root class="week gap-3 py-(--card-pad)" aria-labelledby="week-title" data-week={week?.key}>
-			<Card.Header class="whead px-(--card-pad)">
-				<!-- Titel führt in den Verlauf, die Tage öffnen das Tag-Sheet (L-S01): kein gestreckter Link mehr über die Karte -->
-				<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/verlauf">Diese Woche<ChevronRight class="wchev" aria-hidden="true" /><span class="sr-only">{' – Verlauf'}</span></a></h2></Card.Title>
-			</Card.Header>
-			<Card.Content class="grid gap-3 px-(--card-pad)">
-				<WeekStrip {days} onpick={(i) => (dayOpen = i)} />
-				<!-- Legende der Tageskreise (Prüfung C7) nur in der ersten Woche mit Einheiten; danach kennt man die Zeichen (S29).
-				     Screenreader hören es ohnehin am Tag. -->
-				{#if !usedBefore && days.some((d) => d.planned || d.kind)}
-					<p class="dlegend" aria-hidden="true">
-						{#if days.some((d) => d.planned === 'kraft')}<span class="lg" data-lg="kraft">Kraft geplant</span>{/if}
-						{#if days.some((d) => d.planned === 'ausdauer')}<span class="lg" data-lg="ausdauer">Ausdauer geplant</span>{/if}
-						<span class="lg" data-lg="done">erledigt</span>
-					</p>
-				{/if}
-				{#if fresh}
-					<!-- steht der Plan schon als Satz im Kopf, nicht noch einmal (Ebene 1, Regel 8) -->
-					{#if pline && !sub && !restDay}<p class="wline" data-testid="week-line">{pline}</p>{/if}
-				{:else if rings || wstatus.length}
-					<!-- ganz pausierte Woche (Soll 0, Wochenplanung neu 20. 12. 2026): ohne Ringe, aber mit Serie und Pause -->
-					<!-- Ringe (Variante C): außen Kraft, innen Ausdauer; daneben Werte und Stand mit Serie als Zeilen (18. 12. 2026) -->
-					<div class="wrings">
-						<!-- leerer grauer Ring erst, wenn er etwas zeigt: ein Wert dieser Woche; Serie und Pause stehen seit 18. 12. 2026
-						     als Zeile daneben, nicht mehr in der Ringmitte (vorher S29), deshalb `show={false}` -->
-						{#if rings?.kraft || rings?.ausdauer}<WeekRings {rings} show={false} />{/if}
-						<div class="wlegend">
-							{#if wline.length}<p class="wline" data-testid="week-line">{#each wline as part, i (i)}<span class="nw" data-part={part.startsWith('Ausdauer') ? 'zone2' : 'kraft'}><span class="num">{part}</span>{#if part.startsWith('Ausdauer') && week?.extra > 0}<InfoButton small kind="info" title="zügig zählt doppelt" controls="brisk-bubble" bind:open={briskOpen} />{/if}</span>{#if i < wline.length - 1}<span class="sr-only">{' · '}</span>{/if}{/each}</p>{/if}
-							{#if briskOpen && week?.extra > 0}<div class="tl-bubble" id="brisk-bubble"><b class="tl-bubble-title">Was zählt doppelt?</b>Zügige Ausdauer-Minuten zählen doppelt zum Soll. Welche das waren, steht im Verlauf.</div>{/if}
-							{#if wstatus.length}
-								<ul class="wstat" data-testid="week-status">
-									{#each wstatus as l (l.icon + l.text)}
-										{@const Icon = STATUS_ICON[l.icon]}
-										{@const m = /^(\d+)(.*)$/s.exec(l.text)}
-										<li data-icon={l.icon}><span class="wsi"><Icon aria-hidden="true" /></span><span class="wst">{#if m}<span class="wsn">{m[1]}</span>{m[2]}{:else}{l.text}{/if}</span></li>
-									{/each}
-								</ul>
-							{/if}
-						</div>
-					</div>
-					{#if monthRowStart}
-						<a class="mrow" href="/verlauf#deine-zahlen" data-testid="month-row-start">
-							<MonthBars values={monthRowStart.bars} cur={monthRowStart.bars.length - 1} grow />
-							<span class="ctx"><b>{einheiten(monthRowStart.n)} im {monthRowStart.name}</b>{#if monthRowStart.compare}<small>{monthRowStart.compare}</small>{/if}</span>
-							<ChevronRight class="cchev" aria-hidden="true" />
-						</a>
-					{/if}
-				{/if}
-
-			</Card.Content>
-		</Card.Root>
+		<WeekCard />
 
 		</div><div class="tl-col">
 		<!-- Schnellzugriff (Variante C): höchstens drei Zeilen, die man selbst wählt (Sheet „Schnellzugriff anpassen“).
 		     Gruppenbeschriftung statt Abschnittstitel; gestrichelter Rand = die Gruppe ist anpassbar. Ohne Heute- und
 		     Nächstes-Karte steht „Training starten“ immer darin (der Weg zum Training). -->
-		<section class="qsec" aria-labelledby="quick-title">
-			<h2 id="quick-title" class="tl-group-label qhead"><Zap aria-hidden="true" />Schnellzugriff</h2>
-			{#if allRows.length}
-			<div class="rowbox qgroup">
-				{#each allRows as o (o.key)}
-					{#if o.kind === 'measure' && qLocked(o)}
-						{#if o.key === firstLocked}
-							<!-- Gesperrt (F-E4, 7.8): kein Formular, aber der Weg zum Entsperren; keine Primärfläche -->
-							<a class="qrow bodyrow lockedrow" href="/einstellungen/sicherheit" data-testid="body-locked">
-								<Lock class="ico" aria-hidden="true" />
-								<span class="txt">{o.label}<span class="mute">{' · '}auf diesem Gerät gesperrt</span></span>
-								<span class="unlock">Entsperren</span>
-								<ChevronRight class="chev" aria-hidden="true" />
-							</a>
-						{/if}
-					{:else if o.key === 'kg'}
-						{#if todayKg != null}
-							<a class="qrow bodyrow" class:flash={weightFx} href="/koerper">
-								<Scale class="ico" aria-hidden="true" />
-								<span class="txt">Heute <b>{kgText(todayKg)}&nbsp;kg</b>{#if kgAvg != null}<span class="mute">{' · '}Ø 7 Tage {kgText(kgAvg)}&nbsp;kg</span>{/if}</span>
-								<span class="okc-wrap" class:tl-draw={weightFx}><Check class="okc" aria-label="eingetragen" /></span>
-								<ChevronRight class="chev" aria-hidden="true" />
-							</a>
-						{:else}
-							<form class="qrow quick" data-unsaved={quickKg.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
-								<span class="qtxt"><label class="qlabel" for="quick-kg">Gewicht</label><small>{lastText(kgSeries.at(-1) ? { date: kgSeries.at(-1).date, value: kgSeries.at(-1).value } : null, 'kg', today)}</small></span>
-								<span class="kgfield"><input id="quick-kg" inputmode="decimal" bind:value={quickKg} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : ''} aria-label="Gewicht heute in kg" aria-invalid={quickErr ? 'true' : undefined} /><span class="unit" aria-hidden="true">kg</span></span>
-								<button class="secondary">Eintragen</button>
-							</form>
-							{#if quickErr}<p class="mute qerr" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}
-						{/if}
-					{:else if o.kind === 'measure'}
-						{@const pt = pointOf(o)}
-						{#if pt && pt.date === todayKey}
-							<a class="qrow bodyrow" href="/koerper" data-quick={o.key}>
-								<Scale class="ico" aria-hidden="true" />
-								<span class="txt">{o.label} heute <b>{qText(pt.value)}{o.unit ? ` ${o.unit}` : ''}</b></span>
-								<Check class="okc" aria-label="eingetragen" />
-								<ChevronRight class="chev" aria-hidden="true" />
-							</a>
-						{:else}
-							<form class="qrow quick" data-quick={o.key} data-unsaved={qv[o.key]?.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); saveQuick(o); }}>
-								<span class="qtxt"><label class="qlabel" for="quick-{o.key}">{o.label}</label><small>{lastText(pt, o.unit, today)}</small></span>
-								<span class="kgfield"><input id="quick-{o.key}" inputmode="decimal" value={qv[o.key] ?? ''} oninput={(e) => (qv = { ...qv, [o.key]: e.currentTarget.value })} placeholder={pt ? qText(pt.value) : ''} aria-label="{o.label} heute{o.unit ? ` in ${o.unit}` : ''}" aria-invalid={qerr[o.key] ? 'true' : undefined} />{#if o.unit}<span class="unit" aria-hidden="true">{o.unit}</span>{/if}</span>
-								<button class="secondary">Eintragen</button>
-							</form>
-							{#if qerr[o.key]}<p class="mute qerr" role="alert"><OkText text={qerr[o.key]} ok={false} /></p>{/if}
-						{/if}
-					{:else if o.kind === 'routine'}
-						{#if !catalog.templates.length}
-							<Skeleton kind="list" rows={1} label="Routinen werden geladen …" testid="routines-skeleton" />
-						{:else}
-							<!-- L-S08: öffnet das Sheet „Einheit starten“ (Routinen und ohne Routine), Start bleibt der Tab -->
-							<button type="button" class="qrow otherrow" aria-haspopup="dialog" onclick={openStart} data-testid="other-routine">
-								<Play class="ico" aria-hidden="true" />
-								<span class="txt"><b>{hasToday || nextUp ? 'Andere Routine starten' : 'Einheit starten'}</b><small>{shown.length} {shown.length === 1 ? 'Routine' : 'Routinen'} oder ohne Routine</small></span>
-								<ChevronRight class="chev" aria-hidden="true" />
-							</button>
-						{/if}
-					{:else}
-						<a class="qrow otherrow" href="/koerper/aktivitaet?neu&von=start" data-testid="quick-activity">
-							<Footprints class="ico" aria-hidden="true" />
-							<span class="txt"><b>{o.label}</b><small>{o.hint}</small></span>
-							<ChevronRight class="chev" aria-hidden="true" />
-						</a>
-					{/if}
-				{/each}
-			</div>
-			{/if}
-			<button type="button" class="tl-textbtn qedit" aria-haspopup="dialog" onclick={() => (quickOpen = true)}>Schnellzugriff anpassen</button>
-		</section>
+		<QuickSection />
 
 		<TipCard tip={startTip} class="start-tip" />
 
@@ -1265,8 +871,6 @@
 		{/if}
 		</div></div>
 	{/if}
-	<ConfirmSheet open={!!switchAsk} title={OTHER_DATA_ASK.title} text={OTHER_DATA_ASK.text} confirmLabel={OTHER_DATA_ASK.label} onconfirm={discardAndLogin} onclose={cancelSwitch} />
-	{#if !user || loginGate.pending}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 </main>
 
 <DaySheet von="start" open={dayOpen != null} onclose={() => (dayOpen = null)} day={dayOpen} {entries} {activities} {plan} list={shown} now={today} {since} paused={pdays} running={!!live.s} reminder={readNotify(user?.notify).reminder} onstart={(r) => { dayOpen = null; start(r); }} onsave={saveDayPlan} minutes={(r) => durOf(r).minutes} />
@@ -1290,27 +894,9 @@
 <BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} {phaseKey} {entries} onstart={(min, learned) => start(budgetView, min, learned)} onclose={() => (budgetFor = null)} />
 
 <style>
-	.login-wrap { min-height: 70dvh; display: grid; align-content: center; gap: 8px; max-width: 420px; margin: 0 auto; }
-	.login { display: grid; gap: 14px; margin-top: 12px; }
-	.login input { width: 100%; }
-	.login button { min-height: var(--btn-height); }
-	.login .forgot { justify-self: center; min-height: 44px; }
-	.login .passkey { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-	.login .passkey :global(svg) { width: 18px; height: 18px; }
-	.invite-note { display: grid; justify-items: center; gap: 2px; text-align: center; }
-	.invite-note p { margin: 0; font-size: var(--fs-md); }
-	.legal { display: flex; justify-content: center; gap: 16px; }
-	.legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--muted-foreground); font-size: var(--fs-base); }
-	.err { color: var(--destructive-ink); margin: 0; font-size: var(--fs-md); }
-	label { display: grid; gap: 4px; font-size: var(--fs-base); }
-	.brand { font-size: 56px; margin: 0; color: var(--heading); }
-	/* Stockfoto über dem Formular (18. 12. 2026, Konzept fotos.md): Stimmung, kein Inhalt */
-	.login-photo { display: block; width: 100%; height: auto; aspect-ratio: 780 / 420; object-fit: cover; border-radius: var(--card-hero-radius); background: var(--muted); }
 	.sync { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 	.sync .mute:empty { display: none; }
 	.sync.wait :global(svg) { width: 18px; height: 18px; color: var(--icon); flex: none; }
-	/* eigener Klassenname: `.today` träfe in dieser Komponente auch den heutigen Kalendertag `li.today` */
-	.heute { margin-top: 16px; display: grid; gap: 12px; }
 	:global(.setup) { margin-top: 16px; }
 	.setup-head { align-items: flex-start; }
 	.setup-head > .grid { flex: 1; min-width: 0; }
@@ -1319,83 +905,18 @@
 	.setup-x { flex: none; width: 44px; height: 44px; min-height: 44px; margin: -8px -8px 0 0; padding: 0; display: grid; place-items: center; border-color: transparent; background: transparent; color: var(--muted-foreground); }
 	.setup-x :global(svg) { width: 20px; height: 20px; }
 	:global(.week) { margin-top: var(--section-gap); position: relative; }
-	/* Die ganze Karte ist der Link zur Auswertung (gestreckter Link über den Titel, V12 b) */
-	/* Trefferfläche des Links selbst ≥ 44 px, ohne die Kopfzeile zu vergrößern */
-	.wlink { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -12px 0; color: inherit; text-decoration: none; }
-	.durwhy { margin: 6px 0 0; }
-	.hints { display: grid; gap: 8px; margin-top: 12px; }
-	.hintrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--foreground); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
-	.hintrow.col { display: grid; cursor: default; }
-	div.hintrow { cursor: default; }
-	.hintrow[data-hint='month_review'] { gap: 12px; }
-	.hintrow :global(.cchev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
-	.morehints { justify-self: start; min-height: 44px; }
-	.late .tl-textbtn { display: inline-flex; min-height: 44px; align-items: center; }
 	:global(.whead > [data-slot='card-title']) { min-width: max-content; white-space: nowrap; }
 	:global(.wchev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	/* Tage bis in den Kartenrand, damit jede Spalte auch bei 360 px ≥ 44 px breit ist (Knopf je Tag, L-S01) */
 	:global([data-slot='card'].week ol.days) { margin: 0 calc(-1 * min(12px, var(--card-pad))); }
-	.dlegend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: -4px 0 0; font-size: var(--fs-xs); color: var(--muted-foreground); }
-	.lg { display: inline-flex; align-items: center; gap: 5px; }
-	.lg::before { content: ''; width: 10px; height: 10px; border-radius: 50%; border: 2px dashed var(--primary); box-sizing: border-box; }
-	.lg[data-lg='ausdauer']::before { border-color: var(--info); }
-	.lg[data-lg='done']::before { border-style: solid; border-color: var(--primary); background: var(--primary-soft); }
-	.wline { margin: 0; font-size: var(--fs-base); line-height: 1.4; color: var(--foreground); }
-	/* Ringe (Variante C): Werte auf zwei Zeilen in der Ringfarbe, darunter der Satz */
-	.wrings { display: flex; align-items: center; gap: 12px; }
-	.wlegend { flex: 1; min-width: 0; display: grid; gap: 3px; }
-	.wrings .wline { display: grid; gap: 2px; font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
-	.wrings .wline [data-part='kraft'] { color: var(--primary-ink); }
-	.wrings .wline [data-part='zone2'] { display: flex; align-items: center; gap: 6px; color: var(--info-ink); }
-	/* zwei Zeilen mit Icon (18. 12. 2026): Stand in --success-ink bzw. --primary-ink, Serie mit Flamme in --record-ink */
-	.wstat { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 2px; font-size: var(--fs-sm); line-height: 1.35; color: var(--foreground); }
-	.wstat li { display: flex; align-items: center; gap: 6px; min-width: 0; }
-	.wsi { display: inline-grid; place-items: center; flex: none; border-radius: 50%; }
-	.wsi :global(svg) { width: 16px; height: 16px; }
-	.wstat [data-icon='done'] .wsi { color: var(--success-ink); }
-	.wstat [data-icon='kraft'] .wsi { color: var(--primary-ink); }
-	.wstat [data-icon='flame'] .wsi { color: var(--record-ink); }
-	.wstat [data-icon='pause'] { color: var(--muted-foreground); }
-	.wsn { font-variant-numeric: tabular-nums; }
-	.mrow { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding-top: 10px; border-top: 1px solid var(--border); color: var(--foreground); text-decoration: none; }
-	.mrow :global(.cchev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
-	.ctx { flex: 1; display: grid; gap: 2px; min-width: 0; }
-	.ctx b { font-size: var(--fs-base); }
-	.ctx small { font-size: var(--fs-sm); line-height: 1.35; color: var(--muted-foreground); }
-	.cgo { font-size: var(--fs-md); font-weight: 600; color: var(--primary-ink); }
 	/* Hauptaktion fest unten im Sheet (Ebene 2), wie .pbar */
 	.nw { white-space: nowrap; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
-	.otherrow { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 8px var(--card-pad); color: var(--foreground); text-decoration: none; }
-	.otherrow:active { background: var(--muted); }
-	button.otherrow { width: 100%; border: 0; border-radius: 0; background: transparent; font: inherit; text-align: left; justify-content: flex-start; }
-	.otherrow .txt { flex: 1; display: grid; gap: 1px; min-width: 0; line-height: 1.25; }
-	.otherrow .txt b { font-size: var(--fs-lg); font-weight: 600; }
-	.otherrow .txt small { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.otherrow :global(.ico) { width: 20px; height: 20px; color: var(--primary-ink); flex: none; }
-	.otherrow :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	.adopted { margin: 10px 2px 0; }
 	.all { margin-top: 4px; }
-	.done-list { list-style: none; margin: 0; padding: 0; }
-	.done-list li + li { border-top: 1px solid var(--border); }
-	.done-list a { display: flex; align-items: center; gap: 12px; min-height: var(--row-min-sub); padding: 10px var(--card-pad); color: var(--foreground); text-decoration: none; }
-	.done-list a:active { background: var(--muted); }
-	.dtx { flex: 1; display: grid; gap: 2px; min-width: 0; line-height: 1.25; }
-	.dtx b { font-size: var(--fs-xl); font-weight: 600; overflow-wrap: anywhere; }
-	.dtx small { font-size: var(--fs-md); color: var(--muted-foreground); }
-	.dtx .nw { white-space: nowrap; }
-	.dtx .tl-eyebrow { color: var(--success-ink); }
-	.why { display: inline-flex; align-items: center; gap: 6px; }
-	.why :global(.tl-reason-icon) { width: 14px; height: 14px; }
-	.done-list :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
-	.again { display: flex; align-items: center; gap: 8px; padding: 0 10px 12px 14px; }
 	:global(.start-tip) { margin-top: var(--section-gap); }
 	:global(.tpl) h3 { margin: 0; font: var(--card-title-weight) 22px/1.05 var(--card-title-font); font-stretch: var(--card-title-stretch); text-transform: var(--card-title-case); color: var(--heading); overflow-wrap: break-word; }
-	.meta { display: flex; align-items: center; gap: 4px; font-size: var(--fs-md); font-weight: 600; color: var(--muted-foreground); }
 	.flow { margin: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); }
-	.startrow { display: flex; align-items: center; gap: 8px; }
-	.exs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-	.exs li { font-size: var(--fs-sm); line-height: 1.3; padding: 4px 8px; border-radius: var(--chip-radius); background: var(--muted); color: var(--foreground); }
 	.livenote { margin: 0; font-size: var(--fs-base); color: var(--muted-foreground); }
 	.livenote.forgotten { margin-top: 8px; }
 	.livenote.fromline { margin-top: 8px; }
@@ -1411,52 +932,16 @@
 	.recent :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
 	.recent :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	.recent .sh { color: var(--muted-foreground); font-size: var(--fs-md); }
-	.quick { display: flex; align-items: center; gap: 8px; min-height: var(--row-min-sub); padding: 8px 8px 8px var(--card-pad); }
-	.qtxt { flex: 1; min-width: min-content; display: grid; gap: 2px; line-height: 1.25; }
-	.qtxt small { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.quick :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
-	/* Beschriftung nie schmaler als ihr längstes Wort (bei 360 px schob sich sonst das Feld darüber) */
-	.qlabel { display: block; font-size: var(--fs-base); font-weight: 600; }
-	.kgfield { position: relative; flex: 0 1 104px; min-width: 88px; }
-	.kgfield input { width: 100%; padding-right: 32px; font-weight: 600; color: var(--foreground); }
-	.kgfield input::placeholder { font-weight: 400; }
-	.kgfield .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: var(--fs-base); color: var(--muted-foreground); pointer-events: none; }
-	.quick .secondary { flex: none; padding: 0 14px; }
-	.qerr { margin: 0; padding: 0 var(--card-pad) 8px; }
-	/* Schnellzugriff: Gruppenbeschriftung mit Blitz, gestrichelter Rand = anpassbar, Zeilen mit Trennlinie */
-	.qsec { margin-top: var(--section-gap); }
-	.qhead { display: flex; align-items: center; gap: 8px; margin-top: 0; }
-	.qhead :global(svg) { width: 14px; height: 14px; }
-	.qgroup { border-color: var(--border); /* durchgezogen: gestrichelt heißt sonst „hinzufügen“ (S30) */ box-shadow: none; background: transparent; overflow: hidden; }
-	.qgroup > :global(* + .qrow) { border-top: 1px solid var(--border); }
-	.qedit { margin-top: 2px; }
 	.qsheet { display: grid; gap: 10px; }
 	.qlist :global(.tl-setting) { padding-left: var(--card-pad); padding-right: var(--card-pad); }
 	.qsheet p { margin: 0; font-size: var(--fs-base); }
 	.qsheet .qfoot, .qsheet .qfull { font-size: var(--fs-md); }
-	.bodyrow { display: flex; align-items: center; gap: 10px; min-height: var(--row-min); padding: 10px var(--card-pad); color: var(--foreground); text-decoration: none; font-size: var(--fs-base); }
-	.bodyrow:active { background: var(--muted); }
-	.bodyrow .txt { flex: 1; }
-	.bodyrow :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
-	.bodyrow :global(.okc) { width: 18px; height: 18px; color: var(--success-ink); flex: none; }
-	.bodyrow :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
-	.lockedrow .unlock { flex: none; color: var(--info-ink); font-weight: 600; }
 
-	/* D11 b: Glanz über das Band der Heute-Karte (nur als Teil von D3 b): gleiche Lage und Kante wie .tl-hero::before */
-	.hero-gloss { position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise)); clip-path: var(--hero-band-clip); overflow: hidden; pointer-events: none; z-index: 1; }
-	.hero-gloss i { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--primary-foreground) 70%, transparent) 50%, transparent 80%); }
 	/* Stockfoto der Heute-Karte (18. 12. 2026, Konzept fotos.md). Studio (Umkehrfläche): Foto als Hintergrund, nach unten in
 	   die Kartenfläche verlaufend, damit Text und Knöpfe auf ruhiger Fläche stehen. Puls und Klar (helle Karte): Foto als
 	   Streifen oben, Text bleibt auf der Kartenfläche. */
 	:global(.today-card.has-photo) { --hero-photo-h: 132px; }
-	.hero-photo { display: block; position: relative; margin: calc(-1 * var(--card-pad) - var(--hero-band-h) - var(--hero-band-rise)) 0 0; height: var(--hero-photo-h); overflow: hidden; background: var(--muted); }
-	.hero-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
 	:global(:root:not([data-theme='puls'], [data-theme='klar']) .today-card.has-photo) { padding-top: calc(var(--card-pad) + var(--hero-photo-h)); }
-	:global(:root:not([data-theme='puls'], [data-theme='klar'])) .hero-photo { position: absolute; inset: 0; margin: 0; height: auto; }
-	:global(:root:not([data-theme='puls'], [data-theme='klar'])) .hero-photo::after {
-		content: ''; position: absolute; inset: 0;
-		background: linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--card) 30%, transparent) 22%, color-mix(in oklab, var(--card) 82%, transparent) 40%, color-mix(in oklab, var(--card) 94%, transparent) 55%, var(--card) 75%);
-	}
 	:global(.today-card.has-photo::before) { z-index: 1; }
 	:global(.today-card.has-photo [data-slot='card-content']) { position: relative; z-index: 1; }
 	/* D15 c: Wisch in --success-soft (600 ms), Endzustand = voll (keine Füllung über das Ende hinaus nötig) */
@@ -1464,17 +949,11 @@
 	.sync.upl::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--success-soft); transform-origin: left center; animation: upl-wipe 600ms var(--ease-out) backwards; }
 	.sync.upl :global(svg) { width: 18px; height: 18px; }
 	@keyframes upl-wipe { from { transform: scaleX(0); } }
-	/* F3 b: Gewichtszeile einmal 1 s --success-soft (nur Deckkraft); D8 b nur Häkchen ohne Ring */
-	.bodyrow { position: relative; }
-	.bodyrow.flash::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--success-soft); pointer-events: none; opacity: 0; animation: w-flash 1s var(--ease-out) backwards; }
-	.bodyrow > * { position: relative; }
-	@keyframes w-flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
-	.okc-wrap { display: inline-grid; flex: none; }
 	/* A4 c: Gerüst für „Zuletzt“ beim ersten Laden */
 	.skel { display: grid; gap: 6px; margin-top: var(--section-gap); padding: 12px var(--card-pad); min-height: var(--row-min-sub); box-sizing: border-box; }
 	.sk1 { height: 14px; width: 60%; }
 	.sk2 { height: 12px; width: 40%; }
 	@media (prefers-reduced-motion: reduce) {
-		.sync.upl::before, .bodyrow.flash::before { animation: none; }
+		.sync.upl::before { animation: none; }
 	}
 </style>

@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { startSource } from '../helpers/startSource.js';
 import { cachesToDelete, cachedResponse, PREFIX } from '../../src/lib/swCache.js';
 import { trackWrites } from '../../src/lib/writes.js';
+import { settingsSource } from '../helpers/settingsSource.js';
 import {
 	reloadBlocker, safeToReload, guardedPath, checkDue, reloadAllowed, fullNavigation, appUpdater, chunkFailed, chunkReload, noteNavTarget, CHUNK_GAP_MS,
 	CHECK_GAP_MS, RELOAD_GAP_MS, RELOAD_KEY, GUARDED_PATHS
@@ -203,12 +205,12 @@ test('Schreibzugriffe zählen: nur Nicht-GET, auch bei Fehlern wieder abgezogen'
 
 test('Ungespeicherte Eingaben auf ungeschützten Seiten sind mit data-unsaved markiert', () => {
 	const src = (f) => readFileSync(new URL(`../../src/routes/${f}`, import.meta.url), 'utf8');
-	const start = src('+page.svelte');
+	const start = startSource();
 	assert.match(start, /class="card login"[^>]*data-unsaved=\{email \|\| password/);
 	assert.match(start, /class="qrow quick" data-unsaved=\{quickKg\.trim\(\)/);
 	assert.match(start, /class="qrow quick" data-quick=\{o\.key\} data-unsaved=\{qv\[o\.key\]\?\.trim\(\)/, 'Schnellzugriff: weitere Messwerte ebenso');
 	assert.match(src('koerper/+page.svelte'), /<form novalidate data-unsaved=\{formDirty/);
-	assert.match(src('einstellungen/+page.svelte'), /class="profile" data-unsaved=/);
+	assert.match(settingsSource(), /class="profile" data-unsaved=/);
 	assert.match(src('plan/uebungen/+page.svelte'), /data-unsaved=\{query\.trim\(\)/);
 	const layout = src('+layout.svelte');
 	assert.match(layout, /unsaved: !!document\.querySelector\('\[data-unsaved\]'\)/);

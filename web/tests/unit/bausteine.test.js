@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { startSource } from '../helpers/startSource.js';
 import { einheitSource } from '../helpers/einheitSource.js';
+import { settingsSource } from '../helpers/settingsSource.js';
+import { editSource } from '../helpers/editSource.js';
 
 // Redesign R2: Schrift, Form-Tokens und Grundbausteine (PageHeader, SectionTitle, Segment, Chip, ChoiceCard, SettingRow, Message)
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -45,14 +48,14 @@ test('Studio-Formen kommen aus Tokens: eckig, Hervorhebungskarte, Tab-Leiste mit
 	const tab = read('src/lib/TabBar.svelte');
 	assert.match(tab, /height: var\(--tab-bar-h\)/);
 	assert.match(tab, /container-type: inline-size/);
-	assert.match(read('src/routes/+page.svelte'), /today-card[^"]*tl-hero/);
+	assert.match(startSource(), /today-card[^"]*tl-hero/);
 });
 
 test('Seitenkopf: Seiten nutzen PageHeader und haben kein eigenes h1', () => {
 	const pages = ['routes/verlauf/+page.svelte', 'routes/einheiten/bearbeiten/+page.svelte', 'routes/koerper/+page.svelte',
 		'routes/einstellungen/+page.svelte', 'routes/einstellungen/training/+page.svelte', 'routes/plan/+page.svelte', 'routes/plan/uebungen/+page.svelte', 'routes/plan/aktualisieren/+page.svelte'];
 	for (const p of pages) {
-		const src = read(`src/${p}`);
+		const src = p === 'routes/einheiten/bearbeiten/+page.svelte' ? editSource() : p === 'routes/einstellungen/+page.svelte' ? settingsSource() : read(`src/${p}`);
 		assert.match(src, /<PageHeader /, p);
 		assert.doesNotMatch(src, /<h1/, p);
 	}
@@ -143,7 +146,7 @@ test('Großschrift nur an der Hauptaktion (N6): .primary, .danger und shadcn def
 	assert.match(app, /\.tl-textbtn--info \{ color: var\(--info-ink\); \}/);
 	assert.match(read('src/lib/TipCard.svelte'), /class="tc-ok tl-textbtn tl-textbtn--info".*>Verstanden<\/button>/);
 	// Startseite: „Eintragen“ ist Nebenaktion, nur „Starten“ bzw. „fortsetzen“ ist gefüllt
-	const start = read('src/routes/+page.svelte');
+	const start = startSource();
 	assert.match(start, /<button class="secondary">Eintragen<\/button>/);
 	assert.doesNotMatch(start, /class="primary">Eintragen/);
 });
@@ -256,7 +259,7 @@ test('Grundstufe (N1): Abschnitte 24 px, Titel → Inhalt 8 px, Polster 12 px, Z
 	assert.match(app, /\.tl-section-head \{[^}]*margin: 0 0 var\(--section-head-gap\)/);
 	assert.match(app, /\.card \{[^}]*padding: var\(--card-pad\)/);
 	// Seiten nutzen die Tokens statt fester Abstände und Größen
-	const start = read('src/routes/+page.svelte');
+	const start = startSource();
 	assert.match(read('src/lib/WeekStrip.svelte'), /\.dm \{[^}]*width: var\(--day-size\); height: var\(--day-size\)/);
 	// Woche auf Start seit E3 neu als Satzzeile statt Kacheln (V12 b, N16)
 	assert.doesNotMatch(start, /class="kpis?"/);
@@ -285,7 +288,7 @@ test('Kartentitel ohne Icon (Titeltreppe, Korrektur B2, B39)', () => {
 test('Unterüberschriften in Karten unter einem Abschnittstitel sind Stufe 3 (Einstellungen)', () => {
 	// Abschnitts- und Kartentitel sind beide 18 px: Eine Kartenüberschrift direkt unter einem SectionTitle sähe aus wie ein
 	// eigener Abschnitt. Darum dort die Gruppenbeschriftung (Inter 12 px versal), nicht .tl-card-title.
-	const page = read('src/routes/einstellungen/+page.svelte');
+	const page = settingsSource();
 	assert.doesNotMatch(page, /class="tl-card-title"/);
 	// Seit E2 (V10 a) sind die Abschnitte Akkordeons (Titel Stufe 3): Unterüberschriften darin sind h4
 	for (const t of ['Hell oder dunkel', 'Pulsgurt', 'Apple Health', 'Verfügbare Scheiben', 'Übungen', 'Auf diesem Gerät', 'Was soll sich melden?']) assert.match(page, new RegExp(`<h4[^>]*class="tl-group-label[^"]*">${t.replace('?', '\\?')}</h4>`), t);
@@ -314,7 +317,7 @@ test('Titeltreppe (N3–N5): Seitentitel 24 px, Abschnitt 18 px ohne Kachel, Lin
 	// Sheet-Titel und Heute-Karte bleiben eigene Größen
 	assert.equal(tok('--sheet-title-size'), '23px');
 	assert.match(read('src/lib/BottomSheet.svelte'), /font-size: var\(--sheet-title-size\)/);
-	assert.match(read('src/routes/+page.svelte'), /:global\(\.tpl\) h3 \{[^}]*22px/);
+	assert.match(startSource(), /:global\(\.tpl\) h3 \{[^}]*22px/);
 	// Stufe 3: Gruppenbeschriftung
 	const label = /\.tl-group-label \{([^}]*)\}/.exec(app)[1];
 	assert.match(label, /font: 700 12px\/1\.2 var\(--font-sans\)/);
@@ -376,7 +379,7 @@ test('Info-Knopf (N10): Punkt 22 px, Trefferfläche 44 × 44, Name „Warum: …
 	assert.match(coach, /<InfoButton kind="info" title="Wer sieht das\?" controls="why-res"/);
 	assert.match(coach, /Behandlungsteam \[51\]/);
 	assert.match(read('src/lib/RestrictionSheet.svelte'), /class="tl-bubble rwhy"[^>]*><b>Wozu braucht die App das\?<\/b> <CiteText /);
-	assert.match(read('src/routes/einstellungen/+page.svelte'), /Jeder Tipp nennt seine Quelle unter dem i-Knopf\./);
+	assert.match(settingsSource(), /Jeder Tipp nennt seine Quelle unter dem i-Knopf\./);
 });
 
 test('Tipp (N11): keine Karte, Kante links, Überzeile „Tipp · <Kategorie>“, Kachel, Info-Knopf am Titel, „Verstanden“ als Textknopf', () => {

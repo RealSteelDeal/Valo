@@ -9,13 +9,19 @@
 	import { goto } from '$app/navigation';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
+	import { setEdit } from './context.js';
+	import ReadView from './ReadView.svelte';
+	import SetsEdit from './SetsEdit.svelte';
+	import CardioEdit from './CardioEdit.svelte';
+	import PulseCard from './PulseCard.svelte';
+	import EnergyCard from './EnergyCard.svelte';
 	import ActionBar from '$lib/ActionBar.svelte';
 	import { pb } from '$lib/pb';
 	import { reachedServer, noConnection, failReason } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
 	import { readOutbox, changePending, flush, enqueue, newClientId, updateUploaded, splitOff, FULL_TEXT } from '$lib/outbox';
-	import { loadServerForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, volumeOf, formExercise, emptySet, prefilled, setsLine, CARDIO_TYPES, cardioType, setCardioType, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
-	import { isWarmup, effortText } from '$lib/sets';
+	import { loadServerForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, formExercise, emptySet, prefilled, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
+	import { isWarmup } from '$lib/sets';
 	import { planSeconds } from '$lib/budget';
 	import { readNotify } from '$lib/notify';
 	import { routineFor, planOn } from '$lib/schedule';
@@ -27,17 +33,13 @@
 	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
-	import { ACTIVITIES, activityLabel, editFields, detailLabel, DETAIL_FIELDS } from '$lib/cardio';
+	import { ACTIVITIES, activityLabel, DETAIL_FIELDS } from '$lib/cardio';
 	import { isBriskCardio } from '$lib/brisk';
-	import ActivityIcon from '$lib/ActivityIcon.svelte';
-	import { rpeLabel } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
 	import { hrZones, seenMax, zoneMinutes } from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { canFetchHealth, hrSourceOf, importInfo, syncHrImports, onHrImports, applyTo, discardImport, buildHr, sessionWindow, clearServer, clearPending, nearbyText, NO_HR_TEXT } from '$lib/hrImport';
-	import HealthHrButton from '$lib/HealthHrButton.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import Disclosure from '$lib/Disclosure.svelte';
 	import ShareSheet from '$lib/ShareSheet.svelte';
 	import { fileOutMode } from '$lib/fileOut';
 	import { shareDataOf, checkText } from '$lib/edit';
@@ -48,15 +50,13 @@
 	import { scheduleDelete, deleteWaitingSession } from '$lib/deleteWait.js';
 	import { deletedHere } from '$lib/deleteHidden.js';
 	import { uploadErrorText } from '$lib/banner.js';
-	import { setRows, cardioRead, plannedLine, fillPlanned, withoutEmpty, droppedText, exEmpty, cardioEmpty, lastMissedDay, dayChoices, dayKey, setTileText, swapExercise } from '$lib/edit';
-	import { loadLabel, loadUnit, defaultStepFor } from '$lib/loadRef.js';
+	import { fillPlanned, withoutEmpty, droppedText, lastMissedDay, dayChoices, dayKey, swapExercise } from '$lib/edit';
+	import { loadUnit, defaultStepFor } from '$lib/loadRef.js';
 	import { loadStep, loadSteps } from '$lib/loadsteps.js';
 	import { plates as platesField, plateSetup } from '$lib/plates.js';
 	import { trackingOf } from '$lib/exercises';
-	import { unit } from '$lib/format.js';
 	import { net } from '$lib/net.svelte.js';
 	import { netOnly, WORD_KEEP_EDITING, WORD_CANCEL, UNDO_NOTE } from '$lib/words.js';
-	import InfoButton from '$lib/InfoButton.svelte';
 	import RoutineTakeSheet from '$lib/RoutineTakeSheet.svelte';
 	import { readPlanTrace } from '$lib/plantrace.js';
 	import { traceEdits, openEdits } from '$lib/liveEdit.js';
@@ -880,25 +880,46 @@
 		const ask = list.find((r) => r.state === 'ask' && isMine(r));
 		if (ask) hrAsk = { ...ask, avg: buildHr(ask.imp, sessionWindow(ask.target.session))?.avg };
 	}
-	import X from '@lucide/svelte/icons/x';
-	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
-	import Message from '$lib/Message.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
-	import SectionTitle from '$lib/SectionTitle.svelte';
-	import TakeCard from '$lib/TakeCard.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import SettingRow from '$lib/SettingRow.svelte';
 	import ShoulderField from '$lib/ShoulderField.svelte';
 	import EffortField from '$lib/EffortField.svelte';
-	import Dumbbell from '@lucide/svelte/icons/dumbbell';
-	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
-	import Activity from '@lucide/svelte/icons/activity';
-	import Flame from '@lucide/svelte/icons/flame';
 	import Footprints from '@lucide/svelte/icons/footprints';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	const COUNTS_AS = [{ key: 'kraft', label: 'Kraft' }, { key: 'ausdauer', label: 'Ausdauer' }];
+	setEdit({
+		profileReady, missingProfile, toProfile, fk,
+		get energy() { return energy; },
+		get lastEnergy() { return lastEnergy; },
+		zones, hrResult, replaceHr, dropHr,
+		get hrInfo() { return hrInfo; },
+		get healthBtn() { return healthBtn; },
+		get viewing() { return viewing; },
+		get hrAsk() { return hrAsk; },
+		get hrMsg() { return hrMsg; },
+		get hrBusy() { return hrBusy; },
+		set hrClear(v) { hrClear = v; },
+		get hrSession() { return hrSession; },
+		deviceOptions, removeCardio, show, cdetOpen, hasDetail, addCardio,
+		get form() { return form; },
+		get mode() { return mode; },
+		rowLabels, isOpen, dropExercise, catEx, openSwap, openSet, exErrKeys, exErrText, addSetAndOpen, usePlanned, removeSet, addSet, openPicker,
+		get exOpen() { return exOpen; },
+		rejectText, whenText, startEdit,
+		get rejected() { return rejected; },
+		get rejStatus() { return rejStatus; },
+		get showShoulder() { return showShoulder; },
+		get shoulderWhy() { return shoulderWhy; },
+		set shoulderWhy(v) { shoulderWhy = v; },
+		get takeEdits() { return takeEdits; },
+		get offlineAt() { return offlineAt; },
+		set take(v) { take = v; },
+		get cardioView() { return cardioView; },
+		get briskMin() { return briskMin; },
+		get cardioMin() { return cardioMin; },
+	});
 </script>
 
 {#snippet routineSub()}
@@ -968,60 +989,7 @@
 		<Skeleton kind="form" rows={3} label="Einheit wird geladen …" testid="form-skeleton" class="fskel" />
 	{:else}
 		{#if viewing}
-		{#if rejected}<Message kind="error" box class="rejbox" role="status" text={rejectText(rejStatus)} />{/if}
-		<section class="card fields readview" data-testid="session-view">
-			<dl class="rvlist">
-				<div><dt>Datum und Startzeit</dt><dd>{whenText(form.started)}</dd></div>
-				<div><dt>Dauer</dt><dd>{form.duration_min === '' || form.duration_min == null ? 'keine Angabe' : `${form.duration_min}\u00a0min`}</dd></div>
-				{#if showShoulder}<div class="rvshoulder"><dt>Schulter<InfoButton title="Schulter" controls="rv-why" bind:open={shoulderWhy} /></dt><dd>{form.shoulder === '' || form.shoulder == null ? 'nicht angegeben' : `${form.shoulder} von 10`}</dd></div>{/if}
-				<div><dt>Anstrengung</dt><dd>{form.rpe ? `${form.rpe}/10 · ${rpeLabel(form.rpe)}` : 'keine Angabe'}</dd></div>
-				{#if String(form.note || '').trim()}<div class="rvnote"><dt>Notiz</dt><dd>{form.note}</dd></div>{/if}
-			</dl>
-			{#if shoulderWhy}<p class="tl-bubble rvwhy" id="rv-why"><b class="tl-bubble-title">Schulter</b>Der Wert (0 = keine, 10 = stark) zeigt Veränderungen über Wochen – im Verlauf unter „Schulter“ und als Hinweis, wenn er steigt. Keine Diagnose.</p>{/if}
-					{#if takeEdits.length && !offlineAt}
-				<TakeCard testid="anders-als-routine" title="Anders als die Routine" edits={takeEdits} ontake={() => (take = { asCopy: false })} oncopy={() => (take = { asCopy: true })} offline={netOnly('Routinen ändern')} />
-			{/if}
-		</section>
-		{#if form.exercises.length || form.kind === 'kraft'}
-			<SectionTitle icon={Dumbbell} title="Sätze" class="sec" />
-			<section class="card ex rvsets">
-				{#each form.exercises as ex (ex.key)}
-					{@const r = setRows(ex)}
-					<!-- L-V04: ganze Zeile öffnet das Bearbeiten an dieser Übung -->
-					<button type="button" class="rvex rvbtn" data-view="ex:{ex.key}" aria-label="{ex.name}: bearbeiten" disabled={!!offlineAt} onclick={() => startEdit(`ex:${ex.key}`)}>
-						<span class="rvbody">
-							<span class="rvhead"><b>{ex.name}</b><small>{r.head}</small></span>
-							{#if r.rows}
-								<span class="rvrows">{#each r.rows as row, k (k)}<span class="rvrow {row.kind}">{row.text}</span>{/each}</span>
-							{:else}
-								<span class="rvline">{r.line}</span>
-							{/if}
-						</span>
-						{#if !offlineAt}<ChevronRight class="rvchev" aria-hidden="true" />{/if}
-					</button>
-				{:else}
-					<p class="mute none">Keine Übung erfasst.</p>
-				{/each}
-				{#if volumeOf(form) > 0}<p class="vol">Volumen: {unit(volumeOf(form).toLocaleString('de-AT'), 'kg')}</p>{/if}
-			</section>
-		{/if}
-		{#if form.cardio.length}
-			<SectionTitle icon={HeartPulse} title="Ausdauer" class="sec" />
-			<section class="card ex rvsets">
-				{#each form.cardio as c, i (i)}
-					{@const cr = cardioRead(c)}
-					{@const cv = cardioView[i]}
-					<button type="button" class="rvex rvbtn" data-view="cardio:{i}" aria-label="{cr.title}: bearbeiten" disabled={!!offlineAt} onclick={() => startEdit(`cardio:${i}`)}>
-						<span class="rvbody">
-							<span class="rvhead"><b>{cr.title}</b></span>
-							<span class="rvline" class:mute={!cr.values}>{cr.values || 'Keine Werte eingetragen'}{#if cv?.brisk}<span class="brisk-mark">zügig ×2</span>{/if}</span>
-						</span>
-						{#if !offlineAt}<ChevronRight class="rvchev" aria-hidden="true" />{/if}
-					</button>
-				{/each}
-				{#if briskMin}<p class="vol">Zählt zum Soll mit {cardioMin + briskMin}&nbsp;min: {briskMin}&nbsp;min zügig doppelt.</p>{/if}
-			</section>
-		{/if}
+		<ReadView />
 		{:else}
 		<section class="card fields">
 			<label>Datum und Startzeit
@@ -1038,180 +1006,14 @@
 			<label>Notiz <textarea rows="2" maxlength="1000" bind:value={form.note}></textarea></label>
 		</section>
 
-		{#if form.exercises.length || form.kind === 'kraft' || mode === 'new'}
-			<SectionTitle icon={Dumbbell} title="Sätze" class="sec" />
-			{#each form.exercises as ex, i (ex.key)}
-				{@const labels = rowLabels(ex.sets)}
-				{@const opened = isOpen(ex, i)}
-				<section class="card ex" data-ex={ex.key} data-edit="ex:{ex.key}" class:dropping={mode === 'new' && exEmpty(ex)}>
-					{#if mode === 'new'}
-						<!-- Kurzzeile (Einfach 3.3): Knopf mit aria-expanded blendet die Satzzeilen ein (N12) -->
-						<div class="exhead">
-							<button class="extoggle" aria-expanded={opened} aria-controls="ex-{i}" onclick={() => (exOpen[ex.key] = !opened)}>
-								<span class="extx"><b>{ex.name}</b>{#if exEmpty(ex)}<small class="dropmark">wird weggelassen</small>{:else if !opened}<small class="exline">{setsLine(ex)}</small>{/if}</span>
-								<ChevronDown class="exchev" aria-hidden="true" />
-							</button>
-							<button class="tl-textbtn notdone" onclick={() => dropExercise(i, `${ex.name}: nicht gemacht`)}>Nicht gemacht</button>
-						</div>
-					{:else}
-						<!-- L-E24/L-E05: Bezug der Übung (M-08) unter dem Namen, „Tauschen“ bucht die Sätze auf eine andere Übung um -->
-						{@const ref = loadLabel(catEx(ex.key) || { key: ex.key }, ex.tracking)}
-						<div class="exhead edithead">
-							<div class="extx"><h3>{ex.name}</h3>{#if ref}<small class="loadref">{ref}</small>{/if}</div>
-							<button type="button" class="tl-textbtn swapbtn" aria-label="Tauschen: {ex.name}" onclick={() => openSwap(ex, i)}>Tauschen</button>
-						</div>
-					{/if}
-					{#if opened && mode !== 'new'}
-					<!-- L-E24: Sätze als Kacheln wie in der Einheit; Tipp öffnet „Satz ändern“ -->
-					<div class="exsets tiles" id="ex-{i}">
-						{#each ex.sets as s, j (j)}
-							{@const lb = labels[j]}
-							{@const effort = effortText(s)}
-							{@const bad = ['kg', 'reps', 'sec'].some((f) => show(`${f}.${i}.${j}`))}
-							<button type="button" class="tile" class:typed={!!s.type} class:warm={s.type === 'warmup'} data-invalid={bad ? '' : undefined} aria-label="{lb.short} · {setTileText(s, ex.tracking)}{effort ? ` · ${effort}` : ''}: ändern, {ex.name}" onclick={() => openSet(ex, i, j, lb.short)}>
-								<b>{lb.short}</b>
-								<span class="tv">{setTileText(s, ex.tracking)}</span>
-								{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}
-							</button>
-						{/each}
-					</div>
-					{#if exErrKeys(i).some(show)}<p class="err exerr" id="exerr-{i}">{exErrText(i)}</p>{/if}
-					{#if ex.sets[0]?.type === 'drop'}<p class="mute hint">Ein Drop-Satz gehört hinter einen Arbeitssatz.</p>{/if}
-					<button class="add" onclick={() => addSetAndOpen(ex, i)}><Plus aria-hidden="true" />Satz</button>
-					{:else if opened}
-					<div class="exsets" id="ex-{i}">
-					{#if mode === 'new' && ex.planned}
-						<!-- L-V06: Plan als Zeile statt grauer Vorwerte; „Wie geplant“ füllt die Werte von zuletzt (5 s Rückgängig) -->
-						<p class="planned"><span>{plannedLine(ex)}</span>{#if ex.planned.set}<button type="button" class="tl-textbtn" aria-label="Wie geplant: {ex.name}" onclick={() => usePlanned(i)}>Wie geplant</button>{/if}</p>
-					{/if}
-					{#each ex.sets as s, j (j)}
-						{@const lb = labels[j]}
-						{@const effort = effortText(s)}
-						<div class="set" class:timed={ex.tracking === 'time'}>
-							<button class="no" class:typed={!!s.type} aria-label="{lb.short}{effort ? ` · ${effort}` : ''}: Art und Reserve ändern, {lb.long === lb.short ? '' : `${lb.long}, `}{ex.name}" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}<ChevronRight class="nochev" aria-hidden="true" /></span>{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}</button>
-							{#if ex.tracking === 'time'}
-								<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} {lb.long}" data-field={`sec.${i}.${j}`} aria-invalid={!!show(`sec.${i}.${j}`)} />
-								<span class="unit">s +</span>
-								<input inputmode="decimal" bind:value={s.kg} aria-label="Zusatzgewicht {ex.name} {lb.long}" data-field={`kg.${i}.${j}`} aria-invalid={!!show(`kg.${i}.${j}`)} />
-								<span class="unit">kg</span>
-							{:else if ex.tracking === 'bodyweight'}
-								<input class="wide" inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" data-field={`reps.${i}.${j}`} aria-invalid={!!show(`reps.${i}.${j}`)} />
-								<span class="unit">Wdh</span>
-							{:else}
-								<input inputmode="decimal" bind:value={s.kg} aria-label="{ex.tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} {ex.name} {lb.long}" data-field={`kg.${i}.${j}`} aria-invalid={!!show(`kg.${i}.${j}`)} />
-								<span class="unit">kg ×</span>
-								<input inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" data-field={`reps.${i}.${j}`} aria-invalid={!!show(`reps.${i}.${j}`)} />
-							{/if}
-							<button class="rm" aria-label="{lb.long} {ex.name} löschen" onclick={() => removeSet(i, j)}><X /></button>
-						</div>
-					{/each}
-					{#if exErrKeys(i).some(show)}<p class="err exerr" id="exerr-{i}">{exErrText(i)}</p>{/if}
-					{#if ex.sets[0]?.type === 'drop'}<p class="mute hint">Ein Drop-Satz gehört hinter einen Arbeitssatz.</p>{/if}
-					<button class="add" onclick={() => addSet(ex)}><Plus aria-hidden="true" />Satz</button>
-					</div>
-					{/if}
-				</section>
-			{:else}
-				<p class="mute none">Keine Übung erfasst.</p>
-			{/each}
-			<button class="add addex" onclick={openPicker}><Plus aria-hidden="true" />Übung hinzufügen</button>
-			<!-- Volumen als Kontrollzeile am Ende der Sätze, ohne Werte nicht (Einfach 3.3) -->
-			{#if volumeOf(form) > 0}<p class="vol">Volumen: {volumeOf(form).toLocaleString('de-AT')}&nbsp;kg</p>{/if}
+		<SetsEdit />
+
+		<CardioEdit />
 		{/if}
 
-		<SectionTitle icon={HeartPulse} title="Ausdauer" class="sec" />
-		<section class="card ex">
-			{#each form.cardio as c, i (i)}
-				{@const type = cardioType(c)}
-				{@const fields = editFields(c.device, c)}
-				<div class="cardio" data-edit="cardio:{i}" class:dropping={mode === 'new' && cardioEmpty(c)}>
-					<Segment class="seg4" size="sm" cols={3} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
-					<!-- Natives Auswahlfeld (kompakt, 8 Werte plus Altwerte); das Piktogramm der gewählten Aktivität steht davor -->
-					<span class="dsel" data-device={c.device}>
-						{#if c.device}<ActivityIcon key={c.device} />{/if}
-						<select bind:value={c.device} aria-label="Aktivität Eintrag {i + 1}" class:withicon={!!c.device}>
-							{#each deviceOptions(c.device) as [v, l] (v)}<option value={v}>{l}</option>{/each}
-						</select>
-					</span>
-					<!-- × am Zeilenende, weg vom Segment (L-E24); Löschen mit Rückgängig -->
-					<button class="rm" aria-label="Ausdauer-Teil {i + 1} löschen" onclick={() => removeCardio(i)}><X /></button>
-					<!-- „geplant 28 min“ steht hier statt im Platzhalter: der schnitt bei 360 px auf „geplant 2“ ab (Prüfung 23. 12. 2026, V-003) -->
-					{#if c.plannedMin || (c.from && c.device)}<small class="from mute">{#if c.plannedMin}geplant {c.plannedMin}&nbsp;min{/if}{#if c.plannedMin && c.from && c.device}{' · '}{/if}{#if c.from && c.device}wie am {new Date(c.from).getDate()}.{new Date(c.from).getMonth() + 1}.{/if}</small>{/if}
-					<label class="min"><input inputmode="decimal" bind:value={c.minutes} placeholder={c.plannedMin ? String(c.plannedMin) : undefined} aria-label="Minuten Eintrag {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
-					<!-- Ø Puls in der Hauptzeile wie auf der Timer-Karte (L-E03), daneben die Minuten -->
-					<label class="min hr"><input inputmode="numeric" bind:value={c.avg_hr} placeholder="Ø Puls" aria-label="Ø Puls Eintrag {i + 1}" />/min</label>
-					<!-- „Gerätewerte“ (L-V14, seit der Puls in der Hauptzeile steht): meist leer, deshalb zu; offen, sobald ein Wert gesetzt ist -->
-					{#if fields.length}
-					<Disclosure class="cdet" summary="Gerätewerte" bind:open={() => (cdetOpen.has(c) ? cdetOpen.get(c) : hasDetail(c)), (v) => cdetOpen.set(c, v)}>
-						<div class="details">
-							{#each fields as f (f)}
-								<label>{detailLabel(f, c.device)}<input inputmode="decimal" bind:value={c[f]} aria-label="{detailLabel(f, c.device)} Eintrag {i + 1}" placeholder="–" /></label>
-							{/each}
-						</div>
-					</Disclosure>
-					{/if}
-				</div>
-			{:else}
-				<p class="mute none">Kein Ausdauer-Teil.</p>
-			{/each}
-			<button class="add" onclick={addCardio}><Plus aria-hidden="true" />Ausdauer-Teil</button>
-		</section>
-		{/if}
+		<PulseCard />
 
-		{#if hrInfo || (healthBtn && !viewing) || hrAsk || hrMsg}
-			<SectionTitle icon={Activity} title="Puls" class="sec" />
-			<section class="card hrinfo">
-				{#if hrInfo}
-					<p class="big"><b>Ø {hrInfo.avg} · max {hrInfo.max} /min</b>{#if zones}<small>Ausdauer-Puls ({zones.z2[0]}–{zones.z2[1]}): {hrInfo.zones.z2}&nbsp;min · darüber {hrInfo.zones.above}&nbsp;min · darunter {hrInfo.zones.below}&nbsp;min</small>{/if}</p>
-					{#if hrInfo.source === 'health'}
-						<p class="mute src">Aus Apple Health übernommen{hrInfo.meta?.source ? ` (Quelle: ${hrInfo.meta.source})` : ''}, nicht änderbar.</p>
-						{#if hrInfo.meta}<p class="mute src">{importInfo(hrInfo.meta)}{hrInfo.meta.filled ? ' · Lücken bis 60\u00a0s mit dem letzten Wert gefüllt' : ''}</p>{/if}
-						{#if !viewing}<button class="danger-out hrclear" disabled={hrBusy} onclick={() => (hrClear = true)}>Puls entfernen</button>{/if}
-					{:else}
-						<p class="mute src">Vom Pulsgurt aufgezeichnet, nicht änderbar.</p>
-					{/if}
-				{:else if healthBtn && !viewing}
-					<HealthHrButton session={hrSession} onresult={hrResult} />
-				{/if}
-				{#if hrAsk}
-					<div class="hrask" role="status">
-						<p>Puls aus Apple Health liegt vor{hrAsk.avg ? ` (Ø ${hrAsk.avg})` : ''} · {importInfo(hrAsk.info)}. Den Puls vom Gurt damit ersetzen?</p>
-						<div class="row-btns">
-							<button class="primary" disabled={hrBusy} onclick={replaceHr}>Puls ersetzen</button>
-							<button disabled={hrBusy} onclick={dropHr}>Gurt-Werte behalten</button>
-						</div>
-					</div>
-				{/if}
-				{#if hrMsg}<p class="src" role="status">{hrMsg}</p>{/if}
-			</section>
-		{/if}
-
-		<SectionTitle icon={Flame} title="Energie" class="sec" />
-		<section class="card energy">
-			{#if !profileReady}
-				<!-- L-V11 Zustand 1: Profil fehlt – nennt, was fehlt, mit „Ergänzen“ (mit Eingaben erst nachfragen) -->
-				<p class="mute">Für kcal fehlen {missingProfile}.</p>
-				<button type="button" class="tl-textbtn proflink" onclick={toProfile}>Ergänzen</button>
-			{:else if !energy || !energy.parts.length}
-				<!-- L-V11 Zustand 2: Dauer leer oder ungültig; mit ungültiger Eingabe die letzte gültige Zahl grau -->
-				{#if lastEnergy}
-					<p class="big stale"><b>{unit(fk(lastEnergy.active), 'kcal aktiv', { approx: true })}</b><small>rechnet nach gültiger Eingabe</small></p>
-				{:else}
-					<p class="mute">kcal erscheinen, sobald die Dauer stimmt.</p>
-				{/if}
-			{:else if energy}
-				<p class="big"><b>{unit(fk(energy.active), 'kcal aktiv', { approx: true })}</b><small>Bereich {fk(energy.low)}–{unit(fk(energy.high), 'kcal')}</small></p>
-				<!-- Teile, MET und Quellen auf Ebene 2 (V13; Ebene-1-Regel 4) -->
-				<Disclosure class="ecalc" summary="Wie wird gerechnet?">
-					<ul class="eparts">
-						{#each energy.parts as p, i (i)}
-							<li><span>{p.label}{#if p.assumed}{' (angenommen)'}{/if}{' · '}<span class="nobr">{fk(p.minutes)}&nbsp;min</span>{' · '}<span class="nobr">{String(p.met).replace('.', ',')} MET</span>{#if p.low !== p.high}{' '}<span class="nobr">({String(p.low).replace('.', ',')}–{String(p.high).replace('.', ',')})</span>{/if}</span><b>{fk(p.active)}&nbsp;kcal</b></li>
-						{/each}
-					</ul>
-					<p class="mute src">Aktiv = MET-Wert × Gewicht × Dauer minus Grundumsatz in dieser Zeit; mit Grundumsatz ≈ {fk(energy.gross)}&nbsp;kcal. MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
-				</Disclosure>
-			{/if}
-		</section>
+		<EnergyCard />
 
 		{#if mode === 'new'}
 			{#if healthOn}
@@ -1309,32 +1111,8 @@
 	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	:global(.tl-section-head.sec) { margin: var(--section-gap) 0 var(--section-head-gap); }
-	.vol { margin: 10px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
-	.exhead { display: flex; align-items: center; gap: 4px; }
-	.extoggle { flex: 1; min-width: 0; min-height: 48px; justify-content: space-between; gap: 8px; padding: 2px 0; border: 0; background: transparent; text-align: left; }
-	.extx { display: grid; min-width: 0; gap: 1px; }
-	.extx b { font-size: var(--fs-xl); font-weight: 600; overflow-wrap: anywhere; }
-	.exline { font-size: var(--fs-md); color: var(--muted-foreground); font-weight: 400; overflow-wrap: anywhere; }
-	.extoggle :global(.exchev) { flex: none; width: 20px; height: 20px; color: var(--muted-foreground); transition: transform 200ms var(--ease-out); }
-	.extoggle[aria-expanded='true'] :global(.exchev) { transform: rotate(180deg); }
-	.notdone { flex: none; font-size: var(--fs-md); padding: 0 6px; }
-	.exsets { display: grid; gap: 8px; }
 	.routinesub { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
 	.subbtn { min-height: 44px; padding: 0 4px; font-size: inherit; }
-	.nolink { margin: 0; font-size: var(--fs-md); }
-	.no span { display: inline-flex; align-items: center; gap: 2px; }
-	.no :global(.nochev) { width: 14px; height: 14px; flex: none; }
-	.cardio :global(.cdet) { grid-column: 1 / -1; }
-	.ex { margin-top: 10px; display: grid; gap: 8px; }
-	.ex h3 { margin: 0 0 2px; font-size: var(--fs-xl); }
-	.set { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
-	.set input { width: 100%; text-align: center; font-weight: 600; }
-	.no { display: grid; align-content: center; justify-items: start; gap: 0; min-height: 44px; padding: 0 4px; border: 0; border-radius: var(--radius-control); background: var(--muted); color: var(--muted-foreground); text-align: left; line-height: 1.15; min-width: 0; }
-	.no span { font-size: var(--fs-md); font-weight: 600; white-space: nowrap; }
-	.no.typed span { color: var(--foreground); }
-	/* „4+ in Reserve“ bricht nur vor „in Reserve“ um (geschütztes Leerzeichen im Markup); drei Zeilen passen in 44 px */
-	.no small { font-size: var(--fs-xs); max-width: 100%; }
-	.hint { margin: 0; font-size: var(--fs-sm); }
 	.what { margin: 0; }
 	.daychips { display: flex; flex-wrap: wrap; gap: 8px; }
 	.daychips button { min-height: 44px; padding: 0 14px; border-radius: 22px; font-size: var(--fs-base); }
@@ -1346,94 +1124,18 @@
 	.next { min-height: var(--btn-height); font-size: var(--fs-xl); }
 	label select { width: 100%; }
 	.healthrow { margin-top: 24px; padding: 4px 14px; }
-	.unit { font-size: var(--fs-md); color: var(--muted-foreground); }
-	.rm { width: 44px; padding: 0; background: transparent; color: var(--muted-foreground); }
-	.rm :global(svg) { width: 20px; height: 20px; }
-	.add { background: transparent; border-style: dashed; gap: 6px; }
-	.add :global(svg) { width: 18px; height: 18px; }
-	.addex { margin-top: 12px; width: 100%; }
-	.set input.wide { grid-column: 2 / 4; }
-	.set.timed { grid-template-columns: 70px minmax(0, 1fr) auto minmax(0, 1fr) auto 44px; }
-	.cardio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-	.cardio :global(.seg4) { grid-column: 1 / -1; }
-	/* zwei Zeilen à zwei Feldern: „Aufwärmen“ passt in vier Spalten bei 360–390 px nicht ohne Trennung (Konzept 7) */
-	/* Aktivität in einer eigenen Zeile: Mit Piktogramm passen lange Namen („Laufen (draußen)“) bei 360 px sonst nicht */
-	.dsel { position: relative; display: block; min-width: 0; grid-column: 1 / 3; }
-	.dsel select { width: 100%; }
-	.dsel select.withicon { padding-left: 38px; }
-	.dsel :global(.act-ico) { position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 20px; height: 20px; pointer-events: none; color: var(--foreground); }
-	.min { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--muted-foreground); grid-column: 1; min-width: 0; }
-	.min.hr { grid-column: 2 / -1; }
-	.min input { flex: 1; min-width: 0; text-align: center; font-weight: 600; }
-	/* Satzkacheln wie in der Einheit (L-E24) */
-	.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
-	.tile { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 56px; padding: 6px 4px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); color: var(--foreground); line-height: 1.2; text-align: center; min-width: 0; }
-	.tile b { font-size: var(--fs-md); font-weight: 600; }
-	.tile .tv { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-	.tile small { font-size: var(--fs-xs); color: var(--muted-foreground); }
-	.tile.warm b, .tile.warm .tv { color: var(--muted-foreground); }
-	.tile[data-invalid] { border: 2px solid var(--destructive); }
-	.edithead { justify-content: space-between; }
-	.edithead h3 { margin: 0; }
-	.loadref { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.swapbtn { flex: none; }
-	.details { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
-	.details label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.details input { width: 100%; text-align: center; font-weight: 600; color: var(--foreground); }
-	.none { margin: 4px 0; }
-	.energy, .hrinfo { margin-top: 10px; display: grid; gap: 8px; }
-	.energy .big, .hrinfo .big { margin: 0; display: grid; }
-	.energy .big b, .hrinfo .big b { font-size: var(--fs-3xl); }
-	.energy .big small, .hrinfo .big small, .src { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.eparts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-md); }
-	.eparts li { display: flex; justify-content: space-between; gap: 10px; }
-	/* Zahl und Einheit bzw. MET-Bereich nie getrennt umbrechen */
-	.eparts li b, .eparts .nobr { white-space: nowrap; }
-	.eparts li b { flex-shrink: 0; }
-	.src { margin: 0; }
 	.sharebtn { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; }
 	.sharebtn :global(svg) { width: 18px; height: 18px; }
 	.sharehint { margin: 0; font-size: var(--fs-md); }
 	.danger-out { width: 100%; margin-top: 28px; color: var(--destructive-ink); background: transparent; }
-	.hrclear { margin-top: 4px; }
-	.hrask { display: grid; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
-	.hrask p { margin: 0; font-size: var(--fs-base); }
 	.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-	.rvlist { margin: 0; display: grid; gap: 10px; }
-	.rvlist > div { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-base); }
-	.rvlist dt { color: var(--muted-foreground); }
-	.rvlist dd { margin: 0; text-align: end; font-weight: 600; }
-	.rvlist .rvnote { display: grid; gap: 2px; }
-	.rvlist .rvnote dd { text-align: start; font-weight: 400; white-space: pre-wrap; }
-	.rvsets { display: grid; gap: 4px; }
-	.rvbtn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; color: inherit; text-align: left; scroll-margin-top: 80px; }
-	.rvbtn:last-of-type { border-bottom: 0; }
-	.rvbtn:disabled { opacity: 1; }
-	.rvbody { display: grid; gap: 2px; min-width: 0; }
-	.rvhead { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
-	.rvhead b { font-size: var(--fs-base); overflow-wrap: anywhere; }
-	.rvhead small, .rvline { font-size: var(--fs-md); color: var(--muted-foreground); }
-	.rvline:not(.mute) { color: var(--foreground); }
-	.rvrows { display: grid; gap: 1px; font-size: var(--fs-md); }
-	.rvrow.warmup { color: var(--muted-foreground); }
-	.rvrow.drop { padding-left: 14px; }
-	.rvbtn :global(.rvchev) { flex: none; width: 20px; height: 20px; color: var(--muted-foreground); }
-	.rvwhy { margin: 0; }
-	.rvshoulder dt { display: inline-flex; align-items: center; gap: 2px; }
-	[data-edit] { scroll-margin-top: 80px; }
 	.draftbox { margin-top: 14px; display: grid; gap: 10px; }
 	:global(.rejbox) { margin-top: 14px; }
 	.draftbox p { margin: 0; font-weight: 600; }
-	.planned { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
-	.dropmark { font-size: var(--fs-md); color: var(--muted-foreground); font-style: italic; }
-	.dropping { opacity: 0.75; }
-	.from { grid-column: 1 / -1; font-size: var(--fs-sm); margin-top: -4px; }
-	.stale b { color: var(--muted-foreground); }
 	.netonly, .dropnote { margin: 0; font-size: var(--fs-md); }
 	.dropnote :global(.tl-dot) { vertical-align: middle; }
 	.inl { min-height: 44px; padding: 0 4px; font-size: inherit; }
 	.editbtns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
-	.brisk-mark { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; vertical-align: middle; background: var(--primary-soft); color: var(--primary-ink); }
 	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
 	:global(.delsheet) button { min-height: var(--btn-height); font-size: var(--fs-xl); }
