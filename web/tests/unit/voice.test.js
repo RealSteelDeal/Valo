@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { COUNTDOWN, BLOCK, SESSION, PULS, fill, pick, seeded, spoken, countdownHint, blockLine, sessionLage, sessionVoice } from '../../src/lib/voice.js';
-import { readFileSync } from 'node:fs';
+import { einheitSource } from '../helpers/einheitSource.js';
 
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
@@ -112,7 +112,7 @@ test('Prüfung 18. 12. 2026 (T4): Zahl und Einheit mit geschütztem Leerzeichen 
 	assert.match(half.sub, /in 15\u00a0Minuten/);
 	assert.match(blockLine('kraft', 'nb', { n: 12, k: 4 }) || '', /\S/);
 	// Ansage (say) bekommt nur plain, die Mitteilung nur plainTitle und plainSub
-	const page = readFileSync(new URL('../../src/routes/einheit/+page.svelte', import.meta.url), 'utf8');
+	const page = einheitSource();
 	assert.match(page, /countdownMessage\(m\.spot, m\.at, h\)/);
 	assert.match(page, /say\(h\.plain\)/);
 	assert.match(page, /ended\(end, done\?\.plain \|\| timerSpeech\(it\)\)/);

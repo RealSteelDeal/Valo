@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { tokensCss, backgroundHex } from '../../scripts/tokens.mjs';
 import { THEME_COLORS } from '../../src/lib/appearanceBoot.js';
 import { ICON_BG } from '../../scripts/brand/assets.mjs';
+import { einheitSource } from '../helpers/einheitSource.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const css = read('src/tokens.css');
@@ -177,7 +178,7 @@ test('Pausen-Panel: Akzent ≥ 3 : 1 gegen die Panel-Fläche, Schrift darauf ≥
 		assert.ok(contrast(acc, fg) >= 3, `${t} ${m} ${custom}: ${contrast(acc, fg).toFixed(2)}`);
 		assert.ok(contrast(on, acc) >= 4.5, `${t} ${m} ${custom}: Schrift`);
 	}
-	const unit = styleOf(read('src/routes/einheit/+page.svelte'));
+	const unit = styleOf(einheitSource());
 	const body = (sel) => rules(unit).find((r) => r.sel === sel)?.body || '';
 	assert.match(body('.rest'), /background: var\(--foreground\)/);
 	assert.match(body('.rest .skip'), /background: var\(--rest-accent\)/);
@@ -279,7 +280,7 @@ test('Eingaben und Schalter haben Rahmen bzw. Spur mit ≥ 3 : 1 (--control-bord
 // Chips, Radio-Karten und ihre Auswahlmarke sind seit R2 Grundbausteine (Chip.svelte, ChoiceCard.svelte) mit Regeln in app.css.
 const CONTROLS = [
 	['app.css', '.tl-chip'], ['app.css', '.tl-choice'], ['app.css', '.tl-choice-mark'], ['lib/ExercisePicker.svelte', '.mark'],
-	['lib/NumStepper.svelte', '.row'], ['routes/einheit/+page.svelte', '.clock'], ['routes/einheit/+page.svelte', '.row'],
+	['lib/NumStepper.svelte', '.row'], ['routes/einheit/SessionHeader.svelte', '.clock'], ['routes/einheit/StepperCol.svelte', '.row'],
 	['lib/ActivityThumb.svelte', 'button.thumb']
 ];
 
@@ -305,7 +306,7 @@ test('Knöpfe, Chips und Stepper haben einen Rand mit ≥ 3 : 1 (--control-borde
 });
 
 test('Zone-2-Timer ist vom Aufwärm-Timer unterscheidbar (Ring wie im Wochendiagramm)', () => {
-	const style = rules(styleOf(read('src/routes/einheit/+page.svelte')));
+	const style = rules(styleOf(einheitSource()));
 	const rc = (sel) => /--rc: var\(--([\w-]+)\)/.exec(style.find((x) => x.sel === sel).body)[1];
 	assert.equal(rc('.timer'), 'chart-2');
 	assert.equal(rc(".timer[data-zone2='true']"), 'chart-1');
@@ -340,7 +341,7 @@ test('Kein light-dark() und kein prefers-color-scheme in Komponenten', () => {
 // Fortschrittsbalken der Einheit: offene Segmente (Spur --muted) sind auf --background kaum zu sehen
 // (≈ 1,06 : 1), deshalb trägt jedes Segment einen Rahmen in --control-border (≥ 3 : 1 gegen den Grund).
 test('Fortschrittsbalken der Einheit: Segmente mit Rahmen in --control-border (≥ 3 : 1 gegen --background)', () => {
-	const seg = rules(styleOf(read('src/routes/einheit/+page.svelte'))).find((r) => r.sel === '.prog .seg');
+	const seg = rules(styleOf(einheitSource())).find((r) => r.sel === '.prog .seg');
 	assert.ok(seg, '.prog .seg fehlt');
 	assert.match(seg.body, /box-shadow: inset 0 0 0 1px var\(--control-border\)/);
 	for (const tok of Object.values(MODES)) assert.ok(contrast(tok['--control-border'], tok['--background']) >= 3);

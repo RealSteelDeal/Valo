@@ -6,6 +6,7 @@ import { buildEntries, knownEntries, buildActivities, exerciseSeries, shoulderSe
 import { pb } from '../../src/lib/pb.js';
 import { loadSeed } from '../helpers/seed.js';
 import { weekStreak } from '../../src/lib/records.js';
+import { einheitSource } from '../helpers/einheitSource.js';
 
 const catalog = loadSeed();
 const exId = (key) => catalog.exercises.find((e) => e.key === key).id;
@@ -478,7 +479,8 @@ test('knownEntries: eben hochgeladene Einheit zählt, solange der Stand sie nich
 		'src/routes/plan/routine/+page.svelte', 'src/routes/willkommen/+page.svelte', 'src/lib/DataExport.svelte'
 	];
 	for (const f of files) {
-		const src = readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
+		// die Einheit samt ihren Teilen (der Abschluss rechnet in FinishView)
+		const src = f === 'src/routes/einheit/+page.svelte' ? einheitSource() : readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 		assert.ok(!/buildEntries\([^;]*readOutbox\(\)/.test(src) && !/buildEntries\(data, outbox, catalog\)/.test(src), f);
 		assert.ok(src.includes('knownEntries('), f);
 	}

@@ -17,6 +17,7 @@ import { sessionProgress } from '../../src/lib/progress.js';
 import { buildSteps } from '../../src/lib/steps.js';
 import { TONES } from '../../src/lib/sound.js';
 import { loadSeed } from '../helpers/seed.js';
+import { einheitSource } from '../helpers/einheitSource.js';
 
 const catalog = loadSeed();
 const src = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), 'utf8');
@@ -64,7 +65,7 @@ test('L-E06: Volumen bei „je Hantel“ ×2 in Einheit, Bearbeiten und Verlauf;
 	assert.deepEqual(CSV_HEADER.slice(-4), ['Bezug', 'kcal', 'Höhenmeter', 'Stockwerke']);
 	const csv = toCsv([{ ...entries[0], name: 'Kraft', phase: '', shoulder: 0, pending: false }], catalog.exercises).split('\r\n');
 	assert.equal(csv[1].split(';').at(-4), 'kg je Hantel');
-	assert.match(src('routes/einheit/+page.svelte'), /volumeFactor\(loadRefOf\(exByKey\[x\.key\]/);
+	assert.match(einheitSource(), /volumeFactor\(loadRefOf\(exByKey\[x\.key\]/);
 	assert.match(src('lib/PlateSheet.svelte'), /Scheiben je Hantel/);
 	assert.match(src('lib/PlateSheet.svelte'), /An jedem Ende/);
 	assert.match(src('lib/PlateSheet.svelte'), /Griff der Hantel/);

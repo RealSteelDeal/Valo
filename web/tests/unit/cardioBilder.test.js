@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { ACTIVITY_ICONS, ICON_KEYS, LUCIDE_ICONS, PICTOGRAMS, iconOf } from '../../src/lib/activityIcons.js';
 import { MEDIA_BY_ACTIVITY, MEDIA_BY_KEY, MEDIA_GAPS, MEDIA_ITEMS, activityMediaFor, activityThumb, exerciseThumb, thumbAlt, initialChoice, mediaChoices } from '../../src/lib/media.js';
+import { einheitSource } from '../helpers/einheitSource.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (p) => readFileSync(join(root, p), 'utf8');
@@ -103,8 +104,10 @@ test('Übungshilfe aus der Timer-Karte: das gewählte Gerät ist im Bild vorausg
 });
 
 test('Oberflächen: Piktogramme in jeder Aktivitätswahl, Vorschaubild auf der Timer-Karte, Nachweis-Seite nennt die Piktogramme', () => {
-	const einheit = read('src/routes/einheit/+page.svelte');
-	assert.equal((einheit.match(/<ActivityIcon key=\{a\.key\} \/>/g) || []).length, 2);
+	const einheit = einheitSource();
+	// Eine Gerätewahl (DevicePick) für Timer-Karte und Abschluss
+	assert.equal((einheit.match(/<ActivityIcon key=\{a\.key\} \/>/g) || []).length, 1);
+	assert.equal((einheit.match(/<DevicePick /g) || []).length, 2);
 	// Seit der ruhigen Einheit (18. 12. 2026) im Titel des Schritts: Gerät der gezeigten Ausdauer-Karte (`solo`)
 	assert.match(einheit, /<ActivityThumb key=\{soloDev\}/);
 	// Ohne Hilfe-Knopf nur bei Draußen-Vorgabe des Blocks; ein gewähltes Gerät ohne Bild öffnet die Hilfe ohne Gerät

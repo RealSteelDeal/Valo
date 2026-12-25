@@ -186,6 +186,8 @@
 	// Anderer Tab hat das Konto gewechselt bzw. abgemeldet (A12): neu laden, bevor dieser Tab Daten des vorigen Kontos
 	// (laufende Einheit, Warteschlangen) unter dem neuen speichert; nach dem Laden räumt `claimDevice` wie gewohnt auf.
 	onOtherTabAccount(() => location.reload());
+	// vor dem Start der Seite gelesen: die Startseite nimmt den Parameter gleich wieder aus der Adresse
+	const cameGone = typeof location !== 'undefined' && location.pathname + location.search === GONE_URL;
 
 	const fullToast = toaster();
 
@@ -218,7 +220,9 @@
 			} else if (!pb.authStore.isValid && navigator.onLine) {
 				// Abgemeldet, aber noch Kontodaten auf dem Gerät: ist das Konto inzwischen gelöscht, jetzt leeren
 				// Hat jemand schon angefangen, sich anzumelden (data-unsaved), bleibt die Eingabe: geleert ist das Gerät trotzdem
-				if ((await leaveIfGone()) === 'deleted' && !document.querySelector('[data-unsaved]')) { location.replace(GONE_URL); return; }
+				// Steht die Seite schon mit dem Hinweis da (`cameGone`: spät Zurückgeschriebenes der vorigen Seite, z. B. ein
+				// Upload-Fehler in `tl-activity-outbox`), ist das Gerät jetzt leer; ein zweites Neuladen brächte nur Flackern
+				if ((await leaveIfGone()) === 'deleted' && !cameGone && !document.querySelector('[data-unsaved]')) { location.replace(GONE_URL); return; }
 			}
 			refreshConsent();
 			// Löschen mit Rückgängig (L-W05): liegengebliebene Löschen nachholen

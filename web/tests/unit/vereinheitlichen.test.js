@@ -125,7 +125,7 @@ test('Umbrüche: Bereich „8–12“ bricht nicht nach dem Strich, Punktketten 
 	const dots = read('lib/Dots.svelte');
 	assert.match(dots, /\{' · '\}/); // Trennpunkt bleibt Text (Vorlesen, Kopieren, Name des Sheets)
 	assert.match(readFileSync(join(SRC, 'app.css'), 'utf8'), /\.tl-dot \{[^}]*inline-block/); // Regeln global, damit Ketten mit Auszeichnung sie von Hand nutzen
-	for (const f of ['lib/BottomSheet.svelte', 'lib/PageHeader.svelte', 'lib/Disclosure.svelte', 'lib/PlanPreview.svelte', 'lib/SessionList.svelte', 'routes/einheit/+page.svelte', 'routes/+page.svelte']) {
+	for (const f of ['lib/BottomSheet.svelte', 'lib/PageHeader.svelte', 'lib/Disclosure.svelte', 'lib/PlanPreview.svelte', 'lib/SessionList.svelte', 'routes/einheit/SessionHeader.svelte', 'routes/+page.svelte']) {
 		assert.match(read(f), /<Dots[\s>]/, f);
 	}
 });
