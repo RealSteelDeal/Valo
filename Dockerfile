@@ -1,5 +1,5 @@
 # 1) Frontend bauen (statische PWA)
-FROM node:22-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /app
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
@@ -18,12 +18,16 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/pocketbase .
 
 # 3) Laufzeit: Binary, Migrationen, gebautes Frontend
 FROM alpine:3.25
-# Sicherheitsupdates der Basis bei jedem Bau (Trivy prüft das fertige Image)
-RUN apk upgrade --no-cache && apk add --no-cache ca-certificates wget
-COPY --from=pb /out/pocketbase /pb/pocketbase
+# Sicherheitsupdates der Basis bei jedem Bau (Trivy prüft das fertige Image). Eigener Nutzer ohne Anmeldung mit
+# fester Nummer: Der Server läuft nicht als root (backend/pocketbase.sh gibt die Rechte beim Start ab).
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates wget su-exec \
+    && adduser -D -H -u 10001 -s /sbin/nologin valo
+COPY --from=pb /out/pocketbase /pb/pocketbase-bin
+COPY --chmod=755 backend/pocketbase.sh /pb/pocketbase
 COPY backend/pb_migrations /pb/pb_migrations
 COPY --from=web /app/build /pb/pb_public
 VOLUME /pb/pb_data
 EXPOSE 8090
-HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8090/api/health || exit 1
-CMD ["/pb/pocketbase", "serve", "--http=0.0.0.0:8090", "--dir=/pb/pb_data", "--migrationsDir=/pb/pb_migrations", "--publicDir=/pb/pb_public"]
+# start-period: lange Migrationen beim Start zählen nicht als „unhealthy“
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD wget -qO- http://127.0.0.1:8090/api/health || exit 1
+CMD ["/pb/pocketbase", "serve", "--http=0.0.0.0:8090", "--dir=/pb/pb_data", "--migrationsDir=/pb/pb_migrations", "--publicDir=/pb/pb_public", "--automigrate=false"]

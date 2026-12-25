@@ -613,7 +613,9 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 
 /* Punktkette mit sauberem Umbruch (Dots.svelte, 24. 12. 2026): Glied bleibt zusammen, der Trennpunkt gehört zum
    folgenden Glied und liegt am Zeilenanfang im abgeschnittenen Rand. */
-.tl-dots { display: block; overflow: hidden; overflow: clip; overflow-clip-margin: 4px; min-width: 0; }
+.tl-dots { display: block; overflow: clip; overflow-clip-margin: 4px; min-width: 0; }
+/* eigener Block: Lightning CSS streicht einen Ersatzwert in derselben Regel (Safari vor 16 kennt clip nicht) */
+@supports not (overflow: clip) { .tl-dots { overflow: hidden; } }
 .tl-dots-in { display: block; margin-left: -0.9em; }
 .tl-dot { position: relative; display: inline-block; max-width: 100%; padding-left: 0.9em; vertical-align: top; box-sizing: border-box; }
 .tl-dot-sep { position: absolute; left: 0; width: 0.9em; text-align: center; white-space: pre; }

@@ -46,7 +46,7 @@
 	import WeekChart from '$lib/WeekChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import VolumeTable from '$lib/VolumeTable.svelte';
-	import { entriesVolume, avgVolume, volumeRows, planVolume, fmtSets, GROUPS, FOCUS_UNITS } from '$lib/volume';
+	import { entriesVolume, avgVolume, volumeRows, planVolume, fmtSets, GROUPS, FOCUS_UNITS, lastByGroup, recencyText } from '$lib/volume';
 	import { muscleLabel } from '$lib/muscles';
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext, tipsState } from '$lib/tips';
@@ -62,6 +62,15 @@
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import SessionList from '$lib/SessionList.svelte';
+	import PeriodNav from '$lib/PeriodNav.svelte';
+	import PeriodView from '$lib/PeriodView.svelte';
+	import LoadTrend from '$lib/LoadTrend.svelte';
+	import WeekTable from '$lib/WeekTable.svelte';
+	import RecentLoad from '$lib/RecentLoad.svelte';
+	import PersonStanding from '@lucide/svelte/icons/person-standing';
+	import { periodRange, parsePeriod, periodKey } from '$lib/period';
+	import { breakNotes } from '$lib/breakNotes';
+	import { pauseOnDay } from '$lib/pauseRows.js';
 	import EmptyState from '$lib/EmptyState.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
 
@@ -73,6 +82,10 @@
 	const NOTICE_PARAMS = ['gespeichert', 'geloescht', 'nachgetragen', 'aktivitaet', 'min', 'doppelt'];
 
 	let tab = $state('woche');
+	// Zeitraum im Überblick (Paket 3): Woche | Monat | Jahr mit Blättern, in der Adresse als `z` und `d`
+	let pKind = $state('woche');
+	let pKey = $state('');
+	let notesV = $state(breakNotes.get());
 	// Gewählte Übung; leer = zuletzt trainierte (V18), ohne Einheiten Beinpresse
 	let exPick = $state('');
 	// Reiter der Übungsseite beim Öffnen (18. 12. 2026): aus der Liste „Verlauf“, von einem Bestwert „Bestwerte“
@@ -163,6 +176,19 @@
 	const firstAt = $derived(Math.min(...[entries[0], activities[0]].filter(Boolean).map((x) => +new Date(String(x.started).replace(' ', 'T')))));
 	const firstWeek = $derived(Number.isFinite(firstAt) ? weekStart(new Date(firstAt)) : null);
 	const shownWeeks = $derived(firstWeek ? weeks.filter((k) => k.start >= firstWeek) : []);
+	const range = $derived(periodRange(pKind, pKey, { now: new Date(), first: Number.isFinite(firstAt) ? new Date(firstAt) : null }));
+	// Die laufende Woche zeigt die Seite selbst; frühere Wochen, Monat und Jahr die Zeitraum-Ansicht
+	const liveWeek = $derived(range.kind === 'woche' && range.current);
+	const goalFn = $derived(breakGoal(goalOf(gLog, catalog.templates), prog));
+	const pauseDay = $derived(pauseOnDay(prog, notesV));
+	function setPeriod(kind, key = '') {
+		// Wechsel der Art: der Zeitraum, in dem der gezeigte beginnt (aus KW 47 wird November), sonst der laufende
+		// Wochen gehören zum Monat ihres Donnerstags: aus dem Monat in seine erste Woche, aus der Woche über den Donnerstag
+		const anchor = kind === 'woche' ? range.weeks[0] || range.start : range.kind === 'woche' ? new Date(range.start.getFullYear(), range.start.getMonth(), range.start.getDate() + 3) : range.start;
+		pKey = key || (range.current ? '' : periodKey(kind, anchor));
+		pKind = kind;
+		syncUrl();
+	}
 	// Körperprofil verschlüsselt und auf diesem Gerät gesperrt: gesperrt ≠ leer (Korrektur A36)
 	let profLocked = $state(!!profileField.locked?.());
 	// Aktive kcal der laufenden Woche (Compendium-MET, Schofield-Grundumsatz); null ohne Körperprofil.
@@ -208,6 +234,8 @@
 	});
 	// Karte „Deine Zahlen“ (Statistik B, 18. 12. 2026): „Soll erreicht“ über bis zu 12 abgeschlossene Wochen
 	const statWeeks = $derived(weekSummary(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), activities, weeks: 13 }));
+	// Trainingslast (Paket 3): die zwölf Wochen bis heute, ab der Woche der ersten Einheit
+	const loadWeeks = $derived(statWeeks.slice(-12).filter((k) => firstWeek && k.start >= firstWeek));
 	// Sätze je Muskelgruppe: große Gruppen mit Soll, die diese Woche schon erreicht sind
 	const volTeaserText = $derived.by(() => {
 		const withSoll = volume.rows.filter((r) => r.soll > 0);
@@ -323,6 +351,15 @@
 		});
 		return { rows: volumeRows({ soll, ist, avg }), avgWeeks: avg.weeks || 4, labels: { name: 'Muskelgruppe', soll: 'Soll', ist: 'Diese Woche', avg: `Ø ${avg.weeks || 4} Wo.` }, focusNotes };
 	});
+	// „Zuletzt belastet“ (Paket 3): nur mit einem Arbeitssatz in den letzten 4 Wochen; Teaser nennt die jüngste Belastung
+	const recent = $derived(lastByGroup(entries, catalog.exercises, { now: new Date() }));
+	const recentTop = $derived.by(() => {
+		const hit = recent.filter((r) => r.daysAgo != null);
+		if (!hit.length) return null;
+		const min = Math.min(...hit.map((r) => r.daysAgo));
+		const names = hit.filter((r) => r.daysAgo === min).map((r) => r.label);
+		return { text: recencyText(min), names: names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ') };
+	});
 	// Tipps: je Abschnitt höchstens einer, einmal gewählt, sobald die Daten da sind (Übung: je gewählter Übung).
 	let sectionTips = $state({ woche: null, schulter: null, ausdauer: null });
 	let exTip = $state(null);
@@ -355,6 +392,7 @@
 		for (const k of NOTICE_PARAMS) u.searchParams.delete(k);
 		if (tab === 'uebung' && exPick) u.searchParams.set('u', exPick); else u.searchParams.delete('u');
 		if (tab === 'ausdauer' && cDevice) u.searchParams.set('g', cDevice); else u.searchParams.delete('g');
+		if (tab === 'woche' && !liveWeek) { u.searchParams.set('z', range.kind); u.searchParams.set('d', range.key); } else { u.searchParams.delete('z'); u.searchParams.delete('d'); }
 		replaceState(u, {});
 	}
 	function setTab(t) { tab = t; syncUrl(); ensureData(); }
@@ -461,6 +499,9 @@
 		tab = TABS.some((t) => t[0] === q.get('tab')) ? q.get('tab') : 'woche';
 		if (q.get('u')) exPick = q.get('u');
 		if (q.get('g')) cDev = q.get('g');
+		const per = parsePeriod(q.get('z'), q.get('d'));
+		pKind = per.kind;
+		pKey = q.get('d') ? per.key : '';
 		ensureData();
 	});
 
@@ -472,12 +513,13 @@
 		const offBody = bodyLog.on((v) => (bodyV = v));
 		const offProg = progress.on((v) => (prog = v));
 		const offProf = profileField.on((_, st) => (profLocked = !!st?.locked));
+		const offNotes = breakNotes.on((v) => (notesV = v));
 		const offOutbox = onOutbox((items) => { outbox = items; uploaded = readUploaded(); if (!items.length && loadStarted) load(); });
 		const offActs = onActivityQueue((items, rec) => {
 			actQueue = items;
 			if (rec) actUploaded = readUploadedActivities();
 		});
-		return () => { offGoal(); offCoach(); offBody(); offProg(); offProf(); offOutbox(); offActs(); toast.clear(); };
+		return () => { offGoal(); offCoach(); offBody(); offProg(); offProf(); offNotes(); offOutbox(); offActs(); toast.clear(); };
 	});
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import Table from '@lucide/svelte/icons/table';
@@ -534,6 +576,10 @@
 					<StartEmpty icon={ChartColumn} photo={placePhoto('verlauf_leer')} title="Noch keine Einheit" text="Die erste Einheit zählt sofort zum Soll." size="large" card class="vempty" data-empty="" />
 					{#if goalLine}<p class="goalline"><a class="tl-textbtn" href="/plan">{goalLine}</a></p>{/if}
 					<TipCard tip={sectionTips.woche} compact class="sec-tip" />
+				{:else}
+				<PeriodNav {range} onkind={(k) => setPeriod(k)} onnav={(key) => setPeriod(range.kind, key)} />
+				{#if !liveWeek}
+					<PeriodView {range} {entries} {activities} goal={goalFn} exercises={catalog.exercises} first={Number.isFinite(firstAt) ? new Date(firstAt) : null} {pauseDay} onopen={setPeriod} />
 				{:else}
 				<!-- Desktop: Serienpfad und Woche links, Erfolge und Details rechts (Spalten etwa gleich hoch, 18. 12. 2026; vorher Mockup DeskV) -->
 				<div class="tl-cols"><div class="tl-col">
@@ -703,25 +749,21 @@
 						</Disclosure>
 					</Disclosure>
 
+					{#if recentTop}
+						{#snippet recentTeaser()}{recentTop.names}{' · '}<b>{recentTop.text}</b>{/snippet}
+						<Disclosure variant="teaser" class="recent" id="zuletzt" icon={PersonStanding} title="Zuletzt belastet" teaser={recentTeaser}>
+							<RecentLoad rows={recent} />
+						</Disclosure>
+					{/if}
+
 					<!-- Ohne Last in dieser Woche (z. B. Montag) der Schnitt statt einer Aufforderung, die längst erfüllt ist (Prüfung 14. 12. 2026, V3) -->
 					<!-- L-X04: Vergleich als Wort mit Pfeil (±15 %, G), der Schnitt steht aufgeklappt -->
 					{#snippet loadTeaser()}{#if now.load}Diese Woche <b>{fmtNum(now.load, 0)}</b>{#if loadAvg.n}{' · '}{loadCompare(now.load, loadAvg.avg)}{/if}{:else if loadAvg.n}Ø {loadAvg.n} Wochen <b>{fmtNum(loadAvg.avg, 0)}</b>{' · '}diese Woche noch keine{:else}Anstrengung im Abschluss angeben{/if}{/snippet}
 					<Disclosure variant="teaser" class="load" id="trainingslast" icon={Gauge} title="Trainingslast" teaser={loadTeaser}>
-						{#if shownWeeks.some((k) => k.load)}
-							<!-- erst ab der Woche der ersten Einheit (wie die Tabelle), Achse in Kalenderwochen wie „Ausdauer je Woche“ (Korrektur B2, B35) -->
-							<LineChart
-								points={shownWeeks.filter((k) => k.load || k.key !== now.key).map((k) => ({ date: k.start, week: k.week, value: k.load, pending: k.pending }))}
-								label="Trainingslast der letzten {shownWeeks.length} Wochen"
-								fmt={(v) => fmtNum(v, 0)}
-								xLabel={(p) => `KW ${p.week}`}
-							/>
-							{#if now.rated}<p class="mute small">Diese Woche Ø Anstrengung {fmtNum(now.rpeAvg)} × Minuten.</p>{/if}
-							{#if loadAvg.n}<p class="mute small">Ø {loadAvg.n} Wochen: {fmtNum(loadAvg.avg, 0)}</p>{/if}
-						{:else}
-							<p class="mute small">Gib im Abschluss die Anstrengung an, dann erscheint hier der Verlauf.</p>
-						{/if}
+						<LoadTrend weeks={loadWeeks} nowStart={now.start} label="Trainingslast der letzten {loadWeeks.length} Wochen" />
+						{#if now.rated}<p class="mute small">Diese Woche Ø Anstrengung {fmtNum(now.rpeAvg)} × Minuten.</p>{/if}
 						<Disclosure class="info" variant="info" summary="Was ist Trainingslast?">
-							<p class="mute small">Anstrengung (1–10) × Dauer in Minuten, summiert pro Woche (Session-RPE nach Foster). Eine relative Zahl: nur mit deinen eigenen Wochen vergleichen. Einheiten ohne Angabe zählen nicht.</p>
+							<p class="mute small">Anstrengung (1–10) × Dauer in Minuten, summiert pro Woche (Session-RPE nach Foster). Eine relative Zahl: nur mit deinen eigenen Wochen vergleichen. Die App bewertet hohe oder niedrige Wochen nicht. Einheiten ohne Angabe zählen nicht.</p>
 						</Disclosure>
 					</Disclosure>
 
@@ -741,21 +783,7 @@
 					<!-- „Soll erreicht“ steht seit 18. 12. 2026 in „Deine Zahlen“: hier nur die Wochenzahl (keine Dublette) -->
 					{#snippet weeksTeaser()}<b>{shownWeeks.length}</b>{' '}{shownWeeks.length === 1 ? 'Woche' : 'Wochen'}{/snippet}
 					<Disclosure variant="teaser" class="wdet" id="wochen" icon={Table} title="Wochen im Detail" teaser={weeksTeaser}>
-						<div class="tablewrap">
-							<table class="weeks">
-								<thead><tr><th>KW</th><th>Kraft</th><th>Ausdauer</th><th>Last</th></tr></thead>
-								<tbody>
-									{#each [...shownWeeks].reverse() as k (k.key)}
-										<tr class:pending={k.pending}>
-											<td>{k.week}</td>
-											<td>{k.kraft}{k.kraftSoll ? `/${k.kraftSoll}` : ''}</td>
-											<td>{fmtNum(k.zone2, 0)}{k.soll ? `/${k.soll}` : ''}{#if k.extra}<small class="outs">davon {fmtNum(k.extra, 0)} zügig ×2</small>{/if}{#if k.outside}<small class="outs">davon {fmtNum(k.outside, 0)} sonstige</small>{/if}</td>
-											<td>{k.load ? fmtNum(k.load, 0) : '–'}</td>
-										</tr>
-									{/each}
-								</tbody>
-							</table>
-						</div>
+						<WeekTable weeks={shownWeeks} />
 						<Disclosure class="info" variant="info" summary="Wie wird das Soll berechnet?">
 							<p class="mute small">
 								Soll aus deinem Wochenplan: {now.kraftSoll}× Kraft und {now.soll}&nbsp;min Ausdauer pro Woche (Tage mit „Bonus“ zählen nicht).
@@ -766,6 +794,7 @@
 					</Disclosure>
 				</div>
 				</div></div>
+				{/if}
 				{/if}
 			{:else if tab === 'uebung' && !trainedEx.length && !exPick}
 				<!-- L-V24: Auswahl erst mit der ersten trainierten Übung -->
@@ -1065,13 +1094,6 @@
 	th { text-align: left; font-weight: 600; color: var(--muted-foreground); font-size: var(--fs-sm); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--border); }
 	td { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--border); white-space: nowrap; }
 	td.nm { white-space: normal; overflow-wrap: anywhere; }
-	/* sieben Spalten: bei 360 px reicht der Platz nur mit schmalerem Abstand */
-	table.weeks th, table.weeks td { padding-right: 4px; }
-	/* im Akkordeon (V17 b) bis an den Rand der Gruppe, damit die sieben Spalten bei 360 px ohne inneres Scrollen passen */
-	:global(details.wdet) .tablewrap { margin: 0 -14px; padding: 0 8px; }
-	:global(details.wdet) table.weeks td { font-size: var(--fs-sm); }
-	:global(details.wdet) table.weeks th { font-size: var(--fs-xs); }
-	.outs { display: block; font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); white-space: normal; }
 	.reps :global(.cup) { width: 18px; height: 18px; flex: none; color: var(--record-ink); }
 	.exlist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
 	.exrow { width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'n c' 's c'; align-items: center; gap: 2px 8px; min-height: var(--row-min-sub); padding: 8px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; text-align: left; color: var(--foreground); }

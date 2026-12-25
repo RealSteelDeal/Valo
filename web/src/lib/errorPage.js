@@ -1,7 +1,7 @@
 // Fehlerseite (Redesign R7, Designkonzept 12.2 „Fehlerseite“, Musterbuch „Seiten: Fehler & Über die App“; rein).
 
 /** Ladefehler eines Seiten-Chunks (Seitenwechsel ohne Netz, Seite noch nicht auf dem Gerät), je Browser anders formuliert. */
-const CHUNK = /dynamically imported module|Importing a module script failed|error loading dynamically imported|Failed to fetch|Load failed|NetworkError/i;
+const CHUNK = /dynamically imported module|Importing a module script failed|error loading dynamically imported|Failed to fetch|Load failed|NetworkError|Unable to preload CSS/i;
 
 /** missing (404) · offline (ohne Netz bzw. Seite nicht geladen) · error (unerwartet). */
 export function errorKind({ status = 500, message = '', online = true } = {}) {

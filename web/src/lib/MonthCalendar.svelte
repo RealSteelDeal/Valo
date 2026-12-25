@@ -11,10 +11,17 @@
 
 	import { reasonLabel } from './breakNotes.js';
 	// pauseDay(dayKey) → { from, reason } | null: pausierte Tage gestreift (22. 12. 2026)
-	let { rows = [], now = new Date(), pauseDay = () => null } = $props();
-	let y = $state(now.getFullYear());
-	let m = $state(now.getMonth());
+	// `month` ({ y, m }) von außen gesetzt (Zeitraum „Monat“ im Überblick): dann ohne eigene Kopfzeile zum Blättern und
+	// ohne die Zeile mit den Summen (beides steht dort darüber); `from` = Herkunft für den Rückweg aus der Einheit.
+	let { rows = [], now = new Date(), pauseDay = () => null, month = null, from = 'verlauf' } = $props();
+	let ownY = $state(now.getFullYear());
+	let ownM = $state(now.getMonth());
+	const y = $derived(month ? month.y : ownY);
+	const m = $derived(month ? month.m : ownM);
 	let picked = $state('');
+	// nur beim Wechsel des Monats schließen, nicht wenn dieselben Werte als neues Objekt kommen
+	const monthKey = $derived(month ? `${month.y}-${month.m}` : '');
+	$effect(() => { void monthKey; picked = ''; });
 	const todayKey = dayKey(now);
 	const marks = $derived(dayMarks(rows));
 	const weeks = $derived(monthGrid(y, m));
@@ -26,8 +33,8 @@
 
 	function shift(dir) {
 		const d = new Date(y, m + dir, 1);
-		y = d.getFullYear();
-		m = d.getMonth();
+		ownY = d.getFullYear();
+		ownM = d.getMonth();
 		picked = '';
 	}
 	function pick(d) {
@@ -44,11 +51,11 @@
 </script>
 
 <section class="cal card" data-testid="month-calendar">
-	<div class="chead">
+	{#if !month}<div class="chead">
 		<button type="button" class="nav" aria-label="Vormonat" onclick={() => shift(-1)}><ChevronLeft aria-hidden="true" /></button>
 		<h2 class="ctitle" aria-live="polite">{monthTitle(y, m)}</h2>
 		<button type="button" class="nav" aria-label="Nächster Monat" disabled={atNow} onclick={() => shift(1)}><ChevronRight aria-hidden="true" /></button>
-	</div>
+	</div>{/if}
 	<div class="grid" role="group" aria-label={monthTitle(y, m)}>
 		{#each WEEKDAYS as w (w)}<span class="wd" aria-hidden="true">{w}</span>{/each}
 		{#each weeks as week, wi (wi)}
@@ -73,7 +80,7 @@
 			{/each}
 		{/each}
 	</div>
-	<p class="cline" data-testid="month-line">{line}</p>
+	{#if !month}<p class="cline" data-testid="month-line">{line}</p>{/if}
 	{#if picked}
 		<div class="pick" data-testid="day-pick">
 			{#if pickedMark}
@@ -82,7 +89,7 @@
 					{#each pickedMark.rows as r (r.href)}<li><a href={r.href}>{rowName(r)}<ChevronRight class="pchev" aria-hidden="true" /></a></li>{/each}
 				</ul>
 			{:else}
-				<p class="pnone">{fmtDay(picked)}: {pickedPause ? pauseWord(pickedPause) : 'Keine Einheit'}{' · '}<a class="tl-textbtn" href={withFrom(`/einheiten/bearbeiten?neu&tag=${picked}`, 'verlauf')}>Nachtragen</a></p>
+				<p class="pnone">{fmtDay(picked)}: {pickedPause ? pauseWord(pickedPause) : 'Keine Einheit'}{' · '}<a class="tl-textbtn" href={withFrom(`/einheiten/bearbeiten?neu&tag=${picked}`, from)}>Nachtragen</a></p>
 			{/if}
 		</div>
 	{/if}

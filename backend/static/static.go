@@ -88,7 +88,10 @@ func Handler(fsys fs.FS, indexFallback bool) func(*core.RequestEvent) error {
 var securityHeaders = map[string]string{
 	"Strict-Transport-Security": "max-age=31536000",
 	"Referrer-Policy":           "strict-origin-when-cross-origin",
-	"Permissions-Policy":        "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()",
+	// Skripte und Stile gelten nur mit passendem Content-Type (Prüfung Server 23. 12. 2026, N12); Go setzt ihn nach
+	// der Endung, hochgeladene Dateien (Fotos, Meldungen) liefert PocketBase mit ihrem geprüften Typ.
+	"X-Content-Type-Options": "nosniff",
+	"Permissions-Policy":     "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()",
 }
 
 const frameAncestors = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"

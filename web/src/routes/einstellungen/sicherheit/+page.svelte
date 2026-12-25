@@ -476,7 +476,7 @@
 	.startbar {
 		position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px;
 		margin: 0 calc(-1 * max(4vw, 16px)) -32px; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border);
+		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--border);
 	}
 	.donemsg { font-weight: 600; }
 </style>

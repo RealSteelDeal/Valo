@@ -14,8 +14,12 @@ var errSweep = errors.New("Dateien ließen sich nicht löschen")
 // Anzahl. PocketBase löscht die Dateien eines gelöschten Datensatzes erst nach dem Commit im Hintergrund; endet der
 // Server genau dann (z. B. Neustart beim Ausrollen), blieben Fotos eines gelöschten Kontos im Speicher liegen
 // (koerper-p4.md 3.4.2 „Konto löschen“). Läuft beim Start vor dem ersten Request (G).
-func SweepOrphans(app core.App) (int, error) {
-	col, err := app.FindCollectionByNameOrId(Collection)
+func SweepOrphans(app core.App) (int, error) { return SweepOrphansOf(app, Collection) }
+
+// SweepOrphansOf räumt genauso die Dateiordner einer anderen Collection mit Dateien auf (Bilder aus „Melden“,
+// Prüfung Server 23. 12. 2026, N12).
+func SweepOrphansOf(app core.App, collection string) (int, error) {
+	col, err := app.FindCollectionByNameOrId(collection)
 	if err != nil {
 		return 0, err
 	}

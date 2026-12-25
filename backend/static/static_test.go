@@ -137,7 +137,7 @@ func TestSecurityHeaders(t *testing.T) {
 		e.Response = rec
 		_ = SecurityHeaders(e)
 		h := rec.Header()
-		if !strings.HasPrefix(h.Get("Strict-Transport-Security"), "max-age=") || h.Get("Referrer-Policy") == "" || !strings.Contains(h.Get("Permissions-Policy"), "camera=()") {
+		if !strings.HasPrefix(h.Get("Strict-Transport-Security"), "max-age=") || h.Get("Referrer-Policy") == "" || h.Get("X-Content-Type-Options") != "nosniff" || !strings.Contains(h.Get("Permissions-Policy"), "camera=()") {
 			t.Errorf("%s: Header fehlen: %v", target, h)
 		}
 		csp := h.Get("Content-Security-Policy")

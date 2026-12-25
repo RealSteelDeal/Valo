@@ -2,9 +2,11 @@ package admin
 
 import (
 	"html"
+	netmail "net/mail"
 	"strings"
 
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/mailer"
 )
 
 // Mails im Stil der App (14. 12. 2026, Wunsch Lukas: „gleich wie bei den Benachrichtigungen“): deutsch, sachlich,
@@ -209,4 +211,43 @@ func systemAlert(e *core.MailerEvent) error {
 	m.HTML = strings.ReplaceAll(t.Body, "{APP_URL}", strings.TrimRight(e.App.Settings().Meta.AppURL, "/"))
 	m.Text = ""
 	return e.Next()
+}
+
+// OffsiteAlert schickt allen Superusern eine Mail, wenn der Upload der Sicherung nach außerhalb des VPS scheitert
+// (Prüfung Server 23. 12. 2026, N11): wie die Systemwarnung zur lokalen Sicherung, im Stil der App. Die
+// Fehlermeldung steht gekürzt im Wortlaut; Zugangsdaten und Passphrase kommen darin nicht vor (offsite nennt nur
+// Namen und Antworten des Speichers). Ohne Mail-Versand bleibt es beim Log.
+func OffsiteAlert(app core.App) func(error) {
+	return func(cause error) {
+		superusers, err := app.FindAllRecords(core.CollectionNameSuperusers)
+		if err != nil {
+			app.Logger().Error("offsite: Warnung nicht verschickt", "error", err)
+			return
+		}
+		t := offsiteAlertMail(cause, app.Settings().Meta.AppURL)
+		for _, su := range superusers {
+			m := &mailer.Message{
+				From:    netmail.Address{Name: app.Settings().Meta.SenderName, Address: app.Settings().Meta.SenderAddress},
+				To:      []netmail.Address{{Address: su.Email()}},
+				Subject: t.Subject,
+				HTML:    t.Body,
+			}
+			if err := app.NewMailClient().Send(m); err != nil {
+				app.Logger().Error("offsite: Warnung nicht verschickt", "error", err)
+			}
+		}
+	}
+}
+
+func offsiteAlertMail(cause error, appURL string) core.EmailTemplate {
+	details := cause.Error()
+	if r := []rune(details); len(r) > 500 {
+		details = string(r[:500]) + "…"
+	}
+	t := mail("⚠️ "+appName+": Sicherung außerhalb des Servers fehlgeschlagen", "Die lokale Sicherung liegt vor, die Kopie außerhalb fehlt.",
+		`<p>Hallo,</p><p>die Sicherung von `+appName+` ließ sich nicht außerhalb des Servers ablegen oder prüfen:</p>`+
+			`<p style="padding:12px 16px;background:#f5f5f5;border-radius:8px;font-size:14px;white-space:pre-wrap">`+html.EscapeString(details)+`</p>`+
+			`<p>Die lokale Sicherung am Server ist davon nicht betroffen. Sieh im Dashboard unter <code>tl_offsite</code> nach, ob Adresse und Zugang stimmen; nach dem Speichern lädt der Server die jüngste Sicherung noch einmal hoch. Die Logs dort nennen den Grund.</p>`)
+	t.Body = strings.ReplaceAll(t.Body, "{APP_URL}", strings.TrimRight(appURL, "/"))
+	return t
 }

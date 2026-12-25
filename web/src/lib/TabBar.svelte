@@ -92,7 +92,7 @@
 		position: fixed; inset: auto 0 0 0; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(max-content, 1fr));
 		container-type: inline-size;
 		padding: 0 max(4px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));
-		background: var(--tabbar-bg); backdrop-filter: blur(var(--tabbar-blur)) saturate(1.6); -webkit-backdrop-filter: blur(var(--tabbar-blur)) saturate(1.6);
+		background: var(--tabbar-bg); -webkit-backdrop-filter: blur(var(--tabbar-blur)) saturate(1.6); backdrop-filter: blur(var(--tabbar-blur)) saturate(1.6);
 		border-top: var(--tabbar-border);
 	}
 	a {
@@ -138,7 +138,7 @@
 		.tabbar {
 			inset: 0 auto 0 0; width: var(--nav-w, 220px); display: flex; flex-direction: column; gap: 2px;
 			padding: calc(28px + env(safe-area-inset-top)) 16px 16px; border-top: 0; border-right: 1px solid var(--border);
-			background: var(--background); backdrop-filter: none; -webkit-backdrop-filter: none;
+			background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none;
 		}
 		.brand { display: block; font-size: 24px; padding: 0 10px 12px; }
 		/* Lockup mit Bildmarke (18. 12. 2026): 40 px hoch, damit die Schrift wie vorher 24 px bleibt (96 von 160 Einheiten) */

@@ -872,10 +872,10 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Timer-Ring | Spur `--muted`, Füllung in der Farbstufe des Countdowns (Kapitel 10), Restzeit `tl-num--xl`, „von X min“ | läuft, pausiert, Ausdauer, letzte Sekunden | 196 px, Strich 6 px (letzte Stufe 7,5 px) | Do: ohne Transition, solange er läuft |
 | Scheiben-Stapel | Scheiben als Rechtecke nach Gewicht hoch | je Seite | – | – |
 | Diagrammfarben | `--chart-1…5` | Reihe 1 wählbar | – | Do: Strichart/Punktform zusätzlich |
-| Zeitraum-Umschalter | Segment im Verlauf je Bereich (z. B. Ausdauer je Gerät) | – | 44 px | Woche/Monat/Jahr für den ganzen Verlauf offen (`auswertung-p3.md`) |
-| Trainingskalender (`MonthCalendar`) | Monatsraster in der Einheiten-Liste, Tag antippen → Einheiten des Tages; Monatsbalken und -zahlen (`MonthBars`, `MonthStatsCard`) | leer, heute | Zelle ≥ 44 px, heute als Kontur | Jahres-Heatmap offen (`auswertung-p3.md`) |
+| Zeitraum-Umschalter | Segment im Verlauf je Bereich (z. B. Ausdauer je Gerät) | – | 44 px | Woche/Monat/Jahr im Überblick seit 24. 12. 2026 (`PeriodNav`); übrige Bereiche offen |
+| Trainingskalender (`MonthCalendar`) | Monatsraster in der Einheiten-Liste, Tag antippen → Einheiten des Tages; Monatsbalken und -zahlen (`MonthBars`, `MonthStatsCard`) | leer, heute | Zelle ≥ 44 px, heute als Kontur | Jahresbild `YearHeatmap` seit 24. 12. 2026 (Jahr-Ansicht im Überblick) |
 | Trainingslast | Akkordeon „Trainingslast“ im Verlauf mit Wochenwerten; Kurve akut/chronisch offen | wenig Daten | – | Don't: Ampel, nur neutraler Hinweis |
-| Körperkarte (offen) | SVG vorn/hinten, Stufen, Liste als Text-Alternative („Zuletzt belastet“, `auswertung-p3.md`) | – | – | Do: Liste immer mit anzeigen |
+| Körperkarte (`BodyMap`, seit 24. 12. 2026) | SVG vorn/hinten, Stufen, Liste als Text-Alternative („Zuletzt belastet“, `auswertung-p3.md`) | – | – | Do: Liste immer mit anzeigen |
 | Zwischenziele (Körper, P4) | Meilenstein-Linie im Gewichtsdiagramm (`LineChart`), Liste | erreicht | – | – |
 | Meilensteine (`MilestoneSheet`) | Abzeichen, erreicht in `--record`, Feier einmal in der Zusammenfassung (Medaille) | – | – | Don't: Dauerschleife |
 | Bestwerte je Gewicht (`ExerciseRecords`) | Tabelle im Reiter „Bestwerte“ der Übungsseite | – | – | – |
@@ -957,7 +957,7 @@ Aufbau, Zustände und Texte jeder Seite stehen in [`docs/referenz/struktur-web-r
 - **Fotos von Menschen** dort, wo genug Platz ist (Anmelden, Willkommen, Heute-Karte, Routinen, leerer Verlauf), nie in Einheit, Sheets, Formularen mit vielen Feldern, Einstellungen oder Rechtsseiten ([`fotos.md`](fotos.md)).
 - **Tiefe, Eingang und Scrollen** nur auf den Seiten in `DEPTH_PATHS` (Kapitel 10); Einheit, Sheets und Formulare nur Tiefe.
 - **Texte** nach [`wording.md`](wording.md) (Tonlage je Stelle, Wortliste in `CLAUDE.md`).
-- **Nicht gebaut** und bewusst offen: Zeiträume Woche/Monat/Jahr, Jahres-Heatmap, Lastkurve und Körperkarte im Verlauf (`auswertung-p3.md`); Studio-Erkennung und Live-Aktivität (iOS-Phase, `studio-ios-p17.md`). **Verworfen:** Chat, Ernährungstagebuch, Schlaf-Logbuch; der Programmgenerator ist durch Planvorschlag und Onboarding erledigt (`extras-p56.md`).
+- **Nicht gebaut** und bewusst offen (Zeiträume Woche/Monat/Jahr, Jahresbild, Lastkurve und Körperkarte im Verlauf sind seit 24. 12. 2026 gebaut, `auswertung-p3.md`): Studio-Erkennung und Live-Aktivität (iOS-Phase, `studio-ios-p17.md`). **Verworfen:** Chat, Ernährungstagebuch, Schlaf-Logbuch; der Programmgenerator ist durch Planvorschlag und Onboarding erledigt (`extras-p56.md`).
 
 ---
 

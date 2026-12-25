@@ -69,6 +69,7 @@ test('Fehlerseite: 404, ohne Netz nicht geladene Seite, unerwarteter Fehler', ()
 	assert.equal(errorKind({ status: 404, online: false }), 'missing');
 	assert.equal(errorKind({ status: 500, message: 'Failed to fetch dynamically imported module: /_app/immutable/nodes/5.js' }), 'offline');
 	assert.equal(errorKind({ status: 500, message: 'Importing a module script failed.' }), 'offline'); // Safari
+	assert.equal(errorKind({ status: 500, message: 'Unable to preload CSS for /_app/immutable/assets/5.css' }), 'offline'); // Vite 8: Stile vor dem Skript
 	assert.equal(errorKind({ status: 500, message: 'Internal Error', online: false }), 'offline');
 	assert.equal(errorKind({ status: 500, message: 'Internal Error' }), 'error');
 	for (const k of ['missing', 'offline', 'error']) {

@@ -107,3 +107,20 @@ func TestLimiterReset(t *testing.T) {
 	}
 	l.Reset("unbekannt") // nichts passiert
 }
+
+// N12: Abgelaufene Schlüssel bleiben nicht bis 10 000 liegen, sondern fallen nach einem Fenster weg.
+func TestSweepExpiredKeys(t *testing.T) {
+	l := New(2, time.Minute)
+	t0 := time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
+	for _, k := range []string{"a", "b", "c"} {
+		l.Allow(k, t0)
+	}
+	l.Allow("d", t0.Add(30*time.Second))
+	l.Allow("e", t0.Add(61*time.Second))
+	if _, ok := l.hits["a"]; ok || len(l.hits) != 2 {
+		t.Fatalf("abgelaufene Schlüssel bleiben: %v", l.hits)
+	}
+	if len(l.hits["d"]) != 1 {
+		t.Fatalf("laufender Schlüssel verändert: %v", l.hits["d"])
+	}
+}
