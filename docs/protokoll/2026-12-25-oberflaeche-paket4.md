@@ -26,7 +26,7 @@ Bewusst nicht geändert: `privacy.js`, `consent.js` und der Einwilligungstext (n
 
 ## Breites Fenster
 
-- Navigation links auf jeder Seite außer Einheit, Onboarding, Einwilligung, Registrierung (`showsSideNav`, `sideTab`); der Eltern-Tab ist hervorgehoben. Als Karte mit Vorher-Nachher-Bild an Lukas (Empfehlung gebaut).
+- Navigation links auf jeder Seite außer Einheit, Onboarding, Einwilligung, Registrierung (`showsSideNav`, `sideTab`); der Eltern-Tab ist hervorgehoben. Lukas per Karte mit Vorher-Nachher-Bild, 25. 12. 2026: „Ja, überall außer in der Einheit“.
 - `--page-max`, `--page-pad`, `--page-inset` in `app.css`: einspaltige Seiten und Reiter 760 px, zweispaltige 1064 px, gleiche linke Kante. Damit bleiben Tabellen, Diagramme, Formulare und die Reiter des Verlaufs in der Spalte (V-032, V-033, V-096, V-097, U-121, S-049, V-034).
 - Sheets über der Inhaltsspalte, ohne Ziehgriff bei Maus (E-097, K-123, V-101); Hover nur bei Zeiger mit Hover, auch in der Navigation (U-122); Fließtext in Akkordeons höchstens 68 Zeichen (V-035); Leerzustand-Foto höchstens 360 px hoch (V-031); Farbschimmer läuft ab 640 px in der Spalte aus (K-045); Foto-Raster nutzt die Breite; Gerätewahl in der Einheit ab 800 px vierspaltig (E-039); Sprunglink „Zur Navigation“ (U-103).
 

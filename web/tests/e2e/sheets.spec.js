@@ -43,7 +43,7 @@ async function eachSheet(page, check) {
 for (const [width, height] of [[1280, 800], [700, 900]]) {
 	test.describe(`${width} px`, () => {
 		test.use({ ...desktop, viewport: { width, height } });
-		test(`Sheets liegen ab 640 px mittig und ganz im Bild (${width} × ${height})`, async ({ page }) => {
+		test(`Sheets liegen ab 640 px mittig über dem Inhalt und ganz im Bild (${width} × ${height})`, async ({ page }) => {
 			const db = await mockApi(page, { preset: presetRoutines() });
 			db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 88 };
 			await login(page);
@@ -53,7 +53,9 @@ for (const [width, height] of [[1280, 800], [700, 900]]) {
 				expect(r.r).toBeLessThanOrEqual(width);
 				expect(r.t).toBeGreaterThanOrEqual(0);
 				expect(r.b).toBeLessThanOrEqual(height);
-				expect(Math.abs((r.l + r.r) / 2 - width / 2)).toBeLessThanOrEqual(2);
+				// ab 1024 px über der Inhaltsspalte: um die halbe Navigationsbreite (220 px) nach rechts
+				const nav = width >= 1024 ? 220 : 0;
+				expect(Math.abs((r.l + r.r) / 2 - (width + nav) / 2)).toBeLessThanOrEqual(2);
 				expect(r.w).toBe(480);
 				expect(Math.round(height - r.b)).toBe(16);
 			});
