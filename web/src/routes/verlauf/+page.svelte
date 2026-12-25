@@ -1102,4 +1102,6 @@
 	.exrow :global(svg) { grid-area: c; width: 18px; height: 18px; color: var(--muted-foreground); }
 	.exportlink { margin: 24px 0 0; font-size: var(--fs-md); }
 	.exportlink a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); }
+	/* breites Fenster: Kopf und Reiter bleiben schmal, auch wenn der Überblick zweispaltig wird (kein Springen beim Reiterwechsel) */
+	@media (min-width: 1024px) { main > :global(.tl-page-head), .tabs { max-width: 696px; } }
 </style>

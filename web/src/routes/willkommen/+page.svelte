@@ -44,6 +44,7 @@
 	import { toaster } from '$lib/toast.svelte.js';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import { WORD_KEEP_EDITING } from '$lib/words.js';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import { placePhoto } from '$lib/stockPhotos';
@@ -826,23 +827,21 @@
 		{/if}
 
 		<!-- Hauptaktion fest unten (Leitlinie „Einfach“ Ebene 1): genau eine gefüllt, daneben Rahmen- bzw. Textknöpfe -->
-		<div class="ob-bar">
-			<div class="ob-bin">
-				{#if msg}<p class="ob-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
-				{:else if step === 'plan' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Anlegen geht nur mit Netz. Deine Antworten sind gespeichert.</p>{/if}
-				{#if step === 'plan' && mode === 'restart' && !msg}<p class="ob-small ob-replace" data-testid="replace-note">Ersetzt deinen Wochenplan. Deine Routinen bleiben im Tab Plan.</p>{/if}
-				{#if step === 'daten' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz.</p>{/if}
-				{#if step === 'gesundheitsangaben' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz. Die Gesundheitsfragen kannst du später im Trainingsprofil beantworten.</p>{/if}
-				<button type="button" class="primary" disabled={busy || ((step === 'daten' || step === 'gesundheitsangaben') && !online)} aria-busy={busy} onclick={primary}>{#if step === 'fertig' && !todayRoutine}<Check aria-hidden="true" />{/if}{primaryLabel}</button>
-				{#if step === 'gesundheitsangaben'}
-					<button type="button" class="secondary" onclick={declineB}>Ohne Gesundheitsangaben weiter</button>
-				{:else if step === 'plan' && !own.length}
-					<button type="button" class="secondary" disabled={busy} onclick={standard}>Lieber den Standardplan</button>
-				{:else if step === 'ueber' || step === 'training' || step === 'ziele' || step === 'gesundheit'}
-					<button type="button" class="secondary" onclick={skip}>Ohne Angaben weiter</button>
-				{/if}
-			</div>
-		</div>
+		<ActionBar class="ob-bar">
+			{#if msg}<p class="ob-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
+			{:else if step === 'plan' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Anlegen geht nur mit Netz. Deine Antworten sind gespeichert.</p>{/if}
+			{#if step === 'plan' && mode === 'restart' && !msg}<p class="ob-small ob-replace" data-testid="replace-note">Ersetzt deinen Wochenplan. Deine Routinen bleiben im Tab Plan.</p>{/if}
+			{#if step === 'daten' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz.</p>{/if}
+			{#if step === 'gesundheitsangaben' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz. Die Gesundheitsfragen kannst du später im Trainingsprofil beantworten.</p>{/if}
+			<button type="button" class="primary" disabled={busy || ((step === 'daten' || step === 'gesundheitsangaben') && !online)} aria-busy={busy} onclick={primary}>{#if step === 'fertig' && !todayRoutine}<Check aria-hidden="true" />{/if}{primaryLabel}</button>
+			{#if step === 'gesundheitsangaben'}
+				<button type="button" class="secondary" onclick={declineB}>Ohne Gesundheitsangaben weiter</button>
+			{:else if step === 'plan' && !own.length}
+				<button type="button" class="secondary" disabled={busy} onclick={standard}>Lieber den Standardplan</button>
+			{:else if step === 'ueber' || step === 'training' || step === 'ziele' || step === 'gesundheit'}
+				<button type="button" class="secondary" onclick={skip}>Ohne Angaben weiter</button>
+			{/if}
+		</ActionBar>
 	{/if}
 </main>
 
@@ -923,13 +922,6 @@
 	.ob-week b { color: var(--muted-foreground); }
 	.ob-week .rest span, .ob-week small { color: var(--muted-foreground); }
 	.ob-week .restline { grid-template-columns: minmax(0, 1fr); }
-	.ob-bar {
-		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--background) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
-	}
-	.ob-bin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
-	.ob-bin button { width: 100%; }
 	.ob-msg { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); line-height: 1.4; color: var(--destructive-ink); }
 	.ob-msg.ob-off { color: var(--muted-foreground); }
 	.ob-msg :global(svg) { width: 16px; height: 16px; flex: none; }

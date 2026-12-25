@@ -179,10 +179,10 @@ test('Willkommen: alle Schritte', async ({ page }, ti) => {
 	await next();
 	await h1('Gesundheitsangaben');
 	await S(page, ti, 'willkommen-gesundheitsangaben', 'Gesundheitsangaben (Einwilligung B)', 'Seite', R, Q, 'Deine Ziele › Weiter', true);
-	await next('Einverstanden');
+	await next('Einwilligen');
 	await h1('Gesundheit');
 	await page.getByRole('radio', { name: 'Nein' }).click();
-	await S(page, ti, 'willkommen-gesundheit', 'Gesundheit', 'Seite', R, Q, 'Gesundheitsangaben › Einverstanden', true);
+	await S(page, ti, 'willkommen-gesundheit', 'Gesundheit', 'Seite', R, Q, 'Gesundheitsangaben › Einwilligen', true);
 	await page.getByRole('button', { name: 'Keine', exact: true }).click();
 	await next();
 	await h1('Dein Plan');
@@ -1055,7 +1055,7 @@ test('Gegenprüfung: Willkommen – Warum je Frage, Akkordeons, Dein Plan', asyn
 	await S(page, ti, 'willkommen-ziele-mehr', 'Deine Ziele: Akkordeons aufgeklappt (Gewichten, Etwas besonders trainieren?)', 'Akkordeon', R, `${Q}:700`, 'Deine Ziele › Akkordeons', true);
 	await next();
 	await h1('Gesundheitsangaben');
-	await next('Einverstanden');
+	await next('Einwilligen');
 	await h1('Gesundheit');
 	await page.getByRole('radio', { name: 'Nein' }).click();
 	await page.getByRole('button', { name: 'Keine', exact: true }).click();

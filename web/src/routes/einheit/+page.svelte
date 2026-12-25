@@ -24,6 +24,7 @@
 	import { activityThumb, exerciseThumb } from '$lib/media';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import { trackingOf, formatSet, targetText, recentKeys, swapReps, defaultTarget } from '$lib/exercises';
 	import { baseOf, targetAt, shiftOf, varies, variesKg, variesReps, planRun, hintForBase } from '$lib/setTargets';
 	import { schedulePush, cancelPush, scheduleUploadCheck, uploadRef, refreshPush, pushSupport, deviceEnabled, permission, enablePush } from '$lib/push';
@@ -2996,11 +2997,13 @@
 		</section>
 		<!-- Feste Leiste (N19). Felder darüber bleiben über scroll-padding sichtbar; in iOS liegt die Leiste bei offener
 		     Tastatur hinter ihr (fest am Layout-Viewport) und verdeckt kein Feld. -->
-		<div class="finbar">
+		<ActionBar class="finbar">
 			{#if saveError}<p class="saveerr" role="alert">{saveError}</p>{/if}
-			<button class="secondary" onclick={resumeTraining} aria-label="Zurück zur Einheit">Zurück</button>
-			<button class="primary save" disabled={saving} onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={finish}>Einheit speichern</button>
-		</div>
+			<div class="finacts">
+				<button class="secondary" onclick={resumeTraining} aria-label="Zurück zur Einheit">Zurück</button>
+				<button class="primary save" disabled={saving} onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={finish}>Einheit speichern</button>
+			</div>
+		</ActionBar>
 		{/if}
 	</main>
 
@@ -3265,8 +3268,8 @@
 	.bar.photohead > :global(*:not(.headphoto)) { position: relative; z-index: 1; }
 	.headphoto { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 	.headphoto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--background) 82%, transparent) 0%, color-mix(in srgb, var(--background) 45%, transparent) 70%, color-mix(in srgb, var(--background) 70%, transparent) 100%); }
-	.startband { position: relative; height: 112px; margin: 0 calc(-1 * max(4vw, 16px)); display: flex; align-items: flex-end; overflow: hidden; }
-	.sb-txt { position: relative; z-index: 1; margin: 0; padding: 0 max(4vw, 16px) 4px; display: grid; gap: 2px; text-align: left; }
+	.startband { position: relative; height: 112px; margin: 0 calc(-1 * var(--page-pad)); display: flex; align-items: flex-end; overflow: hidden; }
+	.sb-txt { position: relative; z-index: 1; margin: 0; padding: 0 var(--page-pad) 4px; display: grid; gap: 2px; text-align: left; }
 	.sb-eye { font: var(--eyebrow-weight, 700) var(--fs-xs) var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
 	.sb-flow { font-size: var(--fs-sm); color: var(--foreground); }
 	/* Ruhige Einheit (18. 12. 2026): Titelzeile mit Bild, Name und ⋯, darunter leise Zeile „Block · n min“ (Satzschrift) */
@@ -3606,15 +3609,10 @@
 	.it.dropped h3 { text-decoration: line-through; color: var(--muted-foreground); }
 	/* Feste Leiste wie die Schrittnavigation: „Zurück“ als Rahmen, „Einheit speichern“ als einzige Hauptaktion */
 	main.finmain { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
-	.finbar {
-		position: fixed; inset: auto 0 0 0; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 8px;
-		padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-		border-top: 1px solid var(--border);
-	}
+	.finacts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 8px; }
 	:global(html:has(main.finmain)) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 	.save:not(:disabled):active, .stepnav .nav:not(:disabled):active { transform: scale(0.98); }
-	.saveerr { grid-column: 1 / -1; margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
+	.saveerr { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	.discard { background: transparent; color: var(--muted-foreground); }
 
 	.danger-out { color: var(--destructive-ink); background: transparent; }
@@ -3666,7 +3664,9 @@
 	/* L-E26 (mit L-V17, L-Z13): iPad quer und breite Fenster – Kopf, Schrittleiste, Pausen-Panel und Speicherleiste in
 	   der Spalte von main (760 px), mittig; der Hintergrund der Leisten bleibt randlos */
 	@media (min-width: 800px) {
-		.bar, .stepnav, .finbar { padding-inline: max(16px, calc(50% - 364px)); }
+		.bar, .stepnav { padding-inline: max(16px, calc(50% - 364px)); }
+		/* niedrige, breite Fenster: Gerätewahl in zwei statt vier Zeilen, START bleibt über der Leiste */
+		.acts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 		.rest { left: max(12px, calc(50% - 368px)); right: max(12px, calc(50% - 368px)); }
 	}
 	@media (prefers-reduced-motion: reduce) {

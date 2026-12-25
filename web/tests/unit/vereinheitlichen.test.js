@@ -140,3 +140,30 @@ test('Abgewiesene Einheit: beim Ansehen erkennbar und dort neu hochladbar', () =
 	assert.match(page, /Erneut hochladen/);
 	assert.ok(page.includes("netOnly(rejected ? 'Hochladen' : 'Bearbeiten')"));
 });
+
+test('Leiste mit der Hauptaktion: Seiten bauen keine eigene, sondern nutzen ActionBar (25. 12. 2026)', () => {
+	// Erlaubt bleiben die Schrittleiste der Einheit (drei Symbole, eigene Form) und die Tab-Leiste.
+	const own = { 'routes/einheit/+page.svelte': ['.stepnav'] };
+	const bad = [];
+	for (const f of files(['.svelte']).filter((f) => f.startsWith('routes/') || f === 'lib/SessionSummary.svelte')) {
+		const css = (/<style[\s\S]*?<\/style>/.exec(read(f)) || [''])[0].replace(/\/\*[\s\S]*?\*\//g, '');
+		for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+			const sel = m[1].trim();
+			const body = m[2];
+			const fixedBottom = /position:\s*fixed/.test(body) && /(inset:\s*auto 0 0|bottom:\s*0)/.test(body);
+			const stickyBottom = /position:\s*sticky/.test(body) && /bottom:\s*0/.test(body);
+			if ((fixedBottom || stickyBottom) && !(own[f] || []).includes(sel)) bad.push(`${f}: ${sel}`);
+		}
+	}
+	assert.deepEqual(bad, []);
+	const bar = read('lib/ActionBar.svelte');
+	assert.match(bar, /max-width: var\(--page-max\)/);
+	assert.match(bar, /var\(--nav-w, 0px\)/);
+	assert.doesNotMatch(bar, /font-size/, 'Schrift der Hauptaktion kommt aus --btn-font');
+	const app = read('app.css');
+	assert.match(app, /main \{ max-width: var\(--page-max\); [^}]*padding: 16px var\(--page-pad\); \}/);
+	for (const f of files(['.svelte']).filter((f) => f.startsWith('routes/'))) {
+		const n = tags(strip(read(f)), 'ActionBar').length;
+		if (n) assert.ok(/import ActionBar from/.test(read(f)), f);
+	}
+});

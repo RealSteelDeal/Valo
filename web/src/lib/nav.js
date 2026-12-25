@@ -27,6 +27,26 @@ export const showsTabs = (path) => {
 	return TAB_PATHS.includes(p) || SUB_PATHS.includes(p) || p in ALIAS_PATHS;
 };
 
+/**
+ * Ohne Navigation auch im breiten Fenster (ab 1024 px, 25. 12. 2026): die laufende Einheit (eigene Leisten, nichts lenkt ab)
+ * und die Wege vor der App (Onboarding, Einwilligung, Registrierung). Alle anderen Seiten zeigen dort die Navigation
+ * links, auch die Formularseiten ohne Tab-Leiste am Handy: sonst springt der Inhalt beim Wechsel in die Fenstermitte.
+ */
+const NO_SIDE_NAV = ['/einheit', '/willkommen', '/einwilligung', '/registrieren'];
+export const showsSideNav = (path) => {
+	const p = normPath(path);
+	return !NO_SIDE_NAV.some((n) => p === n || p.startsWith(`${n}/`));
+};
+
+/** Eltern-Tab einer Unterseite ohne Tab-Leiste für die Navigation links; null, wenn sie zu keinem Tab gehört. */
+export function sideTab(path) {
+	const p = normPath(path);
+	if (p.startsWith('/einheiten/')) return '/verlauf';
+	if (['/ueber', '/datenschutz'].some((n) => p === n || p.startsWith(`${n}/`))) return '/einstellungen';
+	const t = parentTab(p);
+	return t === '/' ? null : t;
+}
+
 /** Eltern-Tab eines Pfads: der längste Tab-Pfad, mit dem er beginnt (`/plan/uebungen` → `/plan`), sonst Start. */
 export const parentTab = (path) => {
 	const p = normPath(path);

@@ -90,7 +90,7 @@ test('M-12: Gewichtssprung wird erfasst, aber „prüfen“ statt Bestwert; „S
 	await set(page, 0).click();
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '120');
 	await set(page, 1).click();
-	await expect(page.locator('[data-undo-toast]')).toContainText('120 kg, doppelt so viel wie zuletzt (60). Stimmt das?');
+	await expect(page.locator('[data-undo-toast]')).toContainText('120 kg, doppelt so viel wie letztes Mal (60\u00a0kg). Stimmt das?');
 	await expect(set(page, 1)).toContainText('prüfen');
 	await expect(set(page, 1)).not.toHaveClass(/best/);
 	await set(page, 1).click();

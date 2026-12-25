@@ -11,6 +11,7 @@
 	import Dots from './Dots.svelte';
 	import { recordText, recordCompare } from './summary.js';
 	import TipCard from './TipCard.svelte';
+	import ActionBar from './ActionBar.svelte';
 	import ReportButton from './ReportButton.svelte';
 	import { pickTips, readTipContext } from './tips.js';
 	import { canFetchHealth, importInfo, nearbyText, NO_HR_TEXT } from './hrImport.js';
@@ -429,7 +430,7 @@
 		<!-- L-E17: „Fertig“ als feste Leiste unten (wie .finbar der Einheit), Karten scrollen darüber -->
 		<div class="sumspace" aria-hidden="true"></div>
 		</div></div>
-		<div class="sumbar"><a class="btn primary go" href="/">Fertig</a></div>
+		<ActionBar class="sumbar"><a class="btn primary go" href="/">Fertig</a></ActionBar>
 	</main>
 	{#if shareOk}<ShareSheet open={shareOpen} data={sum} onclose={() => (shareOpen = false)} />{/if}
 {/if}
@@ -515,18 +516,14 @@
 	.reached.calm { font-weight: 500; }
 	.reached.calm .rico { color: var(--icon); }
 	.first :global(.ti) { width: 18px; height: 18px; color: var(--muted-foreground); }
-	.go { width: 100%; min-height: 52px; font-size: var(--fs-xl); }
+	/* breite Fenster: der Knopf bleibt knopfbreit und mittig statt über die ganze Leiste */
+	.go { justify-self: center; width: min(100%, 420px); }
 	.done :global(.more) { text-align: left; }
 	.morebody { display: grid; gap: 12px; text-align: left; }
 	.morebody .up { justify-content: flex-start; }
 	.morerow { display: flex; flex-wrap: wrap; gap: 8px; }
 	.hrnote { margin: 0; font-size: var(--fs-md); text-align: left; }
 	.go.primary { margin-top: 0; }
-	.sumbar {
-		position: fixed; inset: auto 0 0 0; z-index: 4; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-		border-top: 1px solid var(--border);
-	}
 	.sumspace { height: calc(76px + env(safe-area-inset-bottom)); }
 	.feier-slot { display: grid; }
 	.feier { text-align: left; display: grid; gap: 4px; }

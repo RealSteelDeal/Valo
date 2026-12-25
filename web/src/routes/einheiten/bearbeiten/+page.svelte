@@ -8,6 +8,7 @@
 	import { goto } from '$app/navigation';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import { pb } from '$lib/pb';
 	import { reachedServer, noConnection, failReason } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
@@ -1225,7 +1226,7 @@
 			<button class="danger-out" onclick={() => (confirm = true)}>Einheit löschen</button>
 		{/if}
 
-		<div class="savebar">
+		<ActionBar class="savebar" sticky>
 			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
 			{#if viewing}
 				{#if offlineAt || !net.online}<p class="mute netonly">{netOnly(rejected ? 'Hochladen' : 'Bearbeiten')}</p>{/if}
@@ -1250,7 +1251,7 @@
 					<button class="primary" disabled={saving || (!dirty && !rejected)} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : rejected ? 'Erneut hochladen' : 'Keine Änderungen'}</button>
 				</div>
 			{/if}
-		</div>
+		</ActionBar>
 	{/if}
 </main>
 
@@ -1432,13 +1433,6 @@
 	.inl { min-height: 44px; padding: 0 4px; font-size: inherit; }
 	.editbtns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 	.brisk-mark { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; vertical-align: middle; background: var(--primary-soft); color: var(--primary-ink); }
-	.savebar {
-		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--border);
-		display: grid; gap: 8px;
-	}
-	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
-	.savebar button:disabled { background: var(--muted); color: var(--muted-foreground); opacity: 1; }
 	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
 	:global(.delsheet) button { min-height: var(--btn-height); font-size: var(--fs-xl); }

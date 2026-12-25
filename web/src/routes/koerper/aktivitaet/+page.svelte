@@ -1,6 +1,7 @@
 <script>
 	import { radioGroup } from '$lib/radioGroup.js';
 	import Skeleton from '$lib/Skeleton.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
@@ -287,10 +288,10 @@
 			<button class="danger-out" onclick={() => (confirm = true)}>Aktivität löschen</button>
 		{/if}
 
-		<div class="savebar">
+		<ActionBar class="savebar" sticky>
 			{#if msg || invalidMsg}<p class="msg" role="alert">{msg || invalidMsg}</p>{/if}
 			<button class="primary" disabled={saving || (mode !== 'new' && !dirty && !rejected)} onclick={save}>{saving ? 'Speichert …' : mode === 'new' ? 'Aktivität speichern' : dirty ? 'Änderungen speichern' : rejected ? 'Erneut hochladen' : 'Keine Änderungen'}</button>
-		</div>
+		</ActionBar>
 	{/if}
 </main>
 
@@ -334,13 +335,6 @@
 	.method b { color: var(--foreground); }
 	.src { font-size: var(--fs-sm); margin: 8px 0 0; }
 	.danger-out { width: 100%; margin-top: 28px; }
-	.savebar {
-		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--border);
-		display: grid; gap: 8px;
-	}
-	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
-	.savebar button:disabled { background: var(--muted); color: var(--muted-foreground); opacity: 1; }
 	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }
 	:global(.delsheet) button { min-height: var(--btn-height); font-size: var(--fs-xl); }

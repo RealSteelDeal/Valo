@@ -35,6 +35,7 @@
 	import { toaster, passToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import PageHeader from '$lib/PageHeader.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import PhotoBackdrop from '$lib/PhotoBackdrop.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
@@ -269,14 +270,12 @@
 	</div>
 </main>
 
-<div class="savebar">
-	<div class="sbin" bind:clientHeight={barIn}>
-		{#if dirty && !online}<p class="offl"><CloudOff aria-hidden="true" />Woche festlegen geht nur mit Netz.</p>
-		{:else if msg}<p class="err" role="alert">{msg}</p>
-		{:else if week.rows.some((r) => !r.paused)}<p class="bhint">Termin antippen, um ihn nur in KW {kw} zu verschieben.</p>{/if}
-		<button class="primary" disabled={busy || (dirty && !online)} onclick={fix}>{busy ? 'Speichert …' : 'Woche festlegen'}</button>
-	</div>
-</div>
+<ActionBar class="savebar" bind:height={barIn}>
+	{#if dirty && !online}<p class="offl"><CloudOff aria-hidden="true" />Woche festlegen geht nur mit Netz.</p>
+	{:else if msg}<p class="err" role="alert">{msg}</p>
+	{:else if week.rows.some((r) => !r.paused)}<p class="bhint">Termin antippen, um ihn nur in KW {kw} zu verschieben.</p>{/if}
+	<button class="primary" disabled={busy || (dirty && !online)} onclick={fix}>{busy ? 'Speichert …' : 'Woche festlegen'}</button>
+</ActionBar>
 
 <UndoToast toast={toast.current} bottom={barIn + 52} onundo={() => toast.undo()} />
 
@@ -322,14 +321,6 @@
 	.flag.warn { color: var(--warning-ink); }
 	.row :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	.skipped { border: 1px dashed var(--border); background: transparent; }
-	.savebar {
-		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
-	}
-	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
-	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
-	.savebar button:disabled { background: var(--muted); color: var(--muted-foreground); opacity: 1; }
 	.bhint, .offl, .err { margin: 0; text-align: center; font-size: var(--fs-md); color: var(--muted-foreground); display: flex; gap: 6px; justify-content: center; align-items: center; }
 	.err { color: var(--destructive-ink); }
 	.offl :global(svg) { width: 16px; height: 16px; }

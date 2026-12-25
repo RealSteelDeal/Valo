@@ -536,7 +536,7 @@ for (const width of [390, 360]) {
 		await loginOnly(page);
 		await expect(page).toHaveURL(/\/willkommen$/);
 		// Konto mit A (F6): „Deine Daten“ steht als /einwilligung im eigenen Test (Einwilligung bei 390/360 px)
-		const steps = [['Willkommen', 'Los geht’s'], ['Über dich', 'Ohne Angaben weiter'], ['Erfahrung und Zeit', 'Ohne Angaben weiter'], ['Deine Ziele', 'Ohne Angaben weiter'], ['Gesundheitsangaben', 'Einverstanden'], ['Gesundheit', 'Ohne Angaben weiter'], ['Dein Plan', null]];
+		const steps = [['Willkommen', 'Los geht’s'], ['Über dich', 'Ohne Angaben weiter'], ['Erfahrung und Zeit', 'Ohne Angaben weiter'], ['Deine Ziele', 'Ohne Angaben weiter'], ['Gesundheitsangaben', 'Einwilligen'], ['Gesundheit', 'Ohne Angaben weiter'], ['Dein Plan', null]];
 		for (const [title, go] of steps) {
 			await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth), title).toBeLessThanOrEqual(width);

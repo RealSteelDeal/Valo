@@ -7,7 +7,7 @@
 </script>
 
 <p class="rway" data-testid="pause-reason-way">
-	Einen Grund wie „krank“ kannst du angeben, wenn du der neuen Fassung der Einwilligung zustimmst.
+	Einen Grund wie „krank“ kannst du angeben, wenn du in die neue Fassung einwilligst.
 	<a class="tl-textbtn" href="/einwilligung?erneut&ziel={encodeURIComponent(ziel)}">Einwilligung ansehen</a>
 </p>
 

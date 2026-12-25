@@ -193,7 +193,7 @@ test('Timer-Karte: Gerät als Titel mit „Gerät ändern“, Dauer erst nach Ti
 });
 
 test('Abschluss (N19): Kennzahlenzeile, Anstrengung vor Schulter, Teile und Notiz als Akkordeon, feste Leiste', () => {
-	const fin = page.slice(page.indexOf('<section class="card fin"'), page.indexOf('<div class="finbar"') + 400);
+	const fin = page.slice(page.indexOf('<section class="card fin"'), page.indexOf('<ActionBar class="finbar"') + 500);
 	assert.match(fin, /<p class="kpis">/);
 	assert.ok(fin.indexOf('<EffortField') < fin.indexOf('<ShoulderField'), 'Anstrengung zuerst');
 	assert.match(fin, /<EffortField bind:value=\{s\.fin\.rpe\} suggested=\{Math\.max\(0, s\.fin\.rpeSug \|\| 0\)\} onchange=\{effortChanged\}/); // Regler mit Vorschlag (19. 12. 2026)

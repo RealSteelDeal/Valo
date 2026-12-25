@@ -42,6 +42,7 @@
 	import CardioBlockSheet from '$lib/CardioBlockSheet.svelte';
 	import ItemSheet from '$lib/ItemSheet.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import SheetAsk from '$lib/SheetAsk.svelte';
 	import ReportButton from '$lib/ReportButton.svelte';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
@@ -671,24 +672,22 @@
 </main>
 
 {#if dirty || ok || msg}
-	<div class="savebar">
-		<div class="sbin">
-			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
-			{#if ok}<p class="okmsg" role="status"><OkText text={ok} ok /></p>{/if}
-			{#if dirty && !form.blocks.length}
-				<!-- L-S18: nur der Name – „Speichern“ als Outline, die Hauptaktion bleibt „Block hinzufügen“ -->
-				<p class="offl" id="empty-note">Noch leer</p>
-				<button class="secondary" aria-describedby="empty-note" onclick={() => save()}>Speichern</button>
-			{:else if dirty && clash}
-				<p class="msg" role="alert">Diese Routine wurde inzwischen auf einem anderen Gerät geändert. Welcher Stand soll gelten?</p>
-				<button class="primary" disabled={!online || saving} onclick={() => save(true)}>Meinen Stand speichern</button>
-				<button class="secondary" disabled={!online || saving} onclick={loadOther}>Anderen Stand laden</button>
-			{:else if dirty}
-				{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Speichern geht nur mit Netz. Der Entwurf bleibt auf diesem Gerät.</p>{/if}
-				<button class="primary" disabled={!online || saving} onclick={() => save()}>{saving ? 'Speichert …' : 'Speichern'}</button>
-			{/if}
-		</div>
-	</div>
+	<ActionBar class="savebar">
+		{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
+		{#if ok}<p class="okmsg" role="status"><OkText text={ok} ok /></p>{/if}
+		{#if dirty && !form.blocks.length}
+			<!-- L-S18: nur der Name – „Speichern“ als Outline, die Hauptaktion bleibt „Block hinzufügen“ -->
+			<p class="offl" id="empty-note">Noch leer</p>
+			<button class="secondary" aria-describedby="empty-note" onclick={() => save()}>Speichern</button>
+		{:else if dirty && clash}
+			<p class="msg" role="alert">Diese Routine wurde inzwischen auf einem anderen Gerät geändert. Welcher Stand soll gelten?</p>
+			<button class="primary" disabled={!online || saving} onclick={() => save(true)}>Meinen Stand speichern</button>
+			<button class="secondary" disabled={!online || saving} onclick={loadOther}>Anderen Stand laden</button>
+		{:else if dirty}
+			{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Speichern geht nur mit Netz. Der Entwurf bleibt auf diesem Gerät.</p>{/if}
+			<button class="primary" disabled={!online || saving} onclick={() => save()}>{saving ? 'Speichert …' : 'Speichern'}</button>
+		{/if}
+	</ActionBar>
 {/if}
 
 <UndoToast toast={toast.current} bottom={dirty ? 104 : 24} onundo={() => toast.undo()} />
@@ -811,7 +810,7 @@
 	.editor.withbar { padding-bottom: 120px; }
 	.ehead {
 		position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px;
-		margin: 0 calc(-1 * max(4vw, 16px)); padding: calc(8px + var(--veil-pad) + env(safe-area-inset-top)) max(4vw, 16px) 8px; margin-top: calc(-1 * env(safe-area-inset-top));
+		margin: 0 calc(-1 * var(--page-pad)); padding: calc(8px + var(--veil-pad) + env(safe-area-inset-top)) var(--page-pad) 8px; margin-top: calc(-1 * env(safe-area-inset-top));
 		background: color-mix(in oklch, var(--background) 86%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 		border-bottom: 1px solid var(--border);
 	}
@@ -869,14 +868,6 @@
 	.tile small { font-size: var(--fs-sm); color: var(--muted-foreground); line-height: 1.3; }
 	.ferr { color: var(--destructive-ink); font-size: var(--fs-sm); margin: 6px 2px 0; }
 	.ferr.top { margin-top: 6px; }
-	.savebar {
-		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
-	}
-	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
-	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
-	.savebar button:disabled { background: var(--muted); color: var(--muted-foreground); opacity: 1; }
 	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	.okmsg { margin: 0; font-size: var(--fs-md); }
 	.offl { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--muted-foreground); }

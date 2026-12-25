@@ -13,6 +13,7 @@
 	import { CONSENT_TEXTS, CURRENT_TEXT, POLICY_VERSION, loadConsent } from '$lib/consent';
 	import { NEW_ACCOUNT_POINTS, REVOKE_A } from '$lib/privacy';
 	import PageHeader from '$lib/PageHeader.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import Message from '$lib/Message.svelte';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import { OTHER_DATA_ASK } from '$lib/words.js';
@@ -160,11 +161,11 @@
 				{#if errCode}<small class="perr">{errCode}</small>{/if}
 			</label>
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
-			<div class="rgbar">
+			<ActionBar class="rgbar">
 				{#if !online}<p class="off" role="status"><CloudOff aria-hidden="true" />Konto anlegen geht nur mit Netz.</p>{/if}
 				<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Prüft …' : 'Code prüfen'}</button>
 				<button type="button" class="tl-textbtn" onclick={cancel}>Abbrechen</button>
-			</div>
+			</ActionBar>
 		</form>
 	{:else}
 		<form class="rg" onsubmit={submit} novalidate>
@@ -201,12 +202,12 @@
 			</section>
 
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
-			<div class="rgbar">
+			<ActionBar class="rgbar">
 				{#if !online}<p class="off" role="status"><CloudOff aria-hidden="true" />Konto anlegen geht nur mit Netz.</p>
 				{:else if !agreeA}<button type="button" class="tl-textbtn" data-to-consent onclick={toConsent}><ArrowDown aria-hidden="true" />Zur Einwilligung</button>{/if}
 				<button class="primary" disabled={busy || !online} aria-busy={busy}>{busy ? 'Legt an …' : 'Konto anlegen'}</button>
 				<button type="button" class="tl-textbtn" onclick={backToCode}>Anderen Code eingeben</button>
-			</div>
+			</ActionBar>
 		</form>
 	{/if}
 </main>
@@ -234,13 +235,7 @@
 	.check { display: grid !important; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 44px; padding: 10px 0; font-weight: 400 !important; line-height: 1.5; cursor: pointer; }
 	.check input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--primary); }
 	.small { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }
-	.rgbar {
-		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-		display: grid; gap: 6px; justify-items: center;
-		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: var(--background); border-top: 1px solid var(--border);
-	}
-	.rgbar .primary { width: 100%; max-width: 728px; }
+	:global(.rgbar) :is(.tl-textbtn, .off) { justify-self: center; }
 	.off { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.off :global(svg) { width: 16px; height: 16px; flex: none; }
 </style>

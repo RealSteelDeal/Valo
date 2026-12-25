@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { showsTabs, activeTab, parentTab, normPath, TAB_PATHS, VERLAUF_TABS, verlaufHref, legacyTarget } from '../../src/lib/nav.js';
+import { showsTabs, showsSideNav, sideTab, activeTab, parentTab, normPath, TAB_PATHS, VERLAUF_TABS, verlaufHref, legacyTarget } from '../../src/lib/nav.js';
 
 test('Tabs (Verschlanken V20 b): Start · Plan · Verlauf · Körper · Einstellungen; Schulter bleibt als Segment', () => {
 	assert.deepEqual(TAB_PATHS, ['/', '/plan', '/verlauf', '/koerper', '/einstellungen']);
@@ -52,4 +52,15 @@ test('Weiterleitung alter Pfade: /einheiten und /auswertung bleiben gültig (Lin
 	assert.equal(legacyTarget('/einheiten/', '?aktivitaet=wartet'), '/verlauf?tab=einheiten&aktivitaet=wartet');
 	assert.equal(legacyTarget('/einheiten', '?tab=schulter&geloescht'), '/verlauf?tab=einheiten&geloescht');
 	assert.equal(legacyTarget('/plan'), null);
+});
+
+test('Breites Fenster: Navigation links auf jeder Seite außer Einheit und den Wegen vor der App', () => {
+	for (const p of ['/', '/plan/routine', '/plan/woche', '/plan/aktualisieren', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/einstellungen/training', '/einstellungen/sicherheit', '/ueber', '/ueber/lizenzen', '/datenschutz']) assert.equal(showsSideNav(p), true, p);
+	for (const p of ['/einheit', '/einheit/', '/willkommen', '/einwilligung', '/registrieren']) assert.equal(showsSideNav(p), false, p);
+	assert.equal(sideTab('/plan/routine'), '/plan');
+	assert.equal(sideTab('/einheiten/bearbeiten'), '/verlauf');
+	assert.equal(sideTab('/koerper/aktivitaet'), '/koerper');
+	assert.equal(sideTab('/einstellungen/training'), '/einstellungen');
+	assert.equal(sideTab('/ueber/lizenzen'), '/einstellungen');
+	assert.equal(sideTab('/unbekannt'), null);
 });

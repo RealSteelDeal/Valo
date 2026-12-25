@@ -93,3 +93,33 @@ for (const width of [1040, 1280]) {
 		expect(await cols.nth(0).evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
 	});
 }
+
+test('Desktop 1280 px: Unterseiten mit Navigation, Inhalt an derselben linken Kante, Leiste in der Spalte', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await page.setViewportSize({ width: 1280, height: 860 });
+	await login(page);
+	await page.goto('/plan');
+	const left = (await page.locator('main').boundingBox()).x;
+	for (const [path, tab] of [['/plan/routine?id=own_gk', 'Plan'], ['/plan/woche', 'Plan'], ['/einstellungen/training', 'Einstellungen'], ['/koerper/aktivitaet', 'Körper'], ['/verlauf?tab=einheiten', 'Verlauf']]) {
+		await page.goto(path);
+		await expect(page.locator('nav.tabbar')).toBeVisible();
+		await expect(page.locator('nav.tabbar a[aria-current]')).toContainText(tab);
+		const main = await page.locator('main').boundingBox();
+		expect(main.x, path).toBe(left);
+		expect(Math.round(main.width), path).toBeLessThanOrEqual(760);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	}
+	// Leiste mit der Hauptaktion: neben der Navigation, innen so breit wie der Inhalt
+	await page.goto('/plan/woche');
+	const bar = await page.locator('.tl-actionbar').boundingBox();
+	const btn = await page.locator('.tl-actionbar button.primary').boundingBox();
+	const card = await page.locator('main').boundingBox();
+	expect(bar.x).toBe(220);
+	expect(Math.abs(btn.x - (card.x + 32))).toBeLessThan(1);
+	expect(Math.abs(btn.width - (card.width - 64))).toBeLessThan(1);
+	// am Handy bleiben Unterseiten ohne Tab-Leiste
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/plan/woche');
+	await expect(page.locator('main')).toBeVisible();
+	await expect(page.locator('nav.tabbar')).toHaveCount(0);
+});

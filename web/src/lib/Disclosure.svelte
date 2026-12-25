@@ -53,8 +53,9 @@
 	function inView() {
 		const sum = el.querySelector(':scope > summary');
 		if (!sum) return;
+		// nur die Leiste unten zählt; im breiten Fenster steht die Navigation links (Oberkante 0)
 		const bar = document.querySelector('nav.tabbar')?.getBoundingClientRect().top ?? innerHeight;
-		const bottom = Math.min(innerHeight, bar);
+		const bottom = bar > innerHeight / 2 ? Math.min(innerHeight, bar) : innerHeight;
 		const contentTop = sum.getBoundingClientRect().bottom;
 		const contentEnd = el.getBoundingClientRect().bottom;
 		const seen = Math.min(bottom, contentEnd) - contentTop;

@@ -9,6 +9,7 @@
 	import { goto } from '$app/navigation';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
+	import ActionBar from '$lib/ActionBar.svelte';
 	import { WORD_KEEP_EDITING, netOnly } from '$lib/words.js';
 	import { pb } from '$lib/pb';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
@@ -592,21 +593,19 @@
 <ConfirmSheet open={guard.open} title="Änderungen verwerfen?" text="Deine Änderungen am Trainingsprofil sind noch nicht gespeichert." confirmLabel="Änderungen verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={guard.confirm} onclose={guard.close} />
 
 {#if barShown && !coachLocked}
-	<div class="savebar">
-		<div class="sbin">
-			{#if dirty}
-				{#if hasErr}<p class="sbhint" role="status">Bitte das markierte Feld prüfen.</p>{/if}
-				<div class="sbacts">
-					<button type="button" onclick={discard}>Verwerfen</button>
-					<button type="button" class="primary" onclick={save} data-save-count={changed.size}>{changed.size ? `${answersText(changed.size)} speichern` : 'Speichern'}</button>
-				</div>
-			{:else if okText}
-				<p class="okmsg" role="status">
-					{#if pendingUp}<span class="offl"><CloudOff aria-hidden="true" />{okText}</span>{:else}<OkText text={okText} ok saved />{/if}
-				</p>
-			{/if}
-		</div>
-	</div>
+	<ActionBar class="savebar">
+		{#if dirty}
+			{#if hasErr}<p class="sbhint" role="status">Bitte das markierte Feld prüfen.</p>{/if}
+			<div class="sbacts">
+				<button type="button" onclick={discard}>Verwerfen</button>
+				<button type="button" class="primary" onclick={save} data-save-count={changed.size}>{changed.size ? `${answersText(changed.size)} speichern` : 'Speichern'}</button>
+			</div>
+		{:else if okText}
+			<p class="okmsg" role="status">
+				{#if pendingUp}<span class="offl"><CloudOff aria-hidden="true" />{okText}</span>{:else}<OkText text={okText} ok saved />{/if}
+			</p>
+		{/if}
+	</ActionBar>
 {/if}
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} bottom={barShown ? (dirty && hasErr ? 124 : 96) : 16} />
@@ -684,15 +683,8 @@
 	.autoline { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 	.autoline p { margin: 0; font-size: var(--fs-base); }
 	.autoline .textbtn { min-height: 44px; color: var(--info-ink); font-weight: 600; }
-	.savebar {
-		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
-	}
-	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
 	.sbacts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
 	.sbhint { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
-	.savebar button { min-height: var(--control-h-lg); }
 	.okmsg { margin: 0; font-size: var(--fs-md); min-height: var(--control-h-lg); display: flex; align-items: center; }
 	.offl { display: flex; align-items: center; gap: 6px; color: var(--muted-foreground); }
 	.offl :global(svg) { width: 16px; height: 16px; flex: none; }

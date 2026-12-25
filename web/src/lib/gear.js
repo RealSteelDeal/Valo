@@ -17,7 +17,7 @@ export const GEAR = [
 	{ key: 'sz', label: 'SZ-Stange', short: 'SZ-Stange', name: 'SZ-Stange', home: true },
 	{ key: 'rack', label: 'Ständer (Rack)', short: 'Rack', name: 'Ständer (Rack)', home: true },
 	{ key: 'barren', label: 'Dip-Barren', short: 'Barren', name: 'Dip-Barren', home: true },
-	{ key: 'cardio', label: 'Ausdauergerät', short: 'Ausdauergerät', name: 'Ausdauergerät', home: true },
+	{ key: 'cardio', label: 'Ausdauer-Gerät', short: 'Ausdauer-Gerät', name: 'Ausdauer-Gerät', home: true },
 	{ key: 'kabel', label: 'Kabelzug', short: 'Kabel', name: 'Kabelzug', home: false },
 	{ key: 'maschine', label: 'Maschinen', short: 'Maschine', name: 'Maschine', home: false }
 ];
