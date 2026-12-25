@@ -687,7 +687,7 @@
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
 		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--background) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border);
+		background: color-mix(in oklch, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
 	}
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
 	.sbacts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }

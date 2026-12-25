@@ -87,13 +87,13 @@ test('Jahr: Jahresbild scrollt im Rahmen, Monatstabelle, Monatsname öffnet den 
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 	expect(await heat.locator('.scroll').evaluate((el) => el.scrollWidth > el.clientWidth && el.scrollLeft > 0)).toBe(true);
 	// Monatsnamen als Tippziele ≥ 44 px
-	const box = await heat.getByRole('button', { name: /^Nov\./ }).boundingBox();
+	const box = await heat.getByRole('button', { name: /^Nov\./ }).evaluate((el) => ({ width: el.offsetWidth, height: el.offsetHeight }));
 	expect(box.height).toBeGreaterThanOrEqual(44);
 	expect(box.width).toBeGreaterThanOrEqual(44);
 
 	const rows = page.getByTestId('year-months').locator('tbody tr');
 	await expect(rows).toHaveCount(3); // ab dem Monat der ersten Einheit
-	expect((await rows.nth(1).getByRole('button').boundingBox()).width).toBeGreaterThanOrEqual(44);
+	expect(await rows.nth(1).getByRole('button').evaluate((el) => el.offsetWidth)).toBeGreaterThanOrEqual(44);
 	await expect(heat.getByRole('button', { name: /^Sep\./ })).toBeDisabled(); // vor der ersten Einheit
 	await expect(rows.nth(1)).toHaveText(/November\s*9\s*9\s*720\u00a0min\s*4\/4/);
 	await rows.nth(1).getByRole('button', { name: 'November: Monat ansehen' }).click();
@@ -150,8 +150,9 @@ test('360 px: Blättern ≥ 44 px, kein waagrechtes Scrollen in Monat und Jahr',
 	await page.setViewportSize({ width: 360, height: 740 });
 	await open(page, '/verlauf?tab=woche&z=monat&d=2026-11');
 	for (const name of ['Vorheriger Monat', 'Nächster Monat']) {
-		const b = await page.getByRole('button', { name }).boundingBox();
-		expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+		// Layoutmaß statt boundingBox: Die läuft während der Eingangsbewegung der Seite um Bruchteile darunter (43,99998).
+		const size = await page.getByRole('button', { name }).evaluate((el) => Math.min(el.offsetWidth, el.offsetHeight));
+		expect(size).toBeGreaterThanOrEqual(44);
 	}
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 	await page.getByTestId('period-nav').getByRole('radio', { name: 'Jahr' }).click();

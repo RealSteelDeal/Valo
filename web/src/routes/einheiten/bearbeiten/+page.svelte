@@ -1434,7 +1434,7 @@
 	.brisk-mark { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; vertical-align: middle; background: var(--primary-soft); color: var(--primary-ink); }
 	.savebar {
 		position: sticky; bottom: 0; margin: 20px calc(-1 * max(4vw, 16px)) 0; padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in srgb, var(--background) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border);
+		background: color-mix(in srgb, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--border);
 		display: grid; gap: 8px;
 	}
 	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }

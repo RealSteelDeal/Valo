@@ -99,7 +99,7 @@ func Register(app core.App) *Service {
 		return e.Next()
 	})
 	app.Cron().MustAdd("push_schedule", "* * * * *", func() {
-		if err := s.RunScheduled(s.Now()); err != nil {
+		if err := s.RunScheduledSince(s.Now()); err != nil {
 			app.Logger().Error("push: Zeitplan", "error", err)
 		}
 	})

@@ -1,6 +1,6 @@
 # Backlog
 
-Offene Arbeit und Ideen, Stand 24. 12. 2026. Erledigtes steht im [Changelog](CHANGELOG.md), Hintergründe in den [Konzepten](docs/konzepte/README.md). Reihenfolge innerhalb eines Abschnitts = Vorschlag zur Priorität. Ideen sind noch nicht entschieden.
+Offene Arbeit und Ideen, Stand 25. 12. 2026. Erledigtes steht im [Changelog](CHANGELOG.md), Hintergründe in den [Konzepten](docs/konzepte/README.md). Reihenfolge innerhalb eines Abschnitts = Vorschlag zur Priorität. Ideen sind noch nicht entschieden.
 
 ## Braucht dich (Nutzerhandlung)
 
@@ -33,8 +33,13 @@ Offene Arbeit und Ideen, Stand 24. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] **Abo regelmäßig neu melden:** `refreshPush` meldet ein Abo nur bei geänderter Adresse. Meldet es der Client z. B. täglich neu, darf der Server vom Dienst abgelehnte Abos (401/403) löschen statt nur zu zählen.
 - [ ] **Client: `uniqueKeyError`** (`exercises.js`) auf den Code `validation_not_unique` prüfen statt auf jeden Fehler am Feld `key` (sonst gelten `key_owner`/`key_fixed` als doppelter Schlüssel).
 - [ ] **Neuer Push-Dienst:** Meldet das Log „Abo mit unbekanntem Push-Dienst abgelehnt“, den Rechnernamen in `pushHosts` (`backend/push/endpoint.go`) ergänzen.
-- [ ] **`IMAGE` auf dem VPS auf den Commit festlegen (Rest von N1):** heute zieht das Update `latest`; der Rückweg steht in der README.
-- [ ] Noch nicht gewählt: P4 Container und Sicherung (N2, N11, N12), P5 Anmeldung (N7; N5 ist erledigt, siehe „Abgleich Code und Doku“), P6 Doku (D1 bis D9, im Doku-Abgleich).
+- [ ] **`IMAGE` auf dem VPS auf den Commit festlegen (Rest von N1):** heute zieht das Update `latest`; der Rückweg steht in der README. Entscheidung Lukas offen (25. 12. 2026): ginge nur, wenn die CI bei jedem Ausrollen den Compose-Inhalt am VPS neu setzt (Betreiberangaben als GitHub-Secrets); Vorschlag: bei `latest` bleiben ([Protokoll](docs/protokoll/2026-12-25-betrieb-abhaengigkeiten.md), Abschnitt 6).
+- [x] **P4 Container und Sicherung** (N2, N11, N12 ohne `live_sessions.state`) und **P5 Anmeldung** (N7; N5 kam mit der Einwilligung am Server), 25. 12. 2026, [Protokoll](docs/protokoll/2026-12-25-betrieb-abhaengigkeiten.md). P6 Doku (D1 bis D9) lief im Doku-Abgleich.
+- [ ] **Härtung am VPS eintragen (Rest von N2):** Die Zeilen `security_opt`, `cap_drop`, `cap_add`, `mem_limit`, `pids_limit` und `GOMEMLIMIT` aus `docker-compose.yml` in den Compose-Inhalt des Live-Projekts übernehmen (Hostinger-Connector, Snapshot vorher, danach `/api/about` prüfen). Ohne root läuft der Server schon mit dem Image.
+- [ ] **Liegengebliebene Einheit am Server ablaufen lassen (N12, `live_sessions.state`):** braucht erst eine Regel im Client, damit ein Gerät, das die Einheit noch hat, keinen geleerten Stand übernimmt, und einen Test auf zwei Geräten.
+- [ ] **Wiederherstellung aus R2 auf einem frischen Server üben** und die Dauer in `docs/sicherung.md` notieren (aus der Cloud-Sitzung nicht möglich).
+- [ ] **Lucide 1.89 (Entscheidung Lukas):** zeichnet 16 der 146 genutzten Icons anders (u. a. Rad, Figur in der Tab-Leiste, Link, Smartphone; Köpfe gefüllt statt hohl wie die eigenen Piktogramme). Bis dahin bleibt 1.74.0; Dependabot schlägt das Update weiter vor.
+- [ ] **Mit SvelteKit 3:** TypeScript 7 (SvelteKit 2 erlaubt nur 5 und 6, svelte-check erst ab 7.1) und `@sveltejs/adapter-static` 4 (verlangt SvelteKit 3). **Mit der iOS-Phase:** Capacitor 8.6.3 (gleiche Version in `web/ios/App/CapApp-SPM/Package.swift`), danach `ios.yml` einmal von Hand starten (baut seit 25. 12. 2026 mit Node 26 und Vite 8, bisher ungeprüft).
 
 ## Code-Review Frontend (23. 12. 2026)
 

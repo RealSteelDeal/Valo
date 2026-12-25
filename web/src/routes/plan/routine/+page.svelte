@@ -812,7 +812,7 @@
 	.ehead {
 		position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px;
 		margin: 0 calc(-1 * max(4vw, 16px)); padding: calc(8px + var(--veil-pad) + env(safe-area-inset-top)) max(4vw, 16px) 8px; margin-top: calc(-1 * env(safe-area-inset-top));
-		background: color-mix(in oklch, var(--background) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+		background: color-mix(in oklch, var(--background) 86%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 		border-bottom: 1px solid var(--border);
 	}
 	.etitle { position: relative; flex: 1; min-width: 0; display: grid; }
@@ -872,7 +872,7 @@
 	.savebar {
 		position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
 		padding: 10px max(4vw, 16px) calc(10px + env(safe-area-inset-bottom));
-		background: color-mix(in oklch, var(--background) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border);
+		background: color-mix(in oklch, var(--background) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
 	}
 	.sbin { max-width: 728px; margin: 0 auto; display: grid; gap: 8px; }
 	.savebar button { min-height: var(--btn-height); font-size: var(--fs-xl); }

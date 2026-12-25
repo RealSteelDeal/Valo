@@ -168,6 +168,17 @@ func TestPushVerifyPrune(t *testing.T) {
 		t.Fatalf("nach kaputter: %+v", st)
 	}
 
+	// N12: Scheitert die Prüfung der jüngsten, räumt der Upload keine alten weg
+	extra := "@auto_pb_backup_valo_" + day.AddDate(0, 0, keep+1).Format("20060102150405") + ".zip"
+	backup(t, extra)
+	if err := s.Push(extra); err == nil {
+		t.Fatal("Upload meldet keinen Fehler, obwohl die jüngste Sicherung unlesbar ist")
+	}
+	after, err := be.ListBucket("valo-backup", nil, gofakes3.ListBucketPage{})
+	if err != nil || len(after.Contents) != keep+2 {
+		t.Fatalf("ohne Prüfung aufgeräumt: %d im Speicher, erwartet %d (%v)", len(after.Contents), keep+2, err)
+	}
+
 	// falsche Passphrase entschlüsselt nicht
 	c, _ := Load(testApp)
 	c.Passphrase = "eine-ganz-andere-passphrase-xyz"

@@ -65,6 +65,7 @@ func main() {
 	push.Register(app).ConsentOK = account.ConsentOK
 	hrimport.Register(app, account.ConsentOK)
 	off := offsite.Register(app)
+	off.Alert = admin.OffsiteAlert(app)
 	offsite.RegisterCommands(app)
 	account.Register(app, account.Config{PublicDir: publicDir, Offsite: off})
 	vault.Register(app)

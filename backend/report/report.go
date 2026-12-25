@@ -78,6 +78,12 @@ func Register(app core.App, consent ConsentFunc) *Service {
 	s := New(app, consent)
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		s.Bind(e.Router)
+		// Bilder gelöschter Meldungen (Konto löschen), deren Dateien ein Neustart liegen ließ: wie bei den Fotos (N12)
+		if n, err := photos.SweepOrphansOf(e.App, Collection); err != nil {
+			e.App.Logger().Error("report: verwaiste Dateien", "error", err)
+		} else if n > 0 {
+			e.App.Logger().Info("report: verwaiste Dateien gelöscht", "ordner", n)
+		}
 		return e.Next()
 	})
 	return s

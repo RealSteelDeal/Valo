@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -25,6 +26,7 @@ import (
 	"github.com/pocketbase/pocketbase/tools/types"
 
 	"valo/account"
+	"valo/photos"
 )
 
 var testApp core.App
@@ -475,5 +477,37 @@ func TestLogHasNoContent(t *testing.T) {
 		if regexp.MustCompile(`\btext\b|\bcontext\b`).MatchString(m) {
 			t.Errorf("Log nennt Inhalt: %s", m)
 		}
+	}
+}
+
+// N12: Dateiordner ohne Meldung (Server endete während des Löschens) räumt der Start auf, vorhandene bleiben.
+func TestSweepOrphanImages(t *testing.T) {
+	c, _ := testApp.FindCollectionByNameOrId(Collection)
+	fsys, err := testApp.NewFilesystem()
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := newUser(t, true, false)
+	r := core.NewRecord(c)
+	r.Load(map[string]any{"user": u.Id, "kind": "bug", "text": "Bild"})
+	if err := testApp.Save(r); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"verwaist1234567", r.Id} {
+		if err := fsys.Upload([]byte("x"), c.Id+"/"+id+"/bild.jpg"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fsys.Close()
+	n, err := photos.SweepOrphansOf(testApp, Collection)
+	if err != nil || n < 1 { // frühere Tests können weitere Ordner ohne Meldung hinterlassen
+		t.Fatalf("SweepOrphansOf: %d %v", n, err)
+	}
+	dir := filepath.Join(testApp.DataDir(), "storage", c.Id)
+	if _, err := os.Stat(filepath.Join(dir, "verwaist1234567")); !os.IsNotExist(err) {
+		t.Errorf("verwaister Ordner noch da: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, r.Id, "bild.jpg")); err != nil {
+		t.Errorf("Bild einer vorhandenen Meldung gelöscht: %v", err)
 	}
 }
