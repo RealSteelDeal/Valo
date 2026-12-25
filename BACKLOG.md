@@ -161,6 +161,7 @@ Offene Arbeit und Ideen, Stand 25. 12. 2026. Erledigtes steht im [Changelog](CHA
 
 - [x] **Freunde F8:** Registrierung über Einladung (`/registrieren`); bleibt gesperrt bis zu den Betreiberangaben. Konzept [`freunde.md`](docs/konzepte/freunde.md).
 - [x] **iOS-Phase, erster Schritt** (25. 12. 2026, Protokoll [`2026-12-25-ios-name-icon.md`](docs/protokoll/2026-12-25-ios-name-icon.md)): Anzeigename „Valo“, neues App-Icon und Startbild, Capacitor 8.6.3.
+- [ ] **Startanimation in der iPhone-App? (Entscheidung Lukas)** Sie läuft nur in der installierten Web-App; die iPhone-App zeigt das dunkle Startbild und danach gleich die App (bei heller Darstellung ein Wechsel von Dunkel auf Hell). Am ersten TestFlight-Build ansehen, dann entscheiden.
 - [ ] **iOS-Phase, Auslöser:** in `ios.yml` den Auslöser bei Push auf `main` (Pfade `web/**` und der Workflow) erst wieder einschalten, wenn ein Handlauf mit Node 26 und Vite 8 grün war (seit 18. 12. 2026 nur von Hand, wegen der Fehler-Mails).
 - [ ] **iOS-Phase:** PR C: Studio-Erkennung im Vordergrund und Live-Aktivität auf dem Sperrbildschirm. Konzept [`studio-ios-p17.md`](docs/konzepte/studio-ios-p17.md).
 - [x] **Paket 3 Auswertung (Rest):** Zeiträume Monat/Jahr, Kalender und Jahres-Heatmap, Trainingslast-Kurve, „Zuletzt belastet“ mit Körperkarte (gebaut 24. 12. 2026, Protokoll `docs/protokoll/2026-12-24-auswertung-p3.md`). Konzept [`auswertung-p3.md`](docs/konzepte/auswertung-p3.md).
@@ -206,7 +207,7 @@ Offene Arbeit und Ideen, Stand 25. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [ ] Pulsbasierte kcal und Körperfett in der Rechnung (nur mit am Original geprüfter Quelle).
 - [x] Eigene Piktogramme für die Anleitung (bis 18. 12. 2026 „Übungshilfe“; Stufe 2 der Übungsmedien): überholt, die Lücken sind mit eigenen KI-Zeichnungen geschlossen (siehe „Letzte Bildlücke füllen“); erledigt 16. 12. 2026: Bilder für Brustpresse Maschine, Rückenstrecker-Maschine, Beinbeuger-Dehnung im Sitzen und Crunch (Maschine) aus den bisherigen Quellen (`docs/konzepte/medien.md`, „Lücken geschlossen“), 18. 12. 2026: Reverse Fly (Everkinetic, ähnlich) sowie mit eigenen KI-Zeichnungen Brustpresse am Kabelturm, Superman, Turkish Get-up, Trizepsstrecken an der Tischkante, Brustdrücken (Band) und Gesäß-Dehnung in Rückenlage.
 - [ ] „Konto & Daten“ als eigene Unterseite der Einstellungen.
-- [ ] **SvelteKit 3 und Capacitor 9:** bis 31. 3. 2027 (Ablauf der Ausnahmen in `web/audit-allow.json`) umsteigen oder die Ausnahmen neu bewerten; Capacitor 9 mit der iOS-Phase.
+- [ ] **SvelteKit 3 und Capacitor 9:** bis 31. 3. 2027 (Ablauf der Ausnahmen in `web/audit-allow.json`) umsteigen oder die Ausnahmen neu bewerten; Capacitor 9 nach dem ersten TestFlight-Build (25. 12. 2026 bewusst bei 8.6.3 geblieben, Protokoll `2026-12-25-ios-name-icon.md`).
 - [ ] **Erstaufruf verkleinern:** Die Startseite lädt rund 421 kB gzip vor (gemessen 420,6 am 24. 12. 2026 nach „Aufräumen Teil 3“, im Sammel-Release davor 421,6; Budget 425 in `web/bundle-budget.json`; am 23. 12. 2026 waren es 415,2 von 420, am 20. 12. 2026 411,2 von 415, am 18. 12. 2026 402 von 405). Ein Hebel: die Änderungsliste der Datenschutzerklärung (`POLICY_CHANGES`) erst mit der Rückfrage nachladen; jedes weitere Paket stößt an die Grenze.
 
 ## Ideen

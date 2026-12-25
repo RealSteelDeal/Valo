@@ -91,7 +91,7 @@ Veröffentlicht wird nur von `main` und genau das Image, das Smoke-Test, Trivy u
 
 ## iPhone-App (TestFlight)
 
-Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul), lokalen Mitteilungen direkt am iPhone (ohne Server) und Apple Health (Workouts eintragen, Gewicht vorschlagen). Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Der Workflow läuft nur von Hand (Actions → „iPhone-App“ → „Run workflow“): Er baut für den Simulator und archiviert, signiert und lädt zu TestFlight hoch, sobald die Secrets da sind. Automatisch läuft er bis zur iOS-Phase nicht, weil GitHub oft keinen freien macOS-Runner hatte und jeder gescheiterte Lauf eine Fehler-Mail schickte.
+Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul), lokalen Mitteilungen direkt am iPhone (ohne Server) und Apple Health (Workouts eintragen, Gewicht vorschlagen). Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Der Workflow läuft nur von Hand (Actions → „iPhone-App“ → „Run workflow“): Er baut für den Simulator und archiviert, signiert und lädt zu TestFlight hoch, sobald die Secrets da sind. Automatisch läuft er vorerst nicht (wieder eingeschaltet wird der Auslöser erst nach einem grünen Handlauf, Backlog), weil GitHub oft keinen freien macOS-Runner hatte und jeder gescheiterte Lauf eine Fehler-Mail schickte.
 
 **Voraussetzungen** (Stand 4. 12. 2026, Quellen: developer.apple.com/programs/enroll, /support/compare-memberships, /help/app-store-connect/get-started/app-store-connect-api, /help/account/manage-your-team/roles):
 

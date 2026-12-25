@@ -2,7 +2,7 @@
 
 Stand 24. 12. 2026. Diese Liste fasst alles zusammen, was sich nur an einem echten Gerät prüfen lässt und bisher verstreut im Backlog, in den Protokollen und in den Konzepten stand. Die automatischen Tests laufen in Chromium und in Playwright-WebKit unter Linux; das ist nicht Safari am iPhone (keine Tastatur, keine Safe Areas am Gerät, kein Home-Bildschirm, keine Mitteilungen, kein Bluetooth).
 
-Geprüft wird die **Web-App** (`https://training.schuetters.at`, in Safari und vom Home-Bildschirm). Was erst mit der iPhone-App (TestFlight) geht, steht gesammelt in Teil 9 und wartet auf die iOS-Phase.
+Geprüft wird die **Web-App** (`https://training.schuetters.at`, in Safari und vom Home-Bildschirm). Was erst mit der iPhone-App (TestFlight) geht, steht gesammelt in Teil 9 und wartet auf den ersten TestFlight-Build.
 
 ## So gehst du vor
 
@@ -110,11 +110,11 @@ Anleitung: Einstellungen → Puls & Verbindungen → „Puls aus Apple Health“
 - [ ] **8.7 Wiegen:** Am Tag der Wiege-Erinnerung nichts eintragen. **Erwartet:** „⚖️ Kurz auf die Waage?“ kommt und bleibt neben einer Trainingserinnerung stehen; der Tipp öffnet Körper mit dem Gewichtsfeld.
 - [ ] **8.8 Woche planen und Wochenrückblick:** Den Sonntag abwarten. **Erwartet:** Der Rückblick („📊 …“) kommt, je nach Einstellung mit dem Satz zur Planung oder mit eigener Mitteilung „🗓️ …“; der Tipp auf den Rückblick ohne Planungssatz landet im Verlauf (Überblick), mit Planungssatz und bei der eigenen Mitteilung in „Deine neue Woche“.
 
-## Teil 9: Erst mit der iPhone-App (iOS-Phase, jetzt nicht prüfbar)
+## Teil 9: Erst mit der iPhone-App (ab dem ersten TestFlight-Build)
 
-Braucht einen TestFlight-Build und damit das Apple Developer Program. Die Liste wird zu Beginn der iOS-Phase zur eigenen Runde; bis dahin nur zur Vollständigkeit.
+Braucht einen TestFlight-Build und damit das Apple Developer Program (Anmeldung läuft seit 25. 12. 2026). Die Liste wird mit dem ersten Build zur eigenen Runde; bis dahin nur zur Vollständigkeit.
 
-- **Name und Symbol:** Auf dem Home-Bildschirm steht „Valo“ mit der Hantel samt Pulslinie; beim Öffnen zeigt das Startbild dasselbe Zeichen und geht ohne Sprung in die Startanimation über; in den iOS-Einstellungen (Mitteilungen, Bluetooth) und in Health heißt die App „Valo“.
+- **Name und Symbol:** Auf dem Home-Bildschirm steht „Valo“ mit der Hantel samt Pulslinie; beim Öffnen zeigt das Startbild dasselbe Zeichen auf dunkler Fläche, danach erscheint die App (ohne Startanimation; fällt der Wechsel von Dunkel auf eine helle Darstellung unangenehm auf, bitte melden); in den iOS-Einstellungen (Mitteilungen, Bluetooth) und in Health heißt die App „Valo“.
 - **Pulsgurt:** koppeln, Einheit starten, auf die Puls-Anzeige tippen; Gurt abnehmen → nach etwa 15 s „Verbunden, aber keine Werte“ mit „Neu verbinden“; Bluetooth aus und an; ob iOS die App nach einem Beenden durch das System für den Gurt neu startet (README „Pulsgurt am iPhone prüfen“); Zeitlimit von 3 s bei ausgeschaltetem Bluetooth (`samplesWithin`).
 - **Verschlüsselung in der App:** gibt es `crypto.subtle` unter `capacitor://localhost`; sonst wie 6.9 (Dauer, Schlüssel nach Kaltstart, Schlüsselbund).
 - **Teilen und Sichern:** Teilen-Blatt für CSV, Export, Wiederherstellungscode und Teilkarte; „Alle Fotos sichern“; Kamera-Erlaubnis beim ersten Foto (braucht vorher `NSCameraUsageDescription`), Ausrichtung, HEIC, Speicherdruck.

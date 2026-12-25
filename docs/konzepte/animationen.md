@@ -911,7 +911,7 @@ iOS: alles in der Web-App, gleicher Build im WKWebView; View Transitions ab iOS 
 
 Wunsch: ein animiertes Bild beim Start der Web-App. Drei Vorschläge als laufende Vorschau (A „Puls“ 1,1 s, B „Wiederholung“ mit Wortmarke 1,5 s, C „Öffnen“ mit gleitenden Hälften 0,9 s); gewählt: **A**.
 
-- **Wann:** nur in der installierten Web-App (Home-Bildschirm), einmal je Start (`sessionStorage`), nicht beim Neuladen nach einem Update, nie im Browser-Tab und nie in der iPhone-App (eigenes Startbild bis zur iOS-Phase) (G).
+- **Wann:** nur in der installierten Web-App (Home-Bildschirm), einmal je Start (`sessionStorage`), nicht beim Neuladen nach einem Update, nie im Browser-Tab und nie in der iPhone-App (eigenes Startbild im Xcode-Projekt, seit 25. 12. 2026 mit Bildmarke A) (G).
 - **Anschluss:** Das iOS-Startbild bleibt statisch (`apple-touch-startup-image` kann nichts bewegen). Die Animation beginnt genau in seinem Bild (Studio dunkel, Bildmarke mittig, 30 % der kurzen Kante), damit nichts springt.
 - **Ablauf:** ein oranger Puls läuft einmal durch die Linie (100–620 ms), die Marke schlägt einmal (Skalierung 1,07, 480–780 ms), dann blendet die Fläche aus (800–1100 ms) und wird entfernt. Antippen überspringt.
 - **Regeln wie 14.2:** nur `transform`, `opacity`, `stroke-dashoffset`; einmalig, `backwards`; „Bewegung reduzieren“ = nur Ausblenden (250 ms), nichts bewegt sich.

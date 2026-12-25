@@ -33,7 +33,7 @@ export const IOS_APP_ICON = 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppI
  * Startbild der iPhone-App: ein Quadrat, das `LaunchScreen.storyboard` füllend zuschneidet (`scaleAspectFill`),
  * dreimal dieselbe Datei (1x/2x/3x, wie von Capacitor angelegt). `ref` ist die Gerätegröße, an der das Zeichen
  * bemessen wird: auf dem iPhone 12 ist es so breit wie im Startbild der Web-App (30 % der kurzen Kante), damit
- * die Startanimation gleich anschließt.
+ * beide Starts gleich aussehen. Die Startanimation läuft in der iPhone-App nicht (`intro.js`).
  */
 export const IOS_SPLASH = {
 	dir: 'ios/App/App/Assets.xcassets/Splash.imageset',
