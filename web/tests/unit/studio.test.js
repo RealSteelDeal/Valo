@@ -138,6 +138,20 @@ test('Browser: ohne erteilte Freigabe keine Abfrage, also nie ein Dialog beim La
 	assert.equal(placeSupported({ navigator: {} }), false);
 });
 
+test('Prüfung beim Öffnen: zwei gleichzeitige Fragen holen nur einen Standort', async () => {
+	localStorage.clear();
+	resetStudioCheck();
+	setStudioOn(true);
+	savePlace({ v: 1, ...P, acc: 10, at: 'x' });
+	const calls = [];
+	const w = geo('granted', { ...north(20), accuracy: 15 }, calls);
+	const t = Date.UTC(2026, 11, 25, 10);
+	assert.deepEqual(await Promise.all([checkStudio({ w, now: t }), checkStudio({ w, now: t })]), ['inside', 'inside']);
+	assert.equal(calls.length, 1);
+	resetStudioCheck();
+	localStorage.clear();
+});
+
 test('Prüfung beim Öffnen: Schalter, Ort und Freigabe nötig; höchstens alle 5 Minuten', async () => {
 	localStorage.clear();
 	resetStudioCheck();

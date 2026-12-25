@@ -94,7 +94,8 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 **Nachtrag aus der Gegenprüfung (die erste Suche prüfte den Namen ohne Endung, der als Wort schon vorkam), 9 Tests und 2 Helfer:**
 
 - `web/tests/unit/coach.test.js` (23 Tests): validCoach: Müll, Enums, Bereiche, unbekannte Schlüssel bleiben
-- `web/tests/unit/passkey.test.js` (8 Tests): base64url hin und zurück, ohne Füllzeichen
+- `web/tests/unit/studio.test.js`, `liveActivity.test.js`, `widgetData.test.js` (25. 12. 2026): Abstand und Zustand, Hinweise auf Start und in der Einheit, Standort je Plattform ohne Dialog beim Laden, ein Standort für gleichzeitige Fragen; Zustände der Live-Aktivität ohne Gewichte und Puls im Zustand, Senden nur bei Änderung; Stand des Widgets nur mit Plan und Soll. `web/tests/e2e/ios-nativ.spec.js` (7 Tests, gemockte Module): Erklärkarte vor dem Systemdialog, Ort merken, vergessen und zurückholen, ungenauer Standort, gesperrte Freigabe, Hinweise auf Start, Frage in der Einheit, Live-Aktivität und Widget. `backend/passkey/assoc_test.go`. Swift: `web/ios/checks/main.swift` prüft `PasskeyFormat`, `LiveFormat`, `WidgetPayload`/`WidgetLogic` (Schritt „Swift-Prüfungen“ in `ios.yml`).
+- `web/tests/unit/passkey.test.js` (11 Tests, seit 25. 12. 2026 mit dem nativen Weg): base64url hin und zurück, ohne Füllzeichen
 - `web/tests/unit/plancheck.test.js` (18 Tests): Standardplan ohne Profil: keine Rumpf-Übung (L-S11), Mittwoch als Bonus, Drücken : Ziehen
 - `web/tests/unit/planupdate.test.js` (58 Tests): „Plan aktualisieren“, beginnend mit den Grundlagen
 - `web/tests/unit/suggest.test.js` (31 Tests): Planvorschlag, je 6 Einheiten der letzten 12 Wochen mit dem Standardplan

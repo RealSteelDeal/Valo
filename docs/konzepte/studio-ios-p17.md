@@ -116,8 +116,8 @@ Umsetzung in **5 PR-Schnitten**: K1, K2, K3 sofort und unabhängig; C1 nach K3 (
 `Place` hat **kein** `openSettings`: Den Weg in die iOS-Einstellungen bietet das kleine gemeinsame Plugin `System.openSettings()` (`UIApplication.openSettingsURLString`), das K3 baut (3.7.3) und C1 mitnutzt.
 
 **Info.plist** (App): neu nur
-- `NSLocationWhenInUseUsageDescription` = „Trainingslog vergleicht beim Öffnen deinen Standort mit deinem Studio, um dir den Start der Einheit anzubieten. Der Standort bleibt auf dem iPhone.“
-- `NSLocationTemporaryUsageDescriptionDictionary` mit `StudioOrt` = „Für den Mittelpunkt deines Studios braucht Trainingslog einmal den genauen Standort.“
+- `NSLocationWhenInUseUsageDescription` = „Valo vergleicht beim Öffnen deinen Standort mit deinem Studio, um dir den Start der Einheit anzubieten. Der Standort bleibt auf dem iPhone.“
+- `NSLocationTemporaryUsageDescriptionDictionary` mit `StudioOrt` = „Valo braucht einmal den genauen Standort, um den Mittelpunkt deines Studios zu merken.“
 - **Kein** `NSLocationAlwaysAndWhenInUseUsageDescription`, **kein** `location` in `UIBackgroundModes` (Test, 7).
 
 #### 3.1.3 Oberfläche (Musterbuch `plattform` „Studio-Erkennung“, „iOS-Systemdialoge“)

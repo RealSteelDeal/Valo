@@ -28,6 +28,8 @@
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import Message from '$lib/Message.svelte';
 	import { live, startSession, startFreeSession as startFree } from '$lib/live.svelte.js';
+	import StudioHint from '$lib/StudioHint.svelte';
+	import { pushWidget } from '$lib/widgetData.js';
 	import { liveSync, ownDevice } from '$lib/liveSync.svelte.js';
 	import { fromLine } from '$lib/liveMerge.js';
 	import { liveState } from '$lib/liveGate.js';
@@ -243,6 +245,14 @@
 	const resumeFrom = $derived(fromLine(liveSync.from, live.s, { own: ownDevice(), now: today instanceof Date ? today.getTime() : Date.now() }));
 	const runningToday = $derived(!!live.s && !!todayRoutine && (live.s.plan?.tplId ? live.s.plan.tplId === todayRoutine.id : live.s.tplKey === todayRoutine.key));
 	const hasToday = $derived(!!todayRoutine || todayState.done.length > 0);
+	// Studio-Erkennung (iOS-Phase, 25. 12. 2026): Hinweis nur ohne laufende Einheit und nicht kurz nach einer Einheit
+	const lastEnd = $derived(last ? new Date(last.started).getTime() + (Number(last.duration) || 0) * 60000 : 0);
+	const studioArgs = $derived({ running: !!live.s, lastEnd, plannedToday: !!todayRoutine, doneToday: todayState.done.length > 0 && !todayState.next, quiet: setup || !!pz.current });
+	// Widget „Valo heute“ (iPhone-App): Stand ablegen, sobald Plan und Routinen da sind; ohne Änderung kein Aufruf
+	$effect(() => {
+		if (!user || !catalog.templates.length) return;
+		pushWidget({ plan, list: shown, week, now: today, paused: pdays, doneToday: todayState.done.length > 0 && !todayState.next }).catch(() => {});
+	});
 	// Termin-Modell (L-S02): Der heutige Termin ist schon an einem anderen Tag erledigt (vorgezogen) – „Schon erledigt (Do)“
 	// statt STARTEN, Outline „Trotzdem starten“; keine Zahl (die stehen nur in den Ringen).
 	const earlySlot = $derived(setup || todayState.next || todayState.done.length ? null : todayState.early[0] || null);
@@ -893,6 +903,7 @@
 
 		<!-- Heute zuerst (Verschlanken V12 b, N16): Erledigt bzw. Heute-Karte direkt unter dem Gruß -->
 		<!-- Nur mit Inhalt: Svelte lässt in einem leeren Zweig Anker und Leerraum stehen, `:empty` griffe dann nie -->
+		<StudioHint show="card" {...studioArgs} onpick={openStart} />
 		{#if pausedHero}
 			<!-- Pause (L-S07): statt STARTEN; die Woche bleibt sichtbar, starten geht über „Andere Routine starten“ -->
 			<section class="heute" data-today="paused">
@@ -972,6 +983,7 @@
 						<div class="tpl-head">
 							<KindIcon kind={todayRoutine.kind} />
 							<div class="grid gap-1">
+								<StudioHint {...studioArgs} />
 								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
 								<h3><Dots text={routineLabel(todayRoutine.name)} /></h3>
 								<!-- Dauer aus den eigenen letzten Einheiten (23. 12. 2026); das Zeitbudget der Woche vergleicht mit derselben Zahl (25. 12. 2026) -->
