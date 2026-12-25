@@ -29,6 +29,8 @@ services:
       TL_APNS_KEY_ID: ${TL_APNS_KEY_ID:-}
       TL_APNS_TEAM_ID: ${TL_APNS_TEAM_ID:-}
       TL_APNS_KEY: ${TL_APNS_KEY:-}
+      # nur falls die Bundle-ID einmal wechselt (Standard at.schuetters.trainingslog)
+      TL_APNS_TOPIC: ${TL_APNS_TOPIC:-}
       # Team-ID des Apple-Developer-Kontos (10 Zeichen): schaltet Passkeys in der iPhone-App frei (/.well-known/apple-app-site-association)
       TL_APPLE_TEAM_ID: ${TL_APPLE_TEAM_ID:-}
     volumes:

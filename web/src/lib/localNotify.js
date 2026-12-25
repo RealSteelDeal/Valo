@@ -68,7 +68,7 @@ export async function enableLocal() {
 	const { display } = await p.requestPermissions();
 	if (display !== 'granted') throw new Error(display === 'denied' ? 'denied' : 'dismissed');
 	store.set(ENABLED, true);
-	await syncRemote();
+	await syncRemote({ force: true });
 	await refreshLocalPlan();
 }
 
@@ -328,7 +328,9 @@ let plannedOffset = null;
  */
 export function refreshIfNewDay(now = new Date()) {
 	// Auch nach einem Wechsel der Zeitzone (Reise, Sommerzeit): Die Uhrzeiten des Plans gelten in der Ortszeit (GEGEN-06).
-	return plannedDay === dayKey(now) && plannedOffset === now.getTimezoneOffset() ? Promise.resolve() : refreshLocalPlan(now);
+	if (plannedDay === dayKey(now) && plannedOffset === now.getTimezoneOffset()) return Promise.resolve();
+	// neuer Tag: das Gerät auch am Server nachmelden (holt ein dort gelöschtes Abo zurück), dann planen
+	return (localEnabled() ? syncRemote() : Promise.resolve()).then(() => refreshLocalPlan(now));
 }
 
 const sinceOf = (record) => { const t = parsePbDate(record?.created); return Number.isFinite(t) ? new Date(t) : null; };

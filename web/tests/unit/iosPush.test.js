@@ -28,6 +28,10 @@ test('Schlüssel des Geräts: System.pushKey liefert ihn, App und Erweiterung le
 	const sys = read('ios/App/App/SystemPlugin.swift');
 	assert.match(sys, /CAPPluginMethod\(name: "pushKey", returnType: CAPPluginReturnPromise\)/);
 	assert.match(sys, /call\.resolve\(\["key": key\.base64EncodedString\(\)\]\)/);
+	// Ausschalten und Abmelden verwerfen ihn (ein liegen gebliebenes Abo zeigt dann nur den Ersatztext)
+	assert.match(sys, /CAPPluginMethod\(name: "dropPushKey", returnType: CAPPluginReturnPromise\)/);
+	assert.match(sys, /func dropPushKey\(_ call: CAPPluginCall\) \{\s*PushKey\.delete\(\)/);
+	assert.match(read('src/lib/apnsPush.js'), /\.dropPushKey\?\.\(\)/);
 	const key = read('ios/App/Shared/PushKey.swift');
 	assert.match(key, /kSecAttrAccessGroup as String: AppGroup\.id/);
 	// nur auf diesem Gerät, nicht in Sicherungen; lesbar bei gesperrtem iPhone nach dem ersten Entsperren
@@ -44,6 +48,9 @@ test('Erweiterung ValoNotify: eigenes Ziel, in die App eingebettet, mit Schlüss
 	assert.match(pbx, /504EC3031FED79650016851F \/\* App \*\/ = \{\s*isa = PBXNativeTarget;[^}]*dependencies = \([^)]*C1B2C3D40000000000000071/);
 	const ext = phase('C1B2C3D40000000000000061');
 	for (const f of ['AppGroup.swift', 'PushCrypto.swift', 'PushKey.swift', 'NotificationService.swift']) assert.ok(ext.includes(`${f} in Sources`), `${f} fehlt in der Erweiterung`);
+	// AppGroup.swift (UserDefaults der App Group) ist mitkompiliert: eigene Datenschutz-Datei mit dem Grund 1C8F.1
+	assert.match(pbx, /C1B2C3D40000000000000063 \/\* Resources \*\/ = \{[^}]*C1B2C3D40000000000000024 \/\* PrivacyInfo\.xcprivacy in Resources \*\//);
+	assert.match(read('ios/App/ValoNotify/PrivacyInfo.xcprivacy'), /NSPrivacyAccessedAPICategoryUserDefaults<\/string>[\s\S]*<string>1C8F\.1<\/string>/);
 	const app = phase('504EC3001FED79650016851F');
 	for (const f of ['PushCrypto.swift', 'PushKey.swift', 'SystemPlugin.swift']) assert.ok(app.includes(`${f} in Sources`), `${f} fehlt in der App`);
 	const configs = [...pbx.matchAll(/C1B2C3D4000000000000008[12] \/\* (?:Debug|Release) \*\/ = \{[\s\S]*?\n\t\t\};/g)].map((m) => m[0]);

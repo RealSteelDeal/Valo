@@ -16,6 +16,7 @@ import { syncUserFields, pendingUserFields, localOnlyUserFields } from './userFi
 import { stopRecording } from './hr.js';
 import { deviceEnabled, disablePush, releaseDevice, refreshPush } from './push.js';
 import { disableLocal, cancelAllLocal } from './localNotify.js';
+import { dropRemote } from './apnsPush.js';
 import { runDueDeletes } from './deleteWait.js';
 import { pendingDeletes } from './deleteHidden.js';
 
@@ -281,7 +282,9 @@ export async function onAuthLost(token, { exists = accountExists } = {}) {
 	if (reauthRunning() || deleting || pb.authStore.token !== token) return 'skip';
 	const uid = pb.authStore.record?.id;
 	pb.authStore.clear();
-	if (isNative()) await cancelAllLocal().catch(() => {});
+	// iPhone-App: auch die Mitteilungen des Servers enden hier (bei Apple abmelden, Schlüssel des Geräts verwerfen); das
+	// Abo am Server lässt sich ohne Anmeldung nicht löschen, zeigt aber so nichts Lesbares mehr
+	if (isNative()) await Promise.all([cancelAllLocal(), dropRemote()]).catch(() => {});
 	if (!uid || (await exists(uid)) !== false) return 'expired';
 	await leaveDevice({ server: false, keepOwner: true });
 	return 'deleted';

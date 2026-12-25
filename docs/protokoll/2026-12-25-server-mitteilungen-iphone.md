@@ -26,14 +26,14 @@ Web Push ist Ende-zu-Ende verschlüsselt (der Push-Dienst sieht nur Zeitpunkt un
 | Bereich | Stelle | Änderung |
 | --- | --- | --- |
 | Server | `backend/push/apns.go` (neu) | Versand an Apple, Anmelde-Token, Verschlüsselung, Ersatztext, `deviceOnly` |
-| Server | `backend/push/push.go`, `routes.go` | `Service.APNs`, `POST /api/push/apns`, `apns` in `/api/push/key`, `/subscribe` weist Apples Adresse ab, Gültigkeit 10 min |
+| Server | `backend/push/push.go`, `routes.go` | `Service.APNs`, `POST /api/push/apns`, `apns` in `/api/push/key`, `/subscribe` weist Apples Adresse ab, Abo endet nach 60 Tagen ohne neue Anmeldung |
 | Server | `backend/account/account.go` | Fassung 22 |
 | Web | `apnsPush.js` (neu), `push.js`, `localNotify.js`, `platform.js`, `hr.js` | anmelden, abmelden, eine Quelle je Art, `systemPlugin()` |
 | Web | `+layout.svelte`, `einstellungen/+page.svelte` | Tipp auf die Mitteilung öffnet das Ziel; Testmitteilung vom Server, wenn angemeldet |
 | Web | `privacy.js`, `consent.js`, `storageInfo.js`, `licenses.js` | Fassung 22, Speicherorte, Lizenz des Plugins |
 | Nativ | `ValoNotify/` (neu), `Shared/PushCrypto.swift`, `Shared/PushKey.swift` (neu) | Erweiterung, Entschlüsseln, Schlüsselbund |
-| Nativ | `AppDelegate.swift`, `SystemPlugin.swift`, `App.entitlements`, `Package.swift`, `project.pbxproj`, `capacitor.config.json`, `PrivacyInfo.xcprivacy` | Token weiterreichen, `pushKey`, `aps-environment`, Plugin, Target, Anzeige im Vordergrund, Gerätekennung |
-| Betrieb | `docker-compose.yml`, `image.yml` (Smoke „Grenzen“), `ios.yml`, `ios/checks/main.swift` | Platzhalter, fünf Prüfungen, Swift-Prüfung des Vektors |
+| Nativ | `AppDelegate.swift`, `SystemPlugin.swift`, `App.entitlements`, `Package.swift`, `project.pbxproj`, `capacitor.config.json`, `PrivacyInfo.xcprivacy` | Token weiterreichen, `pushKey` und `dropPushKey`, `aps-environment`, Plugin, Target, Anzeige im Vordergrund, Gerätekennung und Grund 1C8F.1 |
+| Betrieb | `docker-compose.yml`, `image.yml` (Smoke „Grenzen“), `ios.yml`, `ios/checks/main.swift` | vier Platzhalter, fünf Prüfungen, Swift-Prüfung des Vektors |
 | Tests | `apns_test.go`, `apnsPush.test.js`, `iosPush.test.js` (neu); `consentText.test.js`, `consent.test.js`, `iosUpload.test.js`, `mock-api.js`, Testdaten mit `policy` | siehe unten |
 | Doku | `CLAUDE.md`, README, `docs/referenz/` (6 Dateien), `benachrichtigungen.md`, `geraetetest.md`, `pruefkatalog.md` (H8), CHANGELOG, BACKLOG | nachgezogen |
 
@@ -44,8 +44,10 @@ Abdeckung: 9 von 9 Bereichen.
 - **Keine Migration:** Das Abo liegt in `push_subscriptions` (`endpoint` = Adresse bei Apple, `p256dh` = `apns`, `auth` = Geräteschlüssel). Alte Clients kennen die Route nicht und sind nicht betroffen.
 - **Schlüssel nur aus der Umgebung** (`TL_APNS_KEY_ID`, `TL_APNS_TEAM_ID`, `TL_APNS_KEY`), das Repo ist öffentlich. Ein unlesbarer Schlüssel legt den Server nicht lahm: Fehler im Log, Betrieb ohne APNs.
 - **Nur Apples Produktionszugang:** TestFlight und App Store nutzen ihn; ein Entwicklungsbau vom Mac (Sandbox) bekäme nichts. So gibt es keinen Schalter, der falsch stehen kann.
-- **`apns-collapse-id` als HMAC der Kennung:** Eine neue Mitteilung derselben Art ersetzt die alte, ohne dass Apple die Art erfährt.
-- **Gültigkeit 10 min:** Eine Erinnerung, die Stunden später ankommt, stimmt nicht mehr (gilt auch für Web Push).
+- **Keine Sammel-Kennung (`apns-collapse-id`):** **Revision** nach der Gegenprüfung (erst als HMAC der Kennung gebaut): Auch ein HMAC zeigt Apple, welche Mitteilungen von derselben Art sind; der Datenschutztext sagt „nur Ersatztext, Zeitpunkt und Größe“. Eine neue Erinnerung ersetzt die alte am Gerät damit nicht.
+- **Gültigkeit (G):** Apple hebt eine Mitteilung für ein iPhone ohne Netz 2 h auf, den Wochenrückblick 12 h. **Revision** von 10 min für alles: Lokal geplant wäre der Rückblick auch ohne Netz gekommen. Web Push bleibt bei 10 min.
+- **Abo endet nach 60 Tagen ohne neue Anmeldung (G):** Die App meldet je Konto einmal am Tag an. Apple meldet eine gelöschte App nicht verlässlich; so bleibt kein Abo unbegrenzt liegen.
+- **Schlüssel des Geräts wird verworfen** bei Ausschalten, Abmelden und abgelaufener Anmeldung: Ein Abo, das am Server liegen bleibt (kein Netz), zeigt dann höchstens den Ersatztext, auch wenn sich danach ein anderes Konto anmeldet.
 - **Plugin `@capacitor/push-notifications` 8.1.3** (8.1.4 ist jünger als zwei Wochen), exakt gepinnt.
 - **Datenschutz Fassung 22** führt dieser Zweig allein; die drei Sätze zu Studio-Erkennung, Widget mit Live-Aktivität und Passkeys kommen vom Paket „Native Funktionen“ (abgestimmt, damit nicht zwei Zweige erhöhen). Die Einwilligungstexte a1, a2, b1 bleiben wortgleich.
 
@@ -54,9 +56,34 @@ Abdeckung: 9 von 9 Bereichen.
 - „nur auf dem Gerät“ für Mitteilungen der iPhone-App: `privacy.js` (Empfänger, Kategorie Mitteilungen), `storageInfo.js`, `fachliches.md`, README, `benachrichtigungen.md`, Backlog „Wochenplanung, iOS-Phase“ angepasst; der Hinweis in den Einstellungen zu Web-App und iPhone-App auf demselben Gerät (Erinnerungen doppelt) gilt weiter.
 - `policy: 21` in Testdaten: alle Stellen auf 22.
 - Export: `push_subscriptions.auth` und `endpoint` stehen schon unter `exportOmitted` (Zugangsdaten); der Geräteschlüssel geht damit nicht in den Export.
-- Konto löschen und Abmelden: Das Abo hängt am Konto und fällt mit ihm; Abmelden und „Mitteilungen ausschalten“ löschen es über `dropRemote()`.
+- Konto löschen und Abmelden: Das Abo hängt am Konto und fällt mit ihm; Abmelden, „Mitteilungen ausschalten“ und eine abgelaufene Anmeldung laufen über `dropRemote()` (Abo am Server löschen, wenn erreichbar, bei Apple abmelden, Schlüssel verwerfen).
 - Mitteilungstexte: unverändert (dieselben drei Stellen), keine neue Art.
 - Gesundheitsdaten: keine neue Angabe in einer Mitteilung; der Server liest für Apple nichts anderes als für Web Push.
+
+## Gegenprüfung
+
+Unabhängig, ohne Kenntnis des ersten Durchgangs, acht Prüfpunkte (Go, Krypto, Client-Logik, Swift und Xcode, Datenschutztexte, Doku gegen Code, Smoke-Test, Geheimnisse): sechs ganz, zwei teilweise (Swift ohne Compiler; die langen Referenzabsätze nur an den APNs-Stellen). 19 Funde: 1 schwer, 8 mittel, 10 klein.
+
+| Fund | Behoben durch |
+| --- | --- |
+| F1 (schwer) Jeder Serverfehler beim Anmelden schaltete auf „lokal“, das Abo am Server blieb: doppelt | nur 403 und 409 schalten um und löschen das Abo am Server; 429, 5xx und kein Netz lassen den Stand; Abgleich je Konto einmal am Tag |
+| F2 `apns: false` löschte nur lokal | die App löscht dann auch das Abo am Server |
+| F3 Server löscht das Abo, das Gerät merkt es nicht | tägliche Anmeldung holt es zurück (auch aus `refreshIfNewDay`); „Testmitteilung“ meldet neu an und versucht es noch einmal; `DeviceTokenNotForTopic` löscht nicht mehr |
+| F4 Plan am Gerät wartete auf das Netz | Drossel und höchstens 5 s Wartezeit |
+| F5 Apples Grund stand nirgends | Warnung im Log; README Schritt 4 |
+| F6, F7 Schlüssel blieb bei Kontowechsel und abgelaufener Anmeldung | `System.dropPushKey()`, `dropRemote()` auch in `onAuthLost` |
+| F8 Texte versprachen mehr als gebaut | `storageInfo.js` und Fassung 22 nennen das Verwerfen und die 60 Tage |
+| F9 Gültigkeit 10 min auch für den Rückblick | 2 h bzw. 12 h |
+| F10 doppelter Empfänger nach einem Netzfehler | `listening` nur zurückgesetzt, wenn das Anhängen selbst scheiterte |
+| F12 `TL_APNS_TOPIC` fehlte in der Compose-Datei | ergänzt |
+| F13 Sammel-Kennung | entfernt |
+| F14 kein zweiter Versuch bei abgelaufenem Token | ein zweiter Versuch |
+| F15 keine Grenze bei 4 KB | Text und Titel werden gekürzt |
+| F17 „Noch nicht gebaut“ im Gerätetest | mit dem Stand der nativen Funktionen zusammengeführt |
+| F18 „Kein Gerät angemeldet“ trotz eingeschalteter Mitteilungen | wie F3 |
+| F19 Grund 1C8F.1 für die App Group fehlte | in der Datenschutz-Datei der App und einer eigenen für `ValoNotify` |
+
+Nicht geändert: F11 (wer das Geräte-Token eines anderen kennt, kann dessen Abo auf sein Konto ziehen; das Token ist nicht öffentlich, Web Push verhält sich gleich; bewusstes Restrisiko) und F16 (der Ersatzdienst im Test spricht HTTP/1.1, der Weg über HTTP/2 ist nur gelesen).
 
 ## iOS
 

@@ -8,7 +8,7 @@
 	import { readNotify, saveNotify, weeklyHint } from '$lib/notify';
 	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
-	import { remoteActive } from '$lib/apnsPush';
+	import { remoteActive, syncRemote } from '$lib/apnsPush';
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField, profileLine, profileSavable, unsavedFieldsText, weightShown } from '$lib/profile';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
@@ -446,7 +446,9 @@
 	const disable = () => run(native() ? disableLocal : disablePush, () => 'Auf diesem Gerät ausgeschaltet.');
 	// iPhone-App am Server angemeldet: Die Testmitteilung nimmt denselben Weg wie die Erinnerungen (Server, Apple).
 	const viaServer = () => !native() || remoteActive();
-	const test = () => run(viaServer() ? sendTest : localTest, (r) => (viaServer() ? `Gesendet an ${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'}.` : 'Kommt in 3 Sekunden – App dafür ruhig schließen.'));
+	// Hat der Server das Abo dieses iPhones inzwischen gelöscht, meldet die App es neu an und versucht es noch einmal
+	const serverTest = () => sendTest().catch(async (e) => { if (!native()) throw e; await syncRemote({ force: true }); return sendTest(); });
+	const test = () => run(viaServer() ? serverTest : localTest, (r) => (viaServer() ? `Gesendet an ${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'}.` : 'Kommt in 3 Sekunden – App dafür ruhig schließen.'));
 
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }

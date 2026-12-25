@@ -43,45 +43,87 @@ async function deviceKey() {
 	try { return (await (await systemPlugin())?.pushKey())?.key || ''; } catch { return ''; }
 }
 
+/** Abo am Server löschen, wenn der Server für dieses Gerät nicht (mehr) liefert; sonst käme später etwas doppelt. */
+async function unsubscribe(endpoint) {
+	if (!endpoint || !pb.authStore.isValid) return;
+	try { await pb.send('/api/push/unsubscribe', { method: 'POST', body: { endpoint }, requestKey: null }); } catch { /* kein Netz: Der Server beendet ein Abo ohne neue Anmeldung nach 60 Tagen selbst */ }
+}
+
+// Der Abgleich läuft je Konto einmal am Tag (und beim Einschalten): Die App ruft ihn bei jeder Änderung auf, der Server
+// soll davon nichts merken, und der Plan am Gerät wartet nicht jedes Mal auf das Netz.
+let synced = '';
+const stamp = () => `${pb.authStore.record?.id || ''}|${new Date().toDateString()}`;
+/** Den nächsten Abgleich erzwingen (Abmelden, Tests). */
+export function forgetSync() { synced = ''; }
+
 async function register(token) {
 	try {
 		const key = await deviceKey();
 		if (!key || !pb.authStore.isValid) return;
 		const r = await pb.send('/api/push/apns', { method: 'POST', body: { token, key }, requestKey: null });
 		setEndpoint(r?.endpoint || '');
+		synced = stamp();
 	} catch (e) {
-		// Server lehnt ab (Einwilligung fehlt, Schlüssel von Apple entfernt): wieder am Gerät planen. Ohne Netz bleibt der Stand.
-		if (e?.status >= 400) setEndpoint('');
+		// Einwilligung fehlt (403) oder der Schlüssel von Apple ist am Server entfernt (409): Der Server liefert nicht,
+		// also wieder am Gerät planen und ein älteres Abo dort löschen. Kein Netz, zu viele Anfragen oder ein Fehler
+		// des Servers sagen darüber nichts: Der Stand bleibt, der nächste Start versucht es noch einmal.
+		if (e?.status === 403 || e?.status === 409) {
+			await unsubscribe(read());
+			setEndpoint('');
+		}
 	}
 }
 
+const SYNC_WAIT = 5000;
 let listening = null;
-/**
- * Gerät am Server an- bzw. nachmelden (Start, Einschalten): nur mit eingeschalteten Mitteilungen aufrufen. Die
- * Erlaubnis ist dieselbe wie für lokale Mitteilungen.
- */
-export async function syncRemote() {
+async function sync() {
 	const p = await plugin();
 	if (!p || !pb.authStore.isValid || !(await deviceKey())) return;
+	let apns;
+	try { ({ apns } = await pb.send('/api/push/key', { requestKey: null })); } catch { return; /* kein Netz: beim nächsten Start noch einmal */ }
+	if (!apns) {
+		await unsubscribe(read());
+		setEndpoint('');
+		synced = stamp();
+		return;
+	}
 	try {
-		const { apns } = await pb.send('/api/push/key', { requestKey: null });
-		if (!apns) return setEndpoint('');
 		listening ||= p.addListener('registration', (t) => register(String(t?.value || '').toLowerCase()));
 		await listening;
-		await p.register();
 	} catch {
-		// kein Netz: beim nächsten Start noch einmal
 		listening = null;
+		return;
 	}
+	try { await p.register(); } catch { /* Apple nicht erreichbar */ }
 }
 
-/** Abmelden (Ausschalten, Abmelden vom Konto): Abo am Server löschen, solange die Anmeldung gilt, und bei Apple abmelden. */
+/**
+ * Gerät am Server an- bzw. nachmelden (Start, neuer Tag, Einschalten mit `force`): nur mit eingeschalteten
+ * Mitteilungen aufrufen. Die Erlaubnis ist dieselbe wie für lokale Mitteilungen. Die tägliche Anmeldung holt auch ein
+ * Abo zurück, das der Server gelöscht hat. Wartet höchstens 5 s: Bei schlechtem Empfang plant die App erst einmal
+ * weiter wie zuletzt, die Antwort stellt später um (`onRemoteChange`).
+ */
+export async function syncRemote({ force = false } = {}) {
+	if (!force && synced === stamp()) return;
+	let timer;
+	await Promise.race([sync().catch(() => {}), new Promise((done) => { timer = setTimeout(done, SYNC_WAIT); })]);
+	clearTimeout(timer);
+}
+
+/**
+ * Abmelden (Ausschalten, Abmelden vom Konto, Anmeldung abgelaufen): Abo am Server löschen, solange die Anmeldung gilt,
+ * bei Apple abmelden und den Schlüssel dieses Geräts verwerfen. Ein Abo, das am Server liegen bleibt (kein Netz, keine
+ * Anmeldung), kann damit hier nichts Lesbares mehr zeigen; die nächste Anmeldung erzeugt einen neuen Schlüssel.
+ */
 export async function dropRemote() {
-	const endpoint = read();
-	if (endpoint && pb.authStore.isValid) {
-		try { await pb.send('/api/push/unsubscribe', { method: 'POST', body: { endpoint }, requestKey: null }); } catch { /* kein Netz: Apple stellt nach dem Abmelden nicht mehr zu */ }
+	await unsubscribe(read());
+	const p = await plugin();
+	// ohne das native Gegenstück gibt es weder Abo noch Schlüssel (und `systemPlugin()` lüde Capacitor unnötig nach)
+	if (p) {
+		try { await p.unregister(); } catch { /* Apple nicht erreichbar */ }
+		try { await (await systemPlugin())?.dropPushKey?.(); } catch { /* ältere App: Der Schlüssel bleibt, bis die neue ihn ersetzt */ }
 	}
-	try { await (await plugin())?.unregister(); } catch { /* ältere App */ }
+	forgetSync();
 	setEndpoint('');
 }
 

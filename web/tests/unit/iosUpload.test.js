@@ -29,6 +29,9 @@ test('Datenschutz-Datei der App: im Bundle, ohne Tracking, Gründe für alle gen
 		assert.equal(manifest.includes(`<string>${category}</string>`), uses.test(swift), category);
 	}
 	assert.match(manifest, /NSPrivacyAccessedAPICategoryUserDefaults<\/string>\s*<key>NSPrivacyAccessedAPITypeReasons<\/key>\s*<array>\s*<string>CA92\.1<\/string>/);
+	// die App Group (Widget, Schlüssel für Mitteilungen) liest die App über UserDefaults(suiteName:): eigener Grund 1C8F.1
+	assert.match(read('ios/App/Shared/AppGroup.swift'), /UserDefaults\(suiteName:/);
+	assert.match(manifest, /<string>CA92\.1<\/string>\s*<string>1C8F\.1<\/string>/);
 	// Erhobene Daten: alle mit dem Konto verknüpft, nie zum Tracking, nur für die Funktion der App
 	const types = [...manifest.matchAll(/<string>NSPrivacyCollectedDataType([A-Za-z]+)<\/string>/g)].map((m) => m[1]).filter((t) => !t.startsWith('Purpose'));
 	assert.deepEqual(types, ['Name', 'EmailAddress', 'Health', 'Fitness', 'PhotosorVideos', 'OtherUserContent', 'UserID', 'DeviceID']);

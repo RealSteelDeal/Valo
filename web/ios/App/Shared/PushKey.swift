@@ -28,6 +28,11 @@ enum PushKey {
         return data
     }
 
+    /// Schlüssel verwerfen (Mitteilungen aus, Abmelden): Ein Abo, das am Server liegen bleibt, zeigt dann nur den Ersatztext.
+    static func delete() {
+        SecItemDelete(query as CFDictionary)
+    }
+
     /// Vorhandenen Schlüssel liefern oder einen neuen anlegen; nil, wenn der Schlüsselbund ihn nicht annimmt.
     static func readOrCreate() -> Data? {
         if let key = read() { return key }

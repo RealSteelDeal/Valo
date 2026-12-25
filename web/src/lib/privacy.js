@@ -129,7 +129,7 @@ export const POLICY_CHANGES = {
 	22: [
 		'Neu in der iPhone-App: Erinnerungen und der Wochenrückblick können vom Server über Apples Push-Dienst kommen. So kennen sie auch Einheiten von deinen anderen Geräten. Am Server liegen dafür die Adresse deines iPhones bei Apple und ein Schlüssel, den die App erzeugt.',
 		'Der Server verschlüsselt mit diesem Schlüssel Titel, Text und Ziel jeder dieser Mitteilungen, dein iPhone entschlüsselt sie vor der Anzeige. Apple sieht nur einen neutralen Ersatztext, den Zeitpunkt und die Größe.',
-		'Pause, Timer, Hochladen und Wiegen entstehen in der iPhone-App weiter nur auf dem Gerät. Schaltest du Mitteilungen aus oder meldest du dich ab, löscht die App Adresse und Schlüssel am Server.',
+		'Pause, Timer, Hochladen und Wiegen entstehen in der iPhone-App weiter nur auf dem Gerät. Schaltest du Mitteilungen aus oder meldest du dich ab, löscht die App Adresse und Schlüssel am Server und den Schlüssel auf dem iPhone. Erreicht sie den Server dabei nicht, endet der Eintrag dort nach 60 Tagen ohne neue Anmeldung von selbst.',
 		'Neu: Studio-Erkennung. Schaltest du sie ein, merkt sich die App den Ort deines Studios und vergleicht ihn beim Öffnen mit deinem Standort. Ort und Standort bleiben auf deinem Gerät und gehen nie an den Server.',
 		'Neu in der iPhone-App: Das Widget „Valo heute“ zeigt Routine, Uhrzeit und den Stand zum Soll der Woche, die Live-Aktivität die laufende Einheit auf dem Sperrbildschirm, auf Wunsch mit Puls vom Gurt. Beides bleibt auf dem iPhone.',
 		'Passkeys gehen jetzt auch in der iPhone-App; gespeichert wird dasselbe wie bisher.'

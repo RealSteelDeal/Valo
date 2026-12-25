@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { DEVICE, remoteActive, syncRemote, dropRemote, onRemoteTap, onRemoteChange } from '../../src/lib/apnsPush.js';
+import { DEVICE, remoteActive, syncRemote, dropRemote, onRemoteTap, onRemoteChange, forgetSync } from '../../src/lib/apnsPush.js';
 import { enableLocal, disableLocal, refreshLocalPlan } from '../../src/lib/localNotify.js';
 import { refreshPush, releaseDevice, schedulePush } from '../../src/lib/push.js';
 
@@ -25,8 +25,8 @@ function fakeNative({ key = KEY, token = TOKEN.toUpperCase() } = {}) {
 		addListener: async () => ({ remove() {} })
 	};
 	// ältere App: das Modul „System“ kennt `pushKey` noch nicht
-	globalThis.__tlSystem = key === null ? {} : { pushKey: async () => ({ key }) };
-	apple = { handlers, registered: 0, unregistered: 0 };
+	apple = { handlers, registered: 0, unregistered: 0, keyDropped: 0 };
+	globalThis.__tlSystem = key === null ? {} : { pushKey: async () => ({ key }), dropPushKey: async () => { apple.keyDropped++; } };
 	globalThis.__tlPushNotifications = {
 		addListener: async (name, fn) => { apple.handlers[name] = fn; return { remove() { delete apple.handlers[name]; } }; },
 		register: async () => { apple.registered++; await apple.handlers.registration?.({ value: token }); },
@@ -35,8 +35,12 @@ function fakeNative({ key = KEY, token = TOKEN.toUpperCase() } = {}) {
 }
 const refs = () => [...pending.values()].map((n) => n.extra.ref);
 
+// neuer Tag bzw. Neustart der App: der nächste Abgleich fragt den Server wieder
+const nextDay = async () => { forgetSync(); await refreshPush(); };
+
 beforeEach(() => {
 	localStorage.clear();
+	forgetSync();
 	for (const k of ['__tlLocalNotify', '__tlSystem', '__tlPushNotifications', 'Capacitor']) delete globalThis[k];
 	pb.authStore.save('token', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users', notify: null });
 	Object.defineProperty(pb.authStore, 'isValid', { get: () => true, configurable: true });
@@ -74,7 +78,7 @@ test('Am Server angemeldet plant die App Erinnerung und Rückblick nicht selbst,
 	const weigh = refs().filter((r) => r.startsWith('weigh|'));
 
 	server.apns = true;
-	await refreshPush();
+	await nextDay();
 	assert.equal(remoteActive(), true);
 	assert.deepEqual(refs().filter((r) => !r.startsWith('weigh|')), [], 'alles, was der Server schickt, ist storniert');
 	assert.deepEqual(refs().filter((r) => r.startsWith('weigh|')).sort(), weigh.sort());
@@ -91,22 +95,32 @@ test('Server ohne Schlüssel von Apple, ältere App oder Ablehnung: zurück zum 
 	await enableLocal();
 	assert.equal(remoteActive(), true);
 	server.apns = false;
-	await refreshPush();
+	sent = [];
+	await nextDay();
 	assert.equal(remoteActive(), false);
 	assert.ok(refs().some((r) => r.startsWith('reminder|')));
+	assert.deepEqual(sent.at(-1), { path: '/api/push/unsubscribe', body: { endpoint: ENDPOINT } }, 'kein Doppel, wenn der Schlüssel zurückkommt');
 
 	server.apns = true;
-	await refreshPush();
+	await nextDay();
 	assert.equal(remoteActive(), true);
-	server.status = 403; // Einwilligung fehlt
-	await refreshPush();
-	assert.equal(remoteActive(), false);
-	assert.ok(refs().some((r) => r.startsWith('reminder|')));
+	for (const status of [403, 409]) { // Einwilligung fehlt bzw. Schlüssel von Apple am Server entfernt
+		server.status = 200;
+		await nextDay();
+		assert.equal(remoteActive(), true);
+		server.status = status;
+		sent = [];
+		await nextDay();
+		assert.equal(remoteActive(), false, String(status));
+		assert.ok(refs().some((r) => r.startsWith('reminder|')));
+		// das ältere Abo am Server endet mit, sonst käme die Erinnerung von dort und vom Gerät
+		assert.deepEqual(sent.at(-1), { path: '/api/push/unsubscribe', body: { endpoint: ENDPOINT } });
+	}
 
 	fakeNative({ key: null });
 	server.status = 200;
 	sent = [];
-	await refreshPush();
+	await nextDay();
 	assert.equal(remoteActive(), false);
 	assert.deepEqual(sent.filter((s) => s.path.startsWith('/api/push/')), [], 'ohne Schlüssel am Gerät fragt die App den Server nicht');
 	assert.equal(apple.registered, 0);
@@ -115,9 +129,15 @@ test('Server ohne Schlüssel von Apple, ältere App oder Ablehnung: zurück zum 
 test('Ohne Netz bleibt der Stand, wie er war', async () => {
 	fakeNative();
 	await enableLocal();
-	server.status = 0;
-	await refreshPush();
-	assert.equal(remoteActive(), true);
+	// auch „zu viele Anfragen“ und ein Fehler des Servers sagen nichts darüber, ob er liefert: sonst plante die App
+	// zusätzlich selbst und die Erinnerung käme doppelt
+	for (const status of [0, 429, 500, 503]) {
+		server.status = status;
+		await nextDay();
+		assert.equal(remoteActive(), true, String(status));
+		assert.deepEqual(refs().filter((r) => r.startsWith('reminder|')), []);
+	}
+	forgetSync();
 	pb.send = async () => { throw Object.assign(new Error('Failed to fetch'), { status: 0 }); };
 	await syncRemote();
 	assert.equal(remoteActive(), true);
@@ -129,6 +149,7 @@ test('Ausschalten meldet am Server und bei Apple ab', async () => {
 	await disableLocal();
 	assert.deepEqual(sent.at(-1), { path: '/api/push/unsubscribe', body: { endpoint: ENDPOINT } });
 	assert.equal(apple.unregistered, 1);
+	assert.equal(apple.keyDropped, 1, 'der Schlüssel des Geräts ist verworfen');
 	assert.equal(remoteActive(), false);
 	assert.equal(pending.size, 0);
 	// ausgeschaltet meldet der Start nicht wieder an
@@ -145,6 +166,8 @@ test('Kontowechsel ohne Abmelden: bei Apple abmelden, Gerät gilt nicht mehr als
 	await releaseDevice();
 	assert.deepEqual(sent, [], 'ohne gültige Anmeldung keine Anfrage');
 	assert.equal(apple.unregistered, 1);
+	// das Abo des alten Kontos bleibt am Server, kann hier aber nichts Lesbares mehr zeigen
+	assert.equal(apple.keyDropped, 1);
 	assert.equal(remoteActive(), false);
 });
 
@@ -154,6 +177,11 @@ test('Wechsel der Quelle wird gemeldet, gleiche Quelle nicht', async () => {
 	const off = onRemoteChange(() => n++);
 	await syncRemote();
 	await syncRemote();
+	assert.equal(n, 1);
+	assert.equal(sent.filter((x) => x.path === '/api/push/apns').length, 1, 'am selben Tag meldet die App nur einmal an');
+	forgetSync();
+	await syncRemote();
+	assert.equal(sent.filter((x) => x.path === '/api/push/apns').length, 2, 'am nächsten Tag wieder: holt ein am Server gelöschtes Abo zurück');
 	assert.equal(n, 1);
 	await dropRemote();
 	assert.equal(n, 2);
@@ -182,4 +210,18 @@ test('Im Browser bleibt alles aus', async () => {
 	assert.deepEqual(sent, []);
 	localStorage.setItem(DEVICE, 'https://fcm.googleapis.com/x');
 	assert.equal(remoteActive(), false, 'das Abo der Web-App zählt nicht');
+});
+
+test('Anmeldung abgelaufen: lokale und Server-Mitteilungen enden, ohne Anfrage an den Server', async () => {
+	const { onAuthLost } = await import('../../src/lib/accountApi.js');
+	fakeNative();
+	await enableLocal();
+	sent = [];
+	Object.defineProperty(pb.authStore, 'isValid', { get: () => !!pb.authStore.token, configurable: true });
+	const r = await onAuthLost(pb.authStore.token, { exists: async () => true });
+	assert.equal(r, 'expired');
+	assert.equal(apple.unregistered, 1);
+	assert.equal(apple.keyDropped, 1);
+	assert.equal(remoteActive(), false);
+	assert.deepEqual(sent.filter((x) => x.path.startsWith('/api/push/')), []);
 });

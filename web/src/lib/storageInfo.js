@@ -104,7 +104,7 @@ export const STORAGE = [
 	{ key: 'hr-recording.json', store: 'app', scope: 'geraet', purpose: 'Pulswerte der laufenden Aufzeichnung mit dem Gurt, damit sie ein Beenden der App im Hintergrund übersteht.', until: 'beim Speichern oder Verwerfen der Einheit' },
 	{ key: 'Widget „Valo heute“ (gemeinsamer Bereich von App und Widget)', store: 'app', scope: 'konto', purpose: 'Was das Widget zeigt: geplante Routinen der nächsten 8 Tage mit Uhrzeit und Art, ob heute erledigt ist und der Stand zum Soll der Woche. Keine Angaben zu Körper oder Gesundheit.', until: ACCOUNT_GONE },
 	{ key: 'Darstellung (iOS-Einstellungen der App)', store: 'app', scope: 'geraet', purpose: 'Hell, dunkel oder automatisch, damit die App schon beim Start richtig aussieht.', until: 'mit der App' },
-	{ key: 'Schlüssel für Mitteilungen (iOS-Schlüsselbund)', store: 'app', scope: 'geraet', purpose: 'Entschlüsselt Mitteilungen, die der Server über Apple an dieses iPhone schickt. Er verlässt das Gerät nur zum Server.', until: 'mit der App' }
+	{ key: 'Schlüssel für Mitteilungen (iOS-Schlüsselbund)', store: 'app', scope: 'geraet', purpose: 'Entschlüsselt Mitteilungen, die der Server über Apple an dieses iPhone schickt. Er verlässt das Gerät nur zum Server.', until: 'bis du Mitteilungen ausschaltest oder dich abmeldest; beim nächsten Einschalten entsteht ein neuer' }
 ];
 
 /** Feste Einträge außerhalb der `tl-*`-Schlüssel (Konzept 3.7 Punkt 7); der Test prüft, dass sie da sind. */
