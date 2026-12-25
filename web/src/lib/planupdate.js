@@ -576,7 +576,8 @@ function s8(c, r) {
 function s9(c, r) {
 	const recent = c.data[r.id].recent;
 	if (recent.length < MIN_SESSIONS) return [];
-	const with_ = recent.filter((e) => Number(e.planTrace.budget?.minutes) > 0);
+	// nur „Kürzer“ vor dem Start: „Rest kürzen“ (budget.rest) sagt nichts über die Länge der Routine
+	const with_ = recent.filter((e) => Number(e.planTrace.budget?.minutes) > 0 && !e.planTrace.budget.rest);
 	if (with_.length < HITS) return [];
 	const counts = {};
 	for (const e of with_) counts[e.planTrace.budget.minutes] = (counts[e.planTrace.budget.minutes] || 0) + 1;

@@ -983,3 +983,10 @@ test('E6: Kandidatenwahl sortiert wie der Planvorschlag; Grund an der Zeile, Kop
 	assert.equal(s2(res), undefined);
 	assert.equal(res.ease, null);
 });
+
+test('S9: „Rest kürzen“ (budget.rest) zählt nicht als Zeitbudget vom Start', () => {
+	const budget = { minutes: 45, from: 61, to: 45, skip: [], rest: true };
+	const entries = [1, 2, 3].map((k) => ent(wk(k, 0), kraftR, { duration: 90, planTrace: tr(kraftR, { budget }) }));
+	entries.push(...[4, 5].map((k) => ent(wk(k, 0), kraftR, { duration: 90 })));
+	assert.deepEqual(rows(run(entries.sort((a, b) => a.started.localeCompare(b.started))), 'S9'), []);
+});

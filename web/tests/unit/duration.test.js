@@ -54,3 +54,10 @@ test('durationWhy: kein Satz, wenn beide Werte in 5-Minuten-Schritten gleich sin
 	assert.equal(durationWhy(shownDuration(routine, [e(1, 66), e(2, 64), e(3, 67)], 65)), '');
 	assert.equal(sampleDurations([], 60).med, null);
 });
+
+test('learnedMinutes: gelernte Dauer für das Kürzen, null solange das Modell gilt', async () => {
+	const { learnedMinutes } = await import('../../src/lib/duration.js');
+	assert.equal(learnedMinutes({ minutes: 82, learned: true, model: 65, count: 3 }), 82);
+	assert.equal(learnedMinutes({ minutes: 65, learned: false, model: 65, count: 0 }), null);
+	assert.equal(learnedMinutes(null), null);
+});

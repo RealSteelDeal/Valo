@@ -43,6 +43,13 @@ export const BLOCK = {
 	stretch: ['{n}\u00a0Dehnungen erledigt.', 'Alles gedehnt, die Einheit ist rund.', 'Fertig gedehnt, gut gemacht.']
 };
 
+// Neuer Bestwert nach einem Satz (WK2-Rest, 25. 12. 2026): kurz, mit Wert, jede Fassung nennt „Bestwert“ (der Hinweis
+// trägt Rückgängig und muss auf einen Blick stimmen). {v} = Wert wie `recordValue` („62,5 kg × 12“).
+export const RECORD = ['Bestwert geknackt: {v}.', '{v}, dein neuer Bestwert.', 'Stark, {v} ist dein neuer Bestwert.'];
+
+// Pause vor dem letzten Satz einer Übung (Vorrat „Letzter Satz“ aus dem Wording-Konzept). {x} = Übung.
+export const LAST_SET = ['Letzter Satz {x}.', 'Noch ein Satz, dann ist {x} erledigt.', 'Letzter Satz, gleiche Technik wie im ersten.'];
+
 // Einheit fertig, je Lage (Regel 2: erste vor wieder da vor gekürzt vor Bestwert vor normal). Gedämpft: kein Trainer.
 export const SESSION = {
 	first: { titles: ['Deine erste Einheit.', 'Der Anfang ist gemacht.', 'Erste Einheit geschafft.'], lines: ['Ab jetzt hast du Vergleichswerte für {k}\u00a0Übungen.', '{s}\u00a0Sätze zum Start.', 'Beim nächsten Mal siehst du, was du heute geschafft hast.'] },
@@ -151,6 +158,12 @@ export function blockLine(kind, sid, v = {}, n = 0) {
 	if (v.whole === false) pool = pool.filter((t) => !/\balles\b|^Alle |komplett|erledigt, darauf/i.test(t));
 	return pick(`bl-${kind}`, sid, filled(pool, v), n);
 }
+
+/** Hinweis „neuer Bestwert“ im Trainerton; `v` = Wert als Text, `n` = der wievielte Bestwert der Einheit. */
+export const recordLine = (sid, v, n = 0) => pick('rec', sid, filled(RECORD, { v }), n);
+
+/** Satz der Pause vor dem letzten Satz von `x`; `n` = die wievielte solche Pause der Einheit. */
+export const lastSetLine = (sid, x, n = 0) => pick('last', sid, filled(LAST_SET, { x }), n);
 
 /** Lage der Einheit nach Regel 2. */
 export function sessionLage({ first = false, gapDays = 0, cut = false, record = null } = {}) {

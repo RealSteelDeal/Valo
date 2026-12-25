@@ -255,7 +255,7 @@ test('Prüfung ruhige Einheit 18. 12.: Danach im Supersatz, Anleitung am Bild, e
 	assert.equal(page.match(/title="Satz \{[^}]+\}: \{RIR_ASK\}"/g).length, 3);
 	assert.match(read('src/lib/SetDetailSheet.svelte'), /<RirPicker title=\{RIR_ASK\}/);
 	// E14: eine Zeile „Gleich: …“ im Pausen-Panel, im Lauf und im Vorlauf
-	assert.match(page, /\{#if restNextName\}<p class="rnext" class:sr-only=\{restNextShown\}>Gleich: <b>\{restNextName\}<\/b><\/p>\{\/if\}/);
+	assert.match(page, /\{:else if restNextName\}<p class="rnext" class:sr-only=\{restNextShown\}>Gleich: <b>\{restNextName\}<\/b><\/p>\{\/if\}/);
 	assert.doesNotMatch(page, /<p class="rnext">Weiter mit/);
 	// G1: weggelassene Haken auf Karte, Übersicht und im Abschluss mit demselben Wort
 	assert.doesNotMatch(page.replace(/\/\/[^\n]*|<!--[^]*?-->/g, ''), />nicht gemacht<|} nicht gemacht`|: nicht gemacht</);

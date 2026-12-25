@@ -181,7 +181,8 @@
 			<RangeCalendar {from} {to} min={bounds.min} max={bounds.max} {today} {mark} onpick={pickDay} />
 			<p class="pnote">Punkte: geplante Termine · roter Punkt: Feiertag. Rückwirkend bis 14 Tage, ohne Tage mit Einheit, höchstens 8 Wochen.</p>
 			{#if rangeTrained}<p class="pnote warn">Im Zeitraum liegt ein Tag mit Einheit, der lässt sich nicht pausieren.</p>{:else if from && to && !rangeOk}<p class="pnote warn">Der Zeitraum überschneidet sich mit einer Pause.</p>{/if}
-			{#if askReason}<ReasonPicker id="pause-reason-range" value={reason} onchange={(v) => (reason = v)} />{/if}
+			<!-- auch im eigenen Zeitraum (Wochenart „Pause“ im Ritual) der Weg zum Grund, wenn er noch nicht wählbar ist (25. 12. 2026) -->
+			{#if askReason}<ReasonPicker id="pause-reason-range" value={reason} onchange={(v) => (reason = v)} />{:else if reasonWay === 'consent'}<ReasonWay ziel={here} />{:else if reasonWay === 'locked'}<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 		{/if}
 		<div class="pbar">
 			{#if view === 'range' && rangeCount}<p class="pnote">{rangeCount.total ? `${slotsText(rangeCount).replace(':', ' pausiert:')}` : 'Keine Termine in diesem Zeitraum'}</p>{/if}

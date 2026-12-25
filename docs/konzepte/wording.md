@@ -168,6 +168,7 @@ Puls, nur auf der Karte und nur mit verbundenem Gurt: „Puls {bpm}, passt zu de
 ### Einheit läuft
 
 - **Pause vor dem letzten Satz einer Übung:** Letzter Satz {Übung}. · Noch ein Satz, dann ist {Übung} erledigt. · Letzter Satz, gleiche Technik wie im ersten.
+- **Neuer Bestwert nach einem Satz (Hinweis mit Rückgängig, seit 25. 12. 2026):** Bestwert geknackt: {Wert}. · {Wert}, dein neuer Bestwert. · Stark, {Wert} ist dein neuer Bestwert.
 - **Bereich fertig, Aufwärmen:** {n} Minuten aufgewärmt, jetzt geht es los. · Warm bist du, gut gestartet. · Aufwärmen erledigt, der Anfang ist gemacht.
 - **Vorbereitung (nur wenn alle Haken gesetzt sind):** Vorbereitung erledigt. · Alle {n} Übungen der Vorbereitung gemacht. · Vorbereitung komplett, jetzt kann es losgehen.
 - **Kraft:** {n} Sätze erledigt, starke Arbeit. · {n} Sätze an {k} Übungen, alles drin. · Kraft erledigt, darauf kannst du stolz sein.
@@ -242,7 +243,7 @@ Gebaut in zwei Strängen: Countdown, Bereich fertig und Einheit fertig (WK1–WK
 | Mitteilungen | die elf Stellen aus „Satzvorräte, Mitteilungen“ ersetzt, in `notifyText.js`, `texts.go` und `messages.json` gleich | „Neuer Slot“ heißt „Neuer Termin“, „Reset-Knopf gedrückt“ heißt „Frischer Start“, „Ran an die Stange“ heißt „Zurück an die Übung“ |
 | Start, heutige Einheit | entfällt (Entscheidung Lukas 18. 12. 2026: weglassen) | Jede Zeile des Vorrats wiederholt Routinename und Minuten, die die Heute-Karte schon zeigt (Dublette, Ebene 1, Regel 8) |
 | Start, wieder da | gebaut (Entscheidung Lukas 18. 12. 2026): Hinweis `welcome_back` im Hinweisplatz zeigt „Schön, dass du zurück bist.“ mit „Heute {Routine}.“ bzw. „Neuer Anlauf.“ mit „{Routine} ist dran.“, fest je Woche; gedämpft bzw. „Erfolge zeigen“ aus wie bisher „Willkommen zurück · Die Pause ist vorbei.“ | Platz ist der bestehende Hinweis statt einer Zeile auf der Heute-Karte (keine Dublette). Auslöser neu auch ohne geplante Pause: letzte Einheit und Aktivität mehr als 14 Tage her, diese Woche noch nichts (G) |
-| Neuer Bestwert, letzter Satz (Einheit) | folgt nach dem Countdown-Paket | dieselbe Datei wie Countdown (`routes/einheit/+page.svelte`) |
+| Neuer Bestwert, letzter Satz (Einheit) | gebaut 25. 12. 2026 (Paket 5): Vorräte `RECORD` und `LAST_SET` in `voice.js` | Bestwert nur gefeiert im Trainerton, jede Fassung nennt „Bestwert“ und den Wert; letzter Satz nur vor dem letzten Satz derselben Übung, nicht neben einem Bestwert |
 
 Neu seit dem Entwurf und hier eingeordnet:
 

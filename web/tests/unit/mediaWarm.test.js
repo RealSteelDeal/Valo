@@ -66,3 +66,10 @@ test('Datensparmodus und Text der Hinweiszeile', () => {
 	assert.equal(missingTitle(1), '1 Bild für heute fehlt noch');
 	assert.equal(missingTitle(4), '4 Bilder für heute fehlen noch');
 });
+
+test('routineMediaUrls: in der Einheit gewählte Geräte kommen dazu (25. 12. 2026), ohne Dubletten', () => {
+	const want = frames(MEDIA_BY_ACTIVITY[activity]);
+	assert.deepEqual(routineMediaUrls([], {}, [activity, '', undefined, activity]), want);
+	assert.deepEqual(routineMediaUrls([{ cardio: { role: 'main', activity }, items: [] }], {}, [activity]), want);
+	assert.deepEqual(routineMediaUrls([{ items: [{ key: keyA }] }], {}, ['gehen']), [...new Set(frames(MEDIA_BY_KEY[keyA]))]);
+});

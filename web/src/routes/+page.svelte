@@ -10,8 +10,7 @@
 	import { planSeconds } from '$lib/budget';
 	// Geschätzte Dauer aus den aufgelösten Blöcken (realistische Schätzung, nicht die gespeicherten Block-Minuten)
 	const rawMin = (r) => Math.round(planSeconds(r.blocks) / 60);
-	const estMin = (r) => approxMin(rawMin(r));
-	import { shownDuration, durationWhy } from '$lib/duration.js';
+	import { shownDuration, durationWhy, learnedMinutes } from '$lib/duration.js';
 	import { adoptStandardPlan } from '$lib/onboard';
 	import { readOutbox, onOutbox, flush, readUploaded, recentUploads } from '$lib/outbox';
 	import { flushActivities, readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
@@ -61,7 +60,7 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseSpans, breakGoal, shortDay, weekdayDay, endBreak, changePauses, revertPauses } from '$lib/progressField';
 	import { offFor, missedKraft, trainedDays } from '$lib/pause.js';
-	import { budgetFor as aheadBudget, mondayKey } from '$lib/schedule';
+	import { budgetFor as aheadBudget, mondayKey, routineFor } from '$lib/schedule';
 	import { planRemind, planWeek, planDue } from '$lib/planRemind';
 	import { Button } from '$lib/components/ui/button';
 	import KindIcon from '$lib/KindIcon.svelte';
@@ -667,13 +666,13 @@
 	const budgetView = $derived(keepBudget(budgetFor));
 
 	/** budget (Minuten): Plan-Kopie kürzen; ohne Budget wie bisher. */
-	function start(t, budget = null) {
+	function start(t, budget = null, learned = null) {
 		// Läuft schon eine Einheit (Doppeltipp, zweiter Weg), wird sie nie überschrieben: dorthin statt neu starten
 		if (live.s) { goto('/einheit'); return; }
 		unlockAudio(); // iOS gibt Web Audio erst nach einer Berührung frei
 		budgetFor = null;
 		startOpen = false;
-		startSession(t, catalog, phaseKey, budget ? { budget } : {});
+		startSession(t, catalog, phaseKey, budget ? { budget, learned } : {});
 		scheduleUploadCheck(live.s.startedAt);
 		goto('/einheit');
 	}
@@ -718,13 +717,15 @@
 	// Fotos sind Deko: Modul erst nach dem ersten Rendern laden (Bundle-Budget Erstaufruf). Das Anmeldefoto steht sofort
 	// (LCP, kein Springen) und lädt über app.html vorab.
 	const loginPhoto = LOGIN_PHOTO;
-	// Dauer lernt mit (Lukas 23. 12. 2026): angezeigt wird der Median der eigenen letzten Einheiten, gerechnet weiter mit dem Modell
+	// Dauer lernt mit (Lukas 23. 12. 2026): angezeigt wird der Median der eigenen letzten Einheiten, auch „Kürzer“ und das Zeitbudget gehen davon aus (25. 12. 2026)
 	const durOf = (routine) => shownDuration(routine, entries, rawMin(resolveTemplate(routine, phaseKey, catalog.exercises)));
 	const todayDur = $derived(todayRoutine ? durOf(todayRoutine) : { minutes: 0 });
+	// eine Bedingung für Karte und Start, wie im Ritual (weekRitual.js): Budget unter der ungerundeten Dauer
+	const todayShort = $derived(todayBudget && todayBudget < todayDur.minutes ? todayBudget : null);
 	const todayDurWhy = $derived(durationWhy(todayDur));
 	let durOpen = $state(false);
 
-	// Bereit fürs Studio (Lukas 23. 12. 2026): Bilder der Routine von heute vorab in den Bilder-Cache, sobald sie
+	// Bereit fürs Studio (Lukas 23. 12. 2026): Bilder der Routine von heute (danach der übrigen im Wochenplan) vorab in den Bilder-Cache, sobald sie
 	// feststeht und Netz da ist. Nur mit aktivem Service Worker (er merkt sich die Antworten), nie in der iPhone-App
 	// (Bilder im Bundle). Die Zeile im Hinweisplatz steht nur, solange danach noch Bilder fehlen.
 	let mediaHint = $state(null); // { title } | null
@@ -732,22 +733,30 @@
 	let warmRun = 0; // ein älterer Lauf (Timer) überschreibt nicht das Ergebnis eines neueren (Tipp auf „Jetzt laden“)
 	async function warmToday(force = false) {
 		const run = ++warmRun;
-		if (!todayRoutine || isNative() || !navigator.serviceWorker?.controller) { mediaHint = null; return; }
+		if (isNative() || !navigator.serviceWorker?.controller) { mediaHint = null; return; }
 		try {
 			const m = await import('$lib/mediaWarm.js');
-			const urls = m.routineMediaUrls(resolveTemplate(todayRoutine, phaseKey, catalog.exercises).blocks, cardioLast());
-			let left = (await m.missingMedia(urls)).length;
-			if (left && net.online && (force || !m.saveData())) {
-				mediaBusy = true;
-				left = await m.warmMedia(urls).finally(() => (mediaBusy = false));
+			const urlsOf = (r) => m.routineMediaUrls(resolveTemplate(r, phaseKey, catalog.exercises).blocks, cardioLast());
+			let left = 0;
+			if (todayRoutine) {
+				const urls = urlsOf(todayRoutine);
+				left = (await m.missingMedia(urls)).length;
+				if (left && net.online && (force || !m.saveData())) {
+					mediaBusy = true;
+					left = await m.warmMedia(urls).finally(() => (mediaBusy = false));
+				}
 			}
 			if (run === warmRun) mediaHint = left ? { title: m.missingTitle(left) } : null;
+			// Die übrigen Routinen des Wochenplans still hinterher (25. 12. 2026): wer morgen trainiert oder heute eine
+			// andere startet, hat die Bilder auch ohne Empfang. Ohne Hinweiszeile, nie im Datensparmodus.
+			const rest = [...new Set(plan.map((e) => routineFor(e, shown)))].filter((r) => r && r.id !== todayRoutine?.id);
+			if (rest.length && net.online && !m.saveData() && run === warmRun) await m.warmMedia([...new Set(rest.flatMap(urlsOf))]);
 		} catch {
 			// Modul nicht ladbar (kein Netz, neuer Stand): der Hinweis bleibt, wie er ist; der nächste Lauf versucht es wieder
 		}
 	}
 	$effect(() => {
-		void [todayRoutine?.id, phaseKey, net.online, catalog.exercises.length];
+		void [todayRoutine?.id, phaseKey, net.online, catalog.exercises.length, plan.map((e) => e?.routine || '').join()];
 		// nach dem ersten Bild der Seite, damit Start auf schwachem Netz Vorrang hat (G)
 		const t = setTimeout(() => untrack(() => warmToday()), 1500);
 		return () => clearTimeout(t);
@@ -965,8 +974,8 @@
 							<div class="grid gap-1">
 								<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
 								<h3><Dots text={routineLabel(todayRoutine.name)} /></h3>
-								<!-- Dauer aus den eigenen letzten Einheiten (23. 12. 2026); das Zeitbudget vergleicht weiter mit dem Modell -->
-								<span class="meta"><Clock class="size-3.5" />ca. {approxMin(todayDur.minutes)}&nbsp;min{#if todayBudget && todayBudget < estMin(r)}{' · '}diese Woche {todayBudget}&nbsp;min{/if}{#if todayDurWhy}<InfoButton small title="ca. {approxMin(todayDur.minutes)}&nbsp;min" controls="dur-why" bind:open={durOpen} />{/if}</span>
+								<!-- Dauer aus den eigenen letzten Einheiten (23. 12. 2026); das Zeitbudget der Woche vergleicht mit derselben Zahl (25. 12. 2026) -->
+								<span class="meta"><Clock class="size-3.5" />ca. {approxMin(todayDur.minutes)}&nbsp;min{#if todayShort}{' · '}diese Woche {todayShort}&nbsp;min{/if}{#if todayDurWhy}<InfoButton small title="ca. {approxMin(todayDur.minutes)}&nbsp;min" controls="dur-why" bind:open={durOpen} />{/if}</span>
 								{#if todayDurWhy && durOpen}<div class="tl-bubble durwhy" id="dur-why" data-testid="dur-why"><b class="tl-bubble-title">Warum ca.&nbsp;{approxMin(todayDur.minutes)}&nbsp;min?</b>{todayDurWhy}</div>{/if}
 							</div>
 						</div>
@@ -978,7 +987,7 @@
 							{#if !runningToday}<p class="livenote" role="note">{LIVE_BLOCKED}.</p>{/if}
 						{:else}
 							<div class="startrow">
-								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {routineLabel(todayRoutine.name)}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine, todayBudget && todayBudget < rawMin(r) ? todayBudget : null)}><Play class="size-5" />Starten</Button>
+								<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {routineLabel(todayRoutine.name)}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine, todayShort, learnedMinutes(todayDur))}><Play class="size-5" />Starten</Button>
 								<Button variant="outline" class="short h-12" aria-label="Kürzer: {routineLabel(todayRoutine.name)} gekürzt starten" onclick={() => (budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
 							</div>
 						{/if}
@@ -1265,7 +1274,7 @@
 	</div>
 </BottomSheet>
 
-<BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} {phaseKey} onstart={(min) => start(budgetView, min)} onclose={() => (budgetFor = null)} />
+<BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} {phaseKey} {entries} onstart={(min, learned) => start(budgetView, min, learned)} onclose={() => (budgetFor = null)} />
 
 <style>
 	.login-wrap { min-height: 70dvh; display: grid; align-content: center; gap: 8px; max-width: 420px; margin: 0 auto; }

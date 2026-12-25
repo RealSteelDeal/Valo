@@ -6,15 +6,20 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { toaster, UNDO_SET_MS } from '$lib/toast.svelte.js';
 	import { net } from '$lib/net.svelte.js';
+	import { isNative } from '$lib/platform';
 	import { sinceText, LIVE_END, WORD_NOT_DONE } from '$lib/words.js';
 	import { liveState, lastInput } from '$lib/liveGate.js';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { goto } from '$app/navigation';
-	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, breakHold, warmupSets, dropLoad, routines } from '$lib/data';
+	import { cachedCatalog, cachedLastValues, defaultReps, minReps, rememberLastValues, loadHint, breakHold, warmupSets, dropLoad, routines, sessionPlan } from '$lib/data';
+	import { restBlocks, restScale, restOps } from '$lib/restCut.js';
+	import { changeText, planSeconds } from '$lib/budget.js';
+	import { shownDuration, learnedMinutes } from '$lib/duration.js';
+	import BudgetSheet from '$lib/BudgetSheet.svelte';
 	import { nextPlanned, nextLine, weekDays, countsFor } from '$lib/today';
 	import { parsePbDate } from '$lib/legacy.js';
 	import { enqueue, flush, readOutbox, newClientId, readUploaded, recentUploads, FULL_TEXT, onStorageFull, fullTextFor, FULL_HINT_MS } from '$lib/outbox';
-	import { planTrace } from '$lib/plantrace';
+	import { routineFingerprint, planTrace } from '$lib/plantrace';
 	import { isWork, isWarmup, isDrop, countsToVolume, effortText, setVsLast, effortSuggestion } from '$lib/sets';
 	import { live, persist, discardSession, elapsedSec, timerLeft, ensurePlan } from '$lib/live.svelte.js';
 	import { pb } from '$lib/pb';
@@ -50,7 +55,7 @@
 	import ShoulderField from '$lib/ShoulderField.svelte';
 	import EffortField from '$lib/EffortField.svelte';
 	import PhotoBackdrop from '$lib/PhotoBackdrop.svelte';
-	import { photoTurn, nextPhotoTurn, plannedDevice, photoDevice } from '$lib/photoTurn';
+	import { photoTurn, nextPhotoTurn, plannedDevice, photoDevice, cardioLast } from '$lib/photoTurn';
 	import WarmupRow from '$lib/WarmupRow.svelte';
 	import DropSheet from '$lib/DropSheet.svelte';
 	import PlateSheet from '$lib/PlateSheet.svelte';
@@ -126,7 +131,7 @@
 	import { celebrationAllowed, play, moments, glowOnce, fillFrom, drawIcon, pressWave, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
 	import { recordShine, sparks } from '$lib/fx';
 	import { countPlan, countStage, crossed, hintMarks, clock, kmFromSpeed, HINT_MIN_SEC, ASK_MORE_SEC } from '$lib/countdown';
-	import { countdownHint, blockLine } from '$lib/voice';
+	import { countdownHint, blockLine, recordLine, lastSetLine } from '$lib/voice';
 	import { sessionEnergy } from '$lib/energy';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
 	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, timerRan, timerOver, overQuestion, migrateParts, skippable, partPrefill, prefillDevice, partWindows, phaseOf, roleOf, CARDIO_BLOCK } from '$lib/sections';
@@ -290,6 +295,8 @@
 	const s = $derived(live.s);
 	// Kopie des Plans vom Start: Änderungen an der Routine während der Einheit wirken nicht.
 	const plan = $derived(s?.plan || null);
+	// „Rest kürzen“ (s.less: Item-ID → Sätze weniger als geplant, mindestens 1 bleibt); Erfasstes zählt weiter
+	const applyLess = (it) => (Number(s?.less?.[it.id]) > 0 ? { ...it, sets: Math.max(1, it.sets - Number(s.less[it.id])) } : it);
 	// Getauschte Übungen (s.swaps: Item-ID → Übungs-Key) ersetzen Key, Name, Hinweis und Erfassungsart; Sätze hängen an der Item-ID.
 	function applySwap(it) {
 		if (it.type !== 'sets') return it;
@@ -300,8 +307,26 @@
 		return { ...it, key: alt.key, name: alt.name, hint: alt.hint || '', tracking, reps: swapReps(it, tracking), alternatives, swappedFrom: { key: it.key, name: it.name, reps: it.reps, tracking: it.tracking } };
 	}
 	// Hinzugefügte Übungen (L-E09) und spontaner Wechsel (L-E13) liegen über der Plan-Kopie (liveEdit.js)
-	const blocks = $derived(plan ? withPairs(withAdded(withExtras(plan.blocks, s.extra || []), s.added, exByKey), s.pairs).map((b) => ({ ...b, items: b.items.map(applySwap) })) : []);
+	const blocks = $derived(plan ? withPairs(withAdded(withExtras(plan.blocks, s.extra || []), s.added, exByKey), s.pairs).map((b) => ({ ...b, items: b.items.map(applySwap).map(applyLess) })) : []);
 	const items = $derived(blocks.flatMap((b) => b.items));
+	// Bilder der laufenden Einheit vorab in den Bilder-Cache (25. 12. 2026, wie `warmToday` auf Start): auch wer eine
+	// andere Routine als die von heute startet, tauscht oder ein Gerät wählt, hat die Folgen danach ohne Empfang.
+	// Nur mit Netz und aktivem Service Worker, nie im Datensparmodus, nie in der iPhone-App (Bilder im Bundle).
+	const warmKey = $derived(s && !s.ended ? items.map((it) => it.key || '').join(',') + '|' + Object.values(s.fin?.parts || {}).map((p) => p?.device || '').join(',') : '');
+	$effect(() => {
+		if (!warmKey || !net.online || isNative()) return;
+		const t = setTimeout(() => untrack(warmSession), 1500);
+		return () => clearTimeout(t);
+	});
+	async function warmSession() {
+		if (!navigator.serviceWorker?.controller) return;
+		try {
+			const m = await import('$lib/mediaWarm.js');
+			if (!m.saveData()) await m.warmMedia(m.routineMediaUrls(blocks, cardioLast(), Object.values(s?.fin?.parts || {}).map((p) => p?.device)));
+		} catch {
+			// kein Netz oder neuer Stand: der nächste Wechsel versucht es wieder
+		}
+	}
 	const steps = $derived(buildSteps(blocks));
 	const stepIdx = $derived(s ? Math.min(Math.max(0, s.step ?? 0), Math.max(0, steps.length - 1)) : 0);
 	const cur = $derived(steps[stepIdx]);
@@ -529,6 +554,7 @@
 	}
 	// Laufende Nummern für wechselnde Mitteilungstitel (Pause, Timer); nach einem Neuladen beginnt die Reihe neu.
 	let restCount = 0;
+	// Trainersätze je Einheit durchzählen (ohne Wiederholung, voice.js): Bestwert-Hinweise und Pausen vor dem letzten Satz
 	let timerCount = 0;
 	let mainEl = $state(null);
 	let stepEl = $state(null);
@@ -984,6 +1010,13 @@
 	});
 	// Skizze komplett-07: steht die Übung schon allein als Titel da, wäre „Gleich: <Übung> · Satz n“ eine Dublette
 	const restNextShown = $derived(!!s?.rest?.from && !restStep && solo?.id === s.rest.from);
+	// Trainersatz vor dem letzten Satz: gemerkt ist nur die Nummer im Vorrat, der Name kommt aus dem Stand von jetzt
+	// (Tausch in der Pause); nur wo die Übung schon als Titel dasteht, sonst bleibt „Gleich: …“
+	const restLast = $derived.by(() => {
+		if (s?.rest?.last == null || !restNextShown || !restNextName) return null;
+		const it = items.find((x) => x.id === s.rest.from);
+		return it ? lastSetLine(s.sid, shortName(it.name), s.rest.last) : null;
+	});
 	const restSince = $derived(restOver ? Math.max(0, (now - s.rest.until) / 1000) : 0);
 	// Anzeige der Restzeit: aufrunden, nie „0:00“ solange Zeit übrig ist (L-E01)
 	const restClock = (sec) => fmt(Math.max(1, Math.ceil(sec)));
@@ -1375,6 +1408,67 @@
 		if (bs.omit) toggleOmit(bs.id);
 		else toggleSkip(bs.id);
 	}
+	// „Rest kürzen“ (L-S13, 25. 12. 2026): der offene Rest mit demselben Sheet wie „Kürzer“. Der Stand wird beim Öffnen
+	// festgehalten (die Uhr läuft weiter, die Vorschau soll nicht springen). Gelernte Dauer wie beim Start: gleicher
+	// Faktor je Block, solange die Routine noch den Stand vom Start hat.
+	let restCutFor = $state.raw(null);
+	const keepRestCut = holder();
+	const restCutView = $derived(keepRestCut(restCutFor));
+	const openRest = () => restBlocks(blocks, { skipped, dropped, logged: (it) => setsOf(it).length, checked: (it) => !!s.checks[it.id] || omitted(it), seconds: secOf, ran: (it) => ranSec(it), begun: (id) => begun(id) || checkedIn(id) || items.some((x) => x.block === id && x.type === 'timer' && ranSec(x) > 0) });
+	const canCutRest = $derived(!!s && !s.ended && items.some((it) => !isDone(it)));
+	function openRestCut() {
+		const rest = $state.snapshot(openRest());
+		if (!rest.length) return;
+		let scale = null;
+		const routine = catalog.templates.find((t) => t.id === plan.tplId);
+		if (routine && plan.rv && routineFingerprint(routine) === plan.rv) {
+			const full = sessionPlan(routine, catalog.exercises).blocks;
+			scale = restScale(full, learnedMinutes(shownDuration(routine, pastEntries, Math.round(planSeconds(full) / 60))));
+		}
+		overview = false;
+		// erst wenn die Übersicht zu ist (keine gestapelten Sheets)
+		setTimeout(() => (restCutFor = { blocks: rest, scale }), 350);
+	}
+	function applyRestCut(cut, minutes) {
+		const ops = restOps(cut);
+		const durBefore = Object.fromEntries(ops.dur.filter((d) => itemOf(d.id)).map((d) => [d.id, secOf(itemOf(d.id))]));
+		const before = $state.snapshot({ less: s.less ?? null, budget: s.plan.budget ?? null });
+		if (!s.skip) s.skip = {};
+		for (const id of ops.skip) {
+			s.skip[id] = true;
+			for (const it of items.filter((x) => x.block === id && x.type === 'timer' && s.timers[x.id]?.since)) toggleTimer(it);
+		}
+		for (const d of ops.dur) if (itemOf(d.id)) adjustDur(itemOf(d.id), d.by / 60);
+		if (Object.keys(ops.less).length) {
+			if (!s.less) s.less = {};
+			for (const [id, n] of Object.entries(ops.less)) s.less[id] = (Number(s.less[id]) || 0) + n;
+		}
+		// Spur wie beim gekürzten Start (plan.budget), Zeiten für die ganze Einheit: bisher gelaufen plus Rest. Ohne
+		// „Kürzer“ beim Start trägt sie `rest`: der Planvorschlag (S9) zählt nur das Budget vom Start.
+		const ran = Math.round(elapsed / 60);
+		const old = s.plan.budget;
+		const startBudget = old && !old.rest;
+		s.plan.budget = {
+			minutes: startBudget ? old.minutes : ran + minutes,
+			...(startBudget ? {} : { rest: true }),
+			...(old?.learned ? { learned: true } : {}),
+			from: old?.from ?? ran + Math.round(cut.before / 60),
+			to: ran + Math.round(cut.after / 60),
+			changes: [...(old?.changes || []), ...cut.changes.map(changeText)],
+			cut: Math.min(items.length, (old?.cut || 0) + new Set(cut.changes.flatMap((c) => c.itemIds || [])).size),
+			skip: [...new Set([...(old?.skip || []), ...ops.skip])]
+		};
+		restCutFor = null;
+		persist();
+		showToast('Rest gekürzt', () => {
+			for (const id of ops.skip) delete s.skip[id];
+			// zurück auf die Dauer davor, nicht um die Kürzung verlängern (adjustDur kürzt nie unter das Gelaufene)
+			for (const [id, sec] of Object.entries(durBefore)) if (itemOf(id)) adjustDur(itemOf(id), (sec - secOf(itemOf(id))) / 60);
+			if (before.less) s.less = before.less; else delete s.less;
+			if (before.budget) s.plan.budget = before.budget; else delete s.plan.budget;
+			persist();
+		});
+	}
 	function pick(id, device) {
 		s.fin.parts[id].device = s.fin.parts[id].device === device ? '' : device;
 		// L-E18: nach der Wahl klappt die Liste zu auf „Crosstrainer · Ändern“, Start steht wieder im ersten Blick
@@ -1583,7 +1677,8 @@
 			if (noKg) showToast('Satz 1 ohne Gewicht erfasst', undo, { label: 'Ändern', run: () => tapSet(it, 0) }, undefined, UNDO_SET_MS);
 			else if (why) showToast(checkQuestion(it, list[i]), undo, { label: 'Ändern', run: () => tapSet(it, i) }, undefined, UNDO_SET_MS);
 			else if (many > 1) showToast(`${shortName(it.name)}: Sätze ${before + 1}–${i + 1} erfasst`, undo, null, undefined, UNDO_SET_MS);
-			else showToast(record ? `Neuer Bestwert: ${recordValue(record)}` : setLine(it, i, rec), undo, null, feier ? 'record' : undefined, UNDO_SET_MS);
+			// gefeiert spricht der Trainer (T1, kurz, mit Wert), sonst sachlich (Wording-Konzept, E3)
+			else showToast(record ? (feier && recordLine(s.sid, recordValue(record), Object.values(s.sets).reduce((a, l) => a + l.length, 0))) || `Neuer Bestwert: ${recordValue(record)}` : setLine(it, i, rec), undo, null, feier ? 'record' : undefined, UNDO_SET_MS);
 			setToastAt = toasts.current?.at ?? null;
 			placeToast();
 			setFx(it, i, e, feier);
@@ -1593,7 +1688,10 @@
 				const body = next ? `Weiter mit ${shortName(next.name)}.` : 'Zeit für den nächsten Satz.';
 				// L-E12: mit −15/+15 s gewählte Pause gilt für die weiteren Sätze dieser Übung (`of`: Übung mit der Pause)
 				const sec = restOf(it, s.restSel);
-				s.rest = { until: Date.now() + sec * 1000, total: sec, of: it.id, body, title: restTitle(restCount++), ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}`, from: next.id } : {}) };
+				// Vor dem letzten Satz derselben Übung ein Trainersatz statt „Gleich: …“ (Vorrat „Letzter Satz“); nicht neben
+				// einem gefeierten Bestwert (ein Trainersatz je Bildschirm, Regel 14) und nicht, wenn der Trainer schweigt
+				const lastNo = next === it && setCount(it) >= 2 && setsOf(it).length === setCount(it) - 1 && !feier && voiceOn() ? items.filter((x) => x.type === 'sets').indexOf(it) : null;
+				s.rest = { until: Date.now() + sec * 1000, total: sec, of: it.id, body, title: restTitle(restCount++), ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}`, from: next.id } : {}), ...(lastNo != null ? { last: lastNo } : {}) };
 				schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title, body, url: '/einheit' });
 			} else if (isDone(it)) startTransition(stepIndexOf(it), was, feier);
 		}
@@ -2218,7 +2316,7 @@
 				records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before), tracking: tracking(r.key) })),
 				cardioRecords: findCardioRecords(partsOf(cardio, s.startedAt), cardioParts(before)).slice(0, 3),
 				cardioFeedback: cardioFeedback(partsOf(cardio, s.startedAt, plan.kind), cardioParts(before), { quiet: nudgeQuiet() || Number(entry.session.shoulder) >= 4 }),
-				...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from, wanted: plan.budget.minutes } } : {}),
+				...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from, wanted: plan.budget.minutes, ...(plan.budget.learned ? { learned: true } : {}) } } : {}),
 				// Vergleich mit dem letzten Mal derselben Routine und Ausblick auf den nächsten Plantag (UX-Prüfung E22)
 				...summaryContext(entry, before),
 				voice: voiceFacts(before, !!cache.at, sets),
@@ -3040,7 +3138,8 @@
 			</div>
 			<!-- Skizze komplett-07: steht der nächste Satz schon auf der Karte, nur die Zeit; die Zeile bleibt für Screenreader.
 			     Eine Zeile „Gleich: …“ im Lauf und im Vorlauf (Prüfung 18. 12. 2026, E14) -->
-			{#if restNextName}<p class="rnext" class:sr-only={restNextShown}>Gleich: <b>{restNextName}</b></p>{/if}
+			{#if restLast}<p class="rnext" data-last>{restLast}</p><p class="sr-only">Gleich: <b>{restNextName}</b></p>
+			{:else if restNextName}<p class="rnext" class:sr-only={restNextShown}>Gleich: <b>{restNextName}</b></p>{/if}
 			{@render restRir()}
 			{#if pushOffer}<p class="rpush"><span>Pausenende auch bei gesperrtem Handy melden?</span>{' '}<button onclick={takePushOffer}>Einschalten</button></p>{/if}
 			<div class="rbtns">
@@ -3051,7 +3150,8 @@
 		{/if}
 	</div>
 
-	<OverviewSheet open={overview} budget={plan.budget} rows={ovRows} onadd={blocks.some((b) => b.items.some((x) => x.type === 'sets')) ? openAdd : null} onpick={(i) => { go(i); overview = false; }} onend={() => { overview = false; askEnd(); }} endPrimary={!nextStep} onclose={() => (overview = false)} />
+	<BudgetSheet open={!!restCutFor} rest={restCutView} oncut={applyRestCut} onclose={() => (restCutFor = null)} />
+	<OverviewSheet open={overview} budget={plan.budget} rows={ovRows} oncut={canCutRest ? openRestCut : null} onadd={blocks.some((b) => b.items.some((x) => x.type === 'sets')) ? openAdd : null} onpick={(i) => { go(i); overview = false; }} onend={() => { overview = false; askEnd(); }} endPrimary={!nextStep} onclose={() => (overview = false)} />
 
 
 	<MoreSheet open={!!moreFor} view={moreView?.type === 'timer' ? { ...moreView, name: cardTitle(moreView) } : moreView}

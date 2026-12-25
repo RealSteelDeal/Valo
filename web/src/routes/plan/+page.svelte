@@ -426,10 +426,10 @@
 	const keepAB = holder();
 	const abView = $derived(keepAB(abFor));
 	// Starten außerhalb des Wochenplans (Refresh 7. 12. 2026): von der Startseite hierher verlegt
-	function startRoutine(r, budget = null) {
+	function startRoutine(r, budget = null, learned = null) {
 		unlockAudio(); // iOS gibt Web Audio erst nach einer Berührung frei
 		budgetFor = null;
-		startSession(r, catalog, phaseAt(cachedPhaseLog(), new Date()), budget ? { budget } : {});
+		startSession(r, catalog, phaseAt(cachedPhaseLog(), new Date()), budget ? { budget, learned } : {});
 		scheduleUploadCheck(live.s.startedAt);
 		goto('/einheit');
 	}
@@ -735,9 +735,9 @@
 
 <PlanShareSheet open={shareOpen} content={shareContent} onclose={() => (shareOpen = false)} />
 
-<PauseSheet open={pauseOpen} {plan} {list} {catalog} since={accountSince} goal={goalOf(gLog, catalog.templates)} minutes={modelMin} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
+<PauseSheet open={pauseOpen} {plan} {list} {catalog} since={accountSince} goal={goalOf(gLog, catalog.templates)} minutes={shownMin} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
 
-<BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} onstart={(min) => startRoutine(budgetView, min)} onclose={() => (budgetFor = null)} />
+<BudgetSheet open={!!budgetFor} routine={budgetView} {catalog} phaseKey={phaseAt(cachedPhaseLog(), new Date())} entries={weekEntries} onstart={(min, learned) => startRoutine(budgetView, min, learned)} onclose={() => (budgetFor = null)} />
 
 <BottomSheet open={!!menuFor} onclose={() => (menuFor = null)} close={!delAsk} title={delAsk ? 'Routine löschen?' : routineLabel(menu?.name)}>
 	{#if menu && delAsk}

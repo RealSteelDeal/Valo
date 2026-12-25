@@ -1,4 +1,4 @@
-import { blockSeconds, estimateMinutes, runs, routineSeconds } from './routine.js';
+import { blockSeconds, estimateMinutes, runs, routineSeconds, BLOCK_CHANGE_SEC } from './routine.js';
 
 // Zeitbudget beim Start („Kürzer“): den aufgelösten Plan (sessionPlan().blocks) auf eine Dauer
 // kürzen. Feste Reihenfolge, jeder Schritt kürzt nur, bis es reicht, innerhalb eines Schritts von hinten
@@ -6,6 +6,9 @@ import { blockSeconds, estimateMinutes, runs, routineSeconds } from './routine.j
 // über s.skip (in der Einheit mit „Doch machen“ umkehrbar), gekürzt in der Plan-Kopie.
 // Untergrenzen (Aufwärmen/Cool-down 5 min, Ausdauer-Block 15 min) sind allgemeines Trainingswissen, nicht
 // fachlich geprüft.
+// Gelernte Dauer (Lukas 25. 12. 2026): Mit `learned` rechnet das Kürzen mit der Dauer aus den eigenen letzten
+// Einheiten (duration.js), also mit derselben Zahl wie die Heute-Karte. Je Block skaliert (G): Ausdauer-Blöcke
+// laufen nach der Uhr und bleiben, wie sie geplant sind, der Rest trägt die ganze Abweichung.
 
 export const BUDGET_CHOICES = [30, 45, 60];
 export const MIN_WARM_SEC = 300;
@@ -22,26 +25,59 @@ const FALLBACK = { warm: 'Aufwärmen', cool: 'Cool-down', zone2: 'Ausdauer' };
 const minutes = (sec) => Math.round(sec / 60);
 const cardioSeconds = (b) => (b.items || []).reduce((a, it) => a + (Number(it.seconds) || 0), 0);
 
+/** Bleibt neben der geplanten Ausdauer weniger übrig (Modell oder gelernt), skalieren alle Blöcke gleich (G). */
+export const MIN_FLEX_SEC = 300;
+/** Ebenso, wenn der Rest unter einem Viertel der Routine liegt oder sein Faktor über das Doppelte bzw. unter die Hälfte ginge (G). */
+const MIN_FLEX_SHARE = 0.25;
+const MAX_FLEX_FACTOR = 2;
+
+/**
+ * Faktor je Block, mit dem die Schätzung des Modells zur gelernten Dauer wird (`learnedMin` Minuten, sonst 1).
+ * → (block) => Faktor; die Summe der skalierten Blöcke ergibt genau die gelernte Dauer.
+ */
+export function blockScale(blocks, learnedMin, est) {
+	const learned = (Number(learnedMin) || 0) * 60;
+	const model = routineSeconds(blocks, {}, est);
+	if (!(learned > 0) || !(model > 0)) return () => 1;
+	const last = blocks.at(-1);
+	const fixed = blocks.filter((b) => b.type === 'cardio').reduce((a, b) => a + blockSeconds(b, est) - (b === last ? BLOCK_CHANGE_SEC : 0), 0);
+	const uniform = () => learned / model;
+	if (model - fixed < Math.max(MIN_FLEX_SEC, model * MIN_FLEX_SHARE) || learned - fixed < MIN_FLEX_SEC) return uniform;
+	const k = (learned - fixed) / (model - fixed);
+	if (k < 1 / MAX_FLEX_FACTOR || k > MAX_FLEX_FACTOR) return uniform;
+	return (b) => (b.type === 'cardio' ? 1 : k);
+}
+
 /**
  * Plan-Blöcke (sessionPlan) auf `minutes` kürzen. Rein, verändert die Eingabe nicht.
  * Optionen (Planvorschlag, ohne Optionen wie beim Start): `minSets` = Untergrenze in Schritt 5 (Vorgabe 1);
  * `later(item)` = Supersätze/Einzelübungen mit einem solchen Item kürzt Schritt 5 erst in einem zweiten Durchgang;
  * `tracking(item)` = Erfassungsart für Routinen ohne aufgelöste Items (Schätzung wie blockSeconds);
- * `zone2First` = Zone 2 (Schritt 6) vor den Sätzen (Schritt 5) kürzen – Ziele mit Kraft vor Ausdauer (Z3, G).
+ * `zone2First` = Zone 2 (Schritt 6) vor den Sätzen (Schritt 5) kürzen – Ziele mit Kraft vor Ausdauer (Z3, G);
+ * `learned` = gelernte Dauer der ungekürzten Routine in Minuten (`shownDuration`): Budget, `before` und `after`
+ * gelten dann in gelernter Zeit (`blockScale`), die Minuten der Ausdauer-Blöcke bleiben Planwerte;
+ * `scale(block)` = fertiger Faktor je Block statt `learned` („Rest kürzen“, restCut.js). Ein Ausdauer-Item mit `ran`
+ * (schon gelaufene Sekunden) zählt sie bei der Untergrenze mit.
  * → { blocks (Kopie, Sätze/Sekunden/minutes angepasst), skip: { blockId: true },
  *     changes: [{ kind: 'skip'|'warm'|'cool'|'stretch'|'sets'|'zone2'|'prep', blockId, itemIds, label, from, to }],
  *     before (s), after (s), fits, warn (true bei 'prep') }
  */
-export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking = null, zone2First = false } = {}) {
+export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking = null, zone2First = false, learned = null, scale: given = null } = {}) {
 	const est = { tracking };
-	const blockSec = (b) => blockSeconds(b, est);
+	const scale = given || blockScale(blocks, learned, est);
+	const factor = Object.fromEntries(blocks.map((b) => [b.id, scale(b)]));
+	const blockSec = (b) => blockSeconds(b, est) * factor[b.id];
 	const out = JSON.parse(JSON.stringify(blocks)); // auch für Svelte-Proxys
 	const skip = {};
 	const changes = [];
 	const changed = new Set();
 	const target = Math.max(0, Number(budgetMin) || 0) * 60;
-	const before = planSeconds(out, {}, est);
-	const total = () => planSeconds(out, skip, est);
+	// wie routineSeconds (ohne den Wechsel nach dem letzten Block), je Block mit seinem Faktor
+	const total = () => {
+		const list = out.filter((b) => !skip[b.id]);
+		return list.length ? Math.max(0, list.reduce((a, b) => a + blockSec(b), 0) - BLOCK_CHANGE_SEC * factor[list.at(-1).id]) : 0;
+	};
+	const before = total();
 	const over = () => total() - target;
 	const fits = () => over() <= 0;
 	const backwards = (f) => [...out].reverse().filter((b) => !skip[b.id] && f(b));
@@ -60,12 +96,12 @@ export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking
 			const it = b.items[0];
 			const sec = cardioSeconds(b);
 			if (!it || b.items.length !== 1) continue;
-			const room = Math.max(0, sec - floor);
+			const room = Math.max(0, sec - Math.max(0, floor - (Number(it.ran) || 0)));
 			if (!room) continue;
-			const cut = Math.min(room, Math.ceil(over() / 60) * 60);
+			const cut = Math.min(room, Math.ceil(over() / factor[b.id] / 60) * 60);
 			it.seconds = sec - cut;
 			changed.add(b.id);
-			changes.push({ kind, blockId: b.id, itemIds: [it.id], label: b.name || FALLBACK[kind], from: minutes(sec), to: minutes(it.seconds) });
+			changes.push({ kind, blockId: b.id, itemIds: [it.id], label: b.name || FALLBACK[kind], from: minutes(sec + (Number(it.ran) || 0)), to: minutes(it.seconds + (Number(it.ran) || 0)) });
 		}
 	};
 	shorten('warm', backwards((b) => roleOf(b) === 'warm'), MIN_WARM_SEC);
@@ -95,7 +131,8 @@ export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking
 				if (pass !== null && group.some((it) => later(it)) !== pass) continue;
 				const items = group.filter((it) => Number(it.sets) > minSets);
 				if (!items.length) continue;
-				const from = Math.max(...group.map((it) => Number(it.sets)));
+				// `done` = schon erfasste Sätze („Rest kürzen“): die Zeile nennt die Sätze der ganzen Übung
+				const from = Math.max(...group.map((it) => Number(it.sets) + (Number(it.done) || 0)));
 				for (const it of items) it.sets = Number(it.sets) - 1;
 				changed.add(b.id);
 				const names = group.map((it) => it.name).join(' + ');

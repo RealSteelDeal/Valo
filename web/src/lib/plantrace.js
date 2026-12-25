@@ -68,7 +68,7 @@ export function planTrace(s) {
 	// Budget eines älteren Stands ohne Liste: Herkunft unbekannt
 	const byBudget = budget ? (Array.isArray(budget.skip) ? new Set(budget.skip) : null) : new Set();
 	if (budget) {
-		trace.budget = { minutes: int(budget.minutes), from: int(budget.from), to: int(budget.to) };
+		trace.budget = { minutes: int(budget.minutes), from: int(budget.from), to: int(budget.to), ...(budget.rest ? { rest: true } : {}) };
 		if (byBudget) trace.budget.skip = skipped.filter((id) => byBudget.has(id));
 	}
 	const own = byBudget ? skipped.filter((id) => !byBudget.has(id)) : [];

@@ -55,17 +55,18 @@ export const newSid = (startedIso) => String(startedIso).replace(/[^0-9]/g, '').
  * routine: Vorlage aus dem Katalog; `phaseKey` nur für Vorlagen im Format 1 (Phasen).
  * budget (Minuten): Plan-Kopie mit cutPlan kürzen; Weggelassenes landet in s.skip (umkehrbar mit „Doch machen“)
  * und zusätzlich als plan.budget.skip, damit die Spur Zeitbudget und eigenes Weglassen trennt.
+ * learned (Minuten): gelernte Dauer der Routine (`shownDuration`); das Budget gilt dann in dieser Zeit (cutPlan).
  * plan.rv = inhaltlicher Stand der Routine beim Start (routineFingerprint, vor dem Kürzen), für sessions.plan_trace.
  */
-export function startSession(routine, catalog, phaseKey = 'a', { budget = null } = {}) {
+export function startSession(routine, catalog, phaseKey = 'a', { budget = null, learned = null } = {}) {
 	const plan = sessionPlan(routine, catalog.exercises, phaseKey);
 	const rv = routineFingerprint(routine);
 	if (rv) plan.rv = rv;
 	let skip = {};
 	if (budget > 0) {
-		const cut = cutPlan(plan.blocks, budget);
+		const cut = cutPlan(plan.blocks, budget, { learned });
 		plan.blocks = cut.blocks;
-		plan.budget = { minutes: budget, from: Math.round(cut.before / 60), to: Math.round(cut.after / 60), changes: cut.changes.map(changeText), cut: new Set(cut.changes.flatMap((c) => c.itemIds || [])).size, skip: Object.keys(cut.skip) };
+		plan.budget = { minutes: budget, from: Math.round(cut.before / 60), to: Math.round(cut.after / 60), changes: cut.changes.map(changeText), cut: new Set(cut.changes.flatMap((c) => c.itemIds || [])).size, skip: Object.keys(cut.skip), ...(learned ? { learned: true } : {}) };
 		skip = cut.skip;
 	}
 	const startedAt = new Date().toISOString();

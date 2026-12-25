@@ -2,7 +2,8 @@
 // letzten Einheiten, sobald es genug davon gibt; sonst gilt die Schätzung aus dem Rechenmodell. Gleiche Auswahl wie
 // S7 in „Plan aktualisieren“ (`sampleDurations`): nur Einheiten mit dem heutigen Stand der Routine (`plan_trace.rv`),
 // ohne Zeitbudget, nicht über dem Doppelten der Schätzung (vergessen zu beenden). Alle Regeln (G). Rein.
-// Gerechnet wird weiter mit dem Modell, wo gekürzt oder verglichen wird („Kürzer“, Zeitbudget, Wochenart „Wenig Zeit“).
+// Auch „Kürzer“, das Zeitbudget und die Wochenart „Wenig Zeit“ gehen von dieser Dauer aus (Lukas 25. 12. 2026):
+// `learnedMinutes` reicht sie an `cutPlan` bzw. `startSession`, dort je Block skaliert (`blockScale` in budget.js).
 import { approxMin } from './format.js';
 import { routineFingerprint } from './plantrace.js';
 
@@ -44,6 +45,9 @@ export function shownDuration(routine, entries = [], est = 0) {
 	const { list, med } = sampleDurations(traced, model);
 	return med == null ? none : { minutes: med, learned: true, model, count: list.length };
 }
+
+/** Gelernte Dauer für `cutPlan`/`startSession` (`learned`), null solange das Modell gilt. */
+export const learnedMinutes = (d) => (d?.learned ? d.minutes : null);
 
 const NB = '\u00a0';
 /** Satz der Info-Blase an der Heute-Karte; '' wenn nichts gelernt ist oder beide Werte gerundet gleich sind. */

@@ -106,3 +106,9 @@ test('routineFingerprint: inhaltlicher Stand der Blöcke, unabhängig von Feldre
 	assert.equal(routineFingerprint({ format: 2, blocks: [] }), null);
 	assert.equal(routineFingerprint(null), null);
 });
+
+test('Spur: „Rest kürzen“ trägt budget.rest, ein Budget vom Start nicht', () => {
+	const cut = (budget) => planTrace({ plan: plan({ budget }), skip: {} }).budget;
+	assert.deepEqual(cut({ minutes: 50, from: 70, to: 50, changes: [], skip: [], rest: true }), { minutes: 50, from: 70, to: 50, rest: true, skip: [] });
+	assert.equal('rest' in cut({ minutes: 50, from: 70, to: 50, changes: [], skip: [] }), false);
+});
