@@ -19,7 +19,7 @@ Das Konzept ist drei Wochen älter als die App. Wo es nicht mehr passt, gilt das
 - **Kennzahlen nach dem Kalender, Soll nach Wochen.** Einheiten, Kraft und Ausdauer-Minuten eines Monats zählen vom 1. bis zum letzten Tag, wie in „Deine Zahlen“ (sonst stünden im Verlauf zwei verschiedene Zahlen für denselben Monat). „Soll erreicht“ zählt ganze Wochen; eine Woche gehört zu dem Monat, in dem ihr Donnerstag liegt (Konzept A4).
 - **Keine zweite Summenzeile im Monat.** Der Kalender zeigt im Monat weder seine Kopfzeile noch die Zeile „Dezember: 9 Einheiten …“, beides stünde doppelt da (Ebene 1, Punkt 8).
 - **Meilensteine nicht im Jahr.** Das Konzept sah das Raster in der Jahr-Ansicht vor; es liegt seit dem Erfolge-Paket im Sheet hinter dem Serienpfad.
-- **Körperkarte:** Lukas hat drei Varianten als Bild bekommen (Projektdateien `auswertung-2026-12-24/koerperkarte-light.png`): A vorn und hinten, B eine Figur zum Umschalten, C nur Liste mit 7 Tagen. Gebaut ist A (Empfehlung). **Seine Wahl steht aus**; bei B oder C wird nur `RecentLoad`/`BodyMap` getauscht, Logik und Texte bleiben.
+- **Körperkarte:** Lukas hat drei Varianten als Bild bekommen (Projektdateien `auswertung-2026-12-24/koerperkarte-light.png`): A vorn und hinten, B eine Figur zum Umschalten, C nur Liste mit 7 Tagen. Gebaut ist A (Empfehlung). Lukas hat am 25. 12. 2026 A gewählt (Karte im Thread); es bleibt beim gebauten Stand.
 - **Zeitraum nur im Überblick.** Übungen, Ausdauer und Schulter haben eigene Zeiträume bzw. Verläufe; ein gemeinsamer Umschalter für alle Bereiche ist nicht Teil dieses Pakets (Backlog).
 
 ## Fachliche Grenzen
