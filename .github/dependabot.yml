@@ -1,6 +1,6 @@
 # Abhängigkeiten aktuell halten: wöchentlich montags, kleine Updates je Bereich gebündelt, große einzeln.
 # Jede PR läuft durch dieselbe CI (Tests, Audit, Trivy, Lighthouse); gemergt wird von Hand.
-# Kennungen und Versionen, die bewusst bleiben (Capacitor bis zur iOS-Phase), stehen unter `ignore`.
+# Kennungen und Versionen, die bewusst bleiben (Capacitor-Major bis nach dem ersten TestFlight-Build), stehen unter `ignore`.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -16,7 +16,7 @@ updates:
       npm-klein:
         update-types: [minor, patch]
     ignore:
-      # Capacitor-Major erst mit der iOS-Phase (Xcode-Projekt, Plugins, Info.plist)
+      # Capacitor-Major erst nach dem ersten TestFlight-Build (Xcode-Projekt, Plugins, Info.plist)
       - dependency-name: "@capacitor/*"
         update-types: [version-update:semver-major]
 

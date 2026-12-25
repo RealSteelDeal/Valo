@@ -91,7 +91,7 @@ Veröffentlicht wird nur von `main` und genau das Image, das Smoke-Test, Trivy u
 
 ## iPhone-App (TestFlight)
 
-Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul), lokalen Mitteilungen direkt am iPhone (ohne Server) und Apple Health (Workouts eintragen, Gewicht vorschlagen). Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Der Workflow läuft nur von Hand (Actions → „iPhone-App“ → „Run workflow“): Er baut für den Simulator und archiviert, signiert und lädt zu TestFlight hoch, sobald die Secrets da sind. Automatisch läuft er bis zur iOS-Phase nicht, weil GitHub oft keinen freien macOS-Runner hatte und jeder gescheiterte Lauf eine Fehler-Mail schickte.
+Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit Puls vom Brustgurt per Bluetooth (eigenes Swift-Modul), lokalen Mitteilungen direkt am iPhone (ohne Server) und Apple Health (Workouts eintragen, Gewicht vorschlagen). Gebaut wird ohne Mac in GitHub Actions (`.github/workflows/ios.yml`): Der Workflow läuft nur von Hand (Actions → „iPhone-App“ → „Run workflow“): Er baut für den Simulator und archiviert, signiert und lädt zu TestFlight hoch, sobald die Secrets da sind. Automatisch läuft er vorerst nicht (wieder eingeschaltet wird der Auslöser erst nach einem grünen Handlauf, Backlog), weil GitHub oft keinen freien macOS-Runner hatte und jeder gescheiterte Lauf eine Fehler-Mail schickte.
 
 **Voraussetzungen** (Stand 4. 12. 2026, Quellen: developer.apple.com/programs/enroll, /support/compare-memberships, /help/app-store-connect/get-started/app-store-connect-api, /help/account/manage-your-team/roles):
 
@@ -101,8 +101,8 @@ Die gleiche Oberfläche als native App (Capacitor, Projekt in `web/ios/`), mit P
 
 Einmalig einrichten:
 
-1. **Bundle-ID registrieren:** developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → „+“ → App IDs → App → Explicit `at.schuetters.trainingslog`, Beschreibung „Trainingslog“.
-2. **App anlegen:** appstoreconnect.apple.com → Apps → „+“ → Neue App: iOS, Name „Trainingslog“ (falls vergeben z. B. „Trainingslog LS“), Sprache Deutsch, Bundle-ID von oben, SKU beliebig (`trainingslog`).
+1. **Bundle-ID registrieren:** developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → „+“ → App IDs → App → Explicit `at.schuetters.trainingslog` (die Kennung behält den alten Namen), Beschreibung „Valo“.
+2. **App anlegen:** appstoreconnect.apple.com → Apps → „+“ → Neue App: iOS, Name „Valo“ (der Name muss im App Store einmalig sein; falls vergeben z. B. „Valo Training“, auf dem iPhone steht trotzdem „Valo“), Sprache Deutsch, Bundle-ID von oben, SKU beliebig (`trainingslog`).
 3. **API-Schlüssel:** App Store Connect → Benutzer und Zugriff → Integrationen → App Store Connect API → Team-Schlüssel → „+“, Zugriff **Admin** empfohlen (damit die CI Zertifikat und Profil selbst anlegen darf; laut Apple-Rollenübersicht nicht zwingend, mit einer kleineren Rolle ist das Signieren in der CI aber ungeprüft). Die `.p8`-Datei lässt sich nur einmal laden; Schlüssel-ID und Aussteller-ID notieren.
 4. **Team-ID:** developer.apple.com → Account → Membership details.
 5. **GitHub-Secrets** (Repo → Settings → Secrets and variables → Actions): `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (kompletter Inhalt der `.p8`-Datei inkl. BEGIN/END-Zeilen), `APPLE_TEAM_ID`.
@@ -116,7 +116,7 @@ Jeder Lauf schreibt die Xcode-Version des Runners ins Protokoll (`xcodebuild -ve
 
 Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-App). Vor dem Umstieg in der Web-App prüfen, dass nichts mehr auf den Upload wartet. TestFlight-Builds laufen 90 Tage; einen neuen liefert seit 18. 12. 2026 nur ein Start des Workflows von Hand („Run workflow“), nicht mehr jeder Merge.
 
-## Stand (24. 12. 2026)
+## Stand (25. 12. 2026)
 
 Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog](BACKLOG.md).
 
@@ -145,5 +145,6 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Name Valo, Logo, drei Themes hell und dunkel, eigene Farben, Animationen, Desktop-Fassungen; Fotos von Menschen beim Training (Unsplash), wo genug Platz ist
 - [x] Tests (Unit, Go, Playwright), automatisches Ausrollen; iPhone-App mit TestFlight-Upload ohne Mac
 - [x] Betreiberangaben gesetzt (11. 12. 2026; die Datenschutzerklärung ist in der App weiter als „Entwurf ohne Rechtsberatung“ gekennzeichnet, die Prüfung durch eine Fachperson steht im BACKLOG); die Registrierung für Freunde (F8) ist damit frei. Offen: `TL_HOST_BACKUP_DAYS`
-- [ ] iOS-Phase: Name und Icon, Gerätetests, Studio-Erkennung und Live-Aktivität
+- [x] iOS-Phase, erster Schritt (25. 12. 2026): iPhone-App heißt „Valo“, mit neuem App-Icon und Startbild, Capacitor 8.6.3
+- [ ] iOS-Phase: Gerätetests, Passkeys, Widget, Studio-Erkennung, Live-Aktivität, Mitteilungen vom Server
 - [ ] Auswertung pro Monat/Jahr mit Heatmap, „Zuletzt belastet“; pulsbasierte kcal

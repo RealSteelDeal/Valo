@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { ICONS, APP_ICON_1024, SPLASH, splashFile, splashLinks, ICON_BG, APP_NAME as ASSET_NAME, MARK_BOX, inSafeZone, MAIL_HEAD } from '../../scripts/brand/assets.mjs';
+import { ICONS, APP_ICON_1024, IOS_APP_ICON, IOS_SPLASH, iosSplashMark, SPLASH, splashFile, splashLinks, ICON_BG, APP_NAME as ASSET_NAME, MARK_BOX, inSafeZone, MAIL_HEAD } from '../../scripts/brand/assets.mjs';
 import { decodePng, encodePng, pixel, encodeIco } from '../../scripts/brand/png.mjs';
 import { APP_NAME, NATIVE_APP_NAME } from '../../src/lib/brand.js';
 import { precacheFiles } from '../../src/lib/swCache.js';
@@ -32,9 +32,44 @@ test('Name: Valo überall gleich, Manifest mit Name und Kurzname', () => {
 	const html = read('src/app.html');
 	assert.match(html, /<title>Valo<\/title>/);
 	assert.match(html, /<meta name="apple-mobile-web-app-title" content="Valo" \/>/);
-	// Die iPhone-App behält ihren Anzeigenamen bis zur iOS-Phase (Info.plist bleibt unverändert)
-	assert.equal(NATIVE_APP_NAME, 'Trainingslog');
-	assert.match(read('ios/App/App/Info.plist'), new RegExp(`<string>${NATIVE_APP_NAME}</string>`));
+});
+
+test('iPhone-App heißt Valo: Anzeigename, Capacitor, Erlaubnis-Texte; die Bundle-ID bleibt', () => {
+	assert.equal(NATIVE_APP_NAME, APP_NAME);
+	const plist = read('ios/App/App/Info.plist');
+	assert.match(plist, /<key>CFBundleDisplayName<\/key>\s*<string>Valo<\/string>/);
+	assert.doesNotMatch(plist, /Trainingslog/);
+	const usage = [...plist.matchAll(/<key>NS\w+UsageDescription<\/key>\s*<string>([^<]*)<\/string>/g)].map((m) => m[1]);
+	assert.ok(usage.length >= 3);
+	for (const text of usage) assert.match(text, /^Valo /, text);
+	const cap = JSON.parse(read('capacitor.config.json'));
+	assert.equal(cap.appName, APP_NAME);
+	assert.equal(cap.appId, 'at.schuetters.trainingslog');
+	assert.match(read('ios/App/App.xcodeproj/project.pbxproj'), /PRODUCT_BUNDLE_IDENTIFIER = at\.schuetters\.trainingslog;/);
+});
+
+test('iPhone-App: AppIcon gleich dem erzeugten 1024er, Startbild mit dem Zeichen auf Studio dunkel', () => {
+	assert.ok(readFileSync(join(WEB, IOS_APP_ICON)).equals(readFileSync(join(ROOT, 'design/logo', APP_ICON_1024.file))));
+	const contents = JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json'));
+	assert.deepEqual(contents.images.map((i) => i.filename), [IOS_APP_ICON.split('/').pop()]);
+	const set = JSON.parse(read(`${IOS_SPLASH.dir}/Contents.json`));
+	assert.deepEqual(set.images.map((i) => i.filename).sort(), [...IOS_SPLASH.files].sort());
+	const first = readFileSync(join(WEB, IOS_SPLASH.dir, IOS_SPLASH.files[0]));
+	for (const file of IOS_SPLASH.files) assert.ok(readFileSync(join(WEB, IOS_SPLASH.dir, file)).equals(first), file);
+	const img = decodePng(first);
+	const { size } = IOS_SPLASH;
+	assert.deepEqual([img.width, img.height, img.channels], [size, size, 3]);
+	const bg = [0x14, 0x14, 0x13];
+	assert.equal(ICON_BG, '#141413');
+	assert.deepEqual(pixel(img, 4, 4).slice(0, 3), bg);
+	// Zeichen mittig: so breit wie im Startbild der Web-App auf dem iPhone 12 (30 % der sichtbaren Breite)
+	const mark = iosSplashMark();
+	assert.ok(Math.abs(mark / (size * 390 / 844) - 0.3) < 1e-9);
+	const y = size / 2, left = Math.round(size / 2 - mark / 2), right = Math.round(size / 2 + mark / 2);
+	assert.notDeepEqual(pixel(img, left + 12, y).slice(0, 3), bg, 'äußere Scheibe links');
+	assert.notDeepEqual(pixel(img, right - 12, y).slice(0, 3), bg, 'äußere Scheibe rechts');
+	assert.deepEqual(pixel(img, left - 12, y).slice(0, 3), bg);
+	assert.deepEqual(pixel(img, right + 12, y).slice(0, 3), bg);
 });
 
 test('Manifest: Icons erreichbar, PNGs in angegebener Größe, maskable getrennt', () => {
@@ -185,10 +220,9 @@ test('Mitteilungen und Texte nennen Valo; „Trainingslog“ nur in begründeten
 	assert.match(read('src/routes/einstellungen/+page.svelte'), /Mitteilungen → \{isNative\(\) \? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm \(meist „\$\{APP_NAME\}“\)`\}/);
 	assert.match(read('src/service-worker.js'), /n\.title \|\| 'Valo'/);
 	assert.match(readFileSync(join(ROOT, 'backend/push/texts.go'), 'utf8'), /testText\s+= text\{"👋 Valo meldet sich"/);
-	// Ausnahmen: Name der iPhone-App bis zur iOS-Phase und der unterschriebene Einwilligungstext a1; die Zweckangabe „Wofür“
+	// Ausnahme: der unterschriebene Einwilligungstext a1 (die iPhone-App heißt seit der iOS-Phase 25. 12. 2026 ebenfalls Valo); die Zweckangabe „Wofür“
 	// auf „Deine Daten“ (`ONBOARDING_FACTS`) nennt seit Fassung 15 den Zweck ohne den alten Namen
 	const ALLOWED = {
-		'src/lib/brand.js': /NATIVE_APP_NAME = 'Trainingslog'/,
 		'src/lib/consent.js': /für Trainingslog, Auswertung, Planvorschläge und Tipps/
 	};
 	const walk = (dir) => readdirSync(join(WEB, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
