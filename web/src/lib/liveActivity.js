@@ -3,7 +3,7 @@
 // einer Änderung an das native Modul „LiveActivity“; die Countdowns zeichnet iOS selbst. Rein lokal, ohne Server.
 // Der Sperrbildschirm ist für andere sichtbar: nur Routine, Schritt, Zeiten und – abschaltbar – der eigene Puls;
 // nie Profil, Einschränkungen, Notizen, Körperdaten oder Tipps (liveActivity.test.js prüft Schlüssel und Importe).
-import { isNative } from './platform.js';
+import { isNative, hasPlugin } from './platform.js';
 
 const ON = 'tl-live-activity';
 const HR = 'tl-live-activity-hr';
@@ -97,7 +97,7 @@ export function cssToHex(value, doc = globalThis.document) {
 let native = null;
 async function plugin() {
 	if (globalThis.__tlLiveActivity) return globalThis.__tlLiveActivity;
-	if (!isNative()) return null;
+	if (!hasPlugin('LiveActivity')) return null;
 	if (!native) {
 		const { registerPlugin } = await import('@capacitor/core');
 		native = registerPlugin('LiveActivity');

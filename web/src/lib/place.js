@@ -2,13 +2,13 @@
 // Verwenden“, ein einzelner Wert), im Browser über die Geolocation-API. Im Browser fragt `locate` nur, wenn die
 // Freigabe schon erteilt ist bzw. der Aufruf aus einem Tipp kommt (`ask`): nie ein Rechte-Dialog beim Laden.
 // Das Ergebnis geht nur an `studio.js`; hier wird nichts gespeichert und nichts protokolliert.
-import { isNative } from './platform.js';
+import { isNative, hasPlugin } from './platform.js';
 import { placeState, readStudio, CHECK_EVERY_MS } from './studio.js';
 
 let native = null;
 async function plugin() {
 	if (globalThis.__tlPlace) return globalThis.__tlPlace;
-	if (!isNative()) return null;
+	if (!hasPlugin('Place')) return null;
 	if (!native) {
 		const { registerPlugin } = await import('@capacitor/core');
 		native = registerPlugin('Place');
