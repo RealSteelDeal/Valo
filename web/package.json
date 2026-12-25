@@ -21,8 +21,8 @@
   "devDependencies": {
     "@capacitor/cli": "8.6.3",
     "@eslint/js": "10.0.1",
-    "@lucide/svelte": "1.89.0",
-    "@playwright/test": "1.65.2",
+    "@lucide/svelte": "1.90.0",
+    "@playwright/test": "1.66.0",
     "@sveltejs/adapter-static": "3.0.11",
     "@sveltejs/kit": "2.70.4",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
