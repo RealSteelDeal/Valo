@@ -854,7 +854,7 @@
 					<input type="checkbox" role="switch" class="switch" bind:checked={wedCounts} />
 				</label>
 			{/if}
-			<p class="mute abnote">Andere Tage bleiben unverändert. Soll je Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2}&nbsp;min.</p>
+			<p class="mute abnote">Andere Tage bleiben unverändert. Soll pro Woche danach: {abGoal.kraft}× Kraft · Ausdauer {abGoal.zone2}&nbsp;min.</p>
 			<button class="primary big" onclick={adoptAB}>Wochenplan anpassen</button>
 			<button class="abskip" onclick={() => (abFor = null)}>Nicht jetzt</button>
 		</div>

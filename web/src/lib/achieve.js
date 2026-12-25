@@ -22,7 +22,7 @@ const weeksText = (n) => `${n}\u00a0${n === 1 ? 'Woche' : 'Wochen'}`; // Zahl un
  * B3 „Woche geschafft“ (rein): Auslöser ist nur der Übergang durch die gespeicherte Einheit, `before`/`after` = die
  * Woche der Einheit aus `weekSummary` ohne bzw. mit ihr. Kraft-Ist erreicht das Kraft-Soll → „Kraft-Soll geschafft.
  * Serie jetzt n Wochen.“ (die Serie hängt am Kraft-Soll); wird dadurch oder später `weekMet` wahr → Satz aus
- * `weekDoneLine` (Wording T1, fest je Woche). Jede weitere Einheit derselben Woche löst nichts aus.
+ * `weekDoneLine` (Wording T1, fest pro Woche). Jede weitere Einheit derselben Woche löst nichts aus.
  * → null | { kind: 'kraft' | 'woche', text, plain } (`plain` = Satz ohne Trainerton für die gedämpfte Feier)
  */
 export function weekReached(before, after, { streak = 0 } = {}) {
@@ -115,8 +115,8 @@ export const doneId = (e) => startIso(e?.started);
 
 /**
  * Momente der Startseite (rein, M3a, G): welche beim Öffnen laufen und was danach als gezeigt gilt.
- * - Wochenziel (C2 c → D10 b → C4 c) einmal je Woche, sobald das Kraft-Soll bzw. (ohne Kraft-Soll) die Woche erreicht ist.
- * - Ausdauer (D9 b, Moment `zone2`) einmal je Woche, nur wenn die Ausdauer allein erreicht ist (Kraft-Soll noch offen).
+ * - Wochenziel (C2 c → D10 b → C4 c) einmal pro Woche, sobald das Kraft-Soll bzw. (ohne Kraft-Soll) die Woche erreicht ist.
+ * - Ausdauer (D9 b, Moment `zone2`) einmal pro Woche, nur wenn die Ausdauer allein erreicht ist (Kraft-Soll noch offen).
  * - Trainingstag (D3 b mit D11 b, danach D16 a) einmal je Tag mit geplanter, offener Einheit.
  * - Erledigt (D4 b) je neu erledigter Einheit des Tags.
  * Läuft das Wochenziel, laufen Trainingstag und Erledigt bei diesem Öffnen nicht (sie gelten trotzdem als gezeigt).

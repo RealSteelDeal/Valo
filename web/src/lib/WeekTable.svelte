@@ -1,5 +1,5 @@
 <script>
-	// Wochen als Tabelle (Verlauf: „Wochen im Detail“, Zeitraum Monat): neueste zuerst, Soll je Woche hinter dem Wert.
+	// Wochen als Tabelle (Verlauf: „Wochen im Detail“, Zeitraum Monat): neueste zuerst, Soll pro Woche hinter dem Wert.
 	import { fmtNum } from './chart.js';
 	let { weeks = [] } = $props();
 </script>

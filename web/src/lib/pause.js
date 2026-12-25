@@ -26,7 +26,7 @@ const days = (from, to) => Math.round((toDate(to) - toDate(from)) / 86400000) + 
 
 /**
  * Termine im Zeitraum `from`–`to` nach dem Plan (mit Umplanen und Vorplanen): Anzahl je Art, Pflicht-Kraft und
- * Ausdauer-Minuten der Termine, die zum Soll zählen, je Woche (Montag). `minutes(routine)` = Schätzung; `soll(routine)` =
+ * Ausdauer-Minuten der Termine, die zum Soll zählen, pro Woche (Montag). `minutes(routine)` = Schätzung; `soll(routine)` =
  * Ausdauer-Minuten wie im Soll (`sollMinutes`, auch das Aufwärmen in Kraft-Routinen), fehlt es, zählt die Schätzung der Ausdauer-Termine.
  */
 export function slotsIn({ from, to, plan = [], list = [], minutes = () => 0, soll = null }) {
@@ -65,7 +65,7 @@ export const spanText = (from, to) => (from === to ? weekdayDay(from) : `${weekd
 export const spanShort = (from, to) => (from === to ? shortDay(from) : `${shortDay(from)} bis ${shortDay(to)}`);
 
 /**
- * Ausgefallene Pflicht-Krafttermine der letzten 14 Tage vor heute (Abschnitt 4): Termin-Modell je Woche, kein Termin
+ * Ausgefallene Pflicht-Krafttermine der letzten 14 Tage vor heute (Abschnitt 4): Termin-Modell pro Woche, kein Termin
  * an pausierten Tagen und vor der Kontoerstellung; in früheren Wochen nur, wenn die Woche ihr Kraft-Soll (`goal`, mit
  * Pausen) verfehlt hat. → aufsteigende Liste YYYY-MM-DD.
  */

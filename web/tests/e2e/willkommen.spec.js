@@ -349,7 +349,7 @@ test('„Rahmen ändern“ schreibt sofort ins Trainingsprofil, der Vorschlag re
 	await expect(page.getByRole('radiogroup', { name: 'Minuten je Kraft-Einheit' }).getByRole('radio', { checked: true })).toHaveText(minutes.trim());
 	await expect(page.locator('[data-head]')).toContainText(`ca. ${minutes.trim()} min`);
 	expect((await localCoach(page)).minutes).toBeUndefined();
-	await page.getByRole('group', { name: 'Kraft: Tage je Woche', exact: true }).getByRole('button', { name: /mehr$/ }).click();
+	await page.getByRole('group', { name: 'Kraft: Tage pro Woche', exact: true }).getByRole('button', { name: /mehr$/ }).click();
 	await expect(page.locator('[data-head]')).toContainText('3× Kraft');
 	await expect.poll(async () => (await localCoach(page)).days?.kraft).toBe(3);
 });

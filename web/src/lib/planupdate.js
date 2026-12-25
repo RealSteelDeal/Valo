@@ -333,7 +333,7 @@ function lastPlanChange(c) {
 	return days.length ? new Date(Math.max(...days)) : null;
 }
 
-/** Krafttage je Woche gegen das Soll, nur Wochen nach `since` (null = alle). → { stats, lines, reason } oder null */
+/** Krafttage pro Woche gegen das Soll, nur Wochen nach `since` (null = alle). → { stats, lines, reason } oder null */
 function kraftMissed(c, since) {
 	const weeks = dataWeeks(c.weeks).filter((w) => (!since || w.start > since) && c.goalOfWeek(w.start).kraft > 0);
 	if (weeks.length < HITS) return null;
@@ -407,7 +407,7 @@ function s5(c) {
 		if (entriesOfR.length !== 1) continue;
 		const day = entriesOfR[0].day;
 		if (dayEntries(c.plan, day).length !== 1) continue;
-		// je Woche die erste Einheit mit Spur (nachgetragene haben eine geschätzte Startzeit)
+		// pro Woche die erste Einheit mit Spur (nachgetragene haben eine geschätzte Startzeit)
 		const perWeek = c.weeks.map((w) => w.entries.find((e) => e.template === r.id && e.planTrace)).filter(Boolean).slice(0, WINDOW);
 		if (perWeek.length < WINDOW) continue;
 		const days = perWeek.map((e) => new Date(e.started).getDay());
@@ -775,7 +775,7 @@ function s15(c) {
 					if (!f.unit.includes(primaryOf(c.byKey[it.exercise])) || Number(it.sets) >= FOCUS_ITEM_MAX) continue;
 					sets += countedDays(c, r);
 					out.push(row('S15', { routine: r, id: it.id, cat: 'plan', label: 'Hinzu', title: `${exName(c, it.exercise)}: ${it.sets} → ${Number(it.sets) + 1} Sätze`,
-						reason: `Schwerpunkt ${groupLabel(g)}: ${fmtSets(f.sets)} Sätze je Woche im Plan, Orientierung etwa ${FOCUS_SETS}.`, lines: [`Nach allen Vorschlägen dieser Art: etwa ${fmtSets(sets)} Sätze`],
+						reason: `Schwerpunkt ${groupLabel(g)}: ${fmtSets(f.sets)} Sätze pro Woche im Plan, Orientierung etwa ${FOCUS_SETS}.`, lines: [`Nach allen Vorschlägen dieser Art: etwa ${fmtSets(sets)} Sätze`],
 						note: 'Nur wenn die Einheit nicht ohnehin zu lang ist.', sources: [1, 9, 11, 10], edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) + 1 }] }));
 				}
 			}
@@ -793,7 +793,7 @@ function s16(c, taken) {
 				for (const it of b.items) {
 					if (primaryOf(c.byKey[it.exercise]) !== m || Number(it.sets) <= MIN_SETS || taken.has(it.id)) continue;
 					out.push(row('S16', { routine: r, id: it.id, cat: 'plan', label: 'Kürzen', title: `${exName(c, it.exercise)}: ${it.sets} → ${Number(it.sets) - 1} Sätze`,
-						reason: `Über ${OVER_SETS} Sätze pro Woche für diesen Muskel und die Einheit ist zu lang.`, lines: [`Sätze je Woche im Plan: ${fmtSets(v.sets)}`],
+						reason: `Über ${OVER_SETS} Sätze pro Woche für diesen Muskel und die Einheit ist zu lang.`, lines: [`Sätze pro Woche im Plan: ${fmtSets(v.sets)}`],
 						note: 'Mehr bringt ab hier wenig zusätzlich, schadet aber nicht.', sources: [1, 'G'], edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) - 1 }] }));
 				}
 			}
@@ -997,7 +997,7 @@ function s18(c) {
 				const g = groupOfMuscle(primaryOf(ex));
 				if ((c.volume.groups[g]?.sets || 0) < FOCUS_SETS && !c.long.has(r.id) && !c.shortened.has(r.id) && Number(it.sets) < STAG_ITEM_MAX) {
 					out.push(row('S18', { ...base, label: 'Hinzu', title: `${ex.name}: ${it.sets} → ${Number(it.sets) + 1} Sätze`, reason: `Seit ${n} Einheiten gleich, obwohl die Steigerung schon angeboten war.`,
-						lines: [...lines, `${groupLabel(g)}: ${fmtSets(c.volume.groups[g]?.sets || 0)} Sätze je Woche im Plan`], sources: [1, 'G'], edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) + 1 }], rest: true }));
+						lines: [...lines, `${groupLabel(g)}: ${fmtSets(c.volume.groups[g]?.sets || 0)} Sätze pro Woche im Plan`], sources: [1, 'G'], edits: [{ type: 'sets', blockId: b.id, itemId: it.id, from: Number(it.sets), to: Number(it.sets) + 1 }], rest: true }));
 					continue;
 				}
 				if (variant || focusMuscles.has(primaryOf(ex))) continue; // Hauptübung des Schwerpunkts bleibt

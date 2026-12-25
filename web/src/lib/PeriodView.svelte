@@ -173,7 +173,7 @@
 			{/if}
 			{#snippet loadTeaser()}{#if loadNow}{range.kind === 'woche' ? 'In dieser Woche' : range.kind === 'monat' ? `KW${NBSP}${weeks[0]?.week}–${weeks.at(-1)?.week}` : `Wochen ${year}`}{' '}<b>{fmtNum(loadNow, 0)}</b>{:else}Keine Einheit mit Anstrengungsangabe{/if}{/snippet}
 			<Disclosure variant="teaser" class="load" icon={Gauge} title="Trainingslast" teaser={loadTeaser}>
-				<LoadTrend weeks={loadWeeks} {nowStart} label={range.kind === 'jahr' ? `Trainingslast je Woche ${year}` : `Trainingslast der ${loadWeeks.length} Wochen bis KW ${loadWeeks.at(-1)?.week ?? ''}`} />
+				<LoadTrend weeks={loadWeeks} {nowStart} label={range.kind === 'jahr' ? `Trainingslast pro Woche ${year}` : `Trainingslast der ${loadWeeks.length} Wochen bis KW ${loadWeeks.at(-1)?.week ?? ''}`} />
 				<Disclosure class="info" variant="info" summary="Was ist Trainingslast?">
 					<p class="tnote">Anstrengung (1–10) × Dauer in Minuten, summiert pro Woche (Session-RPE nach Foster). Eine relative Zahl: nur mit deinen eigenen Wochen vergleichen. Die App bewertet hohe oder niedrige Wochen nicht. Einheiten ohne Angabe zählen nicht.</p>
 				</Disclosure>

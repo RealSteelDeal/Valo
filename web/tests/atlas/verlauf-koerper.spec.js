@@ -21,7 +21,7 @@ const shot = (page, ti, o) => baseShot(page, ti, { bereich: BEREICH, ...o });
 const ymdAdd = (ymd, n) => { const d = new Date(`${ymd}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const dialog = (page, name) => page.getByRole('dialog', { name });
 
-/** Zwei Krafteinheiten je Woche (Mo, Fr) seit Juli mit Sätzen, Ausdauer, Schulter und Anstrengung; diese Woche zügig. */
+/** Zwei Krafteinheiten pro Woche (Mo, Fr) seit Juli mit Sätzen, Ausdauer, Schulter und Anstrengung; diese Woche zügig. */
 function history() {
 	const list = [];
 	let i = 0;
@@ -155,7 +155,7 @@ test('Verlauf: Deine Zahlen und Akkordeons aufgeklappt', async ({ page }, ti) =>
 	await still(page);
 	await card.scrollIntoViewIfNeeded();
 	await shot(page, ti, { id: 'verlauf-deine-zahlen', titel: 'Deine Zahlen · Mehr Zahlen offen', art: 'Akkordeon', route: '/verlauf#deine-zahlen', quelle: 'src/lib/MonthStatsCard.svelte', ausloeser: 'Verlauf › Deine Zahlen › Mehr Zahlen' });
-	for (const [id, titel, line] of [['ausdauer', 'Ausdauer je Woche', 652], ['saetze', 'Sätze je Muskelgruppe', 656], ['trainingslast', 'Trainingslast', 672], ['kcal', 'Aktive kcal', 692], ['wochen', 'Wochen im Detail', 706]]) {
+	for (const [id, titel, line] of [['ausdauer', 'Ausdauer pro Woche', 652], ['saetze', 'Sätze je Muskelgruppe', 656], ['trainingslast', 'Trainingslast', 672], ['kcal', 'Aktive kcal', 692], ['wochen', 'Wochen im Detail', 706]]) {
 		await openAcc(page, id);
 		const info = page.locator(`#${id} details.info > summary`);
 		if (await info.count()) { await info.first().click(); await still(page); }

@@ -732,7 +732,7 @@
 
 				<div class="tl-acc more">
 					{#snippet z2Teaser()}{#if z2Avg.n}Ø {z2Avg.n} {z2Avg.n === 1 ? 'Woche' : 'Wochen'} <b>{fmtNum(z2Avg.avg, 0)}&nbsp;min</b>{:else}Diese Woche <b>{fmtNum(now.zone2, 0)}&nbsp;min</b>{/if}{#if now.soll}{' · '}Soll {now.soll}{/if}{/snippet}
-					<Disclosure variant="teaser" class="z2" id="ausdauer" icon={ChartColumn} title="Ausdauer je Woche" teaser={z2Teaser}>
+					<Disclosure variant="teaser" class="z2" id="ausdauer" icon={ChartColumn} title="Ausdauer pro Woche" teaser={z2Teaser}>
 						<WeekChart {weeks} />
 					</Disclosure>
 					{#snippet volTeaser()}{volTeaserText}{/snippet}
@@ -1020,7 +1020,7 @@
 	.stitle { font: var(--acc-title-font); color: var(--foreground); }
 	.ssub { font-size: var(--acc-teaser-size); line-height: 1.35; color: var(--muted-foreground); }
 	.streakrow :global(.schev), .miles :global(.schev) { flex: none; width: 20px; height: 20px; color: var(--info-ink); }
-	/* Serienpfad (Entscheidung 7. 12. 2026): Kopf als Zeile „Serie“ oben in der Karte, darunter je Woche ein Ringpaar */
+	/* Serienpfad (Entscheidung 7. 12. 2026): Kopf als Zeile „Serie“ oben in der Karte, darunter pro Woche ein Ringpaar */
 	.series { padding-top: 0; }
 	.streakrow.top { margin: 0 calc(-1 * var(--card-pad)); border-top: 0; border-bottom: 1px solid var(--border); border-radius: var(--card-radius) var(--card-radius) 0 0; }
 	.ptitle { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: var(--card-pad); font-size: var(--card-title-size); }

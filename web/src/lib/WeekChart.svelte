@@ -2,7 +2,7 @@
 	import { niceTicks, topRounded, fmtShort, labelSlot } from './chart.js';
 	import { WHO_MINUTES } from './stats.js';
 
-	/** weeks: Ergebnis von weekSummary(), älteste zuerst; ein Balken Ausdauer je Woche (ein Topf seit 7. 12. 2026) */
+	/** weeks: Ergebnis von weekSummary(), älteste zuerst; ein Balken Ausdauer pro Woche (ein Topf seit 7. 12. 2026) */
 	let { weeks } = $props();
 	// Zuschlag für zügige Minuten (brisk.js): eigener, schraffierter Abschnitt oben auf dem Balken (Muster, nicht nur Farbe)
 	const anyExtra = $derived(weeks.some((k) => (k.extra || 0) > 0));
@@ -48,7 +48,7 @@
 		if (!last) return '';
 		const avg = Math.round(weeks.reduce((n, k) => n + k.zone2, 0) / weeks.length);
 		const extra = last.extra ? `, davon ${last.extra}\u00a0min zügig, doppelt gezählt` : '';
-		return `: zuletzt ${last.zone2}${last.soll ? ` von ${last.soll}` : ''}\u00a0min${extra}, Ø ${avg}\u00a0min je Woche, WHO ${WHO_MINUTES}\u00a0min`;
+		return `: zuletzt ${last.zone2}${last.soll ? ` von ${last.soll}` : ''}\u00a0min${extra}, Ø ${avg}\u00a0min pro Woche, WHO ${WHO_MINUTES}\u00a0min`;
 	});
 	// Breite nach Inhalt (gemessen), damit „Wert: n min“ nicht nach dem Doppelpunkt umbricht; am Rand der Fläche bleiben.
 	let tipW = $state(160);

@@ -346,16 +346,16 @@ function weekFindings(ctx, volume, cardio, byKey) {
 			out.push(
 				item('focus_min10', {
 					key: `focus_min10:${g}`,
-					title: `Schwerpunkt ${groupLabel(g)}: ${unit}${fmtSets(f.sets)} Sätze je Woche`,
+					title: `Schwerpunkt ${groupLabel(g)}: ${unit}${fmtSets(f.sets)} Sätze pro Woche`,
 					text: 'Für Muskelaufbau helfen etwa 10 Sätze pro Muskelgruppe und Woche. Darunter wächst trotzdem etwas.',
-					data: { lines: (FOCUS_UNITS[g] || []).map((u) => `${u.map(muscleLabel).join(' + ')}: ${fmtSets(unitSets(volume, u, byKey))} Sätze je Woche`) }
+					data: { lines: (FOCUS_UNITS[g] || []).map((u) => `${u.map(muscleLabel).join(' + ')}: ${fmtSets(unitSets(volume, u, byKey))} Sätze pro Woche`) }
 				})
 			);
 		}
 	for (const m of COUNTED) {
 		const n = volume.muscles[m]?.sets || 0;
 		if (n > MAX_USEFUL)
-			out.push(item('over20', { key: `over20:${m}`, title: `${muscleLabel(m)}: ${fmtSets(n)} Sätze je Woche`, text: 'Über etwa 20 Sätze je Muskelgruppe bringt es laut ACSM kaum zusätzlich.', data: { lines: [`${muscleLabel(m)}: ${fmtSets(n)} gewichtete Sätze im Wochenplan`] } }));
+			out.push(item('over20', { key: `over20:${m}`, title: `${muscleLabel(m)}: ${fmtSets(n)} Sätze pro Woche`, text: 'Über etwa 20 Sätze je Muskelgruppe bringt es laut ACSM kaum zusätzlich.', data: { lines: [`${muscleLabel(m)}: ${fmtSets(n)} gewichtete Sätze im Wochenplan`] } }));
 	}
 	if (coach?.work === 'sitzend' && !patterns.has('huefte') && !patterns.has('rumpf'))
 		out.push(
@@ -419,7 +419,7 @@ function enduranceItems(cardio) {
 	if (cardio.total < WHO_MIN) {
 		const it = item('endurance', {
 			key: 'endurance:total',
-			title: `Ausdauer im Plan: ${cardio.total}\u00a0min je Woche`,
+			title: `Ausdauer im Plan: ${cardio.total}\u00a0min pro Woche`,
 			text: 'WHO: 150–300\u00a0min moderate Ausdauer pro Woche, wer viel sitzt, eher mehr. Alltagsbewegung zählt mit.',
 			data
 		});

@@ -211,7 +211,7 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 		const due = pr && pr.mode === 'review' ? planDue(pr, notify.plan, planWeek(at), paused) : null;
 		if (at > now) out.push({ ref: `weekly|${week.key}`, at: at.getTime(), ...(due ? withPlanAppend(weeklyMessage(week), due.kw) : weeklyMessage(week)) });
 	}
-	// „Woche planen“ allein: am eigenen Tag bzw. ohne Rückblick So 19:00 (wie planRemind in Go, höchstens einmal je Woche)
+	// „Woche planen“ allein: am eigenen Tag bzw. ohne Rückblick So 19:00 (wie planRemind in Go, höchstens einmal pro Woche)
 	if (pr?.on) {
 		for (let d = 0; d < DAYS_AHEAD; d++) {
 			const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d);

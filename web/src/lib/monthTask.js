@@ -26,7 +26,7 @@ const most = (list) => {
 	return Number(Object.keys(n).sort((a, b) => n[b] - n[a] || b - a)[0]) || 0;
 };
 
-/** Zahlen des Monats aus dem Plan: Kraft je Woche, Ausdauer-Minuten je Woche, Einheiten und Kraft im Monat. */
+/** Zahlen des Monats aus dem Plan: Kraft pro Woche, Ausdauer-Minuten pro Woche, Einheiten und Kraft im Monat. */
 export function monthNumbers(m, ctx) {
 	const weeks = monthWeekRows(m, ctx);
 	return {
@@ -197,5 +197,5 @@ export function monthCelebration({ prog, before, after, ctx, now = new Date() })
 	return { m: choice.m, task: choice.task, title: taskOf(choice.task).title };
 }
 
-/** Zählende Einträge im Wochenplan (ohne „Bonus“): Trainings je Woche laut Plan. */
+/** Zählende Einträge im Wochenplan (ohne „Bonus“): Trainings pro Woche laut Plan. */
 export const planDaysOf = (plan = []) => (Array.isArray(plan) ? plan.filter((e) => !isOptional(e)).length : 0);

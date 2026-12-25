@@ -368,7 +368,7 @@ export function countsFor(e) {
  * Ergebnis ohne `outside`/`outsideCount`.
  */
 // Einträge einmal nach Wochenstart (Montag 00:00 Ortszeit) ordnen (Code-Review 23. 12. 2026, LOG2-12): Vorher lief
-// je Woche ein Filter mit neuem Datum über den ganzen Verlauf, die Serie rechnet über alle Wochen seit der ersten Einheit.
+// pro Woche ein Filter mit neuem Datum über den ganzen Verlauf, die Serie rechnet über alle Wochen seit der ersten Einheit.
 function byWeek(list, dateOf) {
 	const map = new Map();
 	for (const x of list || []) {

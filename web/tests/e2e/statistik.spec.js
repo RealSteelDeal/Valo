@@ -2,7 +2,7 @@ import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetSessions, startRoutine, endTraining, logSet } from '../helpers/mock-api.js';
 
 // Statistik „Deine Zahlen“ (Wahl des Nutzers 18. 12. 2026, Variante B) und ihre drei Momente: Zeile im Abschluss,
-// Zeile auf Start nach erreichtem Soll, Hinweis am Monatsanfang. Feste Uhr in Wien; je Woche Montag und Mittwoch eine
+// Zeile auf Start nach erreichtem Soll, Hinweis am Monatsanfang. Feste Uhr in Wien; pro Woche Montag und Mittwoch eine
 // Krafteinheit mit 90 min Ausdauer (Soll sicher erreicht).
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -45,7 +45,7 @@ test('Verlauf: Karte „Deine Zahlen“ mit Schnitt, Monaten, Vergleich und „M
 	await card.scrollIntoViewIfNeeded();
 	await expect(card.getByRole('heading', { name: 'Deine Zahlen' })).toBeVisible();
 	await expect(card.getByTestId('month-hero')).toHaveText('2');
-	await expect(card).toContainText('Einheiten je Woche');
+	await expect(card).toContainText('Einheiten pro Woche');
 	await expect(card).toContainText('Ø der letzten 12\u00a0Wochen');
 	await expect(card.getByRole('img')).toHaveAttribute('aria-label', 'Einheiten je Monat: Juli 8, August 9, September 9, Oktober 8, November 9, Dezember 5 (läuft)');
 	await expect(card.locator('.legend')).toContainText('Ø 9\u00a0Einheiten je Monat'); // Ø mit Wort, nicht nur „Ø 9 je Monat“
