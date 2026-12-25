@@ -21,6 +21,8 @@ final class HeartRateRecorder: NSObject, CBCentralManagerDelegate, CBPeripheralD
     /// Statuswechsel (state, Gerätename) und Live-Werte (bpm, t in ms); beides auf dem Main-Thread.
     var onStatus: ((String, String) -> Void)?
     var onHeartRate: ((Int, Int) -> Void)?
+    /// Für die Live-Aktivität: jeder gültige Wert, auch wenn die App im Hintergrund ist (auf dem Hauptthread gesetzt und gerufen).
+    var onLiveHeartRate: ((Int) -> Void)?
 
     let queue = DispatchQueue(label: "at.schuetters.trainingslog.hr")
     private var central: CBCentralManager?
@@ -458,6 +460,7 @@ final class HeartRateRecorder: NSObject, CBCentralManagerDelegate, CBPeripheralD
         if appActive {
             DispatchQueue.main.async { self.onHeartRate?(bpm, t) }
         }
+        DispatchQueue.main.async { self.onLiveHeartRate?(bpm) }
     }
 
     // Verbunden, aber ohne gültigen Wert (z. B. kein Hautkontakt): nach `silentAfter` Sekunden „noData“,

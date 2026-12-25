@@ -1,13 +1,67 @@
 // Passkeys (W2, 13. 12. 2026): Anmelden mit Face ID bzw. Touch ID über WebAuthn, Server `backend/passkey`.
-// Nur im Browser bzw. in der Home-Bildschirm-App; die iPhone-App (capacitor://localhost) bräuchte Associated
-// Domains und bleibt beim Passwort. Der Server bekommt nur den öffentlichen Schlüssel, nie Face ID oder Fingerabdruck.
+// Im Browser und in der Home-Bildschirm-App über `navigator.credentials`; in der iPhone-App (capacitor://localhost
+// ist keine gültige Herkunft für WebAuthn) über das native Modul „Passkey“ (`PasskeyPlugin.swift`,
+// AuthenticationServices), das iOS nur zulässt, wenn die Domain die App nennt (Associated Domains,
+// `backend/passkey/assoc.go`). Der Server bekommt nur den öffentlichen Schlüssel, nie Face ID oder Fingerabdruck.
 import { pb } from './pb.js';
 import { isNative } from './platform.js';
 import { serverReason } from './safeSend.js';
 
+/** Läuft die Zeremonie über das native Modul? (iPhone-App bzw. Test-Hook `__tlPasskey`) */
+const viaPlugin = (w = globalThis) => !!w.__tlPasskey || isNative();
+
 /** Kann dieses Gerät Passkeys? (ohne Prüfung, ob ein Passkey existiert) */
 export const passkeySupported = (w = globalThis) =>
-	!isNative() && typeof w.PublicKeyCredential === 'function' && typeof w.navigator?.credentials?.get === 'function';
+	viaPlugin(w) || (typeof w.PublicKeyCredential === 'function' && typeof w.navigator?.credentials?.get === 'function');
+
+let native = null;
+async function plugin(w = globalThis) {
+	if (w.__tlPasskey) return w.__tlPasskey;
+	if (!isNative()) return null;
+	if (!native) {
+		const { registerPlugin } = await import('@capacitor/core');
+		native = registerPlugin('Passkey');
+	}
+	return native;
+}
+
+/** Server-Optionen (JSON, base64url) → Aufruf des nativen Moduls zum Anlegen (rein; bleibt base64url). */
+export function nativeCreation(o) {
+	const pk = o?.publicKey || o;
+	return {
+		rpId: pk.rp.id,
+		challenge: pk.challenge,
+		userId: pk.user.id,
+		userName: pk.user.name,
+		exclude: (pk.excludeCredentials || []).map((c) => c.id)
+	};
+}
+
+/** Server-Optionen → Aufruf des nativen Moduls zum Anmelden (rein). */
+export function nativeRequest(o) {
+	const pk = o?.publicKey || o;
+	return { rpId: pk.rpId, challenge: pk.challenge, allow: (pk.allowCredentials || []).map((c) => c.id) };
+}
+
+// Fehler des nativen Moduls tragen einen Code; der Name macht sie zu denselben Fällen wie im Browser.
+const NATIVE_NAMES = { cancelled: 'NotAllowedError', exists: 'InvalidStateError', domain: 'SecurityError' };
+export function nativeError(e) {
+	const err = new Error(String(e?.message || ''));
+	err.name = NATIVE_NAMES[e?.code] || 'UnknownError';
+	return err;
+}
+
+async function deviceCreate(options, w) {
+	const p = await plugin(w);
+	if (!p) return credentialJSON(await creds(w).create({ publicKey: creationOptions(options) }));
+	try { return (await p.create(nativeCreation(options))).credential; } catch (e) { throw nativeError(e); }
+}
+
+async function deviceGet(options, w, mediation) {
+	const p = await plugin(w);
+	if (!p) return credentialJSON(await creds(w).get({ publicKey: requestOptions(options), ...(mediation ? { mediation } : {}) }));
+	try { return (await p.get(nativeRequest(options))).credential; } catch (e) { throw nativeError(e); }
+}
 
 const enc = (buf) => {
 	const b = new Uint8Array(buf);
@@ -71,6 +125,7 @@ export const cancelled = (e) => e?.name === 'NotAllowedError' || e?.name === 'Ab
 export function passkeyError(e) {
 	if (cancelled(e)) return '';
 	if (e?.name === 'InvalidStateError') return 'Auf diesem Gerät gibt es schon einen Passkey für dein Konto.';
+	if (e?.name === 'SecurityError') return 'Passkeys sind für diese App noch nicht eingerichtet. Melde dich mit dem Passwort an.';
 	if (e?.status === 0 || e?.isAbort) return 'Keine Verbindung – mit Netz noch einmal versuchen.';
 	if (e?.status >= 400 && e?.status < 500) return serverReason(e);
 	return 'Passkey hat nicht geklappt. Mit Netz noch einmal versuchen.';
@@ -81,15 +136,15 @@ const creds = (w = globalThis) => w.navigator.credentials;
 /** Neuen Passkey für das angemeldete Konto anlegen. */
 export async function addPasskey(name = deviceName(), { client = pb, w = globalThis } = {}) {
 	const begin = await client.send('/api/passkey/register/begin', { method: 'POST', body: {} });
-	const c = await creds(w).create({ publicKey: creationOptions(begin.options) });
-	return client.send('/api/passkey/register/finish', { method: 'POST', body: { session: begin.session, name, credential: credentialJSON(c) } });
+	const credential = await deviceCreate(begin.options, w);
+	return client.send('/api/passkey/register/finish', { method: 'POST', body: { session: begin.session, name, credential } });
 }
 
 /** Anmelden mit Passkey; Antwort wie die Anmeldung ({ token, record }). */
 export async function passkeyAuth({ client, w = globalThis, mediation } = {}) {
 	const begin = await client.send('/api/passkey/login/begin', { method: 'POST', body: {} });
-	const c = await creds(w).get({ publicKey: requestOptions(begin.options), ...(mediation ? { mediation } : {}) });
-	return client.send('/api/passkey/login/finish', { method: 'POST', body: { session: begin.session, credential: credentialJSON(c) } });
+	const credential = await deviceGet(begin.options, w, mediation);
+	return client.send('/api/passkey/login/finish', { method: 'POST', body: { session: begin.session, credential } });
 }
 
 export const listPasskeys = (client = pb) =>

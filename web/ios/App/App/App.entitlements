@@ -6,5 +6,13 @@
 	<true/>
 	<key>com.apple.developer.healthkit.access</key>
 	<array/>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>webcredentials:training.schuetters.at</string>
+	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.at.schuetters.trainingslog</string>
+	</array>
 </dict>
 </plist>

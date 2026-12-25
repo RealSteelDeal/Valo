@@ -32,6 +32,15 @@
 	<string>Trainingslog liest dein neuestes Körpergewicht, um es dir für das Profil vorzuschlagen.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Trainingslog trägt deine Einheiten mit Dauer, geschätzten aktiven Kalorien und Pulsverlauf in Health ein.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>StudioOrt</key>
+		<string>Für den Mittelpunkt deines Studios braucht Valo einmal den genauen Standort.</string>
+	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Valo vergleicht beim Öffnen deinen Standort mit deinem Studio, um dir den Start der Einheit anzubieten. Der Standort bleibt auf dem iPhone.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
