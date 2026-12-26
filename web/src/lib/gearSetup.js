@@ -1,5 +1,5 @@
 // Scheiben und Gewichtsschritt je Übung (L-Z01, Muster M-08): reine Texte und Listen für das Sheet „Gewicht: <Übung>“
-// (GearSheet) und das Akkordeon „Scheiben und Gewichte“ der Einstellungen. Daten bleiben, wo sie waren:
+// (GearSheet) und das Akkordeon „Scheiben & Gewichte“ der Einstellungen. Daten bleiben, wo sie waren:
 // users.plates (Scheiben, Leergewicht, Seiten) und users.load_steps (fester Schritt), kein neuer tl-Schlüssel.
 import { DEFAULT_STEP } from './loadsteps.js';
 import { numDe } from './num.js';

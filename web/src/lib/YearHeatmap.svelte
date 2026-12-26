@@ -7,7 +7,9 @@
 
 	let { grid, year, summary = '', onmonth, firstMonth = 0, lastMonth = 11 } = $props();
 	let box = $state();
-	const CELL = 14; // 12 px Feld + 2 px Abstand
+	// 12 px Feld + 2 px Abstand; im breiten Fenster so viel kleiner, dass das ganze Jahr ohne Scrollen in die Karte passt
+	let width = $state(0);
+	const CELL = $derived(width >= grid.weeks.length * 12 ? Math.min(14, Math.floor(width / grid.weeks.length)) : 14);
 	// Beginn rechts: die laufende Woche ist im Bild
 	$effect(() => {
 		void grid;
@@ -17,7 +19,7 @@
 </script>
 
 <div class="heat" data-testid="year-heatmap">
-	<div class="scroll" bind:this={box}>
+	<div class="scroll" bind:this={box} bind:clientWidth={width} style:--cell="{CELL - 2}px">
 		<div class="inner" style:width="{grid.weeks.length * CELL}px">
 			<div class="months">
 				{#each grid.months as mo (mo.m)}
@@ -49,7 +51,7 @@
 	.mbtn:disabled { color: var(--muted-foreground); text-decoration: none; opacity: 0.6; }
 	.cells { display: flex; gap: 2px; }
 	.wcol { display: grid; gap: 2px; }
-	.cell { display: block; width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--border); }
+	.cell { display: block; width: var(--cell, 12px); height: var(--cell, 12px); border-radius: 3px; box-shadow: inset 0 0 0 1px var(--border); }
 	.cell.future { opacity: 0.35; }
 	.cell[data-level='1'] { background: color-mix(in oklch, var(--chart-1) 28%, var(--card)); box-shadow: none; }
 	.cell[data-level='2'] { background: color-mix(in oklch, var(--chart-1) 52%, var(--card)); box-shadow: none; }

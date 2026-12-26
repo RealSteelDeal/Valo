@@ -628,7 +628,10 @@ test('Steuerung: Pause über die Uhr, Beenden über den Kopfknopf (L-E23, M-04),
 	const ask = page.getByRole('dialog', { name: 'Einheit verwerfen?' });
 	await expect(ask).toContainText('Noch kein Satz erfasst. Ohne Sätze zählt die Einheit nicht.');
 	await expect(ask.locator('button.primary')).toHaveCount(0);
-	await ask.getByRole('button', { name: 'Schließen' }).click();
+	// Rückfrage ohne ×: der Gegenknopf führt zurück und hat den Fokus
+	await expect(ask.getByRole('button', { name: 'Schließen' })).toHaveCount(0);
+	await expect(ask.getByRole('button', { name: 'Weitermachen' })).toBeFocused();
+	await ask.getByRole('button', { name: 'Weitermachen' }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 
 	// Mit Satz: Zustand 1 zeigt Zeit und Sätze; von den offenen Schritten nur die Schulter-Vorbereitung (Skizze komplett-11, Nie verstecken)
@@ -656,7 +659,7 @@ test('Verwerfen nur nach Sicherheitsfrage', async ({ page }) => {
 	const head = page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true });
 	await head.click();
 	const confirm = page.getByRole('dialog', { name: 'Einheit verwerfen?' });
-	await confirm.getByRole('button', { name: 'Schließen' }).click();
+	await confirm.getByRole('button', { name: 'Weitermachen' }).click();
 	await expect(page).toHaveURL(/\/einheit$/);
 	await head.click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Einheit verwerfen', exact: true }).click();
@@ -717,7 +720,7 @@ test('Sheet: nach unten ziehen schließt, kurzer Zug federt zurück, Inhalt blei
 	await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).click();
 	const menu = page.getByRole('dialog', { name: 'Einheit verwerfen?' });
 	await expect(menu).toBeVisible();
-	await menu.getByRole('button', { name: 'Schließen' }).click();
+	await menu.getByRole('button', { name: 'Weitermachen' }).click();
 	await expect(page.locator('[data-slot="sheet-content"][data-ending-style]')).toContainText('Einheit verwerfen');
 	await expect(menu).toHaveCount(0);
 });

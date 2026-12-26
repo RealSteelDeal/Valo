@@ -184,7 +184,7 @@ test('conflictText ended (Gegenprüfung F5): Titel und Text nach `saved`, wie da
 	assert.equal(gone.title, 'Einheit schon verworfen');
 	assert.match(gone.text, /^Auf deinem iPad um 16:41 verworfen\. Behältst du sie hier, speicherst du sie mit allen Sätzen von hier\.$/);
 	assert.doesNotMatch(gone.text, /gespeichert\.|zweite/);
-	assert.equal(gone.secondary, 'Hier behalten');
+	assert.equal(gone.secondary, 'Einheit hier behalten');
 	assert.equal(conflictText('ended', { device: 'iPad', own: 'iPhone' }).title, 'Einheit schon gespeichert');
 	for (const v of [true, false, null]) assert.equal(conflictText('ended', { saved: v }).title, endedTitle(v));
 });

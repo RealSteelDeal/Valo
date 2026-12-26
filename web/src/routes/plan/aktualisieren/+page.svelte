@@ -1,4 +1,5 @@
 <script>
+	import Dots from '$lib/Dots.svelte';
 	import { netOnly } from '$lib/words.js';
 	// „Plan aktualisieren“ (Paket #29, U4): bestehende Routinen und Wochenplan mit den absolvierten Trainings
 	// abgleichen (planupdate.js), einzelne Änderungen anhaken und gemeinsam übernehmen (nur online), ein Rückgängig
@@ -367,7 +368,7 @@
 	<div class="lvl2">
 		{#if !empty}
 			<Disclosure summary="Plan-Check vorher/nachher">
-				<p class="l2tx">Jetzt {cmp.before} {cmp.before === 1 ? 'Hinweis' : 'Hinweise'} · mit Auswahl {cmp.after} {cmp.after === 1 ? 'Hinweis' : 'Hinweise'}</p>
+				<p class="l2tx"><Dots parts={[`Jetzt ${cmp.before} ${cmp.before === 1 ? 'Hinweis' : 'Hinweise'}`, `mit Auswahl ${cmp.after} ${cmp.after === 1 ? 'Hinweis' : 'Hinweise'}`]} /></p>
 				{#if cmp.lines.length}
 					<ul class="l2list">{#each cmp.lines as l, i (i)}<li>{l.text}</li>{/each}</ul>
 				{/if}

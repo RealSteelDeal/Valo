@@ -320,7 +320,7 @@ test('Als Nächstes: nächster Eintrag nach heute, auch Bonus und in der nächst
 	assert.equal(nextPlanned({ plan: [], list: rlist, now: MON }), null);
 });
 
-test('lateToday: erst 2 h nach der Planzeit, dann „Heute nicht mehr?“ (Knopf „Anderer Tag“, L-S01)', () => {
+test('lateToday: erst 2 h nach der Planzeit, dann „Heute nicht mehr?“ (Knopf „Termin verschieben“, L-S01)', () => {
 	const e = plan[0];
 	assert.equal(lateToday({ entry: e, now: new Date(2026, 11, 3, 17, 59) }), null);
 	assert.deepEqual(lateToday({ entry: e, now: NOW }), { eyebrow: 'Heute · geplant 16:00', note: 'Heute nicht mehr?' });

@@ -225,7 +225,7 @@ const ACCS = [
 	['koerperprofil', 'Körperprofil'],
 	['puls', 'Puls & Verbindungen'],
 	['studio', 'Im Studio'],
-	['scheiben', 'Scheiben und Gewichte'],
+	['scheiben', 'Scheiben & Gewichte'],
 	['tipps', 'Tipps & Erfolge'],
 	['mitteilungen', 'Mitteilungen'],
 	['darstellung', 'Darstellung'],
@@ -321,13 +321,13 @@ test('Einstellungen: Scheiben – Übung einrichten und Gewicht', async ({ page 
 	if (await row.count()) {
 		await row.click();
 		await expect(dialog(page)).toBeVisible();
-		await S(page, ti, 'gewicht-sheet', 'Gewicht (Scheiben einer Übung)', 'Sheet', '/einstellungen#scheiben', 'src/lib/GearSheet.svelte', 'Scheiben und Gewichte › Übung');
+		await S(page, ti, 'gewicht-sheet', 'Gewicht (Scheiben einer Übung)', 'Sheet', '/einstellungen#scheiben', 'src/lib/GearSheet.svelte', 'Scheiben & Gewichte › Übung');
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 	}
 	await acc.getByRole('button', { name: 'Übung einrichten' }).click();
 	await expect(dialog(page)).toBeVisible();
-	await S(page, ti, 'uebung-einrichten-picker', 'Übung einrichten (Auswahl)', 'Sheet', '/einstellungen#scheiben', 'src/lib/ExercisePicker.svelte', 'Scheiben und Gewichte › Übung einrichten');
+	await S(page, ti, 'uebung-einrichten-picker', 'Übung einrichten (Auswahl)', 'Sheet', '/einstellungen#scheiben', 'src/lib/ExercisePicker.svelte', 'Scheiben & Gewichte › Übung einrichten');
 });
 
 test('Einstellungen: Passwort ändern', async ({ page }, ti) => {

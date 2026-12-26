@@ -186,7 +186,7 @@
 	.act { flex: none; }
 	.space { flex: none; }
 	/* Desktop: keine Tab-Leiste unten, die Navigation steht links */
-	@media (min-width: 1024px) { .tl-bars { --banner-bottom: 16px; } }
+	@media (min-width: 1024px) { .tl-bars { --banner-bottom: 16px; left: var(--float-left, 16px); max-width: var(--float-w, 560px); margin: 0 auto 0 var(--float-margin, auto); } }
 	@keyframes banner-in { from { opacity: 0; transform: translateY(8px); } }
 	@media (prefers-reduced-motion: reduce) {
 		.tl-banner { animation: none; }

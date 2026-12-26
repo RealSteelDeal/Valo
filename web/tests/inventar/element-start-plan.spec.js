@@ -160,7 +160,7 @@ const STATES = [
 	{ screen: 'start', state: 'dunkel', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/', dark: true, noTap: true },
 	{ screen: 'start', state: 'breite-360', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/', w360: true, noTap: true },
 	// Start-Sheets
-	{ screen: 'sheet-umplanen', state: 'verpasst', clock: '2026-12-15T08:30:00Z', preset: () => stock(), url: '/', root: dlg, open: async (p) => { const o = p.getByRole('button', { name: 'Anderer Tag oder auslassen' }); await (await o.count() ? o : p.getByTestId('catch-up')).first().click(); } },
+	{ screen: 'sheet-umplanen', state: 'verpasst', clock: '2026-12-15T08:30:00Z', preset: () => stock(), url: '/', root: dlg, open: async (p) => { const o = p.getByRole('button', { name: 'Verschieben oder auslassen' }); await (await o.count() ? o : p.getByTestId('catch-up')).first().click(); } },
 	{ screen: 'sheet-wenig-zeit', state: 'start', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/', root: dlg, open: async (p) => p.locator('.today-card').getByRole('button', { name: 'Wenig Zeit?' }).first().click() },
 	{ screen: 'sheet-schnellzugriff', state: 'start', clock: '2026-12-14T06:00:00Z', preset: () => stock(), url: '/', root: dlg, open: async (p) => p.getByRole('button', { name: 'Schnellzugriff anpassen' }).click() },
 	{ screen: 'sheet-tipp-optionen', state: 'laufende-einheit', clock: '2026-12-14T15:00:00Z', preset: () => stock(), url: '/', live: true, root: dlg, open: async (p) => p.getByRole('button', { name: 'Weitere Optionen zum Tipp' }).first().click() },

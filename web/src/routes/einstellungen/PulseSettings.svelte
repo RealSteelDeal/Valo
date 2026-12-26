@@ -1,4 +1,5 @@
 <script>
+	import Dots from '$lib/Dots.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import BeltStatus from '$lib/BeltStatus.svelte';
@@ -48,7 +49,7 @@
 		</div>
 		<p class="save" aria-live="polite"><OkText text={profFrom === 'hr' ? profText(profState) : ''} ok={profState === 'gespeichert'} saved /></p>
 		{#if zones}
-			<p class="need" role="status"><span>Ausdauer-Puls <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small>HFmax&nbsp;{zones.max} · {zones.source}{zones.rest ? ` · Ruhepuls\u00a0${zones.rest}` : ''} · nach {zones.method}</small></p>
+			<p class="need" role="status"><span>Ausdauer-Puls <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small><Dots parts={[`HFmax\u00a0${zones.max}`, zones.source, zones.rest ? `Ruhepuls\u00a0${zones.rest}` : '', `nach ${zones.method}`]} /></small></p>
 		{:else}
 			<p class="mute">Für den Ausdauer-Puls fehlt dein Geburtsjahr. Kennst du deinen Maximalpuls, trag ihn oben ein.</p>
 			<button type="button" class="tl-textbtn tobirth" onclick={toBirthYear}>Geburtsjahr im Körperprofil eintragen</button>

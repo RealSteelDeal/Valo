@@ -25,11 +25,11 @@
 		{@const type = cardioType(c)}
 		{@const fields = editFields(c.device, c)}
 		<div class="cardio" data-edit="cardio:{i}" class:dropping={mode === 'new' && cardioEmpty(c)}>
-			<Segment class="seg4" size="sm" cols={3} options={CARDIO_TYPES} value={type} label="Art Eintrag {i + 1}" onchange={(k) => setCardioType(c, k)} />
+			<Segment class="seg4" size="sm" cols={3} options={CARDIO_TYPES} value={type} label="Art Ausdauer-Teil {i + 1}" onchange={(k) => setCardioType(c, k)} />
 			<!-- Natives Auswahlfeld (kompakt, 8 Werte plus Altwerte); das Piktogramm der gewählten Aktivität steht davor -->
 			<span class="dsel" data-device={c.device}>
 				{#if c.device}<ActivityIcon key={c.device} />{/if}
-				<select bind:value={c.device} aria-label="Aktivität Eintrag {i + 1}" class:withicon={!!c.device}>
+				<select bind:value={c.device} aria-label="Aktivität Ausdauer-Teil {i + 1}" class:withicon={!!c.device}>
 					{#each deviceOptions(c.device) as [v, l] (v)}<option value={v}>{l}</option>{/each}
 				</select>
 			</span>
@@ -37,15 +37,15 @@
 			<button class="rm" aria-label="Ausdauer-Teil {i + 1} löschen" onclick={() => removeCardio(i)}><X /></button>
 			<!-- „geplant 28 min“ steht hier statt im Platzhalter: der schnitt bei 360 px auf „geplant 2“ ab (Prüfung 23. 12. 2026, V-003) -->
 			{#if c.plannedMin || (c.from && c.device)}<small class="from mute">{#if c.plannedMin}geplant {c.plannedMin}&nbsp;min{/if}{#if c.plannedMin && c.from && c.device}{' · '}{/if}{#if c.from && c.device}wie am {new Date(c.from).getDate()}.{new Date(c.from).getMonth() + 1}.{/if}</small>{/if}
-			<label class="min"><input inputmode="decimal" bind:value={c.minutes} placeholder={c.plannedMin ? String(c.plannedMin) : undefined} aria-label="Minuten Eintrag {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
+			<label class="min"><input inputmode="decimal" bind:value={c.minutes} placeholder={c.plannedMin ? String(c.plannedMin) : undefined} aria-label="Minuten Ausdauer-Teil {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
 			<!-- Ø Puls in der Hauptzeile wie auf der Timer-Karte (L-E03), daneben die Minuten -->
-			<label class="min hr"><input inputmode="numeric" bind:value={c.avg_hr} placeholder="Ø Puls" aria-label="Ø Puls Eintrag {i + 1}" />/min</label>
+			<label class="min hr"><input inputmode="numeric" bind:value={c.avg_hr} placeholder="Ø Puls" aria-label="Ø Puls Ausdauer-Teil {i + 1}" />/min</label>
 			<!-- „Gerätewerte“ (L-V14, seit der Puls in der Hauptzeile steht): meist leer, deshalb zu; offen, sobald ein Wert gesetzt ist -->
 			{#if fields.length}
 			<Disclosure class="cdet" summary="Gerätewerte" bind:open={() => (cdetOpen.has(c) ? cdetOpen.get(c) : hasDetail(c)), (v) => cdetOpen.set(c, v)}>
 				<div class="details">
 					{#each fields as f (f)}
-						<label>{detailLabel(f, c.device)}<input inputmode="decimal" bind:value={c[f]} aria-label="{detailLabel(f, c.device)} Eintrag {i + 1}" placeholder="–" /></label>
+						<label>{detailLabel(f, c.device)}<input inputmode="decimal" bind:value={c[f]} aria-label="{detailLabel(f, c.device)} Ausdauer-Teil {i + 1}" placeholder="–" /></label>
 					{/each}
 				</div>
 			</Disclosure>
@@ -79,6 +79,7 @@
 	.min.hr { grid-column: 2 / -1; }
 	.min input { flex: 1; min-width: 0; text-align: center; font-weight: 600; }
 	.details { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+	@media (min-width: 640px) { .details { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); } }
 	.details label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.details input { width: 100%; text-align: center; font-weight: 600; color: var(--foreground); }
 	.none { margin: 4px 0; }

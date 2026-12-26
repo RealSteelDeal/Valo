@@ -202,10 +202,10 @@ test('V5 Einheit öffnen, Satz korrigieren, M1 Puls je Teil, löschen', async ({
 	m.taps = 2; m.steps.push('1. Tab Verlauf', '2. Segment Einheiten');
 	await m.tap(page.locator('a[href*="bearbeiten?id=ps7"]'), 'Einheit öffnen', { screen: true });
 	await m.tap(page.getByRole('button', { name: 'Bearbeiten' }), 'Bearbeiten');
-	const hr = page.getByLabel(/^Ø Puls Eintrag 1/);
+	const hr = page.getByLabel(/^Ø Puls Ausdauer-Teil 1/);
 	if (!(await hr.isVisible().catch(() => false))) await m.tap(page.locator('main .cdet summary, main .cdet button').first(), 'Aufklappen „Intensität und Puls“');
-	if (await hr.count()) await m.tap(hr, 'Ø Puls Eintrag 1', { fill: '121' });
-	else m.note('Feld „Ø Puls Eintrag 1“ nicht gefunden');
+	if (await hr.count()) await m.tap(hr, 'Ø Puls Ausdauer-Teil 1', { fill: '121' });
+	else m.note('Feld „Ø Puls Ausdauer-Teil 1“ nicht gefunden');
 	await snap(page, 'm1-bearbeiten-puls');
 	await m.tap(page.getByRole('button', { name: 'Änderungen speichern' }), 'Speichern', { screen: true });
 	m.save();
@@ -264,12 +264,12 @@ test('V6 Einheit nachtragen, M1/M2 im Nachtragen', async ({ page }) => {
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	m.taps = 3; m.steps.push('1. Tab Verlauf', '2. Nachtragen', '3. Weiter');
 	await page.waitForTimeout(400);
-	const hr = page.getByLabel(/^Ø Puls Eintrag 1/);
+	const hr = page.getByLabel(/^Ø Puls Ausdauer-Teil 1/);
 	const cardioCount = await page.locator('main .cardio').count();
 	m.note(`Ausdauer-Einträge vorbelegt: ${cardioCount}`);
 	if (cardioCount) {
 		if (!(await hr.isVisible().catch(() => false))) await m.tap(page.locator('main .cdet summary, main .cdet button').first(), 'Aufklappen „Intensität und Puls“');
-		await m.tap(hr, 'Ø Puls Eintrag 1', { fill: '118' });
+		await m.tap(hr, 'Ø Puls Ausdauer-Teil 1', { fill: '118' });
 		await snap(page, 'm1-nachtragen-puls');
 		const lbl = await page.locator('main .cardio').first().locator('.details label').allInnerTexts();
 		m.note(`Felder im Aufklapp-Bereich: ${lbl.map((x) => x.trim()).join(' | ')}`);
@@ -478,7 +478,7 @@ test('I7 Puls vertippt im Bearbeiten', async ({ page }) => {
 	const w = new Way(page, 'I7-V5', 'Ø Puls vertippt (1210 statt 121) und gespeichert');
 	await page.goto('/einheiten/bearbeiten?id=ps7');
 	await page.getByRole('button', { name: 'Bearbeiten' }).click();
-	await w.tap(page.getByLabel(/^Ø Puls Eintrag 1/), 'Ø Puls Eintrag 1 = 1210', { fill: '1210' });
+	await w.tap(page.getByLabel(/^Ø Puls Ausdauer-Teil 1/), 'Ø Puls Ausdauer-Teil 1 = 1210', { fill: '1210' });
 	const t = await snap(page, 'i7-puls-vertippt');
 	w.note(`Feldfehler vor dem Speichern: ${/30|230|Puls:/.test(t.split('AUSDAUER')[1] || '')}`);
 	await w.tap(page.getByRole('button', { name: 'Änderungen speichern' }), 'Änderungen speichern', { screen: true });

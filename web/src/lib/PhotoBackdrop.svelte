@@ -34,6 +34,10 @@
 
 <style>
 	.pb { position: absolute; inset: 0 0 auto; height: var(--pb-h); overflow: hidden; pointer-events: none; z-index: 0; }
+	/* breiter als das Handy steht das Foto in der Spalte statt am Fensterrand: seitlich auslaufen statt harter Kante */
+	@media (min-width: 640px) {
+		.pb { -webkit-mask-image: linear-gradient(90deg, transparent, oklch(0 0 0) 14%, oklch(0 0 0) 86%, transparent); mask-image: linear-gradient(90deg, transparent, oklch(0 0 0) 14%, oklch(0 0 0) 86%, transparent); }
+	}
 	.pb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
 	.pb::after {
 		content: ''; position: absolute; inset: 0;

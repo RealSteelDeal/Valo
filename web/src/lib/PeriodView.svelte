@@ -1,6 +1,7 @@
 <script>
 	// Überblick für einen gewählten Zeitraum (Paket 3, 24. 12. 2026): frühere Woche, Monat oder Jahr. Die laufende Woche
 	// zeigt die Seite selbst (Serie, „Deine Zahlen“, Erfolge beziehen sich auf heute).
+	import Dots from './Dots.svelte';
 	import { serverDate } from './dates.js';
 	import { weekSummary, weekStart } from './stats.js';
 	import { dayTotals, sumDays, metWeeks, yearGrid, monthRows, weeksOfMonth } from './period.js';
@@ -127,7 +128,7 @@
 							<KindIcon kind={r.act ? 'outside' : r.kind} type={r.act?.type} size="sm" />
 							<span class="wl">
 								<span class="wn">{rowName(r)}</span>
-								<span class="ws">{dayWord(r.started)}{#if r.duration}{' · '}{fmtNum(r.duration, 0)}&nbsp;min{/if}{#if r.act}{' · '}sonstige Aktivität{/if}</span>
+								<span class="ws"><Dots parts={[dayWord(r.started), r.duration ? `${fmtNum(r.duration, 0)}\u00a0min` : '', r.act ? 'sonstige Aktivität' : '']} /></span>
 							</span>
 							{#if r.pending || r.act?.pending}<CloudUpload class="wpend" role="img" aria-label="noch nicht hochgeladen" />{/if}
 							<ChevronRight class="wchev" aria-hidden="true" />

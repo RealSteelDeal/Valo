@@ -67,7 +67,7 @@
 				{:else}
 					{@const mk = marks.get(dayKey(d))}
 					{@const pz = pauseDay(dayKey(d))}
-					<button type="button" class="day" class:today={dayKey(d) === todayKey} class:sel={picked === dayKey(d)} class:paused={!!pz} data-paused={pz ? '' : undefined} aria-label={dayLabel(d, mk, pz ? pauseWord(pz) : '')} aria-expanded={mk?.rows.length === 1 ? undefined : picked === dayKey(d)} data-day={dayKey(d)} onclick={() => pick(d)}>
+					<button type="button" class="day" class:today={dayKey(d) === todayKey} class:sel={picked === dayKey(d)} class:paused={!!pz} data-paused={pz ? '' : undefined} data-hatch={pz ? '' : undefined} aria-label={dayLabel(d, mk, pz ? pauseWord(pz) : '')} aria-expanded={mk?.rows.length === 1 ? undefined : picked === dayKey(d)} data-day={dayKey(d)} onclick={() => pick(d)}>
 						<span class="num">{d.getDate()}</span>
 						<span class="dots" aria-hidden="true">
 							{#if mk?.kraft}<span class="dot k"></span>{/if}
@@ -108,6 +108,7 @@
 	.day.future, .day.out { color: var(--muted-foreground); opacity: 0.5; }
 	.day.today .num { font-weight: 700; color: var(--primary-ink); }
 	.day.paused { background: repeating-linear-gradient(135deg, var(--muted) 0 4px, transparent 4px 8px); }
+	@media (hover: hover) and (pointer: fine) { .day.paused:hover { background-color: var(--hover-tint); } }
 	.day.sel { background: var(--accent); }
 	.num { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 	.dots { display: flex; gap: 3px; align-items: center; height: 10px; }

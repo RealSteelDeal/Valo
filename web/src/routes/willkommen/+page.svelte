@@ -69,6 +69,7 @@
 	import Check from '@lucide/svelte/icons/check';
 
 	const toast = toaster();
+	let barIn = $state(52); // Höhe der Leiste (ohne Ränder): der Rückgängig-Hinweis steht darüber
 	const welcomePhoto = placePhoto('willkommen');
 	let ready = $state(false);
 	let mode = $state('first'); // 'first' | 'restart'
@@ -827,7 +828,7 @@
 		{/if}
 
 		<!-- Hauptaktion fest unten (Leitlinie „Einfach“ Ebene 1): genau eine gefüllt, daneben Rahmen- bzw. Textknöpfe -->
-		<ActionBar class="ob-bar">
+		<ActionBar class="ob-bar" bind:height={barIn}>
 			{#if msg}<p class="ob-msg" role="alert">{#if !online}<CloudOff aria-hidden="true" />{/if}{msg}</p>
 			{:else if step === 'plan' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Anlegen geht nur mit Netz. Deine Antworten sind gespeichert.</p>{/if}
 			{#if step === 'plan' && mode === 'restart' && !msg}<p class="ob-small ob-replace" data-testid="replace-note">Ersetzt deinen Wochenplan. Deine Routinen bleiben im Tab Plan.</p>{/if}
@@ -845,7 +846,7 @@
 	{/if}
 </main>
 
-<UndoToast toast={toast.current} onundo={() => toast.undo()} bottom={step === 'fertig' ? 96 : 148} />
+<UndoToast toast={toast.current} onundo={() => toast.undo()} bottom={barIn + 52} />
 <ConfirmSheet open={guard.open} title="Antworten verwerfen?" text="Deine Antworten auf diesem Bildschirm sind noch nicht gespeichert." confirmLabel="Antworten verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={guard.confirm} onclose={guard.close} />
 
 <RestrictionSheet open={!!sheet} value={null} onsave={saveRestriction} onclose={() => (sheet = null)} />

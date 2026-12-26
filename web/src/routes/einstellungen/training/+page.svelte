@@ -41,6 +41,7 @@
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import { focusSoon } from '$lib/focusSoon.js';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
 	import ChoiceCard from '$lib/ChoiceCard.svelte';
@@ -79,6 +80,7 @@
 	let leaving = false;
 	let online = $state(true);
 	const toast = toaster();
+	let barIn = $state(52); // Höhe der Leiste (ohne Ränder): der Rückgängig-Hinweis steht darüber
 	// Einwilligung B (Freunde F6, Konzept 3.6): ohne sie sind Einschränkungen und ärztliche Klärung gesperrt, mit Grund und
 	// „Einwilligen“. Bestandskonto ohne B-Eintrag bleibt frei (D10); ohne bekannten Stand nur Bestandskonten.
 	let consentV = $state(readConsent());
@@ -593,7 +595,7 @@
 <ConfirmSheet open={guard.open} title="Änderungen verwerfen?" text="Deine Änderungen am Trainingsprofil sind noch nicht gespeichert." confirmLabel="Änderungen verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={guard.confirm} onclose={guard.close} />
 
 {#if barShown && !coachLocked}
-	<ActionBar class="savebar">
+	<ActionBar class="savebar" bind:height={barIn}>
 		{#if dirty}
 			{#if hasErr}<p class="sbhint" role="status">Bitte das markierte Feld prüfen.</p>{/if}
 			<div class="sbacts">
@@ -608,7 +610,7 @@
 	</ActionBar>
 {/if}
 
-<UndoToast toast={toast.current} onundo={() => toast.undo()} bottom={barShown ? (dirty && hasErr ? 124 : 96) : 16} />
+<UndoToast toast={toast.current} onundo={() => toast.undo()} bottom={barShown ? barIn + 52 : 16} />
 
 <ExercisePicker
 	open={!!picker}
@@ -625,11 +627,12 @@
 
 <RestrictionSheet open={!!sheet} value={sheet && sheet.index >= 0 ? restrictions[sheet.index] : null} onsave={saveRestriction} onclose={() => (sheet = null)} />
 
-<BottomSheet open={planAsk} onclose={() => (planAsk = false)} title="Erst speichern?">
+<BottomSheet open={planAsk} onclose={() => (planAsk = false)} close={false} title="Erst speichern?" class="tl-confirm">
 	<p>Deine Änderungen am Profil zählen erst, wenn sie gespeichert sind.</p>
 	{#if hasErr}<p class="sbhint">Eine Eingabe ist noch nicht gültig. „Speichern und weiter“ zeigt dir das Feld.</p>{/if}
 	<button type="button" class="primary" onclick={() => planGo(true)}>Speichern und weiter</button>
-	<button type="button" onclick={() => planGo(false)}>Ohne Speichern weiter</button>
+	<button type="button" class="danger-out" onclick={() => planGo(false)}>Ohne Speichern weiter</button>
+	<button type="button" class="secondary" {@attach focusSoon} onclick={() => (planAsk = false)}>Abbrechen</button>
 </BottomSheet>
 
 <ConfirmSheet

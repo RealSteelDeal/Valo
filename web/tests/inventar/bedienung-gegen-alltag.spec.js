@@ -47,7 +47,7 @@ async function setup(page, iso, preset) {
 test('A1 Termin vorher: Freitag am Montag schon verschieben', async ({ page }) => {
 	await setup(page, '2026-12-14T08:00:00Z');
 	const t = await snap(page, 'a1-01-start-mo');
-	note('A1', `Start Mo: Umplanen/Verschieben sichtbar: ${probe(t, /Umplanen|verschieb\w*|Anderer Tag|nur diese Woche/i)}`);
+	note('A1', `Start Mo: Umplanen/Verschieben sichtbar: ${probe(t, /Umplanen|verschieb\w*|Termin verschieben|nur diese Woche/i)}`);
 	const days = page.locator('ol.days[aria-label="Diese Woche"] li');
 	note('A1', `Kalendertage antippbar (button/a darin): ${await page.locator('ol.days[aria-label="Diese Woche"]').locator('button, a').count()} · Tage ${await days.count()}`);
 	await page.goto('/plan');

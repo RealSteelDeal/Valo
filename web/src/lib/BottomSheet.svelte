@@ -150,7 +150,7 @@
 		   data-[side=bottom]:inset-x-0/bottom-0 spezifischer sind als sm:-Klassen. Zentriert über `translate`,
 		   damit `transform` frei bleibt für Ein-/Ausblenden und Ziehen (sheetDrag). */
 		:global(.bsheet[data-slot='sheet-content'][data-side='bottom']) {
-			inset: auto auto 16px calc(50% + var(--nav-w, 0px) / 2); width: min(480px, calc(100vw - 32px - var(--nav-w, 0px))); translate: -50% 0; border-radius: var(--sheet-radius);
+			inset: auto auto 16px var(--sheet-mid, 50%); width: min(480px, calc(100vw - 32px - var(--nav-w, 0px))); translate: -50% 0; border-radius: var(--sheet-radius);
 		}
 		:global(.bsheet[data-slot='sheet-content']), :global([data-slot='sheet-overlay']) { transition-duration: 200ms; }
 		:global(.bsheet[data-slot='sheet-content'][data-starting-style]),

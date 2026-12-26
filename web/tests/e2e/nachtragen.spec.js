@@ -53,13 +53,13 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	await page.getByRole('button', { name: 'Wie geplant: Beinpresse' }).click();
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 2')).toHaveValue('20');
 	await expect(page.getByRole('button', { name: /^Satz \d( · [^:]+)?: Art und Reserve ändern, Beinpresse$/ })).toHaveCount(2);
-	await expect(page.getByRole('radiogroup', { name: 'Art Eintrag 2' }).getByRole('radio', { name: 'Ausdauer' })).toHaveAttribute('aria-checked', 'true');
+	await expect(page.getByRole('radiogroup', { name: 'Art Ausdauer-Teil 2' }).getByRole('radio', { name: 'Ausdauer' })).toHaveAttribute('aria-checked', 'true');
 	// L-V08: Minuten nur als Platzhalter
-	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveValue('');
+	await expect(page.getByLabel('Minuten Ausdauer-Teil 2')).toHaveValue('');
 	// Prüfung 23. 12. 2026 (V-003): nur die Zahl im Platzhalter (bei 360 px stand „geplant 2“), das Wort in der Zeile darüber
-	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveAttribute('placeholder', '30');
+	await expect(page.getByLabel('Minuten Ausdauer-Teil 2')).toHaveAttribute('placeholder', '30');
 	await expect(page.locator('[data-edit="cardio:1"] .from')).toContainText('geplant 30 min');
-	await page.getByLabel('Minuten Eintrag 2').fill('28');
+	await page.getByLabel('Minuten Ausdauer-Teil 2').fill('28');
 	// leere Übungen werden angekündigt und weggelassen (G20 A)
 	await expect(page.locator('[data-dropped]')).toContainText('7 Einträge ohne Werte werden weggelassen');
 	await expect(toggles.nth(1)).toContainText('wird weggelassen');
@@ -140,11 +140,11 @@ test('Ohne Routine: Ausdauer mit einem Cardio-Eintrag, Titel leer', async ({ pag
 	await expect(page.locator('.effort .ef-note')).toHaveText('Noch offen. Zum Angeben antippen oder schieben.');
 	await expect(page.locator('.effort')).not.toContainText('–');
 	await page.getByRole('button', { name: 'Ausdauer-Teil' }).click();
-	await expect(page.getByLabel('Aktivität Eintrag 1').locator('option').first()).toHaveText('Gerät wählen');
-	await expect(page.getByLabel('Aktivität Eintrag 1').locator('option', { hasText: /^–$/ })).toHaveCount(0);
+	await expect(page.getByLabel('Aktivität Ausdauer-Teil 1').locator('option').first()).toHaveText('Gerät wählen');
+	await expect(page.getByLabel('Aktivität Ausdauer-Teil 1').locator('option', { hasText: /^–$/ })).toHaveCount(0);
 	await setEffort(page, 6);
 	await expect(page.locator('.effort .ef-val')).toHaveText('6schwer');
-	await page.getByLabel('Minuten Eintrag 1').fill('30');
+	await page.getByLabel('Minuten Ausdauer-Teil 1').fill('30');
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	// L-V03: schon am Server → Leseansicht der neuen Einheit
 	await expect(page.getByTestId('session-view')).toBeVisible();
@@ -298,9 +298,9 @@ test('Ausdauer: Ø Puls in der Hauptzeile, „Gerätewerte“ zugeklappt; ohne K
 	await page.getByLabel('Routine').selectOption({ label: 'Ausdauer' });
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 	// L-E03/L-V14: Puls steht ohne Aufklappen in der Zeile, der Rest heißt „Gerätewerte“ (erst mit gewähltem Gerät)
-	await page.getByLabel('Ø Puls Eintrag 1').fill('120');
+	await page.getByLabel('Ø Puls Ausdauer-Teil 1').fill('120');
 	await expect(page.locator('.cardio details.cdet')).toHaveCount(0);
-	await page.getByLabel('Aktivität Eintrag 1').selectOption({ label: 'Rad' });
+	await page.getByLabel('Aktivität Ausdauer-Teil 1').selectOption({ label: 'Rad' });
 	const det = page.locator('.cardio details.cdet').first();
 	await expect(det).not.toHaveAttribute('open', '');
 	await expect(det.locator('summary')).toHaveText('Gerätewerte');

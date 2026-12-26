@@ -6,6 +6,7 @@
 -->
 <script>
 	import BottomSheet from './BottomSheet.svelte';
+	import { focusSoon } from '$lib/focusSoon.js';
 	import OkText from './OkText.svelte';
 	import Message from './Message.svelte';
 	import { holder } from './gesture.js';
@@ -67,15 +68,16 @@
 		</div>
 	{:else if view?.mode === 'confirm'}
 		<div class="code-sheet">
-			<p>{view.text}</p>
+			<p class="asktext">{view.text}</p>
 			{#if error}<Message kind="error" text={error} />{/if}
 			<button class="danger" disabled={busy} aria-busy={busy} onclick={onconfirm}>{view.label}</button>
-			<button class="secondary" onclick={onclose}>Abbrechen</button>
+			<button class="secondary" onclick={onclose} {@attach focusSoon}>Abbrechen</button>
 		</div>
 	{/if}
 </BottomSheet>
 
 <style>
+	.asktext { font-size: var(--fs-lg); line-height: 1.45; }
 	.code-sheet { display: grid; gap: 12px; }
 	.code-sheet p { margin: 0; font-size: var(--fs-base); }
 	.code-sheet .mute { font-size: var(--fs-md); }

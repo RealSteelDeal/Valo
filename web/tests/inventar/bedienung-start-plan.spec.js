@@ -147,9 +147,9 @@ test('S3 ausgefallenen Tag umplanen (Di und Do)', async ({ page }) => {
 	await snap(page, 's3-01-di-start');
 	const W = way(page, 'S3', 'Ausgefallenen Montag umplanen (Di)');
 	await W.start();
-	const other = page.getByRole('button', { name: 'Anderer Tag oder auslassen' });
+	const other = page.getByRole('button', { name: 'Verschieben oder auslassen' });
 	const row = page.getByTestId('catch-up');
-	if (await other.count()) W.note('Di: Kopf „Nachholen?“, Karte mit „Heute nachholen“ + Textknopf „Anderer Tag oder auslassen“');
+	if (await other.count()) W.note('Di: Kopf „Nachholen?“, Karte mit „Heute nachholen“ + Textknopf „Verschieben oder auslassen“');
 	await W.tap((await other.count()) ? other : row, 'Umplanen öffnen');
 	await snap(page, 's3-02-sheet');
 	const opts = page.getByRole('dialog').getByRole('radio');

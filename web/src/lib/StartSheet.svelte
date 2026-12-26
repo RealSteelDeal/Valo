@@ -6,6 +6,7 @@
 	mit Outline „Fortsetzen“, alle Zeilen gesperrt mit LIVE_BLOCKED (auch im Namen).
 -->
 <script>
+	import Dots from './Dots.svelte';
 	import BottomSheet from './BottomSheet.svelte';
 	import KindIcon from './KindIcon.svelte';
 	import { routineLabel } from './routineName.js';
@@ -51,7 +52,7 @@
 				<li>
 					<button type="button" class="ss-row" disabled={running} aria-label={label(`${routineLabel(r.name)} starten`)} onclick={() => onstart?.(r)}>
 						<KindIcon kind={r.kind} size="sm" />
-						<span class="ss-tx"><b>{routineLabel(r.name)}</b><small>{meta(r)}</small></span>
+						<span class="ss-tx"><b>{routineLabel(r.name)}</b><small><Dots text={meta(r)} /></small></span>
 						<span class="ss-go" aria-hidden="true"><Play />Starten</span>
 					</button>
 				</li>

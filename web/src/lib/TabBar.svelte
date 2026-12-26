@@ -131,6 +131,8 @@
 		background: var(--info); color: var(--on-info); box-shadow: 0 0 0 2px var(--background); letter-spacing: 0;
 	}
 	@media (max-width: 389px) { .pill, .ind-pill { width: 48px; } .ind-pill { margin-left: -24px; } }
+	/* „Einstellungen“ ist die längste Beschriftung und stieß bei 360 px fast an den Rand: der letzte Reiter bekommt etwas mehr Platz */
+	@media (max-width: 389px) { .tabbar { grid-template-columns: repeat(4, minmax(max-content, 1fr)) minmax(max-content, 1.15fr); } }
 	.brand { display: none; }
 	/* Desktop (ab 1024 px, Mockups Desk*): Navigation links, 220 px, Zeilen 44 px mit Icon und Text; der aktive Tab
 	   getönt mit Kante links (wie Gewählt, N7), kein gleitender Anzeiger */

@@ -470,7 +470,7 @@ export const LATE_AFTER_MIN = 120;
 
 /**
  * Heute geplant, aber die Planzeit ist lange vorbei (G-W23): Start soll am Abend nicht aussehen wie am Morgen.
- * → null oder { eyebrow, note }; unter dem Satz „Heute nicht mehr?“ öffnet „Anderer Tag“ das Tag-Sheet für heute (L-S01).
+ * → null oder { eyebrow, note }; unter dem Satz „Heute nicht mehr?“ öffnet „Termin verschieben“ das Tag-Sheet für heute (L-S01).
  */
 export function lateToday({ entry, now = new Date() }) {
 	const m = /^(\d{1,2}):(\d{2})$/.exec(entry?.time || '');

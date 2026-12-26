@@ -55,7 +55,7 @@ test('Scheiben: 1,25 abwählen ändert den Rechner, Scheiben-Übung entfernen (m
 	p.user.plates = { avail: [25, 20, 15, 10, 5, 2.5, 1.25], ex: { bp: { base: 20, sides: 2 } } };
 	const db = await mockApi(page, { preset: p });
 	await login(page);
-	// L-Z01: eigenes Akkordeon „Scheiben und Gewichte“, je Übung eine Zeile, die das Sheet „Gewicht“ öffnet
+	// L-Z01: eigenes Akkordeon „Scheiben & Gewichte“, je Übung eine Zeile, die das Sheet „Gewicht“ öffnet
 	await page.goto('/einstellungen#scheiben');
 	const rows = page.locator('.prows li');
 	await expect(rows).toHaveCount(1);

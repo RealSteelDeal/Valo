@@ -63,6 +63,7 @@
 	import { isOwnRoutine } from '$lib/planentry.js';
 	import { readUploaded } from '$lib/outbox';
 	const toast = toaster();
+	let barIn = $state(52); // Höhe der Leiste (ohne Ränder): der Rückgängig-Hinweis steht darüber
 	// Herkunft (L-V03): Zurück, nach dem Löschen und nach dem Nachtragen geht es dorthin, nie über history.back()
 	let backTo = $state(backOf(typeof location !== 'undefined' ? location.search : ''));
 	// Teilen (P56-2): gespeicherter Stand; mit ungespeicherten Änderungen gesperrt (E21), ohne Weg zum Weitergeben kein Einstieg
@@ -975,14 +976,16 @@
 					{/each}
 				</div>
 			</div>
-			<label>Datum und Startzeit
-				<input type="datetime-local" max={nowInput()} bind:value={pick.started} oninput={() => (touched.started = true)} aria-invalid={pickTried && !!pickErrors.started} />
-				{#if pickTried && pickErrors.started}<small class="err">{pickErrors.started}</small>{/if}
-			</label>
-			<label>Dauer (Minuten)
-				<input inputmode="numeric" bind:value={pick.duration} oninput={() => (touched.duration = true)} aria-invalid={pickTried && !!pickErrors.duration_min} />
-				{#if pickTried && pickErrors.duration_min}<small class="err">{pickErrors.duration_min}</small>{/if}
-			</label>
+			<div class="when">
+				<label>Datum und Startzeit
+					<input type="datetime-local" max={nowInput()} bind:value={pick.started} oninput={() => (touched.started = true)} aria-invalid={pickTried && !!pickErrors.started} />
+					{#if pickTried && pickErrors.started}<small class="err">{pickErrors.started}</small>{/if}
+				</label>
+				<label>Dauer (Minuten)
+					<input inputmode="numeric" bind:value={pick.duration} oninput={() => (touched.duration = true)} aria-invalid={pickTried && !!pickErrors.duration_min} />
+					{#if pickTried && pickErrors.duration_min}<small class="err">{pickErrors.duration_min}</small>{/if}
+				</label>
+			</div>
 			<button class="primary next" onclick={next}>Weiter</button>
 		</section>
 	{:else if !form}
@@ -992,14 +995,16 @@
 		<ReadView />
 		{:else}
 		<section class="card fields">
-			<label>Datum und Startzeit
-				<input type="datetime-local" max={mode === 'new' ? nowInput() : undefined} bind:value={form.started} aria-invalid={!!show('started')} />
-				{#if show('started')}<small class="err">{errors.started}</small>{/if}
-			</label>
-			<label>Dauer (Minuten)
-				<input inputmode="numeric" bind:value={form.duration_min} aria-invalid={!!show('duration_min')} />
-				{#if show('duration_min')}<small class="err">{errors.duration_min}</small>{/if}
-			</label>
+			<div class="when">
+				<label>Datum und Startzeit
+					<input type="datetime-local" max={mode === 'new' ? nowInput() : undefined} bind:value={form.started} aria-invalid={!!show('started')} />
+					{#if show('started')}<small class="err">{errors.started}</small>{/if}
+				</label>
+				<label>Dauer (Minuten)
+					<input inputmode="numeric" bind:value={form.duration_min} aria-invalid={!!show('duration_min')} />
+					{#if show('duration_min')}<small class="err">{errors.duration_min}</small>{/if}
+				</label>
+			</div>
 			{#if showShoulder}<ShoulderField bind:value={form.shoulder} />{/if}
 			<!-- wie im Abschluss: Regler mit Zahl und Ankerwort (19. 12. 2026; vorher Raster, Korrektur B2, B27) -->
 			<EffortField bind:value={form.rpe} class="field" />
@@ -1029,7 +1034,7 @@
 			<button class="danger-out" onclick={() => (confirm = true)}>Einheit löschen</button>
 		{/if}
 
-		<ActionBar class="savebar" sticky>
+		<ActionBar class="savebar" sticky bind:height={barIn}>
 			{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
 			{#if viewing}
 				{#if offlineAt || !net.online}<p class="mute netonly">{netOnly(rejected ? 'Hochladen' : 'Bearbeiten')}</p>{/if}
@@ -1063,7 +1068,7 @@
 <ConfirmSheet open={askProfile} title="Erst speichern?" text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} confirmLabel="Speichern und weiter" danger={false} onconfirm={saveThenProfile} onclose={() => (askProfile = false)} />
 <ConfirmSheet open={askOther} title="Eingaben verwerfen?" text="Mit einer anderen Routine beginnt das Formular neu." confirmLabel="Eingaben verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={() => otherRoutine(true)} onclose={() => (askOther = false)} />
 
-<UndoToast toast={toast.current} bottom={96} onundo={() => toast.undo()} />
+<UndoToast toast={toast.current} bottom={barIn + 52} onundo={() => toast.undo()} />
 
 {#if catalog && form}
 	<ExercisePicker
@@ -1106,6 +1111,9 @@
 	.errbox { margin-top: 20px; display: grid; gap: 10px; justify-items: start; }
 	.errbox p { margin: 0; }
 	.fields { display: grid; gap: 14px; margin-top: 18px; }
+	/* im breiten Fenster nebeneinander: Datum und Dauer brauchen keine ganze Zeile */
+	.when { display: grid; gap: inherit; }
+	@media (min-width: 640px) { .when { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 8px; } }
 	label, .field { display: grid; gap: 6px; font-size: var(--fs-base); }
 	label input, label textarea { width: 100%; }
 	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }

@@ -224,7 +224,7 @@ test('„Trainingsprofil löschen“ hinterlässt einen Grabstein, die Vorschlag
 	await expect(page.getByRole('heading', { name: 'Einschränkungen' })).toBeVisible();
 	await expect(legacy(page)).toHaveCount(0);
 	await page.goto('/einstellungen');
-	await expect(page.getByRole('link', { name: /Trainingsprofil/ })).toContainText('Noch nicht ausgefüllt');
+	await expect(page.getByRole('link', { name: /Trainingsprofil/ })).toContainText('noch nicht ausgefüllt');
 
 	// Anderes Konto auf diesem Gerät: tl-coach gehört dem Konto und wird gelöscht
 	expect(await page.evaluate(() => localStorage.getItem('tl-coach'))).not.toBeNull();

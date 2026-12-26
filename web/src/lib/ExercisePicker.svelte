@@ -203,7 +203,7 @@
 					<ExerciseInfo ex={detail} />
 					{#if oncreated && isOwn(detail, uid)}<button class="edit" onclick={() => (editing = { exercise: detail })}><Pencil aria-hidden="true" />Bearbeiten</button>{/if}
 					<!-- Hauptaktion fest unten (wie die Leiste der Liste), damit Bild und Hilfetext sie nicht wegschieben. -->
-					<div class="pbar take">
+					<div class="tl-sheet-foot pbar take">
 						<button class="primary" onclick={() => { choose(detail); detail = null; }}>
 							{multi ? (selected.includes(detail.key) ? 'Auswahl aufheben' : 'Auswählen') : 'Diese Übung nehmen'}
 						</button>
@@ -227,7 +227,7 @@
 					{#each gearFilters as f (f.key)}<Chip checked={gear === f.key} glow={false} onclick={() => (gear = f.key)}>{f.label}</Chip>{/each}
 				</div>
 				{#if kind || group || gear}<button class="tl-textbtn freset" onclick={resetFilter}>Filter zurücksetzen</button>{/if}
-				<div class="pbar take">
+				<div class="tl-sheet-foot pbar take">
 					<button class="primary" onclick={showList}>{shownCount === 0 ? 'Keine Übung – zurück zur Liste' : shownCount === 1 ? '1 Übung zeigen' : `${shownCount} Übungen zeigen`}</button>
 				</div>
 			</div>
@@ -303,7 +303,7 @@
 			{/each}
 			{#if oncreated && !selecting}<button class="create" onclick={newExercise}><Plus aria-hidden="true" />Eigene Übung anlegen</button>{/if}
 			{#if multi}
-				<div class="pbar">
+				<div class="tl-sheet-foot pbar">
 					{#if superset && !selecting && selected.length > 1}
 						<label class="ss"><span>als Supersatz</span><input type="checkbox" role="switch" class="switch" bind:checked={asSuperset} /></label>
 					{/if}
@@ -374,7 +374,7 @@
 	.info { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; background: var(--muted); border: 0; }
 	.info :global(svg) { width: 20px; height: 20px; }
 	:global(.tl-empty.none) { margin: 8px 0; }
-	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 6px; margin: 4px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
+	.pbar { gap: 6px; margin-top: 4px; }
 	.pbar button { min-height: var(--btn-height); font-size: var(--fs-xl); }
 	.ss { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: var(--fs-lg); font-weight: 600; cursor: pointer; }
 	.detail { display: grid; gap: 10px; animation: page-in 200ms var(--ease-out); }

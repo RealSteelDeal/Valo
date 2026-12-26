@@ -15,6 +15,7 @@
 	import Segment from './Segment.svelte';
 	import { Button } from './components/ui/button';
 	import Chip from './Chip.svelte';
+	import Dots from './Dots.svelte';
 	import Disclosure from './Disclosure.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Pause from '@lucide/svelte/icons/pause';
@@ -160,7 +161,7 @@
 		{/if}
 		<figcaption>
 			{#if choice.note}<p class="similar">{choice.note}</p>{/if}
-			<p class="credit">{sequenceCreditLine(item)}</p>
+			<p class="credit"><Dots text={sequenceCreditLine(item)} /></p>
 			{#if credit}
 				<Disclosure summary="Bildnachweis" variant="info" class="credits" bind:open={credOpen}>
 					<div class="credbody">

@@ -142,17 +142,17 @@ test('Bearbeiten: Aktivität und Intensität nachträglich ändern', async ({ pa
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	await startEditing(page);
-	await expect(page.getByLabel('Aktivität Eintrag 1')).toHaveValue('rad');
-	await expect(page.getByLabel('Watt Eintrag 1')).toHaveValue('110');
+	await expect(page.getByLabel('Aktivität Ausdauer-Teil 1')).toHaveValue('rad');
+	await expect(page.getByLabel('Watt Ausdauer-Teil 1')).toHaveValue('110');
 	// „Intensität und Puls“ war offen (Watt gesetzt) und bleibt beim Wechsel der Aktivität offen
 	await expect(page.locator('details.cdet')).toHaveAttribute('open', '');
-	await page.getByLabel('Aktivität Eintrag 1').selectOption('laufband_laufen');
+	await page.getByLabel('Aktivität Ausdauer-Teil 1').selectOption('laufband_laufen');
 	await expect(page.locator('details.cdet')).toHaveAttribute('open', '');
-	await page.getByLabel('km/h Eintrag 1').fill('8,5');
-	await page.getByLabel('km/h Eintrag 1').fill('');
+	await page.getByLabel('km/h Ausdauer-Teil 1').fill('8,5');
+	await page.getByLabel('km/h Ausdauer-Teil 1').fill('');
 	await expect(page.locator('details.cdet')).toHaveAttribute('open', ''); // Leeren klappt nicht unter dem Finger zu
-	await page.getByLabel('km/h Eintrag 1').fill('8,5');
-	await page.getByLabel('Ø Puls Eintrag 1').fill('140');
+	await page.getByLabel('km/h Ausdauer-Teil 1').fill('8,5');
+	await page.getByLabel('Ø Puls Ausdauer-Teil 1').fill('140');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	expect(db.batches[0][0].body).toEqual({ role: 'main', phase: 'ausdauer', device: 'laufband_laufen', minutes: 28, speed_kmh: 8.5, incline_pct: 0, watts: 0, level: 0, rpm: 0, spm: 0, steps: 0, distance_km: 0, kcal: 0, elev_m: 0, floors: 0, avg_hr: 140 });

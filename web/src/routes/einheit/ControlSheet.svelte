@@ -4,6 +4,7 @@
 	// bzw. Einheit ohne zählenden Satz, 'forgot' vergessene Einheit (L-G01). Zustand 3 „alles erledigt“ hat kein Sheet:
 	// „Einheit beenden“ steht dann im Panel „Geschafft“.
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import { focusSoon } from '$lib/focusSoon.js';
 	import Message from '$lib/Message.svelte';
 	import ReportButton from '$lib/ReportButton.svelte';
 	import { LIVE_END, WORD_KEEP_GOING } from '$lib/words.js';
@@ -19,7 +20,8 @@
 	const title = $derived(view === 'end' ? 'Einheit beenden?' : view === 'discard' ? 'Einheit verwerfen?' : view === 'forgot' ? `Einheit von ${lastDay} noch offen` : ended ? 'Einheit beendet' : 'Einheit');
 </script>
 
-<BottomSheet {open} {onclose} {title} class="ctlsheet">
+<!-- Rückfrage zum Verwerfen wie ConfirmSheet: kein × im Kopf, der Fokus steht auf dem Gegenknopf -->
+<BottomSheet {open} {onclose} {title} close={view !== 'discard'} class="ctlsheet">
 	{#if view === 'end'}
 		<!-- Stand der Einheit (ruhige Einheit 18. 12. 2026: die Zahl „x/y Sätze“ steht nicht mehr im Kopf) -->
 		<p class="state"><span class="num">{time}</span>{' · '}{progress}</p>
@@ -34,15 +36,15 @@
 		<ReportButton text before={onclose} />
 	{:else if view === 'discard'}
 		{#if empty}
-			<p>{cardioMin > 0 ? `Noch kein Satz, ${cardioMin}${NBSP}min Ausdauer. Einen Termin erledigt das erst ab 10${NBSP}min.` : 'Noch kein Satz erfasst. Ohne Sätze zählt die Einheit nicht.'}</p>
+			<p>{cardioMin > 0 ? `Noch kein Satz, ${cardioMin}${NBSP}min Ausdauer. Einen Termin erledigt das erst ab 10${NBSP}min.` : 'Noch kein Satz erfasst. Ohne Sätze zählt die Einheit nicht.'} Verwerfen lässt sich nicht rückgängig machen.</p>
 		{:else}
 			<p>Alle erfassten Sätze gehen verloren. Das lässt sich nicht rückgängig machen.</p>
 		{/if}
 		<button class="danger" onclick={ondiscard}>Einheit verwerfen</button>
-		{#if empty && !ended}<button class="secondary" onclick={onclose}>{WORD_KEEP_GOING}</button>
+		{#if empty && !ended}<button class="secondary" {@attach focusSoon} onclick={onclose}>{WORD_KEEP_GOING}</button>
 			<button class="tl-textbtn" onclick={onend}>Trotzdem speichern</button>
 			<a class="tl-textbtn home" href="/" onclick={onclose}><House aria-hidden="true" />Zum Start, Einheit läuft weiter</a>
-		{:else}<button class="secondary" onclick={ended ? onclose : () => onview('end')}>{ended ? 'Abbrechen' : WORD_KEEP_GOING}</button>{/if}
+		{:else}<button class="secondary" {@attach focusSoon} onclick={ended ? onclose : () => onview('end')}>{ended ? 'Abbrechen' : WORD_KEEP_GOING}</button>{/if}
 		{#if !ended}<ReportButton text before={onclose} />{/if}
 	{:else if view === 'forgot'}
 		<p>Letzte Eingabe {lastAt}. Beenden setzt das Ende auf diese Zeit; im Abschluss lässt es sich ändern.</p>

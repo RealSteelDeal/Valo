@@ -365,8 +365,8 @@ test('Abends nach der Planzeit (G-W23): Überzeile „geplant“ und ein Satz, w
 	await login(page);
 	const card = page.locator('.today-card');
 	await expect(card.locator('.tl-eyebrow')).toHaveText('Heute · geplant 16:00');
-	await expect(card.getByTestId('late-note')).toHaveText('Heute nicht mehr? Anderer Tag');
-	await card.getByTestId('late-note').getByRole('button', { name: 'Anderer Tag' }).click(); // L-S01: öffnet das Tag-Sheet für heute
+	await expect(card.getByTestId('late-note')).toHaveText('Heute nicht mehr? Termin verschieben');
+	await card.getByTestId('late-note').getByRole('button', { name: 'Termin verschieben' }).click(); // L-S01: öffnet das Tag-Sheet für heute
 	await expect(page.getByRole('dialog', { name: /^Montag, / })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(card.getByRole('button', { name: `Starten: ${SHOWN}` })).toBeVisible();

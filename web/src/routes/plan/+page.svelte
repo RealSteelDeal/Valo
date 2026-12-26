@@ -589,7 +589,7 @@
 	</PageHeader>
 
 	<!-- Desktop: Woche links; Plan-Check, Plan aktualisieren und Routinen rechts (Spalten etwa gleich hoch, 18. 12. 2026, seit der Tagesliste 20. 12. 2026 so geteilt; vorher Mockup DeskP) -->
-	<div class="tl-cols"><div class="tl-col">
+	<div class="tl-cols tl-cols--drop"><div class="tl-col">
 	<section aria-labelledby="week-h">
 		<SectionTitle icon={CalendarDays} title="Diese Woche" id="week-h" />
 		<WeekPlan {plan} {list} paused={pausedDays(progV)} entries={weekEntries} activities={weekActivities} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onfail={(e) => toast.show(failedText('Wochenplan nicht gespeichert', e))} onstart={(r) => startRoutine(r)} minutes={shownMin} />

@@ -77,6 +77,7 @@
 	/* über dem Pausen-Panel der Einheit, gleiche Bewegung wie das Panel (222 − 84 px) */
 	.toast.attop { bottom: auto; top: var(--toast-top); }
 	.toast.up { translate: 0 -138px; transition-duration: 300ms; transition-timing-function: var(--ease-sheet); }
+	@media (min-width: 1024px) { .toast { left: var(--float-left, 16px); max-width: var(--float-w, 560px); margin: 0 auto 0 var(--float-margin, auto); } }
 	.toast span { flex: 1; min-width: 0; }
 	/* Gegenfarbe des Hinweises statt --primary: Orange hat auf der Umkehrfläche nur etwa 2,5 : 1 (themeColor.test.js) */
 	.toast { overflow: hidden; }

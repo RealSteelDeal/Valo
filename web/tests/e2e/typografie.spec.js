@@ -72,7 +72,7 @@ for (const width of [360, 390]) {
 		await page.goto('/einheiten/bearbeiten?neu');
 		await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
 		await page.getByRole('button', { name: 'Weiter' }).click();
-		await expect(page.getByRole('radiogroup', { name: 'Art Eintrag 1' })).toBeVisible();
+		await expect(page.getByRole('radiogroup', { name: 'Art Ausdauer-Teil 1' })).toBeVisible();
 		await settle(page);
 		expect(await brokenWords(page)).toEqual([]);
 		expect(await overflowing(page, '.tl-seg > button')).toEqual([]);
@@ -149,7 +149,7 @@ test('Plan aktualisieren: Anzahl der Vorschläge als eigene Zeile unter dem Kart
 	expect(Math.abs(c.x - h.x)).toBeLessThan(1);
 });
 
-test('Tab-Leiste bei 360 px: gleich breite Tabs; eine breitere Beschriftung bekommt Platz, statt überzuragen', async ({ page }) => {
+test('Tab-Leiste bei 360 px: vier gleich breite Tabs, „Einstellungen“ etwas breiter; eine breitere Beschriftung bekommt Platz, statt überzuragen', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 844 });
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
@@ -159,9 +159,12 @@ test('Tab-Leiste bei 360 px: gleich breite Tabs; eine breitere Beschriftung beko
 	await settle(page);
 	const widths = () => tabs.evaluateAll((els) => els.map((a) => a.getBoundingClientRect().width));
 	const normal = await widths();
-	expect(Math.max(...normal) - Math.min(...normal)).toBeLessThan(0.5);
+	const four = normal.slice(0, 4);
+	expect(Math.max(...four) - Math.min(...four)).toBeLessThan(0.5);
+	expect(normal[4] / four[0]).toBeGreaterThan(1.1);
+	expect(normal[4] / four[0]).toBeLessThan(1.2);
 	// breitere Glyphen nachgestellt (wie in einer CI ohne Subpixel-Positionierung oder mit Ersatzschrift)
-	await page.addStyleTag({ content: 'nav.tabbar a { letter-spacing: 0.05em !important; }' });
+	await page.addStyleTag({ content: 'nav.tabbar a { letter-spacing: 0.1em !important; }' });
 	await settle(page);
 	expect(await overflowing(page, 'nav.tabbar a')).toEqual([]);
 	const wide = await widths();

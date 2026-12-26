@@ -67,7 +67,7 @@ test('Start: Trainingstag mit Heute-Karte und Foto, ganze Seite, Hinweis „Neue
 test('Start: Trainingstag spät („Schaffst du es heute noch?“)', async ({ page }, ti) => {
 	await open(page, { time: '2026-12-14T18:45:00+01:00' });
 	await expect(page.getByTestId('late-note')).toBeVisible();
-	await S(page, ti, { id: 'start-trainingstag-spaet', titel: 'Start – Heute · geplant 16:00, „Anderer Tag“', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Start, 2 h nach der Planzeit' });
+	await S(page, ti, { id: 'start-trainingstag-spaet', titel: 'Start – Heute · geplant 16:00, „Termin verschieben“', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Start, 2 h nach der Planzeit' });
 });
 
 test('Start: Ruhetag mit „Als Nächstes“', async ({ page }, ti) => {
@@ -157,12 +157,12 @@ test('Start: Montag ausgefallen („Nachholen?“), Tag-Sheet ausgefallen', asyn
 	await open(page, { time: TUE });
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nachholen?');
 	await S(page, ti, { id: 'start-nachholen', titel: 'Start – Nachholen? (Montag ausgefallen)', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Start am Tag nach einem ausgefallenen Termin' });
-	await page.getByTestId('catch-up').or(page.getByRole('button', { name: 'Anderer Tag oder auslassen' })).first().click();
+	await page.getByTestId('catch-up').or(page.getByRole('button', { name: 'Verschieben oder auslassen' })).first().click();
 	const sheet = page.getByTestId('day-sheet');
 	await expect(sheet).toBeVisible();
-	await S(page, ti, { id: 'start-tag-ausgefallen', titel: 'Tag-Sheet – Montag ausgefallen (Nur diese Woche verschieben)', art: 'Sheet', route: '/', quelle: 'src/lib/DaySheet.svelte', ausloeser: 'Start › Anderer Tag oder auslassen' });
+	await S(page, ti, { id: 'start-tag-ausgefallen', titel: 'Tag-Sheet – Montag ausgefallen (Nur diese Woche verschieben)', art: 'Sheet', route: '/', quelle: 'src/lib/DaySheet.svelte', ausloeser: 'Start › Verschieben oder auslassen' });
 	await sheet.locator('.dchips').getByRole('radio').nth(3).click();
-	await S(page, ti, { id: 'start-tag-ausgefallen-gewaehlt', titel: 'Tag-Sheet – Tag gewählt („Gilt nur diese Woche“)', art: 'Sheet', route: '/', quelle: 'src/lib/DaySheet.svelte', ausloeser: 'Start › Anderer Tag oder auslassen › Do' });
+	await S(page, ti, { id: 'start-tag-ausgefallen-gewaehlt', titel: 'Tag-Sheet – Tag gewählt („Gilt nur diese Woche“)', art: 'Sheet', route: '/', quelle: 'src/lib/DaySheet.svelte', ausloeser: 'Start › Verschieben oder auslassen › Do' });
 	await sheet.getByRole('button', { name: 'Nur diese Woche verschieben' }).click();
 	await expect(page.locator('.toast')).toBeVisible();
 	await S(page, ti, { id: 'start-verschoben-rueckgaengig', titel: 'Hinweis „… verschoben, nur diese Woche“ mit Rückgängig', art: 'Popup', route: '/', quelle: 'src/lib/UndoToast.svelte', ausloeser: 'Tag-Sheet › Nur diese Woche verschieben' });

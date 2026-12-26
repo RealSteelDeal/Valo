@@ -248,6 +248,8 @@ export function shareDataOf(form, entries = []) {
 // Sätze ohne Werte (Nachtragen, L-V06) zählen nicht mit
 export const volumeOf = (form) =>
 	Math.round(form.exercises.reduce((a, ex) => a + setsVolume(setsOf({ exercises: [ex] }).filter(countsToVolume), volumeFactor(ex.ref)), 0));
+/** Zählt das Volumen irgendwo beide Hanteln? Dann erklärt es ein Info-Knopf. */
+export const hasDumbbells = (form) => form.exercises.some((ex) => volumeFactor(ex.ref) > 1);
 
 // Nur diese Felder ändert das Bearbeiten. Alles andere (plan_trace, sets_planned, prep_done, template, hr_*)
 // bleibt unverändert: Server-Einheiten bekommen nur geänderte Felder (buildChanges), wartende Einträge

@@ -3,6 +3,7 @@
 	// Servers; die Übungsbilder (CC BY-SA) mit Urheber je Bild stehen auf den Bildnachweisen. Öffentlich, ohne TabBar.
 	import { goto } from '$app/navigation';
 	import PageHeader from '$lib/PageHeader.svelte';
+	import Dots from '$lib/Dots.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import { FONTS, LIBRARIES, SERVER_LIBRARIES, LICENSE_URLS } from '$lib/licenses';
 	import { isNative, SERVER } from '$lib/platform';
@@ -31,7 +32,7 @@
 			{#each FONTS as f (f.name)}
 				<li>
 					<b>{f.name}</b>
-					<span>{f.use} · © {f.holder} · {licenseName(f.license)}</span>
+					<span><Dots parts={[f.use, `© ${f.holder}`, licenseName(f.license)]} /></span>
 					{#if f.file}<a href={fileHref(f.file)} rel="external" target="_blank">Lizenztext<ExternalLink aria-hidden="true" /></a>{/if}
 				</li>
 			{/each}
@@ -44,7 +45,7 @@
 		<SectionTitle icon={Package} title="Bibliotheken der App" />
 		<ul class="list card">
 			{#each LIBRARIES as l (l.name)}
-				<li><b>{l.name}</b><span>© {l.holder} · {licenseName(l.license)}</span></li>
+				<li><b>{l.name}</b><span><Dots parts={[`© ${l.holder}`, licenseName(l.license)]} /></span></li>
 			{/each}
 		</ul>
 	</section>
@@ -53,7 +54,7 @@
 		<SectionTitle icon={Server} title="Server" />
 		<ul class="list card">
 			{#each SERVER_LIBRARIES as l (l.name)}
-				<li><b>{l.name}</b><span>© {l.holder} · {licenseName(l.license)}</span></li>
+				<li><b>{l.name}</b><span><Dots parts={[`© ${l.holder}`, licenseName(l.license)]} /></span></li>
 			{/each}
 		</ul>
 		<div class="links">

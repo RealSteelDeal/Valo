@@ -9,6 +9,7 @@
 	import { serverDate } from './dates.js';
 	import { onMount } from 'svelte';
 	import Dots from './Dots.svelte';
+	import { transientError } from './safeSend.js';
 	import { staggerDelay } from '$lib/motion';
 	import { loadCatalog, cachedCatalog } from '$lib/data';
 	import { readOutbox, onOutbox, readUploaded, recentUploads } from '$lib/outbox';
@@ -95,7 +96,7 @@
 		return `Stand vom ${d.getDate()}.${d.getMonth() + 1}., ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 	};
 
-	const metaOf = (r) => [r.rpe ? `Anstrengung ${r.rpe}/10` : '', r.shoulder != null ? `Schulter ${r.shoulder}` : ''].filter(Boolean).join(' · ');
+	const metaOf = (r) => [r.rpe ? `Anstrengung ${r.rpe}/10` : '', r.shoulder != null ? `Schulter ${r.shoulder}` : ''].filter(Boolean);
 	const fallbackName = (kind) => (kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 	const tplName = (s) => s.title || catalog.templates.find((t) => t.id === s.template)?.name || fallbackName(s.kind);
 	/** Routine einer wartenden bzw. eben hochgeladenen Einheit: ID, sonst über den Schlüssel der Vorlage. */
@@ -146,7 +147,8 @@
 				hr: o.session.hr_avg,
 				kind: o.session.kind,
 				z2: pendingStats(o).zone2,
-				pending: true
+				pending: true,
+				rejected: !!o.error && !transientError({ status: o.errorStatus })
 			})),
 			...actQueue.filter((a) => !hidden.has(a.client_id)).map((a) => ({ act: a, href: `/koerper/aktivitaet?pending=${encodeURIComponent(a.client_id)}&von=einheiten`, started: serverDate(a.started) })),
 			...acts.filter((a) => (!a.client_id || !actQueue.some((q) => q.client_id === a.client_id)) && !hidden.has(a.id)).map((a) => ({
@@ -268,6 +270,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Heart from '@lucide/svelte/icons/heart';
+	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import Message from '$lib/Message.svelte';
 	import { activitySavedLine } from '$lib/momentLines.js';
@@ -302,7 +305,7 @@
 					{#each m.rows as r (r.href)}
 						<li class:tl-stagger={stagger && order.has(r.href)} style:--stagger={stagger && order.has(r.href) ? `${order.get(r.href)}ms` : null}>
 							{#if r.pause}
-								<button type="button" class="prow" data-pause={r.pause.from} data-reason={r.pause.reason || undefined} aria-haspopup="dialog" onclick={() => openReason(r.pause)}>
+								<button type="button" class="prow" data-hatch data-pause={r.pause.from} data-reason={r.pause.reason || undefined} aria-haspopup="dialog" onclick={() => openReason(r.pause)}>
 									<span class="picon"><ReasonIcon id={r.pause.reason} /></span>
 									<span class="what">
 										<span class="top"><b>{r.pause.title}</b></span>
@@ -319,8 +322,8 @@
 									<span class="what">
 										<span class="top"><b>{routineLabel(r.name).replace(/ · /g, '\u00a0·\u00a0')}</b></span>
 										<small><Dots parts={[`${fmtDay(r.started)}, ${fmtTime(r.started)}`, r.duration < 1 ? '< 1\u00a0min' : `${r.duration}\u00a0min`, ...r.line]} /></small>
-										{#if metaOf(r) || r.hr}<small>{metaOf(r)}{#if r.hr}{#if metaOf(r)}{' · '}{/if}<Heart class="hi" aria-hidden="true" />Ø {r.hr}{/if}</small>{/if}
-										{#if r.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
+										{#if metaOf(r).length || r.hr}<small class="tl-dots"><span class="tl-dots-in">{#each metaOf(r) as m, i (m)}<span class="tl-dot">{#if i}<span class="tl-dot-sep">{' · '}</span>{/if}{m}</span>{/each}{#if r.hr}<span class="tl-dot">{#if metaOf(r).length}<span class="tl-dot-sep">{' · '}</span>{/if}<Heart class="hi" aria-hidden="true" />Ø&nbsp;{r.hr}</span>{/if}</span></small>{/if}
+										{#if r.rejected}<small class="rejected"><CircleAlert aria-hidden="true" />Nicht hochgeladen – bitte prüfen</small>{:else if r.pending}<Badge variant="secondary" class="pend mt-1 h-6 w-fit gap-1"><CloudUpload />noch nicht hochgeladen</Badge>{/if}
 									</span>
 									<ChevronRight class="chev" aria-hidden="true" />
 								</a>
@@ -386,10 +389,13 @@
 	.top { display: flex; justify-content: space-between; align-items: baseline; column-gap: 8px; }
 	.top b { min-width: 0; }
 	.what small { font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.what .rejected { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--destructive-ink); font-weight: 600; }
+	.rejected :global(svg) { width: 16px; height: 16px; flex: none; }
 	.what b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
 	.what :global(.hi) { width: 12px; height: 12px; vertical-align: -1px; margin-right: 2px; fill: currentColor; }
 	.prow { -webkit-touch-callout: none; width: 100%; display: flex; gap: 12px; align-items: center; padding: 10px var(--card-pad); min-height: var(--row-min-sub); border: 0; border-radius: 0; background: repeating-linear-gradient(135deg, var(--muted) 0 6px, transparent 6px 12px); color: var(--foreground); font: inherit; text-align: left; }
 	.prow:active { background: var(--muted); }
+	@media (hover: hover) and (pointer: fine) { .prow:hover { background-color: var(--hover-tint); } }
 	.picon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 1px solid var(--border); border-radius: var(--radius-md, 10px); background: var(--card); color: var(--muted-foreground); }
 	.picon :global(svg) { width: 20px; height: 20px; }
 	.rsheet { display: grid; gap: 12px; }

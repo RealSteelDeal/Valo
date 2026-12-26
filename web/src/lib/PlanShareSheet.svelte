@@ -100,7 +100,7 @@
 			<p class="mute note">Ohne Einschränkungen, Trainingsprofil und Körperdaten.</p>
 			{#if fail}<Message kind="error" text={fail} />{/if}
 			{#if done}<p class="mute note" role="status">{done}</p>{/if}
-			<div class="shbar">
+			<div class="tl-sheet-foot shbar">
 				{#if shown === 'bild'}
 					<button class="primary" disabled={!file || busy} aria-busy={busy} onclick={giveImage} data-plan-go>
 						{#if mode === 'download'}<Download aria-hidden="true" />Bild sichern{:else}<Share2 aria-hidden="true" />Als Bild teilen{/if}
@@ -122,11 +122,6 @@
 	.pv img, .ph { width: min(100%, 36svh * 0.8); aspect-ratio: 4 / 5; border-radius: var(--card-radius); border: 1px solid var(--border); background: var(--muted); }
 	.txt { margin: 0; max-height: 36svh; overflow: auto; padding: 12px; border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--muted); font: inherit; font-size: var(--fs-md); white-space: pre-wrap; overflow-wrap: anywhere; }
 	.note { margin: 0; font-size: var(--fs-md); }
-	.shbar {
-		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 8px;
-		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
-		background: var(--card); border-top: 1px solid var(--border);
-	}
 	.shbar button { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 	.shbar :global(svg) { width: 20px; height: 20px; }
 </style>

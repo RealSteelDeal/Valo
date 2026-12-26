@@ -1,7 +1,6 @@
 // Laufende Einheit: kein zweiter Start (Muster M-11, Gruppe G13). Rein; Start, Tag-Sheet, Listen und Leerzustände
 // fragen hier, statt selbst live.s zu prüfen. Eine seit über 3 h unberührte Einheit gilt als vergessen (L-G01, (G) von
 // der App festgelegt): dann bietet Start „Einheit beenden“ mit Ende = letzte Eingabe; erst danach ist ein neuer Start frei.
-import { LIVE_BLOCKED } from './words.js';
 
 export const FORGOTTEN_MS = 3 * 60 * 60 * 1000;
 
@@ -42,9 +41,3 @@ export function liveState(s, now = Date.now()) {
 	const last = lastInput(s);
 	return last != null && time(now) - last > FORGOTTEN_MS ? 'forgotten' : 'running';
 }
-
-/** Darf eine neue Einheit starten? Nur ohne laufende Einheit (M-11; die vergessene erst nach Beenden). */
-export const canStart = (s) => !s;
-
-/** Zugänglicher Name eines gesperrten Start-Eintrags: beginnt mit dem sichtbaren Text (WCAG 2.5.3). */
-export const blockedLabel = (visible) => (visible ? `${visible} – ${LIVE_BLOCKED}` : LIVE_BLOCKED);

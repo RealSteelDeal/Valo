@@ -6,10 +6,11 @@
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import { volumeOf, setRows, cardioRead } from '$lib/edit';
+	import { volumeOf, hasDumbbells, setRows, cardioRead } from '$lib/edit';
 	import { rpeLabel } from '$lib/metrics';
 	import { unit } from '$lib/format.js';
 	import { netOnly } from '$lib/words.js';
+	import { VOLUME_WHY } from '$lib/loadRef.js';
 	import { useEdit } from './context.js';
 
 	// Leseansicht einer Einheit: Kopfdaten, Sätze und Ausdauer-Teile ohne Felder. Zustand und Abläufe kommen aus der Seite (context.js).
@@ -18,6 +19,8 @@
 	const rejected = $derived(st.rejected);
 	const rejStatus = $derived(st.rejStatus);
 	const form = $derived(st.form);
+	const dumbbells = $derived(hasDumbbells(form));
+	let volHelp = $state(false);
 	const showShoulder = $derived(st.showShoulder);
 	const shoulderWhy = $derived(st.shoulderWhy);
 	const takeEdits = $derived(st.takeEdits);
@@ -63,7 +66,7 @@
 		{:else}
 			<p class="mute none">Keine Übung erfasst.</p>
 		{/each}
-		{#if volumeOf(form) > 0}<p class="vol">Volumen: {unit(volumeOf(form).toLocaleString('de-AT'), 'kg')}</p>{/if}
+		{#if volumeOf(form) > 0}<p class="vol">Volumen: {unit(volumeOf(form).toLocaleString('de-AT'), 'kg')}{#if dumbbells}<InfoButton small kind="info" title="So wird das Volumen gerechnet" controls="vol-help" bind:open={volHelp} />{/if}</p>{#if dumbbells && volHelp}<p class="tl-bubble" id="vol-help"><b class="tl-bubble-title">So wird das Volumen gerechnet</b>{VOLUME_WHY}</p>{/if}{/if}
 	</section>
 {/if}
 {#if form.cardio.length}
