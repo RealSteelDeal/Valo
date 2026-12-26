@@ -61,7 +61,8 @@ test('Signatur und Bau: automatisch, HealthKit im Entitlement, Upload nur von ma
 	assert.match(pbx, /CODE_SIGN_ENTITLEMENTS = App\/App\.entitlements;/);
 	assert.match(read('ios/App/App/App.entitlements'), /<key>com\.apple\.developer\.healthkit<\/key>\s*<true\/>/);
 	const yml = readFileSync(join(WEB, '../.github/workflows/ios.yml'), 'utf8');
-	assert.match(yml, /runs-on: macos-26/);
+	assert.match(yml, /options: \[macos-26, macos-26-intel\]\s+default: macos-26\n/);
+	assert.match(yml, /runs-on: \$\{\{ inputs\.runner \}\}/);
 	assert.match(yml, /if: github\.ref == 'refs\/heads\/main'/);
 	assert.match(yml, /<key>method<\/key><string>app-store-connect<\/string>/);
 	assert.match(yml, /-allowProvisioningUpdates/);

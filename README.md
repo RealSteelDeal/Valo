@@ -125,7 +125,7 @@ Einmalig einrichten, in dieser Reihenfolge (jede Stelle nur einmal anfassen; die
 
 **E. Bauen und installieren**
 
-11. **Bauen:** Actions → „iPhone-App“ → Run workflow auf `main`. Scheitert der Lauf mit „No profiles for …“ oder an einer Fähigkeit, die Schritte 2 bis 4 prüfen und neu starten.
+11. **Bauen:** Actions → „iPhone-App“ → Run workflow auf `main`. Bricht der Lauf nach 15 Minuten ohne einen einzigen Schritt ab, war bei GitHub kein Mac-Rechner frei: noch einmal starten und als Mac-Rechner `macos-26-intel` wählen (eigener Vorrat, gleiches Xcode, langsamer). Scheitert der Lauf mit „No profiles for …“ oder an einer Fähigkeit, die Schritte 2 bis 4 prüfen und neu starten.
 12. **TestFlight:** Nach 10–30 min Verarbeitung erscheint der Build in App Store Connect → TestFlight; dort unter „Interne Tests“ eine Gruppe mit dir selbst anlegen und am iPhone über die TestFlight-App installieren.
 13. **Am iPhone:** anmelden, in den Einstellungen Mitteilungen einschalten und „Testmitteilung senden“, einen Passkey anlegen, das Widget „Valo heute“ auf den Home-Bildschirm legen. Prüfliste in [`docs/geraetetest.md`](docs/geraetetest.md), Teil 9.
 
