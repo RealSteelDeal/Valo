@@ -96,6 +96,13 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           ios/checks/ipa-signature.sh "$RUNNER_TEMP"/export/*.ipa
+      - name: Von Apple prüfen lassen (ohne Upload)
+        if: steps.asc.outputs.ok == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          cp "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/private_keys" xcrun altool --validate-app -f "$RUNNER_TEMP"/export/*.ipa \
+            -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
       - name: Zu TestFlight hochladen
         # Nur von main: ein Lauf auf einem Arbeitszweig lüde sonst ungemergten Code zu TestFlight (Prüfung 23. 12. 2026, M6).
         if: steps.asc.outputs.ok == 'true' && github.ref == 'refs/heads/main'
@@ -105,4 +112,4 @@ jobs:
           -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
       - name: Schlüssel entfernen
         if: always()
-        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+        run: rm -rf "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/private_keys"
