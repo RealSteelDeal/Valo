@@ -23,8 +23,8 @@ async function open(page, opts = {}) {
 }
 const monday = (db) => db.user.notify.plan.find((e) => e.day === 1);
 // Seit der UX-Prüfung (14. 12. 2026) steht ein heute nachholbarer Tag als Hauptkarte „Nachholen?“ auf Start; der Weg
-// ins Sheet ist dort „Anderer Tag oder auslassen“ (sonst die Zeile in der Wochenkarte).
-const entry = (page) => page.getByTestId('catch-up').or(page.getByRole('button', { name: 'Anderer Tag oder auslassen' }));
+// ins Sheet ist dort „Verschieben oder auslassen“ (sonst die Zeile in der Wochenkarte).
+const entry = (page) => page.getByTestId('catch-up').or(page.getByRole('button', { name: 'Verschieben oder auslassen' }));
 
 // Seit L-S01/L-T23 ist „Woche umplanen“ Teil des Tag-Sheets („Montag, 7.12.“, Abschnitt „Nur diese Woche“).
 const daySheet = (page) => page.getByTestId('day-sheet');

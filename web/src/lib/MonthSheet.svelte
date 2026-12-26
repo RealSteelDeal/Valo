@@ -41,7 +41,7 @@
 						<ChoiceCard checked={pick === t.id} title={t.title} hint={t.hint} onclick={() => (pick = t.id)} data-task={t.id} />
 					{/each}
 				</div>
-				<div class="bar">
+				<div class="tl-sheet-foot bar">
 					<button class="primary" disabled={!pick} onclick={take}>Übernehmen</button>
 				</div>
 			{:else}
@@ -75,10 +75,5 @@
 	.ok :global(svg) { width: 18px; height: 18px; }
 	.prog { color: var(--foreground); }
 	.mt .tl-textbtn { justify-self: center; }
-	.bar {
-		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
-		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
-		background: var(--card); border-top: 1px solid var(--border);
-	}
 	.bar .primary { width: 100%; }
 </style>

@@ -69,7 +69,7 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	await expect(third.getByLabel('Gewicht Satz 3 ändern', { exact: true })).toHaveValue('62,5');
 	await third.getByLabel('Wiederholungen Satz 3 ändern', { exact: true }).fill('12');
 	await third.getByRole('button', { name: 'Fertig' }).click();
-	await page.getByLabel('Minuten Eintrag 2').fill('30');
+	await page.getByLabel('Minuten Ausdauer-Teil 2').fill('30');
 	// Schulterwert mit Skala in der Beschriftung und Info-Knopf wie im Abschluss
 	await expect(shoulderSlider(page)).toHaveAttribute('aria-valuetext', 'Schulter 2');
 	await setShoulder(page, 4);
@@ -125,9 +125,9 @@ test('L-E24: Satz löschen und Ausdauer-Teil löschen mit Rückgängig', async (
 	await expect(page.locator('section[data-ex="bp"] button.tile')).toHaveCount(2);
 	await page.getByRole('button', { name: 'Ausdauer-Teil 2 löschen' }).click();
 	await expect(page.getByText('Ausdauer-Teil gelöscht')).toBeVisible();
-	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveCount(0);
+	await expect(page.getByLabel('Minuten Ausdauer-Teil 2')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(page.getByLabel('Minuten Eintrag 2')).toHaveValue('28');
+	await expect(page.getByLabel('Minuten Ausdauer-Teil 2')).toHaveValue('28');
 	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeDisabled();
 	expect(db.batches).toHaveLength(0);
 });

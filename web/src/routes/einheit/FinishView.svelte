@@ -1,4 +1,5 @@
 <script>
+	import Dots from '$lib/Dots.svelte';
 	import { serverDate } from '$lib/dates.js';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import ActionBar from '$lib/ActionBar.svelte';
@@ -343,7 +344,7 @@
 <section class="card fin" aria-labelledby="fin-title">
 	<h2 id="fin-title">Einheit abschließen</h2>
 	<!-- Kennzahlenzeile (N19): Dauer · Sätze x/y · Ausdauer -->
-	<p class="kpis">{#each finKpis as k, i (k)}{#if i}{' · '}{/if}<span>{k}</span>{/each}</p>
+	<p class="kpis"><Dots parts={finKpis} /></p>
 	{#if plan.kind === 'kraft' && !loggedSets}<p class="nokraft" role="note">Kein Satz erfasst: Die Einheit zählt nicht als Kraft.</p>{/if}
 	<!-- M-12: auffällige Sätze stehen sichtbar im Abschluss; erst „Stimmt“ macht sie zum Bestwert -->
 	{#each checkList as c (`${c.it.id}:${c.i}`)}
@@ -353,7 +354,7 @@
 	<!-- L-G01: Ende einer vergessenen Einheit steht auf der letzten Eingabe und lässt sich ändern -->
 	{#if forgotAt}<p class="endline"><span>Ende {clockText(Date.parse(s.ended))}</span><label class="tl-textbtn">Ändern<input class="endin" type="datetime-local" min={localInput(Date.parse(s.startedAt))} max={localInput(Date.now())} value={localInput(Date.parse(s.ended))} onchange={(e) => setEnd(e.currentTarget.value)} aria-label="Ändern: Ende der Einheit" /></label></p>{/if}
 	{#if hrSum}
-		<p class="hrsum" role="status"><Heart aria-hidden="true" />Puls Ø {hrSum.avg} · max {hrSum.max}{' '}/min{zones ? ` · ${hrSum.zones.z2} min im Ausdauer-Puls, ${hrSum.zones.above} min darüber` : ''}</p>
+		<p class="hrsum" role="status"><Heart aria-hidden="true" /><Dots parts={[`Puls Ø\u00a0${hrSum.avg}`, `max\u00a0${hrSum.max}\u00a0/min`, ...(zones ? [`${hrSum.zones.z2}\u00a0min im Ausdauer-Puls, ${hrSum.zones.above}\u00a0min darüber`] : [])]} /></p>
 	{/if}
 	<!-- Abschluss 19. 12. 2026 (Variante B): Regler mit Vorschlag aus der Reserve der Sätze (F) -->
 	<EffortField bind:value={s.fin.rpe} suggested={Math.max(0, s.fin.rpeSug || 0)} onchange={effortChanged} class="fin-ef" />
@@ -436,20 +437,20 @@
 </ActionBar>
 
 <style>
-	.hrsum { margin: 0; font-weight: 600; }
+	.hrsum { display: flex; gap: 4px; margin: 0; font-weight: 600; }
 	.hintline { margin: 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.endline { margin: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 	.endline > span { white-space: nowrap; }
 	.endline label { position: relative; display: inline-flex; align-items: center; min-height: 44px; }
 	.endin { position: absolute; inset: 0; opacity: 0; }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
+	@media (min-width: 640px) { .nums { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); } } /* sechs Werte in einer Reihe */
 	.nums label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.nums input { width: 100%; text-align: center; font-weight: 600; color: var(--foreground); }
 	.rm { min-height: 44px; background: transparent; color: var(--destructive-ink); }
 	.fin { margin-top: 16px; display: grid; gap: 16px; }
 	.fin h2 { font: var(--page-title-weight, 700) var(--sheet-title-size)/1.15 var(--font-heading); margin: 0; }
 	.kpis { margin: -8px 0 0; font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; }
-	.kpis span { white-space: nowrap; }
 	.nokraft { margin: 0; color: var(--muted-foreground); font-size: var(--fs-md); }
 	.checkq { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--warning); border-radius: var(--radius-control); }
 	.checkq p { margin: 0; flex: 1 1 100%; font-size: var(--fs-md); }
@@ -474,7 +475,7 @@
 	.takeline .tl-netonly :global(svg) { width: 16px; height: 16px; flex: none; }
 	.finacts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 8px; }
 	.saveerr { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
-	.hrsum :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+	.hrsum :global(svg) { flex: none; width: 14px; height: 1lh; }
 	.addpart :global(svg) { width: 18px; height: 18px; flex: none; }
 	.fin { scroll-margin-top: 96px; }
 	.save:not(:disabled):active { transform: scale(0.98); }

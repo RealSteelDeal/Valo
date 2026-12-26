@@ -134,7 +134,7 @@
 			{:else}
 				<p class="mute small">Erst den Bereich wählen.</p>
 			{/if}
-			<div class="pbar">
+			<div class="tl-sheet-foot pbar">
 				<div class="acts">
 					<button type="button" class="primary" disabled={!area} onclick={save} data-take>{area && total ? `${total} übernehmen` : 'Übernehmen'}</button>
 				</div>
@@ -157,11 +157,6 @@
 	.tl small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted-foreground); }
 	.note { font-weight: 400; }
 	/* Fußzeile fest unten im Sheet (Konzept Einfach 3.7), wie .pbar im Picker */
-	.pbar {
-		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
-		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
-		background: var(--card); border-top: 1px solid var(--border);
-	}
 	.acts { display: grid; gap: 8px; }
 	.acts button { min-height: var(--control-h-lg); }
 	@media (min-width: 480px) {

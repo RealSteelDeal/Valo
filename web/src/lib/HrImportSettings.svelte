@@ -1,4 +1,5 @@
 <script>
+	import Dots from './Dots.svelte';
 	import { serverDate } from './dates.js';
 	import { onMount } from 'svelte';
 	import Disclosure from './Disclosure.svelte';
@@ -149,7 +150,7 @@
 				<ul>
 					{#each open as row (row.id)}
 						<li>
-							<span><b>{fmtDay(row.from)} · {fmtTime(row.from)}–{fmtTime(row.to)}</b><small>{importInfo(row.info)}{row.info.source ? ` · ${row.info.source}` : ''}</small><small>{row.reason}</small></span>
+							<span><b><Dots parts={[fmtDay(row.from), `${fmtTime(row.from)}–${fmtTime(row.to)}`]} /></b><small><Dots parts={[importInfo(row.info), row.info.source]} /></small><small>{row.reason}</small></span>
 							<button disabled={busy} aria-label="Verwerfen: Import vom {fmtDay(row.from)} {fmtTime(row.from)}" onclick={() => drop(row)}>Verwerfen</button>
 						</li>
 					{/each}

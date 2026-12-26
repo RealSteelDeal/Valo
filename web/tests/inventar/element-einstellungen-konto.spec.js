@@ -395,14 +395,14 @@ test('sheets: Einschränkung, Passwort, Einladen, Melden, Konto löschen, Abmeld
 		off = false; await page.goto('/einstellungen'); await page.waitForTimeout(400); off = true;
 		await page.evaluate(() => { if (!localStorage.getItem('tl-outbox') || localStorage.getItem('tl-outbox') === '[]') localStorage.setItem('tl-outbox', JSON.stringify([{ client_id: 'c1', tplKey: 'gk', session: { started: new Date().toISOString(), kind: 'kraft', duration_min: 60 }, sets: [], cardio: [], doneSets: 0, doneCardio: 0 }])); });
 		await page.getByRole('button', { name: 'Abmelden', exact: true }).click(); await page.waitForTimeout(900);
-	}, { label: 'Sheet Trotzdem abmelden?', skip: (e) => /Abmelden und löschen/.test(e.name) });
+	}, { label: 'Sheet Trotzdem abmelden?', skip: (e) => /Abmelden und Daten löschen/.test(e.name) });
 	off = false;
 	// zum Schluss: zerstörend im Mock
 	await ensure(page, db, '/einstellungen');
 	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
 	await page.waitForTimeout(900);
 	const d = page.getByRole('dialog');
-	if (await d.count()) { await d.getByRole('button', { name: 'Abmelden und löschen' }).click(); await page.waitForTimeout(900); }
+	if (await d.count()) { await d.getByRole('button', { name: 'Abmelden und Daten löschen' }).click(); await page.waitForTimeout(900); }
 	await page.screenshot({ path: `${ROOT}/${test.info().project.name}/sheet-abmelden--wartend--900-nach-abmelden-und-loeschen.png` });
 });
 
@@ -603,9 +603,9 @@ test('nachtrag: abmelden mit Wartendem', async ({ page }) => {
 	await doLogin(page, db);
 	const outbox = () => page.evaluate(() => localStorage.setItem('tl-outbox', JSON.stringify([{ client_id: 'c1', tplKey: 'gk', session: { started: new Date().toISOString(), kind: 'kraft', duration_min: 60 }, sets: [], cardio: [], doneSets: 0, doneCardio: 0 }])));
 	const setup = async () => { off = false; await ensure(page, db, '/einstellungen'); await page.locator('details#studio').waitFor(); await outbox(); off = true; await page.getByRole('button', { name: 'Abmelden', exact: true }).click(); await page.getByRole('dialog').waitFor({ timeout: 8000 }); await page.waitForTimeout(400); };
-	await new Inv(page, 'sheet-abmelden', 'wartend', { scope: 'dialog' }).run(setup, { label: 'Sheet Trotzdem abmelden?', skip: (e) => /Abmelden und löschen/.test(e.name) });
+	await new Inv(page, 'sheet-abmelden', 'wartend', { scope: 'dialog' }).run(setup, { label: 'Sheet Trotzdem abmelden?', skip: (e) => /Abmelden und Daten löschen/.test(e.name) });
 	await setup();
-	await page.getByRole('dialog').getByRole('button', { name: 'Abmelden und löschen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Abmelden und Daten löschen' }).click();
 	await page.waitForTimeout(1200);
 	await page.screenshot({ path: `${ROOT}/${test.info().project.name}/sheet-abmelden--wartend--900-nach-abmelden-und-loeschen.png` });
 	off = false;

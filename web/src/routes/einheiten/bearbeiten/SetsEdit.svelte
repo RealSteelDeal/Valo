@@ -1,19 +1,22 @@
 <script>
+	import InfoButton from '$lib/InfoButton.svelte';
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import { volumeOf, setsLine, plannedLine, exEmpty, setTileText } from '$lib/edit';
+	import { volumeOf, hasDumbbells, setsLine, plannedLine, exEmpty, setTileText } from '$lib/edit';
 	import { effortText } from '$lib/sets';
-	import { loadLabel } from '$lib/loadRef.js';
+	import { loadLabel, VOLUME_WHY } from '$lib/loadRef.js';
 	import { useEdit } from './context.js';
 
 	// Sätze im Bearbeiten: je Übung die Satzzeilen mit Gewicht, Wiederholungen und Art, Satz und Übung hinzufügen bzw. entfernen, Volumen. Zustand und Abläufe kommen aus der Seite (context.js).
 	const st = useEdit();
 	const { addSet, addSetAndOpen, catEx, dropExercise, exErrKeys, exErrText, isOpen, openPicker, openSet, openSwap, removeSet, rowLabels, show, usePlanned } = st;
 	const form = $derived(st.form);
+	const dumbbells = $derived(hasDumbbells(form));
+	let volHelp = $state(false);
 	const mode = $derived(st.mode);
 	const exOpen = $derived(st.exOpen);
 
@@ -98,7 +101,7 @@
 	{/each}
 	<button class="add addex" onclick={openPicker}><Plus aria-hidden="true" />Übung hinzufügen</button>
 	<!-- Volumen als Kontrollzeile am Ende der Sätze, ohne Werte nicht (Einfach 3.3) -->
-	{#if volumeOf(form) > 0}<p class="vol">Volumen: {volumeOf(form).toLocaleString('de-AT')}&nbsp;kg</p>{/if}
+	{#if volumeOf(form) > 0}<p class="vol">Volumen: {volumeOf(form).toLocaleString('de-AT')}&nbsp;kg{#if dumbbells}<InfoButton small kind="info" title="So wird das Volumen gerechnet" controls="vol-help" bind:open={volHelp} />{/if}</p>{#if dumbbells && volHelp}<p class="tl-bubble" id="vol-help"><b class="tl-bubble-title">So wird das Volumen gerechnet</b>{VOLUME_WHY}</p>{/if}{/if}
 {/if}
 
 <style>

@@ -4,7 +4,7 @@
 	1. „… zurücksetzen?“: was verloren geht (mit der Zahl der verschlüsselten bzw. wartenden Fortschrittsfotos; solange
 	   gezählt wird, die Fotos allgemein), was bleibt; ist dieses
 	   Gerät entsperrt, zuerst der Weg ohne Verlust („Schlüssel neu erzeugen“) und „Erst exportieren“; „Weiter zum Zurücksetzen“ als Rahmen.
-	2. „Wirklich zurücksetzen?“ mit dem Login-Passwort und „Endgültig zurücksetzen“ (einziger gefüllter Gefahr-Knopf);
+	2. „Wirklich zurücksetzen?“ mit dem Login-Passwort und „Angaben endgültig zurücksetzen“ (einziger gefüllter Gefahr-Knopf);
 	   der Fokus liegt auf „Abbrechen“. Nur mit Netz.
 -->
 <script>
@@ -71,7 +71,7 @@
 			</label>
 			{#if fail && !fail.field}<Message kind="error" text={fail.text} />{/if}
 			{#if !online}<p class="mute" role="status">Zurücksetzen geht nur mit Netz.</p>{/if}
-			<button class="danger" disabled={busy || !online} aria-busy={busy}>{busy ? 'Setzt zurück …' : 'Endgültig zurücksetzen'}</button>
+			<button class="danger" disabled={busy || !online} aria-busy={busy}>{busy ? 'Setzt zurück …' : 'Angaben endgültig zurücksetzen'}</button>
 			<button type="button" class="secondary" disabled={busy} onclick={onclose} bind:this={cancelBtn}>Abbrechen</button>
 		</form>
 	{:else if view}

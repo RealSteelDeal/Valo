@@ -1,4 +1,5 @@
 <script>
+	import Dots from '$lib/Dots.svelte';
 	import { numDe } from '$lib/num.js';
 	import { routineLabel } from '$lib/routineName.js';
 	import { keepRange } from '$lib/format.js';
@@ -1626,7 +1627,8 @@
 	function setLine(it, i, rec) {
 		const prev = (last[it.key] || []).filter(isWork)[i];
 		const cmp = setVsLast(rec, prev, it.tracking || 'weight_reps');
-		return `${shortName(it.name)}: Satz ${i + 1}${cmp ? ` · ${cmp}` : ` von ${it.sets}`}`;
+		// mit Vergleich ohne Namen: die Übung steht darüber, und bei 360 px bliebe es sonst nicht bei zwei Zeilen (E-089)
+		return cmp ? `Satz ${i + 1}: ${cmp}` : `${shortName(it.name)}: Satz ${i + 1} von ${it.sets}`;
 	}
 
 	// Gleiche Grenzen wie beim Bearbeiten, damit Tippfehler nicht als Bestwert landen.
@@ -2307,7 +2309,7 @@
 				     Schiebt er die Hauptaktion unter die Schrittleiste, entfällt er (Regel „Fotos“: Hauptaktion bleibt ganz sichtbar). -->
 				<div class="startband" class:measure={band === 'measure'} data-testid="start-photo">
 					<PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} turn={photoTurnNow} device={plannedDevice(blocks)} height="100%" />
-					<p class="sb-txt"><span class="sb-eye">Los geht's · Schritt 1 von {steps.length}</span><span class="sb-flow">{blocks.filter((b) => !skipped(b.id)).map((b) => b.name).filter(Boolean).join(' · ')}</span></p>
+					<p class="sb-txt"><span class="sb-eye">Los geht's · Schritt 1 von {steps.length}</span><Dots class="sb-flow" parts={blocks.filter((b) => !skipped(b.id)).map((b) => b.name)} /></p>
 				</div>
 			{/if}
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
@@ -2630,7 +2632,7 @@
 	.startband { position: relative; height: 112px; margin: 0 calc(-1 * var(--page-pad)); display: flex; align-items: flex-end; overflow: hidden; }
 	.sb-txt { position: relative; z-index: 1; margin: 0; padding: 0 var(--page-pad) 4px; display: grid; gap: 2px; text-align: left; }
 	.sb-eye { font: var(--eyebrow-weight, 700) var(--fs-xs) var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
-	.sb-flow { font-size: var(--fs-sm); color: var(--foreground); }
+	.sb-txt :global(.sb-flow) { font-size: var(--fs-sm); color: var(--foreground); }
 	/* Ruhige Einheit (18. 12. 2026): Titelzeile mit Bild, Name und ⋯, darunter leise Zeile „Block · n min“ (Satzschrift) */
 	.thead { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 	.thead h2 { flex: 1; min-width: 0; }

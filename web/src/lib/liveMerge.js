@@ -247,14 +247,14 @@ export function conflictText(kind, { device = '', own = '', at = '', name = '', 
 			return {
 				title: endedTitle(saved),
 				text: `${first} Behältst du sie hier, speicherst du sie mit allen Sätzen von hier.`,
-				primary: 'Hier verwerfen',
-				secondary: 'Hier behalten'
+				primary: 'Einheit hier verwerfen',
+				secondary: 'Einheit hier behalten'
 			};
 		}
 		return {
 			title: endedTitle(saved),
 			text: `${first} Was du hier seither eingetragen hast, fehlt dort. Behältst du sie hier, entsteht eine zweite Einheit mit allen Sätzen von hier.`,
-			primary: 'Hier verwerfen',
+			primary: 'Einheit hier verwerfen',
 			secondary: 'Als zweite Einheit behalten'
 		};
 	}

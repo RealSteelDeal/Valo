@@ -1,4 +1,5 @@
 <script>
+	import Dots from '$lib/Dots.svelte';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
 	// „Deine neue Woche“ (Wochenplanung neu, Lukas 20. 12. 2026, Konzept docs/konzepte/wochenplan-pause.md, Variante B):
 	// die nächste Woche (bzw. am Montag diese, `planWeek`) in einem Blick, Wochenart (Wie immer · Wenig Zeit · Feiertage ·
@@ -266,7 +267,7 @@
 						<KindIcon kind={r.kind} />
 						<span class="tx">
 							<b>{r.label}</b>
-							<small>{[rowName(r), r.bonus ? 'Bonus' : kindWord(r), r.minutes ? (r.cut ? `höchstens ${r.minutes}\u00a0min` : `ca. ${approxMin(r.minutes)}\u00a0min`) : ''].filter(Boolean).join(' · ')}</small>
+							<small><Dots text={[rowName(r), r.bonus ? 'Bonus' : kindWord(r), r.minutes ? (r.cut ? `höchstens ${r.minutes}\u00a0min` : `ca. ${approxMin(r.minutes)}\u00a0min`) : ''].filter(Boolean).join(' · ')} /></small>
 							{#if r.paused}<small class="flag">Pausiert</small>
 							{:else if r.holiday}<small class="flag warn">Feiertag{#if r.suggest}{' · '}Vorschlag: {r.suggest.short}., {r.suggest.date.getDate()}.{r.suggest.date.getMonth() + 1}.{/if}</small>
 							{:else if r.movedFrom}<small class="flag">Nur diese Woche, sonst {r.movedFrom}</small>{/if}
@@ -281,7 +282,7 @@
 					<KindIcon kind={s.kind} />
 					<span class="tx">
 						<b>{s.label}</b>
-						<small>{routineLabel(s.routine?.name, { kind: false, day: WEEKDAYS[s.entry.day] }) || (s.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} · in KW {kw} ausgelassen</small>
+						<small><Dots text={`${routineLabel(s.routine?.name, { kind: false, day: WEEKDAYS[s.entry.day] }) || (s.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} · in KW\u00a0${kw} ausgelassen`} /></small>
 					</span>
 					<button type="button" class="tl-textbtn" onclick={() => unskip(s.entry)}>Doch machen</button>
 				</li>

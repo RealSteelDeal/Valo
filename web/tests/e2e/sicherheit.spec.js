@@ -227,8 +227,8 @@ test('Gesperrt: Einstellungen, Start und Plan zeigen den Zustand statt leerer We
 
 	// Einstellungen: gesperrt ≠ leer
 	await page.goto('/einstellungen');
-	await expect(page.locator('a[href="/einstellungen/training"]')).toContainText('Verschlüsselt · auf diesem Gerät gesperrt');
-	await expect(page.locator('a[href="/einstellungen/training"]')).not.toContainText('Noch nicht ausgefüllt');
+	await expect(page.locator('a[href="/einstellungen/training"]')).toContainText('verschlüsselt · auf diesem Gerät gesperrt');
+	await expect(page.locator('a[href="/einstellungen/training"]')).not.toContainText(/noch nicht ausgefüllt/i);
 	const puls = page.locator('#puls > summary');
 	await expect(puls).toContainText('Ruhepuls gesperrt');
 	await expect(puls).not.toContainText('Health: Gewicht zum Übernehmen');
@@ -481,16 +481,16 @@ test('Zurücksetzen auf einem gesperrten Gerät: zwei Fragen, Login-Passwort, da
 	await expect(sheet.getByRole('heading', { name: 'Wirklich zurücksetzen?' })).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
 	await expect(sheet.locator('.perr')).toHaveCount(0);
-	await sheet.getByRole('button', { name: 'Endgültig zurücksetzen' }).click();
+	await sheet.getByRole('button', { name: 'Angaben endgültig zurücksetzen' }).click();
 	await expect(sheet.getByText('Bitte dein Passwort eingeben.')).toBeVisible();
 	await sheet.getByLabel('Passwort zur Bestätigung').fill('falsches-passwort');
-	await sheet.getByRole('button', { name: 'Endgültig zurücksetzen' }).click();
+	await sheet.getByRole('button', { name: 'Angaben endgültig zurücksetzen' }).click();
 	await expect(sheet.getByText('Das Passwort stimmt nicht.')).toBeVisible();
 	expect(db.user.e2e_on).toBe(true);
 	expect(db.photos).toHaveLength(1);
 	await shot(page, 'zuruecksetzen-passwort');
 	await sheet.getByLabel('Passwort zur Bestätigung').fill('x');
-	await sheet.getByRole('button', { name: 'Endgültig zurücksetzen' }).click();
+	await sheet.getByRole('button', { name: 'Angaben endgültig zurücksetzen' }).click();
 	await expect(page.getByText(/^Zurückgesetzt\. Richte die Verschlüsselung neu ein/)).toBeVisible();
 	await expect(page.getByText('Noch nicht eingerichtet', { exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Verschlüsselung einrichten' })).toBeEnabled();
@@ -541,7 +541,7 @@ for (const width of [390, 360]) {
 			await expect(sheet).toContainText('Das lässt sich nicht rückgängig machen – auch nicht durch den Betreiber.');
 			await expect(sheet).not.toContainText('Daten verloren');
 			await sheet.getByRole('button', { name: 'Weiter' }).click();
-			await expect(sheet.getByRole('button', { name: 'Endgültig zurücksetzen' })).toBeVisible();
+			await expect(sheet.getByRole('button', { name: 'Angaben endgültig zurücksetzen' })).toBeVisible();
 			const box = await sheet.getByRole('button', { name: 'Abbrechen' }).boundingBox();
 			expect(box.y + box.height).toBeLessThanOrEqual(844);
 			await shot(page, `zuruecksetzen-${width}-${scheme}`);
@@ -577,6 +577,6 @@ test('Neues Konto ohne Verschlüsselung: Abmelden rät zum Einrichten, nicht zum
 	const link = sheet.getByRole('link', { name: 'Verschlüsselung einrichten' });
 	await expect(link).toBeVisible();
 	// der Link steht unter dem Satz, über den Knöpfen
-	const [linkBox, btnBox] = await Promise.all([link.boundingBox(), sheet.getByRole('button', { name: 'Abmelden und löschen' }).boundingBox()]);
+	const [linkBox, btnBox] = await Promise.all([link.boundingBox(), sheet.getByRole('button', { name: 'Abmelden und Daten löschen' }).boundingBox()]);
 	expect(linkBox.y).toBeLessThan(btnBox.y);
 });

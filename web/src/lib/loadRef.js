@@ -49,3 +49,6 @@ export const volumeFactor = (ref) => (ref === 'per_dumbbell' ? 2 : 1);
 
 /** Volumen (Σ kg × Wdh × Faktor) einer schon gefilterten Satzliste; Sätze ohne Werte zählen nicht. */
 export const setsVolume = (sets, factor = 1) => sets.reduce((a, s) => a + (Number.isFinite(s.kg * s.reps) ? s.kg * s.reps * factor : 0), 0);
+
+/** Erklärung hinter dem Info-Knopf am Volumen (Verlauf je Übung, Einheit ansehen und bearbeiten). */
+export const VOLUME_WHY = 'Bei Kurzhanteln zählen beide Hanteln: kg je Hantel × 2 × Wiederholungen, ohne Aufwärmsätze. Von der App festgelegt.';

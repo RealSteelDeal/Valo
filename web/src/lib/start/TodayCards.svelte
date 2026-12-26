@@ -97,7 +97,7 @@
 								<span class="dtx">
 									<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
 									<b>{activityLabel(e.type)}</b>
-									<small><span class="nw">{e.duration}&nbsp;min</span>{' · '}<span class="nw">sonstige Aktivität</span></small>
+									<small><Dots parts={[`${e.duration}\u00a0min`, 'sonstige Aktivität']} /></small>
 								</span>
 								<ChevronRight class="chev" aria-hidden="true" />
 							</a>
@@ -109,7 +109,7 @@
 							<span class="dtx">
 								<span class="tl-eyebrow"><OkText text="Erledigt" ok saved={doneFx.includes(doneId(e))} /></span>
 								<b>{e.name}</b>
-								<small>{#each [...doneParts(e), ...(e.shoulder != null ? [`Schulter ${e.shoulder}`] : [])] as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</small>
+								<small><Dots parts={[...doneParts(e), ...(e.shoulder != null ? [`Schulter ${e.shoulder}`] : [])]} /></small>
 							</span>
 							<ChevronRight class="chev" aria-hidden="true" />
 						</a>
@@ -144,7 +144,7 @@
 					</div>
 				</div>
 				<p class="flow"><Dots text={flowText(r)} /></p>
-				{#if late && !live.s}<p class="flow late" data-testid="late-note">{late.note}{' '}<button type="button" class="tl-textbtn" aria-haspopup="dialog" onclick={() => (st.dayOpen = ti)}>Anderer Tag</button></p>{/if}
+				{#if late && !live.s}<p class="flow late" data-testid="late-note">{late.note}{' '}<button type="button" class="tl-textbtn" aria-haspopup="dialog" onclick={() => (st.dayOpen = ti)}>Termin verschieben</button></p>{/if}
 				{#if live.s}
 					<!-- Läuft eine Einheit, ist „fortsetzen“ oben die einzige Hauptaktion (M-11); läuft genau diese, kein Satz
 					     (Dublette, L-T20), sonst der gemeinsame Satz der Sperre -->
@@ -190,9 +190,9 @@
 					</div>
 				{/if}
 				{#if hero.catchUp}
-					<button type="button" class="tl-textbtn other-day" aria-haspopup="dialog" onclick={openMove}>Anderer Tag oder auslassen</button>
+					<button type="button" class="tl-textbtn other-day" aria-haspopup="dialog" onclick={openMove}>Verschieben oder auslassen</button>
 				{:else}
-					<button type="button" class="tl-textbtn other-day" aria-haspopup="dialog" onclick={() => (st.dayOpen = ti)}>Anderer Tag</button>
+					<button type="button" class="tl-textbtn other-day" aria-haspopup="dialog" onclick={() => (st.dayOpen = ti)}>Termin verschieben</button>
 				{/if}
 			</Card.Content>
 		</Card.Root>
@@ -206,8 +206,6 @@
 	.heute { margin-top: 16px; display: grid; gap: 12px; }
 	.durwhy { margin: 6px 0 0; }
 	.late .tl-textbtn { display: inline-flex; min-height: 44px; align-items: center; }
-	/* Hauptaktion fest unten im Sheet (Ebene 2), wie .pbar */
-	.nw { white-space: nowrap; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
 	.done-list { list-style: none; margin: 0; padding: 0; }
 	.done-list li + li { border-top: 1px solid var(--border); }
@@ -216,7 +214,6 @@
 	.dtx { flex: 1; display: grid; gap: 2px; min-width: 0; line-height: 1.25; }
 	.dtx b { font-size: var(--fs-xl); font-weight: 600; overflow-wrap: anywhere; }
 	.dtx small { font-size: var(--fs-md); color: var(--muted-foreground); }
-	.dtx .nw { white-space: nowrap; }
 	.dtx .tl-eyebrow { color: var(--success-ink); }
 	.why { display: inline-flex; align-items: center; gap: 6px; }
 	.why :global(.tl-reason-icon) { width: 14px; height: 14px; }

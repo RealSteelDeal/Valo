@@ -292,8 +292,8 @@ test('Unterüberschriften in Karten unter einem Abschnittstitel sind Stufe 3 (Ei
 	assert.doesNotMatch(page, /class="tl-card-title"/);
 	// Seit E2 (V10 a) sind die Abschnitte Akkordeons (Titel Stufe 3): Unterüberschriften darin sind h4
 	for (const t of ['Hell oder dunkel', 'Pulsgurt', 'Apple Health', 'Verfügbare Scheiben', 'Übungen', 'Auf diesem Gerät', 'Was soll sich melden?']) assert.match(page, new RegExp(`<h4[^>]*class="tl-group-label[^"]*">${t.replace('?', '\\?')}</h4>`), t);
-	// Seit L-Z01 eigenes Akkordeon „Scheiben und Gewichte“: „Verfügbare Scheiben“ und „Übungen“ sind Gruppen darin
-	assert.match(page, /title="Scheiben und Gewichte"/);
+	// Seit L-Z01 eigenes Akkordeon „Scheiben & Gewichte“: „Verfügbare Scheiben“ und „Übungen“ sind Gruppen darin
+	assert.match(page, /title="Scheiben & Gewichte"/);
 	assert.doesNotMatch(page, /<h3/);
 });
 

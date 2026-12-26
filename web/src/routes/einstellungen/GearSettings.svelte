@@ -8,7 +8,7 @@
 	import { listIn, listOut, listFlip } from '$lib/motion';
 	import { useSettings } from './context.js';
 
-	// Akkordeon „Scheiben und Gewichte“ der Einstellungen: Hanteln, Scheiben, Gewichtsschritte je Gerät. Zustand und Abläufe kommen aus der Seite (context.js).
+	// Akkordeon „Scheiben & Gewichte“ der Einstellungen: Hanteln, Scheiben, Gewichtsschritte je Gerät. Zustand und Abläufe kommen aus der Seite (context.js).
 	const cfg = useSettings();
 	const { fmtKg, gearEx, togglePlate } = cfg;
 	const gearAccTeaser = $derived(cfg.gearAccTeaser);
@@ -22,7 +22,7 @@
 
 </script>
 
-<Disclosure variant="teaser" id="scheiben" level={3} icon={Disc} title="Scheiben und Gewichte" teaser={gearAccTeaser} flags={gearFlags} bind:open={acc.scheiben}>
+<Disclosure variant="teaser" id="scheiben" level={3} icon={Disc} title="Scheiben & Gewichte" teaser={gearAccTeaser} flags={gearFlags} bind:open={acc.scheiben}>
 	<div class="plates">
 		{#if reviewList.length}
 			<!-- L-E05: seit dem 16.12. steht der Bezug am Feld; ältere Gewichte je Übung prüfen und in der App korrigieren -->

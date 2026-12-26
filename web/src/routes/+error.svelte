@@ -76,7 +76,7 @@
 
 <style>
 	.errpage :global(.errreport) { top: calc(env(safe-area-inset-top) + 4px); right: 8px; }
-	.errpage { position: relative; max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 56px) 16px calc(env(safe-area-inset-bottom) + 24px); display: grid; gap: 24px; box-sizing: border-box; }
+	.errpage { position: relative; max-width: var(--page-max); padding: calc(env(safe-area-inset-top) + 56px) 16px calc(env(safe-area-inset-bottom) + 24px); display: grid; grid-template-columns: minmax(0, 528px); justify-content: center; gap: 24px; box-sizing: border-box; }
 	.head { display: grid; justify-items: center; gap: 10px; text-align: center; }
 	.ic { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: var(--muted); color: var(--icon); }
 	.ic :global(svg) { width: 40px; height: 40px; }

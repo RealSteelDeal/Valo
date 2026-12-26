@@ -7,6 +7,7 @@
 	import { isNative, SERVER } from '$lib/platform';
 	import { creditEntries, creditIndex, MEDIA_SOURCES, MEDIA_GAPS, originalOf, plainChanges, upstreamNoteLabel } from '$lib/media';
 	import PageHeader from '$lib/PageHeader.svelte';
+	import Dots from '$lib/Dots.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Images from '@lucide/svelte/icons/images';
@@ -98,7 +99,7 @@
 		{#each index.sorted as e (e.dir)}
 			<article class="card entry" id="m-{e.dir}">
 				<h3>{e.users.join(', ')}</h3>
-				<p class="muted">„{e.item.title}“ · {e.source.name}</p>
+				<p class="muted"><Dots parts={[`„${e.item.title}“`, e.source.name]} /></p>
 				<ol>
 					{#each e.item.frames as f, i (f.file)}
 						{@const orig = originalOf(f, i, e.item)}

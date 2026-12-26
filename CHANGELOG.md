@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 26. 12. 2026
+
+- **Reste der Oberfläche:** Im breiten Fenster stehen die Karten beider Spalten auf Start, Plan und Einstellungen auf einer Linie, Fotos laufen seitlich weich aus, Sheets stehen über der Mitte des Inhalts, Hinweise über der linken Spalte, das Jahresbild füllt seine Breite, Zeilen und Karten reagieren auf die Maus. Bei 360 px brechen Punktketten am Punkt um statt mitten im Wert, die Reiter im Verlauf springen nicht mehr und zeigen, dass sie rollen. Wörter: „Termin verschieben“ auf der Heute-Karte (statt „Anderer Tag“), „Ausdauer-Teil n“ (statt „Eintrag n“), „Satz 2: 2,5 kg mehr als letztes Mal“; Rückfragen nennen überall die Folge und den Gegenstand. Eine abgewiesene Einheit heißt in der Liste „Nicht hochgeladen – bitte prüfen“. „Schulterpflege“ hat kein Rollstuhl-Symbol mehr. Zehn Sheet-Füße sind einer (`.tl-sheet-foot`), fünf ungenutzte Helfer sind weg. Im Backlog sind veraltete Einträge gegen den Code geprüft und geschlossen. [Protokoll](docs/protokoll/2026-12-26-oberflaeche-reste.md)
+
 ## 25. 12. 2026
 
 - **Start, „Einheit bearbeiten“ und Einstellungen in Teile zerlegt (Code-Review SEITEN-27), ohne sichtbare Änderung:** Start hat 959 statt 1480 Zeilen (Anmeldung, Heute-Karten, Hinweise, „Diese Woche“ und Schnellzugriff unter `lib/start/`), Bearbeiten 1142 statt 1440 (Leseansicht, Sätze, Ausdauer, Puls, Energie), Einstellungen 930 statt 1171 (Körperprofil, Puls & Verbindungen, Scheiben, Mitteilungen). Zustand und Abläufe bleiben in den Seiten, die Teile lesen über einen Kontext. Stil-Budget 90 → 91 kB (gemessen 90,3: gemeinsame Regeln stehen je Komponente einmal). Protokoll [`2026-12-25-seiten-aufteilen.md`](docs/protokoll/2026-12-25-seiten-aufteilen.md). iOS: gleicher Build, keine nativen Teile berührt. (#255)

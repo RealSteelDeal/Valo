@@ -53,9 +53,9 @@ for (const [width, height] of [[1280, 800], [700, 900]]) {
 				expect(r.r).toBeLessThanOrEqual(width);
 				expect(r.t).toBeGreaterThanOrEqual(0);
 				expect(r.b).toBeLessThanOrEqual(height);
-				// ab 1024 px über der Inhaltsspalte: um die halbe Navigationsbreite (220 px) nach rechts
-				const nav = width >= 1024 ? 220 : 0;
-				expect(Math.abs((r.l + r.r) / 2 - (width + nav) / 2)).toBeLessThanOrEqual(2);
+				// ab 1024 px über der Mitte des Inhalts (ein- oder zweispaltig), darunter über der Mitte des Fensters
+				const m = await page.evaluate(() => { const b = document.querySelector('main').getBoundingClientRect(); return b.left + b.width / 2; });
+				expect(Math.abs((r.l + r.r) / 2 - (width >= 1024 ? m : width / 2))).toBeLessThanOrEqual(2);
 				expect(r.w).toBe(480);
 				expect(Math.round(height - r.b)).toBe(16);
 			});

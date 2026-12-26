@@ -87,6 +87,7 @@
 	let clash = $state(false); // anderswo geändert: vor dem Speichern fragen
 	let ok = $state('');
 	const toast = toaster();
+	let barIn = $state(52); // Höhe der Leiste (ohne Ränder): der Rückgängig-Hinweis steht darüber
 	let coachV = $state(coach.get());
 	// Gesperrtes Trainingsprofil (F-E4): ohne Einschränkungen gerechnet fehlten Meiden/Klären still – deshalb weg mit Hinweis
 	let coachLocked = $state(coach.locked());
@@ -672,7 +673,7 @@
 </main>
 
 {#if dirty || ok || msg}
-	<ActionBar class="savebar">
+	<ActionBar class="savebar" bind:height={barIn}>
 		{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
 		{#if ok}<p class="okmsg" role="status"><OkText text={ok} ok /></p>{/if}
 		{#if dirty && !form.blocks.length}
@@ -690,7 +691,7 @@
 	</ActionBar>
 {/if}
 
-<UndoToast toast={toast.current} bottom={dirty ? 104 : 24} onundo={() => toast.undo()} />
+<UndoToast toast={toast.current} bottom={dirty || ok || msg ? barIn + 52 : 24} onundo={() => toast.undo()} />
 
 <BottomSheet open={volOpen} onclose={() => (volOpen = false)} title={`Sätze je Muskelgruppe: ${routineLabel(form?.name || 'Routine').replace(/ · /g, '\u00a0· ')}`}>
 	{#if vol || volChecks.length}

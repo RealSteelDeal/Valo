@@ -105,7 +105,7 @@ test('Server-Einheit ohne Puls: Import wird beim Start übernommen, Bearbeiten z
 	await expect(hr).toContainText('Puls entfernt.');
 	expect(db.sessions[0]).toMatchObject({ hr_avg: 0, hr_max: 0, hr_series: null, hr_source: '' });
 	expect(db.cardio_logs[0].avg_hr).toBe(0); // der importierte Ø je Cardio-Teil geht mit
-	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('');
+	await expect(page.getByLabel('Ø Puls Ausdauer-Teil 1')).toHaveValue('');
 	// danach lässt er sich neu holen: Kurzbefehl mit dem Zeitraum der Einheit (−10/+30 min)
 	const link = hr.getByRole('link', { name: 'Puls aus Apple Health holen' });
 	const href = await link.getAttribute('href');
@@ -123,15 +123,15 @@ test('Import bei offener Bearbeiten-Seite: Ø je Cardio-Teil steht im Formular u
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?id=ps0');
 	await startEditing(page);
-	await expect(page.getByLabel('Minuten Eintrag 1')).toHaveValue('20');
-	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('');
+	await expect(page.getByLabel('Minuten Ausdauer-Teil 1')).toHaveValue('20');
+	await expect(page.getByLabel('Ø Puls Ausdauer-Teil 1')).toHaveValue('');
 	// Der Kurzbefehl hat inzwischen gesendet; der Abgleich läuft von anderswo (Layout bei „online“).
 	db.hr_imports.push(healthImport(start));
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect(page.locator('.hrinfo')).toContainText('Aus Apple Health übernommen');
-	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('120');
+	await expect(page.getByLabel('Ø Puls Ausdauer-Teil 1')).toHaveValue('120');
 	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeVisible();
-	await page.getByLabel('Minuten Eintrag 1').fill('25');
+	await page.getByLabel('Minuten Ausdauer-Teil 1').fill('25');
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	expect(db.cardio_logs[0]).toMatchObject({ minutes: 25, avg_hr: 120 });
@@ -153,10 +153,10 @@ test('Wartende Einheit bei offener Bearbeiten-Seite: importierter Ø je Cardio-T
 	}, start);
 	await page.goto('/einheiten/bearbeiten?pending=wartet-2');
 	await startEditing(page);
-	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('');
+	await expect(page.getByLabel('Ø Puls Ausdauer-Teil 1')).toHaveValue('');
 	db.hr_imports.push(healthImport(start));
 	await page.evaluate(() => dispatchEvent(new Event('online')));
-	await expect(page.getByLabel('Ø Puls Eintrag 1')).toHaveValue('120');
+	await expect(page.getByLabel('Ø Puls Ausdauer-Teil 1')).toHaveValue('120');
 	await setEffort(page, 7);
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();

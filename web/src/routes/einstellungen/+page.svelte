@@ -1,4 +1,5 @@
 <script>
+	import Dots from '$lib/Dots.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import { onMount, tick } from 'svelte';
@@ -367,7 +368,7 @@
 		plateCfg = setAvailable(on ? plateCfg.avail.filter((x) => x !== p) : [...plateCfg.avail, p]);
 	}
 	const exName = (key) => catalog.exercises.find((e) => e.key === key)?.name || key;
-	// Scheiben und Gewichte (L-Z01, Leitentscheidung G05 C): eingerichtete Übungen; Tipp öffnet das Sheet „Gewicht“,
+	// Scheiben & Gewichte (L-Z01, Leitentscheidung G05 C): eingerichtete Übungen; Tipp öffnet das Sheet „Gewicht“,
 	// „Übung einrichten“ erst den Picker (Kraft-Übungen mit Gewicht), danach dasselbe Sheet
 	let stepCfg = $state(loadSteps.get());
 	const gearList = $derived(gearRows({ plates: plateCfg, steps: stepCfg }, exName));
@@ -744,17 +745,17 @@
 <main>
 	<PageHeader title="Einstellungen" />
 
-	<!-- Desktop: Profil, „Über dich“ und „In der App“ links, „Konto“ rechts (Spalten etwa gleich hoch, 18. 12. 2026; vorher Mockup DeskE) -->
-	<div class="tl-cols"><div class="tl-col">
 	<!-- Profil-Karte oben (Refresh 8. 12. 2026, Mockup „Einstellungen“): das Trainingsprofil als wichtigster Einstieg -->
 	<div class="tl-acc profcard">
 		<a class="tl-acc-link" href="/einstellungen/training">
 			<span class="dc-icon profico" aria-hidden="true"><ClipboardList /></span>
-			<span class="dc-body"><span class="dc-title">Dein Training</span><span class="dc-teaser">Trainingsprofil · {coachLocked ? 'Verschlüsselt · auf diesem Gerät gesperrt' : coachSummary(coachV)}</span></span>
+			<span class="dc-body"><span class="dc-title">Dein Training</span><span class="dc-teaser"><Dots text={`Trainingsprofil · ${coachLocked ? 'verschlüsselt · auf diesem Gerät gesperrt' : coachSummary(coachV).replace(/^Noch /, 'noch ')}`} /></span></span>
 			<ChevronRight class="dc-chev" aria-hidden="true" />
 		</a>
 	</div>
 
+	<!-- Desktop: Profil über beiden Spalten, „Über dich“ und „In der App“ links, „Konto“ rechts; so beginnen beide Spalten mit einem Titel -->
+	<div class="tl-cols"><div class="tl-col">
 	<h2 class="tl-group-label">Über dich</h2>
 	<div class="tl-acc">
 		<ProfileSettings />
@@ -907,7 +908,7 @@
 </LogoutSheet>
 
 <style>
-	.profcard + .tl-group-label { margin-top: var(--section-gap); }
+	@media (max-width: 1067px) { .profcard + .tl-cols > .tl-col:first-child > .tl-group-label:first-child { margin-top: var(--section-gap); } }
 	.profcard { margin-top: var(--section-head-gap); }
 	.profcard .profico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary-ink); }
 	.profcard .dc-title { font-size: var(--fs-xl); }

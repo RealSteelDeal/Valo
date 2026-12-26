@@ -78,7 +78,7 @@
 		padding: env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom));
 	}
 	/* Breite und Seitenrand des Inhalts: main und die Leiste mit der Hauptaktion (ActionBar) lesen dieselben Werte */
-	:root { --page-max: 760px; --page-pad: max(4vw, 16px); }
+	:root { --page-max: 760px; --page-pad: max(4vw, 16px); --hover-tint: color-mix(in oklch, currentColor 6%, transparent); }
 	main { max-width: var(--page-max); margin: 0 auto; margin-inline: var(--page-inset, auto) auto; padding: 16px var(--page-pad); }
 	/* Desktop (ab 1024 px, Mockups Desk*): Navigation links statt unten (TabBar), Inhalt breiter in zwei Spalten
 	   (.tl-cols/.tl-col); schmaler bleiben die Spalten-Hüllen unsichtbar (display: contents), Abstände wie bisher.
@@ -89,6 +89,13 @@
 		body:has(nav.tabbar) { --nav-w: 220px; --page-pad: 32px; --page-inset: max(0px, (100% - 1064px) / 2); padding-left: var(--nav-w); padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 		/* zwei Spalten breit; einspaltige Seiten und Reiter bleiben 760 px schmal an derselben linken Kante (kein Springen) */
 		body:has(nav.tabbar):has(main .tl-cols) { --page-max: 1064px; }
+		/* Schwebendes richtet sich nach dem Inhalt statt nach dem Fenster: Hinweisleiste und Rückgängig-Hinweis an der linken
+		   Kante des Inhalts und höchstens so breit wie eine Spalte (nie über der Fuge), Sheets über der Mitte des Inhalts */
+		body:has(nav.tabbar) {
+			--nav-rest: max(0px, (100% - var(--nav-w) - 1064px) / 2);
+			--float-left: calc(var(--nav-w) + var(--nav-rest) + var(--page-pad)); --float-w: 488px; --float-margin: 0px;
+			--sheet-mid: calc(var(--nav-w) + var(--nav-rest) + min(var(--page-max), 100% - var(--nav-w)) / 2);
+		}
 		body:has(nav.tabbar) main { padding-block: 40px; }
 		.tl-cols { display: block; margin-top: var(--section-gap); }
 		.tl-col { display: block; min-width: 0; }
@@ -98,9 +105,13 @@
 	/* Zwei Spalten erst, wenn jede mindestens 380 px hat (220 Navigation + 2 × 32 Rand + 2 × 380 + 24 Abstand) */
 	@media (min-width: 1068px) {
 		.tl-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: 24px; align-items: start; }
+		body:has(nav.tabbar):has(main .tl-cols) { --float-w: min(488px, (100% - var(--nav-w) - 2 * var(--page-pad) - 24px) / 2); }
 		.tl-col:nth-child(1) { grid-column: 1; grid-row: 1; }
 		.tl-col:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
 		.tl-col:nth-child(3) { grid-column: 1; grid-row: 2; }
+		/* Beginnt eine Spalte mit einem Titel und die andere mit einer Karte, stehen trotzdem die Karten auf einer Linie */
+		.tl-cols--drop > .tl-col:nth-child(2):not(:has(> section:first-child > .tl-section-head)) { margin-top: calc(max(var(--section-title-size) * 1.05, var(--section-title-tile)) + var(--section-title-pad) + var(--section-head-gap)); }
+		.tl-cols--lift > .tl-col:nth-child(2) { margin-top: calc(-14.4px - var(--section-head-gap)); }
 	}
 	/* Überschriften: Studio breit, schwer, versal (Archivo 800). Seiten- und Abschnittstitel als Komponenten
 	   (PageHeader, SectionTitle); diese Regeln sind die Grundlage für alle übrigen h1/h2. */
@@ -156,6 +167,10 @@
 		:where(.primary, .danger):not(:disabled):hover { filter: brightness(1.07); }
 		:where(.secondary, .danger-out):not(:disabled):hover { background: color-mix(in oklch, currentColor 8%, transparent); }
 		:where(.tl-textbtn, .linkbtn):not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; }
+		/* Zeilen, Karten, Chips und Akkordeon-Köpfe: ein Hauch der Schriftfarbe über der eigenen Fläche. !important, weil die
+		   Bausteine ihre Fläche mit `background` setzen und das Bild damit zurücknähmen. `data-hatch`: Schraffur (Pause)
+		   ist die Aussage der Fläche und bleibt, die Zeile tönt sich selbst */
+		:is(button, summary, main a[class], [role='dialog'] a[class]):not([data-hatch], .primary, .danger, .secondary, .danger-out, .tl-textbtn, .linkbtn, :disabled, [aria-disabled='true']):hover { background-image: linear-gradient(var(--hover-tint), var(--hover-tint)) !important; }
 	}
 	/* Fließtext in Akkordeons: Zeilen bleiben lesbar kurz, auch wenn die Spalte breit ist */
 	details.disclosure :where(p) { max-width: 68ch; }
@@ -265,6 +280,12 @@
 	.tl-section-title::after { content: ''; position: absolute; left: 0; bottom: -1px; width: var(--section-title-bar-w); height: var(--section-title-bar-h); background: var(--icon-bg); }
 	.tl-section-tile { flex: none; display: grid; place-items: center; width: var(--section-title-tile); height: var(--section-title-tile); border-radius: var(--section-title-tile-radius); background: var(--section-title-tile-bg); color: var(--section-title-tile-fg); }
 	.tl-section-tile svg { width: 20px; height: 20px; stroke-width: 2.25; }
+	/* Fuß eines Sheets mit der Hauptaktion: klebt am unteren Rand, deckt den Innenabstand des Sheets (20 px) und die Safe Area */
+	.tl-sheet-foot {
+		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 8px;
+		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+		background: var(--card); border-top: 1px solid var(--border);
+	}
 	.tl-group-label { font: 700 12px/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: var(--eyebrow-tracking); color: var(--muted-foreground); margin: var(--section-gap) 0 var(--section-head-gap); }
 	.tl-section-intro { margin: 0; color: var(--muted-foreground); font-size: var(--fs-md); line-height: 1.45; max-width: 60ch; }
 
@@ -451,6 +472,8 @@ main[data-depth] { position: relative; isolation: isolate; }
 }
 /* breiter als das Handy: der Schimmer läuft innerhalb der Spalte aus statt an ihrer Kante abzubrechen */
 @media (min-width: 640px) { .tl-stage { --stage-rx: 50%; } }
+/* zwei Spalten: das Licht bleibt über der Spalte mit dem Foto; über beiden wirkte die rechte im Hellen grau wie gesperrt */
+@media (min-width: 1068px) { body:has(nav.tabbar) main:has(.tl-cols) > .tl-stage { right: 50%; } }
 .tl-stage img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; filter: blur(28px) saturate(1.4); opacity: var(--stage-opacity); transform: scale(1.15); }
 .tl-hero::before {
 	content: ''; position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise));

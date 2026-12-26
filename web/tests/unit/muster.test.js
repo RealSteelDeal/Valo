@@ -5,11 +5,11 @@ import { join } from 'node:path';
 import { UNDO_MS, UNDO_SET_MS, stamp, expired, remaining, admit } from '../../src/lib/undoClock.js';
 import { routineLabel } from '../../src/lib/routineName.js';
 import { unit, times } from '../../src/lib/format.js';
-import { netOnly, loadRefUnit, sinceText, WORD_LATER, WORD_SKIP_TODAY, WORD_NOT_DONE } from '../../src/lib/words.js';
-import { liveState, lastInput, canStart, blockedLabel, FORGOTTEN_MS } from '../../src/lib/liveGate.js';
+import { netOnly, loadRefUnit, sinceText, WORD_LATER, WORD_NOT_DONE } from '../../src/lib/words.js';
+import { liveState, lastInput, FORGOTTEN_MS } from '../../src/lib/liveGate.js';
 import { suspiciousSet, checkText } from '../../src/lib/suspicious.js';
 import { startHints, bottomBars } from '../../src/lib/priority.js';
-import { rangeError, rangeText, notSaved, missingText, submitState, parseNum, RANGES } from '../../src/lib/fieldCheck.js';
+import { rangeError, rangeText, missingText, parseNum, RANGES } from '../../src/lib/fieldCheck.js';
 
 // Gemeinsame Muster M-01 bis M-14 aus dem Lösungskatalog „Bedienung“ (Paket B0, 15. 12. 2026).
 const NB = ' ';
@@ -92,17 +92,15 @@ test('M-06, M-08, M-09, M-02: gemeinsame Wörter', () => {
 	assert.equal(loadRefUnit('per_dumbbell'), 'kg je Hantel');
 	assert.equal(loadRefUnit('assist'), 'kg Gegengewicht');
 	assert.equal(loadRefUnit('?'), 'kg');
-	assert.deepEqual([WORD_LATER, WORD_SKIP_TODAY, WORD_NOT_DONE], ['Später', 'Heute weglassen', 'nicht gemacht']);
+	assert.deepEqual([WORD_LATER, WORD_NOT_DONE], ['Später', 'nicht gemacht']);
 	assert.equal(sinceText(12), 'seit 0:12');
 	assert.equal(sinceText(75), 'seit 1:15');
 	for (const f of files(['.js', '.svelte'])) assert.doesNotMatch(strip(read(f)), /je Hand\b/, f);
 });
 
-test('M-11: laufende Einheit sperrt den zweiten Start, nach 3 h gilt sie als vergessen', () => {
+test('M-11: laufende Einheit gilt nach 3 h ohne Eingabe als vergessen', () => {
 	const start = '2026-12-15T10:00:00Z';
 	assert.equal(liveState(null), 'none');
-	assert.equal(canStart(null), true);
-	assert.equal(canStart({ startedAt: start }), false);
 	const s = { startedAt: start, touched: Date.parse('2026-12-15T11:00:00Z') };
 	assert.equal(lastInput(s), Date.parse('2026-12-15T11:00:00Z'));
 	assert.equal(liveState(s, Date.parse('2026-12-15T13:59:00Z')), 'running');
@@ -110,7 +108,6 @@ test('M-11: laufende Einheit sperrt den zweiten Start, nach 3 h gilt sie als ver
 	assert.equal(FORGOTTEN_MS, 3 * 3600 * 1000);
 	// ohne Zeitstempel: Beginn plus Planlänge
 	assert.equal(lastInput({ startedAt: start, plan: { minutes: 60 } }), Date.parse('2026-12-15T11:00:00Z'));
-	assert.equal(blockedLabel('Ganzkörper'), 'Ganzkörper – Erst die laufende Einheit beenden');
 });
 
 test('M-12: auffällige Sätze (Sprung, Wdh, 0 kg) werden markiert, Zusatzgewicht nicht', () => {
@@ -127,7 +124,7 @@ test('M-12: auffällige Sätze (Sprung, Wdh, 0 kg) werden markiert, Zusatzgewich
 	assert.equal(checkText({ kind: 'nokg' }), 'ohne Gewicht · prüfen');
 });
 
-test('G08: Feldprüfung nennt Feld und Bereich, Hauptknopf nach der Mischregel', () => {
+test('G08: Feldprüfung nennt Feld und Bereich', () => {
 	assert.equal(rangeText(RANGES.bodyKg), `Körpergewicht 30–250${NB}kg`);
 	assert.equal(rangeError('300', 'bodyKg'), `Körpergewicht 30–250${NB}kg`);
 	assert.equal(rangeError('80,5', 'bodyKg'), '');
@@ -135,12 +132,9 @@ test('G08: Feldprüfung nennt Feld und Bereich, Hauptknopf nach der Mischregel',
 	assert.equal(rangeError('', 'bodyKg', { required: true }), `Körpergewicht 30–250${NB}kg`);
 	assert.equal(rangeError('1200', 'setKg'), `Satzgewicht 0–1000${NB}kg`);
 	assert.equal(rangeError('abc', 'pulse'), `Puls 30–230${NB}/min`);
-	assert.equal(notSaved('pulse'), `Puls nicht gespeichert: außerhalb 30–230${NB}/min`);
 	assert.equal(rangeText(RANGES.minutes), 'Minuten 1–180');
 	assert.ok(Number.isNaN(parseNum('x')));
 	assert.deepEqual([missingText(0), missingText(1), missingText(2)], ['', '1 Angabe fehlt', '2 Angaben fehlen']);
-	assert.deepEqual(submitState({ missing: 2 }), { disabled: false, reason: '' });
-	assert.deepEqual(submitState({ missing: 1, singleChoice: true, reason: 'Wähle einen Tag.' }), { disabled: true, reason: 'Wähle einen Tag.' });
 });
 
 test('M-14: kein Knopf beginnt mit „Ja, …“ (außer Antworten auf echte Ja/Nein-Fragen im Trainingsprofil)', () => {

@@ -6,7 +6,7 @@
 <script>
 	import { exerciseSeries } from './stats.js';
 	import { trackingOf } from './exercises.js';
-	import { loadRefOf, volumeFactor } from './loadRef.js';
+	import { loadRefOf, volumeFactor, VOLUME_WHY } from './loadRef.js';
 	import { fmtNum } from './chart.js';
 	import { metricsOf, bestValue } from './exerciseStats.js';
 	import LineChart from './LineChart.svelte';
@@ -42,7 +42,7 @@
 	<section class="trend">
 		{#if def[0] === 'volume' && dumbbell}
 			<div class="sthelp"><h3>{def[3]}</h3><InfoButton small kind="info" title="So wird das Volumen gerechnet" controls="vol-help" bind:open={volHelp} /></div>
-			{#if volHelp}<p class="tl-bubble" id="vol-help"><b class="tl-bubble-title">So wird das Volumen gerechnet</b>Bei Kurzhanteln zählen beide Hanteln: kg je Hantel × 2 × Wiederholungen, ohne Aufwärmsätze. Von der App festgelegt.</p>{/if}
+			{#if volHelp}<p class="tl-bubble" id="vol-help"><b class="tl-bubble-title">So wird das Volumen gerechnet</b>{VOLUME_WHY}</p>{/if}
 			{#if volNote}<Message kind="info" text="Volumen zählt jetzt beide Hanteln." />{/if}
 		{:else}
 			<h3>{def[3]}</h3>

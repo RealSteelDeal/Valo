@@ -37,7 +37,13 @@ test('Desktop 1280 px: Navigation links, zwei Spalten, kein seitliches Scrollen'
 			for (const c of await cols.all()) boxes.push(await c.boundingBox());
 			expect(boxes.length).toBeGreaterThanOrEqual(2);
 			const [a, b, c] = boxes;
-			expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+			// die ersten Karten stehen auf einer Linie, auch wenn nur eine Spalte mit einem Titel beginnt (Start, Plan)
+			// (poll: die Karten gleiten beim Öffnen noch ein)
+			await expect.poll(() => page.evaluate((byCard) => {
+				const tops = [...document.querySelectorAll('main .tl-cols > .tl-col')].slice(0, 2).map((c) => (byCard ? [...c.querySelectorAll('.card, .tl-hero, .tpl, .rowbox, .disclosure')] : [c])
+					.map((e) => e.getBoundingClientRect()).filter((r) => r.height).map((r) => r.top).sort((x, y) => x - y)[0]);
+				return Math.abs(tops[0] - tops[1]);
+			}, ['/', '/plan'].includes(path)), { message: `${path}: Oberkanten der Spalten` }).toBeLessThan(2);
 			expect(b.x).toBeGreaterThan(a.x + a.width);
 			// eine dritte Hülle steht unter der linken Spalte (18. 12. 2026)
 			if (c) { expect(Math.abs(c.x - a.x)).toBeLessThan(2); expect(c.y).toBeGreaterThan(a.y + a.height); }
@@ -122,4 +128,53 @@ test('Desktop 1280 px: Unterseiten mit Navigation, Inhalt an derselben linken Ka
 	await page.goto('/plan/woche');
 	await expect(page.locator('main')).toBeVisible();
 	await expect(page.locator('nav.tabbar')).toHaveCount(0);
+});
+
+// Karten beider Spalten auf einer Linie (S-137, S-141, K-128), auch sehr breit und im schmalen Bereich mit einer Spalte
+for (const width of [1080, 1280, 1480, 1720]) {
+	test(`Desktop ${width} px: Spalten bündig, Licht des Fotos nur links, Hinweis und Sheet über dem Inhalt`, async ({ page }) => {
+		await mockApi(page, { preset: presetRoutines() });
+		await page.setViewportSize({ width, height: 860 });
+		await login(page);
+		const cols = page.locator('main .tl-cols > .tl-col');
+		await expect(cols.first()).toBeVisible();
+		const stage = page.locator('main > .tl-stage');
+		if (await stage.count()) {
+			const s = await stage.boundingBox();
+			expect(s.x + s.width).toBeLessThanOrEqual((await cols.nth(1).boundingBox()).x);
+		}
+		// Schwebendes (Hinweisleiste, Rückgängig) reicht nie über die Fuge
+		const right = await page.evaluate(() => {
+			const probe = Object.assign(document.createElement('div'), { style: 'position: fixed; left: var(--float-left); width: var(--float-w); height: 1px' });
+			document.body.append(probe);
+			const r = probe.getBoundingClientRect().right;
+			probe.remove();
+			return r;
+		});
+		expect(right).toBeLessThanOrEqual((await cols.nth(1).boundingBox()).x);
+		await page.goto('/einstellungen');
+		const labels = page.locator('main .tl-cols .tl-group-label');
+		const [l, r] = [await labels.first().boundingBox(), await page.locator('main .tl-col:nth-child(2) .tl-group-label').first().boundingBox()];
+		expect(Math.abs(l.y - r.y)).toBeLessThan(2);
+		// Das Sheet steht über der Mitte des Inhalts, nicht über der Mitte des Fensters
+		await page.goto('/plan');
+		await page.getByRole('button', { name: 'Pause einlegen' }).click();
+		const dlg = page.getByRole('dialog');
+		await expect(dlg).toBeVisible();
+		await expect.poll(async () => { const d = await dlg.boundingBox(); const m = await page.locator('main').boundingBox(); return Math.abs(d.x + d.width / 2 - (m.x + m.width / 2)); }).toBeLessThan(9);
+	});
+}
+
+test('Desktop 1280 px: Fehlerseite an der Kante des Inhalts, Formularfelder für kurze Werte nebeneinander', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await page.setViewportSize({ width: 1280, height: 860 });
+	await login(page);
+	await page.goto('/einheiten/bearbeiten?neu');
+	const when = await page.getByLabel('Datum und Startzeit').boundingBox();
+	const dur = await page.getByLabel('Dauer (Minuten)').boundingBox();
+	expect(Math.abs(when.y - dur.y)).toBeLessThan(2);
+	expect(dur.x).toBeGreaterThan(when.x + when.width);
+	const left = (await page.locator('main').boundingBox()).x;
+	await page.goto('/gibt-es-nicht');
+	expect((await page.locator('main').boundingBox()).x).toBe(left);
 });

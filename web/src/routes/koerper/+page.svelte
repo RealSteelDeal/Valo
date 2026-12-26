@@ -735,7 +735,7 @@
 				<span class="mrtx">
 					{#if goalLine.eyebrow}<span class="tl-eyebrow">{goalLine.eyebrow}</span>{/if}
 					{#if goalLine.value}<b class="mrval" class:ok={goalLine.ok}>{goalLine.value}</b>{/if}
-					{#if goalLine.sub.length}<span class="mrsub">{#each goalLine.sub as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</span>{/if}
+					{#if goalLine.sub.length}<Dots class="mrsub" parts={goalLine.sub} />{/if}
 				</span>
 			</div>
 			{#if ring?.done.length}
@@ -752,7 +752,7 @@
 
 	{#if extraAny}
 		{#snippet extraTeaser()}
-			{#each teaserParts as t, i (i)}{#if i}{' · '}{/if}{t.text}{#if t.value}{' '}<b>{t.value}</b>{/if}{/each}
+			<span class="tl-dots"><span class="tl-dots-in">{#each teaserParts as t, i (i)}<span class="tl-dot">{#if i}<span class="tl-dot-sep">{' · '}</span>{/if}{t.text}{#if t.value}{' '}<b>{t.value}</b>{/if}</span>{/each}</span></span>
 		{/snippet}
 		<Disclosure variant="teaser" class="xvals" id="weitere-werte" icon={Gauge} title="Weitere Werte" teaser={extraTeaser}>
 			<ul class="xlist">
@@ -955,24 +955,24 @@
 	</div></div>
 </main>
 
-<BottomSheet open={!!edit} onclose={() => (edit = null)} close={!edit?.confirm} title={ev ? fmtDay(ev.date, { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }) : ''}>
+<BottomSheet open={!!edit} onclose={() => (edit = null)} close={!edit?.confirm} title={!ev ? '' : ev.confirm ? `Eintrag vom ${shortDay(ev.date)} löschen?` : fmtDay(ev.date, { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' })}>
 	{#if ev}
-		<form class="grid2" onsubmit={(e) => { e.preventDefault(); saveEdit(); }}>
-			{#each [...MEASURES, ...ev.own] as x (x.key)}
-				{@const bad = ev.err?.key === x.key}
-				<div class="fld">
-					<label for="e-{x.key}" class="elabel">{fieldLabel(x)}</label>
-					<input id="e-{x.key}" inputmode="decimal" bind:value={ev.values[x.key]} placeholder="–" aria-invalid={bad || undefined} aria-describedby={bad ? 'eerr' : undefined} />
-					{#if bad}<small id="eerr" class="perr" role="alert">{ev.err.text}</small>{/if}
-				</div>
-			{/each}
-			<button class="primary wide">Speichern</button>
-		</form>
-		<p class="mute small">Ein leeres Feld entfernt diesen Wert.</p>
-		{#if ev.confirm && moreLocked}<p class="mute small">Eigene Messwerte dieses Tags bleiben, bis das Gerät entsperrt ist.</p>{/if}
 		{#if ev.confirm}
-			<div class="delask"><SheetAsk question="Eintrag vom {shortDay(ev.date)} löschen?" text="Die Werte dieses Tages werden gelöscht. Das lässt sich nicht rückgängig machen." label="Eintrag löschen" onconfirm={removeEdit} oncancel={() => (edit.confirm = false)} /></div>
+			{#if moreLocked}<p class="mute small">Eigene Messwerte dieses Tags bleiben, bis das Gerät entsperrt ist.</p>{/if}
+			<SheetAsk text="Die Werte dieses Tages werden gelöscht. Das lässt sich nicht rückgängig machen." label="Eintrag löschen" onconfirm={removeEdit} oncancel={() => (edit.confirm = false)} />
 		{:else}
+			<form class="grid2" onsubmit={(e) => { e.preventDefault(); saveEdit(); }}>
+				{#each [...MEASURES, ...ev.own] as x (x.key)}
+					{@const bad = ev.err?.key === x.key}
+					<div class="fld">
+						<label for="e-{x.key}" class="elabel">{fieldLabel(x)}</label>
+						<input id="e-{x.key}" inputmode="decimal" bind:value={ev.values[x.key]} placeholder="–" aria-invalid={bad || undefined} aria-describedby={bad ? 'eerr' : undefined} />
+						{#if bad}<small id="eerr" class="perr" role="alert">{ev.err.text}</small>{/if}
+					</div>
+				{/each}
+				<button class="primary wide">Speichern</button>
+			</form>
+			<p class="mute small">Ein leeres Feld entfernt diesen Wert.</p>
 			<button class="delday danger-out" onclick={removeEdit}><Trash aria-hidden="true" />Eintrag löschen</button>
 		{/if}
 	{/if}
@@ -1050,6 +1050,7 @@
 	/* inset -1px: deckt auch den Rand des Chips ab, damit die Trefferfläche volle 44 px hat */
 	.dateinput { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); min-height: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; }
 	.wrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+	@media (min-width: 640px) { .wrow { grid-template-columns: minmax(0, 240px) auto; justify-content: start; } } /* drei Ziffern brauchen keine ganze Spalte */
 	.kgfield { position: relative; display: block; min-width: 0; }
 	.kgfield input { width: 100%; height: var(--control-h-lg); padding-right: 40px; font-weight: 600; color: var(--foreground); }
 	.kgunit { position: absolute; right: 12px; top: 50%; translate: 0 -50%; color: var(--muted-foreground); font-size: var(--fs-lg); pointer-events: none; }
@@ -1111,8 +1112,7 @@
 	.mrarc.zero { visibility: hidden; }
 	.mrtx { display: grid; gap: 2px; min-width: 0; }
 	.mrval { font: var(--num-weight) var(--num-md) / 1.1 var(--num-font); color: var(--foreground); }
-	.mrsub { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.mrsub .nw { white-space: nowrap; }
+	.mrtx :global(.mrsub) { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.mrdone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.mrchip { padding: 2px 8px; border-radius: var(--chip-radius); background: var(--success-soft); color: var(--success-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 	.field { font-size: var(--fs-md); }
@@ -1191,6 +1191,5 @@
 	.step.next .stepic { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary-ink); }
 	/* Gefahr außerhalb der Rückfrage als Rahmen in --destructive-ink, Icon mit Abstand zum Text (Korrektur B10) */
 	.delday { gap: 6px; }
-	.delask { margin-top: 12px; }
 	.delday :global(svg) { width: 18px; height: 18px; flex: none; }
 </style>

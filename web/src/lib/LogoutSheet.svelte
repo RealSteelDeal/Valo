@@ -10,6 +10,7 @@
 <script>
 	import BottomSheet from './BottomSheet.svelte';
 	import { holder } from './gesture.js';
+	import { focusSoon } from './focusSoon.js';
 
 	const UPLOAD_HINT = 'Gespeichertes lädt die App von selbst hoch, sobald Netz da ist – dann erst abmelden.';
 	let { ask = null, busy = false, onconfirm, onclose, children = undefined, after = undefined, hint = UPLOAD_HINT } = $props();
@@ -35,8 +36,8 @@
 		{@render children?.(view)}
 		<p>Beim Abmelden wird das gelöscht und lässt sich nicht zurückholen.{#if view.deletes}{' '}Gelöschtes bleibt dann am Server und taucht nach dem Anmelden wieder auf.{/if}{#if view.waiting || view.activities || view.photos || view.running || view.unsent || view.deletes || (view.localOnly && hintText !== UPLOAD_HINT)}{' '}{hintText}{/if}</p>
 		{@render after?.(view)}
-		<button class="danger" onclick={onconfirm} disabled={busy}>Abmelden und löschen</button>
-		<button class="secondary" onclick={onclose}>Abbrechen</button>
+		<button class="danger" onclick={onconfirm} disabled={busy}>Abmelden und Daten löschen</button>
+		<button class="secondary" {@attach focusSoon} onclick={onclose}>Abbrechen</button>
 	{/if}
 </BottomSheet>
 

@@ -6,6 +6,7 @@
 	// erlaubte Tage aus `canDrop`, Griff nur am offenen Termin, den das Ziehen bewegt (`canGrip`), gleiche Regeln wie „Verschieben“ im Sheet). Der Griff zieht sofort (kein Halten),
 	// die Seite scrollt am Rand mit. Name je Zeile aus `dayLabel` (beginnt mit dem sichtbaren „Mo 21“), Name der Liste
 	// `WEEK_STRIP_LABEL`. `days` aus `weekDays`, `minutes(routine)` für „ca. 75 min“.
+	import Dots from './Dots.svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import { approxMin } from './format.js';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
@@ -116,7 +117,7 @@
 					{#if d.slot}
 						<span class="ev" style:translate={drag?.from === i ? `0 ${drag.dy}px` : null}>
 							<span class="ic">{#if st.state === 'done' || st.state === 'early'}<Check strokeWidth={3} />{:else if d.slot.kind === 'kraft'}<Dumbbell />{:else}<HeartPulse />{/if}</span>
-							<span class="tx"><b>{nameOf(d)}</b><small class="dt">{metaOf(d, st)}</small></span>
+							<span class="tx"><b>{nameOf(d)}</b><small class="dt"><Dots text={metaOf(d, st)} /></small></span>
 							{#if ondrop && canGrip?.(i) && canDrag?.(i)}
 								<!-- Griff: kein eigener Knopf (Tastatur und Screenreader verschieben im Tag-Sheet) -->
 								<span class="grip" aria-hidden="true" data-grip onpointerdown={(e) => down(e, i)} onpointermove={move} onpointerup={up} onpointercancel={cancel} onlostpointercapture={cancel}><GripVertical /></span>

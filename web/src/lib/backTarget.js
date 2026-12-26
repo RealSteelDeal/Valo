@@ -6,7 +6,7 @@ export const BACK = {
 	einheiten: { href: '/verlauf?tab=einheiten', text: 'Verlauf' },
 	koerper: { href: '/koerper', text: 'Körper' },
 	plan: { href: '/plan', text: 'Plan' },
-	// „Alte Einträge prüfen“ (L-E05) liegt im Akkordeon „Scheiben und Gewichte“; der Anker öffnet es wieder
+	// „Alte Einträge prüfen“ (L-E05) liegt im Akkordeon „Scheiben & Gewichte“; der Anker öffnet es wieder
 	einstellungen: { href: '/einstellungen#scheiben', text: 'Einstellungen' }
 };
 

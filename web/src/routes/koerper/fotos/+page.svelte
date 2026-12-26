@@ -707,7 +707,7 @@
 			</div>
 		{/if}
 		<p class="mute small tip">{PHOTO_TIP}</p>
-		<div class="pbar"><button class="primary" disabled={saving} onclick={saveDraft}>{saving ? 'Speichert …' : 'Speichern'}</button></div>
+		<div class="tl-sheet-foot pbar"><button class="primary" disabled={saving} onclick={saveDraft}>{saving ? 'Speichert …' : 'Speichern'}</button></div>
 	{/if}
 </BottomSheet>
 
@@ -833,7 +833,7 @@
 	/* Vorschau beim Speichern kleiner, damit Datum, Ansicht und „Speichern“ ohne Scrollen zu sehen sind */
 	:global(.photosheet) .draftimg, :global(.photosheet) .draftimg img { max-height: min(36svh, 300px); }
 	/* „Speichern“ fest unten im Sheet (wie .pbar im Übungs-Picker) */
-	:global(.photosheet) .pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; margin: 10px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
+	:global(.photosheet) .pbar { margin-top: 10px; }
 	:global(.photosheet) .pbar button { width: 100%; min-height: var(--btn-height); font-size: var(--fs-xl); }
 	:global(.photosheet) .editform { display: grid; }
 	:global(.photosheet) .retry { display: flex; align-items: center; justify-content: center; gap: 8px; }

@@ -1,4 +1,5 @@
 <script>
+	import Dots from '$lib/Dots.svelte';
 	import { weekdayMon, serverDate } from '$lib/dates.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto, afterNavigate } from '$app/navigation';
@@ -253,7 +254,7 @@
 	// Kopf (L-T18/L-T19/L-T20/L-T75): nie ein Rest mit Zahlen, nur der nächste Termin bzw. „Diese Woche ist alles erledigt.“;
 	// nennt die Karte „Als Nächstes“ den ersten schon, der Kopf den danach (keine zwei „Als Nächstes“).
 	const sub = $derived(setup ? '' : headLine({ entries, plan, list: shown, now: today, since, week, activities, paused: pdays, lead: hasToday || earlySlot || (hero && !hero.catchUp) ? 'Danach' : 'Als Nächstes', skip: hero && !hero.catchUp && !nextUp?.entry?.optional ? 1 : 0 }));
-	// Tag-Sheet (L-S01): Tipp auf einen Tag der Woche, „Umplanen“, „Anderer Tag“ und die Mitteilung „/?umplanen“
+	// Tag-Sheet (L-S01): Tipp auf einen Tag der Woche, „Umplanen“, „Termin verschieben“ und die Mitteilung „/?umplanen“
 	let dayOpen = $state(null);
 	let briskOpen = $state(false);
 	const ti = $derived(weekdayMon(today));
@@ -790,7 +791,7 @@
 		<!-- offline: Hinweisleiste des Layouts unten über der Tab-Leiste (AppBanner, R7; vorher nur hier) -->
 
 		<!-- Desktop: links was jetzt zählt (Heute, Woche), rechts Schnellzugriff und Zuletzt (Mockup DeskStart) -->
-		<div class="tl-cols"><div class="tl-col">
+		<div class="tl-cols tl-cols--lift"><div class="tl-col">
 		{#if live.s}
 			<Button href="/einheit" size="lg" class="resume primary mt-5 h-12 w-full justify-between">
 				<span class="flex min-w-0 items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Einheit fortsetzen'}</span>
@@ -859,8 +860,8 @@
 					<a href={entryHref(last, 'start')} aria-label="Zuletzt: {fmtDate(last.started)} · {last.kind === 'kraft' ? 'Kraft' : 'Ausdauer'} – Einheit öffnen">
 						<History class="ico" aria-hidden="true" />
 						<span class="txt">
-							<b>Zuletzt: {fmtDate(last.started)} · {last.kind === 'kraft' ? 'Kraft' : 'Ausdauer'}</b>
-							<span class="sh">{#each [...doneParts(last), ...(last.shoulder != null ? [`Schulter ${last.shoulder}`] : [])] as part, i (i)}{#if i}{' · '}{/if}<span class="nw">{part}</span>{/each}</span>
+							<b><Dots text={`Zuletzt: ${fmtDate(last.started)} · ${last.kind === 'kraft' ? 'Kraft' : 'Ausdauer'}`} /></b>
+							<Dots class="sh" parts={[...doneParts(last), ...(last.shoulder != null ? [`Schulter ${last.shoulder}`] : [])]} />
 						</span>
 						<ChevronRight class="chev" aria-hidden="true" />
 					</a>
@@ -909,8 +910,6 @@
 	:global(.wchev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	/* Tage bis in den Kartenrand, damit jede Spalte auch bei 360 px ≥ 44 px breit ist (Knopf je Tag, L-S01) */
 	:global([data-slot='card'].week ol.days) { margin: 0 calc(-1 * min(12px, var(--card-pad))); }
-	/* Hauptaktion fest unten im Sheet (Ebene 2), wie .pbar */
-	.nw { white-space: nowrap; }
 	.tpl-head { display: flex; align-items: center; gap: 12px; }
 	.adopted { margin: 10px 2px 0; }
 	.all { margin-top: 4px; }
@@ -931,7 +930,7 @@
 	.recent .txt b { font-weight: 600; }
 	.recent :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
 	.recent :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
-	.recent .sh { color: var(--muted-foreground); font-size: var(--fs-md); }
+	.recent :global(.sh) { color: var(--muted-foreground); font-size: var(--fs-md); }
 	.qsheet { display: grid; gap: 10px; }
 	.qlist :global(.tl-setting) { padding-left: var(--card-pad); padding-right: var(--card-pad); }
 	.qsheet p { margin: 0; font-size: var(--fs-base); }

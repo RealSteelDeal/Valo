@@ -225,7 +225,7 @@
 				{#if show('type')}<small class="err">{errors.type}</small>{/if}
 			</div>
 
-			<label>Datum und Startzeit
+			<label class="half">Datum und Startzeit
 				<input type="datetime-local" max={nowInput()} bind:value={form.started} oninput={() => (startTouched = true)} aria-invalid={show('started') ? 'true' : undefined} />
 				{#if show('started')}<small class="err">{errors.started}</small>{/if}
 			</label>
@@ -304,6 +304,7 @@
 	.fields { display: grid; gap: 16px; margin-top: 18px; }
 	label, .field { display: grid; gap: 6px; font-size: var(--fs-base); min-width: 0; }
 	label input, label textarea { width: 100%; min-width: 0; }
+	@media (min-width: 640px) { .half { max-width: calc(50% - 4px); } }
 	.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }

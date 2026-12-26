@@ -1,6 +1,6 @@
 <!--
 	Sheet „Gewicht: <Übung>“ (L-Z01, Muster M-08; zusammengelegt mit L-T13/L-T14): ein Baustein für Einstellungen
-	(Akkordeon „Scheiben und Gewichte“), Routine-Editor und Einheit. Wie wird beladen? „Scheiben | Fester Schritt“.
+	(Akkordeon „Scheiben & Gewichte“), Routine-Editor und Einheit. Wie wird beladen? „Scheiben | Fester Schritt“.
 	- Scheiben (users.plates.ex[key] = { base, sides }): Leergewicht mit Vorgabe nach Gerät (plateDefault, (F)), Beladen
 	  beide Seiten | eine Seite, Zeile „Kleinster Schritt: … (aus deinen Scheiben)“.
 	- Fester Schritt (users.load_steps[key]): Chips „Kleinster Gewichtsschritt“, Feldhilfe sichtbar, Begründung hinter

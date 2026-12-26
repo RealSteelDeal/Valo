@@ -1,4 +1,5 @@
 <script>
+	import Dots from '$lib/Dots.svelte';
 	import { serverDate } from '$lib/dates.js';
 	import { radioGroup, nextIndex } from '$lib/radioGroup.js';
 	import { onMount, untrack } from 'svelte';
@@ -397,6 +398,8 @@
 		replaceState(u, {});
 	}
 	function setTab(t) { tab = t; syncUrl(); ensureData(); }
+	let tabsAtEnd = $state(true);
+	const atEnd = (node) => node.scrollLeft + node.clientWidth >= node.scrollWidth - 2;
 	// rollbare Leiste bei 360 px: der gewählte Reiter bleibt im Bild
 	$effect(() => { document.getElementById(`tab-${tab}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); });
 	// Segmentleiste (V30): ein Tab-Stopp, Pfeiltasten und Pos1/Ende wechseln das Segment (ARIA-Muster „Tabs“, Aktivierung folgt dem Fokus)
@@ -548,9 +551,9 @@
 		{#snippet action()}<Button variant="outline" href="/einheiten/bearbeiten?neu&von=verlauf" aria-label="Nachtragen: Einheit"><Plus aria-hidden="true" />Nachtragen</Button>{/snippet}
 	</PageHeader>
 
-	<div class="tabs" role="tablist" aria-label="Bereich">
+	<div class="tabs" class:atend={tabsAtEnd} role="tablist" aria-label="Bereich" onscroll={(e) => (tabsAtEnd = atEnd(e.currentTarget))} {@attach (node) => { const ro = new ResizeObserver(() => (tabsAtEnd = atEnd(node))); ro.observe(node); return () => ro.disconnect(); }}>
 		{#each TABS as [id, label] (id)}
-			<button role="tab" id="tab-{id}" aria-selected={tab === id} aria-controls="panel" tabindex={tab === id ? 0 : -1} onclick={() => setTab(id)} onkeydown={tabKey}>{label}</button>
+			<button role="tab" id="tab-{id}" aria-selected={tab === id} aria-controls="panel" tabindex={tab === id ? 0 : -1} onclick={() => setTab(id)} onkeydown={tabKey} data-label={label}>{label}</button>
 		{/each}
 	</div>
 
@@ -657,6 +660,8 @@
 					</section>
 				{/if}
 
+				{#if noSeries}{@render seriesCard()}{/if}
+				</div><div class="tl-col">
 				{#if journey.rows.length}
 					<!-- Der lange Bogen (Lukas 23. 12. 2026): erster Arbeitssatz gegen den besten der letzten 4 Wochen; Tipp öffnet die Übung -->
 					<section class="card strend" data-testid="strength-journey" data-damped={journey.damped || undefined}>
@@ -666,7 +671,7 @@
 								<li><button type="button" class="strow" aria-label="{r.name}: am Anfang {setShort(r.first, r.unit)}, jetzt {setShort(r.now, r.unit)}{!journey.damped && r.gain ? `, ${r.gain}` : ''}" onclick={() => openTrend(r.key)}>
 									<span class="jbody">
 										<span class="stname">{r.name}</span>
-										<span class="jsub">Am Anfang {setShort(r.first, r.unit)} · jetzt {setShort(r.now, r.unit)}</span>
+										<Dots class="jsub" parts={[`Am Anfang ${setShort(r.first, r.unit)}`, `jetzt ${setShort(r.now, r.unit)}`]} />
 									</span>
 									{#if !journey.damped && r.gain}<span class="stval up">{r.gain}</span>{/if}
 									<ChevronRight class="schev" aria-hidden="true" />
@@ -676,9 +681,6 @@
 						{#if journeyTrainer}<p class="jline" data-testid="journey-line">{journeyTrainer}</p>{/if}
 					</section>
 				{/if}
-
-				{#if noSeries}{@render seriesCard()}{/if}
-				</div><div class="tl-col">
 
 				{#if milesSum || yearRow || monthRowV}
 					<section class="card achieve">
@@ -710,7 +712,7 @@
 									<span class="ssub">Eine Aufgabe für den {monthRowV.name} aus deinem Plan</span>
 								{:else}
 									<span class="stitle">Monatsaufgabe {monthRowV.name}</span>
-									<span class="ssub">{monthRowV.task.title} · {monthRowV.state === 'done' ? 'geschafft' : monthRowV.progress.text}</span>
+									<Dots class="ssub" text={`${monthRowV.task.title} · ${monthRowV.state === 'done' ? 'geschafft' : monthRowV.progress.text}`} />
 								{/if}
 							</span>
 							<ChevronRight class="schev" aria-hidden="true" />
@@ -968,7 +970,11 @@
 	@media (max-width: 379px) {
 		.tabs { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
 		.tabs::-webkit-scrollbar { display: none; }
-		.tabs button { flex: none; padding: 0 12px; font-size: var(--fs-md); scroll-snap-align: center; }
+		.tabs button { flex: none; display: grid; align-content: center; justify-items: center; padding: 0 12px; font-size: var(--fs-md); scroll-snap-align: center; }
+		/* Platz für die fette Schrift des gewählten Reiters vorhalten, sonst springen die Nachbarn beim Wechsel */
+		.tabs button::after { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
+		/* Zeichen, dass die Leiste rollt: der angeschnittene Reiter läuft am rechten Rand aus, bis das Ende erreicht ist */
+		.tabs:not(.atend) { -webkit-mask-image: linear-gradient(90deg, oklch(0 0 0) calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, oklch(0 0 0) calc(100% - 28px), transparent); }
 	}
 	/* Gewähltes Segment auch im dunklen Theme erkennbar (UX-Prüfung V31): Rand wie das neutrale Segment, kräftigere Schrift */
 	.tabs button[aria-selected='true'] { background: var(--card); color: var(--foreground); font-weight: 700; box-shadow: inset 0 0 0 1px var(--control-border), 0 1px 3px var(--shadow-color); }
@@ -1000,7 +1006,7 @@
 	.sthead .sub { font-weight: 400; white-space: nowrap; text-transform: none; }
 	.jrows { margin-top: 8px; }
 	.jbody { flex: 1; min-width: 0; display: grid; gap: 2px; }
-	.jsub { font-size: var(--fs-sm); line-height: 1.35; color: var(--muted-foreground); }
+	.jbody :global(.jsub) { font-size: var(--fs-sm); line-height: 1.35; color: var(--muted-foreground); }
 	.stval.up { color: var(--record-ink); }
 	.jline { margin: 10px 0 0; font-size: var(--fs-base); line-height: 1.4; color: var(--foreground); }
 	/* Zeile „Serie“ im Look einer Akkordeon-Zeile (.tl-acc-link), unten in der Wochenkarte */
@@ -1019,7 +1025,7 @@
 	.sico :global(svg) { width: var(--acc-icon); height: var(--acc-icon); }
 	.sbody { flex: 1; min-width: 0; display: grid; gap: 2px; }
 	.stitle { font: var(--acc-title-font); color: var(--foreground); }
-	.ssub { font-size: var(--acc-teaser-size); line-height: 1.35; color: var(--muted-foreground); }
+	.ssub, .achieve :global(.ssub) { font-size: var(--acc-teaser-size); line-height: 1.35; color: var(--muted-foreground); }
 	.streakrow :global(.schev), .miles :global(.schev) { flex: none; width: 20px; height: 20px; color: var(--info-ink); }
 	/* Serienpfad (Entscheidung 7. 12. 2026): Kopf als Zeile „Serie“ oben in der Karte, darunter pro Woche ein Ringpaar */
 	.series { padding-top: 0; }

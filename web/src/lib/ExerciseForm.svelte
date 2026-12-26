@@ -376,7 +376,7 @@
 	{/if}
 
 	{#if msg}<p class="msg" role="alert"><OkText text={msg} /></p>{/if}
-	<div class="acts">
+	<div class="tl-sheet-foot acts">
 		{#if missing}
 			<p class="actline">
 				<span class="miss" role="alert">{missing === 1 ? '1 Angabe fehlt' : `${missing} Angaben fehlen`}</span>
@@ -405,12 +405,7 @@
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	/* Hauptaktion fest unten im Sheet (Ebene 2, Korrektur B3): das Formular ist höher als das Sheet; wie .pbar im Picker */
-	.acts {
-		position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1;
-		display: grid; gap: 4px;
-		margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
-		background: var(--card); border-top: 1px solid var(--border);
-	}
+	.acts { gap: 4px; }
 	.acts .primary { width: 100%; min-height: var(--btn-height); font-size: var(--fs-xl); white-space: nowrap; }
 	.actline { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: var(--fs-md); }
 	.miss { color: var(--destructive-ink); font-weight: 600; }

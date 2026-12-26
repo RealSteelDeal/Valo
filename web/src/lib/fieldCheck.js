@@ -36,20 +36,5 @@ export function rangeError(value, range, { required = false } = {}) {
 	return Number.isNaN(n) || n < r.min || n > r.max ? rangeText(r) : '';
 }
 
-/** „Puls nicht gespeichert: außerhalb 30–230 /min“. */
-export function notSaved(range) {
-	const r = typeof range === 'string' ? RANGES[range] : range;
-	return `${r.label} nicht gespeichert: außerhalb ${r.min}–${r.max}${r.unit ? `${NB}${r.unit}` : ''}`;
-}
-
 /** „1 Angabe fehlt“ / „2 Angaben fehlen“ ('' bei 0). */
 export const missingText = (n) => (n > 0 ? (n === 1 ? '1 Angabe fehlt' : `${n} Angaben fehlen`) : '');
-
-/**
- * Mischregel C: Knopf gesperrt nur, wenn genau eine Wahl fehlt (der Grund steht darüber); sonst tippbar.
- * → { disabled, reason }.
- */
-export function submitState({ missing = 0, singleChoice = false, reason = '' } = {}) {
-	if (missing > 0 && singleChoice) return { disabled: true, reason };
-	return { disabled: false, reason: '' };
-}

@@ -11,6 +11,7 @@
 	import { tick } from 'svelte';
 	import { weekdayMon } from './dates.js';
 	import BottomSheet from './BottomSheet.svelte';
+	import Dots from './Dots.svelte';
 	import KindIcon from './KindIcon.svelte';
 	import NetOnly from './NetOnly.svelte';
 	import Message from './Message.svelte';
@@ -137,7 +138,7 @@
 			{#if step === 'day'}
 				{#if !slot}<p class="dfree" data-testid="day-free">Kein Termin an diesem Tag.</p>{/if}
 				{#if slot}
-					<p class="dhead"><KindIcon kind={slot.kind} size="sm" /><span>{headLine}{#if slot.entry.movedFrom != null}<small>verschoben von {WEEKDAYS[slot.entry.movedFrom].slice(0, 2)}</small>{/if}</span></p>
+					<p class="dhead"><KindIcon kind={slot.kind} size="sm" /><span><Dots text={headLine} />{#if slot.entry.movedFrom != null}<small>verschoben von {WEEKDAYS[slot.entry.movedFrom].slice(0, 2)}</small>{/if}</span></p>
 				{/if}
 				{#if slot?.done}
 					<p class="dstate" data-testid="day-done"><Check aria-hidden="true" />{slot.doneOn === d.i ? 'Erledigt' : `Erledigt am ${WEEKDAYS[days[slot.doneOn].date.getDay()]}`}</p>
@@ -199,7 +200,7 @@
 
 				{#if err}<Message kind="error">{err}</Message>{/if}
 				{#if slot && !slot.done && !isToday && canMove}
-					<div class="mbar">
+					<div class="tl-sheet-foot mbar">
 						<NetOnly verb="Verschieben" />
 						{#if net.online && !picked}<p class="mnote">Wähle einen Tag.</p>{/if}
 						<button type="button" class="primary" disabled={!picked || !net.online || busy} onclick={() => moveTo(slot, picked)}>Nur diese Woche verschieben</button>
@@ -208,7 +209,7 @@
 			{:else if step === 'move'}
 				{@render dayChips()}
 				{#if err}<Message kind="error">{err}</Message>{/if}
-				<div class="mbar">
+				<div class="tl-sheet-foot mbar">
 					<NetOnly verb="Verschieben" />
 					{#if net.online && !picked}<p class="mnote">Wähle einen Tag.</p>{/if}
 					<button type="button" class="primary" disabled={!picked || !net.online || busy} onclick={() => moveTo(slot, picked)}>Nur diese Woche verschieben</button>
@@ -242,7 +243,7 @@
 					{#if reminder}<b>Erinnerung:</b>{' '}Nur, wenn der Termin noch nicht erledigt ist.{:else}Erinnerungen sind aus –{' '}<a href="/einstellungen#mitteilungen">Einstellungen</a>{/if}
 				</p>
 				{#if err}<Message kind="error">{err}</Message>{/if}
-				<div class="mbar">
+				<div class="tl-sheet-foot mbar">
 					<NetOnly verb="Wochenplan ändern" />
 					<button type="button" class="primary" disabled={!dirty || !net.online || busy} onclick={savePlan}>Speichern</button>
 				</div>
@@ -270,7 +271,7 @@
 <style>
 	.dsheet { display: grid; gap: 12px; }
 	.dhead { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--fs-base); line-height: 1.35; }
-	.dhead span { display: grid; }
+	.dhead > span { display: grid; min-width: 0; }
 	.dhead small { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.dfree { margin: 0; color: var(--muted-foreground); font-size: var(--fs-base); }
 	.dstate { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--success-ink); font-size: var(--fs-base); font-weight: 600; }
@@ -299,7 +300,6 @@
 	.cd { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 	.cpick { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--primary-ink); }
 	.dgap { margin: 0; font-size: var(--fs-md); color: var(--muted-foreground); line-height: 1.4; }
-	.mbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; display: grid; gap: 8px; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
 	.mbar .primary { width: 100%; }
 	.mnote { margin: 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.opts { display: grid; gap: 2px; }

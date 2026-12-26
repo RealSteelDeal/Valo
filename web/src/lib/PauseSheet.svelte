@@ -184,7 +184,7 @@
 			<!-- auch im eigenen Zeitraum (Wochenart „Pause“ im Ritual) der Weg zum Grund, wenn er noch nicht wählbar ist (25. 12. 2026) -->
 			{#if askReason}<ReasonPicker id="pause-reason-range" value={reason} onchange={(v) => (reason = v)} />{:else if reasonWay === 'consent'}<ReasonWay ziel={here} />{:else if reasonWay === 'locked'}<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 		{/if}
-		<div class="pbar">
+		<div class="tl-sheet-foot pbar">
 			{#if view === 'range' && rangeCount}<p class="pnote">{rangeCount.total ? `${slotsText(rangeCount).replace(':', ' pausiert:')}` : 'Keine Termine in diesem Zeitraum'}</p>{/if}
 			<button type="button" class="primary" disabled={view === 'range' ? !rangeOk : !chosen} onclick={go} data-testid="pause-go">{goLabel}</button>
 		</div>
@@ -207,7 +207,6 @@
 	.pf small { font-size: var(--fs-xs); color: var(--muted-foreground); }
 	.pf b { font-size: var(--fs-lg); font-weight: 600; }
 	.pf[data-on] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-	.pbar { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); display: grid; gap: 8px; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); }
 	.pbar .primary { width: 100%; }
 	.pnote { margin: 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.pnote.warn { color: var(--destructive-ink); }
