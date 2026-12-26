@@ -34,18 +34,26 @@ done
 need "$app" 'com.apple.developer.healthkit'
 need "$app" '<string>webcredentials:training.schuetters.at</string>'
 need "$app" '<string>production</string>'
-# Umlaute im Zertifikatsnamen: nur die Bytefolge benennen, nie den Namen.
-(cd "$dir" && codesign -d --extract-certificates="$dir/cert" "$app" 2>/dev/null)
+# Diagnose: warum die Bedingung nicht erfüllt ist. Nur Bytes über ASCII und Vergleiche ausgeben, nie den Namen.
+codesign -d --extract-certificates="$dir/cert" "$app" 2>/dev/null
 codesign -d -r- "$app" > "$dir/requirement" 2>/dev/null
-python3 - "$dir/cert0" "$dir/requirement" <<'PY'
-import re, sys
-for label, path in (('Zertifikat', sys.argv[1]), ('Bedingung', sys.argv[2])):
-    data = open(path, 'rb').read()
-    # codesign schreibt Werte mit Umlaut teils als Hex-Zahl
-    data += b' '.join(bytes.fromhex(h.decode()) for h in re.findall(rb'0x((?:[0-9a-fA-F]{2})+)', data))
-    whole = re.search(rb'[A-Za-z]\xc3[\xa4\xb6\xbc\x84\x96\x9c\x9f][a-z]', data)
-    split = re.search(rb'[aouAOU]\xcc\x88[a-z]', data)
-    print(f'{label}: Umlaut als ein Zeichen {bool(whole)}, zerlegt {bool(split)}')
+codesign --verify --strict --verbose=4 "$app" 2>&1 | sed "s|$dir||g" | tail -3 || true
+codesign --verify --verbose=4 -R="=anchor apple generic and certificate leaf[subject.OU] = \"$APPLE_TEAM_ID\"" "$app" 2>&1 | sed "s|$dir||g; s|$APPLE_TEAM_ID|TEAM|g" | tail -2 || true
+python3 - "$dir/cert0" "$dir/requirement" <<'PY' || true
+import re, sys, unicodedata
+der = open(sys.argv[1], 'rb').read()
+names = []
+for m in re.finditer(rb'\x06\x03\x55\x04\x03(.)(.)', der, re.S):
+    names.append((m.group(1)[0], der[m.end():m.end() + m.group(2)[0]]))
+tag, cn = names[-1]
+raw = open(sys.argv[2], 'rb').read()
+m = re.search(rb'subject\.CN\]\s*(=|/\* exists \*/)?\s*("([^"]*)"|0x([0-9a-fA-F]+)|(\S+))', raw)
+want = m.group(3) if m.group(3) is not None else bytes.fromhex(m.group(4).decode()) if m.group(4) else m.group(5)
+high = lambda b: ' '.join(f'{x:02x}' for x in b if x > 127) or 'keine'
+nfc = lambda b: unicodedata.normalize('NFC', b.decode('utf-8', 'replace'))
+print(f'Zertifikat: Typ {tag:#04x}, {len(cn)} Bytes, über ASCII: {high(cn)}')
+print(f'Bedingung: {len(want)} Bytes, über ASCII: {high(want)}, Hex-Form {bool(m.group(4))}')
+print(f'gleich: {cn == want}, gleich nach Zusammensetzen der Umlaute: {nfc(cn) == nfc(want)}')
 PY
 rm -rf "$dir"
 exit $fail
