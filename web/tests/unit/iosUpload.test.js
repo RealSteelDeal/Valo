@@ -66,7 +66,14 @@ test('Signatur und Bau: automatisch, HealthKit im Entitlement, Upload nur von ma
 	const yml = readFileSync(join(WEB, '../.github/workflows/ios.yml'), 'utf8');
 	assert.match(yml, /options: \[macos-26, macos-26-intel\]\s+default: macos-26\n/);
 	assert.match(yml, /runs-on: \$\{\{ inputs\.runner \}\}/);
-	assert.match(yml, /if: github\.ref == 'refs\/heads\/main'/);
+	const step = (name) => yml.slice(yml.indexOf(`- name: ${name}`)).split(/\n {6}(?:- |# )/)[0];
+	assert.match(yml, /- name: Zu TestFlight hochladen\n\s+#.*\n\s+if: [^\n]*&& github\.ref == 'refs\/heads\/main'/);
+	assert.equal((yml.match(/optionsPlist "\$RUNNER_TEMP\/upload\.plist"/gi) || []).length, 1);
+	// Archiv ohne Entwickler-Signatur (kein registriertes Gerät nötig): Dann müssen die Entitlements jedes Ziels von Hand hinein.
+	assert.match(step('Archivieren'), /CODE_SIGNING_ALLOWED=NO archive/);
+	const targets = [...pbx.matchAll(/CODE_SIGN_ENTITLEMENTS = (\w+)\//g)].map((m) => m[1]);
+	for (const name of new Set(targets)) assert.ok(step('Archivieren').includes(name), name);
+	assert.match(step('Für den App Store signieren'), /ipa-signature\.sh/);
 	assert.match(yml, /<key>method<\/key><string>app-store-connect<\/string>/);
 	assert.match(yml, /-allowProvisioningUpdates/);
 });

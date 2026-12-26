@@ -57,35 +57,52 @@ jobs:
 
       - name: TestFlight-Zugang vorhanden?
         id: asc
-        # Nur von main: ein Lauf auf einem Arbeitszweig lüde sonst ungemergten Code zu TestFlight (Prüfung 23. 12. 2026, M6).
-        if: github.ref == 'refs/heads/main'
         run: |
           if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$APPLE_TEAM_ID" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::App-Store-Connect-Secrets fehlen – kein TestFlight-Upload."
           fi
-      - name: Archivieren und zu TestFlight hochladen
+      # Ohne Entwickler-Signatur: Die verlangt ein registriertes Gerät und legte auf jedem Rechner ein neues Zertifikat an.
+      # Die Ad-hoc-Signatur trägt nur die Entitlements ein, die der Export für die App-Store-Signatur übernimmt.
+      - name: Archivieren
         if: steps.asc.outputs.ok == 'true'
         run: |
-          KEY="$RUNNER_TEMP/AuthKey.p8"
-          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CODE_SIGNING_ALLOWED=NO archive -quiet
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          for ext in ValoWidgets ValoNotify; do
+            codesign --force --sign - --entitlements "ios/App/$ext/$ext.entitlements" "$APP/PlugIns/$ext.appex"
+          done
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements "$APP"
+      - name: Für den App Store signieren und prüfen
+        if: steps.asc.outputs.ok == 'true'
+        run: |
+          for dest in export upload; do
+            cat > "$RUNNER_TEMP/$dest.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>$dest</string>
             <key>signingStyle</key><string>automatic</string>
             <key>teamID</key><string>$APPLE_TEAM_ID</string>
           </dict></plist>
           EOF
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            "${AUTH[@]}" archive -quiet
+          done
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ios/checks/ipa-signature.sh "$RUNNER_TEMP"/export/*.ipa
+      - name: Zu TestFlight hochladen
+        # Nur von main: ein Lauf auf einem Arbeitszweig lüde sonst ungemergten Code zu TestFlight (Prüfung 23. 12. 2026, M6).
+        if: steps.asc.outputs.ok == 'true' && github.ref == 'refs/heads/main'
+        run: >
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive"
+          -exportOptionsPlist "$RUNNER_TEMP/upload.plist" -exportPath "$RUNNER_TEMP/upload" -allowProvisioningUpdates
+          -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
       - name: Schlüssel entfernen
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
