@@ -346,7 +346,8 @@ func TestAPNsSubscriptionLifecycle(t *testing.T) {
 	}
 
 	// Ein Abo, das die App 60 Tage nicht erneuert hat, endet ohne Anfrage an Apple; ein erneuertes bleibt.
-	later := now.Add(61 * 24 * time.Hour)
+	// Ab der echten Uhr: `updated` setzt PocketBase selbst; vom festen `now` aus lief der Test am 26. 12. 2026 ab.
+	later := time.Now().Add(61 * 24 * time.Hour)
 	s.Now = func() time.Time { return later }
 	before = len(srv.calls)
 	if n, err := s.SendToUser(context.Background(), u.Id, Message{Title: "x", URL: "/", Tag: "reminder"}); n != 0 || err != nil {

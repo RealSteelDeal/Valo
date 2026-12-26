@@ -35,4 +35,6 @@ Unabhängig, ohne Kenntnis des ersten Durchgangs: 14 Funde (0 × P1, 2 × P2, 12
 
 Unit 1937 von 1937, ESLint und svelte-check ohne Meldung. Voller E2E-Lauf in Chromium 851 von 858; die sieben übrigen prüften den alten Stand (× an der Frage „Einheit verwerfen?“, gleich breite Reiter bei 360 px, Wortlaut und Leerzeichen) und sind angepasst und einzeln grün. Dabei gefunden und zurückgenommen: Der Teaser „Dein Training“ hatte das Wort „verschlüsselt“ verloren. Bundle: Skripte 848,4 von 880 kB, Stile 90,5 von 91 kB, Erstaufruf 415,4 von 425 kB.
 
+Nachtrag aus der CI: Der Go-Test `TestAPNsSubscriptionLifecycle` rechnete ab einem festen Datum und fiel seit dem 26. 12. 2026, 10:00 UTC, auf jedem Stand durch, auch auf `main`. Er rechnet jetzt ab der echten Uhr (nur der Test, der Server war richtig). Keine weiteren Go-Tests mit demselben Muster; `go test ./...` grün.
+
 iOS: gleicher Build in der WKWebView, keine nativen Teile berührt. Am iPhone ändern sich Wörter, Umbrüche und Rückfragen; das iPad im Querformat bekommt die Änderungen fürs breite Fenster, Hover greift dort nicht.
