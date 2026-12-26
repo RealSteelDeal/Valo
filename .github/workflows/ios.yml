@@ -95,7 +95,6 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           ASC_KEY_FILE="$RUNNER_TEMP/AuthKey.p8" ios/signing/resign.sh "$RUNNER_TEMP"/export/*.ipa
           ios/checks/ipa-signature.sh "$RUNNER_TEMP"/export/*.ipa
-          xcrun altool --help 2>&1 | grep -E -- "--(upload|validate)" | head -20 # nur Probelauf
       - name: Von Apple prüfen lassen (ohne Upload)
         if: steps.asc.outputs.ok == 'true'
         run: |
