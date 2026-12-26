@@ -1,8 +1,10 @@
 // iPhone-App: was ein Upload zu TestFlight bzw. die Prüfung für den App Store voraussetzt (25. 12. 2026).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { generateKeyPairSync, createPrivateKey } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -68,12 +70,17 @@ test('Signatur und Bau: automatisch, HealthKit im Entitlement, Upload nur von ma
 	assert.match(yml, /runs-on: \$\{\{ inputs\.runner \}\}/);
 	const step = (name) => yml.slice(yml.indexOf(`- name: ${name}`)).split(/\n {6}(?:- |# )/)[0];
 	assert.match(yml, /- name: Zu TestFlight hochladen\n\s+#.*\n\s+if: [^\n]*&& github\.ref == 'refs\/heads\/main'/);
-	assert.equal((yml.match(/optionsPlist "\$RUNNER_TEMP\/upload\.plist"/gi) || []).length, 1);
+	assert.equal((yml.match(/altool --upload-app/g) || []).length, 1);
+	assert.doesNotMatch(yml, /<string>upload<\/string>/);
 	// Archiv ohne Entwickler-Signatur (kein registriertes Gerät nötig): Dann müssen die Entitlements jedes Ziels von Hand hinein.
 	assert.match(step('Archivieren'), /CODE_SIGNING_ALLOWED=NO archive/);
 	const targets = [...pbx.matchAll(/CODE_SIGN_ENTITLEMENTS = (\w+)\//g)].map((m) => m[1]);
 	for (const name of new Set(targets)) assert.ok(step('Archivieren').includes(name), name);
-	assert.match(step('Für den App Store signieren'), /ipa-signature\.sh/);
+	assert.match(step('Für den App Store signieren'), /resign\.sh[\s\S]*ipa-signature\.sh/);
+	assert.match(step('Von Apple prüfen lassen'), /altool --validate-app/);
+	// Umlaut im Zertifikatsnamen: Die Bedingung der Signatur hängt an der Team-ID, geprüft wie bei Apple (nur mit --verbose)
+	assert.match(read('ios/signing/resign.sh'), /certificate leaf\[subject\.OU\]/);
+	assert.match(read('ios/checks/ipa-signature.sh'), /--verify --strict --verbose=4[^\n]*satisfies its Designated Requirement/);
 	assert.match(yml, /<key>method<\/key><string>app-store-connect<\/string>/);
 	assert.match(yml, /-allowProvisioningUpdates/);
 });
@@ -99,4 +106,62 @@ test('Schlüssel für den Upload: jede übliche Einfüge-Form wird gültiges PEM
 		assert.equal(existsSync(out), false);
 	}
 	rmSync(dir, { recursive: true });
+});
+
+test('Eigenes Zertifikat: widerruft nur, was frühere Läufe angelegt haben, räumt bei Fehlern auf, keine Namen im Log', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'cert-'));
+	const key = join(dir, 'AuthKey.p8');
+	writeFileSync(key, generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' }));
+	writeFileSync(join(dir, 'request.csr'), 'CSR');
+	const profile = (id, name, cert) => ({ id, attributes: { name }, relationships: { certificates: { data: [{ type: 'certificates', id: cert }] } } });
+	let calls;
+	let failProfiles = false;
+	const server = createServer(async (req, res) => {
+		let body = '';
+		for await (const part of req) body += part;
+		const path = req.url.replace('/v1/', '').split('?')[0];
+		calls.push(`${req.method} ${path}`);
+		const reply = (status, json) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(json && JSON.stringify(json));
+		if (req.method === 'DELETE') return reply(204);
+		if (req.method === 'GET' && path === 'profiles') return reply(200, { data: [profile('p1', 'Valo CI 1 app', 'c1'), profile('p2', 'Valo CI 1 widget', 'c1'), profile('p3', 'Eigenes Profil', 'c9')] });
+		if (req.method === 'GET') return reply(200, { data: [{ id: 'b2', attributes: { identifier: 'app.x' } }, { id: 'b1', attributes: { identifier: 'app' } }] });
+		const { data } = JSON.parse(body);
+		if (path === 'certificates') {
+			assert.equal(data.attributes.certificateType, 'DISTRIBUTION');
+			return reply(201, { data: { id: 'neu', attributes: { name: 'GEHEIMER NAME', certificateContent: btoa('CERT') } } });
+		}
+		if (failProfiles) return reply(409, { errors: [{ code: 'ENTITY_ERROR', detail: 'GEHEIMER NAME' }] });
+		assert.deepEqual(data.relationships.certificates.data, [{ type: 'certificates', id: 'neu' }]);
+		return reply(201, { data: { id: 'x', attributes: { profileContent: btoa(data.relationships.bundleId.data.id) } } });
+	}).listen(0, '127.0.0.1');
+	await once(server, 'listening');
+	const run = async (...ids) => {
+		calls = [];
+		const child = spawn(process.execPath, [join(WEB, 'ios/signing/store-certificate.mjs'), dir, ...ids], {
+			env: { ...process.env, ASC_API: `http://127.0.0.1:${server.address().port}`, ASC_KEY_FILE: key, ASC_KEY_ID: 'KEY', ASC_ISSUER_ID: 'ISS' }
+		});
+		let out = '';
+		child.stdout.on('data', (d) => (out += d));
+		child.stderr.on('data', (d) => (out += d));
+		const [status] = await once(child, 'close');
+		assert.doesNotMatch(out, /GEHEIM/);
+		return { status, out };
+	};
+	try {
+		const ok = await run('app', 'app.x');
+		assert.equal(ok.status, 0, ok.out);
+		assert.deepEqual(calls.filter((c) => c.startsWith('DELETE')), ['DELETE certificates/c1', 'DELETE profiles/p1', 'DELETE profiles/p2']);
+		assert.equal(readFileSync(join(dir, 'distribution.cer'), 'utf8'), 'CERT');
+		assert.equal(readFileSync(join(dir, 'app.mobileprovision'), 'utf8'), 'b1');
+		assert.equal(readFileSync(join(dir, 'app.x.mobileprovision'), 'utf8'), 'b2');
+		const missing = await run('fehlt');
+		assert.equal(missing.status, 1);
+		assert.ok(!calls.includes('POST certificates'));
+		failProfiles = true;
+		assert.equal((await run('app')).status, 1);
+		assert.equal(calls.at(-1), 'DELETE certificates/neu');
+	} finally {
+		server.close();
+		rmSync(dir, { recursive: true });
+	}
 });
