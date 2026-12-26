@@ -38,6 +38,9 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Xcode-Version (Protokoll)
         run: xcodebuild -version
+      - name: Schlüssel für App Store Connect lesbar?
+        if: env.ASC_KEY_P8 != ''
+        run: ios/checks/asc-key.sh "$RUNNER_TEMP/AuthKey.p8"
       - name: Swift-Prüfungen (reine Logik, ohne Xcode-Target)
         run: >
           swiftc ios/App/App/HeartRateParse.swift ios/App/App/PasskeyFormat.swift ios/App/Shared/LiveFormat.swift
@@ -66,7 +69,6 @@ jobs:
         if: steps.asc.outputs.ok == 'true'
         run: |
           KEY="$RUNNER_TEMP/AuthKey.p8"
-          printf '%s' "$ASC_KEY_P8" > "$KEY"
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           cat > "$RUNNER_TEMP/export.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>

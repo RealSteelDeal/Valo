@@ -1,7 +1,10 @@
 // iPhone-App: was ein Upload zu TestFlight bzw. die Prüfung für den App Store voraussetzt (25. 12. 2026).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { generateKeyPairSync, createPrivateKey } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const WEB = new URL('../../', import.meta.url).pathname;
@@ -66,4 +69,27 @@ test('Signatur und Bau: automatisch, HealthKit im Entitlement, Upload nur von ma
 	assert.match(yml, /if: github\.ref == 'refs\/heads\/main'/);
 	assert.match(yml, /<key>method<\/key><string>app-store-connect<\/string>/);
 	assert.match(yml, /-allowProvisioningUpdates/);
+});
+
+test('Schlüssel für den Upload: jede übliche Einfüge-Form wird gültiges PEM, Falsches bricht ab, nie Inhalt in der Ausgabe', () => {
+	const pem = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+	const body = pem.split('\n').filter((l) => l && !l.includes('-----')).join('\n');
+	const dir = mkdtempSync(join(tmpdir(), 'asc-'));
+	const out = join(dir, 'AuthKey.p8');
+	const run = (key) => {
+		rmSync(out, { force: true });
+		return spawnSync('bash', [join(WEB, 'ios/checks/asc-key.sh'), out], { env: { ...process.env, ASC_KEY_P8: key }, encoding: 'utf8' });
+	};
+	const forms = { original: pem, crlf: pem.replaceAll('\n', '\r\n'), eineZeile: pem.replaceAll('\n', ' '), escaped: pem.replaceAll('\n', '\\n'), nurInhalt: body };
+	for (const [name, key] of Object.entries(forms)) {
+		const r = run(key);
+		assert.equal(r.status, 0, name);
+		assert.equal(createPrivateKey(readFileSync(out)).export({ type: 'pkcs8', format: 'pem' }), pem, name);
+		assert.ok(!(r.stdout + r.stderr).includes(body.slice(0, 20)), name);
+	}
+	for (const key of ['', 'ABC123DEFG', pem.slice(0, 90)]) {
+		assert.notEqual(run(key).status, 0);
+		assert.equal(existsSync(out), false);
+	}
+	rmSync(dir, { recursive: true });
 });
