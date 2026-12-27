@@ -507,7 +507,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency: deploy
+    outputs:
+      unreachable: ${{ steps.live.outputs.unreachable }}
     steps:
+      - uses: actions/checkout@v7
       - name: Laufende Version merken (Rückweg)
         run: |
           PREV=$(curl -fs --connect-timeout 5 --max-time 10 "$APP_URL/version.json?t=$(date +%s)" | jq -r .sha || true)
@@ -524,27 +527,29 @@ jobs:
           curl -fsS --connect-timeout 10 --max-time 60 -X POST \
             -H "Authorization: Bearer $HOSTINGER_API_TOKEN" -H "Accept: application/json" \
             "https://developers.hostinger.com/api/vps/v1/virtual-machines/$VPS_ID/docker/$PROJECT/update"
-      - name: Warten, bis die neue Version live ist
+      # GitHubs Rechner erreichen den Server manchmal gar nicht (27. 12. 2026: 8 von 54 Läufen, 7 davon auf AWS). Das sagt
+      # nichts über das Ausrollen: Dann prüft der Job live-check auf einem frischen Rechner noch einmal.
+      - name: Neue Version live? /api/about in Ordnung?
+        id: live
         if: env.SKIP != '1'
-        # Jede Anfrage mit Zeitlimit: ohne hing der Schritt am 13. 12. 2026 zweimal über eine Stunde, obwohl die
-        # Version längst live war (und hielt den nächsten Deploy in der Warteschlange fest).
-        timeout-minutes: 12
+        timeout-minutes: 14
         run: |
-          for i in $(seq 1 40); do
-            V=$(curl -fs --connect-timeout 5 --max-time 10 "$APP_URL/version.json?t=$(date +%s)" | jq -r .sha || true)
-            if [ "$V" = "${{ github.sha }}" ]; then
-              curl -fs --connect-timeout 5 --max-time 10 "$APP_URL/api/health" && echo && echo "Live: $V"; exit 0
-            fi
-            sleep 15
-          done
-          echo "::error::Nach 10 Minuten läuft noch Version '$V' statt ${{ github.sha }} (vorher live: ${PREV:-unbekannt})."
-          exit 1
-      - name: /api/about prüfen (Betreiberangaben, echte Client-IP, Version)
-        if: env.SKIP != '1'
+          code=0; .github/scripts/live-check.sh "$GITHUB_SHA" || code=$?
+          if [ "$code" = 3 ]; then
+            echo "::warning::Dieser Rechner erreicht den Server nicht, die Prüfung läuft auf einem anderen noch einmal."
+            echo "unreachable=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          exit "$code"
+
+  live-check:
+    needs: deploy
+    if: needs.deploy.outputs.unreachable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+      - name: Neue Version live? /api/about in Ordnung? (zweiter Rechner)
         run: |
-          A=$(curl -fsS --connect-timeout 5 --max-time 10 "$APP_URL/api/about")
-          echo "$A" | jq '{operator_ok, ip_header, version}'
-          echo "$A" | jq -e --arg sha "${{ github.sha }}" '.operator_ok == true and .ip_header == true and .version == $sha' >/dev/null || {
-            echo "::error::/api/about weicht ab: operator_ok und ip_header müssen true sein, version der Commit. Ohne ip_header zählen die Limits je IP falsch, ohne operator_ok sind Einladungen gesperrt."
-            exit 1
-          }
+          code=0; .github/scripts/live-check.sh "$GITHUB_SHA" || code=$?
+          [ "$code" != 3 ] || echo "::error::Auch der zweite Rechner erreicht den Server nicht: $APP_URL von Hand prüfen."
+          exit "$code"
