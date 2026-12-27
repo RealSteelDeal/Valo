@@ -450,7 +450,7 @@
 	const viaServer = () => !native() || remoteActive();
 	// Hat der Server das Abo dieses iPhones inzwischen gelöscht, meldet die App es neu an und versucht es noch einmal
 	const serverTest = () => sendTest().catch(async (e) => { if (!native()) throw e; await syncRemote({ force: true }); return sendTest(); });
-	const test = () => run(viaServer() ? serverTest : localTest, (r) => (viaServer() ? `Gesendet an ${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'}.` : 'Kommt in 3 Sekunden – App dafür ruhig schließen.'));
+	const test = () => run(viaServer() ? serverTest : localTest, (r) => (viaServer() ? `Gesendet an ${r.sent} ${r.sent === 1 ? 'Gerät' : 'Geräte'}${r.device && r.sent > 1 ? ', auch an dieses' : ''}.` : 'Kommt in 3 Sekunden – App dafür ruhig schließen.'));
 
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }

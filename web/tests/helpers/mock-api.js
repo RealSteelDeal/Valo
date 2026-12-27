@@ -552,7 +552,10 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			if (p === 'key') return route.fulfill({ json: { publicKey: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U' } });
 			if (!authOk(db, req)) return route.fulfill(UNAUTH); // alle Routen außer `key` nur angemeldet (backend/push/routes.go)
 			db.push.push({ path: p, body: JSON.parse(req.postData() || '{}') });
-			if (p === 'test') return route.fulfill({ json: { sent: 1 } });
+			if (p === 'test') {
+				db.pushTests = [...(db.pushTests || []), req.postDataJSON()];
+				return db.pushTestError ? route.fulfill({ status: 400, json: { status: 400, message: db.pushTestError, data: {} } }) : route.fulfill({ json: db.pushTestReply || { sent: 1, device: true } });
+			}
 			return route.fulfill({ json: { ok: true } });
 		}
 		// Import-Schlüssel für den Puls-Kurzbefehl wie backend/hrimport: GET ohne Geheimnis, POST liefert ihn einmal

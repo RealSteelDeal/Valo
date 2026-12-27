@@ -5,8 +5,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -199,19 +201,68 @@ func (s *Service) trimSubscriptions(userID string) error {
 	return nil
 }
 
+// nativeOrigin: Herkunft der Anfragen aus der iPhone-App (Capacitor).
+const nativeOrigin = "capacitor://localhost"
+
+// askingDevice sucht unter den Zustellungen die an das Gerät, das den Test ausgelöst hat: über die Adresse seines Abos,
+// die es mitschickt. Die iPhone-App bis Build 304 schickt keine; ihr Abo ist das zuletzt erneuerte über Apple (die App
+// meldet sich täglich und beim Einschalten an). known ist false, wenn sich das Gerät nicht bestimmen lässt.
+func askingDevice(done []delivery, endpoint, origin string) (d delivery, known bool) {
+	if endpoint == "" && origin != nativeOrigin {
+		return d, false
+	}
+	for _, x := range done {
+		if endpoint != "" && x.endpoint == endpoint || endpoint == "" && isAPNs(x.endpoint) && (d.endpoint == "" || x.updated.After(d.updated)) {
+			d = x
+		}
+	}
+	return d, true
+}
+
+// testFailure sagt, warum die Testmitteilung das eigene Gerät nicht erreicht hat. Apples Grund (z. B.
+// InvalidProviderToken) ist kein Geheimnis und die einzige Stelle, an der er ohne Blick ins Dashboard sichtbar wird.
+func testFailure(d delivery) string {
+	var ae *APNsError
+	switch {
+	case d.endpoint == "":
+		return "Dieses Gerät ist am Server gerade nicht angemeldet. Mitteilungen auf diesem Gerät aus- und wieder einschalten."
+	case d.status == http.StatusNotFound || d.status == http.StatusGone:
+		return "Der Push-Dienst kennt dieses Gerät nicht mehr. Mitteilungen auf diesem Gerät aus- und wieder einschalten."
+	case errors.As(d.err, &ae):
+		return "Apple hat die Mitteilung an dieses iPhone abgelehnt (" + strconv.Itoa(ae.Status) + " " + clip(ae.Reason, 60) + "). Das liegt am Server, nicht an deinem iPhone."
+	}
+	return "Die Mitteilung kam beim Push-Dienst nicht an. Später noch einmal versuchen; hilft das nicht, Mitteilungen auf diesem Gerät aus- und wieder einschalten."
+}
+
+// handleTest schickt die Testmitteilung an alle Geräte des Kontos. Erreicht sie gerade das Gerät nicht, das fragt, ist
+// das ein Fehler, auch wenn andere sie bekommen haben (27. 12. 2026: „Gesendet an 4 Geräte“, am iPhone kam nichts an).
 func (s *Service) handleTest(e *core.RequestEvent) error {
+	var in struct {
+		Endpoint string `json:"endpoint"`
+	}
+	if err := e.BindBody(&in); err != nil {
+		return e.BadRequestError("Ungültige Anfrage", err)
+	}
 	if !s.testLimit.Allow(e.Auth.Id, s.Now()) {
 		return e.TooManyRequestsError(tooMany, nil)
 	}
-	n, err := s.SendToUser(e.Request.Context(), e.Auth.Id, Message{Title: testText.Title, Body: testText.Body, URL: "/einstellungen", Tag: "test"})
+	n, done, err := s.deliver(e.Request.Context(), e.Auth.Id, Message{Title: testText.Title, Body: testText.Body, URL: "/einstellungen", Tag: "test"})
+	// Ins Container-Log, weil sich das Log von PocketBase nur im Dashboard lesen lässt; ohne Konto und Adresse.
+	if len(done) > 0 {
+		log.Printf("push: Testmitteilung: %v", done)
+	}
 	if errors.Is(err, ErrNoDevice) {
 		return e.BadRequestError("Kein Gerät angemeldet. Mitteilungen auf diesem Gerät erst einschalten.", nil)
 	}
-	if err != nil {
+	d, known := askingDevice(done, in.Endpoint, e.Request.Header.Get("Origin"))
+	switch {
+	case known && !d.ok() && !errors.Is(err, errInternal):
+		return e.BadRequestError(testFailure(d), nil)
+	case err != nil:
 		// Nie der Text des Fehlers: Er nennt Adressen und Namen aus dem Netz des Servers (M1).
-		return e.BadRequestError("Die Mitteilung kam beim Push-Dienst nicht an. Später noch einmal versuchen; hilft das nicht, Mitteilungen auf diesem Gerät aus- und wieder einschalten.", nil)
+		return e.BadRequestError(testFailure(delivery{endpoint: "?"}), nil)
 	}
-	return e.JSON(http.StatusOK, map[string]int{"sent": n})
+	return e.JSON(http.StatusOK, map[string]any{"sent": n, "device": known})
 }
 
 func (s *Service) handleSchedule(e *core.RequestEvent) error {

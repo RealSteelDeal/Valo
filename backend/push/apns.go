@@ -207,12 +207,13 @@ func (e *APNsError) Error() string {
 	return "Apple lehnt ab: " + strconv.Itoa(e.Status) + " " + e.Reason
 }
 
-// Send stellt eine Mitteilung zu und liefert den Status. Eine Geräteadresse, die Apple nicht (mehr) kennt, meldet es
-// als 410, damit der Aufrufer das Abo löscht.
-func (a *APNs) Send(ctx context.Context, t Target, m Message) (int, error) {
+// Send stellt eine Mitteilung zu und liefert den Status und Apples Kennung der angenommenen Mitteilung (damit lässt
+// sie sich in Apples Push-Konsole suchen). Eine Geräteadresse, die Apple nicht (mehr) kennt, meldet es als 410, damit
+// der Aufrufer das Abo löscht.
+func (a *APNs) Send(ctx context.Context, t Target, m Message) (int, string, error) {
 	key, err := apnsDeviceKey(t.Auth)
 	if err != nil {
-		return http.StatusGone, nil
+		return http.StatusGone, "", err
 	}
 	payload, err := apnsPayload(m, key)
 	if err == nil && len(payload) > apnsMaxPayload {
@@ -226,36 +227,36 @@ func (a *APNs) Send(ctx context.Context, t Target, m Message) (int, error) {
 		payload, err = apnsPayload(m, key)
 	}
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	// Ein abgelaufenes Anmelde-Token (Uhr, Neustart bei Apple) kostet keine Mitteilung: einmal mit neuem Token.
 	for attempt := 0; ; attempt++ {
-		status, reason, err := a.post(ctx, t, m, payload)
+		status, id, reason, err := a.post(ctx, t, m, payload)
 		switch {
 		case err != nil:
-			return 0, err
+			return 0, "", err
 		case status == http.StatusOK:
-			return status, nil
+			return status, id, nil
 		case reason == "ExpiredProviderToken" && attempt == 0:
 			a.forgetToken()
 			continue
 		case reason == "BadDeviceToken" || reason == "Unregistered":
-			return http.StatusGone, nil
+			return http.StatusGone, "", &APNsError{Status: status, Reason: reason}
 		}
 		// alles andere (falsche Key-ID, Team-ID oder Bundle-ID, auch DeviceTokenNotForTopic) liegt am Server und träfe
 		// jedes Gerät: nur melden, kein Abo löschen
-		return status, &APNsError{Status: status, Reason: reason}
+		return status, "", &APNsError{Status: status, Reason: reason}
 	}
 }
 
-func (a *APNs) post(ctx context.Context, t Target, m Message, payload []byte) (int, string, error) {
+func (a *APNs) post(ctx context.Context, t Target, m Message, payload []byte) (status int, id, reason string, err error) {
 	token, err := a.providerToken()
 	if err != nil {
-		return 0, "", err
+		return 0, "", "", err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.Base+"/3/device/"+strings.TrimPrefix(t.Endpoint, apnsPrefix), bytes.NewReader(payload))
 	if err != nil {
-		return 0, "", err
+		return 0, "", "", err
 	}
 	req.Header.Set("authorization", "bearer "+token)
 	req.Header.Set("apns-topic", a.Topic)
@@ -264,15 +265,15 @@ func (a *APNs) post(ctx context.Context, t Target, m Message, payload []byte) (i
 	req.Header.Set("apns-expiration", strconv.FormatInt(a.Now().Add(apnsTTL(m.Tag)).Unix(), 10))
 	resp, err := a.Client.Do(req)
 	if err != nil {
-		return 0, "", err
+		return 0, "", "", err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusOK {
-		return resp.StatusCode, "", nil
+		return resp.StatusCode, resp.Header.Get("apns-id"), "", nil
 	}
 	var out struct {
 		Reason string `json:"reason"`
 	}
 	_ = json.NewDecoder(io.LimitReader(resp.Body, 4<<10)).Decode(&out)
-	return resp.StatusCode, out.Reason, nil
+	return resp.StatusCode, "", out.Reason, nil
 }

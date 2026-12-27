@@ -117,7 +117,8 @@ export async function refreshPush() {
 	} catch { /* nächster Versuch beim nächsten Start */ }
 }
 
-export const sendTest = () => pb.send('/api/push/test', { method: 'POST' });
+/** Testmitteilung an alle Geräte; ein Fehler, wenn sie dieses hier nicht erreicht (der Server erkennt es an der Adresse). */
+export const sendTest = () => pb.send('/api/push/test', { method: 'POST', body: { endpoint: localStorage.getItem(DEVICE) || '' } });
 
 // keepalive: Die Anfrage überlebt auch, wenn iOS die App direkt danach in den Hintergrund schickt.
 const keepalive = (url, opts) => fetch(url, { ...opts, keepalive: true });
