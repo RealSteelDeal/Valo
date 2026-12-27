@@ -219,6 +219,34 @@ test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt We
 	expect([...hosts]).toEqual(['https://training.schuetters.at']);
 });
 
+// Ohne Attrappe (`__tlLocalNotify`): das echte Capacitor-Paket mit nachgestellter nativer Brücke. In Build 303 hing der
+// Knopf, weil das Modul-Objekt nie aus dem Laden zurückkam und iOS deshalb nie gefragt wurde.
+test('iPhone-App: „Mitteilungen einschalten“ fragt iOS über das echte Capacitor-Modul', async ({ page }) => {
+	await page.addInitScript(() => {
+		const names = ['requestPermissions', 'checkPermissions', 'schedule', 'cancel', 'getPending'];
+		window.__native = [];
+		window.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
+		window.Capacitor = {
+			isNativePlatform: () => true,
+			isPluginAvailable: (name) => name === 'LocalNotifications',
+			PluginHeaders: [{ name: 'LocalNotifications', methods: [...names.map((name) => ({ name, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }] }],
+			nativePromise: async (plugin, method) => {
+				window.__native.push(`${plugin}.${method}`);
+				return { requestPermissions: { display: 'granted' }, checkPermissions: { display: 'granted' }, getPending: { notifications: [] } }[method] || {};
+			},
+			nativeCallback: () => 'id'
+		};
+	});
+	await mockApi(page);
+	await login(page);
+	await openSetting(page, 'mitteilungen');
+	await page.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
+	await expect(page.locator('p.on').getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
+	const native = () => page.evaluate(() => window.__native);
+	expect(await native()).toContain('LocalNotifications.requestPermissions');
+	await expect.poll(native).toContain('LocalNotifications.schedule');
+});
+
 test('iPhone-App: Pause lokal geplant und storniert, Upload-Hinweis verschwindet nach dem Hochladen', async ({ page }) => {
 	await page.addInitScript(() => {
 		window.Capacitor = { isNativePlatform: () => true };

@@ -2,7 +2,7 @@
 // account.js; Konzept 15.5). Angewendet wird über das Startskript (appearanceBoot.js, window.__tlAppearance), damit
 // Startskript und Einstellungen dieselbe Regel nutzen; in der iPhone-App zusätzlich über das native Plugin
 // „Appearance“ (Statusleiste, Tastatur, Datums-Räder, Hintergrund der WebView).
-import { isNative } from './platform.js';
+import { isNative, nativePlugin } from './platform.js';
 import { THEME_COLORS, COLORS_STYLE_ID } from './appearanceBoot.js';
 import { canViewTransition, circleRadius, EASE_IN_OUT, reducedMotion } from './motion.js';
 
@@ -166,21 +166,16 @@ export function setTheme(theme) {
 	return change({ theme: THEMES.includes(theme) ? theme : 'studio' });
 }
 
-let plugin;
 // Nur laden, wenn die App das Plugin mitbringt (Kopfzeilen der nativen Plugins, vor @capacitor/core gesetzt):
 // So bleibt @capacitor/core beim Start ungeladen, wo es nichts zu tun gibt.
 const nativeAvailable = () => {
 	const cap = globalThis.Capacitor;
 	return !!(cap?.PluginHeaders?.some?.((h) => h?.name === 'Appearance') || cap?.isPluginAvailable?.('Appearance'));
 };
-async function nativePlugin() {
+async function appearancePlugin() {
 	if (globalThis.__tlAppearancePlugin) return globalThis.__tlAppearancePlugin; // Test-Hook
 	if (!isNative() || !nativeAvailable()) return null;
-	if (!plugin) {
-		const { registerPlugin } = await import('@capacitor/core');
-		plugin = registerPlugin('Appearance');
-	}
-	return plugin;
+	return nativePlugin('Appearance');
 }
 
 /**
@@ -189,7 +184,7 @@ async function nativePlugin() {
  */
 export async function applyNative(a = readAppearance()) {
 	try {
-		const p = await nativePlugin();
+		const p = await appearancePlugin();
 		if (!p) return false;
 		const c = THEME_COLORS[a.theme] ?? THEME_COLORS.studio;
 		await p.set({ mode: a.mode, light: c.light, dark: c.dark });

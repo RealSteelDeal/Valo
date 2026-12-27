@@ -1,4 +1,4 @@
-import { isNative } from './platform.js';
+import { isNative, nativePlugin } from './platform.js';
 import { NATIVE_APP_NAME } from './brand.js';
 import { sessionEnergy } from './energy.js';
 
@@ -14,15 +14,10 @@ const store = {
 	set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* voll */ } }
 };
 
-let native = null;
 async function plugin() {
 	if (globalThis.__tlHealth) return globalThis.__tlHealth;
 	if (!isNative()) return null;
-	if (!native) {
-		const { registerPlugin } = await import('@capacitor/core');
-		native = registerPlugin('Health');
-	}
-	return native;
+	return nativePlugin('Health');
 }
 
 export const healthSupported = () => !!globalThis.__tlHealth || isNative();

@@ -12,11 +12,24 @@ export const hasPlugin = (name, w = globalThis) => {
 export const SERVER = 'https://training.schuetters.at';
 export const apiBase = () => (isNative() ? SERVER : '/');
 
-let system = null;
+const NO_THEN = { get: (plugin, prop) => (prop === 'then' ? undefined : plugin[prop]) };
+/**
+ * Capacitors Modul-Objekte beantworten jede Eigenschaft mit einer nativen Methode, auch `then`. Gibt eine
+ * async-Funktion so ein Objekt zurück, hält JavaScript es für ein Promise und wartet für immer. Deshalb kommt jedes
+ * Modul nur ohne `then` aus diesem Baustein (Fund am ersten TestFlight-Build, 27. 12. 2026).
+ */
+export const awaitable = (plugin) => new Proxy(plugin, NO_THEN);
+
+const plugins = {};
+/** Eigenes natives Modul der iPhone-App; nur aufrufen, wenn die App es mitbringt (`hasPlugin` bzw. `isNative`). */
+export async function nativePlugin(name) {
+	plugins[name] ||= awaitable((await import('@capacitor/core')).registerPlugin(name));
+	return plugins[name];
+}
+
 /** Natives Modul „System“ der iPhone-App (Einstellungen öffnen, Schlüssel für Mitteilungen); Tests setzen `__tlSystem`. */
 export async function systemPlugin() {
 	if (globalThis.__tlSystem) return globalThis.__tlSystem;
 	if (!isNative()) return null;
-	system ||= (await import('@capacitor/core')).registerPlugin('System');
-	return system;
+	return nativePlugin('System');
 }

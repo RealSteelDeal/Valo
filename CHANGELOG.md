@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 27. 12. 2026
+
+- **iPhone-App: Mitteilungen lassen sich einschalten, native Funktionen antworten.** Im ersten TestFlight-Build (303) passierte beim Tippen auf „Mitteilungen einschalten“ nichts, iOS fragte nie. Ursache: Ein Capacitor-Modul antwortet auch auf `then`, `await` hielt es deshalb für ein Versprechen und wartete für immer. Betroffen waren alle nativen Module (Mitteilungen, Passkeys, Widget, Live-Aktivität, Studio-Erkennung, Pulsgurt, Health, Einstellungen öffnen, Darstellung), nur das Vibrieren nicht. Alle kommen jetzt über `nativePlugin()` bzw. `awaitable()` in `platform.js`. Die Tests liefen mit Attrappen ohne diese Eigenheit; neu rufen ein Unit-Test alle Module und ein Browser-Test den Knopf über das echte Capacitor-Paket mit nachgestellter nativer Brücke auf. Wirkt erst mit dem nächsten TestFlight-Build.
+
 ## 26. 12. 2026
 
 - **iPhone-Bau auch auf Intel-Macs:** `ios.yml` lässt beim Start den Mac-Rechner wählen (`macos-26` wie bisher oder `macos-26-intel`), weil GitHub am 26. 12. zweimal hintereinander 15 Minuten lang keinen arm64-Rechner frei hatte. Zeitgrenze 90 statt 45 Minuten, da Intel langsamer baut. Der Schlüssel für App Store Connect wird gleich am Anfang geprüft und in saubere Form gebracht (`web/ios/checks/asc-key.sh`), weil der erste Upload am eingefügten Secret scheiterte („invalidPEMDocument“).

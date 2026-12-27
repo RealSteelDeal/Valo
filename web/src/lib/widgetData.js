@@ -2,7 +2,7 @@
 // Web-Seite und legt es über das native Modul „Widget“ im gemeinsamen Bereich von App und Widget ab (App Group).
 // Das Widget ist für andere sichtbar: nur Routinenname, Uhrzeit, Art und der Stand zum Soll – nie Profil, Körper,
 // Einschränkungen, Puls, Notizen oder Übungen (widgetData.test.js prüft die Schlüssel).
-import { isNative, hasPlugin } from './platform.js';
+import { isNative, hasPlugin, nativePlugin } from './platform.js';
 import { dayKey } from './dates.js';
 import { planOn, routineFor, isOptional } from './schedule.js';
 import { routineLabel } from './routineName.js';
@@ -47,15 +47,10 @@ export function widgetPayload({ plan = [], list = [], week = null, now = new Dat
 
 export const widgetSupported = () => !!globalThis.__tlWidget || isNative();
 
-let native = null;
 async function plugin() {
 	if (globalThis.__tlWidget) return globalThis.__tlWidget;
 	if (!hasPlugin('Widget')) return null;
-	if (!native) {
-		const { registerPlugin } = await import('@capacitor/core');
-		native = registerPlugin('Widget');
-	}
-	return native;
+	return nativePlugin('Widget');
 }
 
 let last = '';
