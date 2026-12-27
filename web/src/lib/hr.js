@@ -1,4 +1,4 @@
-import { isNative, systemPlugin } from './platform.js';
+import { isNative, systemPlugin, nativePlugin } from './platform.js';
 import { NATIVE_APP_NAME } from './brand.js';
 import { ageOf } from './energy.js';
 
@@ -17,15 +17,10 @@ const SEEN = 'tl-hr-seen';
 
 export const hrSupported = () => !!globalThis.__tlHeartRate || isNative();
 
-let native = null;
 async function plugin() {
 	if (globalThis.__tlHeartRate) return globalThis.__tlHeartRate;
 	if (!isNative()) return null;
-	if (!native) {
-		const { registerPlugin } = await import('@capacitor/core');
-		native = registerPlugin('HeartRate');
-	}
-	return native;
+	return nativePlugin('HeartRate');
 }
 
 export function savedDevice() {

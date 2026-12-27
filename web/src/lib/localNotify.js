@@ -1,5 +1,5 @@
 import { serverDate } from './dates.js';
-import { isNative } from './platform.js';
+import { isNative, awaitable } from './platform.js';
 import { pb } from './pb.js';
 import { readNotify } from './notify.js';
 import { readOutbox } from './outbox.js';
@@ -38,7 +38,7 @@ let mod = null;
 async function api() {
 	if (globalThis.__tlLocalNotify) return globalThis.__tlLocalNotify;
 	if (!isNative()) return null;
-	mod ||= (await import('@capacitor/local-notifications')).LocalNotifications;
+	mod ||= awaitable((await import('@capacitor/local-notifications')).LocalNotifications);
 	return mod;
 }
 

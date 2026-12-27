@@ -1,5 +1,5 @@
 import { pb } from './pb.js';
-import { isNative, systemPlugin } from './platform.js';
+import { isNative, systemPlugin, awaitable } from './platform.js';
 
 // Mitteilungen des Servers in der iPhone-App über Apples Push-Dienst (25. 12. 2026). Ist das Gerät am Server
 // angemeldet, kommen Erinnerung, Umplanen, Woche planen, Pausenende und Wochenrückblick von dort (der Server kennt auch
@@ -34,7 +34,7 @@ async function plugin() {
 	if (globalThis.__tlPushNotifications) return globalThis.__tlPushNotifications;
 	// nur wenn die App das native Gegenstück enthält (eine ältere App kennt es nicht)
 	if (!isNative() || !globalThis.Capacitor.isPluginAvailable?.('PushNotifications')) return null;
-	mod ||= (await import('@capacitor/push-notifications')).PushNotifications;
+	mod ||= awaitable((await import('@capacitor/push-notifications')).PushNotifications);
 	return mod;
 }
 
