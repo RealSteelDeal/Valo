@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"io"
+	"log"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -164,7 +165,7 @@ func TestAPNsSendEncrypts(t *testing.T) {
 	srv := newApple(t)
 	a, key := newTestAPNs(t, srv, now)
 	m := Message{Title: "🏋️ Ganzkörper wartet", Body: "Kraft 2/3 · Schulter Ø 2,5", URL: "/auswertung", Tag: "weekly"}
-	status, err := a.Send(context.Background(), Target{Endpoint: apnsPrefix + apnsDevice, Auth: apnsTestKey}, m)
+	status, _, err := a.Send(context.Background(), Target{Endpoint: apnsPrefix + apnsDevice, Auth: apnsTestKey}, m)
 	if err != nil || status != http.StatusOK {
 		t.Fatalf("%d %v", status, err)
 	}
@@ -225,7 +226,7 @@ func TestAPNsTokenReuse(t *testing.T) {
 	target := Target{Endpoint: apnsPrefix + apnsDevice, Auth: apnsTestKey}
 	send := func() string {
 		t.Helper()
-		if _, err := a.Send(context.Background(), target, Message{Title: "x", Tag: "test"}); err != nil {
+		if _, _, err := a.Send(context.Background(), target, Message{Title: "x", Tag: "test"}); err != nil {
 			t.Fatal(err)
 		}
 		return srv.calls[len(srv.calls)-1].header.Get("authorization")
@@ -244,7 +245,7 @@ func TestAPNsTokenReuse(t *testing.T) {
 		status int
 		reason string
 	}{http.StatusForbidden, "ExpiredProviderToken"}
-	if status, _ := a.Send(context.Background(), target, Message{Title: "x"}); status != http.StatusForbidden {
+	if status, _, _ := a.Send(context.Background(), target, Message{Title: "x"}); status != http.StatusForbidden {
 		t.Fatalf("Status %d", status)
 	}
 	delete(srv.reply, apnsDevice)
@@ -513,5 +514,76 @@ func TestAPNsVector(t *testing.T) {
 	}
 	if !strings.Contains(string(swift), `let pushEnc = "`+apnsVector+`"`) {
 		t.Fatal("web/ios/checks/main.swift prüft einen anderen Vektor")
+	}
+}
+
+// Die Testmitteilung zählt nur als gelungen, wenn sie das fragende Gerät erreicht (27. 12. 2026: „Gesendet an
+// 4 Geräte“, am iPhone kam nichts an). Die App bis Build 304 schickt keine Adresse; dort gilt das zuletzt angemeldete iPhone.
+func TestTestRouteReportsAskingDevice(t *testing.T) {
+	now := time.Now()
+	s, f := setup(t, now)
+	srv := newApple(t)
+	s.APNs, _ = newTestAPNs(t, srv, now)
+	u := newUser(t, nil, "web")
+	a := newAPI(t, s, u)
+	var logged strings.Builder
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	post := func(endpoint, origin string) (int, string) {
+		t.Helper()
+		s.testLimit.Reset(u.Id)
+		body, _ := json.Marshal(map[string]string{"endpoint": endpoint})
+		if endpoint == "" {
+			body = nil
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/push/test", strings.NewReader(string(body)))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", a.tok)
+		req.Header.Set("Origin", origin)
+		rec := httptest.NewRecorder()
+		a.mux.ServeHTTP(rec, req)
+		return rec.Code, rec.Body.String()
+	}
+	const web = "https://training.example"
+	expect := func(name string, code int, body string, wantCode int, want string) {
+		t.Helper()
+		if code != wantCode || !strings.Contains(body, want) {
+			t.Fatalf("%s: %d %s", name, code, body)
+		}
+	}
+
+	c, b := post("", nativeOrigin)
+	expect("iPhone ohne Abo", c, b, http.StatusBadRequest, "nicht angemeldet")
+
+	old := strings.Repeat("ab", 32)
+	apnsSub(t, u, old)
+	time.Sleep(5 * time.Millisecond)
+	apnsSub(t, u, apnsDevice)
+	c, b = post("", nativeOrigin)
+	expect("alles gut", c, b, http.StatusOK, `"sent":3`)
+	expect("alles gut", c, b, http.StatusOK, `"device":true`)
+
+	type reply = struct {
+		status int
+		reason string
+	}
+	srv.reply[apnsDevice] = reply{http.StatusForbidden, "InvalidProviderToken"}
+	for name, ep := range map[string]string{"alte App": "", "neue App": apnsPrefix + apnsDevice} {
+		c, b = post(ep, nativeOrigin)
+		expect(name, c, b, http.StatusBadRequest, "403 InvalidProviderToken")
+	}
+	if got := logged.String(); !strings.Contains(got, "403 InvalidProviderToken") && !strings.Contains(got, "InvalidProviderToken") || strings.Contains(got, apnsDevice) || strings.Contains(got, old) || strings.Contains(got, u.Id) {
+		t.Fatalf("Log: %s", got)
+	}
+	c, b = post("", web)
+	expect("Browser ohne Adresse, wie bisher", c, b, http.StatusOK, `"device":false`)
+	c, b = post(apnsPrefix+old, nativeOrigin)
+	expect("anderes iPhone abgelehnt, dieses nicht", c, b, http.StatusOK, `"sent":2`)
+
+	srv.reply[apnsDevice] = reply{http.StatusBadRequest, "BadDeviceToken"}
+	c, b = post(apnsPrefix+apnsDevice, nativeOrigin)
+	expect("Apple kennt das Gerät nicht", c, b, http.StatusBadRequest, "kennt dieses Gerät nicht mehr")
+	if len(f.out) == 0 {
+		t.Fatal("Web-Gerät nicht beliefert")
 	}
 }

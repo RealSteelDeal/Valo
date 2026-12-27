@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -229,20 +230,49 @@ func cause(err error) error {
 // Abgelaufene Abos (404/410) werden gelöscht, ebenso nach maxFailures Versuchen Abos, deren Dienst nicht in der Liste
 // steht. Liefert die Zahl erfolgreicher Zustellungen.
 func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int, error) {
+	n, _, err := s.deliver(ctx, userID, m)
+	return n, err
+}
+
+// delivery: was der Push-Dienst zu einem Abo geantwortet hat (Testmitteilung).
+type delivery struct {
+	endpoint string
+	updated  time.Time
+	status   int
+	id       string
+	err      error
+}
+
+func (d delivery) ok() bool { return d.err == nil && d.status >= 200 && d.status < 300 }
+
+// String für das Log: nur Dienst, Status und Grund bzw. Apples Kennung, nie die Adresse des Abos.
+func (d delivery) String() string {
+	out := endpointHost(d.endpoint) + " " + strconv.Itoa(d.status)
+	switch {
+	case d.id != "":
+		out += " " + d.id
+	case d.err != nil:
+		out += " " + clip(cause(d.err).Error(), 120)
+	}
+	return out
+}
+
+func (s *Service) deliver(ctx context.Context, userID string, m Message) (int, []delivery, error) {
 	keys, err := s.VAPIDKeys()
 	if err != nil {
 		s.app.Logger().Error("push: Schlüssel nicht verfügbar", "error", err)
-		return 0, errInternal
+		return 0, nil, errInternal
 	}
 	subs, err := s.app.FindAllRecords("push_subscriptions", dbx.HashExp{"user": userID})
 	if err != nil {
 		s.app.Logger().Error("push: Abos nicht lesbar", "error", err)
-		return 0, errInternal
+		return 0, nil, errInternal
 	}
 	if len(subs) == 0 {
-		return 0, ErrNoDevice
+		return 0, nil, ErrNoDevice
 	}
 	ok := 0
+	var done []delivery
 	var lastErr error
 	for _, sub := range subs {
 		t := Target{Endpoint: sub.GetString("endpoint"), P256dh: sub.GetString("p256dh"), Auth: sub.GetString("auth"), Origin: sub.GetString("origin")}
@@ -252,6 +282,7 @@ func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int
 		}
 		if apns && s.APNs == nil {
 			lastErr = errNoAPNs
+			done = append(done, delivery{endpoint: t.Endpoint, updated: sub.GetDateTime("updated").Time(), err: errNoAPNs})
 			continue
 		}
 		// Die App meldet ihr Gerät bei jeder Nutzung neu an. Ein Abo, das lange niemand erneuert hat, gehört zu einer
@@ -263,11 +294,12 @@ func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int
 		}
 		known := apns || s.KnownHost(t.Endpoint)
 		var status int
+		var id string
 		var err error
 		if known {
 			sctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 			if apns {
-				status, err = s.APNs.Send(sctx, t, m)
+				status, id, err = s.APNs.Send(sctx, t, m)
 			} else {
 				status, err = s.Send(sctx, t, Payload(m, t.Origin), keys)
 			}
@@ -275,6 +307,7 @@ func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int
 		} else {
 			err = errors.New("Push-Dienst unbekannt")
 		}
+		done = append(done, delivery{t.Endpoint, sub.GetDateTime("updated").Time(), status, id, err})
 		switch {
 		case status == http.StatusNotFound || status == http.StatusGone:
 			_ = s.app.Delete(sub)
@@ -311,7 +344,7 @@ func (s *Service) SendToUser(ctx context.Context, userID string, m Message) (int
 		}
 	}
 	if ok == 0 && lastErr != nil {
-		return 0, lastErr
+		return 0, done, lastErr
 	}
-	return ok, nil
+	return ok, done, nil
 }

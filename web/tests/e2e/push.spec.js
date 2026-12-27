@@ -60,6 +60,14 @@ test('Aktivieren, Test senden, Ausschalten', async ({ page }) => {
 
 	await page.getByRole('button', { name: 'Test senden' }).click();
 	await expect(page.getByRole('status')).toHaveText('Gesendet an 1 Gerät.');
+	expect(db.pushTests).toEqual([{ endpoint: 'https://push.example/geraet-1' }]);
+	db.pushTestReply = { sent: 4, device: true };
+	await page.getByRole('button', { name: 'Test senden' }).click();
+	await expect(page.getByRole('status')).toHaveText('Gesendet an 4 Geräte, auch an dieses.');
+	// Andere Geräte haben sie bekommen, dieses nicht: ein Fehler mit Grund, nicht „Gesendet“ (27. 12. 2026)
+	db.pushTestError = 'Der Push-Dienst kennt dieses Gerät nicht mehr. Mitteilungen auf diesem Gerät aus- und wieder einschalten.';
+	await page.getByRole('button', { name: 'Test senden' }).click();
+	await expect(page.getByRole('status')).toContainText('Der Push-Dienst kennt dieses Gerät nicht mehr.');
 
 	await page.getByRole('button', { name: 'Ausschalten' }).click();
 	await expect(page.getByRole('button', { name: 'Mitteilungen einschalten' })).toBeVisible();

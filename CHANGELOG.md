@@ -4,7 +4,10 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 27. 12. 2026
 
+- **„Test senden“ sagt, ob die Mitteilung dieses Gerät erreicht.** Bisher zählte die App nur, wie viele Geräte des Kontos die Testmitteilung angenommen haben („Gesendet an 4 Geräte“), auch wenn gerade das iPhone in der Hand keine bekam. Jetzt meldet der Server für das fragende Gerät einen Fehler mit dem Grund, bei Apple mit dessen Antwort (z. B. „403 InvalidProviderToken“), und schreibt das Ergebnis je Push-Dienst ohne Konto und Adresse ins Log des Containers. Der Fehlertext kommt auch in der schon installierten iPhone-App (Build 304) an.
 - **iPhone-App: Mitteilungen lassen sich einschalten, native Funktionen antworten.** Im ersten TestFlight-Build (303) passierte beim Tippen auf „Mitteilungen einschalten“ nichts, iOS fragte nie. Ursache: Ein Capacitor-Modul antwortet auch auf `then`, `await` hielt es deshalb für ein Versprechen und wartete für immer. Betroffen waren alle nativen Module (Mitteilungen, Passkeys, Widget, Live-Aktivität, Studio-Erkennung, Pulsgurt, Health, Einstellungen öffnen, Darstellung), nur das Vibrieren nicht. Alle kommen jetzt über `nativePlugin()` bzw. `awaitable()` in `platform.js`. Die Tests liefen mit Attrappen ohne diese Eigenheit; neu rufen ein Unit-Test alle Module und ein Browser-Test den Knopf über das echte Capacitor-Paket mit nachgestellter nativer Brücke auf. Wirkt erst mit dem nächsten TestFlight-Build.
+
+- **Ausrollen: kein falscher Alarm mehr, wenn GitHubs Rechner den Server nicht erreicht.** Von 54 Läufen seit dem 13. 12. waren 8 rot, obwohl der Rechner nur keine Verbindung zum Server bekam (7 davon auf Amazon-Rechnern, einer auf Microsoft); am 26. und 27. 12. war die neue Version nachweislich live. Die Prüfung nach dem Ausrollen liegt jetzt in `.github/scripts/live-check.sh` und läuft in dem Fall auf einem frischen Rechner noch einmal. Läuft die alte Version weiter oder weicht `/api/about` ab, wird der Lauf weiter rot.
 
 ## 26. 12. 2026
 
