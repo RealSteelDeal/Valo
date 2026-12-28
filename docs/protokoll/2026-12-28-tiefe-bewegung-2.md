@@ -39,3 +39,14 @@ Elf Seiten und die Einheit, 360, 390 und 1280 px, Timer in allen sechs Farbwelte
 - **Budget:** Stile 95 → 98 kB (gemessen 96,1), Skripte 872,3 von 880, Erstaufruf 422,4 von 425.
 - **Doku:** `animationen.md` 19 und die revidierten Stellen, `design.md` Kapitel 10, `stack.md`, `struktur-web-lib.md`, `struktur-web-routes.md`, `struktur-tests-und-rest.md`, `konzepte/README.md`, README, CHANGELOG, BACKLOG.
 - **iOS:** gleicher Build in WKWebView, nichts Natives nötig, ab dem nächsten TestFlight-Build enthalten. Am Gerät ansehen (Backlog).
+
+## Nachtrag: wackelnde WebKit-Tests nach dem Ausrollen
+
+Nach dem Merge war `einheit-karte.spec.js` „Abschluss N19“ auf `main` rot, im Neustart grün, und in PR 266 (ohne App-Code) wieder rot; `motion.spec.js` „Seitenwechsel gleitet“ brauchte mehrmals einen zweiten Versuch.
+
+- **Gemessen** mit einem vorübergehenden CI-Lauf in WebKit, neuer Stand gegen 3c82fda und einzelne Teile weggelassen. Werte in `animationen.md` 19.2.
+- **Ursache:** kein Fehler im Ablauf. Der Runner zeichnet ohne Grafikchip; der Seitenwechsel war dort schon vorher langsam und ist mit Relief und Schatten langsamer. Im ersten Test eines Workers überschreitet er die 5 s, die Playwright einer einzelnen Prüfung gibt.
+- **Verworfen:** Neigen der Karte beim Tipp und Unschärfe nur während des Wechsels abschalten (beides ohne messbare Wirkung).
+- **Geändert:** `expect.timeout` im Projekt `webkit` 15 s (`playwright.config.js`). Chromium behält 5 s. Aussehen und Bewegungen bleiben wie gewählt.
+- **Folgenprüfung:** Die Grenze gilt für alle sechs WebKit-Specs; keine weitere Stelle mit demselben Muster nötig.
+- **iOS:** am Gerät nicht gemessen, steht im Backlog.
