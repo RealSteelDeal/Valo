@@ -20,6 +20,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Apples Push-Dienst (APNs) für die iPhone-App (25. 12. 2026). Anders als Web Push verschlüsselt APNs den Inhalt
@@ -84,23 +86,49 @@ func APNsFromEnv() (*APNs, error) {
 	return NewAPNs(id, team, topic, key)
 }
 
-// NewAPNs nimmt den Schlüssel als PEM, als PEM mit „\n“ statt Zeilenumbrüchen oder nur als dessen Base64-Teil in einer
-// Zeile (so passt er in eine .env).
-func NewAPNs(keyID, teamID, topic, p8 string) (*APNs, error) {
-	body := strings.ReplaceAll(p8, `\n`, "\n")
-	var b64 strings.Builder
-	for _, line := range strings.Split(body, "\n") {
-		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "-----") {
-			b64.WriteString(line)
+// pemLine trifft die BEGIN- und END-Zeile auch dann, wenn beim Einfügen alles in eine Zeile gerutscht ist.
+var pemLine = regexp.MustCompile(`-----[A-Z ]+-----`)
+
+// apnsKeyText holt den Base64-Teil aus dem eingetragenen Wert: PEM mit Umbrüchen, mit „\n“ oder einzeilig, mit oder ohne
+// BEGIN und END; Leerraum, Anführungszeichen und unsichtbare Zeichen aus der Zwischenablage zählen nicht.
+func apnsKeyText(p8 string) string {
+	body := pemLine.ReplaceAllString(strings.NewReplacer(`\r`, "", `\n`, "\n").Replace(p8), "")
+	return strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) || unicode.Is(unicode.Cf, r) || strings.ContainsRune(`"'`, r) {
+			return -1
+		}
+		return r
+	}, body)
+}
+
+// apnsKeyError sagt, was am eingetragenen Wert nicht stimmt, damit es im Log steht. Nie den Wert selbst oder Teile davon.
+func apnsKeyError(text string) error {
+	n, foreign := utf8.RuneCountInString(text), 0
+	for _, r := range text {
+		if !strings.ContainsRune("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=", r) {
+			foreign++
 		}
 	}
-	der, err := base64.StdEncoding.DecodeString(b64.String())
+	out := "TL_APNS_KEY ist kein .p8-Schlüssel: " + strconv.Itoa(n) + " Zeichen ohne BEGIN und END (bei Apple sind es 200)"
+	switch {
+	case foreign > 0:
+		out += ", davon " + strconv.Itoa(foreign) + ", die in keinem Schlüssel vorkommen"
+	case n > 0 && !strings.HasPrefix(text, "MI"):
+		out += ", der Anfang fehlt oder ist ein anderer Text"
+	}
+	return errors.New(out)
+}
+
+// NewAPNs nimmt den Schlüssel in jeder Form, die apnsKeyText kennt.
+func NewAPNs(keyID, teamID, topic, p8 string) (*APNs, error) {
+	text := apnsKeyText(p8)
+	der, err := base64.StdEncoding.DecodeString(text)
 	if err != nil {
-		return nil, errors.New("TL_APNS_KEY ist kein .p8-Schlüssel")
+		return nil, apnsKeyError(text)
 	}
 	parsed, err := x509.ParsePKCS8PrivateKey(der)
 	if err != nil {
-		return nil, errors.New("TL_APNS_KEY ist kein .p8-Schlüssel")
+		return nil, apnsKeyError(text)
 	}
 	key, ok := parsed.(*ecdsa.PrivateKey)
 	if !ok || key.Curve.Params().BitSize != 256 {

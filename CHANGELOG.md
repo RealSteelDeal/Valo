@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 28. 12. 2026
+
+- **Push-Schlüssel von Apple: leichter einzutragen, Fehler mit Grund.** `TL_APNS_KEY` darf jetzt auch mit BEGIN- und END-Zeile in einer Zeile, mit Leerzeichen, Windows-Umbrüchen oder Anführungszeichen eingetragen sein. Kann der Server den Wert trotzdem nicht lesen, steht im Log, wie viele Zeichen es sind und was auffällt („64 Zeichen … bei Apple sind es 200“), nie der Wert selbst.
+
 ## 27. 12. 2026
 
 - **„Test senden“ sagt, ob die Mitteilung dieses Gerät erreicht.** Bisher zählte die App nur, wie viele Geräte des Kontos die Testmitteilung angenommen haben („Gesendet an 4 Geräte“), auch wenn gerade das iPhone in der Hand keine bekam. Jetzt meldet der Server für das fragende Gerät einen Fehler mit dem Grund, bei Apple mit dessen Antwort (z. B. „403 InvalidProviderToken“), und schreibt das Ergebnis je Push-Dienst ohne Konto und Adresse ins Log des Containers. Der Fehlertext kommt auch in der schon installierten iPhone-App (Build 304) an.
