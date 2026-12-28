@@ -25,5 +25,4 @@ jobs:
         run: cp tests/e2e/sheets-diag.spec.js /tmp/ && git checkout -q 3c82fda00cef4d05338d0d36b105d790adb4f8b3 && cp /tmp/sheets-diag.spec.js tests/e2e/
       - run: npm ci && npm run build && npx playwright install --with-deps webkit
       - run: sed -i "s/'sheets.spec.js',/'sheets.spec.js', 'sheets-diag.spec.js',/" playwright.config.js
-      - run: npx playwright test sheets-diag --project=webkit --retries=0 --reporter=line --trace off | grep -aE "^R |passed|failed|Error" || true
-      - run: npx playwright test einheit-karte.spec.js:189 motion.spec.js:56 --project=webkit --retries=0 --repeat-each=15 --reporter=line --trace off | tail -60 || true
+      - run: npx playwright test sheets-diag --project=webkit --workers=1 --retries=0 --reporter=line --trace off | grep -aE "^R |passed|failed|Error" || true
