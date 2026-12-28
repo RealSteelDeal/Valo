@@ -25,7 +25,13 @@ export const drawOn = (path) => DRAW_PATHS.includes(normPath(path || '/'));
 // PARALLAX_MAX seiner Höhe; der Kopf einer Tab-Seite steigt mit HEAD_SHIFT und ist nach HEAD_FADE px weg.
 export const RISE = 220;
 export const OPACITY_MIN = 0.4;
-export const SHIFT_MAX = 24;
+export const SHIFT_MAX = 34;
+// Kippen (Stufe 2, 28. 12. 2026): Von unten kommt ein Block um TILT_MAX Grad gekippt herein, oben kippt er über FALL px
+// nach hinten weg. Nur am Rand des Sichtbereichs, dort sind Ziele kurz bis 3 % kleiner (gemeldet, animationen.md 19).
+export const TILT_MAX = 8;
+export const FALL = 160;
+const FALL_AT = 80;
+const FALL_Z = 24;
 export const PARALLAX = 0.3;
 export const PARALLAX_MAX = 0.08;
 export const HEAD_SHIFT = 0.3;
@@ -39,10 +45,14 @@ export const scrollProgress = (top, bottom, rise = RISE) => (rise <= 0 ? 1 : cla
 /** Steigstrecke eines Blocks: kürzer, wenn er am Seitenende nicht mehr RISE px über die Unterkante kommt (sonst bliebe er blass). */
 export const riseFor = (top, bottom, maxScroll) => Math.min(RISE, bottom - (top - Math.max(0, maxScroll)));
 
-/** Lage eines Blocks bei Anteil p; bei 1 nichts (kein Stapelkontext, kein Unterschied zu heute). */
-export function blockStyle(p) {
-	if (p >= 1) return { transform: '', opacity: '' };
-	return { transform: `translateY(${((1 - p) * SHIFT_MAX).toFixed(1)}px)`, opacity: (OPACITY_MIN + (1 - OPACITY_MIN) * p).toFixed(3) };
+/** Anteil, mit dem ein Block oben hinausgekippt ist: 0, solange seine Unterkante mehr als FALL_AT px tief steht. */
+export const fallProgress = (bottom) => clamp01((FALL_AT - bottom) / FALL);
+
+/** Lage eines Blocks bei Anteil p (herein) und q (oben hinaus); ruht er, nichts (kein Stapelkontext). */
+export function blockStyle(p, q = 0) {
+	if (p < 1) return { transform: `perspective(900px) translateY(${((1 - p) * SHIFT_MAX).toFixed(1)}px) rotateX(${((p - 1) * TILT_MAX).toFixed(2)}deg)`, opacity: (OPACITY_MIN + (1 - OPACITY_MIN) * p).toFixed(3), transformOrigin: '50% 0' };
+	if (q > 0) return { transform: `perspective(900px) translateZ(${(-q * FALL_Z).toFixed(1)}px) rotateX(${(q * TILT_MAX).toFixed(2)}deg)`, opacity: (1 - q * 0.4).toFixed(3), transformOrigin: '50% 100%' };
+	return { transform: '', opacity: '', transformOrigin: '' };
 }
 
 /** Foto der Heute-Karte: gleitet langsamer, wächst so weit mit, dass oben nie eine Lücke entsteht. */
@@ -72,6 +82,8 @@ export const formatCount = (v, digits) => v.toLocaleString('de-AT', { minimumFra
 
 // ---- DOM ----
 
+const REST = { transform: '', opacity: '', transformOrigin: '' };
+
 const WRAP = /(^|\s)(tl-cols|tl-col)(\s|$)/;
 const UNIT = '.card, [data-slot="card"], .tl-acc, .tl-hero, .tl-kpi, ul, ol';
 // Formulare (und Blöcke mit Feldern) bleiben stehen: Felder dürfen über der Tastatur nicht wandern. `[data-depth-still]`
@@ -94,6 +106,8 @@ export function findBlocks(main, win = globalThis) {
 			const big = c.children.length > 0 && !c.matches(UNIT) && c.getBoundingClientRect().height > (win.innerHeight || 800) * 0.8;
 			if (WRAP.test(c.className?.baseVal ?? c.className ?? '') || c.tagName === 'SECTION' || cs?.display === 'contents' || big) walk(c);
 			else if (!hasFields(c)) out.push(c);
+			// Die Überschrift direkt über einem stehenden Block bleibt bei ihm, sonst schöbe sie sich darüber
+			else if (/^H[2-4]$/.test(out.at(-1)?.tagName) && out.at(-1) === c.previousElementSibling) out.pop();
 		}
 	};
 	walk(main);
@@ -106,7 +120,7 @@ export const firstVisit = (path) => { const p = normPath(path || '/'); if (visit
 export const resetVisits = () => visited.clear();
 
 /** Wartet, bis die Startanimation ausblendet (Klasse o) bzw. weg ist. */
-function afterIntro(doc, run) {
+export function afterIntro(doc, run) {
 	const h = doc.documentElement;
 	const busy = () => { const e = doc.getElementById('tl-intro'); return h.hasAttribute('data-intro') && e && !e.classList.contains('o'); };
 	if (!busy()) { run(); return () => {}; }
@@ -118,7 +132,7 @@ function afterIntro(doc, run) {
 /** Wartet, bis das Ladegerüst der Seite weg ist (höchstens BUSY_MAX_MS, dann `late`). */
 export const BUSY_MAX_MS = 900;
 const BUSY = '[aria-busy="true"], .tl-skeleton, .tl-skel';
-function whenLoaded(main, win, run, alive) {
+export function whenLoaded(main, win, run, alive) {
 	const t0 = Date.now();
 	const check = () => {
 		if (!main.isConnected || !alive()) return;
@@ -139,7 +153,7 @@ export function entrance(blocks, vh, draw) {
 	if (!shown.length) return;
 	const lead = shown.find((b) => b.matches(LEAD) || b.querySelector(LEAD)) ?? shown[0];
 	const leadEl = lead.matches(LEAD) ? lead : (lead.querySelector('.tl-hero') ?? lead);
-	play(leadEl, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 440, easing: EASE_OUT, fill: 'backwards', id: 'depth-entry' });
+	play(leadEl, [{ opacity: 0, transform: 'perspective(900px) translateY(34px) rotateX(-22deg)', transformOrigin: '50% 0' }, { opacity: 1, transform: 'perspective(900px)', transformOrigin: '50% 0' }], { duration: 520, easing: EASE_OUT, fill: 'backwards', id: 'depth-entry' });
 	const steps = leadEl.querySelector('[data-slot="card-content"]')?.children ?? [];
 	[...steps].slice(0, 6).forEach((s, i) => play(s, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 140 + i * 70, easing: EASE_OUT, fill: 'backwards', id: 'depth-entry' }));
 	const go = leadEl.querySelector('.primary, [data-variant="default"]');
@@ -171,14 +185,16 @@ function countText(el, delay) {
 	const orig = node.data, c = parseCount(orig);
 	if (!c || c.value === 0) return;
 	el.dataset.counted = '';
+	el.dataset.counting = ''; // space.js lässt eine zählende Zahl nicht zugleich rollen
+	const stop = () => { setTimeout(() => delete el.dataset.counting, 0); };
 	const lead = orig.slice(0, orig.indexOf(orig.trim()));
 	let start = 0, last = orig;
 	const step = (now) => {
 		// Hat Svelte den Wert inzwischen neu gesetzt, gilt seiner (nie die alte Zahl zurückschreiben)
-		if (node.data !== last) return;
+		if (node.data !== last) { stop(); return; }
 		start ||= now + delay;
 		const t = (now - start) / 700;
-		if (t >= 1 || !node.isConnected) { node.data = orig; return; }
+		if (t >= 1 || !node.isConnected) { node.data = orig; stop(); return; }
 		const v = c.value * (1 - Math.pow(1 - Math.max(0, t), 3));
 		node.data = last = lead + formatCount(c.digits ? v : Math.round(v), c.digits) + c.rest;
 		requestAnimationFrame(step);
@@ -220,7 +236,7 @@ export function attachDepth(path, doc = globalThis.document) {
 	main.dataset.depth = '';
 	const draw = drawOn(path);
 	const still = reducedMotion();
-	let blocks = [], tops = [], rises = [], raf = 0, alive = true, stopIntro = () => {};
+	let blocks = [], tops = [], heights = [], cols = [], rises = [], raf = 0, alive = true, stopIntro = () => {};
 	const drawn = new WeakSet();
 	let edge = null, photo = null, photoH = 0; // von `scan` gemessen
 	const head = main.querySelector('.tl-page-head:not(.tl-page-head--sub)');
@@ -237,12 +253,13 @@ export function attachDepth(path, doc = globalThis.document) {
 		// (läuft bei jeder Größen- und Inhaltsänderung). Vorher suchte jeder Scroll-Frame im DOM und las nach dem Schreiben
 		// der Blöcke die Fotohöhe, was das Layout mitten im Frame neu berechnen ließ.
 		const y = win.scrollY, vh = edge ?? bottom();
+		const least = {}; // je Spalte: ein tieferer Block ist nie weiter als der darüber, sonst überholten sich Karten
 		blocks.forEach((b, i) => {
 			// Fokus darin (Tastatur, Anker): voll da, nichts verschoben
-			const p = b.matches(':focus-within, :target') ? 1 : scrollProgress(tops[i] - y, vh, rises[i]);
-			const s = blockStyle(p);
-			b.style.transform = s.transform;
-			b.style.opacity = s.opacity;
+			const quiet = b.matches(':focus-within, :target');
+			const p = quiet ? 1 : Math.min(least[cols[i]] ?? 1, scrollProgress(tops[i] - y, vh, rises[i]));
+			if (!quiet) least[cols[i]] = p;
+			Object.assign(b.style, blockStyle(p, quiet ? 0 : fallProgress(tops[i] + heights[i] - y)));
 			if (draw && p > 0.4 && !drawn.has(b)) { drawn.add(b); drawBlock(b, 0); }
 		});
 		if (photo?.isConnected) photo.style.transform = parallaxStyle(y, photoH);
@@ -253,22 +270,27 @@ export function attachDepth(path, doc = globalThis.document) {
 	// Lage ohne eigene Verschiebung messen (transform kurz weg, im selben Schritt wieder gesetzt: kein Bild dazwischen)
 	const scan = () => {
 		stage(main, doc);
-		if (still) return;
-		for (const b of blocks) { b.style.transform = ''; b.style.opacity = ''; }
+		// Bewegt sich die Seite selbst (space.js), stimmen gemessene Lagen nicht; danach kommt `depth-rescan`
+		if (still || 'hold' in main.dataset) return;
+		for (const b of blocks) Object.assign(b.style, REST);
 		blocks = findBlocks(main, win);
 		edge = bottom();
 		photo = main.querySelector('.hero-photo img, .tl-hero img');
 		photoH = photo ? photo.parentElement?.clientHeight || photo.clientHeight : 0;
 		const y = win.scrollY, vh = edge;
 		const maxScroll = doc.documentElement.scrollHeight - win.innerHeight;
-		tops = blocks.map((b) => { b.style.transform = ''; return b.getBoundingClientRect().top + y; });
+		tops = blocks.map((b) => { Object.assign(b.style, REST); return b.getBoundingClientRect().top + y; });
+		heights = blocks.map((b) => b.offsetHeight ?? 0);
+		cols = blocks.map((b) => Math.round(b.getBoundingClientRect().left / 40));
 		rises = tops.map((t) => riseFor(t, vh, maxScroll));
 		frame();
 	};
 
 	let mt = 0;
 	const later = () => { clearTimeout(mt); mt = setTimeout(scan, 80); };
-	const mo = new win.MutationObserver(later);
+	// Lichtpunkte und rollende Ziffern (space.js) ändern keine Lage
+	const own = (n) => n.nodeType === 1 && 'fxnode' in n.dataset;
+	const mo = new win.MutationObserver((list) => { if (list.some((m) => [...m.addedNodes, ...m.removedNodes].some((n) => !own(n)))) later(); });
 	mo.observe(main, { childList: true, subtree: true });
 	// Höhe ändert sich ohne neue Knoten (Akkordeon auf/zu, Bilder geladen): neu messen
 	const ro = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(later) : null;
@@ -284,6 +306,7 @@ export function attachDepth(path, doc = globalThis.document) {
 		main.addEventListener('toggle', opened, true);
 		main.addEventListener('focusin', queue);
 	}
+	main.addEventListener('depth-rescan', later);
 	scan();
 	if (!still) {
 		// Schon sichtbare Blöcke zeichnen nicht noch einmal (der Eingang bzw. das Diagramm selbst zeichnet sie).
@@ -300,7 +323,8 @@ export function attachDepth(path, doc = globalThis.document) {
 	}
 	return () => {
 		alive = false;
-		for (const b of blocks) { b.style.transform = ''; b.style.opacity = ''; }
+		for (const b of blocks) Object.assign(b.style, REST);
+		main.removeEventListener('depth-rescan', later);
 		if (head) { head.style.transform = ''; head.style.opacity = ''; head.style.pointerEvents = ''; }
 		stopIntro();
 		mo.disconnect();

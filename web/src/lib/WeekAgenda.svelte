@@ -6,6 +6,7 @@
 	// erlaubte Tage aus `canDrop`, Griff nur am offenen Termin, den das Ziehen bewegt (`canGrip`), gleiche Regeln wie „Verschieben“ im Sheet). Der Griff zieht sofort (kein Halten),
 	// die Seite scrollt am Rand mit. Name je Zeile aus `dayLabel` (beginnt mit dem sichtbaren „Mo 21“), Name der Liste
 	// `WEEK_STRIP_LABEL`. `days` aus `weekDays`, `minutes(routine)` für „ca. 75 min“.
+	import { reducedMotion } from '$lib/motion.js';
 	import Dots from './Dots.svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import { approxMin } from './format.js';
@@ -35,6 +36,7 @@
 	let press = null; // { id, y, sy, i }
 	let lastY = 0;
 	let raf = 0;
+	let rest = 0;
 	let swallow = false; // Klick nach dem Ziehen nicht als Tipp werten
 	const indexAt = (y) => {
 		const rows = [...list.children];
@@ -55,7 +57,11 @@
 		const to = indexAt(y);
 		if (to === drag.to && dy === drag.dy) return;
 		if (to !== drag.to) haptic('light');
-		drag = { ...drag, dy, to };
+		// b12: hebt ab und neigt sich mit dem Zugtempo
+		const lean = reducedMotion() ? 0 : Math.max(-7, Math.min(7, (drag.dy - dy) * 0.8));
+		drag = { ...drag, dy, to, lean };
+		clearTimeout(rest);
+		rest = setTimeout(() => { if (drag) drag = { ...drag, lean: 0 }; }, 80);
 	}
 	function edge() {
 		raf = 0;
@@ -76,7 +82,7 @@
 		lastY = e.clientY;
 		if (!drag) {
 			if (Math.abs(e.clientY - press.y) < 6) return;
-			drag = { from: press.i, to: press.i, dy: 0 };
+			drag = { from: press.i, to: press.i, dy: 0, lean: 0 };
 			haptic('light');
 		}
 		follow();
@@ -94,6 +100,7 @@
 	function cancel() {
 		if (raf) cancelAnimationFrame(raf);
 		raf = 0;
+		clearTimeout(rest);
 		press = null;
 		drag = null;
 	}
@@ -115,7 +122,7 @@
 				<span class="bx">
 					{#if d.holiday}<span class="hol">{d.holiday}</span>{/if}
 					{#if d.slot}
-						<span class="ev" style:translate={drag?.from === i ? `0 ${drag.dy}px` : null}>
+						<span class="ev" style:translate={drag?.from === i ? `0 ${drag.dy}px` : null} style:--lean={drag?.from === i ? `${drag.lean}deg` : null}>
 							<span class="ic">{#if st.state === 'done' || st.state === 'early'}<Check strokeWidth={3} />{:else if d.slot.kind === 'kraft'}<Dumbbell />{:else}<HeartPulse />{/if}</span>
 							<span class="tx"><b>{nameOf(d)}</b><small class="dt"><Dots text={metaOf(d, st)} /></small></span>
 							{#if ondrop && canGrip?.(i) && canDrag?.(i)}
@@ -163,10 +170,10 @@
 	.grip :global(svg) { width: 20px; height: 20px; }
 	[data-dragging] { cursor: grabbing; }
 	[data-dragging] .grip { cursor: grabbing; }
-	li[data-drag='from'] .ev { z-index: 2; box-shadow: 0 8px 20px var(--shadow-strong); scale: 1.02; }
+	li[data-drag='from'] .ev { z-index: 2; box-shadow: 0 8px 20px var(--shadow-strong); transform: perspective(700px) translateZ(20px) rotateX(var(--lean, 0deg)); }
 	li[data-drag='can'] .bx { outline: 1px solid var(--control-border); outline-offset: 2px; border-radius: var(--radius-md); }
 	li[data-drag='ok'] { background: var(--primary-soft); }
 	li[data-drag='ok'] .bx { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-md); }
 	li[data-drag='no'] .bx { outline: 2px solid var(--destructive); outline-offset: 2px; border-radius: var(--radius-md); }
-	@media (prefers-reduced-motion: no-preference) { .ev { transition: scale 150ms var(--ease-out); } }
+	@media (prefers-reduced-motion: no-preference) { .ev { transition: transform 150ms var(--ease-out); } }
 </style>

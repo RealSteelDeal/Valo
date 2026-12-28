@@ -55,8 +55,7 @@ test('Dein Jahr: Zeile mit „Neu“, Karten zum Durchtippen, je Karte einmal 0,
 	const sheet = page.getByRole('dialog', { name: 'Dein Jahr 2026' });
 	await expect(sheet).toBeVisible();
 	// volle Höhe: das Sheet nimmt 88 % der sichtbaren Höhe ein (BottomSheet-Grenze)
-	const box = await sheet.boundingBox();
-	expect(box.height).toBeGreaterThan(page.viewportSize().height * 0.85);
+	await expect.poll(async () => (await sheet.boundingBox()).height).toBeGreaterThan(page.viewportSize().height * 0.85); // nach dem Hereinkippen
 	const story = sheet.getByTestId('year-story');
 	await expect(story).toContainText('1 von');
 	await expect(sheet.getByTestId('year-num')).toHaveText('12');
@@ -177,6 +176,7 @@ test('reduzierte Bewegung: keine Bewegung der Zahl', async ({ page }) => {
 for (const width of [390, 360]) {
 	for (const scheme of ['light', 'dark']) {
 		test(`Dein Jahr bei ${width} px ${scheme === 'light' ? 'hell' : 'dunkel'}: ohne waagrechtes Scrollen, Karte lesbar`, async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 			await page.setViewportSize({ width, height: width === 360 ? 640 : 844 });
 			await page.emulateMedia({ colorScheme: scheme });
 			await open(page, '2026-12-20T10:00:00Z', presetSessions(year()));

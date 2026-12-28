@@ -46,7 +46,7 @@ test('Scrollen 3: Blöcke unter dem Rand stehen tiefer und blasser und steigen b
 	await expect(page.locator('main[data-depth]')).toHaveCount(1);
 	await longPage(page);
 	await expect.poll(async () => (await blockState(page)).at(-1)?.o).toBe('0.4');
-	expect((await blockState(page)).at(-1).t).toBe('translateY(24px)');
+	expect((await blockState(page)).at(-1).t).toBe('perspective(900px) translateY(34px) rotateX(-8deg)');
 	await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
 	await expect.poll(async () => (await blockState(page)).at(-1)?.t).toBe('');
 	const head = await page.locator('.tl-page-head').evaluate((el) => +el.style.opacity);

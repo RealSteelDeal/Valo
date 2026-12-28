@@ -144,6 +144,7 @@ test('Plan vorschlagen: offline nur Vorschau, Anlegen mit Hinweis „Anlegen nur
 });
 
 test('Plan vorschlagen mit Zielen: Ziel-Zeile mit „Warum?“, erste Hauptübung schwerer', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 	const p = preset();
 	p.user.coach.goals = [{ key: 'kraft', weight: 2 }, { key: 'ausdauer', weight: 1 }];
 	await mockApi(page, { preset: p });

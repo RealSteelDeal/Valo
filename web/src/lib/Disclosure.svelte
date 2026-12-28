@@ -10,8 +10,8 @@
 	danger: Zeile einer endgültigen Aktion (Konto löschen): Icon und Titel in --destructive-ink.
 	Ein Anker auf die id (#id beim Laden oder später) und ein Feldfehler (invalid) im Inhalt öffnen den Bereich.
 	Nie darin: Hauptaktion, Fehler, Rückfragen, Upload-Status. L-Z11: Steht nach dem Öffnen von Hand zu wenig vom
-	Inhalt im Blick, scrollt die Seite den Kopf nach oben. A3 b: Beim Öffnen von Hand blendet der Inhalt mit 10 px Weg
-	ein (220 ms), die Höhe springt; Schließen sofort. Reduziert, beim Laden offen, per Anker und Feldfehler: sofort.
+	Inhalt im Blick, scrollt die Seite den Kopf nach oben. A3 b (Revision 28. 12. 2026): Beim Öffnen von Hand klappt der Inhalt
+	auf (420 ms), die Höhe springt; Schließen sofort. Reduziert, beim Laden offen, per Anker und Feldfehler: sofort.
 -->
 <script>
 	import { onMount } from 'svelte';
@@ -34,6 +34,15 @@
 	const TONES = { avoid: ShieldExclamationPoint, ask: ShieldQuestionMark, info: Info, error: CircleAlert, changed: PencilLine };
 	const toneOf = (f) => (TONES[f.tone] ? f.tone : 'avoid');
 
+	// b6 (28. 12. 2026): Der Inhalt klappt an der Oberkante auf wie eine Mappe. In einem Sheet ohne Überschwingen, bei hohem
+	// Inhalt weniger davon, sonst schlüge die Unterkante sichtbar aus.
+	const UNFOLD_MS = 420;
+	function unfold(c) {
+		const over = el.closest('[data-slot="sheet-content"]') ? 0 : Math.min(5, 1500 / Math.max(1, c.offsetHeight));
+		const at = (deg, opacity, offset) => ({ opacity, transform: `perspective(700px) rotateX(${deg}deg)`, transformOrigin: '50% 0', offset });
+		return [at(-62, 0, 0), at(over, 1, 0.7), at(0, 1, 1)];
+	}
+
 	let el = $state();
 	let tapped = false; // nur ein Öffnen von Hand (Tipp, Enter/Leertaste, Feldfehler) blendet ein
 	function toggled() {
@@ -43,7 +52,7 @@
 		inView();
 		if (reducedMotion()) return;
 		for (const c of el.children) {
-			if (c.tagName !== 'SUMMARY') play(c, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE_OUT });
+			if (c.tagName !== 'SUMMARY') play(c, unfold(c), { duration: UNFOLD_MS, easing: EASE_OUT });
 		}
 	}
 	// L-Z11: Nach dem Öffnen von Hand soll der neue Inhalt im Blick stehen. Liegen weniger als SEEN_PX davon über der

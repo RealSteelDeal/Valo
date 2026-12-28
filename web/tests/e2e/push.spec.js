@@ -162,6 +162,7 @@ test('Ohne angemeldetes Gerät wird nichts geplant', async ({ page }) => {
 
 for (const width of [390, 360]) {
 	test(`Einstellungen: kein horizontaler Scroll und Touch-Ziele ≥ 44 px bei ${width} px`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 		await page.setViewportSize({ width, height: 844 });
 		await fakeInstalledPush(page);
 		await mockApi(page);

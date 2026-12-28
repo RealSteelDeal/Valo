@@ -10,6 +10,7 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/V
 const daysAgo = (n) => { const d = new Date(today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 
 test('M-05: jedes Sheet hat rechts oben × „Schließen“ (44 px), ein Tipp schließt; Rückfrage im selben Sheet', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await page.goto('/plan/routine?id=own_gk');

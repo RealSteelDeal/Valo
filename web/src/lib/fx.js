@@ -1,5 +1,5 @@
 // Funken und Konfetti (Lukas 18. 12. 2026): eigene Datei, damit sie erst mit der Einheit laden (Budget Erstaufruf).
-import { reducedMotion, play, glowOnce, EASE_OUT, POP_MS } from './motion.js';
+import { reducedMotion, play, glowOnce, drawIcon, EASE_OUT, POP_MS } from './motion.js';
 
 /**
  * B2 d mit Funken (Lukas 18. 12. 2026): Bestwert-Satz. Pokal wächst 0,6 → 1 (300 ms), aus dem Knopf springen Funken
@@ -85,4 +85,78 @@ export function confetti(doc = globalThis.document, { n = 44, seed = 7 } = {}) {
 	}
 	setTimeout(() => layer.remove(), CONFETTI_MS + 100);
 	return CONFETTI_MS;
+}
+
+/**
+ * b3 (28. 12. 2026, ersetzt B1 c): Der erfasste Satz dreht sich vom Wert auf den Haken um (340 ms), zeigt ihn kurz und
+ * gibt dann den Wert wieder frei. Nur ein Blatt über dem Knopf: Zustand, Name und Maße des Knopfs stehen sofort wie am
+ * Ende. Wird der Satz währenddessen zurückgenommen, verschwindet das Blatt. Gibt die Dauer des Umdrehens zurück.
+ */
+export const FLIP_MS = 340;
+const FLIP_HOLD = 420;
+const FLIP_OUT = 220;
+export function flipSet(btn) {
+	if (!btn || reducedMotion() || typeof btn.animate !== 'function') return 0;
+	btn.querySelector(':scope > .tl-flip')?.remove();
+	const doc = btn.ownerDocument;
+	const make = (cls) => { const e = doc.createElement('span'); e.className = cls; return e; };
+	const wrap = make("tl-flip"), leaf = make('leaf'), front = make('front'), rear = make('rear');
+	wrap.setAttribute('aria-hidden', 'true');
+	front.textContent = btn.querySelector('.sv')?.textContent.trim() ?? '';
+	const icon = btn.querySelector('svg.setok')?.cloneNode(true);
+	if (icon) rear.append(icon);
+	leaf.append(front, rear);
+	wrap.append(leaf);
+	btn.append(wrap);
+	const mo = new MutationObserver(() => { if (btn.getAttribute('aria-pressed') !== 'true') end(); });
+	const end = () => { mo.disconnect(); wrap.remove(); };
+	mo.observe(btn, { attributes: true, attributeFilter: ['aria-pressed'] });
+	drawIcon(icon, { ms: 200, delay: 180 });
+	play(leaf, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(196deg)', offset: 0.72 }, { transform: 'rotateX(180deg)' }], { duration: FLIP_MS, easing: 'cubic-bezier(.3, .7, .3, 1)', fill: 'forwards' });
+	const out = play(wrap, [{ opacity: 1 }, { opacity: 0 }], { duration: FLIP_OUT, delay: FLIP_MS + FLIP_HOLD, fill: 'forwards' });
+	if (out) out.finished.then(end, end); else end();
+	return FLIP_MS;
+}
+
+/** b8: Medaille bzw. Haken dreht sich wie eine geworfene Münze herein und landet (1,3 s). Reduziert: 0. */
+export const COIN_MS = 1300;
+export function coinIn(el) {
+	if (!el || reducedMotion()) return 0;
+	return play(el, [
+		{ transform: 'perspective(500px) translateY(-46px) rotateY(-900deg) scale(.5)', opacity: 0 },
+		{ opacity: 1, offset: 0.25 },
+		{ transform: 'perspective(500px) translateY(0) rotateY(18deg) scale(1.06)', opacity: 1, offset: 0.82 },
+		{ transform: 'perspective(500px) translateY(0) rotateY(0deg) scale(1)', opacity: 1 }
+	], { duration: COIN_MS, easing: 'cubic-bezier(.2, .7, .2, 1)', fill: 'backwards' }) ? COIN_MS : 0;
+}
+
+/** b9: Vorder- und Rückansicht der Körperkarte drehen sich gegenläufig herein, sobald sie zu sehen sind (einmal). */
+export function turnFigures(node) {
+	if (reducedMotion() || typeof IntersectionObserver !== 'function') return {};
+	const io = new IntersectionObserver((list) => {
+		if (!list.some((e) => e.isIntersecting)) return;
+		io.disconnect();
+		[...node.querySelectorAll('figure')].forEach((f, i) => {
+			const at = (deg, more) => ({ transform: `perspective(600px) rotateY(${i ? -deg : deg}deg)`, ...more });
+			play(f, [at(180, { opacity: 0.2 }), at(-14, { opacity: 1, offset: 0.75 }), at(0, { opacity: 1 })], { duration: 950, delay: i * 140, easing: EASE_OUT, fill: 'backwards' });
+		});
+	}, { threshold: 0.4 });
+	io.observe(node);
+	return { destroy: () => io.disconnect() };
+}
+
+/** b10: Die ersten Fotos fächern vom ersten Platz aus wie ein Stapel Abzüge auf (einmal beim Erscheinen der Liste). */
+export const FAN_MAX = 6;
+export function fanOut(node) {
+	const tiles = reducedMotion() ? [] : [...node.querySelectorAll('.tile:not(.add)')].slice(0, FAN_MAX);
+	if (tiles.length < 2) return {};
+	const rects = tiles.map((t) => t.getBoundingClientRect());
+	tiles.forEach((t, i) => {
+		const zIndex = 9 - i;
+		play(t, [
+			{ transform: `perspective(900px) translate(${rects[0].left - rects[i].left + i * 4}px, ${rects[0].top - rects[i].top + i * 3}px) rotate(${(i % 2 ? 1 : -1) * (3 + i)}deg) rotateY(-24deg)`, zIndex },
+			{ transform: 'perspective(900px) translate(0px, 0px) rotate(0deg) rotateY(0deg)', zIndex }
+		], { duration: 620, delay: 120 + i * 60, easing: 'cubic-bezier(.3, 1.2, .4, 1)', fill: 'backwards' });
+	});
+	return {};
 }

@@ -149,7 +149,7 @@ Jeder Lauf schreibt die Xcode-Version des Runners ins Protokoll (`xcodebuild -ve
 
 Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-App). Vor dem Umstieg in der Web-App prüfen, dass nichts mehr auf den Upload wartet. TestFlight-Builds laufen 90 Tage; einen neuen liefert seit 18. 12. 2026 nur ein Start des Workflows von Hand („Run workflow“), nicht mehr jeder Merge.
 
-## Stand (25. 12. 2026)
+## Stand (28. 12. 2026)
 
 Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog](BACKLOG.md).
 
@@ -159,6 +159,7 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Im Studio: Steigerungs- und Rückstufungshinweis, Bestwert live, Reserve (RIR) je Satz, Aufwärm- und Drop-Sätze, Zeitbudget „Wenig Zeit?“, Scheibenrechner und kleinster Gewichtsschritt (Sheet „Gewicht“), Tauschen mit drei Vorschlägen, Einheit nachtragen, bearbeiten, löschen
 - [x] Routinen frei aus Blöcken (Cardio, Übungen mit Supersätzen, Checkliste, Dehnen), Wochenplan mit „Bonus“, Wochen-Soll aus dem Plan; Tab „Plan“
 - [x] Woche umplanen: ausgefallener Krafttag mit Vorschlag nur für diese Woche, auf Wunsch als Mitteilung am Morgen danach
+- [x] Relief, Raum und Leben (28. 12. 2026): Tasten mit Kante, Felder als Mulden, die Seite tritt hinter ein Sheet zurück, Sätze drehen sich um, Reiter blättern, nach dem Öffnen einmal rund 5 s Bewegung; mit „Bewegung reduzieren“ nur das Relief
 - [x] Wochenplanung und Pause (20. 12. 2026): Ritual „Deine neue Woche“ mit Wochenart (Wie immer, Wenig Zeit, Feiertage, Pause), Termin für eine Woche verschieben oder auslassen, Pause mit Zeitraum und freiwilligem Grund (22. 12. 2026, nur verschlüsselt), Pausen im Verlauf
 - [x] Bereit fürs Studio, Kraft von Anfang bis heute, Dauer lernt mit (23. 12. 2026): Start lädt die Übungsbilder der Routine von heute vorab; im Verlauf zeigt eine Karte je Übung den ersten und den heutigen besten Satz; die Dauer einer Routine kommt aus den eigenen letzten Einheiten
 - [x] Übungskatalog mit 132 Übungen (Studio und zuhause), Ausrüstung, Gerätefilter, eigene Übungen, Übungsbilder mit Nachweis, Piktogramme der Cardio-Geräte

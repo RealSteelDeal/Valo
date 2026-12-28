@@ -319,6 +319,7 @@ test('Ungespeicherte Änderungen: Verlassen fragt nach', async ({ page }) => {
 });
 
 test('Trainingsprofil in drei Stufen: jede Frage ein Akkordeon mit Icon, Einschränkungen als offene Karte', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 	await mockApi(page);
 	await login(page);
 	await openProfile(page);
@@ -464,6 +465,7 @@ test('E6 „Was fällt schwer?“: Einschränkung mit Stoßbelastung zeigt den S
 });
 
 test('E6 „Was fällt schwer?“: ohne Körperdaten aus, kein „Automatisch an“; Schalter 44 px', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Aufklappen
 	const db = await mockApi(page);
 	await login(page);
 	await openProfile(page);

@@ -1,20 +1,21 @@
 <!--
-	Medaille eines Meilensteins (Animationskonzept C3 d, Erfolge EF-2): Die Medaille federt einmal auf (leichtes
-	Überschwingen, 500 ms), ein Strahlenkranz geht einmal auf und verblasst (800 ms), dahinter ein goldener Schein in
+	Medaille eines Meilensteins (Animationskonzept C3 d, Erfolge EF-2): Die Medaille dreht sich wie eine geworfene
+	Münze herein (1,3 s, seit 28. 12. 2026), beim Aufkommen geht ein Strahlenkranz einmal auf und verblasst (800 ms), dahinter ein goldener Schein in
 	`--record` (900 ms, `glowOnce`). Einmal, nie in Schleife, nur transform und opacity. Reduzierte Bewegung: nur
 	Einblenden und ein kurzer Schein (400 ms, CSS). Gesteuert über `moments` (motion.js): `run()` gibt die Dauer
 	zurück, `end()` setzt den Endzustand ohne Bewegung.
 -->
 <script>
 	import Medal from '@lucide/svelte/icons/medal';
-	import { play, reducedMotion, glowOnce } from './motion.js';
+	import { play, reducedMotion, glowOnce, EASE_OUT } from './motion.js';
+	import { coinIn, COIN_MS } from './fx.js';
 
 	let { size = 48 } = $props();
 	let medal = $state();
 	let rays = $state();
 	let pre = $state(true); // bis `run()` bzw. `end()` (die Warteschlange ruft immer eines davon)
 	const RAYS = Array.from({ length: 12 }, (_, i) => i * 30);
-	const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)'; // leichtes Überschwingen, auch unter iOS 15 (Konzept Frage 10)
+	const LAND_MS = COIN_MS * 0.8; // Strahlen und Schein, sobald sie aufkommt
 
 	/** Feier abspielen; gibt die Dauer in ms für die Warteschlange zurück. */
 	export function run() {
@@ -24,10 +25,10 @@
 			glowOnce(medal, { tone: 'record', ms: 400 });
 			return 400;
 		}
-		play(medal, [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 500, easing: SPRING });
-		play(rays, [{ opacity: 0, transform: 'scale(0.55) rotate(-8deg)' }, { opacity: 1, offset: 0.35 }, { opacity: 0, transform: 'scale(1.15) rotate(0deg)' }], { duration: 800, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-		glowOnce(medal, { tone: 'record', ms: 900 });
-		return 900;
+		coinIn(medal);
+		play(rays, [{ opacity: 0, transform: 'scale(0.55) rotate(-8deg)' }, { opacity: 1, offset: 0.35 }, { opacity: 0, transform: 'scale(1.15) rotate(0deg)' }], { duration: 800, delay: LAND_MS, easing: EASE_OUT, fill: 'backwards' });
+		setTimeout(() => { if (medal?.isConnected) glowOnce(medal, { tone: 'record', ms: 900 }); }, LAND_MS);
+		return LAND_MS + 900;
 	}
 	/** Endzustand ohne Bewegung (Moment kam nicht an die Reihe). */
 	export function end() {

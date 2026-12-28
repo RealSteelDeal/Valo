@@ -879,9 +879,9 @@
 	.ob-progress i { display: block; height: 100%; background: var(--primary); transform-origin: left; transition: transform 200ms var(--ease-out); }
 	.ob-body { display: grid; gap: var(--section-gap); margin-top: var(--section-gap); }
 	/* Schrittwechsel (K40): Inhalt kommt 10 px aus der Richtung des Wechsels, wie ein Seitenwechsel im Kleinen */
-	.ob[data-dir] .ob-body { animation: ob-step-in 200ms var(--ease-out) backwards; }
-	.ob[data-dir='-1'] .ob-body { --ob-from: -10px; }
-	@keyframes ob-step-in { from { opacity: 0; transform: translateX(var(--ob-from, 10px)); } }
+	.ob[data-dir] .ob-body { transform-origin: 0 40vh; animation: ob-step-in 300ms var(--ease-out) backwards; }
+	.ob[data-dir='-1'] .ob-body { --ob-from: -36px; --ob-turn: -34deg; transform-origin: 100% 40vh; }
+	@keyframes ob-step-in { from { opacity: .15; transform: perspective(1100px) translateX(var(--ob-from, 36px)) rotateY(var(--ob-turn, 34deg)); } }
 	@media (prefers-reduced-motion: reduce) {
 		.ob-progress i { transition: none; }
 		.ob[data-dir] .ob-body { animation: none; }

@@ -3,6 +3,7 @@
 	// einer Farbe, Stufe 2 zusätzlich schraffiert und Stufe 4 nur als gestrichelte Kontur (nicht nur Farbe). Nur Bild:
 	// Die Werte stehen in der Liste daneben, die Figur trägt eine Kurzfassung für Screenreader.
 	import { BODY, BODY_SIDES } from './bodyShapes.js';
+	import { turnFigures } from './fx.js';
 
 	/** levels: { brust: 1…4, … }; summary: Kurzfassung für Screenreader */
 	let { levels = {}, summary = '' } = $props();
@@ -20,7 +21,7 @@
 	{/if}
 {/snippet}
 
-<div class="figs" role="img" aria-label={summary} data-testid="body-map">
+<div class="figs" role="img" aria-label={summary} data-testid="body-map" use:turnFigures>
 	{#each BODY_SIDES as [side, word] (side)}
 		<figure>
 			<svg viewBox="0 0 100 212" aria-hidden="true">

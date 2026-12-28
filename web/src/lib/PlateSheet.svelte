@@ -8,6 +8,7 @@
 	import NumStepper from './NumStepper.svelte';
 	import Chip from './Chip.svelte';
 	import Message from './Message.svelte';
+	import PlateBar3d from './PlateBar3d.svelte';
 	import { loadFor, perSideText, PLATE_CHOICES, setAvailable } from './plates.js';
 
 	/** view: { name, kg (Eingabe als Text), setup: { base, sides }, dumbbell? }; avail: verfügbare Scheiben; onapply(kg). */
@@ -38,8 +39,6 @@
 	const dumbbell = $derived(!!view?.dumbbell);
 	const lead = (perSide) => (!perSide.length ? 'Ohne Scheiben' : sides === 2 ? `${dumbbell ? 'An jedem Ende' : 'Je Seite'}: ${perSideText(perSide)}` : `Scheiben: ${perSideText(perSide)}`);
 	const same = $derived(view && Number.isFinite(t) && Math.abs(num(view.kg) - t) < 0.001);
-	// Höhe der Scheibe nach Gewicht gestaffelt (nur CSS), damit große und kleine auf einen Blick unterscheidbar sind
-	const plateH = (kg) => `${Math.round(26 + Math.min(25, kg) * 1.6)}px`;
 	const shortName = (name) => String(name || '').split(',')[0];
 </script>
 
@@ -59,9 +58,7 @@
 			<div class="res" role="status">
 				<p class="big">{lead(r.perSide)}</p>
 				{#if r.perSide.length}
-					<ol class="plates" aria-hidden="true">
-						{#each r.perSide as p, i (i)}<li style:--h={plateH(p)}>{kgText(p)}</li>{/each}
-					</ol>
+					<PlateBar3d plates={r.perSide} />
 				{/if}
 				<p class="mute">{#if dumbbell}Griff der Hantel {kgText(view.setup.base)}&nbsp;kg{:else}Leergewicht {kgText(view.setup.base)}&nbsp;kg · {sides === 2 ? 'beide Seiten' : 'eine Seite'}{/if}</p>
 			</div>
@@ -89,11 +86,6 @@
 	p { margin: 0; }
 	.res { display: grid; gap: 8px; padding: 12px; border-radius: var(--card-radius); background: var(--muted); }
 	.big { font: 700 26px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
-	.plates { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-	.plates li {
-		min-width: 40px; height: var(--h); padding: 0 8px; border-radius: var(--radius-control); display: grid; place-items: center;
-		background: var(--foreground); color: var(--background); font: 700 var(--fs-base) var(--font-sans); font-variant-numeric: tabular-nums;
-	}
 	/* untereinander: „62,5 kg übernehmen“ bricht bei 360 px sonst um, die beiden Knöpfe wären ungleich */
 	.alts { display: grid; gap: 8px; }
 	.alt { min-height: 60px; flex-direction: column; gap: 2px; padding: 8px 12px; text-align: center; }

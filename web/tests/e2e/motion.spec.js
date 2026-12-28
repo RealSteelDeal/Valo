@@ -79,14 +79,14 @@ test.describe('normal', () => {
 		expect(await ind.evaluate((el) => el.style.transform)).not.toBe(before);
 	});
 
-	test('A3 b: Aufklappen blendet den Inhalt mit Weg ein (220 ms), Schließen sofort', async ({ page }) => {
+	test('b6: Aufklappen faltet den Inhalt auf (420 ms), Schließen sofort', async ({ page }) => {
 		await start(page);
 		await page.goto('/koerper');
 		const d = page.locator('details', { has: page.locator('summary', { hasText: 'Wie wird gerechnet?' }) }).first();
 		await resetAnims(page);
 		await d.locator('summary').click();
 		const started = await anims(page);
-		expect(started.some((a) => a.ms === 220 && a.props.includes('transform') && a.props.includes('opacity'))).toBe(true);
+		expect(started.some((a) => a.ms === 420 && a.props.includes('transform') && a.props.includes('opacity'))).toBe(true);
 		await settled(page);
 		await expect(d).toHaveAttribute('open', '');
 		await d.locator('summary').click();

@@ -94,46 +94,59 @@ export const COUNTDOWN = {
 // Karten mit Lichtkante oben und weichem Schatten (--card-shadow), dunkel ein Hauch Licht auf der Kartenfläche
 // (--card-sheen, ≤ 5 % Weiß, Kontraste unverändert), Licht von oben auf der Seite (--page-light), die Heute-Karte
 // am höchsten (--hero-shadow) und das unscharfe Foto hinter dem Kopf (--stage-opacity). Klar bleibt die leiseste Stufe.
-const SH_DARK = 'oklch(0 0 0 / 0.5)';
-const SH_DARK_FAR = 'oklch(0 0 0 / 0.85)';
+// Relief (Stufe 1 von „Tiefe und Bewegung 2“, Lukas 28. 12. 2026): Karten stehen in zwei Ebenen. Lichtkante oben
+// (--edge-hi), sichtbare Seite (--edge) und zwei Schatten (--edge-lo): nah für den Kontakt, fern für die Höhe. Die
+// Heute-Karte steht am höchsten, ihre Seite ist der Akzent. Klar bleibt die leiseste Stufe.
+const CARD_RELIEF = 'inset 0 1px 0 var(--edge-hi), 0 2px 0 var(--edge), 0 5px 10px -3px var(--edge-lo), 0 26px 38px -18px var(--edge-lo)';
+const CARD_RELIEF_CALM = 'inset 0 1px 0 var(--edge-hi), 0 1px 0 var(--edge), 0 4px 10px -4px var(--edge-lo), 0 18px 28px -16px var(--edge-lo)';
+const HERO_SIDE = '0 3px 0 var(--hero-side)';
+const HERO_RELIEF_LIGHT = `${HERO_SIDE}, 0 14px 22px -8px var(--shadow-strong), 0 40px 56px -26px var(--shadow-strong)`;
+const HERO_RELIEF_DARK = `${HERO_SIDE}, 0 10px 18px -6px var(--edge-lo), 0 44px 60px -26px oklch(0 0 0 / 0.95), 0 30px 60px -30px var(--hero-glow)`;
+const HERO_RELIEF_CALM = `${HERO_SIDE.replace('3px', '2px')}, 0 16px 34px -18px var(--shadow-strong)`;
 export const SHADOW = {
 	studio: {
 		light: {
-			'--shadow-color': 'oklch(0.2 0.002 106.5 / 0.16)', '--shadow-strong': 'oklch(0.2 0.002 106.5 / 0.28)', '--sheet-shadow': '0 -12px 40px var(--shadow-color)',
-			'--card-shadow': '0 1px 2px oklch(0.2 0.002 106.5 / 0.06), 0 10px 26px -14px oklch(0.2 0.002 106.5 / 0.22)', '--btn-shadow': '0 1px 6px oklch(0 0 0 / 0.2)',
-			'--card-sheen': 'none', '--page-light': 'none', '--hero-shadow': '0 18px 40px -20px oklch(0.2 0.002 106.5 / 0.4), 0 2px 4px oklch(0.2 0.002 106.5 / 0.1)', '--stage-opacity': '0.3'
+			'--shadow-color': 'oklch(0.2 0.002 106.5 / 0.16)', '--shadow-strong': 'oklch(0.2 0.002 106.5 / 0.28)', '--sheet-shadow': 'inset 0 1.5px 0 var(--edge-hi), 0 -12px 40px var(--shadow-color)',
+			'--card-shadow': CARD_RELIEF, 
+			'--card-sheen': 'none', '--page-light': 'none', '--hero-shadow': HERO_RELIEF_LIGHT, '--stage-opacity': '0.3',
+			'--edge-hi': 'oklch(1 0 0)', '--edge-lo': 'oklch(0.2 0.01 90 / 0.2)', '--edge-mix': '20%', '--dial-light': '0%', '--dial-dark': '7%', '--dial-rim': '2%', '--key-sheen': '0.34'
 		},
 		dark: {
-			'--shadow-color': 'oklch(0 0 0 / 0.6)', '--shadow-strong': 'oklch(0 0 0 / 0.7)', '--sheet-shadow': '0 -12px 40px var(--shadow-color)',
-			'--card-shadow': `inset 0 1px 0 oklch(1 0 0 / 0.08), 0 1px 2px ${SH_DARK}, 0 14px 30px -14px ${SH_DARK_FAR}`, '--btn-shadow': `inset 0 1px 0 oklch(1 0 0 / 0.3), 0 6px 14px -6px ${SH_DARK}`,
+			'--shadow-color': 'oklch(0 0 0 / 0.6)', '--shadow-strong': 'oklch(0 0 0 / 0.7)', '--sheet-shadow': 'inset 0 1.5px 0 var(--edge-hi), 0 -12px 40px var(--shadow-color)',
+			'--card-shadow': CARD_RELIEF, 
 			'--card-sheen': 'linear-gradient(180deg, oklch(1 0 0 / 0.045), oklch(1 0 0 / 0) 70%)', '--page-light': 'radial-gradient(130% 440px at 50% -80px, oklch(0.34 0.012 80 / 0.85), oklch(0.34 0.012 80 / 0) 70%)',
-			'--hero-shadow': `0 24px 48px -22px oklch(0 0 0 / 0.9), 0 2px 4px ${SH_DARK}`, '--stage-opacity': '0.6'
+			'--hero-shadow': HERO_RELIEF_DARK, '--stage-opacity': '0.6',
+			'--edge-hi': 'oklch(1 0 0 / 0.16)', '--edge-lo': 'oklch(0 0 0 / 0.55)', '--edge-mix': '45%', '--dial-light': '12%', '--dial-dark': '30%', '--dial-rim': '25%', '--key-sheen': '0.2'
 		}
 	},
 	puls: {
 		light: {
-			'--shadow-color': 'oklch(0.2 0.03 280 / 0.12)', '--shadow-strong': 'oklch(0.2 0.03 280 / 0.26)', '--sheet-shadow': '0 -16px 48px var(--shadow-strong)',
-			'--card-shadow': '0 1px 2px var(--shadow-color), 0 8px 24px -10px var(--shadow-color)', '--btn-shadow': '0 4px 14px -6px var(--shadow-strong)',
-			'--card-sheen': 'none', '--page-light': 'radial-gradient(130% 440px at 50% -80px, oklch(0.93 0.04 280 / 0.9), oklch(0.93 0.04 280 / 0) 70%)', '--hero-shadow': '0 18px 40px -18px var(--shadow-strong)', '--stage-opacity': '0.3'
+			'--shadow-color': 'oklch(0.2 0.03 280 / 0.12)', '--shadow-strong': 'oklch(0.2 0.03 280 / 0.26)', '--sheet-shadow': 'inset 0 1.5px 0 var(--edge-hi), 0 -16px 48px var(--shadow-strong)',
+			'--card-shadow': CARD_RELIEF, 
+			'--card-sheen': 'none', '--page-light': 'radial-gradient(130% 440px at 50% -80px, oklch(0.93 0.04 280 / 0.9), oklch(0.93 0.04 280 / 0) 70%)', '--hero-shadow': HERO_RELIEF_LIGHT, '--stage-opacity': '0.3',
+			'--edge-hi': 'oklch(1 0 0)', '--edge-lo': 'oklch(0.2 0.03 280 / 0.18)', '--edge-mix': '18%', '--dial-light': '0%', '--dial-dark': '7%', '--dial-rim': '2%', '--key-sheen': '0.16'
 		},
 		dark: {
-			'--shadow-color': 'oklch(0 0 0 / 0.55)', '--shadow-strong': 'oklch(0 0 0 / 0.7)', '--sheet-shadow': '0 -16px 48px var(--shadow-strong)',
-			'--card-shadow': 'inset 0 1px 0 oklch(1 0 0 / 0.06), 0 10px 28px -12px var(--shadow-color)', '--btn-shadow': 'inset 0 1px 0 oklch(1 0 0 / 0.25)',
+			'--shadow-color': 'oklch(0 0 0 / 0.55)', '--shadow-strong': 'oklch(0 0 0 / 0.7)', '--sheet-shadow': 'inset 0 1.5px 0 var(--edge-hi), 0 -16px 48px var(--shadow-strong)',
+			'--card-shadow': CARD_RELIEF, 
 			'--card-sheen': 'linear-gradient(180deg, oklch(1 0 0 / 0.04), oklch(1 0 0 / 0) 70%)', '--page-light': 'radial-gradient(130% 440px at 50% -80px, oklch(0.32 0.06 285 / 0.8), oklch(0.32 0.06 285 / 0) 70%)',
-			'--hero-shadow': '0 24px 48px -20px oklch(0 0 0 / 0.85)', '--stage-opacity': '0.55'
+			'--hero-shadow': HERO_RELIEF_DARK, '--stage-opacity': '0.55',
+			'--edge-hi': 'oklch(1 0 0 / 0.14)', '--edge-lo': 'oklch(0 0 0 / 0.55)', '--edge-mix': '45%', '--dial-light': '12%', '--dial-dark': '30%', '--dial-rim': '25%', '--key-sheen': '0.14'
 		}
 	},
 	klar: {
 		light: {
-			'--shadow-color': 'oklch(0.21 0.006 250 / 0.12)', '--shadow-strong': 'oklch(0.21 0.006 250 / 0.24)', '--sheet-shadow': '0 -8px 28px var(--shadow-color)',
-			'--card-shadow': '0 1px 2px oklch(0.21 0.006 250 / 0.05), 0 8px 20px -14px oklch(0.21 0.006 250 / 0.18)', '--btn-shadow': 'none',
-			'--card-sheen': 'none', '--page-light': 'none', '--hero-shadow': '0 14px 32px -18px var(--shadow-strong)', '--stage-opacity': '0.25'
+			'--shadow-color': 'oklch(0.21 0.006 250 / 0.12)', '--shadow-strong': 'oklch(0.21 0.006 250 / 0.24)', '--sheet-shadow': 'inset 0 1.5px 0 var(--edge-hi), 0 -8px 28px var(--shadow-color)',
+			'--card-shadow': CARD_RELIEF_CALM, 
+			'--card-sheen': 'none', '--page-light': 'none', '--hero-shadow': HERO_RELIEF_CALM, '--stage-opacity': '0.25',
+			'--edge-hi': 'oklch(1 0 0)', '--edge-lo': 'oklch(0.21 0.006 250 / 0.14)', '--edge-mix': '13%', '--dial-light': '0%', '--dial-dark': '7%', '--dial-rim': '2%', '--key-sheen': '0.12'
 		},
 		dark: {
-			'--shadow-color': 'oklch(0 0 0 / 0.55)', '--shadow-strong': 'oklch(0 0 0 / 0.65)', '--sheet-shadow': '0 -8px 28px var(--shadow-color)',
-			'--card-shadow': `inset 0 1px 0 oklch(1 0 0 / 0.06), 0 12px 26px -14px ${SH_DARK_FAR}`, '--btn-shadow': 'none',
+			'--shadow-color': 'oklch(0 0 0 / 0.55)', '--shadow-strong': 'oklch(0 0 0 / 0.65)', '--sheet-shadow': 'inset 0 1.5px 0 var(--edge-hi), 0 -8px 28px var(--shadow-color)',
+			'--card-shadow': CARD_RELIEF_CALM, 
 			'--card-sheen': 'linear-gradient(180deg, oklch(1 0 0 / 0.03), oklch(1 0 0 / 0) 70%)', '--page-light': 'radial-gradient(130% 440px at 50% -80px, oklch(0.3 0.006 250 / 0.7), oklch(0.3 0.006 250 / 0) 70%)',
-			'--hero-shadow': '0 20px 40px -20px oklch(0 0 0 / 0.85)', '--stage-opacity': '0.45'
+			'--hero-shadow': HERO_RELIEF_CALM, '--stage-opacity': '0.45',
+			'--edge-hi': 'oklch(1 0 0 / 0.1)', '--edge-lo': 'oklch(0 0 0 / 0.45)', '--edge-mix': '38%', '--dial-light': '12%', '--dial-dark': '30%', '--dial-rim': '25%', '--key-sheen': '0.1'
 		}
 	}
 };
@@ -236,6 +249,9 @@ const STUDIO = {
 	'--tab-label-tracking': '-0.01em',
 	'--press-scale': '1',
 	'--press-shift': '2px',
+	// Tasten (a1, 28. 12. 2026): sichtbare Kante, um die eine Taste beim Drücken nachgibt (Hauptaktion, Nebenaktion)
+	'--key-h': '4px',
+	'--key-h-sm': '3px',
 	'--kind-bg': 'var(--icon-bg)',
 	'--kind-fg': 'var(--on-icon)',
 	'--kind-ausdauer-bg': 'var(--info)',
@@ -348,6 +364,8 @@ const PULS = {
 	'--tab-label-tracking': '-0.01em',
 	'--press-scale': '0.97',
 	'--press-shift': '0px',
+	'--key-h': '4px',
+	'--key-h-sm': '3px',
 	'--kind-bg': 'var(--icon-soft)',
 	'--kind-fg': 'var(--icon)',
 	'--kind-ausdauer-bg': 'var(--info-soft)',
@@ -453,6 +471,8 @@ const KLAR = {
 	'--tab-label-tracking': '-0.01em',
 	'--press-scale': '0.97',
 	'--press-shift': '0px',
+	'--key-h': '3px',
+	'--key-h-sm': '2px',
 	'--kind-bg': 'transparent',
 	'--kind-fg': 'var(--foreground)',
 	'--kind-ausdauer-bg': 'transparent',
@@ -475,6 +495,17 @@ export const FORM = { studio: STUDIO, puls: PULS, klar: KLAR };
 
 // Gemeinsam für alle Themes (Konzept 4.5 „Gemeinsam“).
 export const COMMON = {
+	// Hantelscheiben auf der Stange (PlateBar3d, 28. 12. 2026): übliche Wettkampffarben, in jedem Theme gleich
+	'--plate-25': 'oklch(0.56 0.18 28)',
+	'--plate-20': 'oklch(0.52 0.16 262)',
+	'--plate-15': 'oklch(0.75 0.15 82)',
+	'--plate-10': 'oklch(0.62 0.14 147)',
+	'--plate-5': 'oklch(0.87 0.01 85)',
+	'--plate-sm': 'oklch(0.5 0 0)',
+	'--plate-steel': 'oklch(0.83 0 0)',
+	'--plate-steel-dark': 'oklch(0.48 0 0)',
+	'--plate-text': 'oklch(1 0 0)',
+	'--plate-text-dark': 'oklch(0.22 0 0)',
 	// Schriftskala (Prüfung B3, 13. 12. 2026): Komponenten setzen font-size nur über diese Stufen; kleinste 12 px
 	// (im Studio auf Armlänge lesbar). Größere Anzeigen (Kennzahl, Timer, Titel) haben eigene Tokens.
 	'--fs-xs': '12px',

@@ -23,6 +23,7 @@ async function customRange(page, from, to) {
 }
 
 test('Grund „Krank“: im Sheet wählen, auf Start und im Verlauf sehen, später ändern; nie Klartext am Server', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	const db = await mockApi(page, { preset: { ...presetRoutines(), consent: consent('a2') } });
 	await login(page);
 	const today = dateIn();

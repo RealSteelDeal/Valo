@@ -54,6 +54,7 @@ function expectOk(list, names) {
 const chevTransform = (details) => details.locator('summary svg.dc-chev').evaluate((el) => getComputedStyle(el).transform);
 
 test('Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, das sich beim Öffnen dreht', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 	await mockApi(page, { preset });
 	await login(page);
 
@@ -112,6 +113,7 @@ test('Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, da
 });
 
 test('Akkordeon mit Teaser (N8): „Weitere Werte“ zeigt den Stand zugeklappt, ein Anker öffnet es', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 	const db = await mockApi(page);
 	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 88, height_cm: 182 };
 	db.user.body_log = [{ date: daysAgo(3).slice(0, 10), kg: 88.4 }, { date: daysAgo(1).slice(0, 10), kg: 88, waist: 94 }];

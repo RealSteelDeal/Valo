@@ -2,7 +2,7 @@
 	import Dots from '$lib/Dots.svelte';
 	import { serverDate } from '$lib/dates.js';
 	import { radioGroup, nextIndex } from '$lib/radioGroup.js';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { goto, replaceState, afterNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog, routines, fromLegacy } from '$lib/data';
@@ -70,7 +70,8 @@
 	import WeekTable from '$lib/WeekTable.svelte';
 	import RecentLoad from '$lib/RecentLoad.svelte';
 	import PersonStanding from '@lucide/svelte/icons/person-arms-spread';
-	import { periodRange, parsePeriod, periodKey } from '$lib/period';
+	import { periodRange, parsePeriod, periodKey, PERIOD_OPTIONS } from '$lib/period';
+	import { space } from '$lib/motion';
 	import { breakNotes } from '$lib/breakNotes';
 	import { pauseOnDay } from '$lib/pauseRows.js';
 	import EmptyState from '$lib/EmptyState.svelte';
@@ -187,9 +188,12 @@
 		// Wechsel der Art: der Zeitraum, in dem der gezeigte beginnt (aus KW 47 wird November), sonst der laufende
 		// Wochen gehören zum Monat ihres Donnerstags: aus dem Monat in seine erste Woche, aus der Woche über den Donnerstag
 		const anchor = kind === 'woche' ? range.weeks[0] || range.start : range.kind === 'woche' ? new Date(range.start.getFullYear(), range.start.getMonth(), range.start.getDate() + 3) : range.start;
+		const from = range;
 		pKey = key || (range.current ? '' : periodKey(kind, anchor));
 		pKind = kind;
 		syncUrl();
+		const order = PERIOD_OPTIONS.map((o) => o.key);
+		flipTo(() => document.querySelector('#panel .pnav')?.nextElementSibling, from.kind === kind ? Math.sign(range.start - from.start) : Math.sign(order.indexOf(kind) - order.indexOf(from.kind)));
 	}
 	// Körperprofil verschlüsselt und auf diesem Gerät gesperrt: gesperrt ≠ leer (Korrektur A36)
 	let profLocked = $state(!!profileField.locked?.());
@@ -397,7 +401,16 @@
 		if (tab === 'woche' && !liveWeek) { u.searchParams.set('z', range.kind); u.searchParams.set('d', range.key); } else { u.searchParams.delete('z'); u.searchParams.delete('d'); }
 		replaceState(u, {});
 	}
-	function setTab(t) { tab = t; syncUrl(); ensureData(); }
+	// b5 (28. 12. 2026): Reiter und Zeitraum blättern um, in die Richtung des Wechsels
+	const flipTo = (find, dir) => { if (dir) tick().then(() => space.turn?.(find(), dir)); };
+	function setTab(t) {
+		const at = (id) => TABS.findIndex(([x]) => x === id);
+		const dir = Math.sign(at(t) - at(tab));
+		tab = t;
+		syncUrl();
+		ensureData();
+		flipTo(() => document.getElementById('panel'), dir);
+	}
 	let tabsAtEnd = $state(true);
 	const atEnd = (node) => node.scrollLeft + node.clientWidth >= node.scrollWidth - 2;
 	// rollbare Leiste bei 360 px: der gewählte Reiter bleibt im Bild
@@ -1035,7 +1048,7 @@
 	.path { list-style: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; margin: 14px 0 0; padding: 0; position: relative; }
 	/* Pfad: eine Linie hinter den Ringen verbindet die Wochen */
 	.path::before { content: ''; position: absolute; left: 17px; right: 17px; top: 16px; border-top: 2px dashed var(--border); }
-	.path li { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; background: var(--card); }
+	.path li { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; background: radial-gradient(circle 19px at 50% 17px, var(--card) 96%, transparent); }
 	.path li.paused :global(.wring) { opacity: .45; }
 	.pdot { width: 34px; height: 34px; display: grid; place-items: center; }
 	.pdot::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); }

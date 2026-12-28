@@ -33,8 +33,6 @@ function recorders() {
 			ms: t.duration, delay: t.delay, fill: t.fill,
 			props: [...new Set((a.effect?.getKeyframes?.() || []).flatMap((k) => Object.keys(k).filter((x) => !['offset', 'easing', 'composite', 'computedOffset'].includes(x))))].sort()
 		});
-		// B1 c: Fläche des Satzknopfs, während die Füllung startet (data-fx gesetzt)
-		if (this.classList?.contains('tl-fill')) window.__fillBg = getComputedStyle(this.closest('.set')).backgroundColor;
 		return a;
 	};
 	window.__glows = [];
@@ -83,7 +81,7 @@ async function fill(page, name, kg, reps = 12) {
 }
 
 test.describe('normal', () => {
-	test('B1 c und B2 d: Satz füllt sich vom Tipp-Punkt, Bestwert mit Pokal, Funken und Gold-Leuchten, Hinweis in Gold, Haptik einmal', async ({ page }) => {
+	test('Satz dreht sich um (b3) und B2 d: Bestwert mit Pokal, Funken und Gold-Leuchten, Hinweis in Gold, Haptik einmal', async ({ page }) => {
 		await open(page, withHistory([{ key: 'bp', kg: 60, reps: 12 }]));
 		await startAt(page);
 		const bp = item(page, 'Beinpresse');
@@ -95,12 +93,11 @@ test.describe('normal', () => {
 		await expect(toast).toHaveClass(/record/);
 		await expect(toast.locator('.trophy')).toBeVisible();
 		await expect(toast.getByRole('button', { name: 'Rückgängig' })).toBeVisible(); // Rückgängig bleibt
-		await expect.poll(() => animsOn(page, 'tl-fill')).toEqual([expect.objectContaining({ ms: 300, props: ['transform'] })]);
-		// Sichtbar: bis die Füllung fertig ist, bleibt die Fläche ungetönt (--card), die Tönung kommt über den Kreis
-		const [card, soft] = [await tokenBg(page, '--card'), await tokenBg(page, '--primary-soft')];
-		expect(card).not.toBe(soft);
-		expect(await get(page, '__fillBg')).toBe(card);
-		await expect.poll(() => bp.locator('[aria-label^="Satz 1"]').evaluate((el) => [el.dataset.fx ?? null, getComputedStyle(el).backgroundColor])).toEqual([null, soft]);
+		await expect.poll(async () => (await animsOn(page, 'leaf')).map((a) => [a.ms, a.props])).toEqual([[340, ['transform']]]);
+		// Danach ist die Kachel wieder leer geräumt und getönt
+		const soft = await tokenBg(page, '--primary-soft');
+		await expect(bp.locator('.tl-flip')).toHaveCount(0);
+		await expect.poll(() => bp.locator('[aria-label^="Satz 1"]').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(soft);
 		// Funken statt Glanz (Lukas 18. 12. 2026): 14 Funken je 620 ms, nur transform/opacity
 		await expect.poll(async () => (await animsOn(page, 'tl-spark')).map((a) => a.ms)).toEqual(Array(14).fill(620));
 		expect((await animsOn(page, 'tl-spark')).every((a) => a.fill === 'backwards' && a.props.join() === 'opacity,transform')).toBe(true);
@@ -118,13 +115,13 @@ test.describe('normal', () => {
 			})
 		);
 
-		// Satz 2 ohne Bestwert: Füllkreis und Häkchen, das sich zeichnet; neutraler Hinweis, kein Gold
+		// Satz 2 ohne Bestwert: Umdrehen und Häkchen, das sich zeichnet; neutraler Hinweis, kein Gold
 		await reset(page);
 		await bp.locator('.set[data-set$=":1"]').click();
 		await expect(toast).toContainText(/Beinpresse: Satz 2( von \d| ·)/);
 		await expect(toast).not.toHaveClass(/record/);
-		await expect.poll(async () => (await animsOn(page, 'tl-fill')).length).toBe(1);
-		await expect.poll(async () => (await get(page, '__anims')).some((a) => a.props.includes('strokeDashoffset') && a.fill === 'backwards' && a.ms === 250)).toBe(true);
+		await expect.poll(async () => (await animsOn(page, 'leaf')).length).toBe(1);
+		await expect.poll(async () => (await get(page, '__anims')).some((a) => a.props.includes('strokeDashoffset') && a.fill === 'backwards' && a.ms === 200)).toBe(true);
 		expect((await get(page, '__glows')).filter((g) => g.tone === 'record')).toEqual([]);
 		expect((await get(page, '__haptics')).at(-1)).toBe('light');
 		expect(await get(page, '__overlap')).toBe(0);
@@ -252,7 +249,7 @@ test.describe('normal', () => {
 		expect(rows.length).toBeGreaterThan(4);
 		expect(rows.slice(0, 4).map((a) => a.delay)).toEqual([0, 50, 100, 150]);
 		expect(rows.some((a) => /\b(go|card)\b/.test(String(a.target)))).toBe(false); // Karten und „Fertig“ stehen still
-		expect(list.filter((a) => String(a.target).includes('check') && a.ms === 300)).toEqual([expect.objectContaining({ props: ['transform'] })]);
+		expect(list.filter((a) => String(a.target).includes('check') && a.ms === 1300)).toEqual([expect.objectContaining({ props: ['opacity', 'transform'] })]); // Medaille (b8)
 		expect(list.some((a) => a.target === 'path' && a.props.includes('strokeDashoffset'))).toBe(true);
 		await expect(page.locator('.reclist li span')).toHaveText(/^62,5 kg × 12 – vorher 60 kg \(\d{1,2}\.\d{1,2}\.(?:\d{4})?\)$/);
 		await expect.poll(() => get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'recs', tone: 'record' }));
@@ -330,7 +327,7 @@ test.describe('Schalter und Sicherheit', () => {
 		expect(await animsOn(page, 'tl-sheen')).toEqual([]);
 		expect((await get(page, '__glows')).filter((g) => g.tone === 'record')).toEqual([]);
 		expect(await get(page, '__haptics')).toEqual(['light']);
-		expect((await animsOn(page, 'tl-fill')).length).toBe(1); // Rückmeldung „erfasst“ bleibt
+		expect((await animsOn(page, 'leaf')).length).toBe(1); // Rückmeldung „erfasst“ bleibt
 
 		await endTraining(page);
 		await reset(page);
@@ -339,7 +336,7 @@ test.describe('Schalter und Sicherheit', () => {
 		await page.waitForTimeout(400);
 		await expect(page.locator('.tiles .sr-only')).toHaveCount(0);
 		const list = await get(page, '__anims');
-		expect(list.filter((a) => String(a.target).includes('check') && a.ms === 300)).toEqual([]); // kein Kreis 0,9 → 1
+		expect(list.filter((a) => String(a.target).includes('check') && a.ms === 1300)).toEqual([]); // kein Kreis 0,9 → 1
 		expect(list.filter((a) => a.ms === 250 && a.fill === 'backwards').length).toBeGreaterThan(4); // nur versetztes Erscheinen
 	});
 

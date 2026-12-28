@@ -45,6 +45,7 @@ test('Fortschritt: Kopfzeile x/y Sätze, Segmente, Übergang nach der Checkliste
 });
 
 test('Satzpause zeigt den nächsten Satz, letzter Satz startet den Übergang zum nächsten offenen Schritt; „Danach“ nennt die Pause', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	await mockApi(page, { preset: kraft3() });
 	await login(page);
 	await startRoutine(page);

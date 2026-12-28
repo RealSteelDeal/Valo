@@ -241,6 +241,7 @@ test('Routine löschen auf /plan mit Rückgängig; alter Link /plan?v=gk öffnet
 
 for (const width of [390, 360]) {
 	test(`Plan und Editor: Touch-Ziele ≥ 44 px, kein horizontaler Scroll bei ${width} px`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 		await page.setViewportSize({ width, height: 844 });
 		await mockApi(page, { preset: presetRoutines() });
 		await login(page);

@@ -207,10 +207,6 @@
 	.set .eff { font-weight: 600; opacity: .85; }
 	/* Auf der Tönung reicht -ink nur knapp (≥ 4,5 : 1): dort keine Abschwächung über die Deckkraft */
 	.set[aria-pressed='true'] small, .set[aria-pressed='true'] .eff { opacity: 1; }
-	/* B1 c: bis die Füllung vom Tipp-Punkt (fillFrom, data-fx) fertig ist, bleibt die Fläche ungetönt; die Tönung kommt
-	   über den Kreis. Der Rand steht schon wie am Ende (meist war der Satz als nächster ohnehin so umrandet). `:global`, weil
-	   nur motion.js das Attribut setzt: Svelte entfernte die Regel sonst als ungenutzt. */
-	.set[aria-pressed='true']:global([data-fx='fill']) { background: var(--card); color: var(--foreground); border-color: var(--primary); }
 	.chk { color: var(--warning-ink, var(--foreground)); font-weight: 600; }
 	:global(.it.ok) .setrow { margin-top: 10px; }
 </style>

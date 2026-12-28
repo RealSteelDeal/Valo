@@ -70,6 +70,7 @@ function checkView(v, p) {
 
 for (const [state, preset] of Object.entries(STATES)) {
 	test(`Erster Blick (${state}): Hauptseiten und Nachtragen`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 		await mockApi(page, { preset: preset() });
 		await login(page);
 		for (const p of PAGES) {

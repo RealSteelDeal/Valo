@@ -58,6 +58,7 @@ for (const width of [390, 360]) {
 }
 
 test('Bild am Namen und Menü ⋯: Anleitung, Verlauf und Notiz, Scheiben und Gewicht; „+“ mit Aufwärm- und Drop-Satz', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 	await mockApi(page);
 	await login(page);
 	await startRoutine(page);
@@ -131,6 +132,7 @@ test('kg-0-Hinweis: Satz 1 ohne Gewicht erfasst – „Ändern“ im Hinweis öf
 
 for (const [kind, word, full] of [['avoid', 'Meiden', 'Meiden (Schulter)'], ['ask', 'Klären', /mit Behandlungsteam klären/]]) {
 	test(`${word} als Schild in der Planzeile: Satzraster bleibt bei 390 px über der Navigation`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 		await page.setViewportSize({ width: 390, height: 844 });
 		const restrictions = [{ area: 'schulter', side: '', kind: 'op', avoid: kind === 'avoid' ? ['overhead'] : [], ask: kind === 'ask' ? ['overhead'] : [] }];
 		const preset = presetRoutines();

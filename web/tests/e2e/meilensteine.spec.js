@@ -235,6 +235,7 @@ test('reduzierte Bewegung: Medaille nur eingeblendet, kurzer Schein, keine Beweg
 for (const width of [390, 360]) {
 	for (const scheme of ['light', 'dark']) {
 		test(`Zeile und Sheet bei ${width} px (${scheme}): ohne Überlauf, Ziele ≥ 44 px`, async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 			await page.setViewportSize({ width, height: 844 });
 			await page.emulateMedia({ colorScheme: scheme });
 			const db = await mockApi(page, { preset: old(10) });

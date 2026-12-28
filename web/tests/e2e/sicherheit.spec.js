@@ -517,6 +517,7 @@ test('Zurücksetzen auf einem gesperrten Gerät: zwei Fragen, Login-Passwort, da
 for (const width of [390, 360]) {
 	for (const scheme of ['light', 'dark']) {
 		test(`Entsperrt bei ${width} px ${scheme}: ohne Hauptaktion, Ziele ≥ 44 px, Zurücksetzen-Sheet`, async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 			await page.setViewportSize({ width, height: 844 });
 			await page.emulateMedia({ colorScheme: scheme });
 			await setup(page, encrypted());

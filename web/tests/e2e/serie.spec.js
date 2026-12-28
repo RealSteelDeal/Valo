@@ -133,6 +133,7 @@ test('Offline gesetzte Pause wird bei „online“ nachgereicht', async ({ page,
 });
 
 test('360 px hell und dunkel: Zeile, Sheet und Badge ohne Überlauf', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 	await page.setViewportSize({ width: 360, height: 740 });
 	const mon = mondayIn();
 	const db = await mockApi(page, { preset: kraftWeeks([addDays(mon, -21), addDays(mon, -14), addDays(mon, -7)]) });

@@ -158,7 +158,7 @@
 	/* Ohne :where() (Korrektur B2): sonst gewänne die Grundregel `button, .btn` (44 px) in derselben Ebene immer */
 	.primary, .danger { min-height: max(var(--touch), var(--btn-height)); padding-block: 6px; }
 	.secondary, .danger-out { min-height: max(var(--touch), var(--btn-secondary-height)); padding-block: 6px; }
-	.primary { background: var(--primary); color: var(--primary-foreground); border: 0; box-shadow: var(--btn-shadow); }
+	.primary { background: var(--primary); color: var(--primary-foreground); border: 0; }
 	.secondary { background: transparent; color: var(--btn-secondary-fg); border: var(--btn-secondary-border) solid var(--btn-secondary-line); }
 	.danger { background: var(--destructive); color: var(--destructive-foreground); border: 0; }
 	.danger-out { background: transparent; color: var(--destructive-ink); border: var(--btn-secondary-border) solid var(--destructive-ink); }
@@ -632,8 +632,7 @@ html[data-vt='theme']::view-transition-old(root), html[data-vt='theme']::view-tr
 	.tl-confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
 	.tl-confetto { position: absolute; top: -14px; width: 8px; height: 12px; border-radius: 1px; opacity: 0; }
 	.tl-confetto--round { width: 8px; height: 8px; border-radius: 50%; }
-	.tl-fill, .tl-wave { position: absolute; border-radius: 50%; pointer-events: none; }
-	.tl-fill { background: var(--primary-soft); }
+	.tl-wave { position: absolute; border-radius: 50%; pointer-events: none; }
 	.tl-wave { background: color-mix(in oklab, var(--primary-foreground) 40%, transparent); }
 	/* D6 c: gleitende Fläche der Segment-Steuerung (Tönung wie das gewählte Feld) */
 	.tl-seg-glide { position: absolute; z-index: 0; pointer-events: none; box-sizing: border-box; border-radius: var(--radius-control); background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }

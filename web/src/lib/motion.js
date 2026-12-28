@@ -18,6 +18,10 @@ export function play(el, frames, opts) {
 export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 export const EASE_SHEET = 'cubic-bezier(0.32, 0.72, 0, 1)';
 export const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
+export const EASE_SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)'; // leichtes Überschwingen, auch unter iOS 15
+
+/** Aufrufe aus space.js (nachgeladen, animationen.md 19): `recede()` und `turn(el, dir)`. Leer = Wechsel ohne Bewegung. */
+export const space = {};
 
 export const canViewTransition = () => typeof document !== 'undefined' && typeof document.startViewTransition === 'function';
 
@@ -243,7 +247,7 @@ export function queuePop(queue, el, { current = () => true, clock = clockMs } = 
  * Momente (G): höchstens ein Leuchten je Bildschirm und Moment; treffen mehrere zusammen, laufen sie nacheinander in
  * fester Reihenfolge. Was nicht an die Reihe kommt (Seite verlassen), zeigt nur den Endzustand.
  */
-export const MOMENT_ORDER = ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute', 'bereich', 'schritt', 'timer', 'pause'];
+export const MOMENT_ORDER = ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute', 'bereich', 'schritt', 'timer', 'pause', 'licht'];
 export const MOMENT_GAP = 150; // Pause zwischen zwei Momenten (G)
 /**
  * Feiern (Erfolge K1): der Schalter „Erfolge zeigen“ aus beendet nur diese sofort im Endzustand. Erledigt (D4 b),
@@ -263,13 +267,16 @@ export function createMoments({ schedule = (f, ms) => setTimeout(f, ms), cancel 
 	let pending = [];
 	let timer = null;
 	let running = false;
+	let yielding = null; // läuft gerade etwas, das jedem anderen Moment weicht (`yields`)
 	const rank = (k) => { const i = MOMENT_ORDER.indexOf(k); return i < 0 ? MOMENT_ORDER.length : i; };
 	function next() {
 		timer = null;
+		yielding = null;
 		if (!pending.length) { running = false; return; }
 		pending.sort((a, b) => rank(a.kind) - rank(b.kind));
 		const m = pending.shift();
 		running = true;
+		yielding = m.yields ? m : null;
 		let ms = 0;
 		try { ms = Number(m.play?.()) || 0; } catch { m.end?.(); }
 		timer = schedule(next, ms + (pending.length ? MOMENT_GAP : 0));
@@ -281,12 +288,18 @@ export function createMoments({ schedule = (f, ms) => setTimeout(f, ms), cancel 
 			const same = pending.findIndex((p) => p.kind === m.kind);
 			if (same >= 0) { pending[same].end?.(); pending.splice(same, 1); }
 			pending.push(m);
-			if (!running && timer == null) timer = schedule(next, 0);
+			if (yielding && timer != null) {
+				yielding.end?.();
+				yielding = null;
+				cancel(timer);
+				timer = schedule(next, 0);
+			} else if (!running && timer == null) timer = schedule(next, 0);
 		},
 		clear() {
 			if (timer != null) cancel(timer);
 			timer = null;
 			running = false;
+			yielding = null;
 			for (const m of pending) m.end?.();
 			pending = [];
 		},
@@ -357,25 +370,6 @@ function circleAt(layer, x, y, r, cls) {
 	Object.assign(c.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
 	layer.append(c);
 	return c;
-}
-
-/**
- * B1 c: der erfasste Satz füllt sich als Kreis vom Tipp-Punkt (300 ms, nur transform); bis dahin zeigt der Knopf
- * die alte Fläche (data-fx). Reduziert bzw. ohne Web Animations: Endzustand sofort. Gibt die Dauer zurück.
- */
-export const FILL_MS = 300;
-export function fillFrom(el, e) {
-	if (!el || reducedMotion() || typeof el.animate !== 'function') return 0;
-	const rect = el.getBoundingClientRect();
-	if (!rect.width || !rect.height) return 0;
-	const { x, y } = tapPoint(e, rect);
-	const { layer, done } = fxLayer(el);
-	const dot = circleAt(layer, x, y, circleRadius(x, y, rect.width, rect.height), "tl-fill");
-	el.dataset.fx = 'fill';
-	const a = play(dot, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: FILL_MS, easing: EASE_OUT });
-	const end = () => { delete el.dataset.fx; done(); };
-	if (a) a.finished.then(end, end); else end();
-	return a ? FILL_MS : 0;
 }
 
 /**

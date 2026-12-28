@@ -39,6 +39,7 @@ test('Kürzer geht von der gelernten Dauer aus: dieselbe Zahl wie die Heute-Kart
 });
 
 test('Rest kürzen: aus der Übersicht, Erfasstes bleibt, offene Sätze werden weniger, mit Rückgängig', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	await mockApi(page, { preset: kraft3() });
 	await login(page);
 	await startRoutine(page);
@@ -108,6 +109,7 @@ test('Pause vor dem letzten Satz: ein Trainersatz statt „Gleich: …“, bei �
 });
 
 test('Wochen-Ritual: Grund der Pause im Sheet wählen und an der pausierten Woche ändern', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	const next = addDays(mondayIn(), 7);
 	const plan = [{ day: 1, time: '16:00', kind: 'kraft', routine: 'own_gk' }];
 	const db = await mockApi(page, { preset: { ...presetRoutines({ notify: { plan } }), consent: consent('a2') } });

@@ -29,7 +29,7 @@
 	import { markCelebrated, celebrationText, MILESTONE_WHY } from './milestones.js';
 	import { markMonthDone, validMonth } from './monthTask.js';
 	import { moments, glowOnce, play, reducedMotion, EASE_OUT, POP_MS, staggerIn, drawIcon, countUp } from './motion.js';
-	import { confetti } from './fx.js';
+	import { confetti, coinIn } from './fx.js';
 	import { sessionLage, sessionVoice, num } from './voice.js';
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
@@ -223,8 +223,8 @@
 			drawIcon(dayEls[ti].querySelector('svg'), { delay: 450 });
 		}
 		if (!lively || !checkEl) return;
-		play(checkEl, [{ transform: 'scale(0.9)' }, { transform: 'scale(1)' }], { duration: POP_MS, easing: EASE_OUT });
-		drawIcon(checkEl.querySelector('svg'), { delay: 150 });
+		coinIn(checkEl);
+		drawIcon(checkEl.querySelector('svg'), { delay: 700 });
 	}
 
 	let tip = $state(null); // einmal beim Öffnen gewählt

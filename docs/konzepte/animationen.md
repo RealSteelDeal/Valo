@@ -1,21 +1,22 @@
 # Bewegung – Regeln und Bestand
 
-**Stand 18. 12. 2026.** Dieses Dokument gilt laufend für jede Bewegung in der App. Gültig sind der Abschnitt **„Auf einen Blick“** hier oben, die Entscheidung mit harten Grenzen und Zuordnung (**Abschnitt 14**) und die Nachträge (**Abschnitte 16–18**). Die Abschnitte 1–13 sind Recherche, Plan und Auswahlrunden vom 4. und 5. 12. 2026 (Archiv): Sie erklären, warum etwas so entschieden ist, und beschreiben die Varianten, auf die 14.1 verweist; Abschnitt 15 ist durch 18 ersetzt. Werte (Dauern, Kurven) stehen als Tokens in `web/scripts/tokens/themes.mjs`, der Überblick je Moment in [`design.md`](design.md) Kapitel 10.
+**Stand 28. 12. 2026.** Dieses Dokument gilt laufend für jede Bewegung in der App. Gültig sind der Abschnitt **„Auf einen Blick“** hier oben, die Entscheidung mit harten Grenzen und Zuordnung (**Abschnitt 14**) und die Nachträge (**Abschnitte 16–19**). Die Abschnitte 1–13 sind Recherche, Plan und Auswahlrunden vom 4. und 5. 12. 2026 (Archiv): Sie erklären, warum etwas so entschieden ist, und beschreiben die Varianten, auf die 14.1 verweist; Abschnitt 15 ist durch 18 ersetzt. Werte (Dauern, Kurven) stehen als Tokens in `web/scripts/tokens/themes.mjs`, der Überblick je Moment in [`design.md`](design.md) Kapitel 10.
 
 Die Vorschauseiten (`vorschlaege.html`, Filmstreifen, Gamification-Vorschau, Vorschauen zu Tiefe und Countdown) waren Arbeitsstände und liegen nicht im Repo. Alle Zahlen und Namen in Beispielen sind erfunden.
 
 ## Auf einen Blick (gilt)
 
-- **Zweck:** Bewegung erklärt einen Zustandswechsel oder feiert einen seltenen Moment einmal kurz. Häufige Handgriffe in der Einheit bleiben sofort (Stepper, ±15 s, Reserve); Satz erfassen zeichnet nur ein Häkchen.
+- **Zweck:** Bewegung erklärt einen Zustandswechsel oder feiert einen seltenen Moment einmal kurz. Häufige Handgriffe in der Einheit bleiben sofort (Stepper, ±15 s, Reserve); ein erfasster Satz dreht sich einmal um (19).
 - **Eigenschaften:** nur `transform`, `opacity` und `stroke-dashoffset`; Ausnahmen der Umriss eines gerade ungültigen Felds und `clip-path` des Theme-Kreises (14.2). Keine Höhen-Animation, alles unterbrechbar.
 - **Keine Dauerbewegung:** nichts in Schleife; begrenzte Wiederholungen nur beim Lade-Schimmer (genau dreimal) und bei den Countdown-Pulsen (je Marke einer, 18). Ans Scrollen gekoppelte Bewegung nur auf den Seiten mit Tiefe (17).
-- **Daten:** zeichnen und zählen einmal beim Erscheinen (Verlauf, Zusammenfassung), nie beim Zeitraumwechsel oder mit neuen Daten (14.3, 17).
+- **Daten:** zeichnen und zählen einmal beim Erscheinen (Verlauf, Zusammenfassung), Diagramme nie beim Zeitraumwechsel oder mit neuen Daten (14.3, 17); Kennzahlen rollen dabei nur an den geänderten Stellen (19).
 - **Leuchten und Feiern:** Leuchten einmalig, höchstens eines je Bildschirm und Moment, Reihenfolge über `MOMENT_ORDER` (`motion.js`). Feiern nur mit `celebrationAllowed` und „Erfolge zeigen“ an; Funken beim Abschluss eines Bereichs, Konfetti einmal bei „Einheit fertig“ (18), Medaille beim Meilenstein.
-- **Tiefe, Eingang, Scrollen** (17): Karten mit Lichtkante und Schatten, Milchglas; Eingang „Heute zuerst“ und Scrollen „Mit dem Finger“ nur auf Seiten in `DEPTH_PATHS` (`depth.js`), nie in Einheit, Sheets und Formularen; nichts wird verkleinert (Ziele bleiben ≥ 44 px).
+- **Tiefe, Eingang, Scrollen** (17): Karten mit Lichtkante und Schatten, Milchglas; Eingang „Heute zuerst“ und Scrollen „Mit dem Finger“ nur auf Seiten in `DEPTH_PATHS` (`depth.js`), nie in Einheit, Sheets und Formularen; in Ruhe sind Ziele ≥ 44 px, gekippte Blöcke am Rand der Seite kurz etwas kleiner (19).
+- **Relief, Raum und Leben** (19): Was man drückt, steht mit einer Kante vor, Felder sind Mulden; die Seite tritt hinter ein Sheet zurück, Karten neigen sich zum Finger, Reiter und Schritte blättern um. Von selbst bewegt sich etwas nur einmal nach dem Öffnen der App (rund 5 s) und die Füllung im Timer.
 - **Startanimation „Glut“** (16): nur installierte Web-App, einmal je Start; bleibt, bis die App bereit ist (frühestens 1,35 s, spätestens 4 s, jeder Ladeschritt mindestens 0,5 s lesbar), Antippen überspringt.
-- **Bewegung reduzieren** = keine Bewegung: Endzustand sofort, Leuchten höchstens als kurzer Schein; Tiefe, Milchglas, Farben und Text bleiben.
+- **Bewegung reduzieren** = keine Bewegung: Endzustand sofort, Leuchten höchstens als kurzer Schein; Tiefe, Relief, Milchglas, Farben und Text bleiben.
 - **iOS:** alles Web, gleicher Build im WKWebView; View Transitions erst ab iOS 18, darunter sofort; kein natives Gegenstück nötig.
-- **Bausteine und Tests:** `motion.js`, `fx.js`, `depth.js`, `countdown.js`, `intro.js`; Tests `motion.test.js`, `motion.spec.js`, `motion-einheit.spec.js`, `depth.spec.js`, `countdown.spec.js`, `intro.spec.js`, `erfolge.spec.js` (Übersicht in `docs/referenz/struktur-web-lib.md`).
+- **Bausteine und Tests:** `motion.js`, `fx.js`, `depth.js`, `space.js`, `relief.css`, `countdown.js`, `intro.js`; Tests `motion.test.js`, `motion.spec.js`, `motion-einheit.spec.js`, `depth.spec.js`, `raum.spec.js`, `countdown.spec.js`, `intro.spec.js`, `erfolge.spec.js` (Übersicht in `docs/referenz/struktur-web-lib.md`).
 
 ---
 
@@ -798,7 +799,7 @@ Entschieden am 5. 12. 2026 über die Auswahlseite, danach eine Prüfung mit Gege
 ### 14.2 Harte Grenzen (gelten für jede Variante)
 
 - Animiert werden nur `transform` und `opacity`; zum Zeichnen `stroke-dashoffset`, für den Theme-Kreis `clip-path` des View-Transition-Bilds. Einzige benannte Ausnahme: der Umriss eines gerade ungültigen Felds (`tl-invalid`, E5 c), einmal, an einem Element.
-- A3 b: Der Inhalt blendet ein, die Höhe springt (keine Höhen-Animation).
+- A3 b: Der Inhalt blendet ein, die Höhe springt (keine Höhen-Animation). *(Revision 28. 12. 2026: Der Inhalt klappt auf, die Höhe springt weiter, Abschnitt 19.)*
 - Keine Dauerbewegung (WCAG 2.2.2): nichts in Schleife (an das Scrollen gekoppelte Bewegung ist seit 18. 12. 2026 auf den Seiten mit Tiefe erlaubt, Abschnitt 17); einzige Wiederholung ist der Lade-Schimmer, genau dreimal (≈ 5 s, A4 c); seit 18. 12. 2026 kommen die Countdown-Pulse dazu (je Marke einer, Abschnitt 18).
 - „Bewegung reduzieren“ = keine Bewegung: Endzustand sofort; Leuchten höchstens als kurzer Schein (400 ms) ohne Lauflicht. Ausnahme mit Grund: die Restzeit am Rückgängig-Hinweis (E9 b) läuft weiter, weil sie Information ist.
 - Rückmeldung im selben Frame wie der Tipp; Stepper sofort (E2 a).
@@ -950,3 +951,55 @@ Wunsch: Countdown umfärben und gegen Ende pulsieren, Animation beim Abschluss e
 - **Revision von B2 b (Glanz) und D12 b (grüner Schein am Timer-Ziel):** Funken (`sparks`, 14 Striche und eine Welle, 620 ms, nur Weg und Ausblenden). Ohne Feier (Erfolge aus, gedämpft) bleibt am Timer der grüne Schein, beim Bereich das Segment-Leuchten (D5 c).
 - **Revision von C1 c (ohne Konfetti) und der P3-Entscheidung „kein Konfetti“:** Konfetti einmal bei „Einheit fertig“ (`confetti`, 44 Stücke, höchstens 2,2 s), auch wenn „Woche geschafft“ dazukommt. Der Konflikt mit C1/Paket 3 war Lukas genannt; seine Wahl gilt. Der Meilenstein behält seine Medaille (C3 b). Nie gedämpft, nie mit „Erfolge zeigen“ aus; reduziert nichts.
 - Umsetzung: `fx.js` (`sparks`, `confetti`, `recordShine`), `countdown.js`, `voice.js`, Einheit, `HoldTimer`, `SessionSummary`; Protokoll `docs/protokoll/2026-12-18-countdown.md`.
+
+## 19 Nachtrag 28. 12. 2026: Relief, Raum und Leben (Entscheidung des Nutzers)
+
+Wunsch Lukas: „noch mehr Tiefe und 3D-Effekt … über alle Bereiche, alle Seiten, alle Funktionen hinweg. Vielleicht auch mehr Animationen, nicht nur Eingangs- und Scroller-Animationen, sondern auch, wo sich einfach was bewegen kann.“ Vorschau zum Ausprobieren mit 57 Ansichten und drei aufbauenden Stufen; gewählt **Stufe 3 „Lebendig“** (ohne „Handy neigen“, dafür bräuchte iOS eine eigene Erlaubnis).
+
+### 19.1 Was gilt
+
+| Kürzel | Bewegung bzw. Material | Werte | Umsetzung |
+|---|---|---|---|
+| a1 | Tasten stehen mit Kante vor, geben beim Drücken nach | `--key-h` bzw. `--key-h-sm`, 60 ms hinein | `relief.css` |
+| a2 | Felder, Reiter-Leisten, Schieberegler und Schalter sind Mulden | innerer Schatten | `relief.css` |
+| a3 | Offener Satz steht vor, erledigter ist eingerastet | – | `relief.css` |
+| a4–a6 | Zifferblatt gewölbt, Symbole geprägt, Karten mit Kante und zwei Schatten | Tokens `--edge*`, `--dial-*`, `--key-sheen` | `themes.mjs`, `relief.css` |
+| b1 | Seite tritt hinter dem Sheet zurück, Sheet kippt herein | 440 ms, Größe 92,8 %; Sheet 500 ms aus −9° | `space.js` `recede`, `BottomSheet` |
+| b2 | Karte neigt sich zum Finger, Lichtfleck folgt | höchstens 4° (breit) bzw. 9° (klein), zurück 520 ms | `space.js` |
+| b3 | Erfasster Satz dreht sich um, Haken auf der Rückseite | 340 ms, nach 760 ms wieder die Kachel | `fx.js` `flipSet` |
+| b4 | Kennzahlen rollen an den geänderten Stellen | 340 ms | `space.js` |
+| b5 | Reiter, Zeiträume, Schritte, Willkommen und Übungsseite blättern um | 300 ms, Inhalt sofort bedienbar | `space.js` `turn` |
+| b6 | Akkordeon klappt auf | 420 ms, die Höhe springt | `Disclosure` |
+| b7 | Scheiben als Hantel in 3D | nur Darstellung, der Wert steht als Text darüber | `PlateBar3d` |
+| b8 | Medaille und Haken landen wie eine Münze | 1,3 s | `fx.js` `coinIn` |
+| b9, b10 | Körperkarte dreht sich herein, Fotos fächern auf | einmal beim Erscheinen | `fx.js` |
+| b11 | Blöcke kippen beim Scrollen am unteren und oberen Rand | höchstens 8°, 34 px | `depth.js` |
+| b12 | Gezogene Zeile hebt ab und lehnt sich in die Bewegung | höchstens 7° | `SortList`, `WeekAgenda` |
+| b13 | Hinweis, Leiste und Erklärung wachsen aus ihrem Rand | 380 ms | `UndoToast`, `AppBanner`, `.tl-bubble` |
+| c1–c4 | Nach dem Öffnen einmal: Licht über der Hauptkarte, Foto atmet, höchstens 6 Symbole bewegen sich, der heutige Tag pulsiert zweimal | zusammen rund 5 s | `space.js` `opening` |
+| c5 | Timer füllt sich mit der Zeit | in 200 Stufen | `TimerCard` |
+
+### 19.2 Grenzen
+
+- Von selbst bewegt sich etwas nur einmal je Start der App und nur auf den Seiten mit Tiefe. Ein Seitenwechsel beendet es, jeder andere Moment verdrängt das Licht sofort (`yields` in `createMoments`). Keine Schleife.
+- In der laufenden Einheit bewegt sich nur, was angetippt wurde, dazu die Füllung im Timer. −/+ und ±15 s bleiben ohne Bewegung.
+- Animiert werden nur `transform`, `opacity`, `stroke-dashoffset` sowie `scale`, `rotate`, `translate`. Schatten wechseln mit dem Zustand, sie werden nie animiert.
+- Reduziert: Relief und Tiefe bleiben, sonst nichts davon; den Druck zeigt nur der Schatten, hinter dem Sheet liegt wieder die Unschärfe.
+- Bewusst flach: Zeilen in Listen, Akkordeon-Köpfe, Textknöpfe, gestrichelte Flächen zum Hinzufügen. Keine 3D-Diagramme (sie verfälschen Größen).
+- Unverändert: Startanimation (16), Countdown, Funken und Konfetti (18), Tab-Leiste.
+
+### 19.3 Revisionen (mit Grund)
+
+| Bisher | Jetzt | Grund |
+|---|---|---|
+| Ein Satz füllt sich als Kreis vom Tipp-Punkt (B1 c) | Er dreht sich um, der Haken zeichnet sich weiter | Wahl b3; beides zugleich wäre doppelt. `fillFrom` ist entfernt. |
+| Akkordeon blendet in 220 ms ein (A3 b) | klappt in 420 ms auf | Wahl b6 |
+| Hintergrund des Sheets 4 px unscharf (F4 c) | am Handy tritt die Seite zurück und wird abgedunkelt; ab 640 px Breite und reduziert bleibt die Unschärfe | Wahl b1; Unschärfe und Bewegung zugleich kosten Leistung. |
+| Reiter und Zeitraum wechseln sofort; Zahlen bewegen sich beim Wechsel nicht (14.3) | Inhalt blättert um, Kennzahlen rollen; Diagramme weiter nicht | Wahl b4, b5; der neue Inhalt ist im selben Moment da und bedienbar. |
+| Einheit, Sheets und Formulare nur mit Tiefe (17) | dort jetzt Rückmeldungen auf einen Tipp; Eingang und Scrollen bleiben aus | Wahl „über alle Bereiche“ |
+| Blöcke beim Scrollen ohne Verkleinern (17) | sie kippen; ein Ziel am Rand ist dabei kurz etwas kleiner als 44 px (gemessen 40 bis 43 px) | Wahl b11. Der Konflikt war genannt; in Ruhe mitten im Bild stimmt die Größe. Die Größen-Tests messen deshalb mit reduzierter Bewegung. |
+| Meilenstein federt auf (C3 d) | landet wie eine Münze | Wahl b8 |
+
+**Revision gegenüber der Vorschau:** Die zurücktretende Seite kippt nicht zusätzlich um 3°, sie wird nur kleiner und rückt nach unten. Auf langen Seiten (Übungsliste) käme das untere Ende sonst perspektivisch riesig nach vorn; der Browser verbreiterte dann das Layout und schob das Sheet aus dem Bild (gemessen, `raum.spec.js` prüft es).
+
+- **iOS:** gleicher Build in WKWebView, nichts Natives nötig. `color-mix` fehlt vor iOS 16.2, dort greifen einfache Farben. Am Gerät ansehen: Sheet auf langen Seiten, Umdrehen der Sätze, Scheiben, Sheet mit offener Tastatur (Backlog).

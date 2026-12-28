@@ -15,6 +15,8 @@
 	import ExerciseTrend from './ExerciseTrend.svelte';
 	import ExerciseRecords from './ExerciseRecords.svelte';
 	import LockedNote from './LockedNote.svelte';
+	import { tick } from 'svelte';
+	import { space } from './motion.js';
 	import { holder } from './gesture.js';
 	import { nextIndex } from './radioGroup.js';
 	import { trackingOf } from './exercises.js';
@@ -60,12 +62,19 @@
 		keepNote();
 		onclose?.();
 	}
+	// b5: der Inhalt blättert in Richtung des Reiters um
+	function show(id) {
+		const at = (x) => TABS.findIndex(([k]) => k === x);
+		const dir = Math.sign(at(id) - at(active));
+		active = id;
+		if (dir) tick().then(() => space.turn?.(document.getElementById('ex-panel'), dir));
+	}
 	function tabKey(e) {
 		if (e.altKey || e.ctrlKey || e.metaKey) return;
 		const j = nextIndex(e.key, TABS.findIndex(([id]) => id === active), TABS.length);
 		if (j < 0) return;
 		e.preventDefault();
-		active = TABS[j][0];
+		show(TABS[j][0]);
 		document.getElementById(`ex-tab-${active}`)?.focus();
 	}
 	const dayText = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
@@ -76,7 +85,7 @@
 		{#if tabbed}
 			<div class="extabs" role="tablist" aria-label="Übung">
 				{#each TABS as [id, label] (id)}
-					<button role="tab" id="ex-tab-{id}" aria-selected={active === id} aria-controls="ex-panel" tabindex={active === id ? 0 : -1} onclick={() => (active = id)} onkeydown={tabKey}>{label}</button>
+					<button role="tab" id="ex-tab-{id}" aria-selected={active === id} aria-controls="ex-panel" tabindex={active === id ? 0 : -1} onclick={() => show(id)} onkeydown={tabKey}>{label}</button>
 				{/each}
 			</div>
 		{/if}

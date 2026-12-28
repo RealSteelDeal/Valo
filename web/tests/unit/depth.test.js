@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
 	depthOn, drawOn, scrollProgress, riseFor, blockStyle, parallaxStyle, headStyle, parseCount, formatCount, firstVisit, resetVisits,
-	RISE, SHIFT_MAX, OPACITY_MIN, PARALLAX_MAX, HEAD_FADE
+	fallProgress, FALL, TILT_MAX, RISE, SHIFT_MAX, OPACITY_MIN, PARALLAX_MAX, HEAD_FADE
 } from '../../src/lib/depth.js';
 
 test('Geltungsbereich: Tab-Seiten und Lesestellen ja, Einheit und Formulare nein (Entscheidung 18. 12. 2026)', () => {
@@ -22,8 +22,12 @@ test('Scrollen: Block unter dem Rand steht tiefer und blasser, ganz drin ohne St
 	assert.equal(rise, 60);
 	assert.equal(scrollProgress(1500 - 800, 760, rise), 1);
 	assert.equal(riseFor(300, 760, 0), RISE);
-	assert.deepEqual(blockStyle(0), { transform: `translateY(${SHIFT_MAX.toFixed(1)}px)`, opacity: OPACITY_MIN.toFixed(3) });
-	assert.deepEqual(blockStyle(1), { transform: '', opacity: '' });
+	assert.deepEqual(blockStyle(0), { transform: `perspective(900px) translateY(${SHIFT_MAX.toFixed(1)}px) rotateX(-${TILT_MAX.toFixed(2)}deg)`, opacity: OPACITY_MIN.toFixed(3), transformOrigin: '50% 0' });
+	assert.deepEqual(blockStyle(1), { transform: '', opacity: '', transformOrigin: '' });
+	// Kippen (28. 12. 2026): oben hinaus kippt der Block nach hinten weg
+	assert.equal(fallProgress(300), 0);
+	assert.equal(fallProgress(80 - FALL), 1);
+	assert.deepEqual(blockStyle(1, 1), { transform: `perspective(900px) translateZ(-24.0px) rotateX(${TILT_MAX.toFixed(2)}deg)`, opacity: '0.600', transformOrigin: '50% 100%' });
 	assert.doesNotMatch(blockStyle(0.3).transform, /scale/, 'Blöcke skalieren nicht (44-px-Ziele)');
 });
 

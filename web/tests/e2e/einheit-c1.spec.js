@@ -281,6 +281,7 @@ test('L-E20: „Gerät wechseln“ schließt den gelaufenen Teil ab, der neue be
 });
 
 test('L-S05: Leiste „Einheit läuft“ auf anderen Tabs, Pause und „Pause vorbei · seit“ (M-02), ein Tipp zurück; nicht auf Start', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	await page.clock.install();
 	await start(page, 'Beinpresse');
 	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');

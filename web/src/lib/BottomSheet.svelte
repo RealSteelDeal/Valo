@@ -4,6 +4,7 @@
 	import { sheetDrag } from '$lib/gesture';
 	import { WORD_KEEP_EDITING } from '$lib/words.js';
 	import Dots from '$lib/Dots.svelte';
+	import { space } from '$lib/motion';
 	import X from '@lucide/svelte/icons/x';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 
@@ -74,6 +75,8 @@
 		el.addEventListener('scroll', save, { passive: true });
 		return () => el.removeEventListener('scroll', save);
 	});
+	// b1 (28. 12. 2026): am Handy tritt die Seite hinter dem Sheet zurück und kommt beim Schließen wieder vor
+	$effect(() => { if (open) return space.recede?.(); });
 	const lead = $derived(!asking && !!onback);
 </script>
 
@@ -141,10 +144,19 @@
 	}
 	:global(.bsheet[data-slot='sheet-content'][data-starting-style]),
 	:global(.bsheet[data-slot='sheet-content'][data-ending-style]) { transform: translateY(100%); }
-	/* F4 c: Hintergrund unscharf (4 px, fest, nie animiert) und abgedunkelt; ein- und ausgeblendet wird nur die Deckkraft */
+	/* b1: am Handy kippt das Sheet beim Öffnen aus der Tiefe herein, statt nur zu gleiten; ruhend ohne transform */
+	@media (max-width: 639px) {
+		:global(.bsheet[data-slot='sheet-content']) { transform-origin: 50% 0; overflow-x: hidden; }
+		:global(.bsheet[data-slot='sheet-content'][data-starting-style]) { transform: perspective(900px) translateY(100%) rotateX(-9deg); }
+	}
+	/* F4 c: Hintergrund unscharf (4 px, fest, nie animiert) und abgedunkelt; ein- und ausgeblendet wird nur die Deckkraft.
+	   Am Handy statt der Unschärfe die zurücktretende Seite (Revision 28. 12. 2026), außer bei reduzierter Bewegung */
 	:global([data-slot='sheet-overlay']) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); transition: opacity 500ms var(--ease-sheet); }
 	:global([data-slot='sheet-overlay'][data-starting-style]),
 	:global([data-slot='sheet-overlay'][data-ending-style]) { opacity: 0; }
+	@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+		:global([data-slot='sheet-overlay']) { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: oklch(0 0 0 / 0.42); }
+	}
 	@media (min-width: 640px) {
 		/* Ab 640 px schwebt das Sheet mittig über dem unteren Rand. Mit Attribut-Selektor, weil die shadcn-Klassen
 		   data-[side=bottom]:inset-x-0/bottom-0 spezifischer sind als sm:-Klassen. Zentriert über `translate`,

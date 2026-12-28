@@ -132,7 +132,7 @@ test('Routine mit Wochentag im Namen verschieben: Hinweis nennt die Art, nicht d
 for (const scheme of ['light', 'dark']) {
 	for (const width of [390, 360]) {
 		test(`Zeile und Sheet bei ${width} px (${scheme}): kein seitliches Scrollen, Ziele ≥ 44 px, Hauptaktion sichtbar`, async ({ page }) => {
-			await page.emulateMedia({ colorScheme: scheme });
+			await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 			await page.setViewportSize({ width, height: 844 });
 			await open(page);
 			const row = entry(page);
