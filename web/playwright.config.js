@@ -46,6 +46,9 @@ export default defineConfig({
 			// vom Plan …“, einheit-karte.spec „Bild am Namen …“, lokal in Chromium 12–16 s) liefen am 19. 12. 2026 immer wieder
 			// an verschiedenen Stellen ins Zeitlimit von 30 s, auch auf main. Kein Hänger: jeder Lauf brach woanders ab.
 			timeout: 60_000,
+			// Auch einzelne Prüfungen brauchen dort mehr als 5 s: Der Runner zeichnet ohne Grafikchip. Gemessen am 28. 12. 2026
+			// (animationen.md 19): vom Tipp auf „Starten“ bis zur Einheit meist 2–3 s, im ersten Test eines Workers bis 7,9 s.
+			expect: { timeout: 15_000 },
 			use: { ...devices['iPhone 12'] }
 		}
 	],
