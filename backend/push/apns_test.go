@@ -126,7 +126,9 @@ func TestAPNsKeyFormats(t *testing.T) {
 	_, p8 := testP8(t)
 	lines := strings.Split(strings.TrimSpace(p8), "\n")
 	oneLine := strings.Join(lines[1:len(lines)-1], "")
-	for name, in := range map[string]string{"Datei": p8, "mit \\n": strings.ReplaceAll(p8, "\n", `\n`), "einzeilig": oneLine} {
+	for name, in := range map[string]string{"Datei": p8, "mit \\n": strings.ReplaceAll(p8, "\n", `\n`), "einzeilig": oneLine,
+		"einzeilig mit BEGIN und END": lines[0] + oneLine + lines[len(lines)-1], "Umbrüche als Leerzeichen": strings.Join(lines, " "),
+		"Windows": strings.ReplaceAll(p8, "\n", "\r\n"), "Windows mit \\r\\n": strings.ReplaceAll(p8, "\n", `\r\n`), "Anführungszeichen": `"` + oneLine + `"`, "unsichtbare Zeichen": "\ufeff" + oneLine + "\u200b"} {
 		if _, err := NewAPNs("K", "T", "topic", in); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -134,6 +136,21 @@ func TestAPNsKeyFormats(t *testing.T) {
 	for _, bad := range []string{"", "kein schlüssel", base64.StdEncoding.EncodeToString([]byte("zu kurz"))} {
 		if _, err := NewAPNs("K", "T", "topic", bad); err == nil {
 			t.Fatalf("%q angenommen", bad)
+		}
+	}
+	// Der Fehler steht im Log: Er nennt die Länge und was auffällt, nie den Wert.
+	for name, c := range map[string]struct{ in, want string }{
+		"nur die erste Zeile": {lines[1], "64 Zeichen"},
+		"leer":                {"", ": 0 Zeichen"},
+		"Anfang fehlt":        {oneLine[4:], "der Anfang fehlt"},
+		"Befehl statt Wert":   {"(Get-Clipboard).Length", "davon 4,"},
+	} {
+		_, err := NewAPNs("K", "T", "topic", c.in)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if len(c.in) > 8 && (strings.Contains(err.Error(), c.in[:8]) || strings.Contains(err.Error(), c.in[len(c.in)-8:])) {
+			t.Fatalf("%s: Wert im Fehler", name)
 		}
 	}
 }
