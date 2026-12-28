@@ -643,7 +643,11 @@
 		void [todayRoutine?.id, phaseKey, net.online, catalog.exercises.length, plan.map((e) => e?.routine || '').join()];
 		// nach dem ersten Bild der Seite, damit Start auf schwachem Netz Vorrang hat (G)
 		const t = setTimeout(() => untrack(() => warmToday()), 1500);
-		return () => clearTimeout(t);
+		// Erster Aufruf: Der Service Worker übernimmt erst später als der Timer, dann jetzt nachholen
+		const sw = navigator.serviceWorker?.controller ? null : navigator.serviceWorker;
+		const taken = () => untrack(() => warmToday());
+		sw?.addEventListener('controllerchange', taken, { once: true });
+		return () => { clearTimeout(t); sw?.removeEventListener('controllerchange', taken); };
 	});
 
 	/** @type {typeof import('$lib/stockPhotos') | null} */

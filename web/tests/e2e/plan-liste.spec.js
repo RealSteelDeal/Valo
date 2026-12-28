@@ -15,6 +15,7 @@ const minutesOf = (t) => Number(t.match(/(\d+)\u00a0min/)[1]);
 
 for (const width of [390, 360]) for (const mode of ['dark', 'light']) {
 	test(`Routinenliste ${width} px ${mode}: Gruppen, ▷ ohne Wort, eine Angabe je Zeile`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 		await page.emulateMedia({ colorScheme: mode });
 		await page.setViewportSize({ width, height: 844 });
 		await mockApi(page, { preset: fourRoutines() });

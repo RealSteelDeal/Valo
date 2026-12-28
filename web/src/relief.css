@@ -1,0 +1,117 @@
+/* Relief (Stufe 1 von „Tiefe und Bewegung 2“, Lukas 28. 12. 2026; Konzept docs/konzepte/animationen.md 19). Material statt
+   Schmuck: Was man drückt, steht mit einer Kante vor und gibt beim Drücken nach; worin man etwas eingibt oder abliest,
+   ist eine Mulde. Farben und Höhen kommen aus den Tokens --edge-hi/--edge-lo/--edge, --key-h/--key-h-sm, --key-sheen.
+   Bewusst ohne Ebene: Die Regeln liegen über den Flächen und Rändern der Komponenten und ändern keine Maße. Schatten
+   werden nie animiert, sie wechseln mit dem Zustand; beweglich ist nur transform. Gemischte Farben stehen hier statt in
+   den Tokens (dort ohne color-mix, Safari < 16.2); davor je ein einfacher Wert, sonst fiele der ganze Schatten weg.
+   Die Heute-Karte ist in Studio auch hell dunkel und rechnet deshalb aus ihrer eigenen Kartenfarbe. */
+:root, .tl-hero {
+	--edge: var(--edge-lo); --dial-hi: var(--card); --dial-lo: var(--card); --hero-side: var(--edge-lo); --hero-glow: transparent;
+}
+@supports (color: color-mix(in oklch, red, blue)) { :root, .tl-hero {
+	--edge: color-mix(in oklch, var(--card), oklch(0 0 0) var(--edge-mix));
+	--dial-hi: color-mix(in oklch, var(--card), oklch(1 0 0) var(--dial-light));
+	--dial-lo: color-mix(in oklch, var(--card), oklch(0 0 0) var(--dial-dark));
+	--hero-side: color-mix(in oklch, var(--primary), oklch(0 0 0) 45%);
+	--hero-glow: color-mix(in oklch, var(--primary) 60%, transparent);
+} }
+
+/* --- a1 Tasten --- */
+:root :is(.primary, .danger, [data-slot='button'][data-variant='default']):not(:disabled, .tile) {
+	--key-side: color-mix(in oklch, var(--key-bg, var(--primary)), oklch(0 0 0) 46%);
+	/* Licht nur über der Schrift: ab 34 % der Höhe steht die reine Akzentfarbe (Kontrast wie ohne Relief) */
+	background-image: linear-gradient(180deg, oklch(1 0 0 / var(--key-sheen)), oklch(1 0 0 / 0) 34%, oklch(0 0 0 / 0) 70%, oklch(0 0 0 / 0.08));
+	box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.4), 0 var(--key-h) 0 var(--key-side), 0 calc(var(--key-h) + 8px) 18px -6px var(--edge-lo);
+}
+:root .danger { --key-bg: var(--destructive); }
+:root :is(.primary, .danger, [data-slot='button'][data-variant='default']):not(:disabled, .tile):active {
+	transform: translateY(calc(var(--key-h) * var(--press, 1))); transition-duration: 60ms;
+	box-shadow: inset 0 2px 5px oklch(0 0 0 / 0.35), 0 2px 4px -2px var(--edge-lo);
+}
+:root :is(.secondary, .danger-out, [data-slot='button'][data-variant='outline'], .btn, .wide, .tl-chip, .tl-choice, .stepnav .nav, .rbtns button, .rgrid button, .fail, .acts button, .racts button, .two button, .part button, .then, .stp, .fbtn, .pc-vol, .ck-act, .back, .bs-close, .xbtn, .info.more, .clock, .dur button):not(:disabled, .primary, .danger, .add, .tl-textbtn, .linkbtn, .morelist button, [aria-pressed='true'], [aria-checked='true']) {
+	background-image: linear-gradient(180deg, color-mix(in oklch, var(--edge-hi) 60%, transparent), transparent 60%);
+	box-shadow: inset 0 1px 0 var(--edge-hi), 0 var(--key-h-sm) 0 var(--edge), 0 calc(var(--key-h-sm) + 4px) 12px -5px var(--edge-lo);
+}
+:root :is(.secondary, .danger-out, [data-slot='button'][data-variant='outline'], .btn, .wide, .tl-chip, .tl-choice, .stepnav .nav, .rbtns button, .rgrid button, .fail, .acts button, .racts button, .two button, .part button, .then, .stp, .fbtn, .pc-vol, .ck-act, .back, .bs-close, .xbtn, .info.more, .clock, .dur button):not(:disabled, .primary, .danger, .add, .tl-textbtn, .linkbtn, .morelist button, [aria-pressed='true'], [aria-checked='true']):active {
+	transform: translateY(calc(var(--key-h-sm) * var(--press, 1))); transition-duration: 60ms;
+	box-shadow: inset 0 2px 4px var(--edge-lo);
+}
+/* Bewusst flach: Zeilen einer Liste (eine Kante je Zeile läse sich als Stapel einzelner Tasten), Akkordeon-Köpfe,
+   Textknöpfe und gestrichelte Flächen zum Hinzufügen (dort ist noch nichts) */
+/* Pausenfeld liegt auf der Umkehrfläche: dort ist die Seite einer Taste dunkel statt der Kartenfarbe */
+:root .rest { --edge: oklch(0 0 0 / 0.35); --edge-hi: transparent; }
+:root .rest .skip.primary { --key-bg: var(--rest-accent); }
+/* −/+ im verbundenen Regler: die Kante liegt innen, weil die Zeile ihre Ecken abschneidet */
+:root button.st:not(:disabled) { background-image: linear-gradient(180deg, color-mix(in oklch, var(--edge-hi) 60%, transparent), transparent 60%); box-shadow: inset 0 1px 0 var(--edge-hi), inset 0 calc(-1 * var(--key-h-sm)) 0 var(--edge); }
+:root button.st:not(:disabled):active { box-shadow: inset 0 3px 6px var(--edge-lo); }
+/* Der Fokusring der shadcn-Knöpfe ist ein Schatten und läge unter dem Relief: ein Umriss wie überall sonst */
+:root [data-slot='button']:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+
+/* --- a2 Mulden --- */
+:root :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], .ename), select, textarea) { box-shadow: inset 0 3px 7px var(--edge-lo), inset 0 -1px 0 var(--edge-hi); }
+/* im verbundenen Regler ist die ganze Zeile die Mulde, nicht die Zahl darin */
+:root .row:has(> .st) input { box-shadow: inset 0 3px 7px var(--edge-lo); }
+:root :is(.tl-seg, .tabs[role='tablist'], .extabs, .rb, .ob-progress) { box-shadow: inset 0 3px 7px var(--edge-lo), inset 0 -1px 0 var(--edge-hi); }
+:root .tl-seg-glide, :root .tl-seg > button[aria-checked='true']:not([data-glide], [data-neutral]) { box-shadow: inset 0 0 0 2px var(--primary), 0 3px 8px -1px var(--edge-lo); }
+:root [role='tablist'] > [aria-selected='true'] { box-shadow: inset 0 1px 0 var(--edge-hi), inset 0 0 0 1px var(--control-border), 0 3px 8px -1px var(--edge-lo); }
+:root .grptabs button.on { box-shadow: inset 0 0 0 1.5px var(--primary), 0 3px 8px -1px var(--edge-lo); }
+:root input.switch { box-shadow: inset 0 3px 6px var(--edge-lo), 0 1px 0 var(--edge-hi); }
+:root input.switch::after { background-image: linear-gradient(180deg, oklch(1 0 0 / 0.3), oklch(1 0 0 / 0) 50%, oklch(0 0 0 / 0.12)); box-shadow: 0 3px 6px oklch(0 0 0 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.6); }
+:root :not(.unset) > .ss-area .ss-thumb { box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.5), 0 5px 10px -2px oklch(0 0 0 / 0.5); }
+
+/* --- a3 Satzkacheln und runde Haken: offen stehen sie vor, erledigt sind sie eingerastet --- */
+:root .set:not([aria-pressed='true'], :disabled) { background-image: linear-gradient(180deg, color-mix(in oklch, var(--edge-hi) 60%, transparent), transparent 55%); box-shadow: inset 0 1px 0 var(--edge-hi), 0 var(--key-h) 0 var(--edge), 0 calc(var(--key-h) + 6px) 14px -7px var(--edge-lo); }
+:root .set:not([aria-pressed='true'], :disabled):active { transform: translateY(calc(var(--key-h) * var(--press, 1))); transition-duration: 60ms; box-shadow: inset 0 2px 4px var(--edge-lo); }
+:root .set[aria-pressed='true'] { transform: translateY(var(--key-h-sm)); box-shadow: inset 0 3px 8px var(--edge-lo), 0 1px 0 var(--edge-hi); }
+:root .box.chk:not([aria-pressed='true'], :disabled) { box-shadow: inset 0 1px 0 var(--edge-hi), 0 var(--key-h-sm) 0 var(--edge), 0 calc(var(--key-h-sm) + 4px) 10px -5px var(--edge-lo); }
+:root .box.chk[aria-pressed='true'] { box-shadow: inset 0 2px 6px var(--edge-lo); }
+
+/* --- a4 Zifferblatt: gewölbte Scheibe im Ring, Fassung darum --- */
+:root .timer .dial { background: radial-gradient(circle at 50% 28%, var(--dial-hi), var(--dial-lo) 72%); box-shadow: inset 0 2px 1px var(--edge-hi), inset 0 -8px 18px color-mix(in oklch, var(--edge-lo) 60%, transparent), 0 0 0 7px color-mix(in oklch, var(--background), oklch(0 0 0) var(--dial-rim)), 0 0 0 8px var(--edge-hi), 0 20px 30px -12px var(--edge-lo); margin: 8px 0; }
+
+/* --- a5 Symbole --- */
+:root :is(.ico.md, .ico.sm, .medal:not(.open), .badge.got) { background-image: linear-gradient(160deg, oklch(1 0 0 / 0.36), oklch(1 0 0 / 0) 45%, oklch(0 0 0 / 0.16)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.45), inset 0 -2px 0 oklch(0 0 0 / 0.2), 0 5px 10px -3px var(--edge-lo); }
+/* Klar zeigt die Art ohne Kachel: ohne Fläche gibt es nichts zu prägen */
+:root[data-theme='klar'] :is(.ico.md, .ico.sm) { background-image: none; box-shadow: none; }
+
+/* --- a6 Karten in zwei Ebenen, Sheet und Tab-Leiste mit Lichtkante --- */
+:root .tl-kpi-cell { box-shadow: var(--card-shadow); }
+:root button.tl-kpi-cell:active { transform: none; }
+:root .bsheet[data-slot='sheet-content'] { box-shadow: var(--sheet-shadow); }
+@media (max-width: 1023px) { :root nav.tabbar { box-shadow: inset 0 1px 0 var(--edge-hi), 0 -14px 26px -12px var(--edge-lo); } }
+
+/* --- Raum und Leben (space.js, fx.js): Ebenen, die ein Element nur für die Dauer einer Bewegung trägt --- */
+/* b1: hinter der zurücktretenden Seite ist es dunkel; ihre Fläche liegt als eigene Ebene darunter */
+:root[data-recede] { background: oklch(0 0 0); }
+:root[data-recede] body { background: transparent; }
+.recede-pane { position: fixed; inset: 0; z-index: -1; border-radius: 22px; background: var(--page-light) no-repeat var(--background); pointer-events: none; }
+/* b2, c1: Lichtfleck unter dem Finger, Licht über einer Karte */
+.tl-tilt { position: relative; }
+.tilt-spot, .glare { position: absolute; inset: 0; z-index: 3; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.tilt-spot { background: radial-gradient(240px 200px at var(--gx, 50%) var(--gy, 50%), oklch(1 0 0 / 0.2), transparent 70%); }
+.glare i { position: absolute; inset: -40% -60%; background: linear-gradient(105deg, transparent 42%, oklch(1 0 0 / 0.28) 50%, transparent 58%); }
+/* b3: Blatt über dem Satzknopf */
+.set { position: relative; }
+.tl-flip { position: absolute; inset: -2px; z-index: 2; perspective: 500px; pointer-events: none; }
+.tl-flip .leaf { position: absolute; inset: 0; transform-style: preserve-3d; }
+.tl-flip :is(.front, .rear) { position: absolute; inset: 0; display: grid; place-items: center; border-radius: var(--btn-radius); border: 2px solid var(--control-border); background: var(--card); color: var(--foreground); font-size: var(--fs-lg); font-weight: 600; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.tl-flip .rear { transform: rotateX(180deg); background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.set.best .tl-flip .rear { background: var(--record); border-color: var(--record); color: var(--on-record); }
+.tl-flip .rear svg { width: 26px; height: 26px; color: inherit; }
+/* b4: rollende Ziffern über der (so lange durchsichtigen) Zahl */
+.rolling { position: relative; color: transparent; }
+.rolling > small { opacity: 0; }
+.roll { position: absolute; inset: 0; white-space: nowrap; }
+.roll > span { position: relative; display: inline-block; perspective: 220px; }
+.roll i { display: inline-block; font-style: normal; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.roll i + i { position: absolute; inset: 0; }
+/* c4 */
+.today-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--primary); pointer-events: none; }
+/* b13: Eine Erklärung wächst aus ihrem Info-Knopf (rechts oben) */
+@media (prefers-reduced-motion: no-preference) {
+	.tl-bubble { transform-origin: 85% 0; animation: tl-bubble-in 380ms var(--ease-out) backwards; }
+	@keyframes tl-bubble-in { from { opacity: 0; transform: perspective(600px) scale(.72) rotateX(38deg); } 75% { opacity: 1; transform: perspective(600px) scale(1.02) rotateX(-3deg); } }
+}
+
+/* Reduziert zeigt nur der Schatten den Druck */
+@media (prefers-reduced-motion: reduce) { :root { --press: 0; } }

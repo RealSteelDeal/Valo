@@ -73,6 +73,7 @@ for (const scheme of ['light', 'dark']) {
 	});
 
 	test(`Wartende Outbox-Einheit zählt als erledigt, nach dem Upload ohne Rücksprung (${scheme})`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 		await page.emulateMedia({ colorScheme: scheme });
 		let blocked = true;
 		const db = await mockApi(page, { preset: preset(), failWrites: () => blocked });

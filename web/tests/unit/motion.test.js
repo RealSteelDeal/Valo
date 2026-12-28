@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import {
 	navTransition, tabsStay, countValue, easeOut, celebrationAllowed, CELEBRATE_SHOULDER_MAX, countUp, play, createMoments,
 	MOMENT_ORDER, MOMENT_GAP, FEIER_KINDS, isFeier, popNumber, POP_MS, queuePop, POP_LATE_MS, staggerDelay, offlinePlacement, circleRadius, glowOnce, glowWhen, listOut, listIn, listFlip, traceBorder,
-	tapPoint, fillFrom, FILL_MS, drawIcon, pressWave, WAVE_MS, staggerIn, ENTER_STEP, glideBetween, GLIDE_MS, segmentGlow, SEG_GLOW_MS, REST_END_MS, TIMER_GLOW_MS
+	tapPoint, drawIcon, pressWave, WAVE_MS, staggerIn, ENTER_STEP, glideBetween, GLIDE_MS, segmentGlow, SEG_GLOW_MS, REST_END_MS, TIMER_GLOW_MS
 } from '../../src/lib/motion.js';
-import { SPARK_MS, CONFETTI_MS, sparks, confetti, recordShine, RECORD_MS } from '../../src/lib/fx.js';
+import { SPARK_MS, CONFETTI_MS, sparks, confetti, recordShine, RECORD_MS, flipSet, coinIn } from '../../src/lib/fx.js';
 import { reducedMotion as gestureReduced } from '../../src/lib/gesture.js';
 import { reducedMotion } from '../../src/lib/motion.js';
 import { einheitSource } from '../helpers/einheitSource.js';
@@ -138,8 +138,8 @@ test('Momente: Reihenfolge Bestwert > Wochenziel > Meilenstein > Zone 2 > Erledi
 	// Meilenstein (C3 d, Erfolge EF-2) nach dem Wochenziel: Er folgt oft aus derselben Woche, ist aber seltener.
 	// EF-3/M3a: Zone 2 allein (D9 b) nach den Feiern, der Trainingstag (D3 b) als Einladung zuletzt.
 	// M2 (Einheit): Schritt fertig (D5 c), Timer-Ende (D12 b) und Pausenende (B3 d) sind Rückmeldungen, nach dem Bestwert.
-	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute', 'bereich', 'schritt', 'timer', 'pause']);
-	for (const k of ['schritt', 'timer', 'pause']) assert.equal(isFeier(k), false, `${k}: Rückmeldung, auch bei „Erfolge zeigen“ aus`);
+	assert.deepEqual(MOMENT_ORDER, ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2', 'erledigt', 'upload', 'gewicht', 'heute', 'bereich', 'schritt', 'timer', 'pause', 'licht']);
+	for (const k of ['schritt', 'timer', 'pause', 'licht']) assert.equal(isFeier(k), false, `${k}: Rückmeldung, auch bei „Erfolge zeigen“ aus`);
 	assert.deepEqual(FEIER_KINDS, ['bestwert', 'wochenziel', 'meilenstein', 'jahr', 'zone2']);
 	assert.equal(isFeier('upload'), false, 'Upload-Status ist Rückmeldung, nie versteckt');
 	const c = clock();
@@ -442,22 +442,11 @@ function fakeDom() {
 }
 const propsOf = (log) => [...new Set(log.flatMap((a) => a.frames.flatMap(Object.keys)))];
 
-test('M2 B1 c: Satz füllt sich als Kreis vom Tipp-Punkt (300 ms, nur transform), Tastatur von der Mitte', () => {
+test('M2 D1 c: Tipp-Punkt der Welle relativ zum Knopf, Tastatur von der Mitte', () => {
 	const rect = { left: 10, top: 20, width: 200, height: 56 };
 	assert.deepEqual(tapPoint({ clientX: 60, clientY: 30, detail: 1 }, rect), { x: 50, y: 10 });
 	assert.deepEqual(tapPoint({ clientX: 0, clientY: 0, detail: 0 }, rect), { x: 100, y: 28 }, 'Tastatur (Enter/Leertaste): Mitte');
 	assert.deepEqual(tapPoint(null, rect), { x: 100, y: 28 });
-	const { log, classes, host } = fakeDom();
-	assert.equal(fillFrom(host, { clientX: 20, clientY: 10, detail: 1 }), FILL_MS);
-	assert.equal(FILL_MS, 300);
-	assert.ok(classes.has('tl-fxhost'), 'Effekt-Ebene unter dem Inhalt');
-	assert.equal(host.dataset.fx, 'fill', 'bis zum Ende die alte Fläche');
-	const dot = host.kids[0].children[0];
-	assert.equal(dot.className, 'tl-fill');
-	assert.equal(dot.style.width, `${2 * circleRadius(20, 10, 200, 56)}px`, 'Kreis deckt die ganze Fläche');
-	assert.deepEqual(propsOf(log), ['transform']);
-	assert.equal(log[0].opts.duration, 300);
-	assert.equal(log[0].opts.fill, undefined, 'einmalig, ohne fill');
 });
 
 test('M2 B1 c/E1 b: Häkchen zeichnet sich über stroke-dashoffset mit fill: backwards', () => {
@@ -544,7 +533,8 @@ test('M2 reduziert: Endzustand sofort, Leuchten höchstens als kurzer Schein', (
 	globalThis.matchMedia = () => ({ matches: true });
 	try {
 		const d = fakeDom();
-		assert.equal(fillFrom(d.host, {}), 0);
+		assert.equal(flipSet(d.host), 0, 'Satz: nur die Farbe wechselt');
+		assert.equal(coinIn(d.host), 0, 'Medaille steht');
 		assert.equal(drawIcon({ querySelectorAll: () => [d.doc.createElement('path')] }), 0);
 		assert.equal(staggerIn([d.doc.createElement('p')]), 0);
 		assert.equal(glideBetween(d.host, {}, {}), 0, 'Segment springt');
@@ -561,6 +551,20 @@ test('M2 reduziert: Endzustand sofort, Leuchten höchstens als kurzer Schein', (
 	}
 });
 
+test('Licht nach dem Öffnen weicht: ein späterer Moment beendet es sofort statt zu warten', () => {
+	const log = [], q = [];
+	const m = createMoments({ schedule: (f, ms) => { q.push({ f, ms }); return q.length; }, cancel: (t) => { q[t - 1].off = true; } });
+	m.add({ kind: 'licht', yields: true, play: () => { log.push('licht'); return 1300; }, end: () => log.push('licht aus') });
+	q[0].f();
+	m.add({ kind: 'jahr', play: () => { log.push('jahr'); return 300; } });
+	assert.equal(q[1].off, true);
+	assert.equal(q[2].ms, 0);
+	q[2].f();
+	assert.deepEqual(log, ['licht', 'licht aus', 'jahr']);
+	m.add({ kind: 'gewicht', play: () => log.push('gewicht') });
+	assert.equal(q.length, 4, 'ein gewöhnlicher Moment läuft zu Ende');
+});
+
 test('M2 Einheit: Moment je Leuchten, kein Breiten-Übergang, Fortschritt über scaleX, Stepper ohne Bewegung', () => {
 	const page = einheitSource();
 	assert.ok(!/seg-done|class:flash/.test(page), 'altes Aufleuchten (scaleY) ersetzt durch D5 c');
@@ -571,7 +575,7 @@ test('M2 Einheit: Moment je Leuchten, kein Breiten-Übergang, Fortschritt über 
 	assert.match(page, /if \(dial\) moments\.add\(\{ kind: 'timer'/, 'Ring-Moment nur, wenn der Ring gerendert ist');
 	assert.match(page, /liveFeier\(/, 'Bestwert live hinter Schalter, J3 und Meiden');
 	assert.ok(!/width:\{s\.rest/.test(page), 'Pausenbalken über scaleX');
-	for (const f of ['lib/Stepper.svelte', 'lib/NumStepper.svelte']) assert.ok(!/fillFrom|pressWave|glowOnce|animate\(/.test(readFileSync(join(SRC, f), 'utf8')), `${f}: E2 a, Stepper bleiben sofort`);
+	for (const f of ['lib/Stepper.svelte', 'lib/NumStepper.svelte']) assert.ok(!/flipSet|pressWave|glowOnce|animate\(/.test(readFileSync(join(SRC, f), 'utf8')), `${f}: E2 a, Stepper bleiben sofort`);
 });
 
 test('BAUST-01: countUp behält den Textknoten von Svelte im DOM; ein inzwischen neu gesetzter Wert bleibt stehen', () => {

@@ -24,7 +24,8 @@ const smallIn = async (page, sel) => {
 const still = (loc) => expect.poll(() => loc.evaluate((el) => !el.matches('[data-starting-style],[data-ending-style]') && el.getAnimations({ subtree: true }).length === 0)).toBe(true);
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
-test.use({ ...iphone12 });
+// Gemessen werden ruhende Größen; seitliches Scrollen während der Bewegung prüft raum.spec.js (28. 12. 2026)
+test.use({ ...iphone12, contextOptions: { reducedMotion: 'reduce' } });
 
 const item = (page, name) => page.locator('.it').filter({ has: page.locator('h3', { hasText: name }) });
 
@@ -274,6 +275,7 @@ test('Satz antippen ändert ihn, Rückgängig nimmt ihn zurück, Pause ±15 s', 
 });
 
 test('Hinweis gleitet mit dem Pausen-Panel, laufender Timer-Ring ohne Dauer-Transition', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await startKraft(page);
 	const fill = page.locator('.dial .fill');
 	// Füllstand gleitet nur am stehenden Ring; Farbe und Stärke der Countdown-Stufen blenden immer über (600 ms)

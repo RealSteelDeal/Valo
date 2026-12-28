@@ -55,8 +55,7 @@ test('Dein Jahr: Zeile mit „Neu“, Karten zum Durchtippen, je Karte einmal 0,
 	const sheet = page.getByRole('dialog', { name: 'Dein Jahr 2026' });
 	await expect(sheet).toBeVisible();
 	// volle Höhe: das Sheet nimmt 88 % der sichtbaren Höhe ein (BottomSheet-Grenze)
-	const box = await sheet.boundingBox();
-	expect(box.height).toBeGreaterThan(page.viewportSize().height * 0.85);
+	await expect.poll(async () => (await sheet.boundingBox()).height).toBeGreaterThan(page.viewportSize().height * 0.85); // nach dem Hereinkippen
 	const story = sheet.getByTestId('year-story');
 	await expect(story).toContainText('1 von');
 	await expect(sheet.getByTestId('year-num')).toHaveText('12');

@@ -4,8 +4,8 @@
 	// 30 s; nach Uhrzeit, toaster() in toast.svelte.js). Der Restzeit-Balken läuft über toast.ms und beginnt bei toast.at.
 	// Ist ein Sheet offen, steht der Hinweis über dessen Oberkante, damit er keinen Knopf im Sheet verdeckt
 	// (z. B. „Einheit verwerfen“ in der Steuerung); „Rückgängig“ bleibt dabei bedienbar.
-	import { fly, fade } from 'svelte/transition';
-	import { quintOut } from 'svelte/easing';
+	import { fade } from 'svelte/transition';
+	import { backOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import Trophy from '@lucide/svelte/icons/trophy';
 
@@ -19,6 +19,13 @@
 	// Restzeit-Balken: Dauer der Frist und bereits verstrichene Zeit (beim Zurückkommen aus dem Hintergrund)
 	const undoMs = $derived(Number(toast?.ms) > 0 ? toast.ms : 5000);
 	const undoDelay = $derived(toast?.at ? -Math.min(undoMs, Math.max(0, Date.now() - toast.at)) : 0);
+
+	// b13 (28. 12. 2026): Der Hinweis klappt vom Bildschirmrand her auf, an dem er steht
+	const grow = (_node, { up: top }) => ({
+		duration: prefersReducedMotion.current ? 0 : 380,
+		easing: backOut,
+		css: (t) => `transform: perspective(600px) scale(${0.72 + 0.28 * t}) rotateX(${(1 - t) * (top ? 38 : -38)}deg); opacity: ${Math.min(1, t * 1.6)}; transform-origin: 50% ${top ? 0 : 100}%`
+	});
 
 	let lift = $state(null); // Abstand vom unteren Rand bis über das offene Sheet, sonst null
 	let height = $state(0);
@@ -52,7 +59,7 @@
 
 {#if toast}
 	{@const atTop = top != null && lift == null}
-	<div class="toast" class:record={toast.tone === 'record'} class:up={up && lift == null && !atTop} class:over={lift != null} class:attop={atTop} role="status" data-undo-toast bind:offsetHeight={height} style:--toast-bottom="{bottom}px" style:--toast-top={atTop ? `${top}px` : undefined} style:--toast-lift={lift != null ? `${lift}px` : undefined} style:--toast-h="{height}px" style:--undo-ms="{undoMs}ms" style:--undo-delay="{undoDelay}ms" in:fly={{ y: atTop ? -16 : 16, duration: prefersReducedMotion.current ? 0 : 200, easing: quintOut }} out:fade={{ duration: 150 }}>
+	<div class="toast" class:record={toast.tone === 'record'} class:up={up && lift == null && !atTop} class:over={lift != null} class:attop={atTop} role="status" data-undo-toast bind:offsetHeight={height} style:--toast-bottom="{bottom}px" style:--toast-top={atTop ? `${top}px` : undefined} style:--toast-lift={lift != null ? `${lift}px` : undefined} style:--toast-h="{height}px" style:--undo-ms="{undoMs}ms" style:--undo-delay="{undoDelay}ms" in:grow={{ up: atTop }} out:fade={{ duration: 150 }}>
 		{#if toast.tone === 'record'}<Trophy class="trophy" size={18} aria-hidden="true" />{/if}
 		<span>{toast.text}</span>
 		<!-- E9 b: Restzeit für „Rückgängig“ (Frist des Hinweises, linear, scaleX); ein neuer Hinweis beginnt von vorn -->

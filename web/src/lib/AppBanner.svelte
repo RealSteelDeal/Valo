@@ -167,7 +167,7 @@
 	.tl-banner {
 		display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 4px 4px 12px; box-sizing: border-box;
 		border-radius: var(--card-radius); background: var(--surface-raised); border: 1px solid var(--border); box-shadow: var(--card-shadow);
-		font-size: var(--fs-md); line-height: 1.3; color: var(--foreground); animation: banner-in 200ms var(--ease-out) backwards;
+		font-size: var(--fs-md); line-height: 1.3; color: var(--foreground); transform-origin: 50% 100%; animation: banner-in 380ms var(--ease-out) backwards;
 	}
 	.tl-banner :global(svg) { width: 18px; height: 18px; color: var(--icon); flex: none; }
 	.tl-banner[data-kind='online'] :global(svg) { color: var(--success-ink); }
@@ -187,7 +187,7 @@
 	.space { flex: none; }
 	/* Desktop: keine Tab-Leiste unten, die Navigation steht links */
 	@media (min-width: 1024px) { .tl-bars { --banner-bottom: 16px; left: var(--float-left, 16px); max-width: var(--float-w, 560px); margin: 0 auto 0 var(--float-margin, auto); } }
-	@keyframes banner-in { from { opacity: 0; transform: translateY(8px); } }
+	@keyframes banner-in { from { opacity: 0; transform: perspective(600px) scale(.72) rotateX(-38deg); } 75% { opacity: 1; transform: perspective(600px) scale(1.02) rotateX(3deg); } }
 	@media (prefers-reduced-motion: reduce) {
 		.tl-banner { animation: none; }
 	}

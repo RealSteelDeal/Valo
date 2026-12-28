@@ -1,4 +1,5 @@
 <script>
+	import { fanOut } from '$lib/fx';
 	import { SHARE_FAILED } from '$lib/fileOut';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick, untrack } from 'svelte';
@@ -591,7 +592,7 @@
 			</div>
 
 			{#if view === 'raster'}
-				<ul class="grid" aria-label="Fotos {poseLabel(pose)}">
+				<ul class="grid" aria-label="Fotos {poseLabel(pose)}" use:fanOut>
 					<li>
 						<button class="tile add primary" disabled={picking} onclick={pick} aria-label="Foto hinzufügen"><ImagePlus aria-hidden="true" /><span>Foto</span></button>
 					</li>

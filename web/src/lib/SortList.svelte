@@ -54,17 +54,35 @@
 	}
 
 	function update() {
-		const { i, nodes, rects, size, min, max, still } = drag;
+		const { i, nodes, rects, size, min, max } = drag;
 		let dy = drag.y - drag.y0 + (scrollY - drag.s0);
 		if (dy < min) dy = min + rubber(dy - min);
 		if (dy > max) dy = max + rubber(dy - max);
 		// Vorderkante in Zugrichtung statt Mitte: auch ein hoher Block kommt an einem kurzen vorbei
 		const to = targetIndex(rects[i].top + dy + (dy < 0 ? 0 : rects[i].height), rects, i);
-		nodes[i].style.transform = `translateY(${dy}px)${still ? '' : ' scale(1.02)'}`;
+		drag.dy = dy;
+		place();
 		if (to !== drag.to) {
 			drag.to = to;
 			for (const [j, n] of nodes.entries()) if (j !== i) n.style.transform = `translateY(${shiftOf(j, i, to, size)}px)`;
 		}
+	}
+
+	// b12 (28. 12. 2026): Die gezogene Zeile hebt ab und neigt sich mit dem Zugtempo; steht der Finger, liegt sie wieder gerade.
+	const LIFT = 'perspective(700px) translateZ(20px)';
+	function place() {
+		const { i, nodes, dy = 0, lean = 0, still } = drag;
+		nodes[i].style.transform = `translateY(${dy}px)${still ? '' : ` ${LIFT} rotateX(${lean.toFixed(2)}deg)`}`;
+	}
+	function lean() {
+		if (drag.still) return;
+		const v = (drag.dy ?? 0) - (drag.last ?? 0);
+		drag.last = drag.dy ?? 0;
+		const to = Math.max(-7, Math.min(7, -v * 0.8));
+		const next = (drag.lean ?? 0) + (to - (drag.lean ?? 0)) * 0.2;
+		if (Math.abs(next - (drag.lean ?? 0)) < 0.02) return;
+		drag.lean = next;
+		place();
 	}
 
 	function loop() {
@@ -74,6 +92,7 @@
 			scrollBy(0, v);
 			update();
 		}
+		lean();
 		drag.raf = requestAnimationFrame(loop);
 	}
 
@@ -123,9 +142,9 @@
 			reset(nodes);
 		};
 		if (still) return finish();
-		nodes[i].style.transition = 'transform 150ms var(--ease-out)';
-		nodes[i].style.transform = `translateY(${end}px)`;
-		setTimeout(finish, 150);
+		nodes[i].style.transition = 'transform 180ms var(--ease-out)';
+		nodes[i].style.transform = `translateY(${end}px) perspective(700px) translateZ(0px) rotateX(0deg)`;
+		setTimeout(finish, 180);
 	}
 
 	function cancel(e) {

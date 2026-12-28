@@ -24,6 +24,7 @@
 	const left = $derived(timerLeft(timer(it), now));
 	const mins = $derived(Math.round(secOf(it) / 60));
 	const over = $derived(overSec(it));
+	const done = $derived(Math.min(1, Math.max(0, 1 - left / secOf(it))));
 	const atMax = $derived(!timer(it).since && left <= 0 && ranSec(it) >= MAX_SECONDS);
 	const stage = $derived(stageOf(it, left));
 	const hint = $derived(hintTimer(it) ? hintShown(it, left, over) : null);
@@ -54,6 +55,8 @@
 {/if}
 <div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since}>
 	<div class="dial" data-stage={stage} style:--rc={stage ? `var(--count-${stage})` : left <= 0 ? 'var(--count-3)' : null}>
+		<!-- c5 (28. 12. 2026): der Ring füllt sich mit der Zeit; Stufen von 0,5 %, damit nicht jeder Takt neu zeichnet -->
+		<span class="level" aria-hidden="true"><i style:transform="translateY({100 - Math.round(done * 200) / 2}%)"></i></span>
 		<svg viewBox="0 0 120 120" aria-hidden="true">
 			<circle class="track" cx="60" cy="60" r="54" />
 			<circle class="fill" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="{Math.min(100, (1 - left / secOf(it)) * 100)} 100" />
@@ -140,6 +143,8 @@
 	.timer { display: grid; justify-items: center; gap: 14px; margin-top: 14px; --rc: var(--chart-2); }
 	.timer[data-zone2='true'] { --rc: var(--chart-1); }
 	.dial { position: relative; width: 196px; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; border-radius: 50%; }
+	.level { position: absolute; inset: 7px; border-radius: 50%; overflow: hidden; }
+	.level i { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in oklch, var(--rc) 18%, transparent), color-mix(in oklch, var(--rc) 10%, transparent)); transition: transform 600ms var(--ease-out); }
 	.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 	/* Ring 6 px, in der letzten Stufe 7,5 (Lukas 18. 12. 2026); Farbe und Stärke blenden 600 ms über (Stufen statt Verlauf) */
 	.dial circle { fill: none; stroke-width: 6; }
@@ -185,5 +190,6 @@
 	@media (prefers-reduced-motion: reduce) {
 		.timer:not(.running) .dial .fill, .dial .fill, .tm { transition: none; }
 		.cdhint { animation: none; }
+		.level i { transition: none; }
 	}
 </style>

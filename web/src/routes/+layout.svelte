@@ -59,6 +59,7 @@
 	// Schalter „Erfolge zeigen“ (Erfolge K1): aus = jede Feier sofort im Endzustand; Rückmeldungen laufen weiter
 	moments.setEnabled((kind) => !isFeier(kind) || showAchievements(progressField.get()));
 	import '../app.css';
+	import '../relief.css';
 
 	let { children } = $props();
 	let authed = $state(pb.authStore.isValid);
@@ -144,12 +145,18 @@
 	}, () => {});
 	// Tiefe und Bewegung (depth.js, 18. 12. 2026): Bühne, Eingang B und Scrollen 3 auf den Übersichtsseiten.
 	// Nachgeladen, nicht im Erstaufruf (Budget, bundle-budget.json); die Startanimation läuft ohnehin davor.
+	// space.js (28. 12. 2026): Seite hinter dem Sheet, Neigen, Rollen, Umblättern und die Folge nach dem Öffnen.
 	let detachDepth = () => {}, depthLoad, depthNav = 0;
 	afterNavigate(({ to }) => {
 		detachDepth();
 		detachDepth = () => {};
 		const nav = ++depthNav, path = to?.url.pathname ?? page.url.pathname;
-		(depthLoad ??= import('$lib/depth')).then((m) => { if (nav === depthNav) detachDepth = m.attachDepth(path); }, () => {});
+		(depthLoad ??= Promise.all([import('$lib/depth'), import('$lib/space')])).then(([d, sp]) => {
+			sp.installSpace();
+			if (nav !== depthNav) return;
+			const off = [d.attachDepth(path), sp.opening(path)];
+			detachDepth = () => off.forEach((f) => f());
+		}, () => {});
 		clearTimeout(retry);
 		if (!updater.maybeReload() && updated.current) retry = setTimeout(updater.maybeReload, 1000);
 		checkGate();

@@ -199,6 +199,7 @@ test('Ganzkörper A/B: nach „Übernehmen“ bleibt der Inhalt des Sheets beim 
 
 for (const width of [390, 360]) {
 	test(`Ganzkörper A/B bei ${width} px: kein horizontaler Scroll, Touch-Ziele ≥ 44 px`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten im Kippen
 		await page.setViewportSize({ width, height: 844 });
 		await mockApi(page, { preset: presetRoutines({ notify: { plan: PLAN } }) });
 		await login(page);

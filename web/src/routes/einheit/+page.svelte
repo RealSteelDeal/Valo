@@ -104,8 +104,8 @@
 	import { cachedStatsData, loadStatsData, knownEntries } from '$lib/stats';
 	import { feierLocked, liveFeier, avoidedKeys, showAchievements } from '$lib/achieve';
 	import { progress as progressField } from '$lib/progressField';
-	import { play, moments, glowOnce, fillFrom, drawIcon, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
-	import { recordShine, sparks } from '$lib/fx';
+	import { play, moments, glowOnce, drawIcon, space, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
+	import { recordShine, sparks, flipSet } from '$lib/fx';
 	import { countPlan, countStage, crossed, hintMarks, kmFromSpeed, HINT_MIN_SEC } from '$lib/countdown';
 	import { countdownHint, blockLine, recordLine, lastSetLine } from '$lib/voice';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
@@ -509,10 +509,17 @@
 	let mainEl = $state(null);
 	let stepEl = $state(null);
 	let stepAnim = null;
-	// Richtungshinweis beim Schrittwechsel: kurz aus der Richtung hereinschieben, aus der der Schritt kommt.
+	// Richtungshinweis beim Schrittwechsel: blättert aus der Richtung um, aus der der Schritt kommt (b5); fehlt space.js noch, schiebt er sich kurz herein.
 	function enterStep(dir, dist, ms) {
 		if (!stepEl || reducedMotion()) return;
-		stepAnim = stepEl.animate([{ transform: `translateX(${dir * dist}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: EASE_OUT });
+		stepAnim = space.turn?.(stepEl, dir) ?? stepEl.animate([{ transform: `translateX(${dir * dist}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: EASE_OUT });
+	}
+	/** Reiter A/B der Übungen im Wechsel: die Karte darunter blättert um */
+	function showGroup(st, g) {
+		const at = (id) => st.items.findIndex((x) => x.id === id);
+		const dir = Math.sign(at(g.id) - at(grpShown(st)));
+		grpView[st.id] = g.id;
+		if (dir) tick().then(() => { for (const el of stepEl?.querySelectorAll('.it') ?? []) space.turn?.(el, dir); });
 	}
 	function go(i, cue = true) {
 		const n = Math.max(0, Math.min(steps.length - 1, i));
@@ -1480,18 +1487,18 @@
 	}
 
 	/**
-	 * B1 c, B2 d (Animationen M2): der erfasste Satz füllt sich vom Tipp-Punkt, das Häkchen zeichnet sich; ein gefeierter
+	 * b3 (28. 12. 2026, ersetzt B1 c), B2 d: der erfasste Satz dreht sich auf den Haken um, danach steht wieder der Wert; ein gefeierter
 	 * Bestwert (liveFeier) bekommt den Moment `bestwert` (Pokal, Glanz, Gold-Leuchten). Nach dem Rendern, weil der Knopf
 	 * erst dann erfasst aussieht.
 	 */
-	async function setFx(it, i, e, feier) {
+	async function setFx(it, i, feier) {
 		await tick();
 		const btn = mainEl?.querySelector(`.set[data-set="${CSS.escape(`${it.id}:${i}`)}"]`);
 		if (!btn) return;
-		fillFrom(btn, e);
-		const icon = btn.querySelector('svg.setok');
-		if (!btn.classList.contains('best')) drawIcon(icon, { delay: 120 });
-		if (feier) moments.add({ kind: 'bestwert', play: () => recordShine(btn, icon), end: () => {} });
+		const ms = flipSet(btn);
+		// Funken und Schein erst, wenn der Haken oben liegt
+		const stands = () => btn.isConnected && btn.getAttribute('aria-pressed') === 'true'; // nicht schon zurückgenommen
+		if (feier) setTimeout(() => moments.add({ kind: 'bestwert', play: () => (stands() ? recordShine(btn, btn.querySelector('.tl-flip .rear svg') || btn.querySelector('svg.setok')) : 0), end: () => {} }), ms);
 	}
 	// Feiern live (Erfolge D2/J3): Verlauf bekannt, „Schulterwert steigt“ und Schalter „Erfolge zeigen“
 	const statsKnown = $derived(!!statsData?.at);
@@ -1606,7 +1613,7 @@
 			else showToast(record ? (feier && recordLine(s.sid, recordValue(record), Object.values(s.sets).reduce((a, l) => a + l.length, 0))) || `Neuer Bestwert: ${recordValue(record)}` : setLine(it, i, rec), undo, null, feier ? 'record' : undefined, UNDO_SET_MS);
 			setToastAt = toasts.current?.at ?? null;
 			placeToast();
-			setFx(it, i, e, feier);
+			setFx(it, i, feier);
 			if (restDue(items.filter((x) => !skipped(x.block) && !dropped(x)), it, list.length, isDone)) {
 				const next = nextAfterRest(items, it, isDone);
 				// Text der Mitteilung gemerkt: ±15 s plant sie mit demselben Text neu (Korrektur A21)
@@ -2324,7 +2331,7 @@
 					{@const shownId = grpShown(cur)}
 					<div class="grptabs" role="group" aria-label="Übungen im Wechsel">
 						{#each cur.items as g, gi (g.id)}
-							<button class:on={g.id === shownId} class:ok={isDone(g)} class:gone={dropped(g)} aria-pressed={g.id === shownId} onclick={() => (grpView[cur.id] = g.id)}><b class="gl">{String.fromCharCode(65 + gi)}<span class="sr-only">:{' '}</span></b><span>{tabName(cur, g)}</span>{#if isDone(g)}<Check class="gdone" aria-hidden="true" /><span class="sr-only">, erledigt</span>{/if}{#if flagOf(g)}{@const gf = flagOf(g)}<span class="tabflag"><span class="sr-only">, {gf.tone === 'avoid' ? 'Meiden' : 'Klären'}</span>{#if gf.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}</span>{/if}</button>
+							<button class:on={g.id === shownId} class:ok={isDone(g)} class:gone={dropped(g)} aria-pressed={g.id === shownId} onclick={() => showGroup(cur, g)}><b class="gl">{String.fromCharCode(65 + gi)}<span class="sr-only">:{' '}</span></b><span>{tabName(cur, g)}</span>{#if isDone(g)}<Check class="gdone" aria-hidden="true" /><span class="sr-only">, erledigt</span>{/if}{#if flagOf(g)}{@const gf = flagOf(g)}<span class="tabflag"><span class="sr-only">, {gf.tone === 'avoid' ? 'Meiden' : 'Klären'}</span>{#if gf.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}</span>{/if}</button>
 						{/each}
 					</div>
 				{/if}

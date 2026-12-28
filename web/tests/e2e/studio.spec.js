@@ -577,6 +577,7 @@ async function expectHintsOnOneLine(page, checks) {
 }
 
 test('Hinweistitel ohne Umbruch: Steigern, Erst mehr Wdh, Mehr Wdh, Leichter, Länger halten bei 390 und 360 px', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	const sets = (key, kg, reps, more = {}) => reps.map((r) => ({ key, kg, reps: r, ...more }));
 	await mockApi(page, { preset: presetSessions([
 		{ started: daysAgo(7), sets: sets('ru', 50, [9, 10]) },
@@ -602,6 +603,7 @@ for (const [label, history, title] of [
 	['Mehr Gegengewicht', [[7, [9, 10]], [3, [9, 10]]], 'Mehr Gegengewicht: 32,5 kg']
 ]) {
 	test(`Hinweistitel ohne Umbruch: ${label} bei 390 und 360 px`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 		await mockApi(page, { preset: presetSessions(history.map(([d, reps]) => ({ started: daysAgo(d), sets: reps.map((r) => ({ key: 'kz', kg: 30, reps: r })) }))) });
 		await login(page);
 		await startAt(page);
