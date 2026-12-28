@@ -10,26 +10,31 @@ const probe = (v) => {
 	if (vt) document.startViewTransition = (cb) => { m.vt = at(); const x = vt(async () => { m.cb = at(); await cb(); m.dom = at(); }); x.ready.then(() => { m.ready = at(); }, () => {}); x.finished.then(() => { m.end = at(); }, () => {}); return x; };
 	if (v === 'nolive') { const an = Element.prototype.animate; Element.prototype.animate = function (f, o) { const a = an.call(this, f, o); if (/^depth-(live|recede|entry)/.test(o?.id || '')) a.finish(); return a; }; }
 };
-const CSS = {
-	noshadow: '*,*::before,*::after{box-shadow:none!important}',
-	nobgimg: '*,*::before,*::after{background-image:none!important}',
-	nocardshadow: ':root,:root *{--card-shadow:none!important;--hero-shadow:none!important}',
-	noinset: ':root,:root *{--edge-hi:transparent!important}',
-	noblur: '*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}'
-};
-const VARS = ['base', 'norelief', 'nolive', ...Object.keys(CSS)];
+const CSS = {};
+const PARTS = { a: ['base', 'srgb', 'plain', 'bgset', 'bgsec', 'bgprim'], b: ['base', 'st', 'dial', 'card3', 'hero3', 'combo'] };
+const VARS = PARTS[process.env.TEIL || 'a'];
 for (let i = 0; i < 8; i++) for (const v of VARS) test(`diag ${v} ${i}`, async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.addInitScript(probe, v);
 	await mockApi(page);
 	await login(page);
 	if (CSS[v]) await page.addStyleTag({ content: CSS[v] }).catch(() => page.evaluate((c) => { const s = new CSSStyleSheet(); s.replaceSync(c); document.adoptedStyleSheets = [s]; }, CSS[v]));
-	const removed = v !== 'norelief' ? 0 : await page.evaluate(() => {
+	const removed = await page.evaluate((v) => {
 		let n = 0;
-		const walk = (o) => { for (let k = o.cssRules.length - 1; k >= 0; k--) { const r = o.cssRules[k]; if (r.selectorText && /^:root (:is|\.|button|input|\[|:not|nav)/.test(r.selectorText) && r.style.boxShadow) { o.deleteRule(k); n++; } else if (r.cssRules && !r.selectorText) walk(r); } };
-		for (const s of document.styleSheets) { try { walk(s); } catch { /* fremd */ } }
+		const hit = { bgset: /^:root \.set/, bgsec: /\.secondary/, bgprim: /:is\(\.primary/, st: /button\.st/, dial: /\.dial/ }[v];
+		const each = (o, f) => { for (const r of o.cssRules) { if (r.selectorText) f(r); if (r.cssRules) each(r, f); } };
+		const edit = (r) => {
+			const st = r.style, bg = st.backgroundImage;
+			if (hit?.test(r.selectorText) && /gradient/.test(st.cssText)) { st.setProperty('background-image', 'none'); n++; }
+			if ((v === 'srgb' || v === 'combo') && /gradient\(/.test(bg)) { st.setProperty('background-image', bg.replace(/(linear|radial)-gradient\((\d+deg|circle[^,]*)?,?/g, (_, k, d) => `${k}-gradient(${d ? `${d} ` : ''}in srgb,`)); if (st.backgroundImage !== bg) n++; }
+			if (v === 'plain' && /oklch|color-mix/.test(bg) && /^:root/.test(r.selectorText)) { st.setProperty('background-image', 'linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,0) 60%)'); n++; }
+			const cut = (name, keep) => { const x = st.getPropertyValue(name); if (!x || x.trim() === 'none') return; const l = x.split(/,(?![^(]*\))/); if (l.length > keep) { st.setProperty(name, l.slice(0, keep).join(',')); n++; } };
+			if (v === 'card3' || v === 'combo') cut('--card-shadow', 3);
+			if (v === 'hero3' || v === 'combo') cut('--hero-shadow', 2);
+		};
+		for (const s of document.styleSheets) { try { each(s, edit); } catch { /* fremd */ } }
 		return n;
-	});
+	}, v);
 	await startRoutine(page);
 	await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).waitFor({ timeout: 30000 });
 	const s = await page.waitForFunction(() => window.__m.end && window.__m, null, { timeout: 30000 }).then((h) => h.jsonValue());
