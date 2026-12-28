@@ -99,12 +99,12 @@
 	let askProfile = $state(false);
 	function toProfile() {
 		if (dirty || mode === 'new') { askProfile = true; return; }
-		goto('/einstellungen#koerperprofil');
+		goto('/einstellungen/koerper');
 	}
 	async function saveThenProfile() {
 		askProfile = false;
 		await save();
-		if (!msg) { leaving = true; goto('/einstellungen#koerperprofil'); }
+		if (!msg) { leaving = true; goto('/einstellungen/koerper'); }
 	}
 
 	const deviceOptions = (current) => [['', 'Gerät wählen'], ...ACTIVITIES.map((a) => [a.key, a.label]), ...(current && !ACTIVITIES.some((a) => a.key === current) ? [[current, activityLabel(current)]] : [])];

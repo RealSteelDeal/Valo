@@ -1,8 +1,7 @@
 <!--
-	Einstellungen → Konto → „Daten“ (Verschlanken N14, Konzept Einfach 3.0): die CSV-Exporte an einem Ort.
+	Einstellungen → „Daten und Datenschutz“ (Konzept Einfach 3.0): die CSV-Exporte an einem Ort.
 	Einheiten (eine Zeile pro Satz, Cardio-Teil und sonstiger Aktivität, inkl. noch nicht hochgeladener) und
 	Körperdaten (mit eigenen Messwerten am Ende). Auswertung und Körper verlinken hierher.
-	active: erst laden, wenn das Akkordeon offen ist (der Abruf aller Einheiten soll die Einstellungen nicht bremsen).
 -->
 <script>
 	import { serverDate } from './dates.js';
@@ -19,7 +18,6 @@
 	import Download from '@lucide/svelte/icons/download';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 
-	let { active = false } = $props();
 
 	let data = $state(null);
 	let loading = false;
@@ -51,7 +49,7 @@
 			loading = false;
 		}
 	}
-	$effect(() => { if (active && !data) load(); });
+	$effect(() => { if (!data) load(); });
 	// Ohne Netz zeigt der Export den Cache-Stand (wie die Auswertung „Stand vom …“; „Offline“ sagt die Hinweisleiste, A41); kommt das Netz zurück, neu laden
 	const fmtWhen = (iso) => new Date(iso).toLocaleString('de-AT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -73,11 +71,9 @@
 </script>
 
 <div class="dx" data-csv-export>
-	<!-- Eigene Gruppe mit Linie: Der Satz gilt nur für die Tabellen, nicht für „Alles als Datei“ darüber -->
-	<h4 class="tl-group-label">Tabellen (CSV)</h4>
 	<p class="mute">Für Excel: Semikolon und Dezimalkomma. Ohne Trainingsprofil und ohne Notizen zu Aktivitäten.</p>
 	<div class="part">
-		<h5>Einheiten</h5>
+		<h3>Einheiten</h3>
 		<p>Eine Zeile je Satz, Ausdauer-Teil und sonstiger Aktivität, mit Datum in jeder Zeile.</p>
 		{#if data}
 			{#if data.offline}<p class="mute offl" role="status" data-export-offline><CloudOff aria-hidden="true" />{data.at ? `Stand vom ${fmtWhen(data.at)}` : 'Ohne Netz noch keine Einheiten geladen'}</p>{/if}
@@ -95,7 +91,7 @@
 		{#if noWay.part === 'sessions'}<p class="mute" role="status" data-no-file-way>{noWay.text}</p>{/if}
 	</div>
 	<div class="part">
-		<h5>Körperdaten</h5>
+		<h3>Körperdaten</h3>
 		<p>Gewicht, Körperfett, Umfänge und eigene Messwerte, ein Eintrag je Tag.</p>
 		{#if log.length}
 			<p class="mute counts">{plural(log.length, 'Eintrag', 'Einträge')}</p>
@@ -108,12 +104,11 @@
 </div>
 
 <style>
-	.dx { display: grid; gap: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
-	.dx > h4 { margin: 0 0 -6px; }
+	.dx { display: grid; gap: 14px; }
 	.dx p { margin: 0; font-size: var(--fs-md); }
 	.part { display: grid; gap: 8px; }
 	.part + .part { border-top: 1px solid var(--border); padding-top: 12px; }
-	.part h5 { margin: 0; font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
+	.part h3 { margin: 0; font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
 	.part button { gap: 8px; }
 	.part button :global(svg) { width: 18px; height: 18px; }
 	.offl { display: flex; align-items: center; gap: 6px; }

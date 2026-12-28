@@ -86,7 +86,7 @@
 			{#if view.photos === undefined}<p class="mute" aria-live="polite">Fortschrittsfotos werden gezählt …</p>{/if}
 			<p class="mute">Einheiten, Routinen, Wochenplan und Soll bleiben. Danach kannst du die Verschlüsselung neu einrichten.</p>
 			<p class="mute">Das lässt sich nicht rückgängig machen – auch nicht durch den Betreiber.</p>
-			{#if view.unlocked}<button type="button" class="secondary" onclick={() => goto('/einstellungen#daten')}>Erst exportieren</button>{/if}
+			{#if view.unlocked}<button type="button" class="secondary" onclick={() => goto('/einstellungen/daten#export')}>Erst exportieren</button>{/if}
 			<button type="button" class="danger-out" disabled={!online} onclick={next}>Weiter zum Zurücksetzen</button>
 			{#if !online}<p class="mute" role="status">Zurücksetzen geht nur mit Netz.</p>{/if}
 			<button type="button" class="secondary" onclick={onclose}>Abbrechen</button>

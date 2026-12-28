@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 28. 12. 2026
 
+- **Einstellungen als kurze Liste (Lukas „A: Kurze Liste“).** Statt einer langen Seite mit Akkordeons steht jedes Thema in einer Zeile mit dem Stand rechts („88,6 kg“, „Ton an“, „Automatisch“) und öffnet eine eigene Seite: elf neue Seiten, zwölf Zeilen statt sechzehn, die Liste ist 834 statt 1387 px hoch. Was zu tun ist, steht an seiner Zeile. „Über die App“ heißt „Hilfe und Info“, „Theme“ heißt „Design“. Alte Links mit Anker führen auf die neue Seite. Gleich in Web-App und iPhone-App. Stil-Budget 91 → 95 kB (gemessen 93,5). Protokoll [`2026-12-28-einstellungen-liste.md`](docs/protokoll/2026-12-28-einstellungen-liste.md).
 - **Push-Schlüssel von Apple: leichter einzutragen, Fehler mit Grund.** `TL_APNS_KEY` darf jetzt auch mit BEGIN- und END-Zeile in einer Zeile, mit Leerzeichen, Windows-Umbrüchen oder Anführungszeichen eingetragen sein. Kann der Server den Wert trotzdem nicht lesen, steht im Log, wie viele Zeichen es sind und was auffällt („64 Zeichen … bei Apple sind es 200“), nie der Wert selbst.
 
 ## 27. 12. 2026

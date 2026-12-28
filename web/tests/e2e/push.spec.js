@@ -1,7 +1,8 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, endTraining, goToStep, saveSession, startRoutine, showTab } from '../helpers/mock-api.js';
 import { weekdayIn } from '../helpers/clock.js';
-import { openSetting } from '../helpers/settings.js';
+import { openSetting, settingRow } from '../helpers/settings.js';
+import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna' });
@@ -35,8 +36,8 @@ test('iPhone im Safari-Tab: Hinweis zum Installieren statt Aktivieren', async ({
 	await mockApi(page);
 	await login(page);
 	await page.getByRole('link', { name: /Einstellungen/ }).click();
-	// Handlungsbedarf als Markierung im zugeklappten Teaser (Verschlanken N14)
-	await expect(page.locator('#mitteilungen > summary')).toContainText('Erst installieren');
+	// Handlungsbedarf steht als Aufforderung an der Zeile
+	await expect(settingRow(page, 'mitteilungen')).toContainText('Installieren');
 	await openSetting(page, 'mitteilungen', { goto: false });
 	await expect(page.getByText('Erst installieren.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Mitteilungen einschalten' })).toHaveCount(0);
@@ -51,11 +52,9 @@ test('Aktivieren, Test senden, Ausschalten', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Mitteilungen einschalten' })).not.toHaveClass(/primary/);
 	await page.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
 	await expect(page.locator('p.on').getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
-	// Prüfung 23. 12. 2026 (K-001): der Teaser zählt alle sieben Schalter der Liste, auch „Woche planen“ und „Ans Wiegen erinnern“
-	const kinds = page.locator('#mitteilungen');
-	const on = await kinds.getByRole('switch', { checked: true }).count();
+	// Prüfung 23. 12. 2026 (K-001): die Seite zeigt alle sieben Schalter der Liste, auch „Woche planen“ und „Ans Wiegen erinnern“
+	const kinds = page.locator('main');
 	expect(await kinds.getByRole('switch').count()).toBe(7);
-	await expect(kinds).toContainText(`${on} von 7 Arten an`);
 	expect(db.push[0]).toMatchObject({ path: 'subscribe', body: { endpoint: 'https://push.example/geraet-1', keys: { p256dh: 'p', auth: 'a' }, origin: 'http://127.0.0.1:4173' } });
 
 	await page.getByRole('button', { name: 'Test senden' }).click();
@@ -79,7 +78,7 @@ test('Blockierte Erlaubnis wird erklärt', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	await page.goto('/einstellungen');
-	await expect(page.locator('#mitteilungen > summary')).toContainText('Blockiert');
+	await expect(settingRow(page, 'mitteilungen')).toContainText('Blockiert');
 	await openSetting(page, 'mitteilungen', { goto: false });
 	await expect(page.getByText(/Blockiert\./)).toBeVisible();
 	// iOS führt die Web-App unter dem Namen vom Hinzufügen; ältere Installationen heißen dort noch anders (R6)
@@ -167,21 +166,21 @@ for (const width of [390, 360]) {
 		await fakeInstalledPush(page);
 		await mockApi(page);
 		await login(page);
-		await page.goto('/einstellungen');
-		await page.locator('a.tl-acc-link[href="/einstellungen/training"]').waitFor();
-		// Alle Akkordeons offen (Verschlanken N14), damit jedes Ziel darin geprüft wird
-		for (const sum of await page.locator('main details[data-variant="teaser"] > summary').all()) await sum.click();
-		await expect(page.locator('main details[data-variant="teaser"]:not([open])')).toHaveCount(0);
+		for (const path of ['/einstellungen', ...SETTINGS_PAGES]) {
+		await page.goto(path);
+		await expect(page.locator('main h1')).toBeVisible();
 		// L-Z15: ohne Einheiten steht ein Satz statt des gesperrten Knopfs
-		await expect(page.locator('[data-export-empty]')).toBeVisible();
-		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		if (path.endsWith('/daten')) await expect(page.locator('[data-export-empty]')).toBeVisible();
+		await page.locator('main details').evaluateAll((l) => l.forEach((d) => { d.open = true; }));
+		expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(width);
 		const small = await page.evaluate(() =>
 			[...document.querySelectorAll('main button, main select, main input:not([type=checkbox]), main a, main label')]
 				.filter((el) => el.offsetParent)
 				.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) }; })
 				.filter((r) => r.w < 44 || r.h < 44)
 		);
-		expect(small).toEqual([]);
+		expect(small, path).toEqual([]);
+		}
 	});
 }
 

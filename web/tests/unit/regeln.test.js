@@ -240,8 +240,8 @@ const ARROW_ALLOW = [
 	// Wege in fremden Apps und in den iOS-Einstellungen: dorthin gibt es keinen Link, der Pfad ist die Anleitung
 	['lib/HrShortcutGuide.svelte', /→/, 'Anleitung für die Kurzbefehle-App (fremde App, kein Link möglich)'],
 	['lib/health.js', 'in der Health-App unter Teilen → Apps', 'Weg in der Health-App (kein Link möglich)'],
-	['routes/einstellungen/+page.svelte', 'in der Health-App unter Teilen → Apps', 'Weg in der Health-App (kein Link möglich)'],
-	['routes/einstellungen/NotifySettings.svelte', 'Erlauben unter iOS-Einstellungen → Mitteilungen →', 'Weg in den iOS-Einstellungen (kein Link möglich; brand.test.js)'],
+	['routes/einstellungen/puls/+page.svelte', 'in der Health-App unter Teilen → Apps', 'Weg in der Health-App (kein Link möglich)'],
+	['routes/einstellungen/mitteilungen/+page.svelte', 'Erlauben unter iOS-Einstellungen → Mitteilungen →', 'Weg in den iOS-Einstellungen (kein Link möglich; brand.test.js)'],
 	// Änderung vorher → nachher, links ein Routinenname
 	['lib/PlanPreview.svelte', '⟨x⟩ → wird Ruhetag', 'Änderung im Wochenplan (vorher → nachher), keine Pfeilkette'],
 	// TODO U5/U6 parallel: Mail-Text zum Zurücksetzen nennt den Weg in der App; besser mit Verb („In der App unter „Anmelden“ auf …“)

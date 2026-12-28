@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { binSeries, seriesStats, rangesAvg, tanakaMax, hrZones, zoneOf, zoneMinutes, restingFrom, rememberSeenMax, seenMax, savedDevice, saveDevice, startRecording, stopRecording, hrSupported, connect, beltStatus, BELT_STATES, openSettings, startErrorOf, knownState, stopOrphanRecording } from '../../src/lib/hr.js';
-import { validateProfile, profileValues, readProfile, profileLine } from '../../src/lib/profile.js';
+import { validateProfile, profileValues, readProfile } from '../../src/lib/profile.js';
 
 beforeEach(() => { localStorage.clear(); delete globalThis.__tlHeartRate; delete globalThis.__tlSystem; });
 
@@ -223,13 +223,6 @@ test('knownState: Stand für eine frisch geöffnete Anzeige, „disconnected“ 
 	globalThis.__tlHeartRate = { status: async () => { throw new Error('weg'); } };
 	assert.equal(await knownState(), '');
 	delete globalThis.__tlHeartRate;
-});
-
-test('profileLine: Kurzfassung des Körperprofils für den Teaser, ungültige Werte fehlen', () => {
-	assert.equal(profileLine({ weight_kg: '78.4', height_cm: 180, birth_year: 1990, sex: 'm' }), '78,4\u00a0kg · 180\u00a0cm · Jahrgang 1990');
-	assert.equal(profileLine({ weight_kg: 78, height_cm: '' }), '78\u00a0kg');
-	assert.equal(profileLine({ weight_kg: 900, birth_year: 1990 }, { weight_kg: 'zu hoch' }), 'Jahrgang 1990');
-	assert.equal(profileLine({}), '');
 });
 
 test('LOG1-08/09: unplausibler Höchstpuls wird nicht gemerkt; Ruhepuls wertet kein Fenster mit einem Einzelwert nach einer Lücke', () => {

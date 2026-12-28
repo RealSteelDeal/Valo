@@ -19,7 +19,7 @@
 	import Camera from '@lucide/svelte/icons/camera';
 	import { PHOTO_CREDITS, PHOTO_LICENSE } from '$lib/stockPhotos.credits.js';
 
-	// Namen fest im Code statt aus dem Katalog: Die Seite ist auch ohne Anmeldung erreichbar (über „Über die App“),
+	// Namen fest im Code statt aus dem Katalog: Die Seite ist auch ohne Anmeldung erreichbar (über „Hilfe und Info“),
 	// dann liefert die API keine Übungen, und ein leerer Katalog darf nicht als Kontodaten im Speicher landen.
 	// Alphabetisch mit Sprungliste: 120 Karten sind sonst nur durch langes Scrollen zu finden (G)
 	const index = creditIndex(creditEntries(names));

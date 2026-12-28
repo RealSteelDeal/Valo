@@ -10,7 +10,7 @@
 	// darunter die Live-Vorschau hell und dunkel mit Kontrast-Badge, dann „Zurücksetzen“ mit 5 s Rückgängig. Gerechnet
 	// wird hier (lib/color.js, dieselben Regeln wie der Token-Generator); gespeichert als Gerätedaten (tl-appearance.colors
 	// und der fertige CSS-Text tl-appearance-css, den das Startskript einfügt).
-	let { theme, mode, toast, onchange } = $props();
+	let { theme, mode, toast } = $props();
 
 	// all = angezeigte Wahl (beim Ziehen im Farbwähler schon die neue), saved = gespeicherte; die Hinweise folgen der
 	// gespeicherten, damit aria-live beim Ziehen nicht bei jedem Frame spricht
@@ -31,7 +31,6 @@
 		saved = normalizeColors(next); // eigene Kopie, kein zweiter Proxy auf dasselbe Objekt
 		dirty = false;
 		saveColors(norm, appearanceCss(norm));
-		onchange?.();
 	}
 
 	// Beim Ziehen im Farbwähler kommen viele „input“-Ereignisse: höchstens eines je Frame rechnen, und dann nur Swatches
@@ -46,7 +45,7 @@
 		pending = { roleId, v };
 		if (first) requestAnimationFrame(() => { if (pending) { const p = pending; pending = null; show(p); } });
 	}
-	// Ohne „change“ (Farbwähler offen, Akkordeon zu bzw. Seite verlassen) bleibt die zuletzt gezeigte Wahl nicht verloren
+	// Ohne „change“ (Farbwähler offen, Seite verlassen) bleibt die zuletzt gezeigte Wahl nicht verloren
 	onDestroy(() => {
 		if (pending) { const p = pending; pending = null; all = normalizeColors(withPick(p.roleId, p.v)); dirty = true; }
 		if (dirty) store($state.snapshot(all));
@@ -90,7 +89,7 @@
 
 	<div class="foot">
 		<button type="button" class="secondary reset" disabled={!changedAny} onclick={reset}><Undo2 aria-hidden="true" />Zurücksetzen</button>
-		<p class="cfoot">Gilt nur für dieses Theme und dieses Gerät. Erfolg, Fehler, Warnung und Bestwert bleiben fest.</p>
+		<p class="cfoot">Gilt nur für dieses Design und dieses Gerät. Erfolg, Fehler, Warnung und Bestwert bleiben fest.</p>
 	</div>
 </div>
 

@@ -164,7 +164,7 @@
 		const names = days.map(dayName);
 		changePlan($state.snapshot(next), `${names.join(', ')} ${names.length === 1 ? 'zählt' : 'zählen'} jetzt zum Soll`);
 	}
-	// Ausblenden mit Rückgängig (L-S15); dauerhaft zurück über Einstellungen „Tipps & Erfolge“
+	// Ausblenden mit Rückgängig (L-S15); dauerhaft zurück über Einstellungen „Tipps und Erfolge“
 	function checkHide(it) {
 		const keys = hideKeysOf(it);
 		hide(keys);

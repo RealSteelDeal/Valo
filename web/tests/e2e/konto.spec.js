@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login } from '../helpers/mock-api.js';
-import { openSetting } from '../helpers/settings.js';
+import { openSetting, settingRow } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -12,13 +12,11 @@ test('Profil: Ruhepuls ändern lässt den Gewichtsverlauf in Ruhe, eine neue Gew
 	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 90 };
 	db.user.body_log = [{ date: '2026-10-01', kg: 91 }];
 	await login(page);
-	// Seit E2: Ruhepuls im Akkordeon „Puls & Verbindungen“, Gewicht im Akkordeon „Körperprofil“
-	await openSetting(page, 'puls');
+	await openSetting(page, 'koerperprofil');
 	await page.getByLabel('Ruhepuls (/min)').fill('55');
 	await expect.poll(() => db.user.profile.hr_rest).toBe(55);
-	await expect(page.locator('#puls p.save', { hasText: /^Gespeichert$/ })).toBeVisible();
+	await expect(page.locator('p.save', { hasText: /^Gespeichert$/ })).toBeVisible();
 	expect(db.patches.some((p) => 'body_log' in p)).toBe(false);
-	await openSetting(page, 'koerperprofil', { goto: false });
 	// L-Z02: Gewicht nur als Anzeige, eingetragen wird im Tab Körper
 	await expect(page.getByLabel('Gewicht (kg)')).toHaveCount(0);
 	await expect(page.locator('[data-weight-shown]')).toContainText('91\u00a0kg · eingetragen am 1.10.');
@@ -37,12 +35,10 @@ test('L-Z03: ein ungültiges Feld hält nur sich selbst zurück; Verlassen fragt
 	await page.getByLabel('Geburtsjahr').fill('80');
 	await expect.poll(() => db.user.profile.height_cm).toBe(181);
 	expect(db.user.profile.birth_year).toBe(1985);
-	// rot erst nach dem Verlassen des Felds; der Teaser zeigt den gespeicherten Stand
-	await expect(page.locator('#koerperprofil small.perr')).toHaveCount(0);
+	// rot erst nach dem Verlassen des Felds
+	await expect(page.locator('small.perr')).toHaveCount(0);
 	await page.getByLabel('Größe (cm)').focus();
-	await expect(page.locator('#koerperprofil small.perr')).toHaveCount(1);
-	await expect(page.locator('#koerperprofil > summary')).toContainText('Jahrgang 1985');
-	await expect(page.locator('#koerperprofil > summary')).toContainText('Eingabe prüfen');
+	await expect(page.locator('small.perr')).toHaveCount(1);
 	await page.getByRole('link', { name: 'Start' }).click();
 	const ask = page.getByRole('dialog', { name: 'Eingabe verwerfen?' });
 	await expect(ask).toBeVisible();
@@ -66,7 +62,8 @@ test('Gewicht offline eingetragen: Profil rechnet sofort damit, Upload sobald wi
 	await page.getByLabel('Gewicht heute in kg').fill('88,6');
 	await page.getByRole('button', { name: 'Eintragen' }).click();
 	await page.getByRole('link', { name: 'Einstellungen' }).click();
-	await expect(page.locator('#koerperprofil > summary')).toContainText('88,6 kg');
+	await expect(settingRow(page, 'koerperprofil')).toContainText('88,6 kg');
+	await settingRow(page, 'koerperprofil').click();
 	await expect(page.locator('[data-weight-shown]')).toContainText('88,6');
 	expect(db.user.profile.weight_kg).toBe(90);
 	offline = false;
@@ -240,16 +237,14 @@ test('Kontowechsel löscht den Schlüssel des vorigen Kontos (tl-vault)', async 
 	expect(await page.evaluate(() => localStorage.getItem('tl-owner'))).toBe('u1');
 });
 
-test('Review E2: Hinweis unter Puls führt zum Geburtsjahr im Körperprofil', async ({ page }) => {
+test('Körper und Puls: ohne Geburtsjahr nennt „Puls“, was für den Ausdauer-Puls fehlt', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.profile = {};
 	await login(page);
-	const puls = await openSetting(page, 'puls');
+	const puls = await openSetting(page, 'koerperprofil');
 	await expect(puls).toContainText('Für den Ausdauer-Puls fehlt dein Geburtsjahr.');
-	await puls.getByRole('button', { name: 'Geburtsjahr im Körperprofil eintragen' }).click();
-	await expect(page.locator('#koerperprofil')).toHaveAttribute('open', '');
-	await expect(page.getByRole('textbox', { name: 'Geburtsjahr' })).toBeFocused();
-	await expect(page.getByLabel('Geburtsjahr')).toBeInViewport();
+	await page.getByLabel('Geburtsjahr').fill('1986');
+	await expect(puls.locator('.need', { hasText: 'Ausdauer-Puls' })).toBeVisible();
 });
 
 test('Review E2: Export ohne Netz nennt den Stand und lädt bei „online“ neu', async ({ page }) => {
@@ -318,7 +313,7 @@ test('F4 Passwort ändern: Fehler erst nach dem Versuch, dieses Gerät bleibt an
 	expect(db.password).toBe('ganz-neues-passwort');
 	// dieses Gerät bleibt angemeldet (auch nach dem Neuladen)
 	await page.reload();
-	await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Konto und Sicherheit', level: 1 })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toHaveCount(0);
 
 	// anderes Gerät: abgemeldet, ohne „Konto gelöscht“, Wartendes bleibt für den Upload nach der Anmeldung
@@ -410,25 +405,28 @@ test('F4 Review: Konto anderswo gelöscht, Seite offen → Wechsel in die Einste
 	expect(await tlKeys(page)).toEqual(['tl-device-setup', 'tl-owner']);
 });
 
-test('F4 Konto löschen und Passwort ändern ohne Netz: gesperrt mit „Braucht Netz“, „Erst exportieren“ führt zum Export', async ({ page }) => {
+test('F4 Konto löschen und Passwort ändern ohne Netz: gesperrt mit Grund, „Erst exportieren“ führt zum Export', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
-	await openSetting(page, 'konto-loeschen');
+	await page.goto('/einstellungen'); // Liste einmal mit Netz geladen (der Service Worker ist im Test aus)
+	await openSetting(page, 'konto-loeschen', { goto: false });
 	await page.getByRole('button', { name: 'Konto löschen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Konto löschen?' });
 	await ask.getByRole('button', { name: 'Erst exportieren' }).click();
 	await expect(ask).toBeHidden();
-	await expect(page.locator('details#daten')).toHaveAttribute('open', '');
+	await expect(page).toHaveURL(/\/einstellungen\/daten#export$/);
 	await expect(page.locator('[data-json-export]')).toBeInViewport();
 
 	await page.context().setOffline(true);
-	await expect(page.locator('details#konto-loeschen')).toContainText('Braucht Netz');
-	await expect(page.locator('details#konto-loeschen').getByRole('button', { name: 'Konto löschen' })).toBeDisabled();
-	await openSetting(page, 'anmeldung', { goto: false });
-	await expect(page.locator('details#anmeldung').getByRole('button', { name: 'Passwort ändern' })).toBeDisabled();
 	await expect(page.locator('[data-json-export]').getByRole('button', { name: 'Daten exportieren' })).toBeDisabled();
+	await expect(page.locator('[data-json-export]')).toContainText('Exportieren geht nur mit Netz.');
+	const konto = await openSetting(page, 'anmeldung', { goto: false });
+	await expect(konto).toContainText('Konto löschen geht nur mit Netz.');
+	await expect(konto.getByRole('button', { name: 'Konto löschen' })).toBeDisabled();
+	await expect(konto).toContainText('Passwort ändern geht nur mit Netz.');
+	await expect(konto.getByRole('button', { name: 'Passwort ändern' })).toBeDisabled();
 	await page.context().setOffline(false);
-	await expect(page.locator('details#konto-loeschen').getByRole('button', { name: 'Konto löschen' })).toBeEnabled();
+	await expect(konto.getByRole('button', { name: 'Konto löschen' })).toBeEnabled();
 });
 
 test('F4 Datenexport: Fortschritt, Datei mit allen Kategorien und Wartendem, ohne Zugangsdaten; Limit als deutscher Text', async ({ page }) => {

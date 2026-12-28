@@ -43,10 +43,23 @@ async function checkRendered(page, label) {
 }
 
 async function openColors(page) {
-	await page.goto('/einstellungen#darstellung');
+	await page.goto('/einstellungen/darstellung');
+	return toColors(page);
+}
+
+const COLORS_LINK = { name: /^Farben anpassen/ };
+async function toColors(page) {
+	await page.getByRole('link', COLORS_LINK).click();
 	const box = page.locator('[data-colors]');
 	await expect(box).toBeVisible();
 	return box;
+}
+
+/** Eine Seite zurück zu „Darstellung“, dort wählen und wieder zu den Farben. */
+async function pickAppearance(page, group, name) {
+	await page.getByRole('link', { name: 'Zurück', exact: true }).click();
+	await page.getByRole('radiogroup', { name: group }).getByRole('radio', { name }).click();
+	return toColors(page);
 }
 
 test('Eigene Farbe: Hinweis, nachgemessen hell und dunkel, nach Neuladen vor dem ersten Frame, Zurücksetzen mit Rückgängig', async ({ page }) => {
@@ -88,7 +101,6 @@ test('Eigene Farbe: Hinweis, nachgemessen hell und dunkel, nach Neuladen vor dem
 	expect(want.light['--primary']).not.toBe(before);
 	const light = await checkRendered(page, 'hell');
 	expect(light['--primary-ink'].v).toBe(want.light['--primary-ink']);
-	await expect(page.locator('#darstellung summary')).toContainText('eigene Farben');
 	expect(await page.evaluate(() => localStorage.getItem('tl-appearance-css'))).toBe(appearanceCss({ studio: { accent: { custom: YELLOW } } }));
 
 	// Vorschau hell und dunkel: Kontrast-Badge stimmt mit dem gemessenen Knopf überein (nie mehr versprochen)
@@ -111,7 +123,7 @@ test('Eigene Farbe: Hinweis, nachgemessen hell und dunkel, nach Neuladen vor dem
 	}
 
 	// Dunkel: dieselbe Wahl, eigene Werte des Modus
-	await page.getByRole('radiogroup', { name: 'Hell oder dunkel' }).getByRole('radio', { name: 'Dunkel' }).click();
+	await pickAppearance(page, 'Hell oder dunkel', 'Dunkel');
 	await expect.poll(async () => (await measure(page, ['--primary']))['--primary'].v).toBe(want.dark['--primary']);
 	await checkRendered(page, 'dunkel');
 
@@ -126,11 +138,12 @@ test('Eigene Farbe: Hinweis, nachgemessen hell und dunkel, nach Neuladen vor dem
 	await page.waitForFunction(() => window.__firstPrimary);
 	expect(await page.evaluate(() => window.__firstPrimary)).toBe(want.dark['--primary']);
 	expect(await page.evaluate(() => window.__firstStyle)).toBeGreaterThan(100);
-	await expect(page.locator('#darstellung summary')).toContainText('eigene Farben');
+	// Seite davor: die Zeile nennt den Stand
+	await page.getByRole('link', { name: 'Zurück', exact: true }).click();
+	await expect(page.getByRole('link', COLORS_LINK)).toContainText('Eigene');
 
 	// Zurücksetzen: Vorgaben sofort, 5 s Rückgängig stellt die eigene Farbe wieder her
-	const box2 = page.locator('[data-colors]');
-	await expect(box2).toBeVisible(); // der Anker #darstellung öffnet das Akkordeon auch nach dem Neuladen
+	const box2 = await toColors(page);
 	await box2.getByRole('button', { name: 'Zurücksetzen' }).click();
 	const dflt = await rgbOf(page, colorTokens('studio', 'dark')['--primary']);
 	await expect.poll(() => tokenRgb(page, '--primary')).toBe(dflt);
@@ -163,13 +176,13 @@ test('Palette je Theme: Wahl gilt nur im eigenen Theme, Theme-Karte zeigt sie, H
 	expect(pv).toBe(colorTokens('studio', 'light', ch)['--primary']);
 
 	// Puls hat eigene Farben (Vorgabe), Studio behält seine Wahl
-	await page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: /Puls/ }).click();
+	await pickAppearance(page, 'Design', /Puls/);
 	await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe('puls');
 	const pulsDefault = await rgbOf(page, colorTokens('puls', 'light')['--primary']);
 	await expect.poll(() => tokenRgb(page, '--primary')).toBe(pulsDefault);
 	await expect(box.locator('[data-color-role=accent] [data-choice=violett] input')).toBeChecked();
 	await expect(box.getByRole('button', { name: 'Zurücksetzen' })).toBeDisabled();
-	await page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: /Studio/ }).click();
+	await pickAppearance(page, 'Design', /Studio/);
 	await expect.poll(async () => (await measure(page, ['--primary']))['--primary'].v).toBe(colorTokens('studio', 'light', ch)['--primary']);
 	expect(JSON.parse(await page.evaluate(() => localStorage.getItem('tl-appearance'))).colors).toEqual({ studio: { accent: 'blau', info: 'accent' } });
 

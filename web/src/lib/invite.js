@@ -59,23 +59,11 @@ export function lockReasons(list, online = true) {
 
 export const canInvite = (list, online = true) => !!list && list.quota > 0 && lockReasons(list, online).length === 0;
 
-/** „3 Einladungen frei“ */
-export const freeText = (n) => (n === 1 ? '1 Einladung frei' : `${n} Einladungen frei`);
-
 /** „3 von 5 Einladungen frei“ */
 export const freeOfText = (free, quota) => `${free} von ${quota} ${quota === 1 ? 'Einladung' : 'Einladungen'} frei`;
 
-/** Akkordeon zeigen: mit Kontingent, mit vorhandenen Einladungen bzw. (ohne Stand) beim Bestandskonto (Vorgabe 5). */
+/** Zeile „Freunde“ zeigen: mit Kontingent, mit vorhandenen Einladungen bzw. (ohne Stand) beim Bestandskonto (Vorgabe 5). */
 export const showInvites = (list, legacy) => (list ? list.quota > 0 || list.invites.length > 0 : !!legacy);
-
-/** Kurzfassung für den Teaser. */
-export function inviteTeaser(list, online = true) {
-	if (!list) return online ? 'Freunde einladen, Codes zum Zurücksetzen' : 'Einladen geht nur mit Netz.';
-	const accepted = list.invites.filter((r) => r.state === 'used').length;
-	const parts = [!list.open ? 'Einladen noch nicht freigeschaltet' : !list.operator_ok ? 'Einladen noch nicht möglich' : freeText(list.free)];
-	if (accepted) parts.push(`${accepted} eingeladen`);
-	return parts.join(' · ');
-}
 
 /**
  * Zeilen der Liste: je Einladung Titel, Unterzeile und welche Aktionen gehen; ein offener Reset-Code hängt am

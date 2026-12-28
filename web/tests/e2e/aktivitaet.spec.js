@@ -415,7 +415,7 @@ test('Auswertung: Unterzeile, Tooltip „davon sonstige Aktivitäten“, Tabelle
 
 	// Export seit E2 unter Einstellungen → „Daten“
 	await page.getByRole('link', { name: 'CSV-Export in den Einstellungen' }).click();
-	const exp = page.locator('#daten');
+	const exp = page.locator('[data-csv-export]');
 	await expect(exp).toContainText('0 Einheiten · 2 sonstige Aktivitäten · 2 Zeilen');
 	await expect(exp).toContainText('sonstiger Aktivität');
 	// Zahl und Wort bleiben zusammen (geschützte Leerzeichen), auch bei 360 px

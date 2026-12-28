@@ -12,7 +12,7 @@ import '../../src/lib/tips.js';
 import '../../src/lib/exNotes.js';
 import '../../src/lib/bodyMore.js';
 import {
-	vaultStatus, vaultSummary, prepareSetup, commitSetup, unlockVault, unlockPausedUntil, resetTries, MAX_TRIES, PAUSE_MS,
+	vaultStatus, vaultNote, prepareSetup, commitSetup, unlockVault, unlockPausedUntil, resetTries, MAX_TRIES, PAUSE_MS,
 	setupErrorText, recoveryFileText, RECOVERY_FILE, prepareCryptChange, commitCryptChange, prepareKeyChange, commitKeyChange,
 	resetVault, resetLostText, passphraseErrors, codeErrors, resetPhotoCount
 } from '../../src/lib/vaultSetup.js';
@@ -75,19 +75,19 @@ beforeEach(async () => {
 	pb.authStore.clear();
 });
 
-test('Stand und Kurzfassung: Bestandskonto freiwillig, neues Konto „noch nicht eingerichtet“, gesperrt, entsperrt', () => {
+test('Stand und Hinweis: Bestandskonto freiwillig, neues Konto „noch nicht eingerichtet“, gesperrt, entsperrt', () => {
 	login({});
 	assert.equal(vaultStatus(), 'off');
-	assert.equal(vaultSummary('off', 0), 'Aus · freiwillig');
-	assert.equal(vaultSummary('off', 1, true), 'Aus · Pausengründe nur auf diesem Gerät');
+	assert.equal(vaultNote('off', 0), 'Freiwillig.');
+	assert.equal(vaultNote('off', 1, true), 'Pausengründe sind nur auf diesem Gerät.');
 	login({ created: NEW });
 	assert.equal(vaultStatus(), 'needed');
-	assert.equal(vaultSummary('needed', 0), 'Noch nicht eingerichtet');
-	assert.equal(vaultSummary('needed', 2), 'Noch nicht eingerichtet · Angaben nur auf diesem Gerät');
+	assert.equal(vaultNote('needed', 0), '');
+	assert.equal(vaultNote('needed', 2), 'Angaben zu Körper und Gesundheit sind nur auf diesem Gerät.');
 	login({ created: NEW, e2e_on: true, crypt: { kid: '0011223344556677' } });
 	assert.equal(vaultStatus(), 'locked');
-	assert.equal(vaultSummary('locked'), 'Eingerichtet · auf diesem Gerät gesperrt');
-	assert.equal(vaultSummary('open'), 'Eingerichtet · auf diesem Gerät entsperrt');
+	assert.equal(vaultNote('locked'), 'Eingerichtet, auf diesem Gerät gesperrt.');
+	assert.equal(vaultNote('open'), 'Auf diesem Gerät entsperrt.');
 	assert.equal(vaultStatus(null), 'off');
 });
 

@@ -42,7 +42,7 @@
 		<p class="bs-err" role="alert"><CircleExclamationPoint class="bs-ico" aria-hidden="true" /><span>{error}</span></p>
 		{#if relink}
 			<p class="bs-line bs-hint"><Info class="bs-ico" aria-hidden="true" /><span>Gurt neu koppeln – die Einheit bleibt erhalten.</span></p>
-			<a class="btn primary" href="/einstellungen#pulsgurt"><Settings aria-hidden="true" />Zum Pulsgurt</a>
+			<a class="btn primary" href="/einstellungen/puls"><Settings aria-hidden="true" />Zum Pulsgurt</a>
 		{:else if onrestart}<button class="primary" disabled={busy} onclick={restart}><RefreshCw aria-hidden="true" />Erneut versuchen</button>{/if}
 	{/if}
 	{#if st.action === 'retry' && !error}

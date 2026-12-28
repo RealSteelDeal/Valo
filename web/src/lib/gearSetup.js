@@ -1,5 +1,5 @@
 // Scheiben und Gewichtsschritt je Übung (L-Z01, Muster M-08): reine Texte und Listen für das Sheet „Gewicht: <Übung>“
-// (GearSheet) und das Akkordeon „Scheiben & Gewichte“ der Einstellungen. Daten bleiben, wo sie waren:
+// (GearSheet) und die Seite „Scheiben und Gewichte“ der Einstellungen. Daten bleiben, wo sie waren:
 // users.plates (Scheiben, Leergewicht, Seiten) und users.load_steps (fester Schritt), kein neuer tl-Schlüssel.
 import { DEFAULT_STEP } from './loadsteps.js';
 import { numDe } from './num.js';
@@ -28,11 +28,4 @@ export function gearRows({ plates, steps }, nameOf = (k) => k) {
 		.map((key) => ({ key, name: nameOf(key), line: gearLine(key, { plates, steps }) }))
 		.filter((r) => r.line)
 		.sort((a, b) => a.name.localeCompare(b.name, 'de'));
-}
-
-/** Teaser des Akkordeons: „7 Scheiben · 3 Übungen eingerichtet“ bzw. „… · noch keine Übung eingerichtet“. */
-export function gearTeaser(cfg) {
-	const n = cfg?.plates?.avail?.length || 0;
-	const rows = gearRows(cfg).length;
-	return `${n}${NB}${n === 1 ? 'Scheibe' : 'Scheiben'} · ${rows ? `${rows}${NB}${rows === 1 ? 'Übung' : 'Übungen'} eingerichtet` : 'noch keine Übung eingerichtet'}`;
 }

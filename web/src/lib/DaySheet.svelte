@@ -240,7 +240,7 @@
 					</label>
 				{/if}
 				<p class="foot mute">
-					{#if reminder}<b>Erinnerung:</b>{' '}Nur, wenn der Termin noch nicht erledigt ist.{:else}Erinnerungen sind aus –{' '}<a href="/einstellungen#mitteilungen">Einstellungen</a>{/if}
+					{#if reminder}<b>Erinnerung:</b>{' '}Nur, wenn der Termin noch nicht erledigt ist.{:else}Erinnerungen sind aus –{' '}<a href="/einstellungen/mitteilungen">Einstellungen</a>{/if}
 				</p>
 				{#if err}<Message kind="error">{err}</Message>{/if}
 				<div class="tl-sheet-foot mbar">

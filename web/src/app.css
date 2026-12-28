@@ -377,6 +377,12 @@
 	.tl-acc-link .dc-chev { flex: none; width: 20px; height: 20px; color: var(--info-ink); }
 	@media (hover: hover) and (pointer: fine) { .tl-acc-link:hover .dc-title { text-decoration: underline; text-underline-offset: 3px; } }
 
+	/* Karte auf einer Seite der Einstellungen (28. 12. 2026): Inhalt mit gleichem Abstand; --list nur Schalterzeilen */
+	.tl-set { display: grid; gap: 12px; }
+	.tl-set p, .tl-set h3 { margin: 0; }
+	.tl-set p { font-size: var(--fs-md); }
+	.tl-set--list { gap: 0; padding-block: 4px; }
+
 	/* Kennzahlenzeile (Verschlanken N13, KpiRow.svelte): bis 3 Werte (ab 390 px 4), Beschriftung 12/600, Wert 20 px
 	   in der Überschriftenschrift, Bezug darunter, ohne Icons */
 	.tl-kpi { display: grid; grid-template-columns: repeat(var(--kpi-cols, 3), minmax(0, 1fr)); gap: 0 8px; margin: 0; padding: 0; list-style: none; }

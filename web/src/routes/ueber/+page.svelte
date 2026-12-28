@@ -1,5 +1,5 @@
 <script>
-	// Über die App (Freunde-Paket 3.7 „/ueber“, D20): öffentlich, ohne Anmeldung und ohne TabBar. Stand der App
+	// „Hilfe und Info“ (bis 28. 12. 2026 „Über die App“; Freunde-Paket 3.7 „/ueber“, D20): öffentlich, ohne Anmeldung und ohne TabBar. Stand der App
 	// (Build) und des Servers (Commit aus /api/about), Betreiberangaben, Links zu Datenschutz, Lizenzen und
 	// Bildnachweisen, Quellen der Rechnungen.
 	import { onMount } from 'svelte';
@@ -19,6 +19,10 @@
 	import FileText from '@lucide/svelte/icons/file-text';
 	import Images from '@lucide/svelte/icons/images';
 
+	import MessageCircle from '@lucide/svelte/icons/message-circle';
+	import SettingLink from '$lib/SettingLink.svelte';
+	import { openReport } from '$lib/report.svelte.js';
+
 	let about = $state(null);
 	let loaded = $state(false);
 	onMount(() => {
@@ -34,7 +38,12 @@
 </script>
 
 <main class="doc">
-	<PageHeader title="Über die App" {back} sub="Valo: Einheiten im Studio erfassen und auswerten." />
+	<PageHeader title="Hilfe und Info" {back} sub="Valo: Einheiten im Studio erfassen und auswerten." />
+
+	{#if pb.authStore.isValid}
+		<!-- L-Z10: Melden auch als Zeile, öffnet dasselbe Sheet wie die Sprechblase oben -->
+		<div class="tl-acc report"><SettingLink icon={MessageCircle} title="Fehler oder Idee melden" aria-haspopup="dialog" data-report-row onclick={openReport} /></div>
+	{/if}
 
 	<section>
 		<SectionTitle icon={Info} title="Stand" />
@@ -85,6 +94,7 @@
 	.doc p { margin: 8px 0 0; }
 	.doc p.muted { color: var(--muted-foreground); font-size: var(--fs-base); }
 	section { margin-top: var(--section-gap); }
+	.report { margin-top: var(--section-head-gap); }
 	.plain { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; }
 	.doc :global(.srcs) { margin-top: 12px; }
 	.facts { margin: 0; display: grid; gap: 8px; }

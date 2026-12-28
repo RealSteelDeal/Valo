@@ -159,9 +159,9 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await page.getByRole('button', { name: 'Alle 21 Einträge anzeigen' }).click();
 	await expect(page.locator('.list li')).toHaveCount(21);
 
-	// Körper-CSV seit E2 unter Einstellungen → „Daten“; auf Körper ein Textlink dorthin
+	// Körper-CSV seit E2 unter Einstellungen, „Daten und Datenschutz“; auf Körper ein Textlink dorthin
 	await page.getByRole('link', { name: 'CSV-Export in den Einstellungen' }).click();
-	await expect(page).toHaveURL(/\/einstellungen#daten$/);
+	await expect(page).toHaveURL(/\/einstellungen\/daten#export$/);
 	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Körperdaten als CSV' }).click()]);
 	expect(dl.suggestedFilename()).toBe(`koerper-${today()}.csv`);
 	const csv = await readFile(await dl.path(), 'utf8');
@@ -183,7 +183,7 @@ test('Nachgetragener älterer Tag ändert das Profilgewicht nicht; Körperfett a
 	expect(db.patches.some((p) => 'profile' in p)).toBe(false);
 
 	await page.getByRole('link', { name: 'Einstellungen', exact: true }).click();
-	await page.locator('#koerperprofil > summary').click(); // seit E2 im Akkordeon „Körperprofil“
+	await page.getByRole('link', { name: /^Körper und Puls/ }).click();
 	await page.getByLabel('Körperfett (%)').fill('21');
 	await expect.poll(() => db.user.body_log.at(-1)).toEqual({ date: today(), fat: 21 });
 	await page.getByLabel('Größe (cm)').fill('182');

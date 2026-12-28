@@ -1,7 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { mockApi, login, presetRoutines, presetNewAccount, startRoutine, goToStep, cardMenu } from '../helpers/mock-api.js';
-import { openSetting } from '../helpers/settings.js';
+import { openSetting, settingRow } from '../helpers/settings.js';
 
 // Freunde F-E5 (7.7): Passphrase ändern, neuer Code, nach dem Entsperren mit dem Code neue Passphrase, Schlüssel neu
 // erzeugen samt Foto, Zurücksetzen mit zwei Fragen und Login-Passwort samt Foto; Seite entsperrt 390/360 hell/dunkel.
@@ -46,8 +46,12 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 
 	// Abmelden fragt nach und bietet das Einrichten an (7.10)
 	await page.goto('/einstellungen');
-	await expect(row(page)).toContainText('Noch nicht eingerichtet · Angaben nur auf diesem Gerät');
-	await expect(row(page).locator('.dc-icon')).toHaveAttribute('data-icon', 'shield-exclamation-point'); // Korrektur B2, B41
+	await expect(settingRow(page, 'konto')).toContainText('Verschlüsselung einrichten');
+	await openSetting(page, 'konto', { goto: false });
+	await expect(row(page)).toContainText('Einrichten');
+	await expect(page.locator('[data-vault-note]')).toHaveText('Angaben zu Körper und Gesundheit sind nur auf diesem Gerät.');
+	await expect(row(page)).toHaveAttribute('data-icon', 'shield-exclamation-point'); // Korrektur B2, B41
+	await page.goto('/einstellungen');
 	await page.getByRole('button', { name: 'Abmelden' }).click();
 	const sheet = page.getByRole('dialog');
 	await expect(sheet.getByRole('link', { name: 'Verschlüsselung einrichten' })).toBeVisible();
@@ -120,9 +124,9 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 	}, { crypt: db.user.crypt, blob: db.user.enc_body_log, uid: VEC.uid, pass: PASS });
 	expect(kg).toEqual([88.6]);
 
-	await page.goto('/einstellungen');
-	await expect(row(page)).toContainText('Eingerichtet · auf diesem Gerät entsperrt');
-	await expect(row(page).locator('.dc-icon')).toHaveAttribute('data-icon', 'shield-check'); // Korrektur B2, B41
+	await page.goto('/einstellungen/konto');
+	await expect(row(page).locator('[data-value]')).toHaveText('An');
+	await expect(row(page)).toHaveAttribute('data-icon', 'shield-check'); // Korrektur B2, B41
 	// eine spätere Änderung geht verschlüsselt hoch
 	await page.goto('/koerper');
 	await expect(page.getByRole('heading', { level: 1, name: 'Körper' })).toBeVisible();
@@ -132,8 +136,10 @@ test('Neues Konto: Angaben bleiben auf dem Gerät, Einrichten mit Passphrase und
 test('Zweites Gerät: gesperrt mit Hinweisen, falsche Passphrase, Entsperren mit dem Code, bleibt nach dem Neuladen', async ({ page }) => {
 	const db = await setup(page, { e2e_on: true, crypt: VEC.crypt, enc_coach: blobOf('coach'), enc_profile: blobOf('profile') });
 	await page.goto('/einstellungen');
-	await expect(row(page)).toContainText('Eingerichtet · auf diesem Gerät gesperrt');
-	await expect(row(page).locator('.dc-icon')).toHaveAttribute('data-icon', 'lock'); // Korrektur B2, B41
+	await expect(settingRow(page, 'konto')).toContainText('Verschlüsselte Angaben entsperren');
+	await openSetting(page, 'konto', { goto: false });
+	await expect(row(page).locator('[data-value]')).toHaveText('Entsperren');
+	await expect(row(page)).toHaveAttribute('data-icon', 'lock'); // Korrektur B2, B41
 	await page.goto('/plan');
 	await expect(page.locator('.tl-locked')).toBeVisible();
 	await expect(page.getByRole('button', { name: /Plan vorschlagen/ })).toBeDisabled();
@@ -227,14 +233,14 @@ test('Gesperrt: Einstellungen, Start und Plan zeigen den Zustand statt leerer We
 
 	// Einstellungen: gesperrt ≠ leer
 	await page.goto('/einstellungen');
-	await expect(page.locator('a[href="/einstellungen/training"]')).toContainText('verschlüsselt · auf diesem Gerät gesperrt');
-	await expect(page.locator('a[href="/einstellungen/training"]')).not.toContainText(/noch nicht ausgefüllt/i);
-	const puls = page.locator('#puls > summary');
-	await expect(puls).toContainText('Ruhepuls gesperrt');
-	await expect(puls).not.toContainText('Health: Gewicht zum Übernehmen');
+	await expect(page.locator('a[href="/einstellungen/training"]')).toContainText('Gesperrt');
+	await expect(page.locator('a[href="/einstellungen/training"]')).not.toContainText(/noch offen/i);
+	const puls = settingRow(page, 'puls');
+	await expect(settingRow(page, 'koerperprofil')).toContainText('Gesperrt');
+	await expect(puls).not.toContainText('Gewicht aus Health übernehmen');
 	await openSetting(page, 'puls', { goto: false });
 	await expect(page.getByRole('button', { name: 'Ruhepuls messen' })).toBeDisabled();
-	await expect(page.locator('#pulsgurt')).toContainText('erst nach dem Entsperren');
+	await expect(page.locator('main .tl-locked')).toContainText('auf diesem Gerät noch gesperrt');
 	await expect(page.getByRole('button', { name: 'Gewicht übernehmen' })).toHaveCount(0);
 	expect(db.patches.flatMap(plainIn)).toEqual([]);
 
@@ -280,9 +286,10 @@ test('Gesperrt: Tauschen in der Einheit ohne Vorschläge, gleich die Suche mit d
 
 test('Ohne Netz: Einrichten und Entsperren gesperrt mit Hinweis; Bestandskonto freiwillig', async ({ page, context }) => {
 	await setup(page, { created: LEGACY_AT });
-	await page.goto('/einstellungen');
-	await expect(row(page)).toContainText('Aus · freiwillig');
-	await expect(row(page).locator('.dc-icon')).toHaveAttribute('data-icon', 'lock-open'); // Korrektur B2, B41
+	await page.goto('/einstellungen/konto');
+	await expect(row(page).locator('[data-value]')).toHaveText('Aus');
+	await expect(page.locator('[data-vault-note]')).toHaveText('Freiwillig.');
+	await expect(row(page)).toHaveAttribute('data-icon', 'lock-open'); // Korrektur B2, B41
 	await page.goto('/einstellungen/sicherheit');
 	await expect(page.getByText('Freiwillig für dein Konto.')).toBeVisible();
 	await expect(page.getByText(/Ältere Fassungen der iPhone-App/)).toBeVisible();
@@ -503,8 +510,8 @@ test('Zurücksetzen auf einem gesperrten Gerät: zwei Fragen, Login-Passwort, da
 	await page.goto('/einstellungen/training');
 	await expect(page.getByText('Alle Fragen sind freiwillig.')).toBeVisible();
 	await expect(page.locator('.tl-locked')).toHaveCount(0);
-	await page.goto('/einstellungen');
-	await expect(row(page)).toContainText('Noch nicht eingerichtet');
+	await page.goto('/einstellungen/konto');
+	await expect(row(page).locator('[data-value]')).toHaveText('Einrichten');
 });
 
 for (const width of [390, 360]) {

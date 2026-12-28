@@ -92,14 +92,14 @@ export function vaultStatus(rec = pb.authStore.record) {
 }
 
 /**
- * Kurzfassung für die Zeile in den Einstellungen. `localNotes`: Pausengründe liegen nur auf diesem Gerät (das Feld geht
+ * Satz unter der Zeile „Verschlüsselung“ (der Stand selbst steht in der Zeile). `localNotes`: Pausengründe liegen nur auf diesem Gerät (das Feld geht
  * nie als Klartext hoch, 22. 12. 2026), auch bei Bestandskonten mit freiwilliger Verschlüsselung.
  */
-export function vaultSummary(status, pending = pendingUserFields(), localNotes = false) {
-	if (status === 'open') return 'Eingerichtet · auf diesem Gerät entsperrt';
-	if (status === 'locked') return 'Eingerichtet · auf diesem Gerät gesperrt';
-	if (status === 'needed') return pending ? 'Noch nicht eingerichtet · Angaben nur auf diesem Gerät' : 'Noch nicht eingerichtet';
-	return localNotes ? 'Aus · Pausengründe nur auf diesem Gerät' : 'Aus · freiwillig';
+export function vaultNote(status, pending = pendingUserFields(), localNotes = false) {
+	if (status === 'open') return 'Auf diesem Gerät entsperrt.';
+	if (status === 'locked') return 'Eingerichtet, auf diesem Gerät gesperrt.';
+	if (status === 'needed') return pending ? 'Angaben zu Körper und Gesundheit sind nur auf diesem Gerät.' : '';
+	return localNotes ? 'Pausengründe sind nur auf diesem Gerät.' : 'Freiwillig.';
 }
 
 /**

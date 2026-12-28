@@ -224,7 +224,7 @@ test('„Trainingsprofil löschen“ hinterlässt einen Grabstein, die Vorschlag
 	await expect(page.getByRole('heading', { name: 'Einschränkungen' })).toBeVisible();
 	await expect(legacy(page)).toHaveCount(0);
 	await page.goto('/einstellungen');
-	await expect(page.getByRole('link', { name: /Trainingsprofil/ })).toContainText('noch nicht ausgefüllt');
+	await expect(page.getByRole('link', { name: /Trainingsprofil/ })).toContainText('Noch offen');
 
 	// Anderes Konto auf diesem Gerät: tl-coach gehört dem Konto und wird gelöscht
 	expect(await page.evaluate(() => localStorage.getItem('tl-coach'))).not.toBeNull();
@@ -537,7 +537,7 @@ test('Widerruf B: Schalter unter Konto → Datenschutz setzt restrictions: [] (e
 	p.consent = [A, B()];
 	const db = await mockApi(page, { preset: p });
 	await login(page);
-	await page.goto('/einstellungen#datenschutz');
+	await page.goto('/einstellungen/daten');
 	const set = page.locator('[data-consent-settings]');
 	const sw = set.getByRole('switch', { name: 'Gesundheitsangaben (Einwilligung)' });
 	await expect(sw).toBeChecked();
@@ -565,7 +565,7 @@ test('Bestandskonto ohne Einwilligung B: Datenschutz nennt „wie bisher“ nur 
 	p.consent = [A];
 	await mockApi(page, { preset: p });
 	await login(page);
-	await page.goto('/einstellungen#datenschutz');
+	await page.goto('/einstellungen/daten');
 	const set = page.locator('[data-consent-settings]');
 	await expect(set).toContainText('Noch nicht eingewilligt – deine Einschränkungen gelten wie bisher');
 	await expect(set.getByText(/wie bisher/)).toHaveCount(1);

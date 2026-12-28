@@ -5,7 +5,7 @@
 // `tl-consent` ist nur ein Spiegel des letzten bekannten Stands (Kontodaten, mit der Konto-ID wie `tl-stats`: eine
 // Antwort, die erst nach einem Kontowechsel ankommt, landet nie beim neuen Konto). Bildschirme seit F6: „Deine Daten“
 // (Onboarding bzw. /einwilligung), „Die Datenschutzerklärung hat sich geändert“ (/einwilligung, `consentGate`),
-// Einstellungen → Konto → Datenschutz (Widerruf B über healthConsent.js); Registrierung mit F8.
+// Einstellungen → Daten und Datenschutz (Widerruf B über healthConsent.js); Registrierung mit F8.
 // Konten ab dem Stichtag brauchen A (`requiresA`): ohne A halten Outbox, Aktivitäten, Fotos und Kontofelder an
 // (`uploadsHeld`), der Server weist ab (backend/account/guard.go). Bestandskonten fragt die App nur einmal, ohne Sperre (D10).
 import { pb } from './pb.js';

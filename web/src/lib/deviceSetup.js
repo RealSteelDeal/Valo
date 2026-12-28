@@ -1,5 +1,5 @@
 // Neues Gerät (L-Z16): Nach einer Anmeldung auf einem Gerät ohne Gerätedaten (Ton, Pulsgurt, Mitteilungen …) merkt sich
-// die App, welche Bereiche hier noch einzurichten sind. Die Einstellungen markieren sie („Auf diesem Gerät einrichten“),
+// die App, welche Bereiche hier noch einzurichten sind. Die Einstellungen fordern an der Zeile „Mitteilungen“ dazu auf (seit 28. 12. 2026 nur dort, vorher an drei Zeilen),
 // Start zeigt einmal eine Hinweiszeile. Ein Bereich gilt als erledigt, sobald dort ein Gerätewert gesetzt ist bzw. er
 // von Hand erledigt wurde; „Später“ beendet alles. Gerätedaten (DEVICE_KEYS): bleiben beim Abmelden.
 const KEY = 'tl-device-setup';
@@ -10,8 +10,7 @@ export const DEVICE_AREAS = {
 	studio: ['tl-sound', 'tl-sound-warn', 'tl-speech'],
 	puls: ['tl-hr-device', 'tl-health']
 };
-export const DEVICE_SETUP_FLAG = 'Auf diesem Gerät einrichten';
-export const NEW_DEVICE_TEXT = 'Neues Gerät: Mitteilungen und Ton einrichten';
+export const NEW_DEVICE_TEXT = 'Neues Gerät: Mitteilungen einrichten';
 
 function storage() {
 	try { return globalThis.localStorage ?? null; } catch { return null; }
@@ -58,8 +57,8 @@ export function doneArea(area) {
 	if (v) write({ ...v, open: v.open.filter((a) => a !== area) });
 }
 
-/** Hinweiszeile auf Start: nur einmal, solange etwas offen ist. */
-export const showStartHint = (opts) => !!read()?.hint && openAreas(opts).length > 0;
+/** Hinweiszeile auf Start: nur einmal, solange die Mitteilungen offen sind (dorthin führt „Einrichten“). */
+export const showStartHint = (opts) => !!read()?.hint && openAreas(opts).includes('mitteilungen');
 
 /** „Später“: Hinweis und Markierungen enden. „Einrichten“: nur die Zeile auf Start endet. */
 export const dismissDeviceSetup = () => write(null);

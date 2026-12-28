@@ -822,7 +822,7 @@
 				{#if !todayRoutine && nextTraining}<p class="ob-small">Nächste Einheit: {nextTraining}</p>{/if}
 				{#if remindLink}
 					<p class="ob-small">Zu diesen Uhrzeiten kann dich die App erinnern.</p>
-					<a class="tl-textbtn" href="/einstellungen#mitteilungen">Mitteilungen einschalten</a>
+					<a class="tl-textbtn" href="/einstellungen/mitteilungen">Mitteilungen einschalten</a>
 				{/if}
 			</section>
 		{/if}

@@ -44,7 +44,7 @@ test('Bildfolge (18. 12. 2026, Variante B): hin und zurück, 0,6 s je Stellung, 
 test('L-E35: außerhalb der Einheit Link „Alle Bildnachweise“ mit Anker, in der Einheit Text ohne Link', () => {
 	const media = src('lib/ExerciseMedia.svelte');
 	assert.match(media, /href="\/einstellungen\/bildnachweise#m-\{choice\.dir\}">Alle Bildnachweise<\/a>/);
-	assert.match(media, /Alle Bildnachweise: Einstellungen, Über die App/);
+	assert.match(media, /Alle Bildnachweise: Einstellungen, Hilfe und Info/);
 	assert.match(media, /!== '\/einheit'/);
 });
 

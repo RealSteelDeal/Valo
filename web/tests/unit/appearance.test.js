@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { BOOT, THEME_COLORS } from '../../src/lib/appearanceBoot.js';
-import { normalizeAppearance, readAppearance, setMode, setTheme, themePref, appearanceSummary, modePref, resolvedMode, applyNative, modeSummary, themeColor, MODES, MODE_CHOICES, THEMES, THEME_CHOICES, APPEARANCE_KEY, COLORS_CSS_KEY, colorsPref, saveColors, applyColorsCss, syncColorCache } from '../../src/lib/appearance.js';
+import { normalizeAppearance, readAppearance, setMode, setTheme, themePref, modePref, resolvedMode, applyNative, themeColor, MODES, MODE_CHOICES, THEMES, THEME_CHOICES, APPEARANCE_KEY, COLORS_CSS_KEY, colorsPref, saveColors, applyColorsCss, syncColorCache } from '../../src/lib/appearance.js';
 import { COLORS_STYLE_ID } from '../../src/lib/appearanceBoot.js';
 import * as color from '../../src/lib/color.js';
 import { DEVICE_KEYS, clearAccountData, claimDevice } from '../../src/lib/account.js';
@@ -321,12 +321,9 @@ test('iPhone-App: „Automatisch“ wird nach dem nativen Rückweg neu aufgelös
 	assert.deepEqual(sets, ['auto']);
 });
 
-test('theme-color je Modus und Kurzfassung', () => {
+test('theme-color je Modus', () => {
 	assert.equal(themeColor('studio', 'dark'), '#141413');
 	assert.equal(themeColor('unbekannt', 'light'), '#fcfcfc');
-	assert.equal(modeSummary('auto', 'dark'), 'Automatisch (gerade dunkel)');
-	assert.equal(modeSummary('light', 'dark'), 'Hell');
-	assert.equal(modeSummary('dark', 'dark'), 'Dunkel');
 });
 
 test('Darstellung ist Gerätedaten: bleibt beim Abmelden und beim Kontowechsel', () => {
@@ -396,9 +393,6 @@ test('Ohne Startskript setzt setTheme data-theme selbst; Kurzfassung und theme-c
 		setTheme('klar');
 		assert.equal(attrs.get('data-theme'), 'klar');
 	} finally { delete globalThis.document; }
-	assert.equal(appearanceSummary('puls', 'auto', 'dark'), 'Puls · Automatisch (gerade dunkel)');
-	assert.equal(appearanceSummary('klar', 'light', 'light'), 'Klar · Hell');
-	assert.equal(appearanceSummary('x', 'dark', 'dark'), 'Studio · Dunkel');
 	assert.equal(themeColor('puls', 'dark'), '#0c0d19');
 	assert.equal(themeColor('klar', 'light'), '#f7f8fa');
 });
@@ -493,9 +487,4 @@ test('Cache nachziehen (Layout beim Start): veralteter Cache neu, verwaister ent
 	assert.equal(localStorage.getItem(COLORS_CSS_KEY), null);
 	assert.equal(await syncColorCache(load), '');
 	assert.equal(loads, 1);
-});
-
-test('Kurzfassung nennt eigene Farben', () => {
-	assert.equal(appearanceSummary('studio', 'auto', 'light', true), 'Studio · eigene Farben · Automatisch (gerade hell)');
-	assert.equal(appearanceSummary('studio', 'dark', 'dark', false), 'Studio · Dunkel');
 });

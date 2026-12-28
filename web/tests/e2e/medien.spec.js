@@ -124,13 +124,12 @@ test('Bildnachweis klappt im Sheet auf, ohne Seitenwechsel; Nachweis-Seite mit A
 	await expect(page.locator('main')).not.toContainText('currentColor');
 });
 
-test('Einstellungen: „Über die App“ → Bildnachweise; Lizenzdatei frei abrufbar', async ({ page }) => {
+test('Einstellungen: „Hilfe und Info“, Bildnachweise; Lizenzdatei frei abrufbar', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	await page.goto('/einstellungen');
-	// Seit E2 (Verschlanken N14) eine Zeile „Über die App“; die Bildnachweise stehen dort
-	await page.getByRole('link', { name: /^Über die App/ }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Über die App' })).toBeVisible();
+	await page.getByRole('link', { name: /^Hilfe und Info/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Hilfe und Info' })).toBeVisible();
 	await page.getByRole('link', { name: /^Bildnachweise/ }).click();
 	await expect(page).toHaveURL(/\/einstellungen\/bildnachweise$/);
 	await expect(page.getByRole('heading', { name: 'Bildnachweise' })).toBeVisible();

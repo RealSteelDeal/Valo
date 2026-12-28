@@ -104,11 +104,11 @@ for (const width of [390, 360]) {
 		await mockApi(page);
 		await page.emulateMedia({ colorScheme: 'light' });
 		await login(page);
-		await page.goto('/einstellungen#darstellung');
+		await page.goto('/einstellungen/darstellung');
 		const group = page.getByRole('radiogroup', { name: 'Hell oder dunkel' });
 		await expect(group).toBeVisible();
 		await expect(group.getByRole('radio', { name: 'Automatisch' })).toHaveAttribute('aria-checked', 'true');
-		await expect(page.getByText('Folgt der Einstellung des Geräts, gerade hell.', { exact: false })).toBeVisible();
+		await expect(page.getByText('Wie das Gerät, gerade hell.', { exact: false })).toBeVisible();
 
 		// Touch-Ziele und kein horizontaler Scroll
 		for (const r of await group.getByRole('radio').all()) {
@@ -138,7 +138,7 @@ for (const width of [390, 360]) {
 			expect(f.right, f.label).toBeGreaterThanOrEqual(0);
 			expect(f.icon, f.label).toEqual({ h: 16, above: true, hidden: 'true' });
 		}
-		await expect(page.locator('#darstellung p.mute')).toHaveAttribute('aria-live', 'polite');
+		await expect(page.locator('main p.mute')).toHaveAttribute('aria-live', 'polite');
 
 		await group.getByRole('radio', { name: 'Dunkel' }).click();
 		// sofort, ohne Neuladen (mit dem Kreis des Theme-Wechsels setzt die View Transition den Modus im nächsten Frame, F1 c)
@@ -161,7 +161,7 @@ for (const width of [390, 360]) {
 		await group2.getByRole('radio', { name: 'Automatisch' }).click();
 		await expect.poll(async () => (await state(page)).mode).toBe('light');
 		await page.emulateMedia({ colorScheme: 'dark' });
-		await expect(page.getByText('Folgt der Einstellung des Geräts, gerade dunkel.', { exact: false })).toBeVisible();
+		await expect(page.getByText('Wie das Gerät, gerade dunkel.', { exact: false })).toBeVisible();
 		expect((await state(page)).metas).toEqual([DARK]);
 		await page.emulateMedia({ colorScheme: 'light' });
 		await group2.getByRole('radio', { name: 'Dunkel' }).click();
@@ -232,8 +232,8 @@ for (const width of [390, 360]) {
 		await mockApi(page);
 		await page.emulateMedia({ colorScheme: 'light' });
 		await login(page);
-		await page.goto('/einstellungen#darstellung');
-		const group = page.getByRole('radiogroup', { name: 'Theme' });
+		await page.goto('/einstellungen/darstellung');
+		const group = page.getByRole('radiogroup', { name: 'Design' });
 		await expect(group).toBeVisible();
 		const radios = group.getByRole('radio');
 		await expect(radios).toHaveCount(3);
@@ -247,7 +247,6 @@ for (const width of [390, 360]) {
 		expect((await state(page)).metas).toEqual([THEME_COLORS.puls.light]);
 		expect(JSON.parse((await state(page)).stored)).toMatchObject({ v: 1, theme: 'puls', mode: 'auto' });
 		await expect(group.getByRole('radio', { name: /Puls/ })).toHaveAttribute('aria-checked', 'true');
-		await expect(page.locator('#darstellung summary')).toContainText('Puls');
 
 		// Modus wechselt im neuen Theme; Pfeiltaste wählt das nächste Theme
 		await page.getByRole('radiogroup', { name: 'Hell oder dunkel' }).getByRole('radio', { name: 'Dunkel' }).click();
@@ -262,7 +261,7 @@ for (const width of [390, 360]) {
 
 		await page.reload();
 		expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe('klar');
-		await expect(page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: /Klar/ })).toHaveAttribute('aria-checked', 'true');
+		await expect(page.getByRole('radiogroup', { name: 'Design' }).getByRole('radio', { name: /Klar/ })).toHaveAttribute('aria-checked', 'true');
 		expect(JSON.parse((await state(page)).stored)).toMatchObject({ theme: 'klar', mode: 'dark' });
 	});
 }

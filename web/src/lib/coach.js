@@ -258,26 +258,8 @@ export function defaultKraftDays(c = coach.get()) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-/** Geräte zuhause in Kurzform, damit die Einstellungszeile kurz bleibt: „ohne Gerät“, „1 Gerät“, „5 Geräte“. */
-function homeGearText(gear) {
-	const n = HOME_GEAR.filter((k) => (gear || []).includes(k)).length;
-	return n ? plural(n, 'Gerät', 'Geräte') : 'ohne Gerät';
-}
-
-/** Kurzfassung für die Einstellungen: „2× Kraft · 60 min · Ganzkörper · 1 Einschränkung“. */
-export function coachSummary(c = coach.get()) {
-	const parts = [];
-	if (hasCoach(c)) {
-		if (c.days?.kraft) parts.push(`${c.days.kraft}× Kraft`);
-		if (c.minutes) parts.push(`${c.minutes}\u00a0min`);
-		const split = SPLIT.find((s) => s.key === c.prefs?.split && s.key !== 'egal');
-		if (split) parts.push(split.label);
-		if (c.equipment === 'zuhause') parts.push(`Zuhause · ${homeGearText(c.gear)}`);
-	}
-	if (restrictionsDecided(c) && c.restrictions.length) parts.push(plural(c.restrictions.length, 'Einschränkung', 'Einschränkungen'));
-	if (parts.length) return parts.join(' · ');
-	return hasCoach(c) ? 'Ausgefüllt' : 'Noch nicht ausgefüllt';
-}
+/** Ein Wert für die Zeile in den Einstellungen: „3× Kraft“, sonst ob schon etwas dasteht. */
+export const coachShort = (c = coach.get()) => (c?.days?.kraft ? `${c.days.kraft}× Kraft` : hasCoach(c) || (restrictionsDecided(c) && c.restrictions.length) ? 'Ausgefüllt' : 'Noch offen');
 
 /** Felder des Formulars je Frage des Trainingsprofils (Akkordeons, Verschlanken N15). */
 export const QUESTION_FIELDS = {

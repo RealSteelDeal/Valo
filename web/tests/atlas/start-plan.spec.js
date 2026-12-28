@@ -55,7 +55,7 @@ test('Start: Trainingstag mit Heute-Karte und Foto, ganze Seite, Hinweis „Neue
 	await open(page, { newDevice: true });
 	await expect(page.locator('.today-card')).toBeVisible();
 	await page.locator('.hero-photo img').waitFor().catch(() => {});
-	await S(page, ti, { id: 'start-neues-geraet', titel: 'Start – Hinweis „Neues Gerät: Mitteilungen und Ton einrichten“', art: 'Hinweis', route: '/', quelle: 'src/lib/DeviceSetupHint.svelte', ausloeser: 'erste Anmeldung auf einem Gerät' });
+	await S(page, ti, { id: 'start-neues-geraet', titel: 'Start – Hinweis „Neues Gerät: Mitteilungen einrichten“', art: 'Hinweis', route: '/', quelle: 'src/lib/DeviceSetupHint.svelte', ausloeser: 'erste Anmeldung auf einem Gerät' });
 	await page.getByRole('button', { name: 'Später' }).click().catch(() => {});
 	await page.reload();
 	await expect(page.locator('.today-card')).toBeVisible();

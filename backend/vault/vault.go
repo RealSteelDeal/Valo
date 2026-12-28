@@ -5,7 +5,7 @@
 //   - Bei eingeschalteter Verschlüsselung (`e2e_on`) dürfen die geheimen Felder (`PlainFields`) keinen Klartext
 //     bekommen; sie stehen dann nur als `enc_<feld>` am Konto. Für neue Konten (ab dem Stichtag push.LegacyBefore)
 //     gilt das auch ohne `e2e_on` (`guardNewAccounts`, seit F-E4: Der Client richtet die Verschlüsselung unter
-//     Einstellungen → Konto → Verschlüsselung ein und hält die Angaben bis dahin nur auf dem Gerät).
+//     Einstellungen → Konto und Sicherheit → Verschlüsselung ein und hält die Angaben bis dahin nur auf dem Gerät).
 //   - `e2e_on` lässt sich nicht ausschalten, nur zurücksetzen (Schlüsseldaten und alle `enc_*` zugleich leer).
 //   - `crypt` und `enc_*` brauchen den Aufbau aus vault.js (`validCrypt`, `validBlob`) und gehören zu `e2e_on`.
 //

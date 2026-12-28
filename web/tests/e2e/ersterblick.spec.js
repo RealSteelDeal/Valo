@@ -2,6 +2,7 @@ import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, loginOnly, presetRoutines, presetSessions, presetNewAccount, startRoutine, goToStep, startEditing, doneLine, showTab } from '../helpers/mock-api.js';
 import { firstView } from '../helpers/firstview.js';
 import { openSetting } from '../helpers/settings.js';
+import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
 import { weekdayIn } from '../helpers/clock.js';
 
 // Leitlinie „Einfach: drei Ebenen“, Ebene 1 (CLAUDE.md): Was am iPhone 12 (390 × 844) ohne Scrollen über der TabBar
@@ -36,7 +37,7 @@ const PAGES = [
 	// L-V24/L-V27: Leerzustand mit Outline-Knopf „Einheit starten“ statt Primär – im Verlauf ist sonst nichts zu tun
 	{ url: '/verlauf', none: true },
 	// E2 (Verschlanken N14/N15): ohne Handlungsbedarf keine gefüllte Fläche; das Trainingsprofil erst mit einer Änderung
-	{ url: '/einstellungen', none: true, ready: 'Über dich' },
+	{ url: '/einstellungen', none: true, ready: 'Dein Training' },
 	{ url: '/einstellungen/training', none: true, ready: 'Einschränkungen' },
 	// Fortschrittsfotos (P4-6): bis P4-7 nur Bestandskonten ohne Verschlüsselung; leer genau „Erstes Foto“. Bereit erst mit
 	// dem Serverstand (R7: Leerzustand mit Titel), sonst träfe „Fotos“ Seitentitel und Leerzustand zugleich je nach Zeitpunkt
@@ -133,17 +134,21 @@ test('Erster Blick (aktiv): Trainingsprofil – erst eine Änderung bringt genau
 	checkView(await firstView(page), { name: 'Trainingsprofil geändert', exact: true });
 });
 
-test('Erster Blick (aktiv): Konto in den Einstellungen – keine Hauptaktion, Gefahr nur als Rahmen; Sheets mit genau einer', async ({ page }) => {
+test('Erster Blick (aktiv): Seiten der Einstellungen ohne Hauptaktion, Gefahr nur in der Schriftfarbe; Sheets mit genau einer', async ({ page }) => {
 	await mockApi(page, { preset: active() });
 	await login(page);
-	for (const id of ['anmeldung', 'daten', 'konto-loeschen']) await openSetting(page, id, { goto: id === 'anmeldung' });
-	await settle(page);
-	checkView(await firstView(page), { name: 'Einstellungen · Konto', none: true });
-	// Gefahr außerhalb der Rückfrage als Rahmen (N6)
-	await expect(page.locator('details#konto-loeschen').getByRole('button', { name: 'Konto löschen' })).toHaveClass(/danger-out/);
+	for (const path of SETTINGS_PAGES) {
+		await page.goto(path);
+		await expect(page.locator('main h1')).toBeVisible();
+		await settle(page);
+		checkView(await firstView(page), { name: path, none: true });
+	}
+	// Gefahr außerhalb der Rückfrage ohne Fläche, nur in der Schriftfarbe (N6)
+	await openSetting(page, 'konto-loeschen');
+	await expect(page.getByRole('button', { name: 'Konto löschen' })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
 	// Passwort ändern: genau eine Hauptaktion, ganz sichtbar, keine Fehlerfarbe vor dem Versuch
-	await page.locator('details#anmeldung').getByRole('button', { name: 'Passwort ändern' }).click();
+	await page.locator('main').getByRole('button', { name: 'Passwort ändern' }).click();
 	const pw = page.getByRole('dialog', { name: 'Passwort ändern' });
 	await expect(pw).toBeVisible();
 	await settle(page);
@@ -155,7 +160,7 @@ test('Erster Blick (aktiv): Konto in den Einstellungen – keine Hauptaktion, Ge
 	await expect(pw).toBeHidden();
 
 	// Konto löschen: erst keine gefüllte Aktion, in der Rückfrage nur „Endgültig löschen“ gefüllt (Gefahr), keine Hauptaktion
-	await page.locator('details#konto-loeschen').getByRole('button', { name: 'Konto löschen' }).click();
+	await page.locator('main').getByRole('button', { name: 'Konto löschen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Konto löschen?' });
 	await expect(ask.locator('ul.lines')).toBeVisible();
 	await settle(page);

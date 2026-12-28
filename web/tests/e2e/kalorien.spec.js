@@ -30,8 +30,6 @@ test('Körperprofil: Grundumsatz und Alltag nach FAO/Schofield, ungültige Werte
 	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('2 668–2 916 kcal');
 	await expect.poll(() => db.user.profile).toEqual({ sex: 'm', birth_year: 1985, weight_kg: 90, body_fat_pct: null, hr_rest: null, hr_max: null, height_cm: null, goal_kg: null });
 	expect(db.patches.some((p) => p.profile?.body_fat_pct === 80)).toBe(false);
-	// Teaser: Kurzfassung ohne ungültige Werte (Verschlanken N14)
-	await expect(page.locator('#koerperprofil > summary')).toContainText('90 kg · Jahrgang 1985');
 	await page.getByText('Wie wird gerechnet?').click();
 	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('Körperfett wird gespeichert, fließt aber noch nicht ein');
 	await expect(page.locator('.method', { hasText: 'Grundumsatz' })).toContainText('nimmt die App den niedrigeren');

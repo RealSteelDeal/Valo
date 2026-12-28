@@ -95,7 +95,7 @@ test.describe('normal', () => {
 
 	test('E3 c: eingeschalteter Schalter leuchtet einmal (700 ms), ausgeschaltet nicht', async ({ page }) => {
 		await start(page);
-		await page.goto('/einstellungen#studio'); // seit E2 im Akkordeon „Im Studio“, der Anker öffnet es
+		await page.goto('/einstellungen/studio');
 		const sw = page.getByRole('switch', { name: /Ton bei Pausen/ });
 		await resetAnims(page);
 		await sw.click(); // aus
@@ -114,7 +114,7 @@ test.describe('normal', () => {
 
 	test('F1 c: hell → dunkel als Kreis vom Tipp-Punkt (View Transition, clip-path)', async ({ page }) => {
 		await start(page);
-		await page.goto('/einstellungen#darstellung');
+		await page.goto('/einstellungen/darstellung');
 		await page.getByRole('radiogroup', { name: 'Hell oder dunkel' }).getByRole('radio', { name: 'Dunkel' }).click();
 		await expect.poll(() => vts(page)).toEqual(['theme']);
 		await expect.poll(async () => (await anims(page)).some((a) => a.pseudo === '::view-transition-new(root)' && a.props.includes('clipPath'))).toBe(true);
@@ -171,9 +171,10 @@ test.describe('normal', () => {
 			expect(r.top, `${width} px: Reiter kleben unter der Leiste`).toBeGreaterThanOrEqual(r.bar - 0.5);
 			expect(r.top, `${width} px: Reiter kleben (nicht weggescrollt)`).toBeLessThan(r.bar + 8);
 
-			await page.goto('/einstellungen#tipps');
-			await expect.poll(async () => { const x = await rects('#tipps'); return x.top >= x.bar && x.top < 200; }, { message: `${width} px: #tipps unter der Leiste` }).toBe(true);
-			await expect(bar).toHaveClass(/tl-mini-bar--show/);
+			await page.goto('/einstellungen/daten#export');
+			// Unterseiten der Einstellungen haben keine Titelleiste; der Anker hält trotzdem Abstand zum Rand
+			const top = () => page.locator('#export').evaluate((el) => el.getBoundingClientRect().top);
+			await expect.poll(async () => { const y = await top(); return y >= 40 && y < height / 2; }, { message: `${width} px: #export im Blick` }).toBe(true);
 		}
 	});
 
@@ -257,11 +258,11 @@ test.describe('Bewegung reduzieren', () => {
 		await page.addInitScript(recordVt);
 		await page.addInitScript(recordAnims);
 		await login(page);
-		await page.goto('/einstellungen#darstellung');
+		await page.goto('/einstellungen/darstellung');
 		await page.getByRole('radiogroup', { name: 'Hell oder dunkel' }).getByRole('radio', { name: 'Dunkel' }).click();
 		expect(await page.evaluate(() => document.documentElement.dataset.mode)).toBe('dark'); // sofort, im selben Klick
 		expect(await vts(page)).toEqual([]);
-		await page.goto('/einstellungen#studio'); // seit E2 im Akkordeon „Im Studio“, der Anker öffnet es
+		await page.goto('/einstellungen/studio');
 		const sw = page.getByRole('switch', { name: /Ton bei Pausen/ });
 		await sw.click();
 		await sw.click();

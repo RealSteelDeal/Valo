@@ -290,11 +290,10 @@ test('Unterüberschriften in Karten unter einem Abschnittstitel sind Stufe 3 (Ei
 	// eigener Abschnitt. Darum dort die Gruppenbeschriftung (Inter 12 px versal), nicht .tl-card-title.
 	const page = settingsSource();
 	assert.doesNotMatch(page, /class="tl-card-title"/);
-	// Seit E2 (V10 a) sind die Abschnitte Akkordeons (Titel Stufe 3): Unterüberschriften darin sind h4
-	for (const t of ['Hell oder dunkel', 'Pulsgurt', 'Apple Health', 'Verfügbare Scheiben', 'Übungen', 'Auf diesem Gerät', 'Was soll sich melden?']) assert.match(page, new RegExp(`<h4[^>]*class="tl-group-label[^"]*">${t.replace('?', '\\?')}</h4>`), t);
-	// Seit L-Z01 eigenes Akkordeon „Scheiben & Gewichte“: „Verfügbare Scheiben“ und „Übungen“ sind Gruppen darin
-	assert.match(page, /title="Scheiben & Gewichte"/);
-	assert.doesNotMatch(page, /<h3/);
+	// Seit 28. 12. 2026 je Thema eine Seite: Gruppen darauf sind Stufe 2, Überschriften in der Karte Stufe 3, nichts tiefer
+	for (const t of ['Hell oder dunkel', 'Pulsgurt', 'Apple Health', 'Verfügbare Scheiben', 'Übungen', 'Auf diesem Gerät', 'Was soll sich melden?']) assert.match(page, new RegExp(`<h2[^>]*class="tl-group-label[^"]*"[^>]*>${t.replace('?', '\\?')}</h2>`), t);
+	assert.match(page, /title="Scheiben und Gewichte"/);
+	assert.doesNotMatch(page, /<h4/);
 });
 
 test('Titeltreppe (N3–N5): Seitentitel 24 px, Abschnitt 18 px ohne Kachel, Linie und Balken, Gruppenbeschriftung 12 px', () => {
@@ -379,7 +378,6 @@ test('Info-Knopf (N10): Punkt 22 px, Trefferfläche 44 × 44, Name „Warum: …
 	assert.match(coach, /<InfoButton kind="info" title="Wer sieht das\?" controls="why-res"/);
 	assert.match(coach, /Behandlungsteam \[51\]/);
 	assert.match(read('src/lib/RestrictionSheet.svelte'), /class="tl-bubble rwhy"[^>]*><b>Wozu braucht die App das\?<\/b> <CiteText /);
-	assert.match(settingsSource(), /Jeder Tipp nennt seine Quelle unter dem i-Knopf\./);
 });
 
 test('Tipp (N11): keine Karte, Kante links, Überzeile „Tipp · <Kategorie>“, Kachel, Info-Knopf am Titel, „Verstanden“ als Textknopf', () => {
