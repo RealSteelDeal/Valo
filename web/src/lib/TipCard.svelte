@@ -60,7 +60,7 @@
 <BottomSheet open={more} onclose={() => (more = false)} title="Optionen zum Tipp">
 	<div class="tc-opts">
 		<button class="tc-opt" onclick={() => hideTip(tip)}><EyeOff aria-hidden="true" />Nicht mehr zeigen</button>
-		<a class="tc-opt" href="/einstellungen#tipps" onclick={() => (more = false)}><Settings aria-hidden="true" />Tipps einstellen</a>
+		<a class="tc-opt" href="/einstellungen/tipps" onclick={() => (more = false)}><Settings aria-hidden="true" />Tipps einstellen</a>
 	</div>
 </BottomSheet>
 

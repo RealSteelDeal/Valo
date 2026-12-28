@@ -73,6 +73,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `cardio-alt.spec.js` (5 Tests): Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur ohne Sätze
 - `cardio-flex.spec.js` (3 Tests): Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerät
 - `dehnen.spec.js` (1 Test): Dehnen in der Einheit (L-E27, C2 16. 12. 2026): Halte-Timer „30 s“ je Seite, Haken danach von selbst, kein
+- `einstellungen.spec.js` (6 Tests, 28. 12. 2026): Liste passt auf einen Blick, jede Zeile öffnet ihre Seite und zurück, alte Anker leiten weiter, kein Kreis über /einwilligung, Fehlschlag beim Speichern steht an der Zeile
 - `disclosure.spec.js` (4 Tests): Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, das sich beim Öffnen dreht
 - `einheit-b1.spec.js` (4 Tests): Paket B1 „Einheit“ (Bedienung 15. 12. 2026): Pausenende bleibt stehen (M-02), Rückgängig 30 s (M-01), Fehltipp auf
 - `einheit-karte.spec.js` (6 Tests): Einfach E8 (Verschlanken V15 b/N18, V16 b/N19): kompakte Übungskarten im Supersatz und Abschluss mit fester Leiste
@@ -111,9 +112,9 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `web/tests/helpers/svelteModule.js`: lädt `.svelte.js`-Module in Node (`compileModule`), für `liveState.test.js` und `liveSync.test.js`
 - `web/tests/unit/importGraph.test.js`: welche Module von den Mitteilungen aus erreichbar sind; ein neuer Weg zu `coach.js`, `body.js` oder `profile.js` braucht dort einen begründeten Eintrag
 - `web/tests/helpers/einheitSource.js`: Quelltext der Einheit als Ganzes (`einheitSource()`: Seite und ihre Teile aus `EINHEIT_PARTS` hintereinander, alle Stile in einem Block), für Unit-Tests, die Markup oder Stile der Einheit lesen; ein neuer Teil der Seite gehört in `EINHEIT_PARTS`
-- `web/tests/helpers/startSource.js`, `editSource.js`, `settingsSource.js` (25. 12. 2026): dasselbe für Start (`START_PARTS`, Teile unter `lib/start/`), „Einheit bearbeiten“ (`EDIT_PARTS`) und Einstellungen (`SETTINGS_PARTS`); ein neuer Teil gehört in die jeweilige Liste
+- `web/tests/helpers/startSource.js`, `editSource.js`, `settingsSource.js` (25. 12. 2026): dasselbe für Start (`START_PARTS`, Teile unter `lib/start/`), „Einheit bearbeiten“ (`EDIT_PARTS`) und Einstellungen (`SETTINGS_FILES`, seit 28. 12. 2026 aus `SETTINGS_PAGES`: Liste und Seiten hintereinander); ein neuer Teil gehört in die jeweilige Liste
 - `web/tests/helpers/env.js`: Browser-Umgebung für Node-Tests, `localStorage` im Speicher
-- `web/tests/helpers/settings.js`: Helfer für die Einstellungen als eine Seite mit Akkordeons (ein Anker öffnet sein Akkordeon)
+- `web/tests/helpers/settings.js`: Helfer für die Einstellungen (Liste mit Seiten, 28. 12. 2026): `openSetting(page, id, { goto })` öffnet die Seite zu einem Thema, `settingRow(page, id)` ist seine Zeile
 
 **Nachtrag 24. 12. 2026 (Tests aus dem Code-Review Frontend und der Prüfung der Oberfläche):**
 

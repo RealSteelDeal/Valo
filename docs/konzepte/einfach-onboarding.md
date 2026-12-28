@@ -222,6 +222,8 @@ Der BMI bleibt hier eine reine Anzeige auf Ebene 2. Seine neue Wirkung auf den V
 
 ### 3.6 Einstellungen
 
+> **Revision (28. 12. 2026, Lukas „A: Kurze Liste“):** wieder eine Liste mit einer Seite je Thema, siehe Protokoll `2026-12-28-einstellungen-liste.md`. Der folgende Absatz ist damit überholt.
+>
 > **Revision (5. 12. 2026, Verschlanken V10 a / N14, gebaut in E2):** Statt der gruppierten Liste mit Unterseiten sind die Einstellungen eine Seite mit vier Gruppen (Training · Über dich · In der App · Konto) und Akkordeons mit Kurzfassung; Links nur für Routinen & Wochenplan, Trainingsprofil und Über die App. Die Zuordnung der Inhalte unten gilt weiter, nur liegen sie in Akkordeons statt auf Unterseiten. Grund und Entscheidungen: `docs/protokoll/2026-12-05-einfach-e2.md`.
 
 | Element | heute | Vorschlag | Ebene | Wirkung | Aufwand | Beleg |

@@ -2,7 +2,7 @@
 	import ReportButton from '$lib/ReportButton.svelte';
 	import ActionBar from '$lib/ActionBar.svelte';
 	// Verschlüsselung (Freunde-Paket, Schnitte F-E4 und F-E5, Konzept freunde-e2e.md 5.2, 5.3, 7.2, 7.3, 7.7, 7.8;
-	// Verschlanken V10 a: eigene Unterseite aus Einstellungen → Konto). Einrichten (Passphrase zweimal, Code anzeigen,
+	// Verschlanken V10 a: eigene Unterseite aus Einstellungen → Konto und Sicherheit). Einrichten (Passphrase zweimal, Code anzeigen,
 	// Häkchen und einen Block abtippen, dann ein Update am Server), Entsperren auf einem weiteren Gerät mit Passphrase oder
 	// Code (mit dem Code danach „Neue Passphrase festlegen“), Passphrase ändern, neuen Code erzeugen, Schlüssel neu
 	// erzeugen und „Verschlüsselte Angaben zurücksetzen“ (Sheet mit zwei Fragen). Alles nur online; ohne TabBar, in
@@ -255,7 +255,7 @@
 	function back() {
 		if (flow) { cancel(); return; }
 		if (history.length > 1) history.back();
-		else goto('/einstellungen#verschluesselung');
+		else goto('/einstellungen/konto');
 	}
 
 	onMount(() => {
@@ -341,8 +341,8 @@
 		{#if done}<p class="donemsg" role="status"><OkText text={done} ok /></p>{:else if unlocked}<p class="donemsg" role="status"><OkText text="Entsperrt. Deine Angaben werden jetzt geladen." ok /></p>{/if}
 		{#if justSetup}
 			<!-- L-Z04: ein Weg, einmal angeboten, als Textknopf in eigener Zeile (kein Link im Satz) -->
-			<p class="mute">Unter Daten kannst du alles als Datei sichern. Das hilft, falls Passphrase und Code einmal verloren gehen.</p>
-			<a class="tl-textbtn" href="/einstellungen#daten">Zu den Daten</a>
+			<p class="mute">Unter „Daten und Datenschutz“ kannst du alles als Datei sichern. Das hilft, falls Passphrase und Code einmal verloren gehen.</p>
+			<a class="tl-textbtn" href="/einstellungen/daten#export">Zu den Daten</a>
 		{/if}
 		{#if !persistent}<Message kind="neutral" box text="Dieser Browser merkt sich den Schlüssel nicht. Nach dem Neuladen fragt die App noch einmal nach der Passphrase." />{/if}
 		<section>

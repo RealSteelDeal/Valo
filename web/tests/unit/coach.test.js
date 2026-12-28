@@ -6,7 +6,7 @@ import { loadSeed } from '../helpers/seed.js';
 import {
 	asksShoulder,
 	validCoach, coach, hasCoach, restrictionsDecided, restrictionsOf, hasSavedArea, avoidTags, askTags, exerciseFlags, ageOf, defaultKraftDays,
-	coachSummary, saveCoach, clearCoach, setEase, easeState, clearRestrictions, setRestrictions, restrictionsState, restoreRestrictions, legacyOpen, showLegacyCard, toCoachForm, fromCoachForm, validateCoachForm, coachTeasers, changedQuestions,
+	coachShort, saveCoach, clearCoach, setEase, easeState, clearRestrictions, setRestrictions, restrictionsState, restoreRestrictions, legacyOpen, showLegacyCard, toCoachForm, fromCoachForm, validateCoachForm, coachTeasers, changedQuestions,
 	LEGACY_AVOID, LEGACY_SHOULDER, LEGACY_BEFORE, STRESS_TAGS, AREAS, isLegacyAccount, legacyAccount, parsePbDate
 } from '../../src/lib/coach.js';
 import { stressWarning } from '../../src/lib/exercises.js';
@@ -94,11 +94,11 @@ test('Vorgabe Krafttage, Alter, Kurzfassung', () => {
 	assert.equal(ageOf({ birth_year: 1990 }, new Date(2026, 11, 4)), 36);
 	assert.equal(ageOf({ birth_year: '' }), null);
 	assert.equal(ageOf({}), null);
-	assert.equal(coachSummary({}), 'Noch nicht ausgefüllt');
-	assert.equal(coachSummary({ v: 1, days: { kraft: 2 }, minutes: 60, prefs: { split: 'ganzkoerper' }, restrictions: [LEGACY_SHOULDER] }), '2× Kraft · 60\u00a0min · Ganzkörper · 1 Einschränkung');
-	assert.equal(coachSummary({ v: 1, days: { kraft: 1 }, prefs: { split: 'egal' } }), '1× Kraft');
-	assert.equal(coachSummary({ v: 1, experience: 'lt6m' }), 'Ausgefüllt');
-	assert.equal(coachSummary({ v: 1, cleared: true, restrictions: [] }), 'Noch nicht ausgefüllt');
+	assert.equal(coachShort({}), 'Noch offen');
+	assert.equal(coachShort({ v: 1, days: { kraft: 2 }, minutes: 60, restrictions: [LEGACY_SHOULDER] }), '2× Kraft');
+	assert.equal(coachShort({ v: 1, days: { kraft: 1 }, prefs: { split: 'egal' } }), '1× Kraft');
+	assert.equal(coachShort({ v: 1, experience: 'lt6m' }), 'Ausgefüllt');
+	assert.equal(coachShort({ v: 1, cleared: true, restrictions: [] }), 'Noch offen');
 });
 
 test('Formular: Rundlauf, Einschränkungen nur wenn berührt, Prüfung', () => {
@@ -193,7 +193,7 @@ test('Andere Einschränkung entscheidet nicht über den Schulter-Vorschlag: Kart
 	assert.deepEqual(restrictionsOf(), [knie, LEGACY_AVOID]);
 	assert.deepEqual(exerciseFlags(dips).avoid, [{ tag: 'dips', area: 'schulter' }], 'Meiden-Rückfall wirkt weiter');
 	assert.deepEqual([...askTags()], ['deep_knee'], 'keine Schulter-Hinweise ohne Entscheidung');
-	assert.equal(coachSummary(coach.get()), '1 Einschränkung');
+	assert.equal(coachShort(coach.get()), 'Ausgefüllt');
 	// Bearbeiten der Knie-Einschränkung lässt den Vorschlag offen
 	setRestrictions([{ ...knie, kind: 'chronisch' }]);
 	assert.equal(showLegacyCard(), true);
@@ -316,14 +316,9 @@ test('Ausrüstung: validCoach nur bekannte Keys, eindeutig, [] bleibt; Formular-
 	assert.equal(toCoachForm({}).gear, null);
 	assert.equal('gear' in fromCoachForm(toCoachForm({})), false, 'nicht beantwortet = kein Schlüssel');
 	assert.deepEqual(fromCoachForm({ ...toCoachForm({}), equipment: 'zuhause', gear: [] }).gear, []);
-	assert.equal(coachSummary({ v: 1, equipment: 'zuhause' }), 'Zuhause · ohne Gerät');
-	assert.equal(coachSummary({ v: 1, equipment: 'zuhause', gear: ['band'] }), 'Zuhause · 1 Gerät');
-	assert.equal(coachSummary({ v: 1, equipment: 'zuhause', gear: ['kurzhantel', 'kettlebell', 'band', 'stange', 'bank'] }), 'Zuhause · 5 Geräte', 'einzeilig: nur die Zahl');
-	assert.equal(coachSummary({ v: 1, equipment: 'zuhause', gear: ['kurzhantel', 'kabel', 'maschine'] }), 'Zuhause · 1 Gerät', 'Kabelzug und Maschinen zählen zuhause nicht');
 	// Zuhause speichert nur Geräte für daheim (Rest aus „Kleines Studio“), das kleine Studio alles
 	assert.deepEqual(fromCoachForm({ ...toCoachForm({}), equipment: 'zuhause', gear: ['kurzhantel', 'kabel', 'band', 'maschine'] }).gear, ['kurzhantel', 'band']);
 	assert.deepEqual(fromCoachForm({ ...toCoachForm({}), equipment: 'studio_klein', gear: ['kabel', 'maschine'] }).gear, ['kabel', 'maschine']);
-	assert.equal(coachSummary({ v: 1, equipment: 'studio', gear: ['band'] }), 'Ausgefüllt');
 });
 
 test('exerciseFlags Katalog 3: Meiden der bisherigen Schulterregel, Hinweise nur mit übernommener Einschränkung', () => {
@@ -369,7 +364,7 @@ test('E6: nur „Was fällt schwer?“ gesetzt gilt nicht als ausgefülltes Trai
 	setEase({ floor: false, impact: false }); // „Nicht nötig“ ohne Trainingsprofil
 	assert.equal(coach.get().v, 1);
 	assert.equal(hasCoach(), false);
-	assert.equal(coachSummary(), 'Noch nicht ausgefüllt');
+	assert.equal(coachShort(), 'Noch offen');
 	setEase({ floor: true });
 	assert.equal(hasCoach(), false);
 	// jede weitere Angabe macht es zum Profil

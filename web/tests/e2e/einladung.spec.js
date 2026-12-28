@@ -4,7 +4,7 @@
 // `db.inviteOpen: false` spielt den Schalter `RegistrationOpen` aus. Registrierung selbst: registrieren.spec.js.
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetFriend } from '../helpers/mock-api.js';
-import { openSetting } from '../helpers/settings.js';
+import { openSetting, settingRow } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -13,7 +13,6 @@ test('F8 Bestandskonto: „Freunde“ sichtbar, Einladen gesperrt mit Grund, sol
 	const db = await mockApi(page);
 	await login(page);
 	const acc = await openSetting(page, 'freunde');
-	await expect(acc.locator(':scope > summary')).toContainText('Einladen noch nicht möglich');
 	await expect(acc).toContainText('5 von 5 Einladungen frei');
 	await expect(acc).toContainText('Ihr seht gegenseitig nichts');
 	await expect(acc.getByRole('button', { name: 'Freund einladen' })).toBeDisabled();
@@ -29,12 +28,11 @@ test('F7 Schalter zu (wie RegistrationOpen false): beide Gründe', async ({ page
 	await mockApi(page, { preset: { inviteOpen: false } });
 	await login(page);
 	const acc = await openSetting(page, 'freunde');
-	await expect(acc.locator(':scope > summary')).toContainText('Einladen noch nicht freigeschaltet');
 	await expect(acc).toContainText('Eingeladene können sich noch nicht registrieren');
 	await expect(acc).toContainText('Angaben für die Datenschutzerklärung');
 });
 
-test('F7 neues Konto ohne Kontingent: kein Akkordeon „Freunde“', async ({ page }) => {
+test('F7 neues Konto ohne Kontingent: keine Zeile „Freunde“', async ({ page }) => {
 	await mockApi(page, { preset: presetFriend() });
 	await page.goto('/');
 	await page.fill('input[type=email]', 'freund@example.at');
@@ -43,8 +41,8 @@ test('F7 neues Konto ohne Kontingent: kein Akkordeon „Freunde“', async ({ pa
 	await expect(page).toHaveURL(/\/willkommen$/);
 	await page.goto('/einstellungen');
 	await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();
-	await expect(page.getByText('Anmeldung', { exact: true })).toBeVisible();
-	await expect(page.locator('details#freunde')).toHaveCount(0);
+	await expect(settingRow(page, 'anmeldung')).toBeVisible();
+	await expect(settingRow(page, 'freunde')).toHaveCount(0);
 });
 
 test('F7 Einladen (Registrierung offen, Betreiber gesetzt): Code einmal sichtbar, Widerrufen mit Rückfrage, Kontingent', async ({ page, context }) => {
@@ -53,7 +51,7 @@ test('F7 Einladen (Registrierung offen, Betreiber gesetzt): Code einmal sichtbar
 	db.about = { ...db.about, operator_ok: true };
 	await login(page);
 	const acc = await openSetting(page, 'freunde');
-	await expect(acc.locator(':scope > summary')).toContainText('1 Einladung frei');
+	await expect(acc).toContainText('1 von 1 Einladung frei');
 	await acc.getByRole('button', { name: 'Freund einladen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Einladung' });
 	const code = sheet.locator('p.code');

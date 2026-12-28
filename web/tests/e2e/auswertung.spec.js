@@ -96,11 +96,10 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	}
 	await expect(page.getByRole('tab')).toHaveCount(5);
 
-	// Export seit E2 unter Einstellungen → „Daten“ (Konzept Einfach 3.0): hier ein Textlink, der das Akkordeon öffnet
+	// Export seit E2 unter Einstellungen → „Daten und Datenschutz“ (Konzept Einfach 3.0): hier ein Textlink dorthin
 	await page.getByRole('link', { name: 'CSV-Export in den Einstellungen' }).click();
-	await expect(page).toHaveURL(/\/einstellungen#daten$/);
-	await expect(page.locator('#daten')).toHaveAttribute('open', '');
-	await expect(page.locator('#daten')).toContainText(/2\sEinheiten/);
+	await expect(page).toHaveURL(/\/einstellungen\/daten#export$/);
+	await expect(page.locator('main')).toContainText(/2\sEinheiten/);
 	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Einheiten als CSV' }).click()]);
 	expect(dl.suggestedFilename()).toMatch(/^valo-\d{4}-\d{2}-\d{2}\.csv$/);
 	const csv = readFileSync(await dl.path(), 'utf8');
@@ -162,8 +161,8 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 
 	// Alte Links mit ?tab=export führen zu Einstellungen → Daten
 	await page.goto('/auswertung?tab=export');
-	await expect(page).toHaveURL(/\/einstellungen#daten$/);
-	await expect(page.locator('#daten')).toContainText('Noch nicht Hochgeladenes ist enthalten');
+	await expect(page).toHaveURL(/\/einstellungen\/daten#export$/);
+	await expect(page.locator('main')).toContainText('Noch nicht Hochgeladenes ist enthalten');
 	const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Einheiten als CSV' }).click()]);
 	const csv = readFileSync(await dl.path(), 'utf8');
 	expect(csv).toContain(';Satz;Beinpresse;1;70;15;;5;nicht hochgeladen');

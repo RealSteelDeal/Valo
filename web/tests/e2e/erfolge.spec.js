@@ -107,10 +107,9 @@ test('Schalter „Erfolge zeigen“: speichert am Konto, aus blendet Zeile, Feie
 	db.user.progress = { v: 1, pauses: [], celebrated: {} };
 	await login(page);
 
-	await page.goto('/einstellungen#erfolge');
+	await page.goto('/einstellungen/tipps');
 	const sw = page.getByRole('switch', { name: /^Erfolge zeigen/ });
 	await expect(sw).toBeChecked();
-	await expect(page.getByText(/Erfolge an/)).toBeVisible();
 	await sw.click();
 	await expect(sw).not.toBeChecked();
 	await expect.poll(() => db.user.progress?.show).toBe(false);
@@ -207,7 +206,7 @@ for (const width of [390, 360]) {
 			await page.getByRole('link', { name: 'Fertig' }).click();
 			await page.locator('.week').waitFor();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-			await page.goto('/einstellungen#erfolge');
+			await page.goto('/einstellungen/tipps');
 			const row = page.getByRole('switch', { name: /^Erfolge zeigen/ });
 			await expect(row).toBeVisible();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

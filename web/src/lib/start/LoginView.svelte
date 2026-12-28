@@ -158,7 +158,7 @@
 			<p class="mute">Noch kein Konto? Den Code bekommst du von jemandem, der {APP_NAME} nutzt.</p>
 			<a class="tl-textbtn" href="/registrieren" data-register>Mit Einladungscode registrieren</a>
 		</div>
-		<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Über die App</a></nav>
+		<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Hilfe und Info</a></nav>
 	</div>
 <ConfirmSheet open={!!switchAsk} title={OTHER_DATA_ASK.title} text={OTHER_DATA_ASK.text} confirmLabel={OTHER_DATA_ASK.label} onconfirm={discardAndLogin} onclose={cancelSwitch} />
 <ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />

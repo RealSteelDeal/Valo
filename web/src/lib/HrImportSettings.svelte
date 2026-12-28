@@ -11,13 +11,13 @@
 	import { actionError } from './safeSend.js';
 	import Copy from '@lucide/svelte/icons/copy';
 
-	// Einstellungen → „Puls & Verbindungen“ → „Puls aus Apple Health“ (Web-App, Verschlanken N14): Import-Schlüssel für
+	// Einstellungen → „Puls aus Apple Health“ (Web-App, routes/einstellungen/puls): Import-Schlüssel für
 	// den Kurzbefehl erzeugen, kopieren, ersetzen, widerrufen; offene Importe ansehen und verwerfen. Einrichten ist eine
 	// Nebenaktion (Rahmenknopf). In der iPhone-App misst der Gurt selbst – dort erscheint der Teil nur, solange noch ein
-	// Schlüssel besteht (zum Widerrufen). onstate({ show, exists, open }) meldet den Stand für den Teaser des Akkordeons.
+	// Schlüssel besteht (zum Widerrufen). heading: Titel „Puls aus Apple Health“ über der Karte (aus, wo die Seite selbst so heißt).
 	// L-Z05: drei nummerierte Schritte (Schlüssel, Kurzbefehl hinzufügen, einmal ausführen); die lange Anleitung ist
 	// Ebene 3 („Kurzbefehl selbst bauen“). Ohne fertigen iCloud-Link steht Schritt 2 als Verweis auf diese Anleitung.
-	let { onstate } = $props();
+	let { heading = true } = $props();
 	let status = $state(readKeyStatus());
 	let online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
 	let newKey = $state(''); // nur bis zum Verlassen der Seite sichtbar, nie gespeichert
@@ -77,8 +77,6 @@
 	}
 	const drop = (row) => run(async () => { await discardImport(row.id); open = open.filter((x) => x.id !== row.id); });
 
-	$effect(() => { onstate?.({ show, exists: !!status.exists, open: open.length }); });
-
 	onMount(() => {
 		const on = () => { online = navigator.onLine !== false; if (online) loadOpen(); };
 		addEventListener('online', on);
@@ -90,8 +88,8 @@
 </script>
 
 {#if show}
-	<div class="hri" id="health-puls">
-		<h4 class="tl-group-label">Puls aus Apple Health</h4>
+	{#if heading}<h2 class="tl-group-label">Puls aus Apple Health</h2>{/if}
+	<div class="card hri" class:lone={!heading} id="health-puls">
 		{#if !status.exists && !newKey}
 			<p>Polar Flow schreibt deine Pulswerte nach Apple Health. Ein Kurzbefehl schickt sie an Valo, die App ordnet sie der Einheit zu.</p>
 		{/if}
@@ -146,7 +144,7 @@
 
 		{#if open.length}
 			<div class="openimp">
-				<h5>Offene Puls-Importe</h5>
+				<h3>Offene Puls-Importe</h3>
 				<ul>
 					{#each open as row (row.id)}
 						<li>
@@ -180,9 +178,10 @@
 />
 
 <style>
-	.hri { display: grid; gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; }
-	.hri p, .hri h4 { margin: 0; }
-	/* Fließtext im Akkordeon „Puls & Verbindungen“ wie die übrigen Erklärungen dort (14 px) */
+	.hri { display: grid; gap: 10px; }
+	.lone { margin-top: var(--section-gap); }
+	.hri p { margin: 0; }
+	/* Fließtext wie auf den übrigen Seiten der Einstellungen (14 px) */
 	.hri p { font-size: var(--fs-md); }
 	/* nur einmal sichtbar: der Schlüssel bricht um statt aus dem Feld zu laufen (K-088) */
 	.key { width: 100%; font: 500 16px ui-monospace, SFMono-Regular, Menlo, monospace; resize: none; overflow-wrap: anywhere; word-break: break-all; }
@@ -195,7 +194,7 @@
 	.danger-text { color: var(--destructive-ink); }
 	.msg { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.openimp { display: grid; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }
-	.openimp h5 { margin: 0; font-size: var(--fs-lg); }
+	.openimp h3 { margin: 0; font-size: var(--fs-lg); }
 	.openimp ul { list-style: none; margin: 0; padding: 0; display: grid; }
 	.openimp li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; }
 	.openimp li + li { border-top: 1px solid var(--border); }

@@ -338,9 +338,9 @@ test('Onboarding „Deine Daten“: verspricht nicht mehr als die Kernpunkte (E7
 	assert.match(CONSENT_A_REQUIRED, /bleibt nur auf diesem Gerät/);
 	assert.doesNotMatch(CONSENT_A_REQUIRED, /kann die App nichts speichern/);
 	assert.match(REVOKE_A, /Konto löschst/);
-	assert.match(REVOKE_B, /in den Einstellungen unter „Datenschutz“/);
+	assert.match(REVOKE_B, /in den Einstellungen unter „Daten und Datenschutz“/);
 	// Widerruf B steht mit seinem Weg auch in den Rechten
-	assert.ok(RIGHTS.some((r) => /Widerruf/.test(r.title) && /Einstellungen unter „Datenschutz“/.test(r.way)));
+	assert.ok(RIGHTS.some((r) => /Widerruf/.test(r.title) && /Einstellungen unter „Daten und Datenschutz“/.test(r.way)));
 	// Bestandskonto ohne Verschlüsselung: zweiter Kernpunkt sagt „unverschlüsselt“ statt Verschlüsselung zu versprechen
 	assert.equal(corePoints(true, false)[1], LEGACY_PLAIN_POINT);
 	assert.match(LEGACY_PLAIN_POINT, /derzeit unverschlüsselt am Server/);

@@ -1,4 +1,4 @@
-// Datenschutz und „Über die App“ (Freunde-Paket 3.7, 6.3, D19–D21, D31). Texte sind ein Entwurf ohne
+// Datenschutz und „Hilfe und Info“ (Freunde-Paket 3.7, 6.3, D19–D21, D31). Texte sind ein Entwurf ohne
 // Rechtsberatung; die Endfassung wird mit einer Fachperson geklärt (Konzept 10). Grundsatz (6.3, D31): Kein Text
 // verspricht mehr Verschlüsselung, als gebaut ist. Stand F-E4 (`E2E_STAGE` 1, freunde-e2e.md 8): Angaben zu Körper und
 // Gesundheit (`SECRET_FIELDS`) und Fortschrittsfotos verschlüsselt das Gerät, sobald das Konto die Verschlüsselung
@@ -173,7 +173,7 @@ export const CORE_POINTS = [
  * Zweiter Kernpunkt für ein Bestandskonto ohne eingerichtete Verschlüsselung (Konzept 3.6, 6.3): Seine Angaben liegen
  * schon lesbar am Server; der Bildschirm „Deine Daten“ sagt das, statt Verschlüsselung zu versprechen.
  */
-export const LEGACY_PLAIN_POINT = 'Deine Angaben liegen derzeit unverschlüsselt am Server; der Betreiber des Servers kann sie technisch lesen. Verschlüsseln kannst du sie in den Einstellungen unter „Verschlüsselung“.';
+export const LEGACY_PLAIN_POINT = 'Deine Angaben liegen derzeit unverschlüsselt am Server; der Betreiber des Servers kann sie technisch lesen. Verschlüsseln kannst du sie in den Einstellungen unter „Konto und Sicherheit“.';
 /**
  * Dritter Kernpunkt dazu: ohne den Halbsatz über ältere Konten und den Betreiber-Satz, die `LEGACY_PLAIN_POINT` schon
  * für diese Person sagt (keine Dublette auf einem Bildschirm, Ebene 1 (8); Review F6).
@@ -197,7 +197,7 @@ export const corePoints = (legacy, e2eOn) => (legacy && !e2eOn ? [CORE_POINTS[0]
  */
 export const ENCRYPTION = [
 	'Zwischen App und Server ist jede Verbindung verschlüsselt (HTTPS).',
-	'Angaben zu Körper und Gesundheit (Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen, Grund einer Pause) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest (in den Einstellungen unter „Verschlüsselung“). Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du, geschützt mit deiner Passphrase und einem Wiederherstellungscode. Ohne Passphrase und Code sind sie verloren – auch für den Betreiber.',
+	'Angaben zu Körper und Gesundheit (Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten, Notizen zu Übungen, Tipp-Einstellungen, Grund einer Pause) und Fortschrittsfotos verschlüsselt die App auf deinem Gerät, sobald du die Verschlüsselung einrichtest (in den Einstellungen unter „Konto und Sicherheit“). Dann liegen sie am Server nur verschlüsselt; den Schlüssel hast nur du, geschützt mit deiner Passphrase und einem Wiederherstellungscode. Ohne Passphrase und Code sind sie verloren – auch für den Betreiber.',
 	'Konten, die ab dem 4.12.2026 angelegt wurden, laden diese Angaben erst nach dem Einrichten hoch; bis dahin bleiben sie nur auf dem Gerät. Für ältere Konten ist die Verschlüsselung freiwillig; ohne sie liegen die Angaben lesbar am Server, nur den Grund einer Pause lädt die App auch dann erst nach dem Einrichten hoch. Schaltet ein älteres Konto sie ein, bleiben frühere Stände in Sicherungen des Servers, bis diese überschrieben werden.',
 	'Trainings (Sätze, Gewichte, Dauer, Ausdauer-Minuten) sowie Puls, Schulterwert und Notiz je Einheit liegen am Server unverschlüsselt, weil der Server daraus den Wochenrückblick berechnet; ebenso sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans) mit Puls und Notiz und die laufende Einheit, solange sie läuft (danach bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete; länger bleiben die Kennungen von bis zu 40 früheren Einheiten, die meist den Startzeitpunkt enthalten).',
 	'Puls aus Apple Health über den Kurzbefehl liegt bis zur Zuordnung zu einer Einheit, höchstens 14 Tage, unverschlüsselt am Server.',
@@ -224,8 +224,8 @@ export const ONBOARDING_FACTS = [
 /** Ohne A (Pflicht ab dem Stichtag): kein Weg daran vorbei außer Abmelden (Konzept 3.6, D8). */
 export const CONSENT_A_REQUIRED = 'Ohne deine Einwilligung speichert die App nichts am Server. Was du bis dahin eingibst, bleibt nur auf diesem Gerät.';
 /** Widerruf A bzw. B, unter den Einwilligungen (Art. 7 Abs. 3). */
-export const REVOKE_A = 'Widerrufen kannst du diese Einwilligung, indem du dein Konto löschst (in den Einstellungen unter „Konto löschen“). Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';
-export const REVOKE_B = 'Widerrufen kannst du jederzeit in den Einstellungen unter „Datenschutz“; die Angaben werden dann gelöscht. Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';
+export const REVOKE_A = 'Widerrufen kannst du diese Einwilligung, indem du dein Konto löschst (in den Einstellungen unter „Konto und Sicherheit“). Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';
+export const REVOKE_B = 'Widerrufen kannst du jederzeit in den Einstellungen unter „Daten und Datenschutz“; die Angaben werden dann gelöscht. Was bis dahin verarbeitet wurde, bleibt rechtmäßig.';
 
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
@@ -254,11 +254,11 @@ export const RECIPIENTS = [
 
 /** Deine Rechte (Abs. 2 lit. b–d) mit dem Weg in der App (Export und Konto löschen seit F4 in den Einstellungen). */
 export const RIGHTS = [
-	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur die Angaben dazu – Datum, Ansicht, Bildmaße, Zeitpunkte und ob verschlüsselt –, ohne die Bilder; verschlüsselte Angaben macht dein entsperrtes Gerät dafür lesbar) sowie Einheiten und Körperdaten als CSV, beides in den Einstellungen unter „Daten“; Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite. Meldungen stehen mit Text und technischen Angaben in der Datei, ohne das Bild.' },
+	{ title: 'Auskunft und Datenübertragbarkeit', way: 'Alles als Datei (JSON, bei Fotos nur die Angaben dazu – Datum, Ansicht, Bildmaße, Zeitpunkte und ob verschlüsselt –, ohne die Bilder; verschlüsselte Angaben macht dein entsperrtes Gerät dafür lesbar) sowie Einheiten und Körperdaten als CSV, beides in den Einstellungen unter „Daten und Datenschutz“; Fortschrittsfotos über „Alle Fotos sichern“ auf der Fotos-Seite. Meldungen stehen mit Text und technischen Angaben in der Datei, ohne das Bild.' },
 	{ title: 'Berichtigung', way: 'Einheiten, Aktivitäten, Körperdaten und Profile in der App bearbeiten.' },
-	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto in den Einstellungen mit „Konto löschen“ (mit deinem Passwort), Passkeys dort unter „Anmeldung“. Einzelne Meldungen löscht der Betreiber auf Anfrage (Kontakt oben).' },
+	{ title: 'Löschung', way: 'Einzelne Einträge in der App löschen; das ganze Konto in den Einstellungen unter „Konto und Sicherheit“ mit „Konto löschen“ (mit deinem Passwort), einzelne Passkeys ebenfalls dort. Einzelne Meldungen löscht der Betreiber auf Anfrage (Kontakt oben).' },
 	{ title: 'Einschränkung und Widerspruch', way: 'An den Betreiber wenden (Kontakt oben).' },
-	{ title: 'Widerruf der Einwilligung', way: 'Jederzeit mit Wirkung für die Zukunft: Gesundheitsangaben (Einschränkungen, ärztliche Klärung) mit dem Schalter in den Einstellungen unter „Datenschutz“; Trainings-, Körper- und Pulsdaten, indem du das Konto löschst.' },
+	{ title: 'Widerruf der Einwilligung', way: 'Jederzeit mit Wirkung für die Zukunft: Gesundheitsangaben (Einschränkungen, ärztliche Klärung) mit dem Schalter in den Einstellungen unter „Daten und Datenschutz“; Trainings-, Körper- und Pulsdaten, indem du das Konto löschst.' },
 	{ title: 'Beschwerde', way: 'Bei der Datenschutzbehörde (in Österreich: dsb.gv.at).' }
 ];
 

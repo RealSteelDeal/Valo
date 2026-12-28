@@ -128,7 +128,7 @@
 			</Disclosure>
 		{/if}
 		<Message kind="info" box text={DRAFT_NOTE} />
-		<p class="endlink"><a class="link" href="/ueber">Über die App</a></p>
+		<p class="endlink"><a class="link" href="/ueber">Hilfe und Info</a></p>
 	</section>
 </main>
 

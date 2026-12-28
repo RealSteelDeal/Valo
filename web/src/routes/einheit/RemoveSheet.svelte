@@ -52,7 +52,7 @@
 		{:else if view.dislike === 'locked'}
 			<p class="mute why">Dafür erst die verschlüsselten Angaben entsperren. <a class="tl-textbtn" href="/einstellungen/sicherheit">Entsperren</a></p>
 		{:else}
-			<p class="mute why">Dafür braucht die App deine Einwilligung zu Gesundheitsangaben. <a class="tl-textbtn" href="/einstellungen#datenschutz">Einwilligungen ändern</a></p>
+			<p class="mute why">Dafür braucht die App deine Einwilligung zu Gesundheitsangaben. <a class="tl-textbtn" href="/einstellungen/daten">Einwilligungen ändern</a></p>
 		{/if}
 		<NetOnly verb="Routinen ändern" />
 		{#if error}<p class="err" role="alert">{error}</p>{/if}

@@ -78,7 +78,7 @@
 
 	// „Verlauf“ (Verschlanken V20 b, N24): Auswertung und Einheiten-Liste als Segmente Überblick · Übungen · Schulter ·
 	// Einheiten; /auswertung und /einheiten leiten hierher weiter (`legacyTarget`). Der Export liegt seit E2 unter
-	// Einstellungen → Daten (Konzept Einfach 3.0); `?tab=export` leitet dorthin.
+	// Einstellungen → Daten und Datenschutz (Konzept Einfach 3.0); `?tab=export` leitet dorthin.
 	const TABS = VERLAUF_TABS;
 	// Hinweise nach dem Speichern bzw. Löschen (Segment „Einheiten“) gelten einmal, nicht nach einem Segmentwechsel
 	const NOTICE_PARAMS = ['gespeichert', 'geloescht', 'nachgetragen', 'aktivitaet', 'min', 'doppelt'];
@@ -499,7 +499,7 @@
 		if (!to?.url || !pb.authStore.isValid) return;
 		const q = to.url.searchParams;
 		if (q.get('tab') === 'gewicht') { goto('/koerper', { replaceState: true }); return; } // Gewicht ist jetzt unter „Körper“
-		if (q.get('tab') === 'export') { goto('/einstellungen#daten', { replaceState: true }); return; }
+		if (q.get('tab') === 'export') { goto('/einstellungen/daten#export', { replaceState: true }); return; }
 		tab = TABS.some((t) => t[0] === q.get('tab')) ? q.get('tab') : 'woche';
 		if (q.get('u')) exPick = q.get('u');
 		if (q.get('g')) cDev = q.get('g');
@@ -779,7 +779,7 @@
 							<LockedNote text="Für die Schätzung braucht die App dein Körperprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 						{:else}
 							<p class="mute small">Für die Schätzung fehlen Geschlecht, Jahrgang und Gewicht.</p>
-							<a class="tl-textbtn" href="/einstellungen#koerperprofil">Ergänzen</a>
+							<a class="tl-textbtn" href="/einstellungen/koerper">Ergänzen</a>
 						{/if}
 					</Disclosure>
 
@@ -951,7 +951,7 @@
 		<WhySheet item={briskSheet} onclose={() => (briskSheet = null)} onok={() => (briskSheet = null)} />
 		<StreakSheet open={streakOpen} {prog} {weeks} {paused} {streak} now={sheetNow} {onpause} onclose={() => (streakOpen = false)} />
 		<PauseSheet open={pauseOpen} plan={notifyV.plan} list={routines(catalog.templates)} {catalog} goal={goalOf(gLog, catalog.templates)} minutes={(r) => routineStats(fromLegacy(r, 'a', catalog.exercises), catalog.exercises).minutes} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
-		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen#daten">CSV-Export in den Einstellungen</a></p>{/if}
+		{#if entries.length || activities.length}<p class="exportlink mute"><a href="/einstellungen/daten#export">CSV-Export in den Einstellungen</a></p>{/if}
 	{/if}
 </main>
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />

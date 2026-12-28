@@ -1,17 +1,18 @@
 <!--
-	Einstellungen → Konto → „Anmeldung“ (Passkeys W2, 13. 12. 2026): Passkeys dieses Kontos mit Name und letzter
+	Einstellungen → „Konto und Sicherheit“ (Passkeys W2, 13. 12. 2026): Passkeys dieses Kontos mit Name und letzter
 	Benutzung, „Passkey hinzufügen“ (Face ID bzw. Touch ID bestätigt) und „Entfernen“ mit Rückfrage. Das Passwort bleibt
 	gültig. Alles braucht Netz; im Browser und in der Home-Bildschirm-App über WebAuthn, in der iPhone-App über das native Modul (passkey.js).
 -->
 <script>
 	import Skeleton from './Skeleton.svelte';
+	import NetOnly from './NetOnly.svelte';
 	import Message from './Message.svelte';
 	import OkText from './OkText.svelte';
 	import ConfirmSheet from './ConfirmSheet.svelte';
 	import { addPasskey, listPasskeys, removePasskey, passkeyRows, passkeyError, deviceName } from './passkey.js';
 	import Plus from '@lucide/svelte/icons/plus';
 
-	let { online = true, active = false } = $props();
+	let { online = true } = $props();
 
 	let list = $state(null);
 	let loadErr = $state('');
@@ -32,7 +33,7 @@
 		}
 	}
 	$effect(() => {
-		if (active && online) refresh();
+		if (online) refresh();
 	});
 
 	async function add() {
@@ -67,8 +68,8 @@
 	}
 </script>
 
-<div class="pk" data-testid="passkeys">
-	<h4 class="tl-group-label">Passkeys</h4>
+<h2 class="tl-group-label">Passkeys</h2>
+<div class="card pk" data-testid="passkeys">
 	<p class="mute">Mit einem Passkey meldest du dich per Face ID oder Touch ID an. Valo bekommt nur einen öffentlichen Schlüssel, nie dein Gesicht oder deinen Fingerabdruck. Das Passwort gilt weiter.</p>
 	{#if loadErr && !list}
 		<Message kind="error" text={loadErr} />
@@ -85,6 +86,7 @@
 			{/each}
 		</ul>
 	{/if}
+	{#if list}<NetOnly verb="Passkeys ändern" show={!online} />{/if}
 	<button class="secondary" disabled={!online || busy} onclick={add}><Plus aria-hidden="true" />Passkey hinzufügen</button>
 	{#if msg}<Message kind="error" text={msg} />{/if}
 	{#if ok}<p class="mute" role="status"><OkText text={ok} ok saved /></p>{/if}

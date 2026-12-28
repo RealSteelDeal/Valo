@@ -7,7 +7,7 @@
 	// - 'policy': A zu einer älteren Fassung: Liste der Änderungen, Häkchen A (und B, falls erteilt), einmal je Fassung,
 	//   kein Server-Block (D9).
 	// „Nicht jetzt“ merkt die Fassung am Konto (users.onboarding.privacy). Einwilligungen nur über die Route, nur online.
-	// ?erneut (aus Einstellungen → Konto → Datenschutz) zeigt den Bildschirm auch nach „Nicht jetzt“.
+	// ?erneut (aus Einstellungen → Daten und Datenschutz) zeigt den Bildschirm auch nach „Nicht jetzt“.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -159,7 +159,7 @@
 
 <main class="cs" data-consent-mode={mode || undefined} aria-busy={!mode}>
 	{#if mode}
-		<PageHeader docTitle={false} title={TITLE[mode]} back={back ? '/einstellungen#datenschutz' : undefined} bar={false} />
+		<PageHeader docTitle={false} title={TITLE[mode]} back={back ? '/einstellungen/daten' : undefined} bar={false} />
 		{#if mode === 'required'}
 			<section class="cs-body">
 				<p class="cs-lead">{CONSENT_A_REQUIRED}</p>
@@ -230,7 +230,7 @@
 						{#if bLocked}<LockedNote text="Widerrufen löscht die Einschränkungen in deinem Trainingsprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 						{#if bMsg}<p class="cs-small" role="alert">{bMsg}</p>{/if}
 					</div>
-					<p class="cs-small">Später änderst du das in den Einstellungen unter Datenschutz.</p>
+					<p class="cs-small">Später änderst du das in den Einstellungen unter „Daten und Datenschutz“.</p>
 				{/if}
 				<a class="cs-link" href="/datenschutz">Datenschutzerklärung lesen</a>
 			</section>

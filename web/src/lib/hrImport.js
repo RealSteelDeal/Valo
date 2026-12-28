@@ -250,7 +250,7 @@ export function nearbyText(list, session) {
 	const n = near.reduce((a, r) => a + (r.info?.n || 0), 0);
 	const every = near.length === 1 ? near[0].info?.every : 0;
 	const why = near.some((r) => r.state === 'ambiguous') ? 'passt zu mehreren Einheiten' : 'zu wenig oder außerhalb der Einheit für eine Zuordnung';
-	return `Angekommen: ${importInfo({ n, every })} – ${why}. Mehr dazu in den Einstellungen unter „Puls & Verbindungen“, Abschnitt „Offene Puls-Importe“.`;
+	return `Angekommen: ${importInfo({ n, every })} – ${why}. Mehr dazu in den Einstellungen unter „${pulseTitle()}“, Abschnitt „Offene Puls-Importe“.`;
 }
 
 // ---------- Schlüssel (Status als Cache für die Knöpfe; der Schlüssel selbst wird nie gespeichert) ----------
@@ -261,6 +261,8 @@ export function readKeyStatus() {
 function writeKeyStatus(v) {
 	try { localStorage.setItem(KEY_CACHE, JSON.stringify({ exists: !!v.exists, created: v.created || '', last_used: v.last_used || '' })); } catch { /* voll */ }
 }
+/** Name der Zeile und Seite in den Einstellungen: Den Gurt gibt es nur in der iPhone-App, im Browser steht dort nur der Import. */
+export const pulseTitle = () => (isNative() ? 'Pulsgurt und Health' : 'Puls aus Apple Health');
 /** Knopf „Puls aus Apple Health holen“: nur in der Web-App und mit eingerichtetem Schlüssel. */
 export const canFetchHealth = () => !isNative() && readKeyStatus().exists;
 

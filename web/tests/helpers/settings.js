@@ -1,14 +1,24 @@
 import { expect } from '@playwright/test';
+import { settingsTarget } from '../../src/lib/settingsRoutes.js';
 
-// E2 (Verschlanken N14): Die Einstellungen sind eine Seite mit Akkordeons. Ein Anker öffnet sein Akkordeon
-// (`#pulsgurt` und `#health-puls` öffnen „Puls & Verbindungen“); mit `goto: false` klappt der Helfer es auf der
-// offenen Seite über die Zeile auf. Rückgabe: das `details` des Akkordeons.
-const HOST = { pulsgurt: 'puls', 'health-puls': 'puls' };
+// Einstellungen (28. 12. 2026, Lukas „A: Kurze Liste“): eine Liste, je Thema eine eigene Seite. `id` ist der frühere
+// Anker (`puls`, `anmeldung` …). `openSetting` öffnet die Seite dazu, mit `goto: false` ohne Neuladen über die Liste
+// (Tab „Einstellungen“, dann die Zeile). Rückgabe: `main` der Seite.
+const pathOf = (id) => settingsTarget(id).split('#')[0];
+
+/** Zeile der Liste zu einem Thema; ihr Text nennt Titel, Stand und Markierungen. */
+export const settingRow = (page, id) => page.locator(`main a.tl-acc-link[href="${pathOf(id)}"]`);
 
 export async function openSetting(page, id, { goto = true } = {}) {
-	const acc = page.locator(`details#${HOST[id] || id}`);
-	if (goto) await page.goto(`/einstellungen#${id}`);
-	else if ((await acc.getAttribute('open')) === null) await acc.locator(':scope > summary').click();
-	await expect(acc).toHaveAttribute('open', '');
-	return acc;
+	const path = pathOf(id);
+	const at = new RegExp(`${path}(#[a-z-]+)?$`);
+	if (goto) await page.goto(settingsTarget(id));
+	else if (!at.test(page.url())) {
+		if (!/\/einstellungen$/.test(page.url())) await page.locator('nav.tabbar a[href="/einstellungen"]').click();
+		await settingRow(page, id).click();
+	}
+	await expect(page).toHaveURL(at);
+	const main = page.locator('main');
+	await expect(main.locator('h1')).toBeVisible();
+	return main;
 }

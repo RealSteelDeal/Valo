@@ -3,7 +3,7 @@ import { mockApi, login } from '../helpers/mock-api.js';
 import { EXERCISE_NAMES } from '../../src/lib/exerciseNames.js';
 import { MEDIA_GAPS } from '../../src/lib/media.data.js';
 
-// Freunde-Paket F3 (Konzept 3.7, 6.3, 9): Datenschutz und „Über die App“ öffentlich, ohne TabBar, Betreiberangaben
+// Freunde-Paket F3 (Konzept 3.7, 6.3, 9): Datenschutz und „Hilfe und Info“ öffentlich, ohne TabBar, Betreiberangaben
 // und Sicherungsfrist zur Laufzeit aus /api/about; ohne Werte „Angaben folgen“.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -63,7 +63,7 @@ test('ohne Netz: Seite bleibt lesbar, Hinweis statt Betreiberangaben', async ({ 
 	await expect(page.getByTestId('backups')).toHaveText('Sicherungen: ohne Netz nicht abrufbar.');
 	// /ueber genauso: Stand des Servers und Betreiber mit demselben Hinweis
 	await page.goto('/ueber');
-	await expect(page.getByRole('heading', { level: 1, name: 'Über die App' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Hilfe und Info' })).toBeVisible();
 	await expect(page.getByText('Diese Angaben kommen vom Server; ohne Netz stehen sie hier nicht.')).toBeVisible();
 	await expect(page.locator('dl.facts').nth(1).locator('dd')).toHaveText(Array(4).fill('ohne Netz nicht abrufbar'));
 	await expect(page.locator('dl.facts').first().locator('dd').nth(1)).toHaveText('ohne Netz nicht abrufbar');
@@ -96,7 +96,7 @@ test('Bildnachweise ohne Anmeldung: Übungsnamen statt Keys, kein Katalog im Spe
 	const catalogReads = [];
 	page.on('request', (r) => { if (/\/api\/collections\/(exercises|templates)\//.test(r.url())) catalogReads.push(r.url()); });
 	await page.goto('/');
-	await page.getByRole('navigation', { name: 'Rechtliches' }).getByRole('link', { name: /Über die App/ }).click();
+	await page.getByRole('navigation', { name: 'Rechtliches' }).getByRole('link', { name: /Hilfe und Info/ }).click();
 	await page.getByRole('link', { name: /^Bildnachweise/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Bildnachweise' })).toBeVisible();
 	await expect(page.locator('#m-lz h3')).toContainText('Latzug');
@@ -111,15 +111,15 @@ test('Bildnachweise ohne Anmeldung: Übungsnamen statt Keys, kein Katalog im Spe
 	expect(catalogReads).toEqual([]);
 });
 
-test('Einstellungen → Über die App: Stand, Betreiber, Lizenzen, Bildnachweise; zurück in die Einstellungen', async ({ page }) => {
+test('Einstellungen → Hilfe und Info: Stand, Betreiber, Lizenzen, Bildnachweise; zurück in die Einstellungen', async ({ page }) => {
 	const db = await mockApi(page);
 	db.about = { ...db.about, ...OPERATOR, version: '0123456789abcdef0123456789abcdef01234567' };
 	await login(page);
 	await page.goto('/einstellungen');
-	// Seit E2 (Verschlanken N14) eine Zeile „Über die App“ unter „Konto“; Datenschutz, Lizenzen und Bildnachweise dort
+	// Eine Zeile „Hilfe und Info“ unter „Konto“; Datenschutzerklärung, Lizenzen und Bildnachweise dort
 	await expect(page.getByRole('link', { name: /^Datenschutz/ })).toHaveCount(0);
-	await page.getByRole('link', { name: /^Über die App/ }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Über die App' })).toBeVisible();
+	await page.getByRole('link', { name: /^Hilfe und Info/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Hilfe und Info' })).toBeVisible();
 	await expect(page.locator('nav.tabbar, [data-tabbar]')).toHaveCount(0);
 	await expect(page.locator('dl.facts').first().locator('dd').nth(1)).toHaveText('0123456');
 	await expect(page.locator('dl.facts').first().locator('dd').first()).toHaveText(/^\d{1,2}\.\d{1,2}\.\d{4}, \d{2}:\d{2}$/); // Datum ohne Leerzeichen (Korrektur B2, B19)
@@ -140,11 +140,11 @@ test('Einstellungen → Über die App: Stand, Betreiber, Lizenzen, Bildnachweise
 	for (const l of links) expect(l.iconTop >= l.lastTop - 2 && l.iconTop <= l.lastBottom).toBe(true);
 	await page.goBack();
 	await page.getByRole('button', { name: 'Zurück' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Über die App' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Hilfe und Info' })).toBeVisible();
 	await page.getByRole('link', { name: /^Datenschutz/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Datenschutz' })).toBeVisible();
 	// Korrektur B2, B48: Abschluss-Link mit Abschnittsabstand unter dem Entwurfs-Kasten
-	const end = await page.getByRole('link', { name: 'Über die App', exact: true }).evaluate((a) => { const p = a.closest('p'); const box = p.previousElementSibling.getBoundingClientRect(); return p.getBoundingClientRect().top - box.bottom; });
+	const end = await page.getByRole('link', { name: 'Hilfe und Info', exact: true }).evaluate((a) => { const p = a.closest('p'); const box = p.previousElementSibling.getBoundingClientRect(); return p.getBoundingClientRect().top - box.bottom; });
 	expect(end).toBeGreaterThanOrEqual(24);
 	await page.getByRole('button', { name: 'Zurück' }).click();
 	await page.getByRole('button', { name: 'Zurück' }).click();

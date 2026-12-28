@@ -122,10 +122,11 @@
 </script>
 
 {#if canPlace}
-	<div class="sx" data-testid="studio-erkennung">
+	<h2 class="tl-group-label">Ankommen</h2>
+	<div class="card sx" data-testid="studio-erkennung">
 		<SettingRow title="Studio-Erkennung" help="Erkennt beim Öffnen der App, ob du im Studio bist, und bietet den Start an. Der Standort bleibt auf diesem Gerät." checked={studio.on || explain} onchange={(e) => toggle(e.currentTarget.checked)} />
 		{#if explain}
-			<div class="card" role="group" aria-label="Im Studio erkennen">
+			<div class="explain" role="group" aria-label="Im Studio erkennen">
 				<MapPin aria-hidden="true" />
 				<div class="body">
 					<b>Im Studio erkennen</b>
@@ -157,7 +158,8 @@
 {/if}
 
 {#if canLive && liveState !== 'unsupported'}
-	<div class="sx" data-testid="live-aktivitaet">
+	<h2 class="tl-group-label">Sperrbildschirm</h2>
+	<div class="card sx" data-testid="live-aktivitaet">
 		<SettingRow title="Live-Aktivität" help="Zeigt die laufende Einheit mit Pause und Timer auf dem Sperrbildschirm." checked={liveOn} onchange={(e) => toggleLive(e.currentTarget.checked)} />
 		<SettingRow title="Puls in der Live-Aktivität" help="Mit Pulsgurt. Der Sperrbildschirm ist auch für andere sichtbar." checked={liveOn && liveHr} disabled={!liveOn} onchange={(e) => toggleLiveHr(e.currentTarget.checked)} />
 		{#if liveOn && liveState === 'off'}
@@ -168,13 +170,14 @@
 {/if}
 
 <style>
-	.sx { display: grid; gap: 8px; }
+	.sx { display: grid; gap: 8px; padding-block: 4px; }
+	.sx > :last-child:not(:first-child, :global(.tl-setting)) { margin-bottom: 8px; }
 	.sx p { margin: 0; font-size: var(--fs-md); }
 	.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 	.acts button { gap: 6px; }
 	.acts button :global(svg) { width: 18px; height: 18px; flex: none; }
-	.card { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
-	.card > :global(svg) { width: 22px; height: 22px; flex: none; color: var(--icon, var(--muted-foreground)); margin-top: 2px; }
-	.card .body { display: grid; gap: 6px; min-width: 0; }
-	.card b { font-size: var(--fs-base); }
+	.explain { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+	.explain > :global(svg) { width: 22px; height: 22px; flex: none; color: var(--icon, var(--muted-foreground)); margin-top: 2px; }
+	.explain .body { display: grid; gap: 6px; min-width: 0; }
+	.explain b { font-size: var(--fs-base); }
 </style>

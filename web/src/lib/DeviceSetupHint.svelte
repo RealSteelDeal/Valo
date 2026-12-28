@@ -1,6 +1,6 @@
 <!--
 	Hinweiszeile auf Start nach der Anmeldung auf einem neuen Gerät (L-Z16): eine Zeile, keine Karte. „Einrichten“ führt
-	zu den Mitteilungen (die Markierungen in den Einstellungen bleiben), „Später“ beendet Hinweis und Markierungen.
+	zu den Mitteilungen (die Aufforderung in den Einstellungen bleibt), „Später“ beendet beides.
 	Vorrang auf Start (M-07): Schlüssel 'new_device' in START_HINTS; die Seite fragt `showStartHint` und zeigt die Zeile im
 	Hinweisplatz nur, wenn kein vorrangiger Hinweis steht (sonst hinter „Noch n Hinweise“). `onclose`: Zeile ausblenden.
 -->
@@ -14,7 +14,7 @@
 	function setup() {
 		hideStartHint();
 		onclose?.();
-		goto('/einstellungen#mitteilungen');
+		goto('/einstellungen/mitteilungen');
 	}
 	function later() {
 		dismissDeviceSetup();

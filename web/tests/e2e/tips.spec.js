@@ -50,15 +50,15 @@ test('Startseite: Schulter-Tipp unter „Heute“, „Warum?“ mit Quelle, „V
 	await expect(page.locator('article.tipcard')).toHaveCount(0);
 
 	// Ausgeblendete zurücksetzen → wieder da
-	await page.goto('/einstellungen#tipps');
+	await page.goto('/einstellungen/tipps');
 	await page.getByRole('button', { name: 'Ausgeblendete Tipps zurücksetzen (1)' }).click();
-	await expect(page.locator('#tipps')).toContainText('Zurückgesetzt');
+	await expect(page.locator('main')).toContainText('Zurückgesetzt');
 	await expect.poll(() => db.user.tips?.seen?.shoulder_rise).toBeUndefined();
 	await page.goto('/');
 	await expect(page.locator('article.tipcard')).toContainText('Schulter: zuletzt 5');
 
 	// Hauptschalter aus → keine Karte; an, aber Sicherheit aus → keine Karte
-	await page.goto('/einstellungen#tipps');
+	await page.goto('/einstellungen/tipps');
 	await page.locator('#tipp-arten > summary').click(); // „Welche Tipps?“ ist eingeklappt (Ebene 3)
 	await page.getByRole('switch', { name: /^Tipps anzeigen/ }).click();
 	await expect(page.getByRole('switch', { name: 'Sicherheit', exact: true })).toBeDisabled();
@@ -66,7 +66,7 @@ test('Startseite: Schulter-Tipp unter „Heute“, „Warum?“ mit Quelle, „V
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible();
 	await expect(page.locator('article.tipcard')).toHaveCount(0);
-	await page.goto('/einstellungen#tipps');
+	await page.goto('/einstellungen/tipps');
 	await page.locator('#tipp-arten > summary').click(); // „Welche Tipps?“ ist eingeklappt (Ebene 3)
 	await page.getByRole('switch', { name: /^Tipps anzeigen/ }).click();
 	await page.getByRole('switch', { name: 'Sicherheit', exact: true }).click();
@@ -76,7 +76,7 @@ test('Startseite: Schulter-Tipp unter „Heute“, „Warum?“ mit Quelle, „V
 	await expect(page.locator('article.tipcard')).toHaveCount(0);
 
 	// „Nicht mehr zeigen“ über das Menü
-	await page.goto('/einstellungen#tipps');
+	await page.goto('/einstellungen/tipps');
 	await page.locator('#tipp-arten > summary').click(); // „Welche Tipps?“ ist eingeklappt (Ebene 3)
 	await page.getByRole('switch', { name: 'Sicherheit', exact: true }).click();
 	await page.goto('/');

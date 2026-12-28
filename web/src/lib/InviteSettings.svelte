@@ -1,5 +1,5 @@
 <!--
-	Einstellungen → Konto → „Freunde“ (Freunde-Paket F7, Konzept freunde.md 3.1, 3.5, 6.1, D3, D11): Einladungen
+	Einstellungen → „Freunde“ (Freunde-Paket F7, Konzept freunde.md 3.1, 3.5, 6.1, D3, D11): Einladungen
 	(Kontingent aus `inviters` bzw. Vorgabe), Liste mit Stand, Widerrufen offener Codes und – für eingeladene Konten –
 	ein Code zum Zurücksetzen des Passworts (30 min). Codes erscheinen nur einmal (CodeSheet). Einladen ist gesperrt,
 	solange die Registrierung zu ist (F8) bzw. die Betreiberangaben fehlen; der Grund steht unter dem Knopf. Alles braucht
@@ -13,7 +13,8 @@
 	import { netOnly } from './words.js';
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 
-	let { online = true, active = false, list = $bindable(null) } = $props();
+	let { online = true } = $props();
+	let list = $state(null);
 
 	let loadErr = $state('');
 	let busy = $state(false);
@@ -34,9 +35,9 @@
 			loadErr = inviteError(e);
 		}
 	}
-	// Beim Aufklappen frisch vom Server (ein Freund kann die Einladung inzwischen angenommen haben)
+	// Beim Öffnen frisch vom Server (ein Freund kann die Einladung inzwischen angenommen haben)
 	$effect(() => {
-		if (active && online) refresh();
+		if (online) refresh();
 	});
 
 	async function invite() {
@@ -98,7 +99,7 @@
 		{/if}
 		{#if msg}<Message kind="error" text={msg} />{/if}
 		{#if rows.length}
-			<h4 class="tl-group-label">Deine Einladungen</h4>
+			<h2 class="tl-group-label">Deine Einladungen</h2>
 			<ul class="rows">
 				{#each rows as r (r.id)}
 					<li data-state={r.state}>

@@ -14,7 +14,7 @@ test('Ton und Vorwarnung: gespeichert auf dem Gerät, Vorwarnung nur mit Ton, bl
 	});
 	await mockApi(page);
 	await login(page);
-	await page.goto('/einstellungen#studio');
+	await page.goto('/einstellungen/studio');
 	await expect(page.getByRole('heading', { name: 'Im Studio' })).toBeVisible();
 	const sound = page.getByRole('switch', { name: /Ton bei Pausen- und Timer-Ende/ });
 	const warn = page.getByRole('switch', { name: /Vorwarnung 3 Sekunden vorher/ });
@@ -45,7 +45,7 @@ test('Ton und Vorwarnung: gespeichert auf dem Gerät, Vorwarnung nur mit Ton, bl
 	page.off('load', onLoad);
 	expect(await stored(page, 'tl-owner')).toBe('u1');
 	expect(await stored(page, 'tl-last')).toBeNull();
-	await page.goto('/einstellungen#studio');
+	await page.goto('/einstellungen/studio');
 	await expect(sound).toBeChecked();
 	await expect(warn).toBeChecked();
 });
@@ -55,8 +55,8 @@ test('Scheiben: 1,25 abwählen ändert den Rechner, Scheiben-Übung entfernen (m
 	p.user.plates = { avail: [25, 20, 15, 10, 5, 2.5, 1.25], ex: { bp: { base: 20, sides: 2 } } };
 	const db = await mockApi(page, { preset: p });
 	await login(page);
-	// L-Z01: eigenes Akkordeon „Scheiben & Gewichte“, je Übung eine Zeile, die das Sheet „Gewicht“ öffnet
-	await page.goto('/einstellungen#scheiben');
+	// L-Z01: eigene Seite „Scheiben und Gewichte“, je Übung eine Zeile, die das Sheet „Gewicht“ öffnet
+	await page.goto('/einstellungen/scheiben');
 	const rows = page.locator('.prows li');
 	await expect(rows).toHaveCount(1);
 	await expect(rows.first()).toContainText('Beinpresse');
@@ -80,7 +80,7 @@ test('Scheiben: 1,25 abwählen ändert den Rechner, Scheiben-Übung entfernen (m
 	await expect(sheet.getByRole('button', { name: /^65\skg übernehmen/ })).toBeVisible();
 	await page.keyboard.press('Escape');
 
-	await page.goto('/einstellungen#scheiben');
+	await page.goto('/einstellungen/scheiben');
 	await rows.first().getByRole('button').click();
 	const gear = page.getByRole('dialog', { name: /^Gewicht: Beinpresse/ });
 	await gear.getByRole('button', { name: 'Einrichtung entfernen' }).click();
@@ -120,8 +120,7 @@ test('Scheiben: die letzte verfügbare Scheibe bleibt ausgewählt', async ({ pag
 	const db = await mockApi(page);
 	db.user.plates = { avail: [20], ex: {} };
 	await login(page);
-	await page.goto('/einstellungen#studio');
-	await page.locator('#scheiben > summary').click(); // ohne Scheiben-Übung eingeklappt
+	await page.goto('/einstellungen/scheiben');
 	const chip = page.getByRole('button', { name: '20 kg', exact: true });
 	await expect(chip).toHaveAttribute('aria-pressed', 'true');
 	await expect(chip).toHaveAttribute('aria-disabled', 'true');
@@ -136,22 +135,25 @@ test('Scheiben: die letzte verfügbare Scheibe bleibt ausgewählt', async ({ pag
 });
 
 for (const width of [390, 360]) {
-	test(`Einstellungen „Im Studio“ bei ${width} px: kein horizontaler Scroll, Ziele ≥ 44 px`, async ({ page }) => {
+	test(`Einstellungen „Scheiben und Gewichte“ und „Im Studio“ bei ${width} px: kein horizontaler Scroll, Ziele ≥ 44 px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		const p = presetRoutines();
 		p.user.plates = { avail: [25, 20, 15, 10, 5, 2.5, 1.25], ex: { bp: { base: 20, sides: 2 }, lz: { base: 0, sides: 1 } } };
 		await mockApi(page, { preset: p });
 		await login(page);
-		await page.goto('/einstellungen#studio');
-		await expect(page.locator('.prows li')).toHaveCount(2);
+		for (const path of ['studio', 'scheiben']) {
+		await page.goto(`/einstellungen/${path}`);
+		if (path === 'scheiben') await expect(page.locator('.prows li')).toHaveCount(2);
+		else await expect(page.getByRole('switch').first()).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		const small = await page.evaluate(() =>
-			[...document.querySelectorAll('#studio button, #studio label')]
+			[...document.querySelectorAll('main button, main label')]
 				.filter((el) => el.offsetParent)
 				.map((el) => { const r = el.getBoundingClientRect(); return { l: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) }; })
 				.filter((r) => r.w < 44 || r.h < 44)
 		);
-		expect(small).toEqual([]);
+		expect(small, path).toEqual([]);
+		}
 	});
 }
 
@@ -162,13 +164,12 @@ test('Ansage am Pausenende (W1): Vorgabe aus, Hörprobe beim Einschalten, Gerät
 	});
 	await mockApi(page);
 	await login(page);
-	await page.goto('/einstellungen#studio');
+	await page.goto('/einstellungen/studio');
 	const speech = page.getByRole('switch', { name: /Ansage am Pausenende/ });
 	await expect(speech).not.toBeChecked();
 	await speech.check();
 	expect(await stored(page, 'tl-speech')).toBe('true');
 	expect(await page.evaluate(() => window.__said)).toEqual(['Weiter mit Bankdrücken.']);
-	await expect(page.locator('#studio')).toContainText('Ansage an');
 	await speech.uncheck();
 	expect(await stored(page, 'tl-speech')).toBe('false');
 });

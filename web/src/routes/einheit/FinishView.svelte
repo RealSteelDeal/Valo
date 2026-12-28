@@ -424,7 +424,7 @@
 		</Disclosure>
 	</div>
 	{#if s.fin.parts}<button class="tl-textbtn addpart" onclick={() => addSection()}><Plus aria-hidden="true" />Weiteres Gerät</button>{/if}
-	{#if pushSetup}<p class="mute">Pausenende auch bei gesperrtem Handy melden? <a class="tl-textbtn" href="/einstellungen#mitteilungen">Mitteilungen einrichten</a></p>{/if}
+	{#if pushSetup}<p class="mute">Pausenende auch bei gesperrtem Handy melden? <a class="tl-textbtn" href="/einstellungen/mitteilungen">Mitteilungen einrichten</a></p>{/if}
 </section>
 <!-- Feste Leiste (N19). Felder darüber bleiben über scroll-padding sichtbar; in iOS liegt die Leiste bei offener
      Tastatur hinter ihr (fest am Layout-Viewport) und verdeckt kein Feld. -->

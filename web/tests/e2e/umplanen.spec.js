@@ -158,7 +158,7 @@ test('Mitteilung „Woche umplanen“: /?umplanen öffnet das Sheet, Schalter sp
 	await expect(page).toHaveURL(/\/$/);
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
-	await page.goto('/einstellungen#mitteilungen');
+	await page.goto('/einstellungen/mitteilungen');
 	const sw = page.getByRole('switch', { name: 'Woche umplanen' }).or(page.getByRole('checkbox', { name: 'Woche umplanen' }));
 	await expect(sw).not.toBeChecked();
 	await sw.check();

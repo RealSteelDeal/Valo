@@ -6,7 +6,7 @@ import { historyLine } from '../../src/lib/exNotes.js';
 import { startSource } from '../helpers/startSource.js';
 import { einheitSource } from '../helpers/einheitSource.js';
 import { editSource } from '../helpers/editSource.js';
-import { settingsSource } from '../helpers/settingsSource.js';
+import { settingsSource, SETTINGS_FILES } from '../helpers/settingsSource.js';
 
 // Einfach & Onboarding E1: Wortliste (eine Sache, ein Wort), Schulter-Beschriftung, Dubletten in der Einheit.
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -166,7 +166,7 @@ test('Datum: Tag und Monat ohne führende Null und ohne Leerzeichen (B19)', asyn
 });
 
 test('L-Z21: ein Wort für eine Sache in Profil, Onboarding und Mitteilungen', () => {
-	const files = ['src/routes/einstellungen/+page.svelte', 'src/routes/einstellungen/ProfileSettings.svelte', 'src/routes/einstellungen/PulseSettings.svelte', 'src/routes/einstellungen/GearSettings.svelte', 'src/routes/einstellungen/NotifySettings.svelte', 'src/routes/einstellungen/training/+page.svelte', 'src/routes/willkommen/+page.svelte', 'src/lib/coach.js', 'src/lib/suggest.js', 'src/lib/notifyText.js', '../backend/push/texts.go'];
+	const files = [...SETTINGS_FILES.map((f) => `src/${f}`), 'src/lib/profileForm.svelte.js', 'src/routes/einstellungen/training/+page.svelte', 'src/routes/willkommen/+page.svelte', 'src/lib/coach.js', 'src/lib/suggest.js', 'src/lib/notifyText.js', '../backend/push/texts.go'];
 	for (const f of files) {
 		const src = read(f).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
 		assert.doesNotMatch(src, /Trainingserinnerung|Trainings-kcal|An Trainingstagen|außerhalb des Trainings|'Ober\/Unter|dein Training ruft|vor intensivem Training/, f);

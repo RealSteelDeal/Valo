@@ -21,14 +21,16 @@ test('L-Z16: Bereich erledigt, sobald dort ein Gerätewert steht; Web Push erled
 	markIfNewDevice();
 	localStorage.setItem('tl-hr-device', '{"id":"x"}');
 	assert.deepEqual(openAreas(), ['mitteilungen', 'studio']);
-	assert.deepEqual(openAreas({ pushOn: true }), ['studio']);
 	assert.equal(showStartHint(), true);
 	hideStartHint();
 	assert.equal(showStartHint(), false);
+	assert.deepEqual(openAreas({ pushOn: true }), ['studio']);
 	assert.deepEqual(openAreas(), ['studio']);
 	doneArea('studio');
 	assert.deepEqual(openAreas(), []);
 	markIfNewDevice();
+	doneArea('mitteilungen');
+	assert.equal(showStartHint(), false, '„Einrichten“ führt zu den Mitteilungen; ohne sie kein Hinweis');
 	dismissDeviceSetup();
 	assert.deepEqual(openAreas(), []);
 	assert.equal(localStorage.getItem('tl-device-setup'), null);

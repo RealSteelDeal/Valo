@@ -181,7 +181,7 @@
 							<a class="all" href="/einstellungen/bildnachweise#m-{choice.dir}">Alle Bildnachweise</a>
 						{:else}
 							<!-- kein Link in der Einheit: ein Seitenwechsel würde sie verlassen (L-E35) -->
-							<p class="all">Alle Bildnachweise: Einstellungen, Über die App</p>
+							<p class="all">Alle Bildnachweise: Einstellungen, Hilfe und Info</p>
 						{/if}
 					</div>
 				</Disclosure>

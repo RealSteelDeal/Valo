@@ -1,5 +1,5 @@
 <!--
-	Einstellungen → Konto → Datenschutz (Freunde F6, Konzept freunde.md 3.6, 6.1): Stand der Einwilligungen aus dem
+	Einstellungen → „Daten und Datenschutz“ (Freunde F6, Konzept freunde.md 3.6, 6.1): Stand der Einwilligungen aus dem
 	Protokoll am Server (Spiegel `tl-consent`), Schalter „Gesundheitsangaben“ (Einwilligung B) mit Widerruf und 5 s
 	Rückgängig (healthConsent.js), Weg zur Einwilligung A bzw. zur neuen Fassung (/einwilligung) und zur
 	Datenschutzerklärung. Erteilen und Widerrufen brauchen Netz (Nachweis mit Serverzeit). Ist das Trainingsprofil auf
@@ -18,7 +18,7 @@
 	import LockedNote from './LockedNote.svelte';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
-	let { toast, online = true, active = false } = $props();
+	let { toast, online = true } = $props();
 
 	let st = $state(readConsent());
 	let busy = $state(false);
@@ -34,9 +34,9 @@
 		const off = onConsent((x) => { st = x; });
 		return off;
 	});
-	// Beim Aufklappen frisch vom Server (ein anderes Gerät kann B widerrufen haben)
+	// Beim Öffnen frisch vom Server (ein anderes Gerät kann B widerrufen haben)
 	$effect(() => {
-		if (active && online) loadConsent().catch(() => {});
+		if (online) loadConsent().catch(() => {});
 	});
 
 	async function toggle(e) {

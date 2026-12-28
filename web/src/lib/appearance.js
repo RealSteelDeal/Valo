@@ -194,19 +194,6 @@ export async function applyNative(a = readAppearance()) {
 	}
 }
 
-/** Kurzfassung für Einstellungen: „Studio · Automatisch (gerade hell)“, mit eigenen Farben „Studio · eigene Farben · …“. */
-export function appearanceSummary(theme, pref, resolved, own = false) {
-	const t = THEME_CHOICES.find((c) => c.key === theme) ?? THEME_CHOICES[0];
-	return `${t.label}${own ? ' · eigene Farben' : ''} · ${modeSummary(pref, resolved)}`;
-}
-
-/** Kurzfassung des Modus: „Automatisch (gerade hell)“, „Hell“, „Dunkel“. */
-export function modeSummary(pref, resolved) {
-	if (pref === 'light') return 'Hell';
-	if (pref === 'dark') return 'Dunkel';
-	return `Automatisch (gerade ${resolved === 'dark' ? 'dunkel' : 'hell'})`;
-}
-
 // ---------- Eigene Farben (R5, Konzept design.md 5) ----------
 // Die Wahl steht in tl-appearance.colors ({ theme: { accent|info|icon|chart: id | 'accent' | { custom: '#rrggbb' } } },
 // je Theme, nur Abweichungen von der Vorgabe; geprüft in lib/color.js). Gerechnet wird nur beim Wählen bzw. nach einem

@@ -83,6 +83,6 @@ test('Anmelden mit Passkey: Startseite, letzte Benutzung gemerkt; unbekannter Pa
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	await expect(btn).toHaveCount(0);
 	expect(db.passkeys[0].last_used).not.toBe('');
-	await page.goto('/einstellungen#anmeldung');
+	await page.goto('/einstellungen/konto');
 	await expect(page.getByTestId('passkeys').locator('li')).toContainText(/Zuletzt benutzt am \d+\.12\.2026/);
 });

@@ -9,7 +9,7 @@ const PAGES = [
 	['/verlauf', null, true],
 	['/plan', '#routinen', true],
 	['/koerper', null, true],
-	['/einstellungen', '.profcard', true]
+	['/einstellungen', '.tl-acc', true]
 ];
 
 test('Desktop 1280 px: Navigation links, zwei Spalten, kein seitliches Scrollen', async ({ page }) => {
@@ -154,8 +154,8 @@ for (const width of [1080, 1280, 1480, 1720]) {
 		expect(right).toBeLessThanOrEqual((await cols.nth(1).boundingBox()).x);
 		await page.goto('/einstellungen');
 		const labels = page.locator('main .tl-cols .tl-group-label');
-		const [l, r] = [await labels.first().boundingBox(), await page.locator('main .tl-col:nth-child(2) .tl-group-label').first().boundingBox()];
-		expect(Math.abs(l.y - r.y)).toBeLessThan(2);
+		const gap = async () => Math.abs((await labels.first().boundingBox()).y - (await page.locator('main .tl-col:nth-child(2) .tl-group-label').first().boundingBox()).y);
+		await expect.poll(gap).toBeLessThan(2); // nach dem Eingang der Karten
 		// Das Sheet steht über der Mitte des Inhalts, nicht über der Mitte des Fensters
 		await page.goto('/plan');
 		await page.getByRole('button', { name: 'Pause einlegen' }).click();

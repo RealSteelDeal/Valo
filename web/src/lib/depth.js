@@ -6,12 +6,13 @@
 
 import { reducedMotion, play, EASE_OUT } from './motion.js';
 import { normPath } from './nav.js';
+import { SETTINGS_PAGES } from './settingsRoutes.js';
 
 /** Seiten mit Eingang B und Scrollen 3 (alles andere bekommt nur die Tiefe über die Tokens). Trainingsprofil und
  *  Sicherheit liest man meist nur (Lukas 18. 12., Felder darin stehen still); übrige Formulare bleiben draußen. */
 export const DEPTH_PATHS = [
 	'/', '/plan', '/plan/uebungen', '/verlauf', '/koerper', '/koerper/fotos', '/einstellungen',
-	'/einstellungen/bildnachweise', '/einstellungen/training', '/einstellungen/sicherheit', '/datenschutz', '/ueber', '/ueber/lizenzen'
+	'/einstellungen/bildnachweise', '/einstellungen/training', '/einstellungen/sicherheit', ...SETTINGS_PAGES, '/datenschutz', '/ueber', '/ueber/lizenzen'
 ];
 /** Diagramme zeichnen sich und Kennzahlen zählen hoch, sobald sie ins Bild kommen (Lukas 18. 12.: nur im Verlauf). */
 export const DRAW_PATHS = ['/verlauf'];

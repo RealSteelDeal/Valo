@@ -1021,6 +1021,8 @@ Auf Ebene 1 eine Kennzahlenzeile mit bis zu 3 Werten (ab 390 px 4): Beschriftung
 *Ersetzt:* CLAUDE.md UI „Kennzahl-Kacheln tragen ein Icon“, design.md 3.1 und 11.5; Tests `bausteine.test.js`, `koerper.spec.js`, `auswertung.spec.js`, `kennzahlen.spec.js`, `ersterblick.spec.js`.
 
 **N14 Einstellungen als eine Seite mit Akkordeons (G)** – gilt bei V10 a
+> **Revision (28. 12. 2026, Lukas „A: Kurze Liste“):** Die Einstellungen sind eine Liste mit einer Seite je Thema. Seit N14 kamen Farben, Passkeys, Studio-Erkennung, Live-Aktivität und mehr Mitteilungen dazu; offen war ein Akkordeon bis 1633 px hoch. Protokoll [`2026-12-28-einstellungen-liste.md`](../protokoll/2026-12-28-einstellungen-liste.md).
+
 Gruppen Training · Über dich · In der App · Konto, darunter „Abmelden“ (Textknopf, Rückfrage bleibt). Je Zeile ein Link (Routinen & Wochenplan, Trainingsprofil, Über die App) oder ein Akkordeon mit Kurzfassung des Stands („Ton an · Vorwarnung aus · 7 Scheiben“). Seltenes klappt darin noch einmal auf (Ebene 3). Handlungsbedarf als Markierung im Teaser („1 offener Puls-Import“). Anker öffnen ihr Akkordeon, Exporte unter „Daten“, kein Sammelbecken „Erweitert“.
 *Ersetzt:* CLAUDE.md „Einfach“, Ebene 3: „/einstellungen als gruppierte Liste … Inhalte auf Unterseiten“; einfach-onboarding.md 3.6 und E2.
 

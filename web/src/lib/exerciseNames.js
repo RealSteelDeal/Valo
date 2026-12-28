@@ -1,4 +1,4 @@
-// Namen der globalen Übungen mit Bild bzw. Lücke für die Seite „Bildnachweise“. Sie ist öffentlich (über „Über die App“
+// Namen der globalen Übungen mit Bild bzw. Lücke für die Seite „Bildnachweise“. Sie ist öffentlich (über „Hilfe und Info“
 // auch ohne Anmeldung erreichbar), die Übungs-API liefert ohne Anmeldung aber keinen Katalog. Gleiche Namen wie die
 // Daten-Migrationen (Test: media.test.js); bei einer neuen oder umbenannten globalen Übung hier nachziehen.
 export const EXERCISE_NAMES = {

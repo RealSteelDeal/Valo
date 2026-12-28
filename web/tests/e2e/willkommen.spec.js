@@ -132,7 +132,7 @@ test('Ohne Gesundheitsangaben (B): „Gesundheit“ entfällt, im Trainingsprofi
 	await h1(page, 'Deine Ziele');
 	await next(page);
 	await h1(page, 'Gesundheitsangaben');
-	await expect(page.getByText(/Widerrufen kannst du jederzeit in den Einstellungen unter „Datenschutz“/)).toBeVisible();
+	await expect(page.getByText(/Widerrufen kannst du jederzeit in den Einstellungen unter „Daten und Datenschutz“/)).toBeVisible();
 	await bar(page).getByRole('button', { name: 'Ohne Gesundheitsangaben weiter' }).click();
 	await h1(page, 'Dein Plan');
 	expect(db.consent.map((c) => c.kind)).toEqual(['a']);
@@ -381,7 +381,7 @@ test('Bestandskonto noch nie gefragt: „Deine Daten“ einmal, freiwillig, ohne
 	await page.waitForTimeout(400);
 	await expect(page).toHaveURL(/\/$/); // einmal
 	// aus den Einstellungen jederzeit: A und B freiwillig, beide mit Häkchen
-	await page.goto('/einstellungen#datenschutz');
+	await page.goto('/einstellungen/daten');
 	const set = page.locator('[data-consent-settings]');
 	await expect(set.locator('[data-consent-a="none"]')).toBeVisible();
 	await set.getByRole('link', { name: 'Einwilligen' }).click();
@@ -421,7 +421,7 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	// L-Z07: Stand als Schalter auf derselben Seite statt Link in die Einstellungen (keine Sackgasse)
 	await expect(page.locator('[data-consent="b"]')).toContainText('Eingewilligt am 5.12.2026 – bleibt bestehen.');
 	await expect(page.locator('[data-consent="b"]').getByRole('switch', { name: /^Gesundheitsangaben/ }).or(page.locator('[data-consent="b"] input[type=checkbox]'))).toBeChecked();
-	await expect(page.getByText('Später änderst du das in den Einstellungen unter Datenschutz.')).toBeVisible();
+	await expect(page.getByText('Später änderst du das in den Einstellungen unter „Daten und Datenschutz“.')).toBeVisible();
 	// Korrektur B2, B45: ein Häkchen, Grund ohne „erste Einwilligung“, Häkchen im ersten Blick über der Leiste (390 × 844)
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.evaluate(() => window.scrollTo(0, 0));

@@ -1,11 +1,12 @@
 <!--
-	Einstellungen → Konto → „Daten“: alles vom Konto als JSON (Freunde-Paket F4, Konzept freunde.md 3.8). Nur mit Netz.
+	Einstellungen → „Daten und Datenschutz“: alles vom Konto als JSON (Freunde-Paket F4, Konzept freunde.md 3.8). Nur mit Netz.
 	Zustände wie im Musterbuch: bereit, läuft („Einheiten x von y“, Abbrechen), fertig (Dateiname, Größe, Herunterladen,
 	Teilen, „Neu exportieren“), Fehler mit „Erneut versuchen“. Die Datei bleibt nur im Speicher der Seite. Ohne Netz ist
-	der Knopf gesperrt; den Grund nennt die Markierung „Datei braucht Netz“ am Akkordeon.
+	der Knopf gesperrt, der Grund steht darüber (NetOnly).
 -->
 <script>
 	import { onMount } from 'svelte';
+	import NetOnly from './NetOnly.svelte';
 	import { runExport, fileSize } from './exportData.js';
 	import { saveFile, saveMode, NO_FILE_WAY, SHARE_FAILED } from './fileOut.js';
 	import OkText from './OkText.svelte';
@@ -65,8 +66,8 @@
 </script>
 
 <div class="part jx" data-json-export>
-	<h4 class="tl-group-label">Alles als Datei</h4>
 	<p>Alle Angaben deines Kontos in einer Datei (JSON): Einheiten, Routinen, eigene Übungen, Aktivitäten, Körperdaten, Trainingsprofil, Einwilligungen. Fortschrittsfotos nur mit den Angaben dazu (Datum, Ansicht, Bildmaße) – die Bilder sicherst du auf der Fotos-Seite.</p>
+	{#if st.phase !== 'running'}<NetOnly verb="Exportieren" show={!online} />{/if}
 	{#if st.phase === 'running'}
 		<p class="prog" role="status" aria-live="polite">{progressText}</p>
 		<div class="bar" role="progressbar" aria-label="Export" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct ?? undefined}><span style:--p={pct == null ? null : pct / 100} class:busy={pct == null}></span></div>
@@ -95,7 +96,6 @@
 <style>
 	.jx { display: grid; gap: 8px; }
 	.jx p { margin: 0; font-size: var(--fs-md); }
-	.jx h4 { margin: 0; }
 	.jx button { gap: 8px; }
 	.jx button :global(svg) { width: 18px; height: 18px; }
 	.jx > .tl-textbtn { justify-self: start; }

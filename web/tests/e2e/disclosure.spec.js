@@ -57,12 +57,10 @@ test('Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, da
 	await mockApi(page, { preset });
 	await login(page);
 
-	// Seit E2 liegen beide in Akkordeons (Verschlanken N14); auch deren Zeilen sind Aufklapper mit Chevron
 	await openSetting(page, 'koerperprofil');
-	await openSetting(page, 'puls', { goto: false });
 	await expect(page.getByText('Wie wird der Ausdauer-Puls berechnet?')).toBeVisible();
 	expectOk(await disclosures(page), ['Wie wird gerechnet?', 'Wie wird der Ausdauer-Puls berechnet?']);
-	const kcal = page.locator('#koerperprofil details.disclosure', { hasText: 'Wie wird gerechnet?' });
+	const kcal = page.locator('details.disclosure', { hasText: 'Wie wird gerechnet?' });
 	expect(await chevTransform(kcal)).toBe('none');
 	await expect(kcal.locator('.method')).toBeHidden();
 	await kcal.locator('summary').click();
@@ -189,7 +187,7 @@ test('Reduzierte Bewegung: Chevron dreht ohne Animation', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await mockApi(page);
 	await login(page);
-	await page.goto('/einstellungen');
+	await openSetting(page, 'koerperprofil');
 	const chev = page.locator('details.disclosure summary svg.dc-chev').first();
 	await expect(chev).toHaveCSS('transition-duration', '0s');
 });

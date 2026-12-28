@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetSessions, startRoutine, endTraining, startEditing, setEffort, openSummaryMore } from '../helpers/mock-api.js';
-import { openSetting } from '../helpers/settings.js';
+import { openSetting, settingRow } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
@@ -28,12 +28,10 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	const db = await mockApi(page);
 	await login(page);
 	await page.goto('/einstellungen');
-	// Seit E2 im Akkordeon „Puls & Verbindungen“; der Teaser nennt den Stand des Schlüssels
-	await expect(page.locator('#puls > summary')).toContainText('Puls aus Health'); // L-Z05: Bereich im Teaser
-	await expect(page.locator('#puls > summary')).not.toContainText('eingerichtet');
+	await expect(settingRow(page, 'puls').locator('[data-value]')).toHaveText('Aus');
 	await openSetting(page, 'health-puls');
 	const sec = page.locator('#health-puls');
-	await expect(sec.getByRole('heading', { name: 'Puls aus Apple Health' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Puls aus Apple Health' })).toBeVisible();
 	await sec.getByRole('button', { name: 'Import-Schlüssel erzeugen' }).click();
 	const key = sec.getByLabel('Import-Schlüssel');
 	await expect(key).toHaveValue(/^tlhr_0123456789abcdef_x{43}$/);
@@ -54,8 +52,6 @@ test('Einstellungen: Schlüssel erzeugen (nur einmal sichtbar), Anleitung, wider
 	await expect(sec.getByRole('link', { name: 'Kurzbefehl starten' })).toHaveAttribute('href', 'shortcuts://run-shortcut?name=Valo%20Puls');
 
 	await page.reload();
-	await expect(page.locator('#puls')).toHaveAttribute('open', ''); // Anker bleibt beim Neuladen
-	await expect(page.locator('#puls > summary')).toContainText('Puls aus Health eingerichtet');
 	await expect(sec.getByLabel('Import-Schlüssel')).toHaveCount(0);
 	await expect(sec).toContainText(/Eingerichtet am /);
 	await expect(sec.locator('[data-last-import]')).toHaveText('Noch kein Import');
@@ -251,8 +247,8 @@ test('Einstellungen: Import ohne passende Einheit bleibt offen und lässt sich v
 	const db = await mockApi(page, { preset: { hr_imports: [healthImport(Date.now() - 2 * HOUR, { seconds: 300 })], hrKey: { created: pbTime(Date.now()), last_used: pbTime(Date.now()) } } });
 	await login(page);
 	await page.goto('/einstellungen');
-	// Handlungsbedarf als Markierung im zugeklappten Teaser (Verschlanken N14)
-	await expect(page.locator('#puls > summary')).toContainText('1 offener Puls-Import');
+	// Handlungsbedarf als Markierung an der Zeile
+	await expect(settingRow(page, 'puls')).toContainText('1 offener Puls-Import');
 	await openSetting(page, 'puls', { goto: false });
 	const open = page.locator('#health-puls .openimp');
 	await expect(open).toContainText('Offene Puls-Importe');
@@ -261,7 +257,10 @@ test('Einstellungen: Import ohne passende Einheit bleibt offen und lässt sich v
 	await expect(open).toContainText('Werden nach 14 Tagen gelöscht.');
 	await open.getByRole('button', { name: /^Verwerfen: Import vom/ }).click();
 	await expect(page.locator('#health-puls .openimp')).toHaveCount(0);
-	await expect(page.locator('#puls > summary')).not.toContainText('Puls-Import');
+	await expect(page.getByText('Offene Puls-Importe')).toHaveCount(0);
+	await page.locator('main').getByRole('link', { name: 'Zurück' }).click();
+	await expect(settingRow(page, 'puls')).toBeVisible();
+	await expect(settingRow(page, 'puls')).not.toContainText('Puls-Import');
 	expect(db.hr_imports).toHaveLength(0);
 });
 
@@ -281,11 +280,9 @@ test('iPhone-App ohne Schlüssel: kein Abschnitt „Puls aus Apple Health“, ke
 	const { preset } = serverSession();
 	await mockApi(page, { preset });
 	await login(page);
-	await page.goto('/einstellungen');
-	await openSetting(page, 'puls', { goto: false });
-	await expect(page.getByRole('heading', { name: 'Pulsgurt' })).toBeVisible();
+	await openSetting(page, 'puls');
+	await expect(page.getByRole('heading', { name: 'Pulsgurt', exact: true })).toBeVisible();
 	await expect(page.locator('#health-puls')).toHaveCount(0);
-	await expect(page.locator('#puls > summary')).not.toContainText('Schlüssel');
 	await page.goto('/einheiten/bearbeiten?id=ps0');
 	await startEditing(page);
 	await expect(page.getByRole('heading', { name: 'Einheit bearbeiten' }).or(page.locator('h1')).first()).toBeVisible();

@@ -42,7 +42,7 @@ type backupInfo struct {
 	OffsiteVerified string `json:"offsite_verified"`
 }
 
-// About: öffentliche Angaben für Datenschutzseite und „Über die App“ (3.7) und die Prüfung nach dem Deploy (9).
+// About: öffentliche Angaben für Datenschutzseite und „Hilfe und Info“ (3.7) und die Prüfung nach dem Deploy (9).
 type About struct {
 	Operator       operatorInfo `json:"operator"`
 	OperatorOK     bool         `json:"operator_ok"` // Name, Kontakt und Ort gesetzt; sonst bleibt „Freund einladen“ gesperrt

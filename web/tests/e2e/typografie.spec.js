@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines, presetSessions, startEditing } from '../helpers/mock-api.js';
+import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
 
 // Nachprüfung R2: Umbrüche, Größenverhältnisse und Überläufe der Überschriften und Bausteine bei 360 und 390 px,
 // Rand der shadcn-Karte, Tastaturbedienung des Segments.
@@ -38,7 +39,7 @@ for (const width of [360, 390]) {
 		await page.setViewportSize({ width, height: 844 });
 		await mockApi(page, { preset: presetRoutines() });
 		await login(page);
-		const sub = ['/einstellungen/training', '/plan/uebungen', '/plan/aktualisieren', '/einheiten/bearbeiten?neu'];
+		const sub = ['/einstellungen/training', '/plan/uebungen', '/plan/aktualisieren', '/einheiten/bearbeiten?neu', ...SETTINGS_PAGES];
 		for (const url of ['/', '/plan', '/verlauf', '/verlauf?tab=einheiten', '/koerper', '/einstellungen', ...sub]) {
 			await page.goto(url);
 			await expect(page.locator('h1').first()).toBeVisible();
@@ -119,8 +120,7 @@ for (const width of [360, 390]) {
 		// Einstellungen (E2 neu, N14): Gruppen als Stufe 3 (12 px versal), 24 px zwischen den Gruppen, 8 px zur Liste
 		await page.goto('/einstellungen');
 		const groups = page.locator('main h2.tl-group-label');
-		await expect(groups).toHaveText(['Über dich', 'In der App', 'Konto']); // Trainingsprofil als Karte „Dein Training“ darüber (Refresh 8. 12. 2026)
-		await expect(page.locator('main .profcard')).toContainText('Dein Training');
+		await expect(groups).toHaveText(['Dein Training', 'App', 'Konto']);
 		expect(await px(groups.nth(1))).toBe(12);
 		expect(await groups.nth(1).evaluate((el) => getComputedStyle(el).textTransform)).toBe('uppercase');
 		expect(await px(groups.nth(1), 'marginTop')).toBe(24);

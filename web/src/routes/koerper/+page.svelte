@@ -874,7 +874,7 @@
 				{/each}
 			</ul>
 			{#if days.length > 20 && !showAll}<button class="all" onclick={() => (showAll = true)}>Alle {days.length} Einträge anzeigen</button>{/if}
-			<p class="csvlink mute"><a href="/einstellungen#daten">CSV-Export in den Einstellungen</a></p>
+			<p class="csvlink mute"><a href="/einstellungen/daten#export">CSV-Export in den Einstellungen</a></p>
 		</Disclosure>
 	{/if}
 
@@ -921,7 +921,7 @@
 					{/if}
 				</dl>
 				{#if energy.missingProfile}
-					<p class="mute small">Für die Rechnung braucht die App Geschlecht, Jahrgang und Gewicht. <a class="tl-textbtn" href="/einstellungen#koerperprofil">Ergänzen</a></p>
+					<p class="mute small">Für die Rechnung braucht die App Geschlecht, Jahrgang und Gewicht. <a class="tl-textbtn" href="/einstellungen/koerper">Ergänzen</a></p>
 				{/if}
 				{#if !energy.protein}
 					<p class="mute small">Trag dein Gewicht ein, dann steht hier die Eiweißmenge. <a class="tl-textbtn" href="#f-kg">Gewicht eintragen</a></p>

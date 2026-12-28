@@ -117,7 +117,7 @@ export const PHOTO_VAULT = {
 };
 
 /**
- * Seite „Verschlüsselung“ (Einrichten, Entsperren): Einstellungen → Konto → Verschlüsselung, gebaut mit Freunde F-E4
+ * Seite „Verschlüsselung“ (Einrichten, Entsperren): Einstellungen → Konto und Sicherheit → Verschlüsselung, gebaut mit Freunde F-E4
  * (freunde-e2e.md 7.2, 7.8).
  */
 export const VAULT_PATH = '/einstellungen/sicherheit';

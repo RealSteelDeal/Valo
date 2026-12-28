@@ -2,6 +2,7 @@
 // (keine Datenmigration). Korrigiert wird über den Bearbeiten-Weg, mit Rückgängig.
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login } from '../helpers/mock-api.js';
+import { openSetting, settingRow } from '../helpers/settings.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -56,13 +57,16 @@ test('Einstellungen: Markierung „Alte Einträge prüfen“ bis die Übung ange
 	await login(page);
 	await page.goto('/verlauf'); // füllt den Auswertungsstand
 	await expect(page.getByRole('heading', { level: 1, name: 'Verlauf' })).toBeVisible();
-	await page.goto('/einstellungen#scheiben');
-	await expect(page.locator('#scheiben > summary')).toContainText('Alte Einträge prüfen');
+	await page.goto('/einstellungen');
+	await expect(settingRow(page, 'scheiben')).toContainText('Alte Einträge prüfen');
+	await openSetting(page, 'scheiben', { goto: false });
 	await page.locator('[data-review-list]').getByRole('button', { name: /Bankdrücken \(Kurzhantel\)/ }).click();
 	const sheet = page.getByRole('dialog', { name: 'Alte Einträge prüfen' });
 	await sheet.getByRole('button', { name: 'Alles stimmt' }).click();
 	await expect(sheet).toHaveCount(0);
 	await expect(page.locator('[data-review-list]')).toHaveCount(0);
-	await expect(page.locator('#scheiben > summary')).not.toContainText('Alte Einträge prüfen');
+	await page.goto('/einstellungen');
+	await expect(settingRow(page, 'scheiben')).toBeVisible();
+	await expect(settingRow(page, 'scheiben')).not.toContainText('Alte Einträge prüfen');
 	expect(db.batches).toHaveLength(0);
 });

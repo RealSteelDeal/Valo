@@ -1,6 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, goToStep, endTraining, touchDrag, presetRoutines, presetSessions, startRoutine, openBudget, presetNewAccount, presetDashboard, presetAskPrivacy, loginOnly, cardMenu, plusMenu, actGroup, chooseAct, startEditing, showTab, platesText } from '../helpers/mock-api.js';
-import { openSetting } from '../helpers/settings.js';
+import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
+import { openSetting, settingRow } from '../helpers/settings.js';
 
 // Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
 const SHOWN = ':is(.layer.on > svg, :scope > svg)';
@@ -110,12 +111,13 @@ for (const width of [390, 360]) {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect(await smallIn(page, 'main a, main button')).toEqual([]);
 		await page.goto('/einstellungen');
-		expect(await smallIn(page, 'main a[href="/einstellungen/bildnachweise"]')).toEqual([]);
+		await expect(settingRow(page, 'puls')).toBeVisible();
+		expect(await smallIn(page, 'main a, main button')).toEqual([]);
 	});
 }
 
 for (const width of [390, 360]) {
-	test(`Datenschutz, Über die App und Lizenzen bei ${width} px ohne Anmeldung: Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
+	test(`Datenschutz, Hilfe und Info und Lizenzen bei ${width} px ohne Anmeldung: Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 844 });
 		const db = await mockApi(page);
 		db.about = { ...db.about, operator: { name: 'Beispiel Betrieb mit einem recht langen Namen', contact: 'eine-sehr-lange-adresse@beispiel-betrieb.example.org', place: 'Musterort' }, host_backup_days: 14 };
@@ -361,7 +363,7 @@ test('Routine mit 3 Sätzen: die Einheit zeigt 3 Sätze', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines({ phase: 'b' }) });
 	await login(page);
 	await page.goto('/einstellungen');
-	await expect(page.getByRole('heading', { name: 'Körperprofil' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Trainingsphase' })).toHaveCount(0); // Phasen gibt es nicht mehr, die Routine hat feste Sätze
 	await page.getByRole('link', { name: 'Start' }).click();
 	await startRoutine(page);
@@ -977,10 +979,6 @@ for (const theme of ['puls', 'klar']) {
 					await page.goto(url);
 					await expect(page.locator('main h1').first()).toBeVisible();
 					expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), url).toBe(theme);
-					if (url === '/einstellungen') {
-						await page.evaluate(() => document.querySelectorAll('main details').forEach((d) => { d.open = true; }));
-						await still(page.locator('main'));
-					}
 					expect(await page.evaluate(() => document.documentElement.scrollWidth), `${url} ${scheme}`).toBeLessThanOrEqual(width);
 					expect(await smallIn(page, 'main a, main button, main summary, nav.tabbar a'), `${url} ${scheme}`).toEqual([]);
 				}
@@ -991,6 +989,29 @@ for (const theme of ['puls', 'klar']) {
 			await goToStep(page, 'Beinpresse');
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 			expect(await smallIn(page, 'section.step button, nav.stepnav button')).toEqual([]);
+		});
+	}
+}
+
+// Seiten der Einstellungen (28. 12. 2026) je Theme und Modus, Seltenes aufgeklappt
+for (const theme of ['puls', 'klar']) {
+	for (const scheme of ['light', 'dark']) {
+		test(`Einstellungen im Theme ${theme} (${scheme}): Touch-Ziele ≥ 44 px, kein horizontaler Scroll`, async ({ page }) => {
+			await page.addInitScript((t) => localStorage.setItem('tl-appearance', JSON.stringify({ v: 1, theme: t, mode: 'auto' })), theme);
+			await page.emulateMedia({ colorScheme: scheme });
+			await mockApi(page, { preset: presetRoutines() });
+			await login(page);
+			for (const url of SETTINGS_PAGES) {
+				await page.goto(url);
+				await expect(page.locator('main h1')).toBeVisible();
+				await page.evaluate(() => document.querySelectorAll('main details').forEach((d) => { d.open = true; }));
+				await still(page.locator('main'));
+				for (const width of [390, 360]) {
+					await page.setViewportSize({ width, height: 844 });
+					expect(await page.evaluate(() => document.documentElement.scrollWidth), `${url} ${width}`).toBeLessThanOrEqual(width);
+					expect(await smallIn(page, 'main a, main button, main summary, nav.tabbar a'), `${url} ${width}`).toEqual([]);
+				}
+			}
 		});
 	}
 }

@@ -7,8 +7,8 @@ import { resetPassword, registerAccount, registerPrecheck } from '../../src/lib/
 import { readRegDraft, writeRegDraft, clearRegDraft, REG_DRAFT } from '../../src/lib/regDraft.js';
 import { deviceOwner } from '../../src/lib/account.js';
 import {
-	CODE_ALPHABET, normalizeCode, formatCode, spellCode, validText, inviteLink, shareText, lockReasons, canInvite, freeText, freeOfText,
-	showInvites, inviteTeaser, inviteRows, inviteError, resetError, RESET_SAVED, registerError, REGISTER_SAVED, codeFromHash, checkInvite
+	CODE_ALPHABET, normalizeCode, formatCode, spellCode, validText, inviteLink, shareText, lockReasons, canInvite, freeOfText,
+	showInvites, inviteRows, inviteError, resetError, RESET_SAVED, registerError, REGISTER_SAVED, codeFromHash, checkInvite
 } from '../../src/lib/invite.js';
 
 const goCodes = readFileSync(new URL('../../../backend/account/codes.go', import.meta.url), 'utf8');
@@ -52,21 +52,15 @@ test('Sperrgründe: Registrierung zu, Betreiberangaben fehlen, Kontingent leer, 
 	assert.equal(canInvite(list({ open: true, operator_ok: true })), true);
 	assert.equal(canInvite(list({ open: true, operator_ok: true, quota: 0, free: 0 })), false);
 	assert.equal(canInvite(null), false);
-	assert.equal(freeText(1), '1 Einladung frei');
-	assert.equal(freeText(3), '3 Einladungen frei');
 });
 
-test('Akkordeon nur mit Kontingent, Einladungen bzw. ohne Stand beim Bestandskonto', () => {
+test('Zeile „Freunde“ nur mit Kontingent, Einladungen bzw. ohne Stand beim Bestandskonto', () => {
 	assert.equal(showInvites(null, true), true);
 	assert.equal(showInvites(null, false), false);
 	assert.equal(showInvites(list({ quota: 0, free: 0 }), true), false);
 	assert.equal(showInvites(list({ quota: 0, free: 0, invites: [{ id: 'a', state: 'used' }] }), false), true);
-	assert.equal(inviteTeaser(list()), 'Einladen noch nicht freigeschaltet');
-	assert.equal(inviteTeaser(list({ open: true, operator_ok: true, free: 2, invites: [{ state: 'used' }] })), '2 Einladungen frei · 1 eingeladen');
-	assert.equal(inviteTeaser(list({ open: true, operator_ok: false, free: 5 })), 'Einladen noch nicht möglich');
 	assert.equal(freeOfText(3, 5), '3 von 5 Einladungen frei');
 	assert.equal(freeOfText(0, 1), '0 von 1 Einladung frei');
-	assert.equal(inviteTeaser(null, false), 'Einladen geht nur mit Netz.');
 });
 
 test('Zeilen: offen, abgelaufen, angenommen mit Reset-Code, gelöschtes Konto', () => {

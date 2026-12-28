@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { showsTabs, showsSideNav, sideTab, activeTab, parentTab, normPath, TAB_PATHS, VERLAUF_TABS, legacyTarget } from '../../src/lib/nav.js';
+import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
 
 test('Tabs (Verschlanken V20 b): Start · Plan · Verlauf · Körper · Einstellungen; Schulter bleibt als Segment', () => {
 	assert.deepEqual(TAB_PATHS, ['/', '/plan', '/verlauf', '/koerper', '/einstellungen']);
@@ -8,7 +9,7 @@ test('Tabs (Verschlanken V20 b): Start · Plan · Verlauf · Körper · Einstell
 });
 
 test('Tab-Leiste: Tab-Seiten, Unterseiten und alte Pfade, nicht im Routineneditor und in der Einheit', () => {
-	for (const p of ['/', '/plan', '/plan/', '/verlauf', '/verlauf/', '/koerper', '/einstellungen', '/plan/uebungen', '/koerper/fotos', '/koerper/fotos/', '/einheiten/', '/auswertung']) assert.equal(showsTabs(p), true, p);
+	for (const p of ['/', '/plan', '/plan/', '/verlauf', '/verlauf/', '/koerper', '/einstellungen', '/einstellungen/puls', '/einstellungen/darstellung/farben', '/plan/uebungen', '/koerper/fotos', '/koerper/fotos/', '/einheiten/', '/auswertung']) assert.equal(showsTabs(p), true, p);
 	for (const p of ['/plan/routine', '/plan/aktualisieren', '/plan/aktualisieren/', '/einheit', '/einheiten/bearbeiten', '/einstellungen/training', '/einstellungen/sicherheit', '/koerper/aktivitaet', '/planx', '/verlaufx', '/datenschutz', '/ueber', '/ueber/lizenzen', '/einstellungen/bildnachweise']) assert.equal(showsTabs(p), false, p);
 });
 
@@ -27,6 +28,7 @@ test('Aktiver Tab: Tab-Seite selbst, alte Pfade „Verlauf“, Unterseite ihr El
 	// Fortschrittsfotos: auch direkt geöffnet „Körper“ (vorher „Start“, Prüfung 14. 12. 2026)
 	assert.equal(activeTab('/koerper/fotos'), '/koerper');
 	assert.equal(parentTab('/einstellungen/training'), '/einstellungen');
+	for (const p of SETTINGS_PAGES) assert.equal(activeTab(p), '/einstellungen', p);
 	assert.equal(parentTab('/planx'), '/');
 });
 
@@ -38,7 +40,7 @@ test('Weiterleitung alter Pfade: /einheiten und /auswertung bleiben gültig (Lin
 	assert.equal(legacyTarget('/auswertung', '?tab=schulter'), '/verlauf?tab=schulter');
 	assert.equal(legacyTarget('/auswertung', '?tab=unbekannt'), '/verlauf');
 	assert.equal(legacyTarget('/auswertung', '?tab=gewicht'), '/koerper');
-	assert.equal(legacyTarget('/auswertung', '?tab=export'), '/einstellungen#daten');
+	assert.equal(legacyTarget('/auswertung', '?tab=export'), '/einstellungen/daten#export');
 	assert.equal(legacyTarget('/auswertung/', '', '#saetze'), '/verlauf#saetze');
 	assert.equal(legacyTarget('/einheiten/'), '/verlauf?tab=einheiten');
 	assert.equal(legacyTarget('/einheiten/', '?gespeichert'), '/verlauf?tab=einheiten&gespeichert');

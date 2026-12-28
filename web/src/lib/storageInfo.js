@@ -92,7 +92,7 @@ export const STORAGE = [
 	{ key: 'tl-device-setup', store: 'local', scope: 'geraet', purpose: 'Merkt nach der Anmeldung auf einem neuen Gerät, was hier noch einzurichten ist (Mitteilungen, Ton, Puls).', until: 'sobald alles eingerichtet ist bzw. nach „Später“' },
 	{ key: 'tl-live-activity', store: 'local', scope: 'geraet', purpose: 'Schalter „Live-Aktivität“ in der iPhone-App.', until: DEVICE_STAYS },
 	{ key: 'tl-live-activity-hr', store: 'local', scope: 'geraet', purpose: 'Schalter „Puls in der Live-Aktivität“ in der iPhone-App.', until: DEVICE_STAYS },
-	{ key: 'tl-appearance', store: 'local', scope: 'geraet', purpose: 'Darstellung: Theme (Studio, Puls oder Klar), hell, dunkel oder automatisch und eigene Farben je Theme.', until: DEVICE_STAYS },
+	{ key: 'tl-appearance', store: 'local', scope: 'geraet', purpose: 'Darstellung: Design (Studio, Puls oder Klar), hell, dunkel oder automatisch und eigene Farben je Design.', until: DEVICE_STAYS },
 	{ key: 'tl-appearance-css', store: 'local', scope: 'geraet', purpose: 'Eigene Farben der Darstellung als fertige Farbwerte für hell und dunkel, damit die App ohne Rechnen in deinen Farben startet; leer ohne eigene Farben.', until: DEVICE_STAYS },
 
 	{ key: 'tl-reg-draft', store: 'session', scope: 'geraet', purpose: 'Angefangene Registrierung (Einladungscode, Name, E-Mail – nie das Passwort), damit ein Blick in die Datenschutzerklärung nichts verliert.', until: 'nach dem Anlegen des Kontos, bei „Abbrechen“ bzw. beim Schließen des Tabs' },
