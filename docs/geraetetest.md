@@ -1,8 +1,8 @@
 # Gerätetest: Checkliste für iPhone und iPad
 
-Stand 24. 12. 2026. Diese Liste fasst alles zusammen, was sich nur an einem echten Gerät prüfen lässt und bisher verstreut im Backlog, in den Protokollen und in den Konzepten stand. Die automatischen Tests laufen in Chromium und in Playwright-WebKit unter Linux; das ist nicht Safari am iPhone (keine Tastatur, keine Safe Areas am Gerät, kein Home-Bildschirm, keine Mitteilungen, kein Bluetooth).
+Stand 28. 12. 2026 (Wege in den Einstellungen nach dem Umbau; die Punkte sind vom 24. und 25. 12.). Diese Liste fasst alles zusammen, was sich nur an einem echten Gerät prüfen lässt und bisher verstreut im Backlog, in den Protokollen und in den Konzepten stand. Die automatischen Tests laufen in Chromium und in Playwright-WebKit unter Linux; das ist nicht Safari am iPhone (keine Tastatur, keine Safe Areas am Gerät, kein Home-Bildschirm, keine Mitteilungen, kein Bluetooth).
 
-Geprüft wird die **Web-App** (`https://training.schuetters.at`, in Safari und vom Home-Bildschirm). Was erst mit der iPhone-App (TestFlight) geht, steht gesammelt in Teil 9 und wartet auf den ersten TestFlight-Build.
+Geprüft wird die **Web-App** (`https://training.schuetters.at`, in Safari und vom Home-Bildschirm). Was erst mit der iPhone-App (TestFlight) geht, steht gesammelt in Teil 9 (der erste TestFlight-Build läuft seit 27. 12. 2026).
 
 ## So gehst du vor
 
@@ -112,7 +112,7 @@ Anleitung: Einstellungen → „Puls aus Apple Health“ bzw. [`kurzbefehl-puls.
 
 ## Teil 9: Erst mit der iPhone-App (ab dem ersten TestFlight-Build)
 
-Braucht einen TestFlight-Build und damit das Apple Developer Program (Anmeldung läuft seit 25. 12. 2026). Die Liste wird mit dem ersten Build zur eigenen Runde; bis dahin nur zur Vollständigkeit.
+Braucht einen TestFlight-Build; der erste (303) ist seit 27. 12. 2026 installiert, die Liste ist damit eine eigene Runde.
 
 - **Name und Symbol:** Auf dem Home-Bildschirm steht „Valo“ mit der Hantel samt Pulslinie; beim Öffnen zeigt das Startbild dasselbe Zeichen auf dunkler Fläche, danach erscheint die App (ohne Startanimation; fällt der Wechsel von Dunkel auf eine helle Darstellung unangenehm auf, bitte melden); in den iOS-Einstellungen (Mitteilungen, Bluetooth) und in Health heißt die App „Valo“.
 - **Pulsgurt:** koppeln, Einheit starten, auf die Puls-Anzeige tippen; Gurt abnehmen → nach etwa 15 s „Verbunden, aber keine Werte“ mit „Neu verbinden“; Bluetooth aus und an; ob iOS die App nach einem Beenden durch das System für den Gurt neu startet (README „Pulsgurt am iPhone prüfen“); Zeitlimit von 3 s bei ausgeschaltetem Bluetooth (`samplesWithin`).

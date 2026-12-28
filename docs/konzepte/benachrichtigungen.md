@@ -1,6 +1,6 @@
 # Benachrichtigungen: Ton und Texte
 
-**Stand 19. 12. 2026**, gilt laufend. Entschieden am 11. 12. 2026 (Nutzer: „kann alles so bleiben und auch mit Lob je nach Stand“). Anlass: Die Erinnerung „Heute: <Routine> – Noch keine Einheit erfasst. Tippen, um zu starten.“ wirkte generisch und wenig motivierend. Seit 16. 12. 2026 gibt es die Erinnerung ans Wiegen (L-W04), seit 18. 12. 2026 folgen die Texte den Regeln des Wording-Konzepts ([`wording.md`](wording.md), Paket WK4: keine Sinnsprüche, keine Gesundheitsversprechen, kein Englisch, Timer-Text passt auch zum Dehnen).
+**Stand 28. 12. 2026**, gilt laufend. Entschieden am 11. 12. 2026 (Nutzer: „kann alles so bleiben und auch mit Lob je nach Stand“). Anlass: Die Erinnerung „Heute: <Routine> – Noch keine Einheit erfasst. Tippen, um zu starten.“ wirkte generisch und wenig motivierend. Seit 16. 12. 2026 gibt es die Erinnerung ans Wiegen (L-W04), seit 18. 12. 2026 folgen die Texte den Regeln des Wording-Konzepts ([`wording.md`](wording.md), Paket WK4: keine Sinnsprüche, keine Gesundheitsversprechen, kein Englisch, Timer-Text passt auch zum Dehnen).
 
 ## Leitlinien
 

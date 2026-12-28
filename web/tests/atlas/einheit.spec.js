@@ -376,7 +376,7 @@ test('Menü ⋯ Übung: Aufwärm-/Drop-Satz, Aufwärmsätze, Drop-Satz', async (
 	}
 });
 
-test('Übung tauschen, Rest mit …?, heute weglassen, nicht mehr in meinen Routinen', async ({ page }, ti) => {
+test('Übung tauschen, Rest tauschen, heute weglassen, nicht mehr in meinen Routinen', async ({ page }, ti) => {
 	await startKraft(page, { preset: withHistory() });
 	await goToStep(page, 'Hyperextension');
 	await snap(page, ti, 'kraft-einzeln', 'Einzelne Kraftübung (Hyperextension)', 'Seite', PAGE, 'Liste (Übersicht) › Hyperextension', true);
@@ -397,12 +397,12 @@ test('Übung tauschen, Rest mit …?, heute weglassen, nicht mehr in meinen Rout
 	const first = pick2.locator('ul button, li button').first();
 	if (await first.count()) {
 		await first.click();
-		const ask = page.getByRole('dialog', { name: /^Rest mit / });
+		const ask = page.getByRole('dialog', { name: 'Rest tauschen?' });
 		if (await ask.count().then((n) => n > 0) || (await ask.waitFor({ timeout: 3000 }).then(() => true).catch(() => false))) {
-			await snap(page, ti, 'rest-mit', 'Rest mit …? (Tausch nach dem ersten Satz)', 'Rückfrage', PAGE, 'Satz erfasst › ⋯ › Übung tauschen › Vorschlag');
-			await ask.getByRole('button', { name: /weitermachen$/ }).click();
+			await snap(page, ti, 'rest-mit', 'Rest tauschen? (Tausch nach dem ersten Satz)', 'Rückfrage', PAGE, 'Satz erfasst › ⋯ › Übung tauschen › Vorschlag');
+			await ask.getByRole('button', { name: 'Rest tauschen' }).click();
 			await page.waitForFunction(() => !document.body.style.overflow);
-			await snap(page, ti, 'uebung-getauscht', 'Getauschte Übung', 'Zustand', PAGE, 'Rest mit … › weitermachen', true);
+			await snap(page, ti, 'uebung-getauscht', 'Getauschte Übung', 'Zustand', PAGE, 'Rest tauschen? › Rest tauschen', true);
 		} else await closeSheet(page).catch(() => {});
 	}
 	await goToStep(page, 'Brustpresse');
@@ -545,7 +545,7 @@ test('Abschluss, Akkordeons, Steuerung nach dem Ende, Zusammenfassung', async ({
 		await snap(page, ti, 'abschluss-notiz', 'Abschluss – Notiz aufgeklappt', 'Akkordeon', PAGE, 'Abschluss › Notiz', true);
 	}
 	await page.locator('header.bar button.clock').click();
-	await dialog(page, 'Einheit').waitFor();
+	await dialog(page, 'Einheit beendet').waitFor();
 	await snap(page, ti, 'steuerung-nach-ende', 'Einheit (Steuerung nach dem Ende: Zurück, Zum Start, Abschluss wartet)', 'Sheet', 'src/routes/einheit/ControlSheet.svelte', 'Abschluss › Uhr');
 	await closeSheet(page);
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
@@ -706,7 +706,7 @@ test('Anderes Gerät: Zwei Einheiten laufen', async ({ browser }, ti) => {
 /** Hält die Uhr an, damit ein Hinweis mit Frist (UndoToast) im Bild bleibt; danach `page.clock.resume()`. */
 async function hold(page) {
 	const t = await page.evaluate(() => Date.now());
-	await page.clock.pauseAt(t + 50);
+	await page.clock.pauseAt(t + 500);
 }
 const S2 = (page, ti, id, titel, art, route, quelle, ausloeser, full = false) => shot(page, ti, { bereich: B, id, titel, art, route, quelle, ausloeser, full });
 
@@ -923,6 +923,7 @@ test('Menü ⋯: Mit nächster Übung im Wechsel, Hinweis-Blase am Kraft-Schritt
 	await page.getByRole('button', { name: 'Mehr zu Hyperextension' }).click();
 	await page.getByRole('button', { name: 'Heute weglassen' }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
+	await goToStep(page, 'Hyperextension'); // „Heute weglassen“ springt zur nächsten Übung
 	const info = page.locator('section.step .bhinfo');
 	await info.click();
 	await page.locator('section.step .bhbub').waitFor();

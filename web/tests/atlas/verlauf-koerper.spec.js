@@ -98,7 +98,7 @@ test('Verlauf Überblick: erster Blick, ganze Seite, Info-Blase, zügig-Sheet', 
 	const who = page.locator('p.wmore').getByRole('button');
 	await who.scrollIntoViewIfNeeded();
 	await who.click();
-	await shot(page, ti, { id: 'verlauf-who-blase', titel: 'Info-Blase „Warum 150 min?“', art: 'Popup', route: '/verlauf', quelle: 'src/routes/verlauf/+page.svelte:570', ausloeser: 'Verlauf › Diese Woche › „Warum … min?“ ⓘ' });
+	await shot(page, ti, { id: 'verlauf-who-blase', titel: 'Info-Blase „Warum … min?“', art: 'Popup', route: '/verlauf', quelle: 'src/routes/verlauf/+page.svelte:570', ausloeser: 'Verlauf › Diese Woche › „Warum … min?“ ⓘ' });
 	await who.click();
 	const brisk = page.getByRole('button', { name: 'Warum: zügig doppelt' });
 	await brisk.scrollIntoViewIfNeeded();
@@ -239,7 +239,6 @@ test('Verlauf: Einheiten-Liste mit Aktivitäten, Weiterleitungen', async ({ page
 	await page.goto('/auswertung');
 	await expect(page).toHaveURL(/\/verlauf/);
 	await page.locator('section.now').waitFor();
-	await shot(page, ti, { id: 'weiterleitung-auswertung', titel: '/auswertung leitet zum Verlauf', art: 'Zustand', route: '/auswertung', quelle: 'src/routes/auswertung/+page.svelte', ausloeser: 'alter Link /auswertung (Wochenrückblick)' });
 	await page.goto('/einheiten?geloescht');
 	await expect(page).toHaveURL(/tab=einheiten/);
 	await expect(page.getByRole('heading', { name: 'Dezember 2026' })).toBeVisible();
@@ -340,7 +339,7 @@ test('Einheit bearbeiten: Formular, Satz ändern, Tauschen, Übung hinzufügen, 
 	const cardioSel = page.locator('section.card select').first();
 	if (await cardioSel.count()) {
 		await cardioSel.scrollIntoViewIfNeeded();
-		await shot(page, ti, { id: 'einheit-geraet-auswahl', titel: 'Gerät als Auswahlfeld (natives Select)', art: 'Menü', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1058', ausloeser: 'Einheit bearbeiten › Ausdauer › Gerät' });
+		await shot(page, ti, { id: 'einheit-geraet-auswahl', titel: 'Gerät als Auswahlfeld (die Liste öffnet iOS)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1058', ausloeser: 'Einheit bearbeiten › Ausdauer › Gerät' });
 	}
 
 	const ecalc = page.locator('details.ecalc > summary');
@@ -788,7 +787,7 @@ test('Verlauf: Aktive kcal ohne Körperprofil', async ({ page }, ti) => {
 	await setup(page, { preset: full() });
 	await gotoVerlauf(page);
 	await openAcc(page, 'kcal');
-	await shot(page, ti, { id: 'verlauf-kcal-ohne-profil', titel: 'Aktive kcal ohne Körperprofil („Profil ausfüllen“)', art: 'Zustand', route: '/verlauf#kcal', quelle: 'src/routes/verlauf/+page.svelte:692', ausloeser: 'Verlauf › Aktive kcal (ohne Profil)' });
+	await shot(page, ti, { id: 'verlauf-kcal-ohne-profil', titel: 'Aktive kcal ohne Körperprofil („Ergänzen“)', art: 'Zustand', route: '/verlauf#kcal', quelle: 'src/routes/verlauf/+page.svelte:692', ausloeser: 'Verlauf › Aktive kcal (ohne Profil)' });
 });
 
 test('Gegenprüfung: Einheit bearbeiten – Teilen-Info, Getauscht, Ausdauer-Teil gelöscht, gespeichert, verworfen', async ({ page }, ti) => {
@@ -946,16 +945,8 @@ test('Verlauf: Alte Einträge prüfen (Gewichtsbezug)', async ({ page }, ti) => 
 	await shot(page, ti, { id: 'verlauf-alte-eintraege', titel: 'Alte Einträge prüfen', art: 'Sheet', route: '/verlauf?tab=uebung&u=kh_bank', quelle: 'src/lib/LoadRefReview.svelte (verlauf/+page.svelte:889)', ausloeser: 'Verlauf › Übungen › Übung › Alte Einträge prüfen' });
 });
 
-test('Verlauf: Info „Warum: … Ziel/geschätzt“ und Tipp-Karte ⓘ / ⋯', async ({ page }, ti) => {
+test('Verlauf: Tipp-Karte ⓘ / ⋯', async ({ page }, ti) => {
 	await setup(page, { preset: full(), user: { profile: PROFILE } });
-	await gotoVerlauf(page, '?tab=ausdauer&g=rad');
-	const jb = page.getByTestId('cardio-journey').getByRole('button', { name: /^Warum: / }).first();
-	await jb.scrollIntoViewIfNeeded();
-	await jb.click();
-	await page.locator('.jb').first().waitFor();
-	await page.locator('.jb').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
-	await shot(page, ti, { id: 'verlauf-ausdauer-ziel-warum-rad', titel: 'Info „Warum: … Ziel/geschätzt“ (Von Anfang bis heute, Rad)', art: 'Popup', route: '/verlauf?tab=ausdauer&g=rad', quelle: 'src/routes/verlauf/+page.svelte:762', ausloeser: 'Verlauf › Ausdauer › Von Anfang bis heute › ⓘ' });
-
 	await gotoVerlauf(page);
 	const tip = page.locator('main article.tipcard').first();
 	await tip.scrollIntoViewIfNeeded();
@@ -1031,7 +1022,7 @@ test('Nachtragen: „Einträge ohne Werte … Ansehen“', async ({ page }, ti) 
 	await shot(page, ti, { id: 'nachtragen-weggelassen-ansehen', titel: '„n Einträge ohne Werte werden weggelassen · Ansehen“ angetippt', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1165', ausloeser: 'Nachtragen › Ansehen' });
 });
 
-test('Körper: Ziel erreicht und „Auf dem Gerät gespeichert – wird übertragen“', async ({ page }, ti) => {
+test('Körper: Ziel erreicht und „Auf dem Gerät gespeichert – wird hochgeladen“', async ({ page }, ti) => {
 	let off = false;
 	const log = [];
 	for (let n = 40; n >= 2; n -= 2) log.push({ date: ymdAdd(TODAY, -n), kg: Math.round((80.8 - 0.08 * (40 - n)) * 10) / 10 });
@@ -1049,7 +1040,7 @@ test('Körper: Ziel erreicht und „Auf dem Gerät gespeichert – wird übertra
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect(page.getByText('Auf dem Gerät gespeichert – wird hochgeladen, sobald Netz da ist.')).toBeVisible();
 	await page.getByText('Auf dem Gerät gespeichert').scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'koerper-offline-gespeichert', titel: 'Hinweis „Auf dem Gerät gespeichert – wird übertragen …“', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:361', ausloeser: 'Kein Netz › Eintragen' });
+	await shot(page, ti, { id: 'koerper-offline-gespeichert', titel: 'Hinweis „Auf dem Gerät gespeichert – wird hochgeladen …“', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:361', ausloeser: 'Kein Netz › Eintragen' });
 });
 
 test('Aktivität: wartend (?pending=) und vom Server abgewiesen', async ({ page }, ti) => {

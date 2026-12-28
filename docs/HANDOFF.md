@@ -1,13 +1,13 @@
 # Übergabe an eine neue Sitzung
 
-Stand 18. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzung. Sie ergänzt `CLAUDE.md` um das, was dort nicht steht: wo der laufende Stand steht, Arbeitsweise und bekannte Fallen. Pflegen, wenn sich Arbeitsweise oder Fallen ändern; der Stand je PR gehört in `CHANGELOG.md` und `BACKLOG.md`.
+Stand 28. 12. 2026. Diese Datei ist der Einstieg für eine neue Claude-Code-Sitzung. Sie ergänzt `CLAUDE.md` um das, was dort nicht steht: wo der laufende Stand steht, Arbeitsweise und bekannte Fallen. Pflegen, wenn sich Arbeitsweise oder Fallen ändern; der Stand je PR gehört in `CHANGELOG.md` und `BACKLOG.md`.
 
 ## 1 Lesereihenfolge
 
 1. Diese Datei.
 2. `BACKLOG.md` (offene Arbeit, Nutzerhandlungen, Ideen).
 3. `CHANGELOG.md` (letzte Änderungen, neueste zuerst).
-4. `CLAUDE.md` (seit 13. 12. 2026 nur der Kern, Stand 18. 12. 2026 rund 43 KB); Struktur, Datenmodell, Fachliches und der lange Stack stehen unter `docs/referenz/` und werden gezielt per Suche nach Dateiname oder Begriff gelesen (Tabelle „Referenz – wo steht was“ in `CLAUDE.md`).
+4. `CLAUDE.md` (seit 13. 12. 2026 nur der Kern, Stand 28. 12. 2026 rund 57 KB); Struktur, Datenmodell, Fachliches und der lange Stack stehen unter `docs/referenz/` und werden gezielt per Suche nach Dateiname oder Begriff gelesen (Tabelle „Referenz – wo steht was“ in `CLAUDE.md`).
 5. Zum Paket, an dem gearbeitet wird: das Konzept in `docs/konzepte/` (Index `docs/konzepte/README.md`) und der jüngste Eintrag in `docs/protokoll/`.
 
 ## 2 Stand jetzt
@@ -21,7 +21,7 @@ Der laufende Stand steht nicht mehr hier, sondern dort, wo er ohnehin gepflegt w
 
 ## 3 Offene Fragen an den Nutzer
 
-Offene Entscheidungen stehen im jeweiligen Backlog-Eintrag („wartet auf Lukas' Antwort“, „mit Lukas klären“) und im Protokoll des Pakets, nicht hier. Erledigt aus der früheren Liste: Crosstrainer mindestens 20, vielleicht 25 Stufen (Feld „Stufe“ bis 40, 9. 12. 2026); Live-Aktivität bleibt in der iOS-Phase.
+Offene Entscheidungen stehen im jeweiligen Backlog-Eintrag („wartet auf Lukas' Antwort“, „mit Lukas klären“) und im Protokoll des Pakets, nicht hier. Erledigt aus der früheren Liste: Crosstrainer mindestens 20, vielleicht 25 Stufen (Feld „Stufe“ bis 40, 9. 12. 2026); Live-Aktivität ist seit 25. 12. 2026 gebaut.
 
 ## 4 Nächste Pakete
 
@@ -47,7 +47,7 @@ Reihenfolge und Umfang stehen in `BACKLOG.md` („Geplant“, oben = Vorschlag z
 
 1. **Referenz statt `CLAUDE.md`:** Seit 13. 12. 2026 (Prüfung B1) hält `CLAUDE.md` nur den Kern. Neue Dateien, Felder und fachliche Festlegungen gehören in die passende Datei unter `docs/referenz/`, nicht zurück in `CLAUDE.md`, sonst wächst sie wieder. Die Referenzdateien haben sehr lange Zeilen: mit `grep -n` suchen statt ganz lesen.
 2. **E2E nutzt den vorhandenen Build:** `playwright.config` startet nur `vite preview`. Nach Änderungen an `web/src` immer erst `npm run build`. Nie während eines laufenden E2E-Laufs bauen oder Tests ändern (der Lauf wird unbrauchbar, viele Fehlschläge nach 1,2 s). Ein abgebrochener Lauf lässt `vite preview` auf Port 4173 stehen (`reuseExistingServer`): den Prozess beenden, sonst hängen alle Tests am Login.
-3. **Voller E2E-Lauf dauert lokal ca. 20 min.** Für Änderungen erst die betroffenen Specs (`-- --project=chromium --trace off`), am Ende einmal voll, im Hintergrund mit langem Zeitlimit. WebKit lässt sich in der Cloud-Sitzung nicht laden, es läuft nur in der CI.
+3. **Voller E2E-Lauf dauert lokal ca. 20 min.** Für Änderungen erst die betroffenen Specs (`-- --project=chromium --trace off`), am Ende einmal voll, im Hintergrund mit langem Zeitlimit. WebKit lässt sich in der Cloud-Sitzung nicht laden, es läuft nur in der CI. Fehlt die Browser-Revision, die Playwright erwartet („Executable doesn't exist“), `PW_CHROMIUM_PATH` auf das vorhandene Chromium setzen (`CLAUDE.md` → Cloud-Sitzungen; gilt seit 28. 12. 2026 auch für Landkarte und Inventar).
 4. **Datumsabhängige Tests:** Specs ohne feste Uhr rechnen mit dem heutigen Wochentag (Wochenplan Mo Kraft, Mi Ausdauer, Fr Kraft). Neue Tests mit `page.clock.setFixedTime` oder ausdrücklicher Wahl schreiben. Tests, die gleich nach einer Navigation tippen, erst auf die neue Seite warten lassen (sonst flackernd unter Last).
 5. **Neue Datenschutz-Fassung** bricht viele Tests (consent, consentText, freunde, coach, katalog, willkommen, datenschutz, fotos, invite, Mock `policy`). Fassung in JS und Go gleich halten. In `consentText.test.js` den Test der bisherigen Fassung auf `>=` stellen und einen neuen für die neue Fassung schreiben, nicht per Suchen/Ersetzen.
 6. **Svelte 5:** kein Schreiben in `$state` während des Renderns (Modi über `$derived`, nicht in `$effect` setzen); weitere Fallen in `CLAUDE.md` → Regeln.
@@ -60,7 +60,7 @@ Reihenfolge und Umfang stehen in `BACKLOG.md` („Geplant“, oben = Vorschlag z
 
 | Lücke | Wirkung | Vorschlag |
 | --- | --- | --- |
-| A. `CLAUDE.md` zu groß (**erledigt 13. 12. 2026**, Prüfung B1: Kern ca. 36 KB, Rest 1 : 1 in `docs/referenz/`) | neue Sitzung hat wenig Kontext übrig, Details gehen in der Masse unter | Kern-`CLAUDE.md` auf ca. 30 KB (Stack kurz, Regeln, drei Ebenen, Wortliste, Arbeitsweise); Struktur-Liste und „Fachliches“ nach `docs/referenz/<bereich>.md` (z. B. `einheit.md`, `freunde.md`, `verschluesselung.md`, `ui.md`) mit Verweis je Zeile; Inhalt 1 : 1 verschieben, nichts kürzen |
+| A. `CLAUDE.md` zu groß (**erledigt 13. 12. 2026**, Prüfung B1: Kern damals ca. 36 KB, am 28. 12. 2026 wieder 57 KB, Rest 1 : 1 in `docs/referenz/`) | neue Sitzung hat wenig Kontext übrig, Details gehen in der Masse unter | Kern-`CLAUDE.md` auf ca. 30 KB (Stack kurz, Regeln, drei Ebenen, Wortliste, Arbeitsweise); Struktur-Liste und „Fachliches“ nach `docs/referenz/<bereich>.md` (z. B. `einheit.md`, `freunde.md`, `verschluesselung.md`, `ui.md`) mit Verweis je Zeile; Inhalt 1 : 1 verschieben, nichts kürzen |
 | B. Laufender Stand nur im Chat | neue Sitzung weiß nichts von offenen PRs und Fragen | seit 18. 12. 2026: `CHANGELOG.md`, `BACKLOG.md` und offene PRs (Abschnitt 2); diese Datei nur für Arbeitsweise und Fallen |
 | C. Entscheidungen aus dem Chat | einzelne Festlegungen stehen nur im Gespräch | Regel: jede Nutzerentscheidung sofort in Konzept, Protokoll oder Backlog mit Datum (heute gilt das für alle Entscheidungen dieser Sitzung) |
 | D. Private Quellen | Vollfassung des Trainer-Berichts liegt im Obsidian-Vault, nicht im Repo (anonymisiert in `docs/trainer-bericht.md`) | bleibt so; die neue Sitzung braucht den Obsidian-Connector nur für die Vollfassung |
