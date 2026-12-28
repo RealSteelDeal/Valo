@@ -1,0 +1,32 @@
+import { test, devices } from '@playwright/test';
+import { mockApi, login, startRoutine } from '../helpers/mock-api.js';
+const { defaultBrowserType, ...ip } = devices['iPhone 12'];
+test.use(ip);
+const probe = () => {
+	const t0 = performance.now();
+	const log = window.__log = [];
+	const at = () => Math.round(performance.now() - t0);
+	for (const n of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) addEventListener(n, (e) => log.push(`${at()}:${n}>${e.target.tagName}.${String(e.target.className?.baseVal ?? e.target.className).slice(0, 24)}`), true);
+	let last = performance.now(), worst = 0;
+	const tick = () => { const now = performance.now(); if (now - last > 200) log.push(`${at()}:gap${Math.round(now - last)}`); worst = Math.max(worst, now - last); last = now; requestAnimationFrame(tick); };
+	requestAnimationFrame(tick);
+	const vt = document.startViewTransition?.bind(document);
+	if (vt) document.startViewTransition = (cb) => { log.push(`${at()}:vt`); const v = vt(async () => { log.push(`${at()}:vtcb`); await cb(); log.push(`${at()}:vtdom`); }); v.ready.then(() => log.push(`${at()}:vtready`), (e) => log.push(`${at()}:vtskip ${e.name}`)); v.finished.then(() => log.push(`${at()}:vtend`), () => {}); return v; };
+	new MutationObserver(() => { const b = document.querySelector('header.bar'); if (b && !window.__bar) { window.__bar = 1; log.push(`${at()}:bar`); } }).observe(document, { childList: true, subtree: true });
+	addEventListener('error', (e) => log.push(`${at()}:err ${e.message}`));
+	addEventListener('unhandledrejection', (e) => log.push(`${at()}:rej ${e.reason?.message || e.reason}`));
+};
+for (const h of [844, 664]) for (let i = 0; i < 12; i++) test(`diag ${h} ${i}`, async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: h });
+	await page.addInitScript(probe);
+	await mockApi(page);
+	await login(page);
+	await page.evaluate(() => window.__log.push('--'));
+	const a = Date.now();
+	await startRoutine(page);
+	const b = Date.now();
+	const ok = await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).waitFor({ timeout: 20000 }).then(() => 'ok', () => 'FEHLT');
+	const c = Date.now();
+	const s = await page.evaluate(() => ({ log: window.__log, anims: document.getAnimations().filter((x) => x.playState !== 'finished').map((x) => `${x.id || x.animationName || x.transitionProperty}/${x.playState}`), sheets: [...document.querySelectorAll('[role=dialog]')].map((d) => d.textContent.slice(0, 60)), h: document.querySelector('h1')?.textContent }));
+	console.log(`\nR ${h} ${ok} klick ${b - a} bar ${c - b} ${page.url()} | ${s.log.join(' ')} | ${s.anims.slice(0, 8)} | ${s.sheets} | ${s.h}`);
+});
