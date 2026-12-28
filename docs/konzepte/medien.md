@@ -1,6 +1,6 @@
-# Übungsmedien (Stand 4. 12. 2026)
+# Übungsmedien (gilt laufend, Stand 28. 12. 2026)
 
-> Planungsstand und Begründung; maßgeblich sind Code und `CLAUDE.md`. Teil 1 (bisherige 38 Übungen und die Cardio-Geräte) und Teil 2 (die 94 Übungen aus Katalog 3) sind umgesetzt, siehe [`docs/protokoll/2026-12-04-medien-1.md`](../protokoll/2026-12-04-medien-1.md) und [`docs/protokoll/2026-12-04-medien-2.md`](../protokoll/2026-12-04-medien-2.md); die Ergänzung „Cardio-Bilder“ (unten) ebenfalls, siehe [`docs/protokoll/2026-12-05-cardio-bilder.md`](../protokoll/2026-12-05-cardio-bilder.md).
+> Auswahl, Lizenzlage und Regeln der Übungsbilder; entstanden als Plan am 4. 12. 2026, seither ergänzt. Maßgeblich sind Code und `CLAUDE.md`. Teil 1 (bisherige 38 Übungen und die Cardio-Geräte) und Teil 2 (die 94 Übungen aus Katalog 3) sind umgesetzt, siehe [`docs/protokoll/2026-12-04-medien-1.md`](../protokoll/2026-12-04-medien-1.md) und [`docs/protokoll/2026-12-04-medien-2.md`](../protokoll/2026-12-04-medien-2.md); die Ergänzung „Cardio-Bilder“ (unten) ebenfalls, siehe [`docs/protokoll/2026-12-05-cardio-bilder.md`](../protokoll/2026-12-05-cardio-bilder.md).
 
 ## Ziel
 
@@ -37,7 +37,7 @@ Je Quelle ist ein fester Commit festgehalten; alle Links im Nachweis zeigen auf 
 
 **Nachweis (CC BY-SA 4.0, 3(a)(1)):** Urheber, Titel, Link zur Quelle, Lizenz mit Link, Hinweis auf Änderungen. Umgesetzt dreifach:
 - kurz unter jedem Bild („Bild: Bryl Lim (Workout Guide), nach Everkinetic (Greg Priday) · CC BY-SA 4.0 · Farben geändert“) darunter aufklappbar „Bildnachweis“ mit dem Nachweis des Bilds (ohne Seitenwechsel, das Bild steht nur in Sheets),
-- vollständig auf der Seite „Bildnachweise“ (Einstellungen → Über die App), je Bild mit Anker, alphabetisch mit Sprungliste A–Z, der Änderungsvermerk einmal je Quelle; eine solche Sammelseite ist nach 3(a)(2) zulässig („in any reasonable manner“),
+- vollständig auf der Seite „Bildnachweise“ (Einstellungen → Hilfe und Info), je Bild mit Anker, alphabetisch mit Sprungliste A–Z, der Änderungsvermerk einmal je Quelle; eine solche Sammelseite ist nach 3(a)(2) zulässig („in any reasonable manner“),
 - maschinenlesbar in `web/static/media/LICENSES.md` und als `<metadata>` in jeder bearbeiteten Datei.
 
 **Änderungen (Pflicht nach 3(a)(1)(B)):** Workout Guide: Farben geändert (weiße Linien in der Textfarbe der App, `currentColor`), leerer Rand beschnitten, Pfade auf eine Nachkommastelle gerundet, Größenangaben entfernt, Nachweis als Metadaten ergänzt. Everkinetic: zusätzlich weiße Flächen entfernt. Open Exercise Art: unverändert.

@@ -6,13 +6,13 @@ Die Vorschauseiten (`vorschlaege.html`, Filmstreifen, Gamification-Vorschau, Vor
 
 ## Auf einen Blick (gilt)
 
-- **Zweck:** Bewegung erklärt einen Zustandswechsel oder feiert einen seltenen Moment einmal kurz. Häufige Handgriffe in der Einheit bleiben sofort (Stepper, ±15 s, Reserve); ein erfasster Satz dreht sich einmal um (19).
-- **Eigenschaften:** nur `transform`, `opacity` und `stroke-dashoffset`; Ausnahmen der Umriss eines gerade ungültigen Felds und `clip-path` des Theme-Kreises (14.2). Keine Höhen-Animation, alles unterbrechbar.
+- **Zweck:** Bewegung erklärt einen Zustandswechsel oder feiert einen seltenen Moment einmal kurz. Häufige Handgriffe in der Einheit bleiben sofort (−/+, Reserve; ±15 s gibt nur beim Drücken nach); ein erfasster Satz dreht sich einmal um (19).
+- **Eigenschaften:** nur `transform` (auch einzeln als `translate`, `rotate`, `scale`), `opacity` und `stroke-dashoffset`; Ausnahmen der Umriss eines gerade ungültigen Felds und `clip-path` des Theme-Kreises (14.2). Keine Höhen-Animation, alles unterbrechbar.
 - **Keine Dauerbewegung:** nichts in Schleife; begrenzte Wiederholungen nur beim Lade-Schimmer (genau dreimal) und bei den Countdown-Pulsen (je Marke einer, 18). Ans Scrollen gekoppelte Bewegung nur auf den Seiten mit Tiefe (17).
 - **Daten:** zeichnen und zählen einmal beim Erscheinen (Verlauf, Zusammenfassung), Diagramme nie beim Zeitraumwechsel oder mit neuen Daten (14.3, 17); Kennzahlen rollen dabei nur an den geänderten Stellen (19).
 - **Leuchten und Feiern:** Leuchten einmalig, höchstens eines je Bildschirm und Moment, Reihenfolge über `MOMENT_ORDER` (`motion.js`). Feiern nur mit `celebrationAllowed` und „Erfolge zeigen“ an; Funken beim Abschluss eines Bereichs, Konfetti einmal bei „Einheit fertig“ (18), Medaille beim Meilenstein.
 - **Tiefe, Eingang, Scrollen** (17): Karten mit Lichtkante und Schatten, Milchglas; Eingang „Heute zuerst“ und Scrollen „Mit dem Finger“ nur auf Seiten in `DEPTH_PATHS` (`depth.js`), nie in Einheit, Sheets und Formularen; in Ruhe sind Ziele ≥ 44 px, gekippte Blöcke am Rand der Seite kurz etwas kleiner (19).
-- **Relief, Raum und Leben** (19): Was man drückt, steht mit einer Kante vor, Felder sind Mulden; die Seite tritt hinter ein Sheet zurück, Karten neigen sich zum Finger, Reiter und Schritte blättern um. Von selbst bewegt sich etwas nur einmal nach dem Öffnen der App (rund 5 s) und die Füllung im Timer.
+- **Relief, Raum und Leben** (19): Was man drückt, steht mit einer Kante vor, Felder sind Mulden; die Seite tritt hinter ein Sheet zurück, Karten neigen sich zum Finger, Reiter und Schritte blättern um. Von selbst bewegt sich nur Einmaliges: die Lichtfolge nach dem Öffnen der App (rund 5 s), der Eingang beim ersten Öffnen einer Seite und einzelne Teile beim Erscheinen; dazu die Füllung im Timer.
 - **Startanimation „Glut“** (16): nur installierte Web-App, einmal je Start; bleibt, bis die App bereit ist (frühestens 1,35 s, spätestens 4 s, jeder Ladeschritt mindestens 0,5 s lesbar), Antippen überspringt.
 - **Bewegung reduzieren** = keine Bewegung: Endzustand sofort, Leuchten höchstens als kurzer Schein; Tiefe, Relief, Milchglas, Farben und Text bleiben.
 - **iOS:** alles Web, gleicher Build im WKWebView; View Transitions erst ab iOS 18, darunter sofort; kein natives Gegenstück nötig.
@@ -935,8 +935,8 @@ Wunsch Lukas: „mehr Tiefe, coole Eingangs- und Scroll-Animationen“, erst als
 
 - **Geltungsbereich (Lukas, 18. 12.):** Einheit, Sheets und Formulare nur Tiefe; alle anderen Seiten Tiefe, Eingang und Scrollen (`DEPTH_PATHS` in `depth.js`: Start inkl. Anmelden, Plan, Übungen, Verlauf, Körper, Fotos, Einstellungen, Bildnachweise, Datenschutz, Über, Lizenzen, seit Nachtrag (Lukas 18. 12., Karte) auch Trainingsprofil und Sicherheit, die man meist nur liest; Willkommen ist ein Formular in Schritten und bleibt draußen). Auf diesen Seiten bewegen sich nur Blöcke ohne Eingabefelder; Formulare und Karten mit Feldern stehen still, ein Block mit Fokus oder Anker steht ganz da. Nur Web-App, nichts Natives.
 - **Tiefe:** Karten mit Lichtkante oben und weichem Schatten (`--card-shadow`, alle Themes, revidiert die frühere Studio-Festlegung `none`), dunkel ein leichter Verlauf (`--card-sheen`, ≤ 4,5 % Weiß), Licht von oben auf der Seite (`--page-light`), Heute-Karte mit eigenem Schatten (`--hero-shadow`); Tab-Leiste und Mini-Titelleiste aus Milchglas (`--glass` + Unschärfe, Studio und Klar neu); hinter dem Kopf liegt das Foto der Heute-Karte bzw. des Anmeldens unscharf als „Bühne“ (`.tl-stage`, Deckkraft `--stage-opacity`). Die Desktop-Navigation links bleibt fest (darunter scrollt nichts).
-- **Eingang B:** nur beim ersten Öffnen einer Seite nach dem Start der App und erst nach der Startanimation; erst die Hauptkarte (blendet ein und steigt 16 px), ihr Inhalt steigt nacheinander, die Hauptaktion federt 8 px nach, der Rest blendet ein. Nichts wird verkleinert (Ziele bleiben 44 bzw. 48 px). Lädt die Seite länger als 0,9 s, kein Eingang (sonst blinkte sie).
-- **Scrollen 3:** Blöcke unter dem unteren Rand stehen bis 24 px tiefer und mit 40 % Deckkraft und steigen mit dem Finger herein; Foto der Heute-Karte gleitet mit 30 % (Parallaxe, höchstens 8 % der Höhe) und wächst so weit mit, dass keine Lücke entsteht; der große Kopf einer Tab-Seite blendet weg, sobald die Mini-Leiste kommt.
+- **Eingang B** *(Revision 28. 12. 2026: Hauptkarte 34 px und aus 22°, 520 ms; siehe 19)*: nur beim ersten Öffnen einer Seite nach dem Start der App und erst nach der Startanimation; erst die Hauptkarte (blendet ein und steigt 16 px), ihr Inhalt steigt nacheinander, die Hauptaktion federt 8 px nach, der Rest blendet ein. Nichts wird verkleinert (Ziele bleiben 44 bzw. 48 px). Lädt die Seite länger als 0,9 s, kein Eingang (sonst blinkte sie).
+- **Scrollen 3** *(Revision 28. 12. 2026: Blöcke 34 px und bis 8° gekippt; siehe 19)*: Blöcke unter dem unteren Rand stehen bis 24 px tiefer und mit 40 % Deckkraft und steigen mit dem Finger herein; Foto der Heute-Karte gleitet mit 30 % (Parallaxe, höchstens 8 % der Höhe) und wächst so weit mit, dass keine Lücke entsteht; der große Kopf einer Tab-Seite blendet weg, sobald die Mini-Leiste kommt.
 - **Revision (18. 12., mit Grund):** In der Beratung war für die Blöcke „beginnen bei 96 %“ genannt. Gebaut wird **ohne Skalieren**, nur Steigen und Blenden: Ein verkleinerter Block hätte Knöpfe unter 44 px (WCAG 2.5.5; `ui.spec.js` misst die gerenderte Größe). Ebenso der Eingang: Heute-Karte und Hauptaktion steigen statt zu wachsen (`ersterblick.spec.js` misst die Hauptaktion ≥ 48 px auch mitten im Eingang). Willkommen bleibt als Formular in Schritten ohne Bewegung (vorher als „kann mit“ genannt).
 - **Zeichnen und Zählen (Verlauf):** Kennzahlen zählen hoch, Linien zeichnen sich, Balken wachsen von unten; einmal je Block, auch wenn ein Akkordeon mit Diagramm aufklappt.
 - **Bewusste Regelbrüche:** an das Scrollen gekoppelte Bewegung (bisher F2 c verworfen, WCAG 2.3.3 AAA) und eine große Fläche (Foto) skaliert; beides nur auf den Seiten mit Tiefe und nie bei „Bewegung reduzieren“.
@@ -970,7 +970,7 @@ Wunsch Lukas: „noch mehr Tiefe und 3D-Effekt … über alle Bereiche, alle Sei
 | b4 | Kennzahlen rollen an den geänderten Stellen | 340 ms | `space.js` |
 | b5 | Reiter, Zeiträume, Schritte, Willkommen und Übungsseite blättern um | 300 ms, Inhalt sofort bedienbar | `space.js` `turn` |
 | b6 | Akkordeon klappt auf | 420 ms, die Höhe springt | `Disclosure` |
-| b7 | Scheiben als Hantel in 3D | nur Darstellung, der Wert steht als Text darüber | `PlateBar3d` |
+| b7 | Scheiben als Hantel in 3D | nur Darstellung, der Wert steht als Text darüber; die Scheiben gleiten beim Öffnen nacheinander auf (je 620 ms, Versatz 220 ms) | `PlateBar3d` |
 | b8 | Medaille und Haken landen wie eine Münze | 1,3 s | `fx.js` `coinIn` |
 | b9, b10 | Körperkarte dreht sich herein, Fotos fächern auf | einmal beim Erscheinen | `fx.js` |
 | b11 | Blöcke kippen beim Scrollen am unteren und oberen Rand | höchstens 8°, 34 px | `depth.js` |
@@ -981,8 +981,8 @@ Wunsch Lukas: „noch mehr Tiefe und 3D-Effekt … über alle Bereiche, alle Sei
 
 ### 19.2 Grenzen
 
-- Von selbst bewegt sich etwas nur einmal je Start der App und nur auf den Seiten mit Tiefe. Ein Seitenwechsel beendet es, jeder andere Moment verdrängt das Licht sofort (`yields` in `createMoments`). Keine Schleife.
-- In der laufenden Einheit bewegt sich nur, was angetippt wurde, dazu die Füllung im Timer. −/+ und ±15 s bleiben ohne Bewegung.
+- Die Lichtfolge (c1–c4) läuft nur einmal je Start der App und nur auf den Seiten mit Tiefe. Dazu kommen der Eingang beim ersten Öffnen jeder dieser Seiten (Hauptkarte steigt 34 px und klappt aus 22° auf, 520 ms, `depth.js`) und einmalige Bewegungen beim Erscheinen (Körper b9, Fotos b10, Zeichnen und Zählen im Verlauf). Ein Seitenwechsel beendet es, jeder andere Moment verdrängt das Licht sofort (`yields` in `createMoments`). Keine Schleife.
+- In der laufenden Einheit bewegt sich nur, was angetippt wurde, dazu die Füllung im Timer. −/+ bleiben ohne Bewegung, ±15 s gibt nur beim Drücken nach.
 - Animiert werden nur `transform`, `opacity`, `stroke-dashoffset` sowie `scale`, `rotate`, `translate`. Schatten wechseln mit dem Zustand, sie werden nie animiert.
 - Reduziert: Relief und Tiefe bleiben, sonst nichts davon; den Druck zeigt nur der Schatten, hinter dem Sheet liegt wieder die Unschärfe.
 - Bewusst flach: Zeilen in Listen, Akkordeon-Köpfe, Textknöpfe, gestrichelte Flächen zum Hinzufügen. Keine 3D-Diagramme (sie verfälschen Größen).

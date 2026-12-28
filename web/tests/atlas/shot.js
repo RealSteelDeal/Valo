@@ -3,26 +3,43 @@ import { dirname, join } from 'node:path';
 
 const ROOT = 'build-stats/atlas';
 
-/** Wartet, bis keine Animation mehr läuft (Sheets, Eingang, Tiefe). */
+/** Wartet, bis keine Animation mehr läuft (Sheets, Eingang, Tiefe). Der Restzeit-Balken eines Hinweises zählt nicht: danach wäre der Hinweis weg. */
 export async function still(page) {
 	await page.waitForTimeout(150);
-	await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
+	await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || /undo-left/.test(a.animationName || '') || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
 }
 
 /**
  * Ein Bild der Landkarte. id: eindeutig je Bereich (kebab-case), art: Seite | Zustand | Sheet | Rückfrage | Menü | Popup | Hinweis | Akkordeon.
  * route: Pfad der Seite; quelle: Datei unter web/src; ausloeser: wie man hinkommt (sichtbarer Text der Knöpfe).
- * full: ganze Seite statt nur erstem Blick.
+ * full: ganze Seite statt nur erstem Blick, aufgenommen in einem Fenster von der Höhe der Seite: sonst wären Blöcke, die erst
+ * beim Scrollen erscheinen (depth.js), noch blass und feste Leisten lägen mitten im Bild. Eine Ansicht `…-ganz`, die ohnehin
+ * auf den Bildschirm passt, entfällt.
  */
 export async function shot(page, testInfo, { bereich, id, titel, art, route, quelle, ausloeser = '', full = false }) {
 	await still(page);
 	const mode = testInfo.project.name;
 	const file = join(ROOT, mode, bereich, `${id}.png`);
+	const size = page.viewportSize();
+	const tall = full ? await page.evaluate(() => document.documentElement.scrollHeight) : 0;
+	if (id.endsWith('-ganz') && tall <= size.height + 8) return;
 	mkdirSync(dirname(file), { recursive: true });
+	const at = full ? await page.evaluate(() => scrollY) : 0;
+	if (tall > size.height) {
+		await page.setViewportSize({ width: size.width, height: tall });
+		await page.waitForTimeout(700);
+		await still(page);
+	}
 	await page.screenshot({ path: file, fullPage: full, animations: 'disabled', caret: 'hide' });
+	if (tall > size.height) {
+		await page.setViewportSize(size);
+		await page.evaluate((y) => scrollTo(0, y), at);
+		await still(page);
+	}
 	const line = { bereich, id, titel, art, route, quelle, ausloeser, full, png: `${bereich}/${id}.png` };
 	appendFileSync(join(ROOT, mode, 'manifest.jsonl'), JSON.stringify(line) + '\n');
-	if (process.env.ATLAS_PARTS) await parts(page, testInfo, { bereich, id, titel });
+	// Ausschnitte nur aus Handy-Ansichten: die Karten der Bausteine zeigen die App am iPhone
+	if (process.env.ATLAS_PARTS && page.viewportSize().width <= 500) await parts(page, testInfo, { bereich, id, titel });
 	if (process.env.ATLAS_DOM) writeFileSync(file.replace(/\.png$/, '.json'), JSON.stringify(await domDump(page)));
 }
 
@@ -73,7 +90,7 @@ async function domDump(page) {
 async function parts(page, testInfo, { bereich, id, titel }) {
 	const found = await page.evaluate(() => {
 		const fileOf = (el) => el?.__svelte_meta?.loc?.file || '';
-		const re = /src\/lib\/(?:components\/ui\/([\w-]+)\/)?([\w-]+)\.svelte$/;
+		const re = /src\/lib\/(?:components\/ui\/([\w-]+)\/|start\/)?([\w-]+)\.svelte$/;
 		const groups = new Map();
 		for (const el of document.querySelectorAll('body *')) {
 			const f = fileOf(el);

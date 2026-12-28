@@ -1,4 +1,4 @@
-// Landkarte der App, Bereich „einstellungen-konto“: Einstellungen (alle Akkordeons), Trainingsprofil, Verschlüsselung,
+// Landkarte der App, Bereich „einstellungen-konto“: Einstellungen (Liste und alle Seiten), Trainingsprofil, Verschlüsselung,
 // Bildnachweise, Über die App, Datenschutz, Einwilligung, Willkommen, Registrieren, Anmelden, Konto-Sheets und globale
 // Elemente (TabBar, AppBanner, UndoToast, Celebrate, Desktop). Nur Bilder, keine Prüfungen über das Erreichen hinaus.
 import { test, expect } from '@playwright/test';
@@ -15,6 +15,7 @@ const NOW = new Date('2026-12-14T16:55:00+01:00'); // Montag
 const VEC = JSON.parse(readFileSync(new URL('../fixtures/vault-vectors.json', import.meta.url), 'utf8'));
 const VAULT = readFileSync(new URL('../../src/lib/vault.js', import.meta.url), 'utf8');
 const blobOf = (field) => VEC.fields.find((f) => f.field === field).blob;
+const POLICY_VERSION = Number(readFileSync(new URL('../../src/lib/consent.js', import.meta.url), 'utf8').match(/POLICY_VERSION = (\d+)/)[1]);
 const PASS = 'Blaue Scheibe am Abend 17';
 
 const S = (page, ti, id, titel, art, route, quelle, ausloeser = '', full = false) => shot(page, ti, { bereich: B, id, titel, art, route, quelle, ausloeser, full });
@@ -29,18 +30,34 @@ async function settings(page, preset = presetRoutines(), opts = {}) {
 	await login(page);
 	return db;
 }
-async function openAcc(page, id) {
-	await page.goto(`/einstellungen#${id}`);
-	const acc = page.locator(`details#${id}`);
-	await expect(acc).toHaveAttribute('open', '');
-	await toView(acc);
-	return acc;
+/** Seiten der Einstellungen (settingsRoutes.js): Kennung des Bilds, Titel, Pfad, Abschnitt auf der Seite. */
+const PAGES = [
+	['koerperprofil', 'Körper und Puls', 'koerper'],
+	['scheiben', 'Scheiben und Gewichte', 'scheiben'],
+	['studio', 'Im Studio', 'studio'],
+	['puls', 'Puls aus Apple Health', 'puls'],
+	['mitteilungen', 'Mitteilungen', 'mitteilungen'],
+	['darstellung', 'Darstellung', 'darstellung'],
+	['farben', 'Farben', 'darstellung/farben'],
+	['tipps', 'Tipps und Erfolge', 'tipps'],
+	['konto', 'Konto und Sicherheit', 'konto'],
+	['daten', 'Daten und Datenschutz', 'daten']
+];
+const pathOf = (p) => `/einstellungen/${p}`;
+const srcOf = (p) => `src/routes/einstellungen/${p}/+page.svelte`;
+/** Seite der Einstellungen öffnen; mit `at` steht dieser Teil oben im Bild. */
+async function openSet(page, p, at = '') {
+	await page.goto(pathOf(p));
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await page.waitForTimeout(300);
+	if (at) await toView(page.locator(at).first());
+	return page.locator('main');
 }
 // Navigation innerhalb der App wie über einen Link (SvelteKit fängt den Klick ab, beforeNavigate fragt nach)
 /** Hält die Uhr an, damit ein Hinweis mit Frist (UndoToast, Leiste „Hochgeladen“) im Bild bleibt; danach `page.clock.resume()`. */
 async function hold(page) {
 	const t = await page.evaluate(() => Date.now());
-	await page.clock.pauseAt(t + 50);
+	await page.clock.pauseAt(t + 500);
 }
 const navLink = (page, href) => page.evaluate((h) => { const a = document.createElement('a'); a.href = h; document.body.append(a); a.click(); a.remove(); }, href);
 const nested = (acc, text) => acc.locator('details > summary', { hasText: text }).first();
@@ -82,7 +99,7 @@ test('Anmelden ohne Netz', async ({ page, context }, ti) => {
 
 async function regDb(page, operator = true) {
 	await clock(page);
-	const inDays = (n) => new Date(NOW.getTime() + n * 86400000).toISOString();
+	const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString();
 	const db = await mockApi(page, { preset: { regCodes: [{ code: '7KQ4M2XD', inviter: 'Lena', expires: inDays(10) }] } });
 	db.about = { ...db.about, operator_ok: operator };
 	return db;
@@ -106,7 +123,9 @@ test('Registrieren ohne Betreiberangaben', async ({ page }, ti) => {
 	await regDb(page, false);
 	await page.goto('/registrieren');
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-	await page.waitForTimeout(400);
+	await page.locator('main.reg input').first().fill('7KQ4-M2XD');
+	await page.locator('main.reg button.primary').first().click();
+	await expect(page.getByText('Die Registrierung ist gerade nicht möglich')).toBeVisible();
 	await S(page, ti, 'registrieren-gesperrt', 'Konto anlegen: nicht möglich (Betreiberangaben fehlen)', 'Zustand', '/registrieren', 'src/routes/registrieren/+page.svelte', 'Mit Einladungscode registrieren');
 });
 
@@ -217,157 +236,143 @@ test('Einstellungen: erster Blick und ganze Seite, TabBar', async ({ page }, ti)
 	await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
 	await page.waitForTimeout(300);
 	await S(page, ti, 'einstellungen', 'Einstellungen', 'Seite', '/einstellungen', 'src/routes/einstellungen/+page.svelte', 'Tab Einstellungen');
-	await S(page, ti, 'einstellungen-ganz', 'Einstellungen, ganze Seite (alles zugeklappt)', 'Seite', '/einstellungen', 'src/routes/einstellungen/+page.svelte', 'Tab Einstellungen', true);
+	await S(page, ti, 'einstellungen-ganz', 'Einstellungen, ganze Liste', 'Seite', '/einstellungen', 'src/routes/einstellungen/+page.svelte', 'Tab Einstellungen', true);
 	await S(page, ti, 'tabbar', 'Tab-Leiste (Start · Plan · Verlauf · Körper · Einstellungen)', 'Zustand', '/einstellungen', 'src/lib/TabBar.svelte', 'jede Seite mit Tab-Leiste');
 });
 
-const ACCS = [
-	['koerperprofil', 'Körperprofil'],
-	['puls', 'Puls & Verbindungen'],
-	['studio', 'Im Studio'],
-	['scheiben', 'Scheiben & Gewichte'],
-	['tipps', 'Tipps & Erfolge'],
-	['mitteilungen', 'Mitteilungen'],
-	['darstellung', 'Darstellung'],
-	['anmeldung', 'Anmeldung'],
-	['datenschutz', 'Datenschutz'],
-	['daten', 'Daten'],
-	['konto-loeschen', 'Konto löschen']
-];
-for (const [id, title] of ACCS) {
-	test(`Einstellungen: Akkordeon ${title}`, async ({ page }, ti) => {
+for (const [id, title, p] of PAGES) {
+	test(`Einstellungen: Seite ${title}`, async ({ page }, ti) => {
 		await settings(page);
-		const acc = await openAcc(page, id);
-		await page.waitForTimeout(400);
-		await S(page, ti, `einstellungen-${id}`, `Einstellungen › ${title}`, 'Akkordeon', `/einstellungen#${id}`, 'src/routes/einstellungen/+page.svelte', `Einstellungen › ${title}`);
-		await S(page, ti, `einstellungen-${id}-ganz`, `Einstellungen › ${title} (ganze Seite)`, 'Akkordeon', `/einstellungen#${id}`, 'src/routes/einstellungen/+page.svelte', `Einstellungen › ${title}`, true);
-		void acc;
+		await openSet(page, p);
+		const from = p.includes('/') ? 'Einstellungen › Darstellung › Farben anpassen' : `Einstellungen › ${title}`;
+		await S(page, ti, `einstellungen-${id}`, `Einstellungen › ${title}`, 'Seite', pathOf(p), srcOf(p), from);
+		await S(page, ti, `einstellungen-${id}-ganz`, `Einstellungen › ${title} (ganze Seite)`, 'Seite', pathOf(p), srcOf(p), from, true);
 	});
 }
 
-test('Einstellungen: verschachtelte Akkordeons', async ({ page }, ti) => {
+test('Einstellungen: Akkordeons auf den Seiten', async ({ page }, ti) => {
 	await settings(page);
-	const Q = 'src/routes/einstellungen/+page.svelte';
-	let acc = await openAcc(page, 'koerperprofil');
+	let acc = await openSet(page, 'koerper');
 	let sum = nested(acc, 'Wie wird gerechnet?');
 	await sum.click();
 	await toView(sum);
-	await S(page, ti, 'einstellungen-koerperprofil-gerechnet', 'Körperprofil › Wie wird gerechnet?', 'Akkordeon', '/einstellungen#koerperprofil', Q, 'Körperprofil › Wie wird gerechnet?');
-	acc = await openAcc(page, 'puls');
+	await S(page, ti, 'einstellungen-koerperprofil-gerechnet', 'Körper und Puls › Wie wird gerechnet?', 'Akkordeon', '/einstellungen/koerper', srcOf('koerper'), 'Körper und Puls › Wie wird gerechnet?');
 	sum = nested(acc, 'Wie wird der Ausdauer-Puls berechnet?');
 	await sum.click();
 	await toView(sum);
-	await S(page, ti, 'einstellungen-puls-berechnet', 'Puls › Wie wird der Ausdauer-Puls berechnet?', 'Akkordeon', '/einstellungen#puls', Q, 'Puls & Verbindungen › Wie wird der Ausdauer-Puls berechnet?');
+	await S(page, ti, 'einstellungen-puls-berechnet', 'Körper und Puls › Wie wird der Ausdauer-Puls berechnet?', 'Akkordeon', '/einstellungen/koerper', srcOf('koerper'), 'Körper und Puls › Wie wird der Ausdauer-Puls berechnet?');
+	acc = await openSet(page, 'puls');
 	sum = nested(acc, 'Kurzbefehl selbst bauen');
 	await sum.click();
 	await toView(sum);
-	await S(page, ti, 'einstellungen-puls-kurzbefehl', 'Puls-Import › Kurzbefehl selbst bauen', 'Akkordeon', '/einstellungen#puls', 'src/lib/HrImportSettings.svelte', 'Puls & Verbindungen › Kurzbefehl selbst bauen', true);
+	await S(page, ti, 'einstellungen-puls-kurzbefehl', 'Puls-Import › Kurzbefehl selbst bauen', 'Akkordeon', '/einstellungen/puls', 'src/lib/HrImportSettings.svelte', 'Puls aus Apple Health › Kurzbefehl selbst bauen', true);
 	// Anleitung selbst im ersten Blick (die ganze Seite oben schneidet die Teile nur im Fenster aus)
 	await toView(acc.locator('.guide').first());
-	await S(page, ti, 'einstellungen-puls-kurzbefehl-anleitung', 'Puls-Import › Kurzbefehl selbst bauen – Anleitung', 'Akkordeon', '/einstellungen#puls', 'src/lib/HrShortcutGuide.svelte', 'Puls & Verbindungen › Kurzbefehl selbst bauen');
-	acc = await openAcc(page, 'tipps');
+	await S(page, ti, 'einstellungen-puls-kurzbefehl-anleitung', 'Puls-Import › Kurzbefehl selbst bauen – Anleitung', 'Akkordeon', '/einstellungen/puls', 'src/lib/HrShortcutGuide.svelte', 'Puls aus Apple Health › Kurzbefehl selbst bauen');
+	acc = await openSet(page, 'tipps');
 	sum = acc.locator('details#tipp-arten > summary');
 	await sum.click();
 	await toView(sum);
-	await S(page, ti, 'einstellungen-tipp-arten', 'Tipps › Arten', 'Akkordeon', '/einstellungen#tipps', Q, 'Tipps & Erfolge › Arten');
-	acc = await openAcc(page, 'mitteilungen');
+	await S(page, ti, 'einstellungen-tipp-arten', 'Tipps und Erfolge › Welche Tipps?', 'Akkordeon', '/einstellungen/tipps', srcOf('tipps'), 'Tipps und Erfolge › Welche Tipps?');
+	acc = await openSet(page, 'mitteilungen');
 	sum = nested(acc, 'Arten vorab wählen');
 	if (await sum.count()) {
 		await sum.click();
 		await toView(sum);
-		await S(page, ti, 'einstellungen-mitteilungen-arten', 'Mitteilungen › Arten vorab wählen', 'Akkordeon', '/einstellungen#mitteilungen', Q, 'Mitteilungen › Arten vorab wählen');
+		await S(page, ti, 'einstellungen-mitteilungen-arten', 'Mitteilungen › Arten vorab wählen', 'Akkordeon', '/einstellungen/mitteilungen', srcOf('mitteilungen'), 'Mitteilungen › Arten vorab wählen');
 	}
 });
 
-test('Einstellungen: Darstellung mit Theme Puls, Klar und eigener Farbe', async ({ page }, ti) => {
+test('Einstellungen: Darstellung mit Design Puls, Klar und eigener Farbe', async ({ page }, ti) => {
 	await settings(page);
 	const Q = 'src/lib/ThemePicker.svelte';
-	const acc = await openAcc(page, 'darstellung');
+	const acc = await openSet(page, 'darstellung');
 	for (const t of ['Puls', 'Klar']) {
 		await acc.getByRole('radio', { name: new RegExp(`^${t}`) }).first().click();
 		await page.waitForTimeout(400);
-		await toView(acc);
-		await S(page, ti, `einstellungen-darstellung-${t.toLowerCase()}`, `Darstellung: Theme ${t}`, 'Zustand', '/einstellungen#darstellung', Q, `Darstellung › Theme › ${t}`, true);
+		await S(page, ti, `einstellungen-darstellung-${t.toLowerCase()}`, `Darstellung: Design ${t}`, 'Zustand', '/einstellungen/darstellung', Q, `Darstellung › Design › ${t}`, true);
 	}
 	await acc.getByRole('radio', { name: /^Studio/ }).first().click();
+	await page.waitForTimeout(400);
+	await openSet(page, 'darstellung/farben');
 	await page.getByLabel('Akzent: eigene Farbe').fill('#e8c11a');
 	await page.waitForTimeout(400);
 	const rows = page.locator('[data-colors]');
 	await toView(rows);
-	await S(page, ti, 'einstellungen-farben-eigene', 'Farben: eigene Akzentfarbe mit Hinweisen', 'Zustand', '/einstellungen#darstellung', 'src/lib/ColorSettings.svelte', 'Darstellung › Farben › Akzent › Eigene', true);
+	await S(page, ti, 'einstellungen-farben-eigene', 'Farben: eigene Akzentfarbe mit Hinweisen', 'Zustand', '/einstellungen/darstellung/farben', 'src/lib/ColorSettings.svelte', 'Darstellung › Farben › Akzent › Eigene', true);
 	await page.getByRole('button', { name: 'Zurücksetzen' }).click();
 	await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 }).catch(() => {});
-	await S(page, ti, 'einstellungen-farben-rueckgaengig', 'Farben zurückgesetzt mit Rückgängig', 'Popup', '/einstellungen#darstellung', 'src/lib/UndoToast.svelte', 'Darstellung › Farben › Zurücksetzen');
+	await S(page, ti, 'einstellungen-farben-rueckgaengig', 'Farben zurückgesetzt mit Rückgängig', 'Popup', '/einstellungen/darstellung/farben', 'src/lib/UndoToast.svelte', 'Darstellung › Farben › Zurücksetzen');
 });
 
 test('Einstellungen: Körperprofil Fehler und Rückfrage beim Verlassen', async ({ page }, ti) => {
 	await settings(page);
-	await openAcc(page, 'koerperprofil');
+	await openSet(page, 'koerper');
 	await page.locator('#birth-year').fill('18');
 	await page.locator('#birth-year').blur();
 	await page.waitForTimeout(300);
-	await S(page, ti, 'einstellungen-koerperprofil-fehler', 'Körperprofil: ungültiges Feld', 'Zustand', '/einstellungen#koerperprofil', 'src/routes/einstellungen/+page.svelte', 'Körperprofil › Geburtsjahr 18');
+	await S(page, ti, 'einstellungen-koerperprofil-fehler', 'Körperprofil: ungültiges Feld', 'Zustand', '/einstellungen/koerper', 'src/routes/einstellungen/koerper/+page.svelte', 'Körper und Puls › Geburtsjahr 18');
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
 	await expect(dialog(page)).toBeVisible();
-	await S(page, ti, 'einstellungen-koerperprofil-verwerfen', 'Eingabe verwerfen? (Körperprofil)', 'Rückfrage', '/einstellungen', 'src/lib/ConfirmSheet.svelte', 'Körperprofil › ungültige Eingabe › Tab wechseln');
+	await S(page, ti, 'einstellungen-koerperprofil-verwerfen', 'Eingabe verwerfen? (Körperprofil)', 'Rückfrage', '/einstellungen', 'src/lib/ConfirmSheet.svelte', 'Körper und Puls › ungültige Eingabe › Tab wechseln');
 });
 
 test('Einstellungen: Scheiben – Übung einrichten und Gewicht', async ({ page }, ti) => {
 	const p = presetRoutines();
 	p.user.plates = { avail: [25, 20, 15, 10, 5, 2.5, 1.25], ex: { bp: { base: 20, sides: 2 } } };
 	await settings(page, p);
-	const acc = await openAcc(page, 'scheiben');
+	const acc = await openSet(page, 'scheiben');
 	const row = acc.locator('.prows li button').first();
 	if (await row.count()) {
 		await row.click();
 		await expect(dialog(page)).toBeVisible();
-		await S(page, ti, 'gewicht-sheet', 'Gewicht (Scheiben einer Übung)', 'Sheet', '/einstellungen#scheiben', 'src/lib/GearSheet.svelte', 'Scheiben & Gewichte › Übung');
+		await S(page, ti, 'gewicht-sheet', 'Gewicht (Scheiben einer Übung)', 'Sheet', '/einstellungen/scheiben', 'src/lib/GearSheet.svelte', 'Scheiben und Gewichte › Übung');
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 	}
 	await acc.getByRole('button', { name: 'Übung einrichten' }).click();
 	await expect(dialog(page)).toBeVisible();
-	await S(page, ti, 'uebung-einrichten-picker', 'Übung einrichten (Auswahl)', 'Sheet', '/einstellungen#scheiben', 'src/lib/ExercisePicker.svelte', 'Scheiben & Gewichte › Übung einrichten');
+	await S(page, ti, 'uebung-einrichten-picker', 'Übung einrichten (Auswahl)', 'Sheet', '/einstellungen/scheiben', 'src/lib/ExercisePicker.svelte', 'Scheiben und Gewichte › Übung einrichten');
 });
 
 test('Einstellungen: Passwort ändern', async ({ page }, ti) => {
 	await settings(page);
-	const acc = await openAcc(page, 'anmeldung');
+	const acc = await openSet(page, 'konto');
 	await acc.getByRole('button', { name: 'Passwort ändern' }).click();
 	const sh = page.getByRole('dialog', { name: 'Passwort ändern' });
 	await expect(sh).toBeVisible();
-	await S(page, ti, 'passwort-aendern', 'Passwort ändern', 'Sheet', '/einstellungen#anmeldung', 'src/lib/PasswordSheet.svelte', 'Anmeldung › Passwort ändern');
+	await S(page, ti, 'passwort-aendern', 'Passwort ändern', 'Sheet', '/einstellungen/konto', 'src/lib/PasswordSheet.svelte', 'Konto und Sicherheit › Passwort ändern');
 	await sh.locator('button.primary, button[type=submit]').last().click();
 	await page.waitForTimeout(300);
-	await S(page, ti, 'passwort-aendern-fehler', 'Passwort ändern: Fehler nach dem Versuch', 'Zustand', '/einstellungen#anmeldung', 'src/lib/PasswordSheet.svelte', 'Passwort ändern › leer absenden');
+	await S(page, ti, 'passwort-aendern-fehler', 'Passwort ändern: Fehler nach dem Versuch', 'Zustand', '/einstellungen/konto', 'src/lib/PasswordSheet.svelte', 'Passwort ändern › leer absenden');
 });
 
 test('Einstellungen: Passkey entfernen', async ({ page }, ti) => {
 	const p = presetRoutines();
 	await settings(page, { ...p, passkeys: [{ id: 'pk1', name: 'iPhone', created: '2026-12-01 10:00:00.000Z', last_used: '2026-12-10 10:00:00.000Z' }] });
-	const acc = await openAcc(page, 'anmeldung');
+	const acc = await openSet(page, 'konto');
 	await page.waitForTimeout(500);
 	const rm = acc.getByRole('button', { name: 'Entfernen' }).first();
 	if (await rm.count()) {
-		await S(page, ti, 'passkeys-liste', 'Anmeldung mit Passkey-Liste', 'Zustand', '/einstellungen#anmeldung', 'src/lib/PasskeySettings.svelte', 'Anmeldung', true);
+		await S(page, ti, 'passkeys-liste', 'Anmeldung mit Passkey-Liste', 'Zustand', '/einstellungen/konto', 'src/lib/PasskeySettings.svelte', 'Anmeldung', true);
 		await rm.click();
 		await expect(dialog(page)).toBeVisible();
-		await S(page, ti, 'passkey-entfernen', 'Passkey entfernen?', 'Rückfrage', '/einstellungen#anmeldung', 'src/lib/PasskeySettings.svelte', 'Anmeldung › Passkey › Entfernen');
+		await S(page, ti, 'passkey-entfernen', 'Passkey entfernen?', 'Rückfrage', '/einstellungen/konto', 'src/lib/PasskeySettings.svelte', 'Konto und Sicherheit › Passkey › Entfernen');
 	} else test.info().annotations.push({ type: 'luecke', description: 'Passkey-Liste im Mock leer' });
 });
 
 test('Einstellungen: Konto löschen in zwei Schritten', async ({ page }, ti) => {
 	await settings(page);
-	const acc = await openAcc(page, 'konto-loeschen');
+	const acc = await openSet(page, 'konto');
 	await acc.getByRole('button', { name: 'Konto löschen' }).click();
 	await expect(dialog(page)).toBeVisible();
-	await S(page, ti, 'konto-loeschen-frage', 'Konto löschen?', 'Rückfrage', '/einstellungen#konto-loeschen', 'src/lib/DeleteAccountSheet.svelte', 'Konto löschen › Konto löschen');
+	await S(page, ti, 'konto-loeschen-frage', 'Konto löschen?', 'Rückfrage', '/einstellungen/konto', 'src/lib/DeleteAccountSheet.svelte', 'Konto und Sicherheit › Konto löschen');
 	const btns = dialog(page).getByRole('button');
 	const names = await btns.allTextContents();
 	const goOn = names.find((n) => /Weiter|löschen/i.test(n) && !/Abbrechen|exportieren/i.test(n));
 	if (goOn) await dialog(page).getByRole('button', { name: goOn.trim(), exact: true }).click();
 	await expect(dialog(page).getByRole('heading', { name: 'Wirklich löschen?' })).toBeVisible();
-	await S(page, ti, 'konto-loeschen-passwort', 'Wirklich löschen? (Passwort)', 'Rückfrage', '/einstellungen#konto-loeschen', 'src/lib/DeleteAccountSheet.svelte', 'Konto löschen? › Weiter');
+	await S(page, ti, 'konto-loeschen-passwort', 'Wirklich löschen? (Passwort)', 'Rückfrage', '/einstellungen/konto', 'src/lib/DeleteAccountSheet.svelte', 'Konto löschen? › Weiter');
 });
 
 test('Einstellungen: Abmelden mit Wartendem fragt nach', async ({ page }, ti) => {
@@ -383,38 +388,34 @@ test('Einstellungen: Abmelden mit Wartendem fragt nach', async ({ page }, ti) =>
 
 test('Einstellungen: Fehler oder Idee melden', async ({ page }, ti) => {
 	await settings(page);
-	await page.goto('/einstellungen');
+	await page.goto('/ueber');
 	await page.locator('[data-report-row]').click();
 	const sh = page.getByRole('dialog', { name: 'Fehler oder Idee melden' });
 	await expect(sh).toBeVisible();
-	await S(page, ti, 'melden', 'Fehler oder Idee melden', 'Sheet', '/einstellungen', 'src/lib/ReportSheet.svelte', 'Einstellungen › Fehler oder Idee melden');
+	await S(page, ti, 'melden', 'Fehler oder Idee melden', 'Sheet', '/ueber', 'src/lib/ReportSheet.svelte', 'Hilfe und Info › Fehler oder Idee melden');
 	await sh.locator('summary', { hasText: 'Was automatisch mitgeht' }).click();
 	await page.waitForTimeout(300);
-	await S(page, ti, 'melden-mitgeht', 'Melden › Was automatisch mitgeht', 'Akkordeon', '/einstellungen', 'src/lib/ReportSheet.svelte', 'Fehler oder Idee melden › Was automatisch mitgeht');
-	await page.keyboard.press('Escape');
-	await page.getByRole('button', { name: /Fehler oder Idee melden/ }).first().waitFor();
-	const bubble = page.locator('header').getByRole('button', { name: /melden/i }).first();
-	if (await bubble.count()) await S(page, ti, 'melden-sprechblase', 'Sprechblase oben rechts (Melden)', 'Zustand', '/einstellungen', 'src/lib/ReportButton.svelte', 'jede Seite nach der Einwilligung');
+	await S(page, ti, 'melden-mitgeht', 'Melden › Was automatisch mitgeht', 'Akkordeon', '/ueber', 'src/lib/ReportSheet.svelte', 'Fehler oder Idee melden › Was automatisch mitgeht');
 });
 
 test('Einstellungen: Puls-Import Schlüssel und Rückfragen', async ({ page }, ti) => {
 	await settings(page);
-	const acc = await openAcc(page, 'puls');
+	const acc = await openSet(page, 'puls');
 	const gen = acc.getByRole('button', { name: 'Import-Schlüssel erzeugen' });
 	await gen.click();
 	await acc.getByRole('button', { name: /Kopieren/ }).waitFor();
 	await toView(acc.getByRole('button', { name: /Kopieren/ }));
-	await S(page, ti, 'pulsimport-schluessel', 'Puls-Import: Schlüssel einmal sichtbar', 'Zustand', '/einstellungen#puls', 'src/lib/HrImportSettings.svelte', 'Puls & Verbindungen › Import-Schlüssel erzeugen');
+	await S(page, ti, 'pulsimport-schluessel', 'Puls-Import: Schlüssel einmal sichtbar', 'Zustand', '/einstellungen/puls', 'src/lib/HrImportSettings.svelte', 'Puls aus Apple Health › Import-Schlüssel erzeugen');
 	await page.reload();
-	const acc2 = await openAcc(page, 'puls');
+	const acc2 = await openSet(page, 'puls');
 	await acc2.getByRole('button', { name: 'Schlüssel widerrufen' }).click();
 	await expect(dialog(page)).toBeVisible();
-	await S(page, ti, 'pulsimport-widerrufen', 'Schlüssel widerrufen?', 'Rückfrage', '/einstellungen#puls', 'src/lib/HrImportSettings.svelte', 'Puls & Verbindungen › Schlüssel widerrufen');
+	await S(page, ti, 'pulsimport-widerrufen', 'Schlüssel widerrufen?', 'Rückfrage', '/einstellungen/puls', 'src/lib/HrImportSettings.svelte', 'Puls aus Apple Health › Schlüssel widerrufen');
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await acc2.getByRole('button', { name: 'Neuen Schlüssel erzeugen' }).click();
 	await expect(dialog(page)).toBeVisible();
-	await S(page, ti, 'pulsimport-erneuern', 'Neuen Schlüssel erzeugen?', 'Rückfrage', '/einstellungen#puls', 'src/lib/HrImportSettings.svelte', 'Puls & Verbindungen › Neuen Schlüssel erzeugen');
+	await S(page, ti, 'pulsimport-erneuern', 'Neuen Schlüssel erzeugen?', 'Rückfrage', '/einstellungen/puls', 'src/lib/HrImportSettings.svelte', 'Puls aus Apple Health › Neuen Schlüssel erzeugen');
 });
 
 test('Einstellungen: Freunde einladen, Code, Widerrufen', async ({ page, context }, ti) => {
@@ -423,69 +424,73 @@ test('Einstellungen: Freunde einladen, Code, Widerrufen', async ({ page, context
 	const db = await mockApi(page, { preset: { inviteOpen: true, inviter: { quota: 2, can_reset: true } } });
 	db.about = { ...db.about, operator_ok: true };
 	await login(page);
-	const acc = await openAcc(page, 'freunde');
+	const acc = await openSet(page, 'freunde');
 	await page.waitForTimeout(400);
-	await S(page, ti, 'einstellungen-freunde', 'Einstellungen › Freunde', 'Akkordeon', '/einstellungen#freunde', 'src/lib/InviteSettings.svelte', 'Einstellungen › Freunde');
+	await S(page, ti, 'einstellungen-freunde', 'Einstellungen › Freunde', 'Seite', '/einstellungen/freunde', 'src/lib/InviteSettings.svelte', 'Einstellungen › Freunde');
 	await acc.getByRole('button', { name: 'Freund einladen' }).click();
 	const sh = page.getByRole('dialog', { name: 'Einladung' });
 	await expect(sh).toBeVisible();
-	await S(page, ti, 'einladung-code', 'Einladung (Code einmal sichtbar)', 'Sheet', '/einstellungen#freunde', 'src/lib/CodeSheet.svelte', 'Freunde › Freund einladen');
+	await S(page, ti, 'einladung-code', 'Einladung (Code einmal sichtbar)', 'Sheet', '/einstellungen/freunde', 'src/lib/CodeSheet.svelte', 'Freunde › Freund einladen');
 	await page.keyboard.press('Escape');
 	await expect(sh).toBeHidden();
 	await toView(acc);
-	await S(page, ti, 'einstellungen-freunde-offen', 'Freunde mit offener Einladung', 'Zustand', '/einstellungen#freunde', 'src/lib/InviteSettings.svelte', 'Freunde › nach Einladen', true);
+	await S(page, ti, 'einstellungen-freunde-offen', 'Freunde mit offener Einladung', 'Zustand', '/einstellungen/freunde', 'src/lib/InviteSettings.svelte', 'Freunde › nach Einladen', true);
 	await acc.getByRole('button', { name: 'Widerrufen' }).first().click();
 	await expect(dialog(page)).toBeVisible();
-	await S(page, ti, 'einladung-widerrufen', 'Einladung widerrufen?', 'Rückfrage', '/einstellungen#freunde', 'src/lib/CodeSheet.svelte', 'Freunde › Widerrufen');
+	await S(page, ti, 'einladung-widerrufen', 'Einladung widerrufen?', 'Rückfrage', '/einstellungen/freunde', 'src/lib/CodeSheet.svelte', 'Freunde › Widerrufen');
 });
 
 test('Einstellungen: Freunde gesperrt (ohne Betreiberangaben)', async ({ page }, ti) => {
 	await settings(page);
-	const acc = page.locator('details#freunde');
-	if (await acc.count()) {
-		await openAcc(page, 'freunde');
-		await page.waitForTimeout(400);
-		await S(page, ti, 'einstellungen-freunde-gesperrt', 'Freunde: Einladen gesperrt mit Grund', 'Zustand', '/einstellungen#freunde', 'src/lib/InviteSettings.svelte', 'Einstellungen › Freunde');
+	const row = page.locator('a[href="/einstellungen/freunde"]');
+	if (await row.count()) {
+		await openSet(page, 'freunde');
+		await S(page, ti, 'einstellungen-freunde-gesperrt', 'Freunde: Einladen gesperrt mit Grund', 'Zustand', '/einstellungen/freunde', 'src/lib/InviteSettings.svelte', 'Einstellungen › Freunde');
 	}
 });
 
 test('Einstellungen: Gesundheitsangaben widerrufen mit Rückgängig', async ({ page }, ti) => {
 	const p = presetRoutines();
-	await settings(page, { ...p, consent: [{ kind: 'a', given: true, text: 'a1', policy: 18, source: 'onboarding', at: '2026-12-05T09:00:00Z' }, { kind: 'b', given: true, text: 'b1', policy: 18, source: 'onboarding', at: '2026-12-05T09:00:00Z' }] });
-	const acc = await openAcc(page, 'datenschutz');
+	await settings(page, { ...p, consent: [{ kind: 'a', given: true, text: 'a1', policy: POLICY_VERSION, source: 'onboarding', at: '2026-12-05T09:00:00Z' }, { kind: 'b', given: true, text: 'b1', policy: POLICY_VERSION, source: 'onboarding', at: '2026-12-05T09:00:00Z' }] });
+	const acc = await openSet(page, 'daten');
 	const sw = acc.getByRole('switch', { name: /Gesundheitsangaben/ });
 	await expect(sw).toBeChecked();
-	await S(page, ti, 'einstellungen-datenschutz-erteilt', 'Datenschutz mit erteilten Einwilligungen', 'Zustand', '/einstellungen#datenschutz', 'src/lib/ConsentSettings.svelte', 'Einstellungen › Datenschutz');
+	await S(page, ti, 'einstellungen-datenschutz-erteilt', 'Datenschutz mit erteilten Einwilligungen', 'Zustand', '/einstellungen/daten', 'src/lib/ConsentSettings.svelte', 'Einstellungen › Datenschutz');
 	await hold(page);
 	await sw.click();
 	await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 });
-	await S(page, ti, 'rueckgaengig-hinweis', 'Rückgängig-Hinweis (Einwilligung widerrufen)', 'Popup', '/einstellungen#datenschutz', 'src/lib/UndoToast.svelte', 'Datenschutz › Gesundheitsangaben aus');
+	await S(page, ti, 'rueckgaengig-hinweis', 'Rückgängig-Hinweis (Einwilligung widerrufen)', 'Popup', '/einstellungen/daten', 'src/lib/UndoToast.svelte', 'Datenschutz › Gesundheitsangaben aus');
 });
 
 test('Einstellungen: Daten-Export läuft', async ({ page }, ti) => {
 	await settings(page);
-	const acc = await openAcc(page, 'daten');
+	const acc = await openSet(page, 'daten');
 	await acc.getByRole('button', { name: 'Daten exportieren' }).click();
 	await acc.getByRole('button', { name: 'Herunterladen' }).waitFor({ timeout: 15000 }).catch(() => {});
-	await toView(acc);
-	await S(page, ti, 'einstellungen-daten-export-fertig', 'Daten: Export fertig', 'Zustand', '/einstellungen#daten', 'src/lib/JsonExport.svelte', 'Daten › Daten exportieren');
+	await toView(acc.locator('#export'));
+	await S(page, ti, 'einstellungen-daten-export-fertig', 'Daten: Export fertig', 'Zustand', '/einstellungen/daten', 'src/lib/JsonExport.svelte', 'Daten und Datenschutz › Daten exportieren');
+	await toView(acc.getByRole('heading', { name: 'Tabellen (CSV)' }));
+	await S(page, ti, 'einstellungen-daten-tabellen', 'Daten: Tabellen (CSV)', 'Zustand', '/einstellungen/daten', 'src/lib/DataExport.svelte', 'Daten und Datenschutz › nach unten');
 });
 
 test('Einstellungen ohne Netz', async ({ page, context }, ti) => {
 	await settings(page);
-	await page.goto('/einstellungen');
+	await page.goto('/einstellungen/konto'); // Seite einmal geladen, sonst meldet die App sie ohne Netz als nicht verfügbar
+	await expect(page.getByRole('heading', { level: 1, name: 'Konto und Sicherheit' })).toBeVisible();
+	await navLink(page, '/einstellungen');
 	await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
 	await context.setOffline(true);
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
 	await page.waitForTimeout(400);
 	await S(page, ti, 'einstellungen-offline', 'Einstellungen ohne Netz (Leiste „Kein Netz“)', 'Zustand', '/einstellungen', 'src/lib/AppBanner.svelte', 'Einstellungen ohne Netz', true);
-	await page.locator('details#anmeldung > summary').click();
-	await toView(page.locator('details#anmeldung'));
-	await S(page, ti, 'einstellungen-anmeldung-offline', 'Anmeldung ohne Netz (Braucht Netz)', 'Zustand', '/einstellungen#anmeldung', 'src/routes/einstellungen/+page.svelte', 'Einstellungen ohne Netz › Anmeldung');
+	await page.locator('a[href="/einstellungen/konto"]').click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Konto und Sicherheit' })).toBeVisible();
+	await page.waitForTimeout(400);
+	await S(page, ti, 'einstellungen-anmeldung-offline', 'Konto und Sicherheit ohne Netz', 'Zustand', '/einstellungen/konto', 'src/routes/einstellungen/konto/+page.svelte', 'Einstellungen ohne Netz › Konto und Sicherheit');
 	await context.setOffline(false);
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await page.waitForTimeout(300);
-	await S(page, ti, 'banner-wieder-online', 'Leiste „Wieder online“', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte', 'Netz kommt zurück');
+	await S(page, ti, 'banner-wieder-online', 'Leiste „Netz ist wieder da“', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte', 'Netz kommt zurück');
 });
 
 // ——— Trainingsprofil ———
@@ -496,8 +501,8 @@ test('Trainingsprofil: Seite', async ({ page }, ti) => {
 	await settings(page);
 	await page.goto(TR);
 	await expect(page.getByText('Alle Fragen sind freiwillig.')).toBeVisible();
-	await S(page, ti, 'trainingsprofil', 'Trainingsprofil', 'Seite', TR, TQ, 'Einstellungen › Dein Training');
-	await S(page, ti, 'trainingsprofil-ganz', 'Trainingsprofil, ganze Seite', 'Seite', TR, TQ, 'Einstellungen › Dein Training', true);
+	await S(page, ti, 'trainingsprofil', 'Trainingsprofil', 'Seite', TR, TQ, 'Einstellungen › Trainingsprofil');
+	await S(page, ti, 'trainingsprofil-ganz', 'Trainingsprofil, ganze Seite', 'Seite', TR, TQ, 'Einstellungen › Trainingsprofil', true);
 });
 
 const QS = [['q-exp', 'Erfahrung'], ['q-time', 'Tage und Zeit'], ['q-goal', 'Ziele'], ['q-med', 'Gesundheit'], ['q-ease', 'Was fällt schwer?'], ['q-day', 'Alltag'], ['q-focus', 'Schwerpunkt'], ['q-eq', 'Geräte'], ['q-pref', 'Aufteilung und Übungen'], ['q-data', 'Löschen']];
@@ -594,15 +599,14 @@ test('Trainingsprofil: Einschränkungen und RestrictionSheet', async ({ page }, 
 
 test('Trainingsprofil: Löschen-Rückfrage und Übungsauswahl', async ({ page }, ti) => {
 	const p = presetRoutines();
-	await settings(page, { ...p, user: { ...p.user, coach: { experience: 'lt6m', restrictions: [{ area: 'schulter', side: 'links', kind: 'beschwerden', avoid: [] }] } } });
+	await settings(page, { ...p, user: { ...p.user, coach: { v: 1, experience: 'lt6m', restrictions: [{ area: 'schulter', side: 'links', kind: 'beschwerden', avoid: [] }] } } });
 	await page.goto(TR);
 	await expect(page.getByText('Alle Fragen sind freiwillig.')).toBeVisible();
 	const del = page.locator('details#q-data');
 	await del.locator(':scope > summary').click();
 	await toView(del);
-	const b = del.getByRole('button', { name: 'Trainingsprofil löschen' }).or(del.getByRole('button', { name: 'Einschränkungen löschen' })).first();
-	await b.click();
-	await expect(dialog(page)).toBeVisible();
+	await del.getByRole('button', { name: 'Trainingsprofil löschen' }).click();
+	await expect(page.getByRole('dialog', { name: 'Trainingsprofil löschen?' })).toBeVisible();
 	await S(page, ti, 'trainingsprofil-loeschen', 'Trainingsprofil löschen?', 'Rückfrage', `${TR}#q-data`, TQ, 'Trainingsprofil › Löschen › Trainingsprofil löschen');
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -678,7 +682,7 @@ test('Verschlüsselung: einrichten Schritt für Schritt', async ({ page }, ti) =
 test('Verschlüsselung: gesperrt, Code, entsperrt, Ändern, Zurücksetzen', async ({ page }, ti) => {
 	await vaultSetup(page, encrypted());
 	await page.goto('/einstellungen');
-	await toView(page.locator('#verschluesselung'));
+	await page.locator('a[href="/einstellungen/konto"]').waitFor();
 	await S(page, ti, 'einstellungen-verschluesselung-gesperrt', 'Einstellungen: Verschlüsselung gesperrt', 'Zustand', '/einstellungen', 'src/routes/einstellungen/+page.svelte', 'Einstellungen (gesperrtes Gerät)');
 	await page.goto(TR);
 	await page.locator('.tl-locked').first().waitFor();
@@ -693,9 +697,9 @@ test('Verschlüsselung: gesperrt, Code, entsperrt, Ändern, Zurücksetzen', asyn
 	await S(page, ti, 'verschluesselung-vergessen-gesperrt', 'Passphrase und Code vergessen? (gesperrt)', 'Akkordeon', SR, SQ, 'Passphrase und Code vergessen?', true);
 	await page.getByRole('button', { name: 'Verschlüsselte Angaben zurücksetzen' }).click();
 	const sh = page.getByRole('dialog');
-	await expect(sh.getByRole('heading', { name: 'Verschlüsselte Angaben zurücksetzen?' })).toBeVisible();
-	await S(page, ti, 'vault-zuruecksetzen-frage', 'Verschlüsselte Angaben zurücksetzen?', 'Rückfrage', SR, 'src/lib/VaultResetSheet.svelte', 'Passphrase und Code vergessen? › Verschlüsselte Angaben zurücksetzen');
-	await sh.getByRole('button', { name: 'Weiter' }).click();
+	await expect(sh.getByRole('heading', { name: 'Angaben zurücksetzen?' })).toBeVisible();
+	await S(page, ti, 'vault-zuruecksetzen-frage', 'Angaben zurücksetzen?', 'Rückfrage', SR, 'src/lib/VaultResetSheet.svelte', 'Passphrase und Code vergessen? › Verschlüsselte Angaben zurücksetzen');
+	await sh.getByRole('button', { name: 'Weiter zum Zurücksetzen' }).click();
 	await expect(sh.getByRole('heading', { name: 'Wirklich zurücksetzen?' })).toBeVisible();
 	await S(page, ti, 'vault-zuruecksetzen-passwort', 'Wirklich zurücksetzen? (Passwort)', 'Rückfrage', SR, 'src/lib/VaultResetSheet.svelte', 'Zurücksetzen? › Weiter');
 	await page.keyboard.press('Escape');
@@ -760,12 +764,12 @@ test('Abmelden mit unverschlüsselten Angaben (Verschlüsselung einrichten)', as
 
 // ——— Rechtliches und Über ———
 
-test('Über die App, Lizenzen, Bildnachweise, Datenschutz (angemeldet)', async ({ page }, ti) => {
+test('Hilfe und Info, Lizenzen, Bildnachweise, Datenschutz (angemeldet)', async ({ page }, ti) => {
 	await settings(page);
 	const pages = [
-		['/ueber', 'ueber', 'Über die App', 'src/routes/ueber/+page.svelte', 'Einstellungen › Über die App'],
-		['/ueber/lizenzen', 'lizenzen', 'Lizenzen', 'src/routes/ueber/lizenzen/+page.svelte', 'Über die App › Lizenzen'],
-		['/einstellungen/bildnachweise', 'bildnachweise', 'Bildnachweise', 'src/routes/einstellungen/bildnachweise/+page.svelte', 'Über die App › Bildnachweise'],
+		['/ueber', 'ueber', 'Hilfe und Info', 'src/routes/ueber/+page.svelte', 'Einstellungen › Hilfe und Info'],
+		['/ueber/lizenzen', 'lizenzen', 'Lizenzen', 'src/routes/ueber/lizenzen/+page.svelte', 'Hilfe und Info › Lizenzen'],
+		['/einstellungen/bildnachweise', 'bildnachweise', 'Bildnachweise', 'src/routes/einstellungen/bildnachweise/+page.svelte', 'Hilfe und Info › Bildnachweise'],
 		['/datenschutz', 'datenschutz', 'Datenschutzerklärung', 'src/routes/datenschutz/+page.svelte', 'Einstellungen › Datenschutz › Datenschutzerklärung']
 	];
 	for (const [route, id, titel, q, a] of pages) {
@@ -780,7 +784,7 @@ test('Über die App, Lizenzen, Bildnachweise, Datenschutz (angemeldet)', async (
 test('Datenschutz und Über ohne Anmeldung', async ({ page }, ti) => {
 	await clock(page);
 	await mockApi(page);
-	for (const [route, id, titel, q] of [['/datenschutz', 'datenschutz-abgemeldet', 'Datenschutzerklärung ohne Anmeldung', 'src/routes/datenschutz/+page.svelte'], ['/ueber', 'ueber-abgemeldet', 'Über die App ohne Anmeldung', 'src/routes/ueber/+page.svelte']]) {
+	for (const [route, id, titel, q] of [['/datenschutz', 'datenschutz-abgemeldet', 'Datenschutzerklärung ohne Anmeldung', 'src/routes/datenschutz/+page.svelte'], ['/ueber', 'ueber-abgemeldet', 'Hilfe und Info ohne Anmeldung', 'src/routes/ueber/+page.svelte']]) {
 		await page.goto(route);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 		await page.waitForTimeout(400);
@@ -859,7 +863,7 @@ test('Desktop 1280 px: Einstellungen', async ({ page }, ti) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await settings(page);
 	await page.goto('/einstellungen');
-	await expect(page.locator('.profcard')).toBeVisible();
+	await expect(page.locator('a[href="/einstellungen/training"]')).toBeVisible();
 	await page.waitForTimeout(400);
 	await S(page, ti, 'desktop-einstellungen', 'Einstellungen am Desktop (1280 px)', 'Seite', '/einstellungen', 'src/routes/einstellungen/+page.svelte', 'Einstellungen bei 1280 px Breite', true);
 });
@@ -898,8 +902,8 @@ test('Anmelden: Daten eines anderen Kontos', async ({ page }, ti) => {
 	await page.fill('input[type=email]', 'test@example.at');
 	await page.fill('input[type=password]', 'x');
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByRole('dialog', { name: 'Daten eines anderen Kontos' })).toBeVisible();
-	await S(page, ti, 'anderes-konto-daten', '„Daten eines anderen Kontos“', 'Rückfrage', '/', 'src/routes/+page.svelte:1119', 'Anmelden mit wartenden Daten eines anderen Kontos');
+	await expect(page.getByRole('dialog', { name: 'Wartende Daten verwerfen?' })).toBeVisible();
+	await S(page, ti, 'anderes-konto-daten', 'Wartende Daten verwerfen? (anderes Konto)', 'Rückfrage', '/', 'src/routes/+page.svelte:1119', 'Anmelden mit wartenden Daten eines anderen Kontos');
 });
 
 test('Passwort vergessen: Info „Verschlüsselte Angaben?“', async ({ page }, ti) => {
@@ -988,7 +992,7 @@ test('Gegenprüfung: Trainingsprofil – Hinweise Einwilligung, verworfen, fäll
 	await page.clock.resume();
 });
 
-test('Gegenprüfung: Verschlüsselung, Datenschutz, Über die App – Akkordeons', async ({ page }, ti) => {
+test('Gegenprüfung: Verschlüsselung, Datenschutz, Hilfe und Info – Akkordeons', async ({ page }, ti) => {
 	await settings(page);
 	await page.goto(SR);
 	await expect(page.getByRole('heading', { level: 1, name: 'Verschlüsselung' })).toBeVisible();
@@ -1015,7 +1019,7 @@ test('Gegenprüfung: Verschlüsselung, Datenschutz, Über die App – Akkordeons
 	await q.click();
 	await still(page);
 	await q.evaluate((e) => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -64); });
-	await S(page, ti, 'ueber-quellen', 'Über die App: „Quellen“ aufgeklappt', 'Akkordeon', '/ueber', 'src/routes/ueber/+page.svelte:71', 'Über die App › Quellen');
+	await S(page, ti, 'ueber-quellen', 'Hilfe und Info: „Quellen“ aufgeklappt', 'Akkordeon', '/ueber', 'src/routes/ueber/+page.svelte:71', 'Hilfe und Info › Quellen');
 });
 
 test('Gegenprüfung: Willkommen – Warum je Frage, Akkordeons, Dein Plan', async ({ page }, ti) => {
@@ -1097,9 +1101,9 @@ test('AppBanner: Einheit läuft', async ({ page }, ti) => {
 test('Einstellungen: Körperprofil ausgefüllt mit Tagesbedarf', async ({ page }, ti) => {
 	const p = presetRoutines();
 	await settings(page, { ...p, user: { ...p.user, profile: { sex: 'm', birth_year: 1985, weight_kg: 84, height_cm: 180 } } });
-	await openAcc(page, 'koerperprofil');
+	await openSet(page, 'koerper');
 	await page.waitForTimeout(400);
-	await S(page, ti, 'einstellungen-koerperprofil-ausgefuellt', 'Körperprofil ausgefüllt mit Tagesbedarf', 'Zustand', '/einstellungen#koerperprofil', 'src/routes/einstellungen/+page.svelte:672', 'Einstellungen › Körperprofil (ausgefüllt)', true);
+	await S(page, ti, 'einstellungen-koerperprofil-ausgefuellt', 'Körperprofil ausgefüllt mit Tagesbedarf', 'Zustand', '/einstellungen/koerper', 'src/routes/einstellungen/koerper/+page.svelte', 'Einstellungen › Körperprofil (ausgefüllt)', true);
 });
 
 // ——— Offene Zeilen der Landkarte (19. 12. 2026) ———
@@ -1122,13 +1126,13 @@ test('Einstellungen: Scheiben › Alte Einträge prüfen', async ({ page }, ti) 
 	});
 	await page.goto('/verlauf'); // füllt den Auswertungsstand
 	await expect(page.getByRole('heading', { level: 1, name: 'Verlauf' })).toBeVisible();
-	const acc = await openAcc(page, 'scheiben');
+	const acc = await openSet(page, 'scheiben');
 	await expect(acc.locator('[data-review-list]')).toBeVisible();
 	await acc.locator('[data-review-list]').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-	await S(page, ti, 'scheiben-alte-eintraege-markierung', 'Scheiben: Markierung „Alte Einträge prüfen“', 'Zustand', '/einstellungen#scheiben', 'src/routes/einstellungen/+page.svelte:1015', 'Einstellungen › Scheiben (Einträge vor dem Gewichtsbezug)');
+	await S(page, ti, 'scheiben-alte-eintraege-markierung', 'Scheiben: Markierung „Alte Einträge prüfen“', 'Zustand', '/einstellungen/scheiben', 'src/routes/einstellungen/scheiben/+page.svelte', 'Einstellungen › Scheiben (Einträge vor dem Gewichtsbezug)');
 	await acc.locator('[data-review-list]').getByRole('button', { name: /Bankdrücken \(Kurzhantel\)/ }).click();
 	await expect(page.getByRole('dialog', { name: 'Alte Einträge prüfen' })).toBeVisible();
-	await S(page, ti, 'scheiben-alte-eintraege', 'Alte Einträge prüfen (aus den Einstellungen)', 'Sheet', '/einstellungen#scheiben', 'src/lib/LoadRefReview.svelte (einstellungen/+page.svelte:1015)', 'Scheiben › Alte Einträge prüfen › Übung');
+	await S(page, ti, 'scheiben-alte-eintraege', 'Alte Einträge prüfen (aus den Einstellungen)', 'Sheet', '/einstellungen/scheiben', 'src/lib/LoadRefReview.svelte (einstellungen/scheiben/+page.svelte)', 'Scheiben › Alte Einträge prüfen › Übung');
 });
 
 test('Passwort vergessen: neues Passwort gesetzt', async ({ page }, ti) => {
@@ -1154,7 +1158,7 @@ test('Registrieren ohne Netz und mit Wartendem eines anderen Kontos', async ({ p
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	await context.setOffline(true);
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
-	await expect(page.getByText('Zum Anlegen brauchst du Netz.')).toBeVisible();
+	await expect(page.getByText('Konto anlegen geht nur mit Netz.')).toBeVisible();
 	await S(page, ti, 'registrieren-ohne-netz', 'Konto anlegen ohne Netz', 'Zustand', '/registrieren', 'src/routes/registrieren/+page.svelte:148', 'Registrieren ohne Netz');
 	await context.setOffline(false);
 
@@ -1168,8 +1172,8 @@ test('Registrieren ohne Netz und mit Wartendem eines anderen Kontos', async ({ p
 	await page.locator('#rg-pw').fill('geheim-12345');
 	await page.locator('label[data-consent=a]').click();
 	await page.getByRole('button', { name: 'Konto anlegen' }).click();
-	await expect(page.getByRole('dialog', { name: 'Daten eines anderen Kontos' })).toBeVisible();
-	await S(page, ti, 'registrieren-anderes-konto', 'Konto anlegen: Daten eines anderen Kontos', 'Rückfrage', '/registrieren', 'src/routes/registrieren/+page.svelte', 'Konto anlegen auf einem Gerät mit Wartendem');
+	await expect(page.getByRole('dialog', { name: 'Wartende Daten verwerfen?' })).toBeVisible();
+	await S(page, ti, 'registrieren-anderes-konto', 'Konto anlegen: Wartende Daten verwerfen? (anderes Konto)', 'Rückfrage', '/registrieren', 'src/routes/registrieren/+page.svelte', 'Konto anlegen auf einem Gerät mit Wartendem');
 });
 
 test('Willkommen: Schritt „Deine Daten“ ohne Netz', async ({ page }, ti) => {
@@ -1229,7 +1233,7 @@ test('Verschlüsselung: inzwischen auf anderem Gerät eingerichtet, nicht verfü
 
 	await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { configurable: true, get: () => false }));
 	await page.reload();
-	await expect(page.getByText('Verschlüsselung ist in diesem Browser nicht verfügbar.')).toBeVisible();
+	await expect(page.getByText('Verschlüsselung geht in diesem Browser nicht.').first()).toBeVisible();
 	await S(page, ti, 'sicherheit-nicht-verfuegbar', 'Verschlüsselung nicht verfügbar (ohne WebCrypto)', 'Zustand', '/einstellungen/sicherheit', 'src/routes/einstellungen/sicherheit/+page.svelte:376', 'Browser ohne WebCrypto bzw. ohne sichere Verbindung');
 });
 
@@ -1292,23 +1296,21 @@ test('Einstellungen (iPhone-App): Pulsgurt gekoppelt, Ruhepuls messen, Apple Hea
 	const db = await mockApi(page, { preset: presetRoutines() });
 	db.user.profile = { sex: 'm', birth_year: 1986, weight_kg: 90 };
 	await login(page);
-	const acc = await openAcc(page, 'puls');
+	const acc = await openSet(page, 'puls');
 	const belt = acc.locator('#pulsgurt');
 	await expect(belt.getByRole('button', { name: 'Ruhepuls messen' })).toBeEnabled();
 	await toView(belt);
-	await S(page, ti, 'einstellungen-pulsgurt-gekoppelt', 'Puls & Verbindungen › Pulsgurt gekoppelt', 'Zustand', '/einstellungen#pulsgurt', 'src/routes/einstellungen/+page.svelte:752', 'iPhone-App › Einstellungen › Puls & Verbindungen (Gurt gekoppelt)');
+	await S(page, ti, 'einstellungen-pulsgurt-gekoppelt', 'Pulsgurt und Health: Gurt gekoppelt, Health verbinden', 'Zustand', '/einstellungen/puls', 'src/routes/einstellungen/puls/+page.svelte', 'iPhone-App › Einstellungen › Pulsgurt und Health (Gurt gekoppelt)');
 	await belt.getByRole('button', { name: 'Ruhepuls messen' }).click();
 	await expect(belt).toContainText('Ruhig sitzen');
-	await S(page, ti, 'einstellungen-ruhepuls-messen', 'Pulsgurt › Ruhepuls messen (Ruhig sitzen …)', 'Zustand', '/einstellungen#pulsgurt', 'src/routes/einstellungen/+page.svelte:745', 'Puls & Verbindungen › Ruhepuls messen');
+	await S(page, ti, 'einstellungen-ruhepuls-messen', 'Pulsgurt › Ruhepuls messen (Ruhig sitzen …)', 'Zustand', '/einstellungen/puls', 'src/routes/einstellungen/puls/+page.svelte', 'Pulsgurt und Health › Ruhepuls messen');
 	await belt.getByRole('button', { name: 'Abbrechen' }).click();
-	const health = acc.locator('.belt.health');
+	const health = acc.locator('#apple-health');
 	await expect(health.getByRole('button', { name: 'Mit Health verbinden' })).toBeVisible();
-	await toView(health);
-	await S(page, ti, 'einstellungen-health-verbinden', 'Puls & Verbindungen › Apple Health verbinden', 'Zustand', '/einstellungen#puls', 'src/routes/einstellungen/+page.svelte:786', 'iPhone-App › Einstellungen › Puls & Verbindungen');
 	await health.getByRole('button', { name: 'Mit Health verbinden' }).click();
 	await expect(health.getByRole('button', { name: 'Gewicht übernehmen' })).toBeVisible();
 	await toView(health);
-	await S(page, ti, 'einstellungen-health-verbunden', 'Apple Health verbunden mit Gewicht zum Übernehmen', 'Zustand', '/einstellungen#puls', 'src/routes/einstellungen/+page.svelte:777', 'Puls & Verbindungen › Mit Health verbinden');
+	await S(page, ti, 'einstellungen-health-verbunden', 'Apple Health verbunden mit Gewicht zum Übernehmen', 'Zustand', '/einstellungen/puls', 'src/routes/einstellungen/puls/+page.svelte', 'Pulsgurt und Health › Mit Health verbinden');
 });
 
 test('Einstellungen: Mitteilungen aktiv (Test senden, Arten, Uhrzeiten)', async ({ page }, ti) => {
@@ -1334,14 +1336,14 @@ test('Einstellungen: Mitteilungen aktiv (Test senden, Arten, Uhrzeiten)', async 
 		});
 	});
 	await settings(page);
-	const acc = await openAcc(page, 'mitteilungen');
+	const acc = await openSet(page, 'mitteilungen');
 	await acc.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
 	await expect(acc.getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	await acc.getByRole('button', { name: 'Test senden' }).click();
 	await expect(acc.getByText('Gesendet an 1 Gerät.')).toBeVisible();
 	await toView(acc);
-	await S(page, ti, 'einstellungen-mitteilungen-aktiv', 'Mitteilungen aktiv (Test gesendet)', 'Zustand', '/einstellungen#mitteilungen', 'src/routes/einstellungen/+page.svelte:883', 'installierte Web-App › Mitteilungen einschalten › Test senden');
-	await S(page, ti, 'einstellungen-mitteilungen-aktiv-ganz', 'Mitteilungen aktiv mit Arten und Uhrzeiten (ganze Seite)', 'Zustand', '/einstellungen#mitteilungen', 'src/routes/einstellungen/+page.svelte:883', 'installierte Web-App › Mitteilungen einschalten', true);
+	await S(page, ti, 'einstellungen-mitteilungen-aktiv', 'Mitteilungen aktiv (Test gesendet)', 'Zustand', '/einstellungen/mitteilungen', 'src/routes/einstellungen/mitteilungen/+page.svelte', 'installierte Web-App › Mitteilungen einschalten › Test senden');
+	await S(page, ti, 'einstellungen-mitteilungen-aktiv-ganz', 'Mitteilungen aktiv mit Arten und Uhrzeiten (ganze Seite)', 'Zustand', '/einstellungen/mitteilungen', 'src/routes/einstellungen/mitteilungen/+page.svelte', 'installierte Web-App › Mitteilungen einschalten', true);
 });
 
 test('Fehlerseite: unerwarteter Fehler mit „Technische Details“', async ({ page }, ti) => {

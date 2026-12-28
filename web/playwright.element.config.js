@@ -9,7 +9,7 @@ export default defineConfig({
 	testMatch: /element-.*\.spec\.js/,
 	timeout: 300_000,
 	workers: 2,
-	use: { baseURL: 'http://127.0.0.1:4173', serviceWorkers: 'block', trace: 'off', timezoneId: 'Europe/Vienna', locale: 'de-AT' },
+	use: { baseURL: 'http://127.0.0.1:4173', serviceWorkers: 'block', trace: 'off', launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}, timezoneId: 'Europe/Vienna', locale: 'de-AT' },
 	projects: [
 		{ name: 'iphone12', use: phone },
 		{ name: 'ipad', use: { ...pad, viewport: { width: 810, height: 1080 } } },
