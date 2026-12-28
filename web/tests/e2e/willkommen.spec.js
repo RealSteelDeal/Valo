@@ -493,6 +493,7 @@ test.describe('Mitteilungen nach der ersten Einheit', () => {
 	test.use({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36' });
 
 	test('Karte einmal, Link als Textknopf mit 44 px, „Nicht jetzt“ schließt; danach wieder ohne Karte', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 		const db = await mockApi(page, { preset: presetNewAccount({ standard: true }) });
 		await login(page);
 		await startRoutine(page);

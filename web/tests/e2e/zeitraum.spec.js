@@ -74,6 +74,7 @@ test('Zeitraum: laufende Woche zuerst, Monat blättern, Tag führt zur Einheit, 
 });
 
 test('Jahr: Jahresbild scrollt im Rahmen, Monatstabelle, Monatsname öffnet den Monat', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	await open(page, '/verlauf?tab=woche&z=jahr&d=2026');
 	await expect(title(page)).toHaveText('2026');
 	const kpis = page.getByTestId('period-kpis');

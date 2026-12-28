@@ -176,6 +176,7 @@ test('reduzierte Bewegung: keine Bewegung der Zahl', async ({ page }) => {
 for (const width of [390, 360]) {
 	for (const scheme of ['light', 'dark']) {
 		test(`Dein Jahr bei ${width} px ${scheme === 'light' ? 'hell' : 'dunkel'}: ohne waagrechtes Scrollen, Karte lesbar`, async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 			await page.setViewportSize({ width, height: width === 360 ? 640 : 844 });
 			await page.emulateMedia({ colorScheme: scheme });
 			await open(page, '2026-12-20T10:00:00Z', presetSessions(year()));

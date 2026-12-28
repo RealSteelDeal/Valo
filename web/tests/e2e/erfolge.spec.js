@@ -150,6 +150,7 @@ test('reduzierte Bewegung: Wochenziel nur als kurzer Schein, keine Welle, keine 
 });
 
 test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab „Verlauf“', async ({ page, context }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	let offline = false;
 	await mockApi(page, { offline: () => offline });
 	await login(page);

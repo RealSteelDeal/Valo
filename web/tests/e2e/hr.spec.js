@@ -207,6 +207,7 @@ const destructiveInk = (page) => page.evaluate(() => {
 });
 
 test('Einheit: Gurt-Status im Puls-Sheet – jeder Status zeigt Text und Aktion, die Kopfzeile Warten oder Problem', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	await fakeBelt(page, { paired: true, state: 'searching' });
 	await mockApi(page);
 	await login(page);

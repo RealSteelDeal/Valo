@@ -161,6 +161,7 @@ test('Laufende Einheit der heutigen Routine: Karte nur mit Textzeile, „fortset
 });
 
 test('Ohne Routine nachgetragen: kein „Nochmal starten“; die Plan-Routine startet im Tab „Plan“ mit Rahmenknopf (Refresh 7. 12.)', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	await mockApi(page, { preset: preset([{ started: justNow(), kind: 'kraft', title: '', template: '', duration_min: 40 }]) });
 	await login(page);
 	const card = page.locator('.today-done');
@@ -191,6 +192,7 @@ test('Ohne Routine nachgetragen: kein „Nochmal starten“; die Plan-Routine st
 // Startseite E3 neu (Verschlanken V12 b, N16): Heute zuerst, Woche als Kalender mit Satzzeile (ganze Karte → Auswertung),
 // Gewicht als eine Zeile, Andere Routine starten, „Zuletzt“ als eine Zeile; Sync-Status nur offline bzw. solange etwas wartet.
 test('Start V12 b: Reihenfolge, Satzzeile statt Kacheln, „Zuletzt“ als Zeile, Woche führt zur Auswertung', async ({ page, context }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	const yesterday = new Date(Date.now() - 8 * 86400000).toISOString(); // letzte Woche: erledigt den heutigen Termin nicht vorab
 	await mockApi(page, { preset: preset([{ started: yesterday, kind: 'kraft', title: NAME, template: 'own_gk', duration_min: 64, sets_planned: 14, shoulder: 2, rpe: 7, sets: [{ key: 'bp', kg: 40, reps: 12 }], cardio: [{ phase: 'ausdauer', role: 'main', minutes: 20 }] }]) });
 	await login(page);

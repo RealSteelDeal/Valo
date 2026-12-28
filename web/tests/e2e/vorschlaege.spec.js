@@ -45,6 +45,7 @@ test.describe('Bereit fürs Studio', () => {
 	});
 
 	test('Fehlen Bilder nach dem Versuch, sagt Start es mit „Jetzt laden“; danach ist die Zeile weg', async ({ page, context }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 		await page.clock.setFixedTime(MONDAY);
 		let broken = true;
 		await context.route((url) => url.pathname.startsWith('/media/'), (route) => (broken ? route.abort() : route.fallback()));
@@ -116,6 +117,7 @@ test.describe('Kraft · von Anfang bis heute', () => {
 	]);
 
 	test('zeigt je Übung Anfang und heute mit Zuwachs, Zeile öffnet den Verlauf der Übung', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 		await page.clock.setFixedTime(MONDAY);
 		await mockApi(page, { preset: { ...presetRoutines(), ...sessions() } });
 		await login(page);

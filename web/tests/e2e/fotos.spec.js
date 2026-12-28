@@ -166,6 +166,7 @@ test('Offline aufnehmen: „wartet“, mit Netz hochgeladen; abgerissene Antwort
 });
 
 test('Vergleich: nichts vorgewählt (L-V23), Plätze Vorher/Nachher, Schieber per Pfeiltasten, Auswahl wechselt', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 	const db = await setup(page);
 	await presetPhotos(page, db, [{ date: '2026-09-01' }, { date: '2026-10-15' }, { date: '2026-11-20' }, { date: '2026-11-01', pose: 'seite' }]);
 	await page.goto('/koerper/fotos');
