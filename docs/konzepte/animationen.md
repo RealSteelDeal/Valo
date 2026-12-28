@@ -987,6 +987,7 @@ Wunsch Lukas: „noch mehr Tiefe und 3D-Effekt … über alle Bereiche, alle Sei
 - Reduziert: Relief und Tiefe bleiben, sonst nichts davon; den Druck zeigt nur der Schatten, hinter dem Sheet liegt wieder die Unschärfe.
 - Bewusst flach: Zeilen in Listen, Akkordeon-Köpfe, Textknöpfe, gestrichelte Flächen zum Hinzufügen. Keine 3D-Diagramme (sie verfälschen Größen).
 - Unverändert: Startanimation (16), Countdown, Funken und Konfetti (18), Tab-Leiste.
+- **Kosten in WebKit** (gemessen 28. 12. 2026 in der CI, WebKit unter Linux ohne Grafikchip, 390 × 844): Vom Tipp auf „Starten“ bis zur Kopfzeile der Einheit vergehen im Median 2,2 s, vor diesem Paket (Stand 3c82fda) 1,5 s; im jeweils ersten Test eines Workers 7,9 statt 3,5 s (je ein Wert). Kein Tipp ging verloren (24 von 24). Den größten Teil kosten auch vorher schon die Unschärfen (`backdrop-filter`); neu dazu kommen die Schatten und Verläufe des Reliefs. Neigen und Lichtfolge kosten hier nichts Messbares. Einzeln weggelassen spart keiner der neuen Teile viel (vom Tipp bis zum Ende des Seitenwechsels, 3,4 bis 3,8 s: Schatten der Zweittasten rund 0,4 s, Zifferblatt 0,25 s), deshalb bleibt das Aussehen. Am iPhone zeichnet der Grafikchip; dort ist es nicht gemessen.
 
 ### 19.3 Revisionen (mit Grund)
 
