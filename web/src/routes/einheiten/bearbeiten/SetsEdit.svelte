@@ -1,4 +1,6 @@
 <script>
+	import ActivityThumb from '$lib/ActivityThumb.svelte';
+	import { exerciseThumb } from '$lib/media.js';
 	import InfoButton from '$lib/InfoButton.svelte';
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -13,7 +15,7 @@
 
 	// Sätze im Bearbeiten: je Übung die Satzzeilen mit Gewicht, Wiederholungen und Art, Satz und Übung hinzufügen bzw. entfernen, Volumen. Zustand und Abläufe kommen aus der Seite (context.js).
 	const st = useEdit();
-	const { addSet, addSetAndOpen, catEx, dropExercise, exErrKeys, exErrText, isOpen, openPicker, openSet, openSwap, removeSet, rowLabels, show, usePlanned } = st;
+	const { addSet, addSetAndOpen, catEx, openHelp, dropExercise, exErrKeys, exErrText, isOpen, openPicker, openSet, openSwap, removeSet, rowLabels, show, usePlanned } = st;
 	const form = $derived(st.form);
 	const dumbbells = $derived(hasDumbbells(form));
 	let volHelp = $state(false);
@@ -22,6 +24,11 @@
 
 
 </script>
+
+<!-- Bild links am Namen wie in der Einheit, öffnet die Übungsseite (Lukas 29. 12. 2026, Bedienfragen 5 A) -->
+{#snippet entry(ex)}
+	{#if catEx(ex.key) && exerciseThumb(ex.key)}<ActivityThumb exercise key={ex.key} label={ex.name} help="Anleitung: {ex.name}" onopen={() => openHelp(ex.key)} />{/if}
+{/snippet}
 
 {#if form.exercises.length || form.kind === 'kraft' || mode === 'new'}
 	<SectionTitle icon={Dumbbell} title="Sätze" class="sec" />
@@ -32,16 +39,17 @@
 			{#if mode === 'new'}
 				<!-- Kurzzeile (Einfach 3.3): Knopf mit aria-expanded blendet die Satzzeilen ein (N12) -->
 				<div class="exhead">
+					{@render entry(ex)}
 					<button class="extoggle" aria-expanded={opened} aria-controls="ex-{i}" onclick={() => (exOpen[ex.key] = !opened)}>
 						<span class="extx"><b>{ex.name}</b>{#if exEmpty(ex)}<small class="dropmark">wird weggelassen</small>{:else if !opened}<small class="exline">{setsLine(ex)}</small>{/if}</span>
 						<ChevronDown class="exchev" aria-hidden="true" />
 					</button>
-					<button class="tl-textbtn notdone" onclick={() => dropExercise(i, `${ex.name}: nicht gemacht`)}>Nicht gemacht</button>
 				</div>
 			{:else}
 				<!-- L-E24/L-E05: Bezug der Übung (M-08) unter dem Namen, „Tauschen“ bucht die Sätze auf eine andere Übung um -->
 				{@const ref = loadLabel(catEx(ex.key) || { key: ex.key }, ex.tracking)}
 				<div class="exhead edithead">
+					{@render entry(ex)}
 					<div class="extx"><h3>{ex.name}</h3>{#if ref}<small class="loadref">{ref}</small>{/if}</div>
 					<button type="button" class="tl-textbtn swapbtn" aria-label="Tauschen: {ex.name}" onclick={() => openSwap(ex, i)}>Tauschen</button>
 				</div>
@@ -92,7 +100,8 @@
 			{/each}
 			{#if exErrKeys(i).some(show)}<p class="err exerr" id="exerr-{i}">{exErrText(i)}</p>{/if}
 			{#if ex.sets[0]?.type === 'drop'}<p class="mute hint">Ein Drop-Satz gehört hinter einen Arbeitssatz.</p>{/if}
-			<button class="add" onclick={() => addSet(ex)}><Plus aria-hidden="true" />Satz</button>
+			<!-- „Nicht gemacht“ hier statt am Namen, damit der neben dem Bild Platz hat -->
+			<div class="exfoot"><button class="add" onclick={() => addSet(ex)}><Plus aria-hidden="true" />Satz</button><button class="tl-textbtn notdone" onclick={() => dropExercise(i, `${ex.name}: nicht gemacht`)}>Nicht gemacht</button></div>
 			</div>
 			{/if}
 		</section>
@@ -108,7 +117,8 @@
 	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.err { color: var(--destructive-ink); font-size: var(--fs-sm); }
 	.vol { margin: 10px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
-	.exhead { display: flex; align-items: center; gap: 4px; }
+	.exhead { display: flex; align-items: center; gap: 12px; }
+	.exfoot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 	.extoggle { flex: 1; min-width: 0; min-height: 48px; justify-content: space-between; gap: 8px; padding: 2px 0; border: 0; background: transparent; text-align: left; }
 	.extx { display: grid; min-width: 0; gap: 1px; }
 	.extx b { font-size: var(--fs-xl); font-weight: 600; overflow-wrap: anywhere; }
@@ -146,7 +156,8 @@
 	.tile.warm b, .tile.warm .tv { color: var(--muted-foreground); }
 	.tile[data-invalid] { border: 2px solid var(--destructive); }
 	.edithead { justify-content: space-between; }
-	.edithead h3 { margin: 0; }
+	.edithead .extx { flex: 1; }
+	.edithead h3 { margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
 	.loadref { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.swapbtn { flex: none; }
 	.none { margin: 4px 0; }

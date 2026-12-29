@@ -33,7 +33,7 @@ func TestRoutineLabelMatchesWeb(t *testing.T) {
 	}
 }
 
-// Erinnerung und „Woche umplanen“ nennen den Anzeigenamen, nie die Vorlagen-Endung „Krafttag“/„Ausdauertag“.
+// Erinnerung und „Ausgefallenes nachholen“ nennen den Anzeigenamen, nie die Vorlagen-Endung „Krafttag“/„Ausdauertag“.
 func TestPushTextsUseRoutineLabel(t *testing.T) {
 	day := time.Date(2026, 12, 14, 8, 0, 0, 0, time.UTC)
 	for i := 0; i < 7; i++ {

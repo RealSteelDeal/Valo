@@ -123,7 +123,7 @@ test('Einheit: Ablauf, Sheets, Abschluss, Zusammenfassung', async ({ page }) => 
 	const more = page.getByRole('button', { name: /^Mehr zu / }).first();
 	if (await more.count()) { await more.click(); await page.waitForTimeout(500); await snap(page, 'einheit-sheet-mehr'); await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
 	for (let i = 2; i <= 6; i++) {
-		const next = page.getByRole('button', { name: /^Überspringen/ }).first();
+		const next = page.getByRole('button', { name: /^Weiter: nächster Schritt/ }).first();
 		if (!(await next.count())) break;
 		await next.click().catch(() => {});
 		await page.waitForTimeout(500);

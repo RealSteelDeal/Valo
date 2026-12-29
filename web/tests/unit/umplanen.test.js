@@ -107,7 +107,7 @@ test('lokale Mitteilungen: Erinnerung am neuen Tag, nicht am alten', async () =>
 	assert.ok(refs.includes('reminder|2026-12-14|16:00'));
 });
 
-// Variante C: Mitteilung „Woche umplanen“ am Morgen nach dem ausgefallenen Krafttag (nur mit Schalter, Vorgabe aus)
+// Variante C: Mitteilung „Ausgefallenes nachholen“ am Morgen nach dem ausgefallenen Krafttag (nur mit Schalter, Vorgabe aus)
 test('Variante C: Schalter catchup, Vorgabe aus, wird gespeichert', () => {
 	assert.equal(readNotify({}).catchup, false);
 	assert.equal(readNotify({ catchup: true }).catchup, true);
@@ -123,7 +123,7 @@ test('Variante C: lokale Mitteilung am Morgen danach, Text wie im Go-Backend', a
 	assert.ok(tue);
 	assert.equal(new Date(tue.at).getHours() * 60 + new Date(tue.at).getMinutes(), 7 * 60 + 30);
 	assert.equal(tue.title, '🗓️ Neuer Termin für Ganzkörper · Beine?');
-	assert.equal(tue.body, 'Kein Problem. Wie wär’s heute? Tippen zum Umplanen.');
+	assert.equal(tue.body, 'Kein Problem. Wie wär’s heute? Tippen zum Verschieben.');
 	assert.equal(tue.url, '/?umplanen');
 	// höchstens eine je ausgefallenem Tag, nicht sonntags
 	assert.equal(new Set(out.map((n) => n.ref)).size, out.length);
@@ -139,5 +139,5 @@ test('Variante C: lokale Mitteilung am Morgen danach, Text wie im Go-Backend', a
 	assert.ok(go.includes(`const CatchUpTime = "${CATCHUP_TIME}"`));
 	// Texte: drei Varianten je Datum, Platzhalter gefüllt (Tabellen gegen messages.json in notifyText.test.js)
 	const m = catchUpMessage({ miss: { name: 'X', label: 'Y' }, options: [{ when: 'Z' }], pick: 0 }, new Date(2026, 11, 9));
-	assert.deepEqual(m, { title: '🗓️ X nachholen?', body: 'Y hat nicht geklappt, kein Drama. Vorschlag: Z. Tippen zum Umplanen.', url: '/?umplanen' });
+	assert.deepEqual(m, { title: '🗓️ X nachholen?', body: 'Y hat nicht geklappt, kein Drama. Vorschlag: Z. Tippen zum Verschieben.', url: '/?umplanen' });
 });

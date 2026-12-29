@@ -489,7 +489,7 @@ test('✕: Verwerfen (leer), Beenden, Verwerfen, Zeit pausiert', async ({ page }
 	await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).click();
 	const end = dialog(page, 'Einheit beenden?');
 	await end.waitFor();
-	await snap(page, ti, 'einheit-beenden', 'Einheit beenden? (Zum Start, Einheit läuft weiter / Verwerfen)', 'Rückfrage', 'src/routes/einheit/ControlSheet.svelte', '✕ (Beenden)');
+	await snap(page, ti, 'einheit-beenden', 'Einheit beenden? (Zum Start / Verwerfen als Textknopf)', 'Rückfrage', 'src/routes/einheit/ControlSheet.svelte', '✕ (Beenden)');
 	await end.getByRole('button', { name: 'Einheit verwerfen' }).click();
 	await dialog(page, 'Einheit verwerfen?').waitFor();
 	await snap(page, ti, 'einheit-verwerfen', 'Einheit verwerfen?', 'Rückfrage', 'src/routes/einheit/ControlSheet.svelte', '✕ › Einheit verwerfen');

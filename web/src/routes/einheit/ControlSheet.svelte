@@ -29,10 +29,10 @@
 		     Schulter-Vorbereitung bleibt sichtbar (Nie verstecken: Warnung beim Weglassen der Schulter-Vorbereitung). -->
 		{#if prepOpen}<Message kind="warning" box class="warnline" text="{prepOpen} noch offen." />{/if}
 		<button class="primary" onclick={onend}>{LIVE_END}</button>
-		<!-- ✕ in der Kopfzeile (18. 12. 2026): hier liegen alle Wege aus der Einheit, auch der zum Start ohne Beenden -->
-		<a class="btn secondary home" href="/" onclick={onclose}><House aria-hidden="true" />Zum Start, Einheit läuft weiter</a>
-		<button class="danger-out" onclick={() => onview('discard')}>Einheit verwerfen</button>
-		<button class="secondary" onclick={onclose}>{WORD_KEEP_GOING}</button>
+		<!-- ✕ in der Kopfzeile (18. 12. 2026): hier liegen alle Wege aus der Einheit, auch der zum Start ohne Beenden. Weitermachen
+		     geht nur über × (Lukas 29. 12. 2026, Bedienfragen 1 B); Verwerfen steht als Textknopf mit Abstand darunter -->
+		<a class="btn secondary home" href="/" onclick={onclose}><House aria-hidden="true" /><span>Zum Start{' '}<small>Einheit läuft weiter</small></span></a>
+		<button class="tl-textbtn drop" onclick={() => onview('discard')}>Einheit verwerfen</button>
 		<ReportButton text before={onclose} />
 	{:else if view === 'discard'}
 		{#if empty}
@@ -43,8 +43,8 @@
 		<button class="danger" onclick={ondiscard}>Einheit verwerfen</button>
 		{#if empty && !ended}<button class="secondary" {@attach focusSoon} onclick={onclose}>{WORD_KEEP_GOING}</button>
 			<button class="tl-textbtn" onclick={onend}>Trotzdem speichern</button>
-			<a class="tl-textbtn home" href="/" onclick={onclose}><House aria-hidden="true" />Zum Start, Einheit läuft weiter</a>
-		{:else}<button class="secondary" {@attach focusSoon} onclick={ended ? onclose : () => onview('end')}>{ended ? 'Abbrechen' : WORD_KEEP_GOING}</button>{/if}
+			<a class="tl-textbtn home" href="/" onclick={onclose}><House aria-hidden="true" /><span>Zum Start{' '}<small>Einheit läuft weiter</small></span></a>
+		{:else}<button class="secondary" {@attach focusSoon} onclick={onclose}>{ended ? 'Abbrechen' : WORD_KEEP_GOING}</button>{/if}
 		{#if !ended}<ReportButton text before={onclose} />{/if}
 	{:else if view === 'forgot'}
 		<p>Letzte Eingabe {lastAt}. Beenden setzt das Ende auf diese Zeit; im Abschluss lässt es sich ändern.</p>
@@ -67,8 +67,12 @@
 <style>
 	:global(.ctlsheet) p { margin: 0 0 6px; }
 	:global(.ctlsheet) button { min-height: 52px; font-size: var(--fs-xl); }
-	/* Verwerfen mit Abstand unter der Hauptaktion (L-E23: 24 px), rot als Textknopf */
 	.home { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; font-size: var(--fs-xl); text-decoration: none; }
+	.home span { display: grid; line-height: 1.2; }
+	.home small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted-foreground); }
+	/* Verwerfen mit Abstand unter den harmlosen Wegen, rot als Textknopf */
+	:global(.ctlsheet) .drop { justify-self: center; margin-top: 12px; min-height: 44px; color: var(--destructive-ink); font-size: var(--fs-base); }
+	:global(.ctlsheet .tl-textbtn + .tl-report-row) { border-color: transparent; background: none; box-shadow: none; }
 	.home :global(svg) { width: 20px; height: 20px; }
 	.state { color: var(--muted-foreground); }
 	.big { display: grid; }

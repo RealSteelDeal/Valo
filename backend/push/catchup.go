@@ -8,7 +8,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 )
 
-// CatchUpTime ist die Uhrzeit der Mitteilung „Woche umplanen“ am Morgen nach einem ausgefallenen Krafttag
+// CatchUpTime ist die Uhrzeit der Mitteilung „Ausgefallenes nachholen“ am Morgen nach einem ausgefallenen Krafttag
 // (Variante C, 8. 12. 2026, G), gleich CATCHUP_TIME in web/src/lib/localNotify.js.
 const CatchUpTime = "07:30"
 

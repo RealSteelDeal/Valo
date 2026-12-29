@@ -125,10 +125,10 @@ export function lastSuggestion(device, part = {}, last = null, fields = activity
 	const keys = Object.keys(values);
 	return keys.length ? { values, text: detailsText(device, values, keys), date: last.date || null } : null;
 }
-/** Kopfzeile des Vorschlags: „Zuletzt am 14.12.“ (ohne Datum nur „Zuletzt“). */
+/** Kopfzeile des Vorschlags: „Letztes Mal, 14.12.“ (ohne Datum nur „Letztes Mal“). */
 export function lastWhen(date) {
 	const d = date ? new Date(date) : null;
-	return d && !Number.isNaN(d.getTime()) ? `Zuletzt am ${d.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' }).replace(/\s/g, '')}` : 'Zuletzt';
+	return d && !Number.isNaN(d.getTime()) ? `Letztes Mal, ${d.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' }).replace(/\s/g, '')}` : 'Letztes Mal';
 }
 /** Vorschlag in die leeren Felder schreiben (Zahlen mit Komma wie von Hand eingegeben). */
 export function applySuggestion(part, sug) {

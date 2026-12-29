@@ -137,7 +137,7 @@ test('Z2 Mitteilungen einrichten', async ({ page }) => {
 		const pre = acc(page, 'mitteilungen').locator('summary').filter({ hasText: 'Arten vorab wählen' });
 		if (await pre.count()) await w.tap(pre, '„Arten vorab wählen“');
 		const sw = acc(page, 'mitteilungen').getByRole('switch').or(acc(page, 'mitteilungen').locator('input[type=checkbox]')).nth(2);
-		await w.tap(sw, 'Schalter „Woche umplanen“', { wait: 1200 });
+		await w.tap(sw, 'Schalter „Ausgefallenes nachholen“', { wait: 1200 });
 		await w.snap('03-art-geaendert', { full: true });
 	});
 });

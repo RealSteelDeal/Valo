@@ -266,7 +266,7 @@
 		const res = await changePlan($state.snapshot(next), { prev: plan, templates: catalog.templates, exercises: catalog.exercises });
 		moveToast.show(text, () => res.undo().catch(() => {}));
 	}
-	// Variante C: Die Mitteilung „Woche umplanen“ öffnet „/?umplanen“. Sobald die Woche bekannt ist, öffnet sich das
+	// Variante C: Die Mitteilung „Ausgefallenes nachholen“ öffnet „/?umplanen“. Sobald die Woche bekannt ist, öffnet sich das
 	// Sheet; ist nichts mehr umzuplanen (inzwischen trainiert), bleibt Start ohne Sheet. Der Parameter fällt weg.
 	let wantMove = $state(false);
 	afterNavigate(() => {

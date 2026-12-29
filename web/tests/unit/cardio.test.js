@@ -82,8 +82,8 @@ test('Vorschlag „zuletzt“: nur leere Felder, nie Schritte oder Distanz, nich
 	const sug = lastSuggestion('crosstrainer', part, { ...last, date: '2026-12-14T17:00:00Z' });
 	assert.deepEqual(sug.values, { incline_pct: 6, level: 8, spm: 150 });
 	assert.equal(sug.text, 'Steigung\u00a06 · Stufe\u00a08 · 150\u00a0Schritte/min');
-	assert.equal(lastWhen(sug.date), 'Zuletzt am 14.12.');
-	assert.equal(lastWhen(null), 'Zuletzt');
+	assert.equal(lastWhen(sug.date), 'Letztes Mal, 14.12.');
+	assert.equal(lastWhen(null), 'Letztes Mal');
 	assert.deepEqual(part, { device: 'crosstrainer', level: '', incline_pct: '', spm: '' }, 'Vorschlag ändert nichts');
 	// nur die übergebenen Felder
 	assert.deepEqual(lastSuggestion('crosstrainer', part, last, ['level', 'incline_pct', 'watts']).values, { level: 8, incline_pct: 6 });

@@ -26,7 +26,7 @@
 | Erinnerung Ausdauer | wie oben; entfällt auch, wenn am selben Tag eine zählende sonstige Aktivität ab 10 min eingetragen ist (seit 18. 12. 2026, `CountMin` in `backend/push/slots.go`, `COUNT_MIN` in `today.js`); Bonus-Tag mit eigener Fassung | 4 + 2 Bonus | Server und App |
 | Wochenrückblick mit Einheiten | So 19:00 | 4 nach Stand | Server und App |
 | Wochenrückblick ohne Einheit | So 19:00 | 2 | Server und App |
-| Woche umplanen | 07:30 nach ausgefallenem Kraft-Termin, nur mit Schalter | 3 | Server und App |
+| Ausgefallenes nachholen | 07:30 nach ausgefallenem Kraft-Termin, nur mit Schalter | 3 | Server und App |
 | Erinnerung ans Wiegen | gewählte Wochentage und Uhrzeit, nur mit Schalter (`users.weigh_remind`); die iPhone-App lässt Tage mit Eintrag aus, der Server liest die Körperdaten nicht | 1 | Server und App |
 | Pause vorbei | Ende der Satzpause | 4 Titel | Gerät |
 | Timer abgelaufen | Ende eines Timers | 2 | Gerät |

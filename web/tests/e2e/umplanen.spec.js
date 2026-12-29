@@ -150,7 +150,7 @@ for (const scheme of ['light', 'dark']) {
 
 // Variante C: Die Mitteilung öffnet „/?umplanen“ – Start öffnet das Sheet, der Parameter fällt weg; der Schalter in
 // den Einstellungen ist aus und speichert `notify.catchup`.
-test('Mitteilung „Woche umplanen“: /?umplanen öffnet das Sheet, Schalter speichert', async ({ page }) => {
+test('Mitteilung „Ausgefallenes nachholen“: /?umplanen öffnet das Sheet, Schalter speichert', async ({ page }) => {
 	const db = await open(page);
 	await page.goto('/?umplanen');
 	const sheet = page.getByRole('dialog', { name: 'Montag, 7.12.' });
@@ -159,7 +159,7 @@ test('Mitteilung „Woche umplanen“: /?umplanen öffnet das Sheet, Schalter sp
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 	await page.goto('/einstellungen/mitteilungen');
-	const sw = page.getByRole('switch', { name: 'Woche umplanen' }).or(page.getByRole('checkbox', { name: 'Woche umplanen' }));
+	const sw = page.getByRole('switch', { name: 'Ausgefallenes nachholen' }).or(page.getByRole('checkbox', { name: 'Ausgefallenes nachholen' }));
 	await expect(sw).not.toBeChecked();
 	await sw.check();
 	await expect.poll(() => db.user.notify.catchup).toBe(true);

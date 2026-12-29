@@ -82,7 +82,7 @@ func TestReminderFollowsOnce(t *testing.T) {
 	}
 }
 
-// Variante C: Mitteilung „Woche umplanen“ am Morgen nach einem ausgefallenen Krafttag, nur mit Schalter, einmal je Tag,
+// Variante C: Mitteilung „Ausgefallenes nachholen“ am Morgen nach einem ausgefallenen Krafttag, nur mit Schalter, einmal je Tag,
 // Vorschlag wie catchUp in today.js; nicht, wenn der Tag trainiert bzw. schon nachgeholt wurde.
 func TestCatchUpNotice(t *testing.T) {
 	tue := time.Date(2026, 12, 8, 7, 30, 0, 0, vienna)
@@ -102,7 +102,7 @@ func TestCatchUpNotice(t *testing.T) {
 		t.Fatalf("Titel: %q", got)
 	}
 	body := f.out[0].payload["notification"].(map[string]any)["body"].(string)
-	if body != "Kein Problem. Wie wär’s heute? Tippen zum Umplanen." {
+	if body != "Kein Problem. Wie wär’s heute? Tippen zum Verschieben." {
 		t.Fatalf("Text: %q", body)
 	}
 	f.out = nil

@@ -519,3 +519,14 @@ test('Ohne Netz (L-V13/L-V05): Liste aus dem letzten Stand, Leseansicht aus dem 
 	await expect(page.getByRole('button', { name: 'Bearbeiten', exact: true })).toBeDisabled();
 	await expect(page.getByText('Bearbeiten geht nur mit Netz.')).toBeVisible();
 });
+
+test('Bild am Namen öffnet die Übungsseite, die Bearbeitung bleibt ohne Änderung (Bedienfragen 5 A)', async ({ page }) => {
+	await mockApi(page, { preset: preset() });
+	await openEdit(page);
+	await page.locator('section[data-ex="lz"]').getByRole('button', { name: 'Anleitung: Latzug, enger neutraler Griff' }).click();
+	const guide = page.getByRole('dialog', { name: /^Latzug/ });
+	await expect(guide.getByRole('tab', { name: 'Verlauf' }).or(guide.getByRole('radio', { name: 'Verlauf' }))).toBeVisible();
+	await guide.getByRole('button', { name: 'Schließen' }).click();
+	await expect(guide).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeDisabled();
+});

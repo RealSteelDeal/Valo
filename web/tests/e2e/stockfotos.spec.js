@@ -51,6 +51,10 @@ test('Verlauf ohne Einheit: Foto statt Symbol; Bildnachweise nennen die Fotos', 
 	await login(page);
 	await page.goto('/verlauf');
 	await expect(page.locator('[data-empty] img.tl-empty-photo')).toBeVisible();
+	// auch in Verlauf ▸ Einheiten (Lukas 29. 12. 2026, Bedienfragen 6 B), dort mit dem Krafttraining-Foto
+	await page.goto('/verlauf?tab=einheiten');
+	await expect(page.locator('.slist-empty img.tl-empty-photo')).toHaveAttribute('src', /\/fotos\/willkommen\.webp/);
+	await expect(page.locator('.slist-empty').getByRole('link', { name: 'Einheit starten' })).toBeInViewport({ ratio: 1 });
 	await page.goto('/einstellungen/bildnachweise#fotos');
 	const credits = page.getByTestId('photo-credits');
 	await expect(credits.getByRole('listitem').first()).toBeVisible();

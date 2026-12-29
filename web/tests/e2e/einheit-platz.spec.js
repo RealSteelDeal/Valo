@@ -65,7 +65,7 @@ test('› und ‹ gehen durch beide Übungen im Wechsel: Beinpresse, Latzug, dan
 	await next.click();
 	await expect(h2).toHaveText('Latzug');
 	await expect(prev).toHaveAccessibleName('Vorherige Übung: Beinpresse');
-	await expect(next).toHaveAccessibleName('Überspringen: nächster Schritt');
+	await expect(next).toHaveAccessibleName('Weiter: nächster Schritt');
 	await next.click();
 	await expect(h2).toHaveText('Brustpresse');
 	await prev.click();
