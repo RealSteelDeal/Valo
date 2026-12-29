@@ -196,3 +196,19 @@ for (const width of [390, 360]) {
 		});
 	}
 }
+
+test('Jahr im Überblick: „Dein Jahr 2026 ansehen“ öffnet den Rückblick, in anderen Zeiträumen und außerhalb des Fensters fehlt der Knopf', async ({ page }) => {
+	await open(page, '2026-12-20T10:00:00Z', presetSessions(year()));
+	const btn = page.getByRole('button', { name: 'Dein Jahr 2026 ansehen' });
+	await expect(btn).toHaveCount(0);
+	await page.getByRole('radio', { name: 'Monat', exact: true }).click();
+	await expect(page.getByTestId('period-view')).toHaveAttribute('data-kind', 'monat');
+	await expect(btn).toHaveCount(0);
+	await page.getByRole('radio', { name: 'Jahr', exact: true }).click();
+	await btn.click();
+	await expect(page.getByRole('dialog', { name: 'Dein Jahr 2026' })).toBeVisible();
+	await page.clock.setFixedTime(new Date('2026-12-10T10:00:00Z'));
+	await page.reload();
+	await expect(page.getByTestId('period-view')).toHaveAttribute('data-kind', 'jahr');
+	await expect(btn).toHaveCount(0);
+});

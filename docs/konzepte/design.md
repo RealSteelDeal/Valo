@@ -879,7 +879,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 | Timer-Ring | Spur `--muted`, Füllung in der Farbstufe des Countdowns (Kapitel 10), Restzeit `tl-num--xl`, „von X min“ | läuft, pausiert, Ausdauer, letzte Sekunden | 148 bis 196 px nach Bildschirmhöhe (ohne Gerät und mit allen sechs Werten ab 140 px), Strich 6 px (letzte Stufe 7,5 px) | Do: ohne Transition, solange er läuft |
 | Scheiben-Stapel (`PlateBar3d`, seit 28. 12. 2026) | räumlich gezeichnete Hantel, Scheiben nach Gewicht hoch in den Farben `--plate-*` | je Seite | – | Do: Beladung immer auch als Text |
 | Diagrammfarben | `--chart-1…5` | Reihe 1 wählbar | – | Do: Strichart/Punktform zusätzlich |
-| Zeitraum-Umschalter | Segment im Verlauf je Bereich (z. B. Ausdauer je Gerät) | – | 44 px | Woche/Monat/Jahr im Überblick seit 24. 12. 2026 (`PeriodNav`); übrige Bereiche offen |
+| Zeitraum-Umschalter | Segment im Verlauf je Bereich (z. B. Ausdauer je Gerät) | – | 44 px | Woche/Monat/Jahr im Überblick seit 24. 12. 2026 (`PeriodNav`); „30 T, 90 T, 1 J, Alle“ bei Ausdauer, seit 29. 12. 2026 auch bei Übungen und Schulter (dort erst, wenn etwas älter als 30 Tage ist) |
 | Trainingskalender (`MonthCalendar`) | Monatsraster in der Einheiten-Liste, Tag antippen → Einheiten des Tages; Monatsbalken und -zahlen (`MonthBars`, `MonthStatsCard`) | leer, heute | Zelle ≥ 44 px, heute als Kontur | Jahresbild `YearHeatmap` seit 24. 12. 2026 (Jahr-Ansicht im Überblick) |
 | Trainingslast | Akkordeon „Trainingslast“ im Verlauf mit Wochenwerten und Kurve gegen den Ø der letzten 4 Wochen (`LoadTrend`, seit 24. 12. 2026; akut/chronisch als Verhältnis verworfen, `auswertung-p3.md`) | wenig Daten | – | Don't: Ampel, nur neutraler Hinweis |
 | Körperkarte (`BodyMap`, seit 24. 12. 2026) | SVG vorn/hinten, Stufen, Liste als Text-Alternative („Zuletzt belastet“, `auswertung-p3.md`) | – | – | Do: Liste immer mit anzeigen |
@@ -966,7 +966,7 @@ Aufbau, Zustände und Texte jeder Seite stehen in [`docs/referenz/struktur-web-r
 - **Fotos von Menschen** dort, wo genug Platz ist (Anmelden, Willkommen, Heute-Karte, Routinen, leerer Verlauf), nie in Einheit, Sheets, Formularen mit vielen Feldern, Einstellungen oder Rechtsseiten ([`fotos.md`](fotos.md)).
 - **Tiefe, Eingang und Scrollen** nur auf den Seiten in `DEPTH_PATHS` (Kapitel 10); Einheit, Sheets und Formulare nur Tiefe.
 - **Texte** nach [`wording.md`](wording.md) (Tonlage je Stelle, Wortliste in `CLAUDE.md`).
-- **Nicht gebaut** und bewusst offen (Zeiträume Woche/Monat/Jahr, Jahresbild, Lastkurve und Körperkarte im Verlauf sind seit 24. 12. 2026 gebaut, `auswertung-p3.md`; Studio-Erkennung und Live-Aktivität in der iPhone-App seit 25. 12. 2026, `studio-ios-p17.md`): Avatar bzw. Initialen, Zeitraum-Umschalter außerhalb des Überblicks. **Verworfen:** Chat, Ernährungstagebuch, Schlaf-Logbuch; der Programmgenerator ist durch Planvorschlag und Onboarding erledigt (`extras-p56.md`).
+- **Nicht gebaut** und bewusst offen (Zeiträume Woche/Monat/Jahr, Jahresbild, Lastkurve und Körperkarte im Verlauf sind seit 24. 12. 2026 gebaut, `auswertung-p3.md`; Studio-Erkennung und Live-Aktivität in der iPhone-App seit 25. 12. 2026, `studio-ios-p17.md`): Avatar bzw. Initialen. **Verworfen:** Chat, Ernährungstagebuch, Schlaf-Logbuch; der Programmgenerator ist durch Planvorschlag und Onboarding erledigt (`extras-p56.md`).
 
 ---
 

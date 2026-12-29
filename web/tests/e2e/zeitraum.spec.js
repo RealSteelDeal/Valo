@@ -181,3 +181,47 @@ test('Zurück aus Einheit und Aktivität führt in den gezeigten Monat, nicht in
 	await expect(title(page)).toHaveText(/^November 2026/);
 	await expect(page.getByText('Aktivität gespeichert, 70\u00a0Minuten zählen zum Soll.')).toBeVisible();
 });
+
+test('Übungen und Schulter: Zeitraum wie bei Ausdauer, „Letztes Mal“ und Bestwert bleiben über die ganze Zeit', async ({ page }) => {
+	const list = sessions();
+	list.sessions.forEach((x, i) => (x.shoulder = i % 4));
+	await page.clock.setFixedTime(NOW);
+	await mockApi(page, { preset: list });
+	await login(page);
+	for (const [path, scope] of [['/verlauf?tab=uebung&u=bp', page.getByRole('dialog')], ['/verlauf?tab=schulter', page.locator('#panel')]]) {
+		await page.goto(path);
+		const seg = scope.getByRole('radiogroup', { name: 'Zeitraum' });
+		await expect(seg.getByRole('radio', { name: 'Alle' })).toHaveAttribute('aria-checked', 'true');
+		const facts = scope.locator('.facts div');
+		await expect(facts.nth(2)).toHaveText(/Einheiten\s*23/);
+		const fixed = await facts.nth(0).innerText();
+		const second = await facts.nth(1).innerText();
+		await seg.getByRole('radio', { name: '30 T' }).click();
+		await expect(facts.nth(2)).toHaveText(/Einheiten\s*10/);
+		expect(await facts.nth(0).innerText()).toBe(fixed);
+		expect(await facts.nth(1).innerText()).toBe(second);
+		await scope.getByText('Werte als Tabelle').click();
+		await expect(scope.locator('tbody tr')).toHaveCount(10); // 18.11. bis 17.12.
+	}
+});
+
+test('Zeitraum erst, wenn etwas älter als 30 Tage ist; nach langer Pause steht statt des Diagramms ein Satz', async ({ page }) => {
+	await page.clock.setFixedTime(NOW);
+	const one = (d) => ({ started: `${d} 16:00:00.000Z`, title: 'Kraft', shoulder: 2, sets: [{ key: 'bp', kg: 80, reps: 10 }] });
+	const db = await mockApi(page, { preset: presetSessions([one('2026-12-14')]) });
+	await login(page);
+	await page.goto('/verlauf?tab=uebung&u=bp');
+	const sheet = page.getByRole('dialog');
+	await expect(sheet.locator('.facts')).toBeVisible();
+	await expect(sheet.getByRole('radiogroup', { name: 'Zeitraum' })).toHaveCount(0);
+	db.sessions[0].started = '2026-10-05 16:00:00.000Z';
+	await page.evaluate(() => localStorage.removeItem('tl-stats'));
+	await page.reload();
+	await sheet.getByRole('radio', { name: '30 T' }).click();
+	await expect(sheet.getByText('In diesem Zeitraum gibt es keine Einheit mit dieser Übung.')).toBeVisible();
+	await expect(sheet.getByText('Werte als Tabelle')).toHaveCount(0);
+	await expect(sheet.getByRole('radio', { name: 'Alle' })).toBeVisible();
+	await page.goto('/verlauf?tab=schulter');
+	await page.locator('#panel').getByRole('radio', { name: '30 T' }).click();
+	await expect(page.getByText('In diesem Zeitraum gibt es keinen Schulterwert.')).toBeVisible();
+});

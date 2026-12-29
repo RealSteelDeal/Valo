@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-	cardioParts, deviceTabs, inPeriod, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, findCardioRecords, partsOf,
+	cardioParts, deviceTabs, inPeriod, periodLabel, periodUseful, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, findCardioRecords, partsOf,
 	pulseTrend, pulseTrendText, lastCardioValues, devicesWithoutValues, metricText, metricTitle, metricLabel, fmtPace, METRICS
 } from '../../src/lib/cardioStats.js';
 import { recordCompare } from '../../src/lib/summary.js';
@@ -36,6 +36,11 @@ test('Zeitraum: Tage zurück ab heute, leer = alles', () => {
 	const now = new Date('2026-11-24T12:00:00Z');
 	assert.equal(inPeriod(parts, '', now).length, 6);
 	assert.deepEqual(inPeriod(parts, '10', now).map((p) => p.device), ['crosstrainer', 'laufen']);
+	assert.deepEqual(['30', '90', '365', ''].map(periodLabel), ['In 30 Tagen', 'In 90 Tagen', 'In 1 Jahr', 'Insgesamt']);
+	// Umschalter erst, wenn etwas älter als 30 Tage ist
+	assert.equal(periodUseful(parts, now), false);
+	assert.equal(periodUseful(parts, new Date('2026-12-04T12:00:00Z')), true);
+	assert.equal(periodUseful([], now), false);
 });
 
 test('Hauptwert je Gerät: Rad Watt, Crosstrainer Schritte/min vor Stufe, draußen min/km aus Distanz', () => {

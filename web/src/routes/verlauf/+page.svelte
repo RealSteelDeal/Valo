@@ -641,6 +641,7 @@
 				<PeriodNav {range} onkind={(k) => setPeriod(k)} onnav={(key) => setPeriod(range.kind, key)} />
 				{#if !liveWeek}
 					<PeriodView {range} {entries} {activities} goal={goalFn} exercises={catalog.exercises} first={Number.isFinite(firstAt) ? new Date(firstAt) : null} {pauseDay} onopen={setPeriod} />
+					{#if range.kind === 'jahr' && yearRow && String(yearRow.year) === range.key}<Button variant="outline" class="yearbtn" aria-haspopup="dialog" onclick={openYear}>Dein Jahr {yearRow.year} ansehen</Button>{/if}
 				{:else}
 				<!-- Desktop: Serienpfad und Woche links, Erfolge und Details rechts (Spalten etwa gleich hoch, 18. 12. 2026; vorher Mockup DeskV) -->
 				<div class="tl-cols"><div class="tl-col">
@@ -724,6 +725,7 @@
 	:global(.sec-tip) { margin-top: 12px; }
 	.pend-note::before { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }
 	.pend-note::before { margin-right: 6px; }
+	:global(.yearbtn) { margin-top: 16px; }
 	.goalline { margin: 12px 0 0; }
 	:global(.vempty), :global(.vskel) { margin-top: 16px; }
 	main :global(details.disclosure) { margin-top: 16px; }
