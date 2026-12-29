@@ -24,7 +24,7 @@
 	 * onplus/onswap: Aufwärm-/Drop-Satz bzw. Tauschen (ruhige Karte 18. 12. 2026: von der Karte hierher); plusWhy: warum
 	 * gerade kein Aufwärm-/Drop-Satz geht (statt Knopf ein Satz)
 	 * Ausdauer-Teil (ruhige Karte 18. 12. 2026, von der Karte hierher): ondone/doneOn „Ohne Timer erledigt“, onaddsec
-	 * „Weiteres Gerät“, onswitchdev „Gerät wechseln“, onrmsec „Entfernen“
+	 * „Weiteres Gerät“, onswitchdev „Rest auf anderem Gerät“, onrmsec „Entfernen“
 	 * blockHint: Hinweis des Blocks („Kraft: …“), seit die Zeile „Kraft · 7 min“ über der Karte fehlt (Skizze komplett-05)
 	 * blockSkip/onskipblock: den ganzen Block heute weglassen bzw. nach dem ersten Haken den Rest (Lukas 18. 12. 2026: von der Karte hierher)
 	 */
@@ -69,7 +69,7 @@
 				<button class="secondary" aria-label="{doneOn ? 'Doch nicht erledigt' : 'Ohne Timer erledigt'}: {view.name}" onclick={() => ondone()}><Check aria-hidden="true" />{doneOn ? 'Doch nicht erledigt' : 'Ohne Timer erledigt'}</button>
 			{/if}
 			{#if onswitchdev}
-				<button class="secondary" onclick={() => onswitchdev()}><ArrowLeftRight aria-hidden="true" />Gerät wechseln</button>
+				<button class="secondary" onclick={() => onswitchdev()}><ArrowLeftRight aria-hidden="true" />Rest auf anderem Gerät</button>
 			{:else if onaddsec}
 				<button class="secondary" onclick={() => onaddsec()}><Plus aria-hidden="true" />Weiteres Gerät</button>
 			{/if}

@@ -388,8 +388,8 @@ export function drawIcon(svg, { ms = 250, delay = 0 } = {}) {
 }
 
 /**
- * D1 c: Welle vom Tipp-Punkt (550 ms, transform und opacity) und Leuchten nach außen; für „Starten“ und „Einheit
- * speichern“ auf pointerdown (sichtbar, bevor die Seite wechselt). Reduziert: nur ein kurzer Schein.
+ * D1 c: Welle vom Tipp-Punkt (550 ms, transform und opacity) und Leuchten nach außen; für „Starten“ und „Speichern“
+ * auf pointerdown (sichtbar, bevor die Seite wechselt). Reduziert: nur ein kurzer Schein.
  */
 export const WAVE_MS = 550;
 export function pressWave(el, e) {

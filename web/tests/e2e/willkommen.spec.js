@@ -238,7 +238,7 @@ test('Standardplan nur als Wahl: legt Kraft und Ausdauer an, Rückgängig archiv
 	await h1(page, 'Dein Plan steht');
 	await expect(page.getByText(/^Standardplan angelegt: 2× Kraft pro Woche, dazu 1× Ausdauer als Bonus\./)).toBeVisible();
 	await expect.poll(() => db.templates.filter((t) => t.user === 'u1').map((t) => t.name)).toEqual(['Ganzkörper · Kraft', 'Ausdauer']);
-	expect(db.user.onboarding.state).toBe('standard');
+	await expect.poll(() => db.user.onboarding.state).toBe('standard');
 	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
 	await h1(page, 'Willkommen');
 	await expect.poll(() => db.templates.filter((t) => t.user === 'u1' && !t.archived).length).toBe(0);
@@ -498,7 +498,7 @@ test.describe('Mitteilungen nach der ersten Einheit', () => {
 		await login(page);
 		await startRoutine(page);
 		await endTraining(page);
-		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await expect(page.locator('main.done h1')).toBeVisible();
 		const offer = page.locator('section.offer[data-offer="ok"]');
 		await expect(offer).toBeVisible();
@@ -522,7 +522,7 @@ test.describe('Mitteilungen nach der ersten Einheit', () => {
 		await expect(page).toHaveURL(/\/$/);
 		await startRoutine(page);
 		await endTraining(page);
-		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await expect(page.locator('main.done h1')).toBeVisible();
 		await expect(page.locator('section.offer')).toHaveCount(0);
 	});

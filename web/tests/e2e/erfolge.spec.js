@@ -41,7 +41,7 @@ async function finish(page, { shoulder } = {}) {
 	await logSet(page); // ohne Arbeitssatz zählt die Einheit nicht als Kraft (Entscheidung 14. 12. 2026)
 	await endTraining(page);
 	if (shoulder != null) await setShoulder(page, shoulder);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 }
 
@@ -161,7 +161,7 @@ test('offline: Hinweis über der Tab-Leiste, wartende Einheit als Zähler am Tab
 	offline = true;
 	await context.setOffline(true);
 	await endTraining(page);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	const bar = page.getByTestId('offline-bar');

@@ -124,7 +124,7 @@ test('W1 neues Konto: Onboarding bis Verlauf', async ({ page }) => {
 	await page.waitForTimeout(400);
 	await endTraining(page);
 	await snap(page, 'w1-11-abschluss');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await snap(page, 'w1-12-gespeichert');
 	await page.getByRole('link', { name: 'Fertig' }).click();
@@ -184,7 +184,7 @@ test('W2 Bestandskonto Mo nach erledigtem Training (gleicher Tag)', async ({ pag
 	await snap(page, 'w2-mo-7-pause-ueberzeit', { full: false });
 	await endTraining(page);
 	await snap(page, 'w2-mo-8-abschluss');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await snap(page, 'w2-mo-9-gespeichert');
 	await page.getByRole('link', { name: 'Fertig' }).click();
@@ -238,7 +238,7 @@ test('W4 Bearbeiten und Nachtragen', async ({ page }) => {
 	if (await edit.count()) { await edit.click(); await page.waitForTimeout(600); await snap(page, 'w4-3-bearbeiten'); }
 	const w = page.getByLabel('Gewicht Beinpresse Satz 1');
 	if (await w.count()) { await w.fill('65'); }
-	const save = page.getByRole('button', { name: /Änderungen speichern|speichern/i }).first();
+	const save = page.getByRole('button', { name: /^Speichern$/ }).first();
 	if (await save.count()) { await save.click(); await page.waitForTimeout(800); await snap(page, 'w4-4-nach-speichern'); }
 	await page.goto('/verlauf?tab=einheiten');
 	await page.getByRole('link', { name: 'Nachtragen: Einheit' }).click();
@@ -248,7 +248,7 @@ test('W4 Bearbeiten und Nachtragen', async ({ page }) => {
 	await page.getByRole('button', { name: 'Weiter' }).click().catch(() => {});
 	await page.waitForTimeout(500);
 	await snap(page, 'w4-6-nachtragen-2');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click().catch(() => {});
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click().catch(() => {});
 	await page.waitForTimeout(800);
 	await snap(page, 'w4-7-nachtragen-fertig');
 	await page.goto('/');
@@ -274,7 +274,7 @@ test('W5 Offline speichern, warten, wieder online', async ({ page, context }) =>
 	await snap(page, 'w5-2-satz-offline', { full: false });
 	await endTraining(page);
 	await snap(page, 'w5-3-abschluss-offline');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.waitForTimeout(1200);
 	await snap(page, 'w5-4-gespeichert-offline');
 	const fertig = page.getByRole('link', { name: 'Fertig' });

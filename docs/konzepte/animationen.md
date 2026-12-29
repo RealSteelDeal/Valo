@@ -889,7 +889,7 @@ Gebaut am 6. 12. 2026 mit Erfolge EF-3 (Protokoll `docs/protokoll/2026-12-06-erf
 | B2 d | Bestwert-Satz | Pokal 0,6 → 1 (300 ms) + Glanz 650 ms + Gold-Leuchten `--record` 700 ms, Moment `bestwert`; schließt der Satz den Schritt ab, leuchtet nur der Satz, das Segment wechselt nur die Farbe, Haptik `success` einmal | kurzer Schein |
 | B3 d | Pausen-Panel | Balken linear `scaleX`, 600 ms vor dem Ende `--primary` mit „Weiter mit …“ (seit der Prüfung 18. 12. 2026 bleibt die Zeile „Gleich: …“, nur die Fläche wechselt), dazu Panel-Leuchten 600 ms; an `endFresh` gekoppelt | Endzustand |
 | C1 c | Zusammenfassung | Zeilen 50 ms versetzt + Zahlen zählen 700 ms (`countUp`) | Endwerte sofort |
-| D1 c | „Starten“, „Einheit speichern“ | Welle vom Tipp-Punkt + Leuchten nach außen 550 ms | Schein |
+| D1 c | „Starten“, „Speichern“ im Abschluss | Welle vom Tipp-Punkt + Leuchten nach außen 550 ms | Schein |
 | D2 b | Speichern-Knopf | leuchtet 700 ms beim Wechsel gesperrt → bereit (`glowWhen`) | Schein |
 | D5 c | Fortschrittssegmente | fertiges Segment leuchtet grün, dann springt Orange zum nächsten (je 450 ms); `.prog` auf `scaleX` (Befund 3.4.1) | Endzustand |
 | D6 c | Segment-Steuerung | gewählte Fläche gleitet 320 ms `--ease-in-out` | springt |

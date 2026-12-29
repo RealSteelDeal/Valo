@@ -30,7 +30,7 @@ async function finish(page, { shoulder } = {}) {
 	await startRoutine(page);
 	await endTraining(page);
 	if (shoulder != null) await setShoulder(page, shoulder);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 }
 
@@ -100,7 +100,7 @@ test('zweites Gerät feiert denselben Meilenstein nicht noch einmal (Stand am Ko
 	// Gerät B speichert mit veraltetem Stand: rechnet den Meilenstein als neu, holt aber vorher den Stand am Konto
 	await endTraining(page2);
 	const b0 = await successes(page2);
-	await page2.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page2.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page2.locator('main.done h1').waitFor();
 	await page2.waitForTimeout(1800);
 	await expect(page2.getByTestId('milestone-feier')).toHaveCount(0);

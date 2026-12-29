@@ -315,7 +315,7 @@ test('A11 falschen Satz von letzter Woche korrigieren', async ({ page }) => {
 	const t = await snap(page, 'a11-03-form', true);
 	const kg = page.locator('input[inputmode=decimal]').first();
 	await kg.fill('65'); c.taps++; c.log.push('kg 65');
-	await c.tap(page.getByRole('button', { name: /Änderungen speichern/ }), 'Speichern');
+	await c.tap(page.getByRole('button', { name: /^Speichern$/ }), 'Speichern');
 	await snap(page, 'a11-04-gespeichert');
 	note('A11', `Satzfelder je Satz im Formular: ${(t.match(/Satz \d/g) || []).length}`);
 	c.done();

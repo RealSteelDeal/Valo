@@ -74,7 +74,7 @@ test('Server-Einheit bearbeiten: eine Transaktion mit genau den Änderungen', as
 	await expect(shoulderSlider(page)).toHaveAttribute('aria-valuetext', 'Schulter 2');
 	await setShoulder(page, 4);
 	await expect(page.locator('.shoulder').getByRole('button', { name: 'Warum: Schulter' })).toHaveAttribute('aria-expanded', 'false');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
 	// L-V03: nach dem Speichern bleibt die Leseansicht offen
 	await expect(page.getByTestId('session-view')).toBeVisible();
@@ -108,7 +108,7 @@ test('Ungültige Werte: „Satz ändern“ nennt Feld und Bereich, alte ungülti
 	await sheet.getByRole('button', { name: 'Fertig' }).click();
 	await expect(sheet).toHaveCount(0);
 	await page.getByLabel('Notiz').fill('x');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByRole('alert').filter({ hasText: 'Bitte prüfen' })).toHaveText('Bitte prüfen: Beinpresse Satz 2.'); // nennt die Stelle (V16)
 	await expect(page.locator('button.tile[data-invalid]')).toHaveCount(1);
 	expect(db.batches).toHaveLength(0);
@@ -146,7 +146,7 @@ test('L-E24: Übung einer gespeicherten Einheit tauschen – Sätze bleiben, nur
 	const sh = await openSet(page, 'Bankdrücken (Langhantel)', 'Satz 1');
 	await expect(sh.getByText('Gewicht (kg mit Stange)')).toBeVisible();
 	await sh.getByRole('button', { name: 'Fertig' }).click();
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	expect(db.batches).toHaveLength(1);
 	const upd = db.batches[0].find((r) => r.url.endsWith('set_logs/records/l3'));
@@ -170,7 +170,7 @@ test('L-E24: Tausch auf eine Übung, die schon in der Einheit steht, hängt die 
 	await page.getByRole('button', { name: 'Tauschen: Latzug, enger neutraler Griff' }).click();
 	await picker.getByRole('searchbox').fill('Beinpresse');
 	await picker.getByRole('button', { name: /^Beinpresse/ }).first().click();
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	const upd = db.batches[0].find((r) => r.url.endsWith('set_logs/records/l3'));
 	expect(upd.body).toMatchObject({ exercise: exId('bp'), set_no: 3, kg: 35, reps: 15 });
@@ -276,7 +276,7 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await expect(page.getByText('· noch nicht hochgeladen')).toBeVisible();
 	await startEditing(page);
 	await changeSet(page, 'Beinpresse', 'Satz 1', { reps: '13' });
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByTestId('session-view')).toBeVisible();
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
 	expect(entry.sets).toEqual([{ key: 'bp', set_no: 1, kg: 60, reps: 13, type: '', failure: false, rpe: 0 }]);
@@ -326,7 +326,7 @@ test('Satzart und Reserve per Satz-Sheet: ein Batch mit genau diesen Updates, Vo
 	await expect(labels).toHaveText(['Aufw. 1', 'Satz 1', 'Satz 2']);
 	await expect(vol).toHaveText(/^Volumen: 2.085\skg$/);
 
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByTestId('session-view')).toBeVisible(); // L-V03: bleibt in der Leseansicht
 	expect(db.batches).toHaveLength(1);
 	expect(db.batches[0].map((r) => `${r.method} ${r.url.replace('/api/collections/', '')}`)).toEqual(['PATCH sessions/records/s1', 'PATCH set_logs/records/l1', 'PATCH set_logs/records/l2', 'PATCH set_logs/records/l4']);
@@ -357,7 +357,7 @@ test('Noch nicht hochgeladene Einheit: Satzart aus dem Satz-Sheet landet im Outb
 	await sheet.getByRole('button', { name: 'Fertig' }).click();
 	await expect(page.getByRole('button', { name: /^Drop · [^:]+: ändern, Beinpresse$/ })).toContainText('Versagen');
 	await expect(page.getByText('Ein Drop-Satz gehört hinter einen Arbeitssatz.')).toHaveCount(0); // Drop hinter dem Arbeitssatz: kein Hinweis
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByTestId('session-view')).toBeVisible(); // L-V03
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
 	expect(entry.sets).toEqual([
@@ -413,7 +413,7 @@ test('Wartende Einheit, die während des Bearbeitens hochgeladen wird: Speichern
 	blocked = false;
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect.poll(() => db.set_logs.length).toBe(1);
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByTestId('session-view')).toBeVisible(); // L-V03
 	expect(db.sessions).toHaveLength(1);
 	expect(db.set_logs.map((l) => l.reps)).toEqual([13]);
@@ -491,7 +491,7 @@ test('Entwurf (L-V05): Änderungen überstehen ein Neuladen, „Weiter bearbeite
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
 	await box.getByRole('button', { name: 'Weiter bearbeiten' }).click();
 	await expect(page.getByLabel('Notiz')).toHaveValue('Entwurf');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByTestId('session-view')).toBeVisible();
 	expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('tl-edit-draft:')))).toEqual([]);
 });

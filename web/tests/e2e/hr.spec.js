@@ -152,7 +152,7 @@ test('Speicher voll beim Speichern: Puls zeichnet weiter auf, gestoppt erst nach
 			return orig.call(this, k, v);
 		};
 	});
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.saveerr')).toContainText('Speicher auf dem Gerät voll');
 	expect(await calls(page, 'stop')).toBe(0);
 	await page.getByRole('button', { name: 'Zurück zur Einheit' }).click();

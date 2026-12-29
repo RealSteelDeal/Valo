@@ -548,11 +548,11 @@ test('Abschluss, Akkordeons, Steuerung nach dem Ende, Zusammenfassung', async ({
 	await dialog(page, 'Einheit beendet').waitFor();
 	await snap(page, ti, 'steuerung-nach-ende', 'Einheit (Steuerung nach dem Ende: Zurück, Zum Start, Abschluss wartet)', 'Sheet', 'src/routes/einheit/ControlSheet.svelte', 'Abschluss › Uhr');
 	await closeSheet(page);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(1500);
-	await snap(page, ti, 'zusammenfassung', 'Zusammenfassung nach dem Speichern', 'Seite', 'src/lib/SessionSummary.svelte', 'Abschluss › Einheit speichern');
-	await snap(page, ti, 'zusammenfassung-ganz', 'Zusammenfassung (ganze Seite)', 'Seite', 'src/lib/SessionSummary.svelte', 'Abschluss › Einheit speichern', true);
+	await snap(page, ti, 'zusammenfassung', 'Zusammenfassung nach dem Speichern', 'Seite', 'src/lib/SessionSummary.svelte', 'Abschluss › Speichern');
+	await snap(page, ti, 'zusammenfassung-ganz', 'Zusammenfassung (ganze Seite)', 'Seite', 'src/lib/SessionSummary.svelte', 'Abschluss › Speichern', true);
 	expect(db.sessions.length).toBeGreaterThan(0);
 });
 
@@ -604,10 +604,10 @@ test('Kein Netz: Pille mit Blase, Abschluss und Zusammenfassung mit wartendem Ho
 	await page.locator('header.bar .netoff').click();
 	await endTraining(page);
 	await snap(page, ti, 'abschluss-kein-netz', 'Abschluss ohne Netz', 'Zustand', PAGE, 'Kein Netz › Einheit beenden', true);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(1500);
-	await snap(page, ti, 'zusammenfassung-hochladen-wartet', 'Zusammenfassung – Hochladen wartet', 'Zustand', 'src/lib/SessionSummary.svelte', 'Kein Netz › Einheit speichern', true);
+	await snap(page, ti, 'zusammenfassung-hochladen-wartet', 'Zusammenfassung – Hochladen wartet', 'Zustand', 'src/lib/SessionSummary.svelte', 'Kein Netz › Speichern', true);
 });
 
 // ── Einheit auf anderem Gerät (LiveSyncSheet) ─────────────────────────────────────────────────────────────────
@@ -636,7 +636,7 @@ test('Anderes Gerät: Einheit schon gespeichert', async ({ browser }, ti) => {
 	await iphone.page.getByRole('button', { name: 'Einheit fortsetzen' }).or(iphone.page.getByRole('link', { name: 'Einheit fortsetzen' })).first().click();
 	await iphone.page.locator('section.step').waitFor();
 	await endTraining(iphone.page);
-	await iphone.page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await iphone.page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await iphone.page.locator('main.done h1').waitFor();
 	await expect.poll(() => db.live.state === null).toBe(true);
 	await wake(ipad.page);
@@ -824,7 +824,7 @@ test('Gegenprüfung: Zusammenfassung „Warum: Meilensteine“', async ({ page }
 	await page.goto('/');
 	await startRoutine(page);
 	await endTraining(page);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	const feier = page.getByTestId('milestone-feier');
 	await feier.waitFor({ timeout: 10000 });
@@ -977,9 +977,9 @@ test('Übergangs-Pause „Geschafft: … / Gleich: …“, Panel „Geschafft“
 			return orig.call(this, k, v);
 		};
 	});
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('.saveerr').waitFor();
-	await snap(page, ti, 'speichern-voll', 'Speichern scheitert (voller Speicher)', 'Hinweis', 'src/routes/einheit/FinishView.svelte', 'Einheit speichern bei vollem Speicher');
+	await snap(page, ti, 'speichern-voll', 'Speichern scheitert (voller Speicher)', 'Hinweis', 'src/routes/einheit/FinishView.svelte', 'Speichern bei vollem Speicher');
 });
 
 // ── Pulsgurt (iPhone-App): Stub des nativen Moduls wie tests/e2e/hr.spec.js ────────────────────────────────────

@@ -1060,11 +1060,11 @@
 					<!-- L-V06 (G20 A): leere Übungen fallen weg, angekündigt, mit „Ansehen“ -->
 					<p class="mute dropnote tl-dots" data-dropped=""><span class="tl-dots-in"><span class="tl-dot">{droppedText(dropped.length)}</span><span class="tl-dot"><span class="tl-dot-sep">{' · '}</span><button type="button" class="tl-textbtn inl" onclick={showDropped}>Ansehen</button></span></span></p>
 				{/if}
-				<button class="primary" disabled={saving} onclick={save}>Einheit speichern</button>
+				<button class="primary" disabled={saving} onclick={save}>Speichern</button>
 			{:else}
 				<div class="editbtns">
 					<button type="button" class="secondary" onclick={() => cancelEdit()}>{WORD_CANCEL}</button>
-					<button class="primary" disabled={saving || (!dirty && !rejected)} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Änderungen speichern' : rejected ? 'Erneut hochladen' : 'Keine Änderungen'}</button>
+					<button class="primary" disabled={saving || (!dirty && !rejected)} onclick={save}>{saving ? 'Speichert …' : dirty ? 'Speichern' : rejected ? 'Erneut hochladen' : 'Keine Änderungen'}</button>
 				</div>
 			{/if}
 		</ActionBar>

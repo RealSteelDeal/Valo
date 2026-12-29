@@ -133,7 +133,7 @@ test('Einheit: Ablauf, Sheets, Abschluss, Zusammenfassung', async ({ page }) => 
 	await snap(page, 'einheit-abschluss');
 	await openAll(page);
 	await snap(page, 'einheit-abschluss-offen');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await snap(page, 'einheit-gespeichert');
 });

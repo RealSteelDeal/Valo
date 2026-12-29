@@ -500,7 +500,7 @@ test('Wege E1–E21, N1', async ({ page }) => {
 	await tap(page.getByRole('radio', { name: /^7 / }));
 	await safe('E18sh', async () => { const r = page.locator('.fin-sh input[type=range]'); const b = await r.boundingBox(); taps++; await page.mouse.click(b.x + b.width * 0.2, b.y + b.height / 2); W.E18shRange = { breite: Math.round(b.width), proStufePx: Math.round(b.width / 10) }; });
 	await snap(page, 'e18-abschluss-ausgefuellt');
-	const save = page.getByRole('button', { name: 'Einheit speichern' });
+	const save = page.getByRole('button', { name: 'Speichern', exact: true });
 	const sc = await needsScroll(page, save);
 	await tap(save);
 	await page.locator('main.done h1').waitFor();

@@ -195,7 +195,7 @@ test('Abschluss N19: Kennzahlenzeile, zwei Fragen, Teile und Notiz zugeklappt, f
 	// ohne gelaufene Ausdauer keine „Ausdauer 0 min“, wie die Zusammenfassung (Korrektur B2, B24)
 	await expect(page.locator('.fin .kpis')).toHaveText(/min · 0\/\d+ Sätze$/);
 	const bar = page.locator('.finbar');
-	await expect(bar.getByRole('button', { name: 'Einheit speichern' })).toBeInViewport();
+	await expect(bar.getByRole('button', { name: 'Speichern', exact: true })).toBeInViewport();
 	await expect(bar.getByRole('button', { name: 'Zurück zur Einheit' })).toBeInViewport();
 	await expect(page.locator('.fin details[open]')).toHaveCount(0);
 	// Regler mit Vorschlag (19. 12. 2026): ohne Reserve-Angaben kein Vorschlag, leer bis zur Wahl
@@ -212,6 +212,6 @@ test('Abschluss N19: Kennzahlenzeile, zwei Fragen, Teile und Notiz zugeklappt, f
 	await expect(z2.locator('summary')).toContainText('12,5 min');
 	await page.locator('.fin summary', { hasText: 'Notiz' }).click();
 	await page.getByLabel('Notiz zur Einheit').fill('Alles gut');
-	await expect(bar.getByRole('button', { name: 'Einheit speichern' })).toBeInViewport();
+	await expect(bar.getByRole('button', { name: 'Speichern', exact: true })).toBeInViewport();
 	await expect(page.locator('.fin summary', { hasText: 'Notiz' })).toContainText('Alles gut');
 });

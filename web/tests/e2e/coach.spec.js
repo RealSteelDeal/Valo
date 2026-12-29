@@ -19,8 +19,9 @@ async function question(page, id) {
 	await expect(d).toHaveAttribute('open', '');
 	return d;
 }
-// L-Z02: die Leiste nennt ihren Umfang („2 Antworten speichern“)
-const saveBtn = (page) => page.getByRole('button', { name: /^(Speichern|\d+ Antwort(en)? speichern)$/ });
+// Der Knopf heißt überall „Speichern“ (Lukas 29. 12. 2026, Revision L-Z02 „2 Antworten speichern“); welche Antworten sich
+// geändert haben, sagt die Markierung „geändert“
+const saveBtn = (page) => page.getByRole('button', { name: 'Speichern', exact: true });
 
 async function openProfile(page) {
 	await page.goto('/einstellungen');
@@ -67,7 +68,6 @@ test('Speichern schreibt das Profil ohne Einschränkungen; „Übernehmen“ mac
 	// Teaser zeigt die aktuelle Antwort, „geändert“ die offene Änderung (Lukas 20. 12. 2026, Revision L-Z03)
 	await expect(page.locator('#q-exp > summary')).toContainText('6 Monate bis 2 Jahre');
 	await expect(page.locator('#q-exp > summary')).not.toContainText('Noch offen');
-	await expect(saveBtn(page)).toHaveText('1 Antwort speichern');
 	await expect(page.locator('#q-exp > summary')).toContainText('geändert');
 	await expect(saveBtn(page)).toBeVisible();
 	await question(page, 'time');

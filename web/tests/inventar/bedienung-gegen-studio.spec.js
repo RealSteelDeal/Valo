@@ -286,7 +286,7 @@ test('Tag A: normaler Krafttag mit Aufwärmen und Ausdauer', async ({ page }) =>
 	}
 	await j.snap(page, 'abschluss-puls');
 	j.begin('Speichern');
-	await j.tap(page.getByRole('button', { name: 'Einheit speichern' }), 'Speichern');
+	await j.tap(page.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern');
 	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(2500);
 	await j.snap(page, 'gespeichert');
@@ -429,7 +429,7 @@ test('Tag B: Unterbrechungen, Funkloch, zweites Gerät', async ({ browser, page 
 	await j.snap(page, 'beenden-frage');
 	await j.tap(page.getByRole('dialog', { name: 'Einheit beenden?' }).getByRole('button', { name: 'Ja, beenden' }), 'Ja, beenden');
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
-	await j.tap(page.getByRole('button', { name: 'Einheit speichern' }), 'Speichern');
+	await j.tap(page.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern');
 	await page.waitForTimeout(2500);
 	await j.snap(page, 'gespeichert-offline');
 	const fertig = page.getByRole('link', { name: 'Fertig' });
@@ -520,7 +520,7 @@ test('Tag C: reiner Ausdauertag mit zwei Geräten', async ({ page }) => {
 		await j.fill(d.getByLabel(/^Ø Puls/), String(125 + i * 5), 'Ø Puls');
 	}
 	await j.snap(page, 'abschluss-puls');
-	await j.tap(page.getByRole('button', { name: 'Einheit speichern' }), 'Speichern');
+	await j.tap(page.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern');
 	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(2500);
 	await j.snap(page, 'gespeichert');
