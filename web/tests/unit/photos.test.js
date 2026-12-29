@@ -17,6 +17,7 @@ import { setVaultKey, forgetVaultKey, pauseVault } from '../../src/lib/vaultKey.
 import { setPhotoStore, readPhotoQueue, putPendingPhoto, onPhotoQueue, pendingPhotoCount, clearPhotoQueue, idbStore, removeAllPendingPhotos } from '../../src/lib/photoQueue.js';
 import { clearAccountData, accountCleared } from '../../src/lib/account.js';
 import { consentPolicy } from '../../src/lib/consent.js';
+import { pageSource } from '../helpers/pageSource.js';
 
 // Neue Konten hier mit Einwilligung A (Registrierung); die Sperre ohne A (Freunde F6) prüft consent.test.js.
 consentPolicy.holdWithoutA = false;
@@ -515,7 +516,7 @@ test('Upload wie bei der Outbox: App-Start, Anmelden, „online“, Vordergrund,
 	assert.match(settings, /<LogoutSheet/);
 	assert.match(readFileSync(new URL('../../src/lib/LogoutSheet.svelte', import.meta.url), 'utf8'), /Fortschrittsfotos/);
 	// Körper-Tab: nur eine Zeile mit Anzahl, keine Vorschaubilder (3.4.1)
-	const body = src('koerper/+page.svelte');
+	const body = pageSource('koerper');
 	assert.match(body, /href="\/koerper\/fotos"/);
 	assert.doesNotMatch(body, /fetchPhotoBlob|<img/);
 });

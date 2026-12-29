@@ -1,7 +1,6 @@
 <script>
-	import Dots from '$lib/Dots.svelte';
 	import { serverDate } from '$lib/dates.js';
-	import { radioGroup, nextIndex } from '$lib/radioGroup.js';
+	import { nextIndex } from '$lib/radioGroup.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto, replaceState, afterNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
@@ -11,70 +10,56 @@
 	import { coach } from '$lib/coach';
 	import { readOutbox, onOutbox, readUploaded } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, STATS_FRESH_MS, knownEntries, buildActivities, shoulderSeries, weekSummary, loadAverage, whoNote, weekStart, streakFor } from '$lib/stats';
+	import { loadStatsData, STATS_FRESH_MS, knownEntries, buildActivities, shoulderSeries, weekSummary, loadAverage, weekStart, streakFor } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues, profileField } from '$lib/profile';
-	import LockedNote from '$lib/LockedNote.svelte';
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
 	import { recentRecords } from '$lib/records';
-	import { progress, pausedOf, pauseNow, breakGoal, weekdayDay } from '$lib/progressField';
+	import { progress, pausedOf, pauseNow, breakGoal } from '$lib/progressField';
 	import PauseSheet from '$lib/PauseSheet.svelte';
 	import { routineStats } from '$lib/routine';
 	import { showAchievements, startCalm, feierLocked, avoidedKeys } from '$lib/achieve';
 	import YearSheet from '$lib/YearSheet.svelte';
-	import { yearOffer, yearReview, yearCards, markYearSeen, endText } from '$lib/yearReview';
+	import { yearOffer, yearReview, yearCards, markYearSeen } from '$lib/yearReview';
 	import StreakSheet from '$lib/StreakSheet.svelte';
 	import MilestoneSheet from '$lib/MilestoneSheet.svelte';
 	import MonthSheet from '$lib/MonthSheet.svelte';
 	import { monthRow, offerTasks, chooseTask, planDaysOf } from '$lib/monthTask';
-	import { milestoneState, milestoneSummary, freshOf, milestoneName, restText, remaining, syncCelebrated, markCelebrated, MILESTONE_IDS } from '$lib/milestones';
-	import { weekRings, weekSentence } from '$lib/today';
-	import WeekRings from '$lib/WeekRings.svelte';
+	import { milestoneState, milestoneSummary, freshOf, milestoneName, remaining, syncCelebrated, markCelebrated, MILESTONE_IDS } from '$lib/milestones';
+	import { weekRings } from '$lib/today';
 	import MonthStatsCard from '$lib/MonthStatsCard.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import StartEmpty from '$lib/StartEmpty.svelte';
 	import { placePhoto } from '$lib/stockPhotos';
-	import { loadCompare, strengthTrend, strengthJourney, setShort } from '$lib/strengthTrend.js';
+	import { strengthTrend, strengthJourney } from '$lib/strengthTrend.js';
 	import { readChecked } from '$lib/loadRefReview.js';
 	import { journeyLine } from '$lib/momentLines.js';
 	import { loadUnit } from '$lib/loadRef.js';
 	import LoadRefReview from '$lib/LoadRefReview.svelte';
 	import ExerciseSheet from '$lib/ExerciseSheet.svelte';
 	import { exerciseLast, lastLineText } from '$lib/exerciseLast.js';
-	import LineChart from '$lib/LineChart.svelte';
-	import WeekChart from '$lib/WeekChart.svelte';
-	import Disclosure from '$lib/Disclosure.svelte';
-	import VolumeTable from '$lib/VolumeTable.svelte';
 	import { entriesVolume, avgVolume, volumeRows, planVolume, fmtSets, GROUPS, FOCUS_UNITS, lastByGroup, recencyText } from '$lib/volume';
 	import { muscleLabel } from '$lib/muscles';
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext, tipsState } from '$lib/tips';
 	import { VERLAUF_TABS } from '$lib/nav';
-	import { cardioParts, deviceTabs, inPeriod, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, pulseTrend, pulseTrendText, metricText, metricLabel, metricTitle, METRICS as CARDIO_METRICS, PERIODS } from '$lib/cardioStats';
-	import { detailsText, activityFields, activityLabel as cardioLabel } from '$lib/cardio';
+	import { cardioParts, deviceTabs, inPeriod, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, pulseTrend, pulseTrendText } from '$lib/cardioStats';
+	import { activityFields, activityLabel as cardioLabel } from '$lib/cardio';
 	import { activityLabel as outsideLabel } from '$lib/activity';
 	import { isBriskCardio, briskValue, BRISK_FROM, briskWhy } from '$lib/brisk';
 	import WhySheet from '$lib/WhySheet.svelte';
-	import { cardioJourney, changeText, journeyWhy, goalWhy, metricParts, GOAL_WEEKS } from '$lib/cardioJourney';
+	import { cardioJourney, changeText, metricParts, GOAL_WEEKS } from '$lib/cardioJourney';
 	import { bodyLog } from '$lib/body';
-	import InfoButton from '$lib/InfoButton.svelte';
-	import ActivityIcon from '$lib/ActivityIcon.svelte';
-	import Chip from '$lib/Chip.svelte';
 	import SessionList from '$lib/SessionList.svelte';
 	import PeriodNav from '$lib/PeriodNav.svelte';
 	import PeriodView from '$lib/PeriodView.svelte';
-	import LoadTrend from '$lib/LoadTrend.svelte';
-	import WeekTable from '$lib/WeekTable.svelte';
-	import RecentLoad from '$lib/RecentLoad.svelte';
-	import PersonStanding from '@lucide/svelte/icons/person-arms-spread';
 	import { TREND_LEAD, periodRange, parsePeriod, periodKey, PERIOD_OPTIONS } from '$lib/period';
 	import { space } from '$lib/motion';
 	import { breakNotes } from '$lib/breakNotes';
 	import { pauseOnDay } from '$lib/pauseRows.js';
-	import EmptyState from '$lib/EmptyState.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
 
 	// „Verlauf“ (Verschlanken V20 b, N24): Auswertung und Einheiten-Liste als Segmente Überblick · Übungen · Schulter ·
@@ -541,24 +526,81 @@
 		return () => { offGoal(); offCoach(); offBody(); offProg(); offProf(); offNotes(); offOutbox(); offActs(); toast.clear(); };
 	});
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
-	import Table from '@lucide/svelte/icons/table';
-	import Gauge from '@lucide/svelte/icons/gauge';
-	import Flame from '@lucide/svelte/icons/flame';
-	import CirclePause from '@lucide/svelte/icons/circle-pause';
-	import Medal from '@lucide/svelte/icons/medal';
-	import Sparkles from '@lucide/svelte/icons/sparkles';
-	import Target from '@lucide/svelte/icons/target';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import KpiRow from '$lib/KpiRow.svelte';
-	import Trophy from '@lucide/svelte/icons/trophy';
-	import SectionTitle from '$lib/SectionTitle.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Button } from '$lib/components/ui/button';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
-	import Activity from '@lucide/svelte/icons/activity';
-	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import PageHeader from '$lib/PageHeader.svelte';
-	import Segment from '$lib/Segment.svelte';
+	import SeriesCard from './SeriesCard.svelte';
+	import WeekNow from './WeekNow.svelte';
+	import StrengthTrend from './StrengthTrend.svelte';
+	import StrengthJourney from './StrengthJourney.svelte';
+	import AchieveCard from './AchieveCard.svelte';
+	import WeekDetails from './WeekDetails.svelte';
+	import CardioTab from './CardioTab.svelte';
+	import ShoulderTab from './ShoulderTab.svelte';
+	import { setHistory } from './context.js';
+
+	// Teile der Seite (context.js): Veränderliches als Getter, Funktionen und Konstanten fest
+	setHistory({
+		get monthOpen() { return monthOpen; }, set monthOpen(v) { monthOpen = v; },
+		get entries() { return entries; },
+		get weeks() { return weeks; },
+		get now() { return now; },
+		get streak() { return streak; },
+		get pause() { return pause; },
+		get milesSum() { return milesSum; },
+		get yearRow() { return yearRow; },
+		get monthRowV() { return monthRowV; },
+		get pathWeeks() { return pathWeeks; },
+		get nextSerie() { return nextSerie; },
+		get pathNote() { return pathNote; },
+		get medals() { return medals; },
+		get showStreak() { return showStreak; },
+		get firstWeek() { return firstWeek; },
+		get shownWeeks() { return shownWeeks; },
+		get profLocked() { return profLocked; },
+		get weekEnergy() { return weekEnergy; },
+		get whoOpen() { return whoOpen; }, set whoOpen(v) { whoOpen = v; },
+		get bestHelp() { return bestHelp; }, set bestHelp(v) { bestHelp = v; },
+		get weekKpis() { return weekKpis; },
+		get loadAvg() { return loadAvg; },
+		get z2Avg() { return z2Avg; },
+		get loadWeeks() { return loadWeeks; },
+		get trendWeeks() { return trendWeeks; },
+		get volTeaserText() { return volTeaserText; },
+		get since() { return since; },
+		get shoulder() { return shoulder; },
+		get trend() { return trend; },
+		get journey() { return journey; },
+		get journeySince() { return journeySince; },
+		get journeyTrainer() { return journeyTrainer; },
+		get cDev() { return cDev; }, set cDev(v) { cDev = v; },
+		get cPeriod() { return cPeriod; }, set cPeriod(v) { cPeriod = v; },
+		get cMetric() { return cMetric; }, set cMetric(v) { cMetric = v; },
+		get cTabs() { return cTabs; },
+		get cDevice() { return cDevice; },
+		get cRolePick() { return cRolePick; }, set cRolePick(v) { cRolePick = v; },
+		get cBoth() { return cBoth; },
+		get cRole() { return cRole; },
+		get cWarmLabel() { return cWarmLabel; },
+		get cShortMax() { return cShortMax; },
+		get cMetrics() { return cMetrics; },
+		get cKey() { return cKey; },
+		get cSeries() { return cSeries; },
+		get cTotals() { return cTotals; },
+		get cBests() { return cBests; },
+		get cTrend() { return cTrend; },
+		get cNoValues() { return cNoValues; },
+		get cRows() { return cRows; },
+		get cJourney() { return cJourney; },
+		get jOpen() { return jOpen; },
+		get volume() { return volume; },
+		get recent() { return recent; },
+		get recentTop() { return recentTop; },
+		fmtDay, fmtShort, journeyKpis, medalTotal, openMiles, openStreak, openTrend, openYear,
+		syncUrl
+	});
 </script>
 
 <main>
@@ -604,213 +646,26 @@
 				<div class="tl-cols"><div class="tl-col">
 				<!-- Serienpfad → Woche → Erfolge → Akkordeons (Verlauf „Mischung aus 2 und 3“, Entscheidung 7. 12. 2026) -->
 				{#snippet seriesCard()}
-				<section class="card series" data-testid="series-path">
-					{#if showStreak}
-						<!-- Kopf als Zeile „Serie“ (A21, Ebene 2): einziger Einstieg in „Serie pausieren“ -->
-						<button type="button" class="streakrow top" aria-haspopup="dialog" onclick={openStreak} data-testid="streak-row">
-							<span class="sico" aria-hidden="true">{#if pause.current}<CirclePause />{:else}<Flame />{/if}</span>
-							<span class="sbody">
-								<span class="stitle">Serie · {streak}&nbsp;{streak === 1 ? 'Woche' : 'Wochen'} in Folge</span>
-								<span class="ssub">{#if pause.current}pausiert bis {weekdayDay(pause.current.to)}{:else if pause.next}Pause ab {weekdayDay(pause.next.from)}{:else}Pausieren, wenn eine Woche ausfällt{/if}</span>
-							</span>
-							<ChevronRight class="schev" aria-hidden="true" />
-						</button>
-					{:else}
-						<h2 class="ptitle"><Flame class="pflame" aria-hidden="true" />Serie</h2>
-					{/if}
-					<ol class="path" aria-label="Letzte {pathWeeks.length} {pathWeeks.length === 1 ? 'Woche' : 'Wochen'}: {pathWeeks.filter((w) => w.rings.met).length} geschafft">
-						{#each pathWeeks as w (w.key)}
-							<li class:met={w.rings.met} class:paused={w.paused && !w.rings.met} class:pcur={w.key === now.key && !w.rings.met} data-week={w.key}>
-								<!-- Laufende Woche nur als Punkt „jetzt“; ihren Ring zeigt die Karte „Diese Woche“ (V8) -->
-								{#if w.key === now.key && !w.rings.met}<span class="pdot" aria-hidden="true"></span>{:else}<WeekRings rings={w.rings} size={34} draw={false} gold={w.rings.met} show={false} />{/if}
-								<span class="plabel">{w.label}</span>
-							</li>
-						{/each}
-						{#if nextSerie}
-							<li class="pmedal" data-id={nextSerie.id}>
-								<span class="medal open" aria-hidden="true"><Medal /></span>
-								<span class="plabel">{nextSerie.threshold}&nbsp;Wo.</span>
-							</li>
-						{/if}
-					</ol>
-					{#if pathNote}<p class="pnote">{pathNote}</p>{/if}
-				</section>
+				<SeriesCard />
 				{/snippet}
 				{#if !noSeries}{@render seriesCard()}{/if}
 
-				<section class="card now" data-week={now.key}>
-					<div class="nhead">
-						<WeekRings rings={weekRings(now) || { kraft: 0, ausdauer: 0, met: false }} show={false} />
-						<div class="ntext">
-							<h2>Diese Woche <span class="sub">KW {now.week}</span></h2>
-							<!-- L-T26: „Noch offen …“ steht schon in den Kacheln („von 2“, „von 76 min“) -->
-							{#if !weekSentence(now).startsWith('Noch offen')}<p class="sentence" data-testid="week-sentence">{weekSentence(now)}</p>{/if}
-						</div>
-					</div>
-					<KpiRow items={weekKpis} class="wkpis" />
-					<!-- L-T26: WHO und Bonus als Info statt Satz unter den Kacheln -->
-					<p class="wmore"><span>{now.soll ? `Warum ${now.soll}\u00a0min?` : 'Warum Ausdauer?'}</span><InfoButton small title={now.soll ? `${now.soll}\u00a0min` : 'Ausdauer'} controls="who-why" bind:open={whoOpen} /></p>
-					{#if whoOpen}<p class="tl-bubble whob" id="who-why"><b class="tl-bubble-title">{now.soll ? `Warum ${now.soll}\u00a0min?` : 'Warum Ausdauer?'}</b>{whoNote(now.soll)}</p>{/if}
-				</section>
+				<WeekNow />
 
 				<!-- Statistik „Deine Zahlen“ (Wahl des Nutzers 18. 12. 2026, Variante B): unter „Diese Woche“ -->
 				<!-- nur mit Einheiten (sonstige Aktivitäten zählen nicht); Trainersatz nur bei „Erfolge zeigen“ und ungedämpft (Prinzip 12) -->
 				{#if entries.length}<MonthStatsCard {entries} weeks={statWeeks} {paused} show={showAchievements(prog) && !startCalm({ entries, week: now, locked: feierLocked() })} />{/if}
 
-				{#if trend.rows.length}
-					<!-- L-V01: Kraftverlauf der Hauptübungen; Tipp auf eine Zeile öffnet die Übung -->
-					<section class="card strend" data-testid="strength-trend" data-damped={trend.damped || undefined}>
-						<h2 class="sthead">Kraft ·{'\u00a0'}letzte 4{'\u00a0'}Wochen</h2>
-						<p class="stline">{trend.headline}</p>
-						<ul class="strows">
-							{#each trend.rows as r (r.key)}
-								<li><button type="button" class="strow" aria-label="{r.name}: {setShort(r.now, r.unit)}, vorher {setShort(r.then, r.unit)}" onclick={() => openTrend(r.key)}>
-									<span class="stname">{r.name}</span>
-									<span class="stval">{setShort(r.now, r.unit)}{#if !trend.damped && r.dir > 0}{' '}<span class="up" aria-hidden="true">↑</span>{/if}</span>
-									<ChevronRight class="schev" aria-hidden="true" />
-								</button></li>
-							{/each}
-						</ul>
-						<button type="button" class="tl-textbtn stall" onclick={() => openTrend('')}>Alle Übungen ansehen</button>
-					</section>
-				{/if}
+				<StrengthTrend />
 
 				{#if noSeries}{@render seriesCard()}{/if}
 				</div><div class="tl-col">
-				{#if journey.rows.length}
-					<!-- Der lange Bogen (Lukas 23. 12. 2026): erster Arbeitssatz gegen den besten der letzten 4 Wochen; Tipp öffnet die Übung -->
-					<section class="card strend" data-testid="strength-journey" data-damped={journey.damped || undefined}>
-						<h2 class="sthead">Kraft · von Anfang bis heute <span class="sub">seit {journeySince}</span></h2>
-						<ul class="strows jrows">
-							{#each journey.rows as r (r.key)}
-								<li><button type="button" class="strow" aria-label="{r.name}: am Anfang {setShort(r.first, r.unit)}, jetzt {setShort(r.now, r.unit)}{!journey.damped && r.gain ? `, ${r.gain}` : ''}" onclick={() => openTrend(r.key)}>
-									<span class="jbody">
-										<span class="stname">{r.name}</span>
-										<Dots class="jsub" parts={[`Am Anfang ${setShort(r.first, r.unit)}`, `jetzt ${setShort(r.now, r.unit)}`]} />
-									</span>
-									{#if !journey.damped && r.gain}<span class="stval up">{r.gain}</span>{/if}
-									<ChevronRight class="schev" aria-hidden="true" />
-								</button></li>
-							{/each}
-						</ul>
-						{#if journeyTrainer}<p class="jline" data-testid="journey-line">{journeyTrainer}</p>{/if}
-					</section>
-				{/if}
+				<StrengthJourney />
 
-				{#if milesSum || yearRow || monthRowV}
-					<section class="card achieve">
-						{#if milesSum}
-							<!-- Erfolge als Medaillen-Reihe (C1, Ebene 2): die ganze Fläche öffnet das Raster; „Neu“ nennt einen ungefeierten -->
-							<button type="button" class="miles" aria-haspopup="dialog" onclick={openMiles} data-testid="miles-row">
-								<span class="mhead">
-									<span class="stitle">Meilensteine</span>
-									<span class="mcount">{milesSum.reached} von {medalTotal}<ChevronRight class="schev" aria-hidden="true" /></span>
-								</span>
-								<span class="medals" aria-hidden="true">
-									{#each medals as m (m.id)}
-										<span class="mcell"><span class="medal">{m.n}</span><span class="mword">{m.word}</span></span>
-									{/each}
-									{#if milesSum.next}
-										<span class="mcell next"><span class="medal open">{milesSum.next.threshold}</span><span class="mword">{restText(milesSum.next)}</span></span>
-									{/if}
-								</span>
-								{#if milesSum.fresh.length || !milesSum.next}<span class="ssub">{#if milesSum.fresh.length}<b class="mnew">Neu:</b>{' '}{milestoneName(milesSum.fresh[0])}{#if milesSum.fresh.length > 1}{` · +${milesSum.fresh.length - 1}`}{/if}{:else}Alle erreicht{/if}</span>{:else}<span class="sr-only">Als Nächstes: {milestoneName(milesSum.next)} · {restText(milesSum.next)}</span>{/if}<!-- sichtbar trägt „noch X“ die offene Medaille (V8) -->
-							</button>
-						{/if}
-						{#if monthRowV}
-						<!-- Monatsaufgabe (EF-5): wählen bzw. Stand, neutral; nicht geschafft endet sie still -->
-						<button type="button" class="streakrow" aria-haspopup="dialog" onclick={() => (monthOpen = true)} data-testid="month-row" data-state={monthRowV.state}>
-							<span class="sico" aria-hidden="true"><Target /></span>
-							<span class="sbody">
-								{#if monthRowV.state === 'choose'}
-									<span class="stitle">{monthRowV.again ? 'Neue Monatsaufgabe wählen?' : 'Monatsaufgabe wählen'}</span>
-									<span class="ssub">Eine Aufgabe für den {monthRowV.name} aus deinem Plan</span>
-								{:else}
-									<span class="stitle">Monatsaufgabe {monthRowV.name}</span>
-									<Dots class="ssub" text={`${monthRowV.task.title} · ${monthRowV.state === 'done' ? 'geschafft' : monthRowV.progress.text}`} />
-								{/if}
-							</span>
-							<ChevronRight class="schev" aria-hidden="true" />
-						</button>
-						{/if}
-						{#if yearRow}
-						<!-- Zeile „Dein Jahr“ (H2, Ebene 2): einmal „Neu“, bis das Sheet geöffnet wurde -->
-						<button type="button" class="streakrow" aria-haspopup="dialog" onclick={openYear} data-testid="year-row">
-							<span class="sico" aria-hidden="true"><Sparkles /></span>
-							<span class="sbody">
-								<span class="stitle">{yearRow.fresh ? `Dein Jahr ${yearRow.year} ist da` : `Dein Jahr ${yearRow.year}`}</span>
-								<span class="ssub">{#if yearRow.fresh}<b class="mnew">Neu:</b>{' '}deine Zahlen zum Durchtippen{:else}Noch einmal ansehen · bis {endText(yearRow.end)}{/if}</span>
-							</span>
-							<ChevronRight class="schev" aria-hidden="true" />
-						</button>
-					{/if}
-					</section>
-				{/if}
+				<AchieveCard />
 				<TipCard tip={sectionTips.woche} compact class="sec-tip" />
 
-				<div class="tl-acc more">
-					{#snippet z2Teaser()}{#if z2Avg.n}Ø {z2Avg.n} {z2Avg.n === 1 ? 'Woche' : 'Wochen'} <b>{fmtNum(z2Avg.avg, 0)}&nbsp;min</b>{:else}Diese Woche <b>{fmtNum(now.zone2, 0)}&nbsp;min</b>{/if}{#if now.soll}{' · '}Soll {now.soll}{/if}{/snippet}
-					<Disclosure variant="teaser" class="z2" id="ausdauer" icon={ChartColumn} title="Ausdauer pro Woche" teaser={z2Teaser}>
-						<WeekChart {weeks} />
-					</Disclosure>
-					{#snippet volTeaser()}{volTeaserText}{/snippet}
-					<Disclosure variant="teaser" class="vol" id="saetze" icon={Dumbbell} title="Sätze je Muskelgruppe" teaser={volTeaser}>
-						<p class="mute small volsub">Soll aus deinem Wochenplan, Ist aus erfassten Arbeitssätzen</p>
-						<VolumeTable rows={volume.rows} cols={['soll', 'ist', 'avg']} labels={volume.labels} />
-						{#each volume.focusNotes as n (n)}<p class="focusnote">{n}</p>{/each}
-						<Disclosure class="info" variant="info" summary="Wie wird gezählt?">
-							<p class="mute small">
-								Gezählt werden erfasste Arbeitssätze. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, jeder weitere beteiligte Muskel einen halben – das hat die App festgelegt, gemessen ist es nicht. Aufwärm- und Drop-Sätze zählen nicht.
-								Muskelaufbau profitiert von etwa 10 oder mehr Sätzen je Muskelgruppe und Woche, über etwa 20 bringt es laut ACSM kaum mehr [ACSM 2026].
-								Für die Gesundheit reicht weniger: zwei Tage pro Woche mit allen großen Muskelgruppen [WHO 2020].
-							</p>
-						</Disclosure>
-					</Disclosure>
-
-					{#if recentTop}
-						{#snippet recentTeaser()}{recentTop.names}{' · '}<b>{recentTop.text}</b>{/snippet}
-						<Disclosure variant="teaser" class="recent" id="zuletzt" icon={PersonStanding} title="Zuletzt belastet" teaser={recentTeaser}>
-							<RecentLoad rows={recent} />
-						</Disclosure>
-					{/if}
-
-					<!-- Ohne Last in dieser Woche (z. B. Montag) der Schnitt statt einer Aufforderung, die längst erfüllt ist (Prüfung 14. 12. 2026, V3) -->
-					<!-- L-X04: Vergleich als Wort mit Pfeil (±15 %, G), der Schnitt steht aufgeklappt -->
-					{#snippet loadTeaser()}{#if now.load}Diese Woche <b>{fmtNum(now.load, 0)}</b>{#if loadAvg.n}{' · '}{loadCompare(now.load, loadAvg.avg)}{/if}{:else if loadAvg.n}Ø {loadAvg.n} Wochen <b>{fmtNum(loadAvg.avg, 0)}</b>{' · '}diese Woche noch keine{:else}Anstrengung im Abschluss angeben{/if}{/snippet}
-					<Disclosure variant="teaser" class="load" id="trainingslast" icon={Gauge} title="Trainingslast" teaser={loadTeaser}>
-						<LoadTrend weeks={trendWeeks} from={loadWeeks[0]?.start} nowStart={now.start} label="Trainingslast der letzten {loadWeeks.length} Wochen" />
-						{#if now.rated}<p class="mute small">Diese Woche Ø Anstrengung {fmtNum(now.rpeAvg)} × Minuten.</p>{/if}
-						<Disclosure class="info" variant="info" summary="Was ist Trainingslast?">
-							<p class="mute small">Anstrengung (1–10) × Dauer in Minuten, summiert pro Woche (Session-RPE nach Foster). Eine relative Zahl: nur mit deinen eigenen Wochen vergleichen. Die App bewertet hohe oder niedrige Wochen nicht. Einheiten ohne Angabe zählen nicht.</p>
-						</Disclosure>
-					</Disclosure>
-
-					{#snippet kcalTeaser()}{#if weekEnergy?.active}≈&nbsp;<b>{fmtNum(weekEnergy.active, 0)}</b>&nbsp;kcal diese Woche{:else if weekEnergy}Diese Woche noch keine Einheit{:else if profLocked}Auf diesem Gerät gesperrt{:else}Braucht das Körperprofil{/if}{/snippet}
-					<Disclosure variant="teaser" class="kcal" id="kcal" icon={Flame} title="Aktive kcal" teaser={kcalTeaser}>
-						{#if weekEnergy}
-							<p class="kcalrange">Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}&nbsp;kcal</p>
-							<p class="mute small">Geschätzte aktive kcal dieser Woche aus Einheiten und sonstigen Aktivitäten, als Bereich. Wie gerechnet wird, steht in jeder Einheit beim Bearbeiten.</p>
-						{:else if profLocked}
-							<LockedNote text="Für die Schätzung braucht die App dein Körperprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
-						{:else}
-							<p class="mute small">Für die Schätzung fehlen Geschlecht, Jahrgang und Gewicht.</p>
-							<a class="tl-textbtn" href="/einstellungen/koerper">Ergänzen</a>
-						{/if}
-					</Disclosure>
-
-					<!-- „Soll erreicht“ steht seit 18. 12. 2026 in „Deine Zahlen“: hier nur die Wochenzahl (keine Dublette) -->
-					{#snippet weeksTeaser()}<b>{shownWeeks.length}</b>{' '}{shownWeeks.length === 1 ? 'Woche' : 'Wochen'}{/snippet}
-					<Disclosure variant="teaser" class="wdet" id="wochen" icon={Table} title="Wochen im Detail" teaser={weeksTeaser}>
-						<WeekTable weeks={shownWeeks} />
-						<Disclosure class="info" variant="info" summary="Wie wird das Soll berechnet?">
-							<p class="mute small">
-								Soll aus deinem Wochenplan: {now.kraftSoll}× Kraft und {now.soll}&nbsp;min Ausdauer pro Woche (Tage mit „Bonus“ zählen nicht).
-								{#if since && firstWeek && since >= firstWeek}Gilt ab {fmtDay(since)}, frühere Wochen behalten ihr Soll.{:else}Frühere Wochen behalten ihr Soll, wenn du den Plan änderst.{/if}
-								Zur Ausdauer zählen alle Minuten der Ausdauer-Teile deiner Einheiten (auch Aufwärmen und Cool-down) und sonstige Aktivitäten ab mittlerer Anstrengung (WHO; „Sonstiges“ ab „mittel“). Zügige Minuten im Ausdauer-Teil zählen doppelt: am Gerät mit eingetragenem Tempo, Watt, Schritten pro Minute oder Steigung über der Grenze, bei Aktivitäten „anstrengend“ (WHO: 75&nbsp;min zügig entsprechen 150&nbsp;min in mittlerem Tempo). Sie zählen auch zum Soll; der WHO-Richtwert ist 150&nbsp;min pro Woche.
-							</p>
-						</Disclosure>
-					</Disclosure>
-				</div>
+				<WeekDetails />
 				</div></div>
 				{/if}
 				{/if}
@@ -826,138 +681,10 @@
 				</ul>
 			{:else if tab === 'ausdauer'}
 				<TipCard tip={sectionTips.ausdauer} compact class="sec-tip" />
-				{#if cTabs.length}
-					<section class="ctl">
-						<div class="cchips" role="radiogroup" use:radioGroup aria-label="Gerät">
-							{#each cTabs as t (t.key)}<Chip checked={cDevice === t.key} onclick={() => { cDev = t.key; cRolePick = 'main'; syncUrl(); }}><ActivityIcon key={t.key} />{t.label}</Chip>{/each}
-						</div>
-						{#if cBoth}<Segment options={[{ key: 'main', label: 'Hauptteil' }, { key: 'warm', label: cWarmLabel }]} value={cRole} label="Teil" size="sm" class="crole" onchange={(v) => (cRolePick = v)} />{/if}
-					</section>
-					{#if cRole === 'warm'}<p class="mute cnote" data-testid="cardio-warm">{cWarmLabel} zählt nicht für Bestwerte und Ziele.</p>{/if}
-					{#if cShortMax && !cBests.length}<p class="mute cnote" data-testid="cardio-short">Bestwerte ab 10&nbsp;min · deine Ausdauer-Teile dauern {fmtNum(cShortMax, 0)}&nbsp;min</p>{/if}
-					{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, {metricLabel('level', cDevice)}, Tempo oder Distanz ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
-					{#if cJourney}
-						<section class="cjourney" data-testid="cardio-journey">
-							<h3>Von Anfang bis heute <span class="sub">seit {fmtDay(cJourney.first)} · {cJourney.count}&nbsp;{cJourney.count === 1 ? 'Teil' : 'Teile'}</span></h3>
-							{#each cJourney.rows as r (r.key)}
-								<div class="jrow" data-metric={r.key} data-estimated={r.start.estimated ? '' : undefined}>
-									<div class="jhead">
-										<span class="tl-group-label">{r.label}</span>
-										<InfoButton small label="Warum: {r.label} {r.start.estimated ? 'geschätzt' : 'Ziel'}" controls="jw-{r.key}" bind:open={jOpen[r.key]} />
-									</div>
-									{#if jOpen[r.key]}
-										<div class="tl-bubble jb" id="jw-{r.key}">
-											{#each journeyWhy(r, fmtShort) as line, i (i)}<p>{line}</p>{/each}
-											<p><b>Ziel:</b> {goalWhy(r)}</p>
-										</div>
-									{/if}
-									<KpiRow items={journeyKpis(r)} class="jkpis" />
-								</div>
-							{/each}
-							{#if cJourney.minutes.start !== cJourney.minutes.today}
-								<p class="mute jmin">Dauer: {fmtNum(cJourney.minutes.start, 0)}&nbsp;min beim ersten Mal, zuletzt {fmtNum(cJourney.minutes.today, 0)}&nbsp;min.</p>
-							{/if}
-							{#if cJourney.estimated}<p class="mute jmin" data-testid="journey-note">„Geschätzt“ ist zurückgerechnet, nicht gemessen, und zählt nicht zu Bestwerten.</p>{/if}
-						</section>
-					{/if}
-					<!-- Wert und Zeitraum direkt am Diagramm statt als eigene Bedienzeilen oben (V10) -->
-					<div class="cctl">
-						{#if cMetrics.length > 1}
-							<div class="cchips" role="radiogroup" use:radioGroup aria-label="Wert">
-								{#each cMetrics as k (k)}<Chip checked={cKey === k} onclick={() => (cMetric = k)}>{metricLabel(k, cDevice)}</Chip>{/each}
-							</div>
-						{/if}
-						<Segment options={PERIODS.map(([key, label]) => ({ key, label }))} value={cPeriod} label="Zeitraum" size="sm" onchange={(v) => (cPeriod = v)} />
-					</div>
-					{#if cSeries.length}
-						<section data-testid="cardio-chart">
-							<h3>{metricTitle(cKey, cDevice)}</h3>
-							<LineChart
-								points={cSeries.map((p) => ({ date: p.date, value: p.value, pending: p.pending }))}
-								label="{cTabs.find((t) => t.key === cDevice)?.label}: {metricLabel(cKey, cDevice)} über {cSeries.length} Teile"
-								unit={CARDIO_METRICS[cKey].unit}
-								fmt={(v) => (CARDIO_METRICS[cKey].fmt ? CARDIO_METRICS[cKey].fmt(v) : fmtNum(v, CARDIO_METRICS[cKey].digits ?? 1))}
-							/>
-							<div class="facts">
-								<!-- „Letztes Mal“ nur, wenn „Von Anfang bis heute“ ihn nicht schon zeigt (V10) -->
-								{#if !cJourney?.rows.some((r) => r.key === cKey)}<div><span class="k">Letztes Mal</span><b>{metricText(cKey, cSeries[cSeries.length - 1].value, cDevice)}</b></div>{/if}
-								<div><span class="k">{cPeriod ? `In ${cPeriod === '365' ? '1 Jahr' : `${cPeriod} Tagen`}` : 'Insgesamt'}</span><b>{fmtNum(cTotals.minutes, 0)}&nbsp;min</b></div>
-								<div><span class="k">{cTotals.distance ? 'Distanz' : 'Teile'}</span><b>{#if cTotals.distance}{fmtNum(cTotals.distance, 1)}&nbsp;km{:else}{cTotals.count}{/if}</b></div>
-							</div>
-						</section>
-					{:else}
-						<p class="mute cnote">In diesem Zeitraum gibt es keine Ausdauer-Teile mit diesem Gerät.</p>
-					{/if}
-					{#if cTrend}<p class="ctrend" data-testid="cardio-pulse"><HeartPulse aria-hidden="true" /><span>{cTrend}</span></p>{/if}
-					{#if cBests.length}
-						<section class="cbest" data-testid="cardio-bests">
-							<div class="sthelp"><SectionTitle icon={Trophy} level={3} title="Bestwerte" /><InfoButton small kind="info" title="Wie zählen Bestwerte?" controls="best-help" bind:open={bestHelp} /></div>
-							{#if bestHelp}<p class="tl-bubble" id="best-help"><b class="tl-bubble-title">Wie zählen Bestwerte?</b>Bester Teil je Wert über die ganze Zeit. Watt, Tempo, {metricLabel('level', cDevice)} und Schritte pro Minute zählen ab 10&nbsp;min.</p>{/if}
-							<div class="tablewrap">
-								<table class="reps">
-									<thead><tr><th>Wert</th><th>Bestwert</th><th>Datum</th></tr></thead>
-									<tbody>
-										{#each cBests as b (b.key)}
-											<tr><td><Trophy class="cup" aria-hidden="true" />{b.label}</td><td>{b.text}</td><td>{fmtDay(b.date)}</td></tr>
-										{/each}
-									</tbody>
-								</table>
-							</div>
-						</section>
-					{/if}
-					{#if cRows.length}
-						<Disclosure summary="Werte als Tabelle">
-							<div class="tablewrap">
-								<table>
-									<thead><tr><th>Datum</th><th>min</th><th>Werte</th><th>Ø&nbsp;Puls</th></tr></thead>
-									<tbody>
-										{#each cRows as p, i (i)}
-											<tr class:pending={p.pending}><td>{fmtDay(p.date)}</td><td>{fmtNum(p.minutes, 0)}</td><td class="nm">{detailsText(p.device, p)}</td><td>{p.avg_hr || ''}</td></tr>
-										{/each}
-									</tbody>
-								</table>
-							</div>
-						</Disclosure>
-					{/if}
-				{:else if !entries.some((e) => e.cardio?.length)}
-					<StartEmpty icon={HeartPulse} text="Nach deiner ersten Einheit siehst du hier, wie sich deine Ausdauer entwickelt." class="vempty" data-empty="" />
-				{:else}
-					<EmptyState icon={HeartPulse} size="small" text="Noch keine Ausdauer-Werte. Trag Watt, Tempo oder Distanz in der Einheit am Timer oder im Abschluss ein." class="vempty" />
-				{/if}
+				<CardioTab />
 			{:else if tab === 'schulter'}
 				<TipCard tip={sectionTips.schulter} compact class="sec-tip" />
-				{#if shoulder.length}
-					<section>
-						<h3>Schulterwert je Einheit <span class="sub">0&nbsp;=&nbsp;keine, 10&nbsp;=&nbsp;stark</span></h3>
-						<LineChart
-							points={shoulder}
-							label="Schulterwert über {shoulder.length} Einheiten, Skala 0 bis 10"
-							yMin={0}
-							yMax={10}
-						/>
-						<div class="facts">
-							<div><span class="k">Zuletzt</span><b>{shoulder[shoulder.length - 1].value}</b></div>
-							<div><span class="k">Ø letzte 5</span><b>{fmtNum(shoulder.slice(-5).reduce((a, p) => a + p.value, 0) / Math.min(5, shoulder.length))}</b></div>
-							<div><span class="k">Einheiten</span><b>{shoulder.length}</b></div>
-						</div>
-					</section>
-					<Disclosure summary="Werte als Tabelle">
-						<div class="tablewrap">
-							<table>
-								<thead><tr><th>Datum</th><th>Einheit</th><th>Schulter</th></tr></thead>
-								<tbody>
-									{#each [...entries].reverse() as e (e.id)}
-										<tr class:pending={e.pending}><td>{fmtDay(serverDate(e.started))}</td><td class="nm">{e.name}</td><td>{e.shoulder ?? 'nicht angegeben'}</td></tr>
-									{/each}
-								</tbody>
-							</table>
-						</div>
-					</Disclosure>
-				{:else if !entries.length}
-					<StartEmpty icon={Activity} text="Nach deiner ersten Einheit siehst du hier, wie sich deine Schulter entwickelt." class="vempty" data-empty="" />
-				{:else}
-					<EmptyState icon={Activity} size="small" text={'Noch kein Schulterwert. Du gibst ihn im Abschluss jeder Einheit an (0\u00a0=\u00a0keine, 10\u00a0=\u00a0stark).'} class="vempty" />
-				{/if}
+				<ShoulderTab />
 			{/if}
 		</div>
 		<MonthSheet open={monthOpen} row={monthRowV} offers={monthOffers} onchoose={chooseMonth} onclose={() => (monthOpen = false)} />
@@ -995,128 +722,11 @@
 	.tabs button[aria-selected='true'] { background: var(--card); color: var(--foreground); font-weight: 700; box-shadow: inset 0 0 0 1px var(--control-border), 0 1px 3px var(--shadow-color); }
 	.status { margin: 10px 0 0; }
 	:global(.sec-tip) { margin-top: 12px; }
-	.pend-note::before, tr.pending td:first-child::after { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }
+	.pend-note::before { content: ''; display: inline-block; width: 7px; height: 7px; border: 1.5px solid currentColor; border-radius: 50%; vertical-align: 1px; }
 	.pend-note::before { margin-right: 6px; }
-	tr.pending td:first-child::after { margin-left: 5px; color: var(--muted-foreground); }
-	section { margin-top: var(--section-gap); }
-	h2 .sub, h3 .sub { font: 500 var(--fs-md) var(--font-sans); color: var(--muted-foreground); }
-	/* Kopf der Woche (V17 b): Satz, Kennzahlenzeile, Zeile mit dem WHO-Richtwert */
-	.sentence { margin: 6px 0 12px; font-size: var(--fs-xl); font-weight: 600; line-height: 1.35; color: var(--foreground); }
-	.wmore { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground);  display: flex; align-items: center; gap: 4px; }
-	.whob { margin-top: 8px; }
-	.sthelp { display: flex; align-items: center; gap: 4px; }
-	.kcalrange { margin: 0 0 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
-	/* L-V01: Kraft · letzte 4 Wochen */
-	.sthead { margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--muted-foreground); }
-	.stline { margin: 4px 0 8px; font-size: var(--fs-xl); font-weight: 600; color: var(--foreground); }
-	.strows { list-style: none; margin: 0 calc(-1 * var(--card-pad)); padding: 0; }
-	.strow { display: flex; width: 100%; align-items: center; gap: 8px; min-height: 44px; padding: 6px var(--card-pad); border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--foreground); font: inherit; text-align: left; }
-	.strow:focus-visible { outline-offset: -3px; }
-	.stname { flex: 1; min-width: 0; font-size: var(--fs-base); }
-	.stval { font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-	.stval .up { color: var(--record-ink); }
-	.strow :global(.schev) { flex: none; width: 18px; height: 18px; color: var(--info-ink); }
-	.stall { margin-top: 4px; }
-	/* Kraft · von Anfang bis heute: zweizeilige Zeilen, Zuwachs rechts */
-	.sthead .sub { font-weight: 400; white-space: nowrap; text-transform: none; }
-	.jrows { margin-top: 8px; }
-	.jbody { flex: 1; min-width: 0; display: grid; gap: 2px; }
-	.jbody :global(.jsub) { font-size: var(--fs-sm); line-height: 1.35; color: var(--muted-foreground); }
-	.stval.up { color: var(--record-ink); }
-	.jline { margin: 10px 0 0; font-size: var(--fs-base); line-height: 1.4; color: var(--foreground); }
-	/* Zeile „Serie“ im Look einer Akkordeon-Zeile (.tl-acc-link), unten in der Wochenkarte */
-	.streakrow {
-		display: flex; width: calc(100% + 2 * var(--card-pad)); margin: 12px calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); gap: 12px;
-		min-height: var(--acc-row-min); padding: 10px var(--card-pad); justify-content: flex-start; text-align: left;
-		border: 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--card-radius) var(--card-radius); background: transparent;
-		color: var(--foreground); font: inherit;
-	}
-	.streakrow:focus-visible { outline-offset: -3px; }
-	/* zwei Zeilen untereinander (Serie, Meilensteine): die obere ohne Rand unten, ohne Abstand dazwischen */
-	.streakrow:has(+ .streakrow) { margin-bottom: 0; border-radius: 0; }
-	.streakrow + .streakrow { margin-top: 0; }
-	.mnew { color: var(--record-ink); font-weight: 700; }
-	.sico { flex: none; display: grid; place-items: center; width: 32px; color: var(--record-ink); }
-	.sico :global(svg) { width: var(--acc-icon); height: var(--acc-icon); }
-	.sbody { flex: 1; min-width: 0; display: grid; gap: 2px; }
-	.stitle { font: var(--acc-title-font); color: var(--foreground); }
-	.ssub, .achieve :global(.ssub) { font-size: var(--acc-teaser-size); line-height: 1.35; color: var(--muted-foreground); }
-	.streakrow :global(.schev), .miles :global(.schev) { flex: none; width: 20px; height: 20px; color: var(--info-ink); }
-	/* Serienpfad (Entscheidung 7. 12. 2026): Kopf als Zeile „Serie“ oben in der Karte, darunter pro Woche ein Ringpaar */
-	.series { padding-top: 0; }
-	.streakrow.top { margin: 0 calc(-1 * var(--card-pad)); border-top: 0; border-bottom: 1px solid var(--border); border-radius: var(--card-radius) var(--card-radius) 0 0; }
-	.ptitle { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: var(--card-pad); font-size: var(--card-title-size); }
-	.ptitle :global(.pflame) { width: 20px; height: 20px; color: var(--muted-foreground); }
-	.path { list-style: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; margin: 14px 0 0; padding: 0; position: relative; }
-	/* Pfad: eine Linie hinter den Ringen verbindet die Wochen */
-	.path::before { content: ''; position: absolute; left: 17px; right: 17px; top: 16px; border-top: 2px dashed var(--border); }
-	.path li { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; background: radial-gradient(circle 19px at 50% 17px, var(--card) 96%, transparent); }
-	.path li.paused :global(.wring) { opacity: .45; }
-	.pdot { width: 34px; height: 34px; display: grid; place-items: center; }
-	.pdot::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); }
-	.path li.pcur .plabel { color: var(--foreground); font-weight: 600; }
-	.plabel { font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
-	.path li:last-child .plabel, .path li.met .plabel { color: var(--foreground); }
-	.medal { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--record-soft); border: 1px solid var(--record); color: var(--record-ink); font: 800 var(--fs-xs)/1 var(--num-font); font-variant-numeric: tabular-nums; }
-	.medal :global(svg) { width: 18px; height: 18px; }
-	.medal.open { background: var(--card); border: 1.5px dashed var(--control-border); color: var(--muted-foreground); }
-	.pnote { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted-foreground); }
-	/* Woche: Ringe links neben Titel und Satz */
-	.nhead { display: flex; align-items: center; gap: 12px; }
-	.ntext { min-width: 0; }
-	.nhead .sentence { margin: 4px 0 0; }
-	.now :global(.wkpis) { margin-top: 12px; }
-	/* Erfolge: die ganze Fläche ist der Knopf zum Raster */
-	.achieve { padding: 0; }
-	.miles { display: grid; gap: 10px; justify-items: stretch; justify-content: stretch; align-items: start; width: 100%; padding: var(--card-pad); text-align: left; border: 0; border-radius: var(--card-radius); background: transparent; color: var(--foreground); font: inherit; }
-	.miles:focus-visible { outline-offset: -3px; }
-	.mhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-	.mcount { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-md); color: var(--muted-foreground); white-space: nowrap; }
-	.medals { display: flex; justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
-	.mcell { display: grid; justify-items: center; gap: 4px; min-width: 48px; }
-	.mcell .medal { width: 40px; height: 40px; font-size: var(--fs-xs); }
-	.mword { font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); white-space: nowrap; }
-	.achieve .streakrow { margin: 0; width: 100%; border-radius: 0 0 var(--card-radius) var(--card-radius); }
-	.achieve .streakrow:first-child { border-top: 0; border-radius: var(--card-radius); }
-	.more { margin-top: var(--section-gap); }
-	.volsub { margin: 0 0 8px; }
 	.goalline { margin: 12px 0 0; }
-	.ctl :global(.crole) { margin-top: 8px; }
-	.focusnote { margin: 8px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }
-	h3 { font-size: var(--fs-xl); margin: 0 0 10px; }
-	.now h2 { font-size: var(--card-title-size); }
-	.k { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--muted-foreground); }
-	.k :global(svg) { width: 14px; height: 14px; flex: none; }
 	:global(.vempty), :global(.vskel) { margin-top: 16px; }
-	.small { font-size: var(--fs-sm); margin: 8px 0 0; }
-	.ctl { display: grid; gap: 12px; }
-	.cctl { display: grid; gap: 10px; margin-top: var(--section-gap, 20px); }
-	.cchips { display: flex; flex-wrap: wrap; gap: 8px; }
-	.cbest :global(.cup) { vertical-align: -3px; margin-right: 6px; }
-	.cchips :global(.act-ico) { width: 18px; height: 18px; margin-right: 6px; flex: none; }
-	.cnote { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.45; }
-	.jrow { margin-top: 10px; }
-	.jhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
-	.jb { margin: 0 0 8px; }
-	.jb p { margin: 0 0 6px; font-size: var(--fs-md); line-height: 1.45; }
-	.jb p:last-child { margin-bottom: 0; }
-	.jmin { margin: 8px 0 0; font-size: var(--fs-sm); line-height: 1.45; }
-	/* lange Einheiten („Schritte/min“) brechen unter die Zahl um, statt aus der Zelle zu laufen */
-	.cjourney :global(.jkpis .tl-kpi-value) { white-space: normal; }
-	.cjourney :global(.jkpis .tl-kpi-value small) { display: inline-block; font-size: var(--fs-xs); }
-	.ctrend { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--foreground); }
-	.ctrend :global(svg) { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--info-ink); }
-	.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
-	.facts div { background: var(--muted); border: 0; border-radius: var(--radius-control); padding: 8px 10px; display: grid; }
-	.facts b { font-size: var(--fs-xl); }
 	main :global(details.disclosure) { margin-top: 16px; }
-	.more > :global(details.disclosure) { margin-top: 0; }
-	.tablewrap { overflow-x: auto; }
-	table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
-	th { text-align: left; font-weight: 600; color: var(--muted-foreground); font-size: var(--fs-sm); padding: 6px 6px 6px 0; border-bottom: 1px solid var(--border); }
-	td { padding: 9px 6px 9px 0; border-bottom: 1px solid var(--border); white-space: nowrap; }
-	td.nm { white-space: normal; overflow-wrap: anywhere; }
-	.reps :global(.cup) { width: 18px; height: 18px; flex: none; color: var(--record-ink); }
 	.exlist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
 	.exrow { width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'n c' 's c'; align-items: center; gap: 2px 8px; min-height: var(--row-min-sub); padding: 8px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; text-align: left; color: var(--foreground); }
 	.exn { grid-area: n; font-size: var(--fs-lg); font-weight: 600; }

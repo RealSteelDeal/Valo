@@ -10,6 +10,7 @@ import {
 } from '../../src/lib/bodyMore.js';
 import { bodyCsv, bodyLog, saveEntry, inputValue, measureValue } from '../../src/lib/body.js';
 import { DEVICE_KEYS, clearAccountData } from '../../src/lib/account.js';
+import { pageSource } from '../helpers/pageSource.js';
 
 // Zwischenziele (P4-4): Start und gesehene Zwischenziele in users.body_more.goal (Konzept koerper-p4.md 3.3).
 
@@ -334,8 +335,7 @@ test('eigener Messwert ab 1000 übersteht Bearbeiten unverändert', () => {
 	more = withMoreEntry(more, '2026-12-01', { uschrit: inputValue(1500) });
 	assert.equal(more.log[0].v.uschrit, 1500);
 	// Die Seite belegt das Bearbeiten-Sheet über inputValue vor, nicht über die Anzeige mit Tausendertrenner
-	return src('routes/koerper/+page.svelte').then((page) => {
-		assert.match(page, /inputValue\(day\.own\[d\.key\]\)/);
-		assert.doesNotMatch(page, /day\.own\[d\.key\] != null \? fmt\(/);
-	});
+	const page = pageSource('koerper');
+	assert.match(page, /inputValue\(day\.own\[d\.key\]\)/);
+	assert.doesNotMatch(page, /day\.own\[d\.key\] != null \? fmt\(/);
 });

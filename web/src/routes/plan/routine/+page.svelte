@@ -23,17 +23,13 @@
 	import { validView, fieldErrors, headText, alignGroupSets } from '$lib/routineView.js';
 	import PlanShareSheet from '$lib/PlanShareSheet.svelte';
 	import { routineShare } from '$lib/planShare.js';
-	import Share from '@lucide/svelte/icons/share';
 	import { routineDays } from '$lib/schedule.js';
 	import { readNotify } from '$lib/notify.js';
 	import { adoptStandardPlan } from '$lib/onboard';
-	import { routineVolume, volumeRows, asWeek } from '$lib/volume';
+	import { routineVolume } from '$lib/volume';
 	import { routineCheck } from '$lib/plancheck';
 	import { coach } from '$lib/coach';
-	import LockedNote from '$lib/LockedNote.svelte';
 	import { tipsState, hiddenOf } from '$lib/tips';
-	import VolumeTable from '$lib/VolumeTable.svelte';
-	import CheckItems from '$lib/CheckItems.svelte';
 	import WhySheet from '$lib/WhySheet.svelte';
 	import { toaster, passToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
@@ -42,35 +38,24 @@
 	import CardioBlockSheet from '$lib/CardioBlockSheet.svelte';
 	import ItemSheet from '$lib/ItemSheet.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
-	import ActionBar from '$lib/ActionBar.svelte';
-	import SheetAsk from '$lib/SheetAsk.svelte';
-	import ReportButton from '$lib/ReportButton.svelte';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import ExerciseSheet from '$lib/ExerciseSheet.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import OkText from '$lib/OkText.svelte';
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import Pencil from '@lucide/svelte/icons/pencil';
-	import ShieldExclamationPoint from '@lucide/svelte/icons/shield-exclamation-point';
-	import ShieldQuestionMark from '@lucide/svelte/icons/shield-question-mark';
-	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Plus from '@lucide/svelte/icons/plus';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import StretchHorizontal from '@lucide/svelte/icons/stretch-horizontal';
-	import Copy from '@lucide/svelte/icons/copy';
-	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-	import ArrowUp from '@lucide/svelte/icons/arrow-up';
-	import ArrowDown from '@lucide/svelte/icons/arrow-down';
-	import Trash from '@lucide/svelte/icons/trash';
-	import Play from '@lucide/svelte/icons/play';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { scheduleUploadCheck } from '$lib/push';
 	import { unlockAudio } from '$lib/sound';
-	import CloudOff from '@lucide/svelte/icons/cloud-off';
-	import Segment from '$lib/Segment.svelte';
+	import EditorHead from './EditorHead.svelte';
+	import EditorTools from './EditorTools.svelte';
+	import SaveBar from './SaveBar.svelte';
+	import VolumeSheet from './VolumeSheet.svelte';
+	import MenuSheet from './MenuSheet.svelte';
+	import BlockSheet from './BlockSheet.svelte';
+	import { setEditor } from './context.js';
 	const KIND_OPTS = [{ key: 'kraft', label: 'Kraft' }, { key: 'ausdauer', label: 'Ausdauer' }];
 
 	let catalog = $state(cachedCatalog());
@@ -567,6 +552,35 @@
 			toast.clear();
 		};
 	});
+
+	// Teile der Seite (context.js): Veränderliches als Getter, Funktionen und Konstanten fest
+	setEditor({
+		get routine() { return routine; },
+		get form() { return form; },
+		get online() { return online; },
+		get saving() { return saving; },
+		get msg() { return msg; },
+		get clash() { return clash; },
+		get ok() { return ok; },
+		get barIn() { return barIn; }, set barIn(v) { barIn = v; },
+		get coachLocked() { return coachLocked; },
+		get volOpen() { return volOpen; }, set volOpen(v) { volOpen = v; },
+		get errs() { return errs; },
+		get dirty() { return dirty; },
+		get metaText() { return metaText; },
+		get vol() { return vol; },
+		get sorting() { return sorting; }, set sorting(v) { sorting = v; },
+		get canSort() { return canSort; },
+		get flagSets() { return flagSets; },
+		get volChecks() { return volChecks; },
+		get blockSel() { return blockSel; }, set blockSel(v) { blockSel = v; },
+		get blockView() { return blockView; },
+		get menu() { return menu; }, set menu(v) { menu = v; },
+		get delAsk() { return delAsk; }, set delAsk(v) { delAsk = v; },
+		get delText() { return delText; },
+		KIND_OPTS, askRemove, copy, discard, duplicateBlock, loadOther, moveBlockBy, openShare,
+		openWhy, remove, removeBlock, save, setBlock, start
+	});
 </script>
 
 <svelte:head><title>{form?.name || 'Routine'} · {APP_NAME}</title></svelte:head>
@@ -585,44 +599,9 @@
 {/snippet}
 
 <main class="editor" class:withbar={dirty || ok || msg}>
-	<header class="ehead">
-		<button class="back" aria-label="Zurück zum Plan" onclick={() => goto('/plan')}><ChevronLeft /></button>
-		{#if form}
-			<div class="etitle">
-				<!-- Seitentitel für Screenreader; sichtbar ist der Name als Eingabe im Titel-Stil (Konzept 11, Editor-Kopf) -->
-				<h1 class="sr-only">{form.name || 'Routine'}</h1>
-				<!-- Feld so breit wie der Name (Spiegeltext in `data-v`), Stift daneben; passt er nicht mehr in die Zeile, bricht er
-				     in die verborgene zweite Zeile um – der Name bleibt ganz lesbar (Review E9). Als label: ein Tipp auf den Stift setzt den Cursor -->
-				<label class="enamew"><span class="enamesz" data-v={form.name || 'Routine'}><input class="ename" size="1" aria-label="Name der Routine" bind:value={form.name} maxlength="60" enterkeyhint="done" autocomplete="off" aria-invalid={!!errs.name} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></span><Pencil class="epen" aria-hidden="true" /></label>
-				<small>{metaText}</small>
-				<ReportButton class="tl-report--line ereport" />
-			</div>
-			<button class="emore" aria-label="Mehr zur Routine" onclick={() => (menu = true)}><Ellipsis aria-hidden="true" /></button>
-		{:else}
-			<ReportButton class="ereport ereport--alone" />
-		{/if}
-	</header>
+	<EditorHead />
 	{#if errs.name}<p class="ferr top">Name: {errs.name}</p>{/if}
-	{#if vol || canSort}
-		<!-- Werkzeugzeile unter dem Kopf: „Sätze je Muskelgruppe ›“ (Einfach 3.9; Zahlen, Tabelle und Hinweise im Sheet, ein
-		     Meiden-Hinweis bleibt als Schild sichtbar) und rechts „Sortieren“/„Fertig“ (N22) – im Kopf ließ er bei 360 px
-		     vom Namen nur „Ganzkörpe“ übrig -->
-		<div class="etools">
-			{#if vol}
-				<button class="volbtn" onclick={() => (volOpen = true)}>
-					<span class="vtx">Sätze je Muskelgruppe</span>
-					<ChevronRight class="vchev" aria-hidden="true" />
-				</button>
-			{/if}
-			{#if canSort}<button class="tl-textbtn esort" onclick={() => (sorting = !sorting)}>{sorting ? 'Fertig' : 'Sortieren'}</button>{/if}
-		</div>
-	{/if}
-	{#if flagSets.avoid.size || flagSets.ask.size}
-		<button class="vflags tl-flags" data-routine-flags onclick={() => (volOpen = true)}>
-			{#if flagSets.avoid.size}<span class="tl-flag tl-flag--avoid"><ShieldExclamationPoint aria-hidden="true" />{flagSets.avoid.size} × Meiden</span>{/if}
-			{#if flagSets.ask.size}<span class="tl-flag tl-flag--ask"><ShieldQuestionMark aria-hidden="true" />{flagSets.ask.size} × mit Behandlungsteam klären</span>{/if}
-		</button>
-	{/if}
+	<EditorTools />
 	{#if sorting}<p class="sorthint mute" role="status">Ziehen am Griff ändert die Reihenfolge.</p>{/if}
 
 	{#if missing}
@@ -672,91 +651,19 @@
 	{/if}
 </main>
 
-{#if dirty || ok || msg}
-	<ActionBar class="savebar" bind:height={barIn}>
-		{#if msg}<p class="msg" role="alert">{msg}</p>{/if}
-		{#if ok}<p class="okmsg" role="status"><OkText text={ok} ok /></p>{/if}
-		{#if dirty && !form.blocks.length}
-			<!-- L-S18: nur der Name – „Speichern“ als Outline, die Hauptaktion bleibt „Block hinzufügen“ -->
-			<p class="offl" id="empty-note">Noch leer</p>
-			<button class="secondary" aria-describedby="empty-note" onclick={() => save()}>Speichern</button>
-		{:else if dirty && clash}
-			<p class="msg" role="alert">Diese Routine wurde inzwischen auf einem anderen Gerät geändert. Welcher Stand soll gelten?</p>
-			<button class="primary" disabled={!online || saving} onclick={() => save(true)}>Meinen Stand speichern</button>
-			<button class="secondary" disabled={!online || saving} onclick={loadOther}>Anderen Stand laden</button>
-		{:else if dirty}
-			{#if !online}<p class="offl"><CloudOff aria-hidden="true" />Speichern geht nur mit Netz. Der Entwurf bleibt auf diesem Gerät.</p>{/if}
-			<button class="primary" disabled={!online || saving} onclick={() => save()}>{saving ? 'Speichert …' : 'Speichern'}</button>
-		{/if}
-	</ActionBar>
-{/if}
+<SaveBar />
 
 <UndoToast toast={toast.current} bottom={dirty || ok || msg ? barIn + 52 : 24} onundo={() => toast.undo()} />
 
-<BottomSheet open={volOpen} onclose={() => (volOpen = false)} title={`Sätze je Muskelgruppe: ${routineLabel(form?.name || 'Routine').replace(/ · /g, '\u00a0· ')}`}>
-	{#if vol || volChecks.length}
-		<div class="volsheet">
-			{#if vol}<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Muskelgruppe', soll: 'Diese Routine' }} />{/if}
-			{#if coachLocked}<LockedNote text="Hinweise zu deinen Einschränkungen (Meiden, mit dem Behandlungsteam klären) fehlen: Dein Trainingsprofil ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
-			{#if volChecks.length}<CheckItems items={volChecks} onwhy={openWhy} />{/if}
-			<p class="mute">Für die ganze Woche: Plan-Check im Tab „Plan“.</p>
-		</div>
-	{/if}
-</BottomSheet>
+<VolumeSheet />
 
 <WhySheet item={why} onclose={() => (why = null)} />
 
 <PlanShareSheet open={!!share} content={share} onclose={() => (share = null)} />
 
-<BottomSheet open={menu} onclose={() => (menu = false)} close={!delAsk} title={delAsk ? 'Routine löschen?' : routineLabel(form?.name) || 'Routine'}>
-	{#if form && delAsk}
-		<SheetAsk text={delText} label="Routine löschen" onconfirm={remove} oncancel={() => (delAsk = false)} />
-	{:else if form}
-		<div class="sheetform">
-			<div class="fld">
-				<span class="lbl" id="kind-l">Art</span>
-				<Segment options={KIND_OPTS} value={form.kind} labelledby="kind-l" onchange={(k) => (form.kind = k)} />
-			</div>
-			<div class="acts">
-				{#if routine?.id}<button onclick={start} disabled={dirty || !!live.s}><Play aria-hidden="true" />Starten</button>{/if}
-				<button onclick={copy}><Copy aria-hidden="true" />Kopieren</button>
-				{#if form.blocks.length}<button onclick={openShare} aria-haspopup="dialog"><Share aria-hidden="true" />Teilen</button>{/if}
-				<button onclick={discard} disabled={!dirty}><RotateCcw aria-hidden="true" />Änderungen verwerfen</button>
-				{#if routine?.user}<button class="danger-text" onclick={askRemove}><Trash aria-hidden="true" />Löschen</button>{/if}
-			</div>
-			{#if routine?.id && dirty}<p class="mute">Starten geht nach dem Speichern.</p>{/if}
-			{#if !online}<p class="mute">Kopieren und Löschen gehen nur mit Netz.</p>{/if}
-		</div>
-	{/if}
-</BottomSheet>
+<MenuSheet />
 
-<BottomSheet open={blockSel != null} onclose={() => (blockSel = null)} title={blockView?.b.name || 'Block'}>
-	{#if blockView}
-		{@const b = blockView.b}
-		{@const bi = blockView.bi}
-		<div class="sheetform">
-			<label class="fld">
-				<span class="lbl">Name</span>
-				<input value={b.name} maxlength="60" enterkeyhint="done" aria-invalid={!!errs[`blocks.${bi}.name`]} oninput={(e) => setBlock(bi, { name: e.currentTarget.value, nameAuto: false })} />
-				{#if errs[`blocks.${bi}.name`]}<small class="ferr">{errs[`blocks.${bi}.name`]}</small>{/if}
-			</label>
-			<label class="fld">
-				<span class="lbl">Hinweis</span>
-				<textarea rows="2" maxlength="300" placeholder="z.&nbsp;B. Sitzhöhe 4" value={b.hint} aria-invalid={!!errs[`blocks.${bi}.hint`]} oninput={(e) => setBlock(bi, { hint: e.currentTarget.value })}></textarea>
-			</label>
-			<label class="switchrow">
-				<span><b>In der Einheit weglassbar</b><small>{b.optional ? 'Lässt sich in der Einheit weglassen' : 'Gehört immer dazu'}</small></span>
-				<input type="checkbox" role="switch" class="switch" checked={b.optional} onchange={(e) => setBlock(bi, { optional: e.currentTarget.checked })} />
-			</label>
-			<div class="acts">
-				<button onclick={duplicateBlock}><Copy aria-hidden="true" />Duplizieren</button>
-				<button onclick={() => moveBlockBy(-1)} disabled={bi === 0}><ArrowUp aria-hidden="true" />Nach oben</button>
-				<button onclick={() => moveBlockBy(1)} disabled={bi === form.blocks.length - 1}><ArrowDown aria-hidden="true" />Nach unten</button>
-				<button class="danger-text" onclick={removeBlock}><Trash aria-hidden="true" />Block löschen</button>
-			</div>
-		</div>
-	{/if}
-</BottomSheet>
+<BlockSheet />
 
 {#if form}
 	<CardioBlockSheet open={cardioSel != null} block={form.blocks[cardioSel]} bi={cardioSel ?? 0} {errs} onset={(patch) => setBlock(cardioSel, patch)} onclose={() => (cardioSel = null)} />
@@ -809,49 +716,7 @@
 <style>
 	.editor { padding-top: 0; }
 	.editor.withbar { padding-bottom: 120px; }
-	.ehead {
-		position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px;
-		margin: 0 calc(-1 * var(--page-pad)); padding: calc(8px + var(--veil-pad) + env(safe-area-inset-top)) var(--page-pad) 8px; margin-top: calc(-1 * env(safe-area-inset-top));
-		background: color-mix(in oklch, var(--background) 86%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-		border-bottom: 1px solid var(--border);
-	}
-	.etitle { position: relative; flex: 1; min-width: 0; display: grid; }
-	/* Melden: Sprechblase am rechten Ende der Unterzeile – im Fluss neben „Mehr“ schnitte sie bei 360 px den Namen ab */
-	.etitle :global(.ereport) { right: -6px; bottom: -13px; }
-	.etitle:has(:global(.ereport)) small { padding-right: 30px; }
-	.ehead :global(.ereport--alone) { margin-left: auto; margin-right: -8px; }
-	.ename {
-		grid-area: 1 / 1; width: 100%; min-width: 0; min-height: 44px; padding: 0 6px; border: 1px solid transparent; background: transparent; color: var(--heading);
-		font: var(--heading-weight) var(--fs-3xl)/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
-	}
-	/* Titel-Schrift, aber nicht versal: Die Eingabe zeigt den Namen, wie er gespeichert wird, und typische Namen
-	   („Ganzkörper · Krafttag“) passen bei 360 px noch ganz ins Feld (versal wären sie abgeschnitten) (G);
-	   der Stift weicht dann (siehe .enamew), `typografie.spec.js` prüft es. */
-	.ename:focus { border-color: var(--border); background: var(--card); }
-	.etitle small { font-size: var(--fs-sm); color: var(--muted-foreground); padding-left: 0; }
-	.volbtn { width: fit-content; min-height: 44px; margin: 8px 0 0; padding: 8px 4px 8px 2px; gap: 6px; justify-content: flex-start; text-align: left; border: 0; background: transparent; color: var(--foreground); font-size: var(--fs-md); font-weight: 500; line-height: 1.4; }
-	.vtx { min-width: 0; }
-	.volbtn :global(.vchev) { width: 18px; height: 18px; flex: none; color: var(--muted-foreground); }
-	.vflags { display: flex; width: fit-content; min-height: 44px; margin: 2px 0 0; padding: 4px 2px; justify-content: flex-start; border: 0; background: transparent; text-align: left; }
-	.etools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
-	.etools .volbtn { margin: 0; }
-	.esort { flex: none; margin-left: auto; }
 	.sorthint { margin: 6px 2px 0; font-size: var(--fs-md); }
-	/* Eine Zeile (44 px), Umbruch verborgen: Der Stift steht nur, wenn er neben den ganzen Namen passt (G) */
-	.enamew { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2px; height: 44px; overflow: hidden; margin-left: -6px; }
-	.enamesz { display: inline-grid; grid-template-columns: minmax(0, max-content); flex: 0 1 auto; min-width: 0; max-width: 100%; }
-	/* Spiegeltext in Schrift und Polster des Felds: bestimmt dessen Breite */
-	.enamesz::after {
-		content: attr(data-v); grid-area: 1 / 1; visibility: hidden; white-space: pre; height: 0; overflow: hidden; padding: 0 6px; border: 1px solid transparent;
-		font: var(--heading-weight) var(--fs-3xl)/1.1 var(--font-heading); font-stretch: var(--page-title-sub-stretch); letter-spacing: var(--heading-tracking);
-	}
-	.enamew:focus-within .enamesz { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr); }
-	.enamew :global(.epen) { flex: none; width: 16px; height: 16px; color: var(--muted-foreground); pointer-events: none; }
-	.enamew:focus-within :global(.epen) { display: none; }
-	.volsheet { display: grid; gap: 12px; }
-	.volsheet .mute { margin: 0; }
-	.emore { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--muted); border: 0; }
-	.emore :global(svg) { width: 22px; height: 22px; }
 	.banner { margin-top: 14px; display: grid; gap: 10px; border-color: var(--primary); }
 	.banner p { margin: 0; font-weight: 500; }
 	.bbtns { display: flex; gap: 8px; }
@@ -869,20 +734,4 @@
 	.tile small { font-size: var(--fs-sm); color: var(--muted-foreground); line-height: 1.3; }
 	.ferr { color: var(--destructive-ink); font-size: var(--fs-sm); margin: 6px 2px 0; }
 	.ferr.top { margin-top: 6px; }
-	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
-	.okmsg { margin: 0; font-size: var(--fs-md); }
-	.offl { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--muted-foreground); }
-	.offl :global(svg) { width: 16px; height: 16px; }
-	.sheetform { display: grid; gap: 16px; }
-	.fld { display: grid; gap: 6px; }
-	.lbl { font-weight: 600; }
-	.fld input { width: 100%; }
-	.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--row-min); cursor: pointer; }
-	.switchrow b { display: block; font-size: var(--fs-lg); }
-	.switchrow small { display: block; font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.acts { display: grid; gap: 6px; }
-	.acts button { justify-content: flex-start; gap: 12px; min-height: 52px; font-size: var(--fs-lg); }
-	.acts :global(svg) { width: 20px; height: 20px; }
-	.danger-text { color: var(--destructive-ink); }
-	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 </style>

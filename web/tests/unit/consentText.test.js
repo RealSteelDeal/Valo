@@ -11,6 +11,7 @@ import {
 import { PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_OFFLINE, PHOTO_LATER, PHOTO_VAULT, PHOTO_READABLE, photoTexts } from '../../src/lib/photos.js';
 import { POLICY_VERSION as CONSENT_POLICY } from '../../src/lib/consent.js';
 import { entryFor } from '../../src/lib/storageInfo.js';
+import { pageSource } from '../helpers/pageSource.js';
 
 // Freunde-Paket F3 (Konzept 6.3, D31): Kein Text verspricht mehr Verschlüsselung, als gebaut ist. Stand F-E4: Stufe 1
 // (E2E_STAGE 1, freunde-e2e.md 8): Angaben zu Körper und Gesundheit und Fotos nur verschlüsselt, sobald eingerichtet;
@@ -21,7 +22,7 @@ const PHOTO_TEXTS = [PHOTO_STORAGE, PHOTO_PRIVATE.title, PHOTO_PRIVATE.text, PHO
 const ALL = () => [PRIVACY_SUMMARY, ...CORE_POINTS, ...NEW_ACCOUNT_POINTS, ...ENCRYPTION, ...DATA_CATEGORIES.flatMap((c) => [c.text, c.why]), ...RECIPIENTS, ...RIGHTS.map((r) => r.way), ...RETENTION, NOTIFY_TEXT, ...Object.values(POLICY_CHANGES).flat(), POLICY_NOTE, ...PHOTO_TEXTS, ...ONBOARDING_FACTS.map((f) => f.text), LEGACY_PLAIN_POINT, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B];
 const page = readFileSync(new URL('../../src/routes/datenschutz/+page.svelte', import.meta.url), 'utf8');
 const photoPage = readFileSync(new URL('../../src/routes/koerper/fotos/+page.svelte', import.meta.url), 'utf8');
-const welcomePage = readFileSync(new URL('../../src/routes/willkommen/+page.svelte', import.meta.url), 'utf8');
+const welcomePage = pageSource('willkommen');
 const consentPage = readFileSync(new URL('../../src/routes/einwilligung/+page.svelte', import.meta.url), 'utf8');
 const layoutPage = readFileSync(new URL('../../src/routes/+layout.svelte', import.meta.url), 'utf8');
 

@@ -80,7 +80,7 @@ test('Rückfragen im offenen Sheet: ein Baustein, Gefahr-Knopf oben, Gegenknopf 
 	assert.match(ask, /class="secondary".*data-cancel/);
 	assert.ok(ask.indexOf('data-confirm>') < ask.indexOf('data-cancel>'), 'Bestätigen steht über dem Gegenknopf');
 	const users = files(['.svelte']).filter((f) => /<SheetAsk[\s>]/.test(strip(read(f)))).sort();
-	assert.deepEqual(users, ['routes/koerper/+page.svelte', 'routes/koerper/fotos/+page.svelte', 'routes/plan/+page.svelte', 'routes/plan/routine/+page.svelte']);
+	assert.deepEqual(users, ['routes/koerper/EditSheet.svelte', 'routes/koerper/fotos/+page.svelte', 'routes/plan/RoutineMenu.svelte', 'routes/plan/routine/MenuSheet.svelte']);
 	for (const f of users) for (const tag of tags(strip(read(f)), 'SheetAsk')) assert.ok(attr(tag, 'label'), `${f}: label fehlt`);
 });
 
@@ -94,7 +94,7 @@ test('Rückfragen: Hinweis auf Rückgängig und die Frage zu wartenden Daten ste
 		assert.doesNotMatch(src, /Auf diesem Gerät warten Daten/, `${f}: Text nur aus words.js`);
 	}
 	// Löschen ohne Rückgängig verspricht keines
-	assert.doesNotMatch(tags(strip(read('routes/koerper/+page.svelte')), 'SheetAsk').join(''), /UNDO_NOTE/);
+	assert.doesNotMatch(tags(strip(read('routes/koerper/EditSheet.svelte')), 'SheetAsk').join(''), /UNDO_NOTE/);
 });
 
 test('Netz-Texte: vor der Aktion „<Verb> geht nur mit Netz.“, nach einem Fehlschlag „Keine Verbindung – …“', () => {

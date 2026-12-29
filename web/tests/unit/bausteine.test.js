@@ -5,6 +5,7 @@ import { startSource } from '../helpers/startSource.js';
 import { einheitSource } from '../helpers/einheitSource.js';
 import { settingsSource } from '../helpers/settingsSource.js';
 import { editSource } from '../helpers/editSource.js';
+import { pageSource } from '../helpers/pageSource.js';
 
 // Redesign R2: Schrift, Form-Tokens und Grundbausteine (PageHeader, SectionTitle, Segment, Chip, ChoiceCard, SettingRow, Message)
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -55,7 +56,7 @@ test('Seitenkopf: Seiten nutzen PageHeader und haben kein eigenes h1', () => {
 	const pages = ['routes/verlauf/+page.svelte', 'routes/einheiten/bearbeiten/+page.svelte', 'routes/koerper/+page.svelte',
 		'routes/einstellungen/+page.svelte', 'routes/einstellungen/training/+page.svelte', 'routes/plan/+page.svelte', 'routes/plan/uebungen/+page.svelte', 'routes/plan/aktualisieren/+page.svelte'];
 	for (const p of pages) {
-		const src = p === 'routes/einheiten/bearbeiten/+page.svelte' ? editSource() : p === 'routes/einstellungen/+page.svelte' ? settingsSource() : read(`src/${p}`);
+		const src = p === 'routes/einheiten/bearbeiten/+page.svelte' ? editSource() : p === 'routes/einstellungen/+page.svelte' ? settingsSource() : /^routes\/(verlauf|koerper|plan)\/\+page/.test(p) ? pageSource(p.split('/')[1]) : read(`src/${p}`);
 		assert.match(src, /<PageHeader /, p);
 		assert.doesNotMatch(src, /<h1/, p);
 	}
@@ -240,7 +241,7 @@ test('Schriftgrößen: Unterseiten-Titel ≥ 1,25 × Abschnittstitel, Tab-Beschr
 
 test('KindIcon folgt --radius (Studio eckig), Routineneditor hat genau einen Seitentitel', () => {
 	assert.match(read('src/lib/KindIcon.svelte'), /border-radius: calc\(var\(--radius\) \* 0\.9\)/);
-	const ed = read('src/routes/plan/routine/+page.svelte');
+	const ed = pageSource('plan/routine');
 	assert.equal(ed.match(/<h1/g).length, 1);
 	assert.match(ed, /<h1 class="sr-only">\{form\.name \|\| 'Routine'\}<\/h1>/);
 	assert.match(ed, /\.ename \{[^}]*var\(--font-heading\)/);
@@ -267,8 +268,8 @@ test('Grundstufe (N1): Abschnitte 24 px, Titel → Inhalt 8 px, Polster 12 px, Z
 	assert.doesNotMatch(start, /h-14/, 'Hauptaktion außerhalb der Einheit 48 px, auch „Starten“');
 	assert.match(read('src/lib/SessionSummary.svelte'), /var\(--num-md\)/);
 	// Körper und Auswertung zeigen ihre Kennzahlen als Kennzahlenzeile (N13, --kpi-value-size; Auswertung seit E3 neu, V17 b)
-	assert.match(read('src/routes/koerper/+page.svelte'), /<KpiRow items=\{kpis\}/);
-	assert.match(read('src/routes/verlauf/+page.svelte'), /<KpiRow items=\{weekKpis\}/);
+	assert.match(pageSource('koerper'), /<KpiRow items=\{kpis\}/);
+	assert.match(pageSource('verlauf'), /<KpiRow items=\{weekKpis\}/);
 	for (const f of files('src', '.svelte')) {
 		const src = read(`src/${f}`);
 		// Abschnittsabstand nur über --section-gap (N1); Ausnahme die Einheit (N2, im Training groß) und die Unterabschnitte der Übungshilfe im Sheet
@@ -402,9 +403,9 @@ test('Gleiche Feldhöhe (N12): Eingaben über --control-h, Datumsfelder ohne Web
 	assert.match(app, /input:is\(\[type='date'\], \[type='datetime-local'\], \[type='time'\]\) \{ -webkit-appearance: none; appearance: none;/);
 	assert.match(app, /input::-webkit-date-and-time-value \{ margin: 0; text-align: left; \}/);
 	assert.ok(parseFloat(tok('--control-h')) >= parseFloat(tok('--touch')));
-	const k = read('src/routes/koerper/+page.svelte');
+	const k = pageSource('koerper');
 	// Datum als Chip; das echte Feld heißt weiter „Tag“ und liegt unsichtbar darüber (16 px, kein iOS-Zoom)
-	assert.match(k, /<input type="date" class="dateinput" bind:value=\{fDate\} max=\{today\(\)\} aria-label="Tag"/);
+	assert.match(k, /<input type="date" class="dateinput" bind:value=\{\(\) => fDate, \(v\) => \(bd\.fDate = v\)\} max=\{today\(\)\} aria-label="Tag"/);
 	assert.match(k, /\.dateinput \{[^}]*opacity: 0;[^}]*font-size: 16px;/);
 	// Feld und Hauptaktion einer Zeile gleich hoch (--control-h-lg), Einheit im Feld
 	assert.match(k, /\.kgfield input \{[^}]*height: var\(--control-h-lg\)/);
@@ -423,7 +424,7 @@ test('Kennzahlenzeile (N13): ohne Icons, nie „–“, Wert 20 px in der Übers
 	assert.match(app, /\.tl-kpi-label \{ font: var\(--kpi-label-font\);/);
 	assert.match(tokens, /--kpi-value-size: 20px;/);
 	assert.match(tokens, /--kpi-label-font: 600 12px\/1\.2 var\(--font-sans\);/);
-	const k = read('src/routes/koerper/+page.svelte');
+	const k = pageSource('koerper');
 	const body = k.slice(k.indexOf('<main>'), k.indexOf('</main>'));
 	assert.match(body, /<KpiRow items=\{kpis\} \/>/);
 	assert.match(body, /<Disclosure variant="teaser" class="xvals" id="weitere-werte" icon=\{Gauge\} title="Weitere Werte"/);
@@ -456,7 +457,7 @@ test('Schleier unter der Statusleiste (iPadOS/iOS 26, Web-App vom Home-Bildschir
 	for (const [p, re] of [
 		['src/routes/einheit/SessionHeader.svelte', /\.bar \{[^}]*padding: calc\(8px \+ var\(--veil-pad\) \+ env\(safe-area-inset-top\)\)/],
 		['src/routes/einheit/SessionHeader.svelte', /\.bar\.compact \{ padding-top: calc\(4px \+ var\(--veil-pad\)/],
-		['src/routes/plan/routine/+page.svelte', /\.ehead \{[^}]*padding: calc\(8px \+ var\(--veil-pad\)/],
+		['src/routes/plan/routine/EditorHead.svelte', /\.ehead \{[^}]*padding: calc\(8px \+ var\(--veil-pad\)/],
 		['src/routes/verlauf/+page.svelte', /top: calc\(env\(safe-area-inset-top\) \+ var\(--veil-pad\) \+ var\(--mini-bar-h\)\)/],
 		['src/app.css', /\.tl-mini-bar \{[^}]*height: calc\(env\(safe-area-inset-top\) \+ var\(--veil-pad\)/],
 	]) assert.match(read(p), re, p);

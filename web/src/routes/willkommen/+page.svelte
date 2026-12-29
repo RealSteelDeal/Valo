@@ -1,5 +1,4 @@
 <script>
-	import { radioGroup } from '$lib/radioGroup.js';
 	import { routineLabel } from '$lib/routineName.js';
 	// Onboarding (Einfach E7, Konzept docs/konzepte/einfach-onboarding.md 4.3–4.6): freiwillige Fragen in kurzen
 	// Bildschirmen, dann ein Planvorschlag (PlanPreview) mit „Plan übernehmen“; der Standardplan ist nur die Alternative,
@@ -7,16 +6,15 @@
 	// nur geänderte Werte (eine nur angezeigte Vorgabe bleibt „ohne Angabe“, G); Einwilligungen nur über die Route
 	// (consent.js; seit Freunde F6 ist A auf „Deine Daten“ Pflicht, B auf „Gesundheitsangaben“ freiwillig). Neustart (?neustart) ab „Training“; mit eigener Kraft-Routine geht er in „Plan aktualisieren“,
 	// ?neustart=neu immer in den Vorschlag („Ganz neuen Plan vorschlagen“).
-	import Skeleton from '$lib/Skeleton.svelte';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { failReason, failedText, networkError } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, routines } from '$lib/data';
 	import {
-		coach, EXPERIENCE, WORK, MINUTES, GOALS, GOAL_WEIGHTS, FOCUS_GROUPS, MAX_FOCUS, CLEARANCE, MED_QUESTION, MED_EXAMPLES, LEGACY_SHOULDER, SIDES, RESTRICTION_KINDS,
-		MAX_RESTRICTIONS, areaLabel, stressShort, defaultKraftDays, toCoachForm, adoptCoachForm, fromCoachForm, saveCoach, setRestrictions, restrictionsState,
-		restoreRestrictions, restrictionsDecided, showLegacyCard, setEase, easeState, hasCoach, legacyAccount
+		coach, GOALS, GOAL_WEIGHTS, MAX_FOCUS, LEGACY_SHOULDER, SIDES, RESTRICTION_KINDS, areaLabel, stressShort,
+		defaultKraftDays, toCoachForm, adoptCoachForm, fromCoachForm, saveCoach, setRestrictions, restrictionsState,
+		restoreRestrictions, restrictionsDecided, setEase, easeState, hasCoach, legacyAccount
 	} from '$lib/coach';
 	import { profileField, readProfile, validateProfile, saveProfile } from '$lib/profile';
 	import { bodyLog, saveEntry, measureValue, MEASURE } from '$lib/body';
@@ -26,9 +24,9 @@
 	import { planCheck } from '$lib/plancheck';
 	import { hiddenOf, tipsState } from '$lib/tips';
 	import { readCardioLast } from '$lib/sections';
-	import { readNotify, saveNotify, planEntry, WEEKDAYS } from '$lib/notify';
+	import { readNotify, saveNotify, planEntry } from '$lib/notify';
 	import { goalLog } from '$lib/goal';
-	import { ONBOARDING_FACTS, CONSENT_A_REQUIRED, REVOKE_A, REVOKE_B } from '$lib/privacy';
+	import { REVOKE_B } from '$lib/privacy';
 	import { changePlan } from '$lib/planActions';
 	import { createRoutines, archiveRoutine } from '$lib/routine';
 	import { chooseStandardPlan } from '$lib/onboard';
@@ -38,8 +36,8 @@
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
 	import { planForDay, routineFor, dayShort, WEEK_ORDER } from '$lib/schedule';
 	import { hasOwnKraft, UPDATE_PATH } from '$lib/planentry';
-	import { CONSENT_TEXTS, CURRENT_TEXT, loadConsent, readConsent, setConsent, hasA, hasB, consentStatus, bAllowed } from '$lib/consent';
-	import { onboarding, withOnboarding, stepsFor, nextStep, stageProgress, stagesIn, resumeStep, profileEmpty, TITLES } from '$lib/onboarding';
+	import { CONSENT_TEXTS, loadConsent, readConsent, setConsent, hasA, hasB, consentStatus, bAllowed } from '$lib/consent';
+	import { onboarding, withOnboarding, stepsFor, nextStep, stageProgress, resumeStep, profileEmpty, TITLES } from '$lib/onboarding';
 	import { live, startSession } from '$lib/live.svelte.js';
 	import { toaster } from '$lib/toast.svelte.js';
 	import { leaveGuard } from '$lib/leaveGuard.svelte.js';
@@ -49,24 +47,22 @@
 	import PageHeader from '$lib/PageHeader.svelte';
 	import { placePhoto } from '$lib/stockPhotos';
 	import LockedNote from '$lib/LockedNote.svelte';
-	import PlanPreview from '$lib/PlanPreview.svelte';
-	import Disclosure from '$lib/Disclosure.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
 	import CiteText from '$lib/CiteText.svelte';
-	import Message from '$lib/Message.svelte';
-	import Segment from '$lib/Segment.svelte';
-	import Chip from '$lib/Chip.svelte';
-	import ChoiceCard from '$lib/ChoiceCard.svelte';
-	import SettingRow from '$lib/SettingRow.svelte';
-	import Stepper from '$lib/Stepper.svelte';
 	import RestrictionSheet from '$lib/RestrictionSheet.svelte';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import OkText from '$lib/OkText.svelte';
-	import Plus from '@lucide/svelte/icons/plus';
-	import Trash from '@lucide/svelte/icons/trash';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import Check from '@lucide/svelte/icons/check';
+	import StepWelcome from './StepWelcome.svelte';
+	import StepData from './StepData.svelte';
+	import StepAbout from './StepAbout.svelte';
+	import StepTraining from './StepTraining.svelte';
+	import StepGoals from './StepGoals.svelte';
+	import StepHealth from './StepHealth.svelte';
+	import StepPlan from './StepPlan.svelte';
+	import StepDone from './StepDone.svelte';
+	import { setOnb } from './context.js';
 
 	const toast = toaster();
 	let barIn = $state(52); // Höhe der Leiste (ohne Ränder): der Rückgängig-Hinweis steht darüber
@@ -560,6 +556,42 @@
 			toast.clear();
 		};
 	});
+
+	// Teile der Seite (context.js): Veränderliches als Getter, Funktionen und Konstanten fest
+	setOnb({
+		get busy() { return busy; },
+		get catalog() { return catalog; },
+		get coachV() { return coachV; },
+		get consentA() { return consentA; },
+		get sheet() { return sheet; }, set sheet(v) { sheet = v; },
+		get picker() { return picker; }, set picker(v) { picker = v; },
+		get counts() { return counts; }, set counts(v) { counts = v; },
+		get done() { return done; },
+		get form() { return form; },
+		get pform() { return pform; },
+		get list() { return list; },
+		get bodyOk() { return bodyOk; },
+		get steps() { return steps; },
+		get restrictions() { return restrictions; },
+		get kraftView() { return kraftView; },
+		get minutesView() { return minutesView; },
+		get ausdauerView() { return ausdauerView; },
+		get chosenGoals() { return chosenGoals; },
+		get weightLine() { return weightLine; },
+		get ease() { return ease; },
+		get autoKeys() { return autoKeys; },
+		get pErr() { return pErr; },
+		get result() { return result; },
+		get currentCheck() { return currentCheck; },
+		get focusMsg() { return focusMsg; },
+		get weekDone() { return weekDone; },
+		get remindLink() { return remindLink; },
+		get planLine() { return planLine; },
+		get todayRoutine() { return todayRoutine; },
+		get nextTraining() { return nextTraining; },
+		EASE_LABEL, GOAL_OPTIONS, adoptLegacy, declineLegacy, easeNotNeeded, frame, goalToggle, later,
+		legacy, noRestrictions, removeRestriction, restrictionTitle, standard, tagList, toggleEase, toggleFocus
+	});
 </script>
 
 <svelte:head><title>Willkommen · Valo</title></svelte:head>
@@ -594,147 +626,23 @@
 
 		{#if step === 'willkommen'}
 			<section class="ob-body">
-				<p class="ob-lead">Fragen zu Zeit, Zielen und Geräten, alle freiwillig. Danach schlägt die App Routinen und einen Wochenplan vor.</p>
-				<ol class="ob-stages" aria-label="Etappen">
-					{#each stagesIn(steps) as s, i (s)}<li><span class="ob-num" aria-hidden="true">{i + 1}</span>{s}</li>{/each}
-				</ol>
-				<p class="ob-note">Alles lässt sich später ändern. Lässt du alles offen, startest du mit 2× Kraft und 1× Ausdauer pro Woche.</p>
-				<!-- Ohne Einwilligung A legt die App nichts an (F6, Server-Sperre): der Standardplan erst danach -->
-				{#if legacy || consentA === true}<button type="button" class="tl-textbtn ob-alt" disabled={busy} onclick={standard}>Ohne Fragen: Standardplan nehmen</button>{/if}
-				<button type="button" class="tl-textbtn ob-alt" onclick={later}>Später einrichten</button>
+				<StepWelcome />
 			</section>
 		{:else if step === 'daten'}
 			<section class="ob-body">
-				<p class="ob-lead">{CONSENT_A_REQUIRED}</p>
-				<ul class="ob-facts">
-					{#each ONBOARDING_FACTS as f (f.label)}<li><b>{f.label}:</b>{' '}{f.text}</li>{/each}
-				</ul>
-				<div class="ob-consent" data-consent="a">
-					<p class="ob-qhead"><b>Einwilligung</b>{@render info('daten', 'Deine Daten')}</p>
-					{@render why('Trainings-, Körper- und Pulsdaten können Gesundheitsdaten sein; die App speichert sie nur mit deiner Einwilligung. Ohne sie speichert die App nichts am Server.', 'daten')}
-					<p class="ob-text">{CONSENT_TEXTS[CURRENT_TEXT.a].text}</p>
-					<p class="ob-small">{REVOKE_A}</p>
-					<a class="ob-link" href="/datenschutz">Datenschutzerklärung lesen</a>
-				</div>
+				<StepData {info} {why} />
 			</section>
 		{:else if step === 'ueber'}
 			<section class="ob-body">
-				<p class="ob-lead">Damit rechnet die App Kalorien, BMI und deinen Ausdauer-Puls. Gewicht und Größe können auch die Reihenfolge der Übungen im Vorschlag ändern, ab 65 schlägt der Plan Gleichgewicht vor.</p>
-				<div class="ob-grid">
-					<label class="ob-field">Geburtsjahr
-						<input inputmode="numeric" autocomplete="bday-year" bind:value={pform.birth_year} placeholder="z.&nbsp;B. 1985" aria-invalid={pErr.birth_year ? 'true' : undefined} />
-						{#if pErr.birth_year}<small class="ob-err">{pErr.birth_year}</small>{/if}
-					</label>
-					<div class="ob-field ob-full">
-						<span id="ob-sex">Geschlecht</span>
-						<Segment options={[{ key: 'm', label: 'Mann' }, { key: 'f', label: 'Frau' }, { key: '', label: 'Keine Angabe', neutral: true }]} value={pform.sex} labelledby="ob-sex" size="sm" onchange={(k) => (pform.sex = k)} />
-					</div>
-					<label class="ob-field">Gewicht
-						<span class="ob-unit"><input inputmode="decimal" bind:value={pform.weight_kg} placeholder="z.&nbsp;B. 78,5" aria-invalid={pErr.weight_kg ? 'true' : undefined} /><span aria-hidden="true">kg</span></span>
-						{#if pErr.weight_kg}<small class="ob-err">{pErr.weight_kg}</small>{/if}
-					</label>
-					<label class="ob-field">Größe
-						<span class="ob-unit"><input inputmode="decimal" bind:value={pform.height_cm} placeholder="z.&nbsp;B. 178" aria-invalid={pErr.height_cm ? 'true' : undefined} /><span aria-hidden="true">cm</span></span>
-						{#if pErr.height_cm}<small class="ob-err">{pErr.height_cm}</small>{/if}
-					</label>
-				</div>
-				<Disclosure variant="info" summary="Mehr angeben: Taille, Ruhepuls">
-					<div class="ob-grid">
-						<label class="ob-field">Taille
-							<span class="ob-unit"><input inputmode="decimal" bind:value={pform.waist} aria-invalid={pErr.waist ? 'true' : undefined} /><span aria-hidden="true">cm</span></span>
-							{#if pErr.waist}<small class="ob-err">{pErr.waist}</small>{/if}
-						</label>
-						<label class="ob-field">Ruhepuls
-							<span class="ob-unit"><input inputmode="numeric" bind:value={pform.hr_rest} aria-invalid={pErr.hr_rest ? 'true' : undefined} /><span aria-hidden="true">/min</span></span>
-							{#if pErr.hr_rest}<small class="ob-err">{pErr.hr_rest}</small>{/if}
-						</label>
-					</div>
-					<p class="ob-small">Taille: Mitte zwischen unterster Rippe und Beckenkamm (knapp über dem Bauchnabel), normal ausatmen, dann messen. Sie dient als Gegenprobe zum BMI.</p>
-				</Disclosure>
+				<StepAbout />
 			</section>
 		{:else if step === 'training'}
 			<section class="ob-body">
-				<div class="ob-q">
-					<p class="ob-qhead"><b id="ob-exp">Wie lange trainierst du schon Kraft?</b>{@render info('exp', 'Erfahrung')}</p>
-					{@render why('Danach richtet sich die Vorgabe für die Zahl der Kraft-Einheiten [2]. Es ist nur eine Vorgabe, viele Pläne funktionieren [1].', 'exp')}
-					<div class="ob-cards" role="radiogroup" use:radioGroup aria-labelledby="ob-exp">
-						{#each EXPERIENCE as o (o.key)}
-							<ChoiceCard title={o.label} checked={form.experience === o.key} onclick={() => (form.experience = form.experience === o.key ? '' : o.key)} />
-						{/each}
-					</div>
-				</div>
-				<div class="ob-q ob-row">
-					<span class="ob-lbl">Kraft: Tage pro Woche</span>
-					<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" onchange={(v) => (form.kraft = v)} />
-				</div>
-				{#if Number(kraftView) === 1}<p class="ob-small" role="note">Leitlinien nennen mindestens 2× Kraft pro Woche.</p>{/if}
-				<div class="ob-q">
-					<span class="ob-lbl" id="ob-min">Minuten je Kraft-Einheit</span>
-					<div class="ob-chips" role="radiogroup" use:radioGroup aria-labelledby="ob-min">
-						{#each MINUTES as m (m)}
-							<Chip checked={minutesView === m} onclick={() => (form.minutes = m)}>{m}</Chip>
-						{/each}
-					</div>
-				</div>
-				<Disclosure variant="info" summary="Arbeit überwiegend sitzend?">
-					<Segment options={WORK} value={form.work} label="Arbeit" cols={2} size="sm" deselect onchange={(k) => (form.work = k)} />
-					<p class="ob-small">Bei sitzender Arbeit achtet der Plan-Check auf Hüfte und Rumpf.</p>
-				</Disclosure>
+				<StepTraining {info} {why} />
 			</section>
 		{:else if step === 'ziele'}
 			<section class="ob-body">
-				<div class="ob-q">
-					<p class="ob-qhead"><b id="ob-goal">Was ist dir wichtig?</b>{@render info('goal', 'Ziele')}</p>
-					{@render why('Im Planvorschlag verschieben Ziele nur Vorgaben. Gesundheit, Ausdauer und Gewicht ändern die Ausdauer-Minuten pro Woche [6][71]. Kraft ändert den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77].', 'goal')}
-					<div class="ob-chips ob-wrap" role="group" aria-labelledby="ob-goal">
-						{#each GOALS as g (g.key)}
-							<Chip check pressed={form.goals[g.key] > 0} onclick={() => goalToggle(g.key)}>{g.label}</Chip>
-						{/each}
-					</div>
-				</div>
-				{#if bodyOk && form.goals.gewicht > 0}
-					<label class="ob-field">Zielgewicht
-						<span class="ob-unit"><input inputmode="decimal" bind:value={pform.goal_kg} aria-invalid={pErr.goal_kg ? 'true' : undefined} /><span aria-hidden="true">kg</span></span>
-						{#if pErr.goal_kg}<small class="ob-err">{pErr.goal_kg}</small>{/if}
-						{#if weightLine}<small class="ob-small">{weightLine}</small>{/if}
-					</label>
-				{/if}
-				<div class="ob-q ob-row">
-					<span class="ob-lbl">Ausdauer: Tage pro Woche</span>
-					<Stepper value={ausdauerView} min={0} max={6} label="Ausdauer: Tage pro Woche" onchange={(v) => (form.ausdauer = v)} />
-				</div>
-				{#if chosenGoals.length}
-					<Disclosure variant="info" summary="Gewichten">
-						{#each chosenGoals as g (g.key)}
-							<div class="ob-goalrow">
-								<span id="og-{g.key}">{g.label}</span>
-								<Segment size="sm" options={GOAL_OPTIONS} value={form.goals[g.key]} labelledby="og-{g.key}" optionLabel={(w) => `${w.label}: ${g.label}`} onchange={(k) => (form.goals[g.key] = k)} />
-							</div>
-						{/each}
-					</Disclosure>
-				{/if}
-				<Disclosure variant="info" summary="Etwas besonders trainieren?">
-					<p class="ob-small">Höchstens {MAX_FOCUS}. Etwa 10 Sätze pro Woche je Muskelgruppe.</p>
-					<div class="ob-chips ob-wrap">
-						{#each FOCUS_GROUPS as g (g.key)}
-							<Chip check pressed={form.focus.includes(g.key)} onclick={() => toggleFocus(g.key)}>{g.label}</Chip>
-						{/each}
-					</div>
-					{#if focusMsg}<p class="ob-small" role="status">{focusMsg}</p>{/if}
-				</Disclosure>
-				{#if bodyOk}
-					<Disclosure variant="info" summary="Was fällt dir schwer?">
-						<SettingRow title="Am Boden" help="Hinlegen, Aufstehen, Stütz auf den Händen" checked={!!ease.floor} onchange={(e) => toggleEase('floor', e.currentTarget.checked)} />
-						<SettingRow title="Stoßbelastung" help={ease.impact === 'restriction' ? 'an wegen deiner Einschränkung' : 'Laufen, Sprünge'} checked={!!ease.impact} disabled={ease.impact === 'restriction'} onchange={(e) => toggleEase('impact', e.currentTarget.checked)} />
-						{#if autoKeys.length && ease.open.length}
-							<div class="ob-auto" data-ease-auto>
-								<p class="ob-small">{autoKeys.map((k) => EASE_LABEL[k]).join(' und ')}: automatisch an (BMI&nbsp;≥&nbsp;30)</p>
-								<button type="button" class="tl-textbtn tl-textbtn--info" onclick={() => easeNotNeeded(ease.open)}>Nicht nötig</button>
-							</div>
-						{/if}
-						<p class="ob-small">Ändert nur die Reihenfolge im Vorschlag, nichts fällt weg.</p>
-					</Disclosure>
-				{/if}
+				<StepGoals {info} {why} />
 			</section>
 		{:else if step === 'gesundheitsangaben'}
 			<section class="ob-body">
@@ -748,82 +656,15 @@
 			</section>
 		{:else if step === 'gesundheit'}
 			<section class="ob-body">
-				<div class="ob-q" role="group" aria-labelledby="ob-med">
-					<p class="ob-qhead"><b id="ob-med">{MED_QUESTION}</b>{@render info('med', 'Gesundheit')}</p>
-					<p class="ob-small" data-med-examples>{MED_EXAMPLES}</p>
-					{@render why('Diese Punkte sind die Grundlage des ACSM-Screenings [4]; ausführlicher ist der PAR-Q+ [5].', 'med')}
-					<Segment options={CLEARANCE} value={form.medical_clearance} label="Ärztlich zu klären" size="sm" deselect onchange={(k) => (form.medical_clearance = k)} />
-					{#if form.medical_clearance === 'ja'}<Message kind="info" text="Bitte vor anstrengenden Einheiten ärztlich klären. Der Plan bleibt ein Vorschlag." />{/if}
-				</div>
-				<div class="ob-q" role="group" aria-labelledby="ob-res">
-					<p class="ob-qhead"><b id="ob-res">Einschränkungen</b>{@render info('res', 'Einschränkungen')}</p>
-					{@render why('Was erlaubt ist, entscheidet dein Behandlungsteam [51]. Die App meidet, was du einträgst, und weist auf den Rest nur hin.', 'res')}
-					<p class="ob-small">Einschränkungen speichert die App gleich, auch wenn du danach ohne Angaben weitergehst.</p>
-					{#if showLegacyCard(coachV)}
-						<div class="ob-rest">
-							<b>Vorschlag: Schulter · operiert</b>
-							<p class="ob-small">Meiden: {tagList(LEGACY_SHOULDER.avoid)} · Nur Hinweis: {tagList(LEGACY_SHOULDER.ask)}</p>
-							<div class="ob-racts">
-								<button type="button" class="secondary" onclick={adoptLegacy}>Übernehmen</button>
-								<button type="button" class="secondary" onclick={declineLegacy}>Nicht übernehmen</button>
-							</div>
-						</div>
-					{/if}
-					{#each restrictions as r, i (i)}
-						<div class="ob-rest">
-							<b>{restrictionTitle(r)}</b>
-							{#if r.avoid.length}<p class="ob-small">Meiden: {tagList(r.avoid)}</p>{/if}
-							<button type="button" class="tl-textbtn ob-del" onclick={() => removeRestriction(i)}><Trash aria-hidden="true" />Löschen</button>
-						</div>
-					{/each}
-					{#if restrictionsDecided(coachV) && !restrictions.length && !showLegacyCard(coachV)}<p class="ob-small"><OkText text="Keine Einschränkungen" ok /></p>{/if}
-					<div class="ob-racts">
-						{#if !restrictionsDecided(coachV) && !showLegacyCard(coachV)}<button type="button" class="secondary" onclick={noRestrictions}>Keine</button>{/if}
-						{#if restrictions.length < MAX_RESTRICTIONS}<button type="button" class="secondary" onclick={() => (sheet = { index: -1 })}><Plus aria-hidden="true" />Hinzufügen</button>{/if}
-					</div>
-				</div>
+				<StepHealth {info} {why} />
 			</section>
 		{:else if step === 'plan'}
 			<section class="ob-body">
-				{#if result}
-					<PlanPreview {result} exercises={catalog.exercises} {list} {currentCheck} bind:counts onease={bodyOk ? easeNotNeeded : null} />
-					<Disclosure variant="info" summary="Tage und Minuten ändern">
-						<p class="ob-small">Ändert dein Trainingsprofil sofort; der Vorschlag rechnet neu.</p>
-						<div class="ob-row"><span class="ob-lbl">Kraft: Tage pro Woche</span><Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" onchange={(v) => frame('kraft', v)} /></div>
-						<div class="ob-row"><span class="ob-lbl">Ausdauer: Tage pro Woche</span><Stepper value={String(result.frame.ausdauer)} min={0} max={6} label="Ausdauer: Tage pro Woche" onchange={(v) => frame('ausdauer', v)} /></div>
-						<span class="ob-lbl" id="ob-fmin">Minuten je Kraft-Einheit</span>
-						<div class="ob-chips" role="radiogroup" use:radioGroup aria-labelledby="ob-fmin">
-							{#each MINUTES as m (m)}<Chip checked={result.frame.minutes === m} onclick={() => frame('minutes', m)}>{m}</Chip>{/each}
-						</div>
-						{#if result.frame.kraft === 2}
-							<span class="ob-lbl" id="ob-split">Aufteilung</span>
-							<Segment options={[{ key: 'ganzkoerper', label: 'Ganzkörper' }, { key: 'ober_unter', label: 'Ober-/Unterkörper' }]} value={result.frame.split} labelledby="ob-split" size="sm" onchange={(k) => frame('split', k)} />
-						{/if}
-						<button type="button" class="tl-textbtn" onclick={() => (picker = true)}>Übung gibt es in deinem Studio nicht?</button>
-					</Disclosure>
-				{:else}
-					<Skeleton kind="card" rows={3} label="Übungen werden geladen …" testid="plan-skeleton" />
-				{/if}
+				<StepPlan />
 			</section>
 		{:else if step === 'fertig'}
 			<section class="ob-body">
-				<p class="ob-lead"><OkText ok saved text={[`${done?.kind === 'standard' ? 'Standardplan angelegt' : 'Routinen und Wochenplan angelegt'}${planLine ? ':' : '.'}`, planLine, todayRoutine ? `Heute ist ${routineLabel(todayRoutine.name)} dran.` : ''].filter(Boolean).join(' ')} /></p>
-				{#if done?.kind === 'standard'}<p class="ob-small">Alles lässt sich im Tab „Plan“ ändern.</p>{/if}
-				<ul class="ob-week" data-week-done>
-					{#each weekDone.filter((w) => w.name) as w (w.day)}
-						<li data-day={w.day}><b>{dayShort(w.day)}</b><span>{w.name}</span>{#if w.time}<small>{w.time}</small>{/if}</li>
-					{/each}
-					{#if weekDone.some((w) => !w.name)}
-						{@const rest = weekDone.filter((w) => !w.name).map((w) => w.day)}
-						<!-- Ruhetage in einer Zeile wie im Wochenplan (N25, Korrektur B14) -->
-						<li class="rest restline" data-rest={rest.join(',')}><span aria-hidden="true">Ruhetage: {rest.map(dayShort).join(' · ')}</span><span class="sr-only">Ruhetage: {rest.map((d) => WEEKDAYS[d]).join(', ')}</span></li>
-					{/if}
-				</ul>
-				{#if !todayRoutine && nextTraining}<p class="ob-small">Nächste Einheit: {nextTraining}</p>{/if}
-				{#if remindLink}
-					<p class="ob-small">Zu diesen Uhrzeiten kann dich die App erinnern.</p>
-					<a class="tl-textbtn" href="/einstellungen/mitteilungen">Mitteilungen einschalten</a>
-				{/if}
+				<StepDone />
 			</section>
 		{/if}
 
@@ -887,45 +728,12 @@
 		.ob[data-dir] .ob-body { animation: none; }
 	}
 	.ob-lead { margin: 0; font-size: var(--fs-xl); line-height: 1.45; }
-	.ob-note, .ob-small { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }
+	.ob-small { margin: 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }
 	.ob-text { margin: 0; font-size: var(--fs-base); line-height: 1.5; }
-	.ob-stages { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-	.ob-stages li { display: flex; align-items: center; gap: 12px; font-size: var(--fs-lg); font-weight: 600; }
-	.ob-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--control-border); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
-	.ob-alt { justify-self: start; }
-	.ob-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--fs-base); line-height: 1.45; }
 	.ob-consent { display: grid; gap: 8px; padding: var(--card-pad); border: var(--card-border-width, 1px) solid var(--border); border-radius: var(--card-radius); background: var(--card); }
-	.ob-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); font-weight: 600; font-size: var(--fs-base); }
 	.ob-qhead { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(44px, auto); align-items: center; column-gap: 4px; font-size: var(--fs-lg); line-height: 1.4; }
-	.ob-q { display: grid; gap: 8px; }
-	.ob-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-	.ob-lbl { font-weight: 600; font-size: var(--fs-lg); }
-	.ob-cards { display: grid; gap: 8px; }
-	.ob-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-	.ob-chips.ob-wrap { display: flex; flex-wrap: wrap; }
-	.ob-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-	.ob-full { grid-column: 1 / -1; }
-	.ob-field { display: grid; gap: 4px; font-size: var(--fs-base); font-weight: 600; align-content: start; }
-	.ob-field input { width: 100%; font-size: 16px; font-weight: 400; }
-	.ob-unit { position: relative; display: block; }
-	.ob-unit input { padding-right: 44px; }
-	.ob-unit > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-weight: 400; color: var(--muted-foreground); pointer-events: none; }
-	.ob-err { font-size: var(--fs-sm); font-weight: 400; color: var(--destructive-ink); }
-	.ob-field .ob-small { font-weight: 400; }
-	.ob-goalrow { display: grid; gap: 4px; margin-top: 8px; }
-	.ob-rest { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--card-radius); background: var(--card); }
-	.ob-racts { display: flex; flex-wrap: wrap; gap: 8px; }
-	.ob-racts button { flex: 1 1 auto; white-space: nowrap; }
-	.ob-del { justify-self: start; gap: 6px; color: var(--destructive-ink); }
-	.ob-week { list-style: none; margin: 0; padding: 0 var(--card-pad); display: grid; border: var(--card-border-width, 1px) solid var(--border); border-radius: var(--card-radius); background: var(--card); }
-	.ob-week li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--border); font-size: var(--fs-base); overflow-wrap: anywhere; }
-	.ob-week li:first-child { border-top: 0; }
-	.ob-week b { color: var(--muted-foreground); }
-	.ob-week .rest span, .ob-week small { color: var(--muted-foreground); }
-	.ob-week .restline { grid-template-columns: minmax(0, 1fr); }
 	.ob-msg { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); line-height: 1.4; color: var(--destructive-ink); }
 	.ob-msg.ob-off { color: var(--muted-foreground); }
 	.ob-msg :global(svg) { width: 16px; height: 16px; flex: none; }
 	.ob-bubble { margin-top: -4px; }
-	.ob-auto { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 </style>

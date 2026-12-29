@@ -15,6 +15,7 @@ import { goalLog, goalAt, goalFromPlan } from '../../src/lib/goal.js';
 import { routines } from '../../src/lib/data.js';
 import { weekStart } from '../../src/lib/stats.js';
 import { dayKey } from '../../src/lib/phase.js';
+import { pageSource } from '../helpers/pageSource.js';
 
 const { exercises, templates } = loadSeed();
 const NEW = { id: 'u2', created: '2026-12-05 09:00:00.000Z' };
@@ -270,7 +271,7 @@ test('frameOf: Vorgabe der Minuten auf „Erfahrung und Zeit“ = Rahmen des Vor
 	const res = suggestPlan({ coach: {}, profile: {}, body: [], exercises, entries: [], current, phaseKey: 'a', now: new Date('2026-12-06T10:00:00Z'), legacy: false });
 	assert.equal(frame.minutes, res.frame.minutes);
 	assert.equal(frame.ausdauer, res.frame.ausdauer);
-	const page = readFileSync(new URL('../../src/routes/willkommen/+page.svelte', import.meta.url), 'utf8');
+	const page = pageSource('willkommen');
 	assert.match(page, /minutesView = \$derived\(Number\(form\.minutes\) \|\| frameNow\.minutes\)/, 'die Frage zeigt dieselbe Vorgabe');
 	assert.match(page, /frameOf\(\{[\s\S]{0,120}current, phaseKey: phaseKey\(\)/);
 });
