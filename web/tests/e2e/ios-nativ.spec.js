@@ -263,7 +263,7 @@ test('Widget: nach dem Speichern „Heute erledigt“, ohne Start zu öffnen; ne
 	await firstSets(page);
 	await endTraining(page);
 	expect((await last()).done).toBe('');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/\/einheit/);
 	await expect.poll(async () => (await last()).done).toBe('2026-12-21');
 	expect((await last()).week.kraft).toBe(1);

@@ -2,7 +2,7 @@
 	// „Satz ändern“ beim Bearbeiten (L-E24): dieselbe Bedienung wie in der Einheit – Gewicht und Wdh (bzw. Sekunden) mit
 	// −/+, Satzart Arbeitssatz | Aufwärmen | Drop, „Bis Muskelversagen“ (nicht bei Aufwärmen), Reserve (nur Arbeitssatz,
 	// nicht bei Zeit) und „Satz löschen“. Das Sheet ändert einen eigenen Entwurf; „Fertig“ übernimmt ihn ins Formular
-	// (gespeichert wird erst mit „Änderungen speichern“), Schließen mit Änderungen fragt nach (Muster B0).
+	// (gespeichert wird erst mit „Speichern“ auf der Seite), Schließen mit Änderungen fragt nach (Muster B0).
 	import BottomSheet from './BottomSheet.svelte';
 	import RirPicker from './RirPicker.svelte';
 	import NumStepper from './NumStepper.svelte';

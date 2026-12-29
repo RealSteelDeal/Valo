@@ -299,7 +299,7 @@
 
 		<ActionBar class="savebar" sticky>
 			{#if msg || invalidMsg}<p class="msg" role="alert">{msg || invalidMsg}</p>{/if}
-			<button class="primary" disabled={saving || (mode !== 'new' && !dirty && !rejected)} onclick={save}>{saving ? 'Speichert …' : mode === 'new' ? 'Aktivität speichern' : dirty ? 'Änderungen speichern' : rejected ? 'Erneut hochladen' : 'Keine Änderungen'}</button>
+			<button class="primary" disabled={saving || (mode !== 'new' && !dirty && !rejected)} onclick={save}>{saving ? 'Speichert …' : mode === 'new' || dirty ? 'Speichern' : rejected ? 'Erneut hochladen' : 'Keine Änderungen'}</button>
 		</ActionBar>
 	{/if}
 </main>

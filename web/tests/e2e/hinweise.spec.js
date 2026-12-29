@@ -39,7 +39,7 @@ test('Wartende Einheit mit unbekannter Übung: eigener Grund, Tauschen und Speic
 	const picker = page.getByRole('dialog');
 	await picker.getByRole('searchbox').fill('Beinpresse');
 	await picker.getByRole('button', { name: /^Beinpresse/ }).first().click();
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect.poll(() => db.sessions.length).toBe(1);
 	await expect.poll(() => db.set_logs.length).toBe(1);
 	await expect(page.locator('.rejbox')).toHaveCount(0);
@@ -59,7 +59,7 @@ test('Pulsgurt antwortet beim Speichern nicht: Einheit gespeichert, Zusammenfass
 	await login(page);
 	await startRoutine(page);
 	await endTraining(page);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await openSummaryMore(page);
 	await expect(page.getByTestId('hr-missed')).toHaveText('Ohne Puls gespeichert: Die Messwerte vom Pulsgurt ließen sich nicht lesen.');
 	await expect.poll(() => db.sessions.length).toBe(1);

@@ -850,12 +850,12 @@ test('Celebrate: Meilenstein in der Zusammenfassung', async ({ page }, ti) => {
 	await login(page);
 	await startRoutine(page);
 	await endTraining(page);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	const feier = page.getByTestId('milestone-feier');
 	await feier.waitFor({ timeout: 10000 });
 	await page.waitForTimeout(1200);
-	await S(page, ti, 'celebrate', 'Neuer Meilenstein (Feier)', 'Popup', '/einheit', 'src/lib/Celebrate.svelte', 'Einheit beenden › Einheit speichern (10. Einheit)');
+	await S(page, ti, 'celebrate', 'Neuer Meilenstein (Feier)', 'Popup', '/einheit', 'src/lib/Celebrate.svelte', 'Einheit beenden › Speichern (10. Einheit)');
 });
 
 test('Desktop 1280 px: Einstellungen', async ({ page }, ti) => {

@@ -89,7 +89,7 @@ test('Foto wechselt nach jeder Einheit: Schritt 1 und Zusammenfassung zeigen das
 	await expect(band).toHaveAttribute('src', /\/fotos\/hero_kraft_m_3\.webp\?v=/);
 	const src = await band.getAttribute('src');
 	await endTraining(page);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('main.done .sumphoto img')).toHaveAttribute('src', src);
 	expect(await page.evaluate(() => localStorage.getItem('tl-photo-turn'))).toBe('3');
 });

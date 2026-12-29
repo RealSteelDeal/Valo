@@ -136,7 +136,7 @@ test('Bearbeiten: Übung über den Picker hinzufügen, Sekunden statt Wiederholu
 	await d.getByLabel('Sekunden Satz 1 ändern', { exact: true }).fill('30');
 	await d.getByRole('button', { name: 'Fertig' }).click();
 	await expect(d).toHaveCount(0);
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	const created = db.batches[0].filter((r) => /set_logs/.test(r.url)).map((r) => r.body);
 	expect(created).toEqual([

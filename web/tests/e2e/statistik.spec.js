@@ -85,7 +85,7 @@ test('Abschluss: „n. Einheit im Monat“ mit Vergleich zum Vormonat', async ({
 	await startRoutine(page);
 	await logSet(page);
 	await endTraining(page);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor(); // mit Feier steht dort ein Trainersatz (Countdown-Paket)
 	const month = new Date().toLocaleDateString('de-AT', { month: 'long', timeZone: 'Europe/Vienna' });
 	await expect(page.getByTestId('month-line')).toContainText(`1. Einheit im ${month}`);

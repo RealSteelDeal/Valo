@@ -12,7 +12,7 @@ const OUT = 'build-stats/element/verlauf-koerper';
 const NOW = '2026-12-14T08:00:00Z'; // Montag
 const DESTRUCTIVE = /löschen|entfernen|verwerfen|zurücksetzen|abmelden|Ja, /i;
 // Was den Zustand dauerhaft ändert, kommt nach allen anderen Tipps des Tests
-const COMMIT = /^(Verstanden|Pausieren|Übernehmen|Nicht mehr zeigen|Speichern|Eintragen|Hinzufügen|Änderungen speichern|Einheit speichern|Wählen|Verlängern|Serie beenden|Beenden)/i;
+const COMMIT = /^(Verstanden|Pausieren|Übernehmen|Nicht mehr zeigen|Speichern|Eintragen|Hinzufügen|Wählen|Verlängern|Serie beenden|Beenden)/i;
 
 function preset({ sessions = true, acts = true, extra = 0 } = {}) {
 	const p = presetRoutines();
@@ -384,13 +384,13 @@ const SCREENS = {
 	'nachtragen': { setup: {}, states: [
 		{ name: 'schritt1', url: '/einheiten/bearbeiten?neu' },
 		{ name: 'schritt2', url: '/einheiten/bearbeiten?neu', prep: [async (p) => { await p.getByRole('button', { name: 'Weiter' }).click(); await p.waitForTimeout(500); }] },
-		{ name: 'fehler', url: '/einheiten/bearbeiten?neu', noTap: true, prep: [async (p) => { await p.getByRole('button', { name: 'Weiter' }).click(); await p.waitForTimeout(400); await p.getByRole('button', { name: 'Einheit speichern' }).click(); await p.waitForTimeout(700); }] }
+		{ name: 'fehler', url: '/einheiten/bearbeiten?neu', noTap: true, prep: [async (p) => { await p.getByRole('button', { name: 'Weiter' }).click(); await p.waitForTimeout(400); await p.getByRole('button', { name: 'Speichern', exact: true }).click(); await p.waitForTimeout(700); }] }
 	] },
 	'nachtragen-leer': { setup: { sessions: false }, states: [
 		{ name: 'schritt2-ohne-vorwerte', url: '/einheiten/bearbeiten?neu', prep: [async (p) => { await p.getByRole('button', { name: 'Weiter' }).click(); await p.waitForTimeout(500); }] }
 	] },
 	'einheit-fehler': { setup: {}, failAfterLoad: true, states: [
-		{ name: 'speichern-503', url: '/einheiten/bearbeiten?id=ps5', noTap: true, prep: [async (p) => { await p.getByTestId('session-view').waitFor(); await p.getByRole('button', { name: 'Bearbeiten' }).click(); await p.waitForTimeout(300); await p.getByLabel('Dauer (Minuten)').fill('61'); await p.getByRole('button', { name: 'Änderungen speichern' }).click(); await p.waitForTimeout(900); }] },
+		{ name: 'speichern-503', url: '/einheiten/bearbeiten?id=ps5', noTap: true, prep: [async (p) => { await p.getByTestId('session-view').waitFor(); await p.getByRole('button', { name: 'Bearbeiten' }).click(); await p.waitForTimeout(300); await p.getByLabel('Dauer (Minuten)').fill('61'); await p.getByRole('button', { name: 'Speichern', exact: true }).click(); await p.waitForTimeout(900); }] },
 		{ name: 'unbekannte-id', url: '/einheiten/bearbeiten?id=gibtsnicht', noTap: true }
 	] },
 	'koerper-daten': { setup: { more: true }, states: [
@@ -511,7 +511,7 @@ test('Element-Inventar gezielt', async ({ page }) => {
 	const kg = page.getByLabel(/^Gewicht .* Satz 1/).first();
 	await kg.fill('0'); await page.keyboard.press('Tab'); await page.waitForTimeout(300);
 	await page.getByLabel('Dauer (Minuten)').fill('60');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click().catch(() => {}); await page.waitForTimeout(700);
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click().catch(() => {}); await page.waitForTimeout(700);
 	await shot('bearbeiten-kg-0'); out.bearbKg0 = { url: page.url(), lines: (await txt()).split('\n').filter((l) => /Bitte|prüf|gespeichert|0 kg/i.test(l)).slice(0, 6) };
 	writeFileSync(`${dir}/gezielt.json`, JSON.stringify(out, null, 1));
 });

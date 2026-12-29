@@ -198,7 +198,7 @@ test('Timer läuft über die Sollzeit weiter (Überzeit), der Abschluss fragt �
 	await expect(page.locator('.finacc')).not.toContainText('16 statt 10 min?');
 	await measured.click();
 	await expect(measured).toHaveAttribute('aria-checked', 'true');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect.poll(() => db.cardio_logs.length).toBe(1);
 	expect(db.cardio_logs[0].minutes).toBe(16);
 });
@@ -221,7 +221,7 @@ test('Überzeit läuft beim Schrittwechsel weiter (Lukas 19. 12. 2026); ohne Ant
 	await expect(page.locator('button.go')).toHaveText(/Pause/);
 	await endTraining(page);
 	await expect(page.locator('.finacc')).toContainText('33 statt 10 min?');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect.poll(() => db.cardio_logs.length).toBe(1);
 	expect(db.cardio_logs[0].minutes).toBe(33);
 });

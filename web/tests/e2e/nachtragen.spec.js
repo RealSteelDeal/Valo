@@ -68,7 +68,7 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	await page.getByLabel('Gewicht Beinpresse Satz 1').fill('62,5');
 	await setShoulder(page, 2);
 	await setEffort(page, 6);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
 	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten&nachgetragen/);
 	await expect(page.getByRole('tabpanel', { name: 'Einheiten' }).getByRole('status')).toHaveText('Einheit nachgetragen.'); // ohne Netz: Liste
@@ -100,7 +100,7 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	await expect(page.getByRole('button', { name: /^Satz 2 · 20\s*kg\b.*: ändern, Beinpresse$/ })).toBeVisible();
 });
 
-test('Doppeltipp auf „Einheit speichern“ legt die Einheit nur einmal an', async ({ page, context }) => {
+test('Doppeltipp auf „Speichern“ legt die Einheit nur einmal an', async ({ page, context }) => {
 	let offline = false;
 	const db = await mockApi(page, { offline: () => offline, preset: { ...presetRoutines(), ...earlier(new Date(Date.now() - 7 * 86400000).toISOString()) } });
 	await login(page);
@@ -112,7 +112,7 @@ test('Doppeltipp auf „Einheit speichern“ legt die Einheit nur einmal an', as
 	await expect(page.locator('section.ex .extoggle')).toHaveCount(7);
 	// zweiter Tipp, bevor die Navigation die Seite ersetzt (auf einem langsamen iPhone reicht ein Doppeltipp)
 	await page.evaluate(() => {
-		const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Einheit speichern');
+		const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Speichern');
 		b.click();
 		b.click();
 	});
@@ -145,7 +145,7 @@ test('Ohne Routine: Ausdauer mit einem Cardio-Eintrag, Titel leer', async ({ pag
 	await setEffort(page, 6);
 	await expect(page.locator('.effort .ef-val')).toHaveText('6schwer');
 	await page.getByLabel('Minuten Ausdauer-Teil 1').fill('30');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	// L-V03: schon am Server → Leseansicht der neuen Einheit
 	await expect(page.getByTestId('session-view')).toBeVisible();
 	await expect(page.getByText('Einheit nachgetragen.')).toBeVisible();
@@ -188,7 +188,7 @@ test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch 
 	// Speicherversuch (G08 C): „Bitte 2 Sätze prüfen“, Sprung zum ersten Fehler, nichts landet in der Outbox
 	await page.evaluate(() => scrollTo(0, 0));
 	await expect(reps).not.toBeInViewport();
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.savebar .msg')).toHaveText('Bitte 2 Sätze prüfen.');
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(3);
 	await expect(reps).toBeInViewport();
@@ -273,7 +273,7 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await ruReps.fill('');
 	await ru.locator('.extoggle').click();
 	await expect(ru.locator('.extoggle')).toHaveAttribute('aria-expanded', 'false');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.savebar .msg')).toHaveText('Bitte 1 Satz prüfen.');
 	await expect(ru.locator('.extoggle')).toHaveAttribute('aria-expanded', 'true');
 	await expect(ruReps).toHaveAttribute('aria-invalid', 'true');
@@ -342,7 +342,7 @@ test('Apple Health: Häkchen an trägt genau einmal ein, aus gar nicht', async (
 		const box = page.getByRole('switch', { name: /In Apple Health eintragen/ });
 		await expect(box).toBeChecked(); // Vorgabe an, wenn verbunden
 		if (!on) await box.uncheck();
-		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await expect(page).toHaveURL(/nachgetragen|bearbeiten\?id=/);
 		await page.waitForTimeout(300); // Health schreibt im Hintergrund
 	}
@@ -360,7 +360,7 @@ test('Browser ohne Health: kein Häkchen', async ({ page }) => {
 	await login(page);
 	await openBackfill(page);
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
-	await expect(page.getByRole('button', { name: 'Einheit speichern' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toBeVisible();
 	await expect(page.getByText('In Apple Health eintragen')).toHaveCount(0);
 });
 
@@ -397,7 +397,7 @@ test('iPhone-App: nach dem Nachtragen für heute entfällt die heutige Erinnerun
 	await page.getByLabel('Wiederholungen Beinpresse Satz 2').fill('12');
 	await setShoulder(page, 2);
 	await setEffort(page, 6);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/nachgetragen|bearbeiten\?id=/);
 	await expect.poll(async () => (await refs()).some((r) => r.startsWith('reminder|2026-11-30|'))).toBe(false);
 	expect((await refs()).some((r) => r.startsWith('reminder|2026-12-02|'))).toBe(true); // andere Tage bleiben

@@ -192,7 +192,7 @@ test('V5 Einheit öffnen, Satz korrigieren, M1 Puls je Teil, löschen', async ({
 	await w.tap(kg, 'Gewicht Satz 1 ändern', { fill: '26' });
 	t = await snap(page, 'v5-bearbeiten-kg');
 	w.note(`Feld Kurzhantel sagt Bezug: ${/je Hand|einer Hantel/.test(t)}`);
-	await w.tap(page.getByRole('button', { name: 'Änderungen speichern' }), 'Änderungen speichern', { screen: true });
+	await w.tap(page.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern', { screen: true });
 	await page.waitForURL(/verlauf/).catch(() => {});
 	await snap(page, 'v5-gespeichert');
 	w.save();
@@ -207,7 +207,7 @@ test('V5 Einheit öffnen, Satz korrigieren, M1 Puls je Teil, löschen', async ({
 	if (await hr.count()) await m.tap(hr, 'Ø Puls Ausdauer-Teil 1', { fill: '121' });
 	else m.note('Feld „Ø Puls Ausdauer-Teil 1“ nicht gefunden');
 	await snap(page, 'm1-bearbeiten-puls');
-	await m.tap(page.getByRole('button', { name: 'Änderungen speichern' }), 'Speichern', { screen: true });
+	await m.tap(page.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern', { screen: true });
 	m.save();
 
 	const d = new Way(page, 'V5b', 'Einheit löschen');
@@ -241,7 +241,7 @@ test('V6 Einheit nachtragen, M1/M2 im Nachtragen', async ({ page }) => {
 	await snap(page, 'v6-schritt2-ganz', { full: true });
 	w.note(`Kurzzeilen: ${(t.match(/\d+ × [\d,]+ kg × \d+|Noch keine Werte/g) || []).slice(0, 6).join(' | ')}`);
 	w.note(`Schulter vorbelegt/Feld: ${/Schulter/.test(t)}`);
-	await w.tap(page.getByRole('button', { name: 'Einheit speichern' }), 'Einheit speichern', { screen: true });
+	await w.tap(page.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern', { screen: true });
 	await page.waitForTimeout(600);
 	t = await snap(page, 'v6-nach-speichern');
 	w.note(`Ergebnis: ${page.url()} · Meldung: ${/Bitte prüfen[^\n]*|Einheit nachgetragen\./.exec(t)?.[0] || '–'}`);
@@ -252,7 +252,7 @@ test('V6 Einheit nachtragen, M1/M2 im Nachtragen', async ({ page }) => {
 			if (!(await err.count())) break;
 			await w.tap(err, 'Nicht gemacht (Übung ohne Werte)');
 		}
-		await w.tap(page.getByRole('button', { name: 'Einheit speichern' }), 'Einheit speichern (2. Versuch)', { screen: true });
+		await w.tap(page.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern (2. Versuch)', { screen: true });
 		await page.waitForTimeout(600);
 		await snap(page, 'v6-nach-speichern-2');
 		w.note(`Ergebnis 2: ${page.url()}`);
@@ -481,7 +481,7 @@ test('I7 Puls vertippt im Bearbeiten', async ({ page }) => {
 	await w.tap(page.getByLabel(/^Ø Puls Ausdauer-Teil 1/), 'Ø Puls Ausdauer-Teil 1 = 1210', { fill: '1210' });
 	const t = await snap(page, 'i7-puls-vertippt');
 	w.note(`Feldfehler vor dem Speichern: ${/30|230|Puls:/.test(t.split('AUSDAUER')[1] || '')}`);
-	await w.tap(page.getByRole('button', { name: 'Änderungen speichern' }), 'Änderungen speichern', { screen: true });
+	await w.tap(page.getByRole('button', { name: 'Speichern', exact: true }), 'Speichern', { screen: true });
 	await page.waitForTimeout(800);
 	const t2 = await snap(page, 'i7-nach-speichern');
 	const c = db.cardio_logs.find((x) => x.id === 'psc7_0');

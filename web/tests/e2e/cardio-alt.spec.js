@@ -153,7 +153,7 @@ test('Bearbeiten: Aktivität und Intensität nachträglich ändern', async ({ pa
 	await expect(page.locator('details.cdet')).toHaveAttribute('open', ''); // Leeren klappt nicht unter dem Finger zu
 	await page.getByLabel('km/h Ausdauer-Teil 1').fill('8,5');
 	await page.getByLabel('Ø Puls Ausdauer-Teil 1').fill('140');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	expect(db.batches[0][0].body).toEqual({ role: 'main', phase: 'ausdauer', device: 'laufband_laufen', minutes: 28, speed_kmh: 8.5, incline_pct: 0, watts: 0, level: 0, rpm: 0, spm: 0, steps: 0, distance_km: 0, kcal: 0, elev_m: 0, floors: 0, avg_hr: 140 });
 });
