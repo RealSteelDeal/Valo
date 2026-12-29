@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-	yearReview, yearCards, yearOffer, reviewYear, reviewEnd, yearSeen, markYearSeen, endText, YEAR_KEYS, YEAR_MIN_SESSIONS, YEAR_FIRST
+	yearReview, yearCards, yearOffer, reviewYear, reviewEnd, yearSeen, markYearSeen, endText, yearSpan, yearSpanText, YEAR_KEYS, YEAR_MIN_SESSIONS, YEAR_FIRST
 } from '../../src/lib/yearReview.js';
 import { recordTimeline } from '../../src/lib/milestones.js';
 import { validProgress, mergeProgress } from '../../src/lib/progressField.js';
@@ -54,23 +54,48 @@ test('Sonstige Aktivitäten: zählende Minuten des Jahres gehen in die Ausdauer 
 	assert.equal(yearReview(list, 2026, { goal: KRAFT1, tracking, now, activities: acts }).zone2.minutes, 345);
 });
 
-test('Jahresgrenzen: nur Einheiten des Jahres, Bestwerte gegen den früheren Verlauf, Wochen nach ISO-Kalenderwoche', () => {
+test('Jahresgrenzen nach Kalenderwoche: KW 1 ab 29. 12. 2025, KW 53 bis 3. 1. 2027; Bestwerte gegen den früheren Verlauf', () => {
 	const list = [
-		ent(new Date(2025, 11, 30, 17), { sets: [set('bp', 60, 10)], cardio: z2(40) }), // Di der KW 1 2026, aber Jahr 2025
-		ent(new Date(2026, 0, 2, 17), { sets: [set('bp', 55, 10)], cardio: z2(20) }), // weniger als 2025: kein Bestwert
+		ent(new Date(2025, 11, 28, 17), { sets: [set('bp', 60, 10)], cardio: z2(40) }), // So der KW 52 2025
+		ent(new Date(2025, 11, 30, 17), { sets: [set('bp', 55, 10)], cardio: z2(20) }), // Di der KW 1 2026, schwächer als 2025
 		ent(new Date(2026, 0, 9, 17), { sets: [set('bp', 62.5, 10)] }), // Bestwert
-		ent(new Date(2027, 0, 5, 17), { sets: [set('bp', 70, 10)] }) // nächstes Jahr
+		ent(new Date(2027, 0, 2, 17), { sets: [set('bp', 65, 10)], cardio: z2(15) }), // Sa der KW 53 2026: Bestwert
+		ent(new Date(2027, 0, 4, 17), { sets: [set('bp', 70, 10)] }) // Mo der KW 1 2027
 	];
-	const r = yearReview(list, 2026, { goal: KRAFT1, tracking, now: new Date(2027, 0, 20) });
-	assert.equal(r.einheiten.value, 2);
-	assert.equal(r.bestwerte.value, 1);
-	assert.equal(r.zone2.minutes, 20);
-	// KW 1 2026 (29. 12.–4. 1.) gehört zu 2026 und zählt die Einheit vom 30. 12. für das Soll mit (Wochen wie überall)
-	assert.equal(r.soll.value >= 1, true);
+	const acts = [new Date(2025, 11, 28, 10), new Date(2025, 11, 29, 10), new Date(2027, 0, 3, 10), new Date(2027, 0, 4, 10)]
+		.map((d, i) => ({ started: d.toISOString(), duration: 10 ** i, counts: true }));
+	const opts = { goal: KRAFT1, tracking, now: new Date(2027, 0, 20) };
+	const r = yearReview(list, 2026, { ...opts, activities: acts });
+	assert.equal(r.einheiten.value, 3);
+	assert.deepEqual(r.bestwerte, { value: 2, exercises: 1 });
+	assert.equal(r.zone2.minutes, 35 + 10 + 100);
+	assert.deepEqual(r.soll, { value: 2, weeks: 53 }, 'alle 53 Wochen des Jahres; KW 1 und KW 53 erfüllt (mit den Aktivitäten)');
+	assert.deepEqual([yearReview(list, 2025, opts).einheiten.value, yearReview(list, 2027, opts).einheiten.value], [1, 1], 'jede Einheit in genau einem Jahr');
 	// spätere Einheiten als „jetzt“ zählen nicht
-	assert.equal(yearReview(list, 2026, { goal: KRAFT1, tracking, now: new Date(2026, 0, 5) }).einheiten.value, 1);
+	assert.equal(yearReview(list, 2026, { ...opts, now: new Date(2026, 0, 5) }).einheiten.value, 1);
 	// Bestwerte nennen die Übungen (recordTimeline mit Schlüsseln)
-	assert.deepEqual(recordTimeline(list, tracking).map((x) => x.keys), [[], [], ['bp'], ['bp']]);
+	assert.deepEqual(recordTimeline(list, tracking).map((x) => x.keys), [[], [], ['bp'], ['bp'], ['bp']]);
+});
+
+test('Anfang Jänner: die letzte Kalenderwoche läuft noch und ist erst nach dem Sonntag verfehlt', () => {
+	const goal = { kraft: 1, zone2: 0 };
+	const list = [ent(new Date(2026, 11, 22, 17))]; // KW 52
+	const soll = (now, more = []) => yearReview([...list, ...more], 2026, { goal, tracking, now }).soll;
+	assert.deepEqual(soll(new Date(2027, 0, 2, 9)), { value: 1, weeks: 1 }, 'KW 53 noch offen');
+	assert.deepEqual(soll(new Date(2027, 0, 3, 20)), { value: 1, weeks: 1 }, 'auch am Sonntagabend');
+	assert.deepEqual(soll(new Date(2027, 0, 4, 9)), { value: 1, weeks: 2 });
+	assert.deepEqual(soll(new Date(2027, 0, 3, 20), [ent(new Date(2027, 0, 3, 17))]), { value: 2, weeks: 2 });
+});
+
+test('Zeitraum des Jahres: Montag der KW 1 bis Sonntag der letzten KW, lückenlos', () => {
+	assert.equal(yearSpanText(2026), '29.12.2025 bis 3.1.2027');
+	assert.equal(yearSpanText(2027), '4.1.2027 bis 2.1.2028');
+	for (let y = 2024; y < 2040; y++) {
+		const { from, to } = yearSpan(y);
+		assert.deepEqual([from.getDay(), to.getDay()], [1, 0], String(y));
+		const next = yearSpan(y + 1).from;
+		assert.deepEqual(new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1), next, String(y));
+	}
 });
 
 test('längste Serie: pausierte Wochen und Wochen ohne Soll unterbrechen nicht, verfehlte schon; Monate über den Donnerstag', () => {
@@ -86,9 +111,12 @@ test('längste Serie: pausierte Wochen und Wochen ohne Soll unterbrechen nicht, 
 	// eine Woche ohne Kraft-Soll (KW 6) unterbricht nicht: KW 2–9 ohne KW 6 = 7
 	const noSoll = (mon) => (mon.getMonth() === 1 && mon.getDate() === 2 ? { kraft: 0, zone2: 0 } : { kraft: 1, zone2: 0 });
 	assert.equal(yearReview(list, 2026, { goal: noSoll, tracking, now: new Date(2026, 11, 20) }).serie.value, 7);
-	// KW 1 2027 beginnt am 28. 12. 2026 → Donnerstag 31. 12.: Dezember
-	const dec = [ent(new Date(2026, 11, 22, 17))];
+	// KW 53 (28. 12. 2026 bis 3. 1. 2027): Donnerstag 31. 12., also Dezember
+	const dec = [ent(new Date(2026, 11, 29, 17))];
 	assert.equal(yearCards(yearReview(dec, 2026, { goal: { kraft: 1, zone2: 0 }, tracking, now: new Date(2026, 11, 30) })).find((c) => c.key === 'serie').sub, 'im Dezember');
+	// KW 1 2026 beginnt am 29. 12. 2025, ihr Donnerstag ist der 1. 1.: Januar
+	const jan = [ent(new Date(2025, 11, 30, 17))];
+	assert.equal(yearCards(yearReview(jan, 2026, { goal: { kraft: 1, zone2: 0 }, tracking, now: new Date(2026, 0, 20) })).find((c) => c.key === 'serie').sub, 'im Januar');
 });
 
 test('Wochen mit Soll: die laufende Woche zählt erst, wenn ihr Soll erfüllt ist (Review EF-4)', () => {
@@ -132,6 +160,8 @@ test('Mindestanzahl: ab 10 Einheiten im Jahr; Schalter aus = keine Zeile', () =>
 	assert.equal(yearOffer(nine, { now }), null);
 	// Einheiten des Vorjahres zählen nicht mit
 	assert.equal(yearOffer([...nine, ent(new Date(2025, 5, 1, 17))], { now }), null);
+	// der 2. Jänner 2027 liegt in der KW 53 und macht die zehnte voll
+	assert.equal(yearOffer([...nine, ent(new Date(2027, 0, 2, 17))], { now: new Date(2027, 0, 5) })?.year, 2026);
 	const ten = [...nine, ent(week(20))];
 	assert.deepEqual(yearOffer(ten, { now }), { year: 2026, fresh: true, end: '2027-02-28' });
 	assert.equal(yearOffer(ten, { now, show: false }), null);

@@ -61,6 +61,8 @@ test('Dein Jahr: Zeile mit „Neu“, Karten zum Durchtippen, je Karte einmal 0,
 	await expect(sheet.getByTestId('year-num')).toHaveText('12');
 	await expect(story).toContainText('Einheiten');
 	await expect(story).toContainText('davon 12×\u00a0Kraft');
+	// welche Tage zählen: das Jahr nach Kalenderwochen (Lukas 29. 12. 2026)
+	await expect(sheet.getByText('in den Kalenderwochen 2026, vom 29.12.2025 bis 3.1.2027.')).toBeVisible();
 	await expect.poll(() => pops(page)).toBe(1);
 	await expect.poll(() => db.user.progress?.year).toBe('2026-12-20');
 

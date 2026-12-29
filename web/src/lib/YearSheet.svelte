@@ -8,6 +8,7 @@
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { moments, queuePop } from './motion.js';
 	import { yearLine } from './momentLines.js';
+	import { yearSpanText } from './yearReview.js';
 
 	/** cards: aus `yearCards`; calm: Feier gedämpft (Prinzip 12). */
 	let { open = false, year, cards = [], calm = false, onclose } = $props();
@@ -51,7 +52,7 @@
 			<button type="button" class="tap" onclick={next} aria-label={last ? 'Rückblick schließen' : `Weiter: ${idx + 2} von ${n}`}></button>
 		</div>
 	{/if}
-	<p class="foot">Gezählt aus deinen gespeicherten Einheiten {year}.</p>
+	<p class="foot">Gezählt aus deinen gespeicherten Einheiten in den Kalenderwochen {year}, vom {yearSpanText(year)}.</p>
 </BottomSheet>
 
 <style>
