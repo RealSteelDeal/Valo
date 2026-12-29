@@ -49,15 +49,31 @@ export function markYearSeen(prog, year, today = new Date()) {
 	return { ...(prog || {}), year: dayKey(today) };
 }
 
+/**
+ * Erster und letzter Tag des Jahres nach Kalenderwochen (rein; Lukas 29. 12. 2026): Montag der KW 1 bis Sonntag der
+ * letzten KW. 2026 reicht damit vom 29. 12. 2025 bis zum 3. 1. 2027. Der 4. Jänner liegt immer in der KW 1.
+ */
+export function yearSpan(year) {
+	const from = weekStart(new Date(year, 0, 4));
+	const next = weekStart(new Date(year + 1, 0, 4));
+	return { from, to: new Date(next.getFullYear(), next.getMonth(), next.getDate() - 1) };
+}
+
+/** Fußzeile des Sheets: welche Tage zählen („29.12.2025 bis 3.1.2027“). */
+export function yearSpanText(year) {
+	const { from, to } = yearSpan(year);
+	const day = (d) => `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+	return `${day(from)} bis ${day(to)}`;
+}
+
+// Alles zählt zu dem Jahr, zu dem seine Kalenderwoche gehört
+const inWeeksOf = (d, year) => !Number.isNaN(d.getTime()) && isoWeek(d).year === year;
+
 // Einheiten zählen wie beim Termin und in „Deine Zahlen“ (`countsFor`): versehentlich gestartete leere nicht
-const inYear = (entries, year, now) => {
-	const from = new Date(year, 0, 1);
-	const to = new Date(year + 1, 0, 1);
-	return (entries || []).filter((e) => {
-		const d = parse(e.started);
-		return !Number.isNaN(d.getTime()) && d >= from && d < to && d <= now && !!countsFor(e);
-	});
-};
+const inYear = (entries, year, now) => (entries || []).filter((e) => {
+	const d = parse(e.started);
+	return inWeeksOf(d, year) && d <= now && !!countsFor(e);
+});
 
 /**
  * Zeile in der Auswertung (rein): `{ year, fresh, end }` im Zeitfenster mit mindestens `YEAR_MIN_SESSIONS` Einheiten im
@@ -75,7 +91,8 @@ const zone2Of = (e) => (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) 
 /**
  * Die fünf Kennzahlen des Jahres `year` (rein). entries: aus `buildEntries` (Server + Outbox); goal: Wochen-Soll wie
  * `weekSummary`; progress: Kontofeld (Pausen der Serie); tracking: Übungs-Key → Erfassungsart (für die Bestwerte);
- * now: Stichtag (spätere Einheiten zählen nicht). Wochen gehören zum Jahr ihrer ISO-Kalenderwoche.
+ * now: Stichtag (spätere Einheiten zählen nicht). Einheiten, Bestwerte, Aktivitäten und Wochen gehören zum Jahr ihrer
+ * ISO-Kalenderwoche (`yearSpan`).
  * → genau { einheiten, soll, bestwerte, zone2, serie }:
  * - einheiten { value, kraft }
  * - soll { value (Wochen mit erfülltem Soll), weeks (Wochen mit Soll ab der ersten Einheit des Jahres; die laufende Woche
@@ -92,8 +109,7 @@ export function yearReview(entries, year, { goal, progress, tracking, now = new 
 	const bestwerte = { value: 0, exercises: 0 };
 	const keys = new Set();
 	for (const { entry, count, keys: k } of recordTimeline(all, tracking)) {
-		const d = parse(entry.started);
-		if (d.getFullYear() !== year) continue;
+		if (!inWeeksOf(parse(entry.started), year)) continue;
 		bestwerte.value += count;
 		for (const x of k || []) keys.add(x);
 	}
@@ -101,18 +117,18 @@ export function yearReview(entries, year, { goal, progress, tracking, now = new 
 
 	// zählende sonstige Aktivitäten gehen in die Ausdauer (ein Topf seit 7. 12. 2026)
 	const acts = (activities || []).filter((a) => { const d = parse(a.started); return !Number.isNaN(d.getTime()) && d <= now; });
-	const actMinutes = acts.filter((a) => a.counts && parse(a.started).getFullYear() === year).reduce((a, x) => a + (Number(x.duration) || 0), 0);
+	const actMinutes = acts.filter((a) => a.counts && inWeeksOf(parse(a.started), year)).reduce((a, x) => a + (Number(x.duration) || 0), 0);
 	const zone2Minutes = list.reduce((a, e) => a + zone2Of(e), 0) + actMinutes;
 	const soll = { value: 0, weeks: 0 };
 	const serie = { value: 0, from: null, to: null };
 	let perWeek = 0;
 	if (list.length) {
 		// Wochen von der ersten Einheit des Jahres bis zum Ende des Jahres bzw. bis jetzt
-		const yearEnd = new Date(year, 11, 31, 12);
-		const ref = now < yearEnd ? now : yearEnd;
+		const { to } = yearSpan(year);
+		const ref = now < to ? now : to;
 		const first = weekStart(parse(list[0].started));
 		const span = Math.max(1, Math.round((weekStart(ref) - first) / (7 * DAY)) + 1);
-		const weeks = weekSummary(all, { goal, now: ref, weeks: span, activities: acts }).filter((w) => isoWeek(w.start).year === year);
+		const weeks = weekSummary(all, { goal, now: ref, weeks: span, activities: acts });
 		const paused = pausedOf(progress);
 		// die laufende Woche zählt erst mit, wenn ihr Soll erfüllt ist (wie in der Serie: sie ist noch nicht verfehlt)
 		const running = dayKey(weekStart(now));

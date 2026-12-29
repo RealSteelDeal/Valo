@@ -65,7 +65,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `umplanen.test.js` (10 Tests): Woche umplanen (Variante B, 8. 12. 2026): Woche ab Montag, 7. 12. 2026
 - `volume.test.js` (14 Tests): primaryOf: primary nur aus muscles, sonst der erste Muskel; Ganzkörper zählt nicht
 - `webPlatform.test.js` (9 Tests): W1 (13. 12. 2026): Web-Plattform ausschöpfen – Ansage, Haptik in iOS-Safari, Wake Lock, App-Badge, dauerhafter Speicher
-- `yearReview.test.js` (11 Tests): genau die 5 Kennzahlen, kein Körper-, Puls-, Schulter- oder Kalorienwert
+- `yearReview.test.js` (13 Tests; Jahresgrenzen nach Kalenderwoche): genau die 5 Kennzahlen, kein Körper-, Puls-, Schulter- oder Kalorienwert
 
 **E2E-Tests (`web/tests/e2e/`), 22 Dateien:**
 
