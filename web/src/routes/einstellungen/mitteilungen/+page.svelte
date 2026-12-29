@@ -22,7 +22,7 @@
 	import { net } from '$lib/net.svelte.js';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
 	import { readNotify, saveNotify, weeklyHint } from '$lib/notify';
-	import { pushSupport, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
+	import { pushSupport, pushLost, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { remoteActive, syncRemote } from '$lib/apnsPush';
 	import { doneArea } from '$lib/deviceSetup';
@@ -67,6 +67,7 @@
 	let support = $state('ok');
 	let perm = $state('default');
 	let enabled = $state(false);
+	let lost = $state(false); // Abo verworfen, neues ging nicht (push.js)
 	let busy = $state(false);
 	let msg = $state('');
 	let saveState = $state(notifySave.failed ? 'fehler' : '');
@@ -84,6 +85,7 @@
 		}
 		perm = permission();
 		enabled = deviceEnabled();
+		lost = pushLost();
 	}
 
 	// Seite verlassen oder App in den Hintergrund, bevor die Wartezeit um ist (SEITEN-06): Schalter sofort speichern
@@ -232,9 +234,11 @@
 				<button disabled={busy} onclick={disable}>Ausschalten</button>
 			</div>
 		{:else}
-			<p>Pausenende, Erinnerungen und Wochenrückblick als Mitteilung aufs Handy.</p>
+			{#if lost}<p data-testid="push-lost"><b>Mitteilungen sind hier ausgegangen.</b> Der Browser hat sie abgemeldet. Einmal neu einschalten.</p>
+			{:else}<p>Pausenende, Erinnerungen und Wochenrückblick als Mitteilung aufs Handy.</p>{/if}
 			{#if support === 'native'}<p class="mute">Die App plant die Mitteilungen direkt am iPhone, auch ohne Netz. Ist die Web-App auf diesem iPhone ebenfalls mit Mitteilungen aktiv, dort ausschalten – sonst kommen Erinnerungen doppelt.</p>{/if}
 			<button class="wide" disabled={busy} onclick={enable}>Mitteilungen einschalten</button>
+			{#if lost}<button class="wide" disabled={busy} onclick={disable}>Ausgeschaltet lassen</button>{/if}
 		{/if}
 		{#if msg}<Message class="msg" text={msg} />{/if}
 	</div>

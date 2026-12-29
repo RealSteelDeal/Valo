@@ -108,7 +108,7 @@ func (s *Service) handleSubscribe(e *core.RequestEvent) error {
 		return e.BadRequestError("Dieser Browser nutzt einen Push-Dienst, den die App noch nicht kennt. Bitte über „Fehler oder Idee melden“ Bescheid geben.", nil)
 	}
 	if err := s.saveSubscription(e.Auth.Id, in.Endpoint, in.Keys.P256dh, in.Keys.Auth, strings.TrimRight(in.Origin, "/")); err != nil {
-		return e.BadRequestError("Abo konnte nicht gespeichert werden", err)
+		return e.InternalServerError("Abo konnte nicht gespeichert werden", err)
 	}
 	return e.JSON(http.StatusOK, map[string]bool{"ok": true})
 }

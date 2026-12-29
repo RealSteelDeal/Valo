@@ -256,6 +256,7 @@ test('saveRoutineChanges: nur ohne Konflikt, speichert mit format 2 und Item-IDs
 	assert.deepEqual(await saveRoutineChanges(fresh, [change], { templates: tpls, exercises: seed.exercises }), { ok: false, reason: 'draft' });
 	localStorage.clear();
 	server.blocks[0].items[0].sets = 4;
+	assert.deepEqual(await (async () => { server.archived = true; const r = await saveRoutineChanges({ ...fresh, updated: '' }, [change], { templates: tpls, exercises: seed.exercises }); server.archived = false; return r; })(), { ok: false, reason: 'gone' }, 'anderswo gelöscht: nichts in eine unsichtbare Routine schreiben');
 	const stale = await saveRoutineChanges(fresh, [change], { templates: tpls, exercises: seed.exercises });
 	const { current: cur1, ...staleRest } = stale;
 	assert.ok(cur1?.id, 'Serverstand im Ergebnis (Hinweis nach 2× Tausch: schon übernommen?)');
