@@ -28,6 +28,8 @@ test('uploadBar: wartet, lädt, noch nicht geklappt mit Uhrzeit, ohne Netz, Anme
 	const f = uploadBar({ count: 2, failedAt: at, status: 503 });
 	assert.equal(f.text, 'Noch nicht geklappt, 10:42');
 	assert.match(f.sub, /^2 Einheiten warten · Server gerade nicht erreichbar/);
+	assert.equal(uploadBar({ count: 1, failed: true, status: 422, code: 'exercise' }).sub, 'Eine Übung der Einheit kennt die App hier nicht. Im Verlauf öffnen und die Übung tauschen.');
+	assert.match(uploadBar({ count: 1, failed: true, status: 422 }).sub, /^Der Server hat die Einheit nicht angenommen/);
 	assert.deepEqual(uploadBar({ count: 2, status: 401 }), { text: 'Anmeldung abgelaufen · 2 Einheiten warten', sub: '', action: 'relogin', busy: false });
 });
 

@@ -103,6 +103,9 @@ export const PHOTO_VAULT = {
 	lockedTile: 'Entsperren',
 	lockedDetail: 'Dieses Foto ist verschlüsselt. Erst auf diesem Gerät entsperren, dann ist es hier zu sehen.',
 	unlockAction: 'Entsperren',
+	checkingTile: 'Wird geprüft',
+	checkingDetail: 'Ob dieses Foto hier zu sehen ist, prüft die App noch. Dafür braucht sie Netz.',
+	compareChecking: 'Fotos werden noch geprüft. Dafür braucht die App Netz.',
 	unreadableTile: 'Nicht mehr lesbar',
 	unreadableDetail: 'Dieses Foto lässt sich nicht mehr entschlüsseln – der Schlüssel dazu ist nicht mehr da. Es lässt sich nur noch löschen.',
 	compareLocked: 'Erst auf diesem Gerät entsperren.',
@@ -173,6 +176,7 @@ export function photoTexts(record) {
 /** Satz unter „Vergleich“, wenn keine zwei Fotos zu vergleichen sind: nach dem Grund (gesperrt bzw. nicht mehr lesbar). */
 export function compareText(views) {
 	if (views.includes('locked')) return PHOTO_VAULT.compareLocked;
+	if (views.includes('checking')) return PHOTO_VAULT.compareChecking;
 	if (views.includes('unreadable')) return PHOTO_VAULT.compareUnreadable;
 	return 'Vergleichen geht ab zwei Fotos derselben Ansicht.';
 }

@@ -298,7 +298,7 @@ async function doFlush() {
 					({ exercises } = catalogOf(await fetchCatalog()));
 					exId = Object.fromEntries(exercises.map((e) => [e.key, e.id]));
 				}
-				if (unknown()) throw Object.assign(new Error('unknown exercise'), { status: 422 });
+				if (unknown()) throw Object.assign(new Error('unknown exercise'), { status: 422, reason: 'exercise' });
 				if (!it.sessionId) {
 					// `sent`: false = von diesem Stand abgelegt und noch nie gesendet, true = schon einmal gesendet,
 					// fehlt = Eintrag eines älteren Stands. Vor dem Senden gemerkt, damit ein Neustart mitten in der
@@ -389,6 +389,8 @@ async function doFlush() {
 				it.error = transient && (e?.status === 0 || e?.isAbort) ? '' : String(e?.message || e).slice(0, 200);
 				// Status für den deutschen Text der Hinweisleiste (`uploadErrorText`); der SDK-Text ist meist englisch
 				it.errorStatus = it.error ? Number(e?.status) || 0 : 0;
+				if (it.error && e?.reason) it.errorCode = e.reason;
+				else delete it.errorCode;
 				save();
 				if (transient) return;
 				break;

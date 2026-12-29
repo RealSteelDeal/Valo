@@ -194,10 +194,13 @@
 		for (const [k, v] of [['warm', firstDev('warm') || firstDev('cool')], ['cardio', firstDev('main')]]) if (v) lastDev[k] = v;
 		try { localStorage.setItem(CARDIO_LAST, JSON.stringify({ ...(JSON.parse(localStorage.getItem(CARDIO_LAST)) || {}), ...lastDev })); } catch { /* voll */ }
 		let hrData = {};
+		let hrMissed = false;
 		if (s.hr) {
 			// Erst lesen, gestoppt wird nach dem Ablegen: Scheitert es (Speicher voll, A5), läuft die Aufzeichnung weiter,
 			// auch nach „Zurück“ ins Training, und ein zweiter Versuch hat alle Werte.
-			const sum = applyHr(await hrm.samplesWithin());
+			const list = await hrm.samplesWithin();
+			hrMissed = !list;
+			const sum = applyHr(list || []);
 			if (sum) {
 				hrData = { hr_avg: sum.avg, hr_max: sum.max, hr_series: sum.series, hr_source: 'gurt' };
 				hrm.rememberSeenMax(sum.max);
@@ -262,6 +265,7 @@
 			brisk: cardio.filter(isBriskCardio).reduce((a, c) => a + c.minutes, 0), // zügig: zählt fürs Soll doppelt (brisk.js)
 			kcal: null,
 			hr: entry.session.hr_avg ? { avg: entry.session.hr_avg, max: entry.session.hr_max } : null,
+			...(hrMissed ? { hrMissed } : {}),
 			records: [],
 			cardioRecords: []
 		};

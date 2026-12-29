@@ -1,6 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
-	import { resumeDeletes, runDueDeletes } from '$lib/deleteWait.js';
+	import { resumeDeletes, runDueDeletes, onDeleteRefused, refusedText } from '$lib/deleteWait.js';
 	import { APP_NAME } from '$lib/brand';
 	import { goto, beforeNavigate, afterNavigate, onNavigate } from '$app/navigation';
 	import { flush, onOutbox, uploading, onStorageFull, fullTextFor, FULL_HINT_MS } from '$lib/outbox';
@@ -206,6 +206,8 @@
 		const unSwitch = installSwitchGlow();
 		// SYNC-06: voller Speicher bei laufender Einheit, Abgleich oder Kontofeld, je Schlüssel ein Hinweis
 		const unFull = onStorageFull((key) => fullToast.show(fullTextFor(key), null, { kind: 'info', ms: FULL_HINT_MS }));
+		// SYNC-09: Lehnt der Server ein vorgemerktes Löschen ab, kommt der Eintrag zurück; ohne Hinweis sähe das wie ein Fehler aus
+		const unRefused = onDeleteRefused((kind) => fullToast.show(refusedText(kind), null, { kind: 'info', ms: FULL_HINT_MS }));
 		// iPhone-App: gemerkten Modus ans native Plugin (falls UserDefaults und tl-appearance auseinanderliefen)
 		if (isNative()) applyNative();
 		// iPhone-App: Aufzeichnung des Pulsgurts ohne laufende Einheit beenden (SW-20)
@@ -287,7 +289,7 @@
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { clearInterval(poll); unSwitch(); unFull(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); unRemoteTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); removeEventListener('vite:preloadError', preloadFailed); document.removeEventListener('touchstart', noop); };
+		return () => { clearInterval(poll); unSwitch(); unFull(); unRefused(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); unRemoteTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); removeEventListener('vite:preloadError', preloadFailed); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 

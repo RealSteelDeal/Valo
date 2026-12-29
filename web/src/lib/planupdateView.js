@@ -15,6 +15,8 @@ export const selectable = (row) => !!row?.edits?.length;
 export const isChecked = (row, picks = {}) => selectable(row) && (Object.hasOwn(picks, row.key) ? !!picks[row.key] : !!row.checked);
 
 export const allRows = (result) => [...(result?.routines || []).flatMap((r) => r.changes), ...(result?.week || [])];
+/** Hinweise des Plan-Checks (Kennung), zu denen „Plan aktualisieren“ gerade einen eigenen Vorschlag hat (S25, `closes`). */
+export const closedChecks = (result) => new Set(allRows(result).flatMap((x) => x.closes || []));
 export const selectedRows = (result, picks) => allRows(result).filter((x) => isChecked(x, picks));
 
 const CATS = ['sicherheit', 'plan', 'leistung', 'komfort'];

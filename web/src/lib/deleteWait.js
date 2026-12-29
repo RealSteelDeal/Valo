@@ -14,6 +14,13 @@ import { readWait, writeWait } from './deleteHidden.js';
 
 const timers = new Map();
 
+const NAMES = { session: 'Einheit', activity: 'Aktivität', photo: 'Foto' };
+/** Hinweis, wenn der Server ein Löschen ablehnt: Der Eintrag steht dann wieder in der Liste. */
+export const refusedText = (kind) => `${NAMES[kind] || 'Eintrag'} nicht gelöscht: Der Server hat es abgelehnt, der Eintrag ist wieder da.`;
+const refused = new Set();
+/** Meldet (`kind`), wenn der Server ein vorgemerktes Löschen endgültig ablehnt; gibt das Abmelden zurück. */
+export const onDeleteRefused = (f) => { refused.add(f); return () => refused.delete(f); };
+
 async function removeSession(id) {
 	await pb.collection('sessions').delete(id).catch((e) => { if (!reachedServer(e) && e?.status !== 404) throw e; });
 	updateUploaded(id, null);
@@ -58,7 +65,10 @@ export async function runDueDeletes({ force = false, now = Date.now() } = {}) {
 		} catch (e) {
 			// Ohne Netz: beim nächsten Versuch. Lehnt der Server das Löschen endgültig ab (z. B. 403), kommt der Eintrag
 			// zurück in die Listen, statt für immer ausgeblendet am Server zu stehen (SYNC-09).
-			if (Number(e?.status) > 0 && !transientError(e)) drop(item.id);
+			if (Number(e?.status) > 0 && !transientError(e)) {
+				drop(item.id);
+				for (const f of refused) f(item.kind);
+			}
 		}
 	}
 }

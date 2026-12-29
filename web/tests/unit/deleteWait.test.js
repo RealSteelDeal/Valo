@@ -72,7 +72,7 @@ test('Fotos löschen mit Rückgängig (C4): gleiche Warteliste, Datei erst nach 
 });
 
 test('SYNC-09: endgültig abgelehntes Löschen (403) kommt zurück in die Listen, ohne Netz bleibt es vorgemerkt', async () => {
-	const { runDueDeletes } = await import('../../src/lib/deleteWait.js');
+	const { runDueDeletes, onDeleteRefused, refusedText } = await import('../../src/lib/deleteWait.js');
 	const { pb } = await import('../../src/lib/pb.js');
 	let status = 0;
 	pb.collection = () => ({ delete: async () => { throw Object.assign(new Error('x'), { status }); } });
@@ -83,7 +83,12 @@ test('SYNC-09: endgültig abgelehntes Löschen (403) kommt zurück in die Listen
 	await runDueDeletes({ force: true });
 	assert.equal(pendingDeletes(), 1);
 	status = 403;
+	const told = [];
+	const off = onDeleteRefused((kind) => told.push(kind));
 	await runDueDeletes({ force: true });
+	off();
+	assert.deepEqual(told, ['session'], 'nur die endgültige Ablehnung meldet sich');
+	assert.equal(refusedText('session'), 'Einheit nicht gelöscht: Der Server hat es abgelehnt, der Eintrag ist wieder da.');
 	assert.equal(pendingDeletes(), 0);
 	assert.equal(hiddenIds().has('s7'), false);
 	assert.equal(deletedHere('s7'), false, 'gilt nicht als gelöscht');
@@ -91,9 +96,10 @@ test('SYNC-09: endgültig abgelehntes Löschen (403) kommt zurück in die Listen
 
 test('EINHEIT-04: hängendes Puls-Modul hält das Speichern höchstens die Frist auf', async () => {
 	const { samplesWithin } = await import('../../src/lib/hr.js');
-	assert.deepEqual(await samplesWithin(20, () => new Promise(() => {})), []);
+	assert.deepEqual(await samplesWithin(20, () => new Promise(() => {})), null, 'Frist um: nicht gelesen');
 	assert.deepEqual(await samplesWithin(20, async () => [{ t: 1, bpm: 120 }]), [{ t: 1, bpm: 120 }]);
-	assert.deepEqual(await samplesWithin(20, async () => { throw new Error('x'); }), []);
+	assert.deepEqual(await samplesWithin(20, async () => { throw new Error('x'); }), null);
+	assert.deepEqual(await samplesWithin(20, async () => []), [], 'gelesen, aber leer');
 });
 
 test('EINHEIT-03: saveSummary gibt die Zusammenfassung auch bei vollem Speicher zurück', async () => {

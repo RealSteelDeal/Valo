@@ -173,7 +173,7 @@
 	// Cardio-Rückmeldung (9. 12. 2026): „wieder geschafft“ bzw. „besser als zuletzt“ je Gerät und ein Anstoß fürs
 	// nächste Mal. Nur bei „Erfolge zeigen“; gedämpft (J3) ohne Anstoß zu mehr und ohne Lob-Farbe.
 	const cardioFb = show ? (sum?.cardioFeedback ?? []).map((f) => ({ ...f, nudge: sum?.calm && f.state !== 'less' ? null : f.nudge })) : [];
-	const moreTeaser = [sum?.next && 'Als Nächstes', cardioFb.length && 'Ausdauer', firsts.length && 'Zum ersten Mal', (sum?.kcal || sum?.hr) && (sum?.hr ? 'Puls' : 'kcal'), shareOk && 'Teilen', 'Alle Einheiten'].filter(Boolean).join(' · ');
+	const moreTeaser = [sum?.next && 'Als Nächstes', cardioFb.length && 'Ausdauer', firsts.length && 'Zum ersten Mal', sum?.hr ? 'Puls' : sum?.hrMissed ? 'ohne Puls gespeichert' : sum?.kcal && 'kcal', shareOk && 'Teilen', 'Alle Einheiten'].filter(Boolean).join(' · ');
 	let recsEl = $state();
 	function glowRecords() {
 		// zugeklappt (mehrere Bestwerte) leuchtet die Zeile selbst, nicht die verborgenen Einträge
@@ -383,6 +383,7 @@
 				{#if sum.kcal || sum.hr}
 					<p class="mute morekpi">{#if sum.kcal}Aktiv ≈&nbsp;{fmt(sum.kcal)}&nbsp;kcal{/if}{#if sum.kcal && sum.hr}{' · '}{/if}{#if sum.hr}<span data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</span>{/if}</p>
 				{/if}
+				{#if sum.hrMissed && !sum.hr}<p class="mute" data-testid="hr-missed">Ohne Puls gespeichert: Die Messwerte vom Pulsgurt ließen sich nicht lesen.</p>{/if}
 				{#if sum.brisk}<p class="mute brisk" data-testid="brisk-line">{fmt(sum.brisk)}&nbsp;min zügig · zählen doppelt zum Soll</p>{/if}
 				{#if healthOk}
 					<HealthHrButton session={hrSession} onresult={hrResult} />
