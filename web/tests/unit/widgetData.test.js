@@ -69,7 +69,7 @@ test('Sehr lange Routinennamen werden gekürzt', () => {
 });
 
 test('Nur erlaubte Schlüssel, nichts zu Gesundheit oder Körper', () => {
-	const p = widgetPayload({ plan, list, now, week: { kraft: 1, kraftSoll: 2, zone2: 45, soll: 90 }, tint: { kraft: '#f78730', ausdauer: '#d1d1cf' } });
+	const p = widgetPayload({ plan, list, now, week: { kraft: 1, kraftSoll: 2, zone2: 45, soll: 90 }, tint: { kraft: '#ef8604', ausdauer: '#d1d1cf' } });
 	assert.deepEqual(Object.keys(p).sort(), ['at', 'days', 'done', 'tint', 'v', 'week']);
 	assert.deepEqual(Object.keys(p.days[0]).sort(), ['bonus', 'date', 'kind', 'time', 'title']);
 	assert.deepEqual(Object.keys(p.week).sort(), ['end', 'kraft', 'kraftSoll', 'min', 'minSoll', 'start']);

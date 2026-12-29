@@ -35,6 +35,6 @@ enum Brand {
     static let muted = Color.white.opacity(0.68)
     static let track = Color.white.opacity(0.16)
     /// Studio dunkel (`--primary`, `--info`), solange die App noch keine Farben abgelegt hat
-    static let kraft = "#f78730"
+    static let kraft = "#ef8604"
     static let ausdauer = "#d1d1cf"
 }
