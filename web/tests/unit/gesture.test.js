@@ -45,8 +45,8 @@ function fakeSheet({ height = 400, bottom }) {
 			return { bottom: bottom + off };
 		}
 	};
-	const touch = (type, y, timeStamp) =>
-		on[type]({ type, timeStamp, cancelable: true, preventDefault() {}, target: {}, touches: y === null ? [] : [{ clientX: 200, clientY: y }] });
+	const touch = (type, y, timeStamp, { target = {}, fingers = 1 } = {}) =>
+		on[type]({ type, timeStamp, cancelable: true, preventDefault() {}, target, touches: y === null ? [] : Array.from({ length: fingers }, () => ({ clientX: 200, clientY: y })) });
 	return { node, touch };
 }
 
@@ -79,5 +79,49 @@ test('Sheet: kurzer Zug federt zurück und ändert die Deckkraft nicht', () => {
 	assert.equal(closed, 0);
 	assert.equal(node.style.transform, '');
 	assert.equal(node.style.opacity, undefined);
+	delete globalThis.innerHeight;
+});
+
+/** Weiter, schneller Zug nach unten, der ohne Hindernis schließt; `end` beendet ihn. */
+function pull({ touch }, { end = 'touchend', ...opts } = {}) {
+	touch('touchstart', 300, 0, opts);
+	for (let i = 1; i <= 8; i++) touch('touchmove', 300 + i * 25, i * 30);
+	touch(end, null, 270);
+}
+
+// Test-Lücken BAUST-18: Abbruch, zweiter Finger, Start im Eingabefeld, ungespeicherte Eingaben
+test('Sheet: Zug vom System abgebrochen, ungespeicherte Eingaben, zweiter Finger, Start im Feld – schließt nie', () => {
+	globalThis.innerHeight = 844;
+	const field = { closest: (sel) => (/input/.test(sel) ? {} : null) };
+	for (const [why, opts, dismiss] of [
+		['touchcancel', { end: 'touchcancel' }, undefined],
+		['ungespeicherte Eingaben', {}, () => false],
+		['zwei Finger', { fingers: 2 }, undefined],
+		['Start im Eingabefeld', { target: field }, undefined]
+	]) {
+		const sheet = fakeSheet({ bottom: 844 });
+		let closed = 0;
+		sheetDrag(sheet.node, () => closed++, dismiss);
+		pull(sheet, opts);
+		assert.equal(closed, 0, why);
+		assert.ok(!sheet.node.style.transform, `${why}: Sheet steht wieder an seinem Platz`);
+	}
+	const plain = fakeSheet({ bottom: 844 });
+	let closed = 0;
+	sheetDrag(plain.node, () => closed++);
+	pull(plain);
+	assert.equal(closed, 1, 'Gegenprobe: derselbe Zug ohne Hindernis schließt');
+	delete globalThis.innerHeight;
+});
+
+test('Sheet: ist der Inhalt gescrollt, bleibt der Zug Scrollen', () => {
+	globalThis.innerHeight = 844;
+	const sheet = fakeSheet({ bottom: 844 });
+	sheet.node.scrollTop = 40;
+	let closed = 0;
+	sheetDrag(sheet.node, () => closed++);
+	pull(sheet);
+	assert.equal(closed, 0);
+	assert.equal(sheet.node.style.transform, undefined);
 	delete globalThis.innerHeight;
 });

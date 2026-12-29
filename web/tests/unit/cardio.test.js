@@ -32,6 +32,9 @@ test('Cardio-Werte (9. 12. 2026): Felder je Gerät, Grenzen, Schritte mit Tausen
 	assert.deepEqual(activityFields('rad'), ['level', 'rpm', 'watts', 'distance_km', 'kcal']);
 	assert.deepEqual(activityFields('stepper'), ['level', 'spm', 'floors', 'steps', 'kcal']);
 	assert.deepEqual(cardioDetails('crosstrainer', { level: '8', incline_pct: '6', spm: '152', steps: '4.560', distance_km: '5,25', rpm: '80' }), { level: 8, incline_pct: 6, spm: 152, steps: 4560, distance_km: 5.25 });
+	assert.deepEqual(cardioDetails('gehen', { steps: '4,560', kcal: '1,234', elev_m: '12,5', distance_km: '4,56' }), { steps: 4560, kcal: 1234, elev_m: 13, distance_km: 4.56 }, 'englisches Tausender-Komma nur bei ganzen Zahlen (LOG1-10)');
+	assert.deepEqual(cardioDetails('gehen', { steps: '0,900' }), {}, 'führende Null: kein Tausender, unter der Grenze');
+	assert.deepEqual(cardioDetails('gehen', { steps: '4,56' }), { steps: 5 }, 'kein Tausender: weiter gerundet');
 	assert.deepEqual(cardioDetails('rad', { watts: '120', rpm: '85', distance_km: '12,345' }), { watts: 120, rpm: 85, distance_km: 12.35 });
 	assert.deepEqual(cardioDetails('rad', { rpm: '300', distance_km: '0', level: '41', spm: '80' }), {});
 	assert.deepEqual(cardioDetails('crosstrainer', { level: '41', spm: '301', steps: '100001' }), {});

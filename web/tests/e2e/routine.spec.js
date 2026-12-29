@@ -548,3 +548,30 @@ test('Editor: auf einem anderen Gerät geändert – Speichern fragt, welcher St
 	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
 	expect(db.templates.find((t) => t.id === 'own_gk').name).toBe('Doch meiner');
 });
+
+// SEITEN-04: Bei schwachem Netz dauert das Speichern Sekunden; was währenddessen getippt wird, bleibt
+test('Editor: während des Speicherns weitergetippt – Eingabe bleibt und lässt sich danach speichern', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/routine?id=own_gk');
+	const own = () => db.templates.find((t) => t.id === 'own_gk').name;
+	let release;
+	const held = new Promise((r) => { release = r; });
+	await page.route(/\/api\/collections\/templates\/records\/own_gk/, async (route) => {
+		if (route.request().method() === 'PATCH') await held;
+		await route.fallback();
+	});
+	const name = page.getByLabel('Name der Routine');
+	const save = page.getByRole('button', { name: 'Speichern', exact: true });
+	await name.fill('Erster Stand');
+	const sent = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().includes('own_gk'));
+	await save.click();
+	await sent;
+	await name.fill('Zweiter Stand');
+	release();
+	await expect.poll(own).toBe('Erster Stand');
+	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
+	await expect(name).toHaveValue('Zweiter Stand');
+	await save.click();
+	await expect.poll(own).toBe('Zweiter Stand');
+});

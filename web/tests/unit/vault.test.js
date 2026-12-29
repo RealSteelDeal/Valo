@@ -203,6 +203,11 @@ test('Passphrase ändern: neues wp, alte Passphrase gilt nicht mehr, Code bleibt
 	const a = await v.unlockWithPassphrase(next, UID, 'neue passphrase hier');
 	const b = await v.unlockWithCode(next, UID, r.code);
 	for (const k of [a.key, b.key]) assert.deepEqual(await v.decryptField(k, next.kid, UID, 'coach', blob), { x: 1 });
+	// Bekannte Grenze (KRYPT-05): Der Schlüssel selbst bleibt. Alte Passphrase bzw. alter Code öffnen mit dem alten `crypt`
+	// aus einer Sicherung auch später Geschriebenes; der Text in der App verweist deshalb auf „Schlüssel neu erzeugen“.
+	assert.equal(next.kid, r.crypt.kid);
+	const old = await v.unlockWithPassphrase(r.crypt, UID, PASS);
+	assert.deepEqual(await v.decryptField(old.key, next.kid, UID, 'coach', blob), { x: 1 });
 });
 
 test('neuer Wiederherstellungscode: alter Code gilt nicht mehr, Passphrase bleibt', async () => {

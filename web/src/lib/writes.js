@@ -4,8 +4,11 @@
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 let lastWrite = 0;
+// Das Konto selbst (Einstellungen, Tipps, Erfolge) steht in keinem Auswertungsstand. Verlauf
+// schreibt solche Felder schon beim Öffnen; zählten sie mit, lüde „Einheiten“ den ganzen Verlauf ein zweites Mal.
+const ACCOUNT = /^\/?api\/collections\/(users|_pb_users_auth_)\//;
 /**
- * Zeitpunkt (`performance.now()`) des letzten beendeten Schreibzugriffs in diesem Tab. `stats.js` lädt den Verlauf
+ * Zeitpunkt (`performance.now()`) des letzten beendeten Schreibzugriffs auf Daten der Auswertung in diesem Tab. `stats.js` lädt den Verlauf
  * nicht neu, solange seit seinem letzten Abruf nichts geschrieben wurde (Code-Review 23. 12. 2026, EINHEIT-06).
  */
 export const lastWriteAt = () => lastWrite;
@@ -23,7 +26,7 @@ export function trackWrites(client) {
 		} finally {
 			if (write) {
 				n--;
-				lastWrite = now(); // nach dem Ende: Ein Abruf, der während des Schreibens lief, gilt danach als alt
+				if (!ACCOUNT.test(path)) lastWrite = now(); // nach dem Ende: Ein Abruf, der während des Schreibens lief, gilt danach als alt
 			}
 		}
 	};

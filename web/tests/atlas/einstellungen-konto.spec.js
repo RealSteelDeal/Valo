@@ -174,15 +174,14 @@ test('Willkommen: alle Schritte', async ({ page }, ti) => {
 	const bar = page.locator('.ob-bar');
 	const next = (name = 'Weiter') => bar.getByRole('button', { name, exact: true }).click();
 	const R = '/willkommen';
-	const Q = 'src/routes/willkommen/+page.svelte';
 	await h1('Willkommen');
-	await S(page, ti, 'willkommen', 'Willkommen', 'Seite', R, Q, 'Erste Anmeldung eines neuen Kontos');
+	await S(page, ti, 'willkommen', 'Willkommen', 'Seite', R, 'src/routes/willkommen/StepWelcome.svelte', 'Erste Anmeldung eines neuen Kontos');
 	await next('Los geht’s');
 	await h1('Über dich');
-	await S(page, ti, 'willkommen-ueber-dich', 'Über dich', 'Seite', R, Q, 'Willkommen › Los geht’s', true);
+	await S(page, ti, 'willkommen-ueber-dich', 'Über dich', 'Seite', R, 'src/routes/willkommen/StepAbout.svelte', 'Willkommen › Los geht’s', true);
 	await page.getByLabel('Geburtsjahr').fill('18');
 	await next();
-	await S(page, ti, 'willkommen-ueber-dich-fehler', 'Über dich: Fehler nach dem Versuch', 'Zustand', R, Q, 'Über dich › Weiter mit ungültigem Geburtsjahr');
+	await S(page, ti, 'willkommen-ueber-dich-fehler', 'Über dich: Fehler nach dem Versuch', 'Zustand', R, 'src/routes/willkommen/StepAbout.svelte', 'Über dich › Weiter mit ungültigem Geburtsjahr');
 	await page.getByLabel('Geburtsjahr').fill('1985');
 	await page.getByRole('radio', { name: 'Mann' }).click();
 	await page.getByLabel('Gewicht').fill('84');
@@ -190,29 +189,29 @@ test('Willkommen: alle Schritte', async ({ page }, ti) => {
 	await next();
 	await h1('Erfahrung und Zeit');
 	await page.getByRole('radio', { name: /Weniger als 6 Monate/ }).click();
-	await S(page, ti, 'willkommen-erfahrung', 'Erfahrung und Zeit', 'Seite', R, Q, 'Über dich › Weiter', true);
+	await S(page, ti, 'willkommen-erfahrung', 'Erfahrung und Zeit', 'Seite', R, 'src/routes/willkommen/StepTraining.svelte', 'Über dich › Weiter', true);
 	await next();
 	await h1('Deine Ziele');
 	await page.getByRole('button', { name: 'Gesundheit' }).click();
-	await S(page, ti, 'willkommen-ziele', 'Deine Ziele', 'Seite', R, Q, 'Erfahrung und Zeit › Weiter', true);
+	await S(page, ti, 'willkommen-ziele', 'Deine Ziele', 'Seite', R, 'src/routes/willkommen/StepGoals.svelte', 'Erfahrung und Zeit › Weiter', true);
 	await next();
 	await h1('Gesundheitsangaben');
-	await S(page, ti, 'willkommen-gesundheitsangaben', 'Gesundheitsangaben (Einwilligung B)', 'Seite', R, Q, 'Deine Ziele › Weiter', true);
+	await S(page, ti, 'willkommen-gesundheitsangaben', 'Gesundheitsangaben (Einwilligung B)', 'Seite', R, 'src/routes/willkommen/+page.svelte', 'Deine Ziele › Weiter', true);
 	await next('Einwilligen');
 	await h1('Gesundheit');
 	await page.getByRole('radio', { name: 'Nein' }).click();
-	await S(page, ti, 'willkommen-gesundheit', 'Gesundheit', 'Seite', R, Q, 'Gesundheitsangaben › Einwilligen', true);
+	await S(page, ti, 'willkommen-gesundheit', 'Gesundheit', 'Seite', R, 'src/routes/willkommen/StepHealth.svelte', 'Gesundheitsangaben › Einwilligen', true);
 	await page.getByRole('button', { name: 'Keine', exact: true }).click();
 	await next();
 	await h1('Dein Plan');
-	await S(page, ti, 'willkommen-plan', 'Dein Plan', 'Seite', R, Q, 'Gesundheit › Weiter');
-	await S(page, ti, 'willkommen-plan-ganz', 'Dein Plan, ganze Seite', 'Seite', R, Q, 'Gesundheit › Weiter', true);
+	await S(page, ti, 'willkommen-plan', 'Dein Plan', 'Seite', R, 'src/routes/willkommen/StepPlan.svelte', 'Gesundheit › Weiter');
+	await S(page, ti, 'willkommen-plan-ganz', 'Dein Plan, ganze Seite', 'Seite', R, 'src/routes/willkommen/StepPlan.svelte', 'Gesundheit › Weiter', true);
 	await next('Plan übernehmen');
 	await expect(page.locator('[data-week-done]')).toBeVisible();
 	await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 }).catch(() => {});
 	await S(page, ti, 'willkommen-fertig-rueckgaengig', 'Dein Plan steht mit Rückgängig-Hinweis', 'Popup', R, 'src/lib/UndoToast.svelte', 'Dein Plan › Plan übernehmen');
 	await page.locator('[data-undo-toast]').waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
-	await S(page, ti, 'willkommen-fertig', 'Dein Plan steht', 'Seite', R, Q, 'Dein Plan › Plan übernehmen', true);
+	await S(page, ti, 'willkommen-fertig', 'Dein Plan steht', 'Seite', R, 'src/routes/willkommen/StepDone.svelte', 'Dein Plan › Plan übernehmen', true);
 });
 
 test('Willkommen: Antworten verwerfen?', async ({ page }, ti) => {
@@ -903,7 +902,7 @@ test('Anmelden: Daten eines anderen Kontos', async ({ page }, ti) => {
 	await page.fill('input[type=password]', 'x');
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	await expect(page.getByRole('dialog', { name: 'Wartende Daten verwerfen?' })).toBeVisible();
-	await S(page, ti, 'anderes-konto-daten', 'Wartende Daten verwerfen? (anderes Konto)', 'Rückfrage', '/', 'src/routes/+page.svelte:1119', 'Anmelden mit wartenden Daten eines anderen Kontos');
+	await S(page, ti, 'anderes-konto-daten', 'Wartende Daten verwerfen? (anderes Konto)', 'Rückfrage', '/', 'src/routes/+page.svelte', 'Anmelden mit wartenden Daten eines anderen Kontos');
 });
 
 test('Passwort vergessen: Info „Verschlüsselte Angaben?“', async ({ page }, ti) => {
@@ -918,7 +917,7 @@ test('Passwort vergessen: Info „Verschlüsselte Angaben?“', async ({ page },
 	await i.click();
 	await fs.locator('#fg-enc').waitFor();
 	await fs.locator('#fg-enc').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-	await S(page, ti, 'passwort-vergessen-verschluesselt', 'Passwort vergessen: „Verschlüsselte Angaben?“', 'Popup', '/', 'src/lib/ForgotSheet.svelte:106', 'Anmelden › Passwort vergessen? › Info');
+	await S(page, ti, 'passwort-vergessen-verschluesselt', 'Passwort vergessen: „Verschlüsselte Angaben?“', 'Popup', '/', 'src/lib/ForgotSheet.svelte', 'Anmelden › Passwort vergessen? › Info');
 });
 
 test('Gegenprüfung: Einschränkung – Belastungen, Akkordeons, Verwerfen?', async ({ page }, ti) => {
@@ -934,12 +933,12 @@ test('Gegenprüfung: Einschränkung – Belastungen, Akkordeons, Verwerfen?', as
 		await bi.scrollIntoViewIfNeeded();
 		await bi.click();
 		await page.waitForTimeout(300);
-		await S(page, ti, 'einschraenkung-belastungen-info', 'Einschränkung: Info „Belastungen“', 'Popup', TR, 'src/lib/RestrictionSheet.svelte:116', 'Einschränkung › Schulter › Info an Belastungen');
+		await S(page, ti, 'einschraenkung-belastungen-info', 'Einschränkung: Info „Belastungen“', 'Popup', TR, 'src/lib/RestrictionSheet.svelte', 'Einschränkung › Schulter › Info an Belastungen');
 		await bi.click();
 	}
 	await openAll(sh);
 	await sh.locator('summary', { hasText: 'Weitere Belastungen' }).first().evaluate((e) => e.scrollIntoView({ block: 'start' })).catch(() => {});
-	await S(page, ti, 'einschraenkung-akkordeons', 'Einschränkung: „Weitere Belastungen“ und „Notiz (optional)“ aufgeklappt', 'Akkordeon', TR, 'src/lib/RestrictionSheet.svelte:123', 'Einschränkung › Weitere Belastungen, Notiz');
+	await S(page, ti, 'einschraenkung-akkordeons', 'Einschränkung: „Weitere Belastungen“ und „Notiz (optional)“ aufgeklappt', 'Akkordeon', TR, 'src/lib/RestrictionSheet.svelte', 'Einschränkung › Weitere Belastungen, Notiz');
 	const note = sh.locator('textarea').first();
 	if (await note.count()) {
 		await note.fill('Nach Physio nur leicht');
@@ -959,7 +958,7 @@ test('Gegenprüfung: Trainingsprofil – Hinweise Einwilligung, verworfen, fäll
 		await hold(page);
 		await give.click();
 		await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 });
-		await S(page, ti, 'trainingsprofil-einwilligung-erteilt', 'Trainingsprofil: Hinweis „Gesundheitsangaben: Einwilligung erteilt“', 'Hinweis', TR, `${TQ}:90`, 'Trainingsprofil › Einschränkungen › Einwilligen');
+		await S(page, ti, 'trainingsprofil-einwilligung-erteilt', 'Trainingsprofil: Hinweis „Gesundheitsangaben: Einwilligung erteilt“', 'Hinweis', TR, TQ, 'Trainingsprofil › Einschränkungen › Einwilligen');
 		await page.clock.resume();
 	}
 	const ease = page.locator('details#q-ease');
@@ -970,7 +969,7 @@ test('Gegenprüfung: Trainingsprofil – Hinweise Einwilligung, verworfen, fäll
 		await hold(page);
 		await auto.click();
 		await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 });
-		await S(page, ti, 'trainingsprofil-reihenfolge-wie-immer', 'Trainingsprofil: Hinweis „Reihenfolge wieder wie immer“', 'Hinweis', `${TR}#q-ease`, `${TQ}:271`, 'Was fällt schwer? › automatisch an (BMI ≥ 30) › Nicht nötig');
+		await S(page, ti, 'trainingsprofil-reihenfolge-wie-immer', 'Trainingsprofil: Hinweis „Reihenfolge wieder wie immer“', 'Hinweis', `${TR}#q-ease`, TQ, 'Was fällt schwer? › automatisch an (BMI ≥ 30) › Nicht nötig');
 		await page.clock.resume();
 		await page.waitForTimeout(400);
 	}
@@ -978,7 +977,7 @@ test('Gegenprüfung: Trainingsprofil – Hinweise Einwilligung, verworfen, fäll
 	await hold(page);
 	await sw.click();
 	await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 });
-	await S(page, ti, 'trainingsprofil-faellt-schwer', 'Trainingsprofil: Hinweis „Am Boden: fällt schwer / kein Problem“', 'Hinweis', `${TR}#q-ease`, `${TQ}:266`, 'Was fällt schwer? › Schalter');
+	await S(page, ti, 'trainingsprofil-faellt-schwer', 'Trainingsprofil: Hinweis „Am Boden: fällt schwer / kein Problem“', 'Hinweis', `${TR}#q-ease`, TQ, 'Was fällt schwer? › Schalter');
 	await page.clock.resume();
 	await ease.locator(':scope > summary').click();
 	const exp = page.locator('details#q-exp');
@@ -988,7 +987,7 @@ test('Gegenprüfung: Trainingsprofil – Hinweise Einwilligung, verworfen, fäll
 	await hold(page);
 	await page.locator('.savebar').getByRole('button', { name: 'Verwerfen' }).click();
 	await page.locator('[data-undo-toast]').waitFor({ timeout: 5000 });
-	await S(page, ti, 'trainingsprofil-verworfen', 'Trainingsprofil: „… verworfen. Einschränkungen sind schon gespeichert.“', 'Hinweis', TR, `${TQ}:216`, 'Trainingsprofil › Änderung › Verwerfen');
+	await S(page, ti, 'trainingsprofil-verworfen', 'Trainingsprofil: „… verworfen. Einschränkungen sind schon gespeichert.“', 'Hinweis', TR, TQ, 'Trainingsprofil › Änderung › Verwerfen');
 	await page.clock.resume();
 });
 
@@ -1005,21 +1004,21 @@ test('Gegenprüfung: Verschlüsselung, Datenschutz, Hilfe und Info – Akkordeon
 	}
 	await still(page);
 	await page.locator('main summary', { hasText: 'Was wird verschlüsselt?' }).first().evaluate((e) => e.scrollIntoView({ block: 'start' })).catch(() => {});
-	await S(page, ti, 'verschluesselung-akkordeons', 'Verschlüsselung: „Was wird verschlüsselt?“ und „Was ist mit Sicherungen?“', 'Akkordeon', SR, `${SQ}:419`, 'Verschlüsselung › Akkordeons', true);
+	await S(page, ti, 'verschluesselung-akkordeons', 'Verschlüsselung: „Was wird verschlüsselt?“ und „Was ist mit Sicherungen?“', 'Akkordeon', SR, SQ, 'Verschlüsselung › Akkordeons', true);
 	await page.goto('/datenschutz');
 	const neu = page.locator('main summary', { hasText: /^Neu in Fassung/ }).first();
 	await neu.scrollIntoViewIfNeeded();
 	await neu.click();
 	await still(page);
 	await neu.evaluate((e) => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -64); });
-	await S(page, ti, 'datenschutz-neu-in-fassung', 'Datenschutz: „Neu in Fassung …“ aufgeklappt', 'Akkordeon', '/datenschutz', 'src/routes/datenschutz/+page.svelte:124', 'Datenschutz › Neu in Fassung');
+	await S(page, ti, 'datenschutz-neu-in-fassung', 'Datenschutz: „Neu in Fassung …“ aufgeklappt', 'Akkordeon', '/datenschutz', 'src/routes/datenschutz/+page.svelte', 'Datenschutz › Neu in Fassung');
 	await page.goto('/ueber');
 	const q = page.locator('main summary', { hasText: 'Quellen' }).first();
 	await q.scrollIntoViewIfNeeded();
 	await q.click();
 	await still(page);
 	await q.evaluate((e) => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -64); });
-	await S(page, ti, 'ueber-quellen', 'Hilfe und Info: „Quellen“ aufgeklappt', 'Akkordeon', '/ueber', 'src/routes/ueber/+page.svelte:71', 'Hilfe und Info › Quellen');
+	await S(page, ti, 'ueber-quellen', 'Hilfe und Info: „Quellen“ aufgeklappt', 'Akkordeon', '/ueber', 'src/routes/ueber/+page.svelte', 'Hilfe und Info › Quellen');
 });
 
 test('Gegenprüfung: Willkommen – Warum je Frage, Akkordeons, Dein Plan', async ({ page }, ti) => {
@@ -1028,7 +1027,6 @@ test('Gegenprüfung: Willkommen – Warum je Frage, Akkordeons, Dein Plan', asyn
 	await loginOnly(page);
 	await expect(page).toHaveURL(/\/willkommen$/);
 	const R = '/willkommen';
-	const Q = 'src/routes/willkommen/+page.svelte';
 	const main = page.locator('main.ob');
 	const bar = page.locator('.ob-bar');
 	const next = (name = 'Weiter') => bar.getByRole('button', { name, exact: true }).click();
@@ -1036,7 +1034,7 @@ test('Gegenprüfung: Willkommen – Warum je Frage, Akkordeons, Dein Plan', asyn
 	await next('Los geht’s');
 	await h1('Über dich');
 	await openAll(main);
-	await S(page, ti, 'willkommen-ueber-dich-mehr', 'Über dich: „Mehr angeben: Taille, Ruhepuls“ aufgeklappt', 'Akkordeon', R, `${Q}:634`, 'Über dich › Mehr angeben', true);
+	await S(page, ti, 'willkommen-ueber-dich-mehr', 'Über dich: „Mehr angeben: Taille, Ruhepuls“ aufgeklappt', 'Akkordeon', R, 'src/routes/willkommen/StepAbout.svelte', 'Über dich › Mehr angeben', true);
 	await page.getByLabel('Geburtsjahr').fill('1985');
 	await page.getByRole('radio', { name: 'Mann' }).click();
 	await page.getByLabel('Gewicht').fill('98');
@@ -1047,16 +1045,16 @@ test('Gegenprüfung: Willkommen – Warum je Frage, Akkordeons, Dein Plan', asyn
 	const why = main.getByRole('button', { name: /^Warum/ }).first();
 	await why.click();
 	await page.waitForTimeout(300);
-	await S(page, ti, 'willkommen-warum', 'Willkommen: Warum je Frage (Blase)', 'Popup', R, `${Q}:561`, 'Erfahrung und Zeit › Info an der Frage');
+	await S(page, ti, 'willkommen-warum', 'Willkommen: Warum je Frage (Blase)', 'Popup', R, 'src/routes/willkommen/StepTraining.svelte', 'Erfahrung und Zeit › Info an der Frage');
 	await why.click();
 	await openAll(main);
-	await S(page, ti, 'willkommen-erfahrung-mehr', 'Erfahrung und Zeit: Akkordeons aufgeklappt (Arbeit sitzend?, Tage und Minuten ändern)', 'Akkordeon', R, `${Q}:672`, 'Erfahrung und Zeit › Akkordeons', true);
+	await S(page, ti, 'willkommen-erfahrung-mehr', 'Erfahrung und Zeit: Akkordeons aufgeklappt (Arbeit sitzend?, Tage und Minuten ändern)', 'Akkordeon', R, 'src/routes/willkommen/StepTraining.svelte', 'Erfahrung und Zeit › Akkordeons', true);
 	await next();
 	await h1('Deine Ziele');
 	await page.getByRole('button', { name: 'Gesundheit' }).click();
 	await page.getByRole('button', { name: 'Kraft' }).click().catch(() => {});
 	await openAll(main);
-	await S(page, ti, 'willkommen-ziele-mehr', 'Deine Ziele: Akkordeons aufgeklappt (Gewichten, Etwas besonders trainieren?)', 'Akkordeon', R, `${Q}:700`, 'Deine Ziele › Akkordeons', true);
+	await S(page, ti, 'willkommen-ziele-mehr', 'Deine Ziele: Akkordeons aufgeklappt (Gewichten, Etwas besonders trainieren?)', 'Akkordeon', R, 'src/routes/willkommen/StepGoals.svelte', 'Deine Ziele › Akkordeons', true);
 	await next();
 	await h1('Gesundheitsangaben');
 	await next('Einwilligen');
@@ -1066,19 +1064,19 @@ test('Gegenprüfung: Willkommen – Warum je Frage, Akkordeons, Dein Plan', asyn
 	await next();
 	await h1('Dein Plan');
 	const pp = 'src/lib/PlanPreview.svelte';
-	for (const [name, id, titel, line] of [['Warum: Deine Ziele', 'willkommen-plan-warum-ziele', 'Dein Plan: „Warum: Deine Ziele“', 94], ['Warum: Reihenfolge der Übungen', 'willkommen-plan-warum-reihenfolge', 'Dein Plan: „Warum: Reihenfolge der Übungen“', 101]]) {
+	for (const [name, id, titel] of [['Warum: Deine Ziele', 'willkommen-plan-warum-ziele', 'Dein Plan: „Warum: Deine Ziele“'], ['Warum: Reihenfolge der Übungen', 'willkommen-plan-warum-reihenfolge', 'Dein Plan: „Warum: Reihenfolge der Übungen“']]) {
 		const b = main.getByRole('button', { name, exact: true });
 		if (!(await b.count())) continue;
 		await b.scrollIntoViewIfNeeded();
 		await b.click();
 		await expect(page.getByRole('dialog')).toBeVisible();
 		await page.waitForTimeout(300);
-		await S(page, ti, id, titel, 'Sheet', R, `${pp}:${line}`, `Dein Plan › ${name}`);
+		await S(page, ti, id, titel, 'Sheet', R, pp, `Dein Plan › ${name}`);
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 	}
 	await openAll(main, 20);
-	await S(page, ti, 'willkommen-plan-aufgeklappt', 'Dein Plan: alle Akkordeons aufgeklappt (Routinen, Weitere Hinweise, So trainierst du, Sätze, Plan-Check)', 'Akkordeon', R, `${pp}:144`, 'Dein Plan › alle Akkordeons', true);
+	await S(page, ti, 'willkommen-plan-aufgeklappt', 'Dein Plan: alle Akkordeons aufgeklappt (Routinen, Weitere Hinweise, So trainierst du, Sätze, Plan-Check)', 'Akkordeon', R, pp, 'Dein Plan › alle Akkordeons', true);
 	const ex = main.locator('.pp-i').filter({ hasNotText: 'x' }).last();
 	const exw = main.getByRole('button', { name: /^Warum: / }).filter({ hasNot: page.locator('[data-ease-line]') }).last();
 	const target = (await exw.count()) ? exw : ex;
@@ -1086,7 +1084,7 @@ test('Gegenprüfung: Willkommen – Warum je Frage, Akkordeons, Dein Plan', asyn
 	await target.click();
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await page.waitForTimeout(300);
-	await S(page, ti, 'willkommen-plan-warum-uebung', 'Dein Plan: „Warum: <Übung>“', 'Sheet', R, `${pp}:153`, 'Dein Plan › Routine › Übung › Info');
+	await S(page, ti, 'willkommen-plan-warum-uebung', 'Dein Plan: „Warum: <Übung>“', 'Sheet', R, pp, 'Dein Plan › Routine › Übung › Info');
 });
 
 test('AppBanner: Einheit läuft', async ({ page }, ti) => {
@@ -1095,7 +1093,7 @@ test('AppBanner: Einheit läuft', async ({ page }, ti) => {
 	await page.locator('section.step').waitFor();
 	await page.goto('/einstellungen');
 	await page.getByTestId('live-bar').waitFor({ timeout: 8000 });
-	await S(page, ti, 'banner-einheit-laeuft', 'Leiste „Einheit läuft“ (andere Seite)', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte:139', 'laufende Einheit › andere Seite');
+	await S(page, ti, 'banner-einheit-laeuft', 'Leiste „Einheit läuft“ (andere Seite)', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte', 'laufende Einheit › andere Seite');
 });
 
 test('Einstellungen: Körperprofil ausgefüllt mit Tagesbedarf', async ({ page }, ti) => {
@@ -1148,7 +1146,7 @@ test('Passwort vergessen: neues Passwort gesetzt', async ({ page }, ti) => {
 	await fs.getByRole('button', { name: 'Passwort setzen' }).click();
 	await expect(page.getByText('Neues Passwort gespeichert. Andere Geräte sind abgemeldet.')).toBeVisible();
 	await hold(page);
-	await S(page, ti, 'passwort-neu-gesetzt', 'Passwort vergessen: „Neues Passwort gespeichert“', 'Hinweis', '/', 'src/lib/ForgotSheet.svelte:72', 'Passwort setzen mit gültigem Code');
+	await S(page, ti, 'passwort-neu-gesetzt', 'Passwort vergessen: „Neues Passwort gespeichert“', 'Hinweis', '/', 'src/lib/ForgotSheet.svelte', 'Passwort setzen mit gültigem Code');
 	await page.clock.resume();
 });
 
@@ -1159,7 +1157,7 @@ test('Registrieren ohne Netz und mit Wartendem eines anderen Kontos', async ({ p
 	await context.setOffline(true);
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
 	await expect(page.getByText('Konto anlegen geht nur mit Netz.')).toBeVisible();
-	await S(page, ti, 'registrieren-ohne-netz', 'Konto anlegen ohne Netz', 'Zustand', '/registrieren', 'src/routes/registrieren/+page.svelte:148', 'Registrieren ohne Netz');
+	await S(page, ti, 'registrieren-ohne-netz', 'Konto anlegen ohne Netz', 'Zustand', '/registrieren', 'src/routes/registrieren/+page.svelte', 'Registrieren ohne Netz');
 	await context.setOffline(false);
 
 	await page.goto('/');
@@ -1193,7 +1191,7 @@ test('Willkommen: Schritt „Deine Daten“ ohne Netz', async ({ page }, ti) => 
 		await still(page);
 	}
 	await expect(page.getByText('Einwilligen geht nur mit Netz.')).toBeVisible();
-	await S(page, ti, 'willkommen-daten-ohne-netz', 'Willkommen › Deine Daten (Schritt „daten“, ohne Netz)', 'Seite', '/willkommen', 'src/routes/willkommen/+page.svelte:600', 'Onboarding ohne Netz, Einwilligung unbekannt');
+	await S(page, ti, 'willkommen-daten-ohne-netz', 'Willkommen › Deine Daten (Schritt „daten“, ohne Netz)', 'Seite', '/willkommen', 'src/routes/willkommen/StepData.svelte', 'Onboarding ohne Netz, Einwilligung unbekannt');
 });
 
 test('Willkommen: Neustart (Wochenplan ersetzen)', async ({ page }, ti) => {
@@ -1201,7 +1199,7 @@ test('Willkommen: Neustart (Wochenplan ersetzen)', async ({ page }, ti) => {
 	await page.goto('/willkommen?neustart=neu');
 	const bar = page.locator('.ob-bar');
 	await bar.locator('button.primary').waitFor();
-	await S(page, ti, 'willkommen-neustart', 'Onboarding-Neustart: erster Schritt', 'Seite', '/willkommen?neustart=neu', 'src/routes/willkommen/+page.svelte', 'Trainingsprofil › Plan neu vorschlagen');
+	await S(page, ti, 'willkommen-neustart', 'Onboarding-Neustart: erster Schritt', 'Seite', '/willkommen?neustart=neu', 'src/routes/willkommen/StepTraining.svelte', 'Trainingsprofil › Plan neu vorschlagen');
 	for (let i = 0; i < 10 && !(await page.getByTestId('replace-note').count()); i++) {
 		const radio = page.locator('main [role=radiogroup]').first();
 		if (await radio.count() && !(await radio.locator('[aria-checked=true]').count())) await radio.getByRole('radio').first().click();
@@ -1209,7 +1207,7 @@ test('Willkommen: Neustart (Wochenplan ersetzen)', async ({ page }, ti) => {
 		await still(page);
 	}
 	await expect(page.getByTestId('replace-note')).toBeVisible();
-	await S(page, ti, 'willkommen-neustart-ersetzen', 'Onboarding-Neustart: „Wochenplan ersetzen“', 'Seite', '/willkommen?neustart=neu', 'src/routes/willkommen/+page.svelte:829', 'Plan neu vorschlagen › Dein Plan');
+	await S(page, ti, 'willkommen-neustart-ersetzen', 'Onboarding-Neustart: „Wochenplan ersetzen“', 'Seite', '/willkommen?neustart=neu', 'src/routes/willkommen/StepPlan.svelte', 'Plan neu vorschlagen › Dein Plan');
 });
 
 test('Verschlüsselung: inzwischen auf anderem Gerät eingerichtet, nicht verfügbar', async ({ page }, ti) => {
@@ -1234,7 +1232,7 @@ test('Verschlüsselung: inzwischen auf anderem Gerät eingerichtet, nicht verfü
 	await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { configurable: true, get: () => false }));
 	await page.reload();
 	await expect(page.getByText('Verschlüsselung geht in diesem Browser nicht.').first()).toBeVisible();
-	await S(page, ti, 'sicherheit-nicht-verfuegbar', 'Verschlüsselung nicht verfügbar (ohne WebCrypto)', 'Zustand', '/einstellungen/sicherheit', 'src/routes/einstellungen/sicherheit/+page.svelte:376', 'Browser ohne WebCrypto bzw. ohne sichere Verbindung');
+	await S(page, ti, 'sicherheit-nicht-verfuegbar', 'Verschlüsselung nicht verfügbar (ohne WebCrypto)', 'Zustand', '/einstellungen/sicherheit', 'src/routes/einstellungen/sicherheit/+page.svelte', 'Browser ohne WebCrypto bzw. ohne sichere Verbindung');
 });
 
 test('AppBanner: Anmeldung abgelaufen („Neu anmelden“)', async ({ page }, ti) => {
@@ -1250,7 +1248,7 @@ test('AppBanner: Anmeldung abgelaufen („Neu anmelden“)', async ({ page }, ti
 	const bar = page.getByTestId('upload-bar');
 	await expect(bar).toHaveAttribute('data-state', 'auth', { timeout: 10000 });
 	await page.waitForTimeout(300);
-	await S(page, ti, 'banner-neu-anmelden', 'Leiste „Anmeldung abgelaufen · Neu anmelden“', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte:128', 'Hochladen mit abgelaufener Anmeldung');
+	await S(page, ti, 'banner-neu-anmelden', 'Leiste „Anmeldung abgelaufen · Neu anmelden“', 'Hinweis', '/einstellungen', 'src/lib/AppBanner.svelte', 'Hochladen mit abgelaufener Anmeldung');
 });
 
 // ——— Native und Browser-Funktionen mit Stubs wie in tests/e2e (hr, health, push, zustaende) ———
@@ -1356,5 +1354,5 @@ test('Fehlerseite: unerwarteter Fehler mit „Technische Details“', async ({ p
 	await expect(page.getByRole('heading', { level: 1, name: 'Unerwarteter Fehler' })).toBeVisible();
 	await page.getByText('Technische Details').click();
 	await expect(page.locator('main[data-error="error"] pre')).toContainText('Testfehler beim Laden');
-	await S(page, ti, 'fehlerseite-technische-details', 'Fehlerseite: unerwarteter Fehler, Technische Details aufgeklappt', 'Akkordeon', '/einstellungen', 'src/routes/+error.svelte:66', 'Programmfehler beim Laden einer Seite › Technische Details');
+	await S(page, ti, 'fehlerseite-technische-details', 'Fehlerseite: unerwarteter Fehler, Technische Details aufgeklappt', 'Akkordeon', '/einstellungen', 'src/routes/+error.svelte', 'Programmfehler beim Laden einer Seite › Technische Details');
 });

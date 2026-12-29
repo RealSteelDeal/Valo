@@ -3,7 +3,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { readNotify, saveNotify, sortPlan, planEntry, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
-import { schedulePush, cancelPush, scheduleUploadCheck, flushPushQueue, PUSH_QUEUE, refreshPush, forgetReport, REPORT_EVERY_MS } from '../../src/lib/push.js';
+import { schedulePush, cancelPush, scheduleUploadCheck, flushPushQueue, PUSH_QUEUE, refreshPush, enablePush, disablePush, releaseDevice, forgetReport, REPORT_EVERY_MS } from '../../src/lib/push.js';
 
 let calls;
 beforeEach(() => {
@@ -215,4 +215,88 @@ test('Abo beim Öffnen der App und danach höchstens einmal am Tag melden, auch 
 		if (had) Object.defineProperty(navigator, 'serviceWorker', had); else delete navigator.serviceWorker;
 		for (const k of NAMES) if (g[k]) Object.defineProperty(globalThis, k, g[k]); else delete globalThis[k];
 	}
+});
+
+// Test-Lücke SW-21: Ein- und Ausschalten am Gerät
+/** Browser mit Web Push; `stored` ist das vorhandene Abo mit seinem Server-Schlüssel. */
+async function withPush({ perm = 'granted', stored = null }, fn) {
+	const key = Buffer.alloc(65, 7);
+	const log = [];
+	const sub = (endpoint, k) => ({
+		endpoint, options: { applicationServerKey: new Uint8Array(k).buffer },
+		unsubscribe: async () => { log.push(`weg ${endpoint}`); current = null; },
+		toJSON: () => ({ endpoint, keys: { p256dh: 'p', auth: 'a' } })
+	});
+	let current = stored === 'same' ? sub('alt', key) : stored === 'other' ? sub('alt', Buffer.alloc(65, 1)) : null;
+	const reg = { pushManager: { getSubscription: async () => current, subscribe: async (o) => { assert.equal(o.userVisibleOnly, true); assert.deepEqual(Buffer.from(o.applicationServerKey), key); return (current = sub('neu', key)); } } };
+	const NAMES = ['Notification', 'location'];
+	const g = Object.fromEntries(NAMES.map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+	const had = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
+	globalThis.location = { origin: 'https://valo.example' };
+	globalThis.Notification = { requestPermission: async () => perm };
+	Object.defineProperty(navigator, 'serviceWorker', { value: { getRegistration: async () => reg, ready: Promise.resolve(reg) }, configurable: true });
+	const ok = async (path, opts) => { calls.push({ path, body: opts.body }); return path === '/api/push/key' ? { publicKey: key.toString('base64url') } : {}; };
+	pb.send = ok;
+	try { await fn({ log, current: () => current }); } finally {
+		if (had) Object.defineProperty(navigator, 'serviceWorker', had); else delete navigator.serviceWorker;
+		for (const k of NAMES) if (g[k]) Object.defineProperty(globalThis, k, g[k]); else delete globalThis[k];
+	}
+}
+const device = () => localStorage.getItem('tl-push-device');
+
+test('Einschalten: ohne Erlaubnis kein Abo und keine Anfrage, „abgelehnt“ und „weggetippt“ unterschieden', async () => {
+	for (const [perm, message] of [['denied', 'denied'], ['default', 'dismissed']]) {
+		await withPush({ perm }, async ({ current }) => {
+			await assert.rejects(enablePush(), { message });
+			assert.equal(current(), null);
+		});
+	}
+	assert.deepEqual(calls, []);
+	assert.equal(device(), null);
+});
+
+test('Einschalten: neues Abo, vorhandenes mit gleichem Schlüssel bleibt, mit fremdem Schlüssel wird ersetzt', async () => {
+	for (const [stored, endpoint, gone] of [[null, 'neu', []], ['same', 'alt', []], ['other', 'neu', ['weg alt']]]) {
+		calls = [];
+		await withPush({ stored }, async ({ log }) => {
+			await enablePush();
+			assert.deepEqual(log, gone, String(stored));
+			assert.deepEqual(calls.at(-1), { path: '/api/push/subscribe', body: { endpoint, keys: { p256dh: 'p', auth: 'a' }, origin: 'https://valo.example' } });
+			assert.equal(device(), endpoint);
+		});
+	}
+});
+
+test('Einschalten: nimmt der Server das Abo nicht an, gilt das Gerät nicht als angemeldet', async () => {
+	await withPush({}, async () => {
+		const send = pb.send;
+		pb.send = async (path, o) => { if (path === '/api/push/subscribe') throw Object.assign(new Error('x'), { status: 403 }); return send(path, o); };
+		await assert.rejects(enablePush());
+		assert.equal(device(), null);
+	});
+});
+
+test('Ausschalten: Server und Browser abmelden, ohne Netz trotzdem am Gerät aus', async () => {
+	for (const offline of [false, true]) {
+		calls = [];
+		await withPush({ stored: 'same' }, async ({ log, current }) => {
+			localStorage.setItem('tl-push-device', 'alt');
+			if (offline) pb.send = async () => { throw Object.assign(new Error('fetch'), { status: 0 }); };
+			await disablePush();
+			assert.deepEqual(calls, offline ? [] : [{ path: '/api/push/unsubscribe', body: { endpoint: 'alt' } }]);
+			assert.deepEqual(log, ['weg alt']);
+			assert.equal(current(), null);
+			assert.equal(device(), null);
+		});
+	}
+});
+
+test('Kontowechsel ohne Abmelden: Abo im Browser beendet, keine Anfrage unter dem neuen Konto', async () => {
+	await withPush({ stored: 'same' }, async ({ log }) => {
+		localStorage.setItem('tl-push-device', 'alt');
+		await releaseDevice();
+		assert.deepEqual(log, ['weg alt']);
+		assert.deepEqual(calls, []);
+		assert.equal(device(), null);
+	});
 });

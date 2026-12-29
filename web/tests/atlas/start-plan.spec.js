@@ -271,7 +271,7 @@ test('Plan: Seite, ganze Seite, Plan-Check aufgeklappt, Sätze je Muskelgruppe',
 	if (await info.count()) {
 		await info.click();
 		await expect(page.locator('#who-bubble')).toBeVisible();
-		await S(page, ti, { id: 'plan-soll-info', titel: 'Info-Blase „Warum … min Ausdauer?“', art: 'Popup', route: '/plan', quelle: PLAN, ausloeser: 'Plan › Soll › Info' });
+		await S(page, ti, { id: 'plan-soll-info', titel: 'Info-Blase „Warum … min Ausdauer?“', art: 'Popup', route: '/plan', quelle: 'src/routes/plan/ThisWeek.svelte', ausloeser: 'Plan › Soll › Info' });
 		await info.click();
 	}
 	const pc = page.locator('details.pc-acc > summary, .pc-acc summary').first();
@@ -336,13 +336,13 @@ test('Plan: Routinen-Menü ⋯, Umbenennen, Löschen-Rückfrage, Kürzer, Griffe
 	await page.getByRole('button', { name: `Mehr zu ${GKL}` }).click();
 	const m = dialog(page, GKL);
 	await expect(m).toBeVisible();
-	await S(page, ti, { id: 'plan-routine-menue', titel: 'Menü ⋯ einer Routine (Kürzer, Umbenennen, Kopieren, Löschen)', art: 'Menü', route: '/plan', quelle: PLAN, ausloeser: 'Plan › Routine › ⋯' });
+	await S(page, ti, { id: 'plan-routine-menue', titel: 'Menü ⋯ einer Routine (Kürzer, Umbenennen, Kopieren, Löschen)', art: 'Menü', route: '/plan', quelle: 'src/routes/plan/RoutineMenu.svelte', ausloeser: 'Plan › Routine › ⋯' });
 	await m.getByRole('button', { name: 'Löschen', exact: true }).click();
-	await S(page, ti, { id: 'plan-routine-loeschen', titel: 'Rückfrage „Routine löschen“ (mit Wochenplan-Tagen)', art: 'Rückfrage', route: '/plan', quelle: PLAN, ausloeser: 'Routine › ⋯ › Löschen' });
+	await S(page, ti, { id: 'plan-routine-loeschen', titel: 'Rückfrage „Routine löschen“ (mit Wochenplan-Tagen)', art: 'Rückfrage', route: '/plan', quelle: 'src/routes/plan/RoutineMenu.svelte', ausloeser: 'Routine › ⋯ › Löschen' });
 	await page.locator('[role=dialog] [data-cancel]').click(); // Titel heißt während der Rückfrage „Routine löschen?“
 	await m.getByRole('button', { name: 'Umbenennen' }).click();
 	await expect(dialog(page, 'Umbenennen')).toBeVisible();
-	await S(page, ti, { id: 'plan-routine-umbenennen', titel: 'Umbenennen', art: 'Sheet', route: '/plan', quelle: PLAN, ausloeser: 'Routine › ⋯ › Umbenennen' });
+	await S(page, ti, { id: 'plan-routine-umbenennen', titel: 'Umbenennen', art: 'Sheet', route: '/plan', quelle: 'src/routes/plan/RoutineMenu.svelte', ausloeser: 'Routine › ⋯ › Umbenennen' });
 	await closeSheet(page);
 	await page.locator('#rg-unplanned').evaluate((e) => e.scrollIntoView({ block: 'center' }));
 	await page.waitForTimeout(400);
@@ -354,16 +354,16 @@ test('Plan: Neue Routine (Startpunkte, weitere Startpunkte)', async ({ page }, t
 	await page.getByRole('button', { name: 'Neu: Routine anlegen' }).click();
 	const sh = dialog(page, 'Neue Routine');
 	await expect(sh).toBeVisible();
-	await S(page, ti, { id: 'plan-neue-routine', titel: 'Neue Routine (Name, Startpunkt)', art: 'Sheet', route: '/plan', quelle: PLAN, ausloeser: 'Plan › Routinen › Neu' });
+	await S(page, ti, { id: 'plan-neue-routine', titel: 'Neue Routine (Name, Startpunkt)', art: 'Sheet', route: '/plan', quelle: 'src/routes/plan/CreateSheet.svelte', ausloeser: 'Plan › Routinen › Neu' });
 	const more = sh.getByText('Weitere Startpunkte');
 	if (await more.count()) {
 		await more.click();
 		await page.waitForTimeout(300);
-		await S(page, ti, { id: 'plan-neue-routine-weitere', titel: 'Neue Routine – Weitere Startpunkte aufgeklappt', art: 'Akkordeon', route: '/plan', quelle: PLAN, ausloeser: 'Neue Routine › Weitere Startpunkte' });
+		await S(page, ti, { id: 'plan-neue-routine-weitere', titel: 'Neue Routine – Weitere Startpunkte aufgeklappt', art: 'Akkordeon', route: '/plan', quelle: 'src/routes/plan/CreateSheet.svelte', ausloeser: 'Neue Routine › Weitere Startpunkte' });
 	}
 	await sh.getByRole('button', { name: /anlegen$/ }).click();
 	await page.waitForTimeout(600);
-	await S(page, ti, { id: 'plan-neue-routine-fehler', titel: 'Neue Routine – Fehler am Feld bzw. nächster Schritt', art: 'Zustand', route: '/plan', quelle: PLAN, ausloeser: 'Neue Routine › Routine anlegen (ohne Name)' });
+	await S(page, ti, { id: 'plan-neue-routine-fehler', titel: 'Neue Routine – Fehler am Feld bzw. nächster Schritt', art: 'Zustand', route: '/plan', quelle: 'src/routes/plan/CreateSheet.svelte', ausloeser: 'Neue Routine › Routine anlegen (ohne Name)' });
 });
 
 test('Plan: laufende Einheit, kein Netz', async ({ page }, ti) => {
@@ -378,7 +378,7 @@ test('Plan: laufende Einheit, kein Netz', async ({ page }, ti) => {
 	await page.evaluate(() => dispatchEvent(new Event('offline')));
 	await page.getByRole('button', { name: `Mehr zu ${GKL}` }).click();
 	await expect(dialog(page, GKL)).toBeVisible();
-	await S(page, ti, { id: 'plan-routine-menue-offline', titel: 'Menü ⋯ einer Routine – kein Netz, Einheit läuft', art: 'Menü', route: '/plan', quelle: PLAN, ausloeser: 'Plan › Routine › ⋯ (ohne Netz)' });
+	await S(page, ti, { id: 'plan-routine-menue-offline', titel: 'Menü ⋯ einer Routine – kein Netz, Einheit läuft', art: 'Menü', route: '/plan', quelle: 'src/routes/plan/RoutineMenu.svelte', ausloeser: 'Plan › Routine › ⋯ (ohne Netz)' });
 });
 
 test('Plan: neues Konto ohne Plan', async ({ page }, ti) => {
@@ -401,7 +401,7 @@ test('Editor: Seite, ganze Seite, Sätze je Muskelgruppe, Sortieren', async ({ p
 	await full(page, ti, { id: 'editor-ganz', titel: 'Routine bearbeiten – ganze Seite (alle Blöcke, Block hinzufügen, Speichern)', art: 'Seite', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Plan › Routine' });
 	await page.locator('button.volbtn').click();
 	await expect(page.locator('[role=dialog]')).toBeVisible();
-	await S(page, ti, { id: 'editor-saetze', titel: 'Sätze je Muskelgruppe: Ganzkörper (Tabelle, Hinweise)', art: 'Sheet', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine bearbeiten › Sätze je Muskelgruppe' });
+	await S(page, ti, { id: 'editor-saetze', titel: 'Sätze je Muskelgruppe: Ganzkörper (Tabelle, Hinweise)', art: 'Sheet', route: '/plan/routine?id=…', quelle: 'src/routes/plan/routine/VolumeSheet.svelte', ausloeser: 'Routine bearbeiten › Sätze je Muskelgruppe' });
 	await closeSheet(page);
 	await page.locator('.esort').click();
 	await page.waitForTimeout(400);
@@ -413,9 +413,9 @@ test('Editor: Menü ⋯, Löschen-Rückfrage, Teilen', async ({ page }, ti) => {
 	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
 	const m = dialog(page, GKL);
 	await expect(m).toBeVisible();
-	await S(page, ti, { id: 'editor-menue', titel: 'Menü ⋯ der Routine (Art, Starten, Kopieren, Teilen, Verwerfen, Löschen)', art: 'Menü', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine bearbeiten › ⋯' });
+	await S(page, ti, { id: 'editor-menue', titel: 'Menü ⋯ der Routine (Art, Starten, Kopieren, Teilen, Verwerfen, Löschen)', art: 'Menü', route: '/plan/routine?id=…', quelle: 'src/routes/plan/routine/MenuSheet.svelte', ausloeser: 'Routine bearbeiten › ⋯' });
 	await m.getByRole('button', { name: 'Löschen', exact: true }).click();
-	await S(page, ti, { id: 'editor-loeschen', titel: 'Rückfrage „Routine löschen“ in „Routine bearbeiten“', art: 'Rückfrage', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine bearbeiten › ⋯ › Löschen' });
+	await S(page, ti, { id: 'editor-loeschen', titel: 'Rückfrage „Routine löschen“ in „Routine bearbeiten“', art: 'Rückfrage', route: '/plan/routine?id=…', quelle: 'src/routes/plan/routine/MenuSheet.svelte', ausloeser: 'Routine bearbeiten › ⋯ › Löschen' });
 	await page.locator('[role=dialog] [data-cancel]').click(); // Titel heißt während der Rückfrage „Routine löschen?“
 	await m.getByRole('button', { name: 'Teilen' }).click();
 	await expect(dialog(page, 'Teilen')).toBeVisible();
@@ -428,7 +428,7 @@ test('Editor: Block-Sheet, Cardio-Sheet, Block hinzufügen', async ({ page }, ti
 	const kraft = page.locator('.bcard').filter({ has: page.locator('.ibtn') }).first();
 	await kraft.locator('.bmore').click();
 	await expect(page.locator('[role=dialog]')).toBeVisible();
-	await S(page, ti, { id: 'editor-block', titel: 'Block bearbeiten (Name, Hinweis, weglassbar, Duplizieren …)', art: 'Sheet', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine bearbeiten › Block › ⋯' });
+	await S(page, ti, { id: 'editor-block', titel: 'Block bearbeiten (Name, Hinweis, weglassbar, Duplizieren …)', art: 'Sheet', route: '/plan/routine?id=…', quelle: 'src/routes/plan/routine/BlockSheet.svelte', ausloeser: 'Routine bearbeiten › Block › ⋯' });
 	await closeSheet(page);
 	await page.locator('.crow').first().click();
 	await expect(dialog(page, 'Ausdauer-Teil')).toBeVisible();
@@ -491,7 +491,7 @@ test('Editor: geändert (Speicherleiste), Entwurf nach Neuladen, leere Routine',
 	await edOpen(page);
 	await page.locator('input.ename').fill('Ganzkörper · Kraft neu');
 	await page.locator('input.ename').blur();
-	await S(page, ti, { id: 'editor-geaendert', titel: 'Routine bearbeiten – ungespeicherte Änderung (Speichern)', art: 'Zustand', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine bearbeiten › Name ändern' });
+	await S(page, ti, { id: 'editor-geaendert', titel: 'Routine bearbeiten – ungespeicherte Änderung (Speichern)', art: 'Zustand', route: '/plan/routine?id=…', quelle: 'src/routes/plan/routine/SaveBar.svelte', ausloeser: 'Routine bearbeiten › Name ändern' });
 	await page.reload();
 	await expect(page.locator('.banner').first()).toBeVisible();
 	await S(page, ti, { id: 'editor-entwurf', titel: 'Routine bearbeiten – Entwurf gefunden („Nicht gespeicherte Änderungen von …“)', art: 'Hinweis', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine bearbeiten › ändern › neu laden' });
@@ -725,7 +725,7 @@ test('Gegenprüfung: Editor – Warum zu den Sätzen (Übung mit 1 Satz)', async
 	await vs.locator('.ck-why').first().click();
 	await expect(page.getByRole('dialog')).toHaveCount(1);
 	await page.waitForTimeout(400);
-	await S(page, ti, { id: 'editor-saetze-warum', titel: 'Routine bearbeiten: Warum zu den Sätzen je Muskelgruppe', art: 'Sheet', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine › Sätze je Muskelgruppe › Hinweis › Warum' });
+	await S(page, ti, { id: 'editor-saetze-warum', titel: 'Routine bearbeiten: Warum zu den Sätzen je Muskelgruppe', art: 'Sheet', route: '/plan/routine?id=…', quelle: 'src/lib/WhySheet.svelte (plan/routine/+page.svelte)', ausloeser: 'Routine › Sätze je Muskelgruppe › Hinweis › Warum' });
 });
 
 test('Gegenprüfung: Editor – dupliziert, Block entfernt, Kopie angelegt, ohne Netz', async ({ page, context }, ti) => {
@@ -750,7 +750,7 @@ test('Gegenprüfung: Editor – dupliziert, Block entfernt, Kopie angelegt, ohne
 	await page.locator('input.ename').fill('Ganzkörper · Kraft neu');
 	await page.locator('input.ename').blur();
 	await page.waitForTimeout(300);
-	await S(page, ti, { id: 'editor-speichern-ohne-netz', titel: 'Routine bearbeiten: Speichern ohne Netz gesperrt', art: 'Zustand', route: '/plan/routine?id=…', quelle: ED, ausloeser: 'Routine ändern ohne Netz' });
+	await S(page, ti, { id: 'editor-speichern-ohne-netz', titel: 'Routine bearbeiten: Speichern ohne Netz gesperrt', art: 'Zustand', route: '/plan/routine?id=…', quelle: 'src/routes/plan/routine/SaveBar.svelte', ausloeser: 'Routine ändern ohne Netz' });
 	await context.setOffline(false);
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await page.locator('input.ename').fill('Ganzkörper · Kraft');
@@ -994,10 +994,10 @@ test('Plan: gesperrtes Trainingsprofil („Erst entsperren“)', async ({ page }
 	await vaultLogin(page, vaultPreset(LOCKED()));
 	await page.goto('/plan');
 	await expect(page.locator('.tl-locked').first()).toBeVisible();
-	await S(page, ti, { id: 'plan-gesperrt', titel: 'Plan – Trainingsprofil gesperrt (Hinweis, „Plan vorschlagen · Erst entsperren“)', art: 'Zustand', route: '/plan', quelle: PLAN, ausloeser: 'verschlüsseltes Konto, Gerät ohne Schlüssel › Plan' });
+	await S(page, ti, { id: 'plan-gesperrt', titel: 'Plan – Trainingsprofil gesperrt (Hinweis, „Plan vorschlagen · Erst entsperren“)', art: 'Zustand', route: '/plan', quelle: 'src/routes/plan/PlanOffers.svelte', ausloeser: 'verschlüsseltes Konto, Gerät ohne Schlüssel › Plan' });
 	await page.getByRole('button', { name: /Neue Routine/ }).click();
 	await expect(dialog(page, 'Neue Routine').getByText('Erst entsperren')).toBeVisible();
-	await S(page, ti, { id: 'plan-neue-routine-gesperrt', titel: 'Neue Routine – Vorschlag A/B „Erst entsperren“', art: 'Zustand', route: '/plan', quelle: PLAN, ausloeser: 'gesperrt › Neue Routine' });
+	await S(page, ti, { id: 'plan-neue-routine-gesperrt', titel: 'Neue Routine – Vorschlag A/B „Erst entsperren“', art: 'Zustand', route: '/plan', quelle: 'src/routes/plan/CreateSheet.svelte', ausloeser: 'gesperrt › Neue Routine' });
 });
 
 test('Plan: „Wochenplan anpassen?“ nach zwei A/B-Routinen', async ({ page }, ti) => {
@@ -1009,7 +1009,7 @@ test('Plan: „Wochenplan anpassen?“ nach zwei A/B-Routinen', async ({ page },
 	await neu.getByRole('button', { name: /Routinen? anlegen/ }).click();
 	await expect(dialog(page, 'Wochenplan anpassen?')).toBeVisible();
 	await page.waitForTimeout(400);
-	await S(page, ti, { id: 'plan-wochenplan-anpassen', titel: 'Wochenplan anpassen? (nach Ganzkörper A/B)', art: 'Sheet', route: '/plan', quelle: PLAN, ausloeser: 'Neue Routine › Vorschlag A/B › 2 Routinen anlegen' });
+	await S(page, ti, { id: 'plan-wochenplan-anpassen', titel: 'Wochenplan anpassen? (nach Ganzkörper A/B)', art: 'Sheet', route: '/plan', quelle: 'src/routes/plan/AbPlanSheet.svelte', ausloeser: 'Neue Routine › Vorschlag A/B › 2 Routinen anlegen' });
 });
 
 test('Plan: Ladegerüst „Routinen werden geladen …“', async ({ page }, ti) => {
@@ -1019,7 +1019,7 @@ test('Plan: Ladegerüst „Routinen werden geladen …“', async ({ page }, ti)
 	await page.goto('/plan');
 	await page.getByTestId('routines-skeleton').waitFor({ timeout: 8000 });
 	await page.getByTestId('routines-skeleton').scrollIntoViewIfNeeded();
-	await S(page, ti, { id: 'plan-routinen-laden', titel: 'Plan – Ladegerüst „Routinen werden geladen …“', art: 'Zustand', route: '/plan', quelle: PLAN, ausloeser: 'Plan bei langsamem Netz ohne Zwischenspeicher' });
+	await S(page, ti, { id: 'plan-routinen-laden', titel: 'Plan – Ladegerüst „Routinen werden geladen …“', art: 'Zustand', route: '/plan', quelle: 'src/routes/plan/RoutinesSection.svelte', ausloeser: 'Plan bei langsamem Netz ohne Zwischenspeicher' });
 });
 
 // ── Routineneditor ──
@@ -1030,7 +1030,7 @@ test('Editor: Zeile Meiden / mit Behandlungsteam klären', async ({ page }, ti) 
 	const line = page.getByText(/Meiden|Behandlungsteam/).first();
 	await line.waitFor();
 	await line.scrollIntoViewIfNeeded();
-	await S(page, ti, { id: 'editor-meiden-klaeren', titel: 'Routine bearbeiten – Zeile „Meiden / mit Behandlungsteam klären“', art: 'Zustand', route: '/plan/routine', quelle: 'src/routes/plan/routine/+page.svelte', ausloeser: 'Trainingsprofil mit Einschränkung › Routine bearbeiten' });
+	await S(page, ti, { id: 'editor-meiden-klaeren', titel: 'Routine bearbeiten – Zeile „Meiden / mit Behandlungsteam klären“', art: 'Zustand', route: '/plan/routine', quelle: 'src/routes/plan/routine/EditorTools.svelte', ausloeser: 'Trainingsprofil mit Einschränkung › Routine bearbeiten' });
 });
 
 test('Editor: Supersatz angleichen und Übung mit Verlauf', async ({ page }, ti) => {

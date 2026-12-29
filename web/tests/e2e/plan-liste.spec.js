@@ -78,6 +78,32 @@ test('Nicht im Wochenplan: am Griff ziehen sortiert, geplante behalten ihren Pla
 	await expect(page.getByRole('button', { name: 'Nach oben' })).toHaveCount(0);
 });
 
+// Test-Lücken BAUST-18, SEITEN-26: Ein Anruf oder die Systemgeste bricht das Ziehen ab – nichts sortiert, nichts klebt
+test('Sortieren vom System abgebrochen: Reihenfolge bleibt, keine Zeile hängt, danach lässt sich wieder ziehen', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const db = await mockApi(page, { preset: fourRoutines() });
+	await login(page);
+	await page.goto('/plan');
+	const unplanned = page.getByTestId('routines-unplanned');
+	await unplanned.scrollIntoViewIfNeeded();
+	const names = unplanned.locator('.rtx b');
+	const grip = unplanned.getByRole('button', { name: 'Ganzkörper · Rücken verschieben' });
+	const drag = async (end) => {
+		const g = await grip.boundingBox();
+		const top = await unplanned.locator('.rcard').first().boundingBox();
+		await touchDrag(page, { x: g.x + g.width / 2, y: g.y + g.height / 2, dy: top.y - g.y - 30, steps: 12, ms: 400, end });
+	};
+	const sent = db.patches.length;
+	await drag('touchCancel');
+	await expect(unplanned.locator('.lifted')).toHaveCount(0);
+	await expect(unplanned.locator('[data-dragging]')).toHaveCount(0);
+	expect(await unplanned.locator('li').evaluateAll((l) => l.map((e) => e.style.transform).join(''))).toBe('');
+	await expect(names).toHaveText(['Ganzkörper · Beine', 'Ganzkörper · Rücken']);
+	expect(db.patches.length).toBe(sent);
+	await drag();
+	await expect(names).toHaveText(['Ganzkörper · Rücken', 'Ganzkörper · Beine']);
+});
+
 async function oneLine(page, names) {
 	for (const name of names) {
 		const b = page.locator('#routinen .rtx b').filter({ hasText: new RegExp(`^${name}$`) });

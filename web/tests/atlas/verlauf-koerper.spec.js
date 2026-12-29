@@ -98,13 +98,13 @@ test('Verlauf Überblick: erster Blick, ganze Seite, Info-Blase, zügig-Sheet', 
 	const who = page.locator('p.wmore').getByRole('button');
 	await who.scrollIntoViewIfNeeded();
 	await who.click();
-	await shot(page, ti, { id: 'verlauf-who-blase', titel: 'Info-Blase „Warum … min?“', art: 'Popup', route: '/verlauf', quelle: 'src/routes/verlauf/+page.svelte:570', ausloeser: 'Verlauf › Diese Woche › „Warum … min?“ ⓘ' });
+	await shot(page, ti, { id: 'verlauf-who-blase', titel: 'Info-Blase „Warum … min?“', art: 'Popup', route: '/verlauf', quelle: 'src/routes/verlauf/WeekNow.svelte', ausloeser: 'Verlauf › Diese Woche › „Warum … min?“ ⓘ' });
 	await who.click();
 	const brisk = page.getByRole('button', { name: 'Warum: zügig doppelt' });
 	await brisk.scrollIntoViewIfNeeded();
 	await brisk.click();
 	await expect(page.getByRole('dialog')).toBeVisible();
-	await shot(page, ti, { id: 'verlauf-zuegig-sheet', titel: 'Zügig zählt doppelt', art: 'Sheet', route: '/verlauf', quelle: 'src/lib/WhySheet.svelte (verlauf/+page.svelte:882)', ausloeser: 'Verlauf › Ausdauer-Kennzahl › „Warum: zügig doppelt“' });
+	await shot(page, ti, { id: 'verlauf-zuegig-sheet', titel: 'Zügig zählt doppelt', art: 'Sheet', route: '/verlauf', quelle: 'src/lib/WhySheet.svelte (verlauf/+page.svelte)', ausloeser: 'Verlauf › Ausdauer-Kennzahl › „Warum: zügig doppelt“' });
 });
 
 test('Verlauf: Serie-Sheet, Meilensteine, Monatsaufgabe, Dein Jahr', async ({ page }, ti) => {
@@ -118,7 +118,7 @@ test('Verlauf: Serie-Sheet, Meilensteine, Monatsaufgabe, Dein Jahr', async ({ pa
 
 	const miles = page.getByTestId('miles-row');
 	await miles.scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'verlauf-erfolge-karte', titel: 'Karte Meilensteine, Monatsaufgabe, Dein Jahr', art: 'Zustand', route: '/verlauf', quelle: 'src/routes/verlauf/+page.svelte:600', ausloeser: 'Verlauf › nach unten scrollen' });
+	await shot(page, ti, { id: 'verlauf-erfolge-karte', titel: 'Karte Meilensteine, Monatsaufgabe, Dein Jahr', art: 'Zustand', route: '/verlauf', quelle: 'src/routes/verlauf/AchieveCard.svelte', ausloeser: 'Verlauf › nach unten scrollen' });
 	await miles.click();
 	await expect(dialog(page, 'Meilensteine')).toBeVisible();
 	await shot(page, ti, { id: 'verlauf-meilensteine-sheet', titel: 'Meilensteine', art: 'Sheet', route: '/verlauf', quelle: 'src/lib/MilestoneSheet.svelte', ausloeser: 'Verlauf › Meilensteine · n von 25' });
@@ -143,7 +143,7 @@ test('Verlauf: Serie-Sheet, Meilensteine, Monatsaufgabe, Dein Jahr', async ({ pa
 	await ms.locator('[data-task]').first().click();
 	await ms.getByRole('button', { name: 'Übernehmen' }).click();
 	await expect(page.locator('[data-undo-toast]')).toBeVisible();
-	await shot(page, ti, { id: 'verlauf-monat-rueckgaengig', titel: 'Monatsaufgabe gewählt mit Rückgängig', art: 'Hinweis', route: '/verlauf', quelle: 'src/lib/UndoToast.svelte (verlauf/+page.svelte:887)', ausloeser: 'Monatsaufgabe › Aufgabe › Übernehmen' });
+	await shot(page, ti, { id: 'verlauf-monat-rueckgaengig', titel: 'Monatsaufgabe gewählt mit Rückgängig', art: 'Hinweis', route: '/verlauf', quelle: 'src/lib/UndoToast.svelte (verlauf/+page.svelte)', ausloeser: 'Monatsaufgabe › Aufgabe › Übernehmen' });
 });
 
 test('Verlauf: Deine Zahlen und Akkordeons aufgeklappt', async ({ page }, ti) => {
@@ -155,12 +155,12 @@ test('Verlauf: Deine Zahlen und Akkordeons aufgeklappt', async ({ page }, ti) =>
 	await still(page);
 	await card.scrollIntoViewIfNeeded();
 	await shot(page, ti, { id: 'verlauf-deine-zahlen', titel: 'Deine Zahlen · Mehr Zahlen offen', art: 'Akkordeon', route: '/verlauf#deine-zahlen', quelle: 'src/lib/MonthStatsCard.svelte', ausloeser: 'Verlauf › Deine Zahlen › Mehr Zahlen' });
-	for (const [id, titel, line] of [['ausdauer', 'Ausdauer pro Woche', 652], ['saetze', 'Sätze je Muskelgruppe', 656], ['trainingslast', 'Trainingslast', 672], ['kcal', 'Aktive kcal', 692], ['wochen', 'Wochen im Detail', 706]]) {
+	for (const [id, titel] of [['ausdauer', 'Ausdauer pro Woche'], ['saetze', 'Sätze je Muskelgruppe'], ['trainingslast', 'Trainingslast'], ['kcal', 'Aktive kcal'], ['wochen', 'Wochen im Detail']]) {
 		await openAcc(page, id);
 		const info = page.locator(`#${id} details.info > summary`);
 		if (await info.count()) { await info.first().click(); await still(page); }
 		await page.locator(`#${id}`).scrollIntoViewIfNeeded();
-		await shot(page, ti, { id: `verlauf-acc-${id}`, titel: `${titel} (aufgeklappt${(await info.count()) ? ', mit Erklärung' : ''})`, art: 'Akkordeon', route: `/verlauf#${id}`, quelle: `src/routes/verlauf/+page.svelte:${line}`, ausloeser: `Verlauf › ${titel}` });
+		await shot(page, ti, { id: `verlauf-acc-${id}`, titel: `${titel} (aufgeklappt${(await info.count()) ? ', mit Erklärung' : ''})`, art: 'Akkordeon', route: `/verlauf#${id}`, quelle: 'src/routes/verlauf/WeekDetails.svelte', ausloeser: `Verlauf › ${titel}` });
 		await page.locator(`#${id} > summary`).click();
 	}
 });
@@ -169,7 +169,7 @@ test('Verlauf: Übungen, Übungsseite (Verlauf, Bestwerte)', async ({ page }, ti
 	await setup(page, { preset: full() });
 	await gotoVerlauf(page, '?tab=uebung');
 	await expect(page.getByText('Beinpresse').first()).toBeVisible();
-	await shot(page, ti, { id: 'verlauf-uebungen', titel: 'Verlauf · Übungen', art: 'Seite', route: '/verlauf?tab=uebung', quelle: 'src/routes/verlauf/+page.svelte:736', ausloeser: 'Verlauf › Übungen' });
+	await shot(page, ti, { id: 'verlauf-uebungen', titel: 'Verlauf · Übungen', art: 'Seite', route: '/verlauf?tab=uebung', quelle: 'src/routes/verlauf/+page.svelte', ausloeser: 'Verlauf › Übungen' });
 	await page.getByText('Beinpresse').first().click();
 	const sh = page.getByRole('dialog').first();
 	await expect(sh).toBeVisible();
@@ -184,13 +184,13 @@ test('Verlauf: Ausdauer mit Gerät, Bestwerte-Hilfe und Tabelle', async ({ page 
 	await gotoVerlauf(page, '?tab=ausdauer');
 	await page.locator('main').getByRole('tabpanel').waitFor();
 	await page.waitForTimeout(500);
-	await shot(page, ti, { id: 'verlauf-ausdauer', titel: 'Verlauf · Ausdauer', art: 'Seite', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/+page.svelte:743', ausloeser: 'Verlauf › Ausdauer' });
-	await shot(page, ti, { id: 'verlauf-ausdauer-ganz', titel: 'Verlauf · Ausdauer (ganze Seite)', art: 'Seite', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/+page.svelte:743', ausloeser: 'Verlauf › Ausdauer', full: true });
+	await shot(page, ti, { id: 'verlauf-ausdauer', titel: 'Verlauf · Ausdauer', art: 'Seite', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/CardioTab.svelte', ausloeser: 'Verlauf › Ausdauer' });
+	await shot(page, ti, { id: 'verlauf-ausdauer-ganz', titel: 'Verlauf · Ausdauer (ganze Seite)', art: 'Seite', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/CardioTab.svelte', ausloeser: 'Verlauf › Ausdauer', full: true });
 	const help = page.getByRole('button', { name: 'Wie zählen Bestwerte?' });
 	if (await help.count()) {
 		await help.scrollIntoViewIfNeeded();
 		await help.click();
-		await shot(page, ti, { id: 'verlauf-ausdauer-bestwerte-blase', titel: 'Info „Wie zählen Bestwerte?“', art: 'Popup', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/+page.svelte:810', ausloeser: 'Verlauf › Ausdauer › Bestwerte ⓘ' });
+		await shot(page, ti, { id: 'verlauf-ausdauer-bestwerte-blase', titel: 'Info „Wie zählen Bestwerte?“', art: 'Popup', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/CardioTab.svelte', ausloeser: 'Verlauf › Ausdauer › Bestwerte ⓘ' });
 	}
 	const table = page.locator('main details', { hasText: 'Werte als Tabelle' }).locator('summary');
 	if (await table.count()) {
@@ -198,12 +198,12 @@ test('Verlauf: Ausdauer mit Gerät, Bestwerte-Hilfe und Tabelle', async ({ page 
 		await table.first().click();
 		await still(page);
 		await table.first().scrollIntoViewIfNeeded();
-		await shot(page, ti, { id: 'verlauf-ausdauer-tabelle', titel: 'Ausdauer · Werte als Tabelle', art: 'Akkordeon', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/+page.svelte:825', ausloeser: 'Verlauf › Ausdauer › Werte als Tabelle' });
+		await shot(page, ti, { id: 'verlauf-ausdauer-tabelle', titel: 'Ausdauer · Werte als Tabelle', art: 'Akkordeon', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/CardioTab.svelte', ausloeser: 'Verlauf › Ausdauer › Werte als Tabelle' });
 	}
 	const dev = page.locator('main select').first();
 	if (await dev.count()) {
 		await dev.scrollIntoViewIfNeeded();
-		await shot(page, ti, { id: 'verlauf-ausdauer-geraet', titel: 'Ausdauer · Gerät wählen (Auswahlfeld)', art: 'Menü', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/+page.svelte:745', ausloeser: 'Verlauf › Ausdauer › Gerät' });
+		await shot(page, ti, { id: 'verlauf-ausdauer-geraet', titel: 'Ausdauer · Gerät wählen (Auswahlfeld)', art: 'Menü', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/CardioTab.svelte', ausloeser: 'Verlauf › Ausdauer › Gerät' });
 	}
 });
 
@@ -211,12 +211,12 @@ test('Verlauf: Schulter mit Tabelle', async ({ page }, ti) => {
 	await setup(page, { preset: full() });
 	await gotoVerlauf(page, '?tab=schulter');
 	await page.waitForTimeout(500);
-	await shot(page, ti, { id: 'verlauf-schulter', titel: 'Verlauf · Schulter', art: 'Seite', route: '/verlauf?tab=schulter', quelle: 'src/routes/verlauf/+page.svelte:843', ausloeser: 'Verlauf › Schulter' });
+	await shot(page, ti, { id: 'verlauf-schulter', titel: 'Verlauf · Schulter', art: 'Seite', route: '/verlauf?tab=schulter', quelle: 'src/routes/verlauf/ShoulderTab.svelte', ausloeser: 'Verlauf › Schulter' });
 	const table = page.locator('main details', { hasText: 'Werte als Tabelle' }).locator('summary');
 	await table.first().scrollIntoViewIfNeeded();
 	await table.first().click();
 	await still(page);
-	await shot(page, ti, { id: 'verlauf-schulter-tabelle', titel: 'Schulter · Werte als Tabelle', art: 'Akkordeon', route: '/verlauf?tab=schulter', quelle: 'src/routes/verlauf/+page.svelte:860', ausloeser: 'Verlauf › Schulter › Werte als Tabelle' });
+	await shot(page, ti, { id: 'verlauf-schulter-tabelle', titel: 'Schulter · Werte als Tabelle', art: 'Akkordeon', route: '/verlauf?tab=schulter', quelle: 'src/routes/verlauf/ShoulderTab.svelte', ausloeser: 'Verlauf › Schulter › Werte als Tabelle' });
 });
 
 test('Verlauf: Einheiten-Liste mit Aktivitäten, Weiterleitungen', async ({ page }, ti) => {
@@ -228,13 +228,13 @@ test('Verlauf: Einheiten-Liste mit Aktivitäten, Weiterleitungen', async ({ page
 	if (await fbtn.count()) {
 		await fbtn.click();
 		await expect(dialog(page, 'Routine wählen')).toBeVisible();
-		await shot(page, ti, { id: 'verlauf-einheiten-filter', titel: 'Routine wählen (Filter)', art: 'Sheet', route: '/verlauf?tab=einheiten', quelle: 'src/lib/SessionList.svelte:291', ausloeser: 'Verlauf › Einheiten › Alle Routinen' });
+		await shot(page, ti, { id: 'verlauf-einheiten-filter', titel: 'Routine wählen (Filter)', art: 'Sheet', route: '/verlauf?tab=einheiten', quelle: 'src/lib/SessionList.svelte', ausloeser: 'Verlauf › Einheiten › Alle Routinen' });
 		await page.keyboard.press('Escape');
 		await expect(dialog(page, 'Routine wählen')).toBeHidden();
 	}
 	await page.getByRole('radiogroup', { name: 'Ansicht' }).getByRole('radio', { name: 'Kalender' }).click();
 	await page.waitForTimeout(400);
-	await shot(page, ti, { id: 'verlauf-einheiten-kalender', titel: 'Verlauf · Einheiten als Kalender', art: 'Zustand', route: '/verlauf?tab=einheiten', quelle: 'src/lib/SessionList.svelte:252', ausloeser: 'Verlauf › Einheiten › Kalender' });
+	await shot(page, ti, { id: 'verlauf-einheiten-kalender', titel: 'Verlauf · Einheiten als Kalender', art: 'Zustand', route: '/verlauf?tab=einheiten', quelle: 'src/lib/SessionList.svelte', ausloeser: 'Verlauf › Einheiten › Kalender' });
 	await page.getByRole('radiogroup', { name: 'Ansicht' }).getByRole('radio', { name: 'Liste' }).click();
 	await page.goto('/auswertung');
 	await expect(page).toHaveURL(/\/verlauf/);
@@ -252,11 +252,11 @@ test('Verlauf leer: alle Segmente ohne Einheit', async ({ page }, ti) => {
 	await gotoVerlauf(page);
 	await expect(page.locator('[data-empty]').first()).toBeVisible();
 	await page.waitForTimeout(500);
-	await shot(page, ti, { id: 'verlauf-leer', titel: 'Verlauf leer (Foto, „Einheit starten“)', art: 'Zustand', route: '/verlauf', quelle: 'src/routes/verlauf/+page.svelte:517 (StartEmpty)', ausloeser: 'neues Konto › Tab „Verlauf“' });
-	for (const [tab, titel, line] of [['uebung', 'Übungen', 735], ['ausdauer', 'Ausdauer', 839], ['schulter', 'Schulter', 873], ['einheiten', 'Einheiten', 'SessionList']]) {
+	await shot(page, ti, { id: 'verlauf-leer', titel: 'Verlauf leer (Foto, „Einheit starten“)', art: 'Zustand', route: '/verlauf', quelle: 'src/routes/verlauf/+page.svelte (StartEmpty)', ausloeser: 'neues Konto › Tab „Verlauf“' });
+	for (const [tab, titel, quelle] of [['uebung', 'Übungen', 'routes/verlauf/+page'], ['ausdauer', 'Ausdauer', 'routes/verlauf/CardioTab'], ['schulter', 'Schulter', 'routes/verlauf/ShoulderTab'], ['einheiten', 'Einheiten', 'lib/SessionList']]) {
 		await page.getByRole('tab', { name: titel }).click();
 		await page.waitForTimeout(300);
-		await shot(page, ti, { id: `verlauf-leer-${tab}`, titel: `Verlauf · ${titel} leer`, art: 'Zustand', route: `/verlauf?tab=${tab}`, quelle: typeof line === 'number' ? `src/routes/verlauf/+page.svelte:${line}` : 'src/lib/SessionList.svelte', ausloeser: `Verlauf › ${titel} (ohne Einheit)` });
+		await shot(page, ti, { id: `verlauf-leer-${tab}`, titel: `Verlauf · ${titel} leer`, art: 'Zustand', route: `/verlauf?tab=${tab}`, quelle: `src/${quelle}.svelte`, ausloeser: `Verlauf › ${titel} (ohne Einheit)` });
 	}
 });
 
@@ -282,10 +282,10 @@ test('Einheit: Leseansicht, Schulter-Blase, In die Routine übernehmen', async (
 	await gotoVerlauf(page, '?tab=einheiten');
 	await page.goto(`/einheiten/bearbeiten?id=${id}`);
 	await expect(page.getByTestId('session-view')).toBeVisible();
-	await shot(page, ti, { id: 'einheit-ansicht', titel: 'Einheit (Leseansicht)', art: 'Seite', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:885', ausloeser: 'Verlauf › Einheiten › Einheit' });
-	await shot(page, ti, { id: 'einheit-ansicht-ganz', titel: 'Einheit (Leseansicht, ganze Seite)', art: 'Seite', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:885', ausloeser: 'Verlauf › Einheiten › Einheit', full: true });
+	await shot(page, ti, { id: 'einheit-ansicht', titel: 'Einheit (Leseansicht)', art: 'Seite', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Verlauf › Einheiten › Einheit' });
+	await shot(page, ti, { id: 'einheit-ansicht-ganz', titel: 'Einheit (Leseansicht, ganze Seite)', art: 'Seite', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Verlauf › Einheiten › Einheit', full: true });
 	await page.locator('.rvshoulder').getByRole('button').click();
-	await shot(page, ti, { id: 'einheit-schulter-blase', titel: 'Info-Blase Schulter', art: 'Popup', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:892', ausloeser: 'Einheit › Schulter ⓘ' });
+	await shot(page, ti, { id: 'einheit-schulter-blase', titel: 'Info-Blase Schulter', art: 'Popup', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/ReadView.svelte', ausloeser: 'Einheit › Schulter ⓘ' });
 	await page.locator('.rvshoulder').getByRole('button').click();
 	const take = page.getByTestId('anders-als-routine');
 	await take.getByRole('button', { name: 'In die Routine übernehmen' }).click();
@@ -305,8 +305,8 @@ test('Einheit bearbeiten: Formular, Satz ändern, Tauschen, Übung hinzufügen, 
 	await page.goto(`/einheiten/bearbeiten?id=${id}`);
 	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
 	await page.getByRole('heading', { level: 1, name: 'Einheit bearbeiten' }).waitFor();
-	await shot(page, ti, { id: 'einheit-bearbeiten', titel: 'Einheit bearbeiten', art: 'Seite', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:942', ausloeser: 'Einheit › Bearbeiten' });
-	await shot(page, ti, { id: 'einheit-bearbeiten-ganz', titel: 'Einheit bearbeiten (ganze Seite)', art: 'Seite', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:942', ausloeser: 'Einheit › Bearbeiten', full: true });
+	await shot(page, ti, { id: 'einheit-bearbeiten', titel: 'Einheit bearbeiten', art: 'Seite', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Einheit › Bearbeiten' });
+	await shot(page, ti, { id: 'einheit-bearbeiten-ganz', titel: 'Einheit bearbeiten (ganze Seite)', art: 'Seite', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Einheit › Bearbeiten', full: true });
 
 	await page.locator('section.card.ex[data-ex="bp"] .tile').first().click();
 	await expect(page.getByRole('dialog', { name: /ändern$/ })).toBeVisible();
@@ -335,11 +335,11 @@ test('Einheit bearbeiten: Formular, Satz ändern, Tauschen, Übung hinzufügen, 
 	if (!(await page.locator('details.cdet').last().evaluate((d) => d.open))) await gw.click();
 	await still(page);
 	await page.locator('details.cdet').last().scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'einheit-geraetewerte', titel: 'Ausdauer-Teil mit Gerätewerten (offen)', art: 'Akkordeon', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1072', ausloeser: 'Einheit bearbeiten › Ausdauer › Gerätewerte' });
+	await shot(page, ti, { id: 'einheit-geraetewerte', titel: 'Ausdauer-Teil mit Gerätewerten (offen)', art: 'Akkordeon', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/CardioEdit.svelte', ausloeser: 'Einheit bearbeiten › Ausdauer › Gerätewerte' });
 	const cardioSel = page.locator('section.card select').first();
 	if (await cardioSel.count()) {
 		await cardioSel.scrollIntoViewIfNeeded();
-		await shot(page, ti, { id: 'einheit-geraet-auswahl', titel: 'Gerät als Auswahlfeld (die Liste öffnet iOS)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1058', ausloeser: 'Einheit bearbeiten › Ausdauer › Gerät' });
+		await shot(page, ti, { id: 'einheit-geraet-auswahl', titel: 'Gerät als Auswahlfeld (die Liste öffnet iOS)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/CardioEdit.svelte', ausloeser: 'Einheit bearbeiten › Ausdauer › Gerät' });
 	}
 
 	const ecalc = page.locator('details.ecalc > summary');
@@ -347,7 +347,7 @@ test('Einheit bearbeiten: Formular, Satz ändern, Tauschen, Übung hinzufügen, 
 		await ecalc.scrollIntoViewIfNeeded();
 		await ecalc.click();
 		await still(page);
-		await shot(page, ti, { id: 'einheit-energie-rechnung', titel: 'Energie · Wie wird gerechnet?', art: 'Akkordeon', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1132', ausloeser: 'Einheit bearbeiten › Energie › Wie wird gerechnet?' });
+		await shot(page, ti, { id: 'einheit-energie-rechnung', titel: 'Energie · Wie wird gerechnet?', art: 'Akkordeon', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/EnergyCard.svelte', ausloeser: 'Einheit bearbeiten › Energie › Wie wird gerechnet?' });
 	}
 
 	await page.getByRole('button', { name: 'Als Bild teilen' }).first().click();
@@ -359,21 +359,21 @@ test('Einheit bearbeiten: Formular, Satz ändern, Tauschen, Übung hinzufügen, 
 
 	await page.getByRole('button', { name: 'Einheit löschen' }).click();
 	await expect(dialog(page, 'Einheit löschen?')).toBeVisible();
-	await shot(page, ti, { id: 'einheit-loeschen-rueckfrage', titel: 'Einheit löschen?', art: 'Rückfrage', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1220', ausloeser: 'Einheit bearbeiten › Einheit löschen' });
+	await shot(page, ti, { id: 'einheit-loeschen-rueckfrage', titel: 'Einheit löschen?', art: 'Rückfrage', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Einheit bearbeiten › Einheit löschen' });
 	await dialog(page, 'Einheit löschen?').getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(dialog(page, 'Einheit löschen?')).toBeHidden();
 
 	await page.getByLabel('Dauer (Minuten)').fill('70');
 	await page.getByLabel('Dauer (Minuten)').scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'einheit-bearbeiten-geaendert', titel: 'Einheit bearbeiten mit Änderung (Teilen gesperrt)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1151', ausloeser: 'Einheit bearbeiten › Wert ändern' });
+	await shot(page, ti, { id: 'einheit-bearbeiten-geaendert', titel: 'Einheit bearbeiten mit Änderung (Teilen gesperrt)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Einheit bearbeiten › Wert ändern' });
 	await page.locator('.editbtns').getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(dialog(page, 'Änderungen verwerfen?')).toBeVisible();
-	await shot(page, ti, { id: 'einheit-aenderungen-verwerfen', titel: 'Änderungen verwerfen?', art: 'Rückfrage', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1179', ausloeser: 'Einheit bearbeiten › Abbrechen (mit Änderung)' });
+	await shot(page, ti, { id: 'einheit-aenderungen-verwerfen', titel: 'Änderungen verwerfen?', art: 'Rückfrage', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Einheit bearbeiten › Abbrechen (mit Änderung)' });
 	await dialog(page, 'Änderungen verwerfen?').locator('[data-cancel]').click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await page.locator('header a').first().click();
 	await expect(page.getByRole('dialog')).toBeVisible();
-	await shot(page, ti, { id: 'einheit-verlassen-rueckfrage', titel: 'Verlassen mit Änderungen (Rückfrage)', art: 'Rückfrage', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1178', ausloeser: 'Einheit bearbeiten › zurück (mit Änderung)' });
+	await shot(page, ti, { id: 'einheit-verlassen-rueckfrage', titel: 'Verlassen mit Änderungen (Rückfrage)', art: 'Rückfrage', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Einheit bearbeiten › zurück (mit Änderung)' });
 });
 
 test('Einheit: Puls aus Apple Health und „Puls entfernen?“', async ({ page }, ti) => {
@@ -386,10 +386,10 @@ test('Einheit: Puls aus Apple Health und „Puls entfernen?“', async ({ page }
 	const btn = page.getByRole('button', { name: 'Puls entfernen' });
 	await expect(btn).toBeVisible({ timeout: 5000 });
 	await btn.scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'einheit-puls', titel: 'Puls aus Apple Health', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1089', ausloeser: 'Einheit mit importiertem Puls › Bearbeiten' });
+	await shot(page, ti, { id: 'einheit-puls', titel: 'Puls aus Apple Health', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/PulseCard.svelte', ausloeser: 'Einheit mit importiertem Puls › Bearbeiten' });
 	await btn.click();
 	await expect(dialog(page, 'Puls entfernen?')).toBeVisible();
-	await shot(page, ti, { id: 'einheit-puls-entfernen', titel: 'Puls entfernen?', art: 'Rückfrage', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1216', ausloeser: 'Einheit bearbeiten › Puls entfernen' });
+	await shot(page, ti, { id: 'einheit-puls-entfernen', titel: 'Puls entfernen?', art: 'Rückfrage', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Einheit bearbeiten › Puls entfernen' });
 });
 
 test('Einheit: Erst speichern? (Profil ergänzen) und Entwurf gefunden', async ({ page }, ti) => {
@@ -401,22 +401,22 @@ test('Einheit: Erst speichern? (Profil ergänzen) und Entwurf gefunden', async (
 	await page.getByLabel('Dauer (Minuten)').fill('70');
 	const prof = page.getByRole('button', { name: 'Ergänzen' });
 	await prof.scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'einheit-energie-ohne-profil', titel: 'Energie ohne Körperprofil („Ergänzen“)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1118', ausloeser: 'Einheit bearbeiten › Energie (ohne Profil)' });
+	await shot(page, ti, { id: 'einheit-energie-ohne-profil', titel: 'Energie ohne Körperprofil („Ergänzen“)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/EnergyCard.svelte', ausloeser: 'Einheit bearbeiten › Energie (ohne Profil)' });
 	await prof.click();
 	await expect(dialog(page, 'Erst speichern?')).toBeVisible();
-	await shot(page, ti, { id: 'einheit-erst-speichern', titel: 'Erst speichern?', art: 'Rückfrage', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1180', ausloeser: 'Einheit bearbeiten (mit Änderung) › Energie › Ergänzen' });
+	await shot(page, ti, { id: 'einheit-erst-speichern', titel: 'Erst speichern?', art: 'Rückfrage', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Einheit bearbeiten (mit Änderung) › Energie › Ergänzen' });
 	await dialog(page, 'Erst speichern?').locator('[data-cancel]').click();
 	await page.waitForTimeout(2000);
 	await page.reload();
 	await expect(page.locator('[data-draft]')).toBeVisible();
-	await shot(page, ti, { id: 'einheit-entwurf', titel: 'Entwurf gefunden (Weiter bearbeiten / Änderungen verwerfen)', art: 'Hinweis', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:828', ausloeser: 'Einheit bearbeiten › Änderung › Seite neu laden' });
+	await shot(page, ti, { id: 'einheit-entwurf', titel: 'Entwurf gefunden (Weiter bearbeiten / Änderungen verwerfen)', art: 'Hinweis', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Einheit bearbeiten › Änderung › Seite neu laden' });
 });
 
 test('Einheit: Ladefehler (gelöscht)', async ({ page }, ti) => {
 	await setup(page, { preset: full() });
 	await page.goto('/einheiten/bearbeiten?id=gibtsnicht');
 	await expect(page.locator('.errbox')).toBeVisible();
-	await shot(page, ti, { id: 'einheit-ladefehler', titel: 'Einheit nicht gefunden (gelöscht)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:837', ausloeser: 'alter Link auf gelöschte Einheit' });
+	await shot(page, ti, { id: 'einheit-ladefehler', titel: 'Einheit nicht gefunden (gelöscht)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'alter Link auf gelöschte Einheit' });
 });
 
 test('Nachtragen: Schritt 1, Fehler, Schritt 2, Nicht gemacht, Routine ändern', async ({ page }, ti) => {
@@ -424,19 +424,19 @@ test('Nachtragen: Schritt 1, Fehler, Schritt 2, Nicht gemacht, Routine ändern',
 	await gotoVerlauf(page, '?tab=einheiten');
 	await page.getByRole('link', { name: 'Nachtragen: Einheit' }).click();
 	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
-	await shot(page, ti, { id: 'nachtragen-schritt-1', titel: 'Einheit nachtragen · Was hast du gemacht?', art: 'Seite', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:842', ausloeser: 'Verlauf › Nachtragen' });
+	await shot(page, ti, { id: 'nachtragen-schritt-1', titel: 'Einheit nachtragen · Was hast du gemacht?', art: 'Seite', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Verlauf › Nachtragen' });
 	await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
-	await shot(page, ti, { id: 'nachtragen-ohne-routine', titel: 'Nachtragen · Ohne Routine (Art wählen)', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:858', ausloeser: 'Nachtragen › Routine: Ohne Routine' });
+	await shot(page, ti, { id: 'nachtragen-ohne-routine', titel: 'Nachtragen · Ohne Routine (Art wählen)', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Nachtragen › Routine: Ohne Routine' });
 	await page.getByLabel('Dauer (Minuten)').fill('');
 	await page.getByRole('button', { name: 'Weiter' }).click();
-	await shot(page, ti, { id: 'nachtragen-fehler', titel: 'Nachtragen · Feldfehler nach „Weiter“', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:872', ausloeser: 'Nachtragen › Dauer leer › Weiter' });
+	await shot(page, ti, { id: 'nachtragen-fehler', titel: 'Nachtragen · Feldfehler nach „Weiter“', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Nachtragen › Dauer leer › Weiter' });
 	await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Gestern' }).click();
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
 	await page.getByLabel('Dauer (Minuten)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.locator('.routinesub')).toBeVisible();
-	await shot(page, ti, { id: 'nachtragen-schritt-2', titel: 'Einheit nachtragen · Sätze', art: 'Seite', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:942', ausloeser: 'Nachtragen › Weiter' });
-	await shot(page, ti, { id: 'nachtragen-schritt-2-ganz', titel: 'Einheit nachtragen · Sätze (ganze Seite)', art: 'Seite', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:942', ausloeser: 'Nachtragen › Weiter', full: true });
+	await shot(page, ti, { id: 'nachtragen-schritt-2', titel: 'Einheit nachtragen · Sätze', art: 'Seite', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Nachtragen › Weiter' });
+	await shot(page, ti, { id: 'nachtragen-schritt-2-ganz', titel: 'Einheit nachtragen · Sätze (ganze Seite)', art: 'Seite', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Nachtragen › Weiter', full: true });
 	const first = page.locator('section.ex').first();
 	await first.locator('input').first().fill('70');
 	await page.locator('section.ex').nth(1).getByRole('button', { name: 'Nicht gemacht' }).click();
@@ -444,7 +444,7 @@ test('Nachtragen: Schritt 1, Fehler, Schritt 2, Nicht gemacht, Routine ändern',
 	await shot(page, ti, { id: 'nachtragen-nicht-gemacht', titel: 'Übung nicht gemacht mit Rückgängig', art: 'Hinweis', route: '/einheiten/bearbeiten?neu', quelle: 'src/lib/UndoToast.svelte (bearbeiten:1183)', ausloeser: 'Nachtragen › Nicht gemacht' });
 	await page.getByRole('button', { name: 'Ändern: Routine' }).click();
 	await expect(dialog(page, 'Eingaben verwerfen?')).toBeVisible();
-	await shot(page, ti, { id: 'nachtragen-routine-aendern', titel: 'Eingaben verwerfen? (andere Routine)', art: 'Rückfrage', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1181', ausloeser: 'Nachtragen › Ändern: Routine (mit Eingaben)' });
+	await shot(page, ti, { id: 'nachtragen-routine-aendern', titel: 'Eingaben verwerfen? (andere Routine)', art: 'Rückfrage', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Nachtragen › Ändern: Routine (mit Eingaben)' });
 });
 
 // ---------------- Körper ----------------
@@ -457,29 +457,29 @@ test('Körper: erster Blick ohne heutigen Eintrag, Messwerte-Formular, Felder an
 	await shot(page, ti, { id: 'koerper-ganz', titel: 'Körper (ganze Seite)', art: 'Seite', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Tab „Körper“', full: true });
 	await page.getByRole('button', { name: /Körperfett, Umfänge und mehr|Umfänge und mehr/ }).click();
 	await still(page);
-	await shot(page, ti, { id: 'koerper-weitere-felder', titel: 'Messwerte · weitere Felder offen', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:640', ausloeser: 'Körper › Körperfett, Umfänge und mehr' });
+	await shot(page, ti, { id: 'koerper-weitere-felder', titel: 'Messwerte · weitere Felder offen', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/EntryCard.svelte', ausloeser: 'Körper › Körperfett, Umfänge und mehr' });
 	const waist = page.getByRole('button', { name: 'So misst du die Taille' });
 	if (await waist.count()) {
 		await waist.click();
-		await shot(page, ti, { id: 'koerper-taille-blase', titel: 'Info-Blase „So misst du die Taille“', art: 'Popup', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:672', ausloeser: 'Körper › Taille ⓘ' });
+		await shot(page, ti, { id: 'koerper-taille-blase', titel: 'Info-Blase „So misst du die Taille“', art: 'Popup', route: '/koerper', quelle: 'src/routes/koerper/EntryCard.svelte', ausloeser: 'Körper › Taille ⓘ' });
 		await waist.click();
 	}
 	const adapt = page.getByRole('button', { name: 'Felder anpassen' });
 	if (await adapt.count()) {
 		await adapt.click();
-		await shot(page, ti, { id: 'koerper-felder-anpassen', titel: 'Messwerte · Felder anpassen', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Körper › Felder anpassen' });
+		await shot(page, ti, { id: 'koerper-felder-anpassen', titel: 'Messwerte · Felder anpassen', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/EntryCard.svelte', ausloeser: 'Körper › Felder anpassen' });
 		const hid = page.locator('details.hiddenm > summary');
 		if (await hid.count()) {
 			await hid.click();
 			await still(page);
 			await page.locator('details.hiddenm').scrollIntoViewIfNeeded();
-			await shot(page, ti, { id: 'koerper-ausgeblendete', titel: 'Ausgeblendete Messwerte (aufgeklappt)', art: 'Akkordeon', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:692', ausloeser: 'Körper › Felder anpassen › Ausgeblendete Messwerte' });
+			await shot(page, ti, { id: 'koerper-ausgeblendete', titel: 'Ausgeblendete Messwerte (aufgeklappt)', art: 'Akkordeon', route: '/koerper', quelle: 'src/routes/koerper/EntryCard.svelte', ausloeser: 'Körper › Felder anpassen › Ausgeblendete Messwerte' });
 		}
 		const madd = page.getByRole('button', { name: 'Messwert hinzufügen' });
 		await madd.scrollIntoViewIfNeeded();
 		await madd.click();
 		await expect(dialog(page, 'Neuer Messwert')).toBeVisible();
-		await shot(page, ti, { id: 'koerper-neuer-messwert', titel: 'Neuer Messwert', art: 'Sheet', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:983', ausloeser: 'Körper › Messwert hinzufügen' });
+		await shot(page, ti, { id: 'koerper-neuer-messwert', titel: 'Neuer Messwert', art: 'Sheet', route: '/koerper', quelle: 'src/routes/koerper/AddMeasureSheet.svelte', ausloeser: 'Körper › Messwert hinzufügen' });
 		await page.keyboard.press('Escape');
 		await expect(dialog(page, 'Neuer Messwert')).toBeHidden();
 		await page.getByRole('button', { name: 'Fertig' }).first().click();
@@ -487,7 +487,7 @@ test('Körper: erster Blick ohne heutigen Eintrag, Messwerte-Formular, Felder an
 	await page.getByLabel('Gewicht in kg').fill('8');
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await page.getByLabel('Gewicht in kg').scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'koerper-feldfehler', titel: 'Messwerte · Feldfehler nach „Eintragen“', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:650', ausloeser: 'Körper › ungültiges Gewicht › Eintragen' });
+	await shot(page, ti, { id: 'koerper-feldfehler', titel: 'Messwerte · Feldfehler nach „Eintragen“', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/EntryCard.svelte', ausloeser: 'Körper › ungültiges Gewicht › Eintragen' });
 });
 
 test('Körper mit heutigem Eintrag: Ziel-Karte, Akkordeons, Sheets', async ({ page }, ti) => {
@@ -495,28 +495,28 @@ test('Körper mit heutigem Eintrag: Ziel-Karte, Akkordeons, Sheets', async ({ pa
 	await page.locator('nav a[href="/koerper"]').first().click();
 	await page.locator('.todayrow').waitFor();
 	await page.waitForTimeout(1500);
-	await shot(page, ti, { id: 'koerper-heute-eingetragen', titel: 'Körper (heute eingetragen, Ziel-Karte, Zwischenziel erreicht)', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:720', ausloeser: 'Tab „Körper“ nach dem Eintrag' });
+	await shot(page, ti, { id: 'koerper-heute-eingetragen', titel: 'Körper (heute eingetragen, Ziel-Karte, Zwischenziel erreicht)', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Tab „Körper“ nach dem Eintrag' });
 	await shot(page, ti, { id: 'koerper-heute-ganz', titel: 'Körper (heute eingetragen, ganze Seite)', art: 'Seite', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Tab „Körper“', full: true });
 
 	await page.getByRole('button', { name: 'Ändern: Größe und Ziel' }).click();
 	await expect(dialog(page, 'Größe und Ziel')).toBeVisible();
-	await shot(page, ti, { id: 'koerper-groesse-ziel', titel: 'Größe und Ziel', art: 'Sheet', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:1014', ausloeser: 'Körper › Ziel-Karte › Ändern' });
+	await shot(page, ti, { id: 'koerper-groesse-ziel', titel: 'Größe und Ziel', art: 'Sheet', route: '/koerper', quelle: 'src/routes/koerper/GoalSheet.svelte', ausloeser: 'Körper › Ziel-Karte › Ändern' });
 	await page.keyboard.press('Escape');
 	await expect(dialog(page, 'Größe und Ziel')).toBeHidden();
 
 	await page.getByRole('button', { name: 'Ändern: heutiger Eintrag' }).click();
 	await still(page);
-	await shot(page, ti, { id: 'koerper-heute-aendern', titel: 'Heutigen Eintrag ändern (Formular)', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Körper › Heute … › Ändern' });
+	await shot(page, ti, { id: 'koerper-heute-aendern', titel: 'Heutigen Eintrag ändern (Formular)', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/EntryCard.svelte', ausloeser: 'Körper › Heute … › Ändern' });
 	await page.getByRole('button', { name: 'Abbrechen' }).first().click();
 
-	for (const [id, titel, line] of [['weitere-werte', 'Weitere Werte', 755], ['zwischenziele', 'Zwischenziele', 826], ['eintraege', 'Einträge', 863], ['energie', 'Energie und Eiweiß', 909]]) {
+	for (const [id, titel, teil] of [['weitere-werte', 'Weitere Werte', 'ExtraValues'], ['zwischenziele', 'Zwischenziele', 'MilesSection'], ['eintraege', 'Einträge', 'EntriesSection'], ['energie', 'Energie und Eiweiß', 'EnergySection']]) {
 		if (!(await page.locator(`#${id}`).count())) continue;
 		await openAcc(page, id);
-		await shot(page, ti, { id: `koerper-acc-${id}`, titel: `${titel} (aufgeklappt)`, art: 'Akkordeon', route: `/koerper#${id}`, quelle: `src/routes/koerper/+page.svelte:${line}`, ausloeser: `Körper › ${titel}` });
+		await shot(page, ti, { id: `koerper-acc-${id}`, titel: `${titel} (aufgeklappt)`, art: 'Akkordeon', route: `/koerper#${id}`, quelle: `src/routes/koerper/${teil}.svelte`, ausloeser: `Körper › ${titel}` });
 		if (id === 'weitere-werte') {
 			const bmi = page.getByRole('button', { name: 'Warum: BMI' });
 			await bmi.click();
-			await shot(page, ti, { id: 'koerper-bmi-blase', titel: 'Info-Blase BMI', art: 'Popup', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:759', ausloeser: 'Körper › Weitere Werte › BMI ⓘ' });
+			await shot(page, ti, { id: 'koerper-bmi-blase', titel: 'Info-Blase BMI', art: 'Popup', route: '/koerper', quelle: 'src/routes/koerper/ExtraValues.svelte', ausloeser: 'Körper › Weitere Werte › BMI ⓘ' });
 			await bmi.click();
 		}
 		if (id === 'zwischenziele') {
@@ -524,16 +524,16 @@ test('Körper mit heutigem Eintrag: Ziel-Karte, Akkordeons, Sheets', async ({ pa
 			if (await more.count()) {
 				await more.first().click();
 				await still(page);
-				await shot(page, ti, { id: 'koerper-weitere-zwischenziele', titel: 'Weitere Zwischenziele (aufgeklappt)', art: 'Akkordeon', route: '/koerper#zwischenziele', quelle: 'src/routes/koerper/+page.svelte:838', ausloeser: 'Körper › Zwischenziele › Weitere Zwischenziele' });
+				await shot(page, ti, { id: 'koerper-weitere-zwischenziele', titel: 'Weitere Zwischenziele (aufgeklappt)', art: 'Akkordeon', route: '/koerper#zwischenziele', quelle: 'src/routes/koerper/MilesSection.svelte', ausloeser: 'Körper › Zwischenziele › Weitere Zwischenziele' });
 			}
 		}
 		if (id === 'eintraege') {
 			await page.locator('#eintraege .list button, #eintraege .list li').first().click();
 			const ed = page.getByRole('dialog');
 			await expect(ed).toBeVisible();
-			await shot(page, ti, { id: 'koerper-eintrag-bearbeiten', titel: 'Eintrag bearbeiten (Tag)', art: 'Sheet', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:956', ausloeser: 'Körper › Einträge › Eintrag' });
+			await shot(page, ti, { id: 'koerper-eintrag-bearbeiten', titel: 'Eintrag bearbeiten (Tag)', art: 'Sheet', route: '/koerper', quelle: 'src/routes/koerper/EditSheet.svelte', ausloeser: 'Körper › Einträge › Eintrag' });
 			await ed.getByRole('button', { name: 'Eintrag löschen' }).click();
-			await shot(page, ti, { id: 'koerper-eintrag-loeschen', titel: 'Wirklich löschen? (im Sheet)', art: 'Rückfrage', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:971', ausloeser: 'Körper › Einträge › Eintrag › Eintrag löschen' });
+			await shot(page, ti, { id: 'koerper-eintrag-loeschen', titel: 'Wirklich löschen? (im Sheet)', art: 'Rückfrage', route: '/koerper', quelle: 'src/routes/koerper/EditSheet.svelte', ausloeser: 'Körper › Einträge › Eintrag › Eintrag löschen' });
 			await page.keyboard.press('Escape');
 			await expect(page.getByRole('dialog')).toBeHidden();
 		}
@@ -542,13 +542,13 @@ test('Körper mit heutigem Eintrag: Ziel-Karte, Akkordeons, Sheets', async ({ pa
 	if (await range.count()) {
 		await range.scrollIntoViewIfNeeded();
 		await range.getByRole('radio').first().click();
-		await shot(page, ti, { id: 'koerper-entwicklung', titel: 'Entwicklung mit Zeitraum und Wert-Auswahl', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:801', ausloeser: 'Körper › Entwicklung' });
+		await shot(page, ti, { id: 'koerper-entwicklung', titel: 'Entwicklung mit Zeitraum und Wert-Auswahl', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/TrendSection.svelte', ausloeser: 'Körper › Entwicklung' });
 	}
 	const act = page.getByRole('button', { name: 'Sonstige Aktivitäten' });
 	if (await act.count()) {
 		await act.scrollIntoViewIfNeeded();
 		await act.click();
-		await shot(page, ti, { id: 'koerper-aktivitaeten-blase', titel: 'Info-Blase Sonstige Aktivitäten', art: 'Popup', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:882', ausloeser: 'Körper › Sonstige Aktivitäten ⓘ' });
+		await shot(page, ti, { id: 'koerper-aktivitaeten-blase', titel: 'Info-Blase Sonstige Aktivitäten', art: 'Popup', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Körper › Sonstige Aktivitäten ⓘ' });
 		await act.click();
 	}
 	const how = page.locator('main > details.info > summary, details.info > summary', { hasText: 'Wie wird gerechnet?' }).last();
@@ -556,7 +556,7 @@ test('Körper mit heutigem Eintrag: Ziel-Karte, Akkordeons, Sheets', async ({ pa
 	await how.click();
 	await still(page);
 	await how.scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'koerper-wie-gerechnet', titel: 'Körper · Wie wird gerechnet?', art: 'Akkordeon', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:937', ausloeser: 'Körper › Wie wird gerechnet?' });
+	await shot(page, ti, { id: 'koerper-wie-gerechnet', titel: 'Körper · Wie wird gerechnet?', art: 'Akkordeon', route: '/koerper', quelle: 'src/routes/koerper/MethodInfo.svelte', ausloeser: 'Körper › Wie wird gerechnet?' });
 });
 
 test('Körper leer (ohne Einträge und Ziel)', async ({ page }, ti) => {
@@ -568,7 +568,7 @@ test('Körper leer (ohne Einträge und Ziel)', async ({ page }, ti) => {
 	if (await goal.count()) {
 		await goal.click();
 		await expect(dialog(page, 'Größe und Ziel')).toBeVisible();
-		await shot(page, ti, { id: 'koerper-ziel-festlegen', titel: 'Größe und Ziel (leer)', art: 'Sheet', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:1014', ausloeser: 'Körper › Ziel festlegen' });
+		await shot(page, ti, { id: 'koerper-ziel-festlegen', titel: 'Größe und Ziel (leer)', art: 'Sheet', route: '/koerper', quelle: 'src/routes/koerper/GoalSheet.svelte', ausloeser: 'Körper › Ziel festlegen' });
 	}
 });
 
@@ -579,11 +579,11 @@ test('Körper gesperrt und Verlauf „Aktive kcal“ gesperrt', async ({ page },
 	await page.goto('/koerper');
 	const locked = page.locator('.tl-locked');
 	await expect(locked.first()).toBeVisible();
-	await shot(page, ti, { id: 'koerper-gesperrt', titel: 'Körper gesperrt (verschlüsselt, Entsperren)', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:628 (LockedNote)', ausloeser: 'verschlüsseltes Konto auf neuem Gerät › Körper' });
+	await shot(page, ti, { id: 'koerper-gesperrt', titel: 'Körper gesperrt (verschlüsselt, Entsperren)', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte (LockedNote)', ausloeser: 'verschlüsseltes Konto auf neuem Gerät › Körper' });
 	await page.goto('/verlauf');
 	await page.locator('#kcal > summary').scrollIntoViewIfNeeded();
 	await openAcc(page, 'kcal');
-	await shot(page, ti, { id: 'verlauf-kcal-gesperrt', titel: 'Aktive kcal · auf diesem Gerät gesperrt', art: 'Zustand', route: '/verlauf#kcal', quelle: 'src/routes/verlauf/+page.svelte:697', ausloeser: 'verschlüsseltes Konto › Verlauf › Aktive kcal' });
+	await shot(page, ti, { id: 'verlauf-kcal-gesperrt', titel: 'Aktive kcal · auf diesem Gerät gesperrt', art: 'Zustand', route: '/verlauf#kcal', quelle: 'src/routes/verlauf/WeekDetails.svelte', ausloeser: 'verschlüsseltes Konto › Verlauf › Aktive kcal' });
 });
 
 // ---------------- Sonstige Aktivität ----------------
@@ -603,13 +603,13 @@ test('Aktivität eintragen: leer, Fehler, ausgefüllt, WHO-Blase, Rechnung, Verw
 	const intens = page.locator('.aint [role=radio]').last();
 	await intens.click();
 	await still(page);
-	await shot(page, ti, { id: 'aktivitaet-ausgefuellt', titel: 'Aktivität ausgefüllt (anstrengend, zählt doppelt)', art: 'Zustand', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte:249', ausloeser: 'Aktivität eintragen › Art, Strecke, Anstrengung' });
+	await shot(page, ti, { id: 'aktivitaet-ausgefuellt', titel: 'Aktivität ausgefüllt (anstrengend, zählt doppelt)', art: 'Zustand', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Aktivität eintragen › Art, Strecke, Anstrengung' });
 	await shot(page, ti, { id: 'aktivitaet-ausgefuellt-ganz', titel: 'Aktivität ausgefüllt (ganze Seite)', art: 'Seite', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Aktivität eintragen', full: true });
 	const who = page.getByRole('button', { name: 'Warum: Ausdauer' });
 	if (await who.count()) {
 		await who.scrollIntoViewIfNeeded();
 		await who.click();
-		await shot(page, ti, { id: 'aktivitaet-who-blase', titel: 'Info-Blase „Warum: Ausdauer“', art: 'Popup', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte:255', ausloeser: 'Aktivität › WHO-Zeile ⓘ' });
+		await shot(page, ti, { id: 'aktivitaet-who-blase', titel: 'Info-Blase „Warum: Ausdauer“', art: 'Popup', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Aktivität › WHO-Zeile ⓘ' });
 		await who.click();
 	}
 	const how = page.locator('details.info > summary', { hasText: 'Wie wird gerechnet?' });
@@ -617,10 +617,10 @@ test('Aktivität eintragen: leer, Fehler, ausgefüllt, WHO-Blase, Rechnung, Verw
 	await how.click();
 	await still(page);
 	await how.scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'aktivitaet-wie-gerechnet', titel: 'Aktivität · Wie wird gerechnet?', art: 'Akkordeon', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte:274', ausloeser: 'Aktivität › Wie wird gerechnet?' });
+	await shot(page, ti, { id: 'aktivitaet-wie-gerechnet', titel: 'Aktivität · Wie wird gerechnet?', art: 'Akkordeon', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Aktivität › Wie wird gerechnet?' });
 	await page.locator('header a').first().click();
 	await expect(dialog(page, 'Eingaben verwerfen?')).toBeVisible();
-	await shot(page, ti, { id: 'aktivitaet-verwerfen', titel: 'Eingaben verwerfen?', art: 'Rückfrage', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte:296', ausloeser: 'Aktivität eintragen › Zurück (mit Eingaben)' });
+	await shot(page, ti, { id: 'aktivitaet-verwerfen', titel: 'Eingaben verwerfen?', art: 'Rückfrage', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Aktivität eintragen › Zurück (mit Eingaben)' });
 });
 
 test('Aktivität bearbeiten, löschen, Ladefehler', async ({ page }, ti) => {
@@ -634,10 +634,10 @@ test('Aktivität bearbeiten, löschen, Ladefehler', async ({ page }, ti) => {
 	await del.scrollIntoViewIfNeeded();
 	await del.click();
 	await expect(dialog(page, 'Aktivität löschen?')).toBeVisible();
-	await shot(page, ti, { id: 'aktivitaet-loeschen', titel: 'Aktivität löschen?', art: 'Rückfrage', route: '/koerper/aktivitaet?id=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte:295', ausloeser: 'Aktivität bearbeiten › Löschen' });
+	await shot(page, ti, { id: 'aktivitaet-loeschen', titel: 'Aktivität löschen?', art: 'Rückfrage', route: '/koerper/aktivitaet?id=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Aktivität bearbeiten › Löschen' });
 	await page.goto('/koerper/aktivitaet?id=gibtsnicht');
 	await expect(page.locator('.loaderr')).toBeVisible();
-	await shot(page, ti, { id: 'aktivitaet-ladefehler', titel: 'Aktivität nicht gefunden', art: 'Zustand', route: '/koerper/aktivitaet?id=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte:204', ausloeser: 'alter Link auf gelöschte Aktivität' });
+	await shot(page, ti, { id: 'aktivitaet-ladefehler', titel: 'Aktivität nicht gefunden', art: 'Zustand', route: '/koerper/aktivitaet?id=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'alter Link auf gelöschte Aktivität' });
 });
 
 // ---------------- Fortschrittsfotos ----------------
@@ -672,18 +672,18 @@ test('Fotos leer und Foto speichern', async ({ page }, ti) => {
 	await page.goto('/koerper/fotos');
 	await expect(page.getByRole('button', { name: 'Foto hinzufügen' }).first()).toBeVisible();
 	await page.waitForTimeout(300);
-	await shot(page, ti, { id: 'fotos-leer', titel: 'Fotos leer', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:553', ausloeser: 'Körper › Fortschrittsfotos (noch keine)' });
+	await shot(page, ti, { id: 'fotos-leer', titel: 'Fotos leer', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Körper › Fortschrittsfotos (noch keine)' });
 	const how = page.locator('details.info > summary');
 	await how.click();
 	await still(page);
-	await shot(page, ti, { id: 'fotos-wie-gespeichert', titel: 'Wie werden Fotos gespeichert?', art: 'Akkordeon', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:650', ausloeser: 'Fotos › Wie werden Fotos gespeichert?' });
+	await shot(page, ti, { id: 'fotos-wie-gespeichert', titel: 'Wie werden Fotos gespeichert?', art: 'Akkordeon', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Fotos › Wie werden Fotos gespeichert?' });
 	const buffer = await canvasJpeg(page, 900, 1200, 210);
 	const chooser = page.waitForEvent('filechooser');
 	await page.getByRole('button', { name: 'Foto hinzufügen' }).first().click();
 	await (await chooser).setFiles({ name: 'IMG_0001.jpg', mimeType: 'image/jpeg', buffer });
 	await expect(dialog(page, 'Foto speichern')).toBeVisible();
 	await page.waitForTimeout(600);
-	await shot(page, ti, { id: 'fotos-speichern-sheet', titel: 'Foto speichern', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:657', ausloeser: 'Fotos › Foto hinzufügen › Bild wählen' });
+	await shot(page, ti, { id: 'fotos-speichern-sheet', titel: 'Foto speichern', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Fotos › Foto hinzufügen › Bild wählen' });
 });
 
 test('Fotos: Raster, Detail, Ändern, Löschen, Rückgängig, Vergleich', async ({ page }, ti) => {
@@ -691,7 +691,7 @@ test('Fotos: Raster, Detail, Ändern, Löschen, Rückgängig, Vergleich', async 
 	await presetPhotos(page, db, [{ date: '2026-09-01' }, { date: '2026-10-01' }, { date: '2026-11-01' }, { date: '2026-12-01' }, { date: '2026-11-15', pose: 'seite' }]);
 	await page.goto('/koerper');
 	await page.getByTestId('photos-link').scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'koerper-fotos-zeile', titel: 'Körper · Zeile Fortschrittsfotos', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:899', ausloeser: 'Körper › nach unten scrollen' });
+	await shot(page, ti, { id: 'koerper-fotos-zeile', titel: 'Körper · Zeile Fortschrittsfotos', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Körper › nach unten scrollen' });
 	await page.getByTestId('photos-link').click();
 	const tiles = page.locator('ul.grid:not(.pickgrid) .tile:not(.add)');
 	await expect(tiles).toHaveCount(4);
@@ -702,25 +702,25 @@ test('Fotos: Raster, Detail, Ändern, Löschen, Rückgängig, Vergleich', async 
 	const det = dialog(page, 'Foto');
 	await expect(det).toBeVisible();
 	await page.waitForTimeout(600);
-	await shot(page, ti, { id: 'fotos-detail', titel: 'Foto (Detail)', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:682', ausloeser: 'Fotos › Kachel' });
+	await shot(page, ti, { id: 'fotos-detail', titel: 'Foto (Detail)', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Fotos › Kachel' });
 	await det.getByRole('button', { name: 'Ändern' }).click();
 	await expect(dialog(page, 'Datum und Ansicht')).toBeVisible();
-	await shot(page, ti, { id: 'fotos-aendern', titel: 'Datum und Ansicht', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:695', ausloeser: 'Fotos › Kachel › Ändern' });
+	await shot(page, ti, { id: 'fotos-aendern', titel: 'Datum und Ansicht', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Fotos › Kachel › Ändern' });
 	await dialog(page, 'Datum und Ansicht').getByRole('button', { name: 'Zurück', exact: true }).click();
 	await dialog(page, 'Foto').getByRole('button', { name: 'Löschen' }).click();
 	await expect(dialog(page, 'Foto löschen?')).toBeVisible();
-	await shot(page, ti, { id: 'fotos-loeschen', titel: 'Foto löschen?', art: 'Rückfrage', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:705', ausloeser: 'Fotos › Kachel › Löschen' });
+	await shot(page, ti, { id: 'fotos-loeschen', titel: 'Foto löschen?', art: 'Rückfrage', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Fotos › Kachel › Löschen' });
 	await dialog(page, 'Foto löschen?').getByRole('button', { name: 'Foto löschen' }).click();
 	await expect(page.locator('[data-undo-toast]')).toBeVisible();
 	await shot(page, ti, { id: 'fotos-geloescht-rueckgaengig', titel: 'Foto gelöscht mit Rückgängig', art: 'Hinweis', route: '/koerper/fotos', quelle: 'src/lib/UndoToast.svelte (fotos:655)', ausloeser: 'Foto löschen › Foto löschen' });
 	await page.locator('[data-undo-toast]').getByRole('button', { name: 'Rückgängig' }).click();
 	await page.getByRole('radiogroup', { name: 'Darstellung' }).getByRole('radio', { name: 'Vergleich' }).click();
 	await page.waitForTimeout(800);
-	await shot(page, ti, { id: 'fotos-vergleich', titel: 'Fotos · Vergleich', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:581', ausloeser: 'Fotos › Vergleich' });
+	await shot(page, ti, { id: 'fotos-vergleich', titel: 'Fotos · Vergleich', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Fotos › Vergleich' });
 	await shot(page, ti, { id: 'fotos-vergleich-ganz', titel: 'Fotos · Vergleich (ganze Seite, Alle Fotos sichern)', art: 'Seite', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Fotos › Vergleich', full: true });
 	await page.getByRole('radiogroup', { name: 'Ansicht' }).getByRole('radio', { name: 'Seite' }).click();
 	await page.waitForTimeout(400);
-	await shot(page, ti, { id: 'fotos-vergleich-ein-foto', titel: 'Vergleich mit nur einem Foto (Ansicht Seite)', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:586', ausloeser: 'Fotos › Vergleich › Seite' });
+	await shot(page, ti, { id: 'fotos-vergleich-ein-foto', titel: 'Vergleich mit nur einem Foto (Ansicht Seite)', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Fotos › Vergleich › Seite' });
 });
 
 test('Fotos gesperrt (verschlüsselt, Gerät ohne Schlüssel)', async ({ page }, ti) => {
@@ -729,7 +729,7 @@ test('Fotos gesperrt (verschlüsselt, Gerät ohne Schlüssel)', async ({ page },
 	await presetPhotos(page, db, [{ date: '2026-11-01' }, { date: '2026-12-01' }], { enc: { v: 1, kid: VEC.crypt.kid, wk: 'AAAA' } });
 	await page.goto('/koerper/fotos');
 	await page.waitForTimeout(1200);
-	await shot(page, ti, { id: 'fotos-gesperrt', titel: 'Fotos gesperrt (Schloss, Entsperren)', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:537', ausloeser: 'verschlüsseltes Konto auf neuem Gerät › Fotos' });
+	await shot(page, ti, { id: 'fotos-gesperrt', titel: 'Fotos gesperrt (Schloss, Entsperren)', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'verschlüsseltes Konto auf neuem Gerät › Fotos' });
 });
 
 // ---------------- Gegenprüfung 19. 12. 2026 und weitere Zustände ----------------
@@ -742,14 +742,14 @@ const toastShot = async (page, ti, o) => {
 test('Gegenprüfung: Verlauf – Trainingslast, Soll, Monatsaufgabe, Meilensteine, Ziel/geschätzt', async ({ page }, ti) => {
 	await setup(page, { preset: full(), user: { profile: PROFILE } });
 	await gotoVerlauf(page);
-	for (const [acc, sum, id, titel, line] of [['trainingslast', 'Was ist Trainingslast?', 'verlauf-trainingslast-erklaerung', 'Verlauf: „Was ist Trainingslast?“', 686], ['wochen', 'Wie wird das Soll berechnet?', 'verlauf-soll-erklaerung', 'Verlauf: „Wie wird das Soll berechnet?“', 722]]) {
+	for (const [acc, sum, id, titel] of [['trainingslast', 'Was ist Trainingslast?', 'verlauf-trainingslast-erklaerung', 'Verlauf: „Was ist Trainingslast?“'], ['wochen', 'Wie wird das Soll berechnet?', 'verlauf-soll-erklaerung', 'Verlauf: „Wie wird das Soll berechnet?“']]) {
 		await openAcc(page, acc);
 		const s = page.locator(`#${acc} details.info > summary`, { hasText: sum }).first();
 		await s.scrollIntoViewIfNeeded();
 		await s.click();
 		await still(page);
 		await s.evaluate((e) => e.parentElement.scrollIntoView({ block: 'center' }));
-		await shot(page, ti, { id, titel, art: 'Akkordeon', route: `/verlauf#${acc}`, quelle: `src/routes/verlauf/+page.svelte:${line}`, ausloeser: `Verlauf › ${sum}` });
+		await shot(page, ti, { id, titel, art: 'Akkordeon', route: `/verlauf#${acc}`, quelle: 'src/routes/verlauf/WeekDetails.svelte', ausloeser: `Verlauf › ${sum}` });
 		await page.locator(`#${acc} > summary`).click();
 	}
 	const month = page.getByTestId('month-row');
@@ -779,7 +779,7 @@ test('Gegenprüfung: Verlauf – Trainingslast, Soll, Monatsaufgabe, Meilenstein
 		await jb.click();
 		await page.locator('.jb').first().waitFor();
 		await page.locator('.jb').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
-		await shot(page, ti, { id: 'verlauf-ausdauer-ziel-warum', titel: 'Info „Warum: … Ziel/geschätzt“ (Von Anfang bis heute)', art: 'Popup', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/+page.svelte:762', ausloeser: 'Verlauf › Ausdauer › Von Anfang bis heute › ⓘ' });
+		await shot(page, ti, { id: 'verlauf-ausdauer-ziel-warum', titel: 'Info „Warum: … Ziel/geschätzt“ (Von Anfang bis heute)', art: 'Popup', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/CardioTab.svelte', ausloeser: 'Verlauf › Ausdauer › Von Anfang bis heute › ⓘ' });
 	}
 });
 
@@ -787,7 +787,7 @@ test('Verlauf: Aktive kcal ohne Körperprofil', async ({ page }, ti) => {
 	await setup(page, { preset: full() });
 	await gotoVerlauf(page);
 	await openAcc(page, 'kcal');
-	await shot(page, ti, { id: 'verlauf-kcal-ohne-profil', titel: 'Aktive kcal ohne Körperprofil („Ergänzen“)', art: 'Zustand', route: '/verlauf#kcal', quelle: 'src/routes/verlauf/+page.svelte:692', ausloeser: 'Verlauf › Aktive kcal (ohne Profil)' });
+	await shot(page, ti, { id: 'verlauf-kcal-ohne-profil', titel: 'Aktive kcal ohne Körperprofil („Ergänzen“)', art: 'Zustand', route: '/verlauf#kcal', quelle: 'src/routes/verlauf/WeekDetails.svelte', ausloeser: 'Verlauf › Aktive kcal (ohne Profil)' });
 });
 
 test('Gegenprüfung: Einheit bearbeiten – Teilen-Info, Getauscht, Ausdauer-Teil gelöscht, gespeichert, verworfen', async ({ page }, ti) => {
@@ -815,21 +815,21 @@ test('Gegenprüfung: Einheit bearbeiten – Teilen-Info, Getauscht, Ausdauer-Tei
 	const picker = page.getByRole('dialog').last();
 	await picker.getByRole('searchbox').fill('Bankdrücken');
 	await picker.getByRole('button', { name: /^Bankdrücken \(Langhantel\)/ }).first().click();
-	await toastShot(page, ti, { id: 'einheit-getauscht', titel: 'Bearbeiten: „Getauscht: …“ mit Rückgängig', art: 'Hinweis', route: R, quelle: `${Q}:271`, ausloeser: 'Einheit bearbeiten › Tauschen › Übung' });
+	await toastShot(page, ti, { id: 'einheit-getauscht', titel: 'Bearbeiten: „Getauscht: …“ mit Rückgängig', art: 'Hinweis', route: R, quelle: Q, ausloeser: 'Einheit bearbeiten › Tauschen › Übung' });
 	const rm = page.getByRole('button', { name: /^Ausdauer-Teil \d+ löschen$/ }).last();
 	await rm.scrollIntoViewIfNeeded();
 	await rm.click();
-	await toastShot(page, ti, { id: 'einheit-ausdauer-geloescht', titel: 'Bearbeiten: „Ausdauer-Teil gelöscht“ mit Rückgängig', art: 'Hinweis', route: R, quelle: `${Q}:514`, ausloeser: 'Einheit bearbeiten › Ausdauer-Teil löschen' });
+	await toastShot(page, ti, { id: 'einheit-ausdauer-geloescht', titel: 'Bearbeiten: „Ausdauer-Teil gelöscht“ mit Rückgängig', art: 'Hinweis', route: R, quelle: Q, ausloeser: 'Einheit bearbeiten › Ausdauer-Teil löschen' });
 	await page.getByRole('button', { name: /^Speichern|Änderungen speichern/ }).first().click();
 	await page.getByText('Änderungen gespeichert.').waitFor();
-	await shot(page, ti, { id: 'einheit-gespeichert', titel: 'Hinweis „Änderungen gespeichert.“', art: 'Hinweis', route: R, quelle: `${Q}:651`, ausloeser: 'Einheit bearbeiten › Speichern' });
+	await shot(page, ti, { id: 'einheit-gespeichert', titel: 'Hinweis „Änderungen gespeichert.“', art: 'Hinweis', route: R, quelle: Q, ausloeser: 'Einheit bearbeiten › Speichern' });
 	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
 	await page.getByLabel('Dauer (Minuten)').fill('71');
 	await page.waitForTimeout(1500);
 	await page.reload();
 	await page.locator('[data-draft]').waitFor();
 	await page.locator('[data-draft]').getByRole('button', { name: 'Änderungen verwerfen' }).click();
-	await toastShot(page, ti, { id: 'einheit-aenderungen-verworfen', titel: 'Bearbeiten: „Änderungen verworfen.“ mit Rückgängig', art: 'Hinweis', route: R, quelle: `${Q}:188`, ausloeser: 'Entwurf gefunden › Änderungen verwerfen' });
+	await toastShot(page, ti, { id: 'einheit-aenderungen-verworfen', titel: 'Bearbeiten: „Änderungen verworfen.“ mit Rückgängig', art: 'Hinweis', route: R, quelle: Q, ausloeser: 'Entwurf gefunden › Änderungen verwerfen' });
 });
 
 test('Gegenprüfung: Nachtragen – „wie geplant“ und „Einheit nachgetragen.“', async ({ page }, ti) => {
@@ -846,10 +846,10 @@ test('Gegenprüfung: Nachtragen – „wie geplant“ und „Einheit nachgetrage
 	const wp = page.getByRole('button', { name: /^Wie geplant: / }).first();
 	await wp.scrollIntoViewIfNeeded();
 	await wp.click();
-	await toastShot(page, ti, { id: 'nachtragen-wie-geplant', titel: 'Bearbeiten: „… wie geplant“ mit Rückgängig', art: 'Hinweis', route: R, quelle: `${Q}:492`, ausloeser: 'Nachtragen › Wie geplant' });
+	await toastShot(page, ti, { id: 'nachtragen-wie-geplant', titel: 'Bearbeiten: „… wie geplant“ mit Rückgängig', art: 'Hinweis', route: R, quelle: Q, ausloeser: 'Nachtragen › Wie geplant' });
 	await page.getByRole('button', { name: /speichern$/i }).last().click();
 	await page.getByText('Einheit nachgetragen.').waitFor();
-	await shot(page, ti, { id: 'nachtragen-gespeichert', titel: 'Hinweis „Einheit nachgetragen.“', art: 'Hinweis', route: '/einheiten/bearbeiten?id=…', quelle: `${Q}:591`, ausloeser: 'Nachtragen › Speichern' });
+	await shot(page, ti, { id: 'nachtragen-gespeichert', titel: 'Hinweis „Einheit nachgetragen.“', art: 'Hinweis', route: '/einheiten/bearbeiten?id=…', quelle: Q, ausloeser: 'Nachtragen › Speichern' });
 });
 
 test('Gegenprüfung: Körper – Warum Taille/Größe, Ziel entfernt', async ({ page }, ti) => {
@@ -862,7 +862,7 @@ test('Gegenprüfung: Körper – Warum Taille/Größe, Ziel entfernt', async ({ 
 		await wh.click();
 		await page.locator('#xi-whtr').waitFor();
 		await page.locator('#xi-whtr').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-		await shot(page, ti, { id: 'koerper-taille-groesse-warum', titel: 'Körper: „Warum: Taille/Größe“', art: 'Popup', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:769', ausloeser: 'Körper › Weitere Werte › Taille/Größe ⓘ' });
+		await shot(page, ti, { id: 'koerper-taille-groesse-warum', titel: 'Körper: „Warum: Taille/Größe“', art: 'Popup', route: '/koerper', quelle: 'src/routes/koerper/ExtraValues.svelte', ausloeser: 'Körper › Weitere Werte › Taille/Größe ⓘ' });
 		await wh.click();
 	}
 	await page.goto('/koerper');
@@ -871,7 +871,7 @@ test('Gegenprüfung: Körper – Warum Taille/Größe, Ziel entfernt', async ({ 
 	await expect(gz).toBeVisible();
 	await gz.getByRole('button', { name: 'Ziel entfernen' }).click();
 	await expect(gz).toBeHidden();
-	await toastShot(page, ti, { id: 'koerper-ziel-entfernt', titel: 'Hinweis „Ziel entfernt.“ mit Rückgängig', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:517', ausloeser: 'Größe und Ziel › Ziel entfernen' });
+	await toastShot(page, ti, { id: 'koerper-ziel-entfernt', titel: 'Hinweis „Ziel entfernt.“ mit Rückgängig', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Größe und Ziel › Ziel entfernen' });
 });
 
 test('Gegenprüfung: Körper – Bereichswahl, Feldfehler, ausgeblendet', async ({ page }, ti) => {
@@ -890,17 +890,17 @@ test('Gegenprüfung: Körper – Bereichswahl, Feldfehler, ausgeblendet', async 
 	await expect(nm).toBeVisible();
 	await nm.locator('details.rangedc > summary').click();
 	await still(page);
-	await shot(page, ti, { id: 'koerper-messwert-bereich', titel: 'Neuer Messwert: „Erlaubter Bereich“ aufgeklappt', art: 'Akkordeon', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:996', ausloeser: 'Körper › Messwert hinzufügen › Bereich' });
+	await shot(page, ti, { id: 'koerper-messwert-bereich', titel: 'Neuer Messwert: „Erlaubter Bereich“ aufgeklappt', art: 'Akkordeon', route: '/koerper', quelle: 'src/routes/koerper/AddMeasureSheet.svelte', ausloeser: 'Körper › Messwert hinzufügen › Bereich' });
 	await nm.getByRole('button', { name: 'Hinzufügen' }).click();
 	await still(page);
-	await shot(page, ti, { id: 'koerper-messwert-fehler', titel: 'Neuer Messwert mit Feldfehlern', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:983', ausloeser: 'Neuer Messwert › Hinzufügen (leer)' });
+	await shot(page, ti, { id: 'koerper-messwert-fehler', titel: 'Neuer Messwert mit Feldfehlern', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/AddMeasureSheet.svelte', ausloeser: 'Neuer Messwert › Hinzufügen (leer)' });
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Weiter bearbeiten' }).waitFor({ timeout: 1500 }).then(() => page.getByRole('button', { name: 'Änderungen verwerfen', exact: true }).click()).catch(() => {});
 	await expect(nm).toBeHidden();
 	const hide = page.getByRole('button', { name: /ausblenden$/i }).first();
 	await hide.scrollIntoViewIfNeeded();
 	await hide.click();
-	await toastShot(page, ti, { id: 'koerper-feld-ausgeblendet', titel: 'Hinweis „… ausgeblendet“ mit Rückgängig', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:413', ausloeser: 'Körper › Felder anpassen › ausblenden' });
+	await toastShot(page, ti, { id: 'koerper-feld-ausgeblendet', titel: 'Hinweis „… ausgeblendet“ mit Rückgängig', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Körper › Felder anpassen › ausblenden' });
 });
 
 test('Aktivität: kcal ohne Profil und „Aktivität gespeichert“ auf Körper', async ({ page }, ti) => {
@@ -916,7 +916,7 @@ test('Aktivität: kcal ohne Profil und „Aktivität gespeichert“ auf Körper'
 	await expect(page).toHaveURL(/\/koerper$/);
 	await page.getByText(/^Aktivität gespeichert/).first().waitFor();
 	await page.getByText(/^Aktivität gespeichert/).first().scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'koerper-aktivitaet-gespeichert', titel: 'Hinweis „Aktivität gespeichert, n Minuten zählen zum Soll.“', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:622', ausloeser: 'Aktivität speichern (von Körper)' });
+	await shot(page, ti, { id: 'koerper-aktivitaet-gespeichert', titel: 'Hinweis „Aktivität gespeichert, n Minuten zählen zum Soll.“', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Aktivität speichern (von Körper)' });
 });
 
 // ---------------- Offene Zeilen der Landkarte (19. 12. 2026) ----------------
@@ -942,7 +942,7 @@ test('Verlauf: Alte Einträge prüfen (Gewichtsbezug)', async ({ page }, ti) => 
 	await page.getByRole('button', { name: 'Alte Einträge prüfen' }).click();
 	const sheet = dialog(page, 'Alte Einträge prüfen');
 	await expect(sheet.locator('li')).toHaveCount(2);
-	await shot(page, ti, { id: 'verlauf-alte-eintraege', titel: 'Alte Einträge prüfen', art: 'Sheet', route: '/verlauf?tab=uebung&u=kh_bank', quelle: 'src/lib/LoadRefReview.svelte (verlauf/+page.svelte:889)', ausloeser: 'Verlauf › Übungen › Übung › Alte Einträge prüfen' });
+	await shot(page, ti, { id: 'verlauf-alte-eintraege', titel: 'Alte Einträge prüfen', art: 'Sheet', route: '/verlauf?tab=uebung&u=kh_bank', quelle: 'src/lib/LoadRefReview.svelte (verlauf/+page.svelte)', ausloeser: 'Verlauf › Übungen › Übung › Alte Einträge prüfen' });
 });
 
 test('Verlauf: Tipp-Karte ⓘ / ⋯', async ({ page }, ti) => {
@@ -952,22 +952,22 @@ test('Verlauf: Tipp-Karte ⓘ / ⋯', async ({ page }, ti) => {
 	await tip.scrollIntoViewIfNeeded();
 	await tip.getByRole('button', { name: /^Warum: / }).click();
 	await expect(page.getByRole('dialog')).toBeVisible();
-	await shot(page, ti, { id: 'verlauf-tipp-warum', titel: 'Tipp-Karte: Warum (ⓘ)', art: 'Sheet', route: '/verlauf', quelle: 'src/lib/TipCard.svelte (verlauf/+page.svelte:648)', ausloeser: 'Verlauf › Tipp › ⓘ' });
+	await shot(page, ti, { id: 'verlauf-tipp-warum', titel: 'Tipp-Karte: Warum (ⓘ)', art: 'Sheet', route: '/verlauf', quelle: 'src/lib/TipCard.svelte (verlauf/+page.svelte)', ausloeser: 'Verlauf › Tipp › ⓘ' });
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await tip.getByRole('button', { name: 'Weitere Optionen zum Tipp' }).click();
 	await expect(dialog(page, 'Optionen zum Tipp')).toBeVisible();
-	await shot(page, ti, { id: 'verlauf-tipp-optionen', titel: 'Tipp-Karte: Optionen (⋯)', art: 'Menü', route: '/verlauf', quelle: 'src/lib/TipCard.svelte (verlauf/+page.svelte:648)', ausloeser: 'Verlauf › Tipp › ⋯' });
+	await shot(page, ti, { id: 'verlauf-tipp-optionen', titel: 'Tipp-Karte: Optionen (⋯)', art: 'Menü', route: '/verlauf', quelle: 'src/lib/TipCard.svelte (verlauf/+page.svelte)', ausloeser: 'Verlauf › Tipp › ⋯' });
 });
 
 test('Verlauf: Hinweise „Einheit nachgetragen.“ und „Aktivität gespeichert“ in der Einheiten-Liste', async ({ page }, ti) => {
 	await setup(page, { preset: full() });
 	await gotoVerlauf(page, '?tab=einheiten&nachgetragen');
 	await page.locator('.notice').first().waitFor();
-	await shot(page, ti, { id: 'verlauf-hinweis-nachgetragen', titel: 'Hinweis „Einheit nachgetragen.“ (ebenso „Änderungen gespeichert.“)', art: 'Hinweis', route: '/verlauf?tab=einheiten&nachgetragen', quelle: 'src/lib/SessionList.svelte:242', ausloeser: 'Nachtragen › Speichern (von Verlauf)' });
+	await shot(page, ti, { id: 'verlauf-hinweis-nachgetragen', titel: 'Hinweis „Einheit nachgetragen.“ (ebenso „Änderungen gespeichert.“)', art: 'Hinweis', route: '/verlauf?tab=einheiten&nachgetragen', quelle: 'src/lib/SessionList.svelte', ausloeser: 'Nachtragen › Speichern (von Verlauf)' });
 	await gotoVerlauf(page, '?tab=einheiten&aktivitaet=gespeichert&min=45&doppelt');
 	await page.locator('.notice').first().waitFor();
-	await shot(page, ti, { id: 'verlauf-hinweis-aktivitaet', titel: 'Hinweis „Aktivität gespeichert“ mit Minuten fürs Soll', art: 'Hinweis', route: '/verlauf?tab=einheiten&aktivitaet=gespeichert', quelle: 'src/lib/SessionList.svelte:242', ausloeser: 'Aktivität speichern (von Verlauf)' });
+	await shot(page, ti, { id: 'verlauf-hinweis-aktivitaet', titel: 'Hinweis „Aktivität gespeichert“ mit Minuten fürs Soll', art: 'Hinweis', route: '/verlauf?tab=einheiten&aktivitaet=gespeichert', quelle: 'src/lib/SessionList.svelte', ausloeser: 'Aktivität speichern (von Verlauf)' });
 });
 
 test('Einheit: noch nicht hochgeladen (?pending=), Leseansicht ohne Netz, Puls vom Gurt', async ({ page, context }, ti) => {
@@ -980,7 +980,7 @@ test('Einheit: noch nicht hochgeladen (?pending=), Leseansicht ohne Netz, Puls v
 	const hr = page.locator('.hrinfo');
 	await expect(hr).toContainText('Vom Pulsgurt aufgezeichnet');
 	await hr.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-	await shot(page, ti, { id: 'einheit-puls-gurt', titel: 'Puls „Vom Pulsgurt aufgezeichnet“', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1097', ausloeser: 'Einheit mit Gurt-Puls' });
+	await shot(page, ti, { id: 'einheit-puls-gurt', titel: 'Puls „Vom Pulsgurt aufgezeichnet“', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/PulseCard.svelte', ausloeser: 'Einheit mit Gurt-Puls' });
 
 	await page.getByRole('link', { name: 'Verlauf: zurück' }).click();
 	await page.waitForTimeout(500);
@@ -992,7 +992,7 @@ test('Einheit: noch nicht hochgeladen (?pending=), Leseansicht ohne Netz, Puls v
 	await page.locator(`a[href*="id=${last.id}"]`).click();
 	await expect(page.getByText('Bearbeiten geht nur mit Netz.')).toBeVisible();
 	await page.waitForTimeout(300);
-	await shot(page, ti, { id: 'einheit-ohne-netz', titel: 'Einheit ohne Netz („Bearbeiten geht nur mit Netz“)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1161', ausloeser: 'Kein Netz › Verlauf › Einheit' });
+	await shot(page, ti, { id: 'einheit-ohne-netz', titel: 'Einheit ohne Netz („Bearbeiten geht nur mit Netz“)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Kein Netz › Verlauf › Einheit' });
 
 	await page.evaluate(() => localStorage.setItem('tl-outbox', JSON.stringify([{
 		client_id: 'p1', tplKey: 'gk', doneSets: 0, doneCardio: 0, sessionId: null,
@@ -1004,7 +1004,7 @@ test('Einheit: noch nicht hochgeladen (?pending=), Leseansicht ohne Netz, Puls v
 	await page.goto('/einheiten/bearbeiten?pending=p1');
 	await expect(page.getByText('noch nicht hochgeladen').first()).toBeVisible();
 	await page.waitForTimeout(300);
-	await shot(page, ti, { id: 'einheit-noch-nicht-hochgeladen', titel: 'Einheit „noch nicht hochgeladen“ (?pending=)', art: 'Zustand', route: '/einheiten/bearbeiten?pending=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:824', ausloeser: 'Einheit ohne Netz gespeichert › Verlauf › Einheit' });
+	await shot(page, ti, { id: 'einheit-noch-nicht-hochgeladen', titel: 'Einheit „noch nicht hochgeladen“ (?pending=)', art: 'Zustand', route: '/einheiten/bearbeiten?pending=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Einheit ohne Netz gespeichert › Verlauf › Einheit' });
 });
 
 test('Nachtragen: „Einträge ohne Werte … Ansehen“', async ({ page }, ti) => {
@@ -1019,7 +1019,7 @@ test('Nachtragen: „Einträge ohne Werte … Ansehen“', async ({ page }, ti) 
 	await drop.scrollIntoViewIfNeeded();
 	await drop.getByRole('button', { name: 'Ansehen' }).click();
 	await page.waitForTimeout(600);
-	await shot(page, ti, { id: 'nachtragen-weggelassen-ansehen', titel: '„n Einträge ohne Werte werden weggelassen · Ansehen“ angetippt', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1165', ausloeser: 'Nachtragen › Ansehen' });
+	await shot(page, ti, { id: 'nachtragen-weggelassen-ansehen', titel: '„n Einträge ohne Werte werden weggelassen · Ansehen“ angetippt', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Nachtragen › Ansehen' });
 });
 
 test('Körper: Ziel erreicht und „Auf dem Gerät gespeichert – wird hochgeladen“', async ({ page }, ti) => {
@@ -1032,7 +1032,7 @@ test('Körper: Ziel erreicht und „Auf dem Gerät gespeichert – wird hochgela
 	await card.waitFor();
 	await card.evaluate((e) => e.scrollIntoView({ block: 'center' }));
 	await page.waitForTimeout(1500);
-	await shot(page, ti, { id: 'koerper-ziel-erreicht', titel: 'Ziel erreicht', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:720', ausloeser: 'Körper (letzter Eintrag am Ziel)' });
+	await shot(page, ti, { id: 'koerper-ziel-erreicht', titel: 'Ziel erreicht', art: 'Zustand', route: '/koerper', quelle: 'src/routes/koerper/GoalCard.svelte', ausloeser: 'Körper (letzter Eintrag am Ziel)' });
 
 	await page.evaluate(() => window.scrollTo(0, 0));
 	off = true;
@@ -1040,7 +1040,7 @@ test('Körper: Ziel erreicht und „Auf dem Gerät gespeichert – wird hochgela
 	await page.getByRole('button', { name: /^Eintragen$/i }).click();
 	await expect(page.getByText('Auf dem Gerät gespeichert – wird hochgeladen, sobald Netz da ist.')).toBeVisible();
 	await page.getByText('Auf dem Gerät gespeichert').scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'koerper-offline-gespeichert', titel: 'Hinweis „Auf dem Gerät gespeichert – wird hochgeladen …“', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte:361', ausloeser: 'Kein Netz › Eintragen' });
+	await shot(page, ti, { id: 'koerper-offline-gespeichert', titel: 'Hinweis „Auf dem Gerät gespeichert – wird hochgeladen …“', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/EntryCard.svelte', ausloeser: 'Kein Netz › Eintragen' });
 });
 
 test('Aktivität: wartend (?pending=) und vom Server abgewiesen', async ({ page }, ti) => {
@@ -1053,11 +1053,11 @@ test('Aktivität: wartend (?pending=) und vom Server abgewiesen', async ({ page 
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/aktivitaet=wartet/);
 	await page.locator('.notice').first().waitFor();
-	await shot(page, ti, { id: 'verlauf-hinweis-aktivitaet-wartet', titel: 'Hinweis „Aktivität gespeichert – wird später hochgeladen.“', art: 'Hinweis', route: '/verlauf?tab=einheiten&aktivitaet=wartet', quelle: 'src/lib/SessionList.svelte:242', ausloeser: 'Kein Netz › Aktivität speichern (von Verlauf)' });
+	await shot(page, ti, { id: 'verlauf-hinweis-aktivitaet-wartet', titel: 'Hinweis „Aktivität gespeichert – wird später hochgeladen.“', art: 'Hinweis', route: '/verlauf?tab=einheiten&aktivitaet=wartet', quelle: 'src/lib/SessionList.svelte', ausloeser: 'Kein Netz › Aktivität speichern (von Verlauf)' });
 	await page.locator('a[href*="/koerper/aktivitaet?pending="]').first().click();
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	await page.waitForTimeout(300);
-	await shot(page, ti, { id: 'aktivitaet-wartet', titel: 'Aktivität „noch nicht hochgeladen“ (?pending=)', art: 'Zustand', route: '/koerper/aktivitaet?pending=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte:202', ausloeser: 'Kein Netz › Aktivität › Liste › Aktivität' });
+	await shot(page, ti, { id: 'aktivitaet-wartet', titel: 'Aktivität „noch nicht hochgeladen“ (?pending=)', art: 'Zustand', route: '/koerper/aktivitaet?pending=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Kein Netz › Aktivität › Liste › Aktivität' });
 
 	off = false;
 	await page.route(/\/collections\/activities\/records$/, (route) => (route.request().method() === 'POST'
@@ -1068,7 +1068,7 @@ test('Aktivität: wartend (?pending=) und vom Server abgewiesen', async ({ page 
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.locator('.tl-msg--error')).toContainText('Der Server hat diese Aktivität nicht angenommen.');
 	await page.evaluate(() => window.scrollTo(0, 0));
-	await shot(page, ti, { id: 'aktivitaet-abgewiesen', titel: 'Aktivität vom Server abgewiesen', art: 'Zustand', route: '/koerper/aktivitaet?pending=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte:209', ausloeser: 'Aktivität speichern › Server weist ab' });
+	await shot(page, ti, { id: 'aktivitaet-abgewiesen', titel: 'Aktivität vom Server abgewiesen', art: 'Zustand', route: '/koerper/aktivitaet?pending=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Aktivität speichern › Server weist ab' });
 });
 
 test('Fotos: wartend und vom Server abgewiesen', async ({ page, context }, ti) => {
@@ -1099,7 +1099,7 @@ test('Fotos: wartend und vom Server abgewiesen', async ({ page, context }, ti) =
 	await tiles.first().click();
 	await expect(dialog(page, 'Foto').getByRole('button', { name: 'Erneut hochladen' })).toBeVisible();
 	await page.waitForTimeout(500);
-	await shot(page, ti, { id: 'fotos-abgewiesen-detail', titel: 'Detail eines abgewiesenen Fotos („Erneut hochladen“)', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:714', ausloeser: 'abgewiesenes Foto › Kachel' });
+	await shot(page, ti, { id: 'fotos-abgewiesen-detail', titel: 'Detail eines abgewiesenen Fotos („Erneut hochladen“)', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'abgewiesenes Foto › Kachel' });
 });
 
 async function addVaultPhoto(page) {
@@ -1115,10 +1115,10 @@ test('Fotos: neues Konto ohne Verschlüsselung („Später“)', async ({ page }
 	await page.goto('/koerper/fotos');
 	await page.getByTestId('photos-vault').waitFor();
 	await page.waitForTimeout(300);
-	await shot(page, ti, { id: 'fotos-neues-konto', titel: 'Neues Konto ohne Verschlüsselung (Link „Verschlüsselung einrichten“)', art: 'Hinweis', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:537', ausloeser: 'neues Konto › Fotos' });
+	await shot(page, ti, { id: 'fotos-neues-konto', titel: 'Neues Konto ohne Verschlüsselung (Link „Verschlüsselung einrichten“)', art: 'Hinweis', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'neues Konto › Fotos' });
 	await addVaultPhoto(page);
 	await expect(page.getByText('Foto auf diesem Gerät gespeichert.')).toBeVisible();
-	await shot(page, ti, { id: 'fotos-neues-konto-gespeichert', titel: 'Neues Konto: „Foto auf diesem Gerät gespeichert.“', art: 'Hinweis', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:537', ausloeser: 'neues Konto › Fotos › Foto speichern' });
+	await shot(page, ti, { id: 'fotos-neues-konto-gespeichert', titel: 'Neues Konto: „Foto auf diesem Gerät gespeichert.“', art: 'Hinweis', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'neues Konto › Fotos › Foto speichern' });
 });
 
 test('Fotos: „werden verschlüsselt“ und „Nicht mehr lesbar“', async ({ page }, ti) => {
@@ -1132,7 +1132,7 @@ test('Fotos: „werden verschlüsselt“ und „Nicht mehr lesbar“', async ({ 
 	await unlock(page);
 	await page.reload();
 	await page.getByTestId('photos-converting').waitFor();
-	await shot(page, ti, { id: 'fotos-werden-verschluesselt', titel: '„Fotos werden verschlüsselt …“', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:546', ausloeser: 'Verschlüsselung eingeschaltet › Fotos' });
+	await shot(page, ti, { id: 'fotos-werden-verschluesselt', titel: '„Fotos werden verschlüsselt …“', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Verschlüsselung eingeschaltet › Fotos' });
 	await expect(page.getByTestId('photos-converting')).toHaveCount(0, { timeout: 60_000 });
 	db.slowFiles = 0;
 
@@ -1141,10 +1141,10 @@ test('Fotos: „werden verschlüsselt“ und „Nicht mehr lesbar“', async ({ 
 	const dead = page.locator('ul.grid:not(.pickgrid) .tile:not(.add)').first();
 	await expect(dead.getByText('Nicht mehr lesbar')).toBeVisible();
 	await page.waitForTimeout(300);
-	await shot(page, ti, { id: 'fotos-nicht-mehr-lesbar', titel: 'Kachel „Nicht mehr lesbar“', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:91', ausloeser: 'nach Zurücksetzen der Verschlüsselung › Fotos' });
+	await shot(page, ti, { id: 'fotos-nicht-mehr-lesbar', titel: 'Kachel „Nicht mehr lesbar“', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'nach Zurücksetzen der Verschlüsselung › Fotos' });
 	await dead.click();
 	await expect(page.getByRole('dialog')).toBeVisible();
-	await shot(page, ti, { id: 'fotos-nicht-mehr-lesbar-detail', titel: '„Nicht mehr lesbar“: Detail nur mit Löschen', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte:91', ausloeser: 'Fotos › Kachel „Nicht mehr lesbar“' });
+	await shot(page, ti, { id: 'fotos-nicht-mehr-lesbar-detail', titel: '„Nicht mehr lesbar“: Detail nur mit Löschen', art: 'Sheet', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Fotos › Kachel „Nicht mehr lesbar“' });
 });
 
 // ---------------- Apple Health und Teilen (Stubs wie tests/e2e) ----------------
@@ -1188,7 +1188,7 @@ test('Nachtragen: „In Apple Health eintragen“ (iPhone-App mit Health)', asyn
 	const sw = page.getByRole('switch', { name: /In Apple Health eintragen/ });
 	await expect(sw).toBeChecked();
 	await page.locator('section.healthrow').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-	await shot(page, ti, { id: 'nachtragen-in-health-eintragen', titel: 'Nachtragen · In Apple Health eintragen', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte:1144', ausloeser: 'iPhone-App mit Apple Health verbunden › Nachtragen › Weiter' });
+	await shot(page, ti, { id: 'nachtragen-in-health-eintragen', titel: 'Nachtragen · In Apple Health eintragen', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'iPhone-App mit Apple Health verbunden › Nachtragen › Weiter' });
 });
 
 test('Fotos: Alle Fotos sichern – Fehler, Bereit, Teil 2 von 2, gesichert', async ({ page }, ti) => {
@@ -1211,18 +1211,18 @@ test('Fotos: Alle Fotos sichern – Fehler, Bereit, Teil 2 von 2, gesichert', as
 	await page.getByRole('button', { name: 'Alle Fotos sichern' }).click();
 	await expect(backup.getByRole('button', { name: 'Erneut versuchen' })).toBeVisible();
 	await backup.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-	await shot(page, ti, { id: 'fotos-sichern-fehler', titel: 'Alle Fotos sichern · Laden gescheitert (Erneut versuchen)', art: 'Zustand', route: '/koerper/fotos', quelle: `${Q}:646`, ausloeser: 'Fotos › Alle Fotos sichern, Fotos nicht abrufbar' });
+	await shot(page, ti, { id: 'fotos-sichern-fehler', titel: 'Alle Fotos sichern · Laden gescheitert (Erneut versuchen)', art: 'Zustand', route: '/koerper/fotos', quelle: Q, ausloeser: 'Fotos › Alle Fotos sichern, Fotos nicht abrufbar' });
 	await page.unroute(/\/api\/files\/[^/]+\/[^/]+\/foto_/, broken);
 	await backup.getByRole('button', { name: 'Erneut versuchen' }).click();
 	await expect(backup.getByRole('button', { name: 'Fotos 1–10 sichern' })).toBeVisible();
 	await expect(backup).toContainText('Teil 1 von 2');
 	await backup.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-	await shot(page, ti, { id: 'fotos-sichern-bereit', titel: 'Alle Fotos sichern · Bereit – antippen (Teil 1 von 2)', art: 'Zustand', route: '/koerper/fotos', quelle: `${Q}:642`, ausloeser: 'Fotos › Alle Fotos sichern (mehr als 10 Fotos)' });
+	await shot(page, ti, { id: 'fotos-sichern-bereit', titel: 'Alle Fotos sichern · Bereit – antippen (Teil 1 von 2)', art: 'Zustand', route: '/koerper/fotos', quelle: Q, ausloeser: 'Fotos › Alle Fotos sichern (mehr als 10 Fotos)' });
 	await backup.getByRole('button', { name: 'Fotos 1–10 sichern' }).click();
 	await expect(backup.getByRole('button', { name: 'Fotos 11–12 sichern' })).toBeVisible();
 	await expect(backup).toContainText('Teil 2 von 2');
-	await shot(page, ti, { id: 'fotos-sichern-teil-2', titel: 'Alle Fotos sichern · Teil 2 von 2', art: 'Zustand', route: '/koerper/fotos', quelle: `${Q}:642`, ausloeser: 'Alle Fotos sichern › Fotos 1–10 sichern' });
+	await shot(page, ti, { id: 'fotos-sichern-teil-2', titel: 'Alle Fotos sichern · Teil 2 von 2', art: 'Zustand', route: '/koerper/fotos', quelle: Q, ausloeser: 'Alle Fotos sichern › Fotos 1–10 sichern' });
 	await backup.getByRole('button', { name: 'Fotos 11–12 sichern' }).click();
 	await expect(backup.locator('.ok[role=status]')).toBeVisible();
-	await shot(page, ti, { id: 'fotos-sichern-fertig', titel: 'Alle Fotos sichern · gesichert', art: 'Zustand', route: '/koerper/fotos', quelle: `${Q}:636`, ausloeser: 'Alle Fotos sichern › letzte Gruppe sichern' });
+	await shot(page, ti, { id: 'fotos-sichern-fertig', titel: 'Alle Fotos sichern · gesichert', art: 'Zustand', route: '/koerper/fotos', quelle: Q, ausloeser: 'Alle Fotos sichern › letzte Gruppe sichern' });
 });

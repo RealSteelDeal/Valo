@@ -173,3 +173,25 @@ test('Ansage am Pausenende (W1): Vorgabe aus, Hörprobe beim Einschalten, Gerät
 	await speech.uncheck();
 	expect(await stored(page, 'tl-speech')).toBe('false');
 });
+
+// Test-Lücke BAUST-18: Eingabe im Zahlenfeld mit −/+ (NumStepper)
+test('Leergewicht eintippen: Komma und Punkt, Text fällt auf den letzten Wert zurück, Grenzen gelten', async ({ page }) => {
+	const p = presetRoutines();
+	p.user.plates = { avail: [25, 20, 15, 10, 5, 2.5, 1.25], ex: { bp: { base: 20, sides: 2 } } };
+	const db = await mockApi(page, { preset: p });
+	await login(page);
+	await page.goto('/einstellungen/scheiben');
+	await page.locator('.prows li').first().getByRole('button').first().click();
+	const field = page.getByRole('textbox', { name: 'Leergewicht Beinpresse' });
+	const type = async (v) => { await field.fill(v); await field.press('Enter'); await field.blur(); };
+	const base = () => db.user.plates.ex.bp.base;
+	for (const [typed, shown, saved] of [['17,5', '17,5', 17.5], ['22.5', '22,5', 22.5], ['12abc', '22,5', 22.5], ['999', '300', 300], ['-5', '0', 0]]) {
+		await type(typed);
+		await expect(field, typed).toHaveValue(shown);
+		await expect.poll(base, { message: typed }).toBe(saved);
+	}
+	await page.getByRole('button', { name: 'Leergewicht Beinpresse weniger' }).click();
+	await expect(field).toHaveValue('0');
+	await page.getByRole('button', { name: 'Leergewicht Beinpresse mehr' }).click();
+	await expect(field).toHaveValue('2,5');
+});

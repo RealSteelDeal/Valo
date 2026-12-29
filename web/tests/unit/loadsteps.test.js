@@ -59,3 +59,11 @@ test('LOG1-01: ohne eigenen Schritt gilt der Standard der Übung (Kurzhantel 2 k
 	assert.equal(nextLoad(40, 40 * 1.025, { key: 'kt', def: 4 }), 44);
 	assert.equal(nextLoad(30, 30 * 1.025, { key: 'bp' }), 32.5);
 });
+
+test('LOG1-01: Standardschritt aus dem Gerät der Übung und Vorschlag passen zusammen', async () => {
+	const { defaultStepFor } = await import('../../src/lib/loadRef.js');
+	const next = (kg, ex) => nextLoad(kg, kg * 1.025, { key: 'x', def: defaultStepFor(ex) });
+	assert.equal(next(20, { gear: ['kurzhantel', 'bank'] }), 22);
+	assert.equal(next(16, { gear: ['kettlebell'] }), 20);
+	assert.equal(next(60, { gear: ['langhantel'] }), 62.5);
+});

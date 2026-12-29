@@ -874,7 +874,7 @@ test.describe('Android (Web Push direkt möglich)', () => {
 		await goToStep(page, 'Hyperextension');
 		await logSet(page, 'Hyperextension', 10);
 		await expect(page.locator('.rest .rpush')).toBeVisible();
-		await snap(page, ti, 'pausenende-mitteilung-angebot', 'Hinweis „Pausenende auch bei gesperrtem Handy melden?“ (Einschalten)', 'Hinweis', 'src/routes/einheit/+page.svelte:335', 'erste Pause einer Einheit, einmal je Gerät (Web Push möglich, z. B. Android)');
+		await snap(page, ti, 'pausenende-mitteilung-angebot', 'Hinweis „Pausenende auch bei gesperrtem Handy melden?“ (Einschalten)', 'Hinweis', 'src/routes/einheit/+page.svelte', 'erste Pause einer Einheit, einmal je Gerät (Web Push möglich, z. B. Android)');
 	});
 });
 
@@ -884,7 +884,7 @@ test('Hinweiszeile „Steigern auf …“', async ({ page }, ti) => {
 	const hint = item(page, 'Beinpresse').locator('.prog-hint');
 	await expect(hint).toContainText('Steigern auf 62,5');
 	await hint.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-	await snap(page, ti, 'kraft-steigern', 'Hinweiszeile „Steigern auf … ›“', 'Zustand', 'src/routes/einheit/+page.svelte:2554', 'Kraftübung, alle Sätze zuletzt oben');
+	await snap(page, ti, 'kraft-steigern', 'Hinweiszeile „Steigern auf … ›“', 'Zustand', 'src/routes/einheit/SetsCard.svelte', 'Kraftübung, alle Sätze zuletzt oben');
 });
 
 test('Hinweiszeile Rückstufung „Leichter: …“ mit Blase', async ({ page }, ti) => {
@@ -895,7 +895,7 @@ test('Hinweiszeile Rückstufung „Leichter: …“ mit Blase', async ({ page },
 	await bp.getByRole('button', { name: /^Leichter: .*: Warum/ }).click();
 	await bp.locator('.prog-hint .tl-bubble').waitFor();
 	await bp.locator('.prog-hint').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-	await snap(page, ti, 'kraft-leichter', 'Hinweiszeile Rückstufung „Leichter: …“ mit Begründung', 'Zustand', 'src/routes/einheit/+page.svelte:2554', 'Kraftübung, zweimal in Folge unter der Untergrenze › Warum');
+	await snap(page, ti, 'kraft-leichter', 'Hinweiszeile Rückstufung „Leichter: …“ mit Begründung', 'Zustand', 'src/routes/einheit/SetsCard.svelte', 'Kraftübung, zweimal in Folge unter der Untergrenze › Warum');
 });
 
 test('Menü ⋯: Mit nächster Übung im Wechsel, Hinweis-Blase am Kraft-Schritt, Wechsel aufheben', async ({ page }, ti) => {
@@ -909,14 +909,14 @@ test('Menü ⋯: Mit nächster Übung im Wechsel, Hinweis-Blase am Kraft-Schritt
 	await goToStep(page, 'Hyperextension');
 	await page.getByRole('button', { name: 'Mehr zu Hyperextension' }).click();
 	await page.getByRole('button', { name: /Mit nächster Übung im Wechsel/ }).waitFor();
-	await snap(page, ti, 'menue-im-wechsel', 'Menü ⋯ mit „Mit nächster Übung im Wechsel“', 'Menü', 'src/routes/einheit/MoreSheet.svelte:80', 'Einzelübung mit folgender Einzelübung › ⋯');
+	await snap(page, ti, 'menue-im-wechsel', 'Menü ⋯ mit „Mit nächster Übung im Wechsel“', 'Menü', 'src/routes/einheit/MoreSheet.svelte', 'Einzelübung mit folgender Einzelübung › ⋯');
 	await page.getByRole('button', { name: /Mit nächster Übung im Wechsel/ }).click();
 	await expect(page.locator('section.step .grptabs button')).toHaveCount(2);
 	await page.waitForFunction(() => !document.body.style.overflow);
 	await snap(page, ti, 'kraft-im-wechsel', 'Zwei Übungen im Wechsel (heute als Supersatz)', 'Zustand', PAGE, '⋯ › Mit nächster Übung im Wechsel');
 	await page.getByRole('button', { name: 'Mehr zu Hyperextension' }).click();
 	await page.getByRole('button', { name: 'Wechsel aufheben' }).waitFor();
-	await snap(page, ti, 'menue-wechsel-aufheben', 'Menü ⋯ mit „Wechsel aufheben“', 'Menü', 'src/routes/einheit/MoreSheet.svelte:78', 'Übungen im Wechsel › ⋯');
+	await snap(page, ti, 'menue-wechsel-aufheben', 'Menü ⋯ mit „Wechsel aufheben“', 'Menü', 'src/routes/einheit/MoreSheet.svelte', 'Übungen im Wechsel › ⋯');
 	await page.getByRole('button', { name: 'Wechsel aufheben' }).click();
 	await page.waitForFunction(() => !document.body.style.overflow);
 	// Seit der ruhigen Einheit steht der Blockhinweis im ⋯; als Zeile mit ⓘ am Kraft-Schritt nur, wenn die gezeigte Übung weggelassen ist
@@ -927,7 +927,7 @@ test('Menü ⋯: Mit nächster Übung im Wechsel, Hinweis-Blase am Kraft-Schritt
 	const info = page.locator('section.step .bhinfo');
 	await info.click();
 	await page.locator('section.step .bhbub').waitFor();
-	await snap(page, ti, 'kraft-hinweis-blase', 'Hinweis-Blase am Kraft-Schritt (Übung heute weggelassen)', 'Popup', 'src/routes/einheit/+page.svelte:2379', 'Kraft-Schritt › Heute weglassen › ⓘ');
+	await snap(page, ti, 'kraft-hinweis-blase', 'Hinweis-Blase am Kraft-Schritt (Übung heute weggelassen)', 'Popup', 'src/routes/einheit/+page.svelte', 'Kraft-Schritt › Heute weglassen › ⓘ');
 });
 
 test('Übergangs-Pause „Geschafft: … / Gleich: …“, Panel „Geschafft“, Speichern scheitert', async ({ page }, ti) => {
@@ -959,14 +959,14 @@ test('Übergangs-Pause „Geschafft: … / Gleich: …“, Panel „Geschafft“
 	await allSets('Beinpresse', 50);
 	const rest = page.locator('.rest.show');
 	await expect(rest.locator('.rdone')).toContainText('Geschafft');
-	await snap(page, ti, 'pause-uebergang', 'Übergangs-Pause „Geschafft: … / Gleich: …“', 'Zustand', 'src/routes/einheit/+page.svelte:2866', 'letzter Satz einer Übung › Pause');
+	await snap(page, ti, 'pause-uebergang', 'Übergangs-Pause „Geschafft: … / Gleich: …“', 'Zustand', 'src/routes/einheit/+page.svelte', 'letzter Satz einer Übung › Pause');
 	await rest.getByRole('button', { name: /nächster Schritt|^Zu |^Weiter/ }).first().click().catch(() => {});
 	if ((await page.locator('section.step h2').textContent()) !== 'Latzug') await goToStep(page, 'Latzug');
 	await allSets('Latzug', 40);
 	await page.clock.fastForward('05:00');
 	await page.clock.runFor(1000);
 	await expect(page.locator('.rest.show')).toHaveAttribute('data-mode', 'done');
-	await snap(page, ti, 'panel-geschafft', 'Panel „Geschafft“ mit „Einheit beenden“ (alles erledigt)', 'Zustand', 'src/routes/einheit/+page.svelte:2852', 'letzter Schritt erledigt, Pause vorbei');
+	await snap(page, ti, 'panel-geschafft', 'Panel „Geschafft“ mit „Einheit beenden“ (alles erledigt)', 'Zustand', 'src/routes/einheit/+page.svelte', 'letzter Schritt erledigt, Pause vorbei');
 	await page.locator('.rest.show').getByRole('button', { name: 'Einheit beenden' }).click();
 	await page.locator('.finbar').waitFor();
 	// Speicher voll: das Ablegen in der Warteschlange scheitert
@@ -979,7 +979,7 @@ test('Übergangs-Pause „Geschafft: … / Gleich: …“, Panel „Geschafft“
 	});
 	await page.getByRole('button', { name: 'Einheit speichern' }).click();
 	await page.locator('.saveerr').waitFor();
-	await snap(page, ti, 'speichern-voll', 'Speichern scheitert (voller Speicher)', 'Hinweis', 'src/routes/einheit/+page.svelte:2833', 'Einheit speichern bei vollem Speicher');
+	await snap(page, ti, 'speichern-voll', 'Speichern scheitert (voller Speicher)', 'Hinweis', 'src/routes/einheit/FinishView.svelte', 'Einheit speichern bei vollem Speicher');
 });
 
 // ── Pulsgurt (iPhone-App): Stub des nativen Moduls wie tests/e2e/hr.spec.js ────────────────────────────────────
@@ -1028,7 +1028,7 @@ test('Pulsgurt: Puls vom Gurt im Kopf und Sheet „Pulsgurt“', async ({ page }
 	await page.locator('section.step').waitFor();
 	const pill = page.locator('.bar .hrv');
 	await expect(pill).toHaveText('120');
-	await snap(page, ti, 'puls-vom-gurt', 'Puls vom Gurt (Pille im Kopf)', 'Hinweis', 'src/routes/einheit/+page.svelte:2318', 'iPhone-App mit gekoppeltem Pulsgurt › Einheit starten');
+	await snap(page, ti, 'puls-vom-gurt', 'Puls vom Gurt (Pille im Kopf)', 'Hinweis', 'src/routes/einheit/SessionHeader.svelte', 'iPhone-App mit gekoppeltem Pulsgurt › Einheit starten');
 	await pill.click();
 	const sheet = dialog(page, 'Pulsgurt');
 	await expect(sheet).toContainText('Polar H10 ABCD1234');
