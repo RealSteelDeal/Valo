@@ -24,6 +24,7 @@ async function ausdauer10(page) {
 const titles = (spot) => new RegExp(`^(${COUNTDOWN[spot].titles.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{\w+\\\}/g, '\\d+')).join('|')})$`);
 
 test('Alle sechs Werte offen: der Hinweis liegt über dem Titel, Ring und Felder bleiben stehen', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // sonst pulsiert der Ring beim Hinweis
 	await page.setViewportSize({ width: 390, height: 844 });
 	await ausdauer10(page);
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -34,8 +35,7 @@ test('Alle sechs Werte offen: der Hinweis liegt über dem Titel, Ring und Felder
 	await page.clock.runFor(3000);
 	const hint = page.locator('.cdhint');
 	await expect(hint).toHaveAttribute('data-spot', 'half');
-	// das Zifferblatt atmet beim Stufenwechsel um Bruchteile eines Pixels
-	expect(Math.abs((await top('.timer .dial')) - before[0])).toBeLessThan(2);
+	expect(await top('.timer .dial')).toBe(before[0]);
 	expect(await top('.vals')).toBe(before[1]);
 	const h = await hint.boundingBox();
 	expect(h.y + h.height).toBeLessThanOrEqual(before[0] + 1);

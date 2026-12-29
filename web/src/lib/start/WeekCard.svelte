@@ -6,6 +6,7 @@
 	import InfoButton from '$lib/InfoButton.svelte';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { einheiten } from '$lib/monthStats';
+	import { stripState } from '$lib/today';
 	import { useStart } from './context.js';
 
 	// Karte „Diese Woche“ auf Start: Kraft und Ausdauer gegen das Soll, Kalenderzeile, Pause. Zustand und Abläufe kommen aus der Seite (context.js).
@@ -13,6 +14,7 @@
 	const { STATUS_ICON } = st;
 	const week = $derived(st.week);
 	const days = $derived(st.days);
+	const states = $derived(days.map((d) => stripState(d)));
 	const usedBefore = $derived(st.usedBefore);
 	const fresh = $derived(st.fresh);
 	const pline = $derived(st.pline);
@@ -39,6 +41,8 @@
 				{#if days.some((d) => d.planned === 'kraft')}<span class="lg" data-lg="kraft">Kraft geplant</span>{/if}
 				{#if days.some((d) => d.planned === 'ausdauer')}<span class="lg" data-lg="ausdauer">Ausdauer geplant</span>{/if}
 				<span class="lg" data-lg="done">erledigt</span>
+				{#if states.some((x) => x.state === 'early')}<span class="lg" data-lg="early">an einem anderen Tag erledigt</span>{/if}
+				{#if states.some((x) => x.also)}<span class="lg" data-lg="also">andere Einheit gemacht</span>{/if}
 			</p>
 		{/if}
 		{#if fresh}
@@ -86,6 +90,8 @@
 	.lg::before { content: ''; width: 10px; height: 10px; border-radius: 50%; border: 2px dashed var(--primary); box-sizing: border-box; }
 	.lg[data-lg='ausdauer']::before { border-color: var(--info); }
 	.lg[data-lg='done']::before { border-style: solid; border-color: var(--primary); background: var(--primary-soft); }
+	.lg[data-lg='early']::before { border-style: solid; }
+	.lg[data-lg='also']::before { width: 8px; height: 8px; border: 1px solid var(--primary); background: var(--primary-soft); }
 	.wline { margin: 0; font-size: var(--fs-base); line-height: 1.4; color: var(--foreground); }
 	/* Ringe (Variante C): Werte auf zwei Zeilen in der Ringfarbe, darunter der Satz */
 	.wrings { display: flex; align-items: center; gap: 12px; }

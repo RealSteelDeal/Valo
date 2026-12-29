@@ -176,7 +176,7 @@ Einstellungen → Konto → Anmeldung → „Passwort ändern“ (Unterseite, nu
    - antwortet mit Token (direkt angemeldet)
    - Rate-Limit wie bei 3.2; zusätzlich je Ziel: Nach 5 Fehlversuchen für eine gefundene E-Mail verfallen deren offene Reset-Codes (5.2)
 4. **Grenze:** Der Betreiber kann damit fremde Konten übernehmen. Das kann er heute schon über das Dashboard. Gesundheitsangaben bleiben durch E2E geschützt (Passphrase ≠ Passwort, `freunde-e2e.md` 5.4). Die Datenschutzseite sagt es offen.
-5. **Rückfall:** Der Superuser setzt im Dashboard `/_/` ein Passwort.
+5. **Rückfall:** Der Superuser setzt im Dashboard `/_/` ein Passwort. Die Passkeys des Kontos fallen dabei weg (seit 29. 12. 2026).
 
 **Mit SMTP (F9, optional, später):**
 - „Passwort vergessen“ zeigt zusätzlich den Mail-Weg: „Mail ist unterwegs“, verrät nicht, ob das Konto existiert; Link gilt 30 min (PB-Standard 1800 s, nachgeprüft); „Erneut senden“ nach 60 s.

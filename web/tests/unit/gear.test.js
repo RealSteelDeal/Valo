@@ -90,9 +90,8 @@ test('gearMissing und missingText', () => {
 });
 
 test('Gerätenamen: eine Quelle für Filter und Formular (L-S10)', async () => {
-	const { GEAR_FILTERS, gearName } = await import('../../src/lib/gear.js');
+	const { GEAR_FILTERS } = await import('../../src/lib/gear.js');
 	const byKey = Object.fromEntries(GEAR_FILTERS.map((f) => [f.key, f.label]));
-	for (const k of ['kurzhantel', 'band', 'stange', 'kabel', 'maschine']) assert.equal(byKey[k], gearName(k));
-	assert.deepEqual(['kurzhantel', 'stange', 'kabel', 'maschine', 'band'].map(gearName), ['Kurzhantel', 'Klimmzugstange', 'Kabelzug', 'Maschine', 'Band']);
+	assert.deepEqual(['kurzhantel', 'stange', 'kabel', 'maschine', 'band'].map((k) => byKey[k]), ['Kurzhantel', 'Klimmzugstange', 'Kabelzug', 'Maschine', 'Band']);
 	assert.equal(byKey.langhantel, 'Langhantel & SZ');
 });

@@ -14,6 +14,8 @@
 	} from '$lib/activity';
 	import { activityEnergy } from '$lib/energy';
 	import { enqueueActivity, flushActivities, changePendingActivity, readActivityQueue, updateUploadedActivity } from '$lib/activityOutbox';
+	import { activitySavedLine } from '$lib/momentLines.js';
+	import { backOf } from '$lib/backTarget.js';
 	import { FULL_TEXT } from '$lib/outbox';
 	import { patchCachedActivity, cachedStatsData } from '$lib/stats';
 	import { scheduleDelete, deleteWaitingActivity } from '$lib/deleteWait';
@@ -31,13 +33,14 @@
 	import InfoButton from '$lib/InfoButton.svelte';
 
 	// Sonstige Aktivität (außerhalb des Studios) erfassen (?neu), am Server ändern (?id=, nur online) oder wartend in der
-	// Warteschlange ändern (?pending=). Konzept koerper-p4.md 3.1.1; `von=einheiten` führt zurück zur Liste.
+	// Warteschlange ändern (?pending=). Konzept koerper-p4.md 3.1.1; `von=` führt zurück (backTarget.js).
 	const profile = profileValues(readProfile());
 	const INT_OPTS = INTENSITIES.map((i) => ({ key: i.key, label: i.label }));
 
 	let mode = $state(null); // 'new' | 'server' | 'pending'
 	let ref = $state('');
-	let back = $state('/koerper');
+	let origin = $state(backOf('', 'koerper'));
+	const back = $derived(origin.href);
 	let form = $state(null);
 	let original = $state(null);
 	let loadError = $state('');
@@ -82,7 +85,7 @@
 	async function load() {
 		const q = new URLSearchParams(location.search);
 		// Segment „Einheiten“ in „Verlauf“ (V20 b); von Start über die erledigte Zeile des Tages zurück zu Start
-		back = ['einheiten', 'verlauf'].includes(q.get('von')) ? '/verlauf?tab=einheiten' : q.get('von') === 'start' ? '/' : '/koerper';
+		origin = backOf(location.search, 'koerper');
 		recent = recentTypes([...readActivityQueue(), ...(cachedStatsData().activities || [])]);
 		if (q.has('neu')) {
 			mode = 'new';
@@ -126,6 +129,12 @@
 		leaving = true;
 		const min = f && countsForWho(f) ? Math.round(Number(f.duration_min) || 0) : 0;
 		const extra = min > 0 ? `&min=${min}${f.intensity === 'anstrengend' ? '&doppelt' : ''}` : '';
+		// Der gezeigte Zeitraum im Verlauf hat keine eigene Hinweiszeile: dort als Hinweis unten
+		if (origin.key === 'zeitraum') {
+			passToast(state === 'gespeichert' ? activitySavedLine(min, f?.intensity === 'anstrengend') : 'Aktivität gespeichert – wird später hochgeladen.');
+			goto(back);
+			return;
+		}
 		goto(`${back}${back.includes('?') ? '&' : '?'}aktivitaet=${state}${extra}`);
 	};
 
@@ -168,7 +177,7 @@
 			ref = id;
 			rejected = true;
 			original = structuredClone($state.snapshot(form));
-			history.replaceState(history.state, '', `${location.pathname}?pending=${encodeURIComponent(id)}${back === '/verlauf?tab=einheiten' ? '&von=einheiten' : back === '/' ? '&von=start' : ''}`);
+			history.replaceState(history.state, '', `${location.pathname}?pending=${encodeURIComponent(id)}&${origin.from}`);
 			// ein Text statt drei: der Kasten oben sagt es, die Zeile über dem Knopf bleibt leer (Prüfung 23. 12. 2026, V-001)
 			msg = '';
 			scrollTo({ top: 0 });

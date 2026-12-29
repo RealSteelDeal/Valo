@@ -8,9 +8,10 @@ export const REST_CHOICES = [10, 20, 30];
 
 /**
  * Offener Rest als Plan für `cutPlan`. `blocks` = Blöcke der Einheit (mit Getauschtem und Hinzugefügtem), `st`:
- * { skipped(blockId), dropped(item), logged(item) Arbeitssätze, checked(item), seconds(item) Soll, ran(item) gelaufen,
- *   begun(blockId) }. Ausdauer-Items tragen die Restzeit in `seconds` und die gelaufene Zeit in `ran` (Untergrenzen
- * gelten für den ganzen Teil), Übungen die offenen Sätze in `sets` und die erfassten in `done`.
+ * { skipped(blockId), dropped(item), logged(item) Arbeitssätze, more(item) angehängte Sätze, checked(item), seconds(item) Soll, ran(item) gelaufen,
+ *   begun(blockId), warm(item) Aufwärmsatz erfasst }. Ausdauer-Items tragen die Restzeit in `seconds` und die gelaufene Zeit in `ran` (Untergrenzen
+ * gelten für den ganzen Teil), Übungen die offenen Sätze in `sets` und die erfassten in `done`. `warmed`: In dem
+ * Übungsblock ist schon ein Satz erfasst, die Aufwärmzeit fällt nicht noch einmal an.
  */
 export function restBlocks(blocks = [], st) {
 	const out = [];
@@ -24,11 +25,12 @@ export function restBlocks(blocks = [], st) {
 				const left = Math.max(0, (Number(st.seconds(it)) || 0) - ran);
 				if (!st.checked(it) && left > 0) items.push({ ...it, seconds: left, ran });
 			} else if (b.type === 'sets') {
-				const left = (Number(it.sets) || 0) - st.logged(it);
+				const left = (Number(it.sets) || 0) + (Number(st.more?.(it)) || 0) - st.logged(it);
 				if (left > 0) items.push({ ...it, sets: left, done: st.logged(it) });
 			} else if (!st.checked(it)) items.push({ ...it });
 		}
-		if (items.length) out.push({ ...b, items, optional: !!b.optional && !st.begun(b.id) && items.length === (b.items || []).length });
+		const warmed = b.type === 'sets' && (b.items || []).some((it) => st.logged(it) > 0 || st.warm?.(it));
+		if (items.length) out.push({ ...b, ...(warmed ? { warmed } : {}), items, optional: !!b.optional && !st.begun(b.id) && items.length === (b.items || []).length });
 	}
 	return out;
 }
@@ -69,6 +71,15 @@ export function restOps(cut) {
 		}
 	}
 	return { skip: Object.keys(cut.skip), dur, less };
+}
+
+/**
+ * `n` Sätze weniger bei einer Übung: zuerst die mit „+ Satz“ angehängten (`more`), dann geplante. Umgekehrt sänke der
+ * Plan unter das Offene, und die Übung gälte als fertig, obwohl noch Sätze offen sind.
+ */
+export function splitCut(n, more = 0) {
+	const extra = Math.min(n, Number(more) || 0);
+	return { more: extra, less: n - extra };
 }
 
 /** Geschätzte Sekunden des offenen Rests (mit Faktor). */

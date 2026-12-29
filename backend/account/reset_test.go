@@ -390,3 +390,55 @@ func TestMailResetRemovesPasskeys(t *testing.T) {
 		t.Fatalf("Passkey eines anderen Kontos entfernt (%d)", n)
 	}
 }
+
+// Setzt der Betreiber im Dashboard ein neues Passwort, fallen die Passkeys weg (sonst käme ein verlorenes Gerät weiter
+// hinein); andere Änderungen dort und „Passwort ändern“ des Kontos selbst lassen sie stehen.
+func TestDashboardPasswordRemovesPasskeys(t *testing.T) {
+	e := setup(t)
+	u := legacyUser(t)
+	other := legacyUser(t)
+	su := superuser(t)
+	pkCol, _ := testApp.FindCollectionByNameOrId("passkeys")
+	for i, owner := range []string{u.Id, other.Id} {
+		pk := core.NewRecord(pkCol)
+		pk.Set("user", owner)
+		pk.Set("cred_id", fmt.Sprintf("dash-%d", i))
+		pk.Set("name", "iPhone")
+		pk.Set("data", `{"id":"x"}`)
+		if err := testApp.Save(pk); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := func(id string) int64 {
+		n, err := testApp.CountRecords("passkeys", dbx.HashExp{"user": id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	before, own, set := strings.Repeat("alt", 4), strings.Repeat("eigen", 3), strings.Repeat("neu", 4)
+	pass := func(p string) string { return fmt.Sprintf(`"password":%q,"passwordConfirm":%q`, p, p) }
+	u.SetPassword(before)
+	if err := testApp.Save(u); err != nil {
+		t.Fatal(err)
+	}
+	path := "/api/collections/users/records/" + u.Id
+	if r := e.do("PATCH", path, `{"name":"Neu"}`, su); r.code != http.StatusOK || count(u.Id) != 1 {
+		t.Fatalf("Name geändert: %d %s, %d Passkeys", r.code, r.body, count(u.Id))
+	}
+	if r := e.do("PATCH", path, "{"+pass("kurz")+"}", su); r.code != http.StatusBadRequest || count(u.Id) != 1 {
+		t.Fatalf("abgelehntes Passwort: %d, %d Passkeys", r.code, count(u.Id))
+	}
+	if r := e.do("PATCH", path, fmt.Sprintf(`{"oldPassword":%q,%s}`, before, pass(own)), u); r.code != http.StatusOK || count(u.Id) != 1 {
+		t.Fatalf("selbst geändert: %d %s, %d Passkeys", r.code, r.body, count(u.Id))
+	}
+	if r := e.do("PATCH", path, "{"+pass(set)+"}", su); r.code != http.StatusOK {
+		t.Fatalf("Passwort im Dashboard: %d %s", r.code, r.body)
+	}
+	if n := count(u.Id); n != 0 {
+		t.Fatalf("%d Passkeys nach dem neuen Passwort", n)
+	}
+	if n := count(other.Id); n != 1 {
+		t.Fatalf("Passkey eines anderen Kontos entfernt (%d)", n)
+	}
+}

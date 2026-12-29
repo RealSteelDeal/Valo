@@ -236,7 +236,6 @@ export function doneParts(e) {
 	const sets = (e.sets || []).filter(countsAsSet).length;
 	return [e.duration ? `${e.duration}\u00a0min` : '< 1\u00a0min', ...summaryParts({ kind: e.kind, sets, setsPlanned: e.setsPlanned, zone2 })];
 }
-export const doneLine = (e) => doneParts(e).join(' · ');
 
 /** Ziel des Links zur Einheit: wartende in der Outbox, sonst die Server-Einheit. */
 /** Link zur Einheit; `von` nennt die Herkunft für den Zurück-Knopf (L-V03). */

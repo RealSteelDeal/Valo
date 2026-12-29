@@ -309,7 +309,8 @@ export function exerciseFromForm(form) {
 
 export const exerciseKey = (uid) => `${newId('x', 8)}.u.${uid}`;
 
-const uniqueKeyError = (e) => e?.status === 400 && !!e?.response?.data?.key;
+/** Schlüssel schon vergeben; `key_owner`/`key_fixed` (backend/account/keys.go) sind andere Fehler am selben Feld. */
+export const uniqueKeyError = (e) => e?.status === 400 && e?.response?.data?.key?.code === 'validation_not_unique';
 
 /** Eine Datensatz-Anlage mit Zufallsschlüssel; trifft sie einen vergebenen Schlüssel, neuer Versuch. */
 export async function createWithKey(collection, makeKey, data, tries = 4) {

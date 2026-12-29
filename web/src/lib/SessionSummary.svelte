@@ -34,7 +34,7 @@
 	import { haptic } from './haptic.js';
 	import { showAchievements, avoidedKeys, goldKeys } from './achieve.js';
 	import { monthDoneLine, monthDoneSentence } from './momentLines.js';
-	import { METRICS } from './cardioStats.js';
+	import { METRICS, metricTitle } from './cardioStats.js';
 	import { cachedCatalog } from './data.js';
 	import { dayLabel, WEEK_STRIP_LABEL } from './today.js';
 	import ShareSheet from './ShareSheet.svelte';
@@ -57,7 +57,7 @@
 	let outbox = $state(readOutbox());
 	const waiting = $derived(!!sum && outbox.some((o) => o.client_id === sum.client_id || o.from === sum.client_id));
 	// Cardio-Bestwerte je Gerät stehen in derselben Karte (gleiche Dämpfung); Teilen und Meilensteine zählen sie nicht
-	const records = [...(sum?.records?.filter((r) => r.type !== 'first') ?? []), ...(sum?.cardioRecords ?? []).map((r) => ({ ...r, name: `${r.name} · ${METRICS[r.metric]?.title || ''}` }))];
+	const records = [...(sum?.records?.filter((r) => r.type !== 'first') ?? []), ...(sum?.cardioRecords ?? []).map((r) => ({ ...r, name: `${r.name} · ${METRICS[r.metric] ? metricTitle(r.metric, r.device) : ''}` }))];
 	const firsts = sum?.records?.filter((r) => r.type === 'first') ?? [];
 	// Bestwerte als eine Zeile (S1): Namen kurz im Teaser, Werte aufgeklappt; ein einzelner Bestwert steht gleich offen
 	const recordsTeaser = records.map((r) => r.name).join(' · ');

@@ -122,7 +122,7 @@ test('Blockhinweis: „<Übung>: 30 s je Seite.“ gehört an die Übung, der Re
 	assert.equal(blockHintParts('Seitstütz: 30 s je Seite.', ['Latzug']).rest, 'Seitstütz: 30 s je Seite.');
 	assert.deepEqual(blockHintParts('', ['x']), { rest: '', sides: new Set() });
 	assert.equal(blockHintParts('Zone 2. Nach der Hälfte darfst du das Gerät wechseln.', []).rest, 'Zone 2. Nach der Hälfte darfst du das Gerät wechseln.');
-	// Planzeile mit „je Seite“, Blockhinweis im ersten Schritt als Text, sonst Info-Knopf; sameHint nur gegen Sichtbares
+	// Planzeile mit „je Seite“, Blockhinweis im ersten Schritt als Text, sonst Info-Knopf
 	// ruhige Einheit (18. 12. 2026): „je Seite“ in der Planzeile, Blockhinweis nur hinter dem i an der Zeile unter dem Titel
 	assert.match(page, /const side = hintParts\.sides\.has\(it\.name\) \? ' je Seite' : '';/);
 	assert.match(page, /<InfoButton small class="bhinfo" label="Hinweis: \{cur\.blockName \|\| 'Block'\}"/);

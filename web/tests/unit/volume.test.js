@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	primaryOf, musclesOf, creditByMuscle, creditByGroup, routineVolume, planVolume, entriesVolume, avgVolume, volumeRows, fmtSets, COUNTED, GROUPS, volumeLine, asWeek, lastByGroup, recencyLevel, recencyText
+	primaryOf, musclesOf, creditByMuscle, creditByGroup, routineVolume, planVolume, entriesVolume, avgVolume, volumeRows, fmtSets, COUNTED, GROUPS, volumeLines, asWeek, lastByGroup, recencyLevel, recencyText
 } from '../../src/lib/volume.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 
@@ -181,12 +181,14 @@ test('fmtSets: eine Nachkommastelle mit Komma', () => {
 	assert.equal(fmtSets(0), '0');
 });
 
-test('volumeLine und asWeek: Kurzzeile für Plan-Check und Editor', () => {
+const lineOf = (v) => volumeLines(v).map((r) => `${r.label} ${fmtSets(r.sets)}`).join(' · ');
+
+test('volumeLines und asWeek: Zeilen für Plan-Check und Editor', () => {
 	const v = routineVolume(kraft, exercises, opts);
 	// L-S11: Rumpf zählt nur Rumpf-Übungen (ganz), nicht den unteren Rücken als Nebenmuskel der Hyperextension
-	assert.equal(volumeLine(v), 'Brust 3 · Rücken 7,5 · Beine & Gesäß 6 · Rumpf-Übungen 0 · Arme 10,5 · Schultern 1,5');
-	assert.equal(volumeLine(planVolume(PLAN, own, exercises, opts)), 'Brust 6 · Rücken 15 · Beine & Gesäß 12 · Rumpf-Übungen 0 · Arme 21 · Schultern 3');
-	assert.equal(volumeLine({}), 'Brust 0 · Rücken 0 · Beine & Gesäß 0 · Rumpf-Übungen 0 · Arme 0 · Schultern 0');
+	assert.equal(lineOf(v), 'Brust 3 · Rücken 7,5 · Beine & Gesäß 6 · Rumpf-Übungen 0 · Arme 10,5 · Schultern 1,5');
+	assert.equal(lineOf(planVolume(PLAN, own, exercises, opts)), 'Brust 6 · Rücken 15 · Beine & Gesäß 12 · Rumpf-Übungen 0 · Arme 21 · Schultern 3');
+	assert.equal(lineOf({}), 'Brust 0 · Rücken 0 · Beine & Gesäß 0 · Rumpf-Übungen 0 · Arme 0 · Schultern 0');
 	const rows = volumeRows({ soll: asWeek(v) });
 	assert.equal(rows.find((r) => r.key === 'brust').soll, 3);
 	assert.equal(rows.find((r) => r.key === 'brust').muscles[0].sollDays, 0);

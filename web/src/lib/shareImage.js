@@ -3,6 +3,9 @@
 // (Code-Review 23. 12. 2026, BAUST-16).
 import { drawCard, CARD_W, CARD_H } from './shareCard.js';
 
+/** Hinweis der Teilen-Sheets, wenn das Bild nicht entsteht (die Hauptaktion bleibt dann gesperrt). */
+export const IMAGE_FAILED = 'Das Bild ließ sich nicht erstellen. Schließ das Fenster und versuch es noch einmal.';
+
 /** Farben aus den Tokens des aktuellen Themes und Modus (inkl. eigener Farben) als sRGB für das Canvas. */
 async function cardColors() {
 	const { parseOklch, toHex } = await import('./color.js');

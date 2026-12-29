@@ -3,7 +3,7 @@ import { approxMin } from './format.js';
 import { routineLabel } from './routineName.js';
 import { ROUTINE_FORMAT, fromLegacy, ownKey } from './data.js';
 import { ACTIVITIES, presetFields, cardioDetails } from './cardio.js';
-import { newId, trackingOf, createWithKey, defaultTarget } from './exercises.js';
+import { newId, trackingOf, createWithKey, uniqueKeyError, defaultTarget } from './exercises.js';
 import { move } from './reorder.js';
 import { TRANSITION_SEC, BLOCK_CHANGE_SEC } from './steps.js';
 
@@ -85,6 +85,7 @@ export function runSeconds(group, { last = true, tracking = null } = {}) {
  * Cardio = Dauer; Übungen je Supersatz bzw. Einzelübung `runSeconds`, einmal Aufwärmsätze; Checkliste je Item
  * Sätze × (Einstellen + Wdh) bzw. Halten; Dehnen Sätze × Seiten × (Halten + Wechsel).
  * `tracking(item)` liefert die Erfassungsart, wo der Plan sie nicht trägt (Routine aus dem Katalog nachschlagen).
+ * `b.warmed` („Rest kürzen“): Aufwärmsätze sind schon gemacht und zählen nicht mehr.
  * Das Zeitbudget rechnet damit, damit Einsparungen nicht im Runden verschwinden.
  */
 export function blockSeconds(b, { tracking = null } = {}) {
@@ -96,7 +97,7 @@ export function blockSeconds(b, { tracking = null } = {}) {
 	if (b.type === 'stretch') return items.reduce((a, it) => a + int(it.sets) * (it.side ? 2 : 1) * (int(it.hold) + HOLD_SWITCH_SEC), 0) + BLOCK_CHANGE_SEC;
 	if (!items.length) return 0;
 	const all = runs(items);
-	const warm = items.some((it) => (tracking?.(it) ?? it.tracking ?? 'weight_reps') === 'weight_reps') ? WARMUP_SEC : 0;
+	const warm = !b.warmed && items.some((it) => (tracking?.(it) ?? it.tracking ?? 'weight_reps') === 'weight_reps') ? WARMUP_SEC : 0;
 	return warm + all.reduce((a, run, i) => a + runSeconds(run.map((j) => items[j]), { last: i === all.length - 1, tracking }), 0);
 }
 
@@ -554,8 +555,6 @@ export async function saveRoutineOrder(list) {
 	await Promise.all(changed.map(({ r, sort }) => pb.collection('templates').update(r.id, { sort, format: ROUTINE_FORMAT })));
 	return changed.length;
 }
-
-const uniqueKeyError = (e) => e?.status === 400 && !!e?.response?.data?.key;
 
 /**
  * Konto ohne Routinen (neu nach dem Deployment): Kraft- und Ausdauer-Routine aus den Standardvorlagen

@@ -122,7 +122,7 @@
 	// bekanntem Serverstand (sonst wüsste die App nicht, ob es wirklich die erste ist), `all` = nichts weggelassen (Regel 8)
 	function voiceFacts(before, known, sets) {
 		const t0 = Date.parse(s.startedAt);
-		const last = Math.max(0, ...before.map((e) => Date.parse(e.started)).filter((t) => t < t0));
+		const last = Math.max(0, ...before.map((e) => +serverDate(e.started)).filter((t) => t < t0));
 		return {
 			sid: s.sid || String(s.startedAt),
 			first: known && !last,

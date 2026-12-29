@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { weeksOfMonth, weeksOfYear, periodKey, periodRange, parsePeriod, navLabel, dayTotals, sumDays, metWeeks, heatLevel, yearGrid, monthRows, loadTrend } from '../../src/lib/period.js';
+import { weeksOfMonth, weeksOfYear, periodKey, periodRange, parsePeriod, navLabel, dayTotals, sumDays, metWeeks, heatLevel, yearGrid, monthRows, loadTrend, TREND_LEAD } from '../../src/lib/period.js';
 import { weekSummary, weekStart } from '../../src/lib/stats.js';
 import { dayKey } from '../../src/lib/dates.js';
 
@@ -116,6 +116,14 @@ test('monthRows: bis zum laufenden Monat, Summen nach Kalendermonat, Soll nach W
 	assert.deepEqual([rows[10].label, rows[10].sessions, rows[10].kraft, rows[10].ausdauer, rows[10].met, rows[10].of], ['November', 2, 2, 40, 2, 4]);
 	assert.deepEqual([rows[11].sessions, rows[11].met, rows[11].of], [1, 1, 2]);
 	assert.equal(monthRows(2025, new Map(), { now: NOW }).length, 12);
+});
+
+test('Trainingslast: mit drei Wochen Vorlauf ist auch der Ø der ersten gezeigten Woche ein Mittel aus vier Wochen', () => {
+	assert.equal(TREND_LEAD, 3);
+	const weeks = [100, 200, 300, 400, 500].map((load, i) => ({ start: new Date(2026, 9, 5 + 7 * i), week: 41 + i, load, rated: 1 }));
+	const from = weeks[TREND_LEAD].start;
+	assert.equal(loadTrend(weeks).find((t) => +t.date === +from).value, 250);
+	assert.equal(loadTrend(weeks.slice(TREND_LEAD)).length, 0, 'ohne Vorlauf fehlt er');
 });
 
 test('loadTrend: Ø erst ab vier Wochen mit Anstrengung, nur über bewertete Wochen, nie für die laufende', () => {

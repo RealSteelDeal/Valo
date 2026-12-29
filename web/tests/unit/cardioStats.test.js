@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
 	cardioParts, deviceTabs, inPeriod, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, findCardioRecords, partsOf,
-	pulseTrend, pulseTrendText, lastCardioValues, devicesWithoutValues, metricText, fmtPace, METRICS
+	pulseTrend, pulseTrendText, lastCardioValues, devicesWithoutValues, metricText, metricTitle, metricLabel, fmtPace, METRICS
 } from '../../src/lib/cardioStats.js';
 import { recordCompare } from '../../src/lib/summary.js';
 
@@ -132,4 +132,20 @@ test('Aufwärmen und Cool-down zählen nicht zu Dauer-Bestwerten (L-E19)', () =>
 	const parts = [{ device: 'crosstrainer', role: 'warm', minutes: 25, date: d }, { device: 'crosstrainer', role: 'main', minutes: 20, date: d }];
 	const best = cardioBests(parts, 'crosstrainer').find((b) => b.key === 'minutes');
 	assert.equal(best.value, 20);
+});
+
+test('Rudergerät: „Widerstand“ statt „Stufe“ in Wert, Titel und Bestwert (wie am Feld)', () => {
+	assert.equal(metricText('level', 5, 'rudern'), `Widerstand${NB}5`);
+	assert.equal(metricText('level', 5, 'rad'), `Stufe${NB}5`);
+	assert.match(metricTitle('level', 'rudern'), /Widerstand/);
+	assert.doesNotMatch(metricTitle('level', 'crosstrainer'), /Widerstand/);
+	assert.equal(metricLabel('level', 'rudern'), 'Widerstand');
+	assert.equal(metricLabel('watts', 'rudern'), METRICS.watts.label);
+	const row = (d, level) => e(d, [{ role: 'main', device: 'rudern', minutes: 20, level }]);
+	const own = cardioParts([row(1, 4)]);
+	assert.equal(cardioBests(own, 'rudern').find((b) => b.key === 'level').text, `Widerstand${NB}4`);
+	const [rec] = findCardioRecords(partsOf([{ role: 'main', device: 'rudern', minutes: 20, level: 6 }], day(16)), own);
+	assert.match(recordCompare(rec, new Date(day(16))), /^Widerstand\u00a06 – vorher Widerstand\u00a04/);
+	// Zusammenfassungen älterer Stände tragen kein Gerät
+	assert.match(recordCompare({ ...rec, device: undefined }, new Date(day(16))), /^Stufe\u00a06/);
 });

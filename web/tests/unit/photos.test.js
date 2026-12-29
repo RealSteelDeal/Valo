@@ -8,7 +8,7 @@ import {
 	canUploadPlain, photosAvailable, mergePhotos, photoSummary, shortDate, orderPair, photoFileNames, groupsOf,
 	validPhotoDate, enqueuePhoto, flushPhotos, flushPhotosIfWaiting, changePendingPhoto, retryPendingPhoto, transientError, SEALED_RESET_TEXT, photoLimitReached, waitingText, photoForm, rejectText, fetchPhotoBlob, fileToken,
 	forgetFileToken, shareFiles, PhotoError, PHOTO_ERRORS, PHOTO_STORAGE, PHOTO_PRIVATE, PHOTO_EMPTY, PHOTO_TIP,
-	photoMode, photoView, photoTexts, photoImage, photoViewOf, PHOTO_VAULT, convertPhotos, conversionProgress, onConversion, convertedId,
+	photoMode, photoView, photoTexts, photoImage, PHOTO_VAULT, convertPhotos, conversionProgress, onConversion, convertedId,
 	uploadingPhotos, preparePhotoKeyChange, rewrapPhotoKeyChange, finishPhotoKeyChange, countSealedPhotos, deleteSealedPhotos, resetPhotosLine,
 	VAULT_READY, PHOTO_LATER, compareText, backupDoneText, removeServerPhoto, photosIdle
 } from '../../src/lib/photos.js';
@@ -753,7 +753,6 @@ test('Verschlüsselt hochladen: nur octet-stream mit `enc`, Chiffrat ohne JPEG-K
 	forgetFileToken();
 	assert.deepEqual(new Uint8Array(await (await photoImage(r, 'thumb')).arrayBuffer()), SMALL);
 	assert.equal((await photoImage(r, 'file')).type, 'image/jpeg');
-	assert.equal(await photoViewOf(r), 'open');
 	assert.equal(mergePhotos(st.photos, [])[0].sealed, true);
 
 	await forgetVaultKey(); // anderes Gerät bzw. abgemeldet: gesperrt

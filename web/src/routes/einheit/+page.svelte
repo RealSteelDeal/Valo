@@ -11,7 +11,7 @@
 	import { liveState, lastInput } from '$lib/liveGate.js';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, loadHint, breakHold, warmupSets, dropLoad, routines, sessionPlan } from '$lib/data';
-	import { restBlocks, restScale, restOps } from '$lib/restCut.js';
+	import { restBlocks, restScale, restOps, splitCut } from '$lib/restCut.js';
 	import { changeText, planSeconds } from '$lib/budget.js';
 	import { shownDuration, learnedMinutes } from '$lib/duration.js';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
@@ -1399,7 +1399,7 @@
 	let restCutFor = $state.raw(null);
 	const keepRestCut = holder();
 	const restCutView = $derived(keepRestCut(restCutFor));
-	const openRest = () => restBlocks(blocks, { skipped, dropped, logged: (it) => setsOf(it).length, checked: (it) => !!s.checks[it.id] || omitted(it), seconds: secOf, ran: (it) => ranSec(it), begun: (id) => begun(id) || checkedIn(id) || items.some((x) => x.block === id && x.type === 'timer' && ranSec(x) > 0) });
+	const openRest = () => restBlocks(blocks, { skipped, dropped, logged: (it) => setsOf(it).length, more: (it) => s.more?.[it.id], warm: (it) => warmOf(it).length > 0, checked: (it) => !!s.checks[it.id] || omitted(it), seconds: secOf, ran: (it) => ranSec(it), begun: (id) => begun(id) || checkedIn(id) || items.some((x) => x.block === id && x.type === 'timer' && ranSec(x) > 0) });
 	const canCutRest = $derived(!!s && !s.ended && items.some((it) => !isDone(it)));
 	function openRestCut() {
 		const rest = $state.snapshot(openRest());
@@ -1417,7 +1417,7 @@
 	function applyRestCut(cut, minutes) {
 		const ops = restOps(cut);
 		const durBefore = Object.fromEntries(ops.dur.filter((d) => itemOf(d.id)).map((d) => [d.id, secOf(itemOf(d.id))]));
-		const before = $state.snapshot({ less: s.less ?? null, budget: s.plan.budget ?? null });
+		const before = $state.snapshot({ less: s.less ?? null, more: s.more ?? null, budget: s.plan.budget ?? null });
 		if (!s.skip) s.skip = {};
 		for (const id of ops.skip) {
 			s.skip[id] = true;
@@ -1426,7 +1426,11 @@
 		for (const d of ops.dur) if (itemOf(d.id)) adjustDur(itemOf(d.id), d.by / 60);
 		if (Object.keys(ops.less).length) {
 			if (!s.less) s.less = {};
-			for (const [id, n] of Object.entries(ops.less)) s.less[id] = (Number(s.less[id]) || 0) + n;
+			for (const [id, n] of Object.entries(ops.less)) {
+				const { more, less } = splitCut(n, s.more?.[id]);
+				if (more) s.more[id] -= more;
+				if (less) s.less[id] = (Number(s.less[id]) || 0) + less;
+			}
 		}
 		// Spur wie beim gekürzten Start (plan.budget), Zeiten für die ganze Einheit: bisher gelaufen plus Rest. Ohne
 		// „Kürzer“ beim Start trägt sie `rest`: der Planvorschlag (S9) zählt nur das Budget vom Start.
@@ -1450,6 +1454,7 @@
 			// zurück auf die Dauer davor, nicht um die Kürzung verlängern (adjustDur kürzt nie unter das Gelaufene)
 			for (const [id, sec] of Object.entries(durBefore)) if (itemOf(id)) adjustDur(itemOf(id), (sec - secOf(itemOf(id))) / 60);
 			if (before.less) s.less = before.less; else delete s.less;
+			if (before.more) s.more = before.more; else delete s.more;
 			if (before.budget) s.plan.budget = before.budget; else delete s.plan.budget;
 			persist();
 		});
@@ -1976,7 +1981,8 @@
 		// Hinweise auch bei gesperrtem Handy: nur Halbzeit und noch 3 min als Mitteilung (Lukas 19. 12. 2026), immer ohne Werte
 		// und ohne Puls (E6, Regel 11). Erst die alten stornieren, dann planen (sonst storniert ein spät ankommendes Storno die
 		// neuen); nur noch kommende Marken.
-		if (!hintTimer(it)) return;
+		// Spricht der Trainer nicht mehr, fallen die vorher geplanten Hinweise weg (sonst kämen sie zu den alten Zeiten)
+		if (!hintTimer(it)) { if (hintLong(it)) cancelPush(`${timerRef(it)}|h`, true); return; }
 		const since = t.since;
 		Promise.resolve(cancelPush(`${timerRef(it)}|h`, true)).then(() => {
 			const cur = s?.timers?.[it.id];
@@ -1991,10 +1997,12 @@
 	}
 	function cancelTimerPush(it) {
 		cancelPush(timerRef(it));
-		if (hintTimer(it)) cancelPush(`${timerRef(it)}|h`, true);
+		// ohne `voiceOn`: Hinweise, die noch mit Trainer geplant wurden, sonst kämen sie nach dem Anhalten trotzdem
+		if (hintLong(it)) cancelPush(`${timerRef(it)}|h`, true);
 	}
 	// Countdown-Hinweise (Lukas 18. 12. 2026): nur am Ausdauer-Timer ab 5 min und nur, wenn der Trainer spricht (Regel 1)
-	const hintTimer = (it) => zone2Block(it) && secOf(it) >= HINT_MIN_SEC && voiceOn();
+	const hintLong = (it) => zone2Block(it) && secOf(it) >= HINT_MIN_SEC;
+	const hintTimer = (it) => hintLong(it) && voiceOn();
 	// Nummer des Timers unter den Ausdauer-Timern: je Stelle kein Satz zweimal in einer Einheit (Wechselregel 6)
 	const hintOrdinal = (it) => Math.max(0, items.filter((x) => x.type === 'timer' && zone2Block(x)).findIndex((x) => x.id === it.id));
 	const midBefore = (it) => {
