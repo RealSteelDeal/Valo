@@ -18,7 +18,7 @@
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import { live, startSession, startFreeSession as startFree } from '$lib/live.svelte.js';
 	import StudioHint from '$lib/StudioHint.svelte';
-	import { pushWidget } from '$lib/widgetData.js';
+	import { widgetSupported } from '$lib/widgetData.js';
 	import { liveSync, ownDevice } from '$lib/liveSync.svelte.js';
 	import { fromLine } from '$lib/liveMerge.js';
 	import { liveState } from '$lib/liveGate.js';
@@ -220,7 +220,8 @@
 	// Widget „Valo heute“ (iPhone-App): Stand ablegen, sobald Plan und Routinen da sind; ohne Änderung kein Aufruf
 	$effect(() => {
 		if (!user || !catalog.templates.length) return;
-		pushWidget({ plan, list: shown, week, now: today, paused: pdays, doneToday: todayState.done.length > 0 && !todayState.next }).catch(() => {});
+		void [todayState, week, plan];
+		if (widgetSupported()) import('$lib/widgetSync').then((m) => m.syncWidget()).catch(() => {});
 	});
 	// Termin-Modell (L-S02): Der heutige Termin ist schon an einem anderen Tag erledigt (vorgezogen) – „Schon erledigt (Do)“
 	// statt STARTEN, Outline „Trotzdem starten“; keine Zahl (die stehen nur in den Ringen).

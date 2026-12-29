@@ -3,83 +3,157 @@ import WidgetKit
 import SwiftUI
 
 // Live-Aktivität der laufenden Einheit: Sperrbildschirm und Dynamic Island (kompakt, minimal, erweitert).
-// Countdowns und Laufzeit zeichnet iOS selbst aus den Zeitpunkten; nach dem Ende einer Pause gilt der Stand als
-// überholt (staleDate) und die Ansicht nennt das Ende, statt bei 0:00 stehen zu bleiben.
+// Links steht, was dran ist, rechts die Zeit, darunter bei Pause und Timer ein Balken. Countdowns, Laufzeit und Balken
+// zeichnet iOS selbst aus den Zeitpunkten; ist die Zeit um (staleDate), wechseln die Worte und die Uhr zählt ab dann hoch.
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
-            LockScreenView(title: context.attributes.title, accent: accent(context.attributes.accentHex), state: context.state, stale: context.isStale)
-                .padding(16)
+            LockScreenView(title: context.attributes.title, now: LiveNow(context))
+                .padding(14)
                 .activityBackgroundTint(Brand.surface)
                 .activitySystemActionForegroundColor(Brand.ink)
         } dynamicIsland: { context in
-            let tint = accent(context.attributes.accentHex)
+            let now = LiveNow(context)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Text(context.attributes.title).font(.caption).foregroundColor(Brand.muted).lineLimit(1)
+                    Label(now.lead, systemImage: now.icon).font(.caption.weight(.semibold)).foregroundColor(now.tint).lineLimit(1)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    PulseView(state: context.state, compact: true)
-                }
-                DynamicIslandExpandedRegion(.center) {
-                    Text(context.state.step).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    PulseView(state: now.state, compact: true)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack {
-                        Text(statusText(context.state, stale: context.isStale)).font(.subheadline).foregroundColor(tint)
-                        Spacer()
-                        ClockView(state: context.state, stale: context.isStale).font(.title3.monospacedDigit().weight(.semibold))
+                    VStack(spacing: 8) {
+                        HStack(alignment: .center, spacing: 12) {
+                            SubjectView(now: now, showLead: false)
+                            Spacer(minLength: 0)
+                            ClockBlock(now: now)
+                        }
+                        CountdownBar(now: now)
                     }
                 }
             } compactLeading: {
-                Image(systemName: icon(context.state)).foregroundColor(tint)
+                Image(systemName: now.icon).foregroundColor(now.tint).accessibilityLabel(now.lead)
             } compactTrailing: {
-                ClockView(state: context.state, stale: context.isStale)
-                    .font(.caption.monospacedDigit())
+                ClockText(now: now)
+                    .font(.caption.monospacedDigit().weight(.semibold))
+                    .minimumScaleFactor(0.7)
                     .frame(maxWidth: 52)
             } minimal: {
-                Image(systemName: icon(context.state)).foregroundColor(tint)
+                if now.counting {
+                    ClockText(now: now)
+                        .font(.caption2.monospacedDigit().weight(.semibold))
+                        .minimumScaleFactor(0.6)
+                        .foregroundColor(now.tint)
+                } else {
+                    Image(systemName: now.icon).foregroundColor(now.tint).accessibilityLabel(now.lead)
+                }
             }
+            .keylineTint(now.tint)
         }
     }
 }
 
-private func accent(_ hex: String) -> Color {
-    let c = LiveFormat.accent(hex)
-    return Color(red: c.r, green: c.g, blue: c.b)
-}
-
-private func icon(_ state: WorkoutActivityAttributes.ContentState) -> String {
-    switch state.mode {
-    case "rest": return "hourglass"
-    case "timer": return "timer"
-    case "hold", "paused": return "pause.fill"
-    default: return "figure.strengthtraining.traditional"
-    }
-}
-
-private func statusText(_ state: WorkoutActivityAttributes.ContentState, stale: Bool) -> String {
-    switch state.mode {
-    case "rest": return stale ? "Pause vorbei" : "Pause"
-    case "timer": return stale ? "Timer abgelaufen" : state.label
-    case "hold", "paused": return state.label
-    default: return "Einheit läuft"
-    }
-}
-
-/// Countdown von Pause bzw. Timer, sonst die Laufzeit; steht die Uhr, eine feste Zeit.
-private struct ClockView: View {
+/// Zustand zum Zeitpunkt des Zeichnens: welche Worte, welche Uhr.
+private struct LiveNow {
     let state: WorkoutActivityAttributes.ContentState
-    let stale: Bool
+    let tint: Color
+    let date: Date
+    let over: Bool
+
+    init(_ context: ActivityViewContext<WorkoutActivityAttributes>) {
+        state = context.state
+        tint = Color(LiveFormat.accent(context.attributes.accentHex))
+        date = Date()
+        over = LiveFormat.isOver(mode: state.mode, endsAt: state.endsAt, stale: context.isStale, now: date)
+    }
+
+    /// Eine Zeit läuft gerade ab (nicht: schon um)
+    var counting: Bool { (state.mode == "rest" || state.mode == "timer") && !over && state.endsAt != nil }
+    var lead: String { word(over ? state.leadOver : nil, state.lead) }
+    var cap: String { word(over ? state.capOver : nil, state.cap) }
+
+    private func word(_ first: String?, _ second: String?) -> String {
+        if let first, !first.isEmpty { return first }
+        return second ?? ""
+    }
+
+    var icon: String {
+        switch state.mode {
+        case "rest": return over ? "play.fill" : "hourglass"
+        case "timer": return over ? "checkmark" : "timer"
+        case "hold", "paused": return "pause.fill"
+        case "done": return "checkmark"
+        default: return "figure.strengthtraining.traditional"
+        }
+    }
+}
+
+/// Countdown, danach die Zeit seit dem Ende; ohne Countdown die Laufzeit; steht die Uhr, eine feste Zeit.
+private struct ClockText: View {
+    let now: LiveNow
 
     var body: some View {
-        let now = Date()
-        if (state.mode == "rest" || state.mode == "timer"), !stale, let end = state.endsAt, end > now {
-            Text(timerInterval: now...end, countsDown: true).multilineTextAlignment(.trailing)
-        } else if let start = state.startedAt {
+        if now.counting, let end = now.state.endsAt {
+            Text(timerInterval: now.date...end, countsDown: true).multilineTextAlignment(.trailing)
+        } else if now.state.mode == "rest" || now.state.mode == "timer", let end = now.state.endsAt {
+            Text(end, style: .timer).multilineTextAlignment(.trailing)
+        } else if let start = now.state.startedAt {
             Text(start, style: .timer).multilineTextAlignment(.trailing)
         } else {
-            Text(LiveFormat.clock(state.elapsed))
+            Text(LiveFormat.clock(now.state.elapsed))
+        }
+    }
+}
+
+private struct ClockBlock: View {
+    let now: LiveNow
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Text(now.cap).font(.caption).foregroundColor(Brand.muted).lineLimit(1)
+            ClockText(now: now)
+                .font(.title.monospacedDigit().weight(.semibold))
+                .foregroundColor(Brand.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: 116, alignment: .trailing)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Was dran ist: Zustand, Name, Satz
+private struct SubjectView: View {
+    let now: LiveNow
+    let showLead: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            if showLead, !now.lead.isEmpty {
+                Text(now.lead).font(.subheadline.weight(.semibold)).foregroundColor(now.tint).lineLimit(1)
+            }
+            Text(now.state.step)
+                .font(.headline)
+                .foregroundColor(Brand.ink)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+            if let detail = now.state.detail, !detail.isEmpty {
+                Text(detail).font(.subheadline.weight(.medium)).foregroundColor(Brand.muted).lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct CountdownBar: View {
+    let now: LiveNow
+
+    var body: some View {
+        if now.counting, let start = now.state.beganAt, let end = now.state.endsAt, start < end {
+            ProgressView(timerInterval: start...end, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
+                .progressViewStyle(.linear)
+                .tint(now.tint)
+                .accessibilityHidden(true)
         }
     }
 }
@@ -90,14 +164,12 @@ private struct PulseView: View {
 
     var body: some View {
         if let bpm = state.bpm {
-            VStack(alignment: .trailing, spacing: 0) {
-                HStack(spacing: 4) {
-                    Image(systemName: "heart.fill").font(.caption2).foregroundColor(Brand.muted)
-                    Text("\(bpm)").font(.subheadline.monospacedDigit().weight(.semibold))
-                }
+            HStack(spacing: 4) {
                 if !compact, let zone = state.zone {
-                    Text(zone).font(.caption2).foregroundColor(Brand.muted).lineLimit(1)
+                    Text(zone).font(.caption).foregroundColor(Brand.muted).lineLimit(1)
                 }
+                Image(systemName: "heart.fill").font(.caption2).foregroundColor(Brand.muted)
+                Text("\(bpm)").font(.caption.monospacedDigit().weight(.semibold)).foregroundColor(Brand.ink)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(state.zone.map { "Puls \(bpm), \($0)" } ?? "Puls \(bpm)")
@@ -107,25 +179,25 @@ private struct PulseView: View {
 
 private struct LockScreenView: View {
     let title: String
-    let accent: Color
-    let state: WorkoutActivityAttributes.ContentState
-    let stale: Bool
+    let now: LiveNow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(title).font(.caption).foregroundColor(Brand.muted).lineLimit(1)
-                Spacer()
-                PulseView(state: state, compact: false)
+                if let count = now.state.count, !count.isEmpty {
+                    Text(count).font(.caption.monospacedDigit()).foregroundColor(Brand.muted).layoutPriority(1)
+                        .accessibilityLabel("Schritt \(count.replacingOccurrences(of: "/", with: " von "))")
+                }
+                Spacer(minLength: 8)
+                PulseView(state: now.state, compact: false).layoutPriority(1)
             }
-            Text(state.step).font(.headline).foregroundColor(Brand.ink).lineLimit(2)
-            HStack(alignment: .firstTextBaseline) {
-                Text(statusText(state, stale: stale)).font(.subheadline.weight(.medium)).foregroundColor(accent)
-                Spacer()
-                ClockView(state: state, stale: stale)
-                    .font(.title2.monospacedDigit().weight(.semibold))
-                    .foregroundColor(Brand.ink)
+            HStack(alignment: .center, spacing: 12) {
+                SubjectView(now: now, showLead: true)
+                Spacer(minLength: 0)
+                ClockBlock(now: now)
             }
+            CountdownBar(now: now)
         }
     }
 }

@@ -39,6 +39,7 @@
 		B1B2C3D40000000000000024 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000004 /* WorkoutActivityAttributes.swift */; };
 		B1B2C3D40000000000000041 /* ValoWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000031 /* ValoWidgetsBundle.swift */; };
 		B1B2C3D40000000000000042 /* TodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000032 /* TodayWidget.swift */; };
+		B1B2C3D40000000000000049 /* TodayLockWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000039 /* TodayLockWidget.swift */; };
 		B1B2C3D40000000000000043 /* WorkoutLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000033 /* WorkoutLiveActivity.swift */; };
 		B1B2C3D40000000000000044 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000036 /* PrivacyInfo.xcprivacy */; };
 		C1B2C3D40000000000000024 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1B2C3D40000000000000036 /* PrivacyInfo.xcprivacy */; };
@@ -84,6 +85,7 @@
 		B1B2C3D40000000000000004 /* WorkoutActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityAttributes.swift; sourceTree = "<group>"; };
 		B1B2C3D40000000000000031 /* ValoWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValoWidgetsBundle.swift; sourceTree = "<group>"; };
 		B1B2C3D40000000000000032 /* TodayWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWidget.swift; sourceTree = "<group>"; };
+		B1B2C3D40000000000000039 /* TodayLockWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayLockWidget.swift; sourceTree = "<group>"; };
 		B1B2C3D40000000000000033 /* WorkoutLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLiveActivity.swift; sourceTree = "<group>"; };
 		B1B2C3D40000000000000034 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1B2C3D40000000000000035 /* ValoWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ValoWidgets.entitlements; sourceTree = "<group>"; };
@@ -226,6 +228,7 @@
 			children = (
 				B1B2C3D40000000000000031 /* ValoWidgetsBundle.swift */,
 				B1B2C3D40000000000000032 /* TodayWidget.swift */,
+				B1B2C3D40000000000000039 /* TodayLockWidget.swift */,
 				B1B2C3D40000000000000033 /* WorkoutLiveActivity.swift */,
 				B1B2C3D40000000000000034 /* Info.plist */,
 				B1B2C3D40000000000000035 /* ValoWidgets.entitlements */,
@@ -423,6 +426,7 @@
 				B1B2C3D40000000000000024 /* WorkoutActivityAttributes.swift in Sources */,
 				B1B2C3D40000000000000041 /* ValoWidgetsBundle.swift in Sources */,
 				B1B2C3D40000000000000042 /* TodayWidget.swift in Sources */,
+				B1B2C3D40000000000000049 /* TodayLockWidget.swift in Sources */,
 				B1B2C3D40000000000000043 /* WorkoutLiveActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

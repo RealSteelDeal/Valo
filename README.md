@@ -180,6 +180,6 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Tests (Unit, Go, Playwright), automatisches Ausrollen; iPhone-App mit TestFlight-Upload ohne Mac
 - [x] Betreiberangaben gesetzt (11. 12. 2026; die Datenschutzerklärung ist in der App weiter als „Entwurf ohne Rechtsberatung“ gekennzeichnet, die Prüfung durch eine Fachperson steht im BACKLOG); die Registrierung für Freunde (F8) ist damit frei. Offen: `TL_HOST_BACKUP_DAYS`
 - [x] iOS-Phase, erster Schritt (25. 12. 2026): iPhone-App heißt „Valo“, mit neuem App-Icon und Startbild, Capacitor 8.6.3
-- [x] iOS-Phase, native Teile (25. 12. 2026): Passkeys, Widget „Valo heute“, Live-Aktivität, Studio-Erkennung, Mitteilungen vom Server; über TestFlight installiert (27. 12. 2026)
+- [x] iOS-Phase, native Teile (25. 12. 2026): Passkeys, Widget „Valo heute“, Live-Aktivität, Studio-Erkennung, Mitteilungen vom Server; Widget auch für den Sperrbildschirm (29. 12. 2026); über TestFlight installiert (27. 12. 2026)
 - [ ] iOS-Phase: Gerätetests ([Checkliste](docs/geraetetest.md)), APNs-Schlüssel am Server
 - [ ] Pulsbasierte kcal
