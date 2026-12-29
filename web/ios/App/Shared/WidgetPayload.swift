@@ -20,11 +20,18 @@ struct WidgetPayload: Codable, Equatable {
         var minSoll: Int
     }
 
+    /// Farben der Ringe in der App (Hex)
+    struct Tint: Codable, Equatable {
+        var kraft: String
+        var ausdauer: String
+    }
+
     var v: Int
     var at: String
     var days: [Day]
     var done: String
     var week: Week?
+    var tint: Tint?
 
     static func decode(_ json: String?) -> WidgetPayload? {
         guard let data = json?.data(using: .utf8) else { return nil }
@@ -36,10 +43,12 @@ struct WidgetPayload: Codable, Equatable {
 enum WidgetToday: Equatable {
     /// Kein Stand (abgemeldet, nie geöffnet) oder älter als die abgelegten Tage: „Valo öffnen“
     case open
-    /// Heute geplant; `done` = schon erledigt
-    case today(WidgetPayload.Day, done: Bool)
-    /// Heute nichts geplant, nächster Termin mit „Morgen“ bzw. Wochentag
-    case next(WidgetPayload.Day, label: String)
+    /// Heute geplant und noch offen
+    case today(WidgetPayload.Day)
+    /// Heute erledigt, dazu der nächste Termin (`when` = „Morgen 07:30“)
+    case done(WidgetPayload.Day, next: WidgetPayload.Day?, when: String)
+    /// Heute nichts geplant, nächster Termin
+    case next(WidgetPayload.Day, when: String)
     /// Heute und in den nächsten Tagen nichts geplant
     case free
 }
@@ -76,14 +85,28 @@ enum WidgetLogic {
         guard let payload, let from = isoDay(payload.at, calendar: calendar) ?? date(String(payload.at.prefix(10)), calendar: calendar),
               let last = calendar.date(byAdding: .day, value: covers - 1, to: from) else { return .open }
         if today > key(last, calendar: calendar) { return .open }
+        let next = payload.days.first(where: { $0.date > today })
+        let when = next.map { self.when($0, today: today, calendar: calendar) } ?? ""
         if let day = payload.days.first(where: { $0.date == today }) {
-            return .today(day, done: payload.done == today)
+            return payload.done == today ? .done(day, next: next, when: when) : .today(day)
         }
-        guard let next = payload.days.first(where: { $0.date > today }) else { return .free }
-        let tomorrow = shift(today, by: 1, calendar: calendar)
-        if next.date == tomorrow { return .next(next, label: "Morgen") }
-        let weekday = date(next.date, calendar: calendar).map { calendar.component(.weekday, from: $0) } ?? 1
-        return .next(next, label: dayShort[(weekday - 1) % 7])
+        return next.map { .next($0, when: when) } ?? .free
+    }
+
+    /// „Morgen 07:30“ bzw. „Mo 07:30“
+    private static func when(_ day: WidgetPayload.Day, today: String, calendar: Calendar) -> String {
+        if day.date == shift(today, by: 1, calendar: calendar) { return join("Morgen", day.time) }
+        let weekday = date(day.date, calendar: calendar).map { calendar.component(.weekday, from: $0) } ?? 1
+        return join(dayShort[(weekday - 1) % 7], day.time)
+    }
+
+    static func join(_ a: String, _ b: String, _ sep: String = " ") -> String {
+        [a, b].filter { !$0.isEmpty }.joined(separator: sep)
+    }
+
+    /// Stand zum Soll in einer Zeile: „Kraft 1/2 · 45/90 min“
+    static func weekLine(_ w: WidgetPayload.Week) -> String {
+        join(w.kraftSoll > 0 ? "Kraft \(w.kraft)/\(w.kraftSoll)" : "", w.minSoll > 0 ? "\(w.min)/\(w.minSoll) min" : "", " · ")
     }
 
     /// `at` ist ein ISO-Zeitpunkt in UTC; der Tag zählt in der Zeitzone des Geräts.

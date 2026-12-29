@@ -31,10 +31,33 @@ test('Tage ab heute mit Uhrzeit, Anzeigename und Art; höchstens acht Tage', () 
 	assert.equal('week' in p, false);
 });
 
-test('Pausentage und Einträge ohne Routine fehlen, erledigt nennt den heutigen Tag', () => {
-	const p = widgetPayload({ plan, list: [list[1]], now, paused: (k) => k === '2026-12-30', doneToday: true });
+test('Pausentage und Einträge ohne Routine fehlen', () => {
+	const p = widgetPayload({ plan, list: [list[1]], now, paused: (k) => k === '2026-12-30' });
 	assert.deepEqual(p.days, []);
-	assert.equal(p.done, '2026-12-25');
+	assert.equal(p.done, '');
+});
+
+const day = (key, ...slots) => ({ key, slots: slots.map(([i, done]) => ({ entry: plan[i], done: done ? {} : null, doneOn: done ? (new Date(key).getDay() + 6) % 7 : null })) });
+
+test('Erledigt: heute steht der erledigte Termin da, ein vorgezogener fehlt an seinem Tag', () => {
+	const done = widgetPayload({ plan, list, now, slots: [day('2026-12-25', [0, true])] });
+	assert.equal(done.done, '2026-12-25');
+	assert.equal(done.days[0].date, '2026-12-25');
+	const early = widgetPayload({ plan, list, now: new Date(2026, 11, 28, 9), slots: [day('2026-12-28', [1, false]), day('2026-12-30', [2, true])] });
+	assert.deepEqual(early.days.map((d) => d.date), ['2026-12-28', '2027-01-01', '2027-01-04']);
+	assert.equal(early.done, '');
+	// heute an der Reihe, aber schon gestern erledigt: „Heute frei“ und der nächste Termin, nicht „Heute erledigt“
+	const before = day('2026-12-25', [0, true]);
+	before.slots[0].doneOn = 3;
+	const free = widgetPayload({ plan, list, now, slots: [before] });
+	assert.deepEqual([free.done, free.days[0].date], ['', '2026-12-28']);
+});
+
+test('Mehrere Termine am Tag: der erste offene, erledigt erst, wenn keiner mehr offen ist', () => {
+	const p = widgetPayload({ plan, list, now, slots: [day('2026-12-25', [0, true], [2, false])] });
+	assert.deepEqual([p.days[0].title, p.done], ['Mittwoch · Ausdauer', '']);
+	const all = widgetPayload({ plan, list, now, slots: [day('2026-12-25', [0, true], [2, true])] });
+	assert.deepEqual([all.days[0].title, all.done], ['Mittwoch · Ausdauer', '2026-12-25']);
 });
 
 test('Stand zum Soll: Woche ab Montag, ganze Zahlen, ohne Soll kein Stand', () => {
@@ -51,8 +74,8 @@ test('Sehr lange Routinennamen werden gekürzt', () => {
 });
 
 test('Nur erlaubte Schlüssel, nichts zu Gesundheit oder Körper', () => {
-	const p = widgetPayload({ plan, list, now, week: { kraft: 1, kraftSoll: 2, zone2: 45, soll: 90 }, doneToday: true });
-	assert.deepEqual(Object.keys(p).sort(), ['at', 'days', 'done', 'v', 'week']);
+	const p = widgetPayload({ plan, list, now, week: { kraft: 1, kraftSoll: 2, zone2: 45, soll: 90 }, tint: { kraft: '#ef8604', ausdauer: '#d1d1cf' } });
+	assert.deepEqual(Object.keys(p).sort(), ['at', 'days', 'done', 'tint', 'v', 'week']);
 	assert.deepEqual(Object.keys(p.days[0]).sort(), ['bonus', 'date', 'kind', 'time', 'title']);
 	assert.deepEqual(Object.keys(p.week).sort(), ['end', 'kraft', 'kraftSoll', 'min', 'minSoll', 'start']);
 	const src = readFileSync(new URL('../../src/lib/widgetData.js', import.meta.url), 'utf8');
@@ -68,9 +91,9 @@ test('Ablegen nur bei Änderung, Abmelden leert', async () => {
 		assert.equal(widgetSupported(), true);
 		assert.equal(await pushWidget({ plan, list, now }), true);
 		assert.equal(await pushWidget({ plan, list, now: new Date(2026, 11, 25, 9, 31) }), false);
-		assert.equal(await pushWidget({ plan, list, now, doneToday: true }), true);
+		assert.equal(await pushWidget({ plan, list, now, slots: [day('2026-12-25', [0, true])] }), true);
 		await clearWidget();
-		assert.equal(await pushWidget({ plan, list, now, doneToday: true }), true);
+		assert.equal(await pushWidget({ plan, list, now, slots: [day('2026-12-25', [0, true])] }), true);
 		assert.deepEqual(calls.map((c) => c[0]), ['set', 'set', 'clear', 'set']);
 		assert.equal(calls[1][1].done, '2026-12-25');
 	} finally {
