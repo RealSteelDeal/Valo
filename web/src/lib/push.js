@@ -23,6 +23,20 @@ export function pushSupport() {
 
 export const permission = () => (typeof Notification === 'undefined' ? 'default' : Notification.permission);
 
+// Abo dieses Geräts verloren (Neu-Abonnieren endgültig gescheitert): Einstellungen sagen es, bis man wieder ein- oder ausschaltet.
+export const LOST = 'tl-push-lost';
+export function pushLost() {
+	try { return !!localStorage.getItem(LOST) && !deviceEnabled(); } catch { return false; }
+}
+function loseDevice() {
+	try { localStorage.removeItem(DEVICE); localStorage.setItem(LOST, '1'); } catch { /* voll oder gesperrt */ }
+}
+/**
+ * Endgültig abgelehnt; Ausfall (5xx), zu viele Anfragen (429), abgelaufene Anmeldung (401) und eine noch offene
+ * Einwilligung sagen nichts über das Abo.
+ */
+const refused = (e) => e?.response?.data?.consent?.code !== 'consent_required' && (e?.name === 'NotAllowedError' || (e?.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status)));
+
 export function deviceEnabled() {
 	try { return !!localStorage.getItem(DEVICE); } catch { return false; }
 }
@@ -47,6 +61,7 @@ async function register(sub) {
 		body: { endpoint: j.endpoint, keys: j.keys, origin: location.origin }
 	});
 	localStorage.setItem(DEVICE, j.endpoint);
+	localStorage.removeItem(LOST);
 }
 
 /** Muss aus einem Tipp heraus aufgerufen werden (iOS fragt sonst nicht nach). */
@@ -76,6 +91,7 @@ export async function disablePush() {
 	try { if (endpoint) await pb.send('/api/push/unsubscribe', { method: 'POST', body: { endpoint } }); } catch { /* offline: Server räumt beim nächsten 410 auf */ }
 	try { await sub?.unsubscribe(); } catch { /* bereits weg */ }
 	localStorage.removeItem(DEVICE);
+	localStorage.removeItem(LOST);
 }
 
 /**
@@ -88,7 +104,7 @@ export async function releaseDevice() {
 	// (gleiche Geräteadresse), bis dahin stellt Apple nach dem Abmelden nichts mehr zu.
 	if (isNative()) return Promise.all([cancelAllLocal(), dropRemote()]).catch(() => {});
 	try { const reg = await navigator.serviceWorker?.getRegistration(); await (await reg?.pushManager.getSubscription())?.unsubscribe(); } catch { /* kein Abo */ }
-	try { localStorage.removeItem(DEVICE); } catch { /* gesperrt */ }
+	try { localStorage.removeItem(DEVICE); localStorage.removeItem(LOST); } catch { /* gesperrt */ }
 }
 
 // Das Abo geht bei jedem Öffnen der App und danach höchstens einmal am Tag an den Server, auch bei gleicher Adresse:
@@ -99,7 +115,13 @@ let reportedAt = 0;
 async function report(reg) {
 	const before = reportedAt;
 	reportedAt = Date.now(); // vor der Anfrage: `refreshPush` läuft oft mehrmals kurz hintereinander
-	try { await subscribeDevice(reg, deviceEnabled); } catch { reportedAt = before; /* nächstes Mal */ }
+	const known = localStorage.getItem(DEVICE);
+	try { await subscribeDevice(reg, deviceEnabled); } catch (e) {
+		reportedAt = before; // nächstes Mal
+		// Neue Adresse (Browser hat das Abo erneuert) endgültig abgelehnt: Die alte liefert nichts mehr
+		const now = await reg.pushManager.getSubscription();
+		if (refused(e) && deviceEnabled() && now?.endpoint !== known) loseDevice();
+	}
 }
 /** Nur für Tests: als wäre die App neu gestartet. */
 export const forgetReport = () => { reportedAt = 0; };
@@ -118,12 +140,12 @@ export async function refreshPush() {
 		// Abo vom Browser verworfen (iOS u. a. nach unsichtbaren Meldungen), Erlaubnis besteht noch: neu abonnieren
 		// statt still abzuschalten (Code-Review 23. 12. 2026, SW-06). Geht das nicht, gilt das Gerät als abgemeldet.
 		if (!sub) {
-			if (!reg) { localStorage.removeItem(DEVICE); return; }
+			if (!reg) return; // Service Worker noch nicht angemeldet: beim nächsten Mal
 			try {
 				await subscribeDevice(reg);
 			} catch (e) {
-				// nur wenn es wirklich nicht geht (Erlaubnis weg, Server lehnt ab); ohne Netz beim nächsten Start noch einmal
-				if (e?.name === 'NotAllowedError' || e?.status >= 400) localStorage.removeItem(DEVICE);
+				// nur wenn es wirklich nicht geht (Erlaubnis weg, Server lehnt ab); sonst beim nächsten Start noch einmal
+				if (refused(e)) loseDevice();
 				return;
 			}
 		} else if (sub.endpoint !== localStorage.getItem(DEVICE) || Date.now() - reportedAt > REPORT_EVERY_MS) await report(reg);

@@ -531,12 +531,12 @@ export async function createRoutines(list, own = []) {
 	}
 }
 
-/** Formular speichern: eigene Routine aktualisieren, sonst neu anlegen. */
-export function saveRoutine(routine, form, own = [], exercises = null) {
+/** Formular speichern: eigene Routine aktualisieren, sonst neu anlegen; `restore` holt eine gelöschte zurück. */
+export function saveRoutine(routine, form, own = [], exercises = null, { restore = false } = {}) {
 	const data = fromForm(form, exercises);
 	if (routine?.id && routine.user) {
 		uidOrThrow();
-		return pb.collection('templates').update(routine.id, { name: data.name, kind: data.kind, blocks: assignBlockIds(data.blocks), format: ROUTINE_FORMAT });
+		return pb.collection('templates').update(routine.id, { name: data.name, kind: data.kind, blocks: assignBlockIds(data.blocks), format: ROUTINE_FORMAT, ...(restore ? { archived: false } : {}) });
 	}
 	return createRoutine(data, own);
 }

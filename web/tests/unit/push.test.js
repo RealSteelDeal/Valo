@@ -3,7 +3,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { readNotify, saveNotify, sortPlan, planEntry, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
-import { schedulePush, cancelPush, scheduleUploadCheck, flushPushQueue, PUSH_QUEUE, refreshPush, enablePush, disablePush, releaseDevice, forgetReport, REPORT_EVERY_MS } from '../../src/lib/push.js';
+import { schedulePush, cancelPush, scheduleUploadCheck, flushPushQueue, PUSH_QUEUE, refreshPush, enablePush, disablePush, releaseDevice, forgetReport, pushLost, REPORT_EVERY_MS } from '../../src/lib/push.js';
 
 let calls;
 beforeEach(() => {
@@ -299,4 +299,49 @@ test('Kontowechsel ohne Abmelden: Abo im Browser beendet, keine Anfrage unter de
 		assert.deepEqual(calls, []);
 		assert.equal(device(), null);
 	});
+});
+
+// 29. 12. 2026: Das Gerät ging vorher still aus, auch bei einem kurzen Ausfall des Servers
+test('Abo verworfen, neues geht nicht: „ausgegangen“ nur bei einer endgültigen Absage, sonst später noch einmal', async () => {
+	const had = ['window', 'PushManager'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+	try {
+		await withPush({}, async () => {
+			globalThis.window = globalThis;
+			globalThis.PushManager = class {};
+			globalThis.Notification.permission = 'granted';
+			const ok = pb.send;
+			for (const [status, lost] of [[0, false], [401, false], [429, false], [500, false], [403, true]]) {
+				localStorage.clear();
+				localStorage.setItem('tl-push-device', 'alt');
+				pb.send = async () => { throw Object.assign(new Error('x'), { status }); };
+				await refreshPush();
+				assert.equal(device(), lost ? null : 'alt', String(status));
+				assert.equal(pushLost(), lost, String(status));
+			}
+			// offene Einwilligung ist keine Absage
+			localStorage.clear();
+			localStorage.setItem('tl-push-device', 'alt');
+			pb.send = async () => { throw Object.assign(new Error('x'), { status: 403, response: { data: { consent: { code: 'consent_required' } } } }); };
+			await refreshPush();
+			assert.equal(device(), 'alt');
+			// erst Störung nach dem neuen Abo im Browser, beim nächsten Start endgültige Absage
+			let status = 500;
+			pb.send = async (path, o) => { if (path === '/api/push/subscribe') throw Object.assign(new Error('x'), { status }); return ok(path, o); };
+			forgetReport();
+			await refreshPush();
+			assert.equal(device(), 'alt');
+			status = 403;
+			await refreshPush();
+			assert.equal(pushLost(), true, 'Absage beim zweiten Versuch');
+			pb.send = ok;
+			await enablePush();
+			assert.equal(localStorage.getItem('tl-push-lost'), null, 'wieder eingeschaltet');
+			localStorage.setItem('tl-push-lost', '1');
+			assert.equal(pushLost(), false, 'angemeldet schlägt die alte Marke');
+			await disablePush();
+			assert.equal(localStorage.getItem('tl-push-lost'), null, 'bewusst ausgeschaltet');
+		});
+	} finally {
+		for (const [k, d] of had) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k];
+	}
 });

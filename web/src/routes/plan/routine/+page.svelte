@@ -69,7 +69,7 @@
 	let online = $state(true);
 	let saving = $state(false);
 	let msg = $state('');
-	let clash = $state(false); // anderswo geändert: vor dem Speichern fragen
+	let clash = $state(''); // anderswo 'changed' oder 'gone' (gelöscht): vor dem Speichern fragen
 	let ok = $state('');
 	const toast = toaster();
 	let barIn = $state(52); // Höhe der Leiste (ohne Ränder): der Rückgängig-Hinweis steht darüber
@@ -132,6 +132,7 @@
 
 	// ---------- Laden ----------
 	function open(r) {
+		clash = '';
 		routine = r;
 		routineId = r.id;
 		base = r.updated || '';
@@ -210,7 +211,6 @@
 			flushDraft();
 			clearDraft(routineId);
 			offer = null;
-			clash = false;
 			open(fresh);
 		} catch (e) {
 			msg = networkError(e) ? 'Keine Verbindung – nicht geladen. Mit Netz noch einmal versuchen.' : `Nicht geladen: ${failReason(e)}`;
@@ -396,9 +396,15 @@
 	let menu = $state(false);
 	function discard() {
 		menu = false;
+		clash = '';
 		form = JSON.parse(saved);
 		clearDraft(routineId);
 		msg = '';
+	}
+	/** Anderswo gelöscht und dabei bleiben: Entwurf weg, zurück zum Plan. */
+	function leaveGone() {
+		discard();
+		goto('/plan');
 	}
 	async function copy() {
 		menu = false;
@@ -482,20 +488,27 @@
 		try {
 			const data = snap(form);
 			// Anderswo inzwischen geändert (anderes Gerät, zweiter Tab): erst fragen, sonst ginge jener Stand still verloren (SEITEN-05)
-			if (!force && routine?.id && routine.user && base) {
-				const now = await pb.collection('templates').getOne(routine.id, { fields: 'updated,name,kind,blocks' });
-				if ((now.updated || '') !== base) {
+			// `force` übergeht nur den Vergleich: Auch nach „Meinen Stand speichern“ kann die Routine gelöscht sein
+			const restore = force && clash === 'gone';
+			if (!restore && routine?.id && routine.user && base) {
+				const now = await pb.collection('templates').getOne(routine.id, { fields: 'updated,name,kind,blocks,archived' });
+				// Gelöscht: Der Stand ginge in eine Routine, die niemand mehr sieht
+				if (now.archived) {
+					clash = 'gone';
+					return;
+				}
+				if (!force && (now.updated || '') !== base) {
 					// nur umsortiert oder aus dem Cache geöffnet: Inhalt gleich → kein Streit, Stand nachführen
 					const content = (r) => JSON.stringify([r.name, r.kind, r.blocks]);
 					if (content(now) !== content(routine)) {
-						clash = true;
+						clash = 'changed';
 						return;
 					}
 					base = now.updated || '';
 				}
 			}
-			clash = false;
-			const rec = await saveRoutine(routine, data, own, catalog.exercises);
+			const rec = await saveRoutine(routine, data, own, catalog.exercises, { restore });
+			clash = '';
 			const oldId = routineId;
 			try {
 				catalog = await fetchCatalog();
@@ -578,7 +591,7 @@
 		get menu() { return menu; }, set menu(v) { menu = v; },
 		get delAsk() { return delAsk; }, set delAsk(v) { delAsk = v; },
 		get delText() { return delText; },
-		KIND_OPTS, askRemove, copy, discard, duplicateBlock, loadOther, moveBlockBy, openShare,
+		KIND_OPTS, askRemove, copy, discard, duplicateBlock, leaveGone, loadOther, moveBlockBy, openShare,
 		openWhy, remove, removeBlock, save, setBlock, start
 	});
 </script>

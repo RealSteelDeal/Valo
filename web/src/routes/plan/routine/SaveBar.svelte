@@ -4,9 +4,9 @@
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import { useEditor } from './context.js';
 
-	// Speicherleiste: Speichern, Stand eines anderen Geräts, ohne Netz.
+	// Speicherleiste: Speichern, Stand eines anderen Geräts (geändert oder gelöscht), ohne Netz.
 	const ed = useEditor();
-	const { loadOther, save } = ed;
+	const { leaveGone, loadOther, save } = ed;
 	const form = $derived(ed.form);
 	const online = $derived(ed.online);
 	const saving = $derived(ed.saving);
@@ -25,6 +25,10 @@
 			<!-- L-S18: nur der Name – „Speichern“ als Outline, die Hauptaktion bleibt „Block hinzufügen“ -->
 			<p class="offl" id="empty-note">Noch leer</p>
 			<button class="secondary" aria-describedby="empty-note" onclick={() => save()}>Speichern</button>
+		{:else if dirty && clash === 'gone'}
+			<p class="msg" role="alert">Diese Routine wurde inzwischen auf einem anderen Gerät gelöscht. Wiederhergestellt steht sie nicht mehr im Wochenplan.</p>
+			<button class="primary" disabled={!online || saving} onclick={() => save(true)}>Routine wiederherstellen</button>
+			<button class="secondary" disabled={saving} onclick={leaveGone}>Änderungen verwerfen</button>
 		{:else if dirty && clash}
 			<p class="msg" role="alert">Diese Routine wurde inzwischen auf einem anderen Gerät geändert. Welcher Stand soll gelten?</p>
 			<button class="primary" disabled={!online || saving} onclick={() => save(true)}>Meinen Stand speichern</button>

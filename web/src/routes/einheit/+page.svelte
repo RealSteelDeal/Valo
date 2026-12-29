@@ -1,7 +1,7 @@
 <script>
 	import Dots from '$lib/Dots.svelte';
 	import { numDe } from '$lib/num.js';
-	import { routineLabel } from '$lib/routineName.js';
+	import { routineLabel, goneText } from '$lib/routineName.js';
 	import { keepRange } from '$lib/format.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { toaster, UNDO_SET_MS } from '$lib/toast.svelte.js';
@@ -773,7 +773,7 @@
 		// Steht die Übung schon in der Routine (Antwort beim ersten Versuch verloren, anderes Gerät), gilt es als erledigt
 		const done = !res.ok && res.reason === 'stale' && (res.current?.blocks || []).some((b) => (b.items || []).some((x) => x.id === it.id && x.exercise === to));
 		if (!res.ok && !done) {
-			showToast(res.reason === 'draft' ? `„${routineLabel(r.name)}“ hat einen offenen Entwurf. Erst die Routine öffnen und ihn speichern oder verwerfen.` : `„${routineLabel(r.name)}“ hat sich inzwischen geändert. Im Plan nachsehen.`);
+			showToast(res.reason === 'draft' ? `„${routineLabel(r.name)}“ hat einen offenen Entwurf. Erst die Routine öffnen und ihn speichern oder verwerfen.` : res.reason === 'gone' ? goneText(r.name) : `„${routineLabel(r.name)}“ hat sich inzwischen geändert. Im Plan nachsehen.`);
 			return;
 		}
 		closeSwapHint(it, 'kept');
@@ -895,7 +895,7 @@
 		removeBusy = true;
 		removeErr = '';
 		const undos = [];
-		const changed = []; // Routine hat sich inzwischen geändert (schon ohne die Übung): nichts übernommen
+		const changed = []; // Routine hat sich inzwischen geändert (schon ohne die Übung) : nichts übernommen
 		try {
 			for (const { r, hits } of ownWith(key)) {
 				const edits = hits.map((h) => (mode === 'replace' ? { type: 'swap', blockId: h.blockId, itemId: h.itemId, from: key, to } : { type: 'remove', blockId: h.blockId, itemId: h.itemId, from: key }));
@@ -904,7 +904,7 @@
 				if (res.ok) undos.push(res.undo);
 				else if (res.reason === 'draft') throw new Error(`„${routineLabel(r.name)}“ hat einen offenen Entwurf. Erst die Routine öffnen und ihn speichern oder verwerfen.`);
 				else if (res.reason === 'invalid') throw new Error(`„${routineLabel(r.name)}“ wäre danach leer – die Routine im Plan bearbeiten.`);
-				else changed.push(routineLabel(r.name));
+				else if (res.reason !== 'gone') changed.push(routineLabel(r.name)); // anderswo gelöscht: nichts mehr zu ändern
 			}
 			if (dislike) {
 				const before = $state.snapshot(coachV) || {};

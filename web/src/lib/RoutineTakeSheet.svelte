@@ -3,7 +3,7 @@
 	// nur mit Netz (Muster M-06, kein Vormerken). „Als neue Routine speichern“ legt eine Kopie mit den Änderungen an
 	// (Name vorbelegt „<Routine> (Kopie)“). Aus dem Abschluss der Einheit und aus der Leseansicht im Verlauf.
 	import BottomSheet from './BottomSheet.svelte';
-	import { routineLabel } from './routineName.js';
+	import { routineLabel, goneText } from './routineName.js';
 	import NetOnly from './NetOnly.svelte';
 	import PencilLine from '@lucide/svelte/icons/pencil-line';
 	import { net } from './net.svelte.js';
@@ -49,6 +49,7 @@
 				if (!res.ok) {
 					error = res.reason === 'draft'
 						? `„${routineLabel(routine.name)}“ hat einen offenen Entwurf. Erst die Routine öffnen und ihn speichern oder verwerfen.`
+						: res.reason === 'gone' ? goneText(routine.name)
 						: res.reason === 'invalid' ? 'Die Routine wäre so nicht gültig – im Plan bearbeiten.' : 'Die Routine hat sich inzwischen geändert – nichts mehr zu übernehmen.';
 					busy = false;
 					return;
