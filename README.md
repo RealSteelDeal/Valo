@@ -28,7 +28,7 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 ## Offline-Verhalten
 
 - Die laufende Einheit liegt im Browser-Speicher. Neuladen, Bildschirmsperre oder Funkloch verlieren nichts; Timer rechnen mit Zeitstempeln und laufen im Hintergrund weiter.
-- „Einheit speichern“ legt die Einheit in eine Outbox. Sie wird hochgeladen, sobald Netz und Anmeldung da sind. Jeder Schritt wird gemerkt, ein Abbruch mittendrin erzeugt keine Duplikate (`client_id`). Nachgetragene Einheiten (/einheiten → „Nachtragen“) gehen wie gespeicherte über die Outbox, auch offline.
+- „Speichern“ im Abschluss legt die Einheit in eine Outbox. Sie wird hochgeladen, sobald Netz und Anmeldung da sind. Jeder Schritt wird gemerkt, ein Abbruch mittendrin erzeugt keine Duplikate (`client_id`). Nachgetragene Einheiten (/einheiten → „Nachtragen“) gehen wie gespeicherte über die Outbox, auch offline.
 - Übungen, Routinen und Vorwerte werden zwischengespeichert, damit eine Einheit auch offline startet. Die Einheit kopiert den Plan beim Start; Änderungen an der Routine wirken erst bei der nächsten.
 - Kontoeinstellungen wie Notizen, Körperdaten, Profil, Scheibenrechner, Gewichtsschritte, Trainingsprofil und Tipp-Zustand werden lokal zuerst gespeichert und mit Netz nachgereicht.
 - Routinen, eigene Übungen und der Wochenplan werden nur mit Netz gespeichert, ebenso Routinen aus „Plan vorschlagen“. Im Routineneditor bleibt ein lokaler Entwurf, bis wieder Netz da ist.

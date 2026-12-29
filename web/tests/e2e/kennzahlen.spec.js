@@ -58,7 +58,7 @@ test('Bearbeiten: Anstrengung nachtragen; Auswertung zeigt Trainingslast', async
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	await startEditing(page);
 	await setEffort(page, 6);
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	expect(db.batches[0][0].body).toEqual({ rpe: 6 });
 
@@ -93,7 +93,7 @@ test('Satzarten vom Server: Liste zählt nur Arbeitssätze, Bearbeiten lässt Sa
 	await page.goto('/einheiten/bearbeiten?id=ps0');
 	await startEditing(page);
 	await setEffort(page, 6);
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	expect(db.batches).toEqual([[expect.objectContaining({ method: 'PATCH', body: { rpe: 6 } })]]);
 	expect(db.set_logs.map((x) => [x.type, x.failure, x.rpe])).toEqual([['warmup', false, 0], ['', false, 8], ['drop', true, 10], ['', false, 0]]);

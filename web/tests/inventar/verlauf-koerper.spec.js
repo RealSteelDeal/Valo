@@ -86,7 +86,7 @@ test('Einheit bearbeiten und nachtragen', async ({ page }) => {
 	await page.waitForURL(/bearbeiten/);
 	await snap(page, 'bearbeiten-server');
 	await page.locator('input[type=datetime-local]').first().fill('');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click().catch(() => {});
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click().catch(() => {});
 	await snap(page, 'bearbeiten-fehler', { full: false });
 	await page.getByRole('button', { name: 'Einheit löschen' }).click();
 	await page.waitForTimeout(400);

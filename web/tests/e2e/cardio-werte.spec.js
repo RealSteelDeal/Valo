@@ -51,7 +51,7 @@ test('Timer-Karte (18. 12. 2026): Gerät als Titel, Ø Puls und zwei Hauptwerte,
 	await endTraining(page);
 	await openPart(page, 'Aufwärmen');
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await expect.poll(() => db.cardio_logs.find((c) => c.device === 'crosstrainer' && c.distance_km === 1.8)).toEqual(expect.objectContaining({ level: 8, incline_pct: 4, watts: 130, distance_km: 1.8 }));
 	expect(db.cardio_logs.find((c) => c.device === 'crosstrainer' && c.distance_km === 1.8).steps || 0).toBe(0);

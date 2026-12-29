@@ -253,20 +253,20 @@ test('Drop-Satz mit geänderter Wdh: × fragt „Änderungen verwerfen?“, „W
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('L-E20: „Gerät wechseln“ schließt den gelaufenen Teil ab, der neue bekommt die Restzeit; nie gelaufene Teile verschwinden still', async ({ page }) => {
+test('L-E20: „Rest auf anderem Gerät“ schließt den gelaufenen Teil ab, der neue bekommt die Restzeit; nie gelaufene Teile verschwinden still', async ({ page }) => {
 	await page.clock.install();
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await startRoutine(page, 'Ausdauer');
 	await goToStep(page, 'Ausdauer');
-	// ruhige Einheit (18. 12. 2026): „Gerät wechseln“ bzw. „Weiteres Gerät“ im Menü ⋯ des Ausdauer-Teils
+	// ruhige Einheit (18. 12. 2026): „Rest auf anderem Gerät“ bzw. „Weiteres Gerät“ im Menü ⋯ des Ausdauer-Teils
 	const menu = async () => { await page.locator('section.step .thead').getByRole('button', { name: /^Mehr zu / }).click(); return page.getByRole('dialog'); };
-	await expect((await menu()).getByRole('button', { name: 'Gerät wechseln' })).toHaveCount(0);
+	await expect((await menu()).getByRole('button', { name: 'Rest auf anderem Gerät' })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Start' }).click();
 	await page.clock.runFor(10 * 60 * 1000);
-	await (await menu()).getByRole('button', { name: 'Gerät wechseln' }).click();
+	await (await menu()).getByRole('button', { name: 'Rest auf anderem Gerät' }).click();
 	await expect(page.locator('section.step h2')).toHaveText('Ausdauer · 2');
 	await expect(page.locator('.switchline')).toHaveText(/für die restlichen \d+ min$/);
 	const s = await live(page);

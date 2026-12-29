@@ -1151,7 +1151,7 @@ export async function logSet(page, name = 'Beinpresse') {
 
 /** Abschluss speichern, Zusammenfassung abwarten und mit „Fertig“ zur Startseite. */
 export async function saveSession(page) {
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await page.getByRole('link', { name: 'Fertig' }).click();
 	await page.waitForURL(/\/$/);

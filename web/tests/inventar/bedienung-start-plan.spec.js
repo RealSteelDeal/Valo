@@ -285,7 +285,7 @@ test('S7 wartende Uploads erkennen und hochladen', async ({ page, context }) => 
 	await page.getByRole('dialog', { name: 'Einheit' }).getByRole('button', { name: 'Einheit beenden' }).click();
 	await page.getByRole('dialog', { name: 'Einheit beenden?' }).getByRole('button', { name: 'Ja, beenden' }).click();
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.waitForTimeout(1500);
 	const fertig = page.getByRole('link', { name: 'Fertig' });
 	if (await fertig.count()) await fertig.click();

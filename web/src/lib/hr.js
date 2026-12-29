@@ -139,7 +139,7 @@ export async function startRecording(resume = false) {
 }
 
 /**
- * Wie `samples()`, aber höchstens `ms` lang: ein hängendes Puls-Modul hält „Einheit speichern“ nicht auf (EINHEIT-04).
+ * Wie `samples()`, aber höchstens `ms` lang: ein hängendes Puls-Modul hält „Speichern“ im Abschluss nicht auf (EINHEIT-04).
  * null = nicht gelesen (Frist um oder Fehler des Moduls), [] = gelesen, aber keine Messwerte.
  */
 export function samplesWithin(ms = 3000, read = samples) {

@@ -406,13 +406,13 @@ test('A Krafttag mit Verlauf: alle Schritte, Sheets, Abschluss, Zusammenfassung'
 	await openAll();
 	await stateShot(page, 'abschluss', 'aufgeklappt');
 	await shot(page, 'abschluss--aufgeklappt--ganz', true);
-	await explore(page, { screen: 'abschluss', state: 'aufgeklappt', ensure: openAll, deny: [/Einheit speichern/, /^summary/, ...STD_DENY], max: 70 });
-	await explore(page, { screen: 'abschluss', state: 'leer', ensure: toEnd, deny: [/Einheit speichern/, ...STD_DENY], max: 20 });
+	await explore(page, { screen: 'abschluss', state: 'aufgeklappt', ensure: openAll, deny: [/^button\|Speichern$/, /^summary/, ...STD_DENY], max: 70 });
+	await explore(page, { screen: 'abschluss', state: 'leer', ensure: toEnd, deny: [/^button\|Speichern$/, ...STD_DENY], max: 20 });
 	await toEnd();
 	await page.locator('.finbar').scrollIntoViewIfNeeded().catch(() => {});
 	await stateShot(page, 'abschluss', 'ausgefuellt');
 	await shot(page, 'abschluss--ausgefuellt--ganz', true);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(900);
 	await stateShot(page, 'zusammenfassung', 'mit-bestwerten');
@@ -537,9 +537,9 @@ test('C Neues Konto ohne Verlauf: Zeitbudget, gekürzt, Ausdauertag mit Überzei
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 	await stateShot(page, 'abschluss', 'ausdauer-ueberzeit');
 	const toEnd = async () => { if (await page.locator('.fin').count()) return; await closeDialogs(page); await page.getByRole('button', { name: /Steuerung öffnen/ }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Einheit beenden' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Ja, beenden' }).click(); await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor(); };
-	await explore(page, { screen: 'abschluss', state: 'ausdauer-ueberzeit', ensure: toEnd, deny: [/Einheit speichern/, ...STD_DENY], max: 50 });
+	await explore(page, { screen: 'abschluss', state: 'ausdauer-ueberzeit', ensure: toEnd, deny: [/^button\|Speichern$/, ...STD_DENY], max: 50 });
 	await toEnd();
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(900);
 	await stateShot(page, 'zusammenfassung', 'ausdauer-neu');
@@ -619,7 +619,7 @@ test('E Gezielt: Ausdauer-Minuten −5 im Abschluss, Überzeit-Zeile', async ({ 
 	await page.waitForTimeout(300);
 	out.teaser = (await det.locator('summary').innerText()).replace(/\s+/g, ' ');
 	await shot(page, 'pruefung--minuten-minus5');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(800);
 	out.zusammenfassung = (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 400);
@@ -660,7 +660,7 @@ test('F Dunkel und 360 px: Kernzustände', async ({ page }) => {
 	await page.getByRole('dialog').getByRole('button', { name: 'Ja, beenden' }).click();
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 	qs.abschluss = await both('abschluss');
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await page.waitForTimeout(800);
 	qs.zusammenfassung = await both('zusammenfassung');

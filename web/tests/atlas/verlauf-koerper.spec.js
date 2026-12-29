@@ -820,7 +820,7 @@ test('Gegenprüfung: Einheit bearbeiten – Teilen-Info, Getauscht, Ausdauer-Tei
 	await rm.scrollIntoViewIfNeeded();
 	await rm.click();
 	await toastShot(page, ti, { id: 'einheit-ausdauer-geloescht', titel: 'Bearbeiten: „Ausdauer-Teil gelöscht“ mit Rückgängig', art: 'Hinweis', route: R, quelle: Q, ausloeser: 'Einheit bearbeiten › Ausdauer-Teil löschen' });
-	await page.getByRole('button', { name: /^Speichern|Änderungen speichern/ }).first().click();
+	await page.getByRole('button', { name: /^Speichern$/ }).first().click();
 	await page.getByText('Änderungen gespeichert.').waitFor();
 	await shot(page, ti, { id: 'einheit-gespeichert', titel: 'Hinweis „Änderungen gespeichert.“', art: 'Hinweis', route: R, quelle: Q, ausloeser: 'Einheit bearbeiten › Speichern' });
 	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
@@ -916,7 +916,7 @@ test('Aktivität: kcal ohne Profil und „Aktivität gespeichert“ auf Körper'
 	await expect(page).toHaveURL(/\/koerper$/);
 	await page.getByText(/^Aktivität gespeichert/).first().waitFor();
 	await page.getByText(/^Aktivität gespeichert/).first().scrollIntoViewIfNeeded();
-	await shot(page, ti, { id: 'koerper-aktivitaet-gespeichert', titel: 'Hinweis „Aktivität gespeichert, n Minuten zählen zum Soll.“', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Aktivität speichern (von Körper)' });
+	await shot(page, ti, { id: 'koerper-aktivitaet-gespeichert', titel: 'Hinweis „Aktivität gespeichert, n Minuten zählen zum Soll.“', art: 'Hinweis', route: '/koerper', quelle: 'src/routes/koerper/+page.svelte', ausloeser: 'Speichern (von Körper)' });
 });
 
 // ---------------- Offene Zeilen der Landkarte (19. 12. 2026) ----------------
@@ -967,7 +967,7 @@ test('Verlauf: Hinweise „Einheit nachgetragen.“ und „Aktivität gespeicher
 	await shot(page, ti, { id: 'verlauf-hinweis-nachgetragen', titel: 'Hinweis „Einheit nachgetragen.“ (ebenso „Änderungen gespeichert.“)', art: 'Hinweis', route: '/verlauf?tab=einheiten&nachgetragen', quelle: 'src/lib/SessionList.svelte', ausloeser: 'Nachtragen › Speichern (von Verlauf)' });
 	await gotoVerlauf(page, '?tab=einheiten&aktivitaet=gespeichert&min=45&doppelt');
 	await page.locator('.notice').first().waitFor();
-	await shot(page, ti, { id: 'verlauf-hinweis-aktivitaet', titel: 'Hinweis „Aktivität gespeichert“ mit Minuten fürs Soll', art: 'Hinweis', route: '/verlauf?tab=einheiten&aktivitaet=gespeichert', quelle: 'src/lib/SessionList.svelte', ausloeser: 'Aktivität speichern (von Verlauf)' });
+	await shot(page, ti, { id: 'verlauf-hinweis-aktivitaet', titel: 'Hinweis „Aktivität gespeichert“ mit Minuten fürs Soll', art: 'Hinweis', route: '/verlauf?tab=einheiten&aktivitaet=gespeichert', quelle: 'src/lib/SessionList.svelte', ausloeser: 'Speichern (von Verlauf)' });
 });
 
 test('Einheit: noch nicht hochgeladen (?pending=), Leseansicht ohne Netz, Puls vom Gurt', async ({ page, context }, ti) => {
@@ -1053,7 +1053,7 @@ test('Aktivität: wartend (?pending=) und vom Server abgewiesen', async ({ page 
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/aktivitaet=wartet/);
 	await page.locator('.notice').first().waitFor();
-	await shot(page, ti, { id: 'verlauf-hinweis-aktivitaet-wartet', titel: 'Hinweis „Aktivität gespeichert – wird später hochgeladen.“', art: 'Hinweis', route: '/verlauf?tab=einheiten&aktivitaet=wartet', quelle: 'src/lib/SessionList.svelte', ausloeser: 'Kein Netz › Aktivität speichern (von Verlauf)' });
+	await shot(page, ti, { id: 'verlauf-hinweis-aktivitaet-wartet', titel: 'Hinweis „Aktivität gespeichert – wird später hochgeladen.“', art: 'Hinweis', route: '/verlauf?tab=einheiten&aktivitaet=wartet', quelle: 'src/lib/SessionList.svelte', ausloeser: 'Kein Netz › Speichern (von Verlauf)' });
 	await page.locator('a[href*="/koerper/aktivitaet?pending="]').first().click();
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	await page.waitForTimeout(300);
@@ -1068,7 +1068,7 @@ test('Aktivität: wartend (?pending=) und vom Server abgewiesen', async ({ page 
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.locator('.tl-msg--error')).toContainText('Der Server hat diese Aktivität nicht angenommen.');
 	await page.evaluate(() => window.scrollTo(0, 0));
-	await shot(page, ti, { id: 'aktivitaet-abgewiesen', titel: 'Aktivität vom Server abgewiesen', art: 'Zustand', route: '/koerper/aktivitaet?pending=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Aktivität speichern › Server weist ab' });
+	await shot(page, ti, { id: 'aktivitaet-abgewiesen', titel: 'Aktivität vom Server abgewiesen', art: 'Zustand', route: '/koerper/aktivitaet?pending=…', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Speichern › Server weist ab' });
 });
 
 test('Fotos: wartend und vom Server abgewiesen', async ({ page, context }, ti) => {

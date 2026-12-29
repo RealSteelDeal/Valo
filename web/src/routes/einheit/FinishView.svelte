@@ -55,7 +55,7 @@
 	import DevicePick from './DevicePick.svelte';
 	import LastBox from './LastBox.svelte';
 
-	// Abschluss der Einheit: Kennzahlen, Ausdauer-Teile, Notiz, feste Leiste mit „Einheit speichern“ und das Ablegen
+	// Abschluss der Einheit: Kennzahlen, Ausdauer-Teile, Notiz, feste Leiste mit „Speichern“ und das Ablegen
 	// samt Zusammenfassung. Zustand und Abläufe der laufenden Einheit kommen aus der Seite (context.js).
 	const e = useSession();
 	const { catalog, exByKey, forgotAt, photoTurnNow, zones, CARDIO_LAST, addSection, applyHr, clockText, confirmSet, dropped, fmtKg, initParts, itemOf, nudgeQuiet, num, overOf, partAuto, partMinutes, pick, removeSection, resumeTraining, setsOf, shortName, skipped, suggestionFor, tapSet, warmId, warmOf } = e;
@@ -146,7 +146,7 @@
 		];
 	});
 	const noteTeaser = $derived(s ? [...(freeBlocks && !freeSaved ? ['Als Routine speichern'] : []), `Notiz:\u00a0${s.fin.note?.trim() || 'keine'}`].join(' · ') : '');
-	// Nie mit gesperrtem „Einheit speichern“ hängen bleiben (A5): jeder Ausgang gibt den Knopf wieder frei.
+	// Nie mit gesperrtem „Speichern“ hängen bleiben (A5): jeder Ausgang gibt den Knopf wieder frei.
 	async function finish() {
 		if (e.saving) return;
 		try {
@@ -241,7 +241,7 @@
 		const profile = profileValues(readProfile());
 		const tracking = (key) => trackingByKey[key] || trackingOf(exByKey[key]);
 		// Erst ablegen, dann Zusammenfassung, Meilensteine und Verwerfen der laufenden Einheit: Ist der Speicher voll,
-		// bleibt die Einheit stehen und die Meldung steht an der Leiste, statt dass „Einheit speichern“ grau hängt (A5).
+		// bleibt die Einheit stehen und die Meldung steht an der Leiste, statt dass „Speichern“ grau hängt (A5).
 		try {
 			enqueue(entry);
 		} catch (err) {
@@ -436,7 +436,7 @@
 	{#if e.saveError}<p class="saveerr" role="alert">{e.saveError}</p>{/if}
 	<div class="finacts">
 		<button class="secondary" onclick={resumeTraining} aria-label="Zurück zur Einheit">Zurück</button>
-		<button class="primary save" disabled={e.saving} onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={finish}>Einheit speichern</button>
+		<button class="primary save" disabled={e.saving} onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={finish}>Speichern</button>
 	</div>
 </ActionBar>
 

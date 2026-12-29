@@ -117,7 +117,7 @@ test('Nach dem Speichern: Zusammenfassung mit Bestwerten, Startseite mit Wochen�
 	// Vorgeschichte im Cache der Auswertung: Beinpresse 60 kg × 15
 	const bp = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-catalog')).exercises.find((e) => e.key === 'bp').id);
 	await page.evaluate((id) => localStorage.setItem('tl-stats', JSON.stringify({ at: 'x', user: 'u1', sessions: [{ id: 's0', kind: 'kraft', started: '2026-01-05 16:00:00.000Z', duration_min: 60, shoulder: 0 }], sets: [{ session: 's0', exercise: id, set_no: 1, kg: 60, reps: 15 }], cardio: [] })), bp);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('main.done h1')).toBeVisible();
 	const recs = page.locator('.recs-acc'); // „Ein Blick“: Akkordeon, bei einem Bestwert offen
 	await expect(recs).toHaveAttribute('open', '');
@@ -260,7 +260,7 @@ test('Dieselbe Einheit in zwei Tabs gespeichert: am Server steht sie einmal', as
 	await saveSession(page);
 	await expect.poll(() => db.sessions.length).toBe(1);
 	await endTraining(second);
-	await second.getByRole('button', { name: 'Einheit speichern' }).click();
+	await second.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(second.locator('main.done h1')).toBeVisible(); // auch der zweite Tab kommt an, statt zu hängen
 	await expect.poll(() => second.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox') || '[]').length)).toBe(0);
 	expect(db.sessions.length).toBe(1);
@@ -277,7 +277,7 @@ test('Beschädigter Verlauf im Speicher: Einheit speichert mit einfacher Zusamme
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	await page.evaluate((user) => localStorage.setItem('tl-stats', JSON.stringify({ user, at: new Date().toISOString(), sessions: [null], sets: [null], cardio: [], activities: [] })), db.user.id);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('main.done h1')).toBeVisible();
 	// einfache Zusammenfassung: ohne die Teile, die den Verlauf brauchen (Gegenprobe, dass das Rechnen wirklich scheiterte)
 	expect(await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('tl-last-summary') || 'null'); return s && 'voice' in s; })).toBe(false);

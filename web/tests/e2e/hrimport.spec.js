@@ -128,7 +128,7 @@ test('Import bei offener Bearbeiten-Seite: Ø je Cardio-Teil steht im Formular u
 	await expect(page.getByLabel('Ø Puls Ausdauer-Teil 1')).toHaveValue('120');
 	await expect(page.getByRole('button', { name: 'Keine Änderungen' })).toBeVisible();
 	await page.getByLabel('Minuten Ausdauer-Teil 1').fill('25');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	expect(db.cardio_logs[0]).toMatchObject({ minutes: 25, avg_hr: 120 });
 });
@@ -154,7 +154,7 @@ test('Wartende Einheit bei offener Bearbeiten-Seite: importierter Ø je Cardio-T
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect(page.getByLabel('Ø Puls Ausdauer-Teil 1')).toHaveValue('120');
 	await setEffort(page, 7);
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Änderungen gespeichert.')).toBeVisible();
 	const entry = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox'))[0]);
 	expect(entry.session).toMatchObject({ rpe: 7, hr_avg: 120, hr_source: 'health' });
@@ -232,7 +232,7 @@ test('Zusammenfassung: Knopf „Puls aus Apple Health holen“ mit eingerichtete
 	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-hr-key') || '{}').exists)).toBe(true);
 	await startRoutine(page);
 	await endTraining(page);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 	await openSummaryMore(page);
 	const link = page.getByRole('link', { name: 'Puls aus Apple Health holen' });

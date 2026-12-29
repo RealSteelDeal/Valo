@@ -31,7 +31,7 @@ async function finish(page, { minutes, level, spm }) {
 	await page.getByLabel('Ausdauer-Minuten').fill(String(minutes));
 	await part.getByRole('textbox', { name: /^Stufe / }).fill(String(level));
 	await part.getByRole('textbox', { name: /^Schritte\/min / }).fill(String(spm));
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();
 }
 

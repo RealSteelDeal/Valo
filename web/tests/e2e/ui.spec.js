@@ -615,7 +615,7 @@ test('Kopfzeile verkleinert sich beim Scrollen und bleibt oben', async ({ page }
 test('Steuerung: Pause über die Uhr, Beenden über den Kopfknopf (L-E23, M-04), Abschlussfragen erst danach', async ({ page }) => {
 	await startKraft(page);
 	await expect(page.getByRole('heading', { name: 'Einheit abschließen' })).toHaveCount(0);
-	await expect(page.getByText('Einheit speichern')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toHaveCount(0);
 
 	// Ruhige Einheit (18. 12. 2026): ein Tipp auf die Uhr pausiert direkt, ein zweiter setzt fort; kein Sheet
 	const clock = page.locator('header.bar button.clock');

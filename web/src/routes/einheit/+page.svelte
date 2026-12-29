@@ -1308,7 +1308,7 @@
 		}
 		persist();
 	}
-	// L-E20: „Gerät wechseln“ an einem gelaufenen Ausdauer-Teil – der Teil endet mit der gelaufenen Zeit, der neue
+	// L-E20: „Rest auf anderem Gerät“ an einem gelaufenen Ausdauer-Teil – der Teil endet mit der gelaufenen Zeit, der neue
 	// bekommt die Restzeit (s.switched[neu] = alt, nur für den Untertitel „Rad für die restlichen 20 min“)
 	const switchable = (it) => zone2Block(it) && !s.checks[it.id] && ranSec(it) >= 60 && timerLeft(timer(it), now) >= 60;
 	function switchDevice(it) {
@@ -2823,7 +2823,7 @@
 	.addex { display: flex; width: 100%; justify-content: center; align-items: center; gap: 6px; margin-top: 12px; background: transparent; border-style: dashed; }
 	.addex :global(svg) { width: 18px; height: 18px; flex: none; }
 	.it.dropped h3 { text-decoration: line-through; color: var(--muted-foreground); }
-	/* Feste Leiste wie die Schrittnavigation: „Zurück“ als Rahmen, „Einheit speichern“ als einzige Hauptaktion */
+	/* Feste Leiste wie die Schrittnavigation: „Zurück“ als Rahmen, „Speichern“ als einzige Hauptaktion */
 	main.finmain { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 	:global(html:has(main.finmain)) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 	.stepnav .nav:not(:disabled):active { transform: scale(0.98); }

@@ -96,7 +96,7 @@ test('Einheit fertig: Konfetti einmal und Überschrift vom Trainer; reduziert ke
 	await page.clock.fastForward('10:00');
 	await page.clock.runFor(2000);
 	await endTraining(page);
-	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	const h1 = page.locator('main.done h1');
 	await expect(h1).toBeVisible();
 	const all = Object.values(SESSION).flatMap((p) => p.titles);
@@ -117,7 +117,7 @@ test.describe('reduziert', () => {
 		await page.clock.fastForward('05:00');
 		await page.clock.runFor(2000);
 		await endTraining(page);
-		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await expect(page.locator('main.done h1')).toBeVisible();
 		await expect(page.locator('.tl-confetti')).toHaveCount(0);
 	});

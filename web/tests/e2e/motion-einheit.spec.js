@@ -239,7 +239,7 @@ test.describe('normal', () => {
 		await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 		await endTraining(page);
 		await reset(page);
-		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await page.locator('main.done h1').waitFor();
 		await expect(page.locator('.tiles .sr-only').first()).toBeAttached(); // zählt gerade: Endwert für Screenreader
 		await expect(page.locator('.tiles .sr-only')).toHaveCount(0); // danach nur noch der Endwert
@@ -256,7 +256,7 @@ test.describe('normal', () => {
 		expect(await get(page, '__overlap')).toBe(0);
 	});
 
-	test('D1 c: Welle vom Tipp-Punkt und Leuchten auf „Starten“ und „Einheit speichern“', async ({ page }) => {
+	test('D1 c: Welle vom Tipp-Punkt und Leuchten auf „Starten“ und „Speichern“', async ({ page }) => {
 		await open(page, today());
 		await page.waitForLoadState('networkidle');
 		// Trainingstag-Moment der Startseite (D3 b) abwarten: „Starten“ atmet zweimal (1,1 s und 2,1 s, je 900 ms); einmal
@@ -276,7 +276,7 @@ test.describe('normal', () => {
 		expect(await get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'Starten', tone: 'primary', ms: '550ms' }));
 		await endTraining(page);
 		await reset(page);
-		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await page.locator('main.done h1').waitFor();
 		expect((await animsOn(page, 'tl-wave')).map((a) => a.ms)).toEqual([550]);
 	});
@@ -331,7 +331,7 @@ test.describe('Schalter und Sicherheit', () => {
 
 		await endTraining(page);
 		await reset(page);
-		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await page.locator('main.done h1').waitFor();
 		await page.waitForTimeout(400);
 		await expect(page.locator('.tiles .sr-only')).toHaveCount(0);
@@ -394,7 +394,7 @@ test.describe('reduziert', () => {
 		expect(await get(page, '__glows')).toContainEqual(expect.objectContaining({ what: 'Starten', ms: '400ms' }));
 		await endTraining(page);
 		await reset(page);
-		await page.getByRole('button', { name: 'Einheit speichern' }).click();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await page.locator('main.done h1').waitFor();
 		await page.waitForTimeout(400);
 		await expect(page.locator('.tiles .sr-only')).toHaveCount(0);

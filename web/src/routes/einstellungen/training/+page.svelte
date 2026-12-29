@@ -600,7 +600,7 @@
 			{#if hasErr}<p class="sbhint" role="status">Bitte das markierte Feld prüfen.</p>{/if}
 			<div class="sbacts">
 				<button type="button" onclick={discard}>Verwerfen</button>
-				<button type="button" class="primary" onclick={save} data-save-count={changed.size}>{changed.size ? `${answersText(changed.size)} speichern` : 'Speichern'}</button>
+				<button type="button" class="primary" onclick={save}>Speichern</button>
 			</div>
 		{:else if okText}
 			<p class="okmsg" role="status">
