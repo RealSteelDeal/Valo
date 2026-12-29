@@ -675,7 +675,7 @@
 			{#if step === 'plan' && mode === 'restart' && !msg}<p class="ob-small ob-replace" data-testid="replace-note">Ersetzt deinen Wochenplan. Deine Routinen bleiben im Tab Plan.</p>{/if}
 			{#if step === 'daten' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz.</p>{/if}
 			{#if step === 'gesundheitsangaben' && !online}<p class="ob-msg ob-off" role="status"><CloudOff aria-hidden="true" />Einwilligen geht nur mit Netz. Die Gesundheitsfragen kannst du später im Trainingsprofil beantworten.</p>{/if}
-			<button type="button" class="primary" disabled={busy || ((step === 'daten' || step === 'gesundheitsangaben') && !online)} aria-busy={busy} onclick={primary}>{#if step === 'fertig' && !todayRoutine}<Check aria-hidden="true" />{/if}{primaryLabel}</button>
+			<button type="button" class="primary gap-2" disabled={busy || ((step === 'daten' || step === 'gesundheitsangaben') && !online)} aria-busy={busy} onclick={primary}>{#if step === 'fertig' && !todayRoutine}<Check aria-hidden="true" />{/if}{primaryLabel}</button>
 			{#if step === 'gesundheitsangaben'}
 				<button type="button" class="secondary" onclick={declineB}>Ohne Gesundheitsangaben weiter</button>
 			{:else if step === 'plan' && !own.length}

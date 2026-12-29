@@ -202,7 +202,9 @@ test('S22 Katalog leer: Satz und Aktion wie in der Übungsauswahl, Name vorbeleg
 	await page.getByRole('searchbox', { name: 'Übung suchen' }).fill('Zzyzx');
 	const empty = page.getByTestId('uebungen-leer');
 	await expect(empty).toContainText('Keine Übung zu „Zzyzx“.');
-	await empty.getByRole('button', { name: '„Zzyzx“ als eigene Übung anlegen' }).click();
+	const create = empty.getByRole('button', { name: '„Zzyzx“ als eigene Übung anlegen' });
+	await expect(create, 'Abstand zwischen Symbol und Text').toHaveCSS('column-gap', '8px');
+	await create.click();
 	const form = page.getByRole('dialog', { name: 'Neue Übung' });
 	await expect(form.getByLabel('Name')).toHaveValue('Zzyzx');
 	await page.keyboard.press('Escape');

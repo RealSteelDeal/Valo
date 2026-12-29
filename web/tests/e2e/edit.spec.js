@@ -503,6 +503,7 @@ test('Ohne Netz (L-V13/L-V05): Liste aus dem letzten Stand, Leseansicht aus dem 
 	// Seite einmal mit Netz laden (ohne Service Worker im Test liegt sie sonst nicht vor)
 	await page.goto('/einheiten/bearbeiten?id=s2');
 	await expect(page.getByTestId('session-view')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Bearbeiten', exact: true }), 'Abstand zwischen Symbol und Text').toHaveCSS('column-gap', '8px');
 	await page.getByRole('link', { name: 'Verlauf: zurück' }).click();
 	await page.waitForTimeout(500);
 	offline = true;
