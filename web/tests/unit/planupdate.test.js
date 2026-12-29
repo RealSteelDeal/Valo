@@ -13,6 +13,7 @@ import { goalFromPlan } from '../../src/lib/goal.js';
 import { planEntry } from '../../src/lib/notify.js';
 import { validateRoutine, toForm } from '../../src/lib/routine.js';
 import { planCheck } from '../../src/lib/plancheck.js';
+import { closedChecks } from '../../src/lib/planupdateView.js';
 import { patternOf } from '../../src/lib/exercises.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 
@@ -812,6 +813,10 @@ test('S25: nur wo der Plan-Check auslöst; Übung aus dem Planvorschlag (Platz),
 	const s25 = rows(res, 'S25');
 	assert.deepEqual(s25.map((x) => x.key), ['S25:r1:kraft:lz', 'S25:r1:kraft:plk']);
 	const [zug, rumpf] = s25;
+	// der Plan-Check verlinkt nur Hinweise, zu denen es eine Zeile gibt
+	assert.deepEqual([zug.closes, rumpf.closes], [['leg_pull_push', 'major_twice'], ['major_twice']]);
+	assert.deepEqual([...closedChecks(res)].sort(), ['leg_pull_push', 'major_twice']);
+	assert.equal(closedChecks({ routines: [{ changes: [{ signal: 'S7' }] }], week: [] }).size, 0);
 	assert.equal(zug.label, 'Hinzu');
 	assert.equal(zug.cat, 'plan');
 	assert.equal(zug.checked, false);

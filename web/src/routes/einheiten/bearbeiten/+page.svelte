@@ -117,6 +117,7 @@
 	// nicht ändern), Status der Antwort für den Satz (401/429/5xx sind keine Abweisung der Angaben), nach Erfolg `sent`.
 	let rejPartial = $state(false);
 	let rejStatus = $state(0);
+	let rejCode = $state(''); // 'exercise': eine Übung fehlt im Katalog, der Server wurde nicht gefragt
 	let sent = $state(false);
 	let noUndo = $state(false); // Kopf schon am Server: Löschen geht dort sofort, ohne Rückgängig (deleteWait.js)
 	const REJECT_PARTIAL = 'Der Server hat einen Teil dieser Einheit nicht angenommen. Erneut hochladen oder die Einheit löschen; ändern lässt sie sich nicht mehr.';
@@ -125,6 +126,7 @@
 		const st = Number(status) || 0;
 		if (softStatus(st)) return `Noch nicht hochgeladen: ${uploadErrorText(st)}`;
 		if (rejPartial) return REJECT_PARTIAL;
+		if (rejCode === 'exercise') return `${again ? 'Weiter nicht' : 'Nicht'} hochgeladen: Eine Übung dieser Einheit kennt die App hier nicht. Auf „Bearbeiten“ tippen, die Übung tauschen und speichern.`;
 		return `Der Server hat ${again ? 'die Einheit wieder' : 'diese Einheit'} nicht angenommen. Angaben prüfen und erneut hochladen, oder die Einheit löschen.`;
 	};
 	// Eine gespeicherte Einheit öffnet erst als Leseansicht, das Formular erst über „Bearbeiten“ (UX-Prüfung G-W15):
@@ -433,6 +435,7 @@
 			rejected = !!entry.error;
 			rejPartial = rejected && !!entry.sessionId;
 			rejStatus = Number(entry.errorStatus) || 0;
+			rejCode = entry.errorCode || '';
 			noUndo = !!entry.sessionId;
 			form = pendingToForm(entry, catalog);
 			takeSrc = { tpl: entry.tplId || entry.session?.template || '', trace: readPlanTrace(entry.session?.plan_trace) };
@@ -647,6 +650,7 @@
 			rejected = true;
 			rejPartial = !!left.sessionId;
 			rejStatus = Number(left.errorStatus) || 0;
+			rejCode = left.errorCode || '';
 			noUndo = rejPartial;
 			editing = false;
 			msg = rejectText(rejStatus, true);
@@ -668,7 +672,7 @@
 		saving = true;
 		try {
 			// teilweise hochgeladen: der Eintrag bleibt unberührt (`changePending` ließe ihn nicht ändern), der Upload setzt fort
-			if (!entry.sessionId) changePending(ref, (x) => ({ ...x, error: '', errorStatus: 0 }));
+			if (!entry.sessionId) changePending(ref, (x) => ({ ...x, error: '', errorStatus: 0, errorCode: undefined }));
 			rejected = false;
 			await afterRetry();
 		} catch (e) {
@@ -716,7 +720,7 @@
 				const before = readOutbox().find((o) => o.client_id === ref)?.session.started;
 				// reiner Neuversuch: der Eintrag bleibt, wie er ist (nichts geht über das Formular verloren), nur der Fehler fällt
 				const retry = rejected && !dirty;
-				changePending(ref, (entry) => ({ ...(retry ? entry : applyToPending(entry, f)), error: '', errorStatus: 0 }));
+				changePending(ref, (entry) => ({ ...(retry ? entry : applyToPending(entry, f)), error: '', errorStatus: 0, errorCode: undefined }));
 				rejected = false;
 				if (retry) {
 					await afterRetry();

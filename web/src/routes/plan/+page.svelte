@@ -35,7 +35,7 @@
 	import { planUpdate } from '$lib/planupdate';
 	import { planEntry, updateCount, NEW_PLAN_PATH } from '$lib/planentry';
 	import { onboarding, showSetupCard } from '$lib/onboarding';
-	import { rowTitle, topRow } from '$lib/planupdateView';
+	import { rowTitle, topRow, closedChecks } from '$lib/planupdateView';
 	import { toaster, takeToast } from '$lib/toast.svelte.js';
 	import { holder } from '$lib/gesture';
 	import WeekStrip from '$lib/WeekStrip.svelte';
@@ -161,13 +161,12 @@
 		const count = updateCount(result);
 		const top = topRow(result);
 		// Teaser ohne Routinennamen vor dem Titel (S23): der Name steht erst auf der Seite „Plan aktualisieren“, wenn es mehrere gibt
-		return { count, top: top ? rowTitle(top, list.length > 1 ? Object.fromEntries(list.map((r) => [r.id, routineLabel(r.name)])) : {}) : '' };
+		return { count, closes: closedChecks(result), top: top ? rowTitle(top, list.length > 1 ? Object.fromEntries(list.map((r) => [r.id, routineLabel(r.name)])) : {}) : '' };
 	});
 
-	// L-S11: Gibt „Plan aktualisieren“ Vorschläge, verweisen Befunde zu Gruppen und Bein/Zug/Druck dorthin, statt den
-	// Vorschlag im Plan-Check zu wiederholen
-	const LINKED = ['major_twice', 'leg_pull_push'];
-	const checkShown = $derived(update?.count ? { ...check, items: check.items.map((it) => (LINKED.includes(it.id) && !it.link ? { ...it, link: { href: entry.href, label: 'Vorschlag dazu in Plan aktualisieren' } } : it)) } : check);
+	// L-S11: Hat „Plan aktualisieren“ einen Vorschlag für genau diese Lücke (Gruppen, Beine/Ziehen/Drücken), verweist der
+	// Befund dorthin, statt den Vorschlag im Plan-Check zu wiederholen
+	const checkShown = $derived(update?.closes.size ? { ...check, items: check.items.map((it) => (update.closes.has(it.id) && !it.link ? { ...it, link: { href: entry.href, label: 'Vorschlag dazu in Plan aktualisieren' } } : it)) } : check);
 
 	// ---------- Wochenplan ----------
 	// Zusatzsatz zur Soll-Zeile („Gilt ab Mo …, frühere Wochen bleiben“) erst nach einer Änderung (Einfach 3.8)

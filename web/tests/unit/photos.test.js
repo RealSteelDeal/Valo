@@ -631,6 +631,7 @@ test('Weg und Anzeige je Konto: unverschlüsselt, „Später“, verschlüsselt,
 	assert.equal(compareText(['open', 'locked']), 'Erst auf diesem Gerät entsperren.');
 	assert.equal(compareText(['unreadable', 'open']), 'Vergleichen geht ab zwei lesbaren Fotos derselben Ansicht.');
 	assert.equal(compareText(['unreadable', 'locked']), 'Erst auf diesem Gerät entsperren.');
+	assert.equal(compareText(['checking', 'open']), 'Fotos werden noch geprüft. Dafür braucht die App Netz.');
 	assert.equal(compareText(['plain']), 'Vergleichen geht ab zwei Fotos derselben Ansicht.');
 	assert.equal(compareText([]), 'Vergleichen geht ab zwei Fotos derselben Ansicht.');
 	// Sichern: ehrlich, wenn nicht mehr lesbare fehlen

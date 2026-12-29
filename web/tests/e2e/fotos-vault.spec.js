@@ -274,6 +274,30 @@ test('Schlüssel anderswo neu erzeugt: Foto steht als verschlüsselt da, nie als
 		setTimeout(() => resolve(dead), 3000);
 	}));
 	await page.getByRole('link', { name: /Fortschrittsfotos/ }).click(); // ohne Neuladen: der alte Stand steht noch im Speicher
-	await expect(tiles(page).first()).toHaveAccessibleName(/verschlüsselt|gesperrt|entsperren/i);
+	// weder „nur noch löschen“ noch „Entsperren“ (hilft hier nicht), solange der Stand der Verschlüsselung alt ist
+	await expect(tiles(page).first()).toHaveAccessibleName(/verschlüsselt|gesperrt|entsperren|wird geprüft/i);
 	expect(await seen).toBe(false);
+});
+
+// 29. 12. 2026: Solange der Stand der Verschlüsselung nicht geholt ist, heißt ein Foto mit fremdem Schlüssel „Wird geprüft“
+// (Entsperren hülfe nicht, das Gerät ist entsperrt); danach folgen Kachel und offenes Sheet dem Ergebnis.
+test('Foto mit fremdem Schlüssel: „Wird geprüft“, bis der Stand da ist, dann „Nicht mehr lesbar“ auch im offenen Sheet', async ({ page }) => {
+	const db = await setup(page, { e2e_on: true, crypt: VEC.crypt });
+	await unlock(page);
+	await page.goto('/koerper/fotos');
+	await addPhoto(page);
+	await expect.poll(() => db.photos.length).toBe(1);
+	db.photos[0].enc = { ...db.photos[0].enc, kid: OTHER_KID };
+	let open;
+	const held = new Promise((r) => (open = r));
+	await page.route(/\/api\/collections\/users\/records\/.*fields=/, async (route) => { await held; await route.fallback(); });
+	await page.reload();
+	await expect(tiles(page).first()).toHaveAccessibleName(/, wird geprüft$/);
+	await expect(page.getByRole('button', { name: 'Alle Fotos sichern' })).toBeDisabled();
+	await tiles(page).first().click();
+	const detail = page.getByRole('dialog');
+	await expect(detail).toContainText('Ob dieses Foto hier zu sehen ist, prüft die App noch.');
+	open();
+	await expect(detail).toContainText('lässt sich nicht mehr entschlüsseln');
+	await expect(detail.getByRole('button', { name: 'Ändern' })).toBeDisabled();
 });

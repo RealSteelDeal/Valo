@@ -1400,7 +1400,7 @@
 	const keepRestCut = holder();
 	const restCutView = $derived(keepRestCut(restCutFor));
 	const openRest = () => restBlocks(blocks, { skipped, dropped, logged: (it) => setsOf(it).length, more: (it) => s.more?.[it.id], warm: (it) => warmOf(it).length > 0, checked: (it) => !!s.checks[it.id] || omitted(it), seconds: secOf, ran: (it) => ranSec(it), begun: (id) => begun(id) || checkedIn(id) || items.some((x) => x.block === id && x.type === 'timer' && ranSec(x) > 0) });
-	const canCutRest = $derived(!!s && !s.ended && items.some((it) => !isDone(it)));
+	const canCutRest = $derived(!!s && !s.ended && openRest().length > 0); // auch wenn nur noch angehängte Sätze offen sind
 	function openRestCut() {
 		const rest = $state.snapshot(openRest());
 		if (!rest.length) return;

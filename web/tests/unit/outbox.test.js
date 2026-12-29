@@ -472,7 +472,7 @@ test('SYNC-02: unbekannte Übung holt den Katalog einmal frisch; fehlt sie weite
 	enqueue(entry('u2'));
 	await flush();
 	assert.equal(catalogCalls, 2, 'Übungen und Vorlagen je einmal');
-	assert.deepEqual(readOutbox().map((x) => [x.client_id, x.errorStatus]), [['u1', 422]]);
+	assert.deepEqual(readOutbox().map((x) => [x.client_id, x.errorStatus, x.errorCode]), [['u1', 422, 'exercise']]);
 	assert.equal(db.sessions.length, 1, 'keine halbe Einheit am Server, die nächste geht hoch');
 	assert.equal(db.set_logs.length, 3);
 	// der frische Katalog kennt sie: alles geht hoch

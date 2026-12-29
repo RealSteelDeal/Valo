@@ -37,9 +37,11 @@ export function bannerText(kind) {
  * Deutscher Grund unter „Hochladen hat nicht geklappt“ nach dem HTTP-Status (`errorStatus` am Outbox-Eintrag). Der
  * Fehlertext selbst kommt vom PocketBase-SDK bzw. Server und ist meist englisch, deshalb nie roh zeigen.
  * Ohne Status (Eintrag eines älteren Stands, Fehler ohne HTTP-Antwort): allgemeiner Satz.
+ * `code` 'exercise' (`errorCode`): Der Server wurde gar nicht gefragt, weil der Katalog eine Übung der Einheit nicht kennt.
  */
-export function uploadErrorText(status) {
+export function uploadErrorText(status, code = '') {
 	const s = Number(status) || 0;
+	if (code === 'exercise') return 'Eine Übung der Einheit kennt die App hier nicht. Im Verlauf öffnen und die Übung tauschen.';
 	if (s === 401) return 'Anmeldung abgelaufen – bitte neu anmelden.';
 	if (s === 429) return 'Gerade zu viele Anfragen – gleich noch einmal versuchen.';
 	if (s >= 500) return 'Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.';
@@ -88,16 +90,16 @@ export function liveBar(s, now = Date.now()) {
 
 /**
  * Leiste „Hochladen“ (L-S20), solange Einheiten warten: { text, sub, action: 'retry' | 'relogin', busy }.
- * count = wartende Einheiten, status = HTTP-Status des Fehlers (`errorStatus`), trying = Versuch läuft,
+ * count = wartende Einheiten, status = HTTP-Status des Fehlers (`errorStatus`), code = Grund der App (`errorCode`), trying = Versuch läuft,
  * failedAt = Zeitpunkt des letzten erfolglosen Versuchs von Hand.
  */
-export function uploadBar({ count = 0, online = true, status = 0, failed = false, trying = false, failedAt = 0 } = {}) {
+export function uploadBar({ count = 0, online = true, status = 0, code = '', failed = false, trying = false, failedAt = 0 } = {}) {
 	if (!count) return null;
 	const n = count === 1 ? '1 Einheit wartet' : `${count} Einheiten warten`;
 	if (status === 401) return { text: `Anmeldung abgelaufen · ${n}`, sub: '', action: 'relogin', busy: false };
 	if (trying) return { text: `${n} aufs Hochladen`, sub: '', action: 'retry', busy: true };
 	if (!online) return { text: `${n} aufs Hochladen`, sub: 'Lädt mit Netz von selbst.', action: null, busy: false };
-	if (failedAt) return { text: `Noch nicht geklappt, ${hhmm(failedAt)}`, sub: `${n} · ${uploadErrorText(status)}`, action: 'retry', busy: false };
-	if (failed) return { text: `${n} aufs Hochladen`, sub: uploadErrorText(status), action: 'retry', busy: false };
+	if (failedAt) return { text: `Noch nicht geklappt, ${hhmm(failedAt)}`, sub: `${n} · ${uploadErrorText(status, code)}`, action: 'retry', busy: false };
+	if (failed) return { text: `${n} aufs Hochladen`, sub: uploadErrorText(status, code), action: 'retry', busy: false };
 	return { text: `${n} aufs Hochladen`, sub: '', action: 'retry', busy: false };
 }

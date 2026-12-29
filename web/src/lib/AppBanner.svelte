@@ -50,7 +50,7 @@
 	let now = $state(Date.now());
 	let failedAt = $state(0);
 	let uploadedNote = $state(false);
-	const up = $derived(uploadBar({ count: items.length, online, status: failedItem?.errorStatus || 0, failed: !!failedItem, trying: retrying, failedAt }));
+	const up = $derived(uploadBar({ count: items.length, online, status: failedItem?.errorStatus || 0, code: (!failedItem?.sessionId && failedItem?.errorCode) || '', failed: !!failedItem, trying: retrying, failedAt }));
 	const lv = $derived(live.s ? liveBar(live.s, now) : null);
 	const start = $derived(path === '/');
 	const bars = $derived(bottomBars({ upload: !!up, live: !!lv, banner: !!banner }, { start }));

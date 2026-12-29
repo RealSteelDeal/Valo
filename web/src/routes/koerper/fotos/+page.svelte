@@ -54,14 +54,15 @@
 	const keyOf = () => (kid ? { kid } : null);
 	const upMode = $derived(photoMode(account, keyOf()));
 	const texts = $derived(photoTexts(account));
-	/** 'plain' | 'open' | 'locked' | 'unreadable' – wartende liegen ohne Umschlag auf dem Gerät (IndexedDB). */
+	/** 'plain' | 'open' | 'locked' | 'checking' | 'unreadable' – wartende liegen ohne Umschlag auf dem Gerät (IndexedDB). */
 	// „Nicht mehr lesbar … nur noch löschen“ erst mit frischem Stand der Verschlüsselung (Code-Review 23. 12. 2026,
-	// KRYPT-02): Mit dem alten Schlüssel im Speicher sähe ein lesbares Foto sonst verloren aus; bis dahin „gesperrt“.
+	// KRYPT-02): Mit dem alten Schlüssel im Speicher sähe ein lesbares Foto sonst verloren aus; bis dahin „wird geprüft“, auf einem gesperrten Gerät weiter „gesperrt“
+	// (dort hilft Entsperren, auch wenn noch ein alter Schlüssel zum Umpacken liegt).
 	let vaultFresh = $state(false);
 	const viewOf = (p) => {
 		if (p.pending) return 'plain';
 		const v = photoView(p.rec?.enc, account, keyOf());
-		return v === 'unreadable' && !vaultFresh ? 'locked' : v;
+		return v === 'unreadable' && !vaultFresh ? (upMode === 'locked' ? 'locked' : 'checking') : v;
 	};
 	const viewable = (p) => ['plain', 'open'].includes(viewOf(p));
 	const today = () => dayKey(new Date());
@@ -95,12 +96,13 @@
 	const shownCmp = $derived(shown.filter(viewable));
 	const readable = $derived(all.filter(viewable));
 	const anyLocked = $derived(all.some((p) => viewOf(p) === 'locked'));
+	const anyChecking = $derived(all.some((p) => viewOf(p) === 'checking'));
 	const ready = $derived(server !== null || offline);
 	// Ohne Serverstand keine Gesamtzahl (sonst stünde „1 Foto“ da, als wären die übrigen weg), nur die wartenden.
 	const sub = $derived((server !== null ? photoSummary(all, today()) : waitingText(queue.length)) || undefined);
 	const tid = (p) => p.client_id || p.id;
 	const longDate = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('de-AT', { day: 'numeric', month: 'long', year: 'numeric' });
-	const tileState = (p) => ({ locked: ', gesperrt', unreadable: ', nicht mehr lesbar' })[viewOf(p)] || '';
+	const tileState = (p) => ({ locked: ', gesperrt', checking: ', wird geprüft', unreadable: ', nicht mehr lesbar' })[viewOf(p)] || '';
 	const tileLabel = (p) => `Foto vom ${longDate(p.date)}, ${poseLabel(p.pose)}${p.pending ? (p.error ? ', nicht hochgeladen' : ', noch nicht hochgeladen') : tileState(p)}`;
 	const queueItem = (p) => queue.find((q) => q.client_id === p.client_id);
 
@@ -289,13 +291,16 @@
 	}
 	const editDateOk = $derived(validPhotoDate(edit.date, today()));
 
-	async function openDetail(p) {
+	function openDetail(p) {
 		sel = p;
 		detailOpen = true;
 		mode = 'view';
 		detailErr = '';
+		return showFull(p);
+	}
+	async function showFull(p) {
 		const v = viewOf(p);
-		if (v === 'locked' || v === 'unreadable') { fullState = v; return; }
+		if (['locked', 'checking', 'unreadable'].includes(v)) { fullState = v; return; }
 		fullState = fulls[tid(p)] ? '' : 'loading';
 		try {
 			await loadFull(p);
@@ -304,6 +309,10 @@
 			fullState = ['locked', 'unreadable'].includes(e?.code) ? e.code : 'error';
 		}
 	}
+	// Prüfung bei offenem Sheet fertig: der Text folgt der Kachel
+	$effect(() => {
+		if (detailOpen && cur && fullState === 'checking' && viewOf(cur) !== 'checking') untrack(() => showFull(cur));
+	});
 	const closeDetail = () => { detailOpen = false; };
 	async function startEdit() {
 		edit = { date: cur.date, pose: cur.pose };
@@ -518,7 +527,7 @@
 			if (!p) loadServer(); // umgeladen: neue Datensätze und gelöschte Originale holen
 		});
 		access();
-		// Liegt noch ein alter Schlüssel zum Umpacken (KRYPT-09), ist ein Foto mit alter Kennung rettbar: weiter „gesperrt“
+		// Liegt noch ein alter Schlüssel zum Umpacken (KRYPT-09), ist ein Foto mit alter Kennung rettbar: weiter „wird geprüft“
 		const freshen = async () => {
 			const ok = await refreshVaultStatus().catch(() => false);
 			if (!ok || (await photoRescuePending(account?.id))) return;
@@ -601,6 +610,7 @@
 						<li>
 							<button class="tile" class:pend={p.pending} use:lazy={p} onclick={() => openDetail(p)} aria-label={tileLabel(p)}>
 								{#if viewOf(p) === 'locked'}<span class="sealed"><Lock aria-hidden="true" />{PHOTO_VAULT.lockedTile}</span>
+								{:else if viewOf(p) === 'checking'}<span class="sealed"><Lock aria-hidden="true" />{PHOTO_VAULT.checkingTile}</span>
 								{:else if viewOf(p) === 'unreadable'}<span class="sealed"><TriangleAlert aria-hidden="true" />{PHOTO_VAULT.unreadableTile}</span>
 								{:else if thumbs[tid(p)]}<img src={thumbs[tid(p)]} alt="" />{:else if failed[tid(p)]}<TriangleAlert class="tfail" aria-hidden="true" />{/if}
 								{#if p.pending}
@@ -658,8 +668,8 @@
 
 			<section class="backup">
 				{#if !backup || backup.state === 'done'}
-					<button class="all" disabled={offline || anyLocked || !readable.length} onclick={startBackup}><Download aria-hidden="true" />Alle Fotos sichern</button>
-					{#if offline}<p class="mute small">Sichern geht nur mit Netz.</p>{:else if anyLocked}<p class="mute small">{PHOTO_VAULT.backupLocked}</p>{:else if !readable.length}<p class="mute small">{PHOTO_VAULT.backupNone}</p>{:else if backup?.state === 'done'}<p class="small ok" role="status">{backupDoneText(backup.groups.flat().length, backup.skipped)}</p>{:else}<p class="mute small">Als JPEG-Dateien, je 10 auf einmal.</p>{/if}
+					<button class="all" disabled={offline || anyLocked || anyChecking || !readable.length} onclick={startBackup}><Download aria-hidden="true" />Alle Fotos sichern</button>
+					{#if offline}<p class="mute small">Sichern geht nur mit Netz.</p>{:else if anyLocked}<p class="mute small">{PHOTO_VAULT.backupLocked}</p>{:else if anyChecking}<p class="mute small">{PHOTO_VAULT.compareChecking}</p>{:else if !readable.length}<p class="mute small">{PHOTO_VAULT.backupNone}</p>{:else if backup?.state === 'done'}<p class="small ok" role="status">{backupDoneText(backup.groups.flat().length, backup.skipped)}</p>{:else}<p class="mute small">Als JPEG-Dateien, je 10 auf einmal.</p>{/if}
 				{:else if backup.state === 'loading'}
 					<p class="mute small" role="status">Fotos {range(backup)} werden geladen …</p>
 					<button class="linkbtn cancel" onclick={cancelBackup}>Abbrechen</button>
@@ -738,6 +748,7 @@
 			<div class="sheetimg">
 				{#if fulls[tid(p)]}<img src={fulls[tid(p)].url} alt="Foto vom {longDate(p.date)}, {poseLabel(p.pose)}" />
 				{:else if fullState === 'locked'}<div class="sealedmsg"><Lock aria-hidden="true" /><p>{PHOTO_VAULT.lockedDetail}</p>{#if VAULT_READY}<a class="tl-textbtn tl-textbtn--info" href={VAULT_PATH}>{PHOTO_VAULT.unlockAction}</a>{/if}</div>
+				{:else if fullState === 'checking'}<div class="sealedmsg"><Lock aria-hidden="true" /><p>{PHOTO_VAULT.checkingDetail}</p></div>
 				{:else if fullState === 'unreadable'}<div class="sealedmsg"><TriangleAlert aria-hidden="true" /><p>{PHOTO_VAULT.unreadableDetail}</p></div>
 				{:else if fullState === 'error'}<p class="mute">{PHOTO_ERRORS.load}</p>{/if}
 			</div>
