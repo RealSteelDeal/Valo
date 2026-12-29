@@ -42,8 +42,11 @@ test('Stand je Zeile: ein Wort', () => {
 	assert.equal(notifyState(on), 'on');
 	assert.equal(notifyState({ ...on, enabled: false, fresh: true }), 'fresh');
 	assert.equal(notifyState({ ...on, enabled: false }), 'off');
+	assert.equal(notifyState({ ...on, enabled: false, fresh: true, lost: true }), 'lost');
+	assert.equal(notifyState({ ...on, lost: true }), 'on');
+	assert.equal(notifyState({ ...on, perm: 'denied', lost: true }), 'blocked');
 	assert.equal(notifyState({ ...on, perm: 'denied' }), 'blocked');
 	assert.equal(notifyState({ ...on, support: 'install' }), 'install');
 	assert.equal(notifyState({ ...on, support: 'none' }), 'none');
-	for (const k of ['on', 'fresh', 'off', 'blocked', 'install', 'none']) assert.ok(NOTIFY_WORD[k]);
+	for (const k of ['on', 'fresh', 'lost', 'off', 'blocked', 'install', 'none']) assert.ok(NOTIFY_WORD[k]);
 });

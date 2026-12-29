@@ -27,3 +27,6 @@ export function routineLabel(name = '', { kind = true, day = '' } = {}) {
 		.filter((p) => p.trim() !== day)
 		.join(SEP);
 }
+
+/** Übernehmen in eine Routine, die ein anderes Gerät inzwischen gelöscht hat (saveRoutineChanges, `gone`). */
+export const goneText = (name) => `„${routineLabel(name)}“ gibt es nicht mehr, sie wurde auf einem anderen Gerät gelöscht.`;

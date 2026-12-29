@@ -84,11 +84,15 @@ export function changePlan(next, { prev = readNotify().plan, templates, exercise
  * `templates` (Katalog-Stand) wird angepasst, danach Soll und Mitteilungen neu.
  * Abgewiesene Änderungen (Block entfernen, bei dem eine Alt-ID wandern würde) stehen in `rejected`.
  * → { ok: true, routine, applied, stale, rejected, undo }
- *   | { ok: false, reason: 'draft'|'changed'|'stale'|'rejected'|'invalid', errors?, stale?, rejected? }
+ *   | { ok: false, reason: 'draft'|'gone' (anderswo gelöscht)|'changed'|'stale'|'rejected'|'invalid', errors?, stale?, rejected? }
  */
 export async function saveRoutineChanges(routine, changes, { templates = [], exercises = [] } = {}) {
 	if (hasDraft(routine.id)) return { ok: false, reason: 'draft' };
 	const current = await pb.collection('templates').getOne(routine.id);
+	if (current.archived) {
+		templates.filter((t) => t.id === routine.id).forEach((t) => (t.archived = true));
+		return { ok: false, reason: 'gone' };
+	}
 	if (routine.updated && current.updated !== routine.updated) return { ok: false, reason: 'changed' };
 	const res = applyChanges(current, changes, exercises);
 	if (!res.ok) return { ok: false, reason: 'invalid', errors: res.errors };

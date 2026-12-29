@@ -424,7 +424,8 @@ test('Entwurf: die letzte Eingabe direkt vor „Zurück“ bleibt erhalten', asy
 	await page.getByLabel('Name der Routine').fill('Neu X');
 	await page.getByRole('button', { name: 'Zurück zum Plan' }).click();
 	await expect(page).toHaveURL(/\/plan$/);
-	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Neu X');
+	// Die Adresse wechselt vor dem Abbau der Seite, der den Entwurf schreibt
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Neu X');
 	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' }).locator('.draft')).toHaveText('Entwurf');
 });
 
@@ -547,6 +548,48 @@ test('Editor: auf einem anderen Gerät geändert – Speichern fragt, welcher St
 	await page.getByRole('button', { name: 'Meinen Stand speichern' }).click();
 	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
 	expect(db.templates.find((t) => t.id === 'own_gk').name).toBe('Doch meiner');
+});
+
+// 29. 12. 2026: Der Stand landete vorher still in der gelöschten Routine und war weg
+test('Editor: auf einem anderen Gerät gelöscht – Speichern fragt, wiederherstellen oder verwerfen', async ({ page }) => {
+	const db = await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	const rec = () => db.templates.find((t) => t.id === 'own_gk');
+	const name = page.getByLabel('Name der Routine');
+	const save = page.getByRole('button', { name: 'Speichern', exact: true });
+	const gone = page.getByText('Diese Routine wurde inzwischen auf einem anderen Gerät gelöscht.');
+	await page.goto('/plan/routine?id=own_gk');
+	const before = rec().name;
+	await name.fill('Mein Stand');
+	Object.assign(rec(), { archived: true, updated: '2026-12-29 10:00:00.000Z' });
+	await save.click();
+	await expect(gone).toBeVisible();
+	expect(rec().name).toBe(before);
+	await page.getByRole('button', { name: 'Routine wiederherstellen' }).click();
+	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
+	expect(rec()).toMatchObject({ name: 'Mein Stand', archived: false });
+
+	// erst „geändert“, vor der Antwort gelöscht: auch dann fragen
+	await name.fill('Dritter Stand');
+	Object.assign(rec(), { name: 'Vom iPad', updated: '2026-12-29 10:00:02.000Z' });
+	await save.click();
+	const mine = page.getByRole('button', { name: 'Meinen Stand speichern' });
+	await expect(mine).toBeVisible();
+	Object.assign(rec(), { archived: true, updated: '2026-12-29 10:00:03.000Z' });
+	await mine.click();
+	await expect(gone).toBeVisible();
+	expect(rec().name).toBe('Vom iPad');
+	await page.getByRole('button', { name: 'Routine wiederherstellen' }).click();
+	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
+
+	await name.fill('Noch ein Stand');
+	Object.assign(rec(), { archived: true, updated: '2026-12-29 10:00:04.000Z' });
+	await save.click();
+	await expect(gone).toBeVisible();
+	await page.getByRole('button', { name: 'Änderungen verwerfen' }).click();
+	await expect(page).toHaveURL(/\/plan$/);
+	expect(rec()).toMatchObject({ name: 'Dritter Stand', archived: true });
+	expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('draft')))).toEqual([]);
 });
 
 // SEITEN-04: Bei schwachem Netz dauert das Speichern Sekunden; was währenddessen getippt wird, bleibt
