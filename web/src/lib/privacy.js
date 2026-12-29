@@ -34,10 +34,11 @@
 // Fassung 22 (25. 12. 2026, Server-Mitteilungen in der iPhone-App): Apples Push-Dienst als Empfänger, Inhalt vom Server
 // für das Gerät verschlüsselt (backend/push/apns.go, apnsPush.js); am Abo liegen Geräteadresse bei Apple und Schlüssel
 // des Geräts; a1/a2/b1 bleiben wortgleich.
-import { pb } from './pb.js';
 import { POLICY_VERSION } from './consent.js';
+import { PENDING, contactMailOf } from './about.js';
 
 export { POLICY_VERSION };
+export { PENDING, appBuild, loadAbout, contactMailOf } from './about.js';
 /**
  * Änderungen je Fassung (Freunde 3.6: Liste auf dem Bildschirm „Die Datenschutzerklärung hat sich geändert“ seit F6,
  * `changesSince`, und auf /datenschutz). Fassung 1 ist die erste und hat keine Liste.
@@ -146,7 +147,6 @@ export const POLICY_NOTE = 'Was sich in dieser Fassung geändert hat, steht daru
 /** Stufe der Verschlüsselung auf dem Gerät: 0 = keine, 1 = Profil- und Körperangaben (seit F-E4), 2 = auch Einheiten. */
 export const E2E_STAGE = 1;
 export const DRAFT_NOTE = 'Entwurf ohne Rechtsberatung: Die Endfassung dieser Erklärung wird mit einer Fachperson geklärt.';
-export const PENDING = 'Angaben folgen';
 export const LOADING = 'wird geladen …';
 export const OFFLINE = 'ohne Netz nicht abrufbar';
 /**
@@ -320,33 +320,11 @@ export const serverLocation = (about, state = 'ok') => notOk(state) || (typeof a
 /** Kurzform des Server-Stands (Commit). */
 export const shortVersion = (v, state = 'ok') => notOk(state) || (typeof v === 'string' && /^[0-9a-f]{7,64}$/i.test(v) ? v.slice(0, 7) : typeof v === 'string' && v.trim() ? v.trim().slice(0, 20) : PENDING);
 
-/** Stand der App aus der SvelteKit-Version (Build-Zeitpunkt in ms) als „5.12.2026, 14:03“, sonst der Wert selbst. */
-export function appBuild(v) {
-	const s = String(v ?? '').trim();
-	if (!/^\d{12,14}$/.test(s)) return s || PENDING;
-	const d = new Date(Number(s));
-	const p = (n) => String(n).padStart(2, '0');
-	return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-/** Öffentliche Angaben vom Server (ohne Anmeldung); null, wenn sie nicht erreichbar sind (offline). */
-export async function loadAbout() {
-	try {
-		const raw = await pb.send('/api/about', { method: 'GET' });
-		return raw && typeof raw === 'object' ? raw : null;
-	} catch {
-		return null;
-	}
-}
-
 /** „5.12.2026“ aus YYYY-MM-DD. */
 export const fmtDate = (iso) => {
 	const [y, m, d] = String(iso).split('-').map(Number);
 	return `${d}.${m}.${y}`;
 };
-
-/** Adresse der Kontaktangabe des Betreibers, wenn sie eine E-Mail-Adresse ist (sonst ''). */
-export const contactMailOf = (contact) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(contact || '').trim()) ? String(contact).trim() : '');
 
 /**
  * E-Mail-Adresse ändern, solange es kein SMTP gibt (L-N03): vorbereitete Mail an den Betreiber mit Betreff

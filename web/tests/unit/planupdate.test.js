@@ -4,9 +4,10 @@ import { test, beforeEach } from 'node:test';
 import { routineLabel } from '../../src/lib/routineName.js';
 import assert from 'node:assert/strict';
 import {
-	planUpdate, applyChanges, applyPlanChanges, validUpdKey, appliedMarks, slotOf, isOwnRoutine,
+	planUpdate, slotOf, isOwnRoutine,
 	WINDOW, HITS, ZONE2_FLOOR, ZONE2_MAX, MIN_SETS, FOCUS_ITEM_MAX
 } from '../../src/lib/planupdate.js';
+import { applyChanges, applyPlanChanges, validUpdKey, appliedMarks } from '../../src/lib/planApply.js';
 import { routineFingerprint } from '../../src/lib/plantrace.js';
 import { goalFromPlan } from '../../src/lib/goal.js';
 import { planEntry } from '../../src/lib/notify.js';
