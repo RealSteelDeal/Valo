@@ -21,7 +21,14 @@
 //
 // Nur beim Kaltstart der installierten Web-App: Anzeige als eigenständige App (display-mode standalone bzw.
 // navigator.standalone unter iOS) und einmal je Sitzung (sessionStorage, übersteht Neuladen nach einem Update, ein
-// neuer Start beginnt eine neue Sitzung). Im Browser-Tab und in der iPhone-App (WKWebView, eigenes Startbild) nie.
+// neuer Start beginnt eine neue Sitzung). Im Browser-Tab nie.
+//
+// iPhone-App (29. 12. 2026, Lukas): genauso, erkannt am Nachrichtenkanal INTRO_BRIDGE, den MainViewController.swift
+// anlegt. iOS nimmt sein Startbild weg, bevor die WebView etwas gezeichnet hat; deshalb liegt dort dasselbe Bild
+// darüber, bis die Seite „shown“ meldet. Die App nimmt es dann weg und ruft window.__tlIntroGo; bis dahin steht die
+// Animation in ihrem ersten Bild (data-intro-wait). Los geht es erst, wenn zwei Bilder zügig aufeinander folgen: Beim
+// Start rechnet die App noch, und der Puls durch die Linie liefe sonst ungesehen ab (gemessen im Simulator). „done“ zu
+// Beginn des Ausblendens gibt die Statusleiste (hell auf dem dunklen Bild) zurück, immer nach „shown“.
 // Regeln wie überall (CLAUDE.md „Bewegung“): nur transform, opacity, stroke-dashoffset, einmalig, `backwards`; Licht und
 // Schatten sind feste Ebenen, die nur ein- und ausblenden.
 // Test: tests/unit/intro.test.js (gleich mit app.html, vm, Bewegungsregeln), tests/e2e/intro.spec.js.
@@ -39,6 +46,16 @@ export const INTRO_SHOW_MS = 450;
 export const INTRO_MAX_MS = 4000;
 /** Dauer des Ausblendens; danach entfernt ein Timer die Fläche, falls animationend ausbleibt. */
 export const INTRO_OUT_MS = 350;
+
+/** Nachrichtenkanal der iPhone-App (WKScriptMessageHandler in MainViewController.swift): „shown“, „done“. */
+export const INTRO_BRIDGE = 'valoIntro';
+/** So lange wartet die Animation höchstens auf __tlIntroGo der iPhone-App (G). */
+export const INTRO_WAIT_MS = 8000;
+/**
+ * 1 % der Bezugskante in der iPhone-App: Ihr Startbild ist ein Quadrat, das den Bildschirm füllt (LaunchScreen,
+ * IOS_SPLASH in scripts/brand/assets.mjs, am iPhone 12 bemessen); das Zeichen richtet sich dort nach der langen Kante.
+ */
+export const INTRO_NATIVE_U = 'max(.46209vw,.46209vh)';
 
 /** Text der Ladezeile, bis das Layout seine Start-Schritte gemeldet hat (zählt als offener Schritt), und am Ende. */
 export const INTRO_LOADING = 'Wird geladen';
@@ -97,6 +114,7 @@ export const INTRO_STYLE =
 	`${I}{display:none;--u:var(--tl-intro-u,1vmin);--dy:var(--tl-intro-dy,0px)}html[data-intro]{background:#141413}` +
 	unit(
 	`[data-intro] ${I}{display:block;position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#141413}[data-intro] ${I}.o{opacity:0;animation:tl-intro-out ${INTRO_OUT_MS / 1000}s ease-in backwards}` +
+	`[data-intro-wait] ${I} *{animation-play-state:paused!important}` +
 	`${I} .v{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 50%,#1f1d1a 0%,#141413 45%,#090909 100%);animation:tl-intro-in .4s ease-out backwards}` +
 	`${I} .a{${ABS};width:92vmin;height:77vmin;margin:-38.5vmin 0 0 -46vmin;border-radius:50%;background:radial-gradient(closest-side,rgba(249,125,20,.45),transparent);opacity:.35;animation:tl-intro-amb 1.35s linear backwards}` +
 	`${I} .s{${ABS};width:38vmin;height:7vmin;margin:8.5vmin 0 0 -19vmin;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.85),transparent);animation:tl-intro-in .3s ease-out backwards}` +
@@ -123,16 +141,18 @@ export const INTRO_STYLE =
 
 /**
  * Im <head>: entscheidet vor dem ersten Rendern, ob die Animation läuft (Attribut data-intro am <html>, Wert = bisherige
- * theme-color), färbt die Statusleiste wie das Startbild und misst Mitte und Maß des Startbilds (siehe ABS).
+ * theme-color), färbt die Statusleiste wie das Startbild und misst Mitte und Maß des Startbilds (siehe ABS; in der
+ * iPhone-App deckt die WebView den ganzen Bildschirm, dort genügt INTRO_NATIVE_U).
  */
-export const INTRO_HEAD = `(function(w,d){try{var s=w.sessionStorage,h=d.documentElement,m=d.querySelector('meta[name=theme-color]');if((w.matchMedia('(display-mode: standalone)').matches||w.navigator.standalone===true)&&!s.getItem('${INTRO_KEY}')){s.setItem('${INTRO_KEY}','1');h.setAttribute('data-intro',m?m.content:'');m&&(m.content='#141413');var S=w.screen,W=w.innerWidth,V=w.innerHeight,L=Math.max(S.width,S.height),K=Math.min(S.width,S.height),P=V>=W?[K,L]:[L,K];if(P[0]==W&&P[1]>=V&&P[1]-V<90){h.style.setProperty('--tl-intro-u',Math.min(W,P[1])/100+'px');h.style.setProperty('--tl-intro-dy',(V-P[1])/2+'px')}}}catch(e){}})(window,document)`;
+export const INTRO_HEAD = `(function(w,d){try{var s=w.sessionStorage,h=d.documentElement,m=d.querySelector('meta[name=theme-color]'),n=w.webkit?.messageHandlers?.${INTRO_BRIDGE};if((n||w.matchMedia('(display-mode: standalone)').matches||w.navigator.standalone===true)&&!s.getItem('${INTRO_KEY}')){s.setItem('${INTRO_KEY}','1');h.setAttribute('data-intro',m?m.content:'');m&&(m.content='#141413');if(n){h.setAttribute('data-intro-wait','');h.style.setProperty('--tl-intro-u','${INTRO_NATIVE_U}');return}var S=w.screen,W=w.innerWidth,V=w.innerHeight,L=Math.max(S.width,S.height),K=Math.min(S.width,S.height),P=V>=W?[K,L]:[L,K];if(P[0]==W&&P[1]>=V&&P[1]-V<90){h.style.setProperty('--tl-intro-u',Math.min(W,P[1])/100+'px');h.style.setProperty('--tl-intro-dy',(V-P[1])/2+'px')}}}catch(e){}})(window,document)`;
 
 /**
  * Im <body>: die Fläche, die Ladezeile (window.__tlIntro(text, an), über `introTrack`/`introBooted`), das Ausblenden
  * (Klasse `o`, siehe Ablauf) und das Aufräumen (nach dem Ausblenden bzw. INTRO_OUT_MS später, beim Antippen).
+ * In der iPhone-App meldet der zweite Frame „shown“; Animation und Uhr laufen erst nach __tlIntroGo los (Funktionen v, U).
  */
 export const INTRO_BODY =
 	`<div id="${INTRO_ID}" aria-hidden="true"><div class="v"></div><div class="a"></div><div class="s"></div>` +
 	`<svg class="m" viewBox="168 352 688 320">${MARK}</svg>${WORD}` +
 	`<div class="t"><span>${INTRO_LOADING}</span><span class="b"><i></i></span></div></div>` +
-	`<script>(function(w,d){var e=d.getElementById('${INTRO_ID}'),h=d.documentElement,t=e.querySelector('span'),b=e.querySelector('i'),a=['${INTRO_LOADING}'],O=${JSON.stringify(Object.values(INTRO_STEP))},L=[],p=-1,r=0,n=0,N=Date.now,s=N(),c=s+${INTRO_SHOW_MS},q;function R(l){var i=O.indexOf(l);return i<0?9:i}function x(){var c=h.getAttribute('data-intro'),m=d.querySelector('meta[name=theme-color]');clearTimeout(q);e&&e.remove();e=null;w.__tlIntro=void 0;c&&m&&m.content=='#141413'&&(m.content=c);h.removeAttribute('data-intro');h.style.removeProperty('--tl-intro-u');h.style.removeProperty('--tl-intro-dy')}function y(l,k){t.textContent=l;t.className='k'+(++n%2)+(r?' y':'');b.style.transform='scaleX('+(r?1:(p+1)/(L.length+1))+')';c=k+${INTRO_READ_MS};q=setTimeout(g,${INTRO_READ_MS})}function g(){if(!e||q<0)return;var k=N();clearTimeout(q);if(k<s+${INTRO_MAX_MS}){if(k<c){q=setTimeout(g,c-k);return}if(p<L.length-1&&(p<0||a.indexOf(L[p])<0))return y(L[++p],k);if(a.length){q=setTimeout(g,s+${INTRO_MAX_MS}-k);return}if(!r){r=1;return y('${INTRO_READY}',k)}if(k<s+${INTRO_MIN_MS}){q=setTimeout(g,s+${INTRO_MIN_MS}-k);return}}e.classList.add('o');q=-1;setTimeout(x,${INTRO_OUT_MS}+150)}if(!h.hasAttribute('data-intro'))return x();w.__tlIntro=function(l,o){var i=a.indexOf(l);if(o){if(i>=0)return;a.push(l);if(l!='${INTRO_LOADING}'&&L.indexOf(l)<0){for(var j=L.length;j>p+1&&R(L[j-1])>R(l);)j--;L.splice(j,0,l);r=0}}else{if(i<0)return;a.splice(i,1)}g()};e.addEventListener('animationend',function(v){v.target==e&&v.animationName=="tl-intro-out"&&x()});e.addEventListener('pointerdown',x);g()})(window,document)</script>`;
+	`<script>(function(w,d){var e=d.getElementById('${INTRO_ID}'),h=d.documentElement,t=e.querySelector('span'),b=e.querySelector('i'),a=['${INTRO_LOADING}'],O=${JSON.stringify(Object.values(INTRO_STEP))},L=[],p=-1,r=0,n=0,N=Date.now,s=N(),c=s+${INTRO_SHOW_MS},q,B=w.webkit?.messageHandlers?.${INTRO_BRIDGE},F=w.requestAnimationFrame,W=h.hasAttribute('data-intro-wait'),Z=0,D=0;function R(l){var i=O.indexOf(l);return i<0?9:i}function E(){D||(D=1,Z&&B.postMessage('done'))}function U(){if(!e||!W)return;W=0;h.removeAttribute('data-intro-wait');s=N();c=s+${INTRO_SHOW_MS};g()}function v(i,u){F(function(t){i<20&&!(t-u<50)?v(i+1,t):U()})}function x(){if(!e)return;var c=h.getAttribute('data-intro'),m=d.querySelector('meta[name=theme-color]');clearTimeout(q);e.remove();e=null;w.__tlIntro=w.__tlIntroGo=void 0;E();c&&m&&m.content=='#141413'&&(m.content=c);h.removeAttribute('data-intro');h.removeAttribute('data-intro-wait');h.style.removeProperty('--tl-intro-u');h.style.removeProperty('--tl-intro-dy')}function y(l,k){t.textContent=l;t.className='k'+(++n%2)+(r?' y':'');b.style.transform='scaleX('+(r?1:(p+1)/(L.length+1))+')';c=k+${INTRO_READ_MS};q=setTimeout(g,${INTRO_READ_MS})}function g(){if(!e||W||q<0)return;var k=N();clearTimeout(q);if(k<s+${INTRO_MAX_MS}){if(k<c){q=setTimeout(g,c-k);return}if(p<L.length-1&&(p<0||a.indexOf(L[p])<0))return y(L[++p],k);if(a.length){q=setTimeout(g,s+${INTRO_MAX_MS}-k);return}if(!r){r=1;return y('${INTRO_READY}',k)}if(k<s+${INTRO_MIN_MS}){q=setTimeout(g,s+${INTRO_MIN_MS}-k);return}}e.classList.add('o');E();q=-1;setTimeout(x,${INTRO_OUT_MS}+150)}B&&F(function(){F(function(){Z=1;B.postMessage('shown');D&&B.postMessage('done')})});if(!h.hasAttribute('data-intro'))return x();w.__tlIntro=function(l,o){var i=a.indexOf(l);if(o){if(i>=0)return;a.push(l);if(l!='${INTRO_LOADING}'&&L.indexOf(l)<0){for(var j=L.length;j>p+1&&R(L[j-1])>R(l);)j--;L.splice(j,0,l);r=0}}else{if(i<0)return;a.splice(i,1)}g()};e.addEventListener('animationend',function(k){k.target==e&&k.animationName=="tl-intro-out"&&x()});e.addEventListener('pointerdown',x);W?(w.__tlIntroGo=function(){v(0)},q=setTimeout(U,${INTRO_WAIT_MS})):g()})(window,document)</script>`;
