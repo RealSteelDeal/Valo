@@ -83,14 +83,6 @@ export function restDue(items, it, logged, isDone) {
 /** Bereichsname über dem Titel nur, wenn er nicht schon im Titel steht (Timer und Checklisten heißen wie ihr Block). */
 export const crumbName = (st, title) => (st.blockName && !String(title).startsWith(st.blockName) ? st.blockName : '');
 
-// Füllwörter tragen keinen Inhalt: „Nur die Beine bewegen“ und „Nur die Arme bewegen“ sagen Verschiedenes.
-const FILLER = new Set(
-	'und oder aber die der das den dem des ein eine einen einem einer eines mit nur bis zur zum zu auf aus bei von vom für '
-		.concat('nach über unter vor ohne gegen durch nicht noch auch dann etwa sehr ganz immer wie als ist sind wird es sie du dich dir sich dein deine')
-		.split(' ')
-);
-const hintWords = (t) =>
-	new Set(String(t || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !FILLER.has(w)));
 /**
  * Checkliste (Korrektur B2, B25): beginnt der Übungshinweis mit derselben Dosis wie die Planzeile („1 × 15 je Seite,
  * Kabel …“ unter „1 × 15“), steht die Dosis nur einmal: „je Seite“ wandert an die Planzeile (`side`), der Hinweis
@@ -105,17 +97,4 @@ export function dosedHint(dose, hint) {
 	if (!m) return { side: false, hint };
 	const rest = h.slice(m[0].length);
 	return { side: !!m[1], hint: rest ? rest[0].toUpperCase() + rest.slice(1) : '' };
-}
-
-/**
- * Übungshinweis fast gleich dem Blockhinweis (G: nur Inhaltswörter ab 3 Zeichen ohne Füllwörter zählen; mindestens 2 davon,
- * bei einem Hinweis aus einem Inhaltswort dieses, und 60 % seiner Inhaltswörter stehen schon im Blockhinweis),
- * z. B. „Aufwärmen, Puls langsam hochfahren“ unter „Puls langsam hochfahren, locker bleiben.“ Dann zeigt die Einheit nur den
- * Blockhinweis; der gehört zur Routine und erscheint immer.
- */
-export function sameHint(blockHint, itemHint) {
-	const a = hintWords(blockHint), b = hintWords(itemHint);
-	if (!a.size || !b.size) return false;
-	const hit = [...b].filter((w) => a.has(w)).length;
-	return hit >= Math.min(2, b.size) && hit / b.size >= 0.6;
 }

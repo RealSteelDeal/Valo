@@ -3,7 +3,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { readNotify, saveNotify, sortPlan, planEntry, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
-import { schedulePush, cancelPush, scheduleUploadCheck, flushPushQueue, PUSH_QUEUE } from '../../src/lib/push.js';
+import { schedulePush, cancelPush, scheduleUploadCheck, flushPushQueue, PUSH_QUEUE, refreshPush, forgetReport, REPORT_EVERY_MS } from '../../src/lib/push.js';
 
 let calls;
 beforeEach(() => {
@@ -157,4 +157,62 @@ test('Ohne Netz: Pausen-Mitteilung wartet, ein Abbruch storniert, bei Netz nur n
 	await cancelPush('S|', true);
 	q = JSON.parse(localStorage.getItem(PUSH_QUEUE));
 	assert.deepEqual(Object.values(q).map((j) => j.op), ['cancel']);
+});
+
+test('Abo beim Öffnen der App und danach höchstens einmal am Tag melden, auch bei gleicher Adresse', async () => {
+	const raw = Buffer.alloc(65, 7);
+	const key = raw.toString('base64url');
+	let same = raw, down = false, unsubscribed = 0;
+	const sub = () => ({
+		endpoint: 'https://push.example/a', options: { applicationServerKey: new Uint8Array(same).buffer },
+		unsubscribe: async () => { unsubscribed++; current = null; },
+		toJSON: () => ({ endpoint: 'https://push.example/a', keys: { p256dh: 'p', auth: 'a' } })
+	});
+	let current = sub();
+	const reg = { pushManager: { getSubscription: async () => current, subscribe: async () => { same = raw; return (current = sub()); } } };
+	const had = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
+	const NAMES = ['PushManager', 'Notification', 'window', 'location'];
+	const g = Object.fromEntries(NAMES.map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+	globalThis.window = globalThis;
+	globalThis.location = { origin: 'https://valo.example' };
+	Object.defineProperty(navigator, 'serviceWorker', { value: { getRegistration: async () => reg, ready: Promise.resolve(reg) }, configurable: true });
+	globalThis.PushManager = class {};
+	globalThis.Notification = { permission: 'granted' };
+	pb.send = async (path) => { calls.push(path); if (down) throw new Error('Failed to fetch'); return path === '/api/push/key' ? { publicKey: key } : {}; };
+	const told = () => calls.filter((p) => p === '/api/push/subscribe').length;
+	const realNow = Date.now;
+	try {
+		localStorage.setItem('tl-push-device', 'https://push.example/a');
+		forgetReport();
+		await refreshPush();
+		await refreshPush();
+		assert.equal(told(), 1, 'einmal nach dem Start');
+		const at = realNow();
+		Date.now = () => at + REPORT_EVERY_MS + 60_000;
+		down = true;
+		await refreshPush();
+		assert.equal(told(), 1);
+		down = false;
+		await refreshPush();
+		assert.equal(told(), 2, 'nach einem Fehlschlag beim nächsten Mal');
+		// während des Meldens ausgeschaltet: nicht still wieder anmelden
+		forgetReport();
+		const send = pb.send;
+		pb.send = async (path, o) => { if (path === '/api/push/key') localStorage.removeItem('tl-push-device'); return send(path, o); };
+		await refreshPush();
+		assert.equal(told(), 2);
+		assert.equal(localStorage.getItem('tl-push-device'), null);
+		pb.send = send;
+		localStorage.setItem('tl-push-device', 'https://push.example/a');
+		forgetReport();
+		same = Buffer.alloc(raw.length, 1); // Server hat einen neuen Schlüssel
+		current = sub();
+		await refreshPush();
+		assert.equal(unsubscribed, 1);
+		assert.equal(told(), 3);
+	} finally {
+		Date.now = realNow;
+		if (had) Object.defineProperty(navigator, 'serviceWorker', had); else delete navigator.serviceWorker;
+		for (const k of NAMES) if (g[k]) Object.defineProperty(globalThis, k, g[k]); else delete globalThis[k];
+	}
 });

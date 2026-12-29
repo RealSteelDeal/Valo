@@ -30,7 +30,7 @@ const kgText = (kg) => `${numDe(kg)} kg`;
 export function reviewRows(entries, key, before = REVIEW_BEFORE, now = new Date()) {
 	return (entries || [])
 		.filter((e) => +serverDate(e.started) < before && (e.sets || []).some((s) => s.key === key))
-		.sort((a, b) => Date.parse(b.started) - Date.parse(a.started))
+		.sort((a, b) => serverDate(b.started) - serverDate(a.started))
 		.map((e) => {
 			const sets = e.sets.filter((s) => s.key === key);
 			const work = sets.filter(isWork);

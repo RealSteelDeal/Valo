@@ -77,6 +77,10 @@ func Handler(fsys fs.FS, indexFallback bool) func(*core.RequestEvent) error {
 		if v := CacheControl(name, exists); v != "" {
 			e.Response.Header().Set("Cache-Control", v)
 		}
+		if exists && path.Ext(name) == ".webmanifest" {
+			// Go kennt die Endung nicht und riete text/plain
+			e.Response.Header().Set("Content-Type", "application/manifest+json")
+		}
 		return serve(e)
 	}
 }

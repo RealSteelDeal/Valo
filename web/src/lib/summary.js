@@ -49,7 +49,7 @@ export function recordCompare(r, now = new Date()) {
 	const day = shortDay(r.prevDate, now);
 	const when = day ? ` (${day})` : '';
 	// Erst der neue Wert, dann der alte – ohne Pfeil (UX-Prüfung E30)
-	if (r.type === 'cardio') return `${metricText(r.metric, r.value)} – vorher ${metricText(r.metric, r.prev)}${when}`;
+	if (r.type === 'cardio') return `${metricText(r.metric, r.value, r.device)} – vorher ${metricText(r.metric, r.prev, r.device)}${when}`;
 	if (r.type === 'time') return `${r.seconds}${NB}s${plus} – vorher ${r.prevSeconds}${NB}s${when}`;
 	if (r.type === 'kg' && r.prevKg) return `${kg(r.kg)}${NB}×${NB}${r.reps} – vorher ${kg(r.prevKg)}${r.prevReps ? `${NB}×${NB}${r.prevReps}` : ''}${when}`;
 	if (r.type === 'reps') return `${r.reps}${NB}Wdh${plus} – vorher ${r.prevReps}${NB}Wdh${when}`;

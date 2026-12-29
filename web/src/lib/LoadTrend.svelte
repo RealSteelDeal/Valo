@@ -6,10 +6,11 @@
 	import { fmtNum } from './chart.js';
 	import { loadTrend } from './period.js';
 
-	/** weeks: `weekSummary`-Wochen in zeitlicher Folge; nowStart: Montag der laufenden Woche */
-	let { weeks = [], nowStart, label = 'Trainingslast pro Woche' } = $props();
-	const shown = $derived(weeks.filter((k) => k.load || k.start < nowStart));
-	const trend = $derived(loadTrend(weeks, nowStart));
+	/** weeks: `weekSummary`-Wochen in zeitlicher Folge; from: Montag der ersten gezeigten Woche (die Wochen davor sind
+	    Vorlauf für den Ø, sonst mittelte die erste Woche nur sich selbst); nowStart: Montag der laufenden Woche */
+	let { weeks = [], from = null, nowStart, label = 'Trainingslast pro Woche' } = $props();
+	const shown = $derived(weeks.filter((k) => (!from || k.start >= from) && (k.load || k.start < nowStart)));
+	const trend = $derived(loadTrend(weeks, nowStart).filter((t) => !from || t.date >= from));
 	const trendBy = $derived(new Map(trend.map((t) => [+t.date, t.value])));
 	const rows = $derived([...shown].reverse());
 </script>

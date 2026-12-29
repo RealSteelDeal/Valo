@@ -23,6 +23,24 @@ async function ausdauer10(page) {
 }
 const titles = (spot) => new RegExp(`^(${COUNTDOWN[spot].titles.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{\w+\\\}/g, '\\d+')).join('|')})$`);
 
+test('Alle sechs Werte offen: der Hinweis liegt über dem Titel, Ring und Felder bleiben stehen', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' }); // sonst pulsiert der Ring beim Hinweis
+	await page.setViewportSize({ width: 390, height: 844 });
+	await ausdauer10(page);
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await page.getByRole('button', { name: /^Weitere Werte/ }).click();
+	const top = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top);
+	const before = [await top('.timer .dial'), await top('.vals')];
+	await page.clock.fastForward('04:58');
+	await page.clock.runFor(3000);
+	const hint = page.locator('.cdhint');
+	await expect(hint).toHaveAttribute('data-spot', 'half');
+	expect(await top('.timer .dial')).toBe(before[0]);
+	expect(await top('.vals')).toBe(before[1]);
+	const h = await hint.boundingBox();
+	expect(h.y + h.height).toBeLessThanOrEqual(before[0] + 1);
+});
+
 test('Ausdauer-Timer: Stufen, Hinweiskarte, „Letzte Minute“ bis 0, Geschafft mit Überzeit, „Noch etwas dranhängen?“', async ({ page }) => {
 	await ausdauer10(page);
 	const dial = page.locator('.timer .dial');

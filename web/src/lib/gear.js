@@ -25,8 +25,6 @@ export const GEAR_KEYS = GEAR.map((g) => g.key);
 export const HOME_GEAR = GEAR.filter((g) => g.home).map((g) => g.key);
 const BY = Object.fromEntries(GEAR.map((g) => [g.key, g]));
 export const gearLabel = (key) => BY[key]?.label || '';
-/** Gemeinsamer Kurzname für Filter und Formular (L-S10). */
-export const gearName = (key) => BY[key]?.name || '';
 const gearShort = (key) => BY[key]?.short || '';
 
 /** Gültige Ausrüstung: Keys bzw. ODER-Listen aus mindestens 2 Keys; Unbekanntes fällt weg; kein Array → null (unbekannt). */

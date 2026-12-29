@@ -11,7 +11,7 @@
 	import { liveState, lastInput } from '$lib/liveGate.js';
 	import { goto } from '$app/navigation';
 	import { cachedCatalog, cachedLastValues, defaultReps, minReps, loadHint, breakHold, warmupSets, dropLoad, routines, sessionPlan } from '$lib/data';
-	import { restBlocks, restScale, restOps } from '$lib/restCut.js';
+	import { restBlocks, restScale, restOps, splitCut } from '$lib/restCut.js';
 	import { changeText, planSeconds } from '$lib/budget.js';
 	import { shownDuration, learnedMinutes } from '$lib/duration.js';
 	import BudgetSheet from '$lib/BudgetSheet.svelte';
@@ -526,11 +526,47 @@
 		if (n === stepIdx) return;
 		const dir = Math.sign(n - stepIdx);
 		s.step = n;
+		// Eine frühere Wahl im Supersatz gilt beim Wiederkommen nicht mehr: es steht da, was dran ist (sonst überspränge › Übung A)
+		delete grpView[steps[n].id];
 		rirAsk = null;
 		closeToast(); // der Hinweis gehört zum alten Schritt und läge sonst über dem neuen (UX-Prüfung E35, G-W8)
 		persist();
 		scrollTo({ top: 0 });
 		if (cue) enterStep(dir, 24, 180);
+	}
+
+	// ‹ › und Wischen (Lukas 29. 12. 2026): Übungen im Wechsel sind eigene Halte – Beinpresse, Latzug, dann der nächste
+	// Schritt, zurück ebenso. Vorwärts nur zu offenen Übungen; ist der Schritt fertig, geht › gleich weiter.
+	function moveTarget(dir) {
+		if (cur?.group && !skipped(cur.blockId) && !(dir > 0 && stepDone(cur))) {
+			const at = cur.items.findIndex((x) => x.id === grpShown(cur));
+			const g = dir > 0 ? cur.items.slice(at + 1).find((x) => !isDone(x)) : cur.items.slice(0, Math.max(0, at)).findLast((x) => !dropped(x));
+			if (g) return { g };
+		}
+		const st = steps[stepIdx + dir];
+		return st ? { st } : null;
+	}
+	const fwd = $derived(s && !s.ended ? moveTarget(1) : null);
+	const rew = $derived(s && !s.ended ? moveTarget(-1) : null);
+	function move(dir, cue = true) {
+		const t = dir > 0 ? fwd : rew;
+		if (!t) return;
+		if (t.g) {
+			if (cue) showGroup(cur, t.g);
+			else grpView[cur.id] = t.g.id;
+			scrollTo({ top: 0 });
+			return;
+		}
+		const back = dir < 0 && t.st.group ? t.st.items.findLast((x) => !dropped(x)) : null;
+		go(stepIdx + dir, cue);
+		if (back) grpView[t.st.id] = back.id;
+	}
+
+	/** ›: nächste Übung bzw. nächster Schritt, am letzten Schritt die Übersicht */
+	function goNext() {
+		if (!fwd) return void (overview = true);
+		if (!fwd.g) previewFrom = nextMode === 'preview' ? cur.id : null;
+		move(1);
 	}
 
 	// Wischen zwischen Schritten: Die Karte folgt dem Finger, an den Enden mit Widerstand.
@@ -555,7 +591,7 @@
 		}
 		if (e.cancelable) e.preventDefault();
 		const d = t.clientX - sw.x;
-		const edge = (d > 0 && stepIdx === 0) || (d < 0 && stepIdx === steps.length - 1);
+		const edge = !(d > 0 ? rew : fwd);
 		sw.off = edge ? rubber(d) : d;
 		sw.edge = edge;
 		sample(sw.samples, { x: t.clientX, t: e.timeStamp });
@@ -570,12 +606,12 @@
 		const v = -dir * velocity(g.samples, 'x');
 		stepEl.style.transform = '';
 		if (e.type === 'touchend' && !g.edge && commits(Math.abs(g.off), w, v, { ratio: 0.25, minV: 0.4 })) {
-			if (reducedMotion()) return go(stepIdx + dir, false);
+			if (reducedMotion()) return move(dir, false);
 			stepAnim = stepEl.animate([{ transform: `translateX(${g.off}px)` }, { transform: `translateX(${-dir * w}px)` }], { duration: settleMs(w - Math.abs(g.off), v, 100, 220), easing: EASE_OUT, fill: 'forwards' });
 			const out = stepAnim;
 			out.onfinish = () => {
 				out.cancel();
-				go(stepIdx + dir, false);
+				move(dir, false);
 				enterStep(dir, w * 0.4, 240);
 			};
 			return;
@@ -1363,7 +1399,7 @@
 	let restCutFor = $state.raw(null);
 	const keepRestCut = holder();
 	const restCutView = $derived(keepRestCut(restCutFor));
-	const openRest = () => restBlocks(blocks, { skipped, dropped, logged: (it) => setsOf(it).length, checked: (it) => !!s.checks[it.id] || omitted(it), seconds: secOf, ran: (it) => ranSec(it), begun: (id) => begun(id) || checkedIn(id) || items.some((x) => x.block === id && x.type === 'timer' && ranSec(x) > 0) });
+	const openRest = () => restBlocks(blocks, { skipped, dropped, logged: (it) => setsOf(it).length, more: (it) => s.more?.[it.id], warm: (it) => warmOf(it).length > 0, checked: (it) => !!s.checks[it.id] || omitted(it), seconds: secOf, ran: (it) => ranSec(it), begun: (id) => begun(id) || checkedIn(id) || items.some((x) => x.block === id && x.type === 'timer' && ranSec(x) > 0) });
 	const canCutRest = $derived(!!s && !s.ended && items.some((it) => !isDone(it)));
 	function openRestCut() {
 		const rest = $state.snapshot(openRest());
@@ -1381,7 +1417,7 @@
 	function applyRestCut(cut, minutes) {
 		const ops = restOps(cut);
 		const durBefore = Object.fromEntries(ops.dur.filter((d) => itemOf(d.id)).map((d) => [d.id, secOf(itemOf(d.id))]));
-		const before = $state.snapshot({ less: s.less ?? null, budget: s.plan.budget ?? null });
+		const before = $state.snapshot({ less: s.less ?? null, more: s.more ?? null, budget: s.plan.budget ?? null });
 		if (!s.skip) s.skip = {};
 		for (const id of ops.skip) {
 			s.skip[id] = true;
@@ -1390,7 +1426,11 @@
 		for (const d of ops.dur) if (itemOf(d.id)) adjustDur(itemOf(d.id), d.by / 60);
 		if (Object.keys(ops.less).length) {
 			if (!s.less) s.less = {};
-			for (const [id, n] of Object.entries(ops.less)) s.less[id] = (Number(s.less[id]) || 0) + n;
+			for (const [id, n] of Object.entries(ops.less)) {
+				const { more, less } = splitCut(n, s.more?.[id]);
+				if (more) s.more[id] -= more;
+				if (less) s.less[id] = (Number(s.less[id]) || 0) + less;
+			}
 		}
 		// Spur wie beim gekürzten Start (plan.budget), Zeiten für die ganze Einheit: bisher gelaufen plus Rest. Ohne
 		// „Kürzer“ beim Start trägt sie `rest`: der Planvorschlag (S9) zählt nur das Budget vom Start.
@@ -1414,6 +1454,7 @@
 			// zurück auf die Dauer davor, nicht um die Kürzung verlängern (adjustDur kürzt nie unter das Gelaufene)
 			for (const [id, sec] of Object.entries(durBefore)) if (itemOf(id)) adjustDur(itemOf(id), (sec - secOf(itemOf(id))) / 60);
 			if (before.less) s.less = before.less; else delete s.less;
+			if (before.more) s.more = before.more; else delete s.more;
 			if (before.budget) s.plan.budget = before.budget; else delete s.plan.budget;
 			persist();
 		});
@@ -1436,9 +1477,9 @@
 	$effect(() => {
 		if (band !== 'measure' || !s || s.ended || stepIdx !== 0 || previewStep) return;
 		const id = requestAnimationFrame(() => {
-			const act = document.querySelector('section.step button.go, section.step button.primary');
+			// der ganze Schritt muss darunter Platz haben, nicht nur die Hauptaktion (Lukas 29. 12. 2026: Felder waren abgeschnitten)
 			const nav = document.querySelector('.stepnav');
-			const over = act && nav && act.getBoundingClientRect().bottom > nav.getBoundingClientRect().top;
+			const over = stepEl && nav && stepEl.getBoundingClientRect().bottom > nav.getBoundingClientRect().top;
 			band = over ? 'off' : 'on';
 		});
 		return () => cancelAnimationFrame(id);
@@ -1940,7 +1981,8 @@
 		// Hinweise auch bei gesperrtem Handy: nur Halbzeit und noch 3 min als Mitteilung (Lukas 19. 12. 2026), immer ohne Werte
 		// und ohne Puls (E6, Regel 11). Erst die alten stornieren, dann planen (sonst storniert ein spät ankommendes Storno die
 		// neuen); nur noch kommende Marken.
-		if (!hintTimer(it)) return;
+		// Spricht der Trainer nicht mehr, fallen die vorher geplanten Hinweise weg (sonst kämen sie zu den alten Zeiten)
+		if (!hintTimer(it)) { if (hintLong(it)) cancelPush(`${timerRef(it)}|h`, true); return; }
 		const since = t.since;
 		Promise.resolve(cancelPush(`${timerRef(it)}|h`, true)).then(() => {
 			const cur = s?.timers?.[it.id];
@@ -1955,10 +1997,12 @@
 	}
 	function cancelTimerPush(it) {
 		cancelPush(timerRef(it));
-		if (hintTimer(it)) cancelPush(`${timerRef(it)}|h`, true);
+		// ohne `voiceOn`: Hinweise, die noch mit Trainer geplant wurden, sonst kämen sie nach dem Anhalten trotzdem
+		if (hintLong(it)) cancelPush(`${timerRef(it)}|h`, true);
 	}
 	// Countdown-Hinweise (Lukas 18. 12. 2026): nur am Ausdauer-Timer ab 5 min und nur, wenn der Trainer spricht (Regel 1)
-	const hintTimer = (it) => zone2Block(it) && secOf(it) >= HINT_MIN_SEC && voiceOn();
+	const hintLong = (it) => zone2Block(it) && secOf(it) >= HINT_MIN_SEC;
+	const hintTimer = (it) => hintLong(it) && voiceOn();
 	// Nummer des Timers unter den Ausdauer-Timern: je Stelle kein Satz zweimal in einer Einheit (Wechselregel 6)
 	const hintOrdinal = (it) => Math.max(0, items.filter((x) => x.type === 'timer' && zone2Block(x)).findIndex((x) => x.id === it.id));
 	const midBefore = (it) => {
@@ -2214,7 +2258,11 @@
 		// Schrittleiste manchmal an der alten Stelle mitten im Bild stehen (Rückmeldung 9. 12. 2026). Danach die Scrollposition
 		// auf das neue Maximum setzen und die Leiste einmal neu anordnen lassen.
 		let fixFrame = 0;
+		// Offene Tastatur: iOS verschiebt die Seite selbst, bis das Feld darüber steht (scrollY liegt dann über dem Maximum).
+		// Kopfzeile verkleinern oder Scrollposition zurücksetzen schöbe das Feld wieder hinter die Tastatur (Lukas 29. 12. 2026).
+		const typingNow = () => !!document.activeElement?.matches?.('input:not([type="range"], [type="checkbox"], [type="radio"]), textarea');
 		const refixNav = () => {
+			if (typingNow()) return;
 			cancelAnimationFrame(fixFrame);
 			fixFrame = requestAnimationFrame(() => {
 				const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
@@ -2231,10 +2279,14 @@
 		const unSteps = loadSteps.on((v) => (stepCfg = v));
 		plates.sync(); // Scheiben eines anderen Geräts übernehmen bzw. offline Eingerichtetes nachreichen
 		// Hysterese: Die Kopfzeile ändert beim Umschalten ihre Höhe und damit scrollY; eine einzige Schwelle würde flackern.
-		const onScroll = () => { if (!compact && scrollY > 64) compact = true; else if (compact && scrollY < 8) compact = false; };
+		const onScroll = () => { if (typingNow()) return; if (!compact && scrollY > 64) compact = true; else if (compact && scrollY < 8) compact = false; };
 		addEventListener('scroll', onScroll, { passive: true });
+		// Tastatur zu: Kopfzeile und Schrittleiste nachziehen (nicht beim Wechsel von Feld zu Feld)
+		let settle = 0;
+		const onFieldLeave = () => { clearTimeout(settle); settle = setTimeout(() => { onScroll(); refixNav(); }, 300); };
+		addEventListener('focusout', onFieldLeave);
 		const releaseWake = keepAwake();
-		return () => { gone = true; navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('pointerdown', unlockAudio, { capture: true }); removeEventListener('click', onTapCapture, { capture: true }); removeEventListener('input', onInput, true); removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); clearTimeout(typing); unPlates(); unSteps(); releaseWake(); unHr(); toasts.clear(); };
+		return () => { gone = true; navRo?.disconnect(); cancelAnimationFrame(fixFrame); clearInterval(iv); removeEventListener('scroll', onScroll); removeEventListener('focusout', onFieldLeave); clearTimeout(settle); removeEventListener('pointerdown', unlockAudio, { capture: true }); removeEventListener('click', onTapCapture, { capture: true }); removeEventListener('input', onInput, true); removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); clearTimeout(typing); unPlates(); unSteps(); releaseWake(); unHr(); toasts.clear(); };
 	});
 	// Was die Teile der Seite (FinishView …) lesen und auslösen; Getter, damit sie den aktuellen Stand sehen
 	// Abschluss: bleibt über „Zurück“ und erneutes Beenden erhalten, deshalb hier und nicht in FinishView
@@ -2313,7 +2365,7 @@
 		{#if cur}
 			{#if stepIdx === 0 && !previewStep && band !== 'off'}
 				<!-- Foto-Kopf nur auf Schritt 1 (Lukas 19. 12. 2026, E1): Stimmung zum Start, ab Schritt 2 volle Fläche für die Bedienung.
-				     Schiebt er die Hauptaktion unter die Schrittleiste, entfällt er (Regel „Fotos“: Hauptaktion bleibt ganz sichtbar). -->
+				     Hat der Schritt darunter nicht ganz Platz, entfällt er und das Foto liegt hinter der Kopfzeile. -->
 				<div class="startband" class:measure={band === 'measure'} data-testid="start-photo">
 					<PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} turn={photoTurnNow} device={plannedDevice(blocks)} height="100%" />
 					<p class="sb-txt"><span class="sb-eye">Los geht's · Schritt 1 von {steps.length}</span><Dots class="sb-flow" parts={blocks.filter((b) => !skipped(b.id)).map((b) => b.name)} /></p>
@@ -2453,8 +2505,8 @@
 				{/if}
 				{#if grpThen}
 					<!-- Supersatz ohne Pause dazwischen: „Danach B Latzug (gleich, ohne Pause)“, Tipp wechselt den Reiter (E5) -->
-					<button class="then" onclick={() => (grpView[cur.id] = grpThen.it.id)}>
-						<small>Danach</small>{' '}<b>{grpThen.letter}{' '}{shortName(grpThen.it.name)}</b>{' '}<span class="nopause">· ohne Pause</span>
+					<button class="then" onclick={() => showGroup(cur, grpThen.it)}>
+						<small>Danach</small>{' '}<b>{grpThen.letter}{' '}{tabName(cur, grpThen.it)}</b>{' '}<span class="nopause">· ohne Pause</span>
 						<ChevronRight class="tc" aria-hidden="true" />
 					</button>
 				{:else if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
@@ -2481,15 +2533,12 @@
 		{/if}
 		{#if steps.length}
 		<nav class="stepnav" aria-label="Schritte">
-			<button class="nav prev" disabled={stepIdx === 0} onclick={() => go(stepIdx - 1)} aria-label="Vorheriger Schritt"><ChevronLeft /></button>
+			<button class="nav prev" disabled={!rew} onclick={() => move(-1)} aria-label={rew?.g ? `Vorherige Übung: ${tabName(cur, rew.g)}` : 'Vorheriger Schritt'}><ChevronLeft /></button>
 			<button class="nav ov" onclick={() => (overview = true)} aria-haspopup="dialog" aria-label="{stepIdx + 1}/{steps.length} Übersicht: Schritt {stepIdx + 1} von {steps.length}"><List /></button>
-			<!-- Ruhige Leiste (18. 12. 2026): nur Symbole; › geht immer weiter (ein offener Schritt bleibt in der Übersicht offen),
+			<!-- Ruhige Leiste (18. 12. 2026): nur Symbole; › geht immer weiter, bei Übungen im Wechsel erst zur zweiten (ein offener Schritt bleibt in der Übersicht offen),
 			     am letzten Schritt öffnet › die Übersicht – beendet wird nur über ✕ bzw. „Einheit beenden“ in der Übersicht -->
-			{#if nextStep}
-				<button class="nav next" data-mode={nextMode} class:primary={nextMode === 'next' && !restOn} onclick={() => { previewFrom = nextMode === 'preview' ? cur.id : null; go(stepIdx + 1); }} aria-label="{NEXT_LABELS[nextMode]}: nächster Schritt"><ChevronRight /></button>
-			{:else}
-				<button class="nav next" data-mode="last" class:primary={stepDone(cur) && !restOn} onclick={() => (overview = true)} aria-haspopup="dialog" aria-label="Übersicht: letzter Schritt, Einheit beenden"><ChevronRight /></button>
-			{/if}
+			<!-- ein Knopf für alle Fälle: ein eigener je Zweig verlöre beim Antippen den Fokus -->
+			<button class="nav next" data-mode={fwd?.g ? 'group' : nextStep ? nextMode : 'last'} class:primary={!fwd?.g && !restOn && (nextStep ? nextMode === 'next' : stepDone(cur))} onclick={goNext} aria-haspopup={fwd ? undefined : 'dialog'} aria-label={fwd?.g ? `Nächste Übung: ${tabName(cur, fwd.g)}` : nextStep ? `${NEXT_LABELS[nextMode]}: nächster Schritt` : 'Übersicht: letzter Schritt, Einheit beenden'}><ChevronRight /></button>
 		</nav>
 		{/if}
 		{:else}
@@ -2634,14 +2683,14 @@
 	main.focus { padding-bottom: calc(96px + env(safe-area-inset-bottom)); touch-action: pan-y pinch-zoom; }
 	/* Platz unter einer neu erscheinenden Zeile (RIR): Leiste + Rückgängig-Hinweis, mit Pause zusätzlich das Panel */
 	main.focus { --reveal-bottom: calc(176px + env(safe-area-inset-bottom)); }
-	.step { margin-top: 10px; }
+	.step { margin-top: 0; }
 	.startband.measure { visibility: hidden; }
 	.startband { position: relative; height: 112px; margin: 0 calc(-1 * var(--page-pad)); display: flex; align-items: flex-end; overflow: hidden; }
 	.sb-txt { position: relative; z-index: 1; margin: 0; padding: 0 var(--page-pad) 4px; display: grid; gap: 2px; text-align: left; }
 	.sb-eye { font: var(--eyebrow-weight, 700) var(--fs-xs) var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-ink); }
 	.sb-txt :global(.sb-flow) { font-size: var(--fs-sm); color: var(--foreground); }
 	/* Ruhige Einheit (18. 12. 2026): Titelzeile mit Bild, Name und ⋯, darunter leise Zeile „Block · n min“ (Satzschrift) */
-	.thead { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+	.thead { display: flex; align-items: center; gap: 12px; margin-top: 0; }
 	.thead h2 { flex: 1; min-width: 0; }
 	.thead .more { flex: none; align-self: center; }
 	.morelist { display: grid; }

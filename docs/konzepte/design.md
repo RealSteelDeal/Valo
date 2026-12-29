@@ -876,7 +876,7 @@ Je Baustein: **Anatomie · Varianten/Zustände · Maße · Do / Don't**. Die Rei
 |---|---|---|---|---|
 | Liniendiagramm | Raster `--chart-grid`, Achsen, Linie `--chart-1` 2,5 px, Punkte, Ø-Linie gestrichelt `--chart-trend` + Beschriftung, Ziellinie, Endwert, Fadenkreuz + Tooltip, Tastatur | wartend (hohler Punkt), blass bei Trend, y-Grenzen | Höhe 200 px | Do: Werte auch als Tabelle |
 | Wochen-Säulen | Säulen gestapelt Ausdauer (`--chart-1`)/Aufwärmen (`--chart-2`), Soll-Treppe, WHO-150-Linie, Legende | Hervorhebung, Tooltip, wartend | Säule ≥ 16 px | Don't: Ampelfarben für WHO |
-| Timer-Ring | Spur `--muted`, Füllung in der Farbstufe des Countdowns (Kapitel 10), Restzeit `tl-num--xl`, „von X min“ | läuft, pausiert, Ausdauer, letzte Sekunden | 196 px, Strich 6 px (letzte Stufe 7,5 px) | Do: ohne Transition, solange er läuft |
+| Timer-Ring | Spur `--muted`, Füllung in der Farbstufe des Countdowns (Kapitel 10), Restzeit `tl-num--xl`, „von X min“ | läuft, pausiert, Ausdauer, letzte Sekunden | 148 bis 196 px nach Bildschirmhöhe (ohne Gerät und mit allen sechs Werten ab 140 px), Strich 6 px (letzte Stufe 7,5 px) | Do: ohne Transition, solange er läuft |
 | Scheiben-Stapel (`PlateBar3d`, seit 28. 12. 2026) | räumlich gezeichnete Hantel, Scheiben nach Gewicht hoch in den Farben `--plate-*` | je Seite | – | Do: Beladung immer auch als Text |
 | Diagrammfarben | `--chart-1…5` | Reihe 1 wählbar | – | Do: Strichart/Punktform zusätzlich |
 | Zeitraum-Umschalter | Segment im Verlauf je Bereich (z. B. Ausdauer je Gerät) | – | 44 px | Woche/Monat/Jahr im Überblick seit 24. 12. 2026 (`PeriodNav`); übrige Bereiche offen |

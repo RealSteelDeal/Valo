@@ -15,7 +15,7 @@
 	import InfoButton from './InfoButton.svelte';
 	import { holder } from './gesture.js';
 	import { shareContent, shareableRecords, altText, fileName, layout, SHARE_DEFAULTS } from './shareCard.js';
-	import { renderShareImage } from './shareImage.js';
+	import { renderShareImage, IMAGE_FAILED } from './shareImage.js';
 	import { fileOutMode, giveFile, SHARE_FAILED } from './fileOut.js';
 	import { isNative } from './platform.js';
 	import Share2 from '@lucide/svelte/icons/share-2';
@@ -34,6 +34,7 @@
 	let mode = $state(null);
 	let busy = $state(false);
 	let fail = $state('');
+	let broken = $state(false); // Bild ließ sich nicht zeichnen: sonst bliebe „Als Bild teilen“ ohne Grund gesperrt
 
 	const recs = $derived(view ? shareableRecords(view.records) : []);
 	const content = $derived(view ? shareContent(kind, view, { ...opts, recordIndex: recIdx }) : null);
@@ -60,7 +61,9 @@
 		clearTimeout(timer);
 		timer = setTimeout(async () => {
 			const f = await render($state.snapshot(c)).catch(() => null);
-			if (n !== seq || !f) return;
+			if (n !== seq) return;
+			broken = !f;
+			if (!f) return;
 			const next = URL.createObjectURL(f);
 			const old = url;
 			file = f;
@@ -112,6 +115,7 @@
 			<!-- L-T31: die Grenze bleibt sichtbar (Folge der Handlung), wo das Bild entsteht, hinter dem Info-Knopf (L-T00) -->
 			<p class="mute note noteline">Ohne Puls, Körperdaten und Profil.<InfoButton small kind="info" title="Wo entsteht das Bild?" controls="share-where" bind:open={whereOpen} /></p>
 			{#if whereOpen}<div class="tl-bubble" id="share-where"><b class="tl-bubble-title">Wo entsteht das Bild?</b>Das Bild entsteht auf diesem Gerät.</div>{/if}
+			{#if broken}<Message kind="error" text={IMAGE_FAILED} />{/if}
 			{#if fail}
 				<Message kind="error" text={fail} />
 				{#if canDownload}<button type="button" class="tl-textbtn" onclick={save}>Bild sichern</button>{/if}

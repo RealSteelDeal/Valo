@@ -227,12 +227,6 @@ export function pauseSpans(prog) {
 	return [...v.breaks.map((b) => ({ ...b, legacy: false })), ...legacy].sort((a, b) => ord(a.from) - ord(b.from));
 }
 
-/** Ist der Tag `key` (YYYY-MM-DD oder Date) pausiert? */
-export function pausedDay(prog, key) {
-	const k = typeof key === 'string' ? key : dayKey(key);
-	return pauseSpans(prog).some((p) => p.from <= k && k <= p.to);
-}
-
 /** Prüfer Tag → pausiert, für Termin-Modell und Erinnerungen (einmal gerechnet). */
 export function pausedDays(prog) {
 	const spans = pauseSpans(prog);

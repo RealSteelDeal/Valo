@@ -184,6 +184,9 @@ export function monthRows(year, totals, { now = new Date(), weeksOf = () => [] }
 	return rows;
 }
 
+/** So viele Wochen vor der ersten gezeigten braucht der Ø, damit er dort schon über vier Wochen rechnet. */
+export const TREND_LEAD = 3;
+
 /**
  * Ø 4 Wochen der Trainingslast (G): Mittel der Woche und der drei davor, nur über Wochen mit Anstrengungsangabe; ein
  * Wert erst, sobald vier solche Wochen im übergebenen Zeitraum vorliegen und mindestens zwei davon im Fenster. Die laufende Woche bekommt keinen Wert (sie ist noch nicht zu Ende).

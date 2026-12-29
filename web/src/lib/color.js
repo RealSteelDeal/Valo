@@ -376,8 +376,6 @@ export function tokensContrast(tok) {
 	for (const ink of ['--primary-ink', '--info-ink']) for (const s of ['--background', '--card', '--muted', '--surface-raised']) pairs.push([ink, s]);
 	return Math.min(...pairs.map(([a, b]) => c(a, b)));
 }
-/** Dasselbe für ein Theme, einen Modus und eine Wahl. */
-export const textContrast = (t, m, colors) => tokensContrast(colorTokens(t, m, choiceOf(t, colors)));
 /** „5,2 : 1“ – abgerundet, damit die Anzeige nie mehr verspricht, als gerechnet ist. */
 export const ratioText = (x) => `${(Math.floor(x * 10) / 10).toFixed(1).replace('.', ',')} : 1`;
 

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -560,15 +561,33 @@ func TestWeekHelpers(t *testing.T) {
 	}
 }
 
+// pushSources: alle Go-Dateien der Mitteilungen ohne Tests. Keine feste Liste, sonst rutscht eine neue Datei durch.
+func pushSources(t *testing.T) []string {
+	t.Helper()
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := slices.DeleteFunc(files, func(f string) bool { return strings.HasSuffix(f, "_test.go") })
+	if len(out) < 10 {
+		t.Fatalf("nur %d Dateien gefunden: %v", len(out), out)
+	}
+	return out
+}
+
 // Trainingsprofil und Tipps (users.coach, users.tips) gehören nie in Mitteilungstexte: der Zeitplan liest sie nicht.
 func TestScheduledIgnoresCoachAndTips(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
+	for _, f := range pushSources(t) {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
 		}
-		// progress (Erfolge EF-1: Pausen der Serie, später Meilensteine) gehört ebenso nie in Mitteilungen
-		for _, word := range []string{`"coach"`, `"tips"`, "coach.", "tips.", `"progress"`, "progress."} {
+		words := []string{`"coach"`, `"tips"`, "coach.", "tips."}
+		// progress (Erfolge EF-1) gehört ebenso nie in Mitteilungen; diese drei lesen daraus nur, wann Pause ist
+		if f != "catchup.go" && f != "slots.go" && f != "weekplan.go" {
+			words = append(words, `"progress"`, "progress.")
+		}
+		for _, word := range words {
 			if strings.Contains(string(src), word) {
 				t.Errorf("%s enthält %s", f, word)
 			}
@@ -578,7 +597,7 @@ func TestScheduledIgnoresCoachAndTips(t *testing.T) {
 
 // Puls-Importe (hr_imports, hr_keys) sind Gesundheitsdaten und gehören nie in Mitteilungen: Push liest sie nicht.
 func TestPushIgnoresHrImports(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
+	for _, f := range pushSources(t) {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -595,7 +614,7 @@ func TestPushIgnoresHrImports(t *testing.T) {
 // Körperdaten (auch nicht body_more mit Start und Zwischenzielen, P4-4, und eigenen Messwerten, P4-3, und keine
 // Fortschrittsfotos body_photos, P4-5) noch diese Vorlieben, und kein Text nennt den BMI.
 func TestPushIgnoresBodyAndEase(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
+	for _, f := range pushSources(t) {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -612,14 +631,7 @@ func TestPushIgnoresBodyAndEase(t *testing.T) {
 // Grund einer Pause (users.break_notes, „Krank“ ist eine Gesundheitsangabe; Datenschutz-Fassung 19) gehört nie in
 // Mitteilungen: kein Go-Paket der Mitteilungen liest ihn, kein Text nennt „krank“.
 func TestPushIgnoresBreakReason(t *testing.T) {
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, f := range files {
-		if strings.HasSuffix(f, "_test.go") {
-			continue
-		}
+	for _, f := range pushSources(t) {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -636,7 +648,7 @@ func TestPushIgnoresBreakReason(t *testing.T) {
 // Selbst eingetragener Puls (activities.avg_hr, Datenschutz-Fassung 17, L-E40) gehört nie in Mitteilungen: der
 // Zeitplan liest bei Aktivitäten nur Art, Stufe und Dauer.
 func TestPushIgnoresActivityPulse(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go"} {
+	for _, f := range pushSources(t) {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -652,7 +664,7 @@ func TestPushIgnoresActivityPulse(t *testing.T) {
 // Verschlüsselte Gesundheitsangaben (Freunde F-E2, users.crypt und enc_*) liest der Zeitplan nie: Der Server hat keinen
 // Schlüssel, und Mitteilungen brauchen sie nicht (freunde-e2e.md 3). e2e_on darf er später lesen (Stufe 2, 10.2).
 func TestPushIgnoresVault(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
+	for _, f := range pushSources(t) {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -667,7 +679,7 @@ func TestPushIgnoresVault(t *testing.T) {
 
 // Abweichungen vom Plan (sessions.plan_trace) sind App-intern und gehören nie in Mitteilungen.
 func TestPushIgnoresPlanTrace(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
+	for _, f := range pushSources(t) {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -680,7 +692,7 @@ func TestPushIgnoresPlanTrace(t *testing.T) {
 
 // Einwilligungen und Einladungen (Freunde-Paket) gehören nie in Mitteilungen: Push liest sie nicht.
 func TestPushIgnoresConsentAndInvites(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "weigh.go"} {
+	for _, f := range pushSources(t) {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -695,7 +707,7 @@ func TestPushIgnoresConsentAndInvites(t *testing.T) {
 
 // R6: Mitteilungen nennen die App „Valo“; der alte Name steht in keinem Text mehr.
 func TestPushTextsUseAppName(t *testing.T) {
-	for _, f := range []string{"scheduled.go", "jobs.go", "push.go", "routes.go", "settings.go", "texts.go", "catchup.go", "weigh.go"} {
+	for _, f := range pushSources(t) {
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)

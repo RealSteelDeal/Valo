@@ -122,7 +122,7 @@ test('Blockhinweis: „<Übung>: 30 s je Seite.“ gehört an die Übung, der Re
 	assert.equal(blockHintParts('Seitstütz: 30 s je Seite.', ['Latzug']).rest, 'Seitstütz: 30 s je Seite.');
 	assert.deepEqual(blockHintParts('', ['x']), { rest: '', sides: new Set() });
 	assert.equal(blockHintParts('Zone 2. Nach der Hälfte darfst du das Gerät wechseln.', []).rest, 'Zone 2. Nach der Hälfte darfst du das Gerät wechseln.');
-	// Planzeile mit „je Seite“, Blockhinweis im ersten Schritt als Text, sonst Info-Knopf; sameHint nur gegen Sichtbares
+	// Planzeile mit „je Seite“, Blockhinweis im ersten Schritt als Text, sonst Info-Knopf
 	// ruhige Einheit (18. 12. 2026): „je Seite“ in der Planzeile, Blockhinweis nur hinter dem i an der Zeile unter dem Titel
 	assert.match(page, /const side = hintParts\.sides\.has\(it\.name\) \? ' je Seite' : '';/);
 	assert.match(page, /<InfoButton small class="bhinfo" label="Hinweis: \{cur\.blockName \|\| 'Block'\}"/);
@@ -248,9 +248,9 @@ test('Prüfung ruhige Einheit 18. 12.: Danach im Supersatz, Anleitung am Bild, e
 	assert.doesNotMatch(page, /grpnext|nextInGroup/);
 	assert.match(page, /const grpThen = \$derived\.by\(/);
 	assert.match(page, /if \(restDue\(live, solo, logged,/);
-	assert.match(page, /<button class="then" onclick=\{\(\) => \(grpView\[cur\.id\] = grpThen\.it\.id\)\}>/);
+	assert.match(page, /<button class="then" onclick=\{\(\) => showGroup\(cur, grpThen\.it\)\}>/);
 	// E-012 (Prüfung 23. 12. 2026): „ohne Pause“ steht als eigenes, nie gekürztes Glied hinter dem Namen
-	assert.ok(page.includes("{grpThen.letter}{' '}{shortName(grpThen.it.name)}</b>{' '}<span class=\"nopause\">· ohne Pause</span>"));
+	assert.ok(page.includes("{grpThen.letter}{' '}{tabName(cur, grpThen.it)}</b>{' '}<span class=\"nopause\">· ohne Pause</span>"));
 	assert.match(page, /\{#if grpThen\}[^]*?\{:else if thenIdx >= 0/);
 	// E11: das Bild am Namen heißt wie der Eintrag im Menü ⋯
 	assert.doesNotMatch(page, /help="(Bild|Hilfe) zu/);

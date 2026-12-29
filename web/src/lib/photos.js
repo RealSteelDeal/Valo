@@ -507,13 +507,6 @@ export async function accountKid() {
 /** Meldet einen neuen bzw. vergessenen Schlüssel (Fotos-Seite: Kacheln neu laden). */
 export const onPhotoAccess = (f) => onVaultKey(() => f());
 
-/** Was dieses Foto auf diesem Gerät ist (`photoView` mit dem angemeldeten Konto und seinem Schlüssel). */
-export async function photoViewOf(rec) {
-	if (!sealed(rec?.enc)) return 'plain';
-	const user = pb.authStore.record;
-	return photoView(rec.enc, user, await accountKey(user));
-}
-
 const toBytes = async (x) => (x instanceof Uint8Array ? x : x instanceof ArrayBuffer ? new Uint8Array(x) : new Uint8Array(await x.arrayBuffer()));
 
 /**

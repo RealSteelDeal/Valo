@@ -188,7 +188,7 @@ test('Kontrast-Badge, Swatches und Zahlen', () => {
 	assert.equal(C.ratioText(5.26), '5,2 : 1');
 	assert.equal(C.ratioText(4.5), '4,5 : 1');
 	assert.equal(C.ratioText(4.549), '4,5 : 1');
-	for (const t of Object.keys(THEMES)) for (const m of ['light', 'dark']) assert.ok(C.textContrast(t, m, {}) >= 4.5, `${t} ${m}`);
+	for (const t of Object.keys(THEMES)) for (const m of ['light', 'dark']) assert.ok(C.tokensContrast(C.colorTokens(t, m, C.choiceOf(t, {}))) >= 4.5, `${t} ${m}`);
 	assert.match(C.swatchHex('studio', 'light', 'accent', 'orange', {}), /^#[0-9a-f]{6}$/);
 	assert.equal(C.swatchHex('studio', 'dark', 'info', 'accent', { accent: 'blau' }), C.swatchHex('studio', 'dark', 'info', 'blau', {}));
 	// gemerkt: „Wie Akzent“ folgt einer geänderten Akzentwahl, eigene Farben ohne Groß-/Kleinschreibung gleich

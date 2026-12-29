@@ -53,7 +53,7 @@
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext, tipsState } from '$lib/tips';
 	import { VERLAUF_TABS } from '$lib/nav';
-	import { cardioParts, deviceTabs, inPeriod, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, pulseTrend, pulseTrendText, metricText, METRICS as CARDIO_METRICS, PERIODS } from '$lib/cardioStats';
+	import { cardioParts, deviceTabs, inPeriod, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, pulseTrend, pulseTrendText, metricText, metricLabel, metricTitle, METRICS as CARDIO_METRICS, PERIODS } from '$lib/cardioStats';
 	import { detailsText, activityFields, activityLabel as cardioLabel } from '$lib/cardio';
 	import { activityLabel as outsideLabel } from '$lib/activity';
 	import { isBriskCardio, briskValue, BRISK_FROM, briskWhy } from '$lib/brisk';
@@ -70,7 +70,7 @@
 	import WeekTable from '$lib/WeekTable.svelte';
 	import RecentLoad from '$lib/RecentLoad.svelte';
 	import PersonStanding from '@lucide/svelte/icons/person-arms-spread';
-	import { periodRange, parsePeriod, periodKey, PERIOD_OPTIONS } from '$lib/period';
+	import { TREND_LEAD, periodRange, parsePeriod, periodKey, PERIOD_OPTIONS } from '$lib/period';
 	import { space } from '$lib/motion';
 	import { breakNotes } from '$lib/breakNotes';
 	import { pauseOnDay } from '$lib/pauseRows.js';
@@ -239,9 +239,11 @@
 		return { n: done.length, avg: done.length ? done.reduce((a, k) => a + (k.zone2 || 0), 0) / done.length : 0 };
 	});
 	// Karte „Deine Zahlen“ (Statistik B, 18. 12. 2026): „Soll erreicht“ über bis zu 12 abgeschlossene Wochen
-	const statWeeks = $derived(weekSummary(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), activities, weeks: 13 }));
+	const pastWeeks = $derived(weekSummary(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), activities, weeks: 13 + TREND_LEAD }));
+	const statWeeks = $derived(pastWeeks.slice(-13));
 	// Trainingslast (Paket 3): die zwölf Wochen bis heute, ab der Woche der ersten Einheit
 	const loadWeeks = $derived(statWeeks.slice(-12).filter((k) => firstWeek && k.start >= firstWeek));
+	const trendWeeks = $derived(pastWeeks.slice(-12 - TREND_LEAD).filter((k) => firstWeek && k.start >= firstWeek));
 	// Sätze je Muskelgruppe: große Gruppen mit Soll, die diese Woche schon erreicht sind
 	const volTeaserText = $derived.by(() => {
 		const withSoll = volume.rows.filter((r) => r.soll > 0);
@@ -333,9 +335,9 @@
 	let jOpen = $state({});
 	const fmtShort = (d) => d.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' });
 	const journeyKpis = (r) => [
-		...(r.single ? [] : [{ key: 'start', label: r.start.estimated ? 'Anfang · geschätzt' : 'Anfang', ...metricParts(r.key, r.start.value), lines: [fmtShort(r.start.date)] }]),
-		{ key: 'today', label: 'Letztes Mal', ...metricParts(r.key, r.today.value), lines: [r.single ? fmtShort(r.today.date) : `${fmtShort(r.today.date)} · ${changeText(r)} seit Anfang`] },
-		{ key: 'goal', label: r.goal.basis === 'hold' ? 'Ziel · halten' : `Ziel · ${GOAL_WEEKS}\u00a0Wochen`, ...metricParts(r.key, r.goal.value), lines: [r.goal.basis === 'trend' ? 'aus deinem Trend' : r.goal.basis === 'hold' ? '' : 'Annahme'] }
+		...(r.single ? [] : [{ key: 'start', label: r.start.estimated ? 'Anfang · geschätzt' : 'Anfang', ...metricParts(r.key, r.start.value, cDevice), lines: [fmtShort(r.start.date)] }]),
+		{ key: 'today', label: 'Letztes Mal', ...metricParts(r.key, r.today.value, cDevice), lines: [r.single ? fmtShort(r.today.date) : `${fmtShort(r.today.date)} · ${changeText(r)} seit Anfang`] },
+		{ key: 'goal', label: r.goal.basis === 'hold' ? 'Ziel · halten' : `Ziel · ${GOAL_WEEKS}\u00a0Wochen`, ...metricParts(r.key, r.goal.value, cDevice), lines: [r.goal.basis === 'trend' ? 'aus deinem Trend' : r.goal.basis === 'hold' ? '' : 'Annahme'] }
 	];
 	const pendingCount = $derived(entries.filter((e) => e.pending).length);
 	const pendingActs = $derived(activities.filter((a) => a.pending).length);
@@ -776,7 +778,7 @@
 					<!-- L-X04: Vergleich als Wort mit Pfeil (±15 %, G), der Schnitt steht aufgeklappt -->
 					{#snippet loadTeaser()}{#if now.load}Diese Woche <b>{fmtNum(now.load, 0)}</b>{#if loadAvg.n}{' · '}{loadCompare(now.load, loadAvg.avg)}{/if}{:else if loadAvg.n}Ø {loadAvg.n} Wochen <b>{fmtNum(loadAvg.avg, 0)}</b>{' · '}diese Woche noch keine{:else}Anstrengung im Abschluss angeben{/if}{/snippet}
 					<Disclosure variant="teaser" class="load" id="trainingslast" icon={Gauge} title="Trainingslast" teaser={loadTeaser}>
-						<LoadTrend weeks={loadWeeks} nowStart={now.start} label="Trainingslast der letzten {loadWeeks.length} Wochen" />
+						<LoadTrend weeks={trendWeeks} from={loadWeeks[0]?.start} nowStart={now.start} label="Trainingslast der letzten {loadWeeks.length} Wochen" />
 						{#if now.rated}<p class="mute small">Diese Woche Ø Anstrengung {fmtNum(now.rpeAvg)} × Minuten.</p>{/if}
 						<Disclosure class="info" variant="info" summary="Was ist Trainingslast?">
 							<p class="mute small">Anstrengung (1–10) × Dauer in Minuten, summiert pro Woche (Session-RPE nach Foster). Eine relative Zahl: nur mit deinen eigenen Wochen vergleichen. Die App bewertet hohe oder niedrige Wochen nicht. Einheiten ohne Angabe zählen nicht.</p>
@@ -833,7 +835,7 @@
 					</section>
 					{#if cRole === 'warm'}<p class="mute cnote" data-testid="cardio-warm">{cWarmLabel} zählt nicht für Bestwerte und Ziele.</p>{/if}
 					{#if cShortMax && !cBests.length}<p class="mute cnote" data-testid="cardio-short">Bestwerte ab 10&nbsp;min · deine Ausdauer-Teile dauern {fmtNum(cShortMax, 0)}&nbsp;min</p>{/if}
-					{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, Stufe, Tempo oder Distanz ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
+					{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, {metricLabel('level', cDevice)}, Tempo oder Distanz ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
 					{#if cJourney}
 						<section class="cjourney" data-testid="cardio-journey">
 							<h3>Von Anfang bis heute <span class="sub">seit {fmtDay(cJourney.first)} · {cJourney.count}&nbsp;{cJourney.count === 1 ? 'Teil' : 'Teile'}</span></h3>
@@ -862,23 +864,23 @@
 					<div class="cctl">
 						{#if cMetrics.length > 1}
 							<div class="cchips" role="radiogroup" use:radioGroup aria-label="Wert">
-								{#each cMetrics as k (k)}<Chip checked={cKey === k} onclick={() => (cMetric = k)}>{CARDIO_METRICS[k].label}</Chip>{/each}
+								{#each cMetrics as k (k)}<Chip checked={cKey === k} onclick={() => (cMetric = k)}>{metricLabel(k, cDevice)}</Chip>{/each}
 							</div>
 						{/if}
 						<Segment options={PERIODS.map(([key, label]) => ({ key, label }))} value={cPeriod} label="Zeitraum" size="sm" onchange={(v) => (cPeriod = v)} />
 					</div>
 					{#if cSeries.length}
 						<section data-testid="cardio-chart">
-							<h3>{CARDIO_METRICS[cKey].title}</h3>
+							<h3>{metricTitle(cKey, cDevice)}</h3>
 							<LineChart
 								points={cSeries.map((p) => ({ date: p.date, value: p.value, pending: p.pending }))}
-								label="{cTabs.find((t) => t.key === cDevice)?.label}: {CARDIO_METRICS[cKey].label} über {cSeries.length} Teile"
+								label="{cTabs.find((t) => t.key === cDevice)?.label}: {metricLabel(cKey, cDevice)} über {cSeries.length} Teile"
 								unit={CARDIO_METRICS[cKey].unit}
 								fmt={(v) => (CARDIO_METRICS[cKey].fmt ? CARDIO_METRICS[cKey].fmt(v) : fmtNum(v, CARDIO_METRICS[cKey].digits ?? 1))}
 							/>
 							<div class="facts">
 								<!-- „Letztes Mal“ nur, wenn „Von Anfang bis heute“ ihn nicht schon zeigt (V10) -->
-								{#if !cJourney?.rows.some((r) => r.key === cKey)}<div><span class="k">Letztes Mal</span><b>{metricText(cKey, cSeries[cSeries.length - 1].value)}</b></div>{/if}
+								{#if !cJourney?.rows.some((r) => r.key === cKey)}<div><span class="k">Letztes Mal</span><b>{metricText(cKey, cSeries[cSeries.length - 1].value, cDevice)}</b></div>{/if}
 								<div><span class="k">{cPeriod ? `In ${cPeriod === '365' ? '1 Jahr' : `${cPeriod} Tagen`}` : 'Insgesamt'}</span><b>{fmtNum(cTotals.minutes, 0)}&nbsp;min</b></div>
 								<div><span class="k">{cTotals.distance ? 'Distanz' : 'Teile'}</span><b>{#if cTotals.distance}{fmtNum(cTotals.distance, 1)}&nbsp;km{:else}{cTotals.count}{/if}</b></div>
 							</div>
@@ -890,7 +892,7 @@
 					{#if cBests.length}
 						<section class="cbest" data-testid="cardio-bests">
 							<div class="sthelp"><SectionTitle icon={Trophy} level={3} title="Bestwerte" /><InfoButton small kind="info" title="Wie zählen Bestwerte?" controls="best-help" bind:open={bestHelp} /></div>
-							{#if bestHelp}<p class="tl-bubble" id="best-help"><b class="tl-bubble-title">Wie zählen Bestwerte?</b>Bester Teil je Wert über die ganze Zeit. Watt, Tempo, Stufe und Schritte pro Minute zählen ab 10&nbsp;min.</p>{/if}
+							{#if bestHelp}<p class="tl-bubble" id="best-help"><b class="tl-bubble-title">Wie zählen Bestwerte?</b>Bester Teil je Wert über die ganze Zeit. Watt, Tempo, {metricLabel('level', cDevice)} und Schritte pro Minute zählen ab 10&nbsp;min.</p>{/if}
 							<div class="tablewrap">
 								<table class="reps">
 									<thead><tr><th>Wert</th><th>Bestwert</th><th>Datum</th></tr></thead>

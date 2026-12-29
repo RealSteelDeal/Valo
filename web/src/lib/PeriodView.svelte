@@ -4,7 +4,8 @@
 	import Dots from './Dots.svelte';
 	import { serverDate } from './dates.js';
 	import { weekSummary, weekStart } from './stats.js';
-	import { dayTotals, sumDays, metWeeks, yearGrid, monthRows, weeksOfMonth } from './period.js';
+	import { TREND_LEAD, dayTotals, sumDays, metWeeks, yearGrid, monthRows, weeksOfMonth } from './period.js';
+	import { periodFrom } from './backTarget.js';
 	import { weekRings } from './today.js';
 	import { entriesVolume, avgVolume, volumeRows } from './volume.js';
 	import { fmtNum } from './chart.js';
@@ -42,27 +43,32 @@
 		return weekSummary(entries, { goal, now: list.at(-1), weeks: span, activities });
 	};
 	const weeks = $derived(summaryOf(range.weeks));
+	// Wochen vor der ersten gezeigten, nur für den „Ø 4 Wochen“
+	const leadOf = (mo) => Array.from({ length: TREND_LEAD }, (_, i) => new Date(mo.getFullYear(), mo.getMonth(), mo.getDate() - 7 * (TREND_LEAD - i)));
 	// Trainingslast: Woche und Monat die zwölf Wochen bis zur letzten des Zeitraums, das Jahr alle seine Wochen
 	const loadWeeks = $derived.by(() => {
-		if (range.kind === 'jahr') return weeks;
+		if (range.kind === 'jahr') return summaryOf([...leadOf(range.weeks[0]), ...range.weeks]);
 		const last = [...range.weeks].reverse().find((mo) => mo <= nowStart) || nowStart;
-		return weekSummary(entries, { goal, now: last, weeks: LOAD_WEEKS, activities }).filter((k) => !firstWeek || k.start >= firstWeek);
+		return weekSummary(entries, { goal, now: last, weeks: LOAD_WEEKS + TREND_LEAD, activities }).filter((k) => !firstWeek || k.start >= firstWeek);
 	});
+	const loadFrom = $derived(range.kind === 'jahr' ? range.weeks[0] : loadWeeks.at(-LOAD_WEEKS)?.start ?? loadWeeks[0]?.start ?? null);
 	const sum = $derived(sumDays(totals, range.start, range.end));
 	const met = $derived(metWeeks(weeks, nowStart));
 	const inRange = (v) => { const d = parse(v); return d >= range.start && d < range.end; };
 	const dayWord = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
 
+	// Zurück führt aus einer Einheit wieder in den gezeigten Zeitraum
+	const here = $derived(periodFrom(range.kind, range.key));
 	// Zeilen wie in der Einheiten-Liste: Kalender und Liste der Woche führen zur Einheit bzw. Aktivität
 	const rows = $derived([
 		...entries.map((e) => ({
 			started: parse(e.started), kind: e.kind, pending: e.pending, name: e.name, duration: e.duration,
 			z2: (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0),
-			href: `/einheiten/bearbeiten?${e.pending ? 'pending' : 'id'}=${encodeURIComponent(e.id)}&von=verlauf`
+			href: `/einheiten/bearbeiten?${e.pending ? 'pending' : 'id'}=${encodeURIComponent(e.id)}&${here}`
 		})),
 		...activities.map((a) => ({
 			started: parse(a.started), duration: a.duration, act: { type: a.type, duration_min: a.duration, intensity: a.intensity, pending: a.pending },
-			href: `/koerper/aktivitaet?${a.pending ? 'pending' : 'id'}=${encodeURIComponent(a.id)}&von=einheiten`
+			href: `/koerper/aktivitaet?${a.pending ? 'pending' : 'id'}=${encodeURIComponent(a.id)}&${here}`
 		}))
 	].sort((a, b) => a.started - b.started));
 	const weekRows = $derived(range.kind === 'woche' ? rows.filter((r) => inRange(r.started)) : []);
@@ -139,7 +145,7 @@
 		{/if}
 
 		{#if range.kind === 'monat'}
-			<MonthCalendar {rows} {now} {pauseDay} month={monthProp} />
+			<MonthCalendar {rows} {now} {pauseDay} month={monthProp} from={here} />
 		{/if}
 
 		{#if range.kind === 'jahr'}
@@ -175,7 +181,7 @@
 			{/if}
 			{#snippet loadTeaser()}{#if loadNow}{range.kind === 'woche' ? 'In dieser Woche' : range.kind === 'monat' ? `KW${NBSP}${weeks[0]?.week}–${weeks.at(-1)?.week}` : `Wochen ${year}`}{' '}<b>{fmtNum(loadNow, 0)}</b>{:else}Keine Einheit mit Anstrengungsangabe{/if}{/snippet}
 			<Disclosure variant="teaser" class="load" icon={Gauge} title="Trainingslast" teaser={loadTeaser}>
-				<LoadTrend weeks={loadWeeks} {nowStart} label={range.kind === 'jahr' ? `Trainingslast pro Woche ${year}` : `Trainingslast der ${loadWeeks.length} Wochen bis KW ${loadWeeks.at(-1)?.week ?? ''}`} />
+				<LoadTrend weeks={loadWeeks} from={loadFrom} {nowStart} label={range.kind === 'jahr' ? `Trainingslast pro Woche ${year}` : `Trainingslast der ${loadWeeks.filter((k) => k.start >= loadFrom).length} Wochen bis KW ${loadWeeks.at(-1)?.week ?? ''}`} />
 				<Disclosure class="info" variant="info" summary="Was ist Trainingslast?">
 					<p class="tnote">Anstrengung (1–10) × Dauer in Minuten, summiert pro Woche (Session-RPE nach Foster). Eine relative Zahl: nur mit deinen eigenen Wochen vergleichen. Die App bewertet hohe oder niedrige Wochen nicht. Einheiten ohne Angabe zählen nicht.</p>
 				</Disclosure>

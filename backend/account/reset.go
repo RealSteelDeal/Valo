@@ -194,6 +194,21 @@ func registerPasskeyReset(app core.App) {
 		e.App.Logger().Info("account: Passwort per Mail zurückgesetzt", "id", e.Record.Id, "passkeys", n)
 		return nil
 	})
+	// Setzt der Betreiber das Passwort im Dashboard (Superuser), gilt dasselbe. Ändert das Konto sein Passwort selbst mit
+	// dem alten, bleiben die Passkeys.
+	app.OnRecordUpdateRequest("users").BindFunc(func(e *core.RecordRequestEvent) error {
+		changed := e.HasSuperuserAuth() && e.Record.GetString("password:hash") != e.Record.Original().GetString("password:hash")
+		if err := e.Next(); err != nil || !changed {
+			return err
+		}
+		n, err := removePasskeys(e.App, e.Record.Id)
+		if err != nil {
+			e.App.Logger().Error("account: Passkeys nach neuem Passwort aus dem Dashboard nicht entfernt", "id", e.Record.Id, "error", err)
+			return nil
+		}
+		e.App.Logger().Info("account: Passwort im Dashboard gesetzt", "id", e.Record.Id, "passkeys", n)
+		return nil
+	})
 }
 
 var (

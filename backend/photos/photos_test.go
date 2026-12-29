@@ -705,7 +705,8 @@ func TestExportOnlyMetadata(t *testing.T) {
 		t.Fatalf("Foto im Export: %v", p)
 	}
 	rec, _ := testApp.FindFirstRecordByFilter(Collection, "user = {:u}", dbx.Params{"u": u.Id})
-	for _, x := range []string{rec.GetString("file"), rec.GetString("thumb"), b64(64, "B"), `"enc"`, `"file"`, `"thumb"`, rec.GetString("client_id")} {
+	// client_id („c51“) mit Anführungszeichen: ohne sie steckt sie ab und zu zufällig in einer ID
+	for _, x := range []string{rec.GetString("file"), rec.GetString("thumb"), b64(64, "B"), `"enc"`, `"file"`, `"thumb"`, `"` + rec.GetString("client_id") + `"`} {
 		if strings.Contains(r.raw, x) {
 			t.Errorf("Export enthält %q", x)
 		}

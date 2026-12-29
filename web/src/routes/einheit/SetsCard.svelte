@@ -152,10 +152,10 @@
 
 <style>
 	.steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-	:global(.it) .steppers { gap: 8px; margin-top: 6px; }
+	:global(.it) .steppers { gap: 8px; margin-top: 10px; }
 	.steppers.one { grid-template-columns: 1fr; }
 	/* Eine Hinweiszeile fester Höhe (G): so hoch wie die Reserve-Frage, damit nach einem Satz nichts springt */
-	.hl { margin-top: 10px; display: grid; align-content: start; }
+	.hl { margin-top: 14px; display: grid; align-content: start; }
 	.hl .note { margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.hl .note { color: var(--foreground); font-weight: 600; }
 	.hl .note :global(svg) { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
@@ -182,7 +182,7 @@
 	.timerow { margin-top: 10px; }
 	.watch { font-variant-numeric: tabular-nums; }
 	.watch.running { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
-	.setrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 6px; }
+	.setrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
 	.setcell { position: relative; display: grid; min-width: 0; }
 	/* L-E08: spätere Sätze sichtbar schwächer (gestrichelt), der nächste trägt „antippen“ und den orangen Rand */
 	.set.later { border-style: dashed; }

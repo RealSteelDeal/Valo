@@ -4,7 +4,7 @@
 // Gestaltungsentscheidungen (G), keine geprüfte Quelle. Der Schätzwert wird nie gespeichert und geht nie in
 // Bestwerte, Summen, Diagramm, CSV, Mitteilungen oder Apple Health; er hängt nur an echten, unveränderlichen Daten
 // (erste Einheit am Gerät, erster gemessener Wert, Gewichtseinträge) und wandert deshalb nicht.
-import { METRICS, metricValue, metricText, mainMetric } from './cardioStats.js';
+import { METRICS, metricValue, metricText, metricLabel, mainMetric } from './cardioStats.js';
 import { dayKey, weekStart } from './dates.js';
 
 const NB = ' ';
@@ -60,7 +60,7 @@ export function trainedWeeks(own, anchor) {
 
 const change = (m, from, to) => (from > 0 ? (m.lower ? (from - to) / from : (to - from) / from) : 0);
 
-function goalOf(key, measured, now) {
+function goalOf(key, measured, now, device) {
 	const m = METRICS[key];
 	const last = measured.at(-1);
 	const value = metricValue(last, key);
@@ -84,7 +84,7 @@ function goalOf(key, measured, now) {
 	if (key === 'level' && basis !== 'hold' && goal <= value) goal = value + 1;
 	if (basis === 'hold') goal = value;
 	const date = new Date(now.getTime() + GOAL_WEEKS * 7 * DAY);
-	return { value: goal, text: metricText(key, goal), basis, rel, date, points: measured.length };
+	return { value: goal, text: metricText(key, goal, device), basis, rel, date, points: measured.length };
 }
 
 function rowOf(key, own, { body, device, now }) {
@@ -112,18 +112,18 @@ function rowOf(key, own, { body, device, now }) {
 		// ohne erkennbaren Abstand (z. B. erste Einheit in derselben Woche) bleibt der gemessene Wert der Start
 		if (weeks > 0 || weight?.factor) {
 			Object.assign(start, { value, date: first.date, estimated: true });
-			why = { weeks, gain, weight, anchor: { value: anchorValue, text: metricText(key, anchorValue), date: anchor.date } };
+			why = { weeks, gain, weight, anchor: { value: anchorValue, text: metricText(key, anchorValue, device), date: anchor.date } };
 		}
 	}
 	return {
-		key, label: m.label,
-		start: { ...start, text: metricText(key, start.value) },
-		today: { value: todayValue, text: metricText(key, todayValue), date: last.date },
+		key, label: metricLabel(key, device),
+		start: { ...start, text: metricText(key, start.value, device) },
+		today: { value: todayValue, text: metricText(key, todayValue, device), date: last.date },
 		// nur ein Wert und keine Schätzung: noch kein Vergleich
 		single: !start.estimated && anchor === last,
 		change: change(m, start.value, todayValue),
 		why,
-		goal: goalOf(key, measured, now)
+		goal: goalOf(key, measured, now, device)
 	};
 }
 
@@ -146,9 +146,9 @@ export function cardioJourney(parts = [], device, { body = [], now = new Date() 
 }
 
 /** Wert und Einheit getrennt für die Kennzahlenzeile: { value: '152', unit: 'Schritte/min' }, Stufe als „Stufe 8“. */
-export function metricParts(key, value) {
+export function metricParts(key, value, device = '') {
 	const m = METRICS[key];
-	if (key === 'level' || !m.unit) return { value: metricText(key, value), unit: '' };
+	if (key === 'level' || !m.unit) return { value: metricText(key, value, device), unit: '' };
 	return { value: m.fmt ? m.fmt(value) : Number(value).toLocaleString('de-AT', { maximumFractionDigits: m.digits ?? 1 }), unit: m.unit };
 }
 

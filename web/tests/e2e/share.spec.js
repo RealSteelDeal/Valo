@@ -114,3 +114,17 @@ for (const width of [390, 360]) {
 		});
 	}
 }
+
+test('Bild lässt sich nicht erstellen: Hinweis statt stumm gesperrtem Knopf', async ({ page }) => {
+	await fakeShare(page);
+	await page.addInitScript(() => { HTMLCanvasElement.prototype.toBlob = function (cb) { cb(null); }; });
+	await mockApi(page, { preset: sessions() });
+	await login(page);
+	await page.goto('/verlauf?tab=einheiten');
+	await page.goto('/einheiten/bearbeiten?id=ps1');
+	await startEditing(page);
+	await page.getByRole('button', { name: 'Als Bild teilen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Teilen' });
+	await expect(sheet.getByText('Das Bild ließ sich nicht erstellen.')).toBeVisible();
+	await expect(sheet.getByRole('button', { name: 'Als Bild teilen' })).toBeDisabled();
+});

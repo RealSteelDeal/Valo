@@ -3,7 +3,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-	validTips, tipsState, hide, isHidden, hiddenOf, mergeTips, markShown, acknowledge, never, resetHidden, setTipsOn, setCat, hiddenCount,
+	validTips, tipsState, hide, hiddenOf, mergeTips, markShown, acknowledge, never, resetHidden, setTipsOn, setCat, hiddenCount,
 	pickTips, tipContext, seenAllows, stillShown, median, declined, declines, sinceBest, completedWeeks, avgEffort, TIPS, TIP_CATS, ACTIVE_TIP_CATS, COOLDOWN_DAYS, ACK_DAYS,
 	shoulderRise, SHOULDER_TAGS, dismissChange, changeResting, pruneUpd, UPD_MAX, UPD_REST_DAYS, changeEntries, restoreChanges, lastPlanChange, SLEEP_NOTE
 } from '../../src/lib/tips.js';
@@ -11,6 +11,7 @@ import { MULTI_JOINT } from '../../src/lib/exercises.js';
 import { loadSeed, fakeApp, runMigration } from '../helpers/seed.js';
 import { loadSteps } from '../../src/lib/loadsteps.js';
 import { routineFingerprint } from '../../src/lib/plantrace.js';
+import { validProgress } from '../../src/lib/progressField.js';
 import { dayKey } from '../../src/lib/phase.js';
 
 beforeEach(() => localStorage.clear());
@@ -64,8 +65,8 @@ test('hide/hiddenOf: Plan-Check-Schlüssel als „never“ unter plan:<key>', ()
 	hide(['ask_tag:lz', 'ask_tag:fp'], new Date(2026, 11, 2));
 	hide('push_pull');
 	assert.equal(tipsState.get().seen['plan:ask_tag:lz'].state, 'never');
-	assert.ok(isHidden('push_pull'));
-	assert.ok(!isHidden('cardio_first:x'));
+	assert.ok(hiddenOf().has('push_pull'));
+	assert.ok(!hiddenOf().has('cardio_first:x'));
 	assert.deepEqual([...hiddenOf()].sort(), ['ask_tag:fp', 'ask_tag:lz', 'push_pull']);
 	assert.equal(tipsState.get().v, 1);
 });
@@ -399,6 +400,9 @@ test('sitting: sitzend, heute keine Einheit, keine laufende und kein Plan-Eintra
 	assert.equal(tip(ctxOf([], { coach }), 'sitting', 'start'), null); // Mittwoch geplant
 	assert.equal(tip(ctxOf([ent(0)], { coach, plan }), 'sitting', 'start'), null);
 	assert.equal(tip(ctxOf([], { coach, plan, running: true }), 'sitting', 'start'), null);
+	const pause = (from, to) => validProgress({ breaks: [{ from, to, at: NOW.toISOString(), off: {} }] });
+	assert.equal(tip(ctxOf([], { coach, plan, progress: pause(dayKey(NOW), dayKey(NOW)) }), 'sitting', 'start'), null, 'in einer Pause schweigt der Tipp');
+	assert.ok(tip(ctxOf([], { coach, plan, progress: pause('2026-11-02', '2026-11-04') }), 'sitting', 'start'), 'eine frühere Pause ändert nichts');
 	assert.equal(tip(ctxOf([], { coach: { v: 1, work: 'stehend' }, plan }), 'sitting', 'start'), null);
 });
 

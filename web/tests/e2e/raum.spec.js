@@ -15,10 +15,13 @@ const record = () => {
 	};
 };
 const ids = (page, id) => page.evaluate((k) => window.__anims.filter((a) => a.id === k).length, id);
-const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
+// Fester Montag mit geplanter Kraft-Einheit: an Tagen ohne Termin zeigt Start keine Heute-Karte (rot am Di., 29. 12. 2026)
+const MON = '2026-12-28T10:00:00Z';
+const ago = (d) => new Date(Date.parse(MON) - d * 864e5).toISOString();
 async function open(page, list = [2, 7, 9, 14]) {
 	const sessions = presetSessions(list.map((d) => ({ started: ago(d), sets: [{ key: 'bp', kg: 50 + d, reps: 10 }], cardio: [{ phase: 'ausdauer', role: 'ausdauer', device: 'rad', minutes: 25 }] })));
 	await mockApi(page, { preset: { ...presetRoutines(), ...sessions } });
+	await page.clock.setFixedTime(new Date(MON));
 	await page.addInitScript(record);
 	await login(page);
 	await expect(page.locator('main[data-depth]')).toHaveCount(1);

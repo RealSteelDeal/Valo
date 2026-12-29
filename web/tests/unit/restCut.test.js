@@ -1,9 +1,10 @@
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { restBlocks, restScale, cutRest, restOps, restSeconds, REST_CHOICES } from '../../src/lib/restCut.js';
+import { restBlocks, restScale, cutRest, restOps, restSeconds, splitCut, REST_CHOICES } from '../../src/lib/restCut.js';
 import { changeText, planSeconds, blockScale } from '../../src/lib/budget.js';
 import { sessionPlan } from '../../src/lib/data.js';
+import { blockSeconds, WARMUP_SEC } from '../../src/lib/routine.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { exercises, templates } = loadSeed();
@@ -79,4 +80,29 @@ test('restScale: derselbe Faktor je Blockart wie beim Kürzen vor dem Start; ohn
 	assert.equal(Math.round(restSeconds(rest, { scale })), 95 * 60);	// Ausdauer, die die Routine nicht hat (hinzugefügt): wie geplant, nicht der Faktor der Übungen
 	const noCardio = blocks.filter((b) => b.type !== 'cardio');
 	assert.equal(restScale(noCardio, 95)({ id: 'neu', type: 'cardio', items: [] }), 1);
+});
+
+test('restBlocks: mit „+ Satz“ angehängte Sätze zählen zum Rest; nach dem ersten Satz fällt die Aufwärmzeit nicht noch einmal an', () => {
+	const blocks = kraft();
+	const sets = blocks[2];
+	const [a, b] = sets.items;
+	const st = state({ logged: { [a.id]: a.sets, [b.id]: 1 } });
+	const plain = restBlocks(blocks, st).find((x) => x.id === sets.id);
+	assert.equal(plain.items.some((it) => it.id === a.id), false);
+	const more = restBlocks(blocks, { ...st, more: (it) => (it.id === a.id ? 1 : 0) }).find((x) => x.id === sets.id);
+	assert.deepEqual([more.items.find((it) => it.id === a.id).sets, more.items.find((it) => it.id === a.id).done], [1, a.sets]);
+	const fresh = restBlocks(blocks, state()).find((x) => x.id === sets.id);
+	assert.equal(fresh.warmed, undefined);
+	assert.equal(plain.warmed, true);
+	assert.equal(restBlocks(blocks, { ...state(), warm: (it) => it.id === a.id }).find((x) => x.id === sets.id).warmed, true, 'ein Aufwärmsatz genügt');
+	assert.equal(blockSeconds({ ...fresh, warmed: true }), blockSeconds(fresh) - WARMUP_SEC);
+});
+
+test('splitCut: erst angehängte Sätze, dann geplante – die Übung bleibt offen, solange Sätze offen sind', () => {
+	assert.deepEqual(splitCut(1, 2), { more: 1, less: 0 });
+	assert.deepEqual(splitCut(3, 2), { more: 2, less: 1 });
+	assert.deepEqual(splitCut(2), { more: 0, less: 2 });
+	// 3 geplant, 2 angehängt, 2 erfasst, um 1 gekürzt: Plan 3, damit nach 2 Sätzen nicht fertig
+	const { less } = splitCut(1, 2);
+	assert.ok(2 < 3 - less);
 });
