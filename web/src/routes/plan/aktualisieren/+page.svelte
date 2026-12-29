@@ -23,7 +23,8 @@
 	import { profileField } from '$lib/profile';
 	import { bodyLog } from '$lib/body';
 	import { tipsState, dismissChange, changeEntries, restoreChanges, hiddenOf } from '$lib/tips';
-	import { planUpdate, validUpdKey, WINDOW } from '$lib/planupdate';
+	import { planUpdate, WINDOW } from '$lib/planupdate';
+	import { validUpdKey } from '$lib/planApply';
 	import { applyPlanUpdate } from '$lib/planActions';
 	import { NEW_PLAN_PATH } from '$lib/planentry';
 	import { planCheck } from '$lib/plancheck';

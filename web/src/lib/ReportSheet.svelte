@@ -16,7 +16,7 @@
 	import { reportUi } from './report.svelte.js';
 	import { REPORT_KINDS, REPORT_TEXTS, REPORT_NOTE, REPORT_OFFLINE, REPORT_DONE, MAX_TEXT, MAX_IMAGE_BYTES, IMAGE_EDGE, buildContext, contextRows, recentErrors, checkReport, sendReport, reportErrorText } from './report.js';
 	import { prepareImage, PhotoError } from './photos.js';
-	import { appBuild } from './privacy.js';
+	import { appBuild } from './about.js';
 	import { isNative } from './platform.js';
 	import { themePref, resolvedMode, colorsPref } from './appearance.js';
 	import { reducedMotion } from './motion.js';

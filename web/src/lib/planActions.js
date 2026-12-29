@@ -4,7 +4,7 @@ import { refreshPush } from './push.js';
 import { archiveRoutine, restoreRoutine, saveRoutine, hasDraft, ROUTINE_FORMAT } from './routine.js';
 import { pb } from './pb.js';
 import { failReason, networkError, reachedServer } from './safeSend.js';
-import { applyChanges, applyPlanChanges, appliedMarks, validUpdKey } from './planupdate.js';
+import { applyChanges, applyPlanChanges, appliedMarks, validUpdKey } from './planApply.js';
 import { routines } from './data.js';
 import { withoutRoutine } from './schedule.js';
 import { coach, hasCoach } from './coach.js';

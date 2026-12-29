@@ -1,7 +1,7 @@
 // „Plan aktualisieren“, Oberfläche (U4): reine Hilfen für die Seite /plan/aktualisieren und ChangeList – Auswahl,
 // sichtbare Zeilen, Art der Änderung, Vorschau (Plan und Routinen nach den angehakten Änderungen), Texte für
 // Ergebnis und Teilfehler. Ändert nichts; gespeichert wird über planActions.applyPlanUpdate.
-import { applyChanges, applyPlanChanges } from './planupdate.js';
+import { applyChanges, applyPlanChanges } from './planApply.js';
 import { routineLabel } from './routineName.js';
 
 export const VISIBLE_ROWS = 3; // je Karte höchstens 3 Zeilen auf den ersten Blick, Rest unter „Weitere“ (G)

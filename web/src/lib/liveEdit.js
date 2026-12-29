@@ -13,7 +13,7 @@
 // s.swapHint[itemId] = 'off' | 'kept' (Hinweis „Die letzten 2 Male …“ geschlossen bzw. in die Routine übernommen)
 
 import { trackingOf, defaultTarget, swapReps, newId } from './exercises.js';
-import { applyChanges } from './planupdate.js';
+import { applyChanges } from './planApply.js';
 import { stripAdded } from './liveMerge.js';
 
 export { stripAdded };
@@ -151,7 +151,7 @@ const mmss = (sec) => {
 const short = (n) => String(n || '').split(',')[0];
 
 /**
- * Was in einer gespeicherten Spur (plantrace.js) vom Plan abwich, als Änderungen für applyChanges (planupdate.js):
+ * Was in einer gespeicherten Spur (plantrace.js) vom Plan abwich, als Änderungen für applyChanges (planApply.js):
  * add, swap, sets, link, rest. Weggelassenes (heute) ist keine Änderung der Routine.
  * → [{ type, blockId, … , text }]  (text mit Namen aus `nameOf(key)`)
  */

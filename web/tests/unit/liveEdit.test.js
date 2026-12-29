@@ -6,7 +6,7 @@ import {
 	ADD_SETS, ADD_REST, addedId, openEdits, addEntry, splitEntry, withAdded, withPairs, restOf, pairCandidate, traceEdits, takeChanges, planWithAdded, stripAdded, takeLine, removeText, repeatSwap, REPEAT_SWAPS
 } from '../../src/lib/liveEdit.js';
 import { planTrace } from '../../src/lib/plantrace.js';
-import { applyChanges } from '../../src/lib/planupdate.js';
+import { applyChanges } from '../../src/lib/planApply.js';
 import { sessionProgress } from '../../src/lib/progress.js';
 import { homeAvailable, HOME_GEAR, gearAvailable } from '../../src/lib/gear.js';
 import { swapSuggestions } from '../../src/lib/swap.js';

@@ -11,7 +11,7 @@
 	import { holder } from './gesture.js';
 	import { resetPassword, PASSWORD_MIN } from './accountApi.js';
 	import { normalizeCode, resetError } from './invite.js';
-	import { loadAbout, contactMailOf } from './privacy.js';
+	import { loadAbout, contactMailOf } from './about.js';
 	import InfoButton from './InfoButton.svelte';
 	import Skeleton from './Skeleton.svelte';
 	import Eye from '@lucide/svelte/icons/eye';
