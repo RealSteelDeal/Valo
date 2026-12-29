@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, touchDrag } from '../helpers/mock-api.js';
 import { mondayIn, addDays } from '../helpers/clock.js';
 
 // „Deine neue Woche“ (Wochenplanung neu, Lukas 20. 12. 2026, docs/konzepte/wochenplan-pause.md): Termine nur für die
@@ -149,4 +149,29 @@ test('Wochenart „Pause“ schlägt die ganze Woche vor: Montag bis Sonntag, al
 	await expect(fields.nth(0)).toHaveText(`Mo., ${day(next)}`);
 	await expect(fields.nth(1)).toHaveText(`So., ${day(addDays(next, 6))}`);
 	await expect(sheet.locator('.pbar .pnote')).toContainText('3 Termine pausiert');
+});
+
+// Test-Lücke SEITEN-26: abgebrochenes Ziehen verschiebt keinen Termin
+test('Ziehen am Griff vom System abgebrochen: Termin bleibt, kein Hinweis, die Zeile öffnet weiter den Tag', async ({ page }) => {
+	const mon = mondayIn();
+	await page.clock.install({ time: new Date(`${mon}T07:00:00+01:00`) });
+	const db = await mockApi(page, { preset: presetRoutines({ notify: { plan } }) });
+	await login(page);
+	await page.goto('/plan');
+	await page.clock.runFor(1500);
+	const rows = page.locator('[data-week] ol.agenda li');
+	const box = await rows.nth(0).locator('[data-grip]').boundingBox();
+	const target = await rows.nth(1).boundingBox();
+	const drag = (end) => touchDrag(page, { x: box.x + box.width / 2, y: box.y + box.height / 2, dy: target.y + target.height / 2 - box.y - box.height / 2, end });
+	await drag('touchCancel');
+	await expect(page.locator('[data-week] [data-drag]')).toHaveCount(0);
+	await expect(page.locator('.toast')).toHaveCount(0);
+	expect(db.user.notify.plan.some((e) => e.once)).toBe(false);
+	await rows.nth(0).locator('.dbtn').click();
+	await expect(page.getByRole('dialog', { name: /^Montag, / })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await page.clock.runFor(1000);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await drag('touchEnd'); // Gegenprobe: dieselbe Geste, losgelassen, verschiebt
+	await expect(page.locator('.toast')).toContainText('auf Dienstag verschoben');
 });

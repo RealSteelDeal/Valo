@@ -73,8 +73,9 @@ const num = (v) => {
 	const n = parseFloat(String(v ?? '').replace(',', '.'));
 	return Number.isFinite(n) ? n : null;
 };
-// Schritte sind ganze Zahlen: „4.560“ bzw. „4 560“ vom Display sind Tausender, kein Komma
-const whole = (v) => num(String(v ?? '').replace(/[\s\u00a0.]/g, ''));
+// Schritte sind ganze Zahlen: „4.560“ bzw. „4 560“ vom Display sind Tausender, kein Komma; auf englisch eingestellten
+// Geräten steht „4,560“ (LOG1-10)
+const whole = (v) => num(String(v ?? '').replace(/[\s\u00a0.]/g, '').replace(/^([1-9]\d{0,2})((?:,\d{3})+)$/, (_, a, b) => a + b.replaceAll(',', '')));
 
 /** Optionale Detailwerte für cardio_logs; nur passende und gültige Angaben. */
 export function cardioDetails(device, d = {}) {

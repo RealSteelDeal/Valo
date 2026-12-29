@@ -36,7 +36,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `download.test.js` (1 Test): Korrektur A44: Beide CSV-Dateien tragen den Kalendertag in Ortszeit, nicht das UTC-Datum
 - `exercises.test.js` (23 Tests): Muskelgruppen: 15 Muskeln mit Namen, Filtergruppen decken alle ab
 - `gear.test.js` (8 Tests): GEAR: 12 Keys, Kabel und Maschine nicht für zuhause
-- `gesture.test.js` (6 Tests): Tempo aus den letzten 100 ms
+- `gesture.test.js` (8 Tests): Tempo aus den letzten 100 ms; Zug am Sheet mit Abbruch durch das System, zweitem Finger, Start im Eingabefeld, ungespeicherten Eingaben, gescrolltem Inhalt schließt nie
 - `goal.test.js` (15 Tests): Phase pro Woche (Rückfall): vor dem ersten Wechsel gilt a, ab dem Montag der Wechselwoche b
 - `hr.test.js` (20 Tests): Reihe: Mittel je 5 s ab Start, Lücken null, nichts nach dem Ende
 - `loadsteps.test.js` (4 Tests): validSteps: nur Werte aus STEP_CHOICES (4 für Kettlebells, 7 und 10 für Steckgewichte), höchstens 200 Übungen
@@ -69,7 +69,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 
 **E2E-Tests (`web/tests/e2e/`), 22 Dateien:**
 
-- `auswertung.spec.js` (7 Tests): iPhone 12 (Viewport, Touch) – im vorinstallierten Chromium statt WebKit
+- `auswertung.spec.js` (8 Tests, seit 29. 12. 2026 mit 200 Einheiten: jede Tabelle geht je Besuch einmal ganz übers Netz): iPhone 12 (Viewport, Touch) – im vorinstallierten Chromium statt WebKit
 - `cardio-alt.spec.js` (5 Tests): Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur ohne Sätze
 - `cardio-flex.spec.js` (3 Tests): Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerät
 - `dehnen.spec.js` (1 Test): Dehnen in der Einheit (L-E27, C2 16. 12. 2026): Halte-Timer „30 s“ je Seite, Haken danach von selbst, kein
@@ -87,9 +87,9 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `pause-c3.spec.js` (1 Test): Wochenplanung neu (20. 12. 2026, ersetzt L-S07 Variante B „Letzte Woche“ mit Wartezeit): Das Pausen-Sheet schlägt
 - `pausengrund.spec.js` (2 Tests): Freiwilliger Pausengrund (Lukas 22. 12. 2026, Konzept docs/konzepte/wochenplan-pause.md 3.5): Chips im Pausen-Sheet nur
 - `routine-c3.spec.js` (5 Tests): Paket C3 im Routinen-Editor: L-S18 (nur gültige Werte im Kopf), L-S17 (Supersatz angleichen), L-N01 (Verlauf einer
-- `routine.spec.js` (14 Tests): Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sortieren, Dehnen – gespeichert im Format 2
+- `routine.spec.js` (15 Tests): Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sortieren, Dehnen – gespeichert im Format 2
 - `routinenfilter.spec.js` (1 Test): Filter nach Routine: Knopf heißt wie die Wahl, Liste und Kalender zeigen nur deren Einheiten, „Zuletzt“
-- `session.spec.js` (6 Tests): Einheit erfassen, neu laden, speichern und hochladen
+- `session.spec.js` (10 Tests, seit 29. 12. 2026 mit Pause im Hintergrund, zwei Tabs, beschädigtem Verlauf im Speicher): Einheit erfassen, neu laden, speichern und hochladen
 - `uebungen.spec.js` (9 Tests): Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
 - `umplanen.spec.js` (6 Tests): Woche umplanen (Variante B, 8. 12. 2026; seit L-S01 im Tag-Sheet): Montag fiel aus, Dienstag 10 Uhr in Wien. Hinweis
 - `willkommen.spec.js` (17 Tests): Onboarding (Einfach E7, Konzept docs/konzepte/einfach-onboarding.md 4.3–4.6): neues Konto → /willkommen, freiwillige
@@ -120,7 +120,8 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 
 **Nachtrag 24. 12. 2026 (Tests aus dem Code-Review Frontend und der Prüfung der Oberfläche):**
 
-- `web/tests/unit/statsFresh.test.js` (8 Tests): Start, Verlauf und Pausen-Sheet nehmen den zuletzt geladenen Stand, solange er frisch ist und nichts geschrieben wurde (`loadStatsData`, `cachedStatsData`, `STATS_FRESH_MS`); zwei Aufrufer zugleich teilen sich einen Abruf (EINHEIT-06, SEITEN-01, SEITEN-02)
+- `web/tests/unit/statsFresh.test.js` (9 Tests, Kontofelder zählen nicht als geschrieben): Start, Verlauf und Pausen-Sheet nehmen den zuletzt geladenen Stand, solange er frisch ist und nichts geschrieben wurde (`loadStatsData`, `cachedStatsData`, `STATS_FRESH_MS`); zwei Aufrufer zugleich teilen sich einen Abruf (EINHEIT-06, SEITEN-01, SEITEN-02)
+- `web/tests/unit/serviceWorker.test.js` (7 Tests, 29. 12. 2026): führt den echten `service-worker.js` mit Attrappen aus: Start-Seite vor Netz, hängendes Netz, was er nicht anfasst, Mitteilung auch ohne lesbaren Inhalt, Tipp auf eine Mitteilung (SW-21); ein neuer Import im Service Worker gehört dort eingereiht
 - `web/tests/unit/pbFilter.test.js` (3 Tests): der Nachbau der PocketBase-Filter und der Sortierung im Mock (`compileFilter`, `sortRows`, `FilterError` aus `web/tests/helpers/pbFilter.js`)
 - `web/tests/e2e/pruefung-p1.spec.js` (4 Tests): die schweren Funde der Einheit aus der Prüfung der Oberfläche vom 23. 12. 2026 (E-001 bis E-003, E-008); die übrigen stehen bei ihrem Thema
 

@@ -256,3 +256,24 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
 		});
 	}
 }
+
+// KRYPT-02: Ein anderes Gerät hat den Schlüssel neu erzeugt, dieses kennt nur den alten. Vorher stand hier „nur noch löschen“.
+test('Schlüssel anderswo neu erzeugt: Foto steht als verschlüsselt da, nie als „nicht mehr lesbar“', async ({ page }) => {
+	const db = await setup(page, { e2e_on: true, crypt: VEC.crypt });
+	await unlock(page);
+	await page.goto('/koerper/fotos');
+	await addPhoto(page);
+	await expect.poll(() => db.photos.length).toBe(1);
+	await page.goto('/koerper');
+	db.photos[0].enc = { ...db.photos[0].enc, kid: OTHER_KID };
+	db.user.crypt = { ...VEC.crypt, kid: OTHER_KID };
+	const seen = page.evaluate(() => new Promise((resolve) => {
+		let dead = false;
+		const look = () => { dead ||= /nicht mehr lesbar/i.test(document.body.innerHTML); };
+		new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+		setTimeout(() => resolve(dead), 3000);
+	}));
+	await page.getByRole('link', { name: /Fortschrittsfotos/ }).click(); // ohne Neuladen: der alte Stand steht noch im Speicher
+	await expect(tiles(page).first()).toHaveAccessibleName(/verschlüsselt|gesperrt|entsperren/i);
+	expect(await seen).toBe(false);
+});

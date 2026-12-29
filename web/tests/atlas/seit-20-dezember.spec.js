@@ -103,7 +103,7 @@ test('Pause: eigener Zeitraum mit Grund, Start und Verlauf, Grund ändern', asyn
 	await page.goto('/verlauf?tab=einheiten');
 	const row = page.locator('[data-pause="2026-12-14"]');
 	await row.waitFor();
-	await V('verlauf-pause-zeile', 'Einheiten mit Pausenzeile', 'Zustand', 'src/routes/verlauf/+page.svelte', 'Verlauf › Einheiten (nach einer Pause)');
+	await V('verlauf-pause-zeile', 'Einheiten mit Pausenzeile', 'Zustand', 'src/lib/SessionList.svelte', 'Verlauf › Einheiten (nach einer Pause)');
 	await row.click();
 	await expect(dialog(page, 'Grund der Pause')).toBeVisible();
 	await V('verlauf-pause-grund', 'Grund der Pause', 'Sheet', 'src/lib/ReasonPicker.svelte', 'Einheiten › Pausenzeile');

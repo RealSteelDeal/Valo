@@ -16,10 +16,10 @@ function setup() {
 	return { calls, set: (r) => (rows = r) };
 }
 // Ein Schreibzugriff über den Client, der am (fehlenden) Server scheitert: zählt trotzdem als geschrieben
-async function write() {
+async function write(path = '/api/collections/sessions/records', method = 'POST') {
 	const orig = globalThis.fetch;
 	globalThis.fetch = async () => { throw new TypeError('kein Netz'); };
-	try { await pb.send('/api/collections/sessions/records', { method: 'POST', body: {} }); } catch { /* erwartet */ } finally { globalThis.fetch = orig; }
+	try { await pb.send(path, { method, body: {} }); } catch { /* erwartet */ } finally { globalThis.fetch = orig; }
 }
 
 test('frischer Stand: zweiter Aufruf mit maxAge ohne Abruf, ohne maxAge immer mit', async () => {
@@ -44,6 +44,20 @@ test('nach einem Schreibzugriff gilt der Stand als alt', async () => {
 	await write();
 	set([{ id: 's1' }, { id: 's2' }]);
 	assert.equal((await loadStatsData({ maxAge: STATS_FRESH_MS })).sessions.length, 2);
+	assert.equal(calls.n, before + 1);
+});
+
+// 29. 12. 2026: Verlauf schreibt beim Öffnen Tipps und Erfolge ans Konto und lud danach für „Einheiten“ alles noch einmal
+test('Kontofelder lassen den Stand frisch, ein Batch (Hochladen, Bearbeiten) nicht', async () => {
+	const { calls } = setup();
+	await write();
+	await loadStatsData({ maxAge: STATS_FRESH_MS });
+	const before = calls.n;
+	await write('/api/collections/users/records/u1', 'PATCH');
+	await loadStatsData({ maxAge: STATS_FRESH_MS });
+	assert.equal(calls.n, before);
+	await write('/api/batch');
+	await loadStatsData({ maxAge: STATS_FRESH_MS });
 	assert.equal(calls.n, before + 1);
 });
 

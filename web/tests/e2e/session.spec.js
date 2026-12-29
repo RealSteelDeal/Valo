@@ -214,3 +214,74 @@ test('Voller Speicher in der Einheit: Hinweis im Hinweis-Platz, die Einheit läu
 	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
 	await expect(item(page, 'Beinpresse').locator('.set[data-set$=":0"]')).toHaveAttribute('aria-pressed', 'true');
 });
+
+// Test-Lücken EINHEIT-15: Handy gesperrt während der Pause, dieselbe Einheit in zwei Tabs
+test('Pause läuft im Hintergrund weiter: danach stimmt die Restzeit bzw. steht „Los: …“', async ({ page }) => {
+	await page.clock.install();
+	await mockApi(page);
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await showTab(page, 'Beinpresse');
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await showTab(page, 'Latzug');
+	await page.fill('[aria-label="Gewicht Latzug, enger neutraler Griff"]', '35');
+	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
+	const rest = page.locator('.rest.show');
+	const left = async () => { const [m, s] = (await rest.locator('.num').innerText()).match(/(\d+):(\d+)/).slice(1).map(Number); return m * 60 + s; };
+	await expect(rest).toHaveAttribute('data-mode', 'run');
+	const before = await left();
+	expect(before).toBeGreaterThan(40);
+	// fastForward: Timer feuern höchstens einmal, wie bei einer Seite, die im Hintergrund angehalten war
+	await page.clock.fastForward(20000);
+	await page.clock.runFor(1000);
+	await expect.poll(left).toBeLessThanOrEqual(before - 20);
+	expect(await left()).toBeGreaterThanOrEqual(before - 24);
+	await page.clock.fastForward(before * 1000);
+	await page.clock.runFor(1000);
+	await expect(rest).toHaveAttribute('data-mode', 'over');
+	await expect(rest.locator('.rlos')).toContainText('Los: ');
+});
+
+test('Dieselbe Einheit in zwei Tabs gespeichert: am Server steht sie einmal', async ({ page, context }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await showTab(page, 'Beinpresse');
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	const second = await context.newPage();
+	await mockApi(second, { db });
+	await second.goto('/einheit');
+	await expect(second.locator('.stepnav')).toBeVisible();
+	await endTraining(page);
+	await saveSession(page);
+	await expect.poll(() => db.sessions.length).toBe(1);
+	await endTraining(second);
+	await second.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect(second.locator('main.done h1')).toBeVisible(); // auch der zweite Tab kommt an, statt zu hängen
+	await expect.poll(() => second.evaluate(() => JSON.parse(localStorage.getItem('tl-outbox') || '[]').length)).toBe(0);
+	expect(db.sessions.length).toBe(1);
+	expect(db.set_logs.length).toBe(1);
+});
+
+test('Beschädigter Verlauf im Speicher: Einheit speichert mit einfacher Zusammenfassung, genau einmal (EINHEIT-02)', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Beinpresse');
+	await page.fill('[aria-label="Gewicht Beinpresse"]', '60');
+	await showTab(page, 'Beinpresse');
+	await item(page, 'Beinpresse').locator('.set[data-set$=":0"]').click();
+	await endTraining(page);
+	await page.evaluate((user) => localStorage.setItem('tl-stats', JSON.stringify({ user, at: new Date().toISOString(), sessions: [null], sets: [null], cardio: [], activities: [] })), db.user.id);
+	await page.getByRole('button', { name: 'Einheit speichern' }).click();
+	await expect(page.locator('main.done h1')).toBeVisible();
+	// einfache Zusammenfassung: ohne die Teile, die den Verlauf brauchen (Gegenprobe, dass das Rechnen wirklich scheiterte)
+	expect(await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('tl-last-summary') || 'null'); return s && 'voice' in s; })).toBe(false);
+	await expect(page.getByText(/Nicht gespeichert/)).toHaveCount(0);
+	await expect.poll(() => db.sessions.length).toBe(1);
+	expect(await page.evaluate(() => localStorage.getItem('tl-live'))).toBeNull();
+});

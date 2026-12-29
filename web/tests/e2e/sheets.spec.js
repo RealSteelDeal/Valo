@@ -195,3 +195,51 @@ test.describe('Hauptaktion fest unten', () => {
 		});
 	}
 });
+
+// Test-Lücke BAUST-18: Was nach dem Schließen bleibt – die Seite muss wieder scrollen und bedienbar sein
+test.describe('Sheet-Lebenszyklus', () => {
+	test.use({ ...iphone12 });
+	const free = (page) => page.evaluate(() => {
+		const cs = getComputedStyle(document.body);
+		return { overflow: cs.overflowY !== 'hidden', pointer: cs.pointerEvents !== 'none', dialogs: document.querySelectorAll('[role=dialog]').length };
+	});
+	const FREE = { overflow: true, pointer: true, dialogs: 0 };
+	const day = (page, name) => page.locator(`.dbtn[aria-label*="– ${name}:"]`);
+
+	test('Seitenwechsel und Zurück bei offenem Sheet: das Sheet ist weg, die Seite scrollt wieder', async ({ page }) => {
+		await mockApi(page, { preset: presetRoutines() });
+		await login(page);
+		await page.goto('/plan');
+		// Zurück über die Verlaufsliste der App, ohne Neuladen
+		await page.locator('nav').getByRole('link', { name: 'Start' }).click();
+		await page.locator('nav').getByRole('link', { name: 'Plan' }).click();
+		await expect(page).toHaveURL(/\/plan$/);
+		await day(page, 'Montag').click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		await page.goBack();
+		await expect(page).toHaveURL(/\/$/);
+		await expect.poll(() => free(page)).toEqual(FREE);
+		await page.locator('nav').getByRole('link', { name: 'Plan' }).click();
+		await expect(page).toHaveURL(/\/plan$/);
+		await day(page, 'Montag').click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+	});
+
+	test('Zwei Sheets kurz nacheinander: das zweite ist bedienbar, danach ist die Seite wieder frei', async ({ page }) => {
+		await mockApi(page, { preset: presetRoutines() });
+		await login(page);
+		await page.goto('/plan');
+		await day(page, 'Montag').click();
+		await expect(page.getByRole('dialog', { name: /^Montag, / })).toBeVisible();
+		// schließen und 60 ms später den nächsten Tag öffnen, während das erste noch ausblendet
+		await day(page, 'Mittwoch').evaluate((b) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); setTimeout(() => b.click(), 60); });
+		const second = page.getByRole('dialog', { name: /^Mittwoch, / });
+		await placed(second);
+		await expect(page.getByRole('dialog')).toHaveCount(1);
+		await second.getByRole('button').first().click({ trial: true });
+		await page.waitForTimeout(500); // Aufräumen des ersten (Sperre des Scrollens) darf das zweite nicht freigeben
+		expect((await free(page)).overflow).toBe(false);
+		await page.keyboard.press('Escape');
+		await expect.poll(() => free(page)).toEqual(FREE);
+	});
+});

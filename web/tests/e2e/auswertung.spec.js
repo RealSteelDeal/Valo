@@ -321,3 +321,25 @@ test('Übungen: Halteübung öffnet mit Haltezeit, nicht mit Zusatzgewicht 0 kg 
 	await expect(page.getByRole('radio', { name: 'Haltezeit' })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByRole('dialog')).not.toContainText('Bestwert 0 kg');
 });
+
+// Test-Lücke SEITEN-26 (SEITEN-01, LOG1-07): Der ganze Verlauf geht je Besuch nur einmal übers Netz, auch mit Hunderten Einheiten
+test('Verlauf mit 200 Einheiten: jede Tabelle höchstens einmal ganz geladen, auch in „Einheiten“', async ({ page }) => {
+	const sessions = Array.from({ length: 200 }, (_, i) => ({ id: `g${i}`, template: gk.id, kind: 'kraft', phase: 'a', started: daysAgo(2 * i + 1), duration_min: 60, client_id: `gc${i}` }));
+	const set_logs = sessions.flatMap((s) => [1, 2, 3].map((n) => ({ id: `${s.id}l${n}`, session: s.id, exercise: exId('bp'), set_no: n, kg: 60, reps: 12 })));
+	await mockApi(page, { preset: { sessions, set_logs, cardio_logs: [] } });
+	await login(page);
+	const whole = {};
+	page.on('request', (r) => {
+		const u = new URL(r.url());
+		const c = /\/api\/collections\/(sessions|set_logs|cardio_logs|activities)\/records$/.exec(u.pathname)?.[1];
+		if (c && r.method() === 'GET' && !u.searchParams.get('filter')) whole[c] = (whole[c] || 0) + 1;
+	});
+	await page.goto('/verlauf');
+	await expect(page.locator('[data-empty]')).toHaveCount(0);
+	await page.getByRole('tab', { name: 'Einheiten' }).click();
+	await expect(page.getByText('Beinpresse').or(page.locator('a[href*="bearbeiten?id=g0"]')).first()).toBeVisible();
+	await page.getByRole('tab', { name: 'Übungen' }).click();
+	await page.getByRole('tab', { name: 'Einheiten' }).click();
+	await page.waitForTimeout(500);
+	expect(whole).toEqual({ sessions: 1, set_logs: 1, cardio_logs: 1, activities: 1 });
+});
