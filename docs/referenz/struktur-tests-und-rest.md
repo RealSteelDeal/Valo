@@ -125,6 +125,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `web/tests/e2e/zeitraum.spec.js`, `jahr.spec.js` (ergänzt 29. 12. 2026): Zeitraum bei Übungen und Schulter samt leerem Zeitraum, Knopf „Dein Jahr 2026 ansehen“ in der Jahresansicht
 - `web/tests/e2e/hinweise.spec.js` (29. 12. 2026, 4 Tests): abgelehntes Löschen, wartende Einheit mit unbekannter Übung, Speichern ohne Antwort des Pulsgurts, „Rest kürzen“ mit nur angehängten Sätzen
 - `web/tests/unit/firstLoad.test.js` (29. 12. 2026): folgt den festen Importen von Layout und Startseite; `planupdate.js`, `suggest.js`, `plancheck.js` und `privacy.js` dürfen dort nicht ankommen (sonst wächst der Erstaufruf um rund 42 kB), der Fehler nennt die Importkette
+- `web/tests/unit/knopfSymbol.test.js` (29. 12. 2026): jeder Knopf und Link mit Symbol vor dem Text hat einen Abstand (`gap` als Regel oder Klasse `gap-n`).
 - `web/tests/unit/pbFilter.test.js` (3 Tests): der Nachbau der PocketBase-Filter und der Sortierung im Mock (`compileFilter`, `sortRows`, `FilterError` aus `web/tests/helpers/pbFilter.js`)
 - `web/tests/e2e/pruefung-p1.spec.js` (4 Tests): die schweren Funde der Einheit aus der Prüfung der Oberfläche vom 23. 12. 2026 (E-001 bis E-003, E-008); die übrigen stehen bei ihrem Thema
 

@@ -54,6 +54,16 @@ test('Sonstige Aktivitäten: zählende Minuten des Jahres gehen in die Ausdauer 
 	assert.equal(yearReview(list, 2026, { goal: KRAFT1, tracking, now, activities: acts }).zone2.minutes, 345);
 });
 
+test('Ausdauer: der Schnitt teilt durch die Wochen ab der ersten zählenden Aktivität, wenn sie vor der ersten Einheit liegt', () => {
+	const list = Array.from({ length: 4 }, (_, i) => ent(week(i + 6), { cardio: z2(30) })); // Wochen 7 bis 10
+	const act = (i, counts = true) => ({ started: week(i, 3).toISOString(), duration: 60, counts });
+	const run = (activities) => yearReview(list, 2026, { goal: KRAFT1, tracking, now: week(9, 6), activities });
+	assert.deepEqual(run([]).zone2, { minutes: 120, perWeek: 30 });
+	assert.deepEqual(run([act(0), act(1)]).zone2, { minutes: 240, perWeek: 24 }, '240 min in 10 Wochen, nicht in 4');
+	assert.deepEqual(run([act(0, false)]).zone2, { minutes: 120, perWeek: 30 }, 'was nicht zählt, verlängert den Schnitt nicht');
+	assert.equal(run([act(0), act(1)]).soll.weeks, 4, 'Wochen mit Soll weiter ab der ersten Einheit');
+});
+
 test('Jahresgrenzen nach Kalenderwoche: KW 1 ab 29. 12. 2025, KW 53 bis 3. 1. 2027; Bestwerte gegen den früheren Verlauf', () => {
 	const list = [
 		ent(new Date(2025, 11, 28, 17), { sets: [set('bp', 60, 10)], cardio: z2(40) }), // So der KW 52 2025

@@ -1053,7 +1053,7 @@
 						<button class="primary" disabled={saving || !net.online} aria-busy={saving} onclick={retryUpload}>{saving ? 'Lädt hoch …' : 'Erneut hochladen'}</button>
 					</div>
 				{:else}
-					<button class="primary" disabled={!!offlineAt} onclick={() => startEdit()}><Pencil class="size-5" aria-hidden="true" />Bearbeiten</button>
+					<button class="primary gap-2" disabled={!!offlineAt} onclick={() => startEdit()}><Pencil class="size-5" aria-hidden="true" />Bearbeiten</button>
 				{/if}
 			{:else if mode === 'new'}
 				{#if dropped.length}
