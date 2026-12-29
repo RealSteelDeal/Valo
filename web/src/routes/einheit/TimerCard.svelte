@@ -27,6 +27,8 @@
 	const done = $derived(Math.min(1, Math.max(0, 1 - left / secOf(it))));
 	const atMax = $derived(!timer(it).since && left <= 0 && ranSec(it) >= MAX_SECONDS);
 	const stage = $derived(stageOf(it, left));
+	// Ohne Gerät (Kacheln darüber) und mit allen sechs Werten braucht die Karte den Platz: kleinerer Ring
+	const full = $derived(!!s.fin.parts?.[it.id] && (!s.fin.parts[it.id].device || !!moreOpen[it.id]));
 	const hint = $derived(hintTimer(it) ? hintShown(it, left, over) : null);
 </script>
 
@@ -42,7 +44,7 @@
 <!-- Überzeit (Lukas 19. 12. 2026): keine Box „Zeit um · weiter mit …“ mehr; „Geschafft“ steht im Ring, das Ziel im Panel („Gleich: …“) -->
 <!-- Countdown-Hinweise (Lukas 18. 12. 2026): Platz reserviert, sobald der Timer gestartet ist, damit der Ring nicht springt; vor dem Start nicht, sonst rutscht START aus dem ersten Blick -->
 {#if hintTimer(it) && (timer(it).since || left < secOf(it))}
-	<div class="cdslot" data-hints={it.id} role="status">
+	<div class="cdslot" class:over={full} data-hints={it.id} role="status">
 		{#if hint}
 			{#key hint.n}
 				<div class="cdhint" data-spot={hint.spot} style:--hb="var(--count-{stage || 3})" style:--hon="var(--count-{stage || 3}-on)">
@@ -53,7 +55,7 @@
 		{/if}
 	</div>
 {/if}
-<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:running={!!timer(it).since}>
+<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:full class:running={!!timer(it).since}>
 	<div class="dial" data-stage={stage} style:--rc={stage ? `var(--count-${stage})` : left <= 0 ? 'var(--count-3)' : null}>
 		<!-- c5 (28. 12. 2026): der Ring füllt sich mit der Zeit; Stufen von 0,5 %, damit nicht jeder Takt neu zeichnet -->
 		<span class="level" aria-hidden="true"><i style:transform="translateY({100 - Math.round(done * 200) / 2}%)"></i></span>
@@ -129,7 +131,8 @@
 	.hintline { margin: 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
 	/* Cardio-Werte (18. 12. 2026): drei Spalten (Ø Puls + zwei Hauptwerte), Beschriftung einzeilig; „Zuletzt“ als Fläche */
-	.vals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	/* Abstand zählt ab der Kante der Taste darüber (Relief, --key-h) */
+	.vals { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: calc(14px + var(--key-h)); }
 	/* Beschriftung unter dem Feld wie bei den Reglern der Kraftkarte */
 	.vals label > span { order: 2; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.vals label.due input { border-color: var(--primary); border-width: 2px; }
@@ -142,7 +145,10 @@
 	/* Ring wie im Wochendiagramm: Zone 2 in --chart-1, Aufwärmen, Cardio und Cool-down in --chart-2 (G) */
 	.timer { display: grid; justify-items: center; gap: 14px; margin-top: 14px; --rc: var(--chart-2); }
 	.timer[data-zone2='true'] { --rc: var(--chart-1); }
-	.dial { position: relative; width: 196px; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; border-radius: 50%; }
+	/* Zifferblatt nach Bildschirmhöhe: am iPhone 12 haben Ring, sechs Werte und „Danach“ zusammen Platz */
+	.dial { position: relative; width: clamp(148px, 19vh, 196px); aspect-ratio: 1; display: grid; place-content: center; justify-items: center; border-radius: 50%; }
+	.timer.full { gap: 10px; margin-top: 10px; }
+	.timer.full .dial { width: clamp(140px, 17vh, 196px); }
 	.level { position: absolute; inset: 7px; border-radius: 50%; overflow: hidden; }
 	.level i { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in oklch, var(--rc) 18%, transparent), color-mix(in oklch, var(--rc) 10%, transparent)); transition: transform 600ms var(--ease-out); }
 	.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -158,10 +164,15 @@
 	/* Länge der Uhr: 5 Zeichen (10:00) und 7 (1:00:00) kleiner, damit sie im Ring bleiben */
 	.tm[data-len='5'] { font-size: calc(var(--num-xl) * 0.85); }
 	.tm[data-len='7'] { font-size: calc(var(--num-xl) * 0.65); }
+	.timer.full .tm { font-size: calc(var(--num-xl) * 0.85); }
+	.timer.full .tm[data-len='5'] { font-size: calc(var(--num-xl) * 0.75); }
+	.timer.full .tm[data-len='7'] { font-size: calc(var(--num-xl) * 0.55); }
 	.donec { position: relative; display: flex; align-items: center; gap: 6px; font: 800 var(--fs-3xl)/1.1 var(--font-display); color: var(--count-3-ink); }
 	.donec :global(svg) { width: 22px; height: 22px; }
 	.otc { position: relative; margin-top: 4px; font-size: var(--fs-md); font-weight: 600; color: var(--count-3-ink); font-variant-numeric: tabular-nums; }
 	.cdslot { min-height: 68px; margin-top: 10px; display: grid; align-items: center; }
+	/* Alle sechs Werte offen: kein eigener Platz, der Hinweis liegt für seine Dauer über dem Titel */
+	.cdslot.over { position: relative; z-index: 2; height: 0; min-height: 0; margin-top: 0; align-content: end; }
 	.cdhint { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--muted); border-left: 4px solid var(--hb); animation: cdin 260ms var(--ease-out) backwards; }
 	.cdhint .big { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--hb); color: var(--hon); font: 800 var(--fs-3xl)/1 var(--font-display); font-variant-numeric: tabular-nums; transition: background-color 600ms var(--ease-out); }
 	.cdhint .big :global(svg) { width: 22px; height: 22px; }

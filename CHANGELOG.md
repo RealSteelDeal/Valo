@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 29. 12. 2026
+
+- **Einheit am iPhone 12: Pfeile durch den Supersatz, mehr Platz, ruhiges Eintippen (Rückmeldung Lukas).** › geht von Beinpresse zu Latzug und erst dann zu Brustpresse, ‹ und Wischen genauso, auch beim zweiten Durchgang. Start, sechs Werte und „Danach“ stehen am iPhone 12 zusammen über der Schrittleiste; der Ring ist dafür kleiner, zwischen den Tasten und Feldern ist mehr Luft. Beim Eintippen schiebt die App die Seite nicht mehr; ob das der Grund war, dass sich am iPhone nichts eintragen ließ, zeigt erst der Test am Gerät. Protokoll [`2026-12-29-einheit-iphone12.md`](docs/protokoll/2026-12-29-einheit-iphone12.md).
+
 ## 28. 12. 2026
 
 - **CI: WebKit-Prüfungen warten bis 15 s statt 5 s (nur Testkonfiguration, die App ist unverändert).** Zwei Tests waren seit „Lebendig“ wiederholt rot oder erst im zweiten Versuch grün („Abschluss N19“, „Seitenwechsel gleitet“). Gemessen: Kein Tipp geht verloren, aber der CI-Rechner zeichnet ohne Grafikchip, und mit dem neuen Relief dauert der Wechsel in die Einheit dort bis zu 7,9 s. Messwerte und was am iPhone noch anzusehen ist: `docs/konzepte/animationen.md` 19.2.

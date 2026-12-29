@@ -64,6 +64,7 @@ Vorher in Einstellungen → Im Studio „Ton bei Pausen- und Timer-Ende“, „V
 - [ ] **5.2 Satz erfassen:** Gewicht und Wiederholungen mit den Reglern bzw. Steppern einhändig stellen, Satz abhaken, einen Bestwert eintragen. **Erwartet:** Treffer ohne Fehltipp; Kreis und Häkchen zeichnen sich flüssig, der Bestwert glänzt kurz.
 - [ ] **5.3 Steigerungs-Zeile und Wischen:** Bei einer Übung mit Vorschlag die getönte Zeile „Steigern …“ bzw. „Leichter …“ antippen; zwischen den Schritten wischen, auch mit dem Finger auf den Satzkacheln. **Erwartet:** Die Blase mit Begründung und „Übernehmen“ steht ganz im Bild; Wischen wechselt den Schritt, auf den Satzkacheln löst es keinen Wechsel und keinen Fehltipp aus.
 - [ ] **5.4 Schrittleiste:** In einem langen Schritt scrollen und ein Zahlenfeld antippen. **Erwartet:** Die Leiste mit ‹, Liste und › bleibt fest am unteren Rand und springt nicht mit dem Inhalt. (Falls doch: melden, dann nehmen wir das Milchglas der Leiste heraus.)
+- [ ] **5.4a Werte eintippen (iPhone, App vom Home-Bildschirm):** Beim Aufwärmen ein Gerät wählen, „Weitere Werte“ öffnen und alle sechs Felder ausfüllen, die unteren zuerst. **Erwartet:** Das angetippte Feld bleibt über der Tastatur sichtbar, die Seite springt nicht, der Wert bleibt stehen. (Falls nicht: melden, ob die Tastatur aufgeht und was die Seite dabei macht.)
 - [ ] **5.5 Bildschirm bleibt an:** In der Einheit zwei Minuten nichts tun; dann Handy sperren, entsperren, wieder zwei Minuten warten. **Erwartet:** Der Bildschirm bleibt beide Male an.
 - [ ] **5.6 Pause im Hintergrund:** Nach einem Satz die App verlassen, vor Ende der Pause zurückkommen; ein zweites Mal erst nach dem Ende zurückkommen. **Erwartet:** Der Balken steht richtig und holt kein Leuchten nach; nach dem Ende steht „Los: …“ mit „seit 0:12“ (die Zeit passt zur echten Wartezeit).
 - [ ] **5.7 Ansage:** Pause mit Kopfhörern ablaufen lassen; danach ohne Kopfhörer mit Stummschalter an. **Erwartet:** Mit Kopfhörern kommt die Ansage im Kopfhörer; bitte notieren, was der Stummschalter mit Ton, Vorwarnung und Ansage macht (das ist die offene Frage).
@@ -159,6 +160,7 @@ Woher jeder Punkt kommt und welcher Backlog-Eintrag damit erledigt ist. Neue Ger
 | 5.2, 5.6 | Protokoll `2026-12-06-animationen-m2.md` |
 | 5.3 | Protokoll `2026-12-06-einfach-e8.md` |
 | 5.4 | Backlog „Am Gerät ansehen“ (Schrittleiste) |
+| 5.4a | Protokoll `2026-12-29-einheit-iphone12.md` |
 | 5.8, 5.9, 8.6, 8.7 | Backlog „Mitteilungen am Gerät (Prüfung 19. 12. 2026)“, „Gerätetests am iPhone“ (Woche umplanen) |
 | 5.10 | Backlog „Countdown-Reste“, Protokoll `2026-12-18-countdown.md` |
 | 5.11 | Protokoll `2026-12-09-cardio-werte.md` |
