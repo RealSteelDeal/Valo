@@ -129,7 +129,7 @@ private struct SubjectView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            if showLead {
+            if showLead, !now.lead.isEmpty {
                 Text(now.lead).font(.subheadline.weight(.semibold)).foregroundColor(now.tint).lineLimit(1)
             }
             Text(now.state.step)

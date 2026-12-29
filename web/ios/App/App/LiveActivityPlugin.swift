@@ -161,6 +161,8 @@ final class WorkoutLiveActivityController {
             await end()
         }
 
+        // Vor dem Warten merken: Ein Pulswert, der dazwischen ankommt, schickt sonst den vorigen Schritt hinterher.
+        state = next
         let content = ActivityContent(state: next, staleDate: Self.staleDate(next))
         if let activity {
             await activity.update(content)
@@ -172,12 +174,6 @@ final class WorkoutLiveActivityController {
         HeartRateRecorder.shared.onLiveHeartRate = { bpm in
             Task { @MainActor in await WorkoutLiveActivityController.shared.heartRate(bpm) }
         }
-        // ein Pulswert, der während der Wartezeiten oben ankam, bleibt stehen
-        if showHr {
-            next.bpm = state?.bpm ?? next.bpm
-            next.zone = zoneName(next.bpm)
-        }
-        state = next
     }
 
     func end() async {

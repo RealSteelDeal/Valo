@@ -75,20 +75,24 @@ export function liveState({ title = '', step = '', detail = '', stepNo = 0, step
 		...more
 	});
 	const until = (end, total) => ({ beganAt: Math.round(end - Math.max(1, Number(total) || 1) * 1000), endsAt: Math.round(end) });
-	if (!running) return is('paused');
+	const timerEnd = timer?.since ? timer.since + (Number(timer.left) || 0) * 1000 : 0;
+	const inTimer = () => is('timer', until(timerEnd, timer.total));
 	if (rest && rest.until > now) return is('rest', until(rest.until, rest.total));
+	// Die angehaltene Uhr hält nur die Dauer der Einheit an: Pause und Timer laufen weiter und melden sich auch
+	if (!running) return timerEnd > now ? inTimer() : is('paused');
 	if (done) return is('done', { count: '', step: 'Einheit beenden', detail: '' });
 	if (rest) return is('rest', until(rest.until, rest.total));
-	if (timer?.since) return is('timer', until(timer.since + (Number(timer.left) || 0) * 1000, timer.total));
+	if (timerEnd) return inTimer();
 	if (timer?.begun && timer.left > 0) return is('hold', { startedAt: 0, elapsed: Math.round(timer.left) });
-	return is('run');
+	return is('run', step ? {} : { lead: '', step: 'Übung hinzufügen' });
 }
 
 /**
  * Was ist dran (rein)? Läuft eine Pause, ihr Ziel; läuft ein Timer noch, sein Schritt, auch wenn man woanders blättert
  * (in der Überzeit nur, solange man auf ihm steht); sonst der gezeigte Schritt mit dem nächsten Satz. `ask` = Hilfen der
  * Einheit: titleOf(step), nameOf(item), deviceOf(item), setsOf(item) (Arbeitssätze), setCount(item), off(item), secOf(item).
- * → { step, detail, stepNo, timer, cardio }
+ * Von Pause und Timer gilt, was später begonnen hat: Wer den Ausdauer-Teil noch in der Wechselpause startet, sieht den
+ * Timer. → { step, detail, stepNo, rest, timer, cardio }
  */
 export function liveSubject({ s, steps = [], shown = null, ask, now = Date.now() }) {
 	const timerOf = (it) => {
@@ -96,30 +100,31 @@ export function liveSubject({ s, steps = [], shown = null, ask, now = Date.now()
 		return t && (t.since || t.runs?.length) ? { left: t.left, since: t.since || null, total: ask.secOf(it), begun: true } : null;
 	};
 	const left = (t) => t.since + t.left * 1000 - now;
-	let st = shown, it = null, timer = shown?.items.map(timerOf).find((t) => t?.since) || null;
-	if (s.rest) {
+	const hasRun = (x) => x.items.some((i) => { const t = timerOf(i); return t?.since && (x === shown || left(t) > 0); });
+	const runs = shown && hasRun(shown) ? shown : steps.find(hasRun);
+	let st = runs || shown, it = null, timer = st?.items.map(timerOf).find((t) => t?.since) || st?.items.map(timerOf).find(Boolean) || null;
+	const rest = s.rest && !(timer?.since > s.rest.until - s.rest.total * 1000) ? s.rest : null;
+	if (rest) {
+		st = shown;
 		const from = steps.find((x) => (s.rest.step ? x.id === s.rest.step : x.items.some((i) => i.id === s.rest.from)));
 		if (from) {
 			st = from;
 			it = s.rest.step ? null : from.items.find((i) => i.id === s.rest.from);
 			if (it && ask.off(it)) it = null;
 		}
-	} else if (!timer) {
-		const other = steps.find((x) => x.items.some((i) => { const t = timerOf(i); return t?.since && left(t) > 0; }));
-		if (other) st = other;
-		timer = st?.items.map(timerOf).find(Boolean) || null;
 	}
-	if (!st) return { step: '', detail: '', stepNo: 0, timer: null, cardio: false };
+	if (!st) return { step: '', detail: '', stepNo: 0, rest, timer: null, cardio: false };
 	const items = st.items.filter((x) => !ask.off(x));
 	const sets = items.filter((x) => x.type === 'sets');
 	const cardio = st.kind === 'timer';
-	const out = { step: ask.titleOf(st), detail: '', stepNo: steps.indexOf(st) + 1, timer, cardio };
+	const out = { step: ask.titleOf(st), detail: '', stepNo: steps.indexOf(st) + 1, rest, timer, cardio };
+	if (!items.length) return { ...out, detail: 'heute weggelassen' };
 	if (cardio) {
-		const device = items[0] ? ask.deviceOf(items[0]) : '';
+		const device = ask.deviceOf(items[0]);
 		return device ? { ...out, step: device, detail: device === out.step ? '' : out.step } : out;
 	}
 	if (!sets.length) return out;
-	const next = it || sets.find((x) => x.id === nextSet(sets, ask.setsOf)?.id);
+	const next = it || sets.find((x) => x.id === nextSet(sets, ask.setsOf)?.id) || sets.find((x) => ask.setsOf(x) < ask.setCount(x)); // „+ Satz“ nach dem letzten geplanten
 	if (!next) return { ...out, detail: 'alle Sätze erledigt' };
 	const n = ask.setCount(next);
 	return { ...out, step: ask.nameOf(next), detail: `Satz ${Math.min(n, ask.setsOf(next) + 1)} von ${n}` };

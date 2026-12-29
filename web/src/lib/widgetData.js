@@ -3,7 +3,7 @@
 // Das Widget ist für andere sichtbar: nur Routinenname, Uhrzeit, Art und der Stand zum Soll – nie Profil, Körper,
 // Einschränkungen, Puls, Notizen oder Übungen (widgetData.test.js prüft die Schlüssel).
 import { isNative, hasPlugin, nativePlugin } from './platform.js';
-import { dayKey } from './dates.js';
+import { dayKey, weekdayMon } from './dates.js';
 import { planOn, routineFor, isOptional } from './schedule.js';
 import { routineLabel } from './routineName.js';
 import { weekStart } from './stats.js';
@@ -17,7 +17,7 @@ const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
  * Stand für das Widget (rein). `days`: offene Termine ab heute (höchstens 8 Tage, der früheste je Tag; Pausentage und Tage
  * ohne Routine fehlen), damit das Widget auch ohne geöffnete App an den nächsten Tagen stimmt. `slots`: die Woche aus
  * `weekSlots` (today.js) mit dem, was schon erledigt ist: ein vorgezogener Termin steht nicht mehr als offen da. Ist heute
- * alles erledigt, steht der erledigte Termin da und `done` nennt den Tag. `week`: Stand zum Soll der Woche von `start`
+ * alles erledigt, steht der erledigte Termin da und `done` nennt den Tag; schon an einem anderen Tag Erledigtes fehlt. `week`: Stand zum Soll der Woche von `start`
  * (Montag) bis `end` (Sonntag); danach zählt das Widget bei null mit demselben Soll weiter. `tint`: Farben der App (Hex).
  */
 export function widgetPayload({ plan = [], list = [], slots = [], week = null, now = new Date(), paused = () => false, tint = null } = {}) {
@@ -29,7 +29,7 @@ export function widgetPayload({ plan = [], list = [], slots = [], week = null, n
 		if (paused(key)) continue;
 		const own = (slots.find((x) => x.key === key)?.slots || planOn(plan, d).map((entry) => ({ entry, done: null })))
 			.map((x) => ({ ...x, routine: routineFor(x.entry, list) })).filter((x) => x.routine);
-		const slot = own.find((x) => !x.done) || (i === 0 ? own.at(-1) : null);
+		const slot = own.find((x) => !x.done) || (i === 0 ? own.findLast((x) => x.doneOn === weekdayMon(d)) : null);
 		if (!slot) continue;
 		if (slot.done) done = key;
 		const kind = slot.routine.kind === 'ausdauer' ? 'ausdauer' : 'kraft';

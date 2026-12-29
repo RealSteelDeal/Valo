@@ -15,7 +15,7 @@
 	const state = $derived.by(() => {
 		const s = live.s;
 		if (!subject || !s) return null;
-		return liveState({ title, ...subject, stepCount: steps.length, clock: s.clock, rest: s.rest, done, ended: s.ended, now });
+		return liveState({ title, ...subject, stepCount: steps.length, clock: s.clock, done, ended: s.ended, now });
 	});
 
 	$effect(() => {

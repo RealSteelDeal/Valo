@@ -70,7 +70,8 @@ struct TodayLines {
         case let .today(day):
             head = WidgetLogic.join("Heute", day.time)
             title = day.title
-            sub = WidgetLogic.join(day.kind == "ausdauer" ? "Ausdauer" : "Kraft", day.bonus == true ? "Bonus" : "", " · ")
+            let word = day.kind == "ausdauer" ? "Ausdauer" : "Kraft"
+            sub = WidgetLogic.join(day.title.contains(word) ? "" : word, day.bonus == true ? "Bonus" : "", " · ")
             kind = day.kind
         case let .done(day, next, when):
             head = "Heute erledigt"
@@ -148,18 +149,19 @@ struct TodayWidgetView: View {
     }
 }
 
-/// Klein: der Stand der Woche als zwei schmale Zeilen
+/// Klein: der Stand der Woche nebeneinander, damit darüber ein zweizeiliger Name Platz hat
 struct WeekBars: View {
     let entry: TodayEntry
     let week: WidgetPayload.Week
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        HStack(spacing: 10) {
             if week.kraftSoll > 0 {
                 bar(color: entry.kraft, part: WidgetLogic.part(week.kraft, of: week.kraftSoll), text: "Kraft \(week.kraft)/\(week.kraftSoll)")
             }
             if week.minSoll > 0 {
-                bar(color: entry.ausdauer, part: WidgetLogic.part(week.min, of: week.minSoll), text: "Ausdauer \(week.min)/\(week.minSoll) min")
+                bar(color: entry.ausdauer, part: WidgetLogic.part(week.min, of: week.minSoll), text: "\(week.min)/\(week.minSoll) min")
+                    .accessibilityLabel("Ausdauer \(week.min)/\(week.minSoll) min")
             }
         }
     }

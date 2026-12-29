@@ -39,8 +39,12 @@ test('Alles erledigt: erst nach der letzten Pause, dann „Einheit beenden“', 
 });
 
 test('Einheit pausiert: feste Dauer statt laufender Uhr; beendet oder ohne Uhr nichts', () => {
-	const p = liveState({ ...base, clock: { acc: 754.4, since: null }, rest: { until: now + 5000 } });
+	const p = liveState({ ...base, clock: { acc: 754.4, since: null }, rest: { until: now - 5000, total: 60 } });
 	assert.deepEqual([p.mode, p.lead, p.elapsed, p.startedAt, p.endsAt], ['paused', 'Pausiert', 754, 0, 0]);
+	// die Uhr hält nur die Dauer an, Pause und Timer laufen weiter
+	const clock = { acc: 754, since: null };
+	assert.equal(liveState({ ...base, clock, timer: { left: 60, since: now, total: 600 } }).mode, 'timer');
+	assert.equal(liveState({ ...base, clock, timer: { left: 0, since: now - 9, total: 600 } }).mode, 'paused');
 	assert.equal(liveState({ ...base, ended: '2026-12-25T10:00:00Z' }), null);
 	assert.equal(liveState({ title: 'x' }), null);
 });
@@ -53,6 +57,8 @@ test('Längen begrenzt, ohne Namen „Einheit“, zusammen weit unter 4 KB', () 
 	assert.ok(new TextEncoder().encode(JSON.stringify({ ...s, hr: true, zoneText: ZONE_TEXT, accent: '#aabbcc', zoneLow: 120, zoneHigh: 140 })).length < 1024);
 	assert.equal(liveState({ ...base, title: '  ' }).title, 'Einheit');
 	assert.equal(liveState({ ...base, stepNo: 0 }).count, '');
+	const empty = liveState({ ...base, step: '', detail: '' });
+	assert.deepEqual([empty.lead, empty.step], ['', 'Übung hinzufügen'], 'freie Einheit ohne Übung');
 });
 
 // Was dran ist
@@ -66,7 +72,7 @@ const steps = [
 ];
 const subject = (s, shown, off = []) => {
 	const sets = s.sets || {};
-	const ask = { titleOf: (x) => x.title, nameOf: (x) => x.name, deviceOf: (x) => (x.id === 'rad' ? 'Fahrrad' : ''), setsOf: (x) => sets[x.id] || 0, setCount: (x) => x.sets, off: (x) => off.includes(x.id), secOf: () => 600 };
+	const ask = { titleOf: (x) => x.title, nameOf: (x) => x.name, deviceOf: (x) => (x.id === 'rad' ? 'Fahrrad' : ''), setsOf: (x) => sets[x.id] || 0, setCount: (x) => x.sets + (s.more?.[x.id] || 0), off: (x) => off.includes(x.id), secOf: () => 600 };
 	const r = liveSubject({ s, steps, shown: steps[shown], ask, now });
 	return [r.step, r.detail, r.stepNo, !!r.timer];
 };
@@ -76,14 +82,16 @@ test('Was dran ist: nächster Satz, im Supersatz die Übung, die als Nächstes k
 	assert.deepEqual(subject({ sets: { ru: 1 } }, 2), ['Drücken', 'Satz 1 von 3', 3, false]);
 	assert.deepEqual(subject({ sets: { ru: 1 } }, 2, ['dr']), ['Rudern', 'Satz 2 von 3', 3, false]);
 	assert.deepEqual(subject({ sets: { bp: 3 } }, 1), ['Beinpresse', 'alle Sätze erledigt', 2, false]);
+	assert.deepEqual(subject({ sets: { bp: 3 }, more: { bp: 1 } }, 1), ['Beinpresse', 'Satz 4 von 4', 2, false]);
+	assert.deepEqual(subject({}, 1, ['bp']), ['Beinpresse', 'heute weggelassen', 2, false]);
 	assert.deepEqual(subject({}, 3), ['Dehnen', '', 4, false]);
 	assert.deepEqual(subject({}, 0), ['Fahrrad', 'Aufwärmen', 1, false]);
 });
 
 test('In der Pause steht, was danach kommt, auch wenn man woanders blättert', () => {
-	assert.deepEqual(subject({ sets: { bp: 1 }, rest: { from: 'bp' } }, 3).slice(0, 3), ['Beinpresse', 'Satz 2 von 3', 2]);
-	assert.deepEqual(subject({ sets: { bp: 3 }, rest: { step: 's3' } }, 1).slice(0, 3), ['Rudern', 'Satz 1 von 3', 3]);
-	assert.deepEqual(subject({ rest: { from: 'dr' } }, 2, ['dr']).slice(0, 3), ['Rudern', 'Satz 1 von 3', 3], 'Ziel inzwischen weggelassen');
+	assert.deepEqual(subject({ sets: { bp: 1 }, rest: { from: 'bp', until: now + 9e3, total: 60 } }, 3).slice(0, 3), ['Beinpresse', 'Satz 2 von 3', 2]);
+	assert.deepEqual(subject({ sets: { bp: 3 }, rest: { step: 's3', until: now + 9e3, total: 60 } }, 1).slice(0, 3), ['Rudern', 'Satz 1 von 3', 3]);
+	assert.deepEqual(subject({ rest: { from: 'dr', until: now + 9e3, total: 60 } }, 2, ['dr']).slice(0, 3), ['Rudern', 'Satz 1 von 3', 3], 'Ziel inzwischen weggelassen');
 });
 
 test('Ein laufender Timer bleibt stehen, während man blättert; in der Überzeit nur auf seinem Schritt', () => {
@@ -158,6 +166,15 @@ test('Melden: nur bei Änderung, Schalter aus beendet, Puls-Schalter geht mit', 
 	}
 	assert.equal(await syncLiveActivity(liveState(base)), false);
 	assert.equal(await liveActivityStatus(), 'unsupported');
+});
+
+test('Pause und Timer zugleich: was später begonnen hat, gilt', () => {
+	const ask = { titleOf: (x) => x.title, nameOf: (x) => x.name, deviceOf: () => '', setsOf: () => 0, setCount: (x) => x.sets, off: () => false, secOf: () => 600 };
+	const rest = { step: 's1', until: now + 30000, total: 90 }; // begann vor 60 s
+	const at = (since, left = 600) => liveSubject({ s: { rest, timers: { rad: { left, since } } }, steps, shown: steps[0], ask, now });
+	assert.equal(at(now - 5000).rest, null);
+	assert.equal(at(now - 80000).rest, rest);
+	assert.equal(liveState({ ...base, ...at(now - 5000) }).mode, 'timer');
 });
 
 test('Melden überlappt nie: während ein Aufruf läuft, zählt danach nur der neueste Stand', async () => {

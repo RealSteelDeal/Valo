@@ -24,7 +24,7 @@ struct TodayRectangle: View {
     private var lines: (String, String) {
         switch entry.view {
         case let .next(day, when): return (when, day.title)
-        case let .done(_, next, when): return ("Heute erledigt", next == nil ? "" : "Als Nächstes: \(when)")
+        case let .done(_, next, when): return ("Heute erledigt", next == nil ? "" : "Danach: \(when)")
         default:
             let l = TodayLines(entry.view)
             return (l.head, l.title)
@@ -45,13 +45,17 @@ struct WeekCircle: View {
                 middle("\(week.kraft)/\(week.kraftSoll)")
             } else if let week {
                 ring(week.kraftSoll > 0 ? WidgetLogic.part(week.kraft, of: week.kraftSoll) : WidgetLogic.part(week.min, of: week.minSoll)).padding(3)
-                middle(week.kraftSoll > 0 ? "\(week.kraft)/\(week.kraftSoll)" : "\(week.min)")
+                middle(week.kraftSoll > 0 ? "\(week.kraft)/\(week.kraftSoll)" : "\(week.min)\nmin")
             } else {
                 Image(systemName: "dumbbell.fill")
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(week.map(WidgetLogic.weekLine) ?? "Valo öffnen")
+        .accessibilityLabel(week.map(label) ?? "Valo")
+    }
+
+    private func label(_ w: WidgetPayload.Week) -> String {
+        WidgetLogic.join(w.kraftSoll > 0 ? "Kraft \(w.kraft) von \(w.kraftSoll)" : "", w.minSoll > 0 ? "Ausdauer \(w.min) von \(w.minSoll) Minuten" : "", ", ")
     }
 
     private func ring(_ part: Double) -> some View {
@@ -59,7 +63,7 @@ struct WeekCircle: View {
     }
 
     private func middle(_ text: String) -> some View {
-        Text(text).font(.caption.monospacedDigit().weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).padding(20)
+        Text(text).font(.caption.monospacedDigit().weight(.semibold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7).padding(18)
     }
 }
 

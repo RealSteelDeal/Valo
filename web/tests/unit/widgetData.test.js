@@ -37,7 +37,7 @@ test('Pausentage und Einträge ohne Routine fehlen', () => {
 	assert.equal(p.done, '');
 });
 
-const day = (key, ...slots) => ({ key, slots: slots.map(([i, done]) => ({ entry: plan[i], done: done ? {} : null })) });
+const day = (key, ...slots) => ({ key, slots: slots.map(([i, done]) => ({ entry: plan[i], done: done ? {} : null, doneOn: done ? (new Date(key).getDay() + 6) % 7 : null })) });
 
 test('Erledigt: heute steht der erledigte Termin da, ein vorgezogener fehlt an seinem Tag', () => {
 	const done = widgetPayload({ plan, list, now, slots: [day('2026-12-25', [0, true])] });
@@ -46,6 +46,11 @@ test('Erledigt: heute steht der erledigte Termin da, ein vorgezogener fehlt an s
 	const early = widgetPayload({ plan, list, now: new Date(2026, 11, 28, 9), slots: [day('2026-12-28', [1, false]), day('2026-12-30', [2, true])] });
 	assert.deepEqual(early.days.map((d) => d.date), ['2026-12-28', '2027-01-01', '2027-01-04']);
 	assert.equal(early.done, '');
+	// heute an der Reihe, aber schon gestern erledigt: „Heute frei“ und der nächste Termin, nicht „Heute erledigt“
+	const before = day('2026-12-25', [0, true]);
+	before.slots[0].doneOn = 3;
+	const free = widgetPayload({ plan, list, now, slots: [before] });
+	assert.deepEqual([free.done, free.days[0].date], ['', '2026-12-28']);
 });
 
 test('Mehrere Termine am Tag: der erste offene, erledigt erst, wenn keiner mehr offen ist', () => {
