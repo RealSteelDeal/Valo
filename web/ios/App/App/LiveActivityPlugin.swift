@@ -33,12 +33,23 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         let input = LiveInput(
             title: call.getString("title") ?? "Einheit",
             accent: call.getString("accent") ?? "",
-            step: call.getString("step") ?? "",
-            mode: call.getString("mode") ?? "run",
-            label: call.getString("label") ?? "",
-            startedAt: Self.date(call.getDouble("startedAt")),
-            endsAt: Self.date(call.getDouble("endsAt")),
-            elapsed: call.getInt("elapsed") ?? 0,
+            session: call.getString("session") ?? "",
+            state: WorkoutActivityAttributes.ContentState(
+                step: call.getString("step") ?? "",
+                detail: call.getString("detail"),
+                count: call.getString("count"),
+                mode: call.getString("mode") ?? "run",
+                lead: call.getString("lead"),
+                cap: call.getString("cap"),
+                leadOver: call.getString("leadOver"),
+                capOver: call.getString("capOver"),
+                startedAt: Self.date(call.getDouble("startedAt")),
+                beganAt: Self.date(call.getDouble("beganAt")),
+                endsAt: Self.date(call.getDouble("endsAt")),
+                elapsed: call.getInt("elapsed") ?? 0,
+                bpm: nil,
+                zone: nil
+            ),
             showHr: call.getBool("hr") ?? false,
             zoneLow: call.getInt("zoneLow") ?? 0,
             zoneHigh: call.getInt("zoneHigh") ?? 0,
@@ -72,15 +83,12 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+@available(iOS 16.2, *)
 struct LiveInput {
     var title: String
     var accent: String
-    var step: String
-    var mode: String
-    var label: String
-    var startedAt: Date?
-    var endsAt: Date?
-    var elapsed: Int
+    var session: String
+    var state: WorkoutActivityAttributes.ContentState
     var showHr: Bool
     var zoneLow: Int
     var zoneHigh: Int
@@ -102,8 +110,18 @@ final class WorkoutLiveActivityController {
     private var lastZone: String?
     private var lastSent = Date.distantPast
     private var pulseToken = 0
+    /// Einheit, deren Aktivität weggewischt wurde: Sie kommt für diese Einheit nicht wieder (nur im Arbeitsspeicher).
+    private var dismissed: String?
 
     private init() {}
+
+    /// Noch auf dem Sperrbildschirm? Nach dem `staleDate` heißt der Zustand `.stale`, die Aktivität läuft aber weiter.
+    private static func isShown(_ activity: Activity<WorkoutActivityAttributes>) -> Bool {
+        switch activity.activityState {
+        case .ended, .dismissed: return false
+        default: return true
+        }
+    }
 
     func update(_ input: LiveInput) async throws {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
@@ -114,26 +132,27 @@ final class WorkoutLiveActivityController {
         zoneLow = input.zoneLow
         zoneHigh = input.zoneHigh
         zoneText = input.zoneText
-        var next = WorkoutActivityAttributes.ContentState(
-            step: input.step, mode: input.mode, label: input.label,
-            startedAt: input.startedAt, endsAt: input.endsAt, elapsed: input.elapsed,
-            bpm: nil, zone: nil
-        )
+        var next = input.state
         if showHr {
             next.bpm = state?.bpm
-            next.zone = state?.zone
+            next.zone = zoneName(next.bpm)
         } else {
             lastBpm = nil
             lastZone = nil
         }
 
-        // Vom System beendet (nach 8 h) oder weggewischt: nicht weiter ins Leere melden, neu starten.
-        if let current = activity, current.activityState != .active {
+        // Weggewischt: für diese Einheit nicht wieder aufdrängen. Vom System beendet (nach 8 h): neu starten.
+        if let current = activity, !Self.isShown(current) {
+            if current.activityState == .dismissed { dismissed = input.session }
             activity = nil
+        }
+        if let dismissed, !dismissed.isEmpty, dismissed == input.session {
+            state = next
+            return
         }
         // Nach einem Neustart der App läuft die Aktivität weiter: übernehmen statt eine zweite zu starten.
         if activity == nil {
-            let running = Activity<WorkoutActivityAttributes>.activities.filter { $0.activityState == .active }
+            let running = Activity<WorkoutActivityAttributes>.activities.filter(Self.isShown)
             activity = running.first(where: { $0.attributes.title == input.title && $0.attributes.accentHex == input.accent })
             for other in running where other.id != activity?.id {
                 await other.end(nil, dismissalPolicy: .immediate)
@@ -156,7 +175,7 @@ final class WorkoutLiveActivityController {
         // ein Pulswert, der während der Wartezeiten oben ankam, bleibt stehen
         if showHr {
             next.bpm = state?.bpm ?? next.bpm
-            next.zone = state?.zone ?? next.zone
+            next.zone = zoneName(next.bpm)
         }
         state = next
     }
@@ -169,6 +188,7 @@ final class WorkoutLiveActivityController {
         }
         activity = nil
         state = nil
+        dismissed = nil
         lastBpm = nil
         lastZone = nil
     }
@@ -185,7 +205,7 @@ final class WorkoutLiveActivityController {
         let now = Date()
         guard LiveFormat.shouldSend(bpm: bpm, zone: key, lastBpm: lastBpm, lastZone: lastZone, since: now.timeIntervalSince(lastSent)) else { return }
         next.bpm = bpm
-        next.zone = key.flatMap { zoneText[$0] }
+        next.zone = zoneName(bpm)
         lastBpm = bpm
         lastZone = key
         lastSent = now
@@ -203,10 +223,13 @@ final class WorkoutLiveActivityController {
         await activity.update(ActivityContent(state: next, staleDate: Self.staleDate(next)))
     }
 
-    /// Kurz nach dem Ende von Pause bzw. Timer gilt der Stand als überholt: Die Ansicht zeigt dann „Pause vorbei“.
+    /// Zonentext nur bei Ausdauer: für andere Schritte schickt die Seite keine Grenzen.
+    private func zoneName(_ bpm: Int?) -> String? {
+        bpm.flatMap { LiveFormat.zoneKey(bpm: $0, low: zoneLow, high: zoneHigh) }.flatMap { zoneText[$0] }
+    }
+
     private static func staleDate(_ s: WorkoutActivityAttributes.ContentState) -> Date? {
-        guard s.mode == "rest" || s.mode == "timer", let end = s.endsAt else { return nil }
-        return end.addingTimeInterval(2)
+        LiveFormat.staleDate(mode: s.mode, endsAt: s.endsAt, now: Date())
     }
 
     enum LiveError: Error { case disabled }

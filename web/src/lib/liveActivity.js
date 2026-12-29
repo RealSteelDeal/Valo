@@ -4,12 +4,13 @@
 // Der Sperrbildschirm ist für andere sichtbar: nur Routine, Schritt, Zeiten und – abschaltbar – der eigene Puls;
 // nie Profil, Einschränkungen, Notizen, Körperdaten oder Tipps (liveActivity.test.js prüft Schlüssel und Importe).
 import { isNative, hasPlugin, nativePlugin } from './platform.js';
+import { nextSet } from './cardline.js';
 
 const ON = 'tl-live-activity';
 const HR = 'tl-live-activity-hr';
 export const TITLE_MAX = 40;
 export const STEP_MAX = 60;
-export const LABEL_MAX = 30;
+export const DETAIL_MAX = 40;
 // Texte der Pulszone wie in der Einheit (Wortliste „Ausdauer-Puls“); das native Modul wählt nur den Schlüssel.
 export const ZONE_TEXT = { below: 'unter dem Ausdauer-Puls', z2: 'Ausdauer-Puls', above: 'über dem Ausdauer-Puls' };
 
@@ -35,45 +36,100 @@ const cut = (s, n) => {
 	return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
 };
 
+// Worte je Zustand: `lead` steht über dem Namen, `cap` über der Zeit. `leadOver`/`capOver` gelten, sobald die Zeit um
+// ist: iOS wechselt sie bei gesperrtem Bildschirm selbst, die App läuft dann nicht. Bei `run` nach 3 h ohne Eingabe.
+const WORDS = {
+	run: { lead: 'Jetzt', cap: 'Einheit', leadOver: 'Einheit noch offen' },
+	rest: { lead: 'Gleich', cap: 'Pause', leadOver: 'Pause vorbei, los:', capOver: 'seit' },
+	timer: { lead: 'Jetzt', cap: 'noch', leadOver: 'Geschafft', capOver: 'Überzeit' },
+	hold: { lead: 'Angehalten', cap: 'noch' },
+	paused: { lead: 'Pausiert', cap: 'Einheit' },
+	done: { lead: 'Alles erledigt', cap: 'Einheit' }
+};
+
 /**
- * Zustand für die Live-Aktivität (rein). Eingabe ist, was die Einheit ohnehin kennt: `title` (Routine), `step`
- * (z. B. „Beinpresse · Satz 2/3“), `stepNo`/`stepCount`, `clock` ({ acc, since }), `rest` ({ until, total, next }),
- * `timer` (Timer des Schritts: { left, since, label, begun }; `begun` = schon einmal gestartet), `ended`.
- * → null (nichts zeigen) oder { title, step, mode, label, startedAt, endsAt, elapsed }:
- *   `mode` run | rest | timer | hold | paused · `startedAt` Beginn der Laufzeit (ms, schon um Pausen bereinigt) ·
- *   `endsAt` Ende von Pause bzw. Timer (ms) · `elapsed` Sekunden, nur wenn die Uhr steht.
+ * Zustand für die Live-Aktivität (rein). `title` = Routine, `step`/`detail` = was dran ist („Beinpresse“, „Satz 2 von
+ * 3“), `stepNo`/`stepCount`, `clock` ({ acc, since }), `rest` ({ until, total }), `timer` ({ left, since, total, begun };
+ * `begun` = schon einmal gestartet), `done` = alles erledigt, `ended`.
+ * → null (nichts zeigen) oder { title, count, step, detail, mode, lead, cap, leadOver, capOver, startedAt, beganAt, endsAt, elapsed }:
+ *   `mode` run | rest | timer | hold | paused | done · `startedAt` Beginn der Laufzeit (ms, schon um Pausen bereinigt) ·
+ *   `beganAt`/`endsAt` Anfang und Ende von Pause bzw. Timer (ms; ein Ende in der Vergangenheit heißt „vorbei seit“) ·
+ *   `elapsed` feste Sekunden, wenn die Uhr steht (bei `hold` die Restzeit).
  */
-export function liveState({ title = '', step = '', stepNo = 0, stepCount = 0, clock = null, rest = null, timer = null, ended = null, now = Date.now() } = {}) {
+export function liveState({ title = '', step = '', detail = '', stepNo = 0, stepCount = 0, clock = null, rest = null, timer = null, done = false, ended = null, now = Date.now() } = {}) {
 	if (ended || !clock) return null;
-	const acc = Math.max(0, Number(clock.acc) || 0);
 	const running = !!clock.since;
-	const elapsed = Math.round(acc + (running ? (now - clock.since) / 1000 : 0));
-	const count = stepNo > 0 && stepCount > 0 ? `${stepNo}/${stepCount}` : '';
-	const out = {
+	const elapsed = Math.round(Math.max(0, Number(clock.acc) || 0) + (running ? (now - clock.since) / 1000 : 0));
+	const is = (mode, more = {}) => ({
 		title: cut(title, TITLE_MAX) || 'Einheit',
-		step: cut([count, cut(step, STEP_MAX)].filter(Boolean).join(' · '), STEP_MAX),
-		mode: 'run',
-		label: '',
+		count: stepNo > 0 && stepCount > 0 ? `${stepNo}/${stepCount}` : '',
+		step: cut(step, STEP_MAX),
+		detail: cut(detail, DETAIL_MAX),
+		mode,
+		lead: '', cap: '', leadOver: '', capOver: '',
+		...WORDS[mode],
 		startedAt: running ? Math.round(now - elapsed * 1000) : 0,
+		beganAt: 0,
 		endsAt: 0,
-		elapsed: running ? 0 : elapsed
-	};
-	if (!running) return { ...out, mode: 'paused', label: 'Pausiert' };
-	if (rest && rest.until > now) return { ...out, mode: 'rest', label: 'Pause', endsAt: Math.round(rest.until) };
-	if (timer?.since) {
-		const end = Math.round(timer.since + Math.max(0, Number(timer.left) || 0) * 1000);
-		if (end > now) return { ...out, mode: 'timer', label: cut(timer.label || 'Timer', LABEL_MAX), endsAt: end };
-	} else if (timer?.begun && timer.left > 0) {
-		return { ...out, mode: 'hold', label: cut(`${timer.label || 'Timer'} angehalten`, LABEL_MAX) };
-	}
-	return out;
+		elapsed: running ? 0 : elapsed,
+		...more
+	});
+	const until = (end, total) => ({ beganAt: Math.round(end - Math.max(1, Number(total) || 1) * 1000), endsAt: Math.round(end) });
+	if (!running) return is('paused');
+	if (rest && rest.until > now) return is('rest', until(rest.until, rest.total));
+	if (done) return is('done', { count: '', step: 'Einheit beenden', detail: '' });
+	if (rest) return is('rest', until(rest.until, rest.total));
+	if (timer?.since) return is('timer', until(timer.since + (Number(timer.left) || 0) * 1000, timer.total));
+	if (timer?.begun && timer.left > 0) return is('hold', { startedAt: 0, elapsed: Math.round(timer.left) });
+	return is('run');
 }
 
+/**
+ * Was ist dran (rein)? Läuft eine Pause, ihr Ziel; läuft ein Timer noch, sein Schritt, auch wenn man woanders blättert
+ * (in der Überzeit nur, solange man auf ihm steht); sonst der gezeigte Schritt mit dem nächsten Satz. `ask` = Hilfen der
+ * Einheit: titleOf(step), nameOf(item), deviceOf(item), setsOf(item) (Arbeitssätze), setCount(item), off(item), secOf(item).
+ * → { step, detail, stepNo, timer, cardio }
+ */
+export function liveSubject({ s, steps = [], shown = null, ask, now = Date.now() }) {
+	const timerOf = (it) => {
+		const t = it.type === 'timer' && !s.checks?.[it.id] && !ask.off(it) ? s.timers?.[it.id] : null;
+		return t && (t.since || t.runs?.length) ? { left: t.left, since: t.since || null, total: ask.secOf(it), begun: true } : null;
+	};
+	const left = (t) => t.since + t.left * 1000 - now;
+	let st = shown, it = null, timer = shown?.items.map(timerOf).find((t) => t?.since) || null;
+	if (s.rest) {
+		const from = steps.find((x) => (s.rest.step ? x.id === s.rest.step : x.items.some((i) => i.id === s.rest.from)));
+		if (from) {
+			st = from;
+			it = s.rest.step ? null : from.items.find((i) => i.id === s.rest.from);
+			if (it && ask.off(it)) it = null;
+		}
+	} else if (!timer) {
+		const other = steps.find((x) => x.items.some((i) => { const t = timerOf(i); return t?.since && left(t) > 0; }));
+		if (other) st = other;
+		timer = st?.items.map(timerOf).find(Boolean) || null;
+	}
+	if (!st) return { step: '', detail: '', stepNo: 0, timer: null, cardio: false };
+	const items = st.items.filter((x) => !ask.off(x));
+	const sets = items.filter((x) => x.type === 'sets');
+	const cardio = st.kind === 'timer';
+	const out = { step: ask.titleOf(st), detail: '', stepNo: steps.indexOf(st) + 1, timer, cardio };
+	if (cardio) {
+		const device = items[0] ? ask.deviceOf(items[0]) : '';
+		return device ? { ...out, step: device, detail: device === out.step ? '' : out.step } : out;
+	}
+	if (!sets.length) return out;
+	const next = it || sets.find((x) => x.id === nextSet(sets, ask.setsOf)?.id);
+	if (!next) return { ...out, detail: 'alle Sätze erledigt' };
+	const n = ask.setCount(next);
+	return { ...out, step: ask.nameOf(next), detail: `Satz ${Math.min(n, ask.setsOf(next) + 1)} von ${n}` };
+}
+
+const SAME = ['title', 'count', 'step', 'detail', 'mode', 'beganAt', 'endsAt', 'elapsed'];
 /** Hat sich für die Anzeige etwas geändert? Eine um weniger als 2 s verschobene Laufzeit zählt nicht (Rundung). */
 export function sameState(a, b) {
 	if (!a || !b) return a === b;
-	return a.title === b.title && a.step === b.step && a.mode === b.mode && a.label === b.label && a.endsAt === b.endsAt
-		&& a.elapsed === b.elapsed && Math.abs(a.startedAt - b.startedAt) < 2000;
+	return SAME.every((k) => a[k] === b[k]) && Math.abs(a.startedAt - b.startedAt) < 2000;
 }
 
 /** Akzentfarbe aus dem berechneten `--primary` (beliebige CSS-Farbe) als #rrggbb; '' wenn nicht lesbar. */
@@ -102,39 +158,52 @@ async function plugin() {
 
 let shown = null;
 let sentHr = null;
+let wanted = null;
+let busy = false;
 
-/**
- * Zustand melden: startet, aktualisiert oder beendet die Aktivität. `zone` = Grenzen des Ausdauer-Pulses [von, bis]
- * als Zahlen (nur für den Zonentext am Gerät), `accent` = Akzentfarbe (Wert oder Funktion, die erst beim Senden rechnet). Fehler des Moduls (z. B. in iOS abgeschaltet)
- * bleiben still: Die Einheit läuft ohne Live-Aktivität weiter.
- */
-export async function syncLiveActivity(state, { zone = null, accent = '' } = {}) {
+async function send({ state, zone, accent, session, force }) {
 	const p = await plugin();
 	if (!p) return false;
 	const want = liveActivityEnabled() ? state : null;
 	const hr = liveActivityHr();
-	if (sameState(want, shown) && hr === sentHr) return false;
+	if (!force && sameState(want, shown) && hr === sentHr) return false;
+	// gilt auch nach einem Fehler (in iOS ausgeschaltet, älter als 16.2): nicht im Takt der Uhr wieder versuchen
+	shown = want;
+	sentHr = force ? null : hr;
 	try {
 		if (!want) await p.end();
-		else await p.update({ ...want, hr, zoneLow: zone?.[0] || 0, zoneHigh: zone?.[1] || 0, zoneText: ZONE_TEXT, accent: typeof accent === 'function' ? accent() : accent });
-		shown = want;
-		sentHr = hr;
+		else await p.update({ ...want, session, hr, zoneLow: zone?.[0] || 0, zoneHigh: zone?.[1] || 0, zoneText: ZONE_TEXT, accent: typeof accent === 'function' ? accent() : accent });
 		return true;
-	} catch {
-		// in iOS ausgeschaltet oder älter als 16.2: denselben Zustand nicht im Takt der Uhr wieder versuchen
-		shown = want;
-		sentHr = hr;
-		return false;
-	}
+	} catch { return false; }
 }
 
-/** Beim Start der App ohne laufende Einheit und beim Abmelden: eine übrig gebliebene Aktivität beenden. */
+/** Immer nur ein Aufruf zugleich, danach der jeweils neueste Stand: zwei überlappende würden zwei Aktivitäten starten. */
+async function submit(next) {
+	wanted = wanted?.force && !next.state ? { ...next, force: true } : next;
+	if (busy) return false;
+	busy = true;
+	let done = false;
+	try {
+		while (wanted) {
+			const w = wanted;
+			wanted = null;
+			done = await send(w);
+		}
+	} finally { busy = false; }
+	return done;
+}
+
+/**
+ * Zustand melden: startet, aktualisiert oder beendet die Aktivität. `session` = Kennung der Einheit (wischt man die
+ * Aktivität weg, bleibt sie für diese Einheit weg), `zone` = Grenzen des Ausdauer-Pulses [von, bis] als Zahlen
+ * (nur für den Zonentext am Gerät), `accent` = Akzentfarbe (Wert oder Funktion, die erst beim Senden rechnet). Fehler des
+ * Moduls bleiben still: Die Einheit läuft ohne Live-Aktivität weiter.
+ */
+export const syncLiveActivity = (state, { zone = null, accent = '', session = '' } = {}) => submit({ state, zone, accent, session });
+
+/** Start der App ohne laufende Einheit, Abmelden, Schalter aus, Einheit anderswo beendet: übrig Gebliebenes beenden. */
 export async function endLiveActivity() {
-	shown = null;
-	sentHr = null;
-	const p = await plugin();
-	if (!p) return;
-	await p.end().catch(() => {});
+	await submit({ state: null, force: true });
 }
 
 /** Darf iOS Live-Aktivitäten zeigen? → 'on' | 'off' (in den iOS-Einstellungen aus) | 'unsupported' (älter als iOS 16.2). */

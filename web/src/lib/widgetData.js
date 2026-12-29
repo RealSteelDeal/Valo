@@ -14,24 +14,28 @@ const TITLE_MAX = 40;
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 /**
- * Stand für das Widget (rein). `days`: geplante Tage ab heute (höchstens 8, früheste Uhrzeit je Tag, Pausentage und
- * Tage ohne Routine fehlen), damit das Widget auch ohne geöffnete App an den nächsten Tagen stimmt. `done`: Tag, an dem
- * der heutige Termin erledigt wurde. `week`: Stand zum Soll der Woche von `start` (Montag) bis `end` (Sonntag); danach
- * zeigt das Widget ihn nicht mehr.
+ * Stand für das Widget (rein). `days`: offene Termine ab heute (höchstens 8 Tage, der früheste je Tag; Pausentage und Tage
+ * ohne Routine fehlen), damit das Widget auch ohne geöffnete App an den nächsten Tagen stimmt. `slots`: die Woche aus
+ * `weekSlots` (today.js) mit dem, was schon erledigt ist: ein vorgezogener Termin steht nicht mehr als offen da. Ist heute
+ * alles erledigt, steht der erledigte Termin da und `done` nennt den Tag. `week`: Stand zum Soll der Woche von `start`
+ * (Montag) bis `end` (Sonntag); danach zählt das Widget bei null mit demselben Soll weiter. `tint`: Farben der App (Hex).
  */
-export function widgetPayload({ plan = [], list = [], week = null, now = new Date(), paused = () => false, doneToday = false } = {}) {
+export function widgetPayload({ plan = [], list = [], slots = [], week = null, now = new Date(), paused = () => false, tint = null } = {}) {
 	const days = [];
+	let done = '';
 	for (let i = 0; i < WIDGET_DAYS; i++) {
 		const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
 		const key = dayKey(d);
 		if (paused(key)) continue;
-		const entry = planOn(plan, d)[0];
-		const routine = entry && routineFor(entry, list);
-		if (!routine) continue;
-		const kind = routine.kind === 'ausdauer' ? 'ausdauer' : 'kraft';
-		days.push({ date: key, time: String(entry.time || ''), title: cut(routineLabel(routine.name), TITLE_MAX), kind, bonus: isOptional(entry) });
+		const own = (slots.find((x) => x.key === key)?.slots || planOn(plan, d).map((entry) => ({ entry, done: null })))
+			.map((x) => ({ ...x, routine: routineFor(x.entry, list) })).filter((x) => x.routine);
+		const slot = own.find((x) => !x.done) || (i === 0 ? own.at(-1) : null);
+		if (!slot) continue;
+		if (slot.done) done = key;
+		const kind = slot.routine.kind === 'ausdauer' ? 'ausdauer' : 'kraft';
+		days.push({ date: key, time: String(slot.entry.time || ''), title: cut(routineLabel(slot.routine.name), TITLE_MAX), kind, bonus: isOptional(slot.entry) });
 	}
-	const out = { v: 1, at: now.toISOString(), days, done: doneToday ? dayKey(now) : '' };
+	const out = { v: 1, at: now.toISOString(), days, done, ...(tint ? { tint } : {}) };
 	if (week && (week.kraftSoll || week.soll)) {
 		out.week = {
 			start: dayKey(weekStart(now)),

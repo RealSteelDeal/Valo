@@ -171,7 +171,9 @@ test('Live-Aktivität: Zustand geht nur bei Änderung ans Modul, ohne Puls, wenn
 	await expect.poll(() => page.evaluate(() => window.__la.filter((c) => c[0] === 'update').length)).toBeGreaterThan(0);
 	const first = await page.evaluate(() => window.__la.find((c) => c[0] === 'update')[1]);
 	expect(first).toMatchObject({ title: 'Ganzkörper · Kraft', mode: 'run', hr: false });
-	expect(first.step).toMatch(/^1\/\d+ · /);
+	expect(first.count).toMatch(/^1\/\d+$/);
+	expect(first.step).not.toBe('');
+	expect(first.session).not.toBe('');
 	expect(first.accent).toMatch(/^#[0-9a-f]{6}$/);
 	expect(JSON.stringify(first)).not.toMatch(/bpm|kg/); // weder Puls noch Gewichte
 	// die laufende Uhr allein löst keine weiteren Aufrufe aus
@@ -195,6 +197,7 @@ test('Widget „Valo heute“: Start legt nur Plan und Wochenstand ab', async ({
 	const p = await page.evaluate(() => window.__wd.findLast((c) => c[0] === 'set')[1]);
 	expect(p.v).toBe(1);
 	expect(Array.isArray(p.days)).toBe(true);
+	expect(p.tint.kraft).toMatch(/^#[0-9a-f]{6}$/);
 	for (const d of p.days) expect(Object.keys(d).sort()).toEqual(['bonus', 'date', 'kind', 'time', 'title']);
 	// nur Plan und Wochenstand: keine Gewichte, kein Puls, kein Profil
 	expect(JSON.stringify(p)).not.toMatch(/kg|bpm|coach|mail/i);

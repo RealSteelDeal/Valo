@@ -22,12 +22,19 @@ extension View {
     }
 }
 
+extension Color {
+    init(_ c: (r: Double, g: Double, b: Double)) {
+        self.init(red: c.r, green: c.g, blue: c.b)
+    }
+}
+
 enum Brand {
-    /// Dunkler Grund wie das Studio-Theme der App; die Akzentfarbe kommt bei der Live-Aktivität aus dem Theme.
-    static let surface = Color(red: 0.07, green: 0.08, blue: 0.10)
+    /// Dunkler Grund wie das Studio-Theme der App; Kraft und Ausdauer kommen aus dem Theme (Widget `tint`, Live-Aktivität).
+    static let surface = Color(LiveFormat.surface)
     static let ink = Color.white
     static let muted = Color.white.opacity(0.68)
     static let track = Color.white.opacity(0.16)
-    static let kraft = Color(red: 0.98, green: 0.55, blue: 0.24)
-    static let ausdauer = Color(red: 0.36, green: 0.78, blue: 0.62)
+    /// Studio dunkel (`--primary`, `--info`), solange die App noch keine Farben abgelegt hat
+    static let kraft = "#f78730"
+    static let ausdauer = "#d1d1cf"
 }

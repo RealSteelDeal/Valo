@@ -80,6 +80,8 @@
 		if (prev.hr) Promise.resolve(stopRecording()).catch(() => {});
 		cancelPush(`${prev.startedAt}|`, true);
 		refreshPush();
+		// auf /einheit meldet LiveBridge danach die neue Einheit; auf anderen Seiten bliebe die alte sonst stehen
+		if (isNative()) import('$lib/liveActivity.js').then((m) => m.endLiveActivity()).catch(() => {});
 	});
 	const showTabs = $derived(authed && !loginGate.pending && showsTabs(page.url.pathname));
 	// Breites Fenster: Navigation links auch auf Unterseiten ohne Tab-Leiste (nav.js). Am Handy bleibt sie dort weg, deshalb
@@ -252,10 +254,13 @@
 		const online = () => { runDueDeletes(); refreshConsent(); syncUserFields(); wakeLive(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); checkUpdate(); };
 		addEventListener('online', online);
 		checkUpdate();
+		// Widget „Valo heute“: der Baustein liegt ab dem Start bereit, beim Verlassen der App bleibt nur ein Augenblick
+		const widgetSync = isNative() || globalThis.__tlWidget ? import('$lib/widgetSync.js') : null;
+		const widget = () => widgetSync?.then((m) => m.syncWidget()).catch(() => {});
 		// Zurück im Vordergrund (PWA bleibt oft tagelang im Speicher, ohne „online“-Ereignis): Wartendes hochladen.
 		const visible = () => {
 			if (document.visibilityState === 'visible') { checkUpdate(); flushActivitiesIfWaiting(); flushPhotosIfWaiting(); wakeLive(); if (isNative()) refreshIfNewDay(); backAgain(); }
-			else flushLiveNow();
+			else { flushLiveNow(); widget(); }
 		};
 		// L-G03: Zurück nach Stunden oder Tagen: Anmeldung auffrischen wie beim Kaltstart, dann die Outbox hochladen.
 		// Abgelaufen → Start mit Anmeldung und dem Hinweis auf wartende Einheiten (nicht mitten in einer Einheit).
@@ -281,6 +286,7 @@
 		let t;
 		const replan = () => { clearTimeout(t); t = setTimeout(refreshPush, 2000); };
 		const unOutbox = onOutbox(replan);
+		const unWidget = [onOutbox(widget), onActivityQueue(widget)];
 		const unActs = onActivityQueue(replan);
 		const unTap = onLocalTap((url) => goto(url));
 		const unRemoteTap = onRemoteTap((url) => goto(url));
@@ -289,7 +295,7 @@
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.
 		const noop = () => {};
 		document.addEventListener('touchstart', noop, { passive: true });
-		return () => { clearInterval(poll); unSwitch(); unFull(); unRefused(); unBadge(); unOutbox(); unActs(); unTap.then((f) => f()); unRemoteTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); removeEventListener('vite:preloadError', preloadFailed); document.removeEventListener('touchstart', noop); };
+		return () => { clearInterval(poll); unSwitch(); unFull(); unRefused(); unBadge(); unWidget.forEach((f) => f()); unOutbox(); unActs(); unTap.then((f) => f()); unRemoteTap.then((f) => f()); clearTimeout(t); removeEventListener('online', online); document.removeEventListener('visibilitychange', visible); removeEventListener('vite:preloadError', preloadFailed); document.removeEventListener('touchstart', noop); };
 	});
 </script>
 

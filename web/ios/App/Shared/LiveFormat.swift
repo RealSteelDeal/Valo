@@ -40,11 +40,43 @@ enum LiveFormat {
         return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
     }
 
-    /// Akzent auf dem dunklen Grund der Live-Aktivität: die Farbe des Themes, bei weniger als 3 : 1 Kontrast Weiß.
+    /// Grund der Live-Aktivität und des Widgets (Brand.surface).
+    static let surface = (r: 0.07, g: 0.08, b: 0.10)
+    static let textContrast = 4.5
+
+    static func contrast(_ a: (r: Double, g: Double, b: Double), _ b: (r: Double, g: Double, b: Double)) -> Double {
+        let x = luminance(a), y = luminance(b)
+        return (Swift.max(x, y) + 0.05) / (Swift.min(x, y) + 0.05)
+    }
+
+    /// Farbe des Themes auf dem dunklen Grund: so weit aufgehellt, bis sie als Text lesbar ist (4,5 : 1).
     static func accent(_ hex: String) -> (r: Double, g: Double, b: Double) {
         guard let c = rgb(hex) else { return (1, 1, 1) }
-        let contrast = (luminance(c) + 0.05) / 0.05
-        return contrast >= 3 ? c : (1, 1, 1)
+        for step in 0...10 {
+            let t = Double(step) / 10
+            let mixed = (r: c.r + (1 - c.r) * t, g: c.g + (1 - c.g) * t, b: c.b + (1 - c.b) * t)
+            if contrast(mixed, surface) >= textContrast { return mixed }
+        }
+        return (1, 1, 1)
+    }
+
+    /// Nach so langer Zeit ohne Eingabe gilt eine Einheit als vergessen (FORGOTTEN_MS in liveGate.js).
+    static let forgottenAfter: TimeInterval = 3 * 3600
+
+    /// Ab wann der Stand überholt ist: kurz nach dem Ende von Pause bzw. Timer, sonst nach 3 h ohne Eingabe.
+    static func staleDate(mode: String, endsAt: Date?, now: Date) -> Date? {
+        switch mode {
+        case "rest", "timer": return endsAt.map { $0.addingTimeInterval(1) }
+        case "run", "done": return now.addingTimeInterval(forgottenAfter)
+        default: return nil
+        }
+    }
+
+    /// Ist die Zeit um? iOS zeichnet zum `staleDate` neu; kommt das verspätet, zählt der Zeitpunkt selbst.
+    static func isOver(mode: String, endsAt: Date?, stale: Bool, now: Date) -> Bool {
+        guard mode == "rest" || mode == "timer" else { return stale }
+        guard let endsAt else { return stale }
+        return endsAt <= now
     }
 
     /// Feste Dauer „12:34“ bzw. „1:02:03“ für die stehende Uhr.

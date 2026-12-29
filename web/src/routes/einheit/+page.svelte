@@ -980,6 +980,8 @@
 	const restShown = $derived(!!restMode);
 	// Übergangs-Pause nach einem fertigen Schritt läuft (Panel mit „Gleich: …“)
 	const inTransition = $derived(restShown && restMode !== 'done' && !!s?.rest?.step);
+	// Rechenhilfen für die Live-Aktivität (LiveBridge)
+	const liveAsk = { titleOf: (st) => titleOf(st), nameOf: (it) => shortName(it.name), deviceOf: (it) => { const d = devOf(it); return d ? activityLabel(d) || '' : ''; }, setsOf: (it) => setsOf(it).filter(isWork).length, setCount: (it) => setCount(it), off: (it) => skipped(it.block) || dropped(it), secOf };
 	// Genau eine gefüllte Hauptaktion je Moment (N6, Korrektur B1): steht das Pausen-Panel, ist seine Aktion die eine;
 	// sonst der Timer, solange er offen ist, und erst danach „Weiter“ bzw. „Beenden“ unten.
 	const restOn = $derived(restShown);
@@ -2353,7 +2355,7 @@
 
 <svelte:head><title>{summary ? 'Einheit gespeichert' : plan?.name ? routineLabel(plan.name) : 'Einheit'} · {APP_NAME}</title></svelte:head>
 
-<LiveBridge title={plan ? routineLabel(plan.name) : ''} step={cur ? titleOf(cur) : ''} stepNo={stepIdx + 1} stepCount={steps.length} items={cur?.items} zone={zones?.z2} {now} />
+<LiveBridge title={plan ? routineLabel(plan.name) : ''} {steps} shown={previewStep ?? cur} done={allDone} ask={liveAsk} zone={zones?.z2} {now} />
 {#if summary}
 	<SessionSummary sum={summary} />
 {:else if s && plan}
