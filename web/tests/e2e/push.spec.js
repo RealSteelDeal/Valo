@@ -364,3 +364,27 @@ test('Schalter kurz vor dem Verlassen der Einstellungen umgelegt: wird gespeiche
 	await expect(page).toHaveURL(/\/plan$/);
 	await expect.poll(() => db.user.notify?.weekly).toBe(false);
 });
+
+// 29. 12. 2026: Verwirft der Browser das Abo und klappt das neue nicht, sagen es die Einstellungen (vorher nur „Aus“)
+test('Mitteilungen von selbst ausgegangen: Zeile und Seite sagen es, neu einschalten räumt den Hinweis weg', async ({ page }) => {
+	await fakeInstalledPush(page, { permission: 'granted' });
+	await mockApi(page);
+	await login(page);
+	await page.route('**/api/push/subscribe', (r) => r.fulfill({ status: 403, json: { message: 'nein' } }));
+	await page.evaluate(() => localStorage.setItem('tl-push-device', 'https://push.example/alt'));
+	await page.reload();
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('tl-push-device'))).toBeNull();
+	await page.goto('/einstellungen');
+	await expect(settingRow(page, 'mitteilungen')).toContainText('Ausgegangen');
+	await openSetting(page, 'mitteilungen', { goto: false });
+	await expect(page.getByTestId('push-lost')).toContainText('Mitteilungen sind hier ausgegangen.');
+	await page.getByRole('button', { name: 'Ausgeschaltet lassen' }).click();
+	await expect(page.getByTestId('push-lost')).toHaveCount(0);
+	await page.evaluate(() => localStorage.setItem('tl-push-lost', '1'));
+	await page.reload();
+	await page.unroute('**/api/push/subscribe');
+	await page.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
+	await expect(page.getByText('Aktiv auf diesem Gerät')).toBeVisible();
+	await page.goto('/einstellungen');
+	await expect(settingRow(page, 'mitteilungen')).not.toContainText('Ausgegangen');
+});

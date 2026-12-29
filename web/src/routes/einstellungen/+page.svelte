@@ -22,7 +22,7 @@
 	import { healthSupported, healthEnabled, latestWeight, weightDiffers } from '$lib/health';
 	import { isNative } from '$lib/platform';
 	import { pulseTitle, readKeyStatus, refreshKeyStatus, syncHrImports, openImports } from '$lib/hrImport';
-	import { pushSupport, permission, deviceEnabled } from '$lib/push';
+	import { pushSupport, pushLost, permission, deviceEnabled } from '$lib/push';
 	import { localEnabled, localPermission } from '$lib/localNotify';
 	import { openAreas } from '$lib/deviceSetup';
 	import { notifySave } from '$lib/notifySave.svelte.js';
@@ -81,7 +81,7 @@
 	let support = $state('ok');
 	let perm = $state('default');
 	let enabled = $state(false);
-	const notify = $derived(notifyState({ support, perm, enabled, fresh: openAreas({ pushOn: enabled }).includes('mitteilungen') }));
+	const notify = $derived(notifyState({ support, perm, enabled, lost: pushLost(), fresh: openAreas({ pushOn: enabled }).includes('mitteilungen') }));
 	let modeV = $state(modePref());
 	let tipsV = $state(tipsState.get());
 	let tipsLocked = $state(tipsState.locked());
@@ -160,7 +160,7 @@
 	<div class="tl-acc">
 		<SettingLink icon={Volume2} title="Im Studio" value={soundEnabled() ? 'Ton an' : 'Ton aus'} href="/einstellungen/studio" />
 		<SettingLink icon={Watch} title={pulseTitle()} value={native ? pulse : keyExists ? 'An' : 'Aus'} flags={pulseFlags} href="/einstellungen/puls" />
-		<SettingLink icon={Bell} title="Mitteilungen" value={NOTIFY_WORD[notify]} todo={notify === 'fresh' || notify === 'install'} error={notify === 'blocked'} flags={notifySave.failed ? [{ text: 'Nicht gespeichert', tone: 'error' }] : []} href="/einstellungen/mitteilungen" />
+		<SettingLink icon={Bell} title="Mitteilungen" value={NOTIFY_WORD[notify]} todo={notify === 'fresh' || notify === 'install'} error={notify === 'blocked' || notify === 'lost'} flags={notifySave.failed ? [{ text: 'Nicht gespeichert', tone: 'error' }] : []} href="/einstellungen/mitteilungen" />
 		<SettingLink icon={Palette} title="Darstellung" value={MODE_WORD[modeV]} href="/einstellungen/darstellung" />
 		<SettingLink icon={Lightbulb} title="Tipps und Erfolge" value={tipsLocked ? LOCKED : switchWord(tipsOn(tipsV), showOn)} href="/einstellungen/tipps" />
 	</div>

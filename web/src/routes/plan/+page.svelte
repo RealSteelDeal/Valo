@@ -1,6 +1,6 @@
 <script>
 	import { weekStart } from '$lib/dates.js';
-	import { routineLabel } from '$lib/routineName.js';
+	import { routineLabel, goneText } from '$lib/routineName.js';
 	// Plan: Wochenplan (welche Routine an welchem Tag) und die Routinen selbst. Alles hier speichert
 	// sofort (nur online) und bietet 5 s „Rückgängig“ statt Rückfragen.
 	import { onMount } from 'svelte';
@@ -335,7 +335,13 @@
 		renaming = null;
 		if (name === r.name) return;
 		try {
-			await renameRoutine(r, name);
+			const rec = await renameRoutine(r, name);
+			if (rec?.archived) {
+				// anderswo gelöscht: aus der Liste, sonst stünde sie bis zum nächsten Laden mit neuem Namen da
+				catalog.templates.filter((t) => t.id === r.id).forEach((t) => (t.archived = true));
+				toast.show(goneText(r.name));
+				return;
+			}
 			r.name = name;
 		} catch (e) {
 			toast.show(failedText('nicht umbenannt', e));

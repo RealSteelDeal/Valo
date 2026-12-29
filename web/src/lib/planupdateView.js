@@ -85,6 +85,7 @@ export function applyLabel(n) {
 
 const n_ = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const REASONS = {
+	gone: 'Inzwischen auf einem anderen Gerät gelöscht.',
 	draft: 'Die Routine hat einen offenen Entwurf. Erst die Routine öffnen und ihn speichern oder verwerfen.',
 	changed: 'Inzwischen geändert – bitte neu prüfen.',
 	stale: 'Vorschläge passen nicht mehr zur Routine – bitte neu prüfen.',
