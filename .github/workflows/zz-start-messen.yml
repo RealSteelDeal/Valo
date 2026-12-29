@@ -32,8 +32,8 @@ jobs:
             xcrun simctl terminate "$UDID" at.schuetters.trainingslog; sleep 3
             xcrun simctl io "$UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/v$i.mov" & P=$!
             sleep 2; xcrun simctl launch "$UDID" at.schuetters.trainingslog; sleep 9; kill -INT $P; wait $P || true
-            ffmpeg -loglevel error -y -i "$RUNNER_TEMP/v$i.mov" -vf "fps=25,scale=120:-2,crop=120:130:0:65,tile=20x11" -frames:v 1 -q:v 4 "$RUNNER_TEMP/s$i.jpg"
-            ffmpeg -loglevel error -y -i "$RUNNER_TEMP/v$i.mov" -vf "fps=2,scale=200:-2,tile=12x2" -frames:v 1 -q:v 4 "$RUNNER_TEMP/g$i.jpg"
-            ffmpeg -loglevel error -i "$RUNNER_TEMP/v$i.mov" -vf "scale=60:-2,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-" -f null - | paste - - | awk '{print "Y'$i'", $3, $4}'
+            T=$(ffmpeg -loglevel error -i "$RUNNER_TEMP/v$i.mov" -vf "scale=60:-2,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-" -f null - | paste - - | tee "$RUNNER_TEMP/y$i" | sed 's/.*pts_time:\([0-9.]*\).*YAVG=\(.*\)/\1 \2/' | awk '$2<30{print $1; exit}')
+            echo "dunkel ab $T"; sed "s/^/Y$i /" "$RUNNER_TEMP/y$i"
+            ffmpeg -loglevel error -y -ss "$T" -i "$RUNNER_TEMP/v$i.mov" -vf "fps=20,scale=110:-2,tile=20x7" -frames:v 1 -q:v 6 "$RUNNER_TEMP/s$i.jpg"
           done
-      - run: for f in s1 g1 s2 g2; do echo "B64 $f $(base64 -i "$RUNNER_TEMP/$f.jpg")" | fold -w 4000 | sed "s/^/IMG:$f:/"; done
+      - run: for f in s1 s2; do echo "B64 $f $(base64 -i "$RUNNER_TEMP/$f.jpg")" | fold -w 4000 | sed "s/^/IMG:$f:/"; done

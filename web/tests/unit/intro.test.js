@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { INTRO_STYLE, INTRO_HEAD, INTRO_BODY, INTRO_ID, INTRO_KEY, INTRO_MIN_MS, INTRO_READ_MS, INTRO_SHOW_MS, INTRO_MAX_MS, INTRO_OUT_MS, INTRO_LOADING, INTRO_READY, INTRO_STEP, INTRO_BRIDGE, INTRO_NATIVE_U, introTrack, introBooted } from '../../src/lib/intro.js';
+import { INTRO_STYLE, INTRO_HEAD, INTRO_BODY, INTRO_ID, INTRO_KEY, INTRO_MIN_MS, INTRO_READ_MS, INTRO_SHOW_MS, INTRO_MAX_MS, INTRO_OUT_MS, INTRO_LOADING, INTRO_READY, INTRO_STEP, INTRO_BRIDGE, INTRO_NATIVE_U, INTRO_WAIT_MS, introTrack, introBooted } from '../../src/lib/intro.js';
 import { IOS_SPLASH, iosSplashMark } from '../../scripts/brand/assets.mjs';
 import { BOOT } from '../../src/lib/appearanceBoot.js';
 
@@ -133,7 +133,8 @@ function body(shown, { theme = '#141413', before = '#fcfcfc', app = false } = {}
 		}
 		now = end;
 	};
-	const frame = () => { const run = frames; frames = []; run.forEach((f) => f()); };
+	/** Ein Bild `ms` nach dem vorigen. */
+	const frame = (ms = 16) => { advance(ms); const run = frames; frames = []; run.forEach((f) => f(now)); };
 	return { posted, frame, el, win, span, bar, listeners, timers: () => timers, advance, fading: () => classes.has('o'), removed: () => removed, attrs, style, meta };
 }
 
@@ -238,41 +239,55 @@ test('bleibt stehen, bis die App bereit ist: jeder Schritt der Reihe nach lesbar
 	assert.ok(INTRO_MIN_MS < INTRO_MAX_MS && INTRO_READ_MS < INTRO_MIN_MS);
 });
 
-test('iPhone-App: steht im ersten Bild, bis die Seite gezeichnet ist, meldet „shown“ und am Ende „done“', () => {
+test('iPhone-App: steht im ersten Bild, bis die App das Startbild weggenommen hat und die Bilder flüssig kommen', () => {
 	const a = body(true, { app: true });
-	a.advance(300);
 	a.frame();
 	assert.deepEqual(a.posted, [], 'erster Frame: noch nicht gezeichnet');
-	assert.ok(a.attrs.has('data-intro-wait'));
 	a.frame();
 	assert.deepEqual(a.posted, ['shown']);
-	assert.ok(!a.attrs.has('data-intro-wait'), 'läuft los');
-	// die Uhr beginnt mit der Animation, nicht beim Laden
 	a.win.__tlIntro(INTRO_LOADING, false);
+	a.advance(INTRO_MAX_MS + 500);
+	assert.ok(a.attrs.has('data-intro-wait') && !a.fading(), 'die Uhr steht, solange das Startbild darüber liegt');
+	a.win.__tlIntroGo();
+	a.frame();
+	a.frame(300);
+	assert.ok(a.attrs.has('data-intro-wait'), 'die App rechnet noch: weiter warten');
+	a.frame(16);
+	assert.ok(!a.attrs.has('data-intro-wait'), 'läuft los');
 	a.advance(INTRO_MIN_MS - 1);
 	assert.ok(!a.fading());
+	assert.deepEqual(a.posted, ['shown']);
 	a.advance(1);
 	assert.ok(a.fading());
-	assert.deepEqual(a.posted, ['shown']);
+	assert.deepEqual(a.posted, ['shown', 'done'], 'Statusleiste zurück, sobald sie ausblendet');
 	a.advance(INTRO_OUT_MS + 150);
-	assert.deepEqual(a.posted, ['shown', 'done']);
+	assert.ok(a.removed());
+	assert.equal(a.win.__tlIntroGo, undefined);
+	assert.deepEqual(a.posted, ['shown', 'done'], 'nur einmal');
 
-	// Frames bleiben aus (App im Hintergrund gestartet): nach INTRO_MAX_MS trotzdem weg, ein später Frame stört nicht
+	// ruckelt es durchgehend, läuft sie nach 20 Bildern trotzdem
+	const jerky = body(true, { app: true });
+	jerky.win.__tlIntroGo();
+	for (let i = 0; i < 21; i++) jerky.frame(80);
+	assert.ok(!jerky.attrs.has('data-intro-wait'));
+
+	// weder Bilder noch Antwort der App (im Hintergrund gestartet): räumt sich selbst weg, ein später Frame stört nicht
 	const late = body(true, { app: true });
-	late.advance(INTRO_MAX_MS + INTRO_OUT_MS + 150);
+	late.advance(INTRO_WAIT_MS + INTRO_MAX_MS + INTRO_OUT_MS + 150);
 	assert.ok(late.removed());
 	assert.ok(!late.attrs.has('data-intro-wait'));
 	late.frame();
 	late.frame();
-	assert.deepEqual(late.posted, ['done', 'shown']);
+	assert.deepEqual(late.posted, ['shown', 'done']);
 	assert.equal(late.timers().length, 0);
 
 	// Neuladen in derselben Sitzung: keine Animation, aber beides gemeldet
 	const again = body(false, { app: true });
 	again.frame();
 	again.frame();
-	assert.deepEqual(again.posted, ['done', 'shown']);
-	assert.deepEqual(body(true).posted, [], 'Web-App meldet nichts');
+	assert.deepEqual(again.posted, ['shown', 'done']);
+	const web = body(true);
+	assert.deepEqual([web.posted, web.win.__tlIntroGo], [[], undefined], 'Web-App meldet nichts und wartet nicht');
 	assert.match(INTRO_STYLE, /\[data-intro-wait\] #tl-intro \*\{animation-play-state:paused!important\}/);
 });
 
@@ -290,6 +305,7 @@ test('iPhone-App: Maß wie das Startbild (Quadrat, das den Bildschirm füllt), G
 	const swift = ios('MainViewController.swift');
 	assert.ok(swift.includes(`static let channel = "${INTRO_BRIDGE}"`));
 	for (const m of ['shown', 'done']) assert.ok(swift.includes(`case "${m}":`), m);
+	assert.ok(swift.includes('window.__tlIntroGo()'));
 	assert.match(ios('Info.plist'), /<key>UIStatusBarStyle<\/key>\s*<string>UIStatusBarStyleLightContent</);
 	assert.match(ios('Base.lproj/LaunchScreen.storyboard'), /contentMode="scaleAspectFill"[^>]*image="Splash"/);
 });

@@ -25,8 +25,10 @@
 //
 // iPhone-App (29. 12. 2026, Lukas): genauso, erkannt am Nachrichtenkanal INTRO_BRIDGE, den MainViewController.swift
 // anlegt. iOS nimmt sein Startbild weg, bevor die WebView etwas gezeichnet hat; deshalb liegt dort dasselbe Bild
-// darüber, bis die Seite „shown“ meldet. Bis dahin steht die Animation in ihrem ersten Bild (data-intro-wait), damit
-// nichts von ihr unter dem Startbild verloren geht. „done“ gibt die Statusleiste (hell auf dem dunklen Bild) zurück.
+// darüber, bis die Seite „shown“ meldet. Die App nimmt es dann weg und ruft window.__tlIntroGo; bis dahin steht die
+// Animation in ihrem ersten Bild (data-intro-wait). Los geht es erst, wenn zwei Bilder zügig aufeinander folgen: Beim
+// Start rechnet die App noch, und der Puls durch die Linie liefe sonst ungesehen ab (gemessen im Simulator). „done“ zu
+// Beginn des Ausblendens gibt die Statusleiste (hell auf dem dunklen Bild) zurück, immer nach „shown“.
 // Regeln wie überall (CLAUDE.md „Bewegung“): nur transform, opacity, stroke-dashoffset, einmalig, `backwards`; Licht und
 // Schatten sind feste Ebenen, die nur ein- und ausblenden.
 // Test: tests/unit/intro.test.js (gleich mit app.html, vm, Bewegungsregeln), tests/e2e/intro.spec.js.
@@ -47,6 +49,8 @@ export const INTRO_OUT_MS = 350;
 
 /** Nachrichtenkanal der iPhone-App (WKScriptMessageHandler in MainViewController.swift): „shown“, „done“. */
 export const INTRO_BRIDGE = 'valoIntro';
+/** So lange wartet die Animation höchstens auf __tlIntroGo der iPhone-App (G). */
+export const INTRO_WAIT_MS = 8000;
 /**
  * 1 % der Bezugskante in der iPhone-App: Ihr Startbild ist ein Quadrat, das den Bildschirm füllt (LaunchScreen,
  * IOS_SPLASH in scripts/brand/assets.mjs, am iPhone 12 bemessen); das Zeichen richtet sich dort nach der langen Kante.
@@ -145,10 +149,10 @@ export const INTRO_HEAD = `(function(w,d){try{var s=w.sessionStorage,h=d.documen
 /**
  * Im <body>: die Fläche, die Ladezeile (window.__tlIntro(text, an), über `introTrack`/`introBooted`), das Ausblenden
  * (Klasse `o`, siehe Ablauf) und das Aufräumen (nach dem Ausblenden bzw. INTRO_OUT_MS später, beim Antippen).
- * In der iPhone-App meldet der zweite Frame „shown“ (der erste ist dann gezeichnet) und lässt Animation und Uhr loslaufen.
+ * In der iPhone-App meldet der zweite Frame „shown“; Animation und Uhr laufen erst nach __tlIntroGo los (Funktionen v, U).
  */
 export const INTRO_BODY =
 	`<div id="${INTRO_ID}" aria-hidden="true"><div class="v"></div><div class="a"></div><div class="s"></div>` +
 	`<svg class="m" viewBox="168 352 688 320">${MARK}</svg>${WORD}` +
 	`<div class="t"><span>${INTRO_LOADING}</span><span class="b"><i></i></span></div></div>` +
-	`<script>(function(w,d){var e=d.getElementById('${INTRO_ID}'),h=d.documentElement,t=e.querySelector('span'),b=e.querySelector('i'),a=['${INTRO_LOADING}'],O=${JSON.stringify(Object.values(INTRO_STEP))},L=[],p=-1,r=0,n=0,N=Date.now,s=N(),c=s+${INTRO_SHOW_MS},q,B=w.webkit?.messageHandlers?.${INTRO_BRIDGE},F=w.requestAnimationFrame;function R(l){var i=O.indexOf(l);return i<0?9:i}function x(){if(!e)return;var c=h.getAttribute('data-intro'),m=d.querySelector('meta[name=theme-color]');clearTimeout(q);e.remove();e=null;w.__tlIntro=void 0;B&&B.postMessage('done');c&&m&&m.content=='#141413'&&(m.content=c);h.removeAttribute('data-intro');h.removeAttribute('data-intro-wait');h.style.removeProperty('--tl-intro-u');h.style.removeProperty('--tl-intro-dy')}function y(l,k){t.textContent=l;t.className='k'+(++n%2)+(r?' y':'');b.style.transform='scaleX('+(r?1:(p+1)/(L.length+1))+')';c=k+${INTRO_READ_MS};q=setTimeout(g,${INTRO_READ_MS})}function g(){if(!e||q<0)return;var k=N();clearTimeout(q);if(k<s+${INTRO_MAX_MS}){if(k<c){q=setTimeout(g,c-k);return}if(p<L.length-1&&(p<0||a.indexOf(L[p])<0))return y(L[++p],k);if(a.length){q=setTimeout(g,s+${INTRO_MAX_MS}-k);return}if(!r){r=1;return y('${INTRO_READY}',k)}if(k<s+${INTRO_MIN_MS}){q=setTimeout(g,s+${INTRO_MIN_MS}-k);return}}e.classList.add('o');q=-1;setTimeout(x,${INTRO_OUT_MS}+150)}B&&F(function(){F(function(){B.postMessage('shown');if(e&&q>=0){h.removeAttribute('data-intro-wait');s=N();c=s+${INTRO_SHOW_MS};g()}})});if(!h.hasAttribute('data-intro'))return x();w.__tlIntro=function(l,o){var i=a.indexOf(l);if(o){if(i>=0)return;a.push(l);if(l!='${INTRO_LOADING}'&&L.indexOf(l)<0){for(var j=L.length;j>p+1&&R(L[j-1])>R(l);)j--;L.splice(j,0,l);r=0}}else{if(i<0)return;a.splice(i,1)}g()};e.addEventListener('animationend',function(v){v.target==e&&v.animationName=="tl-intro-out"&&x()});e.addEventListener('pointerdown',x);g()})(window,document)</script>`;
+	`<script>(function(w,d){var e=d.getElementById('${INTRO_ID}'),h=d.documentElement,t=e.querySelector('span'),b=e.querySelector('i'),a=['${INTRO_LOADING}'],O=${JSON.stringify(Object.values(INTRO_STEP))},L=[],p=-1,r=0,n=0,N=Date.now,s=N(),c=s+${INTRO_SHOW_MS},q,B=w.webkit?.messageHandlers?.${INTRO_BRIDGE},F=w.requestAnimationFrame,W=h.hasAttribute('data-intro-wait'),Z=0,D=0;function R(l){var i=O.indexOf(l);return i<0?9:i}function E(){D||(D=1,Z&&B.postMessage('done'))}function U(){if(!e||!W)return;W=0;h.removeAttribute('data-intro-wait');s=N();c=s+${INTRO_SHOW_MS};g()}function v(i,u){F(function(t){i<20&&!(t-u<50)?v(i+1,t):U()})}function x(){if(!e)return;var c=h.getAttribute('data-intro'),m=d.querySelector('meta[name=theme-color]');clearTimeout(q);e.remove();e=null;w.__tlIntro=w.__tlIntroGo=void 0;E();c&&m&&m.content=='#141413'&&(m.content=c);h.removeAttribute('data-intro');h.removeAttribute('data-intro-wait');h.style.removeProperty('--tl-intro-u');h.style.removeProperty('--tl-intro-dy')}function y(l,k){t.textContent=l;t.className='k'+(++n%2)+(r?' y':'');b.style.transform='scaleX('+(r?1:(p+1)/(L.length+1))+')';c=k+${INTRO_READ_MS};q=setTimeout(g,${INTRO_READ_MS})}function g(){if(!e||W||q<0)return;var k=N();clearTimeout(q);if(k<s+${INTRO_MAX_MS}){if(k<c){q=setTimeout(g,c-k);return}if(p<L.length-1&&(p<0||a.indexOf(L[p])<0))return y(L[++p],k);if(a.length){q=setTimeout(g,s+${INTRO_MAX_MS}-k);return}if(!r){r=1;return y('${INTRO_READY}',k)}if(k<s+${INTRO_MIN_MS}){q=setTimeout(g,s+${INTRO_MIN_MS}-k);return}}e.classList.add('o');E();q=-1;setTimeout(x,${INTRO_OUT_MS}+150)}B&&F(function(){F(function(){Z=1;B.postMessage('shown');D&&B.postMessage('done')})});if(!h.hasAttribute('data-intro'))return x();w.__tlIntro=function(l,o){var i=a.indexOf(l);if(o){if(i>=0)return;a.push(l);if(l!='${INTRO_LOADING}'&&L.indexOf(l)<0){for(var j=L.length;j>p+1&&R(L[j-1])>R(l);)j--;L.splice(j,0,l);r=0}}else{if(i<0)return;a.splice(i,1)}g()};e.addEventListener('animationend',function(k){k.target==e&&k.animationName=="tl-intro-out"&&x()});e.addEventListener('pointerdown',x);W?(w.__tlIntroGo=function(){v(0)},q=setTimeout(U,${INTRO_WAIT_MS})):g()})(window,document)</script>`;
