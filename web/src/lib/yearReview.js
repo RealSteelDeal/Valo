@@ -98,7 +98,7 @@ const zone2Of = (e) => (e.cardio || []).reduce((a, c) => a + (Number(c.minutes) 
  * - soll { value (Wochen mit erfülltem Soll), weeks (Wochen mit Soll ab der ersten Einheit des Jahres; die laufende Woche
  *   erst, wenn ihr Soll erfüllt ist) }
  * - bestwerte { value, exercises (Übungen mit Bestwert) } – gegen den ganzen früheren Verlauf gerechnet
- * - zone2 { minutes, perWeek (Ø pro Woche ab der ersten Einheit des Jahres, ganze Minuten) }
+ * - zone2 { minutes, perWeek (Ø pro Woche ab der ersten Einheit bzw. zählenden Aktivität des Jahres, ganze Minuten) }
  * - serie { value (längste Serie im Jahr wie `weekStreak`: pausierte Wochen und Wochen ohne Kraft-Soll unterbrechen
  *   nicht, die laufende Woche auch nicht), from, to (Montag der ersten bzw. letzten Woche, 'YYYY-MM-DD' oder null) }
  */
@@ -117,7 +117,8 @@ export function yearReview(entries, year, { goal, progress, tracking, now = new 
 
 	// zählende sonstige Aktivitäten gehen in die Ausdauer (ein Topf seit 7. 12. 2026)
 	const acts = (activities || []).filter((a) => { const d = parse(a.started); return !Number.isNaN(d.getTime()) && d <= now; });
-	const actMinutes = acts.filter((a) => a.counts && inWeeksOf(parse(a.started), year)).reduce((a, x) => a + (Number(x.duration) || 0), 0);
+	const counting = acts.filter((a) => a.counts && inWeeksOf(parse(a.started), year));
+	const actMinutes = counting.reduce((a, x) => a + (Number(x.duration) || 0), 0);
 	const zone2Minutes = list.reduce((a, e) => a + zone2Of(e), 0) + actMinutes;
 	const soll = { value: 0, weeks: 0 };
 	const serie = { value: 0, from: null, to: null };
@@ -127,7 +128,8 @@ export function yearReview(entries, year, { goal, progress, tracking, now = new 
 		const { to } = yearSpan(year);
 		const ref = now < to ? now : to;
 		const first = weekStart(parse(list[0].started));
-		const span = Math.max(1, Math.round((weekStart(ref) - first) / (7 * DAY)) + 1);
+		const weeksSince = (monday) => Math.max(1, Math.round((weekStart(ref) - monday) / (7 * DAY)) + 1);
+		const span = weeksSince(first);
 		const weeks = weekSummary(all, { goal, now: ref, weeks: span, activities: acts });
 		const paused = pausedOf(progress);
 		// die laufende Woche zählt erst mit, wenn ihr Soll erfüllt ist (wie in der Serie: sie ist noch nicht verfehlt)
@@ -136,7 +138,8 @@ export function yearReview(entries, year, { goal, progress, tracking, now = new 
 		const counted = weeks.filter((w, i) => ((Number(w.kraftSoll) || 0) > 0 || (Number(w.soll) || 0) > 0) && !open(w, i));
 		soll.weeks = counted.length;
 		soll.value = counted.filter(weekMet).length;
-		perWeek = weeks.length ? Math.round(zone2Minutes / weeks.length) : 0;
+		// Aktivitäten vor der ersten Einheit zählen in der Summe mit, also auch ihre Wochen im Schnitt
+		perWeek = Math.round(zone2Minutes / weeksSince(new Date(Math.min(first, ...counting.map((a) => weekStart(parse(a.started)))))));
 		let run = 0;
 		let start = null;
 		weeks.forEach((w, i) => {

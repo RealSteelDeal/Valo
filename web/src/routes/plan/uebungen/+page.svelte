@@ -222,7 +222,7 @@
 			<EmptyState icon={SearchX} size="small" text={active.length ? noMatchText(query, filterParts) : 'Katalog noch nicht geladen – er braucht einmal Netz.'} class="none" data-testid="uebungen-leer">
 				{#if filterParts.length}<button class="secondary" onclick={resetFilter}>Filter zurücksetzen</button>{/if}
 				{#if typed}
-					<button class="secondary" onclick={() => openForm({ exercise: null, name: query.trim(), kind: kind || 'kraft' })}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>
+					<button class="secondary gap-2" onclick={() => openForm({ exercise: null, name: query.trim(), kind: kind || 'kraft' })}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>
 				{/if}
 			</EmptyState>
 		{/each}

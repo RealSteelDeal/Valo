@@ -191,7 +191,7 @@
 	.unadd { position: absolute; top: -10px; right: -10px; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; background: transparent; border: 0; color: var(--muted-foreground); }
 	.unadd :global(svg) { width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--card); border: 1px solid var(--border); }
 	.addrow { display: flex; gap: 12px; align-items: center; }
-	.addset { flex: 1; min-height: 44px; background: transparent; }
+	.addset { flex: 1; gap: 6px; min-height: 44px; background: transparent; }
 	.addset :global(svg) { width: 18px; height: 18px; }
 	.sets { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
 	/* Nächster Satz in Supersatz-Reihenfolge: betonter Rahmen, keine Fläche (gewählt ist nie eine Aktionsfläche, N7) */

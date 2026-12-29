@@ -47,7 +47,7 @@
 	{#if restrictionsDecided(coachV) && !restrictions.length && !showLegacyCard(coachV)}<p class="ob-small"><OkText text="Keine Einschränkungen" ok /></p>{/if}
 	<div class="ob-racts">
 		{#if !restrictionsDecided(coachV) && !showLegacyCard(coachV)}<button type="button" class="secondary" onclick={noRestrictions}>Keine</button>{/if}
-		{#if restrictions.length < MAX_RESTRICTIONS}<button type="button" class="secondary" onclick={() => (wz.sheet = { index: -1 })}><Plus aria-hidden="true" />Hinzufügen</button>{/if}
+		{#if restrictions.length < MAX_RESTRICTIONS}<button type="button" class="secondary gap-2" onclick={() => (wz.sheet = { index: -1 })}><Plus aria-hidden="true" />Hinzufügen</button>{/if}
 	</div>
 </div>
 

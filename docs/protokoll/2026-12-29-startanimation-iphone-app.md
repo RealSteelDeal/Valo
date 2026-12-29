@@ -17,7 +17,7 @@ Auftrag Lukas zum Wechsel vom dunklen Startbild zur App: „ja stört, warum hab
 
 ## Prüfung
 
-Messung im Simulator (iPhone 17 Pro, helle Darstellung, zwei Kaltstarts als Video, 20 Bilder je Sekunde ausgewertet): Ergebnis im Pull Request.
+Messung im Simulator (iPhone 17 Pro, zwei Kaltstarts als Video, 20 Bilder je Sekunde ausgewertet): Nur die erste Fassung ist gemessen (Fund oben). Für die behobene Fassung bekam der Lauf am 29. 12. zweimal keinen ARM-Rechner bei GitHub, die Intel-Rechner sind für die Aufnahme zu langsam. Sie ist im Simulator gebaut und gestartet und in Chromium mit nachgebildetem Nachrichtenkanal geprüft; den Übergang selbst bestätigt erst der Gerätetest (Teil 9).
 
 Unit-Tests `intro.test.js` (Warten, Uhr, Ruckeln, keine Antwort, Neuladen, Maß für 5 Größen samt iPad quer, Gegenstück in Swift), E2E `intro.spec.js` mit nachgestellter App.
 
