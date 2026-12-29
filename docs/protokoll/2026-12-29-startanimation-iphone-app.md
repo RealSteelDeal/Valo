@@ -17,7 +17,7 @@ Auftrag Lukas zum Wechsel vom dunklen Startbild zur App: „ja stört, warum hab
 
 ## Prüfung
 
-Messung im Simulator: @@MESSUNG@@
+Messung im Simulator (iPhone 17 Pro, helle Darstellung, zwei Kaltstarts als Video, 20 Bilder je Sekunde ausgewertet): Ergebnis im Pull Request.
 
 Unit-Tests `intro.test.js` (Warten, Uhr, Ruckeln, keine Antwort, Neuladen, Maß für 5 Größen samt iPad quer, Gegenstück in Swift), E2E `intro.spec.js` mit nachgestellter App.
 
