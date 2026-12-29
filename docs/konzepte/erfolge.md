@@ -237,7 +237,7 @@ Je Gruppe gab es ein Bild auf der Auswahlseite (nicht im Repo). Gewählt ist, wa
 | **H2** | **„Dein Jahr“ einmal im Jahr** | 5 Karten zum Durchtippen, Einstieg als Zeile in der Auswertung |
 | H3 | + als Bild teilen | über die Teilkarte aus Paket 5+6 |
 
-**Empfehlung H2.** Ein Moment im Jahr, nur Zahlen, die es ohnehin gibt: Einheiten, Wochen mit erfülltem Soll (`weekMet`), Bestwerte (`countRecords`), Zone-2-Stunden, längste Serie. **Keine** Körperdaten, kein Puls, kein Schulterwert, keine Kalorien. Einstieg: Zeile „Dein Jahr 2026 ist da“ (`sparkles`) in Auswertung → Woche (die Ansicht „Jahr“ kommt erst mit P3-1; dann zieht die Zeile dorthin), vom 15. 12. bis 31. 1., nur ab 10 Einheiten im Jahr (G); einmal „Neu“ (gemerkt in `progress.year`). Bildschirm: BottomSheet in voller Höhe, Antippen weiter, nach unten ziehen schließt (bestehende Geste), Fortschrittsstriche oben, Zahl 0,9 → 1 einmal. Keine Mitteilung. H3 erst mit Paket 5+6 und nur auf Knopfdruck.
+**Empfehlung H2.** Ein Moment im Jahr, nur Zahlen, die es ohnehin gibt: Einheiten, Wochen mit erfülltem Soll (`weekMet`), Bestwerte (`countRecords`), Zone-2-Stunden, längste Serie. **Keine** Körperdaten, kein Puls, kein Schulterwert, keine Kalorien. Einstieg: Zeile „Dein Jahr 2026 ist da“ (`sparkles`) in Auswertung → Woche (die Zeile bleibt dort; seit 29. 12. 2026 führt auch die Ansicht „Jahr“ hin), vom 15. 12. bis 31. 1., nur ab 10 Einheiten im Jahr (G); einmal „Neu“ (gemerkt in `progress.year`). Bildschirm: BottomSheet in voller Höhe, Antippen weiter, nach unten ziehen schließt (bestehende Geste), Fortschrittsstriche oben, Zahl 0,9 → 1 einmal. Keine Mitteilung. H3 erst mit Paket 5+6 und nur auf Knopfdruck.
 
 ### J · Feiern bei Schmerz
 

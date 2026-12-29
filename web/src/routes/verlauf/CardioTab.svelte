@@ -4,7 +4,7 @@
 	import StartEmpty from '$lib/StartEmpty.svelte';
 	import LineChart from '$lib/LineChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
-	import { metricText, metricLabel, metricTitle, METRICS as CARDIO_METRICS, PERIODS } from '$lib/cardioStats';
+	import { metricText, metricLabel, metricTitle, METRICS as CARDIO_METRICS, PERIODS, periodLabel } from '$lib/cardioStats';
 	import { detailsText } from '$lib/cardio';
 	import { journeyWhy, goalWhy } from '$lib/cardioJourney';
 	import InfoButton from '$lib/InfoButton.svelte';
@@ -97,7 +97,7 @@
 			<div class="facts">
 				<!-- „Letztes Mal“ nur, wenn „Von Anfang bis heute“ ihn nicht schon zeigt (V10) -->
 				{#if !cJourney?.rows.some((r) => r.key === cKey)}<div><span class="k">Letztes Mal</span><b>{metricText(cKey, cSeries[cSeries.length - 1].value, cDevice)}</b></div>{/if}
-				<div><span class="k">{cPeriod ? `In ${cPeriod === '365' ? '1 Jahr' : `${cPeriod} Tagen`}` : 'Insgesamt'}</span><b>{fmtNum(cTotals.minutes, 0)}&nbsp;min</b></div>
+				<div><span class="k">{periodLabel(cPeriod)}</span><b>{fmtNum(cTotals.minutes, 0)}&nbsp;min</b></div>
 				<div><span class="k">{cTotals.distance ? 'Distanz' : 'Teile'}</span><b>{#if cTotals.distance}{fmtNum(cTotals.distance, 1)}&nbsp;km{:else}{cTotals.count}{/if}</b></div>
 			</div>
 		</section>

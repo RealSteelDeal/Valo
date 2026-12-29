@@ -104,6 +104,10 @@ export const inPeriod = (parts, days, now = new Date()) => {
 	const from = periodStart(days, now);
 	return from ? parts.filter((p) => p.date >= from) : parts;
 };
+/** „In 30 Tagen“, „In 1 Jahr“, ohne Zeitraum „Insgesamt“. */
+export const periodLabel = (days) => (days ? `In ${days === '365' ? '1 Jahr' : `${days} Tagen`}` : 'Insgesamt');
+/** Umschalter erst, wenn der kürzeste Zeitraum etwas weglässt (sonst zeigte er überall dasselbe). */
+export const periodUseful = (parts, now = new Date()) => inPeriod(parts, PERIODS[0][0], now).length < parts.length;
 
 /** Kennzahlen eines Geräts, für die es Werte gibt; Hauptwert zuerst. */
 export function metricsFor(device, parts) {
