@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { INTRO_STYLE, INTRO_HEAD, INTRO_BODY, INTRO_ID, INTRO_KEY, INTRO_MIN_MS, INTRO_READ_MS, INTRO_SHOW_MS, INTRO_MAX_MS, INTRO_OUT_MS, INTRO_LOADING, INTRO_READY, INTRO_STEP, introTrack, introBooted } from '../../src/lib/intro.js';
+import { INTRO_STYLE, INTRO_HEAD, INTRO_BODY, INTRO_ID, INTRO_KEY, INTRO_MIN_MS, INTRO_READ_MS, INTRO_SHOW_MS, INTRO_MAX_MS, INTRO_OUT_MS, INTRO_LOADING, INTRO_READY, INTRO_STEP, INTRO_BRIDGE, INTRO_NATIVE_U, introTrack, introBooted } from '../../src/lib/intro.js';
+import { IOS_SPLASH, iosSplashMark } from '../../scripts/brand/assets.mjs';
 import { BOOT } from '../../src/lib/appearanceBoot.js';
 
 const html = readFileSync(new URL('../../src/app.html', import.meta.url), 'utf8');
@@ -43,7 +44,7 @@ test('mit Wortmarke VALO wie Wordmark.svelte', () => {
 	assert.ok(INTRO_BODY.includes(`<svg class="w" viewBox="0 -700 1850 700"><path fill="#f7f7f7" d="${wm}"/>`));
 });
 
-function head({ standalone = false, iosStandalone, seen = false, storageThrows = false, screen = { width: 393, height: 852 }, inner = [393, 852], theme = '#fcfcfc' } = {}) {
+function head({ standalone = false, iosStandalone, seen = false, storageThrows = false, screen = { width: 393, height: 852 }, inner = [393, 852], theme = '#fcfcfc', app = false } = {}) {
 	const attrs = new Map();
 	const style = new Map();
 	const meta = theme === null ? null : { content: theme };
@@ -51,6 +52,7 @@ function head({ standalone = false, iosStandalone, seen = false, storageThrows =
 	const win = {
 		matchMedia: (q) => { assert.equal(q, '(display-mode: standalone)'); return { matches: standalone }; },
 		navigator: iosStandalone === undefined ? {} : { standalone: iosStandalone },
+		...(app && { webkit: { messageHandlers: { [INTRO_BRIDGE]: {} } } }),
 		screen,
 		innerWidth: inner[0],
 		innerHeight: inner[1],
@@ -75,16 +77,21 @@ test('nur in der installierten Web-App und einmal je Sitzung', () => {
 	assert.equal(head({ iosStandalone: true }).shown, true, 'iOS Home-Bildschirm');
 	assert.equal(head({ standalone: true, seen: true }).shown, false, 'Neuladen in derselben Sitzung');
 	assert.equal(head({ standalone: true, storageThrows: true }).shown, false, 'Speicher gesperrt: lieber nichts');
+	assert.equal(head({ app: true }).shown, true, 'iPhone-App');
+	assert.equal(head({ app: true, seen: true }).shown, false, 'iPhone-App, Neuladen in derselben Sitzung');
+	assert.equal(head({ standalone: true }).attrs.has('data-intro-wait'), false, 'nur die iPhone-App wartet auf ihr Startbild');
 });
 
-function body(shown, { theme = '#141413', before = '#fcfcfc' } = {}) {
+function body(shown, { theme = '#141413', before = '#fcfcfc', app = false } = {}) {
 	const listeners = {};
 	let timers = [];
 	let id = 0;
 	let now = 1000;
 	let removed = false;
 	const classes = new Set();
-	const attrs = new Map(shown ? [['data-intro', before]] : []);
+	const attrs = new Map(shown ? [['data-intro', before], ...(app ? [['data-intro-wait', '']] : [])] : []);
+	const posted = [];
+	let frames = [];
 	const style = new Map([['--tl-intro-u', '3.93px'], ['--tl-intro-dy', '-29.5px']]);
 	const meta = { content: theme };
 	const span = { textContent: INTRO_LOADING, className: '' };
@@ -95,7 +102,8 @@ function body(shown, { theme = '#141413', before = '#fcfcfc' } = {}) {
 		classList: { add: (c) => classes.add(c) },
 		querySelector: (q) => { assert.ok(q === 'span' || q === 'i', q); return q === 'span' ? span : bar; }
 	};
-	const win = {};
+	const win = { requestAnimationFrame: (f) => frames.push(f) };
+	if (app) win.webkit = { messageHandlers: { [INTRO_BRIDGE]: { postMessage: (m) => posted.push(m) } } };
 	const ctx = vm.createContext({
 		window: win,
 		document: {
@@ -125,7 +133,8 @@ function body(shown, { theme = '#141413', before = '#fcfcfc' } = {}) {
 		}
 		now = end;
 	};
-	return { el, win, span, bar, listeners, timers: () => timers, advance, fading: () => classes.has('o'), removed: () => removed, attrs, style, meta };
+	const frame = () => { const run = frames; frames = []; run.forEach((f) => f()); };
+	return { posted, frame, el, win, span, bar, listeners, timers: () => timers, advance, fading: () => classes.has('o'), removed: () => removed, attrs, style, meta };
 }
 
 test('räumt auf: sofort ohne Anzeige, sonst nach dem Ausblenden, beim Antippen und spätestens nach dem Sicherheits-Timer', () => {
@@ -227,6 +236,62 @@ test('bleibt stehen, bis die App bereit ist: jeder Schritt der Reihe nach lesbar
 	assert.ok(stuck.fading());
 	assert.ok(INTRO_SHOW_MS + 4 * INTRO_READ_MS < INTRO_MAX_MS, 'drei Schritte und „Bereit“ passen hinein');
 	assert.ok(INTRO_MIN_MS < INTRO_MAX_MS && INTRO_READ_MS < INTRO_MIN_MS);
+});
+
+test('iPhone-App: steht im ersten Bild, bis die Seite gezeichnet ist, meldet „shown“ und am Ende „done“', () => {
+	const a = body(true, { app: true });
+	a.advance(300);
+	a.frame();
+	assert.deepEqual(a.posted, [], 'erster Frame: noch nicht gezeichnet');
+	assert.ok(a.attrs.has('data-intro-wait'));
+	a.frame();
+	assert.deepEqual(a.posted, ['shown']);
+	assert.ok(!a.attrs.has('data-intro-wait'), 'läuft los');
+	// die Uhr beginnt mit der Animation, nicht beim Laden
+	a.win.__tlIntro(INTRO_LOADING, false);
+	a.advance(INTRO_MIN_MS - 1);
+	assert.ok(!a.fading());
+	a.advance(1);
+	assert.ok(a.fading());
+	assert.deepEqual(a.posted, ['shown']);
+	a.advance(INTRO_OUT_MS + 150);
+	assert.deepEqual(a.posted, ['shown', 'done']);
+
+	// Frames bleiben aus (App im Hintergrund gestartet): nach INTRO_MAX_MS trotzdem weg, ein später Frame stört nicht
+	const late = body(true, { app: true });
+	late.advance(INTRO_MAX_MS + INTRO_OUT_MS + 150);
+	assert.ok(late.removed());
+	assert.ok(!late.attrs.has('data-intro-wait'));
+	late.frame();
+	late.frame();
+	assert.deepEqual(late.posted, ['done', 'shown']);
+	assert.equal(late.timers().length, 0);
+
+	// Neuladen in derselben Sitzung: keine Animation, aber beides gemeldet
+	const again = body(false, { app: true });
+	again.frame();
+	again.frame();
+	assert.deepEqual(again.posted, ['done', 'shown']);
+	assert.deepEqual(body(true).posted, [], 'Web-App meldet nichts');
+	assert.match(INTRO_STYLE, /\[data-intro-wait\] #tl-intro \*\{animation-play-state:paused!important\}/);
+});
+
+test('iPhone-App: Maß wie das Startbild (Quadrat, das den Bildschirm füllt), Gegenstück in Swift', () => {
+	const a = head({ app: true });
+	assert.equal(a.style.get('--tl-intro-u'), INTRO_NATIVE_U);
+	assert.equal(a.style.has('--tl-intro-dy'), false, 'WebView deckt den ganzen Bildschirm');
+	assert.equal(a.attrs.get('data-intro'), '#fcfcfc');
+	const per = Number(INTRO_NATIVE_U.match(/^max\(([\d.]+)vw,\1vh\)$/)[1]);
+	for (const [w, h] of [[390, 844], [375, 667], [440, 956], [820, 1180], [1180, 820]]) {
+		const splash = (iosSplashMark() / IOS_SPLASH.size) * Math.max(w, h);
+		assert.ok(Math.abs((30 * per * Math.max(w, h)) / 100 - splash) < 0.05, `${w} × ${h}`);
+	}
+	const ios = (f) => readFileSync(new URL(`../../ios/App/App/${f}`, import.meta.url), 'utf8');
+	const swift = ios('MainViewController.swift');
+	assert.ok(swift.includes(`static let channel = "${INTRO_BRIDGE}"`));
+	for (const m of ['shown', 'done']) assert.ok(swift.includes(`case "${m}":`), m);
+	assert.match(ios('Info.plist'), /<key>UIStatusBarStyle<\/key>\s*<string>UIStatusBarStyleLightContent</);
+	assert.match(ios('Base.lproj/LaunchScreen.storyboard'), /contentMode="scaleAspectFill"[^>]*image="Splash"/);
 });
 
 test('steht wie das Startbild: Mitte des Bildschirms, Maß der kurzen Kante, Statusleiste dunkel', () => {

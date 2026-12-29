@@ -1,0 +1,39 @@
+name: Start im Simulator messen (vorübergehend)
+on:
+  push:
+    branches: [claude/project-thread-cnll49]
+    paths: ['.github/workflows/zz-start-messen.yml']
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: |
+          brew install ffmpeg >/dev/null 2>&1 &
+          npm ci >/dev/null 2>&1 && npm run build >/dev/null 2>&1 && npx cap sync ios
+          wait
+      - run: |
+          UDID=$(xcrun simctl create Valo "iPhone 17 Pro"); echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" &
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build -quiet
+          wait; xcrun simctl bootstatus "$UDID" -b >/dev/null
+      - run: |
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -name App.app -maxdepth 2 | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl launch "$UDID" at.schuetters.trainingslog; sleep 25
+          for i in 1 2; do
+            xcrun simctl terminate "$UDID" at.schuetters.trainingslog; sleep 3
+            xcrun simctl io "$UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/v$i.mov" & P=$!
+            sleep 2; xcrun simctl launch "$UDID" at.schuetters.trainingslog; sleep 9; kill -INT $P; wait $P || true
+            ffmpeg -loglevel error -y -i "$RUNNER_TEMP/v$i.mov" -vf "fps=25,scale=120:-2,crop=120:130:0:65,tile=20x11" -frames:v 1 -q:v 4 "$RUNNER_TEMP/s$i.jpg"
+            ffmpeg -loglevel error -y -i "$RUNNER_TEMP/v$i.mov" -vf "fps=2,scale=200:-2,tile=12x2" -frames:v 1 -q:v 4 "$RUNNER_TEMP/g$i.jpg"
+            ffmpeg -loglevel error -i "$RUNNER_TEMP/v$i.mov" -vf "scale=60:-2,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-" -f null - | paste - - | awk '{print "Y'$i'", $3, $4}'
+          done
+      - run: for f in s1 g1 s2 g2; do echo "B64 $f $(base64 -i "$RUNNER_TEMP/$f.jpg")" | fold -w 4000 | sed "s/^/IMG:$f:/"; done

@@ -1,4 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
+import { INTRO_BRIDGE } from '../../src/lib/intro.js';
 import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
 
 // Startanimation „Glut“ (src/lib/intro.js): nur in der installierten Web-App, einmal je Sitzung, beginnt im Bild des
@@ -146,4 +147,32 @@ test('Bewegung reduzieren: nichts bewegt sich, die Fläche blendet nur aus', asy
 	expect(await introAnimations(page)).toEqual([]);
 	expect(await page.evaluate(() => getComputedStyle(document.querySelector('#tl-intro svg.m')).transform)).toBe('none');
 	await expect(page.locator('#tl-intro')).toHaveCount(0, { timeout: 6000 });
+});
+
+test('iPhone-App: steht im Startbild, bis die Seite gezeichnet ist, meldet sich und läuft dann ganz', async ({ page }) => {
+	await start(page, { install: false });
+	await page.addInitScript((name) => {
+		window.__posted = [];
+		const postMessage = (m) => {
+			const runs = document.getAnimations().filter((a) => a.animationName?.startsWith('tl-intro'));
+			window.__posted.push({ m, wait: document.documentElement.hasAttribute('data-intro-wait'), at: Math.max(0, ...runs.map((a) => a.currentTime ?? 0)) });
+		};
+		window.webkit = { messageHandlers: { [name]: { postMessage } } };
+	}, INTRO_BRIDGE);
+	await page.goto('/');
+	await page.waitForFunction(() => window.__posted.length);
+	const vp = page.viewportSize();
+	const first = await page.evaluate(() => window.__intro);
+	expect(first.display).toBe('block');
+	expect(Math.abs(first.cx - vp.width / 2)).toBeLessThan(1);
+	expect(Math.abs(first.cy - vp.height / 2)).toBeLessThan(1);
+	expect(Math.abs(first.w - 0.3 * 0.46209 * Math.max(vp.width, vp.height))).toBeLessThan(0.5);
+	// bis zur Meldung ist nichts von der Animation abgelaufen
+	expect(await page.evaluate(() => window.__posted[0])).toEqual({ m: 'shown', wait: true, at: 0 });
+	await expect.poll(() => page.evaluate(() => window.__introSeen)).toEqual(expect.arrayContaining(['tl-intro-run', 'tl-intro-up']));
+	await expect(page.locator('#tl-intro')).toHaveCount(0, { timeout: 7000 });
+	const texts = await page.evaluate(() => window.__introTexts.map((x) => x.text));
+	expect(texts).toEqual(['Wird geladen', 'Anmeldung prüfen', 'Daten abgleichen', 'Plan für heute laden', 'Bereit']);
+	expect(await page.evaluate(() => window.__posted.map((x) => x.m))).toEqual(['shown', 'done']);
+	expect(await page.evaluate(() => [...document.documentElement.attributes].filter((a) => a.name.startsWith('data-intro')).length)).toBe(0);
 });
