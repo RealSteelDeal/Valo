@@ -13,7 +13,7 @@ Die Vorschauseiten (`vorschlaege.html`, Filmstreifen, Gamification-Vorschau, Vor
 - **Leuchten und Feiern:** Leuchten einmalig, höchstens eines je Bildschirm und Moment, Reihenfolge über `MOMENT_ORDER` (`motion.js`). Feiern nur mit `celebrationAllowed` und „Erfolge zeigen“ an; Funken beim Abschluss eines Bereichs, Konfetti einmal bei „Einheit fertig“ (18), Medaille beim Meilenstein.
 - **Tiefe, Eingang, Scrollen** (17): Karten mit Lichtkante und Schatten, Milchglas; Eingang „Heute zuerst“ und Scrollen „Mit dem Finger“ nur auf Seiten in `DEPTH_PATHS` (`depth.js`), nie in Einheit, Sheets und Formularen; in Ruhe sind Ziele ≥ 44 px, gekippte Blöcke am Rand der Seite kurz etwas kleiner (19).
 - **Relief, Raum und Leben** (19): Was man drückt, steht mit einer Kante vor, Felder sind Mulden; die Seite tritt hinter ein Sheet zurück, Karten neigen sich zum Finger, Reiter und Schritte blättern um. Von selbst bewegt sich nur Einmaliges: die Lichtfolge nach dem Öffnen der App (rund 5 s), der Eingang beim ersten Öffnen einer Seite und einzelne Teile beim Erscheinen; dazu die Füllung im Timer.
-- **Startanimation „Glut“** (16): nur installierte Web-App, einmal je Start; bleibt, bis die App bereit ist (frühestens 1,35 s, spätestens 4 s, jeder Ladeschritt mindestens 0,5 s lesbar), Antippen überspringt.
+- **Startanimation „Glut“** (16): installierte Web-App und iPhone-App (16.2), einmal je Start; bleibt, bis die App bereit ist (frühestens 1,35 s, spätestens 4 s, jeder Ladeschritt mindestens 0,5 s lesbar), Antippen überspringt.
 - **Bewegung reduzieren** = keine Bewegung: Endzustand sofort, Leuchten höchstens als kurzer Schein; Tiefe, Relief, Milchglas, Farben und Text bleiben.
 - **iOS:** alles Web, gleicher Build im WKWebView; View Transitions erst ab iOS 18, darunter sofort; kein natives Gegenstück nötig.
 - **Bausteine und Tests:** `motion.js`, `fx.js`, `depth.js`, `space.js`, `relief.css`, `countdown.js`, `intro.js`; Tests `motion.test.js`, `motion.spec.js`, `motion-einheit.spec.js`, `depth.spec.js`, `raum.spec.js`, `countdown.spec.js`, `intro.spec.js`, `erfolge.spec.js` (Übersicht in `docs/referenz/struktur-web-lib.md`).
@@ -912,7 +912,7 @@ iOS: alles in der Web-App, gleicher Build im WKWebView; View Transitions ab iOS 
 
 Wunsch: ein animiertes Bild beim Start der Web-App. Drei Vorschläge als laufende Vorschau (A „Puls“ 1,1 s, B „Wiederholung“ mit Wortmarke 1,5 s, C „Öffnen“ mit gleitenden Hälften 0,9 s); gewählt: **A**.
 
-- **Wann:** nur in der installierten Web-App (Home-Bildschirm), einmal je Start (`sessionStorage`), nicht beim Neuladen nach einem Update, nie im Browser-Tab und nie in der iPhone-App (eigenes Startbild im Xcode-Projekt, seit 25. 12. 2026 mit Bildmarke A) (G).
+- **Wann:** nur in der installierten Web-App (Home-Bildschirm), einmal je Start (`sessionStorage`), nicht beim Neuladen nach einem Update, nie im Browser-Tab (G). In der iPhone-App seit 29. 12. 2026 ebenso (16.2).
 - **Anschluss:** Das iOS-Startbild bleibt statisch (`apple-touch-startup-image` kann nichts bewegen). Die Animation beginnt genau in seinem Bild (Studio dunkel, Bildmarke mittig, 30 % der kurzen Kante), damit nichts springt.
 - **Ablauf:** ein oranger Puls läuft einmal durch die Linie (100–620 ms), die Marke schlägt einmal (Skalierung 1,07, 480–780 ms), dann blendet die Fläche aus (800–1100 ms) und wird entfernt. Antippen überspringt.
 - **Regeln wie 14.2:** nur `transform`, `opacity`, `stroke-dashoffset`; einmalig, `backwards`; „Bewegung reduzieren“ = nur Ausblenden (250 ms), nichts bewegt sich.
@@ -928,6 +928,14 @@ Wunsch: „verfeinern und professionalisieren, mit Schatten, Lichteffekten“, e
 - **Ladezeile:** nennt echte Schritte der App (`introTrack`), nicht eine nachgespielte Liste; der Balken zeigt nur die Dauer der Animation.
 - **Regeln unverändert (14.2):** Licht und Schatten sind feste Ebenen (radiale Verläufe, keine Filter), bewegt nur über `transform`, `opacity`, `stroke-dashoffset`; reduziert: Endbild, nur Ausblenden.
 - **Dauer:** 1,7 s statt 1,1 s (mehr Inhalt); die App lädt weiter darunter, Antippen überspringt. Seit 14. 12. 2026 (Wahl des Nutzers) bleibt die Fläche stehen, bis die App bereit ist: frühestens 1,35 s, spätestens 4 s, jeder Ladeschritt mindestens 0,5 s (`intro.js`).
+
+### 16.2 Auch in der iPhone-App (29. 12. 2026, Entscheidung Lukas)
+
+Lukas zum Wechsel vom dunklen Startbild zur App: „ja stört, warum haben wir da keine Startanimation?“ Sie läuft dort jetzt gleich wie in der Web-App.
+
+- **Übergabe:** iOS nimmt sein Startbild weg, bevor die WebView etwas gezeichnet hat. `MainViewController.swift` legt deshalb dieselbe Startansicht darüber, bis die Seite „shown“ meldet, nimmt sie dann weg und startet die Animation (`__tlIntroGo`). Sie läuft erst los, wenn zwei Bilder zügig aufeinander folgen; sonst ginge der Puls im Rechnen des Starts verloren.
+- **Maß:** Das Startbild der iPhone-App ist ein Quadrat, das den Bildschirm füllt; das Zeichen richtet sich nach der langen Kante (`INTRO_NATIVE_U`), am iPhone 12 sind das wieder 30 % der kurzen.
+- **Statusleiste:** hell auf dem Startbild und der Animation (`UIStatusBarStyle` in der Info.plist), mit dem Ausblenden wieder nach der Darstellung („done“).
 
 ## 17 Nachtrag 18. 12. 2026: Tiefe, Eingang und Scrollen (Entscheidung des Nutzers)
 
