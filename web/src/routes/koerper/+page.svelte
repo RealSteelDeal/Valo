@@ -1,17 +1,12 @@
 <script>
 	import { serverDate } from '$lib/dates.js';
-	import { radioGroup } from '$lib/radioGroup.js';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import OkText from '$lib/OkText.svelte';
-	import { moments, listIn, listOut, listFlip, reducedMotion, glowOnce } from '$lib/motion';
+	import { moments, reducedMotion, glowOnce } from '$lib/motion';
 	import { weightFlash, readSeen, writeSeen, showAchievements } from '$lib/achieve';
 	import { progress } from '$lib/progressField.js';
-	import Disclosure from '$lib/Disclosure.svelte';
-	import LineChart from '$lib/LineChart.svelte';
-	import BottomSheet from '$lib/BottomSheet.svelte';
-	import SheetAsk from '$lib/SheetAsk.svelte';
 	import { holder } from '$lib/gesture';
 	import { fmtNum } from '$lib/chart';
 	import { dayKey } from '$lib/phase';
@@ -21,36 +16,20 @@
 		weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, profileFromLog, milestoneState, milestoneView, chartMilestones, weeksUntil
 	} from '$lib/body';
 	import {
-		bodyMore, syncGoalStart, markSeen, ownDefs, ownValues, formMeasures, hiddenMeasures, usedDefs, activeCount, fieldLabel, unitSuffix, unitLabel, moreValue, rangeFor,
-		moreSeries, moreLatest, checkDef, addDef, hideMeasure, showMeasure, saveMoreEntry, updateMore, deleteDay,
-		MORE_UNITS, MORE_ACTIVE_MAX, MORE_LABEL_MAX
+		bodyMore, syncGoalStart, markSeen, ownDefs, ownValues, formMeasures, hiddenMeasures, usedDefs, activeCount,
+		unitSuffix, moreValue, rangeFor, moreSeries, checkDef, addDef, hideMeasure, showMeasure, saveMoreEntry,
+		updateMore, deleteDay, MORE_ACTIVE_MAX
 	} from '$lib/bodyMore';
-	import { Badge } from '$lib/components/ui/badge';
-	import Chip from '$lib/Chip.svelte';
-	import { lastText } from '$lib/quick';
-	import Dots from '$lib/Dots.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
-	import EyeOff from '@lucide/svelte/icons/eye-off';
-	import Eye from '@lucide/svelte/icons/eye';
 	import Flag from '@lucide/svelte/icons/flag';
 	import Check from '@lucide/svelte/icons/check';
 	import Target from '@lucide/svelte/icons/target';
-	import Gauge from '@lucide/svelte/icons/gauge';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import CalendarDays from '@lucide/svelte/icons/calendar-days';
-	import Minus from '@lucide/svelte/icons/minus';
-	import Trash from '@lucide/svelte/icons/trash';
-	import PencilLine from '@lucide/svelte/icons/pencil-line';
-	import Pencil from '@lucide/svelte/icons/pencil';
-	import ChartLine from '@lucide/svelte/icons/chart-line';
-	import List from '@lucide/svelte/icons/list';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';
-	import Segment from '$lib/Segment.svelte';
 	import Message from '$lib/Message.svelte';
 	import KpiRow from '$lib/KpiRow.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
@@ -58,9 +37,7 @@
 	import Footprints from '@lucide/svelte/icons/footprints';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { readActivityQueue, onActivityQueue, flushActivitiesIfWaiting, readUploadedActivities } from '$lib/activityOutbox';
-	import Utensils from '@lucide/svelte/icons/utensils';
-	import CiteText from '$lib/CiteText.svelte';
-	import { energyRef, PROTEIN_PORTION_G } from '$lib/nutrition';
+	import { energyRef } from '$lib/nutrition';
 	import { knownEntries, cachedStatsData, buildActivities } from '$lib/stats';
 	import { cachedCatalog } from '$lib/data';
 	import Images from '@lucide/svelte/icons/images';
@@ -68,6 +45,18 @@
 	import { photosAvailable, countServerPhotos, waitingText } from '$lib/photos';
 	import { readPhotoQueue, onPhotoQueue } from '$lib/photoQueue';
 	import { bodyGoalLine, activitySavedLine } from '$lib/momentLines.js';
+	import EntryCard from './EntryCard.svelte';
+	import GoalCard from './GoalCard.svelte';
+	import ExtraValues from './ExtraValues.svelte';
+	import TrendSection from './TrendSection.svelte';
+	import MilesSection from './MilesSection.svelte';
+	import EntriesSection from './EntriesSection.svelte';
+	import EnergySection from './EnergySection.svelte';
+	import MethodInfo from './MethodInfo.svelte';
+	import EditSheet from './EditSheet.svelte';
+	import AddMeasureSheet from './AddMeasureSheet.svelte';
+	import GoalSheet from './GoalSheet.svelte';
+	import { setBody } from './context.js';
 
 	const RANGES = [['30', '30 T', 30], ['90', '90 T', 90], ['365', '1 J', 365], ['all', 'Alle', null]];
 	const RANGE_OPTS = RANGES.map(([key, label]) => ({ key, label }));
@@ -617,6 +606,81 @@
 		const offWait = onDeleteWait(() => (hiddenActs = hiddenIds()));
 		return () => { offBody(); offProf(); offMore(); offAct(); offPhotos(); offPhotoAuth(); offWait(); };
 	});
+
+	// Teile der Seite (context.js): Veränderliches als Getter, Funktionen und Konstanten fest
+	setBody({
+		get log() { return log; },
+		get prof() { return prof; },
+		get profLock() { return profLock; },
+		get pv() { return pv; },
+		get more() { return more; },
+		get moreLocked() { return moreLocked; },
+		get logLocked() { return logLocked; },
+		get mileMsg() { return mileMsg; },
+		get fDate() { return fDate; }, set fDate(v) { fDate = v; },
+		get form() { return form; },
+		get formDirty() { return formDirty; },
+		get fFuture() { return fFuture; },
+		get formBlock() { return formBlock; },
+		get formMsg() { return formMsg; },
+		get formErr() { return formErr; },
+		get moreOpen() { return moreOpen; }, set moreOpen(v) { moreOpen = v; },
+		get adjusting() { return adjusting; }, set adjusting(v) { adjusting = v; },
+		get infoOpen() { return infoOpen; },
+		get fields() { return fields; },
+		get hidden() { return hidden; },
+		get ownFull() { return ownFull; },
+		get days() { return days; },
+		get existing() { return existing; },
+		get todayDay() { return todayDay; },
+		get formOpen() { return formOpen; }, set formOpen(v) { formOpen = v; },
+		get compact() { return compact; },
+		get metric() { return metric; }, set metric(v) { metric = v; },
+		get range() { return range; }, set range(v) { range = v; },
+		get showAll() { return showAll; }, set showAll(v) { showAll = v; },
+		get lastKg() { return lastKg; },
+		get rate() { return rate; },
+		get goal() { return goal; },
+		get miles() { return miles; },
+		get nextMile() { return nextMile; },
+		get mileView() { return mileView; },
+		get mileTeaser() { return mileTeaser; },
+		get ring() { return ring; },
+		get bmiV() { return bmiV; },
+		get waist() { return waist; },
+		get whtr() { return whtr; },
+		get fat() { return fat; },
+		get metrics() { return metrics; },
+		get shown() { return shown; },
+		get m() { return m; },
+		get chart() { return chart; },
+		get ringEl() { return ringEl; }, set ringEl(v) { ringEl = v; },
+		get msgEl() { return msgEl; }, set msgEl(v) { msgEl = v; },
+		get goalLine() { return goalLine; },
+		get bmiSub() { return bmiSub; },
+		get whtrSub() { return whtrSub; },
+		get fatSub() { return fatSub; },
+		get forecast() { return forecast; },
+		get teaserParts() { return teaserParts; },
+		get extraAny() { return extraAny; },
+		get entryFx() { return entryFx; },
+		get entryFlashDay() { return entryFlashDay; },
+		get add() { return add; }, set add(v) { add = v; },
+		get av() { return av; },
+		get ac() { return ac; },
+		get addErr() { return addErr; },
+		get rangeOpen() { return rangeOpen; }, set rangeOpen(v) { rangeOpen = v; },
+		get edit() { return edit; }, set edit(v) { edit = v; },
+		get ev() { return ev; },
+		get goalEdit() { return goalEdit; }, set goalEdit(v) { goalEdit = v; },
+		get gv() { return gv; },
+		get goalErr() { return goalErr; },
+		get energy() { return energy; },
+		RANGE_OPTS, canField, checkField, chipDay, closeForm, entryText, fmt, fmtDay,
+		focusField, hideField, kcal, lastLabel, mileRow, openAdd, openEdit, openForm,
+		openGoal, openPicker, pickUnit, rangeSummary, recheck, removeEdit, removeGoal, save,
+		saveAdd, saveEdit, saveGoal, shortDay, showField, signed, today, yesterday
+	});
 </script>
 
 <main>
@@ -629,87 +693,7 @@
 	{#if logLocked}
 		<LockedNote text="Deine Körperdaten sind verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else}
-	{#if compact}
-		<section class="card entry todayrow" class:flash={entryFx} data-entered="">
-			<PencilLine class="tico" aria-hidden="true" />
-			<p class="ttext">Heute{' '}<b>{todayDay.std.kg != null ? `${fmt(todayDay.std.kg)}\u00a0kg` : entryText(todayDay)}</b></p>
-			<button type="button" class="tl-textbtn" onclick={() => openForm(today())} aria-label="Ändern: heutiger Eintrag">Ändern</button>
-			<button type="button" class="tl-textbtn addday" onclick={() => openForm(yesterday())} aria-label="Tag: anderen Tag eintragen"><Plus aria-hidden="true" />Tag</button>
-		</section>
-		{#if formMsg}<p class="mute small tmsg" role="status"><OkText text={formMsg.text} ok={formMsg.ok} saved ring={!entryFlashDay} /></p>{/if}
-	{:else}
-	<!-- Prüfung B5: Abschnittstitel über der Karte (Titeltreppe, Karten ohne Icon), nicht gleichlautend mit der Hauptaktion; „Maße“ würde versal zu „MASSE“ -->
-	<SectionTitle icon={PencilLine} title="Messwerte" />
-	<section class="card entry" aria-label="Messwerte eintragen">
-		<form novalidate data-unsaved={formDirty ? '' : undefined} onfocusin={() => (formOpen = true)} onsubmit={(e) => { e.preventDefault(); save(); }}>
-			<div class="ehead">
-				<span class="wlab"><label class="wlabel" for="f-kg">Gewicht</label><small class="wlast"><Dots text={lastText(lastKg, 'kg')} /></small></span>
-				<span class="datechip" class:future={fFuture}>
-					<CalendarDays aria-hidden="true" /><span>{chipDay(fDate)}</span><ChevronDown aria-hidden="true" />
-					<input type="date" class="dateinput" bind:value={fDate} max={today()} aria-label="Tag" onclick={openPicker} />
-				</span>
-			</div>
-			{#if formBlock}<p class="fblock" id="fblock" class:bad={fFuture} data-testid="form-block">{formBlock}</p>{/if}
-			<div class="wrow">
-				<span class="kgfield">
-					<input id="f-kg" inputmode="decimal" bind:value={form.kg} placeholder="Gewicht" aria-label="Gewicht in kg" aria-invalid={formErr?.key === 'kg' || undefined} aria-describedby={formErr?.key === 'kg' ? 'ferr' : formBlock ? 'fblock' : undefined} oninput={() => recheck(MEASURE.kg)} onblur={() => checkField(MEASURE.kg)} />
-					<span class="kgunit" aria-hidden="true">kg</span>
-				</span>
-				<button class="primary" disabled={!!formBlock} aria-describedby={formBlock ? 'fblock' : undefined}>Eintragen</button>
-			</div>
-			{#if formErr?.key === 'kg'}<small id="ferr" class="perr" role="alert">{formErr.text}</small>{/if}
-			<button type="button" class="tl-textbtn moretoggle" aria-expanded={moreOpen} aria-controls="more-fields" onclick={() => (moreOpen = !moreOpen)}>
-				{#if moreOpen}<Minus aria-hidden="true" />{:else}<Plus aria-hidden="true" />{/if}Körperfett, Umfänge und mehr
-			</button>
-			<div class="more" id="more-fields" hidden={!moreOpen}>
-				{#if fields.length && !moreLocked}<div class="mtools"><button type="button" class="tl-textbtn" onclick={() => (adjusting = !adjusting)}>{adjusting ? 'Fertig' : 'Felder anpassen'}</button></div>{/if}
-				{#if fields.length}
-					<div class="grid2">
-						{#each fields as x (x.key)}
-							{@const prev = x.own ? moreLatest(more, x.key) : latest(log, x.key)}
-							<div class="fld">
-								<div class="fhead">
-									<span class="fname">
-										<label for="f-{x.key}">{fieldLabel(x)}</label>
-										{#if x.key === 'waist' && !x.own}<InfoButton small kind="info" title="So misst du die Taille" controls="waist-how" bind:open={infoOpen.waist} />{/if}
-										{#if x.own}<Badge variant="secondary" class="h-6 w-fit">Eigener</Badge>{/if}
-									</span>
-									{#if adjusting && !moreLocked}<button type="button" class="rm" aria-label="{x.label} ausblenden" onclick={() => hideField(x)}><EyeOff aria-hidden="true" /></button>{/if}
-								</div>
-								<input id="f-{x.key}" inputmode="decimal" bind:value={form[x.key]} placeholder="optional" aria-invalid={formErr?.key === x.key || undefined} aria-describedby={formErr?.key === x.key ? 'ferr' : undefined} oninput={() => recheck(x)} onblur={() => checkField(x)} />
-								{#if prev}<small class="flast">zuletzt {fmt(prev.value)}{unitSuffix(x.unit)}</small>{/if}
-								{#if formErr?.key === x.key}<small id="ferr" class="perr" role="alert">{formErr.text}</small>{/if}
-								{#if x.key === 'waist' && !x.own && infoOpen.waist}<p class="tl-bubble" id="waist-how"><b class="tl-bubble-title">So misst du die Taille</b>Mitte zwischen unterster Rippe und Beckenkamm, knapp über dem Bauchnabel. Normal ausatmen, dann messen. Alle Umfänge immer an derselben Stelle und zur gleichen Tageszeit.</p>{/if}
-							</div>
-						{/each}
-					</div>
-				{/if}
-				{#if moreLocked}
-					<p class="mute small">Eigene Messwerte sind verschlüsselt – erst auf diesem Gerät entsperren. Bis dahin lässt sich auch nichts ausblenden.</p>
-				{:else}
-					<button type="button" class="addm" onclick={openAdd} disabled={ownFull}><Plus aria-hidden="true" />Messwert hinzufügen</button>
-					{#if ownFull}<p class="mute small">Höchstens {MORE_ACTIVE_MAX} eigene Messwerte – blende einen aus, um einen neuen anzulegen.</p>{/if}
-				{/if}
-				{#if hidden.length}
-					<Disclosure class="hiddenm" summary="Ausgeblendete Messwerte ({hidden.length})" style="--dc-size: var(--fs-md)">
-						<ul class="hlist">
-							{#each hidden as x (x.key)}
-								<li in:listIn out:listOut animate:listFlip>
-									<span>{x.label}{#if x.own}{' '}<Badge variant="secondary" class="h-6 w-fit">Eigener</Badge>{/if}</span>
-									<button type="button" class="show" onclick={() => showField(x)} disabled={x.own && ownFull} aria-label="Wieder zeigen: {x.label}"><Eye aria-hidden="true" />Wieder zeigen</button>
-								</li>
-							{/each}
-						</ul>
-						<p class="mute small">Ausblenden ändert nur dieses Formular. Werte bleiben im Verlauf, in den Einträgen und im CSV.</p>
-					</Disclosure>
-				{/if}
-			</div>
-			{#if existing}<p class="mute small">Für diesen Tag gibt es schon Werte ({entryText(existing)}). Neue Werte ersetzen sie, leere Felder bleiben.</p>{/if}
-			{#if formMsg}<p class="mute small" role="status"><OkText text={formMsg.text} ok={formMsg.ok} saved /></p>{/if}
-			{#if todayDay}<button type="button" class="tl-textbtn closeform" onclick={closeForm}>Abbrechen</button>{/if}
-		</form>
-	</section>
-	{/if}
+	<EntryCard />
 
 	<!-- L-V09 A: Aktivität und Fotos als beschriftete Knöpfe direkt unter der Eingabe -->
 	<div class="kbtns" data-testid="body-actions">
@@ -717,32 +701,7 @@
 		{#if photosOn}<a class="btn" href="/koerper/fotos"><Camera aria-hidden="true" />Fotos</a>{/if}
 	</div>
 
-	{#if goalLine && !logLocked}
-		<!-- L-V09: eine Ziel-Karte statt Banner, Ring-Karte und Ziel-Kachel -->
-		<section class="card goalcard" data-testid="goal-card" aria-labelledby="goal-title" bind:this={ringEl}>
-			{#if mileMsg}<p class="milemsg" role="status" bind:this={msgEl}><OkText text={mileMsg} ok /></p>{/if}
-			<div class="ghead">
-				<h2 class="gtitle" id="goal-title"><Target aria-hidden="true" />Ziel {fmt(pv.goal_kg)}&nbsp;kg</h2>
-				<button type="button" class="tl-textbtn gedit" onclick={openGoal} aria-label="Ändern: Größe und Ziel"><Pencil aria-hidden="true" />Ändern</button>
-			</div>
-			<div class="mrtop" data-testid={ring && !goal?.reached ? 'mile-ring' : undefined}>
-				{#if ring && !goal?.reached}
-					<svg class="mr" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
-						<circle class="mrtrk" cx="28" cy="28" r="23" />
-						<circle class="mrarc" class:zero={!ring.frac} cx="28" cy="28" r="23" pathLength="1" style:stroke-dashoffset={1 - ring.frac} />
-					</svg>
-				{/if}
-				<span class="mrtx">
-					{#if goalLine.eyebrow}<span class="tl-eyebrow">{goalLine.eyebrow}</span>{/if}
-					{#if goalLine.value}<b class="mrval" class:ok={goalLine.ok}>{goalLine.value}</b>{/if}
-					{#if goalLine.sub.length}<Dots class="mrsub" parts={goalLine.sub} />{/if}
-				</span>
-			</div>
-			{#if ring?.done.length}
-				<p class="mrdone"><span>Geschafft:</span>{#each ring.done as kg (kg)}<span class="mrchip">{fmt(kg)}&nbsp;kg</span>{/each}</p>
-			{/if}
-		</section>
-	{/if}
+	<GoalCard />
 
 	{#if kpis.length}
 		<section aria-label="Kennzahlen">
@@ -750,133 +709,16 @@
 		</section>
 	{/if}
 
-	{#if extraAny}
-		{#snippet extraTeaser()}
-			<span class="tl-dots"><span class="tl-dots-in">{#each teaserParts as t, i (i)}<span class="tl-dot">{#if i}<span class="tl-dot-sep">{' · '}</span>{/if}{t.text}{#if t.value}{' '}<b>{t.value}</b>{/if}</span>{/each}</span></span>
-		{/snippet}
-		<Disclosure variant="teaser" class="xvals" id="weitere-werte" icon={Gauge} title="Weitere Werte" teaser={extraTeaser}>
-			<ul class="xlist">
-				{#if bmiV != null}
-					<li class="xrow">
-						<span class="xhead"><span class="xk">BMI</span><InfoButton small label="Warum: BMI" controls="xi-bmi" bind:open={infoOpen.bmi} /></span>
-						<span class="xv">{fmt(bmiV)}</span>
-						<span class="xs">{bmiSub}</span>
-						{#if infoOpen.bmi}<p class="tl-bubble xb" id="xi-bmi">Der BMI ordnet nur grob ein: Bei viel Muskelmasse, ab 65 Jahren und je nach Herkunft gelten andere Schwellen. Mehr unter „Wie wird gerechnet?“.</p>{/if}
-					</li>
-				{:else if !pv.height_cm}
-					<li class="xrow"><span class="xk">BMI</span><button type="button" class="tl-textbtn xact" onclick={openGoal}>Größe eintragen</button></li>
-				{/if}
-				{#if whtr != null}
-					<li class="xrow">
-						<span class="xhead"><span class="xk">Taille/Größe</span><InfoButton small label="Warum: Taille/Größe" controls="xi-whtr" bind:open={infoOpen.whtr} /></span>
-						<span class="xv">{fmt(whtr, 2)}</span>
-						<span class="xs">{whtrSub}</span>
-						{#if infoOpen.whtr}<p class="tl-bubble xb" id="xi-whtr">Taille/Größe ergänzt den BMI: Es zählt, wo das Gewicht sitzt, auch bei viel Muskelmasse. Messen und Einordnung unter „Wie wird gerechnet?“.</p>{/if}
-					</li>
-				{:else if waist && pv.height_cm == null}
-					<li class="xrow"><span class="xk">Taille/Größe</span><button type="button" class="tl-textbtn xact" onclick={openGoal}>Größe eintragen</button></li>
-				{:else if !waist && canField('waist')}
-					<li class="xrow"><span class="xk">Taille/Größe</span><button type="button" class="tl-textbtn xact" onclick={() => focusField('waist')}>Taille messen</button></li>
-				{/if}
-				{#if fat}
-					<li class="xrow"><span class="xk">Körperfett</span><span class="xv">{fmt(fat.value)}&nbsp;%</span><span class="xs">{fatSub}</span></li>
-				{:else if canField('fat')}
-					<li class="xrow"><span class="xk">Körperfett</span><button type="button" class="tl-textbtn xact" onclick={() => focusField('fat')}>Körperfett eintragen</button></li>
-				{/if}
-				{#if forecast}
-					<li class="xrow"><span class="xk">Prognose</span><span class="xs xwide">{forecast}</span></li>
-				{/if}
-				{#if nextMile}
-					<li class="xrow">
-						<span class="xk">Zwischenziel</span>
-						<span class="xs xwide nextmile"><span class="nw">nächstes: {fmt(nextMile.kg)}&nbsp;kg</span>{#if nextMile.date}{' '}<span class="nw">· {weeksUntil(nextMile.date)}</span>{/if}</span>
-					</li>
-				{/if}
-			</ul>
-		</Disclosure>
-	{/if}
+	<ExtraValues />
 
 	{/if}
 	</div><div class="tl-col">
 	{#if !logLocked}
-	<section>
-		<SectionTitle icon={ChartLine} title="Entwicklung" />
-		<div class="ctl">
-			<!-- Wert-Auswahl erst ab zwei Werten (Einfach 3.4) -->
-			{#if metrics.length > 1}
-				<!-- Chips wählen genau einen Wert (Radio, Entscheidung „Körper“ 7. 12. 2026); eigene Messwerte hinter den Standardwerten -->
-				<div class="mchips" role="radiogroup" use:radioGroup aria-label="Wert">
-					{#each metrics as x (x.key)}<Chip checked={shown === x.key} onclick={() => (metric = x.key)}>{x.label}</Chip>{/each}
-				</div>
-			{/if}
-			<!-- Zeitraum nur, wenn er etwas ändert: ein Verlauf oder ältere Einträge außerhalb (Ebene 1 (6), Korrektur B2, B32) -->
-			{#if chart.pts.length > 1 || chart.older}<Segment options={RANGE_OPTS} value={range} label="Zeitraum" size="sm" onchange={(v) => (range = v)} />{/if}
-		</div>
-		{#if chart.pts.length > 1}
-			<LineChart points={chart.pts} trend={chart.tr} trendLabel="Ø 7 Tage" goal={chart.goal} marks={chart.marks} yMin={chart.yMin} label="{m.label} im Verlauf" unit={m.unit} fmt={(v) => fmt(v)} />
-			{#if shown === 'kg'}
-				<p class="mute small">Linie = Ø 7 Tage, Punkte = Einträge.{#if rate != null}{' '}Tempo der letzten 4 Wochen: <b>{signed(rate, 'kg')}/Woche</b>.{/if}</p>
-			{/if}
-		{:else}
-			<p class="mute empty">{chart.older ? 'In diesem Zeitraum gibt es weniger als zwei Einträge – längeren Zeitraum wählen.' : (m.key === 'kg' ? 'Ab zwei Einträgen erscheint hier der Gewichtsverlauf.' : `Ab zwei Einträgen erscheint hier der Verlauf für ${m.label}.`)}</p>
-		{/if}
-	</section>
+	<TrendSection />
 
-	{#if miles && miles.list.length > 1}
-		<!-- Zwischenziele als Akkordeon (V9, Ebene 2): Ring oben ist der Blickfang, die Liste steht bei Bedarf -->
-		<section class="milesec tl-acc">
-			<Disclosure variant="teaser" id="zwischenziele" level={2} icon={Flag} title="Zwischenziele" teaser={mileTeaser}>
-			<ol class="steps top">
-				{#each mileView as part (part.type === 'row' ? `${part.m.goal}-${part.m.kg}` : part.type)}
-					{#if part.type === 'row'}
-						{@render mileLine(part.m)}
-					{:else if part.type === 'older'}
-						<li class="step done">
-							<span class="stepic"><Check aria-hidden="true" /></span>
-							<span class="txt"><b>{fmt(part.items[0].kg)}–{fmt(part.items.at(-1).kg)}&nbsp;kg</b><span>{part.items.length} Zwischenziele erreicht</span></span>
-						</li>
-					{:else}
-						<li class="stepmore">
-							<Disclosure summary="Weitere Zwischenziele ({part.items.length})" style="--dc-size: var(--fs-base)">
-								<ol class="steps">
-									{#each part.items as m (m.kg)}{@render mileLine(m)}{/each}
-								</ol>
-							</Disclosure>
-						</li>
-					{/if}
-				{/each}
-			</ol>
-			<p class="mute small">Die App setzt alle 2&nbsp;kg ein Zwischenziel bis zu deinem Ziel. Erreicht zählt, sobald Ø 7 Tage den Wert erreicht.</p>
-			</Disclosure>
-		</section>
-	{/if}
+	<MilesSection />
 
-	{#snippet mileLine(x)}
-		{@const r = mileRow(x)}
-		<li class="step {r.state}">
-			<span class="stepic"><r.icon aria-hidden="true" /></span>
-			<span class="txt"><b>{fmt(x.kg)}&nbsp;kg</b><span>{r.meta}</span></span>
-		</li>
-	{/snippet}
-
-	{#if days.length}
-		<!-- Einträge als Akkordeon (V14 a): „9 Einträge · letzter heute“ -->
-		{#snippet entriesTeaser()}<b>{days.length}</b>{' '}{days.length === 1 ? 'Eintrag' : 'Einträge'}{' · '}letzter {lastLabel(days.at(-1).date)}{/snippet}
-		<Disclosure variant="teaser" class="entries" id="eintraege" icon={List} title="Einträge" teaser={entriesTeaser}>
-			<ul class="list">
-				{#each [...days].reverse().slice(0, showAll ? undefined : 20) as e (e.date)}
-					<li in:listIn out:listOut animate:listFlip>
-						<button onclick={() => openEdit(e)} aria-label="{fmtDay(e.date, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}: Eintrag bearbeiten">
-							<span class="txt"><b>{fmtDay(e.date, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}</b><span>{entryText(e)}</span></span>
-							<ChevronRight class="chev" aria-hidden="true" />
-						</button>
-					</li>
-				{/each}
-			</ul>
-			{#if days.length > 20 && !showAll}<button class="all" onclick={() => (showAll = true)}>Alle {days.length} Einträge anzeigen</button>{/if}
-			<p class="csvlink mute"><a href="/einstellungen/daten#export">CSV-Export in den Einstellungen</a></p>
-		</Disclosure>
-	{/if}
+	<EntriesSection />
 
 	{/if}
 
@@ -905,223 +747,26 @@
 		</a>
 	{/if}
 
-	{#if !logLocked && !profLock && !energy.hidden}
-		{#snippet energyTeaser()}<span class="tl-dots"><span class="tl-dots-in"><span class="tl-dot">{#if energy.need}Alltag <b>{kcal(energy.need.low)}–{'\u2060'}{kcal(energy.need.high)}{'\u00a0'}kcal</b>{:else}Braucht das Körperprofil{/if}</span>{#if energy.protein && !energy.protein.perKg}<span class="tl-dot"><span class="tl-dot-sep">{' · '}</span>Eiweiß <b>{energy.protein.low}–{'\u2060'}{energy.protein.high}{'\u00a0'}g</b></span>{/if}</span></span>{/snippet}
-		<div class="tl-acc nutri">
-			<Disclosure variant="teaser" id="energie" icon={Utensils} title="Energie und Eiweiß" teaser={energyTeaser}>
-				<dl class="erows" data-testid="energy">
-					{#if energy.need}
-						<div><dt>Alltag ohne Einheiten</dt><dd>{kcal(energy.need.low)}–{kcal(energy.need.high)}{'\u00a0'}kcal am Tag</dd></div>
-						{#if energy.active}<div data-testid="energy-active"><dt>Einheiten und Aktivitäten</dt><dd>im Schnitt +{kcal(energy.active.low)}–{kcal(energy.active.high)}{'\u00a0'}kcal am Tag <span class="mute">(letzte 7 Tage)</span></dd></div>{/if}
-					{/if}
-					{#if energy.protein?.perKg}
-						<div data-testid="energy-protein"><dt>Eiweiß</dt><dd>1,4–2,0{'\u00a0'}g je kg Körpergewicht</dd></div>
-					{:else if energy.protein}
-						<div data-testid="energy-protein"><dt>Eiweiß</dt><dd>{energy.protein.low}–{energy.protein.high}{'\u00a0'}g am Tag</dd></div>
-					{/if}
-				</dl>
-				{#if energy.missingProfile}
-					<p class="mute small">Für die Rechnung braucht die App Geschlecht, Jahrgang und Gewicht. <a class="tl-textbtn" href="/einstellungen/koerper">Ergänzen</a></p>
-				{/if}
-				{#if !energy.protein}
-					<p class="mute small">Trag dein Gewicht ein, dann steht hier die Eiweißmenge. <a class="tl-textbtn" href="#f-kg">Gewicht eintragen</a></p>
-				{:else if energy.protein.perKg}
-					<p class="mute small" data-testid="energy-bmi">Bei einem BMI ab 30 rechnet die App hier nicht in Gramm, weil die Quelle dazu nichts sagt. Die passende Menge klärst du am besten mit einer Ernährungsfachkraft.</p>
-				{:else}
-					<!-- L-T24: die Grenze von 1,6 g steht unter „Wie wird gerechnet?“ (Dublette entfernt) -->
-					<p class="mute small">Am besten über den Tag verteilt, etwa {PROTEIN_PORTION_G[0]}–{PROTEIN_PORTION_G[1]}{'\u00a0'}g je Portion.</p>
-				{/if}
-				<p class="mute small">Gilt laut Quelle für die meisten gesunden, trainierenden Menschen. Bei einer Erkrankung oder einer verordneten Ernährung mit dem Behandlungsteam klären.</p>
-			</Disclosure>
-		</div>
-	{/if}
+	<EnergySection />
 
-	<Disclosure class="info" summary="Wie wird gerechnet?" style="--dc-size: var(--fs-base)">
-		<ul class="method">
-			<li><b>Ø 7 Tage:</b> je Eintrag der Durchschnitt aller Einträge der 7 Tage bis zu diesem Tag. Glättet Schwankungen von Tag zu Tag.</li>
-			<li><b>Tempo und Prognose:</b> Ausgleichsgerade durch die Einträge der letzten 4 Wochen (ab 14 Tagen Abstand und 4 Einträgen). Die Prognose teilt den Rest bis zum Ziel durch dieses Tempo – nur, wenn es in die richtige Richtung geht. Eine Schätzung, keine Zusage.</li>
-			<li><b>Zwischenziele</b> liegen alle 2&nbsp;kg zwischen deinem Gewicht beim Festlegen des Ziels (Ø 7 Tage) und dem Ziel, mit mindestens 1&nbsp;kg Abstand zu beiden. Erreicht ist eines, sobald Ø 7 Tage es erreicht – einzelne Tage zählen nicht, weil Wasser und Mahlzeiten das Gewicht schwanken lassen. Einmal erreicht, bleibt es erreicht. Die Schritte legt die App fest; sie sind keine Empfehlung zum Tempo.</li>
-			<li><b>BMI</b> = Gewicht ÷ Größe² (WHO-Faktenblatt „Obesity and overweight“). Einordnung nach der Leitlinie NICE NG246, Empfehlung 1.9.10: 18,5–24,9 gesundes Gewicht, 25–29,9 Übergewicht, 30–34,9 / 35–39,9 / ab 40 Adipositas Grad 1 / 2 / 3. Für Menschen südasiatischer, chinesischer, anderer asiatischer, nahöstlicher, schwarzafrikanischer oder afrokaribischer Herkunft gelten niedrigere Schwellen: Übergewicht 23–27,4, Adipositas ab 27,5 (1.9.11). Mit viel Muskelmasse (1.9.12) und ab 65 Jahren (1.9.13) ist der BMI nur mit Vorsicht zu deuten.</li>
-			<li><b>Taille/Größe</b> nach NICE NG246, Empfehlung 1.9.14: 0,4–0,49 kein erhöhtes Gesundheitsrisiko, 0,5–0,59 erhöhtes, ab 0,6 weiter erhöhtes Risiko. Gilt bei einem BMI unter 35, für alle Geschlechter und Herkünfte, auch bei viel Muskelmasse.{#if bmiV != null && bmiV >= 35}{' '}Bei deinem BMI gilt diese Einordnung laut Leitlinie nicht.{/if}</li>
-			<li><b>Taille messen</b> (NICE NG246, Box 1): unterste Rippe und Oberkante des Beckens ertasten, Maßband in der Mitte dazwischen anlegen (knapp über dem Bauchnabel), normal ausatmen, dann messen.</li>
-			<li><b>Körperfett</b> trägst du aus deiner Waage oder Messung ein; die App rechnet damit noch nicht.</li>
-			<li><b>Eigene Messwerte</b> zeigt die App nur an, sie rechnet nichts daraus. Der Bereich beim Anlegen schützt vor Tippfehlern. Ausgeblendete Werte (auch Standardwerte wie die Taille) bleiben gespeichert und zählen weiter, z.&nbsp;B. die Taille für Taille/Größe.</li>
-			<li>Das neueste Gewicht gilt auch für Grundumsatz und Kalorien; Gewicht und Körperfett stehen danach auch im Körperprofil.</li>
-			<li><b>Energie, Alltag ohne Einheiten:</b> Grundumsatz nach Schofield × 1,40–1,53 (FAO/WHO/UNU 2004), gleiche Zahl wie im Körperprofil.</li>
-			<li><b>Energie, Einheiten und Aktivitäten:</b> aktive kcal aller Einheiten und sonstigen Aktivitäten der letzten 7 Tage (heute eingeschlossen) nach dem Compendium 2024, geteilt durch 7, auf 10 gerundet. Das Wochenmittel ist von der App festgelegt.</li>
-		</ul>
-		<CiteText text="Eiweiß: 1,4–2,0 g je kg Körpergewicht und Tag [58], auf 5 g gerundet; über etwa 1,6 g je kg kein weiterer Zuwachs an fettfreier Masse [57]. Ab einem BMI von 30 rechnet die App nicht in Gramm, weil die Quelle dazu nichts sagt (von der App festgelegt)." />
-	</Disclosure>
+	<MethodInfo />
 	</div></div>
 </main>
 
-<BottomSheet open={!!edit} onclose={() => (edit = null)} close={!edit?.confirm} title={!ev ? '' : ev.confirm ? `Eintrag vom ${shortDay(ev.date)} löschen?` : fmtDay(ev.date, { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' })}>
-	{#if ev}
-		{#if ev.confirm}
-			{#if moreLocked}<p class="mute small">Eigene Messwerte dieses Tags bleiben, bis das Gerät entsperrt ist.</p>{/if}
-			<SheetAsk text="Die Werte dieses Tages werden gelöscht. Das lässt sich nicht rückgängig machen." label="Eintrag löschen" onconfirm={removeEdit} oncancel={() => (edit.confirm = false)} />
-		{:else}
-			<form class="grid2" onsubmit={(e) => { e.preventDefault(); saveEdit(); }}>
-				{#each [...MEASURES, ...ev.own] as x (x.key)}
-					{@const bad = ev.err?.key === x.key}
-					<div class="fld">
-						<label for="e-{x.key}" class="elabel">{fieldLabel(x)}</label>
-						<input id="e-{x.key}" inputmode="decimal" bind:value={ev.values[x.key]} placeholder="–" aria-invalid={bad || undefined} aria-describedby={bad ? 'eerr' : undefined} />
-						{#if bad}<small id="eerr" class="perr" role="alert">{ev.err.text}</small>{/if}
-					</div>
-				{/each}
-				<button class="primary wide">Speichern</button>
-			</form>
-			<p class="mute small">Ein leeres Feld entfernt diesen Wert.</p>
-			<button class="delday danger-out" onclick={removeEdit}><Trash aria-hidden="true" />Eintrag löschen</button>
-		{/if}
-	{/if}
-</BottomSheet>
+<EditSheet />
 
-<BottomSheet open={!!add} onclose={() => (add = null)} title="Neuer Messwert">
-	{#if av}
-		<form class="addform" novalidate onsubmit={(e) => { e.preventDefault(); saveAdd(); }}>
-			<label>Name <input bind:value={av.label} maxlength={MORE_LABEL_MAX} autocomplete="off" aria-invalid={!!addErr.label} />{#if addErr.label}<small class="perr" role="alert">{addErr.label}</small>{/if}</label>
-			{#if ac.revive}
-				<p class="mute small">„{ac.revive.label}“ ist ausgeblendet. „Wieder zeigen“ holt ihn mit seinen Werten zurück.</p>
-			{:else}
-				<div class="unitf">
-					<span id="unit-l" class="ulabel">Einheit</span>
-					<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="unit-l">
-						{#each MORE_UNITS as u (u)}<Chip checked={av.unit === u} onclick={() => pickUnit(u)}>{unitLabel(u)}</Chip>{/each}
-					</div>
-				</div>
-				<Disclosure summary={rangeSummary(av)} bind:open={rangeOpen} class="rangedc" style="--dc-size: var(--fs-md)">
-					<!-- Gruppe heißt wie die Kurzfassung im Akkordeon; der Name steht dort schon sichtbar (keine Dublette) -->
-					<div class="unitf" role="group" aria-label="Erlaubter Bereich">
-						<div class="grid2">
-							<label>{fieldLabel({ label: 'Von', unit: av.unit })} <input inputmode="decimal" bind:value={av.min} aria-invalid={!!addErr.min} />{#if addErr.min}<small class="perr" role="alert">{addErr.min}</small>{/if}</label>
-							<label>{fieldLabel({ label: 'Bis', unit: av.unit })} <input inputmode="decimal" bind:value={av.max} aria-invalid={!!addErr.max} />{#if addErr.max}<small class="perr" role="alert">{addErr.max}</small>{/if}</label>
-						</div>
-					</div>
-				</Disclosure>
-				<p class="mute small">Der Bereich schützt vor Tippfehlern. Eigene Messwerte zeigt die App nur an, sie rechnet nichts daraus.</p>
-			{/if}
-			<button class="primary wide">{ac.revive ? 'Wieder zeigen' : 'Hinzufügen'}</button>
-		</form>
-	{/if}
-</BottomSheet>
+<AddMeasureSheet />
 
 <UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
-<BottomSheet open={!!goalEdit} onclose={() => (goalEdit = null)} title="Größe und Ziel">
-	{#if gv}
-		<form class="grid2" onsubmit={(e) => { e.preventDefault(); saveGoal(); }}>
-			<label>Größe (cm) <input inputmode="numeric" bind:value={gv.height_cm} aria-invalid={!!goalErr.height_cm} placeholder="z.&nbsp;B. 175" />{#if goalErr.height_cm}<small class="perr">{goalErr.height_cm}</small>{/if}</label>
-			<label>Zielgewicht (kg) <input inputmode="decimal" bind:value={gv.goal_kg} aria-invalid={!!goalErr.goal_kg} placeholder="optional" />{#if goalErr.goal_kg}<small class="perr">{goalErr.goal_kg}</small>{/if}</label>
-			<button class="primary wide" disabled={!!(goalErr.height_cm || goalErr.goal_kg)}>Speichern</button>
-		</form>
-		<p class="mute small">Die Größe braucht der BMI und Taille/Größe.</p>
-		{#if prof.goal_kg != null && prof.goal_kg !== ''}<button type="button" class="tl-textbtn danger goalrm" onclick={removeGoal}>Ziel entfernen</button>{/if}
-	{/if}
-</BottomSheet>
+<GoalSheet />
 
 <style>
 	section { margin-top: var(--section-gap); }
-
-	.entry form { display: grid; gap: 12px; }
-	.goalrm { color: var(--destructive-ink, var(--destructive)); min-height: 44px; }
-	.fblock { margin: 0; font-size: var(--fs-md); color: var(--foreground); }
-	.fblock.bad { color: var(--destructive-ink, var(--destructive)); }
-	.datechip.future { color: var(--destructive-ink, var(--destructive)); border-color: currentColor; }
-	.flast { font-size: var(--fs-xs); color: var(--muted-foreground); }
-	label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--muted-foreground); min-width: 0; }
-	label input { width: 100%; min-width: 0; font-weight: 600; color: var(--foreground); }
-	.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-	.grid2 .wide { grid-column: 1 / -1; }
-	.more .grid2 { margin-bottom: 8px; }
-	.more[hidden] { display: none; }
 	.small { font-size: var(--fs-sm); margin: 0; }
-	/* Eintragen (N12, V8 b): Kopfzeile „Gewicht“ mit Datums-Chip, darunter Feld und Hauptaktion gleich hoch (--control-h-lg) */
-	.ehead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-	.wlabel { display: block; font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
-	.datechip {
-		position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 0 10px;
-		border: 1px solid var(--control-border); border-radius: var(--chip-radius); background: var(--card); color: var(--foreground); font: 600 var(--fs-base)/1.2 var(--font-sans); white-space: nowrap;
-	}
-	.datechip :global(svg) { width: 18px; height: 18px; flex: none; color: var(--icon); }
-	.datechip:has(.dateinput:focus-visible) { outline: 3px solid var(--ring); outline-offset: 2px; }
-	/* Das echte Datumsfeld liegt unsichtbar über dem Chip: Tippen öffnet die Datumsauswahl des Systems */
-	/* inset -1px: deckt auch den Rand des Chips ab, damit die Trefferfläche volle 44 px hat */
-	.dateinput { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); min-height: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; }
-	.wrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
-	@media (min-width: 640px) { .wrow { grid-template-columns: minmax(0, 240px) auto; justify-content: start; } } /* drei Ziffern brauchen keine ganze Spalte */
-	.kgfield { position: relative; display: block; min-width: 0; }
-	.kgfield input { width: 100%; height: var(--control-h-lg); padding-right: 40px; font-weight: 600; color: var(--foreground); }
-	.kgunit { position: absolute; right: 12px; top: 50%; translate: 0 -50%; color: var(--muted-foreground); font-size: var(--fs-lg); pointer-events: none; }
-	.wrow .primary { height: var(--control-h-lg); min-height: var(--control-h-lg); padding: 0 18px; }
-	.moretoggle { justify-self: start; color: var(--foreground); }
-	.moretoggle :global(svg) { width: 18px; height: 18px; }
-	/* Weitere Werte (N13): Zeilen mit Wert und Einordnung, leere nur als Handlung */
-	:global(details.xvals) { margin-top: 8px; }
-	/* heute eingetragen (V14 a, N17): eine Zeile statt des Formulars */
-	.todayrow { position: relative; display: flex; align-items: center; gap: 4px; min-height: var(--row-min); padding: 4px 4px 4px var(--card-pad); }
-	/* F3 b: Fläche einmal 1 s --success-soft, nur Deckkraft einer Ebene unter dem Inhalt */
-	.todayrow.flash::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--success-soft); pointer-events: none; opacity: 0; animation: entry-flash 1s var(--ease-out) backwards; }
-	.todayrow > * { position: relative; }
-	@keyframes entry-flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
-	@media (prefers-reduced-motion: reduce) { .todayrow.flash::before { animation: none; } }
-	.todayrow :global(.tico) { width: 20px; height: 20px; color: var(--icon); flex: none; margin-right: 8px; }
-	.ttext { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-base); }
-	.todayrow .tl-textbtn { flex: none; padding: 0 8px; }
-	.addday { display: inline-flex; align-items: center; gap: 2px; }
-	.addday :global(svg) { width: 16px; height: 16px; }
-	.tmsg { margin-top: 8px; }
-	.closeform { justify-self: start; }
 	:global(details.entries) { margin-top: var(--section-gap); }
-	.nutri { margin-top: var(--section-gap); }
-	.nutri p.small { margin: 0 0 8px; line-height: 1.45; }
-	.erows { margin: 0 0 8px; display: grid; gap: 8px; }
-	.erows div { display: grid; gap: 2px; }
-	.erows dt { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.erows dd { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
-	.erows dd .mute { font-weight: 400; font-size: var(--fs-sm); }
-	:global(details.entries) .list { margin: 0 -14px; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; }
-	.xlist { list-style: none; margin: 0; padding: 0; display: grid; }
-	.xrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); min-height: 44px; }
-	.xrow:first-child { border-top: 0; }
-	.xhead { display: flex; align-items: center; gap: 6px; min-width: 0; }
-	.xk { font-size: var(--fs-base); font-weight: 600; color: var(--foreground); }
-	.xv { justify-self: end; font: 700 var(--fs-2xl)/1.2 var(--font-heading); font-variant-numeric: tabular-nums; }
-	.xs { grid-column: 1 / -1; font-size: var(--fs-sm); line-height: 1.35; color: var(--muted-foreground); }
-	.xwide { grid-column: auto; justify-self: end; text-align: right; }
-	.xact { justify-self: end; }
-	.xb { grid-column: 1 / -1; }
-	.ctl { display: grid; gap: 10px; margin-bottom: 12px; }
-	.mchips { display: flex; flex-wrap: wrap; gap: 6px; }
-	.wlab { display: grid; gap: 2px; min-width: 0; }
-	.wlast { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	/* Zwischenziel-Ring: Bogen in --primary auf --primary-soft, dazu Wert und Prognose */
-	.goalcard { margin-top: 12px; display: grid; gap: 10px; }
-	.goalcard .milemsg { margin: 0; }
-	.ghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: -6px 0; }
-	.gtitle { display: flex; align-items: center; gap: 8px; margin: 0; font: 700 var(--fs-xl)/1.2 var(--font-heading); color: var(--foreground); }
-	.gtitle :global(svg) { width: 20px; height: 20px; color: var(--primary-ink); }
-	.gedit { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
-	.mrval.ok { color: var(--success-ink); }
-	.mrtop { display: flex; align-items: center; gap: 14px; }
-	.mr { flex: none; overflow: visible; }
-	.mr circle { fill: none; stroke-width: 6; }
-	.mrtrk { stroke: var(--primary-soft); }
-	.mrarc { stroke: var(--primary); stroke-dasharray: 1; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 28px 28px; }
-	.mrarc.zero { visibility: hidden; }
-	.mrtx { display: grid; gap: 2px; min-width: 0; }
-	.mrval { font: var(--num-weight) var(--num-md) / 1.1 var(--num-font); color: var(--foreground); }
-	.mrtx :global(.mrsub) { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.mrdone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.mrchip { padding: 2px 8px; border-radius: var(--chip-radius); background: var(--success-soft); color: var(--success-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-	.field { font-size: var(--fs-md); }
-
-	.empty { margin: 8px 0 0; }
 	.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--card-radius); overflow: hidden; }
 	.list li + li { border-top: 1px solid var(--border); }
-	.list button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px var(--card-pad); min-height: var(--row-min); border: 0; border-radius: 0; background: transparent; color: var(--foreground); text-align: left; font: inherit; font-size: var(--fs-base); }
-	.list button:active { background: var(--muted); }
 	.txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
 	.txt span { color: var(--muted-foreground); font-size: var(--fs-md); overflow-wrap: anywhere; }
 	.list :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
@@ -1130,9 +775,7 @@
 	.kbtns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
 	.kbtns .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control-h); }
 	.kbtns :global(svg) { width: 18px; height: 18px; }
-	.csvlink { margin: 8px 0 0; font-size: var(--fs-md); }
-	.csvlink a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-ink); }
-	.all :global(svg), button :global(svg) { width: 18px; height: 18px; }
+	.all :global(svg) { width: 18px; height: 18px; }
 	:global(.actnotice) { margin-top: 14px; font-weight: 600; }
 	.acts { margin-bottom: 0; }
 	.actoff { margin-top: 8px; }
@@ -1144,52 +787,5 @@
 	.photoic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); background: var(--muted); color: var(--icon); /* neutral, Akzent nur mit Bedeutung (V24) */ }
 	.photoic :global(svg) { width: 20px; height: 20px; }
 	.tl-col > :global(details.info) { margin-top: 20px; }
-	.method { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
-	.method b { color: var(--foreground); }
-	.fld { display: grid; gap: 4px; min-width: 0; align-content: end; }
-	/* Felder einer Zeile fluchten (N12): Name, Eingabe und Fehlertext je eine Zeile des Rasters (subgrid). Ein
-	   zweizeiliger Name schiebt beide Eingaben gleich, ein Fehlertext wächst nur nach unten. */
-	.grid2 { align-items: start; }
-	.grid2 > .fld { grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
-	.grid2 > .fld > :first-child { align-self: end; margin-bottom: 4px; }
-	.grid2 > .fld > .perr { margin-top: 4px; }
-	.fhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; min-height: 32px; font-size: var(--fs-sm); color: var(--muted-foreground); }
-	/* Name bricht an Leerzeichen um (nur ein überlanges Wort mitten drin), das Badge rutscht bei Bedarf in die nächste Zeile. */
-	.fname { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
-	.fname label { display: block; min-width: 0; overflow-wrap: break-word; }
-	.fname :global([data-slot='badge']) { flex: none; }
-	.rm { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: -6px -10px -6px -6px; padding: 0; border: 0; background: transparent; color: var(--muted-foreground); }
-	.rm :global(svg) { width: 18px; height: 18px; }
-	.fld input { width: 100%; min-width: 0; font-weight: 600; color: var(--foreground); }
-	.addm { width: 100%; gap: 8px; margin-top: 4px; }
-	.mtools { display: flex; justify-content: flex-end; margin: -4px 0 4px; }
-	:global(details.hiddenm) { margin-top: 8px; }
-	.hlist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
-	.hlist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: var(--fs-base); }
-	.hlist li > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-	.show { flex: none; gap: 6px; }
-	.addform { display: grid; gap: 14px; }
-	.unitf { display: grid; gap: 6px; }
-	.ulabel { font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-	.danger { background: var(--destructive); border: 0; color: var(--destructive-foreground); }
-	.perr { color: var(--destructive-ink); font-size: var(--fs-xs); }
-	/* Fehler sichtbar am Feld, nicht nur für Screenreader (wie RestrictionSheet, ItemSheet). */
-	input[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
-	/* Bearbeiten-Sheet wie das Formular: Eingaben einer Zeile unten bündig, auch wenn ein langer Name umbricht. */
-	.elabel { font-size: var(--fs-sm); color: var(--muted-foreground); overflow-wrap: break-word; }
 	.milemsg { margin: 14px 0 0; font-weight: 600; }
-	.steps { list-style: none; margin: 0; padding: 0; display: grid; }
-	.step { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; }
-	.step + .step::before { content: ''; position: absolute; left: 17px; top: -12px; height: 24px; width: 2px; background: var(--border); }
-	.stepic { position: relative; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--muted); color: var(--muted-foreground); }
-	.stepic :global(svg) { width: 18px; height: 18px; }
-	.stepmore { padding-left: 48px; }
-	.stepmore .steps { padding-bottom: 4px; }
-	.nextmile .nw { white-space: nowrap; }
-	.step.done .stepic { background: var(--success); color: var(--on-success); }
-	.step.next .stepic { background: var(--primary-soft); color: var(--primary-ink); box-shadow: inset 0 0 0 2px var(--primary-ink); }
-	/* Gefahr außerhalb der Rückfrage als Rahmen in --destructive-ink, Icon mit Abstand zum Text (Korrektur B10) */
-	.delday { gap: 6px; }
-	.delday :global(svg) { width: 18px; height: 18px; flex: none; }
 </style>

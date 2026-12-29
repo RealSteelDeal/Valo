@@ -7,6 +7,7 @@ import { startSource } from '../helpers/startSource.js';
 import { einheitSource } from '../helpers/einheitSource.js';
 import { editSource } from '../helpers/editSource.js';
 import { settingsSource, SETTINGS_FILES } from '../helpers/settingsSource.js';
+import { pageFiles, pageSource } from '../helpers/pageSource.js';
 
 // Einfach & Onboarding E1: Wortliste (eine Sache, ein Wort), Schulter-Beschriftung, Dubletten in der Einheit.
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -30,7 +31,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 	assert.match(chart, /<i class="sw z2"><\/i>Ausdauer</);
 	assert.match(chart, /Ausdauer: \$\{k\.zone2\} von \$\{k\.soll\}\\u00a0min/);
 	assert.match(chart, /davon sonstige Aktivitäten: \{k\.outside\}&nbsp;min/);
-	const auswertung = read('src/routes/verlauf/+page.svelte');
+	const auswertung = pageSource('verlauf');
 	assert.match(read('src/lib/WeekTable.svelte'), /<th>KW<\/th><th>Kraft<\/th><th>Ausdauer<\/th><th>Last<\/th>/);
 	assert.match(auswertung, /label: 'Kraft', value/);
 	assert.match(auswertung, /label: 'Ausdauer', value/);
@@ -166,13 +167,13 @@ test('Datum: Tag und Monat ohne führende Null und ohne Leerzeichen (B19)', asyn
 });
 
 test('L-Z21: ein Wort für eine Sache in Profil, Onboarding und Mitteilungen', () => {
-	const files = [...SETTINGS_FILES.map((f) => `src/${f}`), 'src/lib/profileForm.svelte.js', 'src/routes/einstellungen/training/+page.svelte', 'src/routes/willkommen/+page.svelte', 'src/lib/coach.js', 'src/lib/suggest.js', 'src/lib/notifyText.js', '../backend/push/texts.go'];
+	const files = [...SETTINGS_FILES.map((f) => `src/${f}`), 'src/lib/profileForm.svelte.js', 'src/routes/einstellungen/training/+page.svelte', ...pageFiles('willkommen').map((f) => `src/${f}`), 'src/lib/coach.js', 'src/lib/suggest.js', 'src/lib/notifyText.js', '../backend/push/texts.go'];
 	for (const f of files) {
 		const src = read(f).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
 		assert.doesNotMatch(src, /Trainingserinnerung|Trainings-kcal|An Trainingstagen|außerhalb des Trainings|'Ober\/Unter|dein Training ruft|vor intensivem Training/, f);
 	}
 	assert.match(read('src/lib/coach.js'), /label: 'Ober-\/\\u200bUnterkörper'/);
-	assert.match(read('src/routes/willkommen/+page.svelte'), /label: 'Ober-\/Unterkörper'/);
+	assert.match(pageSource('willkommen'), /label: 'Ober-\/Unterkörper'/);
 	assert.match(settingsSource(), /'Erinnerung an die Einheit'/);
 });
 

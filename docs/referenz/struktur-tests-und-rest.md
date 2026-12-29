@@ -114,6 +114,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `web/tests/unit/importGraph.test.js`: welche Module von den Mitteilungen aus erreichbar sind; ein neuer Weg zu `coach.js`, `body.js` oder `profile.js` braucht dort einen begründeten Eintrag
 - `web/tests/helpers/einheitSource.js`: Quelltext der Einheit als Ganzes (`einheitSource()`: Seite und ihre Teile aus `EINHEIT_PARTS` hintereinander, alle Stile in einem Block), für Unit-Tests, die Markup oder Stile der Einheit lesen; ein neuer Teil der Seite gehört in `EINHEIT_PARTS`
 - `web/tests/helpers/startSource.js`, `editSource.js`, `settingsSource.js` (25. 12. 2026): dasselbe für Start (`START_PARTS`, Teile unter `lib/start/`), „Einheit bearbeiten“ (`EDIT_PARTS`) und Einstellungen (`SETTINGS_FILES`, seit 28. 12. 2026 aus `SETTINGS_PAGES`: Liste und Seiten hintereinander); ein neuer Teil gehört in die jeweilige Liste
+- `web/tests/helpers/pageSource.js` (29. 12. 2026): dasselbe für Seiten, deren Teile im Seitenordner liegen (Körper, Verlauf, Plan, „Plan einrichten“, „Routine bearbeiten“): `pageSource('koerper')` setzt jeden Teil an die Stelle seines Tags, `pageFiles('koerper')` nennt die Dateien für Verbots-Tests; neue Teile kommen von selbst dazu
 - `web/tests/helpers/env.js`: Browser-Umgebung für Node-Tests, `localStorage` im Speicher
 - `web/tests/helpers/settings.js`: Helfer für die Einstellungen (Liste mit Seiten, 28. 12. 2026): `openSetting(page, id, { goto })` öffnet die Seite zu einem Thema, `settingRow(page, id)` ist seine Zeile
 

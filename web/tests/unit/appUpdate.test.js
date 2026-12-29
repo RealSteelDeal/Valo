@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { startSource } from '../helpers/startSource.js';
 import { cachesToDelete, cachedResponse, PREFIX } from '../../src/lib/swCache.js';
 import { trackWrites } from '../../src/lib/writes.js';
+import { pageSource } from '../helpers/pageSource.js';
 import {
 	reloadBlocker, safeToReload, guardedPath, checkDue, reloadAllowed, fullNavigation, appUpdater, chunkFailed, chunkReload, noteNavTarget, CHUNK_GAP_MS,
 	CHECK_GAP_MS, RELOAD_GAP_MS, RELOAD_KEY, GUARDED_PATHS
@@ -208,7 +209,7 @@ test('Ungespeicherte Eingaben auf ungeschützten Seiten sind mit data-unsaved ma
 	assert.match(start, /class="card login"[^>]*data-unsaved=\{email \|\| password/);
 	assert.match(start, /class="qrow quick" data-unsaved=\{quickKg\.trim\(\)/);
 	assert.match(start, /class="qrow quick" data-quick=\{o\.key\} data-unsaved=\{qv\[o\.key\]\?\.trim\(\)/, 'Schnellzugriff: weitere Messwerte ebenso');
-	assert.match(src('koerper/+page.svelte'), /<form novalidate data-unsaved=\{formDirty/);
+	assert.match(pageSource('koerper'), /<form novalidate data-unsaved=\{formDirty/);
 	for (const p of ['koerper', 'puls', 'sicherheit']) assert.match(src(`einstellungen/${p}/+page.svelte`), /data-unsaved=/, p);
 	assert.match(src('plan/uebungen/+page.svelte'), /data-unsaved=\{query\.trim\(\)/);
 	const layout = src('+layout.svelte');

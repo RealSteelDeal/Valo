@@ -170,8 +170,9 @@ function pxFonts(file) {
 const FONT_ALLOW = [
 	// feste 16 px an Eingaben (kein iOS-Zoom), so in CLAUDE.md festgelegt
 	['lib/ReportSheet.svelte', 'font-size: 16px', 'Eingabe 16 px (iOS-Zoom)'],
-	['routes/willkommen/+page.svelte', 'font-size: 16px', 'Eingabe 16 px (iOS-Zoom)'],
-	['routes/koerper/+page.svelte', 'font-size: 16px', 'unsichtbare Datumseingabe 16 px (iOS-Zoom)'],
+	['routes/willkommen/StepAbout.svelte', 'font-size: 16px', 'Eingabe 16 px (iOS-Zoom)'],
+	['routes/willkommen/StepGoals.svelte', 'font-size: 16px', 'Eingabe 16 px (iOS-Zoom)'],
+	['routes/koerper/EntryCard.svelte', 'font-size: 16px', 'unsichtbare Datumseingabe 16 px (iOS-Zoom)'],
 	['lib/HrImportSettings.svelte', 'font: 500 16px ui-monospace', 'Eingabe 16 px (iOS-Zoom), Schlüssel in Festbreite'],
 	// Beschriftung der Tab-Leiste: einzige Ausnahme unter 12 px (--tab-label-font, wie iOS; bausteine.test.js prüft den Wert)
 	['lib/TabBar.svelte', 'font-size: clamp(10.3px, 2.92cqi, 11px)', 'Tab-Beschriftung (Ausnahme laut CLAUDE.md)'],
@@ -371,9 +372,9 @@ const DIGIT_ALLOW = [
 	['routes/einheiten/bearbeiten/PulseCard.svelte', 'Lücken bis 60 s', 'TODO U5/U6 parallel'],
 	['routes/einstellungen/PulseSettings.svelte', 'geschätzt nach Tanaka', 'TODO U5/U6 parallel'],
 	['routes/einstellungen/PulseSettings.svelte', 'moderater Bereich nach ACSM', 'TODO U5/U6 parallel'],
-	['routes/koerper/+page.svelte', 'liegen alle 2 kg zwischen', 'TODO U5/U6 parallel'],
+	['routes/koerper/MethodInfo.svelte', 'liegen alle 2 kg zwischen', 'TODO U5/U6 parallel'],
 	['routes/koerper/aktivitaet/+page.svelte', '150 min (WHO)', 'TODO U5/U6 parallel'],
-	['routes/verlauf/+page.svelte', 'Zur Ausdauer zählen alle Minuten der Ausdauer-Teile', 'TODO U5/U6 parallel'],
+	['routes/verlauf/WeekDetails.svelte', 'Zur Ausdauer zählen alle Minuten der Ausdauer-Teile', 'TODO U5/U6 parallel'],
 	['routes/koerper/aktivitaet/+page.svelte', 'WHO-Richtwert 150 min', 'TODO U5/U6 parallel; einfach.test.js prüft den Satz']
 ];
 
@@ -396,8 +397,7 @@ const EXPR_LEGACY = ['lib/BlockCard.svelte', 'lib/BudgetSheet.svelte', 'lib/Item
 	'lib/exercises.js', 'lib/hrImport.js', 'lib/metrics.js', 'lib/notifyText.js', 'lib/plancheck.js', 'lib/planupdate.js', 'lib/planupdateView.js',
 	'lib/profile.js', 'lib/progress.js', 'lib/report.js', 'lib/routine.js', 'lib/stats.js', 'lib/steps.js', 'lib/suggest.js', 'lib/tips.js', 'lib/today.js',
 	'routes/+page.svelte', 'routes/einheit/+page.svelte', 'routes/einheit/OverviewSheet.svelte', 'routes/einheiten/bearbeiten/+page.svelte',
-	'routes/einstellungen/+page.svelte', 'routes/koerper/+page.svelte', 'routes/koerper/aktivitaet/+page.svelte', 'routes/koerper/fotos/+page.svelte',
-	'routes/plan/+page.svelte', 'routes/plan/routine/+page.svelte', 'routes/verlauf/+page.svelte', 'routes/willkommen/+page.svelte'];
+	'routes/einstellungen/+page.svelte', 'routes/koerper/aktivitaet/+page.svelte', 'routes/koerper/fotos/+page.svelte'];
 
 test('Geschütztes Leerzeichen: Ausdruck und Einheit, Altbestand nur in den bekannten Dateien', () => {
 	assert.ok(exprUnit({ text: 'Ausdauer ⟨x⟩ min' }));
@@ -476,8 +476,8 @@ const ARIA_ALLOW = [
 	['routes/einheit/+page.svelte', 'aria-label „dauer {sectionlabel(it.id)}', 'TODO U5/U6 parallel: −5/−1/+1/+5 an der Dauer'],
 	['routes/einheiten/bearbeiten/+page.svelte', 'aria-label „routine ändern', 'TODO U5/U6 parallel'],
 	['routes/einstellungen/+page.svelte', 'aria-label „scheibenrechner für', 'TODO U5/U6 parallel'],
-	['routes/koerper/+page.svelte', 'aria-label „heutigen eintrag ändern', 'TODO U5/U6 parallel'],
-	['routes/koerper/+page.svelte', 'aria-label „anderen tag eintragen', 'TODO U5/U6 parallel']
+	['routes/koerper/EntryCard.svelte', 'aria-label „heutigen eintrag ändern', 'TODO U5/U6 parallel'],
+	['routes/koerper/EntryCard.svelte', 'aria-label „anderen tag eintragen', 'TODO U5/U6 parallel']
 ];
 
 test('aria-label beginnt mit dem sichtbaren Text, wo beide statisch feststehen', () => {
