@@ -2,7 +2,7 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entriesOn, dayKind, weekDays, weekSlots, todayPlan, doneLine, entryHref, activitiesOn, outsideText, weekLine, plannedLine, nextPlanned, shortName, lateToday, countsFor, headLine, slotText, moveChoices, skipText, stripState, weekSentence } from '../../src/lib/today.js';
+import { entriesOn, dayKind, weekDays, weekSlots, todayPlan, doneParts, entryHref, activitiesOn, outsideText, weekLine, plannedLine, nextPlanned, shortName, lateToday, countsFor, headLine, slotText, moveChoices, skipText, stripState, weekSentence } from '../../src/lib/today.js';
 import { buildEntries, weekSummary } from '../../src/lib/stats.js';
 import { recentUploads } from '../../src/lib/outbox.js';
 
@@ -102,7 +102,7 @@ test('nur in der Outbox (wartend, offline): zählt wie eine Server-Einheit, Link
 	assert.equal(e.pending, true);
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?pending=20261203160500-ab12');
 	// Aufwärmsätze zählen nicht zu den Sätzen
-	assert.equal(doneLine(e), '58\u00a0min · Sätze 1/21 · Ausdauer\u00a020\u00a0min');
+	assert.equal(doneParts(e).join(' · '), '58\u00a0min · Sätze 1/21 · Ausdauer\u00a020\u00a0min');
 });
 
 test('laufende Einheit ist nicht gespeichert und erledigt nichts', () => {
@@ -182,8 +182,8 @@ test('Kalender und Heute-Karte aus derselben Quelle: Tagesart, Plan-Titel, heute
 
 test('Kurzzeile und Link: Dauer, Sätze x/y, Ausdauer (alle Cardio-Teile); unter einer Minute „< 1 min“', () => {
 	const e = entry(NOW.toISOString(), { id: 'abc', sets: [{ type: '' }, { type: 'drop' }, { type: 'warmup' }, { type: '' }], cardio: [{ phase: 'aufwaermen', minutes: 10 }, { phase: 'ausdauer', minutes: 20 }] });
-	assert.equal(doneLine(e), '62\u00a0min · Sätze 2/21 · Ausdauer\u00a030\u00a0min');
-	assert.equal(doneLine({ ...e, duration: 0, kind: 'ausdauer', sets: [], setsPlanned: 0 }), '< 1\u00a0min · Ausdauer\u00a030\u00a0min');
+	assert.equal(doneParts(e).join(' · '), '62\u00a0min · Sätze 2/21 · Ausdauer\u00a030\u00a0min');
+	assert.equal(doneParts({ ...e, duration: 0, kind: 'ausdauer', sets: [], setsPlanned: 0 }).join(' · '), '< 1\u00a0min · Ausdauer\u00a030\u00a0min');
 	assert.equal(entryHref(e), '/einheiten/bearbeiten?id=abc');
 });
 

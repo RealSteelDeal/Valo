@@ -6,7 +6,7 @@ import { loadSeed } from '../helpers/seed.js';
 import {
 	searchExercises, normalizeText, pickerSections, noMatchText, recentKeys, trackingOf, validateExercise, exerciseFromForm, exerciseToForm,
 	emptyExerciseForm, saveExercise, archiveExercise, shoulderWarning, SHOULDER_WARNING, KIND_LABELS, newId, swapReps, defaultTarget,
-	patternOf, stressOf, stressWarning, PATTERNS, KRAFT_PATTERNS, MULTI_JOINT, trackingLabel
+	patternOf, stressOf, stressWarning, PATTERNS, KRAFT_PATTERNS, MULTI_JOINT, trackingLabel, uniqueKeyError
 } from '../../src/lib/exercises.js';
 import { LEGACY_SHOULDER } from '../../src/lib/coach.js';
 import { MUSCLES, MUSCLE_GROUPS, inGroup, muscleSummary, muscleLabel } from '../../src/lib/muscles.js';
@@ -17,18 +17,19 @@ const gone = { id: 'e2', key: 'xzzzzzzzz.u.u1', name: 'Ruderzug alt', kind: 'kra
 const all = [...exercises, own, gone];
 const names = (list) => list.map((e) => e.name);
 
-let calls, failKeys;
+let calls, failKeys, keyCode;
 beforeEach(() => {
 	pb.authStore.save('token', { id: 'u1', collectionId: '_pb_users_auth_', collectionName: 'users' });
 	calls = [];
 	failKeys = 0;
+	keyCode = 'validation_not_unique';
 	pb.collection = (name) => ({
 		create: async (d) => {
 			calls.push({ op: 'create', name, d });
 			if (failKeys-- > 0) {
 				const e = new Error('Failed to create record.');
 				e.status = 400;
-				e.response = { data: { key: { code: 'validation_not_unique' } } };
+				e.response = { data: { key: { code: keyCode } } };
 				throw e;
 			}
 			return { id: 'new', ...d };
@@ -316,4 +317,12 @@ test('patternFromMuscle: Bewegung aus der Muskelgruppe vorbelegt (L-S10, G)', as
 	assert.equal(patternFromMuscle('quadrizeps'), 'knie');
 	assert.equal(patternFromMuscle('ganzkoerper'), '');
 	assert.equal(patternFromMuscle(''), '');
+});
+
+test('uniqueKeyError: nur ein vergebener Schlüssel, kein anderer Fehler am Feld `key`', () => {
+	const err = (status, code) => ({ status, response: { data: { key: { code } } } });
+	assert.equal(uniqueKeyError(err(400, 'validation_not_unique')), true);
+	assert.equal(uniqueKeyError(err(400, 'key_owner')), false, 'fremder Schlüssel: neuer Versuch hilft nicht');
+	assert.equal(uniqueKeyError(err(500, 'validation_not_unique')), false);
+	assert.equal(uniqueKeyError(new Error('Failed to fetch')), false);
 });

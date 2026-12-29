@@ -1,5 +1,5 @@
 import { serverDate } from './dates.js';
-import { breakGoal, progress as progressField } from './progressField.js';
+import { breakGoal, pausedDays, progress as progressField } from './progressField.js';
 import { pb } from './pb.js';
 import { userField } from './userField.js';
 import { isWork } from './sets.js';
@@ -134,8 +134,6 @@ export const hide = (keys, now = new Date()) =>
 /** Ausblenden zurücknehmen (Rückgängig im Hinweis, L-S15). */
 export const unhide = (keys) =>
 	update((seen) => { for (const k of [].concat(keys)) delete seen[`plan:${k}`]; });
-
-export const isHidden = (key, state = tipsState.get()) => state?.seen?.[`plan:${key}`]?.state === 'never';
 
 /** Ausgeblendete Plan-Check-Schlüssel als neues Set (nicht als $state halten). */
 export const hiddenOf = (state = tipsState.get()) =>
@@ -407,6 +405,7 @@ export function tipContext({ entries = [], catalog = { exercises: [], templates:
 		byKey: Object.fromEntries(exercises.map((e) => [e.key, e])),
 		coach: c,
 		profile: profile || {},
+		pausedToday: pausedDays(prog ?? progressField.get())(now),
 		plan: plan || [],
 		list,
 		now,
@@ -687,7 +686,8 @@ export const TIPS = [
 		minData: (ctx) => ctx.coach.work === 'sitzend',
 		when(ctx) {
 			const today = dayKey(ctx.now);
-			if (ctx.running || ctx.entries.some((e) => dayKey(serverDate(e.started)) === today) || planOn(ctx.plan, ctx.now).length) return null;
+			// in einer Pause (krank, Urlaub) schweigt der Tipp
+			if (ctx.running || ctx.pausedToday || ctx.entries.some((e) => dayKey(serverDate(e.started)) === today) || planOn(ctx.plan, ctx.now).length) return null;
 			return {
 				title: 'Sitzen unterbrechen',
 				text: 'Du arbeitest im Sitzen und hast heute keine Einheit. Steh zwischendurch auf und geh ein paar Schritte.',

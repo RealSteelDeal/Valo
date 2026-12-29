@@ -276,9 +276,6 @@ export function volumeLines(vol = {}) {
 	return LINE_ORDER.map((k) => ({ key: k, label: k === 'rumpf' ? CORE_SHORT : GROUPS.find((g) => g.key === k).label, sets: k === 'rumpf' ? coreOf(vol) || 0 : setsIn(vol?.groups?.[k]) }));
 }
 
-/** Kurzzeile „Brust 6 · Rücken 15 · …“ aus einem Volumen ({ groups, core }), alle sechs Gruppen. */
-export const volumeLine = (vol = {}) => volumeLines(vol).map((r) => `${r.label} ${fmtSets(r.sets)}`).join(' · ');
-
 /** routineVolume in der Form von planVolume (für volumeRows): { muscles: { k: { sets } }, groups: { k: { sets } } }. */
 export const asWeek = (v) => ({
 	core: { sets: v?.core || 0, days: v?.core ? 1 : 0 },

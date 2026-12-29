@@ -1,4 +1,5 @@
 import { activityFields } from './cardio.js';
+import { serverDate } from './dates.js';
 
 // Cardio-Teile einer Einheit: jeder Timer (Cardio-Block, weitere Geräte) ist ein eigener Teil mit
 // Aktivität, frei einstellbarer Dauer und optionalen Details. Rolle und „Zone 2“ kommen aus den
@@ -154,7 +155,7 @@ export function partPrefill(item, last = {}) {
 /** Letztes Gerät einer Rolle in Einheiten derselben Routine (Einträge aus tl-stats, neueste zuerst gesucht). */
 export function lastDeviceOf(history, routineId, role) {
 	if (!routineId) return null;
-	const list = [...history].filter((e) => e.template === routineId).sort((a, b) => Date.parse(b.started) - Date.parse(a.started));
+	const list = [...history].filter((e) => e.template === routineId).sort((a, b) => serverDate(b.started) - serverDate(a.started));
 	for (const e of list) {
 		const c = (e.cardio || []).find((x) => x.role === role && x.device);
 		if (c) return { device: c.device, started: e.started };
@@ -164,7 +165,7 @@ export function lastDeviceOf(history, routineId, role) {
 
 /** Zuletzt genutztes Gerät einer Rolle in irgendeiner Einheit (cardio_logs über tl-stats); '' ohne. */
 export function lastRoleDevice(history, role) {
-	const list = [...history].sort((a, b) => Date.parse(b.started) - Date.parse(a.started));
+	const list = [...history].sort((a, b) => serverDate(b.started) - serverDate(a.started));
 	for (const e of list) {
 		const c = (e.cardio || []).find((x) => x.role === role && x.device);
 		if (c) return c.device;

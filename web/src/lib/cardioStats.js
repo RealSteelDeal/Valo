@@ -3,7 +3,7 @@
 // Schwellen und die Wahl der Hauptwerte sind Gestaltungsentscheidungen (G); nichts davon geht in Mitteilungen,
 // Apple Health oder Push.
 import { serverDate } from './dates.js';
-import { ACTIVITIES, activityLabel, activityFields, TOTAL_FIELDS } from './cardio.js';
+import { ACTIVITIES, activityLabel, activityFields, detailLabel, TOTAL_FIELDS } from './cardio.js';
 
 const NB = ' ';
 const dec = (v, digits = 1) => Number(v).toLocaleString('de-AT', { maximumFractionDigits: digits });
@@ -49,10 +49,13 @@ const ORDER = ['watts', 'spm', 'level', 'speed', 'pace', 'rpm', 'dist10', 'dista
 const allowed = (device) => [...(MAIN[device] || []), ...(['crosstrainer', 'stepper'].includes(device) ? ['steps'] : []), 'dist10', 'distance', 'minutes', 'hr'];
 
 export const metricValue = (part, key) => Number(METRICS[key]?.value(part)) || 0;
-/** „152 Schritte/min“, „5:30 min/km“, „Stufe 8“. */
-export function metricText(key, value) {
+/** Name der Kennzahl am Gerät: am Rudergerät heißt die Stufe wie auf der Karte „Widerstand“ (cardio.js). */
+export const metricLabel = (key, device = '') => (key === 'level' ? detailLabel('level', device) : METRICS[key].label);
+export const metricTitle = (key, device = '') => (key === 'level' ? detailLabel('level', device) : METRICS[key].title);
+/** „152 Schritte/min“, „5:30 min/km“, „Stufe 8“ bzw. am Rudergerät „Widerstand 8“. */
+export function metricText(key, value, device = '') {
 	const m = METRICS[key];
-	if (key === 'level') return `Stufe${NB}${dec(value, 0)}`;
+	if (key === 'level') return `${metricLabel(key, device)}${NB}${dec(value, 0)}`;
 	const v = m.fmt ? m.fmt(value) : dec(value, m.digits ?? 1);
 	return m.unit ? `${v}${NB}${m.unit}` : v;
 }
@@ -143,7 +146,7 @@ export function cardioBests(parts, device) {
 			if (!(v > 0) || !counts(m, p)) continue;
 			if (!best || better(m, v, best.value)) best = { value: v, date: p.date };
 		}
-		if (best) out.push({ key, label: m.label, value: best.value, text: metricText(key, best.value), date: best.date });
+		if (best) out.push({ key, label: metricLabel(key, device), value: best.value, text: metricText(key, best.value, device), date: best.date });
 	}
 	return out;
 }
@@ -151,7 +154,7 @@ export function cardioBests(parts, device) {
 /**
  * Neue Bestwerte der gerade gespeicherten Teile gegen alle früheren desselben Geräts. Nie „zum ersten Mal“: ohne
  * früheren Wert kein Bestwert. Je Gerät und Kennzahl höchstens einer.
- * → [{ key: 'cardio:<gerät>:<kennzahl>', type: 'cardio', name, metric, value, prev, prevDate }]
+ * → [{ key: 'cardio:<gerät>:<kennzahl>', type: 'cardio', name, device, metric, value, prev, prevDate }]
  */
 export function findCardioRecords(fresh = [], before = []) {
 	const out = [];
@@ -160,7 +163,7 @@ export function findCardioRecords(fresh = [], before = []) {
 		for (const b of cardioBests(fresh, device)) {
 			const prev = prevBest[b.key];
 			if (!prev || !better(METRICS[b.key], b.value, prev.value)) continue;
-			out.push({ key: `cardio:${device}:${b.key}`, type: 'cardio', name: activityLabel(device) || device, metric: b.key, value: b.value, prev: prev.value, prevDate: prev.date.toISOString() });
+			out.push({ key: `cardio:${device}:${b.key}`, type: 'cardio', name: activityLabel(device) || device, device, metric: b.key, value: b.value, prev: prev.value, prevDate: prev.date.toISOString() });
 		}
 	}
 	return out;
@@ -181,7 +184,7 @@ export function pulseTrend(parts, device) {
 	const load = metricValue(last, key);
 	const first = own.find((p) => p !== last && Math.abs(metricValue(p, key) - load) <= load * SAME_LOAD);
 	if (!first || first.date >= last.date) return null;
-	return { key, load, loadText: metricText(key, load), from: first.avg_hr, to: last.avg_hr, since: first.date, diff: last.avg_hr - first.avg_hr };
+	return { key, load, loadText: metricText(key, load, device), from: first.avg_hr, to: last.avg_hr, since: first.date, diff: last.avg_hr - first.avg_hr };
 }
 export function pulseTrendText(t, fmtDay) {
 	if (!t) return '';

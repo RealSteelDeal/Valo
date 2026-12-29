@@ -45,7 +45,7 @@
 	import { shareDataOf, checkText } from '$lib/edit';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import { toaster, passToast, showHandoff } from '$lib/toast.svelte.js';
-	import { backOf } from '$lib/backTarget.js';
+	import { backOf, withFrom } from '$lib/backTarget.js';
 	import { readDraft, clearDraft, draftWriter, draftText, pruneDrafts } from '$lib/editDraft.js';
 	import { scheduleDelete, deleteWaitingSession } from '$lib/deleteWait.js';
 	import { deletedHere } from '$lib/deleteHidden.js';
@@ -590,8 +590,8 @@
 		const entry = buildBackfillEntry(f, { routine: newRoutine, plan: newPlan, clientId: newClientId(started) });
 		// „Letztes Mal“ nur übernehmen, wenn es keine neuere Einheit mit dieser Übung gibt (Nachtrag vom letzten Monat).
 		const past = knownEntries(cachedStatsData(), catalog);
-		const t = Date.parse(started);
-		const newest = entry.sets.filter((x) => !past.some((e) => Date.parse(e.started) > t && e.sets.some((y) => y.key === x.key && !isWarmup(y))));
+		const t = +serverDate(started);
+		const newest = entry.sets.filter((x) => !past.some((e) => +serverDate(e.started) > t && e.sets.some((y) => y.key === x.key && !isWarmup(y))));
 		try {
 			enqueue(entry);
 		} catch (e) {
@@ -609,9 +609,13 @@
 		// L-V03: schon am Server → Leseansicht der neuen Einheit, sonst die Liste
 		await Promise.race([flush().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
 		const up = readUploaded().find((u) => u.client_id === entry.client_id);
-		if (!up?.sessionId) { goto('/verlauf?tab=einheiten&nachgetragen'); return; }
+		if (!up?.sessionId) {
+			// der gezeigte Zeitraum im Verlauf hat keine eigene Hinweiszeile
+			if (backTo.key === 'zeitraum') { passToast('Einheit nachgetragen.'); goto(backTo.href); } else goto('/verlauf?tab=einheiten&nachgetragen');
+			return;
+		}
 		// gleiche Seite, andere Adresse: SvelteKit baut sie nicht neu auf, also selbst neu laden
-		await goto(`/einheiten/bearbeiten?id=${encodeURIComponent(up.sessionId)}&von=${backTo.key}`, { replaceState: true });
+		await goto(`/einheiten/bearbeiten?id=${encodeURIComponent(up.sessionId)}&${backTo.from}`, { replaceState: true });
 		mode = null;
 		form = null;
 		original = null;
@@ -951,7 +955,7 @@
 		<section class="card fields">
 			<h2 class="what tl-card-title">Was hast du gemacht?</h2>
 			<!-- Auswahlkarte im Look von ChoiceCard (E9, koerper-p4.md 3.1.1); ein Link, weil sie in ein eigenes Formular führt -->
-			<a class="tl-choice outside" href="/koerper/aktivitaet?neu&von=einheiten"><Footprints aria-hidden="true" /><span class="tl-choice-body"><b>Sonstige Aktivität</b><small>z.&nbsp;B. Radfahren, Wandern, Schwimmen</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
+			<a class="tl-choice outside" href={withFrom('/koerper/aktivitaet?neu', backTo.key === 'zeitraum' ? backTo.from : 'einheiten')}><Footprints aria-hidden="true" /><span class="tl-choice-body"><b>Sonstige Aktivität</b><small>z.&nbsp;B. Radfahren, Wandern, Schwimmen</small></span><ChevronRight class="chev" aria-hidden="true" /></a>
 			{#if routineList.length}
 			<label>Routine
 				<select bind:value={pick.routineId} onchange={() => { pick.kind = picked?.kind === 'ausdauer' ? 'ausdauer' : pick.kind; pickDefaults(); }}>

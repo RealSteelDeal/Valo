@@ -9,7 +9,7 @@
 	import Segment from './Segment.svelte';
 	import Message from './Message.svelte';
 	import { holder } from './gesture.js';
-	import { renderShareImage } from './shareImage.js';
+	import { renderShareImage, IMAGE_FAILED } from './shareImage.js';
 	import { planLayout, shareText, shareAlt, planFileName } from './planShare.js';
 	import { fileOutMode, giveFile } from './fileOut.js';
 	import Share2 from '@lucide/svelte/icons/share-2';
@@ -27,6 +27,7 @@
 	let mode = $state(undefined);
 	let busy = $state(false);
 	let fail = $state('');
+	let broken = $state(false);
 	let done = $state('');
 	const text = $derived(c ? shareText(c) : '');
 	const canShareText = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -51,13 +52,15 @@
 		// Bis das neue Bild steht, gibt es keins zum Teilen: sonst ginge kurz das alte hinaus (BAUST-04)
 		file = null;
 		render($state.snapshot(x)).then((f) => {
-			if (n !== seq || !f) return;
+			if (n !== seq) return;
+			broken = !f;
+			if (!f) return;
 			const old = url;
 			file = f;
 			url = URL.createObjectURL(f);
 			mode = fileOutMode(f);
 			if (old) URL.revokeObjectURL(old);
-		}).catch(() => {});
+		}).catch(() => { if (n === seq) broken = true; });
 	});
 	$effect(() => () => { if (url) URL.revokeObjectURL(url); });
 
@@ -98,6 +101,7 @@
 				<pre class="txt" data-plan-text>{text}</pre>
 			{/if}
 			<p class="mute note">Ohne Einschränkungen, Trainingsprofil und Körperdaten.</p>
+			{#if broken && shown === 'bild'}<Message kind="error" text={`${IMAGE_FAILED} Als Text geht es auch.`} />{/if}
 			{#if fail}<Message kind="error" text={fail} />{/if}
 			{#if done}<p class="mute note" role="status">{done}</p>{/if}
 			<div class="tl-sheet-foot shbar">

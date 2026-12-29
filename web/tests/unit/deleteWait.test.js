@@ -6,7 +6,7 @@ import { scheduleDelete } from '../../src/lib/deleteWait.js';
 import { buildActivities, knownEntries } from '../../src/lib/stats.js';
 import { readDraft, writeDraft, clearDraft, pruneDrafts, draftText, DRAFT_MAX_AGE } from '../../src/lib/editDraft.js';
 import { readFileSync } from 'node:fs';
-import { backOf, withFrom, START_SHEET_HREF } from '../../src/lib/backTarget.js';
+import { backOf, withFrom, periodFrom, START_SHEET_HREF } from '../../src/lib/backTarget.js';
 import { STORAGE } from '../../src/lib/storageInfo.js';
 
 beforeEach(() => localStorage.clear());
@@ -47,13 +47,13 @@ test('Entwurf (L-V05): höchstens 7 Tage, je Einheit, Text mit Uhrzeit', () => {
 });
 
 test('Herkunft (L-V03): von= nennt Ziel und Text, sonst Verlauf; Speicherorte stehen auf der Datenschutzseite', () => {
-	assert.deepEqual(backOf('?id=1&von=start'), { key: 'start', href: '/', text: 'Start' });
-	assert.deepEqual(backOf('?von=koerper'), { key: 'koerper', href: '/koerper', text: 'Körper' });
+	assert.deepEqual(backOf('?id=1&von=start'), { key: 'start', from: 'von=start', href: '/', text: 'Start' });
+	assert.deepEqual(backOf('?von=koerper'), { key: 'koerper', from: 'von=koerper', href: '/koerper', text: 'Körper' });
 	assert.equal(backOf('?von=boese').href, '/verlauf?tab=einheiten');
 	assert.equal(withFrom('/einheiten/bearbeiten?id=1', 'plan'), '/einheiten/bearbeiten?id=1&von=plan');
 	assert.equal(withFrom('/x', 'unbekannt'), '/x');
 	// Gegenprüfung F10: „Alte Einträge prüfen“ in den Einstellungen führt auf „Scheiben und Gewichte“ zurück
-	assert.deepEqual(backOf('?id=1&von=einstellungen'), { key: 'einstellungen', href: '/einstellungen/scheiben', text: 'Gewichte' });
+	assert.deepEqual(backOf('?id=1&von=einstellungen'), { key: 'einstellungen', from: 'von=einstellungen', href: '/einstellungen/scheiben', text: 'Gewichte' });
 	assert.match(readFileSync(new URL('../../src/routes/einstellungen/scheiben/+page.svelte', import.meta.url), 'utf8'), /<LoadRefReview [^>]*von="einstellungen"/);
 	assert.equal(START_SHEET_HREF, '/?starten');
 	const keys = STORAGE.map((i) => i.key);
@@ -109,4 +109,15 @@ test('EINHEIT-03: saveSummary gibt die Zusammenfassung auch bei vollem Speicher 
 	} finally {
 		localStorage.setItem = real;
 	}
+});
+
+test('Zurück in den gezeigten Zeitraum: Monat, Woche oder Jahr stehen in der Adresse, Ungültiges fällt auf den Verlauf', () => {
+	for (const [z, d] of [['woche', '2026-12-07'], ['monat', '2026-11'], ['jahr', '2026']]) {
+		const href = withFrom('/einheiten/bearbeiten?id=1', periodFrom(z, d));
+		assert.equal(href, `/einheiten/bearbeiten?id=1&von=zeitraum&z=${z}&d=${d}`);
+		const b = backOf(href.slice(href.indexOf('?')));
+		assert.deepEqual([b.href, b.text, b.from], [`/verlauf?tab=woche&z=${z}&d=${d}`, 'Verlauf', periodFrom(z, d)]);
+	}
+	for (const q of ['?von=zeitraum', '?von=zeitraum&z=monat&d=2026-12-07', '?von=zeitraum&z=constructor&d=2026', '?von=zeitraum&z=jahr&d=2026%26tab=x']) assert.equal(backOf(q).href, '/verlauf?tab=einheiten', q);
+	assert.equal(withFrom('/x', 'von=boese'), '/x');
 });

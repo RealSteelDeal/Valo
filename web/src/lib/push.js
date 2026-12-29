@@ -56,8 +56,10 @@ export async function enablePush() {
 	await subscribeDevice(await navigator.serviceWorker.ready);
 }
 
-async function subscribeDevice(reg) {
+async function subscribeDevice(reg, still = null) {
 	const { publicKey } = await pb.send('/api/push/key', {});
+	// beim Melden im Hintergrund: inzwischen ausgeschaltet oder abgemeldet, dann nicht wieder anmelden
+	if (still && !still()) return;
 	let sub = await reg.pushManager.getSubscription();
 	if (sub && !sameKey(sub, publicKey)) {
 		await sub.unsubscribe();
@@ -89,6 +91,19 @@ export async function releaseDevice() {
 	try { localStorage.removeItem(DEVICE); } catch { /* gesperrt */ }
 }
 
+// Das Abo geht bei jedem Öffnen der App und danach höchstens einmal am Tag an den Server, auch bei gleicher Adresse:
+// So kommt ein Gerät zurück, dessen Abo der Server verloren hat, und ein geänderter Server-Schlüssel führt zu einem
+// neuen Abo (`subscribeDevice` vergleicht ihn). Die iPhone-App macht dasselbe über `syncRemote`.
+export const REPORT_EVERY_MS = 24 * 3600 * 1000;
+let reportedAt = 0;
+async function report(reg) {
+	const before = reportedAt;
+	reportedAt = Date.now(); // vor der Anfrage: `refreshPush` läuft oft mehrmals kurz hintereinander
+	try { await subscribeDevice(reg, deviceEnabled); } catch { reportedAt = before; /* nächstes Mal */ }
+}
+/** Nur für Tests: als wäre die App neu gestartet. */
+export const forgetReport = () => { reportedAt = 0; };
+
 /** Beim Start: Abo des Geräts mit dem Server abgleichen (z. B. nach Erneuerung durch den Browser). */
 export async function refreshPush() {
 	if (isNative()) {
@@ -111,7 +126,7 @@ export async function refreshPush() {
 				if (e?.name === 'NotAllowedError' || e?.status >= 400) localStorage.removeItem(DEVICE);
 				return;
 			}
-		} else if (sub.endpoint !== localStorage.getItem(DEVICE)) await register(sub);
+		} else if (sub.endpoint !== localStorage.getItem(DEVICE) || Date.now() - reportedAt > REPORT_EVERY_MS) await report(reg);
 		// Aufträge, die ohne Netz liegen blieben: nicht nur beim Ereignis „online“ nachholen (SW-14)
 		flushPushQueue();
 	} catch { /* nächster Versuch beim nächsten Start */ }

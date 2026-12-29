@@ -101,6 +101,20 @@ func TestBrandFiles(t *testing.T) {
 	}
 }
 
+// Das Manifest der Web-App trägt seinen eigenen Typ, auch gepackt.
+func TestManifestType(t *testing.T) {
+	rec, err := serve(t, "/manifest.webmanifest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := rec.Header().Get("Content-Type"); got != "application/manifest+json" {
+		t.Errorf("Content-Type %q", got)
+	}
+	if got := serveCompressed(t, "/manifest.webmanifest", map[string]string{"Accept-Encoding": "gzip"}).Header().Get("Content-Type"); got != "application/manifest+json" {
+		t.Errorf("mit gzip: Content-Type %q", got)
+	}
+}
+
 // Ein Chunk eines älteren Stands fehlt nach dem Ausrollen: 404 statt index.html (sonst käme HTML als Skript
 // und würde ein Jahr lang als unveränderlich gecacht). Ebenso ein gestrichenes Übungsbild (sonst merkte der
 // Service Worker die index.html dauerhaft als Bild), auch ein gestrichenes Stockfoto.
@@ -181,6 +195,7 @@ var big = fstest.MapFS{
 	"index.html":                     {Data: []byte("<html>" + long + "</html>")},
 	"_app/immutable/chunks/gross.js": {Data: []byte(long)},
 	"_app/immutable/chunks/klein.js": {Data: []byte("export{}")},
+	"manifest.webmanifest":           {Data: []byte(`{"x":"` + strings.Repeat("a", 2000) + `"}`)},
 	"_app/immutable/assets/0.Cd.css": {Data: []byte(strings.Repeat("a{color:red}", 200))},
 	"media/bp/1.svg":                 {Data: []byte("<svg>" + long + "</svg>")},
 	"fotos/login.webp":               {Data: []byte("RIFF" + long)},

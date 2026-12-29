@@ -160,3 +160,24 @@ test('360 px: Blättern ≥ 44 px, kein waagrechtes Scrollen in Monat und Jahr',
 	await page.getByTestId('year-heatmap').waitFor();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test('Zurück aus Einheit und Aktivität führt in den gezeigten Monat, nicht in die Einheiten-Liste', async ({ page }) => {
+	await page.clock.setFixedTime(NOW);
+	const preset = sessions();
+	preset.activities = [{ id: 'act1', user: 'u1', client_id: 'c-act1', started: '2026-11-21 09:00:00.000Z', type: 'wandern', duration_min: 60, intensity: 'mittel', note: '' }];
+	await mockApi(page, { preset });
+	await login(page);
+	await page.goto('/verlauf?tab=woche&z=monat&d=2026-11');
+	const cal = page.getByTestId('month-calendar');
+	await cal.locator('[data-day="2026-11-16"]').click();
+	await expect(page).toHaveURL(/einheiten\/bearbeiten\?id=.*von=zeitraum&z=monat&d=2026-11/);
+	await page.locator('header').getByRole('link', { name: /Verlauf/ }).click();
+	await expect(title(page)).toHaveText(/^November 2026/);
+
+	await cal.locator('[data-day="2026-11-21"]').click();
+	await expect(page).toHaveURL(/koerper\/aktivitaet\?id=act1&von=zeitraum/);
+	await page.getByLabel(/Dauer/).fill('70');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(title(page)).toHaveText(/^November 2026/);
+	await expect(page.getByText('Aktivität gespeichert, 70\u00a0Minuten zählen zum Soll.')).toBeVisible();
+});

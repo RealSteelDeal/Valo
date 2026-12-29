@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pb } from '../../src/lib/pb.js';
 import {
-	progress, validProgress, mergeProgress, pausedWeek, pausedOf, pausedDay, pauseSpans, pauseNow, addBreak, changeBreakEnd, endBreak, dropBreak,
+	progress, validProgress, mergeProgress, pausedWeek, pausedOf, pausedDays, pauseSpans, pauseNow, addBreak, changeBreakEnd, endBreak, dropBreak,
 	breakGoal, breakBounds, offOf, changePauses, BREAKS_MAX,
 	streakWeeks, shortDay, weekdayDay, PAUSES_MAX, CELEBRATED_MAX, undoPauses, revertPauses
 } from '../../src/lib/progressField.js';
@@ -114,8 +114,8 @@ test('Pause auf den Tag genau (20. 12. 2026): bis 14 Tage zurück, bis 8 Wochen 
 	const p = addBreak({}, { from: '2026-12-10', to: '2026-12-12', off: { '2026-12-07': { kraft: 1, zone2: 0 } } }, WED);
 	assert.deepEqual(p.breaks.map((b) => [b.from, b.to]), [['2026-12-10', '2026-12-12']]);
 	assert.deepEqual(p.pauses, [], 'keine volle Woche: kein Spiegel');
-	assert.equal(pausedDay(p, '2026-12-10'), true);
-	assert.equal(pausedDay(p, '2026-12-09'), false);
+	assert.equal(pausedDays(p)('2026-12-10'), true);
+	assert.equal(pausedDays(p)('2026-12-09'), false);
 	assert.equal(pausedWeek(p, '2026-12-07'), false);
 	assert.equal(addBreak({}, { from: '2026-11-24', to: '2026-11-30' }, WED), null, 'mehr als 14 Tage zurück');
 	assert.equal(addBreak({}, { from: '2027-02-04', to: '2027-02-05' }, WED), null, 'mehr als 8 Wochen voraus');
@@ -136,7 +136,7 @@ test('Spiegel: volle Wochen Mo–So stehen für ältere Clients in `pauses` (je 
 	// ältere Wochen-Pause ohne Partner gilt weiter
 	const legacy = { pauses: [P('2026-11-30', '2026-12-06')] };
 	assert.equal(pauseSpans(legacy)[0].legacy, true);
-	assert.equal(pausedDay(legacy, '2026-12-02'), true);
+	assert.equal(pausedDays(legacy)('2026-12-02'), true);
 	assert.equal(addBreak(legacy, { from: '2026-12-06', to: '2026-12-08' }, WED), null, 'auch gegen ältere Pausen keine Überschneidung');
 });
 

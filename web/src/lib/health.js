@@ -1,3 +1,4 @@
+import { serverDate } from './dates.js';
 import { isNative, nativePlugin } from './platform.js';
 import { NATIVE_APP_NAME } from './brand.js';
 import { sessionEnergy } from './energy.js';
@@ -35,7 +36,7 @@ export function disableHealth() { store.set(ENABLED, false); }
 /** Daten fürs native Workout aus einem Outbox-Eintrag. */
 export function workoutPayload(entry, profile) {
 	const s = entry.session;
-	const start = Date.parse(s.started);
+	const start = +serverDate(s.started);
 	const end = Date.parse(s.ended) || start + (Number(s.duration_min) || 0) * 60000;
 	const kcal = sessionEnergy({ kind: s.kind, duration_min: s.duration_min, prep_done: s.prep_done, cardio: entry.cardio }, profile)?.active || 0;
 	const hr = s.hr_series?.bpm?.length ? s.hr_series : null;
