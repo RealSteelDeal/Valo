@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as swCache from '../../src/lib/swCache.js';
 
 const SRC = readFileSync(new URL('../../src/service-worker.js', import.meta.url), 'utf8')
-	.replace("import { build, files, version } from '$service-worker';", '')
+	.replace(/import \{ [^}]+ \} from '\$app\/(env|manifest|paths)';\n/g, '')
 	.replace(/import (\{[^}]+\}) from '\$lib\/swCache\.js';/, 'const $1 = swCache;');
 const ORIGIN = 'https://valo.example';
 
@@ -25,8 +25,8 @@ function worker({ shell = null, fetch, clients = [] } = {}) {
 		registration: { showNotification: async (title, o) => { await new Promise(setImmediate); shown.push({ title, ...o }); } }, // braucht Zeit: nur mit waitUntil kommt sie an
 		clients: { claim: async () => {}, matchAll: async () => clients, openWindow: async (u) => { opened.push(u); } }
 	};
-	new Function('self', 'caches', 'fetch', 'location', 'swCache', 'build', 'files', 'version', SRC)(
-		self, caches, fetch, { origin: ORIGIN }, swCache, ['/_app/immutable/a.js'], ['/icon-192.png', '/robots.txt'], 'v1'
+	new Function('self', 'caches', 'fetch', 'location', 'swCache', 'immutable', 'assets', 'asset', 'version', SRC)(
+		self, caches, fetch, { origin: ORIGIN }, swCache, [{ path: '_app/immutable/a.js' }], [{ path: 'icon-192.png' }, { path: 'robots.txt' }], (p) => `/${p}`, 'v1'
 	);
 	/** Ereignis auslösen und auf alles warten, was es offen hält. */
 	const fire = async (type, e = {}) => {

@@ -4,7 +4,7 @@
 	// Bildnachweisen, Quellen der Rechnungen.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { version } from '$app/environment';
+	import { version } from '$app/env';
 	import { pb } from '$lib/pb';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import SectionTitle from '$lib/SectionTitle.svelte';

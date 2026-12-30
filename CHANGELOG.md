@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 30. 12. 2026
 
+- **Sicherheitswarnungen der Abhängigkeiten behoben.** Von 24 Warnungen auf GitHub fallen 23 weg: SvelteKit 2 → 3 und die Capacitor-Kommandozeile 8.6.3 → 8.7.1. Die letzte (niedrig) betrifft TIFF-Bilder in einer Bibliothek von PocketBase, für die es keine Korrektur gibt; Valo verarbeitet keine TIFFs. An der App ändert sich nichts. Protokoll [`2026-12-30-sicherheitswarnungen.md`](docs/protokoll/2026-12-30-sicherheitswarnungen.md).
 - **Vier Übungen mit neuen Zeichnungen (Lukas, nach Vergleich gewählt).** Latzug eng, Klimmzüge, Crossover (Kabel) und Crunch kniend (Kabel) zeigen jetzt klar Anfang und Ende, in einem gleich dicken Strich. Vorher passten Strichstärke und beim Crunch auch die Haltung nicht zusammen, beim Crossover waren die Rollen oben statt auf Schulterhöhe. Protokoll [`2026-12-30-vier-bildfolgen.md`](docs/protokoll/2026-12-30-vier-bildfolgen.md).
 
 ## 29. 12. 2026

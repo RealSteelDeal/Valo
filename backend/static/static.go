@@ -86,7 +86,7 @@ func Handler(fsys fs.FS, indexFallback bool) func(*core.RequestEvent) error {
 }
 
 // Sicherheits-Header für alle Antworten (Prüfung A1, 13. 12. 2026). Die Content-Security-Policy der Seiten steht als
-// <meta> im Build (web/svelte.config.js); ein <meta> kann frame-ancestors nicht, das kommt hier dazu. Das Dashboard
+// <meta> im Build (web/kit.config.js); ein <meta> kann frame-ancestors nicht, das kommt hier dazu. Das Dashboard
 // (/_/) setzt seine eigene CSP und bleibt davon unberührt. HSTS ohne includeSubDomains: andere Subdomains des
 // Betreibers sind nicht Sache dieser App.
 var securityHeaders = map[string]string{

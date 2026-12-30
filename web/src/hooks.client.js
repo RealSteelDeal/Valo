@@ -5,10 +5,10 @@ import { noteThrown } from '$lib/report';
 import { chunkReload } from '$lib/appUpdate';
 import { isNative } from '$lib/platform';
 
-export function handleError({ error, message }) {
+export function handleError({ error }) {
 	// Melden (Bug/Idee): der Fehler steht ohne Inhalte unter „Letzte Fehler“ einer Meldung (report.js, nur im Speicher)
-	noteThrown(error ?? new Error(message), 'page', globalThis.location?.pathname);
+	noteThrown(error, 'page', globalThis.location?.pathname);
 	// Alter Stand, Programmteil am Server schon ersetzt: das Ziel neu laden statt stehen zu bleiben (Lukas 19. 12. 2026)
 	chunkReload(error, { native: isNative() });
-	return { message: String(error?.message || message || 'Fehler').slice(0, 300) };
+	return { message: String(error?.message || 'Fehler').slice(0, 300) };
 }
