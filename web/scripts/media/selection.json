@@ -230,8 +230,9 @@
 		},
 		{
 			"dir": "lz",
-			"src": "wg",
-			"id": "close-grip-lat-pulldown",
+			"src": "valo",
+			"id": "lz",
+			"title": "Latzug eng",
 			"frames": [
 				1,
 				2
@@ -246,6 +247,14 @@
 					"fit": "ähnlich",
 					"note": "Abgebildet an der Latzugmaschine statt kniend am Kabelturm."
 				}
+			],
+			"sha256": [
+				"3173bca4a38fc391543d34623aacbfc5888d65e9bffc37bd78d1b5a113b6fecb",
+				"a9bf3763537a4ab5d65bbab9a20996f6d4fd84da35463d2edb13634492fdbd4c"
+			],
+			"styleRefs": [
+				"0206",
+				"0086"
 			]
 		},
 		{
@@ -1137,8 +1146,9 @@
 		},
 		{
 			"dir": "kb_crossover",
-			"src": "wg",
-			"id": "cable-fly",
+			"src": "valo",
+			"id": "kb_crossover",
+			"title": "Crossover (Kabel)",
 			"frames": [
 				1,
 				2
@@ -1146,9 +1156,16 @@
 			"keys": [
 				{
 					"key": "kb_crossover",
-					"fit": "ähnlich",
-					"note": "Abgebildet mit den Rollen oben statt auf Schulterhöhe."
+					"fit": "genau"
 				}
+			],
+			"sha256": [
+				"75a4056999eec30d5399d5b777145b0736ef88403dabb52e1c9dcdb12985ba81",
+				"850450500d760351f0a532741b5dcd510788dba40453224658d0050d0fe9b60b"
+			],
+			"styleRefs": [
+				"0206",
+				"0086"
 			]
 		},
 		{
@@ -1189,18 +1206,26 @@
 		},
 		{
 			"dir": "kb_crunch",
-			"src": "wg",
-			"id": "cable-crunch",
+			"src": "valo",
+			"id": "kb_crunch",
+			"title": "Crunch kniend (Kabel)",
 			"frames": [
 				1,
-				2,
-				3
+				2
 			],
 			"keys": [
 				{
 					"key": "kb_crunch",
 					"fit": "genau"
 				}
+			],
+			"sha256": [
+				"553c6f78c1bb1b01809d8effc7ad24a57dc7fe5a46efd733aa41f7b6148f70de",
+				"66b839228fec11c50a964b6fac45136921d623ba8743dc93a254e61cd6724c7f"
+			],
+			"styleRefs": [
+				"0206",
+				"0086"
 			]
 		},
 		{
@@ -1403,8 +1428,9 @@
 		},
 		{
 			"dir": "eg_klimmzug",
-			"src": "wg",
-			"id": "chin-up",
+			"src": "valo",
+			"id": "eg_klimmzug",
+			"title": "Klimmzüge",
 			"frames": [
 				1,
 				2
@@ -1414,6 +1440,14 @@
 					"key": "eg_klimmzug",
 					"fit": "genau"
 				}
+			],
+			"sha256": [
+				"4dfe7a6b222378f9379820bc9dcb7cbca14c6bf537e52e223d34429c1e64d4d3",
+				"32c8c3eff3de59ae3613650a49305749c7b35ffeff3df6dd4ca6bfef6e174c70"
+			],
+			"styleRefs": [
+				"0206",
+				"0086"
 			]
 		},
 		{
