@@ -42,7 +42,7 @@
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseSpans, breakGoal, shortDay, endBreak, changePauses, revertPauses } from '$lib/progressField';
+	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseRun, pauseSpans, breakGoal, shortDay, weekdayDay, endBreak, changePauses, revertPauses } from '$lib/progressField';
 	import { offFor, missedKraft, trainedDays } from '$lib/pause.js';
 	import { budgetFor as aheadBudget, mondayKey, routineFor } from '$lib/schedule';
 	import { planRemind, planWeek, planDue } from '$lib/planRemind';
@@ -169,9 +169,10 @@
 	let notes = $state(breakNotes.get());
 	// dieselbe Rechnung wie Auswertung und Meilensteine „Serie“: Fenster bis zur ersten Einheit (`streakFor`)
 	const streak = $derived(streakFor(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), now: today, paused: pausedOf(prog) }));
-	// Laufende Pause: Badge „8 Wochen · pausiert bis 13.12.“ (nur Anzeige; pausieren über Auswertung → Woche, P3 A21)
+	// Laufende Pause: Karte auf Start, bei laufender Einheit „Serie: 8 Wochen · pausiert bis 13.12.“ (nur Anzeige; pausieren über Auswertung → Woche, P3 A21)
 	const pz = $derived(pauseSpanNow(prog, today));
-	const pausedTo = $derived(pz.current?.to || null);
+	const pauseSpan = $derived(pz.current ? pauseRun(prog, today) : null);
+	const pausedTo = $derived(pauseSpan?.to || null);
 	// Tage in einer Pause: keine Termine fällig, nichts „ausgefallen“ (Wochenplanung neu, 20. 12. 2026)
 	const pdays = $derived(pausedDays(prog));
 	const plan = $derived(readNotify(user?.notify).plan);
@@ -233,7 +234,7 @@
 	// Pause (L-S07, seit 30. 12. 2026 mit Foto): statt STARTEN die Karte „Noch n Tage Pause“ mit „Pause heute beenden“; starten bleibt über „Andere Routine starten“
 	const pausedHero = $derived(!!pz.current && !live.s && !setup);
 	// Erster Termin nach der Pause: „Danach geht’s weiter“
-	const pauseNext = $derived(pausedHero ? nextPlanned({ plan, list: shown, now: new Date(`${pz.current.to}T12:00:00`), paused: pdays }) : null);
+	const pauseNext = $derived(pausedHero ? nextPlanned({ plan, list: shown, now: new Date(`${pauseSpan.to}T12:00:00`), paused: pdays, days: 56 }) : null);
 	// Freiwilliger Grund (22. 12. 2026): steht statt „Pause“ über der Karte, „krank“ mit „Gute Besserung.“
 	const pauseWhy = $derived(pz.current ? reasonOf(notes, pz.current.from) : '');
 	// Kopf am Ruhetag (Refresh 7. 12. 2026): „Ruhetag“, dazu die Karte „Als Nächstes“.
@@ -354,11 +355,14 @@
 	function stopPause() {
 		const at = new Date();
 		const span = pz.current;
+		const joined = pauseSpan.to > span.to;
 		const change = changePauses((p) => endBreak(p, span, at, (f, t) => offFor({ plan, list: shown, minutes: minutesOf, soll: (r) => sollMinutes(r, { phaseKey, exercises: catalog.exercises }) }, f, t)));
 		if (!change) return;
 		// Fällt die Pause ganz weg (Beginn heute), fällt ihr Grund mit
 		const before = setReason(span.from, reasonOf(notes, span.from), new Set(pauseSpans(progress.get()).map((p) => p.from)));
-		moveToast.show('Pause beendet, ab heute gilt dein Plan', () => {
+		// Schließt eine geplante Pause an, bleibt sie stehen
+		const after = joined ? pauseSpanNow(progress.get(), at).next : null;
+		moveToast.show(after ? `Pause beendet, die nächste beginnt am ${weekdayDay(after.from)}` : 'Pause beendet, ab heute gilt dein Plan', () => {
 			revertPauses(change);
 			if (before) restoreNotes(before, span.from);
 		});
@@ -755,6 +759,7 @@
 		get turnNow() { return turnNow; },
 		get pauseWhy() { return pauseWhy; },
 		get pz() { return pz; },
+		get pauseSpan() { return pauseSpan; },
 		get earlySlot() { return earlySlot; },
 		get todayState() { return todayState; },
 		get doneFx() { return doneFx; },

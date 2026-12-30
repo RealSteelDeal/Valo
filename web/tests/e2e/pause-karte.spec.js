@@ -6,11 +6,11 @@ import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
-async function start(page, from, to) {
+async function start(page, from, to, more = []) {
 	await page.clock.install({ time: new Date('2026-12-30T16:07:00+01:00') });
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	const db = await mockApi(page, { preset: presetRoutines() });
-	db.user.progress = { v: 1, pauses: [], breaks: [{ from, to, at: `${from}T08:00:00.000Z`, off: {} }] };
+	db.user.progress = { v: 1, pauses: [], breaks: [{ from, to, at: `${from}T08:00:00.000Z`, off: {} }, ...more] };
 	db.user.profile = { sex: 'm' };
 	const asked = [];
 	page.on('request', (r) => { const m = /\/fotos\/(pause_\w)\.webp/.exec(r.url()); if (m) asked.push(m[1]); });
@@ -35,7 +35,7 @@ test('Mitten in der Pause: Foto, Tage, nächster Termin, Info und Band', async (
 	await expect(card.getByTestId('pause-next')).toContainText(/Danach geht’s weiter\s*Mo\.,\u00a011\.1\. · Ganzkörper · Kraft/);
 	await expect(card).not.toContainText('Keine Erinnerungen');
 	await card.getByRole('button', { name: 'Info: Was heißt Pause?' }).click();
-	await expect(card).toContainText('Keine Erinnerungen, pausierte Termine zählen nicht zum Soll. Deine Serie bleibt.');
+	await expect(card).toContainText('Keine Erinnerungen, pausierte Termine zählen nicht zum Soll.');
 	const days = page.locator('ol.days > li');
 	await expect(days).toHaveCount(7);
 	expect(await days.evaluateAll((l) => l.map((x) => x.dataset.paused))).toEqual(['from', 'mid', 'mid', 'mid', 'mid', 'mid', 'mid']);
@@ -44,6 +44,16 @@ test('Mitten in der Pause: Foto, Tage, nächster Termin, Info und Band', async (
 	await stop.click();
 	await expect(card).toHaveCount(0);
 	await expect.poll(() => db.user.progress.breaks[0].to).toBe('2026-12-29');
+});
+
+test('Zwei Pausen direkt hintereinander: Karte zählt bis zum Ende der zweiten, Beenden lässt die zweite stehen', async ({ page }) => {
+	const { card } = await start(page, '2026-12-28', '2027-01-03', [{ from: '2027-01-04', to: '2027-01-10', at: '2026-12-29T08:00:00.000Z', off: {} }]);
+	await expect(card.getByRole('heading')).toHaveText('Noch 12 Tage Pause');
+	await expect(card).toContainText('bis So.,\u00a010.1.');
+	await expect(card.getByTestId('pause-next')).toContainText('Mo.,\u00a011.1.');
+	await card.getByRole('button', { name: 'Pause heute beenden' }).click();
+	await expect(page.getByText('Pause beendet, die nächste beginnt am Mo.,\u00a04.1.')).toBeVisible();
+	await expect(card).toHaveCount(0);
 });
 
 test('Letzter Tag und lange Pause, 360 px ohne Überlauf', async ({ page }) => {

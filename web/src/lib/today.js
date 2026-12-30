@@ -148,7 +148,7 @@ export function weekDays({ entries = [], plan = [], list = [], now = new Date(),
  * Zustand eines Tags der Wochenleiste (`WeekStrip`, 18. 12. 2026), aus `weekDays`. Mit Termin entscheidet der Termin
  * (erledigt, schon an einem anderen Tag erledigt, geplant), auch wenn er durch eine sonstige Aktivität erledigt ist;
  * eine Einheit der anderen Art an einem Tag mit offenem Termin steht als kleine Marke daneben (`also`). Ohne Termin
- * zählt, was gemacht wurde. Ein offener Termin an einem pausierten Tag ist `paused` (gestreift).
+ * zählt, was gemacht wurde. Ein offener Termin an einem pausierten Tag ist `paused` (Band).
  * { state: done|early|planned|paused|free, tone: kraft|ausdauer|'', also: kraft|ausdauer|'' }
  */
 export function stripState(d) {
@@ -283,10 +283,10 @@ export function headLine({ entries = [], plan = [], list = [], now = new Date(),
 
 /**
  * Nächster Plan-Eintrag nach dem heutigen Tag (auch Bonus, auch in der nächsten Woche), für die Karte „Als Nächstes“
- * am Ruhetag → { entry, routine, key (Tag), label „Di 16:00“ bzw. „Morgen 16:00“ } oder null (kein Plan, keine Routine).
+ * am Ruhetag und nach einer Pause (`days` = wie weit voraus) → { entry, routine, key (Tag), label „Di 16:00“ bzw. „Morgen 16:00“ } oder null (kein Plan, keine Routine).
  */
-export function nextPlanned({ plan = [], list = [], now = new Date(), paused = () => false }) {
-	for (let i = 1; i <= 7; i++) {
+export function nextPlanned({ plan = [], list = [], now = new Date(), paused = () => false, days = 7 }) {
+	for (let i = 1; i <= days; i++) {
 		const d = new Date(now);
 		d.setDate(d.getDate() + i);
 		if (paused(dayKey(d))) continue;

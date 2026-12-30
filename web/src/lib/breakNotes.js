@@ -91,5 +91,5 @@ export function restoreNotes(before, from) {
 	}
 }
 
-/** Satz vor dem Text der Pause-Karte auf Start (mit Leerzeichen am Ende) bzw. ''. */
-export const reasonLine = (id) => (id === 'krank' ? 'Gute Besserung. ' : id === 'urlaub' ? 'Schönen Urlaub. ' : '');
+/** Satz auf der Pausen-Karte auf Start bzw. ''. */
+export const reasonLine = (id) => (id === 'krank' ? 'Gute Besserung.' : id === 'urlaub' ? 'Schönen Urlaub.' : '');

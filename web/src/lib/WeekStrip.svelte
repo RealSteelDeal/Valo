@@ -84,7 +84,7 @@
 	li[data-paused]:is([data-state='paused'], [data-state='free']) .dm { background: transparent; border-color: transparent; color: var(--muted-foreground); }
 	li.today[data-paused]:is([data-state='paused'], [data-state='free']) .dm { background: var(--foreground); border-color: var(--foreground); color: var(--background); }
 	li[data-paused] { container-type: inline-size; isolation: isolate; --r: 999px; }
-	li[data-paused] .dm::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 100cqw; height: calc(var(--day-size) + 6px); transform: translate(-50%, -50%); box-sizing: border-box; background: color-mix(in oklab, var(--foreground) 10%, transparent); border: 1px solid color-mix(in oklab, var(--foreground) 24%, transparent); border-width: 1px 0; }
+	li[data-paused] .dm::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 100cqw; height: calc(var(--day-size) + 6px); transform: translate(-50%, -50%); box-sizing: border-box; background: color-mix(in oklab, var(--foreground) 10%, transparent); border: 1px solid var(--control-border); border-width: 1px 0; }
 	li[data-paused='from'] .dm::before { border-left-width: 1px; border-radius: var(--r) 0 0 var(--r); }
 	li[data-paused='to'] .dm::before { border-right-width: 1px; border-radius: 0 var(--r) var(--r) 0; }
 	li[data-paused='one'] .dm::before { border-width: 1px; border-radius: var(--r); }

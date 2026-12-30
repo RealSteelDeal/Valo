@@ -30,9 +30,8 @@
 	const { actHref, DAY_SHORT_MO, durOf, flowText, mainExercises, openMove, start, stopPause } = st;
 	const pausedHero = $derived(st.pausedHero);
 	const pauseWhy = $derived(st.pauseWhy);
-	const pz = $derived(st.pz);
 	const pauseNext = $derived(st.pauseNext);
-	const pauseDays = $derived(pz.current ? pauseDaysOf(pz.current, st.today) : null);
+	const pauseDays = $derived(st.pauseSpan ? pauseDaysOf(st.pauseSpan, st.today) : null);
 	let pauseOpen = $state(false);
 	const earlySlot = $derived(st.earlySlot);
 	const hasToday = $derived(st.hasToday);
@@ -70,16 +69,16 @@
 					<div class="pwhy"><p class="tl-eyebrow why" data-reason={pauseWhy || undefined}>{#if pauseWhy}<ReasonIcon id={pauseWhy} />{reasonLabel(pauseWhy)}{:else}Pause{/if}</p><InfoButton small kind="info" title="Was heißt Pause?" controls="pause-info" bind:open={pauseOpen} /></div>
 					<h3>{pauseDays.left === 1 ? 'Letzter Pausentag' : `Noch ${pauseDays.left} Tage Pause`}</h3>
 				</div>
-				{#if pauseOpen}<div class="tl-bubble" id="pause-info"><b class="tl-bubble-title">Was heißt Pause?</b>Keine Erinnerungen, pausierte Termine zählen nicht zum Soll. Deine Serie bleibt.</div>{/if}
-				{#if reasonLine(pauseWhy)}<p class="flow">{reasonLine(pauseWhy).trim()}</p>{/if}
+				{#if pauseOpen}<div class="tl-bubble" id="pause-info"><b class="tl-bubble-title">Was heißt Pause?</b>Keine Erinnerungen, pausierte Termine zählen nicht zum Soll.</div>{/if}
+				{#if reasonLine(pauseWhy)}<p class="flow">{reasonLine(pauseWhy)}</p>{/if}
 				{#if pauseDays.total > 1}<div>
-					<!-- je Tag ein Strich, ab drei Wochen ein durchgehender Balken; die Zahlen stehen als Text da -->
+					<!-- je Tag ein Strich, ab 22 Tagen ein durchgehender Balken; die Zahlen stehen als Text da -->
 					{#if pauseDays.total > 21}
-						<span class="pbar-days solid" aria-hidden="true"><i style:width="{((pauseDays.done + 1) / pauseDays.total) * 100}%"></i></span>
+						<span class="pbar-days solid" aria-hidden="true"><i style:width="{(pauseDays.done / pauseDays.total) * 100}%"></i></span>
 					{:else}
 						<span class="pbar-days" aria-hidden="true">{#each { length: pauseDays.total }, i (i)}<i data-day-state={i < pauseDays.done ? 'past' : i === pauseDays.done ? 'today' : 'left'}></i>{/each}</span>
 					{/if}
-					<p class="pends"><span>seit {shortDay(pz.current.from)}</span>{' '}<span>bis {weekdayDay(pz.current.to)}</span></p>
+					<p class="pends"><span>seit {shortDay(st.pauseSpan.from)}</span>{' '}<span>bis {weekdayDay(st.pauseSpan.to)}</span></p>
 				</div>{/if}
 				{#if pauseNext}
 					<div class="tpl-head" data-testid="pause-next">
@@ -241,7 +240,7 @@
 	.why { display: inline-flex; align-items: center; gap: 6px; }
 	.why :global(.tl-reason-icon) { width: 14px; height: 14px; }
 	/* Pausen-Karte: ohne Schrägband, das Foto bleibt oben und läuft in die Kartenfläche aus */
-	.pause-photo img { object-position: center 10%; }
+	.hero-photo.pause-photo img { object-position: center 10%; }
 	:global(.tpl.pause-card) { --hero-band-h: 0px; --hero-band-rise: 0px; }
 	:global(:root:not([data-theme='puls'], [data-theme='klar']) .pause-card) .hero-photo { bottom: auto; height: 220px; }
 	:global(:root:not([data-theme='puls'], [data-theme='klar']) .pause-card) .hero-photo::after { background: linear-gradient(180deg, transparent 35%, color-mix(in oklab, var(--card) 72%, transparent) 70%, var(--card) 100%); }
@@ -251,9 +250,9 @@
 	.pbar-days [data-day-state='past'], .pbar-days.solid i { background: var(--primary); }
 	.pbar-days [data-day-state='today'] { background: var(--primary); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary); }
 	.pbar-days.solid { border-radius: 4px; background: color-mix(in oklab, var(--foreground) 22%, transparent); }
-	.pbar-days.solid i { flex: none; }
+	.pbar-days.solid i { flex: none; min-width: 8px; }
 	.pends { display: flex; justify-content: space-between; margin: 8px 0 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
-	.pnext { display: grid; gap: 1px; margin: 0; font-size: var(--fs-md); color: var(--muted-foreground); }
+	.pnext { display: grid; min-width: 0; overflow-wrap: anywhere; gap: 1px; margin: 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.pnext b { font-size: var(--fs-lg); color: var(--foreground); }
 	.done-list :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 	.again { display: flex; align-items: center; gap: 8px; padding: 0 10px 12px 14px; }

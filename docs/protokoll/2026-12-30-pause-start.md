@@ -4,7 +4,7 @@ Auftrag (Lukas): „Die Darstellung der Pause ist so langweilig.“ Drei Skizzen
 
 ## Gebaut
 
-- Karte: Foto beim Ausruhen, „Noch n Tage Pause“ (mit heute gezählt) bzw. „Letzter Pausentag“, ein Strich je Tag (ab 22 Tagen ein durchgehender Balken, bei einem Tag keiner), „seit … bis …“, „Danach geht’s weiter“ mit dem ersten Termin in den 7 Tagen nach der Pause (ohne Termin keine Zeile), „Pause heute beenden“.
+- Karte: Foto beim Ausruhen, „Noch n Tage Pause“ (mit heute gezählt) bzw. „Letzter Pausentag“, ein Strich je Tag (ab 22 Tagen ein durchgehender Balken, bei einem Tag keiner), „seit … bis …“, „Danach geht’s weiter“ mit dem ersten Termin nach der Pause (bis 8 Wochen voraus, auch Bonus) (ohne Termin keine Zeile), „Pause heute beenden“.
 - „Keine Erinnerungen …“ steht hinter dem Info-Knopf „Was heißt Pause?“; Grund, „Gute Besserung.“ und „Schönen Urlaub.“ bleiben sichtbar.
 - Wochenleiste: ein Band statt gestreifter Kreise, am Wochenrand offen, wenn die Pause weitergeht; heute gefüllt.
 - Serienzeile neben der Karte: „Deine Serie bleibt: 3 Wochen“; „pausiert bis …“ nur noch, wenn die Karte fehlt (laufende Einheit). Der Satz „Als Nächstes …“ im Kopf entfällt, wenn die Karte den Termin nennt.
@@ -25,3 +25,12 @@ Das Foto hängt nie vom Grund der Pause ab, und die Fotos für Frau und Mann wer
 - `stockphotos.mjs` lieferte für 24 alte Fotos minimal andere Dateien (Unsplash kodiert neu); übernommen sind nur die zwei neuen, alle übrigen bleiben byte-gleich.
 
 iOS: gleicher Build, keine native Änderung; `cqw` ab iOS 16 (die App nutzt Container-Einheiten schon).
+
+## Gegenprüfung
+
+Unabhängiger Durchgang am Code: 1 × P1, 6 × P2, 8 × P3.
+
+- Behoben: zwei Pausen direkt hintereinander zählen als eine (`pauseRun`; „Pause heute beenden“ lässt die zweite stehen und sagt das), Bildausschnitt in Puls und Klar, kräftigerer Rand am Band, nächster Termin auch über eine ausgelassene Woche hinweg, „Deine Serie bleibt“ nur noch in der Wochenkarte, langer Balken zählt heute als offen, Umbruch langer Routinennamen, Atlas-Titel, Kommentare, Referenz und Bildnachweise („Fotos von Menschen“).
+- Bewusst so: „Danach geht’s weiter“ nennt auch Bonus-Termine, wie die Karte „Als Nächstes“.
+- Schon vorher so, im Backlog: Läuft in der Pause eine Einheit, zeigt Start an Termin-Tagen die normale Heute-Karte; „Andere Routine starten“ fehlt in der Pause, wenn die Zeile im Schnellzugriff abgewählt ist.
+- Nicht geprüft: Darstellung in WebKit (nur in der CI) und am echten iPhone.

@@ -44,7 +44,7 @@
 		<SectionTitle icon={Scale} title="Lizenz" />
 		<div class="card text">
 			<!-- Gegliedert statt Absätze mit 40 Wörtern (UX-Prüfung K33); der Inhalt des Nachweises bleibt vollständig -->
-			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen. Die Fotos von Menschen beim Training haben eine eigene Lizenz, siehe <a href="#fotos">Fotos beim Training</a>. Einige wenige hat die App selbst mit KI erzeugt, wo keine Sammlung eine passende Zeichnung hat.</p>
+			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen. Die Fotos von Menschen haben eine eigene Lizenz, siehe <a href="#fotos">Fotos von Menschen</a>. Einige wenige hat die App selbst mit KI erzeugt, wo keine Sammlung eine passende Zeichnung hat.</p>
 			<ul class="facts">
 				<li>Lizenz: <b>Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0</b> (CC BY-SA 4.0). Unter diesen Bedingungen dürfen die Bilder geteilt und bearbeitet werden.</li>
 				<li>Die App selbst steht nicht unter dieser Lizenz.</li>
@@ -139,7 +139,7 @@
 	</section>
 
 	<section id="fotos">
-		<SectionTitle icon={Camera} title="Fotos beim Training" />
+		<SectionTitle icon={Camera} title="Fotos von Menschen" />
 		<div class="card text">
 			<p>Die Fotos von Menschen beim Training (Anmelden, Willkommen, Heute-Karte, Routinen, leerer Verlauf) und beim Ausruhen (Pause) stammen von Unsplash. Die {PHOTO_LICENSE.name} erlaubt die Nutzung ohne Nennung; die App nennt die Fotografinnen und Fotografen trotzdem. Für die App sind die Fotos zugeschnitten und verkleinert.</p>
 			<a href={PHOTO_LICENSE.url} target="_blank" rel="noopener">{PHOTO_LICENSE.name}<ExternalLink aria-hidden="true" /></a>

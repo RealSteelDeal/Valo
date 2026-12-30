@@ -318,6 +318,10 @@ test('Als Nächstes: nächster Eintrag nach heute, auch Bonus und in der nächst
 	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 9, 9) }).label, 'Fr 16:00');
 	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9) }).label, 'Di 16:00');
 	assert.equal(nextPlanned({ plan: [], list: rlist, now: MON }), null);
+	// nach einer Pause weiter voraus als eine Woche
+	const off = (k) => k < '2026-12-21';
+	assert.equal(nextPlanned({ plan: week, list: rlist, now: MON, paused: off }), null);
+	assert.equal(nextPlanned({ plan: week, list: rlist, now: MON, paused: off, days: 56 }).key, '2026-12-22');
 });
 
 test('lateToday: erst 2 h nach der Planzeit, dann „Heute nicht mehr?“ (Knopf „Termin verschieben“, L-S01)', () => {

@@ -322,7 +322,7 @@ test('Plan: Pause einlegen, Pause-Karte auf Start', async ({ page }, ti) => {
 	await S(page, ti, { id: 'plan-pause-hinweis', titel: 'Hinweis „Pause …“ mit Rückgängig', art: 'Popup', route: '/plan', quelle: 'src/lib/UndoToast.svelte', ausloeser: 'Pause einlegen › Pause …' });
 	await page.locator('nav a[href="/"]').first().click();
 	await expect(page.locator('.pause-card')).toBeVisible();
-	await S(page, ti, { id: 'start-pause', titel: 'Start – Pause bis … (Pause beenden)', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Plan › Pause einlegen › Start' });
+	await S(page, ti, { id: 'start-pause', titel: 'Start – Noch n Tage Pause (Pause heute beenden)', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Plan › Pause einlegen › Start' });
 	await page.locator('nav a[href="/plan"]').first().click();
 	await page.getByRole('button', { name: 'Pause einlegen' }).click();
 	await expect(dialog(page, 'Pause einlegen')).toBeVisible();

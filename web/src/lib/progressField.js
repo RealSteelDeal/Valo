@@ -298,6 +298,17 @@ export function pauseNow(prog, now = new Date()) {
 	return { current, next };
 }
 
+/** Laufende Pause samt lückenlos anschließender oder überlappender Pausen (rein) → { from, to } oder null, für die Karte auf Start. */
+export function pauseRun(prog, now = new Date()) {
+	const { current } = pauseNow(prog, now);
+	if (!current) return null;
+	const off = pausedDays(prog);
+	let { from, to } = current;
+	while (off(keyAdd(to, 1))) to = keyAdd(to, 1);
+	while (off(keyAdd(from, -1))) from = keyAdd(from, -1);
+	return { from, to };
+}
+
 /** Stand einer laufenden Pause in Tagen (rein): `total` gesamt, `done` vor heute vorbei, `left` übrig mit heute. */
 export function pauseDaysOf(span, now = new Date()) {
 	const total = ord(span.to) - ord(span.from) + 1;
