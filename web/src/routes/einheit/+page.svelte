@@ -1487,9 +1487,11 @@
 	}
 	$effect(() => {
 		if (band === 'off' || !s || s.ended || stepIdx !== 0 || previewStep || !stepEl) return;
-		const ro = new ResizeObserver(() => fitBand());
+		let raf = 0;
+		// erst im nächsten Bild: den Streifen im Beobachter selbst zu ändern meldet der Browser als „ResizeObserver loop“
+		const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitBand); });
 		ro.observe(stepEl);
-		return () => ro.disconnect();
+		return () => { ro.disconnect(); cancelAnimationFrame(raf); };
 	});
 	/** `at`: Ende (ms); bei einer vergessenen Einheit die letzte Eingabe (L-G01), sonst jetzt. */
 	function endTraining(at = Date.now()) {

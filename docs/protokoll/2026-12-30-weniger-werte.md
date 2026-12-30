@@ -14,7 +14,7 @@ Auftrag (Lukas, iPhone 12, zwei Bilder): „Die 3 zusätzlichen Werte kann ich i
 - Ohne eigene Wahl öffnet ein vorhandener Wert die Felder (nach „Übernehmen“). Ein anderes Gerät beginnt wieder zugeklappt.
 - Platz für den Knopf: Bei sechs Werten steht START neben dem Ring. „Letztes Mal“ braucht eine Zeile weniger.
 - Maße am iPhone 12 mit Safe Areas, Oberkante der Schrittleiste 733 px, Unterkante „Danach“: vor dem Start 731,6, mit sechs Werten 728,3, laufend mit sechs Werten 666,3. Nach einer Pause mit „Letztes Mal“ und drei Werten 756,5: „Danach“ ist dann angeschnitten, die Felder sind ganz da.
-- Fotostreifen: `ResizeObserver` am Schritt statt einmaliger Messung.
+- Fotostreifen: `ResizeObserver` am Schritt statt einmaliger Messung, ausgewertet erst im nächsten Bild (sonst meldet der Browser „ResizeObserver loop“, `melden.spec.js` fand es in der CI).
 
 ## Folgenprüfung (öffnet, schließt nicht)
 
