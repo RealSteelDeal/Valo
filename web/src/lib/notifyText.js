@@ -26,9 +26,9 @@ export const TEXTS = Object.freeze({
 	{ title: '✨ Extra-Runde gefällig?', body: '{name} zählt heute als Bonus. Nur wenn du Lust hast.' }
 ],
 	catchup: [
-	{ title: '🗓️ {name} nachholen?', body: '{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen.' },
-	{ title: '🗓️ Plan B für {name}', body: '{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen.' },
-	{ title: '🗓️ Neuer Termin für {name}?', body: 'Kein Problem. Wie wär’s {when}? Tippen zum Umplanen.' }
+	{ title: '🗓️ {name} nachholen?', body: '{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Verschieben.' },
+	{ title: '🗓️ Plan B für {name}', body: '{label} ist geplatzt, {when} wäre frei. Tippen, um den Termin zu verschieben.' },
+	{ title: '🗓️ Neuer Termin für {name}?', body: 'Kein Problem. Wie wär’s {when}? Tippen zum Verschieben.' }
 ],
 	weeklyEmpty: [
 	{ title: '📊 Neue Woche, neuer Anlauf', body: 'Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit.' },
@@ -42,7 +42,7 @@ export const TEXTS = Object.freeze({
 	// Erinnerung ans Wiegen (L-W04): ohne Zahl, ohne Ziel, ohne Namen eines Werts
 	weigh: { title: '⚖️ Kurz auf die Waage?', body: 'Eintragen dauert ein paar Sekunden.' },
 	// Wochenplanung neu (20. 12. 2026): ganz pausierte Woche ohne Einheit, „Woche planen“ ({tage} nur Tag und Art,
-	// {termine} „3 Termine“, Emoji 🗓️ wie „Woche umplanen“), Satz am Rückblick und „Morgen geht’s weiter“ (W4: gehört
+	// {termine} „3 Termine“, Emoji 🗓️ wie „Ausgefallenes nachholen“), Satz am Rückblick und „Morgen geht’s weiter“ (W4: gehört
 	// zur Trainingserinnerung, deren Schalter und Emoji; {name} Routine, {time} Planzeit)
 	weeklyPaused: { title: '📊 Pause-Woche, KW {kw}', body: 'Diese Woche war pausiert, deine Serie bleibt.' },
 	plan: [
@@ -118,7 +118,7 @@ export function pauseEndMessage(kind, name = '', hm = '') {
 	return fill(ausdauer ? TEXTS.pauseEndAusdauer : TEXTS.pauseEndKraft, '/', { name: routineLabel(name) || (ausdauer ? 'Ausdauer' : 'Kraft'), time: hm });
 }
 
-/** Mitteilung „Woche umplanen“ am Morgen `day` (wie CatchUpMessage in Go); `c` aus `catchUp`. */
+/** Mitteilung „Ausgefallenes nachholen“ am Morgen `day` (wie CatchUpMessage in Go); `c` aus `catchUp`. */
 export function catchUpMessage(c, day = new Date()) {
 	return fill(pick(TEXTS.catchup, dayIndex(day)), '/?umplanen', { name: routineLabel(c.miss.name), label: c.miss.label, when: c.options[c.pick].when });
 }

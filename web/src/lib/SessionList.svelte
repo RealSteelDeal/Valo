@@ -273,6 +273,7 @@
 	import CircleAlert from '@lucide/svelte/icons/circle-exclamation-point';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import Message from '$lib/Message.svelte';
+	import { placePhoto } from '$lib/stockPhotos.js';
 	import { activitySavedLine } from '$lib/momentLines.js';
 </script>
 
@@ -286,7 +287,7 @@
 	{:else if !rows.length && !offline}
 		<!-- Leerzustand (Einfach 3.3, R7 EmptyState): Titel, ein Satz, eine Aktion -->
 		<!-- L-V24/L-T77: ein Satz, Outline „Einheit starten“; läuft eine Einheit, „Einheit fortsetzen“ (L-V27) -->
-		<StartEmpty icon={ListChecks} title="Noch keine Einheiten" text="Starte deine erste Einheit oder trag eine vergangene nach." size="large" card class="slist-empty" data-empty="" />
+		<StartEmpty icon={ListChecks} photo={placePhoto('willkommen')} title="Noch keine Einheiten" text="Starte deine erste Einheit oder trag eine vergangene nach." size="large" card class="slist-empty" data-empty="" />
 	{:else}
 		<Segment options={[{ key: 'liste', label: 'Liste' }, { key: 'kalender', label: 'Kalender' }]} bind:value={view} label="Ansicht" size="sm" class="lview" onchange={writeListView} />
 		{#if choices.length > 1}

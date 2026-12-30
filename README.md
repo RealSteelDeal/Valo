@@ -166,13 +166,13 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Trainer: Trainingsprofil mit Einschränkungen („Meiden“, „mit Behandlungsteam klären“), Sätze je Muskelgruppe, Plan-Check, Tipps mit Quellen, Planvorschlag, Plan aktualisieren, Ziele als Stellschrauben, „Was fällt schwer?“
 - [x] Onboarding für neue Konten mit Plan-Vorschlag
 - [x] Kraft und Ausdauer als ein Topf (alle Cardio-Minuten und sonstige Aktivitäten gegen das Soll, zügige Minuten nach der WHO doppelt)
-- [x] Cardio-Werte je Gerät (zwei Hauptwerte und drei weitere aus Stufe, U/min, Schritte/min, Steigung, km/h, Watt, Distanz, Schritte, kcal laut Gerät, Höhenmeter, Stockwerke; dazu Ø Puls) mit Vorschlag „Zuletzt am … · Übernehmen“, Verlauf „Ausdauer“ mit Bestwerten je Gerät
+- [x] Cardio-Werte je Gerät (zwei Hauptwerte und drei weitere aus Stufe, U/min, Schritte/min, Steigung, km/h, Watt, Distanz, Schritte, kcal laut Gerät, Höhenmeter, Stockwerke; dazu Ø Puls) mit Vorschlag „Letztes Mal, … · Übernehmen“, Verlauf „Ausdauer“ mit Bestwerten je Gerät
 - [x] Melden: Sprechblase auf jeder Seite für Fehler oder Idee mit Text und optionalem Bild; liegt nur am eigenen Server
 - [x] Startseite: Heute bzw. „Als Nächstes“, Woche mit Ringen und Serie, Schnellzugriff; Verlauf mit Serienpfad, Kennzahlen, Übungen, Schulter, Einheiten; CSV- und JSON-Export
 - [x] Auswertung nach Zeitraum (24. 12. 2026): Überblick im Verlauf als Woche, Monat oder Jahr zum Blättern, Kalender im Monat, Jahresbild der Trainingstage, Trainingslast mit Ø 4 Wochen, „Zuletzt belastet“ mit Körperkarte
 - [x] Erfolge: Serie pausieren, Meilensteine, „Woche geschafft“, Bestwerte in Gold, „Dein Jahr“; abschaltbar
 - [x] Körper: Gewicht, Umfänge, eigene Messwerte, Ø 7 Tage, Ziel mit Zwischenzielen, BMI, Fortschrittsfotos, sonstige Aktivitäten
-- [x] Mitteilungen: Web Push, in der iPhone-App vom Server über Apple (verschlüsselt) bzw. lokal (Pause, Timer, Erinnerung, Hochladen, Wiegen, Wochenrückblick, Woche umplanen, Woche planen)
+- [x] Mitteilungen: Web Push, in der iPhone-App vom Server über Apple (verschlüsselt) bzw. lokal (Pause, Timer, Erinnerung, Hochladen, Wiegen, Wochenrückblick, Ausgefallenes nachholen, Woche planen)
 - [x] Puls: Brustgurt in der iPhone-App, Import aus Apple Health per Kurzbefehl (Web-App, am iPhone noch nicht getestet); Einheiten als Workout in Apple Health
 - [x] Kennzahlen: Anstrengung, Trainingslast, aktive kcal als Bereich (Compendium 2024), Grundumsatz (FAO)
 - [x] Konten und Datenschutz: Einladungs- und Reset-Codes (Einladen und Registrieren frei, seit die Betreiberangaben gesetzt sind), Einwilligungen, Datenschutzseite (Entwurf), Export, Konto löschen, Ende-zu-Ende-Verschlüsselung der Gesundheitsangaben und Fotos

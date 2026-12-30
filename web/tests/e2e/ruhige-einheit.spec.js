@@ -22,9 +22,23 @@ test('✕: Sheet mit allen Wegen hinaus; „Zum Start“ lässt die Einheit lauf
 	await expect(sheet.locator('.state')).toHaveText(/^\d+:\d\d · /);
 	await expect(sheet.getByRole('button', { name: 'Einheit beenden', exact: true })).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Einheit verwerfen' })).toBeVisible();
-	await expect(sheet.getByRole('button', { name: 'Weitermachen' })).toBeVisible();
+	// Bedienfragen 1 B (Lukas 29. 12. 2026): Weitermachen nur über ×; „Verwerfen“ als Textknopf unter „Zum Start“
+	await expect(sheet.getByRole('button', { name: 'Weitermachen' })).toHaveCount(0);
+	await expect(sheet.getByRole('button', { name: 'Schließen' })).toBeVisible();
+	const home = sheet.getByRole('link', { name: 'Zum Start Einheit läuft weiter' });
+	const drop = sheet.getByRole('button', { name: 'Einheit verwerfen' });
+	await expect(home.locator('small')).toHaveText('Einheit läuft weiter');
+	await expect(drop).toHaveClass(/tl-textbtn/);
+	await expect.poll(async () => (await drop.boundingBox()).height).toBeGreaterThanOrEqual(44); // erst nach dem Einblenden volle Größe
+	const [hb, db] = [await home.boundingBox(), await drop.boundingBox()];
+	expect(db.y).toBeGreaterThan(hb.y + hb.height + 12);
+	// Rückfrage zum Verwerfen: „Weitermachen“ führt zurück in die Einheit, nicht ins Sheet davor
+	await drop.click();
+	await page.getByRole('dialog', { name: 'Einheit verwerfen?' }).getByRole('button', { name: 'Weitermachen' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).click();
 	await expect(sheet.getByRole('button', { name: 'Fehler oder Idee melden' })).toBeVisible();
-	await sheet.getByRole('link', { name: 'Zum Start, Einheit läuft weiter' }).click();
+	await sheet.getByRole('link', { name: 'Zum Start Einheit läuft weiter' }).click();
 	await expect(page).toHaveURL(/\/$/);
 	expect(await page.evaluate(() => !!JSON.parse(localStorage.getItem('tl-live') || 'null')?.sid)).toBe(true);
 });

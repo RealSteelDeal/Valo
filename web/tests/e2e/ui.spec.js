@@ -163,7 +163,7 @@ test('Fokus: ein Schritt nach dem anderen, Supersatz zusammen, Stepper und Satz-
 	const h = page.getByRole('heading', { level: 2 });
 	await expect(h).toHaveText(['Aufwärmen']); // Liste: wartet auf die Einheit statt der Startseite (Seitenübergang), genau ein h2
 	await expect(page.locator('.it')).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Nächster Schritt' })).toHaveAttribute('aria-label', /^Überspringen:/);
+	await expect(page.getByRole('button', { name: 'Nächster Schritt' })).toHaveAttribute('aria-label', /^Weiter: nächster Schritt$/);
 	// Ausdauer ohne Timer erledigt: im Menü ⋯ (ruhige Einheit 18. 12. 2026)
 	await page.locator('section.step .thead').getByRole('button', { name: 'Mehr zu Crosstrainer, Rad' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: /^Ohne Timer erledigt/ }).click();

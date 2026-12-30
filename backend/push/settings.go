@@ -117,7 +117,7 @@ type Settings struct {
 	Reminder bool   `json:"reminder"`
 	Upload   bool   `json:"upload"`
 	Weekly   bool   `json:"weekly"`
-	// Catchup: Mitteilung „Woche umplanen“ am Morgen nach einem ausgefallenen Krafttag (Variante C, 8. 12. 2026);
+	// Catchup: Mitteilung „Ausgefallenes nachholen“ am Morgen nach einem ausgefallenen Krafttag (Variante C, 8. 12. 2026);
 	// Vorgabe aus (G), fehlt bei älteren Clients.
 	Catchup bool      `json:"catchup"`
 	Plan    []PlanDay `json:"plan"`

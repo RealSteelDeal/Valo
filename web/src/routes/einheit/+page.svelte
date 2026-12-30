@@ -229,7 +229,7 @@
 	let statsData = $state.raw(cachedStatsData());
 	const pastEntries = $derived(knownEntries(statsData, catalog));
 	const history = $derived(pastEntries.flatMap((e) => e.sets));
-	// Cardio-Werte: Vorschlag „Zuletzt …“ aus dem letzten Teil am selben Gerät (nichts wird still übernommen)
+	// Cardio-Werte: Vorschlag „Letztes Mal, …“ aus dem letzten Teil am selben Gerät (nichts wird still übernommen)
 	const pastCardio = $derived(cardioParts(pastEntries));
 	const lastCardio = $derived.by(() => (pastCardio, new Map()));
 	function lastValuesOf(device) {
@@ -417,13 +417,13 @@
 	}
 	// ✕-Sheet (Skizze komplett-11): nur eine offene, nicht weggelassene Schulter-Vorbereitung wird genannt (Nie verstecken)
 	const prepOpen = () => steps.find((st) => st.kind === 'check' && /schulter/i.test(st.blockName || '') && !stepDone(st) && !skipped(st.blockId))?.blockName || '';
-	// Schritt begonnen (9. 12. 2026): Timer gelaufen, Satz erfasst oder Haken gesetzt; steuert „Überspringen“ | „Vorschau“ | „Weiter“
+	// Schritt begonnen (9. 12. 2026): Timer gelaufen, Satz erfasst oder Haken gesetzt; steuert Aussehen und Namen von ›: „Weiter“ | „Vorschau“ | „Weiter“ (offen heißt seit 29. 12. 2026 auch „Weiter“, weil nichts übersprungen wird)
 	const stepStarted = (st) => !!st && st.items.some((it) => {
 		if (st.kind === 'timer') { const t = timer(it); return !!t.since || timerLeft(t, now) < secOf(it); }
 		return (s.sets[it.id]?.length ?? 0) > 0 || !!s.checks[it.id];
 	});
 	const nextMode = $derived(!cur ? 'skip' : stepDone(cur) ? 'next' : stepStarted(cur) ? 'preview' : 'skip');
-	const NEXT_LABELS = { skip: 'Überspringen', preview: 'Vorschau', next: 'Weiter' };
+	const NEXT_LABELS = { skip: 'Weiter', preview: 'Vorschau', next: 'Weiter' };
 	// „Vorschau“ merkt sich den laufenden Schritt; dort führt eine Zeile zurück, solange er nicht fertig ist
 	let previewFrom = $state(null);
 	const previewStep = $derived(previewFrom && cur && previewFrom !== cur.id ? steps.find((x) => x.id === previewFrom && !stepDone(x)) ?? null : null);

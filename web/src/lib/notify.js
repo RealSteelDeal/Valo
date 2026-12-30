@@ -14,7 +14,7 @@ export const DEFAULT_NOTIFY = Object.freeze({
 	reminder: true,
 	upload: true,
 	weekly: true,
-	// Woche umplanen per Mitteilung (Variante C, 8. 12. 2026): Vorgabe aus, nur auf eigenen Wunsch (G)
+	// Ausgefallenes nachholen per Mitteilung (Variante C, 8. 12. 2026): Vorgabe aus, nur auf eigenen Wunsch (G)
 	catchup: false,
 	plan: [
 		{ day: 1, time: '16:00', kind: 'kraft' },

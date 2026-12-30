@@ -234,6 +234,13 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await expect(page.locator('p.vol')).toHaveCount(0);
 
 	const bp = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Beinpresse' }) });
+	// Bild am Namen öffnet die Übungsseite, das Formular bleibt (Lukas 29. 12. 2026, Bedienfragen 5 A)
+	await bp.getByRole('button', { name: /^Anleitung: Beinpresse/ }).click();
+	const guide = page.getByRole('dialog', { name: /Beinpresse/ });
+	await expect(guide).toBeVisible();
+	await guide.getByRole('button', { name: 'Schließen' }).click();
+	await expect(guide).toHaveCount(0);
+	await expect(toggles).toHaveCount(7);
 	await bp.getByRole('button', { name: 'Nicht gemacht' }).click();
 	await expect(toggles).toHaveCount(6);
 	await expect(page.locator('.toast')).toContainText('Beinpresse: nicht gemacht');
@@ -262,6 +269,8 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await expect(page.getByLabel(/^Sekunden Unterarmstütz.* Satz 1$/)).toBeVisible();
 	await plk.locator('.extoggle').click();
 	await expect(plk.locator('.dropmark')).toHaveText('wird weggelassen');
+	await expect(plk.getByRole('button', { name: 'Nicht gemacht' })).toHaveCount(0); // steht neben „+ Satz“, also erst aufgeklappt
+	await plk.locator('.extoggle').click();
 	await plk.getByRole('button', { name: 'Nicht gemacht' }).click();
 	await expect(toggles).toHaveCount(7);
 

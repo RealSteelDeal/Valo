@@ -1,7 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, chooseAct } from '../helpers/mock-api.js';
 
-// Cardio-Werte (9. 12. 2026, Karte je Gerät seit 18. 12. 2026): Felder je Gerät, Vorschlag „Zuletzt …“ mit „Übernehmen“, Verlauf → „Ausdauer“.
+// Cardio-Werte (9. 12. 2026, Karte je Gerät seit 18. 12. 2026): Felder je Gerät, Vorschlag „Letztes Mal, …“ mit „Übernehmen“, Verlauf → „Ausdauer“.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12 });
 
@@ -13,7 +13,7 @@ const past = () => presetSessions([
 	{ started: daysAgo(3), cardio: [cross({ minutes: 12, distance_km: 2.1, avg_hr: 126 }), { phase: 'ausdauer', role: 'main', device: 'rad', minutes: 20, watts: 120, rpm: 85, distance_km: 8 }] }
 ]);
 
-test('Timer-Karte (18. 12. 2026): Gerät als Titel, Ø Puls und zwei Hauptwerte, drei weitere aufklappbar; „Zuletzt“ erst mit „Übernehmen“', async ({ page }) => {
+test('Timer-Karte (18. 12. 2026): Gerät als Titel, Ø Puls und zwei Hauptwerte, drei weitere aufklappbar; „Letztes Mal“ erst mit „Übernehmen“', async ({ page }) => {
 	const db = await mockApi(page, { preset: past() });
 	await login(page);
 	await startRoutine(page);
@@ -32,7 +32,7 @@ test('Timer-Karte (18. 12. 2026): Gerät als Titel, Ø Puls und zwei Hauptwerte,
 	await expect(step.getByRole('textbox', { name: /^Watt / })).toHaveCount(0);
 	await expect(step.getByRole('textbox', { name: /^Schritte / })).toHaveCount(0);
 	const last = step.locator('.lastbox');
-	await expect(last).toContainText('Zuletzt am');
+	await expect(last).toContainText('Letztes Mal, ');
 	await expect(last).toContainText('Stufe 8');
 	await expect(last).not.toContainText('1.400');
 	await last.getByRole('button', { name: /^Übernehmen: Werte vom letzten Mal/ }).click();
@@ -57,7 +57,7 @@ test('Timer-Karte (18. 12. 2026): Gerät als Titel, Ø Puls und zwei Hauptwerte,
 	expect(db.cardio_logs.find((c) => c.device === 'crosstrainer' && c.distance_km === 1.8).steps || 0).toBe(0);
 });
 
-test('Abschluss: Rad mit Stufe, U/min und weiteren Werten, „Zuletzt“ auch dort', async ({ page }) => {
+test('Abschluss: Rad mit Stufe, U/min und weiteren Werten, „Letztes Mal“ auch dort', async ({ page }) => {
 	await mockApi(page, { preset: past() });
 	await login(page);
 	await startRoutine(page);

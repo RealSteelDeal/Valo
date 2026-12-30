@@ -318,7 +318,7 @@ test('Tag B: Unterbrechungen, Funkloch, zweites Gerät', async ({ browser, page 
 	j.begin('Start bis Bankdrücken (Aufwärmen übersprungen)');
 	await j.tap(page.getByRole('button', { name: 'Starten: Brust & Rücken', exact: true }), 'Starten');
 	await page.waitForURL(/einheit/);
-	await j.tap(page.locator('.stepnav .nav.next'), 'Überspringen');
+	await j.tap(page.locator('.stepnav .nav.next'), 'Weiter');
 	await page.waitForTimeout(500);
 	await j.snap(page, 'bankdruecken');
 

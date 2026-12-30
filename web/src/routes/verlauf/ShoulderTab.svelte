@@ -10,7 +10,7 @@
 	import Activity from '@lucide/svelte/icons/activity';
 	import { useHistory } from './context.js';
 
-	// Reiter „Schulter“: Schulterwert je Einheit im gewählten Zeitraum (29. 12. 2026, wie bei Ausdauer); „Zuletzt“ und
+	// Reiter „Schulter“: Schulterwert je Einheit im gewählten Zeitraum (29. 12. 2026, wie bei Ausdauer); „Letztes Mal“ und
 	// „Ø letzte 5“ gelten immer für die neuesten Einheiten.
 	const hs = useHistory();
 	const { fmtDay } = hs;
@@ -37,7 +37,7 @@
 			<p class="mute">In diesem Zeitraum gibt es keinen Schulterwert.</p>
 		{/if}
 		<div class="facts">
-			<div><span class="k">Zuletzt</span><b>{shoulder[shoulder.length - 1].value}</b></div>
+			<div><span class="k">Letztes Mal</span><b>{shoulder[shoulder.length - 1].value}</b></div>
 			<div><span class="k">Ø letzte 5</span><b>{fmtNum(shoulder.slice(-5).reduce((a, p) => a + p.value, 0) / Math.min(5, shoulder.length))}</b></div>
 			<div><span class="k">Einheiten</span><b>{shown.length}</b></div>
 		</div>

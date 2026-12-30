@@ -34,7 +34,7 @@ Geprüft wird die **Web-App** (`https://training.schuetters.at`, in Safari und v
 ## Teil 3: Mitteilungen einrichten
 
 - [ ] **3.1 Einschalten und Test:** In der installierten App Einstellungen → Mitteilungen → „Mitteilungen einschalten“ → „Test senden“, Handy sperren. **Erwartet:** iOS fragt erst nach dem Tipp auf „Mitteilungen einschalten“; „👋 Valo meldet sich“ erscheint auf dem Sperrbildschirm, das Emoji steht sauber vor dem Titel. („from Valo“ darunter setzt iOS selbst, das lässt sich nicht ändern.)
-- [ ] **3.2 Für Teil 8 einschalten:** „Pausen- und Timer-Ende“, „Erinnerung an die Einheit“, „Woche umplanen“, „Wochenrückblick“, „Woche planen“ und „Ans Wiegen erinnern“ einschalten. **Erwartet:** Unter den Schaltern steht „Gespeichert“; zurück in der Liste steht bei Mitteilungen „An“.
+- [ ] **3.2 Für Teil 8 einschalten:** „Pausen- und Timer-Ende“, „Erinnerung an die Einheit“, „Ausgefallenes nachholen“, „Wochenrückblick“, „Woche planen“ und „Ans Wiegen erinnern“ einschalten. **Erwartet:** Unter den Schaltern steht „Gespeichert“; zurück in der Liste steht bei Mitteilungen „An“.
 
 ## Teil 4: Seiten ansehen und Felder bedienen
 
@@ -71,7 +71,7 @@ Vorher in Einstellungen → Im Studio „Ton bei Pausen- und Timer-Ende“, „V
 - [ ] **5.8 Pausen-Ende gesperrt:** Satz abhaken, Handy sperren. **Erwartet:** Am Ende der Pause kommt eine Mitteilung („⏱️ Pause vorbei“ oder eine der drei anderen Fassungen), hörbar.
 - [ ] **5.9 Ausdauer-Timer gesperrt:** Einen Ausdauer-Teil mit 20 min starten, Handy sperren. Die Hinweise kommen nur, solange der Trainer spricht („Erfolge zeigen“ an, Verschlüsselung entsperrt, Schulterwert nicht gestiegen); sonst kommt nur das Ende. **Erwartet:** „⏳ 🔟 Minuten übrig“ zur Halbzeit und „⏳ 3️⃣ Minuten übrig“ zur richtigen Zeit, die Ziffern-Emojis stehen sauber; am Ende kommt „✅ …: geschafft!“ bzw. „… im Ziel“ **hörbar**, obwohl sie die Mitteilung „noch 3“ ersetzt.
 - [ ] **5.10 Countdown sichtbar:** Den Timer zu Ende laufen lassen, während du hinsiehst. **Erwartet:** Der Ring färbt sich in Stufen um, am Ende Funken bzw. Konfetti ohne Ruckeln; die Ansage kommt kurz danach.
-- [ ] **5.11 Gerätewerte in der Pause:** Am Ausdauer-Teil den Timer anhalten und Werte eintragen (Ø Puls, die zwei Hauptwerte, „Weitere Werte“ aufklappen). **Erwartet:** Felder gut zu treffen, Tastatur verdeckt das aktive Feld nicht, „Zuletzt am …“ lässt sich übernehmen.
+- [ ] **5.11 Gerätewerte in der Pause:** Am Ausdauer-Teil den Timer anhalten und Werte eintragen (Ø Puls, die zwei Hauptwerte, „Weitere Werte“ aufklappen). **Erwartet:** Felder gut zu treffen, Tastatur verdeckt das aktive Feld nicht, „Letztes Mal, …“ lässt sich übernehmen.
 - [ ] **5.12 Abschluss-Regler:** Im Abschluss „Anstrengung“ (und, falls gefragt, „Schulter“) erst antippen, dann ziehen. **Erwartet:** Ein Tipp setzt den Wert an der Stelle des Fingers, Ziehen folgt dem Finger, je Stufe ein Tick; die Seite scrollt dabei nicht weg.
 - [ ] **5.13 Speichern und Feier:** Einheit speichern. **Erwartet:** Die Zusammenfassung zeigt dasselbe Foto wie Schritt 1 und die Heute-Karte vor dem Start; die Feier läuft flüssig. Zurück auf Start: bei erfülltem Soll läuft die Wochen-Folge kurz (höchstens etwa 2 s). Die nächste Heute-Karte zeigt ein anderes Foto.
 - [ ] **5.14 Rest kürzen:** Mitten in der Einheit die Liste öffnen → „Rest kürzen“ → 10 min → „Rest kürzen · ca. … min“, danach im Hinweis „Rückgängig“. **Erwartet:** Erst schließt die Liste, dann kommt das Sheet (nie beide übereinander); Erfasstes bleibt stehen, nach „Rückgängig“ ist alles wie vorher.
@@ -107,7 +107,7 @@ Anleitung: Einstellungen → „Puls aus Apple Health“ bzw. [`kurzbefehl-puls.
 - [ ] **8.3 Speichern an einem Gerät:** Das iPad auf der Einheit stehen lassen, am iPhone speichern, dann das iPad in den Vordergrund holen. **Erwartet:** Das iPad meldet „Einheit schon gespeichert“ mit „Zum Start“ (stand es auf Start, verschwindet die Einheit dort ohne Meldung); im Verlauf steht die Einheit einmal.
 - [ ] **8.4 Pausengrund ohne Verschlüsselung (nur wenn die Verschlüsselung aus ist):** Am iPhone eine Pause mit Grund anlegen, am iPad dieselbe Pause ansehen. **Erwartet:** Am iPhone steht unter den Chips „Bleibt auf diesem Gerät, bis du die Verschlüsselung einrichtest.“; am iPad steht die Pause ohne Grund. Reicht dir der Hinweis so, oder hättest du ihn am iPad noch einmal erwartet?
 - [ ] **8.5 Erinnerung an die Einheit:** An einem Trainingstag das Handy gesperrt lassen. **Erwartet:** Die Erinnerung kommt zur eingestellten Zeit mit dem Namen der Routine; der Tipp öffnet die App auf Start. Einmal bei ganz geschlossener App und einmal bei App im Hintergrund auf einer anderen Seite antippen und notieren, wo du landest.
-- [ ] **8.6 Woche umplanen:** Eine geplante Kraft-Einheit ausfallen lassen. **Erwartet:** Am nächsten Morgen kommt „🗓️ … nachholen?“ (oder eine der anderen Fassungen), der Tipp öffnet das Umplanen. Kommt am selben Tag auch die Trainingserinnerung, bleiben beide nebeneinander stehen.
+- [ ] **8.6 Ausgefallenes nachholen:** Eine geplante Kraft-Einheit ausfallen lassen. **Erwartet:** Am nächsten Morgen kommt „🗓️ … nachholen?“ (oder eine der anderen Fassungen), der Tipp öffnet das Sheet zum Verschieben. Kommt am selben Tag auch die Trainingserinnerung, bleiben beide nebeneinander stehen.
 - [ ] **8.7 Wiegen:** Am Tag der Wiege-Erinnerung nichts eintragen. **Erwartet:** „⚖️ Kurz auf die Waage?“ kommt und bleibt neben einer Trainingserinnerung stehen; der Tipp öffnet Körper mit dem Gewichtsfeld.
 - [ ] **8.8 Woche planen und Wochenrückblick:** Den Sonntag abwarten. **Erwartet:** Der Rückblick („📊 …“) kommt, je nach Einstellung mit dem Satz zur Planung oder mit eigener Mitteilung „🗓️ …“; der Tipp auf den Rückblick ohne Planungssatz landet im Verlauf (Überblick), mit Planungssatz und bei der eigenen Mitteilung in „Deine neue Woche“.
 
@@ -161,7 +161,7 @@ Woher jeder Punkt kommt und welcher Backlog-Eintrag damit erledigt ist. Neue Ger
 | 5.3 | Protokoll `2026-12-06-einfach-e8.md` |
 | 5.4 | Backlog „Am Gerät ansehen“ (Schrittleiste) |
 | 5.4a | Protokoll `2026-12-29-einheit-iphone12.md` |
-| 5.8, 5.9, 8.6, 8.7 | Backlog „Mitteilungen am Gerät (Prüfung 19. 12. 2026)“, „Gerätetests am iPhone“ (Woche umplanen) |
+| 5.8, 5.9, 8.6, 8.7 | Backlog „Mitteilungen am Gerät (Prüfung 19. 12. 2026)“, „Gerätetests am iPhone“ (Ausgefallenes nachholen) |
 | 5.10 | Backlog „Countdown-Reste“, Protokoll `2026-12-18-countdown.md` |
 | 5.11 | Protokoll `2026-12-09-cardio-werte.md` |
 | 5.12 | Backlog „Abschluss: Reste“ (Regler), Protokoll `2026-12-19-abschluss.md` |

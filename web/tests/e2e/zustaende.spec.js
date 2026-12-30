@@ -202,7 +202,7 @@ for (const width of [390, 360]) {
 			await page.goto('/verlauf?tab=einheiten');
 			const empty = page.locator('[data-empty]');
 			await expect(empty.getByRole('heading', { name: 'Noch keine Einheiten' })).toBeVisible();
-			await expect(empty.locator('.tl-empty-icon svg')).toBeVisible();
+			await expect(empty.locator('img.tl-empty-photo')).toBeVisible();
 			const v = await firstView(page);
 			// L-V24: ein Satz und Outline „Einheit starten“ (L-S08: öffnet das Start-Sheet auf Start)
 			expect(v.primaries).toEqual([]);

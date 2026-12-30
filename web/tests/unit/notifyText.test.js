@@ -59,9 +59,9 @@ test('Wochenrückblick: Lob je nach Stand, neutral ohne Ziel und bei Bestandskon
 test('Umplanen, Pause, Timer, Upload, Test', () => {
 	const c = { miss: { name: 'Kraft A', label: 'Montag' }, options: [{ when: 'am Donnerstag' }], pick: 0 };
 	assert.deepEqual([0, 1, 2].map((i) => catchUpMessage(c, new Date(2026, 11, 9 + i)).body), [
-		'Montag hat nicht geklappt, kein Drama. Vorschlag: am Donnerstag. Tippen zum Umplanen.',
-		'Montag ist geplatzt, am Donnerstag wäre frei. Tippen, um die Woche umzuplanen.',
-		'Kein Problem. Wie wär’s am Donnerstag? Tippen zum Umplanen.'
+		'Montag hat nicht geklappt, kein Drama. Vorschlag: am Donnerstag. Tippen zum Verschieben.',
+		'Montag ist geplatzt, am Donnerstag wäre frei. Tippen, um den Termin zu verschieben.',
+		'Kein Problem. Wie wär’s am Donnerstag? Tippen zum Verschieben.'
 	]);
 	assert.deepEqual([0, 1, 2, 3, 4].map(restTitle), [...TEXTS.rest, TEXTS.rest[0]]);
 	assert.deepEqual(timerMessage('Aufwärmen', 0), { title: '✅ Aufwärmen: geschafft!', body: 'Zeit ist um. Tippen, um weiterzumachen.', url: '/einheit' });

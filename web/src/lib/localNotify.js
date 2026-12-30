@@ -31,7 +31,7 @@ const WEEKLY = { day: 0, hour: 19 };
 const WEEKLY_TIME = '19:00';
 /** „Morgen geht’s weiter“ am letzten Pausentag um 18:00 (PauseEndTime in Go, G). */
 const PAUSE_END_TIME = [18, 0];
-/** Woche umplanen per Mitteilung (Variante C): am Morgen nach dem ausgefallenen Krafttag (G), wie CatchUpTime in Go. */
+/** Ausgefallenes nachholen per Mitteilung (Variante C): am Morgen nach dem ausgefallenen Krafttag (G), wie CatchUpTime in Go. */
 export const CATCHUP_TIME = '07:30';
 
 let mod = null;
@@ -157,7 +157,7 @@ export const weekForAccount = (week, record) => ({ ...week, noShoulder: !!week.n
 export { reminderMessage, weeklyMessage, catchUpMessage };
 
 /**
- * Mitteilungen „Woche umplanen“ der nächsten Tage: je ausgefallenem Krafttag höchstens eine, am Morgen danach um
+ * Mitteilungen „Ausgefallenes nachholen“ der nächsten Tage: je ausgefallenem Krafttag höchstens eine, am Morgen danach um
  * `CATCHUP_TIME`, nur wenn `catchUp` an diesem Morgen einen freien Tag findet. Künftige Einheiten kennt das Gerät
  * nicht: Wird der Tag doch trainiert, plant die Outbox-Änderung neu und die Mitteilung fällt weg.
  */

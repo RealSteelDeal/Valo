@@ -347,7 +347,7 @@ test('„Danach“-Karte springt beim Antippen zum nächsten Schritt', async ({ 
 	await expect(page.locator('.nav.ov')).toHaveAttribute('aria-label', /^2\//);
 });
 
-test('Knopf unten rechts: Überspringen → Vorschau (mit Zeile zurück) → Weiter; Timer Fortsetzen; Countdown-Stufen (Grün in der letzten Minute), Puls je Sekunde in den letzten 10 s', async ({ page }) => {
+test('Knopf unten rechts: Weiter (offen) → Vorschau (mit Zeile zurück) → Weiter; Timer Fortsetzen; Countdown-Stufen (Grün in der letzten Minute), Puls je Sekunde in den letzten 10 s', async ({ page }) => {
 	await page.clock.install();
 	await mockApi(page, { preset: kraft3() });
 	await login(page);
@@ -355,7 +355,7 @@ test('Knopf unten rechts: Überspringen → Vorschau (mit Zeile zurück) → Wei
 	const next = page.locator('.stepnav .next');
 	await expect(next).toHaveAttribute('data-mode', 'skip');
 	// nur das Symbol ›, die Funktion steht im Namen (ruhige Einheit 18. 12. 2026)
-	await expect(next).toHaveAttribute('aria-label', /^Überspringen:/);
+	await expect(next).toHaveAttribute('aria-label', /^Weiter: nächster Schritt$/);
 	await expect(next).not.toHaveClass(/primary/);
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await expect(next).toHaveAttribute('aria-label', /^Vorschau:/);

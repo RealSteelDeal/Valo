@@ -263,6 +263,6 @@ Neu seit dem Entwurf und hier eingeordnet:
 - Einstellungen als Liste (28. 12. 2026): T3, je Zeile der Stand in einem Wort („An“, „Ton aus“, „Noch offen“).
 - Countdown (Abspiel-Seite, Runde 8): „Geschafft“ im Ring, bei Ausdauer klein „+m:ss Überzeit“, nach 1 min Überzeit die Frage „Noch etwas dranhängen?“ mit „+5 min“ und „Fertig“. Tonlage T2 (Ansage, kein Lob); die Frage kommt nicht neben der Hinweiskarte „Ziel geschafft“ als zweiter Trainersatz.
 - Abschluss-Animationen: Bereich fertig mit Funken, Einheit fertig mit Konfetti (Wahl des Nutzers, gegen die frühere Empfehlung C1 im Animationskonzept). Gedämpft (E3) ohne Konfetti und ohne Trainersatz.
-- Stockfotos (PR 187): „Noch keine Einheit“ mit „Die erste Einheit zählt sofort zum Soll.“ im leeren Verlauf ist ein leerer Zustand (T3). Cardio-Karte (PR 188): „Zuletzt am 14.12.“, „Übernehmen“, „Weitere Werte (3)“, „Jetzt Werte vom Gerät ablesen“ sind T2.
+- Stockfotos (PR 187): „Noch keine Einheit“ mit „Die erste Einheit zählt sofort zum Soll.“ im leeren Verlauf ist ein leerer Zustand (T3). Cardio-Karte (PR 188): „Letztes Mal, 14.12.“, „Übernehmen“, „Weitere Werte (3)“, „Jetzt Werte vom Gerät ablesen“ sind T2.
 
 Tests: `regeln.test.js` (Abschnitt 7, Tonlage: kein Ausrufezeichen nach einem Wort, kein Emoji, Verbotsliste; in `notifyText.js` gelten Emoji und „!“ als erlaubt, die Verbotsliste aber auch), `trainerLines.test.js` (Länge, sprechbar, fest je Woche), `voice.test.js` (Vorräte der Einheit).

@@ -130,7 +130,7 @@
 	.donenote :global(svg) { width: 16px; height: 16px; }
 	.hintline { margin: 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
-	/* Cardio-Werte (18. 12. 2026): drei Spalten (Ø Puls + zwei Hauptwerte), Beschriftung einzeilig; „Zuletzt“ als Fläche */
+	/* Cardio-Werte (18. 12. 2026): drei Spalten (Ø Puls + zwei Hauptwerte), Beschriftung einzeilig; „Letztes Mal“ als Fläche */
 	/* Abstand zählt ab der Kante der Taste darüber (Relief, --key-h) */
 	.vals { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: calc(14px + var(--key-h)); }
 	/* Beschriftung unter dem Feld wie bei den Reglern der Kraftkarte */

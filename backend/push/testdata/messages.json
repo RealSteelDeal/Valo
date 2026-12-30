@@ -57,15 +57,15 @@
 	"catchup": [
 		{
 			"title": "🗓️ {name} nachholen?",
-			"body": "{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen."
+			"body": "{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Verschieben."
 		},
 		{
 			"title": "🗓️ Plan B für {name}",
-			"body": "{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen."
+			"body": "{label} ist geplatzt, {when} wäre frei. Tippen, um den Termin zu verschieben."
 		},
 		{
 			"title": "🗓️ Neuer Termin für {name}?",
-			"body": "Kein Problem. Wie wär’s {when}? Tippen zum Umplanen."
+			"body": "Kein Problem. Wie wär’s {when}? Tippen zum Verschieben."
 		}
 	],
 	"weeklyEmpty": [

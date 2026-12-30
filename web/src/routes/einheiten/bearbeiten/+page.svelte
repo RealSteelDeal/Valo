@@ -30,6 +30,7 @@
 	import { holder } from '$lib/gesture';
 	import SetDetailSheet from '$lib/SetDetailSheet.svelte';
 	import { recentKeys } from '$lib/exercises';
+	import ExerciseSheet from '$lib/ExerciseSheet.svelte';
 	import { cachedStatsData, knownEntries } from '$lib/stats';
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
@@ -256,6 +257,8 @@
 	let setFor = $state(null); // { i, j, title, name, tracking, unit, step }
 	const keepSet = holder();
 	const setView = $derived(keepSet(setFor));
+	let help = $state(null); // Übungsseite hinter dem Bild am Namen
+	const openHelp = (key) => (help = catEx(key));
 	const catEx = (key) => catalog?.exercises.find((x) => x.key === key) || null;
 	function kgStep(key) {
 		const ex = catEx(key);
@@ -914,7 +917,7 @@
 		deviceOptions, removeCardio, show, cdetOpen, hasDetail, addCardio,
 		get form() { return form; },
 		get mode() { return mode; },
-		rowLabels, isOpen, dropExercise, catEx, openSwap, openSet, exErrKeys, exErrText, addSetAndOpen, usePlanned, removeSet, addSet, openPicker,
+		rowLabels, isOpen, dropExercise, catEx, openHelp, openSwap, openSet, exErrKeys, exErrText, addSetAndOpen, usePlanned, removeSet, addSet, openPicker,
 		get exOpen() { return exOpen; },
 		rejectText, whenText, startEdit,
 		get rejected() { return rejected; },
@@ -1106,6 +1109,8 @@
 		onclose={() => (swapFor = null)}
 	/>
 {/if}
+
+<ExerciseSheet ex={help} history={safeHistory} onclose={() => (help = null)} />
 
 <SetDetailSheet open={!!setFor} view={setView} set={setView && form?.exercises[setView.i]?.sets[setView.j]} onsave={saveSet} ondelete={deleteFromSheet} onclose={() => (setFor = null)} />
 

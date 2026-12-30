@@ -106,9 +106,9 @@ func TestWeeklyStates(t *testing.T) {
 func TestCatchUpTexts(t *testing.T) {
 	c := CatchUp{Label: "Montag", Name: "Kraft A", When: "am Donnerstag"}
 	for i, want := range []string{
-		"🗓️ Kraft A nachholen?|Montag hat nicht geklappt, kein Drama. Vorschlag: am Donnerstag. Tippen zum Umplanen.",
-		"🗓️ Plan B für Kraft A|Montag ist geplatzt, am Donnerstag wäre frei. Tippen, um die Woche umzuplanen.",
-		"🗓️ Neuer Termin für Kraft A?|Kein Problem. Wie wär’s am Donnerstag? Tippen zum Umplanen.",
+		"🗓️ Kraft A nachholen?|Montag hat nicht geklappt, kein Drama. Vorschlag: am Donnerstag. Tippen zum Verschieben.",
+		"🗓️ Plan B für Kraft A|Montag ist geplatzt, am Donnerstag wäre frei. Tippen, um den Termin zu verschieben.",
+		"🗓️ Neuer Termin für Kraft A?|Kein Problem. Wie wär’s am Donnerstag? Tippen zum Verschieben.",
 	} {
 		m := CatchUpMessage(c, time.Date(2026, 12, 9+i, 7, 30, 0, 0, vienna)) // 9. 12. 2026 = Variante 0
 		if m.Title+"|"+m.Body != want || m.URL != "/?umplanen" {

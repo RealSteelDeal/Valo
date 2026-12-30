@@ -34,9 +34,9 @@ var (
 		{"✨ Extra-Runde gefällig?", "{name} zählt heute als Bonus. Nur wenn du Lust hast."},
 	}
 	catchUpTexts = []text{
-		{"🗓️ {name} nachholen?", "{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Umplanen."},
-		{"🗓️ Plan B für {name}", "{label} ist geplatzt, {when} wäre frei. Tippen, um die Woche umzuplanen."},
-		{"🗓️ Neuer Termin für {name}?", "Kein Problem. Wie wär’s {when}? Tippen zum Umplanen."},
+		{"🗓️ {name} nachholen?", "{label} hat nicht geklappt, kein Drama. Vorschlag: {when}. Tippen zum Verschieben."},
+		{"🗓️ Plan B für {name}", "{label} ist geplatzt, {when} wäre frei. Tippen, um den Termin zu verschieben."},
+		{"🗓️ Neuer Termin für {name}?", "Kein Problem. Wie wär’s {when}? Tippen zum Verschieben."},
 	}
 	weeklyEmptyTexts = []text{
 		{"📊 Neue Woche, neuer Anlauf", "Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit."},
@@ -52,7 +52,7 @@ var (
 	// Erinnerung ans Wiegen (L-W04): ohne Zahl, ohne Ziel, ohne Namen eines Werts.
 	weighText = text{"⚖️ Kurz auf die Waage?", "Eintragen dauert ein paar Sekunden."}
 	// Wochenplanung neu (20. 12. 2026): ganz pausierte Woche ohne Einheit, Erinnerung „Woche planen“ ({tage} nur Tag
-	// und Art, {termine} „3 Termine“, Emoji 🗓️ wie „Woche umplanen“), Satz am Wochenrückblick und „Pause endet morgen“
+	// und Art, {termine} „3 Termine“, Emoji 🗓️ wie „Ausgefallenes nachholen“), Satz am Wochenrückblick und „Pause endet morgen“
 	// (W4: gehört zur Trainingserinnerung, deren Schalter und Emoji; {name} Routine, {time} Planzeit).
 	weeklyPaused = text{"📊 Pause-Woche, KW {kw}", "Diese Woche war pausiert, deine Serie bleibt."}
 	planTexts    = []text{
@@ -116,7 +116,7 @@ func WithPlanTime(m Message, hm string) Message {
 	return m
 }
 
-// CatchUpMessage ist der Text der Mitteilung „Woche umplanen“ am Morgen `day`.
+// CatchUpMessage ist der Text der Mitteilung „Ausgefallenes nachholen“ am Morgen `day`.
 func CatchUpMessage(c CatchUp, day time.Time) Message {
 	return pick(catchUpTexts, dayIndex(day)).message("/?umplanen", "{name}", RoutineLabel(c.Name, RoutineLabelOpts{}), "{label}", c.Label, "{when}", c.When)
 }
