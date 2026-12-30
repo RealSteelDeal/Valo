@@ -1,5 +1,5 @@
 {
-	"hinweis": "Stockfotos von Menschen beim Training (Nutzerentscheidung 18. 12. 2026). Nur Unsplash-Lizenz, keine Unsplash+-Bilder, keine KI-Bilder. Erzeugen: node scripts/stockphotos.mjs (Netz zu images.unsplash.com nötig). Gruppen: hero_<art>_<f|m> wechseln nach jeder gespeicherten Einheit (Heute-Karte, Schritt 1, Zusammenfassung), Ausdauer-Fotos tragen ihr Gerät (device) und werden passend zum geplanten bzw. genutzten Gerät gewählt, routine_<art>_<f|m|x> fest je Routinen-Art, die übrigen je Stelle fest.",
+	"hinweis": "Stockfotos von Menschen beim Training (Nutzerentscheidung 18. 12. 2026). Nur Unsplash-Lizenz, keine Unsplash+-Bilder, keine KI-Bilder. Erzeugen: node scripts/stockphotos.mjs (Netz zu images.unsplash.com nötig). Gruppen: hero_<art>_<f|m> wechseln nach jeder gespeicherten Einheit (Heute-Karte, Schritt 1, Zusammenfassung), Ausdauer-Fotos tragen ihr Gerät (device) und werden passend zum geplanten bzw. genutzten Gerät gewählt, routine_<art>_<f|m|x> fest je Routinen-Art, pause_<f|m> Menschen beim Ausruhen (Pausen-Karte auf Start, 30. 12. 2026), die übrigen je Stelle fest.",
 	"license": { "name": "Unsplash-Lizenz", "url": "https://unsplash.com/license" },
 	"sizes": { "hero": [720, 640], "routine": [192, 192], "wide": [780, 420] },
 	"photos": [
@@ -65,6 +65,8 @@
 		{ "key": "routine_kraft_x", "size": "routine", "id": "1758875570600-8daf8d2f05f3", "creator": "Vitaly Gariev", "page": "https://unsplash.com/photos/man-and-woman-performing-kettlebell-swings-in-gym-nLNOM0asvfI", "title": "Mann und Frau beim Kettlebell-Schwung im Studio", "focus": "center" },
 		{ "key": "routine_ausdauer_f", "size": "routine", "id": "1638183395699-2c0db5b6afbb", "creator": "Intenza Fitness", "page": "https://unsplash.com/photos/a-woman-is-running-on-a-treadmill-X3huptykYH0", "title": "Frau läuft auf dem Laufband", "focus": "top" },
 		{ "key": "routine_ausdauer_m", "size": "routine", "id": "1648995361141-30676a75fd27", "creator": "sour moha", "page": "https://unsplash.com/photos/a-man-running-on-a-treadmill-in-a-gym-_cUZkx0wTyM", "title": "Mann läuft auf dem Laufband", "focus": "center" },
-		{ "key": "routine_ausdauer_x", "size": "routine", "id": "1637904215427-42481f0eaefa", "creator": "Intenza Fitness", "page": "https://unsplash.com/photos/a-man-riding-a-stationary-bike-on-a-white-background-HIIic7I5vo0", "title": "Mensch auf dem Ergometer", "focus": "center" }
+		{ "key": "routine_ausdauer_x", "size": "routine", "id": "1637904215427-42481f0eaefa", "creator": "Intenza Fitness", "page": "https://unsplash.com/photos/a-man-riding-a-stationary-bike-on-a-white-background-HIIic7I5vo0", "title": "Mensch auf dem Ergometer", "focus": "center" },
+		{ "key": "pause_f", "size": "wide", "id": "1723117976381-d4dd0d0fa846", "creator": "Gold's Gym Nepal", "page": "https://unsplash.com/photos/a-woman-sitting-on-the-ground-in-a-gym-Jr-7ElUR3d0", "title": "Frau rastet im Studio", "focus": "center" },
+		{ "key": "pause_m", "size": "wide", "id": "1642170401447-06c347e07f2c", "creator": "Bandan Mohammed", "page": "https://unsplash.com/photos/a-man-sitting-on-a-rock-next-to-a-river-YO2_Q1UCpzE", "title": "Mann rastet am Fluss", "focus": "top" }
 	]
 }

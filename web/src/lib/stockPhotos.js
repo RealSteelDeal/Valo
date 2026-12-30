@@ -46,6 +46,13 @@ export function heroPhoto(kind, sex, opts = {}) {
 /** Festes Foto je Routinen-Art (Plan), ohne Angabe zum Geschlecht gemischt bzw. neutral. */
 export const routinePhoto = (kind, sex) => PHOTOS[`routine_${kindOf(kind)}_${sexOf(sex) || 'x'}`] || null;
 
+/**
+ * Pausen-Karte auf Start (Lukas 30. 12. 2026): ein Mensch beim Ausruhen, je Geschlecht fest, ohne Angabe nach Zähler.
+ * Hängt nie vom Grund der Pause ab: Die Anfrage würde sonst z. B. „krank“ verraten.
+ */
+export const pausePhoto = (sex, { turn = 0 } = {}) => PHOTOS[`pause_${sexOf(sex) || (turnOf(turn) % 2 ? 'f' : 'm')}`];
+export const pauseSrcs = () => [PHOTOS.pause_f.src, PHOTOS.pause_m.src];
+
 /** Feste Fotos je Stelle: Anmelden, Willkommen, Verlauf ohne Einheit. */
 export const placePhoto = (key) => PHOTOS[key] || null;
 

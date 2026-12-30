@@ -65,3 +65,5 @@ Alle Fotos stammen von Unsplash und stehen unter der Unsplash-Lizenz (https://un
 - `routine_ausdauer_f.webp` – „Frau läuft auf dem Laufband“, Foto: Intenza Fitness, https://unsplash.com/photos/a-woman-is-running-on-a-treadmill-X3huptykYH0 · Unsplash-Lizenz
 - `routine_ausdauer_m.webp` – „Mann läuft auf dem Laufband“, Foto: sour moha, https://unsplash.com/photos/a-man-running-on-a-treadmill-in-a-gym-_cUZkx0wTyM · Unsplash-Lizenz
 - `routine_ausdauer_x.webp` – „Mensch auf dem Ergometer“, Foto: Intenza Fitness, https://unsplash.com/photos/a-man-riding-a-stationary-bike-on-a-white-background-HIIic7I5vo0 · Unsplash-Lizenz
+- `pause_f.webp` – „Frau rastet im Studio“, Foto: Gold's Gym Nepal, https://unsplash.com/photos/a-woman-sitting-on-the-ground-in-a-gym-Jr-7ElUR3d0 · Unsplash-Lizenz
+- `pause_m.webp` – „Mann rastet am Fluss“, Foto: Bandan Mohammed, https://unsplash.com/photos/a-man-sitting-on-a-rock-next-to-a-river-YO2_Q1UCpzE · Unsplash-Lizenz

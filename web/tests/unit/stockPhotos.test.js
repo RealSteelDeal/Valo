@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PHOTOS } from '../../src/lib/stockPhotos.data.js';
 import { PHOTO_CREDITS, PHOTO_LICENSE } from '../../src/lib/stockPhotos.credits.js';
-import { heroPhoto, heroSet, heroSrcs, routinePhoto, placePhoto, siblingSrcs, photoGroup, photoSrc } from '../../src/lib/stockPhotos.js';
+import { heroPhoto, heroSet, heroSrcs, routinePhoto, placePhoto, pausePhoto, pauseSrcs, siblingSrcs, photoGroup, photoSrc } from '../../src/lib/stockPhotos.js';
 import { photoDevice, plannedDevice } from '../../src/lib/photoTurn.js';
 import { ACTIVITIES } from '../../src/lib/cardio.js';
 import { isMediaPath, precacheFiles } from '../../src/lib/swCache.js';
@@ -159,6 +159,13 @@ test('Datenschutz: zu jedem Foto nach Geschlecht lädt die App dieselbe Wahl fü
 	}
 	assert.deepEqual(siblingSrcs(placePhoto('login')), []);
 	assert.deepEqual(siblingSrcs(null), []);
+});
+
+test('Pausen-Karte: Foto je Geschlecht, beide Adressen gehen immer mit', () => {
+	assert.equal(keyOf(pausePhoto('f')), 'pause_f');
+	assert.equal(keyOf(pausePhoto('m', { turn: 3 })), 'pause_m');
+	assert.deepEqual([0, 1].map((turn) => keyOf(pausePhoto('', { turn }))).sort(), ['pause_f', 'pause_m']);
+	for (const sex of ['f', 'm', '']) assert.deepEqual(photoGroup(pausePhoto(sex), pauseSrcs()), [...pauseSrcs()].sort());
 });
 
 test('Anmeldefoto: app.html lädt genau die aktuelle Datei früh (LCP), sonst lädt der Browser sie doppelt', () => {

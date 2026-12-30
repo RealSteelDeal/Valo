@@ -36,9 +36,9 @@ test('offText und pauseOnDay', () => {
 	assert.equal(day('2026-12-28'), null);
 });
 
-test('reasonLine: Satz vor dem Text der Start-Karte, ohne „!“', () => {
-	assert.equal(reasonLine('krank'), 'Gute Besserung. ');
-	assert.equal(reasonLine('urlaub'), 'Schönen Urlaub. ');
+test('reasonLine: Satz auf der Pausen-Karte, ohne „!“', () => {
+	assert.equal(reasonLine('krank'), 'Gute Besserung.');
+	assert.equal(reasonLine('urlaub'), 'Schönen Urlaub.');
 	assert.equal(reasonLine('viel'), '');
 	assert.equal(reasonLine(''), '');
 });

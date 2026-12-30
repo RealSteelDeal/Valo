@@ -42,7 +42,7 @@
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseSpans, breakGoal, shortDay, endBreak, changePauses, revertPauses } from '$lib/progressField';
+	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseRun, pauseSpans, breakGoal, shortDay, weekdayDay, endBreak, changePauses, revertPauses } from '$lib/progressField';
 	import { offFor, missedKraft, trainedDays } from '$lib/pause.js';
 	import { budgetFor as aheadBudget, mondayKey, routineFor } from '$lib/schedule';
 	import { planRemind, planWeek, planDue } from '$lib/planRemind';
@@ -169,9 +169,10 @@
 	let notes = $state(breakNotes.get());
 	// dieselbe Rechnung wie Auswertung und Meilensteine „Serie“: Fenster bis zur ersten Einheit (`streakFor`)
 	const streak = $derived(streakFor(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), now: today, paused: pausedOf(prog) }));
-	// Laufende Pause: Badge „8 Wochen · pausiert bis 13.12.“ (nur Anzeige; pausieren über Auswertung → Woche, P3 A21)
+	// Laufende Pause: Karte auf Start, bei laufender Einheit „Serie: 8 Wochen · pausiert bis 13.12.“ (nur Anzeige; pausieren über Auswertung → Woche, P3 A21)
 	const pz = $derived(pauseSpanNow(prog, today));
-	const pausedTo = $derived(pz.current?.to || null);
+	const pauseSpan = $derived(pz.current ? pauseRun(prog, today) : null);
+	const pausedTo = $derived(pauseSpan?.to || null);
 	// Tage in einer Pause: keine Termine fällig, nichts „ausgefallen“ (Wochenplanung neu, 20. 12. 2026)
 	const pdays = $derived(pausedDays(prog));
 	const plan = $derived(readNotify(user?.notify).plan);
@@ -189,7 +190,7 @@
 	// Ringe und Satz der Karte „Diese Woche“ (Variante C) statt Badge und Satzzeile
 	const rings = $derived(weekRings(week));
 	// Zwei Zeilen mit Icon statt eines Satzes (Wahl des Nutzers 18. 12. 2026), die Serie steht hier statt in der Ringmitte
-	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, show, calm: startCalm({ entries, week, locked: feierLocked() }) }));
+	const wstatus = $derived(weekStatus({ week, streak, pausedTo: pausedTo ? shortDay(pausedTo) : null, pauseCard: pausedHero, show, calm: startCalm({ entries, week, locked: feierLocked() }) }));
 	const STATUS_ICON = { done: CalendarCheck, flame: Flame, pause: CirclePause, kraft: Dumbbell };
 	// Statistik, Moment 2 (18. 12. 2026): ist das Soll der Woche erreicht, eine Zeile „8 Einheiten im Dezember“ mit Link
 	const monthRowStart = $derived(statsData?.at && weekMet(week) ? monthLine(entries, today) : null);
@@ -230,8 +231,10 @@
 	const lastEnd = $derived(last ? serverDate(last.started).getTime() + (Number(last.duration) || 0) * 60000 : 0);
 	const studioArgs = $derived({ running: !!live.s, lastEnd, plannedToday: !!todayRoutine, doneToday: todayState.done.length > 0 && !todayState.next, quiet: setup || !!pz.current || !!earlySlot });
 	const DAY_SHORT_MO = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-	// Pause (L-S07): statt STARTEN die Karte „Pause bis …“ mit „Pause beenden“; starten bleibt über „Andere Routine starten“
+	// Pause (L-S07, seit 30. 12. 2026 mit Foto): statt STARTEN die Karte „Noch n Tage Pause“ mit „Pause heute beenden“; starten bleibt über „Andere Routine starten“
 	const pausedHero = $derived(!!pz.current && !live.s && !setup);
+	// Erster Termin nach der Pause: „Danach geht’s weiter“
+	const pauseNext = $derived(pausedHero ? nextPlanned({ plan, list: shown, now: new Date(`${pauseSpan.to}T12:00:00`), paused: pdays, days: 56 }) : null);
 	// Freiwilliger Grund (22. 12. 2026): steht statt „Pause“ über der Karte, „krank“ mit „Gute Besserung.“
 	const pauseWhy = $derived(pz.current ? reasonOf(notes, pz.current.from) : '');
 	// Kopf am Ruhetag (Refresh 7. 12. 2026): „Ruhetag“, dazu die Karte „Als Nächstes“.
@@ -254,7 +257,7 @@
 	);
 	// Kopf (L-T18/L-T19/L-T20/L-T75): nie ein Rest mit Zahlen, nur der nächste Termin bzw. „Diese Woche ist alles erledigt.“;
 	// nennt die Karte „Als Nächstes“ den ersten schon, der Kopf den danach (keine zwei „Als Nächstes“).
-	const sub = $derived(setup ? '' : headLine({ entries, plan, list: shown, now: today, since, week, activities, paused: pdays, lead: hasToday || earlySlot || (hero && !hero.catchUp) ? 'Danach' : 'Als Nächstes', skip: hero && !hero.catchUp && !nextUp?.entry?.optional ? 1 : 0 }));
+	const sub = $derived(setup || pauseNext ? '' : headLine({ entries, plan, list: shown, now: today, since, week, activities, paused: pdays, lead: hasToday || earlySlot || (hero && !hero.catchUp) ? 'Danach' : 'Als Nächstes', skip: hero && !hero.catchUp && !nextUp?.entry?.optional ? 1 : 0 }));
 	// Tag-Sheet (L-S01): Tipp auf einen Tag der Woche, „Umplanen“, „Termin verschieben“ und die Mitteilung „/?umplanen“
 	let dayOpen = $state(null);
 	let briskOpen = $state(false);
@@ -352,11 +355,14 @@
 	function stopPause() {
 		const at = new Date();
 		const span = pz.current;
+		const joined = pauseSpan.to > span.to;
 		const change = changePauses((p) => endBreak(p, span, at, (f, t) => offFor({ plan, list: shown, minutes: minutesOf, soll: (r) => sollMinutes(r, { phaseKey, exercises: catalog.exercises }) }, f, t)));
 		if (!change) return;
 		// Fällt die Pause ganz weg (Beginn heute), fällt ihr Grund mit
 		const before = setReason(span.from, reasonOf(notes, span.from), new Set(pauseSpans(progress.get()).map((p) => p.from)));
-		moveToast.show('Pause beendet, ab heute gilt dein Plan', () => {
+		// Schließt eine geplante Pause an, bleibt sie stehen
+		const after = joined ? pauseSpanNow(progress.get(), at).next : null;
+		moveToast.show(after ? `Pause beendet, die nächste beginnt am ${weekdayDay(after.from)}` : 'Pause beendet, ab heute gilt dein Plan', () => {
 			revertPauses(change);
 			if (before) restoreNotes(before, span.from);
 		});
@@ -748,8 +754,12 @@
 		get reviewLine() { return reviewLine; },
 		stopPause, DAY_SHORT_MO, start, actHref, flowText, mainExercises, durOf,
 		get pausedHero() { return pausedHero; },
+		get pauseNext() { return pauseNext; },
+		get pdays() { return pdays; },
+		get turnNow() { return turnNow; },
 		get pauseWhy() { return pauseWhy; },
 		get pz() { return pz; },
+		get pauseSpan() { return pauseSpan; },
 		get earlySlot() { return earlySlot; },
 		get todayState() { return todayState; },
 		get doneFx() { return doneFx; },
@@ -941,13 +951,13 @@
 	.qsheet p { margin: 0; font-size: var(--fs-base); }
 	.qsheet .qfoot, .qsheet .qfull { font-size: var(--fs-md); }
 
-	/* Stockfoto der Heute-Karte (18. 12. 2026, Konzept fotos.md). Studio (Umkehrfläche): Foto als Hintergrund, nach unten in
+	/* Stockfoto der Heute-Karte (18. 12. 2026, Konzept fotos.md) und der Pausen-Karte (30. 12. 2026). Studio (Umkehrfläche): Foto als Hintergrund, nach unten in
 	   die Kartenfläche verlaufend, damit Text und Knöpfe auf ruhiger Fläche stehen. Puls und Klar (helle Karte): Foto als
 	   Streifen oben, Text bleibt auf der Kartenfläche. */
-	:global(.today-card.has-photo) { --hero-photo-h: 132px; }
-	:global(:root:not([data-theme='puls'], [data-theme='klar']) .today-card.has-photo) { padding-top: calc(var(--card-pad) + var(--hero-photo-h)); }
-	:global(.today-card.has-photo::before) { z-index: 1; }
-	:global(.today-card.has-photo [data-slot='card-content']) { position: relative; z-index: 1; }
+	:global(.tpl.has-photo) { --hero-photo-h: 132px; }
+	:global(:root:not([data-theme='puls'], [data-theme='klar']) .tpl.has-photo) { padding-top: calc(var(--card-pad) + var(--hero-photo-h)); }
+	:global(.tpl.has-photo::before) { z-index: 1; }
+	:global(.tpl.has-photo [data-slot='card-content']) { position: relative; z-index: 1; }
 	/* D15 c: Wisch in --success-soft (600 ms), Endzustand = voll (keine Füllung über das Ende hinaus nötig) */
 	.sync.upl { position: relative; isolation: isolate; width: fit-content; padding: 4px 10px; border-radius: var(--radius-control); font-size: var(--fs-md); font-weight: 600; color: var(--success-ink); gap: 6px; }
 	.sync.upl::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--success-soft); transform-origin: left center; animation: upl-wipe 600ms var(--ease-out) backwards; }

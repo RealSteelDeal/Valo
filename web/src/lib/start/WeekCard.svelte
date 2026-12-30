@@ -33,7 +33,7 @@
 		<Card.Title><h2 id="week-title" class="tl-card-title"><a class="wlink" href="/verlauf">Diese Woche<ChevronRight class="wchev" aria-hidden="true" /><span class="sr-only">{' – Verlauf'}</span></a></h2></Card.Title>
 	</Card.Header>
 	<Card.Content class="grid gap-3 px-(--card-pad)">
-		<WeekStrip {days} onpick={(i) => (st.dayOpen = i)} />
+		<WeekStrip {days} paused={st.pdays} onpick={(i) => (st.dayOpen = i)} />
 		<!-- Legende der Tageskreise (Prüfung C7) nur in der ersten Woche mit Einheiten; danach kennt man die Zeichen (S29).
 		     Screenreader hören es ohnehin am Tag. -->
 		{#if !usedBefore && days.some((d) => d.planned || d.kind)}

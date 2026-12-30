@@ -633,7 +633,7 @@
 		<section aria-labelledby="next-h" data-next-week>
 			<SectionTitle icon={CalendarDays} title="Nächste Woche" id="next-h" />
 			<div class="week card nextweek">
-				<WeekStrip days={nextDays} label="Nächste Woche" />
+				<WeekStrip days={nextDays} paused={pausedDays(progV)} label="Nächste Woche" />
 			</div>
 			{#if nextNote}<p class="nextnote">{nextNote}</p>{/if}
 			<a class="btn secondary wide nextbtn" href={nextHref}>{#if nextDone}<CalendarCheck aria-hidden="true" />Woche ansehen{:else}Woche planen{/if}</a>

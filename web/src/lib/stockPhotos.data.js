@@ -344,5 +344,15 @@ export const PHOTOS = {
 		"src": "/fotos/routine_ausdauer_x.webp?v=988a404cb7",
 		"w": 192,
 		"h": 192
+	},
+	"pause_f": {
+		"src": "/fotos/pause_f.webp?v=fe3a0c92d1",
+		"w": 780,
+		"h": 420
+	},
+	"pause_m": {
+		"src": "/fotos/pause_m.webp?v=371bdc6fc4",
+		"w": 780,
+		"h": 420
 	}
 };

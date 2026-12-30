@@ -71,6 +71,9 @@ test('Zeilen unter den Ringen (zwei Zeilen mit Icon, 18. 12. 2026)', () => {
 	assert.deepEqual(weekStatus({ week: { ...w(2, 2, 14), extra: 6 }, streak: 4 })[0].text, `Kraft-Soll geschafft, noch 16${NB}min Ausdauer`, 'zügig steht hinter dem Info-Knopf');
 	assert.deepEqual(weekStatus({ week: w(0), streak: 3, pausedTo: '13.12.' }), [{ icon: 'pause', text: `Serie: 3${NB}Wochen · pausiert bis 13.12.` }]);
 	assert.deepEqual(weekStatus({ week: w(0), streak: 0, pausedTo: '13.12.' }), [{ icon: 'pause', text: 'Serie: pausiert bis 13.12.' }]);
+	// Pausen-Karte darüber nennt das Ende (30. 12. 2026): keine Dublette, ohne Serie keine Zeile
+	assert.deepEqual(weekStatus({ week: w(0), streak: 3, pausedTo: '13.12.', pauseCard: true }), [{ icon: 'pause', text: `Deine Serie bleibt: 3${NB}Wochen` }]);
+	assert.deepEqual(weekStatus({ week: w(0), streak: 0, pausedTo: '13.12.', pauseCard: true }), []);
 	assert.deepEqual(weekStatus({ week: w(2), streak: 6, show: false }), [], 'Erfolge aus: keine Zeile');
 	assert.deepEqual(weekStatus({ week: w(0, 0), streak: 0 }), [], 'ohne Kraft-Soll keine Zeile');
 });

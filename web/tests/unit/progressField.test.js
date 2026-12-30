@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pb } from '../../src/lib/pb.js';
 import {
-	progress, validProgress, mergeProgress, pausedWeek, pausedOf, pausedDays, pauseSpans, pauseNow, addBreak, changeBreakEnd, endBreak, dropBreak,
+	progress, validProgress, mergeProgress, pausedWeek, pausedOf, pausedDays, pauseSpans, pauseNow, pauseDaysOf, pauseRun, addBreak, changeBreakEnd, endBreak, dropBreak,
 	breakGoal, breakBounds, offOf, changePauses, BREAKS_MAX,
 	streakWeeks, shortDay, weekdayDay, PAUSES_MAX, CELEBRATED_MAX, undoPauses, revertPauses
 } from '../../src/lib/progressField.js';
@@ -310,4 +310,21 @@ test('Datenschutz: Kontodatum, Seiteneffekt-Import im Layout, nie in Mitteilunge
 	const sheet = await src('lib/PauseSheet.svelte');
 	assert.match(sheet, /from '\.\/breakNotes\.js'/);
 	assert.equal(/addBreak\([^)]*reason/.test(sheet), false, 'kein Grund im Pausen-Eintrag');
+});
+
+test('pauseDaysOf: vergangene Tage und „noch n“ mit heute gezählt (Pausen-Karte, 30. 12. 2026)', () => {
+	const span = { from: '2026-12-28', to: '2027-01-08' };
+	assert.deepEqual(pauseDaysOf(span, new Date(2026, 11, 28, 0, 5)), { total: 12, done: 0, left: 12 });
+	assert.deepEqual(pauseDaysOf(span, new Date(2026, 11, 30, 23, 59)), { total: 12, done: 2, left: 10 });
+	assert.deepEqual(pauseDaysOf(span, new Date(2027, 0, 8, 9)), { total: 12, done: 11, left: 1 });
+	// über die Zeitumstellung
+	assert.deepEqual(pauseDaysOf({ from: '2026-03-28', to: '2026-03-30' }, new Date(2026, 2, 30, 9)), { total: 3, done: 2, left: 1 });
+});
+
+test('pauseRun: lückenlos anschließende und überlappende Pausen zählen als eine, mit Lücke nicht', () => {
+	const run = (list, day) => pauseRun({ v: 1, pauses: [], breaks: list.map(([from, to], i) => ({ from, to, at: `2026-12-0${i + 1}T08:00:00.000Z`, off: {} })) }, new Date(2026, 11, day, 9));
+	assert.equal(run([['2026-12-07', '2026-12-13']], 14), null);
+	assert.deepEqual(run([['2026-12-07', '2026-12-13'], ['2026-12-14', '2026-12-20']], 13), { from: '2026-12-07', to: '2026-12-20' });
+	assert.deepEqual(run([['2026-12-07', '2026-12-13'], ['2026-12-14', '2026-12-20']], 14), { from: '2026-12-07', to: '2026-12-20' });
+	assert.deepEqual(run([['2026-12-07', '2026-12-13'], ['2026-12-15', '2026-12-20']], 13), { from: '2026-12-07', to: '2026-12-13' });
 });

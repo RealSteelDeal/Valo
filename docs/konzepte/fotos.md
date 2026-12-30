@@ -10,7 +10,7 @@
 2. **Nicht, wo gearbeitet wird.** Keine Fotos in der laufenden Einheit (Satzraster, Timer, Pausen), in Sheets, in Formularen mit vielen Feldern (Anmelden mit zwei Feldern ist erlaubt; dort weicht das Foto, sobald ein Hinweis „Sitzung abgelaufen“ oder „Konto gelöscht“ steht), in Einstellungen und auf Rechtsseiten. Dort zählt jeder Pixel für die Bedienung mit einer Hand.
 3. **Stimmung, keine Information.** Ein Foto sagt nichts, was nicht auch als Text dasteht: `alt=""`, kein Text im Bild, keine Bildunterschrift; der Nachweis steht auf der Seite „Bildnachweise“.
 4. **Passend zur Person.** Wo die App das Geschlecht aus dem Körperprofil kennt, zeigt sie Fotos von Frauen bzw. Männern; ohne Angabe gemischt oder abwechselnd (G).
-5. **Passend zum Inhalt.** Kraft zeigt Hanteln, Langhantel, Liegestütz; Ausdauer zeigt Laufband, Rad, Rudergerät, Laufen draußen. Gut erkennbar auch klein.
+5. **Passend zum Inhalt.** In der Pause ruht sich jemand aus (Revision 30. 12. 2026, Lukas: einzige Ausnahme von „beim Training“). Kraft zeigt Hanteln, Langhantel, Liegestütz; Ausdauer zeigt Laufband, Rad, Rudergerät, Laufen draußen. Gut erkennbar auch klein.
 6. **Echte Menschen, kein Glanz.** Studio-Alltag statt Werbeposen; keine Fotos, die vor allem Körperteile in Szene setzen; Frauen und Männer gleich oft; keine KI-generierten Bilder.
 
 ## Stellen (gebaut 18. 12. 2026)
@@ -20,6 +20,7 @@
 | Anmelden (`/`, abgemeldet) | über dem Formular, 780 × 420, Mann und Frau | fest |
 | Willkommen (Onboarding, erster Schritt) | über dem Titel, 780 × 420 | fest |
 | Start, Heute-Karte (geplante Einheit) | Studio: Hintergrund, nach unten in die Kartenfläche verlaufend; Puls und Klar: Streifen oben (132 px), weil die Karte dort hell ist | je Art (Kraft, Ausdauer) und Geschlecht ein Pool aus mindestens 10 Fotos (Stand 28. 12. 2026: Kraft 13 Frau / 11 Mann, Ausdauer 17 / 13), nach jeder gespeicherten Einheit das nächste (bis 19. 12. 2026 jede Woche); Ausdauer passend zum geplanten Gerät |
+| Start, Pausen-Karte (seit 30. 12. 2026, Lukas, Variante A) | Mensch beim Ausruhen statt beim Training; Studio: oben 220 px, in die Kartenfläche verlaufend; Puls und Klar: Streifen oben (132 px) | `pause_f` / `pause_m`, fest je Geschlecht, ohne Angabe nach Zähler; beide Adressen gehen immer mit (`pauseSrcs`). Nie nach dem Grund der Pause: Die Anfrage würde sonst z. B. „krank“ verraten |
 | Plan, Routinen-Liste | 56 × 56 statt des Symbols der Art | fest je Art und Geschlecht |
 | Verlauf ohne Einheit | statt des Symbols im Leerzustand | fest |
 | Verlauf ▸ Einheiten ohne Einheit (seit 29. 12. 2026, Lukas) | statt des Symbols im Leerzustand | fest, dasselbe Krafttraining-Foto wie „Willkommen“ |
@@ -48,7 +49,7 @@ Revision 19. 12. 2026 (Lukas, Skizzen E1/F1 in den Projektdateien `abschluss-202
 
 ## Neue Fotos
 
-Kandidaten über die Suchseiten von Unsplash finden (in der Cloud-Sitzung über WebFetch der Suchseite, die Bilder direkt von `images.unsplash.com`), als Skizze auf den echten Seiten zeigen, nach Freigabe in `selection.json` eintragen und `node scripts/stockphotos.mjs` laufen lassen. Jedes Foto vorher ansehen: Person gut erkennbar beim Training, Art eindeutig, kein Logo im Mittelpunkt, kein Text im Bild.
+Kandidaten über die Suchseiten von Unsplash finden (in der Cloud-Sitzung über WebFetch der Suchseite, die Bilder direkt von `images.unsplash.com`), als Skizze auf den echten Seiten zeigen, nach Freigabe in `selection.json` eintragen und `node scripts/stockphotos.mjs` laufen lassen. Jedes Foto vorher ansehen: Person gut erkennbar beim Training (Pausen-Karte: beim Ausruhen), Art eindeutig, kein Logo im Mittelpunkt, kein Text im Bild.
 
 ## Datenschutz der Fotoauswahl
 
