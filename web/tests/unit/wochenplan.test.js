@@ -51,7 +51,7 @@ test('Wochenleiste: Feiertag und pausierte Tage im Namen, offener Termin an eine
 	assert.equal(days[3].paused, true);
 	assert.equal(stripState(days[3]).state, 'paused', 'Do mit Termin');
 	assert.equal(stripState(days[0]).state, 'planned');
-	assert.equal(stripState(fri).state, 'paused', 'auch ohne Termin gestreift');
+	assert.equal(stripState(fri).state, 'paused', 'auch ohne Termin pausiert');
 	assert.equal(stripState(days[6]).state, 'paused');
 });
 

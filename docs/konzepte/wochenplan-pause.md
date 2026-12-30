@@ -94,8 +94,8 @@ Beispiel heute (So., 20. 12., Plan Mo Kraft · Mi Ausdauer · Fr Kraft, diese Wo
   - Damit wächst eine Dauerpause die Serie nicht, und die **Wartezeit kann entfallen** (D3).
 - ~~Wie bisher gibt es kein Feld für den Grund, denn „krank“ wäre eine Gesundheitsangabe.~~ **Revision 22. 12. 2026:** Ein freiwilliger Grund ist möglich, verschlüsselt und nur mit Einwilligung a2 (Abschnitt 3.5).
 - **Sichtbarkeit:**
-  - In der Wochenleiste sind pausierte Tage gestreift.
-  - Die Start-Karte „Pause bis …“ mit „Pause beenden“ gibt es schon und bleibt.
+  - In der Wochenleiste (Start, „Nächste Woche“) liegen pausierte Tage seit 30. 12. 2026 auf einem durchgehenden Band, offen am Rand, wenn die Pause über die Woche hinausgeht (vorher gestreifte Kreise). Tagesliste und Kalender bleiben gestreift.
+  - Die Start-Karte (bis 30. 12. 2026 „Pause bis …“) heißt „Noch n Tage Pause“ bzw. „Letzter Pausentag“: Foto, ein Strich je Tag (ab 22 Tagen ein Balken), „Danach geht’s weiter“ mit dem ersten Termin nach der Pause, „Pause heute beenden“; was eine Pause bewirkt, steht hinter dem Info-Knopf.
   - Seit 22. 12. 2026 auch in Verlauf ▸ Einheiten (Abschnitt 3.5).
 
 ### 3.5 Grund der Pause und Pause im Verlauf (22. 12. 2026)
@@ -169,7 +169,7 @@ Regeln für B (alle (G)):
   - Die Mitteilung „Woche planen“ bzw. der Wochenrückblick (Abschnitt 6).
   - Auf Start ab Freitag der Hinweis „Nächste Woche planen“ im Hinweisplatz `startHints`.
   - Im Tab Plan (Skizze 1) steht unter „Diese Woche“ ab Freitag eine zweite Leiste „Nächste Woche“ in gleicher Form, mit Feiertags-Hinweis und dem Outline-Knopf „Woche planen“ (nicht `--primary`). Mo–Do bleibt sie zu, dann steht dort nur der Textknopf „Nächste Woche planen“. Plan-Check und „Plan aktualisieren“ rücken darunter; Ebene 1 hat damit höchstens zwei Karten.
-  - Zeichen in beiden Leisten wie heute: gestrichelt = geplant, gefüllt = erledigt, roter Ring = Feiertag (neu), gestreift = pausiert (neu).
+  - Zeichen in beiden Leisten wie heute: gestrichelt = geplant, gefüllt = erledigt, roter Ring = Feiertag (neu), gestreift = pausiert (neu; seit 30. 12. 2026 ein Band).
 - **Wochenarten:** Sie wirken nur auf die eine Woche.
   - „Wenig Zeit“ setzt je Termin ein Zeitbudget, der Termin startet dann gekürzt wie „Wenig Zeit?“.
   - „Feiertage“ schlägt für Termine an Feiertagen den nächsten freien Tag vor.

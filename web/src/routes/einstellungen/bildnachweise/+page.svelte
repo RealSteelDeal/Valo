@@ -141,7 +141,7 @@
 	<section id="fotos">
 		<SectionTitle icon={Camera} title="Fotos beim Training" />
 		<div class="card text">
-			<p>Die Fotos von Menschen beim Training (Anmelden, Willkommen, Heute-Karte, Routinen, leerer Verlauf) stammen von Unsplash. Die {PHOTO_LICENSE.name} erlaubt die Nutzung ohne Nennung; die App nennt die Fotografinnen und Fotografen trotzdem. Für die App sind die Fotos zugeschnitten und verkleinert.</p>
+			<p>Die Fotos von Menschen beim Training (Anmelden, Willkommen, Heute-Karte, Routinen, leerer Verlauf) und beim Ausruhen (Pause) stammen von Unsplash. Die {PHOTO_LICENSE.name} erlaubt die Nutzung ohne Nennung; die App nennt die Fotografinnen und Fotografen trotzdem. Für die App sind die Fotos zugeschnitten und verkleinert.</p>
 			<a href={PHOTO_LICENSE.url} target="_blank" rel="noopener">{PHOTO_LICENSE.name}<ExternalLink aria-hidden="true" /></a>
 			<a href={photoFilesHref} rel="external" target="_blank">Alle Fotodateien und Nachweise (frei abrufbar)<ExternalLink aria-hidden="true" /></a>
 		</div>

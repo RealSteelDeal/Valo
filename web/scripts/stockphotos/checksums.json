@@ -250,5 +250,13 @@
 	"routine_ausdauer_x": {
 		"sha256": "988a404cb7c4a011d74b2f5d1d0fb69c9b6f7d4acb876b5e72ccdd63e417c20e",
 		"bytes": 6268
+	},
+	"pause_f": {
+		"sha256": "fe3a0c92d17554e60836e97b2abc2208fcb9501f9502fc66de36506e1c456482",
+		"bytes": 44352
+	},
+	"pause_m": {
+		"sha256": "371bdc6fc4d05fc30e03c4021fe1eb7135eefeada34c26f3ee3df9a5bc855f82",
+		"bytes": 20666
 	}
 }

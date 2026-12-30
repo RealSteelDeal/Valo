@@ -315,5 +315,15 @@ export const PHOTO_CREDITS = {
 		"title": "Mensch auf dem Ergometer",
 		"creator": "Intenza Fitness",
 		"page": "https://unsplash.com/photos/a-man-riding-a-stationary-bike-on-a-white-background-HIIic7I5vo0"
+	},
+	"pause_f": {
+		"title": "Frau rastet im Studio",
+		"creator": "Gold's Gym Nepal",
+		"page": "https://unsplash.com/photos/a-woman-sitting-on-the-ground-in-a-gym-Jr-7ElUR3d0"
+	},
+	"pause_m": {
+		"title": "Mann rastet am Fluss",
+		"creator": "Bandan Mohammed",
+		"page": "https://unsplash.com/photos/a-man-sitting-on-a-rock-next-to-a-river-YO2_Q1UCpzE"
 	}
 };

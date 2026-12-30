@@ -77,7 +77,7 @@ test('Pause über den eigenen Zeitraum mit Rückgängig, danach verlängern; Sta
 
 	// Startseite: Zeile mit Pause-Symbol unter den Ringen (seit 18. 12. 2026 statt der Ringmitte); ohne Link oder Knopf darin
 	await page.goto('/');
-	await expect(badge).toHaveText(`Serie: 2\u00a0Wochen · pausiert bis ${dm(addDays(mon, 13))}`);
+	await expect(badge).toHaveText('Deine Serie bleibt: 2\u00a0Wochen');
 	await expect(badge.locator('[data-icon="pause"] svg')).toHaveCount(1);
 	await expect(badge.locator('a, button, [role=button], [tabindex]')).toHaveCount(0);
 	expect(await badge.evaluate((el) => !!el.closest('a, button'))).toBe(false);
@@ -143,7 +143,7 @@ test('360 px hell und dunkel: Zeile, Sheet und Badge ohne Überlauf', async ({ p
 		await page.emulateMedia({ colorScheme: mode });
 		await page.goto('/');
 		const badge = page.getByTestId('week-status');
-		await expect(badge).toContainText(`3\u00a0Wochen · pausiert bis ${dm(addDays(mon, 13))}`);
+		await expect(badge).toContainText('Deine Serie bleibt: 3\u00a0Wochen');
 		const card = await page.locator('.week').boundingBox();
 		const b = await badge.boundingBox();
 		expect(b.x + b.width).toBeLessThanOrEqual(card.x + card.width);
@@ -186,7 +186,7 @@ test('Laufende Pause: Kartentitel „Diese Woche“ einzeilig bei 390 und 360 px
 			await page.emulateMedia({ colorScheme: mode });
 			await page.goto('/');
 			const badge = page.getByTestId('week-status');
-			await expect(badge).toContainText(`4\u00a0Wochen · pausiert bis ${dm(addDays(mon, 13))}`);
+			await expect(badge).toContainText('Deine Serie bleibt: 4\u00a0Wochen');
 			const title = page.locator('#week-title');
 			// Zeilen des sichtbaren Titeltexts („Diese Woche“) über die Zeilenrechtecke des Textknotens
 			const lines = await title.evaluate((el) => {

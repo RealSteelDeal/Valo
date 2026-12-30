@@ -1,0 +1,27 @@
+# Pausen-Karte auf Start (30. 12. 2026)
+
+Auftrag (Lukas): „Die Darstellung der Pause ist so langweilig.“ Drei Skizzen (Projektdateien `pause-start-2026-12-30/`): A Foto, B Ring, C Kalender. Lukas wählte **A**.
+
+## Gebaut
+
+- Karte: Foto beim Ausruhen, „Noch n Tage Pause“ (mit heute gezählt) bzw. „Letzter Pausentag“, ein Strich je Tag (ab 22 Tagen ein durchgehender Balken, bei einem Tag keiner), „seit … bis …“, „Danach geht’s weiter“ mit dem ersten Termin in den 7 Tagen nach der Pause (ohne Termin keine Zeile), „Pause heute beenden“.
+- „Keine Erinnerungen …“ steht hinter dem Info-Knopf „Was heißt Pause?“; Grund, „Gute Besserung.“ und „Schönen Urlaub.“ bleiben sichtbar.
+- Wochenleiste: ein Band statt gestreifter Kreise, am Wochenrand offen, wenn die Pause weitergeht; heute gefüllt.
+- Serienzeile neben der Karte: „Deine Serie bleibt: 3 Wochen“; „pausiert bis …“ nur noch, wenn die Karte fehlt (laufende Einheit). Der Satz „Als Nächstes …“ im Kopf entfällt, wenn die Karte den Termin nennt.
+
+## Revision
+
+Fotos zeigten bisher nur Menschen beim Training. Die Pausen-Karte ist die einzige Ausnahme (`fotos.md`, `CLAUDE.md`, Prüfkatalog D7).
+
+## Datenschutz
+
+Das Foto hängt nie vom Grund der Pause ab, und die Fotos für Frau und Mann werden immer beide geladen. Speicher, Datenschutztexte und CSP unverändert.
+
+## Folgenprüfung
+
+- „Pause bis …“ im Pausen-Sheet und „pausiert bis …“ in Verlauf ▸ Serie bleiben (dort steht keine Karte daneben).
+- Gestreift bleiben Tagesliste im Plan, Kalender im Verlauf und Zeitraumwahl: dort ist jeder Tag eine eigene Zeile bzw. Zelle.
+- „Nächste Woche“ im Plan nutzt dieselbe Leiste und bekommt das Band mit.
+- `stockphotos.mjs` lieferte für 24 alte Fotos minimal andere Dateien (Unsplash kodiert neu); übernommen sind nur die zwei neuen, alle übrigen bleiben byte-gleich.
+
+iOS: gleicher Build, keine native Änderung; `cqw` ab iOS 16 (die App nutzt Container-Einheiten schon).

@@ -50,7 +50,7 @@ test('Grund „Krank“: im Sheet wählen, auf Start und im Verlauf sehen, spät
 	await page.goto('/');
 	const card = page.locator('[data-today="paused"]');
 	await expect(card.locator('.why')).toHaveText('Krank');
-	await expect(card).toContainText('Gute Besserung. Keine Erinnerungen');
+	await expect(card).toContainText('Gute Besserung.');
 
 	await page.goto('/verlauf?tab=einheiten');
 	const row = page.locator(`[data-pause="${today}"]`);

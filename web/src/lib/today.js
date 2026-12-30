@@ -283,7 +283,7 @@ export function headLine({ entries = [], plan = [], list = [], now = new Date(),
 
 /**
  * Nächster Plan-Eintrag nach dem heutigen Tag (auch Bonus, auch in der nächsten Woche), für die Karte „Als Nächstes“
- * am Ruhetag → { entry, routine, label „Di 16:00“ bzw. „Morgen 16:00“ } oder null (kein Plan, keine Routine).
+ * am Ruhetag → { entry, routine, key (Tag), label „Di 16:00“ bzw. „Morgen 16:00“ } oder null (kein Plan, keine Routine).
  */
 export function nextPlanned({ plan = [], list = [], now = new Date(), paused = () => false }) {
 	for (let i = 1; i <= 7; i++) {
@@ -292,7 +292,7 @@ export function nextPlanned({ plan = [], list = [], now = new Date(), paused = (
 		if (paused(dayKey(d))) continue;
 		const entry = planOn(plan, d)[0];
 		const routine = entry && routineFor(entry, list);
-		if (routine) return { entry, routine, label: `${i === 1 ? 'Morgen' : DAY_SHORT[d.getDay()]} ${entry.time}` };
+		if (routine) return { entry, routine, key: dayKey(d), label: `${i === 1 ? 'Morgen' : DAY_SHORT[d.getDay()]} ${entry.time}` };
 	}
 	return null;
 }
@@ -340,8 +340,10 @@ const weeks = (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`;
  * Ringe und Wochenzeile; „zügig zählt doppelt“ steht hinter dem Info-Knopf an „Ausdauer …“), ebenso ohne Kraft-Soll
  * und mit „Erfolge zeigen“ aus. `streak` zählt die laufende Woche nur, wenn ihr Kraft-Soll schon erfüllt ist.
  */
-export function weekStatus({ week, streak = 0, pausedTo = null, show = true, calm = false }) {
+export function weekStatus({ week, streak = 0, pausedTo = null, pauseCard = false, show = true, calm = false }) {
 	if (!week) return [];
+	// die Pausen-Karte darüber nennt das Ende schon (30. 12. 2026)
+	if (show && pausedTo && pauseCard) return streak ? [{ icon: 'pause', text: `Deine Serie bleibt: ${weeks(streak)}` }] : [];
 	if (show && pausedTo) return [{ icon: 'pause', text: `Serie: ${streak ? `${weeks(streak)} · ` : ''}pausiert bis ${pausedTo}` }];
 	const kSoll = week.kraftSoll || 0;
 	if (!show || !kSoll) return [];

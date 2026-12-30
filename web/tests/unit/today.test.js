@@ -313,7 +313,7 @@ test('Tag-Sheet: Zieltage mit Grund, Vorschlag und Folge des Auslassens (L-S01)'
 });
 
 test('Als Nächstes: nächster Eintrag nach heute, auch Bonus und in der nächsten Woche', () => {
-	assert.deepEqual(nextPlanned({ plan: week, list: rlist, now: MON }), { entry: week[0], routine: beine, label: 'Morgen 16:00' });
+	assert.deepEqual(nextPlanned({ plan: week, list: rlist, now: MON }), { entry: week[0], routine: beine, key: '2026-12-08', label: 'Morgen 16:00' });
 	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 8, 9) }).label, 'Morgen 08:00');
 	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 9, 9) }).label, 'Fr 16:00');
 	assert.equal(nextPlanned({ plan: week, list: rlist, now: new Date(2026, 11, 12, 9) }).label, 'Di 16:00');

@@ -298,6 +298,13 @@ export function pauseNow(prog, now = new Date()) {
 	return { current, next };
 }
 
+/** Stand einer laufenden Pause in Tagen (rein): `total` gesamt, `done` vor heute vorbei, `left` übrig mit heute. */
+export function pauseDaysOf(span, now = new Date()) {
+	const total = ord(span.to) - ord(span.from) + 1;
+	const done = Math.min(total, Math.max(0, ord(dayKey(now)) - ord(span.from)));
+	return { total, done, left: total - done };
+}
+
 /** Grenzen für eine neue Pause ab `now`: frühester Beginn, spätester Beginn. */
 export function breakBounds(now = new Date()) {
 	const today = dayKey(now);
