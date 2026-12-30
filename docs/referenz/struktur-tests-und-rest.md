@@ -73,6 +73,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `cardio-alt.spec.js` (5 Tests): Gerät besetzt: Alternative wählen, eigener Verlauf, zurücktauschen nur ohne Sätze
 - `cardio-flex.spec.js` (3 Tests): Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerät
 - `dehnen.spec.js` (1 Test): Dehnen in der Einheit (L-E27, C2 16. 12. 2026): Halte-Timer „30 s“ je Seite, Haken danach von selbst, kein
+- `geraetedaten.spec.js` (5 Tests, 30. 12. 2026): „Nur auf diesem Gerät“: alles hochgeladen, Wartendes mit Namen und Knopf (auch wenn es scheitert), ohne Netz, neues Konto ohne Verschlüsselung, nur ein „Jetzt hochladen“ auf der Seite; Logik in `tests/unit/deviceData.test.js`
 - `einstellungen.spec.js` (6 Tests, 28. 12. 2026): Liste passt auf einen Blick, jede Zeile öffnet ihre Seite und zurück, alte Anker leiten weiter, kein Kreis über /einwilligung, Fehlschlag beim Speichern steht an der Zeile
 - `disclosure.spec.js` (4 Tests): Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, das sich beim Öffnen dreht
 - `einheit-b1.spec.js` (4 Tests): Paket B1 „Einheit“ (Bedienung 15. 12. 2026): Pausenende bleibt stehen (M-02), Rückgängig 30 s (M-01), Fehltipp auf

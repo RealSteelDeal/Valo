@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 30. 12. 2026
 
+- **Du siehst, was nur auf dem Gerät liegt.** Einstellungen, „Daten und Datenschutz“ zeigt oben „Nur auf diesem Gerät“: wartende Einheiten, Aktivitäten, Fotos und Angaben mit Namen, was sie aufhält, und wann zuletzt abgeglichen wurde. „Jetzt hochladen“ steht da, solange es helfen kann; wartet nichts, nur „Alles hochgeladen“. Ein wieder gelöschter Eintrag eines neuen Kontos ohne Verschlüsselung löst beim Abmelden keine Rückfrage mehr aus. Budget Skripte 890 → 895 kB (gemessen 890,6). Protokoll [`2026-12-30-nur-auf-dem-geraet.md`](docs/protokoll/2026-12-30-nur-auf-dem-geraet.md).
 - **Vier Übungen mit neuen Zeichnungen (Lukas, nach Vergleich gewählt).** Latzug eng, Klimmzüge, Crossover (Kabel) und Crunch kniend (Kabel) zeigen jetzt klar Anfang und Ende, in einem gleich dicken Strich. Vorher passten Strichstärke und beim Crunch auch die Haltung nicht zusammen, beim Crossover waren die Rollen oben statt auf Schulterhöhe. Protokoll [`2026-12-30-vier-bildfolgen.md`](docs/protokoll/2026-12-30-vier-bildfolgen.md).
 
 ## 29. 12. 2026
