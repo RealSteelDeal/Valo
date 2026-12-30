@@ -24,7 +24,7 @@ async function fakeInstalledPush(page, { permission = 'default' } = {}) {
 		};
 		const reg = { pushManager: { getSubscription: async () => current, subscribe: async () => (current = sub) } };
 		Object.defineProperty(navigator, 'serviceWorker', {
-			value: { ready: Promise.resolve(reg), getRegistration: async () => reg, register: async () => reg, addEventListener() {}, controller: null },
+			value: { ready: Promise.resolve(reg), getRegistration: async () => reg, register: async () => reg, addEventListener() {}, removeEventListener() {}, controller: null },
 			configurable: true
 		});
 	}, permission);
