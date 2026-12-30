@@ -158,6 +158,8 @@ test('Körper: Größe und Ziel, Umfänge eintragen, BMI, Taille/Größe, Ø 7 T
 	await expect.poll(() => db.user.profile.weight_kg).toBe(88); // Profil folgt wieder dem neuesten Eintrag
 	await page.getByRole('button', { name: 'Alle 21 Einträge anzeigen' }).click();
 	await expect(page.locator('.list li')).toHaveCount(21);
+	await page.getByRole('button', { name: 'Nur die letzten 20 anzeigen' }).click();
+	await expect(page.locator('.list li')).toHaveCount(20);
 
 	// Körper-CSV seit E2 unter Einstellungen, „Daten und Datenschutz“; auf Körper ein Textlink dorthin
 	await page.getByRole('link', { name: 'CSV-Export in den Einstellungen' }).click();

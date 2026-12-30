@@ -3,8 +3,8 @@
 	import { lastWhen, applySuggestion } from '$lib/cardio';
 	import { persist } from '$lib/live.svelte.js';
 
-	// Werte vom letzten Mal am selben Gerät (18. 12. 2026): eigene Fläche über den Feldern, oben Datum und „Übernehmen“,
-	// darunter die Werte; bricht so auch bei 360 px nicht um. Nichts wird still übernommen.
+	// Werte vom letzten Mal am selben Gerät (18. 12. 2026): eigene Fläche über den Feldern, links Datum und
+	// Werte, rechts „Übernehmen“ (eine Zeile weniger, 30. 12. 2026). Nichts wird still übernommen.
 	let { p, sug, label, id } = $props();
 
 	function takeSuggestion() {
@@ -14,18 +14,18 @@
 </script>
 
 <div class="lastbox" data-last={id}>
-	<div class="lb-top">
+	<div class="lb-txt">
 		<span class="lb-when"><History aria-hidden="true" />{lastWhen(sug.date)}</span>
-		<button class="tl-textbtn" aria-label="Übernehmen: Werte vom letzten Mal, {label}" onclick={takeSuggestion}>Übernehmen</button>
+		<b class="lb-vals">{sug.text}</b>
 	</div>
-	<b class="lb-vals">{sug.text}</b>
+	<button class="tl-textbtn" aria-label="Übernehmen: Werte vom letzten Mal, {label}" onclick={takeSuggestion}>Übernehmen</button>
 </div>
 
 <style>
-	.lastbox { margin: 10px 0 2px; padding: 2px 4px 10px 12px; border-radius: var(--radius-control); background: var(--muted); }
-	.lb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+	.lastbox { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 2px; padding: 4px 4px 4px 12px; border-radius: var(--radius-control); background: var(--muted); }
+	.lb-txt { min-width: 0; display: grid; gap: 2px; }
 	.lb-when { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.lb-when :global(svg) { width: 16px; height: 16px; flex: none; color: var(--primary-ink); }
-	.lb-top .tl-textbtn { min-height: 44px; padding: 0 8px; }
-	.lb-vals { display: block; font-size: var(--fs-base); line-height: 1.3; color: var(--foreground); }
+	.lastbox .tl-textbtn { flex: none; min-height: 44px; padding: 0 8px; }
+	.lb-vals { font-size: var(--fs-base); line-height: 1.3; color: var(--foreground); }
 </style>

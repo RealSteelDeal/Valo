@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, chooseAct } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, chooseAct, presetSessions } from '../helpers/mock-api.js';
 
 // Rückmeldung Lukas 29. 12. 2026 (iPhone 12, Web-App vom Home-Bildschirm): Werte ließen sich nicht eintragen, der erste
 // Schritt hatte nicht ganz Platz, › sprang von Beinpresse über Latzug hinweg. Maße mit den Safe Areas des Geräts.
@@ -159,4 +159,95 @@ test('Wischen folgt demselben Weg, eine fertige Übung überspringt ›', async 
 	await page.getByRole('button', { name: /^A.*Beinpresse/ }).click();
 	await expect(h2).toHaveText('Beinpresse');
 	await expect(next).toHaveAccessibleName(/nächster Schritt$/);
+});
+
+const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().replace('T', ' ');
+const withLast = () => presetSessions([{ started: daysAgo(3), cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 10, level: 8, incline_pct: 8 }] }]);
+
+// Rückmeldung Lukas 30. 12. 2026: „Die 3 zusätzlichen Werte kann ich immer noch nicht wieder zuklappen.“
+test('„Weniger Werte“ klappt die drei weiteren Werte wieder zu, Eingetragenes bleibt; alles hat Platz, auch mit „Letztes Mal“', async ({ page }) => {
+	await insets(page);
+	await mockApi(page, { preset: withLast() });
+	await login(page);
+	await startRoutine(page);
+	await expect(page.locator('.lastbox')).toBeVisible();
+	const nav = await box(page, '.stepnav');
+	const fits = async () => expect.poll(async () => (await box(page, '.then')).bottom - nav.top).toBeLessThanOrEqual(0);
+	const more = page.locator('.morevals');
+	const fields = page.locator('.vals input');
+	await fits();
+	await expect(more).toHaveAttribute('aria-expanded', 'false');
+	await more.tap();
+	await expect(fields).toHaveCount(6);
+	await expect(more).toHaveText('Weniger Werte');
+	await expect(more).toHaveAttribute('aria-expanded', 'true');
+	await expect(more).toBeFocused();
+	await fits();
+	await more.tap();
+	await expect(fields).toHaveCount(3);
+	await expect(more).toHaveText('Weitere Werte (3)');
+	// eingetragen und zugeklappt: die Felder gehen weg, der Knopf nennt den Wert
+	await more.tap();
+	const watts = page.getByRole('textbox', { name: /^Watt / });
+	await watts.fill('120');
+	await more.tap();
+	await expect(fields).toHaveCount(3);
+	await expect(more).toHaveText('Weitere Werte: 120\u00a0W');
+	await fits();
+	// auch bei laufendem Timer
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+	await more.tap();
+	await expect(watts).toHaveValue('120');
+	await expect(fields).toHaveCount(6);
+	await fits();
+	await more.tap();
+	await expect(fields).toHaveCount(3);
+});
+
+test('„Übernehmen“ öffnet weitere Werte; ein geleertes Feld klappt sie nicht unter dem Finger zu', async ({ page }) => {
+	await insets(page);
+	await mockApi(page, { preset: presetSessions([{ started: daysAgo(3), cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 10, level: 8, incline_pct: 8, watts: 130 }] }]) });
+	await login(page);
+	await startRoutine(page);
+	const fields = page.locator('.vals input');
+	await expect(fields).toHaveCount(3);
+	await page.getByRole('button', { name: /^Übernehmen/ }).tap();
+	await expect(fields).toHaveCount(6);
+	const nav = await box(page, '.stepnav');
+	await expect.poll(async () => (await box(page, '.then')).bottom - nav.top).toBeLessThanOrEqual(0);
+	const watts = page.getByRole('textbox', { name: /^Watt / });
+	await watts.tap();
+	await watts.fill('');
+	await expect(fields).toHaveCount(6);
+	await expect(watts).toBeFocused();
+	await page.locator('.morevals').tap();
+	await expect(fields).toHaveCount(3);
+	// der Uhrtext bleibt innerhalb des Rings, auch klein neben START
+	await page.locator('.morevals').tap();
+	const w = await page.locator('.timer.beside').evaluate((t) => [t.querySelector('.tm').getBoundingClientRect().width, t.querySelector('.dial').getBoundingClientRect().width]);
+	expect(w[0]).toBeLessThanOrEqual(w[1] * 0.78);
+});
+
+test('„Gerät ändern“ schließt die Auswahl auch ohne neue Wahl', async ({ page }) => {
+	await mockApi(page, { preset: withLast() });
+	await login(page);
+	await startRoutine(page);
+	const change = page.getByRole('button', { name: /^Gerät ändern/ });
+	const picks = page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' });
+	await change.tap();
+	await expect(picks).toBeVisible();
+	await expect(change).toHaveAttribute('aria-expanded', 'true');
+	await change.tap();
+	await expect(picks).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 2 })).toHaveText('Crosstrainer');
+});
+
+test('Fotostreifen: wächst der Schritt danach über die Leiste hinaus, macht er Platz', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 1100 });
+	await begin(page);
+	const band = page.getByTestId('start-photo');
+	await expect(band).toBeVisible();
+	await page.locator('section.step').evaluate((el) => { el.style.minHeight = '1000px'; });
+	await expect(band).toHaveCount(0);
+	await expect(page.getByTestId('head-photo')).toBeVisible();
 });

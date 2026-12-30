@@ -1,12 +1,13 @@
 <script>
 	import Target from '@lucide/svelte/icons/target';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import Check from '@lucide/svelte/icons/check';
 	import Play from '@lucide/svelte/icons/play';
 	import Pause from '@lucide/svelte/icons/pause';
 	import { briskHintField, briskHint, BRISK_MEASURE } from '$lib/brisk';
 	import { live, persist, timerLeft } from '$lib/live.svelte.js';
-	import { activityFields, splitFields, detailLabel, ROWING_HINT } from '$lib/cardio';
+	import { activityFields, splitFields, extraOpen, extraText, detailLabel, ROWING_HINT } from '$lib/cardio';
 	import { clock, ASK_MORE_SEC } from '$lib/countdown';
 	import { MAX_SECONDS, phaseOf } from '$lib/sections';
 	import { useSession } from './context.js';
@@ -27,8 +28,13 @@
 	const done = $derived(Math.min(1, Math.max(0, 1 - left / secOf(it))));
 	const atMax = $derived(!timer(it).since && left <= 0 && ranSec(it) >= MAX_SECONDS);
 	const stage = $derived(stageOf(it, left));
-	// Ohne Gerät (Kacheln darüber) und mit allen sechs Werten braucht die Karte den Platz: kleinerer Ring
-	const full = $derived(!!s.fin.parts?.[it.id] && (!s.fin.parts[it.id].device || !!moreOpen[it.id]));
+	const part = $derived(s.fin.parts?.[it.id]);
+	const open = $derived(!!part?.device && extraOpen(part.device, part, moreOpen[it.id]));
+	const sug = $derived(!part?.device || timer(it).since ? null : suggestionFor(part, activityFields(part.device)));
+	// Ohne Gerät (Kacheln darüber), mit allen sechs Werten und vor dem ersten Start mit „Letztes Mal“ braucht die Karte den
+	// Platz: kleinerer Ring. Nach dem Start zählt „Letztes Mal“ nicht mehr, sonst springt der Ring bei jeder Pause.
+	// Sechs Werte (`beside`): START rückt neben den Ring, damit „Weniger Werte“ unter den Feldern Platz hat (30. 12. 2026)
+	const full = $derived(!!part && (!part.device || open || (!!sug && left >= secOf(it))));
 	const hint = $derived(hintTimer(it) ? hintShown(it, left, over) : null);
 </script>
 
@@ -55,7 +61,7 @@
 		{/if}
 	</div>
 {/if}
-<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:full class:running={!!timer(it).since}>
+<div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:full class:beside={open} class:running={!!timer(it).since}>
 	<div class="dial" data-stage={stage} style:--rc={stage ? `var(--count-${stage})` : left <= 0 ? 'var(--count-3)' : null}>
 		<!-- c5 (28. 12. 2026): der Ring füllt sich mit der Zeit; Stufen von 0,5 %, damit nicht jeder Takt neu zeichnet -->
 		<span class="level" aria-hidden="true"><i style:transform="translateY({100 - Math.round(done * 200) / 2}%)"></i></span>
@@ -104,20 +110,21 @@
 	{@const goal = s.checks[it.id] ? '' : goalFor(it, p)}
 	{#if goal}<p class="goalline" data-goal={it.id}><Target aria-hidden="true" /><span>Ziel heute: {goal}</span></p>{/if}
 	{#if p.device}
-		{@const sug = timer(it).since ? null : suggestionFor(p, cf)}
 		{#if sug}<LastBox {p} {sug} {label} id={it.id} />{/if}
 		{#if overSec(it) >= 1}<p class="hintline">Jetzt Werte vom Gerät ablesen</p>{/if}
 		<!-- 18. 12. 2026: immer Ø Puls und die zwei Hauptwerte des Geräts, die drei weiteren hinter „Weitere Werte (3)“ -->
-		{@const split = splitFields(p.device, p, !!moreOpen[it.id])}
-		<div class="nums vals" id="nums-{it.id}">
+		{@const split = splitFields(p.device, open)}
+		<!-- Tippen hält die Felder offen: ein geleertes Feld klappt sie sonst unter dem Finger zu -->
+		<div class="nums vals" id="nums-{it.id}" onfocusin={() => { if (open) moreOpen[it.id] = true; }}>
 			<label class:due={overSec(it) >= 1 || !!s.checks[it.id]}><span>Ø Puls</span><input inputmode="numeric" bind:value={p.avg_hr} onchange={persist} aria-label="Ø Puls {label}" placeholder="/min" /></label>
 			{#each split.shown as f (f)}
 				<label><span>{detailLabel(f, p.device)}</span><input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{detailLabel(f, p.device)} {label}" /></label>
 			{/each}
 		</div>
-		{#if split.more.length}
-			<button class="tl-textbtn morevals" aria-expanded="false" aria-controls="nums-{it.id}" aria-label="Weitere Werte ({split.more.length}): {label}" onclick={() => (moreOpen[it.id] = true)}><ChevronDown aria-hidden="true" />Weitere Werte ({split.more.length})</button>
-		{/if}
+		<!-- 30. 12. 2026 (Lukas): derselbe Knopf klappt wieder zu; Ausgefülltes geht nicht verloren, der Knopf nennt es -->
+		{@const kept = open ? '' : extraText(p.device, p)}
+		{@const moreText = open ? 'Weniger Werte' : kept ? `Weitere Werte: ${kept}` : `Weitere Werte (${split.more.length})`}
+		<button class="tl-textbtn morevals" aria-expanded={open} aria-controls="nums-{it.id}" aria-label="{moreText}, {label}" onclick={() => (moreOpen[it.id] = !open)}>{#if open}<ChevronUp aria-hidden="true" />{:else}<ChevronDown aria-hidden="true" />{/if}<span>{moreText}</span></button>
 		{@const hf = zone2Block(it) ? briskHintField(p.device) : null}
 		<!-- Der Messwert für „doppelt“ steht bei Rad, Rudern und Crosstrainer unter „Weitere Werte“: der Hinweis klappt sie auf -->
 		{#if hf && cf.includes(hf) && BRISK_MEASURE[p.device].every((f) => !Number(p[f]))}<p class="hintline brisk" data-brisk-hint={it.id}><span>{briskHint(p.device)}</span>{#if split.more.includes(hf)}<button class="tl-textbtn" aria-label="{detailLabel(hf, p.device)} eintragen: {label}" onclick={() => (moreOpen[it.id] = true)}>{detailLabel(hf, p.device)} eintragen</button>{/if}</p>{/if}
@@ -149,6 +156,8 @@
 	.dial { position: relative; width: clamp(148px, 19vh, 196px); aspect-ratio: 1; display: grid; place-content: center; justify-items: center; border-radius: 50%; }
 	.timer.full { gap: 10px; margin-top: 10px; }
 	.timer.full .dial { width: clamp(140px, 17vh, 196px); }
+	.timer.beside { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; margin-top: 4px; }
+	.timer.beside .dial { width: clamp(132px, 15.6vh, 180px); }
 	.level { position: absolute; inset: 7px; border-radius: 50%; overflow: hidden; }
 	.level i { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in oklch, var(--rc) 18%, transparent), color-mix(in oklch, var(--rc) 10%, transparent)); transition: transform 600ms var(--ease-out); }
 	.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -170,6 +179,12 @@
 	.donec { position: relative; display: flex; align-items: center; gap: 6px; font: 800 var(--fs-3xl)/1.1 var(--font-display); color: var(--count-3-ink); }
 	.donec :global(svg) { width: 22px; height: 22px; }
 	.otc { position: relative; margin-top: 4px; font-size: var(--fs-md); font-weight: 600; color: var(--count-3-ink); font-variant-numeric: tabular-nums; }
+	/* Ring neben START ist noch kleiner: Uhr, „Geschafft“ und Überzeit bleiben innerhalb des Bogens */
+	.timer.beside .tm[data-len='5'] { font-size: calc(var(--num-xl) * 0.62); }
+	.timer.beside .tm[data-len='7'] { font-size: calc(var(--num-xl) * 0.46); }
+	.timer.beside .donec { font-size: var(--fs-base); gap: 4px; }
+	.timer.beside .donec :global(svg) { width: 18px; height: 18px; }
+	.timer.beside .otc { font-size: var(--fs-xs); }
 	.cdslot { min-height: 68px; margin-top: 10px; display: grid; align-items: center; }
 	/* Alle sechs Werte offen: kein eigener Platz, der Hinweis liegt für seine Dauer über dem Titel */
 	.cdslot.over { position: relative; z-index: 2; height: 0; min-height: 0; margin-top: 0; align-content: end; }
@@ -195,8 +210,9 @@
 	.dur button { min-height: 44px; padding: 0; font-variant-numeric: tabular-nums; }
 	.dv { text-align: center; color: var(--muted-foreground); }
 	.dv b { font: 700 22px var(--font-display); color: var(--foreground, inherit); }
-	.morevals { display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin-top: 2px; }
-	.morevals :global(svg) { width: 16px; height: 16px; }
+	.morevals { max-width: 100%; display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin-top: 2px; }
+	.morevals span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.morevals :global(svg) { flex: none; width: 16px; height: 16px; }
 	@keyframes cdin { from { opacity: 0; transform: translateY(6px); } }
 	@media (prefers-reduced-motion: reduce) {
 		.timer:not(.running) .dial .fill, .dial .fill, .tm { transition: none; }

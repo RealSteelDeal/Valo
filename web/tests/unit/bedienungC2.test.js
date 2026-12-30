@@ -72,9 +72,7 @@ test('L-E06: Volumen bei „je Hantel“ ×2 in Einheit, Bearbeiten und Verlauf;
 });
 
 test('L-E18, ersetzt 18. 12. 2026: feste Hauptwerte je Gerät statt der zuletzt genutzten, Rest hinter „Weitere Werte“', () => {
-	assert.deepEqual(splitFields('crosstrainer', {}), { shown: ['incline_pct', 'level'], more: ['spm', 'watts', 'distance_km'] });
-	// eingetragene Werte bleiben immer sichtbar
-	assert.deepEqual(splitFields('crosstrainer', { distance_km: '3,2' }).shown, ['incline_pct', 'level', 'distance_km']);
+	assert.deepEqual(splitFields('crosstrainer'), { shown: ['incline_pct', 'level'], more: ['spm', 'watts', 'distance_km'] });
 });
 
 test('L-E18: Gerät vorbelegt wie beim Nachtragen (Routine und Rolle, tl-cardio-last, zuletzt genutzt)', () => {

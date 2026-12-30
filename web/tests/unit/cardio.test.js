@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardioDetails, activityLabel, activityFields, storedFields, editFields, splitFields, mainFields, lastWhen, detailLabel, detailsText, lastSuggestion, applySuggestion, presetFields, DETAIL_FIELDS } from '../../src/lib/cardio.js';
+import { cardioDetails, activityLabel, activityFields, storedFields, editFields, splitFields, extraOpen, extraText, mainFields, lastWhen, detailLabel, detailsText, lastSuggestion, applySuggestion, presetFields, DETAIL_FIELDS } from '../../src/lib/cardio.js';
 
 test('Details: nur passende Felder je Aktivität, ungültige Werte verworfen, Puls immer', () => {
 	assert.deepEqual(cardioDetails('laufband_laufen', { speed_kmh: '9,5', incline_pct: '1', watts: '200', avg_hr: '150' }), { speed_kmh: 9.5, incline_pct: 1, avg_hr: 150 });
@@ -61,10 +61,16 @@ test('Cardio-Karte (18. 12. 2026): je Gerät zwei Hauptwerte in Konsolen-Reihenf
 		assert.equal(mainFields(d).length, 2, d);
 		assert.equal(activityFields(d).length, 5, d);
 	}
-	assert.deepEqual(splitFields('crosstrainer', {}), { shown: ['incline_pct', 'level'], more: ['spm', 'watts', 'distance_km'] });
-	assert.deepEqual(splitFields('crosstrainer', { watts: '120' }), { shown: ['incline_pct', 'level', 'watts'], more: ['spm', 'distance_km'] }, 'mit Wert sichtbar');
-	assert.deepEqual(splitFields('crosstrainer', {}, true), { shown: ['incline_pct', 'level', 'spm', 'watts', 'distance_km'], more: [] });
-	assert.deepEqual(splitFields('', {}, true), { shown: [], more: [] });
+	assert.deepEqual(splitFields('crosstrainer'), { shown: ['incline_pct', 'level'], more: ['spm', 'watts', 'distance_km'] });
+	// Weitere Werte: die eigene Wahl zählt, sonst öffnet ein vorhandener Wert; zugeklappt nennt der Knopf, was dasteht
+	assert.equal(extraOpen('crosstrainer', { level: '8' }), false);
+	assert.equal(extraOpen('crosstrainer', { watts: '120' }), true);
+	assert.equal(extraOpen('crosstrainer', { watts: '120' }, false), false);
+	assert.equal(extraOpen('crosstrainer', {}, true), true);
+	assert.equal(extraText('crosstrainer', { level: '8', watts: '120', distance_km: '1,8' }), '120\u00a0W · 1,8\u00a0km');
+	assert.equal(extraText('crosstrainer', { level: '8' }), '');
+	assert.deepEqual(splitFields('crosstrainer', true), { shown: ['incline_pct', 'level', 'spm', 'watts', 'distance_km'], more: [] });
+	assert.deepEqual(splitFields('', true), { shown: [], more: [] });
 	// Schritte gesamt am Crosstrainer: nicht mehr abgefragt, alte Werte bleiben erhalten und lesbar
 	assert.ok(!activityFields('crosstrainer').includes('steps') && storedFields('crosstrainer').includes('steps'));
 	assert.deepEqual(editFields('crosstrainer', {}), activityFields('crosstrainer'));
