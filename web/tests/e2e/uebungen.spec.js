@@ -233,12 +233,19 @@ test('Übungen | Muskelgruppen: Kachel öffnet die Gruppe, Zurück führt zu den
 	const tiles = page.getByRole('list', { name: 'Muskelgruppen' });
 	await expect(tiles.getByRole('button', { name: /^Brust: \d+ Übungen$/ })).toBeVisible();
 	expect(await page.evaluate(() => localStorage.getItem('tl-ex-view'))).toBe('gruppen');
-	await tiles.getByRole('button', { name: /^Rumpf: / }).click();
+	const rumpf = tiles.getByRole('button', { name: /^Rumpf: / });
+	await rumpf.scrollIntoViewIfNeeded();
+	await page.evaluate(() => window.scrollTo(0, 200));
+	const y = await page.evaluate(() => window.scrollY);
+	expect(y).toBeGreaterThan(0);
+	await rumpf.click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Rumpf' })).toBeVisible();
+	expect(await page.evaluate(() => window.scrollY)).toBe(0);
 	await expect(page.getByRole('button', { name: /^Unterarmstütz \(Plank\): Anleitung/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: /^Brust/ })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Zurück zu den Muskelgruppen' }).click();
 	await expect(tiles).toBeVisible();
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y); // zurück an dieselbe Stelle
 	await page.reload();
 	await expect(page.getByRole('list', { name: 'Muskelgruppen' })).toBeVisible();
 });

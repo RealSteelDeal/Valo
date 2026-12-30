@@ -19,13 +19,21 @@ Auftrag: Lukas, 30. 12. 2026, „Bitte alles erledigen“ auf die Übersicht mit
 - `$app/environment` heißt `$app/env`. `$service-worker` ist weg: `service-worker.js` nimmt `$app/env`, `$app/manifest` und `$app/paths`. Die Pfade kommen dort ohne führenden Schrägstrich und werden über `asset()` ergänzt.
 - `$lib` bringt SvelteKit nicht mehr mit. Es bleibt als eigener Alias (`vite.config.js`, `jsconfig.json`), damit nicht jede Datei mit Importen geändert werden muss.
 - `handleError` bekommt `message` nur noch als veralteten Zugriff im Entwicklungsmodus; `hooks.client.js` nimmt den Fehler selbst.
-- SvelteKit registriert den Service Worker jetzt als Modul (`type: 'module'`). Das kann Safari ab iOS 15, die Datei selbst enthält keine Importe. Bestehende Installationen übernehmen ihn wie ein normales Update.
+- SvelteKit registriert den Service Worker jetzt als Modul (`type: 'module'`). Das kann Safari ab iOS 15, die Datei selbst enthält keine Importe. Bestehende Installationen richten ihn beim ersten Start danach zweimal ein (erst als Skript, dann als Modul), das kostet einmalig rund 20 kleine Anfragen; gemessen in der Gegenprüfung, danach wie bisher.
 - `runed` (über `bits-ui`) nennt als optionalen Partner noch SvelteKit 2. npm warnt nur, `npm ci` läuft ohne Schalter; Valo nutzt den Teil nicht, der SvelteKit braucht.
+- Ein Fehler beim Zeichnen einer Seite zeigt laut Quelltext jetzt überall die Fehlerseite mit „Neu laden“; bisher blieb die Seite halb stehen. Die laufende Einheit liegt auf dem Gerät und bleibt erhalten.
+- `pushState`, `replaceState` und `goto({ replaceState })` gelten als veraltet und fallen mit SvelteKit 4 weg (Backlog).
 
 ## Beim Testen gefunden und behoben
 
 - **Start ohne Netz.** Unser Server schreibt `Vary: Origin` an jede Datei. Der Service Worker holt die Programmteile vorab ohne `Origin`, die Seite fordert Module mit `Origin` an; der Cache-Vergleich fand sie deshalb nicht, und die App blieb ohne Netz leer. Gegen den echten Go-Server nachgestellt (Chromium): Der Stand vor diesem Paket startet ohne Netz **auch schon nicht**, der neue schon. Der Test sah es bisher nicht, weil die Vorschau von SvelteKit 2 den Kopf bei diesen Dateien wegließ; die von SvelteKit 3 schickt ihn mit, `offline-sw.spec.js` prüft es damit künftig. Behoben mit `ignoreVary` in `swCache.js`, dazu ein Unit-Test. Ob Safari am iPhone betroffen war, ist hier nicht prüfbar.
 - **Verlorener Tipp bei neuer Version.** Tippte man kurz nach dem Schließen eines Sheets auf einen Link, während eine neue Version wartete, konnte ein vorgemerktes Neuladen den Seitenaufruf abbrechen, man blieb auf der alten Seite. Trat vorher selten auf (1 von 12 Läufen), mit SvelteKit 3 öfter, weil es selbst häufiger nach der Version fragt. Das Layout verwirft das vorgemerkte Neuladen jetzt; danach 20 von 20 grün.
+
+## Gegenprüfung (unabhängig, alter und neuer Build nebeneinander)
+
+- Übungen | Muskelgruppen: „Zurück“ aus einer Gruppe sprang an den Anfang der Kacheln, weil SvelteKit 3 die Stelle nach `pushState` nicht mehr herstellt. Behoben, `uebungen.spec.js` prüft die Stelle.
+- `goto` auf eine Seite, die es nicht gibt, bricht jetzt ab, statt die Fehlerseite zu zeigen. Alle Aufrufe mit einem Ziel von außen durchgesehen: Mitteilung angetippt und „Deine Daten“ führen dann zur Startseite, „Änderungen verwerfen“ öffnet das Ziel als vollständigen Aufruf. Test in `zustaende.spec.js`.
+- „Routine bearbeiten“, Verlauf einer Übung: `replaceState` läuft jetzt verzögert, die Seite wartet darauf, bevor sie wechselt.
 
 ## Bewusst so
 

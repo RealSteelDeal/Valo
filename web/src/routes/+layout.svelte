@@ -289,8 +289,10 @@
 		const unOutbox = onOutbox(replan);
 		const unWidget = [onOutbox(widget), onActivityQueue(widget)];
 		const unActs = onActivityQueue(replan);
-		const unTap = onLocalTap((url) => goto(url));
-		const unRemoteTap = onRemoteTap((url) => goto(url));
+		// Ziel einer Mitteilung, das es nicht (mehr) gibt: `goto` bricht dann ab, statt die Fehlerseite zu zeigen (SvelteKit 3)
+		const openTap = (url) => goto(url).catch(() => goto('/'));
+		const unTap = onLocalTap(openTap);
+		const unRemoteTap = onRemoteTap(openTap);
 		// W1: Zahl am App-Symbol = noch nicht hochgeladene Einträge (Home-Bildschirm-App mit erlaubten Mitteilungen)
 		const unBadge = installBadge(() => pb.authStore.isValid);
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.

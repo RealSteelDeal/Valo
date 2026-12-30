@@ -145,9 +145,16 @@
 		writeExView(v);
 	}
 	function openTile(k) {
+		tilesY = window.scrollY;
 		pushState('', { tile: k });
-		window.scrollTo(0, 0);
 	}
+	// Gruppe beginnt oben, „Zurück“ führt an dieselbe Stelle der Kacheln (SvelteKit 3 stellt sie bei `pushState` nicht wieder her)
+	let tilesY = 0, tileOpen = false;
+	$effect(() => {
+		if (!!tile === tileOpen) return;
+		tileOpen = !!tile;
+		window.scrollTo(0, tileOpen ? 0 : tilesY);
+	});
 	function resetFilter() {
 		group = '';
 		kind = '';

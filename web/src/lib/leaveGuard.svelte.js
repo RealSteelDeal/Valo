@@ -63,7 +63,7 @@ export function leaveGuard(dirty) {
 			pass = true;
 			if (t.delta) history.go(t.delta);
 			else if (t.url.origin !== location.origin) location.href = t.url.href;
-			else goto(t.url.href).finally(() => (pass = false));
+			else goto(t.url.href).catch(() => { location.href = t.url.href; }).finally(() => (pass = false)); // Ziel ohne Seite der App, z. B. eine Datei
 		}
 	};
 }

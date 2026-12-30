@@ -252,3 +252,11 @@ test('Verlauf → Einheiten: offline kein Leerzustand; nach dem Upload bleibt di
 	await expect(row).not.toContainText('noch nicht hochgeladen');
 	await expect(page.locator('[data-empty]')).toHaveCount(0);
 });
+
+test('Zwischenbildschirm mit einem Ziel, das es nicht gibt, führt zur Startseite statt stehen zu bleiben', async ({ page }) => {
+	await mockApi(page);
+	await login(page);
+	await page.goto('/einwilligung?ziel=%2Fgibtsnicht');
+	await expect(page).toHaveURL(/:4173\/$/);
+	await expect(page.locator('.week[data-week]')).toBeVisible();
+});
