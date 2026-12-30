@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, login, startRoutine } from '../helpers/mock-api.js';
 
-// Prüfung A1 (13. 12. 2026): Content-Security-Policy als <meta> im Build (svelte.config.js). Die Seiten und die
+// Prüfung A1 (13. 12. 2026): Content-Security-Policy als <meta> im Build (kit.config.js). Die Seiten und die
 // laufende Einheit laufen ohne Verletzung; ein eingeschleustes Inline-Skript blockiert der Browser.
 async function watch(page) {
 	await page.addInitScript(() => {

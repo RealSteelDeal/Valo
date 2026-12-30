@@ -37,10 +37,12 @@ export function cachesToDelete(keys, current) {
  * Antwort aus dem Cache: erst der eigene Stand, dann jeder andere (voriger Stand), sonst null.
  * Nicht `caches.match` allein: Es durchsucht die Caches in der Reihenfolge ihres Anlegens, für Dateien ohne
  * Hash im Namen (Manifest, Icons, Schriften) gewänne sonst der vorige Stand.
+ * `ignoreVary`: Der Server schreibt `Vary: Origin` an jede Datei. Vorab geholt wird ohne `Origin`, Module fordert die Seite
+ * mit `Origin` an; ohne die Angabe gälte die Datei als fehlend und die App startete ohne Netz nicht (30. 12. 2026).
  */
 export async function cachedResponse(storage, current, req) {
-	const own = await (await storage.open(current)).match(req);
-	return own || (await storage.match(req)) || null;
+	const own = await (await storage.open(current)).match(req, { ignoreVary: true });
+	return own || (await storage.match(req, { ignoreVary: true })) || null;
 }
 
 /**
@@ -64,15 +66,15 @@ export async function mediaResponse(storage, req, fetcher) {
 	let cache = null;
 	try {
 		cache = await storage.open(MEDIA_CACHE);
-		const hit = await cache.match(req);
+		const hit = await cache.match(req, { ignoreVary: true });
 		if (hit) return hit;
 	} catch { cache = null; }
 	const res = await fetcher(req);
 	if (cache && cacheableMedia(new URL(req.url, 'http://x').pathname, res)) {
 		try {
 			const copy = res.clone();
-			const old = await cache.keys(req, { ignoreSearch: true });
-			await Promise.all(old.map((k) => cache.delete(k)));
+			const old = await cache.keys(req, { ignoreSearch: true, ignoreVary: true });
+			await Promise.all(old.map((k) => cache.delete(k, { ignoreVary: true })));
 			await cache.put(req, copy);
 		} catch { /* voll: beim nächsten Ansehen wieder aus dem Netz */ }
 	}

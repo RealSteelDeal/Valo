@@ -54,6 +54,19 @@ function setFrom(from) {
 	patchMeta({ from });
 }
 
+/**
+ * Was von der laufenden Einheit noch nicht am Server ist: 'net' (wartet aufs Hochladen), 'conflict' (erst entscheiden),
+ * 'blocked' (Server nimmt sie erst beim Speichern), 'hr' (nur der Puls vom Gurt, geht erst mit dem Speichern hoch),
+ * 'ended' (hier beendet, der Server weiß es noch nicht), sonst ''.
+ */
+export function liveWaiting() {
+	const m = readMeta();
+	if (liveSync.conflict) return 'conflict';
+	if (!live.s) return m.ended.length ? 'ended' : '';
+	if (m.blocked && m.blocked === live.s.sid) return 'blocked';
+	return m.sid !== live.s.sid || m.dirty || m.pending ? 'net' : live.s.hr?.on ? 'hr' : '';
+}
+
 export const ownDevice = () => (typeof navigator === 'undefined' ? '' : deviceLabel(navigator.userAgent, navigator.maxTouchPoints || 0));
 
 const snap = (s) => (s == null ? null : JSON.parse(JSON.stringify(s)));

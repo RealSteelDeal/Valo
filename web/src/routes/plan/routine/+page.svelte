@@ -340,9 +340,9 @@
 	// L-N01: Verlauf einer Übung (Cache plus Outbox, geht ohne Netz); vor dem Wechsel den Entwurf sichern und die
 	// Adresse markieren, damit „Zurück“ ihn ohne Rückfrage wieder aufnimmt
 	const pastEntries = () => knownEntries(cachedStatsData(), catalog);
-	function toHistory(href) {
+	async function toHistory(href) {
 		flushDraft();
-		if (routineId) replaceState(`/plan/routine?id=${encodeURIComponent(routineId)}&weiter`, {});
+		if (routineId) await replaceState(`/plan/routine?id=${encodeURIComponent(routineId)}&weiter`, {});
 		goto(href);
 	}
 	function removeItem() {

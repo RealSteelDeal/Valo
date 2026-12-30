@@ -1,11 +1,12 @@
 <script>
-	// Einstellungen → „Daten und Datenschutz“: Einwilligungen (F6) und die Exporte (JSON, CSV).
+	// Einstellungen → „Daten und Datenschutz“: was nur auf dem Gerät liegt (30. 12. 2026), Einwilligungen (F6) und die Exporte (JSON, CSV).
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { pb } from '$lib/pb';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import ConsentSettings from '$lib/ConsentSettings.svelte';
 	import JsonExport from '$lib/JsonExport.svelte';
+	import DeviceData from '$lib/DeviceData.svelte';
 	import DataExport from '$lib/DataExport.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { toaster } from '$lib/toast.svelte.js';
@@ -20,6 +21,9 @@
 
 <main>
 	<PageHeader title="Daten und Datenschutz" back="/einstellungen" />
+
+	<h2 class="tl-group-label" id="geraet">Nur auf diesem Gerät</h2>
+	<DeviceData />
 
 	<h2 class="tl-group-label">Einwilligungen</h2>
 	<div class="card" id="datenschutz"><ConsentSettings {toast} online={net.online} /></div>

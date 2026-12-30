@@ -4,7 +4,7 @@
 	// Zustand der App ohne Gesundheits- und Körperdaten). Der Stand wird beim Öffnen einmal erfasst und so gesendet,
 	// wie er angezeigt wird. Senden nur mit Netz; der Entwurf bleibt im Speicher stehen.
 	import { untrack } from 'svelte';
-	import { version } from '$app/environment';
+	import { version } from '$app/env';
 	import { page } from '$app/state';
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import X from '@lucide/svelte/icons/x';

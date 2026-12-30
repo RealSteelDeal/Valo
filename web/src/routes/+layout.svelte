@@ -134,6 +134,7 @@
 		noteNavTarget(to?.origin === location.origin ? to.href : '');
 		if (!fullNavigation({ pending: updated.current && swReady, type: nav.type, willUnload: nav.willUnload, sameOrigin: to?.origin === location.origin, state: updateState() })) return;
 		nav.cancel();
+		clearTimeout(retry); // ein vorgemerktes Neuladen der alten Seite bräche den Aufruf des Ziels ab, der Tipp ginge verloren
 		location.href = to.href;
 	});
 	// Nach einer Navigation (z. B. weg von der Einheit): gleich bzw. nach dem Ausblenden eines Sheets (1 s, G).
@@ -288,8 +289,10 @@
 		const unOutbox = onOutbox(replan);
 		const unWidget = [onOutbox(widget), onActivityQueue(widget)];
 		const unActs = onActivityQueue(replan);
-		const unTap = onLocalTap((url) => goto(url));
-		const unRemoteTap = onRemoteTap((url) => goto(url));
+		// Ziel einer Mitteilung, das es nicht (mehr) gibt: `goto` bricht dann ab, statt die Fehlerseite zu zeigen (SvelteKit 3)
+		const openTap = (url) => goto(url).catch(() => goto('/'));
+		const unTap = onLocalTap(openTap);
+		const unRemoteTap = onRemoteTap(openTap);
 		// W1: Zahl am App-Symbol = noch nicht hochgeladene Einträge (Home-Bildschirm-App mit erlaubten Mitteilungen)
 		const unBadge = installBadge(() => pb.authStore.isValid);
 		// iOS WebKit zeigt :active nur, wenn ein touchstart-Listener existiert.

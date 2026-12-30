@@ -9,7 +9,7 @@
 	import { page } from '$app/state';
 	import ReportButton from '$lib/ReportButton.svelte';
 	import { APP_NAME } from '$lib/brand.js';
-	import { version } from '$app/environment';
+	import { version } from '$app/env';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import { errorKind, ERROR_TEXTS, errorDetails } from '$lib/errorPage';
 	import SearchX from '@lucide/svelte/icons/search-x';

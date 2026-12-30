@@ -181,6 +181,13 @@ test('Service Worker: statische Datei aus dem eigenen Stand, Chunk der alten Sei
 	assert.equal(await cachedResponse(storage, 'shell-200', '/fehlt.js'), null);
 });
 
+test('Service Worker: Dateien aus dem Cache gelten trotz „Vary: Origin“ des Servers (Module kommen mit Origin, vorab geholt wird ohne)', async () => {
+	const opts = [];
+	const miss = { match: async (_req, o) => { opts.push(o); } };
+	await cachedResponse({ open: async () => miss, match: miss.match }, 'shell-1', '/_app/immutable/a.js');
+	assert.deepEqual(opts, [{ ignoreVary: true }, { ignoreVary: true }]);
+});
+
 test('Schreibzugriffe zählen: nur Nicht-GET, auch bei Fehlern wieder abgezogen', async () => {
 	const open = [];
 	const client = { send(path, options) { return new Promise((resolve, reject) => open.push({ path, options, resolve, reject })); } };

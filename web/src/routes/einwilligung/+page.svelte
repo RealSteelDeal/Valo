@@ -94,7 +94,7 @@
 	function target() {
 		return safeTarget(new URLSearchParams(location.search).get('ziel'));
 	}
-	const leave = () => goto(target(), { replaceState: true });
+	const leave = () => goto(target(), { replaceState: true }).catch(() => goto('/', { replaceState: true })); // Ziel ohne Seite: Start
 
 	function decide(x, again) {
 		const asked = Math.max(onboarding.get()?.privacy || 0, record?.onboarding?.privacy || 0);

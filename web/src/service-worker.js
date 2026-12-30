@@ -1,5 +1,7 @@
 /// <reference types="@sveltejs/kit" />
-import { build, files, version } from '$service-worker';
+import { version } from '$app/env';
+import { assets, immutable } from '$app/manifest';
+import { asset } from '$app/paths';
 import { PREFIX, cachesToDelete, cachedResponse, isFilePath, isMediaPath, mediaResponse, precacheFiles } from '$lib/swCache.js';
 
 // App-Shell offline verfügbar machen. API-Aufrufe (/api) gehen immer ans Netz;
@@ -10,6 +12,9 @@ import { PREFIX, cachesToDelete, cachedResponse, isFilePath, isMediaPath, mediaR
 // Service Worker (Prüfung beim Start, skipWaiting/claim) und appUpdate.js („Neue Version bereit“ bzw. Neuladen, sobald
 // es sicher ist). Nur ohne Start-Seite im Cache (erste Installation) geht die Anfrage ans Netz. Dateien unter
 // /_app/immutable tragen einen Hash im Namen und kommen zuerst aus dem Cache.
+// Pfade kommen seit SvelteKit 3 ohne führenden Schrägstrich, verglichen wird mit URL.pathname
+const build = immutable.map((f) => asset(f.path));
+const files = assets.map((f) => asset(f.path));
 const CACHE = `${PREFIX}${version}`;
 const SHELL = '/'; // alle Routen laden dieselbe Start-Seite (ssr = false), der Router wählt nach der URL
 const ASSETS = [...build, ...precacheFiles(files)];

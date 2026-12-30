@@ -21,14 +21,29 @@ import { storeQuiet } from './storage.js';
 // bis sie eingerichtet ist, bleibt der Wert nur auf dem Gerät (wie bei neuen Konten, `vaultPolicy.requireNewAccounts`).
 
 const fields = new Set();
+const watchers = new Set();
+const changed = () => watchers.forEach((f) => f());
+const SYNCED_KEY = 'tl-synced';
 
 /**
  * Alle Felder abgleichen (App-Start, wieder online, nach dem Entsperren). `{ rerun: true }`: Läuft schon ein Abgleich,
  * folgt danach noch einer (ein neuer Schlüssel kam mitten in einen Lauf, der ihn noch nicht kannte).
  */
-export const syncUserFields = ({ rerun = false } = {}) => Promise.all([...fields].map((f) => f.sync(rerun === true)));
+export const syncUserFields = ({ rerun = false } = {}) => Promise.all([...fields].map((f) => f.sync(rerun === true))).then((done) => {
+	if (done.length && done.every(Boolean) && pb.authStore.isValid) {
+		try { localStorage.setItem(SYNCED_KEY, new Date().toISOString()); } catch { /* voll: nur ein Zeitpunkt */ }
+		changed();
+	}
+	return done;
+});
+/** Letzter Abgleich, nach dem kein Feld mehr aufs Netz wartete (ISO), sonst ''. */
+export const syncedAt = () => { try { return localStorage.getItem(SYNCED_KEY) || ''; } catch { return ''; } };
+/** Meldet jede lokale Änderung und jeden Abgleich irgendeines Kontofelds („Nur auf diesem Gerät“). */
+export const onUserFields = (f) => { watchers.add(f); return () => watchers.delete(f); };
+/** Felder mit Änderungen, die noch nicht am Server sind: [{ field, secret, localOnly }]. */
+export const waitingUserFields = () => [...fields].filter((f) => f.pending() && !f.nothing()).map((f) => ({ field: f.field, secret: f.secret, localOnly: f.localOnly() }));
 /** Felder mit Änderungen, die noch nicht am Server sind (auch gesperrte bzw. nur auf dem Gerät gehaltene). */
-export const pendingUserFields = () => [...fields].filter((f) => f.pending() && !f.localOnly()).length;
+export const pendingUserFields = () => [...fields].filter((f) => f.pending() && !f.localOnly() && !f.nothing()).length;
 /** Felder, die nie als Klartext hochgehen und ohne Verschlüsselung nur auf diesem Gerät liegen (`encryptedOnly`). */
 export const localOnlyUserFields = () => [...fields].filter((f) => f.localOnly()).map((f) => f.field);
 /** Namen der geheimen Felder (Test: gleich `SECRET_FIELDS` aus vault.js). */
@@ -177,6 +192,7 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 		const st = merge && base !== undefined ? { value, dirty, base } : { value, dirty };
 		storeQuiet(key, JSON.stringify(st)); // voll: Hinweis über `onStorageFull` (SYNC-06)
 		listeners.forEach((f) => f(value, { locked: false }));
+		changed();
 	};
 	const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 	const users = () => pb.collection('users');
@@ -288,6 +304,9 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 		}
 	}
 
+	// Abgleich fertig: nichts mehr offen, außer es wartet auf die Verschlüsselung (nicht eingerichtet bzw. gesperrt)
+	const settled = (gone) => !gone() && (!read().dirty || (secret && encrypted() && vaultState() !== 'open'));
+	// → true, wenn fertig abgeglichen, sonst falsy
 	async function doSync() {
 		if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 		const uid = pb.authStore.isValid ? pb.authStore.record?.id : null;
@@ -299,6 +318,7 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 		try {
 			if (secret && encrypted()) await secretSync(uid, gone);
 			else await plainSync(uid, gone);
+			return settled(gone);
 		} catch (e) {
 			// Klartext abgewiesen (die Verschlüsselung wurde auf einem anderen Gerät eingerichtet): Stand holen, verschlüsselt weiter.
 			if (!secret || e?.status !== 400 || gone() || encrypted()) return; // sonst offline: später
@@ -307,6 +327,7 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 				if (gone()) return;
 				noteVault(uid, rec);
 				if (mustEncrypt()) await secretSync(uid, gone);
+				return settled(gone);
 			} catch { /* später */ }
 		}
 	}
@@ -317,10 +338,12 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 			return running;
 		}
 		running = (async () => {
+			let ok;
 			do {
 				again = false;
-				await doSync();
+				ok = await doSync();
 			} while (again);
+			return ok;
 		})().finally(() => (running = null));
 		return running;
 	};
@@ -344,6 +367,8 @@ export function userField(field, fallback, normalize = (v) => v ?? fallback, { m
 		pending: () => read().dirty,
 		/** Nur auf diesem Gerät, bis die Verschlüsselung eingerichtet ist (lädt von selbst nie hoch). */
 		localOnly: () => encryptedOnly && !e2eOn() && read().dirty && !emptyValue(read().value),
+		/** Leer und ohne Verschlüsselung nie am Server gewesen (Eingetragenes wieder gelöscht): weder wartend noch zu verlieren. */
+		nothing: () => secret && encrypted() && !e2eOn() && emptyValue(read().value),
 		sync,
 		prepare(rec) {
 			const st = read();
