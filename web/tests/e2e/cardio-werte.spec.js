@@ -38,9 +38,7 @@ test('Timer-Karte (18. 12. 2026): Gerät als Titel, Ø Puls und zwei Hauptwerte,
 	await last.getByRole('button', { name: /^Übernehmen: Werte vom letzten Mal/ }).click();
 	await expect(step.getByRole('textbox', { name: /^Stufe / })).toHaveValue('8');
 	await expect(last).toHaveCount(0);
-	// übernommene Werte stehen sichtbar da (Schritte/min, Watt), der Rest bleibt hinter „Weitere Werte (1)“
-	await expect(step.locator('.vals label > span')).toHaveText(['Ø Puls', 'Steigung', 'Stufe', 'Schritte/min', 'Watt']);
-	await step.getByRole('button', { name: /^Weitere Werte \(1\): / }).click();
+	// übernommene Werte stehen sichtbar da (Schritte/min, Watt): die weiteren Felder sind offen
 	await expect(step.locator('.vals label > span')).toHaveText(['Ø Puls', 'Steigung', 'Stufe', 'Schritte/min', 'Watt', 'Distanz km']);
 	await expect(step.getByRole('textbox', { name: /^Watt / })).toHaveValue('130');
 	await page.getByRole('button', { name: 'Start', exact: true }).click();

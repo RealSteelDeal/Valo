@@ -976,7 +976,7 @@ export async function actGroup(page, label) {
 	const open = page.getByRole('button', { name: `Gerät wählen: ${label}`, exact: true })
 		.or(page.getByRole('button', { name: new RegExp(`^(Aktivität ändern|Gerät ändern|Ändern): Aktivität ${esc}, `) }));
 	await group.or(open).first().waitFor();
-	if (await open.first().isVisible()) await open.first().click();
+	if (!(await group.isVisible())) await open.first().click();
 	return group;
 }
 

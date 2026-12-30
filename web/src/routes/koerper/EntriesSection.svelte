@@ -26,7 +26,7 @@
 				</li>
 			{/each}
 		</ul>
-		{#if days.length > 20 && !showAll}<button class="all" onclick={() => (bd.showAll = true)}>Alle {days.length} Einträge anzeigen</button>{/if}
+		{#if days.length > 20}<button class="all" onclick={() => (bd.showAll = !showAll)}>{showAll ? 'Nur die letzten 20 anzeigen' : `Alle ${days.length} Einträge anzeigen`}</button>{/if}
 		<p class="csvlink mute"><a href="/einstellungen/daten#export">CSV-Export in den Einstellungen</a></p>
 	</Disclosure>
 {/if}

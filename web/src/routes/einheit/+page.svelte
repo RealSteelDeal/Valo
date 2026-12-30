@@ -156,7 +156,7 @@
 	let bhOpen = $state({}); // Blase mit dem Blockhinweis je Schritt
 	// Timer-Karte (E8): Aktivität und Dauer erst nach „Ändern“ bzw. „Anpassen“
 	let actsOpen = $state({});
-	let moreOpen = $state({}); // L-E18: „Weitere Werte“ je Cardio-Teil aufgeklappt
+	let moreOpen = $state({}); // L-E18: „Weitere Werte“ je Ausdauer-Teil, eigene Wahl auf/zu (ohne Eintrag: extraOpen)
 	let durOpen = $state({});
 	// Spiegel der Kontofelder (nicht reaktiv): Markierung Meiden/Klären am Namen, Sichtbarkeit der Tipp-Zeile
 	let coachV = $state(coach.get());
@@ -1463,6 +1463,7 @@
 	}
 	function pick(id, device) {
 		s.fin.parts[id].device = s.fin.parts[id].device === device ? '' : device;
+		delete moreOpen[id]; // neues Gerät, andere Werte: wieder die Hauptwerte
 		// L-E18: nach der Wahl klappt die Liste zu auf „Crosstrainer · Ändern“, Start steht wieder im ersten Blick
 		actsOpen[id] = !s.fin.parts[id].device;
 		persist();
@@ -1474,17 +1475,23 @@
 		cancelPush(restRef());
 	}
 
-	// Fotostreifen auf Schritt 1: erst unsichtbar messen, dann zeigen oder weglassen (nie danach wieder einblenden)
+	// Fotostreifen auf Schritt 1: erst unsichtbar messen, dann zeigen oder weglassen. Wächst der Schritt später („Letztes Mal“
+	// kommt nach, Werte aufgeklappt; Lukas 30. 12. 2026: Felder waren abgeschnitten), entfällt er; nie danach wieder einblenden.
 	let band = $state('measure');
+	function fitBand() {
+		// der ganze Schritt muss darunter Platz haben, nicht nur die Hauptaktion (Lukas 29. 12. 2026)
+		const nav = document.querySelector('.stepnav');
+		if (!stepEl || !nav) return;
+		// Seitenkoordinaten: gescrollt zählt nicht als „hat Platz“
+		band = stepEl.getBoundingClientRect().bottom + scrollY > nav.getBoundingClientRect().top ? 'off' : 'on';
+	}
 	$effect(() => {
-		if (band !== 'measure' || !s || s.ended || stepIdx !== 0 || previewStep) return;
-		const id = requestAnimationFrame(() => {
-			// der ganze Schritt muss darunter Platz haben, nicht nur die Hauptaktion (Lukas 29. 12. 2026: Felder waren abgeschnitten)
-			const nav = document.querySelector('.stepnav');
-			const over = stepEl && nav && stepEl.getBoundingClientRect().bottom > nav.getBoundingClientRect().top;
-			band = over ? 'off' : 'on';
-		});
-		return () => cancelAnimationFrame(id);
+		if (band === 'off' || !s || s.ended || stepIdx !== 0 || previewStep || !stepEl) return;
+		let raf = 0;
+		// erst im nächsten Bild: den Streifen im Beobachter selbst zu ändern meldet der Browser als „ResizeObserver loop“
+		const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitBand); });
+		ro.observe(stepEl);
+		return () => { ro.disconnect(); cancelAnimationFrame(raf); };
 	});
 	/** `at`: Ende (ms); bei einer vergessenen Einheit die letzte Eingabe (L-G01), sonst jetzt. */
 	function endTraining(at = Date.now()) {
@@ -2411,7 +2418,7 @@
 					<p class="crumb"><span class="cl"><span><b>{ckDone} von {ckAll.length}</b>{#if bh && bh.length <= 40}{' · '}{bh}{/if}</span>{#if bh && bh.length > 40}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span></p>
 				{:else if cur.kind === 'timer' || !solo}
 					<p class="crumb"><span class="cl"><span>{#if crumb}<b>{crumb}</b>{' · '}{/if}{stepMinutes(cur)}&nbsp;min</span>{#if bh}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span>
-						{#if solo?.type === 'timer' && soloDev && !actsOpen[solo.id]}<button class="tl-textbtn devchange" aria-expanded="false" aria-label="{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}: Aktivität {sectionLabel(solo.id)}, {activityLabel(soloDev)}" onclick={() => (actsOpen[solo.id] = true)}>{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}</button>{/if}
+						{#if solo?.type === 'timer' && soloDev}<button class="tl-textbtn devchange" aria-expanded={!!actsOpen[solo.id]} aria-label="{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}: Aktivität {sectionLabel(solo.id)}, {activityLabel(soloDev)}" onclick={() => (actsOpen[solo.id] = !actsOpen[solo.id])}>{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}</button>{/if}
 					</p>
 				{/if}
 				{#if bh && bhOpen[cur.id] && (cur.kind !== 'check' || bh.length > 40) && (cur.kind !== 'sets' || !solo)}<p class="tl-bubble bhbub" id="bhint-{cur.id}">{bh}</p>{/if}
@@ -2712,6 +2719,8 @@
 	.step h2 .tsub { display: block; margin-top: 2px; font-size: var(--fs-lg); color: var(--muted-foreground); }
 	/* Vorschau auf den nächsten Schritt (9. 12. 2026): flache Karte, Antippen springt hin */
 	.then { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 16px; padding: 0 14px; text-align: left; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius-control); font: inherit; }
+	/* Unter „Weitere Werte“ bzw. „Weniger Werte“ bringt der Textknopf seine Luft schon mit */
+	.it:has(> :global(.morevals:last-child)) + .then { margin-top: 6px; }
 	.then small { font-size: var(--fs-lg); color: var(--muted-foreground); flex: none; }
 	.then b { flex: 1; min-width: 0; font-size: var(--fs-lg); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.then .nopause { flex: none; font-size: var(--fs-lg); color: var(--muted-foreground); white-space: nowrap; }

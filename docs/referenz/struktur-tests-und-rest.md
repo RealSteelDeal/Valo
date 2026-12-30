@@ -78,7 +78,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `einstellungen.spec.js` (6 Tests, 28. 12. 2026): Liste passt auf einen Blick, jede Zeile öffnet ihre Seite und zurück, alte Anker leiten weiter, kein Kreis über /einwilligung, Fehlschlag beim Speichern steht an der Zeile
 - `disclosure.spec.js` (4 Tests): Aufklapper in Einstellungen, Körper und Auswertung zeigen ein Chevron, das sich beim Öffnen dreht
 - `einheit-b1.spec.js` (4 Tests): Paket B1 „Einheit“ (Bedienung 15. 12. 2026): Pausenende bleibt stehen (M-02), Rückgängig 30 s (M-01), Fehltipp auf
-- `einheit-platz.spec.js` (7 Tests, 29. 12. 2026): iPhone 12 mit Safe Areas: Start, sechs Werte und „Danach“ über der Schrittleiste (Aufwärmen und Ausdauer), Eintippen ohne Verschieben, ‹ › und Wischen durch den Supersatz, auch beim zweiten Durchgang und nach der Vorschau (nur Chromium, CDP)
+- `einheit-platz.spec.js` (11 Tests, 29. und 30. 12. 2026): iPhone 12 mit Safe Areas: Start, sechs Werte und „Danach“ über der Schrittleiste (Aufwärmen und Ausdauer), Eintippen ohne Verschieben, ‹ › und Wischen durch den Supersatz, auch beim zweiten Durchgang und nach der Vorschau; „Weitere Werte“ auf und zu, „Gerät ändern“ schließt, Fotostreifen weicht (nur Chromium, CDP)
 - `einheit-karte.spec.js` (6 Tests): Einfach E8 (Verschlanken V15 b/N18, V16 b/N19): kompakte Übungskarten im Supersatz und Abschluss mit fester Leiste
 - `ganzkoerper.spec.js` (7 Tests): Ganzkörper A/B: beide Routinen anlegen, Vorschau, Übernehmen setzt Mo/Fr/Mi, Rückgängig stellt den alten Plan her
 - `goal.spec.js` (2 Tests): Soll liegt am Konto: alte Wochen behalten ihr Soll, zweites Gerät sieht dasselbe
