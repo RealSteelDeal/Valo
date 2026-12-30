@@ -237,5 +237,5 @@ Offene Arbeit und Ideen, Stand 28. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [x] **Nächste Woche planen:** gebaut am 20. 12. 2026 als Ritual „Deine neue Woche“ (`/plan/woche`, Erinnerung „Woche planen“, Termin für eine Woche verschieben oder auslassen).
 - [ ] **Wochenrückblick mit Ausblick:** Am Sonntag zusätzlich „Nächste Woche: Mo Beine, Fr Rücken“, bei einem ausgefallenen Tag mit Link zum Umplanen.
 - [ ] **Tagesform vor dem Start:** Frage „Wie fühlst du dich?“ (1–5); bei schlechtem Wert „Wenig Zeit?“ oder eine leichtere Variante anbieten. Braucht eine Quelle für die Regel oder wird als (G) gekennzeichnet.
-- [ ] **Was liegt nur auf dem Gerät:** Unter Einstellungen → Daten und Datenschutz wartende Einheiten, Fotos und Kontofelder samt letztem Abgleich anzeigen.
+- [x] **Was liegt nur auf dem Gerät (30. 12. 2026, `2026-12-30-nur-auf-dem-geraet.md`):** Unter Einstellungen → Daten und Datenschutz wartende Einheiten, Fotos und Kontofelder samt letztem Abgleich anzeigen.
 - [x] **Checkliste für den Gerätetest** (24. 12. 2026): [`docs/geraetetest.md`](docs/geraetetest.md), neue Gerätepunkte künftiger Pakete dort nachtragen.

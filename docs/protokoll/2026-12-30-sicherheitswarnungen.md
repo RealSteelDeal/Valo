@@ -49,5 +49,5 @@ Auftrag: Lukas, 30. 12. 2026, „Bitte alles erledigen“ auf die Übersicht mit
 
 ## Prüfung
 
-- Unit 1994 von 1994, lint, check, `npm run audit` (0 Meldungen ab „hoch“). Budget: Skripte 890,1 (Budget 890 auf 895 angehoben), Stile 97,8 von 98, Erstaufruf 386,0 von 390.
-- E2E lokal (Chromium) `csp`, `offline-sw`, `update`, `planupdate`, `intro`, `startsheet`, `zustaende`, `einstiege`; alles Übrige samt WebKit in der CI.
+- Zusammen mit PR 284 („Nur auf diesem Gerät“, ein Release) geprüft: Unit 2003 von 2003, lint, check, `npm run audit` (0 Meldungen ab „hoch“). Budget zusammen: Skripte 893,0 (Budget 890 auf 895 angehoben), Stile 97,8 von 98, Erstaufruf 386,4 von 390.
+- E2E lokal (Chromium) `csp`, `offline-sw`, `update`, `planupdate`, `intro`, `startsheet`, `zustaende`, `einstiege`; nach dem Zusammenführen `uebungen`, `zustaende`, `geraetedaten`, `update`, `routine-c3`, `offline-sw`; alles Übrige samt WebKit in der CI.

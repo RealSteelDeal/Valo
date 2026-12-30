@@ -53,7 +53,9 @@
 	const up = $derived(uploadBar({ count: items.length, online, status: failedItem?.errorStatus || 0, code: (!failedItem?.sessionId && failedItem?.errorCode) || '', failed: !!failedItem, trying: retrying, failedAt }));
 	const lv = $derived(live.s ? liveBar(live.s, now) : null);
 	const start = $derived(path === '/');
-	const bars = $derived(bottomBars({ upload: !!up, live: !!lv, banner: !!banner }, { start }));
+	// „Daten und Datenschutz“ zeigt alles Wartende selbst, samt „Jetzt hochladen“ (30. 12. 2026)
+	const ownList = $derived(path.replace(/\/$/, '') === '/einstellungen/daten');
+	const bars = $derived(bottomBars({ upload: !!up && !(ownList && up.action !== 'relogin'), live: !!lv, banner: !!banner }, { start }));
 	const kind = $derived(bars.includes('banner') ? banner : null);
 	const any = $derived(bars.length > 0 || uploadedNote);
 	const place = offlinePlacement({ tabs: true });
