@@ -200,7 +200,7 @@ test('Katalog 3: Everkinetic-Bildfolge, geteilter Ordner mit Hinweis, frühere L
 	await expect(sheet.locator('.similar')).toHaveCount(0);
 });
 
-test('Eigene KI-Zeichnungen (18. 12. 2026): Bildfolge, Kurz-Nachweis ohne fremden Urheber, Quelle auf der Nachweis-Seite', async ({ page }) => {
+test('Eigene KI-Zeichnungen (18. und 30. 12. 2026): Bildfolge, Kurz-Nachweis ohne fremden Urheber, Quelle auf der Nachweis-Seite', async ({ page }) => {
 	await mockApi(page);
 	await login(page);
 	const sheet = await openHelp(page, 'turkish get-up', 'Turkish Get-up (Kettlebell)');
@@ -219,6 +219,9 @@ test('Eigene KI-Zeichnungen (18. 12. 2026): Bildfolge, Kurz-Nachweis ohne fremde
 	await expect(page.locator('#m-eg_superman')).toContainText('Bild 2: „Superman“ (Endstellung), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0');
 	await expect(page.locator('.gaps')).toHaveCount(0);
 	await expect(page.locator('#m-dh_ge')).toContainText('„Gesäß-Dehnung in Rückenlage“ (Einzelbild), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0');
+	for (const [id, title] of [['lz', 'Latzug eng'], ['eg_klimmzug', 'Klimmzüge'], ['kb_crossover', 'Crossover (Kabel)'], ['kb_crunch', 'Crunch kniend (Kabel)']]) {
+		await expect(page.locator(`#m-${id}`)).toContainText(`Bild 2: „${title}“ (Endstellung), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0`);
+	}
 	await expect(page.locator('#m-eg_trizeps')).toContainText('Bild 2: „Trizepsstrecken an der Tischkante“ (Endstellung), eigene Zeichnung der App, KI-erzeugt, CC BY-SA 4.0');
 });
 

@@ -90,9 +90,9 @@ test('Medien: Nachweis vollständig (Urheber, Titel/Quelle mit festem Commit, Li
 			assert.ok(f.up.url.startsWith(`${MEDIA_SOURCES.ek.repo}/blob/${MEDIA_SOURCES.ek.commit}/`));
 		}
 	}
-	// Workout Guide: genau die Frames 1 haben eine Everkinetic-Vorlage; seit 18. 12. 2026 zeigen 43 dieser Folgen das Everkinetic-Original (einheitliche Strichstärke), übrig 8
+	// Workout Guide: genau die Frames 1 haben eine Everkinetic-Vorlage; seit 18. 12. 2026 zeigen 43 dieser Folgen das Everkinetic-Original (einheitliche Strichstärke), seit 30. 12. 2026 vier weitere eigene Zeichnungen, übrig 4
 	const withUp = new Set(frames.filter(({ f }) => f.up).map(({ dir }) => dir));
-	assert.deepEqual([...withUp].sort(), ['eg_klimmzug', 'gb', 'kb_crossover', 'kb_crunch', 'kh_fly', 'lh_kreuz', 'lz', 'ma_hack']);
+	assert.deepEqual([...withUp].sort(), ['gb', 'kh_fly', 'lh_kreuz', 'ma_hack']);
 	assert.ok(frames.filter(({ f }) => f.up).every(({ f }) => f.frame === 'frame-1'));
 });
 
@@ -115,7 +115,7 @@ test('Medien: SVGs nur mit currentColor, viewBox, ohne Skript und ohne externe V
 	assert.deepEqual(oea.map((m) => m.dir).sort(), ['ar', 'br', 'kh_rudern_sb', 'rsm']);
 	// Eigene KI-Zeichnungen: Datei im Repo (scripts/media/valo) und ausgelieferte Datei byte-gleich, Prüfsumme aus der Auswahl
 	const own = SEL.media.filter((m) => SEL.sources[m.src].local);
-	assert.deepEqual(own.map((m) => m.dir).sort(), ['ba_druck', 'bpk', 'dh_ge', 'eg_superman', 'eg_trizeps', 'kt_getup']);
+	assert.deepEqual(own.map((m) => m.dir).sort(), ['ba_druck', 'bpk', 'dh_ge', 'eg_klimmzug', 'eg_superman', 'eg_trizeps', 'kb_crossover', 'kb_crunch', 'kt_getup', 'lz']);
 	for (const m of own) assert.equal(m.sha256.length, m.frames.length, m.dir);
 	for (const m of own) m.frames.forEach((f, i) => {
 		const repoFile = readFileSync(join(root, SEL.sources[m.src].base, `${m.id}-${f}.svg`));
@@ -154,16 +154,13 @@ test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lüc
 	// Ausschlüsse der Auswahl (schulterkritische Frames) sind nicht im Bild
 	const frameIds = (dir) => MEDIA_ITEMS[dir].frames.map((f) => f.frame);
 	assert.deepEqual(frameIds('fp'), ['frame-2', 'frame-3']);
-	assert.deepEqual(frameIds('lz'), ['frame-1', 'frame-2']);
 	assert.deepEqual(frameIds('kz'), ['frame-1', 'frame-2']);
 	assert.deepEqual(frameIds('db'), ['frame-3']);
 	assert.deepEqual(frameIds('pp'), ['frame-1', 'frame-3']);
 	// Teil 2: Hanteln unter der Körperlinie, Arm über bzw. auf Schulterhöhe, ganz ausgehängt, Arme über Kopf
 	assert.deepEqual(frameIds('kh_fly'), ['frame-1', 'frame-3']);
 	assert.deepEqual(frameIds('kh_seit'), ['frame-3']);
-	assert.deepEqual(frameIds('kb_crossover'), ['frame-1', 'frame-2']);
 	assert.deepEqual(frameIds('kb_seit'), ['frame-3', 'frame-2']);
-	assert.deepEqual(frameIds('eg_klimmzug'), ['frame-1', 'frame-2']);
 	assert.deepEqual(frameIds('eg_klimm_neg'), ['frame-3', 'frame-1']);
 	assert.deepEqual(frameIds('eg_hollow'), ['frame-2', 'frame-3']);
 	assert.deepEqual(frameIds('eg_burpee'), ['frame-2', 'frame-1']);
@@ -180,7 +177,8 @@ test('Medien: Zuordnung deckt alle globalen Übungen ab (Bild oder bewusste Lüc
 	assert.match(mediaOf('eg_radcrunch').note, /Händen hinter dem Kopf.*Schläfen/);
 	assert.equal(mediaOf('eg_crunch').fit, 'ähnlich');
 	// Superman (Arme neben dem Körper), Brustpresse am Kabelturm, Get-up, Trizeps an der Tischkante und Brustdrücken (Band): keine freie Quelle passte, seit 18. 12. 2026 eigene KI-Zeichnungen
-	for (const k of ['eg_superman', 'bpk', 'kt_getup', 'eg_trizeps', 'ba_druck']) {
+	// Seit 30. 12. 2026 auch Latzug eng, Klimmzüge, Crossover und Crunch kniend (vorher stark ungleiche Strichstärke)
+	for (const k of ['eg_superman', 'bpk', 'kt_getup', 'eg_trizeps', 'ba_druck', 'lz', 'eg_klimmzug', 'kb_crossover', 'kb_crunch']) {
 		assert.equal(mediaOf(k).dir, k);
 		assert.equal(mediaOf(k).fit, k === 'kt_getup' ? 'ähnlich' : 'genau');
 		assert.equal(MEDIA_ITEMS[k].src, 'valo');

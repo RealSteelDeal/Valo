@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 30. 12. 2026
+
+- **Vier Übungen mit neuen Zeichnungen (Lukas, nach Vergleich gewählt).** Latzug eng, Klimmzüge, Crossover (Kabel) und Crunch kniend (Kabel) zeigen jetzt klar Anfang und Ende, in einem gleich dicken Strich. Vorher passten Strichstärke und beim Crunch auch die Haltung nicht zusammen, beim Crossover waren die Rollen oben statt auf Schulterhöhe. Protokoll [`2026-12-30-vier-bildfolgen.md`](docs/protokoll/2026-12-30-vier-bildfolgen.md).
+
 ## 29. 12. 2026
 
 - **Sechs Bedienfragen entschieden (Lukas, mit Bildern gewählt).** Das Sheet hinter ✕ hat statt fünf gleich großer Knöpfe nur noch „Einheit beenden“ und „Zum Start“, darunter klein „Einheit verwerfen“ und „Fehler oder Idee melden“; weiter geht es über ×. Beim Bearbeiten und Nachtragen steht das Bild der Übung am Namen und öffnet ihre Anleitung, „Nicht gemacht“ steht beim Nachtragen neben „+ Satz“. Die leere Einheiten-Liste zeigt ein Foto. Bei Ausdauer und Schulter heißt es wie bei Kraft „Letztes Mal“, der Pfeil unten rechts heißt für Vorleser „Weiter“ statt „Überspringen“, und die Mitteilung „Woche umplanen“ heißt „Ausgefallenes nachholen“. Protokoll [`2026-12-29-bedienfragen.md`](docs/protokoll/2026-12-29-bedienfragen.md).
