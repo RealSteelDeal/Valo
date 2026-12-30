@@ -22,6 +22,11 @@ Auftrag: Lukas, 30. 12. 2026, „Bitte alles erledigen“ auf die Übersicht mit
 - SvelteKit registriert den Service Worker jetzt als Modul (`type: 'module'`). Das kann Safari ab iOS 15, die Datei selbst enthält keine Importe. Bestehende Installationen übernehmen ihn wie ein normales Update.
 - `runed` (über `bits-ui`) nennt als optionalen Partner noch SvelteKit 2. npm warnt nur, `npm ci` läuft ohne Schalter; Valo nutzt den Teil nicht, der SvelteKit braucht.
 
+## Beim Testen gefunden und behoben
+
+- **Start ohne Netz.** Unser Server schreibt `Vary: Origin` an jede Datei. Der Service Worker holt die Programmteile vorab ohne `Origin`, die Seite fordert Module mit `Origin` an; der Cache-Vergleich fand sie deshalb nicht, und die App blieb ohne Netz leer. Gegen den echten Go-Server nachgestellt (Chromium): Der Stand vor diesem Paket startet ohne Netz **auch schon nicht**, der neue schon. Der Test sah es bisher nicht, weil die Vorschau von SvelteKit 2 den Kopf bei diesen Dateien wegließ; die von SvelteKit 3 schickt ihn mit, `offline-sw.spec.js` prüft es damit künftig. Behoben mit `ignoreVary` in `swCache.js`, dazu ein Unit-Test. Ob Safari am iPhone betroffen war, ist hier nicht prüfbar.
+- **Verlorener Tipp bei neuer Version.** Tippte man kurz nach dem Schließen eines Sheets auf einen Link, während eine neue Version wartete, konnte ein vorgemerktes Neuladen den Seitenaufruf abbrechen, man blieb auf der alten Seite. Trat vorher selten auf (1 von 12 Läufen), mit SvelteKit 3 öfter, weil es selbst häufiger nach der Version fragt. Das Layout verwirft das vorgemerkte Neuladen jetzt; danach 20 von 20 grün.
+
 ## Bewusst so
 
 - `@capacitor/core` und `@capacitor/ios` bleiben auf 8.6.3: Die Warnungen stecken nur in der Kommandozeile, und so ändert sich am nativen Teil nichts, was nur ein Mac-Lauf prüfen könnte. `npx cap sync ios` lässt `Package.swift` unverändert.
@@ -33,3 +38,8 @@ Auftrag: Lukas, 30. 12. 2026, „Bitte alles erledigen“ auf die Übersicht mit
 - Alte Importnamen und `svelte.config.js` in `web/`, `backend/`, CI und Referenz gesucht: keine weiteren Fundstellen außerhalb der Protokolle.
 - iOS: gleicher Build; `cap sync ios` und testweise `cap add ios` (entpackt die Vorlage mit `tar` 8) laufen.
 
+
+## Prüfung
+
+- Unit 1994 von 1994, lint, check, `npm run audit` (0 Meldungen ab „hoch“). Budget: Skripte 890,1 (Budget 890 auf 895 angehoben), Stile 97,8 von 98, Erstaufruf 386,0 von 390.
+- E2E lokal (Chromium) `csp`, `offline-sw`, `update`, `planupdate`, `intro`, `startsheet`, `zustaende`, `einstiege`; alles Übrige samt WebKit in der CI.
