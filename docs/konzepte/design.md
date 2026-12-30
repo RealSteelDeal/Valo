@@ -1,6 +1,6 @@
 # Valo – Designsystem
 
-**Stand 28. 12. 2026.** Dieses Dokument gilt laufend: Logo, drei Themes mit Hell- und Dunkelmodus, eigene Farben, Schrift, Überschriften, Bewegung und alle Bausteine der App. Es entstand am 4. 12. 2026 als Designkonzept vor dem Umbau (Pakete R0–R8, Kapitel 16) und ist seitdem auf den gebauten Stand nachgezogen; der Planungsstand von damals steht in der Git-Geschichte und im Musterbuch.
+**Stand 30. 12. 2026.** Dieses Dokument gilt laufend: Logo, drei Themes mit Hell- und Dunkelmodus, eigene Farben, Schrift, Überschriften, Bewegung und alle Bausteine der App. Es entstand am 4. 12. 2026 als Designkonzept vor dem Umbau (Pakete R0–R8, Kapitel 16) und ist seitdem auf den gebauten Stand nachgezogen; der Planungsstand von damals steht in der Git-Geschichte und im Musterbuch.
 
 **Was maßgeblich ist**
 - **Werte:** Farb-, Form-, Schrift- und Bewegungs-Tokens erzeugt `web/scripts/tokens/themes.mjs` (`npm run tokens` → `web/src/tokens.css`). Weichen Zahlen hier davon ab, gilt der Generator; die Tabellen in Kapitel 4 sind seine Ausgabe (Farben zuletzt abgeglichen am 28. 12. 2026, unverändert seit 18. 12.; Schatten, Kanten und Scheibenfarben stehen nur im Generator).

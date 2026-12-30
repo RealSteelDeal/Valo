@@ -1329,7 +1329,7 @@ test('Einstellungen: Mitteilungen aktiv (Test senden, Arten, Uhrzeiten)', async 
 		};
 		const reg = { pushManager: { getSubscription: async () => current, subscribe: async () => (current = sub) } };
 		Object.defineProperty(navigator, 'serviceWorker', {
-			value: { ready: Promise.resolve(reg), getRegistration: async () => reg, register: async () => reg, addEventListener() {}, controller: null },
+			value: { ready: Promise.resolve(reg), getRegistration: async () => reg, register: async () => reg, addEventListener() {}, removeEventListener() {}, controller: null },
 			configurable: true
 		});
 	});
@@ -1348,7 +1348,7 @@ test('Fehlerseite: unerwarteter Fehler mit „Technische Details“', async ({ p
 	// wie tests/e2e/zustaende.spec.js: das Modul der nächsten Seite wirft beim Laden (Build: /_app/immutable/nodes/, vite dev: generierte Knoten)
 	let broken = false;
 	await settings(page);
-	await page.route(/\/_app\/immutable\/nodes\/|\/\.svelte-kit\/generated\/client(-optimized)?\/nodes\//, (route) => (broken ? route.fulfill({ contentType: 'text/javascript', body: "throw new Error('Testfehler beim Laden');" }) : route.fallback()));
+	await page.route(/\/_app\/immutable\/nodes\/|\/\.svelte-kit\/generated\/(?:(?:dev|build)\/)?client(-optimized)?\/nodes\//, (route) => (broken ? route.fulfill({ contentType: 'text/javascript', body: "throw new Error('Testfehler beim Laden');" }) : route.fallback()));
 	broken = true;
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Einstellungen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Unerwarteter Fehler' })).toBeVisible();
