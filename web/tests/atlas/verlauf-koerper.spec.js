@@ -1136,6 +1136,17 @@ test('Fotos: „werden verschlüsselt“ und „Nicht mehr lesbar“', async ({ 
 	await expect(page.getByTestId('photos-converting')).toHaveCount(0, { timeout: 60_000 });
 	db.slowFiles = 0;
 
+	// 29. 12. 2026: fremder Schlüssel, der Stand der Verschlüsselung ist noch nicht geholt
+	const enc = db.photos.map((p) => p.enc);
+	for (const p of db.photos) p.enc = { ...p.enc, kid: 'ffffffffffffffff' };
+	const users = /\/api\/collections\/users\/records\/.*fields=/;
+	await page.route(users, () => new Promise(() => {}));
+	await page.reload();
+	await expect(page.locator('ul.grid .tile:not(.add)').first()).toHaveAccessibleName(/, wird geprüft$/);
+	await shot(page, ti, { id: 'fotos-wird-geprueft', titel: 'Kachel „Wird geprüft“', art: 'Zustand', route: '/koerper/fotos', quelle: 'src/routes/koerper/fotos/+page.svelte', ausloeser: 'Foto mit fremdem Schlüssel, Stand am Server noch nicht geholt' });
+	await page.unroute(users);
+	db.photos.forEach((p, i) => (p.enc = enc[i]));
+
 	Object.assign(db.user, { crypt: { ...VEC.crypt, kid: 'ffffffffffffffff' } });
 	await page.reload();
 	const dead = page.locator('ul.grid:not(.pickgrid) .tile:not(.add)').first();
