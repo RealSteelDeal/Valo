@@ -30,9 +30,9 @@
 		"light": 150
 	},
 	"hero_kraft_f_4": {
-		"sha256": "b5c181e47a3ab8391dd6a7b0c3e5503d95f64421e8f99b47e2129758a5dae679",
-		"bytes": 79978,
-		"light": 50
+		"sha256": "d55f9420ec3265af50257f2ad58e57192453d5d5a5c0c4668282942c20bf68ec",
+		"bytes": 90230,
+		"light": 61
 	},
 	"hero_kraft_f_5": {
 		"sha256": "324b817e497cd80b0f60b5344ca9fa9b5350a4fbd87b5306b3a5a47bf17a044d",
@@ -50,14 +50,14 @@
 		"light": 60
 	},
 	"hero_kraft_f_8": {
-		"sha256": "1ade9f84b0e15d0177d1f17c0ec6491b88c7b9b0483ee1194a7a41770782d245",
-		"bytes": 38622,
-		"light": 16
+		"sha256": "f63e1584fce421335a520493e8faa6d3928e4383ffb3daf8e40b95b4741f8328",
+		"bytes": 57076,
+		"light": 165
 	},
 	"hero_kraft_f_9": {
-		"sha256": "1a38d2176321be474aa0b776a6b6ceca4337442e45195b9bde628ac092f2feb7",
-		"bytes": 25238,
-		"light": 20
+		"sha256": "e77357566b7accd28d57cd0a25f2d92d9a0e1d9922cd9845da557080c995c895",
+		"bytes": 63628,
+		"light": 130
 	},
 	"hero_kraft_f_10": {
 		"sha256": "a71c9496c21b7601c9cf1c3d35ebfc8a3d4e78a72604330372bfa7399f707e70",
@@ -80,9 +80,9 @@
 		"light": 81
 	},
 	"hero_kraft_m_1": {
-		"sha256": "c9681cc1a85b6f11d24b193db03dc18eda99606fee3488bcb2a8bf18caecba5a",
-		"bytes": 37910,
-		"light": 28
+		"sha256": "710dbf69577767c23c506930de63ac36a2256863895699a22422720823661aec",
+		"bytes": 63816,
+		"light": 150
 	},
 	"hero_kraft_m_2": {
 		"sha256": "0f61fd15294532564f0d427c1feddee38728c29056557c76962b56c4acdc6a1c",
@@ -100,19 +100,19 @@
 		"light": 106
 	},
 	"hero_kraft_m_5": {
-		"sha256": "bf0e4738cd29658780c89dab8a6f11f85f921f983c994bb6ed07b12b0b365632",
-		"bytes": 44458,
-		"light": 46
+		"sha256": "845583390e5f194e2f56c646b1148eda9bbc6ed262aa1fdec057f9b083c02533",
+		"bytes": 60622,
+		"light": 68
 	},
 	"hero_kraft_m_6": {
-		"sha256": "637627f8c886ccdfdd4c9ed3d2c704d10f925c7d26ddb70cc6a00021bf5ee480",
-		"bytes": 17368,
-		"light": 57
+		"sha256": "12420e8bcccd8a082abd2269ca751e4c50b32cc1e8afd0840b5ef2e119fc6d66",
+		"bytes": 55616,
+		"light": 153
 	},
 	"hero_kraft_m_7": {
-		"sha256": "2def90e3d82af7747dd15373d2462ec69c287f16cb5fbc4403a91b395cf6353f",
-		"bytes": 37414,
-		"light": 43
+		"sha256": "5766ff7c2b96504a80ea913f66eae27d8865864f63811a192b0947d19dd3da66",
+		"bytes": 53678,
+		"light": 72
 	},
 	"hero_kraft_m_8": {
 		"sha256": "4c13850df7a1ae97f560bfb91900d35cb082d0fc9feabe4528ee2d0c3b4b5579",

@@ -45,10 +45,10 @@ test('Stockfotos: nur Unsplash-Lizenz, jeder Nachweis mit Fotograf und Seite in 
 });
 
 // Lukas 31. 12. 2026: dunkle Fotos lassen auf der Heute-Karte kaum erkennen, wer trainiert. `light` misst das Skript.
-test('Stockfotos: Ausdauer-Fotos der Heute-Karte sind hell genug', () => {
+test('Stockfotos: Fotos der Heute-Karte sind hell genug', () => {
 	for (const [key, s] of Object.entries(SUMS)) {
 		assert.ok(Number.isFinite(s.light), key);
-		if (key.startsWith('hero_ausdauer_')) assert.ok(s.light >= 60, `${key}: Helligkeit ${s.light}, mindestens 60`);
+		if (key.startsWith('hero_')) assert.ok(s.light >= 60, `${key}: Helligkeit ${s.light}, mindestens 60`);
 	}
 });
 

@@ -40,8 +40,10 @@ test('Plan-Check: Hinweise, „Zum Soll zählen“ mit Rückgängig, „Warum?�
 	await card.getByRole('button', { name: 'Warum: Mittwoch zählt als Bonus' }).click();
 	const why = sheet(page, 'Mittwoch zählt als Bonus');
 	await expect(why).toContainText('Ausdauer an Bonus-Tagen: 55 min');
+	await why.getByText(/^Grundlage: /).click(); // Quellen zugeklappt (E-015)
 	await expect(why).toContainText('WHO 2020');
 	await expect(why).toContainText('Empfehlung einer Fachgesellschaft'); // Evidenz-Hinweis zur Leitlinie
+	await expect(why.getByRole('link', { name: /Quelle öffnen/ }).first()).toBeVisible();
 	await expect(why.getByRole('link', { name: /Quelle öffnen/ }).first()).toHaveAttribute('href', /^https:\/\//);
 	await page.keyboard.press('Escape');
 	await settled(page);

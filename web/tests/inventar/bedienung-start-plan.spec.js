@@ -404,7 +404,7 @@ test('P2 Routine bearbeiten', async ({ page }) => {
 	W.note(`Felder im Übungs-Sheet: ${(await page.getByRole('dialog').innerText()).replace(/\s+/g, ' ').slice(0, 500)}`);
 	const plus = page.getByRole('dialog').getByRole('button', { name: /Sätze.*(mehr|\+)|^\+|Mehr/ }).first();
 	if (await plus.count()) await W.tap(plus, 'Sätze +');
-	const chip = page.getByRole('dialog').getByRole('button', { name: '90 s' });
+	const chip = page.getByRole('dialog').getByRole('radio', { name: '90 s' });
 	if (await chip.count()) await W.tap(chip, 'Pause 90 s');
 	await snap(page, 'p2-07-geaendert');
 	await page.keyboard.press('Escape');

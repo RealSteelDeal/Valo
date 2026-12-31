@@ -500,7 +500,7 @@
 		if (!quiet) stepMoment(i, el);
 		// Endet der Schritt mit einem Ausdauer-Timer mit Hinweisen, spricht dort schon „Ziel geschafft“ (ein Satz je Bildschirm)
 		const praise = blockDone(st.items[0]?.block) && !st.items.some(hintTimer) ? blockPraise(st.items[0]?.block) : null;
-		if (i !== stepIdx && restLeft > 0) return;
+		if (i !== stepIdx && (restLeft > 0 || hold)) return;
 		const j = nextOpenStep(steps, i, isDone);
 		if (j < 0) return;
 		const next = steps[j];
@@ -987,10 +987,20 @@
 	// Alles erledigt (L-E01, L-E23 Zustand 3): Panel „Geschafft“ mit der einzigen Hauptaktion „Einheit beenden“
 	const allDone = $derived(!!s && !s.ended && steps.length > 0 && steps.every(stepDone) && steps.some((st) => st.items.some((it) => !skipped(it.block) && !dropped(it))));
 	const restStage = $derived(s?.rest && restLeft > 0 ? countStage(countPlan('pause', s.rest.total), restLeft) : 3);
-	const restMode = $derived(!s || s.ended ? null : restLeft > 0 ? (restPre ? 'pre' : 'run') : allDone ? 'done' : restOver ? 'over' : null);
+	// Halte-Timer eines Dehn-Items: Zeit groß im selben Panel wie die Pause (E-032, Lukas 31. 12. 2026)
+	let hold = $state.raw(null);
+	let holdStop = $state(null);
+	const holdName = $derived(hold ? [shortName(hold.name), hold.label].filter(Boolean).join(' · ') : '');
+	const showHold = (it, view) => { if (view) hold = { ...view, id: it.id, name: it.name, side: !!it.side }; else if (hold?.id === it.id) hold = null; };
+	function startHold(it) {
+		wakeClock();
+		if (hold && hold.id !== it.id) hold.stop();
+		if (s.rest) clearRest();
+	}
+	const restMode = $derived(!s || s.ended ? null : hold ? (hold.turn ? 'turn' : 'hold') : restLeft > 0 ? (restPre ? 'pre' : 'run') : allDone ? 'done' : restOver ? 'over' : null);
 	const restShown = $derived(!!restMode);
 	// Übergangs-Pause nach einem fertigen Schritt läuft (Panel mit „Gleich: …“)
-	const inTransition = $derived(restShown && restMode !== 'done' && !!s?.rest?.step);
+	const inTransition = $derived(restShown && !hold && restMode !== 'done' && !!s?.rest?.step);
 	// Rechenhilfen für die Live-Aktivität (LiveBridge)
 	const liveAsk = { titleOf: (st) => titleOf(st), nameOf: (it) => shortName(it.name), deviceOf: (it) => { const d = devOf(it); return d ? activityLabel(d) || '' : ''; }, setsOf: (it) => setsOf(it).filter(isWork).length, setCount: (it) => setCount(it), off: (it) => skipped(it.block) || dropped(it), secOf };
 	// Genau eine gefüllte Hauptaktion je Moment (N6, Korrektur B1): steht das Pausen-Panel, ist seine Aktion die eine;
@@ -1022,11 +1032,12 @@
 		const it = items.find((x) => x.id === s.rest.from);
 		return it ? lastSetLine(s.sid, shortName(it.name), s.rest.last) : null;
 	});
+	const holdTurn = $derived(hold?.side ? 'Seite wechseln' : 'Nächste Runde');
 	const restSince = $derived(restOver ? Math.max(0, (now - s.rest.until) / 1000) : 0);
 	// Anzeige der Restzeit: aufrunden, nie „0:00“ solange Zeit übrig ist (L-E01)
 	const restClock = (sec) => fmt(Math.max(1, Math.ceil(sec)));
 	// Ansage für Screenreader nur bei Start, „noch 10 s“ und Ende (L-E34), nicht jede Sekunde
-	const restSay = $derived(restMode === 'run' ? `Pause ${restClock(s.rest.total)} läuft` : restMode === 'pre' ? 'Pause: noch 10\u00a0s' : restMode === 'over' ? `Pause vorbei, los: ${restNextName || 'nächster Satz'}` : restMode === 'done' ? 'Alles erledigt' : '');
+	const restSay = $derived(restMode === 'run' ? `Pause ${restClock(s.rest.total)} läuft` : restMode === 'pre' ? 'Pause: noch 10\u00a0s' : restMode === 'over' ? `Pause vorbei, los: ${restNextName || 'nächster Satz'}` : restMode === 'done' ? 'Alles erledigt' : restMode === 'hold' ? `${holdName}: ${hold.sec}\u00a0s halten` : restMode === 'turn' ? holdTurn : '');
 	// „Danach“ unter dem Schritt: dasselbe Ziel wie der Übergang (nächster offene, nicht weggelassene Schritt); entfällt,
 	// solange das Pausen-Panel genau diesen Schritt schon als „Gleich: …“ zeigt (keine Dublette)
 	const thenIdx = $derived(s && cur ? nextOpenStep(steps, stepIdx, isDone) : -1);
@@ -2465,7 +2476,7 @@
 {:else if s && plan}
 	<SessionHeader />
 
-	<main bind:this={mainEl} class:focus={!s.ended} class:finmain={!!s.ended} class:resting={restShown} class:signal={restMode === 'over' || restMode === 'done'}>
+	<main bind:this={mainEl} class:focus={!s.ended} class:finmain={!!s.ended} class:resting={restShown} style:--rest-h="{restH}px" class:signal={restMode === 'over' || restMode === 'done'}>
 		<StudioAsk onend={askEnd} />
 		{#if !s.ended}
 		{#if cur}
@@ -2586,7 +2597,7 @@
 								<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {it.name}" onclick={() => openMore(it)}><Ellipsis /></button>
 							{/if}
 							{#if it.type === 'check' && !dropped(it)}
-								{#if it.hold}<HoldTimer {it} onstart={wakeClock} done={!!s.checks[it.id] || omitted(it)} ondone={() => { if (!s.checks[it.id]) toggleCheck(it); }} />{/if}
+								{#if it.hold}<HoldTimer {it} onstart={() => startHold(it)} onview={(v) => showHold(it, v)} done={!!s.checks[it.id] || omitted(it)} ondone={() => { if (!s.checks[it.id]) toggleCheck(it); }} />{/if}
 								<button class="box chk" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt: {it.name}" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 							{/if}
 						</div>
@@ -2669,8 +2680,22 @@
 			<div class="rrir"><RirPicker compact title="{away(rirIt) ? `${shortName(rirIt.name)}, ` : ''}Satz {rirAsk.index + 1}: {RIR_ASK}" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {rirIt.name}" onpick={(v) => pickRir(rirIt, rirAsk.index, v)} /></div>
 		{/if}
 	{/snippet}
-	<div class="rest" data-mode={restMode} class:show={restShown} class:ending={restEnding && restLeft > 0} class:over={restMode === 'over' || restMode === 'done'} bind:this={restPanel} bind:clientHeight={restH} inert={!restShown} aria-hidden={!restShown}>
-		{#if restMode === 'done'}
+	<div class="rest" data-mode={restMode} class:show={restShown} class:ending={restEnding && restLeft > 0} class:over={restMode === 'over' || restMode === 'done' || restMode === 'turn'} bind:this={restPanel} bind:clientHeight={restH} inert={!restShown} aria-hidden={!restShown}>
+		{#if restMode === 'hold' || restMode === 'turn'}
+			{#if hold.turn}
+				<p class="rlos">{holdTurn}</p>
+				<p class="rnext">{shortName(hold.name)}</p>
+			{:else}
+				<div><p class="rlos">{hold.label ? `${hold.label} halten` : 'Halten'}</p><p class="rnext">{shortName(hold.name)}</p></div>
+				<span class="num big" data-testid="hold-left">{restClock(hold.left)}</span>
+				<div class="rb"><span style:background-color="var(--count-{hold.stage}-bright)" style:transform="scaleX({hold.left / hold.sec})"></span></div>
+			{/if}
+			<!-- „Starten“ verschwindet beim Tippen: Fokus auf den Knopf, der bleibt (Tastatur, VoiceOver) -->
+			<div class="rbtns two">
+				<button bind:this={holdStop} onclick={hold.stop} aria-label="Abbrechen: Halten, {hold.name}">Abbrechen</button>
+				{#if hold.turn}<button class="skip primary" onclick={() => { hold.start(); holdStop?.focus({ preventScroll: true }); }}>{hold.label} starten</button>{/if}
+			</div>
+		{:else if restMode === 'done'}
 			<p class="rlos">Geschafft: {s.rest?.done || titleOf(steps.findLast((st) => st.items.some((x) => !skipped(x.block) && !dropped(x))) ?? steps[steps.length - 1])}</p>
 			{@render restRir()}
 			<button class="skip primary" onclick={() => endTraining()}>{LIVE_END}</button>
@@ -2845,7 +2870,8 @@
 	.backto > span { flex: 1; min-width: 0; }
 	.backto .num { font-variant-numeric: tabular-nums; }
 	.backto em { font-style: normal; font-weight: 700; color: var(--primary-ink); }
-	main.resting { padding-bottom: calc(240px + env(safe-area-inset-bottom)); --reveal-bottom: calc(320px + env(safe-area-inset-bottom)); }
+	/* Platz unter dem Schritt mindestens 240 px, bei hohem Panel (Halte-Timer) seine Höhe plus Fuß */
+	main.resting { padding-bottom: calc(max(240px, var(--rest-h) + 100px) + env(safe-area-inset-bottom)); --reveal-bottom: calc(320px + env(safe-area-inset-bottom)); }
 
 
 	.grptabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
@@ -2963,6 +2989,9 @@
 	/* Hauptaktion des Moments (B1): `.primary` bringt Schreibweise und Höhe der Hauptaktion (Korrektur B2, B22) */
 	.rest .skip { background: var(--rest-accent); border: 1px solid var(--rest-accent); color: var(--on-rest-accent); font-weight: 700; margin: 0; justify-content: center; box-shadow: none; }
 	.rest .num { font: var(--num-weight) var(--num-lg)/1 var(--num-font); letter-spacing: var(--num-tracking); white-space: nowrap; font-variant-numeric: tabular-nums; }
+	/* Halte-Timer: auf Armlänge lesbar, das Handy liegt am Boden */
+	.rest .num.big { font-size: calc(var(--num-xl) * 1.7); text-align: center; }
+	.rbtns.two { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
 	.rdone, .rnext { margin: 0; font-size: var(--fs-base); line-height: 1.3; }
 	.rpush { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--fs-md); line-height: 1.3; }
 	.rpush button { min-height: 44px; padding: 0 14px; }

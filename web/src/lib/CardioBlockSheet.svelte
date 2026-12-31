@@ -33,9 +33,9 @@
 		<div class="cform">
 			<div class="fld">
 				<span class="lbl" id="role-l">Wofür</span>
-				<div class="chips" role="group" aria-labelledby="role-l">
+				<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="role-l">
 					{#each ROLES as r (r.key)}
-						<Chip class="chip" pressed={b.role === r.key} onclick={() => setRole(r.key)}>{r.label}</Chip>
+						<Chip class="chip" checked={b.role === r.key} glow={false} onclick={() => setRole(r.key)}>{r.label}</Chip>
 					{/each}
 				</div>
 			</div>

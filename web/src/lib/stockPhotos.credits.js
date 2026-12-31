@@ -52,14 +52,14 @@ export const PHOTO_CREDITS = {
 		"page": "https://unsplash.com/photos/woman-lifting-barbel-optBC2FxCfc"
 	},
 	"hero_kraft_f_8": {
-		"title": "Frau bei Kniebeugen mit Langhantel",
-		"creator": "GALINA BOGDANOVA",
-		"page": "https://unsplash.com/photos/woman-performing-barbell-squats-in-a-gym--zQrug3gbY4"
+		"title": "Frau beim Kreuzheben mit Langhantel",
+		"creator": "Anastase Maragos",
+		"page": "https://unsplash.com/photos/aclkvEMIfL8"
 	},
 	"hero_kraft_f_9": {
-		"title": "Frau an der Beinstreckmaschine",
-		"creator": "GALINA BOGDANOVA",
-		"page": "https://unsplash.com/photos/woman-working-out-on-a-leg-extension-machine-hDJfQlkiE7w"
+		"title": "Frau beim Rudern mit Kurzhantel auf der Bank",
+		"creator": "Alora Griffiths",
+		"page": "https://unsplash.com/photos/LOnMc8Rp1Qs"
 	},
 	"hero_kraft_f_10": {
 		"title": "Frau mit zwei Kurzhanteln auf der Bank",
@@ -82,9 +82,9 @@ export const PHOTO_CREDITS = {
 		"page": "https://unsplash.com/photos/a-woman-is-sitting-on-a-stationary-exercise-machine-VgZsyPiZLKw"
 	},
 	"hero_kraft_m_1": {
-		"title": "Mann beim Bizepscurl mit Kurzhantel",
-		"creator": "Luke Witter",
-		"page": "https://unsplash.com/photos/a-man-holding-a-dumbbell-in-a-gym-k47w6BeapCs"
+		"title": "Mann beim Kreuzheben im Freien",
+		"creator": "joe mcferrin",
+		"page": "https://unsplash.com/photos/a-man-is-squatting-down-with-a-barbell-IaM8VQsI-4Q"
 	},
 	"hero_kraft_m_2": {
 		"title": "Mann bei Liegestützen",
@@ -102,19 +102,19 @@ export const PHOTO_CREDITS = {
 		"page": "https://unsplash.com/photos/man-in-black-t-shirt-carrying-barbell-ZW_TNzH1KiA"
 	},
 	"hero_kraft_m_5": {
-		"title": "Mann beim Schulterdrücken mit Kurzhanteln",
-		"creator": "Samuel Girven",
-		"page": "https://unsplash.com/photos/a-man-in-a-gym-holding-two-dumbbells-u6FhFqnNTe0"
+		"title": "Mann am Kabelzug mit Griffen",
+		"creator": "Shoham Avisrur",
+		"page": "https://unsplash.com/photos/a-man-working-out-in-a-gym-with-a-steering-wheel-a_S3Nay3n3A"
 	},
 	"hero_kraft_m_6": {
-		"title": "Mann beim Kurzhantel-Rudern",
-		"creator": "Jakub Klucký",
-		"page": "https://unsplash.com/photos/a-man-lifts-a-dumbbell-at-the-gym-TLQWp9q45lI"
+		"title": "Mann bei Kniebeugen mit Langhantel",
+		"creator": "Alef Morais",
+		"page": "https://unsplash.com/photos/man-performing-a-barbell-squat-in-a-gym-YFeoyqrFsGA"
 	},
 	"hero_kraft_m_7": {
-		"title": "Mann beim Schrägbankdrücken mit Kurzhanteln",
-		"creator": "Farkas Mario",
-		"page": "https://unsplash.com/photos/a-man-doing-a-bench-press-with-two-dumbs-lLZgDQ47qPU"
+		"title": "Mann am Kabelzug",
+		"creator": "Total Shape",
+		"page": "https://unsplash.com/photos/man-in-black-tank-top-and-gray-shorts-holding-black-smartphone-wXBK9JrM0iU"
 	},
 	"hero_kraft_m_8": {
 		"title": "Mann mit Kurzhanteln im Studio",

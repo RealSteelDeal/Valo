@@ -31,7 +31,7 @@ export const PHOTOS = {
 		"h": 640
 	},
 	"hero_kraft_f_4": {
-		"src": "/fotos/hero_kraft_f_4.webp?v=b5c181e47a",
+		"src": "/fotos/hero_kraft_f_4.webp?v=d55f9420ec",
 		"w": 720,
 		"h": 640
 	},
@@ -51,12 +51,12 @@ export const PHOTOS = {
 		"h": 640
 	},
 	"hero_kraft_f_8": {
-		"src": "/fotos/hero_kraft_f_8.webp?v=1ade9f84b0",
+		"src": "/fotos/hero_kraft_f_8.webp?v=f63e1584fc",
 		"w": 720,
 		"h": 640
 	},
 	"hero_kraft_f_9": {
-		"src": "/fotos/hero_kraft_f_9.webp?v=1a38d21763",
+		"src": "/fotos/hero_kraft_f_9.webp?v=e77357566b",
 		"w": 720,
 		"h": 640
 	},
@@ -81,7 +81,7 @@ export const PHOTOS = {
 		"h": 640
 	},
 	"hero_kraft_m_1": {
-		"src": "/fotos/hero_kraft_m_1.webp?v=c9681cc1a8",
+		"src": "/fotos/hero_kraft_m_1.webp?v=710dbf6957",
 		"w": 720,
 		"h": 640
 	},
@@ -101,17 +101,17 @@ export const PHOTOS = {
 		"h": 640
 	},
 	"hero_kraft_m_5": {
-		"src": "/fotos/hero_kraft_m_5.webp?v=bf0e4738cd",
+		"src": "/fotos/hero_kraft_m_5.webp?v=845583390e",
 		"w": 720,
 		"h": 640
 	},
 	"hero_kraft_m_6": {
-		"src": "/fotos/hero_kraft_m_6.webp?v=637627f8c8",
+		"src": "/fotos/hero_kraft_m_6.webp?v=12420e8bcc",
 		"w": 720,
 		"h": 640
 	},
 	"hero_kraft_m_7": {
-		"src": "/fotos/hero_kraft_m_7.webp?v=2def90e3d8",
+		"src": "/fotos/hero_kraft_m_7.webp?v=5766ff7c2b",
 		"w": 720,
 		"h": 640
 	},

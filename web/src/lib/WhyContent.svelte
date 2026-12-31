@@ -6,6 +6,7 @@
 -->
 <script>
 	import { sourceOf, EVIDENCE_HINT } from './sources.js';
+	import Disclosure from './Disclosure.svelte';
 	import { Button } from './components/ui/button';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 
@@ -18,7 +19,10 @@
 		eigen: 'Deine Angabe im Trainingsprofil',
 		none: 'Ohne Beleg'
 	};
-	const shown = $derived((view?.sources || []).filter((s) => (typeof s === 'number' ? sourceOf(s) : BASIS[s])));
+	const basis = $derived((view?.sources || []).filter((s) => typeof s !== 'number' && BASIS[s]));
+	// Quellen zugeklappt (E-015, Lukas 31. 12. 2026): sonst stehen sie vor „Verstanden“; „ohne Beleg“ bleibt offen sichtbar
+	const sources = $derived((view?.sources || []).filter((s) => typeof s === 'number').map(sourceOf).filter(Boolean));
+	const count = $derived(sources.length === 1 ? '1\u00a0Quelle' : `${sources.length}\u00a0Quellen`);
 </script>
 
 {#if view}
@@ -34,22 +38,20 @@
 			{#if view.data?.note}<p class="note">{view.data.note}</p>{/if}
 		</section>
 	{/if}
-	{#if shown.length}<section>
-		<h3>Grundlage</h3>
+	{#if sources.length}{#key view}<Disclosure summary="Grundlage: {count}">
 		<ul class="src">
-			{#each shown as s, i (`${i}:${s}`)}
-				{@const src = typeof s === 'number' ? sourceOf(s) : null}
-				{#if src}
-					<li>
-						<span><b>{src.short}</b> · {src.type}{#if src.note}{' · '}{src.note}{/if}</span>
-						{#if EVIDENCE_HINT[src.type]}<small>{EVIDENCE_HINT[src.type]}</small>{/if}
-						<a href={src.url} target="_blank" rel="noopener">Quelle öffnen<ExternalLink aria-hidden="true" /></a>
-					</li>
-				{:else if BASIS[s]}
-					<li><span>{BASIS[s]}</span></li>
-				{/if}
+			{#each sources as src, i (i)}
+				<li>
+					<span><b>{src.short}</b> · {src.type}{#if src.note}{' · '}{src.note}{/if}</span>
+					{#if EVIDENCE_HINT[src.type]}<small>{EVIDENCE_HINT[src.type]}</small>{/if}
+					<a href={src.url} target="_blank" rel="noopener">Quelle öffnen<ExternalLink aria-hidden="true" /></a>
+				</li>
 			{/each}
 		</ul>
+	</Disclosure>{/key}{/if}
+	{#if basis.length}<section>
+		{#if !sources.length}<h3>Grundlage</h3>{/if}
+		<ul class="src">{#each basis as s (s)}<li>{BASIS[s]}</li>{/each}</ul>
 	</section>{/if}
 	{#if acts?.onok || acts?.onnever}
 		<div class="tl-sheet-foot acts">

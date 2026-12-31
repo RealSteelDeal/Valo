@@ -3,8 +3,11 @@
 	// Runde das Signal vom Pausenende in klein (Ton `hold`, Vibration); bei „je Seite“ folgt „Seite 2“, nach der letzten
 	// Runde hakt der Timer das Item ab (`ondone`). Kein Selbstsprung (M-02): Schritt und Pause bleiben wie beim Haken von
 	// Hand. Der Haken von Hand bleibt daneben. Zustand nur auf dem Gerät (ein Halten dauert Sekunden, kein `tl-live`).
-	import { onDestroy } from 'svelte';
+	// Die Zeit steht groß im Panel der Einheit (E-032, 31. 12. 2026: Handy am Boden, die Zahl im Ring war nicht zu lesen);
+	// `onview` reicht dafür den Stand hinauf: { turn, left, sec, stage, label, start, stop }, null = Panel weg.
+	import { onDestroy, untrack } from 'svelte';
 	import Play from '@lucide/svelte/icons/play';
+	import Square from '@lucide/svelte/icons/square';
 	import { holdRounds, holdRoundLabel, holdLeft } from './hold.js';
 	import { beep } from './sound.js';
 	import { haptic } from './haptic.js';
@@ -12,12 +15,13 @@
 	import { play, reducedMotion, EASE_OUT } from './motion.js';
 
 	/** it: Dehn-Item ({ name, hold, side, sets }); done: schon abgehakt; ondone(): nach der letzten Runde */
-	let { it, done = false, ondone, onstart } = $props();
+	let { it, done = false, ondone, onstart, onview } = $props();
 
 	const total = $derived(holdRounds(it));
 	const sec = $derived(Number(it?.hold) || 0);
 	let round = $state(0);
 	let startedAt = $state(null);
+	let turn = $state(false); // zwischen zwei Runden: „Seite wechseln“
 	let now = $state(Date.now());
 	let tickId = null;
 	const left = $derived(startedAt == null ? sec : holdLeft(startedAt, sec, now));
@@ -40,6 +44,7 @@
 	}
 	function start() {
 		onstart?.();
+		turn = false;
 		startedAt = Date.now();
 		now = startedAt;
 		stopTick();
@@ -47,6 +52,7 @@
 	}
 	function cancel() {
 		stopTick();
+		turn = false;
 		startedAt = null;
 	}
 	function step() {
@@ -59,11 +65,18 @@
 		if (round + 1 >= total) {
 			round = 0;
 			ondone?.();
-		} else round += 1;
+		} else {
+			round += 1;
+			turn = true;
+		}
 	}
-	onDestroy(stopTick);
+	$effect(() => {
+		const view = done || (startedAt == null && !turn) ? null : { turn: startedAt == null, left, sec, stage, label, start, stop: cancel };
+		untrack(() => onview?.(view));
+	});
+	onDestroy(() => { stopTick(); onview?.(null); });
 	// Von Hand abgehakt: ein laufendes Halten endet still
-	$effect(() => { if (done) { stopTick(); startedAt = null; round = 0; } });
+	$effect(() => { if (done) { stopTick(); startedAt = null; turn = false; round = 0; } });
 </script>
 
 {#if total && !done}
@@ -74,7 +87,7 @@
 					<circle class="track" cx="22" cy="22" r="19" />
 					<circle class="fill" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="{Math.min(100, (1 - left / sec) * 100)} 100" />
 				</svg>
-				<span class="num">{left}</span>
+				<Square class="stop" aria-hidden="true" />
 			</button>
 		{:else}
 			<button class="ring" aria-label="{sec}&nbsp;s: {label ? `${label} ` : ''}halten starten, {it.name}" onclick={start}><Play aria-hidden="true" /><span class="num">{sec}&nbsp;s</span></button>
@@ -99,6 +112,6 @@
 	.ring circle { fill: none; stroke-width: 3; }
 	.track { stroke: var(--border); }
 	.fill { stroke: var(--hc, var(--primary)); stroke-linecap: round; transition: stroke 600ms var(--ease-out); }
-	.running .num { font-size: var(--fs-md); }
+	.ring.running :global(.stop) { position: static; width: 14px; height: 14px; transform: none; fill: currentColor; }
 	.side { font-size: var(--fs-xs); line-height: 1.2; color: var(--muted-foreground); text-align: center; }
 </style>

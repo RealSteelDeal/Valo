@@ -12,19 +12,19 @@ Alle Fotos stammen von Unsplash und stehen unter der Unsplash-Lizenz (https://un
 - `hero_kraft_f_5.webp` – „Frau beim Gewichtheben mit Langhantel“, Foto: John Arano, https://unsplash.com/photos/woman-doing-weight-lifting-h4i9G-de7Po · Unsplash-Lizenz
 - `hero_kraft_f_6.webp` – „Frau mit Langhantel auf den Schultern“, Foto: Sven Mieke, https://unsplash.com/photos/a-woman-lifting-a-barbell-in-a-gym-HcDoD8ORlkc · Unsplash-Lizenz
 - `hero_kraft_f_7.webp` – „Frau hebt die Langhantel“, Foto: Sven Mieke, https://unsplash.com/photos/woman-lifting-barbel-optBC2FxCfc · Unsplash-Lizenz
-- `hero_kraft_f_8.webp` – „Frau bei Kniebeugen mit Langhantel“, Foto: GALINA BOGDANOVA, https://unsplash.com/photos/woman-performing-barbell-squats-in-a-gym--zQrug3gbY4 · Unsplash-Lizenz
-- `hero_kraft_f_9.webp` – „Frau an der Beinstreckmaschine“, Foto: GALINA BOGDANOVA, https://unsplash.com/photos/woman-working-out-on-a-leg-extension-machine-hDJfQlkiE7w · Unsplash-Lizenz
+- `hero_kraft_f_8.webp` – „Frau beim Kreuzheben mit Langhantel“, Foto: Anastase Maragos, https://unsplash.com/photos/aclkvEMIfL8 · Unsplash-Lizenz
+- `hero_kraft_f_9.webp` – „Frau beim Rudern mit Kurzhantel auf der Bank“, Foto: Alora Griffiths, https://unsplash.com/photos/LOnMc8Rp1Qs · Unsplash-Lizenz
 - `hero_kraft_f_10.webp` – „Frau mit zwei Kurzhanteln auf der Bank“, Foto: Ahmet Kurt, https://unsplash.com/photos/a-woman-sitting-on-a-bench-holding-two-dumbbells-ebcK5JLMSNA · Unsplash-Lizenz
 - `hero_kraft_f_11.webp` – „Frau bei Kniebeugen im Rack“, Foto: Alora Griffiths, https://unsplash.com/photos/woman-holding-barbell-b-JycIqgtS4 · Unsplash-Lizenz
 - `hero_kraft_f_12.webp` – „Frau bei Kniebeugen mit Trainer“, Foto: Vitaly Gariev, https://unsplash.com/photos/woman-performing-barbell-squat-with-trainer-watching-qbktVctZKL4 · Unsplash-Lizenz
 - `hero_kraft_f_13.webp` – „Frau an der Beinpresse“, Foto: Jonathan Borba, https://unsplash.com/photos/a-woman-is-sitting-on-a-stationary-exercise-machine-VgZsyPiZLKw · Unsplash-Lizenz
-- `hero_kraft_m_1.webp` – „Mann beim Bizepscurl mit Kurzhantel“, Foto: Luke Witter, https://unsplash.com/photos/a-man-holding-a-dumbbell-in-a-gym-k47w6BeapCs · Unsplash-Lizenz
+- `hero_kraft_m_1.webp` – „Mann beim Kreuzheben im Freien“, Foto: joe mcferrin, https://unsplash.com/photos/a-man-is-squatting-down-with-a-barbell-IaM8VQsI-4Q · Unsplash-Lizenz
 - `hero_kraft_m_2.webp` – „Mann bei Liegestützen“, Foto: Mina Rad, https://unsplash.com/photos/man-doing-push-ups-in-a-gym-6DD1mLk6ae0 · Unsplash-Lizenz
 - `hero_kraft_m_3.webp` – „Mann vor dem Kreuzheben“, Foto: Victor Freitas, https://unsplash.com/photos/person-about-to-lift-the-barbel-WvDYdXDzkhs · Unsplash-Lizenz
 - `hero_kraft_m_4.webp` – „Mann mit Langhantel auf den Schultern“, Foto: Andrew Valdivia, https://unsplash.com/photos/man-in-black-t-shirt-carrying-barbell-ZW_TNzH1KiA · Unsplash-Lizenz
-- `hero_kraft_m_5.webp` – „Mann beim Schulterdrücken mit Kurzhanteln“, Foto: Samuel Girven, https://unsplash.com/photos/a-man-in-a-gym-holding-two-dumbbells-u6FhFqnNTe0 · Unsplash-Lizenz
-- `hero_kraft_m_6.webp` – „Mann beim Kurzhantel-Rudern“, Foto: Jakub Klucký, https://unsplash.com/photos/a-man-lifts-a-dumbbell-at-the-gym-TLQWp9q45lI · Unsplash-Lizenz
-- `hero_kraft_m_7.webp` – „Mann beim Schrägbankdrücken mit Kurzhanteln“, Foto: Farkas Mario, https://unsplash.com/photos/a-man-doing-a-bench-press-with-two-dumbs-lLZgDQ47qPU · Unsplash-Lizenz
+- `hero_kraft_m_5.webp` – „Mann am Kabelzug mit Griffen“, Foto: Shoham Avisrur, https://unsplash.com/photos/a-man-working-out-in-a-gym-with-a-steering-wheel-a_S3Nay3n3A · Unsplash-Lizenz
+- `hero_kraft_m_6.webp` – „Mann bei Kniebeugen mit Langhantel“, Foto: Alef Morais, https://unsplash.com/photos/man-performing-a-barbell-squat-in-a-gym-YFeoyqrFsGA · Unsplash-Lizenz
+- `hero_kraft_m_7.webp` – „Mann am Kabelzug“, Foto: Total Shape, https://unsplash.com/photos/man-in-black-tank-top-and-gray-shorts-holding-black-smartphone-wXBK9JrM0iU · Unsplash-Lizenz
 - `hero_kraft_m_8.webp` – „Mann mit Kurzhanteln im Studio“, Foto: Aaron Brogden, https://unsplash.com/photos/a-man-standing-in-a-gym-holding-a-barbell-miCR9VIQ5PE · Unsplash-Lizenz
 - `hero_kraft_m_9.webp` – „Mann beim Training mit Gewichten“, Foto: Kobe Kian Clata, https://unsplash.com/photos/man-works-out-with-weights-at-the-gym-wbQraImsHKQ · Unsplash-Lizenz
 - `hero_kraft_m_10.webp` – „Mann an einer Trainingsmaschine“, Foto: Samuel Girven, https://unsplash.com/photos/a-man-working-out-on-a-machine-in-a-gym-zfysVeIZLaE · Unsplash-Lizenz
