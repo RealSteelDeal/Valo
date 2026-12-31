@@ -5,7 +5,7 @@
 
 <script>
 	import { serverDate } from './dates.js';
-	import { approxMin, cutMin } from './format.js';
+	import { approxMin, cutMin, kcalRange } from './format.js';
 	import { onMount, tick } from 'svelte';
 	import { readOutbox, onOutbox } from './outbox.js';
 	import { routineLabel } from './routineName.js';
@@ -173,7 +173,7 @@
 	// Cardio-Rückmeldung (9. 12. 2026): „wieder geschafft“ bzw. „besser als zuletzt“ je Gerät und ein Anstoß fürs
 	// nächste Mal. Nur bei „Erfolge zeigen“; gedämpft (J3) ohne Anstoß zu mehr und ohne Lob-Farbe.
 	const cardioFb = show ? (sum?.cardioFeedback ?? []).map((f) => ({ ...f, nudge: sum?.calm && f.state !== 'less' ? null : f.nudge })) : [];
-	const moreTeaser = [sum?.next && 'Als Nächstes', cardioFb.length && 'Ausdauer', firsts.length && 'Zum ersten Mal', sum?.hr ? 'Puls' : sum?.hrMissed ? 'ohne Puls gespeichert' : sum?.kcal && 'kcal', shareOk && 'Teilen', 'Alle Einheiten'].filter(Boolean).join(' · ');
+	const moreTeaser = [sum?.next && 'Als Nächstes', cardioFb.length && 'Ausdauer', firsts.length && 'Zum ersten Mal', sum?.hr ? 'Puls' : sum?.hrMissed ? 'ohne Puls gespeichert' : sum?.kcal?.high && 'kcal', shareOk && 'Teilen', 'Alle Einheiten'].filter(Boolean).join(' · ');
 	let recsEl = $state();
 	function glowRecords() {
 		// zugeklappt (mehrere Bestwerte) leuchtet die Zeile selbst, nicht die verborgenen Einträge
@@ -380,8 +380,8 @@
 				{#if sum.next}<p class="mute nextup">Als Nächstes: {sum.next}</p>{/if}
 				{#if sum.budget}<p class="mute cut">Gekürzt auf ca. {cutMin(sum.budget.minutes, sum.budget.wanted)}&nbsp;min ({sum.budget.learned ? 'meist' : 'geplant'} ca. {approxMin(sum.budget.from)}&nbsp;min)</p>{/if}
 				{#if !waiting}<p class="up" role="status"><CloudCheck aria-hidden="true" />Hochgeladen</p>{/if}
-				{#if sum.kcal || sum.hr}
-					<p class="mute morekpi">{#if sum.kcal}Aktiv ca.&nbsp;{fmt(sum.kcal)}&nbsp;kcal{/if}{#if sum.kcal && sum.hr}{' · '}{/if}{#if sum.hr}<span data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</span>{/if}</p>
+				{#if sum.kcal?.high || sum.hr}
+					<p class="mute morekpi">{#if sum.kcal?.high}Aktiv {kcalRange(sum.kcal)}{/if}{#if sum.kcal?.high && sum.hr}{' · '}{/if}{#if sum.hr}<span data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</span>{/if}</p>
 				{/if}
 				{#if sum.hrMissed && !sum.hr}<p class="mute" data-testid="hr-missed">Ohne Puls gespeichert: Die Messwerte vom Pulsgurt ließen sich nicht lesen.</p>{/if}
 				{#if sum.brisk}<p class="mute brisk" data-testid="brisk-line">{fmt(sum.brisk)}&nbsp;min zügig · zählen doppelt zum Soll</p>{/if}

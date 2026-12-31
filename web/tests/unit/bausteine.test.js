@@ -194,7 +194,7 @@ test('Gewählt ist nie eine Aktionsfläche (N7): getönte Zustände statt Füllu
 	for (const sel of [".set[aria-pressed='true']", ".box[aria-pressed='true']", ".acts button[aria-checked='true']"]) assert.ok(tinted(body(unit, sel)), sel);
 	const rir = styleOf(read('src/lib/RirPicker.svelte'));
 	assert.ok(tinted(body(rir, ".rgrid button[aria-checked='true']")), 'RIR');
-	assert.ok(tinted(body(rir, ".fail[aria-pressed='true']"), 'destructive'), 'Versagen');
+	assert.ok(tinted(body(rir, ".rgrid .fail[aria-pressed='true']"), 'destructive'), 'Versagen');
 	assert.ok(tinted(body(styleOf(read('src/lib/DaySheet.svelte')), ".opt[aria-checked='true']")), 'Routine im Tag-Sheet (B37)');
 	assert.ok(tinted(body(styleOf(read('src/lib/DaySheet.svelte')), ".dchip[aria-checked='true']")), 'Tageschip im Tag-Sheet');
 	// Häkchen bzw. Auswahlmarke: erledigte Tage und erfasste Sätze tragen ein Häkchen, Mehrfach-Chips ebenso

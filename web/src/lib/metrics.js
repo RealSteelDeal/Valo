@@ -1,10 +1,11 @@
-import { unit } from './format.js';
+import { kcalRange } from './format.js';
 import { countsAsSet } from './sets.js';
 
 // Kennzahlen einer Einheit: erledigte/geplante Sätze, Ausdauer-Minuten (alle Cardio-Teile, seit 7. 12. 2026), Anstrengung
 // (Session-RPE nach Foster 2001) und Trainingslast = Anstrengung × Dauer in Minuten.
 
-export const RPE_ANCHORS = { 1: 'sehr, sehr leicht', 2: 'leicht', 3: 'moderat', 4: 'etwas schwer', 5: 'schwer', 7: 'sehr schwer', 10: 'maximal' };
+// Foster nennt die 1 „very, very easy“; in der App „sehr leicht“ (Lukas 31. 12. 2026)
+export const RPE_ANCHORS = { 1: 'sehr leicht', 2: 'leicht', 3: 'moderat', 4: 'etwas schwer', 5: 'schwer', 7: 'sehr schwer', 10: 'maximal' };
 // (G) Die Skala hat zu 6, 8 und 9 kein Wort; eigene Zwischenworte, damit jeder Wert anders heißt (Lukas 31. 12. 2026)
 const RPE_BETWEEN = { 6: 'schwer bis sehr schwer', 8: 'mehr als sehr schwer', 9: 'fast maximal' };
 
@@ -30,6 +31,6 @@ export function summaryParts({ kind, sets, setsPlanned, zone2, kcal }) {
 	if (sets == null) { if (kind === 'kraft') parts.push(`Sätze –${setsPlanned ? `/${setsPlanned}` : ''}`); }
 	else if (kind === 'kraft' || sets) parts.push(`Sätze ${sets}${setsPlanned ? `/${setsPlanned}` : ''}`);
 	if (zone2) parts.push(`Ausdauer\u00a0${Math.round(zone2)}\u00a0min`);
-	if (kcal) parts.push(unit(Math.round(kcal), 'kcal aktiv', { approx: true }));
+	if (kcal?.high) parts.push(kcalRange(kcal, 'kcal aktiv'));
 	return parts;
 }

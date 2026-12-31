@@ -213,7 +213,7 @@
 		const parts = entries.filter((e) => inWeek(e.started)).flatMap((e) => e.cardio.filter(isBriskCardio))
 			.map((c) => ({ label: cardioLabel(c.device), minutes: c.minutes, value: briskValue(c), from: BRISK_FROM[c.device] }));
 		const acts = activities.filter((a) => inWeek(a.started) && a.counts && a.brisk).map((a) => ({ label: outsideLabel(a.type), minutes: a.duration }));
-		return briskWhy({ parts, acts });
+		return briskWhy({ parts, acts, extra: k.extra, outside: k.outside });
 	}
 	// Kennzahlenzeile der Woche (V17 b): Kraft und Ausdauer (ein Topf seit 7. 12. 2026), ohne „–“; der Rest steht in den Akkordeons.
 	let whoOpen = $state(false);
@@ -221,7 +221,7 @@
 	const weekKpis = $derived([
 		// Soll als Bezug darunter (N13): „120/40 min“ passte bei 360 px nicht in die Zelle
 		{ key: 'kraft', label: 'Kraft', value: String(now.kraft), lines: now.kraftSoll ? [`von ${now.kraftSoll}`] : [] },
-		{ key: 'zone2', label: 'Ausdauer', value: fmtNum(now.zone2, 0), unit: '\u00a0min', lines: [...(now.soll ? [`von ${now.soll}\u00a0min`] : []), ...(now.extra ? [{ text: `davon ${fmtNum(now.extra, 0)}\u00a0min zügig ×2`, info: { label: 'Warum: zügig doppelt', onclick: () => (briskSheet = briskOfWeek(now)) } }] : []), ...(now.outside ? [`davon ${fmtNum(now.outside, 0)}\u00a0min sonstige Aktivitäten`] : [])] }
+		{ key: 'zone2', label: 'Ausdauer', value: fmtNum(now.zone2, 0), unit: '\u00a0min', lines: [...(now.soll ? [`von ${now.soll}\u00a0min`] : []), ...(now.extra || now.outside ? [{ text: now.extra ? 'zügig ×2' : 'mit Aktivitäten', info: { label: now.extra ? 'Warum: zügig doppelt' : 'Warum: mit Aktivitäten', onclick: () => (briskSheet = briskOfWeek(now)) } }] : [])] }
 	]);
 	// Teaser der Akkordeons: je ein Wert ohne Rechnen (N8)
 	const loadAvg = $derived(loadAverage(weeks, firstWeek));
@@ -653,7 +653,7 @@
 				{:else}
 				<PeriodNav {range} onkind={(k) => setPeriod(k)} onnav={(key) => setPeriod(range.kind, key)} />
 				{#if !liveWeek}
-					<PeriodView {range} {entries} {activities} goal={goalFn} exercises={catalog.exercises} first={Number.isFinite(firstAt) ? new Date(firstAt) : null} {pauseDay} onopen={setPeriod} />
+					<PeriodView {range} {entries} {activities} goal={goalFn} exercises={catalog.exercises} first={Number.isFinite(firstAt) ? new Date(firstAt) : null} {pauseDay} onopen={setPeriod} onbrisk={(k) => (briskSheet = briskOfWeek(k))} />
 					{#if range.kind === 'jahr' && yearRow && String(yearRow.year) === range.key}<Button variant="outline" class="yearbtn" aria-haspopup="dialog" onclick={openYear}>Dein Jahr {yearRow.year} ansehen</Button>{/if}
 				{:else}
 				<!-- Desktop: Serienpfad und Woche links, Erfolge und Details rechts (Spalten etwa gleich hoch, 18. 12. 2026; vorher Mockup DeskV) -->
@@ -685,7 +685,7 @@
 				{/if}
 			{:else if tab === 'uebung' && !trainedEx.length && !exPick}
 				<!-- L-V24: Auswahl erst mit der ersten trainierten Übung -->
-				<StartEmpty icon={Dumbbell} text="Nach deiner ersten Einheit siehst du hier, wie sich jede Übung entwickelt." class="vempty" data-empty="" />
+				<StartEmpty icon={Dumbbell} title="Noch keine Einheit" size="large" card text="Nach deiner ersten Einheit siehst du hier, wie sich jede Übung entwickelt." class="vempty" data-empty="" />
 			{:else if tab === 'uebung'}
 				<TipCard tip={exTip} compact class="sec-tip" />
 				<ul class="exlist" aria-label="Trainierte Übungen">

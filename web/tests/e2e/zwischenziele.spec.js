@@ -41,7 +41,8 @@ test('Ziel setzen: Start aus Ø 7 Tage, Liste, Linien im Diagramm und Unterzeile
 	// Im Diagramm nur das nächste Zwischenziel (noch keins erreicht), die übrigen stehen in der Liste.
 	await expect(chart.locator('line.mark')).toHaveCount(1);
 	await expect(chart.locator('text.marktx')).toHaveText(['Zwischenziel 80 kg']);
-	await expect(chart.locator('line.goal')).toHaveCount(1);
+	// das Ziel (76 kg) liegt weit unter den Werten und staucht die Kurve nicht mehr (31. 12. 2026)
+	await expect(chart.locator('line.goal')).toHaveCount(0);
 
 	// Die bisherige Prognose bleibt, die Unterzeile zum nächsten Zwischenziel kommt dazu.
 	await expect(row(page, 'Prognose')).toContainText('−0,7 kg/Woche');
@@ -184,7 +185,7 @@ for (const scheme of ['light', 'dark']) {
 			return out;
 		});
 		expect(clash).toEqual([]);
-		await expect(chart.locator('text.goaltx')).toHaveText('Ziel 90\u00a0kg');
+		await expect(chart.locator('text.goaltx')).toHaveCount(0); // 90 kg liegt weit weg, steht in der Liste
 
 		// Zeile „Zwischenziel“ in „Weitere Werte“ (N13: aus der Ziel-Zelle dorthin) höchstens zwei Zeilen
 		await page.getByText('Weitere Werte', { exact: true }).click();

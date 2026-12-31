@@ -135,3 +135,13 @@ test('Bestwert nach einem Satz und Pause vor dem letzten Satz (25. 12. 2026): Vo
 	assert.ok(last.every((t) => /Letzter Satz|Noch ein Satz/.test(t) && !/!/.test(t)));
 	assert.ok(last.some((t) => t.includes('Rudern')));
 });
+
+test('Block fertig: je Vorrat höchstens ein Satz ohne Wert, kein Lob von der Stange (Lukas 31. 12. 2026)', () => {
+	for (const [kind, pool] of Object.entries(BLOCK)) {
+		assert.ok(pool.filter((t) => !t.includes('{n}')).length <= 1, kind);
+		for (const t of pool) assert.doesNotMatch(t, /gut gemacht|stolz/, t);
+	}
+	const seen = new Set(Array.from({ length: 40 }, (_, i) => blockLine('warm', `dev${i}`, { n: 8, on: 'auf dem Rad' })));
+	assert.ok(seen.has('Warm. 8\u00a0min auf dem Rad.'));
+	for (let i = 0; i < 40; i++) assert.ok(!/undefined|null|\{/.test(blockLine('warm', `ohne${i}`, { n: 8, on: null })), 'ohne Gerät fällt der Satz weg');
+});

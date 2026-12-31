@@ -49,12 +49,12 @@ test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite un
 	await login(page);
 	// kcal stehen in der Liste, die Zeile „Zuletzt“ auf Start bleibt kurz (V12 b)
 	await page.goto('/verlauf?tab=einheiten');
-	await expect(page.locator('.list li').first()).toContainText('ca. 360 kcal aktiv');
+	await expect(page.locator('.list li').first()).toContainText('ca. 350–\u2060440 kcal aktiv');
 
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	await startEditing(page);
 	const box = page.locator('.energy');
-	await expect(box).toContainText('ca. 360 kcal aktiv');
+	await expect(box).toContainText('ca. 350–\u2060440 kcal aktiv');
 	// V13: MET, Teile und Quellen erst unter „Wie wird gerechnet?“
 	await expect(box.getByText('Wie wird gerechnet?')).toBeVisible();
 	await expect(box.locator('.eparts')).toBeHidden();
@@ -68,7 +68,7 @@ test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite un
 	await expect(box).toContainText('Ausdauer · 28 min · 5 MET (4–6)');
 
 	await page.goto('/verlauf');
-	expect(nbsp(await page.locator('#kcal > summary').innerText())).toContain('ca. 360'); // Teaser des Akkordeons (V17 b)
+	expect(nbsp(await page.locator('#kcal > summary').innerText())).toContain('ca. 350–\u2060440'); // Teaser des Akkordeons (V17 b)
 });
 
 test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {

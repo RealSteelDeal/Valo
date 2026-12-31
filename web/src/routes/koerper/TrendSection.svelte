@@ -32,7 +32,7 @@
 		{#if chart.pts.length > 1 || chart.older}<Segment options={RANGE_OPTS} value={range} label="Zeitraum" size="sm" onchange={(v) => (bd.range = v)} />{/if}
 	</div>
 	{#if chart.pts.length > 1}
-		<LineChart points={chart.pts} trend={chart.tr} trendLabel="Ø 7 Tage" goal={chart.goal} marks={chart.marks} yMin={chart.yMin} label="{m.label} im Verlauf" unit={m.unit} fmt={(v) => fmt(v)} />
+		<LineChart points={chart.pts} trend={chart.tr} trendLabel="Ø 7 Tage" goal={chart.goal} marks={chart.marks} reach={chart.reach} yMin={chart.yMin} label="{m.label} im Verlauf" unit={m.unit} fmt={(v) => fmt(v)} />
 		{#if shown === 'kg'}
 			<p class="mute small">Linie = Ø 7 Tage, Punkte = Einträge.{#if rate != null}{' '}Tempo der letzten 4 Wochen: <b>{signed(rate, 'kg')}/Woche</b>.{/if}</p>
 		{/if}

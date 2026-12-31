@@ -56,9 +56,9 @@
 		</div>
 	</Disclosure>{/if}
 {:else if !entries.length}
-	<StartEmpty icon={Activity} text="Nach deiner ersten Einheit siehst du hier, wie sich dein Schulterwert entwickelt." class="vempty" data-empty="" />
+	<StartEmpty icon={Activity} title="Noch keine Einheit" size="large" card text="Nach deiner ersten Einheit siehst du hier, wie sich dein Schulterwert entwickelt." class="vempty" data-empty="" />
 {:else}
-	<EmptyState icon={Activity} size="small" text={'Noch kein Schulterwert. Du gibst ihn im Abschluss jeder Einheit an (0\u00a0=\u00a0keine, 10\u00a0=\u00a0stark).'} class="vempty" />
+	<EmptyState icon={Activity} card text={'Noch kein Schulterwert. Du gibst ihn im Abschluss jeder Einheit an (0\u00a0=\u00a0keine, 10\u00a0=\u00a0stark).'} class="vempty" />
 {/if}
 
 <style>

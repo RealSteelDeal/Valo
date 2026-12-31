@@ -29,11 +29,13 @@ test('Verlauf: 30 min echt, davon 15 min zügig doppelt → 45 min fürs Soll, m
 	await page.goto('/verlauf');
 	const kpi = page.locator('.now .tl-kpi', { hasText: 'Ausdauer' });
 	await expect(kpi).toContainText('45');
-	await expect(kpi).toContainText('davon 15 min zügig ×2');
+	await expect(kpi).toContainText('zügig ×2');
+	await expect(kpi).not.toContainText('davon');
 	// Kopfsatz ohne „(zügig zählt doppelt)“: das steht hinter dem Info-Knopf an der Kachel
 	await expect(page.locator('.now .ntext')).not.toContainText('zügig zählt doppelt');
 	await kpi.getByRole('button', { name: 'Warum: zügig doppelt' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Zügig zählt doppelt' });
+	await expect(sheet).toContainText('Davon 15\u00a0min zügig ×2.');
 	await expect(sheet).toContainText('Laufband laufen, 15 min mit 9 km/h. Zügig ab 6,4 km/h.');
 	await expect(sheet).toContainText('Aufwärmen und Cool-down zählen einfach');
 	await sheet.getByRole('button', { name: 'Verstanden' }).click();

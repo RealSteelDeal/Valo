@@ -99,7 +99,7 @@
 		}
 	}
 
-	// Ziele als Chips (Konzept Einfach 3.7): ein gewählter Chip bekommt Gewicht 2 (G); feiner unter „Gewichten“ (1–3)
+	// Ziele als Chips (Konzept Einfach 3.7): ein gewählter Chip bekommt Gewicht 2 (G); feiner unter „Wie wichtig?“ (1–3)
 	const GOAL_OPTIONS = GOAL_WEIGHTS.filter((w) => w.key > 0);
 	const GOAL_DEFAULT = 2;
 	// Icon je Frage (Musterbuch „Trainingsprofil“), in --icon wie die Zeilen der Einstellungen
@@ -366,9 +366,9 @@
 {/snippet}
 
 <main class="coachpage" class:withbar={barShown} class:witherr={barShown && dirty && hasErr}>
-	<PageHeader docTitle={false} title="Trainingsprofil" {back} sub="Alle Fragen sind freiwillig." class="phead" />
+	<PageHeader docTitle={false} title="Trainingsprofil" {back} sub={coachLocked ? undefined : 'Alle Fragen sind freiwillig.'} class="phead" />
 	{#if coachLocked}
-		<LockedNote text="Dein Trainingsprofil mit den Einschränkungen ist verschlüsselt und auf diesem Gerät noch gesperrt." />
+		<LockedNote main text="Dein Trainingsprofil mit den Einschränkungen ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else}
 
 	<h2 class="tl-group-label">Das Wichtigste</h2>
@@ -411,7 +411,7 @@
 			</div>
 			{#if weightLine}<p class="mute hint" data-weight-line>{weightLine}</p>{/if}
 			{#if chosenGoals.length}
-				<Disclosure summary="Gewichten" class="weigh">
+				<Disclosure summary="Wie wichtig?" class="weigh">
 					<p class="mute hint">Je wichtiger ein Ziel, desto mehr richtet sich der Plan danach, auch wenn die Zeit knapp wird.</p>
 					{#each chosenGoals as g (g.key)}
 						<div class="goalrow">

@@ -24,7 +24,7 @@
 	{#each form.cardio as c, i (i)}
 		{@const type = cardioType(c)}
 		{@const fields = editFields(c.device, c)}
-		<div class="cardio" data-edit="cardio:{i}" class:dropping={mode === 'new' && cardioEmpty(c)}>
+		<div class="cardio" data-edit="cardio:{i}" class:dropping={mode === 'new' && cardioEmpty(c)} data-dropping={mode === 'new' && cardioEmpty(c) ? '' : undefined}>
 			<Segment class="seg4" size="sm" cols={3} options={CARDIO_TYPES} value={type} label="Art Ausdauer-Teil {i + 1}" onchange={(k) => setCardioType(c, k)} />
 			<!-- Natives Auswahlfeld (kompakt, 8 Werte plus Altwerte); das Piktogramm der gewählten Aktivität steht davor -->
 			<span class="dsel" data-device={c.device}>

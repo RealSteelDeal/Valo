@@ -22,10 +22,8 @@ test('Arten und Intensitäten wie im Konzept (3.1.1, 3.1.4)', () => {
 	assert.deepEqual(ACTIVITY_TYPES.map((t) => t.key), ['gehen', 'rad', 'laufen', 'schwimmen', 'wandern', 'sonstiges']);
 	assert.deepEqual(ACTIVITY_TYPES.map((t) => t.label), ['Gehen', 'Radfahren', 'Laufen', 'Schwimmen', 'Wandern', 'Sonstiges']);
 	assert.deepEqual(INTENSITIES.map((i) => i.key), ['leicht', 'mittel', 'anstrengend']);
-	// Zahlen der relativen Skala aus WHO 2020 [6]
-	assert.match(INTENSITIES[0].anchor, /2–4 von 10/);
-	assert.match(INTENSITIES[1].anchor, /5–6 von 10/);
-	assert.match(INTENSITIES[2].anchor, /7–8 von 10/);
+	// ohne Zahlen der Skala (Lukas 31. 12. 2026): der Regler darunter zeigt sie schon
+	for (const i of INTENSITIES) assert.doesNotMatch(i.anchor, /\d|\(/, i.key);
 	// Migration und Client kennen dieselben Werte
 	const mig = readFileSync(new URL('../../../backend/pb_migrations/1797177600_activities.js', import.meta.url), 'utf8');
 	assert.ok(mig.includes(JSON.stringify(ACTIVITY_TYPES.map((t) => t.key)).replaceAll(',', ', ')), 'Arten in der Migration');

@@ -55,6 +55,7 @@
 	const ti = $derived(st.ti);
 	const runningToday = $derived(st.runningToday);
 	const hero = $derived(st.hero);
+	const liveSince = $derived(live.s ? new Date(live.s.startedAt).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }) : '');
 
 
 </script>
@@ -140,7 +141,14 @@
 			{/if}
 		</Card.Root>
 	{/if}
-	{#if todayRoutine && !pausedHero}
+	{#if todayRoutine && !pausedHero && live.s}
+		<!-- Während einer Einheit eine Zeile statt der Karte (31. 12. 2026, S-034): „fortsetzen“ oben ist die einzige
+		     Hauptaktion (M-11); läuft eine andere Routine, sagt der gemeinsame Satz, warum heute noch wartet -->
+		<Card.Root class="today-line gap-1 py-0" data-state="running">
+			<p class="tline"><b><Dots text={routineLabel(todayRoutine.name)} /></b><span>{!runningToday ? `Heute · ${todayEntry.time}` : live.s.ended ? 'beendet' : `läuft seit ${liveSince}`}</span></p>
+			{#if !runningToday}<p class="livenote" role="note">{LIVE_BLOCKED}.</p>{/if}
+		</Card.Root>
+	{:else if todayRoutine && !pausedHero}
 		{@const r = resolveTemplate(todayRoutine, phaseKey, catalog.exercises)}
 		{@const photo = photos?.heroPhoto(todayRoutine.kind, sex, heroOpts)}
 		<Card.Root class="tpl today-card planned tl-hero gap-3 pb-(--card-pad) has-photo" data-state="planned">
@@ -151,7 +159,7 @@
 					<KindIcon kind={todayRoutine.kind} />
 					<div class="grid gap-1">
 						<StudioHint {...studioArgs} />
-						<p class="tl-eyebrow">{late && !live.s ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
+						<p class="tl-eyebrow">{late ? late.eyebrow : `Heute · ${todayEntry.time}`}</p>
 						<h3><Dots text={routineLabel(todayRoutine.name)} /></h3>
 						<!-- Dauer aus den eigenen letzten Einheiten (23. 12. 2026); das Zeitbudget der Woche vergleicht mit derselben Zahl (25. 12. 2026) -->
 						<span class="meta"><Clock class="size-3.5" />ca. {approxMin(todayDur.minutes)}&nbsp;min{#if todayShort}{' · '}diese Woche {todayShort}&nbsp;min{/if}{#if todayDurWhy}<InfoButton small title="ca. {approxMin(todayDur.minutes)}&nbsp;min" controls="dur-why" bind:open={() => durOpen, (v) => (st.durOpen = v)} />{/if}</span>
@@ -159,25 +167,27 @@
 					</div>
 				</div>
 				<p class="flow"><Dots text={flowText(r)} /></p>
-				{#if late && !live.s}<p class="flow late" data-testid="late-note">{late.note}{' '}<button type="button" class="tl-textbtn" aria-haspopup="dialog" onclick={() => (st.dayOpen = ti)}>Termin verschieben</button></p>{/if}
-				{#if live.s}
-					<!-- Läuft eine Einheit, ist „fortsetzen“ oben die einzige Hauptaktion (M-11); läuft genau diese, kein Satz
-					     (Dublette, L-T20), sonst der gemeinsame Satz der Sperre -->
-					{#if !runningToday}<p class="livenote" role="note">{LIVE_BLOCKED}.</p>{/if}
-				{:else}
-					<div class="startrow">
-						<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {routineLabel(todayRoutine.name)}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine, todayShort, learnedMinutes(todayDur))}><Play class="size-5" />Starten</Button>
-						<Button variant="outline" class="short h-12" aria-label="Kürzer: {routineLabel(todayRoutine.name)} gekürzt starten" onclick={() => (st.budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
-					</div>
-				{/if}
+				{#if late}<p class="flow late" data-testid="late-note">{late.note}{' '}<button type="button" class="tl-textbtn" aria-haspopup="dialog" onclick={() => (st.dayOpen = ti)}>Termin verschieben</button></p>{/if}
+				<div class="startrow">
+					<Button size="lg" class="primary h-12 flex-1" aria-label="Starten: {routineLabel(todayRoutine.name)}" onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={() => start(todayRoutine, todayShort, learnedMinutes(todayDur))}><Play class="size-5" />Starten</Button>
+					<Button variant="outline" class="short h-12" aria-label="Kürzer: {routineLabel(todayRoutine.name)} gekürzt starten" onclick={() => (st.budgetFor = todayRoutine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
+				</div>
 			</Card.Content>
 		</Card.Root>
 	{/if}
 </section>
 {/if}
 
+<!-- Während einer Einheit auch am Ruhetag nur eine Zeile (31. 12. 2026) -->
+{#if hero && live.s}
+	<section class="heute" data-today={hero.catchUp ? 'catch' : 'next'}>
+		<Card.Root class="today-line gap-1 py-0" data-state="next">
+			<p class="tline"><b><Dots text={routineLabel(hero.routine.name)} /></b><span>{hero.eyebrow}</span></p>
+		</Card.Root>
+	</section>
+{/if}
 <!-- Ruhetag: die nächste geplante Routine; nichts zu tun, deshalb keine gefüllte Hauptaktion (Ebene 1, Regel 1) -->
-{#if hero}
+{#if hero && !live.s}
 	{@const r = resolveTemplate(hero.routine, phaseKey, catalog.exercises)}
 	{@const ex = mainExercises(r)}
 	<section class="heute" data-today={hero.catchUp ? 'catch' : 'next'}>
@@ -198,12 +208,10 @@
 						{#if ex.more}<li aria-label="und {ex.more} weitere">+{ex.more}</li>{/if}
 					</ul>
 				{/if}
-				{#if !live.s}
-					<div class="startrow">
-						<Button variant="outline" class="secondary flex-1" aria-label="{hero.action}: {routineLabel(hero.routine.name)}" onclick={() => start(hero.routine)}><Play class="size-5" />{hero.action}</Button>
-						<Button variant="outline" class="short h-11" aria-label="Kürzer: {routineLabel(hero.routine.name)} gekürzt starten" onclick={() => (st.budgetFor = hero.routine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
-					</div>
-				{/if}
+				<div class="startrow">
+					<Button variant="outline" class="secondary flex-1" aria-label="{hero.action}: {routineLabel(hero.routine.name)}" onclick={() => start(hero.routine)}><Play class="size-5" />{hero.action}</Button>
+					<Button variant="outline" class="short h-11" aria-label="Kürzer: {routineLabel(hero.routine.name)} gekürzt starten" onclick={() => (st.budgetFor = hero.routine)}><Timer class="size-5" aria-hidden="true" />Kürzer</Button>
+				</div>
 				{#if hero.catchUp}
 					<button type="button" class="tl-textbtn other-day" aria-haspopup="dialog" onclick={openMove}>Verschieben oder auslassen</button>
 				{:else}
@@ -247,6 +255,11 @@
 	.startrow { display: flex; align-items: center; gap: 8px; }
 	.exs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 	.exs li { font-size: var(--fs-sm); line-height: 1.3; padding: 4px 8px; border-radius: var(--chip-radius); background: var(--muted); color: var(--foreground); }
+	:global(.today-line) { padding-block: 14px; }
+	.tline { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
+	.tline b { min-width: 0; font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
+	.tline span { flex: none; font-size: var(--fs-md); color: var(--muted-foreground); }
+	.tline, .livenote { padding-inline: var(--card-pad); }
 	.livenote { margin: 0; font-size: var(--fs-base); color: var(--muted-foreground); }
 	/* D11 b: Glanz über das Band der Heute-Karte (nur als Teil von D3 b): gleiche Lage und Kante wie .tl-hero::before */
 	.hero-gloss { position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise)); clip-path: var(--hero-band-clip); overflow: hidden; pointer-events: none; z-index: 1; }

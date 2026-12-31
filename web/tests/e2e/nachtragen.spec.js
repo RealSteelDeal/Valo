@@ -47,7 +47,10 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	// L-V06: keine grauen Vorwerte – Sätze leer, darüber „geplant …“, „Wie geplant“ füllt die Werte vom letzten Mal
 	const toggles = page.locator('section.ex .extoggle');
 	await expect(toggles).toHaveCount(7);
-	await expect(toggles.first()).toHaveAttribute('aria-expanded', 'true');
+	// seit 31. 12. 2026 zugeklappt, die Vorgabe steht in der Kurzzeile
+	await expect(page.locator('section.ex .extoggle[aria-expanded="true"]')).toHaveCount(0);
+	await expect(toggles.first()).toContainText('geplant: 2 Sätze · 20 kg × 12');
+	await toggles.first().click();
 	await expect(page.getByLabel('Gewicht Beinpresse Satz 2')).toHaveValue('');
 	await expect(page.locator('section.ex').first().locator('.planned')).toContainText('geplant: 2 Sätze · 20 kg × 12');
 	await page.getByRole('button', { name: 'Wie geplant: Beinpresse' }).click();
@@ -62,7 +65,10 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	await page.getByLabel('Minuten Ausdauer-Teil 2').fill('28');
 	// leere Übungen werden angekündigt und weggelassen (G20 A)
 	await expect(page.locator('[data-dropped]')).toContainText('7 Einträge ohne Werte fallen weg');
-	await expect(toggles.nth(1)).toContainText('wird weggelassen');
+	await expect(toggles.nth(1)).toContainText('geplant: 2 Sätze');
+	await page.evaluate(() => scrollTo(0, 0));
+	await page.getByRole('button', { name: 'Ansehen' }).click();
+	await expect(toggles.nth(1)).toBeInViewport();
 	await expect(page.getByRole('button', { name: 'Einheit löschen' })).toHaveCount(0);
 
 	await page.getByLabel('Gewicht Beinpresse Satz 1').fill('62,5');
@@ -162,8 +168,10 @@ test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch 
 	await openBackfill(page);
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
-	// ohne Vorwert ist jede Übung offen (Einfach 3.3)
-	await expect(page.locator('section.ex .extoggle[aria-expanded="true"]')).toHaveCount(7);
+	// ohne Vorwert: zugeklappt wie alle (31. 12. 2026), „Alle wie geplant“ hätte nichts zu füllen
+	await expect(page.locator('section.ex .extoggle[aria-expanded="true"]')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Alle wie geplant' })).toHaveCount(0);
+	await page.locator('section.ex .extoggle').first().click();
 	const kg = page.getByLabel('Gewicht Beinpresse Satz 1');
 	await expect(kg).toHaveValue('');
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0); // vorher 28 rote Felder (7 Übungen × 2 Sätze × 2)
@@ -241,6 +249,7 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await guide.getByRole('button', { name: 'Schließen' }).click();
 	await expect(guide).toHaveCount(0);
 	await expect(toggles).toHaveCount(7);
+	await bp.locator('.extoggle').click();
 	await bp.getByRole('button', { name: 'Nicht gemacht' }).click();
 	await expect(toggles).toHaveCount(6);
 	await expect(page.locator('.toast')).toContainText('Beinpresse: nicht gemacht');
@@ -250,6 +259,7 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 
 	// letzte Satzzeile löschen: die Übung verschwindet nicht still
 	const lz = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Latzug' }) });
+	await lz.locator('.extoggle').click();
 	await lz.getByRole('button', { name: /^Satz 2 Latzug.* löschen$/ }).click();
 	await lz.getByRole('button', { name: /^Satz 1 Latzug.* löschen$/ }).click();
 	await expect(toggles).toHaveCount(6);
@@ -268,7 +278,7 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 	await expect(plk.locator('.extoggle')).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.getByLabel(/^Sekunden Unterarmstütz.* Satz 1$/)).toBeVisible();
 	await plk.locator('.extoggle').click();
-	await expect(plk.locator('.dropmark')).toHaveText('wird weggelassen');
+	await expect(plk.locator('.exline')).toHaveText(/Noch keine Werte|geplant/);
 	await expect(plk.getByRole('button', { name: 'Nicht gemacht' })).toHaveCount(0); // steht neben „+ Satz“, also erst aufgeklappt
 	await plk.locator('.extoggle').click();
 	await plk.getByRole('button', { name: 'Nicht gemacht' }).click();
@@ -276,6 +286,7 @@ test('„Nicht gemacht“ je Übung und letzte Satzzeile: mit 5 s Rückgängig; 
 
 	// Fehler in einer zugeklappten Übung: der Speicherversuch klappt sie auf
 	const ru = page.locator('section.ex', { has: page.locator('.extoggle', { hasText: 'Rudern' }) });
+	await ru.locator('.extoggle').click();
 	await ru.getByRole('button', { name: /^Wie geplant: Rudern/ }).click();
 	await expect(page.locator('p.vol')).toHaveText(/^Volumen: 480\skg$/);
 	const ruReps = page.getByLabel(/^Wiederholungen Rudern.* Satz 1$/);
@@ -400,6 +411,7 @@ test('iPhone-App: nach dem Nachtragen für heute entfällt die heutige Erinnerun
 	await page.getByLabel('Datum und Startzeit').fill('2026-11-30T08:00');
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 	// Termin-Modell (B2, L-S02): nur eine zählende Kraft-Einheit (mit Arbeitssatz) erledigt den Kraft-Termin des Tages
+	await page.locator('section.ex .extoggle').first().click();
 	await page.getByLabel('Gewicht Beinpresse Satz 1').fill('60');
 	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('12');
 	await page.getByLabel('Gewicht Beinpresse Satz 2').fill('60');
@@ -410,4 +422,28 @@ test('iPhone-App: nach dem Nachtragen für heute entfällt die heutige Erinnerun
 	await expect(page).toHaveURL(/nachgetragen|bearbeiten\?id=/);
 	await expect.poll(async () => (await refs()).some((r) => r.startsWith('reminder|2026-11-30|'))).toBe(false);
 	expect((await refs()).some((r) => r.startsWith('reminder|2026-12-02|'))).toBe(true); // andere Tage bleiben
+});
+
+test('„Alle wie geplant“ füllt nur leere Übungen und Minuten, Rückgängig nimmt genau das zurück', async ({ page }) => {
+	await mockApi(page, { preset: { ...presetRoutines(), ...earlier(new Date(Date.now() - 7 * 86400000).toISOString()) } });
+	await login(page);
+	await openBackfill(page);
+	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
+	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+	const line = page.locator('section.ex .exline');
+	const min = page.getByLabel('Minuten Ausdauer-Teil 2');
+	await page.locator('section.ex .extoggle').first().click();
+	await page.getByLabel('Gewicht Beinpresse Satz 1').fill('55');
+	await page.getByLabel('Wiederholungen Beinpresse Satz 1').fill('9');
+	await page.locator('section.ex .extoggle').first().click();
+	await expect(line.first()).toContainText('55 kg × 9');
+	const before = await line.allTextContents();
+	await page.getByRole('button', { name: 'Alle wie geplant' }).click();
+	await expect(min).toHaveValue('30');
+	await expect(line.first()).toContainText('55 kg × 9');
+	await expect(line.nth(1)).toHaveText(/^2 × /);
+	await expect(page.getByRole('button', { name: 'Alle wie geplant' })).toHaveCount(0);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(min).toHaveValue('');
+	expect(await line.allTextContents()).toEqual(before);
 });

@@ -12,7 +12,7 @@
 	import { play, reducedMotion, EASE_OUT } from './motion.js';
 
 	/** it: Dehn-Item ({ name, hold, side, sets }); done: schon abgehakt; ondone(): nach der letzten Runde */
-	let { it, done = false, ondone } = $props();
+	let { it, done = false, ondone, onstart } = $props();
 
 	const total = $derived(holdRounds(it));
 	const sec = $derived(Number(it?.hold) || 0);
@@ -39,6 +39,7 @@
 		tickId = null;
 	}
 	function start() {
+		onstart?.();
 		startedAt = Date.now();
 		now = startedAt;
 		stopTick();

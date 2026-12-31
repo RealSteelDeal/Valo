@@ -52,6 +52,7 @@
 	import { readQuick, writeQuick, toggleQuick, quickOptions, quickRows, lastText, QUICK_MAX } from '$lib/quick';
 	import { bodyMore, moreValue, moreSeries, saveMoreEntry } from '$lib/bodyMore';
 	import Play from '@lucide/svelte/icons/play';
+	import Check from '@lucide/svelte/icons/check';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
 	import Flame from '@lucide/svelte/icons/flame';
@@ -301,7 +302,7 @@
 	$effect(() => {
 		if (!wantMove || !statsData) return;
 		wantMove = false;
-		if (caught && dayOpen == null) untrack(openMove);
+		if (caught && !pz.current && dayOpen == null) untrack(openMove);
 	});
 	// Hinweisplatz (L-S27, Muster M-07): nur der erste zutreffende als Karte bzw. Zeile, die übrigen hinter „Noch n Hinweise“
 	const emptyEntry = $derived(entries.find((e) => serverDate(e.started) >= weekStart(today) && !countsFor(e)) || null);
@@ -349,7 +350,7 @@
 		const due = planDue(prV, plan, mon, pausedDays(prog));
 		return due ? { ...due, key: mondayKey(mon) } : null;
 	});
-	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && 'missed', mediaHint && 'media_missing', away.length >= 2 && 'away', newDevice && 'new_device', startPlanCard && 'start_plan', planWeekDue && 'plan_week', welcomeBack && 'welcome_back', review && 'month_review'].filter(Boolean)));
+	const hints = $derived(startHints([emptyEntry && 'empty_session', caught && !catchToday && !pz.current && 'missed', mediaHint && 'media_missing', away.length >= 2 && 'away', newDevice && 'new_device', startPlanCard && 'start_plan', planWeekDue && 'plan_week', welcomeBack && 'welcome_back', review && 'month_review'].filter(Boolean)));
 	let moreHints = $state(false);
 	const planCount = $derived.by(() => {
 		const k = plan.filter((e) => e && !(typeof e.optional === 'boolean' ? e.optional : e.kind === 'ausdauer') && e.kind === 'kraft').length;
@@ -817,7 +818,7 @@
 		<div class="tl-cols tl-cols--lift"><div class="tl-col">
 		{#if live.s}
 			<Button href="/einheit" size="lg" class="resume primary mt-5 h-12 w-full justify-between">
-				<span class="flex min-w-0 items-center gap-2"><Play class="size-5" />{live.s.ended ? 'Einheit abschließen' : 'Einheit fortsetzen'}</span>
+				<span class="flex min-w-0 items-center gap-2">{#if live.s.ended}<Check class="size-5" />{:else}<Play class="size-5" />{/if}{live.s.ended ? 'Einheit abschließen' : 'Einheit fortsetzen'}</span>
 				<ChevronRight class="size-6" />
 			</Button>
 			<!-- L-E21: wer zuletzt eingetragen hat, wenn es ein anderes Gerät war -->

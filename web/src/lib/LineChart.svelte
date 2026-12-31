@@ -11,8 +11,9 @@
 	 * gestrichelt in der Textfarbe; nur im sichtbaren Bereich. Beschriftung links über, sonst unter der Linie – je
 	 * nachdem, wo sie weder Daten (Linien, Punkte, Endwert) noch andere Linien oder Beschriftungen berührt; sonst
 	 * entfällt sie. Beschriftungen liegen über den Daten.
+	 * reach: Werte, bis zu denen die Skala nach oben reicht, auch wenn kein Punkt dort liegt (nächstes Zwischenziel).
 	 */
-	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel', trendDashed = false, marks = [], xLabel = (p) => fmtShort(p.date) } = $props();
+	let { points, label, unit = '', fmt = (v) => String(v), yMin = null, yMax = null, trend = null, goal = null, trendLabel = 'Mittel', trendDashed = false, marks = [], reach = [], xLabel = (p) => fmtShort(p.date) } = $props();
 
 	let w = $state(340);
 	// `picked` merkt die Wahl, `active` gilt nur, solange es den Punkt noch gibt (Reihe kann kürzer werden)
@@ -23,7 +24,7 @@
 
 	const vals = $derived(points.concat(trend ?? []).map((p) => p.value));
 	const lo = $derived(yMin ?? Math.min(0, ...vals));
-	const hi = $derived(yMax ?? Math.max(1, ...vals, goal ?? 0));
+	const hi = $derived(yMax ?? Math.max(1, ...vals, ...reach, goal ?? 0));
 	const ticks = $derived(yMax != null ? niceTicks(lo, hi, 5).filter((t) => t <= hi) : niceTicks(lo, hi));
 	const top = $derived(ticks[ticks.length - 1]);
 	const t0 = $derived(points.length ? points[0].date.getTime() : 0);

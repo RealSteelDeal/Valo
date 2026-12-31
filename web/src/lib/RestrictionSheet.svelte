@@ -136,7 +136,7 @@
 			{/if}
 			<div class="tl-sheet-foot pbar">
 				<div class="acts">
-					<button type="button" class="primary" disabled={!area} onclick={save} data-take>{area && total ? `${total} übernehmen` : 'Übernehmen'}</button>
+					<button type="button" class="primary" disabled={!area} onclick={save} data-take>{area && total ? `${total} ${total === 1 ? 'Belastung' : 'Belastungen'} übernehmen` : 'Übernehmen'}</button>
 				</div>
 			</div>
 		</div>

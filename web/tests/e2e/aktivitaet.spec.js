@@ -48,7 +48,7 @@ test('Online eintragen: Art, Dauer, Strecke, WHO-Zeile und kcal-Bereich, Fehler 
 	await expect(page.locator('#who-why')).toHaveText('Zählt zur Ausdauer ab mittlerer Anstrengung (WHO); „Sonstiges“ ab „mittel“; „anstrengend“ zählt doppelt.');
 	await page.getByRole('button', { name: 'Warum: Ausdauer' }).click();
 	await expect(page.getByText('Die Auswertung rechnet Aktivitäten erst mit einem späteren Update mit.')).toHaveCount(0); // P4-2 rechnet sie mit
-	await expect(page.locator('.kcal')).toContainText(/ca\. \d+–\d+\skcal/);
+	await expect(page.locator('.kcal')).toContainText(/ca\.\s\d+–\u2060?\d+\skcal/);
 	// „Gehen leicht“ liegt unter 3 MET und zählt nicht
 	await types(page).getByRole('radio', { name: 'Gehen' }).click();
 	await page.getByRole('radiogroup', { name: 'Anstrengung' }).getByRole('radio', { name: 'leicht' }).click();
@@ -382,7 +382,13 @@ test('Auswertung: Unterzeile, Tooltip „davon sonstige Aktivitäten“, Tabelle
 	const kpi = (t) => page.locator('.now .tl-kpi-item').filter({ has: page.locator('.tl-kpi-label', { hasText: t }) });
 	await expect(page.locator('.now .tl-kpi-item')).toHaveCount(2);
 	await expect(kpi('Ausdauer').locator('.tl-kpi-value')).toHaveText('45\u00a0min');
-	await expect(kpi('Ausdauer').locator('.tl-kpi-sub').last()).toHaveText('davon 45\u00a0min sonstige Aktivitäten');
+	// die Minuten stehen seit 31. 12. 2026 hinter dem Info-Knopf
+	await expect(kpi('Ausdauer').locator('.tl-kpi-sub').last()).toContainText('mit Aktivitäten');
+	await page.getByRole('button', { name: 'Warum: mit Aktivitäten' }).click();
+	const why = page.getByRole('dialog', { name: 'Ausdauer der Woche' });
+	await expect(why).toContainText('Davon 45\u00a0min sonstige Aktivitäten.');
+	await why.getByRole('button', { name: 'Schließen' }).click();
+	await expect(why).toHaveCount(0);
 	await expect(kpi('Kraft').locator('.tl-kpi-value')).toHaveText('0');
 	await expect(kpi('Kraft').locator('.tl-kpi-sub')).toHaveText(/^von \d/);
 	// Werte auf einer Linie (subgrid, N13); Zellen gleich hoch

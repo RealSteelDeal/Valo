@@ -7,7 +7,7 @@ import { weekSummary } from '../../src/lib/stats.js';
 
 test('Anstrengung: Beschreibung je Wert, jeder Wert mit eigenem Wort (Lukas 31. 12. 2026)', () => {
 	assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(rpeLabel), [
-		'sehr, sehr leicht', 'leicht', 'moderat', 'etwas schwer', 'schwer', 'schwer bis sehr schwer', 'sehr schwer', 'mehr als sehr schwer', 'fast maximal', 'maximal'
+		'sehr leicht', 'leicht', 'moderat', 'etwas schwer', 'schwer', 'schwer bis sehr schwer', 'sehr schwer', 'mehr als sehr schwer', 'fast maximal', 'maximal'
 	]);
 	assert.equal(rpeLabel(0), '');
 });
@@ -27,7 +27,7 @@ test('Kurzzeile: Sätze x/y nur mit Plan, Ausdauer nur wenn vorhanden', () => {
 	assert.deepEqual(summaryParts({ kind: 'ausdauer', sets: undefined, zone2: 30 }), ['Ausdauer\u00a030\u00a0min']);
 	const cardio = [{ phase: 'aufwaermen', minutes: 10 }, { phase: 'ausdauer', minutes: 30 }];
 	assert.deepEqual(pendingStats({ sets: [{}, {}], cardio }), { sets: 2, cardio, zone2: 40 });
-	assert.deepEqual(summaryParts({ kind: 'kraft', sets: 14, setsPlanned: 14, zone2: 28, kcal: 412.6 }), ['Sätze 14/14', 'Ausdauer\u00a028\u00a0min', 'ca.\u00a0413\u00a0kcal\u00a0aktiv']);
+	assert.deepEqual(summaryParts({ kind: 'kraft', sets: 14, setsPlanned: 14, zone2: 28, kcal: { low: 344, high: 517 } }), ['Sätze 14/14', 'Ausdauer\u00a028\u00a0min', 'ca.\u00a0340–\u2060520\u00a0kcal\u00a0aktiv']);
 });
 
 test('Wochenübersicht: Trainingslast und Ø Anstrengung nur aus bewerteten Einheiten', () => {

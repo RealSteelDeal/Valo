@@ -282,9 +282,9 @@
 </script>
 
 <main class="upd" style:padding-bottom={empty ? null : `${barIn + 68}px`}>
-	<PageHeader title="Plan aktualisieren" {back} sub="Aus deinen letzten 6 Wochen" />
+	<PageHeader title="Plan aktualisieren" {back} sub={coachLocked ? undefined : 'Aus deinen letzten 6 Wochen'} />
 	{#if coachLocked}
-		<LockedNote text="Dein Trainingsprofil ist verschlüsselt und auf diesem Gerät noch gesperrt. Ohne deine Einschränkungen schlägt die App nichts vor." />
+		<LockedNote main text="Dein Trainingsprofil ist verschlüsselt und auf diesem Gerät noch gesperrt. Ohne deine Einschränkungen schlägt die App nichts vor." />
 	{:else}
 
 	{#if result.head}

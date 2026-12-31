@@ -35,7 +35,7 @@ test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige
 	assert.match(read('src/lib/WeekTable.svelte'), /<th>KW<\/th><th>Kraft<\/th><th>Ausdauer<\/th><th>Last<\/th>/);
 	assert.match(auswertung, /label: 'Kraft', value/);
 	assert.match(auswertung, /label: 'Ausdauer', value/);
-	assert.match(auswertung, /min sonstige Aktivitäten/);
+	assert.match(readFileSync(new URL('../../src/lib/brisk.js', import.meta.url), 'utf8'), /min sonstige Aktivitäten/);
 	const activity = read('src/routes/koerper/aktivitaet/+page.svelte'); // A45: auch die Erklärung bei den Aktivitäten
 	const strip = (src) => src.replace(/<style[\s\S]*<\/style>/, '').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
 	for (const src of [auswertung, chart, activity]) {

@@ -163,9 +163,9 @@ down: Collection löschen
   **Regel:** Eine Aktivität zählt, wenn der MET-Wert der gewählten Zeile (Art × Intensität, Tabelle unten) **≥ 3** ist. Für „Sonstiges“ gibt es keinen MET-Wert; dort gilt die relative Skala: Es zählt nur mittel oder anstrengend. Damit zählen nur „Gehen leicht“ (2,8 MET) und „Sonstiges leicht“ nicht.
 - **Kurze Abschnitte zählen mit** [6] (am Original geprüft): „MVPA bouts of any duration now count towards these recommendations“. Deshalb gibt es keine Mindestdauer, nur die Eingabegrenze von 1 min.
 - **Ankertexte der Intensität** nach der relativen Skala aus [6]:
-  - **leicht:** „Puls und Atmung kaum erhöht (etwa 2–4 von 10)“
-  - **mittel:** „spürbar anstrengend (etwa 5–6 von 10)“
-  - **anstrengend:** „deutlich anstrengend (etwa 7–8 von 10)“
+  - **leicht:** „Puls und Atmung kaum erhöht“
+  - **mittel:** „spürbar anstrengend“
+  - **anstrengend:** „deutlich anstrengend“
 
   Die Kurzbeschreibungen vor der Klammer sind (G). Belegt sind nur die Zahlen.
 - **Revision 15. 12. 2026:** Anstrengende Minuten zählen jetzt doppelt (Wunsch des Nutzers; Konzept `ausdauer-anstrengend.md`). Der folgende Absatz ist der frühere Stand.

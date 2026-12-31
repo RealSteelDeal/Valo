@@ -189,9 +189,13 @@
 		// 7-Tage-Mittel über den ganzen Verlauf rechnen, damit der Anfang des Ausschnitts nicht zu wenig Werte hat.
 		const tr = shown === 'kg' ? movingAverage(all).filter(inRange).map(toPt) : null;
 		const g = shown === 'kg' ? pv.goal_kg : null;
-		const vals = pts.concat(tr ?? []).map((p) => p.value).concat(g ?? []);
-		const marks = shown === 'kg' ? chartMilestones(miles).map((x) => ({ value: x.kg, label: `Zwischenziel ${fmt(x.kg)}\u00a0kg${x.reached ? ' erreicht' : ''}`, reached: !!x.reached })) : [];
-		return { pts, tr, goal: g, marks, yMin: vals.length ? Math.floor(Math.min(...vals) - 1) : 0, older: all.length > pts.length };
+				const marks = shown === 'kg' ? chartMilestones(miles).map((x) => ({ value: x.kg, label: `Zwischenziel ${fmt(x.kg)}\u00a0kg${x.reached ? ' erreicht' : ''}`, reached: !!x.reached })) : [];
+		// Die Skala folgt den Werten und dem nächsten Zwischenziel, nicht dem fernen Ziel (31. 12. 2026); Ziel nur, wenn es hineinfällt
+		const next = shown === 'kg' ? chartMilestones(miles).find((x) => !x.reached)?.kg : null;
+		const vals = pts.concat(tr ?? []).map((p) => p.value).concat(next ?? []);
+		const lo = Math.min(...vals), hi = Math.max(...vals);
+		const near = g != null && g >= lo - 1 && g <= hi + 1;
+		return { pts, tr, goal: near ? g : null, marks, reach: next != null ? [next] : [], yMin: vals.length ? Math.floor(lo - 1) : 0, older: all.length > pts.length };
 	});
 
 	const fmt = (v, d = 1) => fmtNum(v, d);
@@ -745,7 +749,7 @@
 		{/if}
 		{#if actOffline}<p class="mute small actoff">Hochgeladene Aktivitäten erscheinen mit Netz.</p>{/if}
 		{#if logLocked}<a class="btn all" href="/koerper/aktivitaet?neu&von=koerper"><Plus aria-hidden="true" />Aktivität eintragen</a>{/if}
-		{#if activities.length}<a class="alllink" href="/verlauf?tab=einheiten">Alle im Verlauf</a>{/if}
+		{#if activities.length}<a class="tl-textbtn alllink" href="/verlauf?tab=einheiten">Alle im Verlauf</a>{/if}
 	</section>
 	</div><div class="tl-col">
 
@@ -790,7 +794,7 @@
 	.acts { margin-bottom: 0; }
 	.actoff { margin-top: 8px; }
 	a.all { display: flex; align-items: center; justify-content: center; }
-	.alllink { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 4px; color: var(--primary-ink); font-weight: 600; text-decoration: none; }
+	.alllink { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 4px; color: var(--primary-ink); font-weight: 600; }
 	.photorow { display: flex; align-items: center; gap: 12px; margin-top: var(--section-gap); padding: 10px var(--card-pad); min-height: var(--row-min-sub); background: var(--card); border: var(--card-border-width, 1px) solid var(--border); border-radius: var(--card-radius); color: var(--foreground); text-decoration: none; }
 	.photorow:active { background: var(--muted); }
 	.photorow :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }

@@ -160,7 +160,7 @@ export const PHOTOS = {
 		"device": "laufen"
 	},
 	"hero_ausdauer_f_5": {
-		"src": "/fotos/hero_ausdauer_f_5.webp?v=97c3788e1b",
+		"src": "/fotos/hero_ausdauer_f_5.webp?v=efa940774e",
 		"w": 720,
 		"h": 640,
 		"device": "crosstrainer"
@@ -172,10 +172,10 @@ export const PHOTOS = {
 		"device": "crosstrainer"
 	},
 	"hero_ausdauer_f_7": {
-		"src": "/fotos/hero_ausdauer_f_7.webp?v=5988682a1c",
+		"src": "/fotos/hero_ausdauer_f_7.webp?v=39be35bed1",
 		"w": 720,
 		"h": 640,
-		"device": "crosstrainer"
+		"device": "rad"
 	},
 	"hero_ausdauer_f_8": {
 		"src": "/fotos/hero_ausdauer_f_8.webp?v=8fcaf88f40",
@@ -196,10 +196,10 @@ export const PHOTOS = {
 		"device": "rad"
 	},
 	"hero_ausdauer_f_11": {
-		"src": "/fotos/hero_ausdauer_f_11.webp?v=ffdd354e2a",
+		"src": "/fotos/hero_ausdauer_f_11.webp?v=a1c10a289b",
 		"w": 720,
 		"h": 640,
-		"device": "rudern"
+		"device": "stepper"
 	},
 	"hero_ausdauer_f_12": {
 		"src": "/fotos/hero_ausdauer_f_12.webp?v=f3f7f7c325",
@@ -244,7 +244,7 @@ export const PHOTOS = {
 		"device": "laufband"
 	},
 	"hero_ausdauer_m_2": {
-		"src": "/fotos/hero_ausdauer_m_2.webp?v=5c7adfd99d",
+		"src": "/fotos/hero_ausdauer_m_2.webp?v=63bb1dbf5f",
 		"w": 720,
 		"h": 640,
 		"device": "rudern"
@@ -268,7 +268,7 @@ export const PHOTOS = {
 		"device": "rad"
 	},
 	"hero_ausdauer_m_6": {
-		"src": "/fotos/hero_ausdauer_m_6.webp?v=af0e152ec7",
+		"src": "/fotos/hero_ausdauer_m_6.webp?v=c0fbd74495",
 		"w": 720,
 		"h": 640,
 		"device": "rad"
@@ -280,10 +280,10 @@ export const PHOTOS = {
 		"device": "rad"
 	},
 	"hero_ausdauer_m_8": {
-		"src": "/fotos/hero_ausdauer_m_8.webp?v=99143e934d",
+		"src": "/fotos/hero_ausdauer_m_8.webp?v=b38dfb45db",
 		"w": 720,
 		"h": 640,
-		"device": "rudern"
+		"device": "rad"
 	},
 	"hero_ausdauer_m_9": {
 		"src": "/fotos/hero_ausdauer_m_9.webp?v=d53378eab5",

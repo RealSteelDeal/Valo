@@ -16,11 +16,11 @@ export const ACTIVITY_TYPES = [
 ];
 
 // Ankertexte nach der relativen Skala der WHO 2020 [6] (Glossar: leicht 2–4, mittel 5–6, anstrengend 7–8 von 10);
-// die Kurzbeschreibung vor der Klammer ist eine Setzung (G).
+// die Kurzbeschreibung ist eine Setzung (G); die Zahlen stehen seit 31. 12. 2026 nicht mehr dabei.
 export const INTENSITIES = [
-	{ key: 'leicht', label: 'leicht', anchor: 'Puls und Atmung kaum erhöht (etwa 2–4 von 10)' },
-	{ key: 'mittel', label: 'mittel', anchor: 'spürbar anstrengend (etwa 5–6 von 10)' },
-	{ key: 'anstrengend', label: 'anstrengend', anchor: 'deutlich anstrengend (etwa 7–8 von 10)' }
+	{ key: 'leicht', label: 'leicht', anchor: 'Puls und Atmung kaum erhöht' },
+	{ key: 'mittel', label: 'mittel', anchor: 'spürbar anstrengend' },
+	{ key: 'anstrengend', label: 'anstrengend', anchor: 'deutlich anstrengend' }
 ];
 
 export const ACTIVITY_LIMIT = { minutes: 600, note: 500 };
