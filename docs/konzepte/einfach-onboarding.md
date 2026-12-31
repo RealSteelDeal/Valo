@@ -86,7 +86,7 @@ Neu dazu kommen drei Bausteine:
 Diese Punkte stehen immer auf Ebene 1, höchstens auf Ebene 2 mit sichtbarem Einstieg, nie auf Ebene 3:
 - Markierung „Meiden“ und Hinweise „Mit Behandlungsteam klären“
 - Hinweis „ärztlich klären“
-- Abfrage des Schulterwerts und Tab „Schulter“
+- Abfrage des Schulterwerts und Tab „Schulter“ (seit 31. 12. 2026 beides nur mit Schulter-Einschränkung im Profil)
 - Rückfragen zu Verwerfen, Löschen, Abmelden und Schlüssel widerrufen
 - Offline- bzw. Upload-Status, solange Einheiten warten
 - Warnung beim Weglassen der Schulter-Vorbereitung

@@ -20,9 +20,13 @@ Lukas, Auswahl „Überall ausblenden“ (statt „Nur den Reiter ausblenden“ 
 
 ## Bewusst unverändert
 
-- Wochenrückblick: Der Server kann das verschlüsselte Profil nicht lesen, und ein lesbares Kennzeichen „Schulter ja/nein“ wäre eine Gesundheitsangabe im Klartext. Er nennt die Schulter nur in Wochen mit einem gespeicherten Wert; ohne Einschränkung entsteht keiner mehr. In der Woche der Umstellung kann er sie noch einmal nennen.
+- Wochenrückblick (Server und iPhone-App): nennt die Schulter nur in Wochen mit einem gespeicherten Wert; ohne Einschränkung entsteht keiner mehr, in der Woche der Umstellung kann er sie noch einmal nennen. Mitteilungen dürfen nicht vom Trainingsprofil abhängen (Gesundheitsangabe, Test in `localNotify.test.js`), und der Server kann das verschlüsselte Profil nicht lesen.
 - CSV und Datenexport: vollständig, mit Schulterwert.
 - „Schulter“ in Anleitungen, Übungsnamen und als Muskelgruppe; der Block „Schulter-Vorbereitung“ gehört zur Routine und lässt sich dort löschen.
 - Datenschutztexte: weiter richtig, keine neue Fassung.
 
 iOS: gleicher Build, kein natives Gegenstück nötig; in der iPhone-App ab dem nächsten TestFlight-Build.
+
+## Gegenprüfung
+
+Unabhängiger Prüfer ohne Kenntnis des ersten Durchgangs: 6 Funde. Behoben: vier Textstellen mit der alten Regel „oder vorhandenem Wert“, Test in der Referenz ergänzt. Bewusst offen: Wochenrückblick der iPhone-App (siehe oben); die Beschreibung unter Mitteilungen liest das Profil nur beim Öffnen der Seite; `?tab=schulter` bleibt in der Adresse stehen; der weiche Rand der Reiterleiste unter 380 px, falls sich die Zahl der Reiter bei offener Seite ändert.
