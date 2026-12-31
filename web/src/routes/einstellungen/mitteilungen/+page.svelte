@@ -37,6 +37,7 @@
 	];
 
 	let n = $state(readNotify());
+	let base = readNotify(); // Stand, von dem `n` ausging
 	// Vorlauf der Erinnerung (L-N04): eigenes Kontofeld, wirkt sofort, Rückgängig über das Segment
 	let leadV = $state(String(remindLead.get()));
 	function pickLead(v) {
@@ -97,13 +98,13 @@
 	async function persist(leaving = false) {
 		saveState = 'speichert';
 		try {
-			await saveNotify($state.snapshot(n), { keepalive: leaving });
+			base = await saveNotify($state.snapshot(n), { keepalive: leaving, base });
 			saveState = 'gespeichert';
 			notifySave.failed = false;
 			refreshPush();
 		} catch {
 			// L-Z18: der Schalter zeigt nie einen Stand, den der Server nicht hat – zurück auf den gespeicherten
-			n = readNotify();
+			n = base = readNotify();
 			saveState = 'fehler';
 			notifySave.failed = true;
 		}
@@ -141,7 +142,7 @@
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		refreshStatus();
-		const sync = () => { if (saveState !== 'speichert') n = readNotify(); };
+		const sync = () => { if (saveState !== 'speichert') n = base = readNotify(); };
 		const un = pb.authStore.onChange(sync);
 		refreshAuthOrLeave().then((r) => r === 'ok' && sync());
 		const unLead = remindLead.on((v) => (leadV = String(v)));

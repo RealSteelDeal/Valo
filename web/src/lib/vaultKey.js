@@ -77,10 +77,21 @@ export async function dropVaultKey(uid, kid) {
 
 // Alter Schlüssel nach „Schlüssel neu erzeugen“, solange Fotos eines anderen Geräts noch nicht umgepackt sind
 // (Code-Review 23. 12. 2026, KRYPT-09): eigener Eintrag in `tl-vault`, nicht extrahierbar; Abmelden löscht ihn mit.
-const oldId = (uid) => `${uid}:old`;
-export const keepOldVaultKey = (uid, { kid, key }) => ks().put(oldId(uid), { kid, key });
-export const oldVaultKey = (uid) => ks().get(oldId(uid)).catch(() => null);
-export const dropOldVaultKey = (uid) => ks().remove(oldId(uid)).catch(() => {});
+// Bis zu drei (31. 12. 2026): Scheitert das Umpacken auch beim nächsten Wechsel, darf der ältere nicht überschrieben
+// werden, sonst wären dessen Fotos verloren; sind alle belegt, weicht der jüngste.
+const oldIds = (uid) => ['', '2', '3'].map((n) => `${uid}:old${n}`);
+const oldAt = (id) => ks().get(id).catch(() => null);
+export async function keepOldVaultKey(uid, { kid, key }) {
+	const ids = oldIds(uid);
+	const kept = await Promise.all(ids.map(oldAt));
+	const i = kept.findIndex((k) => !k || k.kid === kid);
+	return ks().put(ids[i < 0 ? ids.length - 1 : i], { kid, key });
+}
+/** Alte Schlüssel, ältester zuerst: [{ kid, key }]. */
+export const oldVaultKeys = async (uid) => (await Promise.all(oldIds(uid).map(oldAt))).filter(Boolean);
+export async function dropOldVaultKey(uid, kid) {
+	for (const id of oldIds(uid)) if ((await oldAt(id))?.kid === kid) await ks().remove(id).catch(() => {});
+}
 
 /**
  * Abmelden, Kontowechsel: alles weg (Speicher, Inhalt und Datenbank `tl-vault`). `false`, wenn eine fremde Verbindung

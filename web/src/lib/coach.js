@@ -168,6 +168,23 @@ export function validCoach(v) {
 	return o;
 }
 
+/**
+ * Einschränkungen zusammenführen (rein): je Bereich und Seite gilt, was seit `base` geändert wurde; haben beide Geräte
+ * dieselbe geändert, dieses. Entfernt gilt eine nur, wenn das andere Gerät sie nicht geändert hat.
+ */
+export function mergeRestrictions(base, local, server) {
+	const id = (r) => `${r.area}|${r.side || ''}`;
+	const by = (l) => Object.fromEntries((Array.isArray(l) ? l : []).map((r) => [id(r), r]));
+	const b = by(base), l = by(local), s = by(server);
+	const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+	const out = [];
+	for (const k of new Set([...Object.keys(s), ...Object.keys(l)])) {
+		const v = same(l[k], b[k]) ? s[k] : l[k] || (same(s[k], b[k]) ? null : s[k]);
+		if (v) out.push(v);
+	}
+	return out.slice(0, MAX_RESTRICTIONS);
+}
+
 // Vor jedem Hochladen (Freunde F6, 3.6): ohne erteilte B gehen Einschränkungen und ärztliche Klärung nicht mehr hoch.
 /**
  * Zusammenführen je Schlüssel (SYNC-05), `prefs` und `days` eine Ebene tiefer. Der Grabstein `cleared` („Trainingsprofil
@@ -176,6 +193,7 @@ export function validCoach(v) {
  */
 export function mergeCoach(base, local, server) {
 	const out = mergeKeys(base, local, server, ['prefs', 'days']);
+	if (Array.isArray(local?.restrictions) && Array.isArray(server?.restrictions)) out.restrictions = mergeRestrictions(base?.restrictions, local.restrictions, server.restrictions);
 	if (out && typeof out === 'object' && local && typeof local === 'object' && local.cleared !== true) delete out.cleared;
 	return out;
 }

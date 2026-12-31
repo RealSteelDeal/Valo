@@ -625,7 +625,7 @@ test('Einrichten: abgerissene Antwort nach dem Speichern gilt als gespeichert, e
 });
 
 test('Schlüssel neu erzeugen: scheitert das Umpacken der Fotos, bleibt der alte Schlüssel bis zum Nachholen (KRYPT-09)', async () => {
-	const { oldVaultKey } = await import('../../src/lib/vaultKey.js');
+	const { oldVaultKeys, keepOldVaultKey } = await import('../../src/lib/vaultKey.js');
 	const { retryPhotoRewrap } = await import('../../src/lib/vaultSetup.js');
 	const made = await vaultAccount({ coach: { v: 1, experience: 'gt2y' } });
 	await setVaultKey(UID, { kid: made.crypt.kid, key: made.key });
@@ -633,13 +633,21 @@ test('Schlüssel neu erzeugen: scheitert das Umpacken der Fotos, bleibt der alte
 	const photos = { prepare: async () => 0, rewrap: async () => { throw new Error('kein Netz'); }, finish: async () => 0, ...quiet };
 	await commitKeyChange(prep, { photos });
 	assert.equal(vaultKey(UID).kid, prep.crypt.kid);
-	assert.equal((await oldVaultKey(UID))?.kid, made.crypt.kid, 'alter Schlüssel liegt noch');
+	assert.equal((await oldVaultKeys(UID))[0]?.kid, made.crypt.kid, 'alter Schlüssel liegt noch');
 	// Nachholen scheitert noch einmal: bleibt liegen
 	assert.equal(await retryPhotoRewrap(UID, { photos }), 0);
-	assert.equal((await oldVaultKey(UID))?.kid, made.crypt.kid);
+	assert.equal((await oldVaultKeys(UID))[0]?.kid, made.crypt.kid);
 	const seen = [];
 	assert.equal(await retryPhotoRewrap(UID, { photos: { rewrap: async (a) => { seen.push([a.kid, a.nextKid]); return 2; } } }), 2);
 	assert.deepEqual(seen, [[made.crypt.kid, prep.crypt.kid]]);
-	assert.equal(await oldVaultKey(UID), null, 'nach dem Umpacken gelöscht');
+	assert.equal((await oldVaultKeys(UID)).length, 0, 'nach dem Umpacken gelöscht');
 	assert.equal(await retryPhotoRewrap(UID, { photos }), 0, 'nichts mehr nachzuholen');
+	// zweimal gescheitert: beide alten Schlüssel bleiben, jeder wird für sich nachgeholt
+	const kid2 = `${made.crypt.kid.slice(0, -1)}${made.crypt.kid.endsWith('a') ? 'b' : 'a'}`;
+	await keepOldVaultKey(UID, { kid: made.crypt.kid, key: made.key });
+	await keepOldVaultKey(UID, { kid: kid2, key: made.key });
+	await keepOldVaultKey(UID, { kid: kid2, key: made.key });
+	assert.deepEqual((await oldVaultKeys(UID)).map((k) => k.kid), [made.crypt.kid, kid2]);
+	assert.equal(await retryPhotoRewrap(UID, { photos: { rewrap: async (a) => { if (a.kid === kid2) throw new Error('kein Netz'); return 1; } } }), 1);
+	assert.deepEqual((await oldVaultKeys(UID)).map((k) => k.kid), [kid2]);
 });

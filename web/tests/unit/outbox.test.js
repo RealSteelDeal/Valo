@@ -478,6 +478,8 @@ test('SYNC-02: unbekannte Übung holt den Katalog einmal frisch; fehlt sie weite
 	// der frische Katalog kennt sie: alles geht hoch
 	moreExercises = [{ id: 'exneu', key: 'neu_am_anderen_geraet', name: 'Neu', kind: 'kraft' }];
 	await flush();
+	assert.equal(catalogCalls, 2, 'gleich danach nicht noch einmal');
+	await flush({ fresh: true });
 	assert.equal(readOutbox().length, 0);
 	assert.equal(db.set_logs.filter((x) => x.exercise === 'exneu').length, 1);
 	assert.equal(db.set_logs.length, 6);

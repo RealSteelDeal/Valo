@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 31. 12. 2026
 
+- **Drei Fehler behoben: Pause auf Start, Halteplan, Regler in der Einheit.** Startest du in der Pause doch eine Einheit, bleibt die Pausen-Karte stehen, und „Andere Routine starten“ ist in der Pause immer da. Auf „Plan aktualisieren“ lässt sich der Halteplan wieder ausblenden. Änderst oder löschst du einen Satz, rückt der Regler auf den nächsten nach. Steht eine Übung zweimal in der Einheit, hat jede ihren eigenen Regler. Ein korrigierter Tippfehler trägt nicht mehr „prüfen“. Protokoll [`2026-12-31-pause-halteplan-regler.md`](docs/protokoll/2026-12-31-pause-halteplan-regler.md).
 - **Pausenwoche im Verlauf passt zur neuen Pausen-Karte (Lukas).** „Diese Woche“ zeigt „Noch 10 Tage Pause“ mit einem Strich je Tag statt „Für diese Woche ist kein Soll geplant“ und Zahlen mit 0. Wer trotzdem trainiert, sieht seine Werte weiter. Dazu wieder ein Abstand über „Deine Zahlen“. Budget Skripte 895 → 900 kB (gemessen 895,1). Protokoll [`2026-12-30-pause-start.md`](docs/protokoll/2026-12-30-pause-start.md).
 
 ## 30. 12. 2026

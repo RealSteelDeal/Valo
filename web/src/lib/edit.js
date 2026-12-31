@@ -291,7 +291,7 @@ export function buildChanges(sessionId, original, form, exIdByKey) {
 	for (const s of newSets) {
 		// Ohne ID oder am Server inzwischen weg (anderes Gerät): neu anlegen
 		if (!s.id || !oldSets[s.id]) {
-			ops.push({ col: 'set_logs', op: 'create', data: { ...withSeconds({ session: sessionId, exercise: exIdByKey[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps }, s.seconds), ...kindFields(s) } });
+			ops.push({ col: 'set_logs', op: 'create', data: { ...withSeconds({ session: sessionId, exercise: exIdByKey[s.key], set_no: s.set_no, kg: s.kg, reps: s.reps }, s.seconds), ...kindFields(s), ...(s.unsure ? { unsure: true } : {}) } });
 			continue;
 		}
 		const o = oldSets[s.id];
@@ -299,7 +299,9 @@ export function buildChanges(sessionId, original, form, exIdByKey) {
 		// Übung getauscht (L-E24): der Satz bleibt derselbe Datensatz und wechselt nur die Übung
 		if (o.key !== s.key) data.exercise = exIdByKey[s.key];
 		const moved = o.set_no !== s.set_no || o.kg !== s.kg || o.reps !== s.reps || o.seconds !== s.seconds || o.key !== s.key;
-		if (moved || o.type !== s.type || o.failure !== s.failure || o.rpe !== s.rpe) ops.push({ col: 'set_logs', op: 'update', id: s.id, data });
+		// „Bitte prüfen“ auch am Server: korrigierte Werte nehmen es weg, sonst zählte der Satz nie als Bestwert
+		if (o.unsure !== s.unsure) data.unsure = s.unsure;
+		if (moved || o.unsure !== s.unsure || o.type !== s.type || o.failure !== s.failure || o.rpe !== s.rpe) ops.push({ col: 'set_logs', op: 'update', id: s.id, data });
 	}
 
 	const oldCardio = Object.fromEntries(original.cardio.filter((c) => c.id).map((c) => [c.id, c]));

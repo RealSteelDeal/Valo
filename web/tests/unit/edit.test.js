@@ -551,3 +551,16 @@ test('Bearbeiten gegen den frischen Stand: am Server inzwischen gelöschter Satz
 	const ops = buildChanges('s1', fresh, f, exIdByKey);
 	assert.deepEqual(ops.filter((o) => o.col !== 'sessions').map((o) => [o.col, o.op]), [['set_logs', 'create'], ['cardio_logs', 'create']]);
 });
+
+test('Bearbeiten am Server: „Bitte prüfen“ fällt mit den korrigierten Werten weg und bleibt bei unveränderten', () => {
+	const catalog = { exercises: [{ id: 'e1', key: 'bp', name: 'Beinpresse', kind: 'kraft', tracking: 'weight_reps' }], templates: [] };
+	const session = { id: 's1', kind: 'kraft', title: 'K', started: '2026-12-14 11:00:00.000Z', duration_min: 40 };
+	const sets = [{ id: 'a', exercise: 'e1', set_no: 1, kg: 600, reps: 15, unsure: true }, { id: 'b', exercise: 'e1', set_no: 2, kg: 60, reps: 15, unsure: false }];
+	const load = () => serverToForm({ session, sets, cardio: [] }, catalog);
+	const f = load();
+	assert.deepEqual(buildChanges('s1', load(), f, { bp: 'e1' }), []);
+	f.exercises[0].sets[0].kg = '60';
+	const ops = buildChanges('s1', load(), f, { bp: 'e1' }).filter((o) => o.col === 'set_logs');
+	assert.equal(ops.length, 1);
+	assert.deepEqual([ops[0].id, ops[0].data.kg, ops[0].data.unsure], ['a', 60, false]);
+});

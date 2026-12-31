@@ -88,3 +88,16 @@ test('cacheExerciseArchived zieht die Archiv-Marke im Cache nach, ohne Cache ode
 	cacheExerciseArchived('e1', false);
 	assert.deepEqual(cachedCatalog().exercises.map((e) => e.archived), [false, false]);
 });
+
+test('mergeCoach: Einschränkungen je Bereich und Seite', async () => {
+	const { mergeCoach } = await import('../../src/lib/coach.js');
+	const r = (area, side = '', note = '') => ({ area, side, kind: '', avoid: [], ask: [], note });
+	const ids = (o) => o.restrictions.map((x) => [x.area, x.side, x.note]);
+	const base = { restrictions: [r('knie', 'links'), r('schulter')] };
+	// hier das Knie geändert, dort der Rücken dazu und die Schulter entfernt
+	assert.deepEqual(ids(mergeCoach(base, { restrictions: [r('knie', 'links', 'neu'), r('schulter')] }, { restrictions: [r('knie', 'links'), r('ruecken')] })), [['knie', 'links', 'neu'], ['ruecken', '', '']]);
+	// beide dieselbe: dieses Gerät; hier entfernt, dort geändert: bleibt
+	assert.deepEqual(ids(mergeCoach(base, { restrictions: [r('knie', 'links', 'hier')] }, { restrictions: [r('knie', 'links', 'dort'), r('schulter', '', 'dort')] })), [['knie', 'links', 'hier'], ['schulter', '', 'dort']]);
+	// hier entfernt, dort unverändert: weg
+	assert.deepEqual(ids(mergeCoach(base, { restrictions: [r('schulter')] }, base)), [['schulter', '', '']]);
+});

@@ -646,7 +646,7 @@
 
 	/** Nach dem Löschen des Fehlers: einmal hochladen und sagen, wie es ausging (Prüfung 23. 12. 2026, V-001). */
 	async function afterRetry() {
-		await Promise.race([flush().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+		await Promise.race([flush({ fresh: true }).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
 		const left = readOutbox().find((o) => o.client_id === ref);
 		saving = false;
 		if (left?.error) {
@@ -742,6 +742,7 @@
 			clearDraft(ref);
 			original = structuredClone(f);
 			editing = false;
+			if (unsure) reloadIds(f);
 			tried = false;
 			left = {};
 			toast.show('Änderungen gespeichert.', null, { kind: 'info' });
@@ -751,6 +752,18 @@
 			fail(e);
 		}
 		saving = false;
+	}
+
+	/** Neue Sätze und Teile haben im Formular noch keine Server-ID: Stand still nachladen, solange nicht wieder bearbeitet wird. */
+	async function reloadIds(f) {
+		const sent = JSON.stringify(f);
+		try {
+			const { form: fresh } = await loadServerForm(ref, catalog);
+			if (editing || saving || JSON.stringify(form) !== sent) return;
+			original = structuredClone(fresh);
+			form = fresh;
+			unsure = false;
+		} catch { /* kein Netz: das nächste Speichern rechnet gegen den Stand am Server */ }
 	}
 
 	/** Löschen mit Rückgängig (L-W05, G03 A): nach der Rückfrage weg, 5 s zurückholbar, am Server danach. */

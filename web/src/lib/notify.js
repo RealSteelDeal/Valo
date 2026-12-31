@@ -81,10 +81,18 @@ export async function syncNotifyZone({ zone = deviceZone(), held = false } = {})
 	} catch { return false; /* beim nächsten Start bzw. Vordergrund */ }
 }
 
-/** `keepalive`: beim Verlassen der Seite, damit die Anfrage das Schließen übersteht. */
-export async function saveNotify(n, { keepalive = false } = {}) {
+/**
+ * Einstellungen speichern. `base` = Stand, von dem die Änderung ausging: Was sich dagegen nicht geändert hat, kommt vom
+ * Server, damit ein Schalter an einem Gerät nicht den Wochenplan eines anderen überschreibt (31. 12. 2026).
+ * `keepalive`: beim Verlassen der Seite, damit die Anfrage das Schließen übersteht (ohne vorheriges Holen).
+ */
+export async function saveNotify(n, { keepalive = false, base = readNotify() } = {}) {
 	const uid = pb.authStore.record?.id;
 	if (!uid) throw new Error('Nicht angemeldet');
+	if (!keepalive) {
+		const server = readNotify((await pb.collection('users').getOne(uid, { fields: 'notify' })).notify);
+		n = Object.fromEntries(Object.keys(server).map((k) => [k, n[k] === undefined || JSON.stringify(n[k]) === JSON.stringify(base[k]) ? server[k] : n[k]]));
+	}
 	const notify = { tz: deviceZone(), rest: n.rest, reminder: n.reminder, upload: n.upload, weekly: n.weekly, catchup: !!n.catchup, plan: sortPlan(n.plan.filter(validDay)) };
 	await pb.collection('users').update(uid, { notify }, keepalive ? { keepalive: true } : undefined);
 	try { localStorage.setItem(ZONE_KEY, notify.tz); } catch { /* voll oder gesperrt */ }

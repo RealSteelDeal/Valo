@@ -42,6 +42,23 @@ export function patchWeek(plan, entry, monday, patch, now = new Date()) {
 }
 
 /**
+ * Entwurf auf einen frischeren Plan setzen (rein): Der Server antwortete erst nach der ersten Änderung. Vom Entwurf
+ * gelten nur die Änderungen für einzelne Wochen (`ahead`, `once`) an Terminen, die es dort noch gibt, sonst `fresh`.
+ */
+export function rebaseDraft(saved, draft, fresh) {
+	const id = (e) => `${e.day}|${e.time}|${e.kind}|${e.routine || ''}`;
+	const weeks = (e) => JSON.stringify([e?.ahead ?? null, e?.once ?? null]);
+	const old = new Map(saved.map((e) => [id(e), e]));
+	const mine = new Map(draft.filter((e) => weeks(e) !== weeks(old.get(id(e)))).map((e) => [id(e), e]));
+	return fresh.map((e) => {
+		const d = mine.get(id(e));
+		if (!d) return e;
+		const { ahead: _a, once: _o, ...rest } = e;
+		return { ...rest, ...(d.ahead ? { ahead: d.ahead } : {}), ...(d.once ? { once: d.once } : {}) };
+	});
+}
+
+/**
  * Zeilen der Woche: je Termin Tag und Uhrzeit, Name, Dauer (gekürzt mit Budget), Feiertag mit Vorschlag, pausiert,
  * verschoben, wenig Erholung (Kraft direkt nach Kraft). Dazu die ausgelassenen Einträge.
  * minutes(routine) = geschätzte Dauer.

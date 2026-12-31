@@ -264,3 +264,17 @@ test('trainedDays: Tage mit Einheit der letzten 14 Tage vor heute', () => {
 	const es = [new Date(2026, 11, 3, 17), new Date(2026, 11, 10, 17), new Date(2026, 11, 18, 17), new Date(2026, 11, 20, 8)].map((d) => entry(d));
 	assert.deepEqual(trainedDays({ entries: es, plan, list, now }), ['2026-12-10', '2026-12-18']);
 });
+
+test('Woche planen: antwortet der Server erst nach der ersten Änderung, gilt sein Plan samt der eigenen Änderung', async () => {
+	const { rebaseDraft } = await import('../../src/lib/weekRitual.js');
+	const a = { day: 1, time: '16:00', kind: 'kraft', routine: 'r1', optional: false };
+	const b = { day: 5, time: '16:00', kind: 'kraft', routine: 'r2', optional: false };
+	const c = { day: 3, time: '18:00', kind: 'kraft', routine: 'r2', optional: false };
+	const skip = [{ week: '2027-01-04', skip: true }];
+	// am anderen Gerät Freitag auf Mittwoch gelegt, hier Montag ausgelassen
+	assert.deepEqual(rebaseDraft([a, b], [{ ...a, ahead: skip }, b], [a, c]), [{ ...a, ahead: skip }, c]);
+	// dort eine andere Woche vorgeplant, hier nichts an diesem Termin: bleibt
+	const other = { ...b, ahead: [{ week: '2027-01-11', day: 6 }] };
+	assert.deepEqual(rebaseDraft([a, b], [{ ...a, ahead: skip }, b], [a, other]), [{ ...a, ahead: skip }, other]);
+	assert.deepEqual(rebaseDraft([{ ...a, ahead: skip }], [a], [{ ...a, ahead: skip }]), [a], 'hier wieder aufgenommen');
+});

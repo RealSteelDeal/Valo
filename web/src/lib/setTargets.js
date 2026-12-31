@@ -84,3 +84,45 @@ export function planRun(base, from, to, first, tracking) {
 	}
 	return out;
 }
+
+/** Regler je Item und Übung (nach dem Tauschen ein eigener, zurückgetauscht ist der alte wieder da). */
+export const ownInputId = (it) => `${it.id}|${it.key}`;
+
+/** Eintrag in `s.inputs`: der eigene, sonst der je Übung aus einer Einheit, die ein älterer App-Stand begonnen hat. */
+export const inputId = (inputs, it) => (!inputs?.[ownInputId(it)] && inputs?.[it.key] ? it.key : ownInputId(it));
+
+/**
+ * Arbeitssätze vom letzten Mal für ein Item. Steht dieselbe Übung mehrmals im Plan und passt die Zahl der Sätze vom
+ * letzten Mal genau dazu, bekommt jedes Item seinen Teil (`own`), sonst alle. `planItems` = Items der Plan-Kopie, nicht
+ * die von heute: „Rest kürzen“ und Tauschen dürfen die Aufteilung nicht mitten in der Einheit kippen.
+ */
+export function lastOfItem(lastSets, planItems, it) {
+	const sets = (lastSets || []).filter((x) => x && isWork(x));
+	const twins = (planItems || []).filter((x) => x.type === 'sets' && x.key === it.key && !x.added);
+	const at = twins.findIndex((x) => x.id === it.id);
+	if (twins.length < 2 || at < 0) return { sets, own: false };
+	const n = (l) => l.reduce((a, x) => a + (Number(x.sets) || 0), 0);
+	if (n(twins) !== sets.length) return { sets, own: false };
+	const from = n(twins.slice(0, at));
+	return { sets: sets.slice(from, from + (Number(twins[at].sets) || 0)), own: true };
+}
+
+/**
+ * Regler nach „Satz ändern“ bzw. „Löschen“: rückt auf den nächsten Satz nach, wie nach dem Erfassen. `before`/`after` =
+ * erfasste Sätze davor und danach, `inp` = Regler { kg, reps } als Zahlen, `full` = davor waren alle Sätze erfasst (der
+ * Regler blieb dann auf dem letzten stehen). Selbst Eingestelltes bleibt. → { kg?, reps? }
+ */
+export function followInput(base, before, after, inp, tracking, full = false) {
+	const same = before.length === after.length && before.every((x, i) => Number(x.kg) === Number(after[i].kg) && Number(x.reps) === Number(after[i].reps));
+	if (tracking === 'time' || same) return {};
+	const work = (l) => l.filter((x) => x && isWork(x)).at(-1);
+	const out = {};
+	const one = (field, varied) => {
+		const next = varied ? targetAt(base, after, after.length, tracking)[field] : work(after)?.[field];
+		const old = varied && !full ? targetAt(base, before, before.length, tracking)[field] : work(before)?.[field];
+		if (next != null && old != null && Number(old) === inp[field] && Number(next) !== inp[field]) out[field] = Number(next);
+	};
+	if (tracking !== 'bodyweight') one('kg', variesKg(base));
+	one('reps', variesReps(base));
+	return out;
+}

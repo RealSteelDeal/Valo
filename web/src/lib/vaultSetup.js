@@ -4,7 +4,7 @@ import {
 	vaultErrorText, formatCode, normalizeCode, toStorable, rewrapPassphrase, newRecoveryCode, passphraseStrength, validPassphrase,
 	codeBlock, pickBlock, checkBlock, CODE_BLOCKS, MIN_PASSPHRASE
 } from './vault.js';
-import { setVaultKey, loadVaultKey, dropVaultKey, onVaultKey, pauseVault, keepOldVaultKey, oldVaultKey, dropOldVaultKey } from './vaultKey.js';
+import { setVaultKey, loadVaultKey, dropVaultKey, onVaultKey, pauseVault, keepOldVaultKey, oldVaultKeys, dropOldVaultKey } from './vaultKey.js';
 import {
 	secretValues, readyForUpload, settleSecretValues, discardSecretValues, noteVault, vaultState, emptyValue, pendingUserFields
 } from './userField.js';
@@ -413,22 +413,25 @@ async function rewrapOrKeep(uid, photos, keys) {
  * Der alte Schlüssel wird erst gelöscht, wenn das Umpacken einmal ohne Fehler lief oder er nicht mehr zum Konto passt.
  */
 export async function retryPhotoRewrap(uid, { photos = PHOTO_KEY } = {}) {
-	const old = await oldVaultKey(uid);
-	if (!old) return 0;
+	const olds = await oldVaultKeys(uid);
+	if (!olds.length) return 0;
 	const cur = await loadVaultKey(uid);
 	const rec = pb.authStore.record;
 	if (!cur || rec?.id !== uid) return 0; // gesperrt: später
-	if (!rec.e2e_on || rec.crypt?.kid !== cur.kid || old.kid === cur.kid) { await dropOldVaultKey(uid); return 0; }
-	let n;
-	try {
-		n = (await photos.rewrap({ key: old.key, kid: old.kid, nextKey: cur.key, nextKid: cur.kid })) || 0;
-	} catch { return 0; }
-	await dropOldVaultKey(uid);
+	let n = 0;
+	for (const old of olds) {
+		if (rec.e2e_on && rec.crypt?.kid === cur.kid && old.kid !== cur.kid) {
+			try {
+				n += (await photos.rewrap({ key: old.key, kid: old.kid, nextKey: cur.key, nextKid: cur.kid })) || 0;
+			} catch { continue; } // bleibt liegen
+		}
+		await dropOldVaultKey(uid, old.kid);
+	}
 	return n;
 }
 
 /** Liegt noch ein alter Schlüssel zum Umpacken? Dann ist ein Foto mit alter Kennung rettbar, nicht verloren. */
-export const photoRescuePending = async (uid) => !!(uid && (await oldVaultKey(uid)));
+export const photoRescuePending = async (uid) => !!(uid && (await oldVaultKeys(uid)).length);
 
 // Nach dem Update: Stand merken, Hochgeladenes als abgeglichen merken, neuen Schlüssel ablegen, bei den Fotos `next`
 // zu `kid` machen (scheitert das, übernimmt es das Umladen beim nächsten Öffnen, `promoteNext`).

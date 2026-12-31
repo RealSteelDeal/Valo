@@ -77,7 +77,7 @@ test('Hinweis unter den Kacheln: „Letztes Mal Satz n“, sonst der letzte Satz
 	assert.equal(lastLabel({ tracking: 'bodyweight', reps: 12 }), 'Notiz zur Übung');
 	assert.equal(lastLabel({ tracking: 'time' }), 'Notiz zur Übung');
 	assert.doesNotMatch(read('src/lib/cardline.js'), /zuletzt \$\{|Notiz und (Scheiben|Gewichtsschritt)/);
-	assert.match(page, /\{@const ls = lastHint\(\{ sets: \(last\[it\.key\] \|\| \[\]\)\.filter\(isWork\)/);
+	assert.match(page, /\{@const ls = lastHint\(\{ sets: lastOf\(it\)\.sets, /);
 	assert.match(page, /lastLabel\(\{ tracking: it\.tracking, reps: it\.reps \}\)/);
 });
 

@@ -99,7 +99,7 @@
 	async function retry() {
 		if (retrying) return;
 		retrying = true;
-		try { await flush(); } finally {
+		try { await flush({ fresh: true }); } finally {
 			retrying = false;
 			items = readOutbox();
 			failedAt = items.length ? Date.now() : 0;

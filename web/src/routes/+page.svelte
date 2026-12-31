@@ -136,10 +136,10 @@
 		qerr = { ...qerr, [o.key]: '' };
 		today = new Date();
 	}
-	// Ohne Heute- und Nächstes-Karte steht „Training starten“ immer darin (der Weg zum Training)
+	// Ohne Heute- und Nächstes-Karte und in der Pause steht „Training starten“ immer darin (der Weg zum Training)
 	const allRows = $derived.by(() => {
 		const rows = quickRows(quickSel, qOptions).filter((o) => o.kind !== 'routine' || shown.length || !catalog.templates.length);
-		const force = !hasToday && !nextUp && shown.length > 0 && !rows.some((o) => o.kind === 'routine');
+		const force = (pausedHero || (!hasToday && !nextUp)) && shown.length > 0 && !rows.some((o) => o.kind === 'routine');
 		return force ? [qOptions.find((o) => o.kind === 'routine'), ...rows] : rows;
 	});
 	const firstLocked = $derived(allRows.find((o) => o.kind === 'measure' && qLocked(o))?.key);
@@ -232,7 +232,8 @@
 	const studioArgs = $derived({ running: !!live.s, lastEnd, plannedToday: !!todayRoutine, doneToday: todayState.done.length > 0 && !todayState.next, quiet: setup || !!pz.current || !!earlySlot });
 	const DAY_SHORT_MO = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 	// Pause (L-S07, seit 30. 12. 2026 mit Foto): statt STARTEN die Karte „Noch n Tage Pause“ mit „Pause heute beenden“; starten bleibt über „Andere Routine starten“
-	const pausedHero = $derived(!!pz.current && !live.s && !setup);
+	// auch neben einer laufenden Einheit (31. 12. 2026): die Pause endet nicht, weil jemand doch trainiert
+	const pausedHero = $derived(!!pz.current && !setup);
 	// Erster Termin nach der Pause: „Danach geht’s weiter“
 	const pauseNext = $derived(pausedHero ? nextPlanned({ plan, list: shown, now: new Date(`${pauseSpan.to}T12:00:00`), paused: pdays, days: 56 }) : null);
 	// Freiwilliger Grund (22. 12. 2026): steht statt „Pause“ über der Karte, „krank“ mit „Gute Besserung.“

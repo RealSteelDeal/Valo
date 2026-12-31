@@ -12,7 +12,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import Timer from '@lucide/svelte/icons/timer';
 	import { isWork } from '$lib/sets';
-	import { live, persist } from '$lib/live.svelte.js';
+	import { persist } from '$lib/live.svelte.js';
 	import { formatSet } from '$lib/exercises';
 	import { RIR_ASK, lastLabel, lastHint } from '$lib/cardline';
 	import { dropLabel } from '$lib/loadRef.js';
@@ -24,8 +24,7 @@
 	// Zustand und Abläufe kommen aus der Seite (context.js).
 	let { it } = $props();
 	const e = useSession();
-	const { addKg, addSet, applyHint, askable, dropLine, exByKey, fmt, hintFor, hintTaken, hintTitle, hintValue, hintWhy, isDone, last, lineOf, openHistory, pickRir, previewOf, removeAdded, removeWarmups, setAria, setCount, setsOf, shiftNote, sollText, step, tapSet, tapWarm, tileText, toggleWatch, warmOf } = e;
-	const s = $derived(live.s);
+	const { addKg, addSet, applyHint, askable, dropLine, exByKey, fmt, hintFor, hintTaken, hintTitle, hintValue, hintWhy, inputOf, isDone, lastOf, lineOf, openHistory, pickRir, previewOf, removeAdded, removeWarmups, setAria, setCount, setsOf, shiftNote, sollText, step, tapSet, tapWarm, tileText, toggleWatch, warmOf } = e;
 	const now = $derived(e.now);
 	const recordMarks = $derived(e.recordMarks);
 	const nextUp = $derived(e.nextUp);
@@ -41,8 +40,8 @@
 	const line = $derived(lineOf(it));
 </script>
 
-{#if !isDone(it) && s.inputs[it.key]}
-	{@const inp = s.inputs[it.key]}
+{#if !isDone(it) && inputOf(it)}
+	{@const inp = inputOf(it)}
 	{#if it.tracking === 'time'}
 		<!-- Wie die Kraftkarte (Prüfung 18. 12. 2026, E2): Regler nebeneinander, Beschriftung darunter, Stoppuhr und „+ Gewicht“ wie „+ Satz“ -->
 		<div class="steppers" class:one={!inp.addKg}>
@@ -132,7 +131,7 @@
 	{:else if line === 'tip'}
 		<TipLine compact tip={lineTip.tip} />
 	{:else}
-		{@const ls = lastHint({ sets: (last[it.key] || []).filter(isWork), index: setsOf(it).filter(isWork).length, format: (x) => formatSet(x, it.tracking) })}
+		{@const ls = lastHint({ sets: lastOf(it).sets, index: setsOf(it).filter(isWork).length, format: (x) => formatSet(x, it.tracking) })}
 		{@const lt = ls ? '' : lastLabel({ tracking: it.tracking, reps: it.reps })}
 		{#if ls}
 			<button class="last" onclick={() => openHistory(it)} aria-label="{ls.lead} {ls.value}: Verlauf und Notiz zu {it.name}">

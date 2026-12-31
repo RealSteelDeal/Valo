@@ -114,3 +114,21 @@ test('Verlauf: bleibt neben der Pause ein Rest-Soll, zeigt die Woche es weiter; 
 	await expect(page.locator('section.now [data-day-state]')).toHaveCount(0);
 	await expect(page.getByTestId('streak-row')).toContainText('pausiert bis So.,\u00a010.1.');
 });
+
+test('Termin-Tag in der Pause: „Andere Routine starten“ steht auch abgewählt da, mit laufender Einheit bleibt die Karte', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('tl-quick', JSON.stringify({ v: 1, items: ['kg'] })));
+	const { card } = await start(page, '2026-12-28', '2027-01-08');
+	// Mi., 30. 12.: heute ein Termin im Plan
+	await page.clock.setFixedTime(new Date('2027-01-01T10:00:00+01:00'));
+	await page.reload();
+	await expect(card).toBeVisible();
+	await page.getByTestId('other-routine').click();
+	const sheet = page.getByRole('dialog');
+	await sheet.getByRole('button', { name: /Ganzkörper/ }).first().click();
+	await page.waitForURL(/einheit/);
+	await page.goto('/');
+	await expect(page.getByRole('link', { name: /Einheit fortsetzen/ })).toBeVisible();
+	await expect(card).toBeVisible();
+	await expect(page.locator('[data-today="planned"]')).toHaveCount(0);
+	await expect(page.getByText('Heute · ', { exact: false })).toHaveCount(0);
+});
