@@ -13,7 +13,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { readOutbox, onOutbox, flush } from './outbox';
-	import { live } from './live.svelte.js';
+	import { live, persist } from './live.svelte.js';
 	import { pb } from './pb';
 	import { bottomBars } from './priority.js';
 	import { isNative } from './platform';
@@ -79,10 +79,18 @@
 			if (!list.length) failedAt = 0;
 			items = list;
 		});
-		const tick = setInterval(() => { if (live.s) now = Date.now(); }, 1000);
+		const tick = setInterval(() => { if (live.s) { now = Date.now(); ringRest(); } }, 1000);
 		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); clearInterval(tick); clearTimeout(backTimer); clearTimeout(noteTimer); clearTimeout(upTimer); };
 	});
 	let upTimer;
+	// Ton am Pausenende auch außerhalb der Einheit (L-S05): derselbe wie dort, einmal (`rang`), nur im Vordergrund
+	function ringRest() {
+		const r = live.s?.rest;
+		if (!r || live.s.ended || r.rang || now < r.until || document.visibilityState !== 'visible') return;
+		r.rang = true;
+		persist({ touch: false });
+		if (now - r.until < 2000) import('./sound.js').then(({ beep }) => beep('end')).catch(() => {});
+	}
 	// Beim Seitenwechsel neu lesen: ein anderer Tab oder eine ältere Seite kann die Outbox ohne Meldung geändert haben
 	$effect(() => {
 		if (path) items = readOutbox();

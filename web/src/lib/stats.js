@@ -303,6 +303,13 @@ export function exerciseSeries(entries, key, tracking = '', factor = 1) {
 	return out;
 }
 
+/**
+ * Einheiten für Anzeige und Hinweise (31. 12. 2026, Lukas): Ohne Schulter-Einschränkung im Profil (`asks` aus
+ * `asksShoulder`) gilt der gespeicherte Schulterwert überall als nicht angegeben, auch für Tipps und Dämpfung; er bleibt
+ * gespeichert (CSV, Datenexport) und kommt mit einer neuen Einschränkung zurück.
+ */
+export const shoulderEntries = (entries, asks) => (asks ? entries : (entries || []).map((e) => (e.shoulder == null ? e : { ...e, shoulder: null })));
+
 /** Schulterwert einer Einheit; null = nicht angegeben (`shoulder_none`, seit E2). Ältere Einheiten haben immer einen Wert. */
 export const shoulderOf = (s) => (s?.shoulder_none || s?.shoulder == null ? null : Number(s.shoulder) || 0);
 

@@ -220,7 +220,8 @@ export const restrictionsOf = (c = coach.get(), legacy = legacyAccount()) => {
 	const saved = restrictionsDecided(c) ? c.restrictions : [];
 	return legacyOpen(c, legacy) ? [...saved, LEGACY_AVOID] : saved;
 };
-/** Schulter-Abfrage im Abschluss und im Bearbeiten (Lukas, 19. 12. 2026): nur mit Schulter-Einschränkung im Profil
+/** Schulter-Abfrage im Abschluss und im Bearbeiten (Lukas, 19. 12. 2026) und seit 31. 12. 2026 jede Anzeige eines
+ * Schulterwerts samt Reiter im Verlauf (`shoulderEntries` in stats.js, `verlaufTabs` in nav.js): nur mit Schulter-Einschränkung im Profil
  * (auch dem Rückfall des offenen Vorschlags). Gesperrtes Profil zählt als „ja“, weil unbekannt nicht leer ist. */
 export const asksShoulder = (c = coach.get(), legacy = legacyAccount()) => coach.locked?.() || restrictionsOf(c, legacy).some((r) => r.area === 'schulter');
 /** Gespeicherte Einschränkung eines Bereichs (nicht der Rückfall). */

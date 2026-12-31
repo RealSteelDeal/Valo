@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { showsTabs, showsSideNav, sideTab, activeTab, parentTab, normPath, TAB_PATHS, VERLAUF_TABS, legacyTarget } from '../../src/lib/nav.js';
+import { showsTabs, showsSideNav, sideTab, activeTab, parentTab, normPath, TAB_PATHS, verlaufTabs, legacyTarget } from '../../src/lib/nav.js';
 import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
 
 test('Tabs (Verschlanken V20 b): Start · Plan · Verlauf · Körper · Einstellungen; Schulter bleibt als Segment', () => {
 	assert.deepEqual(TAB_PATHS, ['/', '/plan', '/verlauf', '/koerper', '/einstellungen']);
-	assert.deepEqual(VERLAUF_TABS.map(([, l]) => l), ['Überblick', 'Übungen', 'Ausdauer', 'Schulter', 'Einheiten']);
+	assert.deepEqual(verlaufTabs(true).map(([, l]) => l), ['Überblick', 'Übungen', 'Ausdauer', 'Schulter', 'Einheiten']);
+	assert.deepEqual(verlaufTabs(false).map(([, l]) => l), ['Überblick', 'Übungen', 'Ausdauer', 'Einheiten']); // ohne Einschränkung (31. 12. 2026)
 });
 
 test('Tab-Leiste: Tab-Seiten, Unterseiten und alte Pfade, nicht im Routineneditor und in der Einheit', () => {

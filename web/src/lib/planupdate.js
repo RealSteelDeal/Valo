@@ -20,13 +20,13 @@ const routineLine = (r, b) => {
 };
 import { isWork } from './sets.js';
 import { countRecords } from './milestones.js';
-import { weekStart, countsFor } from './stats.js';
+import { shoulderEntries, weekStart, countsFor } from './stats.js';
 import { goalAt, goalFromPlan, lastPlanGoal } from './goal.js';
 import { routineFor, isOptional, dayEntries, dayShort, WEEK_ORDER } from './schedule.js';
 import { patternOf, stressOf, trackingOf, defaultTarget, MULTI_JOINT, newId } from './exercises.js';
 import { primaryOf, planVolume, entriesVolume, MAJOR_GROUPS, GROUPS, fmtSets } from './volume.js';
 import { MUSCLE_GROUPS } from './muscles.js';
-import { ageOf, stressLabel, restrictionsDecided, STRESS_TAGS } from './coach.js';
+import { ageOf, asksShoulder, stressLabel, restrictionsDecided, STRESS_TAGS } from './coach.js';
 import { goalWeights, currentWeight, enduranceGapText, DAY_MIN } from './coachGoals.js';
 import { makeCtx, ranking, suggestPlan, slotOf, defaultTarget as slotTarget } from './suggest.js';
 import { easeOf, easeLine, easeWhy, floorReason, NO_EASE } from './ease.js';
@@ -192,7 +192,7 @@ const swapOf = (e, itemId) => (e.planTrace?.swaps || []).find((s) => s.item === 
 
 function context(input) {
 	const { list = [], exercises = [], coach = {}, goalLog = [], plan = [], entries = [], tips = {}, now = new Date(), legacy, profile = {}, body = [], phaseKey = 'a', hold = false } = input;
-	const past = (entries || []).filter((e) => serverDate(e.started) <= now).sort((a, b) => serverDate(a.started) - serverDate(b.started));
+	const past = shoulderEntries(entries || [], asksShoulder(coach || {}, legacy)).filter((e) => serverDate(e.started) <= now).sort((a, b) => serverDate(a.started) - serverDate(b.started));
 	const own = list.filter(isOwnRoutine);
 	const coachOk = isObj(coach) && !coach.cleared ? coach : {};
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
