@@ -175,12 +175,12 @@ Puls, nur auf der Karte und nur mit verbundenem Gurt: „Puls {bpm}, passt zu de
 
 - **Pause vor dem letzten Satz einer Übung:** Letzter Satz {Übung}. · Noch ein Satz, dann ist {Übung} erledigt. · Letzter Satz, gleiche Technik wie im ersten.
 - **Neuer Bestwert nach einem Satz (Hinweis mit Rückgängig, seit 25. 12. 2026):** Bestwert geknackt: {Wert}. · {Wert}, dein neuer Bestwert. · Stark, {Wert} ist dein neuer Bestwert.
-- **Bereich fertig, Aufwärmen:** {n} Minuten aufgewärmt, jetzt geht es los. · Warm bist du, gut gestartet. · Aufwärmen erledigt, der Anfang ist gemacht.
-- **Vorbereitung (nur wenn alle Haken gesetzt sind):** Vorbereitung erledigt. · Alle {n} Übungen der Vorbereitung gemacht. · Vorbereitung komplett, jetzt kann es losgehen.
-- **Kraft:** {n} Sätze erledigt, starke Arbeit. · {n} Sätze an {k} Übungen, alles drin. · Kraft erledigt, darauf kannst du stolz sein.
+- **Bereich fertig, Aufwärmen:** {n} Minuten aufgewärmt, jetzt geht es los. · Warm. {n} min {auf dem Rad}. · Aufwärmen erledigt, der Anfang ist gemacht.
+- **Vorbereitung (nur wenn alle Haken gesetzt sind):** Vorbereitung erledigt: {n} Übungen. · Alle {n} Übungen der Vorbereitung gemacht. · Vorbereitung komplett, jetzt kann es losgehen.
+- **Kraft:** {n} Sätze erledigt, starke Arbeit. · {n} Sätze an {k} Übungen, alles drin. · Kraft erledigt: {n} Sätze.
 - **Ausdauer:** {n} Minuten Ausdauer im Kasten. · {n} Minuten, die zählen zum Soll. · Locker und gleichmäßig, genau so.
-- **Cool-down:** {n} Minuten ausgelaufen, gleich hast du es. · Cool-down erledigt, gut gemacht. · Schön ausgelaufen, fast fertig.
-- **Dehnen (nur ohne weggelassenen Rest):** {n} Dehnungen erledigt. · Alles gedehnt, die Einheit ist rund. · Fertig gedehnt, gut gemacht.
+- **Cool-down:** {n} Minuten ausgelaufen, gleich hast du es. · {n} min ausgelaufen. · Schön ausgelaufen, fast fertig.
+- **Dehnen (nur ohne weggelassenen Rest):** {n} Dehnungen erledigt. · Alles gedehnt, die Einheit ist rund. · Fertig gedehnt: {n} Übungen.
 
 ### Einheit fertig
 

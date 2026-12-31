@@ -611,7 +611,7 @@
 <main class="ob" data-step={ready ? step : undefined} data-dir={dir || undefined} data-onboarding={mode} aria-busy={!ready}>
 	{#if ready && coachLocked}
 		<PageHeader docTitle={false} title="Plan einrichten" back={() => goto('/', { replace: true })} />
-		<LockedNote text="Fragen und Planvorschlag brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
+		<LockedNote main text="Fragen und Planvorschlag brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else if ready}
 		<!-- Stockfoto nur auf „Willkommen“ (18. 12. 2026, Konzept fotos.md): dort ist Platz, die Fragen danach brauchen ihn -->
 		{#if step === 'willkommen' && welcomePhoto}<img class="ob-photo" src={welcomePhoto.src} width={welcomePhoto.w} height={welcomePhoto.h} alt="" decoding="async" />{/if}

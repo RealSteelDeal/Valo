@@ -13,6 +13,7 @@
 		activityFromForm, activityToForm, newActivityForm, defaultStart, parseNumber, toLocalInput, recentTypes, countsForWho
 	} from '$lib/activity';
 	import { activityEnergy, kcalGap } from '$lib/energy';
+	import { kcalRange } from '$lib/format.js';
 	import { enqueueActivity, flushActivities, changePendingActivity, readActivityQueue, updateUploadedActivity } from '$lib/activityOutbox';
 	import { activitySavedLine } from '$lib/momentLines.js';
 	import { backOf } from '$lib/backTarget.js';
@@ -72,7 +73,6 @@
 	const met = $derived(form ? activityMet(form.type, form.intensity) : null);
 	const anchor = $derived(form ? intensityOf(form.intensity)?.anchor : '');
 	const nowInput = () => toLocalInput(new Date());
-	const fk = (v) => Math.round(v).toLocaleString('de-AT');
 	const fm = (v) => fmtNum(v, 1);
 	const title = $derived(mode === 'new' ? 'Aktivität eintragen' : 'Aktivität bearbeiten');
 	// L-V14: die drei zuletzt genutzten Arten vorn, neu die letzte vorgewählt mit Zusatz „zuletzt“
@@ -267,7 +267,7 @@
 					<div class="whorow"><Message kind="neutral" text={whoLine(form)} /><InfoButton label="Warum: Ausdauer" controls="who-why" bind:open={whoOpen} /></div>
 					{#if whoOpen}<div class="tl-bubble" id="who-why">{WHO_WHY}</div>{/if}
 					{#if energy}
-						<p class="kcal"><b>ca. {fk(energy.low)}–{fk(energy.high)}&nbsp;kcal</b> aktiv</p>
+						<p class="kcal"><b>{kcalRange(energy)}</b> aktiv</p>
 					{:else if met}
 						<p class="kcal mute">{kcalGap(profile)}</p>
 						<a class="tl-textbtn proflink" href="/einstellungen/koerper">Körperprofil ergänzen</a>

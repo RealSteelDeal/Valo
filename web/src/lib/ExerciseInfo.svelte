@@ -1,7 +1,7 @@
 <script>
-	// Inhalt der Anleitung zu einer Übung: Bild (ExerciseMedia), Art, Erfassung, Muskelgruppen und (falls vorhanden) Gerät,
-	// Ausführung, Schulter, Fehler, Alternativen. Genutzt im Reiter „Anleitung“ der Übungsseite (ExerciseSheet) und in der Anleitung im Picker.
-	import { KIND_LABELS, trackingLabel, trackingOf, patternOf, patternLabel, stressOf } from './exercises.js';
+	// Inhalt der Anleitung zu einer Übung: Bild (ExerciseMedia), Ausführung, Schulter, Fehler, dann
+	// Muskelgruppen, Gerät, Belastung, Alternativen, Art und Bildnachweis (Reihenfolge Lukas 31. 12. 2026). Genutzt im Reiter „Anleitung“ der Übungsseite (ExerciseSheet) und in der Anleitung im Picker.
+	import { KIND_LABELS, patternOf, patternLabel, stressOf } from './exercises.js';
 	import { muscleLabel } from './muscles.js';
 	import { stressLabel } from './coach.js';
 	import { gearText } from './gear.js';
@@ -20,33 +20,13 @@
 	const pattern = $derived(ex?.kind === 'kraft' ? patternLabel(patternOf(ex)) : '');
 	const stress = $derived(stressOf(ex).map(stressLabel).filter(Boolean));
 	const gear = $derived(gearText(ex));
-	const meta = $derived([KIND_LABELS[ex?.kind], ex?.kind === 'cardio' ? '' : `Erfassung: ${trackingLabel(trackingOf(ex))}`, pattern ? `Bewegung: ${pattern}` : ''].filter(Boolean).join(' · '));
+	const meta = $derived([KIND_LABELS[ex?.kind], pattern ? `Bewegung: ${pattern}` : ''].filter(Boolean).join(' · '));
 	const steps = $derived(ex?.help?.ausfuehrung || []);
 </script>
 
 {#if ex}
 	<div class="body">
-		{#key ex.key}<ExerciseMedia {ex} />{/key}
-		{#if meta}<p class="meta">{meta}</p>{/if}
-		{#if muscles.length}
-			<section>
-				<h3>Muskelgruppen</h3>
-				<p>{muscles.join(', ')}</p>
-			</section>
-		{/if}
-		{#if stress.length}
-			<section>
-				<h3>Belastung</h3>
-				<p>{stress.join(' · ')}</p>
-			</section>
-		{/if}
-		{#if gear || ex.help?.geraet}
-			<section>
-				<h3>Gerät</h3>
-				{#if gear}<p class="gear">{gear}</p>{/if}
-				{#if ex.help?.geraet}<p>{ex.help.geraet}</p>{/if}
-			</section>
-		{/if}
+		{#key ex.key}<ExerciseMedia {ex}>
 		{#if !ex.help?.geraet && ex.hint}
 			<section>
 				<h3>Hinweis</h3>
@@ -71,6 +51,25 @@
 				<ul>{#each ex.help.fehler as f, i (i)}<li>{f}</li>{/each}</ul>
 			</section>
 		{/if}
+		{#if muscles.length}
+			<section>
+				<h3>Muskelgruppen</h3>
+				<p>{muscles.join(', ')}</p>
+			</section>
+		{/if}
+		{#if gear || ex.help?.geraet}
+			<section>
+				<h3>Gerät</h3>
+				{#if gear}<p class="gear">{gear}</p>{/if}
+				{#if ex.help?.geraet}<p>{ex.help.geraet}</p>{/if}
+			</section>
+		{/if}
+		{#if stress.length}
+			<section>
+				<h3>Belastung</h3>
+				<p>{stress.join(' · ')}</p>
+			</section>
+		{/if}
 		{#if ex.altNames?.length}
 			<section>
 				<h3>Gerät besetzt? Alternativen</h3>
@@ -83,6 +82,8 @@
 				<ul>{#each ex.help.alternativen as a, i (i)}<li>{a}</li>{/each}</ul>
 			</section>
 		{/if}
+		<!-- Kenndaten ganz unten: Wer im Studio nachschaut, will wissen, wie es geht (31. 12. 2026) -->
+		{#if meta}<p class="meta">{meta}</p>{/if}
 		{#if ex.user}
 			<p class="note">Eigene Übung.</p>
 		{:else if ex.help?.geraet}
@@ -90,13 +91,14 @@
 		{:else}
 			<p class="note">Zu dieser Übung gibt es noch keine ausführliche Anleitung. Mit Netz neu laden, dann kommt sie nach.</p>
 		{/if}
+		</ExerciseMedia>{/key}
 	</div>
 {/if}
 
 <style>
 	.swap { margin-top: 8px; width: 100%; }
 	section { margin-top: 16px; }
-	.meta { margin: 2px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
+	.meta { margin: 18px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.body > section:first-child { margin-top: 4px; }
 	h3 { font: 600 var(--fs-sm) var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); margin: 0 0 6px; }
 	p { margin: 0; }

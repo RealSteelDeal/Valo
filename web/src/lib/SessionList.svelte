@@ -45,7 +45,7 @@
 	// `cache`: Server-Stand je Seitenaufruf von /verlauf (Abrufe als Promises), damit ein Segmentwechsel nicht neu lädt
 	let { cache = null } = $props();
 	const profile = profileValues(readProfile());
-	const kcalOf = (kind, duration_min, cardio, prep_done) => sessionEnergy({ kind, duration_min, cardio, prep_done }, profile)?.active;
+	const kcalOf = (kind, duration_min, cardio, prep_done) => sessionEnergy({ kind, duration_min, cardio, prep_done }, profile);
 
 	let catalog = $state(cachedCatalog());
 	let server = $state(null);

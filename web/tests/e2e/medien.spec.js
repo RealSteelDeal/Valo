@@ -87,9 +87,9 @@ test('Bildnachweis klappt im Sheet auf, ohne Seitenwechsel; Nachweis-Seite mit A
 	const sheet = await openHelp(page, 'hüftheben', 'Hüftheben am Boden (Glute Bridge)');
 	await expect(sheet.locator('.stage').locator(SHOWN)).toBeVisible();
 	// L-E35: außerhalb der Einheit genau ein Link in der App – „Alle Bildnachweise“ zur Karte der Übung
-	const internal = await sheet.locator('figure.media a').evaluateAll((as) => as.filter((a) => !/^https:\/\//.test(a.getAttribute('href')) || a.target !== '_blank').map((a) => a.getAttribute('href')));
+	const internal = await sheet.locator('details.credits a').evaluateAll((as) => as.filter((a) => !/^https:\/\//.test(a.getAttribute('href')) || a.target !== '_blank').map((a) => a.getAttribute('href')));
 	expect(internal).toEqual(['/einstellungen/bildnachweise#m-gb']);
-	const credits = sheet.locator('figure.media details');
+	const credits = sheet.locator('details.credits');
 	// Bild 1 wählen (hält die Folge an): sein Nachweis nennt die Everkinetic-Vorlage
 	await sheet.getByRole('radiogroup', { name: 'Bild der Bildfolge' }).getByRole('radio').first().click();
 	await credits.locator('summary', { hasText: 'Bildnachweis' }).click();

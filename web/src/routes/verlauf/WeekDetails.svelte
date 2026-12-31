@@ -1,6 +1,7 @@
 <script>
 	import { fmtNum } from '$lib/chart';
 	import { kcalGap } from '$lib/energy';
+	import { kcalRange } from '$lib/format.js';
 	import { readProfile, profileValues } from '$lib/profile';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { loadCompare } from '$lib/strengthTrend.js';
@@ -75,11 +76,10 @@
 		</Disclosure>
 	</Disclosure>
 
-	{#snippet kcalTeaser()}{#if weekEnergy?.active}ca.&nbsp;<b>{fmtNum(weekEnergy.active, 0)}</b>&nbsp;kcal diese Woche{:else if weekEnergy}Diese Woche noch keine Einheit{:else if profLocked}Auf diesem Gerät gesperrt{:else}Braucht das Körperprofil{/if}{/snippet}
+	{#snippet kcalTeaser()}{#if weekEnergy?.active}<b>{kcalRange(weekEnergy)}</b>{:else if weekEnergy}Diese Woche noch keine Einheit{:else if profLocked}Auf diesem Gerät gesperrt{:else}Braucht das Körperprofil{/if}{/snippet}
 	<Disclosure variant="teaser" class="kcal" id="kcal" icon={Flame} title="Aktive kcal" teaser={kcalTeaser}>
 		{#if weekEnergy}
-			{#if weekEnergy.high}<p class="kcalrange">Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}&nbsp;kcal</p>{/if}
-			<p class="mute small">Geschätzte aktive kcal dieser Woche aus Einheiten und sonstigen Aktivitäten, als Bereich. Wie gerechnet wird, steht in jeder Einheit beim Bearbeiten.</p>
+			<p class="mute small">Geschätzte aktive kcal dieser Woche aus Einheiten und sonstigen Aktivitäten. Wie gerechnet wird, steht in jeder Einheit beim Bearbeiten.</p>
 		{:else if profLocked}
 			<LockedNote text="Für die Schätzung braucht die App dein Körperprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 		{:else}
@@ -103,7 +103,6 @@
 </div>
 
 <style>
-	.kcalrange { margin: 0 0 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.more { margin-top: var(--section-gap); }
 	.volsub { margin: 0 0 8px; }
 	.focusnote { margin: 8px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--muted-foreground); }

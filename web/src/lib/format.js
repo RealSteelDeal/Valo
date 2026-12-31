@@ -5,11 +5,8 @@ export const NBSP = ' ';
 
 const num = (n) => (typeof n === 'number' ? n.toLocaleString('de-AT', { maximumFractionDigits: 1 }) : String(n));
 
-/** „76 min“, „ca. 308 kcal“ (approx), „115 kg × 12“ (Einheit mit Leerzeichen bleibt als Ganzes zusammen). */
-export function unit(n, einheit, { approx = false } = {}) {
-	const body = `${num(n)}${NBSP}${String(einheit).replace(/ /g, NBSP)}`;
-	return approx ? `ca.${NBSP}${body}` : body;
-}
+/** „76 min“, „115 kg × 12“ (Einheit mit Leerzeichen bleibt als Ganzes zusammen). */
+export const unit = (n, einheit) => `${num(n)}${NBSP}${String(einheit).replace(/ /g, NBSP)}`;
 
 /** „2× Kraft“: Anzahl mit „×“ und geschütztem Leerzeichen zum Wort danach. */
 export const times = (n, wort) => `${num(n)}×${NBSP}${wort}`;
@@ -49,5 +46,15 @@ export const approxMinUp = (m) => {
  */
 /** Spanne „12–15“ zusammenhalten: Wortverbinder (U+2060) nach dem Strich, damit keine Zeile mit „12–“ endet (E-045). */
 export const keepRange = (text) => String(text ?? '').replace(/(\d)–(?=\d)/g, '$1–\u2060');
+
+/**
+ * Aktive kcal überall in einer Form (31. 12. 2026): nur der Bereich, auf 10 gerundet, „ca. 660–870 kcal“. Eine einzelne
+ * Zahl läge bei Kraft am unteren Rand (Mittel = unterer MET-Wert 3,5, oben 5,8) und täuschte Genauigkeit vor.
+ */
+export function kcalRange({ low, high } = {}, einheit = 'kcal') {
+	const [a, b] = [low, high].map((x) => Math.round((Number(x) || 0) / 10) * 10);
+	if (!a) return `${b ? 'bis' : 'unter'}${NBSP}${b || 10}${NBSP}${einheit.replace(/ /g, NBSP)}`;
+	return `ca.${NBSP}${a === b ? num(a) : `${num(a)}–\u2060${num(b)}`}${NBSP}${einheit.replace(/ /g, NBSP)}`;
+}
 
 export const cutMin = (to, wanted) => (Number(to) > Number(wanted) && approxMin(to) <= Number(wanted) ? approxMinUp(to) : approxMin(to));

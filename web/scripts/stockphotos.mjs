@@ -6,11 +6,14 @@
 //   src/lib/stockPhotos.login.js    nur das Anmeldefoto (Startseite lädt es sofort),
 //   src/lib/stockPhotos.credits.js  Nachweis je Foto (nur Bildnachweise),
 //   scripts/stockphotos/checksums.json  Prüfsumme und Größe je Datei (nur Tests, nicht im Bundle).
-// Aufruf: node scripts/stockphotos.mjs (Netz nötig). Nie von Hand ändern; tests/unit/stockPhotos.test.js prüft den Stand.
+// `exp` hellt ein dunkles Foto auf (imgix, Blendenstufen). Mit --only=key,key lädt es nur diese neu: Unsplash kodiert ein
+// unverändertes Foto später anders, alles neu zu laden änderte also jede Datei. Misst die Helligkeit der oberen Hälfte (`light`).
+// Aufruf: node scripts/stockphotos.mjs [--only=…] (Netz und Playwright-Chromium nötig, ggf. PW_CHROMIUM_PATH). Nie von Hand ändern; tests/unit/stockPhotos.test.js prüft den Stand.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const SEL = JSON.parse(readFileSync(join(root, 'scripts/stockphotos/selection.json'), 'utf8'));
@@ -21,10 +24,40 @@ const QUALITY = { hero: 58, wide: 60, routine: 70 };
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 export const photoUrl = (p, [w, h]) =>
-	`https://images.unsplash.com/photo-${p.id}?w=${w}&h=${h}&fit=crop&crop=${p.focus === 'top' ? 'top' : 'center'}&fm=webp&q=${p.quality ?? QUALITY[p.size]}`;
+	`https://images.unsplash.com/photo-${p.id}?w=${w}&h=${h}&fit=crop&crop=${p.focus === 'top' ? 'top' : 'center'}&fm=webp&q=${p.quality ?? QUALITY[p.size]}${p.exp ? `&exp=${p.exp}` : ''}`;
+
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',') ?? null;
+const keep = (p) => only && !only.includes(p.key) && existsSync(join(OUT, `${p.key}.webp`));
+
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined });
+const page = await browser.newPage();
+/** Mittlere Helligkeit (0–255) der oberen Hälfte, wo auf der Heute-Karte der Mensch zu sehen ist. */
+const lightOf = (buf) => page.evaluate(async (b64) => {
+	const img = new Image();
+	img.src = `data:image/webp;base64,${b64}`;
+	await img.decode();
+	const c = Object.assign(document.createElement('canvas'), { width: img.width, height: Math.floor(img.height / 2) });
+	const g = c.getContext('2d');
+	g.drawImage(img, 0, 0);
+	const d = g.getImageData(0, 0, c.width, c.height).data;
+	let sum = 0;
+	for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+	return Math.round(sum / (d.length / 4));
+}, buf.toString('base64'));
 
 mkdirSync(OUT, { recursive: true });
-for (const f of readdirSync(OUT)) rmSync(join(OUT, f));
+const stale = new Set(SEL.photos.filter((p) => !keep(p)).map((p) => `${p.key}.webp`));
+for (const f of readdirSync(OUT)) if (!only || stale.has(f) || !SEL.photos.some((p) => `${p.key}.webp` === f)) rmSync(join(OUT, f));
+
+async function load(p, size) {
+	const res = await fetch(photoUrl(p, size));
+	if (!res.ok) throw new Error(`${p.key}: HTTP ${res.status}`);
+	const type = res.headers.get('content-type') || '';
+	if (!type.includes('image/webp')) throw new Error(`${p.key}: kein WebP (${type})`);
+	const buf = Buffer.from(await res.arrayBuffer());
+	writeFileSync(join(OUT, `${p.key}.webp`), buf);
+	return buf;
+}
 
 const out = {};
 const credits = {};
@@ -32,24 +65,20 @@ const sums = {};
 const lines = [
 	'# Fotos – Nachweise',
 	'',
-	`Alle Fotos stammen von Unsplash und stehen unter der ${SEL.license.name} (${SEL.license.url}): frei nutzbar, auch gewerblich, ohne Pflicht zur Nennung. Valo nennt die Fotografinnen und Fotografen trotzdem. Geändert: zugeschnitten, verkleinert, als WebP gespeichert.`,
+	`Alle Fotos stammen von Unsplash und stehen unter der ${SEL.license.name} (${SEL.license.url}): frei nutzbar, auch gewerblich, ohne Pflicht zur Nennung. Valo nennt die Fotografinnen und Fotografen trotzdem. Geändert: zugeschnitten, verkleinert, als WebP gespeichert, einzelne aufgehellt.`,
 	''
 ];
 for (const p of SEL.photos) {
 	const [w, h] = SEL.sizes[p.size];
-	const res = await fetch(photoUrl(p, [w, h]));
-	if (!res.ok) throw new Error(`${p.key}: HTTP ${res.status}`);
-	const type = res.headers.get('content-type') || '';
-	if (!type.includes('image/webp')) throw new Error(`${p.key}: kein WebP (${type})`);
-	const buf = Buffer.from(await res.arrayBuffer());
-	writeFileSync(join(OUT, `${p.key}.webp`), buf);
+	const buf = keep(p) ? readFileSync(join(OUT, `${p.key}.webp`)) : await load(p, [w, h]);
 	const hash = sha(buf);
 	out[p.key] = { src: `/fotos/${p.key}.webp?v=${hash.slice(0, 10)}`, w, h, ...(p.device ? { device: p.device } : {}) };
 	credits[p.key] = { title: p.title, creator: p.creator, page: p.page };
-	sums[p.key] = { sha256: hash, bytes: buf.length };
+	sums[p.key] = { sha256: hash, bytes: buf.length, light: await lightOf(buf) };
 	lines.push(`- \`${p.key}.webp\` – „${p.title}“, Foto: ${p.creator}, ${p.page} · ${SEL.license.name}`);
 	console.log(`${p.key}: ${Math.round(buf.length / 1024)} kB`);
 }
+await browser.close();
 writeFileSync(join(OUT, 'LICENSES.md'), lines.join('\n') + '\n');
 // app.html lädt das Anmeldefoto früh (LCP): Adresse mit Prüfsumme nachziehen
 const APP = join(root, 'src/app.html');

@@ -77,12 +77,14 @@ export const BRISK_NOTE = 'Die Grenze je Gerät hat die App aus Tabellen zum Ene
  * Inhalt des Info-Blatts „Zügig zählt doppelt“ (WhySheet). parts: [{ label, minutes, value, from }] der zügigen Teile
  * (höchstens 3 werden genannt), acts: [{ label, minutes }] anstrengender Aktivitäten.
  */
-export function briskWhy({ parts = [], acts = [] } = {}) {
+export function briskWhy({ parts = [], acts = [], extra = 0, outside = 0 } = {}) {
+	const split = [extra > 0 && `${num(extra)}\u00a0min zügig ×2`, outside > 0 && `${num(outside)}\u00a0min sonstige Aktivitäten`].filter(Boolean);
 	const lines = [
+		...(split.length ? [`Davon ${split.join(' und ')}.`] : []),
 		...parts.slice(0, 3).map((p) => `${p.label}, ${num(p.minutes)} min mit ${p.value}. Zügig ${p.from}.`),
 		...acts.slice(0, 3).map((a) => `${a.label}, ${num(a.minutes)} min „anstrengend“.`),
 		BRISK_WHO,
 		BRISK_SIMPLE
 	];
-	return { title: 'Zügig zählt doppelt', data: { lines, note: BRISK_NOTE }, sources: [6, 'G'] };
+	return { title: extra > 0 || parts.length || acts.length ? 'Zügig zählt doppelt' : 'Ausdauer der Woche', data: { lines, note: BRISK_NOTE }, sources: [6, 'G'] };
 }

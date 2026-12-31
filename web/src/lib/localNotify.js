@@ -166,7 +166,7 @@ function catchUpNotifications({ notify, entries, routines: list, now, since, tod
 	const [h, m] = CATCHUP_TIME.split(':').map(Number);
 	for (let d = 0; d < DAYS_AHEAD; d++) {
 		const at = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, h, m);
-		if (at <= now) continue;
+		if (at <= now || paused(dayKey(at))) continue;
 		const yesterday = new Date(at.getFullYear(), at.getMonth(), at.getDate() - 1);
 		const c = catchUp({ entries, plan: notify.plan, list, now: at, since, paused });
 		if (!c || !c.missed.includes(dayKey(yesterday))) continue;

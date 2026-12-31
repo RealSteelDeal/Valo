@@ -49,7 +49,7 @@ Revision 19. 12. 2026 (Lukas, Skizzen E1/F1 in den Projektdateien `abschluss-202
 
 ## Neue Fotos
 
-Kandidaten über die Suchseiten von Unsplash finden (in der Cloud-Sitzung über WebFetch der Suchseite, die Bilder direkt von `images.unsplash.com`), als Skizze auf den echten Seiten zeigen, nach Freigabe in `selection.json` eintragen und `node scripts/stockphotos.mjs` laufen lassen. Jedes Foto vorher ansehen: Person gut erkennbar beim Training (Pausen-Karte: beim Ausruhen), Art eindeutig, kein Logo im Mittelpunkt, kein Text im Bild.
+Kandidaten über die Suchseiten von Unsplash finden (in der Cloud-Sitzung über WebFetch der Suchseite, die Bilder direkt von `images.unsplash.com`), als Skizze auf den echten Seiten zeigen, nach Freigabe in `selection.json` eintragen und `node scripts/stockphotos.mjs --only=<schlüssel>` laufen lassen (ohne `--only` lädt es alle neu, und Unsplash kodiert alte Fotos anders). Zu dunkle Fotos meldet der Test (Ausdauer mindestens 60 von 255, `light` in `checksums.json`); `exp` im Eintrag hellt auf. Jedes Foto vorher ansehen: Person gut erkennbar beim Training (Pausen-Karte: beim Ausruhen), Art eindeutig, kein Logo im Mittelpunkt, kein Text im Bild.
 
 ## Datenschutz der Fotoauswahl
 

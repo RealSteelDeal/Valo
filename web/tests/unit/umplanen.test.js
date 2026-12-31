@@ -131,6 +131,9 @@ test('Variante C: lokale Mitteilung am Morgen danach, Text wie im Go-Backend', a
 	// mit Kraft-Einheit am Montag keine
 	const done = planNotifications({ notify, sessionDays: new Set(), routines: list, now: at(7, 8), entries: [session(7)] });
 	assert.ok(!done.some((n) => n.ref === 'catchup|2026-12-07'));
+	// Pause ab Dienstag: kein Vorschlag am Pausentag, auch wenn später in der Woche ein Tag frei wäre (31. 12. 2026)
+	const pausedOut = planNotifications({ notify, sessionDays: new Set(), routines: list, now: at(7, 8), entries: [], paused: (k) => k === '2026-12-08' });
+	assert.ok(!pausedOut.some((n) => n.ref === 'catchup|2026-12-07'));
 	// ohne Schalter keine
 	assert.equal(planNotifications({ notify: { ...notify, catchup: false }, sessionDays: new Set(), routines: list, now: at(7, 8), entries: [] }).length, 0);
 	// gleiche Texte und Uhrzeit wie scheduled.go/catchup.go

@@ -15,11 +15,12 @@
 
 	// Sätze im Bearbeiten: je Übung die Satzzeilen mit Gewicht, Wiederholungen und Art, Satz und Übung hinzufügen bzw. entfernen, Volumen. Zustand und Abläufe kommen aus der Seite (context.js).
 	const st = useEdit();
-	const { addSet, addSetAndOpen, catEx, openHelp, dropExercise, exErrKeys, exErrText, isOpen, openPicker, openSet, openSwap, removeSet, rowLabels, show, usePlanned } = st;
+	const { addSet, addSetAndOpen, catEx, openHelp, dropExercise, exErrKeys, exErrText, isOpen, openPicker, openSet, openSwap, removeSet, rowLabels, show, usePlanned, planAll } = st;
 	const form = $derived(st.form);
 	const dumbbells = $derived(hasDumbbells(form));
 	let volHelp = $state(false);
 	const mode = $derived(st.mode);
+	const canPlanAll = $derived(form.exercises.filter((x) => exEmpty(x) && x.planned?.set).length > 1);
 	const exOpen = $derived(st.exOpen);
 
 
@@ -32,16 +33,18 @@
 
 {#if form.exercises.length || form.kind === 'kraft' || mode === 'new'}
 	<SectionTitle icon={Dumbbell} title="Sätze" class="sec" />
+	<!-- Ein Tipp für den Normalfall „lief nach Plan“ (31. 12. 2026); füllt nur Übungen ohne Eingabe, 5 s Rückgängig -->
+	{#if mode === 'new' && canPlanAll}<button type="button" class="secondary planall" onclick={planAll}>Alle wie geplant</button>{/if}
 	{#each form.exercises as ex, i (ex.key)}
 		{@const labels = rowLabels(ex.sets)}
 		{@const opened = isOpen(ex, i)}
-		<section class="card ex" data-ex={ex.key} data-edit="ex:{ex.key}" class:dropping={mode === 'new' && exEmpty(ex)}>
+		<section class="card ex" data-ex={ex.key} data-edit="ex:{ex.key}" data-dropping={mode === 'new' && exEmpty(ex) ? '' : undefined}>
 			{#if mode === 'new'}
 				<!-- Kurzzeile (Einfach 3.3): Knopf mit aria-expanded blendet die Satzzeilen ein (N12) -->
 				<div class="exhead">
 					{@render entry(ex)}
 					<button class="extoggle" aria-expanded={opened} aria-controls="ex-{i}" onclick={() => (exOpen[ex.key] = !opened)}>
-						<span class="extx"><b>{ex.name}</b>{#if exEmpty(ex)}<small class="dropmark">wird weggelassen</small>{:else if !opened}<small class="exline">{setsLine(ex)}</small>{/if}</span>
+						<span class="extx"><b>{ex.name}</b>{#if !opened}<small class="exline">{exEmpty(ex) ? plannedLine(ex) || 'Noch keine Werte' : setsLine(ex)}</small>{/if}</span>
 						<ChevronDown class="exchev" aria-hidden="true" />
 					</button>
 				</div>
@@ -160,9 +163,8 @@
 	.edithead h3 { margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
 	.loadref { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.swapbtn { flex: none; }
+	.planall { width: 100%; }
 	.none { margin: 4px 0; }
 	.planned { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
-	.dropmark { font-size: var(--fs-md); color: var(--muted-foreground); font-style: italic; }
-	.dropping { opacity: 0.75; }
 	[data-edit] { scroll-margin-top: 80px; }
 </style>

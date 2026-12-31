@@ -5,7 +5,7 @@
 	// Variante B; L-E36 vom 16. 12. lief 1 s im Kreis mit hartem Wechsel). Anhalten mit 1 Tipp auf Bild, Knopf oder Ziffer; bei
 	// „Bewegung reduzieren“ steht Bild 1 mit „Abspielen“; im Hintergrund bzw. außer Sicht ruht die Schleife (WCAG 2.2.2).
 	// Bei Cardio-Übungen je Gerät (Chips unter dem Bild mit sichtbarer Beschriftung „Gerät im Bild“). Darunter Hinweis
-	// bei ähnlicher Ausführung, Kurz-Nachweis der Folge (wechselt nicht je Bild) und der Nachweis zum Aufklappen. In der
+	// bei ähnlicher Ausführung, Kurz-Nachweis der Folge (wechselt nicht je Bild); der Nachweis zum Aufklappen steht nach `children` ganz unten (31. 12. 2026). In der
 	// Einheit ohne Link (ein Seitenwechsel würde sie verlassen), sonst Link „Alle Bildnachweise“ zur Karte der Übung (L-E35).
 	// Ohne Bild bei globalen Übungen ein neutraler Platzhalter mit dem Symbol der Bewegung; eigene Übungen ohne Fläche.
 	import { onMount } from 'svelte';
@@ -23,7 +23,7 @@
 	import ImageOff from '@lucide/svelte/icons/image-off';
 
 	/** ex: Übung aus dem Katalog ({ key, name, kind, pattern, user, … }); `device` = in der Einheit gewähltes Gerät (vorausgewählt) */
-	let { ex } = $props();
+	let { ex, children = null } = $props();
 
 
 	const choices = $derived(mediaChoices(ex));
@@ -162,30 +162,6 @@
 		<figcaption>
 			{#if choice.note}<p class="similar">{choice.note}</p>{/if}
 			<p class="credit"><Dots text={sequenceCreditLine(item)} /></p>
-			{#if credit}
-				<Disclosure summary="Bildnachweis" variant="info" class="credits" bind:open={credOpen}>
-					<div class="credbody">
-						{#if credit.local}
-							<p>„{credit.title}“: {credit.source}, KI-erzeugt, {credit.license}. Vorlage für den Zeichenstil: {credit.style}.</p>
-						{:else}
-							<p>„{credit.title}“{credit.original ? ` (${credit.original})` : ''} von {credit.author} ({credit.source}){credit.ai ? ', KI-generiert' : ''}, {credit.license}.</p>
-							<a href={credit.url} target="_blank" rel="noopener">Quelle<ExternalLink aria-hidden="true" /></a>
-						{/if}
-						{#if credit.up}
-							<p>Nach der {credit.up.name}-Datei „{credit.up.file}“ von {credit.up.author}, {credit.up.license}.</p>
-							<a href={credit.up.url} target="_blank" rel="noopener">Vorlage<ExternalLink aria-hidden="true" /></a>
-						{/if}
-						<p><b>Änderungen für die App:</b>{' '}{credit.changes}</p>
-						<a href={credit.licenseUrl} target="_blank" rel="noopener">Lizenz {credit.license}<ExternalLink aria-hidden="true" /></a>
-						{#if linkAll}
-							<a class="all" href="/einstellungen/bildnachweise#m-{choice.dir}">Alle Bildnachweise</a>
-						{:else}
-							<!-- kein Link in der Einheit: ein Seitenwechsel würde sie verlassen (L-E35) -->
-							<p class="all">Alle Bildnachweise: Einstellungen, Hilfe und Info</p>
-						{/if}
-					</div>
-				</Disclosure>
-			{/if}
 		</figcaption>
 	</figure>
 {:else if placeholder}
@@ -193,6 +169,33 @@
 		<Icon aria-hidden="true" />
 		<span>Noch kein Bild</span>
 	</div>
+{/if}
+
+<!-- Text der Anleitung zwischen Bild und Nachweis: der Nachweis gehört zum gezeigten Bild, steht aber ganz unten -->
+{@render children?.()}
+{#if credit}
+	<Disclosure summary="Bildnachweis" variant="info" class="credits" bind:open={credOpen}>
+		<div class="credbody">
+			{#if credit.local}
+				<p>„{credit.title}“: {credit.source}, KI-erzeugt, {credit.license}. Vorlage für den Zeichenstil: {credit.style}.</p>
+			{:else}
+				<p>„{credit.title}“{credit.original ? ` (${credit.original})` : ''} von {credit.author} ({credit.source}){credit.ai ? ', KI-generiert' : ''}, {credit.license}.</p>
+				<a href={credit.url} target="_blank" rel="noopener">Quelle<ExternalLink aria-hidden="true" /></a>
+			{/if}
+			{#if credit.up}
+				<p>Nach der {credit.up.name}-Datei „{credit.up.file}“ von {credit.up.author}, {credit.up.license}.</p>
+				<a href={credit.up.url} target="_blank" rel="noopener">Vorlage<ExternalLink aria-hidden="true" /></a>
+			{/if}
+			<p><b>Änderungen für die App:</b>{' '}{credit.changes}</p>
+			<a href={credit.licenseUrl} target="_blank" rel="noopener">Lizenz {credit.license}<ExternalLink aria-hidden="true" /></a>
+			{#if linkAll}
+				<a class="all" href="/einstellungen/bildnachweise#m-{choice.dir}">Alle Bildnachweise</a>
+			{:else}
+				<!-- kein Link in der Einheit: ein Seitenwechsel würde sie verlassen (L-E35) -->
+				<p class="all">Alle Bildnachweise: Einstellungen, Hilfe und Info</p>
+			{/if}
+		</div>
+	</Disclosure>
 {/if}
 
 <style>

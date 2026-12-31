@@ -93,6 +93,12 @@ func TestCatchUpNotice(t *testing.T) {
 		{"day": 5, "time": "16:00", "kind": "kraft", "optional": false}}
 	newUser(t, map[string]any{"plan": plan}, "off")
 	newUser(t, map[string]any{"catchup": true, "plan": plan}, "on")
+	// Pause nur heute: kein Vorschlag, auch wenn Mittwoch frei wäre
+	off := newUser(t, map[string]any{"catchup": true, "plan": plan}, "pause")
+	off.Set("progress", map[string]any{"v": 1, "breaks": []map[string]any{{"from": "2026-12-08", "to": "2026-12-08"}}})
+	if err := s.app.Save(off); err != nil {
+		t.Fatal(err)
+	}
 	done := newUser(t, map[string]any{"catchup": true, "plan": plan}, "done")
 	save(t, "sessions", map[string]any{"user": done.Id, "kind": "kraft", "started": tue.AddDate(0, 0, -1).Add(9 * time.Hour).UTC()})
 	s.RunScheduled(tue)

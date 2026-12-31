@@ -88,7 +88,7 @@ test('Picker: archivierte Übung fehlt, Filter nach Muskelgruppe, eigene Übung 
 
 	// Anleitung im selben Sheet, dann übernehmen: Erfassung wechselt auf Zeit
 	await rows.filter({ hasText: 'Unterarmstütz (Plank)' }).getByRole('button', { name: /^Anleitung: / }).click();
-	await expect(sheet).toContainText('Erfassung: Zeit');
+	await expect(sheet).toContainText('Haltezeit in Sekunden');
 	// Hauptaktion fest unten: ohne Scrollen sichtbar, obwohl Bild und Hilfetext höher sind als das Sheet
 	await expect(sheet.locator('.stage').locator(SHOWN)).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Diese Übung nehmen' })).toBeInViewport();

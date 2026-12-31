@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { UNDO_MS, UNDO_SET_MS, stamp, expired, remaining, admit } from '../../src/lib/undoClock.js';
 import { routineLabel } from '../../src/lib/routineName.js';
-import { unit, times } from '../../src/lib/format.js';
+import { unit, kcalRange, times } from '../../src/lib/format.js';
 import { netOnly, loadRefUnit, sinceText, WORD_LATER, WORD_NOT_DONE } from '../../src/lib/words.js';
 import { liveState, lastInput, FORGOTTEN_MS } from '../../src/lib/liveGate.js';
 import { suspiciousSet, checkText } from '../../src/lib/suspicious.js';
@@ -80,7 +80,10 @@ test('M-13: dieselben Fälle wie RoutineLabel in Go (backend/push/testdata/routi
 
 test('Zahl und Einheit bleiben zusammen (L-V21-Helfer)', () => {
 	assert.equal(unit(76, 'min'), `76${NB}min`);
-	assert.equal(unit(308, 'kcal', { approx: true }), `ca.${NB}308${NB}kcal`);
+	assert.equal(kcalRange({ low: 664, high: 871 }), `ca.${NB}660–\u2060870${NB}kcal`, 'Bereich, auf 10 gerundet');
+	assert.equal(kcalRange({ low: 31, high: 34 }), `ca.${NB}30${NB}kcal`, 'gleiche Enden: eine Zahl');
+	assert.equal(kcalRange({ low: 2, high: 4 }), `unter${NB}10${NB}kcal`, 'nie „ca. 0 kcal“');
+	assert.equal(kcalRange({ low: 4, high: 11 }), `bis${NB}10${NB}kcal`);
 	assert.equal(unit(62.5, 'kg'), `62,5${NB}kg`);
 	assert.equal(unit(16, 'kg je Hantel'), `16${NB}kg${NB}je${NB}Hantel`);
 	assert.equal(times(2, 'Kraft'), `2×${NB}Kraft`);

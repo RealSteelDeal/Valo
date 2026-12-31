@@ -44,7 +44,7 @@
 	<Stepper value={ausdauerView} min={0} max={6} label="Ausdauer: Tage pro Woche" onchange={(v) => (form.ausdauer = v)} />
 </div>
 {#if chosenGoals.length}
-	<Disclosure variant="info" summary="Gewichten">
+	<Disclosure variant="info" summary="Wie wichtig?">
 		{#each chosenGoals as g (g.key)}
 			<div class="ob-goalrow">
 				<span id="og-{g.key}">{g.label}</span>

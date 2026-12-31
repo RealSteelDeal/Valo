@@ -28,7 +28,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 
-	let { range, entries = [], activities = [], goal, exercises = [], first = null, now = new Date(), pauseDay = () => null, onopen } = $props();
+	let { range, entries = [], activities = [], goal, exercises = [], first = null, now = new Date(), pauseDay = () => null, onopen, onbrisk = () => {} } = $props();
 
 	const LOAD_WEEKS = 12;
 	const parse = (v) => (v instanceof Date ? v : serverDate(v));
@@ -79,7 +79,7 @@
 			if (!w) return [];
 			return [
 				{ key: 'kraft', label: 'Kraft', value: String(w.kraft), lines: w.kraftSoll ? [`von ${w.kraftSoll}`] : [] },
-				{ key: 'ausdauer', label: 'Ausdauer', value: fmtNum(w.zone2, 0), unit: `${NBSP}min`, lines: [...(w.soll ? [`von ${w.soll}${NBSP}min`] : []), ...(w.extra ? [`davon ${fmtNum(w.extra, 0)}${NBSP}min zügig ×2`] : []), ...(w.outside ? [`davon ${fmtNum(w.outside, 0)}${NBSP}min sonstige Aktivitäten`] : [])] }
+				{ key: 'ausdauer', label: 'Ausdauer', value: fmtNum(w.zone2, 0), unit: `${NBSP}min`, lines: [...(w.soll ? [`von ${w.soll}${NBSP}min`] : []), ...(w.extra || w.outside ? [{ text: w.extra ? 'zügig ×2' : 'mit Aktivitäten', info: { label: w.extra ? 'Warum: zügig doppelt' : 'Warum: mit Aktivitäten', onclick: () => onbrisk(w) } }] : [])] }
 			];
 		}
 		return [

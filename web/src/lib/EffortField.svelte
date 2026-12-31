@@ -21,7 +21,7 @@
 <div class="effort {cls}">
 	<span class="ef-q" id="{uid}-q">{title}</span>
 	{#if has}<p class="ef-val" aria-hidden="true"><b>{value}</b><span class="ef-w">{rpeLabel(Number(value))}</span></p>{/if}
-	<ScaleSlider bind:value min={1} max={10} labelledby="{uid}-q" thumbNum={false} valueText={(v) => `Anstrengung ${v}/10 · ${rpeLabel(v)}`} ends={['1 leicht', '10 maximal']} {onchange} />
+	<ScaleSlider bind:value min={1} max={10} labelledby="{uid}-q" thumbNum={false} valueText={(v) => `Anstrengung ${v}/10 · ${rpeLabel(v)}`} ends={['1 sehr leicht', '10 maximal']} {onchange} />
 	{#if fromSuggestion}<p class="ef-note">Vorschlag aus der Reserve deiner Sätze. Schieben, wenn es sich anders angefühlt hat.</p>
 	{:else if !has}<p class="ef-note">Noch offen. Zum Angeben antippen oder schieben.</p>
 	{:else}<button type="button" class="tl-textbtn ef-clear" onclick={clear}>Wert entfernen</button>{/if}

@@ -560,12 +560,6 @@ export function buildBackfillEntry(form, { routine = null, plan = null, clientId
 const filled = (v) => v !== '' && v != null && Number.isFinite(Number(String(v).replace(',', '.')));
 // Hat ein Satz alle Werte seiner Erfassungsart?
 const setFilled = (s, tracking) => (tracking === 'time' ? filled(s.seconds) && Number(String(s.seconds).replace(',', '.')) > 0 : tracking === 'bodyweight' ? filled(s.reps) : filled(s.kg) && filled(s.reps));
-/** Hat jeder Satz einer Übung schon Werte (aus „Letztes Mal“ vorbelegt)? Ohne Vorwert bleibt die Übung offen. */
-export function prefilled(ex) {
-	if (!ex?.sets?.length) return false;
-	return ex.sets.every((s) => setFilled(s, ex.tracking));
-}
-
 /**
  * Werte einer Übung in einer Zeile: gleiche Sätze hintereinander zusammengefasst („3 × 42,5 kg × 12“), sonst je Satz mit „ · “.
  * Ein Satz ohne alle Werte heißt „offen“ (nie „0 kg × 0“, das sähe vorbelegt aus); ganz ohne Werte „Noch keine Werte“.

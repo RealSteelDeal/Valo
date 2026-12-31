@@ -34,13 +34,18 @@ export const PULS = {
 
 // Bereich fertig (je Block-Art). Vorbereitung nur, wenn alle Haken gesetzt sind; Dehnen nur ohne weggelassenen Rest
 // (Regel 8: „alles“ nur, wenn nichts weggelassen wurde) – das entscheidet der Aufrufer über `whole`.
+// Seit 31. 12. 2026 nennt jeder Vorrat in allen Fassungen bis auf eine den Wert (E-047); {on} = Gerät des Teils.
+export const ON_DEVICE = {
+	rad: 'auf dem Rad', crosstrainer: 'auf dem Crosstrainer', laufband_gehen: 'auf dem Laufband', laufband_laufen: 'auf dem Laufband',
+	rudern: 'am Rudergerät', stepper: 'auf dem Stepper', gehen: 'draußen', laufen: 'draußen'
+};
 export const BLOCK = {
-	warm: ['{n}\u00a0Minuten aufgewärmt, jetzt geht es los.', 'Warm bist du, gut gestartet.', 'Aufwärmen erledigt, der Anfang ist gemacht.'],
-	prep: ['Vorbereitung erledigt.', 'Alle {n}\u00a0Übungen der Vorbereitung gemacht.', 'Vorbereitung komplett, jetzt kann es losgehen.'],
-	kraft: ['{n}\u00a0Sätze erledigt, starke Arbeit.', '{n}\u00a0Sätze an {k}\u00a0Übungen, alles drin.', 'Kraft erledigt, darauf kannst du stolz sein.'],
+	warm: ['{n}\u00a0Minuten aufgewärmt, jetzt geht es los.', 'Warm. {n}\u00a0min {on}.', 'Aufwärmen erledigt, der Anfang ist gemacht.'],
+	prep: ['Vorbereitung erledigt: {n}\u00a0Übungen.', 'Alle {n}\u00a0Übungen der Vorbereitung gemacht.', 'Vorbereitung komplett, jetzt kann es losgehen.'],
+	kraft: ['{n}\u00a0Sätze erledigt, starke Arbeit.', '{n}\u00a0Sätze an {k}\u00a0Übungen, alles drin.', 'Kraft erledigt: {n}\u00a0Sätze.'],
 	cardio: ['{n}\u00a0Minuten Ausdauer im Kasten.', '{n}\u00a0Minuten, die zählen zum Soll.', 'Locker und gleichmäßig, genau so.'],
-	cool: ['{n}\u00a0Minuten ausgelaufen, gleich hast du es.', 'Cool-down erledigt, gut gemacht.', 'Schön ausgelaufen, fast fertig.'],
-	stretch: ['{n}\u00a0Dehnungen erledigt.', 'Alles gedehnt, die Einheit ist rund.', 'Fertig gedehnt, gut gemacht.']
+	cool: ['{n}\u00a0Minuten ausgelaufen, gleich hast du es.', '{n}\u00a0min ausgelaufen.', 'Schön ausgelaufen, fast fertig.'],
+	stretch: ['{n}\u00a0Dehnungen erledigt.', 'Alles gedehnt, die Einheit ist rund.', 'Fertig gedehnt: {n}\u00a0Übungen.']
 };
 
 // Neuer Bestwert nach einem Satz (WK2-Rest, 25. 12. 2026): kurz, mit Wert, jede Fassung nennt „Bestwert“ (der Hinweis
@@ -155,7 +160,7 @@ export function blockLine(kind, sid, v = {}, n = 0) {
 	let pool = BLOCK[kind];
 	if (!pool) return null;
 	// „alles“ nur, wenn nichts weggelassen wurde (Regel 8)
-	if (v.whole === false) pool = pool.filter((t) => !/\balles\b|^Alle |komplett|erledigt, darauf/i.test(t));
+	if (v.whole === false) pool = pool.filter((t) => !/\balles\b|^Alle |komplett/i.test(t));
 	return pick(`bl-${kind}`, sid, filled(pool, v), n);
 }
 

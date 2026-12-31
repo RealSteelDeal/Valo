@@ -44,6 +44,14 @@ test('Stockfotos: nur Unsplash-Lizenz, jeder Nachweis mit Fotograf und Seite in 
 	}
 });
 
+// Lukas 31. 12. 2026: dunkle Fotos lassen auf der Heute-Karte kaum erkennen, wer trainiert. `light` misst das Skript.
+test('Stockfotos: Ausdauer-Fotos der Heute-Karte sind hell genug', () => {
+	for (const [key, s] of Object.entries(SUMS)) {
+		assert.ok(Number.isFinite(s.light), key);
+		if (key.startsWith('hero_ausdauer_')) assert.ok(s.light >= 60, `${key}: Helligkeit ${s.light}, mindestens 60`);
+	}
+});
+
 const keyOf = (p) => Object.keys(PHOTOS).find((k) => PHOTOS[k] === p);
 const poolOf = (kind, sex) => Object.keys(PHOTOS).filter((k) => k.startsWith(`hero_${kind}_${sex}_`));
 

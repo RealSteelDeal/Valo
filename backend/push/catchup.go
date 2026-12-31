@@ -162,6 +162,10 @@ func (s *Service) catchUp(user *core.Record, set Settings, local time.Time) erro
 		}
 	}
 	ti := (int(local.Weekday()) + 6) % 7
+	// Beginnt heute eine Pause, kommt kein Vorschlag zum Nachholen (31. 12. 2026)
+	if days[ti].Paused {
+		return nil
+	}
 	miss, when, missed, ok := FindCatchUp(days, ti, first, func(i int) int { return (i + 1) % 7 })
 	if !ok || len(missed) == 0 || missed[len(missed)-1] != ti-1 {
 		return nil

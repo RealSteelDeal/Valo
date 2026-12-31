@@ -375,7 +375,7 @@ test('plan_trace bleibt beim Bearbeiten erhalten: Server nur geänderte Felder, 
 });
 
 test('Nachtragen-Kurzzeile (Einfach 3.3): gleiche Sätze zusammengefasst, je Erfassungsart; vorbelegt nur mit allen Werten', async () => {
-	const { setsLine, prefilled } = await import('../../src/lib/edit.js');
+	const { setsLine } = await import('../../src/lib/edit.js');
 	const w = (kg, reps) => ({ kg, reps, seconds: '', type: '' });
 	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('42,5', '12'), w('42.5', '12'), w('42,5', '12')] }), '3 × 42,5\u00a0kg\u00a0×\u00a012');
 	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('40', '12'), w('40', '12'), w('35', '10')] }), '2 × 40\u00a0kg\u00a0×\u00a012 · 35\u00a0kg\u00a0×\u00a010');
@@ -386,12 +386,6 @@ test('Nachtragen-Kurzzeile (Einfach 3.3): gleiche Sätze zusammengefasst, je Erf
 	assert.equal(setsLine({ tracking: 'bodyweight', sets: [w('', ''), w('', '')] }), 'Noch keine Werte');
 	assert.equal(setsLine({ tracking: 'time', sets: [{ seconds: '', kg: '' }] }), 'Noch keine Werte');
 	assert.equal(setsLine({ tracking: 'weight_reps', sets: [w('40', '12'), w('', '12'), w('', '')] }), '40\u00a0kg\u00a0×\u00a012 · 2 × offen');
-	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('42,5', '12'), w('42,5', '12')] }), true);
-	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('', '')] }), false, 'ohne Vorwert offen');
-	assert.equal(prefilled({ tracking: 'weight_reps', sets: [w('40', '12'), w('', '12')] }), false);
-	assert.equal(prefilled({ tracking: 'bodyweight', sets: [w('0', '12')] }), true);
-	assert.equal(prefilled({ tracking: 'time', sets: [{ seconds: '', kg: '0', reps: '0' }] }), false);
-	assert.equal(prefilled({ tracking: 'weight_reps', sets: [] }), false);
 });
 
 // Korrektur A3 (Bearbeiten): Der Batch ist ausgeführt, die Antwort fehlt ganz (Status 0). Der zweite Versuch rechnet

@@ -107,7 +107,7 @@
 	import { play, moments, glowOnce, drawIcon, space, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
 	import { recordShine, sparks, flipSet } from '$lib/fx';
 	import { countPlan, countStage, crossed, hintMarks, kmFromSpeed, HINT_MIN_SEC } from '$lib/countdown';
-	import { countdownHint, blockLine, recordLine, lastSetLine } from '$lib/voice';
+	import { countdownHint, blockLine, ON_DEVICE, recordLine, lastSetLine } from '$lib/voice';
 	import { holder, rubber, velocity, commits, settleMs, sample, reducedMotion, EASE_OUT } from '$lib/gesture';
 	import { withExtras, cardioSections, nextExtraId, clampSeconds, MAX_SECONDS, timerRan, timerOver, overQuestion, migrateParts, skippable, partPrefill, prefillDevice, partWindows, phaseOf, roleOf, CARDIO_BLOCK } from '$lib/sections';
 
@@ -470,7 +470,8 @@
 		if (b.type === 'cardio') {
 			const role = b.cardio?.role === 'warm' ? 'warm' : b.cardio?.role === 'cool' ? 'cool' : 'cardio';
 			const n = items.filter((x) => x.block === blockId && x.type === 'timer' && !dropped(x)).reduce((a, x) => a + timerMinutes(x), 0);
-			return n > 0 ? blockLine(role, s.sid, { n }, nth) : null;
+			const on = [...new Set(items.filter((x) => x.block === blockId && x.type === 'timer' && !dropped(x)).map((x) => devOf(x)))];
+			return n > 0 ? blockLine(role, s.sid, { n, on: on.length === 1 ? ON_DEVICE[on[0]] : null }, nth) : null;
 		}
 		if (b.type === 'sets') {
 			const withSets = its.filter((x) => setsOf(x).some(isWork));
@@ -1048,6 +1049,11 @@
 		const it = cur.items.find((x) => x !== solo && !dropped(x) && !isDone(x));
 		return it ? { it, letter: String.fromCharCode(65 + cur.items.indexOf(it)) } : null;
 	});
+
+	/** Zeit von Hand pausiert und vergessen: Wer wieder etwas erfasst, trainiert, also läuft sie weiter (31. 12. 2026, E-008). */
+	function wakeClock() {
+		if (!s.ended && !s.clock.since) s.clock.since = Date.now();
+	}
 
 	function toggleClock() {
 		const c = s.clock;
@@ -1654,6 +1660,7 @@
 			const noKg = it.tracking === 'weight_reps' && before === 0 && i === 0 && String(input(it).kg ?? '').trim() === '';
 			const was = isDone(it); // ein Satz über die geplante Zahl hinaus beginnt keinen neuen Übergang
 			// `at`: Zeit der Eingabe (vergessene Einheit, L-G01); der Upload übernimmt nur die bekannten Felder
+			wakeClock();
 			while (list.length <= i) list.push({ ...(recs ? recs[list.length - before] : rec), at: Date.now(), ...(why ? { check: why.kind, checkLast: why.lastKg } : {}) });
 			// Regler folgt dem nächsten Satz (Sollwerte je Satz, 18. 12. 2026); Rückgängig stellt ihn wieder her
 			const inp = inputOf(it);
@@ -1921,6 +1928,7 @@
 			return;
 		}
 		w.done = true;
+		wakeClock();
 		rirAsk = null;
 		haptic('light');
 		showToast('Aufwärmsatz erfasst', () => { const x = s.warm?.[warmId(it)]?.[i]; if (x) x.done = false; });
@@ -1955,6 +1963,7 @@
 		const d = { kg: v.kg, reps: v.reps, ...(v.failure ? { failure: true } : {}) };
 		if (edit) drops[j] = d;
 		else {
+			wakeClock();
 			drops.push(d);
 			rirAsk = null;
 			haptic('light');
@@ -2059,6 +2068,7 @@
 			if (t.left <= 0) t.over = true; // das Ende ist schon gemeldet
 			durOpen[it.id] = false; // „Anpassen“ gibt es nur am stehenden Timer
 			if (s.fin.parts?.[it.id]?.device) actsOpen[it.id] = false; // Kacheln zu, der Ring steht wieder im Bild (E-019)
+			wakeClock();
 			t.since = Date.now();
 			t.runs = [...(t.runs || []), [t.since, null]];
 			if (t.left > 0) scheduleTimer(it);
@@ -2192,6 +2202,7 @@
 			haltTimer(it);
 		}
 		if (s.checks[it.id]) {
+			wakeClock();
 			startTransition(i, was, false, btn);
 			// E1 b: Haken zeichnet sich (reduziert sofort da)
 			tick().then(() => drawIcon(btn?.querySelector('svg')));
@@ -2575,7 +2586,7 @@
 								<button class="info more" aria-haspopup="dialog" aria-label="Mehr zu {it.name}" onclick={() => openMore(it)}><Ellipsis /></button>
 							{/if}
 							{#if it.type === 'check' && !dropped(it)}
-								{#if it.hold}<HoldTimer {it} done={!!s.checks[it.id] || omitted(it)} ondone={() => { if (!s.checks[it.id]) toggleCheck(it); }} />{/if}
+								{#if it.hold}<HoldTimer {it} onstart={wakeClock} done={!!s.checks[it.id] || omitted(it)} ondone={() => { if (!s.checks[it.id]) toggleCheck(it); }} />{/if}
 								<button class="box chk" aria-pressed={!!s.checks[it.id]} aria-label="Erledigt: {it.name}" onclick={(e) => toggleCheck(it, e)}><Check strokeWidth={3} /></button>
 							{/if}
 						</div>
@@ -2944,7 +2955,7 @@
 	.rrir { margin: 2px 0 10px; }
 	/* Reserve-Frage auf der Umkehrfläche: Text und Knöpfe in --background wie −15 s/+15 s, gewählt im Akzent der Fläche (Skizze komplett-07) */
 	.rrir :global(.rt) { color: var(--background); font-size: var(--fs-base); }
-	.rrir :global(.rgrid button), .rrir :global(.fail span) { background: transparent; color: var(--background); border-color: currentColor; }
+	.rrir :global(.rgrid button) { background: transparent; color: var(--background); border-color: currentColor; }
 	.rrir :global(.rgrid button[aria-checked='true']) { background: var(--rest-accent); border-color: var(--rest-accent); color: var(--on-rest-accent); box-shadow: none; }
 	.rrir :global(.tl-info) { color: var(--background); }
 	.rbtns { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }

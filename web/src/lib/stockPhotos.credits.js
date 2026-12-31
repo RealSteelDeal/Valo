@@ -158,8 +158,8 @@ export const PHOTO_CREDITS = {
 	},
 	"hero_ausdauer_f_5": {
 		"title": "Frau am Crosstrainer",
-		"creator": "ŞULE MAKAROĞLU",
-		"page": "https://unsplash.com/photos/woman-on-elliptical-trainer-8opGXsff3uc"
+		"creator": "Centre for Ageing Better",
+		"page": "https://unsplash.com/photos/a-person-working-out-in-a-gym-dHHcDjMcN_I"
 	},
 	"hero_ausdauer_f_6": {
 		"title": "Frau am Crosstrainer vor Grünpflanzen",
@@ -167,9 +167,9 @@ export const PHOTO_CREDITS = {
 		"page": "https://unsplash.com/photos/a-woman-using-a-weight-machine-DV0wPwNszcA"
 	},
 	"hero_ausdauer_f_7": {
-		"title": "Frau am Crosstrainer im Studio",
-		"creator": "Ikrom Chinaski",
-		"page": "https://unsplash.com/photos/woman-in-black-tank-top-and-blue-denim-shorts-standing-on-black-metal-staircase-7j5EjGIcBgE"
+		"title": "Frau auf dem Air-Bike vor Ziegelwand",
+		"creator": "Virgyl Sowah",
+		"page": "https://unsplash.com/photos/woman-using-exercise-equipment-at-gym-kzxTd6N0mOo"
 	},
 	"hero_ausdauer_f_8": {
 		"title": "Frau am Stepper",
@@ -187,9 +187,9 @@ export const PHOTO_CREDITS = {
 		"page": "https://unsplash.com/photos/a-woman-working-out-on-an-exercise-bike-Ld1ji2KkyWY"
 	},
 	"hero_ausdauer_f_11": {
-		"title": "Frau am Rudergerät",
-		"creator": "Marvin Cors",
-		"page": "https://unsplash.com/photos/a-woman-squatting-on-a-bench-in-a-gym-W0lQWwlXww8"
+		"title": "Frau auf dem Stepper am Fenster",
+		"creator": "Amie Johnson",
+		"page": "https://unsplash.com/photos/woman-wearing-white-tank-top-exercising-on-gym-equipment-nZ3AItyCNpw"
 	},
 	"hero_ausdauer_f_12": {
 		"title": "Frau zieht am Rudergerät",
@@ -247,9 +247,9 @@ export const PHOTO_CREDITS = {
 		"page": "https://unsplash.com/photos/a-man-on-a-stationary-bike-in-a-gym-bMkI3R1ho2Q"
 	},
 	"hero_ausdauer_m_6": {
-		"title": "Mann auf dem Spinning-Rad",
-		"creator": "Salah Regouane",
-		"page": "https://unsplash.com/photos/a-man-on-a-stationary-bike-in-a-gym-QMDTb5_Uh40"
+		"title": "Mann auf dem Air-Bike",
+		"creator": "Gard Pro",
+		"page": "https://unsplash.com/photos/a-man-using-a-machine-in-a-gym-7eBHTcyVT4A"
 	},
 	"hero_ausdauer_m_7": {
 		"title": "Mann auf dem Ergometer",
@@ -257,9 +257,9 @@ export const PHOTO_CREDITS = {
 		"page": "https://unsplash.com/photos/a-man-riding-a-stationary-bike-in-a-gym-ySODXQIGI9U"
 	},
 	"hero_ausdauer_m_8": {
-		"title": "Mann zieht am Rudergerät",
-		"creator": "Sergio Kian",
-		"page": "https://unsplash.com/photos/a-man-riding-a-machine-in-a-gym-HL2w_WqlKdE"
+		"title": "Mann auf dem Rollentrainer",
+		"creator": "gabbiistudios",
+		"page": "https://unsplash.com/photos/man-riding-stationary-bike-in-studio-PEbvRfsJvuE"
 	},
 	"hero_ausdauer_m_9": {
 		"title": "Mann am Stepper",

@@ -334,6 +334,8 @@
 		color: var(--primary-ink); font: 600 15px/1.2 var(--font-sans); text-transform: none; letter-spacing: normal; text-decoration: none;
 	}
 	.tl-textbtn--info { color: var(--info-ink); }
+	/* Klar: Textknöpfe haben dort fast die Textfarbe, die Linie macht sie als Knopf erkennbar (31. 12. 2026) */
+	:root[data-theme='klar'] .tl-textbtn { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 
 	/* Info-Knopf (Verschlanken N10, InfoButton.svelte): sichtbar ein Punkt --info-dot in --info-soft mit 1 px
 	   --control-border und eigenem „i“ in --info-ink, offen gefüllt --info/--on-info; Trefferfläche 44 × 44 über

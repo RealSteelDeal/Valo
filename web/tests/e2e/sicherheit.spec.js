@@ -151,7 +151,9 @@ test('Zweites Gerät: gesperrt mit Hinweisen, falsche Passphrase, Entsperren mit
 	await expect(note).toContainText('verschlüsselt und auf diesem Gerät noch gesperrt');
 	await expect(page.getByRole('button', { name: 'Speichern' })).toHaveCount(0);
 	await shot(page, 'training-gesperrt');
-	await note.getByRole('link', { name: 'Entsperren' }).click();
+	// der Hinweis ist der ganze Bildschirm: „Entsperren“ als Hauptknopf darunter (31. 12. 2026)
+	await expect(page.getByText('Alle Fragen sind freiwillig.')).toHaveCount(0);
+	await page.getByRole('link', { name: 'Entsperren' }).click();
 	await expect(page).toHaveURL(/\/einstellungen\/sicherheit$/);
 	await expect(page.getByText('Gesperrt auf diesem Gerät')).toBeVisible();
 	await shot(page, 'gesperrt');

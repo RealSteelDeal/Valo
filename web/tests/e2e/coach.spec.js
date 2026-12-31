@@ -147,7 +147,7 @@ test('Neue Einschränkung: Vorschläge des Bereichs vorgewählt, Notiz', async (
 	await expect(sheet.locator('[data-take]')).toBeEnabled();
 	// L-Z09: Vorbelegung und Menge stehen vor dem Tipp
 	await expect(sheet.locator('[data-preset]')).toHaveText('Für Knie vorgewählt: 2× Nur Hinweis. Das änderst du unter „Belastungen“.');
-	await expect(sheet.locator('[data-take]')).toHaveText('2 übernehmen');
+	await expect(sheet.locator('[data-take]')).toHaveText('2 Belastungen übernehmen');
 	await expect(sheet.getByRole('radio', { name: 'Chronisch' })).toHaveAttribute('aria-checked', 'false');
 	await expect(sheet.getByRole('radio', { name: /^Hinweis: Tiefe Kniebeugung unter Last$/ })).toHaveAttribute('aria-checked', 'true');
 	await sheet.getByRole('radio', { name: 'Links' }).click();
@@ -485,7 +485,7 @@ test('E6 „Was fällt schwer?“: ohne Körperdaten aus, kein „Automatisch an
 
 // E2 (Konzept 3.7): Ziele als Chips mit Häkchen; gewählt mit „sehr wichtig“ (G), „Gewichten“ aufklappbar, Zielgewicht-Zeile.
 // Nicht gewählt ist ein abgewählter Chip, nie eine getönte Fläche (N7).
-test('Ziele: Chips mit Häkchen, Gewichten aufklappbar, Zielgewicht-Zeile, Teaser nach Gewicht', async ({ page }) => {
+test('Ziele: Chips mit Häkchen, „Wie wichtig?“ aufklappbar, Zielgewicht-Zeile, Teaser nach Gewicht', async ({ page }) => {
 	const p = presetRoutines({ phase: 'b' });
 	p.user.profile = { sex: 'm', birth_year: 1980, weight_kg: 90, height_cm: 180, goal_kg: 85 };
 	const db = await mockApi(page, { preset: p });
@@ -494,13 +494,13 @@ test('Ziele: Chips mit Häkchen, Gewichten aufklappbar, Zielgewicht-Zeile, Tease
 	const goal = await question(page, 'goal');
 	const kraft = goal.getByRole('button', { name: 'Kraft', exact: true });
 	await expect(kraft).toHaveAttribute('aria-pressed', 'false');
-	await expect(goal.getByText('Gewichten')).toHaveCount(0);
+	await expect(goal.getByText('Wie wichtig?')).toHaveCount(0);
 	await kraft.click();
 	await expect(kraft).toHaveAttribute('aria-pressed', 'true');
 	await goal.getByRole('button', { name: 'Gewicht', exact: true }).click();
 	await expect(goal.locator('[data-weight-line]')).toBeVisible();
 	await expect(goal.locator('[data-weight-line]')).not.toContainText('90');
-	await goal.getByText('Gewichten').click();
+	await goal.getByText('Wie wichtig?').click();
 	await expect(goal.getByRole('radio', { name: 'sehr wichtig: Kraft' })).toHaveAttribute('aria-checked', 'true');
 	await expect(goal.getByRole('radio', { name: 'keine Angabe: Kraft' })).toHaveCount(0);
 	await goal.getByRole('radio', { name: 'am wichtigsten: Gewicht' }).click();

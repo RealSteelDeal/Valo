@@ -172,7 +172,7 @@ export function sessionEnergy(session, profile, now = new Date()) {
 		low: Math.round(sum('low', base.kcal + base.see)),
 		high: Math.round(sum('high', Math.max(0, base.kcal - base.see))),
 		gross: Math.round(parts.reduce((a, p) => a + p.met * kg * (p.minutes / 60), 0)),
-		parts: parts.map((p) => ({ ...p, active: Math.round(active(p.met, p.minutes, base.kcal)) }))
+		parts: parts.map((p) => ({ ...p, active: Math.round(active(p.met, p.minutes, base.kcal)), kcal: { low: active(p.low, p.minutes, base.kcal + base.see), high: active(p.high, p.minutes, Math.max(0, base.kcal - base.see)) } }))
 	};
 }
 

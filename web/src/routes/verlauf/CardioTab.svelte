@@ -76,15 +76,6 @@
 			{#if cJourney.estimated}<p class="mute jmin" data-testid="journey-note">„Geschätzt“ ist zurückgerechnet, nicht gemessen, und zählt nicht zu Bestwerten.</p>{/if}
 		</section>
 	{/if}
-	<!-- Wert und Zeitraum direkt am Diagramm statt als eigene Bedienzeilen oben (V10) -->
-	<div class="cctl">
-		{#if cMetrics.length > 1}
-			<div class="cchips" role="radiogroup" use:radioGroup aria-label="Wert">
-				{#each cMetrics as k (k)}<Chip checked={cKey === k} onclick={() => (hs.cMetric = k)}>{metricLabel(k, cDevice)}</Chip>{/each}
-			</div>
-		{/if}
-		<Segment options={PERIODS.map(([key, label]) => ({ key, label }))} value={cPeriod} label="Zeitraum" size="sm" onchange={(v) => (hs.cPeriod = v)} />
-	</div>
 	{#if cSeries.length}
 		<section data-testid="cardio-chart">
 			<h3>{metricTitle(cKey, cDevice)}</h3>
@@ -105,6 +96,15 @@
 	{:else}
 		<p class="mute cnote">In diesem Zeitraum gibt es keine Ausdauer-Teile mit diesem Gerät.</p>
 	{/if}
+	<!-- Diagramm zuerst, Wert und Zeitraum darunter (Lukas 31. 12. 2026; vorher direkt darüber, V10) -->
+	<div class="cctl">
+		{#if cMetrics.length > 1}
+			<div class="cchips" role="radiogroup" use:radioGroup aria-label="Wert">
+				{#each cMetrics as k (k)}<Chip checked={cKey === k} onclick={() => (hs.cMetric = k)}>{metricLabel(k, cDevice)}</Chip>{/each}
+			</div>
+		{/if}
+		<Segment options={PERIODS.map(([key, label]) => ({ key, label }))} value={cPeriod} label="Zeitraum" size="sm" onchange={(v) => (hs.cPeriod = v)} />
+	</div>
 	{#if cTrend}<p class="ctrend" data-testid="cardio-pulse"><HeartPulse aria-hidden="true" /><span>{cTrend}</span></p>{/if}
 	{#if cBests.length}
 		<section class="cbest" data-testid="cardio-bests">
@@ -136,10 +136,12 @@
 			</div>
 		</Disclosure>
 	{/if}
+{:else if !entries.length}
+	<StartEmpty icon={HeartPulse} title="Noch keine Einheit" size="large" card text="Nach deiner ersten Einheit siehst du hier, wie sich deine Ausdauer entwickelt." class="vempty" data-empty="" />
 {:else if !entries.some((e) => e.cardio?.length)}
-	<StartEmpty icon={HeartPulse} text="Nach deiner ersten Einheit siehst du hier, wie sich deine Ausdauer entwickelt." class="vempty" data-empty="" />
+	<StartEmpty icon={HeartPulse} title="Noch keine Ausdauer" size="large" card text="Nach deinem ersten Ausdauer-Teil siehst du hier, wie sich deine Ausdauer entwickelt." class="vempty" data-empty="" />
 {:else}
-	<EmptyState icon={HeartPulse} size="small" text="Noch keine Ausdauer-Werte. Trag Watt, Tempo oder Strecke in der Einheit am Timer oder im Abschluss ein." class="vempty" />
+	<EmptyState icon={HeartPulse} card text="Noch keine Ausdauer-Werte. Trag Watt, Tempo oder Strecke in der Einheit am Timer oder im Abschluss ein." class="vempty" />
 {/if}
 
 <style>

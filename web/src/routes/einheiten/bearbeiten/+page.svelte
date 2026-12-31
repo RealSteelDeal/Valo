@@ -20,7 +20,7 @@
 	import { reachedServer, noConnection, failReason } from '$lib/safeSend';
 	import { loadCatalog, routines, sessionPlan, cachedLastValues, rememberLastValues } from '$lib/data';
 	import { readOutbox, changePending, flush, enqueue, newClientId, updateUploaded, splitOff, FULL_TEXT } from '$lib/outbox';
-	import { loadServerForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, formExercise, emptySet, prefilled, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
+	import { loadServerForm, pendingToForm, validate, buildChanges, saveServer, applyToPending, formExercise, emptySet, exEmpty, backfillForm, buildBackfillEntry, toLocalInput, fromLocalInput, num } from '$lib/edit';
 	import { isWarmup } from '$lib/sets';
 	import { planSeconds } from '$lib/budget';
 	import { readNotify } from '$lib/notify';
@@ -202,7 +202,7 @@
 			newRoutine = routineList.find((t) => t.id === d.routineId) || null;
 			newPlan = planOf(newRoutine, new Date(d.pick?.started || Date.now()));
 			original = d.orig || structuredClone(d.form);
-			exOpen = Object.fromEntries(d.form.exercises.map((x) => [x.key, true]));
+			exOpen = {};
 		}
 		form = d.form;
 		editing = true;
@@ -375,8 +375,8 @@
 		newPlan = planOf(picked, date);
 		form = backfillForm({ routine: newRoutine, plan: newPlan, kind: pick.kind, started: date, duration_min: Math.round(num(pick.duration)), last: cachedLastValues(), cardioLast: readCardioLast(), exercises: catalog.exercises, history: safeHistory() });
 		original = structuredClone($state.snapshot(form));
-		// Kurzzeilen (Einfach 3.3): vorbelegte Übungen zugeklappt, ohne Vorwert offen
-		exOpen = Object.fromEntries(form.exercises.map((x) => [x.key, !prefilled(x)]));
+		// Kurzzeilen (Einfach 3.3): seit 31. 12. 2026 alle zugeklappt mit Planzeile
+		exOpen = {};
 		toast.clear(); // ein Rückgängig gehört zum vorigen Formular
 		tried = false;
 		left = {};
@@ -521,8 +521,27 @@
 	}
 	const dropped = $derived(mode === 'new' && form ? withoutEmpty(form).dropped : []);
 	function showDropped() {
-		const el = document.querySelector('main .dropping, main [data-edit^="cardio:"].dropping');
+		const el = document.querySelector('main [data-dropping]');
 		el?.scrollIntoView({ block: 'center' });
+	}
+	/** „Alle wie geplant“: füllt jede Übung ohne Eingabe mit den Werten vom letzten Mal und leere Ausdauer-Minuten mit den geplanten; Eingetragenes bleibt. */
+	function planAll() {
+		const owner = form;
+		const before = {};
+		for (const ex of form.exercises) {
+			if (!exEmpty(ex)) continue;
+			const sets = $state.snapshot(ex.sets);
+			if (fillPlanned(ex)) before[ex.key] = sets;
+		}
+		const n = Object.keys(before).length;
+		if (!n) return;
+		const mins = form.cardio.filter((c) => c.plannedMin && String(c.minutes ?? '').trim() === '');
+		for (const c of mins) c.minutes = String(c.plannedMin);
+		toast.show('Alles wie geplant', () => {
+			if (form !== owner) return;
+			for (const c of mins) c.minutes = '';
+			for (const ex of form.exercises) if (before[ex.key]) ex.sets = before[ex.key];
+		});
 	}
 	/** „Wie geplant“ (L-V06): Sätze mit dem Vorwert füllen, 5 s Rückgängig. */
 	function usePlanned(i) {
@@ -932,7 +951,7 @@
 		deviceOptions, removeCardio, show, cdetOpen, hasDetail, addCardio,
 		get form() { return form; },
 		get mode() { return mode; },
-		rowLabels, isOpen, dropExercise, catEx, openHelp, openSwap, openSet, exErrKeys, exErrText, addSetAndOpen, usePlanned, removeSet, addSet, openPicker,
+		rowLabels, isOpen, dropExercise, catEx, openHelp, openSwap, openSet, exErrKeys, exErrText, addSetAndOpen, usePlanned, planAll, removeSet, addSet, openPicker,
 		get exOpen() { return exOpen; },
 		rejectText, whenText, startEdit,
 		get rejected() { return rejected; },
