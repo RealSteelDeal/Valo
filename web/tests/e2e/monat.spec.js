@@ -2,14 +2,11 @@
 // gefeiert in der Zusammenfassung wie ein Meilenstein, am Konto gemerkt; Schalter „Erfolge zeigen“ aus = keine Zeile.
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines, presetSessions, startRoutine, endTraining, goToStep, showTab } from '../helpers/mock-api.js';
+import { weekMonthIn } from '../helpers/clock.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
 test.use({ ...iphone12, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
 
-const monthNow = () => {
-	const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Vienna' }));
-	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-};
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
 // Der Überblick zeigt ohne Einheit den Leerzustand: eine Einheit vor zwei Monaten (kein Einfluss auf den Monat)
 const withHistory = () => ({ ...presetRoutines(), ...presetSessions([{ started: daysAgo(60), sets: [{ key: 'bp', kg: 60, reps: 12 }] }]) });
@@ -31,7 +28,7 @@ test('EF-5 wählen: höchstens fünf Vorschläge aus dem Plan, gespeichert am Ko
 	await sheet.locator('[data-task="neu"]').click();
 	await sheet.getByRole('button', { name: 'Übernehmen' }).click();
 	await expect.poll(() => db.user.progress?.month?.task).toBe('neu');
-	expect(db.user.progress.month.m).toBe(monthNow());
+	expect(db.user.progress.month.m).toBe(weekMonthIn());
 	await expect(row).toHaveAttribute('data-state', 'open');
 	await expect(row).toContainText('Eine neue Übung ausprobieren · noch offen');
 	await expect(page.getByText(/verfehlt/)).toHaveCount(0);
@@ -43,7 +40,7 @@ test('EF-5 wählen: höchstens fünf Vorschläge aus dem Plan, gespeichert am Ko
 test('EF-5 geschafft: einmal gefeiert in der Zusammenfassung und am Konto gemerkt', async ({ page }) => {
 	const preset = { ...presetRoutines(), ...presetSessions([{ started: daysAgo(40), sets: [{ key: 'bp', kg: 60, reps: 12 }] }]) };
 	const db = await mockApi(page, { preset });
-	db.user.progress = { v: 1, pauses: [], celebrated: {}, month: { m: monthNow(), task: 'neu', at: new Date().toISOString() } };
+	db.user.progress = { v: 1, pauses: [], celebrated: {}, month: { m: weekMonthIn(), task: 'neu', at: new Date().toISOString() } };
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');

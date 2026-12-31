@@ -33,4 +33,6 @@ Nach dem Merge scheiterte `einheit-platz.spec.js:37` auf `main`, ausgerollt wurd
 
 Weitere Stellen mit demselben Muster: keine (`scrollTo` sonst nur beim Schrittwechsel, kein anderer unsichtbar gemessener Block in der Einheit).
 
+**Jahreswechsel:** Der Lauf nach Mitternacht (Wien) zeigte fünf Tests mit festen Annahmen zum Datum, die App rechnet richtig. Monatsaufgabe: Der Monat ist der des Donnerstags der Woche (`weekMonthIn` in `clock.js`). Pausen-Kalender: Der Montag liegt im Vormonat, `showDay` blättert vor und zurück. `hr.spec.js`: Alter statt festem Geburtsjahr. Gegenprobe: alle Dateien ohne eigene Zeitzone mit Datum 1. 1. 2027 gelaufen, 357 von 358 grün, der eine Ausreißer allein 6 von 6 grün (Backlog, wacklige Tests).
+
 iOS: gleicher Build, keine native Änderung; kommt mit dem nächsten TestFlight-Build.

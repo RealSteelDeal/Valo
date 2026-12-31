@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
-import { dateIn, addDays } from '../helpers/clock.js';
+import { dateIn, addDays, showDay } from '../helpers/clock.js';
 
 // Freiwilliger Pausengrund (Lukas 22. 12. 2026, Konzept docs/konzepte/wochenplan-pause.md 3.5): Chips im Pausen-Sheet nur
 // mit Einwilligung a2, der Grund geht nie als Klartext an den Server (Bestandskonto ohne Verschlüsselung: nur auf dem
@@ -16,8 +16,7 @@ async function customRange(page, from, to) {
 	const s = page.getByRole('dialog', { name: 'Eigener Zeitraum' });
 	const cal = s.getByTestId('range-calendar');
 	for (const k of [from, to]) {
-		for (let i = 0; i < 3 && !(await cal.locator(`[data-day="${k}"]`).count()); i++) await cal.getByRole('button', { name: 'Nächster Monat' }).click();
-		await cal.locator(`[data-day="${k}"]`).click();
+		await (await showDay(cal, k)).click();
 	}
 	return s;
 }

@@ -20,3 +20,16 @@ export const weekdayIn = (ms = Date.now(), tz = BROWSER_TZ) => noon(dateIn(ms, t
 
 /** Montag (YYYY-MM-DD) der Woche des Zeitpunkts in der Zeitzone des Browsers. */
 export const mondayIn = (ms = Date.now(), tz = BROWSER_TZ) => addDays(dateIn(ms, tz), -((weekdayIn(ms, tz) + 6) % 7));
+
+/** Monat (YYYY-MM), zu dem die laufende Woche zählt: der ihres Donnerstags, wie `taskMonth` in `monthTask.js`. */
+export const weekMonthIn = (ms = Date.now(), tz = BROWSER_TZ) => addDays(mondayIn(ms, tz), 3).slice(0, 7);
+
+/** Im Kalender eines Zeitraums bis zum Tag `ymd` blättern, vor oder zurück (Wochen gehen über den Monatswechsel). */
+export async function showDay(cal, ymd) {
+	const day = cal.locator(`[data-day="${ymd}"]`);
+	for (let i = 0; i < 3 && !(await day.count()); i++) {
+		const first = await cal.locator('[data-day]').first().getAttribute('data-day');
+		await cal.getByRole('button', { name: ymd < first ? 'Voriger Monat' : 'Nächster Monat' }).click();
+	}
+	return day;
+}
