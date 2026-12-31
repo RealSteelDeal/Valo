@@ -87,7 +87,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `koerper.spec.js` (11 Tests): Startseite: Gewicht heute eintragen, danach steht es als Zeile da; alter Gewicht-Link führt zu „Körper“
 - `monat.spec.js` (4 Tests): Monatsaufgabe (Erfolge EF-5, docs/konzepte/erfolge.md „EF-5“): wählen im Verlauf, Stand ohne „verfehlt“, einmal
 - `pause-c3.spec.js` (1 Test): Wochenplanung neu (20. 12. 2026, ersetzt L-S07 Variante B „Letzte Woche“ mit Wartezeit): Das Pausen-Sheet schlägt
-- `pause-karte.spec.js` (3 Tests): Pausen-Karte auf Start (30. 12. 2026): Foto und gleiche Anfragen, Tage, nächster Termin, Info, Band, zwei Pausen hintereinander, letzter Tag, lange Pause bei 360 px
+- `pause-karte.spec.js` (6 Tests): Pausen-Karte auf Start und Pausenwoche im Verlauf (30./31. 12. 2026): Foto und gleiche Anfragen, Tage, nächster Termin, Info, Band, zwei Pausen hintereinander, letzter Tag, lange Pause bei 360 px
 - `pausengrund.spec.js` (2 Tests): Freiwilliger Pausengrund (Lukas 22. 12. 2026, Konzept docs/konzepte/wochenplan-pause.md 3.5): Chips im Pausen-Sheet nur
 - `routine-c3.spec.js` (5 Tests): Paket C3 im Routinen-Editor: L-S18 (nur gültige Werte im Kopf), L-S17 (Supersatz angleichen), L-N01 (Verlauf einer
 - `routine.spec.js` (15 Tests): Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sortieren, Dehnen – gespeichert im Format 2

@@ -110,6 +110,7 @@ Anlass: Lukas war krank und wollte das in Valo eintragen und später sehen könn
 - **Nie nach außen:** nicht in Mitteilungen, Push, CSV, Health oder Wochenrückblick (Tests `breakNotes.test.js`, `push_test.go`).
 - **Verlauf ▸ Einheiten:** begonnene Pausen als gestreifte Zeile zwischen den Einheiten (Titel Grund bzw. „Pause“, Zeitraum, „2× Kraft pausiert · Serie bleibt“), nur unter „Alle Routinen“; im Kalender gestreifte Tage, der Tag nennt den Grund.
 - **Start:** Die Pause-Karte nennt den Grund statt „Pause“ über dem Titel, bei „Krank“ mit „Gute Besserung.“, bei „Urlaub“ mit „Schönen Urlaub.“.
+- **Verlauf ▸ Überblick (31. 12. 2026):** Hat die laufende Woche wegen der Pause kein Soll, zeigt „Diese Woche“ dieselbe Zeile und denselben Balken wie Start, ohne Grund; Kennzahlen nur, wenn trotzdem etwas gemacht wurde.
 - **Alte Clients:** kennen `break_notes` nicht und lassen es stehen; ältere Exporte und Sicherungen enthalten nur `enc_break_notes`.
 - iOS: gleicher Build in WKWebView, nur Chips, Sheet und CSS; kein natives Gegenstück nötig.
 

@@ -6,7 +6,7 @@
 	import BottomSheet from './BottomSheet.svelte';
 	import Check from '@lucide/svelte/icons/check';
 	import CirclePause from '@lucide/svelte/icons/circle-pause';
-	import { pauseNow, streakWeeks, weekdayDay } from './progressField.js';
+	import { pauseNow, pauseRun, streakWeeks, weekdayDay } from './progressField.js';
 
 	/** weeks: aus `weekSummary`; paused: (w) => bool; streak: Serie mit Pausen; onpause(): Pause-Sheet öffnen. */
 	let { open = false, prog, weeks = [], paused, streak = 0, now = new Date(), onpause, onclose } = $props();
@@ -33,7 +33,7 @@
 	</div>
 
 	{#if pz.current}
-		<p class="lead" data-testid="pause-status"><CirclePause aria-hidden="true" /><span>Pausiert bis {weekdayDay(pz.current.to)}</span></p>
+		<p class="lead" data-testid="pause-status"><CirclePause aria-hidden="true" /><span>Pausiert bis {weekdayDay(pauseRun(prog, now).to)}</span></p>
 	{:else if pz.next}
 		<p class="lead" data-testid="pause-status"><CirclePause aria-hidden="true" /><span>Pause ab {weekdayDay(pz.next.from)}</span></p>
 	{/if}

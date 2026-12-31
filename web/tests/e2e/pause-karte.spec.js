@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, presetRoutines } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetSessions } from '../helpers/mock-api.js';
 
 // Pausen-Karte auf Start (Lukas 30. 12. 2026, Variante A „Foto“): Mensch beim Ausruhen, „Noch n Tage Pause“, ein Strich je
 // Tag, erster Termin danach; die Wochenleiste zeigt die Pause als Band.
@@ -22,7 +22,7 @@ async function start(page, from, to, more = []) {
 
 test('Mitten in der Pause: Foto, Tage, nächster Termin, Info und Band', async ({ page }) => {
 	const { card, asked, db } = await start(page, '2026-12-28', '2027-01-08');
-	await expect(card.getByRole('heading')).toHaveText('Noch 10 Tage Pause');
+	await expect(card.getByRole('heading')).toHaveText('Noch 10\u00a0Tage Pause');
 	const img = card.locator('.hero-photo img');
 	await expect(img).toHaveAttribute('src', /\/fotos\/pause_m\.webp\?v=/);
 	await expect(img).toHaveAttribute('alt', '');
@@ -48,7 +48,7 @@ test('Mitten in der Pause: Foto, Tage, nächster Termin, Info und Band', async (
 
 test('Zwei Pausen direkt hintereinander: Karte zählt bis zum Ende der zweiten, Beenden lässt die zweite stehen', async ({ page }) => {
 	const { card } = await start(page, '2026-12-28', '2027-01-03', [{ from: '2027-01-04', to: '2027-01-10', at: '2026-12-29T08:00:00.000Z', off: {} }]);
-	await expect(card.getByRole('heading')).toHaveText('Noch 12 Tage Pause');
+	await expect(card.getByRole('heading')).toHaveText('Noch 12\u00a0Tage Pause');
 	await expect(card).toContainText('bis So.,\u00a010.1.');
 	await expect(card.getByTestId('pause-next')).toContainText('Mo.,\u00a011.1.');
 	await card.getByRole('button', { name: 'Pause heute beenden' }).click();
@@ -65,7 +65,52 @@ test('Letzter Tag und lange Pause, 360 px ohne Überlauf', async ({ page }) => {
 	db.user.progress.breaks = [{ from: '2026-12-29', to: '2027-02-20', at: '2026-12-29T08:00:00.000Z', off: {} }];
 	await page.evaluate(() => localStorage.removeItem('tl-progress'));
 	await page.reload();
-	await expect(card.getByRole('heading')).toHaveText('Noch 53 Tage Pause');
+	await expect(card.getByRole('heading')).toHaveText('Noch 53\u00a0Tage Pause');
 	await expect(card.locator('.pbar-days.solid')).toHaveCount(1);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('Verlauf: ganz pausierte Woche wie auf Start, ohne Zahlen mit 0; trotzdem Trainiertes bleibt sichtbar', async ({ page }) => {
+	await page.clock.install({ time: new Date('2026-12-30T16:07:00+01:00') });
+	const old = [21, 23].map((d) => ({ started: `2026-12-${d} 15:00:00.000Z`, title: 'Kraft' }));
+	const breaks = [{ from: '2026-12-28', to: '2027-01-08', at: '2026-12-28T08:00:00.000Z', off: {} }];
+	const db = await mockApi(page, { preset: presetSessions(old) });
+	db.user.progress = { v: 1, pauses: [], breaks };
+	await login(page);
+	await page.goto('/verlauf');
+	const card = page.locator('section.now');
+	await expect(card.getByTestId('week-sentence')).toHaveText('Noch 10\u00a0Tage Pause');
+	await expect(card).toContainText('bis Fr.,\u00a08.1.');
+	await expect(card.locator('[data-day-state]')).toHaveCount(12);
+	await expect(card).not.toContainText('Ausdauer');
+	await expect(page.getByTestId('streak-row')).toContainText('bleibt in der Pause erhalten');
+	await expect(page.getByText('kein Soll geplant')).toHaveCount(0);
+	// über Mitternacht offen, dann zurück in die App: ein Tag weniger
+	await page.clock.setFixedTime(new Date('2026-12-31T08:00:00+01:00'));
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	await expect(card.getByTestId('week-sentence')).toHaveText('Noch 9\u00a0Tage Pause');
+});
+
+test('Verlauf: Einheit in der Pausenwoche zeigt die Kennzahlen weiter, ohne Serie nur „Pause läuft“', async ({ page }) => {
+	await page.clock.install({ time: new Date('2026-12-30T16:07:00+01:00') });
+	const db = await mockApi(page, { preset: presetSessions([{ started: '2026-12-29 15:00:00.000Z', title: 'Kraft' }]) });
+	db.user.progress = { v: 1, pauses: [], breaks: [{ from: '2026-12-28', to: '2027-01-08', at: '2026-12-28T08:00:00.000Z', off: {} }] };
+	await login(page);
+	await page.goto('/verlauf');
+	const card = page.locator('section.now');
+	await expect(card.getByTestId('week-sentence')).toHaveText('Noch 10\u00a0Tage Pause');
+	await expect(card.locator('.tl-kpi-label').first()).toHaveText('Kraft');
+	await expect(card.locator('.tl-kpi-value').first()).toHaveText('1');
+	await expect(page.getByTestId('streak-row')).toContainText('Pause läuft');
+});
+
+test('Verlauf: bleibt neben der Pause ein Rest-Soll, zeigt die Woche es weiter; „pausiert bis“ zählt anschließende Pausen mit', async ({ page }) => {
+	await page.clock.install({ time: new Date('2026-12-30T16:07:00+01:00') });
+	const db = await mockApi(page, { preset: presetSessions([21, 23].map((d) => ({ started: `2026-12-${d} 15:00:00.000Z`, title: 'Kraft' }))) });
+	db.user.progress = { v: 1, pauses: [], breaks: [['2026-12-30', '2027-01-03'], ['2027-01-04', '2027-01-10']].map(([from, to], i) => ({ from, to, at: `2026-12-29T0${i + 1}:00:00.000Z`, off: i ? {} : { '2026-12-28': { kraft: 1, zone2: 0 } } })) };
+	await login(page);
+	await page.goto('/verlauf');
+	await expect(page.locator('section.now .tl-kpi-value').first()).toHaveText('0');
+	await expect(page.locator('section.now [data-day-state]')).toHaveCount(0);
+	await expect(page.getByTestId('streak-row')).toContainText('pausiert bis So.,\u00a010.1.');
 });

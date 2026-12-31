@@ -316,6 +316,9 @@ export function pauseDaysOf(span, now = new Date()) {
 	return { total, done, left: total - done };
 }
 
+/** Titel zu `pauseDaysOf`, gleich auf Start und im Verlauf. */
+export const pauseTitle = ({ left }) => (left === 1 ? 'Letzter Pausentag' : `Noch ${left}\u00a0Tage Pause`);
+
 /** Grenzen für eine neue Pause ab `now`: frühester Beginn, spätester Beginn. */
 export function breakBounds(now = new Date()) {
 	const today = dayKey(now);
