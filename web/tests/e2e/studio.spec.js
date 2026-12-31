@@ -24,6 +24,28 @@ async function startAt(page, step = 'Beinpresse', routine) {
 	await goToStep(page, step);
 }
 
+test('Ton bei Pausenende auch auf einem anderen Tab, einmal und nicht noch einmal in der Einheit', async ({ page }) => {
+	await page.clock.install({ time: new Date('2026-12-14T17:00:00Z') });
+	await hooks(page);
+	await mockApi(page);
+	await login(page);
+	await startAt(page);
+	await showTab(page, 'Latzug');
+	await item(page, 'Latzug').locator('.set[data-set$=":0"]').click();
+	await expect(page.locator('.rest.show')).toBeVisible();
+	const left = await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).rest.until - Date.now());
+	await page.goto('/plan');
+	await expect(page.locator('nav.tabbar')).toBeVisible();
+	expect(await sounds(page)).toEqual([]);
+	await page.clock.runFor(left + 1500);
+	await expect.poll(() => sounds(page)).toEqual(['end']);
+	await page.clock.runFor(5000);
+	expect(await sounds(page)).toEqual(['end']);
+	await page.goto('/einheit');
+	await expect(page.locator('.rest.show')).toHaveAttribute('data-mode', 'over');
+	expect(await sounds(page)).toEqual([]); // neu geladene Seite: kein zweiter Ton
+});
+
 test('Ton bei Pausenende, zusammen mit der Haptik', async ({ page }) => {
 	await hooks(page);
 	await mockApi(page);

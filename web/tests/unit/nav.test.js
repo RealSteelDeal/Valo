@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { showsTabs, showsSideNav, sideTab, activeTab, parentTab, normPath, TAB_PATHS, verlaufTabs, legacyTarget } from '../../src/lib/nav.js';
+import { showsTabs, showsSideNav, sideTab, activeTab, parentTab, normPath, TAB_PATHS, verlaufTabs, legacyTarget, shallowGoto } from '../../src/lib/nav.js';
 import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
 
 test('Tabs (Verschlanken V20 b): Start · Plan · Verlauf · Körper · Einstellungen; Schulter bleibt als Segment', () => {
@@ -59,4 +59,12 @@ test('Breites Fenster: Navigation links auf jeder Seite außer Einheit und den W
 	assert.equal(sideTab('/einstellungen/training'), '/einstellungen');
 	assert.equal(sideTab('/ueber/lizenzen'), '/einstellungen');
 	assert.equal(sideTab('/unbekannt'), null);
+});
+
+test('shallowGoto: nur `goto` mit `shallow` gilt nicht als Seitenwechsel, Zurück und echte Wechsel schon', () => {
+	assert.equal(shallowGoto({ type: 'goto', shallow: true }), true);
+	assert.equal(shallowGoto({ type: 'goto' }), false);
+	assert.equal(shallowGoto({ type: 'goto', shallow: false }), false);
+	assert.equal(shallowGoto({ type: 'popstate', shallow: true }), false);
+	assert.equal(shallowGoto({ type: 'link' }), false);
 });

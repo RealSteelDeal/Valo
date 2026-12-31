@@ -277,6 +277,7 @@ test('Haken an einem erledigten Schritt weg und wieder dran: die laufende Satzpa
 	await expect(page.locator('.stepnav .next')).not.toHaveClass(/primary/); // während des Übergangs genau eine Hauptaktion
 	await goToStep(page, 'Beinpresse');
 	await logSets(page, 'Beinpresse', 1);
+	await expect(page.locator('.rest.show')).toHaveCount(0); // der angekündigte Schritt läuft: Übergangspause vorbei, die Partnerübung ist frei
 	await logSets(page, 'Latzug', 1);
 	const rest = page.locator('.rest.show');
 	await expect(rest.locator('.rnext')).toHaveText('Gleich: Beinpresse · Satz 2');
