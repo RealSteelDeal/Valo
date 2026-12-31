@@ -78,7 +78,7 @@
 	import { failReason, actionError } from '$lib/safeSend.js';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
 	import { RIR_ASK, cardLine, nextSet, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
-	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
+	import { asksShoulder, coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions, swapTargetOk } from '$lib/swap.js';
 	import NetOnly from '$lib/NetOnly.svelte';
 	import { homeAvailable } from '$lib/gear.js';
@@ -101,7 +101,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import { exNotes, setNote, exerciseHistory, recentWorkSets } from '$lib/exNotes';
-	import { cachedStatsData, loadStatsData, knownEntries } from '$lib/stats';
+	import { cachedStatsData, loadStatsData, knownEntries, shoulderEntries } from '$lib/stats';
 	import { feierLocked, liveFeier, avoidedKeys, showAchievements } from '$lib/achieve';
 	import { progress as progressField } from '$lib/progressField';
 	import { play, moments, glowOnce, drawIcon, space, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
@@ -1552,7 +1552,7 @@
 	}
 	// Feiern live (Erfolge D2/J3): Verlauf bekannt, „Schulterwert steigt“ und Schalter „Erfolge zeigen“
 	const statsKnown = $derived(!!statsData?.at);
-	const riseBefore = $derived(!!shoulderRise(pastEntries));
+	const riseBefore = $derived(!!shoulderRise(shoulderEntries(pastEntries, asksShoulder(coachV))));
 	// Nur wenn noch nie geladen: im Studio mit schlechtem Empfang sonst kein Abruf beim Öffnen. Offline bleibt es leer.
 	function fetchStatsIfMissing() {
 		if (statsData?.at || !navigator.onLine) return;

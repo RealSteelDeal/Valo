@@ -20,6 +20,8 @@ export const ALIAS_PATHS = { '/einheiten': '/verlauf', '/auswertung': '/verlauf'
 
 /** Segmente von „Verlauf“; `woche` = „Überblick“ (Kennung wie der frühere Tab der Auswertung, damit `?tab=woche` gilt). */
 export const VERLAUF_TABS = [['woche', 'Überblick'], ['uebung', 'Übungen'], ['ausdauer', 'Ausdauer'], ['schulter', 'Schulter'], ['einheiten', 'Einheiten']];
+/** Sichtbare Segmente: „Schulter“ nur mit Schulter-Einschränkung im Profil (`asksShoulder`; Lukas 31. 12. 2026). */
+export const verlaufTabs = (shoulder) => (shoulder ? VERLAUF_TABS : VERLAUF_TABS.filter(([id]) => id !== 'schulter'));
 
 export const normPath = (p) => p.replace(/\/$/, '') || '/';
 

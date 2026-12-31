@@ -407,10 +407,11 @@ test('D22: Wochenrückblick der App ohne „Schulter“ für neue Konten, mit f�
 	assert.match(fresh, /^Kraft 1/);
 	assert.doesNotMatch(fresh, /Schulter/);
 	assert.match(await scheduled('2026-01-10 08:00:00.000Z'), /Schulter Ø 3/);
+	assert.equal(weeklyHint({ created: '2026-01-10 08:00:00.000Z' }, false), 'Sonntag um 19:00: Kraft und Ausdauer der Woche.'); // ohne Schulter-Einschränkung
 	assert.equal(weeklyHint({ created: '2026-12-10 08:00:00.000Z' }), 'Sonntag um 19:00: Kraft und Ausdauer der Woche.');
 	assert.equal(weeklyHint({ created: '2026-01-10 08:00:00.000Z' }), 'Sonntag um 19:00: Kraft, Ausdauer und Schulter der Woche.');
 	const settings = (await import('node:fs')).readFileSync(new URL('../../src/routes/einstellungen/mitteilungen/+page.svelte', import.meta.url), 'utf8');
-	assert.match(settings, /\['weekly', 'Wochenrückblick', weeklyHint\(pb\.authStore\.record\)\]/);
+	assert.match(settings, /\['weekly', 'Wochenrückblick', weeklyHint\(pb\.authStore\.record, asksShoulder\(\)\)\]/);
 });
 
 test('Lokale Mitteilungen: kein Abruf von Schlüsseldaten oder verschlüsselten Feldern (F-E5)', async () => {

@@ -174,7 +174,8 @@ test('S2: Wechsel Zeit ↔ Wdh setzt den Zielbereich wie im Editor', () => {
 test('S3: Schulterwert steigt → Übung mit Schulter-Belastung, die neu oder schwerer ist; ohne Kandidat Picker, nicht angehakt', () => {
 	const vals = [1, 1, 1, 1, 1, 1, 1, 1, 4];
 	const entries = vals.map((v, i) => ent(days(60 - i * 6), kraftR, { shoulder: v, sets: [...ws('lz', i === 8 ? 60 : 50, 12, 3), ...ws('br', 50, 12, 3)] }));
-	const res = run(entries);
+	const coach = { v: 1, restrictions: [{ area: 'schulter', avoid: [], ask: [] }] }; // ohne sie zählt kein Schulterwert (31. 12. 2026)
+	const res = run(entries, { coach });
 	const s3 = rows(res, 'S3');
 	assert.equal(s3.length, 1);
 	assert.equal(s3[0].key, `S3:${kraftR.id}:kraft-lz-1`);
@@ -184,11 +185,11 @@ test('S3: Schulterwert steigt → Übung mit Schulter-Belastung, die neu oder sc
 	assert.ok(s3[0].sources.includes(51) && s3[0].sources.includes(85) && s3[0].sources.includes('F'));
 	// gleich schwer wie vorher: nur allgemeiner Hinweis
 	const same = entries.map((e) => ({ ...e, sets: [...ws('lz', 50, 12, 3)] }));
-	const hint = rows(run(same), 'S3');
+	const hint = rows(run(same, { coach }), 'S3');
 	assert.equal(hint.length, 1);
 	assert.equal(hint[0].key, 'S3:w:schulter');
 	// unter 9 Einheiten nichts
-	assert.deepEqual(rows(run(entries.slice(1)), 'S3'), []);
+	assert.deepEqual(rows(run(entries.slice(1), { coach }), 'S3'), []);
 });
 
 // ---------- S4 ----------

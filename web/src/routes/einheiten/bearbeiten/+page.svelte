@@ -166,12 +166,10 @@
 	/** „Abbrechen“ im Bearbeiten-Modus: zurück zur Leseansicht an derselben Stelle; mit Änderungen erst nachfragen. */
 	let askCancel = $state(false);
 	let shoulderWhy = $state(false);
-	// Schulter nur mit Schulter-Einschränkung im Profil oder wenn die Einheit schon einen Wert hat (19. 12. 2026)
+	// Schulter nur mit Schulter-Einschränkung im Profil; ein vorhandener Wert bleibt sonst unsichtbar gespeichert (31. 12. 2026)
 	let coachV = $state(coach.get());
 	$effect(() => coach.on((v) => (coachV = v)));
-	let hadShoulder = $state(false);
-	$effect(() => { if (form?.shoulder !== '' && form?.shoulder != null) hadShoulder = true; });
-	const showShoulder = $derived(asksShoulder(coachV) || hadShoulder);
+	const showShoulder = $derived(asksShoulder(coachV));
 	async function cancelEdit(force = false) {
 		if (dirty && !force) { askCancel = true; return; }
 		askCancel = false;

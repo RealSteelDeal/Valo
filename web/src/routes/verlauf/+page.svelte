@@ -7,10 +7,10 @@
 	import { loadCatalog, cachedCatalog, routines, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
-	import { coach } from '$lib/coach';
+	import { asksShoulder, coach } from '$lib/coach';
 	import { readOutbox, onOutbox, readUploaded } from '$lib/outbox';
 	import { readActivityQueue, onActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
-	import { loadStatsData, STATS_FRESH_MS, knownEntries, buildActivities, shoulderSeries, weekSummary, loadAverage, weekStart, streakFor } from '$lib/stats';
+	import { loadStatsData, STATS_FRESH_MS, knownEntries, buildActivities, shoulderEntries, shoulderSeries, weekSummary, loadAverage, weekStart, streakFor } from '$lib/stats';
 	import { fmtNum } from '$lib/chart';
 	import { sessionEnergy, activityEnergy, bmr } from '$lib/energy';
 	import { readProfile, profileValues, profileField } from '$lib/profile';
@@ -45,7 +45,7 @@
 	import { muscleLabel } from '$lib/muscles';
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext, tipsState } from '$lib/tips';
-	import { VERLAUF_TABS } from '$lib/nav';
+	import { verlaufTabs } from '$lib/nav';
 	import { cardioParts, deviceTabs, inPeriod, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, pulseTrend, pulseTrendText } from '$lib/cardioStats';
 	import { activityFields, activityLabel as cardioLabel } from '$lib/cardio';
 	import { activityLabel as outsideLabel } from '$lib/activity';
@@ -62,10 +62,9 @@
 	import { pauseOnDay } from '$lib/pauseRows.js';
 	import Skeleton from '$lib/Skeleton.svelte';
 
-	// „Verlauf“ (Verschlanken V20 b, N24): Auswertung und Einheiten-Liste als Segmente Überblick · Übungen · Schulter ·
-	// Einheiten; /auswertung und /einheiten leiten hierher weiter (`legacyTarget`). Der Export liegt seit E2 unter
+	// „Verlauf“ (Verschlanken V20 b, N24): Auswertung und Einheiten-Liste als Segmente Überblick · Übungen · Ausdauer ·
+	// Schulter (nur mit Einschränkung) · Einheiten; /auswertung und /einheiten leiten hierher weiter (`legacyTarget`). Der Export liegt seit E2 unter
 	// Einstellungen → Daten und Datenschutz (Konzept Einfach 3.0); `?tab=export` leitet dorthin.
-	const TABS = VERLAUF_TABS;
 	// Hinweise nach dem Speichern bzw. Löschen (Segment „Einheiten“) gelten einmal, nicht nach einem Segmentwechsel
 	const NOTICE_PARAMS = ['gespeichert', 'geloescht', 'nachgetragen', 'aktivitaet', 'min', 'doppelt'];
 
@@ -84,6 +83,10 @@
 	let uploaded = $state(readUploaded());
 	let gLog = $state(goalLog.get());
 	let coachV = $state(coach.get());
+	// „Schulter“ (Segment, Werte, Tipp, Dämpfung) nur mit Schulter-Einschränkung im Profil (Lukas 31. 12. 2026)
+	const showShoulder = $derived(asksShoulder(coachV));
+	const TABS = $derived(verlaufTabs(showShoulder));
+	$effect(() => { if (!TABS.some(([id]) => id === tab)) tab = 'woche'; });
 	// Gewichtsverlauf nur für die Rückrechnung „Von Anfang bis heute“ (gesperrt = leer, dann ohne Gewicht)
 	let bodyV = $state(bodyLog.get());
 	let notifyV = $state(readNotify());
@@ -101,7 +104,7 @@
 	let actQueue = $state(readActivityQueue());
 	let actUploaded = $state(readUploadedActivities());
 
-	const entries = $derived(data ? knownEntries(data, catalog, { outbox, uploaded }) : []);
+	const entries = $derived(data ? shoulderEntries(knownEntries(data, catalog, { outbox, uploaded }), showShoulder) : []);
 	// Sonstige Aktivitäten (P4-2): ihre zählenden Minuten gehen in die Ausdauer (ein Topf seit 7. 12. 2026).
 	const activities = $derived(data ? buildActivities(data, actQueue, recentActivityUploads(actUploaded, data.at)) : []);
 	const weeks = $derived(weekSummary(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), activities }));
@@ -713,10 +716,10 @@
 <style>
 	/* Klebt unter der Titelleiste (F2 b, --mini-bar-h), sonst verdeckte die Leiste die Reiter */
 	.tabs {
-		position: sticky; top: calc(env(safe-area-inset-top) + var(--veil-pad) + var(--mini-bar-h)); z-index: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
+		position: sticky; top: calc(env(safe-area-inset-top) + var(--veil-pad) + var(--mini-bar-h)); z-index: 2; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px;
 		margin: 16px 0 4px; padding: 4px; background: var(--muted); border-radius: var(--radius-control);
 	}
-	/* fünf Segmente (seit „Ausdauer“): Schrift folgt der Breite, damit „Überblick“ und „Einheiten“ bei 360 px passen */
+	/* vier, mit „Schulter“ fünf Segmente: Schrift folgt der Breite, damit „Überblick“ und „Einheiten“ bei 360 px passen */
 	.tabs button { border: 0; background: transparent; padding: 0; font-size: clamp(12px, 3.4vw, 14px); min-width: 0; }
 	/* 360 px (V-027): fünf Reiter mit festem Innenabstand, die Leiste rollt waagrecht; der gewählte rollt ins Bild */
 	@media (max-width: 379px) {

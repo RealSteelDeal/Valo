@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 31. 12. 2026
 
+- **Ohne Schulter-Einschränkung zeigt Valo keinen Schulterwert mehr (Lukas).** Wer die Schulter im Trainingsprofil gelöscht hat, sah sie weiter als Reiter im Verlauf, als „Schulter 0“ auf Start und in Listen und in Tipps. Das alles gibt es jetzt nur noch mit Schulter-Einschränkung. Gespeicherte Werte bleiben und kommen mit einer neuen Einschränkung zurück. Protokoll [`2026-12-31-schulter-ausblenden.md`](docs/protokoll/2026-12-31-schulter-ausblenden.md).
 - **Pausenwoche im Verlauf passt zur neuen Pausen-Karte (Lukas).** „Diese Woche“ zeigt „Noch 10 Tage Pause“ mit einem Strich je Tag statt „Für diese Woche ist kein Soll geplant“ und Zahlen mit 0. Wer trotzdem trainiert, sieht seine Werte weiter. Dazu wieder ein Abstand über „Deine Zahlen“. Budget Skripte 895 → 900 kB (gemessen 895,1). Protokoll [`2026-12-30-pause-start.md`](docs/protokoll/2026-12-30-pause-start.md).
 
 ## 30. 12. 2026

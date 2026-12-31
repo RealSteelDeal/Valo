@@ -7,11 +7,11 @@ import { findRecords } from './records.js';
 import { regressionHint, fromLegacy, cachedCatalog, routines } from './data.js';
 import { loadStep } from './loadsteps.js';
 import { defaultStepFor } from './loadRef.js';
-import { knownEntries, cachedStatsData, weekStart, countsFor } from './stats.js';
+import { knownEntries, cachedStatsData, shoulderEntries, weekStart, countsFor } from './stats.js';
 import { planVolume, entriesVolume, fmtSets } from './volume.js';
 import { planOn, routineFor } from './schedule.js';
 import { trackingOf, stressOf, patternOf, MULTI_JOINT } from './exercises.js';
-import { ageOf, coach as coachField, parsePbDate } from './coach.js';
+import { ageOf, asksShoulder, coach as coachField, parsePbDate } from './coach.js';
 import { goalAt, goalLog as goalLogField, lastPlanGoal } from './goal.js';
 import { readNotify } from './notify.js';
 import { readProfile } from './profile.js';
@@ -389,7 +389,7 @@ export function lastPlanChange({ coach = {}, goalLog = [], list = [], entries = 
  */
 export function tipContext({ entries = [], catalog = { exercises: [], templates: [] }, coach = {}, profile = {}, plan = [], list = [], now, goalLog = [], phaseKey, running = false, goal, stepOf, progress: prog } = {}) {
 	const exercises = catalog.exercises || [];
-	const past = entries.filter((e) => serverDate(e.started) <= now).sort((a, b) => serverDate(a.started) - serverDate(b.started));
+	const past = shoulderEntries(entries, asksShoulder(coach || {})).filter((e) => serverDate(e.started) <= now).sort((a, b) => serverDate(a.started) - serverDate(b.started));
 	const c = isObj(coach) && !coach.cleared ? coach : {};
 	const repsBy = {};
 	for (const r of list) {

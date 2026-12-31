@@ -22,6 +22,7 @@
 	import { net } from '$lib/net.svelte.js';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
 	import { readNotify, saveNotify, weeklyHint } from '$lib/notify';
+	import { asksShoulder } from '$lib/coach';
 	import { pushSupport, pushLost, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { remoteActive, syncRemote } from '$lib/apnsPush';
@@ -33,7 +34,7 @@
 		['reminder', 'Erinnerung an die Einheit', ''],
 		['catchup', 'Ausgefallenes nachholen', 'Am Morgen, nachdem eine geplante Kraft-Einheit ausgefallen ist, mit einem freien Tag als Vorschlag. Vorgabe: aus.'],
 		['upload', 'Hinweis aufs Hochladen', 'Wenn eine Einheit 12 Stunden nach dem Start noch nicht am Server ist.'],
-		['weekly', 'Wochenrückblick', weeklyHint(pb.authStore.record)]
+		['weekly', 'Wochenrückblick', weeklyHint(pb.authStore.record, asksShoulder())]
 	];
 
 	let n = $state(readNotify());

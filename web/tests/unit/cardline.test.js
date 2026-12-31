@@ -202,7 +202,7 @@ test('Abschluss (N19): Kennzahlenzeile, Anstrengung vor Schulter, Teile und Noti
 	assert.match(fin, /<p class="kpis">/);
 	assert.ok(fin.indexOf('<EffortField') < fin.indexOf('<ShoulderField'), 'Anstrengung zuerst');
 	assert.match(fin, /<EffortField bind:value=\{s\.fin\.rpe\} suggested=\{Math\.max\(0, s\.fin\.rpeSug \|\| 0\)\} onchange=\{effortChanged\}/); // Regler mit Vorschlag (19. 12. 2026)
-	assert.match(fin, /\{#if asksShoulder\(coachV\) \|\| s\.fin\.shoulder != null\}<ShoulderField/); // nur mit Schulter im Profil
+	assert.match(fin, /\{#if asksShoulder\(coachV\)\}<ShoulderField/); // nur mit Schulter im Profil
 	assert.match(fin, /\.\.\.\(p\.device \|\| !\(partMinutes\(id\) > 0\) \? \[\] : \[\{ text: 'Gerät wählen', tone: 'info' \}\]\)/); // nicht gemacht: keine Aufforderung (UX-Prüfung E21)
 	// Überzeit: Rückfrage „20 statt 15 min?“ als Markierung, bis sie beantwortet ist
 	assert.match(fin, /oq && !s\.fin\.overOk\?\.\[id\] \? \[\{ text: `\$\{oq\.ran\} statt \$\{oq\.plan\}\\u00a0min\?`, tone: 'info' \}\]/);

@@ -17,6 +17,7 @@
 	import { sessionEnergy } from '$lib/energy';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { shoulderOf, cachedStatsData, loadStatsData, STATS_FRESH_MS } from '$lib/stats';
+	import { asksShoulder, coach } from '$lib/coach';
 	import { countsAsSet } from '$lib/sets';
 	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
 	import StartEmpty from '$lib/StartEmpty.svelte';
@@ -96,7 +97,11 @@
 		return `Stand vom ${d.getDate()}.${d.getMonth() + 1}., ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 	};
 
-	const metaOf = (r) => [r.rpe ? `Anstrengung ${r.rpe}/10` : '', r.shoulder != null ? `Schulter ${r.shoulder}` : ''].filter(Boolean);
+	// Schulterwert nur mit Schulter-Einschränkung im Profil (Lukas 31. 12. 2026)
+	let coachV = $state(coach.get());
+	$effect(() => coach.on((v) => (coachV = v)));
+	const showShoulder = $derived(asksShoulder(coachV));
+	const metaOf = (r) => [r.rpe ? `Anstrengung ${r.rpe}/10` : '', showShoulder && r.shoulder != null ? `Schulter ${r.shoulder}` : ''].filter(Boolean);
 	const fallbackName = (kind) => (kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 	const tplName = (s) => s.title || catalog.templates.find((t) => t.id === s.template)?.name || fallbackName(s.kind);
 	/** Routine einer wartenden bzw. eben hochgeladenen Einheit: ID, sonst über den Schlüssel der Vorlage. */

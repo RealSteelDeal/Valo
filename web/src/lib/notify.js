@@ -6,8 +6,8 @@ import { isLegacyAccount } from './legacy.js';
 
 export const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 export const KINDS = { kraft: 'Kraft', ausdauer: 'Ausdauer' };
-/** Beschreibung des Schalters „Wochenrückblick“: Schulterwert nur bei Bestandskonten (5.5, D22; wie `weekForAccount`). */
-export const weeklyHint = (record) => `Sonntag um 19:00: ${isLegacyAccount(record) ? 'Kraft, Ausdauer und Schulter' : 'Kraft und Ausdauer'} der Woche.`;
+/** Beschreibung des Schalters „Wochenrückblick“: Schulterwert nur bei Bestandskonten (5.5, D22; wie `weekForAccount`) mit Schulter-Einschränkung (`shoulder` aus `asksShoulder`). */
+export const weeklyHint = (record, shoulder = true) => `Sonntag um 19:00: ${shoulder && isLegacyAccount(record) ? 'Kraft, Ausdauer und Schulter' : 'Kraft und Ausdauer'} der Woche.`;
 
 export const DEFAULT_NOTIFY = Object.freeze({
 	rest: true,
