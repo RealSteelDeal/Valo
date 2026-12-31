@@ -37,6 +37,9 @@ export const PARALLAX_MAX = 0.08;
 export const HEAD_SHIFT = 0.3;
 export const HEAD_FADE = 110;
 
+/** Tastatur-Fokus in einem Block (Browser ohne :focus-visible, vor Safari 15.4: keiner). */
+const keyFocus = (el) => { try { return el.matches(':focus-visible') || !!el.querySelector(':focus-visible'); } catch { return false; } };
+
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 /** Anteil, mit dem ein Block hereingewachsen ist: 0 an der Unterkante des Sichtbereichs, 1 nach `rise` px. */
@@ -255,8 +258,10 @@ export function attachDepth(path, doc = globalThis.document) {
 		const y = win.scrollY, vh = edge ?? bottom();
 		const least = {}; // je Spalte: ein tieferer Block ist nie weiter als der darüber, sonst überholten sich Karten
 		blocks.forEach((b, i) => {
-			// Fokus darin (Tastatur, Anker): voll da, nichts verschoben
-			const quiet = b.matches(':focus-within, :target');
+			// Fokus per Tastatur bzw. Anker darin: voll da, nichts verschoben. Nicht beim Fokus durch Drücken: Der Block
+			// spränge zwischen Drücken und Loslassen, der Knopf läge nicht mehr unter dem Finger und der Tipp ginge verloren
+			// (31. 12. 2026, „Starten“ knapp über der Tab-Leiste).
+			const quiet = b.matches(':target') || keyFocus(b);
 			const p = quiet ? 1 : Math.min(least[cols[i]] ?? 1, scrollProgress(tops[i] - y, vh, rises[i]));
 			if (!quiet) least[cols[i]] = p;
 			Object.assign(b.style, blockStyle(p, quiet ? 0 : fallProgress(tops[i] + heights[i] - y)));

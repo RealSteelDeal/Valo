@@ -55,7 +55,7 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	// Aufwärmen: Rad, 100 W, 8 min
 	await block(page, 'Aufwärmen').locator('.crow').click();
 	const cardio = sheet(page, 'Ausdauer-Teil');
-	await expect(cardio.getByRole('button', { name: 'Aufwärmen' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(cardio.getByRole('radio', { name: 'Aufwärmen' })).toHaveAttribute('aria-checked', 'true');
 	await cardio.getByRole('radio', { name: 'Rad' }).click();
 	await cardio.getByLabel('Watt').fill('100');
 	await cardio.getByRole('button', { name: '−1: Dauer: 1 Minute weniger' }).click();
@@ -163,7 +163,7 @@ test('Übung im Sheet: Sätze, Wdh, Pause, Prüfung am Feld, Entfernen mit Rück
 
 	await row(page, 'Latzug').click();
 	const l = sheet(page, 'Latzug, enger neutraler Griff');
-	await l.getByRole('button', { name: '120 s' }).click();
+	await l.getByRole('radio', { name: '120 s' }).click();
 	await l.getByRole('button', { name: 'Entfernen' }).click();
 	await expect(page.locator('.toast')).toContainText('Latzug, enger neutraler Griff entfernt');
 	await expect(row(page, 'Latzug')).toHaveCount(0);

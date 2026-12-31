@@ -125,3 +125,26 @@ test('Anmeldung: keine Scroll-Bewegung, Links unter dem Formular voll sichtbar',
 	const color = (sel) => page.locator(sel).evaluate((e) => getComputedStyle(e).color);
 	expect(await color('[data-register]')).toBe(await color('.forgot'));
 });
+
+test('Tippen, während eine Karte noch hereinsteigt: sie bleibt unter dem Finger stehen, der Tipp zählt', async ({ page }) => {
+	// 31. 12. 2026: der Fokus beim Drücken rückte den Block sofort an seinen Platz, „Starten“ knapp über der Tab-Leiste
+	// lag beim Loslassen daneben und die Seite blieb auf „Plan“ (Hänger der CI „Starten im Tab Plan“)
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.clock.setFixedTime(new Date('2026-12-15T17:00:00Z')); // Dienstag, ohne Termin
+	await mockApi(page);
+	await login(page);
+	await page.locator('nav a[href="/plan"]').first().click();
+	const start = page.locator('#routinen').getByRole('button', { name: 'Starten: Ganzkörper · Kraft', exact: true });
+	await start.waitFor();
+	await page.waitForTimeout(900); // Eingang der Seite vorbei
+	const bar = (await page.locator('nav.tabbar').boundingBox()).y;
+	await start.evaluate((el, y) => window.scrollBy(0, el.getBoundingClientRect().top - y), bar - 90);
+	await page.waitForTimeout(300);
+	const at = await start.boundingBox();
+	await page.mouse.move(at.x + at.width / 2, at.y + at.height - 6);
+	await page.mouse.down();
+	await page.waitForTimeout(100);
+	expect(Math.abs((await start.boundingBox()).y - at.y)).toBeLessThan(3);
+	await page.mouse.up();
+	await expect(page).toHaveURL(/\/einheit$/);
+});

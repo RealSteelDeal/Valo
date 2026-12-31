@@ -42,11 +42,24 @@ test('Halte-Timer: zwei Tipps für beide Seiten, danach Haken von selbst; „Res
 	expect(box.height).toBeGreaterThanOrEqual(44);
 	await start.click();
 	await expect(item.getByRole('button', { name: /^\d+\ss noch, Seite 1: Halten abbrechen/ })).toBeVisible();
+	// E-032 (31. 12. 2026): die Zeit steht groß im Panel, das Handy liegt beim Dehnen am Boden
+	const panel = page.locator('.rest.show');
+	await expect(panel).toHaveAttribute('data-mode', 'hold');
+	await expect(panel).toContainText('Seite 1 halten');
+	const clock = panel.getByTestId('hold-left');
+	await expect(clock).toHaveText(/^0:(30|29)$/);
+	expect(await clock.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(60);
 	await page.clock.runFor(31000);
+	await expect(panel).toHaveAttribute('data-mode', 'turn');
+	await expect(panel).toContainText('Seite wechseln');
 	// Seite 1 fertig: Knopf für Seite 2, noch kein Haken
 	await expect(done).toHaveAttribute('aria-pressed', 'false');
-	await item.getByRole('button', { name: /^30\ss: Seite 2 halten starten/ }).click();
+	await expect(item.getByRole('button', { name: /^30\ss: Seite 2 halten starten/ })).toBeVisible();
+	await panel.getByRole('button', { name: 'Seite 2 starten' }).click();
+	await expect(panel).toContainText('Seite 2 halten');
+	await expect(panel.getByRole('button', { name: /^Abbrechen/ })).toBeFocused();
 	await page.clock.runFor(31000);
+	await expect(panel).toHaveCount(0);
 	await expect(done).toHaveAttribute('aria-pressed', 'true');
 	// kein Selbstsprung: der Schritt bleibt stehen
 	await expect(item).toBeVisible();
@@ -59,4 +72,44 @@ test('Halte-Timer: zwei Tipps für beide Seiten, danach Haken von selbst; „Res
 	await expect(done).toHaveAttribute('aria-pressed', 'true');
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	await expect(page.getByRole('dialog', { name: 'Übersicht' })).toContainText('nicht gemacht');
+});
+
+test('Halte-Timer im Panel: Abbrechen im Lauf und nach Seite 1, nur einer läuft, von Hand abgehakt endet er, 360 px', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 740 });
+	await page.clock.install();
+	await mockApi(page, { preset: withStretch() });
+	await login(page);
+	await startRoutine(page);
+	await goToStep(page, 'Dehnen');
+	const step = page.locator('section.step'), panel = page.locator('.rest.show');
+	const item = (name) => step.getByRole('article').filter({ hasText: name });
+	const start = (name) => item(name).getByRole('button', { name: /halten starten/ });
+
+	await start('Hüftbeuger').click();
+	await page.clock.runFor(5000);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	expect((await panel.getByRole('button', { name: /^Abbrechen/ }).boundingBox()).height).toBeGreaterThanOrEqual(44);
+	await panel.getByRole('button', { name: /^Abbrechen/ }).click();
+	await expect(panel).toHaveCount(0);
+	await expect(start('Hüftbeuger')).toBeVisible();
+
+	// die letzte Dehnung lässt sich ganz über das Panel schieben
+	await start('Hüftbeuger').click();
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await expect.poll(async () => { const [a, b] = await Promise.all([step.getByRole('article').last().boundingBox(), panel.boundingBox()]); return a.y + a.height <= b.y; }).toBe(true);
+
+	// ein zweites Halten löst das erste ab
+	await start('Beinbeuger').click();
+	await expect(panel).toContainText('Beinbeuger');
+	await expect(step.locator('.hold .running')).toHaveCount(1);
+	// von Hand abgehakt: das Panel geht mit
+	await item('Beinbeuger').getByRole('button', { name: /^Erledigt/ }).click();
+	await expect(panel).toHaveCount(0);
+
+	// zwischen den Seiten: Abbrechen behält Seite 2 am Ring
+	await start('Hüftbeuger').click();
+	await page.clock.runFor(31000);
+	await panel.getByRole('button', { name: /^Abbrechen/ }).click();
+	await expect(panel).toHaveCount(0);
+	await expect(item('Hüftbeuger').getByRole('button', { name: /Seite 2 halten starten/ })).toBeVisible();
 });

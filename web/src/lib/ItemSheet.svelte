@@ -6,6 +6,7 @@
 	import { linked } from './routine.js';
 	import { trackingOf } from './exercises.js';
 	import { holder } from './gesture.js';
+	import { radioGroup } from './radioGroup.js';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import Info from '@lucide/svelte/icons/info';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
@@ -76,9 +77,9 @@
 						<p class="note">direkt weiter zu {nextName} – Pause nach dem Supersatz</p>
 					{:else}
 						<Stepper value={v.it.rest} min={0} max={600} steps={[15]} unit="s" label="Pause" invalid={!!err('rest')} onchange={(x) => onset?.({ rest: x })} />
-						<div class="rchips" role="group" aria-label="Pause schnell wählen">
+						<div class="rchips" role="radiogroup" use:radioGroup aria-label="Pause schnell wählen">
 							{#each RESTS as r (r)}
-								<Chip class="chip" pressed={Number(v.it.rest) === r} onclick={() => onset?.({ rest: String(r) })}>{r}&nbsp;s</Chip>
+								<Chip class="chip" checked={Number(v.it.rest) === r} glow={false} onclick={() => onset?.({ rest: String(r) })}>{r}&nbsp;s</Chip>
 							{/each}
 						</div>
 						{#if lastOfGroup}<small class="note">Pause nach dem ganzen Supersatz</small>{/if}
