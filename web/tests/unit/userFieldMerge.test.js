@@ -100,4 +100,12 @@ test('mergeCoach: Einschränkungen je Bereich und Seite', async () => {
 	assert.deepEqual(ids(mergeCoach(base, { restrictions: [r('knie', 'links', 'hier')] }, { restrictions: [r('knie', 'links', 'dort'), r('schulter', '', 'dort')] })), [['knie', 'links', 'hier'], ['schulter', '', 'dort']]);
 	// hier entfernt, dort unverändert: weg
 	assert.deepEqual(ids(mergeCoach(base, { restrictions: [r('schulter')] }, base)), [['schulter', '', '']]);
+	// zweimal derselbe Bereich: keine geht verloren, mit einem und mit zwei Geräten
+	const two = [r('sonstiges', '', 'Leiste'), r('sonstiges', '', 'Nacken')];
+	assert.equal(mergeCoach({ restrictions: [two[0]] }, { restrictions: two }, { restrictions: [two[0]] }).restrictions.length, 2);
+	assert.deepEqual(mergeCoach({ restrictions: two }, { restrictions: [two[1]] }, { restrictions: two }).restrictions, [two[1]]);
+	assert.equal(mergeCoach({ restrictions: two }, { restrictions: two, minutes: 60 }, { restrictions: [...two, r('knie')] }).restrictions.length, 3);
+	// Trainingsprofil hier gelöscht, dort eine Einschränkung geändert: gelöscht bleibt gelöscht
+	const gone = mergeCoach(base, { v: 1, cleared: true, restrictions: [] }, { restrictions: [r('knie', 'links', 'dort')] });
+	assert.deepEqual([gone.cleared, gone.restrictions], [true, []]);
 });

@@ -1,5 +1,5 @@
 import { weekSlots, moveChoices } from './today.js';
-import { withAhead, aheadFor, budgetFor, mondayKey, routineFor } from './schedule.js';
+import { AHEAD_MAX, withAhead, aheadFor, budgetFor, mondayKey, routineFor } from './schedule.js';
 import { holidayOn } from './holidays.js';
 import { BUDGET_CHOICES } from './budget.js';
 import { weekdayDay } from './progressField.js';
@@ -43,18 +43,23 @@ export function patchWeek(plan, entry, monday, patch, now = new Date()) {
 
 /**
  * Entwurf auf einen frischeren Plan setzen (rein): Der Server antwortete erst nach der ersten Änderung. Vom Entwurf
- * gelten nur die Änderungen für einzelne Wochen (`ahead`, `once`) an Terminen, die es dort noch gibt, sonst `fresh`.
+ * gelten nur die Änderungen für einzelne Wochen (`ahead` je Woche, `once`) an Terminen, die es dort noch gibt, sonst `fresh`.
  */
 export function rebaseDraft(saved, draft, fresh) {
 	const id = (e) => `${e.day}|${e.time}|${e.kind}|${e.routine || ''}`;
-	const weeks = (e) => JSON.stringify([e?.ahead ?? null, e?.once ?? null]);
+	const same = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+	const weekOf = (e, w) => e?.ahead?.find((a) => a.week === w);
 	const old = new Map(saved.map((e) => [id(e), e]));
-	const mine = new Map(draft.filter((e) => weeks(e) !== weeks(old.get(id(e)))).map((e) => [id(e), e]));
+	const mine = new Map(draft.map((e) => [id(e), e]));
 	return fresh.map((e) => {
 		const d = mine.get(id(e));
 		if (!d) return e;
+		const o = old.get(id(e));
 		const { ahead: _a, once: _o, ...rest } = e;
-		return { ...rest, ...(d.ahead ? { ahead: d.ahead } : {}), ...(d.once ? { once: d.once } : {}) };
+		const weeks = [...new Set([...(e.ahead || []), ...(d.ahead || [])].map((a) => a.week))].sort();
+		const ahead = weeks.map((w) => (same(weekOf(d, w), weekOf(o, w)) ? weekOf(e, w) : weekOf(d, w))).filter(Boolean).slice(0, AHEAD_MAX);
+		const once = same(d.once, o?.once) ? e.once : d.once;
+		return { ...rest, ...(ahead.length ? { ahead } : {}), ...(once ? { once } : {}) };
 	});
 }
 

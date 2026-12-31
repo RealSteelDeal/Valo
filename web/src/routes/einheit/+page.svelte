@@ -1691,8 +1691,10 @@
 			} else {
 				// Erster Satz im angekündigten Schritt (Wechsel, noch keine Satzpause): Die Pause davor ist vorbei und verdeckte
 				// sonst die Karte der Partnerübung (31. 12. 2026)
-				if (s.rest?.step && s.rest.step === steps[stepIndexOf(it)]?.id) clearRest();
+				const before = s.rest;
 				if (isDone(it)) startTransition(stepIndexOf(it), was, feier);
+				// erst danach: Eine neue Pause ersetzt die Mitteilung selbst, ein Storno davor käme womöglich nach ihr an
+				if (before?.step && before === s.rest && before.step === steps[stepIndexOf(it)]?.id) clearRest();
 			}
 		}
 		persist();

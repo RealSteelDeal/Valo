@@ -91,7 +91,7 @@ test('Einstellungen offline und Abmelden mit wartenden Daten', async ({ page, co
 	await page.locator('#birth-year').fill('1980');
 	await page.waitForTimeout(1200);
 	await snap(page, 'koerperprofil-offline-geaendert');
-	await page.locator('button.logout').click();
+	await page.locator('.logout button').click();
 	await page.waitForTimeout(800);
 	await snap(page, 'sheet-abmelden', { full: false });
 	// Fehlerseite ohne Netz: Seite, deren Code noch nicht geladen ist

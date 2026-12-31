@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { readNotify, saveNotify, sortPlan, planEntry, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
+import { readNotify, saveNotify, adoptSaved, sortPlan, planEntry, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
 import { schedulePush, cancelPush, scheduleUploadCheck, flushPushQueue, PUSH_QUEUE, refreshPush, enablePush, disablePush, releaseDevice, forgetReport, pushLost, REPORT_EVERY_MS } from '../../src/lib/push.js';
 
 let calls;
@@ -96,6 +96,15 @@ test('Wochenplan speichern: Zusatzfelder gehen ans Konto', async () => {
 	server = { ...base, weekly: false };
 	await saveNotify({ ...base, plan: [plan[1]] }, { base });
 	assert.deepEqual([sent.notify.weekly, sent.notify.plan], [false, [plan[1]]]);
+	// zwei Schalter nacheinander: der übernommene Plan des anderen Geräts bleibt auch beim zweiten
+	server = { ...base, plan: [plan[0]] };
+	const first = { ...base, weekly: false };
+	const saved1 = await saveNotify(first, { base });
+	const page = adoptSaved({ ...first, rest: false }, first, saved1); // Pausenende während des Speicherns umgelegt
+	assert.deepEqual([page.rest, page.weekly, page.plan], [false, false, [plan[0]]]);
+	server = sent.notify;
+	await saveNotify(page, { base: saved1 });
+	assert.deepEqual([sent.notify.rest, sent.notify.weekly, sent.notify.plan], [false, false, [plan[0]]]);
 	// beim Verlassen ohne Holen: wie hier eingestellt
 	await saveNotify({ ...base, rest: false }, { base, keepalive: true });
 	assert.deepEqual([sent.notify.weekly, sent.notify.rest], [true, false]);

@@ -13,7 +13,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { readOutbox, onOutbox, flush } from './outbox';
-	import { live, persist } from './live.svelte.js';
+	import { live } from './live.svelte.js';
 	import { pb } from './pb';
 	import { bottomBars } from './priority.js';
 	import { isNative } from './platform';
@@ -83,12 +83,13 @@
 		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); clearInterval(tick); clearTimeout(backTimer); clearTimeout(noteTimer); clearTimeout(upTimer); };
 	});
 	let upTimer;
-	// Ton am Pausenende auch außerhalb der Einheit (L-S05): derselbe wie dort, einmal (`rang`), nur im Vordergrund
+	// Ton am Pausenende auch außerhalb der Einheit (L-S05): derselbe wie dort, einmal, nur im Vordergrund.
+	// Gemerkt nur hier: In `live.s` geschrieben, überschriebe ein zuschauendes Gerät die laufende Pause des anderen.
+	let rungFor = 0;
 	function ringRest() {
 		const r = live.s?.rest;
-		if (!r || live.s.ended || r.rang || now < r.until || document.visibilityState !== 'visible') return;
-		r.rang = true;
-		persist({ touch: false });
+		if (!r || live.s.ended || r.rang || rungFor === r.until || now < r.until || document.visibilityState !== 'visible') return;
+		rungFor = r.until;
 		if (now - r.until < 2000) import('./sound.js').then(({ beep }) => beep('end')).catch(() => {});
 	}
 	// Beim Seitenwechsel neu lesen: ein anderer Tab oder eine ältere Seite kann die Outbox ohne Meldung geändert haben

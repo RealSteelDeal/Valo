@@ -173,12 +173,20 @@ export function validCoach(v) {
  * dieselbe geändert, dieses. Entfernt gilt eine nur, wenn das andere Gerät sie nicht geändert hat.
  */
 export function mergeRestrictions(base, local, server) {
-	const id = (r) => `${r.area}|${r.side || ''}`;
-	const by = (l) => Object.fromEntries((Array.isArray(l) ? l : []).map((r) => [id(r), r]));
-	const b = by(base), l = by(local), s = by(server);
 	const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+	if (same(server, base ?? [])) return local;
+	// Derselbe Bereich darf mehrmals dastehen („Sonstiges“): das n-te Vorkommen zählt mit
+	const by = (list) => {
+		const seen = {};
+		return Object.fromEntries((Array.isArray(list) ? list : []).map((r) => {
+			const id = `${r.area}|${r.side || ''}`;
+			seen[id] = (seen[id] || 0) + 1;
+			return [`${id}|${seen[id]}`, r];
+		}));
+	};
+	const b = by(base), l = by(local), s = by(server);
 	const out = [];
-	for (const k of new Set([...Object.keys(s), ...Object.keys(l)])) {
+	for (const k of new Set([...Object.keys(l), ...Object.keys(s)])) {
 		const v = same(l[k], b[k]) ? s[k] : l[k] || (same(s[k], b[k]) ? null : s[k]);
 		if (v) out.push(v);
 	}
@@ -193,7 +201,10 @@ export function mergeRestrictions(base, local, server) {
  */
 export function mergeCoach(base, local, server) {
 	const out = mergeKeys(base, local, server, ['prefs', 'days']);
-	if (Array.isArray(local?.restrictions) && Array.isArray(server?.restrictions)) out.restrictions = mergeRestrictions(base?.restrictions, local.restrictions, server.restrictions);
+	// Hier gerade gelöscht („Trainingsprofil löschen“): dann bleibt es leer, auch wenn das andere Gerät noch etwas änderte
+	const wiped = local?.cleared === true && base?.cleared !== true;
+	if (wiped) { if (Array.isArray(local.restrictions)) out.restrictions = local.restrictions; else delete out.restrictions; }
+	else if (Array.isArray(local?.restrictions) && Array.isArray(server?.restrictions)) out.restrictions = mergeRestrictions(base?.restrictions, local.restrictions, server.restrictions);
 	if (out && typeof out === 'object' && local && typeof local === 'object' && local.cleared !== true) delete out.cleared;
 	return out;
 }

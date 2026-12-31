@@ -21,7 +21,7 @@
 	import { actionError } from '$lib/safeSend';
 	import { net } from '$lib/net.svelte.js';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
-	import { readNotify, saveNotify, weeklyHint } from '$lib/notify';
+	import { readNotify, saveNotify, adoptSaved, weeklyHint } from '$lib/notify';
 	import { asksShoulder } from '$lib/coach';
 	import { pushSupport, pushLost, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
@@ -99,7 +99,10 @@
 	async function persist(leaving = false) {
 		saveState = 'speichert';
 		try {
-			base = await saveNotify($state.snapshot(n), { keepalive: leaving, base });
+			const sent = $state.snapshot(n);
+			base = await saveNotify(sent, { keepalive: leaving, base });
+			// Vom anderen Gerät Übernommenes auch hier zeigen, sonst gälte es beim nächsten Schalter als eigene Änderung
+			n = adoptSaved($state.snapshot(n), sent, base);
 			saveState = 'gespeichert';
 			notifySave.failed = false;
 			refreshPush();

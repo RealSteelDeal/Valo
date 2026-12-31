@@ -87,10 +87,11 @@ export async function keepOldVaultKey(uid, { kid, key }) {
 	const i = kept.findIndex((k) => !k || k.kid === kid);
 	return ks().put(ids[i < 0 ? ids.length - 1 : i], { kid, key });
 }
-/** Alte Schlüssel, ältester zuerst: [{ kid, key }]. */
+/** Alte Schlüssel in der Reihenfolge ihrer Plätze: [{ kid, key }]. */
 export const oldVaultKeys = async (uid) => (await Promise.all(oldIds(uid).map(oldAt))).filter(Boolean);
+/** Einen alten Schlüssel löschen; ohne `kid` alle (Verschlüsselung zurückgesetzt). */
 export async function dropOldVaultKey(uid, kid) {
-	for (const id of oldIds(uid)) if ((await oldAt(id))?.kid === kid) await ks().remove(id).catch(() => {});
+	for (const id of oldIds(uid)) if (!kid || (await oldAt(id))?.kid === kid) await ks().remove(id).catch(() => {});
 }
 
 /**

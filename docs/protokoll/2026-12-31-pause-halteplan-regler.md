@@ -16,4 +16,6 @@ Auftrag (Lukas): „Bitte alles ohne mich bauen“, gemeint sind die Backlog-Pun
 - Ältere Stände: Eine laufende Einheit mit Einträgen je Übung läuft weiter, die Werte wandern beim Öffnen in die neuen Einträge. Ein älteres Gerät findet seinen Schlüssel nicht und belegt neu vor; erfasste Sätze sind nicht betroffen.
 - Öffnet, schließt nicht: keine weiteren Fundstellen auf „Plan aktualisieren“.
 
+Gegenprüfung: ein zweiter, unabhängiger Durchgang fand sechs Punkte in diesem Paket, alle vor dem Ausliefern behoben.
+
 iOS: gleicher Build, keine native Änderung; kommt mit dem nächsten TestFlight-Build.

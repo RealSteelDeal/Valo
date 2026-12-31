@@ -99,6 +99,9 @@ export async function saveNotify(n, { keepalive = false, base = readNotify() } =
 	return notify;
 }
 
+/** Gespeicherter Stand für die Seite (rein): `saved` überall, wo sich `now` seit dem Senden (`sent`) nicht geändert hat. */
+export const adoptSaved = (now, sent, saved) => Object.fromEntries(Object.keys(now).map((k) => [k, k in saved && JSON.stringify(now[k]) === JSON.stringify(sent[k]) ? saved[k] : now[k]]));
+
 /**
  * Plan-Eintrag für eine Routine; `kind` folgt der Routine (Go-Backend und alte Clients brauchen es). Ohne auflösbare
  * Routine (Eintrag nur mit `kind`, globale Vorlage) behält er Art und Verweis des bisherigen Eintrags `fallback`,

@@ -277,4 +277,8 @@ test('Woche planen: antwortet der Server erst nach der ersten Änderung, gilt se
 	const other = { ...b, ahead: [{ week: '2027-01-11', day: 6 }] };
 	assert.deepEqual(rebaseDraft([a, b], [{ ...a, ahead: skip }, b], [a, other]), [{ ...a, ahead: skip }, other]);
 	assert.deepEqual(rebaseDraft([{ ...a, ahead: skip }], [a], [{ ...a, ahead: skip }]), [a], 'hier wieder aufgenommen');
+	// beide am selben Termin, verschiedene Wochen: beide gelten; dieselbe Woche: dieses Gerät
+	const w11 = { week: '2027-01-11', skip: true };
+	assert.deepEqual(rebaseDraft([a], [{ ...a, ahead: skip }], [{ ...a, ahead: [w11], once: { week: '2026-12-28', day: 2 } }]), [{ ...a, ahead: [...skip, w11], once: { week: '2026-12-28', day: 2 } }]);
+	assert.deepEqual(rebaseDraft([a], [{ ...a, ahead: [{ week: '2027-01-11', day: 4 }] }], [{ ...a, ahead: [w11] }]), [{ ...a, ahead: [{ week: '2027-01-11', day: 4 }] }]);
 });

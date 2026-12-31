@@ -285,7 +285,7 @@ test('Z6 Export, Abmelden, Konto löschen', async ({ page }) => {
 	await run(page, 'Z6b', 'Abmelden', async (w) => {
 		await page.goto('/');
 		await toSettings(w);
-		await w.tap(page.locator('button.logout'), '„Abmelden“', { wait: 1200 });
+		await w.tap(page.locator('.logout button'), '„Abmelden“', { wait: 1200 });
 		await w.snap('01-nach-abmelden');
 		if (await page.getByRole('dialog').count()) { w.screen('Sheet Abmelden'); w.note('Rückfrage beim Abmelden'); }
 		w.note(`URL: ${page.url()}`);
