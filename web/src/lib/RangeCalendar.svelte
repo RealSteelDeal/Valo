@@ -5,13 +5,12 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { dayKey } from './phase.js';
-	import { weekdayMon } from './dates.js';
+	import { weekdayMon, MONTH_NAMES } from './dates.js';
 	import { weekdayDay } from './progressField.js';
 
 	/** from/to: YYYY-MM-DD bzw. ''; mark(key) → { planned: n, holiday: '', paused: bool }; onpick(key). */
 	let { from = '', to = '', min, max, today, mark = () => ({}), onpick } = $props();
 
-	const MONTHS = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 	const HEAD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 	const toDate = (k) => {
 		const [y, m, d] = k.split('-').map(Number);
@@ -54,7 +53,7 @@
 <div class="rcal" data-testid="range-calendar">
 	<div class="rhead">
 		<button type="button" class="nav" aria-label="Voriger Monat" disabled={!canPrev} onclick={() => shift(-1)}><ChevronLeft aria-hidden="true" /></button>
-		<b aria-live="polite">{MONTHS[first.getMonth()]} {first.getFullYear()}</b>
+		<b aria-live="polite">{MONTH_NAMES[first.getMonth()]} {first.getFullYear()}</b>
 		<button type="button" class="nav" aria-label="Nächster Monat" disabled={!canNext} onclick={() => shift(1)}><ChevronRight aria-hidden="true" /></button>
 	</div>
 	<div class="grid" role="group" aria-label="Zeitraum wählen">

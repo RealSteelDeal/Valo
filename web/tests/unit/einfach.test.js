@@ -22,7 +22,7 @@ test('Wortliste: „2 in Reserve“ auf Satzknöpfen und im Verlauf, die CSV-Spa
 	// Erklärung nur auf Ebene 2, mit Quelle [13] Helms 2016
 	const rir = read('src/lib/RirPicker.svelte');
 	assert.match(rir, /summary="Was heißt das\?"/);
-	assert.match(rir, /englisch RIR\).*\[13\]/s);
+	assert.match(rir, /const EXPLAIN = 'Wie viele saubere Wiederholungen [^\n]*\[13\]\.'/);
 });
 
 test('Wortliste (7. 12. 2026): ein Topf „Ausdauer“, „Kraft“, „Sonstige Aktivitäten“ – kein „Weiteres Cardio“, „Weitere Einheiten“, „Ausdauer zusammen“', () => {

@@ -1,5 +1,5 @@
 <script>
-	import { niceTicks, topRounded, fmtShort, labelSlot } from './chart.js';
+	import { niceTicks, topRounded, fmtShort } from './chart.js';
 	import { WHO_MINUTES } from './stats.js';
 
 	/** weeks: Ergebnis von weekSummary(), älteste zuerst; ein Balken Ausdauer pro Woche (ein Topf seit 7. 12. 2026) */
@@ -13,7 +13,7 @@
 	let picked = $state(null);
 	const active = $derived(picked != null && picked < weeks.length ? picked : null);
 	const H = 220;
-	const P = { l: 40, r: 12, t: 14, b: 28 };
+	const P = { l: 40, r: 12, t: 26, b: 28 };
 
 	const lastSoll = $derived(weeks[weeks.length - 1]?.soll || 0);
 	const ticks = $derived(niceTicks(0, Math.max(WHO_MINUTES, ...weeks.map((k) => Math.max(k.total, k.soll))) * 1.05));
@@ -26,9 +26,6 @@
 	const hgt = (v) => (v / top) * (H - P.t - P.b);
 	// Soll als Stufenlinie: jede Woche hat ihr eigenes Soll (Phasenwechsel).
 	const sollPath = $derived(weeks.map((k, i) => `${i ? 'L' : 'M'}${i ? cx(i) - band / 2 : P.l},${y(k.soll)}H${i === weeks.length - 1 ? w - P.r : cx(i) + band / 2}`).join(''));
-
-	// „Soll n“ nicht auf einem Balken (Korrektur B2, B36): rechts am Ende, sonst weiter links über einer Woche mit demselben Soll
-	const sollX = $derived(lastSoll ? labelSlot(weeks.map((k, i) => ({ left: cx(i) - band / 2, right: cx(i) + band / 2, x0: cx(i) - bw / 2, x1: cx(i) + bw / 2, top: y(k.total), same: k.soll === lastSoll })), { lw: `Soll ${lastSoll}`.length * 7 + 4, ly: y(lastSoll), end: w - P.r }) ?? w - P.r : 0);
 
 	function pick(e) {
 		const r = e.currentTarget.getBoundingClientRect();
@@ -57,8 +54,8 @@
 
 <ul class="legend" aria-hidden="true">
 	<li><i class="sw z2"></i>Ausdauer</li>
-	<li><i class="ln"></i>Soll Ausdauer</li>
-	<li><i class="ln who"></i>WHO 150</li>
+	{#if lastSoll}<li><i class="ln"></i>Soll {lastSoll}&nbsp;min</li>{/if}
+	<li><i class="ln who"></i>WHO {WHO_MINUTES}&nbsp;min</li>
 	{#if anyExtra}<li><i class="sw hatch"></i>Zügig, zählt doppelt</li>{/if}
 </ul>
 <div class="chart" bind:clientWidth={w}>
@@ -79,6 +76,8 @@
 		{#if anyExtra}
 			<defs><pattern id="hatch-{uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-bg" width="6" height="6" /><line class="hatch-ln" x1="0" y1="0" x2="0" y2="6" /></pattern></defs>
 		{/if}
+		<!-- Einheit einmal über der Achse; Soll und WHO stehen in der Legende statt auf den Balken (V-021) -->
+		<text class="ax" x="0" y={y(top) - 12}>min</text>
 		{#each ticks as t (t)}
 			<line class="gridline" x1={P.l} x2={w - P.r} y1={y(t)} y2={y(t)} />
 			<text class="ax" x={P.l - 6} y={y(t) + 4} text-anchor="end">{t}</text>
@@ -99,10 +98,8 @@
 		{/each}
 		{#if lastSoll}
 			<path class="ref step" d={sollPath} />
-			<text class="rl soll" x={sollX} y={y(lastSoll) - 5} text-anchor="end">Soll {lastSoll}</text>
 		{/if}
 		<line class="ref who" x1={P.l} x2={w - P.r} y1={y(WHO_MINUTES)} y2={y(WHO_MINUTES)} />
-		<text class="rl" x={w - P.r} y={y(WHO_MINUTES) - 5} text-anchor="end">WHO {WHO_MINUTES}</text>
 	</svg>
 	{#if active != null}
 		{@const k = weeks[active]}
@@ -131,7 +128,6 @@
 	svg:focus-visible { outline-width: 2px; }
 	.gridline { stroke: var(--border); stroke-width: 1; }
 	.ax { fill: var(--muted-foreground); font: var(--fs-xs) var(--font-sans); font-variant-numeric: tabular-nums; }
-	.rl { fill: var(--foreground); font: 600 var(--fs-xs) var(--font-sans); paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
 	.z2 { fill: var(--chart-1); }
 	.pending { opacity: .55; }
 	.outs { padding-left: 10px; }

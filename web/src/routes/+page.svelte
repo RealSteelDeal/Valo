@@ -68,6 +68,7 @@
 	import PageHeader from '$lib/PageHeader.svelte';
 	import { setStart } from '$lib/start/context.js';
 	import WeekCard from '$lib/start/WeekCard.svelte';
+	import Skeleton from '$lib/Skeleton.svelte';
 	import QuickSection from '$lib/start/QuickSection.svelte';
 	import StartHints from '$lib/start/StartHints.svelte';
 	import TodayCards from '$lib/start/TodayCards.svelte';
@@ -220,6 +221,8 @@
 	const resumeFrom = $derived(fromLine(liveSync.from, live.s, { own: ownDevice(), now: today instanceof Date ? today.getTime() : Date.now() }));
 	const runningToday = $derived(!!live.s && !!todayRoutine && (live.s.plan?.tplId ? live.s.plan.tplId === todayRoutine.id : live.s.tplKey === todayRoutine.key));
 	const hasToday = $derived(!!todayRoutine || todayState.done.length > 0);
+	// ohne Routinen (erstes Öffnen, langsames Netz) weiß die App nicht, was heute ansteht: kein „Ruhetag“, kein „Als Nächstes“ (S-002)
+	const waiting = $derived(!catalog.templates.length);
 	// Widget „Valo heute“ (iPhone-App): Stand ablegen, sobald Plan und Routinen da sind; ohne Änderung kein Aufruf
 	$effect(() => {
 		if (!user || !catalog.templates.length) return;
@@ -241,11 +244,11 @@
 	// Freiwilliger Grund (22. 12. 2026): steht statt „Pause“ über der Karte, „krank“ mit „Gute Besserung.“
 	const pauseWhy = $derived(pz.current ? reasonOf(notes, pz.current.from) : '');
 	// Kopf am Ruhetag (Refresh 7. 12. 2026): „Ruhetag“, dazu die Karte „Als Nächstes“.
-	const restDay = $derived(!setup && !hasToday && !earlySlot && !pausedHero && plan.some(Boolean));
+	const restDay = $derived(!setup && !hasToday && !earlySlot && !pausedHero && !waiting && plan.some(Boolean));
 	const nextUp = $derived(restDay ? nextPlanned({ plan, list: shown, now: today, paused: pdays }) : null);
 	// Woche umplanen, jetzt im Tag-Sheet (L-S01/L-T23): ein ausgefallener Termin dieser Woche, der zum Soll zählt (Kraft
 	// und Ausdauer), als Hinweis; das Sheet verschiebt ihn nur für diese Woche bzw. lässt ihn aus (`once`).
-	const caught = $derived(setup || !statsData ? null : catchUp({ entries, plan, list: shown, now: today, since, endurance: true, activities, paused: pdays }));
+	const caught = $derived(setup || waiting || !statsData ? null : catchUp({ entries, plan, list: shown, now: today, since, endurance: true, activities, paused: pdays }));
 	// Ruhetag nach einem ausgefallenen Termin mit dem Vorschlag „heute“: eine Aussage statt drei (Prüfung 14. 12. 2026,
 	// S2/G-W1). Die Karte bietet dann das Nachholen an.
 	const catchToday = $derived(!!caught?.miss.routine && !hasToday && !earlySlot && !pausedHero && caught.options[caught.pick]?.key === dayKey(today));
@@ -260,7 +263,7 @@
 	);
 	// Kopf (L-T18/L-T19/L-T20/L-T75): nie ein Rest mit Zahlen, nur der nächste Termin bzw. „Diese Woche ist alles erledigt.“;
 	// nennt die Karte „Als Nächstes“ den ersten schon, der Kopf den danach (keine zwei „Als Nächstes“).
-	const sub = $derived(setup || pauseNext ? '' : headLine({ entries, plan, list: shown, now: today, since, week, activities, paused: pdays, lead: hasToday || earlySlot || (hero && !hero.catchUp) ? 'Danach' : 'Als Nächstes', skip: hero && !hero.catchUp && !nextUp?.entry?.optional ? 1 : 0 }));
+	const sub = $derived(setup || pauseNext || waiting ? '' : headLine({ entries, plan, list: shown, now: today, since, week, activities, paused: pdays, lead: hasToday || earlySlot || (hero && !hero.catchUp) ? 'Danach' : 'Als Nächstes', skip: hero && !hero.catchUp && !nextUp?.entry?.optional ? 1 : 0 }));
 	// Tag-Sheet (L-S01): Tipp auf einen Tag der Woche, „Umplanen“, „Termin verschieben“ und die Mitteilung „/?umplanen“
 	let dayOpen = $state(null);
 	let briskOpen = $state(false);
@@ -838,11 +841,11 @@
 						<span class="setup-ico" aria-hidden="true"><WandSparkles /></span>
 						<div class="grid gap-1">
 							<p class="tl-eyebrow">Dein Plan</p>
-							<h3>Noch kein eigener Plan</h3>
+							<h3>Plan auf dich zuschneiden</h3>
 						</div>
 						<button type="button" class="setup-x" aria-label="Karte „Plan einrichten“ ausblenden" onclick={hideSetup}><X aria-hidden="true" /></button>
 					</div>
-					<p class="flow">Fragen zu Zeit, Zielen und Geräten, danach schlägt die App Routinen und einen Wochenplan vor. Jede Frage ist freiwillig.</p>
+					<p class="flow">Bis dahin gilt der Standardplan unten. Ein paar Fragen zu dir, deiner Zeit und deinen Zielen, alle freiwillig.</p>
 					<Button href="/willkommen" size="lg" variant={live.s ? 'outline' : 'default'} class="{live.s ? '' : 'primary'} h-12">Plan einrichten</Button>
 				</Card.Content>
 			</Card.Root>
@@ -851,6 +854,7 @@
 		<!-- Heute zuerst (Verschlanken V12 b, N16): Erledigt bzw. Heute-Karte direkt unter dem Gruß -->
 		<!-- Nur mit Inhalt: Svelte lässt in einem leeren Zweig Anker und Leerraum stehen, `:empty` griffe dann nie -->
 		<StudioHint show="card" {...studioArgs} onpick={openStart} />
+		{#if waiting && statsLoading && !setup && !pausedHero && todayEntry}<Skeleton kind="card" rows={3} label="Einheit wird geladen …" testid="today-skeleton" class="today-skel" />{/if}
 		<TodayCards />
 
 		<!-- Hinweisplatz (L-S27, M-07): genau ein Hinweis, weitere hinter „Noch n Hinweise“ -->

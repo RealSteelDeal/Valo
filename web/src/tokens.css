@@ -72,6 +72,7 @@
 		--on-chart-5: oklch(0.99 0 0);
 		--overlay: oklch(0.15 0.01 250 / 0.42);
 		--switch-thumb: oklch(1 0 0);
+		--switch-thumb-on: oklch(1 0 0);
 		--glass: oklch(1 0 0 / 0.9);
 		--shadow-color: oklch(0.2 0.002 106.5 / 0.16);
 		--shadow-strong: oklch(0.2 0.002 106.5 / 0.28);
@@ -159,6 +160,7 @@
 			--on-chart-5: oklch(0.191 0.002 106.5);
 			--overlay: oklch(0 0 0 / 0.62);
 			--switch-thumb: oklch(1 0 0);
+			--switch-thumb-on: oklch(0.436 0 0);
 			--glass: oklch(0.3 0.002 106.5 / 0.9);
 			--shadow-color: oklch(0 0 0 / 0.6);
 			--shadow-strong: oklch(0 0 0 / 0.7);
@@ -246,6 +248,7 @@
 		--on-chart-5: oklch(0.191 0.002 106.5);
 		--overlay: oklch(0 0 0 / 0.62);
 		--switch-thumb: oklch(1 0 0);
+		--switch-thumb-on: oklch(0.436 0 0);
 		--glass: oklch(0.3 0.002 106.5 / 0.9);
 		--shadow-color: oklch(0 0 0 / 0.6);
 		--shadow-strong: oklch(0 0 0 / 0.7);
@@ -621,6 +624,7 @@
 			--on-chart-5: oklch(0.191 0.002 106.5);
 			--overlay: oklch(0 0 0 / 0.62);
 			--switch-thumb: oklch(1 0 0);
+			--switch-thumb-on: oklch(0.436 0 0);
 			--glass: oklch(0.3 0.002 106.5 / 0.9);
 			--shadow-color: oklch(0 0 0 / 0.6);
 			--shadow-strong: oklch(0 0 0 / 0.7);
@@ -760,6 +764,7 @@
 		--on-chart-5: oklch(0.191 0.002 106.5);
 		--overlay: oklch(0 0 0 / 0.62);
 		--switch-thumb: oklch(1 0 0);
+		--switch-thumb-on: oklch(0.436 0 0);
 		--glass: oklch(0.3 0.002 106.5 / 0.9);
 		--shadow-color: oklch(0 0 0 / 0.6);
 		--shadow-strong: oklch(0 0 0 / 0.7);
@@ -899,6 +904,7 @@
 		--on-chart-5: oklch(0.2 0.03 280);
 		--overlay: oklch(0.15 0.01 250 / 0.42);
 		--switch-thumb: oklch(1 0 0);
+		--switch-thumb-on: oklch(1 0 0);
 		--glass: oklch(1 0 0 / 0.9);
 		--shadow-color: oklch(0.2 0.03 280 / 0.12);
 		--shadow-strong: oklch(0.2 0.03 280 / 0.26);
@@ -1042,6 +1048,7 @@
 			--on-chart-5: oklch(0.165 0.025 280);
 			--overlay: oklch(0 0 0 / 0.62);
 			--switch-thumb: oklch(1 0 0);
+			--switch-thumb-on: oklch(1 0 0);
 			--glass: oklch(0.215 0.03 280 / 0.9);
 			--shadow-color: oklch(0 0 0 / 0.55);
 			--shadow-strong: oklch(0 0 0 / 0.7);
@@ -1129,6 +1136,7 @@
 		--on-chart-5: oklch(0.165 0.025 280);
 		--overlay: oklch(0 0 0 / 0.62);
 		--switch-thumb: oklch(1 0 0);
+		--switch-thumb-on: oklch(1 0 0);
 		--glass: oklch(0.215 0.03 280 / 0.9);
 		--shadow-color: oklch(0 0 0 / 0.55);
 		--shadow-strong: oklch(0 0 0 / 0.7);
@@ -1216,6 +1224,7 @@
 		--on-chart-5: oklch(0.21 0.006 250);
 		--overlay: oklch(0.15 0.01 250 / 0.42);
 		--switch-thumb: oklch(1 0 0);
+		--switch-thumb-on: oklch(1 0 0);
 		--glass: oklch(1 0 0 / 0.9);
 		--shadow-color: oklch(0.21 0.006 250 / 0.12);
 		--shadow-strong: oklch(0.21 0.006 250 / 0.24);
@@ -1354,6 +1363,7 @@
 			--on-chart-5: oklch(0.175 0.003 250);
 			--overlay: oklch(0 0 0 / 0.62);
 			--switch-thumb: oklch(1 0 0);
+			--switch-thumb-on: oklch(0.613 0 0);
 			--glass: oklch(0.215 0.004 250 / 0.9);
 			--shadow-color: oklch(0 0 0 / 0.55);
 			--shadow-strong: oklch(0 0 0 / 0.65);
@@ -1441,6 +1451,7 @@
 		--on-chart-5: oklch(0.175 0.003 250);
 		--overlay: oklch(0 0 0 / 0.62);
 		--switch-thumb: oklch(1 0 0);
+		--switch-thumb-on: oklch(0.613 0 0);
 		--glass: oklch(0.215 0.004 250 / 0.9);
 		--shadow-color: oklch(0 0 0 / 0.55);
 		--shadow-strong: oklch(0 0 0 / 0.65);

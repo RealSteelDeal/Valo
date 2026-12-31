@@ -4,6 +4,7 @@
 	// Runde hakt der Timer das Item ab (`ondone`). Kein Selbstsprung (M-02): Schritt und Pause bleiben wie beim Haken von
 	// Hand. Der Haken von Hand bleibt daneben. Zustand nur auf dem Gerät (ein Halten dauert Sekunden, kein `tl-live`).
 	import { onDestroy } from 'svelte';
+	import Play from '@lucide/svelte/icons/play';
 	import { holdRounds, holdRoundLabel, holdLeft } from './hold.js';
 	import { beep } from './sound.js';
 	import { haptic } from './haptic.js';
@@ -75,7 +76,7 @@
 				<span class="num">{left}</span>
 			</button>
 		{:else}
-			<button class="ring" aria-label="{sec}&nbsp;s: {label ? `${label} ` : ''}halten starten, {it.name}" onclick={start}><span class="num">{sec}&nbsp;s</span></button>
+			<button class="ring" aria-label="{sec}&nbsp;s: {label ? `${label} ` : ''}halten starten, {it.name}" onclick={start}><Play aria-hidden="true" /><span class="num">{sec}&nbsp;s</span></button>
 		{/if}
 		{#if label}<span class="side">{label}</span>{/if}
 	</div>
@@ -89,6 +90,9 @@
 		position: relative; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
 		border: 2px solid var(--border); background: var(--card); color: var(--foreground); font: 700 var(--fs-xs) var(--font-sans); font-variant-numeric: tabular-nums;
 	}
+	/* Dreieck über der Zahl: ein Startknopf, keine Angabe (E-033) */
+	.ring:not(.running) { place-content: center; gap: 1px; line-height: 1; }
+	.ring:not(.running) :global(svg) { position: static; width: 12px; height: 12px; transform: none; fill: currentColor; }
 	.ring.running { border-color: transparent; }
 	.ring svg { position: absolute; inset: -2px; width: 44px; height: 44px; transform: rotate(-90deg); }
 	.ring circle { fill: none; stroke-width: 3; }

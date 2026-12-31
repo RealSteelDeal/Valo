@@ -4,7 +4,7 @@
 // Fortschritt wird aus den Einheiten gerechnet. Nicht geschafft endet sie still (kein „verfehlt“, keine Fehlerfarbe);
 // geschafft wird sie einmal in der Zusammenfassung gefeiert wie ein Meilenstein. Nie in Mitteilungen, CSV, Health, Push.
 
-import { serverDate } from './dates.js';
+import { serverDate, MONTH_NAMES } from './dates.js';
 import { weekSummary, weekStart, countsFor, enduranceMet } from './stats.js';
 import { isWork } from './sets.js';
 import { dayKey } from './phase.js';
@@ -48,7 +48,6 @@ export function taskHint(id, n = {}) {
 }
 export const taskOf = (id) => MONTH_TASKS.find((t) => t.id === id) || null;
 
-const NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
 /** 'YYYY-MM' in Ortszeit. */
 export const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -61,7 +60,7 @@ export function taskMonth(now = new Date()) {
 	const mon = weekStart(now);
 	return monthKey(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 3));
 }
-export const monthName = (m) => NAMES[Number(String(m).slice(5, 7)) - 1] || '';
+export const monthName = (m) => MONTH_NAMES[Number(String(m).slice(5, 7)) - 1] || '';
 export { validMonth };
 
 /** Die Wahl dieses Monats (null = keine bzw. aus einem früheren Monat). */

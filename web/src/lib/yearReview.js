@@ -3,7 +3,7 @@
 // Meilensteine), Ausdauer und die längste Serie. Nie Körper-, Puls-, Schulter- oder Kalorienwerte, keine Mitteilung, kein
 // Vergleich mit anderen; nie in Mitteilungen, CSV, Health oder Push (Tests). Zeitfenster und Mindestanzahl sind (G).
 
-import { serverDate } from './dates.js';
+import { serverDate, MONTH_NAMES } from './dates.js';
 import { weekSummary, weekMet, isoWeek, weekStart, countsFor } from './stats.js';
 import { recordTimeline } from './milestones.js';
 import { pausedOf } from './progressField.js';
@@ -161,14 +161,13 @@ export function yearReview(entries, year, { goal, progress, tracking, now = new 
 	};
 }
 
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const fmt = (n) => Number(n).toLocaleString('de-AT', { maximumFractionDigits: 0 });
 const nb = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
 // Monat einer Woche über ihren Donnerstag (er liegt immer im Jahr ihrer Kalenderwoche; KW 1 kann am 29. 12. beginnen)
 const monthOf = (k) => {
 	const [y, m, d] = String(k).split('-').map(Number);
 	if (!y || !m || !d) return '';
-	return MONTHS[new Date(y, m - 1, d + 3).getMonth()];
+	return MONTH_NAMES[new Date(y, m - 1, d + 3).getMonth()];
 };
 
 /**

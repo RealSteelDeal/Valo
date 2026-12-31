@@ -69,7 +69,7 @@
 	// Ohne Vorbelegung (z. B. Ganzkörper) steht die Pflichtangabe „Bewegung“ in Schritt 3 offen statt im Akkordeon
 	let patternUp = $state(false);
 	let trackingOwn = $state(!!exercise);
-	const repOf = Object.fromEntries(EX_SECTIONS.map((x) => [x.key, x.rep]));
+	const repOf = Object.fromEntries(EX_SECTIONS.map((x) => [x.key, x]));
 	// Gewählte Muskelgruppe: aus dem ersten Muskel (Rumpf und Rücken teilen „unterer Rücken“; dann gilt die Wahl)
 	let group = $state(MUSCLE_GROUPS.find((g) => g.muscles.includes(form.muscles[0]))?.key || '');
 	const groupDef = $derived(MUSCLE_GROUPS.find((g) => g.key === group));
@@ -341,7 +341,7 @@
 			<div class="groups" role="radiogroup" aria-labelledby="xf-group" data-field={parts.length ? undefined : 'muscles'} use:radioGroup={{ follow: false }}>
 				{#each MUSCLE_GROUPS as g (g.key)}
 					<button type="button" role="radio" aria-checked={group === g.key} class="gtile" onclick={() => pickGroup(g.key)}>
-						<ExerciseThumb ex={{ key: repOf[g.key] }} />
+						<ExerciseThumb ex={{ key: repOf[g.key]?.rep }} at={repOf[g.key]?.frame || 0} />
 						<span>{g.label}</span>
 					</button>
 				{/each}

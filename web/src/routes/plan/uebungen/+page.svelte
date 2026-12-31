@@ -27,6 +27,7 @@
 	import UndoToast from '$lib/UndoToast.svelte';
 	import Segment from '$lib/Segment.svelte';
 	import Chip from '$lib/Chip.svelte';
+	import Skeleton from '$lib/Skeleton.svelte';
 	import EmptyState from '$lib/EmptyState.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -107,10 +108,14 @@
 	const editView = $derived(keep(editing));
 	let help = $state(null);
 
+	let loadingCat = $state(true);
+	const noCatalog = $derived(!active.length && !loadingCat);
 	async function reload() {
+		loadingCat = true;
 		try {
 			catalog = await loadCatalog();
 		} catch { /* offline: Cache bleibt */ }
+		loadingCat = false;
 	}
 	async function saved() {
 		formDirty = false;
@@ -183,6 +188,14 @@
 <main>
 	<PageHeader title={tile ? tileOf(tile)?.label : 'Übungen'} back={tile ? () => history.back() : '/plan'} backLabel={tile ? 'Zurück zu den Muskelgruppen' : 'Zurück zum Plan'} class="phead" action={newButton} />
 
+	{#if !active.length}
+		{#if loadingCat}<Skeleton kind="list" rows={5} label="Übungen werden geladen …" testid="uebungen-skeleton" />{/if}
+		{#if noCatalog}
+			<EmptyState icon={SearchX} size="small" text="Katalog noch nicht geladen. Er braucht einmal Netz." class="none" data-testid="uebungen-leer">
+				<button class="secondary" onclick={reload}>Erneut versuchen</button>
+			</EmptyState>
+		{/if}
+	{:else}
 	<div class="tools">
 		<div class="bar">
 			<input type="search" class="search" data-unsaved={query.trim() ? '' : undefined} bind:value={query} placeholder="Übung suchen" aria-label="Übung suchen" enterkeyhint="search" autocomplete="off" />
@@ -226,7 +239,7 @@
 				</ul>
 			</section>
 		{:else}
-			<EmptyState icon={SearchX} size="small" text={active.length ? noMatchText(query, filterParts) : 'Katalog noch nicht geladen – er braucht einmal Netz.'} class="none" data-testid="uebungen-leer">
+			<EmptyState icon={SearchX} size="small" text={noMatchText(query, filterParts)} class="none" data-testid="uebungen-leer">
 				{#if filterParts.length}<button class="secondary" onclick={resetFilter}>Filter zurücksetzen</button>{/if}
 				{#if typed}
 					<button class="secondary gap-2" onclick={() => openForm({ exercise: null, name: query.trim(), kind: kind || 'kraft' })}><Plus aria-hidden="true" />„{query.trim()}“ als eigene Übung anlegen</button>
@@ -238,13 +251,14 @@
 			{#each tiles as t (t.key)}
 				<li>
 					<button class="tile card" onclick={() => openTile(t.key)} aria-label="{t.label}: {t.count} {t.count === 1 ? 'Übung' : 'Übungen'}">
-						{#if t.key === 'eigene'}<span class="tile-ic"><UserRound aria-hidden="true" /></span>{:else}<ExerciseThumb ex={{ key: t.rep }} size="lg" class="tile-img" />{/if}
+						{#if t.key === 'eigene'}<span class="tile-ic"><UserRound aria-hidden="true" /></span>{:else}<ExerciseThumb ex={{ key: t.rep }} at={t.frame || 0} size="lg" class="tile-img" />{/if}
 						<span class="tile-txt"><b>{t.label}</b><small>{t.count} {t.count === 1 ? 'Übung' : 'Übungen'}</small></span>
 					</button>
 				</li>
 			{/each}
 		</ul>
 		<p class="credit">Bilder mit Urheber und Lizenz: <a href="/einstellungen/bildnachweise">Bildnachweise</a></p>
+	{/if}
 	{/if}
 </main>
 

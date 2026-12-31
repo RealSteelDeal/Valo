@@ -9,7 +9,7 @@ import { routineLabel } from './routineName.js';
 export const TEXTS = Object.freeze({
 	kraft: [
 	{ title: '🏋️ {name} steht an', body: 'Die Hanteln warten schon. Tippen und los.' },
-	{ title: '🏋️ Zeit für {name}', body: 'Eine Stunde nur für dich. Tippen, um zu starten.' },
+	{ title: '🏋️ Zeit für {name}', body: 'Die Zeit gehört jetzt dir. Tippen, um zu starten.' },
 	{ title: '🏋️ {name} ruft', body: 'Alles vorbereitet, du musst nur anfangen. Tippen, um zu starten.' },
 	{ title: '🏋️ {name} wartet', body: 'Einmal anfangen, dein Plan führt dich durch.' },
 	{ title: '🏋️ {name}? Läuft bei dir.', body: 'Der Plan steht, du musst nur noch auftauchen.' },
@@ -31,25 +31,26 @@ export const TEXTS = Object.freeze({
 	{ title: '🗓️ Neuer Termin für {name}?', body: 'Kein Problem. Wie wär’s {when}? Tippen zum Verschieben.' }
 ],
 	weeklyEmpty: [
-	{ title: '📊 Neue Woche, neuer Anlauf', body: 'Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit.' },
+	{ title: '📊 Neue Woche, neuer Anlauf', body: 'Diese Woche keine Einheit. Die nächste Woche beginnt am Montag neu.' },
 	{ title: '📊 Frischer Start', body: 'KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir.' }
 ],
 	weeklyAll: { title: '📊 Volle Woche! KW {kw}', body: 'Alles abgeliefert: {z}.' },
-	weeklySome: { title: '📊 Starke Woche, KW {kw}', body: '{z}. Da geht nächste Woche noch was.' },
+	weeklySome: { title: '📊 Starke Woche, KW {kw}', body: '{z}. Da geht noch was.' },
 	weeklyNone: { title: '📊 Dran geblieben, KW {kw}', body: '{z}. Jede Einheit zählt.' },
-	weeklyNeutral: { title: '📊 Deine Woche, KW {kw}', body: '{z}. Schau dir die Details an.' },
+	weeklyNeutral: { title: '📊 Deine Woche, KW {kw}', body: '{z}.' },
 	test: { title: '👋 Valo meldet sich', body: 'Läuft! So klingt es, wenn deine Einheit ruft.' },
 	// Erinnerung ans Wiegen (L-W04): ohne Zahl, ohne Ziel, ohne Namen eines Werts
 	weigh: { title: '⚖️ Kurz auf die Waage?', body: 'Eintragen dauert ein paar Sekunden.' },
 	// Wochenplanung neu (20. 12. 2026): ganz pausierte Woche ohne Einheit, „Woche planen“ ({tage} nur Tag und Art,
-	// {termine} „3 Termine“, Emoji 🗓️ wie „Ausgefallenes nachholen“), Satz am Rückblick und „Morgen geht’s weiter“ (W4: gehört
+	// {termine} „3 Termine stehen“, Emoji 🗓️ wie „Ausgefallenes nachholen“), Satz am Rückblick und „Morgen geht’s weiter“ (W4: gehört
 	// zur Trainingserinnerung, deren Schalter und Emoji; {name} Routine, {time} Planzeit)
 	weeklyPaused: { title: '📊 Pause-Woche, KW {kw}', body: 'Diese Woche war pausiert, deine Serie bleibt.' },
 	plan: [
 	{ title: '🗓️ Deine Woche planen?', body: '{tage}. Passt das? Tippen zum Planen.' },
-	{ title: '🗓️ Neue Woche, KW {kw}', body: '{termine} stehen bereit. Kurz prüfen, dann läuft die Woche.' },
+	{ title: '🗓️ Neue Woche, KW {kw}', body: '{termine} bereit. Kurz prüfen, dann läuft die Woche.' },
 	{ title: '🗓️ Dein Plan für KW {kw}', body: '{tage}. Tippen, um die Woche festzulegen.' }
 ],
+	weekAhead: ' Nächste Woche: {tage}.',
 	planAppend: ' Tippen, um KW {kw} zu planen.',
 	pauseEndKraft: { title: '🏋️ Morgen geht’s weiter', body: '{name} um {time}. Die Pause ist vorbei, dein Plan läuft wieder.' },
 	pauseEndAusdauer: { title: '🏃 Morgen geht’s weiter', body: '{name} um {time}. Die Pause ist vorbei, dein Plan läuft wieder.' },
@@ -86,8 +87,9 @@ export function reminderMessage(kind, name = '', optional = true, day = new Date
 	return fill(pick(list, dayIndex(day)), '/', { name: routineLabel(name) || (ausdauer ? 'Ausdauer' : 'Kraft') });
 }
 
-/** Erinnerung mit Vorlauf (L-N04): Uhrzeit vorangestellt, wie WithPlanTime in Go. */
-export const withPlanTime = (m, hm) => ({ ...m, body: `Heute um ${hm}. ${m.body}` });
+/** Erinnerung mit Vorlauf (L-N04): Uhrzeit vorangestellt, ohne die Aufforderung zum Starten (dafür ist es zu früh), wie WithPlanTime in Go. */
+const START_CALLS = [' Tippen und los.', ' Tippen, um zu starten.'];
+export const withPlanTime = (m, hm) => ({ ...m, body: `Heute um ${hm}. ${START_CALLS.reduce((b, c) => (b.endsWith(c) ? b.slice(0, -c.length) : b), m.body)}` });
 
 /** Wochenrückblick: die Zahlen der Woche mit einem Satz je nach Stand (wie WeeklyMessage in Go). */
 export function weeklyMessage(w) {
@@ -106,8 +108,11 @@ export function weeklyMessage(w) {
 
 /** Eigene Mitteilung „Woche planen“ am Tag `day` (wie PlanMessage in Go); `kw` der geplanten Woche. */
 export function planMessage(tage, n, kw, day = new Date()) {
-	return fill(pick(TEXTS.plan, dayIndex(day)), '/plan/woche', { tage, termine: n === 1 ? '1 Termin' : `${n} Termine`, kw });
+	return fill(pick(TEXTS.plan, dayIndex(day)), '/plan/woche', { tage, termine: n === 1 ? '1 Termin steht' : `${n} Termine stehen`, kw });
 }
+
+/** Ausblick am Wochenrückblick (Lukas 31. 12. 2026, wie WithWeekAhead in Go); ohne Termine unverändert. */
+export const withWeekAhead = (m, tage) => (tage ? { ...m, body: m.body + TEXTS.weekAhead.replace('{tage}', tage) } : m);
 
 /** Planung als Satz am Wochenrückblick (Vorgabe „Mit dem Rückblick“, wie WithPlanAppend in Go). */
 export const withPlanAppend = (m, kw) => ({ ...m, body: m.body + TEXTS.planAppend.replace('{kw}', kw), url: '/plan/woche' });

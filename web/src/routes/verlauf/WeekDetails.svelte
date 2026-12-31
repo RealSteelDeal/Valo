@@ -81,8 +81,8 @@
 		{:else if profLocked}
 			<LockedNote text="Für die Schätzung braucht die App dein Körperprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 		{:else}
-			<p class="mute small">Für die Schätzung fehlen Geschlecht, Jahrgang und Gewicht.</p>
-			<a class="tl-textbtn" href="/einstellungen/koerper">Ergänzen</a>
+			<p class="mute small">Für kcal fehlen Geschlecht, Geburtsjahr und Gewicht.</p>
+			<a class="tl-textbtn" href="/einstellungen/koerper">Körperprofil ergänzen</a>
 		{/if}
 	</Disclosure>
 

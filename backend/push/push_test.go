@@ -388,7 +388,7 @@ func TestWeekly(t *testing.T) {
 		t.Fatalf("genau ein Rückblick, gesendet: %d", len(f.out))
 	}
 	n := f.out[0].payload["notification"].(map[string]any)
-	if n["title"] != "📊 Starke Woche, KW 48" || n["body"] != "Kraft 1/2 · Ausdauer 85/60\u00a0min · Schulter Ø 1,5. Da geht nächste Woche noch was. Tippen, um KW 49 zu planen." || !strings.HasSuffix(n["navigate"].(string), "/plan/woche") {
+	if n["title"] != "📊 Starke Woche, KW 48" || n["body"] != "Kraft 1/2 · Ausdauer 85/60\u00a0min · Schulter Ø 1,5. Da geht noch was. Nächste Woche: Mo und Fr Kraft, Mi Bonus. Tippen, um KW 49 zu planen." || !strings.HasSuffix(n["navigate"].(string), "/plan/woche") {
 		t.Fatalf("Rückblick: %v / %v", n["title"], n["body"])
 	}
 
@@ -399,13 +399,13 @@ func TestWeekly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := WeeklyMessage(w).Body; got != "Kraft 1/3 · Ausdauer 85/50\u00a0min · Schulter Ø 1,5. Da geht nächste Woche noch was." {
+	if got := WeeklyMessage(w).Body; got != "Kraft 1/3 · Ausdauer 85/50\u00a0min · Schulter Ø 1,5. Da geht noch was." {
 		t.Fatalf("Soll aus goal_log: %s", got)
 	}
 	u.Set("goal_log", []map[string]any{{"from": "2026-11-23", "kraft": 0, "zone2": 0}})
 	testApp.Save(u)
 	w, _ = s.SummarizeWeek(u, sun19)
-	if got := WeeklyMessage(w).Body; got != "Kraft 1 · Ausdauer 85\u00a0min · Schulter Ø 1,5. Schau dir die Details an." {
+	if got := WeeklyMessage(w).Body; got != "Kraft 1 · Ausdauer 85\u00a0min · Schulter Ø 1,5." {
 		t.Fatalf("ohne Soll: %s", got)
 	}
 }
@@ -781,7 +781,7 @@ func TestWeeklyNoPhantomGoalForNewAccounts(t *testing.T) {
 	if w.KraftSoll != 0 || w.Soll != 0 {
 		t.Fatalf("neues Konto ohne goal_log: Soll %d/%d, erwartet 0/0", w.KraftSoll, w.Soll)
 	}
-	if got := WeeklyMessage(w).Body; got != "Kraft 1 · Ausdauer 0\u00a0min. Schau dir die Details an." {
+	if got := WeeklyMessage(w).Body; got != "Kraft 1 · Ausdauer 0\u00a0min." {
 		t.Fatalf("Text: %s", got)
 	}
 	legacy := newUser(t, nil)

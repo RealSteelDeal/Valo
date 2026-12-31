@@ -63,7 +63,7 @@
 	{#if focusMsg}<p class="ob-small" role="status">{focusMsg}</p>{/if}
 </Disclosure>
 {#if bodyOk}
-	<Disclosure variant="info" summary="Was fällt dir schwer?">
+	<Disclosure variant="info" summary={autoKeys.length && ease.open.length ? 'Was fällt dir schwer? Automatisch an' : 'Was fällt dir schwer?'}>
 		<SettingRow title="Am Boden" help="Hinlegen, Aufstehen, Stütz auf den Händen" checked={!!ease.floor} onchange={(e) => toggleEase('floor', e.currentTarget.checked)} />
 		<SettingRow title="Stoßbelastung" help={ease.impact === 'restriction' ? 'an wegen deiner Einschränkung' : 'Laufen, Sprünge'} checked={!!ease.impact} disabled={ease.impact === 'restriction'} onchange={(e) => toggleEase('impact', e.currentTarget.checked)} />
 		{#if autoKeys.length && ease.open.length}

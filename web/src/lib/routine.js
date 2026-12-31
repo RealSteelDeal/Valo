@@ -375,20 +375,25 @@ const between = (v, a, b) => isInt(v) && int(v) >= a && int(v) <= b;
 const decBetween = (v, a, b) => Number.isFinite(num(v)) && num(v) >= a && num(v) <= b;
 const INTENSITY = { watts: [1, 1000, '1–1000\u00a0W'], speed_kmh: [0, 30, '0–30\u00a0km/h'], incline_pct: [0, 30, '0–30\u00a0%'] };
 
+export const NAME_EMPTY = 'Gib der Routine einen Namen.';
+export const NAME_LONG = 'Höchstens 60 Zeichen.';
+
 /** Fehlertexte nach Pfad, z. B. { 'blocks.2.items.1.repsFrom': '1–99' }; leer = gültig. */
 export function validateRoutine(form, exercises) {
 	const err = {};
 	const byKey = Object.fromEntries(exercises.map((e) => [e.key, e]));
 	const name = form.name.trim();
-	if (!name || name.length > 60) err.name = '1–60 Zeichen';
+	if (!name) err.name = NAME_EMPTY;
+	else if (name.length > 60) err.name = NAME_LONG;
 	if (!KINDS.includes(form.kind)) err.kind = 'Kraft oder Ausdauer';
 	let content = 0;
 	form.blocks.forEach((b, bi) => {
 		const p = `blocks.${bi}`;
 		if (!BLOCK_TYPES.includes(b.type)) err[`${p}.type`] = 'Unbekannter Block';
 		const bn = b.name.trim();
-		if (!bn || bn.length > 60) err[`${p}.name`] = '1–60 Zeichen';
-		if (b.hint.trim().length > 300) err[`${p}.hint`] = 'Höchstens 300 Zeichen';
+		if (!bn) err[`${p}.name`] = 'Gib dem Block einen Namen.';
+		else if (bn.length > 60) err[`${p}.name`] = NAME_LONG;
+		if (b.hint.trim().length > 300) err[`${p}.hint`] = 'Höchstens 300 Zeichen.';
 		if (b.type === 'cardio') {
 			if (b.items.length !== 1) err[`${p}.items`] = 'Genau ein Ausdauer-Teil';
 			else content++;

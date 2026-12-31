@@ -171,7 +171,7 @@ test('Desktop 1280 px: Fehlerseite an der Kante des Inhalts, Formularfelder für
 	await login(page);
 	await page.goto('/einheiten/bearbeiten?neu');
 	const when = await page.getByLabel('Datum und Startzeit').boundingBox();
-	const dur = await page.getByLabel('Dauer (Minuten)').boundingBox();
+	const dur = await page.getByLabel('Dauer (min)').boundingBox();
 	expect(Math.abs(when.y - dur.y)).toBeLessThan(2);
 	expect(dur.x).toBeGreaterThan(when.x + when.width);
 	const left = (await page.locator('main').boundingBox()).x;

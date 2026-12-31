@@ -7,7 +7,7 @@
 	import Pause from '@lucide/svelte/icons/pause';
 	import { briskHintField, briskHint, BRISK_MEASURE } from '$lib/brisk';
 	import { live, persist, timerLeft } from '$lib/live.svelte.js';
-	import { activityFields, splitFields, extraOpen, extraText, detailLabel, ROWING_HINT } from '$lib/cardio';
+	import { activityFields, splitFields, extraOpen, moreLabel, detailLabel, ROWING_HINT } from '$lib/cardio';
 	import { clock, ASK_MORE_SEC } from '$lib/countdown';
 	import { MAX_SECONDS, phaseOf } from '$lib/sections';
 	import { useSession } from './context.js';
@@ -35,6 +35,9 @@
 	// Platz: kleinerer Ring. Nach dem Start zählt „Letztes Mal“ nicht mehr, sonst springt der Ring bei jeder Pause.
 	// Sechs Werte (`beside`): START rückt neben den Ring, damit „Weniger Werte“ unter den Feldern Platz hat (30. 12. 2026)
 	const full = $derived(!!part && (!part.device || open || (!!sug && left >= secOf(it))));
+	// von Hand erledigt: Der Ring zeigt die Minuten, die zählen, nicht mehr die Restzeit (E-023)
+	const noTimer = $derived(!!s.checks[it.id] && left > 0 && !timer(it).since);
+	const ran = $derived(noTimer ? Math.round(ranSec(it) / 60) : 0);
 	const hint = $derived(hintTimer(it) ? hintShown(it, left, over) : null);
 </script>
 
@@ -62,14 +65,18 @@
 	</div>
 {/if}
 <div class="timer" data-timer={it.id} data-zone2={phaseOf(it) === 'ausdauer'} class:full class:beside={open} class:running={!!timer(it).since}>
-	<div class="dial" data-stage={stage} style:--rc={stage ? `var(--count-${stage})` : left <= 0 ? 'var(--count-3)' : null}>
+	<div class="dial" data-stage={noTimer ? null : stage} style:--rc={stage && !noTimer ? `var(--count-${stage})` : left <= 0 || noTimer ? 'var(--count-3)' : null}>
 		<!-- c5 (28. 12. 2026): der Ring füllt sich mit der Zeit; Stufen von 0,5 %, damit nicht jeder Takt neu zeichnet -->
-		<span class="level" aria-hidden="true"><i style:transform="translateY({100 - Math.round(done * 200) / 2}%)"></i></span>
+		<span class="level" aria-hidden="true"><i style:transform="translateY({noTimer ? 0 : 100 - Math.round(done * 200) / 2}%)"></i></span>
 		<svg viewBox="0 0 120 120" aria-hidden="true">
 			<circle class="track" cx="60" cy="60" r="54" />
-			<circle class="fill" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="{Math.min(100, (1 - left / secOf(it)) * 100)} 100" />
+			<circle class="fill" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="{noTimer ? 100 : Math.min(100, (1 - left / secOf(it)) * 100)} 100" />
 		</svg>
-		{#if left <= 0}
+		{#if noTimer}
+			<!-- „Ohne Timer erledigt“ steht im Ring, nicht mehr als Zeile unter „Start“ (E-023) -->
+			<span class="donec"><Check strokeWidth={3} aria-hidden="true" />{ran || mins}&nbsp;min</span>
+			<span class="tot">{ran ? 'erledigt' : 'ohne Timer'}</span>
+		{:else if left <= 0}
 			<span class="donec"><Check strokeWidth={3} aria-hidden="true" />Geschafft</span>
 			{#if over >= 1}<span class="otc" role="timer" aria-label="+{clock(over)} Überzeit">+{clock(over)} Überzeit</span>{:else}<span class="tot">{mins}&nbsp;min</span>{/if}
 		{:else}
@@ -80,17 +87,16 @@
 		{#if !timer(it).since}<button class="of" aria-expanded={!!durOpen[it.id]} aria-label="Anpassen – Dauer {sectionLabel(it.id)}, {mins}&nbsp;min" onclick={() => (durOpen[it.id] = !durOpen[it.id])}><span class="sr-only">Anpassen</span></button>{/if}
 	</div>
 	<div class="tbtns">
-		<button class={isDone(it) || restOn ? 'secondary go' : 'primary go'} disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => toggleTimer(it)}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : left <= 0 ? 'Verlängern' : left < secOf(it) ? 'Fortsetzen' : 'Start'}</button>
+		<button class={isDone(it) || restOn ? 'secondary go' : 'primary go'} disabled={atMax} aria-describedby={atMax ? `max-${it.id}` : undefined} onclick={() => { if (noTimer) toggleCheck(it); toggleTimer(it); }}>{#if timer(it).since}<Pause aria-hidden="true" />{:else}<Play aria-hidden="true" />{/if}{timer(it).since ? 'Pause' : noTimer && !ran ? 'Doch mit Timer' : left <= 0 ? 'Verlängern' : left < secOf(it) ? 'Fortsetzen' : 'Start'}</button>
 	</div>
 </div>
 <!-- Nach 1 min Überzeit: noch etwas dazu? (Lukas 18. 12. 2026); „+5 min“ verlängert das Soll, „Fertig“ hakt ab -->
-{#if s.checks[it.id]}<p class="hintline donenote"><Check aria-hidden="true" />Ohne Timer erledigt</p>{/if}
 {#if over >= ASK_MORE_SEC && !atMax && timer(it).since}
 	<div class="askmore" data-ask={it.id} role="group" aria-labelledby="ask-{it.id}">
 		<p id="ask-{it.id}">Noch etwas dranhängen?</p>
 		<div><button onclick={() => askMore(it)}>+5&nbsp;min</button><button onclick={(e) => toggleCheck(it, e)}>Fertig</button></div>
 	</div>
-{:else if over >= 1 && !atMax && timer(it).since}<p class="hintline overnote">Die Zeit zählt weiter, bis du pausierst oder abhakst.</p>
+{:else if over >= 1 && !atMax && timer(it).since}<p class="hintline overnote">Zeit zählt weiter. Pause stoppt sie, › geht weiter.</p>
 {:else if over >= 60 && !atMax}<p class="hintline overnote" data-over={it.id}>{Math.round(ranSec(it) / 60)} statt {mins}&nbsp;min – im Abschluss kannst du das bestätigen.</p>{/if}
 {#if atMax}<p class="hintline maxline" id="max-{it.id}">Höchstens {MAX_SECONDS / 60}&nbsp;min je Teil – die Zeit ist um.{#if zone2Block(it)}{' '}Für mehr Zeit: „Weiteres Gerät“ im Menü ⋯.{/if}</p>{/if}
 {#if durOpen[it.id]}
@@ -122,8 +128,7 @@
 			{/each}
 		</div>
 		<!-- 30. 12. 2026 (Lukas): derselbe Knopf klappt wieder zu; Ausgefülltes geht nicht verloren, der Knopf nennt es -->
-		{@const kept = open ? '' : extraText(p.device, p)}
-		{@const moreText = open ? 'Weniger Werte' : kept ? `Weitere Werte: ${kept}` : `Weitere Werte (${split.more.length})`}
+		{@const moreText = moreLabel(p.device, p, open)}
 		<button class="tl-textbtn morevals" aria-expanded={open} aria-controls="nums-{it.id}" aria-label="{moreText}, {label}" onclick={() => (moreOpen[it.id] = !open)}>{#if open}<ChevronUp aria-hidden="true" />{:else}<ChevronDown aria-hidden="true" />{/if}<span>{moreText}</span></button>
 		{@const hf = zone2Block(it) ? briskHintField(p.device) : null}
 		<!-- Der Messwert für „doppelt“ steht bei Rad, Rudern und Crosstrainer unter „Weitere Werte“: der Hinweis klappt sie auf -->
@@ -133,8 +138,6 @@
 
 <style>
 	.dial { -webkit-user-select: none; user-select: none; }
-	.donenote { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--success-ink); }
-	.donenote :global(svg) { width: 16px; height: 16px; }
 	.hintline { margin: 0; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
 	/* Cardio-Werte (18. 12. 2026): drei Spalten (Ø Puls + zwei Hauptwerte), Beschriftung einzeilig; „Letztes Mal“ als Fläche */

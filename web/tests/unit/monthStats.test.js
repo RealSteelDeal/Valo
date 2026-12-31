@@ -63,7 +63,7 @@ test('aheadText: nur vorn ein Satz, ohne Ausrufezeichen', () => {
 	assert.equal(aheadText(6, cmp, NOW), '');
 	assert.equal(aheadText(3, cmp, NOW), '');
 	assert.equal(aheadText(8, { ...cmp, known: false }, NOW), '');
-	assert.equal(aheadText(1, { day: '18.1.', n: 0, known: true }, new Date(2026, 1, 18)), 'Knapp vor dem Januar. Genau so weiter.');
+	assert.equal(aheadText(1, { day: '18.1.', n: 0, known: true }, new Date(2026, 1, 18)), 'Knapp vor dem Jänner. Genau so weiter.');
 });
 
 test('monthStats: Monat, Zeit, Arbeitssätze, Ausdauer, Soll erreicht, Seit Beginn', () => {

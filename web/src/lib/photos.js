@@ -10,6 +10,7 @@
 // Schlüssel. Die App wertet Fotos nicht aus (3.4.4). Nie in Mitteilungen, CSV, Apple Health, Tipps oder externe
 // Anfragen (Test in photos.test.js).
 import { pb } from './pb.js';
+import { MONTH_NAMES } from './dates.js';
 import { isNative } from './platform.js';
 import { uploadsHeld } from './consent.js';
 import { reachedServer, transientError } from './safeSend.js';
@@ -57,7 +58,7 @@ export const PHOTO_ERRORS = {
 	meta: 'Foto ließ sich nicht sicher verkleinern. Bitte ein anderes Foto wählen.',
 	size: 'Dieses Foto ist zu groß für die App. Bitte ein kleineres wählen.',
 	load: 'Foto lädt gerade nicht. Später noch einmal öffnen.',
-	limit: `Höchstens ${PHOTO_LIMIT} Fotos je Konto.`,
+	limit: `Höchstens ${PHOTO_LIMIT} Fotos je Konto. Erst ältere löschen, dann noch einmal versuchen.`,
 	locked: 'Erst auf diesem Gerät entsperren.',
 	unreadable: 'Nicht mehr lesbar.'
 };
@@ -390,7 +391,6 @@ export function mergePhotos(server = [], queue = []) {
 	return list.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : a.created < b.created ? 1 : a.created > b.created ? -1 : 0));
 }
 
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const ymd = (iso) => String(iso).split('-').map(Number);
 
 /** „12 Fotos · seit September“ (anderes Jahr: „seit September 2025“); '' ohne Fotos. */
@@ -399,7 +399,7 @@ export function photoSummary(list, today) {
 	const oldest = list.reduce((a, p) => (p.date < a ? p.date : a), list[0].date);
 	const [y, m] = ymd(oldest);
 	const n = list.length;
-	return `${n} ${n === 1 ? 'Foto' : 'Fotos'} · seit ${MONTHS[m - 1]}${String(today).slice(0, 4) === String(y) ? '' : ` ${y}`}`;
+	return `${n} ${n === 1 ? 'Foto' : 'Fotos'} · seit ${MONTH_NAMES[m - 1]}${String(today).slice(0, 4) === String(y) ? '' : ` ${y}`}`;
 }
 
 /** „1.10.“ im laufenden Jahr, sonst „1.10.25“ (G). */

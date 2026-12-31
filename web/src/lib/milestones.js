@@ -24,7 +24,7 @@ export const MILESTONES = [
 export const MILESTONE_IDS = MILESTONES.flatMap((r) => r.steps.map((n) => `${r.series}-${n}`));
 
 /** Begründung fürs „Warum?“ (P3 3.7, A18; Klammerzitate über CiteText): wie zuvor der Tipp `streak`. */
-export const MILESTONE_WHY = 'Sichtbarer Fortschritt und Rückmeldung helfen beim Dranbleiben [55][84]. Untersucht an chronisch Kranken und Älteren; dass es für dich genauso gilt, ist eine Annahme. Die Stufen sind von der App festgelegt.';
+export const MILESTONE_WHY = 'Sichtbarer Fortschritt hilft beim Dranbleiben [55][84], untersucht an chronisch Kranken und Älteren. Die Stufen sind von der App festgelegt.';
 
 const parse = (v) => serverDate(v);
 const fmt = (n) => Number(n).toLocaleString('de-AT', { maximumFractionDigits: 0 });

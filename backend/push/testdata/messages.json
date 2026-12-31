@@ -7,7 +7,7 @@
 		},
 		{
 			"title": "🏋️ Zeit für {name}",
-			"body": "Eine Stunde nur für dich. Tippen, um zu starten."
+			"body": "Die Zeit gehört jetzt dir. Tippen, um zu starten."
 		},
 		{
 			"title": "🏋️ {name} ruft",
@@ -71,7 +71,7 @@
 	"weeklyEmpty": [
 		{
 			"title": "📊 Neue Woche, neuer Anlauf",
-			"body": "Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit."
+			"body": "Diese Woche keine Einheit. Die nächste Woche beginnt am Montag neu."
 		},
 		{
 			"title": "📊 Frischer Start",
@@ -84,7 +84,7 @@
 	},
 	"weeklySome": {
 		"title": "📊 Starke Woche, KW {kw}",
-		"body": "{z}. Da geht nächste Woche noch was."
+		"body": "{z}. Da geht noch was."
 	},
 	"weeklyNone": {
 		"title": "📊 Dran geblieben, KW {kw}",
@@ -92,7 +92,7 @@
 	},
 	"weeklyNeutral": {
 		"title": "📊 Deine Woche, KW {kw}",
-		"body": "{z}. Schau dir die Details an."
+		"body": "{z}."
 	},
 	"test": {
 		"title": "👋 Valo meldet sich",
@@ -113,14 +113,15 @@
 		},
 		{
 			"title": "🗓️ Neue Woche, KW {kw}",
-			"body": "{termine} stehen bereit. Kurz prüfen, dann läuft die Woche."
+			"body": "{termine} bereit. Kurz prüfen, dann läuft die Woche."
 		},
 		{
 			"title": "🗓️ Dein Plan für KW {kw}",
 			"body": "{tage}. Tippen, um die Woche festzulegen."
 		}
 	],
-	"planAppend": " Tippen, um KW {kw} zu planen.",
+	"weekAhead": " Nächste Woche: {tage}.",
+  "planAppend": " Tippen, um KW {kw} zu planen.",
 	"pauseEndKraft": {
 		"title": "🏋️ Morgen geht’s weiter",
 		"body": "{name} um {time}. Die Pause ist vorbei, dein Plan läuft wieder."

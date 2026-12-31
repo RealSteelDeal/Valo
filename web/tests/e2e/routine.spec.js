@@ -20,7 +20,7 @@ test('Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sorti
 	await neu.getByText('Weitere Startpunkte').click();
 	await neu.getByRole('radio', { name: /Standard Kraft – Aufbau \(3 Sätze, Ausdauer 30\smin\)/ }).click();
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
-	await expect(neu.getByText('1–60 Zeichen')).toBeVisible();
+	await expect(neu.getByText('Gib der Routine einen Namen.')).toBeVisible();
 	await neu.getByLabel('Name').fill('Kraft B');
 	await neu.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(page).toHaveURL(/\/plan\/routine\?id=/);

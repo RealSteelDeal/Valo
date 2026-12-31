@@ -97,7 +97,7 @@ export const BELT_STATES = Object.keys(BELT);
  * badId: gespeicherte Geräte-ID unbrauchbar; nach dem zweiten erfolglosen Versuch gilt dasselbe für Unbekanntes.
  */
 export function startErrorOf(e, tries = 1) {
-	if (e?.code === 'badId') return { text: 'Die gespeicherte Kennung des Gurts ist ungültig.', relink: true };
+	if (e?.code === 'badId') return { text: 'Gurt nicht gefunden. Bitte neu verbinden.', relink: true };
 	// Capacitor: Modul fehlt in diesem App-Stand (Meldung englisch); dann hilft nur ein App-Update.
 	if (e?.code === 'UNIMPLEMENTED' || e?.code === 'UNAVAILABLE') return { text: 'Diese App-Version kann den Gurt nicht ansprechen – App aktualisieren.', relink: false };
 	// Eigene (deutsche) Fehler der App und des nativen Moduls kommen als schlichter Error durch; Meldungen des Browsers

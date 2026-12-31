@@ -49,7 +49,7 @@ test('Bearbeiten: Bestwert-Karte teilen, Whitelist im Alt-Text, gesperrt mit ung
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 	// ungespeicherte Änderung: gesperrt mit Hinweis
-	await page.getByLabel('Dauer (Minuten)').fill('60');
+	await page.getByLabel('Dauer (min)').fill('60');
 	await expect(btn).toBeDisabled();
 	await expect(page.getByText('Erst speichern, dann teilen.')).toBeVisible();
 });

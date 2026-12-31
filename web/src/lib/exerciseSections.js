@@ -6,9 +6,12 @@ import { isOwn } from './exercises.js';
 
 const REP = { brust: 'kh_bank', ruecken: 'lz', schultern: 'kh_seit', arme: 'kc', beine: 'gs', rumpf: 'plk', ganzkoerper: 'eg_burpee', mobil: 'dh_hb', cardio: 'warm' };
 
+// zweites Bild der Folge, wo die erste Haltung gleich aussieht (Schultern und Arme: beide stehend mit Hanteln, S-040)
+const REP_FRAME = { schultern: 1, arme: 1 };
+
 export const EX_SECTIONS = [
 	{ key: 'eigene', label: 'Eigene Übungen' },
-	...MUSCLE_GROUPS.map((g) => ({ key: g.key, label: g.label, rep: REP[g.key] })),
+	...MUSCLE_GROUPS.map((g) => ({ key: g.key, label: g.label, rep: REP[g.key], frame: REP_FRAME[g.key] || 0 })),
 	{ key: 'mobil', label: 'Mobilität & Dehnen', rep: REP.mobil },
 	{ key: 'cardio', label: 'Ausdauer', rep: REP.cardio }
 ];

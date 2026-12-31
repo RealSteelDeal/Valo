@@ -203,7 +203,7 @@ test('iOS-Einstellungen öffnen: über das Modul „System“, im Browser nichts
 });
 
 test('Startfehler: deutsche Texte, bei ungültiger Geräte-ID und nach dem zweiten Fehlschlag neu koppeln', () => {
-	assert.deepEqual(startErrorOf(Object.assign(new Error('Geräte-ID fehlt'), { code: 'badId' })), { text: 'Die gespeicherte Kennung des Gurts ist ungültig.', relink: true });
+	assert.deepEqual(startErrorOf(Object.assign(new Error('Geräte-ID fehlt'), { code: 'badId' })), { text: 'Gurt nicht gefunden. Bitte neu verbinden.', relink: true });
 	const mod = startErrorOf(Object.assign(new Error('"HeartRate" plugin is not implemented on ios'), { code: 'UNIMPLEMENTED' }));
 	assert.match(mod.text, /App aktualisieren/);
 	assert.doesNotMatch(mod.text, /plugin/);

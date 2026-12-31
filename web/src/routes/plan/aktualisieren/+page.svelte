@@ -22,6 +22,7 @@
 	import { orderSources } from '$lib/suggest';
 	import { profileField } from '$lib/profile';
 	import { bodyLog } from '$lib/body';
+	import { bodyMore } from '$lib/bodyMore';
 	import { tipsState, dismissChange, changeEntries, restoreChanges, hiddenOf } from '$lib/tips';
 	import { planUpdate, WINDOW } from '$lib/planupdate';
 	import { validUpdKey } from '$lib/planApply';
@@ -59,6 +60,7 @@
 	let tipsV = $state(tipsState.get());
 	let profileV = $state(profileField.get());
 	let bodyV = $state(bodyLog.get());
+	let startV = $state(bodyMore.get().goal ?? null); // Start zum Zielgewicht: ein erreichtes Ziel bleibt es bis 1 kg daneben
 	let online = $state(true);
 	let hold = $state(false); // Halteplan (1 Krafttag) nur auf ausdrücklichen Wunsch (A3)
 	const HOLD_KEY = 'S4:w:halten';
@@ -81,7 +83,7 @@
 		return knownEntries(stats, catalog, { outbox: readOutbox() });
 	});
 	const result = $derived(
-		planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries, tips: tipsV, now, legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey, hold })
+		planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries, tips: tipsV, now, legacy: legacyAccount(), profile: profileV, body: bodyV, goalStart: startV, phaseKey, hold })
 	);
 	const withChanges = $derived(result.routines.filter((r) => r.changes.length));
 	const quiet = $derived(result.routines.filter((r) => !r.changes.length && r.planned));
@@ -263,6 +265,7 @@
 		const unTips = tipsState.on((v) => (tipsV = v));
 		const unProfile = profileField.on((v) => (profileV = v));
 		const unBody = bodyLog.on((v) => (bodyV = v));
+		const unMore = bodyMore.on((v) => (startV = v.goal ?? null));
 		return () => {
 			removeEventListener('online', on);
 			removeEventListener('offline', off);
@@ -272,6 +275,7 @@
 			unTips();
 			unProfile();
 			unBody();
+			unMore();
 			toast.clear();
 		};
 	});
@@ -329,7 +333,7 @@
 			{#if wait.length}
 				<p class="big">Noch zu wenig Einheiten seit der letzten Änderung.</p>
 				<ul class="waitl">
-					{#each wait as w (w.id)}<li>{w.name}: noch {w.missing} {w.missing === 1 ? 'Einheit' : 'Einheiten'}, dann vergleicht die App Dauer, Tausch und Weglassen.</li>{/each}
+					{#each wait as w (w.id)}<li>{w.name}: noch {w.missing} {w.missing === 1 ? 'Einheit' : 'Einheiten'}, dann sieht die App, ob Dauer und Übungen noch passen.</li>{/each}
 				</ul>
 			{:else}
 				<p class="big">Nichts zu ändern – deine Routinen passen zu deinen Einheiten.</p>
@@ -359,7 +363,7 @@
 				<h2 class="rch tl-card-title">{routineLabel(r.name)}<small><span class="sr-only">{' · '}</span>{routineCount(r.changes)}</small></h2>
 				<ChangeList rows={r.changes} {picks} onpick={pick} onwhy={openWhy} {editorHref} />
 				{#if r.planned && r.data.traced < r.data.needed}
-					<p class="note">Dauer, Tausch, Weglassen: erst nach {r.data.needed - r.data.traced} {r.data.needed - r.data.traced === 1 ? 'weiteren Einheit' : 'weiteren Einheiten'}.</p>
+					<p class="note">Ob Dauer und Übungen noch passen, sieht die App nach {r.data.needed - r.data.traced} {r.data.needed - r.data.traced === 1 ? 'weiteren Einheit' : 'weiteren Einheiten'}.</p>
 				{/if}
 			</section>
 		{/each}
@@ -410,6 +414,7 @@
 	onok={why?.ease ? null : later}
 	onnever={why?.ease ? easeNotNeeded : never}
 	okLabel="Nicht jetzt"
+	long="Warum dieser Vorschlag?"
 	neverLabel={why?.ease ? 'Nicht nötig' : 'Nicht mehr vorschlagen'}
 />
 

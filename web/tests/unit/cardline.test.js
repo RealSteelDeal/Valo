@@ -188,7 +188,7 @@ test('Timer-Karte: Gerät als Titel mit „Gerät ändern“, Dauer erst nach Ti
 	assert.match(page, /\{#if !p\.device\}<p class="askdev" id="askdev-\{it\.id\}">\{outdoorItem\(it\) \? 'Welche Aktivität\?' : 'Welches Gerät\?'\}<\/p>\{\/if\}/);
 	assert.match(page, /<ActivityThumb deco small key=\{a\.key\} label=\{a\.label\} \/>/);
 	assert.match(page, /const cardTitle = \(it\) => \(devOf\(it\) \? activityLabel\(devOf\(it\)\)/);
-	assert.match(page, /<button class="tl-textbtn devchange"[^\n]*>\{outdoorItem\(solo\) \? 'Aktivität ändern' : 'Gerät ändern'\}<\/button>/);
+	assert.match(page, /<button class="tl-textbtn devchange"[^\n]*>\{actsOpen\[solo\.id\] \? 'Fertig' : outdoorItem\(solo\) \? 'Aktivität ändern' : 'Gerät ändern'\}<\/button>/);
 	assert.ok(page.indexOf('<ActivityThumb key={soloDev}') < page.indexOf('<h2 id="step-title"'), 'Bild links vom Titel');
 	assert.match(page, /<span class="tot">von \{mins\}&nbsp;min<\/span>/);
 	assert.match(page, /aria-label="Anpassen – Dauer \{sectionLabel\(it\.id\)\}, \{mins\}&nbsp;min"[^\n]*><span class="sr-only">Anpassen<\/span><\/button>/);
@@ -257,7 +257,7 @@ test('Prüfung ruhige Einheit 18. 12.: Danach im Supersatz, Anleitung am Bild, e
 	assert.equal(page.match(/help="Anleitung: \{(solo|it)\.name\}"/g).length, 3);
 	// E6: eine Reserve-Frage überall
 	assert.doesNotMatch(page, /Wdh in Reserve\?/);
-	assert.equal(page.match(/title="Satz \{[^}]+\}: \{RIR_ASK\}"/g).length, 3);
+	assert.equal(page.match(/title="[^"]*Satz \{[^}]+\}: \{RIR_ASK\}"/g).length, 3);
 	assert.match(read('src/lib/SetDetailSheet.svelte'), /<RirPicker title=\{RIR_ASK\}/);
 	// E14: eine Zeile „Gleich: …“ im Pausen-Panel, im Lauf und im Vorlauf
 	assert.match(page, /\{:else if restNextName\}<p class="rnext" class:sr-only=\{restNextShown\}>Gleich: <b>\{restNextName\}<\/b><\/p>\{\/if\}/);

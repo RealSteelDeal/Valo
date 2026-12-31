@@ -47,11 +47,11 @@ export function reviewRows(entries, key, before = REVIEW_BEFORE, now = new Date(
  */
 export function reviewChoices(ex, setup = null) {
 	const ref = loadRefOf(ex, trackingOf(ex));
-	if (ref === 'per_dumbbell') return { ref, options: [{ key: 'ok', label: 'stimmt (je Hantel)' }, { key: 'fix', label: 'war gesamt, halbieren' }], fix: (kg) => Math.round((kg / 2) * 100) / 100 };
+	if (ref === 'per_dumbbell') return { ref, options: [{ key: 'ok', label: 'Stimmt (je Hantel)' }, { key: 'fix', label: 'War gesamt, halbieren' }], fix: (kg) => Math.round((kg / 2) * 100) / 100 };
 	if (ref === 'total') {
 		const base = Number((setup || plateDefault(ex))?.base) || 0;
-		if (!base) return { ref, options: [{ key: 'ok', label: 'stimmt (mit Stange)' }], fix: null };
-		return { ref, options: [{ key: 'ok', label: 'stimmt (mit Stange)' }, { key: 'fix', label: `ohne Stange, + ${kgText(base)}` }], fix: (kg) => Math.round((kg + base) * 100) / 100 };
+		if (!base) return { ref, options: [{ key: 'ok', label: 'Stimmt (mit Stange)' }], fix: null };
+		return { ref, options: [{ key: 'ok', label: 'Stimmt (mit Stange)' }, { key: 'fix', label: `Ohne Stange, + ${kgText(base)}` }], fix: (kg) => Math.round((kg + base) * 100) / 100 };
 	}
 	return null;
 }

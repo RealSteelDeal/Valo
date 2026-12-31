@@ -40,7 +40,7 @@ test('Verlauf je Übung: alte Einträge prüfen, einen Tag halbieren, Rückgäng
 	await expect(sheet.locator('li').first()).toContainText('14.12.');
 	await expect(sheet.locator('li').first()).toContainText('32 kg (2 Sätze)');
 	await expect(sheet.getByRole('link', { name: 'Einheit öffnen: 14.12.' })).toHaveAttribute('href', '/einheiten/bearbeiten?id=s1&von=verlauf');
-	await sheet.getByRole('radiogroup', { name: '14.12.: Gewicht' }).getByRole('radio', { name: 'war gesamt, halbieren' }).click();
+	await sheet.getByRole('radiogroup', { name: '14.12.: Gewicht' }).getByRole('radio', { name: 'War gesamt, halbieren' }).click();
 	await sheet.getByRole('button', { name: '1 Tag korrigieren' }).click();
 	await expect(sheet).toHaveCount(0);
 	await expect(page.getByText('1 Tag korrigiert')).toBeVisible();

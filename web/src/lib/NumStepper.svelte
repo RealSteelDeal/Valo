@@ -32,17 +32,18 @@
 </script>
 
 <div class="nstep">
-	<span class="lbl" aria-hidden="true">{label}</span>
 	<div class="row">
 		<button type="button" class="st" aria-label="{name} weniger" onclick={() => add(-step)}><Minus /></button>
 		<input inputmode={decimal ? 'decimal' : 'numeric'} enterkeyhint="done" bind:value aria-label={name} onchange={typed} />
 		<button type="button" class="st" aria-label="{name} mehr" onclick={() => add(step)}><Plus /></button>
 	</div>
+	<!-- Beschriftung darunter in Satzschrift wie auf der Karte (E-028) -->
+	<span class="lbl" aria-hidden="true">{label}</span>
 </div>
 
 <style>
 	.nstep { display: grid; gap: 4px; }
-	.lbl { font-size: var(--fs-xs); color: var(--muted-foreground); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+	.lbl { font-size: var(--fs-sm); line-height: 1.3; text-align: center; color: var(--muted-foreground); }
 	.row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; border: 1px solid var(--control-border); border-radius: var(--radius-control); overflow: hidden; background: var(--background); }
 	.row input { border: 0; border-radius: 0; text-align: center; font: 700 var(--fs-3xl) var(--font-sans); font-variant-numeric: tabular-nums; padding: 0 2px; width: 100%; min-height: 48px; background: transparent; }
 	.st { border: 0; border-radius: 0; min-height: 48px; padding: 0; background: var(--muted); }

@@ -40,18 +40,33 @@ export function planWeek(now = new Date()) {
 
 const DAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
+/** Termine der Woche ab `monday` ohne pausierte Tage: [{ day: 'Mo', word: 'Kraft' | 'Ausdauer' | 'Bonus' }]. */
+function weekTerms(plan, monday, paused) {
+	const out = [];
+	for (let i = 0; i < 7; i++) {
+		const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+		if (paused(dayKey(d))) continue;
+		for (const e of planOn(plan, d)) out.push({ day: DAY_SHORT[d.getDay()], word: e.kind === 'ausdauer' ? (isOptional(e) ? 'Bonus' : 'Ausdauer') : 'Kraft' });
+	}
+	return out;
+}
+
 /**
  * Termine der Woche ab `monday` ohne pausierte Tage: „Mo Kraft · Mi Ausdauer · Sa Bonus“ und Anzahl (PlanDays in Go).
  * Nur Tag und Art, nie Routinennamen.
  */
 export function planDaysText(plan = [], monday, paused = () => false) {
-	const parts = [];
-	for (let i = 0; i < 7; i++) {
-		const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-		if (paused(dayKey(d))) continue;
-		for (const e of planOn(plan, d)) parts.push(`${DAY_SHORT[d.getDay()]} ${e.kind === 'ausdauer' ? (isOptional(e) ? 'Bonus' : 'Ausdauer') : 'Kraft'}`);
-	}
-	return { text: parts.join(' · '), n: parts.length };
+	const list = weekTerms(plan, monday, paused);
+	return { text: list.map((x) => `${x.day} ${x.word}`).join(' · '), n: list.length };
+}
+
+/** Ausblick im Wochenrückblick, nach Art gebündelt: „Mo und Fr Kraft, Mi Ausdauer“; '' ohne Termin (WeekAhead in Go). */
+export function weekAheadText(plan = [], monday, paused = () => false) {
+	const list = weekTerms(plan, monday, paused);
+	return ['Kraft', 'Ausdauer', 'Bonus'].map((word) => {
+		const days = [...new Set(list.filter((x) => x.word === word).map((x) => x.day))];
+		return days.length ? `${[days.slice(0, -1).join(', '), days.at(-1)].filter(Boolean).join(' und ')} ${word}` : '';
+	}).filter(Boolean).join(', ');
 }
 
 /**

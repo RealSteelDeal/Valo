@@ -26,6 +26,10 @@
 	const marks = $derived(dayMarks(rows));
 	const weeks = $derived(monthGrid(y, m));
 	const line = $derived(monthLine(rows, y, m));
+	const legend = $derived.by(() => {
+		const list = [...marks].filter(([key]) => key.startsWith(`${y}-${String(m + 1).padStart(2, '0')}`)).map(([, v]) => v);
+		return [['k', 'Kraft', 'kraft'], ['a', 'Ausdauer', 'ausdauer'], ['o', 'Sonstige Aktivität', 'outside']].filter(([, , f]) => list.some((v) => v[f]));
+	});
 	const pickedMark = $derived(picked ? marks.get(picked) : null);
 	const pickedPause = $derived(picked ? pauseDay(picked) : null);
 	const pauseWord = (p) => reasonLabel(p.reason) || 'Pause';
@@ -80,6 +84,8 @@
 			{/each}
 		{/each}
 	</div>
+	<!-- Punkte erklärt, nur die Arten, die der Monat zeigt (V-015) -->
+	{#if legend.length}<ul class="leg" aria-label="Punkte im Kalender">{#each legend as [k, text] (k)}<li><span class="dot {k}" aria-hidden="true"></span>{text}</li>{/each}</ul>{/if}
 	{#if !month}<p class="cline" data-testid="month-line">{line}</p>{/if}
 	{#if picked}
 		<div class="pick" data-testid="day-pick">
@@ -117,6 +123,8 @@
 	.dot.a { background: var(--info); }
 	.dot.o { border: 1.5px solid var(--info); }
 	.dots :global(.pend) { width: 10px; height: 10px; color: var(--muted-foreground); }
+	.leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.leg li { display: inline-flex; align-items: center; gap: 6px; }
 	.cline { margin: 10px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.pick { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
 	.phead { margin: 0 0 4px; font-size: var(--fs-md); font-weight: 600; }

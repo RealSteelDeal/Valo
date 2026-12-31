@@ -218,10 +218,10 @@ test('validateRoutine: Fehler direkt am Feld', () => {
 	form.blocks[4].items[0].hold = '2';
 	form.blocks[4].items[0].exercise = 'gibtsnicht';
 	assert.deepEqual(validateRoutine(form, exercises), {
-		name: '1–60 Zeichen',
+		name: 'Gib der Routine einen Namen.',
 		'blocks.0.minutes': '1–180\u00a0min',
 		'blocks.0.watts': '1–1000\u00a0W',
-		'blocks.1.name': '1–60 Zeichen',
+		'blocks.1.name': 'Gib dem Block einen Namen.',
 		'blocks.2.items.0.sets': '1–10',
 		'blocks.2.items.0.repsFrom': '1–99',
 		'blocks.2.items.1.repsTo': 'ab „von“ bis 99',

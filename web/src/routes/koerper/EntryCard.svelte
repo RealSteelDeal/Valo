@@ -95,10 +95,11 @@
 							<input id="f-{x.key}" inputmode="decimal" bind:value={form[x.key]} placeholder="optional" aria-invalid={formErr?.key === x.key || undefined} aria-describedby={formErr?.key === x.key ? 'ferr' : undefined} oninput={() => recheck(x)} onblur={() => checkField(x)} />
 							{#if prev}<small class="flast">zuletzt {fmt(prev.value)}{unitSuffix(x.unit)}</small>{/if}
 							{#if formErr?.key === x.key}<small id="ferr" class="perr" role="alert">{formErr.text}</small>{/if}
-							{#if x.key === 'waist' && !x.own && infoOpen.waist}<p class="tl-bubble" id="waist-how"><b class="tl-bubble-title">So misst du die Taille</b>Mitte zwischen unterster Rippe und Beckenkamm, knapp über dem Bauchnabel. Normal ausatmen, dann messen. Alle Umfänge immer an derselben Stelle und zur gleichen Tageszeit.</p>{/if}
 						</div>
 					{/each}
 				</div>
+				<!-- über die ganze Breite: in der halben Spalte lief der Text über 9 bis 13 Zeilen (V-009) -->
+				{#if infoOpen.waist && fields.some((x) => x.key === 'waist' && !x.own)}<p class="tl-bubble" id="waist-how"><b class="tl-bubble-title">So misst du die Taille</b>Mitte zwischen unterster Rippe und Beckenkamm, knapp über dem Bauchnabel. Normal ausatmen, dann messen. Alle Umfänge immer an derselben Stelle und zur gleichen Tageszeit.</p>{/if}
 			{/if}
 			{#if moreLocked}
 				<p class="mute small">Eigene Messwerte sind verschlüsselt – erst auf diesem Gerät entsperren. Bis dahin lässt sich auch nichts ausblenden.</p>

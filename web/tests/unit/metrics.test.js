@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { rpeLabel, sessionLoad, summaryParts, pendingStats } from '../../src/lib/metrics.js';
 import { weekSummary } from '../../src/lib/stats.js';
 
-test('Anstrengung: Beschreibung je Wert, Zwischenwerte mit nächstniedrigerem Anker', () => {
+test('Anstrengung: Beschreibung je Wert, jeder Wert mit eigenem Wort (Lukas 31. 12. 2026)', () => {
 	assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(rpeLabel), [
-		'sehr, sehr leicht', 'leicht', 'moderat', 'etwas schwer', 'schwer', 'schwer', 'sehr schwer', 'sehr schwer', 'sehr schwer', 'maximal'
+		'sehr, sehr leicht', 'leicht', 'moderat', 'etwas schwer', 'schwer', 'schwer bis sehr schwer', 'sehr schwer', 'mehr als sehr schwer', 'fast maximal', 'maximal'
 	]);
 	assert.equal(rpeLabel(0), '');
 });

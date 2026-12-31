@@ -8,7 +8,7 @@
 	import { routineLabel } from './routineName.js';
 	import NumStepper from './NumStepper.svelte';
 	import { sessionPlan } from './data.js';
-	import { cutPlan, changeText, planSeconds, BUDGET_CHOICES } from './budget.js';
+	import { cutPlan, changeText, changeSummary, planSeconds, BUDGET_CHOICES } from './budget.js';
 	import { shownDuration, learnedMinutes } from './duration.js';
 	import { cutRest, restSeconds, REST_CHOICES } from './restCut.js';
 	import CircleMinus from '@lucide/svelte/icons/circle-minus';
@@ -16,6 +16,8 @@
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Chip from '$lib/Chip.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
+	import Dots from '$lib/Dots.svelte';
 	import Message from '$lib/Message.svelte';
 
 	/**
@@ -69,6 +71,15 @@
 	const prepCut = $derived(cut ? cut.changes.filter((c) => c.kind === 'prep') : []);
 </script>
 
+{#snippet cuts()}
+	<ul>
+		{#each listed as c, i (i)}
+			{@const Icon = ICONS[c.kind] || Timer}
+			<li><Icon aria-hidden="true" /><span>{keepArrow(changeText(c))}</span></li>
+		{/each}
+	</ul>
+{/snippet}
+
 <BottomSheet {open} {onclose} title={rest ? 'Wie viel Zeit hast du noch?' : 'Wie viel Zeit hast du?'} class="budgetsheet">
 	{#if plan && cut}
 		<!-- ohne Kürzbares ist „geplant“ dieselbe Dauer wie die Untergrenze: eine Zahl (Prüfung 23. 12. 2026, E-004) -->
@@ -90,12 +101,11 @@
 			{:else}
 				{#if !cut.fits}<p class="limit">{limitText}</p>{/if}
 				{#if listed.length}
-					<ul>
-						{#each listed as c, i (i)}
-							{@const Icon = ICONS[c.kind] || Timer}
-							<li><Icon aria-hidden="true" /><span>{keepArrow(changeText(c))}</span></li>
-						{/each}
-					</ul>
+					{#if listed.length > 2}
+						<!-- erst die Entscheidung, die einzelnen Kürzungen auf Tipp (E-021) -->
+						<p class="sum"><Dots text={changeSummary(listed)} /></p>
+						<Disclosure variant="info" summary="{listed.length} Änderungen ansehen">{@render cuts()}</Disclosure>
+					{:else}{@render cuts()}{/if}
 				{/if}
 				{#each prepCut as c, i (i)}
 					<Message kind="warning" box class="prepwarn" text={changeText(c)} />
@@ -125,6 +135,7 @@
 	.preview li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; line-height: 1.35; overflow-wrap: anywhere; }
 	.preview li :global(svg) { width: 18px; height: 18px; margin-top: 1px; color: var(--muted-foreground); }
 	.preview :global(.prepwarn) { font-size: var(--fs-base); }
+	.sum { font-weight: 600; }
 	.limit { font-weight: 600; }
 	.foot { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.go { min-height: var(--btn-height); font-size: var(--fs-xl); }

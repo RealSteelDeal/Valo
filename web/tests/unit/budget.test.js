@@ -36,9 +36,9 @@ test('Krafttag Aufbau → 60 min: Aufwärmen 5, je Supersatz ein Satz weniger, Z
 	assert.deepEqual(texts(r), [
 		'Kürzer: Aufwärmen 10 → 5\u00a0min',
 		'Weniger Sätze: Hyperextension 3 → 2',
-		'Weniger Sätze: Supersatz C (Bizeps-Curls am Kabel + Trizeps-Pushdown am Kabel) 3 → 2',
-		'Weniger Sätze: Supersatz B (Brustpresse Maschine, neutraler Griff + Rudern am Kabel, neutral) 3 → 2',
-		'Weniger Sätze: Supersatz A (Beinpresse + Latzug, enger neutraler Griff) 3 → 2'
+		'Weniger Sätze: Bizeps-Curls + Trizeps-Pushdown 3 → 2',
+		'Weniger Sätze: Brustpresse + Rudern 3 → 2',
+		'Weniger Sätze: Beinpresse + Latzug 3 → 2'
 	]);
 	assert.deepEqual(r.changes.map((c) => c.kind), ['warm', 'sets', 'sets', 'sets', 'sets']);
 	assert.deepEqual(sets(r), [2, 2, 2, 2, 2, 2, 2]);
@@ -116,7 +116,7 @@ test('Supersatz wird gemeinsam gekürzt, Pausen bleiben, je Übung höchstens ei
 	const before = planSeconds(blocks);
 	const r = cutPlan(blocks, 1);
 	assert.deepEqual(block(r, 'kraft').items.map((it) => [it.sets, it.rest]), [[2, 0], [2, 90], [3, 60]]);
-	assert.deepEqual(r.changes.map((c) => [c.label, c.from, c.to]), [['b', 4, 3], ['Supersatz A (a1 + a2)', 3, 2]]);
+	assert.deepEqual(r.changes.map((c) => [c.label, c.from, c.to]), [['b', 4, 3], ['a1 + a2', 3, 2]]);
 	// b: ein Satz (15 + 36 s) und eine Pause (60 s); A: zwei Sätze, ein Partnerwechsel (15 s) und eine Pause (90 s)
 	assert.equal(before - r.after, 51 + 60 + 2 * 51 + 15 + 90);
 	assert.equal(blocks[0].items[0].sets, 3, 'Eingabe bleibt unverändert');
@@ -159,12 +159,12 @@ test('Planvorschlag-Optionen: minSets hält die Untergrenze, later kürzt markie
 
 	assert.deepEqual(texts(cutPlan(kraft(), 66)).slice(1), [
 		'Weniger Sätze: Hyperextension 3 → 2',
-		'Weniger Sätze: Supersatz C (Bizeps-Curls am Kabel + Trizeps-Pushdown am Kabel) 3 → 2'
+		'Weniger Sätze: Bizeps-Curls + Trizeps-Pushdown 3 → 2'
 	]);
 	const focus = cutPlan(kraft(), 66, { later: (it) => it.key === 'hy' });
 	assert.deepEqual(texts(focus).slice(1), [
-		'Weniger Sätze: Supersatz C (Bizeps-Curls am Kabel + Trizeps-Pushdown am Kabel) 3 → 2',
-		'Weniger Sätze: Supersatz B (Brustpresse Maschine, neutraler Griff + Rudern am Kabel, neutral) 3 → 2'
+		'Weniger Sätze: Bizeps-Curls + Trizeps-Pushdown 3 → 2',
+		'Weniger Sätze: Brustpresse + Rudern 3 → 2'
 	], 'Supersatz D (Schwerpunkt) bleibt bei 3 Sätzen');
 	assert.deepEqual(sets(focus), [3, 3, 2, 2, 2, 2, 3]);
 	assert.deepEqual(cutPlan(kraft(), 45, { later: () => true }).after, cutPlan(kraft(), 45).after, 'alle markiert = wie ohne Option');
@@ -261,4 +261,15 @@ test('blockScale: Faktor des Rests nie über dem Doppelten, sonst gleichmäßig'
 	const ks = blocks.map(scale);
 	assert.equal(new Set(ks).size, 1);
 	assert.ok(ks[0] > 2);
+});
+
+test('changeSummary: alle Kürzungen in einer Zeile (E-021)', async () => {
+	const { changeSummary } = await import('../../src/lib/budget.js');
+	assert.equal(changeSummary([
+		{ kind: 'warm', label: 'Aufwärmen', to: 5 },
+		{ kind: 'skip', label: 'Dehnen' },
+		{ kind: 'sets', itemIds: ['a', 'b'] },
+		{ kind: 'sets', itemIds: ['b'] }
+	]), 'Aufwärmen 5\u00a0min · ohne Dehnen · 2 Übungen mit weniger Sätzen');
+	assert.equal(changeSummary([{ kind: 'sets', itemIds: ['a'] }]), '1 Übung mit weniger Sätzen');
 });

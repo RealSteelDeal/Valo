@@ -7,6 +7,7 @@
 import { serverDate } from './dates.js';
 import { dayKey } from './phase.js';
 import { numDe } from './num.js';
+import { routineLabel } from './routineName.js';
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
@@ -70,7 +71,7 @@ export function shareContent(kind, data = {}, opts = {}) {
 	if (o.ausdauer && z > 0) stats.push({ value: String(z), unit: 'min Ausdauer' });
 	return {
 		kind: 'einheit', date, art, eyebrow: art,
-		title: o.name ? String(data.name || '').trim() : '',
+		title: o.name ? routineLabel(String(data.name || '').trim()) : '',
 		stats,
 		record: o.record && rec ? rec : null
 	};

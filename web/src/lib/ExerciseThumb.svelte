@@ -26,8 +26,8 @@
 	// geladen ist das Symbol der Bewegung wie im Platzhalter der Anleitung. Rein dekorativ: der Name steht daneben.
 	import { mediaOf, mediaUrl } from './media.js';
 	import { patternIcon } from './patternIcons.js';
-	let { ex, size = 'md', class: cls = '' } = $props(); // sm 48 px (Picker), md 64 px (Katalog), lg Kachel
-	const frame = $derived(mediaOf(ex?.key)?.item.frames[0] || null);
+	let { ex, size = 'md', at = 0, class: cls = '' } = $props(); // sm 48 px (Picker), md 64 px (Katalog), lg Kachel
+	const frame = $derived(mediaOf(ex?.key)?.item.frames.at(at) || null);
 	const Icon = $derived(patternIcon(ex));
 	// Erst laden, wenn die Zeile in die Nähe des Bildschirms kommt (CLAUDE.md: Bilder nicht vorab laden; 132 Zeilen)
 	let seen = $state(typeof IntersectionObserver === 'undefined');

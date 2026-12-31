@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { withWeight, trend, bodyLog, logWeight, withEntry, withoutEntry, validLog, series, movingAverage, weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, mergeLog, milestones, milestoneState, milestoneView, chartMilestones, weeksUntil, goalStartValue, GOAL_TOLERANCE_KG } from '../../src/lib/body.js';
+import { withWeight, trend, bodyLog, logWeight, withEntry, withoutEntry, validLog, series, movingAverage, weeklyRate, goalForecast, goalStand, bmi, bmiClass, waistToHeight, whtrClass, bodyCsv, profileFromLog, mergeLog, milestones, milestoneState, milestoneView, chartMilestones, weeksUntil, goalStartValue, GOAL_TOLERANCE_KG } from '../../src/lib/body.js';
 import { readProfile, profileField } from '../../src/lib/profile.js';
 import { exNotes, noteFor, setNote, exerciseHistory, recentWorkSets, historyLine } from '../../src/lib/exNotes.js';
 import { regressionHint } from '../../src/lib/data.js';
@@ -405,4 +405,19 @@ test('goalForecast bleibt unverändert (Prognose der Ziel-Kachel)', () => {
 	const now = new Date(2026, 10, 30);
 	assert.deepEqual(goalForecast(88, 85, -0.5, now), { rest: -3, reached: false, date: new Date(2026, 11, 42) });
 	assert.deepEqual(goalForecast(85.3, 85, -0.5, now), { rest: -0.3, reached: true, date: null });
+});
+
+test('goalStand (Lukas 31. 12. 2026): erreichtes Ziel bleibt bis 1 kg daneben gehalten, sonst wieder offen', () => {
+	const log = (...kg) => kg.map((v, i) => ({ date: `2026-11-${String(i * 9 + 1).padStart(2, '0')}`, kg: v }));
+	const goal = { kg: 78, start: 84, from: '2026-11-01', seen: [] };
+	assert.equal(goalStand(log(80, 78.1), goal, 78), 'reached');
+	assert.equal(goalStand(log(80, 77.9, 78.8), goal, 78), 'held');
+	assert.equal(goalStand(log(80, 77.9, 79), goal, 78), 'held', 'genau 1 kg');
+	assert.equal(goalStand(log(80, 77.9, 79.1), goal, 78), '');
+	assert.equal(goalStand(log(80, 78.8), goal, 78), '', 'noch nie erreicht: weiter „noch 0,8 kg“');
+	assert.equal(goalStand(log(80, 77), goal, 78), 'reached', 'darüber hinaus');
+	assert.equal(goalStand(log(80, 77.9, 78.8), { ...goal, kg: 75 }, 78), '', 'Start gehört zu einem anderen Ziel');
+	assert.equal(goalStand(log(80, 78.8), null, 78), '');
+	assert.equal(goalStand([], goal, 78), '');
+	assert.equal(goalStand(log(62, 64.1, 63.2), { kg: 64, start: 60, from: '2026-11-01', seen: [] }, 64), 'held', 'Zunehmen symmetrisch');
 });

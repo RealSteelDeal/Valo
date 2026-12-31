@@ -132,7 +132,7 @@
 		</ul>
 		{#if hasEndurance}
 			<label class="pp-switch">
-				<span><b>Ausdauer zählt zum Soll</b><small>Aus: Bonus-Tag, zählt nicht zum Soll</small></span>
+				<span><b>Ausdauer zählt zum Soll</b><small>Aus: freiwillig, als Bonus</small></span>
 				<input type="checkbox" role="switch" class="switch" bind:checked={counts} />
 			</label>
 		{/if}

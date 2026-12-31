@@ -108,7 +108,7 @@
 				{/each}
 			</ul>
 		{:else}
-			<p class="mute">Keine Einträge vor dem 17.12.</p>
+			<p class="mute">Keine Einträge bis 16.12.</p>
 		{/if}
 		{#if msg}<p class="err" role="alert">{msg}</p>{/if}
 		{#if needsNet && !net.online}<p class="mute">{netOnly('Korrigieren')}</p>{/if}

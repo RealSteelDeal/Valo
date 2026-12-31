@@ -27,6 +27,7 @@
 	import { easeOf } from '$lib/ease';
 	import { profileField } from '$lib/profile';
 	import { bodyLog } from '$lib/body';
+	import { bodyMore } from '$lib/bodyMore';
 	import { toaster } from '$lib/toast.svelte.js';
 	import { GEAR, GEAR_KEYS, HOME_GEAR } from '$lib/gear';
 	import InfoButton from '$lib/InfoButton.svelte';
@@ -68,6 +69,7 @@
 	let coachLocked = $state(coach.locked());
 	let profileV = $state(profileField.get());
 	let bodyV = $state(bodyLog.get());
+	let startV = $state(bodyMore.get().goal ?? null); // Start zum Zielgewicht: ein erreichtes Ziel bleibt es bis 1 kg daneben
 	let form = $state(toCoachForm(coach.get()));
 	let saved = $state(JSON.stringify(toCoachForm(coach.get())));
 	let catalog = $state(cachedCatalog());
@@ -136,7 +138,7 @@
 	let accOpen = $state({});
 	const chosenGoals = $derived(GOALS.filter((g) => form.goals[g.key] > 0));
 	// Zeile zum Ziel Gewicht (Z1): ohne Zielgewicht bzw. Gewicht nur das Gesundheits-Minimum, sonst die Richtung
-	const weightLine = $derived(form.goals.gewicht > 0 ? weightReason(goalWeights({ goals: [{ key: 'gewicht', weight: form.goals.gewicht }] }, { weight: currentWeight(profileV, bodyV), goalKg: profileV?.goal_kg }))?.text : '');
+	const weightLine = $derived(form.goals.gewicht > 0 ? weightReason(goalWeights({ goals: [{ key: 'gewicht', weight: form.goals.gewicht }] }, { weight: currentWeight(profileV, bodyV), goalKg: profileV?.goal_kg, log: bodyV, start: startV }))?.text : '');
 	const EASE_STATE = { own: 'fällt schwer', auto: 'automatisch an', restriction: 'an wegen Einschränkung' };
 	const easeText = (k) => EASE_STATE[ease[k]] || (coachV.prefs?.[k] === false ? 'kein Problem' : 'noch offen');
 	const easeTeaser = $derived(`Am Boden: ${easeText('floor')} · Stoßbelastung: ${easeText('impact')}`);
@@ -160,6 +162,7 @@
 		});
 		const offProfile = profileField.on((v) => (profileV = v));
 		const offBody = bodyLog.on((v) => (bodyV = v));
+		const offMore = bodyMore.on((v) => (startV = v.goal ?? null));
 		const offConsent = onConsent((x) => (consentV = x));
 		coach.sync();
 		online = navigator.onLine;
@@ -174,6 +177,7 @@
 			off();
 			offProfile();
 			offBody();
+			offMore();
 			offConsent();
 			removeEventListener('online', on);
 			removeEventListener('offline', offl);
@@ -355,6 +359,12 @@
 	<Segment options={list} {value} {label} {cols} size="sm" deselect onchange={onpick} />
 {/snippet}
 
+<!-- „Meiden“ und „Nur Hinweis“ je in eigener Zeile (Prüfung 23. 12. 2026, K-040) -->
+{#snippet tagLines(r)}
+	{#if r.avoid.length}<p class="tags"><b>Meiden:</b>{' '}{tagList(r.avoid)}</p>{/if}
+	{#if r.ask.length}<p class="tags"><b>Nur Hinweis:</b>{' '}{tagList(r.ask)}</p>{/if}
+{/snippet}
+
 <main class="coachpage" class:withbar={barShown} class:witherr={barShown && dirty && hasErr}>
 	<PageHeader docTitle={false} title="Trainingsprofil" {back} sub="Alle Fragen sind freiwillig." class="phead" />
 	{#if coachLocked}
@@ -377,12 +387,12 @@
 			<div class="qhead"><p class="q">Wie oft und wie lange willst du trainieren?</p>{@render info('time', 'Tage und Zeit')}</div>
 			{@render why('Bei wenig Zeit zählt der Wochenumfang mehr als die Häufigkeit [11].', 'time')}
 			<p class="lbl">Kraft: Tage pro Woche</p>
-			<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" invalid={!!err.kraft} onchange={(v) => (form.kraft = v)} />
+			<Stepper value={kraftView} min={1} max={6} label="Kraft: Tage pro Woche" invalid={!!err.kraft} describedby="cerr-kraft" onchange={(v) => (form.kraft = v)} />
 			{#if form.kraft === ''}<p class="mute hint">Vorgabe nach deiner Erfahrung</p>{/if}
-			{#if err.kraft}<p class="err">{err.kraft}</p>{/if}
+			{#if err.kraft}<p class="err" id="cerr-kraft">{err.kraft}</p>{/if}
 			<p class="lbl">Ausdauer: Tage pro Woche</p>
-			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauer: Tage pro Woche" invalid={!!err.ausdauer} />
-			{#if err.ausdauer}<p class="err">{err.ausdauer}</p>{/if}
+			<Stepper bind:value={form.ausdauer} min={0} max={6} label="Ausdauer: Tage pro Woche" invalid={!!err.ausdauer} describedby="cerr-ausdauer" />
+			{#if err.ausdauer}<p class="err" id="cerr-ausdauer">{err.ausdauer}</p>{/if}
 			<p class="lbl" id="c-min">Minuten je Kraft-Einheit</p>
 			<div class="chips" role="radiogroup" use:radioGroup aria-labelledby="c-min">
 				{#each MINUTES as m (m)}
@@ -393,7 +403,7 @@
 
 		<Disclosure variant="teaser" id="q-goal" bind:open={accOpen.goal} level={3} icon={CARD_ICONS.goal} title="Ziele" teaser={teasers.goal || 'Noch offen'} flags={flagsOf('goal')}>
 			<div class="qhead"><p class="q" id="c-goal">Was ist dir wichtig?</p>{@render info('goal', 'Ziele')}</div>
-			{@render why('Trainingsanpassungen entsprechen dem Reiz [1]; individuelle, angenehme Pläne werden eher durchgehalten [1][3]. Im Planvorschlag verschieben Ziele nur Vorgaben. Gesundheit, Ausdauer und Gewicht ändern die Ausdauer-Minuten pro Woche [6][71]. Kraft ändert den Wdh-Bereich der ersten Hauptübung [72], Muskelaufbau Sätze und Pausen [9][77]. Für das Ziel Gewicht zählt dein Zielgewicht im Tab „Körper“.', 'goal')}
+			{@render why('Deine Ziele legen fest, wie viel Ausdauer der Plan vorsieht und wie schwer die erste Übung wird. Gesundheit, Ausdauer und Gewicht ändern die Ausdauer-Minuten pro Woche [6][71]. Kraft bedeutet bei der ersten Hauptübung weniger Wiederholungen mit mehr Gewicht [72], Muskelaufbau ändert Sätze und Pausen [9][77]. Pläne, die zu dir passen, hältst du eher durch [1][3]. Für das Ziel Gewicht zählt dein Zielgewicht im Tab „Körper“.', 'goal')}
 			<div class="chips" role="group" aria-labelledby="c-goal">
 				{#each GOALS as g (g.key)}
 					<Chip check pressed={form.goals[g.key] > 0} onclick={() => goalToggle(g.key)}>{g.label}</Chip>
@@ -402,7 +412,7 @@
 			{#if weightLine}<p class="mute hint" data-weight-line>{weightLine}</p>{/if}
 			{#if chosenGoals.length}
 				<Disclosure summary="Gewichten" class="weigh">
-					<p class="mute hint">Das Gewicht wählt den Wert innerhalb einer Spanne, etwa die Ausdauer-Minuten. Es entscheidet auch, was beim Kürzen Vorrang hat. Steht Kraft vor Muskelaufbau, ändert sich der Wdh-Bereich der ersten Hauptübung.</p>
+					<p class="mute hint">Je wichtiger ein Ziel, desto mehr richtet sich der Plan danach, auch wenn die Zeit knapp wird.</p>
 					{#each chosenGoals as g (g.key)}
 						<div class="goalrow">
 							<span class="gl" id="g-{g.key}">{g.label}</span>
@@ -450,7 +460,7 @@
 				<div class="rest legacy">
 					<span class="badge">Vorschlag der App</span>
 					<b>Schulter · operiert</b>
-					<p class="tags">Meiden: {tagList(LEGACY_SHOULDER.avoid)} · Nur Hinweis: {tagList(LEGACY_SHOULDER.ask)}</p>
+					{@render tagLines(LEGACY_SHOULDER)}
 					<p class="mute small">Was erlaubt ist, entscheidet dein Behandlungsteam.</p>
 					<div class="racts">
 						<button type="button" onclick={adoptLegacy}>Übernehmen</button>
@@ -461,9 +471,7 @@
 			{#each restrictions as r, i (i)}
 				<div class="rest">
 					<b>{restrictionTitle(r)}</b>
-					{#if r.avoid.length || r.ask.length}
-						<p class="tags">{[r.avoid.length && `Meiden: ${tagList(r.avoid)}`, r.ask.length && `Nur Hinweis: ${tagList(r.ask)}`].filter(Boolean).join(' · ')}</p>
-					{/if}
+					{@render tagLines(r)}
 					{#if r.note}<p class="mute small">{r.note}</p>{/if}
 					<div class="racts">
 						<button type="button" onclick={() => (sheet = { index: i })}><Pencil aria-hidden="true" />Bearbeiten</button>
@@ -514,8 +522,8 @@
 			{@render seg(WORK, form.work, (k) => (form.work = k), 'Arbeit', 2)}
 			{#if form.work === 'sitzend'}
 				<p class="lbl">Stunden Sitzen je Tag</p>
-				<Stepper bind:value={form.sit_hours} min={0} max={16} unit="h" label="Stunden Sitzen je Tag" invalid={!!err.sit_hours} />
-				{#if err.sit_hours}<p class="err">{err.sit_hours}</p>{/if}
+				<Stepper bind:value={form.sit_hours} min={0} max={16} unit="h" label="Stunden Sitzen je Tag" invalid={!!err.sit_hours} describedby="cerr-sit_hours" />
+				{#if err.sit_hours}<p class="err" id="cerr-sit_hours">{err.sit_hours}</p>{/if}
 			{/if}
 		</Disclosure>
 

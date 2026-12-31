@@ -9,7 +9,7 @@ import { DEVICE, syncRemote, dropRemote } from './apnsPush.js';
 // Geplant wird nur, wenn dieses Gerät angemeldet ist; Fehler (z. B. kein Netz) werden
 // still ignoriert – die App zeigt Pausen und Timer ohnehin selbst an.
 
-const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 /** 'ok' | 'install' (iOS: erst zum Home-Bildschirm) | 'native' (iPhone-App, kein Web Push) | 'none' */

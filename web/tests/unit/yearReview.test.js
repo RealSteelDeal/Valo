@@ -117,7 +117,7 @@ test('längste Serie: pausierte Wochen und Wochen ohne Soll unterbrechen nicht, 
 	const progress = { v: 1, pauses: [{ from: '2026-02-02', to: '2026-02-08', at: '2026-02-02T08:00:00Z' }, { from: '2026-03-02', to: '2026-03-08', at: '2026-03-02T08:00:00Z' }] };
 	const p = yearReview(list, 2026, { goal: { kraft: 1, zone2: 0 }, progress, tracking, now: new Date(2026, 11, 20) });
 	assert.deepEqual(p.serie, { value: 9, from: '2026-01-05', to: '2026-03-16' });
-	assert.equal(yearCards(p).find((c) => c.key === 'serie').sub, 'Januar bis März');
+	assert.equal(yearCards(p).find((c) => c.key === 'serie').sub, 'Jänner bis März');
 	// eine Woche ohne Kraft-Soll (KW 6) unterbricht nicht: KW 2–9 ohne KW 6 = 7
 	const noSoll = (mon) => (mon.getMonth() === 1 && mon.getDate() === 2 ? { kraft: 0, zone2: 0 } : { kraft: 1, zone2: 0 });
 	assert.equal(yearReview(list, 2026, { goal: noSoll, tracking, now: new Date(2026, 11, 20) }).serie.value, 7);
@@ -126,7 +126,7 @@ test('längste Serie: pausierte Wochen und Wochen ohne Soll unterbrechen nicht, 
 	assert.equal(yearCards(yearReview(dec, 2026, { goal: { kraft: 1, zone2: 0 }, tracking, now: new Date(2026, 11, 30) })).find((c) => c.key === 'serie').sub, 'im Dezember');
 	// KW 1 2026 beginnt am 29. 12. 2025, ihr Donnerstag ist der 1. 1.: Januar
 	const jan = [ent(new Date(2025, 11, 30, 17))];
-	assert.equal(yearCards(yearReview(jan, 2026, { goal: { kraft: 1, zone2: 0 }, tracking, now: new Date(2026, 0, 20) })).find((c) => c.key === 'serie').sub, 'im Januar');
+	assert.equal(yearCards(yearReview(jan, 2026, { goal: { kraft: 1, zone2: 0 }, tracking, now: new Date(2026, 0, 20) })).find((c) => c.key === 'serie').sub, 'im Jänner');
 });
 
 test('Wochen mit Soll: die laufende Woche zählt erst, wenn ihr Soll erfüllt ist (Review EF-4)', () => {

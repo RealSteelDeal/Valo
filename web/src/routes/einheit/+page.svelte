@@ -875,7 +875,7 @@
 	function tookRoutine({ kind, name, undo }) {
 		takeOpen = false;
 		takeTick++;
-		showToast(kind === 'copy' ? `Neue Routine „${name}“ angelegt` : `In „${name}“ übernommen`, undo ? () => undo().then(() => takeTick++, (e) => showToast(`Rückgängig ging nicht: ${failReason(e)}`)) : undefined);
+		showToast(kind === 'copy' ? `Neue Routine „${routineLabel(name)}“ angelegt` : `In „${routineLabel(name)}“ übernommen`, undo ? () => undo().then(() => takeTick++, (e) => showToast(`Rückgängig ging nicht: ${failReason(e)}`)) : undefined);
 	}
 	// „Als Routine speichern?“ nach einer Einheit ohne Routine (18. 12. 2026): Übungen mit Arbeitssätzen
 	const freeBlocks = $derived(s?.ended && plan?.free ? freeRoutineBlocks(blocks.find((b) => b.id === FREE_BLOCK), (it) => setsOf(it).filter(isWork).length) : null);
@@ -1041,6 +1041,14 @@
 		return it ? { it, letter: String.fromCharCode(65 + cur.items.indexOf(it)) } : null;
 	});
 
+	// Ist die gezeigte Übung fertig, eine andere im selben Schritt aber noch offen, führt die Zeile dorthin, nicht schon
+	// zum nächsten Schritt (Prüfung 23. 12. 2026, E-013)
+	const grpOpen = $derived.by(() => {
+		if (!s || !cur?.group || !solo || s.ended || grpThen || !isDone(solo)) return null;
+		const it = cur.items.find((x) => x !== solo && !dropped(x) && !isDone(x));
+		return it ? { it, letter: String.fromCharCode(65 + cur.items.indexOf(it)) } : null;
+	});
+
 	function toggleClock() {
 		const c = s.clock;
 		if (c.since) { c.acc += (Date.now() - c.since) / 1000; c.since = null; } else c.since = Date.now();
@@ -1053,6 +1061,8 @@
 	const timerRef = (it) => `${s.startedAt}|timer|${it.id}`;
 	const shortName = (name) => name.split(',')[0];
 	// Reiter „im Wechsel“ (E-012): der kurze Name aus dem Titel; heißen zwei Übungen kurz gleich, der Name bis zum Komma
+	// Hinweis und Reserve-Frage nennen die Übung, sobald die Karte eine andere zeigt (E-014)
+	const away = (it) => !!solo && solo.id !== it.id;
 	const tabName = (st, g) => { const m = splitTitle(g.name).main; return st.items.filter((x) => splitTitle(x.name).main === m).length > 1 ? shortName(g.name) : m; };
 
 	// Nach der Pause geht es in der eigenen Supersatz-Gruppe weiter, sonst mit der nächsten offenen Übung.
@@ -1472,8 +1482,9 @@
 		});
 	}
 	function pick(id, device) {
-		s.fin.parts[id].device = s.fin.parts[id].device === device ? '' : device;
-		delete moreOpen[id]; // neues Gerät, andere Werte: wieder die Hauptwerte
+		// Tipp auf das schon gewählte Gerät klappt nur zu, er wählt nicht ab (E-019)
+		if (s.fin.parts[id].device !== device) delete moreOpen[id]; // neues Gerät, andere Werte: wieder die Hauptwerte
+		s.fin.parts[id].device = device;
 		// L-E18: nach der Wahl klappt die Liste zu auf „Crosstrainer · Ändern“, Start steht wieder im ersten Blick
 		actsOpen[id] = !s.fin.parts[id].device;
 		persist();
@@ -1673,7 +1684,7 @@
 			else if (why) showToast(checkQuestion(it, list[i]), undo, { label: 'Ändern', run: () => tapSet(it, i) }, undefined, UNDO_SET_MS);
 			else if (many > 1) showToast(`${shortName(it.name)}: Sätze ${before + 1}–${i + 1} erfasst`, undo, null, undefined, UNDO_SET_MS);
 			// gefeiert spricht der Trainer (T1, kurz, mit Wert), sonst sachlich (Wording-Konzept, E3)
-			else showToast(record ? (feier && recordLine(s.sid, recordValue(record), Object.values(s.sets).reduce((a, l) => a + l.length, 0))) || `Neuer Bestwert: ${recordValue(record)}` : setLine(it, i, rec), undo, null, feier ? 'record' : undefined, UNDO_SET_MS);
+			else showToast(record ? (feier && recordLine(s.sid, recordValue(record), Object.values(s.sets).reduce((a, l) => a + l.length, 0))) || (away(it) ? `${shortName(it.name)}: neuer Bestwert ${recordValue(record)}` : `Neuer Bestwert: ${recordValue(record)}`) : setLine(it, i, rec), undo, null, feier ? 'record' : undefined, UNDO_SET_MS);
 			setToastAt = toasts.current?.at ?? null;
 			placeToast();
 			setFx(it, i, feier);
@@ -1778,9 +1789,13 @@
 	}
 	// Liegt der nächste Satz („antippen“) dort, wo der Hinweis unten erscheint (kompakte Karte: Satzraster der zweiten
 	// Übung am unteren Rand), steht der Hinweis oben unter der Kopfzeile statt über dem Satz (Review E8, G).
+	const belowBar = () => Math.round(document.querySelector('header.bar')?.getBoundingClientRect().bottom ?? 0) + 8;
 	async function placeToast() {
 		await tick();
 		const n = mainEl?.querySelector('.set.next');
+		// Reserve-Frage auf der Karte: der Hinweis läge auf ihren Knöpfen, also nach oben (E-010)
+		const ask = !s?.rest && toast ? mainEl?.querySelector('.rir')?.getBoundingClientRect() : null;
+		if (ask && ask.bottom > innerHeight - TOAST_BOTTOM - TOAST_H - 8) toastTop = belowBar();
 		if (!n) return;
 		// Der nächste Tipp liegt unter der Schrittleiste bzw. dem Pausen-Panel (Supersatz, kleine Höhe): heranholen
 		// (scroll-margin über --reveal-bottom; UX-Prüfung E1)
@@ -1789,7 +1804,7 @@
 		if (!toast || s.rest) return;
 		const r = n.getBoundingClientRect();
 		const low = innerHeight - TOAST_BOTTOM;
-		if (r.bottom > low - TOAST_H - 8) toastTop = Math.round(document.querySelector('header.bar')?.getBoundingClientRect().bottom ?? 0) + 8;
+		if (r.bottom > low - TOAST_H - 8) toastTop = belowBar();
 	}
 	function actToast() {
 		const a = toast?.action;
@@ -2042,6 +2057,7 @@
 			if (ranSec(it, Date.now()) >= MAX_SECONDS) return;
 			if (t.left <= 0) t.over = true; // das Ende ist schon gemeldet
 			durOpen[it.id] = false; // „Anpassen“ gibt es nur am stehenden Timer
+			if (s.fin.parts?.[it.id]?.device) actsOpen[it.id] = false; // Kacheln zu, der Ring steht wieder im Bild (E-019)
 			t.since = Date.now();
 			t.runs = [...(t.runs || []), [t.since, null]];
 			if (t.left > 0) scheduleTimer(it);
@@ -2459,7 +2475,7 @@
 					{@const shownId = grpShown(cur)}
 					<div class="grptabs" role="group" aria-label="Übungen im Wechsel">
 						{#each cur.items as g, gi (g.id)}
-							<button class:on={g.id === shownId} class:ok={isDone(g)} class:gone={dropped(g)} aria-pressed={g.id === shownId} onclick={() => showGroup(cur, g)}><b class="gl">{String.fromCharCode(65 + gi)}<span class="sr-only">:{' '}</span></b><span>{tabName(cur, g)}</span>{#if isDone(g)}<Check class="gdone" aria-hidden="true" /><span class="sr-only">, erledigt</span>{/if}{#if flagOf(g)}{@const gf = flagOf(g)}<span class="tabflag"><span class="sr-only">, {gf.tone === 'avoid' ? 'Meiden' : 'Klären'}</span>{#if gf.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}</span>{/if}</button>
+							<button class:on={g.id === shownId} class:ok={isDone(g) && !dropped(g)} class:gone={dropped(g)} aria-pressed={g.id === shownId} onclick={() => showGroup(cur, g)}><b class="gl">{String.fromCharCode(65 + gi)}<span class="sr-only">:{' '}</span></b><span>{tabName(cur, g)}</span>{#if dropped(g)}<span class="sr-only">, weggelassen</span>{:else if isDone(g)}<Check class="gdone" aria-hidden="true" /><span class="sr-only">, erledigt</span>{/if}{#if flagOf(g)}{@const gf = flagOf(g)}<span class="tabflag"><span class="sr-only">, {gf.tone === 'avoid' ? 'Meiden' : 'Klären'}</span>{#if gf.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}</span>{/if}</button>
 						{/each}
 					</div>
 				{/if}
@@ -2485,7 +2501,7 @@
 					<p class="crumb"><span class="cl"><span><b>{ckDone} von {ckAll.length}</b>{#if bh && bh.length <= 40}{' · '}{bh}{/if}</span>{#if bh && bh.length > 40}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span></p>
 				{:else if cur.kind === 'timer' || !solo}
 					<p class="crumb"><span class="cl"><span>{#if crumb}<b>{crumb}</b>{' · '}{/if}{stepMinutes(cur)}&nbsp;min</span>{#if bh}<InfoButton small class="bhinfo" label="Hinweis: {cur.blockName || 'Block'}" controls="bhint-{cur.id}" bind:open={bhOpen[cur.id]} />{/if}</span>
-						{#if solo?.type === 'timer' && soloDev}<button class="tl-textbtn devchange" aria-expanded={!!actsOpen[solo.id]} aria-label="{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}: Aktivität {sectionLabel(solo.id)}, {activityLabel(soloDev)}" onclick={() => (actsOpen[solo.id] = !actsOpen[solo.id])}>{outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}</button>{/if}
+						{#if solo?.type === 'timer' && soloDev}<button class="tl-textbtn devchange" aria-expanded={!!actsOpen[solo.id]} aria-label="{actsOpen[solo.id] ? 'Fertig' : outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}: Aktivität {sectionLabel(solo.id)}, {activityLabel(soloDev)}" onclick={() => (actsOpen[solo.id] = !actsOpen[solo.id])}>{actsOpen[solo.id] ? 'Fertig' : outdoorItem(solo) ? 'Aktivität ändern' : 'Gerät ändern'}</button>{/if}
 					</p>
 				{/if}
 				{#if bh && bhOpen[cur.id] && (cur.kind !== 'check' || bh.length > 40) && (cur.kind !== 'sets' || !solo)}<p class="tl-bubble bhbub" id="bhint-{cur.id}">{bh}</p>{/if}
@@ -2511,7 +2527,7 @@
 					{@const flag = isSets ? flagOf(it) : null}
 					{@const dSide = it.type === 'check' && !it.hold && !!it.reps && dosedHint(`${it.sets} × ${it.reps}`, it.hint).side}
 					<!-- Supersatz: alle Karten bleiben im Dokument (Eingaben, Rückgängig), sichtbar nur die des gewählten Reiters -->
-					<article class="it" hidden={!!cur.group && it.id !== grpShown(cur)} class:ok={isDone(it)} class:sc={isSets} class:solo={it === solo} class:dropped={dropped(it)} data-g={it.group} data-type={it.type}>
+					<article class="it" hidden={!!cur.group && it.id !== grpShown(cur)} class:ok={isDone(it) && !dropped(it)} class:sc={isSets} class:solo={it === solo} class:dropped={dropped(it)} data-g={it.group} data-type={it.type}>
 						<div class="head">
 							<!-- Bild und ⋯ der gezeigten Übung bzw. des Geräts stehen im Titel des Schritts (ruhige Einheit 18. 12. 2026);
 							     auf der Karte nur bei mehreren Übungen eines Schritts (Dehnen, Vorbereitung) -->
@@ -2585,6 +2601,11 @@
 						<small>Danach</small>{' '}<b>{grpThen.letter}{' '}{tabName(cur, grpThen.it)}</b>{' '}<span class="nopause">· ohne Pause</span>
 						<ChevronRight class="tc" aria-hidden="true" />
 					</button>
+				{:else if grpOpen}
+					<button class="then" onclick={() => showGroup(cur, grpOpen.it)}>
+						<small>Noch offen</small>{' '}<b>{grpOpen.letter}{' '}{tabName(cur, grpOpen.it)}</b>
+						<ChevronRight class="tc" aria-hidden="true" />
+					</button>
 				{:else if thenIdx >= 0 && !(inTransition && s.rest.step === steps[thenIdx].id)}
 					{@const nx = steps[thenIdx]}
 					{@const back = thenIdx < stepIdx}
@@ -2631,7 +2652,7 @@
 	{#snippet restRir()}
 		{@const rirIt = rirAsk ? items.find((x) => x.id === rirAsk.itemId) : null}
 		{#if rirIt && askable(rirIt)}
-			<div class="rrir"><RirPicker compact title="Satz {rirAsk.index + 1}: {RIR_ASK}" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {rirIt.name}" onpick={(v) => pickRir(rirIt, rirAsk.index, v)} /></div>
+			<div class="rrir"><RirPicker compact title="{away(rirIt) ? `${shortName(rirIt.name)}, ` : ''}Satz {rirAsk.index + 1}: {RIR_ASK}" label="Wiederholungen in Reserve, Satz {rirAsk.index + 1} {rirIt.name}" onpick={(v) => pickRir(rirIt, rirAsk.index, v)} /></div>
 		{/if}
 	{/snippet}
 	<div class="rest" data-mode={restMode} class:show={restShown} class:ending={restEnding && restLeft > 0} class:over={restMode === 'over' || restMode === 'done'} bind:this={restPanel} bind:clientHeight={restH} inert={!restShown} aria-hidden={!restShown}>
@@ -2892,6 +2913,8 @@
 	.skip { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; padding: 8px 8px 8px 12px; border: 1px dashed var(--border); border-radius: var(--radius-control); font-size: var(--fs-md); color: var(--muted-foreground); }
 	.skip button { min-height: 44px; flex: none; }
 	.skip.on { border-style: solid; }
+	/* weggelassen ist nicht erledigt: neutrale Zeile ohne eigenen Rahmen (E-011) */
+	.skip.dropline { border: 0; padding: 0; margin: 4px 0 0; }
 
 	.freeempty { display: grid; gap: 12px; }
 	.freeempty h2 { margin: 0; font-size: var(--fs-xl); }

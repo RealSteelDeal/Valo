@@ -8,7 +8,7 @@
 	import { exerciseSeries } from './stats.js';
 	import { trackingOf } from './exercises.js';
 	import { loadRefOf, volumeFactor, VOLUME_WHY } from './loadRef.js';
-	import { fmtNum } from './chart.js';
+	import { fmtNum, focusMin } from './chart.js';
 	import { metricsOf, bestValue } from './exerciseStats.js';
 	import { PERIODS, inPeriod, periodUseful } from './cardioStats.js';
 	import LineChart from './LineChart.svelte';
@@ -58,6 +58,7 @@
 			points={shown.map((p) => ({ date: p.date, value: p[def[0]], pending: p.pending }))}
 			label="{ex.name}: {def[1]} über {shown.length} {shown.length === 1 ? 'Einheit' : 'Einheiten'}"
 			unit={def[2]}
+			yMin={focusMin(shown.map((p) => p[def[0]]))}
 			fmt={(v) => fmtNum(v)}
 		/>
 		{:else}

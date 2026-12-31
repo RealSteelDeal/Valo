@@ -60,10 +60,10 @@
 				{:else}
 					<form class="qrow quick" data-unsaved={quickKg.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
 						<span class="qtxt"><label class="qlabel" for="quick-kg">Gewicht</label><small>{lastText(kgSeries.at(-1) ? { date: kgSeries.at(-1).date, value: kgSeries.at(-1).value } : null, 'kg', today)}</small></span>
-						<span class="kgfield"><input id="quick-kg" inputmode="decimal" bind:value={() => quickKg, (v) => (st.quickKg = v)} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : ''} aria-label="Gewicht heute in kg" aria-invalid={quickErr ? 'true' : undefined} /><span class="unit" aria-hidden="true">kg</span></span>
+						<span class="kgfield"><input id="quick-kg" inputmode="decimal" bind:value={() => quickKg, (v) => (st.quickKg = v)} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : ''} aria-label="Gewicht heute in kg" aria-invalid={quickErr ? 'true' : undefined} aria-describedby={quickErr ? 'quick-err' : undefined} /><span class="unit" aria-hidden="true">kg</span></span>
 						<button class="secondary">Eintragen</button>
 					</form>
-					{#if quickErr}<p class="mute qerr" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}
+					{#if quickErr}<p class="mute qerr" id="quick-err" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}
 				{/if}
 			{:else if o.kind === 'measure'}
 				{@const pt = pointOf(o)}
@@ -77,10 +77,10 @@
 				{:else}
 					<form class="qrow quick" data-quick={o.key} data-unsaved={qv[o.key]?.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); saveQuick(o); }}>
 						<span class="qtxt"><label class="qlabel" for="quick-{o.key}">{o.label}</label><small>{lastText(pt, o.unit, today)}</small></span>
-						<span class="kgfield"><input id="quick-{o.key}" inputmode="decimal" value={qv[o.key] ?? ''} oninput={(e) => (st.qv = { ...qv, [o.key]: e.currentTarget.value })} placeholder={pt ? qText(pt.value) : ''} aria-label="{o.label} heute{o.unit ? ` in ${o.unit}` : ''}" aria-invalid={qerr[o.key] ? 'true' : undefined} />{#if o.unit}<span class="unit" aria-hidden="true">{o.unit}</span>{/if}</span>
+						<span class="kgfield"><input id="quick-{o.key}" inputmode="decimal" value={qv[o.key] ?? ''} oninput={(e) => (st.qv = { ...qv, [o.key]: e.currentTarget.value })} placeholder={pt ? qText(pt.value) : ''} aria-label="{o.label} heute{o.unit ? ` in ${o.unit}` : ''}" aria-invalid={qerr[o.key] ? 'true' : undefined} aria-describedby={qerr[o.key] ? `quick-err-${o.key}` : undefined} />{#if o.unit}<span class="unit" aria-hidden="true">{o.unit}</span>{/if}</span>
 						<button class="secondary">Eintragen</button>
 					</form>
-					{#if qerr[o.key]}<p class="mute qerr" role="alert"><OkText text={qerr[o.key]} ok={false} /></p>{/if}
+					{#if qerr[o.key]}<p class="mute qerr" id="quick-err-{o.key}" role="alert"><OkText text={qerr[o.key]} ok={false} /></p>{/if}
 				{/if}
 			{:else if o.kind === 'routine'}
 				{#if !catalog.templates.length}

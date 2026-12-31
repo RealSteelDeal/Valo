@@ -318,7 +318,7 @@ test('Nachtragen speichern: Outbox-Eintrag wie aus dem Studio', () => {
 	// ganz leere Übungen und Ausdauer-Einträge fallen weg (L-V06, G20 A) und werden genannt
 	const w = withoutEmpty(f);
 	assert.equal(w.dropped.length, 7);
-	assert.equal(droppedText(w.dropped.length), '7 Einträge ohne Werte werden weggelassen');
+	assert.equal(droppedText(w.dropped.length), '7 Einträge ohne Werte fallen weg');
 	assert.deepEqual(validate(f, Date.UTC(2026, 11, 3), { backfill: true }), {}, 'leere Übungen werden nicht geprüft');
 	f.exercises[0].sets.unshift({ ...emptySet('weight_reps'), kg: '30', reps: '10', type: 'warmup' });
 	f.shoulder = 2;

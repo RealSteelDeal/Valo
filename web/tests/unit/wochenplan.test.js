@@ -107,7 +107,7 @@ test('zwei Vorschläge je Lage: ausgefallen, Woche, nächste Woche (mit Feiertag
 	const a = pauseSuggestions({ ...ctx, prog: {}, now: new Date(2026, 11, 20, 12), missed: ['2026-12-17'] });
 	assert.equal(a.lage, 'ausgefallen');
 	assert.deepEqual(a.items.map((i) => [i.title, i.from, i.to]), [['Ausgefallenes pausieren', '2026-12-17', '2026-12-19'], ['Ab heute 1 Woche', '2026-12-20', '2026-12-26']]);
-	assert.match(a.items[0].note, /Do\.,\u00a017\.12\. ausgefallen/);
+	assert.match(a.items[0].note, /^1× Kraft ausgefallen$/);
 	// trainiert am Fr 18.: Ausgefallenes reicht nicht über den trainierten Tag zurück, Zeitraum mit Einheit nie
 	const t = pauseSuggestions({ ...ctx, prog: {}, now: new Date(2026, 11, 20, 12), missed: ['2026-12-17'], trained: ['2026-12-18'] });
 	assert.notEqual(t.lage, 'ausgefallen');
@@ -127,10 +127,11 @@ test('zwei Vorschläge je Lage: ausgefallen, Woche, nächste Woche (mit Feiertag
 	const l = pauseSuggestions({ ...ctx, prog, now });
 	assert.equal(l.lage, 'laeuft');
 	assert.deepEqual(l.items.map((i) => [i.kind, i.to]), [['extend', '2027-01-03'], ['end', '2026-12-27']]);
-	assert.match(l.items[1].note, /Pausiert bleibt Mo\.,\u00a021\.12\. bis Di\.,\u00a022\.12\./);
+	assert.match(l.items[1].note, /^Ab heute gilt wieder dein Plan · 3 Termine wieder offen$/);
 	// geplante Pause: länger oder löschen
 	const later = addBreak({}, { from: '2026-12-28', to: '2027-01-03' }, now);
 	assert.deepEqual(pauseSuggestions({ ...ctx, prog: later, now }).items.map((i) => i.kind), ['extend', 'drop']);
+	assert.match(pauseSuggestions({ ...ctx, prog: later, now }).items[1].note, /^Dein Plan läuft weiter · \d Termine wieder offen$/);
 	// ohne Termine im Zeitraum kein Vorschlag
 	assert.deepEqual(pauseSuggestions({ plan: [], list, minutes, prog: {}, now: new Date(2026, 11, 11, 9) }).items, []);
 });
@@ -171,7 +172,7 @@ test('Pause aus dem Feld wirkt auf die Leiste: pausedDays wie die Zeiträume', (
 });
 
 test('Erinnerung „Woche planen“: Feld tolerant, Woche ab Montag bzw. nächste, nicht festgelegt, nicht ganz pausiert', async () => {
-	const { validPlanRemind, PLAN_REMIND_DEFAULT, planWeek, planDue, planDaysText, pauseEndsToday, planRemindText } = await import('../../src/lib/planRemind.js');
+	const { validPlanRemind, PLAN_REMIND_DEFAULT, planWeek, planDue, planDaysText, weekAheadText, pauseEndsToday, planRemindText } = await import('../../src/lib/planRemind.js');
 	assert.deepEqual(validPlanRemind(null), { ...PLAN_REMIND_DEFAULT });
 	assert.deepEqual(validPlanRemind({ on: false, mode: 'day', day: 6, time: '09:30', done: '2026-12-21' }), { on: false, mode: 'day', day: 6, time: '09:30', done: '2026-12-21' });
 	assert.deepEqual(validPlanRemind({ mode: 'x', day: 3, time: '25:00', done: 5 }), { ...PLAN_REMIND_DEFAULT });
@@ -184,6 +185,9 @@ test('Erinnerung „Woche planen“: Feld tolerant, Woche ab Montag bzw. nächst
 	assert.equal(key(planWeek(new Date(2026, 11, 19, 9))), '2026-12-21');
 	const mon = new Date(2026, 11, 21);
 	assert.deepEqual(planDaysText(plan, mon, (k) => k === '2026-12-24'), { text: 'Mo Kraft · Mi Ausdauer · Sa Bonus', n: 3 });
+	assert.equal(weekAheadText(plan, mon), 'Mo und Do Kraft, Mi Ausdauer, Sa Bonus');
+	assert.equal(weekAheadText([...plan, { ...plan[0], time: '19:00' }], mon, (k) => k === '2026-12-24'), 'Mo Kraft, Mi Ausdauer, Sa Bonus', 'ohne pausierte Tage, je Tag einmal');
+	assert.equal(weekAheadText(plan, mon, () => true), '');
 	assert.deepEqual(planDue({}, plan, mon), { text: 'Mo Kraft · Mi Ausdauer · Do Kraft · Sa Bonus', n: 4, kw: 52 });
 	assert.equal(planDue({ done: '2026-12-21' }, plan, mon), null);
 	assert.equal(planDue({ on: false }, plan, mon), null);
@@ -203,6 +207,7 @@ test('lokale Mitteilungen (iPhone-App): Anhang am Rückblick, eigener Tag, ohne 
 	const of = (opts) => planNotifications({ notify, sessionDays: new Set(), now, week, ...opts });
 	const weekly = of({ plan: { on: true, mode: 'review', day: 0, time: '19:00', done: '' } }).find((n) => n.ref.startsWith('weekly|'));
 	assert.match(weekly.body, / Tippen, um KW 52 zu planen\.$/);
+	assert.match(weekly.body, /\. Nächste Woche: Mo und Do Kraft, Mi Ausdauer, Sa Bonus\. Tippen/);
 	assert.equal(weekly.url, '/plan/woche');
 	assert.equal(of({ plan: { on: true, mode: 'review', day: 0, time: '19:00', done: '2026-12-21' } }).find((n) => n.ref.startsWith('weekly|')).url, '/auswertung');
 	assert.equal(of({}).some((n) => n.ref.startsWith('plan|')), false, 'ohne Feld (alte Aufrufer) nichts');
@@ -255,7 +260,7 @@ test('Wochen-Ritual: Zeilen mit Feiertag und Vorschlag, Wenig Zeit, Feiertage ve
 	// Kraft direkt nach Kraft
 	const close = ritualRows({ plan: patchWeek(p2, p2[0], mon, { day: 4 }), list, monday: mon, minutes }).rows;
 	assert.equal(close.find((r) => r.label.startsWith('Fr')).close, 'Donnerstag');
-	assert.equal(ritualLine({ kraft: 2, kraftSoll: 2 }), 'Letzte Woche alles geschafft. Genau so weiter.');
+	assert.equal(ritualLine({ kraft: 2, kraftSoll: 2 }), 'Letzte Woche 2× Kraft, alles geschafft. Genau so weiter.');
 	assert.equal(ritualLine({ kraft: 2, kraftSoll: 2 }, { show: false }), 'Kurz prüfen, dann steht deine Woche.');
 });
 

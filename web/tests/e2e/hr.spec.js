@@ -305,7 +305,7 @@ test('Einheit: ungültige Geräte-ID bzw. zweiter Fehlschlag – Weg zum Neu-Kop
 	await expect(pill).toHaveText('Gurt?');
 	await pill.click();
 	const sheet = page.getByRole('dialog', { name: 'Pulsgurt' });
-	await expect(sheet.getByRole('alert')).toHaveText('Die gespeicherte Kennung des Gurts ist ungültig.');
+	await expect(sheet.getByRole('alert')).toHaveText('Gurt nicht gefunden. Bitte neu verbinden.');
 	await expect(sheet).toContainText('neu koppeln');
 	await expect(sheet.getByRole('button', { name: 'Erneut versuchen' })).toHaveCount(0);
 	const link = sheet.getByRole('link', { name: 'Zum Pulsgurt' });

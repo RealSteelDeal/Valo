@@ -113,7 +113,7 @@
 			dropImage();
 			image = { bytes, url: URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })) };
 		} catch (err) {
-			imageError = err instanceof PhotoError ? err.message : 'Bild ließ sich nicht lesen.';
+			imageError = err instanceof PhotoError ? err.message : 'Bild ließ sich nicht lesen. Bitte ein anderes wählen.';
 		} finally {
 			imageBusy = false;
 		}

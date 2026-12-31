@@ -262,10 +262,25 @@ const inParens = (name, sets) => {
 const hereLine = (name, sets) => [name ? `„${name}“` : '', sets == null ? '' : setsWord(sets)].filter(Boolean).join(', ') || 'die Einheit, die du gerade siehst';
 
 /**
+ * Übungen, deren Sätze sich in zwei Ständen derselben Einheit unterscheiden (Prüfung 23. 12. 2026, E-030):
+ * [{ name, there, here }], `there` = Sätze am anderen Gerät. Namen aus dem Plan bzw. den hinzugefügten Übungen.
+ */
+export function setDiffs(there, here) {
+	const names = {};
+	for (const s of [there, here]) {
+		for (const it of [...(s?.plan?.blocks || []).flatMap((b) => b?.items || []), ...Object.values(s?.added || {})]) if (it?.id && it.name) names[it.id] = it.name;
+	}
+	const list = (s, id) => (Array.isArray(s?.sets?.[id]) ? s.sets[id] : []);
+	return [...new Set([...Object.keys(there?.sets || {}), ...Object.keys(here?.sets || {})])]
+		.filter((id) => names[id] && !same(list(there, id), list(here, id)))
+		.map((id) => ({ name: names[id], there: list(there, id).length, here: list(here, id).length }));
+}
+
+/**
  * Texte des Konflikt-Sheets je Art (`both` | `ended` | `other`). `sets`/`here`/`hereSets` (nur `other`): Sätze der
  * anderen Einheit, Name und Sätze der Einheit auf diesem Gerät.
  */
-export function conflictText(kind, { device = '', own = '', at = '', name = '', saved = null, sets = null, here = '', hereSets = null } = {}) {
+export function conflictText(kind, { device = '', own = '', at = '', name = '', saved = null, sets = null, here = '', hereSets = null, diffs = [] } = {}) {
 	const from = fromDevice(device, own);
 	const on = onDevice(device, own);
 	const when = at ? ` (${at})` : '';
@@ -298,9 +313,13 @@ export function conflictText(kind, { device = '', own = '', at = '', name = '', 
 			first: 'local'
 		};
 	}
+	// höchstens drei Übungen beim Namen, sonst wird das Sheet zur Liste
+	const lines = diffs.slice(0, 3).map((d) => `${d.name}: ${d.there === d.here ? `beide ${setsWord(d.here)}, andere Werte` : `${on} ${setsWord(d.there)}, hier ${setsWord(d.here)}`}`);
+	if (diffs.length > 3) lines.push(`und ${diffs.length - 3} weitere`);
 	return {
 		title: 'Auf zwei Geräten geändert',
-		text: `Diese Einheit wurde ohne Netz auch ${on}${when} geändert, teils an denselben Übungen. Alles andere ist schon zusammengeführt.`,
+		...(lines.length ? { lines } : {}),
+		text: `Diese Einheit wurde ohne Netz auch ${on}${when} geändert, teils ${lines.length ? 'dieselben Sätze' : 'an denselben Übungen'}. Alles andere ist schon zusammengeführt.`,
 		primary: `Stand ${from} nehmen`,
 		secondary: 'Stand von diesem Gerät behalten'
 	};

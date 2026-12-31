@@ -4,7 +4,7 @@
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 
-	let { value = $bindable(''), min = 0, max = 999, steps = [1], unit = '', label, invalid = false, onchange } = $props();
+	let { value = $bindable(''), min = 0, max = 999, steps = [1], unit = '', label, invalid = false, describedby = undefined, onchange } = $props();
 
 	import { stepValue, stepBase } from './stepperValue.js';
 
@@ -28,7 +28,7 @@
 		</button>
 	{/each}
 	<label class="val">
-		<input inputmode="numeric" enterkeyhint="done" aria-label={label} aria-invalid={invalid} bind:value oninput={() => onchange?.(value)} />
+		<input inputmode="numeric" enterkeyhint="done" aria-label={label} aria-invalid={invalid} aria-describedby={invalid ? describedby : undefined} bind:value oninput={() => onchange?.(value)} />
 		{#if unit}<span class="unit" aria-hidden="true">{unit}</span>{/if}
 	</label>
 	{#each small as d (d)}

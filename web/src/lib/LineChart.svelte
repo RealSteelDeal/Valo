@@ -19,7 +19,7 @@
 	let picked = $state(null);
 	const active = $derived(picked != null && picked < points.length ? picked : null);
 	const H = 210;
-	const P = { l: 40, r: 16, t: 14, b: 28 };
+	const P = { l: 40, r: 16, t: 26, b: 28 };
 
 	const vals = $derived(points.concat(trend ?? []).map((p) => p.value));
 	const lo = $derived(yMin ?? Math.min(0, ...vals));
@@ -92,7 +92,15 @@
 		return { list, goalTy };
 	});
 	const dotR = $derived(points.length > 60 ? 2.5 : trend && !trendDashed ? 3 : 4);
-	const xLabels = $derived(points.length > 1 ? [points[0], points[points.length - 1]] : points);
+	// erster und letzter Tag, dazwischen einer nahe der Mitte, wenn er neben beiden Platz hat (V-021)
+	const xLabels = $derived.by(() => {
+		if (points.length < 2) return points.map((p) => ({ p, at: 'middle' }));
+		const a = points[0], b = points[points.length - 1];
+		const mid = (x(a) + x(b)) / 2;
+		const m = points.slice(1, -1).reduce((best, p) => (!best || Math.abs(x(p) - mid) < Math.abs(x(best) - mid) ? p : best), null);
+		const fits = m && Math.abs(x(m) - mid) < (x(b) - x(a)) / 4 && x(b) - x(a) > 180;
+		return [{ p: a, at: 'start' }, ...(fits ? [{ p: m, at: 'middle' }] : []), { p: b, at: 'end' }];
+	});
 
 	function pick(e) {
 		if (!points.length) return;
@@ -158,8 +166,10 @@
 			<line class="gridline" x1={P.l} x2={w - P.r} y1={y(t)} y2={y(t)} />
 			<text class="ax" x={P.l - 6} y={y(t) + 4} text-anchor="end">{fmt(t)}</text>
 		{/each}
-		{#each xLabels as p, i (i)}
-			<text class="ax" x={x(p)} y={H - 8} text-anchor={points.length > 1 ? (i ? 'end' : 'start') : 'middle'}>{xLabel(p)}</text>
+		<!-- Einheit einmal über der Achse statt an jedem Wert -->
+		{#if unit}<text class="ax" x="0" y={y(top) - 12}>{unit}</text>{/if}
+		{#each xLabels as { p, at }, i (i)}
+			<text class="ax" x={x(p)} y={H - 8} text-anchor={at}>{xLabel(p)}</text>
 		{/each}
 		{#if active != null}
 			<line class="cross" x1={x(points[active])} x2={x(points[active])} y1={P.t} y2={H - P.b} />

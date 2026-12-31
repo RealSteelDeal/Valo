@@ -234,6 +234,22 @@ export function milestoneState(points, goal, { now = new Date(), rate = null } =
 	return { list, next: next ? { ...next, date: forecast?.date ?? null } : null, fresh, current };
 }
 
+/** (F) So weit darf das Gewicht nach dem Erreichen wieder abweichen, bis das Ziel nicht mehr als gehalten gilt (Lukas 31. 12. 2026). */
+export const GOAL_HOLD_KG = 1;
+
+/**
+ * Stand zum Zielgewicht `goalKg` aus dem Verlauf (`log`) und dem gemerkten Start (`goal` aus body_more): 'reached' am
+ * letzten Eintrag, 'held' = am Ø 7 Tage schon erreicht und jetzt höchstens GOAL_HOLD_KG daneben, sonst ''.
+ */
+export function goalStand(log, goal, goalKg) {
+	const kgS = series(log, 'kg');
+	const mine = goal && goalKg != null && Math.round(goal.kg * 100) === Math.round(goalKg * 100) ? goal : null;
+	const f = goalForecast(kgS.at(-1)?.value, goalKg, null, new Date(), { start: mine?.start ?? null });
+	if (!f) return '';
+	if (f.reached) return 'reached';
+	return Math.abs(f.rest) <= GOAL_HOLD_KG && milestoneState(movingAverage(kgS), mine)?.list.at(-1).reached ? 'held' : '';
+}
+
 /**
  * Liste „Zwischenziele“ kurz halten (Leitlinie „einblenden nach Bedarf“, G): sichtbar das zuletzt erreichte, das
  * nächste und das Ziel. Ab zwei älteren erreichten steht eine Sammelzeile (`older`), ab zwei offenen zwischen dem

@@ -86,6 +86,8 @@
 		return !r.bonus && n === kindWord(r) ? '' : n;
 	};
 	const week = $derived(ritualRows({ plan: draft, list, monday, paused, minutes, now }));
+	// gar kein Termin: hier gibt es nichts festzulegen, der Weg führt in den Plan (S-010)
+	const noDates = $derived(!week.rows.length && !week.skipped.length && !dirty);
 	const allPaused = $derived(week.days.every((d) => d.paused));
 	// Grund der Pause, die diese Woche trägt (25. 12. 2026): an der pausierten Woche sichtbar und änderbar, Wahl gilt
 	// sofort (wie im Verlauf), Rückgängig im Hinweis
@@ -100,6 +102,8 @@
 	}
 	const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(saved));
 	const note = $derived(holidayNote(week.rows));
+	// vor „Feiertage“ lag ein Termin auf einem Feiertag (danach ist er verschoben, S-007)
+	const hadHoliday = $derived(ritualRows({ plan: saved, list, monday, paused, minutes, now }).rows.some((r) => r.holiday && !r.paused));
 	const hasHoliday = $derived(week.rows.some((r) => r.holiday && !r.paused));
 	// Trainersatz zur Woche davor (T1), still bei „Erfolge zeigen“ aus
 	const line = $derived.by(() => {
@@ -134,21 +138,23 @@
 	const free = (c) => c.ok && !c.paused;
 	function openMove(row) {
 		moveFor = row;
-		target = null;
+		target = (choices.find((c) => c.pick && free(c)) || null)?.key ?? null;
 	}
 	const picked = $derived(choices.find((c) => c.key === target) || null);
 	function doMove() {
 		if (!picked || !moveView) return;
 		const r = moveView;
+		const before = draft;
 		draft = patchWeek(draft, r.slot.entry, monday, { day: picked.day }, now);
 		moveFor = null;
-		toast.show(`${routineLabel(r.name, { kind: false, day: longDay(r.date) }) || (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} auf ${picked.long} verschoben`);
+		toast.show(`${routineLabel(r.name, { kind: false, day: longDay(r.date) }) || (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} auf ${picked.long} verschoben`, () => (draft = before));
 	}
 	function doSkip() {
 		const r = moveView;
+		const before = draft;
 		draft = patchWeek(draft, r.slot.entry, monday, { skip: true }, now);
 		moveFor = null;
-		toast.show(`In KW ${kw} ausgelassen`);
+		toast.show(`In KW ${kw} ausgelassen`, () => (draft = before));
 	}
 	const unskip = (e) => (draft = patchWeek(draft, e, monday, { skip: null }, now));
 
@@ -251,7 +257,7 @@
 				<Segment options={BUDGET_CHOICES.map((c) => ({ value: c, label: `${c}\u00a0min` }))} value={choice} labelledby="short-l" size="sm" onchange={setChoice} />
 			</div>
 		{/if}
-		{#if kind === 'holidays' && !hasHoliday}<p class="hint">In KW {kw} liegt kein Termin auf einem Feiertag.</p>{/if}
+		{#if kind === 'holidays' && !hasHoliday && !hadHoliday}<p class="hint">In KW {kw} liegt kein Termin auf einem Feiertag.</p>{/if}
 		{#if note && kind !== 'holidays'}<p class="hint" data-testid="holiday-note">{note} Mit „Feiertage“ wandern die Termine auf den Vorschlag.</p>{/if}
 
 		{#if allPaused}
@@ -261,8 +267,9 @@
 					{#if reasonOk}<ReasonPicker id="pause-reason-week" value={reasonOf(notes, weekPause.from)} onchange={pickReason} />{:else if breakNotes.locked()}<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />{:else}<ReasonWay ziel={`/plan/woche${location.search}`} />{/if}
 				</div>
 			{/if}
-		{:else if !week.rows.length}
-			<p class="empty">In KW {kw} steht noch kein Termin. Lege im Plan fest, an welchen Tagen du trainierst.</p>
+		{:else if noDates}
+			<p class="empty">In KW {kw} steht noch kein Termin.</p>
+			<a class="btn primary toplan" href="/plan">Trainingstage im Plan festlegen</a>
 		{/if}
 
 		<ul class="rows" aria-label="Termine in KW {kw}">
@@ -296,12 +303,14 @@
 	</div>
 </main>
 
+{#if !noDates}
 <ActionBar class="savebar" bind:height={barIn}>
 	{#if dirty && !online}<p class="offl"><CloudOff aria-hidden="true" />Woche festlegen geht nur mit Netz.</p>
 	{:else if msg}<p class="err" role="alert">{msg}</p>
 	{:else if week.rows.some((r) => !r.paused)}<p class="bhint">Termin antippen, um ihn nur in KW {kw} zu verschieben.</p>{/if}
 	<button class="primary" disabled={busy || (dirty && !online)} onclick={fix}>{busy ? 'Speichert …' : 'Woche festlegen'}</button>
 </ActionBar>
+{/if}
 
 <UndoToast toast={toast.current} bottom={barIn + 52} onundo={() => toast.undo()} />
 
@@ -337,6 +346,7 @@
 	.shortl { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.why { margin-top: 12px; }
 	.hint, .empty { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); }
+	.toplan { width: 100%; margin-top: 14px; }
 	.rows { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
 	.row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: var(--row-min-sub); text-align: left; color: inherit; font: inherit; }
 	button.row { border: 1px solid var(--control-border); }

@@ -257,3 +257,17 @@ test('mergeLive: „Rest kürzen“ auf zwei Geräten zählt beides in plan.budg
 	// verschiedene Blöcke bleiben eine Frage
 	assert.deepEqual(mergeLive({ sid: 's', plan }, { ...l, plan: { blocks: [] } }, { ...r, plan: { blocks: [{ id: 'x', items: [] }] } }).conflicts, ['plan']);
 });
+
+test('setDiffs: Übungen, deren Sätze sich auf zwei Geräten unterscheiden (E-030)', async () => {
+	const { setDiffs, conflictText } = await import('../../src/lib/liveMerge.js');
+	const plan = { blocks: [{ items: [{ id: 'a', name: 'Beinpresse' }, { id: 'b', name: 'Rudern' }] }] };
+	const set = { kg: 60, reps: 10 };
+	const there = { plan, sets: { a: [set, set], b: [set] } };
+	const here = { plan, sets: { a: [set], b: [set] } };
+	const diffs = setDiffs(there, here);
+	assert.deepEqual(diffs, [{ name: 'Beinpresse', there: 2, here: 1 }]);
+	assert.deepEqual(setDiffs(there, there), []);
+	const lines = conflictText('both', { diffs }).lines;
+	assert.equal(lines.length, 1);
+	assert.match(lines[0], /Beinpresse/);
+});

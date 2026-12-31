@@ -11,7 +11,7 @@ import { knownEntries, cachedStatsData, shoulderEntries, weekStart, countsFor } 
 import { planVolume, entriesVolume, fmtSets } from './volume.js';
 import { planOn, routineFor } from './schedule.js';
 import { trackingOf, stressOf, patternOf, MULTI_JOINT } from './exercises.js';
-import { ageOf, asksShoulder, coach as coachField, parsePbDate } from './coach.js';
+import { MED_QUESTION, ageOf, asksShoulder, coach as coachField, parsePbDate } from './coach.js';
 import { goalAt, goalLog as goalLogField, lastPlanGoal } from './goal.js';
 import { readNotify } from './notify.js';
 import { readProfile } from './profile.js';
@@ -477,9 +477,9 @@ export const TIPS = [
 		minData: () => true,
 		when: (ctx) => (ctx.coach.medical_clearance === 'ja'
 			? {
-				title: 'Vor intensivem Training ärztlich klären',
-				text: 'Du hast angegeben, dass es gesundheitliche Gründe dafür gibt. Bitte vor dem nächsten intensiven Training ärztlich klären.',
-				data: { lines: ['Trainingsprofil: „Gesundheitliche Gründe, vorher ärztlich zu klären?“ – Ja'] }
+				title: 'Vor anstrengenden Einheiten ärztlich klären',
+				text: 'Das hast du im Trainingsprofil so angegeben.',
+				data: { lines: [`Trainingsprofil: „${MED_QUESTION}“ – Ja`] }
 			}
 			: null)
 	},
@@ -603,13 +603,13 @@ export const TIPS = [
 			// obere Grenze aus der Routine („mehr als 15“), sonst wirkt die 16 neben 12–15 wie ein Fehler (A8). Die Zeile
 			// in der Einheit zeigt nur den ersten Satz (short), das Warum-Sheet den ganzen Text.
 			const top = upperReps(ctx.repsOf(key));
-			const first = top > 0 ? `Erst in allen Sätzen mehr als ${top}\u00a0Wdh schaffen, dann 2–10\u00a0% mehr.` : 'Erst in allen Sätzen über die obere Grenze kommen, dann 2–10\u00a0% mehr.';
+			const first = top > 0 ? `Erst in allen Sätzen mehr als ${top}\u00a0Wdh schaffen, dann 2–10\u00a0% mehr Gewicht.` : 'Erst in allen Sätzen über die obere Grenze kommen, dann 2–10\u00a0% mehr Gewicht.';
 			const sinceDay = `${r.since.getDate()}.${r.since.getMonth() + 1}.${r.since.getFullYear() !== ctx.now.getFullYear() ? r.since.getFullYear() : ''}`;
 			return {
 				arg: key,
-				title: `Seit ${r.n} Einheiten gleich`,
+				title: `Seit ${r.n}\u00a0Einheiten gleich`,
 				text: `${first} Die Übung nicht vorschnell wechseln.`,
-				short: first,
+				short: top > 0 ? `Erst ${top + 1}\u00a0Wdh in allen Sätzen, dann mehr Gewicht.` : 'Erst in allen Sätzen über die obere Grenze, dann mehr Gewicht.',
 				data: {
 					lines: [`${ctx.byKey[key]?.name || key}: letzter Bestwert am ${sinceDay}`, `Einheiten seitdem ohne neuen Bestwert: ${r.n}`],
 					...(multiJoint(ctx.byKey[key]) ? { note: SLEEP_NOTE } : {})

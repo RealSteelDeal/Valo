@@ -18,6 +18,7 @@
 	} from '$lib/coach';
 	import { profileField, readProfile, validateProfile, saveProfile } from '$lib/profile';
 	import { bodyLog, saveEntry, measureValue, MEASURE } from '$lib/body';
+	import { bodyMore } from '$lib/bodyMore';
 	import { goalWeights, currentWeight, weightReason } from '$lib/coachGoals';
 	import { easeOf } from '$lib/ease';
 	import { suggestPlan, frameOf } from '$lib/suggest';
@@ -80,6 +81,7 @@
 	let coachLocked = $state(coach.locked());
 	let profileV = $state(profileField.get());
 	let bodyV = $state(bodyLog.get());
+	let startV = $state(bodyMore.get().goal ?? null); // Start zum Zielgewicht: ein erreichtes Ziel bleibt es bis 1 kg daneben
 	let onbV = $state(onboarding.get());
 	let tipsV = $state(tipsState.get());
 	let consentA = $state(null); // true | false (ohne Angaben weiter) | null (offen)
@@ -120,7 +122,7 @@
 	const frameNow = $derived(
 		frameOf({
 			coach: fromCoachForm($state.snapshot(form), $state.snapshot(coachV)), exercises: catalog.exercises, current, phaseKey: phaseKey(),
-			profile: bodyOk ? profileV : {}, body: bodyOk ? bodyV : []
+			profile: bodyOk ? profileV : {}, body: bodyOk ? bodyV : [], goalStart: startV
 		})
 	);
 	const minutesView = $derived(Number(form.minutes) || frameNow.minutes);
@@ -130,7 +132,7 @@
 	const GOAL_OPTIONS = GOAL_WEIGHTS.filter((w) => w.key > 0);
 	const weightLine = $derived(
 		bodyOk && form.goals.gewicht > 0
-			? weightReason(goalWeights({ goals: [{ key: 'gewicht', weight: form.goals.gewicht }] }, { weight: currentWeight(profileV, bodyV), goalKg: measureValue('kg', pform.goal_kg) ?? profileV?.goal_kg }))?.text
+			? weightReason(goalWeights({ goals: [{ key: 'gewicht', weight: form.goals.gewicht }] }, { weight: currentWeight(profileV, bodyV), goalKg: measureValue('kg', pform.goal_kg) ?? profileV?.goal_kg, log: bodyV, start: startV }))?.text
 			: ''
 	);
 	const ease = $derived(easeOf({ coach: coachV, profile: bodyOk ? profileV : {}, body: bodyOk ? bodyV : [] }));
@@ -153,7 +155,7 @@
 	const result = $derived(
 		step === 'plan' && catalog.exercises.length
 			? suggestPlan({
-					coach: $state.snapshot(coachV), profile: bodyOk ? $state.snapshot(profileV) : {}, body: bodyOk ? $state.snapshot(bodyV) : [],
+					coach: $state.snapshot(coachV), profile: bodyOk ? $state.snapshot(profileV) : {}, body: bodyOk ? $state.snapshot(bodyV) : [], goalStart: $state.snapshot(startV),
 					exercises: catalog.exercises, entries: own.length ? knownEntries(cachedStatsData(), catalog) : [],
 					current, now: new Date(), phaseKey: phaseKey(), legacy, cardioLast: readCardioLast()
 				})
@@ -517,6 +519,7 @@
 			coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; }),
 			profileField.on((v) => (profileV = v)),
 			bodyLog.on((v) => (bodyV = v)),
+			bodyMore.on((v) => (startV = v.goal ?? null)),
 			onboarding.on((v) => (onbV = v)),
 			tipsState.on((v) => (tipsV = v))
 		];

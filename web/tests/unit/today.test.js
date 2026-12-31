@@ -247,6 +247,9 @@ test('weekDays mit since: Tage vor der Kontoerstellung neutral, ohne Plan; Schl�
 	assert.equal(plannedLine(days), 'Diese Woche geplant: 1× Kraft · 1× Bonus');
 	assert.equal(plannedLine(weekDays({ plan: p, list, now: NOW })), 'Diese Woche geplant: 2× Kraft · 1× Bonus');
 	assert.equal(plannedLine(weekDays({ plan: [], list, now: NOW })), '');
+	// S-004: pausierte Termine zählen nicht zum Soll
+	const off = weekDays({ plan: p, list, now: NOW, paused: () => true });
+	assert.equal(plannedLine(off), 'Diese Woche geplant: 2 Termine pausiert');
 });
 
 test('weekLine: Satzzeile statt Kacheln, ohne Nullen ohne Soll, nur Kraft und Ausdauer (seit 7. 12. 2026)', () => {
@@ -300,9 +303,9 @@ test('Kopf auf Start: nächster Termin ohne Zahlen, „alles erledigt“ nur mit
 test('Tag-Sheet: Zieltage mit Grund, Vorschlag und Folge des Auslassens (L-S01)', () => {
 	const days = weekSlots({ plan: week, list: rlist, now: new Date(2026, 11, 8, 9) });
 	const ch = moveChoices(days, days[4].slots[0], new Date(2026, 11, 8, 9));
-	assert.deepEqual(ch.map((c) => c.ok ? c.short : `${c.short}:${c.why}`), ['Mo:vorbei', 'Di:schon Kraft', 'Mi:schon Ausdauer', 'Do', 'Fr:hier geplant', 'Sa', 'So']);
+	assert.deepEqual(ch.map((c) => c.ok ? c.short : `${c.short}:${c.why}`), ['Mo:vorbei', 'Di:heute Kraft', 'Mi:schon Ausdauer', 'Do', 'Fr:hier geplant', 'Sa', 'So']);
 	assert.deepEqual(ch.filter((c) => c.pick).map((c) => c.short), ['Do']);
-	assert.equal(ch[3].text, 'Nach Kraft am Dienstag bleibt ein Tag Pause.');
+	assert.equal(ch[3].text, 'Nach Kraft am Dienstag bleibt ein Tag Erholung.');
 	// pausierter Tag ist kein Ziel (20. 12. 2026)
 	const pd = weekSlots({ plan: week, list: rlist, now: new Date(2026, 11, 8, 9), paused: (k) => k === '2026-12-10' });
 	const cp = moveChoices(pd, pd[4].slots[0], new Date(2026, 11, 8, 9));

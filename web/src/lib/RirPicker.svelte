@@ -33,7 +33,7 @@
 
 	const cur = $derived(failure ? null : rpeToRir(rpe));
 	const pickRir = (v) => onpick?.(cur === v ? { rpe: 0, failure: false } : { rpe: rirToRpe(v), failure: false });
-	const EXPLAIN = 'Wie viele Wiederholungen du noch geschafft hättest (Reserve, englisch RIR): 2 in Reserve heißt, zwei wären noch gegangen, „Versagen“ heißt, keine mehr. Freiwillig; damit lässt sich das Gewicht feiner anpassen [13].';
+	const EXPLAIN = 'Wie viele saubere Wiederholungen noch gegangen wären. 0: die letzte ging gerade noch. Versagen: die letzte ging nicht mehr ganz. Freiwillig, hilft beim Wählen des Gewichts [13].';
 	const toggleFailure = () => onpick?.(failure ? { rpe: 0, failure: false } : { rpe: 10, failure: true });
 </script>
 

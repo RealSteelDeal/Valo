@@ -37,7 +37,7 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
 	await expect(page.getByText('Art: Kraft')).toBeVisible();
 	await page.getByLabel('Datum und Startzeit').fill('2026-12-01T17:00');
-	await page.getByLabel('Dauer (Minuten)').fill('60');
+	await page.getByLabel('Dauer (min)').fill('60');
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 
 	// „Ändern“ im Untertitel (Einfach 3.3); Name „Routine ändern“ enthält den sichtbaren Text (WCAG 2.5.3)
@@ -130,7 +130,7 @@ test('Ohne Routine: Ausdauer mit einem Cardio-Eintrag, Titel leer', async ({ pag
 	await openBackfill(page);
 	await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
 	await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Ausdauer' }).click();
-	await page.getByLabel('Dauer (Minuten)').fill('30');
+	await page.getByLabel('Dauer (min)').fill('30');
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 	await expect(page.locator('.routinesub')).toHaveText('Ausdauer · Ändern');
 	await expect(page.locator('section.ex .extoggle')).toHaveCount(0);
@@ -169,7 +169,7 @@ test('Neues Konto ohne Vorwerte: leere Satzfelder erst nach dem Speicherversuch 
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0); // vorher 28 rote Felder (7 Übungen × 2 Sätze × 2)
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	// Datum und Dauer weiter sofort
-	const dur = page.getByLabel('Dauer (Minuten)');
+	const dur = page.getByLabel('Dauer (min)');
 	const was = await dur.inputValue();
 	await dur.fill('0');
 	await expect(dur).toHaveAttribute('aria-invalid', 'true');

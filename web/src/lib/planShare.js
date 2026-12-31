@@ -1,4 +1,5 @@
 import { approxMin } from './format.js';
+import { routineLabel } from './routineName.js';
 // Plan und Routine teilen (L-S22, Paket C3): „Als Bild“ (Karte wie beim Teilen einer Einheit, zuerst) und „Als Text“
 // (zum Einfügen in Nachrichten). Inhalt nur über die Whitelist hier: Wochentage mit Uhrzeit und Routinenname, Soll,
 // je Routine Blöcke mit Übungsnamen und Vorgabe (Sätze × Wdh, Minuten). Nie Gesundheitsangaben: kein Trainingsprofil
@@ -24,7 +25,8 @@ function blockLine(b) {
 		const act = activityLabel(b.cardio?.activity) || 'Gerät nach Wahl';
 		return { name: b.name || 'Ausdauer', text: `${act} ${minOf(b)}${NBSP}min` };
 	}
-	return { name: b.name || 'Block', text: (b.items || []).map((it) => itemText(it, b)).filter(Boolean).join(', ') };
+	const lines = (b.items || []).map((it) => itemText(it, b)).filter(Boolean);
+	return { name: b.name || 'Block', text: lines.join(', '), lines };
 }
 
 /**
@@ -34,7 +36,7 @@ function blockLine(b) {
 export function routineShare(r, minutes = 0) {
 	return {
 		kind: 'routine',
-		title: String(r?.name || 'Routine'),
+		title: routineLabel(r?.name) || 'Routine',
 		eyebrow: `${r?.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft'}${minutes > 0 ? ` · ca. ${approxMin(minutes)}${NBSP}min` : ''}`,
 		blocks: (r?.blocks || []).map(blockLine).filter((x) => x.text)
 	};
@@ -55,7 +57,7 @@ export function weekShare({ plan = [], list = [], goal = null, resolve = () => n
 		days.push({
 			day: dayShort(d),
 			time: /^\d{1,2}:\d{2}$/.test(String(e.time || '')) ? String(e.time).padStart(5, '0') : '',
-			name: r?.name || (e.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft'),
+			name: routineLabel(r?.name) || (e.kind === 'ausdauer' ? 'Ausdauer' : 'Kraft'),
 			bonus: isOptional(e),
 			minutes: r ? Number(minutes(r)) || 0 : 0,
 			blocks: res ? routineShare(res).blocks : []
@@ -105,9 +107,18 @@ export function planLayout(c, measure, fonts) {
 	if (c.eyebrow) text(c.eyebrow, fonts.heading, 40, 'primary', { after: 16 });
 	text(c.title, fonts.heading, 76, 'fg', { max: 2, after: 40 });
 	if (c.kind === 'routine') {
-		for (const b of c.blocks) {
-			if (!text(b.name, fonts.sans, 40, 'fg', { after: 4 })) break;
-			if (!text(b.text, fonts.sans, 34, 'muted', { weight: 500, max: 3, after: 24 })) break;
+		// je Übung eine Zeile, so groß, wie es auf die Karte passt (S-021); reicht es nicht, endet sie mit „+ n weitere“
+		const rows = c.blocks.flatMap((b) => [{ head: true, t: b.name }, ...(b.lines?.length ? b.lines : [b.text]).map((t) => ({ t }))]);
+		const need = (s) => rows.reduce((a, r) => a + s * (r.head ? 2.05 : 1.45), 0);
+		const size = [44, 40, 36, 32, 28].find((s) => y + need(s) <= bottom) || 28;
+		for (const [i, r] of rows.entries()) {
+			const rest = rows.slice(i).filter((x) => !x.head).length;
+			if (rest > 1 && y + size * 3.6 > bottom && y + rows.slice(i).reduce((a, x) => a + size * (x.head ? 2.05 : 1.45), 0) > bottom) {
+				text(`+ ${rest} weitere`, fonts.sans, size, 'muted', { weight: 500 });
+				break;
+			}
+			if (r.head) y += size * 0.5;
+			if (!text(r.t, fonts.sans, r.head ? size + 4 : size, r.head ? 'fg' : 'muted', { weight: r.head ? 700 : 500, after: size * 0.3 })) break;
 		}
 	} else {
 		for (const d of c.days) {

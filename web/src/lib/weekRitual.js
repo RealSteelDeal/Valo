@@ -160,8 +160,8 @@ export function holidayNote(rows) {
 export function ritualLine(last, { show = true } = {}) {
 	if (!show || !last) return 'Kurz prüfen, dann steht deine Woche.';
 	if (last.paused) return 'Pause vorbei. Schön, dass du wieder einsteigst.';
-	if (last.kraftSoll && last.kraft >= last.kraftSoll) return 'Letzte Woche alles geschafft. Genau so weiter.';
-	if (last.kraft > 0) return 'Neue Woche, neuer Anlauf. Du bestimmst, was reinpasst.';
+	if (last.kraftSoll && last.kraft >= last.kraftSoll) return `Letzte Woche ${last.kraft}× Kraft, alles geschafft. Genau so weiter.`;
+	if (last.kraft > 0) return `Letzte Woche ${last.kraft}× Kraft. Du bestimmst, was diesmal reinpasst.`;
 	return 'Eine Woche, ein Plan. Kurz prüfen, dann läuft es.';
 }
 

@@ -49,6 +49,15 @@ export function uploadErrorText(status, code = '') {
 	return 'Mit Netz noch einmal versuchen.';
 }
 
+/** Kurz für die Leiste „Hochladen“ (K-032): „noch einmal versuchen“ steht dort schon am Knopf. */
+export function uploadErrorShort(status, code = '') {
+	const s = Number(status) || 0;
+	if (code !== 'exercise' && s === 429) return 'Gerade zu viele Anfragen.';
+	if (code !== 'exercise' && s >= 500) return 'Server nicht erreichbar.';
+	if (code !== 'exercise' && !s) return 'Keine Verbindung.';
+	return uploadErrorText(status, code);
+}
+
 /**
  * „Neu laden“ von Hand: was davor noch fertig werden muss (Grund aus `reloadBlocker` in appUpdate.js), sonst ''.
  * Ein offenes Sheet, ein Fokus oder ein Rückgängig-Hinweis halten das ausdrückliche Neuladen nicht auf.
@@ -96,10 +105,11 @@ export function liveBar(s, now = Date.now()) {
 export function uploadBar({ count = 0, online = true, status = 0, code = '', failed = false, trying = false, failedAt = 0 } = {}) {
 	if (!count) return null;
 	const n = count === 1 ? '1 Einheit wartet' : `${count} Einheiten warten`;
+	const open = count === 1 ? '1 Einheit nicht hochgeladen' : `${count} Einheiten nicht hochgeladen`;
 	if (status === 401) return { text: `Anmeldung abgelaufen · ${n}`, sub: '', action: 'relogin', busy: false };
 	if (trying) return { text: `${n} aufs Hochladen`, sub: '', action: 'retry', busy: true };
 	if (!online) return { text: `${n} aufs Hochladen`, sub: 'Lädt mit Netz von selbst.', action: null, busy: false };
-	if (failedAt) return { text: `Noch nicht geklappt, ${hhmm(failedAt)}`, sub: `${n} · ${uploadErrorText(status, code)}`, action: 'retry', busy: false };
-	if (failed) return { text: `${n} aufs Hochladen`, sub: uploadErrorText(status, code), action: 'retry', busy: false };
+	if (failedAt) return { text: open, sub: `Versuch um ${hhmm(failedAt)}: ${uploadErrorShort(status, code)}`, action: 'retry', busy: false };
+	if (failed) return { text: open, sub: uploadErrorShort(status, code), action: 'retry', busy: false };
 	return { text: `${n} aufs Hochladen`, sub: '', action: 'retry', busy: false };
 }

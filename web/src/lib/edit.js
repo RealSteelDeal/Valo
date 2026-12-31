@@ -500,7 +500,7 @@ export function withoutEmpty(form) {
 /** „6 Übungen ohne Werte werden weggelassen“ (Speicherleiste beim Nachtragen). */
 export function droppedText(n) {
 	if (!n) return '';
-	return n === 1 ? '1 Eintrag ohne Werte wird weggelassen' : `${n} Einträge ohne Werte werden weggelassen`;
+	return n === 1 ? '1 Eintrag ohne Werte fällt weg' : `${n} Einträge ohne Werte fallen weg`;
 }
 
 // ---------- Leseansicht (L-V02) ----------

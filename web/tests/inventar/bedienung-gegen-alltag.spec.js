@@ -204,7 +204,7 @@ test('A6 draußen gelaufen statt Mi-Ausdauer (als Aktivität)', async ({ page })
 	await page.waitForTimeout(500);
 	const lauf = page.getByRole('radio', { name: /Laufen/ });
 	if (await lauf.count()) await c.tap(lauf, 'Laufen');
-	const dur = page.getByLabel('Dauer (Minuten)');
+	const dur = page.getByLabel('Dauer (min)');
 	if (await dur.count()) { await dur.fill('40'); c.taps++; c.log.push('Dauer 40'); }
 	const km = page.getByLabel('Strecke (km)');
 	if (await km.count()) { await km.fill('7,2'); c.taps++; c.log.push('Strecke 7,2'); }

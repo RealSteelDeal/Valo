@@ -239,22 +239,22 @@
 				{#if show('started')}<small class="err">{errors.started}</small>{/if}
 			</label>
 			<div class="two">
-				<label>Dauer (Minuten)
-					<input inputmode="numeric" bind:value={form.duration_min} oninput={followDuration} aria-invalid={show('duration_min') ? 'true' : undefined} />
+				<label>Dauer (min)
+					<input inputmode="numeric" bind:value={form.duration_min} oninput={followDuration} aria-invalid={show('duration_min') ? 'true' : undefined} aria-describedby={show('duration_min') ? 'aerr-duration_min' : undefined} />
 				</label>
 				<label>Strecke (km)
-					<input inputmode="decimal" bind:value={form.km} placeholder="optional" aria-invalid={show('km') ? 'true' : undefined} />
+					<input inputmode="decimal" bind:value={form.km} placeholder="optional" aria-invalid={show('km') ? 'true' : undefined} aria-describedby={show('km') ? 'aerr-km' : undefined} />
 				</label>
 			</div>
-			{#if show('duration_min')}<small class="err">{errors.duration_min}</small>{/if}
-			{#if show('km')}<small class="err">{errors.km}</small>{/if}
+			{#if show('duration_min')}<small class="err" id="aerr-duration_min">{errors.duration_min}</small>{/if}
+			{#if show('km')}<small class="err" id="aerr-km">{errors.km}</small>{/if}
 			<!-- L-E40: Ø Puls von der Uhr, optional; geprüft wie in der Einheit (30–230 /min) beim Verlassen und beim Speichern -->
 			<div class="two">
 				<label>Ø Puls (/min)
-					<input inputmode="numeric" bind:value={form.avg_hr} placeholder="optional" onblur={() => (hrLeft = true)} aria-invalid={showHr ? 'true' : undefined} />
+					<input inputmode="numeric" bind:value={form.avg_hr} placeholder="optional" onblur={() => (hrLeft = true)} aria-invalid={showHr ? 'true' : undefined} aria-describedby={showHr ? 'aerr-hr' : undefined} />
 				</label>
 			</div>
-			{#if showHr}<small class="err">{errors.avg_hr}</small>{/if}
+			{#if showHr}<small class="err" id="aerr-hr">{errors.avg_hr}</small>{/if}
 
 			<div class="field">
 				<span id="aint-label">Anstrengung</span>
@@ -269,8 +269,8 @@
 					{#if energy}
 						<p class="kcal"><b>ca. {fk(energy.low)}–{fk(energy.high)}&nbsp;kcal</b> aktiv</p>
 					{:else if met}
-						<p class="kcal mute">Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).</p>
-						<a class="tl-textbtn proflink" href="/einstellungen/koerper">Körperprofil ausfüllen</a>
+						<p class="kcal mute">Für kcal fehlen Geschlecht, Geburtsjahr und Gewicht.</p>
+						<a class="tl-textbtn proflink" href="/einstellungen/koerper">Körperprofil ergänzen</a>
 					{:else}
 						<p class="kcal mute">Für „Sonstiges“ rechnet die App keine kcal.</p>
 					{/if}

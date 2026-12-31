@@ -23,6 +23,7 @@
 	import ActionBar from '$lib/ActionBar.svelte';
 	import ConfirmSheet from '$lib/ConfirmSheet.svelte';
 	import LockedNote from '$lib/LockedNote.svelte';
+	import Disclosure from '$lib/Disclosure.svelte';
 	import PageHeader from '$lib/PageHeader.svelte';
 	import LogoutSheet from '$lib/LogoutSheet.svelte';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
@@ -151,9 +152,19 @@
 		location.replace('/');
 	}
 
+	const byNew = $derived([...changes].sort((a, b) => b.policy - a.policy));
+	const newest = $derived(byNew[0]);
+	const older = $derived(byNew.slice(1));
 	const canAgree = $derived(mode === 'required' || (mode === 'offer' ? checkA || checkB : checkA));
 	const primaryLabel = $derived(busy ? 'Speichert …' : 'Einwilligen');
 </script>
+
+{#snippet change(c)}
+	<div class="cs-change">
+		<span class="tl-group-label">Fassung {c.policy}</span>
+		<ul class="cs-facts">{#each c.items as t (t)}<li>{t}</li>{/each}</ul>
+	</div>
+{/snippet}
 
 <svelte:head><title>{mode ? TITLE[mode] : 'Einwilligung'} · Valo</title></svelte:head>
 
@@ -163,15 +174,18 @@
 		{#if mode === 'required'}
 			<section class="cs-body">
 				<p class="cs-lead">{CONSENT_A_REQUIRED}</p>
-				<ul class="cs-facts">
-					{#each ONBOARDING_FACTS as f (f.label)}<li><b>{f.label}:</b>{' '}{f.text}</li>{/each}
-				</ul>
 				<div class="cs-box" data-consent="a">
 					<b>Einwilligung</b>
 					<p class="cs-text">{CONSENT_TEXTS[CURRENT_TEXT.a].text}</p>
 					<p class="cs-small">{REVOKE_A}</p>
 					<a class="cs-link" href="/datenschutz">Datenschutzerklärung lesen</a>
 				</div>
+				<!-- unter der Einwilligung: der Satz, dem man zustimmt, stand sonst hinter der Fußleiste (K-034) -->
+				<Disclosure variant="info" summary="Was, wo und wofür?">
+					<ul class="cs-facts">
+						{#each ONBOARDING_FACTS as f (f.label)}<li><b>{f.label}:</b>{' '}{f.text}</li>{/each}
+					</ul>
+				</Disclosure>
 				{#if unknown}<p class="cs-small">Der Stand deiner Einwilligung ließ sich ohne Netz nicht abrufen.</p>{/if}
 			</section>
 		{:else}
@@ -180,7 +194,7 @@
 					<p class="cs-lead">Die App fragt jetzt nach deiner Einwilligung. Für dich ändert sich nichts, auch wenn du nicht einwilligst.</p>
 					<ul class="cs-facts">{#each points as p (p)}<li>{p}</li>{/each}</ul>
 				{:else}
-					<p class="cs-lead">Die Datenschutzerklärung hat sich geändert (Fassung {POLICY_VERSION} vom {fmtDate(POLICY_DATE)}). Was neu ist, steht unter dem Häkchen.</p>
+					<p class="cs-lead">Die Datenschutzerklärung hat sich geändert (Fassung {POLICY_VERSION} vom {fmtDate(POLICY_DATE)}). Was neu ist, steht darunter.</p>
 				{/if}
 				<!-- Das eine Häkchen steht im Modus „policy“ über der Änderungsliste, im ersten Blick (Korrektur B2, B45) -->
 				<div class="cs-box">
@@ -190,17 +204,6 @@
 					</label>
 					<p class="cs-small">{REVOKE_A}</p>
 				</div>
-				{#if mode === 'policy'}
-					<div class="cs-changes">
-						<p class="cs-lead">Neu seit deiner Einwilligung:</p>
-						{#each changes as c (c.policy)}
-							<div class="cs-change">
-								<span class="tl-group-label">Fassung {c.policy}</span>
-								<ul class="cs-facts">{#each c.items as t (t)}<li>{t}</li>{/each}</ul>
-							</div>
-						{/each}
-					</div>
-				{/if}
 				{#if mode === 'offer'}
 					<div class="cs-box">
 						<label class="cs-check" data-consent="b">
@@ -231,6 +234,18 @@
 						{#if bMsg}<p class="cs-small" role="alert">{bMsg}</p>{/if}
 					</div>
 					<p class="cs-small">Später änderst du das in den Einstellungen unter „Daten und Datenschutz“.</p>
+				{/if}
+				{#if mode === 'policy' && changes.length}
+					<!-- Beide Entscheidungen zuerst, dann was neu ist: die jüngste Fassung offen, ältere zugeklappt (K-033) -->
+					<div class="cs-changes">
+						<b>Was ist neu?</b>
+						{@render change(newest)}
+						{#if older.length}
+							<Disclosure variant="info" summary={older.length === 1 ? 'Eine ältere Fassung' : `${older.length} ältere Fassungen`}>
+								<div class="cs-changes">{#each older as c (c.policy)}{@render change(c)}{/each}</div>
+							</Disclosure>
+						{/if}
+					</div>
 				{/if}
 				<a class="cs-link" href="/datenschutz">Datenschutzerklärung lesen</a>
 			</section>

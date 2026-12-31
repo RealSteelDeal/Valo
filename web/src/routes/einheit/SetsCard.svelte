@@ -20,7 +20,7 @@
 	import StepperCol from './StepperCol.svelte';
 
 	// Karte einer Kraftübung am Schritt: Regler für Gewicht und Wiederholungen bzw. Sekunden, Aufwärmsätze, Satzkacheln,
-	// „+ Satz“ und die eine Hinweiszeile darunter (Letztes Mal, Steigerung, Reserve-Frage, Tipp).
+	// „+“ und die eine Hinweiszeile darunter (Letztes Mal, Steigerung, Reserve-Frage, Tipp).
 	// Zustand und Abläufe kommen aus der Seite (context.js).
 	let { it } = $props();
 	const e = useSession();
@@ -43,7 +43,7 @@
 {#if !isDone(it) && inputOf(it)}
 	{@const inp = inputOf(it)}
 	{#if it.tracking === 'time'}
-		<!-- Wie die Kraftkarte (Prüfung 18. 12. 2026, E2): Regler nebeneinander, Beschriftung darunter, Stoppuhr und „+ Gewicht“ wie „+ Satz“ -->
+		<!-- Wie die Kraftkarte (Prüfung 18. 12. 2026, E2): Regler nebeneinander, Beschriftung darunter, Stoppuhr und „+ Gewicht“ in einer Zeile -->
 		<div class="steppers" class:one={!inp.addKg}>
 			<StepperCol field inputmode="numeric" bind:value={inp.sec} onchange={persist} aria-label="Sekunden {it.name}" minus="Sekunden {it.name} weniger" plus="Sekunden {it.name} mehr" onstep={(d) => step(it, 'sec', d)} cap="Sekunden" />
 			{#if inp.addKg}
@@ -71,7 +71,7 @@
 	<WarmupRow list={warmOf(it)} name={it.name} ontap={(i) => tapWarm(it, i)} onremove={() => removeWarmups(it)} />
 {/if}
 <div class="setrow">
-	<div class="sets" style="--n:{Math.min(setCount(it), 4)}">
+	<div class="sets" style="--n:{Math.min(setCount(it) + (more ? 1 : 0), 4)}">
 		{#each Array(setCount(it)) as _, i (i)}
 			{@const x = setsOf(it)[i]}
 			{@const best = !!x && !!recordMarks[`${it.id}:${i}`]}
@@ -92,13 +92,9 @@
 				{#if added}<button class="unadd" aria-label="Satz {i + 1} entfernen" onclick={() => removeAdded(it)}><X aria-hidden="true" /></button>{/if}
 			</div>
 		{/each}
+		<!-- „+“ als gestrichelte Kachel im Raster, sobald die geplanten Sätze stehen (Lukas 31. 12. 2026; vorher Zeile „+ Satz“ darunter, L-E10); Aufwärm-/Drop-Satz liegt im Menü ⋯ -->
+		{#if more}<button class="set later" onclick={() => addSet(it)} aria-label="Satz: weiteren Satz zu {it.name} anlegen"><Plus aria-hidden="true" /></button>{/if}
 	</div>
-	{#if more}
-		<!-- L-E10: „+ Satz“ unter dem Raster, sobald die geplanten Sätze stehen; Aufwärm-/Drop-Satz liegt seit der ruhigen Karte (18. 12. 2026) im Menü ⋯ -->
-		<div class="addrow">
-			<button class="addset" onclick={() => addSet(it)} aria-label="Satz: weiteren Satz zu {it.name} anlegen"><Plus aria-hidden="true" />Satz</button>
-		</div>
-	{/if}
 </div>
 {#if sn}<p class="shiftnote" data-shift={it.id}>{sn}</p>{/if}
 {#if !isDone(it) || askable(it)}
@@ -196,6 +192,7 @@
 	/* Nächster Satz in Supersatz-Reihenfolge: betonter Rahmen, keine Fläche (gewählt ist nie eine Aktionsfläche, N7) */
 	.set.next { border-color: var(--primary); }
 	.set { min-height: 56px; flex-direction: column; gap: 0; padding: 4px; font-size: var(--fs-lg); border-width: 2px; scroll-margin-bottom: var(--reveal-bottom, 120px); }
+	.set > :global(svg) { width: 20px; height: 20px; }
 	.set small { font: 500 var(--fs-xs) var(--font-sans); opacity: .9; overflow-wrap: anywhere; }
 	/* Ruhige Kachel: nur Werte (18. 12. 2026), 360 px ohne Umbruch */
 	.set .sv { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }

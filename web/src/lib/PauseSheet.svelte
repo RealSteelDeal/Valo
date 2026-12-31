@@ -23,6 +23,7 @@
 	import { pb } from './pb.js';
 	import { parsePbDate } from './legacy.js';
 	import { holidayOn } from './holidays.js';
+	import { holder } from './gesture.js';
 	import { weekSlots } from './today.js';
 	import { knownEntries, cachedStatsData, loadStatsData, STATS_FRESH_MS, buildActivities } from './stats.js';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
@@ -144,17 +145,21 @@
 		if (it.kind === 'drop') return 'Geplante Pause löschen';
 		return it.from < today ? `${spanShort(it.from, it.to)} pausieren` : `Pause ${spanShort(it.from, it.to)}`;
 	});
-	const hint = (it) => (it.note ? (it.kind === 'end' || it.kind === 'drop' ? it.note || spanText(it.from, it.to) : `${spanText(it.from, it.to)} · ${it.note}`) : `${spanText(it.from, it.to)} · ${slotsText(it.count)}`);
-	const status = $derived(sug.span ? (sug.span.from <= today ? `Pause bis ${weekdayDay(sug.span.to)}.` : `Pause geplant: ${spanText(sug.span.from, sug.span.to)}.`) : '');
+	// „Heute beenden“ und „löschen“ nennen die Folge, nicht den Zeitraum (S-013)
+	const hint = (it) => (it.kind === 'end' || it.kind === 'drop' ? it.note : `${spanText(it.from, it.to)} · ${it.note || slotsText(it.count)}`);
+	// Titel beim Schließen stehen lassen: `sug` ist dann schon leer
+	const holdSpan = holder();
+	const heldSpan = $derived(!!holdSpan(open ? { on: !!sug.span } : null)?.on);
+	const status = $derived(sug.span ? (sug.span.from <= today ? `Pause bis ${weekdayDay(sug.span.to)}` : `Pause geplant: ${spanText(sug.span.from, sug.span.to)}`) : '');
 </script>
 
-<BottomSheet {open} {onclose} title={view === 'range' ? 'Eigener Zeitraum' : 'Pause einlegen'} onback={view === 'range' && !preset ? () => (view = 'main') : undefined}>
+<BottomSheet {open} {onclose} title={view === 'range' ? 'Eigener Zeitraum' : heldSpan ? 'Deine Pause' : 'Pause einlegen'} onback={view === 'range' && !preset ? () => (view = 'main') : undefined}>
 	<div class="psheet" data-testid="pause-sheet" data-view={view}>
 		{#if view === 'main'}
-			<p class="plead">{reasonOn ? '' : 'Urlaub, krank oder viel los: '}Pausierte Termine erinnern nicht und zählen nicht zum Soll. Deine Serie bleibt.</p>
+			<p class="plead">Pausierte Termine erinnern nicht und zählen nicht zum Soll. Deine Serie bleibt.</p>
 			{#if status}<p class="pstatus" data-testid="pause-status">{status}</p>{/if}
 			{#if sug.items.length}
-				<p class="tl-group-label" id="pause-sug">{sug.span ? 'Deine Pause' : 'Vorschläge'}</p>
+				<p class="tl-group-label" id="pause-sug">{sug.span ? 'Was möchtest du ändern?' : 'Vorschläge'}</p>
 				<div class="plist" role="radiogroup" aria-labelledby="pause-sug" use:radioGroup>
 					{#each sug.items as it, i (it.id)}
 						<ChoiceCard checked={pick === i} title={it.title} hint={hint(it)} onclick={() => (pick = i)} data-testid="pause-{it.id}">
@@ -170,7 +175,6 @@
 					<span><b>Eigener Zeitraum</b><small>Von und bis im Kalender wählen</small></span>
 					<ChevronRight aria-hidden="true" />
 				</button>
-				{#if sug.lage === 'ausgefallen'}<p class="pnote">Dieser Vorschlag kommt nur, wenn in den letzten 14 Tagen ein Krafttermin ohne Einheit blieb.</p>{/if}
 			{/if}
 			{#if askReason}<ReasonPicker value={reason} onchange={(v) => (reason = v)} />{:else if reasonWay === 'consent' && !sug.span}<ReasonWay ziel={here} />{:else if reasonWay === 'locked' && !sug.span}<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 		{:else}
@@ -196,7 +200,7 @@
 	.plead { margin: 0; font-size: var(--fs-base); line-height: 1.4; }
 	.pstatus { margin: 0; font-size: var(--fs-base); font-weight: 600; }
 	.plist { display: grid; gap: 8px; }
-	.pbadge { display: inline-block; margin-top: 4px; padding: 1px 6px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .02em; }
+	.pbadge { display: inline-block; justify-self: start; margin-top: 4px; padding: 1px 6px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .02em; }
 	.prow { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); color: var(--foreground); text-align: left; font: inherit; }
 	.prow span { display: grid; gap: 2px; }
 	.prow b { font-size: var(--fs-lg); font-weight: 600; }

@@ -135,12 +135,13 @@
 		{#if bars.includes('upload') && up}
 			<div class="tl-banner" data-kind="upload" data-state={up.action === 'relogin' ? 'auth' : failedAt || failedItem ? 'failed' : 'wait'} role="status" data-testid="upload-bar">
 				{#if failedAt || failedItem || up.action === 'relogin'}<CloudAlert aria-hidden="true" />{:else}<CloudUpload aria-hidden="true" />{/if}
-				<span class="txt"><b>{up.text}</b>{#if up.sub}<small>{up.sub}</small>{/if}</span>
+				<span class="txt"><b>{up.text}</b></span>
 				{#if up.action === 'relogin'}
 					<button class="tl-textbtn act" onclick={relogin}>Neu anmelden</button>
 				{:else if up.action === 'retry'}
 					<button class="tl-textbtn act" disabled={up.busy} onclick={retry}>{up.busy ? 'Lädt hoch …' : failedAt || failedItem ? 'Erneut versuchen' : 'Jetzt hochladen'}</button>
 				{/if}
+				{#if up.sub}<small class="upsub">{up.sub}</small>{/if}
 			</div>
 		{:else if uploadedNote && !items.length}
 			<div class="tl-banner" data-kind="online" role="status" data-testid="upload-done"><CloudUpload aria-hidden="true" /><span class="txt"><b>Hochgeladen</b></span></div>
@@ -195,6 +196,9 @@
 	.livebar[data-mode='over'] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 	.livebar[data-mode='over'] :global(svg) { color: currentColor; }
 	.act { flex: none; }
+	/* Grund über die ganze Breite unter Titel und Knopf (K-032) */
+	.tl-banner[data-kind='upload'] { flex-wrap: wrap; }
+	.upsub { flex: 1 0 100%; margin-top: -8px; padding: 0 12px 8px 26px; box-sizing: border-box; font-size: var(--fs-sm); color: var(--muted-foreground); overflow-wrap: anywhere; }
 	.space { flex: none; }
 	/* Desktop: keine Tab-Leiste unten, die Navigation steht links */
 	@media (min-width: 1024px) { .tl-bars { --banner-bottom: 16px; left: var(--float-left, 16px); max-width: var(--float-w, 560px); margin: 0 auto 0 var(--float-margin, auto); } }

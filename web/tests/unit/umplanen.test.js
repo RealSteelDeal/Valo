@@ -26,10 +26,10 @@ test('Montag ausgefallen: Vorschlag heute mit zwei Tagen Pause bis Freitag', () 
 	assert.deepEqual(c.options.map((o) => o.label), ['Heute, Dienstag', 'Donnerstag', 'Samstag', 'Sonntag']);
 	assert.equal(c.pick, 0);
 	assert.equal(c.options[0].when, 'heute');
-	assert.equal(c.options[0].text, 'Bis Freitag bleiben zwei Tage Pause.');
+	assert.equal(c.options[0].text, 'Bis Freitag bleiben zwei Tage Erholung.');
 	assert.equal(c.options[1].text, 'Am Freitag ist gleich wieder Kraft.');
 	assert.equal(c.options[2].text, 'Direkt nach Kraft am Freitag.');
-	assert.equal(c.options[3].text, 'Nach Kraft am Freitag bleibt ein Tag Pause.');
+	assert.equal(c.options[3].text, 'Nach Kraft am Freitag bleibt ein Tag Erholung.');
 	assert.equal(c.skipText, 'Diese Woche dann 1× Kraft statt 2×.');
 });
 

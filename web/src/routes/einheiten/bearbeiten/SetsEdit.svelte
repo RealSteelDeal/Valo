@@ -83,17 +83,17 @@
 				<div class="set" class:timed={ex.tracking === 'time'}>
 					<button class="no" class:typed={!!s.type} aria-label="{lb.short}{effort ? ` · ${effort}` : ''}: Art und Reserve ändern, {lb.long === lb.short ? '' : `${lb.long}, `}{ex.name}" onclick={() => openSet(ex, i, j, lb.short)}><span>{lb.short}<ChevronRight class="nochev" aria-hidden="true" /></span>{#if effort}<small>{effort.replace(' in ', ' in\u00a0')}</small>{/if}</button>
 					{#if ex.tracking === 'time'}
-						<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} {lb.long}" data-field={`sec.${i}.${j}`} aria-invalid={!!show(`sec.${i}.${j}`)} />
+						<input inputmode="numeric" bind:value={s.seconds} aria-label="Sekunden {ex.name} {lb.long}" data-field={`sec.${i}.${j}`} aria-invalid={!!show(`sec.${i}.${j}`)} aria-describedby={show(`sec.${i}.${j}`) ? `exerr-${i}` : undefined} />
 						<span class="unit">s +</span>
-						<input inputmode="decimal" bind:value={s.kg} aria-label="Zusatzgewicht {ex.name} {lb.long}" data-field={`kg.${i}.${j}`} aria-invalid={!!show(`kg.${i}.${j}`)} />
+						<input inputmode="decimal" bind:value={s.kg} aria-label="Zusatzgewicht {ex.name} {lb.long}" data-field={`kg.${i}.${j}`} aria-invalid={!!show(`kg.${i}.${j}`)} aria-describedby={show(`kg.${i}.${j}`) ? `exerr-${i}` : undefined} />
 						<span class="unit">kg</span>
 					{:else if ex.tracking === 'bodyweight'}
-						<input class="wide" inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" data-field={`reps.${i}.${j}`} aria-invalid={!!show(`reps.${i}.${j}`)} />
+						<input class="wide" inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" data-field={`reps.${i}.${j}`} aria-invalid={!!show(`reps.${i}.${j}`)} aria-describedby={show(`reps.${i}.${j}`) ? `exerr-${i}` : undefined} />
 						<span class="unit">Wdh</span>
 					{:else}
-						<input inputmode="decimal" bind:value={s.kg} aria-label="{ex.tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} {ex.name} {lb.long}" data-field={`kg.${i}.${j}`} aria-invalid={!!show(`kg.${i}.${j}`)} />
+						<input inputmode="decimal" bind:value={s.kg} aria-label="{ex.tracking === 'assisted' ? 'Gegengewicht' : 'Gewicht'} {ex.name} {lb.long}" data-field={`kg.${i}.${j}`} aria-invalid={!!show(`kg.${i}.${j}`)} aria-describedby={show(`kg.${i}.${j}`) ? `exerr-${i}` : undefined} />
 						<span class="unit">kg ×</span>
-						<input inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" data-field={`reps.${i}.${j}`} aria-invalid={!!show(`reps.${i}.${j}`)} />
+						<input inputmode="numeric" bind:value={s.reps} aria-label="Wiederholungen {ex.name} {lb.long}" data-field={`reps.${i}.${j}`} aria-invalid={!!show(`reps.${i}.${j}`)} aria-describedby={show(`reps.${i}.${j}`) ? `exerr-${i}` : undefined} />
 					{/if}
 					<button class="rm" aria-label="{lb.long} {ex.name} löschen" onclick={() => removeSet(i, j)}><X /></button>
 				</div>
