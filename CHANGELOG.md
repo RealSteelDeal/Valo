@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 31. 12. 2026
+
+- **Pausenwoche im Verlauf passt zur neuen Pausen-Karte (Lukas).** „Diese Woche“ zeigt „Noch 10 Tage Pause“ mit einem Strich je Tag statt „Für diese Woche ist kein Soll geplant“ und Zahlen mit 0. Wer trotzdem trainiert, sieht seine Werte weiter. Dazu wieder ein Abstand über „Deine Zahlen“. Budget Skripte 895 → 900 kB (gemessen 895,1). Protokoll [`2026-12-30-pause-start.md`](docs/protokoll/2026-12-30-pause-start.md).
+
 ## 30. 12. 2026
 
 - **Übersicht aller Ansichten nachgezogen (nur Doku und Aufnahme-Skripte).** Das Designsystem „Valo“ zeigt den Stand mit der neuen Pausen-Karte: 700 Ansichten je hell und dunkel, 153 Bausteinkarten, neu dabei „Nur auf diesem Gerät“, Live-Aktivität und Widget. Die Aufnahme-Skripte laufen auch mit SvelteKit 3. An der App ändert sich nichts.

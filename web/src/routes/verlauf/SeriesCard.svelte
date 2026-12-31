@@ -26,7 +26,7 @@
 			<span class="sico" aria-hidden="true">{#if pause.current}<CirclePause />{:else}<Flame />{/if}</span>
 			<span class="sbody">
 				<span class="stitle">Serie · {streak}&nbsp;{streak === 1 ? 'Woche' : 'Wochen'} in Folge</span>
-				<span class="ssub">{#if pause.current}pausiert bis {weekdayDay(pause.current.to)}{:else if pause.next}Pause ab {weekdayDay(pause.next.from)}{:else}Pausieren, wenn eine Woche ausfällt{/if}</span>
+				<span class="ssub">{#if hs.pauseWeek}{streak ? 'bleibt in der Pause erhalten' : 'Pause läuft'}{:else if pause.current}pausiert bis {weekdayDay(hs.pauseSpan.to)}{:else if pause.next}Pause ab {weekdayDay(pause.next.from)}{:else}Pausieren, wenn eine Woche ausfällt{/if}</span>
 			</span>
 			<ChevronRight class="schev" aria-hidden="true" />
 		</button>

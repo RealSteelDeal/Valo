@@ -53,7 +53,7 @@ test('Pause über den eigenen Zeitraum mit Rückgängig, danach verlängern; Sta
 	expect(Object.keys(db.user.progress.breaks[0]).sort()).toEqual(['at', 'from', 'off', 'to']);
 	// Spiegel für ältere Stände: volle Wochen in `pauses`
 	expect(db.user.progress.pauses.map((p) => [p.from, p.to])).toEqual([[mon, addDays(mon, 13)]]);
-	await expect(row).toContainText(`pausiert bis So., ${dm(addDays(mon, 13))}`);
+	await expect(row).toContainText('bleibt in der Pause erhalten');
 
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(row).toContainText('Pausieren, wenn eine Woche ausfällt');
@@ -124,7 +124,7 @@ test('Offline gesetzte Pause wird bei „online“ nachgereicht', async ({ page,
 	await row.click();
 	await page.getByRole('dialog', { name: 'Serie pausieren' }).getByTestId('streak-pause').click();
 	await pickRange(page, mon, addDays(mon, 6));
-	await expect(row).toContainText(`pausiert bis So., ${dm(addDays(mon, 6))}`);
+	await expect(row).toContainText('bleibt in der Pause erhalten');
 	await page.waitForTimeout(300);
 	// seit EF-2 legt die Auswertung beim ersten Öffnen still `celebrated` an (online, vor der Pause); die Pause selbst fehlt
 	expect(db.user.progress?.breaks ?? []).toEqual([]);

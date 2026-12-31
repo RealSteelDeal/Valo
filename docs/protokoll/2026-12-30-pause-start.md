@@ -34,3 +34,18 @@ Unabhängiger Durchgang am Code: 1 × P1, 6 × P2, 8 × P3.
 - Bewusst so: „Danach geht’s weiter“ nennt auch Bonus-Termine, wie die Karte „Als Nächstes“.
 - Schon vorher so, im Backlog: Läuft in der Pause eine Einheit, zeigt Start an Termin-Tagen die normale Heute-Karte; „Andere Routine starten“ fehlt in der Pause, wenn die Zeile im Schnellzugriff abgewählt ist.
 - Nicht geprüft: Darstellung in WebKit (nur in der CI) und am echten iPhone.
+
+## Nachtrag 31. 12. 2026: Verlauf
+
+Lukas: „Bitte deine Empfehlungen umsetzen.“ (Pausenwoche im Verlauf anpassen).
+
+- „Diese Woche“ im Überblick: ist die laufende Woche wegen der Pause ohne Soll, stehen dort „Noch n Tage Pause“ und derselbe Balken wie auf Start (`PauseBar.svelte`). Statt der Ringe (ohne Soll immer leer) steht das Pausen-Symbol; die Kennzahlen bleiben nur mit Kraft oder zählenden Minuten (keine Zahlen mit 0). Der Grund der Pause steht dort nicht.
+- Zeile „Serie“: in dieser Woche „bleibt in der Pause erhalten“ statt eines zweiten Datums. Sonst weiter „pausiert bis …“, jetzt bis zum Ende direkt anschließender Pausen, ebenso im Serien-Sheet.
+- Bleibt neben der Pause ein Rest-Soll, ändert sich nichts. „Für diese Woche ist kein Soll geplant.“ gibt es weiter für Wochen ohne Soll außerhalb einer laufenden Pause.
+- Kein Foto: Der Verlauf ist eine Datenseite, das Foto steht auf Start.
+- Endet die Pause vor dem Wochenende und war der Rest der Woche frei, steht danach wieder „… kein Soll geplant.“ (bewusst).
+- Gegenprüfung (kein P1, 2 × P2, 6 × P3) behoben: ohne Serie heißt die Zeile „Pause läuft“, die Tageszahl stimmt auch, wenn der Verlauf über Mitternacht offen war, kein leerer Abstand bei einem Tag Pause, Tests für Rest-Soll und Serie 0.
+- Nebenbei: `meilensteine.spec.js` („zweites Gerät …“) scheiterte auch auf `main` gelegentlich, weil die laufende Einheit von Gerät B je nach Tempo auf Gerät A erschien; der Test trennt die beiden jetzt.
+- Nebenbei: Über „Deine Zahlen“ fehlte der Abstand zur Karte darüber.
+
+iOS: gleicher Build, keine native Änderung.

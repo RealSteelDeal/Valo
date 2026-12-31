@@ -17,7 +17,7 @@
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
 	import { recentRecords } from '$lib/records';
-	import { progress, pausedOf, pauseNow, breakGoal } from '$lib/progressField';
+	import { progress, pausedOf, pauseNow, pauseRun, breakGoal } from '$lib/progressField';
 	import PauseSheet from '$lib/PauseSheet.svelte';
 	import { routineStats } from '$lib/routine';
 	import { showAchievements, startCalm, feierLocked, avoidedKeys } from '$lib/achieve';
@@ -109,7 +109,11 @@
 	const paused = $derived(pausedOf(prog));
 	// dieselbe Serie wie Startseite und Tipp: über alle Wochen seit der ersten Einheit, nicht nur die 8 der Tabelle
 	const streak = $derived(streakFor(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), paused }));
-	const pause = $derived(pauseNow(prog, new Date()));
+	let today = $state(new Date()); // neu beim Zurückkehren in die App (über Mitternacht offen), wie auf Start
+	const pause = $derived(pauseNow(prog, today));
+	const pauseSpan = $derived(pause.current ? pauseRun(prog, today) : null);
+	// Pause läuft und die Woche hat kein Soll mehr: „Diese Woche“ zeigt die Pause wie die Karte auf Start (31. 12. 2026)
+	const pauseWeek = $derived(!!pauseSpan && !!now && !now.kraftSoll && !now.soll);
 	// Meilensteine (Erfolge EF-2): immer neu aus Server + Outbox; Zeile erst ab dem ersten erreichten (Einfach 6)
 	const byKey = $derived(Object.fromEntries(catalog.exercises.map((e) => [e.key, e])));
 	const miles = $derived(data ? milestoneState(entries, { goal: breakGoal(goalOf(gLog, catalog.templates), prog), paused, tracking: (k) => trackingOf(byKey[k]), progress: prog, activities }) : []);
@@ -523,7 +527,9 @@
 			actQueue = items;
 			if (rec) actUploaded = readUploadedActivities();
 		});
-		return () => { offGoal(); offCoach(); offBody(); offProg(); offProf(); offNotes(); offOutbox(); offActs(); toast.clear(); };
+		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
+		document.addEventListener('visibilitychange', wake);
+		return () => { document.removeEventListener('visibilitychange', wake); offGoal(); offCoach(); offBody(); offProg(); offProf(); offNotes(); offOutbox(); offActs(); toast.clear(); };
 	});
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -549,6 +555,9 @@
 		get now() { return now; },
 		get streak() { return streak; },
 		get pause() { return pause; },
+		get pauseSpan() { return pauseSpan; },
+		get today() { return today; },
+		get pauseWeek() { return pauseWeek; },
 		get milesSum() { return milesSum; },
 		get yearRow() { return yearRow; },
 		get monthRowV() { return monthRowV; },

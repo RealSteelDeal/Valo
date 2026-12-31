@@ -130,6 +130,7 @@
 {/if}
 
 <style>
+	.mstats { margin-top: var(--section-gap); }
 	.mstats h2 { margin: 0; font: var(--card-title-weight) var(--card-title-size) var(--card-title-font); text-transform: var(--card-title-case); letter-spacing: var(--card-title-tracking); }
 	.hero { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 	.hn { font-family: var(--num-font); font-weight: var(--num-weight); letter-spacing: var(--num-tracking); font-size: var(--num-lg); line-height: 1; font-variant-numeric: tabular-nums; color: var(--foreground); }
