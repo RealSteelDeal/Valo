@@ -390,7 +390,7 @@ const SCREENS = {
 		{ name: 'schritt2-ohne-vorwerte', url: '/einheiten/bearbeiten?neu', prep: [async (p) => { await p.getByRole('button', { name: 'Weiter' }).click(); await p.waitForTimeout(500); }] }
 	] },
 	'einheit-fehler': { setup: {}, failAfterLoad: true, states: [
-		{ name: 'speichern-503', url: '/einheiten/bearbeiten?id=ps5', noTap: true, prep: [async (p) => { await p.getByTestId('session-view').waitFor(); await p.getByRole('button', { name: 'Bearbeiten' }).click(); await p.waitForTimeout(300); await p.getByLabel('Dauer (Minuten)').fill('61'); await p.getByRole('button', { name: 'Speichern', exact: true }).click(); await p.waitForTimeout(900); }] },
+		{ name: 'speichern-503', url: '/einheiten/bearbeiten?id=ps5', noTap: true, prep: [async (p) => { await p.getByTestId('session-view').waitFor(); await p.getByRole('button', { name: 'Bearbeiten' }).click(); await p.waitForTimeout(300); await p.getByLabel('Dauer (min)').fill('61'); await p.getByRole('button', { name: 'Speichern', exact: true }).click(); await p.waitForTimeout(900); }] },
 		{ name: 'unbekannte-id', url: '/einheiten/bearbeiten?id=gibtsnicht', noTap: true }
 	] },
 	'koerper-daten': { setup: { more: true }, states: [
@@ -490,11 +490,11 @@ test('Element-Inventar gezielt', async ({ page }) => {
 	// Aktivität 9999 min, Datum 2031
 	await page.goto('/koerper/aktivitaet'); await page.waitForTimeout(600);
 	await page.getByRole('radio', { name: 'Radfahren' }).click();
-	await page.getByLabel('Dauer (Minuten)').fill('9999'); await page.getByRole('button', { name: 'Speichern' }).click(); await page.waitForTimeout(700);
+	await page.getByLabel('Dauer (min)').fill('9999'); await page.getByRole('button', { name: 'Speichern' }).click(); await page.waitForTimeout(700);
 	await shot('aktivitaet-9999'); out.akt9999 = { url: page.url(), lines: (await txt()).split('\n').filter((l) => /Bitte|prüf|min|Dauer/i.test(l)).slice(0, 6) };
 	await page.goto('/koerper/aktivitaet'); await page.waitForTimeout(600);
 	await page.getByRole('radio', { name: 'Radfahren' }).click();
-	await page.getByLabel('Datum und Startzeit').fill('2031-01-01T10:00'); await page.getByLabel('Dauer (Minuten)').fill('45');
+	await page.getByLabel('Datum und Startzeit').fill('2031-01-01T10:00'); await page.getByLabel('Dauer (min)').fill('45');
 	await page.getByRole('button', { name: 'Speichern' }).click(); await page.waitForTimeout(800);
 	await shot('aktivitaet-2031'); out.akt2031 = { url: page.url(), lines: (await txt()).split('\n').filter((l) => /Bitte|prüf|Zukunft|gespeichert/i.test(l)).slice(0, 6), acts: db.activities.map((a) => a.started) };
 	// Nachtragen: Zukunft
@@ -504,13 +504,13 @@ test('Element-Inventar gezielt', async ({ page }) => {
 	await shot('nachtragen-2031'); out.nach2031 = (await txt()).split('\n').slice(0, 12);
 	// Bearbeiten: Dauer leer, speichern
 	await page.goto('/einheiten/bearbeiten?id=ps4'); await page.getByTestId('session-view').waitFor();
-	await page.getByRole('button', { name: 'Bearbeiten' }).click(); await page.getByLabel('Dauer (Minuten)').fill('');
+	await page.getByRole('button', { name: 'Bearbeiten' }).click(); await page.getByLabel('Dauer (min)').fill('');
 	await page.waitForTimeout(400); await shot('bearbeiten-dauer-leer');
 	out.bearbLeer = { btn: await page.getByRole('button', { name: /speichern|Keine Änderungen|prüfen/i }).last().innerText().catch(() => '?'), energy: (await txt()).split('\n').filter((l) => /kcal|Körperprofil/.test(l)) };
 	// Bearbeiten: Gewicht 0 / Wdh 0
 	const kg = page.getByLabel(/^Gewicht .* Satz 1/).first();
 	await kg.fill('0'); await page.keyboard.press('Tab'); await page.waitForTimeout(300);
-	await page.getByLabel('Dauer (Minuten)').fill('60');
+	await page.getByLabel('Dauer (min)').fill('60');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click().catch(() => {}); await page.waitForTimeout(700);
 	await shot('bearbeiten-kg-0'); out.bearbKg0 = { url: page.url(), lines: (await txt()).split('\n').filter((l) => /Bitte|prüf|gespeichert|0 kg/i.test(l)).slice(0, 6) };
 	writeFileSync(`${dir}/gezielt.json`, JSON.stringify(out, null, 1));

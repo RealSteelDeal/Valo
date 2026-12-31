@@ -41,6 +41,8 @@
 			open = false;
 		};
 		document.addEventListener('click', outside);
+		// Blase am unteren Rand läge hinter Leiste bzw. Sheet-Fuß (Prüfung 23. 12. 2026, V-008/K-030): in den Blick rollen
+		requestAnimationFrame(() => document.getElementById(controls)?.scrollIntoView({ block: 'nearest' }));
 		return () => {
 			document.removeEventListener('click', outside);
 			if (closeOpen === close) closeOpen = null;

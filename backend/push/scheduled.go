@@ -477,7 +477,7 @@ func (s *Service) weekly(user *core.Record, local time.Time) error {
 	if err != nil {
 		return err
 	}
-	m := WeeklyMessage(w)
+	m := WithWeekAhead(WeeklyMessage(w), userAhead(user, WeekStart(local).AddDate(0, 0, 7)))
 	// „Mit dem Rückblick“ (Vorgabe): die Planung der nächsten Woche als ein Satz am Rückblick, keine zweite Mitteilung
 	if pr := ParsePlanRemind([]byte(user.GetString("plan_remind"))); pr.Mode == "review" {
 		if _, _, ok := planDue(user, userSettings(user), pr, PlanWeek(local)); ok {

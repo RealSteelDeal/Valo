@@ -17,9 +17,9 @@
 <SectionTitle icon={Flame} title="Energie" class="sec" />
 <section class="card energy">
 	{#if !profileReady}
-		<!-- L-V11 Zustand 1: Profil fehlt – nennt, was fehlt, mit „Ergänzen“ (mit Eingaben erst nachfragen) -->
-		<p class="mute">Für kcal fehlen {missingProfile}.</p>
-		<button type="button" class="tl-textbtn proflink" onclick={toProfile}>Ergänzen</button>
+		<!-- L-V11 Zustand 1: Profil fehlt – nennt, was fehlt, mit „Körperprofil ergänzen“ (mit Eingaben erst nachfragen) -->
+		<p class="mute">{missingProfile}</p>
+		<button type="button" class="tl-textbtn proflink" onclick={toProfile}>Körperprofil ergänzen</button>
 	{:else if !energy || !energy.parts.length}
 		<!-- L-V11 Zustand 2: Dauer leer oder ungültig; mit ungültiger Eingabe die letzte gültige Zahl grau -->
 		{#if lastEnergy}
@@ -36,13 +36,14 @@
 					<li><span>{p.label}{#if p.assumed}{' (angenommen)'}{/if}{' · '}<span class="nobr">{fk(p.minutes)}&nbsp;min</span>{' · '}<span class="nobr">{String(p.met).replace('.', ',')} MET</span>{#if p.low !== p.high}{' '}<span class="nobr">({String(p.low).replace('.', ',')}–{String(p.high).replace('.', ',')})</span>{/if}</span><b>{fk(p.active)}&nbsp;kcal</b></li>
 				{/each}
 			</ul>
-			<p class="mute src">Aktiv = MET-Wert × Gewicht × Dauer minus Grundumsatz in dieser Zeit; mit Grundumsatz ≈ {fk(energy.gross)}&nbsp;kcal. MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
+			<p class="mute src">Aktiv = MET-Wert × Gewicht × Dauer minus Grundumsatz in dieser Zeit; mit Grundumsatz ca.&nbsp;{fk(energy.gross)}&nbsp;kcal. MET-Werte: 2024 Adult Compendium (Codes {[...new Set(energy.parts.flatMap((p) => p.codes))].join(', ')}). Grundumsatz: Schofield (FAO/WHO/UNU 2004).</p>
 		</Disclosure>
 	{/if}
 </section>
 
 <style>
 	.energy { margin-top: 10px; display: grid; gap: 8px; }
+	.energy :global(.proflink) { justify-self: start; }
 	.energy .big { margin: 0; display: grid; }
 	.energy .big b { font-size: var(--fs-3xl); }
 	.energy .big small, .src { font-size: var(--fs-sm); color: var(--muted-foreground); }

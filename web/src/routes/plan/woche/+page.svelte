@@ -86,6 +86,8 @@
 		return !r.bonus && n === kindWord(r) ? '' : n;
 	};
 	const week = $derived(ritualRows({ plan: draft, list, monday, paused, minutes, now }));
+	// gar kein Termin: hier gibt es nichts festzulegen, der Weg führt in den Plan (S-010)
+	const noDates = $derived(!week.rows.length && !week.skipped.length && !dirty);
 	const allPaused = $derived(week.days.every((d) => d.paused));
 	// Grund der Pause, die diese Woche trägt (25. 12. 2026): an der pausierten Woche sichtbar und änderbar, Wahl gilt
 	// sofort (wie im Verlauf), Rückgängig im Hinweis
@@ -100,6 +102,8 @@
 	}
 	const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(saved));
 	const note = $derived(holidayNote(week.rows));
+	// vor „Feiertage“ lag ein Termin auf einem Feiertag (danach ist er verschoben, S-007)
+	const hadHoliday = $derived(ritualRows({ plan: saved, list, monday, paused, minutes, now }).rows.some((r) => r.holiday && !r.paused));
 	const hasHoliday = $derived(week.rows.some((r) => r.holiday && !r.paused));
 	// Trainersatz zur Woche davor (T1), still bei „Erfolge zeigen“ aus
 	const line = $derived.by(() => {
@@ -120,11 +124,13 @@
 			pauseOpen = true;
 			return;
 		}
+		dropMoveUndo();
 		kind = v;
 		if (v === 'short') choice = shortChoice(week.rows);
 		draft = applyKind(draft, v, { list, monday, paused, minutes, choice, now });
 	}
 	function setChoice(v) {
+		dropMoveUndo();
 		choice = v;
 		draft = applyKind(draft, 'short', { list, monday, paused, minutes, choice: v, now });
 	}
@@ -134,23 +140,36 @@
 	const free = (c) => c.ok && !c.paused;
 	function openMove(row) {
 		moveFor = row;
-		target = null;
+		target = (choices.find((c) => c.pick && free(c)) || null)?.key ?? null;
 	}
 	const picked = $derived(choices.find((c) => c.key === target) || null);
+	// „Rückgängig“ stellt den ganzen Entwurf von vorher her: nach jeder weiteren Änderung gilt es nicht mehr
+	let moveUndo = false;
+	function dropMoveUndo() {
+		if (moveUndo) toast.dismiss();
+		moveUndo = false;
+	}
 	function doMove() {
 		if (!picked || !moveView) return;
 		const r = moveView;
+		const before = draft;
 		draft = patchWeek(draft, r.slot.entry, monday, { day: picked.day }, now);
 		moveFor = null;
-		toast.show(`${routineLabel(r.name, { kind: false, day: longDay(r.date) }) || (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} auf ${picked.long} verschoben`);
+		toast.show(`${routineLabel(r.name, { kind: false, day: longDay(r.date) }) || (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} auf ${picked.long} verschoben`, () => (draft = before));
+		moveUndo = true;
 	}
 	function doSkip() {
 		const r = moveView;
+		const before = draft;
 		draft = patchWeek(draft, r.slot.entry, monday, { skip: true }, now);
 		moveFor = null;
-		toast.show(`In KW ${kw} ausgelassen`);
+		toast.show(`In KW ${kw} ausgelassen`, () => (draft = before));
+		moveUndo = true;
 	}
-	const unskip = (e) => (draft = patchWeek(draft, e, monday, { skip: null }, now));
+	function unskip(e) {
+		dropMoveUndo();
+		draft = patchWeek(draft, e, monday, { skip: null }, now);
+	}
 
 	async function fix() {
 		if (busy) return;
@@ -204,6 +223,7 @@
 				if (r !== 'ok' || busy) return;
 				const p = readNotify().plan || [];
 				if (dirty) {
+					dropMoveUndo();
 					draft = rebaseDraft(saved, draft, p);
 					saved = p;
 					return;
@@ -251,7 +271,7 @@
 				<Segment options={BUDGET_CHOICES.map((c) => ({ value: c, label: `${c}\u00a0min` }))} value={choice} labelledby="short-l" size="sm" onchange={setChoice} />
 			</div>
 		{/if}
-		{#if kind === 'holidays' && !hasHoliday}<p class="hint">In KW {kw} liegt kein Termin auf einem Feiertag.</p>{/if}
+		{#if kind === 'holidays' && !hasHoliday && !hadHoliday}<p class="hint">In KW {kw} liegt kein Termin auf einem Feiertag.</p>{/if}
 		{#if note && kind !== 'holidays'}<p class="hint" data-testid="holiday-note">{note} Mit „Feiertage“ wandern die Termine auf den Vorschlag.</p>{/if}
 
 		{#if allPaused}
@@ -261,8 +281,9 @@
 					{#if reasonOk}<ReasonPicker id="pause-reason-week" value={reasonOf(notes, weekPause.from)} onchange={pickReason} />{:else if breakNotes.locked()}<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />{:else}<ReasonWay ziel={`/plan/woche${location.search}`} />{/if}
 				</div>
 			{/if}
-		{:else if !week.rows.length}
-			<p class="empty">In KW {kw} steht noch kein Termin. Lege im Plan fest, an welchen Tagen du trainierst.</p>
+		{:else if noDates}
+			<p class="empty">In KW {kw} steht noch kein Termin.</p>
+			<a class="btn primary toplan" href="/plan">Trainingstage im Plan festlegen</a>
 		{/if}
 
 		<ul class="rows" aria-label="Termine in KW {kw}">
@@ -296,12 +317,14 @@
 	</div>
 </main>
 
+{#if !noDates}
 <ActionBar class="savebar" bind:height={barIn}>
 	{#if dirty && !online}<p class="offl"><CloudOff aria-hidden="true" />Woche festlegen geht nur mit Netz.</p>
 	{:else if msg}<p class="err" role="alert">{msg}</p>
 	{:else if week.rows.some((r) => !r.paused)}<p class="bhint">Termin antippen, um ihn nur in KW {kw} zu verschieben.</p>{/if}
 	<button class="primary" disabled={busy || (dirty && !online)} onclick={fix}>{busy ? 'Speichert …' : 'Woche festlegen'}</button>
 </ActionBar>
+{/if}
 
 <UndoToast toast={toast.current} bottom={barIn + 52} onundo={() => toast.undo()} />
 
@@ -324,12 +347,15 @@
 	{/if}
 </BottomSheet>
 
-<PauseSheet open={pauseOpen} plan={saved} {list} {catalog} goal={goalOf(gLog, catalog.templates)} {minutes} preset={{ from: mondayKey(monday), to: dayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)) }} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
+<PauseSheet open={pauseOpen} plan={saved} {list} {catalog} goal={goalOf(gLog, catalog.templates)} {minutes} preset={{ from: mondayKey(monday), to: dayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)) }} onclose={() => (pauseOpen = false)} ondone={(text, undo) => { moveUndo = false; toast.show(text, undo); }} />
 
 <style>
 	.ritual { position: relative; }
 	.over { position: relative; z-index: 1; padding-top: 150px; }
 	:global(.ritphoto) { height: 300px; }
+	/* Titel und Woche stehen auf der unteren Hälfte des Fotos: Schleier dort fast deckend (Prüfung S-044, im Hellen blass) */
+	:global(.ritual .ritphoto::after) { background: linear-gradient(180deg, color-mix(in oklab, var(--background) 25%, transparent) 0%, color-mix(in oklab, var(--background) 10%, transparent) 22%, color-mix(in oklab, var(--background) 86%, transparent) 50%, var(--background) 82%); }
+	.over :global(.tl-page-sub) { color: var(--foreground); }
 	:global(.ritual .kinds) { margin: 4px 0 0; }
 	.line { margin: 6px 0 14px; font-size: var(--fs-lg); line-height: 1.4; }
 	.lead b { color: var(--foreground); font-weight: 600; }
@@ -337,6 +363,7 @@
 	.shortl { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.why { margin-top: 12px; }
 	.hint, .empty { margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.4; color: var(--muted-foreground); }
+	.toplan { width: 100%; margin-top: 14px; }
 	.rows { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
 	.row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: var(--row-min-sub); text-align: left; color: inherit; font: inherit; }
 	button.row { border: 1px solid var(--control-border); }

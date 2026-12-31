@@ -30,7 +30,8 @@
 	{#if showLegacyCard(coachV)}
 		<div class="ob-rest">
 			<b>Vorschlag: Schulter · operiert</b>
-			<p class="ob-small">Meiden: {tagList(LEGACY_SHOULDER.avoid)} · Nur Hinweis: {tagList(LEGACY_SHOULDER.ask)}</p>
+			<p class="ob-small"><b>Meiden:</b>{' '}{tagList(LEGACY_SHOULDER.avoid)}</p>
+			<p class="ob-small"><b>Nur Hinweis:</b>{' '}{tagList(LEGACY_SHOULDER.ask)}</p>
 			<div class="ob-racts">
 				<button type="button" class="secondary" onclick={adoptLegacy}>Übernehmen</button>
 				<button type="button" class="secondary" onclick={declineLegacy}>Nicht übernehmen</button>
@@ -40,7 +41,8 @@
 	{#each restrictions as r, i (i)}
 		<div class="ob-rest">
 			<b>{restrictionTitle(r)}</b>
-			{#if r.avoid.length}<p class="ob-small">Meiden: {tagList(r.avoid)}</p>{/if}
+			{#if r.avoid.length}<p class="ob-small"><b>Meiden:</b>{' '}{tagList(r.avoid)}</p>{/if}
+			{#if r.ask.length}<p class="ob-small"><b>Nur Hinweis:</b>{' '}{tagList(r.ask)}</p>{/if}
 			<button type="button" class="tl-textbtn ob-del" onclick={() => removeRestriction(i)}><Trash aria-hidden="true" />Löschen</button>
 		</div>
 	{/each}

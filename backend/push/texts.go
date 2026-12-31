@@ -17,7 +17,7 @@ type text struct{ Title, Body string }
 var (
 	kraftTexts = []text{
 		{"🏋️ {name} steht an", "Die Hanteln warten schon. Tippen und los."},
-		{"🏋️ Zeit für {name}", "Eine Stunde nur für dich. Tippen, um zu starten."},
+		{"🏋️ Zeit für {name}", "Die Zeit gehört jetzt dir. Tippen, um zu starten."},
 		{"🏋️ {name} ruft", "Alles vorbereitet, du musst nur anfangen. Tippen, um zu starten."},
 		{"🏋️ {name} wartet", "Einmal anfangen, dein Plan führt dich durch."},
 		{"🏋️ {name}? Läuft bei dir.", "Der Plan steht, du musst nur noch auftauchen."},
@@ -39,27 +39,28 @@ var (
 		{"🗓️ Neuer Termin für {name}?", "Kein Problem. Wie wär’s {when}? Tippen zum Verschieben."},
 	}
 	weeklyEmptyTexts = []text{
-		{"📊 Neue Woche, neuer Anlauf", "Diese Woche keine Einheit eingetragen. Dein Plan steht ab Montag wieder bereit."},
+		{"📊 Neue Woche, neuer Anlauf", "Diese Woche keine Einheit. Die nächste Woche beginnt am Montag neu."},
 		{"📊 Frischer Start", "KW {kw} blieb ohne Einheit. Die nächste gehört wieder dir."},
 	}
 	// Wochenrückblick mit Einheiten, je Stand: alle gesetzten Ziele erreicht, eines von zweien, keines, neutral
 	// (kein Ziel gesetzt bzw. bei Bestandskonten Schulter Ø ab 4: kein Lob, Prinzip 12).
 	weeklyAll     = text{"📊 Volle Woche! KW {kw}", "Alles abgeliefert: {z}."}
-	weeklySome    = text{"📊 Starke Woche, KW {kw}", "{z}. Da geht nächste Woche noch was."}
+	weeklySome    = text{"📊 Starke Woche, KW {kw}", "{z}. Da geht noch was."}
 	weeklyNone    = text{"📊 Dran geblieben, KW {kw}", "{z}. Jede Einheit zählt."}
-	weeklyNeutral = text{"📊 Deine Woche, KW {kw}", "{z}. Schau dir die Details an."}
+	weeklyNeutral = text{"📊 Deine Woche, KW {kw}", "{z}."}
 	testText      = text{"👋 Valo meldet sich", "Läuft! So klingt es, wenn deine Einheit ruft."}
 	// Erinnerung ans Wiegen (L-W04): ohne Zahl, ohne Ziel, ohne Namen eines Werts.
 	weighText = text{"⚖️ Kurz auf die Waage?", "Eintragen dauert ein paar Sekunden."}
 	// Wochenplanung neu (20. 12. 2026): ganz pausierte Woche ohne Einheit, Erinnerung „Woche planen“ ({tage} nur Tag
-	// und Art, {termine} „3 Termine“, Emoji 🗓️ wie „Ausgefallenes nachholen“), Satz am Wochenrückblick und „Pause endet morgen“
+	// und Art, {termine} „3 Termine stehen“, Emoji 🗓️ wie „Ausgefallenes nachholen“), Satz am Wochenrückblick und „Pause endet morgen“
 	// (W4: gehört zur Trainingserinnerung, deren Schalter und Emoji; {name} Routine, {time} Planzeit).
 	weeklyPaused = text{"📊 Pause-Woche, KW {kw}", "Diese Woche war pausiert, deine Serie bleibt."}
 	planTexts    = []text{
 		{"🗓️ Deine Woche planen?", "{tage}. Passt das? Tippen zum Planen."},
-		{"🗓️ Neue Woche, KW {kw}", "{termine} stehen bereit. Kurz prüfen, dann läuft die Woche."},
+		{"🗓️ Neue Woche, KW {kw}", "{termine} bereit. Kurz prüfen, dann läuft die Woche."},
 		{"🗓️ Dein Plan für KW {kw}", "{tage}. Tippen, um die Woche festzulegen."},
 	}
+	weekAhead        = " Nächste Woche: {tage}."
 	planAppend       = " Tippen, um KW {kw} zu planen."
 	pauseEndKraft    = text{"🏋️ Morgen geht’s weiter", "{name} um {time}. Die Pause ist vorbei, dein Plan läuft wieder."}
 	pauseEndAusdauer = text{"🏃 Morgen geht’s weiter", "{name} um {time}. Die Pause ist vorbei, dein Plan läuft wieder."}
@@ -112,6 +113,10 @@ func WeighMessage() Message {
 // WithPlanTime stellt der Erinnerung mit Vorlauf die Uhrzeit voran (L-N04), damit klar ist, dass es noch nicht so
 // weit ist: „Heute um 16:00. Die Hanteln warten schon. …“ (wie withPlanTime in notifyText.js).
 func WithPlanTime(m Message, hm string) Message {
+	// die Aufforderung zum Starten käme zu früh (wie START_CALLS in notifyText.js)
+	for _, c := range []string{" Tippen und los.", " Tippen, um zu starten."} {
+		m.Body = strings.TrimSuffix(m.Body, c)
+	}
 	m.Body = "Heute um " + hm + ". " + m.Body
 	return m
 }

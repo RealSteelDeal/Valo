@@ -4,10 +4,10 @@
 // beim Termin (`countsFor`, L-S02): versehentlich gestartete leere Einheiten zählen nirgends (auch nicht in
 // `weekSummary`, also nicht für „Woche geschafft“, Ringe, Serie und Meilensteine; seit 19. 12. 2026). Alle Grenzen (G).
 import { isWork } from './sets.js';
-import { weekdayMon, serverDate } from './dates.js';
+import { weekdayMon, serverDate, MONTH_NAMES } from './dates.js';
 import { weekStart, weekMet, countsFor } from './stats.js';
 
-export const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+export { MONTH_NAMES };
 export const MONTH_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
 const DAY_NAMES = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const NB = '\u00a0';

@@ -130,10 +130,14 @@ export function pauseSuggestions({ prog, now = new Date(), plan = [], list = [],
 	const span = current || next;
 	if (span) {
 		const items = [];
+		const openAgain = (from, to) => {
+			const n = count(from, to).total;
+			return n ? ` · ${n} ${n === 1 ? 'Termin' : 'Termine'} wieder offen` : '';
+		};
 		const to = longerTo(span, now);
 		if (to && !pauseSpans(prog).some((p) => p.from > span.to && p.from <= to)) items.push(item('longer', '1 Woche länger', span.from, to, 'extend'));
-		if (current) items.push({ ...item('end', 'Pause heute beenden', span.from, span.to, 'end'), note: current.from < today ? `Pausiert bleibt ${spanText(current.from, add(today, -1))}.` : '' });
-		else items.push({ ...item('drop', 'Geplante Pause löschen', span.from, span.to, 'drop') });
+		if (current) items.push({ ...item('end', 'Pause heute beenden', span.from, span.to, 'end'), note: `Ab heute gilt wieder dein Plan${openAgain(today, span.to)}` });
+		else items.push({ ...item('drop', 'Geplante Pause löschen', span.from, span.to, 'drop'), note: `Dein Plan läuft weiter${openAgain(span.from, span.to)}` });
 		return { lage: 'laeuft', span, items };
 	}
 	const season = holidaySeason(now);
@@ -145,7 +149,7 @@ export function pauseSuggestions({ prog, now = new Date(), plan = [], list = [],
 	if (missed.length) {
 		const lastMissed = missed.at(-1);
 		const to = lastMissed >= mon ? add(today, -1) : add(mondayOf(lastMissed), 6);
-		const note = `${missed.map(weekdayDay).join(' und ').replace(/ und (?=.* und )/g, ', ')} ausgefallen`;
+		const note = `${missed.length}× Kraft ausgefallen`;
 		lage = 'ausgefallen';
 		list2 = [item('missed', 'Ausgefallenes pausieren', missed[0], to, 'new', note), item('week', 'Ab heute 1 Woche', today, add(today, 6))];
 	} else if (wd <= 3 && weekOpen) {

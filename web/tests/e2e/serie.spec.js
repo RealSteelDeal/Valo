@@ -68,8 +68,8 @@ test('Pause über den eigenen Zeitraum mit Rückgängig, danach verlängern; Sta
 	await row.click();
 	await expect(sheet.getByTestId('streak-pause')).toHaveText('Pause ändern');
 	await sheet.getByTestId('streak-pause').click();
-	const ps = page.getByRole('dialog', { name: 'Pause einlegen' });
-	await expect(ps.getByTestId('pause-status')).toHaveText(`Pause bis So., ${dm(addDays(mon, 6))}.`);
+	const ps = page.getByRole('dialog', { name: 'Deine Pause' });
+	await expect(ps.getByTestId('pause-status')).toHaveText(`Pause bis So., ${dm(addDays(mon, 6))}`);
 	await expect(ps.getByRole('radio')).toHaveCount(2);
 	await ps.getByTestId('pause-longer').click();
 	await ps.getByTestId('pause-go').click();

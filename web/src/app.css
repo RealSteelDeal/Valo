@@ -132,7 +132,9 @@
 	button, .btn, .back, a[data-slot='button'], [role='tab'], [role='radio'] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 	button, .btn, .back, a[data-slot='button'] { transition: transform var(--dur-press) var(--ease-out); }
 	/* Druck: Studio 2 px nach unten ohne Skalierung (--press-shift/--press-scale) */
-	:where(button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: translateY(var(--press-shift)) scale(var(--press-scale)); transition-duration: 60ms; }
+	/* Zeilen und Textlinks antworten wie Knöpfe (U-029) */
+	:where(summary, .tl-acc-link):active { background-color: var(--muted); }
+	:where(a.tl-textbtn, a.primary, a.secondary, button, .btn, .back, a[data-slot='button']):not(:disabled):active { transform: translateY(var(--press-shift)) scale(var(--press-scale)); transition-duration: 60ms; }
 	.mute { color: var(--muted-foreground); font-size: var(--fs-md); }
 	/* Links im Fließtext (L-Z04): Akzentfarbe, unterstrichen, nie Browser-Blau. Links mit eigener Klasse (Knöpfe,
 	   Zeilen, Tabs) gestalten sich selbst; Handlungen stehen als .tl-textbtn in eigener Zeile. */
@@ -147,6 +149,8 @@
 		display: inline-flex; align-items: center; justify-content: center;
 	}
 	button:disabled { opacity: .5; }
+	/* Gesperrte Hauptaktion in allen Themes gleich und lesbar (S-047); während sie arbeitet, behält sie ihre Farbe */
+	button:is(.primary, .danger, [data-slot='button'][data-variant='default']):disabled:not([aria-busy='true']) { background: var(--muted); color: var(--muted-foreground); opacity: 1; box-shadow: none; }
 	a[data-slot='button'] { color: var(--foreground); text-decoration: none; }
 	a[data-slot='button'].primary, a[data-slot='button'][class*='bg-primary'] { color: var(--primary-foreground); }
 	.primary, .danger, [data-slot='button'][data-variant='default'] {
@@ -210,7 +214,7 @@
 	}
 	input.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--switch-thumb); box-shadow: 0 1px 3px var(--shadow-strong); transition: transform var(--dur-base) var(--ease-out); }
 	input.switch:checked { background: var(--switch-track-on); }
-	input.switch:checked::after { transform: translateX(20px); }
+	input.switch:checked::after { transform: translateX(20px); background: var(--switch-thumb-on); }
 	input.switch:disabled { opacity: .45; cursor: not-allowed; }
 	/* Überzeile (Datum, „Heute · 16:00“) und Label (Konzept 7) */
 	.tl-eyebrow { font: 700 var(--eyebrow-size)/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: var(--eyebrow-tracking); color: var(--muted-foreground); margin: 0; }
@@ -287,6 +291,8 @@
 		background: var(--card); border-top: 1px solid var(--border);
 	}
 	.tl-group-label { font: 700 12px/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: var(--eyebrow-tracking); color: var(--muted-foreground); margin: var(--section-gap) 0 var(--section-head-gap); }
+	/* im Akkordeon kein Abschnittsabstand vor der ersten Beschriftung (K-035) */
+	.dc-content > .tl-group-label:first-child, .dc-content > :first-child > .tl-group-label:first-child { margin-top: 4px; }
 	.tl-section-intro { margin: 0; color: var(--muted-foreground); font-size: var(--fs-md); line-height: 1.45; max-width: 60ch; }
 
 	/* Segment: Radio-Gruppe, gewähltes Feld getönt mit 2 px Rand innen (N7; 44 px Feld in 50 px Gruppe) */
@@ -301,6 +307,7 @@
 	/* D6 c: während die Fläche gleitet, zeigt das neue Feld seine Tönung noch nicht (glideBetween) */
 	.tl-seg > button[aria-checked='true'][data-glide] { background: transparent; box-shadow: none; }
 	.tl-seg > button:focus-visible { outline-offset: 1px; }
+	.tl-seg--fit { grid-template-columns: repeat(calc(var(--seg-cols, 2) - 1), minmax(0, 1fr)) auto; }
 	.tl-seg--sm > button { font-size: var(--fs-md); }
 	/* 360 px (K-023, S-118): engerer Innenabstand und kleinere Schrift, damit „Wie immer“, „Wenig Zeit“ oder
 	   „Keine Angabe“ einzeilig bleiben; passt ein Wort trotzdem nicht, bricht es ausgeglichen */
@@ -343,7 +350,7 @@
 	.tl-info-dot svg { width: 100%; height: 100%; }
 	.tl-info[aria-expanded='true'] .tl-info-dot, .tl-info[data-open] .tl-info-dot { background: var(--info); border-color: var(--info); color: var(--on-info); }
 	/* Blase unter der Zeile: kurze Erklärung ohne Daten und Quelle (bzw. im Trainingsprofil mit Quellnamen), ohne Pfeil (G) */
-	.tl-bubble { display: block; margin: 6px 0 0; padding: 10px 12px; border-radius: var(--card-radius); background: var(--muted); color: var(--foreground); font: 400 var(--fs-md)/1.5 var(--font-sans); }
+	.tl-bubble { display: block; margin: 6px 0 0; padding: 10px 12px; border-radius: var(--card-radius); background: var(--muted); color: var(--foreground); font: 400 var(--fs-md)/1.5 var(--font-sans); scroll-margin-bottom: 110px; }
 	.tl-bubble-title { display: block; margin-bottom: 2px; font-weight: 700; }
 	.tl-bubble > :first-child { margin-top: 0; }
 	.tl-bubble > :last-child { margin-bottom: 0; }

@@ -97,15 +97,15 @@ test('Supersatz: Meiden steht auch am Reiter der verdeckten Übung', async ({ pa
 	await expect(tab(page, 'Beinpresse').locator('.tabflag')).toHaveCount(0);
 });
 
-test('Ausdauer ohne Timer erledigt: im Menü ⋯, danach als Zeile an der Karte', async ({ page }) => {
+test('Ausdauer ohne Timer erledigt: im Menü ⋯, danach im Ring', async ({ page }) => {
 	await start(page);
 	const more = page.locator('section.step .thead .more');
 	await more.click();
 	await page.getByRole('dialog').last().getByRole('button', { name: /^Ohne Timer erledigt/ }).click();
-	await expect(page.locator('section.step .donenote')).toHaveText('Ohne Timer erledigt');
+	await expect(page.locator('section.step .dial .tot')).toHaveText('ohne Timer');
 	await more.click();
 	await page.getByRole('dialog').last().getByRole('button', { name: /^Doch nicht erledigt/ }).click();
-	await expect(page.locator('section.step .donenote')).toHaveCount(0);
+	await expect(page.locator('section.step .dial .tot')).not.toHaveText('ohne Timer');
 });
 
 for (const width of [390, 360]) {

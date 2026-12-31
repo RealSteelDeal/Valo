@@ -52,3 +52,15 @@ test('planFileName: Datum des Geräts, nicht UTC (LOG2-03)', () => {
 	assert.equal(planFileName({ kind: 'routine' }, new Date(2026, 11, 16, 0, 5)), 'valo-routine-2026-12-16.png');
 	assert.equal(planFileName({ kind: 'week' }, new Date(2026, 11, 16, 23, 55)), 'valo-wochenplan-2026-12-16.png');
 });
+
+test('Teilen-Bild der Routine: je Übung eine Zeile, zu viele enden mit „+ n weitere“ (S-021)', () => {
+	const items = (n) => Array.from({ length: n }, (_, i) => ({ name: `Übung ${i + 1}`, sets: 3, reps: '8–12' }));
+	const layout = (n) => planLayout(routineShare({ name: 'Ganzkörper · Krafttag', kind: 'kraft', blocks: [{ name: 'Kraft', type: 'strength', items: items(n) }] }), (s) => s.length * 14, { heading: 'x', sans: 'y' }).map((o) => o.text);
+	const few = layout(7);
+	assert.ok(few.includes('Ganzkörper · Kraft'), 'Anzeigename statt Krafttag');
+	assert.equal(few.filter((t) => t.startsWith('Übung ')).length, 7);
+	const many = layout(60);
+	const shown = many.filter((t) => t.startsWith('Übung ')).length;
+	assert.ok(shown > 10 && shown < 60);
+	assert.equal(many.at(-1), `+ ${60 - shown} weitere`);
+});

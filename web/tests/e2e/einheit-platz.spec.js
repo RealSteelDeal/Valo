@@ -232,7 +232,7 @@ test('„Gerät ändern“ schließt die Auswahl auch ohne neue Wahl', async ({ 
 	await mockApi(page, { preset: withLast() });
 	await login(page);
 	await startRoutine(page);
-	const change = page.getByRole('button', { name: /^Gerät ändern/ });
+	const change = page.getByRole('button', { name: /^(Gerät ändern|Fertig): Aktivität/ });
 	const picks = page.getByRole('radiogroup', { name: 'Aktivität Aufwärmen' });
 	await change.tap();
 	await expect(picks).toBeVisible();

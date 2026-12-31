@@ -62,10 +62,10 @@
 				<div class="fld">
 					<span class="lbl">{time ? 'Sekunden' : 'Wiederholungen'}</span>
 					<div class="pair">
-						<label><span>von</span><input inputmode="numeric" enterkeyhint="done" value={v.it.repsFrom} aria-invalid={!!err('repsFrom')} oninput={(e) => onset?.({ repsFrom: e.currentTarget.value })} /></label>
-						<label><span>bis (optional)</span><input inputmode="numeric" enterkeyhint="done" value={v.it.repsTo} aria-invalid={!!err('repsTo')} oninput={(e) => onset?.({ repsTo: e.currentTarget.value })} /></label>
+						<label><span>von</span><input inputmode="numeric" enterkeyhint="done" value={v.it.repsFrom} aria-invalid={!!err('repsFrom')} aria-describedby={err('repsFrom') ? 'reps-err' : undefined} oninput={(e) => onset?.({ repsFrom: e.currentTarget.value })} /></label>
+						<label><span>bis (optional)</span><input inputmode="numeric" enterkeyhint="done" value={v.it.repsTo} aria-invalid={!!err('repsTo')} aria-describedby={err('repsTo') ? 'reps-err' : undefined} oninput={(e) => onset?.({ repsTo: e.currentTarget.value })} /></label>
 					</div>
-					{#if err('repsFrom') || err('repsTo')}<small class="ferr">{err('repsFrom') || err('repsTo')}</small>{/if}
+					{#if err('repsFrom') || err('repsTo')}<small class="ferr" id="reps-err">{err('repsFrom') || err('repsTo')}</small>{/if}
 				</div>
 			{/if}
 

@@ -364,7 +364,7 @@ test('Ziel-Begründung: Spanne der Zone-2-Minuten aufsteigend; Quellen im „War
 
 test('Ziel-Zeile und Gründe: Quellen geprüft, ohne Körperwerte, nichts davon in starterAB', () => {
 	const r = plan({ goals: g(['gewicht', 2], ['kraft', 1], ['muskel', 1], ['ruecken', 1], ['gesundheit', 1]) }, { profile: { weight_kg: 93.4, goal_kg: 81.2, birth_year: 1980 } });
-	assert.match(r.goals.line, /^Deine Ziele: .+\. Der Vorschlag verschiebt nur Vorgaben, du kannst alles ändern\.$/);
+	assert.match(r.goals.line, /^Deine Ziele: .+\. Danach richten sich Sätze, Wiederholungen und Ausdauer. Du kannst alles ändern\.$/);
 	const text = JSON.stringify(r.goals) + JSON.stringify(r.warnings) + JSON.stringify(r.notes);
 	assert.ok(!/93[.,]4|81[.,]2|1980/.test(text));
 	for (const x of r.goals.reasons) for (const s of x.sources) {
@@ -496,4 +496,13 @@ test('Datenschutz: Mitteilungen, CSV und Health kennen die Ziel-Steuerung nicht'
 		const src = readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8');
 		assert.ok(!/coachGoals|goal_kg|\bgoals\b|suggest\.js/.test(src), f);
 	}
+});
+
+test('Ziel Gewicht: ein erreichtes Ziel kippt nicht gleich wieder um (gleiche Regel wie die Ziel-Karte)', () => {
+	const log = [{ date: '2026-11-01', kg: 80 }, { date: '2026-11-10', kg: 77.9 }, { date: '2026-11-19', kg: 78.8 }];
+	const start = { kg: 78, start: 84, from: '2026-11-01', seen: [] };
+	const dir = (opts) => goalWeights({ goals: g(['gewicht', 2]) }, { weight: 78.8, goalKg: 78, ...opts }).direction;
+	assert.equal(dir({ log, start }), 'reached');
+	assert.equal(dir({ log, start: null }), 'lose', 'ohne gemerkten Start wie bisher');
+	assert.equal(goalWeights({ goals: g(['gewicht', 2]) }, { weight: 77, goalKg: 78, log: [{ date: '2026-11-19', kg: 77 }], start }).direction, 'reached', 'über das Ziel hinaus');
 });

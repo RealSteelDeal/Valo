@@ -71,11 +71,11 @@ test('Ausdauertag: Aufwärmen und Schulter weglassen, Dauer frei, weiteres Gerä
 test('Weiteres Gerät im Abschluss nachtragen und wieder entfernen', async ({ page }) => {
 	const db = await start(page, 'Ausdauer');
 	await endTraining(page);
-	await page.locator('.fin').getByRole('button', { name: 'Weiteres Gerät' }).click();
+	await page.locator('.fin').getByRole('button', { name: 'Ausdauer hinzufügen' }).click();
 	await expect(page.getByLabel('Minuten Ausdauer · 2')).toBeVisible();
 	await page.getByRole('button', { name: 'Gerät entfernen: Ausdauer · 2' }).click();
 	await expect(page.getByLabel('Minuten Ausdauer · 2')).toHaveCount(0);
-	await page.locator('.fin').getByRole('button', { name: 'Weiteres Gerät' }).click();
+	await page.locator('.fin').getByRole('button', { name: 'Ausdauer hinzufügen' }).click();
 	await chooseAct(page, 'Ausdauer · 2', 'Rudern');
 	await page.getByLabel('Minuten Ausdauer · 2').fill('10');
 	await saveSession(page);

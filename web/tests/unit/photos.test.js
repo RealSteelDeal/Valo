@@ -292,7 +292,7 @@ test('Offline bleibt wartend; abgewiesen bleibt mit Fehlertext; nie unter einem 
 
 	server({ create: async () => { throw Object.assign(new Error('meta'), { status: 400, response: { data: { file: { code: 'photo_meta' } } } }); } });
 	await flushPhotos();
-	assert.equal((await readPhotoQueue())[0].error, 'Vom Server abgewiesen: Foto enthält Metadaten.');
+	assert.equal((await readPhotoQueue())[0].error, 'Foto nicht hochgeladen. Bitte noch einmal aufnehmen oder ein anderes wählen.');
 	assert.equal(rejectText({ response: { data: { file: { code: 'photo_limit' } } } }), PHOTO_ERRORS.limit);
 	await changePendingPhoto(id, {}); // eine Änderung setzt die Abweisung zurück
 	assert.equal((await readPhotoQueue())[0].error, '');
@@ -362,7 +362,7 @@ test('Abgewiesen: kein zweiter Upload bei jedem Auslöser, erst nach Änderung b
 	server({ create: reject('photo_plain') });
 	await retryPendingPhoto(id);
 	assert.equal(posts, 3);
-	assert.equal((await readPhotoQueue())[0].error, 'Vom Server abgewiesen: Fotos nur verschlüsselt.');
+	assert.equal((await readPhotoQueue())[0].error, 'Foto nicht hochgeladen: Erst die Verschlüsselung auf diesem Gerät entsperren.');
 	await flushPhotos();
 	assert.equal(posts, 3);
 	server();

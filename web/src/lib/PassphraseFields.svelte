@@ -14,13 +14,13 @@
 
 <div class="fld">
 	<label for="pp1">{label}</label>
-	<SecretInput id="pp1" bind:value={pass1} bind:show autocomplete="new-password" invalid={!!errs.first} describedby="pp-strength" label="Passphrase anzeigen" />
+	<SecretInput id="pp1" bind:value={pass1} bind:show autocomplete="new-password" invalid={!!errs.first} describedby={errs.first ? 'pp-strength pp-err' : 'pp-strength'} label="Passphrase anzeigen" />
 	<div class="meter" id="pp-strength" aria-live="polite">
 		<span class="bars" aria-hidden="true">{#each [1, 2, 3, 4] as b (b)}<i class:on={strength.bars >= b} data-bars={strength.bars}></i>{/each}</span>
 		<!-- nach einem Versuch steht „Mindestens 12 Zeichen.“ schon als Fehler darunter: nicht doppelt -->
 		{#if strength.word || !errs.first}<small>{strength.word ? `Stärke: ${strength.word}` : `Mindestens ${MIN_PASSPHRASE} Zeichen.`}</small>{/if}
 	</div>
-	{#if errs.first}<small class="perr">{errs.first}</small>{/if}
+	{#if errs.first}<small class="perr" id="pp-err">{errs.first}</small>{/if}
 </div>
 <label class="fld">{label} wiederholen
 	<input type={show ? 'text' : 'password'} autocomplete="new-password" autocapitalize="off" spellcheck="false" bind:value={pass2} aria-invalid={!!errs.second} />

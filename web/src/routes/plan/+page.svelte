@@ -19,7 +19,7 @@
 	import { shownDuration } from '$lib/duration.js';
 	import { cachedPhaseLog, phaseAt } from '$lib/phase';
 	import { goalLog, goalFromPlan, goalSince, adoptPlanGoal, goalOf } from '$lib/goal';
-	import { routineStats, routineParts, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, archiveRoutine, renameRoutine, saveRoutineOrder, writeDraft, emptyForm, NEW_ROUTINE } from '$lib/routine';
+	import { routineStats, routineParts, starterOptions, starterRoutine, createRoutine, createRoutines, copyRoutine, archiveRoutine, renameRoutine, saveRoutineOrder, writeDraft, emptyForm, NEW_ROUTINE, NAME_EMPTY, NAME_LONG } from '$lib/routine';
 	import { starterAB, DAY_TEMPLATES } from '$lib/suggest';
 	import { knownEntries, cachedStatsData, buildActivities } from '$lib/stats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
@@ -31,6 +31,7 @@
 	import { readCardioLast } from '$lib/sections';
 	import { profileField, readProfile } from '$lib/profile';
 	import { bodyLog } from '$lib/body';
+	import { bodyMore } from '$lib/bodyMore';
 	import { tipsState, hide, unhide, hiddenOf } from '$lib/tips';
 	import { planUpdate } from '$lib/planupdate';
 	import { planEntry, updateCount, NEW_PLAN_PATH } from '$lib/planentry';
@@ -82,6 +83,7 @@
 	// Festes Stockfoto je Routinen-Art und Geschlecht (18. 12. 2026, Konzept fotos.md)
 	const sex = $derived(readProfile(profileV).sex);
 	let bodyV = $state(bodyLog.get());
+	let startV = $state(bodyMore.get().goal ?? null); // Start zum Zielgewicht: ein erreichtes Ziel bleibt es bis 1 kg daneben
 	let progV = $state(progress.get());
 	const toast = toaster();
 
@@ -157,7 +159,7 @@
 	const entry = $derived(planEntry(list));
 	const update = $derived.by(() => {
 		if (entry.mode !== 'update') return null;
-		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: knownEntries(cachedStatsData(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, body: bodyV, phaseKey: phaseAt(cachedPhaseLog(), new Date()), progress: progV });
+		const result = planUpdate({ list, exercises: catalog.exercises, coach: coachV, goalLog: gLog, plan, entries: knownEntries(cachedStatsData(), catalog), tips: tipsV, now: new Date(), legacy: legacyAccount(), profile: profileV, body: bodyV, goalStart: startV, phaseKey: phaseAt(cachedPhaseLog(), new Date()), progress: progV });
 		const count = updateCount(result);
 		const top = topRow(result);
 		// Teaser ohne Routinennamen vor dem Titel (S23): der Name steht erst auf der Seite „Plan aktualisieren“, wenn es mehrere gibt
@@ -235,8 +237,12 @@
 	const keepRename = holder();
 	const renameView = $derived(keepRename(renaming));
 
+	// geladen und trotzdem leer: ohne Netz und ohne Zwischenspeicher
+	let catalogTried = $state(false);
+	const noCatalog = $derived(catalogTried && !catalog.templates.length);
 	async function reload() {
-		catalog = await loadCatalog();
+		catalogTried = false;
+		try { catalog = await loadCatalog(); } finally { catalogTried = true; }
 	}
 	// Verschieben innerhalb „Nicht im Wochenplan“: die geplanten Routinen behalten ihren Platz in der Gesamtreihenfolge
 	// (sie bestimmt die Reihenfolge im Starten-Sheet und bei neuen Kopien)
@@ -357,7 +363,7 @@
 	const starters = $derived(starterOptions(catalog.templates, own));
 	const isAB = $derived(cStart === 'ab');
 	let moreStarts = $state(false);
-	const cErr = $derived(isAB ? '' : !cName.trim() || cName.trim().length > 60 ? '1–60 Zeichen' : '');
+	const cErr = $derived(isAB ? '' : !cName.trim() ? NAME_EMPTY : cName.trim().length > 60 ? NAME_LONG : '');
 	const noNet = 'Routinen anlegen geht nur mit Netz.';
 	function openCreate() {
 		cName = '';
@@ -455,7 +461,7 @@
 		}
 		const pair = abPair();
 		if (pair.length !== 2) {
-			cMsg = 'Nicht angelegt: zu wenige passende Übungen';
+			cMsg = 'Nicht angelegt: Mit deinen Geräten und Einschränkungen bleiben zu wenige Übungen. Im Trainingsprofil kannst du beides ändern.';
 			return;
 		}
 		try {
@@ -516,7 +522,7 @@
 					await adoptPlanGoal(c);
 					gLog = goalLog.get();
 				});
-			}).catch(() => {});
+			}).catch(() => {}).finally(() => (catalogTried = true));
 			refreshAuthOrLeave().then((r) => { if (r === 'ok') notify = readNotify(); });
 		}
 		const h = takeToast();
@@ -544,6 +550,7 @@
 		const unTips = tipsState.on((v) => (tipsV = v));
 		const unProfile = profileField.on((v) => (profileV = v));
 		const unBody = bodyLog.on((v) => (bodyV = v));
+		const unMore = bodyMore.on((v) => (startV = v.goal ?? null));
 		const unProg = progress.on((v) => (progV = v));
 		const unPr = planRemind.on((v) => (prV = v));
 		const unOnb = onboarding.on((v) => (onbV = v));
@@ -553,6 +560,7 @@
 			unTips();
 			unProfile();
 			unBody();
+			unMore();
 			unProg();
 			unPr();
 			removeEventListener('online', on);
@@ -610,6 +618,8 @@
 		get abProposal() { return abProposal; },
 		get abGoal() { return abGoal; },
 		get setup() { return setup; },
+		get noCatalog() { return noCatalog; },
+		reload,
 		adoptAB, askRemove, checkAction, checkHide, copy, create, doRename, focusName,
 		meta, moveBy, nextHref, openBudget, openCreate, remove, reorderUnplanned, routineName,
 		savePlanAsync, showNext, shownMin, startFreeNow, startRename, startRoutine, toast

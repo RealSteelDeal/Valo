@@ -74,7 +74,7 @@
 	const areaLabel = $derived(def.label || '');
 	const countLine = $derived([counts.avoid && `${counts.avoid}× Meiden`, counts.ask && `${counts.ask}× Nur Hinweis`].filter(Boolean).join(', '));
 	const presetLine = $derived(
-		!area ? '' : !total ? `Für ${areaLabel} ist nichts gewählt. Antippen ändert.` : `${value ? 'Gewählt' : 'Vorbelegt'} für ${areaLabel}: ${countLine}. Antippen ändert.`
+		!area ? '' : !total ? `Für ${areaLabel} ist nichts gewählt. Das änderst du unter „Belastungen“.` : `Für ${areaLabel} ${value ? 'gewählt' : 'vorgewählt'}: ${countLine}. Das änderst du unter „Belastungen“.`
 	);
 	const dirty = $derived(open && (value ? (area !== (value.area || '') || snap() !== start) : !!area && snap() !== start));
 
@@ -87,7 +87,7 @@
 
 {#snippet tagRow(t)}
 	<div class="trow">
-		<span class="tl" id="rs-{t.key}">{t.short}<small>{t.label}</small></span>
+		<span class="tl" id="rs-{t.key}">{t.short}{#if t.sub ?? t.label}<small>{t.sub ?? t.label}</small>{/if}</span>
 		<Segment options={LEVEL_OPTS} value={level[t.key] || ''} labelledby="rs-{t.key}" size="sm" optionLabel={(o) => (o.label === '–' ? `keine Angabe: ${t.label}` : `${o.label}: ${t.label}`)} onchange={(k) => (level[t.key] = k)} />
 	</div>
 {/snippet}

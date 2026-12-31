@@ -3,6 +3,7 @@ package push
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -199,10 +200,46 @@ var dayShort = [7]string{"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"}
 // PlanDays sind die Termine der Woche ab `monday` ohne pausierte Tage als „Mo Kraft · Mi Ausdauer · Sa Bonus“ und
 // ihre Anzahl (planDaysText in planRemind.js). Nur Art und Tag, nie Routinennamen oder Gesundheitsangaben.
 func PlanDays(plan []PlanDay, monday time.Time, progress []byte) (string, int) {
-	week := weekPlan(plan, monday)
 	var parts []string
-	n := 0
-	for i, list := range week {
+	for _, t := range weekTerms(plan, monday, progress) {
+		parts = append(parts, t.day+" "+t.word)
+	}
+	return strings.Join(parts, " · "), len(parts)
+}
+
+// WeekAhead ist der Ausblick im Wochenrückblick, nach Art gebündelt: „Mo und Fr Kraft, Mi Ausdauer“; "" ohne Termin
+// (weekAheadText in planRemind.js).
+func WeekAhead(plan []PlanDay, monday time.Time, progress []byte) string {
+	terms := weekTerms(plan, monday, progress)
+	var out []string
+	for _, word := range []string{"Kraft", "Ausdauer", "Bonus"} {
+		var days []string
+		for _, t := range terms {
+			if t.word == word && !slices.Contains(days, t.day) {
+				days = append(days, t.day)
+			}
+		}
+		switch n := len(days); n {
+		case 0:
+		case 1:
+			out = append(out, days[0]+" "+word)
+		default:
+			out = append(out, strings.Join(days[:n-1], ", ")+" und "+days[n-1]+" "+word)
+		}
+	}
+	return strings.Join(out, ", ")
+}
+
+// userAhead ist der Ausblick auf die Woche ab `monday` aus Plan und Pausen des Kontos.
+func userAhead(user *core.Record, monday time.Time) string {
+	return WeekAhead(userSettings(user).Plan, monday, []byte(user.GetString("progress")))
+}
+
+type term struct{ day, word string }
+
+func weekTerms(plan []PlanDay, monday time.Time, progress []byte) []term {
+	var out []term
+	for i, list := range weekPlan(plan, monday) {
 		date := monday.AddDate(0, 0, i)
 		if PausedDay(progress, date.Format("2006-01-02")) {
 			continue
@@ -215,24 +252,31 @@ func PlanDays(plan []PlanDay, monday time.Time, progress []byte) (string, int) {
 					word = "Bonus"
 				}
 			}
-			parts = append(parts, dayShort[date.Weekday()]+" "+word)
-			n++
+			out = append(out, term{dayShort[date.Weekday()], word})
 		}
 	}
-	return strings.Join(parts, " · "), n
+	return out
 }
 
 func termine(n int) string {
 	if n == 1 {
-		return "1 Termin"
+		return "1 Termin steht"
 	}
-	return fmt.Sprintf("%d Termine", n)
+	return fmt.Sprintf("%d Termine stehen", n)
 }
 
 // PlanMessage ist die eigene Mitteilung „Woche planen“ am Tag `day` für die Woche ab `monday`.
 func PlanMessage(days string, n int, monday, day time.Time) Message {
 	_, kw := monday.ISOWeek()
 	return pick(planTexts, dayIndex(day)).message("/plan/woche", "{tage}", days, "{termine}", termine(n), "{kw}", fmt.Sprint(kw))
+}
+
+// WithWeekAhead hängt den Ausblick an den Wochenrückblick (Lukas 31. 12. 2026); ohne Termine bleibt er, wie er ist.
+func WithWeekAhead(m Message, days string) Message {
+	if days != "" {
+		m.Body += strings.ReplaceAll(weekAhead, "{tage}", days)
+	}
+	return m
 }
 
 // WithPlanAppend hängt die Planung an den Wochenrückblick (Vorgabe „Mit dem Rückblick“): ein Satz, Tipp ins Ritual.

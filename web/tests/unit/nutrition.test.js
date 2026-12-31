@@ -39,7 +39,7 @@ test('energyRef: Gewicht aus body_log vor Profil, fehlendes Profil, unter 18 aus
 	assert.ok(r.need.low < r.need.high);
 	assert.ok(r.active);
 	const miss = energyRef({ profile: { weight_kg: 80 }, now: NOW });
-	assert.equal(miss.missingProfile, true);
+	assert.equal(miss.missingProfile.startsWith('Für kcal fehl'), true);
 	assert.equal(miss.need, null);
 	assert.deepEqual(miss.protein, { low: 110, high: 160 });
 	assert.equal(energyRef({ profile: { ...profile, birth_year: 2010 }, now: NOW }).hidden, true);

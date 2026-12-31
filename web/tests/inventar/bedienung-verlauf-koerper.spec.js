@@ -388,9 +388,9 @@ test('K3 Sonstige Aktivität eintragen', async ({ page }) => {
 	await w.tap(page.getByRole('link', { name: 'Aktivität eintragen' }), 'Aktivität eintragen (Seitenende)', { screen: true });
 	await snap(page, 'k3-form', { full: true });
 	const t0 = await page.evaluate(() => document.body.innerText);
-	w.note(`Dauer vorbelegt: ${await page.getByLabel('Dauer (Minuten)').inputValue()} · Intensität vorbelegt: ${/mittel/i.test(t0)}`);
+	w.note(`Dauer vorbelegt: ${await page.getByLabel('Dauer (min)').inputValue()} · Intensität vorbelegt: ${/mittel/i.test(t0)}`);
 	await w.tap(page.getByRole('radio', { name: 'Radfahren' }), 'Art Radfahren');
-	await w.tap(page.getByLabel('Dauer (Minuten)'), 'Dauer', { fill: '45' });
+	await w.tap(page.getByLabel('Dauer (min)'), 'Dauer', { fill: '45' });
 	await w.tap(page.getByRole('button', { name: 'Speichern' }), 'Speichern', { screen: true });
 	await page.waitForTimeout(600);
 	const t = await snap(page, 'k3-gespeichert');

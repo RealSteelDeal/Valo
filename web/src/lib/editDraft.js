@@ -55,5 +55,5 @@ export function draftText(at, now = new Date()) {
 	const d = new Date(at);
 	const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 	const today = d.toDateString() === now.toDateString();
-	return today ? `Nicht gespeicherte Änderungen von ${hm}` : `Nicht gespeicherte Änderungen vom ${d.getDate()}.${d.getMonth() + 1}., ${hm}`;
+	return today ? `Nicht gespeicherte Änderungen von heute, ${hm}` : `Nicht gespeicherte Änderungen vom ${d.getDate()}.${d.getMonth() + 1}., ${hm}`;
 }

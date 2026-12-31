@@ -26,8 +26,8 @@ test('Körperprofil: Grundumsatz und Alltag nach FAO/Schofield, ungültige Werte
 	await page.getByLabel('Körperfett (%)').fill('');
 	await page.getByLabel('Körperfett (%)').press('Tab');
 	await expect(page.locator('.need', { hasText: 'Grundumsatz' })).toBeVisible();
-	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('≈ 1 906 kcal');
-	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('2 668–2 916 kcal');
+	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('ca. 1 910 kcal');
+	expect(nbsp(await page.locator('.need', { hasText: 'Grundumsatz' }).innerText())).toContain('2 670–2 920 kcal');
 	await expect.poll(() => db.user.profile).toEqual({ sex: 'm', birth_year: 1985, weight_kg: 90, body_fat_pct: null, hr_rest: null, hr_max: null, height_cm: null, goal_kg: null });
 	expect(db.patches.some((p) => p.profile?.body_fat_pct === 80)).toBe(false);
 	await page.getByText('Wie wird gerechnet?').click();
@@ -49,12 +49,12 @@ test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite un
 	await login(page);
 	// kcal stehen in der Liste, die Zeile „Zuletzt“ auf Start bleibt kurz (V12 b)
 	await page.goto('/verlauf?tab=einheiten');
-	await expect(page.locator('.list li').first()).toContainText('≈ 360 kcal aktiv');
+	await expect(page.locator('.list li').first()).toContainText('ca. 360 kcal aktiv');
 
 	await page.goto('/einheiten/bearbeiten?id=s1');
 	await startEditing(page);
 	const box = page.locator('.energy');
-	await expect(box).toContainText('≈ 360 kcal aktiv');
+	await expect(box).toContainText('ca. 360 kcal aktiv');
 	// V13: MET, Teile und Quellen erst unter „Wie wird gerechnet?“
 	await expect(box.getByText('Wie wird gerechnet?')).toBeVisible();
 	await expect(box.locator('.eparts')).toBeHidden();
@@ -68,7 +68,7 @@ test('Einheit: aktive kcal mit Aufschlüsselung, Compendium-Codes; Startseite un
 	await expect(box).toContainText('Ausdauer · 28 min · 5 MET (4–6)');
 
 	await page.goto('/verlauf');
-	expect(nbsp(await page.locator('#kcal > summary').innerText())).toContain('≈ 360'); // Teaser des Akkordeons (V17 b)
+	expect(nbsp(await page.locator('#kcal > summary').innerText())).toContain('ca. 360'); // Teaser des Akkordeons (V17 b)
 });
 
 test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {
@@ -81,8 +81,8 @@ test('Ohne Profil: Hinweis statt Zahl', async ({ page }) => {
 	await expect(page.locator('section.energy').getByRole('button', { name: 'Ergänzen' })).toHaveClass(/tl-textbtn/);
 	await page.goto('/koerper/aktivitaet?neu');
 	await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Gehen' }).click();
-	await expect(page.getByText('Für kcal fehlt das Körperprofil (Geschlecht, Geburtsjahr, Gewicht).')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Körperprofil ausfüllen' })).toHaveClass(/tl-textbtn/);
+	await expect(page.getByText('Für kcal fehlen Geschlecht, Geburtsjahr und Gewicht.')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Körperprofil ergänzen' })).toHaveClass(/tl-textbtn/);
 	await page.goto('/verlauf');
 	await expect(page.locator('#kcal > summary')).toContainText('Braucht das Körperprofil');
 	await page.locator('#kcal > summary').click();

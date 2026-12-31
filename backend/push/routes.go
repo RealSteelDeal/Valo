@@ -45,7 +45,7 @@ func (s *Service) handleKey(e *core.RequestEvent) error {
 	return e.JSON(http.StatusOK, map[string]any{"publicKey": keys.Public, "apns": s.APNs != nil})
 }
 
-const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
+const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App einwilligen."
 
 // consentDenied: Konto ohne Einwilligung A (ab dem Stichtag) → 403 `consent_required` wie die Records-API. Gilt für
 // ein neues Abo und geplante Mitteilungen; Abbestellen und Absagen bleiben frei (Abgleich Code und Doku, 24. 12. 2026).

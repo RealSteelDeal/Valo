@@ -23,14 +23,14 @@
 	import { refreshAuthOrLeave } from '$lib/accountApi';
 	import { readNotify, saveNotify, adoptSaved, weeklyHint } from '$lib/notify';
 	import { asksShoulder } from '$lib/coach';
-	import { pushSupport, pushLost, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
+	import { pushSupport, pushLost, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush, isIos } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { remoteActive, syncRemote } from '$lib/apnsPush';
 	import { doneArea } from '$lib/deviceSetup';
 	import { notifySave } from '$lib/notifySave.svelte.js';
 
 	const TOGGLES = [
-		['rest', 'Pausen- und Timer-Ende', 'Meldet sich, wenn die Satzpause, das Aufwärmen oder die Ausdauer vorbei ist – auch bei gesperrtem Bildschirm.'],
+		['rest', 'Pausen- und Timer-Ende', 'Am Ende von Satzpause, Aufwärmen und Ausdauer, auch bei gesperrtem Bildschirm. Mit „Erfolge zeigen“ bei Ausdauer auch zur Halbzeit und 3\u00a0min vor Schluss.'],
 		['reminder', 'Erinnerung an die Einheit', ''],
 		['catchup', 'Ausgefallenes nachholen', 'Am Morgen, nachdem eine geplante Kraft-Einheit ausgefallen ist, mit einem freien Tag als Vorschlag. Vorgabe: aus.'],
 		['upload', 'Hinweis aufs Hochladen', 'Wenn eine Einheit 12 Stunden nach dem Start noch nicht am Server ist.'],
@@ -129,7 +129,7 @@
 			msg = ok(r);
 		} catch (e) {
 			const m = e?.message || '';
-			msg = m === 'denied' ? 'Mitteilungen wurden abgelehnt.' : m === 'dismissed' ? 'Keine Erlaubnis erteilt.' : actionError(e);
+			msg = m === 'denied' ? 'Mitteilungen wurden abgelehnt. Oben steht, wie du sie wieder erlaubst.' : m === 'dismissed' ? 'Noch keine Erlaubnis. Zum Einschalten noch einmal tippen und „Erlauben“ wählen.' : actionError(e);
 		}
 		busy = false;
 		refreshStatus();
@@ -230,7 +230,8 @@
 			<p data-no-push>Dieser Browser kann keine Mitteilungen. Am Handy geht es in Safari (iPhone) bzw. Chrome (Android).</p>
 		{:else if perm === 'denied'}
 			<!-- Web-App: iOS führt sie unter dem Namen vom Hinzufügen zum Home-Bildschirm; vor R6 installiert noch unter dem alten Namen -->
-			<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → {isNative() ? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm (meist „${APP_NAME}“)`}, dann hier noch einmal einschalten.</p>
+			{#if isNative() || isIos()}<p><b>Blockiert.</b> Erlauben unter iOS-Einstellungen → Mitteilungen → {isNative() ? NATIVE_APP_NAME : `Name der App auf deinem Home-Bildschirm (meist „${APP_NAME}“)`}, dann hier noch einmal einschalten.</p>
+			{:else}<p><b>Blockiert.</b> Erlaube Mitteilungen für diese Seite in den Einstellungen des Browsers, dann hier noch einmal einschalten.</p>{/if}
 			{#if enabled && support === 'native'}<button onclick={disable}>Ausschalten</button>{/if}
 		{:else if enabled}
 			<p class="on"><span class="dot" aria-hidden="true"></span>Aktiv auf diesem Gerät</p>

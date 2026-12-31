@@ -13,7 +13,7 @@
 	import { readProfile, saveProfile, validateProfile, profileValues, profileField } from '$lib/profile';
 	import {
 		MEASURES, MEASURE, measureValue, inputValue, bodyLog, saveEntry, series, latest, trend, movingAverage,
-		weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, profileFromLog, milestoneState, milestoneView, chartMilestones, weeksUntil
+		weeklyRate, goalForecast, bmi, bmiClass, waistToHeight, whtrClass, goalStand, profileFromLog, milestoneState, milestoneView, chartMilestones, weeksUntil
 	} from '$lib/body';
 	import {
 		bodyMore, syncGoalStart, markSeen, ownDefs, ownValues, formMeasures, hiddenMeasures, usedDefs, activeCount,
@@ -147,7 +147,8 @@
 	const miles = $derived(milestoneState(avg, goalStart, { rate }));
 	// Kachel misst „erreicht“ am letzten Eintrag, die Zwischenziele am Ø 7 Tage: Ist das Ziel laut Kachel erreicht,
 	// entfällt die Unterzeile, sonst stünde „erreicht“ neben einem offenen Zwischenziel.
-	const nextMile = $derived(miles?.next && !miles.next.goal && !goal?.reached ? miles.next : null);
+	const held = $derived(goalStand(log, goalStart, pv.goal_kg) === 'held');
+	const nextMile = $derived(miles?.next && !miles.next.goal && !goal?.reached && !held ? miles.next : null);
 	const mileView = $derived(milestoneView(miles));
 	const mileTeaser = $derived.by(() => {
 		if (!miles) return '';
@@ -158,7 +159,7 @@
 	// Zwischenziel-Ring oben (Refresh 8. 12. 2026, Mockup „Körper“): Anteil vom zuletzt erreichten Zwischenziel (bzw.
 	// dem Start) bis zum nächsten, gemessen am Ø 7 Tage; darunter die geschafften. Nur mit offenem nächsten Ziel.
 	const ring = $derived.by(() => {
-		if (!miles?.next || miles.current == null || !goalStart) return null;
+		if (!miles?.next || miles.current == null || !goalStart || held) return null;
 		const done = miles.list.filter((x) => x.reached);
 		const from = done.at(-1)?.kg ?? goalStart.start;
 		const span = Math.abs(from - miles.next.kg);
@@ -269,6 +270,7 @@
 		if (pv.goal_kg == null) return null;
 		// erreicht am letzten Eintrag (wie bisher die Ziel-Kachel); die Zwischenziele messen weiter am Ø 7 Tage
 		if (goal?.reached) return { eyebrow: '', value: 'Erreicht', sub: [goal.past ? `${fmt(goal.past)}\u00a0kg ${goal.rest > 0 ? 'unter' : 'über'} dem Ziel` : 'am letzten Eintrag'], ok: true };
+		if (held) return { eyebrow: 'Ziel gehalten', value: `${fmt(Math.abs(goal.rest))}\u00a0kg ${goal.rest > 0 ? 'darunter' : 'darüber'}`, sub: ['bis 1\u00a0kg ist normal'], ok: true };
 		if (ring) {
 			const rest = Math.round(Math.abs(ring.current - ring.next.kg) * 10) / 10;
 			const when = ring.next.date ? weeksUntil(ring.next.date) : '';
@@ -286,7 +288,7 @@
 	const bmiSub = $derived(bmiV != null ? bmiClass(bmiV) : '');
 	const whtrSub = $derived(whtr == null ? '' : bmiV != null && bmiV >= 35 ? 'bei BMI ab 35 nicht eingeordnet' : (WHTR_TEXT[whtrClass(whtr)] ?? 'unter 0,4'));
 	const fatSub = $derived(fatChange ? `${signed(fatChange.diff, '%')} seit ${fmtDay(fatChange.from.date, { day: 'numeric', month: 'numeric' })}` : fat ? fmtDay(fat.date) : '');
-	const forecast = $derived(goal && !goal.reached && goal.date ? `≈ ${goal.date.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' })} bei ${signed(rate, 'kg')}/Woche` : '');
+	const forecast = $derived(goal && !goal.reached && !held && goal.date ? `ca.\u00a0${goal.date.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' })} bei ${signed(rate, 'kg')}/Woche` : '');
 	const extraMissing = $derived([!waist && canField('waist') && 'Taille', !fat && canField('fat') && 'Körperfett'].filter(Boolean));
 	// Teaser: Werte fett, fehlende als Handlung („Taille und Körperfett eintragen“), sonst die Prognose
 	const teaserParts = $derived.by(() => {
@@ -469,9 +471,17 @@
 	function removeEdit() {
 		if (!edit.confirm) { edit.confirm = true; return; }
 		const date = edit.date, before = log.find((e) => e.date === date) || {};
+		const moreBefore = more.log.find((e) => e.date === date);
 		({ log, more } = deleteDay(date));
 		edit = null;
-		afterSave(Object.keys(before).filter((k) => k !== 'date'));
+		const keys = Object.keys(before).filter((k) => k !== 'date');
+		afterSave(keys);
+		// wie bei Einheit, Aktivität und Foto (U-030)
+		toast.show(`Eintrag vom ${Number(date.slice(8))}.${Number(date.slice(5, 7))}. gelöscht`, () => {
+			if (keys.length) log = saveEntry(date, Object.fromEntries(keys.map((k) => [k, before[k]])));
+			if (moreBefore) more = saveMoreEntry(date, moreBefore.v);
+			afterSave(keys);
+		});
 	}
 
 	// Größe und Ziel (am Körperprofil)

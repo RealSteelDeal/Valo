@@ -36,7 +36,7 @@
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityLabel, DETAIL_FIELDS } from '$lib/cardio';
 	import { isBriskCardio } from '$lib/brisk';
-	import { sessionEnergy } from '$lib/energy';
+	import { sessionEnergy, kcalGap } from '$lib/energy';
 	import { hrZones, seenMax, zoneMinutes } from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { canFetchHealth, hrSourceOf, importInfo, syncHrImports, onHrImports, applyTo, discardImport, buildHr, sessionWindow, clearServer, clearPending, nearbyText, NO_HR_TEXT } from '$lib/hrImport';
@@ -91,10 +91,8 @@
 	const energy = $derived(form && valid ? sessionEnergy({ kind: form.kind, duration_min: Number(form.duration_min), ...(Array.isArray(form.prepDone) ? { prep_done: form.prepDone } : {}), cardio: form.cardio.map((c) => ({ ...c, minutes: num(c.minutes), speed_kmh: num(c.speed_kmh), incline_pct: num(c.incline_pct), watts: num(c.watts) })) }, profile) : null);
 	const fk = (v) => Math.round(v).toLocaleString('de-AT');
 	// L-V11: Profil fehlt (nennt die fehlenden Angaben) bzw. Dauer ungültig (letzte gültige Zahl grau)
-	const PROFILE_NAMES = { sex: 'Geschlecht', birth_year: 'Jahrgang', weight_kg: 'Gewicht' };
-	const missingList = Object.keys(PROFILE_NAMES).filter((k) => !profile?.[k]).map((k) => PROFILE_NAMES[k]);
-	const profileReady = missingList.length === 0;
-	const missingProfile = missingList.length > 1 ? `${missingList.slice(0, -1).join(', ')} und ${missingList.at(-1)}` : missingList[0] || '';
+	const missingProfile = kcalGap(profile);
+	const profileReady = !missingProfile;
 	let lastEnergy = $state(null);
 	$effect(() => { if (energy?.parts.length) lastEnergy = energy; });
 	let askProfile = $state(false);
@@ -244,6 +242,12 @@
 
 	// Verlassen mit Änderungen: Rückfrage als Sheet (R7, statt window.confirm)
 	const guard = leaveGuard(() => dirty && !leaving);
+	// ausdrücklich verworfen: auch der Entwurf ist weg, sonst bietet ihn die Seite beim nächsten Öffnen wieder an
+	function discardAndLeave() {
+		writer?.cancel();
+		clearDraft(draftRef());
+		guard.confirm();
+	}
 	let askOther = $state(false); // „Routine ändern“ mit Eingaben
 
 	// Satzart und Reserve je Satz (Sheet). Beschriftung: Arbeitssätze zählen „Satz 1…n“, Aufwärmsätze und Drops eigen.
@@ -951,14 +955,14 @@
 {/snippet}
 
 <main onfocusout={leave}>
-	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back={backTo.href} backText={backTo.text} backLabel="zurück" sub={form && mode !== 'new' ? `${form.tplName}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' && !sent ? (rejected && viewing && !softStatus(rejStatus) ? ' · nicht hochgeladen' : ' · noch nicht hochgeladen') : ''}${offlineAt ? ` · ${offlineText(offlineAt)}` : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
+	<PageHeader title={mode === 'new' ? 'Einheit nachtragen' : viewing || !form ? 'Einheit' : 'Einheit bearbeiten'} back={backTo.href} backText={backTo.text} backLabel="zurück" sub={form && mode !== 'new' ? `${routineLabel(form.tplName)}${original && !viewing ? ` · ${whenText(original.started)}` : ''}${mode === 'pending' && !sent ? (rejected && viewing && !softStatus(rejStatus) ? ' · nicht hochgeladen' : ' · noch nicht hochgeladen') : ''}${offlineAt ? ` · ${offlineText(offlineAt)}` : ''}` : undefined} extra={mode === 'new' && form ? routineSub : undefined} />
 
 	{#if draft && !loadError}
 		<!-- Entwurf gefunden (L-V05): weiter oder verwerfen (5 s Rückgängig) -->
 		<div class="card draftbox" role="status" data-draft="">
 			<p>{draftText(draft.at)}</p>
 			<div class="row-btns">
-				<button class="secondary" onclick={resumeDraft}>{WORD_KEEP_EDITING}</button>
+				{#if !viewing}<button class="secondary" onclick={resumeDraft}>{WORD_KEEP_EDITING}</button>{/if}
 				<button class="tl-textbtn" onclick={dropDraft}>Änderungen verwerfen</button>
 			</div>
 		</div>
@@ -1003,7 +1007,7 @@
 					<input type="datetime-local" max={nowInput()} bind:value={pick.started} oninput={() => (touched.started = true)} aria-invalid={pickTried && !!pickErrors.started} />
 					{#if pickTried && pickErrors.started}<small class="err">{pickErrors.started}</small>{/if}
 				</label>
-				<label>Dauer (Minuten)
+				<label>Dauer (min)
 					<input inputmode="numeric" bind:value={pick.duration} oninput={() => (touched.duration = true)} aria-invalid={pickTried && !!pickErrors.duration_min} />
 					{#if pickTried && pickErrors.duration_min}<small class="err">{pickErrors.duration_min}</small>{/if}
 				</label>
@@ -1022,7 +1026,7 @@
 					<input type="datetime-local" max={mode === 'new' ? nowInput() : undefined} bind:value={form.started} aria-invalid={!!show('started')} />
 					{#if show('started')}<small class="err">{errors.started}</small>{/if}
 				</label>
-				<label>Dauer (Minuten)
+				<label>Dauer (min)
 					<input inputmode="numeric" bind:value={form.duration_min} aria-invalid={!!show('duration_min')} />
 					{#if show('duration_min')}<small class="err">{errors.duration_min}</small>{/if}
 				</label>
@@ -1063,16 +1067,17 @@
 				{#if rejected}
 					<!-- abgewiesen: schon beim Ansehen erkennbar und von hier neu hochzuladen (Lukas 24. 12. 2026) -->
 					<div class="editbtns">
-						{#if rejPartial}<button type="button" class="danger-out" disabled={saving} onclick={() => (confirm = true)}>Einheit löschen</button>{:else}<button type="button" class="secondary" disabled={saving} onclick={() => startEdit()}>Bearbeiten</button>{/if}
+						{#if rejPartial}<button type="button" class="danger-out" disabled={saving} onclick={() => (confirm = true)}>Einheit löschen</button>{:else}<button type="button" class="secondary" disabled={saving} onclick={() => (draft ? resumeDraft() : startEdit())}>{draft ? WORD_KEEP_EDITING : 'Bearbeiten'}</button>{/if}
 						<button class="primary" disabled={saving || !net.online} aria-busy={saving} onclick={retryUpload}>{saving ? 'Lädt hoch …' : 'Erneut hochladen'}</button>
 					</div>
 				{:else}
-					<button class="primary gap-2" disabled={!!offlineAt} onclick={() => startEdit()}><Pencil class="size-5" aria-hidden="true" />Bearbeiten</button>
+					<!-- liegt ein Entwurf, führt die eine Hauptaktion dorthin zurück (V-019) -->
+					<button class="primary gap-2" disabled={!!offlineAt} onclick={() => (draft ? resumeDraft() : startEdit())}><Pencil class="size-5" aria-hidden="true" />{draft ? WORD_KEEP_EDITING : 'Bearbeiten'}</button>
 				{/if}
 			{:else if mode === 'new'}
 				{#if dropped.length}
 					<!-- L-V06 (G20 A): leere Übungen fallen weg, angekündigt, mit „Ansehen“ -->
-					<p class="mute dropnote tl-dots" data-dropped=""><span class="tl-dots-in"><span class="tl-dot">{droppedText(dropped.length)}</span><span class="tl-dot"><span class="tl-dot-sep">{' · '}</span><button type="button" class="tl-textbtn inl" onclick={showDropped}>Ansehen</button></span></span></p>
+					<p class="mute dropnote" data-dropped=""><span>{droppedText(dropped.length)}</span><button type="button" class="tl-textbtn" onclick={showDropped}>Ansehen</button></p>
 				{/if}
 				<button class="primary" disabled={saving} onclick={save}>Speichern</button>
 			{:else}
@@ -1085,7 +1090,7 @@
 	{/if}
 </main>
 
-<ConfirmSheet open={guard.open} title={discardText()} text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} confirmLabel={mode === 'new' ? 'Eingaben verwerfen' : 'Änderungen verwerfen'} cancelLabel={WORD_KEEP_EDITING} onconfirm={guard.confirm} onclose={guard.close} />
+<ConfirmSheet open={guard.open} title={discardText()} text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} confirmLabel={mode === 'new' ? 'Eingaben verwerfen' : 'Änderungen verwerfen'} cancelLabel={WORD_KEEP_EDITING} onconfirm={discardAndLeave} onclose={guard.close} />
 <ConfirmSheet open={askCancel} title="Änderungen verwerfen?" text="Deine Änderungen an der Einheit sind noch nicht gespeichert." confirmLabel="Änderungen verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={() => cancelEdit(true)} onclose={() => (askCancel = false)} />
 <ConfirmSheet open={askProfile} title="Erst speichern?" text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} confirmLabel="Speichern und weiter" danger={false} onconfirm={saveThenProfile} onclose={() => (askProfile = false)} />
 <ConfirmSheet open={askOther} title="Eingaben verwerfen?" text="Mit einer anderen Routine beginnt das Formular neu." confirmLabel="Eingaben verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={() => otherRoutine(true)} onclose={() => (askOther = false)} />
@@ -1127,7 +1132,7 @@
 
 <ConfirmSheet open={hrClear} onclose={() => (hrClear = false)} title="Puls entfernen?" text="Der geholte Puls verschwindet aus dieser Einheit. Selbst eingetragene Werte bleiben, und du kannst den Puls neu holen." confirmLabel="Puls entfernen" busy={hrBusy} onconfirm={clearHr} class="delsheet" />
 
-{#if takeRoutine}<RoutineTakeSheet open={!!take} asCopy={!!take?.asCopy} routine={takeRoutine} edits={takeEdits} templates={catalog.templates} exercises={catalog.exercises} ondone={({ kind, name, undo }) => { take = null; toast.show(kind === 'copy' ? `Neue Routine „${name}“ angelegt` : `In „${name}“ übernommen`, undo ? () => undo().catch(() => {}) : null); }} onclose={() => (take = null)} />{/if}
+{#if takeRoutine}<RoutineTakeSheet open={!!take} asCopy={!!take?.asCopy} routine={takeRoutine} edits={takeEdits} templates={catalog.templates} exercises={catalog.exercises} ondone={({ kind, name, undo }) => { take = null; toast.show(kind === 'copy' ? `Neue Routine „${routineLabel(name)}“ angelegt` : `In „${routineLabel(name)}“ übernommen`, undo ? () => undo().catch(() => {}) : null); }} onclose={() => (take = null)} />{/if}
 {#if shareOk}<ShareSheet open={!!shareData} data={shareData} onclose={() => (shareData = null)} />{/if}
 <ConfirmSheet open={confirm} onclose={() => (confirm = false)} title="Einheit löschen?" text="Die Einheit wird mit allen Sätzen und Ausdauer-Teilen gelöscht. {noUndo ? 'Das lässt sich nicht rückgängig machen.' : UNDO_NOTE}" confirmLabel="Einheit löschen" busy={saving} onconfirm={remove} class="delsheet" />
 
@@ -1165,8 +1170,8 @@
 	:global(.rejbox) { margin-top: 14px; }
 	.draftbox p { margin: 0; font-weight: 600; }
 	.netonly, .dropnote { margin: 0; font-size: var(--fs-md); }
-	.dropnote :global(.tl-dot) { vertical-align: middle; }
-	.inl { min-height: 44px; padding: 0 4px; font-size: inherit; }
+	.dropnote { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+	.dropnote button { flex: none; }
 	.editbtns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 	.msg { margin: 0; font-size: var(--fs-md); color: var(--destructive-ink); }
 	:global(.delsheet) p { margin: 0 0 6px; }

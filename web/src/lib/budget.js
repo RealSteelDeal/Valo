@@ -1,3 +1,4 @@
+import { splitTitle } from './fitLine.js';
 import { blockSeconds, estimateMinutes, runs, routineSeconds, BLOCK_CHANGE_SEC } from './routine.js';
 
 // Zeitbudget beim Start („Kürzer“): den aufgelösten Plan (sessionPlan().blocks) auf eine Dauer
@@ -135,8 +136,8 @@ export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking
 				const from = Math.max(...group.map((it) => Number(it.sets) + (Number(it.done) || 0)));
 				for (const it of items) it.sets = Number(it.sets) - 1;
 				changed.add(b.id);
-				const names = group.map((it) => it.name).join(' + ');
-				const label = group[0].group && group.length > 1 ? `Supersatz ${group[0].group} (${names})` : names;
+				// Namen wie in der Übersicht der Einheit; Buchstaben gibt es nur für die Übungen im Wechsel (E-020)
+				const label = group.map((it) => (group.length > 1 ? splitTitle(it.name).main : it.name)).join(' + ');
 				changes.push({ kind: 'sets', blockId: b.id, itemIds: items.map((it) => it.id), label, from, to: from - 1 });
 			}
 		}
@@ -156,6 +157,18 @@ export function cutPlan(blocks, budgetMin, { minSets = 1, later = null, tracking
 	for (const b of out) if (changed.has(b.id)) b.minutes = estimateMinutes(b, est);
 	const after = total();
 	return { blocks: out, skip, changes, before, after, fits: after <= target, warn };
+}
+
+/** Alle Kürzungen in einer Zeile für den ersten Blick (Prüfung 23. 12. 2026, E-021): „Aufwärmen 5 min · Ausdauer 15 min · 3 Übungen mit weniger Sätzen“. */
+export function changeSummary(changes) {
+	const out = [];
+	for (const c of changes) {
+		if (c.kind === 'skip') out.push(`ohne ${c.label}`);
+		else if (['warm', 'cool', 'zone2'].includes(c.kind)) out.push(`${c.label} ${c.to}\u00a0min`);
+	}
+	const fewer = new Set(changes.filter((c) => c.kind === 'sets' || c.kind === 'stretch').flatMap((c) => c.itemIds || [])).size;
+	if (fewer) out.push(`${fewer} ${fewer === 1 ? 'Übung' : 'Übungen'} mit weniger Sätzen`);
+	return out.join(' · ');
 }
 
 /** Vorschauzeile (deutsch) zu einer Änderung aus cutPlan. */

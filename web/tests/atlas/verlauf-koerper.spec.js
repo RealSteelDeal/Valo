@@ -363,8 +363,8 @@ test('Einheit bearbeiten: Formular, Satz ändern, Tauschen, Übung hinzufügen, 
 	await dialog(page, 'Einheit löschen?').getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(dialog(page, 'Einheit löschen?')).toBeHidden();
 
-	await page.getByLabel('Dauer (Minuten)').fill('70');
-	await page.getByLabel('Dauer (Minuten)').scrollIntoViewIfNeeded();
+	await page.getByLabel('Dauer (min)').fill('70');
+	await page.getByLabel('Dauer (min)').scrollIntoViewIfNeeded();
 	await shot(page, ti, { id: 'einheit-bearbeiten-geaendert', titel: 'Einheit bearbeiten mit Änderung (Teilen gesperrt)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Einheit bearbeiten › Wert ändern' });
 	await page.locator('.editbtns').getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(dialog(page, 'Änderungen verwerfen?')).toBeVisible();
@@ -398,7 +398,7 @@ test('Einheit: Erst speichern? (Profil ergänzen) und Entwurf gefunden', async (
 	await gotoVerlauf(page, '?tab=einheiten');
 	await page.goto(`/einheiten/bearbeiten?id=${id}`);
 	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
-	await page.getByLabel('Dauer (Minuten)').fill('70');
+	await page.getByLabel('Dauer (min)').fill('70');
 	const prof = page.getByRole('button', { name: 'Ergänzen' });
 	await prof.scrollIntoViewIfNeeded();
 	await shot(page, ti, { id: 'einheit-energie-ohne-profil', titel: 'Energie ohne Körperprofil („Ergänzen“)', art: 'Zustand', route: '/einheiten/bearbeiten?id=…', quelle: 'src/routes/einheiten/bearbeiten/EnergyCard.svelte', ausloeser: 'Einheit bearbeiten › Energie (ohne Profil)' });
@@ -427,12 +427,12 @@ test('Nachtragen: Schritt 1, Fehler, Schritt 2, Nicht gemacht, Routine ändern',
 	await shot(page, ti, { id: 'nachtragen-schritt-1', titel: 'Einheit nachtragen · Was hast du gemacht?', art: 'Seite', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Verlauf › Nachtragen' });
 	await page.getByLabel('Routine').selectOption({ label: 'Ohne Routine' });
 	await shot(page, ti, { id: 'nachtragen-ohne-routine', titel: 'Nachtragen · Ohne Routine (Art wählen)', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Nachtragen › Routine: Ohne Routine' });
-	await page.getByLabel('Dauer (Minuten)').fill('');
+	await page.getByLabel('Dauer (min)').fill('');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await shot(page, ti, { id: 'nachtragen-fehler', titel: 'Nachtragen · Feldfehler nach „Weiter“', art: 'Zustand', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Nachtragen › Dauer leer › Weiter' });
 	await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Gestern' }).click();
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
-	await page.getByLabel('Dauer (Minuten)').fill('60');
+	await page.getByLabel('Dauer (min)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.locator('.routinesub')).toBeVisible();
 	await shot(page, ti, { id: 'nachtragen-schritt-2', titel: 'Einheit nachtragen · Sätze', art: 'Seite', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Nachtragen › Weiter' });
@@ -594,11 +594,11 @@ test('Aktivität eintragen: leer, Fehler, ausgefüllt, WHO-Blase, Rechnung, Verw
 	await page.getByTestId('body-actions').getByRole('link', { name: 'Aktivität eintragen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Aktivität eintragen' })).toBeVisible();
 	await shot(page, ti, { id: 'aktivitaet-neu', titel: 'Aktivität eintragen', art: 'Seite', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Körper › Aktivität eintragen' });
-	await page.getByLabel('Dauer (Minuten)').fill('');
+	await page.getByLabel('Dauer (min)').fill('');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await shot(page, ti, { id: 'aktivitaet-fehler', titel: 'Aktivität · Fehler nach „Speichern“', art: 'Zustand', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Aktivität eintragen › Dauer leer › Speichern' });
 	await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Radfahren' }).click();
-	await page.getByLabel('Dauer (Minuten)').fill('45');
+	await page.getByLabel('Dauer (min)').fill('45');
 	await page.getByLabel(/Strecke/).fill('22');
 	const intens = page.locator('.aint [role=radio]').last();
 	await intens.click();
@@ -824,7 +824,7 @@ test('Gegenprüfung: Einheit bearbeiten – Teilen-Info, Getauscht, Ausdauer-Tei
 	await page.getByText('Änderungen gespeichert.').waitFor();
 	await shot(page, ti, { id: 'einheit-gespeichert', titel: 'Hinweis „Änderungen gespeichert.“', art: 'Hinweis', route: R, quelle: Q, ausloeser: 'Einheit bearbeiten › Speichern' });
 	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
-	await page.getByLabel('Dauer (Minuten)').fill('71');
+	await page.getByLabel('Dauer (min)').fill('71');
 	await page.waitForTimeout(1500);
 	await page.reload();
 	await page.locator('[data-draft]').waitFor();
@@ -840,7 +840,7 @@ test('Gegenprüfung: Nachtragen – „wie geplant“ und „Einheit nachgetrage
 	await page.getByRole('link', { name: 'Nachtragen: Einheit' }).click();
 	await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Gestern' }).click();
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
-	await page.getByLabel('Dauer (Minuten)').fill('60');
+	await page.getByLabel('Dauer (min)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.locator('.routinesub')).toBeVisible();
 	const wp = page.getByRole('button', { name: /^Wie geplant: / }).first();
@@ -908,7 +908,7 @@ test('Aktivität: kcal ohne Profil und „Aktivität gespeichert“ auf Körper'
 	await page.goto('/koerper');
 	await page.getByTestId('body-actions').getByRole('link', { name: 'Aktivität eintragen' }).click();
 	await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Radfahren' }).click();
-	await page.getByLabel('Dauer (Minuten)').fill('45');
+	await page.getByLabel('Dauer (min)').fill('45');
 	const k = page.locator('.kcal').first();
 	await k.scrollIntoViewIfNeeded();
 	await shot(page, ti, { id: 'aktivitaet-kcal-ohne-profil', titel: 'Aktivität: kcal-Zeile ohne Körperprofil („Körperprofil ausfüllen“)', art: 'Zustand', route: '/koerper/aktivitaet?neu', quelle: 'src/routes/koerper/aktivitaet/+page.svelte', ausloeser: 'Aktivität ohne Körperprofil' });
@@ -1012,7 +1012,7 @@ test('Nachtragen: „Einträge ohne Werte … Ansehen“', async ({ page }, ti) 
 	await page.goto('/einheiten/bearbeiten?neu&von=verlauf');
 	await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Gestern' }).click();
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
-	await page.getByLabel('Dauer (Minuten)').fill('60');
+	await page.getByLabel('Dauer (min)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await page.locator('section.ex').first().locator('input').first().fill('70');
 	const drop = page.locator('[data-dropped]');
@@ -1049,7 +1049,7 @@ test('Aktivität: wartend (?pending=) und vom Server abgewiesen', async ({ page 
 	off = true;
 	await page.goto('/koerper/aktivitaet?neu&von=einheiten');
 	await page.getByRole('radiogroup', { name: 'Art' }).getByRole('radio', { name: 'Schwimmen' }).click();
-	await page.getByLabel('Dauer (Minuten)').fill('40');
+	await page.getByLabel('Dauer (min)').fill('40');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/aktivitaet=wartet/);
 	await page.locator('.notice').first().waitFor();
@@ -1194,7 +1194,7 @@ test('Nachtragen: „In Apple Health eintragen“ (iPhone-App mit Health)', asyn
 	await expect(page.getByRole('heading', { name: 'Was hast du gemacht?' })).toBeVisible();
 	await page.getByRole('radiogroup', { name: 'Tag' }).getByRole('radio', { name: 'Gestern' }).click();
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
-	await page.getByLabel('Dauer (Minuten)').fill('60');
+	await page.getByLabel('Dauer (min)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	const sw = page.getByRole('switch', { name: /In Apple Health eintragen/ });
 	await expect(sw).toBeChecked();

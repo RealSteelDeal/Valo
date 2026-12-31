@@ -302,8 +302,9 @@ export function colorTokens(t, m, choice) {
 	tok['--zone-below'] = f(r.zone.ink); tok['--zone-in'] = f(r.success.ink); tok['--zone-above'] = f(r.warning.ink);
 	charts.forEach((c, i) => { tok[`--chart-${i + 1}`] = f(c.c); tok[`--on-chart-${i + 1}`] = f(c.on); });
 	tok['--overlay'] = md.dark ? 'oklch(0 0 0 / 0.62)' : 'oklch(0.15 0.01 250 / 0.42)';
-	// Schalterknopf in beiden Modi weiß, wie unter iOS
-	tok['--switch-thumb'] = 'oklch(1 0 0)';
+	// Schalterknopf weiß wie unter iOS; wo die Spur „an“ fast so hell ist (Klar dunkel), dunkel: ≥ 3 : 1 (U-026)
+	tok['--switch-thumb'] = f(WHITE);
+	tok['--switch-thumb-on'] = f(contrast(WHITE, r.primary.fill) >= 3 ? WHITE : fitAgainst(WHITE, [r.primary.fill], 3, -1));
 	// Glas der Tab-Leiste (Puls): Karte mit 90 % Deckkraft als fertige Farbe statt color-mix() (erst ab iOS 16.2)
 	tok['--glass'] = `oklch(${+md.card[0].toFixed(3)} ${+md.card[1].toFixed(3)} ${+md.card[2].toFixed(1)} / 0.9)`;
 	return tok;

@@ -81,7 +81,7 @@ test('Plan: Wochenrückblick am Sonntag 19:00, Schalter werden beachtet', () => 
 	assert.equal(list.length, 1);
 	assert.equal(list[0].ref, 'weekly|2026-W49');
 	assert.equal(new Date(list[0].at).toString(), new Date(2026, 11, 6, 19, 0).toString());
-	assert.equal(list[0].body, 'Kraft 1/2 · Ausdauer 28/56\u00a0min · Schulter Ø 1,5. Jede Einheit zählt.');
+	assert.equal(list[0].body, 'Kraft 1/2 · Ausdauer 28/56\u00a0min · Schulter Ø 1,5. Jede Einheit zählt. Nächste Woche: Mo und Fr Kraft, Mi Bonus.');
 	assert.equal(planNotifications({ notify: { ...DEFAULT_NOTIFY, reminder: false, weekly: false }, sessionDays: new Set(), week, now }).length, 0);
 	// Sonntag nach 19:00: kein Rückblick mehr für diese Woche
 	assert.equal(planNotifications({ notify: { ...DEFAULT_NOTIFY, reminder: false }, sessionDays: new Set(), week, now: new Date(2026, 11, 6, 20) }).length, 0);
@@ -102,7 +102,7 @@ test('Texte wie im Go-Backend', () => {
 	assert.equal(plan(false), 'Gemütlich reicht völlig. Hauptsache, du bewegst dich.');
 	const w = { week: 49, sessions: 2, kraft: 1, kraftSoll: 3, zone2: 40.4, warm: 0, soll: 50, shoulder: 2 };
 	assert.deepEqual(weeklyMessage(w), { title: '📊 Dran geblieben, KW 49', body: 'Kraft 1/3 · Ausdauer 40/50\u00a0min · Schulter Ø 2. Jede Einheit zählt.', url: '/auswertung' });
-	assert.equal(weeklyMessage({ ...w, kraftSoll: 0, soll: 0 }).body, 'Kraft 1 · Ausdauer 40\u00a0min · Schulter Ø 2. Schau dir die Details an.');
+	assert.equal(weeklyMessage({ ...w, kraftSoll: 0, soll: 0 }).body, 'Kraft 1 · Ausdauer 40\u00a0min · Schulter Ø 2.');
 	assert.equal(weeklyMessage({ week: 49, sessions: 0 }).body, 'KW 49 blieb ohne Einheit. Die nächste gehört wieder dir.');
 	assert.equal(weeklyMessage({ week: 49, sessions: 0 }).url, '/auswertung');
 });
@@ -137,7 +137,7 @@ test('Woche: Soll aus goal_log, Kraft-Soll im Rückblick, Ausdauer aus allen Car
 	const log = [{ from: '2000-01-03', kraft: 2, zone2: 56 }, { from: '2026-11-30', kraft: 3, zone2: 50 }];
 	const w = currentWeek(entries, log, new Date(2026, 11, 2, 12));
 	assert.deepEqual(w, { key: '2026-W49', week: 49, sessions: 2, kraft: 1, kraftSoll: 3, zone2: 83, warm: 0, soll: 50, shoulder: 1.5 });
-	assert.equal(weeklyMessage(w).body, 'Kraft 1/3 · Ausdauer 83/50\u00a0min · Schulter Ø 1,5. Da geht nächste Woche noch was.');
+	assert.equal(weeklyMessage(w).body, 'Kraft 1/3 · Ausdauer 83/50\u00a0min · Schulter Ø 1,5. Da geht noch was.');
 	assert.equal(currentWeek(entries, log, new Date(2026, 10, 27, 12)).soll, 56);
 });
 

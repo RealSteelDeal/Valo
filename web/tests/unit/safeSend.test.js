@@ -183,10 +183,10 @@ test('Meldungen: englische SDK- und PocketBase-Texte nie, eigene deutsche Texte 
 	const bad = await rec(400, { message: 'Failed to create record.', data: { name: { code: 'validation_required', message: 'Cannot be blank.' } } });
 	const forbidden = await rec(403, { message: 'Only superusers can perform this action.', data: {} });
 	const plain = await pb.collection('users').update('u1', { coach: {} }, { fetch: reply(400, { message: 'Failed to update record.', data: { coach: { code: 'vault_plain', message: 'Gesundheitsangaben werden nur verschlüsselt gespeichert.' } } }) }).catch((e) => e);
-	const consent = await rec(403, { message: 'Ohne deine Einwilligung …', data: { consent: { code: 'consent_required', message: 'Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen.' } } });
+	const consent = await rec(403, { message: 'Ohne deine Einwilligung …', data: { consent: { code: 'consent_required', message: 'Ohne deine Einwilligung speichert die App nichts. Bitte in der App einwilligen.' } } });
 	const own = await pb.send('/api/hr/key', { method: 'POST', fetch: reply(429, { message: 'Zu viele Anfragen.' }) }).catch((e) => e);
-	assert.equal(failReason(bad), 'Der Server hat die Eingabe nicht angenommen.');
-	assert.equal(failReason(forbidden), 'Für dein Konto nicht erlaubt.');
+	assert.equal(failReason(bad), 'Der Server hat die Eingabe nicht angenommen. Angaben prüfen und noch einmal versuchen.');
+	assert.equal(failReason(forbidden), 'Mit deinem Konto geht das nicht. Stimmt das nicht, einmal ab- und wieder anmelden.');
 	assert.equal(failReason(plain), 'Gesundheitsangaben werden nur verschlüsselt gespeichert.');
 	assert.match(failReason(consent), /^Ohne deine Einwilligung speichert/);
 	assert.equal(ownServerText(own), 'Zu viele Anfragen.');

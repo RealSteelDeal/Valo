@@ -259,7 +259,7 @@ test('Review E2: Export ohne Netz nennt den Stand und lädt bei „online“ neu
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await expect(daten.locator('[data-export-offline]')).toHaveCount(0);
 	// L-Z15: ohne Einheiten ein Satz statt „0 Einheiten“
-	await expect(daten.locator('[data-export-empty]')).toHaveText('Noch keine Einheiten. Die CSV gibt es nach deiner ersten Einheit.');
+	await expect(daten.locator('[data-export-empty]')).toHaveText('Noch keine Einheit. Die CSV gibt es nach deiner ersten Einheit.');
 });
 
 // ——— Freunde-Paket F4 (Konzept freunde.md 3.3, 3.4, 3.8, 3.9): Konto in den Einstellungen ———

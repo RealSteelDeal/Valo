@@ -100,6 +100,16 @@ func TestPlanTexts(t *testing.T) {
 	if days != "Mo Kraft · Mi Ausdauer · Sa Bonus" || n != 3 {
 		t.Fatalf("PlanDays: %q %d", days, n)
 	}
+	// Ausblick im Wochenrückblick, nach Art gebündelt (gleiche Fälle in wochenplan.test.js)
+	if got := WeekAhead(append(plan, PlanDay{Day: 1, Time: "19:00", Kind: "kraft"}), monday, nil); got != "Mo und Fr Kraft, Mi Ausdauer, Sa Bonus" {
+		t.Fatalf("WeekAhead: %q", got)
+	}
+	if got := WeekAhead([]PlanDay{{Day: 1, Kind: "kraft"}, {Day: 3, Kind: "kraft"}, {Day: 5, Kind: "kraft"}}, monday, nil); got != "Mo, Mi und Fr Kraft" {
+		t.Fatalf("WeekAhead drei Tage: %q", got)
+	}
+	if got := WeekAhead(plan, monday, []byte(`{"breaks":[{"from":"2026-12-21","to":"2026-12-27","at":"a"}]}`)); got != "" {
+		t.Fatalf("WeekAhead in der Pause: %q", got)
+	}
 	seen := map[string]bool{}
 	for i := 0; i < 3; i++ {
 		m := PlanMessage(days, n, monday, time.Date(2026, 12, 20+i, 19, 0, 0, 0, vienna))
@@ -111,7 +121,7 @@ func TestPlanTexts(t *testing.T) {
 	if len(seen) != len(planTexts) {
 		t.Fatal("alle Varianten")
 	}
-	if m := PlanMessage("Mo Kraft", 1, monday, time.Date(2026, 12, 21, 9, 0, 0, 0, vienna)); m.Title == "🗓️ Neue Woche, KW 52" && !strings.HasPrefix(m.Body, "1 Termin stehen") && !strings.HasPrefix(m.Body, "1 Termin") {
+	if m := PlanMessage("Mo Kraft", 1, monday, time.Date(2026, 12, 21, 9, 0, 0, 0, vienna)); m.Title == "🗓️ Neue Woche, KW 52" && !strings.HasPrefix(m.Body, "1 Termin steht bereit.") {
 		t.Fatal("Einzahl")
 	}
 	w := WithPlanAppend(WeeklyMessage(Week{Number: 51, Sessions: 2, Kraft: 2, KraftSoll: 2, NoShoulder: true}), monday)
@@ -172,6 +182,14 @@ func TestWeekPlanScheduled(t *testing.T) {
 		if strings.Contains(body(k), "planen") {
 			t.Errorf("%s ohne Anhang erwartet: %s", k, body(k))
 		}
+	}
+	for _, k := range []string{"review", "done", "off", "part"} {
+		if !strings.Contains(body(k), ". Nächste Woche: Mo und Do Kraft.") {
+			t.Errorf("%s ohne Ausblick: %s", k, body(k))
+		}
+	}
+	if strings.Contains(body("paused"), "Nächste Woche") {
+		t.Errorf("Pause-Woche mit Ausblick: %s", body("paused"))
 	}
 	if got["paused"]["title"] != "📊 Pause-Woche, KW 51" {
 		t.Fatalf("Pause-Woche: %v", got["paused"])

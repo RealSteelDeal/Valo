@@ -119,11 +119,11 @@ export function serverReason(e) {
 	if (own) return own;
 	const s = Number(e?.status) || 0;
 	if (s === 401) return 'Anmeldung abgelaufen – bitte neu anmelden.';
-	if (s === 403) return 'Für dein Konto nicht erlaubt.';
+	if (s === 403) return 'Mit deinem Konto geht das nicht. Stimmt das nicht, einmal ab- und wieder anmelden.';
 	if (s === 404) return 'Nicht mehr vorhanden – bitte neu laden.';
 	if (s === 429) return 'Gerade zu viele Anfragen – gleich noch einmal versuchen.';
 	if (s >= 500) return 'Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.';
-	return 'Der Server hat die Eingabe nicht angenommen.';
+	return 'Der Server hat die Eingabe nicht angenommen. Angaben prüfen und noch einmal versuchen.';
 }
 
 /** Netzfehler des Browsers („Failed to fetch“, „Load failed“, „NetworkError …“) bzw. Abbruch, ohne Antwort des Servers. */

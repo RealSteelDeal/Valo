@@ -204,11 +204,13 @@ export function weekLine(week) {
  */
 export function plannedLine(days = []) {
 	// wie das Soll: Bonus-Tage zählen nicht mit, sie stehen extra (UX-Prüfung S12)
-	const soll = days.filter((d) => d.planned && !d.bonus);
+	const all = days.filter((d) => d.planned && !d.bonus);
+	const soll = all.filter((d) => !d.paused);
+	const paused = all.length - soll.length; // pausierte Termine zählen nicht zum Soll (S-004)
 	const kraft = soll.filter((d) => d.planned === 'kraft').length;
 	const aus = soll.filter((d) => d.planned === 'ausdauer').length;
-	const bonus = days.filter((d) => d.planned && d.bonus).length;
-	const parts = [kraft ? `${kraft}× Kraft` : '', aus ? `${aus}× Ausdauer` : '', bonus ? `${bonus}× Bonus` : ''].filter(Boolean);
+	const bonus = days.filter((d) => d.planned && d.bonus && !d.paused).length;
+	const parts = [kraft ? `${kraft}× Kraft` : '', aus ? `${aus}× Ausdauer` : '', bonus ? `${bonus}× Bonus` : '', paused ? `${paused} ${paused === 1 ? 'Termin' : 'Termine'} pausiert` : ''].filter(Boolean);
 	return parts.length ? `Diese Woche geplant: ${parts.join(' · ')}` : '';
 }
 
@@ -405,7 +407,7 @@ export function moveChoices(days, slot, now = new Date()) {
 		if (d.i < ti || d.before) return { ...base, ok: false, why: 'vorbei' };
 		if (d.paused) return { ...base, ok: false, why: 'pausiert' };
 		const other = d.slots.find((x) => x !== slot) || null;
-		if (other) return { ...base, ok: false, why: `schon ${KIND_WORD[other.kind] || 'geplant'}` };
+		if (other) return { ...base, ok: false, why: `${d.i === ti ? 'heute' : 'schon'} ${KIND_WORD[other.kind] || 'geplant'}` };
 		if (d.entries.length) return { ...base, ok: false, why: `schon ${KIND_WORD[dayKind(d.entries)]}` };
 		if (slot?.kind !== 'kraft') return { ...base, ok: true, why: '', text: '', gap: 7 };
 		const prev = Math.max(-Infinity, ...kraftAt.filter((k) => k < d.i));
@@ -418,8 +420,8 @@ export function moveChoices(days, slot, now = new Date()) {
 		if (gp === 1 && gn === 1) text = 'Zwischen zwei Kraft-Einheiten, ohne Pause.';
 		else if (gn === 1) text = `Am ${nn} ist gleich wieder Kraft.`;
 		else if (gp === 1) text = `Direkt nach Kraft am ${pn}.`;
-		else if (nn) text = `Bis ${nn} ${restDays(gn - 1)} Pause.`;
-		else if (pn) text = `Nach Kraft am ${pn} ${restDays(gp - 1)} Pause.`;
+		else if (nn) text = `Bis ${nn} ${restDays(gn - 1)} Erholung.`;
+		else if (pn) text = `Nach Kraft am ${pn} ${restDays(gp - 1)} Erholung.`;
 		return { ...base, ok: true, why: '', text, gap: Math.min(gp, gn) };
 	});
 	const free = out.filter((o) => o.ok);

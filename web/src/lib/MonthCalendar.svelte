@@ -26,6 +26,11 @@
 	const marks = $derived(dayMarks(rows));
 	const weeks = $derived(monthGrid(y, m));
 	const line = $derived(monthLine(rows, y, m));
+	const legend = $derived.by(() => {
+		const list = [...marks].filter(([key]) => key.startsWith(`${y}-${String(m + 1).padStart(2, '0')}`)).map(([, v]) => v);
+		return [['k', 'Kraft', 'kraft'], ['a', 'Ausdauer', 'ausdauer'], ['o', 'Sonstige Aktivität', 'outside']].filter(([, , f]) => list.some((v) => v[f]));
+	});
+	const hasPause = $derived(weeks.flat().some((d) => d && pauseDay(dayKey(d))));
 	const pickedMark = $derived(picked ? marks.get(picked) : null);
 	const pickedPause = $derived(picked ? pauseDay(picked) : null);
 	const pauseWord = (p) => reasonLabel(p.reason) || 'Pause';
@@ -63,7 +68,8 @@
 				{#if !d}
 					<span class="day out" aria-hidden="true"></span>
 				{:else if dayKey(d) > todayKey}
-					<span class="day future" aria-hidden="true"><span class="num">{d.getDate()}</span></span>
+					<!-- künftige Tage einer Pause ebenso gestreift, damit Kalender und Liste denselben Zeitraum zeigen (S-016) -->
+					<span class="day future" class:paused={!!pauseDay(dayKey(d))} data-hatch={pauseDay(dayKey(d)) ? '' : undefined} aria-hidden="true"><span class="num">{d.getDate()}</span></span>
 				{:else}
 					{@const mk = marks.get(dayKey(d))}
 					{@const pz = pauseDay(dayKey(d))}
@@ -80,6 +86,8 @@
 			{/each}
 		{/each}
 	</div>
+	<!-- Punkte erklärt, nur die Arten, die der Monat zeigt (V-015) -->
+	{#if legend.length || hasPause}<ul class="leg" aria-label="Zeichen im Kalender">{#each legend as [k, text] (k)}<li><span class="dot {k}" aria-hidden="true"></span>{text}</li>{/each}{#if hasPause}<li><span class="hatch" aria-hidden="true"></span>Pause</li>{/if}</ul>{/if}
 	{#if !month}<p class="cline" data-testid="month-line">{line}</p>{/if}
 	{#if picked}
 		<div class="pick" data-testid="day-pick">
@@ -107,7 +115,8 @@
 	.day { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 44px; min-width: 0; padding: 2px 0; border: 0; border-radius: var(--radius-md, 10px); background: transparent; color: var(--foreground); font: inherit; }
 	.day.future, .day.out { color: var(--muted-foreground); opacity: 0.5; }
 	.day.today .num { font-weight: 700; color: var(--primary-ink); }
-	.day.paused { background: repeating-linear-gradient(135deg, var(--muted) 0 4px, transparent 4px 8px); }
+	.hatch { width: 16px; height: 12px; border: 1px solid var(--border); border-radius: 4px; }
+	.day.paused, .hatch { background: repeating-linear-gradient(135deg, var(--muted) 0 4px, transparent 4px 8px); }
 	@media (hover: hover) and (pointer: fine) { .day.paused:hover { background-color: var(--hover-tint); } }
 	.day.sel { background: var(--accent); }
 	.num { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
@@ -117,6 +126,8 @@
 	.dot.a { background: var(--info); }
 	.dot.o { border: 1.5px solid var(--info); }
 	.dots :global(.pend) { width: 10px; height: 10px; color: var(--muted-foreground); }
+	.leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--muted-foreground); }
+	.leg li { display: inline-flex; align-items: center; gap: 6px; }
 	.cline { margin: 10px 0 0; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.pick { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
 	.phead { margin: 0 0 4px; font-size: var(--fs-md); font-weight: 600; }

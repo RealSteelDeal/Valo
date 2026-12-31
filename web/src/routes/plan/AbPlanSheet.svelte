@@ -32,7 +32,7 @@
 			</ul>
 			{#if abProposal.wednesday}
 				<label class="abswitch">
-					<span><b>Mittwoch: Ausdauer zählt zum Soll</b><small>Aus: Bonus-Tag, zählt nicht zum Soll</small></span>
+					<span><b>Mittwoch: Ausdauer zählt zum Soll</b><small>Aus: freiwillig, als Bonus</small></span>
 					<input type="checkbox" role="switch" class="switch" bind:checked={() => wedCounts, (v) => (pl.wedCounts = v)} />
 				</label>
 			{/if}

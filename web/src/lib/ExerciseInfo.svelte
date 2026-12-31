@@ -55,7 +55,7 @@
 		{/if}
 		{#if steps.length}
 			<section>
-				<h3>So geht's</h3>
+				<h3>So geht’s</h3>
 				<ol>{#each steps as step, i (i)}<li>{step}</li>{/each}</ol>
 			</section>
 		{/if}

@@ -18,7 +18,7 @@ func TestTextsMatchSharedTable(t *testing.T) {
 	var table struct {
 		Kraft, Ausdauer, Bonus, Catchup, WeeklyEmpty, Plan                                                           []text
 		WeeklyAll, WeeklySome, WeeklyNone, WeeklyNeutral, Test, Weigh, WeeklyPaused, PauseEndKraft, PauseEndAusdauer text
-		PlanAppend                                                                                                   string
+		PlanAppend, WeekAhead                                                                                        string
 	}
 	if err := json.Unmarshal(raw, &table); err != nil {
 		t.Fatal(err)
@@ -28,7 +28,7 @@ func TestTextsMatchSharedTable(t *testing.T) {
 		"catchup": {table.Catchup, catchUpTexts}, "weeklyEmpty": {table.WeeklyEmpty, weeklyEmptyTexts},
 		"weeklyAll": {table.WeeklyAll, weeklyAll}, "weeklySome": {table.WeeklySome, weeklySome},
 		"weeklyNone": {table.WeeklyNone, weeklyNone}, "weeklyNeutral": {table.WeeklyNeutral, weeklyNeutral}, "test": {table.Test, testText}, "weigh": {table.Weigh, weighText},
-		"weeklyPaused": {table.WeeklyPaused, weeklyPaused}, "plan": {table.Plan, planTexts}, "planAppend": {table.PlanAppend, planAppend}, "pauseEndKraft": {table.PauseEndKraft, pauseEndKraft}, "pauseEndAusdauer": {table.PauseEndAusdauer, pauseEndAusdauer},
+		"weeklyPaused": {table.WeeklyPaused, weeklyPaused}, "plan": {table.Plan, planTexts}, "planAppend": {table.PlanAppend, planAppend}, "weekAhead": {table.WeekAhead, weekAhead}, "pauseEndKraft": {table.PauseEndKraft, pauseEndKraft}, "pauseEndAusdauer": {table.PauseEndAusdauer, pauseEndAusdauer},
 	} {
 		if !reflect.DeepEqual(pair[0], pair[1]) {
 			t.Errorf("%s weicht von messages.json ab", name)
@@ -68,7 +68,7 @@ func TestReminderRotation(t *testing.T) {
 // Wochenrückblick: Lob je nach Stand, neutral ohne Ziel und ab Schulter Ø 4 (Prinzip 12).
 func TestWeeklyStates(t *testing.T) {
 	base := Week{Number: 50, Sessions: 3, NoShoulder: true}
-	calm := "Kraft 3/3 · Ausdauer 90/90\u00a0min · Schulter Ø 4. Schau dir die Details an."
+	calm := "Kraft 3/3 · Ausdauer 90/90\u00a0min · Schulter Ø 4."
 	cases := []struct {
 		name             string
 		kraft, kraftSoll int
@@ -79,10 +79,10 @@ func TestWeeklyStates(t *testing.T) {
 	}{
 		{"beide Ziele", 3, 3, 90, 90, 1, "📊 Volle Woche! KW 50", "Alles abgeliefert: Kraft 3/3 · Ausdauer 90/90\u00a0min."},
 		{"gerundet erreicht", 3, 3, 89.6, 90, 1, "📊 Volle Woche! KW 50", "Alles abgeliefert: Kraft 3/3 · Ausdauer 90/90\u00a0min."},
-		{"ein Ziel", 3, 3, 45, 90, 1, "📊 Starke Woche, KW 50", "Kraft 3/3 · Ausdauer 45/90\u00a0min. Da geht nächste Woche noch was."},
+		{"ein Ziel", 3, 3, 45, 90, 1, "📊 Starke Woche, KW 50", "Kraft 3/3 · Ausdauer 45/90\u00a0min. Da geht noch was."},
 		{"kein Ziel erreicht", 1, 3, 30, 90, 1, "📊 Dran geblieben, KW 50", "Kraft 1/3 · Ausdauer 30/90\u00a0min. Jede Einheit zählt."},
 		{"nur Kraftziel, erreicht", 2, 2, 20, 0, 1, "📊 Volle Woche! KW 50", "Alles abgeliefert: Kraft 2/2 · Ausdauer 20\u00a0min."},
-		{"kein Ziel gesetzt", 2, 0, 45, 0, 1, "📊 Deine Woche, KW 50", "Kraft 2 · Ausdauer 45\u00a0min. Schau dir die Details an."},
+		{"kein Ziel gesetzt", 2, 0, 45, 0, 1, "📊 Deine Woche, KW 50", "Kraft 2 · Ausdauer 45\u00a0min."},
 		{"Schulter ab 4: kein Lob", 3, 3, 90, 90, 4, "📊 Deine Woche, KW 50", calm},
 	}
 	for _, c := range cases {

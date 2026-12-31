@@ -239,9 +239,9 @@
 						<input type="checkbox" role="switch" class="switch" checked={form.counts} onchange={(e) => (form = { ...form, counts: e.currentTarget.checked })} />
 					</label>
 				{/if}
-				<p class="foot mute">
-					{#if reminder}<b>Erinnerung:</b>{' '}Nur, wenn der Termin noch nicht erledigt ist.{:else}Erinnerungen sind aus –{' '}<a href="/einstellungen/mitteilungen">Einstellungen</a>{/if}
-				</p>
+				{#if form.routine}<p class="foot mute">
+					{#if reminder}Eine Erinnerung kommt nur, wenn die Einheit dann noch offen ist.{:else}Erinnerungen sind aus.{' '}<a href="/einstellungen/mitteilungen">Mitteilungen ansehen</a>{/if}
+				</p>{/if}
 				{#if err}<Message kind="error">{err}</Message>{/if}
 				<div class="tl-sheet-foot mbar">
 					<NetOnly verb="Wochenplan ändern" />

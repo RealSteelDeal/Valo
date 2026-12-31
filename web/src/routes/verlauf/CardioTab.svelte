@@ -1,6 +1,6 @@
 <script>
 	import { radioGroup } from '$lib/radioGroup.js';
-	import { fmtNum } from '$lib/chart';
+	import { fmtNum, focusMin } from '$lib/chart';
 	import StartEmpty from '$lib/StartEmpty.svelte';
 	import LineChart from '$lib/LineChart.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
@@ -51,7 +51,7 @@
 	</section>
 	{#if cRole === 'warm'}<p class="mute cnote" data-testid="cardio-warm">{cWarmLabel} zählt nicht für Bestwerte und Ziele.</p>{/if}
 	{#if cShortMax && !cBests.length}<p class="mute cnote" data-testid="cardio-short">Bestwerte ab 10&nbsp;min · deine Ausdauer-Teile dauern {fmtNum(cShortMax, 0)}&nbsp;min</p>{/if}
-	{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, {metricLabel('level', cDevice)}, Tempo oder Distanz ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
+	{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, {metricLabel('level', cDevice)}, Tempo oder Strecke ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
 	{#if cJourney}
 		<section class="cjourney" data-testid="cardio-journey">
 			<h3>Von Anfang bis heute <span class="sub">seit {fmtDay(cJourney.first)} · {cJourney.count}&nbsp;{cJourney.count === 1 ? 'Teil' : 'Teile'}</span></h3>
@@ -92,13 +92,14 @@
 				points={cSeries.map((p) => ({ date: p.date, value: p.value, pending: p.pending }))}
 				label="{cTabs.find((t) => t.key === cDevice)?.label}: {metricLabel(cKey, cDevice)} über {cSeries.length} Teile"
 				unit={CARDIO_METRICS[cKey].unit}
+				yMin={focusMin(cSeries.map((p) => p.value))}
 				fmt={(v) => (CARDIO_METRICS[cKey].fmt ? CARDIO_METRICS[cKey].fmt(v) : fmtNum(v, CARDIO_METRICS[cKey].digits ?? 1))}
 			/>
 			<div class="facts">
 				<!-- „Letztes Mal“ nur, wenn „Von Anfang bis heute“ ihn nicht schon zeigt (V10) -->
 				{#if !cJourney?.rows.some((r) => r.key === cKey)}<div><span class="k">Letztes Mal</span><b>{metricText(cKey, cSeries[cSeries.length - 1].value, cDevice)}</b></div>{/if}
 				<div><span class="k">{periodLabel(cPeriod)}</span><b>{fmtNum(cTotals.minutes, 0)}&nbsp;min</b></div>
-				<div><span class="k">{cTotals.distance ? 'Distanz' : 'Teile'}</span><b>{#if cTotals.distance}{fmtNum(cTotals.distance, 1)}&nbsp;km{:else}{cTotals.count}{/if}</b></div>
+				<div><span class="k">{cTotals.distance ? 'Strecke' : 'Teile'}</span><b>{#if cTotals.distance}{fmtNum(cTotals.distance, 1)}&nbsp;km{:else}{cTotals.count}{/if}</b></div>
 			</div>
 		</section>
 	{:else}
@@ -138,7 +139,7 @@
 {:else if !entries.some((e) => e.cardio?.length)}
 	<StartEmpty icon={HeartPulse} text="Nach deiner ersten Einheit siehst du hier, wie sich deine Ausdauer entwickelt." class="vempty" data-empty="" />
 {:else}
-	<EmptyState icon={HeartPulse} size="small" text="Noch keine Ausdauer-Werte. Trag Watt, Tempo oder Distanz in der Einheit am Timer oder im Abschluss ein." class="vempty" />
+	<EmptyState icon={HeartPulse} size="small" text="Noch keine Ausdauer-Werte. Trag Watt, Tempo oder Strecke in der Einheit am Timer oder im Abschluss ein." class="vempty" />
 {/if}
 
 <style>

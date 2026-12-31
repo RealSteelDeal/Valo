@@ -37,11 +37,11 @@ test('L-E05: nur Einträge vor dem Stichtag, neueste zuerst, Gewichte der Arbeit
 test('L-E05: Wahl je Bezug, Wortliste (je Hantel, mit Stange, nie „je Hand“)', () => {
 	const kh = reviewChoices(ex('kh_bank'));
 	assert.equal(kh.ref, 'per_dumbbell');
-	assert.deepEqual(kh.options.map((o) => o.label), ['stimmt (je Hantel)', 'war gesamt, halbieren']);
+	assert.deepEqual(kh.options.map((o) => o.label), ['Stimmt (je Hantel)', 'War gesamt, halbieren']);
 	assert.equal(kh.fix(32), 16);
 	assert.equal(kh.fix(27.5), 13.75);
 	const lh = reviewChoices(ex('lh_bank'));
-	assert.deepEqual(lh.options.map((o) => o.label), ['stimmt (mit Stange)', 'ohne Stange, + 20 kg']);
+	assert.deepEqual(lh.options.map((o) => o.label), ['Stimmt (mit Stange)', 'Ohne Stange, + 20 kg']);
 	assert.equal(lh.fix(40), 60);
 	assert.equal(reviewChoices(ex('lh_bank'), { base: 15, sides: 2 }).fix(40), 55);
 	assert.equal(reviewChoices(ex('bp')), null);

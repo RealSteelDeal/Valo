@@ -191,7 +191,7 @@ const swapOf = (e, itemId) => (e.planTrace?.swaps || []).find((s) => s.item === 
 // ---------- Kontext ----------
 
 function context(input) {
-	const { list = [], exercises = [], coach = {}, goalLog = [], plan = [], entries = [], tips = {}, now = new Date(), legacy, profile = {}, body = [], phaseKey = 'a', hold = false } = input;
+	const { list = [], exercises = [], coach = {}, goalLog = [], plan = [], entries = [], tips = {}, now = new Date(), legacy, profile = {}, body = [], goalStart = null, phaseKey = 'a', hold = false } = input;
 	const past = shoulderEntries(entries || [], asksShoulder(coach || {}, legacy)).filter((e) => serverDate(e.started) <= now).sort((a, b) => serverDate(a.started) - serverDate(b.started));
 	const own = list.filter(isOwnRoutine);
 	const coachOk = isObj(coach) && !coach.cleared ? coach : {};
@@ -217,7 +217,7 @@ function context(input) {
 		mctx, plainCtx: ease.floor ? { ...mctx, ease: NO_EASE } : null, weeks, pause, planned, goalOfWeek, goalNow, volume, data,
 		age: ageOf(profile, now),
 		// Ziele (U6, ziele-steuerung.md Z1/Z3): nur S6–S9 nutzen sie; ohne Ziele wie bisher
-		gw: goalWeights(coachOk, { weight: currentWeight(profile, body), goalKg: profile?.goal_kg }),
+		gw: goalWeights(coachOk, { weight: currentWeight(profile, body), goalKg: profile?.goal_kg, log: body, start: goalStart }),
 		long: new Set(), shortened: new Set(), fired: new Set(), s6Blocks: new Set()
 	};
 }
@@ -392,7 +392,7 @@ function s4(c) {
 	if (c.hold && holdAllowed(c)) {
 		const edits = kraftDays.slice(1).map((e) => ({ type: 'dayOptional', day: e.day, routine: routineFor(e, c.own).id, from: false, to: true }));
 		const after = goalFromPlan(applyPlanChanges(c.plan, [{ edits }], c.own).plan, c.own, { phaseKey: c.phaseKey, exercises: c.exercises });
-		out.push(row('S4', { id: 'halten', cat: 'plan', label: 'Bonus', title: 'Halteplan: 1× Kraft', reason: 'Unter der Leitlinie von mindestens 2× Kraft – nur zum Halten.',
+		out.push(row('S4', { id: 'halten', cat: 'plan', label: 'Soll senken', title: 'Halteplan: 1× Kraft', reason: 'Unter der Leitlinie von mindestens 2× Kraft – nur zum Halten.',
 			lines: [...lines, `Soll Kraft ${before.kraft} → ${after.kraft}`, `Soll Ausdauer ${before.zone2} → ${after.zone2}\u00a0min`],
 			note: 'Halten reicht Jüngeren laut Übersichtsarbeit mit 1 Einheit pro Woche, solange die Last bleibt; Ältere brauchen dafür womöglich 2.', sources: [35, 6, 3, 'G'], edits, goal: { before, after }, hold: true }));
 	}
@@ -1092,7 +1092,7 @@ const sortRows = (rows) => rows.map((r, i) => [r, i]).sort((a, b) => CATS.indexO
 
 /**
  * Abgleich. ctx: { list (Routinen bzw. Vorlagen), exercises, coach, goalLog, plan (notify.plan), entries (buildEntries inkl.
- * Outbox), tips (users.tips), now, legacy, profile, body (users.body_log, aktuelles Gewicht für Ziele), phaseKey, hold (Halteplan ausdrücklich gewünscht) }.
+ * Outbox), tips (users.tips), now, legacy, profile, body (users.body_log, aktuelles Gewicht für Ziele), goalStart (users.body_more.goal), phaseKey, hold (Halteplan ausdrücklich gewünscht) }.
  * → { head (S22 oder null), routines: [{ id, name, planned, changes, data: { entries, traced, unknown, older } }],
  *     week: changes, skipped: { unknown, older }, holdOffer (S4 hat ausgelöst, Halteplan auf Wunsch möglich),
  *     trainedWeeks (Wochen mit Einheit im Fenster, höchstens WINDOW), ease (Kopfzeile der BMI-Automatik oder null) }

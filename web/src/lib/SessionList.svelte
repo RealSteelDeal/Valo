@@ -164,7 +164,7 @@
 		].sort((a, b) => b.started - a.started);
 		return list;
 	});
-	const choices = $derived(routineChoices(flat, Object.fromEntries(catalog.templates.map((t) => [t.id, t.name]))));
+	const choices = $derived(routineChoices(flat, Object.fromEntries(catalog.templates.map((t) => [t.id, routineLabel(t.name)]))));
 	// Eine gemerkte Routine ohne Einheiten (z. B. alle gelöscht) gilt als „Alle Routinen“
 	const picked = $derived(choices.find((c) => c.key === routineV) ?? null);
 	const shown = $derived(picked ? filterRows(flat, picked.key) : flat);
@@ -292,7 +292,7 @@
 	{:else if !rows.length && !offline}
 		<!-- Leerzustand (Einfach 3.3, R7 EmptyState): Titel, ein Satz, eine Aktion -->
 		<!-- L-V24/L-T77: ein Satz, Outline „Einheit starten“; läuft eine Einheit, „Einheit fortsetzen“ (L-V27) -->
-		<StartEmpty icon={ListChecks} photo={placePhoto('willkommen')} title="Noch keine Einheiten" text="Starte deine erste Einheit oder trag eine vergangene nach." size="large" card class="slist-empty" data-empty="" />
+		<StartEmpty icon={ListChecks} photo={placePhoto('willkommen')} title="Noch keine Einheit" text="Starte deine erste Einheit oder trag eine vergangene nach." size="large" card class="slist-empty" data-empty="" />
 	{:else}
 		<Segment options={[{ key: 'liste', label: 'Liste' }, { key: 'kalender', label: 'Kalender' }]} bind:value={view} label="Ansicht" size="sm" class="lview" onchange={writeListView} />
 		{#if choices.length > 1}

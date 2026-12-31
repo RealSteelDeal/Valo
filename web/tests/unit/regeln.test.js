@@ -493,3 +493,77 @@ test('„z. B.“ immer mit geschütztem Leerzeichen, in allen Dateien unter src
 	assert.ok(!zbRule({ text: 'z.\u00a0B. Kniebeuge' }));
 	assert.deepEqual(check(zbRule), []);
 });
+
+// ---------- 9. Kriterien aus der Prüfung vom 23. 12. 2026, die sich statisch prüfen lassen (Lukas 31. 12. 2026) ----------
+
+test('Schätzungen heißen „ca.“, nie „≈“', () => {
+	assert.deepEqual(check((t) => /≈/.test(t.text) && '„ca.\\u00a0“ statt „≈“'), []);
+});
+
+/** „65/min“ steht ohne Leerzeichen, „65 /min“ bricht am Zeilenende. */
+const perMinute = (t) => /(\d|⟨x⟩) \/(min|h|Woche)\b/.test(t.text) && 'geschütztes Leerzeichen vor dem Schrägstrich';
+test('„/min“ hängt an seiner Zahl', () => {
+	assert.ok(perMinute({ text: 'Ø ⟨x⟩ /min' }));
+	assert.ok(!perMinute({ text: 'Ø 120/min' }));
+	assert.deepEqual(check(perMinute), []);
+});
+
+/** Apostroph „’“, Anführung „…“ und Auslassung „…“ statt der Schreibmaschinen-Zeichen; englische Eigennamen ausgenommen. */
+const typoRule = (t) => {
+	if (/\p{L}'\p{L}/u.test(t.text)) return 'Apostroph „’“';
+	if (/(^|[\s(])"\p{L}[^"]*"/u.test(t.text)) return 'Anführung „…“';
+	return /\p{L}\s?\.\.\.(?=\s|$)/u.test(t.text) && 'Auslassung „…“';
+};
+const TYPO_ALLOW = [
+	['lib/exerciseNames.js', "Farmer's Walk", 'Name der Übung'],
+	['lib/sources.js', "ACSM's", 'englischer Titel einer Studie'],
+	['lib/stockPhotos.credits.js', /./, 'Namen der Fotografen und Firmen']
+];
+test('Typografische Zeichen: Apostroph, Anführung, Auslassungspunkte', () => {
+	assert.ok(typoRule({ text: "So geht's" }));
+	assert.ok(!typoRule({ text: 'So geht’s' }));
+	assert.ok(typoRule({ text: 'Tippe auf "Weiter"' }));
+	assert.ok(typoRule({ text: 'Wird geladen ...' }));
+	assert.deepEqual(check(typoRule, TYPO_ALLOW), []);
+});
+
+test('Monatsnamen de-AT: „Jänner“, nie „Januar“ oder „Feber“', () => {
+	assert.deepEqual(check((t) => /\b(Januar|Feber)\b/.test(t.text) && '„Jänner“ bzw. „Februar“'), []);
+});
+
+test('Leerstände in der Einzahl: „Noch keine Einheit“, nicht „Noch keine Einheiten“', () => {
+	assert.deepEqual(check((t) => /^Noch keine Einheiten\b/.test(t.text) && 'Einzahl'), []);
+});
+
+test('Fehler am Feld: jede Kennung eines Fehlertexts hängt über aria-describedby an ihrem Feld', () => {
+	const open = [];
+	for (const [file, src] of Object.entries(SOURCES)) {
+		if (!file.endsWith('.svelte')) continue;
+		for (const [, id] of src.matchAll(/<p[^>]*\sclass="[^"]*\berr\b[^"]*"[^>]*\sid="([\w-]+)"/g)) {
+			const uses = src.split(id).length - 1;
+			if (uses < 2) open.push(`${file}: ${id}`);
+		}
+	}
+	assert.deepEqual(open, []);
+});
+
+/** Deutsche Sätze des Servers, die die App wörtlich zeigt (Konstanten msg… und Fehlerantworten). */
+const GO = new URL('../../../backend', import.meta.url).pathname;
+const serverTexts = readdirSync(GO, { recursive: true })
+	.filter((f) => f.endsWith('.go') && !f.endsWith('_test.go'))
+	.flatMap((file) => readFileSync(join(GO, file), 'utf8').split('\n').flatMap((l, i) => {
+		if (!/\bmsg[A-Z]\w*\s*=|(BadRequest|Forbidden|Unauthorized|NotFound|TooManyRequests|InternalServer|Api)Error\(/.test(l)) return [];
+		return [...l.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => ({ file, line: i + 1, where: 'go', text: m[1].replaceAll('\\u00a0', '\u00a0') })).filter((t) => /\p{L} \p{L}/u.test(t.text));
+	}));
+
+test('Texte des Servers: dieselben Regeln wie App-Texte (Ton, Einheiten, nächster Schritt, Wortwahl)', () => {
+	assert.ok(serverTexts.length > 30, `nur ${serverTexts.length} Texte gefunden`);
+	const bad = [];
+	for (const t of serverTexts) {
+		const hit = toneRule(t) || phraseRule(t) || digitUnit(t) || zbRule(t) || typoRule(t)
+			|| (/\d (MB|kB|GB)\b/.test(t.text) && 'Zahl und Einheit mit \\u00a0')
+			|| (/\bzustimmen\b|\baktivieren\b|\bUpload\b|\bLogin\b/.test(t.text) && 'Wortliste');
+		if (hit) bad.push(`${t.file}:${t.line} ${hit} · ${t.text}`);
+	}
+	assert.deepEqual(bad, []);
+});

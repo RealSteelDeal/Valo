@@ -80,7 +80,7 @@ test('M-13: dieselben Fälle wie RoutineLabel in Go (backend/push/testdata/routi
 
 test('Zahl und Einheit bleiben zusammen (L-V21-Helfer)', () => {
 	assert.equal(unit(76, 'min'), `76${NB}min`);
-	assert.equal(unit(308, 'kcal', { approx: true }), `≈${NB}308${NB}kcal`);
+	assert.equal(unit(308, 'kcal', { approx: true }), `ca.${NB}308${NB}kcal`);
 	assert.equal(unit(62.5, 'kg'), `62,5${NB}kg`);
 	assert.equal(unit(16, 'kg je Hantel'), `16${NB}kg${NB}je${NB}Hantel`);
 	assert.equal(times(2, 'Kraft'), `2×${NB}Kraft`);

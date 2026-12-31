@@ -128,6 +128,7 @@ for (const [mode, tok] of Object.entries(MODES)) {
 		const need = (a, b) => { if (contrast(tok[a], tok[b]) < 3) bad.push(`${a} gegen ${b}: ${contrast(tok[a], tok[b]).toFixed(2)}`); };
 		for (const r of ROLES) for (const s of [...SURFACES, ...SOFTS]) need(r[0], s);
 		for (const s of [...SURFACES, ...SOFTS]) need('--icon', s);
+		need('--switch-thumb-on', '--primary'); // Schalter „an“: Knopf gegen Spur (U-026)
 		for (let i = 1; i <= 5; i++) for (const s of ['--background', '--card', '--muted']) need(`--chart-${i}`, s);
 		for (const s of ['--background', '--card', '--muted']) need('--control-border', s);
 		for (const s of [...SURFACES, ...SOFTS]) need('--ring', s);

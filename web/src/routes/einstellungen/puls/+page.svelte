@@ -156,7 +156,7 @@
 		<div class="card tl-set" id="pulsgurt">
 			{#if measuring}
 				{#if measuring.since}
-					<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left}&nbsp;s · {measuring.bpm ?? '–'} /min</p>
+					<p role="status"><b>Ruhig sitzen …</b> noch {measuring.left}&nbsp;s · {measuring.bpm ?? '–'}&nbsp;/min</p>
 				{:else}
 					<p class="mute">Die 2 Minuten beginnen mit dem ersten Messwert.</p>
 					<BeltStatus status={measuring.state} />

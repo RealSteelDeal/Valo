@@ -26,3 +26,6 @@ export function serverDate(v) {
 	if (v == null) return new Date(NaN);
 	return new Date(typeof v === 'string' ? v.replace(' ', 'T') : v);
 }
+
+/** Monatsnamen wie in den Datumsangaben der App (de-AT, „Jänner“); die einzige Liste (U-007). */
+export const MONTH_NAMES = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];

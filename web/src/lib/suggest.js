@@ -182,15 +182,15 @@ function currentKraft(current, exercises, phaseKey) {
 }
 
 /** Ziele des Profils mit dem aktuellen Gewicht (neuester Eintrag im Körper-Tab, sonst Profil) und dem Zielgewicht. */
-const goalsOf = (coach, profile, body) => goalWeights(coach, { weight: currentWeight(profile, body), goalKg: profile?.goal_kg });
+const goalsOf = (coach, profile, body, goalStart) => goalWeights(coach, { weight: currentWeight(profile, body), goalKg: profile?.goal_kg, log: body, start: goalStart });
 
 /**
  * Rahmen des Vorschlags (Schritt 1): Krafttage, Ausdauertage, Minuten, Aufteilung – auch Vorbelegung im Sheet.
  * Ohne eigene Angabe zu Ausdauertagen folgt die Vorgabe dem Ausdauer-Wochenziel der Ziele (höchstens 2, A23), sonst 1.
  */
-export function frameOf({ coach = {}, exercises = [], current = { plan: [], list: [] }, phaseKey, profile = {}, body = [] } = {}) {
+export function frameOf({ coach = {}, exercises = [], current = { plan: [], list: [] }, phaseKey, profile = {}, body = [], goalStart = null } = {}) {
 	const kraft = defaultKraftDays(coach);
-	const target = Number.isInteger(coach?.days?.ausdauer) ? null : goalsOf(coach, profile, body).endurance;
+	const target = Number.isInteger(coach?.days?.ausdauer) ? null : goalsOf(coach, profile, body, goalStart).endurance;
 	const ausdauer = Number.isInteger(coach?.days?.ausdauer) ? coach.days.ausdauer : target ? enduranceDays(target, kraft) : 1;
 	let minutes = coach?.minutes;
 	if (!MINUTES.includes(minutes)) {
@@ -552,15 +552,15 @@ const uniqueName = (name, taken) => {
  *     goals: null | { line, reasons: [Reason], target, planned } }
  * Reason: { text, sources: [n | 'G' | 'F' | 'eigen'] }
  */
-export function suggestPlan({ coach = {}, profile = {}, body = [], exercises = [], entries = [], current = { plan: [], list: [] }, now = new Date(), phaseKey, legacy, cardioLast = {} } = {}) {
+export function suggestPlan({ coach = {}, profile = {}, body = [], goalStart = null, exercises = [], entries = [], current = { plan: [], list: [] }, now = new Date(), phaseKey, legacy, cardioLast = {} } = {}) {
 	const ease = easeOf({ coach, profile, body });
 	const ctx = makeCtx({ coach, exercises, entries, now, legacy, ease });
 	// „Stoßbelastung“ (B4, A13): Rad vorbelegen, nur wenn die letzte Wahl der Rolle Laufband laufen ist oder fehlt (G);
 	// draußen (ohne Cardiogerät) bleibt „gehen“. tl-cardio-last: { warm, cardio }, als Option, damit es rein bleibt.
 	const radFor = (last) => (ease.impact && cardioGear(ctx) && (!last || last === 'laufband_laufen') ? 'rad' : '');
 	ctx.cardioPick = { warm: radFor(cardioLast?.warm), main: radFor(cardioLast?.cardio) };
-	const gw = goalsOf(coach, profile, body);
-	const frame = frameOf({ coach, exercises, current, phaseKey, profile, body });
+	const gw = goalsOf(coach, profile, body, goalStart);
+	const frame = frameOf({ coach, exercises, current, phaseKey, profile, body, goalStart });
 	const { kraft: k } = frame;
 	let a = frame.ausdauer;
 	const minutes = frame.minutes;
@@ -834,7 +834,7 @@ function goalsResult(gw, { kraft, seq, a, endurance, enduranceMin, planned, heav
 		reasons.push({ text: kept ? `${head}: Beim Kürzen kommt die Ausdauer (bis 15\u00a0min) vor den Sätzen dran.` : `${head}: Ausdauer passt bei den Kraft-Einheiten nicht in die Zeit; beim Kürzen kam sie vor den Sätzen dran.`, sources: ['G'] });
 	}
 	if (gw.w.ruecken) reasons.push({ text: 'Rücken: Allgemeines Training reicht – Kraft plus Ausdauer oder Dehnen, 2–3-mal pro Woche. Ein eigenes Rumpfprogramm ist nicht besser.', sources: [36, 19, 18] });
-	return { line: `${goalsLine(gw)} Der Vorschlag verschiebt nur Vorgaben, du kannst alles ändern.`, reasons, target: gw.endurance, planned };
+	return { line: `${goalsLine(gw)} Danach richten sich Sätze, Wiederholungen und Ausdauer. Du kannst alles ändern.`, reasons, target: gw.endurance, planned };
 }
 
 /**

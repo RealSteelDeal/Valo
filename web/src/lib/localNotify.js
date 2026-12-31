@@ -12,8 +12,8 @@ import { routineFor, isOptional, planOn } from './schedule.js';
 import { isLegacyAccount, parsePbDate } from './legacy.js';
 import { catchUp, weekSlots } from './today.js';
 import { progress, pausedDays, pausedWeek, breakGoal, offOf } from './progressField.js';
-import { planRemind, planDue, planWeek, pauseEndsToday } from './planRemind.js';
-import { reminderMessage, weeklyMessage, catchUpMessage, testMessage, withPlanTime, weighMessage, planMessage, withPlanAppend, pauseEndMessage } from './notifyText.js';
+import { planRemind, planDue, planWeek, weekAheadText, pauseEndsToday } from './planRemind.js';
+import { reminderMessage, weeklyMessage, catchUpMessage, testMessage, withPlanTime, weighMessage, planMessage, withWeekAhead, withPlanAppend, pauseEndMessage } from './notifyText.js';
 import { remindLead, validLead } from './remindLead.js';
 import { weighRemind, weighNotifications, weighedDays, onWeighChange } from './weighRemind.js';
 import { remoteActive, syncRemote, dropRemote, onRemoteChange } from './apnsPush.js';
@@ -212,7 +212,8 @@ export function planNotifications({ notify, sessionDays, week, routines: list = 
 		const at = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate(), WEEKLY.hour);
 		// „Woche planen“ mit dem Rückblick (Vorgabe, D4): ein Satz am Ende, Tipp ins Ritual
 		const due = pr && pr.mode === 'review' ? planDue(pr, notify.plan, planWeek(at), paused) : null;
-		if (at > now) out.push({ ref: `weekly|${week.key}`, at: at.getTime(), ...(due ? withPlanAppend(weeklyMessage(week), due.kw) : weeklyMessage(week)) });
+		const msg = withWeekAhead(weeklyMessage(week), weekAheadText(notify.plan, planWeek(at), paused));
+		if (at > now) out.push({ ref: `weekly|${week.key}`, at: at.getTime(), ...(due ? withPlanAppend(msg, due.kw) : msg) });
 	}
 	// „Woche planen“ allein: am eigenen Tag bzw. ohne Rückblick So 19:00 (wie planRemind in Go, höchstens einmal pro Woche)
 	if (pr?.on) {

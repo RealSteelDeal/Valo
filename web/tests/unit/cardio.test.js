@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardioDetails, activityLabel, activityFields, storedFields, editFields, splitFields, extraOpen, extraText, mainFields, lastWhen, detailLabel, detailsText, lastSuggestion, applySuggestion, presetFields, DETAIL_FIELDS } from '../../src/lib/cardio.js';
+import { cardioDetails, activityLabel, activityFields, storedFields, editFields, splitFields, extraOpen, extraText, moreLabel, mainFields, lastWhen, detailLabel, detailsText, lastSuggestion, applySuggestion, presetFields, DETAIL_FIELDS } from '../../src/lib/cardio.js';
 
 test('Details: nur passende Felder je Aktivität, ungültige Werte verworfen, Puls immer', () => {
 	assert.deepEqual(cardioDetails('laufband_laufen', { speed_kmh: '9,5', incline_pct: '1', watts: '200', avg_hr: '150' }), { speed_kmh: 9.5, incline_pct: 1, avg_hr: 150 });
@@ -102,4 +102,10 @@ test('Vorschlag „zuletzt“: nur leere Felder, nie Schritte oder Distanz, nich
 	assert.equal(lastSuggestion('', {}, last), null);
 	assert.equal(detailsText('laufband_gehen', { speed_kmh: 5.5, incline_pct: 8, distance_km: 2.75 }), '8\u00a0% Steigung · 5,5\u00a0km/h · 2,75\u00a0km');
 	assert.match(detailsText('crosstrainer', { steps: 4560 }), /^4\D560\u00a0Schritte$/);
+});
+
+test('moreLabel: gleicher Knopf auf Timer-Karte und im Abschluss', () => {
+	assert.equal(moreLabel('laufband_gehen', {}, false), 'Weitere Werte (3)');
+	assert.equal(moreLabel('laufband_gehen', { distance_km: '1,8' }, false), 'Weitere Werte: 1,8\u00a0km');
+	assert.equal(moreLabel('laufband_gehen', {}, true), 'Weniger Werte');
 });

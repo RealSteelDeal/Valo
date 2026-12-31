@@ -108,7 +108,7 @@
 		font: 700 var(--fs-sm)/1.2 var(--font-sans); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 	}
 	.pvswitch { position: relative; flex: none; width: 34px; height: 20px; border-radius: 10px; background: var(--primary); }
-	.pvswitch::after { content: ''; position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--switch-thumb); }
+	.pvswitch::after { content: ''; position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--switch-thumb-on); }
 	.pvinfo {
 		display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--radius-control);
 		background: var(--info-soft); border-left: 3px solid var(--info); font-size: var(--fs-xs); line-height: 1.3; color: var(--foreground);

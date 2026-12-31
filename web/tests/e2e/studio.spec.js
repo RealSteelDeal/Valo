@@ -195,7 +195,7 @@ test('RIR je Satz: Auswahl nach dem Erfassen, Versagen, gespeichert als rpe/fail
 	await expect(rir).toContainText('Satz 1: Wie viele hättest du noch geschafft?');
 	// Alltagswort statt Abkürzung; der Fachbegriff steht nur in der Erklärung (Ebene 2, Blase am Info-Knopf) mit Quelle
 	await rir.getByRole('button', { name: 'Was heißt das?' }).click();
-	await expect(rir).toContainText('englisch RIR');
+	await expect(rir).toContainText('Wie viele saubere Wiederholungen noch gegangen wären.');
 	await expect(rir.getByRole('link', { name: /Helms 2016/ })).toBeVisible();
 	await rir.getByRole('radio', { name: '2 in Reserve' }).click();
 	await expect(rir).toHaveCount(0);

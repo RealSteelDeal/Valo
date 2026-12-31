@@ -43,7 +43,7 @@ export function editFields(key, part = {}) {
 const PRESET = ['speed_kmh', 'incline_pct', 'watts'];
 export const presetFields = (key) => activityFields(key).filter((f) => PRESET.includes(f) && !(key === 'crosstrainer' && f === 'incline_pct'));
 
-export const DETAIL_LABELS = { speed_kmh: 'km/h', incline_pct: 'Steigung %', watts: 'Watt', level: 'Stufe', rpm: 'U/min', spm: 'Schritte/min', steps: 'Schritte', distance_km: 'Distanz km', kcal: 'kcal', elev_m: 'Höhenmeter', floors: 'Stockwerke', avg_hr: 'Ø Puls' };
+export const DETAIL_LABELS = { speed_kmh: 'km/h', incline_pct: 'Steigung %', watts: 'Watt', level: 'Stufe', rpm: 'U/min', spm: 'Schritte/min', steps: 'Schritte', distance_km: 'Strecke km', kcal: 'kcal', elev_m: 'Höhenmeter', floors: 'Stockwerke', avg_hr: 'Ø Puls' };
 // Am Crosstrainer ist die Steigung eine Stufe des Geräts (kein Prozentwert); am Rudergerät heißt die Stufe Widerstand
 // (Luftklappe 1–10) und Schritte/min sind Schläge/min.
 const DEVICE_LABELS = { crosstrainer: { incline_pct: 'Steigung' }, rudern: { level: 'Widerstand', spm: 'Schläge/min' } };
@@ -73,6 +73,13 @@ export function splitFields(device, open = false) {
 }
 /** Ausgefüllte weitere Werte als Kurztext für den zugeklappten Knopf: „120 W · 1,8 km“; '' ohne. */
 export const extraText = (device, part = {}) => detailsText(device, cardioDetails(device, part), moreFields(device));
+
+/** Knopf unter den Gerätewerten (Timer-Karte und Abschluss): offen „Weniger Werte“, zu mit dem, was dort schon steht. */
+export const moreLabel = (device, part, open) => {
+	if (open) return 'Weniger Werte';
+	const kept = extraText(device, part);
+	return kept ? `Weitere Werte: ${kept}` : `Weitere Werte (${moreFields(device).length})`;
+};
 
 export const ROWING_HINT = 'Rudern nur, wenn die Schulter es zulässt – nicht mit den Armen reißen.';
 

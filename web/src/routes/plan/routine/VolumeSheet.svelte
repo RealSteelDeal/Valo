@@ -17,9 +17,10 @@
 	const volChecks = $derived(ed.volChecks);
 </script>
 
-<BottomSheet open={volOpen} onclose={() => (ed.volOpen = false)} title={`Sätze je Muskelgruppe: ${routineLabel(form?.name || 'Routine').replace(/ · /g, '\u00a0· ')}`}>
+<BottomSheet open={volOpen} onclose={() => (ed.volOpen = false)} title="Sätze je Muskelgruppe">
 	{#if vol || volChecks.length}
 		<div class="volsheet">
+			<p class="mute">{routineLabel(form?.name || 'Routine')}</p>
 			{#if vol}<VolumeTable rows={volumeRows({ soll: asWeek(vol) })} cols={['soll']} labels={{ name: 'Muskelgruppe', soll: 'Diese Routine' }} />{/if}
 			{#if coachLocked}<LockedNote text="Hinweise zu deinen Einschränkungen (Meiden, mit dem Behandlungsteam klären) fehlen: Dein Trainingsprofil ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 			{#if volChecks.length}<CheckItems items={volChecks} onwhy={openWhy} />{/if}

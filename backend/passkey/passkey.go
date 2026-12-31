@@ -23,8 +23,8 @@ const (
 	nameMax      = 60
 	loginLimit   = 30 // je IP und 10 Minuten (Beginn und Abschluss zählen je einmal)
 	registerMax  = 20 // je Konto und Stunde
-	msgFailed    = "Anmelden mit Passkey hat nicht geklappt."
-	msgRegFailed = "Passkey anlegen hat nicht geklappt."
+	msgFailed    = "Anmelden mit Passkey hat nicht geklappt. Noch einmal versuchen oder mit dem Passwort anmelden."
+	msgRegFailed = "Passkey anlegen hat nicht geklappt. Bitte noch einmal versuchen."
 	msgUnknown   = "Diesen Passkey kennt Valo nicht oder nicht mehr. Melde dich mit dem Passwort an."
 	msgExpired   = "Zu lange gewartet – bitte noch einmal versuchen."
 	msgTooMany   = "Zu viele Versuche – in 10 Minuten noch einmal versuchen."

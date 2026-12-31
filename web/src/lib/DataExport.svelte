@@ -79,7 +79,7 @@
 			{#if data.offline}<p class="mute offl" role="status" data-export-offline><CloudOff aria-hidden="true" />{data.at ? `Stand vom ${fmtWhen(data.at)}` : 'Ohne Netz noch keine Einheiten geladen'}</p>{/if}
 			{#if !rows && !data.offline}
 				<!-- L-Z15: leerer Zustand als Satz statt Nullen und gesperrtem Knopf -->
-				<p class="mute" data-export-empty>Noch keine Einheiten. Die CSV gibt es nach deiner ersten Einheit.</p>
+				<p class="mute" data-export-empty>Noch keine Einheit. Die CSV gibt es nach deiner ersten Einheit.</p>
 			{:else}
 			<p class="mute counts">{plural(entries.length, 'Einheit', 'Einheiten')}{#if activities.length}{' · '}{plural(activities.length, 'sonstige Aktivität', 'sonstige Aktivitäten')}{/if} · {plural(rows, 'Zeile', 'Zeilen')}{#if span}{' · '}{fmtDate(span[0])} bis {fmtDate(span[1])}{/if}</p>
 			{#if pending}<p class="mute">Noch nicht Hochgeladenes ist enthalten und in der Spalte „Status“ markiert.</p>{/if}

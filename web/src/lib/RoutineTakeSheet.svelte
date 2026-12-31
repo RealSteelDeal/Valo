@@ -29,10 +29,20 @@
 	let error = $state('');
 	let wasOpen = false;
 	$effect(() => {
-		if (open && !wasOpen) { copy = asCopy; name = `${routine?.name || 'Routine'} (Kopie)`.slice(0, 60); error = ''; busy = false; }
+		if (open && !wasOpen) { copy = asCopy; name = `${routineLabel(routine?.name || 'Routine')} (Kopie)`.slice(0, 60); error = ''; busy = false; }
 		wasOpen = open;
 	});
 	const blockName = (b) => b.name || { sets: 'Kraft', cardio: 'Ausdauer', check: 'Vorbereitung', stretch: 'Dehnen' }[b.type] || 'Block';
+	const pairLetter = (b, it) => {
+		const pair = it.group ? b.items.filter((x) => x.group === it.group) : [];
+		return pair.length > 1 ? String.fromCharCode(65 + pair.indexOf(it)) : '';
+	};
+	// die geänderte Zeile steht oft weiter unten im Rollkasten: beim Öffnen dorthin
+	let pv = $state(null);
+	$effect(() => {
+		const first = pv?.querySelector('[data-changed]');
+		if (first) pv.scrollTop = Math.max(0, first.offsetTop - pv.offsetTop - 40);
+	});
 	const canSave = $derived(net.online && !busy && !!view.routine && (!copy || name.trim().length > 0));
 
 	async function save() {
@@ -63,27 +73,26 @@
 	}
 </script>
 
-<BottomSheet {open} {onclose} title="In die Routine übernehmen" class="takesheet">
+<BottomSheet {open} {onclose} title={copy ? 'Als neue Routine speichern' : 'In die Routine übernehmen'} class="takesheet">
 	{#if routine}
 		<p class="tk-name">{routineLabel(routine.name).replace(/ · /g, '\u00a0·\u00a0')}</p>
 		{#if !view.routine}
 			<p class="mute">Schon in der Routine, nichts mehr zu übernehmen.</p>
 		{:else}
 			<p class="what">Heute anders: {view.edits.map((e) => e.text).join(', ')}</p>
-			<ol class="pv" aria-label="Vorschau der Routine">
-				{#each view.routine.blocks as b (b.id)}
+			<!-- nur Blöcke mit Zeilen: die übrigen ändern sich nicht (V-018); Buchstaben nur für die Übungen eines Wechsels (E-020) -->
+			<ol class="pv" aria-label="Vorschau der Routine" bind:this={pv}>
+				{#each view.routine.blocks.filter((b) => b.type === 'sets' && b.items.length) as b (b.id)}
 					<li class="pb"><b>{blockName(b)}</b>
-						{#if b.type === 'sets'}
 							<ul>
 								{#each b.items as it (it.id)}
 									{@const m = view.marks[it.id]}
-									<li class="pi" class:chg={!!m} data-changed={m ? '' : undefined}>
-										<span class="pl">{#if it.group}<span class="grp">{it.group}</span>{/if}<Dots text={keepRange(takeLine(it, exByKey[it.exercise]))} /></span>
+									<li class="pi" class:pair={!!pairLetter(b, it)} class:chg={!!m} data-changed={m ? '' : undefined}>
+										<span class="pl">{#if pairLetter(b, it)}<span class="grp">{pairLetter(b, it)}</span>{/if}<Dots text={keepRange(takeLine(it, exByKey[it.exercise]))} /></span>
 										{#if m}<small><PencilLine aria-hidden="true" />{m.join(', ')}</small>{/if}
 									</li>
 								{/each}
 							</ul>
-						{/if}
 					</li>
 				{/each}
 			</ol>
@@ -105,6 +114,7 @@
 	.pb > b { font-size: var(--fs-md); color: var(--muted-foreground); }
 	.pb ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
 	.pi { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--radius-control); font-size: var(--fs-base); }
+	.pi.pair { border-left: 3px solid var(--border); border-radius: 0; }
 	.pi.chg { background: var(--muted); border-left: 3px solid var(--primary); }
 	.pb small { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--primary-ink); }
 	.pb small :global(svg) { width: 14px; height: 14px; flex: none; }

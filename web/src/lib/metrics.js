@@ -5,13 +5,11 @@ import { countsAsSet } from './sets.js';
 // (Session-RPE nach Foster 2001) und Trainingslast = Anstrengung × Dauer in Minuten.
 
 export const RPE_ANCHORS = { 1: 'sehr, sehr leicht', 2: 'leicht', 3: 'moderat', 4: 'etwas schwer', 5: 'schwer', 7: 'sehr schwer', 10: 'maximal' };
+// (G) Die Skala hat zu 6, 8 und 9 kein Wort; eigene Zwischenworte, damit jeder Wert anders heißt (Lukas 31. 12. 2026)
+const RPE_BETWEEN = { 6: 'schwer bis sehr schwer', 8: 'mehr als sehr schwer', 9: 'fast maximal' };
 
-/** Beschreibung zum Wert; Zwischenwerte (6, 8, 9) bekommen den nächstniedrigeren Anker. */
-export function rpeLabel(v) {
-	if (!(v >= 1 && v <= 10)) return '';
-	for (let k = v; k >= 1; k--) if (RPE_ANCHORS[k]) return RPE_ANCHORS[k];
-	return '';
-}
+/** Beschreibung zum Wert; '' ohne gültigen Wert. */
+export const rpeLabel = (v) => RPE_ANCHORS[v] || RPE_BETWEEN[v] || '';
 
 /** Ausdauer-Minuten: alle Cardio-Teile zählen (ein Topf, 7. 12. 2026; vorher nur `phase` „ausdauer“). */
 export const cardioMinutes = (list = []) => (list || []).reduce((a, c) => a + (Number(c.minutes) || 0), 0);

@@ -12,7 +12,7 @@
 	import { live } from './live.svelte.js';
 	import { liveSync, resolveConflict, snoozeConflict, ownDevice } from './liveSync.svelte.js';
 	import { routineLabel } from './routineName.js';
-	import { conflictText, setCount, clockOf, endedText, endedTitle } from './liveMerge.js';
+	import { conflictText, setCount, clockOf, setDiffs, endedText, endedTitle } from './liveMerge.js';
 
 	let busy = $state(false);
 	const keep = holder();
@@ -22,7 +22,7 @@
 	const endOf = (c) => (c.kind === 'ended' && c.cur?.lastEnd && c.cur.lastEnd.sid === live.s?.sid ? c.cur.lastEnd : null);
 	const view = $derived(keep(c ? (() => {
 		const le = endOf(c);
-		return conflictText(c.kind, { device: le ? le.device : c.cur?.device, own: ownDevice(), at: clockOf(le ? le.at : c.cur?.updated), name: routineLabel(c.cur?.state?.plan?.name || ''), saved: le ? !!le.saved : null, ...(c.kind === 'other' ? { sets: setCount(c.cur?.state), here: routineLabel(live.s?.plan?.name || ''), hereSets: setCount(live.s) } : {}) });
+		return conflictText(c.kind, { device: le ? le.device : c.cur?.device, own: ownDevice(), at: clockOf(le ? le.at : c.cur?.updated), name: routineLabel(c.cur?.state?.plan?.name || ''), saved: le ? !!le.saved : null, ...(c.kind === 'other' ? { sets: setCount(c.cur?.state), here: routineLabel(live.s?.plan?.name || ''), hereSets: setCount(live.s) } : {}), ...(c.kind === 'both' ? { diffs: setDiffs(c.cur?.state, live.s, c.conflicts) } : {}) });
 	})() : null));
 	// Nur auf der Einheit-Seite: dort verschwindet die Einheit unter den Fingern; anderswo genügt die Startseite.
 	const gone = $derived(liveSync.endedElsewhere && page.url.pathname.startsWith('/einheit') ? liveSync.endedElsewhere : null);
@@ -46,6 +46,7 @@
 <BottomSheet open={!!c} onclose={snoozeConflict} title={view?.title || ''} class="tl-confirm">
 	{#if view}
 		<p class="text">{view.text}</p>
+		{#if view.lines}<ul class="diffs">{#each view.lines as l (l)}<li>{l}</li>{/each}</ul>{/if}
 		{@const first = view.first === 'local' ? 'local' : 'remote'}
 		<button class="primary" disabled={busy} onclick={() => choose(first)} data-live={first}>{view.primary}</button>
 		<button class="secondary" disabled={busy} onclick={() => choose(first === 'local' ? 'remote' : 'local')} data-live={first === 'local' ? 'remote' : 'local'}>{view.secondary}</button>
@@ -60,5 +61,6 @@
 </BottomSheet>
 
 <style>
+	.diffs { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-weight: 600; }
 	.text { margin: 0; font-size: var(--fs-lg); line-height: 1.45; }
 </style>

@@ -9,6 +9,8 @@
 	import TakeCard from '$lib/TakeCard.svelte';
 	import Heart from '@lucide/svelte/icons/heart';
 	import Disclosure from '$lib/Disclosure.svelte';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
 	import Plus from '@lucide/svelte/icons/plus';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
@@ -28,7 +30,7 @@
 	import { pb } from '$lib/pb';
 	import { trackingOf, formatSet } from '$lib/exercises';
 	import { scheduleUploadCheck, pushSupport } from '$lib/push';
-	import { editFields, cardioDetails, detailLabel, ROWING_HINT, activityLabel } from '$lib/cardio';
+	import { activityFields, editFields, mainFields, moreFields, extraOpen, moreLabel, cardioDetails, detailLabel, ROWING_HINT, activityLabel } from '$lib/cardio';
 	import { cardioParts, partsOf, findCardioRecords } from '$lib/cardioStats';
 	import { cardioFeedback } from '$lib/cardioFeedback';
 	import { LIMIT } from '$lib/edit';
@@ -68,6 +70,7 @@
 	const coachV = $derived(e.coachV);
 	const hrSum = $derived(e.hrSum);
 	const openParts = $derived(e.openParts);
+	let moreOpen = $state({}); // „Weitere Werte“ je Teil, eigene Wahl auf/zu
 	const showNone = $derived(e.showNone);
 	const takeEdits = $derived(e.takeEdits);
 	const freeBlocks = $derived(e.freeBlocks);
@@ -374,7 +377,7 @@
 		{#if s.fin.parts}
 			{#if noneParts.length > 1 && !showNone}
 				<!-- L-E20: mehrere nicht gemachte Teile als eine Zeile; „Doch eintragen“ zeigt sie einzeln -->
-				<p class="nonepart" data-testid="ausdauer-nicht-gemacht"><span>Ausdauer: {WORD_NOT_DONE}</span><button class="tl-textbtn" onclick={() => (e.showNone = true)} aria-label="Doch eintragen: Ausdauer">Doch eintragen</button></p>
+				<p class="nonepart" data-testid="ausdauer-nicht-gemacht"><span><b>Ausdauer</b><small>{WORD_NOT_DONE}</small></span><button class="tl-textbtn" onclick={() => (e.showNone = true)} aria-label="Eintragen: Ausdauer">Eintragen</button></p>
 			{/if}
 			{#each sections as x (x.id)}
 				{@const id = x.id}
@@ -382,6 +385,10 @@
 				{#if s.fin.parts[id] && !skipped(x.block) && (showNone || noneParts.length < 2 || !noneParts.includes(id))}
 					{@const p = s.fin.parts[id]}
 					{@const oq = overOf(id)}
+					<!-- wie auf der Timer-Karte (Lukas 31. 12. 2026): zwei Hauptwerte, der Rest hinter „Weitere Werte“; Eingetragenes öffnet sie -->
+					{@const fields = editFields(p.device, p)}
+					{@const open = extraOpen(p.device, p, moreOpen[id] ?? (fields.length > activityFields(p.device).length || undefined))}
+					{@const moreText = moreLabel(p.device, p, open)}
 					<Disclosure class="part" variant="teaser" title={label} bind:open={openParts[id]} flags={[...(p.device || !(partMinutes(id) > 0) ? [] : [{ text: 'Gerät wählen', tone: 'info' }]), ...(plannedOnly(id) ? [{ text: 'Minuten prüfen', tone: 'info' }] : []), ...(oq && !s.fin.overOk?.[id] ? [{ text: `${oq.ran} statt ${oq.plan}\u00a0min?`, tone: 'info' }] : [])]}>
 						{#snippet lead()}<ActivityIcon key={p.device || 'gemischt'} />{/snippet}
 						<!-- Nicht gemacht (0 min) ohne Handlungsaufforderung: gespeichert werden nur Teile mit Minuten (UX-Prüfung E21) -->
@@ -405,12 +412,13 @@
 							<DevicePick {label} preset={presetOf(x.block)} value={p.device} onpick={(key) => pick(id, key)} />
 							{#if p.device === 'rudern'}<p class="hintline">{ROWING_HINT}</p>{/if}
 							{#each [suggestionFor(p)].filter(Boolean) as fsug (fsug.text)}<LastBox {p} sug={fsug} {label} {id} />{/each}
-							<div class="nums">
+							<div class="nums" id="fin-nums-{id}" onfocusin={() => { if (open) moreOpen[id] = true; }}>
 								<label>Minuten <input inputmode="decimal" placeholder={String(partAuto(id))} bind:value={p.minutes} onchange={persist} aria-label={minLabel(x)} /></label>
-								{#each editFields(p.device, p) as f (f)}
+								{#each open ? fields : mainFields(p.device) as f (f)}
 									<label>{detailLabel(f, p.device)} <input inputmode="decimal" bind:value={p[f]} onchange={persist} aria-label="{detailLabel(f, p.device)} {label}" /></label>
 								{/each}
 							</div>
+							{#if moreFields(p.device).length}<button class="tl-textbtn morevals" aria-expanded={open} aria-controls="fin-nums-{id}" aria-label="{moreText}, {label}" onclick={() => (moreOpen[id] = !open)}>{#if open}<ChevronUp aria-hidden="true" />{:else}<ChevronDown aria-hidden="true" />{/if}<span>{moreText}</span></button>{/if}
 							{#if x.extra}<button class="rm" onclick={() => removeSection(id)} aria-label="Gerät entfernen: {label}">Gerät entfernen</button>{/if}
 						</div>
 					</Disclosure>
@@ -429,7 +437,7 @@
 			<label class="notelbl">Notiz zur Einheit <textarea rows="3" maxlength="1000" bind:value={s.fin.note} onchange={persist} placeholder="z.&nbsp;B. Brustpresse links leichtes Ziehen"></textarea></label>
 		</Disclosure>
 	</div>
-	{#if s.fin.parts}<button class="tl-textbtn addpart" onclick={() => addSection()}><Plus aria-hidden="true" />Weiteres Gerät</button>{/if}
+	{#if s.fin.parts}<button class="tl-textbtn addpart" onclick={() => addSection()}><Plus aria-hidden="true" />{sections.some((x) => partMinutes(x.id) > 0 && !skipped(x.block)) ? 'Weiteres Gerät' : 'Ausdauer hinzufügen'}</button>{/if}
 	{#if pushSetup}<p class="mute">Pausenende auch bei gesperrtem Handy melden? <a class="tl-textbtn" href="/einstellungen/mitteilungen">Mitteilungen einrichten</a></p>{/if}
 </section>
 <!-- Feste Leiste (N19). Felder darüber bleiben über scroll-padding sichtbar; in iOS liegt die Leiste bei offener
@@ -465,6 +473,9 @@
 	.fin p { margin: 0; }
 	.finacc :global(.act-ico) { width: 22px; height: 22px; }
 	.partbody { display: grid; gap: 10px; }
+	.morevals { max-width: 100%; display: inline-flex; align-items: center; gap: 4px; justify-self: start; }
+	.morevals span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.morevals :global(svg) { flex: none; width: 16px; height: 16px; }
 	.parthr { padding: 0 0 10px; }
 	.parthr label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.parthr input { width: 8em; min-height: var(--control-h); text-align: center; font-weight: 600; color: var(--foreground); }
@@ -472,7 +483,9 @@
 	.overq p { margin: 0; font-size: var(--fs-md); }
 	.overopts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.addpart { justify-self: start; gap: 6px; }
-	.nonepart > span { min-width: 0; }
+	.nonepart > span { display: grid; min-width: 0; }
+	.nonepart b { font-weight: 600; color: var(--foreground); }
+	.nonepart small { font-size: var(--fs-sm); }
 	.nonepart > button { flex: none; white-space: nowrap; }
 	.nonepart { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--row-min-sub); margin: 0; padding: 0 12px; font-size: var(--fs-lg); color: var(--muted-foreground); }
 	.takeline { display: grid; gap: 2px; justify-items: start; margin: 8px 0; padding: 10px 12px; border-radius: var(--radius-control); background: var(--muted); }

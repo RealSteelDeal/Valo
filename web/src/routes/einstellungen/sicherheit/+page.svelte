@@ -347,12 +347,15 @@
 		{#if !persistent}<Message kind="neutral" box text="Dieser Browser merkt sich den Schlüssel nicht. Nach dem Neuladen fragt die App noch einmal nach der Passphrase." />{/if}
 		<section>
 			<SectionTitle icon={LockKeyhole} title="Was geschützt ist" />
-			<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen, Pausengründe und Fortschrittsfotos liegen am Server nur verschlüsselt. Den Schlüssel hast nur du.</p>
+			<p>Den Schlüssel kennst nur du. Der Betreiber kennt ihn nicht.</p>
+			<Disclosure summary="Was ist verschlüsselt?" variant="info">
+				<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen, Pausengründe und Fortschrittsfotos liegen am Server nur verschlüsselt.</p>
+			</Disclosure>
 			<p class="mute">Einheiten, Puls, Schulterwert und Notiz je Einheit sowie sonstige Aktivitäten liegen weiter unverschlüsselt am Server, weil der Server daraus den Wochenrückblick rechnet.</p>
 		</section>
 		<section data-testid="vault-keys">
 			<SectionTitle icon={KeyRound} title="Passphrase und Code" />
-			<p class="mute">Ohne Passphrase und Code sind verschlüsselte Angaben verloren – auch für den Betreiber.</p>
+			<p class="mute">Verlierst du Passphrase und Code, kommt niemand mehr an die verschlüsselten Angaben, auch der Betreiber nicht.</p>
 			{#if !online}<p class="mute" role="status">Ändern geht nur mit Netz.</p>{/if}
 			<div class="actions">
 				<button type="button" class="secondary" disabled={!online} onclick={() => start('pass')}>Passphrase ändern</button>
@@ -424,7 +427,7 @@
 			<SectionTitle icon={KeyRound} title="Was geschützt wird" />
 			<!-- L-T63 (M-03, M-10): sichtbar bleiben die vollständige Grenze des Unverschlüsselten und jede Einbahn-Folge;
 			     nur die Liste des Verschlüsselten und der Satz zu Sicherungen liegen in Disclosures (Ebene 2). -->
-			<p data-vault-key>Den Schlüssel kennst nur du, auch der Betreiber nicht.</p>
+			<p data-vault-key>Den Schlüssel kennst nur du. Der Betreiber kennt ihn nicht.</p>
 			<Disclosure summary="Was wird verschlüsselt?" variant="info">
 				<p>Trainingsprofil mit Einschränkungen, Körperprofil, Körperdaten mit eigenen Messwerten, Notizen zu Übungen, Tipp-Einstellungen, Pausengründe und Fortschrittsfotos werden auf diesem Gerät verschlüsselt, bevor sie gespeichert werden.</p>
 			</Disclosure>

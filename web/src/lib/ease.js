@@ -102,7 +102,7 @@ export function easeWhy({ floor = '', cardio = '' } = {}) {
 	const sources = [];
 	if (floor === 'auto' || cardio === 'auto') {
 		// Zuerst, was die App erkannt und geändert hat (Ebene 2: erst die Entscheidung), ohne Körperwerte
-		const did = [floor === 'auto' && 'stehen Übungen ohne Boden vorn', cardio === 'auto' && 'ist Rad vorbelegt'].filter(Boolean).join(' und ');
+		const did = [floor === 'auto' && 'stehen Übungen ohne Boden vorn', cardio === 'auto' && 'ist Rad vorgewählt'].filter(Boolean).join(' und ');
 		lines.push(
 			`Aus Gewicht und Größe ergibt sich ein BMI ab 30. Deshalb ${did}.`,
 			'Es fällt keine Übung weg, nur die Reihenfolge ändert sich.',
@@ -126,7 +126,7 @@ export function easeWhy({ floor = '', cardio = '' } = {}) {
 		sources.push('eigen');
 	}
 	if (cardio) {
-		lines.push('Rad ist nur vorbelegt, wenn du zuletzt Laufband laufen gewählt hast oder noch nichts. In der Einheit bleibt jedes Gerät wählbar. Belegt ist Rad als Ausweichgerät bei Schmerzen.');
+		lines.push('Rad ist nur vorgewählt, wenn du zuletzt Laufband laufen gewählt hast oder noch nichts. In der Einheit bleibt jedes Gerät wählbar. Belegt ist Rad als Ausweichgerät bei Schmerzen.');
 		sources.push(66);
 	}
 	sources.push('G');

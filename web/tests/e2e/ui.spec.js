@@ -370,7 +370,7 @@ test('Routine mit 3 Sätzen: die Einheit zeigt 3 Sätze', async ({ page }) => {
 	await page.getByRole('link', { name: 'Start' }).click();
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await expect(item(page, 'Beinpresse').locator('.set')).toHaveCount(3);
+	await expect(item(page, 'Beinpresse').locator('.set[data-set]')).toHaveCount(3);
 });
 
 for (const width of [390, 360]) {
@@ -490,13 +490,13 @@ for (const width of [390, 360]) {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 		expect(await smallIn(page, 'section.pc button, section.pc a')).toEqual([]);
 		await card.getByRole('button', { name: /^Warum: Mit dem Behandlungsteam/ }).click();
-		await expect(page.getByRole('dialog', { name: /^Mit dem Behandlungsteam klären/ })).toContainText('Villarreal-Espinosa 2024');
+		await expect(page.getByRole('dialog', { name: 'Warum dieser Hinweis?' })).toContainText('Villarreal-Espinosa 2024');
 		await page.keyboard.press('Escape');
 		await page.waitForFunction(() => !document.querySelector('[role=dialog]'));
 
 		await page.goto('/plan/routine?id=own_gk');
 		await page.locator('button.volbtn').click();
-		const vol = page.getByRole('dialog', { name: /^Sätze je Muskelgruppe: / });
+		const vol = page.getByRole('dialog', { name: 'Sätze je Muskelgruppe' });
 		await expect(vol).toContainText('Mit dem Behandlungsteam klären');
 		await still(vol);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

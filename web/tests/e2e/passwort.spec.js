@@ -74,13 +74,14 @@ test('F7 Code zum Zurücksetzen: Einladende erzeugt ihn, die Freundin setzt dami
 test('F7 Passwort vergessen: abgelaufener Code sagt es, ohne Netz keine Anfrage', async ({ page }) => {
 	let offline = false;
 	const db = await mockApi(page, { offline: () => offline, preset: { ...presetFriend(), resetCodes: [{ code: '7KQ4M2XD', expires: '2026-01-01T00:00:00Z' }] } });
+	db.about = { ...db.about, operator: { ...db.about.operator, contact: 'kontakt@example.org' } };
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Passwort vergessen?' }).click();
 	const fs = page.getByRole('dialog', { name: 'Passwort vergessen?' });
 	// A26, L-Z12: Kontakt zum Betreiber im Sheet, ohne Seitenwechsel
 	await expect(fs.locator('[data-no-inviter]')).toHaveText('Ohne einladende Person: Betreiber kontaktieren');
 	await fs.locator('[data-no-inviter]').click();
-	await expect(fs.locator('[data-operator-contact]')).toBeVisible();
+	await expect(fs.locator('[data-operator-contact]')).toContainText('kontakt@example.org');
 	await fs.getByLabel('E-Mail').fill('freund@example.at');
 	await fs.getByLabel('Code').fill('7KQ4-M2XD');
 	await fs.getByLabel('Neues Passwort').fill('neues-passwort-1');

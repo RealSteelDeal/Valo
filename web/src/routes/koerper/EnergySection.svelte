@@ -28,7 +28,7 @@
 				{/if}
 			</dl>
 			{#if energy.missingProfile}
-				<p class="mute small">Für die Rechnung braucht die App Geschlecht, Jahrgang und Gewicht. <a class="tl-textbtn" href="/einstellungen/koerper">Ergänzen</a></p>
+				<p class="mute small">{energy.missingProfile} <a class="tl-textbtn" href="/einstellungen/koerper">Körperprofil ergänzen</a></p>
 			{/if}
 			{#if !energy.protein}
 				<p class="mute small">Trag dein Gewicht ein, dann steht hier die Eiweißmenge. <a class="tl-textbtn" href="#f-kg">Gewicht eintragen</a></p>

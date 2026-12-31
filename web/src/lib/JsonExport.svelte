@@ -95,7 +95,7 @@
 
 <style>
 	.jx { display: grid; gap: 8px; }
-	.jx p { margin: 0; font-size: var(--fs-md); }
+	.jx p { margin: 0; font-size: var(--fs-md); max-width: 60ch; }
 	.jx button { gap: 8px; }
 	.jx button :global(svg) { width: 18px; height: 18px; }
 	.jx > .tl-textbtn { justify-self: start; }

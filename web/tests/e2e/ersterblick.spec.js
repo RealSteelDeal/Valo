@@ -61,8 +61,9 @@ function checkView(v, p) {
 	// Korrektur B2: Hauptaktion außerhalb der Einheit 48 px (N1/N6), auch wo kein Knopf eine eigene Höhe setzt
 	for (const a of v.primaries) expect(a.height, `${where}: ${a.text} mindestens 48 px hoch`).toBeGreaterThanOrEqual(48);
 	if (p.exact) {
-		expect(v.primaries, where).toHaveLength(1);
-		const [a] = v.primaries;
+		const main = [...v.primaries, ...v.locked];
+		expect(main, where).toHaveLength(1);
+		const [a] = main;
 		expect(a.top, `${where}: ${a.text} oben`).toBeGreaterThanOrEqual(0);
 		expect(a.bottom, `${where}: ${a.text} über TabBar/Rand (${v.fold})`).toBeLessThanOrEqual(v.fold);
 	}

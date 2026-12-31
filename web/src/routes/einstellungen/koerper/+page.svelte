@@ -24,7 +24,7 @@
 	let bodyV = $state([]);
 	const weightNow = $derived(weightShown(form.saved, bodyV));
 	const need = $derived(Object.keys(form.err).length ? null : dailyNeed(profileValues(form.prof)));
-	const fmtK = (v) => Math.round(v).toLocaleString('de-AT');
+	const fmtK = (v) => (Math.round(v / 10) * 10).toLocaleString('de-AT'); // Schätzung: auf 10 gerundet (K-020)
 	let seen = $state(seenMax());
 	const zones = $derived(form.err.birth_year || form.err.hr_rest || form.err.hr_max ? null : hrZones(profileValues(form.prof), seen));
 
@@ -52,7 +52,7 @@
 	<div class="card tl-set" id="koerperprofil" data-unsaved={form.unsaved && form.from === 'body' ? '' : undefined}>
 		<div class="field">
 			<span>Geschlecht</span>
-			<Segment options={SEX} value={form.prof.sex || ''} label="Geschlecht" onchange={(v) => { form.prof.sex = v; form.changed(); }} />
+			<Segment options={SEX} value={form.prof.sex || ''} label="Geschlecht" fit onchange={(v) => { form.prof.sex = v; form.changed(); }} />
 		</div>
 		<div class="pgrid">
 			<label>Geburtsjahr <input id="birth-year" inputmode="numeric" bind:value={form.prof.birth_year} oninput={() => form.changed()} onblur={() => form.blur('birth_year')} aria-invalid={!!form.shown('birth_year')} placeholder="z.&nbsp;B. 1985" />{#if form.shown('birth_year')}<small class="perr">{form.err.birth_year}</small>{/if}</label>
@@ -67,7 +67,7 @@
 		</div>
 		<p class="save" aria-live="polite"><OkText text={form.from === 'body' ? profileStateText(form.state) : ''} ok={form.state === 'gespeichert'} saved /></p>
 		{#if need}
-			<p class="need" role="status"><span>Grundumsatz <b>≈ {fmtK(need.bmr)}&nbsp;kcal</b></span><span class="sr-only">{' · '}</span><span>Alltag ohne Einheiten <b>{fmtK(need.low)}–{fmtK(need.high)}&nbsp;kcal</b></span></p>
+			<p class="need" role="status"><span>Grundumsatz <b>ca. {fmtK(need.bmr)}&nbsp;kcal</b> am Tag</span><span class="sr-only">{' · '}</span><span>Alltag ohne Einheiten <b>{fmtK(need.low)}–{fmtK(need.high)}&nbsp;kcal</b> am Tag</span></p>
 		{:else}
 			<p class="mute">Geschlecht, Geburtsjahr und Gewicht eintragen, dann rechnet die App Grundumsatz und die kcal deiner Einheiten.</p>
 		{/if}
@@ -87,11 +87,11 @@
 	<div class="card tl-set" id="ausdauer-puls" data-unsaved={form.unsaved && form.from === 'hr' ? '' : undefined}>
 		<div class="pgrid two">
 			<label>Ruhepuls (/min) <input id="hr-rest" inputmode="numeric" bind:value={form.prof.hr_rest} oninput={() => form.changed('hr')} onblur={() => form.blur('hr_rest')} aria-invalid={!!form.shown('hr_rest')} placeholder="optional" />{#if form.shown('hr_rest')}<small class="perr">{form.err.hr_rest}</small>{/if}</label>
-			<label>Maximalpuls (HFmax, /min) <input id="hr-max" inputmode="numeric" bind:value={form.prof.hr_max} oninput={() => form.changed('hr')} onblur={() => form.blur('hr_max')} aria-invalid={!!form.shown('hr_max')} placeholder={zones && !form.prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if form.shown('hr_max')}<small class="perr">{form.err.hr_max}</small>{/if}</label>
+			<label>Maximalpuls (HFmax, /min) <input id="hr-max" inputmode="numeric" bind:value={form.prof.hr_max} oninput={() => form.changed('hr')} onblur={() => form.blur('hr_max')} aria-invalid={!!form.shown('hr_max')} placeholder={zones && !form.prof.hr_max ? `ca.\u00a0${zones.max}` : 'optional'} />{#if form.shown('hr_max')}<small class="perr">{form.err.hr_max}</small>{/if}</label>
 		</div>
 		<p class="save" aria-live="polite"><OkText text={form.from === 'hr' ? profileStateText(form.state) : ''} ok={form.state === 'gespeichert'} saved /></p>
 		{#if zones}
-			<p class="need" role="status"><span>Ausdauer-Puls <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small><Dots parts={[`HFmax\u00a0${zones.max}`, zones.source, zones.rest ? `Ruhepuls\u00a0${zones.rest}` : '', `nach ${zones.method}`]} /></small></p>
+			<p class="need" role="status"><span>Ausdauer-Puls <b>{zones.z2[0]}–{zones.z2[1]}&nbsp;/min</b></span><small><Dots parts={[`HFmax\u00a0${zones.max}`, zones.source, zones.rest ? `Ruhepuls\u00a0${zones.rest}` : '', `nach ${zones.method}`]} /></small></p>
 		{:else}
 			<p class="mute">Für den Ausdauer-Puls fehlt dein Geburtsjahr. Kennst du deinen Maximalpuls, trag ihn oben ein.</p>
 		{/if}
@@ -120,8 +120,7 @@
 	.wshow b { color: var(--foreground); font-size: var(--fs-base); }
 	.wshow .tl-textbtn { margin-left: auto; }
 	.perr { color: var(--destructive-ink); font-size: var(--fs-xs); }
-	.need { display: flex; flex-wrap: wrap; gap: 2px 6px; background: var(--muted); border-radius: var(--radius-control); padding: 10px 12px; font-size: var(--fs-base); }
-	.need span { white-space: nowrap; }
+	.need { display: grid; gap: 2px; background: var(--muted); border-radius: var(--radius-control); padding: 10px 12px; font-size: var(--fs-base); }
 	.need small { flex-basis: 100%; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.method { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--fs-md); }
 	.save { font-size: var(--fs-md); color: var(--muted-foreground); }

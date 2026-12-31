@@ -1,7 +1,7 @@
 // „Energie und Eiweiß“ im Körper-Tab (Paket 5+6, P56-1, Konzept docs/konzepte/extras-p56.md 3.2). Rein, nichts
 // wird gespeichert. Tagesbedarf FAO 2004 und aktive kcal Compendium 2024 (energy.js), Eiweiß [58], Plateau [57].
 import { serverDate } from './dates.js';
-import { ageOf, dailyNeed, sessionEnergy, activityEnergy } from './energy.js';
+import { ageOf, dailyNeed, sessionEnergy, kcalGap, activityEnergy } from './energy.js';
 import { bmi } from './body.js';
 import { currentWeight } from './coachGoals.js';
 
@@ -68,6 +68,6 @@ export function energyRef({ profile = {}, log = [], entries = [], activities = [
 		need,
 		active: need ? activeKcalPerDay(entries, activities, p, now) : null,
 		protein: proteinRange(weight, { bmi: bmi(weight, Number(profile?.height_cm)), age }),
-		missingProfile: !need
+		missingProfile: need ? '' : kcalGap(p, now)
 	};
 }

@@ -170,7 +170,7 @@ test('shoulder_rise: Median + 2 genau ja, + 1 nein; 3× steigend; 0 zählt; mind
 
 test('clearance: nur bei „Ja“, ohne Zusatz', () => {
 	const t = tip(ctxOf([], { coach: { v: 1, medical_clearance: 'ja' } }), 'clearance', 'start');
-	assert.equal(t.title, 'Vor intensivem Training ärztlich klären');
+	assert.equal(t.title, 'Vor anstrengenden Einheiten ärztlich klären');
 	assert.ok(!/moderat/i.test(t.text));
 	assert.equal(tip(ctxOf([], { coach: { v: 1, medical_clearance: 'geklaert' } }), 'clearance', 'start'), null);
 	assert.equal(tip(ctxOf([], { coach: { v: 1, cleared: true, medical_clearance: 'ja' } }), 'clearance', 'start'), null);
@@ -341,10 +341,10 @@ test('stagnation: Bestwert seit 4 Einheiten und 21 Tagen gleich, je Übung (arg)
 	const list = [28, 21, 14, 7, 1].map((d) => ent(d, { sets: [...ws('bp', 100, 12, 3), ...ws('lse', 0, 10, 2)] }));
 	const t = tip(ctxOf(list), 'stagnation', 'einheit', { arg: 'bp' });
 	assert.equal(t.key, 'stagnation:bp');
-	assert.equal(t.title, 'Seit 4 Einheiten gleich');
+	assert.equal(t.title, 'Seit 4\u00a0Einheiten gleich');
 	// L-T10: Kriterium mit der oberen Grenze aus der Routine („mehr als 15“), Zeile ohne „nicht vorschnell wechseln“, Datum ohne Jahr
-	assert.match(t.text, /^Erst in allen Sätzen mehr als \d+\u00a0Wdh schaffen, dann 2–10\u00a0% mehr\. Die Übung nicht vorschnell wechseln\.$/);
-	assert.equal(t.short, t.text.replace(' Die Übung nicht vorschnell wechseln.', ''));
+	assert.match(t.text, /^Erst in allen Sätzen mehr als \d+\u00a0Wdh schaffen, dann 2–10\u00a0% mehr Gewicht\. Die Übung nicht vorschnell wechseln\.$/);
+	assert.match(t.short, /^Erst \d+\u00a0Wdh in allen Sätzen, dann mehr Gewicht\.$/); // Zeile bricht nicht vor der Aussage ab (E-015)
 	assert.match(t.data.lines[0], /letzter Bestwert am \d{1,2}\.\d{1,2}\.(\d{4})?$/);
 	// Beinpresse ist mehrgelenkig: Schlaf-Satz im „Warum?“ und Quelle [59] (P56-1)
 	assert.deepEqual(t.sources, [2, 12, 59]);

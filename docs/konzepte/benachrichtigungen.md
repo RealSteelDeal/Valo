@@ -52,4 +52,6 @@ Die Zahlen („Kraft 2/3 · Ausdauer 45/90 min“, bei Bestandskonten „· Schu
 - keines: „📊 Dran geblieben, KW n“
 - kein Ziel gesetzt: „📊 Deine Woche, KW n“ (neutral)
 
+Seit 31. 12. 2026 (Lukas, „alles wie empfohlen“) steht am Ende ein Satz mit den Terminen der nächsten Woche (`WithWeekAhead` in Go, Gegenstück in `notifyText.js`); ohne Termine oder in einer Pausenwoche entfällt er.
+
 Ausdauer gilt als erreicht, wenn die gerundete, angezeigte Minutenzahl das Soll erreicht. **Prinzip 12:** Bei Bestandskonten mit Schulter Ø ab 4 immer die neutrale Fassung. Konten ab dem Stichtag (ohne Schulterwert im Text, Freunde-Paket 5.5) bleiben ohne diese Regel, damit kein Wort ihrer Mitteilung an einer Gesundheitsangabe hängt (G).

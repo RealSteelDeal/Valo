@@ -9,7 +9,7 @@
 	import { Button } from './components/ui/button';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 
-	let { view, lead = false, acts = null } = $props();
+	let { view, lead = false, head = false, acts = null } = $props();
 	const showLead = $derived(lead);
 	const BASIS = {
 		G: 'Von der App festgelegt, ohne Studie',
@@ -23,7 +23,8 @@
 
 {#if view}
 	<div class="why">
-	{#if showLead && view.text}<p class="lead">{view.text}</p>{/if}
+	{#if head}<p class="lead"><b>{view.title}</b></p>{/if}
+	{#if showLead && view.text && view.text !== view.title}<p class="lead">{view.text}</p>{/if}
 	{#if view.data?.lines?.length || view.data?.note}
 		<section>
 			<h3>Was die App sieht</h3>
@@ -51,7 +52,7 @@
 		</ul>
 	</section>{/if}
 	{#if acts?.onok || acts?.onnever}
-		<div class="acts">
+		<div class="tl-sheet-foot acts">
 			{#if acts.onok}<Button variant="outline" class="h-11" onclick={() => acts.onok(view)}>{acts.okLabel}</Button>{/if}
 			{#if acts.onnever}<button type="button" class="tl-textbtn never" onclick={() => acts.onnever(view)}>{acts.neverLabel}</button>{/if}
 		</div>

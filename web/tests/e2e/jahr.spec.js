@@ -128,7 +128,7 @@ test('schnell weitergetippt: die laufende Bewegung endet, die neue Zahl wächst 
 	await expect.poll(() => pops(page)).toBe(2);
 });
 
-test('Zeitfenster und Mindestanzahl: nicht vor dem 15. 12., nicht unter 10 Einheiten; im Januar das Vorjahr', async ({ page }) => {
+test('Zeitfenster und Mindestanzahl: nicht vor dem 15. 12., nicht unter 10 Einheiten; im Jänner das Vorjahr', async ({ page }) => {
 	await open(page, '2026-12-14T10:00:00Z', presetSessions(year()));
 	await expect(page.getByTestId('miles-row').or(page.getByTestId('streak-row')).first()).toBeVisible();
 	await expect(page.getByTestId('year-row')).toHaveCount(0);

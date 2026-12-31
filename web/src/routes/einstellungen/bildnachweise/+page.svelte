@@ -44,7 +44,7 @@
 		<SectionTitle icon={Scale} title="Lizenz" />
 		<div class="card text">
 			<!-- Gegliedert statt Absätze mit 40 Wörtern (UX-Prüfung K33); der Inhalt des Nachweises bleibt vollständig -->
-			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen. Die Fotos von Menschen haben eine eigene Lizenz, siehe <a href="#fotos">Fotos von Menschen</a>. Einige wenige hat die App selbst mit KI erzeugt, wo keine Sammlung eine passende Zeichnung hat.</p>
+			<p>Die Übungsbilder sind Strichzeichnungen aus offenen Sammlungen. Einige wenige Zeichnungen hat die App selbst mit KI erzeugt, wo keine Sammlung eine passende hat. Die Fotos von Menschen sind echte Fotos mit eigener Lizenz, siehe <a href="#fotos">Fotos von Menschen</a>.</p>
 			<ul class="facts">
 				<li>Lizenz: <b>Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0</b> (CC BY-SA 4.0). Unter diesen Bedingungen dürfen die Bilder geteilt und bearbeitet werden.</li>
 				<li>Die App selbst steht nicht unter dieser Lizenz.</li>

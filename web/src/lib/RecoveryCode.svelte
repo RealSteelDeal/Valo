@@ -44,10 +44,10 @@
 </div>
 {#if copied}<p class="mute" role="status">{copied}</p>{/if}
 <label class="check">
-	<input type="checkbox" bind:checked={noted} aria-invalid={!!errs.noted} />
+	<input type="checkbox" bind:checked={noted} aria-invalid={!!errs.noted} aria-describedby={errs.noted ? 'rc-noted-err' : undefined} />
 	<span>Ich habe den Code sicher notiert</span>
 </label>
-{#if errs.noted}<small class="perr">{errs.noted}</small>{/if}
+{#if errs.noted}<small class="perr" id="rc-noted-err">{errs.noted}</small>{/if}
 <label class="fld">Zur Kontrolle: Block {block + 1} abtippen
 	<input class="codein short" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" bind:value={typed} aria-invalid={!!errs.block} />
 	{#if errs.block}<small class="perr">{errs.block}</small>{/if}

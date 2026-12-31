@@ -6,7 +6,7 @@
 // Je Stellschraube gilt das Maximum der Ziele (G). Die Gewichtung 1–3 wählt nur den Wert innerhalb einer belegten
 // Spanne und den Vorrang beim Kürzen (G).
 import { GOALS, GOAL_WEIGHTS } from './coach.js';
-import { GOAL_TOLERANCE_KG } from './body.js';
+import { GOAL_TOLERANCE_KG, goalStand } from './body.js';
 
 export const ENDURANCE_MIN = 150; // [6] Gesundheits-Minimum
 export const ENDURANCE_BY_WEIGHT = [0, 150, 225, 300]; // [6] Spanne 150–300 min, Zwischenwert (G)
@@ -45,13 +45,14 @@ export function weightDirection(current, goal) {
 /**
  * Gewichtung und Stellschrauben der Ziele. → { w: { key: 0–3 }, any, direction, endurance (min/Woche | null),
  * A (Ausdauer-Seite), K (Kraft-Seite), zone2First (K > A), heavy (Kraft vor Muskelaufbau), muscle, missing }
+ * `log`/`start` (Gewichtsverlauf, gemerkter Start aus body_more): ein erreichtes Ziel bleibt es bis 1 kg daneben (`goalStand`).
  * `missing`: 'goal' | 'weight' | '' – was für die Richtung fehlt (nur mit Ziel Gewicht).
  */
-export function goalWeights(coach = {}, { weight = null, goalKg = null } = {}) {
+export function goalWeights(coach = {}, { weight = null, goalKg = null, log = [], start = null } = {}) {
 	const w = Object.fromEntries(GOALS.map((g) => [g.key, 0]));
 	for (const g of Array.isArray(coach?.goals) ? coach.goals : []) if (g && g.key in w && [1, 2, 3].includes(g.weight)) w[g.key] = g.weight;
 	const any = Object.values(w).some((x) => x > 0);
-	const direction = w.gewicht ? weightDirection(weight, goalKg) : 'none';
+	const direction = w.gewicht ? (goalStand(log, start, num(goalKg)) ? 'reached' : weightDirection(weight, goalKg)) : 'none';
 	const missing = w.gewicht && direction === 'none' ? (num(goalKg) == null ? 'goal' : 'weight') : '';
 	const parts = [];
 	if (w.gesundheit) parts.push(ENDURANCE_MIN);

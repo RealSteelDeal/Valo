@@ -277,7 +277,9 @@ const steps = (text) => String(text || '').split('\n').map((s) => s.trim()).filt
 export function validateExercise(form) {
 	const err = {};
 	const name = form.name.trim();
-	if (name.length < 2 || name.length > 60) err.name = '2–60 Zeichen';
+	if (!name) err.name = 'Gib der Übung einen Namen.';
+	else if (name.length < 2) err.name = 'Mindestens 2 Zeichen.';
+	else if (name.length > 60) err.name = 'Höchstens 60 Zeichen.';
 	if (!KIND_LABELS[form.kind]) err.kind = 'Art wählen';
 	if (!form.muscles.every((m) => MUSCLE_KEYS.includes(m))) err.muscles = 'Unbekannte Muskelgruppe';
 	else if (form.kind === 'kraft' && !form.muscles.length) err.muscles = 'Mindestens eine Muskelgruppe';
@@ -285,7 +287,7 @@ export function validateExercise(form) {
 	if (form.kind === 'kraft' && !KRAFT_PATTERNS.some((p) => p.key === form.pattern)) err.pattern = 'Bewegung wählen';
 	if (form.kind !== 'cardio' && !TRACKING_KEYS.includes(form.tracking)) err.tracking = 'Erfassung wählen';
 	if (form.gear != null && (!Array.isArray(form.gear) || !form.gear.every((k) => GEAR_KEYS.includes(k)))) err.gear = 'Unbekanntes Gerät';
-	if (form.hint.trim().length > 300) err.hint = 'Höchstens 300 Zeichen';
+	if (form.hint.trim().length > 300) err.hint = 'Höchstens 300 Zeichen.';
 	const s = steps(form.steps);
 	if (s.length > 20 || s.some((x) => x.length > 300)) err.steps = 'Höchstens 20 Schritte mit je 300 Zeichen';
 	return err;

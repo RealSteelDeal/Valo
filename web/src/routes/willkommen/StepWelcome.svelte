@@ -10,7 +10,7 @@
 	const steps = $derived(wz.steps);
 </script>
 
-<p class="ob-lead">Fragen zu Zeit, Zielen und Geräten, alle freiwillig. Danach schlägt die App Routinen und einen Wochenplan vor.</p>
+<p class="ob-lead">Ein paar Fragen zu dir, deiner Zeit und deinen Zielen, alle freiwillig. Danach schlägt die App Routinen und einen Wochenplan vor.</p>
 <ol class="ob-stages" aria-label="Etappen">
 	{#each stagesIn(steps) as s, i (s)}<li><span class="ob-num" aria-hidden="true">{i + 1}</span>{s}</li>{/each}
 </ol>

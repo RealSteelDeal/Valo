@@ -198,8 +198,10 @@
 			</div>
 		{:else if detail}
 			{#key detail.key}
+				{@const dfl = flagsOf(detail)}
 				<div class="detail">
 					<h3 class="dname">{detail.name}</h3>
+					{#if dfl}<small class="flag dflag" class:avoid={dfl.avoid} title={dfl.title || dfl.text}>{#if dfl.avoid}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}<span>{dfl.text}</span></small>{/if}
 					<ExerciseInfo ex={detail} />
 					{#if oncreated && isOwn(detail, uid)}<button class="edit" onclick={() => (editing = { exercise: detail })}><Pencil aria-hidden="true" />Bearbeiten</button>{/if}
 					<!-- Hauptaktion fest unten (wie die Leiste der Liste), damit Bild und Hilfetext sie nicht wegschieben. -->

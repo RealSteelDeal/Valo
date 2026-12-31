@@ -221,7 +221,7 @@ func (s *Service) handleKeyInfo(e *core.RequestEvent) error {
 	return e.JSON(http.StatusOK, map[string]any{"exists": true, "created": dateOrEmpty(rec, "created"), "last_used": dateOrEmpty(rec, "last_used")})
 }
 
-const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
+const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App einwilligen."
 
 // consentDenied: Konto ohne Einwilligung A (ab dem Stichtag) → 403 `consent_required` wie die Records-API; Text ohne Inhalte.
 func (s *Service) consentDenied(e *core.RequestEvent, user *core.Record) error {

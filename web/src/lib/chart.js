@@ -10,6 +10,17 @@ export function niceTicks(lo, hi, count = 4) {
 	return ticks;
 }
 
+/**
+ * Untere Grenze der Achse, wenn sich die Werte nur wenig unterscheiden (Prüfung 23. 12. 2026, E-035): 60 und 62,5 kg auf
+ * einer Achse ab 0 sehen gleich aus. Liegt der kleinste Wert über der Hälfte des größten, beginnt die Achse knapp darunter.
+ */
+export function focusMin(values) {
+	const v = values.filter(Number.isFinite);
+	if (!v.length) return null;
+	const lo = Math.min(...v), hi = Math.max(...v);
+	return lo > hi / 2 ? Math.max(0, lo - Math.max(hi - lo, hi * 0.05)) : null;
+}
+
 /** Rechteck mit 4px-Rundung oben, gerade an der Grundlinie. */
 export function topRounded(x, y, w, h, r = 4) {
 	r = Math.min(r, h, w / 2);
@@ -18,19 +29,3 @@ export function topRounded(x, y, w, h, r = 4) {
 
 export const fmtNum = (n, digits = 1) => Number(n).toLocaleString('de-AT', { maximumFractionDigits: digits });
 export const fmtShort = (d) => d.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' });
-
-/**
- * Rechte Kante für die Beschriftung einer Stufenlinie über Balken (rein, Korrektur B2, B36): von rechts nach links nur in
- * Bändern mit demselben Wert wie das letzte (`same`), die erste Lage, an der die Beschriftung (Breite `lw`, über der Linie
- * bei `ly`) keinen Balken schneidet. Band: { left, right, x0, x1, top } (Balken von x0 bis x1, Oberkante `top`).
- * Ohne freie Lage null (dann bleibt sie am Ende, lesbar über ihren Rand in der Kartenfarbe).
- */
-export function labelSlot(bands, { lw, ly, end }) {
-	for (let i = bands.length - 1; i >= 0 && bands[i].same; i--) {
-		const xr = i === bands.length - 1 ? end : bands[i].right;
-		const xl = xr - lw;
-		if (xl < bands[0].left) break;
-		if (!bands.some((b) => b.x1 > xl && b.x0 < xr && b.top < ly - 2)) return xr;
-	}
-	return null;
-}

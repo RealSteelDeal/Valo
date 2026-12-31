@@ -18,7 +18,7 @@
 	{#if ev}
 		{#if ev.confirm}
 			{#if moreLocked}<p class="mute small">Eigene Messwerte dieses Tags bleiben, bis das Gerät entsperrt ist.</p>{/if}
-			<SheetAsk text="Die Werte dieses Tages werden gelöscht. Das lässt sich nicht rückgängig machen." label="Eintrag löschen" onconfirm={removeEdit} oncancel={() => (edit.confirm = false)} />
+			<SheetAsk text="Die Werte dieses Tages werden gelöscht." label="Eintrag löschen" onconfirm={removeEdit} oncancel={() => (edit.confirm = false)} />
 		{:else}
 			<form class="grid2" onsubmit={(e) => { e.preventDefault(); saveEdit(); }}>
 				{#each [...MEASURES, ...ev.own] as x (x.key)}

@@ -52,10 +52,10 @@ const (
 	msgKind    = "Bitte „Fehler“ oder „Idee“ wählen."
 	msgText    = "Bitte kurz beschreiben, worum es geht (höchstens 2000 Zeichen)."
 	msgContext = "Die technischen Angaben sind ungültig."
-	msgImage   = "Nur ein JPEG-Bild bis 1,5 MB."
+	msgImage   = "Nur ein JPEG-Bild bis 1,5\u00a0MB."
 	msgMeta    = "Das Bild enthält Metadaten."
 	msgStored  = "Es liegen schon 200 Meldungen von dir vor."
-	msgConsent = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
+	msgConsent = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App einwilligen."
 	msgRate    = "Höchstens 10 Meldungen je Stunde – in einer Stunde noch einmal versuchen."
 )
 

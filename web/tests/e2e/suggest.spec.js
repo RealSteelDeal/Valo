@@ -151,7 +151,7 @@ test('Plan vorschlagen mit Zielen: Ziel-Zeile mit „Warum?“, erste Hauptübun
 	await login(page);
 	const s = await openPreview(page);
 	const line = s.locator('.pp-head .pp-why').first();
-	await expect(line).toContainText('Deine Ziele: Kraft (sehr wichtig), Ausdauer (wichtig). Der Vorschlag verschiebt nur Vorgaben, du kannst alles ändern.');
+	await expect(line).toContainText('Deine Ziele: Kraft (sehr wichtig), Ausdauer (wichtig). Danach richten sich Sätze, Wiederholungen und Ausdauer. Du kannst alles ändern.');
 	const a = routine(page, 'Ganzkörper · Beine');
 	await expect(a.locator('.pp-item').first()).toContainText('Beinpresse · 3 × 6–\u20608');
 	const btn = line.getByRole('button', { name: 'Warum: Deine Ziele' });

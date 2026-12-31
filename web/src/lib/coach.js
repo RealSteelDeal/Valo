@@ -51,21 +51,22 @@ export const MAX_RESTRICTIONS = 10;
 export const NOTE_MAX = 200;
 
 // source: Quellennummern aus dem Trainer-Bericht, 'regel' (bisherige Regel der App) oder 'G' (Gestaltungsentscheidung)
+// `sub`: Zusatz unter dem Kurznamen im Sheet „Einschränkung“, ohne ihn zu wiederholen (K-028); fehlt er, steht `label` da
 export const STRESS_TAGS = [
 	{ key: 'abd_er', label: 'Arm seitlich angehoben und außenrotiert („High-Five“)', short: 'Abspreizen mit Außenrotation', source: [45, 46] },
 	{ key: 'overhead', label: 'Arm über Schulterhöhe (über 90°), z.\u00a0B. Latzug', short: 'Arm über Schulterhöhe', source: [51] },
-	{ key: 'overhead_press', label: 'Drücken über Kopf', short: 'Drücken über Kopf', source: 'regel' },
-	{ key: 'behind_neck', label: 'Hinter dem Nacken (Drücken, Latzug)', short: 'Hinter dem Nacken', source: [45] },
+	{ key: 'overhead_press', label: 'Drücken über Kopf', sub: '', short: 'Drücken über Kopf', source: 'regel' },
+	{ key: 'behind_neck', label: 'Hinter dem Nacken (Drücken, Latzug)', sub: 'beim Drücken und am Latzug', short: 'Hinter dem Nacken', source: [45] },
 	{ key: 'wide_press', label: 'Breiter Griff beim Drücken (über 1,5 × Schulterbreite)', short: 'Breites Drücken', source: [48] },
 	{ key: 'deep_chest_stretch', label: 'Tiefe Dehnung der Brust (z.\u00a0B. Butterfly weit geöffnet)', short: 'Tiefe Brustdehnung', source: 'regel' },
-	{ key: 'dips', label: 'Dips, Stütz am Barren', short: 'Dips', source: 'regel' },
+	{ key: 'dips', label: 'Dips, Stütz am Barren', sub: 'Stütz am Barren', short: 'Dips', source: 'regel' },
 	// [53] gilt nur im Osteoporose-Kontext; wirkt nur über eine Rücken-Einschränkung (AREAS.ruecken.ask)
 	// `plain`/`why` (L-S10): Alltagswort im Formular „Neue Übung“, Beleg und Osteoporose-Hinweis hinter dem Info-Knopf
-	{ key: 'loaded_flexion', label: 'Rumpfbeugen unter Last (Beleg nur bei Osteoporose)', short: 'Rumpfbeugen unter Last', plain: 'Rumpf unter Last beugen (z.\u00a0B. Crunch mit Gewicht)', why: 'Der Beleg dazu gilt nur bei Osteoporose (Quelle 53). Die App beachtet es nur, wenn du im Trainingsprofil eine Rücken-Einschränkung angibst.', source: [53] },
-	{ key: 'hand_support', label: 'Stütz auf Händen oder Unterarmen', short: 'Stütz auf Händen', source: 'G' },
-	{ key: 'axial_load', label: 'Last auf der Wirbelsäule (Hantel auf den Schultern)', short: 'Last auf der Wirbelsäule', source: 'G' },
-	{ key: 'deep_knee', label: 'Tiefe Kniebeugung unter Last', short: 'Tiefe Kniebeugung', source: 'G' },
-	{ key: 'impact', label: 'Sprünge, Stoßbelastung', short: 'Sprünge', source: 'G' }
+	{ key: 'loaded_flexion', label: 'Rumpfbeugen unter Last', sub: 'z.\u00a0B. Crunch mit Gewicht', short: 'Rumpfbeugen unter Last', plain: 'Rumpf unter Last beugen (z.\u00a0B. Crunch mit Gewicht)', why: 'Zählt nur mit einer Rücken-Einschränkung im Trainingsprofil. Der Beleg dazu stammt aus der Forschung zu Osteoporose.', source: [53] },
+	{ key: 'hand_support', label: 'Stütz auf Händen oder Unterarmen', sub: 'oder auf den Unterarmen', short: 'Stütz auf Händen', source: 'G' },
+	{ key: 'axial_load', label: 'Last auf der Wirbelsäule (Hantel auf den Schultern)', sub: 'Hantel auf den Schultern', short: 'Last auf der Wirbelsäule', source: 'G' },
+	{ key: 'deep_knee', label: 'Tiefe Kniebeugung unter Last', sub: 'unter Last', short: 'Tiefe Kniebeugung', source: 'G' },
+	{ key: 'impact', label: 'Sprünge, Stoßbelastung', sub: 'auch andere Stoßbelastung', short: 'Sprünge', source: 'G' }
 ];
 export const STRESS_KEYS = STRESS_TAGS.map((t) => t.key);
 const TAG = Object.fromEntries(STRESS_TAGS.map((t) => [t.key, t]));

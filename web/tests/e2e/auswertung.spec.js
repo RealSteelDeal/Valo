@@ -49,7 +49,7 @@ test('Verlauf, Wochenübersicht, Schulter und CSV mit Server-Daten', async ({ pa
 	// L-T26: WHO-Hinweis als Info-Knopf statt Satz unter den Kacheln
 	await expect(page.locator('.now .wmore')).toContainText(/^Warum \d+\smin\?$/);
 	await page.locator('.now .wmore button').click();
-	await expect(page.locator('#who-why')).toContainText('Die WHO empfiehlt 150\u00a0min.');
+	await expect(page.locator('#who-why')).toContainText('Die WHO empfiehlt 150\u00a0min;');
 	await page.locator('#ausdauer > summary').click(); // Diagramm im Akkordeon (Verlauf-Umbau 8. 12. 2026)
 	await expect(page.getByRole('img', { name: /Ausdauer-Minuten/ })).toBeVisible();
 	// Wortliste (Konzept Einfach): eine Sache, ein Wort – Diagramm und Tabelle heißen wie die Kacheln
@@ -130,7 +130,7 @@ test('Wartende Outbox-Einheit fließt in alle Auswertungen ein', async ({ page }
 	await page.getByLabel('Ausdauer-Minuten').fill('30');
 	failWrites = true;
 	await saveSession(page);
-	await expect(page.getByText('1 Einheit wartet aufs Hochladen')).toBeVisible();
+	await expect(page.getByText('1 Einheit nicht hochgeladen')).toBeVisible();
 	expect(db.sessions).toHaveLength(2);
 
 	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();

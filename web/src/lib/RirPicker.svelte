@@ -33,7 +33,7 @@
 
 	const cur = $derived(failure ? null : rpeToRir(rpe));
 	const pickRir = (v) => onpick?.(cur === v ? { rpe: 0, failure: false } : { rpe: rirToRpe(v), failure: false });
-	const EXPLAIN = 'Wie viele Wiederholungen du noch geschafft hättest (Reserve, englisch RIR): 2 in Reserve heißt, zwei wären noch gegangen, „Versagen“ heißt, keine mehr. Freiwillig; damit lässt sich das Gewicht feiner anpassen [13].';
+	const EXPLAIN = 'Wie viele saubere Wiederholungen noch gegangen wären. 0: die letzte ging gerade noch. Versagen: die letzte ging nicht mehr ganz. Freiwillig, hilft beim Wählen des Gewichts [13].';
 	const toggleFailure = () => onpick?.(failure ? { rpe: 0, failure: false } : { rpe: 10, failure: true });
 </script>
 
@@ -68,7 +68,7 @@
 	.compact { margin-top: 0; padding: 0; background: transparent; gap: 4px; }
 	.compact .rhead { gap: 6px; min-height: 24px; }
 	.compact .rt { flex: 1; }
-	.compact .fail { margin-block: -10px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+	.compact .fail { margin-block: -10px; padding: 0; border: 0; background: none !important; box-shadow: none !important; /* nur Trefferfläche: das Relief der Tasten gehört an die Beschriftung */ }
 	.compact .fail span { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); font-weight: 600; }
 	.compact .fail[aria-pressed='true'] { background: transparent; box-shadow: none; }
 	.compact .fail[aria-pressed='true'] span { background: var(--destructive-soft); border-color: var(--destructive); color: var(--destructive-ink); box-shadow: inset 0 0 0 1px var(--destructive); }

@@ -28,7 +28,7 @@ import (
 // consentGuarded: Collections, deren Datensätze nur mit A entstehen bzw. sich ändern.
 var consentGuarded = []string{"sessions", "set_logs", "cardio_logs", "templates", "exercises", "activities", "body_photos"}
 
-const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
+const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App einwilligen."
 
 func registerConsentGuard(app core.App) {
 	check := func(e *core.RecordRequestEvent) error {

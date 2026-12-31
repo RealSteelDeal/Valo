@@ -267,7 +267,7 @@ const CONSENT_GUARDED = ['sessions', 'set_logs', 'cardio_logs', 'templates', 'ex
 /** Push-Routen, die Einwilligung A verlangen (`consentDenied` in backend/push); Abbestellen und Absagen bleiben frei. */
 const PUSH_GUARDED = ['subscribe', 'apns', 'schedule'];
 const USER_PLAIN = ['password', 'oldPassword', 'passwordConfirm', 'emailVisibility', 'email'];
-const CONSENT_403 = { status: 403, json: { status: 403, message: 'Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen.', data: { consent: { code: 'consent_required', message: 'Einwilligung fehlt' } } } };
+const CONSENT_403 = { status: 403, json: { status: 403, message: 'Ohne deine Einwilligung speichert die App nichts. Bitte in der App einwilligen.', data: { consent: { code: 'consent_required', message: 'Einwilligung fehlt' } } } };
 /** Unveränderter Wert (leer = fehlend): sperrt auch der Server nicht (`accountDataChanged` in guard.go). */
 const sameField = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
 function consentBlocked(db) {
@@ -964,13 +964,16 @@ export async function cardMenu(page, name, action) {
 export async function openPart(page, title) {
 	const esc = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	const details = page.locator('.fin details.part').filter({ has: page.locator('summary .dc-title', { hasText: new RegExp(`^${esc}$`) }) }).first();
-	// L-E20: mehrere nicht gemachte Teile stehen als eine Zeile; „Doch eintragen“ zeigt sie einzeln
-	const none = page.getByRole('button', { name: 'Doch eintragen: Ausdauer' });
+	// L-E20: mehrere nicht gemachte Teile stehen als eine Zeile; „Eintragen“ zeigt sie einzeln
+	const none = page.getByRole('button', { name: 'Eintragen: Ausdauer' });
 	await details.or(none).first().waitFor();
 	if (await none.isVisible()) await none.click();
 	if (!(await details.evaluate((d) => d.open))) await details.locator('summary').click();
 	return details;
 }
+
+/** Im Abschluss stehen zwei Hauptwerte des Geräts offen (Lukas 31. 12. 2026); die übrigen hinter „Weitere Werte“. */
+export const moreValues = (part) => part.getByRole('button', { name: /^Weitere Werte/ }).click();
 
 /**
  * Timer-Karte der Einheit: Auswahl der Aktivität. Ohne Vorwahl steht erst „Gerät wählen“ (UX-Prüfung E6), die acht

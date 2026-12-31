@@ -14,9 +14,9 @@ test('Tabellen gleichen messages.json (dieselbe Datei prüft texts_test.go)', ()
 
 test('Jeder Titel beginnt mit genau einem Emoji, kein Text enthält eines', () => {
 	const emoji = /\p{Extended_Pictographic}/gu;
-	// planAppend ist kein eigener Text, sondern ein Satz am Ende des Wochenrückblicks (dessen Titel trägt das Emoji)
-	const { planAppend, ...own } = TEXTS;
-	assert.equal(planAppend.match(/\p{Extended_Pictographic}/gu), null);
+	// planAppend und weekAhead sind keine eigenen Texte, sondern je ein Satz am Ende des Wochenrückblicks (dessen Titel trägt das Emoji)
+	const { planAppend, weekAhead, ...own } = TEXTS;
+	assert.equal(`${planAppend}${weekAhead}`.match(/\p{Extended_Pictographic}/gu), null);
 	const all = Object.values(own).flat().map((t) => (typeof t === 'string' ? { title: t, body: '' } : t));
 	assert.ok(all.length >= 25);
 	for (const t of all) {
@@ -46,13 +46,13 @@ test('Wochenrückblick: Lob je nach Stand, neutral ohne Ziel und bei Bestandskon
 	const w = { week: 50, sessions: 3, kraft: 3, kraftSoll: 3, zone2: 90, soll: 90, shoulder: 1, noShoulder: true };
 	assert.deepEqual(weeklyMessage(w), { title: '📊 Volle Woche! KW 50', body: 'Alles abgeliefert: Kraft 3/3 · Ausdauer 90/90\u00a0min.', url: '/auswertung' });
 	assert.equal(weeklyMessage({ ...w, zone2: 89.6 }).title, '📊 Volle Woche! KW 50');
-	assert.equal(weeklyMessage({ ...w, zone2: 45 }).body, 'Kraft 3/3 · Ausdauer 45/90\u00a0min. Da geht nächste Woche noch was.');
+	assert.equal(weeklyMessage({ ...w, zone2: 45 }).body, 'Kraft 3/3 · Ausdauer 45/90\u00a0min. Da geht noch was.');
 	assert.equal(weeklyMessage({ ...w, kraft: 1, zone2: 30 }).title, '📊 Dran geblieben, KW 50');
 	assert.equal(weeklyMessage({ ...w, kraft: 2, kraftSoll: 2, zone2: 20, soll: 0 }).body, 'Alles abgeliefert: Kraft 2/2 · Ausdauer 20\u00a0min.');
 	assert.equal(weeklyMessage({ ...w, kraftSoll: 0, soll: 0 }).title, '📊 Deine Woche, KW 50');
 	// Prinzip 12 nur, wo der Schulterwert ohnehin im Text steht; neue Konten ohne jeden Bezug dazu
 	assert.equal(weeklyMessage({ ...w, shoulder: 4 }).title, '📊 Volle Woche! KW 50');
-	assert.deepEqual(weeklyMessage({ ...w, shoulder: 4, noShoulder: false }), { title: '📊 Deine Woche, KW 50', body: 'Kraft 3/3 · Ausdauer 90/90\u00a0min · Schulter Ø 4. Schau dir die Details an.', url: '/auswertung' });
+	assert.deepEqual(weeklyMessage({ ...w, shoulder: 4, noShoulder: false }), { title: '📊 Deine Woche, KW 50', body: 'Kraft 3/3 · Ausdauer 90/90\u00a0min · Schulter Ø 4.', url: '/auswertung' });
 	assert.notEqual(weeklyMessage({ week: 50, sessions: 0 }).title, weeklyMessage({ week: 51, sessions: 0 }).title);
 });
 
@@ -92,7 +92,7 @@ test('Prüfung Mitteilungen 19. 12. 2026: ein festes Emoji je Art, keines doppel
 	assert.equal(new Set(used).size, used.length, used.join(' '));
 	// Art „Plan“ (Umplanen, Woche planen; Wochenplanung 20. 12. 2026): 🗓️, kein neues Emoji; „Morgen geht’s weiter“ wie die Erinnerung
 	assert.equal(byKind.plan, '🗓️');
-	assert.deepEqual(Object.keys(TEXTS).filter((k) => k !== 'planAppend').sort(), Object.values(kinds).flat().sort());
+	assert.deepEqual(Object.keys(TEXTS).filter((k) => !['planAppend', 'weekAhead'].includes(k)).sort(), Object.values(kinds).flat().sort());
 });
 
 test('Countdown als Mitteilung: nur Halbzeit und noch 3 min, Restzeit gleich nach ⏳ (bis 10 als Zahlen-Emoji), Zahl nicht doppelt', () => {

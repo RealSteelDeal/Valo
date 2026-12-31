@@ -42,7 +42,7 @@ test('Entwurf (L-V05): höchstens 7 Tage, je Einheit, Text mit Uhrzeit', () => {
 	pruneDrafts(now);
 	assert.equal(localStorage.getItem('tl-edit-draft:a'), null);
 	const at = new Date(2026, 11, 14, 9, 5);
-	assert.equal(draftText(at, new Date(2026, 11, 14, 12)), 'Nicht gespeicherte Änderungen von 09:05');
+	assert.equal(draftText(at, new Date(2026, 11, 14, 12)), 'Nicht gespeicherte Änderungen von heute, 09:05');
 	assert.equal(draftText(at, new Date(2026, 11, 15, 12)), 'Nicht gespeicherte Änderungen vom 14.12., 09:05');
 });
 

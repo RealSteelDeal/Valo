@@ -3,7 +3,6 @@
 	import * as hrm from '$lib/hr';
 	import PhotoBackdrop from '$lib/PhotoBackdrop.svelte';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
-	import Dots from '$lib/Dots.svelte';
 	import Heart from '@lucide/svelte/icons/heart';
 	import HeartOff from '@lucide/svelte/icons/heart-off';
 	import X from '@lucide/svelte/icons/x';
@@ -55,7 +54,7 @@
 		<!-- Lukas 19. 12. 2026: fehlt auf Schritt 1 der Platz für den Fotostreifen, liegt das Foto hinter der Kopfzeile -->
 		<span class="headphoto" data-testid="head-photo"><PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} turn={photoTurnNow} device={plannedDevice(blocks)} height="100%" /></span>
 	{/if}
-	<div class="ttl"><h1 class="rn"><Dots text={routineLabel(plan.name)} /></h1></div>
+	<div class="ttl"><h1 class="rn">{routineLabel(plan.name)}</h1></div>
 	<div class="hbtns">
 		{#if !net.online}<button class="hpill netoff" aria-expanded={netOpen} aria-controls="netbub" aria-label="Kein Netz" onclick={() => (netOpen = !netOpen)}><WifiOff aria-hidden="true" /></button>{/if}
 		{#if s.hr}<button class="hpill hrv" data-z={liveZone} data-belt={hr.state || 'pending'} class:problem={beltProblem} onclick={() => (e.beltOpen = true)} aria-haspopup="dialog" aria-label={liveBpm ? `${liveBpm} – Puls vom Gurt${liveZone ? `, ${ZONE_LABEL[liveZone]}` : ''}` : beltProblem ? `Gurt? – Pulsgurt verbinden: ${hrError ? 'Aufzeichnung startet nicht' : hrm.beltStatus(hr.state).text}` : `– Kein Puls: ${hrm.beltStatus(hr.state).text}, Pulsgurt`}>{#if liveBpm}<Heart aria-hidden="true" />{liveBpm}{:else}<HeartOff class="hr-off" aria-hidden="true" />{beltProblem ? 'Gurt?' : '–'}{/if}</button>{/if}
@@ -83,9 +82,9 @@
 	}
 	.ttl { position: relative; display: grid; line-height: 1.25; }
 	.ttl { min-width: 0; }
-	/* Routinenname klein und gedämpft (ruhiger Kopf 18. 12. 2026), höchstens 2 Zeilen (Korrektur B5, kein „…“); Anzeigename
+	/* Routinenname klein und gedämpft (ruhiger Kopf 18. 12. 2026), einzeilig mit Auslassung (E-027, er dient nur der Orientierung; Vorrang haben Puls, Zeit und ✕); Anzeigename
 	   nach M-13 („· Kraft“ statt „· Krafttag“), damit er neben „Kein Netz“, Zeit und ✕ bei 360/390 px in eine Zeile passt */
-	.ttl .rn { margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-sans); color: var(--muted-foreground); text-transform: none; letter-spacing: normal; text-wrap: wrap; max-height: 2.4em; overflow: hidden; overflow-wrap: anywhere; }
+	.ttl .rn { margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-sans); color: var(--muted-foreground); text-transform: none; letter-spacing: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	@media (max-width: 380px) {
 		.bar { padding-inline: 12px; column-gap: 6px; }
 		.hbtns { gap: 4px; }

@@ -34,7 +34,7 @@
 	<form class="rform" onsubmit={(e) => { e.preventDefault(); create(); }}>
 		<div class="cname">
 			<p class="abnames" class:off={!isAB} inert={!isAB}>Legt „{abNames[0]}“ und „{abNames[1]}“ an.</p>
-			<label class:off={isAB} inert={isAB}>Name <input use:focusName bind:value={() => cName, (v) => (pl.cName = v)} maxlength="60" placeholder="z.&nbsp;B. Kraft B" enterkeyhint="done" autocomplete="off" aria-invalid={cTried && !!cErr} />{#if !isAB && cTried && cErr}<small class="perr">{cErr}</small>{/if}</label>
+			<label class:off={isAB} inert={isAB}>Name <input use:focusName bind:value={() => cName, (v) => (pl.cName = v)} maxlength="60" placeholder="z.&nbsp;B. Kraft B" enterkeyhint="done" autocomplete="off" aria-invalid={cTried && !!cErr} aria-describedby={cTried && cErr ? 'cname-err' : undefined} />{#if !isAB && cTried && cErr}<small class="perr" id="cname-err">{cErr}</small>{/if}</label>
 		</div>
 		<div class="starts" role="radiogroup" use:radioGroup aria-label="Beginnen mit">
 			<span class="lbl">Beginnen mit</span>
@@ -52,7 +52,8 @@
 			{/if}
 		</div>
 		{#if cMsg}<p class="perr" role="alert">{cMsg}</p>{/if}
-		<button class="primary big" disabled={cBusy} aria-busy={cBusy}>{cBusy ? 'Legt an …' : isAB ? '2 Routinen anlegen' : 'Routine anlegen'}</button>
+		<!-- fest unten: „Weitere Startpunkte“ schob den Knopf sonst aus dem Bild (S-023) -->
+		<div class="tl-sheet-foot"><button class="primary big" disabled={cBusy} aria-busy={cBusy}>{cBusy ? 'Legt an …' : isAB ? '2 Routinen anlegen' : 'Routine anlegen'}</button></div>
 	</form>
 </BottomSheet>
 

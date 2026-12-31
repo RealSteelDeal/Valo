@@ -61,7 +61,7 @@ test('M-02: Pausenende bleibt als „Los: …“ mit „seit“ stehen, bis zur 
 	await expect(toast).toHaveCount(0);
 });
 
-test('L-E08: Tipp auf Satz 3 fragt „Sätze 1 bis 3 … erfassen?“; L-E10: „+ Satz“ legt einen Satz an, × entfernt ihn', async ({ page }) => {
+test('L-E08: Tipp auf Satz 3 fragt „Sätze 1 bis 3 … erfassen?“; L-E10: die Kachel „+“ legt einen Satz an, × entfernt ihn', async ({ page }) => {
 	await start(page);
 	await set(page, 2).click();
 	const ask = page.getByRole('dialog', { name: /^Sätze\s1 bis\s3 erfassen\?$/ });
@@ -76,13 +76,13 @@ test('L-E08: Tipp auf Satz 3 fragt „Sätze 1 bis 3 … erfassen?“; L-E10: �
 	await expect(set(page, 2)).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.locator('[data-undo-toast]')).toContainText('Sätze 2–3 erfasst');
 
-	await expect(card(page).locator('.set')).toHaveCount(3);
+	await expect(card(page).locator('.set[data-set]')).toHaveCount(3);
 	await card(page).getByRole('button', { name: /^Satz: weiteren Satz/ }).click();
-	await expect(card(page).locator('.set')).toHaveCount(4);
+	await expect(card(page).locator('.set[data-set]')).toHaveCount(4);
 	await expect(set(page, 3)).toHaveAttribute('aria-pressed', 'false');
 	await expect(set(page, 3)).toHaveClass(/later|next/);
 	await card(page).getByRole('button', { name: 'Satz 4 entfernen' }).click();
-	await expect(card(page).locator('.set')).toHaveCount(3);
+	await expect(card(page).locator('.set[data-set]')).toHaveCount(3);
 });
 
 test('M-12: Gewichtssprung wird erfasst, aber „prüfen“ statt Bestwert; „Stimmt“ im Satz-Sheet nimmt die Markierung', async ({ page }) => {
