@@ -64,7 +64,7 @@ function preset() {
 	const list = [];
 	const dates = ['2026-11-16', '2026-11-19', '2026-11-23', '2026-11-26', '2026-11-30', '2026-12-03', '2026-12-07', '2026-12-10'];
 	dates.forEach((d, i) => {
-		list.push({ started: day(`${d}T16:00:00Z`), kind: 'kraft', title: 'Ganzkörper · Krafttag', duration_min: 60, shoulder: i % 3, rpe: 7, sets: [
+		list.push({ started: day(`${d}T16:00:00Z`), kind: 'kraft', title: 'Ganzkörper · Kraft', duration_min: 60, shoulder: i % 3, rpe: 7, sets: [
 			{ key: 'kh_bank', kg: 16 + i, reps: 10 }, { key: 'kh_bank', kg: 16 + i, reps: 9 },
 			{ key: 'lh_bank', kg: 50 + i * 2.5, reps: 8 }, { key: 'lh_bank', kg: 50 + i * 2.5, reps: 8 },
 			{ key: 'bp', kg: 80 + i * 5, reps: 12, type: i === 0 ? 'warmup' : '' }, { key: 'bp', kg: 90 + i * 5, reps: 12 }

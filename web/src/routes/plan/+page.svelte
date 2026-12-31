@@ -488,7 +488,7 @@
 		}
 		// Alter Einstieg /plan?vorschlagen (Lesezeichen, ältere Links): der Planvorschlag ist jetzt der Neustart des Onboardings
 		if (new URLSearchParams(location.search).has('vorschlagen')) {
-			goto(NEW_PLAN_PATH, { replaceState: true });
+			goto(NEW_PLAN_PATH, { replace: true });
 			return;
 		}
 		online = navigator.onLine;
@@ -501,7 +501,7 @@
 		const openOld = () => {
 			if (!v) return false;
 			const r = list.find((t) => baseKey(t.key) === v);
-			if (r) goto(`/plan/routine?id=${encodeURIComponent(r.id)}`, { replaceState: true });
+			if (r) goto(`/plan/routine?id=${encodeURIComponent(r.id)}`, { replace: true });
 			return !!r;
 		};
 		if (!openOld()) {

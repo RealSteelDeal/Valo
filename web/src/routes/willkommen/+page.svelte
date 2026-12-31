@@ -217,7 +217,7 @@
 				// ohne Netz bleibt der Standard; die Karte „Plan einrichten“ steht trotzdem
 			}
 		}
-		goto('/', { replaceState: true });
+		goto('/', { replace: true });
 	}
 
 	// Nur geänderte Antworten speichern: Formular gegen den gespeicherten Stand (Konzept 4.3)
@@ -494,7 +494,7 @@
 			startSession(todayRoutine, $state.snapshot(catalog), phaseKey());
 			scheduleUploadCheck(live.s.startedAt);
 			goto('/einheit');
-		} else goto('/', { replaceState: true });
+		} else goto('/', { replace: true });
 	}
 
 	const primaryLabel = $derived(
@@ -506,7 +506,7 @@
 
 	onMount(() => {
 		if (!pb.authStore.isValid) {
-			goto('/', { replaceState: true });
+			goto('/', { replace: true });
 			return;
 		}
 		online = navigator.onLine;
@@ -535,7 +535,7 @@
 			mode = restart || ownNow ? 'restart' : 'first';
 			// Neustart mit eigener Kraft-Routine: Abgleich mit den Trainings statt neuem Plan (Konzept 4.6, U5)
 			if (mode === 'restart' && !newPlan && hasOwnKraft(routines(catalog.templates))) {
-				goto(UPDATE_PATH, { replaceState: true });
+				goto(UPDATE_PATH, { replace: true });
 				return;
 			}
 			let st = readConsent();
@@ -607,7 +607,7 @@
 
 <main class="ob" data-step={ready ? step : undefined} data-dir={dir || undefined} data-onboarding={mode} aria-busy={!ready}>
 	{#if ready && coachLocked}
-		<PageHeader docTitle={false} title="Plan einrichten" back={() => goto('/', { replaceState: true })} />
+		<PageHeader docTitle={false} title="Plan einrichten" back={() => goto('/', { replace: true })} />
 		<LockedNote text="Fragen und Planvorschlag brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 	{:else if ready}
 		<!-- Stockfoto nur auf „Willkommen“ (18. 12. 2026, Konzept fotos.md): dort ist Platz, die Fragen danach brauchen ihn -->

@@ -1688,7 +1688,12 @@
 				const lastNo = next === it && setCount(it) >= 2 && setsOf(it).length === setCount(it) - 1 && !feier && voiceOn() ? items.filter((x) => x.type === 'sets').indexOf(it) : null;
 				s.rest = { until: Date.now() + sec * 1000, total: sec, of: it.id, body, title: restTitle(restCount++), ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}`, from: next.id } : {}), ...(lastNo != null ? { last: lastNo } : {}) };
 				schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title, body, url: '/einheit' });
-			} else if (isDone(it)) startTransition(stepIndexOf(it), was, feier);
+			} else {
+				// Erster Satz im angekündigten Schritt (Wechsel, noch keine Satzpause): Die Pause davor ist vorbei und verdeckte
+				// sonst die Karte der Partnerübung (31. 12. 2026)
+				if (s.rest?.step && s.rest.step === steps[stepIndexOf(it)]?.id) clearRest();
+				if (isDone(it)) startTransition(stepIndexOf(it), was, feier);
+			}
 		}
 		persist();
 	}

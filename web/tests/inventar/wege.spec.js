@@ -28,7 +28,7 @@ const PLAN = [
 	{ day: 3, time: '08:00', kind: 'ausdauer', routine: 'own_mi', optional: true },
 	{ day: 5, time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }
 ];
-const at = (iso, sets, extra = {}) => ({ started: iso, kind: 'kraft', title: 'Ganzkörper · Krafttag', duration_min: 55, shoulder: 1, rpe: 7, sets, cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 8 }], ...extra });
+const at = (iso, sets, extra = {}) => ({ started: iso, kind: 'kraft', title: 'Ganzkörper · Kraft', duration_min: 55, shoulder: 1, rpe: 7, sets, cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 8 }], ...extra });
 const SETS = (kg) => [{ key: 'bp', kg, reps: 12 }, { key: 'bp', kg, reps: 11 }, { key: 'lz', kg: 35, reps: 12 }, { key: 'br', kg: 30, reps: 12 }];
 function stock(extra = []) {
 	const p = presetRoutines();

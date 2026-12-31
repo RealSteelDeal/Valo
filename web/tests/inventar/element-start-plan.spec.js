@@ -13,7 +13,7 @@ const dir = () => { const d = `${OUT}/${test.info().project.name}${process.env.E
 const slug = (s) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28).toLowerCase() || 'x';
 
 // ---------- Bestand (wie bedienung-start-plan) ----------
-const at = (iso, sets, extra = {}) => ({ started: iso, kind: 'kraft', title: 'Ganzkörper · Krafttag', template: 'own_gk', duration_min: 55, shoulder: 1, rpe: 7, sets, cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 8 }], ...extra });
+const at = (iso, sets, extra = {}) => ({ started: iso, kind: 'kraft', title: 'Ganzkörper · Kraft', template: 'own_gk', duration_min: 55, shoulder: 1, rpe: 7, sets, cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 8 }], ...extra });
 const SETS = (kg) => [{ key: 'bp', kg, reps: 12 }, { key: 'bp', kg, reps: 11 }, { key: 'lz', kg: 35, reps: 12 }, { key: 'br', kg: 30, reps: 12 }];
 const MI = (iso) => ({ started: iso, kind: 'ausdauer', title: 'Mittwoch · Ausdauer', template: 'own_mi', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'crosstrainer', minutes: 35 }] });
 function stock(extra = []) {
@@ -174,8 +174,8 @@ const STATES = [
 	{ screen: 'plan', state: 'breite-360', clock: '2026-12-14T08:00:00Z', preset: () => many(), url: '/plan', w360: true, noTap: true },
 	{ screen: 'sheet-wochenplan-tag', state: 'montag', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan', root: dlg, open: async (p) => p.getByRole('button', { name: 'Ändern: Montag' }).click() },
 	{ screen: 'sheet-wochenplan-tag', state: 'ruhetag-dienstag', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan', root: dlg, open: async (p) => { await p.getByRole('radio', { name: /^Di / }).click(); await p.getByRole('button', { name: 'Einheit hinzufügen: Dienstag' }).click(); } },
-	{ screen: 'sheet-routine-menue', state: 'plan', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan', root: dlg, open: async (p) => p.getByRole('button', { name: 'Mehr zu Ganzkörper · Krafttag' }).click() },
-	{ screen: 'sheet-umbenennen', state: 'plan', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan', root: dlg, open: async (p) => { await p.getByRole('button', { name: 'Mehr zu Ganzkörper · Krafttag' }).click(); await p.getByRole('dialog').getByRole('button', { name: /Umbenennen/ }).click(); } },
+	{ screen: 'sheet-routine-menue', state: 'plan', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan', root: dlg, open: async (p) => p.getByRole('button', { name: 'Mehr zu Ganzkörper · Kraft' }).click() },
+	{ screen: 'sheet-umbenennen', state: 'plan', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan', root: dlg, open: async (p) => { await p.getByRole('button', { name: 'Mehr zu Ganzkörper · Kraft' }).click(); await p.getByRole('dialog').getByRole('button', { name: /Umbenennen/ }).click(); } },
 	{ screen: 'sheet-neue-routine', state: 'plan', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan', root: dlg, open: async (p) => p.getByRole('button', { name: 'Neue Routine' }).click() },
 	{ screen: 'sheet-wenig-zeit', state: 'plan-menue', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan', root: dlg, open: async (p) => { await p.getByRole('button', { name: 'Mehr zu Mittwoch · Ausdauer' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Wenig Zeit? Gekürzt starten' }).click(); } },
 	{ screen: 'sheet-plancheck-warum', state: 'plan', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan', root: dlg, open: async (p) => { await p.locator('[data-plancheck] summary').first().click(); await p.locator('[data-plancheck]').getByRole('button', { name: /^Warum/ }).first().click(); } },
@@ -184,7 +184,7 @@ const STATES = [
 	{ screen: 'routine', state: 'ausdauer', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/routine?id=own_mi' },
 	{ screen: 'routine', state: 'leer-neu', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan', setup: async (p) => { await p.goto('/plan'); await p.getByRole('button', { name: 'Neue Routine' }).dispatchEvent('click'); await p.waitForTimeout(500);  const l = p.getByRole('dialog').getByRole('radio', { name: /Leer/ }); await l.first().dispatchEvent('click'); await p.getByRole('dialog').getByLabel('Name').fill('Rücken'); await p.getByRole('dialog').getByRole('button', { name: /Routine anlegen/ }).dispatchEvent('click'); await p.waitForURL(/routine/); } },
 	{ screen: 'routine', state: 'sortieren', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/routine?id=own_gk', open: async (p) => p.getByRole('button', { name: 'Sortieren' }).first().click() },
-	{ screen: 'routine', state: 'ungespeichert', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/routine?id=own_gk', open: async (p) => { await p.fill('input[aria-label="Name der Routine"]', 'Ganzkörper · Krafttag X'); await p.locator('input[aria-label="Name der Routine"]').blur(); } },
+	{ screen: 'routine', state: 'ungespeichert', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/routine?id=own_gk', open: async (p) => { await p.fill('input[aria-label="Name der Routine"]', 'Ganzkörper · Kraft X'); await p.locator('input[aria-label="Name der Routine"]').blur(); } },
 	{ screen: 'routine', state: 'dunkel', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/routine?id=own_gk', dark: true, noTap: true },
 	{ screen: 'routine', state: 'breite-360', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/routine?id=own_gk', w360: true, noTap: true },
 	{ screen: 'sheet-item', state: 'beinpresse', clock: '2026-12-14T08:00:00Z', preset: () => stock(), url: '/plan/routine?id=own_gk', root: dlg, open: async (p) => p.locator('article[aria-label="Block Kraft"]').getByText('Beinpresse').first().click() },
@@ -396,7 +396,7 @@ if (process.env.ELEMENT_EXTRA) {
 		const db = await mockApi(page, { preset: stock() });
 		await login(page);
 		await page.goto('/plan');
-		await page.getByRole('button', { name: 'Mehr zu Ganzkörper · Krafttag' }).click();
+		await page.getByRole('button', { name: 'Mehr zu Ganzkörper · Kraft' }).click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Kopieren' }).click();
 		for (const ms of [200, 600, 1500]) { await page.waitForTimeout(ms); await shot(page, `kopieren-${ms}`); }
 		const toast = await page.locator('.toast, [role=status]').allInnerTexts();

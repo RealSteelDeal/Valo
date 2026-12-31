@@ -520,7 +520,7 @@
 		}
 		onbV = onboarding.get();
 		if (!needsOnboarding({ record, fresh, sessions, outbox: readOutbox().length, live: !!live.s, state: onbV, coach: coach.get() })) return false;
-		goto('/willkommen', { replaceState: true });
+		goto('/willkommen', { replace: true });
 		return true;
 	}
 	function hideSetup() {

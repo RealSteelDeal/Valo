@@ -14,7 +14,7 @@ function history(extra = []) {
 	const list = [];
 	for (let w = 0; w < 4; w++) {
 		const bump = (4 - w) * 2.5;
-		list.push({ started: ago(w * 7 + 3), kind: 'kraft', title: 'Ganzkörper · Krafttag', duration_min: 55, shoulder: 1, rpe: 7, sets: [
+		list.push({ started: ago(w * 7 + 3), kind: 'kraft', title: 'Ganzkörper · Kraft', duration_min: 55, shoulder: 1, rpe: 7, sets: [
 			{ key: 'bp', kg: 60 + bump, reps: 16 }, { key: 'bp', kg: 60 + bump, reps: 16 },
 			{ key: 'lz', kg: 35, reps: 12 }, { key: 'br', kg: 40 + bump, reps: 12 }, { key: 'br', kg: 40 + bump, reps: 10 },
 			...extra

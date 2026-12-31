@@ -59,7 +59,7 @@ test('Start: Ruhetag (Dienstag) mit ausgefallenem Montag', async ({ page }) => {
 test('Start: heute erledigt (Abend)', async ({ page }) => {
 	await page.clock.install({ time: at('2026-12-14T19:30:00') });
 	const base = presetRoutines();
-	await mockApi(page, { preset: { ...base, ...presetSessions([{ started: '2026-12-14T16:05:00.000Z', kind: 'kraft', title: 'Ganzkörper · Krafttag', template: 'own_gk', duration_min: 62, shoulder: 1, sets: [{ key: 'bp', kg: 60, reps: 12 }], cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 28 }] }]) } });
+	await mockApi(page, { preset: { ...base, ...presetSessions([{ started: '2026-12-14T16:05:00.000Z', kind: 'kraft', title: 'Ganzkörper · Kraft', template: 'own_gk', duration_min: 62, shoulder: 1, sets: [{ key: 'bp', kg: 60, reps: 12 }], cardio: [{ phase: 'ausdauer', role: 'main', device: 'rad', minutes: 28 }] }]) } });
 	await login(page);
 	await snap(page, 'start-erledigt', true);
 });
@@ -87,7 +87,7 @@ test('Plan: Sheets und Modi', async ({ page }) => {
 	await page.getByRole('button', { name: 'Neue Routine' }).click();
 	await snap(page, 'plan-neue-routine');
 	await esc(page);
-	await page.getByRole('button', { name: 'Mehr zu Ganzkörper · Krafttag' }).click();
+	await page.getByRole('button', { name: 'Mehr zu Ganzkörper · Kraft' }).click();
 	await snap(page, 'plan-routine-menu');
 	await esc(page);
 	const sort = page.getByRole('button', { name: 'Sortieren' });
@@ -119,7 +119,7 @@ test('Routine-Editor: Sheets', async ({ page }) => {
 	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
 	await snap(page, 'routine-menu');
 	await esc(page);
-	await page.fill('input[aria-label="Name der Routine"]', 'Ganzkörper · Krafttag neu');
+	await page.fill('input[aria-label="Name der Routine"]', 'Ganzkörper · Kraft neu');
 	await snap(page, 'routine-geaendert');
 });
 

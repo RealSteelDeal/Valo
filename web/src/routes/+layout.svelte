@@ -53,7 +53,7 @@
 	import { wakeLive, syncLive, flushLiveNow, onLiveGone, POLL_MS } from '$lib/liveSync.svelte.js';
 	import { reportUi } from '$lib/report.svelte.js';
 	import { installErrorLog } from '$lib/report';
-	import { showsTabs, showsSideNav } from '$lib/nav';
+	import { showsTabs, showsSideNav, shallowGoto } from '$lib/nav';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { canViewTransition, installSwitchGlow, moments, navTransition, reducedMotion, tabsStay, isFeier } from '$lib/motion';
 	// Schalter „Erfolge zeigen“ (Erfolge K1): aus = jede Feier sofort im Endzustand; Rückmeldungen laufen weiter
@@ -102,7 +102,7 @@
 		const record = pb.authStore.record;
 		const asked = Math.max(onboarding.get()?.privacy || 0, record?.onboarding?.privacy || 0);
 		if (!consentGate({ record, st, asked })) return;
-		goto(`/einwilligung?ziel=${encodeURIComponent(path + location.search + location.hash)}`, { replaceState: true });
+		goto(`/einwilligung?ziel=${encodeURIComponent(path + location.search + location.hash)}`, { replace: true });
 	}
 	const refreshConsent = () => { if (pb.authStore.isValid && navigator.onLine) loadConsent().catch(() => {}); };
 	// Erst mit A lädt ein Konto ab dem Stichtag hoch (uploadsHeld): sobald der Stand A belegt, Wartendes nachholen.
@@ -130,6 +130,7 @@
 	let swReady = false;
 	const updater = appUpdater({ check: async () => { const found = await updated.check(); if (found) swReady = SW_READY.includes(await swFresh()); return found && swReady; }, isUpdated: () => updated.current && swReady, state: updateState, reload: () => location.reload() });
 	beforeNavigate((nav) => {
+		if (shallowGoto(nav)) return;
 		const to = nav.to?.url;
 		noteNavTarget(to?.origin === location.origin ? to.href : '');
 		if (!fullNavigation({ pending: updated.current && swReady, type: nav.type, willUnload: nav.willUnload, sameOrigin: to?.origin === location.origin, state: updateState() })) return;
@@ -150,13 +151,14 @@
 	// Nachgeladen, nicht im Erstaufruf (Budget, bundle-budget.json); die Startanimation läuft ohnehin davor.
 	// space.js (28. 12. 2026): Seite hinter dem Sheet, Neigen, Rollen, Umblättern und die Folge nach dem Öffnen.
 	let detachDepth = () => {}, depthLoad, depthNav = 0;
-	afterNavigate(({ to }) => {
+	afterNavigate((nav) => {
+		if (shallowGoto(nav)) return;
 		detachDepth();
 		detachDepth = () => {};
-		const nav = ++depthNav, path = to?.url.pathname ?? page.url.pathname;
+		const no = ++depthNav, path = nav.to?.url.pathname ?? page.url.pathname;
 		(depthLoad ??= Promise.all([import('$lib/depth'), import('$lib/space')])).then(([d, sp]) => {
 			sp.installSpace();
-			if (nav !== depthNav) return;
+			if (no !== depthNav) return;
 			const off = [d.attachDepth(path), sp.opening(path)];
 			detachDepth = () => off.forEach((f) => f());
 		}, () => {});
@@ -174,6 +176,7 @@
 	// A1 c: Seitenwechsel gleitet (View Transition, motion.js); Tab ↔ Tab, popstate und ohne Unterstützung sofort.
 	// Momente einer Seite laufen nicht auf der nächsten weiter (Endzustand).
 	onNavigate((nav) => {
+		if (shallowGoto(nav)) return;
 		moments.clear();
 		// Korrektur A40: ein Seitentitel aus <svelte:head> bliebe sonst auf der nächsten Seite stehen; Seiten mit eigenem
 		// Titel setzen ihn beim Einhängen danach neu.

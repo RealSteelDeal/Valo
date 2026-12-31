@@ -40,9 +40,9 @@
 		<RefreshCw class="ui" aria-hidden="true" />
 		<span class="uptx">
 			<b>Plan aktualisieren</b>
-			<!-- Zeile mit Teaser (V18 b): „9 Vorschläge · z. B. <erste Zeile>“ -->
+			<!-- Zeile mit Teaser (V18 b): „9 Vorschläge · z. B. <erste Zeile>“; der Routinenname „A · B“ bricht nur als Ganzes um -->
 			{#if update.count}
-				<small>{update.count === 1 ? '1 Vorschlag' : `${update.count} Vorschläge`}{#if update.top}{update.count === 1 ? ': ' : ', z.\u00a0B. '}<span class="uptop">{update.top}</span>{/if}{#if !online}{' · Übernehmen geht nur mit Netz.'}{/if}</small>
+				<small>{update.count === 1 ? '1 Vorschlag' : `${update.count} Vorschläge`}{#if update.top}{update.count === 1 ? ': ' : ', z.\u00a0B. '}<span class="uptop">{update.top.replaceAll(' · ', '\u00a0·\u00a0')}</span>{/if}{#if !online}{' · Übernehmen geht nur mit Netz.'}{/if}</small>
 			{:else}
 				<small>Gerade keine Vorschläge</small>
 			{/if}

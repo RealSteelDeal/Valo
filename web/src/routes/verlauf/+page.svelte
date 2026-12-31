@@ -2,7 +2,7 @@
 	import { serverDate } from '$lib/dates.js';
 	import { nextIndex } from '$lib/radioGroup.js';
 	import { onMount, tick, untrack } from 'svelte';
-	import { goto, replaceState, afterNavigate } from '$app/navigation';
+	import { goto, afterNavigate } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { loadCatalog, cachedCatalog, routines, fromLegacy } from '$lib/data';
 	import { readNotify } from '$lib/notify';
@@ -45,7 +45,7 @@
 	import { muscleLabel } from '$lib/muscles';
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext, tipsState } from '$lib/tips';
-	import { verlaufTabs } from '$lib/nav';
+	import { verlaufTabs, shallowGoto } from '$lib/nav';
 	import { cardioParts, deviceTabs, inPeriod, metricsFor, mainMetric, cardioSeries, cardioTotals, cardioBests, pulseTrend, pulseTrendText } from '$lib/cardioStats';
 	import { activityFields, activityLabel as cardioLabel } from '$lib/cardio';
 	import { activityLabel as outsideLabel } from '$lib/activity';
@@ -393,7 +393,7 @@
 		if (tab === 'uebung' && exPick) u.searchParams.set('u', exPick); else u.searchParams.delete('u');
 		if (tab === 'ausdauer' && cDevice) u.searchParams.set('g', cDevice); else u.searchParams.delete('g');
 		if (tab === 'woche' && !liveWeek) { u.searchParams.set('z', range.kind); u.searchParams.set('d', range.key); } else { u.searchParams.delete('z'); u.searchParams.delete('d'); }
-		replaceState(u, {});
+		goto(u, { shallow: true, replace: true });
 	}
 	// b5 (28. 12. 2026): Reiter und Zeitraum blättern um, in die Richtung des Wechsels
 	const flipTo = (find, dir) => { if (dir) tick().then(() => space.turn?.(find(), dir)); };
@@ -502,11 +502,12 @@
 
 	// Segment und Übung folgen der Adresse bei jeder Navigation, nicht nur beim ersten Aufbau: Der Tab „Verlauf“ führt
 	// innerhalb von /verlauf zum Überblick zurück, ohne dass SvelteKit die Seite neu aufbaut.
-	afterNavigate(({ to }) => {
-		if (!to?.url || !pb.authStore.isValid) return;
+	afterNavigate((nav) => {
+		const { to } = nav;
+		if (shallowGoto(nav) || !to?.url || !pb.authStore.isValid) return;
 		const q = to.url.searchParams;
-		if (q.get('tab') === 'gewicht') { goto('/koerper', { replaceState: true }); return; } // Gewicht ist jetzt unter „Körper“
-		if (q.get('tab') === 'export') { goto('/einstellungen/daten#export', { replaceState: true }); return; }
+		if (q.get('tab') === 'gewicht') { goto('/koerper', { replace: true }); return; } // Gewicht ist jetzt unter „Körper“
+		if (q.get('tab') === 'export') { goto('/einstellungen/daten#export', { replace: true }); return; }
 		tab = TABS.some((t) => t[0] === q.get('tab')) ? q.get('tab') : 'woche';
 		if (q.get('u')) exPick = q.get('u');
 		if (q.get('g')) cDev = q.get('g');

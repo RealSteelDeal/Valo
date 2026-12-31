@@ -50,7 +50,7 @@
 
 	// Alter Anker (#pulsgurt, #daten …): weiter zur neuen Seite, die Liste blitzt dabei nicht auf
 	const moved = $derived(settingsTarget(page.url.hash));
-	$effect(() => { if (moved && pb.authStore.isValid) goto(moved, { replaceState: true }); });
+	$effect(() => { if (moved && pb.authStore.isValid) goto(moved, { replace: true }); });
 
 	const LOCKED = 'Gesperrt';
 

@@ -130,12 +130,12 @@
 		const switched = await res.commit();
 		await loadConsent().catch(() => {});
 		if (switched) { location.replace('/willkommen'); return; }
-		await goto('/willkommen', { replaceState: true });
+		await goto('/willkommen', { replace: true });
 	}
 
 	function cancel() {
 		clearRegDraft();
-		goto('/', { replaceState: true });
+		goto('/', { replace: true });
 	}
 	function backToCode() {
 		step = 'code';

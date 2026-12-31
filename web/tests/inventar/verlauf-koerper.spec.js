@@ -18,7 +18,7 @@ function streakPreset() {
 	for (let w = 0; w < 8; w++) {
 		const bump = (8 - w) * 2.5;
 		for (const off of [1, 4]) {
-			list.push({ started: ago(w * 7 + off + 1), kind: 'kraft', title: 'Ganzkörper · Krafttag', duration_min: 58, shoulder: (w + off) % 4, rpe: 6 + (w % 3), sets: [
+			list.push({ started: ago(w * 7 + off + 1), kind: 'kraft', title: 'Ganzkörper · Kraft', duration_min: 58, shoulder: (w + off) % 4, rpe: 6 + (w % 3), sets: [
 				{ key: 'bp', kg: 60 + bump, reps: 12 }, { key: 'bp', kg: 60 + bump, reps: 10 },
 				{ key: 'br', kg: 40 + bump, reps: 12 }, { key: 'kz', kg: 30, reps: 8 }, { key: 'plk', seconds: 40 + w * 5 }
 			], cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'rad', minutes: 8, watts: 90 + w * 5, avg_hr: 118 }, { phase: 'ausdauer', role: 'main', device: 'crosstrainer', minutes: 20, avg_hr: 128 - w, level: 6 + (w % 3) }] });

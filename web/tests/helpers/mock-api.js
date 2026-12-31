@@ -155,10 +155,12 @@ function passkeyRoute(db, req, url) {
 	const host = new URL(url).hostname;
 	if (/\/register\/begin/.test(url)) {
 		if (!authOk(db, req)) return UNAUTH;
+		if (consentBlocked(db)) return CONSENT_403;
 		return { json: { session: 'reg1', options: { publicKey: { challenge: 'AQID', rp: { id: host, name: 'Valo' }, user: { id: 'dTE', name: db.user.email, displayName: db.user.email }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { residentKey: 'required', userVerification: 'required' }, excludeCredentials: db.passkeys.map((p) => ({ type: 'public-key', id: p.cred_id })) } } } };
 	}
 	if (/\/register\/finish/.test(url)) {
 		if (!authOk(db, req)) return UNAUTH;
+		if (consentBlocked(db)) return CONSENT_403;
 		if (body.session !== 'reg1' || db.passkeys.some((p) => p.cred_id === body.credential?.id)) return bad('Passkey anlegen hat nicht geklappt.');
 		const p = { id: `pk${db.passkeys.length + 1}`, user: db.user.id, cred_id: body.credential.id, name: body.name, last_used: '', created: pbNow() };
 		db.passkeys.push(p);
@@ -262,8 +264,12 @@ const CLOSED = ['invites', 'inviters', 'consent_log'];
 // Sperre ohne Einwilligung A wie backend/account/guard.go (Freunde F6): Konto ab dem Stichtag ohne erteilte A darf nichts
 // anlegen oder ändern (Collections unten und jedes Kontofeld außer den Anmeldefeldern, seit 24. 12. 2026); Bestandskonten frei.
 const CONSENT_GUARDED = ['sessions', 'set_logs', 'cardio_logs', 'templates', 'exercises', 'activities', 'body_photos'];
+/** Push-Routen, die Einwilligung A verlangen (`consentDenied` in backend/push); Abbestellen und Absagen bleiben frei. */
+const PUSH_GUARDED = ['subscribe', 'apns', 'schedule'];
 const USER_PLAIN = ['password', 'oldPassword', 'passwordConfirm', 'emailVisibility', 'email'];
 const CONSENT_403 = { status: 403, json: { status: 403, message: 'Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen.', data: { consent: { code: 'consent_required', message: 'Einwilligung fehlt' } } } };
+/** Unveränderter Wert (leer = fehlend): sperrt auch der Server nicht (`accountDataChanged` in guard.go). */
+const sameField = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
 function consentBlocked(db) {
 	if (photoLegacy(db)) return false;
 	return !db.consent.filter((x) => x.kind === 'a').at(-1)?.given;
@@ -551,6 +557,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		if (p) {
 			if (p === 'key') return route.fulfill({ json: { publicKey: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U' } });
 			if (!authOk(db, req)) return route.fulfill(UNAUTH); // alle Routen außer `key` nur angemeldet (backend/push/routes.go)
+			if (PUSH_GUARDED.includes(p) && consentBlocked(db)) { db.consentBlocks = (db.consentBlocks || 0) + 1; return route.fulfill(CONSENT_403); }
 			db.push.push({ path: p, body: JSON.parse(req.postData() || '{}') });
 			if (p === 'test') {
 				db.pushTests = [...(db.pushTests || []), req.postDataJSON()];
@@ -644,7 +651,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		if (CLOSED.includes(c)) return route.fulfill({ status: 403, json: { status: 403, message: 'Only superusers can perform this action.', data: {} } });
 		if (consentBlocked(db) && (req.method() === 'POST' || req.method() === 'PATCH')) {
 			const body = req.method() === 'PATCH' && c === 'users' ? JSON.parse(req.postData() || '{}') : {};
-			if (CONSENT_GUARDED.includes(c) || (c === 'users' && Object.keys(body).some((k) => !USER_PLAIN.includes(k)))) {
+			if (CONSENT_GUARDED.includes(c) || (c === 'users' && Object.keys(body).some((k) => !USER_PLAIN.includes(k) && !sameField(db.user[k], body[k])))) {
 				db.consentBlocks = (db.consentBlocks || 0) + 1;
 				return route.fulfill(CONSENT_403);
 			}

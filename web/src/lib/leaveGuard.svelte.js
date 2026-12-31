@@ -5,6 +5,7 @@
 // Keine gestapelten Sheets: Ist beim Verlassen ein anderes Sheet offen (z. B. das Satz-Sheet, dann die
 // Zurück-Geste), schließt es erst; die Rückfrage folgt, sobald es ausgeblendet ist.
 import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+import { shallowGoto } from './nav.js';
 
 /** So lange darf das andere Sheet zum Ausblenden brauchen (BottomSheet: 500 ms), sonst bleibt es ohne Rückfrage. */
 const CLOSE_WAIT_MS = 900;
@@ -38,9 +39,9 @@ export function leaveGuard(dirty) {
 	let asking = 0;
 	// nach der freigegebenen Navigation wieder fragen (auch nach history.go, das kein Promise liefert, und wenn die
 	// Seite bei gleicher Route mit anderer Adresse stehen bleibt)
-	afterNavigate(() => { pass = false; });
+	afterNavigate((nav) => { if (!shallowGoto(nav)) pass = false; });
 	beforeNavigate((nav) => {
-		if (pass || !dirty()) return;
+		if (pass || shallowGoto(nav) || !dirty()) return;
 		nav.cancel();
 		if (nav.type === 'leave' || !nav.to || st.open) return; // st.open: die Rückfrage steht schon
 		target = nav.type === 'popstate' ? { delta: nav.delta || -1 } : { url: nav.to.url };

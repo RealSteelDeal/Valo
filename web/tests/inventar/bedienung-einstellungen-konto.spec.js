@@ -4,6 +4,7 @@
 import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { mockApi, login, presetRoutines, presetNewAccount, startRoutine } from '../helpers/mock-api.js';
+import { settingRow } from '../helpers/settings.js';
 
 const OUT = 'build-stats/bedienung/einstellungen-konto';
 test.describe.configure({ mode: 'parallel' });
@@ -77,11 +78,15 @@ async function run(page, id, task, fn) {
 
 const toSettings = async (w) => {
 	await w.tap(w.page.locator('nav.tabbar a[href="/einstellungen"]'), 'Tab „Einstellungen“');
-	await w.page.locator('details#studio').waitFor();
+	await w.page.locator('main a.tl-acc-link').first().waitFor();
 	w.screen('Einstellungen');
 };
-const acc = (page, id) => page.locator(`details#${id}`);
-const openAcc = async (w, id, name) => { await w.tap(acc(w.page, id).locator(':scope > summary'), `Akkordeon „${name}“`); };
+// Seit 28. 12. 2026 öffnet eine Zeile der Liste eine eigene Seite; Akkordeons gibt es nur noch im Trainingsprofil (`q-…`)
+const acc = (page, id) => page.locator(id.startsWith('q-') ? `details#${id}` : 'main');
+const openAcc = async (w, id, name) => {
+	const row = id.startsWith('q-') ? acc(w.page, id).locator(':scope > summary') : settingRow(w.page, id);
+	await w.tap(row, `${id.startsWith('q-') ? 'Akkordeon' : 'Zeile'} „${name}“`);
+};
 
 test('Z1 Trainingsprofil ändern, Einschränkung hinzufügen', async ({ page }) => {
 	await mockApi(page, { preset: { ...presetRoutines(), consent: [{ kind: 'a', given: true, text: 'a1', policy: 15, source: 'onboarding', at: '2026-12-01T10:00:00Z' }, { kind: 'b', given: true, text: 'b1', policy: 15, source: 'onboarding', at: '2026-12-01T10:00:00Z' }] } });
@@ -161,11 +166,8 @@ test('Z4 Scheiben und Gewichtsschritte (M2)', async ({ page }) => {
 	await login(page);
 	await run(page, 'Z4a', 'Scheiben einrichten – Einstieg über Einstellungen', async (w) => {
 		await toSettings(w);
-		await openAcc(w, 'studio', 'Im Studio');
-		await w.snap('01-im-studio', { full: true });
-		w.note('Einstellungen: nur „Verfügbare Scheiben“ und Entfernen; Einrichten je Übung nur in der Einheit.');
-		const d = acc(page, 'studio').locator('details#scheiben > summary');
-		if (await d.count()) { await w.tap(d, '„Verfügbare Scheiben“'); await w.snap('02-scheiben', { full: true }); }
+		await openAcc(w, 'scheiben', 'Scheiben und Gewichte');
+		await w.snap('01-scheiben', { full: true });
 	});
 	await run(page, 'Z4b', 'Scheibenrechner und Gewichtsschritt in der Einheit (Langhantel bzw. Kurzhantel)', async (w) => {
 		await page.goto('/');
@@ -349,10 +351,10 @@ test('Z9 Fehler oder Idee melden', async ({ page }) => {
 test('Z10–Z12 Körperprofil, Passwort ändern, Gesundheitsangaben widerrufen', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
-	await run(page, 'Z10', 'Körperprofil: Gewicht ändern', async (w) => {
+	await run(page, 'Z10', 'Körperprofil: Größe ändern', async (w) => {
 		await toSettings(w);
 		await openAcc(w, 'koerperprofil', 'Körperprofil');
-		await w.fill(acc(page, 'koerperprofil').getByLabel('Gewicht (kg)'), '84,5', 'Gewicht (kg)');
+		await w.fill(acc(page, 'koerperprofil').getByLabel('Größe (cm)'), '181', 'Größe (cm)');
 		await page.waitForTimeout(1200);
 		await w.snap('01-gespeichert', { full: true });
 	});
@@ -513,14 +515,14 @@ test('Einstellungen: erster Blick und Anker', async ({ page }) => {
 	await run(page, 'X1', 'Einstellungen erster Blick, Anker #scheiben, #mitteilungen', async (w) => {
 		await toSettings(w);
 		await w.snap('01-erster-blick', { full: true });
-		const rows = await page.locator('main .tl-acc > details > summary, main a.tl-acc-link').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${e.innerText.replace(/\n/g, ' / ')} @${Math.round(r.top)} h${Math.round(r.height)}`; }));
+		const rows = await page.locator('main a.tl-acc-link').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${e.innerText.replace(/\n/g, ' / ')} @${Math.round(r.top)} h${Math.round(r.height)}`; }));
 		w.note(`Zeilen: ${JSON.stringify(rows)}`);
 		w.note(`Viewport: ${JSON.stringify(page.viewportSize())}`);
 		for (const a of ['scheiben', 'mitteilungen', 'erfolge']) {
 			await page.goto(`/einstellungen#${a}`);
 			await page.waitForTimeout(900);
 			await w.snap(`02-anker-${a}`);
-			w.note(`Anker #${a}: offen=${JSON.stringify(await page.locator('details[open]').evaluateAll((d) => d.map((x) => x.id)))}`);
+			w.note(`Anker #${a}: Seite=${new URL(page.url()).pathname}`);
 		}
 	});
 });

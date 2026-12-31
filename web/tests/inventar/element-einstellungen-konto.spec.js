@@ -5,6 +5,8 @@
 import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { mockApi, presetRoutines, presetNewAccount, presetDashboard } from '../helpers/mock-api.js';
+import { openSetting } from '../helpers/settings.js';
+import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
 
 const ROOT = 'build-stats/element/einstellungen-konto';
 const VEC = JSON.parse(readFileSync(new URL('../fixtures/vault-vectors.json', import.meta.url), 'utf8'));
@@ -310,10 +312,11 @@ test('einstellungen: Bestandskonto mit Daten, alles offen', async ({ page }) => 
 	db.about = { ...db.about, operator_ok: true };
 	await doLogin(page, db);
 	const inv = new Inv(page, 'einstellungen', 'daten-offen');
-	await inv.run(async () => { await ensure(page, db, '/einstellungen'); await page.locator('details#studio').waitFor(); await openAll(page); }, {
+	await inv.run(async () => { await ensure(page, db, '/einstellungen'); await page.locator('main a.tl-acc-link').first().waitFor(); await openAll(page); }, {
 		// Zerstörende Endaktionen hier nur öffnen, nicht bestätigen (eigene Sheets-Tests)
 		skip: (e) => /Ausprobieren|Test-Mitteilung/.test(e.name) && false
 	});
+	for (const url of SETTINGS_PAGES) await new Inv(page, url.slice(1).replaceAll('/', '-'), 'daten-offen').run(async () => { await ensure(page, db, url); await page.locator('main h1').waitFor(); await openAll(page); }, {});
 });
 
 test('einstellungen: Zustände neu, kein Netz, zugeklappt, gesperrt', async ({ page, browser }) => {
@@ -322,8 +325,8 @@ test('einstellungen: Zustände neu, kein Netz, zugeklappt, gesperrt', async ({ p
 	let off = false;
 	const db = await mockApi(page, { offline: () => off, preset: { ...presetRoutines(), consent: CONSENT_OK } });
 	await doLogin(page, db);
-	await new Inv(page, 'einstellungen', 'zu').only(async () => { await ensure(page, db, '/einstellungen'); await page.locator('details#studio').waitFor(); }, 'erster Blick, alles zugeklappt');
-	const goOff = async () => { off = false; await page.context().setOffline(false); await ensure(page, db, '/einstellungen'); await page.locator('details#studio').waitFor(); off = true; await page.context().setOffline(true); await page.evaluate(() => dispatchEvent(new Event('offline'))); await page.waitForTimeout(400); await openAll(page); };
+	await new Inv(page, 'einstellungen', 'zu').only(async () => { await ensure(page, db, '/einstellungen'); await page.locator('main a.tl-acc-link').first().waitFor(); }, 'erster Blick, alles zugeklappt');
+	const goOff = async () => { off = false; await page.context().setOffline(false); await ensure(page, db, '/einstellungen'); await page.locator('main a.tl-acc-link').first().waitFor(); off = true; await page.context().setOffline(true); await page.evaluate(() => dispatchEvent(new Event('offline'))); await page.waitForTimeout(400); await openAll(page); };
 	await new Inv(page, 'einstellungen', 'kein-netz').run(goOff, { label: 'ohne Netz, alles offen', max: 80 });
 	await page.context().setOffline(false);
 	off = false;
@@ -374,15 +377,15 @@ test('sheets: Einschränkung, Passwort, Einladen, Melden, Konto löschen, Abmeld
 	const sheet = (s, st) => new Inv(page, s, st, { scope: 'dialog' });
 	await sheet('sheet-einschraenkung', 'leer').run(async () => { await ensure(page, db, '/einstellungen/training'); await page.getByRole('button', { name: 'Einschränkung hinzufügen' }).click(); await page.waitForTimeout(400); }, { label: 'Sheet Einschränkung, leer' });
 	await sheet('sheet-einschraenkung', 'schulter').run(async () => { await ensure(page, db, '/einstellungen/training'); await page.getByRole('button', { name: 'Einschränkung hinzufügen' }).click(); await page.waitForTimeout(400); await page.getByRole('dialog').getByRole('radio').first().click(); await page.waitForTimeout(300); await openAll(page, 'dialog'); }, { label: 'Sheet Einschränkung, Bereich gewählt' });
-	const openAcc = async (id) => { await page.locator(`details#${id} > summary`).click(); await page.waitForTimeout(300); };
+	const openAcc = async (id) => { await openSetting(page, id, { goto: false }); await page.waitForTimeout(300); };
 	await sheet('sheet-passwort', 'offen').run(async () => { await ensure(page, db, '/einstellungen'); await openAcc('anmeldung'); await page.getByRole('button', { name: 'Passwort ändern' }).click(); await page.waitForTimeout(400); }, { label: 'Sheet Passwort ändern' });
 	await sheet('sheet-einladen', 'offen').run(async () => { await ensure(page, db, '/einstellungen'); await openAcc('freunde'); await page.waitForTimeout(600); await page.getByRole('button', { name: 'Freund einladen' }).click(); await page.waitForTimeout(900); }, { label: 'Sheet Einladung' });
 	await sheet('sheet-melden', 'offen').run(async () => { await ensure(page, db, '/einstellungen'); await page.getByRole('button', { name: 'Fehler oder Idee melden' }).first().click(); await page.waitForTimeout(400); await openAll(page, 'dialog'); }, { label: 'Sheet Melden' });
-	await sheet('sheet-konto-loeschen', 'offen').run(async () => { await ensure(page, db, '/einstellungen'); await openAcc('konto-loeschen'); await page.locator('details#konto-loeschen').getByRole('button', { name: 'Konto löschen' }).click(); await page.waitForTimeout(400); }, { label: 'Sheet Konto löschen', skip: (e) => /endgültig|Weiter zum Löschen/i.test(e.name) });
+	await sheet('sheet-konto-loeschen', 'offen').run(async () => { await ensure(page, db, '/einstellungen'); await openAcc('konto-loeschen'); await page.locator('main').getByRole('button', { name: 'Konto löschen' }).click(); await page.waitForTimeout(400); }, { label: 'Sheet Konto löschen', skip: (e) => /endgültig|Weiter zum Löschen/i.test(e.name) });
 	// Konto löschen: falsches Passwort und Weiter (Rückfrage), nicht endgültig
 	const dl = sheet('sheet-konto-loeschen', 'passwort');
 	await dl.run(async () => {
-		await ensure(page, db, '/einstellungen'); await openAcc('konto-loeschen'); await page.locator('details#konto-loeschen').getByRole('button', { name: 'Konto löschen' }).click(); await page.waitForTimeout(400);
+		await ensure(page, db, '/einstellungen'); await openAcc('konto-loeschen'); await page.locator('main').getByRole('button', { name: 'Konto löschen' }).click(); await page.waitForTimeout(400);
 		const pw = page.getByRole('dialog').locator('input[type=password]');
 		if (await pw.count()) await pw.fill('falsch');
 		const go = page.getByRole('dialog').getByRole('button', { name: /Weiter|Löschen/ }).last();
@@ -413,8 +416,8 @@ test('konto-loeschen: endgültig im Mock', async ({ page }) => {
 	await doLogin(page, db);
 	const inv = new Inv(page, 'sheet-konto-loeschen', 'endgueltig', { scope: 'dialog' });
 	await ensure(page, db, '/einstellungen');
-	await page.locator('details#konto-loeschen > summary').click();
-	await page.locator('details#konto-loeschen').getByRole('button', { name: 'Konto löschen' }).click();
+	await openSetting(page, 'konto-loeschen', { goto: false });
+	await page.locator('main').getByRole('button', { name: 'Konto löschen' }).click();
 	await page.waitForTimeout(400);
 	const log = [];
 	const dlg = page.getByRole('dialog').last();
@@ -602,7 +605,7 @@ test('nachtrag: abmelden mit Wartendem', async ({ page }) => {
 	const db = await mockApi(page, { offline: () => off, preset: { ...presetRoutines(), consent: CONSENT_OK } });
 	await doLogin(page, db);
 	const outbox = () => page.evaluate(() => localStorage.setItem('tl-outbox', JSON.stringify([{ client_id: 'c1', tplKey: 'gk', session: { started: new Date().toISOString(), kind: 'kraft', duration_min: 60 }, sets: [], cardio: [], doneSets: 0, doneCardio: 0 }])));
-	const setup = async () => { off = false; await ensure(page, db, '/einstellungen'); await page.locator('details#studio').waitFor(); await outbox(); off = true; await page.getByRole('button', { name: 'Abmelden', exact: true }).click(); await page.getByRole('dialog').waitFor({ timeout: 8000 }); await page.waitForTimeout(400); };
+	const setup = async () => { off = false; await ensure(page, db, '/einstellungen'); await page.locator('main a.tl-acc-link').first().waitFor(); await outbox(); off = true; await page.getByRole('button', { name: 'Abmelden', exact: true }).click(); await page.getByRole('dialog').waitFor({ timeout: 8000 }); await page.waitForTimeout(400); };
 	await new Inv(page, 'sheet-abmelden', 'wartend', { scope: 'dialog' }).run(setup, { label: 'Sheet Trotzdem abmelden?', skip: (e) => /Abmelden und Daten löschen/.test(e.name) });
 	await setup();
 	await page.getByRole('dialog').getByRole('button', { name: 'Abmelden und Daten löschen' }).click();
@@ -625,7 +628,7 @@ test('nachtrag: konto löschen bis zum Ende', async ({ page }) => {
 	await doLogin(page, db);
 	const inv = new Inv(page, 'sheet-konto-loeschen', 'ende', { scope: 'dialog' });
 	const log = [];
-	const open2 = async () => { await ensure(page, db, '/einstellungen'); await page.locator('details#konto-loeschen > summary').click(); await page.waitForTimeout(300); await page.locator('details#konto-loeschen').getByRole('button', { name: 'Konto löschen' }).click(); await page.waitForTimeout(400); await page.getByRole('dialog').getByRole('button', { name: 'Weiter zum Löschen' }).click(); await page.waitForTimeout(500); };
+	const open2 = async () => { await ensure(page, db, '/einstellungen'); await openSetting(page, 'konto-loeschen', { goto: false }); await page.waitForTimeout(300); await page.locator('main').getByRole('button', { name: 'Konto löschen' }).click(); await page.waitForTimeout(400); await page.getByRole('dialog').getByRole('button', { name: 'Weiter zum Löschen' }).click(); await page.waitForTimeout(500); };
 	await inv.run(open2, { label: 'Schritt 2 „Wirklich löschen?“', skip: (e) => /ENDGÜLTIG/i.test(e.name) });
 	for (const [name, pw] of [['leer', ''], ['falsch', 'falsch-123'], ['richtig', 'x']]) {
 		await open2();
@@ -665,12 +668,12 @@ test('nachtrag: Darstellung, jede Farbe und jedes Theme', async ({ page }) => {
 	const db = await mockApi(page, { preset: { ...presetRoutines(), consent: CONSENT_OK } });
 	await doLogin(page, db);
 	await ensure(page, db, '/einstellungen');
-	await page.locator('details#darstellung > summary').click();
+	await openSetting(page, 'darstellung', { goto: false });
 	await page.waitForTimeout(400);
 	await openAll(page);
 	const inv = new Inv(page, 'einstellungen', 'darstellung');
 	const log = [];
-	const radios = page.locator('details#darstellung [role=radio], details#darstellung input[type=radio]');
+	const radios = page.locator('main [role=radio], main input[type=radio]');
 	const n = await radios.count();
 	for (let i = 0; i < n; i++) {
 		const r = radios.nth(i);
@@ -708,9 +711,9 @@ test('nachtrag: Körperprofil mit einem ungültigen Feld verlassen', async ({ pa
 	const db = await mockApi(page, { preset: { ...presetRoutines(), consent: CONSENT_OK } });
 	await doLogin(page, db);
 	await ensure(page, db, '/einstellungen');
-	await page.locator('details#koerperprofil > summary').click();
+	await openSetting(page, 'koerperprofil', { goto: false });
 	await page.waitForTimeout(300);
-	await page.getByLabel('Gewicht (kg)').fill('81');
+	await page.getByLabel('Größe (cm)').fill('181');
 	await page.locator('#birth-year').fill('80');
 	await page.keyboard.press('Tab');
 	await page.waitForTimeout(1200);
@@ -722,9 +725,9 @@ test('nachtrag: Körperprofil mit einem ungültigen Feld verlassen', async ({ pa
 	inv.nr = 2; await inv.shot('nach-tab-start');
 	await page.locator('nav.tabbar a[href="/einstellungen"]').click();
 	await page.waitForTimeout(900);
-	await page.locator('details#koerperprofil > summary').click().catch(() => {});
+	await openSetting(page, 'koerperprofil', { goto: false }).catch(() => {});
 	await page.waitForTimeout(400);
-	const kg = await page.getByLabel('Gewicht (kg)').inputValue().catch(() => '?');
+	const cm = await page.getByLabel('Größe (cm)').inputValue().catch(() => '?');
 	inv.nr = 3; await inv.shot('zurueck');
-	writeFileSync(`${inv.dir}/einstellungen--profil-ungueltig.log.json`, JSON.stringify({ dialogBeimVerlassen: dlg, gewichtDanach: kg, serverWeight: db.user.profile?.weight_kg ?? null }));
+	writeFileSync(`${inv.dir}/einstellungen--profil-ungueltig.log.json`, JSON.stringify({ dialogBeimVerlassen: dlg, groesseDanach: cm, serverHeight: db.user.profile?.height_cm ?? null }));
 });

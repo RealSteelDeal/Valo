@@ -25,7 +25,7 @@ function counter(id) {
 const probe = (t, re) => (re.exec(t) || [])[0] || '–';
 
 // Bestand: Plan Mo Kraft 16:00, Mi Ausdauer 08:00 (zählt zum Soll), Fr Kraft 16:00; Verlauf seit Ende November
-const at = (iso, sets, extra = {}) => ({ started: iso, kind: 'kraft', title: 'Ganzkörper · Krafttag', template: 'own_gk', duration_min: 55, shoulder: 1, rpe: 7, sets, cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 8 }], ...extra });
+const at = (iso, sets, extra = {}) => ({ started: iso, kind: 'kraft', title: 'Ganzkörper · Kraft', template: 'own_gk', duration_min: 55, shoulder: 1, rpe: 7, sets, cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 8 }], ...extra });
 const aus = (iso) => ({ started: iso, kind: 'ausdauer', title: 'Mittwoch · Ausdauer', template: 'own_mi', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'crosstrainer', minutes: 35 }] });
 const SETS = (kg, reps = 12) => [{ key: 'bp', kg, reps }, { key: 'bp', kg, reps }, { key: 'lz', kg: 35, reps: 12 }, { key: 'br', kg: 30, reps: 12 }];
 function stock(extra = [], { reps = 12, upto = '2026-12-12' } = {}) {
@@ -176,7 +176,7 @@ test('A5 Übung tut weh: dauerhaft aus der Routine', async ({ page }) => {
 	await setup(page, '2026-12-14T08:00:00Z');
 	const c = counter('A5');
 	await c.tap(page.locator('nav a[href="/plan"]'), 'Tab Plan');
-	await c.tap(page.locator('#routinen').getByRole('link', { name: /Ganzkörper · Krafttag/ }), 'Routine öffnen');
+	await c.tap(page.locator('#routinen').getByRole('link', { name: /Ganzkörper · Kraft/ }), 'Routine öffnen');
 	await snap(page, 'a5-01-editor');
 	await c.tap(page.getByText('Beinpresse').first(), 'Beinpresse');
 	const t = await snap(page, 'a5-02-item');
@@ -254,7 +254,7 @@ test('A9 Plan jemandem zeigen', async ({ page }) => {
 	await page.goto('/plan');
 	const t = await snap(page, 'a9-01-plan', true);
 	note('A9', `Teilen/Export/Drucken auf Plan: ${probe(t, /teilen|Export|drucken|PDF|Link/i)}`);
-	await page.locator('#routinen').getByRole('link', { name: /Ganzkörper · Krafttag/ }).first().click();
+	await page.locator('#routinen').getByRole('link', { name: /Ganzkörper · Kraft/ }).first().click();
 	const t2 = await snap(page, 'a9-02-routine', true);
 	note('A9', `Routine: Teilen ${probe(t2, /teilen|Export|drucken/i)}`);
 });

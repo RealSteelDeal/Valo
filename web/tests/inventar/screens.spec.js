@@ -3,6 +3,7 @@
 import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { mockApi, login, loginOnly, presetRoutines, presetNewAccount, presetSessions, startRoutine, endTraining } from '../helpers/mock-api.js';
+import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
 
 const OUT = process.env.INVENTAR_OUT || 'build-stats/inventar';
 mkdirSync(OUT, { recursive: true });
@@ -14,7 +15,7 @@ function richPreset() {
 	const list = [];
 	for (let w = 0; w < 6; w++) {
 		const bump = (6 - w) * 2.5;
-		list.push({ started: ago(w * 7 + 2), kind: 'kraft', title: 'Ganzkörper · Krafttag', duration_min: 55, shoulder: w % 3, rpe: 7, sets: [
+		list.push({ started: ago(w * 7 + 2), kind: 'kraft', title: 'Ganzkörper · Kraft', duration_min: 55, shoulder: w % 3, rpe: 7, sets: [
 			{ key: 'bp', kg: 60 + bump, reps: 12 }, { key: 'bp', kg: 60 + bump, reps: 11 },
 			{ key: 'br', kg: 40 + bump, reps: 12 }, { key: 'br', kg: 40 + bump, reps: 10 },
 			{ key: 'kz', kg: 30, reps: 8 }, { key: 'plk', seconds: 45 }
@@ -54,7 +55,7 @@ async function snap(page, name) {
 }
 
 const ROUTES = ['/', '/verlauf', '/verlauf?tab=uebung&u=bp', '/einheiten', '/plan', '/plan/routine?id=own_gk', '/plan/uebungen', '/plan/aktualisieren',
-	'/koerper', '/koerper/aktivitaet', '/koerper/fotos', '/einstellungen', '/einstellungen/training', '/einstellungen/sicherheit',
+	'/koerper', '/koerper/aktivitaet', '/koerper/fotos', '/einstellungen', ...SETTINGS_PAGES, '/einstellungen/training', '/einstellungen/sicherheit',
 	'/einstellungen/bildnachweise', '/ueber', '/ueber/lizenzen', '/datenschutz', '/auswertung'];
 const slug = (r) => r.replace(/^\//, '').replace(/[/?&=]/g, '_') || 'start';
 
@@ -76,9 +77,7 @@ test('Einstellungen aufgeklappt', async ({ page }) => {
 	test.setTimeout(120_000);
 	await mockApi(page, { preset: richPreset() });
 	await login(page);
-	await page.goto('/einstellungen');
-	await openAll(page);
-	await snap(page, 'daten-einstellungen-offen');
+	for (const r of SETTINGS_PAGES) { await page.goto(r); await openAll(page); await snap(page, `daten-${slug(r)}-offen`); }
 	await page.goto('/einstellungen/training');
 	await openAll(page);
 	await snap(page, 'daten-training-offen');

@@ -619,7 +619,7 @@
 			return;
 		}
 		// gleiche Seite, andere Adresse: SvelteKit baut sie nicht neu auf, also selbst neu laden
-		await goto(`/einheiten/bearbeiten?id=${encodeURIComponent(up.sessionId)}&${backTo.from}`, { replaceState: true });
+		await goto(`/einheiten/bearbeiten?id=${encodeURIComponent(up.sessionId)}&${backTo.from}`, { replace: true });
 		mode = null;
 		form = null;
 		original = null;

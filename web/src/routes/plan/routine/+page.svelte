@@ -5,7 +5,7 @@
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { APP_NAME } from '$lib/brand.js';
 	import { onMount, tick } from 'svelte';
-	import { goto, replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { failReason, failedText, networkError } from '$lib/safeSend';
 	import { cachedCatalog, loadCatalog, fetchCatalog, cacheTemplate, routines, baseKey, resolveRoutine } from '$lib/data';
@@ -178,7 +178,7 @@
 		// Standardvorlage geöffnet, inzwischen gibt es die eigene Routine dazu: diese bearbeiten.
 		const mine = fresh && !fresh.user ? own.find((t) => baseKey(t.key) === fresh.key) : null;
 		if (mine && !dirty) {
-			goto(`/plan/routine?id=${encodeURIComponent(mine.id)}`, { replaceState: true });
+			goto(`/plan/routine?id=${encodeURIComponent(mine.id)}`, { replace: true });
 			offer = null;
 			return open(mine);
 		}
@@ -342,7 +342,7 @@
 	const pastEntries = () => knownEntries(cachedStatsData(), catalog);
 	async function toHistory(href) {
 		flushDraft();
-		if (routineId) await replaceState(`/plan/routine?id=${encodeURIComponent(routineId)}&weiter`, {});
+		if (routineId) await goto(`/plan/routine?id=${encodeURIComponent(routineId)}&weiter`, { shallow: true, replace: true });
 		goto(href);
 	}
 	function removeItem() {
@@ -433,7 +433,7 @@
 					await reloadCatalog();
 					const orig = catalog.templates.find((t) => t.id === fromId);
 					if (orig) {
-						goto(`/plan/routine?id=${encodeURIComponent(orig.id)}`, { replaceState: true });
+						goto(`/plan/routine?id=${encodeURIComponent(orig.id)}`, { replace: true });
 						open(orig);
 					} else goto('/plan');
 				} catch (e) {
@@ -519,7 +519,7 @@
 			}
 			const fresh = catalog.templates.find((t) => t.id === rec.id) || rec;
 			clearDraft(oldId);
-			if (rec.id !== oldId) goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`, { replaceState: true });
+			if (rec.id !== oldId) goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`, { replace: true });
 			// Während des Speicherns weitergetippt: Formular behalten, nur den gespeicherten Stand nachführen (SEITEN-04)
 			if (JSON.stringify(snap(form)) === JSON.stringify(data)) open(fresh);
 			else {
