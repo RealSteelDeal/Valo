@@ -54,6 +54,29 @@ test('Beim Eintippen bleibt die Seite stehen: Kopfzeile und Scrollposition erst 
 	await expect(page.locator('header.bar')).toHaveClass(/compact/);
 });
 
+test('Ein vorgemerktes Zurücksetzen der Scrollposition verfällt, sobald ein Feld den Fokus hat', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 560 });
+	await begin(page);
+	await chooseAct(page, 'Aufwärmen', 'Rad');
+	const field = page.getByRole('textbox', { name: /^Stufe / });
+	await expect(field).toBeVisible();
+	// Bilder anhalten: die Höhe ändert sich noch vor dem Tippen, das nächste Bild kommt erst danach
+	await page.evaluate(() => {
+		window.__to = 0; const f = window.scrollTo; window.scrollTo = (...a) => { window.__to++; f.apply(window, a); };
+		window.__q = []; window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = (cb) => window.__q.push(cb);
+		window.scrollBy(0, 100);
+		document.body.style.paddingBottom = '40px';
+	});
+	await expect.poll(() => page.evaluate(() => window.__q.length)).toBeGreaterThan(0);
+	await field.evaluate((el) => {
+		el.focus({ preventScroll: true });
+		Object.defineProperty(window, 'innerHeight', { configurable: true, value: 5000 });
+		window.requestAnimationFrame = window.__raf;
+		for (const cb of window.__q) cb(performance.now());
+	});
+	expect(await page.evaluate(() => window.__to)).toBe(0);
+});
+
 test('› und ‹ gehen durch beide Übungen im Wechsel: Beinpresse, Latzug, dann der nächste Schritt', async ({ page }) => {
 	await begin(page);
 	const h2 = page.locator('#step-title .tmain');
