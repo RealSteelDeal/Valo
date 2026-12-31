@@ -45,6 +45,7 @@ Lukas: „Bitte deine Empfehlungen umsetzen.“ (Pausenwoche im Verlauf anpassen
 - Kein Foto: Der Verlauf ist eine Datenseite, das Foto steht auf Start.
 - Endet die Pause vor dem Wochenende und war der Rest der Woche frei, steht danach wieder „… kein Soll geplant.“ (bewusst).
 - Gegenprüfung (kein P1, 2 × P2, 6 × P3) behoben: ohne Serie heißt die Zeile „Pause läuft“, die Tageszahl stimmt auch, wenn der Verlauf über Mitternacht offen war, kein leerer Abstand bei einem Tag Pause, Tests für Rest-Soll und Serie 0.
+- Nebenbei: `meilensteine.spec.js` („zweites Gerät …“) scheiterte auch auf `main` gelegentlich, weil die laufende Einheit von Gerät B je nach Tempo auf Gerät A erschien; der Test trennt die beiden jetzt.
 - Nebenbei: Über „Deine Zahlen“ fehlte der Abstand zur Karte darüber.
 
 iOS: gleicher Build, keine native Änderung.

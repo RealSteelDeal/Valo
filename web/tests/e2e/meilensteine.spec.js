@@ -87,6 +87,8 @@ test('zweites Gerät feiert denselben Meilenstein nicht noch einmal (Stand am Ko
 	const page2 = await ctx.newPage();
 	await record(page2);
 	await mockApi(page2, { db });
+	// B kennt den Abgleich der laufenden Einheit nicht (kein Netz dafür): Sonst erschiene sie je nach Tempo auf A und sperrte dort „Starten“
+	await page2.route('**/api/live**', (r) => r.abort());
 	await login(page2);
 	await startRoutine(page2);
 	await page2.getByRole('button', { name: 'Beenden', exact: true }).waitFor();
